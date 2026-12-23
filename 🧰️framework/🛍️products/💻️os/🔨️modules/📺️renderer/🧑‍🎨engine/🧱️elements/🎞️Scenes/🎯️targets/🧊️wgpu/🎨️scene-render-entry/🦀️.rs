@@ -31,9 +31,10 @@ pub struct SceneContextMenuTarget {
  *   (`🗣️Interpreter/🟦️.tsx:820`).
  * - `eventFeed` — the entry under the pointer as `{domain:"entry"}`, no selection
  *   (`📡️EventFeedHost/🟦️.tsx:89`).
- * - `graphTimeline`/`blockList`/`diffView`/`canvas2d` — whole-surface: no hits, no selection
- *   (`🌳️GraphTimelineHost/🟦️.tsx:50`, `🧩️BlockListHost/🟦️.tsx:212`, `🔺️DiffViewHost/🟦️.tsx:183`,
- *   `📐️Canvas2dHost/🟦️.tsx:912`).
+ * - `canvas2d` — the layer under the pointer as `{domain:"object"}` and the shown selection
+ *   (`📐️Canvas2dHost/🟠️context-menu`).
+ * - `graphTimeline`/`blockList`/`diffView` — whole-surface: no hits, no selection
+ *   (`🌳️GraphTimelineHost/🟦️.tsx:50`, `🧩️BlockListHost/🟦️.tsx:212`, `🔺️DiffViewHost/🟦️.tsx:183`).
  * - `inkCanvas` — every block under the pointer as `{domain:"block"}`, selection `{domain:"block"}`
  *   (`🖋️InkCanvasHost/🟦️.tsx:1367`).
  * - `paint2d`/`board2d`/`nodeGraph`/`textEditor` — the host's own screen pick targets
@@ -69,8 +70,48 @@ pub fn scene_context_menu_target(scene: &UiComponentSceneNode, bounds: Rect, x: 
             let (hits, selection) = tiled_map_context_menu_target(&scene.host_id, bounds, x, y);
             SceneContextMenuTarget { hits, selection, text: None }
         }
+        SurfaceKind::Canvas2d => canvas_2d_context_menu_target(scene, bounds, x, y),
         _ => SceneContextMenuTarget::default(),
     }
+}
+
+/// 🫳️ What a right-click on a canvas2d surface points at, under the camera the surface paints with.
+pub fn canvas_2d_context_target(scene: &UiComponentSceneNode, bounds: Rect, x: f32, y: f32) -> Option<CanvasContextTarget> {
+    let canvas = scene.canvas_2d.as_ref()?;
+    let (viewport, _) = canvas_state_snapshot(&scene.host_id);
+    Some(canvas_context_target_at(canvas, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)), bounds, [f64::from(x), f64::from(y)]))
+}
+
+/// 🫳️ The `canvasPointerDown` with `context: true` an app that picks itself receives before its menu opens, `None` for every other canvas.
+pub fn canvas_context_press(scene: &UiComponentSceneNode, bounds: Rect, x: f32, y: f32) -> Option<ActionDescriptor> {
+    canvas_2d_context_target(scene, bounds, x, y).filter(|target| target.app_picks)?;
+    let fields = semio_framework::dsl_value!({ "x": f64::from(x - bounds.x), "y": f64::from(y - bounds.y), "width": f64::from(bounds.w), "height": f64::from(bounds.h), "shift": false, "ctrl": false, "meta": false, "alt": false, "context": true });
+    Some(super::scene_input::canvas_addressed_action(&scene.controller_id, &scene.surface_id, "canvasPointerDown", fields))
+}
+
+/// 🔍️ Moves the camera of a canvas2d surface so that all layers, or the selected ones, fill it: React's "Fit" view rows.
+pub fn fit_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, selection_only: bool) -> bool {
+    let Some(content) = scene.canvas_2d.as_ref().and_then(|canvas| canvas_scene_content_bounds(canvas, selection_only)) else { return false };
+    let request = semio_ui_scene_plane::Canvas2dFraming { revision: 0, bounds: content, padding: CANVAS_VIEW_FIT_PADDING };
+    let Some(camera) = request.fit(f64::from(bounds.w), f64::from(bounds.h)) else { return false };
+    mutate_scene_state(&scene.host_id, |state| {
+        state.viewport = Viewport { x: camera.x as f32, y: camera.y as f32, zoom: camera.zoom as f32 };
+        state.camera_dispatch_controller_id = Some(scene.controller_id.clone());
+    });
+    schedule_scene_camera_dispatch(&scene.host_id, &scene.surface_id);
+    true
+}
+
+/// 📏️ Screen pixels kept free around fitted content.
+const CANVAS_VIEW_FIT_PADDING: f64 = 32.0;
+
+/// 🖌️ `{domain:"object"}` for the layer under the pointer and the selection the app shows (`📐️Canvas2dHost/🟠️context-menu`).
+fn canvas_2d_context_menu_target(scene: &UiComponentSceneNode, bounds: Rect, x: f32, y: f32) -> SceneContextMenuTarget {
+    let Some(target) = canvas_2d_context_target(scene, bounds, x, y) else { return SceneContextMenuTarget::default() };
+    let ids = target.selected;
+    let hits = target.under.into_iter().map(|id| semio_ui_declaration::ui::ContextMenuHit { domain: "object".into(), id, label: None }).collect();
+    let selection = if ids.is_empty() { Vec::new() } else { vec![semio_ui_declaration::ui::ContextMenuSelectionGroup { domain: "object".into(), ids }] };
+    SceneContextMenuTarget { hits, selection, text: None }
 }
 
 /// 📊️ `{domain:"row"}` for the body row under `y`, plus the table's own `selectedIds` — the payload
@@ -243,7 +284,11 @@ pub fn render_component_scene_step(
     if cursor.phase() >= ENGINE_PHASE {
         match scene.component_kind {
             SurfaceKind::World3d => return render_world3d_surface_step(scene, bounds, ctx, cursor, hosts),
-            SurfaceKind::Canvas2d => return render_canvas_2d_step(scene, bounds, ctx, cursor, prepared_canvas_rasters),
+            SurfaceKind::Canvas2d => {
+                let (viewport, _) = canvas_state_snapshot(&scene.host_id);
+                host_base::canvas_surfaces::record_canvas_surface(&scene.host_id, host_base::canvas_surfaces::CanvasSurface { window_id: hosts.window_id.to_string(), bounds: [bounds.x, bounds.y, bounds.w, bounds.h], camera: (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)) });
+                return render_canvas_2d_step(scene, bounds, ctx, cursor, prepared_canvas_rasters);
+            }
             SurfaceKind::InkCanvas => return render_ink_canvas_step(scene, bounds, ctx, cursor),
             SurfaceKind::IconRender => return render_icon_render_step(scene, bounds, ctx, cursor, hosts),
             SurfaceKind::TiledMap if semio_renderer_wgpu_engine_board::tiled_map::tiled_map_unavailable(&scene.host_id) => return render_map_unavailable_step(scene, bounds, ctx, cursor, hosts.chrome_labels),
@@ -373,7 +418,8 @@ pub fn render_component_scene_step(
             }
             if scene.component_kind == SurfaceKind::Paint2d {
                 ctx.draw.push_scissor(bounds);
-                let painted = paint_paint2d_overlays(ctx, scene, bounds);
+                let accent = ctx.theme.diagram_accent;
+                let painted = crate::canvas_text_paint2d(scene, bounds, ctx.draw, ctx.atlas, ctx.input, accent) && paint_paint2d_overlays(ctx, scene, bounds) && paint_paint2d_transform_chips(scene, bounds, ctx, hosts.chrome_labels.german);
                 ctx.draw.pop_scissor();
                 if !painted {
                     return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
@@ -463,7 +509,22 @@ fn render_canvas_2d_step(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut F
             if ctx.draw.try_reserve_retained_items(canvas_2d_reserve_items(scene)).is_err() {
                 return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
             }
+            let prefs = host_base::host_platform_prefs();
+            semio_renderer_wgpu_scene_canvas2d::set_canvas_system_colors(prefs.forced_colors || prefs.prefers_contrast_more);
             render_canvas_2d(scene, bounds, ctx, prepared_rasters);
+            if canvas_outline_focus(&scene.host_id).is_some() {
+                for ring in [[bounds.x, bounds.y, bounds.w, 2.0], [bounds.x, bounds.y + bounds.h - 2.0, bounds.w, 2.0], [bounds.x, bounds.y, 2.0, bounds.h], [bounds.x + bounds.w - 2.0, bounds.y, 2.0, bounds.h]] {
+                    ctx.draw.push_solid(ring, ctx.theme.text);
+                }
+            }
+            if let Some((x, y, down)) = canvas_keyboard_cursor(&scene.host_id) {
+                let (x, y) = (bounds.x + x, bounds.y + y);
+                ctx.draw.push_solid([x - 12.0, y - 1.0, 24.0, 2.0], ctx.theme.text);
+                ctx.draw.push_solid([x - 1.0, y - 12.0, 2.0, 24.0], ctx.theme.text);
+                if down {
+                    ctx.draw.push_solid([x - 4.0, y - 4.0, 8.0, 8.0], ctx.theme.text);
+                }
+            }
             if cursor.advance_phase().is_err() {
                 return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
             }
@@ -476,7 +537,7 @@ fn render_canvas_2d_step(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut F
 /// 🧾️ The retained-item grant one canvas-2d paint needs: grid + checkerboard ladder, plus a fixed
 /// per-layer worst case (fill, outline, selection glow/ring, label).
 fn canvas_2d_reserve_items(scene: &UiComponentSceneNode) -> usize {
-    let layers = scene.canvas_2d.as_ref().map_or(0, |canvas| (canvas.layers_json.len() + canvas.overlay_layers_json.as_ref().map_or(0, String::len)) / 64);
+    let layers = scene.canvas_2d.as_ref().map_or(0, semio_renderer_wgpu_scene_state::canvas_layer_count);
     CANVAS_2D_CHROME_ITEMS.saturating_add(layers.saturating_mul(CANVAS_2D_ITEMS_PER_LAYER))
 }
 

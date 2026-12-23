@@ -1,0 +1,5 @@
+{
+  "mutation": "setGroup",
+  "id": "g-walls",
+  "name": "Façade"
+}

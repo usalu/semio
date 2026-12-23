@@ -403,7 +403,8 @@ for case in FIXTURE["rebaselineEdits"]:
     after_marker=marker is not None and mtime-marker>=0
     window=None if row is None or row["mtimeMs"]<=0 or row["hlc"]!=head else row["mtimeMs"]+1
     fast_forward=window is not None and mtime>window
-    check(("kept" if after_marker or fast_forward else "set-back")==case["verdict"],"rebaseline edit: "+case["name"])
+    unpublished=not case["published"] and (head is None or int(mtime)>int(head.split("-")[0]))
+    check(("kept" if after_marker or fast_forward or unpublished else "set-back")==case["verdict"],"rebaseline edit: "+case["name"])
 for case in FIXTURE["registerLagVerdicts"]:
     live,files,queue=case["manifestLive"],case["files"],case["queue"]
     got="ok" if live<1000 or queue*10000>live*100 else ("lagging" if files*10000<live*9000 else "ok")

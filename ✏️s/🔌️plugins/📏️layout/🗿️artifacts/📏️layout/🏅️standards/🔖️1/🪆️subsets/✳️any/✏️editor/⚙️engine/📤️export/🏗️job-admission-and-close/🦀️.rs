@@ -35,6 +35,9 @@ pub struct LayoutExportJob {
     pub(super) pdf_cursor: usize,
     pub(super) pdf_xref_offset: usize,
     pub(super) pdf_items: PlanItems,
+    pub(super) cards: ExportCards,
+    pub(super) card_cursor: usize,
+    pub(super) cards_collected: bool,
     pub(super) pdf_pages: PlanPages,
     pub(super) pdf_page_cursor: usize,
     pub(super) pdf_page_started: bool,
@@ -114,6 +117,9 @@ impl LayoutExportJob {
             pdf_cursor: 0,
             pdf_xref_offset: 0,
             pdf_items: PlanItems::new(),
+            cards: ExportCards::default(),
+            card_cursor: 0,
+            cards_collected: false,
             pdf_pages: PlanPages::new(),
             pdf_page_cursor: 0,
             pdf_page_started: false,
@@ -313,6 +319,7 @@ impl LayoutExportJob {
             && self.png_row.capacity()==0
             && self.pdf_offsets.terminal_is_empty()
             && self.pdf_items.terminal_is_empty()
+            && self.cards.is_empty()
             && self.pdf_pages.terminal_is_empty()
             && self.interchange_session.is_none()
             && self.text.is_none()

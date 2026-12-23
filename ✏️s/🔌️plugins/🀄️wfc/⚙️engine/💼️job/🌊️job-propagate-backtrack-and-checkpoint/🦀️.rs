@@ -86,9 +86,6 @@ impl<T: Topology + Clone> WfcJob<T> {
         self.state.compatibility_edges += 1;
         if cursor.changed {
             self.state.revisions[target.index()] += 1;
-            if self.state.changed_domains.len() < PREVIEW_ITEM_LIMIT && !self.state.changed_domains.contains(&target) {
-                self.state.changed_domains.push(target);
-            }
             if self.state.domain_counts[target.index()] == 0 {
                 self.state.contradiction = Some(target);
             } else {
@@ -203,13 +200,26 @@ impl<T: Topology + Clone> WfcJob<T> {
 
     fn reset_preview_delta(&mut self) {
         self.state.propagation_wave.clear();
-        self.state.changed_domains.clear();
         self.state.backtrack_path.clear();
     }
 
     pub(super) fn begin_checkpoint(&mut self, terminal: bool) -> Result<(), WfcFault> {
         self.checkpoint_build = Some(CheckpointBuild::new(&self.state, self.model.pattern_count(), terminal)?);
         self.state.stage = WfcStage::MaterializeCheckpoint;
+        Ok(())
+    }
+
+    /// ⏱️ Whether this commit owes a checkpoint: the first one, then at an interval that grows with the grid so the whole solve saves it a bounded number of times.
+    pub(super) fn checkpoint_due(&self) -> bool {
+        self.state.observations == 1 || self.state.observations.is_multiple_of(CHECKPOINT_INTERVAL.max(self.state.topology_nodes as u64 / 32))
+    }
+
+    pub(super) fn begin_commit(&mut self) -> Result<(), &'static str> {
+        if self.state.domains.len() > MAX_COMMIT_ITEMS {
+            return Err(WFC_COMMIT_TOO_LARGE);
+        }
+        self.commit_build = Some(CommitBuild::new(self.state.domains.len()).map_err(|_| WFC_MEMORY_EXHAUSTED)?);
+        self.state.stage = WfcStage::MaterializeCommit;
         Ok(())
     }
 
@@ -227,6 +237,8 @@ impl<T: Topology + Clone> WfcJob<T> {
                     self.state.preview_sequence,
                     self.state.topology_nodes as u64,
                     self.state.model_fingerprint,
+                    self.state.pins_digest,
+                    self.state.restrictions_digest,
                     u64::from(build.terminal),
                     self.state.rng.state[0],
                     self.state.rng.state[1],
@@ -252,9 +264,17 @@ impl<T: Topology + Clone> WfcJob<T> {
             CheckpointPhase::Domains => {
                 if build.outer < self.state.domains.len() {
                     let domain = &self.state.domains[build.outer];
-                    if build.inner < domain.word_count() {
+                    let words = domain.word_count();
+                    if build.inner < words + 2 {
                         ensure_materialization_space(&build.bytes, build.byte_limit, size_of::<u64>(), b"wfc-checkpoint-byte-limit-exceeded")?;
-                        put_u64(&mut build.bytes, domain.word(build.inner));
+                        let value = if build.inner < words {
+                            domain.word(build.inner)
+                        } else if build.inner == words {
+                            self.state.domain_weight_sums[build.outer].to_bits()
+                        } else {
+                            self.state.domain_weighted_log_sums[build.outer].to_bits()
+                        };
+                        put_u64(&mut build.bytes, value);
                         build.inner += 1;
                     } else {
                         build.outer += 1;
@@ -372,10 +392,15 @@ impl<T: Topology + Clone> WfcJob<T> {
         self.last_preview_ms.is_none() || self.preview_units >= PREVIEW_UNIT_INTERVAL || self.last_preview_ms.is_some_and(|last| now_ms.saturating_sub(last) >= PREVIEW_TIME_INTERVAL_MS)
     }
 
+    /// 👁️ A due preview ends the turn only once the turn is spent or the time interval has passed, so a large turn keeps working.
+    pub(super) fn preview_now(&self, now_ms: u64, spent: bool) -> bool {
+        self.preview_due(now_ms) && (spent || self.last_preview_ms.is_none_or(|last| now_ms.saturating_sub(last) >= PREVIEW_TIME_INTERVAL_MS))
+    }
+
     pub(super) fn emit_preview(&mut self, context: &mut StepContext<'_>, now_ms: u64) -> WfcRun {
         let sequence = match context.next_preview_sequence() {
             Ok(sequence) => sequence.max(self.state.preview_sequence),
-            Err(_) => return self.stage_fault(Vec::new()),
+            Err(_) => return self.stage_fault(WFC_INTERNAL_ERROR.as_bytes().to_vec()),
         };
         self.state.preview_sequence = sequence + 1;
         self.operation.preview_sequence = self.state.preview_sequence;

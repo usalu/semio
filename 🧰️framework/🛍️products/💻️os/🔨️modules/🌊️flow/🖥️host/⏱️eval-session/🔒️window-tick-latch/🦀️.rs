@@ -34,9 +34,10 @@ impl FlowEvalSession {
     /// 🔒️ Arms one tick, or records debt while an extension answer is in flight.
     pub fn arm_window_tick(&mut self, window_id: &str,grant:RetainedCloneGrant) -> Result<(bool,RetainedCloneProgress),ValueError> {
         let admitted=self.admit_window_tick_latch(window_id,grant)?;
+        let halted=self.evaluation_halted();
         let latch = self.window_tick_latch_mut(window_id,grant)?;
         let progress=RetainedCloneProgress{copied_items:admitted.copied_items.saturating_add(1),copied_bytes:admitted.copied_bytes,retained_capacity_bytes:admitted.retained_capacity_bytes,released_bytes:admitted.released_bytes};
-        if latch.armed {
+        if latch.armed || halted {
             return Ok((false,progress));
         }
         if latch.in_flight > 0 {
@@ -51,7 +52,7 @@ impl FlowEvalSession {
 
     /// 🔎️ Reports unfinished, unarmed work with no extension answer in flight.
     pub fn window_tick_owed(&self, window_id: &str) -> bool {
-        if self.preview_cancelled{return false}
+        if self.preview_cancelled||self.evaluation_halted(){return false}
         let owed = match self.window_tick_latches.get(&flow_eval_window_key(window_id)) {
             None => true,
             Some(latch) => (latch.fresh || latch.unfinished) && !latch.armed && latch.in_flight == 0,
@@ -176,6 +177,16 @@ impl FlowEvalSession{
  pub fn window_evaluation_publication_demands()->RetirementDemand{semio_os_flow_host_source::window_latch::flow_window_publication_demands()}
  /// 📤️ Commits the actual original invocation wave and its window status together.
  pub fn publish_window_evaluation_key_original(&mut self,key:FlowEvalWindowKey,count:usize,unfinished:bool,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome{if self.closing||!self.preview_cancellation_terminal_is_empty(){return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original window evaluation waits for live session and cancellation closure")),work:0}}let state=&mut *self.state;semio_os_flow_host_source::window_latch::publish_flow_window_evaluation(&mut state.window_tick_latches,&mut state.preview_cancelled,key,count,unfinished,grant)}
+}
+impl FlowEvalSession{
+ /// ⏹️ Cancels the evaluation of the graph `graph`: finished values stay, no further tick is owed or armed.
+ pub fn halt_evaluation(&mut self,graph:u64){self.state.halted_evaluation=Some(graph);self.state.tick_scheduled=false;}
+ /// ❓️ Whether a person cancelled the evaluation and nothing has resumed it since.
+ pub fn evaluation_halted(&self)->bool{self.halted_evaluation.is_some()}
+ /// ▶️ Resumes a cancelled evaluation: every window owes a tick again.
+ pub fn resume_evaluation(&mut self){if self.state.halted_evaluation.take().is_some(){for latch in self.state.window_tick_latches.slot_values_mut(){latch.armed=false;latch.fresh=true;latch.owed=false;}}}
+ /// 🔀️ Resumes once the graph is no longer the one whose evaluation was cancelled.
+ pub fn resume_changed_evaluation(&mut self,graph:u64){if self.halted_evaluation.is_some_and(|halted|halted!=graph){self.resume_evaluation()}}
 }
 //#endregion 🔒️TickLatch
 

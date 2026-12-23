@@ -42,6 +42,12 @@ pub fn rows(payload: &NodeGraphEdit) -> Result<Vec<NodeGraphEditRow>, Fault> {
 ///   `update-synapse` of every wire it renumbers, a delete the `disconnect-synapse` / `delete-widget-position` / `delete-widget`
 ///   of everything the node holds; a refused host edit refuses the batch.
 fn apply_rows(doc: &ArtifactView<'_, Generation3dSnapshot>, rows: &[NodeGraphEditRow]) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
+    if let Some(row) = rows.iter().find_map(|row| match row {
+        NodeGraphEditRow::Author(row) => Some(row),
+        _ => None,
+    }) {
+        return Err(Fault::from(format!("nodeGraphEdit refusal: the graph has no operation {:?}", row.operation())));
+    }
     let host_snapshot = &doc.snapshot.host_snapshot;
     let structural = rows.iter().any(|row| matches!(row, NodeGraphEditRow::Connect { .. } | NodeGraphEditRow::Disconnect { .. } | NodeGraphEditRow::InsertPort { .. } | NodeGraphEditRow::Delete { .. }));
     let mut leaves = if structural {
@@ -65,7 +71,7 @@ fn apply_rows(doc: &ArtifactView<'_, Generation3dSnapshot>, rows: &[NodeGraphEdi
                             editor.remove_widget(node_id).map_err(refused)?;
                         }
                     }
-                    NodeGraphEditRow::Move(_) | NodeGraphEditRow::SetSlider { .. } => {}
+                    NodeGraphEditRow::Move(_) | NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::Author(_) => {}
                 }
             }
             Ok::<_, Fault>(editor.finish())

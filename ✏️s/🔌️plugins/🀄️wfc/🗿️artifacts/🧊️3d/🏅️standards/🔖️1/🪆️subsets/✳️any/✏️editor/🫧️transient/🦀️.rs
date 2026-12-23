@@ -4,25 +4,15 @@
 //! a run completes; abort leaves it untouched.
 
 //#region 🔖️Transient
-/// 🏁 One solved slot — the transient's own row type, deliberately not the document's.
-#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase", default)]
-pub struct Wfc3dAssignment {
-    pub slot_id: String,
-    pub tile_id: String,
-}
-
-/// 🫧️ `Wfc3dEditor::Transient` — the inferred assignment in the document's own slot order, plus the
-/// contradiction verdict the preview banner reads.
+/// 🫧️ `Wfc3dEditor::Transient` — the inferred assignment packed in the slot order of the revision it was solved on, one tile
+/// index per slot, plus the contradiction verdict the preview banner reads.
 #[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::SnapshotProjection)]
 #[value(rename_all = "camelCase", default, by_value_projection)]
 #[artifact(extension = "wfc3dtransient")]
 #[artifact(id = "wfc.wfc3d.transient")]
 #[dsl(layout = "lines")]
 pub struct Wfc3dTransient {
-    #[dsl(table)]
-    pub assignments: Vec<Wfc3dAssignment>,
+    pub cells: String,
     pub contradiction: bool,
     pub source_revision: Vec<u8>,
 }
@@ -88,17 +78,34 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Wfc3d
 
 }
 
-/// 🗺️ Every slot's assigned tile, indexed once so a render looks each slot up in constant time instead of rescanning the
-/// assignment rows per slot.
-pub fn assignment_index(transient: &Wfc3dTransient) -> std::collections::HashMap<&str, &str> {
-    transient.assignments.iter().map(|row| (row.slot_id.as_str(), row.tile_id.as_str())).collect()
+/// 🗜️ The packed cells of one assignment over `slots` and `tiles` in document order; empty when no slot has a tile.
+pub fn packed_cells<'a, 'b>(slots: impl Iterator<Item = &'b str>, tiles: impl Iterator<Item = &'b str>, assigned: impl Fn(&str) -> Option<&'a str>) -> String {
+    let index: std::collections::HashMap<&str, u16> = tiles.zip(0..semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::WFC_3D_NO_TILE).collect();
+    let words: Vec<u16> = slots.map(|slot| assigned(slot).and_then(|tile| index.get(tile).copied()).unwrap_or(semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::WFC_3D_NO_TILE)).collect();
+    if words.iter().all(|word| *word == semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::WFC_3D_NO_TILE) {
+        return String::new();
+    }
+    semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::pack_slot_words(&words)
 }
 
-/// 🔎️ The tile the last solve put in `slot_id`, if any — the preview window's only lookup.
-pub fn assigned_tile<'a>(transient: &'a Wfc3dTransient, slot_id: &str) -> Option<&'a str> {
-    transient.assignments.iter().find(|row| row.slot_id == slot_id).map(|row| row.tile_id.as_str())
+fn words(transient: &Wfc3dTransient) -> Vec<u16> {
+    semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::unpack_slot_words(&transient.cells, transient.cells.trim_end_matches('=').len() * 3 / 8).unwrap_or_default()
 }
 
+/// 🔢️ How many slots the last solve assigned.
+pub fn solved_count(transient: &Wfc3dTransient) -> usize {
+    words(transient).into_iter().filter(|word| *word != semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::WFC_3D_NO_TILE).count()
+}
+
+/// 🗺️ Every assigned slot's tile over the document of the solved revision, decoded once so a render looks each slot up in
+/// constant time; empty when the cells do not fit the document.
+pub fn assignment_index<'a>(transient: &Wfc3dTransient, document: &'a semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::Wfc3dSnapshot) -> std::collections::HashMap<&'a str, &'a str> {
+    let words = words(transient);
+    if words.len() != document.slots.len() {
+        return Default::default();
+    }
+    document.slots.iter().zip(words).filter_map(|(slot, word)| Some((slot.id.as_str(), document.tiles.get(usize::from(word))?.id.as_str()))).collect()
+}
 
 //#endregion 🔖️Transient
 

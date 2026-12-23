@@ -25,7 +25,7 @@ fn document_with_solid_layer(red: u8, green: u8, blue: u8, alpha: u8, width: u32
 async fn composite_svg_matches_adjusted_pixel_export() {
     let mut document=document_with_solid_layer(64,64,64,255,2,2);
     let mut adjustment=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment");
-    if let RasterLayerNode::Adjustment {params,..}=&mut adjustment {params.insert("brightness".into(),semio_framework_value::DslValue::float(0.2)).unwrap();}
+    if let RasterLayerNode::Adjustment {params,..}=&mut adjustment {if let Some(mut entry)=params.remove_entry("brightness") {drop(entry.take());}params.insert("brightness".into(),semio_framework_value::DslValue::float(0.2)).unwrap();}
     document.layers.push(adjustment);
     let svg=raster_document_json_to_svg(&document);
     retire(document);

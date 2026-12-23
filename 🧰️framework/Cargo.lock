@@ -5925,6 +5925,7 @@ dependencies = [
  "semio-framework-value-testing-allocator",
  "semio-ui-styling",
  "serde_json",
+ "ttf-parser",
  "vello",
  "vello_svg",
  "wasm-bindgen",
@@ -8168,12 +8169,21 @@ name = "semio-framework-pixels"
 version = "0.1.0"
 dependencies = [
  "semio-framework-2d",
+ "semio-framework-pixels-adjust",
  "semio-framework-pixels-codecs",
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-persistent",
  "semio-framework-value-testing-allocator",
  "serde_json",
+]
+
+[[package]]
+name = "semio-framework-pixels-adjust"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-tiles",
+ "semio-framework-value",
 ]
 
 [[package]]
@@ -8194,6 +8204,7 @@ dependencies = [
  "png 0.17.16",
  "semio-framework-2d",
  "semio-framework-pixels",
+ "semio-framework-pixels-adjust",
  "semio-framework-test-fixtures",
  "semio-framework-trace",
  "semio-framework-value",
@@ -8250,6 +8261,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-pixels-resample"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels",
+]
+
+[[package]]
 name = "semio-framework-pixels-tests"
 version = "0.1.0"
 dependencies = [
@@ -8262,11 +8280,20 @@ dependencies = [
  "semio-framework-io-binary-source",
  "semio-framework-job",
  "semio-framework-pixels",
+ "semio-framework-pixels-gif",
  "semio-framework-test-fixtures",
  "semio-framework-trace",
  "semio-framework-value",
  "serde_json",
  "tiny-skia",
+]
+
+[[package]]
+name = "semio-framework-pixels-tiles"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-hash",
 ]
 
 [[package]]
@@ -8938,6 +8965,7 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-canvas",
  "semio-framework-pixels",
+ "semio-framework-pixels-resample",
  "semio-framework-value",
  "semio-ui-styling",
  "serde",
@@ -12733,6 +12761,7 @@ dependencies = [
  "semio-framework-io-sqlite-snapshot",
  "semio-framework-job",
  "semio-framework-job-native-decode",
+ "semio-framework-job-receiving",
  "semio-framework-kernel",
  "semio-framework-kernel-identity",
  "semio-framework-pack",
@@ -14125,6 +14154,7 @@ version = "0.1.0"
 dependencies = [
  "fnv",
  "semio-framework-replication",
+ "semio-framework-value",
  "semio-ui-contract",
  "semio-ui-scene-doc",
  "semio-ui-scene-pack",

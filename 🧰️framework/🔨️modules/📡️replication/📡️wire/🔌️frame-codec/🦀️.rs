@@ -41,6 +41,10 @@ pub async fn encode_client_frame(frame: &ClientFrame, lane: Lane) -> Vec<u8> {
             semio_framework_replication_wire_core::write_varint_u64(&mut out, *n as u64);
         }
         ClientFrame::Bye => out.push(6),
+        ClientFrame::Blob(request) => {
+            out.push(8);
+            super::blob::write_blob_request(&mut out, request);
+        }
     }
     out
 }
@@ -76,6 +80,7 @@ pub async fn decode_client_frame(bytes: &[u8]) -> Result<(Lane, ClientFrame), se
             resume_token: read_opt_str(bytes, &mut pos).await?,
             frontier: read_opt_frontier(bytes, &mut pos).await?,
         },
+        8 => ClientFrame::Blob(super::blob::read_blob_request(bytes, &mut pos).await?),
         other => return Err(malformed("wire client-frame tag", pos as u64, &format!("unknown tag {other:#x}")).await),
     };
     Ok((lane, frame))
@@ -158,6 +163,10 @@ pub async fn encode_server_frame(frame: &ServerFrame, lane: Lane) -> Vec<u8> {
             semio_framework_replication_wire_core::write_hash32(&mut out, &control.descriptor_hash);
             semio_framework_replication_causal::binary::encode_frontier(&control.baseline_frontier, &mut out);
         }
+        ServerFrame::Blob(reply) => {
+            out.push(13);
+            super::blob::write_blob_reply(&mut out, reply);
+        }
     }
     out
 }
@@ -232,6 +241,7 @@ pub async fn decode_server_frame(bytes: &[u8]) -> Result<(Lane, ServerFrame), se
             validate_rebootstrap_required(&control)?;
             ServerFrame::RebootstrapRequired { control }
         }
+        13 => ServerFrame::Blob(super::blob::read_blob_reply(bytes, &mut pos).await?),
         other => return Err(malformed("wire server-frame tag", pos as u64, &format!("unknown tag {other:#x}")).await),
     };
     Ok((lane, frame))

@@ -28,5 +28,6 @@ async fn catalogue_lists_the_shot_presets_and_glb_asset() {
     assert!(json.contains("Add Shot"));
     assert!(json.contains("Add Asset"));
     assert!(json.contains("SVG Rectangle"));
-    assert!(json.contains("GLB Asset"));
+    assert!(json.contains("Import GLB"));
+    assert!(json.contains("importAssetRequest"));
 }

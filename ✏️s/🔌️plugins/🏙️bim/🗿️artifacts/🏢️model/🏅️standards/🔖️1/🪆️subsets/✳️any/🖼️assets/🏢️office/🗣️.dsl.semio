@@ -4949,7 +4949,10 @@ issue-comments={
   ic-1={ issue=is-1 author=structure date="2026-10-09T09:30:00Z" text="Will check with the next design iteration." } ic-2={ issue=is-1 author=semio date="2026-10-09T10:15:00Z" text="Thanks. Section box and isolation are saved with the viewpoint." }
 }
 dimensions={
-  dim-0-axes-x={ storey=st-0 angle=0 offset=-13 style=as-plan name="Column axes along A to F"
+  dim-0-axes-x={ angle=0 offset=-13 style=as-plan name="Column axes along A to F"
+  on {
+    storey storey=st-0
+  }
   anchors {
     grid grid=g-A
     grid grid=g-B
@@ -4958,24 +4961,36 @@ dimensions={
     grid grid=g-E
     grid grid=g-F
   }
-  } dim-0-axes-y={ storey=st-0 angle=1.5707963267948966 offset=19 style=as-plan name="Column axes along 1 to 4"
+  } dim-0-axes-y={ angle=1.5707963267948966 offset=19 style=as-plan name="Column axes along 1 to 4"
+  on {
+    storey storey=st-0
+  }
   anchors {
     grid grid=g-1
     grid grid=g-2
     grid grid=g-3
     grid grid=g-4
   }
-  } dim-0-core-clear={ storey=st-0 angle=1.5707963267948966 offset=2 style=as-detail name="West core clear depth"
+  } dim-0-core-clear={ angle=1.5707963267948966 offset=2 style=as-detail name="West core clear depth"
+  on {
+    storey storey=st-0
+  }
   anchors {
     wall-face wall=w-0-core-w-south side=left
     wall-face wall=w-0-core-w-north side=left
   }
-  } dim-0-core-west={ storey=st-0 angle=0 offset=-1.2 style=as-plan name="West core length"
+  } dim-0-core-west={ angle=0 offset=-1.2 style=as-plan name="West core length"
+  on {
+    storey storey=st-0
+  }
   anchors {
     wall-end wall=w-0-core-w-south end=start
     wall-end wall=w-0-core-w-south end=end
   }
-  } dim-1-axes-x={ storey=st-1 angle=0 offset=-13 style=as-plan name="First floor axes A to C"
+  } dim-1-axes-x={ angle=0 offset=-13 style=as-plan name="First floor axes A to C"
+  on {
+    storey storey=st-1
+  }
   anchors {
     grid grid=g-A
     grid grid=g-B
@@ -4984,29 +4999,44 @@ dimensions={
   }
 }
 tags={
-  tag-0-column={ storey=st-0 element=c-0-A1 category=size style=as-plan
+  tag-0-column={ element=c-0-A1 category=size style=as-plan
+  on {
+    storey storey=st-0
+  }
   offset {
     x=0.7 y=0.7
   }
-  } tag-0-core={ storey=st-0 element=w-0-core-w-south category=type style=as-plan
+  } tag-0-core={ element=w-0-core-w-south category=type style=as-plan
+  on {
+    storey storey=st-0
+  }
   offset {
     x=0 y=-0.6
   }
-  } tag-0-lobby={ storey=st-0 element=sp-0-1 category=number style=as-plan
+  } tag-0-lobby={ element=sp-0-1 category=number style=as-plan
+  on {
+    storey storey=st-0
+  }
   offset {
     x=0 y=0
   }
   }
 }
 text-notes={
-  note-0-entry={ storey=st-0 text="Main entrance, barrier-free" rotation=0 style=as-plan
+  note-0-entry={ text="Main entrance, barrier-free" rotation=0 style=as-plan
+  on {
+    storey storey=st-0
+  }
   position {
     x=15 y=-6
   }
   }
 }
 leaders={
-  lead-0-south={ storey=st-0 text="Curtain wall, see detail" style=as-plan
+  lead-0-south={ text="Curtain wall, see detail" style=as-plan
+  on {
+    storey storey=st-0
+  }
   anchor {
     point
     point {
@@ -5019,7 +5049,7 @@ leaders={
   }
 }
 annotation-styles={
-  as-detail={ name="Detail 1:20" text-height=0.2 terminator=arrow unit=millimetre precision=0 mark-size=0.15 gap=0.1 overshoot=0.2 } as-plan={ name="Plan 1:50" text-height=0.25 terminator=tick unit=metre precision=2 mark-size=0.15 gap=0.1 overshoot=0.2 }
+  as-detail={ name="Detail 1:20" text-height=2 terminator=arrow unit=millimetre precision=0 mark-size=1.5 gap=1 overshoot=2 } as-plan={ name="Plan 1:50" text-height=2.5 terminator=tick unit=metre precision=2 mark-size=1.5 gap=1 overshoot=2 }
 }
 wall-sweeps={
 }

@@ -1,0 +1,38 @@
+{
+  "operations": [
+    { "keys": "mod+g", "operation": "group" },
+    { "keys": "mod+shift+g", "operation": "ungroup" },
+    { "keys": "mod+alt+g", "operation": "makeClippingMask" },
+    { "keys": "mod+alt+shift+g", "operation": "releaseClippingMask" },
+    { "keys": "mod+d", "operation": "duplicate" },
+    { "keys": "mod+]", "operation": "bringForward" },
+    { "keys": "mod+[", "operation": "sendBackward" },
+    { "keys": "mod+shift+]", "operation": "bringToFront" },
+    { "keys": "mod+shift+[", "operation": "sendToBack" },
+    { "keys": "shift+h", "operation": "flipHorizontal" },
+    { "keys": "shift+v", "operation": "flipVertical" },
+    { "keys": "mod+shift+l", "operation": "lock" },
+    { "keys": "mod+shift+h", "operation": "hide" },
+    { "keys": "mod+alt+]", "operation": "bringToFront" },
+    { "keys": "mod+alt+[", "operation": "sendToBack" },
+    { "keys": "mod+alt+shift+l", "operation": "unlockAll" },
+    { "keys": "mod+alt+shift+h", "operation": "showAll" },
+    { "keys": "mod+k", "operation": "combinePaths" },
+    { "keys": "mod+alt+shift+k", "operation": "releaseCompound" }
+  ],
+  "views": [
+    { "keys": "shift+1", "action": "fitDrawing" },
+    { "keys": "shift+2", "action": "fitSelection" }
+  ],
+  "unbound": ["mod+1", "mod+2", "mod+7", "mod+8", "mod+alt+7", "mod+alt+8", "mod+shift+k"],
+  "deselect": ["mod+shift+a", "mod+alt+a"],
+  "utilities": [
+    { "keys": "v", "utility": "selectMarquee" },
+    { "keys": "a", "utility": "selectDirect" },
+    { "keys": "n", "utility": "editNodes" },
+    { "keys": "p", "utility": "pen" },
+    { "keys": "r", "utility": "shapeRect" },
+    { "keys": "o", "utility": "shapeEllipse" },
+    { "keys": "l", "utility": "shapeLine" }
+  ]
+}

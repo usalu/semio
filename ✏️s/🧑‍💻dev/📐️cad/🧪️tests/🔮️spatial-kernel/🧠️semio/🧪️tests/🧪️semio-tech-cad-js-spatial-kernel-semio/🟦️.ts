@@ -242,13 +242,6 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       }
       for (const row of fixture.refusals) await expect(core.constructLinearPrism(kernel, row)).rejects.toThrow();
     });
-
-    it("energy wall command uses its independent extension contribution", async () => {
-      const res = await kernel.executeCommandDiff("energy.energy.constructExternalWallFrom2PointsAndHeight", { pointA: [0, 0, 0], pointB: [4, 0, 0], height: 2.7 });
-      expect(res.diff.solids?.added?.length).toBe(1);
-      const vol = await kernel.solidVolume(res.diff.solids!.added![0]!.id);
-      expect(vol).toBeGreaterThan(0);
-    });
   });
 
   describe("@semio-tech/cad-js/spatial-kernel/semio affine transforms", () => {

@@ -23,6 +23,25 @@ pub fn resolve_keybinding_target_window_v1(app: &AppDefinition, mounted: &[Windo
     (WindowScopeTargetKindV1::Unowned, None)
 }
 
+/// 🧰️ What one utility chord does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum UtilityChordV1 {
+    Arm(String),
+    Keep(String),
+    Unowned,
+}
+
+/// 🧰️ A utility chord addresses the focused window when its kind offers the utility, else the first mounted one that does; a repeated chord keeps an armed utility armed. Fixture: `🏛️ShellHost/🧪️tests/🧫️fixtures/🧰️utility-shortcuts/🔣️.json`.
+pub fn resolve_utility_chord_v1(app: &AppDefinition, mounted: &[WindowScopeInstanceV1], focused_window_id: Option<&str>, utility_id: &str, armed: impl Fn(&str) -> bool) -> UtilityChordV1 {
+    let offers = |instance: &&WindowScopeInstanceV1| app.window_kinds.iter().any(|kind| kind.id == instance.window_kind_id && kind.utilities.iter().any(|utility| utility.as_str() == utility_id));
+    let focused = focused_window_id.and_then(|id| mounted.iter().find(|instance| instance.id == id)).filter(offers);
+    match focused.or_else(|| mounted.iter().find(offers)) {
+        Some(window) if armed(&window.id) => UtilityChordV1::Keep(window.id.clone()),
+        Some(window) => UtilityChordV1::Arm(window.id.clone()),
+        None => UtilityChordV1::Unowned,
+    }
+}
+
 /// ⌨️ Where one matched app chord goes — twin of `AppKeybindingRouteV1`, pinned by `🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️keybinding-route/🔣️.json`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AppKeybindingRouteV1 {
@@ -89,8 +108,18 @@ impl<'ctx> ActionsCtx<'ctx> {
         shell_turn(async move {
             debug_log(&format!("[TRACE] wgpu-shell os command id={command_id} value={option_value:?}"));
             match command_id {
+                "os.toggleMenuBar" => {
+                    self.prefs.menu_bar_hidden = !self.prefs.menu_bar_hidden;
+                    semio_renderer_wgpu_shell_prefs::stored_field_set(semio_renderer_wgpu_shell_prefs::MENU_BAR_VISIBILITY_KEY, if self.prefs.menu_bar_hidden { "hidden" } else { "shown" });
+                    Ok(())
+                }
                 "os.toggleFullscreen" => {
                     self.chrome.fullscreen_toggle_requested = true;
+                    Ok(())
+                }
+                "os.showShortcuts" => {
+                    self.as_session().sync_dock_tabs();
+                    self.dock.reveal_dock_tab(FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID);
                     Ok(())
                 }
                 "os.openTaskManager" => {

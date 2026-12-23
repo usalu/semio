@@ -1,11 +1,23 @@
 [
   "selectLayers",
+  "transformMove",
+  "transformFree",
+  "transformCrop",
   "selectMarquee",
   "selectEllipse",
   "selectLasso",
   "selectWand",
   "paintBrush",
+  "paintPencil",
   "paintEraser",
   "paintBucket",
-  "sampleColor"
+  "paintGradient",
+  "retouchClone",
+  "retouchHeal",
+  "retouchSmudge",
+  "retouchDodge",
+  "retouchBurn",
+  "sampleColor",
+  "addText",
+  "addShape"
 ]

@@ -1,0 +1,56 @@
+{
+  "bounds": [
+    22,
+    34,
+    27,
+    37
+  ],
+  "cases": [
+    {
+      "name": "far from every bounds",
+      "source": "group full affine",
+      "point": [
+        1000,
+        1000
+      ],
+      "tolerance": 0,
+      "culled": true,
+      "expected": []
+    },
+    {
+      "name": "just outside bounds without tolerance",
+      "source": "group full affine",
+      "point": [
+        27.5,
+        37
+      ],
+      "tolerance": 0,
+      "culled": true,
+      "expected": []
+    },
+    {
+      "name": "outside bounds within tolerance of a corner",
+      "source": "group full affine",
+      "point": [
+        27.5,
+        37
+      ],
+      "tolerance": 1,
+      "culled": false,
+      "expected": [
+        "child"
+      ]
+    },
+    {
+      "name": "inside bounds beside the paint",
+      "source": "group full affine",
+      "point": [
+        22.2,
+        36.5
+      ],
+      "tolerance": 0,
+      "culled": false,
+      "expected": []
+    }
+  ]
+}

@@ -18,7 +18,7 @@
       "$ref": "https://json.schemas.assets.semio-tech.com/s/note/note/artifact.json#/properties/id",
       "x-semio-state": "artifact"
     },
-    "title": {
+    "title": { "x-semio-create": { "mutation": "rename-note", "argument": "newTitle" },
       "$ref": "https://json.schemas.assets.semio-tech.com/s/note/note/artifact.json#/properties/title",
       "x-semio-state": "artifact"
     },

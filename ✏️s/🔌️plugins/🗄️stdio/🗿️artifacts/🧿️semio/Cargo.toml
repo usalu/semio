@@ -358,6 +358,12 @@ path = "../🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬�
 
 [workspace.dependencies.semio-s-artifact-stdio-dwg-snapshot]
 path = "../🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-dwg-snapshot-objects]
+path = "../🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️objects/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-dwg-snapshot-objects-entities]
+path = "../🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️objects/📐️entities/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-stdio-dwg-read]
 path = "../🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust"
 

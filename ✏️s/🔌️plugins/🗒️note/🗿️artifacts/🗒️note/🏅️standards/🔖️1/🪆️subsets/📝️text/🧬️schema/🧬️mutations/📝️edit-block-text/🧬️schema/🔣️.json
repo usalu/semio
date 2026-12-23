@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/text/mutation/edit-block-text/schema.json",
   "title": "EditBlockText",
+  "x-semio-ui": {
+    "label": {
+      "en": "Edit block text",
+      "de": "Blocktext bearbeiten"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

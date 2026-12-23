@@ -1,0 +1,41 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.solid.elementcount",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Elements",
+      "de": "Elemente"
+    },
+    "reuse": {
+      "en": "Elements",
+      "de": "Elemente"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Number of finite elements.",
+      "de": "Anzahl der finiten Elemente."
+    },
+    "reuse": {
+      "en": "Number of finite elements.",
+      "de": "Anzahl der finiten Elemente."
+    }
+  },
+  "field": "elementCount",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "1",
+    "minimum": 1,
+    "maximum": 1000000000,
+    "integer": true
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

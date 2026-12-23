@@ -1283,6 +1283,391 @@
         }
       ],
       "valid": false
+    },
+    {
+      "name": "Conic Gradient Fill",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/layers/0/children/0/attributes/fill",
+          "value": {
+            "kind": "conicGradient",
+            "cx": 5,
+            "cy": 5,
+            "angle": 1.5,
+            "stops": [
+              {
+                "offset": 0,
+                "color": [
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              },
+              {
+                "offset": 1,
+                "color": [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "Conic Gradient Without Stops",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/layers/0/children/0/attributes/fill",
+          "value": {
+            "kind": "conicGradient",
+            "cx": 5,
+            "cy": 5,
+            "angle": 1.5,
+            "stops": []
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "Pattern Fill",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/layers/0/children/0/attributes/fill",
+          "value": {
+            "kind": "pattern",
+            "asset": "pixel",
+            "width": 8,
+            "height": 8,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "Pattern Missing Asset",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/layers/0/children/0/attributes/fill",
+          "value": {
+            "kind": "pattern",
+            "asset": "absent",
+            "width": 8,
+            "height": 8,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "Pattern Empty Tile",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/layers/0/children/0/attributes/fill",
+          "value": {
+            "kind": "pattern",
+            "asset": "pixel",
+            "width": 0,
+            "height": 8,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "Pattern Singular Transform",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/layers/0/children/0/attributes/fill",
+          "value": {
+            "kind": "pattern",
+            "asset": "pixel",
+            "width": 8,
+            "height": 8,
+            "transform": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "Gradient Stroke Paint",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/0/attributes/stroke/paint",
+          "value": {
+            "kind": "conicGradient",
+            "cx": 5,
+            "cy": 5,
+            "angle": 1.5,
+            "stops": [
+              {
+                "offset": 0,
+                "color": [
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              },
+              {
+                "offset": 1,
+                "color": [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "Solid Stroke Paint Style",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/0/attributes/stroke/paint",
+          "value": {
+            "kind": "solid",
+            "color": [
+              0,
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "Layer Blur And Shadow",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/0/attributes/compositing",
+          "value": {
+            "blur": 3,
+            "shadow": {
+              "dx": 4,
+              "dy": 4,
+              "blur": 6,
+              "color": [
+                0,
+                0,
+                0,
+                0.5
+              ]
+            }
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "Oversized Layer Blur",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/0/attributes/compositing",
+          "value": {
+            "blur": 501
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "Shadow Color Out Of Range",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/0/attributes/compositing",
+          "value": {
+            "shadow": {
+              "dx": 4,
+              "dy": 4,
+              "blur": 6,
+              "color": [
+                0,
+                0,
+                0,
+                2
+              ]
+            }
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "Group Clipping Mask",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/attributes/compositing",
+          "value": {
+            "mask": {
+              "mode": "clip"
+            }
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "Mask On A Path",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/0/attributes/compositing",
+          "value": {
+            "mask": {
+              "mode": "alpha"
+            }
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "Italic Libertinus Text",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/1/fontFamily",
+          "value": "libertinusSerif"
+        },
+        {
+          "op": "add",
+          "path": "/layers/0/children/1/typography",
+          "value": {
+            "italic": true
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "Italic Without Italic Face",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/1/typography",
+          "value": {
+            "italic": true
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "Text Follows A Path",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/1/path",
+          "value": {
+            "layerId": "path",
+            "startOffset": 4,
+            "side": "left"
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "Text Path Target Deleted",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/1/path",
+          "value": {
+            "layerId": "gone",
+            "startOffset": 0,
+            "side": "right"
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "Text Follows An Image",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/1/path",
+          "value": {
+            "layerId": "image",
+            "startOffset": 0,
+            "side": "left"
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "Text Path Offset Out Of Range",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/layers/0/children/1/path",
+          "value": {
+            "layerId": "path",
+            "startOffset": 2000000,
+            "side": "left"
+          }
+        }
+      ],
+      "valid": false
     }
   ],
   "terminalSources": [

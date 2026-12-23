@@ -17,7 +17,7 @@ fn assert_canonical_mutation(row: &[u8], mutation: &ShootingMutation) {
 /// 📄️ Creating a shot publishes the canonical forward row and an inverse that removes that shot.
 #[semio_framework_async_macros::async_test]
 async fn a_shooting_document_edit_authors_applies_undoes_and_redoes_through_its_real_store() {
-    let shot = ShootingShot { id: "shot-1".into(), label: "Hero".into(), width: 1280, height: 720, format: "png".into(), shape: "rectangle".into(), background: None, camera_id: None, drawing: None, auto_fit: None };
+    let shot = ShootingShot { id: "shot-1".into(), label: "Hero".into(), width: 1280, height: 720, format: "png".into(), shape: "rectangle".into(), background: None, camera_id: None, drawing: None, auto_fit: None, resolution: None, scale: None, section: None };
     let mutation = ShootingMutation::CreateShot(CreateShot { shot: shot.clone(), index: None });
     let mut observed = Vec::new();
     let law = author_through_document_store::<EditorApp<ShootingPlayApp>>(mutation.clone(), |phase, snapshot| observed.push((phase, snapshot.shots.clone()))).await;

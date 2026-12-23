@@ -1,0 +1,20 @@
+[
+ ["mode.rectangle"],
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [10, 8, 0]],
+ ["back"],
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [10, 8, 0]],
+ {"event": "type", "value": 12},
+ ["set.width", 9],
+ ["confirm"],
+ {"event": "key", "key": "n"},
+ {"event": "key", "key": "e"},
+ {"event": "key", "key": "e"},
+ {"event": "key", "key": "i"},
+ {"event": "key", "key": "s"},
+ {"event": "type", "value": 0.3},
+ ["back"],
+ ["confirm"],
+ ["confirm"]
+]

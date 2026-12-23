@@ -77,3 +77,7 @@ fn viewer_extension_payloads(value: &serde_json::Value, slots: &mut Vec<(String,
     }
     if let Some(children) = value["children"].as_array() { for child in children { viewer_extension_payloads(child, slots); } }
 }
+
+#[cfg(test)]
+#[path = "../🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

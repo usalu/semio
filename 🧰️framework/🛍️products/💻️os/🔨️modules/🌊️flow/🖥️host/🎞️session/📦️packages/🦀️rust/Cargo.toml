@@ -28,6 +28,7 @@ semio-os-flow-host-read = { path = "../../../📥️evaluation-source/🔎️rea
 semio-os-flow-host-preview-status = { path = "../../../🔭️preview-status/📦️packages/🦀️rust" }
 semio-os-flow-host-invocation = { path = "../../../📤️publication/📡️invocation/📦️packages/🦀️rust" }
 semio-os-flow-operators = { path = "../../../../🗃️operators/📦️packages/🦀️rust" }
+semio-os-flow-drawing = { path = "../../../../🖍️drawing/📦️packages/🦀️rust" }
 semio-os-flow-geometry = { path = "../../../../🌐️geometry/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }

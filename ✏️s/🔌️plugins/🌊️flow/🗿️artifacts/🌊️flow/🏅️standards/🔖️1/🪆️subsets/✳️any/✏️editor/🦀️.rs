@@ -11,13 +11,13 @@
 
 use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProducer;
 use crate::editor::flow::commands::{
-    add_widget, connect_media_ports, context_menu_at, delete_selection, disconnect, duplicate_widget, evaluate, flow_eval_resolve, flow_eval_tick, focus_selection, move_media_node, node_graph_edit, node_graph_viewport,
-    open_spotlight, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, replace_image, run_extension_action, set_active_example, set_catalogue_sections, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode,
-    set_contributions, set_preview_off, set_proximity_distance, spotlight_commit, toggle_extension,
+    add_widget, artifact_access, connect_media_ports, context_menu_at, delete_selection, disconnect, duplicate_widget, evaluate, flow_eval_cancel, flow_eval_resolve, flow_eval_tick, flow_tessellate_resolve, focus_selection, move_media_node, node_graph_edit, node_graph_viewport,
+    open_spotlight, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, replace_image, set_active_example, set_catalogue_sections, set_cluster_view, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode,
+    set_contributions, set_preview_mesh, set_preview_off, set_proximity_distance, spotlight_commit
 };
 use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfig;
 use semio_plugin::{NoConfig, NoConfigMutation};
-use crate::editor::flow::modes::edit::windows::{compiled, main};
+use crate::editor::flow::modes::edit::windows::{compiled, main, preview as shape_preview};
 use crate::editor::flow::modes::generate::commands::{add_generation, remove_generation, rename_generation, select_generation, update_generation_values};
 use crate::editor::flow::modes::generate::windows::{form, generations, preview};
 use crate::editor::flow::modes::{edit, generate};
@@ -104,14 +104,15 @@ pub use compiled::FLOW_PLAY_BODY_COMPILED;
 pub use document_panel::FLOW_PLAY_BODY_ARTIFACT;
 pub use form::FLOW_PLAY_BODY_GENERATE_FORM;
 pub use generations::FLOW_PLAY_BODY_GENERATIONS;
+pub use shape_preview::FLOW_PLAY_BODY_PREVIEW;
 pub use inspection_panel::FLOW_PLAY_BODY_INSPECTOR;
 pub use main::FLOW_PLAY_BODY_MAIN;
 pub use preview::FLOW_PLAY_BODY_GENERATE_PREVIEW;
 
 #[path = "🙈️internal-actions-and-context-menu/🦀️.rs"]
-mod internal_actions_and_context_menu;
+pub(crate) mod internal_actions_and_context_menu;
 use internal_actions_and_context_menu::{
-    flow_content_child, flow_context_menu_items, flow_internal_action,
+    cluster_tree, flow_content_child, flow_context_menu_items, flow_internal_action,
 };
 
 #[path = "🗃️direct-store-emit-and-work/🦀️.rs"]
@@ -165,6 +166,11 @@ pub use semio_s_artifact_flow_flow_editor_retained::FlowInstanceOperationOwner;
 use contributions_route_and_instance_owner::{
     FlowContributionsJobFactoryProofs, FLOW_CONTRIBUTIONS_RAW_BYTES,
 };
+
+#[path = "🔺️preview-tessellate-route/🦀️.rs"]
+mod preview_tessellate_route;
+pub use preview_tessellate_route::{FlowTessellateJobFactory, FlowTessellateWork, FLOW_TESSELLATE_TOOL_IDS};
+use preview_tessellate_route::{FlowTessellateJobFactoryProofs, FLOW_TESSELLATE_RAW_BYTES};
 
 #[path = "🎛️flow-play-app/🦀️.rs"]
 mod flow_play_app;

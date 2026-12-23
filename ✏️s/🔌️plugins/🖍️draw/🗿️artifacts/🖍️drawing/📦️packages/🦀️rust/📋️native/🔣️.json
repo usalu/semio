@@ -2,8 +2,20 @@
   "version": 1,
   "packages": [
     {
-      "name": "semio-s-artifact-draw-drawing-editor-tool",
+      "name": "semio-s-artifact-draw-drawing-editor-gesture",
+      "manifest": "✏️editor/🪆️1-any/🎮️commands/✋️canvas-gesture/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
+      "name": "semio-s-artifact-draw-drawing-editor-session",
       "manifest": "✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
+      "name": "semio-s-artifact-draw-drawing-editor-tool",
+      "manifest": "✏️editor/🪆️1-any/🎮️commands/🖼️canvas-window/📦️packages/🦀️rust/Cargo.toml",
       "check": true,
       "test": true
     },
@@ -16,6 +28,18 @@
     {
       "name": "semio-s-artifact-draw-drawing-editor-io-commands",
       "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
+      "name": "semio-s-artifact-draw-drawing-editor-clipboard",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📎️clipboard-jobs/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
+      "name": "semio-s-artifact-draw-drawing-editor-region-jobs",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️region-jobs/📦️packages/🦀️rust/Cargo.toml",
       "check": true,
       "test": true
     },
@@ -116,6 +140,12 @@
       "test": true
     },
     {
+      "name": "semio-s-artifact-draw-drawing-scene-core",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️scene-core/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
       "name": "semio-s-artifact-draw-drawing-scene-paint",
       "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📦️packages/🦀️rust/Cargo.toml",
       "check": true,
@@ -152,6 +182,24 @@
       "test": true
     },
     {
+      "name": "semio-s-artifact-draw-drawing-notices",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
+      "name": "semio-s-artifact-draw-drawing-shapes",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧱️shapes/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
+      "name": "semio-s-artifact-draw-drawing-paint",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/🎨️paint/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
       "name": "semio-s-artifact-draw-drawing-diff",
       "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust/Cargo.toml",
       "check": true,
@@ -172,6 +220,12 @@
     {
       "name": "semio-s-artifact-draw-drawing-geometry",
       "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/📦️packages/🦀️rust/Cargo.toml",
+      "check": true,
+      "test": true
+    },
+    {
+      "name": "semio-s-artifact-draw-drawing-geometry-base",
+      "manifest": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/📦️packages/🦀️rust/Cargo.toml",
       "check": true,
       "test": true
     },

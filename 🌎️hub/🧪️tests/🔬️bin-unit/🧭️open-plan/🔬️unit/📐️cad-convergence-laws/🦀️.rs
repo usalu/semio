@@ -143,6 +143,7 @@ fn two_authors_exchange_the_cad_fixture_envelopes_byte_exact_across_a_drop() {
             inverse: protocol::InverseMutation { schema: protocol::SchemaId(row["inverseSchema"].as_str().expect("inverse schema").to_string()), payload: cad_fixture_bytes(row["inverseBase64"].as_str().expect("inverse bytes")) },
             timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
             transaction: None, verb: None, line: None,
+            references: None,
         };
         let accepted = |frame: &ServerFrame, batch: u64| matches!(frame, ServerFrame::Ack { batch_id, stages, .. } if *batch_id == batch && matches!(stages.last(), Some(AckStage::Applied { outcome }) if matches!(outcome.as_ref(), ApplyOutcome::Accepted)));
         let (mut socket_a, _) = connect_async(document_socket_request(&url, &token_a)).await.expect("author A socket");

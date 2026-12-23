@@ -9,7 +9,7 @@ use crate::standards::v1::subsets::any::schema::inferences::Grid3dInferenceCommi
 use crate::host::inferences::*;
 use crate::standards::v1::subsets::any::schema::inferences::{shannon_entropy_over_tiles};
 use semio_framework_job::InteractiveJob;
-use crate::schema::snapshot::{Grid3dCell, Grid3dDirection, Grid3dPinnedCell, Grid3dRule, Grid3dSnapshot, Grid3dTile};
+use crate::schema::snapshot::{Grid3dCell, Grid3dDirection, Grid3dHeuristic, Grid3dPinnedCell, Grid3dRestart, Grid3dRestartKind, Grid3dRule, Grid3dSnapshot, Grid3dSolver, Grid3dTile};
 
 /// 🧸️ Two tiles on a 2×1×1 grid, each allowed beside the other in both x directions — the smallest
 /// grid instance that still has a real arc to propagate over.
@@ -177,4 +177,42 @@ fn the_inference_job_publishes_a_twenty_five_byte_preview() {
     }
     driver.close(&mut job);
     assert!(published, "no preview published");
+}
+
+/// 🧫️ The snapshot one failure case states: two tiles, unlike neighbours along a periodic x, any pair along y.
+fn failure_case_snapshot(case: &serde_json::Value) -> Grid3dSnapshot {
+    let number = |value: &serde_json::Value| value.as_u64().map(|found| u32::try_from(found).expect("small"));
+    let width = number(&case["width"]).expect("width");
+    let height = number(&case["height"]).expect("height");
+    let solver = &case["solver"];
+    let mut snapshot = two_tile_pair();
+    snapshot.width = width;
+    snapshot.height = height;
+    snapshot.cell_sizes_x = vec![1.0; width as usize];
+    snapshot.cell_sizes_y = vec![1.0; height as usize];
+    snapshot.periodic_x = true;
+    for (a, b) in [("a", "a"), ("a", "b"), ("b", "a"), ("b", "b")] {
+        snapshot.rules.push(Grid3dRule { id: format!("top-{a}-{b}"), tile_a_id: a.into(), tile_b_id: b.into(), direction: Grid3dDirection::Top, allowed: true });
+    }
+    snapshot.masked = case["masked"].as_array().expect("masked").iter().map(|cell| Grid3dCell { x: number(&cell[0]).expect("x"), y: number(&cell[1]).expect("y"), z: 0 }).collect();
+    snapshot.solver = Grid3dSolver {
+        heuristic: Grid3dHeuristic::parse(solver["heuristic"].as_str().expect("heuristic")).expect("known heuristic"),
+        max_backtracks: solver["maxBacktracks"].as_u64(),
+        restart: Grid3dRestart { kind: Grid3dRestartKind::parse(solver["restart"].as_str().expect("restart")).expect("known restart"), base: solver["restartBase"].as_u64(), factor: None },
+        max_attempts: number(&solver["maxAttempts"]).expect("attempts"),
+    };
+    snapshot
+}
+
+#[test]
+fn every_failure_case_reports_its_reason() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧯️failure-cases.json")).expect("failure fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let snapshot = failure_case_snapshot(case);
+        let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
+        let mut job = Grid3dInferenceJob::new(operation, Grid3dInferenceRequest { snapshot: Some(snapshot), document: None, checkpoint: None }).expect("the job builds");
+        let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
+        driver.completed_output(&mut job, 64, 2_000_000).expect("the solve completes");
+        assert_eq!(job.failure().map(semio_s_plugin_wfc_engine::job::WfcFailureKind::code), case["failure"].as_str(), "{}", case["id"]);
+    }
 }

@@ -1,0 +1,246 @@
+{
+  "refusals": {
+    "wfc-unsatisfiable": {
+      "notice": "wfc3d.solve.unsatisfiable",
+      "en": "No solution fits these rules. Relax a rule or remove a pin, then solve again.",
+      "de": "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine angeheftete Zelle lösen und erneut starten."
+    },
+    "wfc-backtrack-budget-exhausted": {
+      "notice": "wfc3d.solve.backtrack-budget-exhausted",
+      "en": "The search gave up after too many backtracks. Raise the backtrack limit or relax the rules.",
+      "de": "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen. Rücksprunggrenze erhöhen oder Regeln lockern."
+    },
+    "wfc-attempts-exhausted": {
+      "notice": "wfc3d.solve.attempts-exhausted",
+      "en": "Every attempt ran into a contradiction. Allow more attempts or relax the rules.",
+      "de": "Jeder Versuch endete in einem Widerspruch. Mehr Versuche erlauben oder Regeln lockern."
+    },
+    "wfc-commit-too-large": {
+      "notice": "wfc3d.solve.commit-too-large",
+      "en": "The grid is too large for one result. Reduce its size to at most 262,144 cells.",
+      "de": "Das Raster ist zu groß für ein Ergebnis. Auf höchstens 262.144 Zellen verkleinern."
+    },
+    "wfc-commit-byte-limit-exceeded": {
+      "notice": "wfc3d.solve.commit-byte-limit-exceeded",
+      "en": "The grid is too large for one result. Reduce its size to at most 262,144 cells.",
+      "de": "Das Raster ist zu groß für ein Ergebnis. Auf höchstens 262.144 Zellen verkleinern."
+    },
+    "wfc-memory-exhausted": {
+      "notice": "wfc3d.solve.memory-exhausted",
+      "en": "There is not enough memory to finish. Close other work or reduce the grid.",
+      "de": "Der Speicher reicht zum Abschließen nicht aus. Andere Arbeiten schließen oder das Raster verkleinern."
+    },
+    "wfc-job-superseded": {
+      "notice": "wfc3d.solve.job-superseded",
+      "en": "The document changed while solving. Solve again.",
+      "de": "Das Dokument wurde während des Lösens geändert. Erneut lösen."
+    },
+    "wfc-internal-error": {
+      "notice": "wfc3d.solve.internal-error",
+      "en": "The solver stopped because of an internal error. Solve again.",
+      "de": "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."
+    },
+    "wfc-restore-completed-without-job": {
+      "notice": "wfc3d.solve.restore-completed-without-job",
+      "en": "The solver stopped because of an internal error. Solve again.",
+      "de": "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."
+    },
+    "wfc-checkpoint-state-absent": {
+      "notice": "wfc3d.solve.checkpoint-state-absent",
+      "en": "No saved state exists for this solve, because it was too large to save. Start the solve again.",
+      "de": "Für diesen Lösevorgang gibt es keinen gespeicherten Zustand, weil er zum Speichern zu groß war. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-byte-limit-exceeded": {
+      "notice": "wfc3d.solve.checkpoint-byte-limit-exceeded",
+      "en": "No saved state exists for this solve, because it was too large to save. Start the solve again.",
+      "de": "Für diesen Lösevorgang gibt es keinen gespeicherten Zustand, weil er zum Speichern zu groß war. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-input-mismatch": {
+      "notice": "wfc3d.solve.checkpoint-input-mismatch",
+      "en": "The saved state belongs to another document or rule set. Start the solve again.",
+      "de": "Der gespeicherte Zustand gehört zu einem anderen Dokument oder Regelsatz. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-pins-mismatch": {
+      "notice": "wfc3d.solve.checkpoint-pins-mismatch",
+      "en": "The pinned cells changed since the state was saved. Start the solve again.",
+      "de": "Die angehefteten Zellen wurden seit dem Speichern geändert. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-restrictions-mismatch": {
+      "notice": "wfc3d.solve.checkpoint-restrictions-mismatch",
+      "en": "The cell restrictions changed since the state was saved. Start the solve again.",
+      "de": "Die Zelleinschränkungen wurden seit dem Speichern geändert. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-scope-mismatch": {
+      "notice": "wfc3d.solve.checkpoint-scope-mismatch",
+      "en": "The selection changed since the state was saved. Start the solve again.",
+      "de": "Die Auswahl wurde seit dem Speichern geändert. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-version-mismatch": {
+      "notice": "wfc3d.solve.checkpoint-version-mismatch",
+      "en": "The saved state is from another version of the solver. Start the solve again.",
+      "de": "Der gespeicherte Zustand stammt von einer anderen Version des Lösers. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-admission-exceeded": {
+      "notice": "wfc3d.solve.checkpoint-admission-exceeded",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-truncated": {
+      "notice": "wfc3d.solve.checkpoint-truncated",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-trailing-bytes": {
+      "notice": "wfc3d.solve.checkpoint-trailing-bytes",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-header-missing": {
+      "notice": "wfc3d.solve.checkpoint-header-missing",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-header-size-mismatch": {
+      "notice": "wfc3d.solve.checkpoint-header-size-mismatch",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-terminal-invalid": {
+      "notice": "wfc3d.solve.checkpoint-terminal-invalid",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-terminal-incomplete": {
+      "notice": "wfc3d.solve.checkpoint-terminal-incomplete",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-attempt-out-of-range": {
+      "notice": "wfc3d.solve.checkpoint-attempt-out-of-range",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-capacity": {
+      "notice": "wfc3d.solve.checkpoint-capacity",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-overflow": {
+      "notice": "wfc3d.solve.checkpoint-overflow",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-domain-invalid": {
+      "notice": "wfc3d.solve.checkpoint-domain-invalid",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-trail-out-of-range": {
+      "notice": "wfc3d.solve.checkpoint-trail-out-of-range",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-decision-out-of-range": {
+      "notice": "wfc3d.solve.checkpoint-decision-out-of-range",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-observation-out-of-range": {
+      "notice": "wfc3d.solve.checkpoint-observation-out-of-range",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-scope-invalid": {
+      "notice": "wfc3d.solve.checkpoint-scope-invalid",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-checkpoint-restore-consumed": {
+      "notice": "wfc3d.solve.checkpoint-restore-consumed",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+    },
+    "wfc-solve-budget-exhausted": {
+      "notice": "wfc3d.solve.solve-budget-exhausted",
+      "en": "The solve used up its work budget. The decided cells are kept. Solve the open cells again or reduce the grid.",
+      "de": "Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern."
+    },
+    "wfc-solve-deadline-exceeded": {
+      "notice": "wfc3d.solve.solve-deadline-exceeded",
+      "en": "The solve ran out of time. The decided cells are kept. Solve the open cells again or reduce the grid.",
+      "de": "Die Zeit für den Lösevorgang ist abgelaufen. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern."
+    },
+    "wfc-solve-host-refused": {
+      "notice": "wfc3d.solve.solve-host-refused",
+      "en": "The solver could not start. Close other work and solve again.",
+      "de": "Der Löser konnte nicht starten. Andere Arbeiten schließen und erneut lösen."
+    },
+    "wfc3d-inference-admission-exceeded": {
+      "notice": "wfc3d.solve.document-too-large",
+      "en": "The document is too large to solve. Reduce its slots, tiles, rules or adjacencies.",
+      "de": "Das Dokument ist zum Lösen zu groß. Slots, Kacheln, Regeln oder Nachbarschaften verringern."
+    },
+    "wfc3d-inference-relation-admission-exceeded": {
+      "notice": "wfc3d.solve.too-many-relations",
+      "en": "The document names too many relations. Use at most 32.",
+      "de": "Das Dokument nennt zu viele Relationen. Höchstens 32 verwenden."
+    }
+  },
+  "ledger": {
+    "slots": 10000,
+    "tiles": [
+      "a",
+      "b"
+    ],
+    "changes": [
+      {
+        "node": 3,
+        "count": 1,
+        "pattern": 0
+      },
+      {
+        "node": 9000,
+        "count": 1,
+        "pattern": 1
+      },
+      {
+        "node": 17,
+        "count": 1,
+        "pattern": 0
+      },
+      {
+        "node": 9000,
+        "count": 2,
+        "pattern": null
+      }
+    ],
+    "expect": {
+      "assignments": {
+        "slot-3": "a",
+        "slot-17": "a"
+      },
+      "counts": {
+        "slot-9000": 2
+      },
+      "removed": []
+    }
+  },
+  "budgets": [
+    {
+      "slots": 1,
+      "tiles": 1,
+      "fuel": 100000256,
+      "items": 16000064,
+      "bytes": 1073741824,
+      "microseconds": 60000016
+    },
+    {
+      "slots": 65536,
+      "tiles": 256,
+      "fuel": 4394967296,
+      "items": 1089741824,
+      "bytes": 4294967296,
+      "microseconds": 328435456
+    }
+  ]
+}

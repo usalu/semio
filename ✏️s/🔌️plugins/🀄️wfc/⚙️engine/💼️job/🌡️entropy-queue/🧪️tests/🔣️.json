@@ -1,0 +1,10 @@
+{
+  "$comment": "Operations on the entropy queue. `set` inserts or re-keys a node, `remove` drops it, `pop` yields the node with the smallest key, ties by ascending node id, or null when empty.",
+  "cases": [
+    { "id": "orders-by-key-then-node", "operations": [["set", 4, 7], ["set", 1, 7], ["set", 9, 3], ["pop", 9], ["pop", 1], ["pop", 4], ["pop", null]] },
+    { "id": "rekeys-in-both-directions", "operations": [["set", 0, 5], ["set", 1, 6], ["set", 2, 7], ["set", 2, 1], ["set", 0, 9], ["pop", 2], ["pop", 1], ["pop", 0], ["pop", null]] },
+    { "id": "removes-head-middle-and-absent", "operations": [["set", 0, 1], ["set", 1, 2], ["set", 2, 3], ["set", 3, 4], ["set", 4, 5], ["remove", 0], ["remove", 2], ["remove", 2], ["remove", 40], ["pop", 1], ["pop", 3], ["pop", 4], ["pop", null]] },
+    { "id": "reinserts-a-popped-node", "operations": [["set", 3, 2], ["pop", 3], ["set", 3, 8], ["set", 5, 8], ["set", 2, 8], ["pop", 2], ["set", 2, 8], ["pop", 2], ["pop", 3], ["pop", 5]] },
+    { "id": "removal-moves-the-last-entry-up", "operations": [["set", 0, 0], ["set", 1, 10], ["set", 2, 1], ["set", 3, 11], ["set", 4, 12], ["set", 5, 2], ["set", 6, 3], ["remove", 3], ["pop", 0], ["pop", 2], ["pop", 5], ["pop", 6], ["pop", 1], ["pop", 4]] }
+  ]
+}

@@ -15,7 +15,7 @@ test("closed portable component model request",()=>{
 
 test("bounded receiver frame agrees with independent schema validator",async()=>{
  const {default:Ajv}=await import("ajv"),{default:frameSchema}=await import("./🧬️receiver.json"),{default:requestSchema}=await import("./🧬️schema.json"),{default:rows}=await import("./🧪️receiver.json"),{parseMcpModelReceiverFrameV1}=await import("./🟦️.ts"),ajv=new Ajv({strict:false});
- for(const row of rows){const oracle=Boolean(ajv.validate(frameSchema,row.frame)&&ajv.validate(requestSchema,row.frame.request));expect(oracle,row.name).toBe(row.valid);if(row.valid)expect(parseMcpModelReceiverFrameV1(JSON.stringify(row.frame))).toEqual(row.frame);else expect(()=>parseMcpModelReceiverFrameV1(JSON.stringify(row.frame))).toThrow();}
+ for(const row of rows){const oracle=Boolean(ajv.validate(frameSchema,row.frame)&&ajv.validate(requestSchema,row.frame.request));expect(oracle,row.name).toBe(row.valid);if(row.valid)expect<unknown>(parseMcpModelReceiverFrameV1(JSON.stringify(row.frame))).toEqual(row.frame);else expect(()=>parseMcpModelReceiverFrameV1(JSON.stringify(row.frame))).toThrow();}
  expect(()=>parseMcpModelReceiverFrameV1("x".repeat(4097))).toThrow();expect(()=>parseMcpModelReceiverFrameV1("{")).toThrow();
 });
 

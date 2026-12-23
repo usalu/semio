@@ -172,6 +172,20 @@ pub struct ArtifactActor {
     pub cmd_rx: ArtifactMailboxReceiver,
     pub(super) folder: Option<FolderEndpoint>,
     pub(super) folder_watch_path: Option<PathBuf>,
+    /// 🫙️ The blob folder of the folder binding and the one this user's guests write into.
+    pub(super) blobs: Option<semio_framework_blob_folder::BlobFolder>,
+    pub(super) blob_staging: Option<semio_framework_blob_folder::BlobFolder>,
+    /// 🫧️ The blob transfers of the hub socket, the edits that wait for them and the image roots the hub holds.
+    pub(super) upload: BlobUpload,
+    pub(super) upload_paused: bool,
+    pub(super) upload_fault: Option<String>,
+    pub(super) fetch: BlobFetch,
+    pub(super) held_back: bool,
+    pub(super) held_roots: HashSet<semio_framework_blob_folder::BlobAddress>,
+    pub(super) missing_retries: u32,
+    /// 🖼️ Images this replica authored that the folder log may not name before their trees are durable beside it.
+    pub(super) unsecured_images: Vec<semio_framework_replication_mutation::ImageReference>,
+    pub(super) secured_blobs: HashSet<(semio_framework_blob_folder::BlobAddress, semio_framework_pixels_tiles::TileBlobKind)>,
     pub watch_external: bool,
     pub hub_base_url: Option<String>,
     pub hub_space_id: Option<String>,
@@ -233,6 +247,8 @@ pub struct ArtifactActor {
     pub(super) folder_unread: bool,
     /// ⚔️ The folder changed under unsaved edits: nothing is written until it holds what this actor last read or wrote again.
     pub(super) folder_diverged: bool,
+    /// 📏️ Set while the log holds an edit no archive can frame.
+    pub(super) folder_overflow: bool,
     #[cfg(any(test, feature = "testing"))]
     pub(super) folder_writes: usize,
     pub remote_state: RemoteState,

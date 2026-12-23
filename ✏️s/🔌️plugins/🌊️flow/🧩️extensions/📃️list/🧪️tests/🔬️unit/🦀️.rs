@@ -1,7 +1,7 @@
 use super::*;
-use flow_extension_sdk::{build_manifest_json, evaluate_json};
+use flow_extension_sdk::evaluate_json;
 use neural_engine::retirement::cold_effect;
-use neural_engine::{ColdDictionaryBuilder, ColdOwner, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorPlanCursor, OperatorPlanStep, OperatorWorkFailure};
+use neural_engine::{ColdDictionaryBuilder, ColdOwner, ColdRetire, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorPlanCursor, OperatorPlanStep, OperatorWorkFailure};
 use semio_framework_pack_json as json;
 use semio_framework_value::{DslValue, Number, RetainedCloneGrant, RetainedWorkPoll};
 use semio_plugin::app::OriginalFixtureCaller;
@@ -66,11 +66,15 @@ fn plain_value(value: &Value) -> Plain {
         Value::Atom(Atom::Integer(value)) => Plain::Number(*value as f64),
         Value::Atom(Atom::Decimal(value)) => Plain::Number(*value),
         Value::Atom(Atom::String(value)) => Plain::Text(value.clone()),
-        Value::Dictionary(dictionary) => match dictionary.schema() {
-            Some("number" | "text" | "boolean") => plain_value(dictionary.get("value").expect("a scalar has a value")),
-            Some("list") => Plain::List((0..dictionary.len() - 1).map(|index| plain_value(dictionary.get(&index.to_string()).expect("lists are contiguous"))).collect()),
-            _ => Plain::Object(dictionary.iter().filter(|(key, _)| key.as_str() != "$schema").map(|(key, value)| (key.clone(), plain_value(value))).collect()),
-        },
+        Value::Dictionary(dictionary) => plain_dictionary(dictionary),
+    }
+}
+
+fn plain_dictionary(dictionary: &Dictionary) -> Plain {
+    match dictionary.schema() {
+        Some("number" | "text" | "boolean") => plain_value(dictionary.get("value").expect("a scalar has a value")),
+        Some("list") => Plain::List((0..dictionary.len() - 1).map(|index| plain_value(dictionary.get(&index.to_string()).expect("lists are contiguous"))).collect()),
+        _ => Plain::Object(dictionary.iter().filter(|(key, _)| key.as_str() != "$schema").map(|(key, value)| (key.clone(), plain_value(value))).collect()),
     }
 }
 
@@ -116,7 +120,11 @@ fn admit(registry: &Registry, operator: &str, input: Dictionary) -> Result<Optio
     let mut input = Some(input);
     let mut cursor = OperatorPlanCursor::new();
     for _ in 0..LIMIT {
-        match registry.dispatch_job(operator, &mut input, &mut cursor, STOCK).map_err(|error| error.to_string())? {
+        let step = registry.dispatch_job(operator, &mut input, &mut cursor, STOCK).map_err(|error| {
+            drop(input.take().map(ColdOwner::new));
+            error.to_string()
+        })?;
+        match step {
             OperatorPlanStep::Working => {}
             OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(job)) => return Ok(Some(job)),
             OperatorPlanStep::Admitted(OperatorPlanAdmission::Immediate(input)) => {
@@ -181,7 +189,7 @@ fn check(case: &json::Value, output: Result<&Dictionary, String>) {
     let operator = text_of(case, "operator").unwrap();
     let input = json::to_string(case.get("input").unwrap());
     match (output, text_of(case, "error")) {
-        (Ok(output), None) => assert_eq!(plain_value(&Value::Dictionary(output.clone())), plain_json(case.get("output").unwrap()), "{operator} {input}"),
+        (Ok(output), None) => assert_eq!(plain_dictionary(output), plain_json(case.get("output").unwrap()), "{operator} {input}"),
         (Err(failure), Some(expected)) => assert!(failure.contains(expected), "{operator} {input}: {failure} lacks {expected}"),
         (Ok(_), Some(expected)) => panic!("{operator} {input} succeeded instead of refusing with {expected}"),
         (Err(failure), None) => panic!("{operator} {input} refused: {failure}"),
@@ -227,7 +235,7 @@ fn a_cancelled_job_reports_progress_and_releases_everything_at_every_stage() {
     let registry = ColdOwner::new(module_registry());
     let mut caller = OriginalFixtureCaller::admit().unwrap();
     let input = ColdOwner::new(Dictionary::new().insert("list", Value::Dictionary(list_of((0..5000).map(|index| value_of(&DslValue::Number(Number::Int(index))))))));
-    for cutoff in [0, 1, 2, 5, 7, 9] {
+    for cutoff in [0, 1, 2, 3, 4, 5] {
         let mut job = admit(&registry, "list.reverse", (*input).clone()).unwrap().unwrap();
         for _ in 0..cutoff {
             assert!(matches!(step(job.as_mut(), &mut caller).unwrap(), OperatorJobStep::Working(_)));
@@ -245,7 +253,7 @@ fn every_operator_is_covered_translated_iconed_typed_and_uniquely_named() {
     let registry = ColdOwner::new(module_registry());
     let translations = parse(include_str!("../../🌐️translations/🔣️.json"));
     let cases = cases();
-    let generic = ["*", "value", "replacement", "items", "item"];
+    let generic = ["*", "value", "replacement", "item"];
     let mut ids = BTreeSet::new();
     for info in registry.operator_infos() {
         ids.insert(info.id.clone());
@@ -277,7 +285,13 @@ fn every_operator_is_covered_translated_iconed_typed_and_uniquely_named() {
         assert!(info.outputs.iter().all(|output| info.inputs.iter().all(|input| input.name != output.name) || info.id == "list.get"), "{} reuses an input name", info.id);
     }
     assert_eq!(ids.len(), 46);
-    assert_eq!(translations.as_object().unwrap().iter().count(), ids.len());
+    assert_eq!(translations.as_object().unwrap().iter().count(), ids.len() + templates().len());
+    for template in templates() {
+        assert!(translations.get(&template.id).is_some_and(|translation| ["name", "summary"].iter().all(|key| translation.get(key).is_some_and(|text| ["en", "de"].iter().all(|language| text_of(text, language).is_some())))), "{}", template.id);
+        assert!(template.tree.neurons.iter().all(|neuron| ids.contains(&neuron.kind)), "{}", template.id);
+        template.tree.retire_cold();
+    }
+    assert!(displays().iter().all(|display| display.operator.as_ref().is_none_or(|operator| ids.contains(operator))));
     assert!(cases.iter().all(|case| ids.contains(text_of(case, "operator").unwrap())));
 }
 
@@ -291,7 +305,7 @@ fn heterogeneous_list_input_is_rejected() {
 #[test]
 fn manifest_and_json_evaluation_serve_the_catalogue() {
     let registry = ColdOwner::new(module_registry());
-    let manifest = build_manifest_json("list", "List", "0.1.0", &registry, vec!["onStartup".into()], vec![], vec![], vec![]);
+    let manifest = extension_manifest_json();
     assert!(manifest.contains("list.groupBy") && manifest.contains("list.get"));
     let out = evaluate_json(&registry, "list.size", r#"{"list":{"$schema":"list","0":{"$schema":"number","value":1}}}"#);
     assert!(out.contains("\"count\""));
@@ -302,15 +316,16 @@ fn scattered(size: usize) -> Dictionary {
 }
 
 fn timed_input(operator: &str, size: usize) -> Dictionary {
+    let generated = size.min(neural_engine::registry::MAXIMUM_MAPPED_ITEMS);
     let list = || Value::Dictionary(scattered(size));
     let mut input = ColdDictionaryBuilder::new();
     let number = |value: usize| value_of(&DslValue::Number(Number::Int(value as i64)));
     match operator {
-        "list.range" | "list.series" | "list.repeat" => input.insert("count".into(), number(size)),
+        "list.range" | "list.series" | "list.repeat" => input.insert("count".into(), number(generated)),
         "list.create" => input.insert("items".into(), Value::Dictionary(scattered(size))),
         "list.concatenate" | "list.interleave" => input.insert("lists".into(), Value::Dictionary(list_of([Value::Dictionary(scattered(size / 2)), Value::Dictionary(scattered(size / 2))]))),
         "list.cross" => {
-            input.insert("list".into(), Value::Dictionary(scattered(size / 10)));
+            input.insert("list".into(), Value::Dictionary(scattered(generated / 10)));
             input.insert("other".into(), Value::Dictionary(scattered(10)));
         }
         "list.flatten" | "list.transpose" => input.insert("list".into(), Value::Dictionary(list_of((0..size / 100).map(|_| Value::Dictionary(scattered(100)))))),

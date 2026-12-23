@@ -5,7 +5,7 @@ description: >-
  Default level from micro-commit.json (prepare-only). Reply with commit message only in one ``` fence; preserve every newline from stdout.
 ---
 
-> **ARCHIVIST MACHINE ONLY.** This repo is a shared worktree edited live by a fleet of machines (see the root `README.md`, "Shared worktree"). This skill runs git commits and applies **only on the designated archivist machine**. Fleet workers must **never** run it, whatever trigger text they see (`g`, `go`, `c`, `commit`, `+1`, `bump`): they have no git and nothing to commit. If you are not on the archivist machine, stop and do nothing.
+> **ARCHIVIST MACHINE ONLY.** This repo is a shared worktree edited live by a fleet of machines (see the root `README.md`, "Shared worktree"). This skill runs git commits and applies **only on the designated archivist machine**. Fleet workers must **never** run it, whatever trigger text they see (`g`, `go`, `c`, `commit`, `+1`, `bump`): a commit is replicated and would reach every machine. If you are not on the archivist machine, stop and do nothing.
 
 # Micro Commit
 

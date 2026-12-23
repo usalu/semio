@@ -1,0 +1,7 @@
+{
+ "press": [40, 30],
+ "steps": [
+  { "modifiers": { "alt": true }, "move": { "x": 40, "y": 30, "alt": true, "shift": false } },
+  { "modifiers": { "alt": false, "shift": true }, "move": { "x": 40, "y": 30, "alt": false, "shift": true } }
+ ]
+}

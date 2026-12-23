@@ -5,6 +5,8 @@ message FlowPresence {
   repeated string preview_off_node_ids = 1;
   // @state presence
   CameraJson camera = 2;
+  // @state presence
+  repeated string held_rows = 3;
 }
 
 message CameraJson {

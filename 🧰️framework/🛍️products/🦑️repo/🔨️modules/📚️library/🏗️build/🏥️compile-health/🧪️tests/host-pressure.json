@@ -286,7 +286,7 @@
     "waiters": [
       {
         "request": {
-          "priority": "batch"
+          "priority": "background"
         }
       },
       {
@@ -310,12 +310,65 @@
     "waiters": [
       {
         "request": {
-          "priority": "batch"
+          "priority": "background"
+        }
+      },
+      {
+        "request": {
+          "priority": "speculative"
+        }
+      },
+      {
+        "request": {
+          "priority": "lent"
+        }
+      },
+      {
+        "request": {
+          "priority": "tooling"
         }
       }
     ],
     "schedulerReads": 1,
     "fleetIdleSlots": 3,
     "busy": false
+  },
+  {
+    "name": "waiting batch build of an agent preempts health",
+    "now": 1000000,
+    "warden": null,
+    "scheduler": {
+      "queued": [],
+      "running": []
+    },
+    "schedulerReads": 0,
+    "fleetIdleSlots": 3,
+    "busy": true,
+    "waiters": [
+      {
+        "request": {
+          "priority": "batch"
+        }
+      }
+    ]
+  },
+  {
+    "name": "raised build preempts health",
+    "now": 1000000,
+    "warden": null,
+    "scheduler": {
+      "queued": [],
+      "running": []
+    },
+    "schedulerReads": 0,
+    "fleetIdleSlots": 3,
+    "busy": true,
+    "waiters": [
+      {
+        "request": {
+          "priority": "top"
+        }
+      }
+    ]
   }
 ]

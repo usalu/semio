@@ -317,6 +317,15 @@
       ]
     },
     {
+      "kind": "wakeTurn",
+      "ok": null,
+      "fields": [
+        "kind",
+        "actorId",
+        "activationGeneration"
+      ]
+    },
+    {
       "kind": "dispose",
       "ok": null,
       "fields": [
@@ -476,6 +485,7 @@
     }
   ],
   "workerRequestKinds": [
+    "wakeTurn",
     "attachHeartbeatSab",
     "original-root-refusal",
     "original-succession-result",

@@ -184,6 +184,9 @@
     "port",
     "media",
     "decoder",
+    "action",
+    "action_args",
+    "action_decoder",
     "completion",
     "emit",
     "pending_completion_rejection",
@@ -205,6 +208,7 @@
     "completed",
     "state",
     "fault",
+    "notice",
     "pending",
     "outcomes",
     "closing"

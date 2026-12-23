@@ -3,6 +3,8 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | FlowGraphCanvasHost}: `useFlowPickAndSpotlight` runs the original statements in order and returns the bindings later hooks and the render read; the component merges them into the shared core object.
  */
 
+import { nodeGraphActions } from "@semio-tech/framework";
+import { wireDropRow } from "../🪢️wire-drop/🟦️.ts";
 import { decodeDagHoverJson } from "@semio-tech/framework/infinite/board/io/text/dag-input";
 import { useCallback, useEffect, useRef, type DragEvent, type MouseEvent } from "../../⚛️react-port/🟦️.ts";
 import {
@@ -20,7 +22,8 @@ import {
   projectedFlowPortCode,
   type FlowGraphChannel,
   publishNodeGraphHover,
-  resolveHostSnapshotWidgetInstanceId
+  resolveHostSnapshotWidgetInstanceId,
+  opensLevel
 } from "../🧰️graph-core/🟦️.ts";
 import {
   catalogueGhostDescriptorJson,
@@ -30,6 +33,7 @@ import {
   parseCatalogueAppDragPayload,
   parseFlowCatalogueSections
 } from "../🪄️catalogue-spotlight/🟦️.tsx";
+import { freeGraphPosition, NODE_GRAPH_NEW_NODE_SIZE } from "../🧲️placement/🟦️.ts";
 import { dagScreenToWorld, parseDagOverlayCamera } from "../🖼️dag-overlays/🟦️.tsx";
 import { observeFlowTask, readObservedFlowTask, setFlowSessionHover, syncFlowCanvasTheme, syncFlowSessionAppCatalogue } from "../🔄️flow-session-sync/🟦️.ts";
 import type { FlowCoreAfterFlowSessionAttach } from "../🔌️flow-session-attach/🟦️.ts";
@@ -41,7 +45,7 @@ export type FlowCoreAfterFlowPickAndSpotlight = FlowCoreAfterFlowSessionAttach &
 
 export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
   const {
-    scene, editable, sessionRef, schedulerRef, containerRef, labelStateJson, sessionReady, spotlight, setSpotlight,
+    scene, editable, onOpenCluster, sessionRef, schedulerRef, containerRef, labelStateJson, sessionReady, spotlight, setSpotlight,
     setSpotlightSections, appCatalogue, sceneRef, dispatch, paintOverlays, renderFlow, interactionLedger,
     hoverRequestRef, emitInteractionState
   } = core;
@@ -154,11 +158,14 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
       const session = sessionRef.current;
       const open = spotlight;
       if (!session || !open) return;
-      dispatch("addWidget", flowAddWidgetArgs(flowCatalogueItemDescriptor(item), open.world.x, open.world.y));
+      const spot = freeGraphPosition({ ...open.world, ...NODE_GRAPH_NEW_NODE_SIZE }, sceneRef.current.nodes ?? []);
+      const row = open.wire && item.neuronKind ? wireDropRow(open.wire, sceneRef.current.operators ?? appCatalogue.operators ?? [], item.neuronKind, spot) : null;
+      if (row) dispatch(nodeGraphActions.edit, { operations: [row] });
+      else if (!open.wire) dispatch("addWidget", flowAddWidgetArgs(flowCatalogueItemDescriptor(item), spot.x, spot.y));
       setSpotlight(null);
       clearGhostPreview();
     },
-    [clearGhostPreview, dispatch, spotlight],
+    [appCatalogue, clearGhostPreview, dispatch, spotlight],
   );
 
   const openSpotlightAtClient = useCallback(
@@ -181,6 +188,9 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
     [editable, labelStateJson],
   );
   core.openSpotlightAtClient = openSpotlightAtClient;
+  core.openSpotlightForWire = (drop) => {
+    if (editable) setSpotlight({ screen: { x: drop.screenX, y: drop.screenY }, world: { x: drop.x, y: drop.y }, wire: drop });
+  };
 
   const onDragOverCanvas = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
@@ -237,7 +247,8 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
           dispatch("spawnApp", { pluginId: catalogueApp.pluginId, appId: catalogueApp.appId, x: world.x, y: world.y });
           return;
         }
-        dispatch("addWidget", flowAddWidgetArgs(raw.startsWith("{") ? raw : JSON.stringify({ kind: raw }), world.x, world.y));
+        const spot = freeGraphPosition({ ...world, ...NODE_GRAPH_NEW_NODE_SIZE }, sceneRef.current.nodes ?? []);
+        dispatch("addWidget", flowAddWidgetArgs(raw.startsWith("{") ? raw : JSON.stringify({ kind: raw }), spot.x, spot.y));
       });
     },
     [clearGhostPreview, dispatch, editable, labelStateJson],
@@ -245,11 +256,15 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
 
   const onCanvasDoubleClick = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
-      if (!editable) return;
       const session = sessionRef.current;
       if (!session) return;
       observeFlowTask(session, "hoveredWidgetId:doubleClick", session.hoveredWidgetId(), (value) => {
         const hovered = typeof value === "string" ? value : undefined;
+        if (hovered && opensLevel(scene.hostSnapshotJson, hovered)) {
+          onOpenCluster?.(hovered);
+          return;
+        }
+        if (!editable) return;
         if (!hovered) {
           openSpotlightAtClient(event.clientX, event.clientY, event.currentTarget);
           return;
@@ -260,7 +275,7 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
         }
       });
     },
-    [dispatch, editable, openSpotlightAtClient, scene.hostSnapshotJson],
+    [dispatch, editable, onOpenCluster, openSpotlightAtClient, scene.hostSnapshotJson],
   );
 
   useEffect(() => clearGhostPreview, [clearGhostPreview]);

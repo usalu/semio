@@ -1,6 +1,7 @@
 #!/bin/zsh
 # 🚀 Boots the standalone XLSX pane (stdio-xlsx, port 6272) with native tools only: optional catalog, stdio and office component cargo builds (XLSX runs in the office component, so both rebuild by default; Cargo makes an unchanged one a no-op), publish, support, activate, serve, optional journey. Cargo builds run through the admitted `repo cargo` path, other heavy steps under resource-guard.sh; logs and status go to 🗑️generated/pane/.
-# Usage: zsh xlsx-pane-boot.sh   Env: DRY=1 (print steps only), SKIP_STDIO=1 / SKIP_OFFICE=1 (reuse that built component), GUARD_SLOTS=2, REGEN_CATALOG=1, ENGINES=1, JOURNEY=1, JOBS=2, PORT=6272
+# STAGE=<stage dir> serves the sources of that stage from its `repo stage` overlay (run `repo stage typecheck <stage>` first) and builds no component: STDIO_WASM and OFFICE_WASM must name components built from the Rust sources that match the stage.
+# Usage: zsh xlsx-pane-boot.sh   Env: STAGE=<dir>, STDIO_WASM=, OFFICE_WASM=, DRY=1 (print steps only), SKIP_STDIO=1 / SKIP_OFFICE=1 (reuse that built component), GUARD_SLOTS=2, REGEN_CATALOG=1, ENGINES=1, JOURNEY=1, JOBS=2, PORT=6272
 emulate -L zsh
 setopt pipefail
 
@@ -17,6 +18,8 @@ DRY=${DRY:-0}
 HUBCRATE=$HUB/🧩️compositions/🗄️stdio/📦️packages/🦀️rust
 STATUS=$G/boot.status
 mkdir -p "$G"
+STAGE=${STAGE:-}
+SERVE_ROOT=$R
 
 say() { print -r -- "$(date +%H:%M:%S) $*" | tee -a "$STATUS"; }
 
@@ -39,7 +42,7 @@ heavy() {
 
 preflight() {
   local miss=0 f
-  for f in "$BUN" "$T/resource-guard.sh" "$PRIOR/claude-pane-generate.ts" "$PRIOR/claude-pane-publish.ts" "$PRIOR/claude-pane-support.ts" "$PRIOR/claude-pane-activate.ts" "$PRIOR/claude-fulls-serve.sh" "$T/xlsx-window-model-journey.ts" "$HUB/Cargo.toml" "$CAT/🎠️playgrounds.json"; do
+  for f in "$BUN" "$T/resource-guard.sh" "$PRIOR/claude-pane-generate.ts" "$PRIOR/claude-pane-publish.ts" "$PRIOR/claude-pane-support.ts" "$PRIOR/claude-pane-activate.ts" "$T/xlsx-window-model-journey.ts" "$HUB/Cargo.toml" "$CAT/🎠️playgrounds.json"; do
     [ -e "$f" ] || { say "preflight: missing $f"; miss=1; }
   done
   local disk free
@@ -53,6 +56,21 @@ preflight() {
     miss=1
   fi
   return $miss
+}
+
+# stage_root: the overlay of $STAGE; refused unless it holds every staged file and both components are named
+stage_root() {
+  local f stale=0
+  [ -f "$STDIO_WASM" ] && [ -f "$OFFICE_WASM" ] || { say "stage: set STDIO_WASM and OFFICE_WASM to components built from the Rust sources of $STAGE"; return 1; }
+  SERVE_ROOT=$(cd "$R" && "$BUN" "$T/xlsx-stage-overlay.ts" "${STAGE:A}") || return 1
+  [ -d "$SERVE_ROOT" ] || { say "stage: no overlay at $SERVE_ROOT; run: repo stage typecheck ${STAGE:A}"; return 1; }
+  while IFS= read -r -d '' f; do
+    cmp -s "$STAGE/tree/$f" "$SERVE_ROOT/$f" || { say "stage: overlay differs from the stage at $f"; stale=1; }
+  done < <(cd "$STAGE/tree" && find . -type f -print0)
+  [ $stale = 0 ] || return 1
+  SKIP_STDIO=1
+  SKIP_OFFICE=1
+  say "stage: serving $SERVE_ROOT"
 }
 
 # cargo_component <package>: admitted (`--configuration=prototype` builds the dev profile and refuses `--profile`, so the wasm-prototype settings are `profile.dev` overrides) wasm32-wasip2 prototype build of one component through `repo cargo` (host-capacity admission queues behind other builds and holds the door for oversized units; no raw rustc overrides), at most 3 tries; the capture JSON names the store target dir
@@ -85,13 +103,15 @@ find_wasm() {
 }
 
 serve() {
-  if [ "$DRY" = 1 ]; then say "serve: DRY bash $PRIOR/claude-fulls-serve.sh stdio-xlsx $PORT"; return 0; fi
-  say "serve: start on $PORT (detached, not guarded: it runs until stopped)"
-  local data=${S_DATA_DIR:-$T/🗑️generated/d} pid i=0
-  mkdir -p "$data" || return 1
+  local data=${S_DATA_DIR:-$T/🗑️generated/d} pid i=0 config="✏️s/🧑‍💻dev/🎭️variants/📕️stdio-xlsx/🏗️builder/🌐️vite/🟦️.ts" cache="$R/.cache/b/p/m/vite/state/stdio-xlsx-react-prototype${STAGE:+-stage}"
+  if [ "$DRY" = 1 ]; then say "serve: DRY vite from $SERVE_ROOT on $PORT"; return 0; fi
+  say "serve: start on $PORT from $SERVE_ROOT (detached, not guarded: it runs until stopped)"
+  mkdir -p "$data" "$cache" || return 1
   (
-    cd "$R" || exit 1
-    S_DATA_DIR="$data" nohup bash "$PRIOR/claude-fulls-serve.sh" stdio-xlsx "$PORT" > "$G/vite-$PORT.log" 2>&1 &
+    cd "$SERVE_ROOT/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript" || exit 1
+    SEMIO_PLUGIN=stdio-xlsx SEMIO_RENDERER=react SEMIO_BUILD_MODE=prototype SEMIO_BRAND= VITE_SEMIO_PLUGIN=stdio-xlsx VITE_SEMIO_RENDERER=react VITE_SEMIO_APP_ID= \
+    S_OS_PORT=$PORT S_LOCAL_ONLY=1 S_HUB_URL= SEMIO_VITE_HMR=0 S_DATA_DIR="$data" SEMIO_VITE_CACHE_DIRECTORY="$cache" \
+      nohup "$BUN" "$SERVE_ROOT/node_modules/vite/bin/vite.js" --mode prototype --config "$SERVE_ROOT/$config" --configLoader native --host 127.0.0.1 --port "$PORT" --strictPort > "$G/vite-$PORT.log" 2>&1 &
     print -r -- $! > "$G/vite.pid"
   ) || return 1
   pid=$(cat "$G/vite.pid")
@@ -107,6 +127,7 @@ serve() {
 main() {
   say "boot: start (DRY=$DRY JOBS=$JOBS PORT=$PORT)"
   preflight || { say "boot: preflight failed, nothing built"; exit 1; }
+  [ -z "$STAGE" ] || stage_root || { say "boot: stage refused, nothing built"; exit 2; }
   export SEMIO_PLUGIN_CATALOG=$CAT
 
   if [ "${REGEN_CATALOG:-0}" = 1 ]; then

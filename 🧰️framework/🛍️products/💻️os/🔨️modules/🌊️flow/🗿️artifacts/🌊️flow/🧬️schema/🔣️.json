@@ -47,6 +47,27 @@
           ]
         }
       }
+    },
+    "FlowNodeExtensionV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "label"
+      ],
+      "description": "The value of a neuron's reserved $extension parameter.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
     }
   }
 }

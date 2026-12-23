@@ -10,6 +10,7 @@ type Fem2dDiff {
   loadCases: Fem2dLoadCasesDelta @state(class: ARTIFACT)
   combinations: Fem2dCombinationsDelta @state(class: ARTIFACT)
   analysis: Fem2dAnalysisPatch @state(class: ARTIFACT)
+  mesh: FemMeshSettings @state(class: ARTIFACT)
 }
 
 type Fem2dNodeRemoval {
@@ -274,6 +275,14 @@ type Fem2dAnalysisPatch {
   modalCount: Int
   bucklingCount: Int
   deformationScale: Float
+  solver: FemSolver
+  tolerance: Float
+  maxIterations: Int
+  preconditioner: FemPreconditioner
+  residualLimit: Float
+  eigenTolerance: Float
+  eigenMaxIterations: Int
+  formulation: FemFormulation
 }
 
 # 🧱️ Sparse material changes preserve independent fields.
@@ -282,6 +291,7 @@ type Fem2dMaterialPatch {
   e: Float
   nu: Float
   rho: Float
+  alpha: Float
 }
 
 type Fem2dNodePatch {
@@ -310,6 +320,12 @@ type Fem2dSupportPatch {
   tx: Boolean
   ty: Boolean
   rz: Boolean
+  springTx: Float
+  springTy: Float
+  springRz: Float
+  edgeRegionId: String
+  edgeIndex: Int
+  edgeEndNodeId: String
 }
 
 type Fem2dElementPatch {
@@ -320,10 +336,15 @@ type Fem2dElementPatch {
   sectionId: String
 }
 
-union Fem2dLoadPatch = Fem2dNodalLoadPatch | Fem2dMemberUdlLoadPatch | Fem2dAreaLoadPatch
+union Fem2dLoadPatch = Fem2dNodalLoadPatch | Fem2dMemberUdlLoadPatch | Fem2dAreaLoadPatch | Fem2dEdgeLoadPatch | Fem2dPointLoadPatch | Fem2dThermalLoadPatch | Fem2dMemberThermalLoadPatch | Fem2dPrescribedLoadPatch
 type Fem2dNodalLoadPatch { kind: String! nodeId: String dof: FemDof value: Float }
 type Fem2dMemberUdlLoadPatch { kind: String! elementId: String wx: Float wy: Float }
 type Fem2dAreaLoadPatch { kind: String! regionId: String pressure: Float }
+type Fem2dEdgeLoadPatch { kind: String! regionId: String edge: Int fx0: Float fy0: Float fx1: Float fy1: Float }
+type Fem2dPointLoadPatch { kind: String! regionId: String x: Float y: Float fx: Float fy: Float }
+type Fem2dThermalLoadPatch { kind: String! regionId: String deltaT: Float }
+type Fem2dMemberThermalLoadPatch { kind: String! elementId: String deltaT: Float }
+type Fem2dPrescribedLoadPatch { kind: String! nodeId: String dof: FemDof value: Float }
 type Fem2dCombinationTermPatch { factor: Float }
 type Fem2dCombinationTermRemoval { id: String! index: Unsigned64! }
 type Fem2dCombinationTermInsertion { index: Unsigned64! row: FemCombinationTerm! }

@@ -1,4 +1,5 @@
 /** 🎯️ Canvas2dHost local selection preview: what a pick, a marquee or a lasso is about to select, read from the layers the host already holds, so the canvas answers in the frame of the release while the app confirms with its own overlay. */
+import type { MergeMode } from "@semio-tech/framework";
 import type { CanvasLayerRecord } from "../🖍️layer-paint/🟦️.ts";
 
 export type LocalPoint = readonly [number, number];
@@ -26,17 +27,40 @@ function distanceToSegment(point: LocalPoint, [a, b]: readonly [LocalPoint, Loca
 
 /** 👆️ The id of the layer under `world`: a point layer first (nearest), else the nearest line, within `toleranceWorld`. */
 export function hitLayerAt(layers: readonly CanvasLayerRecord[], world: LocalPoint, toleranceWorld: number): string | null {
-  let best: { id: string; rank: number; distance: number } | null = null;
+  return nearbyLayers(layers, world, toleranceWorld)[0] ?? null;
+}
+
+function nearbyLayers(layers: readonly CanvasLayerRecord[], world: LocalPoint, toleranceWorld: number): string[] {
+  const near: { id: string; rank: number; distance: number }[] = [];
   for (const layer of layers) {
     if (!selectable(layer)) continue;
     const at = center(layer);
     const line = segment(layer);
     const distance = at ? Math.max(0, Math.hypot(world[0] - at[0], world[1] - at[1]) - Math.max(layer.width ?? 0, layer.height ?? 0) / 2) : line ? distanceToSegment(world, line) : Infinity;
-    if (distance > toleranceWorld) continue;
-    const rank = at ? 0 : 1;
-    if (!best || rank < best.rank || (rank === best.rank && distance < best.distance)) best = { id: layer.id!, rank, distance };
+    if (distance <= toleranceWorld) near.push({ id: layer.id!, rank: at ? 0 : 1, distance });
   }
-  return best?.id ?? null;
+  return near.sort((one, other) => one.rank - other.rank || one.distance - other.distance).map(({ id }) => id);
+}
+
+/** 🗂️ Every record id under `world` without repeats: points and lines nearest first, then paths from the top down. */
+export function hitLayersAt(layers: readonly CanvasLayerRecord[], world: LocalPoint, toleranceWorld: number): string[] {
+  const paths = layers.filter((layer) => pathHolds(layer, world, toleranceWorld)).map((layer) => layer.id!);
+  return [...new Set([...nearbyLayers(layers, world, toleranceWorld), ...paths.reverse()])];
+}
+
+/** 🖱️ Whether the app leaves selecting by click to the host (`pickSelect` with a `pick` domain on its meta layer). */
+export function picksOnClick(layers: readonly CanvasLayerRecord[]): boolean {
+  const meta = layers.find((record) => record.role === "meta");
+  return meta?.pickSelect === true && meta.pick !== undefined;
+}
+
+/** 🎯️ The `interactionSelect` arguments of a primary click under `world`: the topmost target there by `pickId` (else its own id), no target over empty canvas; `null` when the host does not select on this canvas. */
+export function pickSelectArgs(layers: readonly CanvasLayerRecord[], world: LocalPoint, toleranceWorld: number, merge: MergeMode): { readonly domainId: string; readonly targets: string; readonly merge: MergeMode; readonly method: "pick" } | null {
+  const pick = picksOnClick(layers) ? layers.find((record) => record.role === "meta")!.pick! : undefined;
+  if (!pick) return null;
+  const hit = hitLayersAt(layers, world, toleranceWorld)[0];
+  const id = hit === undefined ? undefined : (layers.find((layer) => layer.id === hit)?.pickId ?? hit);
+  return { domainId: pick.domainId, targets: JSON.stringify(id === undefined ? [] : [{ granularity: pick.granularity, id }]), merge, method: "pick" };
 }
 
 /** 🔺️ Whether `point` lies inside `polygon` (even-odd). */
@@ -106,4 +130,62 @@ export function drawPendingSelection(ctx: CanvasRenderingContext2D, shapes: read
     ctx.stroke();
   }
   ctx.restore();
+}
+
+const CURVE_STEPS = 16;
+
+/** 🪡️ The world-space polylines of a record's `segments` under its `transform`; an arc counts as its chord. */
+function contours(layer: CanvasLayerRecord): LocalPoint[][] {
+  const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = layer.transform ?? [];
+  const world = (p: readonly [number, number]): LocalPoint => [a * p[0] + c * p[1] + e, b * p[0] + d * p[1] + f];
+  const result: LocalPoint[][] = [];
+  let line: LocalPoint[] = [];
+  let at: readonly [number, number] = [0, 0];
+  for (const segment of layer.segments ?? []) {
+    if (segment.kind === "close") {
+      if (line.length) line.push(line[0]!);
+      continue;
+    }
+    const to = segment.to as readonly [number, number];
+    if (segment.kind === "move") result.push((line = [world(to)]));
+    else {
+      if (!line.length) result.push((line = [world(at)]));
+      const controls = segment.kind === "quad" ? [segment.ctrl] : segment.kind === "cubic" ? [segment.ctrl1, segment.ctrl2] : [];
+      const points = [at, ...controls, to] as readonly (readonly [number, number])[];
+      const steps = controls.length ? CURVE_STEPS : 1;
+      for (let step = 1; step <= steps; step++) {
+        let rest = points;
+        while (rest.length > 1) rest = rest.slice(1).map((next, index) => [rest[index]![0] + (next[0] - rest[index]![0]) * (step / steps), rest[index]![1] + (next[1] - rest[index]![1]) * (step / steps)] as const);
+        line.push(world(rest[0]!));
+      }
+    }
+    at = to;
+  }
+  return result;
+}
+
+/** 🧿️ The id of the topmost path record under `world`: inside its filled area, or within half its stroke width plus `toleranceWorld` of its outline. */
+export function pathHitLayerAt(layers: readonly CanvasLayerRecord[], world: LocalPoint, toleranceWorld: number): string | null {
+  return layers.findLast((layer) => pathHolds(layer, world, toleranceWorld))?.id ?? null;
+}
+
+function pathHolds(layer: CanvasLayerRecord, world: LocalPoint, toleranceWorld: number): boolean {
+  if (!selectable(layer) || (layer as { readonly visible?: boolean }).visible === false || !layer.segments?.length) return false;
+  const lines = contours(layer);
+  const reach = toleranceWorld + (layer.stroke?.width ?? 0) / 2;
+  if (lines.some((line) => line.some((point, at) => at > 0 && distanceToSegment(world, [line[at - 1]!, point]) <= reach))) return true;
+  if (!layer.fill) return false;
+  let winding = 0;
+  let crossings = 0;
+  for (const line of lines) {
+    for (let at = 0, previous = line.length - 1; at < line.length; previous = at++) {
+      const [xi, yi] = line[at]!;
+      const [xj, yj] = line[previous]!;
+      if (yi > world[1] !== yj > world[1] && world[0] < ((xj - xi) * (world[1] - yi)) / (yj - yi) + xi) {
+        crossings++;
+        winding += yi > yj ? 1 : -1;
+      }
+    }
+  }
+  return (layer as { readonly fillRule?: string }).fillRule === "evenodd" ? crossings % 2 === 1 : winding !== 0;
 }

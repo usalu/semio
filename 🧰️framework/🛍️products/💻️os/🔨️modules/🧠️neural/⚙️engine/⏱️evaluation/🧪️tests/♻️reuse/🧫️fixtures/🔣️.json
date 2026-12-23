@@ -1,0 +1,1561 @@
+{
+ "operators": [
+  {
+   "id": "test.echo",
+   "behaviour": "echo",
+   "inputs": []
+  },
+  {
+   "id": "test.constant",
+   "behaviour": "constant",
+   "inputs": []
+  },
+  {
+   "id": "test.fail",
+   "behaviour": "fail",
+   "inputs": []
+  }
+ ],
+ "cases": [
+  {
+   "id": "one-slider-in-a-chain",
+   "runs": [
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "m",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "n",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "o",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "u",
+       "kind": "test.echo",
+       "params": {
+        "v": 5
+       }
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "m",
+       "seen",
+       "a"
+      ],
+      [
+       "m",
+       "n",
+       "seen",
+       "a"
+      ],
+      [
+       "n",
+       "o",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 5
+    },
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 2
+       }
+      },
+      {
+       "id": "m",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "n",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "o",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "u",
+       "kind": "test.echo",
+       "params": {
+        "v": 5
+       }
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "m",
+       "seen",
+       "a"
+      ],
+      [
+       "m",
+       "n",
+       "seen",
+       "a"
+      ],
+      [
+       "n",
+       "o",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 4
+    },
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 2
+       }
+      },
+      {
+       "id": "m",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "n",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "o",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "u",
+       "kind": "test.echo",
+       "params": {
+        "v": 5
+       }
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "m",
+       "seen",
+       "a"
+      ],
+      [
+       "m",
+       "n",
+       "seen",
+       "a"
+      ],
+      [
+       "n",
+       "o",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 0
+    }
+   ]
+  },
+  {
+   "id": "diamond",
+   "runs": [
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "b",
+       "kind": "test.echo",
+       "params": {
+        "w": 1
+       }
+      },
+      {
+       "id": "c",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "a",
+       "b",
+       "seen",
+       "a"
+      ],
+      [
+       "a",
+       "c",
+       "seen",
+       "a"
+      ],
+      [
+       "b",
+       "d",
+       "seen",
+       "a"
+      ],
+      [
+       "c",
+       "d",
+       "seen",
+       "b"
+      ]
+     ],
+     "evaluated": 4
+    },
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {
+        "v": 2
+       }
+      },
+      {
+       "id": "b",
+       "kind": "test.echo",
+       "params": {
+        "w": 1
+       }
+      },
+      {
+       "id": "c",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "a",
+       "b",
+       "seen",
+       "a"
+      ],
+      [
+       "a",
+       "c",
+       "seen",
+       "a"
+      ],
+      [
+       "b",
+       "d",
+       "seen",
+       "a"
+      ],
+      [
+       "c",
+       "d",
+       "seen",
+       "b"
+      ]
+     ],
+     "evaluated": 4
+    },
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {
+        "v": 2
+       }
+      },
+      {
+       "id": "b",
+       "kind": "test.echo",
+       "params": {
+        "w": 2
+       }
+      },
+      {
+       "id": "c",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "a",
+       "b",
+       "seen",
+       "a"
+      ],
+      [
+       "a",
+       "c",
+       "seen",
+       "a"
+      ],
+      [
+       "b",
+       "d",
+       "seen",
+       "a"
+      ],
+      [
+       "c",
+       "d",
+       "seen",
+       "b"
+      ]
+     ],
+     "evaluated": 2
+    }
+   ]
+  },
+  {
+   "id": "equal-output-stops-propagation",
+   "runs": [
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "k",
+       "kind": "test.constant",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "k",
+       "seen",
+       "a"
+      ],
+      [
+       "k",
+       "d",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 3
+    },
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 2
+       }
+      },
+      {
+       "id": "k",
+       "kind": "test.constant",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "k",
+       "seen",
+       "a"
+      ],
+      [
+       "k",
+       "d",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 2
+    }
+   ]
+  },
+  {
+   "id": "operator-change-with-equal-inputs",
+   "runs": [
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "k",
+       "kind": "test.constant",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "k",
+       "seen",
+       "a"
+      ],
+      [
+       "k",
+       "d",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 3
+    },
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "k",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "k",
+       "seen",
+       "a"
+      ],
+      [
+       "k",
+       "d",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 2
+    }
+   ]
+  },
+  {
+   "id": "cluster-edit",
+   "runs": [
+    {
+     "nodes": [
+      {
+       "id": "f",
+       "kind": "cluster",
+       "params": {
+        "p": 3
+       },
+       "tree": {
+        "nodes": [
+         {
+          "id": "p",
+          "kind": "input",
+          "params": {
+           "channel": "p"
+          }
+         },
+         {
+          "id": "x",
+          "kind": "test.echo",
+          "params": {
+           "factor": 1
+          }
+         },
+         {
+          "id": "r",
+          "kind": "output",
+          "params": {
+           "channel": "r"
+          }
+         }
+        ],
+        "edges": [
+         [
+          "p",
+          "x",
+          "value",
+          "a"
+         ],
+         [
+          "x",
+          "r",
+          "seen",
+          "value"
+         ]
+        ]
+       }
+      },
+      {
+       "id": "t",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "after",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "f",
+       "after",
+       "r",
+       "a"
+      ]
+     ],
+     "evaluated": 3
+    },
+    {
+     "nodes": [
+      {
+       "id": "f",
+       "kind": "cluster",
+       "params": {
+        "p": 3
+       },
+       "tree": {
+        "nodes": [
+         {
+          "id": "p",
+          "kind": "input",
+          "params": {
+           "channel": "p"
+          }
+         },
+         {
+          "id": "x",
+          "kind": "test.echo",
+          "params": {
+           "factor": 1
+          }
+         },
+         {
+          "id": "r",
+          "kind": "output",
+          "params": {
+           "channel": "r"
+          }
+         }
+        ],
+        "edges": [
+         [
+          "p",
+          "x",
+          "value",
+          "a"
+         ],
+         [
+          "x",
+          "r",
+          "seen",
+          "value"
+         ]
+        ]
+       }
+      },
+      {
+       "id": "t",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "after",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "f",
+       "after",
+       "r",
+       "a"
+      ]
+     ],
+     "evaluated": 0
+    },
+    {
+     "nodes": [
+      {
+       "id": "f",
+       "kind": "cluster",
+       "params": {
+        "p": 3
+       },
+       "tree": {
+        "nodes": [
+         {
+          "id": "p",
+          "kind": "input",
+          "params": {
+           "channel": "p"
+          }
+         },
+         {
+          "id": "x",
+          "kind": "test.echo",
+          "params": {
+           "factor": 2
+          }
+         },
+         {
+          "id": "r",
+          "kind": "output",
+          "params": {
+           "channel": "r"
+          }
+         }
+        ],
+        "edges": [
+         [
+          "p",
+          "x",
+          "value",
+          "a"
+         ],
+         [
+          "x",
+          "r",
+          "seen",
+          "value"
+         ]
+        ]
+       }
+      },
+      {
+       "id": "t",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "after",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "f",
+       "after",
+       "r",
+       "a"
+      ]
+     ],
+     "evaluated": 2
+    },
+    {
+     "nodes": [
+      {
+       "id": "f",
+       "kind": "cluster",
+       "params": {
+        "p": 4
+       },
+       "tree": {
+        "nodes": [
+         {
+          "id": "p",
+          "kind": "input",
+          "params": {
+           "channel": "p"
+          }
+         },
+         {
+          "id": "x",
+          "kind": "test.echo",
+          "params": {
+           "factor": 2
+          }
+         },
+         {
+          "id": "r",
+          "kind": "output",
+          "params": {
+           "channel": "r"
+          }
+         }
+        ],
+        "edges": [
+         [
+          "p",
+          "x",
+          "value",
+          "a"
+         ],
+         [
+          "x",
+          "r",
+          "seen",
+          "value"
+         ]
+        ]
+       }
+      },
+      {
+       "id": "t",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "after",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "f",
+       "after",
+       "r",
+       "a"
+      ]
+     ],
+     "evaluated": 2
+    }
+   ]
+  },
+  {
+   "id": "held-then-released",
+   "runs": [
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "b",
+       "kind": "test.echo",
+       "params": {
+        "w": 1
+       }
+      },
+      {
+       "id": "c",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "a",
+       "b",
+       "seen",
+       "a"
+      ],
+      [
+       "a",
+       "c",
+       "seen",
+       "a"
+      ],
+      [
+       "b",
+       "d",
+       "seen",
+       "a"
+      ],
+      [
+       "c",
+       "d",
+       "seen",
+       "b"
+      ]
+     ],
+     "evaluated": 4
+    },
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "b",
+       "kind": "test.echo",
+       "params": {
+        "w": 9
+       }
+      },
+      {
+       "id": "c",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "a",
+       "b",
+       "seen",
+       "a"
+      ],
+      [
+       "a",
+       "c",
+       "seen",
+       "a"
+      ],
+      [
+       "b",
+       "d",
+       "seen",
+       "a"
+      ],
+      [
+       "c",
+       "d",
+       "seen",
+       "b"
+      ]
+     ],
+     "evaluated": 2
+    },
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "b",
+       "kind": "test.echo",
+       "params": {
+        "w": 1
+       }
+      },
+      {
+       "id": "c",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "a",
+       "b",
+       "seen",
+       "a"
+      ],
+      [
+       "a",
+       "c",
+       "seen",
+       "a"
+      ],
+      [
+       "b",
+       "d",
+       "seen",
+       "a"
+      ],
+      [
+       "c",
+       "d",
+       "seen",
+       "b"
+      ]
+     ],
+     "evaluated": 2
+    }
+   ]
+  },
+  {
+   "id": "undo",
+   "runs": [
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "m",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "n",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "o",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "u",
+       "kind": "test.echo",
+       "params": {
+        "v": 5
+       }
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "m",
+       "seen",
+       "a"
+      ],
+      [
+       "m",
+       "n",
+       "seen",
+       "a"
+      ],
+      [
+       "n",
+       "o",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 5
+    },
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 2
+       }
+      },
+      {
+       "id": "m",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "n",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "o",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "u",
+       "kind": "test.echo",
+       "params": {
+        "v": 5
+       }
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "m",
+       "seen",
+       "a"
+      ],
+      [
+       "m",
+       "n",
+       "seen",
+       "a"
+      ],
+      [
+       "n",
+       "o",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 4
+    },
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "m",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "n",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "o",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "u",
+       "kind": "test.echo",
+       "params": {
+        "v": 5
+       }
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "m",
+       "seen",
+       "a"
+      ],
+      [
+       "m",
+       "n",
+       "seen",
+       "a"
+      ],
+      [
+       "n",
+       "o",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 4
+    }
+   ]
+  },
+  {
+   "id": "rewired-wire",
+   "runs": [
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "b",
+       "kind": "test.echo",
+       "params": {
+        "v": 2
+       }
+      },
+      {
+       "id": "c",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "a",
+       "c",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 3
+    },
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "b",
+       "kind": "test.echo",
+       "params": {
+        "v": 2
+       }
+      },
+      {
+       "id": "c",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "b",
+       "c",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 1
+    },
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "b",
+       "kind": "test.echo",
+       "params": {
+        "v": 2
+       }
+      },
+      {
+       "id": "c",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [
+      [
+       "b",
+       "c",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 0
+    }
+   ]
+  },
+  {
+   "id": "failures-are-never-reused",
+   "runs": [
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "x",
+       "kind": "test.fail",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "t",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "x",
+       "seen",
+       "a"
+      ],
+      [
+       "x",
+       "d",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 3
+    },
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "x",
+       "kind": "test.fail",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "t",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "x",
+       "seen",
+       "a"
+      ],
+      [
+       "x",
+       "d",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 1
+    },
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 2
+       }
+      },
+      {
+       "id": "x",
+       "kind": "test.fail",
+       "params": {}
+      },
+      {
+       "id": "d",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "t",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "x",
+       "seen",
+       "a"
+      ],
+      [
+       "x",
+       "d",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 2
+    }
+   ]
+  },
+  {
+   "id": "named-rows-are-forced",
+   "runs": [
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "m",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "n",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "o",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "u",
+       "kind": "test.echo",
+       "params": {
+        "v": 5
+       }
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "m",
+       "seen",
+       "a"
+      ],
+      [
+       "m",
+       "n",
+       "seen",
+       "a"
+      ],
+      [
+       "n",
+       "o",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 5
+    },
+    {
+     "nodes": [
+      {
+       "id": "s",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      },
+      {
+       "id": "m",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "n",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "o",
+       "kind": "test.echo",
+       "params": {}
+      },
+      {
+       "id": "u",
+       "kind": "test.echo",
+       "params": {
+        "v": 5
+       }
+      }
+     ],
+     "edges": [
+      [
+       "s",
+       "m",
+       "seen",
+       "a"
+      ],
+      [
+       "m",
+       "n",
+       "seen",
+       "a"
+      ],
+      [
+       "n",
+       "o",
+       "seen",
+       "a"
+      ]
+     ],
+     "evaluated": 1,
+     "dirty": [
+      "m"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "removed-literal",
+   "runs": [
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      }
+     ],
+     "edges": [],
+     "evaluated": 1
+    },
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {}
+      }
+     ],
+     "edges": [],
+     "evaluated": 1
+    },
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      }
+     ],
+     "edges": [],
+     "evaluated": 1
+    },
+    {
+     "nodes": [
+      {
+       "id": "a",
+       "kind": "test.echo",
+       "params": {
+        "v": 1
+       }
+      }
+     ],
+     "edges": [],
+     "evaluated": 0
+    }
+   ]
+  },
+  {
+   "id": "two-thousand-nodes-one-changed-leaf",
+   "independent": 2000,
+   "runs": [
+    {
+     "evaluated": 2000
+    },
+    {
+     "changed": 1234,
+     "evaluated": 1
+    },
+    {
+     "changed": 1234,
+     "evaluated": 0
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "version": 1,
+ "steps": [
+  {
+   "name": "first put",
+   "write": "one\n",
+   "secondsAgo": 3000,
+   "published": true
+  },
+  {
+   "name": "second edit while the first put was slow",
+   "write": "two\n",
+   "secondsAgo": 2000,
+   "published": true
+  },
+  {
+   "name": "third edit in a row",
+   "write": "three\n",
+   "secondsAgo": 1500,
+   "published": true
+  },
+  {
+   "name": "edit after a restart",
+   "restart": true,
+   "write": "four\n",
+   "secondsAgo": 1000,
+   "published": true
+  },
+  {
+   "name": "a real old checkout",
+   "restart": true,
+   "write": "one\n",
+   "secondsAgo": 2500,
+   "published": false
+  }
+ ]
+}

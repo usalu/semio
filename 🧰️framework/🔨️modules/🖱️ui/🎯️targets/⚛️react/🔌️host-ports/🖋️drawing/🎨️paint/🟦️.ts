@@ -45,7 +45,6 @@ export class FacetPainter {
   private readonly direction: Vector;
   private readonly style: "shaded" | "flat" | "tones";
   private readonly steps: number;
-  private readonly encoded = new Map<string, string>();
   private readonly scratch = new THREE.Color();
 
   constructor(lights: IconRenderLights, direction: Vector, drawing: NonNullable<IconRenderRequest["drawing"]>) {
@@ -57,8 +56,8 @@ export class FacetPainter {
     this.steps = Math.min(16, Math.max(2, Math.floor(drawing.fillTones ?? 3))) - 1;
   }
 
-  /** 🔆️ The sRGB colour of a facet with a unit normal; `tint` is a vertex colour in linear light. */
-  facet(surface: SurfaceColor, tint: Vector | undefined, x: number, y: number, z: number): string {
+  /** 🔆️ The sRGB colour of a facet as `0xRRGGBB`, for a unit normal; `tint` is a vertex colour in linear light. */
+  facet(surface: SurfaceColor, tint: Vector | undefined, x: number, y: number, z: number): number {
     const base: Vector = tint ? [surface.base[0] * tint[0], surface.base[1] * tint[1], surface.base[2] * tint[2]] : surface.base;
     if (this.style === "flat" || !surface.lit) return this.encode(base[0], base[1], base[2]);
     let amount = Math.max(0, x * this.direction[0] + y * this.direction[1] + z * this.direction[2]);
@@ -70,14 +69,7 @@ export class FacetPainter {
     );
   }
 
-  private encode(red: number, green: number, blue: number): string {
-    const key = `${red},${green},${blue}`;
-    let color = this.encoded.get(key);
-    if (color === undefined) {
-      this.scratch.setRGB(Math.min(1, red), Math.min(1, green), Math.min(1, blue));
-      color = `#${this.scratch.getHexString()}`;
-      this.encoded.set(key, color);
-    }
-    return color;
+  private encode(red: number, green: number, blue: number): number {
+    return this.scratch.setRGB(Math.min(1, red), Math.min(1, green), Math.min(1, blue)).getHex();
   }
 }

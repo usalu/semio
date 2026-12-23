@@ -89,6 +89,7 @@ impl GlbMaterializeCursor {
         appearance.retain_source_layers(World3dSourceLayers {
             names: std::mem::take(&mut self.plan.layers),
             primitives: self.plan.instances[..usize::from(self.plan.instance_len)].iter().flatten().map(|instance| instance.layer).collect(),
+            nodes: self.plan.instances[..usize::from(self.plan.instance_len)].iter().flatten().map(|instance| instance.node).collect(),
             edges: std::mem::take(&mut self.edge_layers),
         });
         Ok(appearance)

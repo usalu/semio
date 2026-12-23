@@ -79,6 +79,49 @@ fn native_mutation_text_and_binary_round_trip_change_solver() {
 }
 
 #[test]
+fn native_mutation_text_and_binary_round_trip_restrict_slot() {
+    for tile_ids in [vec!["corridor".to_string(), "room".to_string()], Vec::new()] {
+        let operation = mutation_builders::restrict_slot("room-a".into(), tile_ids);
+        let line = mutation_text::print_op(&operation);
+        assert!(line.starts_with("restrict-slot "), "{line}");
+        assert_eq!(mutation_text::parse_op(&line).expect("op text parses"), operation);
+        let bytes = mutation_binary::encode_op(&operation).expect("op binary encodes");
+        assert_eq!(mutation_binary::decode_op(&bytes).expect("op binary decodes"), operation);
+    }
+}
+
+#[test]
+fn the_packed_mutations_of_the_largest_document_round_trip_in_text_and_binary() {
+    use crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::pack_tile_sets;
+    use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::pack_slot_words;
+    for count in [3, 65536] {
+        let layout = "0".repeat(64);
+        let words = pack_slot_words(&vec![0; count]);
+        for (keyword, tag, operation) in [
+            ("set-slot-pins ", 22, mutation_builders::set_slot_pins(layout.clone(), words.clone())),
+            ("set-slot-restrictions ", 23, mutation_builders::set_slot_restrictions(layout.clone(), pack_tile_sets(&[vec![0, 1]]), words.clone())),
+        ] {
+            let line = mutation_text::print_op(&operation);
+            assert!(line.starts_with(keyword), "{keyword}");
+            assert_eq!(mutation_text::parse_op(&line).expect("op text parses"), operation);
+            let bytes = mutation_binary::encode_op(&operation).expect("op binary encodes");
+            assert_eq!(bytes[..2], [1, tag]);
+            assert_eq!(mutation_binary::decode_op(&bytes).expect("op binary decodes"), operation);
+            dsl::original_receiving::check_receiving_round_trip(std::slice::from_ref(&operation)).expect("original binary receiving");
+        }
+    }
+}
+
+#[test]
+fn slot_restrictions_round_trip_through_every_snapshot_carrier() {
+    let mut document = two_room_corridor::snapshot();
+    document.slots[1].restricted_tile_ids = vec!["corridor".into(), "room".into()];
+    let printed = snapshot_text::print_dsl(&document);
+    assert_eq!(snapshot_text::parse_dsl(&printed).expect("text parses"), document);
+    assert_eq!(snapshot_binary::decode(&snapshot_binary::encode(&document)).expect("pack decodes"), document);
+}
+
+#[test]
 fn invalid_solver_settings_are_refused_by_the_text_codec() {
     for line in [
         "change-solver heuristic=\"mrv\" restart-kind=\"never\" max-attempts=0",

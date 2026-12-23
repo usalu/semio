@@ -50,7 +50,7 @@ async fn two_splits_of_one_session_mint_different_ids() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_cached_split_preview_answers_as_the_models_acceptance_does() {
-    use semio_s_artifact_bim_model_coordination::editor::bim::gestures::split::{probe, splits};
+    use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::split::{probe, splits};
     use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Surface, ToolContext};
     use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
     use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{OpeningKind, Point2};

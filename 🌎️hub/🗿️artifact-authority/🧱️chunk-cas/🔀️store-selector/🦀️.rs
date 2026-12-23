@@ -62,3 +62,35 @@ impl ArtifactChunkCasStorage for ArtifactChunkCasStores {
         }
     }
 }
+
+impl ArtifactBlobCasStorage for ArtifactChunkCasStores {
+    async fn put_blob_within_quota(&self, key: &ArtifactCasObjectKey, bytes: &[u8], quota_bytes: u64, context: &OperationContext<'_>) -> Result<ArtifactCasBlobPutOutcome, AuthorityError> {
+        match self {
+            Self::Memory(storage) => storage.put_blob_within_quota(key, bytes, quota_bytes, context).await,
+            Self::Filesystem(storage) => storage.put_blob_within_quota(key, bytes, quota_bytes, context).await,
+            Self::Sqlite(storage) => storage.put_blob_within_quota(key, bytes, quota_bytes, context).await,
+            Self::Postgres(storage) => storage.put_blob_within_quota(key, bytes, quota_bytes, context).await,
+            Self::Neo4j(storage) => storage.put_blob_within_quota(key, bytes, quota_bytes, context).await,
+        }
+    }
+
+    async fn blob_present(&self, key: &ArtifactCasObjectKey, context: &OperationContext<'_>) -> Result<bool, AuthorityError> {
+        match self {
+            Self::Memory(storage) => storage.blob_present(key, context).await,
+            Self::Filesystem(storage) => storage.blob_present(key, context).await,
+            Self::Sqlite(storage) => storage.blob_present(key, context).await,
+            Self::Postgres(storage) => storage.blob_present(key, context).await,
+            Self::Neo4j(storage) => storage.blob_present(key, context).await,
+        }
+    }
+
+    async fn blob_usage_bytes(&self, space_id: &str, context: &OperationContext<'_>) -> Result<u64, AuthorityError> {
+        match self {
+            Self::Memory(storage) => storage.blob_usage_bytes(space_id, context).await,
+            Self::Filesystem(storage) => storage.blob_usage_bytes(space_id, context).await,
+            Self::Sqlite(storage) => storage.blob_usage_bytes(space_id, context).await,
+            Self::Postgres(storage) => storage.blob_usage_bytes(space_id, context).await,
+            Self::Neo4j(storage) => storage.blob_usage_bytes(space_id, context).await,
+        }
+    }
+}

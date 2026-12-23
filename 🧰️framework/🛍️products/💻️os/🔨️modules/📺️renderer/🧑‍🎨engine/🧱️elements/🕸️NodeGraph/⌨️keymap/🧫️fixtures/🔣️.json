@@ -1,0 +1,43 @@
+{
+  "presses": [
+    { "press": { "key": "+" }, "intent": { "kind": "zoom", "direction": 1 } },
+    { "press": { "key": "=" }, "intent": { "kind": "zoom", "direction": 1 } },
+    { "press": { "key": "-" }, "intent": { "kind": "zoom", "direction": -1 } },
+    { "press": { "key": "0", "code": "Digit0" }, "intent": { "kind": "fit", "scope": "all" } },
+    { "press": { "key": "=", "code": "Digit0", "shiftKey": true }, "intent": { "kind": "fit", "scope": "selection" } },
+    { "press": { "key": ")", "code": "Digit0", "shiftKey": true }, "intent": { "kind": "fit", "scope": "selection" } },
+    { "press": { "key": "ArrowRight", "altKey": true }, "intent": { "kind": "move", "dx": 16, "dy": 0 } },
+    { "press": { "key": "ArrowUp", "altKey": true, "shiftKey": true }, "intent": { "kind": "move", "dx": 0, "dy": -1 } },
+    { "press": { "key": "Delete" }, "intent": { "kind": "delete" } },
+    { "press": { "key": "Backspace" }, "intent": { "kind": "delete" } },
+    { "press": { "key": "a", "ctrlKey": true }, "intent": { "kind": "selectAll" } },
+    { "press": { "key": "d", "metaKey": true }, "intent": { "kind": "duplicate" } },
+    { "press": { "key": "g", "ctrlKey": true }, "intent": { "kind": "group" } },
+    { "press": { "key": "G", "metaKey": true, "shiftKey": true }, "intent": { "kind": "ungroup" } },
+    { "press": { "key": "F2" }, "intent": { "kind": "rename" } },
+    { "press": { "key": "L", "shiftKey": true }, "intent": { "kind": "tidy" } },
+    { "press": { "key": "p" }, "intent": { "kind": "preview" } },
+    { "press": { "key": "g" }, "intent": null },
+    { "press": { "key": "f" }, "intent": { "kind": "search" } },
+    { "press": { "key": "/" }, "intent": { "kind": "search" } },
+    { "press": { "key": "ContextMenu" }, "intent": { "kind": "menu" } },
+    { "press": { "key": "F10", "shiftKey": true }, "intent": { "kind": "menu" } },
+    { "press": { "key": "ArrowRight" }, "intent": null },
+    { "press": { "key": "Enter" }, "intent": null },
+    { "press": { "key": "Escape" }, "intent": null },
+    { "press": { "key": "z", "ctrlKey": true }, "intent": null },
+    { "press": { "key": "z", "metaKey": true, "shiftKey": true }, "intent": null },
+    { "press": { "key": "c", "ctrlKey": true }, "intent": null },
+    { "press": { "key": "v", "metaKey": true }, "intent": null },
+    { "press": { "key": "x", "metaKey": true }, "intent": null },
+    { "press": { "key": "f", "ctrlKey": true }, "intent": null },
+    { "press": { "key": "0", "ctrlKey": true }, "intent": null }
+  ],
+  "previewToggles": [
+    { "name": "a shown node goes off", "off": [], "targets": ["box"], "value": true },
+    { "name": "a hidden node comes back", "off": ["box"], "targets": ["box"], "value": false },
+    { "name": "a mixed selection goes off", "off": ["box"], "targets": ["box", "circle"], "value": true },
+    { "name": "a hidden selection comes back", "off": ["box", "circle", "line"], "targets": ["circle", "box"], "value": false },
+    { "name": "nothing selected toggles nothing", "off": ["box"], "targets": [], "value": null }
+  ]
+}

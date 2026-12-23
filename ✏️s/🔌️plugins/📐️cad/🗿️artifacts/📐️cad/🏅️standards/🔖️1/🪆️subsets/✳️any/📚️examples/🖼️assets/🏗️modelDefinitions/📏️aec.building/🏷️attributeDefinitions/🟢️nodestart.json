@@ -1,0 +1,39 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.line.nodestart",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Start node",
+      "de": "Anfangsknoten"
+    },
+    "reuse": {
+      "en": "Start node",
+      "de": "Anfangsknoten"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Position of the first node.",
+      "de": "Lage des ersten Knotens."
+    },
+    "reuse": {
+      "en": "Position of the first node.",
+      "de": "Lage des ersten Knotens."
+    }
+  },
+  "field": "nodeStart",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "vector",
+    "length": 3,
+    "unit": "m"
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

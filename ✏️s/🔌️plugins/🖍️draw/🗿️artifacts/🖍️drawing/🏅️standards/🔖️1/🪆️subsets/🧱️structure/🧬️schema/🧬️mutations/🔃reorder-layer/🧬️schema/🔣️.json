@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/structure/mutation/reorder-layer/schema.json",
   "title": "ReorderLayer",
+  "x-semio-ui": {
+    "label": {
+      "en": "Reorder layer",
+      "de": "Ebene umordnen"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

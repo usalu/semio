@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧲️set-slot-pins",
+  "semanticKind": "set-slot-pins",
+  "displayName": "Set Slot Pins",
+  "emoji": "🧲️",
+  "aggregateVariant": "SetSlotPins",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "set-slot-pins",
+  "binaryTag": null,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

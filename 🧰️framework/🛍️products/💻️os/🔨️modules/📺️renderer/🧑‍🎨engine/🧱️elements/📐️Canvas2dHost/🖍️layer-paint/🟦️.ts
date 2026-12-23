@@ -13,6 +13,10 @@ export type CanvasLayerRecord = CanvasSceneNode & {
   readonly utility?: string;
   readonly leftDragPans?: boolean;
   readonly rightDragPans?: boolean;
+  /** 🎯️ On a meta record: the app picks what a context menu opens on. */
+  readonly contextPick?: boolean;
+  /** ✋️ On a meta record: the running gesture takes the secondary button. */
+  readonly secondaryGesture?: boolean;
   /** 🤫️ The utility completes its work on the press: its release matters only after the pointer travelled past the click threshold, so a plain click sends the press alone. */
   readonly releaseAfterMove?: boolean;
   /** 🧲️ The utility's left drag is previewed by the host alone (its shape): no press and no move reach the app, the one release carries the whole path. */
@@ -24,6 +28,16 @@ export type CanvasLayerRecord = CanvasSceneNode & {
   /** 💤️ On the meta layer: `false` says the app wants no pointer moves while the selection utility is armed, nothing is pressed and no gesture runs. */
   readonly hover?: boolean;
   readonly localSelect?: boolean;
+  /** 🎯️ On the meta layer: where a right-click selects the pointed layer before its menu opens. */
+  readonly pick?: { readonly domainId: string; readonly granularity: string };
+  /** 👆️ On the meta layer: the host selects `pick` targets itself on a primary click (`interactionSelect`), for a canvas whose app takes no pointer gestures. */
+  readonly pickSelect?: boolean;
+  /** 🎯️ The target a layer stands for when it is not the layer's own id (several layers of one object). */
+  readonly pickId?: string;
+  /** 🔲️ On the meta layer: the adaptive grid the host draws at this document spacing. */
+  readonly grid?: { readonly spacing: number; readonly above?: string };
+  /** 📏️ On the meta layer: `true` draws rulers along the top and left edges. */
+  readonly rulers?: boolean;
   readonly name?: string;
   readonly color?: string;
   readonly selected?: boolean;

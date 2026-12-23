@@ -48,7 +48,7 @@ export function useCatalogueDragEnterState({ scene, catalogueDragEncodedRef, cat
 
   const onCatalogueDrop = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
-      if (!scene) return;
+      if (!scene || (!event.dataTransfer.types.includes(CATALOGUE_DRAG_MIME) && !getActiveCatalogueDragPayload())) return;
       event.preventDefault();
       const encoded = event.dataTransfer.getData(CATALOGUE_DRAG_MIME) || getActiveCatalogueDragPayload() || catalogueDragEncodedRef.current;
       commitCatalogueDropAt(event.clientX, event.clientY, encoded);

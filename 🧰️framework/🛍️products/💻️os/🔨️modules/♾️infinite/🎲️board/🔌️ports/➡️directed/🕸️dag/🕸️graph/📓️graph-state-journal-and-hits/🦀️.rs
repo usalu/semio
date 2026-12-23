@@ -88,14 +88,15 @@ impl DagGraphState {
     /// ✋️ Journals every node that moved since `baseline` ([`Self::node_positions`] at the press) — a drag's release or an
     /// align — through [`Self::journal_moves`]; a node the baseline does not know is not narrated.
     pub fn journal_moves_since(&mut self, gesture_id: &str, baseline: &[(String, f64, f64)]) -> Result<(), DagJournalRefusal> {
-        let displacements: Vec<(String, f64, f64)> = self.host_snapshot.nodes.iter().filter_map(|node| baseline.iter().find(|(id, _, _)| *id == node.id).map(|(_, x, y)| (node.id.clone(), node.x - x, node.y - y))).collect();
+        let before: HashMap<&str, (f64, f64)> = baseline.iter().map(|(id, x, y)| (id.as_str(), (*x, *y))).collect();
+        let displacements: Vec<(String, f64, f64)> = self.host_snapshot.nodes.iter().filter_map(|node| before.get(node.id.as_str()).map(|&(x, y)| (node.id.clone(), node.x - x, node.y - y))).collect();
         self.journal_moves(gesture_id, displacements)
     }
 
     /// ↩️ Puts every node `baseline` names back where it stood — the zero trace of a gesture refused whole.
     pub fn restore_node_positions(&mut self, baseline: &[(String, f64, f64)]) {
         for (id, x, y) in baseline {
-            let Some(index) = self.host_snapshot.nodes.iter().position(|node| node.id == *id) else { continue };
+            let Some(index) = self.node_index(id) else { continue };
             (self.host_snapshot.nodes[index].x, self.host_snapshot.nodes[index].y) = (*x, *y);
             self.sync_snapshot_node_center_to_engine(index);
         }
@@ -129,7 +130,7 @@ impl DagGraphState {
     }
 
     pub(super) fn port_row_handle_hit(&self, world_x: f64, world_y: f64, inputs: bool, outputs: bool) -> Option<HandleId> {
-        for node in self.host_snapshot.nodes.iter().rev() {
+        for node in self.nodes_near(world_x, world_y, DAG_HANDLE_WORLD_RADIUS * 3.0).into_iter().rev().filter_map(|idx| self.host_snapshot.nodes.get(idx)) {
             if inputs {
                 for (port_idx, port) in node.inputs().iter().enumerate() {
                     let Some((x0, y0, x1, y1)) = input_port_row_hit_bounds(node, port_idx) else {
@@ -162,7 +163,7 @@ impl DagGraphState {
 
     /// 🔌️ The port whose CONNECTOR rect — the published one — contains this world point.
     pub(super) fn port_connector_handle_hit(&self, world_x: f64, world_y: f64) -> Option<HandleId> {
-        for node in self.host_snapshot.nodes.iter().rev() {
+        for node in self.nodes_near(world_x, world_y, DAG_HANDLE_WORLD_RADIUS * 3.0).into_iter().rev().filter_map(|idx| self.host_snapshot.nodes.get(idx)) {
             for (port_idx, port) in node.inputs().iter().enumerate() {
                 let Some((x0, y0, x1, y1)) = input_port_connector_bounds(node, port_idx) else { continue };
                 if point_in_rect(world_x, world_y, x0, y0, x1, y1) {
@@ -184,7 +185,7 @@ impl DagGraphState {
     }
 
     pub fn snapshot_draggable_node_hit(&self, world_x: f64, world_y: f64) -> Option<NodeId> {
-        for idx in (0..self.host_snapshot.nodes.len()).rev() {
+        for idx in self.nodes_near(world_x, world_y, DAG_HANDLE_WORLD_RADIUS * 3.0).into_iter().rev() {
             let node = &self.host_snapshot.nodes[idx];
             let hw = node.width * 0.5;
             let hh = node.height * 0.5;
@@ -219,7 +220,7 @@ impl DagGraphState {
     }
 
     pub fn widget_hit_at(&self, world_x: f64, world_y: f64) -> Option<(usize, WidgetPointerKind)> {
-        for idx in (0..self.host_snapshot.nodes.len()).rev() {
+        for idx in self.nodes_near(world_x, world_y, DAG_HANDLE_WORLD_RADIUS * 3.0).into_iter().rev() {
             let node = &self.host_snapshot.nodes[idx];
             match &node.kind {
                 DagNodeKind::Slider { .. } => {
@@ -269,6 +270,16 @@ impl DagGraphState {
         };
         engine_node.width = node.width;
         engine_node.height = node.height;
+        self.reindex_node(idx);
+    }
+
+    /// 📐️ Recomputes one node's size after its preview, image or note content changed; every other node stays untouched.
+    pub fn fit_content_size(&mut self, idx: usize) {
+        if matches!(self.host_snapshot.nodes[idx].kind, DagNodeKind::Preview { .. } | DagNodeKind::Image { .. } | DagNodeKind::Note { .. }) {
+            let facts = self.scene.facts.get(&self.host_snapshot.nodes[idx].id);
+            fit_node_size_with(&mut self.host_snapshot.nodes[idx], facts);
+            self.sync_snapshot_node_size_to_engine(idx);
+        }
     }
 
     /// 📐️ Recomputes preview and image node sizes after content changes.
@@ -276,7 +287,8 @@ impl DagGraphState {
         for idx in 0..self.host_snapshot.nodes.len() {
             let kind = &self.host_snapshot.nodes[idx].kind;
             if matches!(kind, DagNodeKind::Preview { .. } | DagNodeKind::Image { .. }) {
-                fit_node_size(&mut self.host_snapshot.nodes[idx]);
+                let facts = self.scene.facts.get(&self.host_snapshot.nodes[idx].id);
+                fit_node_size_with(&mut self.host_snapshot.nodes[idx], facts);
                 self.sync_snapshot_node_size_to_engine(idx);
             }
         }
@@ -286,7 +298,8 @@ impl DagGraphState {
     pub fn fit_note_sizes(&mut self) {
         for idx in 0..self.host_snapshot.nodes.len() {
             if matches!(self.host_snapshot.nodes[idx].kind, DagNodeKind::Note { .. }) {
-                fit_node_size(&mut self.host_snapshot.nodes[idx]);
+                let facts = self.scene.facts.get(&self.host_snapshot.nodes[idx].id);
+                fit_node_size_with(&mut self.host_snapshot.nodes[idx], facts);
                 self.sync_snapshot_node_size_to_engine(idx);
             }
         }

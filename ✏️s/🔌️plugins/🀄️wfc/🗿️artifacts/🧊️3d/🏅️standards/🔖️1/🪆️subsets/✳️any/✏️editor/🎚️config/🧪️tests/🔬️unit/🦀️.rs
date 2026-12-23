@@ -6,7 +6,7 @@ use protocol::{ColdMutation, Mutation};
 
 #[test]
 fn the_config_round_trips_through_its_own_text_and_pack_envelopes() {
-    let config = Wfc3dConfig { camera_x: 1.5, camera_y: -2.0, camera_zoom: 3.0, active_tile_id: "room".into(), orbit_target_x: 1.0, orbit_target_y: 2.0, orbit_target_z: 3.0, orbit_yaw: 0.5, orbit_pitch: 0.25, orbit_distance: 8.0 };
+    let config = Wfc3dConfig { camera_x: 1.5, camera_y: -2.0, camera_zoom: 3.0, active_tile_id: "room".into(), orbit_target_x: 1.0, orbit_target_y: 2.0, orbit_target_z: 3.0, orbit_yaw: 0.5, orbit_pitch: 0.25, orbit_distance: 8.0, view_mode: "isolate".into(), neighbour_depth: 3 };
     let text = <Wfc3dConfig as pack::snapshot::ArtifactDsl>::print_dsl(&config);
     assert_eq!(<Wfc3dConfig as pack::snapshot::ArtifactDsl>::parse_dsl(&text).expect("config text parses"), config);
     let bytes = <Wfc3dConfig as pack::snapshot::ArtifactPack>::encode_pack(&config);
@@ -30,6 +30,7 @@ fn every_config_operation_inverts_back_to_the_prior_pane_state() {
         (Wfc3dConfigMutation::ChangeCamera(ChangeCamera { x: 9.0, y: 8.0, zoom: 7.0 }), Wfc3dConfigMutation::ChangeCamera(ChangeCamera { x: 1.0, y: 2.0, zoom: 3.0 })),
         (Wfc3dConfigMutation::ChangeOrbit(ChangeOrbit { target_x: 1.0, target_y: 2.0, target_z: 3.0, yaw: 0.5, pitch: 0.25, distance: 9.0 }), Wfc3dConfigMutation::ChangeOrbit(ChangeOrbit { target_x: 0.0, target_y: 0.0, target_z: 0.0, yaw: 0.0, pitch: 0.0, distance: 4.0 })),
         (Wfc3dConfigMutation::ChangeActiveTile(ChangeActiveTile { tile_id: "corridor".into() }), Wfc3dConfigMutation::ChangeActiveTile(ChangeActiveTile { tile_id: "room".into() })),
+        (Wfc3dConfigMutation::ChangeView(ChangeView { view_mode: "ghost".into(), neighbour_depth: 4 }), Wfc3dConfigMutation::ChangeView(ChangeView { view_mode: "all".into(), neighbour_depth: 1 })),
         (Wfc3dConfigMutation::ReplaceConfig(ReplaceConfig { config: Wfc3dConfig::default() }), Wfc3dConfigMutation::ReplaceConfig(ReplaceConfig { config: base.clone() })),
     ];
     for (operation, expected) in cases {

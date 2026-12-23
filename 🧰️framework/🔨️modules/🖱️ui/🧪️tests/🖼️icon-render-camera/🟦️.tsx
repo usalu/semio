@@ -18,9 +18,12 @@ export async function registerIconRenderCameraTests(vitest: NonNullable<ImportMe
     for (const sample of fixture.cases) {
       it(sample.id, () => {
         const { minimum, maximum } = sample.model;
-        const geometry = new THREE.BoxGeometry(...minimum.map((value, axis) => maximum[axis] - value) as [number, number, number]);
+        const vertices = (sample.model as { vertices?: number[][] }).vertices;
+        const geometry = vertices ? new THREE.BufferGeometry().setFromPoints(vertices.map((point) => new THREE.Vector3(...(point as [number, number, number])))) : new THREE.BoxGeometry(...minimum.map((value, axis) => maximum[axis] - value) as [number, number, number]);
         const model = new THREE.Mesh(geometry);
-        model.position.set(...minimum.map((value, axis) => (maximum[axis] + value) / 2) as [number, number, number]);
+        const transform = (sample.request as { transform?: { rotation: number[] } }).transform;
+        if (vertices) model.quaternion.fromArray(transform!.rotation);
+        else model.position.set(...minimum.map((value, axis) => (maximum[axis] + value) / 2) as [number, number, number]);
         model.updateMatrixWorld(true);
         const request: IconRenderRequest = {
           ...sample.request,

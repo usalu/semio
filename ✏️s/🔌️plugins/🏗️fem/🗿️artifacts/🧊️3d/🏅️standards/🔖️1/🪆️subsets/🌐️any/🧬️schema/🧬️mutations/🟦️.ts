@@ -62,6 +62,8 @@ export interface ChangeMaterial {
 }
 
 import type { FemNode, FemDof, FemAxis, FemElement, FemMaterial, FemSection, FemSupport, FemLoad, FemLoadCase, FemSolid, FemCombination, FemAnalysisSettings } from "../📸️snapshot/🟦️.ts";
+import type { Fem3dAnalysisPatch } from "../🔺️diff/🟦️.ts";
+import type { FemElementOrder, FemSingularityMode, FemMeshSize, FemMeshTarget } from "../📸️snapshot/🟦️.ts";
 import type {Binary64} from "@semio-tech/framework/value/ieee754";
 export type {FemNode,FemDof,FemAxis,FemElement,FemMaterial,FemSection,FemSupport,FemLoad,FemLoadCase,FemSolid,FemCombination,FemAnalysisSettings} from "../📸️snapshot/🟦️.ts";
 /** 🧩️ Direct mutations reuse the canonical persisted Snapshot entity types. */
@@ -252,6 +254,45 @@ export interface UpdateAnalysisSettings {
   settings: FemAnalysisSettings;
 }
 
+/** ⚙️ Mirrors Rust `ChangeAnalysisSettings`. */
+export interface ChangeAnalysisSettings {
+  patch: Fem3dAnalysisPatch;
+}
+
+/** 🎛️ Mirrors Rust `ChangeMeshSettings`. */
+export interface ChangeMeshSettings {
+  patch: {
+    order?: FemElementOrder;
+    minSize?: number;
+    maxSize?: number;
+    growthRate?: number;
+    minAngle?: number;
+    maxElements?: number;
+    smoothingIterations?: number;
+    size?: number;
+    clearSize?: boolean;
+    singularities?: { mode?: FemSingularityMode; cornerAngle?: number; sizeRatio?: number; pointLoads?: boolean; pointSupports?: boolean; radius?: number; clearRadius?: boolean };
+    adaptive?: { enabled?: boolean; targetError?: number; maxIterations?: number; singularReach?: number; passGrowth?: number };
+  };
+}
+
+/** 🧩️ Mirrors Rust `CreateMeshSize`. */
+export interface CreateMeshSize {
+  meshSize: FemMeshSize;
+  index?: number;
+}
+
+/** 🩹️ Mirrors Rust `ChangeMeshSize`. */
+export interface ChangeMeshSize {
+  id: string;
+  patch: { size?: number; radius?: number; clearRadius?: boolean; target?: FemMeshTarget; pointX?: number; pointY?: number; pointZ?: number };
+}
+
+/** 🗑️ Mirrors Rust `DeleteMeshSize`. */
+export interface DeleteMeshSize {
+  id: string;
+}
+
 /** 🧩️ One arm per `Fem3dMutation` variant, same declaration order as the Rust enum. */
 export type Fem3dMutation =
   | ({ mutation: "createNode" } & CreateNode)
@@ -287,6 +328,11 @@ export type Fem3dMutation =
   | ({ mutation: "changeLoadCaseName" } & ChangeLoadCaseName)
   | ({ mutation: "replaceCombination" } & ReplaceCombination)
   | ({ mutation: "moveSelection" } & MoveSelection)
+  | ({ mutation: "changeAnalysisSettings" } & ChangeAnalysisSettings)
+  | ({ mutation: "changeMeshSettings" } & ChangeMeshSettings)
+  | ({ mutation: "createMeshSize" } & CreateMeshSize)
+  | ({ mutation: "changeMeshSize" } & ChangeMeshSize)
+  | ({ mutation: "deleteMeshSize" } & DeleteMeshSize)
   | ({ mutation: "changeSolid" } & ChangeSolid)
   | ({ mutation: "changeSupport" } & ChangeSupport)
   | ({ mutation: "changeElement" } & ChangeElement)

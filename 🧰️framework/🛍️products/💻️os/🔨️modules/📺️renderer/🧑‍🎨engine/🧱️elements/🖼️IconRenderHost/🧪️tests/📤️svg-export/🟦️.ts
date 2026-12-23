@@ -10,6 +10,7 @@ import { clipIconSvgMarkupToEllipse } from "@semio-tech/ui-react";
 import { describe, expect, it } from "vitest";
 import { drawIconSvg } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
 import type { IconRenderRequest } from "@semio-tech/ui-styling";
+import { pixelSized } from "../🧫️fixtures/📐️pixel-sized/🟦️";
 
 const host = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (path: string) => JSON.parse(readFileSync(resolve(host, path), "utf8"));
@@ -97,7 +98,7 @@ describe("📐️ Icon SVG export", () => {
     const reference = new DOMParser().parseFromString(renderFixture(), "image/svg+xml").querySelector('path[style^="fill:rgb"]')!;
     for (const corner of points(reference)) expect(points(paths[0]!).some((point) => Math.hypot(point[0]! - corner[0]!, point[1]! - corner[1]!) < 0.01), corner.join()).toBe(true);
     expect(document.querySelector('clipPath[id="semio-icon-ellipse-clip"] ellipse')).not.toBeNull();
-    const image = await sharp(Buffer.from(markup)).ensureAlpha().raw().toBuffer();
+    const image = await sharp(Buffer.from(pixelSized(markup))).ensureAlpha().raw().toBuffer();
     for (const probe of fixture.expected.probes) {
       const offset = (probe.position[1] * fixture.width + probe.position[0]) * 4;
       expect([...image.subarray(offset, offset + 4)], probe.position.join(",")).toEqual(probe.rgba);
@@ -194,7 +195,7 @@ describe("🖋️ React layered SVG output", () => {
         const svg = new DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
         expect([...svg.children].map((layer) => layer.id), sample.name).toEqual(sample.groups);
         if (sample.backgroundOpacity) {
-          const pixels = await sharp(Buffer.from(markup)).ensureAlpha().raw().toBuffer();
+          const pixels = await sharp(Buffer.from(pixelSized(markup))).ensureAlpha().raw().toBuffer();
           const offset = (32 * fixture.width + 48) * 4;
           pixels.subarray(offset, offset + 4).forEach((channel, axis) => expect(Math.abs(channel - sample.center[axis]), sample.name).toBeLessThanOrEqual(1));
         }

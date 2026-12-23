@@ -789,17 +789,24 @@ pub fn mesh_id_from_url(url: &str) -> String {
     format!("mesh:{slug}")
 }
 
-pub fn publish_world3d_inline_asset(session_state: &mut WorldSessionState, interaction_state: &mut WorldInteractionState, scene_state: &mut WorldSceneState,id:String,asset:World3dMeshAsset)->Result<(),World3dMeshAssetRejected> {publish_world3d_asset_by_id(session_state, interaction_state, scene_state,id,asset)}
+pub fn publish_world3d_inline_asset(interaction_state: &mut WorldInteractionState, scene_state: &mut WorldSceneState,id:String,asset:World3dMeshAsset)->Result<(),World3dMeshAssetRejected> {publish_world3d_asset_by_id(interaction_state, scene_state,id,asset)}
 
-pub fn publish_world3d_asset_mesh(session_state: &mut WorldSessionState, interaction_state: &mut WorldInteractionState, scene_state: &mut WorldSceneState, assets_state: &mut WorldAssetsState, url: &str, asset: World3dMeshAsset) -> Result<(), World3dMeshAssetRejected> {
-    let result=publish_world3d_asset_by_id(session_state, interaction_state, scene_state,mesh_id_from_url(url),asset);
-    if result.is_ok() {assets_state.pending_glb_urls.remove(url);}
-    result
+/// 🥽️ Stores one decoded asset under its url's mesh id. A url names immutable content, so view changes during the decode never reject it; a superseded request is withdrawn through [`world3d_asset_cancellation_requested`].
+pub fn publish_world3d_asset_mesh(interaction_state: &mut WorldInteractionState, scene_state: &mut WorldSceneState, assets_state: &mut WorldAssetsState, url: &str, asset: World3dMeshAsset) -> Result<(), World3dMeshAssetRejected> {
+    publish_world3d_asset_by_id(interaction_state, scene_state, mesh_id_from_url(url), asset)?;
+    settle_world3d_mesh_source(scene_state, assets_state, url);
+    Ok(())
 }
 
-fn publish_world3d_asset_by_id(session_state: &mut WorldSessionState, interaction_state: &mut WorldInteractionState, scene_state: &mut WorldSceneState,id:String,asset:World3dMeshAsset)->Result<(),World3dMeshAssetRejected> {
-    if asset.mesh.revision() != session_state.interaction_revision || scene_state.dynamic_mesh_close.is_some() || scene_state.dynamic_blocked_mesh.is_some() {
-        return Err(World3dMeshAssetRejected { fault: if asset.mesh.revision() != session_state.interaction_revision { WorldDynamicFault::StaleToken } else { WorldDynamicFault::Closing }, id, value: asset });
+/// 🧷️ Settles the fetch of a published url and names the url as its mesh's source, so a scene that declares the same url afterwards keeps the mesh instead of replacing it.
+pub fn settle_world3d_mesh_source(scene_state: &mut WorldSceneState, assets_state: &mut WorldAssetsState, url: &str) {
+    assets_state.pending_glb_urls.remove(url);
+    scene_state.mesh_source_urls.entry(mesh_id_from_url(url)).or_insert_with(|| url.to_owned());
+}
+
+fn publish_world3d_asset_by_id(interaction_state: &mut WorldInteractionState, scene_state: &mut WorldSceneState,id:String,asset:World3dMeshAsset)->Result<(),World3dMeshAssetRejected> {
+    if scene_state.dynamic_mesh_close.is_some() || scene_state.dynamic_blocked_mesh.is_some() {
+        return Err(World3dMeshAssetRejected { fault: WorldDynamicFault::Closing, id, value: asset });
     }
     let version = asset.mesh.cache_allocation_epoch();
     let mesh_plan = match scene_state.meshes.plan_insert(&id) { Ok(plan) => plan, Err(fault) => return Err(World3dMeshAssetRejected { fault, id, value: asset }) };

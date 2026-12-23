@@ -1,18 +1,19 @@
 # Shared worktree fleet: operator runbook
 
-One logical worktree is edited live by 50 or more machines (macOS, Windows, Linux) in about five groups of ten.
-Every machine keeps a local replica on its own NVMe. A replica daemon copies every file that the root `.gitignore`
-does not ignore to all other machines within about a second, through a journal (the **store**) on the NFS export
-of the machine's group. Ignored files stay local. There are no branches, merges, pull requests or merge queue.
+One logical worktree is edited live by many machines (macOS, Windows, Linux); the design is for 50 or more in about five groups of ten.
+Every machine keeps a local replica on its own NVMe. A replica daemon publishes every file that the root `.gitignore`
+does not ignore, usually within about a second, to a journal (the **store**) on the NFS export of the machine's group. The other
+machines apply it when their backlog allows: about a second when idle, more than 30 minutes on g1-m15 on 2026-12-22. Ignored files stay local. There are no branches, merges, pull requests or merge queue.
 
 The design contract is `SHARED-WORKTREE-FLEET-OVER-NFS/design-contract.md` in the ticket folder of 2026-11-09.
-This file is the operator view. The agent view is the section "Shared worktree fleet" of the
+**How changes travel (synchronous sets, asynchronous small changes), the rules for every worker, and the gap between today and the goal are defined only in
+the [hybrid model](📓️hybrid-model.md).** This file is the operator view; the architecture is summarised in the
 [repo README](../../README.md#shared-worktree-fleet).
 
-**State: staged.** The modules were written on a host without Bun, Node, Python or git. The Linux side (group server,
+**State: in use by group g1** (23 machines in its store on 2026-12-22); the groups g2 to g5 exist in the topology, but their machines have no entry in the store of g1. How it began: the modules were written on a host without Bun, Node, Python or git. The Linux side (group server,
 worker, kernel NFS 4.2, systemd) ran on two real Ubuntu 24.04 arm64 machines, then two group servers and a macOS 27 client ran against each other; the figures marked "measured" below
 come from `SHARED-WORKTREE-FLEET-OVER-NFS/linux-nfs-report.md` and `mixed-os-report.md` in the ticket folder, which also list what stayed unverified.
-Nothing here has run on a real fleet of 50 machines. Values marked "recommendation" are sizing judgements, not measurements.
+A fleet of 50 machines has not run yet. Values marked "recommendation" are sizing judgements, not measurements.
 Settings are marked **measured** when a run on real hardware shows their effect (Linux with kernel NFS 4.2 and macOS 27 so far) and **by reasoning** when they follow from how the client works but no machine confirmed them (Windows store clients); the table "Client caches" says which is which.
 Run day 0 first with one group of two machines before you roll it out to all five.
 
@@ -217,7 +218,7 @@ Only a daemon that already contains this code restarts itself: an older daemon i
 
 ## Edit health: a half-landed edit is named before the fleet builds on it (2026-11-30)
 
-A file that is half edited reaches every machine within about a second, and a long build or landing that starts on it fails everywhere. The replica therefore checks its own edits, off the publication path:
+A file that is half edited can reach every machine within seconds, and a long build or landing that starts on it fails everywhere. The TypeScript daemon therefore checks its own edits, off the publication path. **The native daemon (`repo replica run`) does not contain this check**, so machines that run it publish no edit-health record:
 - after a publication it hands the published paths to `🔁️replica/🚒️edit-health`, which coalesces a burst for 1.5 s and checks each lane once: TypeScript (`.ts .mts .cts .tsx .mjs`, through the incremental `repo typecheck` engine, which also compares `.mjs` with its `.d.mts`) and Rust (`.rs`, `Cargo.toml`: one touched crate through `repo cargo check`, only on a host below a load of 1.5 per CPU). Paths below `node_modules`, `target`, `.cache`, `.git`, `🗑️generated` and `🎫️tickets` belong to no lane. A lane is checked at most every 3 s (TypeScript) or 30 s (Rust), under the capacity grant of the host, one lane at a time, and is cancelled when the replica stops;
 - the replica never waits for the check, never holds an edit back and never refuses one (local-first): `note` returns at once, a failing or missing compiler leaves the lane `unchecked` with its reason, and an `unchecked` run never clears an earlier break;
 - the result is the record `origins/<origin>/edit-health.json` of the store (and `.cache/f/edit-health.json` first, so the agent reads it while the store stalls): per lane `ok`, `broken` or `unchecked`, the failing files (at most 20, carried into the next check, so only a clean check of them clears them), the first diagnostics (at most 10), when the break started and the agent that edited, named by the live claims of this machine (`unknown` without a claim). The replica says one `edit-health` event in both languages per change (broken, recovered), which the editing agent gets at once;
@@ -747,7 +748,7 @@ the `relay-peers` part to copy the other groups into its still empty store.
 
 ## Git state
 
-The root `.git` is shared by an allow-list: `HEAD`, `packed-refs`, everything below `refs`, and everything below `objects`
+The root `.git` is shared by an allow-list: `HEAD`, `packed-refs`, everything below `refs` except `refs/codex` and `refs/copilot`, and everything below `objects`
 except names starting `tmp_`, `objects/info/alternates` and every name ending `.lock`. Everything else in `.git` (index, config,
 logs, hooks, info, `shallow`, `FETCH_HEAD`, `ORIG_HEAD`, in-progress operation files, IDE files) stays on the machine that wrote it. A path that
 becomes private is forgotten locally and never published as a delete; incoming events for a private path are dropped.

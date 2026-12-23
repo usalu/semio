@@ -15,6 +15,34 @@
   ],
   "multiPageImage": { "width": 48, "height": 48, "note": "Opaque noise: colour bytes are the low byte of successive xorshift32(13,17,5) states seeded with 1, so the PNG cannot compress into one page." },
   "oddImage": { "width": 7, "height": 5, "note": "Channel byte i = (i*37 + i/5) % 256, every alpha value non-zero." },
+  "jpegImage": {
+    "note": "Pixel (x, y) is r=x*255/(width-1), g=y*255/(height-1), b=(x+y)*2 mod 256, a=255 in the left third, 128 in the middle third, 1 in the right third (integer division). The error is the mean absolute difference per RGB channel against the source flattened over the background.",
+    "width": 41,
+    "height": 23,
+    "quality": 92,
+    "background": "#102030",
+    "backgroundRgb": [16, 32, 48],
+    "maximumMeanError": 2.5
+  },
+  "jpegArguments": {
+    "accepted": [{}, { "quality": 1 }, { "quality": 100, "background": "#A0b1C2" }, { "background": "" }],
+    "refused": [{ "quality": 0 }, { "quality": 101 }, { "background": "white" }, { "background": "#12345" }, { "background": "#12345g" }]
+  },
+  "jpegDownload": {
+    "action": "exportJpeg",
+    "filename": "image.jpg",
+    "mime": "image/jpeg",
+    "encoding": "base64",
+    "width": 512,
+    "height": 512
+  },
+  "formats": [
+    {"action": "exportBmp", "wire": "export-bmp", "filename": "image.bmp", "mime": "image/bmp", "signature": "BM", "stage": "encode-bmp", "en": "Export BMP", "de": "BMP exportieren"},
+    {"action": "exportTiff", "wire": "export-tiff", "filename": "image.tiff", "mime": "image/tiff", "signature": "II*", "stage": "encode-tiff", "en": "Export TIFF", "de": "TIFF exportieren"},
+    {"action": "exportGif", "wire": "export-gif", "filename": "image.gif", "mime": "image/gif", "signature": "GIF89a", "stage": "encode-gif", "en": "Export GIF", "de": "GIF exportieren"},
+    {"action": "exportWebp", "wire": "export-webp", "filename": "image.webp", "mime": "image/webp", "signature": "RIFF", "stage": "encode-webp", "en": "Export WebP", "de": "WebP exportieren"}
+  ],
+  "oversizeCanvas": { "width": 3000, "height": 2200 },
   "largeCanvas": {
     "note": "Twenty pixel layers in a 5 by 4 grid. Layer n at column c and row r holds (x % 256, (y / 8) % 256, n * 12, alpha) at its own x and y; alpha is 255 except on the translucent layer.",
     "columns": 5,
@@ -109,6 +137,26 @@
     "encode": {
       "en": "Encoding PNG",
       "de": "PNG wird kodiert"
+    },
+    "encode-jpeg": {
+      "en": "Encoding JPEG",
+      "de": "JPEG wird kodiert"
+    },
+    "encode-bmp": {
+      "en": "Encoding BMP",
+      "de": "BMP wird kodiert"
+    },
+    "encode-tiff": {
+      "en": "Encoding TIFF",
+      "de": "TIFF wird kodiert"
+    },
+    "encode-gif": {
+      "en": "Encoding GIF",
+      "de": "GIF wird kodiert"
+    },
+    "encode-webp": {
+      "en": "Encoding WebP",
+      "de": "WebP wird kodiert"
     },
     "output": {
       "en": "Preparing download",

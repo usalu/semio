@@ -511,6 +511,10 @@ pub async fn run_kernel_pool(queue: Arc<KernelRequestQueue>,original_clock:fn()-
                 yield_kernel_maintenance_turn().await;
                 continue;
             }
+            if state.background_step().await {
+                yield_kernel_maintenance_turn().await;
+                continue;
+            }
         }
         let (request, slot) = match ready {
             Some(ready) => ready,
@@ -519,6 +523,7 @@ pub async fn run_kernel_pool(queue: Arc<KernelRequestQueue>,original_clock:fn()-
         if let Some(outcome) = state.serve(request, &slot).await {
             slot.deliver(outcome);
         }
+        state.background_step().await;
     }
 }
 
@@ -544,6 +549,7 @@ impl KernelPoolState {
             }
             KernelRequest::ActivateExtension { owner, activation } => KernelOutcome::Created(self.activate_extension_live(owner, activation).await),
             KernelRequest::DestroyApp { owner } => {
+                self.forget_background(owner.instance);
                 if self.destroy_app_step(owner.instance).await {
                     owner.finish(KernelCloseStatus::Complete);
                 } else {
@@ -553,6 +559,9 @@ impl KernelPoolState {
                 return None;
             }
             KernelRequest::CloseRealm { owner } => {
+                for instance in self.instances.keys().copied().collect::<Vec<_>>() {
+                    self.forget_background(instance);
+                }
                 if self.close_realm_progress_step() {
                     owner.finish(KernelCloseStatus::Complete);
                 } else {

@@ -88,7 +88,7 @@ async fn export_media_unknown_port_is_not_implemented() {
 #[semio_framework_async_macros::async_test]
 async fn import_media_geometry_in_builds_a_new_region_from_the_first_material() {
     let value = Fem2dSnapshotValue {
-        materials: vec![semio_s_fem_material::planar::FemMaterialValue { id: "steel".into(), name: "Steel".into(), e: 2.1e11, nu: 0.3, rho: 7850.0 }],
+        materials: vec![semio_s_fem_material::planar::FemMaterialValue { id: "steel".into(), name: "Steel".into(), e: 2.1e11, nu: 0.3, rho: 7850.0, alpha: 0.0 }],
         ..Default::default()
     };
     let snapshot = Fem2dSnapshotRetiring::new(Fem2dSnapshot::from_reference(value).expect("material fixture"));

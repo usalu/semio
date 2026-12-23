@@ -51,6 +51,20 @@ impl Tri6Lst {
         self.kind.coefficients(self.e, self.nu)
     }
 
+    /// 🌡️ The loads `t·∫Bᵀ·[p, p, 0] dA` of the restrained thermal stress `p` over the stiffness rule.
+    pub(super) fn thermal_load(&self, positions: &[[f64; 3]], stress: f64) -> Option<VecD> {
+        let mut loads = VecD::zeros(12);
+        for (xi, eta, weight) in STIFFNESS_RULE {
+            let point = tri6_point(positions, xi, eta, weight)?;
+            for (node, gradient) in point.gradients.iter().enumerate() {
+                for axis in 0..2 {
+                    loads.add_at(2 * node + axis, stress * gradient[axis] * point.weight.abs() * self.thickness);
+                }
+            }
+        }
+        Some(loads)
+    }
+
     /// 🧮️ One stiffness cell `t·Σ wᵢ·detJᵢ·(Bᵀ D B)[row, column]` over the 3-point rule, exact for a straight-sided triangle; `None` for a degenerate or non-six-node triangle or an index outside the 12 DOFs.
     pub fn stiffness_cell(&self, positions: &[[f64; 3]], row: usize, column: usize) -> Option<f64> {
         if row >= 12 || column >= 12 {

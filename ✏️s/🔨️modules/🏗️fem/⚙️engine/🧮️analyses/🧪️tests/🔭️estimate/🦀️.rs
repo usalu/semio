@@ -42,6 +42,18 @@ fn builders() -> [(&'static str, fn() -> AnalysisModel); 4] {
     [("Tri3", tri3), ("Tri6", tri6), ("Tet4", tet4), ("Tet10", tet10)]
 }
 
+fn assert_zz_matches(error: &ZzError, expected: &serde_json::Value) {
+    assert!(relative(error.energy, number(&expected["energy"])) < 1e-7, "energy {}", error.energy);
+    assert!(relative(error.error_squared, number(&expected["errorSquared"])) < 1e-7, "error {}", error.error_squared);
+    assert!(relative(error.relative_percent, number(&expected["relativePercent"])) < 1e-7, "percent {}", error.relative_percent);
+    let (eta, energy) = (expected["eta"].as_array().unwrap(), expected["elementEnergy"].as_array().unwrap());
+    assert_eq!(error.elements.len(), eta.len());
+    for ((element, eta), energy) in error.elements.iter().zip(eta).zip(energy) {
+        assert!((element.eta - number(eta)).abs() < 1e-7 * (1e-3 + number(eta)), "{} eta {}", element.element_id, element.eta);
+        assert!(relative(element.energy, number(energy)) < 1e-7, "{} energy {}", element.element_id, element.energy);
+    }
+}
+
 // #region 🔖️FreeExpansion
 /// 🌡️ LAW: a body that expands freely under a uniform temperature change is stress free, so its estimated error and energy vanish; with the total strain read as stress (no thermal strain given) the same field shows a large energy.
 #[test]

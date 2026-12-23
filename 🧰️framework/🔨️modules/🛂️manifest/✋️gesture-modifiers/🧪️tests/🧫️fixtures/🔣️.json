@@ -1,0 +1,10 @@
+{
+  "modifiers": [
+    { "id": "shape.square", "keys": ["shift"], "gesture": { "en": "Drag a shape", "de": "Form ziehen" }, "effect": { "en": "equal sides", "de": "gleiche Seiten" }, "utilities": ["shapeRect", "shapeEllipse"] },
+    { "id": "select.invert", "keys": ["shift", "mod"], "gesture": { "en": "Drag a frame", "de": "Rahmen ziehen" }, "effect": { "en": "invert the selection", "de": "Auswahl umkehren" }, "utilities": [] }
+  ],
+  "rows": [
+    { "controlId": "gesture:shape.square", "en": "Drag a shape: equal sides", "de": "Form ziehen: gleiche Seiten", "keys": "shift", "contexts": ["utility:shapeEllipse", "utility:shapeRect"] },
+    { "controlId": "gesture:select.invert", "en": "Drag a frame: invert the selection", "de": "Rahmen ziehen: Auswahl umkehren", "keys": "shift+mod", "contexts": [] }
+  ]
+}

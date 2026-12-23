@@ -1,0 +1,107 @@
+{
+ "document": {
+  "schema": "s.wfc.wfc2d",
+  "seed": 1,
+  "solver": {
+   "heuristic": "weighted-entropy",
+   "restart": {
+    "kind": "never"
+   },
+   "maxAttempts": 1
+  },
+  "slots": [
+   {
+    "id": "a",
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   },
+   {
+    "id": "b",
+    "x": 4,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   },
+   {
+    "id": "c",
+    "x": 0,
+    "y": 4,
+    "width": 1,
+    "height": 1
+   }
+  ],
+  "edges": [
+   {
+    "id": "ab",
+    "fromSlotId": "a",
+    "toSlotId": "b",
+    "relation": "east"
+   },
+   {
+    "id": "ac",
+    "fromSlotId": "a",
+    "toSlotId": "c",
+    "relation": "south"
+   }
+  ],
+  "tiles": [
+   {
+    "id": "grass",
+    "weight": 1
+   }
+  ],
+  "rules": []
+ },
+ "clicks": [
+  {
+   "x": -300,
+   "y": -300,
+   "zoom": 1,
+   "picked": "a"
+  },
+  {
+   "x": 256,
+   "y": -256,
+   "zoom": 1,
+   "picked": "b"
+  },
+  {
+   "x": 0,
+   "y": -256,
+   "zoom": 1,
+   "picked": "edge:ab"
+  },
+  {
+   "x": 0,
+   "y": -250,
+   "zoom": 1,
+   "picked": "edge:ab"
+  },
+  {
+   "x": 0,
+   "y": -246,
+   "zoom": 1,
+   "picked": null
+  },
+  {
+   "x": 0,
+   "y": -246,
+   "zoom": 0.5,
+   "picked": "edge:ab"
+  },
+  {
+   "x": -256,
+   "y": 0,
+   "zoom": 1,
+   "picked": "edge:ac"
+  },
+  {
+   "x": 100,
+   "y": 100,
+   "zoom": 1,
+   "picked": null
+  }
+ ]
+}

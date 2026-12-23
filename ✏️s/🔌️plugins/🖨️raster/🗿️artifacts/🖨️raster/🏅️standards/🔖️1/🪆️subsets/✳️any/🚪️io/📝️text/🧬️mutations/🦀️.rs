@@ -3,8 +3,9 @@
 #[path="image.rs"]
 mod image;
 pub use image::{RasterMutationImageDsl, RasterMutationOctets};
+use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke;
 use semio_s_artifact_raster_raster_mutations_pixels::{change_layer_mask, change_layer_pixels, remove_layer_asset, transform_image};
-use semio_s_artifact_raster_raster_mutations_layers::{create_layer, delete_layer, move_layer, rename_layer, reorder_layers, resize_layer};
+use semio_s_artifact_raster_raster_mutations_layers::{create_layer, delete_layer, move_layer, rename_layer, reorder_layers, resize_layer, ungroup_layer};
 use semio_s_artifact_raster_raster_mutations_layer_props::{change_layer_transform, change_layer_locked, change_layer_adjustment_parameter, change_layer_adjustment_kind, change_layer_blend_mode, change_layer_opacity, change_layer_visible};
 pub use crate::{inverse_raster_mutation, RasterEnvelope, RasterMutation, RasterStore};
 use semio_s_artifact_raster_raster_model::{RasterLayerNode, RasterSelectionSpan};
@@ -33,6 +34,10 @@ pub enum RasterMutationDsl {
         #[dsl(key = "id")]
         layer_id: String,
     },
+    UngroupLayer {
+        #[dsl(key = "id")]
+        layer_id: String,
+    },
     ReorderLayers {
         #[dsl(key = "id")]
         layer_id: String,
@@ -55,6 +60,34 @@ pub enum RasterMutationDsl {
         #[dsl(key = "id")]
         layer_id: String,
         new_visible: bool,
+    },
+    ChangeLayerClipping {
+        #[dsl(key = "id")]
+        layer_id: String,
+        clipping: bool,
+    },
+    ChangeLayerContent {
+        #[dsl(key = "id")]
+        layer_id: String,
+        expected_image_key: Option<String>,
+        #[dsl(statements, block)]
+        content: Option<semio_s_artifact_raster_raster_model::RasterLayerContent>,
+        #[dsl(block)]
+        pixels: semio_s_artifact_raster_raster_model::RasterPixelContent,
+        #[dsl(block)]
+        transform: Option<semio_s_artifact_raster_raster_model::RasterTransform>,
+    },
+    ChangeCanvas {
+        #[dsl(block)]
+        expected: semio_s_artifact_raster_raster_model::RasterCanvas,
+        #[dsl(block)]
+        canvas: semio_s_artifact_raster_raster_model::RasterCanvas,
+    },
+    ChangeGuides {
+        #[dsl(table)]
+        expected: Vec<semio_s_artifact_raster_raster_model::RasterGuide>,
+        #[dsl(table)]
+        guides: Vec<semio_s_artifact_raster_raster_model::RasterGuide>,
     },
     ChangeLayerOpacity {
         #[dsl(key = "id")]
@@ -82,6 +115,8 @@ pub enum RasterMutationDsl {
         #[dsl(key = "id")]
         layer_id: String,
         new_adjustment_kind: String,
+        #[dsl(key = "params")]
+        params: Option<semio_s_artifact_raster_raster_model::RasterAdjustmentValue>,
     },
     AddLayerAsset {
         #[dsl(key = "id")]
@@ -94,9 +129,9 @@ pub enum RasterMutationDsl {
         layer_id:String,
         parameter:String,
         #[dsl(key = "expected")]
-        expected:Option<semio_s_artifact_raster_raster_model::RasterAdjustmentNumber>,
+        expected:Option<semio_s_artifact_raster_raster_model::RasterAdjustmentValue>,
         #[dsl(key = "value")]
-        value:Option<semio_s_artifact_raster_raster_model::RasterAdjustmentNumber>,
+        value:Option<semio_s_artifact_raster_raster_model::RasterAdjustmentValue>,
     },
     ChangeLayerTransform {
         #[dsl(key="id")]
@@ -136,10 +171,14 @@ pub enum RasterMutationDsl {
         hardness: f64,
         opacity: f64,
         color: Vec<f64>,
-        xs: Vec<f64>,
-        ys: Vec<f64>,
+        dx: Vec<i64>,
+        dy: Vec<i64>,
         #[dsl(key = "selection")]
         selection: Option<Vec<RasterSelectionSpan>>,
+        #[dsl(key = "original")]
+        original: Option<String>,
+        #[dsl(key = "opens")]
+        opens: Option<bool>,
     },
     FillRegion {
         #[dsl(key = "id")]
@@ -156,7 +195,8 @@ pub enum RasterMutationDsl {
         #[dsl(key = "id")]
         layer_id: String,
         filter: String,
-        amount: f64,
+        #[dsl(key = "params")]
+        params: semio_framework_value::DslValue,
         #[dsl(key = "selection")]
         selection: Option<Vec<RasterSelectionSpan>>,
     },
@@ -175,6 +215,25 @@ pub enum RasterMutationDsl {
         layer_id: String,
         target: String,
         color: Vec<f64>,
+        #[dsl(key = "selection")]
+        selection: Option<Vec<RasterSelectionSpan>>,
+    },
+    GradientFill {
+        #[dsl(key = "id")]
+        layer_id: String,
+        target: String,
+        #[dsl(block)]
+        gradient: semio_s_artifact_raster_raster_mutations_pixels::gradient_fill::RasterGradient,
+        #[dsl(key = "selection")]
+        selection: Option<Vec<RasterSelectionSpan>>,
+    },
+    RetouchStroke {
+        #[dsl(key = "id")]
+        layer_id: String,
+        #[dsl(block)]
+        retouch: semio_s_artifact_raster_raster_mutations_pixels::retouch_stroke::RasterRetouch,
+        #[dsl(block)]
+        stroke: semio_s_artifact_raster_raster_mutations_pixels::retouch_stroke::RasterRetouchPath,
         #[dsl(key = "selection")]
         selection: Option<Vec<RasterSelectionSpan>>,
     },
@@ -216,21 +275,33 @@ impl OpText for RasterMutationDsl {
 
 //#endregion 🔖️HandcraftedOpCodecs
 
+/// 🔢️ One coordinate of a stroke's points on the wire: grid steps from the point before, the first from the origin, so a
+/// point costs a few bytes and is exact on every platform.
+fn stroke_deltas(points: &[paint_stroke::RasterStrokePoint], axis: usize) -> Vec<i64> {
+    let mut before = 0;
+    points.iter().map(|point| { let at = point.steps()[axis]; let delta = at - before; before = at; delta }).collect()
+}
+
 pub fn raster_mutation_to_dsl(mutation: &RasterMutation) -> RasterMutationDsl {
     match mutation {
         RasterMutation::CreateLayer(payload) => RasterMutationDsl::CreateLayer { parent_id: payload.parent_id.clone(), index: payload.index, layer: payload.layer.clone() },
         RasterMutation::DeleteLayer(payload) => RasterMutationDsl::DeleteLayer { layer_id: payload.layer_id.clone() },
+        RasterMutation::UngroupLayer(payload) => RasterMutationDsl::UngroupLayer { layer_id: payload.layer_id.clone() },
         RasterMutation::ReorderLayers(payload) => RasterMutationDsl::ReorderLayers { layer_id: payload.layer_id.clone(), parent_id: payload.parent_id.clone(), index: payload.index },
         RasterMutation::RenameLayer(payload) => RasterMutationDsl::RenameLayer { layer_id: payload.layer_id.clone(), new_name: payload.new_name.clone() },
         RasterMutation::ChangeLayerLocked(payload)=>RasterMutationDsl::ChangeLayerLocked {layer_id:payload.layer_id.clone(),expected:payload.expected,locked:payload.locked},
+        RasterMutation::ChangeLayerClipping(payload) => RasterMutationDsl::ChangeLayerClipping { layer_id: payload.layer_id.clone(), clipping: payload.clipping },
+        RasterMutation::ChangeLayerContent(payload) => RasterMutationDsl::ChangeLayerContent { layer_id: payload.layer_id.clone(), expected_image_key: payload.expected_image_key.clone(), content: payload.content.clone(), pixels: payload.pixels.clone(), transform: payload.transform.clone() },
+        RasterMutation::ChangeCanvas(payload) => RasterMutationDsl::ChangeCanvas { expected: payload.expected, canvas: payload.canvas },
+        RasterMutation::ChangeGuides(payload) => RasterMutationDsl::ChangeGuides { expected: payload.expected.clone(), guides: payload.guides.clone() },
         RasterMutation::ChangeLayerVisible(payload) => RasterMutationDsl::ChangeLayerVisible { layer_id: payload.layer_id.clone(), new_visible: payload.new_visible },
         RasterMutation::ChangeLayerOpacity(payload) => RasterMutationDsl::ChangeLayerOpacity { layer_id: payload.layer_id.clone(), new_opacity: payload.new_opacity },
         RasterMutation::ChangeLayerBlendMode(payload) => RasterMutationDsl::ChangeLayerBlendMode { layer_id: payload.layer_id.clone(), new_blend_mode: payload.new_blend_mode },
         RasterMutation::MoveLayer(payload) => RasterMutationDsl::MoveLayer { layer_id: payload.layer_id.clone(), new_x: payload.new_x, new_y: payload.new_y },
         RasterMutation::ResizeLayer(payload) => RasterMutationDsl::ResizeLayer { layer_id: payload.layer_id.clone(), new_width: payload.new_width, new_height: payload.new_height },
-        RasterMutation::ChangeLayerAdjustmentKind(payload) => RasterMutationDsl::ChangeLayerAdjustmentKind { layer_id: payload.layer_id.clone(), new_adjustment_kind: payload.new_adjustment_kind.clone() },
+        RasterMutation::ChangeLayerAdjustmentKind(payload) => RasterMutationDsl::ChangeLayerAdjustmentKind { layer_id: payload.layer_id.clone(), new_adjustment_kind: payload.new_adjustment_kind.clone(), params: payload.params.clone() },
         RasterMutation::AddLayerAsset(payload) => RasterMutationDsl::AddLayerAsset { asset_id: payload.asset_id.clone(), asset: RasterMutationImageDsl::from(payload.asset.image()) },
-        RasterMutation::ChangeLayerAdjustmentParameter(payload) => RasterMutationDsl::ChangeLayerAdjustmentParameter {layer_id:payload.layer_id.clone(),parameter:payload.parameter.clone(),expected:payload.expected,value:payload.value},
+        RasterMutation::ChangeLayerAdjustmentParameter(payload) => RasterMutationDsl::ChangeLayerAdjustmentParameter {layer_id:payload.layer_id.clone(),parameter:payload.parameter.clone(),expected:payload.expected.clone(),value:payload.value.clone()},
         RasterMutation::ChangeLayerTransform(payload)=>RasterMutationDsl::ChangeLayerTransform {layer_id:payload.layer_id.clone(),expected:payload.expected.clone(),transform:payload.transform.clone()},
         RasterMutation::ChangeLayerMask(payload) => RasterMutationDsl::ChangeLayerMask { layer_id: payload.layer_id.clone(), expected: payload.expected.clone(), mask: payload.mask.clone() },
         RasterMutation::ChangeLayerPixels(payload) => RasterMutationDsl::ChangeLayerPixels { layer_id: payload.layer_id.clone(), expected_image_key: payload.expected_image_key.clone(), content: payload.content.clone(), transform: payload.transform.clone() },
@@ -243,9 +314,11 @@ pub fn raster_mutation_to_dsl(mutation: &RasterMutation) -> RasterMutationDsl {
             hardness: payload.brush.hardness,
             opacity: payload.brush.opacity,
             color: payload.brush.color.clone(),
-            xs: payload.points.iter().map(|point| point.x).collect(),
-            ys: payload.points.iter().map(|point| point.y).collect(),
+            dx: stroke_deltas(&payload.points, 0),
+            dy: stroke_deltas(&payload.points, 1),
             selection: payload.selection.as_ref().map(|spans| spans.iter().copied().collect()),
+            original: payload.split.as_ref().map(|split| split.original.clone()),
+            opens: payload.split.as_ref().filter(|split| split.opens).map(|split| split.opens),
         },
         RasterMutation::FillRegion(payload) => RasterMutationDsl::FillRegion {
             layer_id: payload.layer_id.clone(),
@@ -259,7 +332,7 @@ pub fn raster_mutation_to_dsl(mutation: &RasterMutation) -> RasterMutationDsl {
         RasterMutation::ApplyFilter(payload) => RasterMutationDsl::ApplyFilter {
             layer_id: payload.layer_id.clone(),
             filter: payload.filter.clone(),
-            amount: payload.amount,
+            params: payload.params.clone(),
             selection: payload.selection.as_ref().map(|spans| spans.iter().copied().collect()),
         },
         RasterMutation::TransformImage(payload) => RasterMutationDsl::TransformImage {
@@ -275,6 +348,18 @@ pub fn raster_mutation_to_dsl(mutation: &RasterMutation) -> RasterMutationDsl {
             layer_id: payload.layer_id.clone(),
             target: payload.target.clone(),
             color: payload.color.clone(),
+            selection: payload.selection.as_ref().map(|spans| spans.iter().copied().collect()),
+        },
+        RasterMutation::GradientFill(payload) => RasterMutationDsl::GradientFill {
+            layer_id: payload.layer_id.clone(),
+            target: payload.target.clone(),
+            gradient: payload.gradient.clone(),
+            selection: payload.selection.as_ref().map(|spans| spans.iter().copied().collect()),
+        },
+        RasterMutation::RetouchStroke(payload) => RasterMutationDsl::RetouchStroke {
+            layer_id: payload.layer_id.clone(),
+            retouch: payload.retouch.clone(),
+            stroke: payload.stroke.clone(),
             selection: payload.selection.as_ref().map(|spans| spans.iter().copied().collect()),
         },
         RasterMutation::WritePixelRegion(payload) => RasterMutationDsl::WritePixelRegion {
@@ -300,15 +385,20 @@ pub(crate) fn move_plain_mutation(mutation: RasterMutationDsl) -> RasterMutation
     match mutation {
         RasterMutationDsl::CreateLayer { parent_id, index, layer } => RasterMutation::CreateLayer(create_layer::mutation::CreateLayer { parent_id, index, layer }),
         RasterMutationDsl::DeleteLayer { layer_id } => RasterMutation::DeleteLayer(delete_layer::mutation::DeleteLayer { layer_id }),
+        RasterMutationDsl::UngroupLayer { layer_id } => RasterMutation::UngroupLayer(ungroup_layer::UngroupLayer { layer_id }),
         RasterMutationDsl::ReorderLayers { layer_id, parent_id, index } => RasterMutation::ReorderLayers(reorder_layers::mutation::ReorderLayers { layer_id, parent_id, index }),
         RasterMutationDsl::RenameLayer { layer_id, new_name } => RasterMutation::RenameLayer(rename_layer::mutation::RenameLayer { layer_id, new_name }),
         RasterMutationDsl::ChangeLayerLocked {layer_id,expected,locked}=>RasterMutation::ChangeLayerLocked(change_layer_locked::ChangeLayerLocked {layer_id,expected,locked}),
+        RasterMutationDsl::ChangeLayerClipping { layer_id, clipping } => RasterMutation::ChangeLayerClipping(semio_s_artifact_raster_raster_mutations_layer_props::change_layer_clipping::ChangeLayerClipping { layer_id, clipping }),
+        RasterMutationDsl::ChangeLayerContent { layer_id, expected_image_key, content, pixels, transform } => RasterMutation::ChangeLayerContent(semio_s_artifact_raster_raster_mutations_pixels::change_layer_content::ChangeLayerContent { layer_id, expected_image_key, content, pixels, transform }),
+        RasterMutationDsl::ChangeCanvas { expected, canvas } => RasterMutation::ChangeCanvas(semio_s_artifact_raster_raster_mutations_layer_props::change_canvas::ChangeCanvas { expected, canvas }),
+        RasterMutationDsl::ChangeGuides { expected, guides } => RasterMutation::ChangeGuides(semio_s_artifact_raster_raster_mutations_layer_props::change_guides::ChangeGuides { expected, guides }),
         RasterMutationDsl::ChangeLayerVisible { layer_id, new_visible } => RasterMutation::ChangeLayerVisible(change_layer_visible::mutation::ChangeLayerVisible { layer_id, new_visible }),
         RasterMutationDsl::ChangeLayerOpacity { layer_id, new_opacity } => RasterMutation::ChangeLayerOpacity(change_layer_opacity::mutation::ChangeLayerOpacity { layer_id, new_opacity }),
         RasterMutationDsl::ChangeLayerBlendMode { layer_id, new_blend_mode } => RasterMutation::ChangeLayerBlendMode(change_layer_blend_mode::mutation::ChangeLayerBlendMode { layer_id, new_blend_mode }),
         RasterMutationDsl::MoveLayer { layer_id, new_x, new_y } => RasterMutation::MoveLayer(move_layer::mutation::MoveLayer { layer_id, new_x, new_y }),
         RasterMutationDsl::ResizeLayer { layer_id, new_width, new_height } => RasterMutation::ResizeLayer(resize_layer::mutation::ResizeLayer { layer_id, new_width, new_height }),
-        RasterMutationDsl::ChangeLayerAdjustmentKind { layer_id, new_adjustment_kind } => RasterMutation::ChangeLayerAdjustmentKind(change_layer_adjustment_kind::mutation::ChangeLayerAdjustmentKind { layer_id, new_adjustment_kind }),
+        RasterMutationDsl::ChangeLayerAdjustmentKind { layer_id, new_adjustment_kind, params } => RasterMutation::ChangeLayerAdjustmentKind(change_layer_adjustment_kind::mutation::ChangeLayerAdjustmentKind { layer_id, new_adjustment_kind, params }),
         RasterMutationDsl::ChangeLayerAdjustmentParameter {layer_id,parameter,expected,value} => RasterMutation::ChangeLayerAdjustmentParameter(change_layer_adjustment_parameter::ChangeLayerAdjustmentParameter {layer_id,parameter,expected,value}),
         RasterMutationDsl::ChangeLayerTransform {layer_id,expected,transform}=>RasterMutation::ChangeLayerTransform(change_layer_transform::ChangeLayerTransform {layer_id,expected,transform}),
         RasterMutationDsl::ChangeLayerMask { layer_id, expected, mask } => RasterMutation::ChangeLayerMask(change_layer_mask::ChangeLayerMask { layer_id, expected, mask }),
@@ -320,6 +410,8 @@ pub(crate) fn move_plain_mutation(mutation: RasterMutationDsl) -> RasterMutation
         | RasterMutationDsl::FillRegion { .. }
         | RasterMutationDsl::ApplyFilter { .. }
         | RasterMutationDsl::FillSelection { .. }
+        | RasterMutationDsl::GradientFill { .. }
+        | RasterMutationDsl::RetouchStroke { .. }
         | RasterMutationDsl::WritePixelRegion { .. } => unreachable!("retained Raster field conversion handles this mutation"),
     }
 }
@@ -473,7 +565,7 @@ pub fn undo_raster_mutation_json(snapshot_json: &str, mutation_json: &str) -> Re
             return Err(error);
         }
     };
-    let mut pending = inverse.into_iter();
+    let mut pending = inverse.into_iter().rev();
     let mut refusal = None;
     while let Some(undo) = pending.next() {
         let stepped = bridge_step(&current, &undo);

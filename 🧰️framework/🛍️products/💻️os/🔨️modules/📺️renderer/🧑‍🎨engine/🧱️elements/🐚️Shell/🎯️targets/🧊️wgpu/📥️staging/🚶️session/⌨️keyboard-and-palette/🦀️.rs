@@ -287,6 +287,14 @@ impl<'ctx> SessionCtx<'ctx> {
                 }
                 true
             }
+            ShellShortcut::ShowShortcuts => {
+                if palette_open {
+                    return false;
+                }
+                self.as_session().sync_dock_tabs();
+                self.dock.reveal_dock_tab(FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID);
+                true
+            }
             ShellShortcut::NavBack => {
                 if palette_open {
                     return false;

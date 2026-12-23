@@ -1,0 +1,248 @@
+{
+  "guides": {
+    "h": {
+      "axis": "y",
+      "position": 40.0,
+      "locked": false
+    },
+    "v": {
+      "axis": "x",
+      "position": 120.0,
+      "locked": true
+    }
+  },
+  "cases": [
+    {
+      "name": "creates a vertical guide",
+      "mutation": {
+        "mutation": "createGuide",
+        "guideId": "n",
+        "axis": "x",
+        "position": -5.5,
+        "locked": false
+      },
+      "entries": {
+        "n": {
+          "axis": "x",
+          "position": -5.5,
+          "locked": false
+        }
+      },
+      "code": null,
+      "inverse": [
+        {
+          "mutation": "deleteGuide",
+          "guideId": "n"
+        }
+      ]
+    },
+    {
+      "name": "creating the same guide twice changes nothing",
+      "mutation": {
+        "mutation": "createGuide",
+        "guideId": "h",
+        "axis": "y",
+        "position": 40.0,
+        "locked": false
+      },
+      "entries": null,
+      "code": "mutation.no-op",
+      "inverse": []
+    },
+    {
+      "name": "a taken identity is refused",
+      "mutation": {
+        "mutation": "createGuide",
+        "guideId": "h",
+        "axis": "x",
+        "position": 40.0,
+        "locked": false
+      },
+      "entries": null,
+      "code": "mutation.duplicate-id",
+      "inverse": []
+    },
+    {
+      "name": "a guide out of reach is refused",
+      "mutation": {
+        "mutation": "createGuide",
+        "guideId": "n",
+        "axis": "x",
+        "position": 20000000.0,
+        "locked": false
+      },
+      "entries": null,
+      "code": "mutation.invariant",
+      "inverse": [
+        {
+          "mutation": "deleteGuide",
+          "guideId": "n"
+        }
+      ]
+    },
+    {
+      "name": "moves a guide",
+      "mutation": {
+        "mutation": "moveGuide",
+        "guideId": "h",
+        "position": 41.0
+      },
+      "entries": {
+        "h": {
+          "axis": "y",
+          "position": 41.0,
+          "locked": false
+        }
+      },
+      "code": null,
+      "inverse": [
+        {
+          "mutation": "moveGuide",
+          "guideId": "h",
+          "position": 40.0
+        }
+      ]
+    },
+    {
+      "name": "moving to the same place changes nothing",
+      "mutation": {
+        "mutation": "moveGuide",
+        "guideId": "h",
+        "position": 40.0
+      },
+      "entries": null,
+      "code": "mutation.no-op",
+      "inverse": []
+    },
+    {
+      "name": "a locked guide does not move",
+      "mutation": {
+        "mutation": "moveGuide",
+        "guideId": "v",
+        "position": 1.0
+      },
+      "entries": null,
+      "code": "mutation.target-mismatch",
+      "inverse": []
+    },
+    {
+      "name": "moving a deleted guide is refused",
+      "mutation": {
+        "mutation": "moveGuide",
+        "guideId": "gone",
+        "position": 1.0
+      },
+      "entries": null,
+      "code": "mutation.target-missing",
+      "inverse": []
+    },
+    {
+      "name": "locks a guide",
+      "mutation": {
+        "mutation": "setGuideLocked",
+        "guideId": "h",
+        "locked": true
+      },
+      "entries": {
+        "h": {
+          "axis": "y",
+          "position": 40.0,
+          "locked": true
+        }
+      },
+      "code": null,
+      "inverse": [
+        {
+          "mutation": "setGuideLocked",
+          "guideId": "h",
+          "locked": false
+        }
+      ]
+    },
+    {
+      "name": "unlocks a guide",
+      "mutation": {
+        "mutation": "setGuideLocked",
+        "guideId": "v",
+        "locked": false
+      },
+      "entries": {
+        "v": {
+          "axis": "x",
+          "position": 120.0,
+          "locked": false
+        }
+      },
+      "code": null,
+      "inverse": [
+        {
+          "mutation": "setGuideLocked",
+          "guideId": "v",
+          "locked": true
+        }
+      ]
+    },
+    {
+      "name": "locking twice changes nothing",
+      "mutation": {
+        "mutation": "setGuideLocked",
+        "guideId": "v",
+        "locked": true
+      },
+      "entries": null,
+      "code": "mutation.no-op",
+      "inverse": []
+    },
+    {
+      "name": "locking a deleted guide is refused",
+      "mutation": {
+        "mutation": "setGuideLocked",
+        "guideId": "gone",
+        "locked": true
+      },
+      "entries": null,
+      "code": "mutation.target-missing",
+      "inverse": []
+    },
+    {
+      "name": "deletes a guide",
+      "mutation": {
+        "mutation": "deleteGuide",
+        "guideId": "h"
+      },
+      "entries": {
+        "h": null
+      },
+      "code": null,
+      "inverse": [
+        {
+          "mutation": "createGuide",
+          "guideId": "h",
+          "axis": "y",
+          "position": 40.0,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "name": "deleting twice changes nothing",
+      "mutation": {
+        "mutation": "deleteGuide",
+        "guideId": "gone"
+      },
+      "entries": null,
+      "code": "mutation.no-op",
+      "inverse": []
+    },
+    {
+      "name": "a locked guide is not deleted",
+      "mutation": {
+        "mutation": "deleteGuide",
+        "guideId": "v"
+      },
+      "entries": null,
+      "code": "mutation.target-mismatch",
+      "inverse": []
+    }
+  ]
+}

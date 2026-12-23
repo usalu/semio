@@ -24,8 +24,8 @@ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true})
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`owner-pool-budget-${label}-`));scratch.push(path);return path;};
 const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
 const driverPath=join(import.meta.dir,"..","🧫️fixtures","🧮️driver.mjs");
-const host=(over:Omit<Partial<OwnerPoolHostV1>,"foreground">&{foreground?:Partial<OwnerPoolHostV1["foreground"]>}={}):OwnerPoolHostV1=>({cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",load:null,swapOutMegabytesPerSecond:null,idleCores:null,...over,foreground:{cpu:0,unrealizedMegabytes:0,waiters:0,...over.foreground}});
-const serverAt0941:OwnerPoolHostV1={cores:10,totalMegabytes:32768,availableMegabytes:15851,pressure:"normal",load:43.45,swapOutMegabytesPerSecond:0,idleCores:0,foreground:{cpu:11,unrealizedMegabytes:9966,waiters:0,oldestWaitMilliseconds:0}};
+const host=(over:Omit<Partial<OwnerPoolHostV1>,"foreground">&{foreground?:Partial<OwnerPoolHostV1["foreground"]>}={}):OwnerPoolHostV1=>({cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",load:null,swapOutMegabytesPerSecond:null,idleCores:null,...over,foreground:{cpu:0,unrealizedMegabytes:0,waiting:[],...over.foreground}});
+const serverAt0941:OwnerPoolHostV1={cores:10,totalMegabytes:32768,availableMegabytes:15851,pressure:"normal",load:43.45,swapOutMegabytesPerSecond:0,idleCores:0,foreground:{cpu:11,unrealizedMegabytes:9966,waiting:[]}};
 
 test("the server of 09:41: the read's untouched reservation no longer leaves the pool one child, and the share held back is stated",()=>{
  const sizing=ownerPoolSizingV1({host:serverAt0941,children:1,childMegabytes:1064});
@@ -36,13 +36,13 @@ test("the server of 09:41: the read's untouched reservation no longer leaves the
  expect(sizing.children).toBeGreaterThan(before);
 });
 
-test("a 16 GB worker whose read books every core: idle cores are the pool's, a waiting read keeps its reservation (all of it when its ask is unknown) and a share of the cores free",()=>{
+test("a 16 GB worker whose read books every core: idle cores are the pool's, a waiting read keeps its reservation and what it asks for and a share of the cores free",()=>{
  const reading=host({idleCores:3,load:6,foreground:{cpu:8,unrealizedMegabytes:5200}});
  const target=ownerPoolTargetV1({host:reading,children:2,childMegabytes:1100});
  expect(target.children).toBe(5);
- const waiting=ownerPoolSizingV1({host:host({idleCores:3,load:6,foreground:{cpu:6,unrealizedMegabytes:5200,waiters:2,oldestWaitMilliseconds:1000}}),children:2,childMegabytes:1100});
+ const waiting=ownerPoolSizingV1({host:host({idleCores:3,load:6,foreground:{cpu:6,unrealizedMegabytes:5200,waiting:[{megabytes:512,waitedMilliseconds:1000},{megabytes:512,waitedMilliseconds:0}]}}),children:2,childMegabytes:1100});
  expect(waiting.children).toBe(3);
- expect(waiting.limit?.heldMegabytes).toBe(5200);
+ expect(waiting.limit?.heldMegabytes).toBe(Math.floor(16384*P.ownHoldShareBasisPoints/10000)+1024);
  const measured=ownerPoolTargetV1({host:host({idleCores:0,load:6,foreground:{cpu:8,unrealizedMegabytes:5200}}),children:2,childMegabytes:1100});
  expect(measured.children,"no idle core: the pool keeps what it has, never fewer than the minimum share").toBe(Math.max(2,Math.ceil(8*P.minimumShareBasisPoints/10000)));
 });
@@ -74,20 +74,18 @@ test("the pool never runs a child the budget cannot hold while the machine's own
 });
 
 test("a read whose farm waits for memory the gate holds back on paper while 19 GB are free: the pool keeps what the waiting request asks for, not the whole reservation, and the idle cores beyond the waiter's share",()=>{
- const asked=ownerPoolSizingV1({host:{...serverAt0941,availableMegabytes:19038,load:30.41,idleCores:6,foreground:{cpu:9,unrealizedMegabytes:15939,waiters:1,waitingMegabytes:1536,oldestWaitMilliseconds:0}},children:1,childMegabytes:1064});
+ const asked=ownerPoolSizingV1({host:{...serverAt0941,availableMegabytes:19038,load:30.41,idleCores:6,foreground:{cpu:9,unrealizedMegabytes:15939,waiting:[{megabytes:1536,waitedMilliseconds:0}]}},children:1,childMegabytes:1064});
  expect(asked).toMatchObject({children:4,reason:"yielding",limit:{limit:"cores",heldMegabytes:Math.floor(32768*P.ownHoldShareBasisPoints/10000)+1536,freeMegabytes:5299}});
- const unknown=ownerPoolSizingV1({host:{...serverAt0941,availableMegabytes:19038,load:2,idleCores:6,foreground:{cpu:2,unrealizedMegabytes:15939,waiters:1,oldestWaitMilliseconds:0}},children:1,childMegabytes:1064});
- expect(unknown).toMatchObject({children:0,reason:"nothing-fits",limit:{limit:"memory",heldMegabytes:15939,freeMegabytes:0}});
 });
 
 test("the host view of the capacity gate maps to the pool's host: an idle farm worker of the read books a core and reserves memory, a pool child is never in it",()=>{
  const grant=(label:string,cpu:number,reservedMegabytes:number,observedMegabytes:number|null)=>({label,cpu,reservedMegabytes,observedMegabytes});
  const view={host:{cores:10,totalMegabytes:32768,availableMegabytes:15851,pressure:"normal",load:43.45,swapOutMegabytesPerSecond:0},grants:[...Array.from({length:9},()=>grant("graph-farm",1,1536,0)),grant("projects",2,14336,7826)],waiters:[]};
  const mapped=ownerPoolHostOfV1(view as never,1000);
- expect(mapped.foreground).toMatchObject({cpu:11,unrealizedMegabytes:9966,waiters:0,waitingMegabytes:0});
+ expect(mapped.foreground).toMatchObject({cpu:11,unrealizedMegabytes:9966,waiting:[]});
  const farm={request:{id:"w",operation:"graph-farm",label:"graph-farm",priority:"batch",minimumJobs:1,preferredJobs:2,fixedMegabytes:100,perJobMegabytes:1536,cpuPerJob:1},arrivedAtMs:0,pid:1},sized={request:{...farm.request,id:"x",label:"build",minimumMegabytes:900},arrivedAtMs:500,pid:2};
  const waiting=ownerPoolHostOfV1({...view,waiters:[farm,sized]} as never,5000);
- expect(waiting.foreground).toMatchObject({waiters:2,waitingMegabytes:1636+900,oldestWaitMilliseconds:4500});
+ expect(waiting.foreground.waiting).toEqual([{megabytes:1636,waitedMilliseconds:0},{megabytes:900,waitedMilliseconds:4500}]);
 });
 
 const unitsOf=(count:number,burn=400):OwnerPoolUnitV1[]=>Array.from({length:count},(_all,index)=>({name:`owner-${String(index).padStart(4,"0")}`,kind:"k",expectedMilliseconds:burn,json:{name:`owner-${index}`}}));

@@ -38,11 +38,14 @@ semio_plugin::app_commands! {
         "patchPage" as "patch-page" => patch_page::PatchPage,
         "patchFrame" as "patch-frame" => patch_frame::PatchFrame,
         "canvasDrop" as "canvas-drop" => canvas_drop::CanvasDrop,
+        "importFile" as "import-file" => import_file::ImportFile,
         "exportPng" as "export-png" => export_png::ExportPng,
         "exportSvg" as "export-svg" => export_svg::ExportSvg,
         "exportPdf" as "export-pdf" => export_pdf::ExportPdf,
         "exportStep" as "export-step" => export_step::ExportStep,
         "exportIdml" as "export-idml" => export_idml::ExportIdml,
+        "exportDxf" as "export-dxf" => export_dxf::ExportDxf,
+        "exportDwg" as "export-dwg" => export_dwg::ExportDwg,
         "exportPackage" as "export-package" => export_package::ExportPackage,
         "deleteSelection" as "delete-selection" => delete_selection::DeleteSelection,
         "translateSelection" as "translate-selection" => gumball::TranslateSelection,
@@ -70,6 +73,7 @@ use semio_s_artifact_layout_layout_editor_commands::add_page;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drag_leave;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drag_over;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drop;
+use semio_s_artifact_layout_layout_editor_commands::import_file;
 use semio_s_artifact_layout_layout_editor_commands::clear_page_drawing;
 use semio_s_artifact_layout_layout_editor_commands::create_page_drawing;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down;
@@ -78,7 +82,7 @@ use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up;
 use semio_s_artifact_layout_layout_editor_commands::delete_selection;
 use semio_s_artifact_layout_layout_editor_commands::export_package;
 use semio_s_artifact_layout_layout_editor_commands::export_pdf;
-use semio_s_artifact_layout_layout_editor_commands::{export_step, export_idml};
+use semio_s_artifact_layout_layout_editor_commands::{export_step, export_idml, export_dxf, export_dwg};
 use semio_s_artifact_layout_layout_editor_commands::export_png;
 use semio_s_artifact_layout_layout_editor_commands::export_svg;
 use semio_s_artifact_layout_layout_editor_panels::focus_preflight_issue;

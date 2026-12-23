@@ -17,6 +17,7 @@ export interface UiTestRenderResult {
 export interface UiTestScreen {
   getAllByRole(role: string, options?: UiTestQueryOptions): HTMLElement[];
   getByRole(role: string, options?: UiTestQueryOptions): HTMLElement;
+  queryByRole(role: string, options?: UiTestQueryOptions): HTMLElement | null;
   getByText(text: string | RegExp, options?: UiTestQueryOptions): HTMLElement;
   queryByText(text: string | RegExp, options?: UiTestQueryOptions): HTMLElement | null;
 }
@@ -27,6 +28,42 @@ export interface UiTestWithin {
 }
 
 export type UiTestEventInit = Readonly<Record<string, unknown>>;
+
+/** 🎹️ The modifier keys a mouse or wheel event carries. */
+export interface UiTestModifiers {
+  readonly ctrlKey?: boolean;
+  readonly shiftKey?: boolean;
+  readonly altKey?: boolean;
+  readonly metaKey?: boolean;
+}
+
+/** ⌨️ One `input` event: the value the field holds afterwards and how it got there. */
+export interface UiTestInputInit {
+  readonly target?: { readonly value: string };
+  readonly inputType?: string;
+  readonly data?: string;
+  readonly isComposing?: boolean;
+}
+
+/** 🈶️ One composition step of an input method. */
+export interface UiTestCompositionInit {
+  readonly data?: string;
+}
+
+/** 🎡️ One wheel turn: its distances in the unit `deltaMode` names (0 pixel, 1 line, 2 page), where and with which keys. */
+export interface UiTestWheelInit extends UiTestModifiers {
+  readonly deltaX?: number;
+  readonly deltaY?: number;
+  readonly deltaZ?: number;
+  readonly deltaMode?: 0 | 1 | 2;
+  readonly clientX?: number;
+  readonly clientY?: number;
+}
+
+/** 📋️ One paste, with what the clipboard hands out. */
+export interface UiTestPasteInit {
+  readonly clipboardData: { getData(format: string): string };
+}
 //#endregion 🔖️Contracts
 
 //#region 🔌️TestingLibraryAdapter
@@ -86,6 +123,24 @@ type UiTestEventTarget = Element | Document | Window;
 export const fireEvent = {
   change(target: UiTestEventTarget, init?: UiTestEventInit): boolean {
     return testingFireEvent.change(target, init);
+  },
+  input(target: UiTestEventTarget, init?: UiTestInputInit): boolean {
+    return testingFireEvent.input(target, init);
+  },
+  compositionStart(target: UiTestEventTarget, init?: UiTestCompositionInit): boolean {
+    return testingFireEvent.compositionStart(target, init);
+  },
+  compositionUpdate(target: UiTestEventTarget, init?: UiTestCompositionInit): boolean {
+    return testingFireEvent.compositionUpdate(target, init);
+  },
+  compositionEnd(target: UiTestEventTarget, init?: UiTestCompositionInit): boolean {
+    return testingFireEvent.compositionEnd(target, init);
+  },
+  paste(target: UiTestEventTarget, init?: UiTestPasteInit): boolean {
+    return testingFireEvent.paste(target, init);
+  },
+  wheel(target: UiTestEventTarget, init?: UiTestWheelInit): boolean {
+    return testingFireEvent.wheel(target, init);
   },
   /** 🎒️ `init` carries the modifier state a selection law turns on — a click boundary that dropped it
    * could only ever prove the unmodified `replace` branch. */
@@ -161,6 +216,7 @@ export const fireEvent = {
 export const screen: UiTestScreen = {
   getAllByRole: (role, options) => [...testingScreen.getAllByRole(role, options as Parameters<typeof testingScreen.getAllByRole>[1])],
   getByRole: (role, options) => testingScreen.getByRole(role, options as Parameters<typeof testingScreen.getByRole>[1]),
+  queryByRole: (role, options) => testingScreen.queryByRole(role, options as Parameters<typeof testingScreen.queryByRole>[1]),
   getByText: (value, options) => testingScreen.getByText(value, options as Parameters<typeof testingScreen.getByText>[1]),
   queryByText: (value, options) => testingScreen.queryByText(value, options as Parameters<typeof testingScreen.queryByText>[1]),
 };

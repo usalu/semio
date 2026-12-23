@@ -1,0 +1,23 @@
+[
+  ["start"],
+  {"event": "key", "key": "c"},
+  ["pointer.down", [0, 0, 0]],
+  ["confirm"],
+  ["pointer.down", [2, 2, 0]],
+  ["confirm"],
+  ["pointer.down", [2, 2, 0]],
+  ["pointer.move", [4, 0, 0]],
+  ["pointer.down", [4, 0, 0]],
+  {"event": "key", "key": "u"},
+  ["pointer.down", [4, 0, 0]],
+  {"event": "key", "key": "x"},
+  ["start"],
+  {"event": "key", "key": "c"},
+  {"event": "key", "key": "c"},
+  ["pointer.down", [0, 0, 0]],
+  {"event": "type", "value": 3},
+  ["pointer.move", [5, 0, 0]],
+  ["pointer.down", [3, 0, 0]],
+  ["pointer.down", [4, 2, 0]],
+  ["confirm"]
+]

@@ -1,11 +1,12 @@
 /** 🧪️ Checks the shared mesh topology fixtures against Three's edge extraction and face normals. */
 import { readFileSync } from "node:fs";
 import { expect, test } from "bun:test";
-import { BufferGeometry, EdgesGeometry, Float32BufferAttribute, Triangle as ThreeTriangle, Vector3 } from "three";
+import { BufferGeometry, EdgesGeometry, Float32BufferAttribute, Line3, Triangle as ThreeTriangle, Vector3 } from "three";
 import { MeshTopologyBuilder, type MeshPoint, type MeshSegment, type MeshTriangle, type MeshView } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🕸️mesh-topology/🟦️.ts";
 
 interface Fixture {
-  cases: { id: string; triangles: MeshTriangle[]; edges: number; view: MeshPoint; creaseAngle: number; creases: MeshSegment[]; boundaries: MeshSegment[]; silhouettes: MeshSegment[]; oracle: boolean }[];
+  cases: { id: string; triangles: MeshTriangle[]; edges?: number; view: MeshPoint; creaseAngle: number; creases: MeshSegment[]; boundaries: MeshSegment[]; silhouettes: MeshSegment[]; oracle: boolean; coverage?: boolean }[];
+  translation: MeshPoint;
   sphere: { latitudes: number; longitudes: number; view: MeshPoint; eye: MeshPoint };
 }
 
@@ -30,7 +31,7 @@ for (const entry of fixture.cases) test(`mesh topology: ${entry.id}`, () => {
   const triangles = [...entry.triangles];
   for (const budget of [1, 7, 4096]) {
     const topology = build(triangles, false, budget);
-    expect(topology.edges).toBe(entry.edges);
+    if (entry.edges !== undefined) expect(topology.edges).toBe(entry.edges);
     const points = (edges: Iterable<number>) => keys(Array.from(edges, (edge) => topology.points(edge)));
     expect(points(topology.creases(entry.creaseAngle))).toEqual(keys(entry.creases));
     expect(points(topology.boundaries())).toEqual(keys(entry.boundaries));
@@ -55,6 +56,40 @@ for (const entry of fixture.cases) test(`mesh topology: ${entry.id}`, () => {
   expect([...sides].filter(([, fronts]) => fronts.length === 2 && fronts[0] !== fronts[1]).map(([name]) => name).sort()).toEqual(keys(entry.silhouettes));
   edges.dispose();
   geometry.dispose();
+});
+
+for (const entry of fixture.cases.filter((candidate) => candidate.coverage)) test(`mesh topology: lines of ${entry.id} are where Three finds one side uncovered`, () => {
+  const topology = build(entry.triangles, false, 64);
+  const solids = entry.triangles.map((corners) => new ThreeTriangle(...(corners.map((corner) => new Vector3(...corner)) as [Vector3, Vector3, Vector3])));
+  const drawn = [...topology.boundaries(), ...topology.creases(entry.creaseAngle)].map((edge) => new Line3(...(topology.points(edge).map((point) => new Vector3(...point)) as [Vector3, Vector3])));
+  const nearest = new Vector3();
+  let lines = 0;
+  for (const corners of entry.triangles) for (let side = 0; side < 3; side++) {
+    const from = new Vector3(...corners[side]!), to = new Vector3(...corners[(side + 1) % 3]!);
+    const across = new Vector3(0, 0, 1).cross(to.clone().sub(from)).normalize().multiplyScalar(1e-3);
+    for (let sample = 0; sample < 32; sample++) {
+      const point = from.clone().lerp(to, (sample + 0.37) / 32);
+      const covered = [1, -1].map((sign) => solids.some((solid) => solid.containsPoint(point.clone().addScaledVector(across, sign))));
+      const open = !(covered[0] && covered[1]);
+      expect(drawn.some((line) => line.closestPointToPoint(point, true, nearest).distanceTo(point) < 1e-6)).toBe(open);
+      lines += Number(open);
+    }
+  }
+  expect(lines).toBeGreaterThan(0);
+});
+
+test("mesh topology: translating a mesh in double precision moves its lines and changes nothing else", () => {
+  const move = (point: MeshPoint) => point.map((value, axis) => value + fixture.translation[axis]!) as unknown as MeshPoint;
+  for (const entry of fixture.cases) {
+    const near = build(entry.triangles, false, 64);
+    const far = build(entry.triangles.map((corners) => corners.map(move) as unknown as MeshTriangle), false, 64);
+    const facing = facingOf(near, entry.view);
+    const lines = (topology: typeof near, edges: Iterable<number>, shift: (point: MeshPoint) => MeshPoint) => keys(Array.from(edges, (edge) => topology.points(edge).map(shift) as unknown as MeshSegment));
+    expect(far.edges).toBe(near.edges);
+    expect(lines(far, far.creases(entry.creaseAngle), (point) => point)).toEqual(lines(near, near.creases(entry.creaseAngle), move));
+    expect(lines(far, far.boundaries(), (point) => point)).toEqual(lines(near, near.boundaries(), move));
+    expect(keys(far.silhouettes({ facing }))).toEqual(keys(Array.from(near.silhouettes({ facing }), (segment) => segment.map(move) as unknown as MeshSegment)));
+  }
 });
 
 function sphere(latitudes: number, longitudes: number): MeshTriangle[] {

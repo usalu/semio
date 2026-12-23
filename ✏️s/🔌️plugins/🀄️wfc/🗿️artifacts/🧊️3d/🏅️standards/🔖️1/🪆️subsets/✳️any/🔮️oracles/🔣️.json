@@ -83,7 +83,10 @@
         "change-rule",
         "change-edge",
         "change-solver",
-        "restrict-slot"
+        "restrict-slot",
+        "set-slot-pins",
+        "set-slot-restrictions",
+        "replace-content"
       ],
       "vectors": [
         {
@@ -332,6 +335,34 @@
             {"id": "narrows-room-a-to-the-room-tile", "directoryName": "🚧️narrows-room-a-to-the-room-tile"},
             {"id": "lifts-the-restriction-on-room-a", "directoryName": "🔓️lifts-the-restriction-on-room-a"},
             {"id": "refuses-an-unknown-tile", "directoryName": "⛔️refuses-an-unknown-tile"}
+          ]
+        },
+        {
+          "mutationId": "set-slot-pins",
+          "sourceMutationDirectoryName": "🧷️set-slot-pins",
+          "mutationDirectoryName": "🧷️set-slot-pins",
+          "scenarios": [
+            {"id": "pins-the-whole-solution", "directoryName": "🧷️pins-the-whole-solution"},
+            {"id": "releases-a-pin-and-keeps-the-rest", "directoryName": "🔀️releases-a-pin-and-keeps-the-rest"},
+            {"id": "refuses-a-changed-layout", "directoryName": "⛔️refuses-a-changed-layout"}
+          ]
+        },
+        {
+          "mutationId": "set-slot-restrictions",
+          "sourceMutationDirectoryName": "🧱️set-slot-restrictions",
+          "mutationDirectoryName": "🧱️set-slot-restrictions",
+          "scenarios": [
+            {"id": "restricts-both-rooms", "directoryName": "🧱️restricts-both-rooms"},
+            {"id": "refuses-a-changed-layout", "directoryName": "⛔️refuses-a-changed-layout"}
+          ]
+        },
+        {
+          "mutationId": "replace-content",
+          "sourceMutationDirectoryName": "🔁️replace-content",
+          "mutationDirectoryName": "🔁️replace-content",
+          "scenarios": [
+            {"id": "loads-another-document", "directoryName": "🔁️loads-another-document"},
+            {"id": "refuses-a-repeated-tile", "directoryName": "⛔️refuses-a-repeated-tile"}
           ]
         }
       ]
@@ -784,6 +815,57 @@
             "operation": "restrict-slot",
             "bridgeVersion": 1,
             "variant": "RestrictSlot"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc3d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "set-slot-pins",
+          "capability": "wfc3d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": ["applied", "no-op", "rejected"],
+          "productionDispatch": {
+            "operation": "set-slot-pins",
+            "bridgeVersion": 1,
+            "variant": "SetSlotPins"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc3d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "set-slot-restrictions",
+          "capability": "wfc3d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": ["applied", "no-op", "rejected"],
+          "productionDispatch": {
+            "operation": "set-slot-restrictions",
+            "bridgeVersion": 1,
+            "variant": "SetSlotRestrictions"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc3d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "replace-content",
+          "capability": "wfc3d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": ["applied", "no-op", "rejected"],
+          "productionDispatch": {
+            "operation": "replace-content",
+            "bridgeVersion": 1,
+            "variant": "ReplaceContent"
           },
           "oracleRequirements": [
             {

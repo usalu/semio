@@ -38,6 +38,7 @@ message ModelSnapshot {
   map<string, artifact.CeilingType> ceiling_types = 28;
   map<string, artifact.Ceiling> ceilings = 29;
   map<string, artifact.Zone> zones = 30;
+  map<string, artifact.Group> groups = 25003;
   map<string, artifact.AreaScheme> area_schemes = 31;
   map<string, artifact.SpaceConditions> space_conditions = 32;
   map<string, artifact.View> views = 33;

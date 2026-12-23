@@ -20,6 +20,7 @@ pub struct MutationsAttrs {
     pub(super) group: Option<()>,
     pub(super) grouped: Option<()>,
     order: Option<syn::Path>,
+    sync_bounded: Vec<syn::Ident>,
 }
 
 // 🚫️async: E1 pure accessor consumed by external-trait/E3 proc-macro entry points — see R9
@@ -61,12 +62,21 @@ pub struct MutationsAttrs {
             } else if meta.path.is_ident("order") {
                 if out.order.is_some() { return Err(meta.error("duplicate mutations order")); }
                 out.order = Some(meta.value()?.parse()?);
+            } else if meta.path.is_ident("sync_bounded") {
+                if !out.sync_bounded.is_empty() { return Err(meta.error("duplicate mutations sync_bounded")); }
+                meta.parse_nested_meta(|variant| {
+                    out.sync_bounded.push(variant.path.require_ident()?.clone());
+                    Ok(())
+                })?;
             } else { return Err(meta.error("unsupported mutations attribute")); }
             Ok(())
         })?;
         }
     if out.group.is_some() && out.grouped.is_some() {
         return Err(syn::Error::new_spanned(input, "mutations group and grouped are exclusive"));
+    }
+    if !out.sync_bounded.is_empty() && (out.group.is_some() || out.grouped.is_some()) {
+        return Err(syn::Error::new_spanned(input, "mutations sync_bounded names leaf variants of one enum"));
     }
     if out.order.is_some() && out.grouped.is_none() {
         return Err(syn::Error::new_spanned(input, "mutations order requires a grouped root"));
@@ -203,6 +213,8 @@ pub fn expand_mutations(input: &DeriveInput, authority: &MutationAggregateSource
     let group = attrs.group.is_some();
     let reference = attrs.reference.zip(attrs.reference_diff);
     let retained = attrs.retained.is_some();
+    let bounded = &attrs.sync_bounded;
+    let sync_bounded = if bounded.is_empty() { quote! { false } } else { quote! { ::core::matches!(self, #(Self::#bounded(_))|*) } };
 let retire_cold = attrs.retire_cold.map(|retire| quote! {
         fn retire_cold(self) {
             #retire(self)
@@ -267,6 +279,7 @@ let mut timestamp_arms = Vec::new();
     let mut inverse_rows_arms = Vec::new();
     let mut payload_value_arms = Vec::new();
     let mut with_payload_value_arms = Vec::new();
+    let mut references_arms = Vec::new();
     let mut from_payload_value_arms = Vec::new();
     let mut input_schemas = Vec::new();
     let mut input_schema_documents = Vec::new();
@@ -305,6 +318,7 @@ let mut timestamp_arms = Vec::new();
         semantics_arms.push(quote! { Self::#variant_ident(_) => &#kind::SEMANTICS });
         label_arms.push(quote! { Self::#variant_ident(payload) => #kind::label(payload) });
         target_arms.push(quote! { Self::#variant_ident(payload) => #kind::target(payload) });
+        references_arms.push(quote! { Self::#variant_ident(payload) => #kind::references(payload) });
         may_emit_foreign_steps_arms.push(quote! { Self::#variant_ident(payload) => #kind::may_emit_foreign_steps(payload) });
         foreign_source_arms.push(quote! { Self::#variant_ident(payload) => #kind::foreign_step_source(payload, base, index) });
         input_schema_arms.push(quote! { Self::#variant_ident(payload) => #leaf::input_schema(payload) });
@@ -434,6 +448,10 @@ impl #impl_generics ::protocol::Mutation<#snapshot_ty> for #aggregate_ty #where_
                 let _ = <Self as ::protocol::Mutation<#snapshot_ty>>::DESCRIPTORS;
                 match self { #(#target_arms),* }
             }
+            fn references(&self) -> Vec<::protocol::ImageReference> {
+                let _ = <Self as ::protocol::Mutation<#snapshot_ty>>::DESCRIPTORS;
+                match self { #(#references_arms),* }
+            }
             fn may_emit_foreign_steps(&self) -> bool {
                 let _ = <Self as ::protocol::Mutation<#snapshot_ty>>::DESCRIPTORS;
                 match self { #(#may_emit_foreign_steps_arms),* }
@@ -445,6 +463,7 @@ impl #impl_generics ::protocol::Mutation<#snapshot_ty> for #aggregate_ty #where_
             fn inverse_rows(&self) -> usize {
                 match self { #(#inverse_rows_arms),* }
             }
+            fn sync_bounded(&self) -> bool { #sync_bounded }
             const INPUT_SCHEMAS: &'static [&'static str] = &[#(#input_schemas),*];
             const INPUT_SCHEMA_DOCUMENTS: &'static [&'static [&'static str]] = &[#(#input_schema_documents),*];
             const COMPILED_INPUTS: &'static [Option<::protocol::CompiledMutationInputDefinitions>] = &[#(#compiled_inputs),*];
@@ -585,6 +604,7 @@ fn expand_grouped_mutations(input: &DeriveInput, authority: &MutationAggregateSo
     let timestamp = forward(quote! { timestamp }, &mutation, quote! {});
     let conflict_target = forward(quote! { conflict_target }, &mutation, quote! {});
     let may_emit = forward(quote! { may_emit_foreign_steps }, &mutation, quote! {});
+    let references = forward(quote! { references }, &mutation, quote! {});
     let foreign = forward(quote! { foreign_step_source }, &mutation, quote! { , base, index });
     let inverse_rows = forward(quote! { inverse_rows }, &mutation, quote! {});
     let input_schema = forward(quote! { input_schema }, &mutation, quote! {});
@@ -635,6 +655,7 @@ fn expand_grouped_mutations(input: &DeriveInput, authority: &MutationAggregateSo
             }
             fn timestamp(&self) -> Option<::protocol::HybridLogicalTimestamp> { #timestamp }
             fn conflict_target(&self) -> Vec<String> { #conflict_target }
+            fn references(&self) -> Vec<::protocol::ImageReference> { #references }
             fn may_emit_foreign_steps(&self) -> bool { #may_emit }
             fn foreign_step_source<'a>(&'a self, base: &'a #snapshot_ty, index: usize) -> Result<Option<::protocol::ForeignStepSource<'a>>, ::semio_framework_value::ValueError> { #foreign }
             fn inverse_rows(&self) -> usize { #inverse_rows }

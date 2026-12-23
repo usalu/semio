@@ -1,0 +1,74 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.roofform",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Roof form",
+      "de": "Dachform"
+    },
+    "reuse": {
+      "en": "Roof form",
+      "de": "Dachform"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Shape of the roof.",
+      "de": "Form des Dachs."
+    },
+    "reuse": {
+      "en": "Shape of the roof.",
+      "de": "Form des Dachs."
+    }
+  },
+  "field": "roofForm",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "string",
+    "options": [
+      "flat",
+      "mono",
+      "gable"
+    ],
+    "optionLabels": {
+      "flat": {
+        "native": {
+          "en": "Flat",
+          "de": "Flachdach"
+        },
+        "reuse": {
+          "en": "Flat",
+          "de": "Flachdach"
+        }
+      },
+      "mono": {
+        "native": {
+          "en": "Mono-pitch",
+          "de": "Pultdach"
+        },
+        "reuse": {
+          "en": "Mono-pitch",
+          "de": "Pultdach"
+        }
+      },
+      "gable": {
+        "native": {
+          "en": "Gable",
+          "de": "Satteldach"
+        },
+        "reuse": {
+          "en": "Gable",
+          "de": "Satteldach"
+        }
+      }
+    }
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

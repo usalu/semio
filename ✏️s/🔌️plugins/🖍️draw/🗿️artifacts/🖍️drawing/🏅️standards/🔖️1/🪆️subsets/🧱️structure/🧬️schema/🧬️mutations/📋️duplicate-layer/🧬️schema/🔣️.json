@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/structure/mutation/duplicate-layer/schema.json",
   "title": "DuplicateLayer",
+  "x-semio-ui": {
+    "label": {
+      "en": "Duplicate layer",
+      "de": "Ebene duplizieren"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

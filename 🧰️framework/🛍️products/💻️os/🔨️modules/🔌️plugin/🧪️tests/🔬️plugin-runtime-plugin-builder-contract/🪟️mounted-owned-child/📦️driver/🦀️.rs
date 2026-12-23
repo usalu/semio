@@ -75,7 +75,9 @@ pub async fn test_mounted_original_owned_publication<A: ArtifactApp, M: Referenc
                 assert_eq!(mounted.result_page.as_ref().unwrap().token, token);
                 if page.lane == TypedOperationResultLane::Child { child_page = true; assert!(mounted.owned_child_committed); assert_eq!(app.history.command_log.len(),command_count+1); assert_eq!(app.history.command_log.iter().next_back().unwrap().action_id,"compositeEdit"); }
                 let terminal = matches!(page.lane, TypedOperationResultLane::Terminal | TypedOperationResultLane::Fault);
-                let closed=semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close);assert_eq!(closed,token);assert!(mounted.acknowledge_result_page(token).unwrap());
+                let mut closed=None;
+                caller.turn(policy.close,|cx|{closed=Some(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,policy.close,cx)?);Ok(())}).unwrap();
+                assert_eq!(closed,Some(token));assert!(mounted.acknowledge_result_page(token).unwrap());
                 let child_owner=mounted.owned_child_group;
                 assert!(mounted.result_page_retirement_pending());
                 for _ in 0..100000 {

@@ -25,19 +25,19 @@
       "properties": {
         "items": {
           "type": "integer",
-          "const": 16000000
+          "const": 6400000000
         },
         "copyBytes": {
           "type": "integer",
-          "const": 1073741824
+          "const": 104857600000000
         },
         "capacityBytes": {
           "type": "integer",
-          "const": 1073741824
+          "const": 104857600000000
         },
         "releaseBytes": {
           "type": "integer",
-          "const": 1073741824
+          "const": 209715200000000
         },
         "depth": {
           "type": "integer",

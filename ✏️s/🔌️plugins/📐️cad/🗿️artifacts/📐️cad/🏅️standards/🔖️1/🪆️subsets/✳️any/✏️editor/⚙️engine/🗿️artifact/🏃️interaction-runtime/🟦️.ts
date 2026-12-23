@@ -2,18 +2,21 @@
 import type { Vec3 } from "@semio-tech/framework/3d";
 import { ModelEntityKind } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import { type LocalizedLabel, dataLabel, localizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
-import { InteractionLengthEntrySpec, InteractionScalarEntrySpec, InteractionSpec, StateDefSpec, compileInteraction, getActiveSelectionSpec, isFinalInteractionState, mergeInteractionCallOutputs } from "@semio-tech/s-spatial-kernel-ts/geometry/interaction-spec";
-import { Expr, ExprEnv, evalExpr, evalGuard, readPathTarget, writePathTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
+import { InteractionLengthEntrySpec, InteractionScalarEntrySpec, InteractionSpec, StateDefSpec, compileInteraction, getActiveSelectionSpec, isFinalInteractionState, mergeInteractionCallOutputs, interactionDefinitions, commitRepeats, statePointerAxis, pointerAxisRevision } from "@semio-tech/s-spatial-kernel-ts/geometry/interaction-spec";
+import { Expr, ExprEnv, evalExpr, evalGuard } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
 import { InteractionEvent, SelectionEvent, SelectionSpec, SelectionTarget, expandSelectionTargetsForAccept, selectionEventMatches } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
-import { ensureTypologyObjectFromCreateDiff, typologyConstructCommitActionForMode, typologyConstructKitByInteraction, typologyIdForInteractionCommit } from "../../🧬️typology/🟦️.ts";
+import { ensureTypologyObjectFromCreateDiff, typologyIdForInteractionCommit } from "../../🧬️typology/🟦️.ts";
 import { commitDiffLinked } from "@semio-tech/s-spatial-kernel-ts/geometry/linked-edit";
-import { EMPTY_MODEL_DIFF, ModelDiff, SpatialKernel, SpatialPreviewKernel, applyModelDiff, isEmptyModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
+import { KernelRefusal, EMPTY_MODEL_DIFF, ModelDiff, SpatialKernel, SpatialPreviewKernel, applyModelDiff, isEmptyModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { resolveDisplay } from "../../🎬️actions/🟦️.ts";
-import { ActionContextPatch, ActionRegistry } from "../../🎬️actions/🧬️action-contract/🟦️.ts";
+import { ActionContextPatch, ActionRegistry, type ActionResult } from "../../🎬️actions/🧬️action-contract/🟦️.ts";
 import { ConstructQueryResult, modelDefinitionActionRegistry, runRegisteredAction } from "../../🎬️actions/🏃️action-execution/🟦️.ts";
-import { interactionRecordsDocumentHistory } from "../../🎬️actions/🧲️selection-targets/🟦️.ts";
+import { interactionRecordsDocumentHistory, withResolvedInteractionPointsContext } from "../../🎬️actions/🧲️selection-targets/🟦️.ts";
 import { InteractionChildCallSpec, StateEngine, StateEngineSendResult, interactionLengthEntryForState, interactionScalarEntryForState, mergeInteractionSpatial, pureTsStateEngineProvider, readInteractionContextVec3, scalarEntryAxisBase, writeInteractionContextVec3 } from "../../🎬️actions/🎰️interaction-state/🟦️.ts";
-import type { Diagnostic, InteractionMessage, InteractionResponse, InteractionRuntimeOptions, InteractionSnapshot, SpatialComputeMode } from "../📨️interaction-model/🟦️.ts";
+import { type Diagnostic, type InteractionMessage, type InteractionResponse, type InteractionRuntimeOptions, type InteractionSnapshot, type ObjectChange, type SpatialComputeMode, applyObjectChanges } from "../📨️interaction-model/🟦️.ts";
+import { construct, isConstructAction } from "./🏗️construct/🟦️.ts";
+import { CommitRefusal, admitCommitParams, hasCommitParams } from "./🎚️commit-params/🟦️.ts";
+import { measuredTargets } from "./📏️selection-records/🟦️.ts";
 import { type InteractionRegistry, loadSpatialInteraction } from "../📚️interaction-catalog/🟦️.ts";
 
 // #region 📦️📄️document
@@ -29,6 +32,7 @@ export function isInteractionSessionActive(spec: InteractionSpec, state: string)
 
 // #region 📏️PointerContext
 const CURSOR_RAW_CTX = "__cursorRaw";
+const POINTER_AXIS_PARALLEL_CTX = "__pointerAxisParallel";
 const LENGTH_LOCK_CTX = "__lengthLock";
 const HEIGHT_LOCK_CTX = "__heightLock";
 const SCALAR_AXIS_T_CTX = "__scalarAxisT";
@@ -105,6 +109,7 @@ export class InteractionRuntime {
   private readonly pendingSnapshotInfos: InteractionMessage[] = [];
   private child: InteractionRuntime | null = null;
   private pausedHost: InteractionChildCallSpec | null = null;
+  private repeats = true;
 
   private readonly spec: InteractionSpec;
   private readonly opts: InteractionRuntimeOptions;
@@ -143,6 +148,7 @@ export class InteractionRuntime {
     return {
       context: this.sm.getContext(),
       preview: this.previewKernel(),
+      definitions: interactionDefinitions(this.spec),
       ...extra,
     };
   }
@@ -159,9 +165,8 @@ export class InteractionRuntime {
   private seedChildContext(child: InteractionRuntime, inputs?: Record<string, Expr>): void {
     if (!inputs) return;
     const ctx = child.sm.getContext();
-    const env: ExprEnv = this.exprEnv({ context: ctx, event: { kind: "start" } });
     for (const [key, ex] of Object.entries(inputs)) {
-      ctx[key] = evalExpr(ex, env);
+      ctx[key] = evalExpr(ex, this.exprEnv({ context: ctx, event: { kind: "start" } }));
     }
   }
 
@@ -179,6 +184,7 @@ export class InteractionRuntime {
       ...this.opts,
       interactions: this.opts.interactions,
     });
+    this.child.repeats = false;
     this.seedChildContext(this.child, call.inputs);
     await this.child.send({ kind: "start" });
     await this.maybeCompleteChild();
@@ -191,7 +197,7 @@ export class InteractionRuntime {
     this.pausedHost = null;
     if (!call || !child) return;
     if (success) {
-      mergeInteractionCallOutputs(this.sm.getContext(), child.sm.getContext(), call.outputs);
+      mergeInteractionCallOutputs(this.sm.getContext(), child.sm.getContext(), call.outputs, interactionDefinitions(this.spec));
       this.sm.restore(call.resumeTarget, this.cloneCtx(this.sm.getContext()));
       return;
     }
@@ -272,7 +278,7 @@ export class InteractionRuntime {
 
   private preprocessLengthEntryEvent(event: InteractionEvent): InteractionEvent {
     if (event.kind !== "pointer.move" && event.kind !== "pointer.down") return event;
-    const entry = interactionLengthEntryForState(this.spec, this.sm.getState());
+    const entry = interactionLengthEntryForState(this.spec, this.sm.getState(), this.sm.getContext());
     if (!entry) return event;
     const point = event.point;
     if (!Array.isArray(point) || point.length < 3) return event;
@@ -287,7 +293,7 @@ export class InteractionRuntime {
   }
 
   private handleSetLength(event: InteractionEvent): void {
-    const entry = interactionLengthEntryForState(this.spec, this.sm.getState());
+    const entry = interactionLengthEntryForState(this.spec, this.sm.getState(), this.sm.getContext());
     const ctx = this.sm.getContext();
     const rawVal = event.value;
     const lock = typeof rawVal === "number" && Number.isFinite(rawVal) && rawVal > 0 ? rawVal : null;
@@ -310,7 +316,7 @@ export class InteractionRuntime {
   }
 
   private applyScalarAxisPointer(event: InteractionEvent): boolean {
-    const entry = interactionScalarEntryForState(this.spec, this.sm.getState());
+    const entry = interactionScalarEntryForState(this.spec, this.sm.getState(), this.sm.getContext());
     if (!entry?.axisAnchor || (event.kind !== "pointer.move" && event.kind !== "pointer.down")) return false;
     const point = event.point;
     if (!Array.isArray(point) || point.length < 3) return false;
@@ -327,8 +333,17 @@ export class InteractionRuntime {
     return true;
   }
 
+  /** 🕹️ A pointer of a drag state without a point (`[]`, its ray runs along the axis) is not applied, so the last value stays. */
+  private namesNoAxisPoint(event: InteractionEvent): boolean {
+    const ctx = this.sm.getContext();
+    const parallel = Array.isArray(event.point) && event.point.length === 0;
+    if (parallel) ctx[POINTER_AXIS_PARALLEL_CTX] = true;
+    else delete ctx[POINTER_AXIS_PARALLEL_CTX];
+    return parallel;
+  }
+
   private handleScalarEntry(event: InteractionEvent): void {
-    const entry = interactionScalarEntryForState(this.spec, this.sm.getState());
+    const entry = interactionScalarEntryForState(this.spec, this.sm.getState(), this.sm.getContext());
     if (!entry || entry.event !== event.kind) return;
     const ctx = this.sm.getContext();
     const rawVal = event.value;
@@ -375,8 +390,9 @@ export class InteractionRuntime {
     const stateBeforeSelection = this.sm.getState();
     const sel = getActiveSelectionSpec(this.spec, stateBeforeSelection);
     if (!sel) return;
-    const selectionEvent = this.selectionEventFromStart(event, sel);
-    if (!selectionEvent || !selectionEventMatches(sel, selectionEvent)) return;
+    const started = this.selectionEventFromStart(event, sel);
+    if (!started || !selectionEventMatches(sel, started)) return;
+    const selectionEvent: SelectionEvent = { ...started, targets: await measuredTargets(this.opts.document.model, started.targets as readonly SelectionTarget[], this.opts.kernel) };
     const beforeCtx = this.cloneCtx(this.sm.getContext());
     const r = await this.sm.send(selectionEvent, this.opts.kernel, this.opts.document.model, this.actions, this.previewKernel(), this.opts.activeModelDefinitionId ?? null);
     if (!r.ok) return;
@@ -478,6 +494,7 @@ export class InteractionRuntime {
       this.emit();
       return;
     }
+    if (Array.isArray(event.targets)) event = { ...event, targets: await measuredTargets(this.opts.document.model, event.targets as readonly SelectionTarget[], this.opts.kernel) };
     if (event.kind === "start") {
       if (this.stateHasEvent(this.sm.getState(), "start")) {
         const beforeState = this.sm.getState();
@@ -507,18 +524,27 @@ export class InteractionRuntime {
       this.emit();
       return;
     }
-    if (event.kind === "set.length") {
+    const handledByState = event.kind.startsWith("set.") && this.stateHasEvent(this.sm.getState(), event.kind);
+    if (event.kind === "set.length" && !handledByState) {
       this.handleSetLength(event);
       return;
     }
-    const scalarEntry = interactionScalarEntryForState(this.spec, this.sm.getState());
-    if (scalarEntry && event.kind === scalarEntry.event) {
+    const scalarEntry = interactionScalarEntryForState(this.spec, this.sm.getState(), this.sm.getContext());
+    if (scalarEntry && event.kind === scalarEntry.event && !handledByState) {
       this.handleScalarEntry(event);
       return;
     }
     if (this.applyScalarAxisPointer(event)) {
       this.emit();
       return;
+    }
+    if (event.kind.startsWith("pointer.")) {
+      const drag = statePointerAxis(this.spec, this.sm.getState(), { context: this.sm.getContext(), preview: this.previewKernel(), definitions: interactionDefinitions(this.spec) });
+      if (event.revision !== undefined && event.revision !== pointerAxisRevision(drag)) return;
+      if (drag && this.namesNoAxisPoint(event)) {
+        this.emit();
+        return;
+      }
     }
     if (event.kind === "selection.changed") {
       const sel = getActiveSelectionSpec(this.spec, this.sm.getState());
@@ -639,54 +665,64 @@ export class InteractionRuntime {
     if (!this.canCommitFromState(st)) {
       return fail("interaction.cannotCommit", localizedLabel("Commit guard or fromStates rejected this commit.", "Commit-Bedingung oder fromStates hat diesen Commit abgelehnt."));
     }
-    const ctx = this.sm.getContext();
     const operation = this.spec.commit.operation;
-    const env: ExprEnv = { context: ctx, preview: this.previewKernel() };
     const k = this.opts.kernel;
     const model = this.opts.document.model;
+    const ctx = withResolvedInteractionPointsContext(model, this.sm.getContext());
+    const env: ExprEnv = { context: ctx, preview: this.previewKernel(), definitions: interactionDefinitions(this.spec) };
     let diff: ModelDiff = EMPTY_MODEL_DIFF;
     let data: unknown = null;
+    let objects: readonly ObjectChange[] = [];
     try {
       const paramBag: Record<string, unknown> = { __context: ctx, __event: { kind: "commit" } };
       for (const [key, ex] of Object.entries(operation.params ?? {})) {
         paramBag[key] = evalExpr(ex, env);
       }
-      const kit = typologyConstructKitByInteraction().get(this.spec.id);
-      const actionId = kit ? typologyConstructCommitActionForMode(kit, String(paramBag.constructMode ?? ctx.constructMode ?? "")) : operation.action;
-      const ar = await runRegisteredAction(this.actions, actionId, paramBag, {
-        kernel: k,
-        preview: this.previewKernel(),
-        model: model,
-        activeModelDefinitionId: this.opts.activeModelDefinitionId ?? null,
-      });
+      const actionId = operation.action;
+      if (hasCommitParams(actionId)) {
+        const admitted = admitCommitParams(actionId, paramBag);
+        if (admitted.offsets) paramBag.offsets = admitted.offsets;
+      }
+      let ar: ActionResult;
+      if (isConstructAction(actionId)) {
+        const built = construct(actionId, paramBag, model, this.previewKernel(), typologyIdForInteractionCommit(this.spec.id) ?? this.spec.produces?.typology);
+        objects = built.objects;
+        ar = { diff: built.diff };
+      } else {
+        ar = await runRegisteredAction(this.actions, actionId, paramBag, {
+          kernel: k,
+          preview: this.previewKernel(),
+          model: model,
+          activeModelDefinitionId: this.opts.activeModelDefinitionId ?? null,
+        });
+      }
       if (ar.patch) applyActionPatchToContext(this.sm.getContext(), ar.patch);
       diff = ar.diff ?? EMPTY_MODEL_DIFF;
       data = ar.data ?? null;
-      if (isEmptyModelDiff(diff) && operation.action === "command.finish") {
+      if (isEmptyModelDiff(diff) && (operation.action === "command.finish" || operation.action.startsWith("curve."))) {
         return fail("interaction.emptyCommit", localizedLabel("Command produced no geometry; add more points and finish again.", "Der Befehl hat keine Geometrie erzeugt; füge weitere Punkte hinzu und schließe erneut ab."));
       }
     } catch (e) {
+      if (e instanceof CommitRefusal) return fail("interaction.commitRefused", e.label);
+      if (e instanceof KernelRefusal) return fail("interaction.commitRefused", localizedLabel(e.en, e.de));
       const msg = e instanceof Error ? e.message : String(e);
       return fail("interaction.commitFailed", dataLabel(msg));
-    }
-    const outPath = this.spec.commit.outputDataPath;
-    if (outPath) {
-      const ctx2 = this.sm.getContext();
-      writePathTarget(outPath, this.exprEnv({ context: ctx2 }), data);
-      data = readPathTarget(outPath, this.exprEnv({ context: ctx2 })) ?? data;
     }
     const linked = this.opts.linkedSpace;
     const committed = linked ? commitDiffLinked(linked.space, linked.modelId, diff) : null;
     const inverse = committed ? committed.inverse : applyModelDiff(model, diff);
     const unlinked: InteractionMessage[] = (committed?.warnings ?? []).map((warning) => ({ code: warning.code, message: warning.message, path: warning.modelId }));
+    applyObjectChanges(model, objects, "after");
     const typologyId = typologyIdForInteractionCommit(this.spec.id);
-    if (typologyId && !isEmptyModelDiff(diff)) ensureTypologyObjectFromCreateDiff(model, typologyId, diff);
+    if (typologyId && objects.length === 0 && !isEmptyModelDiff(diff)) ensureTypologyObjectFromCreateDiff(model, typologyId, diff);
     const archiveContext = this.cloneCtx(this.sm.getContext());
-    if (advanceToFinalState) await this.sm.send({ kind: "confirm" }, k, model, this.actions, this.previewKernel(), this.opts.activeModelDefinitionId ?? null);
+    const repeats = this.repeats && commitRepeats(this.spec.commit.repeat, this.exprEnv());
+    if (advanceToFinalState && !repeats) await this.sm.send({ kind: "confirm" }, k, model, this.actions, this.previewKernel(), this.opts.activeModelDefinitionId ?? null);
     const res: InteractionResponse = { ok: true, errors: [], warnings: unlinked, infos: [], diff, data, archiveContext };
     this.lastResponse = res;
     this.snapUndoStack.length = 0;
     this.snapRedoStack.length = 0;
+    if (repeats) await this.restart();
     const hist = this.opts.history;
     if (hist && interactionRecordsDocumentHistory(this.spec.id) && !isEmptyModelDiff(diff)) {
       hist.record({
@@ -695,10 +731,20 @@ export class InteractionRuntime {
         label: this.spec.label ?? dataLabel(this.spec.id),
         result: res,
         backwardsDiff: inverse,
+        ...(objects.length > 0 ? { objects } : {}),
       });
     }
     this.emit();
     return res;
+  }
+
+  /** 🔁️ Starts the same tool again after a commit: the initial state's `start` runs, then the carried fields are set. */
+  private async restart(): Promise<void> {
+    const previous = this.cloneCtx(this.sm.getContext());
+    this.sm.reset();
+    if (this.stateHasEvent(this.sm.getState(), "start")) await this.sm.send({ kind: "start" }, this.opts.kernel, this.opts.document.model, this.actions, this.previewKernel(), this.opts.activeModelDefinitionId ?? null);
+    const context = this.sm.getContext();
+    for (const field of this.spec.commit.carry ?? []) if (previous[field] !== undefined && previous[field] !== null) context[field] = previous[field];
   }
 
   /** 📜️ Executes `commit.operation` against `kernel`, applies `diff` to `document.model`, records history. */

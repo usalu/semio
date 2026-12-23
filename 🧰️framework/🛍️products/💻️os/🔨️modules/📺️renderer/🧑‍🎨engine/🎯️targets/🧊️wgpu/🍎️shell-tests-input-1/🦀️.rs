@@ -29,7 +29,7 @@ use semio_renderer_wgpu_shell_chrome_state::{RetainedContentFocus, ShellChromeBu
 use semio_renderer_wgpu_shell_dock::{PanelAnchorState, ShellDock, dock_window_order};
 use semio_renderer_wgpu_shell_docs::note_shell_command_action;
 use semio_renderer_wgpu_shell_input::{OverlayState, PointerHitOwner, decode_window_template_drag};
-use semio_renderer_wgpu_shell_pointer::{PointerCtx, content_is_editing, is_context_menu_chord, ui_event_from_key_action};
+use semio_renderer_wgpu_shell_pointer::{PointerCtx, content_is_editing, is_context_menu_chord, rename_field_event, ui_event_from_key_action};
 use semio_renderer_wgpu_shell_prefs::{DockTabNode, dsl_value_as_json, labels, refusals};
 use semio_renderer_wgpu_shell_session::{SessionCtx, WINDOW_TOPOLOGY_PUBLICATION_ATTEMPTS, panel_ui_records};
 use semio_renderer_wgpu_shell_state::ShellState;

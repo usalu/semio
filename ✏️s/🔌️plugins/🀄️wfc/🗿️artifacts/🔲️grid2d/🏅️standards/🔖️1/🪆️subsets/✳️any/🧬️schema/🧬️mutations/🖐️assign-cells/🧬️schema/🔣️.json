@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/assign-cells/schema.json",
+  "title": "AssignCells",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cells"
+  ],
+  "properties": {
+    "cells": {
+      "type": "array",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Cells",
+          "de": "Zellen"
+        },
+        "group": "cell",
+        "order": 10
+      },
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x",
+          "y"
+        ],
+        "properties": {
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "x-semio-ui": {
+              "widget": "stepper",
+              "role": "value",
+              "label": {
+                "en": "Column",
+                "de": "Spalte"
+              },
+              "step": 1,
+              "precision": 0,
+              "group": "cell",
+              "order": 10
+            }
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "x-semio-ui": {
+              "widget": "stepper",
+              "role": "value",
+              "label": {
+                "en": "Row",
+                "de": "Zeile"
+              },
+              "step": 1,
+              "precision": 0,
+              "group": "cell",
+              "order": 20
+            }
+          },
+          "pinned": {
+            "type": "string",
+            "x-semio-ui": {
+              "widget": "reference",
+              "role": "target",
+              "label": {
+                "en": "Pinned tile",
+                "de": "Angeheftete Kachel"
+              },
+              "ref": {
+                "kind": "tile"
+              },
+              "group": "target",
+              "order": 30
+            }
+          },
+          "allowed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "x-semio-ui": {
+              "widget": "reference",
+              "role": "target",
+              "label": {
+                "en": "Allowed tiles",
+                "de": "Erlaubte Kacheln"
+              },
+              "ref": {
+                "kind": "tile"
+              },
+              "group": "target",
+              "order": 40
+            }
+          }
+        }
+      }
+    }
+  }
+}

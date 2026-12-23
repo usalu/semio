@@ -7,7 +7,7 @@ pub mod config;
 #[path = "🔖️markers/🦀️.rs"]
 pub mod markers;
 
-use crate::editor::bim::kit::{visible_in_options, Shown};
+use crate::editor::bim::kit::{element_extent, element_storey, levels_of, visible_in_options, Shown};
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
 use crate::editor::bim::kit::{meta_record, text_record, Colour, Ink, Medium};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
@@ -62,7 +62,7 @@ pub fn plan_views(snapshot: &ModelSnapshot) -> Vec<String> {
         .views
         .iter()
         .filter(|(_, view)| view.kind.is_plan())
-        .filter_map(|(id, view)| view.storey.as_ref().and_then(|storey| snapshot.storeys.get(storey)).map(|storey| (&view.building, storey.level, view.kind == ViewKind::CeilingPlan, &view.name, id)))
+        .filter_map(|(id, view)| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view).storey.and_then(|storey| snapshot.storeys.get(&storey)).map(|storey| (&view.building, storey.level, view.kind == ViewKind::CeilingPlan, &view.name, id)))
         .collect();
     rows.sort();
     rows.into_iter().map(|row| row.4.clone()).collect()
@@ -70,7 +70,7 @@ pub fn plan_views(snapshot: &ModelSnapshot) -> Vec<String> {
 
 /// 🗺️ The plan view a plan window shows: its configured one while it still is a plan or ceiling plan view, else the first one in browser order; none when the model has no plan view.
 pub fn active_view(snapshot: &ModelSnapshot, config: &config::BimPlanWindowConfig) -> Option<String> {
-    if snapshot.views.get(&config.view).is_some_and(|view| view.kind.is_plan() && view.storey.as_ref().is_some_and(|storey| snapshot.storeys.contains_key(storey))) {
+    if snapshot.views.get(&config.view).is_some_and(|view| view.kind.is_plan() && semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view).storey.is_some_and(|storey| snapshot.storeys.contains_key(&storey))) {
         return Some(config.view.clone());
     }
     plan_views(snapshot).into_iter().next()
@@ -78,7 +78,7 @@ pub fn active_view(snapshot: &ModelSnapshot, config: &config::BimPlanWindowConfi
 
 /// 🪜️ The storey a plan window cuts: the storey of its view, so every drawing tool places on it.
 pub fn active_storey(snapshot: &ModelSnapshot, config: &config::BimPlanWindowConfig) -> Option<String> {
-    active_view(snapshot, config).and_then(|id| snapshot.views.get(&id)).and_then(|view| view.storey.clone())
+    active_view(snapshot, config).and_then(|id| snapshot.views.get(&id)).and_then(|view| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view).storey)
 }
 //#endregion 🔖️View
 
@@ -166,22 +166,38 @@ impl StaticLayer {
     }
 }
 
+/// 👁️ Whether the window's hide and isolate lists, design options and worksets let element `id` be drawn.
+pub fn lets_show<'a>(snapshot: &'a ModelSnapshot, config: &'a config::BimPlanWindowConfig) -> impl Fn(&str) -> bool + 'a {
+    let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+    move |id| shown.element(id) && visible_in_options(snapshot, id, &config.selected_options, &config.workset_visibility)
+}
+
+/// 🖍️ Whether the window shows element `id`, from the element's own data and without linework: the lists, then the storey, categories, phase and crop of the shown view.
+pub fn shows<'a>(snapshot: &'a ModelSnapshot, config: &'a config::BimPlanWindowConfig) -> impl Fn(&str) -> bool + 'a {
+    let listed = lets_show(snapshot, config);
+    let view = active_view(snapshot, config).and_then(|id| snapshot.views.get(&id)).map(|view| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view));
+    let levels = levels_of(snapshot);
+    move |id| {
+        listed(id) && view.as_ref().is_none_or(|view| {
+            element_storey(snapshot, id).is_none_or(|storey| view.storey.as_deref() == Some(storey.as_str()))
+                && semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::filters::view_admits(snapshot, view, id, semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::filters::category_of_element(snapshot, id))
+                && view.crop.is_none_or(|crop| element_extent(snapshot, &levels, id).is_none_or(|[x0, y0, x1, y1]| x0 <= crop.max.x && x1 >= crop.min.x && y0 <= crop.max.y && y1 >= crop.min.y))
+        })
+    }
+}
+
 /// 🧊️ Builds the [`StaticLayer`] of a plan window: the shown view's linework filtered by the window's options and the utility meta record.
 pub fn static_layer(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimPlanWindowConfig, utility: &str, labels: &BimLabels) -> StaticLayer {
     let view = active_view(snapshot, config);
     let linework = view.as_ref().and_then(|view| inference.view_linework.get(view)).map(|drawing| {
         let mut lines = drawing.lines.clone();
-        let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
-        let visible = |id: &String| shown.element(id) && visible_in_options(inference, id, &config.selected_options, &config.workset_visibility);
+        let visible = lets_show(snapshot, config);
         lines.regions.retain(|region| visible(&region.element));
         lines.polylines.retain(|line| visible(&line.element));
         lines.texts.retain(|text| visible(&text.element));
         lines
     });
     let mut records = linework.as_ref().map_or_else(|| vec![meta_record(utility)], |plan| records(plan, utility));
-    if let Some(building) = view.as_ref().and_then(|view| snapshot.views.get(view)).map(|view| &view.building) {
-        records.extend(markers::records(&markers::markers(snapshot, building, &config.hidden_elements)));
-    }
     if view.is_none() {
         records.push(text_record("empty", (0.0, 0.0), labels.empty_plan.as_str(), semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE * 2.0, Colour::Ink(Ink::Muted, 1.0)));
     }

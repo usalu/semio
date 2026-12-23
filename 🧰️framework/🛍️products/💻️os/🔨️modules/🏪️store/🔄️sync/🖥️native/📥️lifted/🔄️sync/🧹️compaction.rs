@@ -1,0 +1,103 @@
+//! 🧹️ One current file per folder event log: rewritten once superseded records outweigh the live ones.
+use super::{BLOB_DELETE_EVENT, BLOB_PUT_EVENT, DOCUMENT_ARCHIVE_PUT_EVENT, DOCUMENT_PUT_EVENT, FOLDER_EVENT_MAGIC, FolderEventLogStorage};
+use std::collections::HashMap;
+use std::fs::{File, OpenOptions, TryLockError};
+use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};
+use std::path::Path;
+
+/// 🪙️ Superseded bytes a log always may hold, so small documents are not rewritten on every save.
+pub const FOLDER_EVENT_COMPACTION_FLOOR_BYTES: u64 = 1_048_576;
+const RECORD_HEADER_BYTES: u64 = 24;
+const EVENT_KEY_OFFSET: u64 = 13;
+const COPY_BYTES: u64 = 64 * 1024;
+
+/// 🔐️ Opens and locks the file that is the log NOW: a writer that opened it before a compaction replaced it would otherwise append to an
+/// unlinked file. A second handle that can still be locked names another file than the one held, so the lock is taken again.
+pub(super) fn lock_current(path: &Path) -> Result<File, TryLockError> {
+    loop {
+        let file = OpenOptions::new().create(true).read(true).write(true).open(path).map_err(TryLockError::Error)?;
+        file.try_lock()?;
+        let current = OpenOptions::new().read(true).write(true).open(path).map_err(TryLockError::Error)?;
+        match current.try_lock() {
+            Ok(()) => continue,
+            Err(TryLockError::WouldBlock) => return Ok(file),
+            Err(error) => return Err(error),
+        }
+    }
+}
+
+/// 🧮️ The records of an intact log that a read still needs, `(start, length)` in file order: the newest snapshot of each document and the
+/// newest put of each blob that was not deleted afterwards.
+fn live_records(file: &mut File, total: u64) -> io::Result<Vec<(u64, u64)>> {
+    let mut latest = HashMap::<(bool, Vec<u8>), (u64, u64, u8)>::new();
+    let mut cursor = 0;
+    while cursor < total {
+        let mut header = [0u8; (RECORD_HEADER_BYTES + EVENT_KEY_OFFSET) as usize];
+        file.seek(SeekFrom::Start(cursor))?;
+        file.read_exact(&mut header)?;
+        if &header[..8] != FOLDER_EVENT_MAGIC {
+            return Err(io::Error::new(ErrorKind::InvalidData, "invalid folder event magic"));
+        }
+        let length = u64::from_le_bytes(header[8..16].try_into().expect("eight header bytes"));
+        let kind = header[RECORD_HEADER_BYTES as usize];
+        let key_length = u64::from(u32::from_le_bytes(header[33..37].try_into().expect("four key length bytes")));
+        let blob = match kind {
+            DOCUMENT_PUT_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT => false,
+            BLOB_PUT_EVENT | BLOB_DELETE_EVENT => true,
+            _ => return Err(io::Error::new(ErrorKind::InvalidData, "unknown folder event kind")),
+        };
+        let record = RECORD_HEADER_BYTES.checked_add(length).filter(|record| *record <= total - cursor).ok_or_else(|| io::Error::new(ErrorKind::InvalidData, "folder event exceeds the log"))?;
+        if key_length > length.saturating_sub(EVENT_KEY_OFFSET) {
+            return Err(io::Error::new(ErrorKind::InvalidData, "folder event key exceeds the record"));
+        }
+        let mut key = vec![0; usize::try_from(key_length).map_err(|error| io::Error::new(ErrorKind::InvalidData, error))?];
+        file.read_exact(&mut key)?;
+        latest.insert((blob, key), (cursor, record, kind));
+        cursor += record;
+    }
+    let mut live: Vec<(u64, u64)> = latest.into_values().filter(|(_, _, kind)| *kind != BLOB_DELETE_EVENT).map(|(start, length, _)| (start, length)).collect();
+    live.sort_unstable();
+    Ok(live)
+}
+
+/// 🧹️ Rewrites the locked log at `path` to its live records when the superseded ones outweigh both them and the floor; the rewrite is staged
+/// beside the log, synced and renamed over it, so a crash leaves the old or the new log. Answers whether it rewrote.
+pub(super) fn compact(mut file: File, path: &Path) -> io::Result<bool> {
+    let total = file.metadata()?.len();
+    let live = live_records(&mut file, total)?;
+    let kept: u64 = live.iter().map(|(_, length)| *length).sum();
+    if total.saturating_sub(kept) <= kept.max(FOLDER_EVENT_COMPACTION_FLOOR_BYTES) {
+        return Ok(false);
+    }
+    let staged = path.with_file_name(format!(".events.{}.stage", std::process::id()));
+    let published = (|| -> io::Result<()> {
+        let mut output = File::create(&staged)?;
+        let mut chunk = vec![0; COPY_BYTES as usize];
+        for (start, length) in live {
+            file.seek(SeekFrom::Start(start))?;
+            let mut remaining = length;
+            while remaining > 0 {
+                let take = remaining.min(COPY_BYTES) as usize;
+                file.read_exact(&mut chunk[..take])?;
+                output.write_all(&chunk[..take])?;
+                remaining -= take as u64;
+            }
+        }
+        output.sync_all()?;
+        drop(output);
+        if file.metadata()?.len() != total {
+            return Err(io::Error::new(ErrorKind::WouldBlock, "the folder log grew while it was compacted"));
+        }
+        #[cfg(windows)]
+        drop(file);
+        std::fs::rename(&staged, path)
+    })();
+    if let Err(error) = published {
+        let _ = std::fs::remove_file(&staged);
+        return Err(error);
+    }
+    if let Some(parent) = path.parent() {
+        FolderEventLogStorage::sync_directory(parent).map_err(|error| io::Error::other(error.to_string()))?;
+    }
+    Ok(true)
+}

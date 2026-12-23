@@ -7,6 +7,7 @@
   "PickupOwnerEnvelope": {"type":"object","additionalProperties":false,"required":["owner","signature"],"properties":{"owner":{"$ref":"#/definitions/PickupOwner"},"signature":{"type":"string","minLength":1}}},
   "Withdrawal": {"type":"object","additionalProperties":false,"required":["version","kind","id","requester","target","resultSha256","atMs"],"properties":{"version":{"const":1},"kind":{"const":"collect-withdrawal"},"id":{"type":"string","pattern":"^[a-z0-9]{12}$"},"requester":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"},"target":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"},"resultSha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"atMs":{"type":"integer","minimum":0}}},
   "WithdrawalEnvelope": {"type":"object","additionalProperties":false,"required":["withdrawal","request","signature"],"properties":{"withdrawal":{"$ref":"#/definitions/Withdrawal"},"request":{"$ref":"#/definitions/Envelope"},"signature":{"type":"string","minLength":1}}},
+  "PressureRun": {"type":"object","additionalProperties":false,"description":"What the worker remembers of its last self-started collection, kept on the machine across restarts of the role / Was der Worker von seiner letzten selbst gestarteten Sammlung behält, auf der Maschine über Neustarts der Rolle hinweg.","required":["version","atMs","freeBytes","floorBytes"],"properties":{"version":{"const":1},"atMs":{"type":"integer","minimum":0},"freeBytes":{"type":"integer","minimum":0},"floorBytes":{"type":"integer","minimum":0},"freeBytesAfter":{"type":"integer","minimum":0,"description":"Set once the collection completed / Gesetzt, sobald die Sammlung abgeschlossen ist."}}},
   "Policy": {
    "const": {
     "version": 1,
@@ -178,7 +179,8 @@
     },
     "pressure": {
      "classes": ["cache-images"],
-     "cooldownMilliseconds": 1200000
+     "cooldownMilliseconds": 1200000,
+     "agedMilliseconds": 21600000
     },
     "maximumKeptItems": 200
    }
@@ -711,6 +713,10 @@
      "worker.pressure": {
       "en": "Disk pressure on this worker ({free} free, floor {floor}): the cache collection starts on its own as request {id}.",
       "de": "Platzdruck auf diesem Worker ({free} frei, Untergrenze {floor}): die Cache-Sammlung startet selbstständig als Anfrage {id}."
+     },
+     "worker.pressure-settled": {
+      "en": "The cache collection left {free} free and found less than {step}: it starts again when free space falls by {step} or below {step}, the floor changes, or after {hours} h.",
+      "de": "Die Cache-Sammlung ließ {free} frei und fand weniger als {step}: sie startet erneut, wenn der freie Platz um {step} oder unter {step} fällt, die Untergrenze sich ändert oder nach {hours} h."
      },
      "item.cache-images-done": {
       "en": "The cache collection of the images ended; the host volume gained {bytes}.",

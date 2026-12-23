@@ -15,7 +15,7 @@
           {
             "kind": "neuron",
             "id": "source",
-            "neuronKind": "core.number",
+            "neuronKind": "primitive.number",
             "params": {
               "value": 2
             },
@@ -79,7 +79,7 @@
           {
             "kind": "neuron",
             "id": "source",
-            "neuronKind": "core.boolean",
+            "neuronKind": "primitive.boolean",
             "params": {
               "value": false
             },

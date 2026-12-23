@@ -1,0 +1,287 @@
+/** 🔤️ The DOM field of the canvas text overlay: an unpainted native textarea owns composition, clipboard and undo; caret, selection, pointer and line keys follow the engine lines the canvas paints. */
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "../../⚛️react-port/🟦️.ts";
+import { usePrefersReducedMotion } from "../../🌐️World3dHost/⏯️tool-run-trace/🟦️.tsx";
+import { canvas2dLayerRecords, parseTextOverlay, textOverlayAdmits, textOverlayCaret, textOverlayCaretSegment, textOverlayLine, textOverlayLineBounds, textOverlayOffsetAt, textOverlayPlacement, textOverlaySelectionPieces, TextOverlaySession, textOverlayVertical, type TextOverlay, type TextOverlayEvent, type TextOverlayLine } from "@semio-tech/framework";
+
+/** 🔎️ Reads the overlay a canvas publishes on its `meta` layer. */
+export function parseCanvas2dTextOverlay(layersJson: string | undefined): TextOverlay | null {
+  if (!layersJson) return null;
+  try {
+    const layers = canvas2dLayerRecords(layersJson) as readonly { readonly role?: string; readonly textEdit?: unknown }[];
+    return parseTextOverlay(layers.find((layer) => layer.role === "meta")?.textEdit);
+  } catch {
+    return null;
+  }
+}
+
+const BLINK_MILLISECONDS = 530;
+
+/** 💡️ Whether the caret is lit: it shows as soon as it moves, then blinks, and holds still under reduced motion. */
+function useCaretBlink(position: string): boolean {
+  const still = usePrefersReducedMotion();
+  const [lit, setLit] = useState(true);
+  useEffect(() => {
+    setLit(true);
+    if (still) return;
+    const timer = setInterval(() => setLit((value) => !value), BLINK_MILLISECONDS);
+    return () => clearInterval(timer);
+  }, [position, still]);
+  return still || lit;
+}
+
+/** 📦️ The local box the engine lines cover, with half an em of room to click behind the longest line. */
+function linesBox(lines: readonly TextOverlayLine[], fontSize: number): { left: number; width: number; height: number } {
+  const xs = lines.flatMap((line) => line.stops.map((stop) => stop.x));
+  const left = xs.length ? Math.min(...xs) : 0;
+  const bottom = lines[lines.length - 1];
+  return { left, width: (xs.length ? Math.max(...xs) - left : 0) + fontSize / 2, height: bottom ? bottom.top + bottom.height : fontSize };
+}
+
+/** 🔷️ The corners of one piece as an SVG point list. */
+const points = (piece: readonly (readonly [number, number])[]): string => piece.map(([x, y]) => `${x},${y}`).join(" ");
+
+/** 🔠️ The word, or for a third press the paragraph, around a UTF-16 offset. */
+function pressedRange(value: string, offset: number, presses: number): [number, number] {
+  if (presses > 2) {
+    const end = value.indexOf("\n", offset);
+    return [value.lastIndexOf("\n", offset - 1) + 1, end < 0 ? value.length : end];
+  }
+  for (const part of new Intl.Segmenter(undefined, { granularity: "word" }).segment(value)) {
+    if (offset < part.index + part.segment.length) return [part.index, part.index + part.segment.length];
+  }
+  return [value.length, value.length];
+}
+
+/** 🖊️ Mounts the field while the scene publishes an edit; Escape, mod+Enter, leaving the field and a press outside it all end the session. */
+export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewportHeight, surface, onDispatch }: {
+  readonly layersJson: string | undefined;
+  readonly camera: { readonly x: number; readonly y: number; readonly zoom: number };
+  readonly viewportWidth: number;
+  readonly viewportHeight: number;
+  readonly surface: { readonly current: HTMLElement | null };
+  readonly onDispatch: (action: string, args: Record<string, unknown>) => void;
+}) {
+  const published = useMemo(() => parseCanvas2dTextOverlay(layersJson), [layersJson]);
+  const session = useRef(new TextOverlaySession());
+  const field = useRef<HTMLTextAreaElement>(null);
+  const mounted = useRef(true);
+  const [shown, setShown] = useState<TextOverlay | null>(null);
+  const [selection, setSelection] = useState<readonly [number, number, boolean]>([0, 0, false]);
+  const drag = useRef<number | null>(null);
+  const hit = useRef<SVGGElement>(null);
+  const goal = useRef<number | null>(null);
+  const send = useRef((_events: readonly TextOverlayEvent[]) => {});
+  send.current = (events) => {
+    for (const { action, ...args } of events) onDispatch(action, args);
+  };
+  const end = useRef((events: readonly TextOverlayEvent[]) => {
+    send.current(events);
+    setShown(session.current.overlay);
+  });
+
+  useEffect(() => end.current(session.current.sync(published)), [published]);
+
+  const read = () => {
+    const element = field.current;
+    if (element) setSelection([element.selectionStart, element.selectionEnd, element.selectionDirection === "backward"]);
+  };
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      queueMicrotask(() => { if (!mounted.current) send.current(session.current.commit()); });
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!shown?.id) return;
+    field.current?.focus({ preventScroll: true });
+    field.current?.select();
+    read();
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target === field.current || (event.target instanceof Node && hit.current?.contains(event.target))) return;
+      if (event.target instanceof Node && surface.current?.contains(event.target)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      end.current(session.current.commit());
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [shown?.id, surface]);
+
+  useEffect(() => {
+    const element = field.current;
+    if (!element) return;
+    const forward = (event: WheelEvent) => {
+      const canvas = surface.current?.querySelector("canvas");
+      if (!canvas) return;
+      event.preventDefault();
+      event.stopPropagation();
+      canvas.dispatchEvent(new WheelEvent("wheel", event));
+    };
+    element.addEventListener("wheel", forward, { passive: false });
+    return () => element.removeEventListener("wheel", forward);
+  }, [shown?.id, surface]);
+
+  const lit = useCaretBlink(`${shown?.id}:${selection.join(":")}`);
+
+  if (!shown) return null;
+  const placement = textOverlayPlacement(shown, camera, { width: viewportWidth, height: viewportHeight });
+  const [a, b, c, d, e, f] = placement;
+  const [red, green, blue, alpha] = shown.style.color;
+  const color = `rgba(${red * 255}, ${green * 255}, ${blue * 255}, ${alpha})`;
+  const lines = shown.lines ?? [];
+  const curved = lines.some((line) => line.stops.some((stop) => stop.frame));
+  const [start, stop, backward] = selection;
+  const head = backward ? start : stop;
+  const caret = textOverlayCaretSegment(lines, head);
+  const box = curved ? { left: caret?.[0][0] ?? 0, top: caret?.[0][1] ?? 0, width: 1, height: shown.style.fontSize } : { ...linesBox(lines, shown.style.fontSize), top: 0 };
+  const scale = Math.hypot(a, b) || 1;
+  const offsetUnder = (event: { readonly clientX: number; readonly clientY: number }): number => {
+    const rect = surface.current?.getBoundingClientRect();
+    const x = event.clientX - (rect?.left ?? 0) - e, y = event.clientY - (rect?.top ?? 0) - f;
+    const determinant = a * d - b * c || 1;
+    return textOverlayOffsetAt(lines, [(d * x - c * y) / determinant, (a * y - b * x) / determinant]);
+  };
+  const press = (event: ReactMouseEvent) => {
+    const element = field.current;
+    if (!element || event.button !== 0) return;
+    event.preventDefault();
+    element.focus({ preventScroll: true });
+    goal.current = null;
+    const offset = offsetUnder(event);
+    if (event.detail > 1) {
+      drag.current = null;
+      select(...pressedRange(element.value, offset, event.detail));
+      return;
+    }
+    const held = element.selectionDirection === "backward" ? element.selectionEnd : element.selectionStart;
+    drag.current = event.shiftKey ? held : offset;
+    select(drag.current, offset);
+  };
+  const pull = (event: ReactMouseEvent) => {
+    if (drag.current !== null && event.buttons & 1) select(drag.current, offsetUnder(event));
+  };
+  const release = () => { drag.current = null; };
+  /** 📏️ Reports the typed value; one beyond the limit is put back as it was and reported as refused. */
+  const report = (element: HTMLTextAreaElement) => {
+    goal.current = null;
+    send.current(session.current.input(element.value));
+    const kept = session.current.value;
+    if (kept !== null && element.value !== kept) {
+      const at = Math.max(0, Math.min(kept.length, element.selectionEnd - (element.value.length - kept.length)));
+      element.value = kept;
+      element.setSelectionRange(at, at);
+    }
+    read();
+  };
+  /** 📋️ Turns a paste or drop that does not fit away before the field takes it, so native undo stays as it was. */
+  const admit = (event: { readonly currentTarget: HTMLTextAreaElement; preventDefault: () => void }, data: DataTransfer | null) => {
+    const element = event.currentTarget, added = data?.getData("text") ?? "";
+    if (textOverlayAdmits(shown.limit, element.value.slice(0, element.selectionStart) + added + element.value.slice(element.selectionEnd))) return;
+    event.preventDefault();
+    send.current(session.current.refuse());
+  };
+  const select = (anchor: number, to: number) => {
+    field.current?.setSelectionRange(Math.min(anchor, to), Math.max(anchor, to), to < anchor ? "backward" : "forward");
+    read();
+  };
+  /** ↕️ Vertical and line-end keys follow the engine lines while they describe the typed value. */
+  const moveByLine = (event: { readonly key: string; readonly shiftKey: boolean; readonly metaKey: boolean; readonly ctrlKey: boolean; readonly altKey: boolean; preventDefault: () => void }) => {
+    const element = field.current;
+    const last = lines[lines.length - 1];
+    if (!element || event.metaKey || event.ctrlKey || event.altKey || last?.stops[last.stops.length - 1]?.offset !== element.value.length) return;
+    const from = element.selectionDirection === "backward" ? element.selectionStart : element.selectionEnd;
+    const anchor = element.selectionDirection === "backward" ? element.selectionEnd : element.selectionStart;
+    let to: number;
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      goal.current ??= textOverlayCaret(lines, from)?.x ?? 0;
+      to = textOverlayVertical(lines, from, event.key === "ArrowUp" ? -1 : 1, goal.current);
+    } else if (event.key === "Home" || event.key === "End") {
+      to = textOverlayLineBounds(lines, textOverlayLine(lines, from))[event.key === "Home" ? 0 : 1];
+    } else {
+      goal.current = null;
+      return;
+    }
+    event.preventDefault();
+    select(event.shiftKey ? anchor : to, to);
+  };
+  const matrix = `matrix(${a}, ${b}, ${c}, ${d}, ${e}, ${f})`;
+  const layer = { position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none", transformOrigin: "0 0", transform: matrix } as const;
+  return (
+    <>
+      <svg aria-hidden="true" data-canvas-text-caret="" width={1} height={1} style={layer}>
+        {!curved && <rect x={box.left} y={0} width={box.width} height={box.height} fill="none" stroke="Highlight" strokeWidth={1 / scale} />}
+        {textOverlaySelectionPieces(lines, start, stop).map((piece, index) => <polygon key={index} data-selection="" points={points(piece)} fill="Highlight" fillOpacity={0.35} />)}
+        {caret && lit && start === stop && <line data-caret="" x1={caret[0][0]} y1={caret[0][1]} x2={caret[1][0]} y2={caret[1][1]} stroke={color} strokeWidth={1.5 / scale} />}
+        {curved && <g ref={hit} data-text-hit="" fill="transparent" stroke="transparent" strokeWidth={shown.style.fontSize / 2} style={{ pointerEvents: "all", cursor: "text" }} onMouseDown={press} onMouseMove={pull} onMouseUp={release}>
+          {textOverlaySelectionPieces(lines, 0, Number.MAX_SAFE_INTEGER).map((piece, index) => <polygon key={index} points={points(piece)} />)}
+        </g>}
+      </svg>
+      <textarea
+        key={shown.id}
+        ref={field}
+        data-canvas-text-overlay=""
+        aria-label={shown.label}
+        defaultValue={session.current.value ?? shown.value}
+        wrap="off"
+        spellCheck={false}
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          transformOrigin: "0 0",
+          transform: `${matrix} translate(${box.left}px, ${box.top}px)`,
+          pointerEvents: curved ? "none" : "auto",
+          width: `${box.width}px`,
+          height: `${box.height}px`,
+          fontSize: `${shown.style.fontSize}px`,
+          lineHeight: shown.style.lineHeight,
+          whiteSpace: "pre",
+          opacity: 0,
+          border: 0,
+          margin: 0,
+          padding: 0,
+          overflow: "hidden",
+          resize: "none",
+          cursor: "text",
+        }}
+        onInput={(event) => {
+          const composing = (event.nativeEvent as InputEvent).isComposing;
+          if (composing && !textOverlayAdmits(shown.limit, event.currentTarget.value)) return;
+          report(event.currentTarget);
+        }}
+        onCompositionEnd={(event) => report(event.currentTarget)}
+        onPaste={(event) => admit(event, event.clipboardData)}
+        onDrop={(event) => admit(event, event.dataTransfer)}
+        onSelect={read}
+        onKeyUp={read}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === "Escape") {
+            event.preventDefault();
+            end.current(session.current.escape());
+            surface.current?.focus({ preventScroll: true });
+          } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            end.current(session.current.commit());
+            surface.current?.focus({ preventScroll: true });
+          } else {
+            moveByLine(event);
+          }
+        }}
+        onMouseDown={press}
+        onMouseMove={pull}
+        onMouseUp={release}
+        onBlur={(event) => {
+          if (document.activeElement !== event.currentTarget) end.current(session.current.commit());
+        }}
+        onContextMenu={(event) => event.stopPropagation()}
+        onPointerMove={(event) => event.stopPropagation()}
+      />
+    </>
+  );
+}

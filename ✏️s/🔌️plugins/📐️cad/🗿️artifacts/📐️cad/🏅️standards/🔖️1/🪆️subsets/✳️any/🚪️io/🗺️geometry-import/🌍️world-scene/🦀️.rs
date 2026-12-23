@@ -11,8 +11,8 @@ fn array(values: &[f64]) -> DslValue {
 }
 
 /// 🧱️ The shared world instance representation, parameterized by view-specific labels and interaction state.
-pub fn instances(objects: &[CadObject], label: impl Fn(&CadObject) -> String, color: impl Fn(&CadObject) -> String, selected: impl Fn(&CadObject) -> bool, hovered: impl Fn(&CadObject) -> bool, locked_opacity: f64) -> String {
-    let rows: Vec<DslValue> = objects.iter().filter(|object| object.visible).map(|object| DslValue::object([
+pub fn instances(objects: &[CadObject], geometry: Option<&CadGeometry>, label: impl Fn(&CadObject) -> String, color: impl Fn(&CadObject) -> String, selected: impl Fn(&CadObject) -> bool, hovered: impl Fn(&CadObject) -> bool, locked_opacity: f64) -> String {
+    let rows: Vec<DslValue> = objects.iter().filter(|object| object.visible).map(|object| with_component_source(object, geometry, DslValue::object([
         ("id".into(), DslValue::String(object.id.clone())),
         ("meshId".into(), DslValue::String(resolve_object_mesh_url(object).map_or_else(|| object.id.clone(), |url| world3d_mesh_id_from_url(&url)))),
         ("position".into(), array(&object.origin)),
@@ -24,8 +24,42 @@ pub fn instances(objects: &[CadObject], label: impl Fn(&CadObject) -> String, co
         ("hovered".into(), DslValue::Bool(hovered(object))),
         ("disabled".into(), DslValue::Bool(object.locked)),
         ("opacity".into(), DslValue::float(if object.locked { locked_opacity } else { 1.0 })),
-    ])).collect();
+        ("pickKind".into(), DslValue::String(pick_kind(object).into())),
+    ]))).collect();
     semio_framework_pack_json::to_json_string(&rows)
+}
+
+/// 🎯️ The operand kind a whole object is to a tool.
+fn pick_kind(object: &CadObject) -> &'static str {
+    if object.typology.starts_with("spatial.shape.curve.") {
+        "wire"
+    } else if object.typology.starts_with("spatial.shape.surface.") {
+        "face"
+    } else {
+        "solid"
+    }
+}
+
+/// 🪪️ `row` with the source its persistent component labels belong to: a handle naming the owned topology and a revision
+/// of its labelled tessellation. An object without labelled topology keeps tessellation indices.
+fn with_component_source(object: &CadObject, geometry: Option<&CadGeometry>, row: DslValue) -> DslValue {
+    let Some(handle) = object.solid_handle.as_ref() else { return row };
+    let Some(mesh) = geometry.and_then(|geometry| geometry.owned_meshes.get(handle)).and_then(|lease| lease.0.as_deref()) else { return row };
+    let mut content: Vec<u8> = mesh.positions.iter().flat_map(|value| value.to_le_bytes()).collect();
+    let mut labelled = false;
+    for kind in ["vertex", "edge", "face"] {
+        for label in mesh.component_references.get(kind).into_iter().flatten() {
+            labelled = true;
+            content.extend_from_slice(label.as_bytes());
+            content.push(0);
+        }
+    }
+    let DslValue::Object(mut fields) = row else { return row };
+    if labelled {
+        let hex = |bytes: &[u8]| semio_framework_hash::Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+        fields.push(("componentSource".into(), DslValue::object([("handle".to_string(), DslValue::String(hex(handle.as_bytes()))), ("revision".to_string(), DslValue::String(hex(&content)))])));
+    }
+    DslValue::Object(fields)
 }
 
 /// 🥽️ The shared mesh roster, with URL assets deduplicated and solid geometry tessellated by object.

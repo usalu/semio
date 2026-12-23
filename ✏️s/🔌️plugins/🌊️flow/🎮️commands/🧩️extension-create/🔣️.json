@@ -1,0 +1,38 @@
+{
+  "usage": {
+    "en": "usage: extension-create <name> --en <title> --de <title> [--icon <emoji>] [--language en|de]",
+    "de": "Aufruf: extension-create <name> --en <Titel> --de <Titel> [--icon <Emoji>] [--language en|de]"
+  },
+  "name": {
+    "en": "The name \"{name}\" is invalid: lowercase letters, digits and single hyphens, starting with a letter, at most 32 characters.",
+    "de": "Der Name \"{name}\" ist ungültig: Kleinbuchstaben, Ziffern und einzelne Bindestriche, beginnend mit einem Buchstaben, höchstens 32 Zeichen."
+  },
+  "title": {
+    "en": "The title \"{title}\" is invalid: 1 to 40 letters, digits, spaces or hyphens.",
+    "de": "Der Titel \"{title}\" ist ungültig: 1 bis 40 Buchstaben, Ziffern, Leerzeichen oder Bindestriche."
+  },
+  "icon": {
+    "en": "The icon \"{icon}\" is invalid: one emoji.",
+    "de": "Das Symbol \"{icon}\" ist ungültig: ein Emoji."
+  },
+  "exists": {
+    "en": "An extension named \"{name}\" already exists: {directory}",
+    "de": "Eine Erweiterung namens \"{name}\" gibt es bereits: {directory}"
+  },
+  "path": {
+    "en": "The path {path} would exceed 256 characters.",
+    "de": "Der Pfad {path} wäre länger als 256 Zeichen."
+  },
+  "wrote": {
+    "en": "[{done}/{total}] {path}",
+    "de": "[{done}/{total}] {path}"
+  },
+  "created": {
+    "en": "Created {directory}. Test it with: repo ./{directory}/📦️packages/🦀️rust/📜️script.ts test",
+    "de": "{directory} angelegt. Testen mit: repo ./{directory}/📦️packages/🦀️rust/📜️script.ts test"
+  },
+  "cancelled": {
+    "en": "Cancelled, nothing was created.",
+    "de": "Abgebrochen, nichts wurde angelegt."
+  }
+}

@@ -113,6 +113,7 @@ async fn envelope(id: &str, deps: &[&str], actor: &str, document: &protocol::Art
         inverse: protocol::InverseMutation { schema: protocol::SchemaId(schema.to_string()), payload: inverse_payload },
         timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 

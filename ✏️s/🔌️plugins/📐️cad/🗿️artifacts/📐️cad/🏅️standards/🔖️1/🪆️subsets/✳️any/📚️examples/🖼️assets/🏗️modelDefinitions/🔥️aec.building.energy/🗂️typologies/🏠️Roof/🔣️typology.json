@@ -10,7 +10,7 @@
     "native": { "en": "Highest external horizontal surface.", "de": "Höchste horizontale Außenfläche." },
     "reuse": { "en": "Highest external horizontal surface.", "de": "Höchste horizontale Außenfläche." }
   },
-  "actions": ["energy.energy.constructRoofFrom2PointsAndHeight", "energy.energy.constructRoofFromCurveAndHeight", "energy.energy.constructRoofFromSurface"],
+  "actions": [],
   "interactions": ["energy.energy.constructRoof"],
   "primitiveKinds": ["surface"],
   "style": {

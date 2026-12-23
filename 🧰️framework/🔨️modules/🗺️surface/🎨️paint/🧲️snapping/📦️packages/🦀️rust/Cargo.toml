@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-surface-paint-snapping"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Surface paint: snapping of a document point to guides, canvas and layer edges and the grid"
+
+[package.metadata.semio]
+role = "framework"
+id = "surface-paint-snapping"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"

@@ -1,0 +1,155 @@
+Unverified replica fixes of agent 938be06a (g1-m20), for the merge on g1-server. NONE of this was compiled or run.
+1. publish + engine-history: first upload on a new store (no v1/origins yet) .......... not compiled, not tested
+2. publish: g1-m22's record_replaced_local block, lost when two versions were merged ... not compiled, not tested
+3. daemon report + test + fixture: last-resort cut of finding texts .................... not compiled, not tested
+The memory bound of the publish pass is NOT written; see replica-stuck-incoming.md.
+
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -464,6 +464,9 @@
+                 if rebaseline_verdict(true, true, kind, same) == "restore" && !(kind == "none" && Self::joining_marker(marker_text.as_deref())) && (!self.edited_after_marker(marker_text.as_deref(), path, &target) || self.rings.remembers(path, &sha256)) && !own_successor(self, &mut path_history, path, &sha256) {
+                     let head = self.manifest.get(path).cloned().unwrap_or_else(|| Entry { hlc: self.mint().unwrap_or_default(), operation: Operation::Delete });
+                     let _ = follow::keep_lost(self, path, &target, &head.hlc);
++                    if let Operation::Put { sha256: winner, .. } = &head.operation {
++                        if !self.event_knows(&sha256) { if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &head.hlc, winner, None) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; } }
++                    }
+                     let reason = format!("rebaseline: content {} differs from the mesh head", &sha256[..12.min(sha256.len())]);
+                     self.note_stale_write(path, &sha256, &match &head.operation { Operation::Put { sha256: held, .. } => held.clone(), _ => String::new() }, &head.hlc, reason, wall_ms as u64);
+                     if kind == "put" {
+@@ -590,7 +593,7 @@
+                             Ok(answer) if answer.complete => answer.paths.contains(path.as_str()).then_some(None),
+                             answer => {
+                                 let untouched = matches!(answer, Ok(answer) if !answer.paths.contains(path.as_str()));
+-                                let readable = history::journal_readable(&self.settings.store);
++                                let readable = history::journal_readable(&self.settings.store) || self.cursors.is_empty() && history::journal_absent(&self.settings.store);
+                                 let (journal, newest) = history::path_journal(&self.settings.store, &mut path_history, path);
+                                 let own = journal.iter().max_by(|left, right| left.0.cmp(&right.0)).is_some_and(|event| hlc_origin(&event.0) == self.settings.origin);
+                                 if readable && foreign_head(newest, &sha256, &self.settings.origin).is_some() { Some(None) }
+@@ -620,7 +623,7 @@
+                     let git = match (&answer, &blob) { (Committed::NoGit, _) => "no-git", (Committed::Error, _) | (_, None) => "error", (Committed::Blobs(set), Some(id)) => if set.contains(id) { "known" } else { "unknown" } };
+                     let mut head_state = if head_entry.is_some() { "foreign" } else { "other" };
+                     if head_entry.is_none() && (git == "known" || git == "error") {
+-                        if history::journal_readable(&self.settings.store) {
++                        if history::journal_readable(&self.settings.store) || self.cursors.is_empty() && history::journal_absent(&self.settings.store) {
+                             let (journal, newest) = history::path_journal(&self.settings.store, &mut path_history, path);
+                             let own = journal.iter().max_by(|left, right| left.0.cmp(&right.0)).is_some_and(|event| hlc_origin(&event.0) == self.settings.origin);
+                             if let Some(newest) = foreign_head(newest, &sha256, &self.settings.origin) {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🦀️.rs
+@@ -53,6 +53,9 @@
+ /// 🕳️ Whether the origins folder of the store can be listed: when it cannot, the head of a path is unknown and a put that depends on it is held.
+ pub fn journal_readable(store: &Path) -> bool { fs::read_dir(store.join("v1").join("origins")).is_ok() }
+ 
++/// 🌱️ Whether the store can be listed and holds no origins folder yet: a new store, whose journal is empty and not unknown.
++pub fn journal_absent(store: &Path) -> bool { fs::read_dir(store).is_ok() && matches!(fs::read_dir(store.join("v1").join("origins")), Err(error) if error.kind() == std::io::ErrorKind::NotFound) }
++
+ /// 🗃️ The journal index of a pass: every event of every origin by path, read once when the first path asks for it.
+ fn indexed<'a>(store: &Path, index: &'a mut Option<PathHistory>) -> &'a PathHistory {
+     index.get_or_insert_with(|| {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs
+@@ -47,12 +47,23 @@
+ /// 🩺️ The state the health record reports.
+ pub struct Vitals { pub wall: u64, pub code: String, pub store_ok: bool, pub store_since: u64, pub failures: Vec<(String, u64, u64)>, pub findings: Vec<Value>, pub trust: Value, pub sidecars: Vec<Value> }
+ 
++/// ✂️ Cuts every text of a finding to the schema bound, so that one producer that forgot it never makes the whole record invalid.
++/// @see ../🧪️tests/long-finding.json
++fn bounded(value: &Value) -> Value {
++    match value {
++        Value::String(text) => Value::String(semio_framework_runtime_language::clipped(text, semio_framework_replica_journal::faults::finding_text_maximum())),
++        Value::Array(items) => Value::Array(items.iter().map(bounded).collect()),
++        Value::Object(fields) => Value::Object(fields.iter().map(|(key, value)| (key.clone(), bounded(value))).collect()),
++        other => other.clone(),
++    }
++}
++
+ /// ✍️ Writes the health record, validated against the resilience schema.
+ pub fn write_health(paths: &Paths, vitals: &Vitals) -> std::io::Result<()> {
+     let failures: Vec<Value> = vitals.failures.iter().take(8).map(|(kind, count, last)| json!({"kind": kind, "count": count, "lastMs": last})).collect();
+     let mut record = json!({"version": 1, "wallMs": vitals.wall, "pid": std::process::id(), "code": vitals.code, "store": if vitals.store_ok { "ok" } else { "unreachable" }, "storeSinceMs": vitals.store_since, "pending": null, "failures": failures,
+         "trust": vitals.trust, "sidecars": vitals.sidecars});
+-    if !vitals.findings.is_empty() { record["findings"] = Value::Array(vitals.findings.clone()); }
++    if !vitals.findings.is_empty() { record["findings"] = Value::Array(vitals.findings.iter().map(bounded).collect()); }
+     health::write(paths, &record)
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -687,4 +687,18 @@
+     play(&mut recheck, &mut unsealed, 10_000, &mut said);
+     assert_eq!(said.len(), 1, "a sealed daemon never asks or says it again: {said:?}");
+     let _ = fs::remove_dir_all(&store);
++}
++
++#[test]
++fn one_finding_over_the_text_bound_never_blocks_the_health_record() {
++    let fixture: Value = serde_json::from_str(include_str!("long-finding.json")).unwrap();
++    for case in fixture["texts"].as_array().unwrap() {
++        let local = semio_framework_replica_lock::paths(&temp("long-finding"));
++        let mut finding = fixture["finding"].clone();
++        finding[case["field"].as_str().unwrap()] = case["unit"].as_str().unwrap().repeat(case["times"].as_u64().unwrap() as usize).into();
++        let vitals = super::report::Vitals { wall: 1, code: "0".repeat(64), store_ok: true, store_since: 1, failures: vec![], findings: vec![finding], trust: serde_json::json!({"scope": "shared-source", "verifiedMs": null, "lostMs": null, "lostKind": null}), sidecars: vec![] };
++        super::report::write_health(&local, &vitals).unwrap();
++        let written: Value = serde_json::from_str(&fs::read_to_string(&local.health).unwrap()).unwrap();
++        assert_eq!(written["findings"][0][case["field"].as_str().unwrap()].as_str().unwrap().chars().count() as u64, case["length"].as_u64().unwrap());
++    }
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/long-finding.json
+@@ -0,0 +1,40 @@
++{
++ "maximum": 1024,
++ "finding": {
++  "version": 1,
++  "kind": "stale-base-write",
++  "origin": "g1-m20",
++  "count": 1,
++  "sinceMs": 1,
++  "sample": [],
++  "reason": "waits",
++  "en": "short",
++  "de": "kurz"
++ },
++ "texts": [
++  {
++   "field": "en",
++   "unit": "a",
++   "times": 1024,
++   "length": 1024
++  },
++  {
++   "field": "de",
++   "unit": "ä",
++   "times": 4000,
++   "length": 1024
++  },
++  {
++   "field": "reason",
++   "unit": "ü",
++   "times": 1025,
++   "length": 1024
++  },
++  {
++   "field": "de",
++   "unit": "ß",
++   "times": 3,
++   "length": 3
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/long-finding.test.ts
+@@ -0,0 +1,13 @@
++import {test,expect} from "bun:test";
++import Ajv from "ajv";
++import fixture from "./long-finding.json";
++import schema from "../../../🛡️resilience/🧬️schema/🔣️.json";
++
++test("the schema refuses a finding text over the bound and takes it cut to the bound",()=>{
++ const validate=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/Finding"});
++ for(const row of fixture.texts){
++  const text=row.unit.repeat(row.times);
++  expect(validate({...fixture.finding,[row.field]:text})).toBe(text.length<=fixture.maximum);
++  expect(validate({...fixture.finding,[row.field]:Array.from(text).slice(0,row.length).join("")})).toBe(true);
++ }
++});

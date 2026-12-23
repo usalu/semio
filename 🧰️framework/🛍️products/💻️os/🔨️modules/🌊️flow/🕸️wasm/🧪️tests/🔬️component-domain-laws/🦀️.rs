@@ -236,7 +236,7 @@ fn malformed_fixed_width_is_rejected_before_surface_mutation() {
 
 #[test]
 fn every_schema_feature_has_a_distinct_action_binding() {
-    let expected: Vec<u16> = (2_504..=2_610).filter(|operation| !matches!(operation, 2_603 | 2_604)).collect();
+    let expected: Vec<u16> = (2_504..=2_614).filter(|operation| !matches!(operation, 2_603 | 2_604)).collect();
     let actions: Vec<u16> = expected
         .iter()
         .copied()

@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/update-image/schema.json",
   "title": "UpdateImage",
+  "x-semio-ui": {
+    "label": {
+      "en": "Update image",
+      "de": "Bild ändern"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -54,6 +60,24 @@
     "height": {
       "type": "number",
       "exclusiveMinimum": 0
+    },
+    "crop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1000000000 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1000000000 },
+        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000000 },
+        "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000000 }
+      },
+      "x-semio-ui": {
+        "label": { "en": "Crop", "de": "Zuschnitt" },
+        "description": {
+          "en": "The visible rectangle of the image in its pixels; absent shows the whole image.",
+          "de": "Der sichtbare Ausschnitt des Bildes in seinen Pixeln; ohne Angabe ist das ganze Bild sichtbar."
+        }
+      }
     }
   }
 }

@@ -1,0 +1,1667 @@
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs	2026-12-22 23:08:11
+@@ -192,7 +192,7 @@
+         if tool_id != original.tool_id {
+             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "WFC 3D command does not match its exact registered tool").into());
+         }
+-        if wfc3d_retained_extent(&original.command, &original.snapshot).is_none() {
++        if wfc3d_retained_extent(&original.command).is_none() {
+             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "WFC 3D bounded route exceeded its declared work extent").into());
+         }
+         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, wfc3d_command_id, WFC_3D_RETAINED_RAW_BYTES, WFC_3D_RETAINED_WORK_ITEMS, false, |request| Wfc3dCommandWork::new(tool_id))
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-22 23:08:11
+@@ -64,6 +64,7 @@
+ /// 📬️ Two complete solve records and their sparse diff fit within the admitted tick carrier.
+ pub const WFC_3D_RETAINED_OUTPUT_BYTES: usize = 4 * semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX + 16_384;
+ 
++/// 🧮️ The work items the bounded route declares. A route answers one unit whatever the document's size, so this bounds no document.
+ pub const WFC_3D_RETAINED_WORK_ITEMS: usize = 4_096;
+ 
+ /// 📄️ One document-lane publication row.
+@@ -121,30 +122,24 @@
+     semio_framework::ToolExecutionContract::bounded_first_step(WFC_3D_RETAINED_RAW_BYTES, WFC_3D_RETAINED_WORK_ITEMS, 1, WFC_3D_RETAINED_OUTPUT_BYTES, 7_500)
+ }
+ 
+-/// 📏️ One bounded first step per route, admitted only while the WHOLE addressable document plus this
+-/// edit fit inside `WFC_3D_RETAINED_WORK_ITEMS`. Starting a solve, storing its packed result and keeping it as one packed
+-/// mutation are admitted at any size.
+-pub(super) fn wfc3d_retained_extent(command: &Wfc3dEditorCommand, snapshot: &Wfc3dSnapshot) -> Option<usize> {
+-    let id = wfc3d_command_id(command);
+-    if !WFC_3D_RETAINED_TOOL_IDS.contains(&id) {
+-        return None;
+-    }
+-    if id == "solve" || id == "keep-preview" || id == fill::COMMIT_FILL_ACTION_ID {
+-        return Some(1);
+-    }
+-    let items = snapshot.slots.len().checked_add(snapshot.edges.len())?.checked_add(snapshot.tiles.len())?.checked_add(snapshot.rules.len())?.checked_add(1)?;
+-    (items <= WFC_3D_RETAINED_WORK_ITEMS).then_some(1)
++/// 📏️ One unit of work per declared route whatever the document's size: a document the schema allows stays editable. A
++/// single edit costs one pass over the document; a multi-slot edit is planned in bounded steps.
++pub(super) fn wfc3d_retained_extent(command: &Wfc3dEditorCommand) -> Option<usize> {
++    WFC_3D_RETAINED_TOOL_IDS.contains(&wfc3d_command_id(command)).then_some(1)
+ }
+ 
+-/// 🧵️ The ONE bounded work step every wfc3d route runs — the pure `command_emit` reducer.
++/// 🧵️ The bounded work of every wfc3d route: the pure `command_emit` reducer in one step, a multi-slot edit in steps of
++/// [`WFC_3D_SLOT_EDIT_STEP`] with progress between them.
+ pub(super) struct Wfc3dCommandWork {
+     pub(super) tool_id: &'static str,
+     completed: bool,
++    edit: Option<Wfc3dSlotEdit>,
++    closing: bool,
+ }
+ 
+ impl Wfc3dCommandWork {
+     pub(super) fn new(tool_id: &'static str) -> Self {
+-        Self { tool_id, completed: false }
++        Self { tool_id, completed: false, edit: None, closing: false }
+     }
+ }
+ 
+@@ -160,11 +155,11 @@
+     fn extent(
+         &self,
+         command: &Wfc3dEditorCommand,
+-        snapshot: &Wfc3dSnapshot,
++        _snapshot: &Wfc3dSnapshot,
+         _interaction: &protocol::InteractionState,
+         _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Wfc3dEditor>>>,
+     ) -> Option<usize> {
+-        (!self.completed && wfc3d_command_id(command) == self.tool_id).then(|| wfc3d_retained_extent(command, snapshot)).flatten()
++        (!self.completed && wfc3d_command_id(command) == self.tool_id).then(|| wfc3d_retained_extent(command)).flatten()
+     }
+ 
+     fn step(
+@@ -173,16 +168,30 @@
+     _cx: &mut semio_framework_job::StepContext<'_>,
+     ) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<Wfc3dEditor>>, semio_framework_job::OriginalTurnFailure> {
+         let original: Result<_, Fault> = (|| {
+-        if self.completed || wfc3d_command_id(input.command) != self.tool_id {
++        if self.closing || self.completed || wfc3d_command_id(input.command) != self.tool_id {
+             return Err(Fault::new(
+                 semio_plugin::FaultOrigin::App,
+                 semio_plugin::FaultCode::new("wfc3d.retained.route"),
+                 "the bounded WFC 3D work rejects an undeclared or completed route",
+             ));
+         }
+-        let selected = input.interaction.selection.get(WFC_3D_INTERACTION_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
+-        let scope = Wfc3dCommandScope::of(input.operation.app_instance_id, &input.operation.canonical_base_revision, selected).in_window(input.context.and_then(|context| context.view_state.as_deref()));
+-        let emit = command_emit_scoped(input.command, input.snapshot, input.config, &input.operation.authoring_seed, &scope)?;
++        let scope = || {
++            let selected = input.interaction.selection.get(WFC_3D_INTERACTION_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
++            Wfc3dCommandScope::of(input.operation.app_instance_id, &input.operation.canonical_base_revision, selected).in_window(input.context.and_then(|context| context.view_state.as_deref()))
++        };
++        if self.edit.is_none() && matches!(input.command, Wfc3dEditorCommand::PinSlots { .. } | Wfc3dEditorCommand::RestrictSlots { .. } | Wfc3dEditorCommand::ReleaseSlots { .. } | Wfc3dEditorCommand::KeepPreview { .. }) {
++            self.edit = Wfc3dSlotEdit::begin(input.command, input.snapshot, input.config, &scope())?;
++        }
++        let emit = match self.edit.take() {
++            Some(mut edit) => {
++                if !edit.step(input.snapshot, WFC_3D_SLOT_EDIT_STEP) {
++                    self.edit = Some(edit);
++                    return Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::Progress { stage: "wfc3d-slot-edit", preview: br#"{"en":"Preparing the slot edit","de":"Slot-Bearbeitung wird vorbereitet"}"# });
++                }
++                edit.finish(input.snapshot)?
++            }
++            None => command_emit_scoped(input.command, input.snapshot, input.config, &input.operation.authoring_seed, &scope())?,
++        };
+         let transient = match input.command {
+             Wfc3dEditorCommand::CommitFill { payload_json } => {
+                 let solve: crate::editor::wfc3d::transient::SetSolve = semio_framework_pack_json::from_json_str(payload_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| Fault::from("wfc3d-commit-fill-payload"))?;
+@@ -198,6 +207,23 @@
+     
+         })();
+         original.map_err(semio_framework_job::OriginalTurnFailure::from)
++    }
++
++    fn begin_close(&mut self) {
++        self.closing = true;
++    }
++
++    fn close_step(&mut self, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
++        self.edit = None;
++        Ok(semio_framework_job::InteractiveJobCloseStep::Complete { progress: Default::default() })
++    }
++
++    fn close_demand_without_owner(&self) -> Result<usize, semio_framework_value::ValueError> {
++        Ok(usize::from(self.edit.is_some()))
++    }
++
++    fn terminal_is_empty(&self) -> bool {
++        self.edit.is_none()
+     }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🦀️.rs	2026-12-22 23:08:11
+@@ -5,12 +5,15 @@
+ use crate::editor::wfc3d::modes::edit::tools::fill::problem::{Wfc3dRunScopes, Wfc3dShownAssignments};
+ use crate::editor::wfc3d::modes::edit::windows::preview::scene::slot_target;
+ use crate::editor::wfc3d::neighbourhood;
+-use crate::mutations::{restrict_slot, set_slot_pins};
+-use crate::schema::mutations::set_slot_pins::KEEP_PIN;
++use crate::mutations::{restrict_slot, set_slot_pins, set_slot_restrictions};
++use crate::schema::mutations::set_slot_pins::{KEEP_PIN, UNPIN};
++use crate::schema::mutations::set_slot_restrictions::{pack_tile_sets, KEEP_RESTRICTION, WFC_3D_SLOT_EDIT_LEAVES};
+ use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest};
+-use std::collections::{BTreeMap, BTreeSet};
++use std::collections::{BTreeMap, BTreeSet, HashSet};
+ 
+ const SELECT_HOP_REQUEST: u64 = 0x0077_fc3d_5e1e;
++/// 🪜️ How many named ids or slots one step of a multi-slot edit reads.
++pub const WFC_3D_SLOT_EDIT_STEP: usize = 4_096;
+ 
+ /// 🧾️ What a command may read beside the document and the pane config.
+ #[derive(Clone, Debug, Default)]
+@@ -80,18 +83,186 @@
+     Ok(chosen)
+ }
+ 
+-/// 🧷️ The one packed mutation that pins every slot of `slots` to the tile `shown` has for it, or nothing when no pin moves.
+-fn kept_pins(document: &Wfc3dSnapshot, slots: &BTreeSet<String>, shown: &BTreeMap<String, String>) -> Vec<Wfc3dMutation> {
+-    let index: BTreeMap<&str, u16> = document.tiles.iter().zip(0..KEEP_PIN - 1).map(|(tile, index)| (tile.id.as_str(), index)).collect();
+-    let words: Vec<u16> = document
+-        .slots
+-        .iter()
+-        .map(|slot| shown.get(&slot.id).filter(|tile| slots.contains(&slot.id) && slot.pinned_tile_id.as_ref() != Some(*tile)).and_then(|tile| index.get(tile.as_str()).copied()).unwrap_or(KEEP_PIN))
+-        .collect();
+-    if words.iter().all(|word| *word == KEEP_PIN) {
+-        return Vec::new();
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++enum SlotEditKind {
++    Pin,
++    Restrict,
++    Release,
++    Keep,
++}
++
++/// 🪜️ A multi-slot edit planned in bounded steps and emitted as ONE undo step: a few slot changes as single-slot
++/// operations, more as one packed operation for the pins and one for the restrictions.
++pub struct Wfc3dSlotEdit {
++    kind: SlotEditKind,
++    named: Vec<String>,
++    by_target: bool,
++    wanted: HashSet<String>,
++    indexed: usize,
++    everything: bool,
++    matched: usize,
++    tiles: Vec<String>,
++    set: Vec<u16>,
++    words: BTreeMap<String, u16>,
++    shown: BTreeMap<String, String>,
++    pins: Vec<u16>,
++    restrictions: Vec<u16>,
++    changes: usize,
++}
++
++impl Wfc3dSlotEdit {
++    /// 🚦️ Checks what can be refused before any slot is read; `None` for a command that edits no set of slots.
++    pub fn begin(command: &Wfc3dEditorCommand, document: &Wfc3dSnapshot, config: &Wfc3dConfig, scope: &Wfc3dCommandScope) -> Result<Option<Self>, Fault> {
++        let (kind, ids, tiles) = match command {
++            Wfc3dEditorCommand::PinSlots { ids, tile_id } => {
++                let named = if tile_id.is_empty() { Vec::new() } else { vec![tile_id.clone()] };
++                (SlotEditKind::Pin, ids, vec![chosen_tiles(document, config, &named)?.remove(0)])
++            }
++            Wfc3dEditorCommand::RestrictSlots { ids, tile_ids } => {
++                let mut tiles = chosen_tiles(document, config, tile_ids)?;
++                if tiles.len() == document.tiles.len() {
++                    tiles.clear();
++                }
++                (SlotEditKind::Restrict, ids, tiles)
++            }
++            Wfc3dEditorCommand::ReleaseSlots { ids } => (SlotEditKind::Release, ids, Vec::new()),
++            Wfc3dEditorCommand::KeepPreview { ids } => (SlotEditKind::Keep, ids, Vec::new()),
++            _ => return Ok(None),
++        };
++        let by_target = ids.is_empty();
++        let named = if by_target { scope.selected.clone() } else { ids.clone() };
++        if kind == SlotEditKind::Keep && scope.shown.is_empty() {
++            return Err(if scope.stale {
++                fault("wfc3d.preview.stale", "The document changed after this solve. Solve again, then keep the result.")
++            } else {
++                fault("wfc3d.preview.nothing-shown", "Solve first, then keep what the preview shows.")
++            });
++        }
++        if kind != SlotEditKind::Keep && named.is_empty() {
++            return Err(fault("wfc3d.selection.empty", "Select at least one slot."));
++        }
++        let words: BTreeMap<String, u16> = document.tiles.iter().zip(0..UNPIN).map(|(tile, index)| (tile.id.clone(), index)).collect();
++        let set = tiles.iter().filter_map(|tile| words.get(tile).copied()).collect();
++        let everything = named.is_empty();
++        let shown = if kind == SlotEditKind::Keep { scope.shown.clone() } else { BTreeMap::new() };
++        Ok(Some(Self { kind, named, by_target, wanted: HashSet::new(), indexed: 0, everything, matched: 0, tiles, set, words, shown, pins: Vec::new(), restrictions: Vec::new(), changes: 0 }))
+     }
+-    vec![set_slot_pins(slot_layout_digest(document), pack_slot_words(&words))]
++
++    /// 📊️ The named ids and slots read so far.
++    pub fn read(&self) -> usize {
++        self.indexed + self.pins.len()
++    }
++
++    /// 👣️ Reads at most `budget` named ids and slots; `true` once every slot is planned.
++    pub fn step(&mut self, document: &Wfc3dSnapshot, mut budget: usize) -> bool {
++        let next = self.indexed.saturating_add(budget).min(self.named.len());
++        self.wanted.extend(self.named[self.indexed..next].iter().cloned());
++        budget -= next - self.indexed;
++        self.indexed = next;
++        if self.indexed < self.named.len() {
++            return false;
++        }
++        let from = self.pins.len();
++        let to = from.saturating_add(budget).min(document.slots.len());
++        for slot in &document.slots[from..to] {
++            let hit = self.everything || if self.by_target { self.wanted.contains(&slot_target(&slot.id)) } else { self.wanted.contains(&slot.id) };
++            let (mut pin, mut restriction) = (KEEP_PIN, KEEP_RESTRICTION);
++            if hit {
++                self.matched += 1;
++                let restricted = &slot.restricted_tile_ids;
++                match self.kind {
++                    SlotEditKind::Pin => {
++                        if !restricted.is_empty() && !restricted.contains(&self.tiles[0]) {
++                            restriction = 0;
++                        }
++                        if slot.pinned_tile_id.as_ref() != Some(&self.tiles[0]) {
++                            pin = self.set[0];
++                        }
++                    }
++                    SlotEditKind::Restrict => {
++                        if slot.pinned_tile_id.as_ref().is_some_and(|pinned| !self.tiles.is_empty() && !self.tiles.contains(pinned)) {
++                            pin = UNPIN;
++                        }
++                        if restricted != &self.tiles {
++                            restriction = 0;
++                        }
++                    }
++                    SlotEditKind::Release => {
++                        if slot.pinned_tile_id.is_some() {
++                            pin = UNPIN;
++                        }
++                        if !restricted.is_empty() {
++                            restriction = 0;
++                        }
++                    }
++                    SlotEditKind::Keep => {
++                        pin = self.shown.get(&slot.id).filter(|tile| slot.pinned_tile_id.as_ref() != Some(*tile)).and_then(|tile| self.words.get(tile).copied()).unwrap_or(KEEP_PIN);
++                    }
++                }
++            }
++            self.changes += usize::from(pin != KEEP_PIN) + usize::from(restriction != KEEP_RESTRICTION);
++            self.pins.push(pin);
++            self.restrictions.push(restriction);
++        }
++        if self.pins.len() < document.slots.len() {
++            return false;
++        }
++        if self.kind == SlotEditKind::Keep && self.matched == 0 && !self.everything {
++            self.everything = true;
++            self.pins.clear();
++            self.restrictions.clear();
++            return false;
++        }
++        true
++    }
++
++    /// 🏁️ The emission of a fully planned edit.
++    pub fn finish(self, document: &Wfc3dSnapshot) -> Result<Emit<Wfc3dMutation, Wfc3dConfigMutation>, Fault> {
++        if self.kind != SlotEditKind::Keep && self.matched == 0 {
++            return Err(fault("wfc3d.selection.empty", "Select at least one slot."));
++        }
++        if self.changes == 0 {
++            return Ok(Emit::default());
++        }
++        let mut mutations = Vec::new();
++        if self.kind != SlotEditKind::Keep && self.changes <= WFC_3D_SLOT_EDIT_LEAVES {
++            for ((slot, pin), restriction) in document.slots.iter().zip(&self.pins).zip(&self.restrictions) {
++                let restrict = (*restriction != KEEP_RESTRICTION).then(|| restrict_slot(slot.id.clone(), self.tiles_of_restriction()));
++                let pinned = match *pin {
++                    KEEP_PIN => None,
++                    UNPIN => Some(unpin_slot(slot.id.clone())),
++                    _ => Some(pin_slot(slot.id.clone(), self.tiles[0].clone())),
++                };
++                if self.kind == SlotEditKind::Pin {
++                    mutations.extend(restrict.into_iter().chain(pinned));
++                } else {
++                    mutations.extend(pinned.into_iter().chain(restrict));
++                }
++            }
++            return Ok(batch(mutations));
++        }
++        let layout = slot_layout_digest(document);
++        let pins = self.pins.iter().any(|word| *word != KEEP_PIN).then(|| set_slot_pins(layout.clone(), pack_slot_words(&self.pins)));
++        let restrictions = self.restrictions.iter().any(|word| *word != KEEP_RESTRICTION).then(|| {
++            let set = if self.kind == SlotEditKind::Restrict { self.set.clone() } else { Vec::new() };
++            set_slot_restrictions(layout.clone(), pack_tile_sets(&[set]), pack_slot_words(&self.restrictions))
++        });
++        if self.kind == SlotEditKind::Pin {
++            mutations.extend(restrictions.into_iter().chain(pins));
++        } else {
++            mutations.extend(pins.into_iter().chain(restrictions));
++        }
++        Ok(batch(mutations))
++    }
++
++    /// 🧱️ The restriction a changed slot takes.
++    fn tiles_of_restriction(&self) -> Vec<String> {
++        if self.kind == SlotEditKind::Restrict {
++            self.tiles.clone()
++        } else {
++            Vec::new()
++        }
++    }
+ }
+ 
+ /// 🧺️ The emission of one multi-slot command; `None` for every other command.
+@@ -103,63 +274,11 @@
+         }
+         Ok(slots)
+     };
+-    let members = |ids: &BTreeSet<String>| document.slots.iter().filter(|slot| ids.contains(&slot.id)).collect::<Vec<_>>();
++    if let Some(mut edit) = Wfc3dSlotEdit::begin(command, document, config, scope)? {
++        while !edit.step(document, usize::MAX) {}
++        return edit.finish(document).map(Some);
++    }
+     let emit = match command {
+-        Wfc3dEditorCommand::PinSlots { ids, tile_id } => {
+-            let tile = chosen_tiles(document, config, &if tile_id.is_empty() { Vec::new() } else { vec![tile_id.clone()] })?.remove(0);
+-            let mut mutations = Vec::new();
+-            for slot in members(&targets(ids)?) {
+-                if !slot.restricted_tile_ids.is_empty() && !slot.restricted_tile_ids.contains(&tile) {
+-                    mutations.push(restrict_slot(slot.id.clone(), Vec::new()));
+-                }
+-                if slot.pinned_tile_id.as_ref() != Some(&tile) {
+-                    mutations.push(pin_slot(slot.id.clone(), tile.clone()));
+-                }
+-            }
+-            batch(mutations)
+-        }
+-        Wfc3dEditorCommand::RestrictSlots { ids, tile_ids } => {
+-            let mut tiles = chosen_tiles(document, config, tile_ids)?;
+-            if tiles.len() == document.tiles.len() {
+-                tiles.clear();
+-            }
+-            let mut mutations = Vec::new();
+-            for slot in members(&targets(ids)?) {
+-                if slot.pinned_tile_id.as_ref().is_some_and(|pinned| !tiles.is_empty() && !tiles.contains(pinned)) {
+-                    mutations.push(unpin_slot(slot.id.clone()));
+-                }
+-                if slot.restricted_tile_ids != tiles {
+-                    mutations.push(restrict_slot(slot.id.clone(), tiles.clone()));
+-                }
+-            }
+-            batch(mutations)
+-        }
+-        Wfc3dEditorCommand::ReleaseSlots { ids } => {
+-            let mut mutations = Vec::new();
+-            for slot in members(&targets(ids)?) {
+-                if slot.pinned_tile_id.is_some() {
+-                    mutations.push(unpin_slot(slot.id.clone()));
+-                }
+-                if !slot.restricted_tile_ids.is_empty() {
+-                    mutations.push(restrict_slot(slot.id.clone(), Vec::new()));
+-                }
+-            }
+-            batch(mutations)
+-        }
+-        Wfc3dEditorCommand::KeepPreview { ids } => {
+-            let mut slots = scope.slots(document, ids);
+-            if slots.is_empty() {
+-                slots = document.slots.iter().map(|slot| slot.id.clone()).collect();
+-            }
+-            if scope.shown.is_empty() {
+-                return Err(if scope.stale {
+-                    fault("wfc3d.preview.stale", "The document changed after this solve. Solve again, then keep the result.")
+-                } else {
+-                    fault("wfc3d.preview.nothing-shown", "Solve first, then keep what the preview shows.")
+-                });
+-            }
+-            batch(kept_pins(document, &slots, &scope.shown))
+-        }
+         Wfc3dEditorCommand::CollapseSelectedSlots { ids } => {
+             let effects = scope.run_effects()?;
+             Wfc3dRunScopes::set(scope.instance, Some(targets(ids)?));
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:11:55
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:08:11
+@@ -43,3 +43,63 @@
+     assert_eq!(window, Some("preview-1"));
+     assert!(solve(&Wfc3dCommandScope::default()).is_err(), "a run needs a window");
+ }
++
++/// 🪜️ The largest document is planned in bounded steps and leaves one undo step of one packed operation per field.
++#[test]
++fn pinning_every_slot_of_the_largest_document_takes_bounded_steps_and_one_packed_operation() {
++    let mut document = crate::examples::two_room_corridor::snapshot();
++    let slot = document.slots[0].clone();
++    let tile = document.tiles[0].id.clone();
++    let other = document.tiles[1].id.clone();
++    document.slots = (0..65536).map(|index| Slot3d { id: format!("slot-{index:05}"), pinned_tile_id: None, restricted_tile_ids: vec![other.clone()], ..slot.clone() }).collect();
++    let command = Wfc3dEditorCommand::PinSlots { ids: document.slots.iter().map(|slot| slot.id.clone()).collect(), tile_id: tile.clone() };
++    let mut edit = Wfc3dSlotEdit::begin(&command, &document, &Wfc3dConfig::default(), &Wfc3dCommandScope::default()).expect("accepted").expect("a slot edit");
++    let mut steps = 0;
++    loop {
++        let before = edit.read();
++        let done = edit.step(&document, WFC_3D_SLOT_EDIT_STEP);
++        assert!(edit.read() - before <= WFC_3D_SLOT_EDIT_STEP);
++        steps += 1;
++        if done {
++            break;
++        }
++    }
++    assert_eq!(steps, 2 * 65536 / WFC_3D_SLOT_EDIT_STEP);
++    let emit = edit.finish(&document).expect("emits");
++    assert_eq!(emit.artifact_mutations.len(), 2);
++    let mut current = document.clone();
++    let mut undo = Vec::new();
++    for mutation in &emit.artifact_mutations {
++        let inverse = <Wfc3dMutation as protocol::ColdMutation<Wfc3dSnapshot>>::inverse(mutation, &current).expect("inverse");
++        assert_eq!(inverse.len(), 1);
++        undo.extend(inverse);
++        let outcome = <Wfc3dMutation as protocol::ColdMutation<Wfc3dSnapshot>>::diff(mutation, &current).into_parts().0;
++        assert_eq!(outcome.slots.modified.len(), 65536);
++        current = vcs::apply_mutation(&current, mutation).expect("applies").0;
++    }
++    assert!(current.slots.iter().all(|slot| slot.pinned_tile_id.as_ref() == Some(&tile) && slot.restricted_tile_ids.is_empty()));
++    let restored = undo.iter().rev().fold(current, |current, mutation| vcs::apply_mutation(&current, mutation).expect("undoes").0);
++    assert_eq!(restored, document);
++}
++
++#[test]
++fn the_language_agnostic_slot_edit_law_holds() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪜️slot-edit.json")).expect("the law parses");
++    assert_eq!(law["budget"].as_u64(), Some(WFC_3D_SLOT_EDIT_STEP as u64));
++    assert_eq!(law["leaves"].as_u64(), Some(crate::schema::mutations::set_slot_restrictions::WFC_3D_SLOT_EDIT_LEAVES as u64));
++    for case in law["cases"].as_array().expect("cases") {
++        let mut document = crate::examples::two_room_corridor::snapshot();
++        let slot = document.slots[0].clone();
++        let other = document.tiles[1].id.clone();
++        let restricted = if case["changesPerSlot"].as_u64() == Some(2) { vec![other] } else { Vec::new() };
++        document.slots = (0..case["slots"].as_u64().expect("slots")).map(|index| Slot3d { id: format!("slot-{index:05}"), pinned_tile_id: None, restricted_tile_ids: restricted.clone(), ..slot.clone() }).collect();
++        let command = Wfc3dEditorCommand::PinSlots { ids: document.slots.iter().map(|slot| slot.id.clone()).collect(), tile_id: document.tiles[0].id.clone() };
++        let mut edit = Wfc3dSlotEdit::begin(&command, &document, &Wfc3dConfig::default(), &Wfc3dCommandScope::default()).expect("accepted").expect("a slot edit");
++        let mut steps = 1;
++        while !edit.step(&document, WFC_3D_SLOT_EDIT_STEP) {
++            steps += 1;
++        }
++        assert_eq!(Some(steps), case["steps"].as_u64(), "{case}");
++        assert_eq!(Some(edit.finish(&document).expect("emits").artifact_mutations.len() as u64), case["mutations"].as_u64(), "{case}");
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🧫️fixtures/🪜️slot-edit.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🧫️fixtures/🪜️slot-edit.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🧫️fixtures/🪜️slot-edit.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🧫️fixtures/🪜️slot-edit.json	2026-12-22 23:08:11
+@@ -0,0 +1,30 @@
++{
++  "budget": 4096,
++  "leaves": 16,
++  "cases": [
++    {
++      "slots": 8,
++      "changesPerSlot": 2,
++      "mutations": 16,
++      "steps": 1
++    },
++    {
++      "slots": 9,
++      "changesPerSlot": 2,
++      "mutations": 2,
++      "steps": 1
++    },
++    {
++      "slots": 17,
++      "changesPerSlot": 1,
++      "mutations": 1,
++      "steps": 1
++    },
++    {
++      "slots": 65536,
++      "changesPerSlot": 2,
++      "mutations": 2,
++      "steps": 32
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🪜️slot-edit/🟦️.ts b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🪜️slot-edit/🟦️.ts
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🪜️slot-edit/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🪜️slot-edit/🟦️.ts	2026-12-22 23:08:11
+@@ -0,0 +1,26 @@
++/** 🔮️ Independent model of how many steps a multi-slot pin takes and how many operations it leaves. */
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++
++const law = JSON.parse(readFileSync(new URL("../🧫️fixtures/🪜️slot-edit.json", import.meta.url), "utf8"));
++
++describe("wfc3d multi-slot edit", () => {
++  test("reads every named id and then every slot within the step budget", () => {
++    for (const item of law.cases) {
++      let left = 2 * item.slots;
++      let steps = 0;
++      while (left > 0) {
++        left -= Math.min(left, law.budget);
++        steps += 1;
++      }
++      expect(steps).toBe(item.steps);
++    }
++  });
++
++  test("writes single-slot operations for a few changes and one packed operation per field beyond", () => {
++    for (const item of law.cases) {
++      const changes = item.slots * item.changesPerSlot;
++      expect(changes <= law.leaves ? changes : item.changesPerSlot).toBe(item.mutations);
++    }
++  });
++});
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	2026-12-22 23:08:11
+@@ -84,7 +84,8 @@
+         "change-edge",
+         "change-solver",
+         "restrict-slot",
+-        "set-slot-pins"
++        "set-slot-pins",
++        "set-slot-restrictions"
+       ],
+       "vectors": [
+         {
+@@ -344,6 +345,15 @@
+             {"id": "releases-a-pin-and-keeps-the-rest", "directoryName": "🔀️releases-a-pin-and-keeps-the-rest"},
+             {"id": "refuses-a-changed-layout", "directoryName": "⛔️refuses-a-changed-layout"}
+           ]
++        },
++        {
++          "mutationId": "set-slot-restrictions",
++          "sourceMutationDirectoryName": "🧱️set-slot-restrictions",
++          "mutationDirectoryName": "🧱️set-slot-restrictions",
++          "scenarios": [
++            {"id": "restricts-both-rooms", "directoryName": "🧱️restricts-both-rooms"},
++            {"id": "refuses-a-changed-layout", "directoryName": "⛔️refuses-a-changed-layout"}
++          ]
+         }
+       ]
+     }
+@@ -812,6 +822,23 @@
+             "operation": "set-slot-pins",
+             "bridgeVersion": 1,
+             "variant": "SetSlotPins"
++          },
++          "oracleRequirements": [
++            {
++              "capability": "wfc3d-1-mutate",
++              "qualifyingKind": "verified-native-second-implementation"
++            }
++          ]
++        },
++        {
++          "id": "set-slot-restrictions",
++          "capability": "wfc3d-1-mutate",
++          "payloadSchema": "🧬️.schema.json",
++          "outcomes": ["applied", "no-op", "rejected"],
++          "productionDispatch": {
++            "operation": "set-slot-restrictions",
++            "bridgeVersion": 1,
++            "variant": "SetSlotRestrictions"
+           },
+           "oracleRequirements": [
+             {
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio	2026-12-22 23:08:11
+@@ -57,3 +57,5 @@
+ field body bytes
+ record set-slot-pins tag=22
+ field body bytes
++record set-slot-restrictions tag=23
++field body bytes
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🛬️original/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🛬️original/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🛬️original/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🛬️original/🦀️.rs	2026-12-22 23:08:11
+@@ -6,7 +6,7 @@
+     change_tile_weight::ChangeTileWeight, change_edge::ChangeEdge, change_rule::ChangeRule, change_tile_label::ChangeTileLabel, connect_slots::ConnectSlots, create_rule::CreateRule,
+     create_slot::CreateSlot, create_tile::CreateTile, delete_rule::DeleteRule, delete_slot::DeleteSlot,
+     delete_tile::DeleteTile, disconnect_slots::DisconnectSlots, drag_slots::DragSlots,
+-    move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot, set_slot_pins::SetSlotPins, restrict_slot::RestrictSlot,
++    move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot, set_slot_pins::SetSlotPins, set_slot_restrictions::SetSlotRestrictions, restrict_slot::RestrictSlot,
+     set_slot_positions::{SetSlotPositions, Wfc3dSlotPosition}, unpin_slot::UnpinSlot,
+ };
+ use crate::schema::snapshot::{Tile, TileMedia3d, Wfc3dHeuristic, Wfc3dRestartKind, Wfc3dSolver};
+@@ -107,6 +107,7 @@
+     ChangeSolver { heuristic: Wfc3dHeuristic, max_backtracks: Option<u64>, restart_kind: Wfc3dRestartKind, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
+     RestrictSlot { id: String, tile_ids: Option<Vec<String>> },
+     SetSlotPins { layout: String, pins: String },
++    SetSlotRestrictions { layout: String, tile_sets: String, slots: String },
+ }
+ 
+ impl OpBinary for WireOperation {
+@@ -127,6 +128,7 @@
+         WireOperation::DeleteSlot { id } => Wfc3dMutation::DeleteSlot(DeleteSlot { id }),
+         WireOperation::RestrictSlot { id, tile_ids } => Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids: tile_ids.unwrap_or_default() }),
+         WireOperation::SetSlotPins { layout, pins } => Wfc3dMutation::SetSlotPins(SetSlotPins { layout, pins }),
++        WireOperation::SetSlotRestrictions { layout, tile_sets, slots } => Wfc3dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }),
+         WireOperation::MoveSlot { id, x, y, z } => Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }),
+         WireOperation::ResizeSlot { id, width, height, depth } => Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }),
+         WireOperation::ConnectSlots { index, edge } => Wfc3dMutation::ConnectSlots(ConnectSlots { index, edge: edge_from_dsl(edge) }),
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4 b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4	2026-12-22 23:08:11
+@@ -1,7 +1,7 @@
+ grammar Wfc3dMutations;
+ 
+ line : keyword (SP arguments)? ;
+-keyword : 'create-slot' | 'delete-slot' | 'move-slot' | 'resize-slot' | 'connect-slots' | 'disconnect-slots' | 'pin-slot' | 'unpin-slot' | 'create-tile' | 'delete-tile' | 'change-tile-weight' | 'change-tile-media' | 'create-rule' | 'delete-rule' | 'change-seed' | 'drag-slots' | 'set-slot-positions' | 'change-tile-label' | 'change-rule' | 'change-edge' | 'change-solver' | 'restrict-slot' | 'set-slot-pins' ;
++keyword : 'create-slot' | 'delete-slot' | 'move-slot' | 'resize-slot' | 'connect-slots' | 'disconnect-slots' | 'pin-slot' | 'unpin-slot' | 'create-tile' | 'delete-tile' | 'change-tile-weight' | 'change-tile-media' | 'create-rule' | 'delete-rule' | 'change-seed' | 'drag-slots' | 'set-slot-positions' | 'change-tile-label' | 'change-rule' | 'change-edge' | 'change-solver' | 'restrict-slot' | 'set-slot-pins' | 'set-slot-restrictions' ;
+ arguments : OCTET+ ;
+ 
+ SP : ' ' ;
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio	2026-12-22 23:08:11
+@@ -4,5 +4,5 @@
+ start line
+ 
+ line = keyword [SP arguments]
+-keyword = "create-slot" / "delete-slot" / "move-slot" / "resize-slot" / "connect-slots" / "disconnect-slots" / "pin-slot" / "unpin-slot" / "create-tile" / "delete-tile" / "change-tile-weight" / "change-tile-media" / "create-rule" / "delete-rule" / "change-seed" / "drag-slots" / "set-slot-positions" / "change-tile-label" / "change-rule" / "change-edge" / "change-solver" / "restrict-slot" / "set-slot-pins"
++keyword = "create-slot" / "delete-slot" / "move-slot" / "resize-slot" / "connect-slots" / "disconnect-slots" / "pin-slot" / "unpin-slot" / "create-tile" / "delete-tile" / "change-tile-weight" / "change-tile-media" / "create-rule" / "delete-rule" / "change-seed" / "drag-slots" / "set-slot-positions" / "change-tile-label" / "change-rule" / "change-edge" / "change-solver" / "restrict-slot" / "set-slot-pins" / "set-slot-restrictions"
+ arguments = OCTET+
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf	2026-12-22 23:08:11
+@@ -1,3 +1,3 @@
+ line = keyword , [ SP , arguments ] ;
+-keyword = "create-slot" | "delete-slot" | "move-slot" | "resize-slot" | "connect-slots" | "disconnect-slots" | "pin-slot" | "unpin-slot" | "create-tile" | "delete-tile" | "change-tile-weight" | "change-tile-media" | "create-rule" | "delete-rule" | "change-seed" | "drag-slots" | "set-slot-positions" | "change-tile-label" | "change-rule" | "change-edge" | "change-solver" | "restrict-slot" | "set-slot-pins" ;
++keyword = "create-slot" | "delete-slot" | "move-slot" | "resize-slot" | "connect-slots" | "disconnect-slots" | "pin-slot" | "unpin-slot" | "create-tile" | "delete-tile" | "change-tile-weight" | "change-tile-media" | "create-rule" | "delete-rule" | "change-seed" | "drag-slots" | "set-slot-positions" | "change-tile-label" | "change-rule" | "change-edge" | "change-solver" | "restrict-slot" | "set-slot-pins" | "set-slot-restrictions" ;
+ arguments = OCTET , { OCTET } ;
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs	2026-12-22 23:08:11
+@@ -34,6 +34,7 @@
+ use crate::schema::mutations::resize_slot::ResizeSlot;
+ use crate::schema::mutations::restrict_slot::RestrictSlot;
+ use crate::schema::mutations::set_slot_pins::SetSlotPins;
++use crate::schema::mutations::set_slot_restrictions::SetSlotRestrictions;
+ use crate::schema::mutations::set_slot_positions::{SetSlotPositions, Wfc3dSlotPosition};
+ use crate::schema::mutations::unpin_slot::UnpinSlot;
+ use crate::schema::mutations::Wfc3dMutation;
+@@ -141,6 +142,11 @@
+         layout: String,
+         pins: String,
+     },
++    SetSlotRestrictions {
++        layout: String,
++        tile_sets: String,
++        slots: String,
++    },
+ }
+ 
+ pub fn operation_to_dsl(operation: &Wfc3dMutation) -> Wfc3dOperationDsl {
+@@ -149,6 +155,7 @@
+         Wfc3dMutation::DeleteSlot(DeleteSlot { id }) => Wfc3dOperationDsl::DeleteSlot { id: id.clone() },
+         Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids }) => Wfc3dOperationDsl::RestrictSlot { id: id.clone(), tile_ids: (!tile_ids.is_empty()).then(|| tile_ids.clone()) },
+         Wfc3dMutation::SetSlotPins(SetSlotPins { layout, pins }) => Wfc3dOperationDsl::SetSlotPins { layout: layout.clone(), pins: pins.clone() },
++        Wfc3dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }) => Wfc3dOperationDsl::SetSlotRestrictions { layout: layout.clone(), tile_sets: tile_sets.clone(), slots: slots.clone() },
+         Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }) => Wfc3dOperationDsl::MoveSlot { id: id.clone(), x: *x, y: *y, z: *z },
+         Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }) => Wfc3dOperationDsl::ResizeSlot { id: id.clone(), width: *width, height: *height, depth: *depth },
+         Wfc3dMutation::ConnectSlots(ConnectSlots { index, edge }) => Wfc3dOperationDsl::ConnectSlots { index: *index, edge: edge_to_dsl(edge) },
+@@ -182,6 +189,7 @@
+         Wfc3dOperationDsl::DeleteSlot { id } => Wfc3dMutation::DeleteSlot(DeleteSlot { id }),
+         Wfc3dOperationDsl::RestrictSlot { id, tile_ids } => Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids: tile_ids.unwrap_or_default() }),
+         Wfc3dOperationDsl::SetSlotPins { layout, pins } => Wfc3dMutation::SetSlotPins(SetSlotPins { layout, pins }),
++        Wfc3dOperationDsl::SetSlotRestrictions { layout, tile_sets, slots } => Wfc3dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }),
+         Wfc3dOperationDsl::MoveSlot { id, x, y, z } => Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }),
+         Wfc3dOperationDsl::ResizeSlot { id, width, height, depth } => Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }),
+         Wfc3dOperationDsl::ConnectSlots { index, edge } => Wfc3dMutation::ConnectSlots(ConnectSlots { index, edge: edge_from_dsl(edge) }),
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 15:21:37
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:08:11
+@@ -91,6 +91,28 @@
+ }
+ 
+ #[test]
++fn the_packed_mutations_of_the_largest_document_round_trip_in_text_and_binary() {
++    use crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::pack_tile_sets;
++    use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::pack_slot_words;
++    for count in [3, 65536] {
++        let layout = "0".repeat(64);
++        let words = pack_slot_words(&vec![0; count]);
++        for (keyword, tag, operation) in [
++            ("set-slot-pins ", 22, mutation_builders::set_slot_pins(layout.clone(), words.clone())),
++            ("set-slot-restrictions ", 23, mutation_builders::set_slot_restrictions(layout.clone(), pack_tile_sets(&[vec![0, 1]]), words.clone())),
++        ] {
++            let line = mutation_text::print_op(&operation);
++            assert!(line.starts_with(keyword), "{keyword}");
++            assert_eq!(mutation_text::parse_op(&line).expect("op text parses"), operation);
++            let bytes = mutation_binary::encode_op(&operation).expect("op binary encodes");
++            assert_eq!(bytes[..2], [1, tag]);
++            assert_eq!(mutation_binary::decode_op(&bytes).expect("op binary decodes"), operation);
++            dsl::original_receiving::check_receiving_round_trip(std::slice::from_ref(&operation)).expect("original binary receiving");
++        }
++    }
++}
++
++#[test]
+ fn slot_restrictions_round_trip_through_every_snapshot_carrier() {
+     let mut document = two_room_corridor::snapshot();
+     document.slots[1].restricted_tile_ids = vec!["corridor".into(), "room".into()];
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🐍️.py b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🐍️.py
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🐍️.py	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🐍️.py	2026-12-22 23:08:11
+@@ -276,6 +276,64 @@
+     return delta, []
+ 
+ 
++def words_of(packed):
++    """🔢️ The little-endian u16 words of a base64 string of whole words, else nothing."""
++    data = base64.b64decode(packed, validate=True)
++    return None if len(data) % 2 else [int.from_bytes(data[at : at + 2], "little") for at in range(0, len(data), 2)]
++
++
++def packed_words(words):
++    return base64.b64encode(b"".join(word.to_bytes(2, "little") for word in words)).decode()
++
++
++def tile_sets(document, packed):
++    """🗂️ Every set is its length followed by its tile indices."""
++    words = words_of(packed)
++    sets = []
++    at = 0
++    while words is not None and at < len(words):
++        chosen = words[at + 1 : at + 1 + words[at]]
++        if len(chosen) != words[at] or any(index >= len(document["tiles"]) for index in chosen):
++            return None
++        sets.append(sorted({document["tiles"][index]["id"] for index in chosen}))
++        at += 1 + len(chosen)
++    return None if words is None else sets
++
++
++def diff_set_slot_restrictions(document, payload):
++    """🧱️ 0xFFFF leaves a restriction, anything else names one of the carried tile sets."""
++    if payload["layout"] != layout_digest(document):
++        return empty_diff(), [("error", "mutation.target-missing")]
++    words, sets = words_of(payload["slots"]), tile_sets(document, payload["tileSets"])
++    if words is None or sets is None or len(words) != len(document["slots"]) or any(word != 0xFFFF and word >= len(sets) for word in words):
++        return empty_diff(), [("error", "mutation.invariant")]
++    delta = empty_diff()
++    for slot, word in zip(document["slots"], words):
++        if word != 0xFFFF and slot.get("restrictedTileIds", []) != sets[word]:
++            delta["slots"]["patched"].append(patch("slots", slot["id"], restrictedTileIds=sets[word]))
++    if not delta["slots"]["patched"]:
++        return empty_diff(), [("warning", "mutation.no-op")]
++    return delta, []
++
++
++def restoring_restrictions(document, held):
++    """🧾️ One operation carrying the prior restriction of every held slot, or none."""
++    position = {tile["id"]: index for index, tile in enumerate(document["tiles"])}
++    palette, words = [], []
++    for at, slot in enumerate(document["slots"]):
++        if at not in held:
++            words.append(0xFFFF)
++            continue
++        prior = slot.get("restrictedTileIds", [])
++        if prior not in palette:
++            palette.append(prior)
++        words.append(palette.index(prior))
++    if not palette:
++        return []
++    flat = [word for prior in palette for word in [len(prior), *(position[identifier] for identifier in prior)]]
++    return [{"SetSlotRestrictions": {"layout": layout_digest(document), "tileSets": packed_words(flat), "slots": packed_words(words)}}]
++
++
+ def diff_create_tile(document, payload):
+     tile = payload["tile"]
+     if find(document["tiles"], tile["id"])[1] is not None:
+@@ -461,6 +519,7 @@
+     "UnpinSlot": diff_unpin_slot,
+     "RestrictSlot": diff_restrict_slot,
+     "SetSlotPins": diff_set_slot_pins,
++    "SetSlotRestrictions": diff_set_slot_restrictions,
+     "CreateTile": diff_create_tile,
+     "DeleteTile": diff_delete_tile,
+     "ChangeTileWeight": diff_change_tile_weight,
+@@ -592,6 +651,10 @@
+     if variant == "RestrictSlot":
+         _, slot = find(document["slots"], payload["id"])
+         return [] if slot is None else [{"RestrictSlot": {"id": slot["id"], "tileIds": slot.get("restrictedTileIds", [])}}]
++    if variant == "SetSlotRestrictions":
++        delta, _ = diff_set_slot_restrictions(document, payload)
++        moved = {row["id"] for row in delta["slots"]["patched"]}
++        return restoring_restrictions(document, {at for at, slot in enumerate(document["slots"]) if slot["id"] in moved})
+     if variant == "SetSlotPins":
+         words = pin_words(document, payload)
+         if payload["layout"] != layout_digest(document) or words is None:
+@@ -616,11 +679,19 @@
+         for rule_index, rule in enumerate(document["rules"]):
+             if payload["id"] in (rule["tileAId"], rule["tileBId"]):
+                 steps.append({"CreateRule": {"index": rule_index, "rule": rule}})
+-        for slot in document["slots"]:
+-            if slot.get("pinnedTileId") == payload["id"]:
+-                steps.append({"PinSlot": {"id": slot["id"], "tileId": payload["id"]}})
+-            if payload["id"] in slot.get("restrictedTileIds", []):
+-                steps.append({"RestrictSlot": {"id": slot["id"], "tileIds": slot["restrictedTileIds"]}})
++        pinned = [at for at, slot in enumerate(document["slots"]) if slot.get("pinnedTileId") == payload["id"]]
++        restricted = [at for at, slot in enumerate(document["slots"]) if payload["id"] in slot.get("restrictedTileIds", [])]
++        if len(pinned) + len(restricted) <= 16:
++            for slot in document["slots"]:
++                if slot.get("pinnedTileId") == payload["id"]:
++                    steps.append({"PinSlot": {"id": slot["id"], "tileId": payload["id"]}})
++                if payload["id"] in slot.get("restrictedTileIds", []):
++                    steps.append({"RestrictSlot": {"id": slot["id"], "tileIds": slot["restrictedTileIds"]}})
++        else:
++            if pinned:
++                words = [index if at in pinned else 0xFFFF for at in range(len(document["slots"]))]
++                steps.append({"SetSlotPins": {"layout": layout_digest(document), "pins": packed_words(words)}})
++            steps.extend(restoring_restrictions(document, set(restricted)))
+         return steps
+     if variant == "ChangeTileWeight":
+         _, tile = find(document["tiles"], payload["id"])
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🥒️.feature b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🥒️.feature
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🥒️.feature	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🥒️.feature	2026-12-22 23:08:11
+@@ -67,6 +67,7 @@
+       | unpin-slot | unpin-slot | 📍️unpin-slot/📍️releases-the-pin-on-room-a |
+       | restrict-slot | restrict-slot | 🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile |
+       | set-slot-pins | set-slot-pins | 🧷️set-slot-pins/🧷️pins-the-whole-solution |
++      | set-slot-restrictions | set-slot-restrictions | 🧱️set-slot-restrictions/🧱️restricts-both-rooms |
+       | create-tile | create-tile | 🀄️create-tile/🀄️adds |
+       | delete-tile | delete-tile | 🗑️delete-tile/🗑️drops |
+       | change-tile-weight | change-tile-weight | ⚖️change-tile-weight/⚖️raises |
+@@ -112,6 +113,7 @@
+       | unpin-slot | unpin-slot | 📍️unpin-slot/📍️releases-the-pin-on-room-a |
+       | restrict-slot | restrict-slot | 🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile |
+       | set-slot-pins | set-slot-pins | 🧷️set-slot-pins/🧷️pins-the-whole-solution |
++      | set-slot-restrictions | set-slot-restrictions | 🧱️set-slot-restrictions/🧱️restricts-both-rooms |
+       | create-tile | create-tile | 🀄️create-tile/🀄️adds |
+       | delete-tile | delete-tile | 🗑️delete-tile/🗑️drops |
+       | change-tile-weight | change-tile-weight | ⚖️change-tile-weight/⚖️raises |
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧩️mount-contract/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧩️mount-contract/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧩️mount-contract/🔣️.json	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧩️mount-contract/🔣️.json	2026-12-22 23:08:11
+@@ -28,7 +28,7 @@
+     "change-rule",
+     "change-edge",
+     "change-solver",
+-    "restrict-slot", "set-slot-pins"
++    "restrict-slot", "set-slot-pins", "set-slot-restrictions"
+   ],
+   "examples": [
+     {"id": "two-room-corridor", "label": {"en": "Two Rooms And A Corridor", "de": "Zwei Räume und ein Korridor"}, "slots": 3},
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/🎯️outcome/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/🎯️outcome/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/🎯️outcome/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/🎯️outcome/🔣️.json	2026-12-22 23:08:11
+@@ -0,0 +1 @@
++{"status":"rejected","messages":[{"level":"error","code":"mutation.target-missing"}]}
+\ No newline at end of file
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/📸️snapshot/➡️after/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/📸️snapshot/➡️after/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/📸️snapshot/➡️after/🔣️.json	2026-12-22 23:08:11
+@@ -0,0 +1 @@
++{"schema":"s.wfc.wfc3d","seed":7,"slots":[{"id":"corridor","x":1.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-a","x":0.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-b","x":2.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0}],"edges":[{"id":"edge-a-corridor","fromSlotId":"room-a","toSlotId":"corridor","relation":"beside"},{"id":"edge-corridor-b","fromSlotId":"corridor","toSlotId":"room-b","relation":"beside"}],"tiles":[{"id":"corridor","label":"Corridor","weight":1.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":200,"g":200,"b":210,"a":255}}},{"id":"room","label":"Room","weight":2.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":180,"g":140,"b":100,"a":255}}}],"rules":[{"id":"rule-room-corridor","tileAId":"corridor","tileBId":"room","allowed":true}]}
+\ No newline at end of file
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/📸️snapshot/⬅️before/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/📸️snapshot/⬅️before/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/📸️snapshot/⬅️before/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/📸️snapshot/⬅️before/🔣️.json	2026-12-22 23:08:11
+@@ -0,0 +1 @@
++{"schema":"s.wfc.wfc3d","seed":7,"slots":[{"id":"corridor","x":1.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-a","x":0.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-b","x":2.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0}],"edges":[{"id":"edge-a-corridor","fromSlotId":"room-a","toSlotId":"corridor","relation":"beside"},{"id":"edge-corridor-b","fromSlotId":"corridor","toSlotId":"room-b","relation":"beside"}],"tiles":[{"id":"corridor","label":"Corridor","weight":1.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":200,"g":200,"b":210,"a":255}}},{"id":"room","label":"Room","weight":2.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":180,"g":140,"b":100,"a":255}}}],"rules":[{"id":"rule-room-corridor","tileAId":"corridor","tileBId":"room","allowed":true}]}
+\ No newline at end of file
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/🔺️diff/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/🔺️diff/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/🔺️diff/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/🔺️diff/🔣️.json	2026-12-22 23:08:11
+@@ -0,0 +1 @@
++{"schema":null,"seed":null,"solver":null,"slots":{"removed":[],"inserted":[],"moved":[],"modified":[]},"edges":{"removed":[],"inserted":[],"moved":[],"modified":[]},"tiles":{"removed":[],"inserted":[],"moved":[],"modified":[]},"rules":{"removed":[],"inserted":[],"moved":[],"modified":[]}}
+\ No newline at end of file
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/🦠️mutation/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/🦠️mutation/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/🦠️mutation/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/⛔️refuses-a-changed-layout/🦠️mutation/🔣️.json	2026-12-22 23:08:11
+@@ -0,0 +1 @@
++{"SetSlotRestrictions":{"layout":"0000000000000000000000000000000000000000000000000000000000000000","tileSets":"AQABAA==","slots":"//8AAAAA"}}
+\ No newline at end of file
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/🎯️outcome/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/🎯️outcome/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/🎯️outcome/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/🎯️outcome/🔣️.json	2026-12-22 23:08:11
+@@ -0,0 +1 @@
++{"status":"applied"}
+\ No newline at end of file
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/📸️snapshot/➡️after/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/📸️snapshot/➡️after/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/📸️snapshot/➡️after/🔣️.json	2026-12-22 23:08:11
+@@ -0,0 +1 @@
++{"schema":"s.wfc.wfc3d","seed":7,"slots":[{"id":"corridor","x":1.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-a","x":0.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0,"restrictedTileIds":["room"]},{"id":"room-b","x":2.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0,"restrictedTileIds":["room"]}],"edges":[{"id":"edge-a-corridor","fromSlotId":"room-a","toSlotId":"corridor","relation":"beside"},{"id":"edge-corridor-b","fromSlotId":"corridor","toSlotId":"room-b","relation":"beside"}],"tiles":[{"id":"corridor","label":"Corridor","weight":1.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":200,"g":200,"b":210,"a":255}}},{"id":"room","label":"Room","weight":2.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":180,"g":140,"b":100,"a":255}}}],"rules":[{"id":"rule-room-corridor","tileAId":"corridor","tileBId":"room","allowed":true}]}
+\ No newline at end of file
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/📸️snapshot/⬅️before/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/📸️snapshot/⬅️before/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/📸️snapshot/⬅️before/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/📸️snapshot/⬅️before/🔣️.json	2026-12-22 23:08:11
+@@ -0,0 +1 @@
++{"schema":"s.wfc.wfc3d","seed":7,"slots":[{"id":"corridor","x":1.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-a","x":0.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-b","x":2.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0}],"edges":[{"id":"edge-a-corridor","fromSlotId":"room-a","toSlotId":"corridor","relation":"beside"},{"id":"edge-corridor-b","fromSlotId":"corridor","toSlotId":"room-b","relation":"beside"}],"tiles":[{"id":"corridor","label":"Corridor","weight":1.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":200,"g":200,"b":210,"a":255}}},{"id":"room","label":"Room","weight":2.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":180,"g":140,"b":100,"a":255}}}],"rules":[{"id":"rule-room-corridor","tileAId":"corridor","tileBId":"room","allowed":true}]}
+\ No newline at end of file
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/🔺️diff/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/🔺️diff/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/🔺️diff/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/🔺️diff/🔣️.json	2026-12-22 23:08:11
+@@ -0,0 +1 @@
++{"schema":null,"seed":null,"solver":null,"slots":{"removed":[],"inserted":[],"moved":[],"modified":[{"id":"room-a","patch":{"x":null,"y":null,"z":null,"width":null,"height":null,"depth":null,"restrictedTileIds":["room"],"pinnedTileId":null}},{"id":"room-b","patch":{"x":null,"y":null,"z":null,"width":null,"height":null,"depth":null,"restrictedTileIds":["room"],"pinnedTileId":null}}]},"edges":{"removed":[],"inserted":[],"moved":[],"modified":[]},"tiles":{"removed":[],"inserted":[],"moved":[],"modified":[]},"rules":{"removed":[],"inserted":[],"moved":[],"modified":[]}}
+\ No newline at end of file
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/🦠️mutation/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/🦠️mutation/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/🦠️mutation/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️set-slot-restrictions/🧱️restricts-both-rooms/🦠️mutation/🔣️.json	2026-12-22 23:08:11
+@@ -0,0 +1 @@
++{"SetSlotRestrictions":{"layout":"f2b0cdfc478c175eb3cb7c47eeba86d994a625b5330f466c61b224942a0ccf6a","tileSets":"AQABAA==","slots":"//8AAAAA"}}
+\ No newline at end of file
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs	2026-12-22 23:08:11
+@@ -30,7 +30,7 @@
+             ChangeTileMedia(op) => Some(&op.id),
+             CreateRule(op) => Some(&op.rule.id),
+             DeleteRule(op) => Some(&op.id),
+-            ChangeSeed(_) | ChangeSolver(_) | SetSlotPins(_) => None,
++            ChangeSeed(_) | ChangeSolver(_) | SetSlotPins(_) | SetSlotRestrictions(_) => None,
+             ChangeTileLabel(op) => Some(&op.id),
+             ChangeRule(op) => Some(&op.id),
+             ChangeEdge(op) => Some(&op.id),
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 23:08:11
+@@ -154,6 +154,19 @@
+                             pub mod tests_pins_the_whole_solution;
+                         }
+                         #[path = "."]
++                        pub mod set_slot_restrictions {
++                            #[path = "../../../🧱️set-slot-restrictions/🦀️.rs"]
++                            mod component;
++                            pub use component::*;
++                            #[path = "../../../🧱️set-slot-restrictions/🔺️diff/🦀️.rs"]
++                            pub mod diff;
++                            #[path = "../../../🧱️set-slot-restrictions/↩️inverse/🦀️.rs"]
++                            pub mod inverse;
++                            #[cfg(test)]
++                            #[path = "../../../🧱️set-slot-restrictions/🧪️tests/🧱️restrictions/🦀️.rs"]
++                            pub mod tests_restricts_every_slot;
++                        }
++                        #[path = "."]
+                         pub mod delete_tile {
+                             #[path = "../../../🗑️delete-tile/🦀️.rs"]
+                             mod component;
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	2026-12-22 23:08:11
+@@ -10,6 +10,7 @@
+ type UnpinSlot { id: String! }
+ type RestrictSlot { id: String! tileIds: [String!]! }
+ type SetSlotPins { layout: String! pins: String! }
++type SetSlotRestrictions { layout: String! tileSets: String! slots: String! }
+ type CreateTile { index: Int! tile: Tile! }
+ type DeleteTile { id: String! }
+ type ChangeTileWeight { id: String! weight: Float! }
+@@ -49,3 +50,4 @@
+   | ChangeSolver
+   | RestrictSlot
+   | SetSlotPins
++  | SetSlotRestrictions
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	2026-12-22 23:08:11
+@@ -272,6 +272,16 @@
+           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/mutation/set-slot-pins/schema.json"
+         }
+       }
++    },
++    {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["SetSlotRestrictions"],
++      "properties": {
++        "SetSlotRestrictions": {
++          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/mutation/set-slot-restrictions/schema.json"
++        }
++      }
+     }
+   ]
+ }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️delete-tile/↩️inverse/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️delete-tile/↩️inverse/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️delete-tile/↩️inverse/🦀️.rs	2026-12-22 15:19:19
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️delete-tile/↩️inverse/🦀️.rs	2026-12-22 23:08:11
+@@ -1,19 +1,22 @@
+ //! ↩️ Inverse for `DeleteTile` — recreates the tile, then every rule the delete cascaded away at its
+-//! own BASE position, then every pin it released and every restriction it narrowed — each a single step of this same vocabulary.
++//! own BASE position, then every pin it released and every restriction it narrowed — single-slot steps of this same
++//! vocabulary for a few slots, one packed step each beyond that, so the undo of a widely used tile stays within one edit.
+ 
+ use crate::standards::v1::subsets::any::schema::mutations::create_rule::create_rule;
+ use crate::standards::v1::subsets::any::schema::mutations::create_tile::create_tile;
+ use crate::standards::v1::subsets::any::schema::mutations::pin_slot::pin_slot;
+ use crate::standards::v1::subsets::any::schema::mutations::restrict_slot::restrict_slot;
++use crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::{set_slot_pins, KEEP_PIN};
++use crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::WFC_3D_SLOT_EDIT_LEAVES;
++use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest};
+ use crate::schema::snapshot::Wfc3dSnapshot;
+ 
+ pub fn inverse<Op>(payload: &super::DeleteTile, base: &Wfc3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
+ where
+-    Op: From<crate::standards::v1::subsets::any::schema::mutations::create_rule::CreateRule> + From<crate::standards::v1::subsets::any::schema::mutations::create_tile::CreateTile> + From<crate::standards::v1::subsets::any::schema::mutations::pin_slot::PinSlot> + From<crate::standards::v1::subsets::any::schema::mutations::restrict_slot::RestrictSlot>,
++    Op: From<crate::standards::v1::subsets::any::schema::mutations::create_rule::CreateRule> + From<crate::standards::v1::subsets::any::schema::mutations::create_tile::CreateTile> + From<crate::standards::v1::subsets::any::schema::mutations::pin_slot::PinSlot> + From<crate::standards::v1::subsets::any::schema::mutations::restrict_slot::RestrictSlot> + From<crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::SetSlotPins> + From<crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::SetSlotRestrictions>,
+ {
+-    Ok((|| {
+     let Some(index) = base.tiles.iter().position(|tile| tile.id == payload.id) else {
+-        return Vec::new();
++        return Ok(Vec::new());
+     };
+     let mut restore = vec![create_tile(index, base.tiles[index].clone())];
+     for (rule_index, rule) in base.rules.iter().enumerate() {
+@@ -21,16 +24,25 @@
+             restore.push(create_rule(rule_index, rule.clone()));
+         }
+     }
+-    for slot in &base.slots {
+-        if slot.pinned_tile_id.as_deref() == Some(payload.id.as_str()) {
+-            restore.push(pin_slot(slot.id.clone(), payload.id.clone()));
++    let pinned = |at: usize| base.slots[at].pinned_tile_id.as_deref() == Some(payload.id.as_str());
++    let restricted = |at: usize| base.slots[at].restricted_tile_ids.contains(&payload.id);
++    let changes = (0..base.slots.len()).map(|at| usize::from(pinned(at)) + usize::from(restricted(at))).sum::<usize>();
++    if changes <= WFC_3D_SLOT_EDIT_LEAVES {
++        for (at, slot) in base.slots.iter().enumerate() {
++            if pinned(at) {
++                restore.push(pin_slot(slot.id.clone(), payload.id.clone()));
++            }
++            if restricted(at) {
++                restore.push(restrict_slot(slot.id.clone(), slot.restricted_tile_ids.clone()));
++            }
+         }
+-        if slot.restricted_tile_ids.contains(&payload.id) {
+-            restore.push(restrict_slot(slot.id.clone(), slot.restricted_tile_ids.clone()));
++    } else {
++        if (0..base.slots.len()).any(pinned) {
++            let word = u16::try_from(index).map_err(|_| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "A tile index does not fit a slot word."))?;
++            restore.push(set_slot_pins(slot_layout_digest(base), pack_slot_words(&(0..base.slots.len()).map(|at| if pinned(at) { word } else { KEEP_PIN }).collect::<Vec<_>>())));
+         }
++        restore.extend(crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::inverse::restoring::<Op>(base, restricted)?);
+     }
+     restore.reverse();
+-    restore
+-
+-    })())
++    Ok(restore)
+ }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️delete-tile/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️delete-tile/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️delete-tile/🦀️.rs	2026-12-22 15:19:19
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️delete-tile/🦀️.rs	2026-12-22 23:08:11
+@@ -23,7 +23,7 @@
+ 
+ impl<Op> MutationKind<Wfc3dSnapshot, Op> for DeleteTile
+ where
+-    Op: protocol::Mutation<Wfc3dSnapshot, Diff = Wfc3dDiff> + From<DeleteTile> + From<crate::standards::v1::subsets::any::schema::mutations::create_rule::CreateRule> + From<crate::standards::v1::subsets::any::schema::mutations::create_tile::CreateTile> + From<crate::standards::v1::subsets::any::schema::mutations::pin_slot::PinSlot> + From<crate::standards::v1::subsets::any::schema::mutations::restrict_slot::RestrictSlot>,
++    Op: protocol::Mutation<Wfc3dSnapshot, Diff = Wfc3dDiff> + From<DeleteTile> + From<crate::standards::v1::subsets::any::schema::mutations::create_rule::CreateRule> + From<crate::standards::v1::subsets::any::schema::mutations::create_tile::CreateTile> + From<crate::standards::v1::subsets::any::schema::mutations::pin_slot::PinSlot> + From<crate::standards::v1::subsets::any::schema::mutations::restrict_slot::RestrictSlot> + From<crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::SetSlotPins> + From<crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::SetSlotRestrictions>,
+ {
+     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "delete", entity: "tile", kind: "delete-tile", record: "DeletedTile" };
+ 
+@@ -37,7 +37,7 @@
+ 
+ impl<Op> protocol::ColdMutationKind<Wfc3dSnapshot, Op> for DeleteTile
+ where
+-    Op: protocol::ColdMutation<Wfc3dSnapshot, ReferenceDiff = Wfc3dDiff> + From<DeleteTile> + From<crate::standards::v1::subsets::any::schema::mutations::create_rule::CreateRule> + From<crate::standards::v1::subsets::any::schema::mutations::create_tile::CreateTile> + From<crate::standards::v1::subsets::any::schema::mutations::pin_slot::PinSlot> + From<crate::standards::v1::subsets::any::schema::mutations::restrict_slot::RestrictSlot>,
++    Op: protocol::ColdMutation<Wfc3dSnapshot, ReferenceDiff = Wfc3dDiff> + From<DeleteTile> + From<crate::standards::v1::subsets::any::schema::mutations::create_rule::CreateRule> + From<crate::standards::v1::subsets::any::schema::mutations::create_tile::CreateTile> + From<crate::standards::v1::subsets::any::schema::mutations::pin_slot::PinSlot> + From<crate::standards::v1::subsets::any::schema::mutations::restrict_slot::RestrictSlot> + From<crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::SetSlotPins> + From<crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::SetSlotRestrictions>,
+ {
+     fn diff(&self, base: &Wfc3dSnapshot) -> protocol::MutationOutcome<Wfc3dDiff> {
+         super::diff::diff(self, base)
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	2026-12-22 23:08:11
+@@ -28,6 +28,7 @@
+     ChangeSolver change_solver = 21;
+     RestrictSlot restrict_slot = 22;
+     SetSlotPins set_slot_pins = 23;
++    SetSlotRestrictions set_slot_restrictions = 24;
+   }
+ }
+ 
+@@ -41,6 +42,7 @@
+ message UnpinSlot { string id = 1; }
+ message RestrictSlot { string id = 1; repeated string tile_ids = 2; }
+ message SetSlotPins { string layout = 1; string pins = 2; }
++message SetSlotRestrictions { string layout = 1; string tile_sets = 2; string slots = 3; }
+ message CreateTile { uint64 index = 1; semio.s.wfc.wfc3d.snapshot.Tile tile = 2; }
+ message DeleteTile { string id = 1; }
+ message ChangeTileWeight { string id = 1; double weight = 2; }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts	2026-12-22 23:08:11
+@@ -15,6 +15,7 @@
+ export interface UnpinSlot { id: string; }
+ export interface RestrictSlot { id: string; tileIds: string[]; }
+ export interface SetSlotPins { layout: string; pins: string; }
++export interface SetSlotRestrictions { layout: string; tileSets: string; slots: string; }
+ export interface CreateTile { index: number; tile: Tile; }
+ export interface DeleteTile { id: string; }
+ export interface ChangeTileWeight { id: string; weight: number; }
+@@ -53,7 +54,8 @@
+   | { ChangeEdge: ChangeEdge }
+   | { ChangeSolver: ChangeSolver }
+   | { RestrictSlot: RestrictSlot }
+-  | { SetSlotPins: SetSlotPins };
++  | { SetSlotPins: SetSlotPins }
++  | { SetSlotRestrictions: SetSlotRestrictions };
+ 
+ /** 🏷️ The kebab-case spelling of every variant, in the Rust enum's declaration order. */
+ export const WFC3D_MUTATION_KINDS = [
+@@ -80,6 +82,7 @@
+   "change-solver",
+   "restrict-slot",
+   "set-slot-pins",
++  "set-slot-restrictions",
+ ] as const;
+ 
+ /** 🧾️ The payload record of one object row: refuses a non-object, a missing key or any key outside `keys`. */
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-22 23:08:11
+@@ -17,7 +17,7 @@
+ //#region 🔖️Mutations
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+-#[mutations(snapshot = Wfc3dSnapshot, diff = Wfc3dDiff, schema = "wfc3d", reference = Wfc3dSnapshot, reference_diff = Wfc3dDiff, sync_bounded(SetSlotPins))]
++#[mutations(snapshot = Wfc3dSnapshot, diff = Wfc3dDiff, schema = "wfc3d", reference = Wfc3dSnapshot, reference_diff = Wfc3dDiff, sync_bounded(SetSlotPins, SetSlotRestrictions))]
+ pub enum Wfc3dMutation {
+     CreateSlot(crate::standards::v1::subsets::any::schema::mutations::create_slot::CreateSlot),
+     DeleteSlot(crate::standards::v1::subsets::any::schema::mutations::delete_slot::DeleteSlot),
+@@ -42,6 +42,7 @@
+     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
+     RestrictSlot(crate::standards::v1::subsets::any::schema::mutations::restrict_slot::RestrictSlot),
+     SetSlotPins(crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::SetSlotPins),
++    SetSlotRestrictions(crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::SetSlotRestrictions),
+ }
+ #[path = "🎯️history-target/🦀️.rs"]
+ mod history_target;
+@@ -74,6 +75,7 @@
+     "change-solver",
+     "restrict-slot",
+     "set-slot-pins",
++    "set-slot-restrictions",
+ ];
+ //#endregion 🏷️Kinds
+ //#endregion 🔖️Mutations
+@@ -197,5 +199,10 @@
+ /// 🏗️ Builder of the `set_slot_pins` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+ pub fn set_slot_pins(layout: String, pins: String) -> Wfc3dMutation {
+     crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::set_slot_pins::<Wfc3dMutation>(layout, pins)
++}
++
++/// 🏗️ Builder of the `set_slot_restrictions` leaf for this aggregate; the leaf builder stays generic over its aggregate.
++pub fn set_slot_restrictions(layout: String, tile_sets: String, slots: String) -> Wfc3dMutation {
++    crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::set_slot_restrictions::<Wfc3dMutation>(layout, tile_sets, slots)
+ }
+ //#endregion 🔖️ConcreteBuilders
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:08:11
+@@ -88,6 +88,7 @@
+         ),
+         ("🧷️set-slot-pins", "🧷️pins-the-whole-solution", fixture_base(), pins(&fixture_base(), [0, 1, 1])),
+         ("🧷️set-slot-pins", "🔀️releases-a-pin-and-keeps-the-rest", fixture_base_kept(), pins(&fixture_base_kept(), [u16::MAX - 1, 0, u16::MAX])),
++        ("🧱️set-slot-restrictions", "🧱️restricts-both-rooms", fixture_base(), rooms(&fixture_base())),
+     ]
+ }
+ 
+@@ -103,6 +104,14 @@
+     use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest};
+     set_slot_pins(slot_layout_digest(base), pack_slot_words(&words))
+ }
++
++/// 🧱️ The packed restriction of both rooms to the room tile over `base`'s own layout.
++fn rooms(base: &Wfc3dSnapshot) -> Wfc3dMutation {
++    use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest};
++    let room = base.tiles.iter().position(|tile| tile.id == "room").expect("room tile") as u16;
++    let words: Vec<u16> = base.slots.iter().map(|slot| if slot.id == "corridor" { u16::MAX } else { 0 }).collect();
++    crate::mutations::set_slot_restrictions(slot_layout_digest(base), crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::pack_tile_sets(&[vec![room]]), pack_slot_words(&words))
++}
+ //#endregion 🧸️Fixtures
+ 
+ //#region 🔖️Laws
+@@ -113,7 +122,7 @@
+     for kind in Wfc3dMutation::kinds() {
+         assert!(protocol::is_approved_verb(kind.verb), "verb '{}' must be in APPROVED_VERBS", kind.verb);
+     }
+-    assert_eq!(Wfc3dMutation::kinds().len(), 23);
++    assert_eq!(Wfc3dMutation::kinds().len(), 24);
+ }
+ 
+ #[test]
+@@ -123,7 +132,7 @@
+ }
+ 
+ /// ↩️ THE point-invertibility law: apply, then apply every step of `inverse()` (listed in undo order, so reversed), and the document is
+-/// byte-identical to what it was — for every one of the twenty-three kinds, including the two that
++/// byte-identical to what it was — for every one of the twenty-four kinds, including the two that
+ /// cascade.
+ #[test]
+ fn every_mutation_inverse_restores_its_own_base_exactly() {
+@@ -232,6 +241,8 @@
+         vector!("🧷️set-slot-pins/🧷️pins-the-whole-solution"),
+         vector!("🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest"),
+         vector!("🧷️set-slot-pins/⛔️refuses-a-changed-layout"),
++        vector!("🧱️set-slot-restrictions/🧱️restricts-both-rooms"),
++        vector!("🧱️set-slot-restrictions/⛔️refuses-a-changed-layout"),
+     ] {
+         let decode = |text: &str| semio_framework_pack_json::from_json_str::<Wfc3dSnapshot>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("snapshot decodes");
+         let base = decode(before);
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/↩️inverse/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/↩️inverse/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/↩️inverse/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/↩️inverse/🦀️.rs	2026-12-22 23:08:11
+@@ -0,0 +1,48 @@
++//! ↩️ Inverse for `SetSlotRestrictions` — the same mutation carrying the prior restriction of every slot that moves.
++
++use crate::schema::snapshot::Wfc3dSnapshot;
++use crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::set_slot_restrictions;
++use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest, unpack_slot_words};
++use std::collections::HashMap;
++
++/// 🧾️ The prior restrictions of the slots `held` accepts, as one operation; nothing when it accepts none.
++pub(crate) fn restoring<Op>(base: &Wfc3dSnapshot, held: impl Fn(usize) -> bool) -> Result<Option<Op>, semio_framework_value::ValueError>
++where
++    Op: From<crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::SetSlotRestrictions>,
++{
++    let refused = || semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "A slot restriction cannot be packed for this document.");
++    let index: HashMap<&str, u16> = base.tiles.iter().zip(0..u16::MAX).map(|(tile, index)| (tile.id.as_str(), index)).collect();
++    let mut palette: HashMap<&[String], u16> = HashMap::new();
++    let mut sets = Vec::new();
++    let mut words = vec![super::KEEP_RESTRICTION; base.slots.len()];
++    for (at, slot) in base.slots.iter().enumerate().filter(|(at, _)| held(*at)) {
++        words[at] = match palette.get(slot.restricted_tile_ids.as_slice()) {
++            Some(known) => *known,
++            None => {
++                let known = u16::try_from(sets.len()).ok().filter(|known| *known != super::KEEP_RESTRICTION).ok_or_else(refused)?;
++                sets.push(slot.restricted_tile_ids.iter().map(|id| index.get(id.as_str()).copied().ok_or_else(refused)).collect::<Result<Vec<u16>, _>>()?);
++                palette.insert(slot.restricted_tile_ids.as_slice(), known);
++                known
++            }
++        };
++    }
++    Ok((!sets.is_empty()).then(|| set_slot_restrictions(slot_layout_digest(base), super::pack_tile_sets(&sets), pack_slot_words(&words))))
++}
++
++pub fn inverse<Op>(payload: &super::SetSlotRestrictions, base: &Wfc3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
++where
++    Op: From<crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::SetSlotRestrictions>,
++{
++    let (Some(words), Some(sets)) = (unpack_slot_words(&payload.slots, base.slots.len()).filter(|_| payload.layout == slot_layout_digest(base)), super::unpack_tile_sets(&payload.tile_sets)) else {
++        return Ok(Vec::new());
++    };
++    let mut listed = Vec::with_capacity(sets.len());
++    for set in &sets {
++        let Some(ids) = set.iter().map(|index| base.tiles.get(usize::from(*index)).map(|tile| tile.id.clone())).collect::<Option<Vec<_>>>() else {
++            return Ok(Vec::new());
++        };
++        listed.push(crate::standards::v1::subsets::any::schema::mutations::restrict_slot::canonical_tile_ids(ids));
++    }
++    let moves: Vec<bool> = base.slots.iter().zip(&words).map(|(slot, word)| listed.get(usize::from(*word)).is_some_and(|tile_ids| &slot.restricted_tile_ids != tile_ids)).collect();
++    Ok(restoring(base, |at| moves[at])?.into_iter().collect())
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🔣️.json	2026-12-22 23:08:11
+@@ -0,0 +1,23 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions",
++  "semanticKind": "set-slot-restrictions",
++  "displayName": "Set Slot Restrictions",
++  "emoji": "🧱️",
++  "aggregateVariant": "SetSlotRestrictions",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": null,
++  "binaryTag": 23,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "detect",
++  "outcomeClasses": [
++    "applied",
++    "no-op",
++    "rejected"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "json-schema"
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🔺️diff/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🔺️diff/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🔺️diff/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🔺️diff/🦀️.rs	2026-12-22 23:08:11
+@@ -0,0 +1,39 @@
++//! 🔺️ Sparse diff builder for `SetSlotRestrictions` — one patch per slot whose restriction really moves. Words packed
++//! for another slot or tile list are refused whole.
++
++use crate::diff::{Wfc3dDiff, Wfc3dSlotPatch, Wfc3dSlotsDelta, Wfc3dSlotsModification};
++use crate::schema::snapshot::Wfc3dSnapshot;
++use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{slot_layout_digest, unpack_slot_words};
++
++pub fn diff(payload: &super::SetSlotRestrictions, base: &Wfc3dSnapshot) -> protocol::MutationOutcome<Wfc3dDiff> {
++    let invariant = |reason: &str| protocol::MutationOutcome::error("mutation.invariant", reason.to_string(), Vec::<String>::new());
++    if payload.layout != slot_layout_digest(base) {
++        return protocol::MutationOutcome::error("mutation.target-missing", "The slots or tiles changed after these restrictions were packed.".to_string(), Vec::<String>::new());
++    }
++    let (Some(words), Some(sets)) = (unpack_slot_words(&payload.slots, base.slots.len()), super::unpack_tile_sets(&payload.tile_sets)) else {
++        return invariant("The restrictions do not hold one word per slot and whole tile sets.");
++    };
++    let mut listed = Vec::with_capacity(sets.len());
++    for set in &sets {
++        let Some(ids) = set.iter().map(|index| base.tiles.get(usize::from(*index)).map(|tile| tile.id.clone())).collect::<Option<Vec<_>>>() else {
++            return invariant("The restrictions name a tile the document does not have.");
++        };
++        listed.push(crate::standards::v1::subsets::any::schema::mutations::restrict_slot::canonical_tile_ids(ids));
++    }
++    let mut modified = Vec::new();
++    for (slot, word) in base.slots.iter().zip(words) {
++        if word == super::KEEP_RESTRICTION {
++            continue;
++        }
++        let Some(tile_ids) = listed.get(usize::from(word)) else {
++            return invariant("The restrictions name a tile set the operation does not carry.");
++        };
++        if &slot.restricted_tile_ids != tile_ids {
++            modified.push(Wfc3dSlotsModification { id: slot.id.clone(), patch: Wfc3dSlotPatch { restricted_tile_ids: Some(tile_ids.clone()), ..Default::default() } });
++        }
++    }
++    if modified.is_empty() {
++        return protocol::MutationOutcome::empty().warning("mutation.no-op", "Every named slot already has that restriction.".to_string());
++    }
++    protocol::MutationOutcome::new(Wfc3dDiff { slots: Wfc3dSlotsDelta { modified, ..Default::default() }, ..Default::default() })
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🦀️.rs	2026-12-22 23:08:11
+@@ -0,0 +1,97 @@
++//! 🧱️ `wfc3d` mutation — `SetSlotRestrictions`: sets the restriction of any number of slots in one row, packed, so a
++//! multi-slot restriction is one undo step for every document the schema allows. It is its own exact undo.
++
++use crate::diff::Wfc3dDiff;
++use crate::schema::snapshot::Wfc3dSnapshot;
++use protocol::{MutationKind, SemanticDescriptor};
++use semio_framework_value_derive::{FromValue, ToValue};
++use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, unpack_slot_words};
++
++//#region 🔖️SetSlotRestrictions
++/// 🤚️ The word of a slot whose restriction stays as it is.
++pub const KEEP_RESTRICTION: u16 = u16::MAX;
++/// 🍃️ The most slot changes a multi-slot edit writes as single-slot operations: each of those costs one pass over the document.
++pub const WFC_3D_SLOT_EDIT_LEAVES: usize = 16;
++
++/// 🧱️ `slots` holds one word per slot of the layout named by `layout`: an index into the sets or [`KEEP_RESTRICTION`].
++/// `tile_sets` holds every set as its length followed by its tile indices; an empty set lifts the restriction.
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++#[mutation_leaf(contract = ::protocol)]
++pub struct SetSlotRestrictions {
++    pub layout: String,
++    pub tile_sets: String,
++    pub slots: String,
++}
++
++/// 🏗️ Builder — wraps the payload in its dispatch variant.
++pub fn set_slot_restrictions<Op>(layout: String, tile_sets: String, slots: String) -> Op
++where
++    Op: From<crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::SetSlotRestrictions>,
++{
++    Op::from(SetSlotRestrictions { layout, tile_sets, slots })
++}
++
++/// 🗜️ The packed form of a list of tile index sets.
++pub fn pack_tile_sets(sets: &[Vec<u16>]) -> String {
++    pack_slot_words(&sets.iter().flat_map(|set| std::iter::once(set.len() as u16).chain(set.iter().copied())).collect::<Vec<_>>())
++}
++
++/// 🔢️ The words of a packed string of any length.
++pub fn packed_words(packed: &str) -> Option<Vec<u16>> {
++    unpack_slot_words(packed, packed.trim_end_matches('=').len() * 3 / 8)
++}
++
++/// 🔓️ The tile index sets of their packed form, else `None`.
++pub fn unpack_tile_sets(packed: &str) -> Option<Vec<Vec<u16>>> {
++    let words = packed_words(packed)?;
++    let mut sets = Vec::new();
++    let mut rest = words.as_slice();
++    while let Some((length, tail)) = rest.split_first() {
++        if tail.len() < usize::from(*length) {
++            return None;
++        }
++        let (set, next) = tail.split_at(usize::from(*length));
++        sets.push(set.to_vec());
++        rest = next;
++    }
++    Some(sets)
++}
++
++impl SetSlotRestrictions {
++    /// 🔢️ How many slots the payload changes.
++    pub fn changes(&self) -> usize {
++        packed_words(&self.slots).map_or(0, |words| words.into_iter().filter(|word| *word != KEEP_RESTRICTION).count())
++    }
++}
++
++impl<Op> MutationKind<Wfc3dSnapshot, Op> for SetSlotRestrictions
++where
++    Op: protocol::Mutation<Wfc3dSnapshot, Diff = Wfc3dDiff> + From<SetSlotRestrictions>,
++{
++    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "set", entity: "slot-restrictions", kind: "set-slot-restrictions", record: "SetSlotRestrictions" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        match self.changes() {
++            1 => semio_ui_locale::LocalizedLabel::native("Set 1 slot restriction", "1 Slot-Einschränkung setzen"),
++            count => semio_ui_locale::LocalizedLabel::native(&format!("Set {count} slot restrictions"), &format!("{count} Slot-Einschränkungen setzen")),
++        }
++    }
++    fn target(&self) -> Vec<String> {
++        Vec::new()
++    }
++}
++
++impl<Op> protocol::ColdMutationKind<Wfc3dSnapshot, Op> for SetSlotRestrictions
++where
++    Op: protocol::ColdMutation<Wfc3dSnapshot, ReferenceDiff = Wfc3dDiff> + From<SetSlotRestrictions>,
++{
++    fn diff(&self, base: &Wfc3dSnapshot) -> protocol::MutationOutcome<Wfc3dDiff> {
++        super::diff::diff(self, base)
++    }
++    fn inverse(&self, base: &Wfc3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++        super::inverse::inverse(self, base)
++    }
++}
++//#endregion 🔖️SetSlotRestrictions
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧪️tests/🧫️fixtures/📏️packed-sets.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧪️tests/🧫️fixtures/📏️packed-sets.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧪️tests/🧫️fixtures/📏️packed-sets.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧪️tests/🧫️fixtures/📏️packed-sets.json	2026-12-22 23:08:11
+@@ -0,0 +1,34 @@
++{
++  "slots": [
++    "a",
++    "bé",
++    "c"
++  ],
++  "tiles": [
++    "x",
++    "y"
++  ],
++  "layout": "b79d75596353905eba5955efc1e0624c38f22db390fbd8825d33f1ec48fb5b63",
++  "sets": [
++    [],
++    [
++      1
++    ],
++    [
++      0,
++      1
++    ]
++  ],
++  "packedSets": "AAABAAEAAgAAAAEA",
++  "words": [
++    2,
++    65535,
++    0
++  ],
++  "packed": "AgD//wAA",
++  "largeSlots": 65536,
++  "largeCharacters": 174764,
++  "largeSha256": "5355d0a66b3d1a686d4a5f04c1421ab69353a7319a906394a56f1fa3eef4c45a",
++  "largestOperationBytes": 258048,
++  "truncatedSets": "AgAAAA=="
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧪️tests/🧱️restrictions/🟦️.ts b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧪️tests/🧱️restrictions/🟦️.ts
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧪️tests/🧱️restrictions/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧪️tests/🧱️restrictions/🟦️.ts	2026-12-22 23:08:11
+@@ -0,0 +1,38 @@
++/** 🔮️ Independent oracle of the packed tile sets and slot words, on node's own Buffer and SHA-256. */
++import { describe, expect, test } from "bun:test";
++import { createHash } from "node:crypto";
++import { readFileSync } from "node:fs";
++
++const law = JSON.parse(readFileSync(new URL("../🧫️fixtures/📏️packed-sets.json", import.meta.url), "utf8"));
++const pack = (words: readonly number[]): string => {
++  const bytes = Buffer.alloc(words.length * 2);
++  words.forEach((word, index) => bytes.writeUInt16LE(word, index * 2));
++  return bytes.toString("base64");
++};
++const sets = (packed: string): number[][] | null => {
++  const bytes = Buffer.from(packed, "base64");
++  const listed: number[][] = [];
++  for (let at = 0; at < bytes.length; ) {
++    const length = bytes.readUInt16LE(at);
++    at += 2;
++    if (at + length * 2 > bytes.length) return null;
++    listed.push(Array.from({ length }, (_, index) => bytes.readUInt16LE(at + index * 2)));
++    at += length * 2;
++  }
++  return listed;
++};
++
++describe("wfc3d set-slot-restrictions", () => {
++  test("packs every set after its length", () => {
++    expect(pack((law.sets as number[][]).flatMap((set) => [set.length, ...set]))).toBe(law.packedSets);
++    expect(sets(law.packedSets)).toEqual(law.sets);
++    expect(sets(law.truncatedSets)).toBeNull();
++  });
++
++  test("keeps the largest document in one operation", () => {
++    const words = pack(Array.from({ length: law.largeSlots }, () => 0));
++    expect(words.length).toBe(law.largeCharacters);
++    expect(createHash("sha256").update(words).digest("hex")).toBe(law.largeSha256);
++    expect(words.length + law.layout.length + pack([1, 1]).length).toBeLessThan(law.largestOperationBytes);
++  });
++});
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧪️tests/🧱️restrictions/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧪️tests/🧱️restrictions/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧪️tests/🧱️restrictions/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧪️tests/🧱️restrictions/🦀️.rs	2026-12-22 23:08:11
+@@ -0,0 +1,49 @@
++use super::{pack_tile_sets, unpack_tile_sets};
++use crate::mutations::{set_slot_restrictions, Wfc3dMutation};
++use crate::schema::snapshot::Wfc3dSnapshot;
++use protocol::{ColdMutation, OpBinary};
++use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest};
++
++fn law() -> serde_json::Value {
++    serde_json::from_str(include_str!("../🧫️fixtures/📏️packed-sets.json")).expect("packed set law")
++}
++
++#[test]
++fn packed_tile_sets_match_the_law() {
++    let law = law();
++    let sets: Vec<Vec<u16>> = serde_json::from_value(law["sets"].clone()).expect("sets");
++    assert_eq!(pack_tile_sets(&sets), law["packedSets"].as_str().unwrap());
++    assert_eq!(unpack_tile_sets(law["packedSets"].as_str().unwrap()), Some(sets));
++    assert_eq!(unpack_tile_sets(law["truncatedSets"].as_str().unwrap()), None);
++}
++
++#[test]
++fn the_largest_document_is_restricted_by_one_operation_and_restored_by_one() {
++    let law = law();
++    let mut base: Wfc3dSnapshot = crate::examples::two_room_corridor::snapshot();
++    let slot = base.slots[0].clone();
++    let tile = base.tiles[0].id.clone();
++    let count = law["largeSlots"].as_u64().unwrap() as usize;
++    base.slots = (0..count).map(|index| crate::schema::snapshot::Slot3d { id: format!("slot-{index:05}"), pinned_tile_id: None, restricted_tile_ids: if index % 3 == 0 { vec![tile.clone()] } else { Vec::new() }, ..slot.clone() }).collect();
++    let operation: Wfc3dMutation = set_slot_restrictions(slot_layout_digest(&base), pack_tile_sets(&[vec![1]]), pack_slot_words(&vec![0; count]));
++    assert!(operation.encode_op().expect("encodes").len() <= law["largestOperationBytes"].as_u64().unwrap() as usize);
++    let inverse = <Wfc3dMutation as ColdMutation<Wfc3dSnapshot>>::inverse(&operation, &base).expect("inverse");
++    assert_eq!(inverse.len(), 1);
++    let restricted = vcs::apply_mutation(&base, &operation).expect("applies").0;
++    assert!(restricted.slots.iter().all(|slot| slot.restricted_tile_ids.len() == 1));
++    assert_eq!(vcs::apply_mutation(&restricted, &inverse[0]).expect("undoes").0, base);
++}
++
++#[test]
++fn deleting_a_tile_the_largest_document_uses_everywhere_stays_one_small_undo_step() {
++    let mut base: Wfc3dSnapshot = crate::examples::two_room_corridor::snapshot();
++    let slot = base.slots[0].clone();
++    let tile = base.tiles[0].id.clone();
++    base.slots = (0..65536).map(|index| crate::schema::snapshot::Slot3d { id: format!("slot-{index:05}"), pinned_tile_id: Some(tile.clone()), restricted_tile_ids: vec![tile.clone()], ..slot.clone() }).collect();
++    let operation: Wfc3dMutation = crate::mutations::delete_tile(tile);
++    let inverse = <Wfc3dMutation as ColdMutation<Wfc3dSnapshot>>::inverse(&operation, &base).expect("inverse");
++    assert!(inverse.len() <= 3 + base.rules.len());
++    let deleted = vcs::apply_mutation(&base, &operation).expect("applies").0;
++    let restored = inverse.iter().rev().fold(deleted, |current, step| vcs::apply_mutation(&current, step).expect("undoes").0);
++    assert_eq!(restored, base);
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️set-slot-restrictions/🧬️schema/🔣️.json	2026-12-22 23:08:11
+@@ -0,0 +1,62 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/mutation/set-slot-restrictions/schema.json",
++  "title": "SetSlotRestrictions",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "layout",
++    "tileSets",
++    "slots"
++  ],
++  "properties": {
++    "layout": {
++      "type": "string",
++      "pattern": "^[0-9a-f]{64}$",
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Slot and tile layout",
++          "de": "Slot- und Kachelanordnung"
++        },
++        "group": "record",
++        "order": 10
++      }
++    },
++    "tileSets": {
++      "type": "string",
++      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Tile sets",
++          "de": "Kachelmengen"
++        },
++        "description": {
++          "en": "Little-endian 16-bit words: every set as its length followed by its tile indices; an empty set lifts the restriction.",
++          "de": "16-Bit-Wörter (Little Endian): jede Menge als Länge, gefolgt von ihren Kachelindizes; eine leere Menge hebt die Einschränkung auf."
++        },
++        "group": "record",
++        "order": 20
++      }
++    },
++    "slots": {
++      "type": "string",
++      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
++      "maxLength": 174764,
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Slot restrictions",
++          "de": "Slot-Einschränkungen"
++        },
++        "description": {
++          "en": "One little-endian 16-bit word per slot in document order: a set index, 0xFFFF to leave.",
++          "de": "Ein 16-Bit-Wort (Little Endian) je Slot in Dokumentreihenfolge: ein Mengenindex, 0xFFFF zum Belassen."
++        },
++        "group": "record",
++        "order": 30
++      }
++    }
++  }
++}

@@ -78,12 +78,30 @@ export interface StrokeStyle {
   cap: import("../🖊️stroke/🟦️.ts").StrokeCap;
   join: import("../🖊️stroke/🟦️.ts").StrokeJoin;
   dash?: number[];
+  miterLimit?: number;
+  dashOffset?: number;
+  align?: import("../🖊️stroke/🟦️.ts").StrokeAlignment;
+  startArrow?: import("../🖊️stroke/🟦️.ts").StrokeArrowhead;
+  endArrow?: import("../🖊️stroke/🟦️.ts").StrokeArrowhead;
+  paint?: import("../🟦️.ts").DrawingFill;
 }
 
 /** ♻️ Mirrors Rust `ReplaceLayerStroke` (`🖊️replace-layer-stroke/🦠️mutation/🦀️.rs`). */
 export interface ReplaceLayerStroke {
   layerId: string;
   stroke?: StrokeStyle;
+}
+
+/** ✨️ Mirrors Rust `ReplaceLayerCompositing` (`✨️replace-layer-compositing/🦠️mutation/🦀️.rs`). */
+export interface ReplaceLayerCompositing {
+  layerId: string;
+  compositing?: import("../✨️compositing/🟦️.ts").DrawingCompositing;
+}
+
+/** 🧵️ Mirrors Rust `ReplaceTextPath` (`🧵️replace-text-path/🦠️mutation/🦀️.rs`). */
+export interface ReplaceTextPath {
+  layerId: string;
+  path?: import("../📝️text/🧵️path/🟦️.ts").DrawingTextPath;
 }
 
 /** 🔀 Mirrors Rust `SetLayerBooleanOperation` (`🔀set-layer-boolean/🦠️mutation/🦀️.rs`). */
@@ -127,6 +145,8 @@ export type DrawingMutation =
   | ({ mutation: "updateLayerTransform" } & UpdateLayerTransform)
   | ({ mutation: "replaceLayerFill" } & ReplaceLayerFill)
   | ({ mutation: "replaceLayerStroke" } & ReplaceLayerStroke)
+  | ({ mutation: "replaceLayerCompositing" } & ReplaceLayerCompositing)
+  | ({ mutation: "replaceTextPath" } & ReplaceTextPath)
   | ({ mutation: "setLayerBooleanOperation" } & SetLayerBooleanOperation)
   | ({ mutation: "updateLayerTraceParams" } & UpdateLayerTraceParams)
   | ({ mutation: "createLayer" } & CreateLayer)

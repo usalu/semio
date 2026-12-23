@@ -4,7 +4,7 @@
   "title": "WFC Bitmap Fill Tick Payload",
   "type": "object",
   "additionalProperties": false,
-  "required": ["pixels", "decided", "width", "height", "contradiction", "done", "trace"],
+  "required": ["pixels", "decided", "width", "height", "contradiction", "done", "trace", "counts", "blend", "active", "wave", "conflict", "backtrack"],
   "properties": {
     "pixels": {
       "type": "string",
@@ -31,6 +31,23 @@
           "discarded": { "type": "boolean" }
         }
       }
-    }
+    },
+    "counts": {
+      "type": "string",
+      "description": "Base64 row-major bytes: how many palette colours each pixel can still take. Empty when the output is too large to report."
+    },
+    "blend": {
+      "type": "string",
+      "description": "Base64 row-major RGB triples: the share-weighted blend of each pixel's remaining colours."
+    },
+    "active": { "type": ["integer", "null"], "minimum": 0, "description": "The pixel the search is deciding." },
+    "wave": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Pixels the propagation wave started from." },
+    "conflict": { "type": ["integer", "null"], "minimum": 0, "description": "The pixel that ran out of candidates." },
+    "backtrack": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Pixels restored by the last backtrack." },
+    "cells": { "type": "string", "description": "Base64 ten-byte records of the pixels a tick changed: index (u32 LE), decided, colour, candidate count, blend RGB." },
+    "revision": { "type": "integer", "minimum": 1, "description": "The tick this message belongs to; absent on a full view." },
+    "base": { "type": "integer", "minimum": 0, "description": "The revision the records change; 0 starts from an untouched board." },
+    "part": { "type": "integer", "minimum": 0 },
+    "parts": { "type": "integer", "minimum": 0, "description": "0 means the message is whole." }
   }
 }

@@ -2,6 +2,7 @@
   "schema": "spatial.modelDefinition",
   "id": "aec.building.concrete",
   "version": "1.0.0",
+  "presentedBy": "aec.building",
   "label": {
     "native": { "en": "Building Concrete", "de": "Betongebäude" },
     "reuse": { "en": "Building Concrete", "de": "Betongebäude" }

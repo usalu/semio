@@ -62,6 +62,25 @@ impl Patch<Workset> for WorksetPatch {
     fn is_empty(&self) -> bool { self == &Self::default() }
 }
 
+/// 🩹️ Sparse authored Group fields.
+#[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+#[value(default)]
+pub struct GroupPatch {
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub members: Option<Vec<String>>,
+}
+
+impl Patch<Group> for GroupPatch {
+    fn write(&self, base: &Group) -> Group { Group { name: take(&self.name, &base.name), members: take(&self.members, &base.members) } }
+    fn restoring(&self, base: &Group) -> Self { Self { name: restore(&self.name, &base.name), members: restore(&self.members, &base.members) } }
+    fn minimal(&self, base: &Group) -> Self { Self { name: changed(&self.name, &base.name), members: changed(&self.members, &base.members) } }
+    fn merge(&mut self, later: Self) { merge_slot(&mut self.name, later.name); merge_slot(&mut self.members, later.members); }
+    fn touched(&self) -> Vec<String> { let mut fields = Vec::new(); if self.name.is_some() { fields.push("name".into()); } if self.members.is_some() { fields.push("members".into()); } fields }
+    fn is_empty(&self) -> bool { self == &Self::default() }
+}
+
 /// 🩹️ Sparse authored ElementMembership fields.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue)]
 #[value(default)]

@@ -353,6 +353,10 @@ pub use pending_raster::*;
 mod scene_camera_dispatch;
 pub use scene_camera_dispatch::*;
 
+#[path = "🔤️text-field/🦀️.rs"]
+mod text_field;
+pub use text_field::*;
+
 #[path = "📥️lifted/🏠️os-host/🦀️.rs"]
 mod component_surface_close;
 pub use component_surface_close::*;

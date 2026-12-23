@@ -1,0 +1,48 @@
+{
+  "advance": 10,
+  "fontSize": 20,
+  "lineHeight": 1.5,
+  "toolKeys": ["b", "e", "t", "u", "x", "d", "o", "[", "]", " "],
+  "layouts": [
+    {
+      "value": "ab c\nd🙂",
+      "align": "start",
+      "lines": [
+        { "text": "ab c", "top": 0, "stops": [[0, 0], [1, 10], [2, 20], [3, 30], [4, 40]] },
+        { "text": "d🙂", "top": 30, "stops": [[5, 0], [6, 10], [8, 20]] }
+      ]
+    },
+    {
+      "value": "abcd",
+      "align": "center",
+      "lines": [{ "text": "abcd", "top": 0, "stops": [[0, -20], [1, -10], [2, 0], [3, 10], [4, 20]] }]
+    },
+    {
+      "value": "ab cd ef",
+      "align": "end",
+      "width": 50,
+      "lines": [
+        { "text": "ab cd ", "top": 0, "stops": [[0, 0], [1, 10], [2, 20], [3, 30], [4, 40], [5, 50], [6, 60]] },
+        { "text": "ef", "top": 30, "stops": [[6, 30], [7, 40], [8, 50]] }
+      ]
+    },
+    {
+      "value": "abcdefg",
+      "align": "start",
+      "width": 30,
+      "lines": [
+        { "text": "abc", "top": 0, "stops": [[0, 0], [1, 10], [2, 20], [3, 30]] },
+        { "text": "def", "top": 30, "stops": [[3, 0], [4, 10], [5, 20], [6, 30]] },
+        { "text": "g", "top": 60, "stops": [[6, 0], [7, 10]] }
+      ]
+    },
+    {
+      "value": "ab\n",
+      "align": "start",
+      "lines": [
+        { "text": "ab", "top": 0, "stops": [[0, 0], [1, 10], [2, 20]] },
+        { "text": "", "top": 30, "stops": [[3, 0]] }
+      ]
+    }
+  ]
+}

@@ -88,7 +88,7 @@
         "role": "value",
         "label": {
           "en": "Pinned cell",
-          "de": "Fixierte Zelle"
+          "de": "Angeheftete Zelle"
         },
         "group": "record",
         "order": 10

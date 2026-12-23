@@ -147,6 +147,26 @@ pub mod standards {
                             pub mod inverse;
                         }
                         #[path = "."]
+                        pub mod set_cell_pins {
+                            #[path = "../../../🧳️set-cell-pins/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../🧳️set-cell-pins/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../🧳️set-cell-pins/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod replace_content {
+                            #[path = "../../../🔁️replace-content/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../🔁️replace-content/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../🔁️replace-content/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod change_rule {
                             #[path = "../../../🔀️change-rule/🦀️.rs"]
                             mod component;

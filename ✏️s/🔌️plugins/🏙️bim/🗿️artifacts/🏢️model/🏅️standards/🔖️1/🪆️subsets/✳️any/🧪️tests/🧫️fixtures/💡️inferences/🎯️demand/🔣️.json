@@ -1,0 +1,32 @@
+{
+  "edit": { "wall": "w-g-cross", "shift": [0.0, 0.05], "neighbours": ["w-g-west", "w-g-east-2", "w-g-spine", "w-g-wc"], "reach": ["w-g-bay", "w-g-cross", "w-g-east-2", "w-g-north", "w-g-south", "w-g-spine", "w-g-wc", "w-g-west"] },
+  "plan": {
+    "view": "v-plan-st-ground",
+    "kinds": ["wall-layout", "curtain-layout", "opening-frame", "option-scope"],
+    "requires": {
+      "band": [], "cut": [], "storey": [], "family": [],
+      "surface": ["storey"],
+      "wall-layout": ["storey", "band", "surface"],
+      "curtain-layout": ["storey"],
+      "host": ["storey", "wall-layout", "curtain-layout"],
+      "opening-frame": ["host", "cut"],
+      "stair-run": ["storey"],
+      "ramp-run": ["storey"],
+      "room": ["storey", "wall-layout"],
+      "annotation": ["wall-layout"],
+      "component": ["storey", "family", "wall-layout"],
+      "mep": ["storey"],
+      "plan": ["storey", "wall-layout", "curtain-layout", "opening-frame", "stair-run", "ramp-run", "room", "annotation", "component", "mep"],
+      "view": ["plan"]
+    },
+    "untouched": ["solid", "quantity", "totals", "schedule", "zone", "scheme", "diagnostics", "diagnostic-index", "sheet", "probe", "clash-set", "rule", "envelope", "energy-totals", "structural-analysis"]
+  },
+  "guard": {
+    "wall": "w-south",
+    "offset": 0.1,
+    "turns": 1000,
+    "schedule": "wall",
+    "typed": "Typed while checking",
+    "heavy": ["structural-analysis", "diagnostics", "diagnostic-index", "sheet", "clash-set", "rule", "envelope", "energy-totals", "mep", "mep-clash"]
+  }
+}

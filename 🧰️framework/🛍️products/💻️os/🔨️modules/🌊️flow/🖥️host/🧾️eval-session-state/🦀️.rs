@@ -45,6 +45,35 @@ pub use semio_os_flow_host_source::window_latch::FlowEvalWindowTickLatch;
 /// must cost nothing to retire, and a window id is the caller's string, never the session's.
 pub fn flow_eval_window_key(window_id:&str)->u64{semio_os_flow_host_source::window_key::FlowEvalWindowKey::cold(window_id).fingerprint()}
 
+/// 📄️ Which instance of a level is shown and what there is to step through: `item` of `items`, `round` of `rounds`, whether a repeat asks for `more` rounds, and how
+/// many asked instances are `ready`.
+#[derive(Clone, Copy, Default)]
+pub(super) struct FlowLevelPage {
+    pub(super) item: usize,
+    pub(super) items: usize,
+    pub(super) round: usize,
+    pub(super) rounds: usize,
+    pub(super) more: bool,
+    pub(super) ready: usize,
+}
+
+/// 🚶️ The cluster level one window asks for and how far its instances are walked: the request, the cluster body and input it started from, the cursor and the rows
+/// published so far.
+pub(super) struct FlowLevelWalk {
+    pub(super) picks: Vec<(String, usize, usize)>,
+    pub(super) count: usize,
+    pub(super) origin: Option<(Tree, Dictionary)>,
+    pub(super) depth: usize,
+    pub(super) input: Option<Dictionary>,
+    pub(super) carry: Option<Dictionary>,
+    pub(super) row: usize,
+    pub(super) rows: Vec<(String, semio_framework_pack_json::Value)>,
+    pub(super) page: FlowLevelPage,
+    pub(super) done: usize,
+    pub(super) total: usize,
+    pub(super) finished: bool,
+}
+
 /// 🧵️ In-process evaluation session: neural cache, incremental baseline, eval output, and status — one per app instance, never serialized.
 #[doc(hidden)]
 pub struct FlowEvalSessionState {
@@ -90,6 +119,10 @@ pub struct FlowEvalSessionState {
     pub extension_evaluate_fault: Option<ExtensionEvaluateFault>,
     /// 🛑 An explicit cancellation stays visible until the next preview tick begins.
     pub preview_cancelled: bool,
+    /// ⏹️ The graph whose evaluation a person cancelled; no tick runs until it is resumed or the graph changes.
+    pub(super) halted_evaluation: Option<u64>,
+    /// 🚶️ The walk through the cluster level a window has open; `None` at the top level.
+    pub(super) level_walk: Option<Box<FlowLevelWalk>>,
     /// ⏱️ In-flight operator evaluation progress, keyed by the extension's node hash.
     pub eval_progress_by_hash: HistoryFoldIndex<u64, PreviewEvalProgress>,
     /// 📏️ Fingerprint of the mesh packs the preview last published — lets tessellation land without
@@ -423,6 +456,7 @@ pub enum FlowSnapshotIntakeFailure<Original>{Original{failure:semio_framework_jo
 /// 🔒️ Evaluation ownership stays guarded until every collection, domain, cache, and byte frontier is empty.
 pub struct FlowEvalSession {
     pub(super) preview_cache_identity: u64,
+    pub(super) claimed: bool,
     pub state: std::mem::ManuallyDrop<FlowEvalSessionState>,
 }
 impl std::ops::Deref for FlowEvalSession {
@@ -443,8 +477,16 @@ impl Default for FlowEvalSession {
     }
 }
 
+impl FlowEvalSession {
+    /// 🪪️ The app instance this session belongs to, as the key of what only that instance may see.
+    pub fn instance_identity(&self) -> u64 {
+        self.preview_cache_identity
+    }
+}
+
 impl Drop for FlowEvalSession {
     fn drop(&mut self) {
+        semio_os_flow_operators::artifact_nodes::ephemeral::clear(self.preview_cache_identity);
         if !self.terminal_is_empty() {
             assert!(std::thread::panicking(), "FlowEvalSession must finish explicit close before drop");
             return;
@@ -459,6 +501,7 @@ impl Drop for FlowEvalSession {
 pub(super) const FLOW_EVAL_SESSION_COLD_CLOSE_STEPS: usize = 1_000_000;
 
 impl FlowSourceBaseline for FlowEvalSession {
+    fn instance(&self) -> u64 { self.preview_cache_identity }
     fn previous_snapshot(&self) -> Option<&SharedOwner<TreeSnapshot>> { self.previous_snapshot.as_ref() }
     fn previous_channels(&self) -> Option<&SharedOwner<EvalChannels>> { self.previous_channels.as_ref() }
     fn baseline_geometry_pending(&self) -> bool { self.baseline_geometry_pending }

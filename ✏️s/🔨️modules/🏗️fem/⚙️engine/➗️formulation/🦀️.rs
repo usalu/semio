@@ -182,6 +182,42 @@ pub fn d_matrix_plane_strain(e: f64, nu: f64) -> MatD {
 }
 // #endregion 🔖️DMatrix
 
+/// 🔟️ Ten-node tetrahedron shape functions and natural derivatives, node order `[n0, n1, n2, n3, n01, n12, n20, n03, n13, n23]` with `L0 = 1 − ξ − η − ζ`.
+pub fn shape_tet10(xi: f64, eta: f64, zeta: f64) -> ([f64; 10], [[f64; 3]; 10]) {
+    let l = [1.0 - xi - eta - zeta, xi, eta, zeta];
+    let dl = [[-1.0, -1.0, -1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    let edges = [[0, 1], [1, 2], [2, 0], [0, 3], [1, 3], [2, 3]];
+    let mut values = [0.0; 10];
+    let mut derivatives = [[0.0; 3]; 10];
+    for corner in 0..4 {
+        values[corner] = l[corner] * (2.0 * l[corner] - 1.0);
+        derivatives[corner] = dl[corner].map(|d| (4.0 * l[corner] - 1.0) * d);
+    }
+    for (slot, [a, b]) in edges.into_iter().enumerate() {
+        values[4 + slot] = 4.0 * l[a] * l[b];
+        derivatives[4 + slot] = std::array::from_fn(|axis| 4.0 * (dl[a][axis] * l[b] + l[a] * dl[b][axis]));
+    }
+    (values, derivatives)
+}
+
+/// 🔺️ Quadrature `(ξ, η, ζ, w)` of the unit tetrahedron (weights sum to `1/6`): `n = 4` is exact to degree 2, `n = 14` to degree 5 with positive weights. <https://doi.org/10.1002/nme.1620230507>
+pub fn gauss_tet(n: usize) -> Vec<(f64, f64, f64, f64)> {
+    let corner_orbit = |a: f64, weight: f64| {
+        let b = 1.0 - 3.0 * a;
+        [(a, a, a), (b, a, a), (a, b, a), (a, a, b)].map(|(x, y, z)| (x, y, z, weight / 6.0))
+    };
+    match n {
+        4 => corner_orbit(0.138_196_601_125_010_5, 0.25).to_vec(),
+        14 => {
+            let (b, weight) = (0.045_503_704_125_649_65, 0.042_546_020_777_081_47 / 6.0);
+            let c = 0.5 - b;
+            let edge_orbit = [(b, b, c), (b, c, b), (c, b, b), (b, c, c), (c, b, c), (c, c, b)].map(|(x, y, z)| (x, y, z, weight));
+            corner_orbit(0.092_735_250_310_891_23, 0.073_493_043_116_361_95).into_iter().chain(corner_orbit(0.310_885_919_263_300_6, 0.112_687_925_718_015_85)).chain(edge_orbit).collect()
+        }
+        _ => panic!("unsupported tetrahedron rule: {n}"),
+    }
+}
+
 // #region 🔖️Tests
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]

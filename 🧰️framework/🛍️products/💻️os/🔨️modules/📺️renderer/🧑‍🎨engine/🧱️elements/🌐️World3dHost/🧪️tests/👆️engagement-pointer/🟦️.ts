@@ -1,9 +1,13 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { OrthographicCamera } from "three";
+import Ajv from "ajv";
 import { afterEach, expect, it, vi } from "vitest";
+import schema from "../../🧬️schema/🧭️engagement/🔣️.json";
 import { useActiveUtilityState } from "../../👆️pointer-and-drop/🔶️active-utility/🟦️.ts";
 import gestures from "../🧫️fixtures/engagement-gesture.json";
 import fixture from "../🧫️fixtures/engagement-pointer-order.json";
+
+const pointerMessage = new Ajv().addSchema(schema).getSchema(`${schema.$id}#/$defs/pointer`)!;
 
 afterEach(() => {
   cleanup();
@@ -113,4 +117,82 @@ for (const row of gestures) it(row.id, async () => {
     });
   }
   expect(events).toEqual(row.events);
+});
+
+for (const row of [
+  { id: "a drag axis wins over the working plane and every pointer event carries its revision and the pixel size", axis: [1, 0, 0], positions: [[-0.5, 0, 0], [0.5, 0, 0], [0.5, 0, 0]] },
+  { id: "a pointer ray along the drag axis sends an empty position", axis: [0, 0, 1], positions: [[], [], []] },
+]) it(row.id, async () => {
+  const events: [string, number[], number, number][] = [];
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  camera.position.z = 2;
+  camera.updateMatrixWorld();
+  const record = (action: string, args: { position: number[]; revision: number; unitsPerPixel: number }) => {
+    expect(pointerMessage(args), JSON.stringify(args)).toBe(true);
+    events.push([action, args.position.map(value => Number(value.toFixed(6))), args.revision, Number(args.unitsPerPixel.toFixed(6))]);
+  };
+  const idle = () => false;
+  const pass = () => ({ kind: "single" });
+  const core = {
+    activeUtility: "cut",
+    interaction: { activeUtility: "cut" },
+    cameraRef: { current: camera },
+    cameraState: { position: [0, 0, 2], target: [0, 0, 0] },
+    hostRef: { current: { getBoundingClientRect: () => new DOMRect(0, 0, 100, 100) } },
+    node: { surfaceId: "cad/top" },
+    selection: { engagementSessionActive: true, engagementDrag: true, engagementPlane: { origin: [0, 0, 1], xAxis: [1, 0, 0], yAxis: [0, 1, 0] } },
+    engagementPreview: [{ kind: "pointer-axis", origin: [0, 0, 0], axis: row.axis, revision: 7 }],
+    marqueeStartRef: { current: null },
+    wasMarqueeDragRef: { current: false },
+    instancesRef: { current: [] },
+    meshesRef: { current: [] },
+    gestureRecognizer: { down: pass, move: pass },
+    beginHandleDrag: idle,
+    beginRelocateDrag: idle,
+    updateHandleDrag: idle,
+    updateRelocateDrag: idle,
+    publishWorldPresenceView: idle,
+    dispatch: record,
+    dispatchSettled: (action: string, args: Parameters<typeof record>[1]) => {
+      record(action, args);
+      return Promise.resolve();
+    },
+  };
+  vi.stubGlobal("requestAnimationFrame", () => 0);
+  const hook = renderHook(() => useActiveUtilityState({ core: core as unknown as Parameters<typeof useActiveUtilityState>[0]["core"] }));
+  const pointer = (clientX: number) => ({ pointerId: 1, type: "pointerup", currentTarget: {}, clientX, clientY: 50, button: 0 }) as unknown as Parameters<typeof hook.result.current.handlePointerMove>[0];
+  await act(async () => {
+    hook.result.current.handlePointerDown(pointer(25));
+    hook.result.current.handlePointerMove(pointer(75));
+    hook.result.current.releaseEngagement(pointer(75));
+  });
+  expect(events).toEqual(["worldPointerDown", "worldPointerMove", "worldPointerUp"].map((action, at) => [action, row.positions[at], 7, 0.02]));
+});
+
+it("a press a tool pick claims reaches no gesture", async () => {
+  const events: string[] = [];
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  camera.position.z = 2;
+  camera.updateMatrixWorld();
+  const pass = () => ({ kind: "single" });
+  const idle = () => false;
+  const core = {
+    activeUtility: "cut",
+    interaction: { activeUtility: "cut" },
+    cameraRef: { current: camera },
+    cameraState: { position: [0, 0, 2], target: [0, 0, 0] },
+    hostRef: { current: { getBoundingClientRect: () => new DOMRect(0, 0, 100, 100) } },
+    node: { surfaceId: "cad/top" },
+    selection: { engagementSessionActive: true },
+    wasMarqueeDragRef: { current: true },
+    instancesRef: { current: [] },
+    meshesRef: { current: [] },
+    gestureRecognizer: { down: pass, move: pass },
+    beginHandleDrag: idle,
+    dispatch: (action: string) => events.push(action),
+    dispatchSettled: () => Promise.resolve(),
+  };
+  const hook = renderHook(() => useActiveUtilityState({ core: core as unknown as Parameters<typeof useActiveUtilityState>[0]["core"] }));
+  await act(async () => hook.result.current.handlePointerDown({ pointerId: 1, currentTarget: {}, clientX: 50, clientY: 50, button: 0 } as unknown as Parameters<typeof hook.result.current.handlePointerDown>[0], () => true));
+  expect(events).toEqual([]);
 });

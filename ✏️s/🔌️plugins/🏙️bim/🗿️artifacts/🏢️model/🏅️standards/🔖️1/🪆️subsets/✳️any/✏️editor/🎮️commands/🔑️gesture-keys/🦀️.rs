@@ -4,7 +4,7 @@
 //! selection. Mirror (Space) with no gesture to take it flips the selected doors and windows, as `flipOpenings` does.
 
 use crate::editor::bim::gestures::{run_key, shown_selection};
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::flip_openings::{flipped, handle as flip, FlipOpenings};
+use semio_s_artifact_bim_model_commands::editor::bim::commands::flip_openings::{flipped, handle as flip, FlipOpenings};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;

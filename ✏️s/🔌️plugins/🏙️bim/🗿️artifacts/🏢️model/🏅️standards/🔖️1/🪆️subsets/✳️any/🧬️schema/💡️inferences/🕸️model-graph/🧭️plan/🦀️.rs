@@ -534,6 +534,7 @@ fn view_steps(snapshot: &ModelSnapshot, steps: &[InferenceStep<ModelNode>], on_s
         .iter()
         .filter(|(_, view)| snapshot.buildings.contains_key(&view.building))
         .map(|(id, view)| {
+            let view = &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view);
             let parents = match view.kind {
                 ViewKind::Plan | ViewKind::CeilingPlan => view.storey.as_ref().filter(|storey| on_storey(storey)).and_then(|storey| planned.get(storey)).map(|parents| (*parents).clone()).unwrap_or_default(),
                 ViewKind::Section | ViewKind::Elevation => snapshot

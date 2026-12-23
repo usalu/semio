@@ -6,7 +6,7 @@ use crate::schema::mutations::{
     change_tile_weight::ChangeTileWeight, change_edge::ChangeEdge, change_rule::ChangeRule, change_tile_label::ChangeTileLabel, connect_slots::ConnectSlots, create_rule::CreateRule,
     create_slot::CreateSlot, create_tile::CreateTile, delete_rule::DeleteRule, delete_slot::DeleteSlot,
     delete_tile::DeleteTile, disconnect_slots::DisconnectSlots, drag_slots::DragSlots,
-    move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot, restrict_slot::RestrictSlot,
+    move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot, set_slot_pins::SetSlotPins, set_slot_restrictions::SetSlotRestrictions, replace_content::{ReplaceContent, Wfc3dContent}, restrict_slot::RestrictSlot,
     set_slot_positions::{SetSlotPositions, Wfc3dSlotPosition}, unpin_slot::UnpinSlot,
 };
 use crate::schema::snapshot::{Tile, TileMedia3d, Wfc3dHeuristic, Wfc3dRestartKind, Wfc3dSolver};
@@ -38,9 +38,9 @@ impl NativeReceive<DslValue> for WireMedia {
     fn receiver() -> Self::Receiver { Self::Receiver::new() }
 }
 
-pub struct MediaOrigin;
+pub struct ValueOrigin;
 
-impl NativeSourceOrigin<DslValue> for MediaOrigin {
+impl NativeSourceOrigin<DslValue> for ValueOrigin {
     const RECORD_FIELD: Option<u16> = None;
 
     fn check(field: &Option<FieldValue>) -> Result<(), ValueError> {
@@ -55,7 +55,7 @@ impl NativeSourceOrigin<DslValue> for MediaOrigin {
 }
 
 impl DslOwnedReceivingField for WireMedia {
-    type Cursor = NativeSourceReceiving<DslValue, Self, MediaOrigin>;
+    type Cursor = NativeSourceReceiving<DslValue, Self, ValueOrigin>;
     fn receiving_cursor() -> Self::Cursor { Self::Cursor::default() }
 }
 
@@ -71,6 +71,38 @@ impl DslField for WireMedia {
     fn from_value(field: &FieldValue) -> Result<Self, String> {
         let FieldValue::Value(value) = field else { return Err("expected WFC 3D media".into()); };
         Option::<TileMedia3d>::from_value(value.clone()).map(Self).map_err(ValueError::into_message)
+    }
+}
+
+#[derive(RetireOwned)]
+pub struct WireContent(Option<Wfc3dContent>);
+
+impl NativeReceiveMap<Option<Wfc3dContent>> for WireContent {
+    fn from_native(media: Option<Wfc3dContent>) -> Self { Self(media) }
+}
+
+impl NativeReceive<DslValue> for WireContent {
+    type Receiver = NativeMappedReceiver<DslValue, Option<Wfc3dContent>, Self>;
+    fn receiver() -> Self::Receiver { Self::Receiver::new() }
+}
+
+impl DslOwnedReceivingField for WireContent {
+    type Cursor = NativeSourceReceiving<DslValue, Self, ValueOrigin>;
+    fn receiving_cursor() -> Self::Cursor { Self::Cursor::default() }
+}
+
+impl BorrowedDslField for WireContent {
+    const SHAPE: BorrowedShape = BorrowedShape::Value;
+}
+
+impl DslField for WireContent {
+    fn shape() -> Shape { Shape::Value }
+
+    fn to_value(&self) -> FieldValue { FieldValue::Value(self.0.to_value()) }
+
+    fn from_value(field: &FieldValue) -> Result<Self, String> {
+        let FieldValue::Value(value) = field else { return Err("expected WFC 3D document content".into()); };
+        Option::<Wfc3dContent>::from_value(value.clone()).map(Self).map_err(ValueError::into_message)
     }
 }
 
@@ -106,6 +138,9 @@ pub enum WireOperation {
     ChangeEdge { id: String, from_slot_id: String, to_slot_id: String, relation: String },
     ChangeSolver { heuristic: Wfc3dHeuristic, max_backtracks: Option<u64>, restart_kind: Wfc3dRestartKind, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
     RestrictSlot { id: String, tile_ids: Option<Vec<String>> },
+    SetSlotPins { layout: String, pins: String },
+    SetSlotRestrictions { layout: String, tile_sets: String, slots: String },
+    ReplaceContent { content: WireContent },
 }
 
 impl OpBinary for WireOperation {
@@ -125,6 +160,9 @@ fn move_operation(operation: WireOperation) -> Wfc3dMutation {
         WireOperation::CreateSlot { index, slot } => Wfc3dMutation::CreateSlot(CreateSlot { index, slot: slot_from_dsl(slot) }),
         WireOperation::DeleteSlot { id } => Wfc3dMutation::DeleteSlot(DeleteSlot { id }),
         WireOperation::RestrictSlot { id, tile_ids } => Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids: tile_ids.unwrap_or_default() }),
+        WireOperation::SetSlotPins { layout, pins } => Wfc3dMutation::SetSlotPins(SetSlotPins { layout, pins }),
+        WireOperation::SetSlotRestrictions { layout, tile_sets, slots } => Wfc3dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }),
+        WireOperation::ReplaceContent { content } => Wfc3dMutation::ReplaceContent(ReplaceContent { content: content.0.unwrap_or_default() }),
         WireOperation::MoveSlot { id, x, y, z } => Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }),
         WireOperation::ResizeSlot { id, width, height, depth } => Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }),
         WireOperation::ConnectSlots { index, edge } => Wfc3dMutation::ConnectSlots(ConnectSlots { index, edge: edge_from_dsl(edge) }),

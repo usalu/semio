@@ -1,6 +1,6 @@
 import {createHash}from"node:crypto";
 import {existsSync,mkdirSync,readFileSync,readdirSync,renameSync,writeFileSync}from"node:fs";
-import {dirname,join}from"node:path";
+import {dirname,join,resolve}from"node:path";
 import {readTomlStringV1}from"../../../../⚙️runtime/🪶️portable/📄️toml/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
@@ -223,35 +223,38 @@ export function readCargoUnitsHintV1(directory:string,lineage:readonly string[])
  try{const value=JSON.parse(readFileSync(hintPath(directory,lineage),"utf8")) as {version?:number;units?:number};return value.version===1&&Number.isSafeInteger(value.units)&&value.units!>0?value.units:undefined;}catch{return undefined;}
 }
 
-const peakHintPath=(directory:string,packageName:string):string|undefined=>new RegExp(policy.peakHints.packagePattern,"u").test(packageName)?join(directory,policy.peakHints.directory,`${packageName}.json`):undefined;
+/** 🧱️ The kind of unit a peak was measured on: a metadata unit (`check`, `clippy`) peaks far below a linked one, so their records are kept apart.
+ * @see ./🧬️schema/🔣️.json (`Policy.peakHints`) */
+export type CargoUnitKindV1="metadata"|"linked";
+const unitKinds:readonly CargoUnitKindV1[]=["metadata","linked"];
+const peakHintPath=(directory:string,kind:CargoUnitKindV1,packageName:string):string|undefined=>new RegExp(policy.peakHints.packagePattern,"u").test(packageName)?join(directory,policy.peakHints.directory,kind,`${packageName}.json`):undefined;
 /** 🔎️ The package a Cargo invocation class names (`cargo:<subcommand>:<package>`), undefined for a class of no single package. */
 export function cargoLineagePackageV1(lineage:readonly string[]):string|undefined{
  const parts=(lineage[lineage.length-1]??"").split(":");
  return parts.length===3&&parts[2]!==""&&parts[2]!==policy.workspaceClass?parts[2]:undefined;
 }
-/** 📝️ Remembers the predicted peak of a unit a broker grew its grant for or refused, per package (the largest wins), so the next sizing of an invocation naming the package covers it; best effort, never fails a build.
+/** 📝️ Remembers the predicted peak of a unit a broker grew its grant for or refused, per package and unit kind (the largest wins), so the next sizing of an invocation naming the package covers it; best effort, never fails a build.
  * @see ./🧬️schema/🔣️.json (`Policy.peakHints`) */
-export function writeCargoPeakHintV1(directory:string,packageName:string,megabytes:number):void{
+export function writeCargoPeakHintV1(directory:string,kind:CargoUnitKindV1,packageName:string,megabytes:number):void{
  try{
-  const path=peakHintPath(directory,packageName);
+  const path=peakHintPath(directory,kind,packageName);
   if(path===undefined||!Number.isSafeInteger(megabytes)||megabytes<=0)return;
-  const known=readCargoPeakHintV1(directory,packageName);
+  const known=readCargoPeakHintV1(directory,kind,packageName);
   if(known!==undefined&&known>=megabytes)return;
   const temporary=`${path}.${process.pid}.tmp`;mkdirSync(dirname(path),{recursive:true});writeFileSync(temporary,JSON.stringify({version:policy.peakHints.version,megabytes}));renameSync(temporary,path);
  }catch{}
 }
-/** 🔎️ The largest peak a broker left for a package, undefined when none was remembered. */
-export function readCargoPeakHintV1(directory:string,packageName:string):number|undefined{
- try{const path=peakHintPath(directory,packageName);if(path===undefined)return undefined;const value=JSON.parse(readFileSync(path,"utf8")) as {version?:number;megabytes?:number};return value.version===policy.peakHints.version&&Number.isSafeInteger(value.megabytes)&&value.megabytes!>0?value.megabytes:undefined;}catch{return undefined;}
+/** 🔎️ The largest peak a broker left for a package and unit kind, undefined when none was remembered. */
+export function readCargoPeakHintV1(directory:string,kind:CargoUnitKindV1,packageName:string):number|undefined{
+ try{const path=peakHintPath(directory,kind,packageName);if(path===undefined)return undefined;const value=JSON.parse(readFileSync(path,"utf8")) as {version?:number;megabytes?:number};return value.version===policy.peakHints.version&&Number.isSafeInteger(value.megabytes)&&value.megabytes!>0?value.megabytes:undefined;}catch{return undefined;}
 }
 /** 🏔️ The largest peak any broker left in `directory`, undefined when none was remembered: the one measured size of the biggest unit this machine met, which the readiness stage start reads beside the peaks of its own runs, so stage admission and broker sizing price from one record.
  * @see ./🧬️schema/🔣️.json (`Policy.peakHints`) */
 export function cargoLargestPeakHintV1(directory:string):number|undefined{
- try{
-  const suffix=".json",names=readdirSync(join(directory,policy.peakHints.directory)).filter(name=>name.endsWith(suffix)).map(name=>name.slice(0,-suffix.length));
-  const peaks=names.map(name=>readCargoPeakHintV1(directory,name)).filter((value):value is number=>value!==undefined);
-  return peaks.length===0?undefined:Math.max(...peaks);
- }catch{return undefined;}
+ const suffix=".json",peaks=unitKinds.flatMap(kind=>{
+  try{return readdirSync(join(directory,policy.peakHints.directory,kind)).filter(name=>name.endsWith(suffix)).map(name=>readCargoPeakHintV1(directory,kind,name.slice(0,-suffix.length))).filter((value):value is number=>value!==undefined);}catch{return [];}
+ });
+ return peaks.length===0?undefined:Math.max(...peaks);
 }
 /** 🔗️ The dependency edges of a `Cargo.lock` text: package name to the names it depends on (versions and sources dropped).
  * @see ./🧬️schema/🔣️.json (`Policy.peakHints.namedPackage`) */
@@ -270,13 +273,23 @@ export function cargoLockEdgesV1(lock:string):ReadonlyMap<string,readonly string
 export function readCargoLockV1(directory:string):string|undefined{
  for(let at=directory;;at=dirname(at)){try{return readFileSync(join(at,"Cargo.lock"),"utf8");}catch{if(dirname(at)===at)return undefined;}}
 }
-/** 🔎️ The peak hint an invocation class is priced at: for a named package the largest record over it and its dependency closure, else (a class naming no single package compiles units of any package) the largest record of the directory; undefined when none was remembered.
+/** 📂️ The directory of the workspace a Cargo command line compiles: that of its `--manifest-path`, else the working directory.
+ * @see ../🧪️tests/🦀️cargo-grant/🧫️fixtures/peak-hint-lineage.json (`manifests`) */
+export function cargoManifestDirectoryV1(args:readonly string[],cwd:string):string{
+ const end=args.indexOf("--"),head=end<0?args:args.slice(0,end);
+ for(const [index,word] of head.entries()){
+  const path=word==="--manifest-path"?head[index+1]:word.startsWith("--manifest-path=")?word.slice("--manifest-path=".length):undefined;
+  if(path!==undefined)return dirname(resolve(cwd,path));
+ }
+ return resolve(cwd);
+}
+/** 🔎️ The peak hint an invocation class is priced at, over records of its own unit kind: for a named package the largest over it and its dependency closure, else the largest over the packages of the lock of its own workspace; undefined (the default unit applies) when none was remembered.
  * @see ./🧬️schema/🔣️.json (`Policy.peakHints`) */
 export function cargoPeakHintOfLineageV1(directory:string,lineage:readonly string[],lock:string|undefined=readCargoLockV1(process.cwd())):number|undefined{
- const name=cargoLineagePackageV1(lineage);if(name===undefined)return cargoLargestPeakHintV1(directory);
- const edges=lock===undefined?new Map<string,readonly string[]>():cargoLockEdgesV1(lock),seen=new Set<string>([name]),queue=[name];let best:number|undefined;
+ const subcommand=lineage[1]?.split(":")[1],kind:CargoUnitKindV1=(policy.peakHints.metadataSubcommands as readonly string[]).includes(subcommand??"")?"metadata":"linked";
+ const name=cargoLineagePackageV1(lineage),edges=lock===undefined?new Map<string,readonly string[]>():cargoLockEdgesV1(lock),queue=name===undefined?[...edges.keys()]:[name],seen=new Set<string>(queue);let best:number|undefined;
  for(let at=queue.pop();at!==undefined;at=queue.pop()){
-  const hint=readCargoPeakHintV1(directory,at);if(hint!==undefined&&(best===undefined||hint>best))best=hint;
+  const hint=readCargoPeakHintV1(directory,kind,at);if(hint!==undefined&&(best===undefined||hint>best))best=hint;
   for(const next of edges.get(at)??[])if(!seen.has(next)){seen.add(next);queue.push(next);}
  }
  return best;

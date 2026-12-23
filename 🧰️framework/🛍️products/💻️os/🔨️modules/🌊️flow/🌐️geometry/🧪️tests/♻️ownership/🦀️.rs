@@ -57,7 +57,7 @@ fn original_geometry_port_full_grant_retains_child_and_terminal_box() {
         let (mut retirement,births,frees)=observe_backing(||GeometryPortRetirement::new(port));assert_eq!((births,frees),(0,0));
         let denied=RetainedCloneGrant{maximum_items:0,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:0};
         for grant in [denied,RetainedCloneGrant{maximum_items:1,..denied}]{let (step,births,frees)=observe_backing(||granted(grant,|e|retirement.close_step(e)).unwrap());assert_eq!(step.progress(),RetainedCloneProgress::default());assert_eq!((births,frees),(0,0));assert_eq!(retirement.port.as_ref().unwrap().as_ref() as *const dyn GeometryPort as *const (),original_port);}
-        let copy=copy.as_u64().unwrap() as usize;let mut cursor_births=0;let mut released=0;let mut logical=0;let mut refused=0;let mut turns=0;let mut box_released=false;
+        let copy=copy.as_u64().unwrap() as usize;let mut cursor_births=0;let mut released=0;let mut logical=0;let mut refused=0;let mut whole_source_releases=0;let mut turns=0;let mut box_released=false;
         while !retirement.terminal_is_empty(){
             turns+=1;assert!(turns<65536);
             let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:retirement.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:retirement.next_release_byte_demand().unwrap(),maximum_depth:retirement.next_depth_demand().unwrap()};
@@ -65,10 +65,10 @@ fn original_geometry_port_full_grant_retains_child_and_terminal_box() {
             let release=(retirement.next_copy_byte_demand().unwrap()==0).then(||grant.maximum_release_bytes.checked_sub(1).map(|bytes|RetainedCloneGrant{maximum_release_bytes:bytes,..grant})).flatten();
             for denied in [capacity,release,grant.maximum_depth.checked_sub(1).map(|depth|RetainedCloneGrant{maximum_depth:depth,..grant})].into_iter().flatten(){let (step,births,frees)=observe_backing(||granted(denied,|e|retirement.close_step(e)).unwrap());assert_eq!(step.progress(),RetainedCloneProgress::default());assert_eq!((births,frees),(0,0));assert_eq!(retirement.port.as_ref().unwrap().as_ref() as *const dyn GeometryPort as *const (),original_port);refused+=1;}
             let terminal_child=retirement.port.as_ref().unwrap().terminal_is_empty();
-            let (step,births,frees)=observe_backing(||granted(grant,|e|retirement.close_step(e)).unwrap());let progress=step.progress();assert!(progress.fits(grant));assert_eq!((births,frees),(progress.retained_capacity_bytes,progress.released_bytes));cursor_births+=births;released+=frees;logical+=progress.copied_bytes;
+            let (step,births,frees)=observe_backing(||granted(grant,|e|retirement.close_step(e)).unwrap());let progress=step.progress();assert!(progress.fits(grant));assert_eq!((births,frees),(progress.retained_capacity_bytes,progress.released_bytes));cursor_births+=births;released+=frees;logical+=progress.copied_bytes;whole_source_releases+=usize::from(frees==fixture["source"]["capacityBytes"].as_u64().unwrap() as usize);
             if terminal_child{assert_eq!(frees,std::mem::size_of::<OriginalPort>());assert!(matches!(step,RetainedCloneStep::Complete(_)));box_released=true;}
         }
-        assert!(box_released);assert!(refused>0);assert_eq!(logical,fixture["expected"]["utf8Bytes"].as_u64().unwrap() as usize);assert_eq!(released,source_births+cursor_births);
+        assert!(box_released);assert!(refused>0);assert_eq!(fixture["source"]["text"].as_str().unwrap().len(),fixture["expected"]["utf8Bytes"].as_u64().unwrap() as usize);assert_eq!(logical,0,"the cold original text is released whole, never copied");assert_eq!(whole_source_releases,1);assert_eq!(released,source_births+cursor_births);
         let (_,births,frees)=observe_backing(||drop(retirement));assert_eq!((births,frees),(0,0));
     }
 }

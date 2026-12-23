@@ -13,6 +13,7 @@ import { drainTypedOperationBatches, typedOperationResult, TYPED_OPERATION_LANE_
 import {decodeHostCancel,decodeHostReceipt,hostEffectKey,hostReceiptMatchesV1,HostEffectLedger,type HostEffectToken} from "../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🟦️.ts";
 import { type ActorDocumentMessagePortV1 } from "@semio-tech/framework/backbone/binding";
 import { beginSpawnedJobV1 } from "../💼️job-ledger/🟦️.ts";
+import { isGuestBlobEffect } from "../🛰️runtime-singletons/guest-blob-effect.ts";
 import {
   coerceWireBytes,
   commandIngressFaultDisplay,
@@ -34,10 +35,10 @@ import {
   isolatedJobYieldsLane,
   requestIsolatedJobUiPoll
 } from "../🛰️runtime-singletons/🟦️.ts";
-import { commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1 } from "../🧵️turn-dispatch/🟦️.ts";
+import { commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1, watchPluginTurnIngressV1 } from "../🧵️turn-dispatch/🟦️.ts";
 import { commandStalledMessageV1, type CommandStallProgressV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
 import { compactAcknowledgedTurns } from "../🔁️turn-settle/📥️acknowledged/🟦️.ts";
-import { type NaturalSourceCrossingV1, type NaturalSourceIngressV1 } from "../📚️natural-source/🟦️.ts";
+import type { NaturalSourceLaneV1 } from "../📚️natural-source/🚪️runtime/🟦️.ts";
 import { commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, COMMAND_INGRESS_IDLE_WALL_MS, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
 import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
 import {
@@ -55,8 +56,6 @@ import { createRetainedUiIntake } from "../🧺️handle-ui-intake/🟦️.ts";
 type EffectDocumentPort = Pick<ActorDocumentMessagePortV1, "uri" | "send" | "sendRefusal">;
 
 //#region 🔖️plugin-runtime
-const NATURAL_SOURCE_SETTLE_TURNS = 32;
-
 /** 🎞️ The spawned-job progress lane of Phase 6: listeners per instance and the per-job coalescing clock. */
 function createSpawnedJobProgressLane() {
   /** 🎞️ Coalesces a running job's progress into the shell's operation-progress refresh lane: at most one
@@ -414,6 +413,10 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
       cancelSpawnedJob(instanceId, activation, value.job);
       return false;
     }
+    if (isGuestBlobEffect(effect) && scope.guestBlobs.serve) {
+      scope.guestBlobs.serve(instanceId, effect);
+      return false;
+    }
     const value = effect.val as { target?: WireVariant; payload?: unknown } | undefined;
     if (effect.tag !== "send-message" || value?.target?.tag !== "backbone") return true;
     if (!port) throw new Error("actor-document-port.unbound");
@@ -722,41 +725,27 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
     if (wireTurnStatusTag(settled.status) === "more-work") void drainTypedOperations(instanceId);
   };
 
-  /** 📚️ Holds the instance's command lane for one natural source transfer, so `run` crosses one page per turn. */
-  const exchangeNaturalSource = <T,>(instanceId: number, run: (port: { readonly seq: bigint; readonly cross: (crossing: NaturalSourceCrossingV1) => Promise<NaturalSourceIngressV1> }) => Promise<T>): Promise<T> => {
+  /** 📚️ Holds the instance's command lane for one natural source transfer. */
+  const holdNaturalSourceLane = <T,>(instanceId: number, run: (lane: NaturalSourceLaneV1) => Promise<T>): Promise<T> => {
     const actorId = requireActorId(instanceId);
     const activation = shardClient.captureActorActivation(actorId);
     if (!Number.isSafeInteger(state.eventSeq + 1)) throw new Error("natural-source.sequence");
     const seq = BigInt(++state.eventSeq);
-    return withTypedOperationCall(actorId, `natural-source#${instanceId}:${seq}`, (call) => serializeCommandIngressForActor(actorId, async () => {
-      const results: WireTurnResult[] = [];
-      let acknowledgements: readonly ShardEventEnvelope[] = [];
-      const settle = async (): Promise<void> => {
-        if (results.length === 0 && acknowledgements.length === 0) return;
-        const turns = results.splice(0);
-        const acks = acknowledgements;
-        acknowledgements = [];
-        await settleIngressTurns(instanceId, actorId, turns, acks, undefined, activation, call);
-      };
-      const cross = async (crossing: NaturalSourceCrossingV1): Promise<NaturalSourceIngressV1> => {
-        const turn = await submitTurn(actorId, [...acknowledgements, ...crossing.events], { commandPage: crossing.page, activation, lane: "UserVisible" });
+    return withTypedOperationCall(actorId, `natural-source#${instanceId}:${seq}`, (call) => serializeCommandIngressForActor(actorId, () => run({
+      seq,
+      watch: (observe) => watchPluginTurnIngressV1(actorId, observe),
+      turn: async (events, commandPage) => {
+        const turn = await submitTurn(actorId, events, { commandPage, activation, lane: "UserVisible" });
         const accepted = await acceptUiPatches(instanceId, turn);
-        const observations = [turn, ...accepted.turns];
-        acknowledgements = [...accepted.acknowledgements, ...observations.flatMap(typedOperationAcknowledgements)];
-        const failure = observations.find((value) => value.commandIngress?.tag === "fault");
+        const observed = [turn, ...accepted.turns];
+        const failure = observed.find((value) => value.commandIngress?.tag === "fault");
         if (failure) throw new Error(commandIngressFaultDisplay(failure.commandIngress));
-        const collected = results.length;
-        results.push(...observations);
-        compactAcknowledgedTurns(results, collected);
-        if (results.length >= NATURAL_SOURCE_SETTLE_TURNS) await settle();
-        return observations.findLast((value) => value.commandIngress?.tag === "natural-source-ack" || value.commandIngress?.tag === "backpressure")?.commandIngress;
-      };
-      try {
-        return await run({ seq, cross });
-      } finally {
-        if (!state.disposing && !closingInstances.has(instanceId)) await settle();
-      }
-    }, "UserVisible"));
+        return { observed, acknowledgements: [...accepted.acknowledgements, ...observed.flatMap(typedOperationAcknowledgements)] };
+      },
+      settle: async (turns, acks) => {
+        if (!state.disposing && !closingInstances.has(instanceId)) await settleIngressTurns(instanceId, actorId, turns, acks, undefined, activation, call);
+      },
+    }), "UserVisible"));
   };
 
   const openOriginalMediaIngress = (instanceId: number, issued: unknown) => {
@@ -816,6 +805,6 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
       now: () => performance.now(),
     });
   };
-  return { runQueuedTurn, drainTypedOperations, exchangeNaturalSource, openOriginalMediaIngress,acknowledgeHostDocumentOutcome };
+  return { runQueuedTurn, drainTypedOperations, holdNaturalSourceLane, openOriginalMediaIngress,acknowledgeHostDocumentOutcome };
 }
 //#endregion 🔖️plugin-runtime

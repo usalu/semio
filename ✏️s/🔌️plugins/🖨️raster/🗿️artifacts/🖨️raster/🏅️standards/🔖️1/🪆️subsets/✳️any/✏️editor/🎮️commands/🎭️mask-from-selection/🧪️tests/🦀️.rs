@@ -236,7 +236,7 @@ fn an_existing_destination_must_own_the_canonical_mask_content() {
 
 fn nested(mut layer:RasterLayerNode,depth:usize,locked:Option<usize>)->RasterLayerNode {
     let suffix=semio_s_artifact_raster_raster_model::layer_node_id(&layer).to_owned();
-    for index in (0..depth).rev(){layer=RasterLayerNode::Group {id:format!("group-{suffix}-{index}"),name:"Group".into(),visible:true,locked:locked==Some(index),opacity:1.0,blend_mode:"normal".into(),transform:RasterTransform::default(),mask:None,children:vec![layer]};}layer
+    for index in (0..depth).rev(){layer=RasterLayerNode::Group {id:format!("group-{suffix}-{index}"),name:"Group".into(),visible:true,locked:locked==Some(index),clipping:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,children:vec![layer]};}layer
 }
 
 fn wide_prefix(fixture:&serde_json::Value)->(RasterSnapshot,ConfigFixture,MaskFromSelection) {

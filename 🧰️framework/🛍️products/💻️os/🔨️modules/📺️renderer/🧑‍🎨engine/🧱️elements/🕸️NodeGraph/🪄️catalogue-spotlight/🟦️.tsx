@@ -4,6 +4,7 @@ import { Surface } from "@semio-tech/ui-react";
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
+import type { WireDrop } from "../🪢️wire-drop/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { useEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import {
@@ -146,6 +147,7 @@ export function parseFlowCatalogueSections(json: string | undefined | null): Flo
 export type FlowSpotlightState = {
   readonly screen: { readonly x: number; readonly y: number };
   readonly world: { readonly x: number; readonly y: number };
+  readonly wire?: WireDrop;
 };
 
 /** 🔦️ Inline catalogue search opened by double-clicking empty flow canvas; hover/top match drives highlighted ghost preview. */
@@ -155,7 +157,9 @@ export function FlowSpotlight({
   onPreview,
   onCommit,
   onClose,
+  problems = [],
 }: {
+  readonly problems?: readonly { readonly sectionId: string; readonly title: string; readonly message: string }[];
   readonly state: FlowSpotlightState;
   readonly sections: readonly FlowCatalogueSection[];
   readonly onPreview: (item: FlowCatalogueItem | null) => void;
@@ -297,6 +301,15 @@ export function FlowSpotlight({
             })
           )}
         </div>
+        {problems.length > 0 ? (
+          <ul className="max-h-24 shrink-0 overflow-y-auto" data-flow-catalogue-problems="">
+            {problems.map((problem) => (
+              <li key={`${problem.sectionId}:${problem.message}`} className="px-single py-half text-2xs text-destructive" data-flow-catalogue-problem={problem.sectionId}>
+                {problem.title}: {problem.message}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </Surface>
     </div>
   );

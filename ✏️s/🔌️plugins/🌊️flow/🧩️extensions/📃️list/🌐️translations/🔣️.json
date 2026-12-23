@@ -1,0 +1,1128 @@
+{
+  "list.empty": {
+    "name": {
+      "en": "Empty",
+      "de": "Leere Liste"
+    },
+    "summary": {
+      "en": "An empty list",
+      "de": "Eine leere Liste"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      }
+    }
+  },
+  "list.pack": {
+    "name": {
+      "en": "Pack",
+      "de": "Verpacken"
+    },
+    "summary": {
+      "en": "Wraps the connected value into a list",
+      "de": "Legt den verbundenen Wert in eine Liste"
+    },
+    "channels": {
+      "*": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      }
+    }
+  },
+  "list.range": {
+    "name": {
+      "en": "Range",
+      "de": "Bereich"
+    },
+    "summary": {
+      "en": "Numbers from a start with a fixed step",
+      "de": "Zahlen ab einem Start mit fester Schrittweite"
+    },
+    "channels": {
+      "start": {
+        "en": "Start",
+        "de": "Start"
+      },
+      "step": {
+        "en": "Step",
+        "de": "Schritt"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "range": {
+        "en": "Range",
+        "de": "Bereich"
+      }
+    }
+  },
+  "list.series": {
+    "name": {
+      "en": "Series",
+      "de": "Reihe"
+    },
+    "summary": {
+      "en": "Counts from a start with a fixed step",
+      "de": "Zählt ab einem Start mit fester Schrittweite"
+    },
+    "channels": {
+      "start": {
+        "en": "Start",
+        "de": "Start"
+      },
+      "step": {
+        "en": "Step",
+        "de": "Schritt"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "series": {
+        "en": "Series",
+        "de": "Reihe"
+      }
+    }
+  },
+  "list.repeat": {
+    "name": {
+      "en": "Repeat",
+      "de": "Wiederholen"
+    },
+    "summary": {
+      "en": "One value many times",
+      "de": "Ein Wert viele Male"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "repeated": {
+        "en": "Repeated",
+        "de": "Wiederholt"
+      }
+    }
+  },
+  "list.create": {
+    "name": {
+      "en": "Create List",
+      "de": "Liste erstellen"
+    },
+    "summary": {
+      "en": "A list of the connected items",
+      "de": "Eine Liste der verbundenen Elemente"
+    },
+    "channels": {
+      "created": {
+        "en": "New list",
+        "de": "Neue Liste"
+      }
+    }
+  },
+  "list.cross": {
+    "name": {
+      "en": "Cross",
+      "de": "Kreuzen"
+    },
+    "summary": {
+      "en": "Every pair of two lists as two aligned lists",
+      "de": "Alle Paare zweier Listen als zwei passende Listen"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "other": {
+        "en": "Other list",
+        "de": "Andere Liste"
+      },
+      "left": {
+        "en": "Left",
+        "de": "Links"
+      },
+      "right": {
+        "en": "Right",
+        "de": "Rechts"
+      }
+    }
+  },
+  "list.get": {
+    "name": {
+      "en": "Get",
+      "de": "Lesen"
+    },
+    "summary": {
+      "en": "Reads consecutive items from an index",
+      "de": "Liest aufeinanderfolgende Elemente ab einem Index"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "index": {
+        "en": "Index",
+        "de": "Index"
+      },
+      "wrap": {
+        "en": "Wrap",
+        "de": "Umlaufen"
+      },
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      }
+    }
+  },
+  "list.size": {
+    "name": {
+      "en": "Size",
+      "de": "Länge"
+    },
+    "summary": {
+      "en": "How many items a list has",
+      "de": "Wie viele Elemente eine Liste hat"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      }
+    }
+  },
+  "list.first": {
+    "name": {
+      "en": "First",
+      "de": "Erstes"
+    },
+    "summary": {
+      "en": "The first item",
+      "de": "Das erste Element"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "item": {
+        "en": "Item",
+        "de": "Element"
+      }
+    }
+  },
+  "list.last": {
+    "name": {
+      "en": "Last",
+      "de": "Letztes"
+    },
+    "summary": {
+      "en": "The last item",
+      "de": "Das letzte Element"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "item": {
+        "en": "Item",
+        "de": "Element"
+      }
+    }
+  },
+  "list.slice": {
+    "name": {
+      "en": "Slice",
+      "de": "Ausschnitt"
+    },
+    "summary": {
+      "en": "Items from start to end, negative counts from the end",
+      "de": "Elemente von Start bis Ende, negativ zählt vom Ende"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "start": {
+        "en": "Start",
+        "de": "Start"
+      },
+      "end": {
+        "en": "End",
+        "de": "Ende"
+      },
+      "sliced": {
+        "en": "Slice",
+        "de": "Ausschnitt"
+      }
+    }
+  },
+  "list.take": {
+    "name": {
+      "en": "Take",
+      "de": "Nehmen"
+    },
+    "summary": {
+      "en": "The first items, or the last for a negative count",
+      "de": "Die ersten Elemente, bei negativer Anzahl die letzten"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "taken": {
+        "en": "Taken",
+        "de": "Genommen"
+      }
+    }
+  },
+  "list.drop": {
+    "name": {
+      "en": "Drop",
+      "de": "Weglassen"
+    },
+    "summary": {
+      "en": "Leaves out the first items, or the last if negative",
+      "de": "Lässt die ersten Elemente weg, negativ die letzten"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "rest": {
+        "en": "Rest",
+        "de": "Rest"
+      }
+    }
+  },
+  "list.everyNth": {
+    "name": {
+      "en": "Every Nth",
+      "de": "Jedes n-te"
+    },
+    "summary": {
+      "en": "Every n-th item from an offset",
+      "de": "Jedes n-te Element ab einem Versatz"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "step": {
+        "en": "Step",
+        "de": "Schritt"
+      },
+      "offset": {
+        "en": "Offset",
+        "de": "Versatz"
+      },
+      "picked": {
+        "en": "Picked",
+        "de": "Ausgewählt"
+      }
+    }
+  },
+  "list.split": {
+    "name": {
+      "en": "Split",
+      "de": "Teilen"
+    },
+    "summary": {
+      "en": "Cuts a list in two at an index",
+      "de": "Teilt eine Liste an einem Index in zwei"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "index": {
+        "en": "Index",
+        "de": "Index"
+      },
+      "head": {
+        "en": "Head",
+        "de": "Anfang"
+      },
+      "tail": {
+        "en": "Tail",
+        "de": "Ende"
+      }
+    }
+  },
+  "list.chunk": {
+    "name": {
+      "en": "Chunk",
+      "de": "Blöcke"
+    },
+    "summary": {
+      "en": "Cuts a list into pieces of a size",
+      "de": "Teilt eine Liste in Stücke einer Größe"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "size": {
+        "en": "Size",
+        "de": "Größe"
+      },
+      "chunks": {
+        "en": "Chunks",
+        "de": "Blöcke"
+      }
+    }
+  },
+  "list.window": {
+    "name": {
+      "en": "Window",
+      "de": "Fenster"
+    },
+    "summary": {
+      "en": "Every run of neighbouring items of a size",
+      "de": "Alle Folgen benachbarter Elemente einer Größe"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "size": {
+        "en": "Size",
+        "de": "Größe"
+      },
+      "step": {
+        "en": "Step",
+        "de": "Schritt"
+      },
+      "windows": {
+        "en": "Windows",
+        "de": "Fenster"
+      }
+    }
+  },
+  "list.set": {
+    "name": {
+      "en": "Set",
+      "de": "Setzen"
+    },
+    "summary": {
+      "en": "Replaces the item at an index",
+      "de": "Ersetzt das Element an einem Index"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "index": {
+        "en": "Index",
+        "de": "Index"
+      },
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "listOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    }
+  },
+  "list.append": {
+    "name": {
+      "en": "Append",
+      "de": "Anhängen"
+    },
+    "summary": {
+      "en": "Adds an item at the end",
+      "de": "Fügt ein Element am Ende an"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "listOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    }
+  },
+  "list.insert": {
+    "name": {
+      "en": "Insert",
+      "de": "Einfügen"
+    },
+    "summary": {
+      "en": "Inserts an item before an index",
+      "de": "Fügt ein Element vor einem Index ein"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "index": {
+        "en": "Index",
+        "de": "Index"
+      },
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "listOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    }
+  },
+  "list.remove": {
+    "name": {
+      "en": "Remove",
+      "de": "Entfernen"
+    },
+    "summary": {
+      "en": "Removes the item at an index",
+      "de": "Entfernt das Element an einem Index"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "index": {
+        "en": "Index",
+        "de": "Index"
+      },
+      "listOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    }
+  },
+  "list.concatenate": {
+    "name": {
+      "en": "Concatenate",
+      "de": "Verketten"
+    },
+    "summary": {
+      "en": "Joins lists one after another",
+      "de": "Hängt Listen aneinander"
+    },
+    "channels": {
+      "joined": {
+        "en": "Joined",
+        "de": "Verkettet"
+      }
+    }
+  },
+  "list.flatten": {
+    "name": {
+      "en": "Flatten",
+      "de": "Abflachen"
+    },
+    "summary": {
+      "en": "Removes one level of inner lists, or all",
+      "de": "Entfernt eine oder alle Ebenen innerer Listen"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "deep": {
+        "en": "All levels",
+        "de": "Alle Ebenen"
+      },
+      "flattened": {
+        "en": "Flat list",
+        "de": "Flache Liste"
+      }
+    }
+  },
+  "list.reverse": {
+    "name": {
+      "en": "Reverse",
+      "de": "Umkehren"
+    },
+    "summary": {
+      "en": "Turns a list back to front",
+      "de": "Kehrt die Reihenfolge einer Liste um"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "reversed": {
+        "en": "Reversed",
+        "de": "Umgekehrt"
+      }
+    }
+  },
+  "list.rotate": {
+    "name": {
+      "en": "Rotate",
+      "de": "Rotieren"
+    },
+    "summary": {
+      "en": "Moves items from the front to the back",
+      "de": "Schiebt Elemente von vorne nach hinten"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "amount": {
+        "en": "Amount",
+        "de": "Betrag"
+      },
+      "rotated": {
+        "en": "Rotated",
+        "de": "Rotiert"
+      }
+    }
+  },
+  "list.shuffle": {
+    "name": {
+      "en": "Shuffle",
+      "de": "Mischen"
+    },
+    "summary": {
+      "en": "A random order that the seed reproduces",
+      "de": "Zufällige Reihenfolge, die der Startwert wiederholt"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "seed": {
+        "en": "Seed",
+        "de": "Startwert"
+      },
+      "shuffled": {
+        "en": "Shuffled",
+        "de": "Gemischt"
+      }
+    }
+  },
+  "list.replaceAll": {
+    "name": {
+      "en": "Replace All",
+      "de": "Alle ersetzen"
+    },
+    "summary": {
+      "en": "Replaces every occurrence of a value",
+      "de": "Ersetzt jedes Vorkommen eines Werts"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "replacement": {
+        "en": "Replacement",
+        "de": "Ersatz"
+      },
+      "replaced": {
+        "en": "Replaced",
+        "de": "Ersetzt"
+      }
+    }
+  },
+  "list.transpose": {
+    "name": {
+      "en": "Transpose",
+      "de": "Transponieren"
+    },
+    "summary": {
+      "en": "Turns rows into columns",
+      "de": "Macht aus Zeilen Spalten"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "transposed": {
+        "en": "Columns",
+        "de": "Spalten"
+      }
+    }
+  },
+  "list.interleave": {
+    "name": {
+      "en": "Interleave",
+      "de": "Verschränken"
+    },
+    "summary": {
+      "en": "Takes one item of each list in turn",
+      "de": "Nimmt reihum ein Element jeder Liste"
+    },
+    "channels": {
+      "interleaved": {
+        "en": "Interleaved",
+        "de": "Verschränkt"
+      }
+    }
+  },
+  "list.weave": {
+    "name": {
+      "en": "Weave",
+      "de": "Verweben"
+    },
+    "summary": {
+      "en": "Merges two lists by a repeating pattern",
+      "de": "Vereint zwei Listen nach einem wiederholten Muster"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "other": {
+        "en": "Other list",
+        "de": "Andere Liste"
+      },
+      "pattern": {
+        "en": "Pattern",
+        "de": "Muster"
+      },
+      "woven": {
+        "en": "Woven",
+        "de": "Verwoben"
+      }
+    }
+  },
+  "list.cull": {
+    "name": {
+      "en": "Cull",
+      "de": "Aussieben"
+    },
+    "summary": {
+      "en": "Keeps items where a repeating mask is true",
+      "de": "Behält Elemente, wo die wiederholte Maske wahr ist"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "mask": {
+        "en": "Mask",
+        "de": "Maske"
+      },
+      "kept": {
+        "en": "Kept",
+        "de": "Behalten"
+      }
+    }
+  },
+  "list.partition": {
+    "name": {
+      "en": "Partition",
+      "de": "Aufteilen"
+    },
+    "summary": {
+      "en": "Splits a list by one boolean per item",
+      "de": "Teilt eine Liste nach einem Wahrheitswert je Element"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "mask": {
+        "en": "Mask",
+        "de": "Maske"
+      },
+      "matched": {
+        "en": "Matched",
+        "de": "Zutreffend"
+      },
+      "unmatched": {
+        "en": "Unmatched",
+        "de": "Unzutreffend"
+      }
+    }
+  },
+  "list.dispatch": {
+    "name": {
+      "en": "Dispatch",
+      "de": "Verteilen"
+    },
+    "summary": {
+      "en": "Deals items to two lists by a repeating pattern",
+      "de": "Verteilt Elemente nach einem Muster auf zwei Listen"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "pattern": {
+        "en": "Pattern",
+        "de": "Muster"
+      },
+      "listA": {
+        "en": "List A",
+        "de": "Liste A"
+      },
+      "listB": {
+        "en": "List B",
+        "de": "Liste B"
+      }
+    }
+  },
+  "list.unique": {
+    "name": {
+      "en": "Unique",
+      "de": "Eindeutig"
+    },
+    "summary": {
+      "en": "Every value once",
+      "de": "Jeden Wert einmal"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "distinct": {
+        "en": "Distinct",
+        "de": "Verschieden"
+      }
+    }
+  },
+  "list.union": {
+    "name": {
+      "en": "Union",
+      "de": "Vereinigung"
+    },
+    "summary": {
+      "en": "The values of either list",
+      "de": "Die Werte beider Listen"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "other": {
+        "en": "Other list",
+        "de": "Andere Liste"
+      },
+      "united": {
+        "en": "Union",
+        "de": "Vereinigung"
+      }
+    }
+  },
+  "list.intersection": {
+    "name": {
+      "en": "Intersection",
+      "de": "Schnittmenge"
+    },
+    "summary": {
+      "en": "The values found in both lists",
+      "de": "Die Werte, die in beiden Listen stehen"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "other": {
+        "en": "Other list",
+        "de": "Andere Liste"
+      },
+      "common": {
+        "en": "Common",
+        "de": "Gemeinsam"
+      }
+    }
+  },
+  "list.difference": {
+    "name": {
+      "en": "Difference",
+      "de": "Differenz"
+    },
+    "summary": {
+      "en": "The values the other list lacks",
+      "de": "Die Werte, die der anderen Liste fehlen"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "other": {
+        "en": "Other list",
+        "de": "Andere Liste"
+      },
+      "remaining": {
+        "en": "Remaining",
+        "de": "Verbleibend"
+      }
+    }
+  },
+  "list.indexOf": {
+    "name": {
+      "en": "Index Of",
+      "de": "Index von"
+    },
+    "summary": {
+      "en": "Where a value first is, or -1",
+      "de": "Wo ein Wert zuerst steht, sonst -1"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "position": {
+        "en": "Position",
+        "de": "Position"
+      }
+    }
+  },
+  "list.contains": {
+    "name": {
+      "en": "Contains",
+      "de": "Enthält"
+    },
+    "summary": {
+      "en": "Whether a value is in the list",
+      "de": "Ob ein Wert in der Liste ist"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "found": {
+        "en": "Found",
+        "de": "Gefunden"
+      }
+    }
+  },
+  "list.countOf": {
+    "name": {
+      "en": "Count Of",
+      "de": "Anzahl von"
+    },
+    "summary": {
+      "en": "How often a value is in the list",
+      "de": "Wie oft ein Wert in der Liste ist"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "occurrences": {
+        "en": "Occurrences",
+        "de": "Vorkommen"
+      }
+    }
+  },
+  "list.sort": {
+    "name": {
+      "en": "Sort",
+      "de": "Sortieren"
+    },
+    "summary": {
+      "en": "Sorts numbers or texts, equal values keep order",
+      "de": "Sortiert Zahlen oder Texte, Gleiche bleiben geordnet"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "descending": {
+        "en": "Descending",
+        "de": "Absteigend"
+      },
+      "sorted": {
+        "en": "Sorted",
+        "de": "Sortiert"
+      }
+    }
+  },
+  "list.sortBy": {
+    "name": {
+      "en": "Sort By",
+      "de": "Sortieren nach"
+    },
+    "summary": {
+      "en": "Sorts by a list of keys or by a key of each item",
+      "de": "Sortiert nach Schlüsselliste oder Schlüssel der Elemente"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "keys": {
+        "en": "Keys",
+        "de": "Schlüssel"
+      },
+      "key": {
+        "en": "Key name",
+        "de": "Schlüsselname"
+      },
+      "descending": {
+        "en": "Descending",
+        "de": "Absteigend"
+      },
+      "sorted": {
+        "en": "Sorted",
+        "de": "Sortiert"
+      }
+    }
+  },
+  "list.groupBy": {
+    "name": {
+      "en": "Group By",
+      "de": "Gruppieren nach"
+    },
+    "summary": {
+      "en": "One list per key, as a dictionary",
+      "de": "Eine Liste je Schlüssel, als Wörterbuch"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "keys": {
+        "en": "Keys",
+        "de": "Schlüssel"
+      },
+      "key": {
+        "en": "Key name",
+        "de": "Schlüsselname"
+      },
+      "groups": {
+        "en": "Groups",
+        "de": "Gruppen"
+      },
+      "names": {
+        "en": "Group names",
+        "de": "Gruppennamen"
+      }
+    }
+  },
+  "list.zip": {
+    "name": {
+      "en": "Zip",
+      "de": "Paaren"
+    },
+    "summary": {
+      "en": "Pairs the items at the same index",
+      "de": "Paart die Elemente mit gleichem Index"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "other": {
+        "en": "Other list",
+        "de": "Andere Liste"
+      },
+      "zipped": {
+        "en": "Pairs",
+        "de": "Paare"
+      }
+    }
+  },
+  "list.unzip": {
+    "name": {
+      "en": "Unzip",
+      "de": "Entpaaren"
+    },
+    "summary": {
+      "en": "Takes a list of pairs apart",
+      "de": "Zerlegt eine Liste von Paaren"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "firsts": {
+        "en": "Firsts",
+        "de": "Erste"
+      },
+      "seconds": {
+        "en": "Seconds",
+        "de": "Zweite"
+      }
+    }
+  },
+  "list.template.shuffledOrder": {
+    "name": {
+      "en": "Shuffle and sort",
+      "de": "Mischen und sortieren"
+    },
+    "summary": {
+      "en": "A series that is shuffled and sorted again",
+      "de": "Eine Reihe, die gemischt und wieder sortiert wird"
+    }
+  }
+}

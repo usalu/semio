@@ -17,6 +17,9 @@ pub use retained_fold::*;
 
 #[path = "📝️drafts/🦀️.rs"]
 mod input_drafts;
+#[path = "📥️load/🦀️.rs"]
+mod load;
+pub use load::*;
 #[path = "📤️wire/🦀️.rs"]
 mod original_wire;
 pub use original_wire::{HistoryTransitionWireCursor,HistoryTransitionBorrowedIdentity,HistoryTransitionCommitView,HistoryTransitionBranchView,HistoryTransitionEditMode,HistoryTransitionEditsView,HistoryTransitionPinSource,HistoryTransitionRepinView};
@@ -476,6 +479,7 @@ pub fn history_transition_envelope(transition: &HistoryTransition, document_id: 
         inverse: semio_framework_replication_causal::InverseMutation { schema, payload: Default::default() },
         timestamp,
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 

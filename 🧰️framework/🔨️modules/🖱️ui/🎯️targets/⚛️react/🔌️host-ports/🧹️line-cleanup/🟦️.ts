@@ -1,12 +1,15 @@
 /** 🧹️ Bounded cleanup of classified projected segments into deterministic polylines. */
+import { Ints, Pairs, Radix } from "../🧺️flat-lists/🟦️.ts";
 
-export type LineClass = "outline" | "visible" | "hidden";
+export type LineClass = "section" | "outline" | "visible" | "hidden";
 export type Point2 = [number, number];
 
 /** 🎛️ Lengths in projected pixels below which runs heal and isolated fragments vanish. */
 export interface CleanupOptions {
   readonly healingLength: number;
   readonly minimumLength: number;
+  /** 👻️ Whether hidden lines are drawn; otherwise only those near enough to heal other lines are cleaned. */
+  readonly hidden?: boolean;
 }
 
 /** 〰️ One cleaned chain; a closed chain does not repeat its first point. */
@@ -29,29 +32,15 @@ const SMOOTH_COSINE = -0.8660254037844386;
 const HIGH_DEGREE = 64;
 const BUDGET = 2048;
 const NONE = -1;
-const CLASSES: readonly LineClass[] = ["outline", "visible", "hidden"];
-const PHASES = ["collect", "sortPoints", "weld", "gridCount", "gridPrefix", "gridFill", "split", "sortPieces", "unique", "union", "measure", "compact", "degree", "prefix", "fill", "pairCarriers", "heal", "pairChains", "chain", "sortChains", "emit", "done"] as const;
+const CLASSES: readonly LineClass[] = ["section", "outline", "visible", "hidden"];
+const HIDDEN = CLASSES.indexOf("hidden");
+const PHASES = ["collect", "sortPoints", "weld", "touch", "cull", "gridCount", "gridPrefix", "gridFill", "split", "sortPieces", "unique", "union", "measure", "compact", "degree", "prefix", "fill", "pairCarriers", "heal", "pairChains", "chain", "sortChains", "emit", "done"] as const;
 
 type Phase = (typeof PHASES)[number];
-type Compare<T> = (a: T, b: T) => number;
 
-interface Entry {
-  readonly x: number;
-  readonly y: number;
-  readonly slot: number;
-}
-
-interface Edge {
-  readonly a: number;
-  readonly b: number;
-  rank: number;
-  readonly source: number;
-}
-
+/** 〽️ One cleaned chain on the snap grid: x and y alternate. */
 interface Chain {
-  readonly rank: number;
-  readonly source: number;
-  readonly points: Point2[];
+  readonly points: number[];
   readonly closed: boolean;
 }
 
@@ -63,53 +52,6 @@ interface Run {
   previous: number;
   next: number;
   version: number;
-}
-
-class Sorter<T> {
-  private spare: T[] = [];
-  private width = 0;
-  private chunk = 0;
-  private left = 0;
-  private right = 0;
-  private low = 0;
-
-  step(data: T[], compare: Compare<T>): { done: boolean; data: T[] } {
-    const length = data.length;
-    if (this.chunk < length) {
-      const end = Math.min(this.chunk + BUDGET, length);
-      const sorted = data.slice(this.chunk, end).sort(compare);
-      for (let index = 0; index < sorted.length; index++) data[this.chunk + index] = sorted[index]!;
-      this.chunk = end;
-      this.width = BUDGET;
-      return { done: false, data };
-    }
-    if (this.width === 0 || this.width >= length) {
-      this.spare = [];
-      this.width = this.chunk = this.low = 0;
-      return { done: true, data };
-    }
-    for (let work = 0; work < BUDGET * 2; work++) {
-      const middle = Math.min(this.low + this.width, length);
-      const high = Math.min(this.low + 2 * this.width, length);
-      if (this.spare.length === this.low) {
-        this.left = this.low;
-        this.right = middle;
-      }
-      const takeLeft = this.left < middle && (this.right >= high || compare(data[this.left]!, data[this.right]!) <= 0);
-      this.spare.push(data[takeLeft ? this.left++ : this.right++]!);
-      if (this.spare.length === high) {
-        this.low = high;
-        if (high === length) {
-          const merged = this.spare;
-          this.spare = [];
-          this.low = 0;
-          this.width *= 2;
-          return { done: false, data: merged };
-        }
-      }
-    }
-    return { done: false, data };
-  }
 }
 
 class Csr {
@@ -136,27 +78,29 @@ class Csr {
   }
 }
 
+/** 🚶️ Follows partnered half-edges to the end of one chain after another, open ones first. */
 class Walk {
   private scan = 0;
   private cycles = false;
   private cursor = NONE;
   private start = NONE;
   closed = false;
-  halves: number[] = [];
-  private visited: Uint8Array;
+  readonly halves = new Ints();
+  private readonly visited: Uint8Array;
 
   constructor(edges: number) {
     this.visited = new Uint8Array(edges);
   }
 
   step(partner: Int32Array): boolean | undefined {
+    const { visited, halves } = this;
     for (let work = 0; work < BUDGET; work++) {
       if (this.cursor !== NONE) {
         const half = this.cursor;
-        this.visited[half >> 1] = 1;
-        this.halves.push(half);
+        visited[half >> 1] = 1;
+        halves.push(half);
         const next = partner[half ^ 1]!;
-        this.cursor = next === NONE || this.visited[next >> 1] ? NONE : next;
+        this.cursor = next === NONE || visited[next >> 1] ? NONE : next;
         if (this.cursor === NONE) {
           this.closed = next === this.start;
           return true;
@@ -170,9 +114,9 @@ class Walk {
         continue;
       }
       const half = this.scan++;
-      if (!this.visited[half >> 1] && (this.cycles || partner[half] === NONE)) {
+      if (!visited[half >> 1] && (this.cycles || partner[half] === NONE)) {
         this.cursor = this.start = half;
-        this.halves = [];
+        halves.length = 0;
       }
     }
     return false;
@@ -218,69 +162,82 @@ function compareKeys(a: readonly number[], b: readonly number[]): number {
   return 0;
 }
 
-function comparePoints(a: readonly Point2[], b: readonly Point2[]): number {
+function compareChains(a: readonly number[], b: readonly number[]): number {
   const length = Math.min(a.length, b.length);
-  for (let index = 0; index < length; index++) {
-    const order = a[index]![0] - b[index]![0] || a[index]![1] - b[index]![1];
-    if (order !== 0) return order;
-  }
+  for (let at = 0; at < length; at++) if (a[at] !== b[at]) return a[at]! - b[at]!;
   return a.length - b.length;
 }
 
-const sub = (a: Point2, b: Point2): Point2 => [a[0] - b[0], a[1] - b[1]];
-const dot = (a: Point2, b: Point2): number => a[0] * b[0] + a[1] * b[1];
-const cross = (a: Point2, b: Point2): number => a[0] * b[1] - a[1] * b[0];
-const squared = (a: Point2): number => dot(a, a);
-
-function turn(direction: Point2): number {
-  const ratio = direction[0] / (Math.abs(direction[0]) + Math.abs(direction[1]));
-  return direction[1] >= 0 ? 1 - ratio : 3 + ratio;
+function turn(x: number, y: number): number {
+  const ratio = x / (Math.abs(x) + Math.abs(y));
+  return y >= 0 ? 1 - ratio : 3 + ratio;
 }
 
-function simplify(points: readonly Point2[]): Point2[] {
-  const kept = [points[0]!];
-  let anchor = points[0]!;
-  let window: [Point2, Point2] | undefined;
-  let previous: Point2 = [0, 0];
-  for (let index = 1; index < points.length; index++) {
-    let offset = sub(points[index]!, anchor);
-    if (window) {
-      const inside = cross(window[0], offset) >= 0 && cross(offset, window[1]) >= 0;
-      if (!(inside && squared(offset) > squared(previous) && dot(offset, previous) > 0)) {
-        anchor = points[index - 1]!;
-        kept.push(anchor);
-        window = undefined;
-        offset = sub(points[index]!, anchor);
+/** 📉️ Drops the points of an open polyline that stay within the snapping error of the line through their neighbours. */
+function simplify(points: readonly number[]): number[] {
+  const kept = [points[0]!, points[1]!];
+  let anchorX = points[0]!, anchorY = points[1]!, open = true;
+  let lowX = 0, lowY = 0, highX = 0, highY = 0, previousX = 0, previousY = 0;
+  for (let at = 2; at < points.length; at += 2) {
+    let x = points[at]! - anchorX, y = points[at + 1]! - anchorY;
+    if (!open) {
+      const inside = lowX * y - lowY * x >= 0 && x * highY - y * highX >= 0;
+      if (!(inside && x * x + y * y > previousX * previousX + previousY * previousY && x * previousX + y * previousY > 0)) {
+        anchorX = points[at - 2]!;
+        anchorY = points[at - 1]!;
+        kept.push(anchorX, anchorY);
+        open = true;
+        x = points[at]! - anchorX;
+        y = points[at + 1]! - anchorY;
       }
     }
-    const distance = squared(offset);
+    const distance = x * x + y * y;
     if (distance > SIMPLIFY * SIMPLIFY) {
-      const [x, y] = offset;
       const reach = Math.sqrt(distance - SIMPLIFY * SIMPLIFY);
-      const low: Point2 = [x * reach + y * SIMPLIFY, y * reach - x * SIMPLIFY];
-      const high: Point2 = [x * reach - y * SIMPLIFY, y * reach + x * SIMPLIFY];
-      window = window ? [cross(window[0], low) > 0 ? low : window[0], cross(window[1], high) < 0 ? high : window[1]] : [low, high];
+      const nextLowX = x * reach + y * SIMPLIFY, nextLowY = y * reach - x * SIMPLIFY, nextHighX = x * reach - y * SIMPLIFY, nextHighY = y * reach + x * SIMPLIFY;
+      if (open || lowX * nextLowY - lowY * nextLowX > 0) {
+        lowX = nextLowX;
+        lowY = nextLowY;
+      }
+      if (open || highX * nextHighY - highY * nextHighX < 0) {
+        highX = nextHighX;
+        highY = nextHighY;
+      }
+      open = false;
     }
-    previous = offset;
+    previousX = x;
+    previousY = y;
   }
-  kept.push(points[points.length - 1]!);
+  kept.push(points[points.length - 2]!, points[points.length - 1]!);
   return kept;
 }
 
-function canonicalLoop(points: readonly Point2[]): Point2[] {
-  const count = points.length;
-  const low = points.reduce((best, point) => (comparePoints([point], [best]) < 0 ? point : best));
-  const at = (start: number, step: number, offset: number) => points[(start + offset * step) % count]!;
-  let best: [number, number] | undefined;
+/** 🔄️ The same loop from its lowest point on, in the direction that comes first. */
+function canonicalLoop(points: readonly number[]): number[] {
+  const count = points.length / 2;
+  let low = 0;
+  for (let index = 1; index < count; index++) if (points[2 * index]! < points[2 * low]! || (points[2 * index] === points[2 * low] && points[2 * index + 1]! < points[2 * low + 1]!)) low = index;
+  let bestStart = NONE, bestStep = 1;
   for (let start = 0; start < count; start++) {
-    if (points[start]![0] !== low[0] || points[start]![1] !== low[1]) continue;
+    if (points[2 * start] !== points[2 * low] || points[2 * start + 1] !== points[2 * low + 1]) continue;
     for (const step of [1, count - 1]) {
-      let order = best ? 0 : -1;
-      for (let offset = 1; best && order === 0 && offset < count; offset++) order = comparePoints([at(start, step, offset)], [at(best[0], best[1], offset)]);
-      if (order < 0) best = [start, step];
+      let order = bestStart === NONE ? -1 : 0;
+      for (let offset = 1; order === 0 && offset < count; offset++) {
+        const a = 2 * ((start + offset * step) % count), b = 2 * ((bestStart + offset * bestStep) % count);
+        order = points[a]! - points[b]! || points[a + 1]! - points[b + 1]!;
+      }
+      if (order < 0) {
+        bestStart = start;
+        bestStep = step;
+      }
     }
   }
-  return points.map((_, offset) => at(best![0], best![1], offset));
+  const loop: number[] = [];
+  for (let offset = 0; offset < count; offset++) {
+    const at = 2 * ((bestStart + offset * bestStep) % count);
+    loop.push(points[at]!, points[at + 1]!);
+  }
+  return loop;
 }
 
 /**
@@ -292,40 +249,60 @@ function canonicalLoop(points: readonly Point2[]): Point2[] {
 export class Cleanup {
   private phase: Phase = "collect";
   private cursor = 0;
-  private tags: { rank: number; source: number }[] = [];
-  private entries: Entry[] = [];
-  private entrySort = new Sorter<Entry>();
+  /** ✏️ Four coordinates, the class rank and the source of every segment. */
+  private readonly points = new Ints(256);
+  private readonly ranks = new Ints();
+  private readonly sources = new Ints();
+  private order = new Radix(0, []);
   private ends = new Int32Array(0);
-  private vertices: Point2[] = [];
-  private welded = new Map<number, Map<number, number[]>>();
-  private last: { x: number; y: number; vertex: number } | undefined;
-  private minimum: Point2 = [0, 0];
-  private maximum: Point2 = [0, 0];
+  /** 🤏️ Vertices at which a line ends that is not hidden. */
+  private touched = new Uint8Array(0);
+  private readonly xs = new Ints();
+  private readonly ys = new Ints();
+  private readonly buckets = new Pairs();
+  private readonly bucketHeads = new Ints();
+  private readonly bucketLinks = new Ints();
+  private last = NONE;
+  private lowX = Infinity;
+  private lowY = Infinity;
+  private highX = -Infinity;
+  private highY = -Infinity;
   private cell = 1;
   private columns = 1;
   private grid = new Csr(0, 0);
-  private pieces: Edge[] = [];
-  private pieceSort = new Sorter<Edge>();
-  private edges: Edge[] = [];
+  /** 🧩️ Welded pieces, four entries each: lower vertex, higher vertex, rank, source. */
+  private readonly pieces = new Ints(256);
+  /** 🪡️ The distinct pieces in the same layout. */
+  private edges = new Ints(256);
+  private readonly hitKeys: number[] = [];
+  private readonly hitVertices: number[] = [];
   private parents = new Int32Array(0);
   private lengths = new Float64Array(0);
   private adjacency = new Csr(0, 0);
   private partner = new Int32Array(0);
   private walk = new Walk(0);
   private chains: Chain[] = [];
-  private order: number[] = [];
-  private orderSort = new Sorter<number>();
+  /** 🏷️ Rank, source and first point of every chain. */
+  private readonly chainKeys = new Ints(256);
 
   constructor(private readonly options: CleanupOptions) {}
 
   /** 📥️ Adds one segment; rejects degenerate, non-finite or out-of-range input and input after the first step. */
-  insert(points: readonly [readonly [number, number], readonly [number, number]], lineClass: LineClass, source: number): boolean {
-    if (this.phase !== "collect" || !points.every((point) => point.every((value) => Math.abs(value) <= COORDINATE_LIMIT))) return false;
-    const [a, b] = points.map(([x, y]): Point2 => [Math.floor(x * SCALE + 0.5), Math.floor(y * SCALE + 0.5)]) as [Point2, Point2];
-    if (a[0] === b[0] && a[1] === b[1]) return false;
-    const slot = this.entries.length;
-    this.entries.push({ x: a[0], y: a[1], slot }, { x: b[0], y: b[1], slot: slot + 1 });
-    this.tags.push({ rank: CLASSES.indexOf(lineClass), source });
+  insert([p, q]: readonly [readonly [number, number], readonly [number, number]], lineClass: LineClass, source: number): boolean {
+    return this.insertEnds(p[0], p[1], q[0], q[1], lineClass, source);
+  }
+
+  /** ✏️ Adds the segment between two points given by their coordinates. */
+  insertEnds(px: number, py: number, qx: number, qy: number, lineClass: LineClass, source: number): boolean {
+    if (this.phase !== "collect" || !(Math.abs(px) <= COORDINATE_LIMIT && Math.abs(py) <= COORDINATE_LIMIT && Math.abs(qx) <= COORDINATE_LIMIT && Math.abs(qy) <= COORDINATE_LIMIT)) return false;
+    const ax = Math.floor(px * SCALE + 0.5), ay = Math.floor(py * SCALE + 0.5), bx = Math.floor(qx * SCALE + 0.5), by = Math.floor(qy * SCALE + 0.5);
+    if (ax === bx && ay === by) return false;
+    this.points.push(ax);
+    this.points.push(ay);
+    this.points.push(bx);
+    this.points.push(by);
+    this.ranks.push(CLASSES.indexOf(lineClass));
+    this.sources.push(source);
     return true;
   }
 
@@ -337,88 +314,96 @@ export class Cleanup {
   /** 👟️ Performs one bounded unit of work. */
   step(): CleanupStep {
     switch (this.phase) {
-      case "collect":
-        this.ends = new Int32Array(this.entries.length);
+      case "collect": {
+        const count = this.points.length / 2, data = this.points.data;
+        this.ends = new Int32Array(count);
+        this.order = new Radix(count, [{ data, stride: 2, offset: 0 }, { data, stride: 2, offset: 1 }]);
         this.advance();
         break;
-      case "sortPoints": {
-        const sorted = this.entrySort.step(this.entries, (a, b) => a.x - b.x || a.y - b.y || a.slot - b.slot);
-        this.entries = sorted.data;
-        if (sorted.done) this.advance();
-        break;
       }
+      case "sortPoints":
+        if (this.order.step(2 * BUDGET)) this.advance();
+        break;
       case "weld":
         this.weld();
         break;
+      case "touch":
+        this.each(this.options.hidden === false ? this.ranks.length : 0, (segment) => {
+          if (this.ranks.data[segment] !== HIDDEN) this.touched[this.ends[2 * segment]!] = this.touched[this.ends[2 * segment + 1]!] = 1;
+        });
+        break;
+      case "cull":
+        this.each(this.options.hidden === false ? this.ranks.length : 0, (segment) => this.cull(segment));
+        break;
       case "gridCount":
-        this.each(this.vertices.length, (vertex) => this.grid.count(this.key(this.vertices[vertex]!)));
+        this.each(this.xs.length, (vertex) => this.grid.count(this.key(vertex)));
         break;
       case "gridPrefix":
         this.each(this.grid.starts.length, (key) => this.grid.prefix(key));
         break;
       case "gridFill":
-        this.each(this.vertices.length, (vertex) => this.grid.fill(this.key(this.vertices[vertex]!), vertex));
+        this.each(this.xs.length, (vertex) => this.grid.fill(this.key(vertex), vertex));
         break;
       case "split":
         this.split();
-        break;
-      case "sortPieces": {
-        const sorted = this.pieceSort.step(this.pieces, (a, b) => a.a - b.a || a.b - b.b || a.rank - b.rank || a.source - b.source);
-        this.pieces = sorted.data;
-        if (sorted.done) this.advance();
-        break;
-      }
-      case "unique":
-        this.each(this.pieces.length, (index) => {
-          const piece = this.pieces[index]!;
-          const last = this.edges[this.edges.length - 1];
-          if (!last || last.a !== piece.a || last.b !== piece.b) this.edges.push(piece);
-        });
-        if (this.phaseIsNot("unique")) {
-          this.parents = Int32Array.from({ length: this.vertices.length }, (_, index) => index);
-          this.lengths = new Float64Array(this.vertices.length);
+        if (this.phaseIsNot("split")) {
+          const { data, length } = this.pieces;
+          this.order = new Radix(length / 4, [0, 1, 2, 3].map((offset) => ({ data, stride: 4, offset })));
         }
         break;
+      case "sortPieces":
+        if (this.order.step(2 * BUDGET)) this.advance();
+        break;
+      case "unique": {
+        const { edges } = this, pieces = this.pieces.data, order = this.order.order;
+        this.each(order.length, (index) => {
+          const piece = 4 * order[index]!, last = edges.length - 4;
+          if (last < 0 || edges.data[last] !== pieces[piece] || edges.data[last + 1] !== pieces[piece + 1]) for (let entry = 0; entry < 4; entry++) edges.push(pieces[piece + entry]!);
+        });
+        if (this.phaseIsNot("unique")) {
+          this.parents = new Int32Array(this.xs.length);
+          for (let vertex = 0; vertex < this.parents.length; vertex++) this.parents[vertex] = vertex;
+          this.lengths = new Float64Array(this.xs.length);
+        }
+        break;
+      }
       case "union":
-        this.each(this.edges.length, (index) => {
-          const a = this.root(this.edges[index]!.a), b = this.root(this.edges[index]!.b);
+        this.each(this.edges.length / 4, (edge) => {
+          const a = this.root(this.edges.data[4 * edge]!), b = this.root(this.edges.data[4 * edge + 1]!);
           this.parents[Math.max(a, b)] = Math.min(a, b);
         });
         break;
       case "measure":
-        this.each(this.edges.length, (index) => {
-          const edge = this.edges[index]!;
-          this.lengths[this.root(edge.a)]! += this.length(edge);
-        });
-        if (this.phaseIsNot("measure")) this.pieces = [];
+        this.each(this.edges.length / 4, (edge) => (this.lengths[this.root(this.edges.data[4 * edge]!)]! += this.length(edge)));
+        if (this.phaseIsNot("measure")) this.pieces.length = 0;
         break;
-      case "compact":
-        this.each(this.edges.length, (index) => {
-          const edge = this.edges[index]!;
-          if (this.lengths[this.root(edge.a)]! >= this.options.minimumLength) this.pieces.push(edge);
+      case "compact": {
+        const { edges, pieces } = this;
+        this.each(edges.length / 4, (edge) => {
+          if (this.lengths[this.root(edges.data[4 * edge]!)]! >= this.options.minimumLength) for (let entry = 0; entry < 4; entry++) pieces.push(edges.data[4 * edge + entry]!);
         });
         if (this.phaseIsNot("compact")) {
-          this.edges = this.pieces;
-          this.pieces = [];
-          this.adjacency = new Csr(this.vertices.length, this.edges.length * 2);
+          this.edges = pieces;
+          this.adjacency = new Csr(this.xs.length, pieces.length / 2);
         }
         break;
+      }
       case "degree":
-        this.each(this.edges.length * 2, (half) => this.adjacency.count(this.vertex(half)));
+        this.each(this.edges.length / 2, (half) => this.adjacency.count(this.vertex(half)));
         break;
       case "prefix":
         this.each(this.adjacency.starts.length, (key) => this.adjacency.prefix(key));
         break;
       case "fill":
-        this.each(this.edges.length * 2, (index) => {
-          const half = this.edges.length * 2 - 1 - index;
+        this.each(this.edges.length / 2, (index) => {
+          const half = this.edges.length / 2 - 1 - index;
           this.adjacency.fill(this.vertex(half), half);
         });
-        if (this.phaseIsNot("fill")) this.partner = new Int32Array(this.edges.length * 2).fill(NONE);
+        if (this.phaseIsNot("fill")) this.partner = new Int32Array(this.edges.length / 2).fill(NONE);
         break;
       case "pairCarriers":
-        this.each(this.vertices.length, (vertex) => this.pair(this.incident(vertex), SMOOTH_COSINE));
-        if (this.phaseIsNot("pairCarriers")) this.walk = new Walk(this.edges.length);
+        this.each(this.xs.length, (vertex) => this.pair(this.adjacency.items, this.adjacency.starts[vertex]!, this.adjacency.starts[vertex + 1]!, SMOOTH_COSINE));
+        if (this.phaseIsNot("pairCarriers")) this.walk = new Walk(this.edges.length / 4);
         break;
       case "heal": {
         const walked = this.walk.step(this.partner);
@@ -430,46 +415,26 @@ export class Cleanup {
         break;
       }
       case "pairChains":
-        this.each(this.vertices.length, (vertex) => {
-          const compare = (a: number, b: number) => this.edges[a >> 1]!.rank - this.edges[b >> 1]!.rank || this.edges[a >> 1]!.source - this.edges[b >> 1]!.source;
-          const halves = Array.from(this.incident(vertex)).sort(compare);
-          for (let start = 0, end = 1; end <= halves.length; end++) {
-            if (end < halves.length && compare(halves[start]!, halves[end]!) === 0) continue;
-            this.pair(halves.slice(start, end), Infinity);
-            start = end;
-          }
-        });
-        if (this.phaseIsNot("pairChains")) this.walk = new Walk(this.edges.length);
+        this.each(this.xs.length, (vertex) => this.pairClasses(this.adjacency.starts[vertex]!, this.adjacency.starts[vertex + 1]!));
+        if (this.phaseIsNot("pairChains")) this.walk = new Walk(this.edges.length / 4);
         break;
       case "chain": {
         const walked = this.walk.step(this.partner);
         if (walked) this.chain();
         else if (walked === undefined) {
-          this.order = Array.from({ length: this.chains.length }, (_, index) => index);
+          const { data } = this.chainKeys;
+          this.order = new Radix(this.chains.length, [0, 1, 2, 3].map((offset) => ({ data, stride: 4, offset })));
           this.advance();
         }
         break;
       }
-      case "sortChains": {
-        const sorted = this.orderSort.step(this.order, (i, j) => {
-          const a = this.chains[i]!, b = this.chains[j]!;
-          return a.rank - b.rank || a.source - b.source || comparePoints(a.points, b.points) || Number(a.closed) - Number(b.closed);
-        });
-        this.order = sorted.data;
-        if (sorted.done) this.advance();
+      case "sortChains":
+        if (this.order.step(2 * BUDGET)) this.advance();
         break;
-      }
-      case "emit": {
-        const index = this.order[this.cursor];
-        if (index !== undefined) {
-          this.cursor++;
-          const chain = this.chains[index]!;
-          const points = chain.points.map(([x, y]): Point2 => [x / SCALE, y / SCALE]);
-          return { kind: "polyline", polyline: { class: CLASSES[chain.rank]!, source: chain.source, points, closed: chain.closed } };
-        }
+      case "emit":
+        if (this.cursor < this.chains.length) return { kind: "polyline", polyline: this.emit() };
         this.advance();
         break;
-      }
       case "done":
         return { kind: "complete" };
     }
@@ -483,26 +448,21 @@ export class Cleanup {
       this.chains.length = Math.max(this.chains.length - BUDGET, 0);
       return false;
     }
-    if (this.entries.length > 0 || this.vertices.length > 0) {
-      this.tags = [];
-      this.entries = [];
-      this.vertices = [];
-      this.welded = new Map();
+    if (this.points.length > 0 || this.xs.length > 0) {
+      for (const list of [this.points, this.ranks, this.sources, this.xs, this.ys, this.buckets, this.bucketHeads, this.bucketLinks]) list.release();
       this.ends = new Int32Array(0);
       this.grid = new Csr(0, 0);
       return false;
     }
-    this.pieces = [];
-    this.edges = [];
+    this.pieces.release();
+    this.edges.release();
+    this.chainKeys.release();
     this.parents = new Int32Array(0);
     this.lengths = new Float64Array(0);
     this.adjacency = new Csr(0, 0);
     this.partner = new Int32Array(0);
     this.walk = new Walk(0);
-    this.order = [];
-    this.entrySort = new Sorter();
-    this.pieceSort = new Sorter();
-    this.orderSort = new Sorter();
+    this.order = new Radix(0, []);
     return true;
   }
 
@@ -523,99 +483,116 @@ export class Cleanup {
   }
 
   private weld(): void {
-    this.each(this.entries.length, (index) => {
-      const { x, y, slot } = this.entries[index]!;
-      if (this.last && this.last.x === x && this.last.y === y) {
-        this.ends[slot] = this.last.vertex;
+    const { points, xs, ys, ends, buckets, bucketHeads, bucketLinks } = this, order = this.order.order;
+    this.each(ends.length, (index) => {
+      const slot = order[index]!, x = points.data[2 * slot]!, y = points.data[2 * slot + 1]!, { last } = this;
+      if (last !== NONE && points.data[2 * last] === x && points.data[2 * last + 1] === y) {
+        ends[slot] = ends[last]!;
         return;
       }
+      this.last = slot;
       let found = NONE;
       for (let column = (x - WELD) >> 2; column <= (x + WELD) >> 2; column++) {
         for (let row = (y - WELD) >> 2; row <= (y + WELD) >> 2; row++) {
-          for (const vertex of this.welded.get(column)?.get(row) ?? []) {
-            if ((found === NONE || vertex < found) && squared(sub(this.vertices[vertex]!, [x, y])) <= WELD_SQUARED) found = vertex;
+          const bucket = buckets.find(column, row);
+          for (let vertex = bucket === NONE ? NONE : bucketHeads.data[bucket]!; vertex !== NONE; vertex = bucketLinks.data[vertex]!) {
+            const dx = xs.data[vertex]! - x, dy = ys.data[vertex]! - y;
+            if ((found === NONE || vertex < found) && dx * dx + dy * dy <= WELD_SQUARED) found = vertex;
           }
         }
       }
       if (found === NONE) {
-        found = this.vertices.length;
-        this.vertices.push([x, y]);
-        let rows = this.welded.get(x >> 2);
-        if (!rows) this.welded.set(x >> 2, (rows = new Map()));
-        const bucket = rows.get(y >> 2);
-        if (bucket) bucket.push(found);
-        else rows.set(y >> 2, [found]);
-        if (found === 0) {
-          this.minimum = [x, y];
-          this.maximum = [x, y];
-        }
-        this.minimum = [Math.min(this.minimum[0], x), Math.min(this.minimum[1], y)];
-        this.maximum = [Math.max(this.maximum[0], x), Math.max(this.maximum[1], y)];
+        found = xs.push(x);
+        ys.push(y);
+        const bucket = buckets.add(x >> 2, y >> 2);
+        bucketLinks.push(bucket < 0 ? NONE : bucketHeads.data[bucket]!);
+        if (bucket < 0) bucketHeads.push(found);
+        else bucketHeads.data[bucket] = found;
+        if (x < this.lowX) this.lowX = x;
+        if (y < this.lowY) this.lowY = y;
+        if (x > this.highX) this.highX = x;
+        if (y > this.highY) this.highY = y;
       }
-      this.last = { x, y, vertex: found };
-      this.ends[slot] = found;
+      ends[slot] = found;
     });
     if (this.phaseIsNot("weld")) {
-      const count = Math.max(this.vertices.length, 1);
-      const width = Math.max(this.maximum[0] - this.minimum[0], 0) + 1, height = Math.max(this.maximum[1] - this.minimum[1], 0) + 1;
+      const count = Math.max(xs.length, 1);
+      this.touched = new Uint8Array(xs.length);
+      if (xs.length === 0) this.lowX = this.lowY = this.highX = this.highY = 0;
+      const width = this.highX - this.lowX + 1, height = this.highY - this.lowY + 1;
       this.cell = Math.max(Math.ceil(Math.sqrt((width * height) / count)), 64);
       while ((Math.floor(width / this.cell) + 1) * (Math.floor(height / this.cell) + 1) > 4 * count + 1024) this.cell *= 2;
       this.columns = Math.floor(width / this.cell) + 1;
-      this.grid = new Csr(this.columns * (Math.floor(height / this.cell) + 1), this.vertices.length);
+      this.grid = new Csr(this.columns * (Math.floor(height / this.cell) + 1), xs.length);
     }
   }
 
-  private key([x, y]: Point2): number {
-    return Math.floor((y - this.minimum[1]) / this.cell) * this.columns + Math.floor((x - this.minimum[0]) / this.cell);
+  /** ✂️ Collapses a hidden segment that neither meets another line nor is short enough to lie in a gap to heal. */
+  private cull(segment: number): void {
+    const { ends, touched } = this, xs = this.xs.data, ys = this.ys.data, first = ends[2 * segment]!, second = ends[2 * segment + 1]!;
+    if (this.ranks.data[segment] !== HIDDEN || touched[first] || touched[second]) return;
+    if (Math.hypot(xs[second]! - xs[first]!, ys[second]! - ys[first]!) >= this.options.healingLength * SCALE) ends[2 * segment + 1] = first;
   }
 
+  private key(vertex: number): number {
+    return Math.floor((this.ys.data[vertex]! - this.lowY) / this.cell) * this.columns + Math.floor((this.xs.data[vertex]! - this.lowX) / this.cell);
+  }
+
+  /** 🔪️ Cuts segments at every vertex they pass; `u` runs along the axis on which a segment is longer. */
   private split(): void {
+    const { grid, cell, columns, ends, hitKeys, hitVertices } = this, count = this.ranks.length;
+    const rows = (grid.starts.length - 1) / columns;
     let work = 0;
-    while (work < BUDGET && this.cursor < this.tags.length) {
-      const first = this.ends[2 * this.cursor]!, second = this.ends[2 * this.cursor + 1]!;
-      const { rank, source } = this.tags[this.cursor]!;
-      this.cursor++;
+    while (work < BUDGET && this.cursor < count) {
+      const segment = this.cursor++, first = ends[2 * segment]!, second = ends[2 * segment + 1]!;
+      const rank = this.ranks.data[segment]!, source = this.sources.data[segment]!;
       work++;
       if (first === second) continue;
-      const a = this.vertices[first]!, b = this.vertices[second]!;
-      const direction = sub(b, a);
-      const square = squared(direction);
-      const limit = WELD_SQUARED * square;
-      const major = Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]) ? 1 : 0;
-      const minor = major === 0 ? 1 : 0;
-      const [from, to] = a[major] <= b[major] ? [a, b] : [b, a];
-      const slope = (to[minor] - from[minor]) / (to[major] - from[major]);
-      const size: Point2 = [this.columns, (this.grid.starts.length - 1) / this.columns];
-      const cellOf = (value: number, axis: 0 | 1) => Math.min(Math.max(Math.floor((value - this.minimum[axis]) / this.cell), 0), size[axis] - 1);
-      const hits: [number, number][] = [];
-      for (let column = cellOf(from[major] - WELD, major); column <= cellOf(to[major] + WELD, major); column++) {
-        const low = Math.max(this.minimum[major] + column * this.cell - WELD, from[major]);
-        const high = Math.min(this.minimum[major] + (column + 1) * this.cell + WELD, to[major]);
-        const start = from[minor] + slope * (low - from[major]), end = from[minor] + slope * (high - from[major]);
-        const last = cellOf(Math.ceil(Math.max(start, end)) + 2 * WELD, minor);
-        for (let row = cellOf(Math.floor(Math.min(start, end)) - 2 * WELD, minor); row <= last; row++) {
-          const key = major === 0 ? row * this.columns + column : column * this.columns + row;
-          for (let item = this.grid.starts[key]!; item < this.grid.starts[key + 1]!; item++) {
-            const vertex = this.grid.items[item]!;
+      const steep = Math.abs(this.ys.data[second]! - this.ys.data[first]!) > Math.abs(this.xs.data[second]! - this.xs.data[first]!);
+      const us = steep ? this.ys.data : this.xs.data, vs = steep ? this.xs.data : this.ys.data;
+      const lowU = steep ? this.lowY : this.lowX, lowV = steep ? this.lowX : this.lowY, lastU = (steep ? rows : columns) - 1, lastV = (steep ? columns : rows) - 1;
+      const originU = us[first]!, originV = vs[first]!, directionU = us[second]! - originU, directionV = vs[second]! - originV;
+      const square = directionU * directionU + directionV * directionV, limit = WELD_SQUARED * square, slope = directionV / directionU;
+      const from = directionU >= 0 ? first : second, fromU = us[from]!, fromV = vs[from]!, toU = us[directionU >= 0 ? second : first]!;
+      const cellU = (value: number) => Math.min(Math.max(Math.floor((value - lowU) / cell), 0), lastU), cellV = (value: number) => Math.min(Math.max(Math.floor((value - lowV) / cell), 0), lastV);
+      let hits = 0;
+      for (let line = cellU(fromU - WELD), stop = cellU(toU + WELD); line <= stop; line++) {
+        const start = fromV + slope * (Math.max(lowU + line * cell - WELD, fromU) - fromU), end = fromV + slope * (Math.min(lowU + (line + 1) * cell + WELD, toU) - fromU);
+        const last = cellV(Math.ceil(Math.max(start, end)) + 2 * WELD);
+        for (let across = cellV(Math.floor(Math.min(start, end)) - 2 * WELD); across <= last; across++) {
+          const key = steep ? line * columns + across : across * columns + line;
+          for (let item = grid.starts[key]!, until = grid.starts[key + 1]!; item < until; item++) {
+            const vertex = grid.items[item]!;
             work++;
             if (vertex === first || vertex === second) continue;
-            const offset = sub(this.vertices[vertex]!, a);
-            const along = dot(offset, direction);
-            const across = cross(direction, offset);
-            if (along > 0 && along < square && across * across <= limit) hits.push([along, vertex]);
+            const offsetU = us[vertex]! - originU, offsetV = vs[vertex]! - originV;
+            const along = offsetU * directionU + offsetV * directionV;
+            if (along <= 0 || along >= square) continue;
+            const distance = directionU * offsetV - directionV * offsetU;
+            if (distance * distance > limit) continue;
+            let place = hits++;
+            for (; place > 0 && (hitKeys[place - 1]! > along || (hitKeys[place - 1] === along && hitVertices[place - 1]! > vertex)); place--) {
+              hitKeys[place] = hitKeys[place - 1]!;
+              hitVertices[place] = hitVertices[place - 1]!;
+              work++;
+            }
+            hitKeys[place] = along;
+            hitVertices[place] = vertex;
           }
           work++;
         }
       }
-      hits.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
       let previous = first;
-      for (let index = 0; index <= hits.length; index++) {
-        const next = hits[index]?.[1] ?? second;
-        this.pieces.push({ a: Math.min(previous, next), b: Math.max(previous, next), rank, source });
+      for (let index = 0; index <= hits; index++) {
+        const next = index < hits ? hitVertices[index]! : second;
+        this.pieces.push(Math.min(previous, next));
+        this.pieces.push(Math.max(previous, next));
+        this.pieces.push(rank);
+        this.pieces.push(source);
         previous = next;
       }
     }
-    if (this.cursor === this.tags.length) this.advance();
+    if (this.cursor === count) this.advance();
   }
 
   private root(vertex: number): number {
@@ -624,56 +601,97 @@ export class Cleanup {
     return vertex;
   }
 
-  private length(edge: Edge): number {
-    return Math.sqrt(squared(sub(this.vertices[edge.b]!, this.vertices[edge.a]!))) / SCALE;
+  private length(edge: number): number {
+    const a = this.edges.data[4 * edge]!, b = this.edges.data[4 * edge + 1]!;
+    const dx = this.xs.data[b]! - this.xs.data[a]!, dy = this.ys.data[b]! - this.ys.data[a]!;
+    return Math.sqrt(dx * dx + dy * dy) / SCALE;
   }
 
   private vertex(half: number): number {
-    const edge = this.edges[half >> 1]!;
-    return half & 1 ? edge.b : edge.a;
+    return this.edges.data[4 * (half >> 1) + (half & 1)]!;
   }
 
-  private incident(vertex: number): Int32Array {
-    return this.adjacency.items.subarray(this.adjacency.starts[vertex]!, this.adjacency.starts[vertex + 1]!);
+  /** ➡️ The direction of a half-edge away from its own vertex along one axis. */
+  private away(half: number, axis: Int32Array): number {
+    return axis[this.vertex(half ^ 1)]! - axis[this.vertex(half)]!;
   }
 
-  private pair(halves: ArrayLike<number>, limit: number): void {
-    const count = halves.length;
+  private cosine(a: number, b: number): number {
+    const xs = this.xs.data, ys = this.ys.data;
+    const ux = this.away(a, xs), uy = this.away(a, ys), vx = this.away(b, xs), vy = this.away(b, ys);
+    return (ux * vx + uy * vy) / Math.sqrt((ux * ux + uy * uy) * (vx * vx + vy * vy));
+  }
+
+  /** 💞️ Joins the free half-edges `halves[from..to]` of one vertex in pairs, the straightest first. */
+  private pair(halves: ArrayLike<number>, from: number, to: number, limit: number): void {
+    const count = to - from, { partner } = this;
     if (count < 2) return;
-    const directions = Array.from(halves, (half) => sub(this.vertices[this.vertex(half ^ 1)]!, this.vertices[this.vertex(half)]!));
-    const score = (i: number, j: number) => dot(directions[i]!, directions[j]!) / Math.sqrt(squared(directions[i]!) * squared(directions[j]!));
+    if (count === 2) {
+      const a = halves[from]!, b = halves[from + 1]!;
+      if (partner[a] === NONE && partner[b] === NONE && this.cosine(a, b) <= limit) {
+        partner[a] = b;
+        partner[b] = a;
+      }
+      return;
+    }
     const candidates: [number, number, number][] = [];
     if (count <= HIGH_DEGREE) {
-      for (let i = 0; i < count; i++) for (let j = i + 1; j < count; j++) candidates.push([score(i, j), i, j]);
+      for (let i = 0; i < count; i++) {
+        for (let j = i + 1; j < count; j++) {
+          const value = this.cosine(halves[from + i]!, halves[from + j]!);
+          if (value <= limit) candidates.push([value, i, j]);
+        }
+      }
     } else {
-      const around = directions.map((_, index) => index).sort((i, j) => turn(directions[i]!) - turn(directions[j]!) || i - j);
+      const turns = Array.from({ length: count }, (_, index) => turn(this.away(halves[from + index]!, this.xs.data), this.away(halves[from + index]!, this.ys.data)));
+      const around = turns.map((_, index) => index).sort((i, j) => turns[i]! - turns[j]! || i - j);
       const half = Math.floor(count / 2);
       for (let index = 0; index < half; index++) {
-        const i = around[index]!, j = around[index + half]!;
-        candidates.push([score(i, j), Math.min(i, j), Math.max(i, j)]);
+        const i = Math.min(around[index]!, around[index + half]!), j = Math.max(around[index]!, around[index + half]!);
+        candidates.push([this.cosine(halves[from + i]!, halves[from + j]!), i, j]);
       }
     }
-    candidates.sort(compareKeys);
+    if (candidates.length > 1) candidates.sort(compareKeys);
     for (const [value, i, j] of candidates) {
-      const a = halves[i]!, b = halves[j]!;
-      if (value <= limit && this.partner[a] === NONE && this.partner[b] === NONE) {
-        this.partner[a] = b;
-        this.partner[b] = a;
+      const a = halves[from + i]!, b = halves[from + j]!;
+      if (value <= limit && partner[a] === NONE && partner[b] === NONE) {
+        partner[a] = b;
+        partner[b] = a;
       }
+    }
+  }
+
+  /** 🎨️ Pairs the half-edges of one vertex among those of equal class and source. */
+  private pairClasses(from: number, to: number): void {
+    const { items } = this.adjacency, edges = this.edges.data;
+    if (to - from < 2) return;
+    const compare = (a: number, b: number) => edges[4 * (a >> 1) + 2]! - edges[4 * (b >> 1) + 2]! || edges[4 * (a >> 1) + 3]! - edges[4 * (b >> 1) + 3]!;
+    let equal = true;
+    for (let at = from + 1; equal && at < to; at++) equal = compare(items[from]!, items[at]!) === 0;
+    if (equal) return this.pair(items, from, to, Infinity);
+    if (to - from === 2) return;
+    const halves = Array.from(items.subarray(from, to)).sort(compare);
+    for (let start = 0, end = 1; end <= halves.length; end++) {
+      if (end < halves.length && compare(halves[start]!, halves[end]!) === 0) continue;
+      this.pair(halves, start, end, Infinity);
+      start = end;
     }
   }
 
   private heal(): void {
-    const { halves, closed } = this.walk;
+    const { closed } = this.walk, halves = this.walk.halves.data, count = this.walk.halves.length, edges = this.edges.data;
+    const rankOf = (index: number) => edges[4 * (halves[index]! >> 1) + 2]!;
+    let mixed = false;
+    for (let index = 1; !mixed && index < count; index++) mixed = rankOf(index) !== rankOf(0);
+    if (!mixed) return;
     const runs: Run[] = [];
-    for (let index = 0; index < halves.length; index++) {
-      const edge = this.edges[halves[index]! >> 1]!;
-      const length = this.length(edge);
+    for (let index = 0; index < count; index++) {
+      const rank = rankOf(index), length = this.length(halves[index]! >> 1);
       const run = runs[runs.length - 1];
-      if (run && run.rank === edge.rank) {
+      if (run && run.rank === rank) {
         run.count++;
         run.length += length;
-      } else runs.push({ rank: edge.rank, length, start: index, count: 1, previous: NONE, next: NONE, version: 0 });
+      } else runs.push({ rank, length, start: index, count: 1, previous: NONE, next: NONE, version: 0 });
     }
     if (closed && runs.length > 1 && runs[0]!.rank === runs[runs.length - 1]!.rank) {
       const tail = runs.pop()!;
@@ -697,7 +715,7 @@ export class Cleanup {
       const before = run.previous, after = run.next;
       const left = runs[before]!, tail = runs[after]!;
       if (tail.rank !== left.rank || left.rank === run.rank) continue;
-      for (let offset = 0; offset < run.count; offset++) this.edges[halves[(run.start + offset) % halves.length]! >> 1]!.rank = left.rank;
+      for (let offset = 0; offset < run.count; offset++) edges[4 * (halves[(run.start + offset) % count]! >> 1) + 2] = left.rank;
       run.version = NONE;
       left.count += run.count;
       left.length += run.length;
@@ -717,23 +735,61 @@ export class Cleanup {
   }
 
   private chain(): void {
-    const { halves, closed } = this.walk;
-    const edge = this.edges[halves[0]! >> 1]!;
-    let points = halves.map((half) => this.vertices[this.vertex(half)]!);
+    const { closed } = this.walk, halves = this.walk.halves.data, count = this.walk.halves.length;
+    const xs = this.xs.data, ys = this.ys.data, edge = 4 * (halves[0]! >> 1);
+    let points: number[] = [];
     if (closed) {
-      const low = points.reduce((best, point) => (comparePoints([point], [best]) < 0 ? point : best));
-      let anchor = 0;
-      for (let index = 1; index < points.length; index++) {
-        const order = squared(sub(points[index]!, low)) - squared(sub(points[anchor]!, low));
-        if (order > 0 || (order === 0 && comparePoints([points[index]!], [points[anchor]!]) < 0)) anchor = index;
+      const at = (index: number) => this.vertex(halves[index]!);
+      const before = (a: number, b: number) => xs[a]! - xs[b]! || ys[a]! - ys[b]!;
+      let low = at(0), anchor = 0;
+      for (let index = 1; index < count; index++) if (before(at(index), low) < 0) low = at(index);
+      const distance = (vertex: number) => (xs[vertex]! - xs[low]!) ** 2 + (ys[vertex]! - ys[low]!) ** 2;
+      for (let index = 1; index < count; index++) {
+        const order = distance(at(index)) - distance(at(anchor));
+        if (order > 0 || (order === 0 && before(at(index), at(anchor)) < 0)) anchor = index;
       }
-      points = [...points.slice(anchor), ...points.slice(0, anchor), points[anchor]!];
-    } else points.push(this.vertices[this.vertex(halves[halves.length - 1]! ^ 1)]!);
-    let kept = simplify(points);
-    if (closed) {
-      kept.pop();
-      kept = canonicalLoop(kept);
-    } else if (comparePoints([...kept].reverse(), kept) < 0) kept.reverse();
-    this.chains.push({ rank: edge.rank, source: edge.source, points: kept, closed });
+      for (let index = 0; index <= count; index++) {
+        const vertex = at((anchor + index) % count);
+        points.push(xs[vertex]!, ys[vertex]!);
+      }
+      points = simplify(points);
+      points.length -= 2;
+      points = canonicalLoop(points);
+    } else {
+      for (let index = 0; index < count; index++) {
+        const vertex = this.vertex(halves[index]!);
+        points.push(xs[vertex]!, ys[vertex]!);
+      }
+      const end = this.vertex(halves[count - 1]! ^ 1);
+      points.push(xs[end]!, ys[end]!);
+      if (count > 1) points = simplify(points);
+      let order = 0;
+      for (let from = 0, to = points.length - 2; order === 0 && from < points.length; from += 2, to -= 2) order = points[to]! - points[from]! || points[to + 1]! - points[from + 1]!;
+      if (order < 0) {
+        const reversed: number[] = [];
+        for (let from = points.length - 2; from >= 0; from -= 2) reversed.push(points[from]!, points[from + 1]!);
+        points = reversed;
+      }
+    }
+    this.chainKeys.push(this.edges.data[edge + 2]!);
+    this.chainKeys.push(this.edges.data[edge + 3]!);
+    this.chainKeys.push(points[0]!);
+    this.chainKeys.push(points[1]!);
+    this.chains.push({ points, closed });
+  }
+
+  /** 📤️ Hands out the next chain; chains with one class, source and first point are ordered by their further points. */
+  private emit(): CleanupPolyline {
+    const { chains } = this, order = this.order.order, keys = this.chainKeys.data, at = this.cursor++;
+    const same = (a: number, b: number) => keys[4 * a] === keys[4 * b] && keys[4 * a + 1] === keys[4 * b + 1] && keys[4 * a + 2] === keys[4 * b + 2] && keys[4 * a + 3] === keys[4 * b + 3];
+    if (at + 1 < order.length && (at === 0 || !same(order[at - 1]!, order[at]!)) && same(order[at]!, order[at + 1]!)) {
+      let end = at + 2;
+      while (end < order.length && same(order[at]!, order[end]!)) end++;
+      order.subarray(at, end).sort((a, b) => compareChains(chains[a]!.points, chains[b]!.points) || Number(chains[a]!.closed) - Number(chains[b]!.closed));
+    }
+    const index = order[at]!, { points, closed } = chains[index]!;
+    const shared: Point2[] = new Array(points.length / 2);
+    for (let point = 0; point < shared.length; point++) shared[point] = [points[2 * point]! / SCALE, points[2 * point + 1]! / SCALE];
+    return { class: CLASSES[keys[4 * index]!]!, source: keys[4 * index + 1]!, points: shared, closed };
   }
 }

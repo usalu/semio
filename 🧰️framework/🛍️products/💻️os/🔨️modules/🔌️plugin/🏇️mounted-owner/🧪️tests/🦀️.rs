@@ -117,6 +117,21 @@ fn cumulative_receipts_share_original_context_fuel_and_physical_authority() {
 }
 
 #[test]
+fn the_instance_zero_of_a_hosted_actor_is_maintained_and_closed_and_another_instance_is_not() {
+    CLOCK.with(|clock| clock.set(Some(10)));
+    let grant = RetainedCloneGrant { maximum_items: 2, maximum_copy_bytes: 8, maximum_capacity_bytes: 16, maximum_release_bytes: 32, maximum_depth: 3 };
+    let policy = MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant };
+    let identity = MountedOwnerIdentityV1 { instance_id: 0, operation: OperationId(9), generation: Generation(1) };
+    for phase in [MountedOwnerPhaseV1::Preparation, MountedOwnerPhaseV1::Maintenance, MountedOwnerPhaseV1::Close] {
+        let mut sequence = 0;
+        let mut progress = RetainedCloneProgress::default();
+        let mut context = StepContext::new(identity.operation, identity.generation, StepBudget::new(2, 100, grant), CancelToken::root_now(), now_us, &mut sequence, &mut progress);
+        assert!(MountedOwnerTurnV1::admit(1, identity, phase, policy, &mut context).is_err());
+        assert!(MountedOwnerTurnV1::admit(0, identity, phase, policy, &mut context).unwrap().is_some());
+    }
+}
+
+#[test]
 fn explicit_phase_policy_corpus_preserves_legitimate_empty_authority() {
     let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
     let policies = fixture["policies"].as_array().unwrap();

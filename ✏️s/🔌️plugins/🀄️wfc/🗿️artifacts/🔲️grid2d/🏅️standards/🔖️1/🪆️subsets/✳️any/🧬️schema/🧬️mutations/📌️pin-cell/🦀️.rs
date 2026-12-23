@@ -26,12 +26,12 @@ where
 
 impl<Op> MutationKind<Grid2dSnapshot, Op> for PinCell
 where
-    Op: protocol::Mutation<Grid2dSnapshot, Diff = Grid2dDiff> + From<PinCell> + From<crate::standards::v1::subsets::any::schema::mutations::unpin_cell::UnpinCell> + From<crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells>,
+    Op: protocol::Mutation<Grid2dSnapshot, Diff = Grid2dDiff> + From<PinCell> + From<crate::standards::v1::subsets::any::schema::mutations::unpin_cell::UnpinCell>,
 {
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "fix", entity: "cell", kind: "pin-cell", record: "FixedCell" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Pin cell ({}, {}) to \"{}\"", self.x, self.y, self.tile_id), &format!("Zelle ({}, {}) auf \"{}\" fixieren", self.x, self.y, self.tile_id))
+        semio_ui_locale::LocalizedLabel::native(&format!("Pin cell ({}, {}) to \"{}\"", self.x, self.y, self.tile_id), &format!("Zelle ({}, {}) auf \"{}\" anheften", self.x, self.y, self.tile_id))
     }
     fn target(&self) -> Vec<String> {
         vec![format!("{},{}", self.x, self.y)]
@@ -40,7 +40,7 @@ where
 
 impl<Op> protocol::ColdMutationKind<Grid2dSnapshot, Op> for PinCell
 where
-    Op: protocol::ColdMutation<Grid2dSnapshot, ReferenceDiff = Grid2dDiff> + From<PinCell> + From<crate::standards::v1::subsets::any::schema::mutations::unpin_cell::UnpinCell> + From<crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells>,
+    Op: protocol::ColdMutation<Grid2dSnapshot, ReferenceDiff = Grid2dDiff> + From<PinCell> + From<crate::standards::v1::subsets::any::schema::mutations::unpin_cell::UnpinCell>,
 {
     fn diff(&self, base: &Grid2dSnapshot) -> protocol::MutationOutcome<Grid2dDiff> {
         super::diff::diff(self, base)

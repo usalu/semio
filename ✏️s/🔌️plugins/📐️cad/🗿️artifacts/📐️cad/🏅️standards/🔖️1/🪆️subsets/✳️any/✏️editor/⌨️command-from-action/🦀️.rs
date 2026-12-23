@@ -30,6 +30,7 @@ pub fn cad_command_from_action(action: &str, args: Option<&semio_framework_value
         })
     };
     let position_axis = |index: usize| args.and_then(|value| value.get("position")).and_then(semio_framework_value::DslValue::as_array).and_then(|array| array.get(index)).and_then(semio_framework_value::DslValue::as_f64);
+    let revision = || f64_field("revision");
     Ok(match action {
         "setActiveExample" => CadCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: str_field("exampleId").unwrap_or_default() }),
         "setDislocateOption" => CadCommand::SetDislocateOption(set_dislocate_option::SetDislocateOption { pane: str_field("pane"), option: str_field("option").unwrap_or_default(), pressed: bool_field("pressed") }),
@@ -105,8 +106,9 @@ pub fn cad_command_from_action(action: &str, args: Option<&semio_framework_value
         "engagementPossibleSelect" => CadCommand::EngagementPossibleSelect(engagement_possible_select::EngagementPossibleSelect { pane: str_field("pane"), possible_id: str_field("possibleId").unwrap_or_default() }),
         "engagementRepeatLast" => CadCommand::EngagementRepeatLast(engagement_repeat_last::EngagementRepeatLast { pane: str_field("pane") }),
         "engagementAbort" => CadCommand::EngagementAbort(engagement_abort::EngagementAbort {}),
-        "worldPointerDown" => CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: str_field("pane"), surface_id: str_field("surfaceId"), x: position_axis(0), y: position_axis(1), z: position_axis(2) }),
-        "worldPointerMove" => CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: position_axis(0), y: position_axis(1), z: position_axis(2) }),
+        "worldPointerDown" => CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: str_field("pane"), surface_id: str_field("surfaceId"), x: position_axis(0), y: position_axis(1), z: position_axis(2), revision: revision() }),
+        "worldToolPick" => CadCommand::WorldToolPick(world_tool_pick::WorldToolPick { pane: str_field("pane"), id: str_field("id"), x: position_axis(0), y: position_axis(1), z: position_axis(2) }),
+        "worldPointerMove" => CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: position_axis(0), y: position_axis(1), z: position_axis(2), revision: revision() }),
         "toggleSun" => CadCommand::ToggleSun(toggle_sun::ToggleSun { pane: str_field("surfaceId") }),
         "setSunAzimuth" => CadCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { pane: str_field("surfaceId"), value: f64_field("value").unwrap_or(0.0) }),
         "setSunElevation" => CadCommand::SetSunElevation(set_sun_elevation::SetSunElevation { pane: str_field("surfaceId"), value: f64_field("value").unwrap_or(0.0) }),

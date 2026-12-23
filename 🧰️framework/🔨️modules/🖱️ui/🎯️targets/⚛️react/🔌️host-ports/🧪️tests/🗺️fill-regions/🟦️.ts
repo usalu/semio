@@ -6,7 +6,7 @@ import fixture from "../../../../../../../🛍️products/💻️os/🔨️modul
 
 type Triangle = [Point3, Point3, Point3];
 type Painted = { paint: number; points: Triangle };
-type Scene = { width: number; height: number; opaque: Painted[]; translucent: Painted[]; boundaries: [Point3, Point3][] };
+type Scene = { width: number; height: number; opaque: Painted[]; translucent: Painted[]; boundaries: [Point3, Point3][]; junctions?: [Point3, Point3][] };
 
 const SUPERSAMPLE = 4;
 
@@ -16,7 +16,7 @@ const triangles = (polygons: { paint: number; points: number[][] }[]): Painted[]
 const scenes = fixture.cases.map((item) => ({
   id: item.id,
   expected: item.regions as unknown as Region[],
-  scene: { width: item.width, height: item.height, opaque: triangles(item.polygons), translucent: triangles(item.translucent), boundaries: item.boundaries as unknown as [Point3, Point3][] } satisfies Scene,
+  scene: { width: item.width, height: item.height, opaque: triangles(item.polygons), translucent: triangles(item.translucent), boundaries: item.boundaries as unknown as [Point3, Point3][], junctions: (item as { junctions?: unknown }).junctions as [Point3, Point3][] | undefined } satisfies Scene,
 }));
 
 function load(scene: Scene): Regions {
@@ -24,6 +24,7 @@ function load(scene: Scene): Regions {
   for (const { points, paint } of scene.opaque) regions.addSurface(points, paint);
   for (const { points, paint } of scene.translucent) regions.addTranslucent(points, paint);
   for (const line of scene.boundaries) regions.addBoundary(line);
+  for (const line of scene.junctions ?? []) regions.addBoundary(line, true);
   return regions;
 }
 
@@ -93,8 +94,8 @@ function reference(scene: Scene, layer: number, x: number, y: number): number {
     });
   const solid = at(scene.opaque);
   const nearest = Math.min(Infinity, ...solid.map((hit) => hit.depth));
-  if (layer === 0) return Math.min(Infinity, ...solid.filter((hit) => hit.depth <= nearest + 1e-9).map((hit) => hit.paint));
-  const sheets = at(scene.translucent).filter((hit) => hit.depth <= nearest).sort((a, b) => b.depth - a.depth);
+  if (layer === 0) return solid.find((hit) => hit.depth <= nearest + 1e-9)?.paint ?? Infinity;
+  const sheets = at(scene.translucent).filter((hit) => solid.length === 0 || hit.depth < nearest - 1e-9).sort((a, b) => b.depth - a.depth);
   return sheets.filter((hit, index) => !sheets.slice(0, index).some((other) => other.paint === hit.paint && Math.abs(other.depth - hit.depth) < 1e-9))[layer - 1]?.paint ?? Infinity;
 }
 
@@ -119,8 +120,23 @@ test("fill regions match the shared fixture with exact shared vertices and oppos
   }
 });
 
-test("insertion order and segment direction do not change the regions", () => {
-  for (const { scene, expected } of scenes) {
+test("backings match the shared fixture", () => {
+  const cases = (fixture.cases as unknown as (Scene & { id: string; paints?: ({ target: number; color: number } | null)[]; acrossTargets: boolean; backings: unknown })[]).filter((item) => item.paints);
+  expect(cases.length).toBeGreaterThan(0);
+  for (const { id, width, height, paints, acrossTargets, backings, ...rest } of cases) {
+    const regions = new Regions(width, height);
+    regions.back(paints!.map((paint) => paint ?? undefined), acrossTargets);
+    const { polygons, boundaries } = rest as unknown as { polygons: { paint: number; points: Point3[] }[]; boundaries: [Point3, Point3][] };
+    for (const { paint, points } of polygons) points.slice(2).forEach((point, index) => regions.addSurface([points[0]!, points[index + 1]!, point], paint));
+    for (const line of boundaries) regions.addBoundary(line);
+    let step = regions.step();
+    while (step.state !== "finished") step = regions.step();
+    expect(step.backings, id).toEqual(backings as never);
+  }
+});
+
+test("insertion order without equal depths and segment direction do not change the regions", () => {
+  for (const { scene, expected } of scenes.filter(({ id }) => id !== "coincident-paints" && id !== "coplanar-tessellations")) {
     for (let round = 0; round < 3; round++) {
       const boundaries = shuffle(scene.boundaries).map(([a, b], index): [Point3, Point3] => (index % 2 ? [a, b] : [b, a]));
       expect(run({ ...scene, opaque: shuffle(scene.opaque), translucent: shuffle(scene.translucent), boundaries })).toEqual(expected);

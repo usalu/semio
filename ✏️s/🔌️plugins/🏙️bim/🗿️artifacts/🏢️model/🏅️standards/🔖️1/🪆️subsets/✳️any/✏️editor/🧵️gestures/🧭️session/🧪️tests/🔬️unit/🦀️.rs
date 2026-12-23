@@ -69,11 +69,11 @@ async fn the_model_is_asked_before_a_tool_proposes_a_mutation() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn a_preview_is_text_and_back_and_a_mark_reads_its_corners() {
+async fn a_preview_is_a_value_and_back_and_a_mark_reads_its_corners() {
     let mark = Mark::path(&[[0.0, 1.0], [2.0, 3.0]], true, Style::Ghost);
     assert_eq!(mark.corners(), vec![[0.0, 1.0], [2.0, 3.0]]);
     let preview = Preview::of(vec![mark, Mark::label([1.0, 1.0], "1.00 m")]);
-    assert_eq!(Preview::from_text(&preview.to_text()), preview);
+    assert_eq!(<Preview as semio_framework_value::FromValue>::from_value(semio_framework_value::ToValue::to_value(&preview)).expect("the preview decodes"), preview);
     assert!(Preview::default().is_empty() && !preview.is_empty());
     assert_eq!(length_label([0.0, 0.0], [3.0, 4.0]).text, "5.00 m");
 }

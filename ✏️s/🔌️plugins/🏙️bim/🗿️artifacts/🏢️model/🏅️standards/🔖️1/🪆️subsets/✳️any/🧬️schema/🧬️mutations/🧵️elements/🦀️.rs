@@ -8,6 +8,7 @@ use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::dif
 use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::library::{ComponentPatch, MepElementPatch};
 use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::walls_and_curtain_walls::{CurtainWallPatch, WallPatch};
 use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::diff::patches::building_elements::stairs_railings_ramps::{RailingPatch, RampPatch, StairPatch};
+use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::diff::patches::hand_written::GroupPatch;
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Point2, Point3, RoofShape, Slope, SpaceBoundary, StairFlight, Vertex};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
@@ -515,6 +516,7 @@ pub fn taken(base: &ModelSnapshot, id: &str) -> Option<&'static str> {
         spaces => "Space",
         zones => "Zone",
         area_schemes => "Area scheme",
+        groups => "Group",
         views => "View",
         sheets => "Sheet",
         viewports => "Viewport",
@@ -587,6 +589,7 @@ pub fn rename(base: &ModelSnapshot, id: &str, name: &str) -> Option<(String, Mod
         spaces => SpacePatch.name,
         zones => ZonePatch.name,
         area_schemes => AreaSchemePatch.name,
+        groups => GroupPatch.name,
     )
 }
 /// 🏘️ The ids of the spaces that belong to the zone `zone`, in id order.

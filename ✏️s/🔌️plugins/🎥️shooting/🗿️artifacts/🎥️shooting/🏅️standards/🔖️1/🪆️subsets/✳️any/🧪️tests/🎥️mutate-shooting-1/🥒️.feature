@@ -122,6 +122,8 @@ Feature: Apply every typed SHOOTING mutation to the vocabulary's own committed r
       | set-shot-drawing | {"mutation":"setShotDrawing","id":"shot-close","patch":{"fillColor":{"value":"#A5F"},"hiddenLines":true,"outlineLines":true,"outlineColor":"#0b7","outlineWidth":3,"visibleWidth":2.5,"creaseAngle":45,"intersectionLines":false,"fillStyle":"tones","fillTones":5,"layerMappings":[{"source":"Walls","target":"Structure","color":"#123456","width":0.5,"fillColor":"#abc","visible":true},{"source":"Roof","visible":false}]}} | ✒️set-shot-drawing | 🖌️assigns |
       | patch-shot-camera | {"mutation":"patchShotCamera","shotId":"shot-close","field":"zoom","camera":{"position":[2.0,-2.0,1.5],"target":[0.0,0.0,1.0],"zoom":2.5,"fov":35.0},"fallback":{"position":[2.0,-2.0,1.5],"target":[0.0,0.0,1.0],"zoom":2.0,"fov":35.0}} | 🎛️patch-shot-camera | 📐️frames |
       | set-shot-auto-fit | {"mutation":"setShotAutoFit","id":"shot-close","autoFit":false} | 🎯️set-shot-auto-fit | 📐️sets |
+      | set-shot-sheet | {"mutation":"setShotSheet","id":"shot-close","resolution":300.0,"scale":50.0} | 📄️set-shot-sheet | 📄️sizes |
+      | set-shot-section | {"mutation":"setShotSection","id":"shot-close","section":{"origin":[0.0,0.0,1.0],"normal":[0.0,0.0,1.0],"hatch":"lines","fill":"#333333"}} | 🔪️set-shot-section | 🔪️cuts |
 
   @id-inverse
   @level-exhaustive
@@ -172,6 +174,8 @@ Feature: Apply every typed SHOOTING mutation to the vocabulary's own committed r
       | set-shot-drawing | {"mutation":"setShotDrawing","id":"shot-close","patch":{"fillColor":{"value":"#A5F"},"hiddenLines":true,"outlineLines":true,"outlineColor":"#0b7","outlineWidth":3,"visibleWidth":2.5,"creaseAngle":45,"intersectionLines":false,"fillStyle":"tones","fillTones":5,"layerMappings":[{"source":"Walls","target":"Structure","color":"#123456","width":0.5,"fillColor":"#abc","visible":true},{"source":"Roof","visible":false}]}} | ✒️set-shot-drawing | 🖌️assigns |
       | patch-shot-camera | {"mutation":"patchShotCamera","shotId":"shot-close","field":"zoom","camera":{"position":[2.0,-2.0,1.5],"target":[0.0,0.0,1.0],"zoom":2.5,"fov":35.0},"fallback":{"position":[2.0,-2.0,1.5],"target":[0.0,0.0,1.0],"zoom":2.0,"fov":35.0}} | 🎛️patch-shot-camera | 📐️frames |
       | set-shot-auto-fit | {"mutation":"setShotAutoFit","id":"shot-close","autoFit":false} | 🎯️set-shot-auto-fit | 📐️sets |
+      | set-shot-sheet | {"mutation":"setShotSheet","id":"shot-close","resolution":300.0,"scale":50.0} | 📄️set-shot-sheet | 📄️sizes |
+      | set-shot-section | {"mutation":"setShotSection","id":"shot-close","section":{"origin":[0.0,0.0,1.0],"normal":[0.0,0.0,1.0],"hatch":"lines","fill":"#333333"}} | 🔪️set-shot-section | 🔪️cuts |
 
   @id-identity-round-trip
   @level-long

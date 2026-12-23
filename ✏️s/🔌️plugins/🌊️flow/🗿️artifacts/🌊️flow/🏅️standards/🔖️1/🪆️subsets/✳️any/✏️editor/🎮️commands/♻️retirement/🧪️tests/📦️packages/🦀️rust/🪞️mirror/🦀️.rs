@@ -56,7 +56,9 @@ pub mod editor {
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::disconnect;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::duplicate_widget;
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::evaluate;
+            pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::flow_eval_cancel;
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::flow_eval_resolve;
+            pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::flow_tessellate_resolve;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::flow_eval_tick;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::focus_selection;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::move_media_node;
@@ -68,17 +70,17 @@ pub mod editor {
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::rename_flow_widget;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::reorganize;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::replace_image;
-            pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::run_extension_action;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_active_example;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_catalogue_sections;
+            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_cluster_view;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_factor;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_snap_enabled;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_visible;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_lod_mode;
+            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_preview_mesh;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_preview_off;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::set_proximity_distance;
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::spotlight_commit;
-            pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::toggle_extension;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::set_contributions;
         }
         #[path = "."]
@@ -101,6 +103,7 @@ pub mod editor {
                         pub use semio_s_artifact_flow_flow_tests::editor::flow::modes::edit::windows::main::transient;
                     }
                     pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::modes::edit::windows::compiled;
+                    pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::modes::edit::windows::preview;
                 }
             }
             #[path = "."]
@@ -126,7 +129,7 @@ pub mod editor {
         pub mod panels {
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::panels::catalogue;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::panels::document;
-            pub use semio_s_artifact_flow_flow_tests::editor::flow::panels::inspection;
+            pub use semio_s_artifact_flow_flow_editor::editor::flow::panels::inspection;
         }
         #[cfg(test)]
         #[path = "../../../../../../🧵️retained/🔎️wire/🧪️tests/🔎️wire/🦀️.rs"]

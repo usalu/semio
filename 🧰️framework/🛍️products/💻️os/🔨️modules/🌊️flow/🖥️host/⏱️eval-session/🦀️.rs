@@ -11,6 +11,10 @@ mod invocation_origin_reply_and_snapshot_intake;
 #[path = "🌡️baseline-tick-sync-and-eval-json/🦀️.rs"]
 mod baseline_tick_sync_and_eval_json;
 
+#[path = "🪆️cluster-levels/🦀️.rs"]
+mod cluster_levels;
+pub use cluster_levels::{FLOW_LEVEL_PAGE_LIMIT,FLOW_LEVEL_SLICE};
+
 #[path = "🔒️window-tick-latch/🦀️.rs"]
 mod window_tick_latch;
 pub use window_tick_latch::{FlowEvalWindowKey,FlowEvalWindowKeyWork,FlowEvalWindowKeyAdvance};

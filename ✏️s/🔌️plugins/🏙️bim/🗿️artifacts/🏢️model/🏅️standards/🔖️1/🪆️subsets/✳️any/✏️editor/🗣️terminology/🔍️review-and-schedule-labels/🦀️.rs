@@ -101,6 +101,7 @@ macro_rules! bim_label_rows_review {
     issue_comment_add: "Add a comment", "Kommentar hinzufügen";
     issue_new_comment: "New comment", "Neuer Kommentar";
     issue_export: "Export BCF", "BCF exportieren";
+    issue_import: "Import BCF", "BCF importieren";
     issue_new: "New issue", "Neuer Hinweis";
     issue_new_title: "New issue", "Neuer Hinweis";
     issue_empty: "No issue", "Kein Hinweis";
@@ -315,8 +316,7 @@ macro_rules! bim_label_rows_review {
     fault_clash_missing: "The model has no such clash.", "Das Modell hat keine solche Kollision.";
     fault_clash_inference: "The clashes could not be inferred.", "Die Kollisionen konnten nicht abgeleitet werden.";
     fault_issue_missing: "The issue does not exist.", "Den Hinweis gibt es nicht.";
-    fault_selection_hidden: "Everything selected is hidden in this window. Show it first.", "Alles Ausgewählte ist in diesem Fenster ausgeblendet. Zuerst einblenden.";
-    fault_issue_import: "The file is not a readable BCF file.", "Die Datei ist keine lesbare BCF-Datei.";
+    fault_selection_hidden: "Nothing selected is shown in this window. Show it first.", "Nichts Ausgewähltes wird in diesem Fenster angezeigt. Zuerst einblenden.";
     fault_issue_viewpoint_missing: "The issue has no viewpoint.", "Der Hinweis hat keinen Blickpunkt.";
     fault_create_issue_missing: "Create an issue first.", "Legen Sie zuerst einen Hinweis an.";
     fault_create_component_family_missing: "A component needs a family to place first.", "Eine Komponente braucht zuerst eine Familie zum Platzieren.";

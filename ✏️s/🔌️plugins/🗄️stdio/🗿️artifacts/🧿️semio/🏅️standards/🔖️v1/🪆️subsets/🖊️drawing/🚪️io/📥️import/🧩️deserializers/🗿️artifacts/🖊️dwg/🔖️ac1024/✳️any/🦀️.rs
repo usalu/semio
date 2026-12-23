@@ -3,6 +3,9 @@
 //! `DrawNode` per entity, in entity order — the exact inverse of the sibling export leaf's own
 //! per-layer `paths_to_dwg_drawing` + `DwgGeometry::Text` push order.
 //!
+//! DWG is `y`-up and the drawing `y`-down: everything is mirrored about the header's maximum extents, else the
+//! top of the content.
+//!
 //! Honest lossy points (documented, never fabricated):
 //! - `z` is dropped (drawing is 2D-only, matching the cad↔dxf/dxf↔drawing bridges' own
 //!   dimensionality note).
@@ -14,6 +17,7 @@
 
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
+use semio_s_artifact_stdio_semio_drawing::schema::geometry::y_down;
 use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, PathSegment, SemioDrawingSnapshot, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
 use {semio_plugin::ArtifactDeserializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::dwg_geometry_to_path_segments;
@@ -72,7 +76,11 @@ impl ArtifactDeserializer for SemioDrawingFromDwg {
                 Some(DrawLayer { id: layer.name.clone(), name: layer.name.clone(), visible: true, root: DrawNode::Group { transform: SemioTransform::identity(), children } })
             })
             .collect();
-        Ok(SemioDrawingSnapshot { schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(), canvas: DrawCanvas::default(), styles: Vec::new(), layers })
+        let extents = match from.header.model_space.extents_maximum.as_slice() {
+            [x, y, ..] => Some([*x, *y]),
+            _ => None,
+        };
+        Ok(y_down(&SemioDrawingSnapshot { schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(), canvas: DrawCanvas::default(), styles: Vec::new(), layers }, extents))
     }
 }
 //#endregion 🔖️Deserializer

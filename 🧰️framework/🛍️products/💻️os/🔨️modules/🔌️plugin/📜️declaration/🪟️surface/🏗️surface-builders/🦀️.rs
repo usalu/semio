@@ -167,6 +167,7 @@ surface_builder_forward!(
     panel_tab_tree(tab: PanelTabSpec),
     panel_tab_framework(tab: PanelTabSpec),
     keybinding(keys: impl Into<String>, action: impl Into<String>),
+    keybinding_with_args(keys: impl Into<String>, action: impl Into<String>, args: semio_framework_value::DslValue),
     view_action(id: impl Into<String>, label: impl Into<LocalizedLabel>),
     shell_action(id: impl Into<String>, label: impl Into<LocalizedLabel>),
     action_with(action: ActionDefinition),

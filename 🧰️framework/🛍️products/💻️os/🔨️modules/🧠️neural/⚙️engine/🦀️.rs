@@ -1,6 +1,7 @@
 //! 🧠️ Headless neural engine: dictionary in, dictionary out.
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::rc::Rc;
 use protocol::causal::transition::HistoryFoldIndex;
 /// 🔮️ Test-only: production moved to `ToValue`/`FromValue` below (RUNTIME-DEPENDENCY-ELIMINATION-FOR-S-PLUGINS-AND-ARTIFACTS, 26/09/01, tenth-seam pass — see `📓️orderedmap-tenth-seam.md`).
 #[cfg(test)]
@@ -10,11 +11,13 @@ use protocol::value::{DslValue, FromValue, ToValue, ValueError};
 #[cfg(test)]
 use semio_framework_value::ValueType;
 
-pub use semio_os_kernel_neural_engine_model::{Atom, CLUSTER_KIND, Cardinality, ChannelSpec, ColdDictionaryBuilder, ColdOwner, ColdRetire, ColdValueOwner, Dictionary, EvalChannels, EvalError, FieldSpec, INPUT_KIND, Key, NeuralEngineError, Neuron, OUTPUT_KIND, Operator, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, OriginalDictionaryLookup, PendingOperatorMetadata, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, SCHEMA_KEY, Schema, SchemaRef, Synapse, Tree, TreeSnapshot, VALUE_TYPE_BOOLEAN, VALUE_TYPE_GEOMETRY, VALUE_TYPE_LIST, VALUE_TYPE_NUMBER, VALUE_TYPE_POINT, VALUE_TYPE_TEXT, VALUE_TYPE_VECTOR, Value, ValueRetirement, VariadicSpec, channel_output, cluster_operator_info, cold, compute_dirty_set, contract_channel, derive_channel_names, node_hash, operator_signature, retirement, validate_neuron_inputs, validate_operator_outputs};
+pub use semio_os_kernel_neural_engine_model::{accepts_errors, boundary_label, function_operator_info, Atom, CLUSTER_KIND, Cardinality, ChannelSpec, ColdDictionaryBuilder, ColdOwner, ColdRetire, ColdValueOwner, Dictionary, EvalChannels, EvalError, FieldSpec, INPUT_KIND, Key, NeuralEngineError, Neuron, OUTPUT_KIND, Operator, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, OriginalDictionaryLookup, PendingOperatorMetadata, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, SCHEMA_KEY, Schema, SchemaRef, Synapse, Tree, TreeSnapshot, VALUE_TYPE_BOOLEAN, VALUE_TYPE_GEOMETRY, VALUE_TYPE_LIST, VALUE_TYPE_NUMBER, VALUE_TYPE_POINT, VALUE_TYPE_TEXT, VALUE_TYPE_VECTOR, Value, ValueRetirement, VariadicSpec, broadcast_item, broadcast_rows, channel_output, cluster_operator_info, cold, compute_dirty_set, contract_channel, declared_operator_info, derive_channel_names, missing_default, node_hash, operator_signature, retirement, validate_neuron_inputs, validate_operator_outputs, variadic_port_id, InputValidation};
 pub use semio_os_kernel_neural_engine_registry::{OperatorFinishCursor, OperatorImpl, OperatorPlanCursor, OperatorPlanStep, OperatorRecord, Registry, RegistryIdentity, RegistryLeaseRetirement, RegistryRetirement, SchemaComponent, SharedRegistry, SharedRegistryAdmissionStep, SharedRegistryIssuer, produced_channel_id, schema_component_info};
 pub use semio_os_kernel_neural_engine_budgeted::{BudgetedEval, BudgetedEvalState, BudgetedEvalStep, BudgetedInputMerge, BudgetedOwnedEntry, BudgetedTreeCopy, EvalStepBudget, EvalStepDeadline, NeuralCache, NeuralCacheInsert, NeuralCacheRetirement, PendingExtensionEval, budgeted_remaining, cache_insert, eval_error_dictionary, evaluate_cached_output, input, topology, tree_copy, waits_on_parked};
 pub use semio_os_kernel_neural_engine_registry as registry;
 pub use semio_os_kernel_neural_engine_budgeted as evaluation;
+pub use evaluation::function::{CALL_KIND, DEFAULT_REPEAT_ROUNDS, MAXIMUM_RECURSION_DEPTH, MAXIMUM_REPEAT_ROUNDS, Mode, FAULT_CODES, FAULT_KEY, channel_name, error_fault, failure_of, fault, function_tree, is_function, is_metadata, mode_of};
+use evaluation::function::{Invocation, Item, Next, accepts_literal, caught_failure};
 
 // #region 🔖️Evaluator
 
@@ -102,84 +105,202 @@ impl<'a> Evaluator<'a> {
         budget: EvalStepBudget,
         source_required: &dyn Fn(u64)->bool,
     ) -> Result<BudgetedEval, EvalError> {
-        let order = topo_order(tree)?;
-        let mut outputs = ColdOwner::new(seeds.iter().map(|(key, value)| (key.clone(), value.clone())).collect::<HistoryFoldIndex<String, Dictionary>>());
-        let mut inputs = ColdOwner::new(HistoryFoldIndex::<String, Dictionary>::new());
+        self.walk(tree, seeds, operator_infos, dispatch, cache, dirty, previous, budget, source_required, true)
+    }
+
+    /// 🚶️ The one topological walk: function bodies run on an explicit stack, never on the native one.
+    #[allow(clippy::too_many_arguments, reason = "the walk needs every source of evaluate_channels_budgeted")]
+    fn walk(
+        &self,
+        root: &Tree,
+        seeds: &HashMap<String, Dictionary>,
+        operator_infos: &HistoryFoldIndex<String, OperatorInfo>,
+        dispatch: &mut dyn FnMut(&str, &Dictionary) -> Result<Dictionary, EvalError>,
+        cache: &NeuralCache,
+        dirty: &HashSet<String>,
+        previous: Option<&EvalChannels>,
+        budget: EvalStepBudget,
+        source_required: &dyn Fn(u64)->bool,
+        keep_answers: bool,
+    ) -> Result<BudgetedEval, EvalError> {
+        let mut orders: HashMap<*const Tree, Rc<Vec<usize>>> = HashMap::new();
+        let mut stale: HashSet<&str> = HashSet::new();
         let mut spent = 0usize;
-        let mut parked: HashSet<String> = HashSet::new();
         let mut pending_extensions: Vec<PendingExtensionEval> = Vec::new();
-        let mut stopped_at = order.len();
-        for (index, neuron_id) in order.iter().enumerate() {
-            if !dirty.contains(neuron_id) {
-                if let Some(prev) = previous {
-                    if let (Some(out), Some(inp)) = (prev.outputs.get(neuron_id), prev.inputs.get(neuron_id)) {
-                        outputs.insert(neuron_id.clone(), out.clone()).retire_cold();
-                        inputs.insert(neuron_id.clone(), inp.clone()).retire_cold();
-                        continue;
+        let mut waves: HashSet<u64> = HashSet::new();
+        let order = order_of(&mut orders, root)?;
+        let root_order: Vec<String> = order.iter().map(|&index| root.neurons[index].id.clone()).collect();
+        let mut stack = vec![Walk::new(root, order)];
+        for (key, value) in seeds {
+            stack[0].outputs.insert(key.clone(), value.clone()).retire_cold();
+        }
+        let mut stopped_at = root_order.len();
+        loop {
+            let depth = stack.len() - 1;
+            let walk = &mut stack[depth];
+            if let Some(mut invocation) = walk.invocation.take() {
+                while let Some((slot, base, key, item)) = invocation.next_write() {
+                    let value = match item {
+                        Item::Owned(value) => value,
+                        Item::Shared(value) => (*value).clone(),
+                        Item::Built(_) => unreachable!("queued dictionaries are resolved by the invocation"),
+                    };
+                    let mut builder = ColdDictionaryBuilder::from_dictionary(base);
+                    builder.insert(key, value);
+                    invocation.written(slot, builder.finish());
+                }
+                while let Some(dictionary) = invocation.next_trash() {
+                    dictionary.retire_cold();
+                }
+                if let Some(channels) = invocation.take_child() {
+                    channels.retire_cold();
+                }
+                match invocation.advance() {
+                    Next::Continue => walk.invocation = Some(invocation),
+                    Next::Run => {
+                        let body = invocation.tree().get();
+                        walk.invocation = Some(invocation);
+                        stack.push(Walk::new(body, order_of(&mut orders, body)?));
+                    }
+                    Next::Done => {
+                        let id = walk.neuron().id.clone();
+                        walk.outputs.insert(id, invocation.take_result()).retire_cold();
+                        invocation.retire_cold();
+                        walk.position += 1;
+                    }
+                    Next::Parked => {
+                        walk.parked.insert(walk.neuron().id.clone());
+                        invocation.retire_cold();
+                        walk.position += 1;
                     }
                 }
-            }
-            if waits_on_parked(tree, &parked, neuron_id) {
-                parked.insert(neuron_id.clone());
                 continue;
             }
-            let neuron = tree.neurons.iter().find(|n| n.id == *neuron_id).ok_or_else(|| EvalError::InvalidInput(format!("missing neuron {neuron_id}")))?;
-            let operator_info = operator_info_for_neuron(neuron, operator_infos, self.registry.operator_info(&neuron.kind));
-            let input = ColdOwner::new(collect_neuron_input(tree, &outputs, neuron_id, operator_info)?);
-            inputs.insert(neuron_id.clone(), input.clone()).retire_cold();
-            if let Some(seed) = seeds.get(neuron_id) {
-                outputs.insert(neuron_id.clone(), seed.clone()).retire_cold();
-                continue;
-            }
-            if neuron.kind == INPUT_KIND || neuron.kind == OUTPUT_KIND {
-                outputs.insert(neuron_id.clone(), input.merge(&neuron.params)).retire_cold();
-                continue;
-            }
-            if let Some(sub_tree) = neuron.tree.as_deref() {
-                if budget.exhausted(spent) {
-                    stopped_at = index;
+            if walk.position == walk.order.len() {
+                if depth == 0 {
                     break;
                 }
-                let out = self.evaluate_cluster_sequential(sub_tree, &input, operator_infos, dispatch, cache)?;
-                outputs.insert(neuron_id.clone(), out).retire_cold();
-                spent += 1;
+                let child = stack.pop().expect("a body walk sits above its caller");
+                let parked = !child.parked.is_empty();
+                let channels = EvalChannels { outputs: child.outputs.into_inner(), inputs: child.inputs.into_inner() };
+                stack[depth - 1].invocation.as_mut().expect("the caller waits for this body").collect(channels, parked);
+                continue;
+            }
+            let tree = walk.tree;
+            let neuron = walk.neuron();
+            let neuron_id = neuron.id.as_str();
+            if depth == 0 {
+                let called = neuron.kind == CALL_KIND || tree.synapses.iter().any(|synapse| synapse.to == neuron_id && stale.contains(synapse.from.as_str()));
+                if called {
+                    stale.insert(neuron_id);
+                }
+                let kept = previous.filter(|_| !called && !dirty.contains(neuron_id)).and_then(|previous| previous.outputs.get(neuron_id).zip(previous.inputs.get(neuron_id)));
+                if let Some((out, inp)) = kept {
+                    walk.outputs.insert(neuron.id.clone(), out.clone()).retire_cold();
+                    walk.inputs.insert(neuron.id.clone(), inp.clone()).retire_cold();
+                    walk.position += 1;
+                    continue;
+                }
+            }
+            let catches = |port: &str| accepts_errors(neuron, operator_infos, self.registry.operator_info(&neuron.kind), port);
+            if waits_on_park(tree, &walk.parked, &walk.outputs, neuron_id, &catches) {
+                walk.parked.insert(neuron.id.clone());
+                walk.position += 1;
+                continue;
+            }
+            let operator_info = declared_operator_info(neuron, operator_infos, self.registry.operator_info(&neuron.kind));
+            let collected = collect_neuron_input(tree, &walk.outputs, neuron_id, operator_info, &catches);
+            let seed = if depth == 0 { seeds.get(neuron_id).map(Clone::clone) } else { None };
+            let (input, refused) = match collected {
+                Ok(input) => (input, None),
+                Err(refused) => (Dictionary::new(), Some(refused)),
+            };
+            walk.inputs.insert(neuron.id.clone(), input.clone()).retire_cold();
+            let input = ColdOwner::new(input);
+            if let Some(seed) = seed {
+                walk.outputs.insert(neuron.id.clone(), seed).retire_cold();
+                walk.position += 1;
+                if let Some(refused) = refused {
+                    refused.retire_cold();
+                }
+                continue;
+            }
+            if depth > 0 && neuron.kind == INPUT_KIND {
+                let (below, above) = stack.split_at_mut(depth);
+                let walk = &mut above[0];
+                let body = below[depth - 1].invocation.as_ref().expect("the caller waits for this body").body();
+                let name = channel_name(neuron);
+                match body.get(name) {
+                    Some(value) => walk.invocation = Some(Invocation::seed(value)),
+                    None => walk.invocation = Some(Invocation::failure(format!("missing input `{name}`"), Some(fault("missingInput", &[("port", name)])), None)),
+                }
+                continue;
+            }
+            if let Some(refused) = refused {
+                walk.invocation = Some(refused);
                 continue;
             }
             let literal = ColdOwner::new(unwired_params(tree, neuron));
+            if neuron.kind == INPUT_KIND || neuron.kind == OUTPUT_KIND {
+                walk.outputs.insert(neuron.id.clone(), input.merge(&literal)).retire_cold();
+                walk.position += 1;
+                continue;
+            }
+            if is_function(neuron) {
+                let literal = ColdOwner::new(function_literals(root, neuron, &literal));
+                walk.invocation = Some(Invocation::function(root, neuron, input.merge(&literal), depth));
+                continue;
+            }
             let merged = ColdOwner::new(input.merge(&literal));
             let key = node_hash(&neuron.kind, &merged);
             let is_miss = !cache.contains(key);
             if is_miss && budget.exhausted(spent) {
-                stopped_at = index;
+                stopped_at = stack[0].position;
                 break;
             }
             let out = if let Some(cached) = cache.get(key) {
                 cached
             } else {
                 match dispatch(&neuron.kind, &merged) {
-                    Err(EvalError::PendingExtension { extension_id, operator_id, node_hash }) => {
-                        pending_extensions.push(PendingExtensionEval { neuron_id: neuron_id.clone(), extension_id, operator_id, node_hash, input_json: if source_required(node_hash) {semio_framework_pack_json::to_json_string(&*merged)}else{String::new()} });
-                        parked.insert(neuron_id.clone());
+                    Err(EvalError::PendingExtension { extension_id, operator_id, node_hash }) if keep_answers => {
+                        if waves.insert(node_hash) {
+                            let owner = stack[0].neuron().id.clone();
+                            pending_extensions.push(PendingExtensionEval { neuron_id: owner, extension_id, operator_id, node_hash, input_json: if source_required(node_hash) {semio_framework_pack_json::to_json_string(&*merged)}else{String::new()} });
+                        }
+                        stack[depth].parked.insert(neuron.id.clone());
+                        stack[depth].position += 1;
                         spent += 1;
                         continue;
                     }
                     Err(err) => {
                         let fault = eval_error_dictionary(&err);
-                        cache.seed(key, fault.clone());
+                        if keep_answers {
+                            cache.seed(key, fault.clone()).unwrap_or_else(ColdRetire::retire_cold);
+                        }
                         fault
                     }
                     Ok(dict) => {
-                        cache.seed(key, dict.clone());
+                        cache.seed(key, dict.clone()).unwrap_or_else(ColdRetire::retire_cold);
                         dict
                     }
                 }
             };
-            outputs.insert(neuron_id.clone(), out).retire_cold();
+            stack[depth].outputs.insert(neuron.id.clone(), out).retire_cold();
+            stack[depth].position += 1;
             if is_miss {
                 spent += 1;
             }
         }
-        let remaining = budgeted_remaining(&order, stopped_at, &parked, dirty);
+        let mut walks = stack.into_iter();
+        let root_walk = walks.next().expect("the root walk stays");
+        for walk in walks {
+            walk.retire_cold();
+        }
+        let Walk { outputs, inputs, parked, invocation, .. } = root_walk;
+        if let Some(invocation) = invocation {
+            invocation.retire_cold();
+        }
+        let remaining = budgeted_remaining(&root_order, stopped_at, &parked, dirty);
         Ok(BudgetedEval { channels: EvalChannels { outputs: outputs.into_inner(), inputs: inputs.into_inner() }, remaining, pending_extensions })
     }
 
@@ -208,61 +329,7 @@ impl<'a> Evaluator<'a> {
         dirty: &HashSet<String>,
         previous: Option<&EvalChannels>,
     ) -> Result<EvalChannels, EvalError> {
-        let levels = topo_levels(tree)?;
-        let mut outputs = ColdOwner::new(seeds.iter().map(|(key, value)| (key.clone(), value.clone())).collect::<HistoryFoldIndex<String, Dictionary>>());
-        let mut inputs = ColdOwner::new(HistoryFoldIndex::<String, Dictionary>::new());
-        for level in levels {
-            let mut level_inputs = ColdOwner::new(HistoryFoldIndex::<String, Dictionary>::new());
-            let mut level_outputs = ColdOwner::new(HistoryFoldIndex::<String, Dictionary>::new());
-            let mut deferred_clusters = ColdOwner::new(Vec::<(String, Tree, Dictionary)>::new());
-            let mut compute_jobs = ColdOwner::new(Vec::<(String, String, Dictionary)>::new());
-
-            for neuron_id in &level {
-                if !dirty.contains(neuron_id) {
-                    if let Some(prev) = previous {
-                        if let (Some(out), Some(inp)) = (prev.outputs.get(neuron_id), prev.inputs.get(neuron_id)) {
-                            level_outputs.insert(neuron_id.clone(), out.clone()).retire_cold();
-                            level_inputs.insert(neuron_id.clone(), inp.clone()).retire_cold();
-                            continue;
-                        }
-                    }
-                }
-                let neuron = tree.neurons.iter().find(|n| n.id == *neuron_id).ok_or_else(|| EvalError::InvalidInput(format!("missing neuron {neuron_id}")))?;
-                let operator_info = operator_info_for_neuron(neuron, operator_infos, self.registry.operator_info(&neuron.kind));
-                let input = ColdOwner::new(collect_neuron_input(tree, &outputs, neuron_id, operator_info)?);
-                level_inputs.insert(neuron_id.clone(), input.clone()).retire_cold();
-                if let Some(seed) = seeds.get(neuron_id) {
-                    level_outputs.insert(neuron_id.clone(), seed.clone()).retire_cold();
-                    continue;
-                }
-                if let Some(sub_tree) = neuron.tree.as_deref().cloned() {
-                    deferred_clusters.push((neuron_id.clone(), sub_tree, input.into_inner()));
-                    continue;
-                }
-                if neuron.kind == INPUT_KIND || neuron.kind == OUTPUT_KIND {
-                    level_outputs.insert(neuron_id.clone(), input.merge(&neuron.params)).retire_cold();
-                    continue;
-                }
-                let literal = ColdOwner::new(unwired_params(tree, neuron));
-                compute_jobs.push((neuron_id.clone(), neuron.kind.clone(), input.merge(&literal)));
-            }
-
-            for (neuron_id, kind, merged) in compute_jobs.into_inner() {
-                let merged = ColdOwner::new(merged);
-                let out = evaluate_cached_output(cache, &kind, &merged, || dispatch(&kind, &merged));
-                level_outputs.insert(neuron_id, out).retire_cold();
-            }
-
-            for (neuron_id, sub_tree, input) in deferred_clusters.into_inner() {
-                let sub_tree = ColdOwner::new(sub_tree); let input = ColdOwner::new(input);
-                let out = self.evaluate_cluster(&sub_tree, &input, operator_infos, dispatch, cache)?;
-                level_outputs.insert(neuron_id, out).retire_cold();
-            }
-
-            for (key, value) in level_inputs.into_inner() { inputs.insert(key, value).retire_cold(); }
-            for (key, value) in level_outputs.into_inner() { outputs.insert(key, value).retire_cold(); }
-        }
-        Ok(EvalChannels { outputs: outputs.into_inner(), inputs: inputs.into_inner() })
+        self.walk(tree, seeds, operator_infos, &mut |kind, input| dispatch(kind, input), cache, dirty, previous, EvalStepBudget::UNBOUNDED, &|_| true, false).map(|walked| walked.channels)
     }
 
     /// 🧮️ Evaluates a tree as a function: in dictionary to out dictionary via boundary neurons.
@@ -290,39 +357,65 @@ impl<'a> Evaluator<'a> {
         let channels = ColdOwner::new(self.evaluate_channels_cached(tree, &seeds, operator_infos, dispatch, cache, &HashSet::new(), None)?);
         collect_output_boundaries(tree, &channels)
     }
+}
 
-    fn evaluate_cluster_sequential(
-        &self,
-        sub_tree: &Tree,
-        parent_input: &Dictionary,
-        operator_infos: &HistoryFoldIndex<String, OperatorInfo>,
-        dispatch: &mut dyn FnMut(&str, &Dictionary) -> Result<Dictionary, EvalError>,
-        cache: &NeuralCache,
-    ) -> Result<Dictionary, EvalError> {
-        let sub_seeds = ColdOwner::new(seed_input_boundaries(sub_tree, parent_input));
-        let sub_channels = ColdOwner::new(self.evaluate_channels_sequential_cached(sub_tree, &sub_seeds, operator_infos, dispatch, cache, &HashSet::new(), None)?);
-        collect_output_boundaries(sub_tree, &sub_channels)
+/// 🧵️ One tree being walked: the document itself or the body of a running function.
+struct Walk<'a> {
+    tree: &'a Tree,
+    order: Rc<Vec<usize>>,
+    position: usize,
+    outputs: ColdOwner<HistoryFoldIndex<String, Dictionary>>,
+    inputs: ColdOwner<HistoryFoldIndex<String, Dictionary>>,
+    parked: HashSet<String>,
+    invocation: Option<Invocation>,
+}
+
+impl<'a> Walk<'a> {
+    fn new(tree: &'a Tree, order: Rc<Vec<usize>>) -> Self {
+        Self { tree, order, position: 0, outputs: ColdOwner::new(HistoryFoldIndex::new()), inputs: ColdOwner::new(HistoryFoldIndex::new()), parked: HashSet::new(), invocation: None }
     }
 
-    fn evaluate_cluster(
-        &self,
-        sub_tree: &Tree,
-        parent_input: &Dictionary,
-        operator_infos: &HistoryFoldIndex<String, OperatorInfo>,
-        dispatch: &(dyn Fn(&str, &Dictionary) -> Result<Dictionary, EvalError> + Sync),
-        cache: &NeuralCache,
-    ) -> Result<Dictionary, EvalError> {
-        let sub_seeds = ColdOwner::new(seed_input_boundaries(sub_tree, parent_input));
-        let sub_channels = ColdOwner::new(self.evaluate_channels_cached(sub_tree, &sub_seeds, operator_infos, dispatch, cache, &HashSet::new(), None)?);
-        collect_output_boundaries(sub_tree, &sub_channels)
+    fn neuron(&self) -> &'a Neuron {
+        &self.tree.neurons[self.order[self.position]]
+    }
+
+    fn retire_cold(self) {
+        if let Some(invocation) = self.invocation {
+            invocation.retire_cold();
+        }
     }
 }
 
-fn operator_info_for_neuron<'a>(neuron: &Neuron, operator_infos: &'a HistoryFoldIndex<String, OperatorInfo>, registry_info: Option<&'a OperatorInfo>) -> Option<&'a OperatorInfo> {
-    if neuron.tree.is_some() {
-        return None;
+/// ⛓️ Whether the first wire that cannot feed this node comes from a parked node.
+fn waits_on_park(tree: &Tree, parked: &HashSet<String>, outputs: &HistoryFoldIndex<String, Dictionary>, neuron_id: &str, catches: &dyn Fn(&str) -> bool) -> bool {
+    for synapse in tree.synapses.iter().filter(|synapse| !parked.is_empty() && synapse.to == neuron_id) {
+        if parked.contains(&synapse.from) {
+            return true;
+        }
+        if outputs.get(&synapse.from).is_some_and(|output| !(catches(&synapse.to_port) && failure_of(output).is_some()) && refusal(&synapse.from, output, &synapse.from_port).map(Invocation::retire_cold).is_some()) {
+            return false;
+        }
     }
-    operator_infos.get(&neuron.kind).or(registry_info)
+    false
+}
+
+fn order_of(orders: &mut HashMap<*const Tree, Rc<Vec<usize>>>, tree: &Tree) -> Result<Rc<Vec<usize>>, EvalError> {
+    if let Some(order) = orders.get(&std::ptr::from_ref(tree)) {
+        return Ok(order.clone());
+    }
+    let positions: HashMap<&str, usize> = tree.neurons.iter().enumerate().map(|(index, neuron)| (neuron.id.as_str(), index)).collect();
+    let order = Rc::new(topo_order(tree)?.iter().map(|id| positions[id.as_str()]).collect::<Vec<_>>());
+    orders.insert(std::ptr::from_ref(tree), order.clone());
+    Ok(order)
+}
+
+fn function_literals(root: &Tree, neuron: &Neuron, literal: &Dictionary) -> Dictionary {
+    let (Ok(tree), Ok(mode)) = (function_tree(root, neuron), mode_of(neuron)) else { return Dictionary::new() };
+    let mut accepted = ColdDictionaryBuilder::new();
+    for (key, value) in literal.iter().filter(|(key, _)| accepts_literal(tree, mode, key)) {
+        accepted.insert(key.clone(), value.clone());
+    }
+    accepted.finish()
 }
 
 fn boundary_seed_dictionary(value: &Value) -> Dictionary {
@@ -377,23 +470,29 @@ pub fn collect_output_boundaries(tree: &Tree, channels: &EvalChannels) -> Result
     Ok(out.finish())
 }
 
-fn synapse_source_value(src_out: &Dictionary, from_port: &str) -> Value {
-    if from_port.is_empty() || from_port == "out" {
-        if from_port == "out" {
-            if let Some(value) = src_out.get("out") {
-                return value.clone();
-            }
-            if src_out.len() == 1 {
-                if let Some(key) = src_out.keys().next() {
-                    if let Some(value) = src_out.get(key) {
-                        return value.clone();
-                    }
-                }
-            }
-        }
-        return Value::Dictionary(src_out.clone());
+fn synapse_source_value(src_out: &Dictionary, from_port: &str) -> Option<Value> {
+    if from_port.is_empty() {
+        return Some(Value::Dictionary(src_out.clone()));
     }
-    src_out.get(from_port).cloned().unwrap_or_else(|| Value::Dictionary(Dictionary::new().insert("error", Value::Atom(Atom::String(format!("missing channel {from_port}"))))))
+    if let Some(value) = src_out.get(from_port) {
+        return Some(value.clone());
+    }
+    if from_port != "out" {
+        return None;
+    }
+    if src_out.len() == 1 && src_out.schema().is_none() {
+        return src_out.entry_at_rank(0).map(|(_, value)| value.clone());
+    }
+    Some(Value::Dictionary(src_out.clone()))
+}
+
+/// 🚧️ The answer of a node that reads from `source`, when that source cannot feed it.
+fn refusal(source: &str, output: &Dictionary, from_port: &str) -> Option<Invocation> {
+    if let Some(message) = failure_of(output) {
+        return Some(if output.get("source").is_some() { Invocation::answer(output.clone()) } else { Invocation::refused(source, message, output.get(FAULT_KEY)) });
+    }
+    let absent = !from_port.is_empty() && from_port != "out" && output.get(from_port).is_none();
+    absent.then(|| Invocation::failure(format!("node `{source}` has no channel `{from_port}`"), Some(fault("noChannel", &[("node", source), ("channel", from_port)])), Some(source)))
 }
 
 fn insert_variadic_slot(acc: Dictionary, slot_key: &str, port_id: &str, value: Value) -> Dictionary {
@@ -406,22 +505,65 @@ fn insert_fixed_port(acc: Dictionary, port_key: &str, value: Value) -> Dictionar
     acc.insert(port_key.to_string(), value)
 }
 
+/// 🔑️ The cache keys of the neurons of `tree` that have recorded inputs in `channels` and an operator outside `changed`. A
+/// node downstream of a changed operator needs no entry here: its own key follows its inputs, so a changed value misses.
+///
+/// @see `🧪️tests/🧫️fixtures/🧽️unchanged-keys/🔣️.json`
+pub fn unchanged_cache_keys(tree: &Tree, channels: &EvalChannels, changed: &std::collections::BTreeSet<String>) -> std::collections::BTreeSet<u64> {
+    tree.neurons
+        .iter()
+        .filter(|neuron| !changed.contains(&neuron.kind))
+        .filter_map(|neuron| {
+            let input = channels.inputs.get(&neuron.id)?;
+            let literal = ColdOwner::new(unwired_params(tree, neuron));
+            let merged = ColdOwner::new(input.merge(&literal));
+            Some(node_hash(&neuron.kind, &merged))
+        })
+        .collect()
+}
+
 /// 🔌️ A neuron's recorded literals without the ones its wires shadow (design §20.10): a wire into port `P` shadows the
 /// literal recorded for `P`, so a compute neuron evaluates wire > recorded literal > declared default. A dictionary wire
 /// (empty `to_port`) shadows nothing.
 fn unwired_params(tree: &Tree, neuron: &Neuron) -> Dictionary {
-    neuron.params.iter().filter(|(key, _)| !tree.synapses.iter().any(|synapse| synapse.to == neuron.id && !synapse.to_port.is_empty() && synapse.to_port == **key)).fold(Dictionary::new(), |literal, (key, value)| literal.insert(key.clone(), value.clone()))
+    neuron.params.iter().filter(|(key, _)| !is_metadata(key)).filter(|(key, _)| !tree.synapses.iter().any(|synapse| synapse.to == neuron.id && !synapse.to_port.is_empty() && synapse.to_port == **key)).fold(Dictionary::new(), |literal, (key, value)| literal.insert(key.clone(), value.clone()))
+}
+
+/// 🔀️ Puts the converting operator `between` names on every wire whose value types differ, in this tree and every function body in it.
+/// The converter is the node `<to>~<toPort>`. A tree without such wires stays untouched and nothing is allocated for it.
+pub fn insert_conversions<'a>(tree: &mut Tree, info: &dyn Fn(&str) -> Option<&'a OperatorInfo>, between: &dyn Fn(&ChannelSpec, &ChannelSpec) -> Option<String>) {
+    for body in tree.neurons.iter_mut().filter_map(|neuron| neuron.tree.as_deref_mut()) {
+        insert_conversions(body, info, between);
+    }
+    let mut at: std::collections::HashMap<String, usize> = std::collections::HashMap::with_capacity(tree.neurons.len());
+    for (index, neuron) in tree.neurons.iter().enumerate() {
+        at.entry(neuron.id.clone()).or_insert(index);
+    }
+    for wire in 0..tree.synapses.len() {
+        let synapse = &tree.synapses[wire];
+        let declared = |id: &str| at.get(id).map(|&index| &tree.neurons[index]).filter(|neuron| !is_function(neuron)).and_then(|neuron| info(&neuron.kind));
+        let (Some(source), Some(target)) = (declared(&synapse.from), declared(&synapse.to)) else { continue };
+        let output = source.outputs.iter().find(|channel| channel.name == synapse.from_port).or_else(|| source.outputs.first().filter(|_| source.outputs.len() == 1 && matches!(synapse.from_port.as_str(), "" | "out")));
+        let slot = target.variadic_input.as_ref().map_or(synapse.to_port.as_str(), |variadic| variadic.slot_key.as_str());
+        let input = target.inputs.iter().find(|channel| channel.name == slot);
+        let (Some(output), Some(input)) = (output, input) else { continue };
+        let Some(operator) = between(output, input) else { continue };
+        let Some((entry, exit)) = info(&operator).and_then(|converter| Some((converter.inputs.first()?.name.clone(), converter.outputs.first()?.name.clone()))) else { continue };
+        let id = format!("{}~{}", synapse.to, synapse.to_port);
+        let feed = Synapse { id: format!("{id}~"), from: synapse.from.clone(), to: id.clone(), from_port: synapse.from_port.clone(), to_port: entry };
+        tree.neurons.push(Neuron::with_kind(id.clone(), operator, Dictionary::new()));
+        tree.synapses[wire].from = id;
+        tree.synapses[wire].from_port = exit;
+        tree.synapses.push(feed);
+    }
 }
 
 /// 💉️ Fills missing declared input keys from operator channel defaults.
 pub fn inject_channel_defaults(acc: Dictionary, operator_info: &OperatorInfo) -> Dictionary {
     let mut acc = acc;
-    for spec in &operator_info.inputs {
-        if spec.name == "*" || acc.get(&spec.name).is_some() {
-            continue;
-        }
-        if let Some(default) = &spec.default {
-            acc = acc.insert(spec.name.clone(), default.clone());
+    for index in 0..operator_info.inputs.len() {
+        if let Some((name, default)) = missing_default(operator_info, index, &acc) {
+            acc = acc.insert(name.to_string(), default.clone());
         }
     }
     acc
@@ -434,7 +576,7 @@ fn inject_channel_defaults_for_operator(acc: Dictionary, operator_info: Option<&
     }
 }
 
-fn collect_neuron_input(tree: &Tree, outputs: &HistoryFoldIndex<String, Dictionary>, neuron_id: &str, operator_info: Option<&OperatorInfo>) -> Result<Dictionary, EvalError> {
+fn collect_neuron_input(tree: &Tree, outputs: &HistoryFoldIndex<String, Dictionary>, neuron_id: &str, operator_info: Option<&OperatorInfo>, catches: &dyn Fn(&str) -> bool) -> Result<Dictionary, Invocation> {
     let mut acc = Dictionary::new();
     let variadic = operator_info.and_then(|info| info.variadic_input.as_ref());
     for syn in &tree.synapses {
@@ -442,10 +584,19 @@ fn collect_neuron_input(tree: &Tree, outputs: &HistoryFoldIndex<String, Dictiona
             continue;
         }
         let Some(src_out) = outputs.get(&syn.from) else { continue };
-        let value = synapse_source_value(src_out, &syn.from_port);
+        if catches(&syn.to_port) {
+            if let Some(caught) = caught_failure(&syn.from, src_out) {
+                acc = insert_fixed_port(acc, &syn.to_port, caught);
+                continue;
+            }
+        }
+        if let Some(refused) = refusal(&syn.from, src_out, &syn.from_port) {
+            acc.retire_cold();
+            return Err(refused);
+        }
+        let Some(value) = synapse_source_value(src_out, &syn.from_port) else { continue };
         if let Some(spec) = variadic {
-            let port_id = if syn.to_port.is_empty() { "0" } else { syn.to_port.as_str() };
-            acc = insert_variadic_slot(acc, &spec.slot_key, port_id, value);
+            acc = insert_variadic_slot(acc, &spec.slot_key, variadic_port_id(&syn.to_port), value);
             continue;
         }
         if syn.to_port.is_empty() {
@@ -458,7 +609,9 @@ fn collect_neuron_input(tree: &Tree, outputs: &HistoryFoldIndex<String, Dictiona
         acc = insert_fixed_port(acc, &syn.to_port, value);
     }
     let acc = ColdOwner::new(inject_channel_defaults_for_operator(acc, operator_info));
-    validate_neuron_inputs(&acc, operator_info)?;
+    if let Err(error) = validate_neuron_inputs(&acc, operator_info) {
+        return Err(Invocation::error(&error));
+    }
     Ok(acc.into_inner())
 }
 
@@ -477,8 +630,8 @@ fn topo_levels(tree: &Tree) -> Result<Vec<Vec<String>>, EvalError> {
         incoming.insert(id.clone(), vec![]);
     }
     for syn in &tree.synapses {
-        if !ids.contains(&syn.from) || !ids.contains(&syn.to) {
-            continue;
+        if let Some(unknown) = [&syn.from, &syn.to].into_iter().find(|id| !ids.contains(*id)) {
+            return Err(EvalError::InvalidInput(format!("wire connects unknown node `{unknown}`")));
         }
         incoming.entry(syn.to.clone()).or_default().push(syn.from.clone());
     }
@@ -507,7 +660,9 @@ fn topo_levels(tree: &Tree) -> Result<Vec<Vec<String>>, EvalError> {
         levels.push(level);
     }
     if visited != ids.len() {
-        return Err(EvalError::CycleDetected);
+        let mut cycle: Vec<&str> = indegree.iter().filter(|(_, &degree)| degree != 0).map(|(id, _)| id.as_str()).collect();
+        cycle.sort_unstable();
+        return Err(EvalError::InvalidInput(format!("cycle among nodes {}", cycle.join(", "))));
     }
     Ok(levels)
 }
@@ -516,6 +671,18 @@ fn topo_levels(tree: &Tree) -> Result<Vec<Vec<String>>, EvalError> {
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "⏱️evaluation/🧪️tests/🧩️functions/🦀️.rs"]
+mod function_laws;
+
+#[cfg(test)]
+#[path = "⏱️evaluation/🧪️tests/⚖️input-law/🦀️.rs"]
+mod input_law;
+
+#[cfg(test)]
+#[path = "⏱️evaluation/🧪️tests/♻️reuse/🦀️.rs"]
+mod reuse;
 
 #[cfg(test)]
 #[path = "🧪️tests/🚦️owned-controls/🦀️.rs"]

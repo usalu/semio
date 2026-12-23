@@ -45,6 +45,8 @@ where
             orbit_yaw: (base.orbit_yaw != config.orbit_yaw).then_some(config.orbit_yaw),
             orbit_pitch: (base.orbit_pitch != config.orbit_pitch).then_some(config.orbit_pitch),
             orbit_distance: (base.orbit_distance != config.orbit_distance).then_some(config.orbit_distance),
+            view_mode: (base.view_mode != config.view_mode).then(|| config.view_mode.clone()),
+            neighbour_depth: (base.neighbour_depth != config.neighbour_depth).then_some(config.neighbour_depth),
         })
     }
     fn inverse(&self, base: &Wfc3dConfig) -> Result<Vec<Op>, semio_framework_value::ValueError> {

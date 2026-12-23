@@ -2,6 +2,8 @@
 use super::*;
 use semio_plugin::UiValue;
 use semio_s_artifact_raster_raster_editor_session::{ui_value_bool, ui_value_number};
+use semio_s_artifact_raster_raster_editor_session::config::filter_draft_active;
+use semio_s_artifact_raster_raster_editor_controls::PREVIEW_PIXELS_MAXIMUM;
 
 fn action(key: &str, command: &str, label: LabelText, id: &str, enabled: bool, mut args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<BuiltNode> {
     args.push(("layerId", ui_value_text(id)?));
@@ -11,6 +13,62 @@ fn action(key: &str, command: &str, label: LabelText, id: &str, enabled: bool, m
 
 fn control(key: &str, label: LabelText, input: BuiltNode) -> UiAssemblyResult<BuiltNode> {
     ui::tree_item(ui_label(label.as_str())?).try_id(format!("{ROOT}.{key}")).map_err(|_| capacity())?.try_child(input).map_err(|_| capacity())?.try_build().map_err(|_| capacity())
+}
+
+/// 🫧️ Whether the session holds a filter draft for this pixel layer: the panel then shows only the filter, like a dialog.
+pub(super) fn drafting(document: &RasterDocument, config: &RasterConfig, layer: &RasterLayerNode) -> bool {
+    matches!(layer, RasterLayerNode::Pixel { .. }) && config.paint_target == "pixels" && filterable(document, layer) && filter_draft_active(&config.filter_kind, config.filter_params())
+}
+
+fn filterable(document: &RasterDocument, layer: &RasterLayerNode) -> bool {
+    layer_visible(layer) && layer_protection(&document.layers, layer_node_id(layer)).is_some_and(|policy| policy.editable)
+}
+
+/// 🎛️ The filter section of a pixel layer: the picker, every parameter of the chosen filter, the layer histogram, Apply
+/// and, with a draft, Cancel. Empty for other layers.
+pub(super) fn filter(document: &RasterDocument, config: &RasterConfig, layer: &RasterLayerNode, labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
+    if !matches!(layer, RasterLayerNode::Pixel { .. }) {
+        return Ok(Vec::new());
+    }
+    let id = layer_node_id(layer);
+    let enabled = filterable(document, layer) && config.paint_target == "pixels";
+    let kind = config.filter_kind.as_str();
+    let mut rows = Vec::new();
+    let (command, args) = raster_action("setFilterKind", Some(ui_value_map([])?))?;
+    let mut picker = ui::select(text(kind)?).try_id(format!("{ROOT}.filter-kind.input")).map_err(|_| capacity())?.try_label(labels.filter.as_str()).map_err(|_| capacity())?;
+    for (option, label) in [("invert", labels.invert_pixels), ("grayscale", labels.grayscale), ("clear", labels.clear_pixels), ("flipHorizontal", labels.flip_horizontal), ("flipVertical", labels.flip_vertical), ("brightness", labels.brightness), ("contrast", labels.contrast), ("saturation", labels.saturation), ("gamma", labels.gamma), ("levels", labels.levels), ("curves", labels.curves), ("hueSaturation", labels.hue_saturation), ("colorBalance", labels.color_balance), ("threshold", labels.threshold), ("posterize", labels.posterize), ("noise", labels.noise), ("blur", labels.blur), ("sharpen", labels.sharpen)] {
+        picker = picker.try_item(text(option)?, ui_label(label.as_str())?).map_err(|_| capacity())?;
+    }
+    rows.push(control("filter-kind", labels.filter, picker.try_on_with(Trigger::Change, command, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?)?);
+    let bind = |name: &str, value: Option<UiValue>| {
+        let mut args = vec![("name", ui_value_text(name)?)];
+        if let Some(value) = value { args.push(("value", value)); }
+        raster_action("setFilterParameter", Some(ui_value_map(args)?))
+    };
+    if let Some(Some((min, max))) = crate::config::filter_range(kind) {
+        let (command, args) = bind("amount", None)?;
+        let step = if matches!(kind, "blur") { 1.0 } else { 0.01 };
+        let amount = config.filter_params().get("amount").and_then(semio_framework_value::DslValue::as_f64).unwrap_or(0.0);
+        rows.push(control("filter-amount", labels.filter_amount, ui::input(InputKind::Number).value(text(&amount.to_string())?).min(min).max(max).step(step).commit(text("blur")?).try_id(format!("{ROOT}.filter-amount.input")).map_err(|_| capacity())?.try_label(labels.filter_amount.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Commit, command, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?)?);
+    } else {
+        let stated = |name: &str| config.filter_params().get(name).cloned();
+        let prefix = format!("{ROOT}.filter");
+        rows.extend(parameters::Editor { kind, prefix: &prefix, stated: &stated, mixed: &|_| false, bind: &bind, enabled, live: false, labels }.rows()?);
+    }
+    let image = parameters::layer_image(document, layer);
+    if let Some(image) = image.as_deref() {
+        let channel = config.filter_params().get("channel").and_then(semio_framework_value::DslValue::as_str).unwrap_or("rgb");
+        rows.extend(parameters::histogram_row(&format!("{ROOT}.filter-histogram"), image, channel, labels)?);
+    }
+    rows.push(action("apply-filter", "applyFilter", labels.apply_filter, id, enabled, vec![("filter", ui_value_text("currentFilterConfiguration")?), ("params", ui_value_map([])?)])?);
+    if filter_draft_active(kind, config.filter_params()) {
+        let target = bind("", Some(UiValue::Null))?;
+        rows.push(ui::tree_item(ui_label(labels.cancel_filter.as_str())?).try_id(format!("{ROOT}.cancel-filter")).map_err(|_| capacity())?.target(activation_target(target)?).try_build().map_err(|_| capacity())?);
+        if image.as_ref().is_some_and(|image| u64::from(image.width) * u64::from(image.height) > PREVIEW_PIXELS_MAXIMUM) {
+            rows.push(ui::tree_item(ui_label(labels.reduced_preview.as_str())?).try_id(format!("{ROOT}.reduced-preview")).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?);
+        }
+    }
+    Ok(rows)
 }
 
 pub(super) fn render(document: &RasterDocument, config: &RasterConfig, layer: &RasterLayerNode, labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
@@ -29,7 +87,7 @@ pub(super) fn render(document: &RasterDocument, config: &RasterConfig, layer: &R
             rows.push(action(key, "selectPixels", label, id, editable && selection_target, vec![("target", ui_value_text(&config.paint_target)?), ("method", ui_value_text(method)?)])?);
         }
         let refinable = config.pixel_selection.as_ref().is_some_and(|selection| selection.layer_id == id && selection.target == config.paint_target && !selection.spans.is_empty());
-        for (key, method, label, ready) in [("select-grow", "grow", labels.selection_grow, refinable), ("select-shrink", "shrink", labels.selection_shrink, refinable), ("select-feather", "feather", labels.selection_feather, refinable), ("select-color-range", "colorRange", labels.selection_color_range, true)] {
+        for (key, method, label, ready) in [("select-grow", "grow", labels.selection_grow, refinable), ("select-shrink", "shrink", labels.selection_shrink, refinable), ("select-feather", "feather", labels.selection_feather, refinable), ("select-border", "border", labels.selection_border, refinable), ("select-color-range", "colorRange", labels.selection_color_range, true)] {
             rows.push(action(key, "selectPixels", label, id, editable && selection_target && ready, vec![("target", ui_value_text(&config.paint_target)?), ("method", ui_value_text(method)?)])?);
         }
         for (key, command, label, value, min, max) in [("selection-radius", "setSelectionRadius", labels.selection_radius, config.selection_radius, 1.0, f64::from(crate::selection::refinement::RASTER_SELECTION_RADIUS_MAXIMUM)), ("selection-tolerance", "setFillTolerance", labels.fill_tolerance, config.fill_tolerance, 0.0, 255.0)] {
@@ -44,25 +102,14 @@ pub(super) fn render(document: &RasterDocument, config: &RasterConfig, layer: &R
         rows.push(action("mask-from-selection", "maskFromSelection", labels.mask_from_selection, id, editable && selected, vec![("expectedImageKey", expected)])?);
     }
     if !pixel { return Ok(rows); }
-    let filters = [("invert", labels.invert_pixels), ("grayscale", labels.grayscale), ("clear", labels.clear_pixels), ("flipHorizontal", labels.flip_horizontal), ("flipVertical", labels.flip_vertical), ("brightness", labels.brightness), ("contrast", labels.contrast), ("saturation", labels.saturation), ("gamma", labels.gamma), ("threshold", labels.threshold), ("posterize", labels.posterize), ("blur", labels.blur), ("sharpen", labels.sharpen)];
     for (key, filter, label) in [("invert", "invert", labels.invert_pixels), ("grayscale", "grayscale", labels.grayscale), ("clear", "clear", labels.clear_pixels), ("flip-horizontal", "flipHorizontal", labels.flip_horizontal), ("flip-vertical", "flipVertical", labels.flip_vertical)] {
-        rows.push(action(key, "applyFilter", label, id, enabled, vec![("filter", ui_value_text(filter)?), ("amount", ui_value_number(0.0))])?);
+        rows.push(action(key, "applyFilter", label, id, enabled, vec![("filter", ui_value_text(filter)?), ("params", ui_value_map([])?)])?);
     }
     for (key, operation, label) in [("rotate-clockwise", "rotateClockwise", labels.rotate_clockwise), ("rotate-counterclockwise", "rotateCounterclockwise", labels.rotate_counterclockwise)] {
         rows.push(action(key, "transformImage", label, id, enabled, vec![("operation", ui_value_text(operation)?), ("x", ui_value_number(0.0)), ("y", ui_value_number(0.0)), ("width", ui_value_number(0.0)), ("height", ui_value_number(0.0)), ("bilinear", ui_value_bool(false))])?);
     }
     let selection = config.pixel_selection.as_ref().is_some_and(|selection| selection.layer_id == id && selection.target == "pixels" && !selection.spans.is_empty());
     rows.push(action("crop-to-selection", "transformImage", labels.crop_to_selection, id, enabled && selection, vec![("operation", ui_value_text("cropToSelection")?), ("x", ui_value_number(0.0)), ("y", ui_value_number(0.0)), ("width", ui_value_number(0.0)), ("height", ui_value_number(0.0)), ("bilinear", ui_value_bool(false))])?);
-    let (command, args) = raster_action("setFilterKind", Some(ui_value_map([])?))?;
-    let mut picker = ui::select(text(&config.filter_kind)?).try_id(format!("{ROOT}.filter-kind.input")).map_err(|_| capacity())?.try_label(labels.filter.as_str()).map_err(|_| capacity())?;
-    for (kind, label) in filters { picker = picker.try_item(text(kind)?, ui_label(label.as_str())?).map_err(|_| capacity())?; }
-    rows.push(control("filter-kind", labels.filter, picker.try_on_with(Trigger::Change, command, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?)?);
-    if let Some(Some((min, max))) = crate::config::filter_range(&config.filter_kind) {
-        let (command, args) = raster_action("setFilterAmount", Some(ui_value_map([])?))?;
-        let step = if matches!(config.filter_kind.as_str(), "posterize" | "blur" | "threshold") { 1.0 } else { 0.01 };
-        rows.push(control("filter-amount", labels.filter_amount, ui::input(InputKind::Number).value(text(&config.filter_amount.to_string())?).min(min).max(max).step(step).commit(text("blur")?).try_id(format!("{ROOT}.filter-amount.input")).map_err(|_| capacity())?.try_label(labels.filter_amount.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Commit, command, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?)?);
-    }
-    rows.push(action("apply-filter", "applyFilter", labels.apply_filter, id, enabled, vec![("filter", ui_value_text("currentFilterConfiguration")?), ("amount", ui_value_number(0.0))])?);
     let grid = &config.image_grid;
     for (field, label, value, min) in [("width", labels.pixel_width, grid.width, 1.0), ("height", labels.pixel_height, grid.height, 1.0), ("x", labels.crop_x, grid.x, 0.0), ("y", labels.crop_y, grid.y, 0.0)] {
         let (command, args) = raster_action("setImageGrid", Some(ui_value_map([("field", ui_value_text(field)?)])?))?;

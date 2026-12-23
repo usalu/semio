@@ -1,0 +1,91 @@
+{
+  "commits": [
+    {
+      "a/one.txt": "1\n",
+      "b/two.txt": "2\n",
+      "top.txt": "t\n"
+    },
+    {
+      "a/one.txt": "1b\n",
+      "c/three.txt": "3\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "a complete history names the asked paths a commit touched",
+      "lost": null,
+      "ask": [
+        "a/one.txt",
+        "c/three.txt",
+        "a/new.txt",
+        "top.txt",
+        "d/never.txt"
+      ],
+      "touched": [
+        "a/one.txt",
+        "c/three.txt",
+        "top.txt"
+      ],
+      "complete": true
+    },
+    {
+      "name": "a missing tree away from the asked paths does not matter",
+      "lost": {
+        "commit": 0,
+        "directory": "b"
+      },
+      "ask": [
+        "a/one.txt",
+        "a/new.txt"
+      ],
+      "touched": [
+        "a/one.txt"
+      ],
+      "complete": true
+    },
+    {
+      "name": "a missing tree on an asked path cannot be answered",
+      "lost": {
+        "commit": 0,
+        "directory": "a"
+      },
+      "ask": [
+        "a/one.txt"
+      ],
+      "touched": "error",
+      "complete": true
+    },
+    {
+      "name": "a missing tree of the newest commit is answered by the commit before, without what only the newest added",
+      "lost": {
+        "commit": 1,
+        "directory": "a"
+      },
+      "ask": [
+        "a/one.txt",
+        "c/three.txt"
+      ],
+      "touched": [
+        "a/one.txt"
+      ],
+      "complete": false
+    },
+    {
+      "name": "names are literal, never patterns",
+      "lost": null,
+      "ask": [
+        "*.txt",
+        "a/*"
+      ],
+      "touched": [],
+      "complete": true
+    },
+    {
+      "name": "nothing asked touches nothing",
+      "lost": null,
+      "ask": [],
+      "touched": [],
+      "complete": true
+    }
+  ]
+}

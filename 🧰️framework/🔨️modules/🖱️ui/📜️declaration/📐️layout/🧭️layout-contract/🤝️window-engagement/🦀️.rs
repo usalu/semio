@@ -2,6 +2,9 @@
 
 use super::*;
 
+#[path = "⌨️keys/🦀️.rs"]
+pub mod keys;
+
 // #region layout
 //#region 🔖️WindowEngagement
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value::RetireOwned)]
@@ -73,6 +76,10 @@ pub struct WindowEngagementPossible {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[value(skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
+    /// 🔑️ Comma-separated chords that select this option at once while its window runs the tool.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub shortcut: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[value(skip_serializing_if = "Option::is_none")]
     pub action: Option<ActionDescriptor>,

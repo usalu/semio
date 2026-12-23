@@ -4,14 +4,14 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
 use semio_os_mcp_bridge::session::{BridgeHandle, ShellConnectionId};
-use semio_os_mcp_bridge::shell_command_dispatch::{BridgeSlot, active_shell_connection, bridge_not_running_error, dispatch_shell_command, no_shell_attached_error, resolve_bridge};
+use semio_os_mcp_bridge::shell_command_dispatch::{BridgeSlot, active_shell_connection, bridge_not_running_error, no_shell_attached_error, resolve_bridge};
 use semio_os_mcp_bridge_codec::bridge::{GatewayToShell, ShellToGateway, truncate_conversation_text};
-use semio_os_mcp_catalog::catalog::{CapabilityRef, ui_dialog_open_capability};
+use semio_os_mcp_catalog::catalog::{CapabilityDefinition, CapabilityRef, ui_dialog_open_capability};
 use semio_os_shell::shell_capabilities;
 use semio_os_mcp_capabilities::capability_declarations::{conversation_reply_capability, ui_command_capability, ui_focus_capability, ui_reveal_capability};
-use semio_os_mcp_dispatch::actions::ActionAdapter;
+use semio_os_mcp_dispatch::actions::{ActionAdapter, FollowUpJobs, FollowUpPoll};
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
-use semio_os_mcp_foundation::handles::{Attachment, HandleTable, SessionHandle};
+use semio_os_mcp_foundation::handles::{Attachment, HandleKind, HandleTable, SessionHandle};
 use semio_os_mcp_tools_inference::inference::{InferenceExecutionSiteV1, InferenceJobHandlePayloadV1};
 use semio_os_mcp_port::policy::{AgentPrincipal, PolicyEngine, authorize_capability_scopes};
 use semio_os_mcp_schema::schema::{conversation_reply_input_schema, conversation_reply_output_schema, job_cancel_input_schema, capability_generic_output_schema, job_get_input_schema, job_snapshot_output_schema, ui_command_input_schema, ui_command_output_schema, ui_dialog_open_tool_input_schema, ui_focus_input_schema, ui_focus_output_schema, ui_reveal_input_schema, ui_reveal_output_schema, ui_state_input_schema, ui_state_output_schema, untrusted_capability_output};
@@ -22,12 +22,18 @@ use semio_os_mcp_workspace::headless_workspace_state::HeadlessWorkspace;
 #[path = "🪞️shell-state/🦀️.rs"]
 pub mod shell_state;
 
-use shell_state::{ShellOrigin, command_catalog, current_shell_state, decode_shell_command, execute_shell_command, published_shell_state};
+use shell_state::{ShellOrigin, command_catalog, current_shell_state, decode_shell_command, execute_approved_shell_command, execute_shell_command, published_shell_state};
 
 //#region 🔖️ToolHandlers
 
 fn input_invalid(message: impl Into<String>) -> CallToolResult {
     CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::InputInvalid, message.into()))
+}
+
+/// 🪟️ Runs one chrome command on the attached shell's real chrome, else through the shell's own `reduce` on the headless state.
+fn run_chrome_command(bridge: Option<&Arc<BridgeHandle>>, command: serde_json::Value) -> Result<ShellOrigin, GatewayError> {
+    let command = serde_json::from_value(command).map_err(|error| GatewayError::new(GatewayErrorCode::InputInvalid, error.to_string()))?;
+    execute_shell_command(bridge, &command).map(|outcome| outcome.origin)
 }
 
 fn ui_focus_handler(bridge: Option<&Arc<BridgeHandle>>, arguments: serde_json::Value) -> CallToolResult {
@@ -36,12 +42,8 @@ fn ui_focus_handler(bridge: Option<&Arc<BridgeHandle>>, arguments: serde_json::V
         Some(serde_json::Value::String(window_id)) => Some(window_id.clone()),
         Some(_) => return input_invalid("windowId must be a string when present"),
     };
-    let Some(bridge) = bridge else {
-        return CallToolResult::tool_error(&bridge_not_running_error());
-    };
-    let command = serde_json::json!({ "type": "focusWindow", "windowId": window_id });
-    match dispatch_shell_command(bridge, command) {
-        Ok(()) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("focused {window_id:?}") }], Some(serde_json::json!({ "ok": true, "windowId": window_id }))),
+    match run_chrome_command(bridge, serde_json::json!({ "type": "focusWindow", "windowId": window_id })) {
+        Ok(origin) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("focused {window_id:?}") }], Some(serde_json::json!({ "ok": true, "shell": origin.as_str(), "windowId": window_id }))),
         Err(error) => CallToolResult::tool_error(&error),
     }
 }
@@ -58,14 +60,10 @@ fn ui_reveal_handler(bridge: Option<&Arc<BridgeHandle>>, arguments: serde_json::
         },
         None => return input_invalid("path is required"),
     };
-    let Some(bridge) = bridge else {
-        return CallToolResult::tool_error(&bridge_not_running_error());
-    };
-    if let Err(error) = dispatch_shell_command(bridge, serde_json::json!({ "type": "setPanelVisible", "anchor": anchor, "visible": true })) {
-        return CallToolResult::tool_error(&error);
-    }
-    match dispatch_shell_command(bridge, serde_json::json!({ "type": "setPanelPath", "anchor": anchor, "path": path })) {
-        Ok(()) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("revealed {path:?} in {anchor}") }], Some(serde_json::json!({ "ok": true, "anchor": anchor, "path": path }))),
+    let shown = run_chrome_command(bridge, serde_json::json!({ "type": "setPanelPath", "anchor": anchor, "path": path }))
+        .and_then(|_| run_chrome_command(bridge, serde_json::json!({ "type": "setPanelVisible", "anchor": anchor, "visible": true })));
+    match shown {
+        Ok(origin) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("revealed {path:?} in {anchor}") }], Some(serde_json::json!({ "ok": true, "shell": origin.as_str(), "anchor": anchor, "path": path }))),
         Err(error) => CallToolResult::tool_error(&error),
     }
 }
@@ -103,12 +101,9 @@ fn ui_dialog_open_handler(bridge: Option<&Arc<BridgeHandle>>, arguments: serde_j
         Ok(command) => command,
         Err(error) => return CallToolResult::tool_error(&error),
     };
-    let Some(bridge) = bridge else {
-        return CallToolResult::tool_error(&bridge_not_running_error());
-    };
     let dialog_id = command["dialogId"].as_str().unwrap_or_default().to_string();
-    match dispatch_shell_command(bridge, command) {
-        Ok(()) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("opened dialog {dialog_id}") }], Some(serde_json::json!({ "ok": true, "dialogId": dialog_id }))),
+    match run_chrome_command(bridge, command) {
+        Ok(origin) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("opened dialog {dialog_id}") }], Some(serde_json::json!({ "ok": true, "shell": origin.as_str(), "dialogId": dialog_id }))),
         Err(error) => CallToolResult::tool_error(&dialog_refusal(error, &dialog_id)),
     }
 }
@@ -139,10 +134,29 @@ struct ShellApprovals {
 }
 
 impl ShellApprovals {
-    fn require(&self, id: &str, arguments: &serde_json::Value) -> Result<(), GatewayError> {
-        let Some(command) = shell_capabilities().into_iter().find(|capability| capability.id == id && capability.destructive) else {
-            return Ok(());
+    /// ⛩️ Holds a destructive command behind a human approval; answers whether one covers this call.
+    fn require(&self, id: &str, arguments: &serde_json::Value) -> Result<bool, GatewayError> {
+        let Some((capability, input)) = self.gated(id, arguments).filter(|_| shell_capabilities().iter().any(|command| command.id == id && command.destructive)) else {
+            return Ok(false);
         };
+        self.actions.approve_input(&self.principal, &capability, &self.session, &input, arguments.get("approvalHandle").and_then(serde_json::Value::as_str), Self::now_ms()).map(|()| true)
+    }
+
+    /// 🔁️ Whether the call's approval handle answers this very command's document replacement.
+    fn answers_replacement(&self, id: &str, arguments: &serde_json::Value) -> bool {
+        let handle = arguments.get("approvalHandle").and_then(serde_json::Value::as_str);
+        handle.zip(self.gated(id, arguments)).is_some_and(|(handle, (capability, input))| self.actions.policy().approval_summary(&self.session, handle, Self::now_ms()) == Some(Self::replacement_summary(&capability, &input)))
+    }
+
+    /// 📄️ Holds one command the shell refused to run unapproved, because it replaces the document, behind a human approval.
+    fn require_replacement(&self, id: &str, arguments: &serde_json::Value) -> Result<(), GatewayError> {
+        let (capability, input) = self.gated(id, arguments).ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("unknown shell command `{id}`")))?;
+        let summary = Self::replacement_summary(&capability, &input);
+        self.actions.require_human_approval(&self.principal, &self.session, &capability, summary, arguments.get("approvalHandle").and_then(serde_json::Value::as_str), Self::now_ms())
+    }
+
+    fn gated(&self, id: &str, arguments: &serde_json::Value) -> Option<(CapabilityDefinition, serde_json::Value)> {
+        let command = shell_capabilities().into_iter().find(|capability| capability.id == id)?;
         let mut capability = ui_command_capability();
         capability.id = CapabilityRef(command.id.clone());
         capability.title = format!("{} — {}", command.title.en, command.title.de);
@@ -150,8 +164,15 @@ impl ShellApprovals {
         capability.effects.destructive = true;
         capability.policy.approval = semio_framework::manifest::ApprovalMode::WhenDestructive;
         let input = serde_json::json!({ "command": command.id, "arguments": arguments.get("arguments").cloned().unwrap_or_else(|| serde_json::json!({})) });
-        let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX));
-        self.actions.approve_input(&self.principal, &capability, &self.session, &input, arguments.get("approvalHandle").and_then(serde_json::Value::as_str), now_ms)
+        Some((capability, input))
+    }
+
+    fn replacement_summary(capability: &CapabilityDefinition, input: &serde_json::Value) -> serde_json::Value {
+        serde_json::json!({ "capabilityId": capability.id.to_string(), "input": input, "replacesDocument": true })
+    }
+
+    fn now_ms() -> u64 {
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX))
     }
 }
 
@@ -163,10 +184,17 @@ fn ui_command_handler(bridge: Option<&Arc<BridgeHandle>>, gate: &ShellApprovals,
         Ok(command) => command,
         Err(error) => return CallToolResult::tool_error(&error),
     };
-    if let Err(error) = gate.require(id, &arguments) {
-        return CallToolResult::tool_error(&error);
-    }
-    match execute_shell_command(bridge, &command) {
+    let gated = if gate.answers_replacement(id, &arguments) { gate.require_replacement(id, &arguments).map(|()| true) } else { gate.require(id, &arguments) };
+    let ran = gated.and_then(|approved| {
+        if approved {
+            return execute_approved_shell_command(bridge, &command);
+        }
+        match execute_shell_command(bridge, &command) {
+            Err(refusal) if refusal.code == GatewayErrorCode::ApprovalRequired => gate.require_replacement(id, &arguments).and_then(|()| execute_approved_shell_command(bridge, &command)),
+            ran => ran,
+        }
+    });
+    match ran {
         Ok(outcome) => {
             let revision = outcome.state["revision"].clone();
             CallToolResult::ok(
@@ -219,6 +247,11 @@ impl JobAccess {
                     if !job_id.is_empty() && matches!(&record.bound_to, Attachment::Other { label } if label == "conversation") { return Ok(job_id.to_string()); }
                 }
             }
+            Some("follow-up") => {
+                if let (Some(job_id), Attachment::Capability { .. }) = (value.get("jobId").and_then(serde_json::Value::as_str), &record.bound_to) {
+                    if !job_id.is_empty() { return Ok(job_id.to_string()); }
+                }
+            }
             _ => {
                 if let Ok(payload) = serde_json::from_value::<InferenceJobHandlePayloadV1>(record.payload.clone()) {
                     let attached = !payload.job_id.is_empty() && !payload.document_id.is_empty() && matches!(&record.bound_to, Attachment::Artifact { artifact_id } if artifact_id == &payload.document_id);
@@ -234,6 +267,18 @@ impl JobAccess {
 }
 
 pub(crate) fn job_now_ms() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64 }
+
+/// 🧵️ Publishes a run whose reply was not its whole answer as a session-owned job, read with `job_get`.
+struct GatewayFollowUpJobs {
+    access: JobAccess,
+}
+
+impl FollowUpJobs for GatewayFollowUpJobs {
+    fn begin(&self, poll: FollowUpPoll) -> String {
+        let job_id = job_registry().begin_polled("action.follow-up", poll);
+        self.access.handles.mint(HandleKind::Job, self.access.session.clone(), Attachment::Capability { capability_id: "action.invoke".to_string() }, serde_json::json!({ "version": 1, "kind": "follow-up", "jobId": job_id }), job_now_ms())
+    }
+}
 
 fn job_get_handler(access: &JobAccess, arguments: serde_json::Value) -> CallToolResult {
     let Some(handle) = arguments.get("jobHandle").and_then(serde_json::Value::as_str) else { return input_invalid("jobHandle is required") };
@@ -255,40 +300,32 @@ fn job_cancel_handler(access: &JobAccess, arguments: serde_json::Value) -> CallT
 
 /// 🖥️ Registers UI actions and job tools, using the gateway-owned handle table for job access.
 pub fn register_ui_tools(registry: &mut InMemoryToolRegistry, bridge: Option<BridgeSlot>, _workspace: Option<Arc<HeadlessWorkspace>>, principal: AgentPrincipal, jobs: JobAccess, actions: Arc<ActionAdapter>, session: SessionHandle) {
+    actions.bind_follow_up_jobs(Arc::new(GatewayFollowUpJobs { access: jobs.clone() }));
     let mut ui_focus = Tool::new("ui_focus", ui_focus_input_schema());
     ui_focus.title = Some("Focus Window".to_string());
-    ui_focus.description = Some("Focuses a window on the attached shell (omit windowId to clear focus). — Fokussiert ein Fenster der angeschlossenen Shell (ohne windowId wird der Fokus aufgehoben).".to_string());
+    ui_focus.description = Some("Focuses a window on the attached or headless shell (omit windowId to clear focus). — Fokussiert ein Fenster der angeschlossenen oder kopflosen Shell (ohne windowId wird der Fokus aufgehoben).".to_string());
     ui_focus.output_schema = Some(ui_focus_output_schema());
     let (focus_bridge, focus_principal, focus_capability) = (bridge.clone(), principal.clone(), ui_focus_capability());
     registry
-        .register(ui_focus, move |arguments| match authorize_capability_scopes(&focus_principal, &focus_capability) {
-            Ok(()) => ui_focus_handler(resolve_bridge(focus_bridge.as_ref()), arguments),
-            Err(error) => CallToolResult::tool_error(&error),
-        })
+        .register_admitted(ui_focus, move || authorize_capability_scopes(&focus_principal, &focus_capability), move |arguments| ui_focus_handler(resolve_bridge(focus_bridge.as_ref()), arguments))
         .expect("ui_focus is a valid tool name");
 
     let mut ui_reveal = Tool::new("ui_reveal", ui_reveal_input_schema());
     ui_reveal.title = Some("Reveal In Panel".to_string());
-    ui_reveal.description = Some("Makes a panel visible and navigates it to the given path on the attached shell. — Macht ein Panel der angeschlossenen Shell sichtbar und navigiert es zum angegebenen Pfad.".to_string());
+    ui_reveal.description = Some("Makes a panel visible and navigates it to the given path on the attached or headless shell. — Macht ein Panel der angeschlossenen oder kopflosen Shell sichtbar und navigiert es zum angegebenen Pfad.".to_string());
     ui_reveal.output_schema = Some(ui_reveal_output_schema());
     let (reveal_bridge, reveal_principal, reveal_capability) = (bridge.clone(), principal.clone(), ui_reveal_capability());
     registry
-        .register(ui_reveal, move |arguments| match authorize_capability_scopes(&reveal_principal, &reveal_capability) {
-            Ok(()) => ui_reveal_handler(resolve_bridge(reveal_bridge.as_ref()), arguments),
-            Err(error) => CallToolResult::tool_error(&error),
-        })
+        .register_admitted(ui_reveal, move || authorize_capability_scopes(&reveal_principal, &reveal_capability), move |arguments| ui_reveal_handler(resolve_bridge(reveal_bridge.as_ref()), arguments))
         .expect("ui_reveal is a valid tool name");
 
     let mut ui_dialog_open = Tool::new("ui_dialog_open", ui_dialog_open_tool_input_schema());
     ui_dialog_open.title = Some("Open Dialog".to_string());
-    ui_dialog_open.description = Some("Opens one of the focused app's declared modal dialogs on the attached shell, optionally seeded with args. — Öffnet einen der deklarierten modalen Dialoge der fokussierten App in der angeschlossenen Shell, optional mit args vorbelegt.".to_string());
+    ui_dialog_open.description = Some("Opens one of the focused app's declared modal dialogs on the attached or headless shell, optionally seeded with args. — Öffnet einen der deklarierten modalen Dialoge der fokussierten App in der angeschlossenen oder kopflosen Shell, optional mit args vorbelegt.".to_string());
     ui_dialog_open.output_schema = Some(capability_generic_output_schema("ui.dialog.open"));
     let (dialog_bridge, dialog_principal, dialog_capability) = (bridge.clone(), principal.clone(), ui_dialog_open_capability(&[]));
     registry
-        .register(ui_dialog_open, move |arguments| match authorize_capability_scopes(&dialog_principal, &dialog_capability) {
-            Ok(()) => ui_dialog_open_handler(resolve_bridge(dialog_bridge.as_ref()), arguments),
-            Err(error) => CallToolResult::tool_error(&error),
-        })
+        .register_admitted(ui_dialog_open, move || authorize_capability_scopes(&dialog_principal, &dialog_capability), move |arguments| ui_dialog_open_handler(resolve_bridge(dialog_bridge.as_ref()), arguments))
         .expect("ui_dialog_open is a valid tool name");
 
     let mut ui_state = Tool::new("ui_state", ui_state_input_schema());
@@ -300,15 +337,12 @@ pub fn register_ui_tools(registry: &mut InMemoryToolRegistry, bridge: Option<Bri
 
     let mut ui_command = Tool::new("ui_command", ui_command_input_schema());
     ui_command.title = Some("Run Shell Command".to_string());
-    ui_command.description = Some("Runs one shell command by its capability id on the attached shell, or on the headless shell state when none is attached. Read the ids and argument schemas with ui_state includeCommands. A command marked destructive needs a human approval: it answers APPROVAL_REQUIRED with an approvalHandle that counts for exactly those arguments. — Führt einen Shell-Befehl anhand seiner Fähigkeitskennung in der angeschlossenen Shell aus, ohne Shell auf dem im Gateway gehaltenen Zustand. Kennungen und Argumentschemas liefert ui_state mit includeCommands. Ein als destruktiv markierter Befehl braucht eine menschliche Freigabe: Er antwortet mit APPROVAL_REQUIRED und einem approvalHandle, das nur für genau diese Argumente gilt.".to_string());
+    ui_command.description = Some("Runs one shell command by its capability id on the attached shell, or on the headless shell state when none is attached. Read the ids and argument schemas with ui_state includeCommands. A command marked destructive, or one the shell refuses because it would replace the document, needs a human approval: it answers APPROVAL_REQUIRED with an approvalHandle that counts for exactly those arguments. — Führt einen Shell-Befehl anhand seiner Fähigkeitskennung in der angeschlossenen Shell aus, ohne Shell auf dem im Gateway gehaltenen Zustand. Kennungen und Argumentschemas liefert ui_state mit includeCommands. Ein als destruktiv markierter Befehl, oder einer, den die Oberfläche ablehnt, weil er das Dokument ersetzen würde, braucht eine menschliche Freigabe: Er antwortet mit APPROVAL_REQUIRED und einem approvalHandle, das nur für genau diese Argumente gilt.".to_string());
     ui_command.output_schema = Some(ui_command_output_schema());
     let approvals = ShellApprovals { actions, principal: principal.clone(), session };
     let (command_bridge, command_principal, command_capability) = (bridge.clone(), principal.clone(), ui_command_capability());
     registry
-        .register(ui_command, move |arguments| match authorize_capability_scopes(&command_principal, &command_capability) {
-            Ok(()) => ui_command_handler(resolve_bridge(command_bridge.as_ref()), &approvals, arguments),
-            Err(error) => CallToolResult::tool_error(&error),
-        })
+        .register_admitted(ui_command, move || authorize_capability_scopes(&command_principal, &command_capability), move |arguments| ui_command_handler(resolve_bridge(command_bridge.as_ref()), &approvals, arguments))
         .expect("ui_command is a valid tool name");
 
     let mut job_get = Tool::new("job_get", job_get_input_schema());
@@ -417,7 +451,11 @@ fn layout_window_ids(node: &serde_json::Value, ids: &mut Vec<String>) {
     node["children"].as_array().into_iter().flatten().for_each(|child| layout_window_ids(child, ids));
 }
 
-fn window_entries(state: &serde_json::Value) -> Vec<serde_json::Value> {
+/// 🪟️ The windows the shell observes on screen; a shell that paints none answers from its stored arrangement.
+fn window_list(state: &serde_json::Value) -> Vec<serde_json::Value> {
+    if let Some(observed) = state["observedWindows"].as_array().filter(|observed| !observed.is_empty()) {
+        return observed.clone();
+    }
     let mut windows = state["extraWindows"].as_array().cloned().unwrap_or_default();
     let mut placed = Vec::new();
     layout_window_ids(&state["shellLayout"], &mut placed);
@@ -426,6 +464,11 @@ fn window_entries(state: &serde_json::Value) -> Vec<serde_json::Value> {
             windows.push(serde_json::json!({ "windowId": window_id }));
         }
     }
+    windows
+}
+
+fn window_entries(state: &serde_json::Value) -> Vec<serde_json::Value> {
+    let windows = window_list(state);
     let titles = state.get("windowTitlesById").cloned().unwrap_or_else(|| serde_json::json!({}));
     let icons = state.get("windowIconsById").cloned().unwrap_or_else(|| serde_json::json!({}));
     let active_window_id = state.get("activeWindowId").and_then(serde_json::Value::as_str);
@@ -473,6 +516,9 @@ fn read_active_context_resource(bridge: Option<&Arc<BridgeHandle>>) -> Result<Ve
         "uiLocale": state.get("uiLocale").cloned().unwrap_or(serde_json::Value::Null),
         "uiThemeId": state.get("uiThemeId").cloned().unwrap_or(serde_json::Value::Null),
         "uiAppearance": state.get("uiAppearance").cloned().unwrap_or(serde_json::Value::Null),
+        "uiLayout": state.get("uiLayout").cloned().unwrap_or(serde_json::Value::Null),
+        "uiTerminology": state.get("uiTerminology").cloned().unwrap_or(serde_json::Value::Null),
+        "operationRevealDelayMs": state.get("operationRevealDelayMs").cloned().unwrap_or(serde_json::Value::Null),
     });
     Ok(vec![ResourceContent { uri: "semio://ui/active-context".to_string(), mime_type: Some("application/json".to_string()), text: Some(payload.to_string()), blob: None }])
 }
@@ -506,18 +552,18 @@ fn read_selection_resource(bridge: Option<&Arc<BridgeHandle>>, window_id: Option
         }
         Ok(current)
     };
-    let capture = |instance, owner| semio_os_mcp_shell_channel::shell_channel::read_shell_local_interaction(bridge, connection, instance, owner)
+    let capture = |instance, window| semio_os_mcp_shell_channel::shell_channel::read_shell_local_interaction(bridge, connection, instance, window)
         .map_err(|message| GatewayError::new(GatewayErrorCode::PluginUnavailable, message).retryable());
     let selection = match matching.as_slice() {
         [instance] => {
-            let capture = capture(&instance.instance_id, None)?;
+            let capture = capture(&instance.instance_id, target)?;
             current_shell()?;
             if !bridge.last_instances(connection).is_some_and(|entries| entries.contains(instance)) { return Err(selection_changed()); }
             Some(serde_json::json!({"instanceId": instance.instance_id, "artifactRef": instance.artifact_ref, "capture": capture}))
         }
         [] => match target.and_then(|window| observed_selection_owner(&state, window).map(|owner| (window, owner))) {
             Some((window, (instance_id, plugin_id))) => {
-                let capture = capture(instance_id, Some((plugin_id, window)))?;
+                let capture = capture(instance_id, Some(window))?;
                 let current = current_shell()?;
                 if observed_selection_owner(&current, window) != Some((instance_id, plugin_id)) { return Err(selection_changed()); }
                 Some(serde_json::json!({"instanceId": instance_id, "capture": capture}))
@@ -648,7 +694,7 @@ fn read_agent_messages_resource(bridge: Option<&Arc<BridgeHandle>>) -> Result<Ve
         .into_iter()
         .map(|message| serde_json::json!({ "messageId": message.message_id, "text": message.text, "receivedAtMs": message.received_at_ms }))
         .collect();
-    let body = serde_json::json!({ "connection": connection.to_string(), "messages": messages, "drained": true });
+    let body = serde_json::json!({ "connection": connection.to_string(), "messages": messages, "notices": bridge.take_agent_notices(connection), "drained": true });
     Ok(vec![ResourceContent { uri: "semio://ui/agent-messages".to_string(), mime_type: Some("application/json".to_string()), text: Some(body.to_string()), blob: None }])
 }
 

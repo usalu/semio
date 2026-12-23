@@ -126,7 +126,7 @@ impl semio_framework_job::InteractiveJob for ArtifactReservedToolJob {
 }
 
 impl Drop for ArtifactReservedToolJob {
-    fn drop(&mut self){self.return_held();assert!(std::thread::panicking()||self.terminal_is_empty(),"original reserved producer requires its paid shared frame return")}
+    fn drop(&mut self){let returned=self.return_held();let disposed=match self.state.take(){None=>true,Some(state)=>match std::sync::Arc::into_inner(state){None=>returned,Some(last)=>{std::mem::forget(last);false}}};assert!(std::thread::panicking()||disposed,"original reserved producer requires its paid shared frame return")}
 }
 
 #[cfg(test)]

@@ -465,6 +465,9 @@ impl EventRouter {
                 self.update_stepper_hover_segment(tree, target, *x, *y);
                 commands.extend(self.update_hover(tree, target, Some((*x, *y))));
             }
+            UiEvent::KeyDown { key, modifiers } if key != "Tab" && self.renaming_row(tree).is_some() => {
+                if let Some(row) = self.renaming_row(tree) { self.route_rename_key(tree, row, key, *modifiers, &mut commands); }
+            }
             UiEvent::KeyDown { key, modifiers } => {
                 self.focus_visible = true;
                 let select_consumed = key != "Escape" && (self.route_picker_key(tree, key, *modifiers, &mut commands) || self.route_select_key(tree, key, *modifiers, &mut commands));

@@ -1,0 +1,10 @@
+{
+  "en": {
+    "section": "Functions",
+    "summary": "Calls the function {name}"
+  },
+  "de": {
+    "section": "Funktionen",
+    "summary": "Ruft die Funktion {name} auf"
+  }
+}

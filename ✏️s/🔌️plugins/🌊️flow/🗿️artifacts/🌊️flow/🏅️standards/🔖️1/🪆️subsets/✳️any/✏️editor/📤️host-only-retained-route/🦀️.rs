@@ -4,7 +4,7 @@ use super::*;
 
 //#region 🧵️HostOnlyRetainedRoutes
 pub const FLOW_EVALUATION_TOOL_IDS:&[&str]=&["evaluate","flowEvalTick","flowEvalResolve"];
-pub const FLOW_HOST_ONLY_TOOL_IDS: &[&str] = &["contextMenuAt", "openSpotlight", "replaceImage"];
+pub const FLOW_HOST_ONLY_TOOL_IDS: &[&str] = &["contextMenuAt", "openSpotlight", "replaceImage", "flowEvalCancel"];
 
 const FLOW_HOST_ONLY_RAW_BYTES: usize = 16_384;
 
@@ -22,7 +22,7 @@ pub fn flow_scalar_command_view(command: &FlowCommand) -> Result<store::os_pack:
     use store::os_pack::record::scalar_witness::{ScalarRecordField as Field, ScalarRecordView};
     let ordinal = FlowCommand::TOOL_JOB_IDS.iter().position(|id| *id == command.command_id()).ok_or("Flow scalar command ordinal missing")? as u64;
     let fields = match command {
-        FlowCommand::Evaluate(_) | FlowCommand::OpenSpotlight(_) => [None, None, None],
+        FlowCommand::Evaluate(_) | FlowCommand::OpenSpotlight(_) | FlowCommand::FlowEvalCancel(_) => [None, None, None],
         FlowCommand::ContextMenuAt(command) => [Some(Field::Text(&command.id)), None, None],
         FlowCommand::ReplaceImage(command) => [Some(Field::Text(&command.id)), None, None],
         FlowCommand::FlowEvalTick(command) => [Some(Field::Text(&command.window_id)), Some(Field::Text(&command.window_kind_id)), None],
@@ -102,6 +102,7 @@ impl FlowHostEffectJob {
             let emit = payload.instance_owner.with_mut::<FlowInstanceOperationOwner, _>(|owner| {
                 owner.with_session(|session| match &payload.command {
                     
+                    FlowCommand::FlowEvalCancel(_) => crate::editor::flow::commands::flow_eval_cancel::cancel_evaluation(&crate::flow_composed_snapshot(payload.snapshot.as_ref(), &payload.children)?, &payload.config, session),
                     FlowCommand::ContextMenuAt(_) | FlowCommand::OpenSpotlight(_) | FlowCommand::ReplaceImage(_) => Ok(Emit::default()),
                     _ => Err(Fault::from("flow-host-effect-route-mismatch")),
                 })?
@@ -214,6 +215,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for FlowHostEffectJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "contextMenuAt", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "openSpotlight", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "replaceImage", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "flowEvalCancel", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
     ];
 }
 
@@ -269,7 +271,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for FlowEvaluationJobFactory{
  const DOCUMENT_SCHEMA:&'static str=FLOW_DOCUMENT_SCHEMA;
  const PUBLICATION_CONTRACTS:&'static[semio_plugin::ArtifactToolPublicationContract]=&[
   semio_plugin::ArtifactToolPublicationContract{tool_id:"evaluate",lanes:&[semio_plugin::ArtifactToolPublicationLane::HostOnly]},
-  semio_plugin::ArtifactToolPublicationContract{tool_id:"flowEvalTick",lanes:&[semio_plugin::ArtifactToolPublicationLane::HostOnly]},
+  semio_plugin::ArtifactToolPublicationContract{tool_id:"flowEvalTick",lanes:&[semio_plugin::ArtifactToolPublicationLane::Presence]},
   semio_plugin::ArtifactToolPublicationContract{tool_id:"flowEvalResolve",lanes:&[semio_plugin::ArtifactToolPublicationLane::HostOnly]},
  ];
 }

@@ -15,29 +15,48 @@ pub(super) fn handle(payload: &PatchFrame, document: &LayoutSnapshot, page: &Pag
     if matches!(field, "forward" | "backward") {
         let target = if field == "forward" { (index + 1).min(frames.len() - 1) } else { index.saturating_sub(1) };
         frames.swap(index, target);
+    } else if field.starts_with("card.") || field == "linkId" {
+        if !update_card(&mut frames[index], field, &payload.value, document)? {
+            return Ok(Emit::default());
+        }
     } else if !update(&mut frames[index], field, &payload.value, document, parent) {
         return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App, "layout.parent-frame.invalid", "The parent-frame field does not accept this value."));
     }
     Ok(Emit::mutations(vec![LayoutMutation::SetParentPageContent(SetParentPageContent { id: parent.id.clone(), layers: parent.layers.clone(), frames })]))
 }
 
+/// 🃏️ Writes a card field or its linked file into a shared frame; `false` when nothing changes.
+fn update_card(frame: &mut Frame, field: &str, value: &str, document: &LayoutSnapshot) -> Result<bool, Fault> {
+    let Frame::Card { card_kind, content, link_id, .. } = frame else { return Err(CARD_VALUE_INVALID.fault()) };
+    if let Some(path) = field.strip_prefix("card.") {
+        return Ok(cards::edit(card_kind, content, path, value)?.map(|next| *content = next).is_some());
+    }
+    if !value.is_empty() && document.links.iter().all(|link| link.id != value) {
+        return Err(CARD_VALUE_INVALID.fault());
+    }
+    let next = (!value.is_empty()).then(|| value.to_string());
+    let changed = *link_id != next;
+    *link_id = next;
+    Ok(changed)
+}
+
 fn update(frame: &mut Frame, field: &str, value: &str, document: &LayoutSnapshot, parent: &semio_s_artifact_layout_layout_model::ParentPage) -> bool {
     if matches!(field, "x" | "y" | "width" | "height" | "rotation") {
         let Some(number) = numeric(value) else { return false };
         if matches!(field, "width" | "height") && number <= 0.0 { return false }
-        let bounds = match frame { Frame::Rect { bounds, .. } | Frame::Text { bounds, .. } | Frame::Image { bounds, .. } => bounds };
+        let bounds = match frame { Frame::Rect { bounds, .. } | Frame::Text { bounds, .. } | Frame::Image { bounds, .. } | Frame::Card { bounds, .. } => bounds };
         match field { "x" => bounds.x = number, "y" => bounds.y = number, "width" => bounds.width = number, "height" => bounds.height = number, _ => bounds.rotation = number }
         return true;
     }
     if matches!(field, "locked" | "visible") {
         let on = matches!(value, "true" | "1");
-        let (locked, visible) = match frame { Frame::Rect { locked, visible, .. } | Frame::Text { locked, visible, .. } | Frame::Image { locked, visible, .. } => (locked, visible) };
+        let (locked, visible) = match frame { Frame::Rect { locked, visible, .. } | Frame::Text { locked, visible, .. } | Frame::Image { locked, visible, .. } | Frame::Card { locked, visible, .. } => (locked, visible) };
         if field == "locked" { *locked = Some(on) } else { *visible = Some(on) }
         return true;
     }
     if field == "layerId" {
         if parent.layers.iter().all(|layer| layer.id != value) { return false }
-        match frame { Frame::Rect { layer_id, .. } | Frame::Text { layer_id, .. } | Frame::Image { layer_id, .. } => *layer_id = value.into() }
+        match frame { Frame::Rect { layer_id, .. } | Frame::Text { layer_id, .. } | Frame::Image { layer_id, .. } | Frame::Card { layer_id, .. } => *layer_id = value.into() }
         return true;
     }
     match frame {
@@ -69,6 +88,6 @@ fn update(frame: &mut Frame, field: &str, value: &str, document: &LayoutSnapshot
             "wrapMode" if matches!(value, "none" | "box" | "contour") => { *wrap_mode = value.into(); true }
             _ => false,
         },
-        Frame::Image { .. } => false,
+        Frame::Image { .. } | Frame::Card { .. } => false,
     }
 }

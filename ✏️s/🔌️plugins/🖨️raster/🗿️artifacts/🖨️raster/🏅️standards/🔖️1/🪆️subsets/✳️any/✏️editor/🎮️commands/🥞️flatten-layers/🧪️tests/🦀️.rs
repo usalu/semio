@@ -21,6 +21,7 @@ fn flatten_preserves_the_composite_and_restores_every_original_layer(){
     for capacity in fixture["assetCapacities"].as_array().unwrap(){
         let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
         document.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        document.canvas=semio_framework_pack_json::from_json_str(&fixture["canvas"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         for(key,value)in fixture["images"].as_object().unwrap(){let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(value["width"].as_u64().unwrap() as u32,value["height"].as_u64().unwrap() as u32,serde_json::from_value(value["pixels"].clone()).unwrap());document.assets.insert(key.clone(),semio_s_artifact_raster_raster_model::mint_raster_image_child(key,&image)).unwrap();}
         let image=document.assets.get("blue").unwrap().local_owner::<SemioImageSnapshot>().unwrap();
         for index in document.assets.len()..capacity.as_u64().unwrap() as usize{let key=format!("spare-{index}");document.assets.insert(key.clone(),semio_s_artifact_raster_raster_model::mint_raster_image_child(&key,&image)).unwrap();}

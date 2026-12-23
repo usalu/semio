@@ -2,10 +2,12 @@ import {readdirSync,readFileSync,statSync} from "node:fs";
 import {basename,dirname,isAbsolute,join} from "node:path";
 import unitSchema from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json" with {type:"json"};
 import type {CasHolderV1} from "./🟦️.ts";
+import {parseProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 const policy=unitSchema.definitions.Policy.const;
 const keys=unitSchema.definitions.Eviction.properties.unitKeys;
 const unitKey=new RegExp(keys.items.pattern,"u");
+const laneOfPins=/^(.+)\.\d+\.jsonl$/u;
 const variant=new RegExp(unitSchema.definitions.UnitEntryVariantName.pattern,"u");
 
 /** 🧾️ Collects bounded key evidence only for successful removals from the declared unit entry index. */
@@ -37,8 +39,14 @@ export class UnitEvictionEvidenceV1{
  }
 }
 
-/** 📌️ The entry files of unit-cache holders that a live session pinned (the keys in the fresh pin files of the holder's pin folder, `pins` of the unit-cache schema): the capacity eviction never takes them. A pin file older than its time to live belongs to a dead session and pins nothing. */
-export function pinnedUnitEntriesV1(held:Readonly<{holders:readonly CasHolderV1[];entries:readonly Readonly<{holder:string;file:string}>[]}>,nowMs:number):Set<string>{
+/** 📌️ Whether a process that is still running holds the lane: one of its live markers names it. */
+const heldLane=(lane:string):boolean=>{
+ let names:string[];try{names=readdirSync(join(lane,policy.layout.live));}catch{return false;}
+ return names.some(name=>{try{const holder=parseProcessIdentityV1(JSON.parse(readFileSync(join(lane,policy.layout.live,name),"utf8")));return holder!==undefined&&processHolderAliveV1(holder);}catch{return false;}});
+};
+
+/** 📌️ The entry files of unit-cache holders that a lane pinned (the keys in the fresh pin files `<lane>.<build>.jsonl` of the holder's pin folder, `pins` of the unit-cache schema): the capacity eviction never takes them. A pin file pins nothing once it is older than its time to live or its lane folder is gone; while the volume is `pressed` (below the hard disk watermark) only the pins of a lane that a running process holds count. */
+export function pinnedUnitEntriesV1(held:Readonly<{holders:readonly CasHolderV1[];entries:readonly Readonly<{holder:string;file:string}>[]}>,nowMs:number,pressed=false):Set<string>{
  const pinned=new Set<string>(),keysOf=new Map<string,Set<string>>();
  for(const holder of held.holders){
   if(holder.kind!=="unit-cache"||!isAbsolute(holder.root))continue;
@@ -47,6 +55,8 @@ export function pinnedUnitEntriesV1(held:Readonly<{holders:readonly CasHolderV1[
   for(const name of names)try{
    const file=join(directory,name),info=statSync(file);
    if(!name.endsWith(".jsonl")||!info.isFile()||info.size>policy.pins.maximumFileBytes||nowMs-info.mtimeMs>policy.pins.ttlMilliseconds)continue;
+   const lane=laneOfPins.exec(name)?.[1],folder=lane===undefined?undefined:join(holder.root,policy.layout.lanes,lane);
+   if(folder!==undefined&&(!statSync(folder).isDirectory()||pressed&&!heldLane(folder)))continue;
    for(const line of readFileSync(file,"utf8").split("\n"))if(unitKey.test(line))keys.add(line);
   }catch{}
   keysOf.set(holder.holder,keys);

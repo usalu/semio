@@ -78,6 +78,8 @@ impl NotificationSink for RecordingSink {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ResourceChange {
     Updated { uri: String },
+    /// 🌿️ A content change under every URI that starts with `prefix`, such as one window or one inference field.
+    Family { prefix: String },
     ListChanged,
 }
 
@@ -147,11 +149,16 @@ impl ResourceSubscriptions {
                 if !self.is_subscribed(uri) {
                     return false;
                 }
-                publish(slot.as_ref(), JsonRpcNotification::new(NOTIFICATION_RESOURCES_UPDATED, Some(serde_json::json!({ "uri": uri }))))
+                publish(slot.as_ref(), updated_notification(uri))
             }
+            ResourceChange::Family { prefix } => self.subscribed().iter().filter(|uri| uri.starts_with(prefix.as_str())).fold(false, |sent, uri| publish(slot.as_ref(), updated_notification(uri)) || sent),
             ResourceChange::ListChanged => publish(slot.as_ref(), JsonRpcNotification::new(NOTIFICATION_RESOURCES_LIST_CHANGED, None)),
         }
     }
+}
+
+fn updated_notification(uri: &str) -> JsonRpcNotification {
+    JsonRpcNotification::new(NOTIFICATION_RESOURCES_UPDATED, Some(serde_json::json!({ "uri": uri })))
 }
 
 /// 🌍️ The one process-wide fan-out point every artifact change passes through. Weak references
@@ -195,8 +202,29 @@ pub fn resource_update_broker() -> &'static ResourceUpdateBroker {
 /// client watching `semio://artifact/{id}/history` is watching the same change as one watching
 /// `semio://artifact/{id}`.
 pub fn artifact_changed(artifact_id: &str) -> usize {
-    let broker = resource_update_broker();
-    artifact_resource_uris(artifact_id).iter().map(|uri| broker.broadcast(&ResourceChange::Updated { uri: uri.clone() })).sum()
+    broadcast(&artifact_changes(artifact_id))
+}
+
+/// 🪟️ The shell's chrome changed (a command on the headless state, or a state the attached shell published), so every
+/// window, context and selection projection is updated.
+pub fn shell_state_changed() -> usize {
+    broadcast(&shell_changes())
+}
+
+fn broadcast(changes: &[ResourceChange]) -> usize {
+    changes.iter().map(|change| resource_update_broker().broadcast(change)).sum()
+}
+
+fn artifact_changes(artifact_id: &str) -> Vec<ResourceChange> {
+    let mut changes: Vec<ResourceChange> = artifact_resource_uris(artifact_id).into_iter().map(|uri| ResourceChange::Updated { uri }).collect();
+    changes.push(ResourceChange::Family { prefix: format!("semio://artifact/{artifact_id}/inference/") });
+    changes
+}
+
+fn shell_changes() -> Vec<ResourceChange> {
+    let mut changes: Vec<ResourceChange> = ["semio://window", "semio://ui/active-context", "semio://ui/selection"].into_iter().map(|uri| ResourceChange::Updated { uri: uri.to_string() }).collect();
+    changes.extend(["semio://window/", "semio://ui/selection/"].into_iter().map(|prefix| ResourceChange::Family { prefix: prefix.to_string() }));
+    changes
 }
 
 /// 🗿️ The resource roster itself changed (an artifact was created or removed) — every connection
@@ -236,30 +264,58 @@ pub fn artifact_resource_uris(artifact_id: &str) -> Vec<String> {
 
 /// 🔁️ The DECLARED table of which tool result changes which resource — never inferred from a
 /// result's shape. Each row names the tool and where in its own `structuredContent` the affected
-/// artifact id lives, so a new mutation tool must add a row here rather than silently going quiet.
-/// `roster` marks the two tools that change WHICH artifacts exist at all.
+/// artifact ids live (one id or a list), so a new mutation tool must add a row here rather than silently going quiet.
+/// `changed_at` names a boolean that says whether anything changed at all, `roster` marks the tools that change WHICH
+/// artifacts exist, `shell` the tools that change the shell's chrome.
 struct ToolResourceEffect {
     pub tool: &'static str,
-    artifact_id_at: &'static [&'static str],
+    artifact_ids_at: &'static [&'static str],
+    changed_at: Option<&'static str>,
     pub roster: bool,
+    shell: bool,
+}
+
+const fn artifact_effect(tool: &'static str, artifact_ids_at: &'static [&'static str]) -> ToolResourceEffect {
+    ToolResourceEffect { tool, artifact_ids_at, changed_at: None, roster: false, shell: false }
+}
+
+const fn roster_effect(tool: &'static str) -> ToolResourceEffect {
+    ToolResourceEffect { tool, artifact_ids_at: &["artifactId"], changed_at: None, roster: true, shell: false }
+}
+
+const fn shell_effect(tool: &'static str) -> ToolResourceEffect {
+    ToolResourceEffect { tool, artifact_ids_at: &[], changed_at: None, roster: false, shell: true }
 }
 
 const TOOL_RESOURCE_EFFECTS: &[ToolResourceEffect] = &[
-    ToolResourceEffect { tool: "action_invoke", artifact_id_at: &["revisionAfter/artifactId", "revisionBefore/artifactId"], roster: false },
-    ToolResourceEffect { tool: "transaction_commit", artifact_id_at: &["revisionAfter/artifactId", "revisionBefore/artifactId"], roster: false },
-    ToolResourceEffect { tool: "transaction_rollback", artifact_id_at: &["revisionAfter/artifactId", "revisionBefore/artifactId"], roster: false },
-    ToolResourceEffect { tool: "history_undo", artifact_id_at: &["revisionAfter/artifactId", "artifactId"], roster: false },
-    ToolResourceEffect { tool: "history_redo", artifact_id_at: &["revisionAfter/artifactId", "artifactId"], roster: false },
-    ToolResourceEffect { tool: "artifact_create", artifact_id_at: &["artifactId"], roster: true },
-    ToolResourceEffect { tool: "artifact_open", artifact_id_at: &["artifactId"], roster: true },
+    artifact_effect("action_invoke", &["revisionAfter/artifactId", "revisionBefore/artifactId"]),
+    artifact_effect("view_apply", &["invocation/revisionAfter/artifactId"]),
+    artifact_effect("transaction_commit", &["artifactIds"]),
+    artifact_effect("history_undo", &["artifactIds"]),
+    artifact_effect("history_redo", &["artifactIds"]),
+    ToolResourceEffect { tool: "history_apply", artifact_ids_at: &["artifactRef"], changed_at: Some("changed"), roster: false, shell: false },
+    artifact_effect("conflict_resolve", &["artifactRef"]),
+    roster_effect("artifact_create"),
+    roster_effect("artifact_open"),
+    shell_effect("ui_command"),
+    shell_effect("ui_focus"),
+    shell_effect("ui_reveal"),
+    shell_effect("ui_dialog_open"),
 ];
 
-fn pointer_lookup<'a>(value: &'a serde_json::Value, path: &str) -> Option<&'a str> {
-    let mut cursor = value;
-    for segment in path.split('/') {
-        cursor = cursor.get(segment)?;
-    }
-    cursor.as_str()
+fn pointer_lookup<'a>(value: &'a serde_json::Value, path: &str) -> Option<&'a serde_json::Value> {
+    path.split('/').try_fold(value, |cursor, segment| cursor.get(segment))
+}
+
+fn affected_artifacts<'a>(structured: &'a serde_json::Value, paths: &[&str]) -> Vec<&'a str> {
+    paths
+        .iter()
+        .find_map(|path| match pointer_lookup(structured, path)? {
+            serde_json::Value::String(id) => Some(vec![id.as_str()]),
+            serde_json::Value::Array(ids) => Some(ids.iter().filter_map(serde_json::Value::as_str).collect()),
+            _ => None,
+        })
+        .unwrap_or_default()
 }
 
 /// 🔁️ What one completed `tools/call` changed, per the declared table above. An `isError` result and
@@ -274,11 +330,15 @@ pub fn changes_from_tool_result(tool: &str, is_error: bool, structured: Option<&
     let Some(structured) = structured else {
         return Vec::new();
     };
-    let Some(artifact_id) = effect.artifact_id_at.iter().find_map(|path| pointer_lookup(structured, path)) else {
+    if effect.changed_at.is_some_and(|path| pointer_lookup(structured, path) != Some(&serde_json::Value::Bool(true))) {
         return Vec::new();
-    };
-    let mut changes: Vec<ResourceChange> = artifact_resource_uris(artifact_id).into_iter().map(|uri| ResourceChange::Updated { uri }).collect();
-    if effect.roster {
+    }
+    if effect.shell {
+        return shell_changes();
+    }
+    let artifacts = affected_artifacts(structured, effect.artifact_ids_at);
+    let mut changes: Vec<ResourceChange> = artifacts.iter().flat_map(|artifact_id| artifact_changes(artifact_id)).collect();
+    if effect.roster && !artifacts.is_empty() {
         changes.push(ResourceChange::ListChanged);
         changes.push(ResourceChange::Updated { uri: "semio://workspace".to_string() });
         changes.push(ResourceChange::Updated { uri: "semio://workspace/artifacts".to_string() });
@@ -290,7 +350,7 @@ pub fn changes_from_tool_result(tool: &str, is_error: bool, structured: Option<&
 /// `McpServer::handle_tools_call` makes after every tool call, returning how many notifications
 /// actually reached a subscribed client.
 pub fn broadcast_tool_result_changes(tool: &str, is_error: bool, structured: Option<&serde_json::Value>) -> usize {
-    changes_from_tool_result(tool, is_error, structured).iter().map(|change| resource_update_broker().broadcast(change)).sum()
+    broadcast(&changes_from_tool_result(tool, is_error, structured))
 }
 
 //#endregion 🔖️ToolResultChanges

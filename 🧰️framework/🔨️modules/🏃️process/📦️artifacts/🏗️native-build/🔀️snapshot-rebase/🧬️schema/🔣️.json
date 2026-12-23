@@ -16,6 +16,14 @@
         "skipped": ["deps", "out", "incremental", "examples", "semio-cargo-logs", "semio-cargo-provenance", "semio-compiler-resources", "seed", "m"]
       }
     },
+    "Messages": {
+      "const": {
+        "rebased": {
+          "en": "[cargo-snapshot] {scanned} compiled units read, {rewritten} re-pointed at the current source tree, {invalidated} dropped",
+          "de": "[cargo-snapshot] {scanned} übersetzte Einheiten gelesen, {rewritten} auf den aktuellen Quellstand umgesetzt, {invalidated} verworfen"
+        }
+      }
+    },
     "Marker": {
       "type": "object",
       "required": ["version", "root"],

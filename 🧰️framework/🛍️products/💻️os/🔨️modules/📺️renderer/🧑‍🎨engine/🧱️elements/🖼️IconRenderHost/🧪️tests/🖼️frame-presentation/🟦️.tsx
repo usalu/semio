@@ -30,7 +30,7 @@ it("measures actual IconRenderHost frame, content and footer in Chromium", async
       await waitFor(() => expect(view.container.querySelector("img")).not.toBeNull());
       const host = view.container.firstElementChild!;
       const classes = [...new Set([host, ...host.querySelectorAll("[class]")].flatMap(node => [...node.classList]))];
-      await page.setContent('<div class="semio-scope" style="position:relative;width:' + sample.container[0] + 'px;height:' + sample.container[1] + 'px">' + host.outerHTML + '</div>');
+      await page.setContent('<div class="semio-scope" dir="' + sample.direction + '" style="position:relative;width:' + sample.container[0] + 'px;height:' + sample.container[1] + 'px">' + host.outerHTML + '</div>');
       await page.addStyleTag({ content: compiler.build(classes) });
       await page.evaluate(async sources => {
         const stripRemoteFaces = (sheet: CSSStyleSheet | CSSGroupingRule) => {
@@ -55,27 +55,40 @@ it("measures actual IconRenderHost frame, content and footer in Chromium", async
         const frame = element.querySelector("[data-icon-shot-frame]")!;
         const style = getComputedStyle(frame);
         const footer = element.children.length > 1 ? element.lastElementChild! : null;
-        const badge = frame.querySelector("span")!;
+        const badge = frame.querySelector("[data-glass-chip]")!;
         const badgeStyle = getComputedStyle(badge);
+        const label = badge.querySelector("span")!;
+        const token = (name: string) => { const probe = document.createElement("i"); probe.style.color = `var(${name})`; frame.appendChild(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; };
+        const widths = (computed: CSSStyleDeclaration) => [computed.borderTopWidth, computed.borderRightWidth, computed.borderBottomWidth, computed.borderLeftWidth].map(Number.parseFloat);
         const lineText = new Map<number, string>();
+        const glyphs: { readonly left: number; readonly text: string }[] = [];
         const walker = document.createTreeWalker(badge, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
           const node = walker.currentNode;
           for (let index = 0; index < node.textContent!.length; index++) {
             const range = document.createRange();
             range.setStart(node, index); range.setEnd(node, index + 1);
-            const top = Math.round(range.getBoundingClientRect().top);
+            const rect = range.getBoundingClientRect();
+            const top = Math.round(rect.top);
+            glyphs.push({ left: rect.left, text: node.textContent![index] });
             lineText.set(top, (lineText.get(top) ?? "") + node.textContent![index]);
           }
         }
-        return { frame: box(frame), content: box(frame.querySelector("img")!), radius: style.borderTopLeftRadius, border: Number.parseFloat(style.borderTopWidth), footer: footer ? box(footer) : null,
-          badge: { bounds: box(badge), fontSize: Number.parseFloat(badgeStyle.fontSize), lineHeight: Number.parseFloat(badgeStyle.lineHeight), paddingX: Number.parseFloat(badgeStyle.paddingLeft), paddingY: Number.parseFloat(badgeStyle.paddingTop), fontFamily: badgeStyle.fontFamily, lines: [...lineText.values()].map(line => line.trim()) } };
+        return { frame: box(frame), content: box(frame.querySelector("img")!), radius: style.borderTopLeftRadius, border: widths(style), footer: footer ? box(footer) : null,
+          inks: { frame: [style.borderTopColor, token("--border-emphasized-color")], badge: [badgeStyle.borderTopColor, token("--border-normal-color")], text: [getComputedStyle(label).color, token("--foreground")] },
+          badge: { bounds: box(badge), fontSize: Number.parseFloat(badgeStyle.fontSize), lineHeight: Number.parseFloat(badgeStyle.lineHeight), paddingX: Number.parseFloat(badgeStyle.paddingLeft), paddingY: Number.parseFloat(badgeStyle.paddingTop), paddingBottom: Number.parseFloat(badgeStyle.paddingBottom), border: widths(badgeStyle), level: badge.getAttribute("data-level"), truncated: label.scrollWidth > label.clientWidth, textWidth: label.getBoundingClientRect().width, fontFamily: badgeStyle.fontFamily, lines: [...lineText.values()].map(line => line.trim()), visual: glyphs.sort((a, b) => a.left - b.left).map(glyph => glyph.text).join("") } };
       });
       sample.expected.badge.bounds.forEach((value, axis) => expect(Math.abs(observed.badge.bounds[axis] - value), sample.id + ":" + axis + ":" + JSON.stringify(observed.badge)).toBeLessThan(fixture.tolerance));
       expect(observed.badge.lines, sample.id).toEqual(sample.expected.badge.lines);
-      for (const field of ["fontSize", "lineHeight", "paddingX", "paddingY"] as const) expect(observed.badge[field]).toBe(sample.expected.badge[field]);
+      expect(observed.badge.visual, sample.id + ":visual-order").toBe(sample.expected.badge.lines[0]);
+      expect(Math.abs(observed.badge.textWidth - sample.expected.badge.textWidth), sample.id + ":text-width").toBeLessThan(fixture.tolerance);
+      for (const field of ["fontSize", "lineHeight", "paddingX", "paddingY", "paddingBottom"] as const) expect(observed.badge[field], sample.id + ":" + field).toBeCloseTo(sample.expected.badge[field], 1);
+      expect(observed.badge.border, sample.id).toEqual(sample.expected.badge.border);
+      expect(observed.badge.level, sample.id).toBe(sample.expected.badge.level);
+      expect(observed.badge.truncated, sample.id).toBe(sample.expected.badge.truncated);
+      for (const [actual, expected] of Object.values(observed.inks)) expect(actual, sample.id).toBe(expected);
       expect(observed.badge.fontFamily).toContain(sample.expected.badge.fontFamily);
-      const probes = await page.locator("[data-icon-shot-frame] span").evaluate((badge, points) => {
+      const probes = await page.locator("[data-icon-shot-frame] [data-glass-chip]").evaluate((badge, points) => {
         const bounds = badge.getBoundingClientRect();
         const previous = badge.style.pointerEvents;
         badge.style.pointerEvents = "auto";
@@ -99,11 +112,11 @@ it("measures actual IconRenderHost frame, content and footer in Chromium", async
         if (expected === null) expect(observed[field]).toBeNull();
         else expected.forEach((value, axis) => expect(Math.abs(observed[field]![axis] - value)).toBeLessThan(fixture.tolerance));
       }
-      expect(observed.border).toBe(2);
+      expect(observed.border).toEqual(Array(4).fill(sample.expected.border));
       expect(observed.frame[2]).toBeLessThanOrEqual(sample.container[0]);
       expect(observed.frame[3]).toBeLessThanOrEqual(sample.container[1]);
-      expect(observed.content[2]).toBeCloseTo(observed.frame[2] - 4, 1);
-      expect(observed.content[3]).toBeCloseTo(observed.frame[3] - 4, 1);
+      expect(observed.content[2]).toBeCloseTo(observed.frame[2] - 2 * sample.expected.border, 1);
+      expect(observed.content[3]).toBeCloseTo(observed.frame[3] - 2 * sample.expected.border, 1);
       expect(observed.radius === "0px").toBe(sample.shape === "rectangle");
       cleanup();
     }

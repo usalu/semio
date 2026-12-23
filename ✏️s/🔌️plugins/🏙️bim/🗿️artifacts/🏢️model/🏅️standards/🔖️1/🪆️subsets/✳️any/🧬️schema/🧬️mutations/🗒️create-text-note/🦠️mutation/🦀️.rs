@@ -1,4 +1,4 @@
-//! 🗒️ `create-text-note` payload. Brings a free text onto a storey plan at a position, rotated and set in an annotation style.
+//! 🗒️ `create-text-note` payload. Brings a free text onto a storey or a plan or section view at a position, rotated and set in an annotation style.
 
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, TextNote};

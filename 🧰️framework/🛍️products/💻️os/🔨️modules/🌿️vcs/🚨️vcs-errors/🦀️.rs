@@ -62,6 +62,8 @@ pub enum VcsError {
     HistoryReplaying,
     /// 🐘️ Forward and inverse rows exceed the admitted capacity; refuse before recording them.
     TooLarge { rows: usize, capacity: usize },
+    /// 📡️ One operation, or the whole edit, encodes to more bytes than one sync message carries; refuse before recording it.
+    EditTooLarge { bytes: usize, capacity: usize },
     /// 🧷️ This unit spans documents; supersession requires changing all member documents together.
     UnitSpansDocuments { mutation_id: String, unit: String },
 }
@@ -100,6 +102,7 @@ impl std::fmt::Display for VcsError {
             Self::HistoryFull { capacity } => write!(formatter, "the edit history holds at most {capacity} edits and is full"),
             Self::HistoryReplaying => formatter.write_str("a history step still replays on this store"),
             Self::TooLarge { rows, capacity } => write!(formatter, "the edit needs {rows} staged rows where at most {capacity} are admitted"),
+            Self::EditTooLarge { bytes, capacity } => write!(formatter, "the edit or one of its operations has {bytes} bytes where at most {capacity} sync"),
             Self::UnitSpansDocuments { mutation_id, unit } => write!(formatter, "operation {mutation_id} belongs to the cross-artifact unit {unit}, which one document alone cannot supersede"),
         }
     }
@@ -129,7 +132,7 @@ impl From<MutationApplyError> for VcsError {
 
 /// 🚨️ Every `VcsError` is a module fault; the refusals a runtime surfaces as their own notices carry their own codes:
 /// `toolTransaction.open`, `toolTransaction.unknown`, `history.full` (its capacity the notice's `{n}` param),
-/// `history.replaying`, `mutation.too-large` and `history.unit-spans-documents`.
+/// `history.replaying`, `mutation.too-large`, `sync.edit-too-large` and `history.unit-spans-documents`.
 impl semio_framework_diagnostic::FaultFrom for VcsError {
     fn fault_origin(&self) -> semio_framework_diagnostic::FaultOrigin {
         semio_framework_diagnostic::FaultOrigin::Module
@@ -142,6 +145,7 @@ impl semio_framework_diagnostic::FaultFrom for VcsError {
             Self::HistoryFull { .. } => "history.full",
             Self::HistoryReplaying => "history.replaying",
             Self::TooLarge { .. } => "mutation.too-large",
+            Self::EditTooLarge { .. } => "sync.edit-too-large",
             Self::UnitSpansDocuments { .. } => "history.unit-spans-documents",
             _ => "module.vcs",
         })

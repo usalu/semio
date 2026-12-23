@@ -116,6 +116,8 @@ pub enum CommandRejectionCode {
     LocalBackboneMalformed,
     #[value(rename = "local.socket-frame-ceiling")]
     LocalSocketFrameCeiling,
+    #[value(rename = "local.blob-unsupported")]
+    LocalBlobUnsupported,
 }
 
 /// 🔢️ The typed counters a local refusal reports: the refused batch's envelopes, the bytes it or its queue holds, and the

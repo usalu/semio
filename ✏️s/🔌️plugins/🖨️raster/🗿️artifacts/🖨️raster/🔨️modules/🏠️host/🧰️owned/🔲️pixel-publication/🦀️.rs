@@ -1,7 +1,7 @@
 //! 📬️ One private pixel publication retains image custody, exact restoration and capacity-safe asset replacement.
 use super::*;
 #[path="📜️demands/🦀️.rs"]mod demands;
-use semio_s_artifact_raster_raster_model::{RasterImagePayload,RasterLayerMask,RasterPixelContent,RasterTransform,raster_image_child_id,RASTER_IMAGE_CHILD_ID_BYTES};
+use semio_s_artifact_raster_raster_model::{RasterImagePayload,RasterLayerMask,RasterPixelContent,RasterTransform,raster_image_child_id,mint_raster_image_child,semio_image_from_rgba8,SemioImageSnapshot,RASTER_IMAGE_CHILD_ID_BYTES,RASTER_OWNED_MAP_CAPACITY};
 use semio_s_artifact_raster_raster_mutations_pixels::{add_layer_asset,remove_layer_asset,change_layer_pixels,change_layer_mask,transform_image,write_pixel_region};
 use semio_framework_pixels::editing::stroke_bounds;
 #[path="🧱️region-inverse/🦀️.rs"]mod region_inverse;
@@ -19,11 +19,12 @@ struct PublicationOwned {
     transform:RasterTransform,
     pending:Option<(String,RasterAssetChild)>,
     samples:Vec<u8>,
+    runs:Vec<u8>,
     inverse:Vec<RasterMutation>,
 }
 
 #[derive(Clone,Copy,PartialEq,Eq)]
-enum Phase{Compute,Capture,References,Root,ReserveInverse,Scan,ReserveSamples,Samples,Region,Detach,Remove,AddRoot,Add,Restore,RemoveFinal,ChildRoot,Child,Release,ReserveMap,Insert,Attach,Ready}
+enum Phase{Compute,Keep,KeepMap,KeepInsert,Capture,References,Root,ReserveInverse,Scan,ReserveSamples,Samples,Region,Detach,Remove,AddRoot,Add,Restore,RemoveFinal,ChildRoot,Child,Release,ReserveMap,Insert,Attach,Ready}
 
 pub struct RasterPixelMutationWork {
     result:Option<RasterPixelResultWork>,
@@ -37,14 +38,19 @@ pub struct RasterPixelMutationWork {
     window:[u32;4],
     bounds:Option<[u32;4]>,
     cursor:usize,
+    changed:usize,
+    starts:usize,
     closing:bool,
 }
 
 fn copied(value:&str)->Result<String,&'static str>{raster_exact_string_from_parts(&[value.as_bytes()])}
+/// 🔑️ The key under which `operation` keeps the image it starts on: set for the part that opens a split stroke.
+fn opened(operation:&RasterMutation)->Option<&str>{match operation{RasterMutation::PaintStroke(value)=>value.split.as_ref().filter(|split|split.opens).map(|split|split.original.as_str()),_=>None}}
+fn kept_bytes(key:&str)->usize{2*key.len()+6+RASTER_IMAGE_CHILD_ID_BYTES+b"s.stdio.semio".len()+b"v1".len()+b"image".len()+size_of::<RasterAssetChild>()}
 fn mask_with_key(mask:&RasterLayerMask,image_key:Option<String>)->RasterLayerMask{RasterLayerMask{enabled:mask.enabled,linked:mask.linked,invert:mask.invert,width:mask.width,height:mask.height,image_key,transform:mask.transform.clone()}}
 
 impl RasterPixelMutationWork {
-    pub fn new(inverse:bool)->Self{Self{result:Some(RasterPixelResultWork::new()),owned:std::mem::ManuallyDrop::new(Some(PublicationOwned{result:None,payload:None,inverse_payload:None,layer_id:String::new(),previous:None,mask:None,width:None,height:None,transform:RasterTransform::default(),pending:None,samples:Vec::new(),inverse:Vec::new()})),retirement:std::mem::ManuallyDrop::new(None),locator:RasterLayerLocator::new(),phase:Phase::Compute,inverse,release:false,detach:false,window:[0;4],bounds:None,cursor:0,closing:false}}
+    pub fn new(inverse:bool)->Self{Self{result:Some(RasterPixelResultWork::new()),owned:std::mem::ManuallyDrop::new(Some(PublicationOwned{result:None,payload:None,inverse_payload:None,layer_id:String::new(),previous:None,mask:None,width:None,height:None,transform:RasterTransform::default(),pending:None,samples:Vec::new(),runs:Vec::new(),inverse:Vec::new()})),retirement:std::mem::ManuallyDrop::new(None),locator:RasterLayerLocator::new(),phase:Phase::Compute,inverse,release:false,detach:false,window:[0;4],bounds:None,cursor:0,changed:0,starts:0,closing:false}}
 
     pub fn visual(&mut self,seed:RasterPreviewSeed){if let Some(result)=self.result.as_mut(){result.visual(seed);}}
 
@@ -64,7 +70,37 @@ impl RasterPixelMutationWork {
         if self.closing{return Err("raster-store.pixel-publication-closing");}
         if cx.should_yield(){return Ok(false);}
         match self.phase{
-            Phase::Compute=>{let result=self.result.as_mut().ok_or("raster-store.pixel-result-owner")?;if result.step(base,operation,cx)?{self.owned.as_mut().unwrap().result=result.take();self.phase=Phase::Capture;}},
+            Phase::Compute=>{let result=self.result.as_mut().ok_or("raster-store.pixel-result-owner")?;if result.step(base,operation,cx)?{self.owned.as_mut().unwrap().result=result.take();self.phase=if opened(operation).is_some(){Phase::Keep}else{Phase::Capture};}},
+            Phase::Keep=>{
+                let key=opened(operation).ok_or("raster-store.stroke-original-key")?;
+                if base.assets.len()+2>RASTER_OWNED_MAP_CAPACITY{return Err("raster-store.stroke-original-capacity");}
+                let target=pixel_target(operation).ok_or("raster-store.pixel-publication-operation")?.1;
+                let shown=match(target,RasterLayerLocator::node_at(base,address).ok_or("raster-store.pixel-publication-layer")?){
+                    ("mask",RasterLayerNode::Pixel{mask:Some(mask),..}|RasterLayerNode::Group{mask:Some(mask),..})=>mask.image_key.as_deref(),
+                    ("pixels",RasterLayerNode::Pixel{image_key,..})=>image_key.as_deref(),
+                    _=>return Err("raster-store.pixel-publication-target"),
+                };
+                let bytes=kept_bytes(key);
+                if !Self::admit(cx,bytes,bytes){return Ok(false);}
+                let child=match shown{
+                    Some(shown)=>{let found=base.assets.get(shown).ok_or("raster-store.stroke-original-source")?;let owner=found.local_owner::<SemioImageSnapshot>().ok_or("raster-store.stroke-original-source")?;RasterAssetChild::new(copied(&found.child_id)?,semio_framework_artifact_reference::ArtifactRef{artifact_id:raster_exact_string_from_parts(&[key.as_bytes(),b"-image"])?,dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:copied("s.stdio.semio")?,standard:copied("v1")?,subset:copied("image")?}}).with_local_owner(owner)},
+                    None=>mint_raster_image_child(key,&semio_image_from_rgba8(1,1,vec![if target=="mask"{255}else{0};4])),
+                };
+                self.owned.as_mut().unwrap().pending=Some((copied(key)?,child));
+                Self::receipt(cx,bytes,bytes)?;self.phase=Phase::KeepMap;
+            },
+            Phase::KeepMap=>{
+                let key=self.data()?.pending.as_ref().ok_or("raster-store.stroke-original-child")?.0.as_str();if candidate.assets.page_required_for_insert(key){let bytes=RasterOwnedMap::<RasterAssetChild>::conservative_page_credit_bytes();if !Self::admit(cx,0,bytes){return Ok(false);}candidate.assets.admit_one_page()?;Self::receipt(cx,0,bytes)?;}self.phase=Phase::KeepInsert;
+            },
+            Phase::KeepInsert=>{
+                let key=opened(operation).ok_or("raster-store.stroke-original-key")?;
+                let capacity=if self.inverse{5*size_of::<RasterMutation>()+key.len()}else{0};
+                if !Self::admit(cx,size_of::<(String,RasterAssetChild)>(),capacity){return Ok(false);}
+                let(map_key,child)=self.owned.as_mut().unwrap().pending.take().ok_or("raster-store.stroke-original-child")?;match candidate.assets.insert_pre_admitted(map_key,child){Ok(RasterOwnedMapInsert::Inserted)=>{},Ok(RasterOwnedMapInsert::Replaced(mut previous))=>{retirement.put(RasterDisplaced::AssetEntry(previous.take()));return Err("raster-store.stroke-original-taken");},Err(rejected)=>{retirement.put(RasterDisplaced::AssetEntry((rejected.key,rejected.value)));return Err(rejected.reason);}}
+                let mut retained=0;
+                if self.inverse{let asset_id=copied(key)?;let data=self.owned.as_mut().unwrap();data.inverse=empty_vec(5);retained=data.inverse.capacity()*size_of::<RasterMutation>()+asset_id.capacity();data.inverse.push(RasterMutation::RemoveLayerAsset(remove_layer_asset::RemoveLayerAsset{asset_id}));}
+                Self::receipt(cx,size_of::<(String,RasterAssetChild)>(),retained)?;self.phase=Phase::Capture;
+            },
             Phase::Capture=>{
                 if !self.ready()?.changed{self.phase=Phase::Ready;return Ok(true);}
                 let(layer_id,target)=pixel_target(operation).ok_or("raster-store.pixel-publication-operation")?;
@@ -93,7 +129,7 @@ impl RasterPixelMutationWork {
             },
             Phase::ReserveInverse=>{
                 if !self.inverse{self.phase=Phase::ChildRoot;return Ok(false);}
-                let capacity=4*size_of::<RasterMutation>();if !Self::admit(cx,0,capacity){return Ok(false);}let data=self.owned.as_mut().unwrap();data.inverse=empty_vec(4);Self::receipt(cx,0,data.inverse.capacity()*size_of::<RasterMutation>())?;
+                if opened(operation).is_none(){let capacity=5*size_of::<RasterMutation>();if !Self::admit(cx,0,capacity){return Ok(false);}let data=self.owned.as_mut().unwrap();data.inverse=empty_vec(5);Self::receipt(cx,0,data.inverse.capacity()*size_of::<RasterMutation>())?;}
                 self.phase=match self.region_window(base,operation){Some(window)=>{self.window=window;Phase::Scan},None=>Phase::Detach};
             },
             Phase::Scan=>self.step_scan(base,cx)?,

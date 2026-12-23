@@ -149,8 +149,8 @@ fn tet4_self_weight_matches_total_mass_times_gravity() {
         elements: vec![Tet4 { id: "t1".into(), nodes: ["n0".into(), "n1".into(), "n2".into(), "n3".into()], e, nu, density }.into()],
         supports: vec![Support { node_id: "n0".into(), fixed: vec![Dof::Tx, Dof::Ty, Dof::Tz] }, Support { node_id: "n1".into(), fixed: vec![Dof::Ty, Dof::Tz] }, Support { node_id: "n2".into(), fixed: vec![Dof::Tz] }],
     };
-    let case = semio_s_fem_analyses_model::LoadCase { id: "self_weight".into(), nodal_loads: vec![], member_loads: vec![], self_weight: true };
-    let results = crate::solve_multi_case(&model, &[case], &[], [0.0, 0.0, -g]).expect("solves");
+    let case = semio_s_fem_analyses_model::LoadCase { id: "self_weight".into(), nodal_loads: vec![], member_loads: vec![], self_weight: true, thermal: vec![], prescribed: vec![] };
+    let results = crate::solve_multi_case(&model, &[case], &[], [0.0, 0.0, -g], &crate::SolverSettings::default()).expect("solves");
     let result = results.get(&ResultSource::LoadCase("self_weight".into())).unwrap();
     let total_tz_reaction: f64 = result.reactions.iter().filter(|r| r.dof == Dof::Tz).map(|r| r.value).sum();
     let expected = density * tet_volume(&positions) * g;
@@ -262,8 +262,8 @@ fn hex8_cantilever_tip_deflection(nx: usize, ny: usize, nz: usize) -> f64 {
     let nodal_loads = face.iter().map(|&(j, k)| NodalLoad { node_id: id(nx, j, k), dof: Dof::Tz, value: share }).collect();
 
     let model = AnalysisModel { nodes, elements, supports };
-    let case = LoadCase { id: "tip".into(), nodal_loads, member_loads: vec![], self_weight: false };
-    let results = solve_multi_case(&model, std::slice::from_ref(&case), &[], [0.0, 0.0, 0.0]).expect("hex cantilever solves");
+    let case = LoadCase { id: "tip".into(), nodal_loads, member_loads: vec![], self_weight: false, thermal: vec![], prescribed: vec![] };
+    let results = solve_multi_case(&model, std::slice::from_ref(&case), &[], [0.0, 0.0, 0.0], &crate::SolverSettings::default()).expect("hex cantilever solves");
     let result = results.get(&ResultSource::LoadCase("tip".into())).unwrap();
     face.iter().map(|&(j, k)| result.displacements.iter().find(|d| d.node_id == id(nx, j, k)).unwrap().values[Dof::Tz.index()]).sum::<f64>() / face.len() as f64
 }

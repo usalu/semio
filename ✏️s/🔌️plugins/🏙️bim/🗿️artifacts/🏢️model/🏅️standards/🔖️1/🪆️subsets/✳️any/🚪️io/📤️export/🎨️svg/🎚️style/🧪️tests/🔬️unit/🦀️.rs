@@ -2,7 +2,7 @@ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schem
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind;
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::io::export::svg::style::{kind_class, style_class, STYLE_CLASSES, paint_rank, STROKE_WIDTHS, sheet, view_class};
 
-const KINDS: [PlanKind; 32] = [
+const KINDS: [PlanKind; 33] = [
     PlanKind::WallCut,
     PlanKind::WallLayer,
     PlanKind::WallOutline,
@@ -35,6 +35,7 @@ const KINDS: [PlanKind; 32] = [
     PlanKind::Edge,
     PlanKind::Datum,
     PlanKind::DatumLabel,
+    PlanKind::ViewMarker,
 ];
 
 #[test]

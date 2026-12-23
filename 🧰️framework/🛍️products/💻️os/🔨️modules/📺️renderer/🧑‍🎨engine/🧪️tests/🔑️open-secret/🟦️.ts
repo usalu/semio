@@ -30,6 +30,7 @@ describe("withOpenSecretV1 envelope", () => {
 describe("isOpenSecretRefusalV1", () => {
   it("detects the marker inside an Error message only", () => {
     expect(isOpenSecretRefusalV1(refusal())).toBe(true);
+    expect(isOpenSecretRefusalV1(Object.assign(new Error("natural-source.refused"), { fault: new TextEncoder().encode(OPEN_SECRET_REFUSED_MARKER_V1) }))).toBe(true);
     expect(isOpenSecretRefusalV1(new Error("importAppMedia failed: other"))).toBe(false);
     expect(isOpenSecretRefusalV1(OPEN_SECRET_REFUSED_MARKER_V1)).toBe(false);
     expect(isOpenSecretRefusalV1(null)).toBe(false);

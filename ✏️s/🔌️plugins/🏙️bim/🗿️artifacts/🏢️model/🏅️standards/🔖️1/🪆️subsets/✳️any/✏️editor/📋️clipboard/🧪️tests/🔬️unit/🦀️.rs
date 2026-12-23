@@ -1,11 +1,13 @@
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::{room, Rig};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::ToolEvent;
-use semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::{self, place, placeable, Clipping};
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::clipboard_actions::targets_of;
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::flip_openings::flipped;
+use semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::{self, admitted, place, placeable, recorded, Clipping, OVERSIZE};
+use semio_s_artifact_bim_model_commands::editor::bim::commands::clipboard_actions::targets_of;
+use semio_s_artifact_bim_model_commands::editor::bim::commands::flip_openings::flipped;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
-use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation;
+use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::{apply_model_mutation, ModelMutation};
+use semio_os_kernel::OpBinary as _;
+use semio_s_artifact_bim_model_gestures::editor::bim::commands::delete_selection::plan as deletion;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, HostSide, RailingHost};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Railing, Stair};
 
@@ -20,7 +22,8 @@ fn record<T: semio_framework_value::FromValue>(mutation: &str, field: &str) -> T
 
 fn railed() -> ModelSnapshot {
     let mut model = room();
-    model.materials.cold_insert("m-steel".into(), model.materials.values().next().expect("a material").clone());
+    let steel = model.materials.values().next().expect("a material").clone();
+    model.materials.cold_insert("m-steel".into(), steel);
     model.stairs.cold_insert("s-host".into(), Stair { storey: "st-ground".into(), ..record(STAIR, "stair") });
     let host = RailingHost { element: "s-host".into(), side: HostSide::Left, edge: 0, inset: 0.05 };
     model.railings.cold_insert("rl-hosted".into(), Railing { storey: "st-ground".into(), path: Vec::new(), host: Some(host), ..record(RAILING, "railing") });
@@ -144,7 +147,7 @@ async fn a_hosted_railing_follows_a_copied_host_and_never_leaves_it_behind() {
         let targets = if targets.is_empty() { vec![None] } else { targets };
         let placed = place(&before, &clipping, [0.0, 0.0], &targets, "case");
         if let Some(code) = case["code"].as_str() {
-            assert_eq!(placed.err(), Some(code), "{case}");
+            assert_eq!(placed.err().map(|refused| refused.code), Some(code), "{case}");
             continue;
         }
         let after = placed.expect("the copies fit").mutations.iter().fold(before.clone(), |model, mutation| apply_model_mutation(&model, mutation).expect("a placed mutation applies"));
@@ -165,5 +168,78 @@ fn a_hidden_opening_and_an_opening_of_a_hidden_wall_are_not_acted_on() {
         let mut ctx = BimDispatchCtx { window_kind: plan::WINDOW_KIND_ID.into(), ..BimDispatchCtx::default() };
         ctx.plan.hidden_elements = hidden.clone();
         assert_eq!(!clipboard::visible(&model, &ctx, std::slice::from_ref(&id)).is_empty(), reached, "{hidden:?}");
+    }
+}
+
+const HOUSE: &str = include_str!("../../../../🖼️assets/🏡️house/📸️snapshot.json");
+const OFFICE: &str = include_str!("../../../../🖼️assets/🏢️office/📸️snapshot.json");
+
+fn asset(name: &str) -> ModelSnapshot {
+    let text = if name == "house" { HOUSE } else { OFFICE };
+    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the asset decodes")
+}
+
+fn replayed(model: &ModelSnapshot, mutations: &[ModelMutation]) -> ModelSnapshot {
+    mutations.iter().fold(model.clone(), |model, mutation| apply_model_mutation(&model, mutation).expect("a placed mutation applies"))
+}
+
+fn canonical(model: &ModelSnapshot) -> serde_json::Value {
+    serde_json::from_str(&semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(model))).expect("a snapshot is JSON")
+}
+
+#[semio_framework_async_macros::async_test]
+async fn naming_the_elements_places_what_their_records_would_and_undoes() {
+    for case in cases("named") {
+        let before = asset(case["asset"].as_str().expect("asset"));
+        let from = case["from"].as_str().expect("from");
+        let ids = placeable(&before, &clipboard::placed_elements(&before, Some(from))).expect("elements to copy");
+        let clipping = Clipping::of(&before, &ids).expect("a clipping");
+        let targets: Vec<Option<String>> = targets_of(&before, &clipping, &texts(&case["storeys"]), case["range"].as_str().expect("range")).into_iter().map(Some).collect();
+        let targets = if targets.is_empty() { vec![None] } else { targets };
+        let rows = recorded(&before, &clipping, [0.0, 0.0], &targets, "case").expect("the rows").0;
+        let placed = place(&before, &clipping, [0.0, 0.0], &targets, "case").expect("the copies fit");
+        assert!(matches!(placed.mutations.as_slice(), [ModelMutation::CopyElementsToStoreys(_)]), "{case}");
+        assert_eq!(placed.targets, rows.targets, "{case}");
+        let after = replayed(&before, &placed.mutations);
+        assert_eq!(canonical(&after), canonical(&replayed(&before, &rows.mutations)), "{case}");
+        let undo = protocol::ColdMutation::<ModelSnapshot>::inverse(&placed.mutations[0], &before).expect("an inverse");
+        assert_eq!(canonical(&replayed(&after, &undo)), canonical(&before), "{case}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_paste_from_another_document_that_cannot_synchronise_names_both_sizes() {
+    for case in cases("oversize") {
+        let source = room();
+        let mut records = source.clone();
+        let wall = records.walls.get("w-south").expect("a wall").clone();
+        let ids: Vec<String> = (0..case["walls"].as_u64().expect("walls")).map(|index| format!("w-far-{index}")).collect();
+        for id in &ids {
+            records.walls.cold_insert(id.clone(), wall.clone());
+        }
+        let clipping = Clipping::of(&records, &ids).expect("a clipping");
+        let refused = place(&source, &clipping, [0.0, 0.0], &[None], "case").expect_err("too large to synchronise");
+        assert_eq!(refused.code, OVERSIZE);
+        let value = |name: &str| refused.params.iter().find(|(known, _)| *known == name).and_then(|(_, value)| value.parse::<u64>().ok()).expect("a size");
+        assert!(value("size") > value("limit"), "{refused:?}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_large_deletion_is_admitted_by_what_it_sends_and_keeps_its_records_for_undo() {
+    for case in cases("deletions") {
+        let mut model = room();
+        let wall = model.walls.get("w-south").expect("a wall").clone();
+        let ids: Vec<String> = (0..case["walls"].as_u64().expect("walls")).map(|index| format!("w-far-{index}")).collect();
+        for id in &ids {
+            model.walls.cold_insert(id.clone(), wall.clone());
+        }
+        let planned = deletion(&model, &ids);
+        assert!(planned.remaining.is_empty() && planned.mutations.len() == 1, "{case}");
+        let delete = planned.mutations[0].clone();
+        assert!(admitted(std::slice::from_ref(&delete)).is_ok(), "{case}");
+        let bytes = |mutations: &[ModelMutation]| mutations.iter().map(|mutation| mutation.encode_op().expect("encodes").len() as u64).sum::<u64>();
+        assert!(bytes(std::slice::from_ref(&delete)) < case["sentBelow"].as_u64().expect("sent"), "{case}");
+        assert!(bytes(&protocol::ColdMutation::<ModelSnapshot>::inverse(&delete, &model).expect("an inverse")) > case["keptAbove"].as_u64().expect("kept"), "{case}");
     }
 }

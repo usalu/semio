@@ -7,8 +7,8 @@ use pack::snapshot::ArtifactPack;
 pub mod retirement;
 
 //#region 🔖️Presence
-/// 🔗️ Shareable live APP-SPECIFIC subset of flow view state — preview toggles + the node-graph camera
-/// only. Ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: `selected_node_ids`/
+/// 🔗️ Shareable live APP-SPECIFIC subset of flow view state — preview toggles, the node-graph camera and the values a held
+/// control shows (`held_rows`, one JSON `[node, key, value]` per row, empty once released). Ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: `selected_node_ids`/
 /// `selected_edge_ids`/`selected_handle_ids` deleted — the "graph" interaction domain's selection is
 /// now broadcast generically by the framework (`PresenceInteraction`/`PresenceDomain`), for every peer,
 /// with no per-app mirror needed.
@@ -20,6 +20,7 @@ pub struct FlowPresence {
     pub preview_off_node_ids: Vec<String>,
     #[dsl(block)]
     pub camera: CameraJson,
+    pub held_rows: Vec<String>,
 }
 
 impl store::ArtifactPresenceSnapshot for FlowPresence {
@@ -30,7 +31,7 @@ impl store::ArtifactPresenceSnapshot for FlowPresence {
 
 impl Default for FlowPresence {
     fn default() -> Self {
-        Self { preview_off_node_ids: Vec::new(), camera: CameraJson { x: 0.0, y: 0.0, zoom: 1.0 } }
+        Self { preview_off_node_ids: Vec::new(), camera: CameraJson { x: 0.0, y: 0.0, zoom: 1.0 }, held_rows: Vec::new() }
     }
 }
 
@@ -40,6 +41,7 @@ store::sparse_record_diff! {
     fields: {
         preview_off_node_ids: Vec<String>,
         camera: CameraJson,
+        held_rows: Vec<String>,
     },
 }
 
@@ -95,6 +97,7 @@ store::field_set_mutations! {
     fields: {
         preview_off_node_ids: Vec<String> => SetPreviewOffNodeIds "set-preview-off-node-ids",
         camera: CameraJson => SetCamera "set-camera",
+        held_rows: Vec<String> => SetHeldRows "set-held-rows",
     },
 }
 //#endregion 🔖️PresenceMutation

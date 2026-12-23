@@ -18,6 +18,8 @@ pub struct DagViewportState {
     pub grid_snap_enabled: bool,
     pub grid_factor: f64,
     pub pan_anchor: Option<(f64, f64, f64, f64)>,
+    /// 🐢️ Switches the cross-fade between levels off.
+    pub reduced_motion: bool,
 }
 
 /// 🧩️ DagHost graph component: the host snapshot, the board engine and the id maps between them, with pending wire edits.
@@ -39,6 +41,8 @@ pub struct DagGraphState {
     /// 🚫️ Why the last gesture was refused whole instead of journalled — its moves outgrew one dispatch — until a renderer
     /// drains it ([`Self::take_journal_refusal`]).
     pub journal_refusal: Option<DagJournalRefusal>,
+    /// 🗂️ Where everything lies, what the host knows about each node and the laid out rows.
+    pub scene: DagScene,
 }
 
 /// 🧭️ Screen coordinates to world coordinates for the current viewport.

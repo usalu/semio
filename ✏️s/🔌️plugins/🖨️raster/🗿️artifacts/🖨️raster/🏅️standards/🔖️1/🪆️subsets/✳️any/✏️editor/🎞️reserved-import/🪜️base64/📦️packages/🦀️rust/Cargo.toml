@@ -16,12 +16,19 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-diagnostic = { workspace = true }
 semio-framework-io-base64 = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-framework-pixels = { workspace = true }
 semio-framework-pixels-gif = { workspace = true }
+semio-framework-pixels-decode-turn = { workspace = true }
+semio-framework-pixels-bmp = { workspace = true }
+semio-framework-pixels-tiff = { workspace = true }
+semio-framework-pixels-webp = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-os-spr = { workspace = true }
 semio-s-artifact-raster-raster-model = { workspace = true }
+semio-s-artifact-raster-raster-mutations = { workspace = true }
 
 [dev-dependencies]
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

@@ -1,6 +1,6 @@
 import type {LayoutArtifact,ParagraphStyle,CharacterStyle,TextStory,ParentPage,Spread,Page,Frame,LayoutRect,TextStyleRun,LayoutDrawingMember,DrawingSourceAddress} from '../../🟦️.ts';
 export type GraphField<T>=T extends readonly unknown[]?{readonly[K in keyof T]:GraphField<T[K]>}:T extends object?{readonly[K in keyof T]:GraphField<T[K]>}:T;
-export type FrameDescriptor=Pick<Frame,'id'|'layerId'|'bounds'>&(Pick<Extract<Frame,{kind:'rect'}>,'kind'|'fill'|'stroke'>|Pick<Extract<Frame,{kind:'text'}>,'kind'|'storyId'|'threadNext'|'columns'|'inset'>|Pick<Extract<Frame,{kind:'image'}>,'kind'|'linkId'>);
+export type FrameDescriptor=Pick<Frame,'id'|'layerId'|'bounds'>&(Pick<Extract<Frame,{kind:'rect'}>,'kind'|'fill'|'stroke'>|Pick<Extract<Frame,{kind:'text'}>,'kind'|'storyId'|'threadNext'|'columns'|'inset'>|Pick<Extract<Frame,{kind:'image'}>,'kind'|'linkId'>|Pick<Extract<Frame,{kind:'card'}>,'kind'|'cardKind'|'content'|'linkId'>);
 export type FrameRead=GraphField<FrameDescriptor>;
 export type ContentOwner={kind:'parent'|'page';index:number};
 export type ParagraphRead=GraphField<Pick<ParagraphStyle,'id'|'name'|'fontFamily'|'fontSize'|'fontWeight'|'leading'|'tracking'|'alignment'>>;

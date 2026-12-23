@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "description": "Three crates whose lib roots lie outside their package roots; the edit changes one that another depends on.",
+  "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"changed/rust\",\"dependent/rust\",\"unrelated/rust\"]\nresolver=\"2\"\n",
+    "changed/rust/Cargo.toml": "[package]\nname=\"changed\"\nversion=\"0.1.0\"\nedition=\"2021\"\nworkspace=\"../..\"\n[lib]\npath=\"../lib.rs\"\n",
+    "changed/lib.rs": "pub fn f()->u32{1}\n",
+    "dependent/rust/Cargo.toml": "[package]\nname=\"dependent\"\nversion=\"0.1.0\"\nedition=\"2021\"\nworkspace=\"../..\"\n[lib]\npath=\"../lib.rs\"\n[dependencies]\nchanged={path=\"../../changed/rust\"}\n",
+    "dependent/lib.rs": "pub fn f()->u32{changed::f()}\n",
+    "unrelated/rust/Cargo.toml": "[package]\nname=\"unrelated\"\nversion=\"0.1.0\"\nedition=\"2021\"\nworkspace=\"../..\"\n[lib]\npath=\"../lib.rs\"\n",
+    "unrelated/lib.rs": "pub fn f()->u32{3}\n"
+  },
+  "edit": {
+    "changed/lib.rs": "pub fn f()->u32{2}\n"
+  }
+}

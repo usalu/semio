@@ -120,6 +120,21 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/load/mutation/change-combination-term/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/change-analysis-settings/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/change-mesh-settings/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/create-mesh-size/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/change-mesh-size/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/delete-mesh-size/schema.json"
     }
   ]
 }

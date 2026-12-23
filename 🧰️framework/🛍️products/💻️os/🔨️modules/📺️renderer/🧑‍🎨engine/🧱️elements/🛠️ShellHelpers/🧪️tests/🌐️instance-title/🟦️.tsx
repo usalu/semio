@@ -9,6 +9,7 @@ import { isIconName } from "@semio-tech/framework/assets";
 import { createWorldProjectionTemplates, decodeWorldProjectionTemplateId, encodeWorldProjectionTemplateId, worldProjectionSpecIconId, worldProjectionSpecLabel, worldProjectionTemplateApplySpec, worldProjectionTemplateSelectionId, type WorldProjectionSpec, type WorldProjectionTemplateDescriptor } from "@semio-tech/framework/infinite/world/r3f";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { resolveFrameworkLayoutSeed, retitleWindowLayoutNode } from "../../🛣️route-and-chrome/🟦️.tsx";
+import { EMPTY_APP_LABELS_OVERLAY } from "../../🏷️labels/🟦️.tsx";
 import fixture from "../🧫️fixtures/🌐️instance-title/🔣️.json" with { type: "json" };
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { initialShellState, shellReducer } from "../../../🐚️Shell/🕹️shell-store/🟦️.ts";
@@ -66,8 +67,10 @@ describe("locale-stable instance titles", () => {
     state = shellReducer(state, { type: "SET_SHELL_LAYOUT", value: { kind: "split", axis: "horizontal", children: windowKinds.map(kind => ({ kind: "stack", children: [{ kind: "window", windowKindId: kind.id }] })) } });
     state = shellReducer(state, { type: "SET_WINDOW_TITLE", windowId: fixture.windowKind, title: fixture.explicitBaseTitle });
     for (const transition of fixture.transitions) {
-      const layout = retitleWindowLayoutNode(state.layout.shellLayout!, windowKinds, [], "native", transition.locale, state.layout.windowTitlesById);
+      const layout = retitleWindowLayoutNode(state.layout.shellLayout!, windowKinds, [], "native", transition.locale, state.layout.windowTitlesById, EMPTY_APP_LABELS_OVERLAY);
       expect(leaves(layout).map(leaf => leaf.title)).toEqual([fixture.explicitBaseTitle, fixture.singleton[transition.locale as "en" | "de"]]);
+      const relabelled = retitleWindowLayoutNode(layout, windowKinds, [], "native", transition.locale, state.layout.windowTitlesById, { ...EMPTY_APP_LABELS_OVERLAY, windowKindLabels: { [fixture.singleton.id]: fixture.singleton.overlay } });
+      expect(leaves(relabelled).map(leaf => leaf.title)).toEqual([fixture.explicitBaseTitle, fixture.singleton.overlay]);
       state = shellReducer(state, { type: "SET_SHELL_LAYOUT", value: layout });
     }
   });
@@ -135,7 +138,7 @@ describe("locale-stable instance titles", () => {
     let layout = seed.modeLayout;
     const view = render(<div />);
     for (const transition of fixture.transitions) {
-      layout = retitleWindowLayoutNode(layout, windowKinds, seed.extraInstances, "native", transition.locale, {});
+      layout = retitleWindowLayoutNode(layout, windowKinds, seed.extraInstances, "native", transition.locale, {}, EMPTY_APP_LABELS_OVERLAY);
       const windows = leaves(layout).map(node => ({ id: windowIdOf(node), title: uiDataLabel(node.title!), iconId: "app-window" as const, children: <div>{windowIdOf(node)}</div> }));
       expect(windows.map(window => window.title)).toEqual(transition.titles);
       expect(seed.extraInstances).toEqual(instancesBefore);

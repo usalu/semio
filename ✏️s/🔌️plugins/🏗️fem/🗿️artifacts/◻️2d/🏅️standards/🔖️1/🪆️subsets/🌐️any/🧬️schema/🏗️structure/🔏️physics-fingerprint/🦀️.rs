@@ -56,15 +56,34 @@ pub fn rebinds_generation(finished: bool, bound_fingerprint: u64, edited_fingerp
 }
 
 impl FemAnalysisSettings {
-    pub const ANALYSIS_FIELDS: [AnalysisField; 3] = [
+    pub const ANALYSIS_FIELDS: [AnalysisField; 11] = [
         AnalysisField { name: "modalCount", display_only: false },
         AnalysisField { name: "bucklingCount", display_only: false },
         AnalysisField { name: "deformationScale", display_only: true },
+        AnalysisField { name: "solver", display_only: false },
+        AnalysisField { name: "tolerance", display_only: false },
+        AnalysisField { name: "maxIterations", display_only: false },
+        AnalysisField { name: "preconditioner", display_only: false },
+        AnalysisField { name: "residualLimit", display_only: false },
+        AnalysisField { name: "eigenTolerance", display_only: false },
+        AnalysisField { name: "eigenMaxIterations", display_only: false },
+        AnalysisField { name: "formulation", display_only: false },
     ];
 
-    fn field_bits(&self) -> [u64; 3] {
-        let Self { modal_count, buckling_count, deformation_scale } = self;
-        [*modal_count as u64, *buckling_count as u64, deformation_scale.to_bits()]
+    fn field_bits(&self) -> [u64; 11] {
+        [
+            self.modal_count as u64,
+            self.buckling_count as u64,
+            self.deformation_scale.to_bits(),
+            self.solver() as u64,
+            self.tolerance().to_bits(),
+            self.max_iterations() as u64,
+            self.preconditioner() as u64,
+            self.residual_limit().to_bits(),
+            self.eigen_tolerance().to_bits(),
+            self.eigen_max_iterations() as u64,
+            self.formulation() as u64,
+        ]
     }
 
     /// 🔏️ Names of the settings that never change a solve, in declaration order.

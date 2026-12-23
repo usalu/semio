@@ -49,7 +49,7 @@ fn pixel_dimension_inverse_preserves_optional_extents_and_image_reference() {
     use semio_s_artifact_raster_raster_model::{RasterLayerNode, RasterLayerPatch, RasterPixelContent, RasterTransform};
     for (width, height) in [(None, None), (Some(512), Some(512)), (None, Some(9))] {
         let mut base = RasterSnapshot::default();
-        base.layers.push(RasterLayerNode::Pixel { id: "pixel".into(), name: "Pixel".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, width, height, image_key: Some("asset".into()) });
+        base.layers.push(RasterLayerNode::Pixel { id: "pixel".into(), name: "Pixel".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width, height, image_key: Some("asset".into()), content: None });
         let forward = diff_patch_layer("pixel", RasterLayerPatch { width: Some(256), height: Some(128), ..Default::default() });
         let inverse = forward.inverse(&base);
         let expected = diff_patch_layer("pixel", RasterLayerPatch { pixel_content: Some(RasterPixelContent { image_key: Some("asset".into()), width, height }), ..Default::default() });

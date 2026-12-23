@@ -594,7 +594,7 @@ pub fn register_framework_reserved_factories<A: ArtifactApp>(registry: &mut Arti
     registry.register(FrameworkCutJobFactory::<A>::new(&controller_id))?;
     registry.register(FrameworkPasteJobFactory::<A>::new(&controller_id))?;
     registry.register(FrameworkImportMediaJobFactory::<A>::new(&controller_id))?;
-    if A::natural_file_paged_maximum_bytes() != 0 {
+    if A::natural_file_paged_maximum_bytes() != 0 || !A::file_actions().is_empty() {
         registry.register(FrameworkImportNaturalSourceJobFactory::<A>::new(&controller_id))?;
     }
     registry.register(FrameworkProjectionCaptureJobFactory::<A>::new(&controller_id))?;

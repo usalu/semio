@@ -1,0 +1,41 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.surface.divisionsu",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Divisions along u",
+      "de": "Teilungen entlang u"
+    },
+    "reuse": {
+      "en": "Divisions along u",
+      "de": "Teilungen entlang u"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Mesh divisions in the first direction.",
+      "de": "Netzteilungen in der ersten Richtung."
+    },
+    "reuse": {
+      "en": "Mesh divisions in the first direction.",
+      "de": "Netzteilungen in der ersten Richtung."
+    }
+  },
+  "field": "divisionsU",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "1",
+    "minimum": 1,
+    "maximum": 64,
+    "integer": true
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

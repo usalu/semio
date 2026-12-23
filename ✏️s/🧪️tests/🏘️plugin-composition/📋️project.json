@@ -24,6 +24,7 @@
         "default",
         "^default",
         "{workspaceRoot}/✏️s/🧪️tests/🏘️plugin-composition/**/*",
+        "{workspaceRoot}/✏️s/🧪️tests/⌨️app-shortcuts/**/*",
         "{workspaceRoot}/✏️s/🔌️plugins/**/*",
         "{workspaceRoot}/🧰️framework/**/*"
       ],

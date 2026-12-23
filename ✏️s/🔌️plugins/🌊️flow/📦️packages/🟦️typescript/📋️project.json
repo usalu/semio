@@ -19,6 +19,16 @@
         "command": "repo ./📜️script.ts test",
         "forwardAllArgs": true
       }
+    },
+    "extension-create": {
+      "executor": "repo:script",
+      "outputs": [],
+      "cache": false,
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🌊️flow/📦️packages/🟦️typescript",
+        "command": "repo ./📜️script.ts extension-create",
+        "forwardAllArgs": true
+      }
     }
   }
 }

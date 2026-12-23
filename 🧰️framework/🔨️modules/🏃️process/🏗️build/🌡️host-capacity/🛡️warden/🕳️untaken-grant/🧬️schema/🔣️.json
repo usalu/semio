@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "UntakenGrant",
+  "description": "A capacity grant whose owner never took it up: no heartbeat since its admission, nothing observed, no child and nothing attached.",
+  "definitions": {
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["silentMilliseconds", "confirmMilliseconds", "exemptOperations"],
+      "properties": {
+        "silentMilliseconds": {"type": "integer", "minimum": 1000},
+        "confirmMilliseconds": {"type": "integer", "minimum": 1000},
+        "exemptOperations": {"type": "array", "items": {"type": "string"}}
+      },
+      "const": {
+        "silentMilliseconds": 300000,
+        "confirmMilliseconds": 30000,
+        "exemptOperations": ["graph-plan", "interactive-service", "unadmitted-run"]
+      }
+    },
+    "Messages": {
+      "type": "object",
+      "const": {
+        "en": "[warden] released capacity grant {id} ({operation}, {megabytes} MB) of process {pid}: its owner never took it up for {seconds} s (no heartbeat, no child); end or inspect that process and run its command again",
+        "de": "[warden] Kapazitätszusage {id} ({operation}, {megabytes} MB) des Prozesses {pid} freigegeben: ihr Inhaber hat sie {seconds} s lang nie aufgenommen (kein Lebenszeichen, kein Kindprozess); diesen Prozess beenden oder untersuchen und den Befehl erneut ausführen"
+      }
+    }
+  }
+}

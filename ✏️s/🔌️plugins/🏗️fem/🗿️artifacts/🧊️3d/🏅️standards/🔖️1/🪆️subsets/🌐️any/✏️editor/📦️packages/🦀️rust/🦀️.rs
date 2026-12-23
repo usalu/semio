@@ -39,6 +39,8 @@ pub mod editor {
         pub mod commands {
             #[path = "../../🎮️commands/🎥️set-camera/🦀️.rs"]
             pub mod set_camera;
+            #[path = "../../🎮️commands/🎚️reset-window-settings/🦀️.rs"]
+            pub mod reset_window_settings;
             #[path = "../../🎮️commands/👁️set-result-display/🦀️.rs"]
             pub mod set_result_display;
             #[path = "../../🎮️commands/⏯️set-result-animation/🦀️.rs"]

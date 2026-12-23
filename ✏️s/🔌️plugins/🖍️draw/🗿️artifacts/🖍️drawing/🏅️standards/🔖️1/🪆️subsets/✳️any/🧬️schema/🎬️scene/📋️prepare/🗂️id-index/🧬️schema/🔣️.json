@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Node id index case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "ids", "queries"],
+  "properties": {
+    "name": { "type": "string" },
+    "ids": { "type": "array", "items": { "type": "string" } },
+    "queries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "first"],
+        "properties": { "key": { "type": "string" }, "from": { "type": "integer", "minimum": 0 }, "first": { "type": ["integer", "null"], "minimum": 0 } }
+      }
+    }
+  }
+}

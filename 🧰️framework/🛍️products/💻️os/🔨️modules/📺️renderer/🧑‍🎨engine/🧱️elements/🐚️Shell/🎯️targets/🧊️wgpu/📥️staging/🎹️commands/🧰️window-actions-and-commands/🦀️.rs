@@ -14,74 +14,15 @@ const WINDOW_SEARCH_ACTION_CONTROL_ID: &str = "ui.windowSearch.action";
 /// `🖱️ui/🎯️targets/⚛️react/🟦️.tsx:10938`).
 const WINDOW_SEARCH_SUGGESTIONS_CONTROL_ID: &str = "ui.windowSearch.suggestions";
 
-/// 🔎️ React's `searchPossibleRankScore` (`🖱️ui/🎯️targets/⚛️react/🟦️.tsx:10269`) — the window search
-/// line's OWN ranker, higher-is-better, `-1` for no match. Deliberately NOT `rank_fuzzy_items`: that
-/// is the ⌘️K palette's ranker (`//#region 🔎️FuzzyRankingParity`), and React's window search never
-/// calls it, so borrowing it here would order the two shells' suggestion lists differently.
-fn search_possible_rank_score(query: &str, possible: &semio_ui_declaration::layout::WindowEngagementPossible) -> i32 {
-    let needle = normalize_engagement_action_text(query).to_lowercase();
-    if needle.is_empty() {
-        return -1;
-    }
-    let label = normalize_engagement_action_text(&possible.label).to_lowercase();
-    let detail = possible.detail.clone().unwrap_or_default().to_lowercase();
-    let id = possible.id.to_lowercase();
-    if label.starts_with(&needle) {
-        return 3000 - label.chars().count() as i32;
-    }
-    if detail.starts_with(&needle) {
-        return 2000 - detail.chars().count() as i32;
-    }
-    if id.starts_with(&needle) {
-        return 1000 - id.chars().count() as i32;
-    }
-    if format!("{label} {detail} {id}").contains(&needle) {
-        return 500;
-    }
-    -1
-}
-
-/// ⌨️ React's `normalizeEngagementActionText`: separators dropped, tokens PascalCased, a decimal point
-/// INSIDE a number preserved (`3.5` stays `3.5`). Display and matching only — the typed line itself
-/// reaches the program verbatim.
+/// ⌨️ React's `normalizeEngagementActionText`, shared through the engagement contract.
 pub fn normalize_engagement_action_text(text: &str) -> String {
-    let mut words: Vec<String> = Vec::new();
-    let mut word = String::new();
-    let chars: Vec<char> = text.chars().collect();
-    for (index, ch) in chars.iter().copied().enumerate() {
-        let decimal_inside_number = ch == '.' && index > 0 && chars[index - 1].is_ascii_digit() && chars.get(index + 1).is_some_and(char::is_ascii_digit);
-        if ch.is_alphanumeric() || decimal_inside_number {
-            word.push(ch);
-            continue;
-        }
-        if !word.is_empty() {
-            words.push(core::mem::take(&mut word));
-        }
-    }
-    if !word.is_empty() {
-        words.push(word);
-    }
-    words
-        .into_iter()
-        .map(|word| {
-            let mut chars = word.chars();
-            match chars.next() {
-                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
-                None => String::new(),
-            }
-        })
-        .collect()
+    semio_ui_declaration::layout::engagement_keys::normalize_engagement_action_text(text)
 }
 
-/// 🔎️ React's `filterSearchPossibles`: an empty query keeps the host's own order, otherwise the rows
-/// that score at all, best first.
+/// 🔎️ React's `filterSearchPossibles`, shared through the engagement contract. Deliberately NOT
+/// `rank_fuzzy_items`, the ⌘️K palette's ranker: React's window search never calls it.
 pub fn filter_search_possibles<'a>(query: &str, possibles: &'a [semio_ui_declaration::layout::WindowEngagementPossible]) -> Vec<&'a semio_ui_declaration::layout::WindowEngagementPossible> {
-    if normalize_engagement_action_text(query).is_empty() {
-        return possibles.iter().collect();
-    }
-    let mut scored: Vec<(i32, usize, &semio_ui_declaration::layout::WindowEngagementPossible)> = possibles.iter().enumerate().map(|(index, possible)| (search_possible_rank_score(query, possible), index, possible)).filter(|(score, _, _)| *score >= 0).collect();
-    scored.sort_by(|left, right| right.0.cmp(&left.0).then(left.1.cmp(&right.1)));
-    scored.into_iter().map(|(_, _, possible)| possible).collect()
+    semio_ui_declaration::layout::engagement_keys::filter_engagement_options(query, possibles)
 }
 
 impl CommandState {

@@ -7,8 +7,12 @@ document: artifactMark field* ;
 field: 'schema' '=' TEXT
      | 'id' '=' TEXT
      | 'title' '=' TEXT
+     | 'canvas' '{' canvasField* '}'
+     | 'guides' '=' '[' guideRow* ']'
      | 'layers' '=' '[' TEXT* ']'
      | 'assets' '=' '[' assetRow* ']' ;
+canvasField: ('x' | 'y' | 'width' | 'height') '=' VALUE ;
+guideRow: '{' 'axis' '=' TEXT 'position' '=' VALUE '}' ;
 assetRow: assetField+ ;
 assetField: 'key' '=' TEXT
           | 'child' '=' childHandle

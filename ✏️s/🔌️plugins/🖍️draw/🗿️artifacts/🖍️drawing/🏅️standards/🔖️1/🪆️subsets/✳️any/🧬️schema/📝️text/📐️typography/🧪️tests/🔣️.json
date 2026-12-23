@@ -1,0 +1,13 @@
+{
+  "extents": [
+    { "name": "plain lines", "content": "ab\r\nabcd", "size": 10, "typography": {}, "rectangle": [0, 0, 24, 24] },
+    { "name": "centred unboxed", "content": "abcd", "size": 10, "typography": { "align": "center" }, "rectangle": [-12, 0, 24, 12] },
+    { "name": "ended with spacing and line height", "content": "ab\ncd", "size": 10, "typography": { "align": "end", "letterSpacing": 2, "lineHeight": 2 }, "rectangle": [-16, 0, 16, 40] },
+    { "name": "word wrap", "content": "one two three", "size": 10, "typography": { "boxWidth": 54 }, "rectangle": [0, 0, 54, 24] },
+    { "name": "overlong word", "content": "abcdefgh", "size": 10, "typography": { "boxWidth": 18 }, "rectangle": [0, 0, 18, 36] }
+  ],
+  "canonical": [
+    { "typography": { "align": "start", "lineHeight": 1.2, "letterSpacing": 0 }, "stored": null },
+    { "typography": { "align": "end", "boxWidth": 0 }, "stored": { "align": "end" } }
+  ]
+}

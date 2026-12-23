@@ -26,3 +26,28 @@ fn original_body_compaction_turns_own_all_physical_effects() {
         assert_eq!(born,freed);let(_,heap)=observe(||drop(owner));assert_eq!(heap,(0,0));
     }
 }
+
+/// 🪜️ A removed NURBS surface with more control rows than one cold release covers compacts under the smallest legal grant and under the same grant with a wider copy allowance, every turn progressing.
+#[test]
+fn a_removed_nurbs_surface_compacts_under_exact_and_wide_copy_grants() {
+    use semio_framework_3d_brep_curve::bspline::KnotVector;
+    use semio_framework_3d_brep_surface::Surface;
+    use semio_framework_3d_brep_vector::Pnt3;
+    use semio_framework_3d_testing_support::{observe_original_turn as turn, settled_result};
+    use semio_framework_value::retained_clone::RetainedCloneGrant;
+    let law:serde_json::Value=serde_json::from_str(fixture_text!("../../../../../📸️representation/🕸️topology/🧪️tests/🧫️fixtures/🎟️reachability/🔣️.json")).unwrap();
+    let count=|key:&str|law["compaction"]["nurbs"][key].as_u64().unwrap()as usize;
+    let(rows,limit)=(count("controlRows"),count("turnLimit"));
+    for extra in [0,count("extraCopyBytes")] {
+        let mut body=Body::new();
+        let surface=body.surfaces.insert(Surface::Nurbs{u_knots:KnotVector::clamped_uniform(rows,1),v_knots:KnotVector::clamped_uniform(2,1),controls:(0..rows).map(|row|vec![Pnt3::new(row as f64,0.,0.),Pnt3::new(row as f64,0.,1.)]).collect(),weights:vec![vec![1.;2];rows]});
+        let keep=body.reachable_from(&[]);
+        let mut job=BodyCompactionJob::new(keep).unwrap_or_else(|(error,_)|panic!("original compact admission: {error}"));
+        let mut turns=0;
+        while !job.terminal_is_empty() {
+            let copy=job.next_copy_byte_demand(&body).unwrap();let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy+extra,maximum_capacity_bytes:job.next_capacity_byte_demand(&body,copy).unwrap(),maximum_release_bytes:job.next_release_byte_demand(&body).unwrap(),maximum_depth:job.next_depth_demand(&body).unwrap()};
+            let(poll,heap)=turn(grant,|effect|job.step(&mut body,effect));let step=settled_result(poll).unwrap();assert!(step.progress().fits(grant));assert_ne!(step.progress(),Default::default(),"turn {turns} stalled under {grant:?}");assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));turns+=1;assert!(turns<=limit,"compaction exceeded {limit} turns");
+        }
+        assert!(!body.surfaces.is_live(surface));assert_eq!(job.freed().freed_surfaces,1);
+    }
+}

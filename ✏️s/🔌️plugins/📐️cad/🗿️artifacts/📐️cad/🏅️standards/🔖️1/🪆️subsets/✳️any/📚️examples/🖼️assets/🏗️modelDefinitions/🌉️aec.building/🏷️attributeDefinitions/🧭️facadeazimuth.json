@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.facadeazimuth",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Facade azimuth",
+      "de": "Fassadenazimut"
+    },
+    "reuse": {
+      "en": "Facade azimuth",
+      "de": "Fassadenazimut"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Direction of the outward normal, clockwise from north.",
+      "de": "Richtung der Außennormalen, im Uhrzeigersinn ab Norden."
+    },
+    "reuse": {
+      "en": "Direction of the outward normal, clockwise from north.",
+      "de": "Richtung der Außennormalen, im Uhrzeigersinn ab Norden."
+    }
+  },
+  "field": "facadeAzimuth",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "rad",
+    "minimum": 0,
+    "maximum": 6.2832
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

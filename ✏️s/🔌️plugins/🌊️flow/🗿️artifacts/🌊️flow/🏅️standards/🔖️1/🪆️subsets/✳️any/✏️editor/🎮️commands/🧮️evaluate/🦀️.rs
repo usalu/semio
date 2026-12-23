@@ -1,6 +1,6 @@
 //! 🧮️ 🧵️ Flow play app commands command — `evaluate`.
 
-use crate::editor::flow::commands::flow_eval_tick::{eval_tick_effect, may_rearm};
+use crate::editor::flow::commands::flow_eval_tick::{eval_tick_effect, on_demand_effects};
 use crate::editor::flow::host::host_from_snapshot;
 use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfig;
 use crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_MAIN;
@@ -22,13 +22,25 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// always open — every host refresh minted another hop for the same unchanged snapshot.
 pub fn evaluate_result(snapshot: &FlowSnapshot, config: &FlowMainWindowConfig, session: &mut FlowEvalSession, window_id: &str, window_kind_id: &str) -> Result<Emit<FlowMutation, NoConfigMutation>, Fault> {
     let host = host_from_snapshot(snapshot, config, session);
-    let pending = session.sync(&host);
-    let servable = may_rearm(&host.host_snapshot);
+    if session.evaluation_halted() {
+        session.resume_changed_evaluation(flow::flow_evaluation_fingerprint(&host.host_snapshot));
+    }
+    let view = config.cluster_view();
+    let walking = session.request_cluster_level(&view.level_picks(), view.count);
+    let pending = session.sync(&host) || walking;
+    let unserved = flow::unserved_flow_operator_kinds(&host.host_snapshot, &flow::flow_operator_registry());
     host.retire_cold().or_else(|refusal|refusal.resolve()).map_err(crate::editor::flow::host::value_fault)?;
     if pending {
         session.note_window_tick_outcome(window_id, true, crate::editor::flow::host::cold_grant()).expect("flow cold session grant");
     }
-    if servable && session.arm_owed_window_tick(window_id, crate::editor::flow::host::cold_grant()).expect("flow cold session grant").0 {
+    if !unserved.is_empty() {
+        if !session.window_tick_owed(window_id) {
+            return Ok(Emit::default());
+        }
+        session.abandon_window_tick(window_id, crate::editor::flow::host::cold_grant()).expect("flow cold session grant");
+        return Ok(Emit { effects: on_demand_effects(&unserved), ..Default::default() });
+    }
+    if session.arm_owed_window_tick(window_id, crate::editor::flow::host::cold_grant()).expect("flow cold session grant").0 {
         Ok(Emit { effects: vec![eval_tick_effect(window_id, window_kind_id)], ..Default::default() })
     } else {
         Ok(Emit::default())
@@ -50,6 +62,7 @@ pub fn evaluate_result(snapshot: &FlowSnapshot, config: &FlowMainWindowConfig, s
 pub struct Evaluate {}
 
 pub fn handle(_payload: &Evaluate, doc: &ArtifactView<'_, FlowSnapshot>, cfg: &ConfigView<'_, NoConfig>, session: &mut FlowEvalSession) -> Result<Emit<FlowMutation, NoConfigMutation>, Fault> {
+    session.resume_evaluation();
     evaluate_result(&crate::flow_composed_snapshot(doc.snapshot, &doc.children)?, &crate::editor::flow::modes::edit::windows::main::config::current(cfg), session, FLOW_PLAY_WINDOW_MAIN, FLOW_PLAY_WINDOW_MAIN)
 }
 

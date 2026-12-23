@@ -11,6 +11,9 @@ pub(super) enum LayerNodeJson {
     #[value(rename = "pixel", rename_all = "camelCase")]
     Pixel {
         id: String,
+        #[serde(default)]
+        #[value(default)]
+        clipping: bool,
         #[serde(default = "default_true")]
         #[value(default = "default_true")]
         visible: bool,
@@ -35,6 +38,9 @@ pub(super) enum LayerNodeJson {
     #[value(rename = "group", rename_all = "camelCase")]
     Group {
         id: String,
+        #[serde(default)]
+        #[value(default)]
+        clipping: bool,
         #[serde(default = "default_true")]
         #[value(default = "default_true")]
         visible: bool,
@@ -55,6 +61,9 @@ pub(super) enum LayerNodeJson {
     #[value(rename = "adjustment", rename_all = "camelCase")]
     Adjustment {
         id: String,
+        #[serde(default)]
+        #[value(default)]
+        clipping: bool,
         transform: TransformJson,
         #[serde(default = "default_true")]
         #[value(default = "default_true")]

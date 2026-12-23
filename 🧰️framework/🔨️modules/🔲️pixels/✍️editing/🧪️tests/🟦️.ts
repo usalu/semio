@@ -5,7 +5,7 @@ import Ajv from "ajv";
 import fixtures from "./🧫️fixtures/🔣️.json";
 import clippedFlood from "./🧫️fixtures/flood-clipped.json";
 import schema from "../🧬️schema/🔣️.json";
-import { editImage, selectionMask, selectPixels, combineSelections, SelectionCombineJob, type SelectionMerge, floodSelection, paintStroke, PixelEditJob, PixelSelectionJob, strokeBounds, validateImage, type PixelOperation, type PixelPoint, type SelectionShape } from "../🟦️.ts";
+import { editImage, selectionMask, selectPixels, combineSelections, SelectionCombineJob, type SelectionMerge, floodSelection, paintStroke, PixelEditJob, PixelSelectionJob, exp2, power, strokeBounds, validateImage, type PixelOperation, type PixelPoint, type SelectionShape } from "../🟦️.ts";
 
 test("retained flood clipping shares the soft barrier contract and independent image coverage",async()=>{
   const image={width:clippedFlood.width,height:clippedFlood.height,pixels:Uint8Array.from(Array.from({length:clippedFlood.width*clippedFlood.height},()=>clippedFlood.pixel).flat())};
@@ -57,6 +57,18 @@ describe("pixel editing contract", () => {
     const oracle=await sharp(source.pixels,{raw:{width:3,height:1,channels:4}}).convolve({width:3,height:3,kernel:Array(9).fill(1),scale:9}).raw().toBuffer();
     expect([...((await editImage(source,{kind:"blur",value:1})).pixels)]).toEqual([...oracle]);
   });
+  test("libvips agrees with blur and sharpen at every radius within its rounding",async()=>{
+    const width=40,height=30;
+    const source={width,height,pixels:Uint8Array.from({length:width*height*4},(_,index)=>index%4===3?255:(index*37+(index>>5)*11)%256)};
+    const mean=async(radius:number)=>sharp(source.pixels,{raw:{width,height,channels:4}}).convolve({width:radius*2+1,height:radius*2+1,kernel:Array((radius*2+1)**2).fill(1),scale:(radius*2+1)**2}).raw().toBuffer();
+    for(const radius of [1,4,16]){
+      const oracle=await mean(radius),actual=(await editImage(source,{kind:"blur",value:radius})).pixels;
+      expect(actual.reduce((worst,value,index)=>Math.max(worst,Math.abs(value-oracle[index]!)),0)).toBeLessThanOrEqual(1);
+    }
+    const oracle=await mean(1),amount=1.5,actual=(await editImage(source,{kind:"sharpen",value:amount})).pixels;
+    const expected=(index:number)=>index%4===3?255:Math.max(0,Math.min(255,source.pixels[index]!+amount*(source.pixels[index]!-oracle[index]!)));
+    expect(actual.reduce((worst,value,index)=>Math.max(worst,Math.abs(value-expected(index))),0)).toBeLessThanOrEqual(2);
+  });
   test("asynchronous selections agree with fixtures and cancel before publication", async()=>{
     for(const fixture of fixtures.selections) {
       expect([...await selectPixels("width" in fixture?fixture.width!:2,"height" in fixture?fixture.height!:2,fixture.shape as SelectionShape)]).toEqual(fixture.expected);
@@ -90,7 +102,7 @@ describe("pixel editing contract", () => {
   test("invalid dimensions, masks, coordinates and operation arguments are rejected", async () => {
     expect(() => validateImage({width:2,height:2,pixels:new Uint8Array(3)})).toThrow();
     expect(() => validateImage({width:Infinity,height:2,pixels:new Uint8Array()})).toThrow();
-    for (const operation of [{kind:"gamma",value:0},{kind:"blur",value:-1},{kind:"crop",x:1,y:1,width:2,height:2},{kind:"resize",width:0,height:2,sampling:"nearest"}]) {
+    for (const operation of [{kind:"gamma",value:0},{kind:"blur",value:-1},{kind:"threshold",value:127.5},{kind:"crop",x:1,y:1,width:2,height:2},{kind:"resize",width:0,height:2,sampling:"nearest"}]) {
       await expect(editImage(image(),operation as PixelOperation)).rejects.toThrow();
     }
     await expect(editImage(image(),{kind:"invert"},{selection:Uint8Array.of(255)})).rejects.toThrow();
@@ -236,4 +248,13 @@ test("flood selections match the shared contract (the Python BFS oracle that wro
     const selection = "selection" in row && row.selection ? Uint8Array.from(row.selection) : undefined;
     expect([...await floodSelection(input, row.seed[0]!, row.seed[1]!, row.tolerance, { selection })], row.name).toEqual(row.expected);
   }
+});
+
+test("the first-party powers agree with the engine to twelve digits",()=>{
+  for(let step=-1000;step<=1000;step++){
+    const t=step/250;
+    expect(Math.abs(exp2(t)/2**t-1)).toBeLessThan(1e-12);
+  }
+  for(const exponent of [0.1,0.45,1,2.2,100])for(let value=1;value<=255;value++)expect(Math.abs(power(value/255,exponent)/(value/255)**exponent-1)).toBeLessThan(1e-12);
+  expect([power(0,2.2),power(1,2.2),exp2(0),exp2(3)]).toEqual([0,1,1,8]);
 });

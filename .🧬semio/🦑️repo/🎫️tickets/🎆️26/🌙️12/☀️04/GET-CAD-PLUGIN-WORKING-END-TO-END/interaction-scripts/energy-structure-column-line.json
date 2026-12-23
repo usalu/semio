@@ -1,0 +1,7 @@
+[
+ {"event": "key", "key": "w"},
+ ["selection.changed", {"targets": ["upright-line"]}],
+ ["confirm"],
+ ["confirm"],
+ ["confirm"]
+]

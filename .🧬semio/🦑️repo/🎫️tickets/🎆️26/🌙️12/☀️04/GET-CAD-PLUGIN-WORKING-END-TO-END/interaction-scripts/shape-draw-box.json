@@ -1,0 +1,14 @@
+[
+  ["start"],
+  ["pointer.down", [0, 0, 0]],
+  ["pointer.move", [3, 2, 0]],
+  ["pointer.down", [3, 2, 0]],
+  ["pointer.move", [3, 2, 2]],
+  {"event": "key", "key": "u"},
+  ["pointer.down", [3, 2, 0]],
+  {"event": "type", "value": 2.5},
+  ["confirm"],
+  {"event": "key", "key": "u"},
+  ["confirm"],
+  ["confirm"]
+]

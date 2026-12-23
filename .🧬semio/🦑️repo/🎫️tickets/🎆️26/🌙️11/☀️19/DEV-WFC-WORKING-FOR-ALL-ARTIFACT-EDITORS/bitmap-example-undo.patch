@@ -1,0 +1,161 @@
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs
+@@ -3,13 +3,11 @@
+ //! without it every bitmap playground boot dropped the action on the undeclared-action gate and the
+ //! picker was inert.
+ //!
+-//! 🔀️ An example switch over an authored document is ONE undoable batch of ordinary mutations that turns the open
+-//! document into the example, so no authored work is ever lost: undo restores it. Only a pristine placeholder
+-//! document (`BitmapSnapshot::default()`) is replaced by a whole-document LOAD (`Effect::LoadDocument`), which
+-//! carries no history row because there is nothing to lose. A document that already IS the requested example
+-//! answers nothing at all, so the boot announcement and a re-selection write no edit (`canUndo=false`).
++//! 🔀️ An example switch is ONE undoable batch of ordinary mutations that turns the open document, whatever it holds, into
++//! the example: one undo step brings it back, the untouched default document included. A document that already IS the
++//! requested example answers nothing at all, so the boot announcement and a re-selection write no edit (`canUndo=false`).
+ 
+-use crate::schema::snapshot::{BitmapSnapshot};
++use crate::schema::snapshot::{BitmapPixel, BitmapSnapshot};
+ use crate::BitmapMutation;
+ use semio_plugin::{ArtifactView, Emit, Fault};
+ use semio_framework_value_derive::{FromValue, ToValue};
+@@ -40,20 +38,16 @@
+ //#endregion 🔖️Registry
+ 
+ //#region 🔖️Handler
+-/// 🗃️ The whole-document load a pristine placeholder answers with: a freshly packed snapshot and an edit-free op log. It is NOT an
+-/// edit, so no mutation row, no diff and no history row exists for it.
+-pub fn load_document_effect(document: &BitmapSnapshot) -> semio_framework::kernel::Effect {
+-    let pack = <BitmapSnapshot as pack::snapshot::ArtifactPack>::encode_pack(document);
+-    let spr = ::semio_framework_async::poll::resolve_ready(store::os_store::text_format::empty_document_spr("wfc-bitmap", crate::WFC_BITMAP_DOCUMENT_SCHEMA));
+-    semio_framework::kernel::Effect::LoadDocument { pack, spr }
+-}
+-
+ /// 🔀️ The ordered mutations that turn `current` into `target` without any destructive step: pins are released first,
+ /// palette colours are recoloured and appended before pixels are written, surplus colours leave after their pixels
+ /// did, and the target pins arrive last, once output and palette fit.
+ pub fn transition_operations(current: &BitmapSnapshot, target: &BitmapSnapshot) -> Vec<BitmapMutation> {
+-    use crate::mutations::{add_palette_color, change_model, change_palette_color, change_seed, change_solver, remove_palette_color, resize_input, resize_output, restore_pins, set_input_pixels};
++    use crate::mutations::{add_palette_color, change_model, change_palette_color, change_seed, change_solver, remove_palette_color, resize_input, resize_output, restore_pins, restrict_pixels, set_input_pixels};
+     let mut operations = Vec::new();
++    let restricted_cells = |document: &BitmapSnapshot| document.restricted.iter().map(|row| (row.y, row.x)).collect::<std::collections::BTreeSet<_>>().into_iter().map(|(y, x)| BitmapPixel { x, y }).collect::<Vec<_>>();
++    if !current.restricted.is_empty() {
++        operations.push(restrict_pixels(restricted_cells(current), Vec::new()));
++    }
+     if !current.pinned.is_empty() {
+         operations.push(restore_pins(Vec::new()));
+     }
+@@ -91,11 +85,14 @@
+     if !target.pinned.is_empty() {
+         operations.push(restore_pins(target.pinned.clone()));
+     }
++    if !target.restricted.is_empty() {
++        operations.push(restrict_pixels(restricted_cells(target), target.restricted.clone()));
++    }
+     operations
+ }
+ 
+-/// 🎬️ Opens the named example: an unknown id or the already-open example answers nothing; a pristine placeholder is
+-/// replaced by a load; any other document is carried to the example by one undoable batch.
++/// 🎬️ Opens the named example: an unknown id or the already-open example answers nothing; any other document is carried
++/// to the example by one undoable batch.
+ pub fn handle(payload: &SetActiveExample, doc: &ArtifactView<'_, BitmapSnapshot>) -> Result<Emit<BitmapMutation>, Fault> {
+     let example_id = match payload.example_id.trim() {
+         "" => BITMAP_EXAMPLE_BOOT_ID,
+@@ -103,7 +100,6 @@
+     };
+     Ok(match example_snapshot(example_id) {
+         Some(next) if &next == doc.snapshot => Emit::default(),
+-        Some(next) if doc.snapshot == &BitmapSnapshot::default() => Emit::effect(load_document_effect(&next)),
+         Some(next) => Emit::mutations(transition_operations(doc.snapshot, &next)),
+         None => Emit::default(),
+     })
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🧪️ `setActiveExample` — an example switch is one undoable mutation batch (a load only for a pristine placeholder), and nothing at all
++//! 🧪️ `setActiveExample` — an example switch is one undoable mutation batch from any document, and nothing at all
+ //! when the document already IS the requested example.
+ 
+ use crate::schema::snapshot::BitmapSnapshot;
+@@ -23,7 +23,7 @@
+ }
+ 
+ #[test]
+-fn switching_between_the_two_examples_is_one_undoable_mutation_batch_and_never_a_load() {
++fn switching_between_the_two_examples_is_one_undoable_mutation_batch() {
+     let rooms = crate::examples::rooms_16::snapshot();
+     let flowers = crate::examples::flowers_24::snapshot();
+     for (current, target, id) in [(&rooms, &flowers, crate::examples::flowers_24::ID), (&flowers, &rooms, crate::examples::rooms_16::ID)] {
+@@ -42,6 +42,7 @@
+ fn a_switch_keeps_authored_pins_and_pixels_recoverable_through_the_inverse() {
+     let mut authored = crate::examples::rooms_16::snapshot();
+     authored.pinned = vec![crate::schema::snapshot::BitmapPinnedPixel { x: 1, y: 1, color: 0 }];
++    authored.restricted = vec![crate::schema::snapshot::BitmapRestrictedPixel { x: 2, y: 2, color: 0 }, crate::schema::snapshot::BitmapRestrictedPixel { x: 2, y: 2, color: 1 }];
+     authored.input.pixels[0] = ((usize::from(authored.input.pixels[0]) + 1) % authored.input.palette.len()) as u8;
+     let emit = answer(&authored, crate::examples::flowers_24::ID);
+     let mut state = authored.clone();
+@@ -60,10 +61,22 @@
+ }
+ 
+ #[test]
+-fn a_pristine_placeholder_is_replaced_by_one_load_document_effect() {
+-    let emit = answer(&BitmapSnapshot::default(), crate::examples::rooms_16::ID);
+-    assert!(emit.artifact_mutations.is_empty());
+-    assert!(matches!(emit.effects.as_slice(), [semio_framework::kernel::Effect::LoadDocument { .. }]));
++fn loading_over_the_default_document_is_one_batch_whose_inverse_brings_the_default_back() {
++    for id in [crate::examples::rooms_16::ID, crate::examples::flowers_24::ID] {
++        let emit = answer(&BitmapSnapshot::default(), id);
++        assert!(emit.effects.is_empty() && !emit.artifact_mutations.is_empty(), "{id}");
++        let mut state = BitmapSnapshot::default();
++        let mut inverses = Vec::new();
++        for mutation in &emit.artifact_mutations {
++            inverses.push(inverse_bitmap_mutation(&state, mutation).expect("every step has an inverse"));
++            state = vcs::apply_mutation(&state, mutation).expect("the step applies").0;
++        }
++        assert_eq!(state, example_snapshot(id).expect("a bundled example"), "{id}");
++        for mutation in inverses.into_iter().rev().flatten() {
++            state = vcs::apply_mutation(&state, &mutation).expect("the inverse applies").0;
++        }
++        assert_eq!(state, BitmapSnapshot::default(), "{id}");
++    }
+ }
+ 
+ #[test]
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -426,11 +426,8 @@
+             assert!(result.effects.is_empty() && result.artifact_mutations.is_empty(), "{}", case["id"]);
+         } else {
+             let expected = if case["select"] == "default" { crate::examples::rooms_16::snapshot() } else { crate::examples::flowers_24::snapshot() };
+-            let loaded = match result.effects.as_slice() {
+-                [semio_framework::kernel::Effect::LoadDocument { pack, .. }] => <BitmapSnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).expect("loaded snapshot"),
+-                [] => result.artifact_mutations.iter().fold(snapshot.clone(), |state, mutation| vcs::apply_mutation(&state, mutation).expect("the switch applies").0),
+-                _ => panic!("one default document load or one undoable batch"),
+-            };
++            assert!(result.effects.is_empty(), "{}", case["id"]);
++            let loaded = result.artifact_mutations.iter().fold(snapshot.clone(), |state, mutation| vcs::apply_mutation(&state, mutation).expect("the switch applies").0);
+             assert_eq!(loaded, expected, "{}", case["id"]);
+         }
+     }
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -16,7 +16,7 @@
+ //! hold it. The fill tool publishes partial pixels on each tick; `commit-fill-solve` writes
+ //! `SetSolve` only when the run commits. Abort leaves the transient untouched.
+ //!
+-//! **`SetActiveExample` loads a document without a phantom edit (a `LoadDocument` effect, host-only).** It is the verb the shell's
++//! **`SetActiveExample` is one undoable batch of ordinary mutations.** It is the verb the shell's
+ //! navbar picker AND its automatic boot announcement dispatch, so an app that does not declare it has
+ //! a dead picker and a boot-time `undeclared-action` refusal in every session.
+ //!
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -55,7 +55,7 @@
+     brush_route("paint-stroke"),
+     ArtifactToolPublicationContract { tool_id: "solve", lanes: &[ArtifactToolPublicationLane::Transient] },
+     ArtifactToolPublicationContract { tool_id: "commit-fill-solve", lanes: &[ArtifactToolPublicationLane::Transient] },
+-    host_only_route("setActiveExample"),
++    artifact_route("setActiveExample"),
+     pointer_route("canvasPointerDown"),
+     brush_route("canvasPointerMove"),
+     release_route("canvasPointerUp"),

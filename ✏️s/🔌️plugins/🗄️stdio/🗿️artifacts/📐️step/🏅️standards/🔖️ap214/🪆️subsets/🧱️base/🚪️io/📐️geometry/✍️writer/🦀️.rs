@@ -164,6 +164,20 @@ impl StepWriteContext {
         id
     }
 
+    /// 🧵️ One `EDGE_BASED_WIREFRAME_MODEL` with a connected edge set per wire, keeping every edge's exact curve and trim.
+    pub(super) fn write_wireframe(&mut self, body: &Body, wires: &[Vec<EdgeId>]) -> Result<u64, StepError> {
+        let mut sets = Vec::with_capacity(wires.len());
+        for wire in wires {
+            let edges = wire.iter().map(|edge| self.write_edge_curve(body, *edge).map(|id| format!("#{id}"))).collect::<Result<Vec<_>, _>>()?;
+            let set = self.next_id();
+            self.write_entity(set, "CONNECTED_EDGE_SET", &format!("'', ({}))", edges.join(", ")));
+            sets.push(format!("#{set}"));
+        }
+        let model = self.next_id();
+        self.write_entity(model, "EDGE_BASED_WIREFRAME_MODEL", &format!("'', ({}))", sets.join(", ")));
+        Ok(model)
+    }
+
     fn write_edge_loop(&mut self, body: &Body, loop_id: semio_framework_3d_brep_representation::arena::LoopId) -> Result<u64, StepError> {
         let mut oriented_edge_ids = Vec::new();
         for coedge_id in body.loop_coedges(loop_id) {

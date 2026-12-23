@@ -268,11 +268,14 @@ fn workspace_list(manifest: &str, key: &str) -> Vec<String> {
     entries
 }
 
-/// 🗂 The crates of the nested Cargo workspaces the root manifest declares in `[workspace] exclude` (entries without wildcards, each read once): the package of an excluded directory and the explicitly listed members of its `[workspace]` (a virtual workspace has no package of its own), each mapped to that directory's manifest; the tree is never walked.
-pub fn declared_crates(root: &str, read: &dyn Fn(&str) -> Option<String>) -> Vec<(String, String)> {
+/// 🗂 The crates of the nested Cargo workspaces the root manifest declares in `[workspace] exclude` (entries without wildcards, each read once): the package of an excluded directory and the explicitly listed members of its `[workspace]` (a virtual workspace has no package of its own), each mapped to that directory's manifest; an entry without a manifest of its own names a folder of workspaces, whose direct child directories are read the same way; the tree is never walked beyond that.
+pub fn declared_crates(root: &str, read: &dyn Fn(&str) -> Option<String>, children: &dyn Fn(&str) -> Vec<String>) -> Vec<(String, String)> {
     let mut rows: Vec<(String, String)> = Vec::new();
-    for entry in workspace_list(root, "exclude").into_iter().filter(|entry| !entry.contains('*')) {
-        let directory = entry.trim_end_matches('/').to_owned();
+    let declared = workspace_list(root, "exclude").into_iter().filter(|entry| !entry.contains('*')).map(|entry| entry.trim_end_matches('/').to_owned());
+    for directory in declared.flat_map(|directory| match read(&directory) {
+        Some(_) => vec![directory],
+        None => children(&directory).into_iter().map(|child| format!("{directory}/{child}")).collect(),
+    }) {
         let Some(manifest) = read(&directory) else { continue };
         let workspace = format!("{directory}/Cargo.toml");
         let members = workspace_list(&manifest, "members").into_iter().filter(|member| !member.contains('*')).filter_map(|member| package_name(&read(&format!("{directory}/{}", member.trim_end_matches('/')))?));

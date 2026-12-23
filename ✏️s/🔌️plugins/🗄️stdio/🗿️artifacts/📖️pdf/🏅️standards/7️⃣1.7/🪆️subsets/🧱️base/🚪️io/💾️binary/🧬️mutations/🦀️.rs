@@ -28,3 +28,15 @@ impl store::ArtifactPersistedOperation for PdfMutation {
         store::original_edit::with_original_edit_message(wire.with_original_pack_value_receiving().with_original_target(Self::original_conflict_target))
     }
 }
+
+/// 📮️ LAW: a bound store publishes the binary frame a reload decodes, never the canonical text.
+#[cfg(test)]
+#[test]
+fn published_bytes_are_the_frame_a_reload_decodes() {
+    use semio_os_kernel::os_store::{ArtifactOperationWire, ArtifactPersistedOperation, ArtifactPreparedOperationSource};
+    let wire = <PdfMutation as ArtifactPersistedOperation>::install_persisted_receiving(ArtifactOperationWire::canonical());
+    for operation in [PdfMutation::RemovePage(crate::standards::v1_7::subsets::base::schema::mutations::RemovePage { index: 0 })] {
+        let Some(ArtifactPreparedOperationSource::Encoded { body }) = wire.source(&operation) else { panic!("the published source is not the binary frame") };
+        assert_eq!(<PdfMutation as protocol::OpBinary>::decode_op(&body.encode_once().expect("published frame")).expect("reload"), operation);
+    }
+}

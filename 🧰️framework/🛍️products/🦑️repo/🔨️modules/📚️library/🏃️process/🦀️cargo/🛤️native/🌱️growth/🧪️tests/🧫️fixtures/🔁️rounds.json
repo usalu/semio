@@ -1,0 +1,6 @@
+{
+  "rounds": [
+    { "name": "first round grows its own grant", "grant": "first-round-grant", "grantMegabytes": 1248, "unitMegabytes": 2048 },
+    { "name": "the retry after the first grant was released grows the new grant", "grant": "second-round-grant", "grantMegabytes": 1024, "unitMegabytes": 2048 }
+  ]
+}

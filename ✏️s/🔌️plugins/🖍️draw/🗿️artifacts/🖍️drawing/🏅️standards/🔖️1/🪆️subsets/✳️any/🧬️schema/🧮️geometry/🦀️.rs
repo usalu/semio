@@ -12,26 +12,50 @@ use semio_s_artifact_draw_drawing_model::DrawingShapeBody;
 use semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix;
 use crate as geometry;
 use semio_s_artifact_draw_drawing_model::layer_base;
-use semio_s_artifact_draw_drawing_model::DrawingCanvasLayerRecord;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_s_artifact_draw_drawing_model::flatten_drawing_layers;
-use semio_s_artifact_draw_drawing_model::layer_kind_label;
 use semio_s_artifact_draw_drawing_model::DrawingTransform;
 use semio_s_artifact_draw_drawing_model::DrawingArtboard;
 #[path = "📏️arrangement/🦀️.rs"]
 pub mod arrangement;
-#[path = "📷️framing/🦀️.rs"]
-pub mod framing;
+#[path = "🎚️transform-panel/🦀️.rs"]
+pub mod transform_panel;
+#[path = "🪆️pick-depth/🦀️.rs"]
+pub mod pick_depth;
+#[path = "🔭️view/🦀️.rs"]
+pub mod view;
 #[path = "🎛️handles/🦀️.rs"]
 pub mod handles;
+#[path = "🖊️pen/🦀️.rs"]
+pub mod pen;
 #[path = "🎯️picking/🦀️.rs"]
 pub mod picking;
 #[path = "✏️editing/🦀️.rs"]
 pub mod editing;
+#[path = "🪡️contours/🦀️.rs"]
+pub mod contours;
 #[path = "🎯️selection/🦀️.rs"]
 pub mod selection;
 #[path = "📷️raster/🦀️.rs"]
 pub mod raster;
+#[path = "🧲️snapping/🦀️.rs"]
+pub mod snapping;
+#[path = "🖌️brush/🦀️.rs"]
+pub mod brush;
+#[path = "🧽️eraser/🦀️.rs"]
+pub mod eraser;
+#[path = "🌟️generators/🦀️.rs"]
+pub mod generators;
+#[path = "🖼️artboards/🦀️.rs"]
+pub mod artboards;
+#[path = "✂️crop/🦀️.rs"]
+pub mod crop;
+#[path = "📏️guides/🦀️.rs"]
+pub mod guides;
+#[path = "💠️symbols/🦀️.rs"]
+pub mod symbols;
+#[path = "〰️fitting/🦀️.rs"]
+pub mod fitting;
 pub fn multiply(a: [f64; 6], b: [f64; 6]) -> [f64; 6] {
     [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1], a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3], a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]]
 }
@@ -221,9 +245,14 @@ pub fn drawing_layer_world_bounds(layer: &DrawingLayerNode) -> Option<(f64, f64,
 
 /// 🌍️ Measures complete geometry in the coordinate system of its ancestor matrix.
 pub fn drawing_layer_bounds_with_parent(layer: &DrawingLayerNode, parent: [f64;6]) -> Option<(f64,f64,f64,f64)> {
+    drawing_layer_bounds_measured(layer, parent, &Default::default())
+}
+
+/// 📏️ [`drawing_layer_bounds_with_parent`] reading each text's exact glyph rectangle `[x, y, width, height]` in layer coordinates from `texts`; a text absent there gets the transient estimate.
+pub fn drawing_layer_bounds_measured(layer: &DrawingLayerNode, parent: [f64;6], texts: &std::collections::BTreeMap<String,[f64;4]>) -> Option<(f64,f64,f64,f64)> {
     let matrix = crate::multiply(parent, drawing_transform_to_matrix(&layer_base(layer).transform));
     if let DrawingLayerNode::Group(group) = layer {
-        return group.children.iter().filter_map(|child| drawing_layer_bounds_with_parent(child, matrix)).reduce(|a, b| {
+        return group.children.iter().filter_map(|child| drawing_layer_bounds_measured(child, matrix, texts)).reduce(|a, b| {
             let x = a.0.min(b.0);
             let y = a.1.min(b.1);
             (x, y, (a.0+a.2).max(b.0+b.2)-x, (a.1+a.3).max(b.1+b.3)-y)
@@ -231,8 +260,8 @@ pub fn drawing_layer_bounds_with_parent(layer: &DrawingLayerNode, parent: [f64;6
     }
     let rectangle = match layer {
         DrawingLayerNode::Text(text) => {
-            let [width, height] = semio_framework_2d::text::drawing_text_fallback_extent(&text.content, text.size);
-            Some((text.x, text.y, width.max(8.0), height.max(8.0)))
+            let [x, y, width, height] = semio_s_artifact_draw_drawing_model::typography::text_fallback_rectangle(&text.content, text.size, text.typography.as_ref());
+            Some(texts.get(&text.base.id.to_string_owner()).map_or((text.x + x, text.y + y, width.max(8.0), height.max(8.0)), |&[x, y, width, height]| (x, y, width, height)))
         },
         DrawingLayerNode::Image(image) => Some((0.0, 0.0, image.width, image.height)),
         _ => None,
@@ -248,18 +277,6 @@ fn segment_to_point(segment: &PathSegment) -> Option<[f64; 2]> {
         PathSegment::Move { to } | PathSegment::Line { to } | PathSegment::Quad { to, .. } | PathSegment::Cubic { to, .. } | PathSegment::Arc { to, .. } => Some(*to),
         PathSegment::Close => None,
     }
-}
-
-pub fn canvas_layer_records(doc: &DrawingSnapshot) -> Vec<DrawingCanvasLayerRecord> {
-    flatten_drawing_layers(&doc.layers)
-        .into_iter()
-        .filter(|layer| !matches!(layer, DrawingLayerNode::Group(_)))
-        .map(|layer| {
-            let base = layer_base(layer);
-            let bounds = drawing_layer_world_bounds(layer);
-            DrawingCanvasLayerRecord { id: base.id.to_string_owner(), kind: layer_kind_label(layer), name: base.name.to_string_owner(), x: bounds.map(|b| b.0), y: bounds.map(|b| b.1), width: bounds.map(|b| b.2), height: bounds.map(|b| b.3) }
-        })
-        .collect()
 }
 
 fn drawing_map_point_by_matrix(matrix: [f64; 6], point: [f64; 2]) -> [f64; 2] {
@@ -504,6 +521,11 @@ pub fn from_kernel_segments(segments: &[semio_framework_2d::PathSegment]) -> Vec
 
 /// 📐️ Premigration artboard resolution: explicit artboard wins, else layer bounds excluding group/boolean/trace kinds.
 pub fn resolve_drawing_artboard(doc: &DrawingSnapshot) -> Option<DrawingArtboard> {
+    resolve_drawing_artboard_measured(doc, &Default::default())
+}
+
+/// 📏️ [`resolve_drawing_artboard`] bounding each text by its exact glyph rectangle from `texts`.
+pub fn resolve_drawing_artboard_measured(doc: &DrawingSnapshot, texts: &std::collections::BTreeMap<String,[f64;4]>) -> Option<DrawingArtboard> {
     if let Some(artboard) = &doc.artboard {
         if artboard.width > 0.0 && artboard.height > 0.0 {
             return Some(artboard.clone());
@@ -515,7 +537,7 @@ pub fn resolve_drawing_artboard(doc: &DrawingSnapshot) -> Option<DrawingArtboard
         if matches!(layer, DrawingLayerNode::Trace(_) | DrawingLayerNode::Boolean(_) | DrawingLayerNode::Group(_)) {
             continue;
         }
-        if let Some((x, y, width, height)) = drawing_layer_world_bounds(layer) {
+        if let Some((x, y, width, height)) = drawing_layer_bounds_measured(layer, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], texts) {
             max_x = max_x.max(x + width);
             max_y = max_y.max(y + height);
         }

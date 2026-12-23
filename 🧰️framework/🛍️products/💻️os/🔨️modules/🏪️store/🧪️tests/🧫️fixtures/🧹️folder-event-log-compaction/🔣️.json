@@ -1,0 +1,15 @@
+{
+  "schema": "semio.fixture.folder-event-log-compaction/v1",
+  "law": "The folder event log keeps the newest snapshot of each document and is rewritten once superseded bytes outweigh both the live bytes and the floor, so it stays within twice the live bytes or the live bytes plus the floor however long a session is saved. Every document reads back byte for byte.",
+  "floorBytes": 1048576,
+  "schemaName": "s",
+  "recordFramingBytes": 59,
+  "steps": [
+    { "document": "b", "archiveBytes": 100, "logBytes": 159 },
+    { "document": "a", "archiveBytes": 600000, "logBytes": 600218 },
+    { "document": "a", "archiveBytes": 600000, "logBytes": 1200277 },
+    { "document": "a", "archiveBytes": 600000, "logBytes": 600218 },
+    { "document": "a", "archiveBytes": 600000, "logBytes": 1200277 },
+    { "document": "a", "archiveBytes": 600000, "logBytes": 600218 }
+  ]
+}

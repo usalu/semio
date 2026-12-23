@@ -54,15 +54,16 @@ pub fn id_taken(snapshot: &ModelSnapshot, id: &str) -> bool {
     kind_holding(snapshot, id).is_some()
 }
 
-/// 🪜️ The storey an entity is drawn on: its own, or its host's for an opening.
+/// 🪜️ The storey an entity is drawn on: its own, or its host's for an opening. A view stands for the storey it cuts (none for a section or elevation), so does what is drawn on it.
 pub fn storey_of(snapshot: &ModelSnapshot, id: &str) -> Option<String> {
     let row = kind_holding(snapshot, id)?;
     match row.kind {
         "storey" => Some(id.to_string()),
         "opening" | "wall-sweep" | "component-override" => (row.parent)(snapshot, id).and_then(|host| storey_of(snapshot, &host)),
-        "site" | "building" | "grid" | "view" | "zone" | "area-scheme" | "sheet" | "viewport" | "sheet-revision" | "clash-set" | "rule" | "issue" | "issue-comment" => None,
+        "site" | "building" | "grid" | "group" | "zone" | "area-scheme" | "sheet" | "viewport" | "sheet-revision" | "clash-set" | "rule" | "issue" | "issue-comment" => None,
+        "view" => snapshot.views.get(id).and_then(|view| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view).storey),
         _ if row.library => None,
-        _ => (row.parent)(snapshot, id),
+        _ => (row.parent)(snapshot, id).and_then(|parent| if snapshot.views.contains_key(&parent) { storey_of(snapshot, &parent) } else { Some(parent) }),
     }
 }
 //#endregion 🔖️Lookup

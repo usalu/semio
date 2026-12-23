@@ -1,0 +1,13 @@
+[
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [0, 4, 0]],
+ ["pointer.down", [0, 4, 0]],
+ ["confirm"],
+ ["pointer.move", [6, 4, 0]],
+ ["pointer.down", [6, 4, 0]],
+ ["set.height", 0],
+ ["confirm"],
+ ["set.storeys", 99],
+ ["set.height", 3],
+ ["confirm"]
+]

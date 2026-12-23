@@ -1,0 +1,39 @@
+{
+  "schema": null,
+  "seed": null,
+  "solver": null,
+  "input": {
+    "size": null,
+    "writes": []
+  },
+  "palette": {
+    "removed": [],
+    "inserted": [],
+    "recolored": []
+  },
+  "output": null,
+  "model": null,
+  "pinned": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "restricted": [
+    {
+      "x": 1,
+      "y": 0,
+      "color": 0
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "color": 0
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "color": 1
+    }
+  ]
+}

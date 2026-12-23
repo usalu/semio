@@ -20,7 +20,7 @@ export default {
     name: "@semio-tech/canvas-react-renderer",
     mode: "test",
     environment: "jsdom",
-    include: [],
+    include: ["../../🧪️tests/pointer-identity.test.tsx", "../../🧪️tests/gesture-abort.test.tsx"],
     includeSource: [componentSource],
     coverage: { include: [componentSource] },
     passWithNoTests: false,

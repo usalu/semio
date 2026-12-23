@@ -1,0 +1,18 @@
+{
+  "depthLimit": 32,
+  "nodeLimit": 100000,
+  "analysis": [
+    { "name": "nothing", "symbols": [], "roots": { "nodes": 3, "instances": [] }, "expected": { "order": [], "depth": 0, "expanded": 3 } },
+    { "name": "shared child", "symbols": [{ "id": "door", "nodes": 4, "instances": ["knob", "knob"] }, { "id": "knob", "nodes": 2, "instances": [] }], "roots": { "nodes": 3, "instances": ["door", "knob"] }, "expected": { "order": ["knob", "door"], "depth": 2, "expanded": 13 } },
+    { "name": "self reference", "symbols": [{ "id": "a", "nodes": 1, "instances": ["a"] }], "roots": { "nodes": 0, "instances": [] }, "expected": { "fault": "cycle" } },
+    { "name": "indirect cycle", "symbols": [{ "id": "a", "nodes": 1, "instances": ["b"] }, { "id": "b", "nodes": 1, "instances": ["c"] }, { "id": "c", "nodes": 1, "instances": ["a"] }], "roots": { "nodes": 1, "instances": ["a"] }, "expected": { "fault": "cycle" } },
+    { "name": "unknown symbol", "symbols": [{ "id": "a", "nodes": 1, "instances": ["z"] }], "roots": { "nodes": 0, "instances": [] }, "expected": { "fault": "missing" } },
+    { "name": "too many expanded nodes", "symbols": [{ "id": "a", "nodes": 60000, "instances": [] }], "roots": { "nodes": 2, "instances": ["a", "a"] }, "expected": { "fault": "nodes" } }
+  ],
+  "cycle": [
+    { "symbols": [{ "id": "a", "nodes": 1, "instances": ["b"] }, { "id": "b", "nodes": 1, "instances": [] }, { "id": "c", "nodes": 1, "instances": [] }], "container": "b", "target": "a", "expected": true },
+    { "symbols": [{ "id": "a", "nodes": 1, "instances": ["b"] }, { "id": "b", "nodes": 1, "instances": [] }, { "id": "c", "nodes": 1, "instances": [] }], "container": "a", "target": "a", "expected": true },
+    { "symbols": [{ "id": "a", "nodes": 1, "instances": ["b"] }, { "id": "b", "nodes": 1, "instances": [] }, { "id": "c", "nodes": 1, "instances": [] }], "container": "c", "target": "a", "expected": false }
+  ],
+  "chain": [{ "length": 32, "expected": null }, { "length": 33, "expected": "depth" }]
+}

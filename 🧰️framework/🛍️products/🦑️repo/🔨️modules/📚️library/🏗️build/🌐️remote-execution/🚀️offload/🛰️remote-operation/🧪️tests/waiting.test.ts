@@ -10,14 +10,14 @@ import{rankRemoteWorkersByLoadV1,remoteDeclineOfV1}from"../🔌️client/🟦️
 import{runFleetRunCliV1}from"../⌨️command/🟦️.ts";
 import fixture from"./waiting.json"with{type:"json"};
 
-const oracle=():boolean[]=>{
+const oracle=():Readonly<{queued:boolean[];reasons:Readonly<Record<"en"|"de",Readonly<{others:string;fault:string;bare:string}>>>}>=>{
  const done=spawnSync("python3",["-I",fileURLToPath(new URL("./waiting.py",import.meta.url)),fileURLToPath(new URL("./waiting.json",import.meta.url)),fileURLToPath(new URL("../🧬️schema/🔣️.json",import.meta.url))],{encoding:"utf8"});
  expect(done.status,done.stderr).toBe(0);
- return JSON.parse(done.stdout) as boolean[];
+ return JSON.parse(done.stdout);
 };
 
 test("the fixture agrees with the independent oracle and the schema's closed refusal",()=>{
- const expected=oracle();
+ const expected=oracle().queued;
  for(const [at,row] of fixture.scenarios.entries())expect(row.queued,row.name).toBe(expected[at]!);
  expect(remoteDeclineOfV1("g1-m10 refused")).toBeUndefined();
  expect(remoteDeclineOfV1(fixture.scenarios[0]!.declines[0])).toMatchObject({worker:"g1-m10",stage:"refused",predicate:"memory",kind:"momentary",measured:100,needed:512});
@@ -29,7 +29,7 @@ test("the fixture agrees with the independent oracle and the schema's closed ref
 });
 
 test("the run waits in the scheduler queue only when the oracle says so, and names what it waits for",async()=>{
- const expected=oracle();
+ const expected=oracle().queued;
  for(const [at,row] of fixture.scenarios.entries()){
   for(const language of["en","de"] as const){
    const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"waiting-")),progress:string[]=[],shipped:string[]=[];
@@ -46,6 +46,26 @@ test("the run waits in the scheduler queue only when the oracle says so, and nam
     if(wanted!==null)expect(progress.filter(line=>!line.startsWith("Fleet")&&line!==""),row.name).toEqual(wanted);
    }finally{rmSync(root,{recursive:true,force:true});}
   }
+ }
+});
+
+test("a run that waits names the workers that are no candidates, and one that waited in vain says why instead of naming the queue",async()=>{
+ const wanted=oracle().reasons,row=fixture.reasons;
+ for(const language of["en","de"] as const)for(const known of[true,false]){
+  expect(wanted[language]).toEqual(row[language]);
+  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"waiting-")),progress:string[]=[],written:string[]=[],capabilities:(string|undefined)[]=[];
+  let shipped="";
+  try{
+   const refused=async(_platform:unknown,_signal:unknown,_origin:unknown,capability?:string)=>{capabilities.push(capability);return row.refused;};
+   const ports={registry:join(root,"registry"),scratch:root,progress:(line:string)=>progress.push(line),ports:{replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:"ready"}),digest:()=>undefined,...known?{refused}:{}},candidates:async()=>[{origin:"g1-m11"}],openSession:async()=>({endpoint:"http://example.test",content:{},instance:"test",executionToken:undefined,workspace:undefined}),ship:async(input:unknown)=>{shipped=JSON.stringify(input);return{digest:{hash:"a",size_bytes:1},repair:async()=>{},release:async()=>{}};},execute:async()=>shipped.includes("semio-pin")?{kind:"declined",reason:"no-idle-machine",detail:row.decline}:{kind:"declined",reason:"queue-timeout",detail:"queue"}}};
+   expect(await runFleetRunCliV1(root,["run","leases","status","--on=any","--seconds="+fixture.budgetSeconds],{SEMIO_LANGUAGE:language,SEMIO_FLEET_RUN_WIRE:"1"},(text:string)=>{written.push(text);},ports as never)).toBe(2);
+   expect(progress.filter(line=>line===row[language].others).length).toBe(known?1:0);
+   const last=JSON.parse(written.at(-1)!);
+   expect(last.fault.code).toBe("unavailable");
+   expect(last.fault[language]).toBe(known?row[language].fault:row[language].bare);
+   expect(new Set(capabilities).size).toBe(known?1:0);
+   if(known)expect(capabilities[0]).toBeString();
+  }finally{rmSync(root,{recursive:true,force:true});}
  }
 });
 

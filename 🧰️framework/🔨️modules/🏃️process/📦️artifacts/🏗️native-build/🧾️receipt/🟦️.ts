@@ -95,11 +95,17 @@ export function closedCargoWorkspaceSourceV1(path: string, repository: string): 
   if (!insideV1(repository, path)) return null;
   const root = resolve(repository), original = relative(root, resolve(path)).split(sep).join("/"), match = /^\.cache\/w\/([a-f0-9]{10})\/([^/]+)(?:\/(.+))?$/u.exec(original);
   if (match) try {
-    const mirror = join(root, ".cache", "w", match[1]!), link = join(mirror, match[2]!), authored = join(root, match[2]!, ...(match[3]?.split("/") ?? []));
+    const mirror = join(root, ".cache", "w", match[1]!), parts = [match[2]!, ...(match[3]?.split("/") ?? [])], authored = join(root, ...parts), linked = parts.some((_, index) => lstatSync(join(mirror, ...parts.slice(0, index + 1))).isSymbolicLink());
     const marker = JSON.parse(readFileSync(join(mirror, ".semio-mirror.json"), "utf8"));
-    if (marker.schema === "semio.cargo.closed-workspace-mirror/v1" && marker.root === root && realpathSync(mirror) === mirror && lstatSync(link).isSymbolicLink() && realpathSync(path) === realpathSync(authored)) return relative(root, authored).split(sep).join("/");
+    if (marker.schema === "semio.cargo.closed-workspace-mirror/v1" && marker.root === root && realpathSync(mirror) === mirror && linked && realpathSync(path) === realpathSync(authored)) return relative(root, authored).split(sep).join("/");
   } catch {}
   return null;
+}
+
+/** 🖇️ The authored file behind a source path that names a closed Cargo workspace link, and every other path unchanged: a unit compiled on another machine records its sources by the absolute link path, one compiled here by a relative path. */
+export function authoredCargoSourceV1(path: string): string {
+  const root = isAbsolute(path) ? /^(.+)[\\/]\.cache[\\/]w[\\/][a-f0-9]{10}[\\/]/u.exec(resolve(path))?.[1] : undefined, authored = root === undefined ? null : closedCargoWorkspaceSourceV1(path, root);
+  return authored === null ? path : join(root!, authored);
 }
 
 /** 📂️ A repository-relative `/` path outside build and Cargo home, otherwise `null`. */

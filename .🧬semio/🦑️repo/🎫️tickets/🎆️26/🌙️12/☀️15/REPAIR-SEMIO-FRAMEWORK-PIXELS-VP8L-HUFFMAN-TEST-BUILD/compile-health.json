@@ -4,15 +4,15 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261222T0000",
- "origin": "g1-m11",
- "atMs": 1797909856190,
- "digest": "ce5bf13b401cfc6e",
+ "revision": "tree-20261222T1200",
+ "origin": "g1-m16",
+ "atMs": 1797970001253,
+ "digest": "362f634b3760fc35",
  "firstError": {
-  "code": "E0433",
+  "code": "E0432",
   "target": "lib:semio_framework_pixels_vp8l_huffman",
-  "message": "cannot find `job` in `crate`",
-  "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/🧾️description/🦀️.rs",
-  "line": 79
+  "message": "unresolved import `super::super::super::PrefixTable`",
+  "file": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust/../../🧾️normal/📋️roster/📦️owned.rs",
+  "line": 5
  }
 }

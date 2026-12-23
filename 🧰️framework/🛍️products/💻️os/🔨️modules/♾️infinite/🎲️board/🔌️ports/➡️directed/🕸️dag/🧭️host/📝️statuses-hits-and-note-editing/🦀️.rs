@@ -37,7 +37,7 @@ pub fn set_node_statuses(graph: &mut DagGraphState, paint: &mut DagPaintState,st
             DagNodeEvaluationStatus::Computing{}=>{paint.computing_active=Some(nid);DagNodeEvalStatusKind::Computing},
             DagNodeEvaluationStatus::Queued{}=>{paint.computing_stale.insert(nid);DagNodeEvalStatusKind::Queued},
             DagNodeEvaluationStatus::Error{..}=>DagNodeEvalStatusKind::Error,
-            DagNodeEvaluationStatus::Blocked{ports}=>{for port in ports{if let Some(node)=graph.host_snapshot.nodes.get((nid-1)as usize){for(index,input)in node.inputs().iter().enumerate(){if input.id==*port{paint.unresolved_input_ports.insert((nid,index));}}}}DagNodeEvalStatusKind::Blocked},
+            DagNodeEvaluationStatus::Blocked{ports}=>{for port in ports{if let Some(node)=graph.node_id_map.get(&nid).and_then(|&idx|graph.host_snapshot.nodes.get(idx)){for(index,input)in node.inputs().iter().enumerate(){if input.id==*port{paint.unresolved_input_ports.insert((nid,index));}}}}DagNodeEvalStatusKind::Blocked},
             DagNodeEvaluationStatus::Ok{}=>DagNodeEvalStatusKind::Ok,
         };
         paint.node_eval_status.insert(nid,kind);
@@ -109,9 +109,9 @@ pub fn begin_note_edit(graph: &mut DagGraphState, notes: &mut DagNotesState, nod
     let DagNodeKind::Note { text, .. } = &node.kind else {
         return false;
     };
-    let lod_index = dag_lod_index(graph.host_snapshot.camera.zoom);
-    let font_px = dag_label_paint_px(graph.host_snapshot.camera.zoom, lod_index) * 1.05;
-    let origin_x = note_text_origin_x(node);
+    let zoom = graph.host_snapshot.camera.zoom;
+    let font_px = dag_label_paint_px(zoom) / zoom;
+    let origin_x = note_text_origin_x(node, text, font_px);
     let offset = hit_byte_in_note_line(text, world_x, origin_x, font_px);
     notes.editing_note = Some(NoteEditState { node_id: node_id.to_string(), caret: offset, anchor: offset });
     notes.caret_visible = true;

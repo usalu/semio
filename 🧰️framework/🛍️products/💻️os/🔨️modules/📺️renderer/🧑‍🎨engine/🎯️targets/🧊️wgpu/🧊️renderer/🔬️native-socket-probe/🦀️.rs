@@ -200,6 +200,7 @@ pub async fn run_socket_grant_probe() -> i32 {
         transaction: None,
         verb: None,
         line: None,
+        references: None,
     };
     if channels.cmd_tx.send(ArtifactActorMsg::LocalMutations { envelopes: vec![envelope(1)] }).is_err() {
         host.close_key(&channels.document_key);

@@ -25,6 +25,7 @@ import { OBSERVED_INTERACTION_ACTION_IDS } from "../../../🎬️tutorial-record
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
 import type { PluginWasmHandle } from "../../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { isWorkspaceClipboardAction, writeSystemClipboardText } from "../../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1 } from "../../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
 import { beginSourceRevisionWorkV1, type SourceRevisionWorkV1 } from "../../../../🛠️ShellHelpers/📝️source-revision/work.ts";
 
 /** 🪪️ Retires the active admitted hash while this exact document has source work in flight. */
@@ -187,7 +188,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
     ? subscribeWorkspaceClipboardWrites(`${targetSession.pluginId}#${targetSession.instanceId}`, fragment => {
       if (!isCurrentEffectOwner(actionOwner)) return false;
       core.clipboardFragmentRef.current = fragment;
-      void writeSystemClipboardText(fragment);
+      void writeSystemClipboardText(fragment, (notice) => core.showTransientNoticeRef.current(mediaClipboardNoticeTextV1(notice, core.uiLocaleRef.current), "warning", mediaClipboardNoticeCodeV1(notice)));
       return true;
     }) : undefined;
   try {

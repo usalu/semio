@@ -2,70 +2,1197 @@
   "schema": "spatial.interaction",
   "id": "energy.energy.constructRoof",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Construct Roof", "de": "Dach konstruieren" },
-    "reuse": { "en": "Construct Roof", "de": "Dach konstruieren" }
-  },
+  "label": {"native": {"en": "Construct Roof", "de": "Dach konstruieren"}, "reuse": {"en": "Construct Roof", "de": "Dach konstruieren"}},
   "key": "r",
   "interaction": {
     "spatialGroundPick": true,
-    "pickDisabledStates": ["choose_mode", "committed"],
-    "groundPointerMoveStates": ["two_points_first", "two_points_second"],
-    "heightDragStates": ["two_points_height", "curve_height"],
+    "pickDisabledStates": ["eave_pick", "roof_form", "roof_fabric", "committed"],
+    "groundPointerMoveStates": ["eave_first", "eave_opposite"],
+    "heightDragStates": ["roof_form"],
     "verticalRodStates": [],
-    "heightConfirmState": "two_points_height"
+    "heightConfirmState": "roof_form",
+    "lengthEntry": [{"state": "eave_opposite", "anchor": "pointA", "field": "cursor", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"}],
+    "scalarEntry": [
+      {
+        "state": "roof_form",
+        "event": "set.pitch",
+        "field": "pitch",
+        "control": "stepper",
+        "min": 3,
+        "max": 70,
+        "step": 1,
+        "unit": "°",
+        "default": 35,
+        "when": "isPitched"
+      },
+      {
+        "state": "roof_fabric",
+        "event": "set.uvalue",
+        "field": "uValue",
+        "control": "stepper",
+        "min": 0.05,
+        "max": 6,
+        "step": 0.01,
+        "unit": "W/(m²K)",
+        "default": 0.2
+      }
+    ]
   },
-  "guards": [
+  "definitions": [
     {
-      "name": "hasConstructMode",
-      "expr": {
-        "kind": "exists",
-        "target": {
-          "root": "context",
-          "segments": [
+      "name": "pickMode",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "pickMode"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pickMode"}]},
+        "else": {"kind": "const", "value": ""}
+      }
+    },
+    {
+      "name": "form",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "form"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "form"}]},
+        "else": {"kind": "const", "value": "flat"}
+      }
+    },
+    {
+      "name": "isSloped",
+      "value": {"kind": "binop", "operation": "!=", "left": {"kind": "definition", "name": "form"}, "right": {"kind": "const", "value": "flat"}}
+    },
+    {
+      "name": "isGable",
+      "value": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "form"}, "right": {"kind": "const", "value": "gable"}}
+    },
+    {
+      "name": "ridgeAlongX",
+      "value": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {
+          "kind": "if",
+          "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "ridge"}]}},
+          "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "ridge"}]},
+          "else": {"kind": "const", "value": "x"}
+        },
+        "right": {"kind": "const", "value": "x"}
+      }
+    },
+    {"name": "width", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "width"}]}},
+    {"name": "length", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "length"}]}},
+    {
+      "name": "acrossSpan",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "ridgeAlongX"},
+        "then": {"kind": "definition", "name": "width"},
+        "else": {"kind": "definition", "name": "length"}
+      }
+    },
+    {
+      "name": "rafterRun",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isGable"},
+        "then": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "acrossSpan"}, "right": {"kind": "const", "value": 0.5}},
+        "else": {"kind": "definition", "name": "acrossSpan"}
+      }
+    },
+    {
+      "name": "pitch",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "pitch"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pitch"}]},
+        "else": {"kind": "const", "value": 35}
+      }
+    },
+    {
+      "name": "slopeAngle",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "pitch"}, "right": {"kind": "const", "value": 0.017453292519943295}}
+    },
+    {
+      "name": "ridgeRise",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isSloped"},
+        "then": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {"kind": "definition", "name": "rafterRun"},
+          "right": {
+            "kind": "binop",
+            "operation": "/",
+            "left": {"kind": "call", "function": "sin", "args": [{"kind": "definition", "name": "slopeAngle"}]},
+            "right": {"kind": "call", "function": "cos", "args": [{"kind": "definition", "name": "slopeAngle"}]}
+          }
+        },
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "fallIsNear",
+      "value": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {
+          "kind": "if",
+          "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "fall"}]}},
+          "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "fall"}]},
+          "else": {"kind": "const", "value": "near"}
+        },
+        "right": {"kind": "const", "value": "near"}
+      }
+    },
+    {
+      "name": "isFlat",
+      "value": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "form"}, "right": {"kind": "const", "value": "flat"}}
+    },
+    {
+      "name": "thickness",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "thickness"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "thickness"}]},
+        "else": {"kind": "const", "value": 0.25}
+      }
+    },
+    {
+      "name": "elevation",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "elevation"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "elevation"}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "eaveBase",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "origin"}]},
+          {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "const", "value": 0}, "z": {"kind": "definition", "name": "elevation"}}
+        ]
+      }
+    },
+    {
+      "name": "roofSolid",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "isGable"},
+          "then": {"kind": "const", "value": 2},
+          "else": {"kind": "const", "value": 1}
+        },
+        "index": "side",
+        "item": {
+          "kind": "let",
+          "bindings": [
             {
-              "kind": "field",
-              "name": "constructMode"
+              "name": "rising",
+              "value": {
+                "kind": "if",
+                "condition": {"kind": "definition", "name": "isGable"},
+                "then": {"kind": "binop", "operation": "==", "left": {"kind": "var", "name": "side"}, "right": {"kind": "const", "value": 0}},
+                "else": {"kind": "definition", "name": "fallIsNear"}
+              }
+            }
+          ],
+          "in": {
+            "kind": "if",
+            "condition": {"kind": "definition", "name": "ridgeAlongX"},
+            "then": {
+              "kind": "object",
+              "fields": {
+                "origin": {
+                  "kind": "call",
+                  "function": "add",
+                  "args": [
+                    {"kind": "definition", "name": "eaveBase"},
+                    {
+                      "kind": "vector",
+                      "x": {"kind": "const", "value": 0},
+                      "y": {"kind": "binop", "operation": "*", "left": {"kind": "var", "name": "side"}, "right": {"kind": "definition", "name": "rafterRun"}},
+                      "z": {
+                        "kind": "if",
+                        "condition": {"kind": "var", "name": "rising"},
+                        "then": {"kind": "const", "value": 0},
+                        "else": {"kind": "definition", "name": "ridgeRise"}
+                      }
+                    }
+                  ]
+                },
+                "extent": {
+                  "kind": "vector",
+                  "x": {"kind": "definition", "name": "length"},
+                  "y": {"kind": "definition", "name": "rafterRun"},
+                  "z": {"kind": "definition", "name": "thickness"}
+                },
+                "yaw": {"kind": "const", "value": 0},
+                "rise": {
+                  "kind": "if",
+                  "condition": {"kind": "var", "name": "rising"},
+                  "then": {"kind": "definition", "name": "ridgeRise"},
+                  "else": {"kind": "binop", "operation": "-", "left": {"kind": "const", "value": 0}, "right": {"kind": "definition", "name": "ridgeRise"}}
+                }
+              }
+            },
+            "else": {
+              "kind": "object",
+              "fields": {
+                "origin": {
+                  "kind": "call",
+                  "function": "add",
+                  "args": [
+                    {"kind": "definition", "name": "eaveBase"},
+                    {
+                      "kind": "vector",
+                      "x": {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {"kind": "binop", "operation": "+", "left": {"kind": "var", "name": "side"}, "right": {"kind": "const", "value": 1}},
+                        "right": {"kind": "definition", "name": "rafterRun"}
+                      },
+                      "y": {"kind": "const", "value": 0},
+                      "z": {
+                        "kind": "if",
+                        "condition": {"kind": "var", "name": "rising"},
+                        "then": {"kind": "definition", "name": "ridgeRise"},
+                        "else": {"kind": "const", "value": 0}
+                      }
+                    }
+                  ]
+                },
+                "extent": {
+                  "kind": "vector",
+                  "x": {"kind": "definition", "name": "width"},
+                  "y": {"kind": "definition", "name": "rafterRun"},
+                  "z": {"kind": "definition", "name": "thickness"}
+                },
+                "yaw": {"kind": "const", "value": 1.5707963267948966},
+                "rise": {
+                  "kind": "if",
+                  "condition": {"kind": "var", "name": "rising"},
+                  "then": {"kind": "binop", "operation": "-", "left": {"kind": "const", "value": 0}, "right": {"kind": "definition", "name": "ridgeRise"}},
+                  "else": {"kind": "definition", "name": "ridgeRise"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "slopeAzimuth",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isGable"},
+        "then": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "ridgeAlongX"},
+          "then": {"kind": "const", "value": 3.141592653589793},
+          "else": {"kind": "const", "value": 4.71238898038469}
+        },
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "ridgeAlongX"},
+          "then": {
+            "kind": "if",
+            "condition": {"kind": "definition", "name": "fallIsNear"},
+            "then": {"kind": "const", "value": 3.141592653589793},
+            "else": {"kind": "const", "value": 0}
+          },
+          "else": {
+            "kind": "if",
+            "condition": {"kind": "definition", "name": "fallIsNear"},
+            "then": {"kind": "const", "value": 4.71238898038469},
+            "else": {"kind": "const", "value": 1.5707963267948966}
+          }
+        }
+      }
+    },
+    {
+      "name": "slopeFacesNorth",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isGable"},
+        "then": {"kind": "const", "value": null},
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "all",
+            "args": [
+              {"kind": "definition", "name": "isSloped"},
+              {
+                "kind": "any",
+                "args": [
+                  {
+                    "kind": "binop",
+                    "operation": ">=",
+                    "left": {"kind": "definition", "name": "slopeAzimuth"},
+                    "right": {"kind": "const", "value": 5.497787143782138}
+                  },
+                  {
+                    "kind": "binop",
+                    "operation": "<",
+                    "left": {"kind": "definition", "name": "slopeAzimuth"},
+                    "right": {"kind": "const", "value": 0.7853981633974483}
+                  }
+                ]
+              }
+            ]
+          },
+          "then": {"kind": "definition", "name": "slopeAzimuth"},
+          "else": {"kind": "const", "value": null}
+        }
+      }
+    },
+    {
+      "name": "slopeFacesEast",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isGable"},
+        "then": {"kind": "const", "value": null},
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "all",
+            "args": [
+              {"kind": "definition", "name": "isSloped"},
+              {
+                "kind": "all",
+                "args": [
+                  {
+                    "kind": "binop",
+                    "operation": ">=",
+                    "left": {"kind": "definition", "name": "slopeAzimuth"},
+                    "right": {"kind": "const", "value": 0.7853981633974483}
+                  },
+                  {
+                    "kind": "binop",
+                    "operation": "<",
+                    "left": {"kind": "definition", "name": "slopeAzimuth"},
+                    "right": {"kind": "const", "value": 2.356194490192345}
+                  }
+                ]
+              }
+            ]
+          },
+          "then": {"kind": "definition", "name": "slopeAzimuth"},
+          "else": {"kind": "const", "value": null}
+        }
+      }
+    },
+    {
+      "name": "slopeFacesSouth",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isGable"},
+        "then": {"kind": "const", "value": null},
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "all",
+            "args": [
+              {"kind": "definition", "name": "isSloped"},
+              {
+                "kind": "all",
+                "args": [
+                  {
+                    "kind": "binop",
+                    "operation": ">=",
+                    "left": {"kind": "definition", "name": "slopeAzimuth"},
+                    "right": {"kind": "const", "value": 2.356194490192345}
+                  },
+                  {
+                    "kind": "binop",
+                    "operation": "<",
+                    "left": {"kind": "definition", "name": "slopeAzimuth"},
+                    "right": {"kind": "const", "value": 3.9269908169872414}
+                  }
+                ]
+              }
+            ]
+          },
+          "then": {"kind": "definition", "name": "slopeAzimuth"},
+          "else": {"kind": "const", "value": null}
+        }
+      }
+    },
+    {
+      "name": "slopeFacesWest",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isGable"},
+        "then": {"kind": "const", "value": null},
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "all",
+            "args": [
+              {"kind": "definition", "name": "isSloped"},
+              {
+                "kind": "all",
+                "args": [
+                  {
+                    "kind": "binop",
+                    "operation": ">=",
+                    "left": {"kind": "definition", "name": "slopeAzimuth"},
+                    "right": {"kind": "const", "value": 3.9269908169872414}
+                  },
+                  {
+                    "kind": "binop",
+                    "operation": "<",
+                    "left": {"kind": "definition", "name": "slopeAzimuth"},
+                    "right": {"kind": "const", "value": 5.497787143782138}
+                  }
+                ]
+              }
+            ]
+          },
+          "then": {"kind": "definition", "name": "slopeAzimuth"},
+          "else": {"kind": "const", "value": null}
+        }
+      }
+    },
+    {
+      "name": "halfWidth",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "width"}, "right": {"kind": "const", "value": 0.5}}
+    },
+    {
+      "name": "eaveWidthCorner",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "eaveBase"},
+          {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "definition", "name": "width"}, "z": {"kind": "const", "value": 0}}
+        ]
+      }
+    },
+    {
+      "name": "lowerGableCorner",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "eaveBase"},
+          {
+            "kind": "vector",
+            "x": {"kind": "const", "value": 0},
+            "y": {"kind": "const", "value": 0},
+            "z": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "fallIsNear"},
+              "then": {"kind": "const", "value": 0},
+              "else": {"kind": "definition", "name": "ridgeRise"}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "halfLength",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "length"}, "right": {"kind": "const", "value": 0.5}}
+    },
+    {
+      "name": "eaveLengthCorner",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "eaveBase"},
+          {"kind": "vector", "x": {"kind": "definition", "name": "length"}, "y": {"kind": "const", "value": 0}, "z": {"kind": "const", "value": 0}}
+        ]
+      }
+    },
+    {
+      "name": "pitchProfile",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isSloped"},
+        "then": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "ridgeAlongX"},
+          "then": {
+            "kind": "if",
+            "condition": {"kind": "definition", "name": "isGable"},
+            "then": {
+              "kind": "list",
+              "items": [
+                {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "eaveBase"}, {"kind": "const", "value": [0, 0, 0]}]},
+                {
+                  "kind": "call",
+                  "function": "add",
+                  "args": [
+                    {"kind": "definition", "name": "eaveBase"},
+                    {
+                      "kind": "vector",
+                      "x": {"kind": "const", "value": 0},
+                      "y": {"kind": "definition", "name": "halfWidth"},
+                      "z": {"kind": "definition", "name": "ridgeRise"}
+                    }
+                  ]
+                },
+                {"kind": "definition", "name": "eaveWidthCorner"}
+              ]
+            },
+            "else": {
+              "kind": "list",
+              "items": [
+                {"kind": "definition", "name": "lowerGableCorner"},
+                {
+                  "kind": "call",
+                  "function": "add",
+                  "args": [
+                    {"kind": "definition", "name": "eaveBase"},
+                    {
+                      "kind": "vector",
+                      "x": {"kind": "const", "value": 0},
+                      "y": {"kind": "definition", "name": "width"},
+                      "z": {
+                        "kind": "if",
+                        "condition": {"kind": "definition", "name": "fallIsNear"},
+                        "then": {"kind": "definition", "name": "ridgeRise"},
+                        "else": {"kind": "const", "value": 0}
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "kind": "if",
+            "condition": {"kind": "definition", "name": "isGable"},
+            "then": {
+              "kind": "list",
+              "items": [
+                {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "eaveBase"}, {"kind": "const", "value": [0, 0, 0]}]},
+                {
+                  "kind": "call",
+                  "function": "add",
+                  "args": [
+                    {"kind": "definition", "name": "eaveBase"},
+                    {
+                      "kind": "vector",
+                      "x": {"kind": "definition", "name": "halfLength"},
+                      "y": {"kind": "const", "value": 0},
+                      "z": {"kind": "definition", "name": "ridgeRise"}
+                    }
+                  ]
+                },
+                {"kind": "definition", "name": "eaveLengthCorner"}
+              ]
+            },
+            "else": {
+              "kind": "list",
+              "items": [
+                {"kind": "definition", "name": "lowerGableCorner"},
+                {
+                  "kind": "call",
+                  "function": "add",
+                  "args": [
+                    {"kind": "definition", "name": "eaveBase"},
+                    {
+                      "kind": "vector",
+                      "x": {"kind": "definition", "name": "length"},
+                      "y": {"kind": "const", "value": 0},
+                      "z": {
+                        "kind": "if",
+                        "condition": {"kind": "definition", "name": "fallIsNear"},
+                        "then": {"kind": "definition", "name": "ridgeRise"},
+                        "else": {"kind": "const", "value": 0}
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "planArea",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "length"}, "right": {"kind": "definition", "name": "width"}}
+    },
+    {
+      "name": "roofArea",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isSloped"},
+        "then": {
+          "kind": "binop",
+          "operation": "/",
+          "left": {"kind": "definition", "name": "planArea"},
+          "right": {"kind": "call", "function": "cos", "args": [{"kind": "definition", "name": "slopeAngle"}]}
+        },
+        "else": {"kind": "definition", "name": "planArea"}
+      }
+    },
+    {
+      "name": "isMonoPitch",
+      "value": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "form"}, "right": {"kind": "const", "value": "mono"}}
+    },
+    {"name": "pointA", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointA"}]}},
+    {"name": "pointerPoint", "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}},
+    {
+      "name": "snappedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "else": {"kind": "definition", "name": "pointerPoint"}
+      }
+    },
+    {"name": "pickMin", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pickMin"}]}},
+    {
+      "name": "pickedCorner",
+      "value": {
+        "kind": "vector",
+        "x": {
+          "kind": "call",
+          "function": "min",
+          "args": [
+            {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pickMin"}, {"kind": "const", "value": 0}]},
+            {
+              "kind": "call",
+              "function": "component",
+              "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pickMax"}]}, {"kind": "const", "value": 0}]
             }
           ]
+        },
+        "y": {
+          "kind": "call",
+          "function": "min",
+          "args": [
+            {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pickMin"}, {"kind": "const", "value": 1}]},
+            {
+              "kind": "call",
+              "function": "component",
+              "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pickMax"}]}, {"kind": "const", "value": 1}]
+            }
+          ]
+        },
+        "z": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pickMin"}, {"kind": "const", "value": 2}]}
+      }
+    },
+    {"name": "startX", "value": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointA"}, {"kind": "const", "value": 0}]}},
+    {"name": "startY", "value": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointA"}, {"kind": "const", "value": 1}]}},
+    {
+      "name": "startLevel",
+      "value": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointA"}, {"kind": "const", "value": 2}]}
+    },
+    {
+      "name": "drawnCorner",
+      "value": {
+        "kind": "vector",
+        "x": {
+          "kind": "call",
+          "function": "min",
+          "args": [
+            {"kind": "definition", "name": "startX"},
+            {
+              "kind": "call",
+              "function": "component",
+              "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointB"}]}, {"kind": "const", "value": 0}]
+            }
+          ]
+        },
+        "y": {
+          "kind": "call",
+          "function": "min",
+          "args": [
+            {"kind": "definition", "name": "startY"},
+            {
+              "kind": "call",
+              "function": "component",
+              "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointB"}]}, {"kind": "const", "value": 1}]
+            }
+          ]
+        },
+        "z": {"kind": "definition", "name": "startLevel"}
+      }
+    },
+    {
+      "name": "pitchIsValid",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isSloped"},
+        "then": {
+          "kind": "all",
+          "args": [
+            {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "pitch"}, "right": {"kind": "const", "value": 3}},
+            {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "pitch"}, "right": {"kind": "const", "value": 70}}
+          ]
+        },
+        "else": {"kind": "const", "value": true}
+      }
+    },
+    {"name": "cursor", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+    {
+      "name": "eaveCursorCorner",
+      "value": {
+        "kind": "vector",
+        "x": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": 0}]},
+        "y": {"kind": "definition", "name": "startY"},
+        "z": {"kind": "definition", "name": "startLevel"}
+      }
+    },
+    {
+      "name": "pitchLabelAnchor",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "eaveBase"},
+          {
+            "kind": "vector",
+            "x": {"kind": "definition", "name": "halfLength"},
+            "y": {"kind": "definition", "name": "halfWidth"},
+            "z": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "ridgeRise"}, "right": {"kind": "const", "value": 0.8}}
+          }
+        ]
+      }
+    },
+    {
+      "name": "draggedRidgeRise",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerPoint"}, {"kind": "const", "value": 2}]},
+        "right": {
+          "kind": "binop",
+          "operation": "+",
+          "left": {
+            "kind": "call",
+            "function": "component",
+            "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "origin"}]}, {"kind": "const", "value": 2}]
+          },
+          "right": {"kind": "definition", "name": "elevation"}
         }
+      }
+    },
+    {
+      "name": "presetIndex",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "presetIndex"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "presetIndex"}]},
+        "else": {"kind": "const", "value": 1}
+      }
+    },
+    {
+      "name": "pitchIndex",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "pitchIndex"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pitchIndex"}]},
+        "else": {"kind": "const", "value": 2}
+      }
+    },
+    {"name": "hasCursor", "value": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}},
+    {
+      "name": "previewCorner",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasCursor"},
+        "then": {"kind": "definition", "name": "cursor"},
+        "else": {"kind": "definition", "name": "pointA"}
+      }
+    },
+    {
+      "name": "uValue",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "uValue"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "uValue"}]},
+        "else": {"kind": "const", "value": 0.2}
+      }
+    },
+    {
+      "name": "roofPromptAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]}},
+        "then": {
+          "kind": "call",
+          "function": "add",
+          "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "origin"}]}, {"kind": "const", "value": [0, 0, 4.0]}]
+        },
+        "else": {"kind": "const", "value": [0, 0.25, 1.55]}
+      }
+    },
+    {
+      "name": "pitchRating",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [
+            {"kind": "definition", "name": "isSloped"},
+            {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "pitch"}, "right": {"kind": "const", "value": 45}}
+          ]
+        },
+        "then": {"kind": "const", "value": "warning"},
+        "else": {"kind": "const", "value": "neutral"}
+      }
+    },
+    {
+      "name": "cursorPromptAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasCursor"},
+        "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": [0, 0, 0.6]}]},
+        "else": {"kind": "const", "value": [0, 0.25, 1.55]}
+      }
+    },
+    {
+      "name": "warningAnchor",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "eaveBase"},
+          {
+            "kind": "vector",
+            "x": {"kind": "const", "value": 0},
+            "y": {"kind": "const", "value": 0},
+            "z": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "ridgeRise"}, "right": {"kind": "const", "value": 1.0}}
+          }
+        ]
+      }
+    },
+    {
+      "name": "drawnLength",
+      "value": {
+        "kind": "abs",
+        "arg": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {
+            "kind": "call",
+            "function": "component",
+            "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointB"}]}, {"kind": "const", "value": 0}]
+          },
+          "right": {"kind": "definition", "name": "startX"}
+        }
+      }
+    },
+    {
+      "name": "drawnWidth",
+      "value": {
+        "kind": "abs",
+        "arg": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {
+            "kind": "call",
+            "function": "component",
+            "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointB"}]}, {"kind": "const", "value": 1}]
+          },
+          "right": {"kind": "definition", "name": "startY"}
+        }
+      }
+    },
+    {
+      "name": "effectivePitchAngle",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isSloped"},
+        "then": {"kind": "definition", "name": "slopeAngle"},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {"name": "enteredValue", "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}},
+    {
+      "name": "heatLossCoefficient",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "uValue"}, "right": {"kind": "definition", "name": "roofArea"}}
+    },
+    {
+      "name": "pickedBoxWidth",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {
+          "kind": "path",
+          "root": "event",
+          "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "max"}, {"kind": "index", "index": 0}]
+        },
+        "right": {
+          "kind": "path",
+          "root": "event",
+          "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "min"}, {"kind": "index", "index": 0}]
+        }
+      }
+    },
+    {
+      "name": "pickedBoxDepth",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {
+          "kind": "path",
+          "root": "event",
+          "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "max"}, {"kind": "index", "index": 1}]
+        },
+        "right": {
+          "kind": "path",
+          "root": "event",
+          "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "min"}, {"kind": "index", "index": 1}]
+        }
+      }
+    },
+    {
+      "name": "pickedBoxArea",
+      "value": {
+        "kind": "binop",
+        "operation": "*",
+        "left": {"kind": "definition", "name": "pickedBoxWidth"},
+        "right": {"kind": "definition", "name": "pickedBoxDepth"}
+      }
+    },
+    {
+      "name": "gableSector",
+      "value": {
+        "kind": "call",
+        "function": "floor",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "+",
+            "left": {
+              "kind": "binop",
+              "operation": "/",
+              "left": {"kind": "definition", "name": "slopeAzimuth"},
+              "right": {"kind": "const", "value": 1.5707963267948966}
+            },
+            "right": {"kind": "const", "value": 0.5}
+          }
+        ]
+      }
+    },
+    {
+      "name": "facesNorthSouth",
+      "value": {
+        "kind": "any",
+        "args": [
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "gableSector"}, "right": {"kind": "const", "value": 0}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "gableSector"}, "right": {"kind": "const", "value": 2}},
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "gableSector"}, "right": {"kind": "const", "value": 4}}
+        ]
+      }
+    },
+    {
+      "name": "gableNorthSouth",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "all", "args": [{"kind": "definition", "name": "isGable"}, {"kind": "definition", "name": "facesNorthSouth"}]},
+        "then": {"kind": "definition", "name": "slopeAzimuth"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "gableEastWest",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [{"kind": "definition", "name": "isGable"}, {"kind": "not", "arg": {"kind": "definition", "name": "facesNorthSouth"}}]
+        },
+        "then": {"kind": "definition", "name": "slopeAzimuth"},
+        "else": {"kind": "const", "value": null}
       }
     }
   ],
+  "guards": [
+    {
+      "name": "valid",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "length"}, "right": {"kind": "const", "value": 0.1}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "width"}, "right": {"kind": "const", "value": 0.1}},
+          {"kind": "definition", "name": "pitchIsValid"},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "thickness"}, "right": {"kind": "const", "value": 0.05}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "thickness"}, "right": {"kind": "const", "value": 1.5}},
+          {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "uValue"}, "right": {"kind": "const", "value": 0}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "uValue"}, "right": {"kind": "const", "value": 6}}
+        ]
+      }
+    },
+    {
+      "name": "rectAtPointer",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {
+              "kind": "abs",
+              "arg": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerPoint"}, {"kind": "const", "value": 0}]},
+                "right": {"kind": "definition", "name": "startX"}
+              }
+            },
+            "right": {"kind": "const", "value": 0.1}
+          },
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {
+              "kind": "abs",
+              "arg": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerPoint"}, {"kind": "const", "value": 1}]},
+                "right": {"kind": "definition", "name": "startY"}
+              }
+            },
+            "right": {"kind": "const", "value": 0.1}
+          }
+        ]
+      }
+    },
+    {
+      "name": "rectAtCursor",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "definition", "name": "hasCursor"},
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {
+              "kind": "abs",
+              "arg": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": 0}]},
+                "right": {"kind": "definition", "name": "startX"}
+              }
+            },
+            "right": {"kind": "const", "value": 0.1}
+          },
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {
+              "kind": "abs",
+              "arg": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": 1}]},
+                "right": {"kind": "definition", "name": "startY"}
+              }
+            },
+            "right": {"kind": "const", "value": 0.1}
+          }
+        ]
+      }
+    },
+    {
+      "name": "pickedRect",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "exists",
+            "target": {"root": "event", "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "min"}]}
+          },
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "pickedBoxWidth"}, "right": {"kind": "const", "value": 0.1}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "pickedBoxDepth"}, "right": {"kind": "const", "value": 0.1}},
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {
+              "kind": "abs",
+              "arg": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {
+                  "kind": "path",
+                  "root": "event",
+                  "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "area"}]
+                },
+                "right": {"kind": "definition", "name": "pickedBoxArea"}
+              }
+            },
+            "right": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "pickedBoxArea"}, "right": {"kind": "const", "value": 0.001}}
+          }
+        ]
+      }
+    },
+    {"name": "isFlat", "expr": {"kind": "definition", "name": "isFlat"}},
+    {"name": "pitchValid", "expr": {"kind": "definition", "name": "pitchIsValid"}},
+    {
+      "name": "cameFromPick",
+      "expr": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {
+          "kind": "if",
+          "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "path"}]}},
+          "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "path"}]},
+          "else": {"kind": "const", "value": ""}
+        },
+        "right": {"kind": "const", "value": "pick"}
+      }
+    },
+    {"name": "isPitched", "expr": {"kind": "definition", "name": "isSloped"}},
+    {
+      "name": "pickingCurve",
+      "expr": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "pickMode"}, "right": {"kind": "const", "value": "curve"}}
+    },
+    {
+      "name": "pickingSurface",
+      "expr": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "pickMode"}, "right": {"kind": "const", "value": "surface"}}
+    },
+    {"name": "isMono", "expr": {"kind": "definition", "name": "isMonoPitch"}}
+  ],
   "machine": {
-    "initial": "choose_mode",
+    "initial": "eave_first",
     "states": [
       {
-        "name": "choose_mode",
+        "name": "eave_first",
         "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "transient": true,
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPoint"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  }
+                ]
+              }
+            ]
+          },
           {
             "event": "mode.2points",
             "transitions": [
               {
-                "target": "two_points_first",
-                "key": "1",
-                "label": {
-                  "native": { "en": "2 points + height", "de": "2 Punkte + Höhe" },
-                  "reuse": { "en": "2 points + height", "de": "2 Punkte + Höhe" }
-                },
-                "effects": [
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "constructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "2PointsAndHeight"
-                    }
-                  }
-                ]
+                "key": "p",
+                "label": {"native": {"en": "2 points + height", "de": "2 Punkte + Höhe"}, "reuse": {"en": "2 points + height", "de": "2 Punkte + Höhe"}}
               }
             ]
           },
@@ -73,28 +1200,15 @@
             "event": "mode.curve",
             "transitions": [
               {
-                "target": "curve_wire",
-                "key": "2",
-                "label": {
-                  "native": { "en": "Curve + height", "de": "Kurve + Höhe" },
-                  "reuse": { "en": "Curve + height", "de": "Kurve + Höhe" }
-                },
+                "target": "eave_pick",
+                "key": "w",
+                "label": {"native": {"en": "Eave from curve", "de": "Traufe aus Kurve"}, "reuse": {"en": "Eave from curve", "de": "Traufe aus Kurve"}},
                 "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "path"}]}},
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "constructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "curveAndHeight"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pickMode"}]},
+                    "value": {"kind": "const", "value": "curve"}
                   }
                 ]
               }
@@ -104,218 +1218,15 @@
             "event": "mode.surface",
             "transitions": [
               {
-                "target": "committed",
-                "key": "3",
-                "label": {
-                  "native": { "en": "Surface", "de": "Fläche" },
-                  "reuse": { "en": "Surface", "de": "Fläche" }
-                },
+                "target": "eave_pick",
+                "key": "a",
+                "label": {"native": {"en": "Eave from surface", "de": "Traufe aus Fläche"}, "reuse": {"en": "Eave from surface", "de": "Traufe aus Fläche"}},
                 "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "path"}]}},
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "constructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "surface"
-                    }
-                  },
-                  {
-                    "mutation": "interaction.call",
-                    "interaction": "surface.construct",
-                    "outputs": [
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "name": "two_points_first",
-        "on": [
-          {
-            "event": "pointer.move",
-            "transitions": [
-              {
-                "transient": true,
-                "effects": [
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pickMode"}]},
+                    "value": {"kind": "const", "value": "surface"}
                   }
                 ]
               }
@@ -325,38 +1236,45 @@
             "event": "pointer.down",
             "transitions": [
               {
-                "target": "two_points_second",
+                "target": "eave_opposite",
                 "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "path"}]}},
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPoint"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "pointA"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pointA"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "back",
+            "transitions": [
+              {
+                "target": "eave_first",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "eave_first", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
       {
-        "name": "two_points_second",
+        "name": "eave_opposite",
         "on": [
           {
             "event": "pointer.move",
@@ -365,26 +1283,15 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPoint"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
@@ -394,133 +1301,92 @@
             "event": "pointer.down",
             "transitions": [
               {
-                "target": "two_points_height",
+                "target": "roof_form",
+                "guard": "rectAtPointer",
                 "effects": [
                   {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "pointB"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPoint"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": 0.25
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]},
+                    "value": {"kind": "definition", "name": "drawnCorner"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "length"}]},
+                    "value": {"kind": "definition", "name": "drawnLength"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "width"}]},
+                    "value": {"kind": "definition", "name": "drawnWidth"}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPoint"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
             ]
-          }
-        ]
-      },
-      {
-        "name": "two_points_height",
-        "on": [
+          },
           {
-            "event": "pointer.move",
+            "event": "set.length",
             "transitions": [
               {
-                "transient": true,
+                "label": {"native": {"en": "Length along X", "de": "Länge entlang X"}, "reuse": {"en": "Length along X", "de": "Länge entlang X"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
                     "value": {
-                      "kind": "let",
-                      "bindings": [
-                        {
-                          "name": "z0",
-                          "value": {
-                            "kind": "path",
-                            "root": "context",
-                            "segments": [
-                              {
-                                "kind": "field",
-                                "name": "pointA"
-                              },
-                              {
-                                "kind": "index",
-                                "index": 2
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "name": "z1",
-                          "value": {
-                            "kind": "path",
-                            "root": "event",
-                            "segments": [
-                              {
-                                "kind": "field",
-                                "name": "point"
-                              },
-                              {
-                                "kind": "index",
-                                "index": 2
-                              }
-                            ]
-                          }
-                        }
-                      ],
-                      "in": {
+                      "kind": "vector",
+                      "x": {
                         "kind": "binop",
                         "operation": "+",
-                        "left": {
-                          "kind": "abs",
-                          "arg": {
-                            "kind": "binop",
-                            "operation": "-",
-                            "left": {
-                              "kind": "var",
-                              "name": "z1"
-                            },
-                            "right": {
-                              "kind": "var",
-                              "name": "z0"
-                            }
-                          }
-                        },
+                        "left": {"kind": "definition", "name": "startX"},
                         "right": {
-                          "kind": "const",
-                          "value": 0.01
+                          "kind": "binop",
+                          "operation": "*",
+                          "left": {
+                            "kind": "if",
+                            "condition": {
+                              "kind": "binop",
+                              "operation": "<",
+                              "left": {
+                                "kind": "call",
+                                "function": "component",
+                                "args": [{"kind": "definition", "name": "previewCorner"}, {"kind": "const", "value": 0}]
+                              },
+                              "right": {"kind": "definition", "name": "startX"}
+                            },
+                            "then": {"kind": "const", "value": -1},
+                            "else": {"kind": "const", "value": 1}
+                          },
+                          "right": {"kind": "definition", "name": "enteredValue"}
                         }
-                      }
+                      },
+                      "y": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "previewCorner"}, {"kind": "const", "value": 1}]},
+                      "z": {"kind": "definition", "name": "startLevel"}
                     }
                   }
                 ]
@@ -528,52 +1394,112 @@
             ]
           },
           {
-            "event": "set.height",
+            "event": "set.width",
             "transitions": [
               {
-                "target": "committed",
-                "key": "n",
-                "label": {
-                  "native": { "en": "Height", "de": "Höhe" },
-                  "reuse": { "en": "Height", "de": "Höhe" }
-                },
+                "label": {"native": {"en": "Width along Y", "de": "Breite entlang Y"}, "reuse": {"en": "Width along Y", "de": "Breite entlang Y"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
                     "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "value"
+                      "kind": "vector",
+                      "x": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "previewCorner"}, {"kind": "const", "value": 0}]},
+                      "y": {
+                        "kind": "binop",
+                        "operation": "+",
+                        "left": {"kind": "definition", "name": "startY"},
+                        "right": {
+                          "kind": "binop",
+                          "operation": "*",
+                          "left": {
+                            "kind": "if",
+                            "condition": {
+                              "kind": "binop",
+                              "operation": "<",
+                              "left": {
+                                "kind": "call",
+                                "function": "component",
+                                "args": [{"kind": "definition", "name": "previewCorner"}, {"kind": "const", "value": 1}]
+                              },
+                              "right": {"kind": "definition", "name": "startY"}
+                            },
+                            "then": {"kind": "const", "value": -1},
+                            "else": {"kind": "const", "value": 1}
+                          },
+                          "right": {"kind": "definition", "name": "enteredValue"}
                         }
-                      ]
+                      },
+                      "z": {"kind": "definition", "name": "startLevel"}
                     }
                   }
                 ]
               }
             ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "roof_form",
+                "guard": "rectAtCursor",
+                "key": "f",
+                "label": {
+                  "native": {"en": "Accept eave outline", "de": "Traufumriss übernehmen"},
+                  "reuse": {"en": "Accept eave outline", "de": "Traufumriss übernehmen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]},
+                    "value": {"kind": "definition", "name": "cursor"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]},
+                    "value": {"kind": "definition", "name": "drawnCorner"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "length"}]},
+                    "value": {"kind": "definition", "name": "drawnLength"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "width"}]},
+                    "value": {"kind": "definition", "name": "drawnWidth"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "back",
+            "transitions": [
+              {
+                "target": "eave_first",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "eave_first", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
           }
         ]
       },
       {
-        "name": "curve_wire",
+        "name": "eave_pick",
         "selection": {
-          "accept": ["wire"],
+          "accept": ["edge", "wire", "face"],
           "multiple": false,
           "prompt": {
-            "native": { "en": "Pick path wire", "de": "Pfadkurve wählen" },
-            "reuse": { "en": "Pick path wire", "de": "Pfadkurve wählen" }
+            "native": {"en": "Pick an axis-parallel rectangle", "de": "Achsparalleles Rechteck wählen"},
+            "reuse": {"en": "Pick an axis-parallel rectangle", "de": "Achsparalleles Rechteck wählen"}
           }
         },
         "on": [
@@ -581,516 +1507,1198 @@
             "event": "selection.changed",
             "transitions": [
               {
-                "target": "curve_height",
+                "target": "roof_form",
+                "guard": "pickedRect",
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "wireId"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pickMin"}]},
                     "value": {
                       "kind": "path",
                       "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "min"}]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pickMax"}]},
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "max"}]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]},
+                    "value": {"kind": "definition", "name": "pickedCorner"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "length"}]},
+                    "value": {
+                      "kind": "abs",
+                      "arg": {
+                        "kind": "binop",
+                        "operation": "-",
+                        "left": {
+                          "kind": "call",
+                          "function": "component",
+                          "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pickMax"}]}, {"kind": "const", "value": 0}]
                         },
-                        {
-                          "kind": "index",
-                          "index": 0
+                        "right": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pickMin"}, {"kind": "const", "value": 0}]}
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "width"}]},
+                    "value": {
+                      "kind": "abs",
+                      "arg": {
+                        "kind": "binop",
+                        "operation": "-",
+                        "left": {
+                          "kind": "call",
+                          "function": "component",
+                          "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pickMax"}]}, {"kind": "const", "value": 1}]
                         },
-                        {
-                          "kind": "field",
-                          "name": "id"
-                        }
-                      ]
+                        "right": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pickMin"}, {"kind": "const", "value": 1}]}
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "path"}]},
+                    "value": {"kind": "const", "value": "pick"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "refusedPick"}]}}
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "refusedPick"}]},
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "min"}]
                     }
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "event": "back",
+            "transitions": [
+              {
+                "target": "eave_first",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "refusedPick"}]}}]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "eave_first",
+                "key": "x",
+                "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}},
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "refusedPick"}]}}]
               }
             ]
           }
         ]
       },
       {
-        "name": "curve_height",
+        "name": "roof_form",
         "on": [
           {
-            "event": "set.height",
+            "event": "mode.form",
             "transitions": [
               {
-                "target": "committed",
-                "key": "n",
+                "key": "Tab",
+                "label": {"native": {"en": "Next roof form", "de": "Nächste Dachform"}, "reuse": {"en": "Next roof form", "de": "Nächste Dachform"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "form"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {"kind": "definition", "name": "isFlat"},
+                      "then": {"kind": "const", "value": "mono"},
+                      "else": {
+                        "kind": "if",
+                        "condition": {"kind": "definition", "name": "isMonoPitch"},
+                        "then": {"kind": "const", "value": "gable"},
+                        "else": {"kind": "const", "value": "flat"}
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.ridge",
+            "transitions": [
+              {
+                "key": "r",
+                "label": {"native": {"en": "Turn the ridge", "de": "First drehen"}, "reuse": {"en": "Turn the ridge", "de": "First drehen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "ridge"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {"kind": "definition", "name": "ridgeAlongX"},
+                      "then": {"kind": "const", "value": "y"},
+                      "else": {"kind": "const", "value": "x"}
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.fall",
+            "transitions": [
+              {
+                "key": "d",
+                "label": {"native": {"en": "Reverse the fall", "de": "Gefälle umkehren"}, "reuse": {"en": "Reverse the fall", "de": "Gefälle umkehren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "fall"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {"kind": "definition", "name": "fallIsNear"},
+                      "then": {"kind": "const", "value": "far"},
+                      "else": {"kind": "const", "value": "near"}
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.elevation",
+            "transitions": [
+              {
                 "label": {
-                  "native": { "en": "Height", "de": "Höhe" },
-                  "reuse": { "en": "Height", "de": "Höhe" }
+                  "native": {"en": "Eave height above the picked points", "de": "Traufhöhe über den Punkten"},
+                  "reuse": {"en": "Eave height above the picked points", "de": "Traufhöhe über den Punkten"}
                 },
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "elevation"}]},
+                    "value": {"kind": "definition", "name": "enteredValue"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {"target": "roof_fabric", "guard": "isFlat"},
+              {
+                "target": "roof_fabric",
+                "guard": "pitchValid",
+                "key": "f",
+                "label": {"native": {"en": "Accept pitch", "de": "Neigung übernehmen"}, "reuse": {"en": "Accept pitch", "de": "Neigung übernehmen"}}
+              }
+            ]
+          },
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "transient": true,
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pitch"}]},
                     "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "value"
-                        }
-                      ]
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": ">",
+                        "left": {"kind": "definition", "name": "draggedRidgeRise"},
+                        "right": {"kind": "const", "value": 0.05}
+                      },
+                      "then": {
+                        "kind": "call",
+                        "function": "clamp",
+                        "args": [
+                          {
+                            "kind": "call",
+                            "function": "snapTo",
+                            "args": [
+                              {
+                                "kind": "binop",
+                                "operation": "/",
+                                "left": {
+                                  "kind": "call",
+                                  "function": "atan2",
+                                  "args": [{"kind": "definition", "name": "draggedRidgeRise"}, {"kind": "definition", "name": "rafterRun"}]
+                                },
+                                "right": {"kind": "const", "value": 0.017453292519943295}
+                              },
+                              {"kind": "const", "value": 1}
+                            ]
+                          },
+                          {"kind": "const", "value": 3},
+                          {"kind": "const", "value": 70}
+                        ]
+                      },
+                      "else": {"kind": "definition", "name": "pitch"}
                     }
                   }
                 ]
               }
             ]
+          },
+          {
+            "event": "set.pitch",
+            "transitions": [
+              {
+                "label": {"native": {"en": "Pitch in degrees", "de": "Neigung in Grad"}, "reuse": {"en": "Pitch in degrees", "de": "Neigung in Grad"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pitch"}]},
+                    "value": {"kind": "definition", "name": "enteredValue"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.pitchPreset",
+            "transitions": [
+              {
+                "key": "p",
+                "label": {"native": {"en": "Next pitch preset", "de": "Nächste Neigung"}, "reuse": {"en": "Next pitch preset", "de": "Nächste Neigung"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pitchIndex"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": ">=",
+                        "left": {
+                          "kind": "binop",
+                          "operation": "+",
+                          "left": {"kind": "definition", "name": "pitchIndex"},
+                          "right": {"kind": "const", "value": 1}
+                        },
+                        "right": {"kind": "const", "value": 4}
+                      },
+                      "then": {"kind": "const", "value": 0},
+                      "else": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "pitchIndex"}, "right": {"kind": "const", "value": 1}}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pitch"}]},
+                    "value": {
+                      "kind": "call",
+                      "function": "item",
+                      "args": [{"kind": "const", "value": [15, 25, 35, 45]}, {"kind": "definition", "name": "pitchIndex"}]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "back",
+            "transitions": [
+              {
+                "target": "eave_pick",
+                "guard": "cameFromPick",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "path"}]}}]
+              },
+              {
+                "target": "eave_pick",
+                "guard": "cameFromPick",
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "path"}]}}]
+              },
+              {"target": "eave_opposite"}
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "eave_first", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          }
+        ],
+        "pointerAxis": {"origin": {"kind": "definition", "name": "eaveBase"}, "direction": {"kind": "const", "value": [0, 0, 1]}}
+      },
+      {
+        "name": "roof_fabric",
+        "on": [
+          {
+            "event": "set.uvalue",
+            "transitions": [
+              {
+                "label": {"native": {"en": "U-value", "de": "U-Wert"}, "reuse": {"en": "U-value", "de": "U-Wert"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "uValue"}]},
+                    "value": {"kind": "definition", "name": "enteredValue"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.thickness",
+            "transitions": [
+              {
+                "label": {
+                  "native": {"en": "Roof build-up thickness", "de": "Dachaufbaudicke"},
+                  "reuse": {"en": "Roof build-up thickness", "de": "Dachaufbaudicke"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "thickness"}]},
+                    "value": {"kind": "definition", "name": "enteredValue"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.uPreset",
+            "transitions": [
+              {
+                "key": "i",
+                "label": {"native": {"en": "Next U-value preset", "de": "Nächster U-Wert"}, "reuse": {"en": "Next U-value preset", "de": "Nächster U-Wert"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "presetIndex"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": ">=",
+                        "left": {
+                          "kind": "binop",
+                          "operation": "+",
+                          "left": {"kind": "definition", "name": "presetIndex"},
+                          "right": {"kind": "const", "value": 1}
+                        },
+                        "right": {"kind": "const", "value": 4}
+                      },
+                      "then": {"kind": "const", "value": 0},
+                      "else": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "presetIndex"}, "right": {"kind": "const", "value": 1}}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "uValue"}]},
+                    "value": {
+                      "kind": "call",
+                      "function": "item",
+                      "args": [{"kind": "const", "value": [0.12, 0.2, 0.24, 0.9]}, {"kind": "definition", "name": "presetIndex"}]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "valid",
+                "key": "f",
+                "label": {"native": {"en": "Create roof", "de": "Dach erstellen"}, "reuse": {"en": "Create roof", "de": "Dach erstellen"}}
+              }
+            ]
+          },
+          {"event": "back", "transitions": [{"target": "roof_form"}]},
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "eave_first", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
     "states": [
       {
-        "state": "choose_mode",
+        "state": "eave_first",
         "items": [
           {
             "kind": "label",
-            "id": "choose-mode",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Construct Roof: 1=2pts+height 2=curve+height 3=surface", "de": "Dach konstruieren: 1=2 Punkte+Höhe 2=Kurve+Höhe 3=Fläche" },
-              "reuse": { "en": "Construct Roof: 1=2pts+height 2=curve+height 3=surface", "de": "Dach konstruieren: 1=2 Punkte+Höhe 2=Kurve+Höhe 3=Fläche" }
+              "native": {
+                "en": "Roof: click a corner of the eave outline (p corners, w curve, a surface)",
+                "de": "Dach: Ecke des Traufumrisses anklicken (p Ecken, w Kurve, a Fläche)"
+              },
+              "reuse": {
+                "en": "Roof: click a corner of the eave outline (p corners, w curve, a surface)",
+                "de": "Dach: Ecke des Traufumrisses anklicken (p Ecken, w Kurve, a Fläche)"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "definition", "name": "cursorPromptAnchor"}
+          },
+          {"kind": "point", "id": "cursor", "role": "cursor", "position": {"kind": "definition", "name": "cursor"}},
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
           }
         ]
       },
       {
-        "state": "two_points_first",
+        "state": "eave_opposite",
         "items": [
           {
             "kind": "label",
-            "id": "hint-first",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Construct Roof: click first footprint corner", "de": "Dach konstruieren: Ersten Grundrisseckpunkt anklicken" },
-              "reuse": { "en": "Construct Roof: click first footprint corner", "de": "Dach konstruieren: Ersten Grundrisseckpunkt anklicken" }
+              "native": {
+                "en": "Roof: click the opposite eave corner, or type length/width",
+                "de": "Dach: gegenüberliegende Traufecke anklicken oder Länge/Breite eingeben"
+              },
+              "reuse": {
+                "en": "Roof: click the opposite eave corner, or type length/width",
+                "de": "Dach: gegenüberliegende Traufecke anklicken oder Länge/Breite eingeben"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "definition", "name": "cursorPromptAnchor"}
+          },
+          {"kind": "point", "id": "anchor-a", "role": "anchor", "position": {"kind": "definition", "name": "pointA"}},
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
           },
           {
-            "kind": "point",
-            "id": "cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "state": "two_points_second",
-        "items": [
-          {
-            "kind": "label",
-            "id": "hint-second",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Construct Roof: click opposite footprint corner", "de": "Dach konstruieren: Gegenüberliegenden Grundrisseckpunkt anklicken" },
-              "reuse": { "en": "Construct Roof: click opposite footprint corner", "de": "Dach konstruieren: Gegenüberliegenden Grundrisseckpunkt anklicken" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          },
-          {
-            "kind": "point",
-            "id": "anchor-a",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "point",
-            "id": "cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "segment",
-            "id": "footprint-rubber",
+            "kind": "polyline",
+            "id": "outline",
             "role": "preview",
+            "points": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "hasCursor"},
+              "then": {
+                "kind": "list",
+                "items": [
+                  {"kind": "definition", "name": "pointA"},
+                  {"kind": "definition", "name": "eaveCursorCorner"},
+                  {"kind": "definition", "name": "cursor"},
+                  {
+                    "kind": "vector",
+                    "x": {"kind": "definition", "name": "startX"},
+                    "y": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": 1}]},
+                    "z": {"kind": "definition", "name": "startLevel"}
+                  }
+                ]
+              },
+              "else": {"kind": "const", "value": null}
+            },
+            "closed": true,
+            "filled": true
+          },
+          {
+            "kind": "dimension",
+            "id": "dim-length",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "pointA"},
+            "to": {"kind": "definition", "name": "eaveCursorCorner"},
+            "offset": {"kind": "const", "value": 0.4},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "dim-width",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "eaveCursorCorner"},
+            "to": {"kind": "definition", "name": "cursor"},
+            "offset": {"kind": "const", "value": 0.4},
+            "quantity": "length"
+          }
+        ]
+      },
+      {
+        "state": "eave_pick",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt-curve",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Roof: pick a closed, axis-parallel rectangular wire", "de": "Dach: geschlossenen, achsparallelen Rechteckzug wählen"},
+              "reuse": {"en": "Roof: pick a closed, axis-parallel rectangular wire", "de": "Dach: geschlossenen, achsparallelen Rechteckzug wählen"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]},
+            "when": "pickingCurve"
+          },
+          {
+            "kind": "label",
+            "id": "prompt-surface",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Roof: pick a flat, axis-parallel rectangular surface", "de": "Dach: ebene, achsparallele Rechteckfläche wählen"},
+              "reuse": {"en": "Roof: pick a flat, axis-parallel rectangular surface", "de": "Dach: ebene, achsparallele Rechteckfläche wählen"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]},
+            "when": "pickingSurface"
+          },
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Pick an axis-parallel rectangle", "de": "Achsparalleles Rechteck wählen"},
+              "reuse": {"en": "Pick an axis-parallel rectangle", "de": "Achsparalleles Rechteck wählen"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "refused",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "Turned or non-rectangular outline refused: pick an axis-parallel rectangle",
+                "de": "Gedrehter oder nicht rechteckiger Umriss abgelehnt: achsparalleles Rechteck wählen"
+              },
+              "reuse": {
+                "en": "Turned or non-rectangular outline refused: pick an axis-parallel rectangle",
+                "de": "Gedrehter oder nicht rechteckiger Umriss abgelehnt: achsparalleles Rechteck wählen"
+              }
+            },
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "refusedPick"}]},
+            "tone": {"kind": "const", "value": "error"}
+          }
+        ]
+      },
+      {
+        "state": "roof_form",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt-flat",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Flat roof: Tab changes the form, f continues", "de": "Flachdach: Tab wechselt die Form, f weiter"},
+              "reuse": {"en": "Flat roof: Tab changes the form, f continues", "de": "Flachdach: Tab wechselt die Form, f weiter"}
+            },
+            "position": {"kind": "definition", "name": "roofPromptAnchor"},
+            "when": "isFlat"
+          },
+          {
+            "kind": "label",
+            "id": "prompt-mono",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Monopitch roof: d downhill side, r ridge; drag, type or p for the pitch; Tab form, f continues",
+                "de": "Pultdach: d Gefälleseite, r First; Neigung ziehen, eingeben oder p; Tab Form, f weiter"
+              },
+              "reuse": {
+                "en": "Monopitch roof: d downhill side, r ridge; drag, type or p for the pitch; Tab form, f continues",
+                "de": "Pultdach: d Gefälleseite, r First; Neigung ziehen, eingeben oder p; Tab Form, f weiter"
+              }
+            },
+            "position": {"kind": "definition", "name": "roofPromptAnchor"},
+            "when": "isMono"
+          },
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Gable roof: r ridge; drag, type or p for the pitch; Tab form, f continues",
+                "de": "Satteldach: r First; Neigung ziehen, eingeben oder p; Tab Form, f weiter"
+              },
+              "reuse": {
+                "en": "Gable roof: r ridge; drag, type or p for the pitch; Tab form, f continues",
+                "de": "Satteldach: r First; Neigung ziehen, eingeben oder p; Tab Form, f weiter"
+              }
+            },
+            "position": {"kind": "definition", "name": "roofPromptAnchor"}
+          },
+          {"kind": "parts", "id": "preview", "role": "preview", "parts": {"kind": "definition", "name": "roofSolid"}},
+          {
+            "kind": "polyline",
+            "id": "profile",
+            "role": "guide",
+            "points": {"kind": "definition", "name": "pitchProfile"},
+            "closed": false,
+            "filled": false,
+            "tone": {"kind": "const", "value": "neutral"}
+          },
+          {
+            "kind": "dimension",
+            "id": "dim-length",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "eaveBase"},
+            "to": {"kind": "definition", "name": "eaveLengthCorner"},
+            "offset": {"kind": "const", "value": 0.6},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "dim-width",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "eaveBase"},
+            "to": {"kind": "definition", "name": "eaveWidthCorner"},
+            "offset": {"kind": "const", "value": 0.6},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "form-flat",
+            "role": "info",
+            "text": {"native": {"en": "Flat roof", "de": "Flachdach"}, "reuse": {"en": "Flat roof", "de": "Flachdach"}},
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isFlat"},
+              "then": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "eaveBase"},
+                  {
+                    "kind": "vector",
+                    "x": {"kind": "definition", "name": "halfLength"},
+                    "y": {"kind": "definition", "name": "halfWidth"},
+                    "z": {"kind": "const", "value": 0.8}
+                  }
+                ]
+              },
+              "else": {"kind": "const", "value": null}
+            }
+          },
+          {
+            "kind": "label",
+            "id": "form-mono",
+            "role": "info",
+            "text": {"native": {"en": "Mono-pitch roof", "de": "Pultdach"}, "reuse": {"en": "Mono-pitch roof", "de": "Pultdach"}},
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isMonoPitch"},
+              "then": {"kind": "definition", "name": "pitchLabelAnchor"},
+              "else": {"kind": "const", "value": null}
+            }
+          },
+          {
+            "kind": "label",
+            "id": "form-gable",
+            "role": "info",
+            "text": {"native": {"en": "Gable roof", "de": "Satteldach"}, "reuse": {"en": "Gable roof", "de": "Satteldach"}},
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isGable"},
+              "then": {"kind": "definition", "name": "pitchLabelAnchor"},
+              "else": {"kind": "const", "value": null}
+            }
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "plan",
+                "label": {"native": {"en": "Plan area", "de": "Grundfläche"}, "reuse": {"en": "Plan area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "planArea"},
+                "quantity": "area"
+              },
+              {
+                "id": "area",
+                "label": {
+                  "native": {"en": "Roof area (sloped)", "de": "Dachfläche (geneigt)"},
+                  "reuse": {"en": "Roof area (sloped)", "de": "Dachfläche (geneigt)"}
+                },
+                "value": {"kind": "definition", "name": "roofArea"},
+                "quantity": "area"
+              },
+              {
+                "id": "pitch",
+                "label": {"native": {"en": "Pitch", "de": "Neigung"}, "reuse": {"en": "Pitch", "de": "Neigung"}},
+                "value": {"kind": "definition", "name": "effectivePitchAngle"},
+                "quantity": "angle",
+                "precision": 0,
+                "tone": {"kind": "definition", "name": "pitchRating"}
+              },
+              {
+                "id": "rise",
+                "label": {"native": {"en": "Ridge rise", "de": "Firsthöhe über Traufe"}, "reuse": {"en": "Ridge rise", "de": "Firsthöhe über Traufe"}},
+                "value": {"kind": "definition", "name": "ridgeRise"},
+                "quantity": "length"
+              },
+              {
+                "id": "slope-north",
+                "label": {
+                  "native": {"en": "Slope faces north, azimuth", "de": "Dachfläche nach Norden, Azimut"},
+                  "reuse": {"en": "Slope faces north, azimuth", "de": "Dachfläche nach Norden, Azimut"}
+                },
+                "value": {"kind": "definition", "name": "slopeFacesNorth"},
+                "quantity": "angle",
+                "precision": 0
+              },
+              {
+                "id": "slope-east",
+                "label": {
+                  "native": {"en": "Slope faces east, azimuth", "de": "Dachfläche nach Osten, Azimut"},
+                  "reuse": {"en": "Slope faces east, azimuth", "de": "Dachfläche nach Osten, Azimut"}
+                },
+                "value": {"kind": "definition", "name": "slopeFacesEast"},
+                "quantity": "angle",
+                "precision": 0
+              },
+              {
+                "id": "slope-south",
+                "label": {
+                  "native": {"en": "Slope faces south, azimuth", "de": "Dachfläche nach Süden, Azimut"},
+                  "reuse": {"en": "Slope faces south, azimuth", "de": "Dachfläche nach Süden, Azimut"}
+                },
+                "value": {"kind": "definition", "name": "slopeFacesSouth"},
+                "quantity": "angle",
+                "precision": 0
+              },
+              {
+                "id": "slope-west",
+                "label": {
+                  "native": {"en": "Slope faces west, azimuth", "de": "Dachfläche nach Westen, Azimut"},
+                  "reuse": {"en": "Slope faces west, azimuth", "de": "Dachfläche nach Westen, Azimut"}
+                },
+                "value": {"kind": "definition", "name": "slopeFacesWest"},
+                "quantity": "angle",
+                "precision": 0
+              },
+              {
+                "id": "gable-north-south",
+                "label": {
+                  "native": {"en": "Gable slopes face north and south, azimuth", "de": "Satteldach: Flächen nach Norden und Süden, Azimut"},
+                  "reuse": {"en": "Gable slopes face north and south, azimuth", "de": "Satteldach: Flächen nach Norden und Süden, Azimut"}
+                },
+                "value": {"kind": "definition", "name": "gableNorthSouth"},
+                "quantity": "angle",
+                "precision": 0
+              },
+              {
+                "id": "gable-east-west",
+                "label": {
+                  "native": {"en": "Gable slopes face east and west, azimuth", "de": "Satteldach: Flächen nach Osten und Westen, Azimut"},
+                  "reuse": {"en": "Gable slopes face east and west, azimuth", "de": "Satteldach: Flächen nach Osten und Westen, Azimut"}
+                },
+                "value": {"kind": "definition", "name": "gableEastWest"},
+                "quantity": "angle",
+                "precision": 0
+              }
+            ]
+          },
+          {
+            "kind": "angle",
+            "id": "pitch-arc",
+            "role": "dimension",
+            "center": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isSloped"},
+              "then": {"kind": "definition", "name": "eaveBase"},
+              "else": {"kind": "const", "value": null}
+            },
             "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "ridgeAlongX"},
+              "then": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "eaveBase"},
+                  {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "definition", "name": "rafterRun"}, "z": {"kind": "const", "value": 0}}
+                ]
+              },
+              "else": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "eaveBase"},
+                  {"kind": "vector", "x": {"kind": "definition", "name": "rafterRun"}, "y": {"kind": "const", "value": 0}, "z": {"kind": "const", "value": 0}}
+                ]
+              }
             },
             "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "ridgeAlongX"},
+              "then": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "eaveBase"},
+                  {
+                    "kind": "vector",
+                    "x": {"kind": "const", "value": 0},
+                    "y": {"kind": "definition", "name": "rafterRun"},
+                    "z": {"kind": "definition", "name": "ridgeRise"}
+                  }
+                ]
+              },
+              "else": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "eaveBase"},
+                  {
+                    "kind": "vector",
+                    "x": {"kind": "definition", "name": "rafterRun"},
+                    "y": {"kind": "const", "value": 0},
+                    "z": {"kind": "definition", "name": "ridgeRise"}
+                  }
+                ]
+              }
             }
           },
           {
-            "kind": "box-preview",
-            "id": "preview",
-            "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            },
-            "height": {
-              "kind": "const",
-              "value": 0.01
-            }
-          }
-        ]
-      },
-      {
-        "state": "two_points_height",
-        "items": [
-          {
-            "kind": "label",
-            "id": "hint-height",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Construct Roof: height (Z) — drag teal wall, Apply height, or Accept", "de": "Dach konstruieren: Höhe (Z) — türkise Wand ziehen, Höhe übernehmen oder bestätigen" },
-              "reuse": { "en": "Construct Roof: height (Z) — drag teal wall, Apply height, or Accept", "de": "Dach konstruieren: Höhe (Z) — türkise Wand ziehen, Höhe übernehmen oder bestätigen" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
+            "kind": "linear-handle",
+            "id": "ridge-handle",
+            "role": "handle",
+            "axis": [0, 0, 1],
+            "origin": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isSloped"},
+              "then": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "eaveBase"},
+                  {
+                    "kind": "vector",
+                    "x": {"kind": "definition", "name": "halfLength"},
+                    "y": {"kind": "definition", "name": "halfWidth"},
+                    "z": {"kind": "definition", "name": "ridgeRise"}
+                  }
+                ]
+              },
+              "else": {"kind": "const", "value": null}
             }
           },
           {
-            "kind": "box-preview",
-            "id": "preview",
-            "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
+            "kind": "label",
+            "id": "bad-pitch",
+            "role": "info",
+            "text": {
+              "native": {
+                "en": "Pitch must be between 3 and 70 degrees; use the flat form below that",
+                "de": "Neigung muss zwischen 3 und 70 Grad liegen; darunter die Flachdachform wählen"
+              },
+              "reuse": {
+                "en": "Pitch must be between 3 and 70 degrees; use the flat form below that",
+                "de": "Neigung muss zwischen 3 und 70 Grad liegen; darunter die Flachdachform wählen"
+              }
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointB"
-                }
-              ]
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "not", "arg": {"kind": "definition", "name": "pitchIsValid"}},
+              "then": {"kind": "definition", "name": "warningAnchor"},
+              "else": {"kind": "const", "value": null}
             },
-            "height": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
-                }
-              ]
-            }
+            "tone": {"kind": "const", "value": "error"}
           }
         ]
       },
       {
-        "state": "curve_wire",
+        "state": "roof_fabric",
         "items": [
           {
             "kind": "label",
-            "id": "hint-wire",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Construct Roof: pick path wire", "de": "Dach konstruieren: Pfadkurve wählen" },
-              "reuse": { "en": "Construct Roof: pick path wire", "de": "Dach konstruieren: Pfadkurve wählen" }
+              "native": {"en": "Roof: i U-value preset or type it, f creates", "de": "Dach: i U-Wert wählen oder eingeben, f erstellt"},
+              "reuse": {"en": "Roof: i U-value preset or type it, f creates", "de": "Dach: i U-Wert wählen oder eingeben, f erstellt"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          }
-        ]
-      },
-      {
-        "state": "curve_height",
-        "items": [
+            "position": {"kind": "definition", "name": "roofPromptAnchor"}
+          },
+          {"kind": "parts", "id": "preview", "role": "preview", "parts": {"kind": "definition", "name": "roofSolid"}},
           {
-            "kind": "label",
-            "id": "hint-curve-height",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Construct Roof: set height (Apply height or Accept)", "de": "Dach konstruieren: Höhe festlegen (Höhe übernehmen oder bestätigen)" },
-              "reuse": { "en": "Construct Roof: set height (Apply height or Accept)", "de": "Dach konstruieren: Höhe festlegen (Höhe übernehmen oder bestätigen)" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          }
-        ]
-      },
-      {
-        "state": "committed",
-        "items": [
-          {
-            "kind": "label",
-            "id": "hint-commit",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Construct Roof: Accept to create", "de": "Dach konstruieren: Zum Erstellen bestätigen" },
-              "reuse": { "en": "Construct Roof: Accept to create", "de": "Dach konstruieren: Zum Erstellen bestätigen" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.2, 1.55]
-            }
+            "kind": "polyline",
+            "id": "profile",
+            "role": "guide",
+            "points": {"kind": "definition", "name": "pitchProfile"},
+            "closed": false,
+            "filled": false,
+            "tone": {"kind": "const", "value": "neutral"}
           },
           {
-            "kind": "box-preview",
-            "id": "preview-final",
-            "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
+            "kind": "dimension",
+            "id": "dim-length",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "eaveBase"},
+            "to": {"kind": "definition", "name": "eaveLengthCorner"},
+            "offset": {"kind": "const", "value": 0.6},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "dim-width",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "eaveBase"},
+            "to": {"kind": "definition", "name": "eaveWidthCorner"},
+            "offset": {"kind": "const", "value": 0.6},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "bad-uvalue",
+            "role": "info",
+            "text": {
+              "native": {"en": "U-value must be above 0 and at most 6 W/(m²K)", "de": "U-Wert muss über 0 und höchstens 6 W/(m²K) sein"},
+              "reuse": {"en": "U-value must be above 0 and at most 6 W/(m²K)", "de": "U-Wert muss über 0 und höchstens 6 W/(m²K) sein"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointB"
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "not",
+                "arg": {
+                  "kind": "all",
+                  "args": [
+                    {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "uValue"}, "right": {"kind": "const", "value": 0}},
+                    {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "uValue"}, "right": {"kind": "const", "value": 6}}
+                  ]
                 }
-              ]
+              },
+              "then": {"kind": "definition", "name": "warningAnchor"},
+              "else": {"kind": "const", "value": null}
             },
-            "height": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "bad-thickness",
+            "role": "info",
+            "text": {
+              "native": {"en": "Thickness must be between 0.05 and 1.5 m", "de": "Dicke muss zwischen 0,05 und 1,5 m liegen"},
+              "reuse": {"en": "Thickness must be between 0.05 and 1.5 m", "de": "Dicke muss zwischen 0,05 und 1,5 m liegen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "not",
+                "arg": {
+                  "kind": "all",
+                  "args": [
+                    {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "thickness"}, "right": {"kind": "const", "value": 0.05}},
+                    {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "thickness"}, "right": {"kind": "const", "value": 1.5}}
+                  ]
                 }
-              ]
-            }
+              },
+              "then": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "eaveBase"},
+                  {
+                    "kind": "vector",
+                    "x": {"kind": "const", "value": 0},
+                    "y": {"kind": "const", "value": 0},
+                    "z": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "ridgeRise"}, "right": {"kind": "const", "value": 1.3}}
+                  }
+                ]
+              },
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "plan",
+                "label": {"native": {"en": "Plan area", "de": "Grundfläche"}, "reuse": {"en": "Plan area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "planArea"},
+                "quantity": "area"
+              },
+              {
+                "id": "area",
+                "label": {
+                  "native": {"en": "Roof area (sloped)", "de": "Dachfläche (geneigt)"},
+                  "reuse": {"en": "Roof area (sloped)", "de": "Dachfläche (geneigt)"}
+                },
+                "value": {"kind": "definition", "name": "roofArea"},
+                "quantity": "area"
+              },
+              {
+                "id": "pitch",
+                "label": {"native": {"en": "Pitch", "de": "Neigung"}, "reuse": {"en": "Pitch", "de": "Neigung"}},
+                "value": {"kind": "definition", "name": "effectivePitchAngle"},
+                "quantity": "angle",
+                "precision": 0,
+                "tone": {"kind": "definition", "name": "pitchRating"}
+              },
+              {
+                "id": "rise",
+                "label": {"native": {"en": "Ridge rise", "de": "Firsthöhe über Traufe"}, "reuse": {"en": "Ridge rise", "de": "Firsthöhe über Traufe"}},
+                "value": {"kind": "definition", "name": "ridgeRise"},
+                "quantity": "length"
+              },
+              {
+                "id": "slope-north",
+                "label": {
+                  "native": {"en": "Slope faces north, azimuth", "de": "Dachfläche nach Norden, Azimut"},
+                  "reuse": {"en": "Slope faces north, azimuth", "de": "Dachfläche nach Norden, Azimut"}
+                },
+                "value": {"kind": "definition", "name": "slopeFacesNorth"},
+                "quantity": "angle",
+                "precision": 0
+              },
+              {
+                "id": "slope-east",
+                "label": {
+                  "native": {"en": "Slope faces east, azimuth", "de": "Dachfläche nach Osten, Azimut"},
+                  "reuse": {"en": "Slope faces east, azimuth", "de": "Dachfläche nach Osten, Azimut"}
+                },
+                "value": {"kind": "definition", "name": "slopeFacesEast"},
+                "quantity": "angle",
+                "precision": 0
+              },
+              {
+                "id": "slope-south",
+                "label": {
+                  "native": {"en": "Slope faces south, azimuth", "de": "Dachfläche nach Süden, Azimut"},
+                  "reuse": {"en": "Slope faces south, azimuth", "de": "Dachfläche nach Süden, Azimut"}
+                },
+                "value": {"kind": "definition", "name": "slopeFacesSouth"},
+                "quantity": "angle",
+                "precision": 0
+              },
+              {
+                "id": "slope-west",
+                "label": {
+                  "native": {"en": "Slope faces west, azimuth", "de": "Dachfläche nach Westen, Azimut"},
+                  "reuse": {"en": "Slope faces west, azimuth", "de": "Dachfläche nach Westen, Azimut"}
+                },
+                "value": {"kind": "definition", "name": "slopeFacesWest"},
+                "quantity": "angle",
+                "precision": 0
+              },
+              {
+                "id": "gable-north-south",
+                "label": {
+                  "native": {"en": "Gable slopes face north and south, azimuth", "de": "Satteldach: Flächen nach Norden und Süden, Azimut"},
+                  "reuse": {"en": "Gable slopes face north and south, azimuth", "de": "Satteldach: Flächen nach Norden und Süden, Azimut"}
+                },
+                "value": {"kind": "definition", "name": "gableNorthSouth"},
+                "quantity": "angle",
+                "precision": 0
+              },
+              {
+                "id": "gable-east-west",
+                "label": {
+                  "native": {"en": "Gable slopes face east and west, azimuth", "de": "Satteldach: Flächen nach Osten und Westen, Azimut"},
+                  "reuse": {"en": "Gable slopes face east and west, azimuth", "de": "Satteldach: Flächen nach Osten und Westen, Azimut"}
+                },
+                "value": {"kind": "definition", "name": "gableEastWest"},
+                "quantity": "angle",
+                "precision": 0
+              },
+              {
+                "id": "uValue",
+                "label": {"native": {"en": "U-value [W/(m²K)]", "de": "U-Wert [W/(m²K)]"}, "reuse": {"en": "U-value [W/(m²K)]", "de": "U-Wert [W/(m²K)]"}},
+                "value": {"kind": "definition", "name": "uValue"},
+                "quantity": "plain",
+                "tone": {
+                  "kind": "if",
+                  "condition": {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "uValue"}, "right": {"kind": "const", "value": 0.2}},
+                  "then": {"kind": "const", "value": "good"},
+                  "else": {
+                    "kind": "if",
+                    "condition": {
+                      "kind": "binop",
+                      "operation": "<=",
+                      "left": {"kind": "definition", "name": "uValue"},
+                      "right": {"kind": "const", "value": 0.35}
+                    },
+                    "then": {"kind": "const", "value": "neutral"},
+                    "else": {"kind": "const", "value": "warning"}
+                  }
+                }
+              },
+              {
+                "id": "heatLoss",
+                "label": {
+                  "native": {"en": "Transmission loss H_T [W/K]", "de": "Transmissionswärmeverlust H_T [W/K]"},
+                  "reuse": {"en": "Transmission loss H_T [W/K]", "de": "Transmissionswärmeverlust H_T [W/K]"}
+                },
+                "value": {"kind": "definition", "name": "heatLossCoefficient"},
+                "quantity": "plain",
+                "precision": 1
+              },
+              {
+                "id": "peakLoss",
+                "label": {
+                  "native": {"en": "Peak loss at ΔT 30 K [W]", "de": "Spitzenverlust bei ΔT 30 K [W]"},
+                  "reuse": {"en": "Peak loss at ΔT 30 K [W]", "de": "Spitzenverlust bei ΔT 30 K [W]"}
+                },
+                "value": {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {"kind": "definition", "name": "heatLossCoefficient"},
+                  "right": {"kind": "const", "value": 30}
+                },
+                "quantity": "plain",
+                "precision": 0
+              }
+            ]
           }
         ]
       }
     ]
   },
   "commit": {
-    "when": "hasConstructMode",
+    "when": "valid",
     "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "energy.energy.constructRoofFrom2PointsAndHeight",
+      "action": "construct.parts",
       "params": {
-        "typology": {
-          "kind": "const",
-          "value": "energy.energy.roof"
+        "typology": {"kind": "const", "value": "energy.energy.roof"},
+        "attributes": {
+          "kind": "object",
+          "fields": {
+            "uValue": {"kind": "definition", "name": "uValue"},
+            "roofForm": {"kind": "definition", "name": "form"},
+            "pitch": {"kind": "definition", "name": "effectivePitchAngle"},
+            "ridgeRise": {"kind": "definition", "name": "ridgeRise"},
+            "roofArea": {"kind": "definition", "name": "roofArea"},
+            "heatLossCoefficient": {"kind": "definition", "name": "heatLossCoefficient"}
+          }
         },
-        "constructMode": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "constructMode"
-            }
-          ]
-        },
-        "pointA": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "pointA"
-            }
-          ]
-        },
-        "pointB": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "pointB"
-            }
-          ]
-        },
-        "height": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "height"
-            }
-          ]
-        },
-        "wireId": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "wireId"
-            }
-          ]
-        },
-        "wireIds": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "wireIds"
-            }
-          ]
-        },
-        "curves": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "curves"
-            }
-          ]
-        },
-        "points": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "points"
-            }
-          ]
-        },
-        "targets": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "targets"
-            }
-          ]
-        },
-        "faceId": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "faceId"
-            }
-          ]
-        },
-        "surfaceConstructMode": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "surfaceConstructMode"
-            }
-          ]
-        }
+        "parts": {"kind": "definition", "name": "roofSolid"}
       }
     }
   },
-  "produces": {
-    "typology": "energy.energy.roof"
-  }
+  "produces": {"typology": "energy.energy.roof"}
 }

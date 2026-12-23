@@ -22,7 +22,7 @@ use semio_plugin::{AppOperationContext, HistoryView};
 fn document(locked: bool, visible: bool) -> RasterSnapshot {
     let identity = r#"{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0}"#;
     semio_framework_pack_json::from_json_str(&format!(
-        r#"{{"schema":"s.raster.raster","id":"paint","title":"Paint","layers":[{{"kind":"pixel","id":"ink","name":"Ink","visible":{visible},"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":{{"enabled":true,"linked":true,"invert":false,"width":null,"height":null,"imageKey":null,"transform":{identity}}},"width":4,"height":3,"imageKey":null,"locked":{locked}}},{{"kind":"group","id":"folder","name":"Folder","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":null,"children":[]}}]}}"#
+        r#"{{"schema":"s.raster.raster","id":"paint","title":"Paint","canvas":{{"x":-256.0,"y":-256.0,"width":512,"height":512}},"layers":[{{"kind":"pixel","id":"ink","name":"Ink","visible":{visible},"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":{{"enabled":true,"linked":true,"invert":false,"width":null,"height":null,"imageKey":null,"transform":{identity}}},"width":4,"height":3,"imageKey":null,"locked":{locked}}},{{"kind":"group","id":"folder","name":"Folder","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":null,"children":[]}}]}}"#
     ), semio_framework_pack_json::JsonMemberPolicy::Reject)
     .expect("the paint document decodes")
 }
@@ -53,6 +53,14 @@ fn a_released_stroke_paints_with_the_session_brush() {
     assert_eq!(built.brush, RasterBrush { size: 4.0, hardness: 0.25, opacity: 0.5, color: vec![1.0, 128.0 / 255.0, 0.0, 1.0] });
     assert_eq!(built.points, vec![RasterStrokePoint { x: 0.5, y: 1.5 }, RasterStrokePoint { x: 3.5, y: 1.5 }]);
     assert_eq!(built.selection, None);
+    retire(document);
+}
+
+#[test]
+fn a_pencil_stroke_is_a_brush_stroke_with_a_hard_edge() {
+    let document = document(false, true);
+    let built = leaf(paint_stroke_leaf(&stroke("ink", "pencil"), &document, &config("pixels")).expect("the pencil paints"));
+    assert_eq!((built.tool.as_str(), built.brush.hardness, built.brush.opacity), ("brush", 1.0, 0.5));
     retire(document);
 }
 

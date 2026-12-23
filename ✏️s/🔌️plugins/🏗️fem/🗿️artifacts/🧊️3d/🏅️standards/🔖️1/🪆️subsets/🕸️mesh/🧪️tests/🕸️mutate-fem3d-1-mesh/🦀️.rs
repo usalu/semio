@@ -324,10 +324,7 @@ fn hall_vector_of(kind: &str) -> Vector {
 /// 🚫️ Every committed vector of this subset whose whole claim is that the model does NOT move — a
 /// refusal, or a declared no-op. Keyed by the scenario id, not by the kind, because a kind can
 /// refuse in several different ways. A rejection bundle carries no `🔺️diff/🔣️.json` at all, so the
-/// `diff` member is the empty object and no handler reads it.
-const REJECT_VECTORS: &[&str] = &["change-solid-invalid", "change-solid-missing", "change-solid-same", "change-element-invalid", "change-element-missing", "change-element-same", "change-node-same", "change-node-missing", "change-node-empty", "change-section-same", "change-section-missing", "change-section-invalid", "same-element-61adb2", "dangling-sec-70b168", "renames-brace-219be2", "dup-node-id-86f2e1", "purlin-in-use-99eb01", "no-such-section-50d29b", "same-section-d1d013", "negative-iy-d4e0a8", "renames-purlin-dfe160", "dup-section-id-a76686", "zero-area-475a19", "same-solid-8ad12c", "zero-height-2b131a", "dangling-mat-9c89da", "renames-apron-7bfadd", "no-such-node-4027a8", "rafter-under-udl-e0342d", "no-such-element-eb788c", "raft-under-load-e4ea39", "no-such-solid-f08d23", "sliver-outline-316a7c", "dangling-mat-1ebd78", "dangling-start-ab4132", "same-node-32a2a4", "no-such-node-166880", "renames-node-4a2286", "moves-nothing-f724d6", "turns-about-nothing-f2d529", "names-a-node-twice-61d178", "no-such-targets-f9c98d", "flattens-the-raft-775486"];
-
-/// 🗃️ The committed rejection specification vector of every registered rejection identifier, read literally via `include_str!`.
+/// `diff` member is the empty object and no handler reads it. Every vector is read literally via `include_str!`.
 const REJECT_VECTORS: &[(&str, Vector)] = &[
     ("change-solid-invalid", Vector {
         before: include_str!("../🧫️fixtures/🧬️mutations/🩹️change-solid/⚗️invalid/📸️snapshot/⬅️before/🔣️.json"),
@@ -907,7 +904,7 @@ pub fn adapter() -> Adapter {
             built = built.subject(&format!("spec-vector-{kind}"), subject::spec_vector(kind));
             built = built.subject(&format!("hall-vector-{kind}"), subject::hall_vector(kind));
         }
-        for identifier in REJECT_VECTORS {
+        for (identifier, _) in REJECT_VECTORS {
             built = built.subject(&format!("reject-{identifier}"), subject::reject(identifier));
         }
         return built;

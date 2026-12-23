@@ -1,0 +1,17 @@
+{
+  "zoom": [
+    { "zoom": 1, "operation": "zoomIn", "expected": 1.25 },
+    { "zoom": 1, "operation": "zoomOut", "expected": 0.8 },
+    { "zoom": 4.7, "operation": "zoomActual", "expected": 1 },
+    { "zoom": 30, "operation": "zoomIn", "expected": 32 },
+    { "zoom": 0.055, "operation": "zoomOut", "expected": 0.05 },
+    { "zoom": 2, "operation": "pan", "expected": null }
+  ],
+  "artboard": [
+    { "name": "offset artwork moves to the origin", "boxes": [[10, 20, 110, 70], [50, 5, 60, 90]], "expected": { "offset": [-10, -5], "size": [100, 85] } },
+    { "name": "negative artwork moves into the artboard", "boxes": [[-30, -40, 30, 40]], "expected": { "offset": [30, 40], "size": [60, 80] } },
+    { "name": "a horizontal line keeps a drawable height", "boxes": [[0, 0, 50, 0]], "expected": { "offset": [0, 0], "size": [50, 1] } },
+    { "name": "nothing visible", "boxes": [], "expected": null },
+    { "name": "artwork larger than any artboard", "boxes": [[0, 0, 2000000, 10]], "expected": null }
+  ]
+}

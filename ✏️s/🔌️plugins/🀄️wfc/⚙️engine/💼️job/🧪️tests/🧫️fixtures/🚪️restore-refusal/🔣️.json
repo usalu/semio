@@ -1,0 +1,22 @@
+{
+  "$comment": "A checkpoint of `problem` is restored with `inputs` replacing fields of the problem. `declare` states the scope to the restore; without it the checkpoint's scope is carried. `refusal` is null when the restore is accepted.",
+  "problem": { "weights": [1, 2, 3], "allowed": [[0, 1], [0, 2], [1, 2]], "nodes": 4, "edges": [[0, 1], [1, 2], [2, 3]], "pins": [[0, 0], [3, 1]], "domains": [null, [1, 2], null, null], "scope": [2, 3] },
+  "cases": [
+    { "id": "same-inputs", "inputs": {}, "refusal": null },
+    { "id": "same-inputs-with-declared-scope", "inputs": {}, "declare": [2, 3], "refusal": null },
+    { "id": "reordered-and-duplicate-pins", "inputs": { "pins": [[3, 1], [0, 0], [3, 1]] }, "refusal": null },
+    { "id": "pins-outside-the-topology", "inputs": { "pins": [[0, 0], [3, 1], [9, 0]] }, "refusal": null },
+    { "id": "full-domain-spelled-out", "inputs": { "domains": [[0, 1, 2], [1, 2], null, [0, 1, 2]] }, "refusal": null },
+    { "id": "unordered-declared-scope", "inputs": {}, "declare": [3, 2, 3, 9], "refusal": null },
+    { "id": "missing-pin", "inputs": { "pins": [[0, 0]] }, "refusal": "pins" },
+    { "id": "changed-pin", "inputs": { "pins": [[0, 0], [3, 2]] }, "refusal": "pins" },
+    { "id": "additional-pin", "inputs": { "pins": [[0, 0], [3, 1], [2, 0]] }, "refusal": "pins" },
+    { "id": "restrictions-dropped", "inputs": { "domains": null }, "refusal": "restrictions" },
+    { "id": "restriction-widened", "inputs": { "domains": [null, null, null, null] }, "refusal": "restrictions" },
+    { "id": "restriction-moved-to-another-node", "inputs": { "domains": [null, null, [1, 2], null] }, "refusal": "restrictions" },
+    { "id": "restriction-count-mismatch", "inputs": { "domains": [null] }, "refusal": "restrictions" },
+    { "id": "other-declared-scope", "inputs": {}, "declare": [1, 3], "refusal": "scope" },
+    { "id": "smaller-declared-scope", "inputs": {}, "declare": [2], "refusal": "scope" },
+    { "id": "declared-unscoped", "inputs": {}, "declare": null, "refusal": "scope" }
+  ]
+}

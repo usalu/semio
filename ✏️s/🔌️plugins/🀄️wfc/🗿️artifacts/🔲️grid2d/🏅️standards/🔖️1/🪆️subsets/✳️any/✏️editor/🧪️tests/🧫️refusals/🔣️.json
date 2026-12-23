@@ -1,0 +1,196 @@
+{
+  "refusals": [
+    {
+      "code": "wfc-unsatisfiable",
+      "en": "No solution fits these rules. Relax a rule or remove a pin, then solve again.",
+      "de": "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine Anheftung entfernen und erneut lösen.",
+      "notice": "wfc.grid2d.refusal.unsatisfiable"
+    },
+    {
+      "code": "wfc-backtrack-budget-exhausted",
+      "en": "The search gave up after too many backtracks. Raise the backtrack limit or relax the rules.",
+      "de": "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen. Rücksprunggrenze erhöhen oder Regeln lockern.",
+      "notice": "wfc.grid2d.refusal.backtrack-budget-exhausted"
+    },
+    {
+      "code": "wfc-attempts-exhausted",
+      "en": "Every attempt ran into a contradiction. Allow more attempts or relax the rules.",
+      "de": "Jeder Versuch endete in einem Widerspruch. Mehr Versuche erlauben oder Regeln lockern.",
+      "notice": "wfc.grid2d.refusal.attempts-exhausted"
+    },
+    {
+      "code": "wfc-commit-too-large",
+      "en": "The grid is too large for one result. Reduce its size to at most 262,144 cells.",
+      "de": "Das Raster ist zu groß für ein Ergebnis. Auf höchstens 262.144 Zellen verkleinern.",
+      "notice": "wfc.grid2d.refusal.commit-too-large"
+    },
+    {
+      "code": "wfc-memory-exhausted",
+      "en": "There is not enough memory to finish. Close other work or reduce the grid.",
+      "de": "Der Speicher reicht zum Abschließen nicht aus. Andere Arbeiten schließen oder das Raster verkleinern.",
+      "notice": "wfc.grid2d.refusal.memory-exhausted"
+    },
+    {
+      "code": "wfc-job-superseded",
+      "en": "The document changed while solving. Solve again.",
+      "de": "Das Dokument wurde während des Lösens geändert. Erneut lösen.",
+      "notice": "wfc.grid2d.refusal.job-superseded"
+    },
+    {
+      "code": "wfc-internal-error",
+      "en": "The solver stopped because of an internal error. Solve again.",
+      "de": "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen.",
+      "notice": "wfc.grid2d.refusal.internal-error"
+    },
+    {
+      "code": "wfc-checkpoint-state-absent",
+      "en": "No saved state exists for this solve, because it was too large to save. Start the solve again.",
+      "de": "Für diesen Lösevorgang gibt es keinen gespeicherten Zustand, weil er zum Speichern zu groß war. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-state-absent"
+    },
+    {
+      "code": "wfc-checkpoint-input-mismatch",
+      "en": "The saved state belongs to another document or rule set. Start the solve again.",
+      "de": "Der gespeicherte Zustand gehört zu einem anderen Dokument oder Regelsatz. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-input-mismatch"
+    },
+    {
+      "code": "wfc-checkpoint-pins-mismatch",
+      "en": "The pinned cells changed since the state was saved. Start the solve again.",
+      "de": "Die angehefteten Zellen wurden seit dem Speichern geändert. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-pins-mismatch"
+    },
+    {
+      "code": "wfc-checkpoint-restrictions-mismatch",
+      "en": "The cell restrictions changed since the state was saved. Start the solve again.",
+      "de": "Die Zelleinschränkungen wurden seit dem Speichern geändert. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-restrictions-mismatch"
+    },
+    {
+      "code": "wfc-checkpoint-scope-mismatch",
+      "en": "The selection changed since the state was saved. Start the solve again.",
+      "de": "Die Auswahl wurde seit dem Speichern geändert. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-scope-mismatch"
+    },
+    {
+      "code": "wfc-checkpoint-version-mismatch",
+      "en": "The saved state is from another version of the solver. Start the solve again.",
+      "de": "Der gespeicherte Zustand stammt von einer anderen Version des Lösers. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-version-mismatch"
+    },
+    {
+      "code": "wfc-checkpoint-admission-exceeded",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-admission-exceeded"
+    },
+    {
+      "code": "wfc-checkpoint-truncated",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-truncated"
+    },
+    {
+      "code": "wfc-checkpoint-trailing-bytes",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-trailing-bytes"
+    },
+    {
+      "code": "wfc-checkpoint-header-missing",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-header-missing"
+    },
+    {
+      "code": "wfc-checkpoint-header-size-mismatch",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-header-size-mismatch"
+    },
+    {
+      "code": "wfc-checkpoint-terminal-invalid",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-terminal-invalid"
+    },
+    {
+      "code": "wfc-checkpoint-terminal-incomplete",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-terminal-incomplete"
+    },
+    {
+      "code": "wfc-checkpoint-attempt-out-of-range",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-attempt-out-of-range"
+    },
+    {
+      "code": "wfc-checkpoint-capacity",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-capacity"
+    },
+    {
+      "code": "wfc-checkpoint-overflow",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-overflow"
+    },
+    {
+      "code": "wfc-checkpoint-domain-invalid",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-domain-invalid"
+    },
+    {
+      "code": "wfc-checkpoint-trail-out-of-range",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-trail-out-of-range"
+    },
+    {
+      "code": "wfc-checkpoint-decision-out-of-range",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-decision-out-of-range"
+    },
+    {
+      "code": "wfc-checkpoint-observation-out-of-range",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-observation-out-of-range"
+    },
+    {
+      "code": "wfc-checkpoint-scope-invalid",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-scope-invalid"
+    },
+    {
+      "code": "wfc-checkpoint-restore-consumed",
+      "en": "The saved state is damaged. Start the solve again.",
+      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten.",
+      "notice": "wfc.grid2d.refusal.checkpoint-restore-consumed"
+    },
+    {
+      "code": "wfc-solve-budget-exhausted",
+      "en": "The solve used up its work budget. The decided cells are kept. Solve the open cells again or reduce the grid.",
+      "de": "Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern.",
+      "notice": "wfc.grid2d.refusal.solve-budget-exhausted"
+    },
+    {
+      "code": "wfc-solve-deadline-exceeded",
+      "en": "The solve ran out of time. The decided cells are kept. Solve the open cells again or reduce the grid.",
+      "de": "Die Zeit für den Lösevorgang ist abgelaufen. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern.",
+      "notice": "wfc.grid2d.refusal.solve-deadline-exceeded"
+    },
+    {
+      "code": "wfc-solve-host-refused",
+      "en": "The solver could not start. Close other work and solve again.",
+      "de": "Der Löser konnte nicht starten. Andere Arbeiten schließen und erneut lösen.",
+      "notice": "wfc.grid2d.refusal.solve-host-refused"
+    }
+  ]
+}

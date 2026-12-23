@@ -3,11 +3,13 @@
   "$id": "https://json.schemas.assets.semio-tech.com/app/drawing/drawing/canvas-window-transient/schema.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["engagementInput", "tracePointerGeneration", "tracePointerCompletedWork", "tracePointerPendingWork"],
+  "required": ["engagementInput", "tracePointerGeneration", "tracePointerCompletedWork", "tracePointerPendingWork", "styleClipboard", "textEdit"],
   "properties": {
     "engagementInput": { "type": "string" },
     "tracePointerGeneration": { "type": "integer", "minimum": 0 },
     "tracePointerCompletedWork": { "type": "integer", "minimum": 0 },
-    "tracePointerPendingWork": { "type": "integer", "minimum": 0 }
+    "tracePointerPendingWork": { "type": "integer", "minimum": 0 },
+    "styleClipboard": { "type": "string" },
+    "textEdit": { "type": "string" }
   }
 }

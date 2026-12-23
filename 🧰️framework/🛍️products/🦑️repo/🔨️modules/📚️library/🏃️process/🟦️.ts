@@ -1,5 +1,7 @@
 import{cargoProvenanceConsoleSinkV1}from"../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📣️diagnostics/🟦️.ts";
 import{withCompilerWorkspaceSharedWriteV1}from"../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts";
+import {announcedSnapshotRebaseV1} from "../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🟦️.ts";
+import {nativeProgressLanguagesV1} from "../../../../../🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts";
 import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {captureCargoCompilationGraphV1,actualCargoCompilerPlanningPortV1,cargoPlanningOutputBytesV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🕸️units/📥️capture/🟦️.ts";
@@ -157,6 +159,7 @@ async function cargoStreamingStatusOwnedV1(args: readonly string[], cwd: string,
   if(provenanceRoot)requireNativeStoragePathV1(operation.storage.backing.root,provenanceRoot);
   {
   checkResourceLeaseControl(control);
+  if(compiles)await announcedSnapshotRebaseV1({buildDirectory:directories.build,root:dirname(dirname(policy.compilerConfiguration)),check:()=>checkResourceLeaseControl(control),languages:nativeProgressLanguagesV1(env),say:line=>{process.stderr.write(line+"\n");}});
   const child = startToolV1("cargo", [...closed?.invocation.args??args], { cwd, env: compiles||buildDirectory?{...env,CARGO_UNSTABLE_MTIME_ON_USE:"true",CARGO_TARGET_DIR:directories.target,CARGO_BUILD_BUILD_DIR:directories.build,SEMIO_COMPILER_RESOURCE_ROOT:join(directories.build,"semio-compiler-resources")}:env, stdio: ["inherit", "pipe", "pipe"], detached: process.platform !== "win32" });
   const stdout=closed?closed.stream(child.stdout!):child.stdout!,stderr=closed?closed.stream(child.stderr!):child.stderr!;
   const output=retained?.output;

@@ -12,10 +12,16 @@ pub fn measures(tool: &str, config: &RasterConfig, labels: &RasterPlayLabels) ->
         "selectWand" => vec![fill::measure(config, labels, false), selection::measure(config, labels), target::measure(config, labels)],
         "selectMarquee" | "selectEllipse" | "selectLasso" => vec![selection::measure(config, labels), target::measure(config, labels)],
         "sampleColor" => vec![target::measure(config, labels)],
+        "paintPencil" => vec![paint_tools::pencil(config, labels), target::measure(config, labels)],
+        "paintGradient" => vec![paint_tools::gradient(config, labels), target::measure(config, labels)],
+        "retouchClone" | "retouchHeal" | "retouchSmudge" | "retouchDodge" | "retouchBurn" => vec![paint_tools::retouch(tool, config, labels), target::measure(config, labels)],
+        "addShape" => vec![shape::measure(config, labels)],
         _ => Vec::new(),
     }
 }
 
+#[path = "🌈️paint-tools/🦀️.rs"]
+mod paint_tools;
 #[path = "🖌️brush/🦀️.rs"]
 mod brush;
 #[path = "🪣️bucket/🦀️.rs"]
@@ -24,3 +30,5 @@ mod fill;
 mod target;
 #[path = "🎯️selection/🦀️.rs"]
 mod selection;
+#[path = "🔷️shape/🦀️.rs"]
+mod shape;

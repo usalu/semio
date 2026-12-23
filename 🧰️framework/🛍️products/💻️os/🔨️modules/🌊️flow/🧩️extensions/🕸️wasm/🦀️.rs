@@ -62,7 +62,7 @@ pub use evaluation_jobs_and_cancellation::{
 #[path = "🧩️extension-resources-topic-and-command/🦀️.rs"]
 mod extension_resources_topic_and_command;
 pub use extension_resources_topic_and_command::{
-    command_json, flow_extension_topic_contribution, ExtensionEvaluationResources,
+    command_json, flow_extension_topic, flow_extension_topic_contribution, ExtensionEvaluationResources,
 };
 
 // #region 🔖️Evaluate

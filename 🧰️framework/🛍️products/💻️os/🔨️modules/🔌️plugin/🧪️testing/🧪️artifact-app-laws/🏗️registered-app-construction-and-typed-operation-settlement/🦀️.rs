@@ -585,6 +585,7 @@ pub async fn settle_extension_invocations<P: PluginApp>(
     let mut settled = SettledExtensionInvocations { ownership_receipts: Vec::new(), answered: 0, effects: Vec::new(), deliveries: Vec::new() };
     for effect in semio_plugin_reactor_tasks::tasks_extension_continuation::drain_queued_effects(receiver) {
         let semio_framework::kernel::Effect::InvokeExtension { req, extension_id, capability, request_json, .. } = effect else { continue };
+        if req.0 == semio_framework::kernel::extension_routing::EXTENSION_NOTIFICATION_REQUEST { continue }
         let pending = PendingExtensionInvocation { extension_id, capability, request_json };
         let outcome = serve(&pending);
         let Ok((instance, action, args, original_fault)) = semio_plugin_reactor_tasks::tasks_extension_continuation::take_extension_response(req, outcome) else { continue };
@@ -687,4 +688,4 @@ pub fn close_registered_fixture_app<A: PluginApp>(app: &mut A, mounted_policy: s
     }
     assert!(app.close_terminal_is_empty(), "registered fixture did not reach its exact terminal-empty witness after {close_turn} turns ({active_turns} active, {idle_streak} consecutive idle), sampled owner {sampled_owner:?}, final progress {:?}{}{}", cx.retained_progress(), pending_authority.map(|reason| format!(", last pending close authority: {reason}")).unwrap_or_default(), last_quote.map(|(demand, grant, fuel)| format!(", last close quote {demand:?} against remaining grant {grant:?} and {fuel} fuel on rung {}; source total {:?}, spent {:?}", app.close_diagnostic(), cx.original_source_total_grant(), cx.retained_progress())).unwrap_or_default());
     Ok(ownership_receipts)
-}
+}

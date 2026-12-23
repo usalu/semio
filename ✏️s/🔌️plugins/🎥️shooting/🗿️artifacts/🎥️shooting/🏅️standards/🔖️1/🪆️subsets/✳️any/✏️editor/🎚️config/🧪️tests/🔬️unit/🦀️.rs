@@ -6,7 +6,7 @@ use crate::editor::shooting::config::*;
 #[semio_framework_async_macros::async_test]
 async fn shooting_config_default_matches_the_existing_action_arg_sticky_defaults() {
     let config = ShootingConfig::default();
-    assert_eq!(config.default_shot_format, "png");
+    assert_eq!(config.default_shot_format, "svg");
     assert_eq!(config.default_shot_shape, "rectangle");
     assert_eq!(config.default_asset_format, "glb");
 }

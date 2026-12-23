@@ -279,29 +279,33 @@
   },
   "annotation_styles": {
     "as-large": {
-      "gap": 0.1,
-      "mark_size": 0.15,
+      "gap": 1,
+      "mark_size": 1.5,
       "name": "Plan 1:100",
-      "overshoot": 0.2,
+      "overshoot": 2,
       "precision": 2,
       "terminator": "Tick",
-      "text_height": 0.4,
+      "text_height": 4,
       "unit": "Metre"
     },
     "as-plan": {
-      "gap": 0.1,
-      "mark_size": 0.15,
+      "gap": 1,
+      "mark_size": 1.5,
       "name": "Plan 1:50",
-      "overshoot": 0.2,
+      "overshoot": 2,
       "precision": 2,
       "terminator": "Tick",
-      "text_height": 0.25,
+      "text_height": 2.5,
       "unit": "Metre"
     }
   },
   "dimensions": {
     "dim-south": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "anchors": [
         {
           "WallEnd": {
@@ -322,7 +326,11 @@
       "name": "South length"
     },
     "dim-chain": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "anchors": [
         {
           "WallEnd": {
@@ -348,7 +356,11 @@
       "name": "Window position"
     },
     "dim-clear": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "anchors": [
         {
           "WallFace": {
@@ -369,7 +381,11 @@
       "name": "Clear width"
     },
     "dim-thickness": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "anchors": [
         {
           "WallFace": {
@@ -390,7 +406,11 @@
       "name": "East thickness"
     },
     "dim-column": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "anchors": [
         {
           "ColumnCentre": {
@@ -409,7 +429,11 @@
       "name": "Column to grid"
     },
     "dim-locked": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "anchors": [
         {
           "Point": {
@@ -435,7 +459,11 @@
       "lock": 3
     },
     "dim-lock-broken": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "anchors": [
         {
           "Point": {
@@ -461,7 +489,11 @@
       "lock": 2.5
     },
     "dim-parallel": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "anchors": [
         {
           "WallFace": {
@@ -484,7 +516,11 @@
   },
   "tags": {
     "tag-name": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "element": "w-south",
       "category": "Name",
       "offset": {
@@ -494,7 +530,11 @@
       "style": "as-plan"
     },
     "tag-type": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "element": "w-south",
       "category": "Type",
       "offset": {
@@ -504,7 +544,11 @@
       "style": "as-plan"
     },
     "tag-size": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "element": "o-win",
       "category": "Size",
       "offset": {
@@ -514,7 +558,11 @@
       "style": "as-plan"
     },
     "tag-column": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "element": "col-1",
       "category": "Size",
       "offset": {
@@ -524,7 +572,11 @@
       "style": "as-plan"
     },
     "tag-empty": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "element": "w-south",
       "category": "Number",
       "offset": {
@@ -536,7 +588,11 @@
   },
   "text_notes": {
     "note-1": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "position": {
         "x": 2,
         "y": 2
@@ -548,7 +604,11 @@
   },
   "leaders": {
     "lead-1": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "anchor": {
         "WallFace": {
           "wall": "w-south",

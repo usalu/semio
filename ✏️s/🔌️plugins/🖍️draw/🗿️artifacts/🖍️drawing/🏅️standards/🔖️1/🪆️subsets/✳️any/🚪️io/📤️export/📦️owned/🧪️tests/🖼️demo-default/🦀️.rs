@@ -12,7 +12,7 @@ async fn drawing_default_demo_png_progresses_under_mounted_grant() {
  issuer.install_document_store_owners_exact(::semio_os_kernel::os_store::document_store_owners::funded_bounded_artifact_store_owners().unwrap());
  let generation=issuer.generation();let revision=issuer.content_revision_now();let route=(semio_s_artifact_draw_drawing_model::DRAWING_DIALECT.into(),target("png"));
  let options=DslValue::Null;let metadata=ControlledRetirement::new(SerializerMetadata{route,options,failure:None}).unwrap_or_else(|_|unreachable!());
- let mut job=Box::new(DrawingOwnedSerializerJob{producer:ExportProducer::new(issuer.snapshot_read().unwrap(),ExportOptions{format:"png",width:None,height:None,transparent:law["transparent"].as_bool().unwrap()}),metadata,generation,revision,finished:false,closing:false,cancelled:false,failed:false,outcomes:DrawingJobOutcomes::new()});
+ let mut job=Box::new(DrawingOwnedSerializerJob{producer:ExportProducer::new(issuer.snapshot_read().unwrap(),ExportOptions{format:"png",width:None,height:None,transparent:law["transparent"].as_bool().unwrap(),scale:None,selection:Vec::new()}),metadata,generation,revision,finished:false,closing:false,cancelled:false,failed:false,outcomes:DrawingJobOutcomes::new()});
  let grant=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation;let fuel=work["unitsPerStep"].as_u64().unwrap();let mut caller=serializer_caller(32,generation);let mut silent=0u64;let mut last_paid=None;let mut complete=false;
  for turn in 0..law["maximumTurns"].as_u64().unwrap(){
   let (step,stage,spent,progressed)=caller.turn(grant,|cx|cx.with_original_work_loan(fuel,cx.original_absolute_deadline_us(),|cx|{let before=(cx.fuel_remaining(),cx.retained_progress());let step=job.advance_serialization(cx);Ok((step,cx.stage(),before.0-cx.fuel_remaining(),before.1!=cx.retained_progress()))})).unwrap();
@@ -44,9 +44,29 @@ async fn drawing_cad_title_copies_unicode_across_funded_turns() {
  let envelope=store::os_store::document_materialize::create_document_envelope::<DrawingSnapshot,semio_s_artifact_draw_drawing_mutations::DrawingMutation>("drawing.drawing","unicode-title",document,None,&::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
  let mut issuer=Store::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(envelope,protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.unwrap();issuer.install_document_store_owners_exact(::semio_os_kernel::os_store::document_store_owners::funded_bounded_artifact_store_owners().unwrap());
  let generation=issuer.generation();let revision=issuer.content_revision_now();let metadata=ControlledRetirement::new(SerializerMetadata{route:(semio_s_artifact_draw_drawing_model::DRAWING_DIALECT.into(),target("dxf")),options:DslValue::Null,failure:None}).unwrap_or_else(|_|unreachable!());
- let mut job=Box::new(DrawingOwnedSerializerJob{producer:ExportProducer::new(issuer.snapshot_read().unwrap(),ExportOptions{format:"dxf",width:None,height:None,transparent:true}),metadata,generation,revision,finished:false,closing:false,cancelled:false,failed:false,outcomes:DrawingJobOutcomes::new()});
+ let mut job=Box::new(DrawingOwnedSerializerJob{producer:ExportProducer::new(issuer.snapshot_read().unwrap(),ExportOptions{format:"dxf",width:None,height:None,transparent:true,scale:None,selection:Vec::new()}),metadata,generation,revision,finished:false,closing:false,cancelled:false,failed:false,outcomes:DrawingJobOutcomes::new()});
  let mut grant=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation;grant.maximum_copy_bytes=law["titleTurnBytes"].as_u64().unwrap() as usize;let mut caller=serializer_caller(34,generation);let mut turns=0;
  while job.producer.phase=="prepare"{let (step,_,spent)=advance_observed(&mut *job,&mut caller,1,grant);assert_eq!(step,OwnedSerializerStep::Pending);assert_eq!(spent,1);turns+=1;assert!(turns<32,"Unicode CAD title did not progress");}
  assert!(turns>2);assert_eq!(job.producer.output.original().unwrap().title.as_deref(),Some(title));caller.cancel().cancel().await;close_job(job,&mut issuer,&mut caller);caller.retire_exact();
+ for _ in 0..1_000_000{if issuer.close_owned_terminal_is_empty(){break}let demand=issuer.close_owned_demands(4096).unwrap();effect_turn(retirement_grant(demand),|effect|progress(issuer.close_owned_step(effect)));}assert!(issuer.close_owned_terminal_is_empty());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn drawing_without_artboard_grows_the_png_canvas_to_its_content() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🖼️canvas-growth/🔣️.json")).unwrap();
+ let identity=semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit("wide".to_string().into()).expect("nonempty authored identity");
+ let mut layer=serde_json::to_value(semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(identity,"wide")).unwrap();layer["rect"]=law["rect"].clone();
+ let document=DrawingSnapshot{layers:vec![serde_json::from_value(layer).unwrap()].into(),..Default::default()};
+ let envelope=store::os_store::document_materialize::create_document_envelope::<DrawingSnapshot,semio_s_artifact_draw_drawing_mutations::DrawingMutation>("drawing.drawing","canvas-growth",document,None,&::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+ let mut issuer=Store::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(envelope,protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.unwrap();issuer.install_document_store_owners_exact(::semio_os_kernel::os_store::document_store_owners::funded_bounded_artifact_store_owners().unwrap());
+ let generation=issuer.generation();let revision=issuer.content_revision_now();let metadata=ControlledRetirement::new(SerializerMetadata{route:(semio_s_artifact_draw_drawing_model::DRAWING_DIALECT.into(),target("png")),options:DslValue::Null,failure:None}).unwrap_or_else(|_|unreachable!());
+ let mut job=Box::new(DrawingOwnedSerializerJob{producer:ExportProducer::new(issuer.snapshot_read().unwrap(),ExportOptions{format:"png",width:None,height:None,transparent:true,scale:None,selection:Vec::new()}),metadata,generation,revision,finished:false,closing:false,cancelled:false,failed:false,outcomes:DrawingJobOutcomes::new()});
+ let grant=semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation;let mut caller=serializer_caller(35,generation);let mut complete=false;
+ for _ in 0..law["maximumTurns"].as_u64().unwrap(){match advance_observed(&mut *job,&mut caller,1,grant).0{OwnedSerializerStep::Pending=>{},OwnedSerializerStep::Complete=>{complete=true;break},other=>panic!("canvas growth PNG failed: {other:?}")}}
+ assert!(complete);
+ let output=job.output().unwrap();let bytes=(0..output.page_count()).flat_map(|index|output.page(index).unwrap().iter().copied()).collect::<Vec<_>>();
+ let reader=png::Decoder::new(std::io::Cursor::new(bytes)).read_info().unwrap();
+ assert_eq!((reader.info().width,reader.info().height),(law["width"].as_u64().unwrap() as u32,law["height"].as_u64().unwrap() as u32));
+ close_job(job,&mut issuer,&mut caller);caller.retire_exact();
  for _ in 0..1_000_000{if issuer.close_owned_terminal_is_empty(){break}let demand=issuer.close_owned_demands(4096).unwrap();effect_turn(retirement_grant(demand),|effect|progress(issuer.close_owned_step(effect)));}assert!(issuer.close_owned_terminal_is_empty());
 }

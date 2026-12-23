@@ -1,0 +1,1522 @@
+{
+ "tolerance": 8,
+ "cases": [
+  {
+   "name": "fill-stroke-opacity-and-transform",
+   "steps": [
+    {
+     "id": "a",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 20,
+     "height": 10
+    },
+    {
+     "id": "b",
+     "op": "setFill",
+     "of": "a",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    {
+     "id": "c",
+     "op": "setStroke",
+     "of": "b",
+     "stroke": {
+      "color": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "width": 2,
+      "cap": "butt",
+      "join": "miter",
+      "dash": []
+     }
+    },
+    {
+     "id": "d",
+     "op": "setOpacity",
+     "of": "c",
+     "opacity": 0.5
+    },
+    {
+     "id": "e",
+     "op": "transform",
+     "of": "d",
+     "matrix": [
+      1,
+      0,
+      0,
+      1,
+      100,
+      50
+     ]
+    }
+   ],
+   "root": "e",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      110,
+      55
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      128
+     ]
+    },
+    {
+     "at": [
+      99,
+      55
+     ],
+     "rgba": [
+      0,
+      0,
+      255,
+      128
+     ]
+    },
+    {
+     "at": [
+      10,
+      5
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "dashed-line",
+   "steps": [
+    {
+     "id": "a",
+     "op": "line",
+     "x1": 10,
+     "y1": 10,
+     "x2": 110,
+     "y2": 10
+    },
+    {
+     "id": "b",
+     "op": "setStroke",
+     "of": "a",
+     "stroke": {
+      "color": [
+       0,
+       0,
+       0,
+       1
+      ],
+      "width": 4,
+      "cap": "butt",
+      "join": "miter",
+      "dash": [
+       20,
+       20
+      ]
+     }
+    }
+   ],
+   "root": "b",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      15,
+      9
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      35,
+      9
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      55,
+      9
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      5,
+      9
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "linear-gradient-in-drawing-space",
+   "steps": [
+    {
+     "id": "a",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 100,
+     "height": 20
+    },
+    {
+     "id": "b",
+     "op": "setFill",
+     "of": "a",
+     "fill": {
+      "kind": "linearGradient",
+      "x1": 0,
+      "y1": 0,
+      "x2": 100,
+      "y2": 0,
+      "stops": [
+       {
+        "offset": 0,
+        "color": [
+         0,
+         0,
+         0,
+         1
+        ]
+       },
+       {
+        "offset": 1,
+        "color": [
+         1,
+         1,
+         1,
+         1
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "c",
+     "op": "transform",
+     "of": "b",
+     "matrix": [
+      1,
+      0,
+      0,
+      1,
+      200,
+      100
+     ]
+    }
+   ],
+   "root": "c",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      201,
+      110
+     ],
+     "rgba": [
+      4,
+      4,
+      4,
+      255
+     ]
+    },
+    {
+     "at": [
+      250,
+      110
+     ],
+     "rgba": [
+      129,
+      129,
+      129,
+      255
+     ]
+    },
+    {
+     "at": [
+      298,
+      110
+     ],
+     "rgba": [
+      251,
+      251,
+      251,
+      255
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "radial-gradient-with-alpha",
+   "steps": [
+    {
+     "id": "a",
+     "op": "circle",
+     "cx": 50,
+     "cy": 50,
+     "r": 40
+    },
+    {
+     "id": "b",
+     "op": "setFill",
+     "of": "a",
+     "fill": {
+      "kind": "radialGradient",
+      "cx": 50,
+      "cy": 50,
+      "r": 40,
+      "stops": [
+       {
+        "offset": 0,
+        "color": [
+         1,
+         0,
+         0,
+         1
+        ]
+       },
+       {
+        "offset": 1,
+        "color": [
+         1,
+         0,
+         0,
+         0
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "root": "b",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      50,
+      50
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      250
+     ]
+    },
+    {
+     "at": [
+      70,
+      50
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      124
+     ]
+    },
+    {
+     "at": [
+      95,
+      50
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "curves",
+   "steps": [
+    {
+     "id": "a",
+     "op": "path",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        100,
+        200
+       ]
+      },
+      {
+       "kind": "arc",
+       "rx": 50,
+       "ry": 50,
+       "rotation": 0,
+       "largeArc": false,
+       "sweep": true,
+       "to": [
+        200,
+        200
+       ]
+      },
+      {
+       "kind": "close"
+      },
+      {
+       "kind": "move",
+       "to": [
+        300,
+        100
+       ]
+      },
+      {
+       "kind": "quad",
+       "ctrl": [
+        350,
+        0
+       ],
+       "to": [
+        400,
+        100
+       ]
+      },
+      {
+       "kind": "close"
+      },
+      {
+       "kind": "move",
+       "to": [
+        300,
+        300
+       ]
+      },
+      {
+       "kind": "cubic",
+       "ctrl1": [
+        300,
+        250
+       ],
+       "ctrl2": [
+        400,
+        250
+       ],
+       "to": [
+        400,
+        300
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "op": "setFill",
+     "of": "a",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       1,
+       0,
+       1
+      ]
+     }
+    }
+   ],
+   "root": "b",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      150,
+      160
+     ],
+     "rgba": [
+      0,
+      255,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      150,
+      240
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      350,
+      70
+     ],
+     "rgba": [
+      0,
+      255,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      350,
+      30
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      350,
+      280
+     ],
+     "rgba": [
+      0,
+      255,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      350,
+      255
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "rotation",
+   "steps": [
+    {
+     "id": "a",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 40,
+     "height": 10
+    },
+    {
+     "id": "b",
+     "op": "setFill",
+     "of": "a",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    {
+     "id": "c",
+     "op": "transform",
+     "of": "b",
+     "matrix": [
+      0,
+      1,
+      -1,
+      0,
+      100,
+      100
+     ]
+    }
+   ],
+   "root": "c",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      95,
+      130
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      130,
+      105
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "group-style-inheritance",
+   "steps": [
+    {
+     "id": "a",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 20,
+     "height": 20
+    },
+    {
+     "id": "b0",
+     "op": "rect",
+     "x": 30,
+     "y": 0,
+     "width": 20,
+     "height": 20
+    },
+    {
+     "id": "b1",
+     "op": "setFill",
+     "of": "b0",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       0,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "id": "b",
+     "op": "setOpacity",
+     "of": "b1",
+     "opacity": 0.5
+    },
+    {
+     "id": "g",
+     "op": "group",
+     "of": [
+      "a",
+      "b"
+     ]
+    },
+    {
+     "id": "gf",
+     "op": "setFill",
+     "of": "g",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    {
+     "id": "go",
+     "op": "setOpacity",
+     "of": "gf",
+     "opacity": 0.5
+    },
+    {
+     "id": "gt",
+     "op": "transform",
+     "of": "go",
+     "matrix": [
+      1,
+      0,
+      0,
+      1,
+      10,
+      10
+     ]
+    }
+   ],
+   "root": "gt",
+   "nodes": 2,
+   "probes": [
+    {
+     "at": [
+      20,
+      20
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      128
+     ]
+    },
+    {
+     "at": [
+      50,
+      20
+     ],
+     "rgba": [
+      0,
+      0,
+      255,
+      64
+     ]
+    },
+    {
+     "at": [
+      35,
+      20
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "group-clip-follows-transform",
+   "steps": [
+    {
+     "id": "a0",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "a",
+     "op": "setFill",
+     "of": "a0",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    {
+     "id": "g",
+     "op": "group",
+     "of": [
+      "a"
+     ]
+    },
+    {
+     "id": "c0",
+     "op": "circle",
+     "cx": 0,
+     "cy": 0,
+     "r": 10
+    },
+    {
+     "id": "c",
+     "op": "transform",
+     "of": "c0",
+     "matrix": [
+      1,
+      0,
+      0,
+      1,
+      50,
+      50
+     ]
+    },
+    {
+     "id": "gc",
+     "op": "applyClip",
+     "of": "g",
+     "clip": "c"
+    },
+    {
+     "id": "gt",
+     "op": "transform",
+     "of": "gc",
+     "matrix": [
+      1,
+      0,
+      0,
+      1,
+      200,
+      0
+     ]
+    }
+   ],
+   "root": "gt",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      250,
+      50
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      205,
+      5
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      50,
+      50
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "nested-clips-intersect",
+   "steps": [
+    {
+     "id": "a0",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "a",
+     "op": "setFill",
+     "of": "a0",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    {
+     "id": "c1",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 60,
+     "height": 100
+    },
+    {
+     "id": "a1",
+     "op": "applyClip",
+     "of": "a",
+     "clip": "c1"
+    },
+    {
+     "id": "g",
+     "op": "group",
+     "of": [
+      "a1"
+     ]
+    },
+    {
+     "id": "c2",
+     "op": "rect",
+     "x": 40,
+     "y": 0,
+     "width": 60,
+     "height": 100
+    },
+    {
+     "id": "g2",
+     "op": "applyClip",
+     "of": "g",
+     "clip": "c2"
+    }
+   ],
+   "root": "g2",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      50,
+      50
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      20,
+      50
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      80,
+      50
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "disjoint-clips-hide",
+   "steps": [
+    {
+     "id": "a0",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "a",
+     "op": "setFill",
+     "of": "a0",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    {
+     "id": "c1",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 30,
+     "height": 100
+    },
+    {
+     "id": "a1",
+     "op": "applyClip",
+     "of": "a",
+     "clip": "c1"
+    },
+    {
+     "id": "c2",
+     "op": "rect",
+     "x": 60,
+     "y": 0,
+     "width": 40,
+     "height": 100
+    },
+    {
+     "id": "a2",
+     "op": "applyClip",
+     "of": "a1",
+     "clip": "c2"
+    }
+   ],
+   "root": "a2",
+   "nodes": 0,
+   "probes": [
+    {
+     "at": [
+      15,
+      50
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      80,
+      50
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "retained-group-keeps-descendants",
+   "steps": [
+    {
+     "id": "a0",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 20,
+     "height": 20
+    },
+    {
+     "id": "a",
+     "op": "setFill",
+     "of": "a0",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    },
+    {
+     "id": "g",
+     "op": "group",
+     "of": [
+      "a"
+     ]
+    },
+    {
+     "id": "h",
+     "op": "group",
+     "of": [
+      "g"
+     ]
+    },
+    {
+     "op": "retain",
+     "of": [
+      "h"
+     ]
+    }
+   ],
+   "root": "h",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      10,
+      10
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "boolean-honours-transforms",
+   "steps": [
+    {
+     "id": "a",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 40,
+     "height": 40
+    },
+    {
+     "id": "b",
+     "op": "transform",
+     "of": "a",
+     "matrix": [
+      1,
+      0,
+      0,
+      1,
+      20,
+      0
+     ]
+    },
+    {
+     "id": "d",
+     "op": "boolean",
+     "operation": "difference",
+     "of": [
+      "a",
+      "b"
+     ]
+    },
+    {
+     "id": "r",
+     "op": "setFill",
+     "of": "d",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    }
+   ],
+   "root": "r",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      10,
+      20
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      30,
+      20
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "boolean-of-group",
+   "steps": [
+    {
+     "id": "a",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 10,
+     "height": 10
+    },
+    {
+     "id": "b",
+     "op": "transform",
+     "of": "a",
+     "matrix": [
+      1,
+      0,
+      0,
+      1,
+      30,
+      0
+     ]
+    },
+    {
+     "id": "g",
+     "op": "group",
+     "of": [
+      "a",
+      "b"
+     ]
+    },
+    {
+     "id": "s",
+     "op": "rect",
+     "x": 0,
+     "y": 20,
+     "width": 10,
+     "height": 10
+    },
+    {
+     "id": "u",
+     "op": "boolean",
+     "operation": "union",
+     "of": [
+      "g",
+      "s"
+     ]
+    },
+    {
+     "id": "r",
+     "op": "setFill",
+     "of": "u",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    }
+   ],
+   "root": "r",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      5,
+      5
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      35,
+      5
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      5,
+      25
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      20,
+      5
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "boolean-of-curves",
+   "steps": [
+    {
+     "id": "c",
+     "op": "circle",
+     "cx": 50,
+     "cy": 50,
+     "r": 20
+    },
+    {
+     "id": "h",
+     "op": "rect",
+     "x": 50,
+     "y": 0,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "i",
+     "op": "boolean",
+     "operation": "intersection",
+     "of": [
+      "c",
+      "h"
+     ]
+    },
+    {
+     "id": "r",
+     "op": "setFill",
+     "of": "i",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    }
+   ],
+   "root": "r",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      60,
+      50
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      40,
+      50
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "negative-coordinates",
+   "steps": [
+    {
+     "id": "a",
+     "op": "circle",
+     "cx": -20,
+     "cy": -20,
+     "r": 10
+    },
+    {
+     "id": "b",
+     "op": "setFill",
+     "of": "a",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     }
+    }
+   ],
+   "root": "b",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      -20,
+      -20
+     ],
+     "rgba": [
+      255,
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      20,
+      20
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "svg": "",
+   "pdf": ""
+  },
+  {
+   "name": "text-with-gradient-and-clip",
+   "steps": [
+    {
+     "id": "a",
+     "op": "text",
+     "x": 10,
+     "y": 100,
+     "content": "Maß & <x>",
+     "size": 20,
+     "family": "Anta"
+    },
+    {
+     "id": "b",
+     "op": "setFill",
+     "of": "a",
+     "fill": {
+      "kind": "linearGradient",
+      "x1": 10,
+      "y1": 0,
+      "x2": 110,
+      "y2": 0,
+      "stops": [
+       {
+        "offset": 0,
+        "color": [
+         0,
+         0,
+         0,
+         1
+        ]
+       },
+       {
+        "offset": 1,
+        "color": [
+         1,
+         1,
+         1,
+         1
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "c",
+     "op": "rect",
+     "x": 0,
+     "y": 0,
+     "width": 500,
+     "height": 500
+    },
+    {
+     "id": "d",
+     "op": "applyClip",
+     "of": "b",
+     "clip": "c"
+    }
+   ],
+   "root": "d",
+   "nodes": 1,
+   "probes": [
+    {
+     "at": [
+      400,
+      400
+     ],
+     "rgba": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "text": "Maß & <x>",
+   "svg": "",
+   "pdf": ""
+  }
+ ]
+}

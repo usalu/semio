@@ -26,7 +26,8 @@ pub fn advertise_native_scene_resources(view: &mut semio_framework::ViewModel, w
         let Some(index) = removable else { return false };
         view.tree_windows.remove(index);
     }
-    view.tree_windows.push(semio_framework::TreeWindowRequest { body_key: body.to_owned(), node_key: WINDOW_RESOURCE_SCENE_SUPPORT_KEY.to_owned(), open: None, offset: 0, rows: 0 });
+    let offset = if kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d { ui_contract::window_resource::WINDOW_RESOURCE_CONTENT_SUPPORT_OFFSET } else { 0 };
+    view.tree_windows.push(semio_framework::TreeWindowRequest { body_key: body.to_owned(), node_key: WINDOW_RESOURCE_SCENE_SUPPORT_KEY.to_owned(), open: None, offset, rows: 0 });
     true
 }
 

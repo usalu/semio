@@ -14,12 +14,30 @@ import { GestureRecognizer, nodeGraphActions } from "@semio-tech/framework";
 import { useAppKeybindingsByActionId, useShellContextMenuFallback } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/surface-menu";
 import { nodeGraphViewportActionArgs, parseNodeGraphSessionViewport, resolveHostSnapshotWidgetInstanceId } from "../🧰️graph-core/🟦️.ts";
 import { useGraphSliderLanes } from "../🖼️dag-overlays/🟦️.tsx";
-import { observeFlowTask } from "../🔄️flow-session-sync/🟦️.ts";
+import { createGraphCameraDriver, createGraphWheelClassifier, graphWheelCamera, type GraphWheelSample, type GraphScreenPoint } from "../🎥️camera/🟦️.ts";
+import { issueFlowGestureStep, observeFlowTask, readFlowTask } from "../🔄️flow-session-sync/🟦️.ts";
+import { tidyFlowSelection } from "../🪟️view-tools/🟦️.ts";
+import type { FlowCoreAfterFlowPickAndSpotlight } from "../🎯️flow-pick-spotlight/🟦️.ts";
 import { createFlowCameraGesture } from "../🧷️flow-canvas-contract/🟦️.ts";
 import type { FlowCoreAfterFlowSurfaceState } from "../🧱️flow-surface-state/🟦️.ts";
 //#region 🔖️NodeGraphHost
 //#region 🔖️flow-graph-canvas-host
 //#region FlowGraphCanvasHost
+
+/** 🖼️ Asks for one image file and hands it on as a data URL; nothing happens when the picker is closed. */
+export function pickImage(picked: (dataUrl: string) => void): void {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.onchange = () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => picked(String(reader.result));
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
 
 export type FlowCoreAfterFlowDispatchAndGestures = FlowCoreAfterFlowSurfaceState & ReturnType<typeof useFlowDispatchAndGestures>;
 
@@ -45,9 +63,21 @@ export function useFlowDispatchAndGestures(core: FlowCoreAfterFlowSurfaceState) 
         if (host) core.openSpotlightAtClient(x, y, host);
         return;
       }
+      if (action === "replaceImage") {
+        pickImage((value) => dispatch("patchFlowWidgets", { widgetIds: [args?.id], field: "src", value }));
+        return;
+      }
+      if (action === "reorganize" && Array.isArray(args?.path)) {
+        const later = core as FlowCoreAfterFlowSurfaceState & FlowCoreAfterFlowPickAndSpotlight;
+        const session = later.sessionRef.current;
+        if (!session) return;
+        observeFlowTask(session, "setSelection", session.setSelection(JSON.stringify({ nodes: (scene.nodes ?? []).map((node) => node.id), edges: [], handles: [] })));
+        tidyFlowSelection(later);
+        return;
+      }
       dispatch(action, action === "openInstance" ? { ...args, instanceId: resolveHostSnapshotWidgetInstanceId(scene.hostSnapshotJson, widgetId) } : args);
     },
-    [dispatch, scene.hostSnapshotJson],
+    [dispatch, scene.hostSnapshotJson, scene.nodes],
   );
 
   /** 🤹 The gesture reasons holding this surface open right now. A surface can be under two at once
@@ -107,19 +137,53 @@ export function useFlowDispatchAndGestures(core: FlowCoreAfterFlowSurfaceState) 
   }, [dispatch]);
   publishCameraRef.current = publishCamera;
 
+  /** 🕹️ The one writer of the board camera from the browser side: wheel, pinch, keys and reveals are steps on it, so their movement is proportional and never races the session. */
+  const cameraDriver = useMemo(
+    () =>
+      createGraphCameraDriver({
+        read: async () => {
+          const session = sessionRef.current;
+          if (!session) throw new Error("flow session is gone");
+          return parseNodeGraphSessionViewport(await readFlowTask(session.viewport()));
+        },
+        write: (camera) => {
+          const session = sessionRef.current;
+          if (!session) return;
+          issueFlowGestureStep(session.setCamera(camera.x, camera.y, camera.zoom));
+          schedulerRef.current?.invalidate();
+        },
+      }),
+    [],
+  );
+  const zoomPinnedRef = useRef(false);
+  const pinZoomLevel = useCallback((pinned: boolean) => {
+    const session = sessionRef.current;
+    if (!session || zoomPinnedRef.current === pinned) return;
+    zoomPinnedRef.current = pinned;
+    issueFlowGestureStep(session.setWheelZoomActive(pinned));
+  }, []);
+  const endCameraGesture = useCallback(
+    (reason: string) => {
+      cameraDriver.reset();
+      pinZoomLevel(false);
+      endGesture(reason);
+    },
+    [cameraDriver, endGesture, pinZoomLevel],
+  );
+
   /** 🖱️ A wheel gesture has no release event, so its end is the absence of the next tick: every tick
    * restarts {@link FLOW_CAMERA_GESTURE_SETTLE_MS}, and the gesture settles once when they stop. */
   const wheelGesture = useMemo(
     () =>
       createFlowCameraGesture({
         begin: beginGesture,
-        end: endGesture,
+        end: endCameraGesture,
         invalidate: () => schedulerRef.current?.invalidate(),
         publish: () => publishCameraRef.current(),
         schedule: (run, delayMs) => setTimeout(run, delayMs),
         cancel: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
       }),
-    [beginGesture, endGesture],
+    [beginGesture, endCameraGesture],
   );
 
   useEffect(() => () => wheelGesture.dispose(), [wheelGesture]);
@@ -128,6 +192,20 @@ export function useFlowDispatchAndGestures(core: FlowCoreAfterFlowSurfaceState) 
     beginGesture("gesture");
   }, [beginGesture]);
 
+  const [wheelClassifier] = useState(() => createGraphWheelClassifier());
+  const applyWheel = useCallback(
+    (sample: GraphWheelSample, at: GraphScreenPoint) => {
+      const container = containerRef.current;
+      if (!sessionRef.current || !container) return;
+      const rect = container.getBoundingClientRect();
+      const kind = wheelClassifier(sample);
+      wheelGesture.tick();
+      if (kind !== "pan") pinZoomLevel(true);
+      cameraDriver.apply((camera) => graphWheelCamera(camera, { width: rect.width, height: rect.height }, at, sample, kind));
+    },
+    [cameraDriver, pinZoomLevel, wheelClassifier, wheelGesture],
+  );
+
   const { sliderLane } = useGraphSliderLanes(surfaceId, dispatchRef);
   const [gestureRecognizer] = useState(() => new GestureRecognizer());
   const pinchLogScaleRef = useRef(0);
@@ -135,7 +213,7 @@ export function useFlowDispatchAndGestures(core: FlowCoreAfterFlowSurfaceState) 
   return {
     dispatch, dispatchRef, flowMenuKeysByActionId, shellContextMenuFallback, buildFlowMenuDispatch, cameraPanRef,
     isGestureActive, deferredSceneRef, cameraOnlyGestureEndRef, applyDeferredSceneRef, endGesture, publishCameraRef,
-    wheelGesture, handleGesturePointerDown, sliderLane, gestureRecognizer, pinchLogScaleRef
+    wheelGesture, cameraDriver, applyWheel, handleGesturePointerDown, sliderLane, gestureRecognizer, pinchLogScaleRef
   };
 }
 //#endregion FlowGraphCanvasHost

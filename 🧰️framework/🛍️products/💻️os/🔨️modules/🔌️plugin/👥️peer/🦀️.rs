@@ -320,7 +320,7 @@ mod peer_root_retirement_laws {
                 text.push_str(actor.as_str().unwrap());
                 let mut surface = String::with_capacity(256);
                 surface.push_str("original surface");
-                root.insert(text, PeerPresence { color: Some(3), surface: Some(surface), interaction: Some(protocol::PresenceInteraction { app_id: "original-app".into(), domains: vec![protocol::PresenceDomain { domain: "original-domain".into(), granularity: "item".into(), selected: vec!["original-selected".into()], hovered: vec!["original-hovered".into()] }] }) }).unwrap();
+                root.insert(text, PeerPresence { label: None, color: Some(3), surface: Some(surface), interaction: Some(protocol::PresenceInteraction { app_id: "original-app".into(), domains: vec![protocol::PresenceDomain { domain: "original-domain".into(), granularity: "item".into(), selected: vec!["original-selected".into()], hovered: vec!["original-hovered".into()] }] }) }).unwrap();
             }
             std::sync::Arc::new(root)
         });
@@ -663,13 +663,13 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
                 let decoded = ::semio_framework_async::poll::resolve_ready(protocol::decode_presence_peer(raw.as_slice()));
                 match decoded {
                     Ok(peer) => {
-                        let protocol::PresencePeer { actor, presence_pack, color, surface, interaction, .. } = peer;
+                        let protocol::PresencePeer { actor, label, presence_pack, color, surface, interaction, .. } = peer;
                         let pack_actor = presence_pack.as_ref().map(|_| actor.clone());
                         if let Err(fault) = self
                             .candidate
                             .as_mut()
                             .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.peer-roster-candidate"), "peer roster candidate was already transferred"))?
-                            .insert(actor, PeerPresence { color, surface, interaction })
+                            .insert(actor, PeerPresence { color, surface, interaction, label })
                         {
                             return Ok(PeerRosterTurn::Failed(self.fail(fault)));
                         }

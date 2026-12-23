@@ -28,7 +28,7 @@ pub fn elements_of<'a>(snapshot: &ModelSnapshot, ids: &'a [String], selected: &'
 
 pub fn handle(payload: &SetProperty, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
-    let listed = semio_s_artifact_bim_model_coordination::editor::bim::commands::set_field::widened(snapshot, ctx, &ctx.named(&payload.ids));
+    let listed = semio_s_artifact_bim_model_coordination::editor::bim::commands::set_field::widened(snapshot, ctx, &ctx.named(&payload.ids)?);
     let ids = elements_of(snapshot, &listed, &ctx.selected);
     if ids.is_empty() {
         return Err(fault("bim.property.target-missing", "no element to describe among the targets"));

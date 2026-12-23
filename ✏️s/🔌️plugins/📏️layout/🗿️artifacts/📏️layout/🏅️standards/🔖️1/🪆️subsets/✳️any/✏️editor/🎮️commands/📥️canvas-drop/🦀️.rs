@@ -1,6 +1,6 @@
 //! 🖱️ 🖱️ Layout play app commands command — `canvas-drop`.
 
-use crate::{add_frame, add_page};
+use crate::{add_frame, add_page, cards};
 use crate::config::LayoutConfig;
 use crate::config::LayoutConfigMutation;
 use crate::modes::edit::windows::blueprint::config::{current, LayoutWindowConfig};
@@ -56,8 +56,41 @@ fn native_artifact_kind(kind: &str) -> Option<&'static str> {
     crate::native_artifact_kind(kind)
 }
 
-fn place_image(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>, x: f64, y: f64) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
-    use semio_plugin::{FaultCode, FaultOrigin};
+/// 📎️ The drop kind of a plain file: its `artifact_ref` is the file name and its `proxy_data_url` the content.
+pub const FILE_DROP_KIND: &str = "file";
+
+const IMAGE_SIZE: [f64; 2] = [200.0, 120.0];
+
+/// 📏️ The gap between files that arrive together.
+const DROP_GAP: f64 = 16.0;
+
+/// 🧮️ The first spot at or after `(x, y)`, in reading order, where a `width` by `height` frame covers no linked frame of `page`.
+fn free_spot(page: &semio_s_artifact_layout_layout_model::Page, mut x: f64, mut y: f64, [width, height]: [f64; 2]) -> (f64, f64) {
+    let linked = || page.frames.iter().filter(|frame| frame.link_id().is_some()).map(semio_s_artifact_layout_layout_model::Frame::bounds);
+    while let Some(taken) = linked().find(|taken| x < taken.x + taken.width && taken.x < x + width && y < taken.y + taken.height && taken.y < y + height) {
+        x = taken.x + taken.width + DROP_GAP;
+        if x + width > page.width {
+            x = DROP_GAP;
+            y = taken.y + taken.height + DROP_GAP;
+        }
+    }
+    (x, y)
+}
+
+fn source_missing() -> Fault {
+    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("layout.catalogue.source-missing"), "The source link is unavailable in this Layout document.")
+}
+
+/// 🃏️ The card that reads the file a drop carries.
+fn dropped_card(payload: &CanvasDrop) -> Option<&'static cards::CardEntry> {
+    let name = if payload.kind == FILE_DROP_KIND { payload.artifact_ref.as_str() } else { "" };
+    if payload.source_link_id.is_some() {
+        return None;
+    }
+    cards::for_media(cards::data_url_mime(&payload.proxy_data_url), name)
+}
+
+fn place_linked(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>, x: f64, y: f64) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
     use semio_s_artifact_layout_layout_mutations_frames::create_frame::CreateFrame;
     use semio_s_artifact_layout_layout_mutations_content::create_link::CreateLink;
     use semio_s_artifact_layout_layout_model::{Frame, ImageLink, LayoutBounds};
@@ -69,23 +102,29 @@ fn place_image(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg
     let mut artifact_mutations = Vec::new();
     let link_id = match (&payload.source_document_id, &payload.source_link_id) {
         (None, None) => {
-            let artifact_kind = native_artifact_kind(&payload.kind).expect("a native placement");
+            let file = payload.kind == FILE_DROP_KIND;
+            let artifact_kind = native_artifact_kind(&payload.kind).unwrap_or_default();
+            if payload.artifact_ref.is_empty() && payload.proxy_data_url.is_empty() {
+                return Err(source_missing());
+            }
+            if file && dropped_card(payload).is_none() && !cards::data_url_mime(&payload.proxy_data_url).starts_with("image/") {
+                return Err(crate::faults::MEDIA_UNSUPPORTED.fault());
+            }
             let link_id = operation.entity_id("link", "canvas-drop-link")?;
-            let linked = !payload.artifact_ref.is_empty() || !payload.proxy_data_url.is_empty();
             artifact_mutations.push(LayoutMutation::CreateLink(CreateLink {
                 index: None,
                 link: ImageLink {
                     id: link_id.clone(),
-                    path: String::new(),
+                    path: if file { payload.artifact_ref.clone() } else { String::new() },
                     hash: String::new(),
                     width: 0,
                     height: 0,
                     dpi: 72,
                     color_profile: None,
-                    state: Some(if linked { "ready" } else { "missing" }.into()),
+                    state: Some("ready".into()),
                     proxy_data_url: (!payload.proxy_data_url.is_empty()).then(|| payload.proxy_data_url.clone()),
                     artifact_kind: artifact_kind.into(),
-                    artifact_ref: payload.artifact_ref.clone(),
+                    artifact_ref: if file { String::new() } else { payload.artifact_ref.clone() },
                 },
             }));
             link_id
@@ -94,17 +133,13 @@ fn place_image(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg
             if payload.kind == "image" && document_id == source_document_id.as_str()
                 && payload.artifact_ref.is_empty() && payload.proxy_data_url.is_empty()
                 && doc.snapshot.links.iter().any(|link| &link.id == link_id) => link_id.clone(),
-        _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("layout.catalogue.source-missing"), "The source link is unavailable in this Layout document.")),
+        _ => return Err(source_missing()),
     };
     let frame_id = operation.entity_id("frame", "canvas-drop-frame")?;
     let layer_id = crate::canvas::owning_layer(page, &mut artifact_mutations).ok_or_else(|| crate::faults::LAYER_LOCKED.fault())?;
-    let frame = Frame::Image {
-        id: frame_id.clone(),
-        layer_id: layer_id.clone(),
-        bounds: LayoutBounds { x, y, width: 200.0, height: 120.0, rotation: 0.0 },
-        locked: None,
-        visible: None,
-        link_id,
+    let frame = match dropped_card(payload) {
+        Some(card) => cards::frame(card, frame_id.clone(), layer_id.clone(), x, y, Some(link_id)),
+        None => Frame::Image { id: frame_id.clone(), layer_id: layer_id.clone(), bounds: LayoutBounds { x, y, width: IMAGE_SIZE[0], height: IMAGE_SIZE[1], rotation: 0.0 }, locked: None, visible: None, link_id },
     };
     artifact_mutations.push(LayoutMutation::CreateFrame(CreateFrame {
         page_id: page.id.clone(), frame, index: Some(page.frames.len()), layer_id: Some(layer_id),
@@ -114,6 +149,16 @@ fn place_image(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg
         effects: vec![crate::layout_select_effect(std::slice::from_ref(&frame_id), "replace")],
         ..Default::default()
     })
+}
+
+/// 📂️ Places the card that reads a dropped file, centred on `at` in page coordinates, else on the page, beside the files it would cover.
+pub fn place_file(name: &str, data_url: &str, at: Option<(f64, f64)>, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>) -> Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault> {
+    let Some(page) = crate::canvas::page_or_first(doc.snapshot, &current(cfg).active_page_id) else { return Ok(Emit::default()) };
+    let payload = CanvasDrop { surface_id: None, kind: FILE_DROP_KIND.into(), x: 0.0, y: 0.0, width: 1.0, height: 1.0, artifact_ref: name.into(), proxy_data_url: data_url.into(), source_document_id: None, source_link_id: None };
+    let [width, height] = dropped_card(&payload).map_or(IMAGE_SIZE, |card| card.descriptor.default_size);
+    let (x, y) = at.unwrap_or((page.width / 2.0, page.height / 2.0));
+    let (x, y) = free_spot(page, x - width / 2.0, y - height / 2.0, [width, height]);
+    place_linked(&payload, doc, cfg, x, y)
 }
 
 /// 📄️ The page the dropping window shows, which the delegated add commands are addressed to.
@@ -129,8 +174,8 @@ pub fn handle(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg:
         return Ok(Emit::default());
     }
     let (wx, wy) = screen_to_world_for_surface(&current(cfg), payload.x, payload.y, payload.width, payload.height);
-    if payload.source_link_id.is_some() || payload.source_document_id.is_some() || native_artifact_kind(&payload.kind).is_some() {
-        place_image(payload, doc, cfg, wx, wy)
+    if payload.source_link_id.is_some() || payload.source_document_id.is_some() || payload.kind == FILE_DROP_KIND || native_artifact_kind(&payload.kind).is_some() {
+        place_linked(payload, doc, cfg, wx, wy)
     } else if payload.kind == "page" {
         add_page::handle(&add_page::AddPage { after_page_id: window_page_id(doc, cfg) }, doc, cfg)
     } else {

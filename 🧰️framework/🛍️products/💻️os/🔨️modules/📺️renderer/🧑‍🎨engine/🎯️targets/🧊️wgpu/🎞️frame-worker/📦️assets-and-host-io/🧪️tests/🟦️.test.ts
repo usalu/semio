@@ -15,7 +15,7 @@ test("worker accepts only public mesh identities or their exact authored deliver
   const found=db.query("select delivery from mesh where public=?1 or delivery=?1").all(row.url) as {delivery:string}[];
   const expected=row.url.startsWith("/mesh/")?found.length===1?found[0]!.delivery:null:row.url;
   expect(expected,row.id).toBe(row.output);
-  if(row.valid)expect(meshWorkerTransportUrlV1(row.url,MESH_DELIVERY_CATALOG),row.id).toBe(row.output);
+  if(row.valid)expect<string|null>(meshWorkerTransportUrlV1(row.url,MESH_DELIVERY_CATALOG),row.id).toBe(row.output);
   else expect(()=>meshWorkerTransportUrlV1(row.url,MESH_DELIVERY_CATALOG),row.id).toThrow();
  }
  for(const row of MESH_DELIVERY_CATALOG){const delivered=meshWorkerTransportUrlV1(row.url,MESH_DELIVERY_CATALOG);expect(meshWorkerTransportUrlV1(delivered,MESH_DELIVERY_CATALOG),row.url).toBe(delivered);}

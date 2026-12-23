@@ -1,0 +1,22 @@
+{
+  "items": [
+    { "id": "red", "type": "path", "fill": { "kind": "solid", "color": [1, 0, 0, 1] }, "stroke": { "color": [0, 0, 0, 1], "width": 2 } },
+    { "id": "almost-red", "type": "shape", "fill": { "kind": "solid", "color": [0.999, 0, 0, 1] }, "stroke": { "color": [0, 0, 0, 1], "width": 4 } },
+    { "id": "blue", "type": "path", "fill": { "kind": "solid", "color": [0, 0, 1, 1] }, "stroke": { "color": [1, 1, 1, 1], "width": 2 } },
+    { "id": "ramp", "type": "shape", "fill": { "kind": "linearGradient", "stops": [{ "offset": 0, "color": [1, 0, 0, 1] }, { "offset": 1, "color": [0, 0, 1, 1] }] }, "stroke": null },
+    { "id": "ramp-too", "type": "text", "fill": { "kind": "linearGradient", "stops": [{ "offset": 0, "color": [1, 0, 0, 1] }, { "offset": 1, "color": [0, 0, 1, 1] }] }, "stroke": null },
+    { "id": "round-ramp", "type": "shape", "fill": { "kind": "radialGradient", "stops": [{ "offset": 0, "color": [1, 0, 0, 1] }, { "offset": 1, "color": [0, 0, 1, 1] }] }, "stroke": null },
+    { "id": "bare", "type": "path", "fill": null, "stroke": null }
+  ],
+  "cases": [
+    { "selected": ["red"], "criterion": "fill", "expected": ["red", "almost-red"] },
+    { "selected": ["ramp"], "criterion": "fill", "expected": ["ramp", "ramp-too"] },
+    { "selected": ["bare"], "criterion": "fill", "expected": ["bare"] },
+    { "selected": ["red"], "criterion": "stroke", "expected": ["red", "almost-red"] },
+    { "selected": ["red"], "criterion": "strokeWidth", "expected": ["red", "blue"] },
+    { "selected": ["red"], "criterion": "type", "expected": ["red", "blue", "bare"] },
+    { "selected": ["red"], "criterion": "appearance", "expected": ["red"] },
+    { "selected": ["red", "blue"], "criterion": "fill", "expected": ["red", "almost-red", "blue"] },
+    { "selected": [], "criterion": "fill", "expected": [] }
+  ]
+}

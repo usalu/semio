@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/set-group/schema.json",
+  "title": "SetGroup",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id"
+  ],
+  "x-semio-inverse-rows": {
+    "bounded": 8191
+  },
+  "properties": {
+    "mutation": {
+      "const": "setGroup"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Group",
+          "de": "Gruppe"
+        },
+        "group": "target",
+        "order": 10,
+        "ref": {
+          "kind": "group"
+        }
+      }
+    },
+    "name": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Name",
+          "de": "Name"
+        },
+        "group": "identity",
+        "order": 20
+      }
+    },
+    "add": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Added members",
+          "de": "Neue Mitglieder"
+        },
+        "group": "value",
+        "order": 30
+      }
+    },
+    "remove": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Removed members",
+          "de": "Entfernte Mitglieder"
+        },
+        "group": "value",
+        "order": 40
+      }
+    }
+  }
+}

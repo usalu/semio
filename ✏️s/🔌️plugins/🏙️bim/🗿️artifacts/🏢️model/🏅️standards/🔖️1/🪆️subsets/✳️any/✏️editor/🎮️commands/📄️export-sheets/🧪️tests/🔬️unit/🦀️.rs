@@ -26,12 +26,13 @@ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema:
 #[allow(unused_imports)]
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, Effect, EditorApp, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Effect, EditorApp, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 #[allow(unused_imports)]
 use value_derive::{FromValue, ToValue};
 use semio_s_artifact_bim_model_bim::editor::bim::commands::export_sheets::{SheetsJob, Advance, ExportSheets, labels_of};
 use semio_s_artifact_bim_model_sheets::standards::v1::subsets::any::io::export::sheets::testkit::{house_with_sheets, inferred};
-use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::io::import::decode_pdf;
+use semio_s_artifact_stdio_pdf_mut_family_11::standards::v1_7::subsets::base::io::import::decode_pdf;
 
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::empty_instance;
 

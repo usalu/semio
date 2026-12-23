@@ -1,0 +1,150 @@
+{
+  "width": 8,
+  "height": 8,
+  "cases": [
+    {
+      "name": "move",
+      "region": {
+        "x": 1,
+        "y": 1,
+        "width": 3,
+        "height": 2
+      },
+      "filter": "bilinear",
+      "controls": {
+        "pivotX": 0,
+        "pivotY": 0,
+        "translateX": 3,
+        "translateY": 4,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotationDegrees": 0,
+        "skewXDegrees": 0,
+        "skewYDegrees": 0,
+        "flipHorizontal": false,
+        "flipVertical": false,
+        "constrainProportions": false
+      }
+    },
+    {
+      "name": "move past the edge",
+      "region": {
+        "x": 4,
+        "y": 4,
+        "width": 4,
+        "height": 4
+      },
+      "filter": "nearest",
+      "controls": {
+        "pivotX": 0,
+        "pivotY": 0,
+        "translateX": 3,
+        "translateY": -6,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotationDegrees": 0,
+        "skewXDegrees": 0,
+        "skewYDegrees": 0,
+        "flipHorizontal": false,
+        "flipVertical": false,
+        "constrainProportions": false
+      }
+    },
+    {
+      "name": "flip horizontal",
+      "region": {
+        "x": 1,
+        "y": 2,
+        "width": 4,
+        "height": 3
+      },
+      "filter": "nearest",
+      "controls": {
+        "pivotX": 3,
+        "pivotY": 3.5,
+        "translateX": 0,
+        "translateY": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotationDegrees": 0,
+        "skewXDegrees": 0,
+        "skewYDegrees": 0,
+        "flipHorizontal": true,
+        "flipVertical": false,
+        "constrainProportions": false
+      }
+    },
+    {
+      "name": "flip vertical",
+      "region": {
+        "x": 2,
+        "y": 1,
+        "width": 3,
+        "height": 4
+      },
+      "filter": "nearest",
+      "controls": {
+        "pivotX": 3.5,
+        "pivotY": 3,
+        "translateX": 0,
+        "translateY": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotationDegrees": 0,
+        "skewXDegrees": 0,
+        "skewYDegrees": 0,
+        "flipHorizontal": false,
+        "flipVertical": true,
+        "constrainProportions": false
+      }
+    },
+    {
+      "name": "quarter turn",
+      "region": {
+        "x": 2,
+        "y": 2,
+        "width": 4,
+        "height": 4
+      },
+      "filter": "nearest",
+      "controls": {
+        "pivotX": 4,
+        "pivotY": 4,
+        "translateX": 0,
+        "translateY": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotationDegrees": 90,
+        "skewXDegrees": 0,
+        "skewYDegrees": 0,
+        "flipHorizontal": false,
+        "flipVertical": false,
+        "constrainProportions": false
+      }
+    },
+    {
+      "name": "double",
+      "region": {
+        "x": 1,
+        "y": 1,
+        "width": 2,
+        "height": 2
+      },
+      "filter": "nearest",
+      "controls": {
+        "pivotX": 1,
+        "pivotY": 1,
+        "translateX": 0,
+        "translateY": 0,
+        "scaleX": 2,
+        "scaleY": 2,
+        "rotationDegrees": 0,
+        "skewXDegrees": 0,
+        "skewYDegrees": 0,
+        "flipHorizontal": false,
+        "flipVertical": false,
+        "constrainProportions": false
+      }
+    }
+  ]
+}

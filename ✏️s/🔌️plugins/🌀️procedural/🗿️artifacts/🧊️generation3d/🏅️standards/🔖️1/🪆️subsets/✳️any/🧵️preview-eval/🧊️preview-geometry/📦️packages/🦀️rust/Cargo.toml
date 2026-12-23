@@ -4,7 +4,7 @@ name = "semio-s-artifact-procedural-3d-preview-geometry"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Procedural generation3d preview channel geometry and projection"
+description = "Procedural generation3d graph addresses, hover groups and mark targets over the shared flow preview geometry"
 
 [package.metadata.semio]
 role = "library"
@@ -17,8 +17,7 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-plugin = { workspace = true }
-semio-os-flow = { workspace = true }
+semio-os-flow-preview = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/📦️packages/🦀️rust" }
 semio-framework-artifact-flow-flow = { workspace = true }
 semio-s-artifact-procedural-3d-model = { workspace = true }
 semio-framework-pack-json = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
-semio-ui-declaration = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }

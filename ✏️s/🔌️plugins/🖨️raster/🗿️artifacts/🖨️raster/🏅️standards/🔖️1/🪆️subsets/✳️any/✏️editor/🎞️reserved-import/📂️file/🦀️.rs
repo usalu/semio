@@ -65,7 +65,7 @@ impl ArtifactOwnedToolJobFactory for RasterPngFileJobFactory {
     type Owner = App;
     const TOOL_IDS: &'static [&'static str] = &[TOOL];
     const DOCUMENT_SCHEMA: &'static str = semio_s_artifact_raster_raster_model::RASTER_DOCUMENT_SCHEMA;
-    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: TOOL, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Child] }];
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: TOOL, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Interaction] }];
 }
 
 pub(crate) fn build(request: &mut Option<ArtifactOwnedToolJobRequest<App>>, output: &mut Option<semio_plugin::ErasedToolJob>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
@@ -73,6 +73,14 @@ pub(crate) fn build(request: &mut Option<ArtifactOwnedToolJobRequest<App>>, outp
         return Err(import_invalid().into());
     }
     semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RAW_BYTES, WORK_ITEMS, false, |_| RasterPngFileWork::default())
+}
+
+/// 🎯️ The layer an import creates, which its emission selects.
+fn imported_layer_id(mutations: Option<&[RasterMutation]>) -> Option<&str> {
+    mutations?.iter().find_map(|mutation| match mutation {
+        RasterMutation::CreateLayer(create) => Some(semio_s_artifact_raster_raster_model::layer_node_id(&create.layer)),
+        _ => None,
+    })
 }
 
 #[derive(Default)]
@@ -105,11 +113,21 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
             return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" });
         }
         let bytes = size_of::<Option<Vec<RasterMutation>>>() + size_of::<Emit<RasterMutation, RasterConfigMutation>>();
+        let layer = imported_layer_id(self.import.mutations.as_deref()).ok_or_else(import_invalid)?;
+        let properties = self.import.png.properties.ok_or_else(import_invalid)?;
+        let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
+        let notice = base64_ingress::image_storage::admit_new_image(input.snapshot, properties.width, properties.height, locale)?;
+        let notice_bytes = notice.as_ref().map_or(0, |message| message.capacity() + size_of::<semio_framework::kernel::Effect>());
+        let selection_bytes = notice_bytes + size_of::<semio_plugin::InteractionWrite>() + size_of::<protocol::InteractionTarget>() + crate::RASTER_INTERACTION_DOMAIN.len() + crate::RASTER_INTERACTION_GRANULARITY.len() + layer.len();
         let mut emit = None;
-        admit_original_construction_settled(cx, &mut self.import.construction, &mut emit, OriginalConstructionDemand { items: 1, copy_bytes: bytes, capacity_bytes: 0, release_bytes: 0, depth: 1 }, 1, |_, _| {
-            let result = self.import.mutations.take().ok_or_else(import_invalid).map(|artifact_mutations| {
-                let emit = Emit { artifact_mutations, ui_scope: semio_framework::kernel::UiDirtyScope::Full, ..Default::default() };
-                (emit, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })
+        admit_original_construction_settled(cx, &mut self.import.construction, &mut emit, OriginalConstructionDemand { items: 1, copy_bytes: bytes, capacity_bytes: selection_bytes, release_bytes: 0, depth: 1 }, 1, |_, actual| {
+            let taken = self.import.mutations.take();
+            let result = taken.ok_or_else(import_invalid).map(|artifact_mutations| {
+                let interaction_writes = imported_layer_id(Some(&artifact_mutations)).map(|layer| semio_plugin::InteractionWrite::replace(crate::RASTER_INTERACTION_DOMAIN, crate::RASTER_INTERACTION_GRANULARITY, Some(layer.to_owned()))).into_iter().collect();
+                let effects = notice.map(|message| semio_framework::kernel::Effect::Notify { message }).into_iter().collect();
+                *actual = Some(selection_bytes);
+                let emit = Emit { artifact_mutations, interaction_writes, effects, ui_scope: semio_framework::kernel::UiDirtyScope::Full, ..Default::default() };
+                (emit, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: selection_bytes, ..Default::default() })
             });
             RetainedWorkOutcome { result, work: 1 }
         })?;

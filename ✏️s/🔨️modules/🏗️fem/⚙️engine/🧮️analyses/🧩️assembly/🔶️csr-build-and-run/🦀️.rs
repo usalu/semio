@@ -398,7 +398,7 @@ fn gravity_pattern(node_count: usize, dofs: &[Dof], gravity: [f64; 3]) -> VecD {
 }
 
 /// 🌬️ Assembles one load case's RHS in ORIGINAL (old) DOF-index space — nodal loads, member-UDL
-/// equivalent loads, and (if `self_weight`) `element.mass() · gravity_pattern` self-weight loads.
+/// equivalent loads, thermal loads and (if `self_weight`) `element.mass() · gravity_pattern` self-weight loads.
 pub fn case_rhs_old(model: &AnalysisModel, dof_map: &DofMap, case: &LoadCase, gravity: [f64; 3]) -> VecD {
     let ndof = dof_map.len();
     let mut f = VecD::zeros(ndof);
@@ -412,6 +412,14 @@ pub fn case_rhs_old(model: &AnalysisModel, dof_map: &DofMap, case: &LoadCase, gr
 
         if let Some((_, udl)) = case.member_loads.iter().find(|(id, _)| id.as_str() == element.id()) {
             if let Some(fe) = element.equivalent_nodal_loads(&ctx, udl) {
+                for (local_row, &global_row) in indices.iter().enumerate() {
+                    f.add_at(global_row, fe.get(local_row));
+                }
+            }
+        }
+
+        for thermal in case.thermal.iter().filter(|thermal| thermal.element_id == element.id()) {
+            if let Some(fe) = element.thermal_nodal_loads(&ctx, thermal.strain) {
                 for (local_row, &global_row) in indices.iter().enumerate() {
                     f.add_at(global_row, fe.get(local_row));
                 }

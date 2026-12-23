@@ -10,6 +10,7 @@ pub fn create_flow_app() -> AppDefinition {
     Editor::builder(crate::FLOW_DIALECT)
         .command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("flowEvalTick", LocalizedLabel::native("Evaluate Flow Tick", "Flow-Auswertungsschritt"), "runtime", ActionKind::View) })
         .command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("flowEvalResolve", LocalizedLabel::native("Resolve Flow Evaluation", "Flow-Auswertung auflösen"), "runtime", ActionKind::View) })
+        .command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("flowTessellateResolve", LocalizedLabel::native("Receive Preview Geometry", "Vorschaugeometrie empfangen"), "runtime", ActionKind::View) })
         .command(CommandDefinition {
             in_palette: false,
             ..CommandDefinition::bounded_catalog("setContributions", LocalizedLabel::native("Set Contributions", "Beiträge festlegen"), "host", ActionKind::View).with_args([
@@ -26,6 +27,7 @@ pub fn create_flow_app() -> AppDefinition {
         .default_mode_id(edit::FLOW_PLAY_MODE_EDIT)
         .window_kind_def(main::definition())
         .window_kind_def(compiled::definition())
+        .window_kind_def(shape_preview::definition())
         .window_kind_def(generations::definition())
         .window_kind_def(form::definition())
         .window_kind_def(preview::definition())
@@ -48,9 +50,14 @@ pub fn create_flow_app() -> AppDefinition {
         .mutation_command("renameFlowWidget", LocalizedLabel::native("Rename Widget", "Widget umbenennen"), "document")
         .mutation("nodeGraphEdit", LocalizedLabel::native("Node Graph Edit", "Knotengraph bearbeiten"))
         .mutation("spotlightCommit", LocalizedLabel::native("Spotlight Commit", "Spotlight bestätigen"))
-        .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("runExtensionAction", LocalizedLabel::native("Run Extension Action", "Erweiterungsaktion ausführen"), ActionKind::Mutation) })
+        .action_with(flow_internal_action("flowArtifactSync", LocalizedLabel::native("Apply Artifact Changes", "Artefaktänderungen anwenden"), ActionKind::Mutation))
+        .action_with(flow_internal_action("flowArtifactAnswer", LocalizedLabel::native("Record Artifact Answer", "Artefaktantwort festhalten"), ActionKind::Mutation))
+        .action_with(flow_internal_action("flowRunOutput", LocalizedLabel::native("Run Output", "Ausgabe ausführen"), ActionKind::View))
+        .action_with(flow_internal_action("flowArtifactChoose", LocalizedLabel::native("Choose Artifact", "Artefakt wählen"), ActionKind::Mutation))
+        .action_with(flow_internal_action("flowArtifactRelease", LocalizedLabel::native("Release Created Artifacts", "Erzeugte Artefakte freigeben"), ActionKind::Mutation))
         .mutation_command("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"), "document")
         .action_with(ActionDefinition::new("evaluate", LocalizedLabel::native("Evaluate", "Auswerten"), ActionKind::View, "hash"))
+        .action_with(ActionDefinition::new("flowEvalCancel", LocalizedLabel::native("Cancel evaluation", "Auswertung abbrechen"), ActionKind::View, "square"))
         .action_with(ActionDefinition::bounded_catalog("focusSelection", LocalizedLabel::native("Zoom to Selection", "Auf Auswahl zoomen"), ActionKind::View).with_category("view"))
         .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Node Graph Viewport", "Knotengraph-Ansicht"), ActionKind::View, "camera") })
         .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("setLodMode", LocalizedLabel::native("Set LOD Mode", "LOD-Modus festlegen"), ActionKind::View, "layers") })
@@ -60,15 +67,31 @@ pub fn create_flow_app() -> AppDefinition {
         .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("setGridFactor", LocalizedLabel::native("Set Grid Factor", "Rasterfaktor festlegen"), ActionKind::View, "grid-3x3") })
         .action_with(flow_internal_action("contextMenuAt", LocalizedLabel::native("Context Menu At", "Kontextmenü an Position"), ActionKind::View))
         .action_with(flow_internal_action("setPreviewOff", LocalizedLabel::native("Set Preview Off", "Vorschau deaktivieren"), ActionKind::View).with_category("view"))
+        .action_with(flow_internal_action("setPreviewMesh", LocalizedLabel::native("Set Preview Display", "Vorschaudarstellung festlegen"), ActionKind::View).with_category("view"))
         .action_with(flow_internal_action("openSpotlight", LocalizedLabel::native("Open Spotlight", "Spotlight öffnen"), ActionKind::View).with_category("create"))
         .action_with(flow_internal_action("replaceImage", LocalizedLabel::native("Replace Image", "Bild ersetzen"), ActionKind::View).with_category("actions"))
         .action_with(flow_internal_action("setCatalogueSections", LocalizedLabel::native("Set Catalogue Sections", "Katalogabschnitte festlegen"), ActionKind::View))
-        .action_with(flow_internal_action("toggleExtension", LocalizedLabel::native("Toggle Extension", "Erweiterung umschalten"), ActionKind::View))
+        .action_with(flow_internal_action("setClusterView", LocalizedLabel::native("Set Cluster View", "Clusteransicht festlegen"), ActionKind::View))
         .action_args("addWidget", vec![ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
             ActionArgOption::new("inputSlider", LocalizedLabel::native("Slider", "Schieberegler")),
             ActionArgOption::new("inputNote", LocalizedLabel::native("Note", "Notiz")),
+            ActionArgOption::new("inputImage", LocalizedLabel::native("Image", "Bild")),
+            ActionArgOption::new("variable", LocalizedLabel::native("Variable", "Variable")),
+            ActionArgOption::new("outputPreview", LocalizedLabel::native("Preview", "Vorschau")),
+            ActionArgOption::new("outputAction", LocalizedLabel::native("Action", "Aktion")),
+            ActionArgOption::new("outputExport", LocalizedLabel::native("Export", "Export")),
+            ActionArgOption::new("input", LocalizedLabel::native("Contract Input", "Vertragseingang")),
+            ActionArgOption::new("output", LocalizedLabel::native("Contract Output", "Vertragsausgang")),
+            ActionArgOption::new("artifact.read", LocalizedLabel::native("Read Artifact", "Artefakt lesen")),
+            ActionArgOption::new("artifact.create", LocalizedLabel::native("Create Artifact", "Artefakt erstellen")),
+            ActionArgOption::new("artifact.update", LocalizedLabel::native("Update Artifact", "Artefakt ändern")),
+            ActionArgOption::new("neuron", LocalizedLabel::native("Operator", "Operator")),
         ])
-        .default_value(&"inputSlider")])
+        .default_value(&"inputSlider"),
+            ActionArgDef::text("neuronKind", LocalizedLabel::native("Operator Kind", "Operatorart")),
+            ActionArgDef::select("action", LocalizedLabel::native("Action", "Aktion"), flow::artifact_nodes::outputs::catalogue().actions.iter().map(|action| ActionArgOption::new(action.id.as_str(), LocalizedLabel::native(&action.label.en, &action.label.de))).collect()),
+            ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), flow::artifact_nodes::outputs::catalogue().formats.iter().map(|format| ActionArgOption::new(format.id.as_str(), LocalizedLabel::native(&format.label.en, &format.label.de))).collect()),
+        ])
         .command_args("removeWidget", vec![ActionArgDef::text("widgetId", LocalizedLabel::native("Widget Id", "Widget-ID"))])
         .command_args("duplicateWidget", vec![ActionArgDef::text("widgetId", LocalizedLabel::native("Widget Id", "Widget-ID"))])
         .command_args("disconnect", vec![ActionArgDef::text("synapseId", LocalizedLabel::native("Synapse Id", "Synapsen-ID"))])
@@ -85,7 +108,7 @@ pub fn create_flow_app() -> AppDefinition {
         .command_args("patchFlowWidgets",
             vec![
                 ActionArgDef::text_list("widgetIds", LocalizedLabel::native("Widget Ids", "Widget-IDs")),
-                ActionArgDef::select("field", LocalizedLabel::native("Field", "Feld"), vec![ActionArgOption::new("value", LocalizedLabel::native("Slider Value", "Reglerwert")), ActionArgOption::new("text", LocalizedLabel::native("Note Text", "Notiztext"))]),
+                ActionArgDef::select("field", LocalizedLabel::native("Field", "Feld"), vec![ActionArgOption::new("value", LocalizedLabel::native("Slider Value", "Reglerwert")), ActionArgOption::new("label", LocalizedLabel::native("Label", "Beschriftung")), ActionArgOption::new("min", LocalizedLabel::native("Minimum", "Minimum")), ActionArgOption::new("max", LocalizedLabel::native("Maximum", "Maximum")), ActionArgOption::new("step", LocalizedLabel::native("Step", "Schrittweite")), ActionArgOption::new("text", LocalizedLabel::native("Note Text", "Notiztext")), ActionArgOption::new("src", LocalizedLabel::native("Image Source", "Bildquelle")), ActionArgOption::new("name", LocalizedLabel::native("Variable Name", "Variablenname")), ActionArgOption::new("schema", LocalizedLabel::native("Variable Schema", "Variablenschema")), ActionArgOption::new("format", LocalizedLabel::native("Export Format", "Exportformat")), ActionArgOption::new("action", LocalizedLabel::native("Action", "Aktion")), ActionArgOption::new("mode", LocalizedLabel::native("Function Mode (once, each, filter, fold, repeat)", "Funktionsmodus (once, each, filter, fold, repeat)")), ActionArgOption::new("maximum", LocalizedLabel::native("Maximum Rounds", "Höchstzahl der Runden"))]),
                 ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")),
             ],
         )
@@ -103,10 +126,15 @@ pub fn create_flow_app() -> AppDefinition {
         .action_interactive_job("renameFlowWidget", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("nodeGraphEdit", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("spotlightCommit", semio_plugin::InteractiveJobClassification::Migrated)
-        .action_interactive_job("runExtensionAction", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("setActiveExample", semio_plugin::InteractiveJobClassification::Migrated)
         .action_destructive("setActiveExample")
+        .action_interactive_job("flowArtifactSync", semio_plugin::InteractiveJobClassification::Migrated)
+        .action_interactive_job("flowArtifactAnswer", semio_plugin::InteractiveJobClassification::Migrated)
+        .action_interactive_job("flowRunOutput", semio_plugin::InteractiveJobClassification::Migrated)
+        .action_interactive_job("flowArtifactChoose", semio_plugin::InteractiveJobClassification::Migrated)
+        .action_interactive_job("flowArtifactRelease", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("evaluate", semio_plugin::InteractiveJobClassification::Migrated)
+        .action_interactive_job("flowEvalCancel", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("focusSelection", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("nodeGraphViewport", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("setLodMode", semio_plugin::InteractiveJobClassification::Migrated)
@@ -116,10 +144,11 @@ pub fn create_flow_app() -> AppDefinition {
         .action_interactive_job("setGridFactor", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("contextMenuAt", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("setPreviewOff", semio_plugin::InteractiveJobClassification::Migrated)
+        .action_interactive_job("setPreviewMesh", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("openSpotlight", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("replaceImage", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("setCatalogueSections", semio_plugin::InteractiveJobClassification::Migrated)
-        .action_interactive_job("toggleExtension", semio_plugin::InteractiveJobClassification::Migrated)
+        .action_interactive_job("setClusterView", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("addGeneration", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("removeGeneration", semio_plugin::InteractiveJobClassification::Migrated)
         .action_destructive("removeGeneration")
@@ -128,7 +157,9 @@ pub fn create_flow_app() -> AppDefinition {
         .action_interactive_job("updateGenerationValues", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("flowEvalTick", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("flowEvalResolve", semio_plugin::InteractiveJobClassification::Migrated)
+        .action_interactive_job("flowTessellateResolve", semio_plugin::InteractiveJobClassification::Migrated)
         .action_interactive_job("setContributions", semio_plugin::InteractiveJobClassification::Migrated)
+        .keybinding("shift+escape", "flowEvalCancel")
         .keybinding("mod+z", "undo")
         .keybinding("mod+shift+z", "redo")
         .keybinding("delete,backspace", "deleteSelection")
@@ -152,7 +183,7 @@ pub fn create_flow_app() -> AppDefinition {
         })
         .window_kind_interactions(FLOW_PLAY_WINDOW_MAIN, vec![InteractionRef::new(FLOW_INTERACTION_GRAPH)])
         .config(FlowPlayApp::config_spec())
-        .action_describe("addWidget", LocalizedLabel::native("Adds a new widget of the given kind (an input such as a slider or note, or an operator, optionally a specific neuron kind) to the flow canvas at x, y.", "Fügt der Flow-Fläche an x, y ein neues Widget der angegebenen Art hinzu (eine Eingabe wie Schieberegler oder Notiz oder einen Operator, optional eine bestimmte Neuronart)."))
+        .action_describe("addWidget", LocalizedLabel::native("Adds a new widget of the given kind (slider, note, image, variable, preview, action, export, contract port, artifact operator, or any operator by its operator kind) to the flow canvas at x, y.", "Fügt der Flow-Fläche an x, y ein neues Widget der angegebenen Art hinzu (Schieberegler, Notiz, Bild, Variable, Vorschau, Aktion, Export, Vertragsanschluss, Artefaktoperator oder ein beliebiger Operator über seine Operatorart)."))
         .action_describe("removeWidget", LocalizedLabel::native("Removes one widget by id from the flow graph together with every synapse attached to it.", "Entfernt ein Widget anhand seiner Id samt aller angeschlossenen Synapsen aus dem Flow-Graphen."))
         .action_describe("duplicateWidget", LocalizedLabel::native("Copies one widget by id into a new widget next to it, connected from the original, as one undoable edit; an unknown id is refused.", "Kopiert ein Widget anhand seiner Id in ein neues, vom Original aus verbundenes Widget daneben, als eine rückgängig machbare Änderung; eine unbekannte Id wird abgelehnt."))
         .action_describe("deleteSelection", LocalizedLabel::native("Deletes every selected widget and synapse from the flow graph.", "Löscht alle ausgewählten Widgets und Synapsen aus dem Flow-Graphen."))
@@ -160,10 +191,10 @@ pub fn create_flow_app() -> AppDefinition {
         .action_describe("connectMediaPorts", LocalizedLabel::native("Connects an output port of one widget to an input port of another with a new synapse; an unknown widget or an incompatible connection is refused.", "Verbindet einen Ausgangsport eines Widgets mit einem Eingangsport eines anderen durch eine neue Synapse; ein unbekanntes Widget oder eine unverträgliche Verbindung wird abgelehnt."))
         .action_describe("moveMediaNode", LocalizedLabel::native("Moves one widget to the canvas position x, y; consecutive moves of the same widget merge into one edit.", "Verschiebt ein Widget an die Position x, y der Fläche; aufeinanderfolgende Verschiebungen desselben Widgets werden zu einer Änderung zusammengefasst."))
         .action_describe("reorganize", LocalizedLabel::native("Lays out every widget of the flow graph automatically from left to right, overwriting their manual positions.", "Ordnet alle Widgets des Flow-Graphen automatisch von links nach rechts an und überschreibt ihre manuellen Positionen."))
-        .action_describe("patchFlowWidgets", LocalizedLabel::native("Sets one field on several widgets at once: a slider's value or a note's text.", "Setzt ein Feld auf mehreren Widgets zugleich: den Wert eines Schiebereglers oder den Text einer Notiz."))
+        .action_describe("patchFlowWidgets", LocalizedLabel::native("Sets one field on several widgets at once: a slider's value, label and range, a note's text, an image, a variable's name and schema, the export format or action of an output, or the mode or maximum number of rounds of a cluster or call node.", "Setzt ein Feld auf mehreren Widgets zugleich: Wert, Beschriftung und Bereich eines Schiebereglers, den Text einer Notiz, ein Bild, Name und Schema einer Variablen, Exportformat oder Aktion einer Ausgabe oder den Modus oder die Höchstzahl der Runden eines Cluster- oder Aufrufknotens."))
         .action_describe("renameFlowWidget", LocalizedLabel::native("Renames a widget's id from the old id to a new one and updates every synapse that referenced it; a taken or empty id changes nothing.", "Benennt die Id eines Widgets von der alten in eine neue um und aktualisiert alle Synapsen, die darauf verweisen; eine vergebene oder leere Id ändert nichts."))
-        .action_describe("runExtensionAction", LocalizedLabel::native("Runs one automation of an installed flow extension, such as auto-layout (Reorganize) or auto-evaluate (Evaluate), when that automation is enabled.", "Führt eine Automatisierung einer installierten Flow-Erweiterung aus, etwa automatisches Anordnen (Neu anordnen) oder automatisches Auswerten (Auswerten), sofern sie aktiviert ist."))
         .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole flow graph with the bundled demo graph, or with an empty graph for an empty id; other ids change nothing.", "Ersetzt den gesamten Flow-Graphen durch den mitgelieferten Demo-Graphen, bei leerer Id durch einen leeren Graphen; andere Ids ändern nichts."))
+        .action_describe("flowEvalCancel", LocalizedLabel::native("Stops the running evaluation; finished values stay, unfinished widgets count as not computed until the next evaluation or edit.", "Bricht die laufende Auswertung ab; fertige Werte bleiben, unfertige Widgets gelten bis zur nächsten Auswertung oder Änderung als nicht berechnet."))
         .action_describe("evaluate", LocalizedLabel::native("Evaluates every widget whose result is not computed yet and shows the results on the canvas; the graph itself is not changed.", "Wertet alle Widgets aus, deren Ergebnis noch nicht berechnet ist, und zeigt die Ergebnisse auf der Fläche; der Graph selbst ändert sich nicht."))
         .action_describe("focusSelection", LocalizedLabel::native("Zooms the main window onto the selected widgets; only the view changes.", "Zoomt das Hauptfenster auf die ausgewählten Widgets; nur die Ansicht ändert sich."))
         .action_describe("addGeneration", LocalizedLabel::native("Adds a new parameter generation, a named set of input values, to the generate mode's list; generations live in the window, not in the document.", "Fügt der Liste des Generieren-Modus eine neue Parametergeneration hinzu, einen benannten Satz von Eingabewerten; Generationen liegen im Fenster, nicht im Dokument."))

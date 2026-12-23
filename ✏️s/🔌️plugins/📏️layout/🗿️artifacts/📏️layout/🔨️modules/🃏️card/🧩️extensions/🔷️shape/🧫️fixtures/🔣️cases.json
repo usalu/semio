@@ -1,0 +1,6 @@
+{
+  "default": "{}",
+  "dashed rounded rectangle": "{\"dash\":6,\"radius\":20,\"shape\":\"rectangle\",\"strokeWidth\":4}",
+  "hexagon": "{\"corners\":6,\"fill\":\"#22c55eff\",\"shape\":\"polygon\"}",
+  "translucent star": "{\"fill\":\"#ef444480\",\"inset\":0.5,\"shape\":\"star\",\"strokeWidth\":0}"
+}

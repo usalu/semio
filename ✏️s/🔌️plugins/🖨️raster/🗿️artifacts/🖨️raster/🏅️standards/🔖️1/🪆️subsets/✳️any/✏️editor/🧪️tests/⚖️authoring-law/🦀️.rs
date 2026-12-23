@@ -16,7 +16,7 @@ fn assert_row_is_the_serde_document(row: &[u8], mutation: &RasterMutation) {
 /// 🖨️ Creating a layer publishes one forward row equal to the independent serde_json document, and its inverse deletes the layer again.
 #[semio_framework_async_macros::async_test]
 async fn a_raster_document_edit_authors_applies_undoes_and_redoes_through_its_real_store() {
-    let layer = RasterLayerNode::Pixel { id: "layer-1".into(), name: "Background".into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, width: Some(4), height: Some(4), image_key: None };
+    let layer = RasterLayerNode::Pixel { id: "layer-1".into(), name: "Background".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(4), height: Some(4), image_key: None, content: None };
     let mutation = RasterMutation::CreateLayer(CreateLayer { parent_id: None, index: 0, layer: Box::new(layer) });
     let law = author_through_document_store::<EditorApp<RasterPlayApp>>(mutation.clone()).await;
     assert_eq!(law.applied.layers.len(), 1);

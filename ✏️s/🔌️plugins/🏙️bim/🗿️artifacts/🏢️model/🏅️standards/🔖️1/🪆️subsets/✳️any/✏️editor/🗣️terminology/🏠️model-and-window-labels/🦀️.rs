@@ -56,6 +56,8 @@ macro_rules! bim_label_rows_model {
     kind_window_type: "Window type", "Fenstertyp";
     kind_door_type: "Door type", "Türtyp";
     kind_zone: "Zone", "Zone";
+    kind_group: "Group", "Gruppe";
+
     kind_area_scheme: "Area scheme", "Flächenschema";
     kind_view: "View", "Ansicht";
     kind_dimension: "Dimension", "Bemaßung";
@@ -81,6 +83,8 @@ macro_rules! bim_label_rows_model {
     group_ramps: "Ramps", "Rampen";
     group_spaces: "Spaces", "Räume";
     group_zones: "Zones", "Zonen";
+    group_groups: "Groups", "Gruppen";
+
     group_area_schemes: "Area schemes", "Flächenschemata";
     group_materials: "Materials", "Materialien";
     group_wall_types: "Wall types", "Wandtypen";
@@ -104,9 +108,13 @@ macro_rules! bim_label_rows_model {
     group_view_cameras: "3D views", "3D-Ansichten";
 
     field_name: "Name", "Name";
+    field_members: "Members", "Mitglieder";
+
     field_site: "Site", "Grundstück";
     field_building: "Building", "Gebäude";
     field_storey: "Storey", "Geschoss";
+    field_drawn_on: "Drawn on", "Gezeichnet auf";
+    field_detail_of: "Detail of", "Detail von";
     field_host: "Host", "Träger-Bauteil";
     field_wall_type: "Wall type", "Wandtyp";
     field_slab_type: "Slab type", "Deckentyp";
@@ -139,6 +147,11 @@ macro_rules! bim_label_rows_model {
     field_elevation: "Elevation", "Höhenlage";
     field_top_elevation: "Top elevation", "Oberkante";
     field_base_offset: "Base offset", "Fußversatz";
+    edit_note_text: "Text of the note", "Text der Notiz";
+    edit_leader_text: "Text of the leader", "Text der Hinweislinie";
+    edit_room_name: "Name of the room", "Name des Raums";
+    edit_tag_text: "Text of the tag", "Text der Beschriftung";
+    edit_dimension_value: "Locked value of the dimension in metres", "Gesperrtes Maß der Bemaßung in Metern";
     field_top: "Top", "Kopfbindung";
     field_location: "Location line", "Bezugslinie";
     field_phase: "Phase", "Phase";

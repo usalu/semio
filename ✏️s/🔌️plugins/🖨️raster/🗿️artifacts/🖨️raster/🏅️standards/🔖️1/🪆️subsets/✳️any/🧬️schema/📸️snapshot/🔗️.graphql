@@ -1,11 +1,15 @@
 # 🧬️ Raster snapshot schema — artifact-lane fields only.
 # import RasterLayerNode from "../🔗️.graphql"
 # import RasterAssetEntry from "../🔗️.graphql"
+# import RasterCanvas from "../🔗️.graphql"
+# import RasterGuide from "../🔗️.graphql"
 
 type RasterSnapshot {
   schema: String! @state(class: ARTIFACT)
   id: String! @state(class: ARTIFACT)
   title: String @state(class: ARTIFACT)
+  canvas: RasterCanvas! @state(class: ARTIFACT)
+  guides: [RasterGuide!]! @state(class: ARTIFACT)
   layers: [RasterLayerNode!]! @state(class: ARTIFACT)
   assets: [RasterAssetEntry!]! @state(class: ARTIFACT)
 }

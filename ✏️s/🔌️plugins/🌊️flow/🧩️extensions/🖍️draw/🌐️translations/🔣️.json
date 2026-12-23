@@ -1,0 +1,2308 @@
+{
+  "draw.shape.rect": {
+    "name": {
+      "en": "Rect",
+      "de": "Rechteck"
+    },
+    "summary": {
+      "en": "Axis-aligned rectangle",
+      "de": "Achsparalleles Rechteck"
+    },
+    "channels": {
+      "x": {
+        "en": "X",
+        "de": "X"
+      },
+      "y": {
+        "en": "Y",
+        "de": "Y"
+      },
+      "width": {
+        "en": "Width",
+        "de": "Breite"
+      },
+      "height": {
+        "en": "Height",
+        "de": "Höhe"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    }
+  },
+  "draw.shape.ellipse": {
+    "name": {
+      "en": "Ellipse",
+      "de": "Ellipse"
+    },
+    "summary": {
+      "en": "Ellipse around a center",
+      "de": "Ellipse um einen Mittelpunkt"
+    },
+    "channels": {
+      "cx": {
+        "en": "Center X",
+        "de": "Mitte X"
+      },
+      "cy": {
+        "en": "Center Y",
+        "de": "Mitte Y"
+      },
+      "rx": {
+        "en": "Radius X",
+        "de": "Radius X"
+      },
+      "ry": {
+        "en": "Radius Y",
+        "de": "Radius Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    }
+  },
+  "draw.shape.circle": {
+    "name": {
+      "en": "Circle",
+      "de": "Kreis"
+    },
+    "summary": {
+      "en": "Circle around a center",
+      "de": "Kreis um einen Mittelpunkt"
+    },
+    "channels": {
+      "cx": {
+        "en": "Center X",
+        "de": "Mitte X"
+      },
+      "cy": {
+        "en": "Center Y",
+        "de": "Mitte Y"
+      },
+      "r": {
+        "en": "Radius",
+        "de": "Radius"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    }
+  },
+  "draw.shape.line": {
+    "name": {
+      "en": "Line",
+      "de": "Linie"
+    },
+    "summary": {
+      "en": "Line between two points",
+      "de": "Linie zwischen zwei Punkten"
+    },
+    "channels": {
+      "x1": {
+        "en": "Start X",
+        "de": "Start X"
+      },
+      "y1": {
+        "en": "Start Y",
+        "de": "Start Y"
+      },
+      "x2": {
+        "en": "End X",
+        "de": "Ende X"
+      },
+      "y2": {
+        "en": "End Y",
+        "de": "Ende Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    }
+  },
+  "draw.shape.polygon": {
+    "name": {
+      "en": "Polygon",
+      "de": "Polygon"
+    },
+    "summary": {
+      "en": "Closed polygon through points",
+      "de": "Geschlossenes Vieleck durch Punkte"
+    },
+    "channels": {
+      "points": {
+        "en": "Points",
+        "de": "Punkte"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    }
+  },
+  "draw.shape.star": {
+    "name": {
+      "en": "Star",
+      "de": "Stern"
+    },
+    "summary": {
+      "en": "Star with a chosen number of tips",
+      "de": "Stern mit wählbarer Zackenzahl"
+    },
+    "channels": {
+      "cx": {
+        "en": "Center X",
+        "de": "Mitte X"
+      },
+      "cy": {
+        "en": "Center Y",
+        "de": "Mitte Y"
+      },
+      "outer": {
+        "en": "Outer radius",
+        "de": "Außenradius"
+      },
+      "inner": {
+        "en": "Inner radius",
+        "de": "Innenradius"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    }
+  },
+  "draw.shape.roundedRect": {
+    "name": {
+      "en": "Rounded Rect",
+      "de": "Abgerundetes Rechteck"
+    },
+    "summary": {
+      "en": "Rectangle with rounded corners",
+      "de": "Rechteck mit runden Ecken"
+    },
+    "channels": {
+      "x": {
+        "en": "X",
+        "de": "X"
+      },
+      "y": {
+        "en": "Y",
+        "de": "Y"
+      },
+      "width": {
+        "en": "Width",
+        "de": "Breite"
+      },
+      "height": {
+        "en": "Height",
+        "de": "Höhe"
+      },
+      "radius": {
+        "en": "Corner radius",
+        "de": "Eckenradius"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    }
+  },
+  "draw.shape.sector": {
+    "name": {
+      "en": "Sector",
+      "de": "Kreissektor"
+    },
+    "summary": {
+      "en": "Pie slice of a circle",
+      "de": "Tortenstück eines Kreises"
+    },
+    "channels": {
+      "cx": {
+        "en": "Center X",
+        "de": "Mitte X"
+      },
+      "cy": {
+        "en": "Center Y",
+        "de": "Mitte Y"
+      },
+      "r": {
+        "en": "Radius",
+        "de": "Radius"
+      },
+      "start": {
+        "en": "Start angle",
+        "de": "Startwinkel"
+      },
+      "sweep": {
+        "en": "Sweep angle",
+        "de": "Öffnungswinkel"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    }
+  },
+  "draw.shape.ring": {
+    "name": {
+      "en": "Ring",
+      "de": "Kreisring"
+    },
+    "summary": {
+      "en": "Ring between two circles",
+      "de": "Ring zwischen zwei Kreisen"
+    },
+    "channels": {
+      "cx": {
+        "en": "Center X",
+        "de": "Mitte X"
+      },
+      "cy": {
+        "en": "Center Y",
+        "de": "Mitte Y"
+      },
+      "outer": {
+        "en": "Outer radius",
+        "de": "Außenradius"
+      },
+      "inner": {
+        "en": "Inner radius",
+        "de": "Innenradius"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    }
+  },
+  "draw.shape.regularPolygon": {
+    "name": {
+      "en": "Regular Polygon",
+      "de": "Regelmäßiges Vieleck"
+    },
+    "summary": {
+      "en": "Polygon with equal sides",
+      "de": "Vieleck mit gleichen Seiten"
+    },
+    "channels": {
+      "cx": {
+        "en": "Center X",
+        "de": "Mitte X"
+      },
+      "cy": {
+        "en": "Center Y",
+        "de": "Mitte Y"
+      },
+      "r": {
+        "en": "Radius",
+        "de": "Radius"
+      },
+      "sides": {
+        "en": "Sides",
+        "de": "Seiten"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    }
+  },
+  "draw.shape.grid": {
+    "name": {
+      "en": "Grid",
+      "de": "Raster"
+    },
+    "summary": {
+      "en": "Lines dividing a box into columns and rows",
+      "de": "Linien, die ein Feld in Spalten und Zeilen teilen"
+    },
+    "channels": {
+      "x": {
+        "en": "X",
+        "de": "X"
+      },
+      "y": {
+        "en": "Y",
+        "de": "Y"
+      },
+      "width": {
+        "en": "Width",
+        "de": "Breite"
+      },
+      "height": {
+        "en": "Height",
+        "de": "Höhe"
+      },
+      "columns": {
+        "en": "Columns",
+        "de": "Spalten"
+      },
+      "rows": {
+        "en": "Rows",
+        "de": "Zeilen"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    }
+  },
+  "draw.shape.arrow": {
+    "name": {
+      "en": "Arrow",
+      "de": "Pfeil"
+    },
+    "summary": {
+      "en": "Arrow from a start to a tip",
+      "de": "Pfeil vom Anfang zur Spitze"
+    },
+    "channels": {
+      "x1": {
+        "en": "Start X",
+        "de": "Start X"
+      },
+      "y1": {
+        "en": "Start Y",
+        "de": "Start Y"
+      },
+      "x2": {
+        "en": "End X",
+        "de": "Ende X"
+      },
+      "y2": {
+        "en": "End Y",
+        "de": "Ende Y"
+      },
+      "head": {
+        "en": "Head length",
+        "de": "Spitzenlänge"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    }
+  },
+  "draw.shape.dimension": {
+    "name": {
+      "en": "Dimension",
+      "de": "Bemaßung"
+    },
+    "summary": {
+      "en": "Dimension line with arrows and the measured value",
+      "de": "Maßlinie mit Pfeilen und gemessenem Wert"
+    },
+    "channels": {
+      "x1": {
+        "en": "Start X",
+        "de": "Start X"
+      },
+      "y1": {
+        "en": "Start Y",
+        "de": "Start Y"
+      },
+      "x2": {
+        "en": "End X",
+        "de": "Ende X"
+      },
+      "y2": {
+        "en": "End Y",
+        "de": "Ende Y"
+      },
+      "offset": {
+        "en": "Line distance",
+        "de": "Linienabstand"
+      },
+      "size": {
+        "en": "Text size",
+        "de": "Schriftgröße"
+      },
+      "label": {
+        "en": "Label",
+        "de": "Beschriftung"
+      },
+      "decimals": {
+        "en": "Decimals",
+        "de": "Nachkommastellen"
+      },
+      "family": {
+        "en": "Font",
+        "de": "Schriftart"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Shapes",
+      "de": "Formen"
+    },
+    "choices": {
+      "Anta": {
+        "en": "Anta",
+        "de": "Anta"
+      },
+      "Kelly Slab": {
+        "en": "Kelly Slab",
+        "de": "Kelly Slab"
+      },
+      "Share Tech Mono": {
+        "en": "Share Tech Mono",
+        "de": "Share Tech Mono"
+      },
+      "Noto Emoji": {
+        "en": "Noto Emoji",
+        "de": "Noto Emoji"
+      }
+    }
+  },
+  "draw.path.polyline": {
+    "name": {
+      "en": "Polyline",
+      "de": "Linienzug"
+    },
+    "summary": {
+      "en": "Open path through points",
+      "de": "Offener Pfad durch Punkte"
+    },
+    "channels": {
+      "points": {
+        "en": "Points",
+        "de": "Punkte"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.rect": {
+    "name": {
+      "en": "Rect Path",
+      "de": "Rechteckpfad"
+    },
+    "summary": {
+      "en": "Rectangle as a path",
+      "de": "Rechteck als Pfad"
+    },
+    "channels": {
+      "x": {
+        "en": "X",
+        "de": "X"
+      },
+      "y": {
+        "en": "Y",
+        "de": "Y"
+      },
+      "width": {
+        "en": "Width",
+        "de": "Breite"
+      },
+      "height": {
+        "en": "Height",
+        "de": "Höhe"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.arc": {
+    "name": {
+      "en": "Arc",
+      "de": "Bogen"
+    },
+    "summary": {
+      "en": "Circular arc from a start angle",
+      "de": "Kreisbogen ab einem Startwinkel"
+    },
+    "channels": {
+      "cx": {
+        "en": "Center X",
+        "de": "Mitte X"
+      },
+      "cy": {
+        "en": "Center Y",
+        "de": "Mitte Y"
+      },
+      "r": {
+        "en": "Radius",
+        "de": "Radius"
+      },
+      "start": {
+        "en": "Start angle",
+        "de": "Startwinkel"
+      },
+      "sweep": {
+        "en": "Sweep angle",
+        "de": "Öffnungswinkel"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.quadratic": {
+    "name": {
+      "en": "Quadratic Curve",
+      "de": "Quadratische Kurve"
+    },
+    "summary": {
+      "en": "Curve with one control point",
+      "de": "Kurve mit einem Kontrollpunkt"
+    },
+    "channels": {
+      "x1": {
+        "en": "Start X",
+        "de": "Start X"
+      },
+      "y1": {
+        "en": "Start Y",
+        "de": "Start Y"
+      },
+      "cx": {
+        "en": "Center X",
+        "de": "Mitte X"
+      },
+      "cy": {
+        "en": "Center Y",
+        "de": "Mitte Y"
+      },
+      "x2": {
+        "en": "End X",
+        "de": "Ende X"
+      },
+      "y2": {
+        "en": "End Y",
+        "de": "Ende Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.cubic": {
+    "name": {
+      "en": "Cubic Curve",
+      "de": "Kubische Kurve"
+    },
+    "summary": {
+      "en": "Curve with two control points",
+      "de": "Kurve mit zwei Kontrollpunkten"
+    },
+    "channels": {
+      "x1": {
+        "en": "Start X",
+        "de": "Start X"
+      },
+      "y1": {
+        "en": "Start Y",
+        "de": "Start Y"
+      },
+      "c1x": {
+        "en": "Control 1 X",
+        "de": "Kontrollpunkt 1 X"
+      },
+      "c1y": {
+        "en": "Control 1 Y",
+        "de": "Kontrollpunkt 1 Y"
+      },
+      "c2x": {
+        "en": "Control 2 X",
+        "de": "Kontrollpunkt 2 X"
+      },
+      "c2y": {
+        "en": "Control 2 Y",
+        "de": "Kontrollpunkt 2 Y"
+      },
+      "x2": {
+        "en": "End X",
+        "de": "Ende X"
+      },
+      "y2": {
+        "en": "End Y",
+        "de": "Ende Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.spline": {
+    "name": {
+      "en": "Spline",
+      "de": "Spline"
+    },
+    "summary": {
+      "en": "Smooth curve through every point",
+      "de": "Glatte Kurve durch alle Punkte"
+    },
+    "channels": {
+      "points": {
+        "en": "Points",
+        "de": "Punkte"
+      },
+      "closed": {
+        "en": "Closed",
+        "de": "Geschlossen"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.svg": {
+    "name": {
+      "en": "SVG Path",
+      "de": "SVG-Pfad"
+    },
+    "summary": {
+      "en": "Path from SVG path data",
+      "de": "Pfad aus SVG-Pfaddaten"
+    },
+    "channels": {
+      "data": {
+        "en": "Path data",
+        "de": "Pfaddaten"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.close": {
+    "name": {
+      "en": "Close Path",
+      "de": "Pfad schließen"
+    },
+    "summary": {
+      "en": "Closes every open contour",
+      "de": "Schließt jede offene Kontur"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.reverse": {
+    "name": {
+      "en": "Reverse Path",
+      "de": "Pfad umkehren"
+    },
+    "summary": {
+      "en": "Reverses the direction of a path",
+      "de": "Kehrt die Richtung eines Pfads um"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.offset": {
+    "name": {
+      "en": "Offset Path",
+      "de": "Pfad versetzen"
+    },
+    "summary": {
+      "en": "Parallel outline; positive grows a closed shape",
+      "de": "Parallele Kontur; positiv vergrößert geschlossene Formen"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "distance": {
+        "en": "Distance",
+        "de": "Abstand"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.simplify": {
+    "name": {
+      "en": "Simplify Path",
+      "de": "Pfad vereinfachen"
+    },
+    "summary": {
+      "en": "Removes points that barely change the outline",
+      "de": "Entfernt Punkte, die die Kontur kaum ändern"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "tolerance": {
+        "en": "Tolerance",
+        "de": "Toleranz"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.at": {
+    "name": {
+      "en": "Point At",
+      "de": "Punkt auf Pfad"
+    },
+    "summary": {
+      "en": "Point, tangent and length at a fraction of a path",
+      "de": "Punkt, Tangente und Länge an einem Anteil des Pfads"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "t": {
+        "en": "Fraction",
+        "de": "Anteil"
+      },
+      "point": {
+        "en": "Point",
+        "de": "Punkt"
+      },
+      "tangent": {
+        "en": "Tangent",
+        "de": "Tangente"
+      },
+      "direction": {
+        "en": "Tangent angle",
+        "de": "Tangentenwinkel"
+      },
+      "length": {
+        "en": "Length",
+        "de": "Länge"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.path.divide": {
+    "name": {
+      "en": "Divide Path",
+      "de": "Pfad teilen"
+    },
+    "summary": {
+      "en": "Points that divide a path into equal parts",
+      "de": "Punkte, die einen Pfad in gleiche Teile teilen"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "points": {
+        "en": "Points",
+        "de": "Punkte"
+      },
+      "tangents": {
+        "en": "Tangents",
+        "de": "Tangenten"
+      },
+      "spacing": {
+        "en": "Spacing",
+        "de": "Abstand"
+      }
+    },
+    "group": {
+      "en": "Paths",
+      "de": "Pfade"
+    }
+  },
+  "draw.style.fill": {
+    "name": {
+      "en": "Fill",
+      "de": "Füllung"
+    },
+    "summary": {
+      "en": "Solid fill",
+      "de": "Einfarbige Füllung"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "color": {
+        "en": "Color",
+        "de": "Farbe"
+      },
+      "colorR": {
+        "en": "Red",
+        "de": "Rot"
+      },
+      "colorG": {
+        "en": "Green",
+        "de": "Grün"
+      },
+      "colorB": {
+        "en": "Blue",
+        "de": "Blau"
+      },
+      "colorA": {
+        "en": "Alpha",
+        "de": "Alpha"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Style",
+      "de": "Stil"
+    }
+  },
+  "draw.style.stroke": {
+    "name": {
+      "en": "Stroke",
+      "de": "Kontur"
+    },
+    "summary": {
+      "en": "Outline with width, dash, cap and join",
+      "de": "Umriss mit Breite, Strichmuster, Ende und Verbindung"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "width": {
+        "en": "Stroke width",
+        "de": "Strichbreite"
+      },
+      "color": {
+        "en": "Color",
+        "de": "Farbe"
+      },
+      "colorR": {
+        "en": "Red",
+        "de": "Rot"
+      },
+      "colorG": {
+        "en": "Green",
+        "de": "Grün"
+      },
+      "colorB": {
+        "en": "Blue",
+        "de": "Blau"
+      },
+      "colorA": {
+        "en": "Alpha",
+        "de": "Alpha"
+      },
+      "cap": {
+        "en": "Line cap",
+        "de": "Linienende"
+      },
+      "join": {
+        "en": "Line join",
+        "de": "Linienverbindung"
+      },
+      "dash": {
+        "en": "Dash pattern",
+        "de": "Strichmuster"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Style",
+      "de": "Stil"
+    },
+    "choices": {
+      "butt": {
+        "en": "Butt",
+        "de": "Stumpf"
+      },
+      "round": {
+        "en": "Round",
+        "de": "Rund"
+      },
+      "square": {
+        "en": "Square",
+        "de": "Quadratisch"
+      },
+      "miter": {
+        "en": "Miter",
+        "de": "Gehrung"
+      },
+      "bevel": {
+        "en": "Bevel",
+        "de": "Abgeschrägt"
+      }
+    }
+  },
+  "draw.style.opacity": {
+    "name": {
+      "en": "Opacity",
+      "de": "Deckkraft"
+    },
+    "summary": {
+      "en": "Makes a drawing see-through",
+      "de": "Macht eine Zeichnung durchscheinend"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "opacity": {
+        "en": "Opacity",
+        "de": "Deckkraft"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Style",
+      "de": "Stil"
+    }
+  },
+  "draw.gradient.linear": {
+    "name": {
+      "en": "Linear Gradient",
+      "de": "Linearer Verlauf"
+    },
+    "summary": {
+      "en": "Fill blending along a line",
+      "de": "Füllung mit Verlauf entlang einer Linie"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "x1": {
+        "en": "Start X",
+        "de": "Start X"
+      },
+      "y1": {
+        "en": "Start Y",
+        "de": "Start Y"
+      },
+      "x2": {
+        "en": "End X",
+        "de": "Ende X"
+      },
+      "y2": {
+        "en": "End Y",
+        "de": "Ende Y"
+      },
+      "startColor": {
+        "en": "Start color",
+        "de": "Startfarbe"
+      },
+      "endColor": {
+        "en": "End color",
+        "de": "Endfarbe"
+      },
+      "startR": {
+        "en": "Start red",
+        "de": "Startfarbe Rot"
+      },
+      "startG": {
+        "en": "Start green",
+        "de": "Startfarbe Grün"
+      },
+      "startB": {
+        "en": "Start blue",
+        "de": "Startfarbe Blau"
+      },
+      "startA": {
+        "en": "Start alpha",
+        "de": "Startfarbe Alpha"
+      },
+      "endR": {
+        "en": "End red",
+        "de": "Endfarbe Rot"
+      },
+      "endG": {
+        "en": "End green",
+        "de": "Endfarbe Grün"
+      },
+      "endB": {
+        "en": "End blue",
+        "de": "Endfarbe Blau"
+      },
+      "endA": {
+        "en": "End alpha",
+        "de": "Endfarbe Alpha"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Gradient",
+      "de": "Verlauf"
+    }
+  },
+  "draw.gradient.radial": {
+    "name": {
+      "en": "Radial Gradient",
+      "de": "Radialer Verlauf"
+    },
+    "summary": {
+      "en": "Fill blending outwards from a center",
+      "de": "Füllung mit Verlauf von der Mitte nach außen"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "cx": {
+        "en": "Center X",
+        "de": "Mitte X"
+      },
+      "cy": {
+        "en": "Center Y",
+        "de": "Mitte Y"
+      },
+      "r": {
+        "en": "Radius",
+        "de": "Radius"
+      },
+      "startColor": {
+        "en": "Start color",
+        "de": "Startfarbe"
+      },
+      "endColor": {
+        "en": "End color",
+        "de": "Endfarbe"
+      },
+      "startR": {
+        "en": "Start red",
+        "de": "Startfarbe Rot"
+      },
+      "startG": {
+        "en": "Start green",
+        "de": "Startfarbe Grün"
+      },
+      "startB": {
+        "en": "Start blue",
+        "de": "Startfarbe Blau"
+      },
+      "startA": {
+        "en": "Start alpha",
+        "de": "Startfarbe Alpha"
+      },
+      "endR": {
+        "en": "End red",
+        "de": "Endfarbe Rot"
+      },
+      "endG": {
+        "en": "End green",
+        "de": "Endfarbe Grün"
+      },
+      "endB": {
+        "en": "End blue",
+        "de": "Endfarbe Blau"
+      },
+      "endA": {
+        "en": "End alpha",
+        "de": "Endfarbe Alpha"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Gradient",
+      "de": "Verlauf"
+    }
+  },
+  "draw.xform.translate": {
+    "name": {
+      "en": "Translate",
+      "de": "Verschieben"
+    },
+    "summary": {
+      "en": "Moves a drawing",
+      "de": "Verschiebt eine Zeichnung"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "dx": {
+        "en": "Shift X",
+        "de": "Verschiebung X"
+      },
+      "dy": {
+        "en": "Shift Y",
+        "de": "Verschiebung Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Transform",
+      "de": "Transformieren"
+    }
+  },
+  "draw.xform.rotate": {
+    "name": {
+      "en": "Rotate",
+      "de": "Drehen"
+    },
+    "summary": {
+      "en": "Rotates a drawing around the origin",
+      "de": "Dreht eine Zeichnung um den Ursprung"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "angle": {
+        "en": "Angle (radians)",
+        "de": "Winkel (Radiant)"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Transform",
+      "de": "Transformieren"
+    }
+  },
+  "draw.xform.scale": {
+    "name": {
+      "en": "Scale",
+      "de": "Skalieren"
+    },
+    "summary": {
+      "en": "Scales a drawing from the origin",
+      "de": "Skaliert eine Zeichnung vom Ursprung aus"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "sx": {
+        "en": "Scale X",
+        "de": "Skalierung X"
+      },
+      "sy": {
+        "en": "Scale Y",
+        "de": "Skalierung Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Transform",
+      "de": "Transformieren"
+    }
+  },
+  "draw.xform.skew": {
+    "name": {
+      "en": "Skew",
+      "de": "Scheren"
+    },
+    "summary": {
+      "en": "Slants a drawing by two angles",
+      "de": "Neigt eine Zeichnung um zwei Winkel"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "ax": {
+        "en": "Skew X",
+        "de": "Scherung X"
+      },
+      "ay": {
+        "en": "Skew Y",
+        "de": "Scherung Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Transform",
+      "de": "Transformieren"
+    }
+  },
+  "draw.xform.mirror": {
+    "name": {
+      "en": "Mirror",
+      "de": "Spiegeln"
+    },
+    "summary": {
+      "en": "Mirrors at a line through a point",
+      "de": "Spiegelt an einer Geraden durch einen Punkt"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "x": {
+        "en": "X",
+        "de": "X"
+      },
+      "y": {
+        "en": "Y",
+        "de": "Y"
+      },
+      "angle": {
+        "en": "Angle (radians)",
+        "de": "Winkel (Radiant)"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Transform",
+      "de": "Transformieren"
+    }
+  },
+  "draw.xform.matrix": {
+    "name": {
+      "en": "Matrix",
+      "de": "Matrix"
+    },
+    "summary": {
+      "en": "Applies an affine matrix",
+      "de": "Wendet eine affine Matrix an"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "xx": {
+        "en": "Matrix XX",
+        "de": "Matrix XX"
+      },
+      "yx": {
+        "en": "Matrix YX",
+        "de": "Matrix YX"
+      },
+      "xy": {
+        "en": "Matrix XY",
+        "de": "Matrix XY"
+      },
+      "yy": {
+        "en": "Matrix YY",
+        "de": "Matrix YY"
+      },
+      "dx": {
+        "en": "Shift X",
+        "de": "Verschiebung X"
+      },
+      "dy": {
+        "en": "Shift Y",
+        "de": "Verschiebung Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Transform",
+      "de": "Transformieren"
+    }
+  },
+  "draw.xform.fit": {
+    "name": {
+      "en": "Fit Into Box",
+      "de": "In Feld einpassen"
+    },
+    "summary": {
+      "en": "Moves and scales a drawing into a box",
+      "de": "Verschiebt und skaliert eine Zeichnung in ein Feld"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "x": {
+        "en": "X",
+        "de": "X"
+      },
+      "y": {
+        "en": "Y",
+        "de": "Y"
+      },
+      "width": {
+        "en": "Width",
+        "de": "Breite"
+      },
+      "height": {
+        "en": "Height",
+        "de": "Höhe"
+      },
+      "proportional": {
+        "en": "Keep proportions",
+        "de": "Proportionen halten"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Transform",
+      "de": "Transformieren"
+    }
+  },
+  "draw.arrange.align": {
+    "name": {
+      "en": "Align",
+      "de": "Ausrichten"
+    },
+    "summary": {
+      "en": "Aligns drawings to their common box",
+      "de": "Richtet Zeichnungen an ihrem gemeinsamen Rahmen aus"
+    },
+    "channels": {
+      "drawings": {
+        "en": "Drawings",
+        "de": "Zeichnungen"
+      },
+      "horizontal": {
+        "en": "Horizontal",
+        "de": "Waagerecht"
+      },
+      "vertical": {
+        "en": "Vertical",
+        "de": "Senkrecht"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Arrange",
+      "de": "Anordnen"
+    },
+    "choices": {
+      "none": {
+        "en": "Unchanged",
+        "de": "Unverändert"
+      },
+      "left": {
+        "en": "Left",
+        "de": "Links"
+      },
+      "center": {
+        "en": "Center",
+        "de": "Mitte"
+      },
+      "right": {
+        "en": "Right",
+        "de": "Rechts"
+      },
+      "top": {
+        "en": "Top",
+        "de": "Oben"
+      },
+      "middle": {
+        "en": "Middle",
+        "de": "Mitte"
+      },
+      "bottom": {
+        "en": "Bottom",
+        "de": "Unten"
+      }
+    }
+  },
+  "draw.arrange.distribute": {
+    "name": {
+      "en": "Distribute",
+      "de": "Verteilen"
+    },
+    "summary": {
+      "en": "Spaces drawings with equal gaps",
+      "de": "Setzt Zeichnungen mit gleichen Zwischenräumen"
+    },
+    "channels": {
+      "drawings": {
+        "en": "Drawings",
+        "de": "Zeichnungen"
+      },
+      "axis": {
+        "en": "Axis",
+        "de": "Achse"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Arrange",
+      "de": "Anordnen"
+    },
+    "choices": {
+      "x": {
+        "en": "Horizontal",
+        "de": "Horizontal"
+      },
+      "y": {
+        "en": "Vertical",
+        "de": "Vertikal"
+      }
+    }
+  },
+  "draw.array.linear": {
+    "name": {
+      "en": "Linear Array",
+      "de": "Lineare Anordnung"
+    },
+    "summary": {
+      "en": "Copies in a row with a constant step",
+      "de": "Kopien in einer Reihe mit festem Schritt"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "dx": {
+        "en": "Shift X",
+        "de": "Verschiebung X"
+      },
+      "dy": {
+        "en": "Shift Y",
+        "de": "Verschiebung Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Arrange",
+      "de": "Anordnen"
+    }
+  },
+  "draw.array.polar": {
+    "name": {
+      "en": "Polar Array",
+      "de": "Polare Anordnung"
+    },
+    "summary": {
+      "en": "Copies around a center",
+      "de": "Kopien um einen Mittelpunkt"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "cx": {
+        "en": "Center X",
+        "de": "Mitte X"
+      },
+      "cy": {
+        "en": "Center Y",
+        "de": "Mitte Y"
+      },
+      "sweep": {
+        "en": "Sweep angle",
+        "de": "Öffnungswinkel"
+      },
+      "turn": {
+        "en": "Turn copies",
+        "de": "Kopien mitdrehen"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Arrange",
+      "de": "Anordnen"
+    }
+  },
+  "draw.array.grid": {
+    "name": {
+      "en": "Grid Array",
+      "de": "Rasteranordnung"
+    },
+    "summary": {
+      "en": "Copies in columns and rows",
+      "de": "Kopien in Spalten und Zeilen"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "columns": {
+        "en": "Columns",
+        "de": "Spalten"
+      },
+      "rows": {
+        "en": "Rows",
+        "de": "Zeilen"
+      },
+      "dx": {
+        "en": "Shift X",
+        "de": "Verschiebung X"
+      },
+      "dy": {
+        "en": "Shift Y",
+        "de": "Verschiebung Y"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Arrange",
+      "de": "Anordnen"
+    }
+  },
+  "draw.group.merge": {
+    "name": {
+      "en": "Merge",
+      "de": "Zusammenfassen"
+    },
+    "summary": {
+      "en": "Merge drawings into a group",
+      "de": "Fasst Zeichnungen zu einer Gruppe zusammen"
+    },
+    "channels": {
+      "a": {
+        "en": "First drawing",
+        "de": "Erste Zeichnung"
+      },
+      "b": {
+        "en": "Second drawing",
+        "de": "Zweite Zeichnung"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Group",
+      "de": "Gruppen"
+    }
+  },
+  "draw.group.named": {
+    "name": {
+      "en": "Named Group",
+      "de": "Benannte Gruppe"
+    },
+    "summary": {
+      "en": "Groups drawings under a name",
+      "de": "Gruppiert Zeichnungen unter einem Namen"
+    },
+    "channels": {
+      "drawings": {
+        "en": "Drawings",
+        "de": "Zeichnungen"
+      },
+      "name": {
+        "en": "Group name",
+        "de": "Gruppenname"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Group",
+      "de": "Gruppen"
+    }
+  },
+  "draw.group.layers": {
+    "name": {
+      "en": "Layer Order",
+      "de": "Ebenenreihenfolge"
+    },
+    "summary": {
+      "en": "Paints drawings in the order of layer numbers",
+      "de": "Zeichnet in der Reihenfolge der Ebenennummern"
+    },
+    "channels": {
+      "drawings": {
+        "en": "Drawings",
+        "de": "Zeichnungen"
+      },
+      "layers": {
+        "en": "Layer numbers",
+        "de": "Ebenennummern"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Group",
+      "de": "Gruppen"
+    }
+  },
+  "draw.bool.union": {
+    "name": {
+      "en": "Union",
+      "de": "Vereinigung"
+    },
+    "summary": {
+      "en": "Area covered by either drawing",
+      "de": "Fläche, die eine der Zeichnungen bedeckt"
+    },
+    "channels": {
+      "a": {
+        "en": "First drawing",
+        "de": "Erste Zeichnung"
+      },
+      "b": {
+        "en": "Second drawing",
+        "de": "Zweite Zeichnung"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Boolean",
+      "de": "Boolesch"
+    }
+  },
+  "draw.bool.difference": {
+    "name": {
+      "en": "Difference",
+      "de": "Differenz"
+    },
+    "summary": {
+      "en": "First drawing without the second",
+      "de": "Erste Zeichnung ohne die zweite"
+    },
+    "channels": {
+      "a": {
+        "en": "First drawing",
+        "de": "Erste Zeichnung"
+      },
+      "b": {
+        "en": "Second drawing",
+        "de": "Zweite Zeichnung"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Boolean",
+      "de": "Boolesch"
+    }
+  },
+  "draw.bool.intersection": {
+    "name": {
+      "en": "Intersection",
+      "de": "Schnittmenge"
+    },
+    "summary": {
+      "en": "Area covered by both drawings",
+      "de": "Fläche, die beide Zeichnungen bedecken"
+    },
+    "channels": {
+      "a": {
+        "en": "First drawing",
+        "de": "Erste Zeichnung"
+      },
+      "b": {
+        "en": "Second drawing",
+        "de": "Zweite Zeichnung"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Boolean",
+      "de": "Boolesch"
+    }
+  },
+  "draw.bool.xor": {
+    "name": {
+      "en": "Exclusive Or",
+      "de": "Exklusives Oder"
+    },
+    "summary": {
+      "en": "Area covered by exactly one drawing",
+      "de": "Fläche, die genau eine Zeichnung bedeckt"
+    },
+    "channels": {
+      "a": {
+        "en": "First drawing",
+        "de": "Erste Zeichnung"
+      },
+      "b": {
+        "en": "Second drawing",
+        "de": "Zweite Zeichnung"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Boolean",
+      "de": "Boolesch"
+    }
+  },
+  "draw.clip.apply": {
+    "name": {
+      "en": "Clip",
+      "de": "Beschneiden"
+    },
+    "summary": {
+      "en": "Shows only what lies inside the clip shape",
+      "de": "Zeigt nur, was in der Schnittform liegt"
+    },
+    "channels": {
+      "target": {
+        "en": "Target",
+        "de": "Ziel"
+      },
+      "clip": {
+        "en": "Clip shape",
+        "de": "Schnittform"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Clip",
+      "de": "Beschneiden"
+    }
+  },
+  "draw.text": {
+    "name": {
+      "en": "Text",
+      "de": "Text"
+    },
+    "summary": {
+      "en": "Text label, also on several lines",
+      "de": "Textbeschriftung, auch mehrzeilig"
+    },
+    "channels": {
+      "x": {
+        "en": "X",
+        "de": "X"
+      },
+      "y": {
+        "en": "Y",
+        "de": "Y"
+      },
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "size": {
+        "en": "Text size",
+        "de": "Schriftgröße"
+      },
+      "family": {
+        "en": "Font",
+        "de": "Schriftart"
+      },
+      "align": {
+        "en": "Alignment",
+        "de": "Ausrichtung"
+      },
+      "angle": {
+        "en": "Angle (radians)",
+        "de": "Winkel (Radiant)"
+      },
+      "draw.drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      }
+    },
+    "group": {
+      "en": "Text",
+      "de": "Text"
+    },
+    "choices": {
+      "left": {
+        "en": "Left",
+        "de": "Links"
+      },
+      "center": {
+        "en": "Center",
+        "de": "Mitte"
+      },
+      "right": {
+        "en": "Right",
+        "de": "Rechts"
+      },
+      "Anta": {
+        "en": "Anta",
+        "de": "Anta"
+      },
+      "Kelly Slab": {
+        "en": "Kelly Slab",
+        "de": "Kelly Slab"
+      },
+      "Share Tech Mono": {
+        "en": "Share Tech Mono",
+        "de": "Share Tech Mono"
+      },
+      "Noto Emoji": {
+        "en": "Noto Emoji",
+        "de": "Noto Emoji"
+      }
+    }
+  },
+  "draw.text.size": {
+    "name": {
+      "en": "Text Size",
+      "de": "Textgröße"
+    },
+    "summary": {
+      "en": "Measured width and height of a text",
+      "de": "Gemessene Breite und Höhe eines Textes"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "size": {
+        "en": "Text size",
+        "de": "Schriftgröße"
+      },
+      "width": {
+        "en": "Width",
+        "de": "Breite"
+      },
+      "height": {
+        "en": "Height",
+        "de": "Höhe"
+      },
+      "lines": {
+        "en": "Lines",
+        "de": "Zeilen"
+      }
+    },
+    "group": {
+      "en": "Text",
+      "de": "Text"
+    }
+  },
+  "draw.inspect.bounds": {
+    "name": {
+      "en": "Bounding Box",
+      "de": "Begrenzungsrahmen"
+    },
+    "summary": {
+      "en": "Smallest box around a drawing",
+      "de": "Kleinster Rahmen um eine Zeichnung"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "x": {
+        "en": "X",
+        "de": "X"
+      },
+      "y": {
+        "en": "Y",
+        "de": "Y"
+      },
+      "width": {
+        "en": "Width",
+        "de": "Breite"
+      },
+      "height": {
+        "en": "Height",
+        "de": "Höhe"
+      },
+      "center": {
+        "en": "Center",
+        "de": "Mitte"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Untersuchen"
+    }
+  },
+  "draw.inspect.area": {
+    "name": {
+      "en": "Area",
+      "de": "Flächeninhalt"
+    },
+    "summary": {
+      "en": "Area enclosed by the shapes",
+      "de": "Von den Formen umschlossene Fläche"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "area": {
+        "en": "Area",
+        "de": "Fläche"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Untersuchen"
+    }
+  },
+  "draw.inspect.perimeter": {
+    "name": {
+      "en": "Perimeter",
+      "de": "Umfang"
+    },
+    "summary": {
+      "en": "Length of all outlines",
+      "de": "Länge aller Konturen"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "perimeter": {
+        "en": "Perimeter",
+        "de": "Umfang"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Untersuchen"
+    }
+  },
+  "draw.inspect.contains": {
+    "name": {
+      "en": "Contains Point",
+      "de": "Enthält Punkt"
+    },
+    "summary": {
+      "en": "Whether a point lies in a drawing",
+      "de": "Ob ein Punkt in einer Zeichnung liegt"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "point": {
+        "en": "Point",
+        "de": "Punkt"
+      },
+      "inside": {
+        "en": "Inside",
+        "de": "Innerhalb"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Untersuchen"
+    }
+  },
+  "draw.inspect.points": {
+    "name": {
+      "en": "Path Points",
+      "de": "Pfadpunkte"
+    },
+    "summary": {
+      "en": "Corner and end points of the outlines",
+      "de": "Eck- und Endpunkte der Konturen"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "points": {
+        "en": "Points",
+        "de": "Punkte"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Untersuchen"
+    }
+  },
+  "draw.inspect.count": {
+    "name": {
+      "en": "Shape Count",
+      "de": "Formenanzahl"
+    },
+    "summary": {
+      "en": "Number of shapes and contours",
+      "de": "Anzahl der Formen und Konturen"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "shapes": {
+        "en": "Shapes",
+        "de": "Formen"
+      },
+      "contours": {
+        "en": "Contours",
+        "de": "Konturen"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Untersuchen"
+    }
+  },
+  "draw.inspect.name": {
+    "name": {
+      "en": "Group Name",
+      "de": "Gruppenname"
+    },
+    "summary": {
+      "en": "Name of a named group",
+      "de": "Name einer benannten Gruppe"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "name": {
+        "en": "Group name",
+        "de": "Gruppenname"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Untersuchen"
+    }
+  },
+  "draw.export.svg": {
+    "name": {
+      "en": "Export SVG",
+      "de": "SVG exportieren"
+    },
+    "summary": {
+      "en": "Drawing as SVG text",
+      "de": "Zeichnung als SVG-Text"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "svg": {
+        "en": "SVG text",
+        "de": "SVG-Text"
+      }
+    },
+    "group": {
+      "en": "Export",
+      "de": "Export"
+    }
+  },
+  "draw.export.pdf": {
+    "name": {
+      "en": "Export PDF",
+      "de": "PDF exportieren"
+    },
+    "summary": {
+      "en": "Drawing as a PDF file in base64",
+      "de": "Zeichnung als PDF-Datei in Base64"
+    },
+    "channels": {
+      "drawing": {
+        "en": "Drawing",
+        "de": "Zeichnung"
+      },
+      "pdf": {
+        "en": "PDF (base64)",
+        "de": "PDF (Base64)"
+      }
+    },
+    "group": {
+      "en": "Export",
+      "de": "Export"
+    }
+  }
+}

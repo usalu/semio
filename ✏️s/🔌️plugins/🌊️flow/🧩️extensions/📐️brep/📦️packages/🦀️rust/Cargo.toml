@@ -4,7 +4,7 @@ name = "semio-s-plugin-flow-brep"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Flow Brep extension — contributes B-Rep geometry operators to flow-play and procedural3d-play"
+description = "Flow Brep extension — contributes B-Rep geometry operators"
 
 [lints]
 workspace = true
@@ -20,7 +20,10 @@ testkit = []
 
 [dependencies]
 semio-framework-3d-brep-vector = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/📦️packages/🦀️rust" }
+semio-framework-3d-brep-curve = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust" }
+semio-framework-3d-brep-surface = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏄️surface/📦️packages/🦀️rust" }
 semio-framework-3d-brep-tessellation = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust" }
+semio-framework-3d-brep-tolerance = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/📏️tolerance/📦️packages/🦀️rust" }
 semio-framework-async = { path = "../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-job = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust" }
@@ -29,6 +32,7 @@ semio-s-artifact-stdio-step.workspace = true
 semio-s-spatial-kernel-semio-session.workspace = true
 semio-framework-mesh-engine.workspace = true
 semio-framework-3d = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📦️packages/🦀️rust" }
+semio-framework-3d-brep-analysis = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📦️packages/🦀️rust" }
 semio-framework-3d-brep-engine = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust" }
 semio-framework-3d-brep-boolean = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust" }
 semio-framework-3d-brep-representation = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/📦️packages/🦀️rust" }

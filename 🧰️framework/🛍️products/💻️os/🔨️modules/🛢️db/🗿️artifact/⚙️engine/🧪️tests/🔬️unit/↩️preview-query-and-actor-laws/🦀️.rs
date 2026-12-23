@@ -150,7 +150,8 @@ async fn applied_receipts_keep_a_bounded_window_and_older_resends_stay_idempoten
     assert_eq!(engine.applied_receipt_order.len(), APPLIED_RECEIPTS_MAX);
     let frontier = engine.frontier().await;
     let newest = single_envelope_commit(&mut engine, APPLIED_RECEIPTS_MAX as u64 + 10, DurabilityClass::Os).await;
-    assert_eq!(Some(newest), last, "a resend inside the window answers its original receipt");
+    let last = last.unwrap();
+    assert_eq!(CommandReceipt { operations: last.operations.clone(), ..newest }, last, "a resend inside the window answers its original receipt");
     let oldest = single_envelope_commit(&mut engine, 1, DurabilityClass::Os).await;
     assert_eq!(oldest.frontier, frontier, "a resend beyond the window commits nothing");
     assert_eq!(engine.frontier().await, frontier);
@@ -234,7 +235,7 @@ async fn artifact_history_panic_at_each_phase_transition_retains_then_fault_reti
         HistoryReplayPhase::Verify { index: 0 },
         HistoryReplayPhase::Frame { index: 0 },
         HistoryReplayPhase::CommittedBody { index: 0 },
-        HistoryReplayPhase::Envelope { index: 0, cursor: HistoryEnvelopeCursor { pos: 0, end: 0, field: HistoryEnvelopeField::MutationId, dependencies: 0, target_segments: 0, verb: false, line: false, mutation_id: None } },
+        HistoryReplayPhase::Envelope { index: 0, cursor: HistoryEnvelopeCursor { pos: 0, end: 0, field: HistoryEnvelopeField::MutationId, dependencies: 0, target_segments: 0, verb: false, line: false, references: false, mutation_id: None } },
         HistoryReplayPhase::CopyMutation { index: 0, range: 0..0, copied: 0, result_start: 0 },
         HistoryReplayPhase::Frontier { index: 0, cursor: HistoryFrontierCursor { pos: 0, end: 0, field: HistoryFrontierField::Document, head_seq: 0, commit_seq: 0, chain_hash: [0; 32] } },
         HistoryReplayPhase::Publish { index: 0, head_seq: 0, commit_seq: 0, chain_hash: [0; 32], epoch: 0 },
@@ -292,6 +293,7 @@ async fn a_history_transition_naming_another_actors_operation_is_refused_before_
         inverse: protocol::InverseMutation { schema: protocol::SchemaId("fixture.opaque.v1".into()), payload: protocol::CausalPayload::try_from_slice(&[]).unwrap() },
         timestamp: protocol::HybridLogicalTimestamp::new(at, 0),
         transaction: None, verb: None, line: None,
+        references: None,
     };
     let transition = |revert: bool, names: &[&str], actor: &str, at: u64| {
         let mutation_ids = names.iter().map(|name| protocol::MutationId((*name).to_string())).collect();

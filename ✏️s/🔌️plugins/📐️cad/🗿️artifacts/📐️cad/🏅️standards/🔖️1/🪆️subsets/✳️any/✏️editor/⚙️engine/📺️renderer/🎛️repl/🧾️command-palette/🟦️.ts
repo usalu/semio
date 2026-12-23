@@ -104,11 +104,11 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
   const tryCommitNumericEntry = reactHostPort.useCallback(async (): Promise<boolean> => {
     const snap = rt.getSnapshot();
     const state = snap.state;
-    if (!interactionInNumericEntryState(spec, state)) return false;
+    if (!interactionInNumericEntryState(spec, state, snap.context)) return false;
     const parsed = parseNumericCommandLine(replCmdLineValue());
     const value = parsed !== null && parsed !== undefined ? parsed : parsed === null ? interactionNumericEntryExplicitLockValue(spec, state, snap.context) : null;
     if (value == null) return false;
-    const applyEv = interactionNumericEntryApplyEvent(spec, state, value);
+    const applyEv = interactionNumericEntryApplyEvent(spec, state, value, snap.context);
     if (applyEv) await rt.send(applyEv);
     const after = rt.getSnapshot();
     const commitEv = interactionNumericEntryCommitEvent(spec, after.state, after.context, rt.previewKernel());
@@ -131,7 +131,7 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
 
   const tryConfirmOrNumericCommit = reactHostPort.useCallback(async (): Promise<boolean> => {
     const snap = rt.getSnapshot();
-    const inNumeric = interactionInNumericEntryState(spec, snap.state);
+    const inNumeric = interactionInNumericEntryState(spec, snap.state, snap.context);
     const emptyCmd = !replCmdLineValue().trim();
     if (inNumeric && emptyCmd && (await tryFinalizeInteractionStep())) return true;
     if (inNumeric && (await tryCommitNumericEntry())) return true;
@@ -200,7 +200,7 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
       }
       if (e.key === " " && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
-        if (interactionInNumericEntryState(spec, rt.getSnapshot().state)) {
+        if (interactionInNumericEntryState(spec, rt.getSnapshot().state, rt.getSnapshot().context)) {
           void tryConfirmOrNumericCommit();
           return;
         }
@@ -239,7 +239,7 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
         setInteractionMenuOpen(false);
         if (!cmdLine.trim()) {
           void (async () => {
-            if (interactionInNumericEntryState(spec, rt.getSnapshot().state) && (await tryConfirmOrNumericCommit())) return;
+            if (interactionInNumericEntryState(spec, rt.getSnapshot().state, rt.getSnapshot().context) && (await tryConfirmOrNumericCommit())) return;
             if (await tryFinalizeInteractionStep()) return;
             if (confirmInteractionSelection()) return;
             if (trySubmitLine()) return;
@@ -247,7 +247,7 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
           })();
           return;
         }
-        if (interactionInNumericEntryState(spec, rt.getSnapshot().state)) {
+        if (interactionInNumericEntryState(spec, rt.getSnapshot().state, rt.getSnapshot().context)) {
           void tryCommitNumericEntry();
           return;
         }
@@ -282,11 +282,11 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
     setInteractionMenuOpen(false);
     void (async () => {
       if (!cmdLine.trim()) {
-        if (interactionInNumericEntryState(spec, rt.getSnapshot().state) && (await tryConfirmOrNumericCommit())) return;
+        if (interactionInNumericEntryState(spec, rt.getSnapshot().state, rt.getSnapshot().context) && (await tryConfirmOrNumericCommit())) return;
         if (await tryFinalizeInteractionStep()) return;
         if (confirmInteractionSelection()) return;
       }
-      if (interactionInNumericEntryState(spec, rt.getSnapshot().state)) {
+      if (interactionInNumericEntryState(spec, rt.getSnapshot().state, rt.getSnapshot().context)) {
         if (await tryCommitNumericEntry()) return;
       }
       if (trySubmitLine()) return;

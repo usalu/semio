@@ -129,7 +129,7 @@ struct Budget{
 struct Turn<'a>{
     waiter:Waiter<'a>, booked:Option<Grant<'a>>, observed:Number,budget:Number,install_observed:Number,install_budget:Number,load:Number,rampers:i64,
     held:Number,credit:Number,slack:Number,cap:Number,limit:Number, drained:Number, idle_drained:Number,yielding:bool, least:Number,essential:bool,hard:Option<&'static str>,
-    quiet:bool,grows:bool,elastic:bool,backfilling:bool,growth:bool, resumed:Option<(observation::Tree<'a>,Number)>,
+    quiet:bool,grows:bool,elastic:bool,backfilling:bool,growth:bool,leads:bool, resumed:Option<(observation::Tree<'a>,Number)>,
     at:usize,rebuild:bool,heavy:bool,heavy_blocked:bool,
 }
 
@@ -192,7 +192,7 @@ fn refuse<'a>(state:&mut State<'a>,turn:Turn<'a>,reason:&str,max_bypasses:usize)
 }
 
 fn wait_for_capacity<'a>(state:&mut State<'a>,turn:Turn<'a>,reason:&str){
-    if turn.least<=turn.limit&&(turn.least<=turn.drained||!turn.yielding){for held in class_holds_back(turn.waiter.priority){*state.held_needs.entry(held).or_insert(0.)+=turn.least.min(turn.cap);}}
+    if turn.least<=turn.limit&&(turn.least<=turn.drained||!turn.yielding){for held in class_holds_back(turn.waiter.priority){let need=turn.least.min(turn.cap);let kept=state.held_needs.entry(held).or_insert(need);if turn.leads{*kept=kept.max(need);}}}
     if !turn.grows&&!turn.elastic&&class_flag(turn.waiter.priority,"raisesBarrier"){state.waits=true;}
     state.decisions.push(json!({"id":turn.waiter.id,"verdict":"wait","jobs":0,"reservedMegabytes":0,"reason":reason}));
 }
@@ -322,6 +322,7 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
     let host=&adjusted;
     let soft=conflict(host,policy);let hard=hard(host,policy).or_else(||(host.number("wardenHeldSubjects")>0.).then_some("warden-held"));
     let (b,active)=memory_budget(policy,host,ledger,now);
+    let lent_held:Number=active.iter().filter(|grant|grant.row.text("priority")=="lent").map(|grant|grant.committed).sum();
     let aging=wait.number("agingMilliseconds");
     let bypass=wait.number("bypassMilliseconds");
     let max_bypasses=wait.number("maximumBypasses") as usize;
@@ -414,7 +415,7 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
         let least=if heavy{waiter.need(waiter.preferred())}else{minimum.unwrap_or_else(||waiter.need(waiter.min_jobs()))};
         let limit=fraction(b.cap,basis).floor();
         let infeasible=least>fraction((b.cap-b.reserve).max(0.),basis).floor();
-        let mut turn=Turn{waiter,booked,observed:free_observed,budget:free_budget,install_observed,install_budget,load:free_load,rampers:free_rampers,held,credit,slack,cap:b.cap,limit,drained:b.drain,idle_drained:b.idle_drain,yielding:waiter.yields(wait,now),least,essential,hard,quiet,grows,elastic,backfilling:false,growth:waiter.growth,resumed,at,rebuild,heavy,heavy_blocked};
+        let mut turn=Turn{waiter,booked,observed:free_observed,budget:free_budget,install_observed,install_budget,load:free_load,rampers:free_rampers,held,credit,slack,cap:b.cap,limit,drained:b.drain,idle_drained:b.idle_drain,yielding:waiter.yields(wait,now),least,essential,hard,quiet,grows,elastic,backfilling:false,growth:waiter.growth,leads:line.is_some_and(|line|std::ptr::eq(line.row,waiter.row)),resumed,at,rebuild,heavy,heavy_blocked};
         let past_starvation=waited>=wait.optional("starvedMilliseconds").unwrap_or(Number::INFINITY);
         let active_others=active.len().saturating_sub(usize::from(booked.is_some()));
         let working_others=active.iter().filter(|grant|grant.row.text("id")!=waiter.id&&grant.row.text("operation")!="interactive-service").count();
@@ -439,7 +440,7 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
         if let Some(reason)=hard{
             refuse(&mut state,turn,if !rebuild&&replaced.is_none()&&!elastic&&!quiet&&infeasible&&past_starvation{"starved"}else{reason},max_bypasses);continue;
         }
-        if state.held_needs.get(waiter.priority).is_some_and(|held|need>b.drain-held-state.lent_taken){
+        if !waiter.growth&&state.held_needs.get(waiter.priority).is_some_and(|held|need>b.drain-held-lent_held-state.lent_taken){
             refuse(&mut state,turn,"queue-order",max_bypasses);continue;
         }
         if heavy_blocked{
@@ -470,7 +471,7 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
         let mut easy_cap=line_easy.unwrap_or(Number::INFINITY);
         if line.is_some_and(|line|line_easy.is_none()&&!line.occupied_by_other(&state.occupied)&&!std::ptr::eq(line.row,waiter.row)&&(waiter.queued()>line.queued()||line.priority=="top")
             &&waiter.priority!="lent"&&!service(waiter)&&!light(waiter)&&!class_flag(waiter.priority,"outranksLine")&&!(wait.yes("interactiveAhead")&&waiter.interactive()&&line.priority=="batch")&&!(plan&&line.request.text("operation")!="graph-plan")
-            &&booked.is_none()&&!(waiter.growth&&line.priority!="top"&&owner.is_some_and(|grant|grant.row.number("admittedAtMs")<line.arrived))&&!(line.priority!="top"&&turn.observed_cost(jobs)+head_need<=free_observed&&(waiter.growth||turn.budget_cost(jobs)+head_need<=free_budget))
+            &&booked.is_none()&&!waiter.growth&&!(line.priority!="top"&&turn.observed_cost(jobs)+head_need<=free_observed&&turn.budget_cost(jobs)+head_need<=free_budget)
             &&!(line.priority!="top"&&now-line.queued()>=wait.optional(if matches!(line.priority,"batch"|"background"|"speculative"){"deadlineBatchMilliseconds"}else{"deadlineInteractiveMilliseconds"}).unwrap_or(Number::INFINITY)
                 &&far_basis.is_some_and(|basis|b.observed.min(b.budget)*10_000.<head_need*basis)
                 &&ledger.iter().filter(|grant|grant.text("id")!=line.id&&grant.number("admittedAtMs")>=line.arrived&&!grant.yes("quiet")).count()+state.decisions.iter().filter(|row|row.text("verdict")=="admit").count()<max_bypasses)

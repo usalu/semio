@@ -1,0 +1,45 @@
+{
+  "schema": "raster.document",
+  "id": "captioned-print",
+  "title": "Captioned Print",
+  "canvas": {
+    "x": -256.0,
+    "y": -256.0,
+    "width": 512,
+    "height": 512
+  },
+  "layers": [
+    {
+      "kind": "pixel",
+      "id": "caption",
+      "name": "Caption",
+      "visible": true,
+      "opacity": 1.0,
+      "blendMode": "normal",
+      "transform": {
+        "x": 10.0,
+        "y": 20.0,
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0
+      },
+      "mask": null,
+      "width": 512,
+      "height": 128,
+      "imageKey": "image-base",
+      "locked": false,
+      "content": {
+        "kind": "text",
+        "text": "Hello",
+        "fontFamily": "anta",
+        "size": 32.0,
+        "weight": 400,
+        "italic": false,
+        "alignment": "left",
+        "color": "#000000ff",
+        "lineHeight": 1.25
+      }
+    }
+  ]
+}

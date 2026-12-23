@@ -42,7 +42,7 @@
         "finishedAt": "2026-09-29T11:00:09Z",
         "line": null
       },
-      "expectedDigest": "f5a11f633fa923f564b07a57bb5e24bc072e4d42d60da3f0a2d33df77f554b69"
+      "expectedDigest": "cabb82b7cff3bba329627beba5b462323df395d39a0586b1f334622b6e1ef5f3"
     },
     {
       "name": "grown-to-two",
@@ -112,7 +112,7 @@
         "finishedAt": "2026-09-29T11:00:09Z",
         "line": null
       },
-      "expectedDigest": "91d3a5f96aab2b08c91158924daa1428eafeba05ba26c5cf040d90077e0bffd9"
+      "expectedDigest": "f8fed59f2348beccf905eec2e941d490056aeec8b29d495a8890766f55ab649e"
     },
     {
       "name": "grown-to-ten-thousand",
@@ -125,7 +125,7 @@
         "line": null
       },
       "generatedOperations": 10000,
-      "expectedDigest": "21535640610e3ff2a12cd694f5a8319f2c84e1b876f095e9ef4622932c9057f3"
+      "expectedDigest": "a2e1cea230377a80ecfe5519769d810b17633e977671264acefbbb27355f4a6b"
     },
     {
       "name": "single-operation-with-verb",
@@ -170,7 +170,7 @@
         "finishedAt": "2026-09-29T11:00:09Z",
         "line": null
       },
-      "expectedDigest": "0b6a5d7e0a6ee1c431e687b060d9f5605fb5f113a9dbb70359845b3446f27f8d"
+      "expectedDigest": "a1eff703b930723a3b8e782afc2949564f9ca2945d8ecbd92e277c6e616f4fcc"
     },
     {
       "name": "grown-to-two-with-verb",
@@ -241,7 +241,7 @@
         "finishedAt": "2026-09-29T11:00:09Z",
         "line": null
       },
-      "expectedDigest": "54749fe0109a0b712655e031072ae371717e1976d1f2bfe834f6a4f00f31d876"
+      "expectedDigest": "a1b2dbe769a2be462e237420b3d54a09a07ee1586c0ae9b8c02ebd6a3507120d"
     },
     {
       "name": "single-operation-authored-line",
@@ -285,7 +285,7 @@
         "finishedAt": "2026-09-29T11:00:09Z",
         "line": "alternative-1"
       },
-      "expectedDigest": "333c53585df436d77516e8907f7b12a7c4334491752d11dad8766eb76dd0340e"
+      "expectedDigest": "19efc18eac0e5ab9e522b0cb69dcb0f4d7748ac176ae8720100ec805cb399958"
     },
     {
       "name": "grown-to-two-authored-line",
@@ -355,7 +355,7 @@
         "finishedAt": "2026-09-29T11:00:09Z",
         "line": "alternative-🌿"
       },
-      "expectedDigest": "55869c92af716983f0a5fdc99405b4ecb327f76b147ea88600a5cd1bc4541282"
+      "expectedDigest": "56e4044a9a52874985c9d6dc3cfca7fa34124903cb54ddba1f353ed25bb35702"
     }
   ]
 }

@@ -1,0 +1,56 @@
+{
+  "schema": null,
+  "seed": null,
+  "solver": null,
+  "slots": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "slot-a",
+        "patch": {
+          "x": null,
+          "y": null,
+          "width": null,
+          "height": null,
+          "pinnedTileId": {
+            "value": "tile-roof"
+          },
+          "allowedTileIds": null
+        }
+      },
+      {
+        "id": "slot-b",
+        "patch": {
+          "x": null,
+          "y": null,
+          "width": null,
+          "height": null,
+          "pinnedTileId": {
+            "value": "tile-wall"
+          },
+          "allowedTileIds": null
+        }
+      }
+    ]
+  },
+  "edges": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "tiles": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "rules": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

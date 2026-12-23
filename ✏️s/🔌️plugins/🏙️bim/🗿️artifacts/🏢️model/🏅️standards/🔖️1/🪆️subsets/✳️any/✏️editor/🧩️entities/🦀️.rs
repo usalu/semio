@@ -101,6 +101,9 @@ pub mod schedules;
 #[path = "🏘️zoning/🦀️.rs"]
 pub mod zoning;
 
+#[path = "👪️groups/🦀️.rs"]
+pub mod groups;
+
 #[path = "🪧️notations/🦀️.rs"]
 pub mod notations;
 

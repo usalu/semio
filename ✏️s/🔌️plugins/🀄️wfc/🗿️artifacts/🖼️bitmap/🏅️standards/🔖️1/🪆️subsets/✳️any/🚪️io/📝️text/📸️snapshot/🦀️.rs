@@ -12,7 +12,7 @@ pub const COMPONENT_GRAMMAR_SEMIO: &str = include_str!("📖️.grammar.semio");
 pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.grammar.semio");
 //#endregion 📖️SemioGrammar
 
-use crate::schema::snapshot::{BitmapColor, BitmapHeuristic, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapPinnedPixel, BitmapRestart, BitmapRestartKind, BitmapSnapshot, BitmapSolver};
+use crate::schema::snapshot::{BitmapColor, BitmapHeuristic, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapPinnedPixel, BitmapRestrictedPixel, BitmapRestart, BitmapRestartKind, BitmapSnapshot, BitmapSolver};
 
 //#region 🔖️Examples
 /// 📄️ The two authored bitmap problems this subset ships, in their own `.wfcbitmap` DSL.
@@ -52,6 +52,13 @@ pub fn pin_from_dsl(pin: &BitmapPinnedPixelDsl) -> BitmapPinnedPixel {
     BitmapPinnedPixel { x: pin.x, y: pin.y, color: pin.color }
 }
 
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
+pub struct BitmapRestrictedPixelDsl {
+    pub x: u32,
+    pub y: u32,
+    pub color: u32,
+}
+
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
 #[dsl(id = "wfc.bitmap", layout = "lines")]
 pub struct BitmapSnapshotDsl {
@@ -77,6 +84,8 @@ pub struct BitmapSnapshotDsl {
     palette: Vec<BitmapColorDsl>,
     #[dsl(table)]
     pinned: Vec<BitmapPinnedPixelDsl>,
+    #[dsl(table)]
+    restricted: Vec<BitmapRestrictedPixelDsl>,
 }
 
 impl Default for BitmapSnapshotDsl {
@@ -91,6 +100,7 @@ pub struct BitmapSnapshotPhysicalFields {
     pub pixels: String,
     pub palette: Vec<BitmapColorDsl>,
     pub pinned: Vec<BitmapPinnedPixelDsl>,
+    pub restricted: Vec<BitmapRestrictedPixelDsl>,
 }
 
 impl BitmapSnapshotDsl {
@@ -107,8 +117,9 @@ impl BitmapSnapshotDsl {
             output: BitmapOutputSpec { width: self.output_width, height: self.output_height, periodic: self.output_periodic },
             model: BitmapOverlappingModel { pattern_size: self.pattern_size, symmetry: self.symmetry, periodic_input: self.periodic_input, ground: self.ground },
             pinned: Vec::new(),
+            restricted: Vec::new(),
         };
-        (snapshot, BitmapSnapshotPhysicalFields { pixels: self.input_pixels, palette: self.palette, pinned: self.pinned })
+        (snapshot, BitmapSnapshotPhysicalFields { pixels: self.input_pixels, palette: self.palette, pinned: self.pinned, restricted: self.restricted })
     }
 }
 //#endregion 🔖️DslMirror
@@ -163,6 +174,7 @@ pub fn bitmap_document_to_dsl(document: &BitmapSnapshot) -> BitmapSnapshotDsl {
         ground: document.model.ground,
         palette: document.input.palette.iter().map(color_to_dsl).collect(),
         pinned: document.pinned.iter().map(pin_to_dsl).collect(),
+        restricted: document.restricted.iter().map(|row| BitmapRestrictedPixelDsl { x: row.x, y: row.y, color: row.color }).collect(),
     }
 }
 
@@ -175,6 +187,7 @@ pub fn bitmap_document_from_dsl(parsed: BitmapSnapshotDsl) -> Result<BitmapSnaps
         output: BitmapOutputSpec { width: parsed.output_width, height: parsed.output_height, periodic: parsed.output_periodic },
         model: BitmapOverlappingModel { pattern_size: parsed.pattern_size, symmetry: parsed.symmetry, periodic_input: parsed.periodic_input, ground: parsed.ground },
         pinned: parsed.pinned.iter().map(pin_from_dsl).collect(),
+        restricted: parsed.restricted.iter().map(|row| BitmapRestrictedPixel { x: row.x, y: row.y, color: row.color }).collect(),
     })
 }
 
@@ -198,7 +211,7 @@ pub fn decode_sqlite_snapshot_native(payload:&store::io_schema::IoPayload,contro
 
 /// 🛫️ Admits every owned bitmap native field before its canonical record and physical output.
 pub fn encode_sqlite_snapshot_native(document:&BitmapSnapshot,encoding:store::sqlite_snapshot::SnapshotEncoding,control:&mut store::sqlite_snapshot::SqliteSnapshotControl<'_>,native_owner:&mut semio_os_kernel::NativeSnapshotEncodeOwner<'_, '_>,output:&mut Option<store::os_store::serialization::SnapshotReceivingOutput<store::io_schema::IoPayload>>)->store::os_store::serialization::SnapshotReceivingOutcome {if let Err(error)=(||->Result<(),semio_framework_value::ValueError>{
-    let rows=4usize.checked_add(document.input.palette.len()).and_then(|n|n.checked_add(document.pinned.len())).ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit,"bitmap native entity count overflow"))?;
+    let rows=4usize.checked_add(document.input.palette.len()).and_then(|n|n.checked_add(document.pinned.len())).and_then(|n|n.checked_add(document.restricted.len())).ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit,"bitmap native entity count overflow"))?;
     control.check_rows(rows)?;document.admit_sqlite_values(control,store::sqlite_snapshot::SqliteSnapshotPhase::EncodeNative)?;Ok(())})(){return semio_framework_value::RetainedWorkOutcome{result:Err(store::sqlite_snapshot::SqliteStageFailure::NotStarted(error)),work:0}}store::encode_sqlite_snapshot_record_native(encoding,<BitmapSnapshot as pack::snapshot::ArtifactDsl>::envelope_id(),BitmapSnapshotDsl::__dsl_spec_producer(), &mut |native|project_native_record(document,native),control,native_owner,output)}
 
 impl pack::snapshot::ArtifactDsl for BitmapSnapshot {
@@ -337,19 +350,21 @@ pub fn decode_pixel_text(text:&str)->Result<Vec<u8>,semio_framework_value::Value
 /// 🫴️ Binds the literal bitmap fields under original native admission.
 pub fn construct_native_record(record:&semio_framework_dsl_record::RecordValue,native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,maximum_rows:usize)->Result<BitmapSnapshot,semio_framework_value::ValueError>{
         let parsed=BitmapSnapshotDsl::__dsl_from_record_controlled(record,native)?;
-        let entities=parsed.palette.len().checked_add(parsed.pinned.len()).ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,("bitmap native entity count overflow").to_string()))?;
+        let entities=parsed.palette.len().checked_add(parsed.pinned.len()).and_then(|n|n.checked_add(parsed.restricted.len())).ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,("bitmap native entity count overflow").to_string()))?;
         if entities.checked_add(4).is_none_or(|rows|rows>maximum_rows){return Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue,("bitmap native entity count exceeds caller limit").to_string()));}
         native.scoped_stage(|native|{
             native.begin_stage(entities)?;
             let mut palette=native.allocate_vec::<BitmapColor>(parsed.palette.len())?;
             let mut pinned=native.allocate_vec::<BitmapPinnedPixel>(parsed.pinned.len())?;
+            let mut restricted=native.allocate_vec::<BitmapRestrictedPixel>(parsed.restricted.len())?;
             let solver=parsed.solver();
             for color in parsed.palette{palette.push(BitmapColor{r:color.r,g:color.g,b:color.b,a:color.a});native.step()?;}
             for pin in parsed.pinned{pinned.push(BitmapPinnedPixel{x:pin.x,y:pin.y,color:pin.color});native.step()?;}
+            for row in parsed.restricted{restricted.push(BitmapRestrictedPixel{x:row.x,y:row.y,color:row.color});native.step()?;}
             native.checkpoint()?;
             native.charge(parsed.input_pixels.len()/4*3)?;
             let pixels=decode_pixel_text(&parsed.input_pixels)?;
-            Ok(BitmapSnapshot{solver,schema:parsed.schema,seed:parsed.seed,input:BitmapInput{width:parsed.input_width,height:parsed.input_height,palette,pixels},output:BitmapOutputSpec{width:parsed.output_width,height:parsed.output_height,periodic:parsed.output_periodic},model:BitmapOverlappingModel{pattern_size:parsed.pattern_size,symmetry:parsed.symmetry,periodic_input:parsed.periodic_input,ground:parsed.ground},pinned})
+            Ok(BitmapSnapshot{solver,schema:parsed.schema,seed:parsed.seed,input:BitmapInput{width:parsed.input_width,height:parsed.input_height,palette,pixels},output:BitmapOutputSpec{width:parsed.output_width,height:parsed.output_height,periodic:parsed.output_periodic},model:BitmapOverlappingModel{pattern_size:parsed.pattern_size,symmetry:parsed.symmetry,periodic_input:parsed.periodic_input,ground:parsed.ground},pinned,restricted})
         })
     }
 
@@ -370,7 +385,13 @@ pub fn project_native_record(document:&BitmapSnapshot,native:&mut semio_framewor
             for pin in &document.pinned{values.push(BitmapPinnedPixelDsl{x:pin.x,y:pin.y,color:pin.color});native.step()?;}
             native.checkpoint()?;Ok(values)
         })?;
-        BitmapSnapshotDsl{schema,seed:document.seed,solver_heuristic:document.solver.heuristic,solver_max_backtracks:document.solver.max_backtracks,solver_restart:document.solver.restart.kind,solver_restart_base:document.solver.restart.base,solver_restart_factor:document.solver.restart.factor,solver_max_attempts:document.solver.max_attempts,input_width:document.input.width,input_height:document.input.height,input_pixels,output_width:document.output.width,output_height:document.output.height,output_periodic:document.output.periodic,pattern_size:document.model.pattern_size,symmetry:document.model.symmetry,periodic_input:document.model.periodic_input,ground:document.model.ground,palette,pinned}.__dsl_to_record_controlled(native)
+        let restricted=native.scoped_stage(|native|->Result<Vec<BitmapRestrictedPixelDsl>,semio_framework_value::ValueError>{
+            native.begin_stage(document.restricted.len())?;
+            let mut values=native.allocate_vec::<BitmapRestrictedPixelDsl>(document.restricted.len())?;
+            for row in &document.restricted{values.push(BitmapRestrictedPixelDsl{x:row.x,y:row.y,color:row.color});native.step()?;}
+            native.checkpoint()?;Ok(values)
+        })?;
+        BitmapSnapshotDsl{schema,seed:document.seed,solver_heuristic:document.solver.heuristic,solver_max_backtracks:document.solver.max_backtracks,solver_restart:document.solver.restart.kind,solver_restart_base:document.solver.restart.base,solver_restart_factor:document.solver.restart.factor,solver_max_attempts:document.solver.max_attempts,input_width:document.input.width,input_height:document.input.height,input_pixels,output_width:document.output.width,output_height:document.output.height,output_periodic:document.output.periodic,pattern_size:document.model.pattern_size,symmetry:document.model.symmetry,periodic_input:document.model.periodic_input,ground:document.model.ground,palette,pinned,restricted}.__dsl_to_record_controlled(native)
     }
 
 /// 🔤️ Encodes the artifact's intrinsic byte values as compact physical base64 fields.

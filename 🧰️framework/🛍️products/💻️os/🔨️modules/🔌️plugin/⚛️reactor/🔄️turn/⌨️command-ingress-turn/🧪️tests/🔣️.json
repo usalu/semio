@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "over-maximum-command",
+      "primary": "fault",
+      "code": "plugin.command-wire-exceeds-maximum",
+      "spent": false,
+      "receiptRefused": false,
+      "answer": "fault"
+    },
+    {
+      "name": "application-argument-refusal",
+      "primary": "fault",
+      "code": "app.command.invalid-args",
+      "spent": false,
+      "receiptRefused": false,
+      "answer": "fault"
+    },
+    {
+      "name": "stale-document-revision",
+      "primary": "value",
+      "code": "staging.document-revision",
+      "spent": false,
+      "receiptRefused": false,
+      "answer": "bytes"
+    },
+    {
+      "name": "ownership-violation",
+      "primary": "value",
+      "code": "command wire exceeds its declared maximum",
+      "spent": false,
+      "receiptRefused": false,
+      "answer": "turn"
+    },
+    {
+      "name": "fault-with-spent-effects",
+      "primary": "fault",
+      "code": "app.command.invalid-args",
+      "spent": true,
+      "receiptRefused": false,
+      "answer": "turn"
+    },
+    {
+      "name": "fault-with-refused-receipt",
+      "primary": "fault",
+      "code": "app.command.invalid-args",
+      "spent": false,
+      "receiptRefused": true,
+      "answer": "turn"
+    }
+  ]
+}

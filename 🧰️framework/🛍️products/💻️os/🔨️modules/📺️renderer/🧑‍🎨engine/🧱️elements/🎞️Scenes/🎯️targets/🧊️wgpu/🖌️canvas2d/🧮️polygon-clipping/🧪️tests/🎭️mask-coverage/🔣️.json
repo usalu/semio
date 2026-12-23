@@ -1,0 +1,219 @@
+{
+  "width": 20,
+  "height": 10,
+  "layers": [
+    {
+      "id": "content",
+      "groups": [
+        {
+          "id": "group",
+          "opacity": 1,
+          "blendMode": "normal"
+        }
+      ],
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            20,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            20,
+            10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            10
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "fill": {
+        "kind": "solid",
+        "color": [
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "left",
+      "matte": true,
+      "groups": [
+        {
+          "id": "group",
+          "opacity": 1,
+          "blendMode": "normal"
+        },
+        {
+          "id": "group#mask",
+          "opacity": 1,
+          "blendMode": "maskAlpha"
+        }
+      ],
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            10
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "fill": {
+        "kind": "solid",
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "moved",
+      "matte": true,
+      "groups": [
+        {
+          "id": "group",
+          "opacity": 1,
+          "blendMode": "normal"
+        },
+        {
+          "id": "group#mask",
+          "opacity": 1,
+          "blendMode": "maskAlpha"
+        }
+      ],
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            4,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            4,
+            5
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            5
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        12,
+        0
+      ],
+      "fill": {
+        "kind": "solid",
+        "color": [
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "probes": [
+    {
+      "at": [
+        5,
+        5
+      ],
+      "covered": true
+    },
+    {
+      "at": [
+        11,
+        5
+      ],
+      "covered": false
+    },
+    {
+      "at": [
+        13,
+        2
+      ],
+      "covered": true
+    },
+    {
+      "at": [
+        13,
+        8
+      ],
+      "covered": false
+    },
+    {
+      "at": [
+        18,
+        2
+      ],
+      "covered": false
+    }
+  ]
+}

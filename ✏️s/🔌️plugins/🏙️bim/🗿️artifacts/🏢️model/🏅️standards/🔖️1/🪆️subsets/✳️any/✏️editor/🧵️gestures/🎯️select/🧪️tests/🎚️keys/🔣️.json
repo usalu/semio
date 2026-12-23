@@ -1,0 +1,33 @@
+{
+  "group": { "id": "g-corner", "name": "Corner", "members": ["w-south", "w-east"] },
+  "cases": [
+    {
+      "name": "escape in a group: the drag, then the group, then the selection",
+      "utility": "select",
+      "entered": "g-corner",
+      "selected": ["w-south"],
+      "steps": [
+        { "do": "down", "at": [2.0, 0.0] },
+        { "do": "move", "at": [2.0, 1.0] },
+        { "do": "escape", "busy": false, "entered": "g-corner", "selected": ["w-south"], "armed": "" },
+        { "do": "escape", "busy": false, "entered": "", "selected": ["w-east", "w-south"], "armed": "" },
+        { "do": "escape", "busy": false, "entered": "", "selected": [], "armed": "" }
+      ]
+    },
+    {
+      "name": "escape in a drawing tool: the typed lock, then the step, then the tool",
+      "utility": "wall",
+      "entered": "",
+      "selected": [],
+      "steps": [
+        { "do": "down", "at": [20.0, 20.0] },
+        { "do": "up", "at": [20.0, 20.0] },
+        { "do": "move", "at": [23.0, 21.0] },
+        { "do": "type", "line": "<0" },
+        { "do": "escape", "busy": true, "entered": "", "selected": [], "armed": "" },
+        { "do": "escape", "busy": false, "entered": "", "selected": [], "armed": "" },
+        { "do": "escape", "busy": false, "entered": "", "selected": [], "armed": "select" }
+      ]
+    }
+  ]
+}

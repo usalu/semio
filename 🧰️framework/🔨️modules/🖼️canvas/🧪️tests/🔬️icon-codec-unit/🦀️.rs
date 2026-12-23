@@ -43,11 +43,19 @@ mod tests {
     }
 
     #[test]
-    fn icon_codec_resolves_emoji_shortcode_to_svg() {
+    fn icon_codec_resolves_emoji_shortcode_to_its_colour_bitmap() {
         install_repository_assets();
-        let r = resolve_icon_kind(":grinning:", |_| None);
-        match r {
-            ResolvedIcon::SvgPlain(s) => assert!(s.contains("<svg")),
+        match resolve_icon_kind(":grinning:", |_| None) {
+            ResolvedIcon::RasterRgba8 { rgba, w, h } => assert_eq!(rgba.len(), (w * h * 4) as usize),
+            other => panic!("unexpected: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn icon_codec_draws_an_emoji_beyond_the_colour_face_as_themed_outlines() {
+        install_repository_assets();
+        match resolve_icon_kind("emoji:🧱️", |_| None) {
+            ResolvedIcon::SvgPlain(s) => assert!(s.contains("<path") && s.contains("currentColor") && !s.contains("stroke=")),
             other => panic!("unexpected: {other:?}"),
         }
     }
@@ -109,8 +117,8 @@ fn shortcode_resolution_matches_the_assets_snapshot_oracle() {
         let Some(ShortcodeResolved::Emoji(actual)) = icon_shortcode_resolve(code) else { panic!("{code}: expected emoji"); };
         assert_eq!(actual, glyph.as_str().expect("emoji glyph"), "{code}");
     }
-    for key in snapshot["catalog"].as_array().expect("catalog identities") {
-        let key = key.as_str().expect("catalog identity");
+    let pack: serde_json::Value = serde_json::from_str(include_str!("../../../🖼️assets/🔣️icons/🤖️generated/🔤️shortcodes/🔣️.json")).expect("generated icon pack");
+    for key in pack["plain"].as_object().expect("catalog identities").keys() {
         if let Some(glyph) = emoji.get(key) {
             let Some(ShortcodeResolved::Emoji(actual)) = icon_shortcode_resolve(key) else { panic!("{key}: expected emoji collision"); };
             assert_eq!(actual, glyph.as_str().expect("emoji glyph"), "{key}");

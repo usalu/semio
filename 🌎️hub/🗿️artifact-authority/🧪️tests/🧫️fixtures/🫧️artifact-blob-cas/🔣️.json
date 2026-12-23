@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "limits": {
+    "maximumBytes": 65536,
+    "queryMaximum": 1024
+  },
+  "quotaBytes": 65636,
+  "blobs": [
+    {
+      "name": "tile",
+      "length": 65536,
+      "seed": 1,
+      "address": "84c39560b65f16d7b16b0f3493b68f811b41c96b8f0d259734ef9fb550c33675"
+    },
+    {
+      "name": "node",
+      "length": 100,
+      "seed": 2,
+      "address": "d76f740602e35ffc5585df6239ff6e6f04b7074d8fb5e8f73ef9977132e63158"
+    },
+    {
+      "name": "late",
+      "length": 4096,
+      "seed": 3,
+      "address": "265d18e99e6375d7a4826fb68e54cc304547c660d77ca806bb3a31ce385d0821"
+    },
+    {
+      "name": "oversize",
+      "length": 65537,
+      "seed": 4,
+      "address": "42d50099b9339bf1fe4fe45eb763125f4d4c55d97bfa394269b38fc8cdf86a7b"
+    },
+    {
+      "name": "empty",
+      "length": 0,
+      "seed": 0,
+      "address": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+    }
+  ],
+  "steps": [
+    {
+      "op": "get",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "absent",
+      "usage": 0
+    },
+    {
+      "op": "missing",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "missing",
+      "usage": 0
+    },
+    {
+      "op": "put",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "sync.blob-mismatch",
+      "usage": 0,
+      "addressOf": "node"
+    },
+    {
+      "op": "put",
+      "space": "space-a",
+      "blob": "oversize",
+      "expect": "sync.blob-size",
+      "usage": 0
+    },
+    {
+      "op": "put",
+      "space": "space-a",
+      "blob": "empty",
+      "expect": "sync.blob-size",
+      "usage": 0
+    },
+    {
+      "op": "put",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "cancelled",
+      "usage": 0,
+      "cancelled": true
+    },
+    {
+      "op": "put",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "sync.blob-forbidden",
+      "usage": 0,
+      "write": false
+    },
+    {
+      "op": "put",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "inserted",
+      "usage": 65536
+    },
+    {
+      "op": "put",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "present",
+      "usage": 65536
+    },
+    {
+      "op": "get",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "bytes",
+      "usage": 65536
+    },
+    {
+      "op": "missing",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "held",
+      "usage": 65536
+    },
+    {
+      "op": "missing",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "cancelled",
+      "usage": 65536,
+      "cancelled": true
+    },
+    {
+      "op": "get",
+      "space": "space-b",
+      "blob": "tile",
+      "expect": "absent",
+      "usage": 0
+    },
+    {
+      "op": "missing",
+      "space": "space-b",
+      "blob": "tile",
+      "expect": "missing",
+      "usage": 0
+    },
+    {
+      "op": "get",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "absent",
+      "usage": 65536,
+      "read": false
+    },
+    {
+      "op": "missing",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "missing",
+      "usage": 65536,
+      "read": false
+    },
+    {
+      "op": "put",
+      "space": "space-a",
+      "blob": "node",
+      "expect": "inserted",
+      "usage": 65636
+    },
+    {
+      "op": "put",
+      "space": "space-a",
+      "blob": "late",
+      "expect": "sync.storage-full",
+      "usage": 65636
+    },
+    {
+      "op": "put",
+      "space": "space-a",
+      "blob": "tile",
+      "expect": "present",
+      "usage": 65636
+    },
+    {
+      "op": "get",
+      "space": "space-a",
+      "blob": "late",
+      "expect": "absent",
+      "usage": 65636
+    },
+    {
+      "op": "put",
+      "space": "space-b",
+      "blob": "late",
+      "expect": "inserted",
+      "usage": 4096
+    },
+    {
+      "op": "get",
+      "space": "space-b",
+      "blob": "late",
+      "expect": "bytes",
+      "usage": 4096
+    }
+  ],
+  "faults": {
+    "sync.blob-forbidden": {
+      "en": "You are not allowed to add data to this space.",
+      "de": "Sie dürfen diesem Bereich keine Daten hinzufügen."
+    },
+    "sync.blob-size": {
+      "en": "This data block is empty or larger than 64 KiB.",
+      "de": "Dieser Datenblock ist leer oder grösser als 64 KiB."
+    },
+    "sync.blob-mismatch": {
+      "en": "The data does not match its address and was not stored.",
+      "de": "Die Daten passen nicht zu ihrer Adresse und wurden nicht gespeichert."
+    },
+    "sync.blob-batch": {
+      "en": "Too many data blocks were requested at once.",
+      "de": "Es wurden zu viele Datenblöcke auf einmal angefragt."
+    },
+    "sync.storage-full": {
+      "en": "Not enough storage for this change. Free space and try again.",
+      "de": "Nicht genug Speicherplatz für diese Änderung. Speicherplatz freigeben und erneut versuchen."
+    },
+    "sync.blob-store": {
+      "en": "The storage could not complete the request. Try again.",
+      "de": "Der Speicher konnte die Anfrage nicht abschliessen. Bitte erneut versuchen."
+    }
+  }
+}

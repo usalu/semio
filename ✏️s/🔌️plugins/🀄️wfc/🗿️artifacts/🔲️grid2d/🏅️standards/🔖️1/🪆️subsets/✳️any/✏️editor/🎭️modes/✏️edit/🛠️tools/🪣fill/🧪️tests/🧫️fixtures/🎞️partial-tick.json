@@ -1,10 +1,12 @@
 {
-  "assignments": [
-    { "x": 0, "y": 0, "tileId": "straight" },
-    { "x": 1, "y": 0 },
-    { "x": 0, "y": 1, "tileId": "corner" },
-    { "x": 1, "y": 1 }
-  ],
+  "width": 2,
+  "height": 2,
+  "tiles": ["straight", "corner"],
+  "encoding": "mask",
+  "cells": "AAABAgAC",
+  "active": 1,
+  "wave": [1, 3],
+  "undone": [{ "cell": 1, "tile": 1 }],
   "contradiction": false,
   "done": false
 }

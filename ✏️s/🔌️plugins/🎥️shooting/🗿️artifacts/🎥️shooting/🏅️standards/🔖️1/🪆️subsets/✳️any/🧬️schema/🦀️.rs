@@ -134,12 +134,13 @@ pub use crate::ShootingDrawing;
 pub use crate::ShootingLayerMapping;
 pub use crate::ShootingSavedCamera;
 pub use crate::ShootingSceneLighting;
+pub use crate::ShootingSection;
 pub use crate::ShootingShot;
 //#endregion 🔁️Re-exports
 
 //#region 🧩️ArtifactItems8
 pub mod artifact_items_8 {
-use crate::{ShootingAsset, ShootingCamera, ShootingDrawing, ShootingLayerMapping, ShootingSavedCamera, ShootingShot};
+use crate::{ShootingAsset, ShootingCamera, ShootingDrawing, ShootingLayerMapping, ShootingSavedCamera, ShootingSection, ShootingShot};
 use protocol::Patchable;
 
 //#region 🔖️CollectionSupport
@@ -156,6 +157,13 @@ type ShootingOptionalColorAssignment = ShootingAssigned<Option<String>>;
 value_derive::value_codec! {
     #[derive(NativeReceive)]
     pub struct ShootingOptionalColorAssignment { value: Option<String> }
+}
+
+type ShootingOptionalNumberAssignment = ShootingAssigned<Option<f64>>;
+
+value_derive::value_codec! {
+    #[derive(NativeReceive)]
+    pub struct ShootingOptionalNumberAssignment { value: Option<f64> }
 }
 
 impl<T> ShootingAssigned<T> {
@@ -232,6 +240,8 @@ pub struct ShootingDrawingPatch {
     #[value(skip_serializing_if = "Option::is_none")]
     pub outline_width: Option<f64>,
     #[value(skip_serializing_if = "Option::is_none")]
+    pub section_width: Option<ShootingAssigned<Option<f64>>>,
+    #[value(skip_serializing_if = "Option::is_none")]
     pub line_easing: Option<f64>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub crease_angle: Option<f64>,
@@ -270,6 +280,7 @@ impl ShootingDrawingPatch {
             visible_width: self.visible_width.unwrap_or(current.visible_width),
             hidden_width: self.hidden_width.unwrap_or(current.hidden_width),
             outline_width: self.outline_width.unwrap_or(current.outline_width),
+            section_width: self.section_width.as_ref().map_or(current.section_width, |patch| patch.value),
             line_easing: self.line_easing.unwrap_or(current.line_easing),
             crease_angle: self.crease_angle.unwrap_or(current.crease_angle),
             intersection_lines: self.intersection_lines.unwrap_or(current.intersection_lines),
@@ -298,6 +309,7 @@ impl ShootingDrawingPatch {
             visible_width: self.visible_width.as_ref().map(|_| current.visible_width),
             hidden_width: self.hidden_width.as_ref().map(|_| current.hidden_width),
             outline_width: self.outline_width.as_ref().map(|_| current.outline_width),
+            section_width: self.section_width.as_ref().map(|_| ShootingAssigned::new(current.section_width)),
             line_easing: self.line_easing.as_ref().map(|_| current.line_easing),
             crease_angle: self.crease_angle.as_ref().map(|_| current.crease_angle),
             intersection_lines: self.intersection_lines.as_ref().map(|_| current.intersection_lines),
@@ -324,6 +336,7 @@ impl ShootingDrawingPatch {
             visible_width: later.visible_width.or_else(|| self.visible_width.take()),
             hidden_width: later.hidden_width.or_else(|| self.hidden_width.take()),
             outline_width: later.outline_width.or_else(|| self.outline_width.take()),
+            section_width: later.section_width.or_else(|| self.section_width.take()),
             line_easing: later.line_easing.or_else(|| self.line_easing.take()),
             crease_angle: later.crease_angle.or_else(|| self.crease_angle.take()),
             intersection_lines: later.intersection_lines.or_else(|| self.intersection_lines.take()),
@@ -350,6 +363,12 @@ pub struct ShootingShotPatch {
     pub drawing: Option<ShootingDrawingPatch>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub auto_fit: Option<ShootingAssigned<Option<bool>>>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub resolution: Option<ShootingAssigned<Option<f64>>>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub scale: Option<ShootingAssigned<Option<f64>>>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub section: Option<ShootingAssigned<Option<ShootingSection>>>,
 }
 
 impl Patchable<ShootingShotPatch> for ShootingShot {
@@ -380,6 +399,15 @@ impl Patchable<ShootingShotPatch> for ShootingShot {
         }
         if let Some(auto_fit) = &patch.auto_fit {
             self.auto_fit = auto_fit.value;
+        }
+        if let Some(resolution) = &patch.resolution {
+            self.resolution = resolution.value;
+        }
+        if let Some(scale) = &patch.scale {
+            self.scale = scale.value;
+        }
+        if let Some(section) = &patch.section {
+            self.section = section.value.clone();
         }
     }
 }

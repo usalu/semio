@@ -60,6 +60,7 @@ semio-s-artifact-bim-model-interaction = { path = "../../🕹️interaction/📦
 semio-s-artifact-bim-model-io = { path = "../../../🚪️io/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-kit = { path = "../../🧰️kit/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-move-storey = { path = "../../🎮️commands/🪜️move-storey/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-commands = { path = "../../🎮️commands/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-mut-any-190 = { path = "../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-plan-linework = { path = "../../../🧬️schema/💡️inferences/🗺️plan-linework/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust" }
@@ -77,7 +78,7 @@ serde_json = { workspace = true, optional = true }
 semio-s-artifact-bim-model-incremental-tests = { path = "../../../🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/📦️packages/🦀️rust" }
 
 [features]
-testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-svg/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-family-tests/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-ifc/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-gestures/testkit"]
+testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-svg/testkit", "semio-s-artifact-bim-model-sheets/testkit", "semio-s-artifact-bim-model-family-tests/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-ifc/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-gestures/testkit"]
 
 [dev-dependencies]
 serde.workspace = true
@@ -102,6 +103,7 @@ semio-s-artifact-bim-model-interaction = { path = "../../🕹️interaction/📦
 semio-s-artifact-bim-model-io = { path = "../../../🚪️io/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-kit = { path = "../../🧰️kit/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-move-storey = { path = "../../🎮️commands/🪜️move-storey/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-bim-model-commands = { path = "../../🎮️commands/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-mut-any-190 = { path = "../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-plan-linework = { path = "../../../🧬️schema/💡️inferences/🗺️plan-linework/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust", features = ["testkit"] }

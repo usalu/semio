@@ -1,4 +1,5 @@
 import {branchRefV1,indexRealmV1,linearizeRefV1} from "../../🌿️git/🟦️.ts";
+import {pathJournalsV1} from "../🕳️blind-journal/🟦️.ts";
 import {blobPathV1,copyVerifiedV1,largeBlobBytesV1,parseHlcV1,repairBlobV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
 import {gitPrivateV1,hashFileV1,linkRefusalV1,localOnlyPathV1,refusePathV1,sharedV1} from "../../🚧️boundary/🟦️.ts";
 import {type TargetSharingCodeV1} from "../../🛡️resilience/🟦️.ts";
@@ -136,15 +137,20 @@ export async function differs(target:string,here:Stats,known:StateEntry|undefine
 }
 
 /** ✏️ Whether a file written at `mtimeMs` is an edit on top of what a receive-only restart replaces (twin of `edited_after_rebaseline` of the Rust engine): it was written at or after the marker (`atMs`), or after the applied row `known` of its path was stamped while that row is still the fleet head `hlc` (a fast-forward, `base == head` of the probation rule). Once the fleet head moved past the applied row, or when the file predates the marker, its bytes are the stale tree. */
-export function editedAfterRebaselineV1(replica:ReplicaV1,mtimeMs:number,known:StateEntry|undefined,hlc:string):boolean{
+export function editedAfterRebaselineV1(replica:ReplicaV1,mtimeMs:number,known:StateEntry|undefined,hlc:string,published:boolean):boolean{
  let at:number|null=null;
  try{const value=(JSON.parse(readFileSync(join(replica.settings.worktree,REBASELINE_POLICY_V1.file),"utf8")) as {atMs?:unknown}).atMs;at=typeof value==="number"?value:null;}catch{}
- return rebaselineEditVerdictV1(at,mtimeMs,known!==undefined&&known.operation==="put"?{hlc:known.hlc,mtimeMs:known.mtimeMs}:null,hlc)==="kept";
+ return rebaselineEditVerdictV1(at,mtimeMs,known!==undefined&&known.operation==="put"?{hlc:known.hlc,mtimeMs:known.mtimeMs}:null,hlc===""?null:hlc,published)==="kept";
 }
 
 /** 🧭️ Whether a receive-only restart holds (`REBASELINE_POLICY_V1.file`) and `here` is the stale tree it replaces (not `editedAfterRebaselineV1`): such bytes are kept under `lost/` and set back to the head, never published over it. */
-export function rebasedCopyV1(replica:ReplicaV1,here:Stats,known:StateEntry|undefined,hlc:string):boolean{
- return here.isFile()&&existsSync(join(replica.settings.worktree,REBASELINE_POLICY_V1.file))&&!editedAfterRebaselineV1(replica,here.mtimeMs,known,hlc);
+export async function rebasedCopyV1(replica:ReplicaV1,path:string,target:string,here:Stats,known:StateEntry|undefined,hlc:string):Promise<boolean>{
+ return here.isFile()&&existsSync(join(replica.settings.worktree,REBASELINE_POLICY_V1.file))&&!editedAfterRebaselineV1(replica,here.mtimeMs,known,hlc,await recordedContentV1(replica,path,(await hashFileV1(target)).sha256));
+}
+
+/** 📓️ Whether some journal of the store ever recorded `sha256` as content of `path`: a stored blob alone is not a publication. */
+export async function recordedContentV1(replica:ReplicaV1,path:string,sha256:string):Promise<boolean>{
+ return replacedByHeadV1(replica,path,sha256)||((await pathJournalsV1(replica.settings.storeRoot,[path])).get(path)??[]).some(row=>row[1]===shortSha(sha256));
 }
 
 /** 📐️ Where known content stands against the digest this replica applied (schema `KeptClashCase`): `ahead` when the history of the path puts it after the applied version (never applied here, a replay), `behind` when it is older or only known elsewhere (a person's undo wins), `unknown` for new content. Twin of `content_standing` of the Rust replica.
@@ -162,7 +168,7 @@ export function contentStandingV1(replica:ReplicaV1,path:string,content:string,a
 export async function replacesLocalV1(replica:ReplicaV1,target:string,here:Stats,path:string,entry:FleetManifestEntryV1,known?:StateEntry):Promise<boolean>{
  if(!here.isFile())return false;
  const local=(await hashFileV1(target)).sha256,applied=known?.operation==="put"?known.sha256??null:null,fleetHeld=replacedByHeadV1(replica,path,local)||existsSync(blobPathV1(replica.settings.storeRoot,local)),published=fleetHeld&&(applied===null||keptClashVerdictV1("conflict","differs",contentStandingV1(replica,path,local,applied,false),false,false,"on-top")==="replay");
- const verdict=baseGuardVerdictV1(local,applied,null,entry.sha256??null,"behind",published,rebasedCopyV1(replica,here,known,entry.hlc));
+ const verdict=baseGuardVerdictV1(local,applied,null,entry.sha256??null,"behind",published,await rebasedCopyV1(replica,path,target,here,known,entry.hlc));
  return verdict==="apply"||verdict==="set-back";
 }
 
@@ -211,6 +217,7 @@ async function keepNewer(replica:ReplicaV1,path:string,entry:FleetManifestEntryV
  return "kept";
 }
 
+/** 🛡️ Keeps the local edit over the inbound entry. Known defect (blocker `g1-server-1301`): a second keep drops the remembered base. */
 const keepLocal=(replica:ReplicaV1,path:string,entry:FleetManifestEntryV1,here:Stats):void=>{
  if(here.isFile()){
   let marks=keptEdits.get(replica);if(marks===undefined){marks=new Map();keptEdits.set(replica,marks);}marks.set(path,here.mtimeMs);
@@ -509,7 +516,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
   if(other!==undefined&&other!==path)here=undefined;
   if(here!==undefined&&!here.isDirectory()){
    const lose=await differs(target,here,known).catch(error=>{if(gone(error))return false;throw error;});
-   if(lose){if(!rebasedCopyV1(replica,here,known,entry.hlc))return keepNewer(replica,path,entry,here);await keepLost(replica,path,target,here,entry.hlc,entry);}
+   if(lose){if(!await rebasedCopyV1(replica,path,target,here,known,entry.hlc))return keepNewer(replica,path,entry,here);await keepLost(replica,path,target,here,entry.hlc,entry);}
    const nativeCode=await removeTarget(target,here);
    if(nativeCode!==undefined){noteOnce(replica,`blocked:${path}`,{event:"blocked",path,reason:"sharing-violation"},incomingWorktree,nativeCode,"unlink");return "queued";}
    durabilityOf(replica).note(dirname(target));

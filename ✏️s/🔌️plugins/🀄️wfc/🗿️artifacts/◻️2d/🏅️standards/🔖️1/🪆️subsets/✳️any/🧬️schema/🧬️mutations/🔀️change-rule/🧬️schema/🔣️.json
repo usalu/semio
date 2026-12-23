@@ -67,11 +67,11 @@
         "role": "value",
         "label": {
           "en": "Relation",
-          "de": "Beziehung"
+          "de": "Relation"
         },
         "description": {
           "en": "Relation class the rule applies to; leave empty for every relation.",
-          "de": "Beziehungsklasse, auf die die Regel gilt; leer lassen für jede Beziehung."
+          "de": "Relationsklasse, auf die die Regel gilt; leer lassen für jede Relation."
         },
         "group": "rule",
         "order": 40

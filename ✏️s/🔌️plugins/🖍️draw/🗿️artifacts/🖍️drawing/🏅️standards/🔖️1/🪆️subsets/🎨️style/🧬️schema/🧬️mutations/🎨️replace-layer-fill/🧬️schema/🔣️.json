@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/replace-layer-fill/schema.json",
   "title": "ReplaceLayerFill",
+  "x-semio-ui": {
+    "label": {
+      "en": "Replace fill",
+      "de": "Füllung ersetzen"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": ["mutation","layerId"],

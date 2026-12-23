@@ -4,6 +4,8 @@ import {Matrix3} from "three";
 import {binary64} from "@semio-tech/framework/value/ieee754";
 import Ajv from "ajv";
 import cases from "../🧫️fixtures/🔣️.json";
+import stack from "../🧫️fixtures/🥞️stack/🔣️.json";
+import {clipboardStackSlot} from "../../🟦️.ts";
 import {clipboardPasteMatrix,remapDrawingClipboard,DrawingClipboardValidationJob,type DrawingClipboard,type ClipboardMatrix} from "../../🟦️.ts";
 import {Graph,alg} from "graphlib";
 import {CLIPBOARD_TEXT_MAX_BYTES,CLIPBOARD_METADATA_MAX_WIRE_BYTES,CLIPBOARD_FRAGMENT_MAX_WIRE_BYTES,CLIPBOARD_PASTE_MAX_WIRE_BYTES,clipboardJsonStringBytes} from "@semio-tech/framework/kernel/clipboard";
@@ -110,4 +112,9 @@ test("clipboard remaps cross-root Boolean and image identities without mutating 
  const before=structuredClone(packet),identities=new Map(packet.roots.map(layer=>[layer.id,layer.id+"-clone"])),assets=new Map([["bitmap","bitmap-clone"]]);const mapped=remapDrawingClipboard(packet,identities,assets)!;
  expect(packet).toEqual(before);expect(mapped.selected).toEqual(["result-clone","image-clone"]);const boolean=mapped.roots[2]!;expect(boolean.kind==="boolean"&&boolean.children).toEqual(["a-clone","b-clone"]);const image=mapped.roots[3]!;expect(image.kind==="image"&&image.imageKey).toBe("bitmap-clone");expect(mapped.assets["bitmap-clone"]).toEqual(packet.assets.bitmap);
  const oracle=jsonPatch.applyPatch(structuredClone(packet),[{op:"replace",path:"/roots/0/id",value:"a-clone"},{op:"replace",path:"/roots/1/id",value:"b-clone"},{op:"replace",path:"/roots/2/id",value:"result-clone"},{op:"replace",path:"/roots/2/children",value:["a-clone","b-clone"]},{op:"replace",path:"/roots/3/id",value:"image-clone"},{op:"replace",path:"/roots/3/imageKey",value:"bitmap-clone"},{op:"replace",path:"/selected",value:["result-clone","image-clone"]},{op:"move",from:"/assets/bitmap",path:"/assets/bitmap-clone"}]).newDocument;expect(mapped).toEqual(oracle);
+});
+
+/** 🥞️ Paste in front of and behind land at the neutral fixture's slots. */
+test("paste stack slots follow the neutral fixture",()=>{
+ for(const row of stack.cases)expect(clipboardStackSlot(stack.layers,row.selected,row.front)).toEqual(row.expected);
 });

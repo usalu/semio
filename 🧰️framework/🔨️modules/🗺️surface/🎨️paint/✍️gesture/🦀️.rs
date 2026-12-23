@@ -17,12 +17,18 @@ static STROKE_PRESS:AtomicU64=AtomicU64::new(0);
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum PaintTarget {Pixels,Mask}
 
+/// ✉️ What an edit carries besides its points: nothing for a stroke or a fill, the source offset and tonal range of a retouch
+/// stroke, the shape and dithering of a gradient.
+#[derive(Clone,Copy,Debug,Default,PartialEq)]
+pub enum EditParams {#[default] None,Retouch {offset:[i32;2],range:&'static str},Gradient {radial:bool,dither:bool}}
+
 #[derive(Clone,Debug,PartialEq)]
 pub struct PaintEditCommand {
     pub layer_id:String,
     target:PaintTarget,
     pub tool:&'static str,
     pub points:Vec<[f64;2]>,
+    pub params:EditParams,
     /// 🌊️ Where the edit sits in a streamed stroke (`stream`, `commit`, `abort`); `None` for a whole stroke or a click.
     pub phase:Option<&'static str>,
     /// 🧯️ Why a streamed stroke was abandoned (`captureLost`); `None` otherwise.
@@ -74,22 +80,42 @@ pub(super) fn target(host:&RasterHost,layers:&[LayerNode],id:&str,parent:Affine,
     None
 }
 
+/// 🔁️ The inverse of a pixel grid placement, `None` when it is degenerate.
+fn inverted(matrix:Affine)->Option<Affine>{
+    let [a,b,c,d,e,f]=matrix.as_coeffs();let determinant=a*d-b*c;
+    (determinant.is_finite()&&determinant.abs()>=1e-12).then(||Affine::new([d/determinant,-b/determinant,-c/determinant,a/determinant,(c*f-d*e)/determinant,(b*e-a*f)/determinant]))
+}
+
+/// 📍️ `world` in the image pixels of the selected layer's target, locked layers included: sampling reads them.
+pub(super) fn local_point(host:&RasterHost,world:Point)->Option<(String,[f64;2])>{
+    let id=host.selected_ids.first()?;
+    let (matrix,_)=target(host,&host.document.layers,id,Affine::IDENTITY,true)?;
+    let local=inverted(matrix)?*world;
+    (local.x.is_finite()&&local.y.is_finite()).then(||(id.clone(),[local.x,local.y]))
+}
+
 impl PaintGesture {
-    pub fn begin(host:&RasterHost,point:Point,erase:bool)->Option<Self>{
+    pub fn begin(host:&RasterHost,point:Point,tool:&'static str)->Option<Self>{
         let id=host.selected_ids.first()?;
         let (matrix,extent)=target(host,&host.document.layers,id,Affine::IDENTITY,false)?;
-        let [a,b,c,d,e,f]=matrix.as_coeffs();let determinant=a*d-b*c;
-        if !determinant.is_finite()||determinant.abs()<1e-12{return None;}
-        let inverse=Affine::new([d/determinant,-b/determinant,-c/determinant,a/determinant,(c*f-d*e)/determinant,(b*e-a*f)/determinant]);
-        let tool=if erase {"eraser"} else {"brush"};
+        let inverse=inverted(matrix)?;
         let press=format!("stroke:{}",STROKE_PRESS.fetch_add(1,Ordering::Relaxed));
-        let mut gesture=Self{command:PaintEditCommand{layer_id:id.clone(),target:host.paint_target,tool,points:Vec::new(),phase:None,reason:None,gesture:None},world:matrix,inverse,extent,points:Vec::with_capacity(STROKE_POINT_CAP),gesture:press,sent:0};gesture.push(point);Some(gesture)
+        let mut gesture=Self{command:PaintEditCommand{layer_id:id.clone(),target:host.paint_target,tool,points:Vec::new(),params:host.edit_params(tool),phase:None,reason:None,gesture:None},world:matrix,inverse,extent,points:Vec::with_capacity(STROKE_POINT_CAP),gesture:press,sent:0};gesture.push(point);Some(gesture)
+    }
+
+    /// 🔒️ The edit a press on a locked layer dispatches so that the editor says why nothing is painted.
+    pub fn locked_edit(host:&RasterHost,point:Point,tool:&'static str)->Option<PaintEditCommand>{
+        let id=host.selected_ids.first()?;
+        if target(host,&host.document.layers,id,Affine::IDENTITY,false).is_some(){return None;}
+        let (_,local)=local_point(host,point)?;
+        let points=if tool=="gradient"{vec![local,local]}else{vec![local]};
+        Some(PaintEditCommand{layer_id:id.clone(),target:host.paint_target,tool,points,params:host.edit_params(tool),phase:None,reason:None,gesture:None})
     }
 
     /// 🪣️ One bucket click on the selected layer's target: the clicked point in its image's pixels, or nothing when the
     /// layer cannot be filled or the point is off its pixel grid.
     pub fn click(host:&RasterHost,point:Point)->Option<PaintEditCommand>{
-        let mut gesture=Self::begin(host,point,false)?;
+        let Some(mut gesture)=Self::begin(host,point,"brush") else {return Self::locked_edit(host,point,"bucket")};
         let [x,y]=*gesture.points.first()?;
         if !(x>=0.0&&y>=0.0&&x<f64::from(gesture.extent.0)&&y<f64::from(gesture.extent.1)){return None;}
         gesture.command.tool="bucket";
@@ -106,11 +132,12 @@ impl PaintGesture {
     pub fn keyboard_edit(host:&RasterHost,tool:&'static str,points:Vec<[f64;2]>)->Option<PaintEditCommand>{
         let id=host.selected_ids.first()?;
         target(host,&host.document.layers,id,Affine::IDENTITY,false)?;
-        Some(PaintEditCommand{layer_id:id.clone(),target:host.paint_target,tool,points,phase:None,reason:None,gesture:None})
+        Some(PaintEditCommand{layer_id:id.clone(),target:host.paint_target,tool,points,params:host.edit_params(tool),phase:None,reason:None,gesture:None})
     }
 
     /// ✂️ The stream tick a stroke at [`STROKE_POINT_CAP`] samples hands out before it restarts its buffer at the last sample, so the gesture stays one history step.
     pub fn rollover(&mut self)->Option<PaintEditCommand>{
+        if !self.streams(){return None;}
         let rolled=rollover_stroke(&self.points,self.sent,STROKE_POINT_CAP)?;
         self.points=rolled.points;self.sent=rolled.sent;
         Some(PaintEditCommand{points:rolled.batch,phase:Some("stream"),gesture:Some(self.gesture.clone()),..self.command.clone()})
@@ -119,13 +146,15 @@ impl PaintGesture {
     pub fn push(&mut self,world:Point){
         let local=self.inverse*world;
         if !local.x.is_finite()||!local.y.is_finite()||local.x.abs()>1_000_000.0||local.y.abs()>1_000_000.0||self.points.len()>=STROKE_POINT_CAP{return;}
-        let point=[(local.x*1000.0).round()/1000.0,(local.y*1000.0).round()/1000.0];
+        let grid=if matches!(self.command.params,EditParams::Retouch{..}){16.0}else{1000.0};
+        let point=[(local.x*grid).round()/grid,(local.y*grid).round()/grid];
+        if matches!(self.command.params,EditParams::Gradient{..}){self.points.truncate(1);}
         if self.points.last()!=Some(&point){self.points.push(point);}
     }
 
     /// 🌊️ The next stream tick once [`RASTER_STROKE_STREAM_BATCH`] new samples gathered: those samples under the press id.
     pub fn stream(&mut self)->Option<PaintEditCommand>{
-        if self.points.len()-self.sent<RASTER_STROKE_STREAM_BATCH{return None;}
+        if !self.streams()||self.points.len()-self.sent<RASTER_STROKE_STREAM_BATCH{return None;}
         let points=self.points[self.sent..].to_vec();
         self.sent=self.points.len();
         Some(PaintEditCommand{points,phase:Some("stream"),gesture:Some(self.gesture.clone()),..self.command.clone()})
@@ -136,7 +165,7 @@ impl PaintGesture {
         if self.sent>0{
             return Some(PaintEditCommand{points:self.points.split_off(self.sent),phase:Some("commit"),gesture:Some(self.gesture),..self.command});
         }
-        if self.points.is_empty(){return None;}
+        if self.points.len()<if matches!(self.command.params,EditParams::Gradient{..}){2}else{1}{return None;}
         self.command.points=std::mem::take(&mut self.points);
         Some(self.command)
     }
@@ -145,6 +174,10 @@ impl PaintGesture {
     pub fn abandon(self)->Option<PaintEditCommand>{
         (self.sent>0).then(||PaintEditCommand{points:Vec::new(),phase:Some("abort"),reason:Some("captureLost"),gesture:Some(self.gesture),..self.command})
     }
+
+    /// 🌊️ Whether the stroke streams its samples while it is drawn: brush, pencil and eraser do, a retouch stroke and a gradient
+    /// are one dispatch on release.
+    fn streams(&self)->bool{self.command.params==EditParams::None}
 
     pub fn close_step(&mut self)->bool{
         if self.points.pop().is_some()||self.gesture.pop().is_some(){return false;}
@@ -155,7 +188,7 @@ impl PaintGesture {
 impl PaintEditCommand {
     /// 🏷️ The verb the edit dispatches, whatever its target: a bucket click fills, a stroke paints; the editor reads the
     /// target from its session.
-    pub fn action(&self)->&'static str{if self.tool=="bucket"{"fillRegion"}else{"paintStroke"}}
+    pub fn action(&self)->&'static str{match self.params{EditParams::Retouch{..}=>"retouchStroke",EditParams::Gradient{..}=>"paintGradient",EditParams::None=>if self.tool=="bucket"{"fillRegion"}else{"paintStroke"}}}
     /// 🎯️ The target the edit paints: the layer's pixels or its mask.
     pub fn target(&self)->PaintTarget{self.target}
     pub fn close_step(&mut self)->bool{

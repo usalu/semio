@@ -11,6 +11,8 @@ export { ARTIFACT_BOOTSTRAP_FORMAT_VERSION, ARTIFACT_BOOTSTRAP_CHUNK_BYTES, ARTI
 export type { ArtifactBootstrapLimits, ArtifactBootstrapProgress, ArtifactBootstrapControl } from "./🚪️io/📥️bootstrap/🟦️.ts";
 import { encodeClientFrame, encodeClientCommandsFrameExact, decodeClientFrame, encodeServerFrame, decodeServerFrame } from "./🚪️io/💾️binary/📡️wire/🟦️.ts";
 export { encodeClientFrame, encodeClientCommandsFrameExact, decodeClientFrame, encodeServerFrame, decodeServerFrame, extractServerCommandsDocumentBackboneBatchExact } from "./🚪️io/💾️binary/📡️wire/🟦️.ts";
+export { BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM } from "./🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts";
+export type { WireBlobEncoding, WireBlobReply, WireBlobRequest } from "./🔖️sync-protocol/🟦️.ts";
 import { DocumentBackboneBatchError, encodeDocumentBackboneEnvelopeBatchExact, decodeDocumentBackboneEnvelopeBatchExact } from "./🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
 export { DOCUMENT_BACKBONE_BATCH_LIMITS, DocumentBackboneBatchError, encodeDocumentBackboneEnvelopeBatchExact, decodeDocumentBackboneEnvelopeBatchExact, readDocumentBackboneEnvelopeBatchExact } from "./🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
 export type { DocumentBackboneBatchLimits } from "./🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts";
@@ -75,6 +77,69 @@ export function trunkAlternativeId(documentId: string): string {
   writeStr(material, "semio.history.trunk");
   writeStr(material, documentId);
   return `trunk-${blake3Hex(new Uint8Array(material)).slice(0, 16)}`;
+}
+
+/** 🏷️ Twin of Rust `HISTORY_LOAD_TAG`: the transition tag a whole-document load is encoded under. No fold reads it yet. */
+export const HISTORY_LOAD_TAG = 7;
+
+/** 📦️ Twin of Rust `HistoryLoad`: the content address of the loaded pack and the alternative it was loaded on (`null` the trunk). */
+export type HistoryLoad = Readonly<{ packDigest: string; lineId: string | null }>;
+
+/** 🪪️ Twin of Rust `history_load_digest`: the lowercase hex BLAKE3 of the pack. */
+export function historyLoadDigest(pack: Uint8Array): string {
+  return blake3Hex(pack);
+}
+
+/** 🔃️ Twin of Rust `encode_history_load`: `tag varint | pack digest str | line option`. */
+export function encodeHistoryLoad(load: HistoryLoad): Uint8Array {
+  const out: number[] = [];
+  writeVarintU64(out, HISTORY_LOAD_TAG);
+  writeStr(out, load.packDigest);
+  if (load.lineId === null) out.push(0);
+  else {
+    out.push(1);
+    writeStr(out, load.lineId);
+  }
+  return new Uint8Array(out);
+}
+
+/** 🎯️ Twin of Rust `decode_history_load`; throws on another tag, a malformed digest and trailing bytes. */
+export function decodeHistoryLoad(bytes: Uint8Array): HistoryLoad {
+  let position = 0;
+  const refuse = (detail: string): never => {
+    throw new Error(`history load: ${detail} at ${position}`);
+  };
+  const byte = (): number => (position < bytes.length ? bytes[position++]! : refuse("truncated"));
+  const varint = (): number => {
+    let value = 0;
+    for (let scale = 1; scale < 2 ** 53; scale *= 128) {
+      const next = byte();
+      value += (next & 0x7f) * scale;
+      if (next < 0x80) return value;
+    }
+    return refuse("varint overflow");
+  };
+  const text = (): string => {
+    const length = varint();
+    if (position + length > bytes.length) return refuse("truncated");
+    position += length;
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(position - length, position));
+  };
+  if (varint() !== HISTORY_LOAD_TAG) refuse("not a load tag");
+  const packDigest = text();
+  if (!/^[0-9a-f]{64}$/.test(packDigest)) refuse("pack digest is not 64 lowercase hex digits");
+  const flag = byte();
+  if (flag > 1) refuse("invalid line flag");
+  const lineId = flag === 1 ? text() : null;
+  if (position !== bytes.length) refuse("trailing bytes");
+  return { packDigest, lineId };
+}
+
+/** 🧱️ Twin of Rust `history_replay_base`: the last load on an applied line (`null` the genesis snapshot) and the edits
+ * applied after it. */
+export function historyReplayBase(applied: readonly string[], isLoad: (id: string) => boolean): Readonly<{ base: string | null; replay: readonly string[] }> {
+  const position = applied.findLastIndex(isLoad);
+  return position < 0 ? { base: null, replay: applied } : { base: applied[position]!, replay: applied.slice(position + 1) };
 }
 
 /** ♻️ Twin of Rust `InputReplacement` (`ToValue` shape): an operation's replacement input (the artifact aggregate op's
@@ -213,6 +278,8 @@ if (import.meta.vitest) {
   await registerTests3(import.meta.vitest, { directory: import.meta.dirname, url: import.meta.url }, HISTORY_TRANSITION_DIFF_SCHEMA, { historyTransitionId, trunkAlternativeId, historyShapeAdmits, HISTORY_TRANSITION_KINDS });
   const { registerTests: registerDurableCollaborativeRedoTests } = await import("./🧪️tests/🗄️durable-collaborative-redo/🟦️.ts");
   await registerDurableCollaborativeRedoTests(import.meta.vitest, { directory: import.meta.dirname, url: import.meta.url });
+  const { registerHistoryLoadTests } = await import("./🧪️tests/🧪️history-load/🟦️.ts");
+  await registerHistoryLoadTests(import.meta.vitest, { directory: import.meta.dirname, url: import.meta.url }, { historyLoadDigest, encodeHistoryLoad, decodeHistoryLoad, historyReplayBase });
   const { registerSupersedeFoldTests } = await import("./🧪️tests/🧪️supersede-fold/🟦️.ts");
   await registerSupersedeFoldTests(import.meta.vitest, { foldSupersessions }, { directory: import.meta.dirname, url: import.meta.url });
   const { registerTransactionRefTests } = await import("./🧪️tests/🧪️transaction-ref/🟦️.ts");

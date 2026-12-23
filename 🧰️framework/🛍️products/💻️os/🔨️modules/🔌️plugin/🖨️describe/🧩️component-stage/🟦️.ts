@@ -148,7 +148,7 @@ export function settleComponentDescriptorV1(repoRoot: string, target: ComponentS
 const COMPONENTS_DESCRIBE_USAGE_V1 = "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]";
 
 /** 🎛️ Parses a component selection, delivery facet and optional source and storage requirements. */
-export function componentsDescribeArgumentsV1(segments: readonly string[]): Readonly<{ all: boolean; pluginIds: readonly string[]; profile: ComponentProfileV1; facet: "model" | "browser"; snapshotRoot?: string; snapshotSources?: true; minimumLaneFreeBytes?: number; publishedEmitter?: string }> {
+export function componentsDescribeArgumentsV1(segments: readonly string[], mode: unknown = process.env.SEMIO_BUILD_MODE): Readonly<{ all: boolean; pluginIds: readonly string[]; profile: ComponentProfileV1; facet: "model" | "browser"; snapshotRoot?: string; snapshotSources?: true; minimumLaneFreeBytes?: number; publishedEmitter?: string }> {
   const emitterFlag = segments.indexOf("--published-emitter");
   const publishedEmitter = emitterFlag === -1 ? undefined : segments[emitterFlag + 1];
   if (emitterFlag !== -1 && !publishedEmitter) throw new Error(COMPONENTS_DESCRIBE_USAGE_V1);
@@ -171,7 +171,7 @@ export function componentsDescribeArgumentsV1(segments: readonly string[]): Read
     segments = [...segments.slice(0, laneFlag), ...segments.slice(laneFlag + 2)];
   }
   const flag = segments.indexOf("--profile");
-  const profile = flag === -1 ? buildModePolicy(readBuildMode(process.env.SEMIO_BUILD_MODE)).cargoProfile : componentProfileV1(segments[flag + 1]);
+  const profile = flag === -1 ? buildModePolicy(readBuildMode(mode)).cargoProfile : componentProfileV1(segments[flag + 1]);
   if (publishedEmitter !== undefined) descriptorEmitterPinArgumentsV1(publishedEmitter, profile, process.platform);
   const withoutProfile = flag === -1 ? segments : [...segments.slice(0, flag), ...segments.slice(flag + 2)];
   const facetFlag = withoutProfile.indexOf("--facet");

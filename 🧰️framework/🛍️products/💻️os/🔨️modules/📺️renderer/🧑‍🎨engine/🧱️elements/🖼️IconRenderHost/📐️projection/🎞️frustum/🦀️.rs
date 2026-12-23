@@ -52,8 +52,8 @@ fn frustum_distance_precise(point: [f64; 4], plane: usize) -> f64 {
     if plane.is_multiple_of(2) { point[3] + point[plane / 2] } else { point[3] - point[plane / 2] }
 }
 
-/// 🧮️ Clips a triangle in double-precision homogeneous coordinates.
-pub fn clip_polygon_precise(points: &[[f64; 4]; 3]) -> Vec<[f64; 4]> {
+/// 🧮️ Clips a triangle or another simple ring in double-precision homogeneous coordinates.
+pub fn clip_polygon_precise(points: &[[f64; 4]]) -> Vec<[f64; 4]> {
     let mut input = points.to_vec();
     for plane in 0..6 {
         let mut output = Vec::with_capacity(input.len() + 1);

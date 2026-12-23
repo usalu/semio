@@ -1,6 +1,7 @@
 //! 🖼️ 🖼️ Raster play app commands command — `move-layer`.
 
 use crate::config::{RasterConfig, RasterConfigMutation};
+use semio_s_artifact_raster_raster_editor_session::RASTER_EMPTY_GROUP_ROW_SUFFIX;
 use semio_s_artifact_raster_raster_mutations_layers::reorder_layers;
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 use semio_s_artifact_raster_raster_model::{find_layer, locate_layer};
@@ -17,8 +18,12 @@ pub struct MoveLayer {
     pub drop_position: String,
 }
 
-/// 🌳️ Resolve a tree drop to an index in the destination after removing the source.
+/// 🌳️ Resolve a tree drop to an index in the destination after removing the source. The panel lists the top of the stack
+/// first, so `before` a row means above it: a higher document index. A drop on an empty group's row goes inside that group.
 pub fn resolve_drop(payload: &MoveLayer, document: &RasterSnapshot) -> Result<Option<reorder_layers::mutation::ReorderLayers>, Fault> {
+    if let Some(group_id) = payload.target_row_id.strip_suffix(RASTER_EMPTY_GROUP_ROW_SUFFIX) {
+        return resolve_drop(&MoveLayer { layer_id: payload.layer_id.clone(), target_row_id: group_id.into(), drop_position: "inside".into() }, document);
+    }
     if !matches!(payload.drop_position.as_str(), "before" | "after" | "inside") { return Err(Fault::from("raster-layer-drop-position-invalid")); }
     let source = find_layer(&document.layers, &payload.layer_id).ok_or_else(|| Fault::from("raster-layer-source-missing"))?;
     let target = find_layer(&document.layers, &payload.target_row_id).ok_or_else(|| Fault::from("raster-layer-target-missing"))?;
@@ -32,7 +37,7 @@ pub fn resolve_drop(payload: &MoveLayer, document: &RasterSnapshot) -> Result<Op
         (Some(payload.target_row_id.clone()), children.len())
     } else {
         let (parent, index) = locate_layer(&document.layers, &payload.target_row_id).unwrap();
-        (parent, index + usize::from(payload.drop_position == "after"))
+        (parent, index + usize::from(payload.drop_position == "before"))
     };
     semio_s_artifact_raster_raster_model::require_layer_edit(&document.layers,&payload.layer_id,true).map_err(Fault::from)?;
     if let Some(parent)=&parent_id {semio_s_artifact_raster_raster_model::require_layer_edit(&document.layers,parent,false).map_err(Fault::from)?;}
@@ -47,8 +52,3 @@ pub fn handle(payload: &MoveLayer, doc: &ArtifactView<'_, RasterSnapshot>, _cfg:
         None => Emit::default(),
     })
 }
-
-
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

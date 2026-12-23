@@ -1,0 +1,9 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🛰️history-lane-commands-and-outbound/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🛰️history-lane-commands-and-outbound/🦀️.rs
+@@ -89,5 +89,5 @@
+ 
+         let forwards_fingerprint = identity.encode(|control|semio_framework_pack_json::to_json_string_controlled(&*forwards,control))?.into_bytes();
+-        let inverse_bytes = identity.encode(|control|semio_framework_pack_json::to_json_string_controlled(&*inverse,control))?.len();
++        let inverse_bytes = semio_framework_pack_json::to_json_string(&*inverse).len();
+         let edit_bytes = forwards_fingerprint.len().saturating_add(inverse_bytes).saturating_add(forwards.len().saturating_mul(512));
+         let capacity = protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES as usize;

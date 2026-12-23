@@ -15,3 +15,36 @@ export function arrange(bounds:readonly (readonly number[])[],operation:string):
   }
   return result.every(delta=>delta.every(Number.isFinite))?result:null;
 }
+
+/** 🎯️ Moves every box to the edge of `target`, or spreads them across it. */
+export function arrangeWithin(bounds:readonly (readonly number[])[],target:readonly number[],operation:string):[number,number][]|null {
+  if(bounds.length===0 || ![...target,...bounds.flat()].every(Number.isFinite)) return null;
+  const [x,y,width,height]=target as [number,number,number,number];
+  if(operation==="distributeHorizontal" || operation==="distributeVertical") {
+    if(bounds.length<2) return null;
+    const axis=operation==="distributeVertical"?1:0;
+    return placed(bounds,axis,(target[axis+2]!-bounds.reduce((sum,b)=>sum+b[axis+2]!,0))/(bounds.length-1),target[axis]!);
+  }
+  const move:Record<string,(b:readonly number[])=>[number,number]>={
+    alignLeft:(b)=>[x-b[0]!,0],alignCenter:(b)=>[x+width/2-b[0]!-b[2]!/2,0],alignRight:(b)=>[x+width-b[0]!-b[2]!,0],
+    alignTop:(b)=>[0,y-b[1]!],alignMiddle:(b)=>[0,y+height/2-b[1]!-b[3]!/2],alignBottom:(b)=>[0,y+height-b[1]!-b[3]!],
+  };
+  return move[operation]?bounds.map(move[operation]):null;
+}
+
+/** ↔️ Leaves exactly `gap` between neighbouring boxes while the box at `anchor` stays. */
+export function space(bounds:readonly (readonly number[])[],operation:string,gap:number,anchor:number):[number,number][]|null {
+  const axis=operation==="spaceHorizontal"?0:operation==="spaceVertical"?1:null;
+  if(axis===null || bounds.length<2 || !(anchor>=0 && anchor<bounds.length) || !Number.isFinite(gap) || !bounds.flat().every(Number.isFinite)) return null;
+  const result=placed(bounds,axis,gap,0),shift=result[anchor]![axis]!;
+  for(const delta of result) delta[axis]!-=shift;
+  return result;
+}
+
+function placed(bounds:readonly (readonly number[])[],axis:number,gap:number,start:number):[number,number][] {
+  const order=bounds.map((_,index)=>index).sort((a,b)=>bounds[a]![axis]!-bounds[b]![axis]!);
+  const result=bounds.map(()=>[0,0] as [number,number]);
+  let cursor=start;
+  for(const index of order) { result[index]![axis]=cursor-bounds[index]![axis]!; cursor+=bounds[index]![axis+2]!+gap; }
+  return result;
+}

@@ -1,0 +1,11 @@
+[
+ {"event": "key", "key": "o"},
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [5, 0, 0]],
+ ["pointer.down", [5, 0, 0]],
+ ["set.height", 3],
+ ["confirm"],
+ ["back"],
+ ["confirm"],
+ ["confirm"]
+]

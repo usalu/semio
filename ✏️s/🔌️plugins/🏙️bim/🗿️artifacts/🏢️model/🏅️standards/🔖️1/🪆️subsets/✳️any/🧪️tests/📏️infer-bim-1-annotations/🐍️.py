@@ -223,11 +223,16 @@ def element_exists(snapshot, element):
     return any(element in snapshot[collection] for collection in ("walls", "curtain_walls", "columns", "beams", "slabs", "roofs", "openings", "stairs", "railings", "spaces", "grids"))
 
 
+def host_storey(item):
+    """📌️ The storey an annotation is drawn on; none for one drawn in a single view."""
+    return item["on"].get("Storey", {}).get("storey")
+
+
 def storey_table(snapshot, storey):
     """📏️ The oracle table of one storey: the printed distances, the tag texts and the findings."""
     dimensions, tags, findings = {}, {}, []
     for dimension_id, dimension in sorted(snapshot.get("dimensions", {}).items()):
-        if dimension["storey"] != storey:
+        if host_storey(dimension) != storey:
             continue
         style = snapshot["annotation_styles"].get(dimension["style"])
         if style is None:
@@ -245,7 +250,7 @@ def storey_table(snapshot, storey):
         if dimension.get("lock") is not None and abs(total - dimension["lock"]) > LOCK_TOLERANCE:
             findings.append("annotation.dimension-lock-violated|" + dimension_id)
     for tag_id, tag in sorted(snapshot.get("tags", {}).items()):
-        if tag["storey"] != storey:
+        if host_storey(tag) != storey:
             continue
         style = snapshot["annotation_styles"].get(tag["style"])
         if style is None:
@@ -259,9 +264,9 @@ def storey_table(snapshot, storey):
             findings.append("annotation.tag-empty|" + tag_id)
     for collection in ("text_notes", "leaders"):
         for item_id, item in sorted(snapshot.get(collection, {}).items()):
-            if item["storey"] == storey and item["style"] not in snapshot["annotation_styles"]:
+            if host_storey(item) == storey and item["style"] not in snapshot["annotation_styles"]:
                 findings.append("annotation.style-missing|" + item_id)
-            if collection == "leaders" and item["storey"] == storey:
+            if collection == "leaders" and host_storey(item) == storey:
                 kind, value = reference(snapshot, item["anchor"])
                 if kind == "none":
                     findings.append(("annotation.anchor-missing|" if value == "missing" else "annotation.anchor-unresolved|") + item_id)
@@ -270,7 +275,7 @@ def storey_table(snapshot, storey):
 
 def table(snapshot):
     """📏️ The oracle table of every annotated storey."""
-    annotated = sorted({item["storey"] for collection in ("dimensions", "tags", "text_notes", "leaders") for item in snapshot.get(collection, {}).values()})
+    annotated = sorted({host_storey(item) for collection in ("dimensions", "tags", "text_notes", "leaders") for item in snapshot.get(collection, {}).values() if host_storey(item)})
     return {storey: storey_table(snapshot, storey) for storey in annotated}
 
 
@@ -301,18 +306,18 @@ def audit(snapshot):
             tag, body = variant(wall["axis"])
             if tag != "Line" or abs(body["end"]["y"] - body["start"]["y"]) > EXACT:
                 continue
-            before = table(snapshot)[dimension["storey"]]["dimensions"][dimension_id]["total"]
+            before = table(snapshot)[host_storey(dimension)]["dimensions"][dimension_id]["total"]
             lengthened = copy.deepcopy(snapshot)
             moved = lengthened["walls"][ends[0][1]["wall"]]["axis"]["Line"]
             moved["end"]["x"] += 0.75 if body["end"]["x"] >= body["start"]["x"] else -0.75
-            after = table(lengthened)[dimension["storey"]]["dimensions"][dimension_id]["total"]
+            after = table(lengthened)[host_storey(dimension)]["dimensions"][dimension_id]["total"]
             if abs(after - before - 0.75) > EXACT:
                 problems.append("%s: lengthening %s by 0.75 changed the dimension by %.12g" % (dimension_id, ends[0][1]["wall"], after - before))
     for tag_id, tag in snapshot.get("tags", {}).items():
         if tag["element"] in snapshot["columns"]:
             moved = copy.deepcopy(snapshot)
             moved["columns"][tag["element"]]["position"]["x"] += 1.0
-            if table(moved)[tag["storey"]]["tags"].get(tag_id) != table(snapshot)[tag["storey"]]["tags"].get(tag_id):
+            if table(moved)[host_storey(tag)]["tags"].get(tag_id) != table(snapshot)[host_storey(tag)]["tags"].get(tag_id):
                 problems.append("%s: moving the column changed what its tag prints" % tag_id)
     return problems
 

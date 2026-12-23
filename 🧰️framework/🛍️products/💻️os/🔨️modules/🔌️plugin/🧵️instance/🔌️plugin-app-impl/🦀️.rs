@@ -155,6 +155,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
     }
 }
 
+#[path = "📐️description/🦀️.rs"]
+mod description;
+
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> PluginApp for VcsArtifactApp<A, M> {
     fn document_query(&self, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
         let revision = u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().ok()?);
@@ -958,6 +961,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
                 }
             },
             "config" => json(self.stores.config_store.snapshot_json())?,
+            "schema" => semio_framework_pack_json::to_json_string(&description::describe_artifact_v1::<A::Snapshot, A::Mutation>(query.get("kind").and_then(DslValue::as_str).unwrap_or_default())),
             "draft" => json(self.stores.draft_store.snapshot_json())?,
             "windowConfigs" => {
                 let rows = self.stores.window_config_store.values()?;
@@ -1251,6 +1255,14 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     fn natural_source_capability(&self) -> Option<(semio_plugin_decl_media::original_media::natural_source_gate::NaturalSourceDeclaration<'static>, u32)> {
         semio_plugin_instance_natural_publication::natural_source_capability::<A>()
     }
+
+    fn file_action_capability(&self, action: &str, extension: &str, media_type: &str) -> Option<(semio_plugin_decl_media::original_media::natural_source_gate::NaturalSourceDeclaration<'static>, u32)> {
+        semio_plugin_instance_natural_publication::file_action_capability::<A>(action, extension, media_type)
+    }
+
+    fn retain_file_action(&mut self, action: Option<(String, Vec<u8>)>) { self.media.natural_action = action; }
+
+    fn holds_file_action(&self) -> bool { self.media.natural_action.is_some() }
 
     fn natural_source_format_closed(&self) -> bool { self.media.natural_source.is_none() }
 

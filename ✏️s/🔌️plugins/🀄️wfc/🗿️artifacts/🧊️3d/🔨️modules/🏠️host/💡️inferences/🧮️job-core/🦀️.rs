@@ -7,6 +7,7 @@ impl Wfc3dInferenceJob {
         let snapshot = request.resolve_snapshot()?;
         if snapshot.tiles.len() > MAX_WFC3D_TILES
             || snapshot.slots.len() > MAX_WFC3D_SLOTS
+            || snapshot.slots.iter().map(|slot| slot.id.len() + snapshot.tiles.iter().map(|tile| tile.id.len()).max().unwrap_or(0) + 8).sum::<usize>() > MAX_WFC3D_OUTPUT_BYTES
             || snapshot.rules.len() > MAX_WFC3D_RULES
             || snapshot.edges.len() > MAX_WFC3D_EDGES
             || snapshot.edges.len().saturating_mul(2) > u32::MAX as usize
@@ -34,6 +35,7 @@ impl Wfc3dInferenceJob {
             fixed: Vec::new(),
             checkpoint: request.checkpoint,
             restore: None,
+            restore_refusal: None,
             child: None,
             child_commit: None,
             assignments: BTreeMap::new(),
@@ -57,6 +59,21 @@ impl Wfc3dInferenceJob {
 
     pub fn operation(&self) -> semio_framework_job::Operation {
         self.operation
+    }
+
+    /// 🚪️ Why the request's checkpoint was refused; the job then solves the document from the start.
+    pub fn restore_refusal(&self) -> Option<engine::job::WfcRestoreRefusal> {
+        self.restore_refusal
+    }
+
+    /// 🌱️ Starts a solve of the compiled document that continues from no checkpoint.
+    pub(crate) fn start_child(&mut self) -> Result<(), String> {
+        let model = self.model.take().ok_or("wfc3d-compiled-model-missing")?;
+        let topology = self.topology.take().ok_or("wfc3d-compiled-topology-missing")?;
+        let domains = crate::schema::snapshot::allowed_patterns(&self.snapshot);
+        self.child = Some(engine::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), domains, std::mem::take(&mut self.fixed)));
+        self.stage = Wfc3dInferenceStage::Solve;
+        Ok(())
     }
 
     pub(crate) fn validate_id(value: &str) -> Result<(), String> {
@@ -89,14 +106,15 @@ impl Wfc3dInferenceJob {
             Ok(sequence) => sequence,
             Err(_) => return self.stage_fault(Vec::new()),
         };
-        let mut preview = [0; 25];
+        let mut preview = vec![0; 25];
         preview[..8].copy_from_slice(&sequence.to_le_bytes());
         preview[8..16].copy_from_slice(&(completed as u64).to_le_bytes());
         preview[16..24].copy_from_slice(&(total as u64).to_le_bytes());
         preview[24] = self.stage as u8;
+        preview.extend_from_slice(self.restore_refusal.map_or("", engine::job::WfcRestoreRefusal::code).as_bytes());
         self.preview_units = 0;
         self.last_preview_ms = context.now_us().map(|now_us| now_us / 1_000);
-        self.publication = Some(engine::job::Publication::new(engine::job::PublicationKind::Preview, preview.to_vec(), Vec::new()));
+        self.publication = Some(engine::job::Publication::new(engine::job::PublicationKind::Preview, preview, Vec::new()));
         Wfc3dInferenceJobRun::Staged
     }
 
@@ -209,6 +227,9 @@ impl Wfc3dInferenceJob {
                     if let Some(pinned) = &slot.pinned_tile_id {
                         Self::validate_id(pinned)?;
                     }
+                    for restricted in &slot.restricted_tile_ids {
+                        Self::validate_id(restricted)?;
+                    }
                     self.node_of.insert(slot.id.clone(), engine::ids::NodeId::from_index(self.cursor));
                     self.cursor += 1;
                 } else {
@@ -246,15 +267,14 @@ impl Wfc3dInferenceJob {
                     }
                     self.cursor += 1;
                 } else {
-                    let model = self.model.take().ok_or("wfc3d-compiled-model-missing")?;
-                    let topology = self.topology.take().ok_or("wfc3d-compiled-topology-missing")?;
-                    let fixed = std::mem::take(&mut self.fixed);
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology, self.snapshot.solver.job_config(), None, fixed, checkpoint)?);
+                        let model = self.model.clone().ok_or("wfc3d-compiled-model-missing")?;
+                        let topology = self.topology.clone().ok_or("wfc3d-compiled-topology-missing")?;
+                        let domains = crate::schema::snapshot::allowed_patterns(&self.snapshot);
+                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology, self.snapshot.solver.job_config(), domains, self.fixed.clone(), checkpoint)?.with_scope(None));
                         self.stage = Wfc3dInferenceStage::Restore;
                     } else {
-                        self.child = Some(engine::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
-                        self.stage = Wfc3dInferenceStage::Solve;
+                        self.start_child()?;
                     }
                     self.cursor = 0;
                 }

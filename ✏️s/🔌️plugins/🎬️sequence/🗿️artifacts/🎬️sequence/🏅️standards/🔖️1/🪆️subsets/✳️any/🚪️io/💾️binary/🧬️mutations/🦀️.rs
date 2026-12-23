@@ -18,5 +18,5 @@ impl protocol::OpBinary for SequenceMutation {
     }
 }
 semio_os_kernel::original_decoded_operation_receiving!(SequenceMutation);
-semio_os_kernel::artifact_persisted_encoded_binary_operation!(SequenceMutation);
+semio_os_kernel::artifact_persisted_binary_operation!(SequenceMutation);
 }

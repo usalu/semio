@@ -134,6 +134,7 @@ where
         inverse: protocol::InverseMutation { schema, payload: encode_pathmap_payload(&backward).await? },
         timestamp: op.timestamp().unwrap_or(default_timestamp),
         transaction: None, verb: None, line: None,
+        references: None,
     })
 }
 

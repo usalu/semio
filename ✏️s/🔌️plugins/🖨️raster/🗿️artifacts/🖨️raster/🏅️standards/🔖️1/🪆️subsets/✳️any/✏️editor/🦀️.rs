@@ -1,6 +1,6 @@
 //! 🖥️ Raster editor — the `ArtifactEditor` app of the raster artifact, composed from its session, mode, panel and command crates.
 //!
-//! 🔗 This root is wiring only: the app, its retained command routes, the host action bridge, the media export, the store preparation, the reserved import and the app assembly each live in their own taxonomy node, and the lower layers arrive from their own crates under their original module names.
+//! 🔗 This root is wiring only: the app, its retained command routes, the host action bridge, the media export, the store preparation, and the reserved import each live in their own taxonomy node, the app assembly arrives from its own crate, and the lower layers arrive from their own crates under their original module names.
 
 #![allow(clippy::result_large_err)]
 #![allow(unexpected_cfgs)]
@@ -18,8 +18,6 @@ pub use semio_s_artifact_raster_raster_editor_session::*;
 //#region 🪢️TaxonomyMounts
 #[path = "🖥️app/🦀️.rs"]
 mod app;
-#[path = "🔌️app-assembly/🦀️.rs"]
-mod app_assembly;
 #[path = "🔁️action-bridge/🦀️.rs"]
 mod args_bridge;
 #[path = "📚️examples/🎬️demo-session/🦀️.rs"]
@@ -41,7 +39,7 @@ pub use resource_policy::raster_mounted_owner_policy;
 //#endregion 🪢️TaxonomyMounts
 
 pub use app::*;
-pub use app_assembly::*;
+pub use semio_s_artifact_raster_raster_editor_assembly::*;
 pub use retained_commands::*;
 use reserved_import::*;
 use store_preparation::*;

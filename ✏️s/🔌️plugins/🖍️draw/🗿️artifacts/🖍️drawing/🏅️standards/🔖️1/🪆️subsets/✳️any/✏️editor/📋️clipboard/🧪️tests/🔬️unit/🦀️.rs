@@ -137,3 +137,23 @@ fn drawing_clipboard_maximum_body_roundtrips_shared_wire_envelope(){
 }
 
 fn admitted_paste(document:&DrawingSnapshot,packet:DrawingClipboard,placement:&PastePlacement,parent:Option<&str>)->Result<(Vec<DrawingMutation>,Vec<String>),ClipboardError>{let mut observer=|_|true;let mut control=semio_framework_value::NativeEncodeControl::new(1024*1024,&mut observer);semio_s_artifact_draw_drawing_editor_interaction::clipboard::paste(document,packet,placement,parent,&mut control)}
+
+#[test]
+fn drawing_paste_stack_slot_matches_the_neutral_fixture() {
+    fn walk(layers:&[serde_json::Value],path:&mut Vec<usize>,parent:Option<&str>,selected:&[&str],front:bool,best:&mut Option<(Vec<usize>,Option<String>)>){
+        for (index,layer) in layers.iter().enumerate(){
+            path.push(index);
+            let id=layer["id"].as_str().unwrap();
+            if selected.contains(&id)&&stack_prefers(best.as_ref().map(|(path,_)|path.as_slice()),path,front){*best=Some((path.clone(),parent.map(str::to_owned)));}
+            if let Some(children)=layer["children"].as_array(){walk(children,path,Some(id),selected,front,best);}
+            path.pop();
+        }
+    }
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🥞️stack/🔣️.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap(){
+        let front=case["front"].as_bool().unwrap();let selected=case["selected"].as_array().unwrap().iter().map(|id|id.as_str().unwrap()).collect::<Vec<_>>();
+        let mut best=None;walk(fixture["layers"].as_array().unwrap(),&mut Vec::new(),None,&selected,front,&mut best);
+        let (parent,index)=match best{Some((path,parent))=>(parent,Some(path[path.len()-1]+usize::from(front))),None=>(None,(!front).then_some(0))};
+        assert_eq!(serde_json::json!({"parent":parent,"index":index}),case["expected"],"{}",case["name"]);
+    }
+}

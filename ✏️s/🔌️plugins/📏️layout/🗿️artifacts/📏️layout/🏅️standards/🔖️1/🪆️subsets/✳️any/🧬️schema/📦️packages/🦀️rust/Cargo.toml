@@ -19,6 +19,7 @@ path = "../../🦀️.rs"
 testkit = ["dep:serde_json"]
 
 [dependencies]
+semio-s-artifact-layout-card = { path = "../../../../../../../🔨️modules/🃏️card/📦️packages/🦀️rust" }
 semio-framework-value-persistent = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
 serde_json = { workspace = true, optional = true }
 semio-framework-artifact-reference = { workspace = true }

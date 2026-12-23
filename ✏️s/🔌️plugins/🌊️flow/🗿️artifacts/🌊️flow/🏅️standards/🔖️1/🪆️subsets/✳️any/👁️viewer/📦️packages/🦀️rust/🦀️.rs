@@ -43,8 +43,12 @@ pub mod editor {
         pub mod commands {
             #[path = "../../../✏️editor/🎮️commands/🧮️evaluate/🦀️.rs"]
             pub mod evaluate;
+            #[path = "../../../✏️editor/🎮️commands/⏹️flow-eval-cancel/🦀️.rs"]
+            pub mod flow_eval_cancel;
             #[path = "../../../✏️editor/🎮️commands/🏁️flow-eval-resolve/🦀️.rs"]
             pub mod flow_eval_resolve;
+            #[path = "../../../✏️editor/🎮️commands/🔺️flow-tessellate-resolve/🦀️.rs"]
+            pub mod flow_tessellate_resolve;
             #[path = "."]
             pub mod flow_eval_tick {
                 pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::flow_eval_tick::*;
@@ -54,8 +58,6 @@ pub mod editor {
             }
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::node_graph_edit;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::reorganize;
-            #[path = "../../../✏️editor/🎮️commands/▶️run-extension-action/🦀️.rs"]
-            pub mod run_extension_action;
             #[path = "../../../✏️editor/🎮️commands/✅️spotlight-commit/🦀️.rs"]
             pub mod spotlight_commit;
         }
@@ -74,6 +76,7 @@ pub mod editor {
                         pub use semio_s_artifact_flow_flow_config::editor::flow::modes::edit::windows::main::config;
                     }
                     pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::modes::edit::windows::compiled;
+                    pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::modes::edit::windows::preview;
                 }
             }
             #[path = "."]

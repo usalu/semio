@@ -33,7 +33,7 @@ impl HeadlessWorkspace {
             Some(binding) => (binding.backbone, binding.backbone_blocked_by, binding.relayed, binding.relay),
             None => {
                 self.close_hub_links(artifact_id, (lease.package.plugin_id.as_str(), lease.surface.app_id.as_str()));
-                let relay = Arc::new(HubRelay::default());
+                let relay = self.session_relay(artifact_id);
                 let (backbone, blocked) = self.open_hub_document_actor(artifact_id, &lease, Arc::clone(&relay));
                 (backbone, blocked, Arc::new(std::sync::atomic::AtomicU64::new(0)), relay)
             }
@@ -139,13 +139,13 @@ impl HeadlessWorkspace {
             self.artifact_host.close_key(&channels.document_key);
             return (None, Some(format!("document `{artifact_id}` opened outside its authenticated document scope")));
         }
-        self.watch_hub_document(reactor, channels.document_key.clone(), relay);
+        self.watch_hub_document(reactor, artifact_id.to_string(), channels.document_key.clone(), relay);
         (Some(channels.cmd_tx), None)
     }
 
     /// 🤖️ Makes this session a visible principal on the hub document it holds. The hub lists a [Design notes](README.md#source-notes-205).
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) fn watch_hub_document(&self, reactor: &'static store::sync::DocumentSocketReactor, document_key: store::sync::ArtifactDocumentKey, relay: Arc<HubRelay>) {
+    pub(crate) fn watch_hub_document(&self, reactor: &'static store::sync::DocumentSocketReactor, artifact_id: String, document_key: store::sync::ArtifactDocumentKey, relay: Arc<HubRelay>) {
         let host = self.artifact_host.clone();
         let actor = self.actor_label();
         let pumped_key = document_key.clone();
@@ -153,6 +153,7 @@ impl HeadlessWorkspace {
             if agent_presence_moment(&event) {
                 host.presence_heartbeat_key(&document_key, now_ms(), agent_presence_peer(&actor));
             }
+            let changed = matches!(event, store::sync::ArtifactEvent::DocumentArchiveReplaced { .. } | store::sync::ArtifactEvent::DocumentBackbone { .. } | store::sync::ArtifactEvent::Conflict(_));
             match event {
                 store::sync::ArtifactEvent::DocumentArchiveReplaced { archive } => relay.deliver(HubInbound::Archive(archive)),
                 store::sync::ArtifactEvent::DocumentBackbone { message } => relay.deliver(HubInbound::Backbone(message)),
@@ -162,6 +163,9 @@ impl HeadlessWorkspace {
                 store::sync::ArtifactEvent::Conflict(message) if document_link_terminal_code(&message.code.0) => relay.record_terminal(&message.code.0, &message.message),
                 store::sync::ArtifactEvent::Conflict(message) => relay.record(None, Some(format!("{}: {}", message.code.0, message.message))),
                 _ => {}
+            }
+            if changed {
+                semio_os_mcp_wire::notify::artifact_changed(&artifact_id);
             }
         });
     }

@@ -22,6 +22,8 @@ pub mod editor {
             pub mod sweep;
             #[path = "../../../../../🧵️gestures/🚚️transform/🦀️.rs"]
             pub mod transform;
+            #[path = "../../../../../🧵️gestures/🔤️text/🦀️.rs"]
+            pub mod text;
             #[path = "../../../../../🧵️gestures/🔭️views/🦀️.rs"]
             pub mod views;
             #[path = "../../../../../🧵️gestures/⌨️typed/🦀️.rs"]

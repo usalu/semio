@@ -35,9 +35,9 @@ pub fn ensure_stdio_drawing_registered() {
     });
 }
 
-/// 🌐️ World-space bounds `[min_x, min_y, max_x, max_y]` of everything `world` paints (group
-/// transforms applied, arcs and curves flattened, text anchors included); `None` when it paints nothing.
-fn world_drawing_bounds(world: &SemioDrawingSnapshot) -> Option<[f64; 4]> {
+/// 🌐️ Bounds `[min_x, min_y, max_x, max_y]` of everything `world` paints (group transforms applied,
+/// arcs and curves flattened, text anchors included); `None` when it paints nothing.
+fn painted_bounds(world: &SemioDrawingSnapshot) -> Option<[f64; 4]> {
     fn walk(node: &DrawNode, matrix: [f64; 6], bounds: &mut Option<[f64; 4]>) {
         let mut include = |p: [f64; 2]| {
             let (x, y) = (matrix[0] * p[0] + matrix[2] * p[1] + matrix[4], matrix[1] * p[0] + matrix[3] * p[1] + matrix[5]);
@@ -62,7 +62,7 @@ fn world_drawing_bounds(world: &SemioDrawingSnapshot) -> Option<[f64; 4]> {
     bounds
 }
 
-/// 🗺️ `node` baked through `matrix` (group transforms folded in, arcs become cubics under the mirror).
+/// 🗺️ `node` baked through `matrix` (group transforms folded in).
 fn page_node(node: &DrawNode, matrix: [f64; 6]) -> DrawNode {
     let apply = |p: &SemioPoint2| SemioPoint2 { x: matrix[0] * p.x + matrix[2] * p.y + matrix[4], y: matrix[1] * p.x + matrix[3] * p.y + matrix[5] };
     match node {
@@ -72,16 +72,15 @@ fn page_node(node: &DrawNode, matrix: [f64; 6]) -> DrawNode {
         }
         DrawNode::Path { segments, style } => DrawNode::Path { segments: transformed_segments(segments, &matrix), style: style.clone() },
         DrawNode::Text { value, at, style, metadata } => { let mut metadata = metadata.clone().unwrap_or_default(); let inner = metadata.transform.as_ref().map_or([1.0,0.0,0.0,1.0,0.0,0.0], |t| [t.a,t.b,t.c,t.d,t.e,t.f]); let t = compose_affine(&matrix, &inner); metadata.transform = Some(semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawingTextAffine { a:t[0], b:t[1], c:t[2], d:t[3], e:t[4], f:t[5] }); DrawNode::Text { value: value.clone(), at: at.clone(), style: style.clone(), metadata: Some(metadata) } },
-        DrawNode::Image { at, width, height, mime, bytes } => DrawNode::Image { at: apply(&SemioPoint2 { x: at.x, y: at.y + height }), width: *width, height: *height, mime: mime.clone(), bytes: bytes.clone() },
+        DrawNode::Image { at, width, height, mime, bytes } => DrawNode::Image { at: apply(at), width: *width, height: *height, mime: mime.clone(), bytes: bytes.clone() },
     }
 }
 
-/// 📄️ A WORLD drawing (y up, a CAD file's model space) fitted onto a page (y down): the page is the
-/// painted bounds (at least 1×1 unit), every vertex moves by `(x − min_x, max_y − y)`. An empty drawing
-/// becomes an empty 1×1 page.
-pub fn page_drawing_from_world(world: &SemioDrawingSnapshot) -> SemioDrawingSnapshot {
-    let [min_x, min_y, max_x, max_y] = world_drawing_bounds(world).unwrap_or([0.0; 4]);
-    let matrix = [1.0, 0.0, 0.0, -1.0, -min_x, max_y];
+/// 📄️ An imported drawing cropped to what it paints: the page is the painted bounds (at least 1×1 unit). The
+/// drawing codecs already turn a CAD file's `y`-up model space upright. An empty drawing becomes an empty 1×1 page.
+pub fn page_drawing_cropped(world: &SemioDrawingSnapshot) -> SemioDrawingSnapshot {
+    let [min_x, min_y, max_x, max_y] = painted_bounds(world).unwrap_or([0.0; 4]);
+    let matrix = [1.0, 0.0, 0.0, 1.0, -min_x, -min_y];
     SemioDrawingSnapshot {
         schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(),
         canvas: DrawCanvas { width: (max_x - min_x).max(1.0), height: (max_y - min_y).max(1.0), background: None },
@@ -184,7 +183,7 @@ pub fn raster_document_json_to_svg(document: &RasterSnapshot) -> Result<(String,
 /// reported `stdio_gaps` entry), and canonicalized through the `s.stdio.semio/v1/image` ↔ png codec,
 /// which also yields the real decoded width/height.
 pub fn raster_document_from_dwg_drawing(world: &SemioDrawingSnapshot) -> Result<RasterSnapshot, String> {
-    let page = page_drawing_from_world(world);
+    let page = page_drawing_cropped(world);
     let svg = dispatch_drawing_to_svg(&page)?;
     let rendered = semio_os_host_media_raster::rasterize_svg_to_png_base64(&svg, page.canvas.width.round().max(1.0) as u32, page.canvas.height.round().max(1.0) as u32)?;
     let raw_bytes = semio_framework_io_base64::base64_standard_decode(rendered.as_bytes()).map_err(|error| error.to_string())?;
@@ -199,7 +198,7 @@ pub fn raster_document_from_dwg_drawing(world: &SemioDrawingSnapshot) -> Result<
     let handle = crate::mint_raster_asset_child(&asset_key, &asset);
     let mut assets = semio_s_artifact_raster_raster_model::RasterOwnedMap::new();
     assets.insert(asset_key, handle).map_err(|rejected| rejected.reason.to_string())?;
-    let document = RasterSnapshot { schema: RASTER_DOCUMENT_SCHEMA.into(), id: semio_s_artifact_raster_raster_model::create_raster_id("dwg-import"), title: Some("DWG Import".into()), layers: vec![layer], assets };
+    let document = RasterSnapshot { schema: RASTER_DOCUMENT_SCHEMA.into(), id: semio_s_artifact_raster_raster_model::create_raster_id("dwg-import"), title: Some("DWG Import".into()), canvas: semio_s_artifact_raster_raster_model::RasterCanvas::centered(width, height), guides: Vec::new(), layers: vec![layer], assets };
     Ok(document)
 }
 //#endregion 🔖️MediaImport

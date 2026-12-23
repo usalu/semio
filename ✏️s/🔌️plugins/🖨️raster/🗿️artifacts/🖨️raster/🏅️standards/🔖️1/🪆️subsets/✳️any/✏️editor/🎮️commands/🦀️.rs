@@ -33,35 +33,20 @@ pub mod commands {
     pub mod merge_down;
     #[path = "🖌️paint-stroke/🦀️.rs"]
     pub mod paint_stroke;
-    #[path = "🎨️set-brush-color/🦀️.rs"]
-    pub mod set_brush_color;
-    #[path = "🌫️set-brush-opacity/🦀️.rs"]
-    pub mod set_brush_opacity;
-    #[path = "🖥️set-composite-viewport/🦀️.rs"]
-    pub mod set_composite_viewport;
-    #[path = "🌊️set-fill-tolerance/🦀️.rs"]
-    pub mod set_fill_tolerance;
-    #[path = "🌈️set-filter-kind/🦀️.rs"]
-    pub mod set_filter_kind;
-    #[path = "🎚️set-filter-amount/🦀️.rs"]
-    pub mod set_filter_amount;
-    #[path = "📐️set-image-grid/🦀️.rs"]
-    pub mod set_image_grid;
-    #[path = "🎭️set-mask-value/🦀️.rs"]
-    pub mod set_mask_value;
-    #[path = "🎯️set-selection-merge/🦀️.rs"]
-    pub mod set_selection_merge;
     #[path = "🎯️select-pixels/🦀️.rs"]
     pub mod select_pixels;
-    #[path = "🪄️set-selection-radius/🦀️.rs"]
-    pub mod set_selection_radius;
     #[path = "🔄️transform-image/🦀️.rs"]
     pub mod transform_image;
     #[path = "🧰️work-app/🦀️.rs"]
     pub mod work_app;
     #[path="🖼️pixel-edit/🦀️.rs"]
     pub mod pixel_edit;
-    pub use semio_s_artifact_raster_raster_editor_commands_2::commands::{delete_selection, duplicate_selection, select_all_pixels, deselect_pixels, invert_pixel_selection, increase_brush_size, decrease_brush_size, swap_colors, set_secondary_color, add_layer, camera, delete_layer, drop_layer_kind, duplicate_layer, export_png, import_png, move_layer, patch_layer, patch_layers, recenter_composite, set_active_example, set_brush_hardness, set_brush_size, set_layer_visible, set_paint_target, toggle_layer_visible};
+    pub use semio_s_artifact_raster_raster_editor_view::commands::{decrease_brush_hardness, increase_brush_hardness, reset_colors, set_brush_color, set_brush_opacity, set_composite_viewport, set_fill_tolerance, set_image_grid, set_mask_value, set_selection_merge, set_selection_radius, zoom_in, zoom_out, zoom_to_actual_size, zoom_to_fit};
+    pub use semio_s_artifact_raster_raster_editor_view_aids::commands::{add_guide, clear_guides, move_guide, remove_guide, set_view_aid};
+    pub use semio_s_artifact_raster_raster_editor_geometry::{change_canvas_size, controls as geometry_controls, crop_canvas, nudge_layer, resize_image, set_size_option, transform_layer, transform_selection};
+    pub use semio_s_artifact_raster_raster_editor_commands_paint::commands::{paint_gradient, retouch_stroke, set_filter_kind, set_filter_parameter, set_paint_tool, set_shape_kind, begin_text_edit, cancel_text_edit};
+    pub use semio_s_artifact_raster_raster_editor_content::{add_shape_layer, add_text_layer, commit_text_edit, edit_layer_content, rasterize_layer};
+    pub use semio_s_artifact_raster_raster_editor_commands_2::commands::{arrange_layers, merge_layers, delete_selection, duplicate_selection, select_all_pixels, deselect_pixels, invert_pixel_selection, increase_brush_size, decrease_brush_size, swap_colors, set_secondary_color, add_layer, camera, delete_layer, drop_layer_kind, duplicate_layer, export_png, export_jpeg, export_formats, export_bmp, export_tiff, export_gif, export_webp, import_png, move_layer, patch_layer, patch_layers, recenter_composite, set_active_example, set_brush_hardness, set_brush_size, set_layer_visible, set_paint_target, toggle_layer_visible};
 }
 //#endregion 🪢️TaxonomyMounts
 
@@ -105,7 +90,7 @@ semio_plugin::app_commands! {
         "transformImage" as "transform-image" => transform_image::TransformImage,
         "fillSelection" as "fill-selection" => fill_selection::FillSelection,
         "setFilterKind" as "filter-kind" => set_filter_kind::SetFilterKind,
-        "setFilterAmount" as "filter-amount" => set_filter_amount::SetFilterAmount,
+        "setFilterParameter" as "filter-parameter" => set_filter_parameter::SetFilterParameter,
         "setImageGrid" as "image-grid" => set_image_grid::SetImageGrid,
         "selectPixels" as "select-pixels" => select_pixels::SelectPixels,
         "setSelectionMerge" as "selection-merge" => set_selection_merge::SetSelectionMerge,
@@ -122,13 +107,60 @@ semio_plugin::app_commands! {
         "decreaseBrushSize" as "decrease-brush-size" => decrease_brush_size::DecreaseBrushSize,
         "swapColors" as "swap-colors" => swap_colors::SwapColors,
         "setSecondaryColor" as "secondary-color" => set_secondary_color::SetSecondaryColor,
+        "exportJpeg" as "export-jpeg" => export_jpeg::ExportJpeg,
+        "groupLayers" as "group-layers" => group_layers::GroupLayers,
+        "ungroupLayers" as "ungroup-layers" => ungroup_layers::UngroupLayers,
+        "raiseLayers" as "raise-layers" => raise_layers::RaiseLayers,
+        "lowerLayers" as "lower-layers" => lower_layers::LowerLayers,
+        "layersToTop" as "layers-to-top" => layers_to_top::LayersToTop,
+        "layersToBottom" as "layers-to-bottom" => layers_to_bottom::LayersToBottom,
+        "selectLayerAbove" as "select-layer-above" => select_layer_above::SelectLayerAbove,
+        "selectLayerBelow" as "select-layer-below" => select_layer_below::SelectLayerBelow,
+        "extendLayersAbove" as "extend-layers-above" => extend_layers_above::ExtendLayersAbove,
+        "extendLayersBelow" as "extend-layers-below" => extend_layers_below::ExtendLayersBelow,
+        "mergeLayers" as "merge-layers" => merge_layers::MergeLayers,
+        "exportBmp" as "export-bmp" => export_bmp::ExportBmp,
+        "exportTiff" as "export-tiff" => export_tiff::ExportTiff,
+        "exportGif" as "export-gif" => export_gif::ExportGif,
+        "exportWebp" as "export-webp" => export_webp::ExportWebp,
+        "transformLayer" as "transform-layer" => transform_layer::TransformLayer,
+        "transformSelection" as "transform-selection" => transform_selection::TransformSelection,
+        "nudgeLayer" as "nudge-layer" => nudge_layer::NudgeLayer,
+        "resizeImage" as "resize-image" => resize_image::ResizeImage,
+        "changeCanvasSize" as "change-canvas-size" => change_canvas_size::ChangeCanvasSize,
+        "cropCanvas" as "crop-canvas" => crop_canvas::CropCanvas,
+        "paintGradient" as "paint-gradient" => paint_gradient::PaintGradient,
+        "retouchStroke" as "retouch-stroke" => retouch_stroke::RetouchStroke,
+        "increaseBrushHardness" as "increase-brush-hardness" => increase_brush_hardness::IncreaseBrushHardness,
+        "decreaseBrushHardness" as "decrease-brush-hardness" => decrease_brush_hardness::DecreaseBrushHardness,
+        "resetColors" as "reset-colors" => reset_colors::ResetColors,
+        "zoomIn" as "zoom-in" => zoom_in::ZoomIn,
+        "zoomOut" as "zoom-out" => zoom_out::ZoomOut,
+        "zoomToActualSize" as "zoom-to-actual-size" => zoom_to_actual_size::ZoomToActualSize,
+        "zoomToFit" as "zoom-to-fit" => zoom_to_fit::ZoomToFit,
+        "setViewAid" as "view-aid" => set_view_aid::SetViewAid,
+        "addGuide" as "add-guide" => add_guide::AddGuide,
+        "moveGuide" as "move-guide" => move_guide::MoveGuide,
+        "removeGuide" as "remove-guide" => remove_guide::RemoveGuide,
+        "clearGuides" as "clear-guides" => clear_guides::ClearGuides,
+        "setSizeOption" as "size-option" => set_size_option::SetSizeOption,
+        "setPaintTool" as "paint-tool" => set_paint_tool::SetPaintTool,
+        "addTextLayer" as "add-text-layer" => add_text_layer::AddTextLayer,
+        "addShapeLayer" as "add-shape-layer" => add_shape_layer::AddShapeLayer,
+        "editLayerContent" as "edit-layer-content" => edit_layer_content::EditLayerContent,
+        "rasterizeLayer" as "rasterize-layer" => rasterize_layer::RasterizeLayer,
+        "commitTextEdit" as "commit-text-edit" => commit_text_edit::CommitTextEdit,
+        "setShapeKind" as "shape-kind" => set_shape_kind::SetShapeKind,
+        "beginTextEdit" as "begin-text-edit" => begin_text_edit::BeginTextEdit,
+        "cancelTextEdit" as "cancel-text-edit" => cancel_text_edit::CancelTextEdit,
     }
 }
 
 // 🧷️ `app_commands!` addresses each payload module by a single identifier, so every `🎮️commands/*`
 // payload module is imported here under its own flat name.
-use crate::commands::{set_active_example, export_png, set_paint_target, set_mask_value, set_fill_tolerance};
-use crate::commands::{set_filter_kind, set_filter_amount};
+use crate::commands::{set_active_example, export_png, export_jpeg, set_paint_target, set_mask_value, set_fill_tolerance};
+use crate::commands::{set_filter_kind, set_filter_parameter, paint_gradient, retouch_stroke, set_paint_tool};
+use crate::commands::{add_shape_layer, add_text_layer, begin_text_edit, cancel_text_edit, commit_text_edit, edit_layer_content, rasterize_layer, set_shape_kind};
 use crate::commands::set_image_grid;
 use crate::commands::{select_pixels, set_selection_merge, set_selection_radius, recenter_composite};
 use crate::commands::{mask_from_selection, flatten_layers, merge_down, paint_stroke, fill_region, apply_filter, transform_image, fill_selection};
@@ -136,9 +168,15 @@ use crate::commands::{add_layer, delete_layer, drop_layer_kind, duplicate_layer,
 use crate::commands::{set_brush_opacity, set_brush_size, set_brush_color, set_brush_hardness};
 use crate::commands::camera::{set_camera, set_camera_zoom};
 use crate::commands::set_composite_viewport;
+use crate::commands::{decrease_brush_hardness, increase_brush_hardness, reset_colors, zoom_in, zoom_out, zoom_to_actual_size, zoom_to_fit};
 use crate::commands::{delete_selection, duplicate_selection, select_all_pixels, deselect_pixels, invert_pixel_selection, increase_brush_size, decrease_brush_size, swap_colors, set_secondary_color};
+use crate::commands::{add_guide, clear_guides, move_guide, remove_guide, set_view_aid};
 use crate::commands::import_png;
 use crate::commands::import_png::file as import_png_file;
+use crate::commands::merge_layers;
+use crate::commands::{export_bmp, export_tiff, export_gif, export_webp};
+use crate::commands::{change_canvas_size, crop_canvas, nudge_layer, resize_image, set_size_option, transform_layer, transform_selection};
+use crate::commands::arrange_layers::{group_layers, ungroup_layers, raise_layers, lower_layers, layers_to_top, layers_to_bottom, select_layer_above, select_layer_below, extend_layers_above, extend_layers_below};
 
 //#endregion 🔖️Commands
 

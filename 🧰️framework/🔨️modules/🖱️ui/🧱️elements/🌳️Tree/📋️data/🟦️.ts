@@ -67,6 +67,8 @@ export function treeDataActivation(options: { readonly sectionId?: string; reado
 
 export interface TreeDataItem {
   id: string;
+  /** ✏️ Offers inline renaming (F2 or double-click): `value` is the stored name the field starts from, which may be empty. */
+  rename?: { readonly value: string; readonly commit: (name: string) => void };
   label: React.ReactNode;
   labelId?: string;
   /** ♿️ Accessible name authored by the host when the visible label is not the row's name. */

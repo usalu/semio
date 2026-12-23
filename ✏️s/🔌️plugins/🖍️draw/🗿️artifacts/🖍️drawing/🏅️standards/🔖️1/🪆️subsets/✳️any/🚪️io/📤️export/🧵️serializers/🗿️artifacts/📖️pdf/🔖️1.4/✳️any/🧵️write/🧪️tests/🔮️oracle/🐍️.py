@@ -28,12 +28,28 @@ def sample(data: bytes) -> bytes:
     return bytes(pixels)
 
 
+def page(data: bytes, width: int, height: int) -> bytes:
+    """🖼️ Renders the whole page at one pixel per unit as RGBA."""
+    with pdfium.PdfDocument(data) as document:
+        bitmap = document[0].render(scale=1, force_bitmap_format=raw.FPDFBitmap_BGRA)
+        if (bitmap.width, bitmap.height) != (width, height):
+            raise ValueError("unexpected Draw PDF raster extent")
+        view = memoryview(bitmap.buffer).cast("B")
+        pixels = bytearray()
+        for y in range(height):
+            for x in range(width):
+                blue, green, red, alpha = view[y * bitmap.stride + x * 4 : y * bitmap.stride + x * 4 + 4]
+                pixels.extend((red, green, blue, alpha))
+        return bytes(pixels)
+
+
 source = sys.stdin.buffer
+extent = [int(value) for value in sys.argv[1:]]
 while header := source.read(4):
     size = int.from_bytes(header, "big")
-    if len(header) != 4 or not 0 < size <= 65_536:
+    if len(header) != 4 or not 0 < size <= 4_194_304:
         raise ValueError("invalid Draw PDF oracle frame")
     data = source.read(size)
     if len(data) != size:
         raise ValueError("truncated Draw PDF oracle frame")
-    sys.stdout.buffer.write(sample(data))
+    sys.stdout.buffer.write(page(data, *extent) if extent else sample(data))

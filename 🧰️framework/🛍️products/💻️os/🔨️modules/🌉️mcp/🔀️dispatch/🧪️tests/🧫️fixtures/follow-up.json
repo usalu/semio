@@ -1,0 +1,9 @@
+{
+  "why": "A run whose reply is not its whole answer is a job: it says applied, approval-required with a handle for exactly this replacement, or refused, and never more than is known. A held replacement whose approval expires, and a run nobody finishes, end refused. states are what the shell reports, polls the clock at each job read, outcomes what that read newly says (null: nothing new).",
+  "cases": [
+    { "name": "a late run reports applied once it has", "states": ["running", "applied"], "polls": [10, 20, 30], "outcomes": [null, "applied", null] },
+    { "name": "a held replacement asks for approval, then expires", "states": ["held"], "polls": [10, 20, 700000], "outcomes": ["approval-required", null, "refused"] },
+    { "name": "a run nobody finishes ends with the approval's expiry", "states": ["running"], "polls": [10, 700000, 700001], "outcomes": [null, "refused", null] },
+    { "name": "a refused run is refused", "states": ["refused"], "polls": [10], "outcomes": ["refused"] }
+  ]
+}

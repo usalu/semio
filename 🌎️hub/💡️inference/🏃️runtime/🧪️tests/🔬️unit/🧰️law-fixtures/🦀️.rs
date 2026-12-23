@@ -47,6 +47,7 @@ fn canonical_map_base(identity: &Identity) -> InferenceMapBaseV1 {
         },
         descriptor_digest: identity.descriptor_digest.clone(),
         pack: canonical_map_pack(),
+        history: None,
     }
 }
 

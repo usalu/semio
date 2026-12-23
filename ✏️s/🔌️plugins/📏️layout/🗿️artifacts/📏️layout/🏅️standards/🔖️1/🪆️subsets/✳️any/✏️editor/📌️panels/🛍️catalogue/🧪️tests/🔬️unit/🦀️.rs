@@ -1,5 +1,5 @@
 use super::*;
-use semio_s_artifact_layout_layout_editor_commands::NATIVE_PLACEMENTS;
+use semio_s_artifact_layout_layout_editor_commands::{cards, NATIVE_PLACEMENTS};
 use semio_s_artifact_layout_layout_editor::unit_tests::context::{layout_app, render as render_body};
 
 #[semio_framework_async_macros::async_test]
@@ -27,10 +27,38 @@ async fn definition_binds_the_framework_catalogue_tab_to_this_body_key() {
 }
 
 #[test]
-fn catalogue_roster_offers_every_native_artifact() {
-    for (kind, _, _) in NATIVE_PLACEMENTS {
-        assert!(LAYOUT_CATALOGUE_ROSTER.iter().any(|(candidate, _)| candidate == kind), "{kind} is placeable but missing from the catalogue");
+fn catalogue_lists_every_card_kind_in_both_languages() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+        let labels = crate::terminology::layout_labels(&semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native));
+        let panel = render(&[], None, "page-1", labels, &TreeWindows::unhosted()).unwrap();
+        fn rows(node: &semio_plugin::BuiltNode, out: &mut String) {
+            out.push_str(node.key.as_str());
+            out.push_str(&serde_json::to_string(&node.component).unwrap());
+            node.children.iter().for_each(|child| rows(child, out));
+        }
+        let mut json = String::new();
+        rows(&panel, &mut json);
+        for card in cards::entries() {
+            assert!(json.contains(&format!("layout-catalogue.{}", cards::catalogue_id(card))), "{}", card.descriptor.kind);
+            let german = locale == semio_ui_locale::Locale::De;
+            for text in [card.descriptor.label, card.descriptor.description] {
+                assert!(json.contains(if german { text.de } else { text.en }), "{}", card.descriptor.kind);
+            }
+        }
+        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(panel)).unwrap();
     }
+}
+
+#[test]
+fn every_catalogue_row_and_native_placement_names_a_droppable_kind() {
+    for (kind, _) in roster() {
+        assert!(catalogue_kind(&kind).is_some(), "{kind}");
+    }
+    for (kind, _, _) in NATIVE_PLACEMENTS {
+        assert!(catalogue_kind(kind).is_some(), "{kind}");
+    }
+    assert!(catalogue_kind("circle").is_none());
 }
 
 #[test]
@@ -39,7 +67,7 @@ fn catalogue_declares_the_neutral_kind_witness_and_drop_payload() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🧪️tests/🧫️fixtures/🛍️canvas-catalogue/🔣️.json" )).expect("neutral catalogue producer");
     for case in fixture["cases"].as_array().unwrap().iter().filter(|case| case["action"] == "canvasDrop" && case["kind"].is_string()) {
         let kind = case["kind"].as_str().unwrap();
-        let item = catalogue_tree_item(kind, "page-1", Label::data(kind), "square").expect("catalogue row");
+        let item = catalogue_tree_item(kind, "page-1", Label::data(kind), None, "square").expect("catalogue row");
         let semio_plugin::Component::TreeItem(props) = &item.component else { panic!("catalogue row component") };
         let entries = props.drag_data.as_ref().expect("catalogue drag data").iter().map(|(mime, raw)| (mime.as_str(), raw.as_str())).collect::<Vec<_>>();
         let kind_mime = format!("{}{}", fixture["kindMimePrefix"].as_str().unwrap(), kind);

@@ -1,0 +1,92 @@
+{
+ "polygon": [
+  [
+   0,
+   0
+  ],
+  [
+   100,
+   0
+  ],
+  [
+   100,
+   50
+  ],
+  [
+   0,
+   50
+  ]
+ ],
+ "drags": [
+  {
+   "name": "left drag forward",
+   "side": "left",
+   "startOffset": 30,
+   "handle": [
+    30,
+    0
+   ],
+   "cursor": [
+    60,
+    5
+   ],
+   "expected": 60
+  },
+  {
+   "name": "left drag around the corner",
+   "side": "left",
+   "startOffset": 90,
+   "handle": [
+    90,
+    0
+   ],
+   "cursor": [
+    105,
+    40
+   ],
+   "expected": 140
+  },
+  {
+   "name": "right measures from the end",
+   "side": "right",
+   "startOffset": 30,
+   "handle": [
+    30,
+    50
+   ],
+   "cursor": [
+    50,
+    50
+   ],
+   "expected": 50
+  },
+  {
+   "name": "drag before the start",
+   "side": "left",
+   "startOffset": 10,
+   "handle": [
+    10,
+    0
+   ],
+   "cursor": [
+    -20,
+    0
+   ],
+   "expected": 0
+  },
+  {
+   "name": "offset beyond the end holds the handle",
+   "side": "left",
+   "startOffset": 400,
+   "handle": [
+    0,
+    50
+   ],
+   "cursor": [
+    20,
+    50
+   ],
+   "expected": 380
+  }
+ ]
+}

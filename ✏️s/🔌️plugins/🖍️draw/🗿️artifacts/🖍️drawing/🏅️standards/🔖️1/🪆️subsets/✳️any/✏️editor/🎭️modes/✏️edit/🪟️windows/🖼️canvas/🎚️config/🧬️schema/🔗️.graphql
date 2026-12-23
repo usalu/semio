@@ -1,4 +1,23 @@
 type DrawingCanvasWindowConfig {
   viewport: Viewport2d!
   framed: Boolean!
+  gridVisible: Boolean!
+  gridSpacing: Float!
+  rulersVisible: Boolean!
+  fitScope: String!
+  fitSequence: Int!
+  snapToObjects: Boolean!
+  snapToGrid: Boolean!
+  cornerRadius: Float!
+  polygonSides: Float!
+  starPoints: Float!
+  starInnerRatio: Float!
+  arcSweep: Float!
+  spiralTurns: Float!
+  brushSize: Float!
+  brushSmoothing: Float!
+  brushThinning: Float!
+  brushThinningRestore: Float!
+  eraserSize: Float!
+  keepToolActive: Boolean!
 }

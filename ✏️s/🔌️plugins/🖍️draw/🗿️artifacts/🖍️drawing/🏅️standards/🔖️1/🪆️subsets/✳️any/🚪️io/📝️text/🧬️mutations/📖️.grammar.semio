@@ -22,7 +22,7 @@ start mutation
 # cross-checked against `drawing.document`'s own real fixture, since `drawing.op` has no committed
 # fixture of its own.
 mutation = set-layer-visible / set-layer-locked / set-layer-opacity / set-layer-blend-mode
-     / rename-layer / update-layer-transform / replace-layer-fill / replace-layer-stroke
+     / rename-layer / update-layer-transform / replace-layer-fill / replace-layer-stroke / replace-layer-compositing / replace-text-path
      / set-layer-boolean-operation / update-layer-trace-params / create-layer / duplicate-layer
      / delete-layer / reorder-layer / set-layer-fill-rule
 
@@ -36,6 +36,9 @@ rename-layer = "rename-layer" SP id SP text
 update-layer-transform = "update-layer-transform" SP id SP transform-block
 replace-layer-fill = "replace-layer-fill" SP id SP fill-block
 replace-layer-stroke = "replace-layer-stroke" SP id SP stroke-block?
+replace-layer-compositing = "replace-layer-compositing" SP id SP compositing-block?
+replace-text-path = "replace-text-path" SP id SP text-path-block?
+text-path-block = "path" "{" "layer-id=" id SP "start-offset=" number SP "side=" ("left" / "right") "}"
 set-layer-boolean-operation = "set-layer-boolean-operation" SP id SP text
 update-layer-trace-params = "update-layer-trace-params" SP id SP trace-params-block
 create-layer = "create-layer" SP opt-id SP opt-number SP layer
@@ -45,10 +48,13 @@ reorder-layer = "reorder-layer" SP id SP opt-id SP number
 
 transform-block = "transform" "{" "x=" number SP "y=" number SP "scale-x=" number SP "scale-y=" number SP "shear=" number SP "rotation=" number "rad" "}"
 trace-params-block = "params" "{" "threshold=" number SP "simplify-epsilon=" number "}"
-stroke-block = "stroke" "{" "color=" number4 SP "width=" number SP "cap=" stroke-cap SP "join=" stroke-join opt-dash "}"
+stroke-block = "stroke" "{" "color=" number4 SP "width=" number SP "cap=" stroke-cap SP "join=" stroke-join opt-dash stroke-decoration fill? "}"
 stroke-cap = "butt" / "round" / "square"
 stroke-join = "miter" / "round" / "bevel"
 opt-dash = (SP "dash=" number-list)?
+stroke-decoration = (SP "miter-limit=" number)? (SP "dash-offset=" number)? (SP "align=" stroke-alignment)? (SP "start-arrow=" stroke-arrowhead)? (SP "end-arrow=" stroke-arrowhead)?
+stroke-alignment = "inside" / "outside"
+stroke-arrowhead = "arrow" / "triangle" / "circle" / "square" / "bar"
 
 # `fill`/`layer` reuse the same `FillStyle`/`DrawingLayerNode` DSL shapes `drawing.document` defines —
 # own leading keyword per variant, see that grammar's `fill`/`layer` productions. `fill-block`
@@ -56,7 +62,13 @@ opt-dash = (SP "dash=" number-list)?
 # `drawing.document`'s `attributes.fill`, same `#[dsl(statements, block)]` shape this mutation's own
 # `fill` field carries).
 fill-block = "fill" "{" fill? "}"
-fill = solid-fill / linear-gradient-fill / radial-gradient-fill
+fill = solid-fill / linear-gradient-fill / radial-gradient-fill / conic-gradient-fill / pattern-fill
+conic-gradient-fill = "conicGradient" "{" "cx=" number SP "cy=" number SP "angle=" number SP "stops" stops-table "}"
+pattern-fill = "pattern" "{" "asset=" text SP "width=" number SP "height=" number SP "transform=" number6 "}"
+compositing-block = "compositing" "{" mask-block? (SP "blur=" number)? shadow-block? "}"
+mask-block = "mask" "{" "mode=" mask-mode (SP "source=" text)? "}"
+mask-mode = "clip" / "alpha" / "luminance"
+shadow-block = "shadow" "{" "dx=" number SP "dy=" number SP "blur=" number SP "color=" number4 "}"
 solid-fill = "solid" "{" "color=" number4 "}"
 linear-gradient-fill = "linearGradient" "{" "x1=" number SP "y1=" number SP "x2=" number SP "y2=" number SP "stops" stops-table "}"
 radial-gradient-fill = "radialGradient" "{" "cx=" number SP "cy=" number SP "r=" number SP "stops" stops-table "}"
@@ -66,7 +78,8 @@ layer = shape-layer / path-layer / text-layer / image-layer / group-layer / bool
 shape-layer = "shape" layer-base "shape-kind=" text
 path-layer = "path" layer-base "segments" "{" path-segment* "}"
 text-layer = "text" layer-base "x=" number SP "y=" number SP "content=" text SP "size=" number
-image-layer = "image" layer-base "image-key=" text SP "width=" number SP "height=" number
+image-layer = "image" layer-base "image-key=" text SP "width=" number SP "height=" number opt-crop
+opt-crop = ("crop" "{" "x=" number SP "y=" number SP "width=" number SP "height=" number "}")?
 group-layer = "group" "isolation" "=" bool layer-base "children" "{" layer* "}"
 boolean-layer = "boolean" layer-base "operation=" text SP "children=" string-list
 trace-layer = "trace" layer-base "source-key=" text trace-params-block
@@ -83,6 +96,7 @@ close-segment = "Z"
 # `drawing.document`'s fixture-confirmed `point`/`number4`).
 point = number "," number
 number4 = number "," number "," number "," number
+number6 = number "," number "," number "," number "," number "," number
 number-list = "[" number* "]"
 string-list = "[" text* "]"
 id = text

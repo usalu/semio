@@ -21,13 +21,13 @@ import { TYPED_OPERATION_ACK_MAGIC, TYPED_OPERATION_LANE_FAULT, TYPED_OPERATION_
 // #endregion 🔌️Imports
 
 //#region 🔖️EffectWire
-/** 🔌️ Decodes the schema-owned nested request without narrowing its u64 identity or interpreting JSON as a pack. */
+/** 🔌️ Decodes the schema-owned nested request without narrowing its u64 identity or interpreting JSON as a pack. Request id 0 is a notification, which alone may leave the extension unnamed. */
 export function wireExtensionInvocation(effect: WireVariant): Extract<Effect, { readonly invokeExtension: unknown }> {
   const value = effect.val as { readonly req?: unknown; readonly params?: { readonly extensionId?: unknown; readonly capability?: unknown; readonly payload?: unknown } } | undefined;
   const req = value?.req;
-  if (typeof req !== "bigint" || req <= 0n || req > 0xffffffffffffffffn) throw new Error("extension.request-id-invalid");
+  if (typeof req !== "bigint" || req < 0n || req > 0xffffffffffffffffn) throw new Error("extension.request-id-invalid");
   const params = value?.params;
-  if (typeof params?.extensionId !== "string" || !params.extensionId || typeof params.capability !== "string" || !params.capability) throw new Error("extension.request-address-invalid");
+  if (typeof params?.extensionId !== "string" || (!params.extensionId && req !== 0n) || typeof params.capability !== "string" || !params.capability) throw new Error("extension.request-address-invalid");
   const requestJson = new TextDecoder("utf-8", { fatal: true }).decode(coerceWireBytes(params.payload));
   return { invokeExtension: { req, extensionId: params.extensionId, capability: params.capability, requestJson } };
 }

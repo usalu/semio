@@ -3966,9 +3966,57 @@ name = "semio-framework-pixels-codecs"
 version = "0.1.0"
 dependencies = [
  "semio-framework-2d-retire",
- "semio-framework-deflate",
- "semio-framework-io-base64",
+ "semio-framework-pixels-image",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
+]
+
+[[package]]
+name = "semio-framework-pixels-gif"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-image"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-retire",
  "semio-framework-io-binary-source",
+ "semio-framework-pixels-gif",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-jpeg"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-png"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-io-binary-source",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-raster"
+version = "0.1.0"
+dependencies = [
  "semio-framework-value",
  "semio-framework-value-persistent",
 ]
@@ -5470,6 +5518,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-hash",
+ "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-schema-state",
@@ -5625,6 +5674,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-os-flow-artifact-nodes"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel-neural-engine",
+]
+
+[[package]]
 name = "semio-os-flow-contract"
 version = "0.1.0"
 dependencies = [
@@ -5743,6 +5802,7 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-os-flow-extensions",
  "semio-os-flow-geometry",
+ "semio-os-flow-host-node-facts",
  "semio-os-flow-host-source",
  "semio-os-flow-operators",
  "semio-os-flow-vcs",
@@ -5765,6 +5825,17 @@ dependencies = [
  "semio-framework-value-ordered",
  "semio-os-flow-host-read",
  "semio-os-flow-host-source",
+ "semio-os-kernel-neural-engine",
+]
+
+[[package]]
+name = "semio-os-flow-host-node-facts"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-flow-flow",
+ "semio-os-flow-operators",
+ "semio-os-infinite-board-dag-model",
+ "semio-os-infinite-directed-presentation",
  "semio-os-kernel-neural-engine",
 ]
 
@@ -5841,6 +5912,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-framework-value-ordered",
  "semio-framework-value-retirement-queue",
+ "semio-os-flow-drawing",
  "semio-os-flow-geometry",
  "semio-os-flow-host-core",
  "semio-os-flow-host-invocation",
@@ -5858,12 +5930,14 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-flow-flow",
  "semio-framework-job",
+ "semio-framework-job-native-decode",
  "semio-framework-pack-json",
+ "semio-framework-pack-json-output-receiving",
  "semio-framework-replication",
  "semio-framework-value",
  "semio-framework-value-native-owned",
- "semio-framework-value-native-receiving-original",
  "semio-framework-value-ordered",
+ "semio-os-flow-operators",
  "semio-os-kernel-neural-engine",
 ]
 
@@ -5893,6 +5967,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-framework-value-ordered",
  "semio-framework-value-source-hold",
+ "semio-os-flow-artifact-nodes",
  "semio-os-kernel-neural-engine",
  "semio-ui-declaration",
  "serde",
@@ -6783,6 +6858,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-ordered",
  "semio-os-kernel-neural-engine-model",
 ]
 
@@ -8395,6 +8471,7 @@ dependencies = [
  "semio-framework-io-sqlite-snapshot",
  "semio-framework-job",
  "semio-framework-job-native-decode",
+ "semio-framework-job-receiving",
  "semio-framework-kernel",
  "semio-framework-kernel-identity",
  "semio-framework-pack",
@@ -11825,6 +11902,7 @@ name = "semio-ui-scene-plane"
 version = "0.1.0"
 dependencies = [
  "semio-framework-replication",
+ "semio-framework-value",
  "semio-ui-scene-doc",
  "semio-ui-scene-pack",
  "serde",

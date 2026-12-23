@@ -12,6 +12,7 @@ use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::{paint_stroke
 use semio_s_artifact_raster_raster_mutations::inverse_raster_mutation;
 use semio_s_artifact_raster_raster_mutations::text::apply_raster_mutation;
 use semio_s_artifact_raster_raster_model::find_layer;
+use semio_framework_value::DslValue;
 use semio_s_artifact_raster_raster_model::{RasterLayerNode, RASTER_DOCUMENT_SCHEMA};
 use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
 use protocol::{ColdMutation, Mutation};
@@ -20,7 +21,7 @@ use protocol::{ColdMutation, Mutation};
 fn base(locked: bool) -> RasterSnapshot {
     let identity = r#"{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0}"#;
     semio_framework_pack_json::from_json_str(&format!(
-        r#"{{"schema":"s.raster.raster","id":"filter","title":"Filter","layers":[{{"kind":"pixel","id":"paint","name":"Paint","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":{{"enabled":true,"linked":true,"invert":false,"width":null,"height":null,"imageKey":null,"transform":{identity}}},"width":6,"height":4,"imageKey":null,"locked":{locked}}}]}}"#
+        r#"{{"schema":"s.raster.raster","id":"filter","title":"Filter","canvas":{{"x":-256.0,"y":-256.0,"width":512,"height":512}},"layers":[{{"kind":"pixel","id":"paint","name":"Paint","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":{{"enabled":true,"linked":true,"invert":false,"width":null,"height":null,"imageKey":null,"transform":{identity}}},"width":6,"height":4,"imageKey":null,"locked":{locked}}}]}}"#
     ), semio_framework_pack_json::JsonMemberPolicy::Reject)
     .expect("the filter base decodes")
 }
@@ -51,14 +52,14 @@ fn walled_base() -> RasterSnapshot {
 /// 🧫️ Every committed scenario: its directory, its before-document and its filter.
 fn cases() -> Vec<(&'static str, RasterSnapshot, RasterMutation)> {
     vec![
-        ("🌈️inverts", walled_base(), apply_filter("paint", "invert", 0.0)),
-        ("🔆️brightens", walled_base(), apply_filter("paint", "brightness", 0.5)),
-        ("🌫️blurs", walled_base(), apply_filter("paint", "blur", 1.0)),
-        ("↔️flips", walled_base(), apply_filter("paint", "flipHorizontal", 0.0)),
-        ("⚠️unchanged", base(false), apply_filter("paint", "grayscale", 0.0)),
-        ("🔒️locked", base(true), apply_filter("paint", "invert", 0.0)),
-        ("🚫️rejects", base(false), apply_filter("ghost", "invert", 0.0)),
-        ("✂️clips", walled_base(), clipped(apply_filter("paint", "brightness", 1.0), &[(0, 3, 255), (6, 3, 128)])),
+        ("🌈️inverts", walled_base(), apply_filter("paint", "invert", no_params())),
+        ("🔆️brightens", walled_base(), apply_filter("paint", "brightness", amount_params(0.5))),
+        ("🌫️blurs", walled_base(), apply_filter("paint", "blur", amount_params(1.0))),
+        ("↔️flips", walled_base(), apply_filter("paint", "flipHorizontal", no_params())),
+        ("⚠️unchanged", base(false), apply_filter("paint", "grayscale", no_params())),
+        ("🔒️locked", base(true), apply_filter("paint", "invert", no_params())),
+        ("🚫️rejects", base(false), apply_filter("ghost", "invert", no_params())),
+        ("✂️clips", walled_base(), clipped(apply_filter("paint", "brightness", amount_params(1.0)), &[(0, 3, 255), (6, 3, 128)])),
     ]
 }
 
@@ -140,8 +141,8 @@ fn pixels(document: &RasterSnapshot) -> Vec<u8> {
 #[test]
 fn a_filter_runs_exactly_what_the_shared_engine_does() {
     let before = walled_base();
-    for (filter, amount, operation) in [("brightness", 0.5, PixelOperation::Brightness(0.5)), ("blur", 1.0, PixelOperation::Blur(1)), ("flipHorizontal", 0.0, PixelOperation::FlipHorizontal), ("posterize", 4.0, PixelOperation::Posterize(4))] {
-        let after = apply_raster_mutation(&before, &apply_filter("paint", filter, amount)).expect("the filter applies");
+    for (filter, params, operation) in [("brightness", amount_params(0.5), PixelOperation::Brightness(0.5)), ("blur", amount_params(1.0), PixelOperation::Blur(1)), ("flipHorizontal", no_params(), PixelOperation::FlipHorizontal)] {
+        let after = apply_raster_mutation(&before, &apply_filter("paint", filter, params)).expect("the filter applies");
         let mut job = PixelEditJob::new(RasterImage { width: 6, height: 4, pixels: pixels(&before) }, operation, None).expect("the engine admits the filter");
         while !job.advance(4096).expect("the engine advances").done {}
         assert_eq!(pixels(&after), job.into_result().expect("the engine completes").pixels, "{filter}");
@@ -154,7 +155,7 @@ fn a_filter_runs_exactly_what_the_shared_engine_does() {
 #[test]
 fn the_inverse_restores_the_exact_prior_image() {
     let before = walled_base();
-    let filter = apply_filter("paint", "contrast", 0.75);
+    let filter = apply_filter("paint", "contrast", amount_params(0.75));
     let filtered = apply_raster_mutation(&before, &filter).expect("the filter applies");
     let mut restored = filtered.clone();
     for undo in inverse_raster_mutation(&before, &filter).expect("valid retained mutation inverse fixture") {
@@ -172,9 +173,9 @@ fn the_inverse_restores_the_exact_prior_image() {
 /// replays on the edited one: the fold of the edited log equals replaying the edited filter, then the downstream one.
 #[test]
 fn an_edited_filter_rederives_itself_and_its_downstream() {
-    let first = apply_filter("paint", "brightness", 0.25);
-    let edited = apply_filter("paint", "saturation", -1.0);
-    let downstream = apply_filter("paint", "invert", 0.0);
+    let first = apply_filter("paint", "brightness", amount_params(0.25));
+    let edited = apply_filter("paint", "saturation", amount_params(-1.0));
+    let downstream = apply_filter("paint", "invert", no_params());
     let fold = |log: &[&RasterMutation]| {
         let mut document = walled_base();
         for mutation in log {
@@ -200,8 +201,8 @@ fn an_edited_filter_rederives_itself_and_its_downstream() {
 #[test]
 fn the_filter_labels_itself_in_english_and_german() {
     for (mutation, en, de) in [
-        (apply_filter("paint", "blur", 3.0), "Blur 3 on layer paint", "Weichzeichnen 3 auf Ebene paint"),
-        (apply_filter("paint", "invert", 0.0), "Invert on layer paint", "Invertieren auf Ebene paint"),
+        (apply_filter("paint", "blur", amount_params(3.0)), "Blur 3 on layer paint", "Weichzeichnen 3 auf Ebene paint"),
+        (apply_filter("paint", "invert", no_params()), "Invert on layer paint", "Invertieren auf Ebene paint"),
     ] {
         let RasterMutation::ApplyFilter(filter) = mutation else { unreachable!() };
         let label = protocol::MutationKind::<RasterSnapshot, RasterMutation>::label(&filter);
@@ -216,12 +217,12 @@ fn a_payload_outside_its_bounds_is_an_invariant_breach() {
     let document = walled_base();
     crate::assert_selection_refused(&[(4, 2, 255), (5, 1, 255)]);
     for (field, filter) in [
-        ("filter", apply_filter("paint", "emboss", 0.0)),
-        ("amount", apply_filter("paint", "brightness", 1.5)),
-        ("amount", apply_filter("paint", "blur", 1.5)),
-        ("amount", apply_filter("paint", "invert", 1.0)),
-        ("amount", apply_filter("paint", "gamma", f64::NAN)),
-        ("selection", clipped(apply_filter("paint", "flipVertical", 0.0), &[(0, 2, 255)])),
+        ("filter", apply_filter("paint", "emboss", amount_params(0.0))),
+        ("params", apply_filter("paint", "brightness", amount_params(1.5))),
+        ("params", apply_filter("paint", "blur", amount_params(1.5))),
+        ("params", apply_filter("paint", "invert", amount_params(1.0))),
+        ("params", apply_filter("paint", "gamma", amount_params(f64::NAN))),
+        ("selection", clipped(apply_filter("paint", "flipVertical", no_params()), &[(0, 2, 255)])),
     ] {
         let outcome = filter.diff(&document);
         assert_eq!(outcome.diff(), &RasterDiff::default());
@@ -238,7 +239,7 @@ fn a_payload_outside_its_bounds_is_an_invariant_breach() {
 /// 🏪️ The store folds a filter through the artifact's own retained owners exactly like the leaf's diff.
 #[semio_framework_async_macros::async_test]
 async fn the_store_folds_a_filter_like_the_leaf() {
-    let filter = apply_filter("paint", "threshold", 64.0);
+    let filter: RasterMutation = apply_filter("paint", "threshold", DslValue::Object(vec![("level".into(), DslValue::uint(64))]));
     let mut store = semio_s_artifact_raster_raster_mutations::RasterStore::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(store::os_store::document_materialize::create_document_envelope(RASTER_DOCUMENT_SCHEMA, "apply-filter", walled_base(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("the store opens");
     store.install_document_store_owners_exact(semio_s_artifact_raster_raster_host::raster_document_store_owners().expect("the Raster owner catalog funds")).map_err(|(error, _)| error).expect("the Raster owner catalog installs on a fresh store");
     store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply { mutations: vec![filter.clone()], transaction: None }, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("the filter applies");

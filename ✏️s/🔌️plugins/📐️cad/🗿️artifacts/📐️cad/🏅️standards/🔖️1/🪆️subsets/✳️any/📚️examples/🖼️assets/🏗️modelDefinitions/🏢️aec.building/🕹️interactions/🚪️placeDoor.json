@@ -2,25 +2,1490 @@
   "schema": "spatial.interaction",
   "id": "building.building.placeDoor",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Place Door", "de": "Tür platzieren" },
-    "reuse": { "en": "Place Door", "de": "Tür platzieren" }
-  },
+  "label": {"native": {"en": "Place Door", "de": "Tür platzieren"}, "reuse": {"en": "Place Door", "de": "Tür platzieren"}},
   "key": "d",
   "interaction": {
     "spatialGroundPick": true,
-    "pickDisabledStates": [
-      "idle",
-      "committed"
-    ],
-    "groundPointerMoveStates": [
-      "first_point",
-      "second_point"
-    ],
+    "pickDisabledStates": ["idle", "committed"],
+    "groundPointerMoveStates": ["aim", "orient"],
     "heightDragStates": [],
     "verticalRodStates": [],
-    "heightConfirmState": null
+    "heightConfirmState": null,
+    "lengthEntry": [],
+    "scalarEntry": [
+      {"state": "aim", "event": "set.width", "field": "width", "control": "stepper", "min": 0, "step": 0.005, "unit": "m"},
+      {"state": "orient", "event": "set.offset", "field": "offset", "control": "stepper", "min": 0, "step": 0.05, "unit": "m"}
+    ]
   },
+  "definitions": [
+    {"name": "wallStart", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "host"}, {"kind": "field", "name": "start"}]}},
+    {"name": "wallEnd", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "host"}, {"kind": "field", "name": "end"}]}},
+    {"name": "width", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "width"}]}},
+    {
+      "name": "wallThickness",
+      "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "host"}, {"kind": "field", "name": "thickness"}]}
+    },
+    {"name": "wallYaw", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "host"}, {"kind": "field", "name": "yaw"}]}},
+    {"name": "height", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+    {"name": "swing", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "swing"}]}},
+    {"name": "hinge", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "hinge"}]}},
+    {"name": "wallHeight", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "host"}, {"kind": "field", "name": "height"}]}},
+    {
+      "name": "hasWall",
+      "value": {
+        "kind": "binop",
+        "operation": "!=",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "host"}]},
+        "right": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "hasCursor",
+      "value": {
+        "kind": "binop",
+        "operation": "!=",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+        "right": {"kind": "const", "value": null}
+      }
+    },
+    {"name": "typedValue", "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}},
+    {"name": "pointerPoint", "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}},
+    {
+      "name": "wallLength",
+      "value": {"kind": "call", "function": "distance", "args": [{"kind": "definition", "name": "wallStart"}, {"kind": "definition", "name": "wallEnd"}]}
+    },
+    {
+      "name": "halfOpeningWidth",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "width"}, "right": {"kind": "const", "value": 0.5}}
+    },
+    {
+      "name": "existingOpenings",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "host"}, {"kind": "field", "name": "openings"}]},
+        "else": {"kind": "list", "items": []}
+      }
+    },
+    {
+      "name": "wantedStart",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {
+            "kind": "call",
+            "function": "min",
+            "args": [
+              {
+                "kind": "call",
+                "function": "max",
+                "args": [
+                  {
+                    "kind": "call",
+                    "function": "snapTo",
+                    "args": [
+                      {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "host"}, {"kind": "field", "name": "parameter"}]},
+                        "right": {"kind": "definition", "name": "wallLength"}
+                      },
+                      {"kind": "const", "value": 0.05}
+                    ]
+                  },
+                  {"kind": "definition", "name": "halfOpeningWidth"}
+                ]
+              },
+              {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "definition", "name": "wallLength"},
+                "right": {"kind": "definition", "name": "halfOpeningWidth"}
+              }
+            ]
+          },
+          "right": {"kind": "definition", "name": "halfOpeningWidth"}
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "wantedInterval",
+      "value": {
+        "kind": "call",
+        "function": "nearestInterval",
+        "args": [
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cache"}, {"kind": "field", "name": "free"}]},
+          {"kind": "definition", "name": "wantedStart"}
+        ]
+      }
+    },
+    {
+      "name": "freeStart",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "!=", "left": {"kind": "definition", "name": "wantedInterval"}, "right": {"kind": "const", "value": null}},
+        "then": {
+          "kind": "call",
+          "function": "min",
+          "args": [
+            {
+              "kind": "call",
+              "function": "max",
+              "args": [
+                {"kind": "definition", "name": "wantedStart"},
+                {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "wantedInterval"}, {"kind": "const", "value": 0}]}
+              ]
+            },
+            {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "wantedInterval"}, {"kind": "const", "value": 1}]}
+          ]
+        },
+        "else": {"kind": "definition", "name": "wantedStart"}
+      }
+    },
+    {
+      "name": "openingStart",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "offset"}]},
+            "right": {"kind": "const", "value": null}
+          },
+          "then": {"kind": "definition", "name": "freeStart"},
+          "else": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "offset"}]}
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "openingCentre",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "binop",
+          "operation": "+",
+          "left": {"kind": "definition", "name": "openingStart"},
+          "right": {"kind": "definition", "name": "halfOpeningWidth"}
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "openingEnd",
+      "value": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "openingStart"}, "right": {"kind": "definition", "name": "width"}}
+    },
+    {
+      "name": "endDistance",
+      "value": {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "wallLength"}, "right": {"kind": "definition", "name": "openingEnd"}}
+    },
+    {
+      "name": "backFaceOffset",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "wallThickness"}, "right": {"kind": "const", "value": -0.5}}
+    },
+    {
+      "name": "openingCorner",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "wallStart"},
+          {
+            "kind": "call",
+            "function": "rotateZ",
+            "args": [
+              {
+                "kind": "vector",
+                "x": {"kind": "definition", "name": "openingStart"},
+                "y": {"kind": "definition", "name": "backFaceOffset"},
+                "z": {"kind": "const", "value": 0}
+              },
+              {"kind": "definition", "name": "wallYaw"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "openingFarCorner",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "wallStart"},
+          {
+            "kind": "call",
+            "function": "rotateZ",
+            "args": [
+              {
+                "kind": "vector",
+                "x": {"kind": "definition", "name": "openingEnd"},
+                "y": {"kind": "definition", "name": "backFaceOffset"},
+                "z": {"kind": "const", "value": 0}
+              },
+              {"kind": "definition", "name": "wallYaw"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "clearWidth",
+      "value": {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "width"}, "right": {"kind": "const", "value": 0.12}}
+    },
+    {
+      "name": "openingFrameBoxes",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "list",
+          "items": [
+            {
+              "kind": "list",
+              "items": [
+                {"kind": "const", "value": [0, 0, 0]},
+                {
+                  "kind": "list",
+                  "items": [{"kind": "definition", "name": "width"}, {"kind": "definition", "name": "wallThickness"}, {"kind": "definition", "name": "height"}]
+                }
+              ]
+            },
+            {
+              "kind": "list",
+              "items": [
+                {"kind": "const", "value": [0, 0, 0]},
+                {
+                  "kind": "list",
+                  "items": [{"kind": "const", "value": 0.06}, {"kind": "definition", "name": "wallThickness"}, {"kind": "definition", "name": "height"}]
+                }
+              ]
+            },
+            {
+              "kind": "list",
+              "items": [
+                {
+                  "kind": "list",
+                  "items": [
+                    {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "width"}, "right": {"kind": "const", "value": 0.06}},
+                    {"kind": "const", "value": 0},
+                    {"kind": "const", "value": 0}
+                  ]
+                },
+                {
+                  "kind": "list",
+                  "items": [{"kind": "const", "value": 0.06}, {"kind": "definition", "name": "wallThickness"}, {"kind": "definition", "name": "height"}]
+                }
+              ]
+            },
+            {
+              "kind": "list",
+              "items": [
+                {
+                  "kind": "list",
+                  "items": [
+                    {"kind": "const", "value": 0.06},
+                    {"kind": "const", "value": 0},
+                    {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "height"}, "right": {"kind": "const", "value": 0.06}}
+                  ]
+                },
+                {
+                  "kind": "list",
+                  "items": [{"kind": "definition", "name": "clearWidth"}, {"kind": "definition", "name": "wallThickness"}, {"kind": "const", "value": 0.06}]
+                }
+              ]
+            },
+            {
+              "kind": "list",
+              "items": [
+                {
+                  "kind": "list",
+                  "items": [
+                    {"kind": "const", "value": 0.06},
+                    {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": "==",
+                        "left": {"kind": "definition", "name": "swing"},
+                        "right": {"kind": "const", "value": "front"}
+                      },
+                      "then": {
+                        "kind": "binop",
+                        "operation": "-",
+                        "left": {"kind": "definition", "name": "wallThickness"},
+                        "right": {"kind": "const", "value": 0.04}
+                      },
+                      "else": {"kind": "const", "value": 0}
+                    },
+                    {"kind": "const", "value": 0}
+                  ]
+                },
+                {
+                  "kind": "list",
+                  "items": [
+                    {"kind": "definition", "name": "clearWidth"},
+                    {"kind": "const", "value": 0.04},
+                    {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "height"}, "right": {"kind": "const", "value": 0.06}}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "hostedBoxes",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "sequence",
+          "count": {"kind": "call", "function": "count", "args": [{"kind": "definition", "name": "openingFrameBoxes"}]},
+          "index": "p",
+          "item": {
+            "kind": "let",
+            "bindings": [
+              {
+                "name": "b",
+                "value": {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "openingFrameBoxes"}, {"kind": "var", "name": "p"}]}
+              }
+            ],
+            "in": {
+              "kind": "object",
+              "fields": {
+                "origin": {
+                  "kind": "call",
+                  "function": "add",
+                  "args": [
+                    {"kind": "definition", "name": "openingCorner"},
+                    {
+                      "kind": "call",
+                      "function": "rotateZ",
+                      "args": [
+                        {"kind": "call", "function": "item", "args": [{"kind": "var", "name": "b"}, {"kind": "const", "value": 0}]},
+                        {"kind": "definition", "name": "wallYaw"}
+                      ]
+                    }
+                  ]
+                },
+                "extent": {"kind": "call", "function": "item", "args": [{"kind": "var", "name": "b"}, {"kind": "const", "value": 1}]},
+                "yaw": {"kind": "definition", "name": "wallYaw"}
+              }
+            }
+          }
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "openingCut",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "list",
+          "items": [{"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "hostedBoxes"}, {"kind": "const", "value": 0}]}]
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "doorParts",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "sequence",
+          "count": {
+            "kind": "binop",
+            "operation": "-",
+            "left": {"kind": "call", "function": "count", "args": [{"kind": "definition", "name": "hostedBoxes"}]},
+            "right": {"kind": "const", "value": 1}
+          },
+          "index": "p",
+          "item": {
+            "kind": "call",
+            "function": "item",
+            "args": [
+              {"kind": "definition", "name": "hostedBoxes"},
+              {"kind": "binop", "operation": "+", "left": {"kind": "var", "name": "p"}, "right": {"kind": "const", "value": 1}}
+            ]
+          }
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "hingeDistance",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "if",
+          "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "hinge"}, "right": {"kind": "const", "value": "start"}},
+          "then": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "openingStart"}, "right": {"kind": "const", "value": 0.06}},
+          "else": {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "openingEnd"}, "right": {"kind": "const", "value": 0.06}}
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "swingFaceOffset",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "if",
+          "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "swing"}, "right": {"kind": "const", "value": "front"}},
+          "then": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "wallThickness"}, "right": {"kind": "const", "value": 0.5}},
+          "else": {"kind": "definition", "name": "backFaceOffset"}
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "hingePoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "definition", "name": "wallStart"},
+            {
+              "kind": "call",
+              "function": "rotateZ",
+              "args": [
+                {
+                  "kind": "vector",
+                  "x": {"kind": "definition", "name": "hingeDistance"},
+                  "y": {"kind": "definition", "name": "swingFaceOffset"},
+                  "z": {"kind": "const", "value": 0}
+                },
+                {"kind": "definition", "name": "wallYaw"}
+              ]
+            }
+          ]
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "swingArc",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "sequence",
+          "count": {"kind": "const", "value": 14},
+          "index": "i",
+          "item": {
+            "kind": "if",
+            "condition": {"kind": "binop", "operation": "==", "left": {"kind": "var", "name": "i"}, "right": {"kind": "const", "value": 0}},
+            "then": {"kind": "definition", "name": "hingePoint"},
+            "else": {
+              "kind": "let",
+              "bindings": [
+                {
+                  "name": "q",
+                  "value": {
+                    "kind": "call",
+                    "function": "radians",
+                    "args": [
+                      {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {"kind": "binop", "operation": "-", "left": {"kind": "var", "name": "i"}, "right": {"kind": "const", "value": 1}},
+                        "right": {"kind": "const", "value": 7.5}
+                      }
+                    ]
+                  }
+                }
+              ],
+              "in": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "hingePoint"},
+                  {
+                    "kind": "call",
+                    "function": "rotateZ",
+                    "args": [
+                      {
+                        "kind": "vector",
+                        "x": {
+                          "kind": "binop",
+                          "operation": "*",
+                          "left": {
+                            "kind": "if",
+                            "condition": {
+                              "kind": "binop",
+                              "operation": "==",
+                              "left": {"kind": "definition", "name": "hinge"},
+                              "right": {"kind": "const", "value": "start"}
+                            },
+                            "then": {"kind": "const", "value": 1},
+                            "else": {"kind": "const", "value": -1}
+                          },
+                          "right": {
+                            "kind": "binop",
+                            "operation": "*",
+                            "left": {"kind": "definition", "name": "clearWidth"},
+                            "right": {"kind": "call", "function": "cos", "args": [{"kind": "var", "name": "q"}]}
+                          }
+                        },
+                        "y": {
+                          "kind": "binop",
+                          "operation": "*",
+                          "left": {
+                            "kind": "if",
+                            "condition": {
+                              "kind": "binop",
+                              "operation": "==",
+                              "left": {"kind": "definition", "name": "swing"},
+                              "right": {"kind": "const", "value": "front"}
+                            },
+                            "then": {"kind": "const", "value": 1},
+                            "else": {"kind": "const", "value": -1}
+                          },
+                          "right": {
+                            "kind": "binop",
+                            "operation": "*",
+                            "left": {"kind": "definition", "name": "clearWidth"},
+                            "right": {"kind": "call", "function": "sin", "args": [{"kind": "var", "name": "q"}]}
+                          }
+                        },
+                        "z": {"kind": "const", "value": 0}
+                      },
+                      {"kind": "definition", "name": "wallYaw"}
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "blockedByOpening",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "definition", "name": "hasWall"},
+          {
+            "kind": "call",
+            "function": "overlaps",
+            "args": [
+              {"kind": "definition", "name": "existingOpenings"},
+              {"kind": "definition", "name": "openingStart"},
+              {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "openingStart"}, "right": {"kind": "definition", "name": "width"}},
+              {"kind": "const", "value": 0},
+              {"kind": "definition", "name": "height"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "openingFits",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "definition", "name": "hasWall"},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "openingStart"}, "right": {"kind": "const", "value": -1e-09}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "endDistance"}, "right": {"kind": "const", "value": -1e-09}},
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {"kind": "definition", "name": "height"},
+            "right": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "wallHeight"}, "right": {"kind": "const", "value": 1e-09}}
+          },
+          {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "clearWidth"}, "right": {"kind": "const", "value": 0.3}},
+          {"kind": "not", "arg": {"kind": "definition", "name": "blockedByOpening"}}
+        ]
+      }
+    },
+    {
+      "name": "pointerFromCentre",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "call",
+          "function": "rotateZ",
+          "args": [
+            {
+              "kind": "call",
+              "function": "sub",
+              "args": [
+                {"kind": "definition", "name": "pointerPoint"},
+                {
+                  "kind": "call",
+                  "function": "add",
+                  "args": [
+                    {"kind": "definition", "name": "wallStart"},
+                    {
+                      "kind": "call",
+                      "function": "rotateZ",
+                      "args": [
+                        {
+                          "kind": "vector",
+                          "x": {"kind": "definition", "name": "openingCentre"},
+                          "y": {"kind": "const", "value": 0},
+                          "z": {"kind": "const", "value": 0}
+                        },
+                        {"kind": "definition", "name": "wallYaw"}
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {"kind": "binop", "operation": "-", "left": {"kind": "const", "value": 0}, "right": {"kind": "definition", "name": "wallYaw"}}
+          ]
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "sidePickDistance",
+      "value": {
+        "kind": "binop",
+        "operation": "+",
+        "left": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "wallThickness"}, "right": {"kind": "const", "value": 0.5}},
+        "right": {"kind": "const", "value": 0.05}
+      }
+    },
+    {
+      "name": "pointerSideOffset",
+      "value": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerFromCentre"}, {"kind": "const", "value": 1}]}
+    },
+    {
+      "name": "pickedSwing",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": ">",
+          "left": {"kind": "definition", "name": "pointerSideOffset"},
+          "right": {"kind": "definition", "name": "sidePickDistance"}
+        },
+        "then": {"kind": "const", "value": "front"},
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": "<",
+            "left": {"kind": "definition", "name": "pointerSideOffset"},
+            "right": {"kind": "binop", "operation": "-", "left": {"kind": "const", "value": 0}, "right": {"kind": "definition", "name": "sidePickDistance"}}
+          },
+          "then": {"kind": "const", "value": "back"},
+          "else": {"kind": "definition", "name": "swing"}
+        }
+      }
+    },
+    {
+      "name": "pickedHinge",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": ">",
+          "left": {"kind": "abs", "arg": {"kind": "definition", "name": "pointerSideOffset"}},
+          "right": {"kind": "definition", "name": "sidePickDistance"}
+        },
+        "then": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": "<",
+            "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerFromCentre"}, {"kind": "const", "value": 0}]},
+            "right": {"kind": "const", "value": 0}
+          },
+          "then": {"kind": "const", "value": "start"},
+          "else": {"kind": "const", "value": "end"}
+        },
+        "else": {"kind": "definition", "name": "hinge"}
+      }
+    },
+    {
+      "name": "nextWidth",
+      "value": {
+        "kind": "call",
+        "function": "item",
+        "args": [
+          {"kind": "const", "value": [0.76, 0.885, 1.01, 1.135, 1.26, 0.76]},
+          {
+            "kind": "call",
+            "function": "count",
+            "args": [
+              {
+                "kind": "call",
+                "function": "flatten",
+                "args": [
+                  {
+                    "kind": "sequence",
+                    "count": {"kind": "const", "value": 5},
+                    "index": "c",
+                    "item": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": "<=",
+                        "left": {
+                          "kind": "call",
+                          "function": "item",
+                          "args": [{"kind": "const", "value": [0.76, 0.885, 1.01, 1.135, 1.26]}, {"kind": "var", "name": "c"}]
+                        },
+                        "right": {
+                          "kind": "binop",
+                          "operation": "+",
+                          "left": {"kind": "definition", "name": "width"},
+                          "right": {"kind": "const", "value": 1e-06}
+                        }
+                      },
+                      "then": {"kind": "const", "value": [1]},
+                      "else": {"kind": "const", "value": []}
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nextHeight",
+      "value": {
+        "kind": "call",
+        "function": "item",
+        "args": [
+          {"kind": "const", "value": [2.01, 2.135, 2.26, 2.01]},
+          {
+            "kind": "call",
+            "function": "count",
+            "args": [
+              {
+                "kind": "call",
+                "function": "flatten",
+                "args": [
+                  {
+                    "kind": "sequence",
+                    "count": {"kind": "const", "value": 3},
+                    "index": "c",
+                    "item": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": "<=",
+                        "left": {"kind": "call", "function": "item", "args": [{"kind": "const", "value": [2.01, 2.135, 2.26]}, {"kind": "var", "name": "c"}]},
+                        "right": {
+                          "kind": "binop",
+                          "operation": "+",
+                          "left": {"kind": "definition", "name": "height"},
+                          "right": {"kind": "const", "value": 1e-06}
+                        }
+                      },
+                      "then": {"kind": "const", "value": [1]},
+                      "else": {"kind": "const", "value": []}
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nextHinge",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "hinge"}, "right": {"kind": "const", "value": "start"}},
+        "then": {"kind": "const", "value": "end"},
+        "else": {"kind": "const", "value": "start"}
+      }
+    },
+    {
+      "name": "nextSwing",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "swing"}, "right": {"kind": "const", "value": "front"}},
+        "then": {"kind": "const", "value": "back"},
+        "else": {"kind": "const", "value": "front"}
+      }
+    },
+    {
+      "name": "lintelHeight",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "wallHeight"}, "right": {"kind": "definition", "name": "height"}},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "sweptArea",
+      "value": {
+        "kind": "binop",
+        "operation": "*",
+        "left": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "clearWidth"}, "right": {"kind": "definition", "name": "clearWidth"}},
+        "right": {"kind": "const", "value": 0.7853981633974483}
+      }
+    },
+    {
+      "name": "clearTone",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "clearWidth"}, "right": {"kind": "const", "value": 0.9}},
+        "then": {"kind": "const", "value": "good"},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "clearWidth"}, "right": {"kind": "const", "value": 0.8}},
+          "then": {"kind": "const", "value": "neutral"},
+          "else": {"kind": "const", "value": "warning"}
+        }
+      }
+    },
+    {
+      "name": "lintelTone",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "lintelHeight"}, "right": {"kind": "const", "value": -1e-09}},
+        "then": {"kind": "const", "value": "error"},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "lintelHeight"}, "right": {"kind": "const", "value": 0.1}},
+          "then": {"kind": "const", "value": "warning"},
+          "else": {"kind": "const", "value": "good"}
+        }
+      }
+    },
+    {
+      "name": "startDistanceTone",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "openingStart"}, "right": {"kind": "const", "value": -1e-09}},
+        "then": {"kind": "const", "value": "error"},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "openingStart"}, "right": {"kind": "const", "value": 0.1}},
+          "then": {"kind": "const", "value": "warning"},
+          "else": {"kind": "const", "value": "good"}
+        }
+      }
+    },
+    {
+      "name": "endDistanceTone",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "endDistance"}, "right": {"kind": "const", "value": -1e-09}},
+        "then": {"kind": "const", "value": "error"},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "endDistance"}, "right": {"kind": "const", "value": 0.1}},
+          "then": {"kind": "const", "value": "warning"},
+          "else": {"kind": "const", "value": "good"}
+        }
+      }
+    },
+    {
+      "name": "leafHingedAtStart",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "hinge"}, "right": {"kind": "const", "value": "start"}},
+        "then": {"kind": "definition", "name": "clearWidth"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "leafHingedAtEnd",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "hinge"}, "right": {"kind": "const", "value": "end"}},
+        "then": {"kind": "definition", "name": "clearWidth"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "leftSweepArea",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "swing"}, "right": {"kind": "const", "value": "front"}},
+        "then": {"kind": "definition", "name": "sweptArea"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "rightSweepArea",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "swing"}, "right": {"kind": "const", "value": "back"}},
+        "then": {"kind": "definition", "name": "sweptArea"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "partsTone",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "openingFits"},
+        "then": {"kind": "const", "value": "good"},
+        "else": {"kind": "const", "value": "error"}
+      }
+    },
+    {
+      "name": "openingTone",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "openingFits"},
+        "then": {"kind": "const", "value": "neutral"},
+        "else": {"kind": "const", "value": "error"}
+      }
+    },
+    {
+      "name": "wallStartCorner",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "wallStart"},
+          {
+            "kind": "call",
+            "function": "rotateZ",
+            "args": [
+              {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "definition", "name": "backFaceOffset"}, "z": {"kind": "const", "value": 0}},
+              {"kind": "definition", "name": "wallYaw"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "wallEndCorner",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "wallStart"},
+          {
+            "kind": "call",
+            "function": "rotateZ",
+            "args": [
+              {
+                "kind": "vector",
+                "x": {"kind": "definition", "name": "wallLength"},
+                "y": {"kind": "definition", "name": "backFaceOffset"},
+                "z": {"kind": "const", "value": 0}
+              },
+              {"kind": "definition", "name": "wallYaw"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "aboveOpening",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "wallStart"},
+          {
+            "kind": "call",
+            "function": "rotateZ",
+            "args": [
+              {
+                "kind": "vector",
+                "x": {"kind": "definition", "name": "openingCentre"},
+                "y": {"kind": "const", "value": 0},
+                "z": {"kind": "definition", "name": "height"}
+              },
+              {"kind": "definition", "name": "wallYaw"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "overlapLabelPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "if",
+          "condition": {
+            "kind": "any",
+            "args": [
+              {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "openingStart"}, "right": {"kind": "const", "value": -1e-09}},
+              {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "endDistance"}, "right": {"kind": "const", "value": -1e-09}}
+            ]
+          },
+          "then": {"kind": "definition", "name": "aboveOpening"},
+          "else": {"kind": "const", "value": null}
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "headAboveWall",
+      "value": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {"kind": "definition", "name": "height"},
+        "right": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "wallHeight"}, "right": {"kind": "const", "value": 1e-09}}
+      }
+    },
+    {
+      "name": "tooTallLabelPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "headAboveWall"},
+          "then": {
+            "kind": "call",
+            "function": "add",
+            "args": [
+              {"kind": "definition", "name": "wallStart"},
+              {
+                "kind": "call",
+                "function": "rotateZ",
+                "args": [
+                  {
+                    "kind": "vector",
+                    "x": {"kind": "definition", "name": "openingCentre"},
+                    "y": {"kind": "const", "value": 0},
+                    "z": {"kind": "definition", "name": "wallHeight"}
+                  },
+                  {"kind": "definition", "name": "wallYaw"}
+                ]
+              }
+            ]
+          },
+          "else": {"kind": "const", "value": null}
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "existingBoxes",
+      "value": {
+        "kind": "sequence",
+        "count": {"kind": "call", "function": "count", "args": [{"kind": "definition", "name": "existingOpenings"}]},
+        "index": "i",
+        "item": {
+          "kind": "object",
+          "fields": {
+            "origin": {
+              "kind": "call",
+              "function": "add",
+              "args": [
+                {"kind": "definition", "name": "wallStart"},
+                {
+                  "kind": "call",
+                  "function": "rotateZ",
+                  "args": [
+                    {
+                      "kind": "vector",
+                      "x": {
+                        "kind": "call",
+                        "function": "field",
+                        "args": [
+                          {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "existingOpenings"}, {"kind": "var", "name": "i"}]},
+                          {"kind": "const", "value": "from"}
+                        ]
+                      },
+                      "y": {"kind": "definition", "name": "backFaceOffset"},
+                      "z": {
+                        "kind": "call",
+                        "function": "field",
+                        "args": [
+                          {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "existingOpenings"}, {"kind": "var", "name": "i"}]},
+                          {"kind": "const", "value": "sill"}
+                        ]
+                      }
+                    },
+                    {"kind": "definition", "name": "wallYaw"}
+                  ]
+                }
+              ]
+            },
+            "extent": {
+              "kind": "vector",
+              "x": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {
+                  "kind": "call",
+                  "function": "field",
+                  "args": [
+                    {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "existingOpenings"}, {"kind": "var", "name": "i"}]},
+                    {"kind": "const", "value": "to"}
+                  ]
+                },
+                "right": {
+                  "kind": "call",
+                  "function": "field",
+                  "args": [
+                    {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "existingOpenings"}, {"kind": "var", "name": "i"}]},
+                    {"kind": "const", "value": "from"}
+                  ]
+                }
+              },
+              "y": {"kind": "definition", "name": "wallThickness"},
+              "z": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {
+                  "kind": "call",
+                  "function": "field",
+                  "args": [
+                    {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "existingOpenings"}, {"kind": "var", "name": "i"}]},
+                    {"kind": "const", "value": "head"}
+                  ]
+                },
+                "right": {
+                  "kind": "call",
+                  "function": "field",
+                  "args": [
+                    {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "existingOpenings"}, {"kind": "var", "name": "i"}]},
+                    {"kind": "const", "value": "sill"}
+                  ]
+                }
+              }
+            },
+            "yaw": {"kind": "definition", "name": "wallYaw"}
+          }
+        }
+      }
+    },
+    {
+      "name": "existingCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "definition", "name": "existingOpenings"}]},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "blockedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "blockedByOpening"},
+        "then": {"kind": "definition", "name": "aboveOpening"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "isCacheCurrent",
+      "value": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "!=",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+            "right": {"kind": "const", "value": null}
+          },
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cache"}, {"kind": "field", "name": "host"}]},
+            "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "host"}, {"kind": "field", "name": "id"}]}
+          },
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cache"}, {"kind": "field", "name": "length"}]},
+            "right": {"kind": "definition", "name": "wallLength"}
+          },
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cache"}, {"kind": "field", "name": "count"}]},
+            "right": {"kind": "call", "function": "count", "args": [{"kind": "definition", "name": "existingOpenings"}]}
+          },
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cache"}, {"kind": "field", "name": "width"}]},
+            "right": {"kind": "definition", "name": "width"}
+          },
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cache"}, {"kind": "field", "name": "sill"}]},
+            "right": {"kind": "const", "value": 0}
+          },
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cache"}, {"kind": "field", "name": "head"}]},
+            "right": {"kind": "definition", "name": "height"}
+          }
+        ]
+      }
+    },
+    {
+      "name": "refreshedCache",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasWall"},
+        "then": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "isCacheCurrent"},
+          "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+          "else": {
+            "kind": "object",
+            "fields": {
+              "host": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "host"}, {"kind": "field", "name": "id"}]},
+              "length": {"kind": "definition", "name": "wallLength"},
+              "count": {"kind": "call", "function": "count", "args": [{"kind": "definition", "name": "existingOpenings"}]},
+              "width": {"kind": "definition", "name": "width"},
+              "sill": {"kind": "const", "value": 0},
+              "head": {"kind": "definition", "name": "height"},
+              "free": {
+                "kind": "call",
+                "function": "freeIntervals",
+                "args": [
+                  {"kind": "definition", "name": "existingOpenings"},
+                  {"kind": "definition", "name": "wallLength"},
+                  {"kind": "definition", "name": "width"},
+                  {"kind": "const", "value": 0},
+                  {"kind": "definition", "name": "height"}
+                ]
+              }
+            }
+          }
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "placedInterval",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [{"kind": "definition", "name": "hasWall"}, {"kind": "not", "arg": {"kind": "definition", "name": "blockedByOpening"}}]
+        },
+        "then": {
+          "kind": "call",
+          "function": "nearestInterval",
+          "args": [
+            {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cache"}, {"kind": "field", "name": "free"}]},
+            {"kind": "definition", "name": "openingStart"}
+          ]
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "runBefore",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "!=", "left": {"kind": "definition", "name": "placedInterval"}, "right": {"kind": "const", "value": null}},
+        "then": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {"kind": "definition", "name": "openingStart"},
+          "right": {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "placedInterval"}, {"kind": "const", "value": 0}]}
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "runAfter",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "!=", "left": {"kind": "definition", "name": "placedInterval"}, "right": {"kind": "const", "value": null}},
+        "then": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "placedInterval"}, {"kind": "const", "value": 1}]},
+          "right": {"kind": "definition", "name": "openingStart"}
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "gapBefore",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [
+            {"kind": "binop", "operation": "!=", "left": {"kind": "definition", "name": "runBefore"}, "right": {"kind": "const", "value": null}},
+            {
+              "kind": "binop",
+              "operation": ">",
+              "left": {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "placedInterval"}, {"kind": "const", "value": 0}]},
+              "right": {"kind": "const", "value": 1e-06}
+            },
+            {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "runBefore"}, "right": {"kind": "const", "value": 1e-06}}
+          ]
+        },
+        "then": {"kind": "definition", "name": "runBefore"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "gapAfter",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [
+            {"kind": "binop", "operation": "!=", "left": {"kind": "definition", "name": "runAfter"}, "right": {"kind": "const", "value": null}},
+            {
+              "kind": "binop",
+              "operation": "<",
+              "left": {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "placedInterval"}, {"kind": "const", "value": 1}]},
+              "right": {
+                "kind": "binop",
+                "operation": "-",
+                "left": {
+                  "kind": "binop",
+                  "operation": "-",
+                  "left": {"kind": "definition", "name": "wallLength"},
+                  "right": {"kind": "definition", "name": "width"}
+                },
+                "right": {"kind": "const", "value": 1e-06}
+              }
+            },
+            {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "runAfter"}, "right": {"kind": "const", "value": 1e-06}}
+          ]
+        },
+        "then": {"kind": "definition", "name": "runAfter"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "gapBeforeCorner",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "!=", "left": {"kind": "definition", "name": "gapBefore"}, "right": {"kind": "const", "value": null}},
+        "then": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "definition", "name": "wallStart"},
+            {
+              "kind": "call",
+              "function": "rotateZ",
+              "args": [
+                {
+                  "kind": "vector",
+                  "x": {
+                    "kind": "binop",
+                    "operation": "-",
+                    "left": {"kind": "definition", "name": "openingStart"},
+                    "right": {"kind": "definition", "name": "gapBefore"}
+                  },
+                  "y": {"kind": "definition", "name": "backFaceOffset"},
+                  "z": {"kind": "const", "value": 0}
+                },
+                {"kind": "definition", "name": "wallYaw"}
+              ]
+            }
+          ]
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "gapBeforeEnd",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "!=", "left": {"kind": "definition", "name": "gapBefore"}, "right": {"kind": "const", "value": null}},
+        "then": {"kind": "definition", "name": "openingCorner"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "gapAfterStart",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "!=", "left": {"kind": "definition", "name": "gapAfter"}, "right": {"kind": "const", "value": null}},
+        "then": {"kind": "definition", "name": "openingFarCorner"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "gapAfterCorner",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "!=", "left": {"kind": "definition", "name": "gapAfter"}, "right": {"kind": "const", "value": null}},
+        "then": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "definition", "name": "wallStart"},
+            {
+              "kind": "call",
+              "function": "rotateZ",
+              "args": [
+                {
+                  "kind": "vector",
+                  "x": {
+                    "kind": "binop",
+                    "operation": "+",
+                    "left": {"kind": "definition", "name": "openingEnd"},
+                    "right": {"kind": "definition", "name": "gapAfter"}
+                  },
+                  "y": {"kind": "definition", "name": "backFaceOffset"},
+                  "z": {"kind": "const", "value": 0}
+                },
+                {"kind": "definition", "name": "wallYaw"}
+              ]
+            }
+          ]
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "positiveValue",
+      "expr": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "typedValue"}, "right": {"kind": "const", "value": 0}}
+    },
+    {
+      "name": "offsetValue",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "definition", "name": "hasWall"},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedValue"}, "right": {"kind": "const", "value": 0}}
+        ]
+      }
+    },
+    {"name": "valid", "expr": {"kind": "definition", "name": "openingFits"}},
+    {"name": "isBlockedByOpening", "expr": {"kind": "definition", "name": "blockedByOpening"}},
+    {
+      "name": "isOutOfWall",
+      "expr": {"kind": "all", "args": [{"kind": "definition", "name": "hasWall"}, {"kind": "not", "arg": {"kind": "definition", "name": "openingFits"}}]}
+    },
+    {"name": "isOnWall", "expr": {"kind": "definition", "name": "hasWall"}}
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -31,28 +1496,49 @@
             "event": "start",
             "transitions": [
               {
-                "target": "first_point",
+                "target": "aim",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": {}
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "const", "value": null}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "host"}]},
+                    "value": {"kind": "const", "value": null}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "offset"}]},
+                    "value": {"kind": "const", "value": null}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "width"}]},
+                    "value": {"kind": "const", "value": 1.135}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "const", "value": 2.135}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "hinge"}]},
+                    "value": {"kind": "const", "value": "start"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "swing"}]},
+                    "value": {"kind": "const", "value": "front"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+                    "value": {"kind": "const", "value": null}
                   }
                 ]
               }
@@ -61,8 +1547,153 @@
         ]
       },
       {
-        "name": "first_point",
+        "name": "aim",
         "on": [
+          {
+            "event": "set.offset",
+            "transitions": [
+              {
+                "target": "orient",
+                "guard": "offsetValue",
+                "label": {
+                  "native": {"en": "Set distance to wall start", "de": "Abstand zum Wandanfang setzen"},
+                  "reuse": {"en": "Set distance to wall start", "de": "Abstand zum Wandanfang setzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "offset"}]},
+                    "value": {"kind": "definition", "name": "typedValue"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.width",
+            "transitions": [
+              {
+                "key": "w",
+                "label": {
+                  "native": {"en": "Next usual width", "de": "Nächste übliche Breite"},
+                  "reuse": {"en": "Next usual width", "de": "Nächste übliche Breite"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "width"}]},
+                    "value": {"kind": "definition", "name": "nextWidth"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+                    "value": {"kind": "definition", "name": "refreshedCache"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.height",
+            "transitions": [
+              {
+                "key": "h",
+                "label": {
+                  "native": {"en": "Next usual height", "de": "Nächste übliche Höhe"},
+                  "reuse": {"en": "Next usual height", "de": "Nächste übliche Höhe"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "definition", "name": "nextHeight"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+                    "value": {"kind": "definition", "name": "refreshedCache"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.hinge",
+            "transitions": [
+              {
+                "key": "j",
+                "label": {"native": {"en": "Flip hinge side", "de": "Bandseite wechseln"}, "reuse": {"en": "Flip hinge side", "de": "Bandseite wechseln"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "hinge"}]},
+                    "value": {"kind": "definition", "name": "nextHinge"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.swing",
+            "transitions": [
+              {
+                "key": "r",
+                "label": {
+                  "native": {"en": "Flip swing direction", "de": "Aufschlagrichtung wechseln"},
+                  "reuse": {"en": "Flip swing direction", "de": "Aufschlagrichtung wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "swing"}]},
+                    "value": {"kind": "definition", "name": "nextSwing"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.width",
+            "transitions": [
+              {
+                "guard": "positiveValue",
+                "label": {"native": {"en": "Set width", "de": "Breite setzen"}, "reuse": {"en": "Set width", "de": "Breite setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "width"}]},
+                    "value": {"kind": "definition", "name": "typedValue"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+                    "value": {"kind": "definition", "name": "refreshedCache"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.height",
+            "transitions": [
+              {
+                "guard": "positiveValue",
+                "label": {"native": {"en": "Set height", "de": "Höhe setzen"}, "reuse": {"en": "Set height", "de": "Höhe setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "definition", "name": "typedValue"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+                    "value": {"kind": "definition", "name": "refreshedCache"}
+                  }
+                ]
+              }
+            ]
+          },
           {
             "event": "pointer.move",
             "transitions": [
@@ -71,25 +1702,20 @@
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pointerPoint"}
+                  },
+                  {
+                    "mutation": "scene.host",
+                    "point": {"kind": "definition", "name": "pointerPoint"},
+                    "typologies": ["building.building.wall", "building.wall"],
+                    "tolerance": {"kind": "const", "value": 0.6},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "host"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+                    "value": {"kind": "definition", "name": "refreshedCache"}
                   }
                 ]
               }
@@ -99,45 +1725,189 @@
             "event": "pointer.down",
             "transitions": [
               {
-                "target": "second_point",
-                "label": {
-                  "native": { "en": "First Corner", "de": "Erste Ecke" },
-                  "reuse": { "en": "First Corner", "de": "Erste Ecke" }
-                },
+                "target": "orient",
+                "guard": "valid",
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "pointA"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
-                    }
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "offset"}]},
+                    "value": {"kind": "definition", "name": "openingStart"}
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "valid",
+                "key": "f",
+                "label": {"native": {"en": "Place door", "de": "Tür setzen"}, "reuse": {"en": "Place door", "de": "Tür setzen"}}
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [{"target": "idle", "key": "u", "label": {"native": {"en": "Back", "de": "Zurück"}, "reuse": {"en": "Back", "de": "Zurück"}}}]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
       {
-        "name": "second_point",
+        "name": "orient",
         "on": [
+          {
+            "event": "set.offset",
+            "transitions": [
+              {
+                "target": "orient",
+                "guard": "offsetValue",
+                "label": {
+                  "native": {"en": "Set distance to wall start", "de": "Abstand zum Wandanfang setzen"},
+                  "reuse": {"en": "Set distance to wall start", "de": "Abstand zum Wandanfang setzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "offset"}]},
+                    "value": {"kind": "definition", "name": "typedValue"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.width",
+            "transitions": [
+              {
+                "key": "w",
+                "label": {
+                  "native": {"en": "Next usual width", "de": "Nächste übliche Breite"},
+                  "reuse": {"en": "Next usual width", "de": "Nächste übliche Breite"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "width"}]},
+                    "value": {"kind": "definition", "name": "nextWidth"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+                    "value": {"kind": "definition", "name": "refreshedCache"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.height",
+            "transitions": [
+              {
+                "key": "h",
+                "label": {
+                  "native": {"en": "Next usual height", "de": "Nächste übliche Höhe"},
+                  "reuse": {"en": "Next usual height", "de": "Nächste übliche Höhe"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "definition", "name": "nextHeight"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+                    "value": {"kind": "definition", "name": "refreshedCache"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.hinge",
+            "transitions": [
+              {
+                "key": "j",
+                "label": {"native": {"en": "Flip hinge side", "de": "Bandseite wechseln"}, "reuse": {"en": "Flip hinge side", "de": "Bandseite wechseln"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "hinge"}]},
+                    "value": {"kind": "definition", "name": "nextHinge"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.swing",
+            "transitions": [
+              {
+                "key": "r",
+                "label": {
+                  "native": {"en": "Flip swing direction", "de": "Aufschlagrichtung wechseln"},
+                  "reuse": {"en": "Flip swing direction", "de": "Aufschlagrichtung wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "swing"}]},
+                    "value": {"kind": "definition", "name": "nextSwing"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.width",
+            "transitions": [
+              {
+                "guard": "positiveValue",
+                "label": {"native": {"en": "Set width", "de": "Breite setzen"}, "reuse": {"en": "Set width", "de": "Breite setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "width"}]},
+                    "value": {"kind": "definition", "name": "typedValue"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+                    "value": {"kind": "definition", "name": "refreshedCache"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.height",
+            "transitions": [
+              {
+                "guard": "positiveValue",
+                "label": {"native": {"en": "Set height", "de": "Höhe setzen"}, "reuse": {"en": "Set height", "de": "Höhe setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "definition", "name": "typedValue"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+                    "value": {"kind": "definition", "name": "refreshedCache"}
+                  }
+                ]
+              }
+            ]
+          },
           {
             "event": "pointer.move",
             "transitions": [
@@ -146,25 +1916,18 @@
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pointerPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "swing"}]},
+                    "value": {"kind": "definition", "name": "pickedSwing"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "hinge"}]},
+                    "value": {"kind": "definition", "name": "pickedHinge"}
                   }
                 ]
               }
@@ -175,217 +1938,663 @@
             "transitions": [
               {
                 "target": "committed",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                },
+                "guard": "valid",
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "pointB"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
-                    }
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pointerPoint"}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": 2.7
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "swing"}]},
+                    "value": {"kind": "definition", "name": "pickedSwing"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "hinge"}]},
+                    "value": {"kind": "definition", "name": "pickedHinge"}
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "valid",
+                "key": "f",
+                "label": {"native": {"en": "Place door", "de": "Tür setzen"}, "reuse": {"en": "Place door", "de": "Tür setzen"}}
+              }
+            ]
+          },
+          {
+            "event": "contextmenu",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "valid",
+                "key": "RightClick",
+                "label": {"native": {"en": "Place door", "de": "Tür setzen"}, "reuse": {"en": "Place door", "de": "Tür setzen"}}
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "aim",
+                "key": "u",
+                "label": {"native": {"en": "Move again", "de": "Neu positionieren"}, "reuse": {"en": "Move again", "de": "Neu positionieren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "offset"}]},
+                    "value": {"kind": "const", "value": null}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cache"}]},
+                    "value": {"kind": "definition", "name": "refreshedCache"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          }
+        ]
+      },
+      {"name": "committed", "final": true}
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "aim",
+        "items": [
+          {
+            "kind": "label",
+            "id": "hint-isBlockedByOpening",
+            "role": "prompt",
+            "when": "isBlockedByOpening",
+            "text": {
+              "native": {
+                "en": "Door: overlaps an existing opening, choose a free position",
+                "de": "Tür: überschneidet eine vorhandene Öffnung, freie Stelle wählen"
+              },
+              "reuse": {
+                "en": "Door: overlaps an existing opening, choose a free position",
+                "de": "Tür: überschneidet eine vorhandene Öffnung, freie Stelle wählen"
+              }
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "hint-isOutOfWall",
+            "role": "prompt",
+            "when": "isOutOfWall",
+            "text": {
+              "native": {"en": "Door: does not fit this wall, move or change the size", "de": "Tür: passt nicht in diese Wand, verschieben oder Maße ändern"},
+              "reuse": {"en": "Door: does not fit this wall, move or change the size", "de": "Tür: passt nicht in diese Wand, verschieben oder Maße ändern"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "hint-isOnWall",
+            "role": "prompt",
+            "when": "isOnWall",
+            "text": {
+              "native": {"en": "Door: click to set the position, or type the distance", "de": "Tür: Klick setzt die Position, oder Abstand eingeben"},
+              "reuse": {"en": "Door: click to set the position, or type the distance", "de": "Tür: Klick setzt die Position, oder Abstand eingeben"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "hint",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Door: point at a wall", "de": "Tür: auf eine Wand zeigen"},
+              "reuse": {"en": "Door: point at a wall", "de": "Tür: auf eine Wand zeigen"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "no-wall",
+            "role": "info",
+            "text": {
+              "native": {"en": "No wall here: move onto a wall", "de": "Keine Wand: auf eine Wand zeigen"},
+              "reuse": {"en": "No wall here: move onto a wall", "de": "Keine Wand: auf eine Wand zeigen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "all",
+                "args": [
+                  {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "host"}]},
+                    "right": {"kind": "const", "value": null}
+                  },
+                  {"kind": "definition", "name": "hasCursor"}
+                ]
+              },
+              "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "parts",
+            "id": "preview",
+            "role": "preview",
+            "parts": {"kind": "definition", "name": "doorParts"},
+            "tone": {"kind": "definition", "name": "partsTone"}
+          },
+          {
+            "kind": "parts",
+            "id": "opening",
+            "role": "cut",
+            "parts": {"kind": "definition", "name": "openingCut"},
+            "tone": {"kind": "definition", "name": "openingTone"}
+          },
+          {"kind": "polyline", "id": "swing", "role": "annotation", "points": {"kind": "definition", "name": "swingArc"}, "closed": true, "filled": true},
+          {
+            "kind": "dimension",
+            "id": "to-start",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "wallStartCorner"},
+            "to": {"kind": "definition", "name": "openingCorner"},
+            "offset": {"kind": "const", "value": 0.4},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "openingStart"}
+          },
+          {
+            "kind": "dimension",
+            "id": "to-end",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "openingFarCorner"},
+            "to": {"kind": "definition", "name": "wallEndCorner"},
+            "offset": {"kind": "const", "value": 0.4},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "endDistance"}
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "openingCorner"},
+            "to": {"kind": "definition", "name": "openingFarCorner"},
+            "offset": {"kind": "const", "value": 0.8},
+            "quantity": "length"
+          },
+          {
+            "kind": "parts",
+            "id": "existing",
+            "role": "annotation",
+            "parts": {"kind": "definition", "name": "existingBoxes"},
+            "tone": {"kind": "const", "value": "neutral"}
+          },
+          {
+            "kind": "dimension",
+            "id": "gap-before",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "gapBeforeCorner"},
+            "to": {"kind": "definition", "name": "gapBeforeEnd"},
+            "offset": {"kind": "const", "value": 1.2},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "gapBefore"}
+          },
+          {
+            "kind": "dimension",
+            "id": "gap-after",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "gapAfterStart"},
+            "to": {"kind": "definition", "name": "gapAfterCorner"},
+            "offset": {"kind": "const", "value": 1.2},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "gapAfter"}
+          },
+          {
+            "kind": "label",
+            "id": "overlap",
+            "role": "info",
+            "text": {
+              "native": {"en": "Overlaps an existing opening", "de": "Überschneidet eine vorhandene Öffnung"},
+              "reuse": {"en": "Overlaps an existing opening", "de": "Überschneidet eine vorhandene Öffnung"}
+            },
+            "position": {"kind": "definition", "name": "blockedPoint"},
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "segment",
+            "id": "host-axis",
+            "role": "guide",
+            "from": {"kind": "definition", "name": "wallStart"},
+            "to": {"kind": "definition", "name": "wallEnd"}
+          },
+          {
+            "kind": "label",
+            "id": "near-end",
+            "role": "info",
+            "text": {
+              "native": {"en": "Overlaps the wall end", "de": "Überschneidet das Wandende"},
+              "reuse": {"en": "Overlaps the wall end", "de": "Überschneidet das Wandende"}
+            },
+            "position": {"kind": "definition", "name": "overlapLabelPoint"},
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "too-tall",
+            "role": "info",
+            "text": {"native": {"en": "Higher than the wall", "de": "Höher als die Wand"}, "reuse": {"en": "Higher than the wall", "de": "Höher als die Wand"}},
+            "position": {"kind": "definition", "name": "tooTallLabelPoint"},
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "readout",
+            "id": "facts",
+            "rows": [
+              {
+                "id": "width",
+                "label": {"native": {"en": "Opening width", "de": "Öffnungsbreite"}, "reuse": {"en": "Opening width", "de": "Öffnungsbreite"}},
+                "value": {"kind": "definition", "name": "width"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "clear",
+                "label": {
+                  "native": {"en": "Clear width (barrier-free from 0.90 m, varies by country)", "de": "Lichte Breite (barrierefrei ab 0,90 m, je nach Land)"},
+                  "reuse": {"en": "Clear width (barrier-free from 0.90 m, varies by country)", "de": "Lichte Breite (barrierefrei ab 0,90 m, je nach Land)"}
+                },
+                "value": {"kind": "definition", "name": "clearWidth"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {"kind": "definition", "name": "clearTone"}
+              },
+              {
+                "id": "height",
+                "label": {"native": {"en": "Opening height", "de": "Öffnungshöhe"}, "reuse": {"en": "Opening height", "de": "Öffnungshöhe"}},
+                "value": {"kind": "definition", "name": "height"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "lintel",
+                "label": {
+                  "native": {"en": "Wall above the opening", "de": "Wand über der Öffnung"},
+                  "reuse": {"en": "Wall above the opening", "de": "Wand über der Öffnung"}
+                },
+                "value": {"kind": "definition", "name": "lintelHeight"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {"kind": "definition", "name": "lintelTone"}
+              },
+              {
+                "id": "from-start",
+                "label": {
+                  "native": {"en": "Distance to wall start", "de": "Abstand zum Wandanfang"},
+                  "reuse": {"en": "Distance to wall start", "de": "Abstand zum Wandanfang"}
+                },
+                "value": {"kind": "definition", "name": "openingStart"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {"kind": "definition", "name": "startDistanceTone"}
+              },
+              {
+                "id": "to-end",
+                "label": {
+                  "native": {"en": "Distance to wall end", "de": "Abstand zum Wandende"},
+                  "reuse": {"en": "Distance to wall end", "de": "Abstand zum Wandende"}
+                },
+                "value": {"kind": "definition", "name": "endDistance"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {"kind": "definition", "name": "endDistanceTone"}
+              },
+              {
+                "id": "wall",
+                "label": {"native": {"en": "Wall length", "de": "Wandlänge"}, "reuse": {"en": "Wall length", "de": "Wandlänge"}},
+                "value": {"kind": "definition", "name": "wallLength"},
+                "quantity": "length",
+                "precision": 2
+              },
+              {
+                "id": "hinge-start",
+                "label": {
+                  "native": {"en": "Hinged toward wall start, leaf", "de": "Band zum Wandanfang, Türblatt"},
+                  "reuse": {"en": "Hinged toward wall start, leaf", "de": "Band zum Wandanfang, Türblatt"}
+                },
+                "value": {"kind": "definition", "name": "leafHingedAtStart"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "hinge-end",
+                "label": {
+                  "native": {"en": "Hinged toward wall end, leaf", "de": "Band zum Wandende, Türblatt"},
+                  "reuse": {"en": "Hinged toward wall end, leaf", "de": "Band zum Wandende, Türblatt"}
+                },
+                "value": {"kind": "definition", "name": "leafHingedAtEnd"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "swing-front",
+                "label": {
+                  "native": {"en": "Opens to the left face, sweep", "de": "Schlägt zur linken Seite auf, Schwenkfläche"},
+                  "reuse": {"en": "Opens to the left face, sweep", "de": "Schlägt zur linken Seite auf, Schwenkfläche"}
+                },
+                "value": {"kind": "definition", "name": "leftSweepArea"},
+                "quantity": "area",
+                "precision": 2
+              },
+              {
+                "id": "swing-back",
+                "label": {
+                  "native": {"en": "Opens to the right face, sweep", "de": "Schlägt zur rechten Seite auf, Schwenkfläche"},
+                  "reuse": {"en": "Opens to the right face, sweep", "de": "Schlägt zur rechten Seite auf, Schwenkfläche"}
+                },
+                "value": {"kind": "definition", "name": "rightSweepArea"},
+                "quantity": "area",
+                "precision": 2
+              },
+              {
+                "id": "existing",
+                "label": {
+                  "native": {"en": "Openings already in this wall", "de": "Vorhandene Öffnungen in dieser Wand"},
+                  "reuse": {"en": "Openings already in this wall", "de": "Vorhandene Öffnungen in dieser Wand"}
+                },
+                "value": {"kind": "definition", "name": "existingCount"},
+                "quantity": "count",
+                "precision": 0
               }
             ]
           }
         ]
       },
       {
-        "name": "committed",
-        "final": true
-      }
-    ]
-  },
-  "display": {
-    "states": [
-      {
-        "state": "first_point",
+        "state": "orient",
         "items": [
           {
             "kind": "label",
-            "id": "hint-first",
+            "id": "hint-isBlockedByOpening",
             "role": "prompt",
+            "when": "isBlockedByOpening",
             "text": {
-              "native": { "en": "Place Door: click first footprint corner", "de": "Tür platzieren: Ersten Grundrisseckpunkt anklicken" },
-              "reuse": { "en": "Place Door: click first footprint corner", "de": "Tür platzieren: Ersten Grundrisseckpunkt anklicken" }
+              "native": {
+                "en": "Door: overlaps an existing opening, go back or change the size",
+                "de": "Tür: überschneidet eine vorhandene Öffnung, zurück oder Maße ändern"
+              },
+              "reuse": {
+                "en": "Door: overlaps an existing opening, go back or change the size",
+                "de": "Tür: überschneidet eine vorhandene Öffnung, zurück oder Maße ändern"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [
-                0,
-                0.25,
-                1.55
-              ]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
-          {
-            "kind": "point",
-            "id": "cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "state": "second_point",
-        "items": [
           {
             "kind": "label",
-            "id": "hint-second",
+            "id": "hint-isOutOfWall",
+            "role": "prompt",
+            "when": "isOutOfWall",
+            "text": {
+              "native": {"en": "Door: does not fit this wall, go back or change the size", "de": "Tür: passt nicht in diese Wand, zurück oder Maße ändern"},
+              "reuse": {"en": "Door: does not fit this wall, go back or change the size", "de": "Tür: passt nicht in diese Wand, zurück oder Maße ändern"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "hint",
             "role": "prompt",
             "text": {
-              "native": { "en": "Place Door: click opposite footprint corner", "de": "Tür platzieren: Gegenüberliegenden Grundrisseckpunkt anklicken" },
-              "reuse": { "en": "Place Door: click opposite footprint corner", "de": "Tür platzieren: Gegenüberliegenden Grundrisseckpunkt anklicken" }
+              "native": {"en": "Door: move to choose hinge and swing, click to place", "de": "Tür: Band und Aufschlag durch Bewegen wählen, Klick setzt"},
+              "reuse": {"en": "Door: move to choose hinge and swing, click to place", "de": "Tür: Band und Aufschlag durch Bewegen wählen, Klick setzt"}
             },
-            "position": {
-              "kind": "const",
-              "value": [
-                0,
-                0.25,
-                1.55
-              ]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
-            "kind": "point",
-            "id": "anchor-a",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            }
+            "kind": "parts",
+            "id": "preview",
+            "role": "preview",
+            "parts": {"kind": "definition", "name": "doorParts"},
+            "tone": {"kind": "definition", "name": "partsTone"}
           },
           {
-            "kind": "point",
-            "id": "cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "kind": "parts",
+            "id": "opening",
+            "role": "cut",
+            "parts": {"kind": "definition", "name": "openingCut"},
+            "tone": {"kind": "definition", "name": "openingTone"}
+          },
+          {"kind": "polyline", "id": "swing", "role": "annotation", "points": {"kind": "definition", "name": "swingArc"}, "closed": true, "filled": true},
+          {
+            "kind": "dimension",
+            "id": "to-start",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "wallStartCorner"},
+            "to": {"kind": "definition", "name": "openingCorner"},
+            "offset": {"kind": "const", "value": 0.4},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "openingStart"}
+          },
+          {
+            "kind": "dimension",
+            "id": "to-end",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "openingFarCorner"},
+            "to": {"kind": "definition", "name": "wallEndCorner"},
+            "offset": {"kind": "const", "value": 0.4},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "endDistance"}
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "openingCorner"},
+            "to": {"kind": "definition", "name": "openingFarCorner"},
+            "offset": {"kind": "const", "value": 0.8},
+            "quantity": "length"
+          },
+          {
+            "kind": "parts",
+            "id": "existing",
+            "role": "annotation",
+            "parts": {"kind": "definition", "name": "existingBoxes"},
+            "tone": {"kind": "const", "value": "neutral"}
+          },
+          {
+            "kind": "dimension",
+            "id": "gap-before",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "gapBeforeCorner"},
+            "to": {"kind": "definition", "name": "gapBeforeEnd"},
+            "offset": {"kind": "const", "value": 1.2},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "gapBefore"}
+          },
+          {
+            "kind": "dimension",
+            "id": "gap-after",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "gapAfterStart"},
+            "to": {"kind": "definition", "name": "gapAfterCorner"},
+            "offset": {"kind": "const", "value": 1.2},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "gapAfter"}
+          },
+          {
+            "kind": "label",
+            "id": "overlap",
+            "role": "info",
+            "text": {
+              "native": {"en": "Overlaps an existing opening", "de": "Überschneidet eine vorhandene Öffnung"},
+              "reuse": {"en": "Overlaps an existing opening", "de": "Überschneidet eine vorhandene Öffnung"}
+            },
+            "position": {"kind": "definition", "name": "blockedPoint"},
+            "tone": {"kind": "const", "value": "error"}
           },
           {
             "kind": "segment",
-            "id": "footprint-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "id": "host-axis",
+            "role": "guide",
+            "from": {"kind": "definition", "name": "wallStart"},
+            "to": {"kind": "definition", "name": "wallEnd"}
           },
           {
-            "kind": "box-preview",
-            "id": "preview",
-            "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
+            "kind": "label",
+            "id": "near-end",
+            "role": "info",
+            "text": {
+              "native": {"en": "Overlaps the wall end", "de": "Überschneidet das Wandende"},
+              "reuse": {"en": "Overlaps the wall end", "de": "Überschneidet das Wandende"}
+            },
+            "position": {"kind": "definition", "name": "overlapLabelPoint"},
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "too-tall",
+            "role": "info",
+            "text": {"native": {"en": "Higher than the wall", "de": "Höher als die Wand"}, "reuse": {"en": "Higher than the wall", "de": "Höher als die Wand"}},
+            "position": {"kind": "definition", "name": "tooTallLabelPoint"},
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "readout",
+            "id": "facts",
+            "rows": [
+              {
+                "id": "width",
+                "label": {"native": {"en": "Opening width", "de": "Öffnungsbreite"}, "reuse": {"en": "Opening width", "de": "Öffnungsbreite"}},
+                "value": {"kind": "definition", "name": "width"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "clear",
+                "label": {
+                  "native": {"en": "Clear width (barrier-free from 0.90 m, varies by country)", "de": "Lichte Breite (barrierefrei ab 0,90 m, je nach Land)"},
+                  "reuse": {"en": "Clear width (barrier-free from 0.90 m, varies by country)", "de": "Lichte Breite (barrierefrei ab 0,90 m, je nach Land)"}
                 },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            },
-            "height": {
-              "kind": "const",
-              "value": 2.7
-            }
+                "value": {"kind": "definition", "name": "clearWidth"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {"kind": "definition", "name": "clearTone"}
+              },
+              {
+                "id": "height",
+                "label": {"native": {"en": "Opening height", "de": "Öffnungshöhe"}, "reuse": {"en": "Opening height", "de": "Öffnungshöhe"}},
+                "value": {"kind": "definition", "name": "height"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "lintel",
+                "label": {
+                  "native": {"en": "Wall above the opening", "de": "Wand über der Öffnung"},
+                  "reuse": {"en": "Wall above the opening", "de": "Wand über der Öffnung"}
+                },
+                "value": {"kind": "definition", "name": "lintelHeight"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {"kind": "definition", "name": "lintelTone"}
+              },
+              {
+                "id": "from-start",
+                "label": {
+                  "native": {"en": "Distance to wall start", "de": "Abstand zum Wandanfang"},
+                  "reuse": {"en": "Distance to wall start", "de": "Abstand zum Wandanfang"}
+                },
+                "value": {"kind": "definition", "name": "openingStart"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {"kind": "definition", "name": "startDistanceTone"}
+              },
+              {
+                "id": "to-end",
+                "label": {
+                  "native": {"en": "Distance to wall end", "de": "Abstand zum Wandende"},
+                  "reuse": {"en": "Distance to wall end", "de": "Abstand zum Wandende"}
+                },
+                "value": {"kind": "definition", "name": "endDistance"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {"kind": "definition", "name": "endDistanceTone"}
+              },
+              {
+                "id": "wall",
+                "label": {"native": {"en": "Wall length", "de": "Wandlänge"}, "reuse": {"en": "Wall length", "de": "Wandlänge"}},
+                "value": {"kind": "definition", "name": "wallLength"},
+                "quantity": "length",
+                "precision": 2
+              },
+              {
+                "id": "hinge-start",
+                "label": {
+                  "native": {"en": "Hinged toward wall start, leaf", "de": "Band zum Wandanfang, Türblatt"},
+                  "reuse": {"en": "Hinged toward wall start, leaf", "de": "Band zum Wandanfang, Türblatt"}
+                },
+                "value": {"kind": "definition", "name": "leafHingedAtStart"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "hinge-end",
+                "label": {
+                  "native": {"en": "Hinged toward wall end, leaf", "de": "Band zum Wandende, Türblatt"},
+                  "reuse": {"en": "Hinged toward wall end, leaf", "de": "Band zum Wandende, Türblatt"}
+                },
+                "value": {"kind": "definition", "name": "leafHingedAtEnd"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "swing-front",
+                "label": {
+                  "native": {"en": "Opens to the left face, sweep", "de": "Schlägt zur linken Seite auf, Schwenkfläche"},
+                  "reuse": {"en": "Opens to the left face, sweep", "de": "Schlägt zur linken Seite auf, Schwenkfläche"}
+                },
+                "value": {"kind": "definition", "name": "leftSweepArea"},
+                "quantity": "area",
+                "precision": 2
+              },
+              {
+                "id": "swing-back",
+                "label": {
+                  "native": {"en": "Opens to the right face, sweep", "de": "Schlägt zur rechten Seite auf, Schwenkfläche"},
+                  "reuse": {"en": "Opens to the right face, sweep", "de": "Schlägt zur rechten Seite auf, Schwenkfläche"}
+                },
+                "value": {"kind": "definition", "name": "rightSweepArea"},
+                "quantity": "area",
+                "precision": 2
+              },
+              {
+                "id": "existing",
+                "label": {
+                  "native": {"en": "Openings already in this wall", "de": "Vorhandene Öffnungen in dieser Wand"},
+                  "reuse": {"en": "Openings already in this wall", "de": "Vorhandene Öffnungen in dieser Wand"}
+                },
+                "value": {"kind": "definition", "name": "existingCount"},
+                "quantity": "count",
+                "precision": 0
+              }
+            ]
           }
         ]
       },
@@ -394,122 +2603,142 @@
         "items": [
           {
             "kind": "label",
-            "id": "hint-commit",
+            "id": "hint",
             "role": "prompt",
-            "text": {
-              "native": { "en": "Place Door: Accept to create", "de": "Tür platzieren: Zum Erstellen bestätigen" },
-              "reuse": { "en": "Place Door: Accept to create", "de": "Tür platzieren: Zum Erstellen bestätigen" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [
-                0,
-                0.2,
-                1.55
-              ]
-            }
+            "text": {"native": {"en": "Door placed", "de": "Tür platziert"}, "reuse": {"en": "Door placed", "de": "Tür platziert"}},
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
+          {"kind": "parts", "id": "preview-final", "role": "preview", "parts": {"kind": "definition", "name": "doorParts"}},
+          {"kind": "polyline", "id": "swing", "role": "annotation", "points": {"kind": "definition", "name": "swingArc"}, "closed": true, "filled": true},
           {
-            "kind": "box-preview",
-            "id": "preview-final",
-            "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
+            "kind": "readout",
+            "id": "facts",
+            "rows": [
+              {
+                "id": "width",
+                "label": {"native": {"en": "Opening width", "de": "Öffnungsbreite"}, "reuse": {"en": "Opening width", "de": "Öffnungsbreite"}},
+                "value": {"kind": "definition", "name": "width"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "clear",
+                "label": {
+                  "native": {"en": "Clear width (barrier-free from 0.90 m, varies by country)", "de": "Lichte Breite (barrierefrei ab 0,90 m, je nach Land)"},
+                  "reuse": {"en": "Clear width (barrier-free from 0.90 m, varies by country)", "de": "Lichte Breite (barrierefrei ab 0,90 m, je nach Land)"}
                 },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
+                "value": {"kind": "definition", "name": "clearWidth"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {"kind": "definition", "name": "clearTone"}
+              },
+              {
+                "id": "height",
+                "label": {"native": {"en": "Opening height", "de": "Öffnungshöhe"}, "reuse": {"en": "Opening height", "de": "Öffnungshöhe"}},
+                "value": {"kind": "definition", "name": "height"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "lintel",
+                "label": {
+                  "native": {"en": "Wall above the opening", "de": "Wand über der Öffnung"},
+                  "reuse": {"en": "Wall above the opening", "de": "Wand über der Öffnung"}
                 },
-                {
-                  "kind": "field",
-                  "name": "pointB"
-                }
-              ]
-            },
-            "height": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
-                }
-              ]
-            }
+                "value": {"kind": "definition", "name": "lintelHeight"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {"kind": "definition", "name": "lintelTone"}
+              },
+              {
+                "id": "from-start",
+                "label": {
+                  "native": {"en": "Distance to wall start", "de": "Abstand zum Wandanfang"},
+                  "reuse": {"en": "Distance to wall start", "de": "Abstand zum Wandanfang"}
+                },
+                "value": {"kind": "definition", "name": "openingStart"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {"kind": "definition", "name": "startDistanceTone"}
+              },
+              {
+                "id": "to-end",
+                "label": {
+                  "native": {"en": "Distance to wall end", "de": "Abstand zum Wandende"},
+                  "reuse": {"en": "Distance to wall end", "de": "Abstand zum Wandende"}
+                },
+                "value": {"kind": "definition", "name": "endDistance"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {"kind": "definition", "name": "endDistanceTone"}
+              },
+              {
+                "id": "wall",
+                "label": {"native": {"en": "Wall length", "de": "Wandlänge"}, "reuse": {"en": "Wall length", "de": "Wandlänge"}},
+                "value": {"kind": "definition", "name": "wallLength"},
+                "quantity": "length",
+                "precision": 2
+              },
+              {
+                "id": "hinge-start",
+                "label": {
+                  "native": {"en": "Hinged toward wall start, leaf", "de": "Band zum Wandanfang, Türblatt"},
+                  "reuse": {"en": "Hinged toward wall start, leaf", "de": "Band zum Wandanfang, Türblatt"}
+                },
+                "value": {"kind": "definition", "name": "leafHingedAtStart"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "hinge-end",
+                "label": {
+                  "native": {"en": "Hinged toward wall end, leaf", "de": "Band zum Wandende, Türblatt"},
+                  "reuse": {"en": "Hinged toward wall end, leaf", "de": "Band zum Wandende, Türblatt"}
+                },
+                "value": {"kind": "definition", "name": "leafHingedAtEnd"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "swing-front",
+                "label": {
+                  "native": {"en": "Opens to the left face, sweep", "de": "Schlägt zur linken Seite auf, Schwenkfläche"},
+                  "reuse": {"en": "Opens to the left face, sweep", "de": "Schlägt zur linken Seite auf, Schwenkfläche"}
+                },
+                "value": {"kind": "definition", "name": "leftSweepArea"},
+                "quantity": "area",
+                "precision": 2
+              },
+              {
+                "id": "swing-back",
+                "label": {
+                  "native": {"en": "Opens to the right face, sweep", "de": "Schlägt zur rechten Seite auf, Schwenkfläche"},
+                  "reuse": {"en": "Opens to the right face, sweep", "de": "Schlägt zur rechten Seite auf, Schwenkfläche"}
+                },
+                "value": {"kind": "definition", "name": "rightSweepArea"},
+                "quantity": "area",
+                "precision": 2
+              }
+            ]
           }
         ]
       }
     ]
   },
   "commit": {
-    "fromStates": [
-      "committed"
-    ],
+    "when": "valid",
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "building.building.placeDoorFrom2PointsAndHeight",
+      "action": "construct.hosted",
       "params": {
-        "typology": {
-          "kind": "const",
-          "value": "building.building.door"
-        },
-        "pointA": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "points"
-            },
-            {
-              "kind": "field",
-              "name": "pointA"
-            }
-          ]
-        },
-        "pointB": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "points"
-            },
-            {
-              "kind": "field",
-              "name": "pointB"
-            }
-          ]
-        },
-        "height": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "height"
-            }
-          ]
-        }
+        "hostId": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "host"}, {"kind": "field", "name": "id"}]},
+        "openings": {"kind": "definition", "name": "openingCut"},
+        "parts": {"kind": "definition", "name": "doorParts"},
+        "typology": {"kind": "const", "value": "building.building.door"},
+        "attributes": {"kind": "object", "fields": {"opening": {"kind": "const", "value": "door"}}}
       }
     }
   },
-  "produces": {
-    "typology": "building.building.door"
-  }
+  "produces": {"typology": "building.building.door"}
 }

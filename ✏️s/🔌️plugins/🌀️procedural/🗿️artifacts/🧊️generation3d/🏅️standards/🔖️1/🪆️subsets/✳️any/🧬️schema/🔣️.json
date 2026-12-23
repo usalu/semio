@@ -906,6 +906,7 @@
             "kind",
             "id",
             "name",
+            "params",
             "tree",
             "flow"
           ],
@@ -951,6 +952,22 @@
                 "order": 20
               }
             },
+            "params": {
+              "$ref": "#/$defs/Dictionary",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Parameters",
+                  "de": "Parameter"
+                },
+                "description": {
+                  "en": "How the cluster runs: its mode and round limit.",
+                  "de": "Wie die Gruppe läuft: Modus und Rundengrenze."
+                },
+                "group": "value",
+                "order": 30
+              }
+            },
             "tree": {
               "$ref": "#/$defs/FlowTree",
               "x-semio-ui": {
@@ -964,7 +981,7 @@
                   "de": "Neuronen und Synapsen im Cluster."
                 },
                 "group": "record",
-                "order": 30
+                "order": 40
               }
             },
             "flow": {
@@ -980,7 +997,7 @@
                   "de": "Darstellung des Clustergraphen auf der Leinwand."
                 },
                 "group": "appearance",
-                "order": 40
+                "order": 50
               }
             }
           },

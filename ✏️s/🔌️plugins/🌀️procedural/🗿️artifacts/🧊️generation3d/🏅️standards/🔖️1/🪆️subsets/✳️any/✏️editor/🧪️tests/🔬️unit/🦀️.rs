@@ -392,7 +392,7 @@ fn production_mutations() -> Vec<Generation3dMutation> {
             widget: semio_framework_artifact_flow_flow::Widget::Neuron { id: "created-widget".into(), neuron_kind: "law".into(), params, input_ports: vec!["in".into()], output_ports: vec!["out".into()], preview: true },
         }),
         Generation3dMutation::UpdateWidget(update_widget::UpdateWidget {
-            widget: semio_framework_artifact_flow_flow::Widget::Cluster { id: "replace-target".into(), name: "After Replacement".into(), tree: Default::default(), flow: Default::default() },
+            widget: semio_framework_artifact_flow_flow::Widget::Cluster { id: "replace-target".into(), name: "After Replacement".into(), tree: Default::default(), flow: Default::default(), params: Default::default() },
         }),
         Generation3dMutation::DeleteWidget(delete_widget::DeleteWidget { id: "delete-target".into() }),
         Generation3dMutation::ConnectSynapse(connect_synapse::ConnectSynapse {

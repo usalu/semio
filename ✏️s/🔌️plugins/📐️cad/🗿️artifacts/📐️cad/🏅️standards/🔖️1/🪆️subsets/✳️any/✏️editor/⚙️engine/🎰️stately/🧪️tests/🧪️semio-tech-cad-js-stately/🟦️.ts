@@ -240,6 +240,8 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       await rtSd.send({ kind: "selection.changed", targets: [{ kind: "vertex", id: "v0", editable: true }], modifiers: {} });
       await rtPd.send({ kind: "selection.changed", targets: [{ kind: "vertex", id: "v1", editable: true }], modifiers: {} });
       await rtSd.send({ kind: "selection.changed", targets: [{ kind: "vertex", id: "v1", editable: true }], modifiers: {} });
+      await rtPd.send({ kind: "confirm", modifiers: {} });
+      await rtSd.send({ kind: "confirm", modifiers: {} });
       const rd = rtPd.getSnapshot().lastResponse!;
       const sd = rtSd.getSnapshot().lastResponse!;
       expect(rd.data).toBe(5);
@@ -264,6 +266,8 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       });
       await rtPa.send({ kind: "selection.changed", targets: [{ kind: "face", id: "f0", editable: true }], modifiers: {} });
       await rtSa.send({ kind: "selection.changed", targets: [{ kind: "face", id: "f0", editable: true }], modifiers: {} });
+      await rtPa.send({ kind: "confirm", modifiers: {} });
+      await rtSa.send({ kind: "confirm", modifiers: {} });
       const ra = rtPa.getSnapshot().lastResponse!;
       const sa = rtSa.getSnapshot().lastResponse!;
       expect(ra.data).toBe(42);

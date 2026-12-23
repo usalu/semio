@@ -238,7 +238,7 @@ async fn layer_to_path_segments_covers_every_shape_kind_and_empty_polygon_and_un
 
 #[semio_framework_async_macros::async_test]
 async fn drawing_layer_world_bounds_covers_text_image_default_and_none_branches() {
-    let text = DrawingLayerNode::Text(DrawingTextBody { base: default_layer_base(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("T")).to_string().into()).expect("nonempty authored identity"), "T"), x: 0.0, y: 0.0, content: "hi".into(), size: 10.0, font_family: semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta });
+    let text = DrawingLayerNode::Text(DrawingTextBody { base: default_layer_base(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("T")).to_string().into()).expect("nonempty authored identity"), "T"), x: 0.0, y: 0.0, content: "hi".into(), size: 10.0, font_family: semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta, typography: None, path: None });
     let (tx, ty, tw, th) = drawing_layer_world_bounds(&text).expect("text bounds");
     assert_eq!((tx, ty), (0.0, 0.0));
     assert!(tw > 0.0 && th > 0.0);
@@ -252,21 +252,6 @@ async fn drawing_layer_world_bounds_covers_text_image_default_and_none_branches(
 
     let close_only = create_drawing_path_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("CloseOnly")).to_string().into()).expect("nonempty authored identity"), "CloseOnly", vec![PathSegment::Close].into());
     assert!(drawing_layer_world_bounds(&close_only).is_none());
-}
-
-#[semio_framework_async_macros::async_test]
-async fn canvas_layer_records_excludes_groups_and_includes_bounds() {
-    let child = create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Child")).to_string().into()).expect("nonempty authored identity"), "Child");
-    let mut group = create_drawing_group_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Group")).to_string().into()).expect("nonempty authored identity"), "Group");
-    if let DrawingLayerNode::Group(body) = &mut group {
-        body.children.push(child);
-    }
-    let mut doc = default_drawing_document("records", None);
-    doc.layers = vec![group].into();
-    let records = canvas_layer_records(&doc);
-    assert_eq!(records.len(), 1);
-    assert_eq!(records[0].kind, "shape:rect");
-    assert!(records[0].width.is_some());
 }
 
 #[semio_framework_async_macros::async_test]

@@ -578,6 +578,19 @@ impl<B: ComposedMapCommitBindingV1> Drop for GisMapApprovalRequestOwnerV1<B> {
     }
 }
 
+/// 🏗️ One mount in flight. Dropping it, as an abandoned approval does, cancels the replay and releases its capacity.
+struct GisMapMountingV1 {
+    count: Arc<std::sync::atomic::AtomicUsize>,
+    cancelled: Arc<AtomicBool>,
+}
+
+impl Drop for GisMapMountingV1 {
+    fn drop(&mut self) {
+        self.cancelled.store(true, Ordering::Release);
+        self.count.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
 /// 🏠️ Per-document fixed-three Store owner; only a sole committed WAL event can finish verification, and production registration remains fail-closed until Hub shares its document-write fence and mounts recovery.
 pub struct RetainedGisMapApprovalCommitterV1<B: ComposedMapCommitBindingV1> {
     pub database: Arc<db::Database>,
@@ -593,6 +606,8 @@ pub struct RetainedGisMapApprovalCommitterV1<B: ComposedMapCommitBindingV1> {
     pub parked_prepared: Arc<Mutex<HashMap<String, GisMapPreparedApprovalV1>>>,
     pub parked_requests: Arc<Mutex<HashMap<String, GisMapAbandonedRequestV1>>>,
     pub(crate) state_epoch: Arc<tokio::sync::watch::Sender<u64>>,
+    /// 🏗️ Documents whose member Stores are being replayed outside the document map; they count against its capacity.
+    mounting: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl<B: ComposedMapCommitBindingV1> Clone for RetainedGisMapApprovalCommitterV1<B> {
@@ -611,6 +626,7 @@ impl<B: ComposedMapCommitBindingV1> Clone for RetainedGisMapApprovalCommitterV1<
             parked_prepared: self.parked_prepared.clone(),
             parked_requests: self.parked_requests.clone(),
             state_epoch: self.state_epoch.clone(),
+            mounting: self.mounting.clone(),
         }
     }
 }
@@ -743,6 +759,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
             parked_prepared: Arc::new(Mutex::new(HashMap::with_capacity(GIS_MAP_COMMITTER_CAPACITY))),
             parked_requests: Arc::new(Mutex::new(HashMap::with_capacity(GIS_MAP_COMMITTER_CAPACITY))),
             state_epoch: Arc::new(tokio::sync::watch::channel(0).0),
+            mounting: Arc::default(),
         }
     }
 
@@ -973,8 +990,8 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
     /// 🪜️ Answers whether a base names the exact frontier one retained publication produced.
     ///
     /// A publication advances its own base by exactly one commit carrying its own mutation, which is
-    /// the projection `publish` already verifies against the actor checkpoint. The pack is unchanged
-    /// (it is the genesis half), so the base digest and descriptor stay the publication's own.
+    /// the projection `publish` already verifies against the actor checkpoint. A base whose head pack
+    /// moved with that commit is matched by the retained Stores instead (`stores_match`).
     pub(crate) fn publication_result_base(identity: &GisMapCommitIdentityV1, frontier: &ArtifactFrontier, digest: &str, descriptor_digest: &str) -> bool {
         identity.base_digest == digest
             && identity.descriptor_digest == descriptor_digest
@@ -1193,14 +1210,21 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
             };
             return if matches { Ok(false) } else { Err(GisMapApprovalCommitErrorV1::Conflict) };
         }
-        if documents.len() >= GIS_MAP_COMMITTER_CAPACITY {
+        if documents.len() + self.mounting.load(Ordering::Acquire) >= GIS_MAP_COMMITTER_CAPACITY {
             return Err(GisMapApprovalCommitErrorV1::Capacity);
         }
         let fence = Arc::new(InferenceDocumentFenceV1::new(scope.clone(), observed.authority_generation).map_err(|_| GisMapApprovalCommitErrorV1::Rejected)?);
-        let members = B::member_stores(&key, snapshot, actor).map_err(|_| GisMapApprovalCommitErrorV1::Rejected)?;
+        self.mounting.fetch_add(1, Ordering::AcqRel);
+        let mounting = GisMapMountingV1 { count: self.mounting.clone(), cancelled: Arc::default() };
+        drop(documents);
+        let (cancelled, parent_id, actor, history) = (mounting.cancelled.clone(), key.clone(), actor.to_owned(), base.history.clone());
+        let members = tokio::task::spawn_blocking(move || B::member_stores(&parent_id, snapshot, history.as_deref().map(|pair| (pair.pack.as_slice(), pair.spr.as_slice())), &actor, &|| cancelled.load(Ordering::Acquire)))
+            .await
+            .map_err(|error| gis_map_storage_refusal(&error))?
+            .map_err(|_| GisMapApprovalCommitErrorV1::Rejected)?;
         let admission = directory::os_store::durable_group::DurableOwnedMapRecoveryAdmissionV1::new(members.parent, members.drawing, members.value);
         let recovery = handle.durable_group_recovery_retained(admission);
-        documents.insert(key, RetainedGisMapDocumentStateV1::Recovery { owner: Arc::new(tokio::sync::Mutex::new(recovery)), handle, scope, generation: observed.authority_generation, document_write, fence });
+        self.documents.lock().await.insert(key, RetainedGisMapDocumentStateV1::Recovery { owner: Arc::new(tokio::sync::Mutex::new(recovery)), handle, scope, generation: observed.authority_generation, document_write, fence });
         Ok(true)
     }
 

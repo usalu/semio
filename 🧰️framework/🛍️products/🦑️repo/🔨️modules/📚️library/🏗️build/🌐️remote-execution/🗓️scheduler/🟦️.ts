@@ -720,7 +720,7 @@ export class RemoteExecutionSchedulerV1{
  /** 🪑️ Whether the scheduler can give a worker an action now, by the very test the placement uses: `idle` (it waits, a slot is free, not draining), `claimable` (idle and no cool-down or headroom check stops an action of the default size), its free slots and the active refusal cool-downs by cause. */
  private claim(worker:Worker,entry:ReturnType<RemoteExecutionLoadTableV1["get"]>,now:number){
   const view=this.workerView(worker),slots=Math.max(0,worker.registration.concurrency-worker.running.size),idle=worker.waiter!==undefined&&!worker.draining&&slots>0;
-  return {idle,claimable:idle&&placementHasHeadroomV1(view,entry,now),slots,width:placementWidthV1(view,entry,BUILD_HOST_CAPACITY_POLICY_V1.kinds.test.megabytes,REMOTE_EXECUTION_ADMISSION_POLICY_V1.loadPerCoreCeilingPermille),cooldowns:this.cooldowns.active(placementKeyV1(view)).map(row=>({cause:row.cause,scope:row.scope,secondsLeft:Math.max(0,Math.ceil((row.untilMs-now)/1000)),streak:row.streak,peakMegabytes:row.peakMegabytes}))};
+  return {idle,claimable:idle&&placementHasHeadroomV1(view,entry,now),slots,width:placementWidthV1(view,entry,entry?.report.need?.learned?.["test-file"]??BUILD_HOST_CAPACITY_POLICY_V1.kinds.test.megabytes,REMOTE_EXECUTION_ADMISSION_POLICY_V1.loadPerCoreCeilingPermille),cooldowns:this.cooldowns.active(placementKeyV1(view)).map(row=>({cause:row.cause,scope:row.scope,secondsLeft:Math.max(0,Math.ceil((row.untilMs-now)/1000)),streak:row.streak,peakMegabytes:row.peakMegabytes}))};
  }
 
  /** 🔢️ The refusals answered per cause (of one worker, else of all), the rows of `refusals` in the fleet load; an empty list when none came. */

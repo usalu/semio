@@ -229,7 +229,7 @@ pub fn extension_invocation(pending: semio_framework_artifact_flow_flow::neural:
         extension_id:pending.extension_id,operator_id:pending.operator_id,node_hash:pending.node_hash,
         input_json:pending.input_json,dependency_json,
         operator_version:format!("registry:{};geometry:1;policy:1",semio_os_flow::flow_extension_registry_generation()),
-        outer_node_hash:None,preview_source:None,
+        outer_node_hash:None,
     };
     let request_json=origin.request_json_cold(resume);
     let semio_os_flow::FlowInvocationOrigin{extension_id,..}=origin;
@@ -264,7 +264,7 @@ fn run_window_tick(window_id: &str, window_kind_id: &str, host_snapshot: &semio_
     let (more, changed) = session.tick_cold_with_paint_change(&mut host, None, project);
     let pending_extension_evals = host.take_pending_extension_evals();
     semio_s_artifact_procedural_2d_model::close_host(host)?;
-    let extension_invocations: Vec<ExtensionInvocation> = pending_extension_evals.into_iter().map(|pending| {
+    let mut extension_invocations: Vec<ExtensionInvocation> = pending_extension_evals.into_iter().map(|pending| {
         let resume=session.has_evaluation_progress(pending.node_hash);
         let dependency=if resume{String::new()}else{semio_os_flow::flow_inference_dependency_json(host_snapshot,&pending.neuron_id)};
         extension_invocation(pending,resume,dependency,window_id,window_kind_id)
@@ -274,6 +274,9 @@ fn run_window_tick(window_id: &str, window_kind_id: &str, host_snapshot: &semio_
         session.note_window_extensions_in_flight(window_id, extension_invocations.len(), retained_grant)?;
     } else if more && !may_rearm(host_snapshot) {
         session.abandon_window_tick(window_id, retained_grant)?;
+    }
+    if !more && extension_invocations.is_empty() {
+        extension_invocations.extend(session.claim_request().map(|request| ExtensionInvocation::notify("", semio_plugin::kernel::extension_routing::EXTENSION_CLAIMS_CAPABILITY, request)));
     }
     Ok((extension_invocations, changed))
 }

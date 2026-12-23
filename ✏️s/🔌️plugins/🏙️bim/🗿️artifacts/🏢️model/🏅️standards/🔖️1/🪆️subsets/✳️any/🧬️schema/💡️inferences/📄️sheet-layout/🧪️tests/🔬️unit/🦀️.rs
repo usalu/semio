@@ -17,7 +17,7 @@ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::sn
 fn drawing(view: &str, bounds: (f64, f64, f64, f64)) -> ViewLinework {
     let stroke = PlanPolyline { id: "l-1".into(), element: "w-1".into(), kind: PlanKind::WallOutline, style: PlanStyle::Cut, closed: false, vertices: vec![PlanVertex { x: bounds.0, y: bounds.1, bulge: 0.0 }, PlanVertex { x: bounds.2, y: bounds.3, bulge: 0.0 }] };
     let lines = PlanLinework { storey: "st-ground".into(), cut_height: 1.2, cut_elevation: 1.2, regions: Vec::new(), polylines: vec![stroke], texts: Vec::new(), bounds: PlanBounds { min_x: bounds.0, min_y: bounds.1, max_x: bounds.2, max_y: bounds.3 } };
-    ViewLinework { view: view.into(), kind: ViewKind::Plan, scale: 100, detail: DetailLevel::Medium, lines }
+    ViewLinework { view: view.into(), kind: ViewKind::Plan, scale: 100, detail: DetailLevel::Medium, lines, rescaled: Vec::new() }
 }
 
 fn model() -> ModelSnapshot {

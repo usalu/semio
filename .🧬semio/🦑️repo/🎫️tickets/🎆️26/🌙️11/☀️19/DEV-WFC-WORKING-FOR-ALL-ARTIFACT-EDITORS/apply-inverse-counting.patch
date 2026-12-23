@@ -1,0 +1,25 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🛰️history-lane-commands-and-outbound/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🛰️history-lane-commands-and-outbound/🦀️.rs
+@@ -89,9 +89,9 @@
+ 
+         let forwards_fingerprint = identity.encode(|control|semio_framework_pack_json::to_json_string_controlled(&*forwards,control))?.into_bytes();
+-        let inverse_bytes = semio_framework_pack_json::to_json_string(&*inverse).len();
+-        let edit_bytes = forwards_fingerprint.len().saturating_add(inverse_bytes).saturating_add(forwards.len().saturating_mul(512));
+         let capacity = protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES as usize;
+-        if edit_bytes > capacity {
+-            return Err(VcsError::EditTooLarge { bytes: edit_bytes, capacity });
++        let framing = forwards_fingerprint.len().saturating_add(forwards.len().saturating_mul(512));
++        let inverse_value = semio_framework_pack_json::from_dsl_value(&inverse.to_value());
++        if capacity.checked_sub(framing).and_then(|room| semio_framework_pack_json::bounded_json_len(&inverse_value, room)).is_none() {
++            return Err(VcsError::EditTooLarge { bytes: capacity + 1, capacity });
+         }
+         store_log.edit_sequence += 1;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️published-reload/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️published-reload/🦀️.rs
+@@ -160,4 +160,6 @@
+     let Err(error) = test_support::dispatch_test_command(&mut store, replace_all(row["replacement"].as_str().expect("replacement"))).await else { panic!("an edit with an inverse of {bytes} bytes was accepted") };
+     assert_eq!(semio_framework_diagnostic::FaultFrom::fault_code(&error).0, row["refusalCode"].as_str().expect("code"), "{error}");
++    let limit = row["limit"].as_u64().expect("limit") as usize;
++    assert!(matches!(error, semio_os_vcs::VcsError::EditTooLarge { bytes, capacity } if capacity == limit && bytes == limit + 1), "the count stops just past the limit: {error}");
+     assert!(holds_initial(&store.snapshot_ref().text, bytes), "the refused edit changed the document");
+     assert_eq!((store.generation_now(), store.applied_edit_ids().len()), (generation, 0), "the refused edit recorded something");

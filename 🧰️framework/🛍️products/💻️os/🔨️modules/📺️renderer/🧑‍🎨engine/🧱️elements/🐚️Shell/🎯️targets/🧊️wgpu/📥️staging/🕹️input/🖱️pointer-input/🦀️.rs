@@ -259,6 +259,14 @@ impl ShellInputState {
         self.retained_scene_hits.values().any(|(_, published)| published == target) && semio_renderer_wgpu_ui_engine::retained_ui_engine::scene_pointer_target_is_live(target)
     }
 
+    /// 🔎️ The window whose presented body holds this point, unless a modal layer or an open panel covers it.
+    pub fn window_under_pointer(&self, x: f32, y: f32) -> Option<&str> {
+        if self.pointer_input_is_modal() || self.presented_input_geometry.panel_rects.iter().any(|rect| rect.contains(x, y)) {
+            return None;
+        }
+        self.presented_input_geometry.dock_window_plan.iter().rev().find(|(id, rect)| !id.is_empty() && rect.contains(x, y)).map(|(id, _)| id.as_str())
+    }
+
     /// 🪟️ A press anywhere inside a window's own box ACTIVATES that window — React's
     /// `🪟️Window/🟦️.tsx`'s `onPointerDownCapture={… onActivate?.()}`, a capture-phase handler on the
     /// whole window element, so it fires for the window's chrome AND for the scene canvas filling its
@@ -277,10 +285,10 @@ impl ShellInputState {
     /// ever fires), and the empty-id row the dock plans after a cap close names no window.
     /// [`Self::arm_window_activation_note`] turns the change into the history note on the next drain.
     pub fn activate_window_under_pointer(&mut self, x: f32, y: f32, theme: &Theme, windows: &mut WindowState, dock: &mut ShellDockState) -> bool {
-        if self.pointer_input_is_modal() || self.pointer_is_over_open_panel(x, y, theme) {
+        if self.pointer_is_over_open_panel(x, y, theme) {
             return false;
         }
-        let Some(window_id) = self.presented_input_geometry.dock_window_plan.iter().rev().find(|(id, rect)| !id.is_empty() && rect.contains(x, y)).map(|(id, _)| id.clone()) else {
+        let Some(window_id) = self.window_under_pointer(x, y).map(str::to_string) else {
             return false;
         };
         if windows.active_window_id.as_deref() == Some(window_id.as_str()) {

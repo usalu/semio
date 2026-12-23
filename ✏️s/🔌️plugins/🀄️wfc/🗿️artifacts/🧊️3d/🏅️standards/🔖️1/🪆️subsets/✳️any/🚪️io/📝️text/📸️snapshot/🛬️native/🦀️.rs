@@ -20,6 +20,7 @@ fn array(v:Option<&DslValue>)->Result<&[DslValue],ValueError>{match v{Some(DslVa
 fn table(record:&RecordValue,id:u16)->Result<&[FieldValue],ValueError>{match record.get(id){Some(FieldValue::List(items))=>Ok(items),None|Some(FieldValue::Absent)=>Ok(&[]),_=>Err(invalid("wfc3d native table shape differs"))}}
 fn admit_record(record:&RecordValue,c:&mut NativeDecodeControl<'_>,maximum:usize)->Result<(),ValueError>{
  c.scoped_stage(|c|{c.begin_stage(0)?;let mut rows=1usize;add(&mut rows,0,maximum)?;for id in[2,3,4,5]{add(&mut rows,table(record,id)?.len(),maximum)?;}
+ for slot in table(record,2)?{c.step()?;let FieldValue::Record(slot)=slot else{return Err(invalid("wfc3d native slot row differs"))};add(&mut rows,table(slot,8)?.len(),maximum)?;}
  for tile in table(record,4)?{c.step()?;let FieldValue::Record(tile)=tile else{return Err(invalid("wfc3d native tile row differs"))};add(&mut rows,1,maximum)?;
   let media=match tile.get(3){None|Some(FieldValue::Absent)|Some(FieldValue::Value(DslValue::Null))=>continue,Some(FieldValue::Value(v))=>v,_=>return Err(invalid("wfc3d native media field differs"))};
   match field(media,"kind",c)?{Some(DslValue::String(kind))if kind=="mesh"=>{add(&mut rows,array(field(media,"positions",c)?)?.len(),maximum)?;add(&mut rows,array(field(media,"indices",c)?)?.len(),maximum)?;if field(media,"color",c)?.is_some_and(|v|!matches!(v,DslValue::Null)){add(&mut rows,1,maximum)?;}},Some(DslValue::String(kind))if kind=="meshChild"=>{},_=>return Err(invalid("wfc3d native media kind differs"))}

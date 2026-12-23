@@ -1,0 +1,41 @@
+{
+  "sliceBytes": 4096,
+  "cases": [
+    {
+      "id": "a whole file in one step",
+      "length": 1048576,
+      "fuel": 4096,
+      "steps": 1
+    },
+    {
+      "id": "fuel bounds the slices of a step",
+      "length": 65536,
+      "fuel": 4,
+      "steps": 5
+    },
+    {
+      "id": "every finishing step costs one unit of fuel",
+      "length": 4096,
+      "fuel": 4,
+      "finishSteps": 10,
+      "steps": 3
+    },
+    {
+      "id": "a short last slice",
+      "length": 10000,
+      "fuel": 2,
+      "steps": 2
+    }
+  ],
+  "cancelled": {
+    "length": 65536,
+    "fuel": 4,
+    "consumed": 16384
+  },
+  "declarations": [
+    { "action": "importPlan", "extension": ".pdf", "mediaType": "application/octet-stream", "declared": true },
+    { "action": "importPlan", "extension": ".dwg", "mediaType": "application/octet-stream", "declared": false },
+    { "action": "importPlan", "extension": ".dxf", "mediaType": "text/plain", "declared": false },
+    { "action": "importIssues", "extension": ".dxf", "mediaType": "application/octet-stream", "declared": false }
+  ]
+}

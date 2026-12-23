@@ -30,6 +30,8 @@ impl FlowInstanceOperationOwner {
         let source=if let Some(source)=self.scene_cache.read(doc){FlowComposedRead::Projected(source)}else if doc.children.root.is_none(){FlowComposedRead::Local(doc.snapshot.read_source()?)}else{return Ok(None)};
         let session=self.eval_session.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original Flow render session is missing"))?;Ok(Some(body(&source,session)))
     }
+    /// 👀️ Borrows the retained session for demand quotes; a closing instance has none to offer.
+    pub fn session(&self)->Option<&FlowEvalSession>{self.eval_session.as_ref().filter(|_|!self.closing)}
     pub fn catalogue_ready(&self)->bool{!self.closing&&self.catalogue.ready()}
     pub fn retain_catalogue_infos(&self,registry:&flow::neural::SharedRegistry,generation:u64,output:&mut Option<flow::registry::FlowOperatorInfoMap>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{self.catalogue.retain_infos(registry,generation,output,cx)}
     pub fn advance_catalogue(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{self.catalogue.step(cx)}

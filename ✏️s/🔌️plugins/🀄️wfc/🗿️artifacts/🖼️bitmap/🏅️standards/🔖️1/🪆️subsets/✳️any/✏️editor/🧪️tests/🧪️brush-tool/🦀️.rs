@@ -309,7 +309,7 @@ fn a_mounted_keep_preview_authors_one_complete_pin_edit() {
     let completed = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app, "commit-fill-solve", Some(completion), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
     let completed = settle(&mut app, completed);
     assert!(edit_rows(&completed).is_empty(), "preview completion must not edit the document");
-    let pin = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app, "pin-preview", None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
+    let pin = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app, "keep-preview", None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
     let result = settle(&mut app, pin);
     let rows = edit_rows(&result);
     assert_eq!(rows.len(), 1, "one complete pinned solution is one history row: {rows:?}");

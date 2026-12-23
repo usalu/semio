@@ -2113,6 +2113,11 @@
           "description": "What the host capacity ledger of this machine would admit for one lent job at this moment (the largest request, in steps of 64 MB up to 8192, that its own lease decision accepts) and what limits it (`none` at the cap, else the reason of the first refused size). Optional: an older machine sends none and is judged by the physical need alone. Not derived from `freeMegabytes`: the ledger books reservations the physical memory does not show. The scheduler skips a machine whose ledger room is below the request; the worker's own check stays the last word.",
           "properties": {"roomMegabytes": {"type": "integer", "minimum": 0, "maximum": 8192}, "limit": {"type": "string", "minLength": 1, "maxLength": 32}}
         },
+        "learned": {
+          "type": "object", "additionalProperties": false,
+          "description": "The peak in megabytes this machine measured per gate class (the learned estimate its own lease books for a job that declares no need). Optional: a class never seen on the machine is absent, and the placement then takes the megabytes of the class.",
+          "properties": {"typecheck": {"type": "integer", "minimum": 1}, "test-file": {"type": "integer", "minimum": 1}, "cargo": {"type": "integer", "minimum": 1}}
+        },
         "background": {
           "type": "array",
           "maxItems": 64,

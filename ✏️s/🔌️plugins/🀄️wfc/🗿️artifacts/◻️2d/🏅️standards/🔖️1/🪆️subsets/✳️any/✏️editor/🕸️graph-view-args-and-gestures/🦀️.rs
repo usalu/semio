@@ -1,6 +1,7 @@
 //! 🕸️ Graph view, args and gestures: the graph view, the editor, the command argument readers, the graph gestures and node graph edit, the example document and the guards. See [`super`].
 
 use super::*;
+use crate::editor::wfc2d::collapse_view::{caption, Wfc2dCollapseView, Wfc2dSlotState};
 
 //#region 🔖️GraphView
 /// 🔭️ Canvas world units per DOMAIN unit on the slot graph. Slot coordinates are authored small (a
@@ -34,6 +35,40 @@ impl graph::SlotGraphView for Wfc2dGraphView<'_> {
         self.0.edges.iter().map(|edge| graph::GraphEdgeView { id: artifact_panel::edge_target_id(edge), from_slot_id: edge.from_slot_id.clone(), to_slot_id: edge.to_slot_id.clone(), relation: edge.relation.clone() }).collect()
     }
 }
+
+/// 📏️ Canvas units one caption character takes, and the shortest caption a node keeps.
+const CAPTION_UNITS_PER_CHARACTER: f64 = 7.0;
+const CAPTION_MIN_CHARACTERS: f64 = 8.0;
+
+/// 🌊️ What the graph shows over the authored slots: a caption no wider than its node, the state icon and status, the picked ids and the edges the wave passes.
+pub fn wfc2d_graph_overlay(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, selection: &[String], locale: semio_ui_locale::Locale) -> graph::GraphOverlay {
+    let contradiction = match locale {
+        semio_ui_locale::Locale::De => "Widerspruch: keine Kachel passt.",
+        _ => "Contradiction: no tile fits.",
+    };
+    let marks = document
+        .slots
+        .iter()
+        .zip(&view.slots)
+        .map(|(slot, state)| {
+            let room = (slot.width * WFC_2D_GRAPH_VIEW_SCALE / CAPTION_UNITS_PER_CHARACTER).floor().max(CAPTION_MIN_CHARACTERS) as usize;
+            let icon = match state.state {
+                Wfc2dSlotState::Contradiction => "triangle-alert",
+                Wfc2dSlotState::Pinned => "lock",
+                Wfc2dSlotState::Collapsed => "square-check",
+                Wfc2dSlotState::Open | Wfc2dSlotState::Restricted => "square-dashed",
+            };
+            let status = match state {
+                state if state.state == Wfc2dSlotState::Contradiction => graph::GraphNodeStatus::Contradiction(contradiction.into()),
+                state if state.active => graph::GraphNodeStatus::Active,
+                state if state.wave => graph::GraphNodeStatus::Wave,
+                _ => graph::GraphNodeStatus::Idle,
+            };
+            (slot.id.clone(), graph::GraphNodeMark { caption: caption(state, room), icon: Some(icon), status })
+        })
+        .collect();
+    graph::GraphOverlay { marks, selection: selection.to_vec(), highlighted: view.wave_edges.iter().map(|id| format!("edge:{id}")).collect() }
+}
 //#endregion 🔖️GraphView
 
 //#region 🔖️Editor
@@ -41,9 +76,14 @@ impl graph::SlotGraphView for Wfc2dGraphView<'_> {
 pub struct Wfc2dEditor;
 
 //#region 🔖️Args
+/// 🔑️ The value of `key`; an edited control that names `key` in `field` sends it as `value`.
 fn arg<'a>(args: Option<&'a semio_framework_value::DslValue>, key: &str) -> Option<&'a semio_framework_value::DslValue> {
     match args {
-        Some(semio_framework_value::DslValue::Object(entries)) => entries.iter().find(|(name, _)| name == key).map(|(_, value)| value),
+        Some(semio_framework_value::DslValue::Object(entries)) => {
+            let edited = entries.iter().any(|(name, value)| name == "field" && matches!(value, semio_framework_value::DslValue::String(field) if field == key));
+            let name = if edited { "value" } else { key };
+            entries.iter().find(|(found, _)| found == name).map(|(_, value)| value)
+        }
         _ => None,
     }
 }
@@ -203,6 +243,7 @@ pub fn wfc2d_node_graph_edit(document: &Wfc2dSnapshot, operations_json: &str) ->
             }
             NodeGraphEditRow::SetSlider { widget_id, .. } => return Err(refuse(format!("the wfc slot graph has no inline slider {widget_id:?}"))),
             NodeGraphEditRow::InsertPort { node_id, .. } => return Err(refuse(format!("wfc slot {node_id:?} has fixed ports"))),
+            NodeGraphEditRow::Author(row) => return Err(refuse(format!("the wfc slot graph has no operation {:?}", row.operation()))),
         }
     }
     Ok(gesture)
@@ -251,14 +292,6 @@ pub fn wfc2d_example_document(example_id: &str) -> Option<Wfc2dSnapshot> {
     }
 }
 
-/// 🗃️ The whole-document load the picker answers with. A `LoadDocument` effect is NOT an edit, so
-/// re-selecting the example the app already booted on leaves `canUndo` false instead of minting the
-/// phantom history entry a "replace every collection" mutation set would.
-pub(super) fn wfc2d_load_document_effect(document: &Wfc2dSnapshot) -> semio_framework::kernel::Effect {
-    let pack = <Wfc2dSnapshot as pack::snapshot::ArtifactPack>::encode_pack(document);
-    let spr = ::semio_framework_async::poll::resolve_ready(store::os_store::text_format::empty_document_spr("wfc", WFC_2D_DOCUMENT_SCHEMA));
-    semio_framework::kernel::Effect::LoadDocument { pack, spr }
-}
 //#endregion 🗃️Examples
 
 //#region 🛂️Guards

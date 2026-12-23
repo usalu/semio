@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 use crate::artifact::*;
+use crate::artifact_nodes::outputs;
+use crate::extensions::schema::{FlowExtensionDiagnostic, FlowExtensionSurface, FlowText, FlowTranslation, FlowTranslations};
 use crate::registry::*;
 
 // #region 🔖️Catalogue
@@ -197,7 +199,7 @@ pub fn flow_palette_catalogue_sections() -> Vec<CatalogueSection> {
 }
 
 pub fn static_catalogue_sections() -> Vec<CatalogueSection> {
-    vec![
+    let mut sections = vec![
         CatalogueSection {
             id: "inputs".into(),
             title: "Inputs".into(),
@@ -215,47 +217,7 @@ pub fn static_catalogue_sections() -> Vec<CatalogueSection> {
             groups: vec![],
             items: vec![
                 CatalogueItem { kind: "outputPreview".into(), neuron_kind: None, action: None, format: None, name: "Preview".into(), abbreviation: "Preview".into(), icon: "emoji:👁️".into(), summary: "Preview dictionary".into() },
-                CatalogueItem { kind: "outputAction".into(), neuron_kind: None, action: Some("log".into()), format: None, name: "Action".into(), abbreviation: "Action".into(), icon: "emoji:⚡️".into(), summary: "Side-effect action".into() },
-                CatalogueItem {
-                    kind: "outputExport".into(),
-                    neuron_kind: None,
-                    action: None,
-                    format: Some("svg".into()),
-                    name: "Export SVG".into(),
-                    abbreviation: "SVG".into(),
-                    icon: "emoji:📤️".into(),
-                    summary: "Export connected value as SVG".into(),
-                },
-                CatalogueItem {
-                    kind: "outputExport".into(),
-                    neuron_kind: None,
-                    action: None,
-                    format: Some("png".into()),
-                    name: "Export PNG".into(),
-                    abbreviation: "PNG".into(),
-                    icon: "emoji:📤️".into(),
-                    summary: "Export connected value as PNG".into(),
-                },
-                CatalogueItem {
-                    kind: "outputExport".into(),
-                    neuron_kind: None,
-                    action: None,
-                    format: Some("obj".into()),
-                    name: "Export OBJ".into(),
-                    abbreviation: "OBJ".into(),
-                    icon: "emoji:📤️".into(),
-                    summary: "Export connected value as OBJ".into(),
-                },
-                CatalogueItem {
-                    kind: "outputExport".into(),
-                    neuron_kind: None,
-                    action: None,
-                    format: Some("glb".into()),
-                    name: "Export GLB".into(),
-                    abbreviation: "GLB".into(),
-                    icon: "emoji:📤️".into(),
-                    summary: "Export connected value as GLB".into(),
-                },
+                CatalogueItem { kind: "outputAction".into(), neuron_kind: None, action: Some("evaluate".into()), format: None, name: "Action".into(), abbreviation: "Action".into(), icon: "emoji:⚡️".into(), summary: "Side-effect action".into() },
             ],
         },
         CatalogueSection {
@@ -271,12 +233,51 @@ pub fn static_catalogue_sections() -> Vec<CatalogueSection> {
                 },
             ],
         },
-    ]
+    ];
+    let exports = outputs::catalogue().formats.iter().map(|format| CatalogueItem {
+        kind: "outputExport".into(),
+        neuron_kind: None,
+        action: None,
+        format: Some(format.id.clone()),
+        name: format.label.en.clone(),
+        abbreviation: format.id.to_uppercase(),
+        icon: "emoji:📤️".into(),
+        summary: format.summary.en.clone(),
+    });
+    if let Some(section) = sections.iter_mut().find(|section| section.id == "outputs") {
+        section.items.extend(exports);
+    }
+    sections
 }
 
 /// 📚️ Serializes module-grouped operator catalogue sections for host catalogue seeding.
 pub fn flow_operator_catalogue_json() -> String {
     semio_framework_pack_json::to_json_string(&flow_catalogue_sections())
+}
+
+/// 🗣️ The words, in every language, of the palette rows, sections and operators that no installed extension declares. A palette
+/// row is keyed by its operator id, else `<kind>:<format>`, else its kind; a section by `section:<id>`.
+pub fn flow_builtin_translations() -> FlowTranslations {
+    let mut translations: FlowTranslations = semio_framework_pack_json::from_json_str(include_str!("🌐️translations/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the catalogue translations are well formed");
+    let text = |label: &crate::artifact_nodes::ports::Label| Some(FlowText { en: label.en.clone(), de: label.de.clone() });
+    translations.extend(outputs::catalogue().formats.iter().map(|format| (format!("outputExport:{}", format.id), FlowTranslation { name: text(&format.label), summary: text(&format.summary), ..Default::default() })));
+    translations
+}
+
+/// 🪟️ The installed extension surfaces after the one that carries [`flow_builtin_translations`], as every surface that names a
+/// node or a palette row reads them.
+pub fn flow_text_surfaces() -> std::sync::Arc<Vec<FlowExtensionSurface>> {
+    type Surfaces = std::sync::Arc<Vec<FlowExtensionSurface>>;
+    static BUILT: std::sync::Mutex<Option<(Surfaces, Surfaces)>> = std::sync::Mutex::new(None);
+    let installed = flow_extension_surfaces();
+    let mut built = BUILT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((_, surfaces)) = built.as_ref().filter(|(from, _)| std::sync::Arc::ptr_eq(from, &installed)) {
+        return surfaces.clone();
+    }
+    let builtin = FlowExtensionSurface { id: "flow".into(), name: "Flow".into(), translations: flow_builtin_translations(), ..Default::default() };
+    let surfaces: Surfaces = std::sync::Arc::new(std::iter::once(builtin).chain(installed.iter().cloned()).collect());
+    *built = Some((installed, surfaces.clone()));
+    surfaces
 }
 
 /// 🛍️ The APP-STATIC catalogue payload: every registered operator's wire record plus the palette
@@ -300,13 +301,19 @@ pub struct FlowAppCatalogue {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[value(default, skip_serializing_if = "Vec::is_empty")]
     pub sections: Vec<CatalogueSection>,
+    #[serde(skip)]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub extensions: Vec<FlowExtensionSurface>,
+    #[serde(skip)]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<FlowExtensionDiagnostic>,
 }
 
 /// 🛍️ Builds [`FlowAppCatalogue`] from the live extension registry — the whole registered operator set
 /// plus the drag-and-drop palette sections (extension sections merged with the static widget ones, the
 /// same list the side palette and the canvas spotlight read).
 pub fn flow_app_catalogue() -> FlowAppCatalogue {
-    FlowAppCatalogue { operators: flow_operator_catalogue_records(), sections: flow_palette_catalogue_sections() }
+    FlowAppCatalogue { operators: flow_operator_catalogue_records(), sections: flow_palette_catalogue_sections(), extensions: flow_text_surfaces().as_ref().clone(), diagnostics: flow_extension_diagnostics().as_ref().clone() }
 }
 
 /// 🛍️ [`flow_app_catalogue`] as the canonical JSON an `ArtifactApp::app_catalogue_json` override
@@ -400,6 +407,7 @@ fn node_graph_record_to_channel_spec(record: &semio_ui_declaration::ui::NodeGrap
         default: record.default_json.as_ref().and_then(|value| semio_framework_pack_json::from_json_str(value, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()),
         label: record.label.clone(),
         cardinality: neural::Cardinality::from_symbol(&record.cardinality).unwrap_or_default(),
+        accepts_errors: false,
     }
 }
 

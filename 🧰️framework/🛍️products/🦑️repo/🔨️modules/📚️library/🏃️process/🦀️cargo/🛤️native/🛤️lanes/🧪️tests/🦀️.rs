@@ -271,3 +271,20 @@ fn whole_lane_removal_keeps_unresolved_custody() {
         std::fs::remove_dir_all(root).unwrap();
     }
 }
+
+#[test]
+fn a_successful_build_releases_the_pins_older_than_the_previous_build() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🧪️tests/📌️lane-pins/🔣️.json")).unwrap();
+    for row in fixture["release"].as_array().unwrap() {
+        let root = scratch("release-pins");
+        let pins = root.join(super::layout("pins"));
+        std::fs::create_dir_all(&pins).unwrap();
+        let names = |list: &str| -> Vec<String> { row[list].as_array().unwrap().iter().map(|name| name.as_str().unwrap().to_owned()).collect() };
+        for name in names("files") { std::fs::write(pins.join(name), "").unwrap(); }
+        super::release_superseded_pins(&root, row["lane"].as_str().unwrap());
+        let mut kept: Vec<String> = std::fs::read_dir(&pins).unwrap().map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
+        kept.sort();
+        assert_eq!(kept, names("kept"), "{}", row["name"]);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+}

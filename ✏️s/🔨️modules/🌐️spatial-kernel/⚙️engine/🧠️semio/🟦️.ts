@@ -495,7 +495,7 @@ class SemioBrepEngine {
       const poles = poleList(params.points);
       if (poles.length < 2) return { diff: {} };
       const through = commandId === "curve.interpolateCurve";
-      const curve = nurbsCurveFromPoles(poles, through);
+      const curve = nurbsCurveFromPoles(poles, through, typeof params.degree === "number" ? params.degree : undefined);
       if (!curve) return { diff: {} };
       const vStart = createVertex(poles[0]!);
       const vEnd = createVertex(poles[poles.length - 1]!);

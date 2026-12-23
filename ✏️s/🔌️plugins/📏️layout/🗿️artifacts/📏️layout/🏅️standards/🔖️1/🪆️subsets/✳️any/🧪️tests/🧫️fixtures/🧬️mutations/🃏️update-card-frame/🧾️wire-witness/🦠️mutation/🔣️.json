@@ -1,0 +1,8 @@
+{
+  "UpdateCardFrame": {
+    "pageId": "page-1",
+    "frameId": "card-1",
+    "content": "{\"title\":\"Intro\"}",
+    "linkId": "link-1"
+  }
+}

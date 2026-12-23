@@ -25,8 +25,8 @@ pub fn widget_node_size(widget: &Widget, synapses: &[SynapseSpec], kind_infos: &
             let (normalized_name, _) = semio_os_infinite_directed_presentation::normalize_node_display(&display_name, &abbreviation);
             (dag::computation_node_width(&normalized_name, &inputs, &outputs), dag::computation_node_height(inputs.len(), outputs.len(), variadic_inputs, variadic_outputs))
         }
-        Widget::Cluster { id, name, tree, .. } => {
-            let (inputs, outputs) = cluster_io_layout(id, name, tree, synapses);
+        Widget::Cluster { id, name, tree, params, .. } => {
+            let (inputs, outputs) = cluster_io_layout(id, name, tree, params, synapses);
             let (display_name, abbreviation, _) = widget_display_meta(widget, kind_infos);
             let (normalized_name, _) = semio_os_infinite_directed_presentation::normalize_node_display(&display_name, &abbreviation);
             (dag::computation_node_width(&normalized_name, &inputs, &outputs), dag::computation_node_height(inputs.len(), outputs.len(), false, false))

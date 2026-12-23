@@ -1,0 +1,18 @@
+{
+  "idArguments": ["ids", "id", "parent", "storey", "storeys", "family", "component", "target", "source", "first", "second", "set", "issue", "template", "system", "sheet"],
+  "declared": [
+    { "action": "flipWalls", "arg": "ids", "kinds": ["wall"] },
+    { "action": "copyToStoreys", "arg": "storeys", "kinds": ["storey"] },
+    { "action": "applyTemplate", "arg": "template", "kinds": ["property-template"] },
+    { "action": "setClassification", "arg": "system", "kinds": ["classification-system"] },
+    { "action": "viewClash", "arg": "first", "kinds": ["element"] },
+    { "action": "exportSheets", "arg": "sheet", "kinds": ["sheet"] },
+    { "action": "attachWalls", "arg": "target", "kinds": ["roof", "slab", "ceiling"] }
+  ],
+  "options": [
+    { "kinds": ["storey"], "language": "en", "has": ["st-ground", "st-first"], "lacks": ["w-south"] },
+    { "kinds": ["wall"], "language": "de", "has": ["w-south"], "lacks": ["st-ground"] },
+    { "kinds": ["type"], "language": "en", "has": ["wt-300"], "lacks": ["w-south", "st-ground"] },
+    { "kinds": ["element"], "language": "en", "has": ["w-south", "st-ground"], "lacks": ["wt-300"] }
+  ]
+}

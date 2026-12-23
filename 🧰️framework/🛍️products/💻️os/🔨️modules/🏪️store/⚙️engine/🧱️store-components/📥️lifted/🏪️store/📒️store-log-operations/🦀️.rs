@@ -595,9 +595,11 @@ where
 
     /// 🚫️async: E1 pure field comparison, consumed only through `is_some_and`/`Iterator::all`
     /// sync closures — see R9. The origin `document_id` is replica-local naming (each replica re-derives its
-    /// established envelopes under its own id), so operation identity is the mutation id, schema and payload.
+    /// established envelopes under its own id), so operation identity is the mutation id, schema and payload — and the
+    /// mutation id alone for a requested transaction (`TransactionRef::requested_edit_id`), whose request names the change.
     pub fn same_operation_identity_and_payload(left: &semio_os_spr::MutationEnvelope, right: &semio_os_spr::MutationEnvelope) -> bool {
-        left.mutation_id == right.mutation_id && left.diff.schema == right.diff.schema && left.diff.payload == right.diff.payload
+        let requested = left.transaction == right.transaction && left.transaction.as_ref().and_then(|transaction| transaction.requested_edit_id()).is_some();
+        left.mutation_id == right.mutation_id && (requested || left.diff.schema == right.diff.schema && left.diff.payload == right.diff.payload)
     }
 
     fn take_candidate_envelope(&mut self) -> ArtifactEnvelope<P, Mutation> {

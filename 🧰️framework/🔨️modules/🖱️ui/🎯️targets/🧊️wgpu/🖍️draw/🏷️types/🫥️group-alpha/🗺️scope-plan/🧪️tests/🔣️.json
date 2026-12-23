@@ -1,0 +1,30 @@
+{
+  "step": 64,
+  "frames": [
+    { "region": [10, 20, 100, 50], "dpr": 1, "snapped": true, "origin": [10, 20], "size": [100, 50] },
+    { "region": [10.25, -4, 100, 50], "dpr": 2, "snapped": true, "origin": [20, -8], "size": [201, 100] },
+    { "region": [10.25, -4, 100, 50], "dpr": 2, "snapped": false, "origin": [20.5, -8], "size": [200, 100] },
+    { "region": [0, 0, 0, 0], "dpr": 1, "snapped": true, "origin": [0, 0], "size": [1, 1] }
+  ],
+  "filterFactors": [
+    { "sigma": 0, "interactive": false, "factor": 1 },
+    { "sigma": 8, "interactive": false, "factor": 1 },
+    { "sigma": 20, "interactive": false, "factor": 4 },
+    { "sigma": 20, "interactive": true, "factor": 8 },
+    { "sigma": 2.5, "interactive": true, "factor": 2 },
+    { "sigma": 1, "interactive": true, "factor": 1 }
+  ],
+  "pictures": [
+    { "name": "a pan keeps the picture", "remembered": 5, "wanted": 5, "settling": false, "use": "reuse" },
+    { "name": "a zoom in progress stretches it", "remembered": 5, "wanted": 6, "settling": true, "use": "stretch" },
+    { "name": "a settled zoom filters once", "remembered": 5, "wanted": 6, "settling": false, "use": "filter" },
+    { "name": "new content filters even while zooming", "remembered": null, "wanted": 6, "settling": true, "use": "filter" }
+  ],
+  "admissions": [
+    { "name": "a small scope renders at full resolution", "budget": 1048576, "maxSide": 4096, "full": [100, 50], "backdrop": [100, 50], "effect": false, "scale": 1, "texture": [128, 64] },
+    { "name": "an effect scope reserves its filter textures", "budget": 1048576, "maxSide": 4096, "full": [256, 256], "backdrop": [64, 64], "effect": true, "scale": 0.5, "texture": [128, 128] },
+    { "name": "a scope above the budget halves its resolution", "budget": 1048576, "maxSide": 4096, "full": [1024, 1024], "backdrop": [64, 64], "effect": false, "scale": 0.25, "texture": [256, 256] },
+    { "name": "a scope above the texture limit halves its resolution", "budget": 268435456, "maxSide": 2048, "full": [5000, 100], "backdrop": [64, 64], "effect": false, "scale": 0.25, "texture": [1280, 64] },
+    { "name": "a backdrop copy above the budget admits nothing", "budget": 4096, "maxSide": 4096, "full": [64, 64], "backdrop": [1024, 1024], "effect": false, "scale": null, "texture": null }
+  ]
+}

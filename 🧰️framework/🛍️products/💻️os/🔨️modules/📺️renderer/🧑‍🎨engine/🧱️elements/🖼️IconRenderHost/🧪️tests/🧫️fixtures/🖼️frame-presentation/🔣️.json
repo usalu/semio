@@ -12,6 +12,7 @@
       ],
       "shape": "rectangle",
       "footer": null,
+      "direction": "ltr",
       "expected": {
         "frame": [
           0,
@@ -20,25 +21,35 @@
           200
         ],
         "content": [
-          2,
-          52,
-          396,
-          196
+          1,
+          51,
+          398,
+          198
         ],
         "footer": null,
         "radius": "0px",
-        "border": 2,
+        "border": 1,
         "badge": {
           "bounds": [
-            283.390625,
-            229,
-            110.609375,
-            15
+            355.33,
+            233.6,
+            43.67,
+            15.4
           ],
-          "fontSize": 10,
-          "lineHeight": 15,
-          "paddingX": 4,
+          "fontSize": 9.6,
+          "lineHeight": 14.4,
+          "paddingX": 3.2,
           "paddingY": 0,
+          "paddingBottom": 0,
+          "border": [
+            1,
+            0,
+            0,
+            1
+          ],
+          "level": "window",
+          "textWidth": 36.29,
+          "truncated": false,
           "fontFamily": "Share Tech Mono",
           "probes": [
             {
@@ -71,7 +82,7 @@
             }
           ],
           "lines": [
-            "256×128 · rectangle"
+            "256×128"
           ]
         },
         "contentProbes": [
@@ -123,6 +134,7 @@
       ],
       "shape": "ellipse",
       "footer": null,
+      "direction": "ltr",
       "expected": {
         "frame": [
           125,
@@ -131,58 +143,82 @@
           300
         ],
         "content": [
-          127,
-          2,
-          146,
-          296
+          126,
+          1,
+          148,
+          298
         ],
         "footer": null,
         "radius": "50%",
-        "border": 2,
+        "border": 1,
         "badge": {
           "bounds": [
-            169.1875,
-            279,
-            99.8125,
-            15
+            126,
+            280.4,
+            148,
+            18.6
           ],
-          "fontSize": 10,
-          "lineHeight": 15,
-          "paddingX": 4,
+          "fontSize": 9.6,
+          "lineHeight": 14.4,
+          "paddingX": 3.2,
           "paddingY": 0,
+          "paddingBottom": 3.2,
+          "border": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "level": "window",
+          "textWidth": 36.29,
+          "truncated": false,
           "fontFamily": "Share Tech Mono",
           "probes": [
             {
               "relative": [
-                0.05,
-                0.1
+                0.5,
+                0.2
               ],
               "visible": true
             },
             {
               "relative": [
-                0.95,
-                0.1
+                0.35,
+                0.2
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.15,
+                0.2
               ],
               "visible": false
             },
             {
               "relative": [
-                0.05,
-                0.9
+                0.85,
+                0.2
               ],
               "visible": false
             },
             {
               "relative": [
-                0.95,
-                0.9
+                0.5,
+                0.8
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.15,
+                0.8
               ],
               "visible": false
             }
           ],
           "lines": [
-            "128×256 · ellipse"
+            "128×256"
           ]
         },
         "contentProbes": [
@@ -234,6 +270,7 @@
       ],
       "shape": "ellipse",
       "footer": "Sample · 256×128 · PNG",
+      "direction": "ltr",
       "expected": {
         "frame": [
           0,
@@ -242,10 +279,10 @@
           200
         ],
         "content": [
-          2,
-          40,
-          396,
-          196
+          1,
+          39,
+          398,
+          198
         ],
         "footer": [
           0,
@@ -254,51 +291,75 @@
           24
         ],
         "radius": "50%",
-        "border": 2,
+        "border": 1,
         "badge": {
           "bounds": [
-            294.1875,
-            217,
-            99.8125,
-            15
+            1,
+            218.4,
+            398,
+            18.6
           ],
-          "fontSize": 10,
-          "lineHeight": 15,
-          "paddingX": 4,
+          "fontSize": 9.6,
+          "lineHeight": 14.4,
+          "paddingX": 3.2,
           "paddingY": 0,
+          "paddingBottom": 3.2,
+          "border": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "level": "window",
+          "textWidth": 36.29,
+          "truncated": false,
           "fontFamily": "Share Tech Mono",
           "probes": [
             {
               "relative": [
-                0.05,
-                0.1
+                0.5,
+                0.2
               ],
               "visible": true
             },
             {
               "relative": [
-                0.95,
-                0.1
+                0.35,
+                0.2
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.15,
+                0.2
               ],
               "visible": false
             },
             {
               "relative": [
-                0.05,
-                0.9
+                0.85,
+                0.2
               ],
               "visible": false
             },
             {
               "relative": [
-                0.95,
-                0.9
+                0.5,
+                0.8
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.15,
+                0.8
               ],
               "visible": false
             }
           ],
           "lines": [
-            "256×128 · ellipse"
+            "256×128"
           ]
         },
         "contentProbes": [
@@ -350,6 +411,7 @@
       ],
       "shape": "rectangle",
       "footer": null,
+      "direction": "ltr",
       "expected": {
         "frame": [
           0,
@@ -358,25 +420,35 @@
           120
         ],
         "content": [
-          2,
-          32,
-          236,
-          116
+          1,
+          31,
+          238,
+          118
         ],
         "footer": null,
         "radius": "0px",
-        "border": 2,
+        "border": 1,
         "badge": {
           "bounds": [
-            107.1875,
-            129,
-            126.8125,
-            15
+            179.76,
+            133.6,
+            59.24,
+            15.4
           ],
-          "fontSize": 10,
-          "lineHeight": 15,
-          "paddingX": 4,
+          "fontSize": 9.6,
+          "lineHeight": 14.4,
+          "paddingX": 3.2,
           "paddingY": 0,
+          "paddingBottom": 0,
+          "border": [
+            1,
+            0,
+            0,
+            1
+          ],
+          "level": "window",
+          "textWidth": 51.84,
+          "truncated": false,
           "fontFamily": "Share Tech Mono",
           "probes": [
             {
@@ -409,7 +481,7 @@
             }
           ],
           "lines": [
-            "16384×8192 · rectangle"
+            "16384×8192"
           ]
         },
         "contentProbes": [
@@ -461,6 +533,7 @@
       ],
       "shape": "rectangle",
       "footer": null,
+      "direction": "ltr",
       "expected": {
         "frame": [
           181.25,
@@ -469,25 +542,35 @@
           300
         ],
         "content": [
-          183.25,
-          2,
-          33.5,
-          296
+          182.25,
+          1,
+          35.5,
+          298
         ],
         "footer": null,
         "radius": "0px",
-        "border": 2,
+        "border": 1,
         "badge": {
           "bounds": [
-            156.15625,
-            264,
-            56.59375,
-            30
+            182.25,
+            283.6,
+            35.5,
+            15.4
           ],
-          "fontSize": 10,
-          "lineHeight": 15,
-          "paddingX": 4,
+          "fontSize": 9.6,
+          "lineHeight": 14.4,
+          "paddingX": 3.2,
           "paddingY": 0,
+          "paddingBottom": 0,
+          "border": [
+            1,
+            0,
+            0,
+            1
+          ],
+          "level": "window",
+          "textWidth": 28.1,
+          "truncated": true,
           "fontFamily": "Share Tech Mono",
           "probes": [
             {
@@ -495,7 +578,7 @@
                 0.05,
                 0.1
               ],
-              "visible": false
+              "visible": true
             },
             {
               "relative": [
@@ -509,7 +592,7 @@
                 0.05,
                 0.9
               ],
-              "visible": false
+              "visible": true
             },
             {
               "relative": [
@@ -520,8 +603,523 @@
             }
           ],
           "lines": [
-            "32×256 ·",
-            "rectangle"
+            "32×256"
+          ]
+        },
+        "contentProbes": [
+          {
+            "relative": [
+              0.05,
+              0.05
+            ],
+            "visible": true
+          },
+          {
+            "relative": [
+              0.95,
+              0.05
+            ],
+            "visible": true
+          },
+          {
+            "relative": [
+              0.5,
+              0.5
+            ],
+            "visible": true
+          },
+          {
+            "relative": [
+              0.05,
+              0.95
+            ],
+            "visible": true
+          },
+          {
+            "relative": [
+              0.95,
+              0.95
+            ],
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrow-ellipse",
+      "width": 32,
+      "height": 256,
+      "container": [
+        400,
+        300
+      ],
+      "shape": "ellipse",
+      "footer": null,
+      "direction": "ltr",
+      "expected": {
+        "frame": [
+          181.25,
+          0,
+          37.5,
+          300
+        ],
+        "content": [
+          182.25,
+          1,
+          35.5,
+          298
+        ],
+        "footer": null,
+        "radius": "50%",
+        "border": 1,
+        "badge": {
+          "bounds": [
+            182.25,
+            280.4,
+            35.5,
+            18.6
+          ],
+          "fontSize": 9.6,
+          "lineHeight": 14.4,
+          "paddingX": 3.2,
+          "paddingY": 0,
+          "paddingBottom": 3.2,
+          "border": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "level": "window",
+          "textWidth": 17.46,
+          "truncated": true,
+          "fontFamily": "Share Tech Mono",
+          "probes": [
+            {
+              "relative": [
+                0.5,
+                0.2
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.35,
+                0.2
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.15,
+                0.2
+              ],
+              "visible": false
+            },
+            {
+              "relative": [
+                0.85,
+                0.2
+              ],
+              "visible": false
+            },
+            {
+              "relative": [
+                0.5,
+                0.8
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.15,
+                0.8
+              ],
+              "visible": false
+            }
+          ],
+          "lines": [
+            "32×256"
+          ]
+        },
+        "contentProbes": [
+          {
+            "relative": [
+              0.05,
+              0.05
+            ],
+            "visible": false
+          },
+          {
+            "relative": [
+              0.95,
+              0.05
+            ],
+            "visible": false
+          },
+          {
+            "relative": [
+              0.5,
+              0.5
+            ],
+            "visible": true
+          },
+          {
+            "relative": [
+              0.05,
+              0.95
+            ],
+            "visible": false
+          },
+          {
+            "relative": [
+              0.95,
+              0.95
+            ],
+            "visible": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "landscape-rtl",
+      "width": 256,
+      "height": 128,
+      "container": [
+        400,
+        300
+      ],
+      "shape": "rectangle",
+      "footer": null,
+      "direction": "rtl",
+      "expected": {
+        "frame": [
+          0,
+          50,
+          400,
+          200
+        ],
+        "content": [
+          1,
+          51,
+          398,
+          198
+        ],
+        "footer": null,
+        "radius": "0px",
+        "border": 1,
+        "badge": {
+          "bounds": [
+            1,
+            233.6,
+            43.67,
+            15.4
+          ],
+          "fontSize": 9.6,
+          "lineHeight": 14.4,
+          "paddingX": 3.2,
+          "paddingY": 0,
+          "paddingBottom": 0,
+          "border": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "level": "window",
+          "textWidth": 36.29,
+          "truncated": false,
+          "fontFamily": "Share Tech Mono",
+          "probes": [
+            {
+              "relative": [
+                0.05,
+                0.1
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.95,
+                0.1
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.05,
+                0.9
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.95,
+                0.9
+              ],
+              "visible": true
+            }
+          ],
+          "lines": [
+            "256×128"
+          ]
+        },
+        "contentProbes": [
+          {
+            "relative": [
+              0.05,
+              0.05
+            ],
+            "visible": true
+          },
+          {
+            "relative": [
+              0.95,
+              0.05
+            ],
+            "visible": true
+          },
+          {
+            "relative": [
+              0.5,
+              0.5
+            ],
+            "visible": true
+          },
+          {
+            "relative": [
+              0.05,
+              0.95
+            ],
+            "visible": true
+          },
+          {
+            "relative": [
+              0.95,
+              0.95
+            ],
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "portrait-rtl",
+      "width": 128,
+      "height": 256,
+      "container": [
+        400,
+        300
+      ],
+      "shape": "ellipse",
+      "footer": null,
+      "direction": "rtl",
+      "expected": {
+        "frame": [
+          125,
+          0,
+          150,
+          300
+        ],
+        "content": [
+          126,
+          1,
+          148,
+          298
+        ],
+        "footer": null,
+        "radius": "50%",
+        "border": 1,
+        "badge": {
+          "bounds": [
+            126,
+            280.4,
+            148,
+            18.6
+          ],
+          "fontSize": 9.6,
+          "lineHeight": 14.4,
+          "paddingX": 3.2,
+          "paddingY": 0,
+          "paddingBottom": 3.2,
+          "border": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "level": "window",
+          "textWidth": 36.29,
+          "truncated": false,
+          "fontFamily": "Share Tech Mono",
+          "probes": [
+            {
+              "relative": [
+                0.5,
+                0.2
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.35,
+                0.2
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.15,
+                0.2
+              ],
+              "visible": false
+            },
+            {
+              "relative": [
+                0.85,
+                0.2
+              ],
+              "visible": false
+            },
+            {
+              "relative": [
+                0.5,
+                0.8
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.15,
+                0.8
+              ],
+              "visible": false
+            }
+          ],
+          "lines": [
+            "128×256"
+          ]
+        },
+        "contentProbes": [
+          {
+            "relative": [
+              0.05,
+              0.05
+            ],
+            "visible": false
+          },
+          {
+            "relative": [
+              0.95,
+              0.05
+            ],
+            "visible": false
+          },
+          {
+            "relative": [
+              0.5,
+              0.5
+            ],
+            "visible": true
+          },
+          {
+            "relative": [
+              0.05,
+              0.95
+            ],
+            "visible": false
+          },
+          {
+            "relative": [
+              0.95,
+              0.95
+            ],
+            "visible": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrow-portrait-rtl",
+      "width": 32,
+      "height": 256,
+      "container": [
+        400,
+        300
+      ],
+      "shape": "rectangle",
+      "footer": null,
+      "direction": "rtl",
+      "expected": {
+        "frame": [
+          181.25,
+          0,
+          37.5,
+          300
+        ],
+        "content": [
+          182.25,
+          1,
+          35.5,
+          298
+        ],
+        "footer": null,
+        "radius": "0px",
+        "border": 1,
+        "badge": {
+          "bounds": [
+            182.25,
+            283.6,
+            35.5,
+            15.4
+          ],
+          "fontSize": 9.6,
+          "lineHeight": 14.4,
+          "paddingX": 3.2,
+          "paddingY": 0,
+          "paddingBottom": 0,
+          "border": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "level": "window",
+          "textWidth": 28.1,
+          "truncated": true,
+          "fontFamily": "Share Tech Mono",
+          "probes": [
+            {
+              "relative": [
+                0.05,
+                0.1
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.95,
+                0.1
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.05,
+                0.9
+              ],
+              "visible": true
+            },
+            {
+              "relative": [
+                0.95,
+                0.9
+              ],
+              "visible": true
+            }
+          ],
+          "lines": [
+            "32×256"
           ]
         },
         "contentProbes": [

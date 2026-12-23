@@ -27,3 +27,11 @@ test("a control requested before the admission wait expires only after its own t
   expect(()=>control.remainingMilliseconds()).toThrow("Original resource loan deadline exhausted");
  });
 });
+
+test("an expired loan names the window that ran out and how long it was held",async()=>{
+ await api.withScriptProcessEnvelope(api.createScriptProcessEnvelope({version:1,owner:"fixture:expiry",maximumElapsedMilliseconds:0},{fixture:"expiry"},Date.now()),async original=>{
+  const control=api.createRequestedIssuedResourceControlV1(api.createIssuedResourceControlV1(original,"fixture:expiry",0),50);
+  await sleep(120);
+  expect(()=>control.remainingMilliseconds()).toThrow(/Original resource loan deadline exhausted \(window 50 ms of fixture:expiry held \d+ ms\)/u);
+ });
+});

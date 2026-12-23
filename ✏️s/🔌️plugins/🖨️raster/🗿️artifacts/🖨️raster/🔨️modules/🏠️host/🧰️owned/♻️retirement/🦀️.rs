@@ -125,6 +125,8 @@ pub enum RasterDisplaced {
     ValueEntry((String, semio_framework_value::DslValue)),
     Value(semio_framework_value::DslValue),
     Mutations(Vec<RasterMutation>),
+    Guides(Vec<semio_s_artifact_raster_raster_model::RasterGuide>),
+    PixelSource((Option<String>, Option<semio_s_artifact_raster_raster_model::RasterLayerContent>)),
 }
 
 /// ⛽️ Quotes the selected boxed retirement action or a single pending custody move.

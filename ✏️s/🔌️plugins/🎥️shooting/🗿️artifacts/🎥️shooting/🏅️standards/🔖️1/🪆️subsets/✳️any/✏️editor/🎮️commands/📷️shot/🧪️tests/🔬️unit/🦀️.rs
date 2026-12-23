@@ -71,12 +71,13 @@ async fn inspector_edits_reach_the_exported_drawing_and_camera() {
     let semio_plugin::Effect::IconRenderExport { items } = &result.requested_effects[0] else { panic!("SVG export effect") };
     let request: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&items[0].request)).expect("independent export request oracle");
     assert_eq!(request["fit"]["enabled"], false);
+    let edited = items[0].filename.clone();
     let all = dispatch(&mut app, ShootingCommand::ExportAllShots(crate::editor::shooting::commands::export::export_all_shots::ExportAllShots {})).await;
     let semio_plugin::Effect::IconRenderExport { items } = &all.requested_effects[0] else { panic!("all-shot SVG and PNG export effect") };
     assert!(items.len() > 1);
     for item in items {
         let request: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&item.request)).expect("sibling export request");
-        assert_eq!(request["fit"]["enabled"], item.filename != format!("{shot_id}.svg"), "fit for {}", item.filename);
+        assert_eq!(request["fit"]["enabled"], item.filename != edited, "fit for {}", item.filename);
     }
     for (field, key) in [("position", "expectedPosition"), ("target", "expectedTarget"), ("up", "expectedUp")] {
         for (actual, expected) in request["camera"][field].as_array().expect("coordinates").iter().zip(fixture[key].as_array().expect("expected coordinates")) {
@@ -122,5 +123,116 @@ async fn editing_an_uncaptured_shot_keeps_the_camera_with_that_shot() {
         if original.id != target_id {
             assert_eq!(actual, original);
         }
+    }
+}
+
+/// 🎬️ The language-neutral cases of the shot list, sheet and style commands.
+fn shot_cases() -> serde_json::Value {
+    serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🧫️shot-commands/🔣️.json")).expect("neutral shot command cases")
+}
+
+fn texts(value: &serde_json::Value) -> Vec<String> {
+    value.as_array().expect("list").iter().map(|item| item.as_str().expect("text").to_owned()).collect()
+}
+
+#[semio_framework_async_macros::async_test]
+async fn shot_list_commands_match_the_neutral_cases() {
+    let cases = shot_cases();
+    for group in ["delete", "move", "duplicate"] {
+        for case in cases[group].as_array().expect("cases") {
+            let mut app = shooting_app().await;
+            dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into() })).await;
+            let ids: Vec<String> = app.snapshot().expect("snapshot").shots.iter().map(|shot| shot.id.clone()).collect();
+            let names = texts(&cases["shots"]);
+            assert_eq!(ids.len(), names.len());
+            let id = |name: &str| ids[names.iter().position(|entry| entry == name).expect("named shot")].clone();
+            let shot_ids: Vec<String> = texts(&case["shotIds"]).iter().map(|name| id(name)).collect();
+            if let Some(active) = case["active"].as_str() {
+                dispatch(&mut app, ShootingCommand::SetActiveShot(set_active_shot::SetActiveShot { shot_id: Some(id(active)) })).await;
+            }
+            let command = match group {
+                "delete" => ShootingCommand::DeleteShots(delete_shots::DeleteShots { shot_ids }),
+                "move" => ShootingCommand::MoveShots(move_shots::MoveShots { shot_ids, direction: case["direction"].as_str().expect("direction").to_owned() }),
+                _ => ShootingCommand::DuplicateShots(duplicate_shots::DuplicateShots { shot_ids }),
+            };
+            dispatch(&mut app, command).await;
+            let snapshot = app.snapshot().expect("snapshot");
+            let labels: Vec<String> = {
+                let original = shooting_app().await.snapshot().expect("snapshot").shots.iter().map(|shot| shot.label.clone()).collect::<Vec<_>>();
+                original.into_iter().chain(["Shot 3".to_owned()]).collect()
+            };
+            let name = |shot: &ShootingShot| match ids.iter().position(|entry| entry == &shot.id) {
+                Some(index) => names[index].clone(),
+                None => names[labels.iter().position(|label| shot.label == format!("{label} (2)")).expect("copy of a known shot")].clone() + "2",
+            };
+            let order: Vec<String> = snapshot.shots.iter().map(name).collect();
+            assert_eq!(order, texts(&case["order"]), "{}", case["name"]);
+            if let Some(active) = case["expectActive"].as_str() {
+                assert_eq!(snapshot.active_shot_id, if active.is_empty() { String::new() } else { id(active) }, "{}", case["name"]);
+            }
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn sheet_fields_and_new_shots_match_the_neutral_cases() {
+    let cases = shot_cases();
+    let rows = cases["sheet"]["cases"].as_array().expect("cases");
+    for case in rows {
+        let mut app = shooting_app().await;
+        dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into() })).await;
+        let shot = crate::active_shot(&app.snapshot().expect("snapshot")).expect("new shot").clone();
+        let expected = &cases["newShot"];
+        assert_eq!((u64::from(shot.width), u64::from(shot.height)), (expected["width"].as_u64().unwrap(), expected["height"].as_u64().unwrap()));
+        assert_eq!((shot.format.as_str(), shot.auto_fit), (expected["format"].as_str().unwrap(), expected["autoFit"].as_bool()));
+        assert_eq!((shot.drawing.clone(), shot.resolution, shot.scale), (None, None, None));
+        dispatch(&mut app, ShootingCommand::PatchShots(patch_shots::PatchShots { shot_ids: vec![shot.id.clone()], field: case["field"].as_str().unwrap().into(), value: case["value"].as_str().unwrap().into() })).await;
+        let edited = app.snapshot().expect("snapshot").shots.into_iter().find(|entry| entry.id == shot.id).expect("edited shot");
+        assert_eq!((u64::from(edited.width), u64::from(edited.height)), (case["width"].as_u64().unwrap(), case["height"].as_u64().unwrap()), "{}", case["name"]);
+        assert_eq!((edited.resolution, edited.scale), (case["resolution"].as_f64(), case["scale"].as_f64()), "{}", case["name"]);
+    }
+    let shot = ShootingShot { id: "s".into(), label: "S".into(), width: 1200, height: 900, format: "svg".into(), shape: "rectangle".into(), background: None, drawing: None, camera_id: None, auto_fit: None, resolution: None, scale: None, section: None };
+    for case in cases["sheet"]["refused"].as_array().expect("refused") {
+        let outcome = sheet_mutations(&shot, case["field"].as_str().unwrap(), case["value"].as_str().unwrap()).expect("sheet field");
+        assert!(outcome.is_err(), "{case}");
+    }
+}
+
+#[test]
+fn style_presets_match_the_neutral_cases() {
+    let cases = shot_cases();
+    let rows = cases["styles"].as_array().expect("styles");
+    assert_eq!(rows.iter().map(|row| row["preset"].as_str().unwrap()).collect::<Vec<_>>(), STYLE_PRESETS);
+    for row in rows {
+        let drawing = style_preset(row["preset"].as_str().unwrap()).expect("preset").apply(None).expect("drawing");
+        let actual: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&drawing)).expect("independent drawing oracle");
+        for (key, expected) in row["sets"].as_object().expect("sets") {
+            assert_eq!(actual[key].as_f64(), expected.as_f64(), "{key}");
+            if expected.as_f64().is_none() {
+                assert_eq!(&actual[key], expected, "{key}");
+            }
+        }
+    }
+    assert!(style_preset("custom").is_none());
+}
+
+#[test]
+fn section_presets_place_the_plane_in_the_world_box_of_the_model() {
+    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🎮️commands/📷️shot/🧪️tests/🧫️fixtures/🔪️section-presets.json")).expect("section presets");
+    assert_eq!(fixture["planHeight"].as_f64(), Some(SECTION_PLAN_HEIGHT));
+    let numbers = |value: &serde_json::Value| value.as_array().expect("numbers").iter().map(|number| number.as_f64().expect("number")).collect::<Vec<_>>();
+    let close = |actual: &[f64], expected: &serde_json::Value, name: &str| {
+        for (index, (actual, expected)) in actual.iter().zip(numbers(expected)).enumerate() {
+            assert!((actual - expected).abs() < 1e-9, "{name} at {index}: {actual} != {expected}");
+        }
+    };
+    for case in fixture["cases"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("name");
+        let asset: crate::ShootingAsset = semio_framework_pack_json::from_json_str(&case["asset"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("asset");
+        let world = asset_world_bounds(numbers(&case["local"]).try_into().expect("box"), &asset);
+        close(&world, &case["world"], name);
+        let (origin, normal) = section_preset(case["preset"].as_str().expect("preset"), world, case["height"].as_f64().unwrap_or(SECTION_PLAN_HEIGHT)).expect("known preset");
+        close(&origin, &case["origin"], name);
+        close(&normal, &case["normal"], name);
     }
 }

@@ -2,7 +2,11 @@
   "mutation": "createTag",
   "id": "w-south",
   "tag": {
-    "storey": "st-ground",
+    "on": {
+      "Storey": {
+        "storey": "st-ground"
+      }
+    },
     "element": "w-south",
     "category": "Name",
     "offset": {

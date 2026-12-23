@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","title":"Set View Aids","type":"object","additionalProperties":false,"required":["rulers","grid","gridSpacing","guides","snapping"],"properties":{"rulers":{"type":"boolean"},"grid":{"type":"boolean"},"gridSpacing":{"type":"integer","minimum":1,"maximum":16384},"guides":{"type":"boolean"},"snapping":{"type":"boolean"}}}

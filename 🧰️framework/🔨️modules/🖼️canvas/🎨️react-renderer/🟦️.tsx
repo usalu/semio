@@ -5,7 +5,7 @@
 // #region 🔌️Adapters
 import { ContextMenuController, decodeIcon, encodeIcon, reactHostPort, useCanvasAppearanceSync, type ContextMenuItem, type Icon, type IconSelectorMode } from "@semio-tech/ui-react";
 import React from "react";
-import { GestureRecognizer, type PinchStep } from "@semio-tech/framework";
+import { GestureRecognizer, PalmGuard, type PinchStep } from "@semio-tech/framework";
 // #endregion 🔌️Adapters
 
 export {
@@ -55,6 +55,12 @@ export type CanvasInputModifiers = {
   readonly ctrl: boolean;
   readonly meta: boolean;
   readonly alt: boolean;
+  /** ✋️ Space held during a drag; absent otherwise. */
+  readonly space?: boolean;
+  /** 🖊️ Pen pressure in `0..=1`; absent for every other pointer. */
+  readonly pressure?: number;
+  /** 👆️ The kind of a pointer that is not a mouse; touch widens what a press can hit. */
+  readonly pointerType?: "pen" | "touch";
 };
 
 /** ⏳️ How long {@link WasmCanvas} waits for a container that never reports a real layout
@@ -63,6 +69,9 @@ export const DEGENERATE_LAYOUT_ATTACH_MS = 2000;
 
 /** 👆️ A touch press stays unsent until the finger travels this far or lifts, so a pinch, a two-finger pan or a long press never draws. */
 export const CANVAS_TOUCH_SLOP_PX = 8;
+
+/** 👆️ Two taps within this time and distance are a double tap. */
+export const CANVAS_DOUBLE_TAP = { windowMs: 350, slopPx: 24 } as const;
 
 /** 🙈️ Frame period used while no animation clock is running. */
 export const HIDDEN_DEMAND_FRAME_MS = 32;
@@ -196,14 +205,14 @@ export interface WasmCanvasSession {
   setSize(width: number, height: number, dpr: number): void;
   renderFrame(): void;
   detachGpu?(): void;
-  pointerDown?(x: number, y: number, button: number, extend: boolean, modifiers?: CanvasInputModifiers): void;
-  pointerMove?(x: number, y: number, modifiers?: CanvasInputModifiers): void;
-  pointerUp?(x: number, y: number, modifiers?: CanvasInputModifiers): void;
+  pointerDown?(x: number, y: number, button: number, extend: boolean, modifiers?: CanvasInputModifiers, pointerId?: number): void;
+  pointerMove?(x: number, y: number, modifiers?: CanvasInputModifiers, pointerId?: number): void;
+  pointerUp?(x: number, y: number, modifiers?: CanvasInputModifiers, pointerId?: number): void;
   /** 🚫️ The pointer left the canvas, the browser took the pointer (`pointercancel`) or capture was lost
    * mid-gesture. This is a CANCEL, never a release: {@link WasmCanvas} used to map `pointerleave` to
    * `pointerUp`, which forged a `canvasPointerUp` for a gesture the user never ended (and a second one
    * after every real release outside the canvas). A session without a gesture treats it as a no-op. */
-  pointerCancel?(): void;
+  pointerCancel?(pointerId?: number): void;
   doubleClick?(x: number, y: number): void;
   /** 🖱️ `input` carries what tells a wheel notch, a trackpad scroll and a pinch apart. */
   wheel?(x: number, y: number, deltaY: number, input?: { readonly deltaX: number; readonly deltaY: number; readonly deltaMode: number; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean }): void;
@@ -252,77 +261,130 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       ctrl: ev.ctrlKey,
       meta: ev.metaKey,
       alt: ev.altKey,
+      ...("pointerType" in ev && ev.pointerType === "pen" ? { pressure: ev.pressure } : {}),
+      ...("pointerType" in ev && (ev.pointerType === "pen" || ev.pointerType === "touch") ? { pointerType: ev.pointerType } : {}),
     });
-    const gestures = new GestureRecognizer();
+    let gestures = new GestureRecognizer();
+    const palm = new PalmGuard();
+    let aborted: number | null = null;
     const gesturePoint = (ev: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
       return { pointerId: ev.pointerId, x: ev.clientX - rect.left, y: ev.clientY - rect.top };
     };
-    let held: { readonly x: number; readonly y: number; readonly extend: boolean; readonly modifiers: CanvasInputModifiers } | null = null;
+    let touched = false;
+    let tap: { readonly x: number; readonly y: number; readonly at: number } | null = null;
+    let held: { readonly x: number; readonly y: number; readonly extend: boolean; readonly modifiers: CanvasInputModifiers; readonly pointerId: number } | null = null;
+    let pressed: number | null = null;
+    const foreign = (ev: PointerEvent) => pressed !== null && ev.pointerId !== pressed;
     let swallowed = false;
     const pressHeld = () => {
       if (!held) return;
-      const { x, y, extend, modifiers } = held;
+      const { x, y, extend, modifiers, pointerId } = held;
       held = null;
-      session.pointerDown?.(x, y, 0, extend, modifiers);
+      session.pointerDown?.(x, y, 0, extend, modifiers, pointerId);
     };
     const onContextMenu = () => {
       if (!held) return;
       held = null;
       swallowed = true;
     };
+    const abort = () => {
+      const pointerId = pressed;
+      held = null;
+      pressed = null;
+      aborted = pointerId;
+      gestures = new GestureRecognizer();
+      palm.reset();
+      if (pointerId === null) return;
+      if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
+      session.pointerCancel?.(pointerId);
+      scheduler.paintNow();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") abort();
+    };
     const onPointerDown = (ev: PointerEvent) => {
+      const contact = palm.read("down", ev.pointerType, ev.pointerId, ev.timeStamp);
+      if (contact === "reject") return;
+      if (contact === "preempt") abort();
+      aborted = null;
       if (enablePointer) canvas.setPointerCapture(ev.pointerId);
       const verdict = gestures.down(gesturePoint(ev));
       if (verdict.kind === "pinchBegin") {
         held = null;
-        session.pointerCancel?.();
+        session.pointerCancel?.(pressed ?? ev.pointerId);
+        pressed = null;
         scheduler.paintNow();
         return;
       }
       if (verdict.kind !== "single") return;
       const rect = canvas.getBoundingClientRect();
       swallowed = false;
+      pressed = ev.pointerId;
+      touched = ev.pointerType === "touch";
       if (ev.pointerType === "touch") {
-        held = { x: ev.clientX - rect.left, y: ev.clientY - rect.top, extend: ev.shiftKey, modifiers: modifiersOf(ev) };
+        held = { x: ev.clientX - rect.left, y: ev.clientY - rect.top, extend: ev.shiftKey, modifiers: modifiersOf(ev), pointerId: ev.pointerId };
         return;
       }
-      session.pointerDown?.(ev.clientX - rect.left, ev.clientY - rect.top, ev.button, ev.shiftKey, modifiersOf(ev));
+      session.pointerDown?.(ev.clientX - rect.left, ev.clientY - rect.top, ev.button, ev.shiftKey, modifiersOf(ev), ev.pointerId);
       scheduler.paintNow();
     };
     const onPointerMove = (ev: PointerEvent) => {
+      if (palm.read("move", ev.pointerType, ev.pointerId, ev.timeStamp) === "reject") return;
+      if (aborted === ev.pointerId) {
+        if (ev.buttons !== 0) return;
+        aborted = null;
+      }
       const verdict = gestures.move(gesturePoint(ev));
       if (verdict.kind === "pinch") {
         session.pinch?.(verdict.step);
         scheduler.paintNow();
         return;
       }
-      if (verdict.kind !== "single" || swallowed) return;
+      if (verdict.kind !== "single" || swallowed || foreign(ev)) return;
       const rect = canvas.getBoundingClientRect();
       if (held) {
         if (Math.hypot(ev.clientX - rect.left - held.x, ev.clientY - rect.top - held.y) < CANVAS_TOUCH_SLOP_PX) return;
         pressHeld();
       }
-      session.pointerMove?.(ev.clientX - rect.left, ev.clientY - rect.top, modifiersOf(ev));
+      session.pointerMove?.(ev.clientX - rect.left, ev.clientY - rect.top, modifiersOf(ev), ev.pointerId);
       scheduler.paintNow();
     };
     const onPointerUp = (ev: PointerEvent) => {
       if (canvas.hasPointerCapture(ev.pointerId)) canvas.releasePointerCapture(ev.pointerId);
-      if (gestures.up(ev.pointerId).kind !== "single" || swallowed) return;
+      if (palm.read("up", ev.pointerType, ev.pointerId, ev.timeStamp) === "reject") return;
+      if (aborted === ev.pointerId) {
+        aborted = null;
+        return;
+      }
+      if (gestures.up(ev.pointerId).kind !== "single" || foreign(ev)) return;
+      pressed = null;
+      if (swallowed) return;
+      const tapped = held !== null;
       pressHeld();
       const rect = canvas.getBoundingClientRect();
-      session.pointerUp?.(ev.clientX - rect.left, ev.clientY - rect.top, modifiersOf(ev));
+      const x = ev.clientX - rect.left;
+      const y = ev.clientY - rect.top;
+      session.pointerUp?.(x, y, modifiersOf(ev), ev.pointerId);
+      if (tapped) {
+        const second = tap !== null && ev.timeStamp - tap.at <= CANVAS_DOUBLE_TAP.windowMs && Math.hypot(x - tap.x, y - tap.y) <= CANVAS_DOUBLE_TAP.slopPx;
+        tap = second ? null : { x, y, at: ev.timeStamp };
+        if (second) session.doubleClick?.(x, y);
+      } else tap = null;
       scheduler.paintNow();
     };
     const onPointerCancel = (ev: PointerEvent) => {
       if (ev.type !== "lostpointercapture" && canvas.hasPointerCapture(ev.pointerId)) canvas.releasePointerCapture(ev.pointerId);
+      if (palm.read(ev.type === "pointerleave" ? "move" : "up", ev.pointerType, ev.pointerId, ev.timeStamp) === "reject") return;
       if (ev.type !== "pointerleave" && gestures.up(ev.pointerId).kind !== "single") return;
-      if (gestures.latched) return;
+      if (gestures.latched || foreign(ev)) return;
       if (ev.type === "pointercancel") held = null;
-      session.pointerCancel?.();
+      if (ev.type !== "pointerleave") pressed = null;
+      session.pointerCancel?.(ev.pointerId);
       scheduler.paintNow();
     };
     const onDoubleClick = (ev: MouseEvent) => {
+      if (touched) return;
       const rect = canvas.getBoundingClientRect();
       session.doubleClick?.(ev.clientX - rect.left, ev.clientY - rect.top);
       scheduler.invalidate();
@@ -366,6 +428,8 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
           canvas.addEventListener("dblclick", onDoubleClick);
           canvas.addEventListener("wheel", onWheel, { passive: false });
           canvas.addEventListener("contextmenu", onContextMenu);
+          window.addEventListener("blur", abort);
+          document.addEventListener("visibilitychange", onVisibilityChange);
         }
       }, error => {
         if (torndown) return;
@@ -410,6 +474,8 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
         canvas.removeEventListener("dblclick", onDoubleClick);
         canvas.removeEventListener("wheel", onWheel);
         canvas.removeEventListener("contextmenu", onContextMenu);
+        window.removeEventListener("blur", abort);
+        document.removeEventListener("visibilitychange", onVisibilityChange);
       }
       scheduler.dispose();
       if (schedulerRef.current === scheduler) schedulerRef.current = null;

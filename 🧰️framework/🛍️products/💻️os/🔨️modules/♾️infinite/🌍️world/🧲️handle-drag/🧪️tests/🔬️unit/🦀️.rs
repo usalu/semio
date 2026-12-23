@@ -150,3 +150,26 @@ fn escape_aborts_without_a_commit() {
     assert_eq!(triggers, [WorldHandleTrigger::Delta, WorldHandleTrigger::Delta, WorldHandleTrigger::Abort]);
     assert!(state.is_none());
 }
+
+#[test]
+fn a_pointer_ray_names_the_closest_point_of_the_drag_axis() {
+    let close = |want: [f64; 3], got: Option<[f64; 3]>| got.is_some_and(|got| (0..3).all(|at| (want[at] - got[at]).abs() < 1e-9));
+    let up = [0.0, 0.0, 1.0];
+    let perspective = semio_os_infinite_world_handle_drag::world3d_axis_pointer([0.0, -10.0, 5.0], [0.0, 10.0, -2.0], [0.0; 3], up);
+    assert!(close([0.0, 0.0, 3.0], perspective), "perspective ray through (0,0,3): {perspective:?}");
+    let orthographic = semio_os_infinite_world_handle_drag::world3d_axis_pointer([1.0, -10.0, 2.0], [0.0, 1.0, 0.0], [0.0; 3], up);
+    assert!(close([0.0, 0.0, 2.0], orthographic), "a ray passing 1 m beside the axis keeps its height: {orthographic:?}");
+    let plan = semio_os_infinite_world_handle_drag::world3d_axis_pointer([2.0, 3.0, 10.0], [0.0, 0.0, -1.0], [0.0; 3], up);
+    assert_eq!(plan, None, "a plan view looks along the axis");
+}
+
+#[test]
+fn the_axis_pointer_reproduces_the_shared_vectors() {
+    for row in fixture()["axisPointer"].as_array().expect("axisPointer rows") {
+        let got = semio_os_infinite_world_handle_drag::world3d_axis_pointer(vec3(&row["rayOrigin"]), vec3(&row["rayDirection"]), vec3(&row["axisOrigin"]), vec3(&row["axis"]));
+        match got {
+            None => assert!(row["point"].is_null(), "{}", row["name"]),
+            Some(got) => assert!((0..3).all(|at| (vec3(&row["point"])[at] - got[at]).abs() < 1e-9), "{}: {got:?}", row["name"]),
+        }
+    }
+}

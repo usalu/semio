@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-surface-paint-rulers"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Surface paint: ruler ticks, grid spacing, guide picking and the guide drag"
+
+[package.metadata.semio]
+role = "framework"
+id = "surface-paint-rulers"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-surface-paint-snapping = { path = "../../../🧲️snapping/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

@@ -25,7 +25,7 @@ pub use neural_engine as neural;
 //#endregion 🔖️DagCanvasNeural
 
 pub use semio_os_flow_vcs::forms;
-pub use semio_os_flow_operators::{authoring, bridge, catalogue, immediate_operator, registry};
+pub use semio_os_flow_operators::{artifact_nodes, authoring, bridge, catalogue, immediate_operator, registry};
 pub use semio_os_flow_mesh as mesh;
 pub use semio_os_flow_geometry as geometry;
 
@@ -45,7 +45,7 @@ pub use semio_os_flow_drawing::{
     DrawingTextTransferOutput, drawing_pack_quote, drawing_pack_step, drawing_text_quote, drawing_text_step,
     drawing_text_take, encode_rectangle_projection, export_pdf_json, export_svg_json, FillStyle, GradientStop,
     LineCap, LineJoin, RectangleStroke, RectangleView, RECTANGLE_PROJECTION_MAX_BYTES, render_scene_json,
-    retain_drawing_handles, SceneNode, StrokeStyle, TextSceneView, with_drawing_kernel,
+    retain_drawing_handles, begin_drawing_claim, claim_drawing_handles, SceneNode, StrokeStyle, TextSceneView, with_drawing_kernel,
 };
 
 #[cfg(test)]
@@ -57,7 +57,7 @@ pub use semio_os_flow_operators::{
     flow_app_catalogue_json_shared, flow_catalogue_sections, FLOW_EXTENSION_CONTRIBUTIONS_MAXIMUM_BYTES, FLOW_EXTENSION_CONTRIBUTIONS_MAXIMUM_PAGES, flow_extension_invocation_address, flow_extension_registry,
     flow_extension_registry_generation, FLOW_LOD_MODE_AUTOMATIC, flow_neuron_kind_info_map, flow_neuron_kind_infos_ref, FlowNeuronKindInfosRef, flow_neuron_kind_infos_json, flow_operator_catalogue_json,
     flow_operator_catalogue_records, flow_operator_registry, flow_palette_catalogue_sections, FlowAppCatalogue, FlowExtensionAddressMiss, FlowExtensionInfo,
-    FlowExtensionManifestRejection, FlowExtensionSpec, host_flow_extension_contributions_pending_bytes, install_builtin_flow_extensions, install_flow_extension, install_flow_extension_manifest,
+    FlowExtensionManifestRejection, FlowExtensionSpec, host_flow_extension_contributions_pending_bytes, install_flow_extension, install_flow_extension_manifest, flow_conversion_between, flow_extension_changes, flow_extension_diagnostics, flow_extension_surfaces, flow_node_extension, stamp_flow_node_extension,
     installed_flow_extensions, installed_flow_extensions_shared, next_flow_extension_registry_retirement_demands, register_linked_flow_extension_installer, reset_host_flow_extension_contributions_pages,
     retire_flow_extension_registries_step, seed, seed_flow_eval_node_cache, sync_host_flow_extension_contributions, sync_host_flow_extension_contributions_page, uninstall_flow_extension, unregister_linked_flow_extension_installer,
 };
@@ -77,6 +77,8 @@ pub use semio_os_flow_extensions::{
     EvaluationFailure, EvaluationInputPreparation, EvaluationInvokeCursor, EvaluationReply, EvaluationRequestContextInput, EvaluationWire, ExtensionEvaluationResources,
     flow_extension_topic_contribution, flow_inference_dependency_json, FlowExtensionCommand, FlowExtensionContributes, FlowExtensionManifest, FlowExtensionSetting,
     FlowExtensionWidget, integer_setting_default, retire_cancelled_evaluations_close_step,
+    extension_manifest, flow_extension_topic, FlowConversion, FlowControl, FlowControlKind, FlowDiagnosticCode, FlowDisplay, FlowDisplayKind, FlowExtensionDefinition, FlowExtensionDiagnostic, FlowExtensionMembers,
+    FlowExtensionSurface, FlowTemplate, FlowTemplateRecord, FlowText, FlowTranslation, FlowTranslations,
 };
 
 pub use semio_os_flow_host_core::{
@@ -86,14 +88,14 @@ pub use semio_os_flow_host_core::{
 };
 
 pub use semio_os_flow_host_read::{
-    FlowCurrentOutput, FlowCurrentOutputRead, FlowPreviewSource, FlowPreviewSourceTransfer, FlowPreviewTessellationRequest, FlowPreviewTessellationWriter,
-    FlowSourceRead, FlowSourceReadOwner, FlowSourceReadFailure, FlowSourceReadRequest, FlowSourceReadStep, FlowSourceReadTarget,
+    FlowCurrentOutput, FlowCurrentOutputRead,
+    FlowSourceRead, FlowSourceReadOwner, FlowSourceReadFailure, FlowSourceReadRequest, FlowSourceReadStep,
 };
 
 pub use semio_os_flow_host_session::{
-    ExtensionEvaluateFault, flow_backed_node_graph_extras, flow_eval_inline_continuation_fits, FLOW_EVAL_INLINE_CONTINUATION_RESERVE_US, flow_eval_publication_for, flow_eval_publication_ledger,
+    ExtensionEvaluateFault, flow_backed_node_graph_extras, flow_evaluation_fingerprint, flow_eval_inline_continuation_fits, FLOW_EVAL_INLINE_CONTINUATION_RESERVE_US, flow_eval_publication_for, flow_eval_publication_ledger,
     flow_eval_step_ledger, flow_eval_tick_budget, FLOW_EVAL_TICK_ELAPSED_CEILING_US, FLOW_EVAL_TICK_STEP_BUDGET, flow_host_with_session, flow_host_with_session_cold, FlowBackedNodeGraphExtras,
-    FlowEvalPublication, FlowEvalPublicationLedger, FlowEvalSession, FlowEvalSessionState, FlowEvalWindowKey, FlowEvalWindowKeyWork, FlowEvalWindowKeyAdvance, FlowEvalStepLedger, FlowEvaluationWork, FlowEvaluationCompletion, FlowEvaluationPipeline, FlowEvaluationPrepared, FlowWorkPublication, original_window_latch, FlowPreviewMesh, FlowSnapshotIntakeFailure, io, merge_unanswered_eval_entries,
+    FlowEvalPublication, FlowEvalPublicationLedger, FlowEvalSession, FlowEvalSessionState, FlowEvalWindowKey, FlowEvalWindowKeyWork, FlowEvalWindowKeyAdvance, FLOW_LEVEL_PAGE_LIMIT, FLOW_LEVEL_SLICE, FlowEvalStepLedger, FlowEvaluationWork, FlowEvaluationCompletion, FlowEvaluationPipeline, FlowEvaluationPrepared, FlowWorkPublication, original_window_latch, FlowPreviewMesh, FlowSnapshotIntakeFailure, io, merge_unanswered_eval_entries,
     NodeEvalStatus, preview_tessellate_node_hash, record_flow_eval_step,
     reset_flow_eval_publication_ledger, reset_flow_eval_step_ledger, retire_invocation_reply_cold, unserved_flow_operator_kinds, on_demand_node_kind_requests, ON_DEMAND_REQUEST_TOPIC, initial_flow_status_json,
 };
@@ -105,7 +107,7 @@ pub use semio_os_flow_host_invocation::{FlowInvocationIdentity, FlowInvocationOr
 
 pub use semio_os_flow_host_receiving::{FlowEvaluationReplyAddress, FlowEvaluationReplyIntakeSource, FlowEvaluationReplyReceiver, FlowPreviewCompletedAddress, FlowPreviewCompletedIntakeSource, FlowPreviewCompletedReceiver, FlowPreviewLedgerFold};
 
-pub use semio_os_flow_host::{FlowPendingDispatchWork,FlowPendingDispatchStep,FlowOriginLookupWork,FlowOriginLookupOutcome,FlowAuthoringWork,FlowAuthoringRequest,FlowAuthoringOutcome,FlowAuthoringSerials,FlowTextCopyWork,FlowSynapseFieldsWork};
+pub use semio_os_flow_host::{flow_node_names,FlowPendingDispatchWork,FlowPendingDispatchStep,FlowOriginLookupWork,FlowOriginLookupOutcome,FlowAuthoringWork,FlowAuthoringRequest,FlowAuthoringOutcome,FlowAuthoringSerials,FlowTextCopyWork,FlowSynapseFieldsWork};
 
 pub use semio_os_flow_host_read::FlowLayoutEntryWork;
 

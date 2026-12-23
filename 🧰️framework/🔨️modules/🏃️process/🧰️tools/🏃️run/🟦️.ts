@@ -12,7 +12,7 @@ import { settleOwnedChildV1 } from "../../🎛️owned-execution/🏁️settleme
 import { hostCapacityDirectoryV1, hostFloorMegabytesV1, hostLearnCeilingV1, measuredHostPeakV1, learnableHostRunV1, newHostCapacityIdV1, readHostEstimateStoreV1, recordHostOutcomeV1, sizeGateRequestV1, sizeHostRequestV1, updateHostEstimateStoreV1, withHostCapacityV1, type HostActionKindV1, type HostCapacityPolicyV1, type HostCapacityPortsV1, type HostRunV1 } from "../../🏗️build/🌡️host-capacity/🟦️.ts";
 import { hostProfileV1 } from "../../🏗️build/🌡️host-capacity/🪞️profile/🟦️.ts";
 import { lockedCargoArgumentsV1 } from "../../🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🟦️.ts";
-import { cargoSelectionPeakHintV1, cargoPeakHintOfLineageV1, CARGO_GRANT_POLICY_V1, boundCargoRequestV1, cargoOffloadBookingV1, cargoOffloadGrantV1, cargoOffloadJobsV1, capCargoGrantJobsV1, cargoFrozenLockCommandV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
+import { cargoSelectionPeakHintV1, cargoPeakHintOfLineageV1, cargoManifestDirectoryV1, readCargoLockV1, CARGO_GRANT_POLICY_V1, boundCargoRequestV1, cargoOffloadBookingV1, cargoOffloadGrantV1, cargoOffloadJobsV1, capCargoGrantJobsV1, cargoFrozenLockCommandV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import { findToolV1, toolCommandNameV1, toolForCommandV1, toolCallerAllowedV1, toolLanguageV1, toolMessageV1, TOOL_REGISTRY_V1, type ToolEntryV1, type ToolRegistryV1 } from "../📖️registry/🟦️.ts";
 import { resolveToolV1, systemToolHostV1, toolRootV1, type ToolHostV1, type ToolResolutionV1 } from "../🔎️resolve/🟦️.ts";
 import { toolEnvironmentV1 } from "../🌿️environment/🟦️.ts";
@@ -74,7 +74,7 @@ export function createToolAdmissionV1(policy: HostCapacityPolicyV1, ports: Reado
       request = { ...sized, minimumJobs: 1, preferredJobs: 1, fixedMegabytes: booking.wholeMegabytes, perJobMegabytes: 0, ...booking.leastMegabytes < booking.wholeMegabytes ? { minimumMegabytes: booking.leastMegabytes } : {} };
     } else if (cargo) {
       const store = readHostEstimateStoreV1(directory);
-      request = boundCargoRequestV1(sizeGateRequestV1(policy, store, "cargo", sized, capacity, now, { declared: sized, lineage }), Math.floor(capacity * policy.estimates.maximumShareBasisPoints / 10000), cargoSelectionPeakHintV1(cargoPeakHintOfLineageV1(directory, lineage), measuredHostPeakV1(policy, store, lineage, now)), lineage[1]?.split(":")[1]);
+      request = boundCargoRequestV1(sizeGateRequestV1(policy, store, "cargo", sized, capacity, now, { declared: sized, lineage }), Math.floor(capacity * policy.estimates.maximumShareBasisPoints / 10000), cargoSelectionPeakHintV1(cargoPeakHintOfLineageV1(directory, lineage, readCargoLockV1(cargoManifestDirectoryV1(ask.arguments ?? [], ask.cwd ?? process.cwd()))), measuredHostPeakV1(policy, store, lineage, now)), lineage[1]?.split(":")[1]);
     }
     let failed = false;
     const learn = cargo && offload === undefined ? async (run: HostRunV1): Promise<void> => {

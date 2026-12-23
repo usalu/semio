@@ -141,13 +141,14 @@ pub(super) fn plan_world3d_non_primary_press_pick(session_state: &WorldSessionSt
     })
 }
 
-/// 🖱️ Whether a plain left press on empty space orbits: no merge modifier and no utility, paint gesture or engagement session that owns the left button (`select` keeps its marquee and gumball).
+/// 🖱️ Whether a plain left press on empty space orbits: no merge modifier and no utility, paint gesture or engagement session that owns the left button (an armed `select` keeps its marquee, the unarmed `select` fallback does not).
 pub fn world3d_left_press_orbits(session_state: &WorldSessionState, selection_state: &WorldSelectionState, modifiers: &PointerModifiers) -> bool {
     if selection_state.engaged_everywhere() {
         return modifiers.alt && !(modifiers.shift || modifiers.ctrl || modifiers.meta);
     }
     !(modifiers.shift || modifiers.ctrl || modifiers.meta || selection_state.interaction_mode == "paint")
-        && !matches!(session_state.active_utility.as_str(), "select" | "fill" | "worldRelocate" | "brush" | "volumeBrush" | "surfaceBrush")
+        && !session_state.select_utility_armed
+        && !matches!(session_state.active_utility.as_str(), "fill" | "worldRelocate" | "brush" | "volumeBrush" | "surfaceBrush")
 }
 
 pub fn plan_world3d_drag(session_state: &WorldSessionState, camera_state: &WorldCameraState, generation: u64, dx: f32, dy: f32, button: i16, modifiers: &PointerModifiers) -> Option<WorldInteractionPlan> {

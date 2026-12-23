@@ -21,7 +21,8 @@
         "transformScaleX",
         "transformScaleY",
         "transformRotation",
-        "transformShearX"
+        "transformShearX",
+        "transformSkewY"
       ]
     },
     {
@@ -42,7 +43,8 @@
         "transformScaleX",
         "transformScaleY",
         "transformRotation",
-        "transformShearX"
+        "transformShearX",
+        "transformSkewY"
       ]
     },
     {
@@ -81,13 +83,14 @@
         "transformScaleX",
         "transformScaleY",
         "transformRotation",
-        "transformShearX"
+        "transformShearX",
+        "transformSkewY"
       ]
     }
   ],
   "singlePixelSections": {
-    "unmasked": { "properties": 18, "operations": 23 },
-    "masked": { "properties": 29, "operations": 23 }
+    "unmasked": { "paintTarget": "pixels", "sections": { "properties": 8, "transform": 9, "mask": 1, "actions": 8, "colors": 6, "filter": 2, "operations": 27 } },
+    "masked": { "paintTarget": "mask", "sections": { "properties": 8, "transform": 9, "mask": 12, "actions": 8, "operations": 27 } }
   },
   "blendModes": [
     "normal",

@@ -155,7 +155,7 @@ impl RetirementCursor for ValueRetirement {
 }
 semio_framework_value::artifact_retire_struct!(FieldSpec {key,value,default,label});
 semio_framework_value::artifact_retire_struct!(Schema {id,module,name,icon,summary,fields});
-semio_framework_value::artifact_retire_struct!(ChannelSpec {code,abbreviation,name,full_name,operators,value_types,item_types,default,label,cardinality});
+semio_framework_value::artifact_retire_struct!(ChannelSpec {code,abbreviation,name,full_name,operators,value_types,item_types,default,label,cardinality,accepts_errors});
 semio_framework_value::artifact_retire_struct!(OperatorInfo {id,extension,name,abbreviation,icon,summary,inputs,outputs,variadic_input,variadic_output,group});
 semio_framework_value::artifact_retire_struct!(super::Tree {neurons,synapses});
 semio_framework_value::artifact_retire_struct!(super::Neuron {id,kind,params,tree});

@@ -3,6 +3,7 @@ use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structur
 use crate::standards::v1::subsets::any::schema::structure::FemCombination;
 use crate::standards::v1::subsets::any::schema::structure::FemElement;
 use crate::standards::v1::subsets::any::schema::structure::FemLoadCase;
+use crate::standards::v1::subsets::any::schema::structure::FemMeshSettings;
 use semio_s_fem_material::volumetric::FemMaterialValue;
 use semio_s_fem_node::volumetric::FemNodeValue;
 use crate::standards::v1::subsets::any::schema::structure::FemSection;
@@ -43,6 +44,10 @@ pub struct Fem3dSnapshotValue {
     #[dsl(block)]
     #[state(artifact)]
     pub analysis: FemAnalysisSettings,
+    #[dsl(block)]
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub mesh: Option<FemMeshSettings>,
 }
 impl Fem3dSnapshotValue {
  /// 🛂️ Explicit reference decoding validates plain authoring identities under its original decoder control.

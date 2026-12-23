@@ -43,14 +43,18 @@ impl RasterPagedSnapshotTransform {
     }
 
     pub fn admit(input: &mut Option<RasterNativeDocument>, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<(Self, RetainedCloneProgress)>, ValueError> {
+        if let Some(record) = input.as_ref() {
+            record.canvas.validate().map_err(ValueError::invariant)?;
+            crate::validate_raster_guides(&record.guides).map_err(ValueError::invariant)?;
+        }
         let demand = Self::birth_demand();
         if input.is_none() || !funded(effect, demand, 1)? { return Ok(None); }
         paid(effect, 1)?;
-        let RasterNativeDocument { schema, id, title, layers, assets, values, items, members } = input.take().expect("Raster native record is resident");
+        let RasterNativeDocument { schema, id, title, canvas, guides, layers, assets, values, items, members } = input.take().expect("Raster native record is resident");
         let body = TransformBody {
             structure: Some(RasterPagedStructure::new(layers, values, items, members)),
             assets: AssetData::new(assets),
-            snapshot: Some(RasterSnapshot { schema, id, title, layers: Vec::new(), assets: crate::RasterOwnedMap::new() }),
+            snapshot: Some(RasterSnapshot { schema, id, title, canvas, guides, layers: Vec::new(), assets: crate::RasterOwnedMap::new() }),
         };
         Ok(Some((Self {
             body: Some(body), assets: AssetCursor::new(), phase: Phase::Structure,

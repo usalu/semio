@@ -8,6 +8,10 @@ import schema from "../../🧬️schema/🔣️.json";
 import {readFileSync} from "node:fs";
 import fixture from "../🧫️fixtures/🔣️.json";
 import {SvgImportJob} from "../../🟦️.ts";
+import features from "../🧫️fixtures/🧰️features.json";
+import {svgImportOutline} from "./🧰️features.ts";
+import {svgImportNotice} from "../../📢️report/🟦️.ts";
+import {svgColor,svgLength,SVG_NAMED_COLORS} from "../../🎨️style/🟦️.ts";
 import {drawingArtifactFixture,drawingNumbers,svgNodesFixture} from "../../../../../../../../../../🧪️tests/🧫️fixtures/🟦️.ts";
 import {drawingTransformToMatrix} from "../../../../../../../../../../🧬️schema/🧮️geometry/↗️affine/🟦️.ts";
 import {multiply,type Matrix} from "../../../../../../../../../../🧬️schema/🧮️geometry/🟦️.ts";
@@ -56,8 +60,9 @@ import {SvgWriteJob} from "../../../../../../../../../📤️export/🧵️seria
 import type {ScenePlanRead,ScenePlanNode} from "../../../../../../../../../../🧬️schema/🎬️scene/🗺️plan-model/🎟️owned/🟦️.ts";
 import {bank,close as closeOwner} from "../../../../../../../../../../🧬️schema/🎬️scene/🗺️plan-model/🎟️owned/🧪️tests/owned.test.ts";
 /** 🧵️ Drives the one job-driven SVG writer over caller-authored path rows under a finite stock and drains its owners. */
-function drawingSceneToSvg(nodes:readonly DrawingSvgNode[],viewBox:readonly[number,number,number,number],_assets:object):string{
-  const plan:ScenePlanRead={assets:[],nodes:nodes.map((node,index):ScenePlanNode=>({id:node.id,sourcePath:[index],lockedAncestors:0,groups:node.groups??[],transform:node.transform as ScenePlanNode["transform"],visible:node.visible,opacity:node.opacity,blendMode:node.blendMode,content:{kind:"path",segments:node.segments as never,fillRule:node.fillRule==="evenodd"?"evenodd":"nonzero",fill:node.fill,stroke:node.stroke} as ScenePlanNode["content"]}))};
+type SceneAssets=Record<string,{width:number;height:number;samples:number[][]}>;
+function drawingSceneToSvg(nodes:readonly DrawingSvgNode[],viewBox:readonly[number,number,number,number],assets:SceneAssets):string{
+  const plan:ScenePlanRead={assets:Object.entries(assets).map(([id,{width,height,samples}])=>({id,image:{width,height,pixels:new Uint8Array(samples.flat())}})),nodes:nodes.map((node,index):ScenePlanNode=>({id:node.id,sourcePath:[index],lockedAncestors:0,groups:node.groups??[],transform:node.transform as ScenePlanNode["transform"],visible:node.visible,opacity:node.opacity,blendMode:node.blendMode,content:{kind:"path",segments:node.segments as never,fillRule:node.fillRule==="evenodd"?"evenodd":"nonzero",fill:node.fill,stroke:node.stroke} as ScenePlanNode["content"]}))};
   const w=bank(),job=new SvgWriteJob(plan,{viewBox,maxOutputBytes:1<<24,maxWork:1e9});
   for(let at=0;at<1e6;at++){if(w.run(job,ledger=>job.advance(4096,ledger),4096).result.done){const pages=job.result();const text=Buffer.concat(Array.from({length:pages.length},(_,i)=>{const page=pages.at(i);if(page===undefined)throw Error("SVG page missing");return Buffer.from(page);})).toString("utf8");const moved=job.intoRetirement();closeOwner(moved.job,w);if(moved.output!==null)closeOwner(moved.output,w);return text;}}
   throw Error("SVG writer did not finish");
@@ -79,4 +84,50 @@ for(const row of compositeCases)test(`SVG isolated blend roundtrip: ${row.name}`
   expect(actual.length).toBe(expected.length);
   let maximum=0;for(let i=0;i<actual.length;i++)maximum=Math.max(maximum,Math.abs(actual[i]!-expected[i]!));
   expect(maximum,row.name).toBeLessThanOrEqual(2);
+});
+
+const imported=(source:string)=>withParser(()=>{const job=new SvgImportJob(source,"import");while(!job.step(7).done){}const dropped=job.dropped();return {dropped,document:job.take()};});
+for(const row of features)test(`SVG feature: ${row.name}`,async()=>{
+  if(row.outline===null){expect(()=>imported(row.source)).toThrow();return;}
+  const {document,dropped}=imported(row.source);
+  expect(svgImportOutline(document.layers as any[])).toEqual(row.outline);
+  expect(dropped).toEqual(row.dropped as any);
+  if(row.samples)expect(Object.values(document.assets).map((asset:any)=>asset.samples)).toEqual([row.samples] as any);
+  if(!row.raster)return;
+  const root=new DOMParser().parseFromString(row.source,"image/svg+xml").documentElement!;
+  const size=["width","height"].map(key=>{const source=root.getAttribute(key);return source===null||source.endsWith("%")?source!:String(svgLength(source,0));}),paths:string[]=[];
+  const walk=(layers:any[],parent:Matrix)=>{for(const layer of layers){
+    const matrix=multiply(parent,drawingTransformToMatrix(drawingNumbers(layer.transform)));
+    if(layer.kind==="group"){walk(layer.children,matrix);continue;}
+    const {attributes,segments}=drawingNumbers(layer) as any,paint=(color:number[])=>`rgb(${color.slice(0,3).map(v=>Math.round(v*255)).join(",")})`;
+    paths.push(`<path transform="matrix(${matrix.join(" ")})" d="${segments.map((s:any)=>s.kind==="close"?"Z":`${s.kind==="move"?"M":"L"}${s.to.join(" ")}`).join(" ")}" fill="${attributes.fill?paint(attributes.fill.color):"none"}"${attributes.stroke?` stroke="${paint(attributes.stroke.color)}" stroke-opacity="${attributes.stroke.color[3]}" stroke-width="${attributes.stroke.width}"`:""}/>`);
+  }};
+  walk(document.layers as any[],[1,0,0,1,0,0]);
+  const own=`<svg xmlns="http://www.w3.org/2000/svg" width="${size[0]}" height="${size[1]}">${paths.join("")}</svg>`;
+  const [expected,actual]=await Promise.all([row.source,own].map(svg=>sharp(Buffer.from(svg)).resize(96,96,{fit:"fill"}).ensureAlpha().raw().toBuffer()));
+  let different=0;for(let i=0;i<actual!.length;i++)if(Math.abs(actual![i]!-expected![i]!)>8)different++;
+  expect(different/actual!.length).toBeLessThan(0.002);
+});
+for(const row of features.filter(row=>row.roundTrip))test(`SVG paint survives export and import: ${row.name}`,()=>{
+  const paints=(source:string)=>{const nodes:DrawingSvgNode[]=[],{document}=imported(source);
+    const walk=(layers:any[])=>{for(const layer of layers)if(layer.kind==="group")walk(layer.children);else nodes.push({id:layer.id,transform:drawingTransformToMatrix(drawingNumbers(layer.transform)),groups:[],visible:layer.visible,opacity:drawingNumbers(layer.opacity),blendMode:layer.blendMode,segments:drawingNumbers(layer.segments),...drawingNumbers(layer.attributes)});};
+    walk(document.layers as any[]);
+    return {nodes,assets:document.assets as unknown as SceneAssets};
+  };
+  const settled=({nodes,assets}:ReturnType<typeof paints>)=>nodes.map(({fill,stroke})=>JSON.parse(JSON.stringify({fill,stroke},(key,value)=>key==="asset"?assets[value as string]:value)));
+  const first=paints(row.source),again=paints(drawingSceneToSvg(first.nodes,[0,0,20,20],first.assets));
+  expect(settled(again)).toEqual(settled(first));
+});
+test("SVG colour table and colour functions match the librsvg renderer",async()=>{
+  const colors=[...SVG_NAMED_COLORS.keys(),"hsl(0,100%,50%)","hsl(210,40%,60%)","hsl(300,25%,10%)","rgb(10%,20%,30%)","#abc","#abcdef"];
+  const source=`<svg xmlns="http://www.w3.org/2000/svg" width="${colors.length}" height="1" shape-rendering="crispEdges">${colors.map((color,index)=>`<rect x="${index}" width="1" height="1" fill="${color}"/>`).join("")}</svg>`;
+  const pixels=await sharp(Buffer.from(source)).ensureAlpha().raw().toBuffer();
+  expect(colors.length).toBe(154);
+  colors.forEach((color,index)=>svgColor(color)!.slice(0,3).forEach((value,channel)=>expect(Math.abs(value*255-pixels[index*4+channel]!),color).toBeLessThanOrEqual(1)));
+});
+test("SVG import notice counts every dropped kind in English and German",()=>{
+  const dropped={"clip-path":1};
+  expect(svgImportNotice(dropped,"en")).toBe("Not imported from the SVG: clipping paths ×1.");
+  expect(svgImportNotice(dropped,"de")).toBe("Nicht aus dem SVG übernommen: Beschneidungspfade ×1.");
+  expect(svgImportNotice({},"en")).toBe("");
 });

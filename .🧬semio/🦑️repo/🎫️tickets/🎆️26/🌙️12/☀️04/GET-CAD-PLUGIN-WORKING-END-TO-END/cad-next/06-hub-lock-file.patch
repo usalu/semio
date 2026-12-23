@@ -1,0 +1,28 @@
+diff --git "a/\360\237\214\216\357\270\217hub/Cargo.lock" "b/\360\237\214\216\357\270\217hub/Cargo.lock"
+index 20b993d..f45b572 100644
+--- "a/\360\237\214\216\357\270\217hub/Cargo.lock"
++++ "b/\360\237\214\216\357\270\217hub/Cargo.lock"
+@@ -40066,7 +40066,6 @@ dependencies = [
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-decoding",
+- "semio-framework-value-native-decoding-loan",
+  "semio-os-kernel",
+  "semio-plugin",
+  "semio-s-artifact-cad-cad-commands",
+@@ -40267,6 +40266,7 @@ dependencies = [
+  "semio-framework-pack-json",
+  "semio-framework-value",
+  "semio-framework-value-derive",
++ "semio-framework-value-native-decoding-loan",
+  "semio-os-kernel",
+  "semio-plugin",
+  "semio-s-artifact-cad-cad-config",
+@@ -40274,6 +40274,7 @@ dependencies = [
+  "semio-s-artifact-cad-cad-interaction",
+  "semio-s-artifact-cad-cad-io",
+  "semio-s-artifact-cad-cad-model",
++ "semio-s-artifact-cad-cad-mutations",
+  "semio-s-artifact-cad-cad-play",
+  "semio-s-artifact-cad-cad-transform",
+  "semio-s-artifact-cad-cad-transformation",

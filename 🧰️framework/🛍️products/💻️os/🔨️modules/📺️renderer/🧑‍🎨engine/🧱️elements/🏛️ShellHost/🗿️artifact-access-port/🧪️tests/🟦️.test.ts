@@ -1,0 +1,117 @@
+import { expect, test } from "bun:test";
+import { createdArtifactIdV1, createShellArtifactAccessV1, SHELL_ARTIFACT_ALREADY_APPLIED_V1, type ShellArtifactBridgeV1 } from "../🟦️.ts";
+import fixtures from "./🧫️fixtures/🔣️.json" with { type: "json" };
+
+function fake(fault?: string, closed: typeof fixtures.closed = fixtures.closed) {
+  const applied: [string, unknown][] = [];
+  const listeners = new Set<() => void>();
+  let revision = 0;
+  const instances = [...fixtures.instances];
+  const kept: string[] = [];
+  const spawned: number[] = [];
+  const discarded: number[] = [];
+  const released: string[] = [];
+  const unstorable = new Set<string>();
+  const start = (documentId: string, kind: string, name: string) => {
+    const instance = { pluginId: "a", instanceId: instances.length + 1, kind, name, spaceId: "local", writable: true, documentId };
+    instances.push(instance);
+    return instance;
+  };
+  const bridge: ShellArtifactBridgeV1 = {
+    instances: () => instances.filter((row) => !discarded.includes(row.instanceId)),
+    closed: () => closed.filter((entry) => !instances.some((row) => row.documentId === entry.documentId)),
+    open: async (documentId) => start(documentId, "note", "Kept"),
+    claim: async (instance, documentId) => { instances.find((row) => row.instanceId === instance.instanceId)!.documentId = documentId; return null; },
+    release: async (instance) => { released.push(instances.find((row) => row.instanceId === instance.instanceId)!.documentId); discarded.push(instance.instanceId); },
+    creatable: () => ["s.note", "s.sheet"],
+    spawn: async (kind, name) => {
+      if (kind !== "note") return "kind";
+      spawned.push(1);
+      return start(`new-${spawned.length}`, kind, name);
+    },
+    keep: async (instance) => { kept.push(instances.find((row) => row.instanceId === instance.instanceId)!.documentId); },
+    discard: async (instance) => { discarded.push(instance.instanceId); },
+    describe: async (instance) => ({ members: [], initial: fixtures.initial, mutations: [{ id: `set-${instance.kind}` }] }),
+    title: (kind) => `Title of ${kind}`,
+    identity: async (instance) => ({ documentId: instances.find((row) => row.instanceId === instance.instanceId)!.documentId, revision: String(revision) }),
+    content: async () => ({ revision }),
+    apply: async (_instance, transactionId, mutation) => {
+      if (fault !== undefined) return fault;
+      if (applied.some(([id]) => id === transactionId)) return SHELL_ARTIFACT_ALREADY_APPLIED_V1;
+      applied.push([transactionId, mutation]);
+      revision += 1;
+      return null;
+    },
+    publish: async (instance) => {
+      if (unstorable.has(instances.find((row) => row.instanceId === instance.instanceId)!.documentId)) throw new Error("natural-file.archive-not-persisted");
+      for (const listener of listeners) listener();
+    },
+    subscribe: (_instance, changed) => { listeners.add(changed); return () => void listeners.delete(changed); },
+  };
+  return { bridge, applied, listeners, kept, discarded, released, unstorable };
+}
+const control = { signal: new AbortController().signal, progress: async () => {} };
+
+for (const row of fixtures.list as { spaceId?: string; artifactIds: string[] }[]) test(`list ${row.spaceId ?? "all spaces"}`, async () => {
+  const entries = await createShellArtifactAccessV1(fake().bridge).list(row.spaceId) as { artifact: { artifactId: string } }[];
+  expect(entries.map((entry) => entry.artifact.artifactId)).toEqual(row.artifactIds);
+});
+
+for (const row of fixtures.writes as any[]) test(row.name, async () => {
+  const { bridge, applied, kept } = fake(row.fault);
+  const port = createShellArtifactAccessV1(bridge);
+  if (row.repeat) await port.write([row.write], control);
+  expect(await port.write([row.write], control)).toEqual([row.answer]);
+  expect(applied).toEqual(row.applied);
+  if (row.kept !== undefined) expect(kept).toEqual(row.kept);
+});
+
+test("a watch follows each change and stops", async () => {
+  const { bridge, listeners } = fake();
+  const port = createShellArtifactAccessV1(bridge);
+  const seen: string[] = [];
+  const reading = await port.read({ $schema: "artifact", spaceId: "s", artifactId: "x", kind: "note", pin: "live" }, (snapshot) => seen.push(snapshot.revision));
+  await port.write([fixtures.writes[0]!.write as never], control);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect([reading.snapshot.revision, seen]).toEqual(["0", ["1"]]);
+  reading.stop();
+  expect(listeners.size).toBe(0);
+});
+
+for (const row of fixtures.describe as any[]) test(row.name, async () => {
+  const { bridge, discarded } = fake();
+  const answer = createShellArtifactAccessV1(bridge).describe(row.target);
+  if (row.refused !== undefined) await expect(answer).rejects.toThrow(row.refused);
+  else expect(await answer).toEqual(row.value);
+  expect(discarded.length).toBe(row.discarded ?? 0);
+});
+
+test("two replicas that run one create make the same artifact", async () => {
+  const { write, artifactId, transactionIds } = fixtures.replicas;
+  const replicas = [fake(), fake()];
+  for (const replica of replicas) {
+    expect(await createShellArtifactAccessV1(replica.bridge).write([write as never], control)).toEqual([{ mutationId: write.mutationId, artifactId, revision: "1", duplicate: false }]);
+    expect(replica.applied.map(([id]) => id)).toEqual(transactionIds);
+  }
+  expect(await createdArtifactIdV1("local", write.mutationId)).toBe(artifactId);
+  expect(await createdArtifactIdV1("other", write.mutationId)).not.toBe(artifactId);
+});
+
+for (const row of fixtures.residency as { name: string; watch?: string[]; unsaved?: string; steps: string[]; released: string[] }[]) test(row.name, async () => {
+  const ids = [...new Set([...(row.watch ?? []), ...(row.unsaved === undefined ? [] : [row.unsaved]), ...row.steps])];
+  const { bridge, released, unstorable } = fake(undefined, ids.map((documentId) => ({ ...fixtures.closed[0]!, documentId })));
+  const port = createShellArtifactAccessV1(bridge);
+  const reference = (artifactId: string) => ({ $schema: "artifact" as const, spaceId: "local", artifactId, kind: "note", pin: "live" as const });
+  for (const artifactId of row.watch ?? []) await port.read(reference(artifactId), () => {});
+  if (row.unsaved !== undefined) {
+    unstorable.add(row.unsaved);
+    await port.write([{ op: "update", mutationId: "u", artifactId: row.unsaved, mutation: "set", inputs: {} }], control);
+  }
+  for (const artifactId of row.steps) await port.read(reference(artifactId), null);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(released).toEqual(row.released);
+});
+
+test("the kinds that can be created are offered when the space has none", async () => {
+  expect(await createShellArtifactAccessV1({ ...fake().bridge, instances: () => [], closed: () => [] }).kinds()).toEqual(["s.note", "s.sheet"]);
+});

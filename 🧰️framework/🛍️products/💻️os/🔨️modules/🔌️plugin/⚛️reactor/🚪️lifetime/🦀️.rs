@@ -7,9 +7,10 @@ pub use command_source::OriginalCommandOrigin;
 pub use semio_plugin_decl_media::original_media::runtime as raw_media;
 #[path = "📥️folder-load.rs"]
 mod folder_load;
-use semio_framework::kernel::{CommandPageCursor, FixedCommandPage};
+use semio_framework::kernel::CommandPageCursor;
 use semio_plugin_decl_media::original_media::{natural_source::{NaturalSourceGuest, NaturalSourceStatus}, natural_source_gate::{NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES, NaturalSourceBegin, NaturalSourceDeclaration, NaturalSourceLoan, NaturalSourceOffer, NaturalSourceOperation}};
 pub use semio_framework_actor::retained_context::OriginalActorReturnSlot;
+pub use semio_plugin_decl_media::original_media::natural_source_gate::{NATURAL_SOURCE_PAGES_PER_TURN, NATURAL_SOURCE_PAGE_BYTES};
 
 /// 🔗️ Process-local descendant identity; its captured weak app lease keeps the allocation address reserved.
 #[doc(hidden)]
@@ -511,9 +512,25 @@ impl<PA: semio_plugin_reactor_app::PluginApp> NativeLifetimeSlot<PA> {
         if selected.extent != launch.extent || selected.declaration != launch.declaration {
             return Ok((NaturalSourceStatus::Refused, None));
         }
+        self.issue_natural_source(key, seq, selected, launch.declaration, launch.maximum, cx)
+    }
+
+    /// 📎️ Issues the source of one picked file of a file action to this running instance; a source whose receipt has left gives way first.
+    pub fn prepare_file_action(
+        &mut self, key: NativeCloseKey, seq: u64, selected: NaturalSourceOffer<'_>,
+        declaration: NaturalSourceDeclaration<'static>, maximum: u32, cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<(NaturalSourceStatus, Option<NaturalSourceLoan<'static>>), semio_framework_job::OriginalTurnFailure> {
+        if self.natural_source.as_ref().is_some_and(NaturalSourceGuest::settled) { self.natural_source = None; }
+        self.issue_natural_source(key, seq, selected, declaration, maximum, cx)
+    }
+
+    fn issue_natural_source(
+        &mut self, key: NativeCloseKey, seq: u64, selected: NaturalSourceOffer<'_>,
+        declaration: NaturalSourceDeclaration<'static>, maximum: u32, cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<(NaturalSourceStatus, Option<NaturalSourceLoan<'static>>), semio_framework_job::OriginalTurnFailure> {
         if !self.admit_command_origin(key, cx)? { return Ok((NaturalSourceStatus::Retry, None)); }
         let current = Self::natural_source_operation(key);
-        let result = NaturalSourceGuest::prepare(current, true, launch.declaration, launch.maximum, seq, selected, &mut self.natural_source, cx)?;
+        let result = NaturalSourceGuest::prepare(current, true, declaration, maximum, seq, selected, &mut self.natural_source, cx)?;
         let loan = self.natural_source.as_ref().filter(|_| result == NaturalSourceStatus::Accepted).map(NaturalSourceGuest::loan);
         Ok((result, loan))
     }
@@ -534,7 +551,7 @@ impl<PA: semio_plugin_reactor_app::PluginApp> NativeLifetimeSlot<PA> {
     }
 
     pub fn receive_natural_source_page(
-        &mut self, key: NativeCloseKey, fresh: bool, incoming: &mut Option<(CommandPageCursor, FixedCommandPage)>,
+        &mut self, key: NativeCloseKey, fresh: bool, incoming: &mut Option<(CommandPageCursor, Vec<u8>)>,
         cx: &mut semio_framework_job::StepContext<'_>,
     ) -> Result<NaturalSourceStatus, semio_framework_job::OriginalTurnFailure> {
         if self.natural_source.is_none() { return Ok(NaturalSourceStatus::Stale); }
@@ -584,11 +601,12 @@ pub struct NativeLifecycleRegistry<PA: semio_plugin_reactor_app::PluginApp> {
     raw_media_cursor: usize,
     natural_source_cursor: usize,
     natural_format_cursor: usize,
+    natural_source_pages: Vec<(CommandPageCursor, Vec<u8>)>,
 }
 
 impl<PA: semio_plugin_reactor_app::PluginApp> NativeLifecycleRegistry<PA> {
     pub fn new() -> Self {
-        Self { slots: semio_plugin_reactor_tasks::tasks_fixed_slots::ReactorFixedSlots::unallocated(), serial: GuestLifecycleSerial::new(0), cursor: 0, raw_media_cursor: 0, natural_source_cursor: 0, natural_format_cursor: 0 }
+        Self { slots: semio_plugin_reactor_tasks::tasks_fixed_slots::ReactorFixedSlots::unallocated(), serial: GuestLifecycleSerial::new(0), cursor: 0, raw_media_cursor: 0, natural_source_cursor: 0, natural_format_cursor: 0, natural_source_pages: Vec::new() }
     }
     pub fn index(instance: u32) -> usize {
         instance as usize % semio_plugin_reactor_tasks::tasks_fixed_slots::PLUGIN_REACTOR_INSTANCE_SLOTS
@@ -634,6 +652,16 @@ impl<PA: semio_plugin_reactor_app::PluginApp> NativeLifecycleRegistry<PA> {
             }
         }
         None
+    }
+
+    /// 📥️ Holds the natural file pages the host staged for the coming turn.
+    pub fn stage_natural_source_pages(&mut self, pages: Vec<(CommandPageCursor, Vec<u8>)>) {
+        self.natural_source_pages = pages;
+    }
+
+    /// 📤️ Hands the staged pages to the turn that consumes them.
+    pub fn take_natural_source_pages(&mut self) -> Vec<(CommandPageCursor, Vec<u8>)> {
+        std::mem::take(&mut self.natural_source_pages)
     }
 
     /// 🔁️ Selects one live natural source receipt that can progress without a host page.

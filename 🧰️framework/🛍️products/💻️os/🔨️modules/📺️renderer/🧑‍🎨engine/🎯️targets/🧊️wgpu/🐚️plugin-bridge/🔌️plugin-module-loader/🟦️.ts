@@ -1,4 +1,5 @@
-import { type WgpuPluginHandle } from "../🧾️typed-operations-and-handle/🟦️.ts";
+import { stashOperationPublication, type WgpuPluginHandle } from "../🧾️typed-operations-and-handle/🟦️.ts";
+import { registerWgpuGuestBlobOwner } from "../🫙️guest-blobs/🟦️.ts";
 import { loadedWgpuHandles } from "../🎛️contributions-and-effects/🟦️.ts";
 import { acquirePluginDescriptor, createInstanceBookkeeping } from "./🪪️descriptor-and-instance-state/🟦️.ts";
 import { createRenderSurface, createTurnDrivers } from "./🖼️render-and-turn-drivers/🟦️.ts";
@@ -17,6 +18,16 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
   const { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects } = createTurnDrivers({ requireUiRoute, executeFor, state, closingInstances, actorIdByInstance, requireActorId, pluginId, requestRuntimeWake });
   const { renderSurface } = createRenderSurface({ requireActorId, requireUiRoute, executeFor, uiRouteByInstance, drainTypedOperations });
   const { captureExtensionCompletion, emptyInvocation } = createExtensionCompletion({ requireActorId, requireUiRoute, executeFor, drainSpawnedJobs, turnOutcomes, drainTypedOperations });
+  registerWgpuGuestBlobOwner(pluginId, {
+    instanceOf: (actorId) => [...actorIdByInstance].find(([instanceId, held]) => held === actorId && !closingInstances.has(instanceId))?.[0],
+    complete: async (instanceId, req, outcome) => {
+      const response = await captureExtensionCompletion(instanceId, req).complete(outcome);
+      if (!response.requestedEffects?.length) return;
+      stashOperationPublication(instanceId, { completed: false, requestedEffects: [...response.requestedEffects] });
+      requestRuntimeWake?.();
+    },
+    report: (instanceId, error) => console.error(`wgpu-bridge guest blob for instance ${instanceId} of ${pluginId} failed`, error),
+  });
   const { invoke, dispatchInvokeExtension, retireRequestActor } = createRequestActor({ state, pluginId, registry, captureExtensionCompletion });
   const { pushScopedContributions, documentBackbone, receiveDocumentBackbone } = createContributionsAndBackbone({ pluginId, consumedTopicsFor, emptyInvocation, channelRequests, requireChannel, manifest, requireActorId, requireUiRoute, executeFor, drainSpawnedJobs, turnOutcomes });
   const { handle } = buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects });

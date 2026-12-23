@@ -1,0 +1,257 @@
+{
+  "chunkBytes": 262144,
+  "files": [
+    {
+      "name": "one byte",
+      "seed": 1,
+      "reference": {
+        "digest": "68a4bd2fafb95914128d5a5b89c268c9993f498fd04748cdb453dcaf8670a995",
+        "byteSize": 1,
+        "mediaType": "image/png"
+      },
+      "chunks": [
+        "68a4bd2fafb95914128d5a5b89c268c9993f498fd04748cdb453dcaf8670a995"
+      ]
+    },
+    {
+      "name": "exactly one chunk",
+      "seed": 2,
+      "reference": {
+        "digest": "d85ec5c0a285d431ae74d9dfebda8816e5cf74bca81ab976f99573db24781345",
+        "byteSize": 262144,
+        "mediaType": "image/jpeg"
+      },
+      "chunks": [
+        "d85ec5c0a285d431ae74d9dfebda8816e5cf74bca81ab976f99573db24781345"
+      ]
+    },
+    {
+      "name": "one byte over",
+      "seed": 3,
+      "reference": {
+        "digest": "0dffa4c328b1e1b704ac0bddbfc09584d0f554c92ac4aad583bdfb2ea8bbe912",
+        "byteSize": 262145,
+        "mediaType": "image/webp"
+      },
+      "chunks": [
+        "c0774b557c924fff607eb49ba1209e2e70ae7f6fc6e51e15d93e5406b3208056",
+        "d63bd9a826af91c1fea371965a64e11ee20f13e46b5f52c59901136605b3a487"
+      ]
+    },
+    {
+      "name": "several chunks",
+      "seed": 4,
+      "reference": {
+        "digest": "2b207fb5342aa2462b5c567dd4d8638b2bbac4d9d4706afbdcba4e00ac55af54",
+        "byteSize": 700001,
+        "mediaType": "font/ttf"
+      },
+      "chunks": [
+        "39214ba0cf2716e9199dfa1d056e80cc484bad52c5b33d666c3536a19d7cfbac",
+        "81cd4991cff61437cbe103b36007602062a52f6f071842e708428dacfe8cfe90",
+        "ba4498cbe5eabdea250a3ca6a008b4bab109492f908da173e1eac97a8fad0168"
+      ]
+    }
+  ],
+  "references": [
+    {
+      "name": "image at its limit",
+      "value": {
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "byteSize": 67108864,
+        "mediaType": "image/png"
+      },
+      "fault": null
+    },
+    {
+      "name": "image above its limit",
+      "value": {
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "byteSize": 67108865,
+        "mediaType": "image/png"
+      },
+      "fault": "content.too-large"
+    },
+    {
+      "name": "font above its limit",
+      "value": {
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "byteSize": 33554433,
+        "mediaType": "font/otf"
+      },
+      "fault": "content.too-large"
+    },
+    {
+      "name": "empty file",
+      "value": {
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "byteSize": 0,
+        "mediaType": "image/png"
+      },
+      "fault": "content.reference-invalid"
+    },
+    {
+      "name": "upper case digest",
+      "value": {
+        "digest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "byteSize": 1,
+        "mediaType": "image/png"
+      },
+      "fault": "content.reference-invalid"
+    },
+    {
+      "name": "unknown type",
+      "value": {
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "byteSize": 1,
+        "mediaType": "image/gif"
+      },
+      "fault": "content.unsupported"
+    },
+    {
+      "name": "extra field",
+      "value": {
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "byteSize": 1,
+        "mediaType": "image/png",
+        "data": ""
+      },
+      "fault": "content.reference-invalid"
+    }
+  ],
+  "images": [
+    {
+      "name": "png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAcAAAACCAYAAACUn8ZgAAAAEklEQVR4AWP8DwQMOAATAx4AAN3QBACZ56WwAAAAAElFTkSuQmCC",
+      "size": {
+        "mediaType": "image/png",
+        "width": 7,
+        "height": 2
+      }
+    },
+    {
+      "name": "jpeg",
+      "base64": "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAADAAUDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCEAD1ef//Z",
+      "size": {
+        "mediaType": "image/jpeg",
+        "width": 5,
+        "height": 3
+      }
+    },
+    {
+      "name": "progressive jpeg",
+      "base64": "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wgARCAADAAUDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAVAQEBAAAAAAAAAAAAAAAAAAAFBv/aAAwDAQACEAMQAAABggev/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABDz/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxB//9k=",
+      "size": {
+        "mediaType": "image/jpeg",
+        "width": 5,
+        "height": 3
+      }
+    },
+    {
+      "name": "jpeg turned a quarter",
+      "base64": "/9j/4QC8RXhpZgAASUkqAAgAAAAGABIBAwABAAAABgAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAAAUAAAADoAQAAQAAAAMAAAAAAAAA/+IB8ElDQ19QUk9GSUxFAAEBAAAB4GxjbXMEIAAAbW50clJHQiBYWVogB+IAAwAUAAkADgAdYWNzcE1TRlQAAAAAc2F3c2N0cmwAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1oYW5keem/Vlo+AbaDI4VVRvdPqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKZGVzYwAAAPwAAAAkY3BydAAAASAAAAAid3RwdAAAAUQAAAAUY2hhZAAAAVgAAAAsclhZWgAAAYQAAAAUZ1hZWgAAAZgAAAAUYlhZWgAAAawAAAAUclRSQwAAAcAAAAAgZ1RSQwAAAcAAAAAgYlRSQwAAAcAAAAAgbWx1YwAAAAAAAAABAAAADGVuVVMAAAAIAAAAHABzAFIARwBCbWx1YwAAAAAAAAABAAAADGVuVVMAAAAGAAAAHABDAEMAMAAAWFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDD8AAAXd///zJgAAB5AAAP2S///7of///aIAAAPcAADAcVhZWiAAAAAAAABvoAAAOPIAAAOPWFlaIAAAAAAAAGKWAAC3iQAAGNpYWVogAAAAAAAAJKAAAA+FAAC2xHBhcmEAAAAAAAMAAAACZmkAAPKnAAANWQAAE9AAAApb/9sAQwAGBAUGBQQGBgUGBwcGCAoQCgoJCQoUDg8MEBcUGBgXFBYWGh0lHxobIxwWFiAsICMmJykqKRkfLTAtKDAlKCko/9sAQwEHBwcKCAoTCgoTKBoWGigoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgo/8AAEQgAAwAFAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAG/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/EABUBAQEAAAAAAAAAAAAAAAAAAAYH/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AhAA9Xn//2Q==",
+      "size": {
+        "mediaType": "image/jpeg",
+        "width": 3,
+        "height": 5
+      }
+    },
+    {
+      "name": "jpeg mirrored in place",
+      "base64": "/9j/4QC8RXhpZgAASUkqAAgAAAAGABIBAwABAAAAAgAAABoBBQABAAAAVgAAABsBBQABAAAAXgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAZgAAAAAAAAA4YwAA6AMAADhjAADoAwAABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAAAUAAAADoAQAAQAAAAMAAAAAAAAA/+IB8ElDQ19QUk9GSUxFAAEBAAAB4GxjbXMEIAAAbW50clJHQiBYWVogB+IAAwAUAAkADgAdYWNzcE1TRlQAAAAAc2F3c2N0cmwAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1oYW5keem/Vlo+AbaDI4VVRvdPqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKZGVzYwAAAPwAAAAkY3BydAAAASAAAAAid3RwdAAAAUQAAAAUY2hhZAAAAVgAAAAsclhZWgAAAYQAAAAUZ1hZWgAAAZgAAAAUYlhZWgAAAawAAAAUclRSQwAAAcAAAAAgZ1RSQwAAAcAAAAAgYlRSQwAAAcAAAAAgbWx1YwAAAAAAAAABAAAADGVuVVMAAAAIAAAAHABzAFIARwBCbWx1YwAAAAAAAAABAAAADGVuVVMAAAAGAAAAHABDAEMAMAAAWFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDD8AAAXd///zJgAAB5AAAP2S///7of///aIAAAPcAADAcVhZWiAAAAAAAABvoAAAOPIAAAOPWFlaIAAAAAAAAGKWAAC3iQAAGNpYWVogAAAAAAAAJKAAAA+FAAC2xHBhcmEAAAAAAAMAAAACZmkAAPKnAAANWQAAE9AAAApb/9sAQwAGBAUGBQQGBgUGBwcGCAoQCgoJCQoUDg8MEBcUGBgXFBYWGh0lHxobIxwWFiAsICMmJykqKRkfLTAtKDAlKCko/9sAQwEHBwcKCAoTCgoTKBoWGigoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgo/8AAEQgAAwAFAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAG/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/EABUBAQEAAAAAAAAAAAAAAAAAAAYH/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AhAA9Xn//2Q==",
+      "size": {
+        "mediaType": "image/jpeg",
+        "width": 5,
+        "height": 3
+      }
+    },
+    {
+      "name": "lossless webp",
+      "base64": "UklGRh4AAABXRUJQVlA4TBEAAAAvBIAAAAdQlCJXof+BiOh/AAA=",
+      "size": {
+        "mediaType": "image/webp",
+        "width": 5,
+        "height": 3
+      }
+    },
+    {
+      "name": "lossy webp",
+      "base64": "UklGRjwAAABXRUJQVlA4IDAAAADwAQCdASoFAAMAAUAmJaACdLoB+AAETAAA/vDXA/8wSvyDdqH/3jP9xn+4z/5EAAA=",
+      "size": {
+        "mediaType": "image/webp",
+        "width": 5,
+        "height": 3
+      }
+    },
+    {
+      "name": "gif",
+      "base64": "R0lGODlhBQADAIAAAExpccgoCiH5BAUAAAAALAAAAAAFAAMAAAIDjI9ZADs=",
+      "fault": "content.unsupported"
+    },
+    {
+      "name": "cut off png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAc=",
+      "fault": "content.damaged"
+    },
+    {
+      "name": "photo of 24 megapixels",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAF3AAAA+gCAYAAAClW0nFAAAAAElEQVQ1rwYeAAAAAElFTkSuQmCC",
+      "size": {
+        "mediaType": "image/png",
+        "width": 6000,
+        "height": 4000
+      }
+    },
+    {
+      "name": "phone photo of 50 megapixels",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAIAAAABgACAYAAADpJiFsAAAAAElEQVQ1rwYeAAAAAElFTkSuQmCC",
+      "size": {
+        "mediaType": "image/png",
+        "width": 8192,
+        "height": 6144
+      }
+    },
+    {
+      "name": "at the pixel limit",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAIAAAACAACAYAAAByqspZAAAAAElEQVQ1rwYeAAAAAElFTkSuQmCC",
+      "size": {
+        "mediaType": "image/png",
+        "width": 8192,
+        "height": 8192
+      }
+    },
+    {
+      "name": "above the pixel limit",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAIAEAACAACAYAAACdaKFnAAAAAElEQVQ1rwYeAAAAAElFTkSuQmCC",
+      "fault": "content.too-large"
+    },
+    {
+      "name": "at the side limit",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAQAAAABAACAYAAACKHfkzAAAAAElEQVQ1rwYeAAAAAElFTkSuQmCC",
+      "size": {
+        "mediaType": "image/png",
+        "width": 16384,
+        "height": 4096
+      }
+    },
+    {
+      "name": "above the side limit",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAQAEAAAABCAYAAADJXd1mAAAAAElEQVQ1rwYeAAAAAElFTkSuQmCC",
+      "fault": "content.too-large"
+    },
+    {
+      "name": "interlaced at its limit",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAEAAAABAACAYAAAGFpBSBAAAAAElEQVQ1rwYeAAAAAElFTkSuQmCC",
+      "size": {
+        "mediaType": "image/png",
+        "width": 4096,
+        "height": 4096
+      }
+    },
+    {
+      "name": "interlaced above its limit",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAEAAAABABCAYAAAFO+MckAAAAAElEQVQ1rwYeAAAAAElFTkSuQmCC",
+      "fault": "content.too-large"
+    }
+  ]
+}

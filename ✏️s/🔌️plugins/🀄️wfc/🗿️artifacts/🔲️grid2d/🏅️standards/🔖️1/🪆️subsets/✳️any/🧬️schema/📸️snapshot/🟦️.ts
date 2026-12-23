@@ -76,6 +76,12 @@ export interface WfcPinnedCell2d {
   tileId: string;
 }
 
+export interface WfcRestrictedCell2d {
+  x: number;
+  y: number;
+  tileIds: string[];
+}
+
 export interface WfcCell2d {
   x: number;
   y: number;
@@ -111,6 +117,7 @@ export interface Grid2dSnapshot {
   /** 📜️ @state artifact */ rules: WfcAdjacencyRule2d[];
   /** 🧷️ @state artifact */ pinned: WfcPinnedCell2d[];
   /** 📐️ @state artifact */ masked: WfcCell2d[];
+  /** 🧺️ @state artifact */ restricted?: WfcRestrictedCell2d[];
 }
 
 export const WFC_GRID2D_DOCUMENT_SCHEMA = "s.wfc.grid2d";

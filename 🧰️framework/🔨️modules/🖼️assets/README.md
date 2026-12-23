@@ -78,9 +78,11 @@ Add or edit SVGs under `🔣️icons/`, then run the assets build dashboard comm
 - `cube`
 - `cylinder`
 - `dag`
+- `dimension`
 - `display-windows`
 - `document-jack`
 - `document-report`
+- `door-closed`
 - `door-open`
 - `download`
 - `draw`
@@ -135,6 +137,7 @@ Add or edit SVGs under `🔣️icons/`, then run the assets build dashboard comm
 - `grid-3x3`
 - `grip-lines`
 - `grip-vertical`
+- `group`
 - `hammer`
 - `hand`
 - `hard-drive`
@@ -256,12 +259,15 @@ Add or edit SVGs under `🔣️icons/`, then run the assets build dashboard comm
 - `scale`
 - `scaling`
 - `scan`
+- `scan-eye`
 - `scan-line`
 - `scan-search`
 - `scene-3d`
 - `scissors`
 - `scissors-line-dashed`
 - `search`
+- `section-line`
+- `section-mark`
 - `select-all`
 - `sequence`
 - `settings`

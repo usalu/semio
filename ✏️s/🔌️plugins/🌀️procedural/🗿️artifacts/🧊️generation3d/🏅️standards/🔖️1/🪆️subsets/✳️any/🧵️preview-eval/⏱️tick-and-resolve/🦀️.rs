@@ -264,6 +264,9 @@ fn finish_tick(
     } else if more && !may_rearm(host_snapshot) {
         session.abandon_window_tick(window_id, retained_grant)?;
     }
+    if !more && extension_invocations.is_empty() {
+        extension_invocations.extend(session.claim_request().map(|request| ExtensionInvocation::notify("", semio_plugin::kernel::extension_routing::EXTENSION_CLAIMS_CAPABILITY, request)));
+    }
     let publication = preview_eval_publication_for(session, host_snapshot, retained_eval, source);
     Ok(FlowEvalTickOutcome { extension_invocations, publication, census_moved: node_census_digest(session.status_json()) != census_before })
 }
@@ -275,7 +278,7 @@ pub fn evaluate_invocation(pending: semio_framework_artifact_flow_flow::neural::
         extension_id:pending.extension_id,operator_id:pending.operator_id,node_hash:pending.node_hash,
         input_json:pending.input_json,dependency_json,
         operator_version:format!("registry:{};geometry:1;policy:1",semio_os_flow::flow_extension_registry_generation()),
-        outer_node_hash:None,preview_source:None,
+        outer_node_hash:None,
     };
     let request_json=origin.request_json_cold(resume);
     let semio_os_flow::FlowInvocationOrigin{extension_id,..}=origin;

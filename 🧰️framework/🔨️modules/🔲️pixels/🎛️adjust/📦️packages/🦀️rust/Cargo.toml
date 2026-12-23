@@ -1,0 +1,30 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-pixels-adjust"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Colour adjustments, noise, gradient fills and retouch brushes over RGBA8 windows, byte-identical on every platform"
+
+[package.metadata.semio]
+role = "framework"
+id = "pixels-adjust"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pixels-tiles = { path = "../../../🧱️tiles/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+semio-framework-pixels = { path = "../../../📦️packages/🦀️rust" }

@@ -1,0 +1,22 @@
+{
+ "folder": "✏️s",
+ "files": {
+  "🧰️framework/ui/package.json": "{\"name\":\"@scope/ui\"}",
+  "🧰️framework/ui/index.js": "live",
+  ".cache/store/external/index.js": "external",
+  "✏️s/app.txt": "app"
+ },
+ "links": {
+  "✏️s/node_modules/@scope/ui": "../../../🧰️framework/ui",
+  "✏️s/node_modules/external": "../../.cache/store/external"
+ },
+ "overlay": {
+  "🧰️framework/ui/package.json": "{\"name\":\"@scope/ui\"}",
+  "🧰️framework/ui/index.js": "staged",
+  "✏️s/app.txt": "app"
+ },
+ "expected": {
+  "@scope/ui/index.js": { "tree": "overlay", "path": "🧰️framework/ui/index.js" },
+  "external/index.js": { "tree": "live", "path": ".cache/store/external/index.js" }
+ }
+}

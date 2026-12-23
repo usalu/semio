@@ -82,6 +82,7 @@ export {
   registerSpatialDisplayItemKind,
   type SpatialDisplayItemRenderer
 } from "./🖼️display/🟦️.tsx";
+export { InteractionReadout, readoutLines, type ReadoutLine } from "./🖼️display/📊️readout/🟦️.tsx";
 
 export {
   createR3FInteractionAdapter,

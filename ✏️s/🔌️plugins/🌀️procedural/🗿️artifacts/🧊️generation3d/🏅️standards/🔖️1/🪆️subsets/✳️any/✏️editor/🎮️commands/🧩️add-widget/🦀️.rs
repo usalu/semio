@@ -52,7 +52,7 @@ impl AddWidget {
         if fields.iter().all(Option::is_none){return Ok(None)}
         if self.kind!="neuron"||fields.iter().any(|field|field.is_none_or(str::is_empty)){return Err(creation_fault("connected neuron creation requires the complete original source endpoint and revision"))}
         self.source_revision_bytes()?;
-        Ok(Some(semio_os_flow::FlowSourceReadRequest{source_widget:fields[0].unwrap(),source_port:fields[1].unwrap(),target:semio_os_flow::FlowSourceReadTarget::Port{port:fields[2].unwrap(),kind:self.neuron_kind.as_deref().ok_or_else(||creation_fault("connected creation requires a registered neuron kind"))?}}))
+        Ok(Some(semio_os_flow::FlowSourceReadRequest{source_widget:fields[0].unwrap(),source_port:fields[1].unwrap(),target_port:fields[2].unwrap(),target_kind:self.neuron_kind.as_deref().ok_or_else(||creation_fault("connected creation requires a registered neuron kind"))?}))
     }
 
     pub fn source_revision_bytes(&self)->Result<[u8;32],Fault>{

@@ -253,7 +253,8 @@
     {
       "name": "preview-revision",
       "result": "Revision"
-    }
+    },
+    {"name": "list-into-port", "result": "MissingOutput", "output": {"solid": {"$schema": "list", "0": {"$schema": "geometry", "handle": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "solid"}, "1": {"$schema": "list", "0": {"$schema": "geometry", "handle": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "kind": "solid"}, "1": {"$schema": "geometry", "handle": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "kind": "solid"}}, "2": {"$schema": "geometry", "handle": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "kind": "solid"}}}}
   ],
   "cancelPhases": [
     0,
@@ -278,31 +279,9 @@
     25,
     26
   ],
-  "tessellationWire": {
-    "tolerance": 0.05,
-    "nodeHash": 17,
-    "windowId": "preview.源\nwindow",
-    "windowKindId": "procedural3d.preview",
-    "authorityInContextOnly": true,
-    "keys": [
-      "handle",
-      "tolerance",
-      "nodeHash",
-      "windowId",
-      "windowKindId"
-    ]
-  },
-  "previewSourceTransfer": {
-    "denials": [
-      "items",
-      "copy",
-      "depth"
-    ],
+  "tickOrigin": {
     "operation": 17,
-    "generation": 9,
-    "sameHandleMemory": true,
-    "returnsWholeReadOnDenial": true,
-    "sourceHeldThroughFullClose": true
+    "generation": 9
   },
   "tickIntake": {
     "originalSourceRequired": true,

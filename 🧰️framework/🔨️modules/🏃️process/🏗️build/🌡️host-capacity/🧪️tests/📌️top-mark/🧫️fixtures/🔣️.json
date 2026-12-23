@@ -142,7 +142,7 @@
    ]
   },
   {
-   "name": "the growth booking of a running grant cannot overtake a marked request",
+   "name": "the growth booking of a running grant is served before a marked request that waits",
    "availableMegabytes": 14000,
    "marks": [
     "big"
@@ -160,7 +160,7 @@
      "growthOf": "grant0xxxxxxxx"
     }
    ],
-   "admitted": []
+   "admitted": ["grow"]
   },
   {
    "name": "control: the same growth booking starts when nobody is marked",
@@ -184,24 +184,24 @@
    ]
   },
   {
-   "name": "an older starving marked request keeps its place ahead of newer marked growth",
+   "name": "a growth of running work is served before an older starving marked request",
    "availableMegabytes": 18000,
    "marks": ["grow", "big"],
    "waiters": [
     {"id": "big", "megabytes": 12000, "waitedSeconds": 3600},
     {"id": "grow", "megabytes": 273, "waitedSeconds": 3000, "growthOf": "grant0xxxxxxxx"}
    ],
-   "admitted": []
+   "admitted": ["grow"]
   },
   {
-   "name": "an older young marked request keeps its turn ahead of a young marked growth",
+   "name": "a young marked growth is served before an older young marked request",
    "availableMegabytes": 18000,
    "marks": ["grow", "big"],
    "waiters": [
     {"id": "big", "megabytes": 12000, "waitedSeconds": 20},
     {"id": "grow", "megabytes": 273, "waitedSeconds": 5, "growthOf": "grant0xxxxxxxx"}
    ],
-   "admitted": []
+   "admitted": ["grow"]
   },
   {
    "name": "a young marked growth precedes an aged unmarked head",

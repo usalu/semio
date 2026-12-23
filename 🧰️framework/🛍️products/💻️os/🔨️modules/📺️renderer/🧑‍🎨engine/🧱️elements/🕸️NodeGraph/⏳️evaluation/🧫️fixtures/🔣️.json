@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "name": "running",
+      "capabilities": { "engine": "flow", "evaluation": { "cancel": "flowEvalCancel", "run": "evaluate", "halted": false } },
+      "status": { "a": { "status": "ok" }, "b": { "status": "computing" }, "c": { "status": "queued" }, "d": { "status": "error", "message": "no" } },
+      "expected": { "phase": "running", "done": 2, "total": 4 },
+      "text": "Computing 2 of 4",
+      "button": "Cancel",
+      "de": { "text": "Berechnet 2 von 4", "button": "Abbrechen" },
+      "action": "flowEvalCancel"
+    },
+    {
+      "name": "cancelled",
+      "capabilities": { "evaluation": { "cancel": "flowEvalCancel", "run": "evaluate", "halted": true } },
+      "status": { "a": { "status": "ok" }, "b": { "status": "queued" }, "c": { "status": "queued" } },
+      "expected": { "phase": "cancelled", "done": 1, "total": 3 },
+      "text": "2 not computed",
+      "button": "Evaluate again",
+      "de": { "text": "2 nicht berechnet", "button": "Erneut auswerten" },
+      "action": "evaluate"
+    },
+    {
+      "name": "finished",
+      "capabilities": { "evaluation": { "cancel": "flowEvalCancel", "run": "evaluate", "halted": false } },
+      "status": { "a": { "status": "ok" } },
+      "expected": { "phase": "idle", "done": 1, "total": 1 }
+    },
+    {
+      "name": "no-evaluation-offered",
+      "capabilities": { "engine": "flow" },
+      "status": { "a": { "status": "queued" } },
+      "expected": null
+    }
+  ]
+}

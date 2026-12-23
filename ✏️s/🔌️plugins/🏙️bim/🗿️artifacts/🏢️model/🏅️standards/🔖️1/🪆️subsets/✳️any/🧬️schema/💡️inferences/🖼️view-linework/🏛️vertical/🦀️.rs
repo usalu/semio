@@ -7,7 +7,7 @@
 use crate::standards::v1::subsets::any::schema::inferences::plan_linework;
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::view_linework::clip::{clip_ring, clip_segment, Rect};
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::view_linework::cut::{cut_regions, Cut};
-use crate::standards::v1::subsets::any::schema::inferences::view_linework::filters::{category_of_family, phase_of};
+use crate::standards::v1::subsets::any::schema::inferences::view_linework::filters::{category_of_family, view_admits};
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::view_linework::frame::Frame;
 use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::view_linework::hidden_lines::{bodies, faces, feature_edges, joined, mean_depth, pieces, silhouette_edges, Facing, Tri, MIN_STROKE};
 use crate::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework;
@@ -99,7 +99,7 @@ pub fn vertical_view(snapshot: &ModelSnapshot, id: &str, view: &View, inputs: &I
     let shown: Vec<(&str, &ElementSolid)> = inputs
         .solids
         .iter()
-        .filter(|(element, solid)| !category_of_family(solid.family).is_some_and(|category| view.hides(category)) && !(view.phase.is_some() && phase_of(snapshot, element).is_some_and(|phase| !view.shows_phase(phase))))
+        .filter(|(element, solid)| view_admits(snapshot, view, element, category_of_family(solid.family)))
         .map(|(element, solid)| (*element, *solid))
         .collect();
     let seen = bodies(&frame, view.depth, shown.iter().copied());
@@ -134,5 +134,5 @@ pub fn vertical_view(snapshot: &ModelSnapshot, id: &str, view: &View, inputs: &I
         Some(rect) => PlanLinework { bounds: crate::standards::v1::subsets::any::schema::inferences::plan_linework::PlanBounds { min_x: rect.x0, min_y: rect.y0, max_x: rect.x1, max_y: rect.y1 }, ..lines },
         None => lines,
     };
-    ViewLinework { view: id.to_string(), kind: view.kind, scale: view.scale, detail: view.detail, lines }
+    ViewLinework { view: id.to_string(), kind: view.kind, scale: view.scale, detail: view.detail, lines, rescaled: Vec::new() }
 }

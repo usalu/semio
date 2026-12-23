@@ -184,6 +184,35 @@ pub fn dispatch_accessibility_event(window_id: &str, window_generation: u64, nod
         }
         return Some(Vec::new());
     }
+    if semio_renderer_wgpu_scene_state::canvas_text_accessibility().is_some_and(|field| {
+        let key = semio_renderer_wgpu_ui_engine_dump::introspection::canvas_text_accessibility_key(&field.surface_id);
+        key == node_key && scene_virtual_accessibility_node_id(&key) == node_id
+    }) {
+        if let semio_ui_wgpu_events::AccessibilityUiEvent::Value(value) = &event {
+            semio_renderer_wgpu_scene_state::canvas_text_set_value(value, input);
+        }
+        return Some(Vec::new());
+    }
+    let outline_option = UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        if engine.surface_generation(window_id) != Some(window_generation) {
+            return None;
+        }
+        canvas_outline_accessibility_entries(engine.tree(window_id)?).into_iter().find(|entry| entry.key == node_key && scene_virtual_accessibility_node_id(&entry.key) == node_id)
+    });
+    if let Some(entry) = outline_option {
+        match &event {
+            semio_ui_wgpu_events::AccessibilityUiEvent::Focus => semio_renderer_wgpu_scene_render::set_canvas_outline_focus(Some((entry.host_id.clone(), entry.label.clone()))),
+            semio_ui_wgpu_events::AccessibilityUiEvent::Blur => semio_renderer_wgpu_scene_render::set_canvas_outline_focus(None),
+            _ => {}
+        }
+        if let (semio_ui_wgpu_events::AccessibilityUiEvent::Activate, Some(action)) = (&event, &entry.action) {
+            if let Err(fault) = semio_renderer_wgpu_scene_state::write_scene_action(input, action) {
+                input.record_action_fault(fault);
+            }
+        }
+        return Some(Vec::new());
+    }
     let block_list_control = UI_ENGINE.with(|cell| {
         let engine = cell.borrow();
         if engine.surface_generation(window_id) != Some(window_generation) {
@@ -276,6 +305,16 @@ pub fn retained_node_is_select(window_id: &str, node_id: NodeId) -> bool {
 /// 🌳️ Whether the node is a tree item row — the focus that reads printable characters and Space as keys (typeahead, selection) instead of text.
 pub fn retained_node_is_tree_row(window_id: &str, node_id: NodeId) -> bool {
     UI_ENGINE.with(|cell| cell.borrow().tree(window_id).is_some_and(|tree| tree.authored_tree_item(node_id).is_some()))
+}
+
+/// ✏️ Whether the node is a tree row that binds a rename (`Trigger::Commit`).
+pub fn retained_node_is_renamable(window_id: &str, node_id: semio_ui_arena::NodeId) -> bool {
+    retained_node_is_tree_row(window_id, node_id) && UI_ENGINE.with(|cell| cell.borrow().tree(window_id).is_some_and(|tree| tree.node(node_id).and_then(|node| node.intent.as_ref()).is_some_and(|bindings| bindings.binds(ui_contract::Trigger::Commit))))
+}
+
+/// ✏️ Whether the node is a tree row whose inline name field is open.
+pub fn retained_node_is_renaming(window_id: &str, node_id: semio_ui_arena::NodeId) -> bool {
+    retained_node_is_tree_row(window_id, node_id) && UI_ENGINE.with(|cell| cell.borrow().tree(window_id).is_some_and(|tree| tree.node(node_id).is_some_and(|node| node.state.edit.is_some())))
 }
 
 /// 🧩️ Closed component kind retained with a focused reconciliation key.
@@ -409,6 +448,31 @@ pub fn retained_row_controls(row_key: &str) -> Option<RetainedRowControls> {
                 pending.extend(children.into_iter().rev().map(|child| (child, depth + 1)));
             }
             Some(RetainedRowControls { window_id: window_id.to_string(), window_generation, controls })
+        })
+    })
+}
+
+/// ☑️ The `(domain, granularity)` the tree row `row_key` is picked with; `None` for a row of a plain tree.
+pub fn retained_tree_row_pick(row_key: &str) -> Option<(String, String)> {
+    UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        engine.window_ids().collect::<Vec<_>>().into_iter().find_map(|window_id| {
+            let document = engine.tree(window_id)?.document()?;
+            document.nodes.values().find_map(|tree| {
+                let ui_contract::Component::Tree(props) = &tree.component else { return None };
+                let domain = props.interaction_domain.as_ref()?;
+                let mut pending: Vec<_> = tree.children.iter().copied().collect();
+                while let Some(id) = pending.pop() {
+                    let Some(record) = document.record(id) else { continue };
+                    if let ui_contract::Component::TreeItem(item) = &record.component {
+                        if record.key.as_str() == row_key {
+                            return item.granularity.as_ref().map(|granularity| (domain.as_str().to_string(), granularity.as_str().to_string()));
+                        }
+                    }
+                    pending.extend(record.children.iter().copied());
+                }
+                None
+            })
         })
     })
 }

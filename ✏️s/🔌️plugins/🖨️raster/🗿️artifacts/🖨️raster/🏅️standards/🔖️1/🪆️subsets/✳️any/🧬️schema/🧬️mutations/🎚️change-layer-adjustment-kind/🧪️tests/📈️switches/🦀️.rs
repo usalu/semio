@@ -38,11 +38,11 @@ async fn applies_to_committed_after() {
     assert_eq!(produced, expected_after(), "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: applied state differs from committed after-snapshot");
     let Some(RasterLayerNode::Adjustment { adjustment_kind, params, .. }) = find_layer(&produced.layers, "tone") else { panic!("change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: tone must still be an adjustment layer") };
     assert_eq!(adjustment_kind, "curves", "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: the adjustment kind must be the payload's");
-    assert!(params.is_empty(), "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: changing the KIND must not fabricate params for it");
+    assert_eq!(params.len(), 2, "change-layer-adjustment-kind/switches-the-tone-layer-from-levels-to-curves: the new kind holds its own defaults and none of the old parameters");
 }
 
 /// ↩️ `change-layer-adjustment-kind` is its own inverse partner: the undo step carries the base's
-/// prior `adjustment_kind`, and only ever exists because `base` really holds an `Adjustment`.
+/// prior `adjustment_kind` and parameter values, and only ever exists because `base` really holds an `Adjustment`.
 #[semio_framework_async_macros::async_test]
 async fn inverse_restores_before() {
     let base = before();
@@ -88,7 +88,7 @@ async fn declared_outcome_holds() {
 }
 
 /// 🔺️ The sparse delta this mutation produces is exactly the committed diff — it pins that
-/// `adjustmentKind` is the ONLY patch field this verb is allowed to write.
+/// `adjustmentKind` and `adjustmentParameters` are the only patch fields this verb writes.
 #[semio_framework_async_macros::async_test]
 async fn produces_committed_diff() {
     let produced = <RasterMutation as protocol::ColdMutation<RasterSnapshot>>::diff(&mutation(), &before());

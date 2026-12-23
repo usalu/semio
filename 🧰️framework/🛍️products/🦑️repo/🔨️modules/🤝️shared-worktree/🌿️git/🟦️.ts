@@ -1584,9 +1584,18 @@ export async function repairGitShallowV1(worktree:string,now:number,signal?:Abor
 /** 🧬️ What the commits of the checked-out line say of the bytes of a path: the set of git blob ids the path held in them (every version, the newest included), `error` when git failed or ran out of time, `no-git` without a `.git` folder where nothing can be decided. */
 export type CommittedBlobsV1=ReadonlySet<string>|"error"|"no-git";
 
-/** 🧬️ Every path any commit of the line touched (one `git log --name-only -z` for the whole line, no commit limit, within `timeoutMilliseconds`), `error` when git failed or ran out of time, `no-git` without a `.git` folder. A path outside this set cannot be a replay of a committed version, so such a put is not asked path by path.
+/** 📏️ The bytes of pathspecs one git call carries, below the command-line limit of every platform. */
+const COMMITTED_ARGUMENT_BYTES=24_000;
+
+/** 🪜️ How many commits below the tip are tried when the history of the asked paths cannot be read from the tip, as after a commit whose objects have not all arrived. */
+const COMMITTED_READABLE_STEPS=16;
+
+/** 🗺️ Which asked paths the readable history touched; `complete` when it was read from the tip itself, else from an older commit, so that an untouched path is only known to be absent up to there. */
+export type CommittedTouchedV1=Readonly<{paths:ReadonlySet<string>;complete:boolean}>;
+
+/** 🧬️ Which of `paths` any commit of the line touched, asked for these paths only (`git log --name-only -z <tip> -- <paths>`, in as many calls as the command line needs, together within `timeoutMilliseconds`): the answer reads just the trees on the way to these paths, so it stays cheap however large the history is and does not fail for a tree elsewhere that has not arrived yet. `error` when git failed or ran out of time, `no-git` without a `.git` folder. Where the tip cannot be read, the newest readable commit below it answers (`complete` false). A path a complete answer leaves out cannot be a replay of a committed version, so such a put is not asked path by path.
  * @see ../🎣️tiers/🧬️schema/🔣️.json `ReplayCase` */
-export async function committedPathsV1(worktree:string,options:Readonly<{signal?:AbortSignal;timeoutMilliseconds:number;policy?:AncestryPolicyV1}>):Promise<ReadonlySet<string>|"error"|"no-git"|undefined>{
+export async function committedPathsV1(worktree:string,paths:readonly string[],options:Readonly<{signal?:AbortSignal;timeoutMilliseconds:number;policy?:AncestryPolicyV1}>):Promise<CommittedTouchedV1|"error"|"no-git">{
  const policy=options.policy??ANCESTRY_POLICY_V1;
  if(await lstat(join(worktree,".git")).then(()=>false,()=>true))return "no-git";
  const signal=AbortSignal.any([...options.signal===undefined?[]:[options.signal],AbortSignal.timeout(options.timeoutMilliseconds)]);
@@ -1598,10 +1607,29 @@ export async function committedPathsV1(worktree:string,options:Readonly<{signal?
   const commit=text(outcome);
   if(commit!==null&&oidPattern.test(commit)){tip=commit;break;}
  }
- if(tip===null)return new Set();
- const outcome=await git(worktree,["--no-optional-locks","-c","core.quotepath=false","log","--format=","--name-only","--no-renames","--no-color","-z",tip],quiet);
- if(outcome===null||outcome.code!==0||signal.aborted)return "error";
- return new Set(outcome.out.toString("utf8").split("\0").map(name=>name.replace(/^\n+|\n+$/gu,"")).filter(name=>name!==""));
+ if(tip===null)return {paths:new Set(),complete:true};
+ for(let step=0;step<=COMMITTED_READABLE_STEPS&&!signal.aborted;step++){
+  const seen=await touchedByV1(worktree,`${tip}~${step}`,paths,quiet);
+  if(seen!==null)return {paths:seen,complete:step===0};
+ }
+ return "error";
+}
+
+/** 🔎️ The asked paths the line ending at `revision` touched, `null` when git cannot read it. */
+async function touchedByV1(worktree:string,revision:string,paths:readonly string[],quiet:Readonly<{signal:AbortSignal;view:boolean;env:Readonly<Record<string,string>>}>):Promise<ReadonlySet<string>|null>{
+ const found=new Set<string>();
+ for(let next=0;next<paths.length;){
+  const names:string[]=[];
+  for(let length=0;next<paths.length;next++){
+   length+=Buffer.byteLength(paths[next]!)+12;
+   if(names.length>0&&length>COMMITTED_ARGUMENT_BYTES)break;
+   names.push(`:(literal)${paths[next]!}`);
+  }
+  const outcome=await git(worktree,["--no-optional-locks","-c","core.quotepath=false","log","--format=","--name-only","--no-renames","--no-color","-z",revision,"--",...names],quiet);
+  if(outcome===null||outcome.code!==0||quiet.signal.aborted)return null;
+  for(const name of outcome.out.toString("utf8").split("\0")){const path=name.replace(/^\n+|\n+$/gu,"");if(path!=="")found.add(path);}
+ }
+ return found;
 }
 
 /** 🧬️ The blobs every given path held in the commits of the line (the first of `policy.refs` that resolves, no commit limit: one `git log --raw` per path stays cheap, 0.07 s for the replica module of this repository over 792 commits), read with optional locks off so that nothing is written, within `timeoutMilliseconds` and until `signal` aborts; paths after a failure or the end of the time are `error`. A ref that does not resolve (no commit yet) holds no blob. Only committed bytes count: staged or uncommitted work is unknown to it.

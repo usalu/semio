@@ -62,6 +62,9 @@ export interface PluginCatalog {
   extensionModuleUrl(pluginId: string): string;
 }
 
+/** 🆕️ Announces that a plugin has an editor which keeps documents of this artifact kind, so the kind can be offered for creation before the plugin is loaded. */
+export const ON_ARTIFACT_CREATE_ACTIVATION_PREFIX = "on-artifact-create:";
+
 /** 🏺️ The `on-artifact-kind:` prefix `📓️design-abi.md` §2 gives `ActivationEvent::OnArtifactKind`. */
 export const ON_ARTIFACT_KIND_ACTIVATION_PREFIX = "on-artifact-kind:";
 
@@ -79,6 +82,18 @@ export const ON_NODE_KIND_ACTIVATION_PREFIX = "on-node-kind:";
 export function nodeKindActivationEvent(nodeKind: string): string | undefined {
   const namespace = nodeKind.split(".", 1)[0] ?? "";
   return namespace === "" || namespace.trim() !== namespace ? undefined : `${ON_NODE_KIND_ACTIVATION_PREFIX}${namespace}`;
+}
+
+/** 🧺️ Every artifact kind the catalog can create, ascending, with the plugin that creates it: the first one by plugin id. */
+export function creatableArtifactKinds(catalog: PluginCatalog): ReadonlyMap<string, string> {
+  const owners = new Map<string, string>();
+  for (const target of [...catalog.plugins, ...catalog.extensions].sort((left, right) => left.pluginId.localeCompare(right.pluginId))) {
+    for (const event of target.activationEvents ?? []) {
+      const kind = event.startsWith(ON_ARTIFACT_CREATE_ACTIVATION_PREFIX) ? event.slice(ON_ARTIFACT_CREATE_ACTIVATION_PREFIX.length) : "";
+      if (kind !== "" && !owners.has(kind)) owners.set(kind, target.pluginId);
+    }
+  }
+  return new Map([...owners].sort(([left], [right]) => (left < right ? -1 : 1)));
 }
 
 /**

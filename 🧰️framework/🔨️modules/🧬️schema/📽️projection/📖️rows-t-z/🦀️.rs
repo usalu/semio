@@ -189,6 +189,7 @@ muted: boolean,
 sourceOffsetMs: bigint, };"####,
         },
         SchemaMetadata { name: "UiButtonNode", version: 1, typescript: r####"export type UiButtonNode = { id?: string, iconId: IconName, label: Label, action: ActionDescriptor, style?: StyleSpec, presence?: UiPresence, menu?: UiMenuRef, };"#### },
+        SchemaMetadata { name: "UiCardStackNode", version: 1, typescript: r####"export type UiCardStackNode = { id: string, presence?: UiPresence, menu?: UiMenuRef, children: Array<UiNode>, };"#### },
         SchemaMetadata {
             name: "UiControlNode",
             version: 1,
@@ -202,25 +203,80 @@ sourceOffsetMs: bigint, };"####,
  */
 export type UiDropOverlaySpec = { title: Label, hint: Label, accept?: string, };"####,
         },
-        SchemaMetadata { name: "UiExternalSlotNode", version: 1, typescript: r####"export type UiExternalSlotNode = { pluginId: string, appId: string, bodyKey: string, paramsJson: string, presence?: UiPresence, menu?: UiMenuRef, };"#### },
+        SchemaMetadata { name: "UiExternalSlotNode", version: 2, typescript: r####"export type UiExternalSlotNode = { pluginId: string, appId: string, bodyKey: string, paramsJson: string, hostStatus?: string, presence?: UiPresence, menu?: UiMenuRef, };"#### },
+        SchemaMetadata { name: "UiFieldNode", version: 1, typescript: r####"export type UiFieldNode = { id: string, label: Label, description?: string, required?: boolean, error?: string, child: UiNode, presence?: UiPresence, menu?: UiMenuRef, };"#### },
+        SchemaMetadata { name: "UiGroupNode", version: 1, typescript: r####"export type UiGroupNode = { id: string, label: Label, defaultOpen?: boolean, presence?: UiPresence, menu?: UiMenuRef, children: Array<UiNode>, };"#### },
         SchemaMetadata {
             name: "UiIconSelectNode",
             version: 1,
             typescript: r####"export type UiIconSelectNode = { id: string, value: string, uniform: boolean, classifierKind: string, onChange: ActionDescriptor, presence?: UiPresence, menu?: UiMenuRef, };"####,
         },
-        SchemaMetadata { name: "UiImageNode", version: 1, typescript: r####"export type UiImageNode = { id: string, src: string, alt?: Label, presence?: UiPresence, menu?: UiMenuRef, };"#### },
+        SchemaMetadata { name: "UiImageNode", version: 2, typescript: r####"export type UiImageNode = { id: string, src: string, sourcePage?: string, alt?: Label, presence?: UiPresence, menu?: UiMenuRef, };"#### },
         SchemaMetadata {
             name: "UiInputNode",
-            version: 1,
-            typescript: r####"export type UiInputNode = { id: string, inputKind: string, value: string, placeholder?: Label, accessibilityLabel?: Label, commit?: string, min?: number, max?: number, step?: number, accept?: string, onChange: ActionDescriptor, presence?: UiPresence, menu?: UiMenuRef, };"####,
+            version: 2,
+            typescript: r####"export type UiInputNode = { id: string, inputKind: string, value: string, placeholder?: Label, accessibilityLabel?: Label, commit?: string, min?: number, max?: number, step?: number, accept?: string,
+/**
+ * 🎯️ Fraction digits a number field commits — the contract's `InputProps.precision`.
+ */
+precision?: number,
+/**
+ * 📌️ A number field's detents — the contract's `InputProps.snaps`: its page keys jump between them and a
+ * committed detent is kept off the step ladder.
+ */
+snaps?: Array<number>,
+/**
+ * 🪁️ A number field shows and reads `stored × display_factor` — the contract's `InputProps.display_factor`.
+ */
+displayFactor?: number,
+/**
+ * 🚧️ The hard range a typed number must keep — the contract's `InputProps.limits`.
+ */
+limits?: UiNumberLimits,
+/**
+ * 🪞️ The text the idle field shows instead of `value` — the contract's `InputProps.presentation`; focus reveals `value`.
+ */
+presentation?: string, onChange: ActionDescriptor,
+/**
+ * ⏎️ React's `SearchInput.onSubmit` — the line the user CONFIRMS with Enter, dispatched
+ * through [`ui_contract::Trigger::Submit`]. Distinct from `on_change`, which React fires on
+ * every keystroke of the same field (`🖥️ui/🎯️targets/⚛️react/🟦️.tsx`'s `Search`: `onChange` →
+ * `applyDraft`, `onKeyDown` Enter → `input.onSubmit(draft.trim())`), so a command line that
+ * feeds autocomplete while typing and runs the verb on Enter needs BOTH bound at once.
+ */
+onSubmit?: ActionDescriptor,
+/**
+ * ⎋️ React's `SearchInput.onAbort` — Escape inside the field cancels the active engagement
+ * session and hands the line back to the program ([`ui_contract::Trigger::Abort`]).
+ */
+onAbort?: ActionDescriptor,
+/**
+ * 🔁️ React's `SearchInput.onRepeatLast` — Space on an EMPTY idle line restarts the last
+ * finalized engagement (`applySearchSpaceAction`, [`ui_contract::Trigger::RepeatLast`]).
+ */
+onRepeatLast?: ActionDescriptor, presence?: UiPresence, menu?: UiMenuRef, };"####,
         },
         SchemaMetadata { name: "UiKeyValueEntry", version: 1, typescript: r####"export type UiKeyValueEntry = { label: Label, value: string, };"#### },
         SchemaMetadata { name: "UiKeyValueNode", version: 1, typescript: r####"export type UiKeyValueNode = { entries: Array<UiKeyValueEntry>, presence?: UiPresence, menu?: UiMenuRef, };"#### },
+        SchemaMetadata { name: "UiNode", version: 1, typescript: r####"export type UiNode = { "type": "stack" } & UiStackNode | { "type": "text" } & UiTextNode | { "type": "button" } & UiButtonNode | { "type": "separator" } & UiSeparatorNode | { "type": "input" } & UiInputNode | { "type": "select" } & UiSelectNode | { "type": "toggle" } & UiToggleNode | { "type": "keyValue" } & UiKeyValueNode | { "type": "slider" } & UiSliderNode | { "type": "numberStepper" } & UiNumberStepperNode | { "type": "ring" } & UiRingNode | { "type": "iconSelect" } & UiIconSelectNode | { "type": "progress" } & UiProgressNode | { "type": "field" } & UiFieldNode | { "type": "section" } & UiSectionNode | { "type": "group" } & UiGroupNode | { "type": "cardStack" } & UiCardStackNode | { "type": "overviewCard" } & UiOverviewCardNode | { "type": "tree" } & UiTreeNode | { "type": "table" } & UiTableNode | { "type": "image" } & UiImageNode | UiComponentSceneNode | { "type": "externalSlot" } & UiExternalSlotNode;"#### },
         SchemaMetadata {
             name: "UiNumberStepperNode",
-            version: 1,
-            typescript: r####"export type UiNumberStepperNode = { id: string, value: number, step: number, uniform: boolean, onAbsolute: ActionDescriptor, onDelta: ActionDescriptor, presence?: UiPresence, menu?: UiMenuRef, };"####,
+            version: 2,
+            typescript: r####"export type UiNumberStepperNode = { id: string, value: number, step: number, uniform: boolean, min?: number, max?: number,
+/**
+ * 🎯️ Fraction digits it shows and commits — the contract's `NumberStepperProps.precision`.
+ */
+precision?: number,
+/**
+ * 📍️ Detents its page keys stop on — the contract's `NumberStepperProps.snaps`.
+ */
+snaps?: Array<number>,
+/**
+ * 🫧️ The unit shown beside the value (the contract's `display_unit`, else `unit`).
+ */
+unit?: string, displayFactor?: number, limits?: UiNumberLimits, onAbsolute: ActionDescriptor, onDelta: ActionDescriptor, presence?: UiPresence, menu?: UiMenuRef, };"####,
         },
+        SchemaMetadata { name: "UiOverviewCardNode", version: 1, typescript: r####"export type UiOverviewCardNode = { id: string, title: Label, footer?: string, presence?: UiPresence, menu?: UiMenuRef, children: Array<UiNode>, };"#### },
         SchemaMetadata {
             name: "UiPeerMark",
             version: 1,
@@ -276,18 +332,32 @@ peers: Array<UiPeerMark>, };"####,
 export type UiProgressNode = { id: string, completed: number, total?: number, valueText: Label, presence?: UiPresence, menu?: UiMenuRef, };"####,
         },
         SchemaMetadata { name: "UiRingNode", version: 1, typescript: r####"export type UiRingNode = { id: string, orbId: string, t: number, onChange: ActionDescriptor, presence?: UiPresence, menu?: UiMenuRef, };"#### },
+        SchemaMetadata { name: "UiSectionNode", version: 1, typescript: r####"export type UiSectionNode = { id: string, label?: Label, defaultOpen?: boolean, presence?: UiPresence, menu?: UiMenuRef, children: Array<UiNode>, };"#### },
         SchemaMetadata { name: "UiSelectItem", version: 1, typescript: r####"export type UiSelectItem = { value: string, label: Label, };"#### },
         SchemaMetadata {
             name: "UiSelectNode",
-            version: 1,
-            typescript: r####"export type UiSelectNode = { id: string, value: string, items: Array<UiSelectItem>, placeholder?: Label, onChange: ActionDescriptor, presence?: UiPresence, menu?: UiMenuRef, };"####,
+            version: 2,
+            typescript: r####"export type UiSelectNode = { appearance?: SelectAppearance, id: string, value: string, items: Array<UiSelectItem>, placeholder?: Label, onChange: ActionDescriptor, presence?: UiPresence, menu?: UiMenuRef, };"####,
         },
         SchemaMetadata { name: "UiSeparatorNode", version: 1, typescript: r####"export type UiSeparatorNode = { presence?: UiPresence, menu?: UiMenuRef, };"#### },
         SchemaMetadata {
             name: "UiSliderNode",
-            version: 1,
-            typescript: r####"export type UiSliderNode = { id: string, value: number, min: number, max: number, step: number, unit?: string, onChange: ActionDescriptor, presence?: UiPresence, menu?: UiMenuRef, };"####,
+            version: 2,
+            typescript: r####"export type UiSliderNode = { id: string, value: number, min: number, max: number, step: number, unit?: string,
+/**
+ * 🧲️ Detents — the contract's `SliderProps.snaps`, painted as ticks and applied by the shared law.
+ */
+snaps?: Array<number>,
+/**
+ * 🎡️ A straight track or a rotary dial — the contract's `SliderProps.appearance`.
+ */
+appearance?: SliderAppearance,
+/**
+ * 📈️ A linear or log axis — the contract's `SliderProps.scale`.
+ */
+scale?: UiNumberScale, precision?: number, displayUnit?: string, displayFactor?: number, limits?: UiNumberLimits, onChange: ActionDescriptor, presence?: UiPresence, menu?: UiMenuRef, };"####,
         },
+        SchemaMetadata { name: "UiStackNode", version: 1, typescript: r####"export type UiStackNode = { direction: string, gap?: string, padding?: string, id?: string, presence?: UiPresence, activate?: ActionDescriptor, dropAction?: ActionDescriptor, dropOverlay?: UiDropOverlaySpec, menu?: UiMenuRef, children: Array<UiNode>, };"#### },
         SchemaMetadata {
             name: "UiState",
             version: 1,
@@ -307,14 +377,21 @@ export type UiState = "introducing" | "celebrating" | "previewed" | "normal" | "
  */
 export type UiStatus = "waiting" | "loading" | "idle" | "finished";"####,
         },
+        SchemaMetadata { name: "UiTableNode", version: 1, typescript: r####"export type UiTableNode = { id?: string, label: Label, columns: Array<Label>, actionsLabel?: Label, rows: Array<UiTableRowNode>, presence?: UiPresence, menu?: UiMenuRef, };"#### },
+        SchemaMetadata { name: "UiTableRowNode", version: 1, typescript: r####"export type UiTableRowNode = { id: string, cells: Array<string>, action?: ActionDescriptor, actions?: Array<UiTreeItemAction>, presence?: UiPresence, };"#### },
         SchemaMetadata { name: "UiTextNode", version: 1, typescript: r####"export type UiTextNode = { value: Label, emphasize?: boolean, dataAttributes?: { [key in string]?: string }, presence?: UiPresence, menu?: UiMenuRef, };"#### },
-        SchemaMetadata { name: "UiToggleNode", version: 1, typescript: r####"export type UiToggleNode = { id: string, iconId: IconName, text?: Label, onChange: ActionDescriptor, presence?: UiPresence, menu?: UiMenuRef, };"#### },
+        SchemaMetadata { name: "UiToggleNode", version: 2, typescript: r####"export type UiToggleNode = { appearance?: ToggleAppearance, id: string, iconId: IconName, text?: Label, onChange: ActionDescriptor, presence?: UiPresence, menu?: UiMenuRef, };"#### },
         SchemaMetadata { name: "UiTreeItemAction", version: 3, typescript: r####"export type UiTreeItemAction = { iconId: IconName, label?: Label, action: ActionDescriptor, placement?: UiTreeActionPlacement, disabled?: boolean, reason?: Label, };"#### },
         SchemaMetadata {
             name: "UiTreeItemNode",
-            version: 2,
+            version: 4,
             typescript: r####"export type UiTreeItemNode = { id: string, label: Label, description?: string, iconId?: IconName, presence?: UiPresence, defaultOpen?: boolean, action?: ActionDescriptor, actions?: Array<UiTreeItemAction>, draggable?: boolean, dragData?: { [key in string]?: string }, items?: Array<UiTreeItemNode>, control?: UiControlNode,
 /**
+ * 🧱️ The lines this row's content fills in its value column when that content is more than one inline
+ * `control` — a recipe group (colour, vector, reference list), text, progress or several nodes — stacked one
+ * line per leaf and label (`reconcile::tree_content_lines`); the content's own document nodes paint there.
+ */
+contentLines?: number, inlineToolbar?: UiStackNode, detail?: UiComponentSceneNode, /**
  * 👁️ Domain "eye toggle" flag: the row stays visible, dimmed, and clickable (to un-hide) —
  * this is NOT `presence.state == Hidden`, which means not rendered at all.
  */
@@ -342,8 +419,8 @@ tone?: Tone, };"####,
         },
         SchemaMetadata {
             name: "UiTreeNode",
-            version: 1,
-            typescript: r####"export type UiTreeNode = { sections: Array<UiTreeSectionNode>, presence?: UiPresence, dropAction?: ActionDescriptor, menu?: UiMenuRef,
+            version: 2,
+            typescript: r####"export type UiTreeNode = { presentation?: TreePresentation, sections: Array<UiTreeSectionNode>, presence?: UiPresence, dropAction?: ActionDescriptor, menu?: UiMenuRef,
 /**
  * 🪢️ Binds this rendered tree to an app-declared `InteractionDefinition` domain — the framework
  * (not the app) then owns the domain's selection/hover via `interactionSelect`/`interactionHover`,
@@ -354,8 +431,8 @@ interactionDomain?: string, };"####,
         },
         SchemaMetadata {
             name: "UiTreeSectionNode",
-            version: 1,
-            typescript: r####"export type UiTreeSectionNode = { id: string, label?: Label, defaultOpen?: boolean, presence?: UiPresence, items: Array<UiTreeItemNode>,
+            version: 2,
+            typescript: r####"export type UiTreeSectionNode = { id: string, headerToolbar?: UiStackNode, label?: Label, defaultOpen?: boolean, presence?: UiPresence, items: Array<UiTreeItemNode>,
 /**
  * 🍕️ The materialised slice of this section's logical child list — see `UiTreeWindow`.
  */
@@ -432,7 +509,7 @@ export type UtilityRef = string;"####,
         },
         SchemaMetadata {
             name: "ViewModel",
-            version: 1,
+            version: 2,
             typescript: r####"export type ViewModel = { activeModeId?: string, activeWindowKindId?: string,
 /**
  * ☎️ Per-call overlay: the host-owned active utility for the window targeted by this `render`/`handle_action`
@@ -451,6 +528,19 @@ activeUtilityByWindowId: { [key in string]?: string },
  */
 activeToolId?: string,
 /**
+ * 🧩️ Parent-owned input for one embedded surface; never persisted in the contributor document.
+ */
+extensionInputJson?: string,
+/**
+ * 🎯️ The window instance the user is LOOKING at — the shell's own last-focused pane. Sent on
+ * every call and, unlike [`Self::window_id`], deliberately kept by [`Self::for_panel`] while it
+ * names a live [`Self::window_instances`] entry: an
+ * app-level panel is not rendered FOR a window, but a panel that authors per-window settings
+ * still has to address the pane the user last touched instead of the roster's first entry
+ * (ticket 26/09/02/PUZZLE-3D-END-TO-END wave B12 §5.1 measured a Settings edit landing on the
+ * base window kind, a pane nobody is looking at).
+ */
+focusedWindowId?: string, /**
  * 📌️ Host-owned panel state, opaque to the guest — the ONE long string a view context carries.
  * Contributions are NOT a view-state field: the host publisher installs them by the paged
  * `setContributions` command run and the guest folds them into its own registry.
@@ -463,10 +553,20 @@ panelJson?: string,
  */
 locale: Locale,
 /**
+ * 📞️ Current host session identity for this call. This is ephemeral OS/session context:
+ * plugins may use it to qualify authored work and presentation, but must not persist a copy in
+ * app or document configuration.
+ */
+sessionIdentity?: ViewSessionIdentity, /**
  * 🧲️ Active terminology id (`Native` default, or an app-declared alternative term set).
  */
 terminology: Terminology,
 /**
+ * ⏯️ The tool run trace cursor each window instance's renderer echoes, keyed by window instance id —
+ * host-owned like [`Self::active_utility_by_window_id`]. The guest answers the trace pages after it
+ * inside that window's scene `toolRunTrace` lane (`📋️tool-run-contract.md` §3.2).
+ */
+toolRunTraceCursorByWindowId?: { [key in string]?: ToolRunTraceCursor }, /**
  * 📞️ The window instance a `render`/`handle_action` call targets — programs key all per-window
  * option state (grid, LOD, selection mode, …) off this, never off `active_window_kind_id`, so that
  * two window instances of the same kind (e.g. split top/perspective panes) never share options.
@@ -489,6 +589,14 @@ treeWindows: Array<TreeWindowRequest>,
  * document order over containers the host has not yet seen.
  */
 treeViewportRows?: number, };"####,
+        },
+        SchemaMetadata {
+            name: "ViewSessionIdentity",
+            version: 1,
+            typescript: r####"/**
+ * 🪪️ The authenticated OS session identity projected into every guest call while available.
+ */
+export type ViewSessionIdentity = { userId: string, displayName: string, };"####,
         },
         SchemaMetadata {
             name: "ViewWindowInstance",
@@ -515,7 +623,7 @@ export type ViewWindowInstance = { id: string, windowKindId: string, };"####,
             typescript: r####"export type WindowEngagementInput = { id?: string, value?: string, placeholder?: string, disabled?: boolean, onChange?: ActionDescriptor, onSubmit?: ActionDescriptor, onRepeatLast?: ActionDescriptor, onAbort?: ActionDescriptor, };"####,
         },
         SchemaMetadata { name: "WindowEngagementOption", version: 1, typescript: r####"export type WindowEngagementOption = { id: string, label?: string, iconId?: IconName, pressed?: boolean, disabled?: boolean, action?: ActionDescriptor, };"#### },
-        SchemaMetadata { name: "WindowEngagementPossible", version: 1, typescript: r####"export type WindowEngagementPossible = { id: string, label: string, detail?: string, action?: ActionDescriptor, };"#### },
+        SchemaMetadata { name: "WindowEngagementPossible", version: 1, typescript: r####"export type WindowEngagementPossible = { id: string, label: string, detail?: string, shortcut?: string, action?: ActionDescriptor, };"#### },
         SchemaMetadata { name: "WindowEngagementRingOption", version: 1, typescript: r####"export type WindowEngagementRingOption = { id: string, label: string, disabled?: boolean, };"#### },
         SchemaMetadata { name: "WindowEngagementSelectItem", version: 1, typescript: r####"export type WindowEngagementSelectItem = { id: string, value: string, label: string, };"#### },
         SchemaMetadata {

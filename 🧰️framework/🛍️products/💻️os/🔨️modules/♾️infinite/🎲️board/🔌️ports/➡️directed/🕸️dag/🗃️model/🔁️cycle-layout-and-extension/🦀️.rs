@@ -20,7 +20,11 @@ pub fn apply_dag_layout(snapshot:&mut DagHostSnapshot,opts:&DagLayoutOptions,con
  let resolve=|key:&str|handle_owners.get(key).cloned().or_else(||ids.contains(key).then(||key.to_owned())).or_else(||key.split('@').next().filter(|base|ids.contains(*base)).map(str::to_owned)).unwrap_or_else(||key.to_owned());
  let directed:Vec<(String,String)>=snapshot.edges.iter().filter_map(|e|{let a=resolve(&e.source);let b=resolve(&e.target);(a!=b&&ids.contains(&a)&&ids.contains(&b)).then_some((a,b))}).collect();
  let positions=layered_positions(&ids,&directed,opts,control).map_err(|e|DagError::Json(e.to_string()))?;
- for node in &mut snapshot.nodes{if let Some(&(x,y))=positions.get(&node.id){node.x=x;node.y=y;}}Ok(())
+ for node in &mut snapshot.nodes{if let Some(&(x,y))=positions.get(&node.id){node.x=x;node.y=y;}}
+ let across=matches!(opts.orientation,DagLayoutOrientation::LeftRight);
+ let mut boxes:Vec<(f64,f64,f64,f64)>=snapshot.nodes.iter().map(|n|if across{(n.x,n.y,n.width,n.height)}else{(n.y,n.x,n.height,n.width)}).collect();
+ dag_spread_columns(&mut boxes,opts.layer_spacing-DAG_MIN_NODE_WIDTH);
+ for(node,found)in snapshot.nodes.iter_mut().zip(boxes){(node.x,node.y)=if across{(found.0,found.1)}else{(found.1,found.0)};}Ok(())
 }
 
 // #endregion 🔖️Layout
@@ -40,34 +44,21 @@ impl GraphExtension for DagExtension {}
 // #endregion 🔖️GraphExtension
 
 pub(super) const DAG_LODS: &[Lod; 6] = &[
-    Lod { id: "minimap", name: "Minimap", description: "Whole-graph silhouette; fill only.", max_zoom: 0.15 },
-    Lod { id: "overview", name: "Overview", description: "Node icons only.", max_zoom: 0.35 },
-    Lod { id: "compact", name: "Compact", description: "Horizontal abbreviations.", max_zoom: 0.55 },
-    Lod { id: "normal", name: "Normal", description: "Vertical names with sections; channel abbreviations on ports.", max_zoom: 1.25 },
-    Lod { id: "detail", name: "Detail", description: "Channel names on ports, port handles, and control text.", max_zoom: 2.5 },
-    Lod { id: "micro", name: "Micro", description: "Full channel names on ports and maximum node fidelity.", max_zoom: f64::INFINITY },
+    Lod { id: "minimap", name: "Minimap", description: "Blocks in category colour.", max_zoom: 0.40 },
+    Lod { id: "overview", name: "Overview", description: "Icons and status.", max_zoom: 0.60 },
+    Lod { id: "compact", name: "Compact", description: "Icon and name, plain ports.", max_zoom: 0.80 },
+    Lod { id: "normal", name: "Normal", description: "Port abbreviations and controls.", max_zoom: 1.50 },
+    Lod { id: "detail", name: "Detail", description: "Port names, current values and errors.", max_zoom: 2.75 },
+    Lod { id: "micro", name: "Micro", description: "Full names, types, defaults and summaries.", max_zoom: f64::INFINITY },
 ];
-
-const DAG_LOD_SCALE: LodScale = LodScale { lods: DAG_LODS };
-
-/// 📶️ Uniform delay before each DAG LOD band activates (requires slightly more zoom for detail tiers).
-pub(super) const DAG_LOD_ZOOM_SHIFT: f64 = ui_styling::metrics::dag::LOD_ZOOM_SHIFT;
 
 const DAG_LOD_BAND_FLOOR_ZOOM: &[f64] = ui_styling::metrics::dag::LOD_BAND_FLOOR_ZOOM;
 
-fn dag_lod_resolve_zoom(zoom: f64) -> f64 {
-    (zoom - DAG_LOD_ZOOM_SHIFT).max(0.05)
-}
-
+/// 📶️ Level of a zoom factor; a boundary belongs to the level above it.
 pub fn dag_lod_index(zoom: f64) -> usize {
-    DAG_LOD_SCALE.resolve_index(dag_lod_resolve_zoom(zoom))
+    DAG_LOD_BAND_FLOOR_ZOOM.iter().skip(1).filter(|boundary| zoom >= **boundary - 1e-9).count()
 }
 
 pub fn dag_lod_band_floor_zoom(lod_index: usize) -> f64 {
-    let floor = canvas::lod::band_floor_zoom(DAG_LOD_BAND_FLOOR_ZOOM, lod_index, 0.05);
-    if lod_index == 0 {
-        floor
-    } else {
-        (floor + DAG_LOD_ZOOM_SHIFT).max(0.05)
-    }
+    canvas::lod::band_floor_zoom(DAG_LOD_BAND_FLOOR_ZOOM, lod_index, 0.05)
 }

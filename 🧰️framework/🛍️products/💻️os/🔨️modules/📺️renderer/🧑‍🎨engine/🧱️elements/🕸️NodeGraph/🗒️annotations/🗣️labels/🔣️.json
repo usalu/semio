@@ -1,0 +1,28 @@
+{
+  "list": { "en": "Comments and frames", "de": "Kommentare und Rahmen" },
+  "comment": { "en": "Comment", "de": "Kommentar" },
+  "frame": { "en": "Frame", "de": "Rahmen" },
+  "addComment": { "en": "Add comment", "de": "Kommentar hinzufügen" },
+  "addFrame": { "en": "Add frame around selection", "de": "Rahmen um Auswahl legen" },
+  "edit": { "en": "Edit", "de": "Bearbeiten" },
+  "resize": { "en": "Resize", "de": "Größe ändern" },
+  "text": { "en": "Text", "de": "Text" },
+  "color": { "en": "Colour", "de": "Farbe" },
+  "duplicate": { "en": "Duplicate", "de": "Duplizieren" },
+  "delete": { "en": "Delete", "de": "Löschen" },
+  "apply": { "en": "Apply", "de": "Übernehmen" },
+  "cancel": { "en": "Cancel", "de": "Abbrechen" },
+  "keys": {
+    "en": "Enter edits, arrows move, Shift and arrows resize, Delete removes, Control D duplicates, Control C copies.",
+    "de": "Eingabe bearbeitet, Pfeiltasten verschieben, Umschalt und Pfeiltasten ändern die Größe, Entfernen löscht, Strg D dupliziert, Strg C kopiert."
+  },
+  "colors": {
+    "neutral": { "en": "Grey", "de": "Grau" },
+    "red": { "en": "Red", "de": "Rot" },
+    "orange": { "en": "Orange", "de": "Orange" },
+    "yellow": { "en": "Yellow", "de": "Gelb" },
+    "green": { "en": "Green", "de": "Grün" },
+    "blue": { "en": "Blue", "de": "Blau" },
+    "purple": { "en": "Purple", "de": "Violett" }
+  }
+}

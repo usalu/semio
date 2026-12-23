@@ -170,6 +170,18 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/bitmap/1/any/mutation/change-solver/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "RestrictPixels"
+      ],
+      "properties": {
+        "RestrictPixels": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/bitmap/1/any/mutation/restrict-pixels/schema.json"
+        }
+      }
     }
   ]
 }

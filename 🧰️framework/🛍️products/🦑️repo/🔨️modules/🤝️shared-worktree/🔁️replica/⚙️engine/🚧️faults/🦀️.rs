@@ -1,14 +1,11 @@
 //! 🚧️ The typed faults of one replica: a journal that cannot be read, a line set aside, a blob that is missing or corrupt, a path that cannot be applied. One bad record never freezes the replica; it becomes a bilingual finding with the origin, the byte or the event and the reason, published with the health of the daemon.
 //! @see ../🧬️schema/🔣️.json `Policy`
 
+use semio_framework_replica_journal::faults::finding_text_maximum;
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, sync::LazyLock};
 
 static MESSAGES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("📖️texts/🔣️.json")).expect("fault texts")["messages"].clone());
-static FINDING_TEXT_MAXIMUM: LazyLock<usize> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../../../🛡️resilience/🧬️schema/🔣️.json")).expect("resilience schema")["definitions"]["Finding"]["properties"]["en"]["maxLength"].as_u64().expect("finding text maximum") as usize);
-
-/// 📏️ The most characters any text of a finding holds (`Finding` of the resilience schema); every producer cuts to it, so a long path or reason never makes a report invalid.
-pub fn finding_text_maximum() -> usize { *FINDING_TEXT_MAXIMUM }
 
 /// 🚧️ One open fault.
 #[derive(Clone, Debug, PartialEq, Eq)]

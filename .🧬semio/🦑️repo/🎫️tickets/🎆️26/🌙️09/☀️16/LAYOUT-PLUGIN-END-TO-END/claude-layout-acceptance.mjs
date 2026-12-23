@@ -1,6 +1,6 @@
 /** 🧪️ Layout acceptance probe: drives the React renderer through boot, demo document, frame/page mutations, undo/redo,
  * selection, exports, reload and tab lifecycle, writing one `{id, ok, detail, evidence}` row and one screenshot per step.
- * Usage: bun claude-layout-acceptance.mjs   (env: SEMIO_PROBE_URL, SEMIO_PROBE_RUN, SEMIO_PROBE_STEPS=A1,A3,...)
+ * Usage: bun claude-layout-acceptance.mjs   (env: SEMIO_PROBE_BROWSERS=<browser folder>, SEMIO_PROBE_URL, SEMIO_PROBE_RUN, SEMIO_PROBE_STEPS=A1,A3,...)
  * Selector sources: `🏛️ShellHost/🟦️.tsx` (ready beacon), `🪟️window-panes/🟦️.tsx` (action rows/args/execute),
  * `🪟️Window/🟦️.tsx` (engagement pane), `🌳️Tree/🍃️item/🟦️.tsx` (treeitem), `🧭️PanelTabBar/🟦️.tsx` (data-tab-id).
  */
@@ -372,10 +372,19 @@ const steps = {
     ev.afterSelectAll = (await state()).selected;
     await setPanel(ART, false);
     const selectAllOk = ev.afterSelectAll.length > ev.afterClick.length || ev.afterSelectAll.length > 1;
-    await keys("Escape");
+    const visiblePanes = () => page.evaluate(() => [...document.querySelectorAll('[id$=".engagement"]')].filter((el) => el.dataset.folded !== "true").map((el) => el.id));
+    const framesSelected = async () => { await setPanel(ART, true); const ids = (await state()).selected.filter((id) => /^frame-/.test(id)); await setPanel(ART, false); return ids; };
+    await setPanel(INSPECT, true);
+    ev.escape = [{ panes: await visiblePanes(), selected: await framesSelected(), inspection: await panelActive(INSPECT) }];
+    for (let press = 0; press <= ev.escape[0].panes.length; press++) {
+      await keys("Escape");
+      ev.escape.push({ panes: await visiblePanes(), selected: await framesSelected(), inspection: await panelActive(INSPECT) });
+    }
+    const last = ev.escape.at(-1);
+    const paneFirst = ev.escape.slice(1, -1).every((s, i) => s.panes.length === ev.escape[0].panes.length - i - 1 && s.selected.length > 0);
+    const clearOk = paneFirst && last.selected.length === 0 && last.inspection === true;
+    await setPanel(INSPECT, false);
     await setPanel(ART, true);
-    ev.afterClear = (await state()).selected.filter((id) => /^frame-/.test(id));
-    const clearOk = ev.afterClear.length === 0;
     await row.click({ timeout: 8000, force: true }).catch(() => {});
     await sleep(1500);
     const framesBefore = ownFrames((await state()).frameIds);
@@ -392,7 +401,7 @@ const steps = {
     ev.framesBefore = framesBefore;
     ev.framesAfterDelete = afterDelete.frameIds;
     ev.framesRestored = restored.frameIds;
-    return { ok: clickSelected && selectAllOk && clearOk && deleted && undone, detail: `click=${clickSelected} selectAll=${selectAllOk}(${ev.afterSelectAll.length}) clear=${clearOk} deleteVia=${ev.deleteVia} deleted=${deleted} undoRestored=${undone}`, evidence: ev };
+    return { ok: clickSelected && selectAllOk && clearOk && deleted && undone, detail: `click=${clickSelected} selectAll=${selectAllOk}(${ev.afterSelectAll.length}) clear=${clearOk}(panes ${ev.escape.map((s) => s.panes.length).join(">")}, selected ${ev.escape.map((s) => s.selected.length).join(">")}, inspection open=${last.inspection}) deleteVia=${ev.deleteVia} deleted=${deleted} undoRestored=${undone}`, evidence: ev };
   },
   async A9() {
     const ev = {};
@@ -441,7 +450,7 @@ const steps = {
 };
 
 try {
-  process.env.PLAYWRIGHT_BROWSERS_PATH = repoToolCacheEnv(resolve(ticket, "../../../../../../..")).PLAYWRIGHT_BROWSERS_PATH;
+  process.env.PLAYWRIGHT_BROWSERS_PATH = process.env.SEMIO_PROBE_BROWSERS ?? repoToolCacheEnv(resolve(ticket, "../../../../../../..")).PLAYWRIGHT_BROWSERS_PATH;
   const { chromium } = await import("playwright");
   browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
   context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true });

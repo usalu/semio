@@ -3,8 +3,17 @@
 //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
 
 use super::*;
+use semio_framework::manifest::shortcuts::{ShortcutRow, ShortcutScope, ShortcutTopic, shortcut_conflicts};
+use semio_ui_locale::LocalizedLabel;
 
 //#region ActionPanelAndUtilities
+/// 📇️ One shell control as a shortcut-catalogue row.
+pub fn shell_shortcut_row(control_id: &str, keys: &str) -> ShortcutRow {
+    let label = if control_id == "ui.shortcuts.open" { LocalizedLabel::native("Keyboard shortcuts", "Tastenkürzel") } else { LocalizedLabel::data(humanize_control_id(control_id)) };
+    let yields = matches!(control_id, "ui.nav.back" | "ui.nav.forward" | "ui.nav.up" | "playground.navbar.roles.viewer");
+    ShortcutRow { control_id: control_id.to_string(), label, keys: keys.to_string(), topic: ShortcutTopic::Application, scope: ShortcutScope::Shell, yields, contexts: Default::default() }
+}
+
 /// ⌨️ The key token a captured chord writes for one key event — the inverse of
 /// [`key_event_matches_chord`]'s key arm, so a chord this renderer captures is one it can match again.
 /// `None` for a key no chord can name (a bare modifier never reaches here as a `KeyAction`).
@@ -54,17 +63,12 @@ pub struct ShellKeybindingRow {
 /// React's own `localeCompare` row order.
 pub fn shell_keybinding_rows(overrides: &HashMap<String, String>) -> Vec<ShellKeybindingRow> {
     let table = shell_shortcut_table(overrides);
-    let first_chord = |keys: &str| keys.split(',').map(str::trim).find(|chord| !chord.is_empty()).map(str::to_ascii_lowercase);
-    let mut chord_owners: HashMap<String, String> = HashMap::new();
-    for (control_id, keys) in &table {
-        if let Some(chord) = first_chord(keys) {
-            chord_owners.insert(chord, control_id.clone());
-        }
-    }
+    let shared: Vec<ShortcutRow> = table.iter().map(|(control_id, keys)| shell_shortcut_row(control_id, keys)).collect();
+    let rivals = shortcut_conflicts(&shared, semio_renderer_wgpu_host_base::host_platform_uses_meta());
     let mut rows: Vec<ShellKeybindingRow> = table
         .iter()
         .map(|(control_id, keys)| ShellKeybindingRow {
-            conflicted: first_chord(keys).is_some_and(|chord| chord_owners.get(&chord) != Some(control_id)),
+            conflicted: rivals.iter().any(|conflict| &conflict.first == control_id || &conflict.second == control_id),
             control_id: control_id.clone(),
             keys: keys.clone(),
             overridden: overrides.contains_key(control_id),

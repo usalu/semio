@@ -12,7 +12,7 @@
   },
   "suffix": "Out",
   "wildcardMarker": "*",
-  "wildcardWhy": "`core.variable` declares the marker `*` on both sides. It is not a port id: the flow bridge and the flow host replace it with the variable's own name before a handle exists (`if port.name == \"*\"`), so no node ever carries a `*` handle. The marker is the ONE exemption and the law names it.",
+  "wildcardWhy": "`primitive.variable` declares the marker `*` on both sides. It is not a port id: the flow bridge and the flow host replace it with the variable's own name before a handle exists (`if port.name == \"*\"`), so no node ever carries a `*` handle. The marker is the ONE exemption and the law names it.",
   "correctedInputs": [
     {
       "operator": "math.move",
@@ -201,7 +201,7 @@
       ]
     },
     {
-      "operator": "core.variable",
+      "operator": "primitive.variable",
       "why": "The wildcard marker, the law's one exemption.",
       "inputs": [
         "*"

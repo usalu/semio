@@ -42,6 +42,8 @@ pub(super) struct RasterImportJob{
  completed:bool,
  closing:bool,
 }
+/// 🚫️ The refusal of an `image:in` request whose port or media this import does not take.
+fn unsupported_media(message:&'static str)->semio_framework::Fault{semio_framework::Fault::new(semio_framework::FaultOrigin::App,"raster.import.media",message)}
 fn import_invalid()->ValueError{ValueError::invariant("Raster original reserved import lost its required media or candidate")}
 impl RasterImportJob{
  fn fault_outcome<'a>(&'a mut self,cx:&mut StepContext<'_>)->Turn<'a>{
@@ -116,16 +118,13 @@ impl RasterImportJob{
    } else {
     let Some(ArtifactReservedToolInput::Media { port, media }) = request.input.as_mut() else { return Err(import_invalid().into()) };
     if port != RASTER_IMPORT_PORT {
-     self.fault_text = Some("Raster import only implements image:in");
-     return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+     return Err(unsupported_media("Raster import only implements image:in").into());
     }
     let MediaPayload::Structured { schema, json } = &mut media.payload else {
-     self.fault_text = Some("Raster image:in requires Structured base64 PNG media");
-     return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+     return Err(unsupported_media("Raster image:in requires Structured base64 PNG media").into());
     };
     if !<EditorApp<RasterPlayApp> as semio_plugin::ArtifactApp>::accepts_original_structured_media(port, schema, &media.media_type) {
-     self.fault_text = Some("Raster image:in requires the declared 2d.image raster wire");
-     return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+     return Err(unsupported_media("Raster image:in requires the declared 2d.image raster wire").into());
     }
     Some(json)
    };
@@ -141,8 +140,12 @@ impl RasterImportJob{
    if !request.completion.has_mounted_consumer(){self.fault_text=Some("Raster import completion consumer is absent");return self.fault_outcome(cx)}
    if self.emission.is_none(){
     let bytes=std::mem::size_of::<Option<Vec<RasterMutation>>>()+std::mem::size_of::<Option<Emission>>();
-    admit_original_construction_settled(cx,&mut self.construction,&mut self.emission,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
-     let result=self.mutations.take().ok_or_else(import_invalid).map(|artifact_mutations|{let emit=Emit{artifact_mutations,ui_scope:semio_framework::kernel::UiDirtyScope::Full,..Default::default()};((Ok(emit),EphemeralEmit::default()),semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})});
+    let properties=self.png.properties.ok_or_else(import_invalid)?;
+    let notice=base64_ingress::image_storage::admit_new_image(&request.snapshot,properties.width,properties.height,request.ui_axes.map_or("en",|(locale,_)|locale.as_str()))?;
+    let notice_bytes=notice.as_ref().map_or(0,|message|message.capacity()+std::mem::size_of::<semio_framework::kernel::Effect>());
+    admit_original_construction_settled(cx,&mut self.construction,&mut self.emission,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:notice_bytes,release_bytes:0,depth:1},1,|_,_|{
+     let taken=self.mutations.take();
+     let result=taken.ok_or_else(import_invalid).map(|artifact_mutations|{let effects=notice.map(|message|semio_framework::kernel::Effect::Notify{message}).into_iter().collect();let emit=Emit{artifact_mutations,effects,ui_scope:semio_framework::kernel::UiDirtyScope::Full,..Default::default()};((Ok(emit),EphemeralEmit::default()),semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:notice_bytes,..Default::default()})});
      RetainedWorkOutcome{result,work:1}
     })?;
     return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into)

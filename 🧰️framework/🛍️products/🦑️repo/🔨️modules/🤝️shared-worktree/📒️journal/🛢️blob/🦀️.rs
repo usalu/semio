@@ -240,14 +240,14 @@ fn hash_local(source: &Path, options: &mut StoreOptions<'_>) -> Result<Copied, E
     Ok(Copied { sha256: hex_lower(&hash.finalize()), bytes, stable: before.len() == after.len() && before.modified()? == after.modified()? && bytes == after.len() })
 }
 
-/// 🛢️ Stores a file as an immutable blob in one pass and returns its sha256 (the name comes from the bytes that were written): staged in `tmp` while hashing, fsynced when new, then renamed to its name, or dropped when that blob already exists and is intact. With `known` an existing blob is not read at all, and a source whose bytes hash differently is reported unstable; a source of at least `LARGE_BLOB_BYTES` without `known` is hashed locally first, so a pack the store already holds is neither staged nor copied. `stable` false means the source changed while it was read and nothing was stored.
+/// 🛢️ Stores a file as an immutable blob in one pass and returns its sha256 (the name comes from the bytes that were written): staged in `tmp` while hashing, fsynced when new, then renamed to its name, or dropped when that blob already exists and is intact. With `known` an existing blob is not read at all, and a source whose bytes hash differently is reported unstable; a source without `known` is hashed locally first, so content the store already holds is neither staged nor copied. `stable` false means the source changed while it was read and nothing was stored.
 pub fn store_blob(store: &Path, origin: &str, source: &Path, mut options: StoreOptions<'_>) -> Result<Stored, Error> {
     require_origin(origin)?;
     let tmp = store_paths(store).tmp;
     if let Some((sha256, bytes)) = options.known.clone() {
         let target = blob_path(store, &sha256)?;
         if exists(&target)? && intact(&target, &sha256, options.alive, options.cancelled)? && touch_blob(&target) { return Ok(Stored { sha256, bytes, stable: true, created: false }); }
-    } else if fs::metadata(source).is_ok_and(|info| info.is_file() && info.len() >= LARGE_BLOB_BYTES) {
+    } else if fs::metadata(source).is_ok_and(|info| info.is_file()) {
         let local = hash_local(source, &mut options)?;
         if local.stable {
             let target = blob_path(store, &local.sha256)?;

@@ -36,8 +36,8 @@ pub mod image_job {
     pub mod tests;
 }
 #[path = "."]
-pub mod path_job {
-    #[path = "../../🎮️commands/✏️edit-path/🧵️simplify/🧪️tests/🔬️unit/🦀️.rs"]
+pub mod region_job {
+    #[path = "../../🎮️commands/🎛️edit-selection/🧵️region-job/🧪️tests/🔬️unit/🦀️.rs"]
     pub mod tests;
 }
 

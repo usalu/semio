@@ -1,0 +1,68 @@
+//! 🖐️ Replaces the hand state of many cells in one atomic step: pin, restrict or release each one.
+
+use crate::diff::Grid2dDiff;
+use crate::schema::snapshot::{Grid2dSnapshot, WfcCellAssignment2d};
+use protocol::{MutationKind, SemanticDescriptor};
+use semio_framework_value_derive::{FromValue, ToValue};
+use std::collections::HashMap;
+
+//#region 🔖️AssignCells
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[mutation_leaf(contract = ::protocol)]
+#[value(rename_all = "camelCase")]
+pub struct AssignCells {
+    pub cells: Vec<WfcCellAssignment2d>,
+}
+
+/// 🏗️ Builder — wraps the payload in its dispatch variant.
+pub fn assign_cells<Op>(cells: Vec<WfcCellAssignment2d>) -> Op
+where
+    Op: From<crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells>,
+{
+    Op::from(AssignCells { cells })
+}
+
+/// 🧾️ The hand state every pinned or restricted cell of `base` carries, keyed by `(x, y)`.
+pub fn hand_states(base: &Grid2dSnapshot) -> HashMap<(u32, u32), WfcCellAssignment2d> {
+    let mut states: HashMap<(u32, u32), WfcCellAssignment2d> = base.restricted.iter().map(|cell| ((cell.x, cell.y), WfcCellAssignment2d { x: cell.x, y: cell.y, pinned: None, allowed: cell.tile_ids.clone() })).collect();
+    for cell in &base.pinned {
+        states.entry((cell.x, cell.y)).or_insert_with(|| WfcCellAssignment2d { x: cell.x, y: cell.y, pinned: None, allowed: Vec::new() }).pinned = Some(cell.tile_id.clone());
+    }
+    states
+}
+
+/// 🧹️ The canonical form of an assignment: allowed tiles are ascending and duplicate free.
+pub fn normalized(assignment: &WfcCellAssignment2d) -> WfcCellAssignment2d {
+    let mut allowed = assignment.allowed.clone();
+    allowed.sort_unstable();
+    allowed.dedup();
+    WfcCellAssignment2d { x: assignment.x, y: assignment.y, pinned: assignment.pinned.clone(), allowed }
+}
+
+impl<Op> MutationKind<Grid2dSnapshot, Op> for AssignCells
+where
+    Op: protocol::Mutation<Grid2dSnapshot, Diff = Grid2dDiff> + From<AssignCells>,
+{
+    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "set", entity: "cells", kind: "assign-cells", record: "SetCells" };
+
+    fn label(&self) -> semio_ui_locale::LocalizedLabel {
+        semio_ui_locale::LocalizedLabel::native(&format!("Assign {} cell(s)", self.cells.len()), &format!("{} Zelle(n) belegen", self.cells.len()))
+    }
+    fn target(&self) -> Vec<String> {
+        self.cells.iter().map(|cell| format!("{},{}", cell.x, cell.y)).collect()
+    }
+}
+
+impl<Op> protocol::ColdMutationKind<Grid2dSnapshot, Op> for AssignCells
+where
+    Op: protocol::ColdMutation<Grid2dSnapshot, ReferenceDiff = Grid2dDiff> + From<AssignCells>,
+{
+    fn diff(&self, base: &Grid2dSnapshot) -> protocol::MutationOutcome<Grid2dDiff> {
+        super::diff::diff(self, base)
+    }
+    fn inverse(&self, base: &Grid2dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+        super::inverse::inverse(self, base)
+    }
+}
+//#endregion 🔖️AssignCells

@@ -8,11 +8,12 @@ use semio_s_artifact_bim_model_kit::editor::bim::kit::{fault, select_effect, IdM
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Point2, ViewCamera, ViewKind, ViewPlane};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, DetailLevel, Point2, ViewCamera, ViewCrop, ViewKind, ViewPlane};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::View;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetainedClone)]
@@ -24,13 +25,34 @@ pub struct CreateView {
 }
 
 /// 🔭️ The kinds of view `createView` offers as its choice besides the plan of a storey, each with the label that names it.
-pub const VIEW_KINDS: [(&str, fn(&BimLabels) -> semio_ui_locale::LabelText); 5] = [
+pub const VIEW_KINDS: [(&str, fn(&BimLabels) -> semio_ui_locale::LabelText); 6] = [
     ("ceiling-plan", |labels| labels.name_ceiling_plan),
     ("section", |labels| labels.name_section),
     ("elevation", |labels| labels.name_elevation),
     ("elevations", |labels| labels.name_elevations),
     ("perspective", |labels| labels.name_camera),
+    ("detail", |labels| labels.name_detail),
 ];
+
+/// 🔍️ The drawing scale of a new detail view: 1:20.
+pub const DETAIL_SCALE: u32 = 20;
+
+/// 🔍️ The detail of the view named by the request or selected: the middle half of the building in its drawing, at 1:20 with fine detail, to be cropped to what matters.
+fn detail_of(payload: &CreateView, snapshot: &ModelSnapshot, selected: &[String], labels: Option<&'static BimLabels>) -> Result<View, Fault> {
+    let (parent, origin) = std::iter::once(&payload.parent)
+        .chain(selected)
+        .filter_map(|id| snapshot.views.get(id).map(|view| (id, view)))
+        .find(|(_, view)| view.detail_of.is_none() && !view.kind.is_camera())
+        .ok_or_else(|| fault("bim.view.parent-missing", "a detail shows a plan, section or elevation; select one"))?;
+    let [x0, y0, x1, y1] = extents(snapshot, &origin.building).unwrap_or([0.0, 0.0, 10.0, 10.0]);
+    let along = origin.plane.map(|plane| (plane.end.x - plane.start.x).hypot(plane.end.y - plane.start.y));
+    let (min, max) = match along {
+        Some(length) => (Point2 { x: length / 4.0, y: 0.0 }, Point2 { x: length * 3.0 / 4.0, y: 3.0 }),
+        None => (Point2 { x: x0 + (x1 - x0) / 4.0, y: y0 + (y1 - y0) / 4.0 }, Point2 { x: x1 - (x1 - x0) / 4.0, y: y1 - (y1 - y0) / 4.0 }),
+    };
+    let name = if payload.name.trim().is_empty() { pattern(labels, |labels| labels.view_detail_of, "Detail of {name}", &origin.name) } else { payload.name.clone() };
+    Ok(View { detail_of: Some(parent.clone()), crop: Some(ViewCrop { min, max }), scale: DETAIL_SCALE, detail: DetailLevel::Fine, depth: origin.depth, ..View::standard(&origin.building, &name, origin.kind) })
+}
 
 /// 🌍️ The distance in metres between a plane outside the building and the building, and the margin around it.
 pub const MARGIN: f64 = 2.0;
@@ -176,11 +198,15 @@ fn pattern(labels: Option<&'static BimLabels>, pick: fn(&BimLabels) -> semio_ui_
     labels.map_or_else(|| fallback.replace("{name}", name), |labels| BimLabels::named(pick(labels), name))
 }
 
-pub fn handle(payload: &CreateView, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &CreateView, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
-    let building = building_of(snapshot, &payload.parent, &ctx.selected).ok_or_else(|| fault("bim.view.building-missing", "a view belongs to a building"))?;
+    let detail = (payload.kind == "detail").then(|| detail_of(payload, snapshot, &ctx.selected, ctx.labels())).transpose()?;
+    let building = detail.as_ref().map(|view| view.building.clone()).or_else(|| building_of(snapshot, &payload.parent, &ctx.selected)).ok_or_else(|| fault("bim.view.building-missing", "a view belongs to a building"))?;
     let storey = storey_of(snapshot, &building, &payload.parent, &ctx.selected);
-    let views = views_for(payload, snapshot, &building, storey.as_deref(), ctx.labels())?;
+    let views = match detail {
+        Some(view) => vec![view],
+        None => views_for(payload, snapshot, &building, storey.as_deref(), ctx.labels())?,
+    };
     let mut mint = IdMint::new(doc.operation_optional());
     let mut taken = snapshot.clone();
     let mut mutations = Vec::new();

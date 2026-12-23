@@ -10,7 +10,7 @@
     "native": { "en": "Derived structural element represented with line mesh.", "de": "Abgeleitetes Tragwerkselement, als Liniennetz dargestellt." },
     "reuse": { "en": "Derived structural element represented with line mesh.", "de": "Abgeleitetes Tragwerkselement, als Liniennetz dargestellt." }
   },
-  "actions": ["structure.linefem.constructLineElementFrom2PointsAndHeight", "structure.linefem.constructLineElementFromCurveAndHeight", "structure.linefem.constructLineElementFromSurface"],
+  "actions": [],
   "interactions": ["structure.linefem.constructLineElement"],
   "primitiveKinds": ["curve"]
 }

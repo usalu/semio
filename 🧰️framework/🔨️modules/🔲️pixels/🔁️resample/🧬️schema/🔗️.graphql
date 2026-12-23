@@ -1,0 +1,14 @@
+enum Filter { NEAREST BILINEAR BICUBIC LANCZOS3 }
+enum SampleKind { PIXELS MASK }
+enum Anchor { TOP_LEFT TOP TOP_RIGHT LEFT CENTER RIGHT BOTTOM_LEFT BOTTOM BOTTOM_RIGHT }
+type Rect { x: Int! y: Int! width: Int! height: Int! }
+type Matrix { a: Float! b: Float! c: Float! d: Float! e: Float! f: Float! }
+type TransformControls {
+  pivotX: Float! pivotY: Float! translateX: Float! translateY: Float!
+  scaleX: Float! scaleY: Float! rotationDegrees: Float! skewXDegrees: Float! skewYDegrees: Float!
+  flipHorizontal: Boolean! flipVertical: Boolean! constrainProportions: Boolean!
+}
+type Resize { width: Int! height: Int! filter: Filter! }
+type Transform { matrix: Matrix! filter: Filter! }
+type Canvas { width: Int! height: Int! anchor: Anchor! }
+union ResampleRequest = Resize | Transform | Canvas

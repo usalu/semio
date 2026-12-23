@@ -123,7 +123,7 @@
       "expected": {
         "kind": "outputAction",
         "id": "new",
-        "action": "log"
+        "action": "evaluate"
       }
     },
     {

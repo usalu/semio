@@ -1,6 +1,7 @@
 //! 🎚️ Persisted local navigation for one exact Drawing Canvas window.
 
 use semio_framework_value_derive::{FromValue, ToValue};
+use semio_plugin::Fault;
 
 #[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
@@ -260,10 +261,10 @@ pub fn from_snapshot(snapshot: Option<&semio_plugin::WindowConfigSnapshot>) -> D
 }
 
 pub fn addressed(view: &semio_plugin::ViewModel, config: DrawingViewerCanvasWindowConfig) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {
-    let id = view.window_id.as_deref().ok_or_else(|| semio_plugin::Fault::from("drawing-canvas-window-required"))?;
-    let kind = view.window_instances.iter().find(|window| window.id == id).map(|window| window.window_kind_id.as_str()).ok_or_else(|| semio_plugin::Fault::from("drawing-canvas-window-stale"))?;
+    let id = view.window_id.as_deref().ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
+    let kind = view.window_instances.iter().find(|window| window.id == id).map(|window| window.window_kind_id.as_str()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-stale"))?;
     if kind != super::WINDOW_KIND_ID {
-        return Err(semio_plugin::Fault::from("drawing-canvas-window-kind-required"));
+        return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-kind-required"));
     }
     Ok(semio_plugin::WindowConfigMutation::of::<DrawingViewerCanvasWindowConfigOwner>(id, DrawingViewerCanvasWindowConfigMutation::Set(DrawingViewerCanvasWindowConfigSet { viewport: config.viewport, framed: config.framed })))
 }

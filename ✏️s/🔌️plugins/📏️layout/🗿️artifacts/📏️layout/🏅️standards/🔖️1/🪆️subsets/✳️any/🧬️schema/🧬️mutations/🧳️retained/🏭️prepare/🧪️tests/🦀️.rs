@@ -1,10 +1,10 @@
 use super::*;
 use protocol::{PagedOneItemEdit,PagedOneItemEditStep};
-use semio_framework_job_context::{Generation,OperationId,OriginalJobDecodeOwner,OriginalTurnFailure,OriginalTurnPrimary};
+use semio_framework_job_context::{close_original_source_effect_step,Generation,OperationId,OriginalJobDecodeOwner,OriginalTurnFailure,OriginalTurnPrimary};
 use semio_framework_job_testing_caller::OriginalJobFixtureCaller;
 use semio_framework_value::{ArtifactOwnedValueRetirementFactory,OwnedValueRetirementFactory};
 use crate::post_fixture::PostFixture;
-use semio_framework_value_clone_source_testing::{FixtureSource,drive::drive};
+use semio_framework_value_clone_source_testing::FixtureSource;
 use std::sync::Arc;
 
 const EDIT_WORK:u64=1<<17;
@@ -89,8 +89,7 @@ impl LayoutEditFixture{
         for _ in 0..100_000{
             if self.edit.terminal_is_empty(){break}
             let demand=self.edit.close_demands(&issuer,body).unwrap();
-            let work=self.edit.close_work_demand(&issuer,body).unwrap();
-            drive(grant(demand),work,|effect|self.edit.close_step(&issuer,effect)).result.unwrap();
+            self.caller.retirement_turn(grant(demand),|cx|close_original_source_effect_step(cx,demand,|effect|self.edit.close_step(&issuer,effect))).unwrap();
         }
         assert!(self.edit.terminal_is_empty(),"actual Layout edit closes under its original work");
         for _ in 0..100_000{
@@ -183,7 +182,7 @@ fn genuine_generic_issuer_decides_preflights_inverts_commits_and_executes_issued
   }
   checked+=1;
  }
- assert_eq!(checked,241);
+ assert_eq!(checked,246);
 }
 #[test]
 fn ordinary_layout_cancellation_closes_real_semantic_diff_and_inverse_frontiers(){
@@ -373,4 +372,39 @@ fn birth_is_quoted_at_the_whole_preparation_work_and_leaves_the_birth_stage() {
     }
     assert_ne!(edit.edit.stage() as u8,0,"a funded birth turn advances out of the birth stage");
     edit.finish();
+}
+
+#[test]
+fn retained_parent_admission_refuses_with_the_cold_message(){
+ let corpus:serde_json::Value=serde_json::from_str(&crate::test_fixture_text("../../../../🧪️tests/🧫️fixtures/✅️validation/🔣️.json")).unwrap();
+ let base:LayoutSnapshot=decode(&corpus["base"]);
+ let mut failures=Vec::new();
+ let mut judge=|event:LayoutMutation,expected:Option<&str>,name:&str|{
+  let(_,_,messages,accepted)=execute(&event,base.clone(),base.clone(),4096);
+  let actual=(!accepted).then(||messages.first().map_or("",|message|message.message.as_str()).to_string());
+  if actual.as_deref()!=expected{failures.push(format!("{name}: {actual:?} instead of {expected:?}"))}
+  close_messages(messages);
+ };
+ let create=|page:&serde_json::Value|LayoutMutation::CreateParentPage(crate::create_parent_page::CreateParentPage{page:decode(page),index:None});
+ let replace=|page:semio_s_artifact_layout_layout_model::ParentPage|LayoutMutation::SetParentPageContent(crate::set_parent_page_content::SetParentPageContent{id:base.parent_pages[0].id.clone(),layers:page.layers,frames:page.frames});
+ for case in corpus["parents"].as_array().unwrap(){
+  let name=case["name"].as_str().unwrap();
+  judge(create(&case["page"]),case["error"].as_str(),name);
+  judge(replace(decode(&case["page"])),case["error"].as_str(),name);
+ }
+ for case in corpus["parentHeaders"].as_array().unwrap(){judge(create(&case["page"]),case["error"].as_str(),case["name"].as_str().unwrap())}
+ for case in corpus["replacements"].as_array().unwrap(){
+  let page=serde_json::json!({"id":"replacement","name":"Replacement","width":1,"height":1,"layerIds":[],"layers":case["layers"],"frames":case["frames"]});
+  judge(replace(decode(&page)),case["error"].as_str(),case["name"].as_str().unwrap());
+ }
+ for case in corpus["documents"].as_array().unwrap().iter().filter(|case|case["name"]=="card page spaced content"||case["name"]=="card parent missing link"||case["name"]=="card page long kind ending badly"){
+  let mut value=corpus["base"].clone();
+  for patch in case["patch"].as_array().unwrap(){
+   let(parent,key)=patch["path"].as_str().unwrap().rsplit_once('/').unwrap();
+   assert_eq!(patch["op"].as_str().unwrap(),"add");
+   value.pointer_mut(parent).unwrap().as_array_mut().unwrap().insert(key.parse().unwrap(),patch["value"].clone());
+  }
+  judge(LayoutMutation::ReplaceDocument(crate::replace_document::ReplaceDocument{document:decode(&value)}),case["error"].as_str(),case["name"].as_str().unwrap());
+ }
+ assert!(failures.is_empty(),"{} retained verdicts differ from the cold path:\n{}",failures.len(),failures.join("\n"));
 }

@@ -85,6 +85,7 @@ fn every_operator_and_channel_is_translated() {
         let entry = translations.get(&info.id).unwrap_or_else(|| panic!("{} is not translated", info.id));
         check(entry.get("name").unwrap(), &info.id, &info.id);
         check(entry.get("summary").unwrap(), &info.id, &info.id);
+        check(entry.get("group").unwrap(), "", &format!("{} group", info.id));
         let channels = entry.get("channels").and_then(Json::as_object).unwrap();
         for channel in info.inputs.iter().chain(&info.outputs) {
             let translated = channels.get(&channel.name).unwrap_or_else(|| panic!("{} {} is not translated", info.id, channel.name));
@@ -138,7 +139,7 @@ fn a_freshly_placed_operator_shows_a_result_unless_it_needs_a_list() {
 #[test]
 fn manifest_lists_math_operators_and_schemas() {
     let manifest = extension_manifest_json();
-    for expected in ["flow.extension", "math.vector", "math.domain", "math.expression", "math.defaultPrecision"] {
+    for expected in ["flow.extension", "math.vector", "math.domain", "math.expression", "Addieren", "formula"] {
         assert!(manifest.contains(expected), "{expected}");
     }
 }

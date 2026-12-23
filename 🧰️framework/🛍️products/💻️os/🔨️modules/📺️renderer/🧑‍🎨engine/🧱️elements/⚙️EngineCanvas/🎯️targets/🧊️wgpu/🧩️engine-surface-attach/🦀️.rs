@@ -15,7 +15,7 @@ use flow::FlowHost;
 use framework_editor::EditorHost;
 use infinite_world::world::tool_run_trace;
 use semio_framework_canvas as canvas;
-use semio_os_node_graph::GraphHost;
+use semio_os_node_graph::{graph_evaluation, provisional_nodes, GraphHost};
 use semio_framework_surface::paint::{PaintTarget, RasterHost};
 use semio_framework_surface::tiled_map::MapHost;
 use serde_json::{json, Value};

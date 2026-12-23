@@ -6825,6 +6825,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-os-mcp-guest-document-codec"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-schema-registry",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-os-mcp-compiled-components",
+ "semio-os-mcp-foundation",
+ "semio-os-mcp-port",
+ "semio-plugin-guest-contract",
+ "semio-plugin-host",
+]
+
+[[package]]
 name = "semio-os-mcp-http-transport"
 version = "0.1.0"
 dependencies = [
@@ -6901,30 +6920,22 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-async-sync",
  "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-hash",
  "semio-framework-job",
- "semio-framework-job-native-decode",
  "semio-framework-job-worker",
  "semio-framework-pack-json",
- "semio-framework-replication",
- "semio-framework-schema-registry",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-continuation",
- "semio-framework-value-native-owned",
- "semio-os-history",
  "semio-os-kernel",
  "semio-os-mcp-catalog",
  "semio-os-mcp-compiled-components",
  "semio-os-mcp-foundation",
  "semio-os-mcp-frame-projection",
+ "semio-os-mcp-guest-document-codec",
  "semio-os-mcp-port",
  "semio-os-mcp-probe-document",
  "semio-os-mcp-schema",
- "semio-os-store-document",
  "semio-plugin",
- "semio-plugin-document-media",
  "semio-plugin-guest-contract",
  "semio-plugin-host",
  "semio-plugin-host-poll",

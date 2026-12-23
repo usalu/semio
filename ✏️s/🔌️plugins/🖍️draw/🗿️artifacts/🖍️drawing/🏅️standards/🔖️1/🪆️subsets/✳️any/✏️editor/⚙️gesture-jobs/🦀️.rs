@@ -154,6 +154,8 @@ impl DrawingGestureOperationJob {
                     return DrawingJobTurn::Complete;
                 }
             };
+            let mut ephemeral = ephemeral;
+            ephemeral.presence.extend(original.instance_operation_owner.with_mut::<DrawingInstanceOperationOwner, _>(|owner| Ok(owner.shared_gesture())).ok().flatten());
             if let Err(rejected) = original.completion.complete(Ok(emit), ephemeral) {
                 self.pending_completion_rejection = Some(rejected);
                 return self.outcomes.fault("drawing.gesture-completion-rejected");

@@ -12,6 +12,7 @@ import { MODULE_EXTENSION_ROUTE } from "@semio-tech/plugin-registry/deployment";
 import { createHubPluginSource, HUB_SAME_ORIGIN_MOUNT } from "@semio-tech/plugin-registry/hub-source";
 import pluginModuleStoreWorkerUrl from "@semio-tech/plugin-registry/hub-source/service-worker?worker&url";
 import { admitPluginCatalogV1, pluginCatalogV1 } from "../../🔌️plugin/📇️registry/🟦️.ts";
+import { createShellArtifactAccessV1 } from "../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗿️artifact-access-port/🟦️.ts";
 import { WASM_BINDINGS_V1 } from "./🕸️wasm-bindings/🟦️.ts";
 
 const declaredAccessPolicy = parseDirectoryAccessPolicyV1(accessPolicy);
@@ -54,6 +55,7 @@ export function createFrameworkOsHostPortsV1(productPorts: Pick<ShellHostPortsV1
     catalogAdmission: CATALOG_ADMISSION_PORT_V1,
     pluginDistribution: PLUGIN_DISTRIBUTION_PORT_V1,
     documentAccess: DOCUMENT_ACCESS_PORT_V1,
+    artifactAccess: createShellArtifactAccessV1,
     preferenceVocabulary: UI_PREFERENCE_VOCABULARY_V1,
     operationRevealDelay: OPERATION_REVEAL_DELAY_BOUNDS_V1,
     wasmBindings: WASM_BINDINGS_V1,

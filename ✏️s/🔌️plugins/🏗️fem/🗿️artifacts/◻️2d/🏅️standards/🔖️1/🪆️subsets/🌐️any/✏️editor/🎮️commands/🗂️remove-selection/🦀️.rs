@@ -107,9 +107,9 @@ pub fn remove_ids(doc: &ArtifactView<'_, Fem2dSnapshot>, ids: &[String]) -> Resu
         for load in case.loads.iter().filter(|load| {
             let id = load_id(load);
             selected_loads.contains(&(case.id.as_str(), id)) || match load {
-                FemLoad::Nodal { node_id, .. } => removed_nodes.contains(node_id.as_str()),
-                FemLoad::MemberUdl { element_id, .. } => removed_elements.contains(element_id.as_str()),
-                FemLoad::Area { region_id, .. } => removed_regions.contains(region_id.as_str()),
+                FemLoad::Nodal { node_id, .. } | FemLoad::Prescribed { node_id, .. } => removed_nodes.contains(node_id.as_str()),
+                FemLoad::MemberUdl { element_id, .. } | FemLoad::MemberThermal { element_id, .. } => removed_elements.contains(element_id.as_str()),
+                FemLoad::Area { region_id, .. } | FemLoad::Edge { region_id, .. } | FemLoad::Point { region_id, .. } | FemLoad::Thermal { region_id, .. } => removed_regions.contains(region_id.as_str()),
             }
         }) {
             operations.push(Fem2dMutation::RemoveLoad(semio_s_artifact_fem_2d_load::standards::v1::subsets::any::schema::mutations::remove_load::RemoveLoad { case_id: case.id.clone(), load_id: load_id(load).into() }));
@@ -118,7 +118,7 @@ pub fn remove_ids(doc: &ArtifactView<'_, Fem2dSnapshot>, ids: &[String]) -> Resu
     for row in snapshot.load_cases.iter().filter(|row| selected.contains(&("loadCase", row.id.as_str()))) {
         operations.push(Fem2dMutation::DeleteLoadCase(semio_s_artifact_fem_2d_load::standards::v1::subsets::any::schema::mutations::delete_load_case::DeleteLoadCase { id: row.id.clone() }));
     }
-    for row in snapshot.supports.iter().filter(|row| selected.contains(&("support", row.id.as_str())) || removed_nodes.contains(row.node_id.as_str())) {
+    for row in snapshot.supports.iter().filter(|row| selected.contains(&("support", row.id.as_str())) || removed_nodes.contains(row.node_id.as_str()) || removed_nodes.contains(row.edge.end_node_id.as_str()) || removed_regions.contains(row.edge.region_id.as_str())) {
         operations.push(Fem2dMutation::DeleteSupport(semio_s_artifact_fem_2d_boundary::standards::v1::subsets::any::schema::mutations::delete_support::DeleteSupport { id: row.id.clone() }));
     }
     for row in snapshot.elements.iter().filter(|row| removed_elements.contains(element_id(row))) {

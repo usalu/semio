@@ -52,7 +52,7 @@ BATCHES=[
 ]
 SCENES=[
  ("g1-m03..m16 11/29 16:38, room 1.0 to 3.7 GB",MACHINES),
- ("two machines only, room 1.6 and 2.1 GB",[("g1-m12",3660),("g1-m11",4180)]),
+ ("two machines only, room 1.4 and 1.9 GB",[("g1-m12",3500),("g1-m11",3990)]),
 ]
 
 def build():

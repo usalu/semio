@@ -1,0 +1,16 @@
+[
+ ["pointer.move", [5, 5, 0]],
+ ["pointer.down", [5, 5, 0]],
+ ["pointer.move", [2, 0, 0]],
+ ["pointer.down", [2, 0, 0]],
+ ["set.height", 4],
+ ["confirm"],
+ ["set.height", 1.2],
+ ["set.count", 20],
+ ["confirm"],
+ ["set.count", 2],
+ ["set.spacing", 0.5],
+ ["confirm"],
+ ["set.spacing", 2],
+ ["confirm"]
+]

@@ -3,6 +3,10 @@
 use super::*;
 use protocol::value::SharedUtf8;
 
+#[path = "🧱️chunks/🦀️.rs"]
+mod chunks;
+pub use chunks::{canvas2d_layer_chunks, CANVAS2D_CHUNK_BUDGET, CANVAS2D_CHUNK_FLOOR};
+
 //#region 🔖️Canvas2dScene
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -219,8 +223,9 @@ impl Canvas2dSceneLane {
     }
 }
 
-/// 🫧️ Appends the `overlay` JSON array's elements to the `base` array's, base first, by splicing the texts so no number or key is reformatted; a missing, empty or malformed overlay leaves `base` untouched.
+/// 🫧️ Appends the `overlay` JSON array's elements to the `base` array's, base first, by splicing the texts so no number or key is reformatted; a missing, empty or malformed overlay leaves `base` untouched. An overlay record with `"replaces":true` takes the place of the base records of its id instead.
 fn fold_layers_json<'a>(base: &'a str, overlay: Option<&str>) -> std::borrow::Cow<'a, str> {
+    if let Some(folded) = overlay.and_then(|overlay| chunks::replace_layers(base, overlay)) { return std::borrow::Cow::Owned(folded); }
     let Some(overlay) = overlay.map(str::trim).and_then(|text| text.strip_prefix('[')?.strip_suffix(']')).map(str::trim).filter(|items| !items.is_empty()) else { return std::borrow::Cow::Borrowed(base) };
     let Some(head) = base.trim().strip_prefix('[').and_then(|text| text.strip_suffix(']')).map(str::trim_end) else { return std::borrow::Cow::Borrowed(base) };
     let head = head.trim_start();

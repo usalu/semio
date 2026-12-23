@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/mutation/set-slot-restrictions/schema.json",
+  "title": "SetSlotRestrictions",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "layout",
+    "tileSets",
+    "slots"
+  ],
+  "properties": {
+    "layout": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Slot and tile layout",
+          "de": "Slot- und Kachelanordnung"
+        },
+        "group": "record",
+        "order": 10
+      }
+    },
+    "tileSets": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Tile sets",
+          "de": "Kachelmengen"
+        },
+        "description": {
+          "en": "Little-endian 16-bit words: every set as its length followed by its tile indices; an empty set lifts the restriction.",
+          "de": "16-Bit-Wörter (Little Endian): jede Menge als Länge, gefolgt von ihren Kachelindizes; eine leere Menge hebt die Einschränkung auf."
+        },
+        "group": "record",
+        "order": 20
+      }
+    },
+    "slots": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+      "maxLength": 174764,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Slot restrictions",
+          "de": "Slot-Einschränkungen"
+        },
+        "description": {
+          "en": "One little-endian 16-bit word per slot in document order: a set index, 0xFFFF to leave.",
+          "de": "Ein 16-Bit-Wort (Little Endian) je Slot in Dokumentreihenfolge: ein Mengenindex, 0xFFFF zum Belassen."
+        },
+        "group": "record",
+        "order": 30
+      }
+    }
+  }
+}

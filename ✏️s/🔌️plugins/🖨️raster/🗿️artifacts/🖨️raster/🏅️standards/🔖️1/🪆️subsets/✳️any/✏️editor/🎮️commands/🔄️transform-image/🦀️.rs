@@ -4,7 +4,8 @@
 //! change moves the layer's pixels, so a session painting the mask is refused. The image is changed by the leaf on its
 //! base, never by the host (design §17.2, ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING).
 
-use super::paint_stroke::paint_target_refusal;
+use semio_s_artifact_raster_raster_mutations_pixels::change_layer_content::ChangeLayerContent;
+use super::paint_stroke::rewrite_target_refusal;
 use crate::config::{RasterConfig, RasterConfigMutation};
 use semio_s_artifact_raster_raster_mutations_pixels::transform_image::{invariant, TransformImage as TransformImageLeaf};
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
@@ -75,7 +76,7 @@ pub fn transform_image_leaf(payload: &TransformImage, document: &RasterSnapshot,
     if config.paint_target != "pixels" {
         return Err(Fault::new(FaultOrigin::App, FaultCode::new("raster.transform.pixels-only"), "A rotation, resize or crop changes a layer's pixel grid; switch the edit target to pixels."));
     }
-    paint_target_refusal(&payload.layer_id, document, config).map_or(Ok(()), Err)?;
+    rewrite_target_refusal(&payload.layer_id, document, config).map_or(Ok(()), Err)?;
     let mut resolved = payload.clone();
     resolve_configured_grid(&mut resolved, config);
     resolve_selection_crop(&mut resolved, document, config)?;
@@ -86,7 +87,9 @@ pub fn transform_image_leaf(payload: &TransformImage, document: &RasterSnapshot,
 
 /// 🔄️ One grid change: ONE edit holding its leaf, or a refusal that leaves zero trace.
 pub fn handle(payload: &TransformImage, doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
-    Ok(Emit::mutations(vec![transform_image_leaf(payload, doc.snapshot, cfg.snapshot)?]))
+    let leaf = transform_image_leaf(payload, doc.snapshot, cfg.snapshot)?;
+    let cleared = ChangeLayerContent::cleared(doc.snapshot, &payload.layer_id).map(RasterMutation::ChangeLayerContent);
+    Ok(Emit::mutations(cleared.into_iter().chain([leaf]).collect()))
 }
 
 //#region 🧪️Tests

@@ -1,0 +1,107 @@
+/** ⌨️ Keys of a canvas: what Escape, Backspace, Delete, Tab and Space do while a gesture runs or Tab has a target. Twin fixture: `🧪️tests/🧫️fixtures/⌨️gesture-keys/🔣️.json`. */
+
+/** 🔎️ What a canvas holds right now: a running gesture, and whether Tab has a target on it. */
+export type GestureProbeV1 = () => { readonly running: boolean; readonly cycle: boolean };
+
+const probes = new Map<string, Set<GestureProbeV1>>();
+
+/** 📡️ Registers one canvas of `windowId` and returns its removal. */
+export function registerGestureProbeV1(windowId: string, probe: GestureProbeV1): () => void {
+  const owners = probes.get(windowId) ?? new Set<GestureProbeV1>();
+  probes.set(windowId, owners.add(probe));
+  return () => {
+    owners.delete(probe);
+    if (owners.size === 0 && probes.get(windowId) === owners) probes.delete(windowId);
+  };
+}
+
+/** 🎯️ The first of `windowIds` whose canvas holds a gesture, else `null`. */
+export function gestureWindowV1(windowIds: readonly (string | null | undefined)[]): string | null {
+  return windowIds.find((id): id is string => typeof id === "string" && [...(probes.get(id) ?? [])].some((probe) => probe().running)) ?? null;
+}
+
+/** 🔁️ Whether Tab has a target on the canvas of `windowId`. */
+export function cycleWindowV1(windowId: string | null): boolean {
+  return windowId !== null && [...(probes.get(windowId) ?? [])].some((probe) => probe().cycle);
+}
+
+/** 🖼️ The window of the drawing surface `target` is focused in, `null` off any drawing surface. */
+export function drawingSurfaceWindowV1(target: EventTarget | null): string | null {
+  return target && "closest" in target ? ((target as Element).closest("[data-drawing-surface]")?.getAttribute("data-window-instance-id") ?? null) : null;
+}
+
+export type GestureKeyStateV1 = {
+  readonly key: string;
+  readonly modified: boolean;
+  readonly running: boolean;
+  /** 🪛️ The armed utility of the addressed window, empty when none. */
+  readonly utility: string;
+  /** ✏️ A text field has the focus. */
+  readonly editable: boolean;
+  /** ⌨️ That text field is the window's own typed entry line. */
+  readonly entry: boolean;
+  /** 🔑️ The gesture action the pressed chord is bound to, `null` when none. */
+  readonly bound: string | null;
+  readonly declaresEscape: boolean;
+  readonly declaresBack: boolean;
+  /** 🖼️ A drawing surface has the focus. */
+  readonly surface: boolean;
+  /** 🔁️ That canvas says Tab has a target. */
+  readonly cycle: boolean;
+  /** ↩️ The entry line has a value before this one to go back to. */
+  readonly previous: boolean;
+};
+
+/** 🧭️ `continue` is ordinary shortcut handling, `native` leaves the key to the browser, `tap` fires `bound` on release unless the pointer was used meanwhile, `swallow` drops the key. */
+export type GestureKeyDecisionV1 =
+  | { readonly kind: "continue" }
+  | { readonly kind: "native" }
+  | { readonly kind: "swallow" }
+  | { readonly kind: "dispatch" | "tap"; readonly actionId: string }
+  | { readonly kind: "cancel-then-disarm"; readonly actionId: string };
+
+/** 🧭️ Routes one keydown by the gesture state. */
+export function resolveGestureKeyV1(state: GestureKeyStateV1): GestureKeyDecisionV1 {
+  const { key, running, bound } = state;
+  if (state.editable) {
+    if (state.entry && key === "Tab" && (running || state.cycle)) {
+      if (state.modified) return running && state.previous ? { kind: "dispatch", actionId: "gesturePrevious" } : { kind: "native" };
+      return bound !== null ? { kind: "dispatch", actionId: bound } : { kind: "native" };
+    }
+    if (!(running && state.entry && key === "Escape")) return { kind: "native" };
+  }
+  if (key === "Escape" && !state.modified && state.declaresEscape) {
+    if (running) return { kind: "dispatch", actionId: "canvasEscape" };
+    if (state.utility !== "" && state.utility !== "select") return { kind: "cancel-then-disarm", actionId: "canvasEscape" };
+    if (state.cycle) return { kind: "dispatch", actionId: "canvasEscape" };
+  }
+  if (running && !state.modified && (key === "Backspace" || key === "Delete")) return key === "Backspace" && state.declaresBack ? { kind: "dispatch", actionId: "gestureBack" } : { kind: "swallow" };
+  if (key === "Tab" && state.surface && state.modified) return { kind: "native" };
+  if (key === "Tab" && bound !== null) return state.surface && state.cycle ? { kind: "dispatch", actionId: bound } : { kind: "native" };
+  if (key === " " && !state.modified && bound !== null) return { kind: "tap", actionId: bound };
+  return { kind: "continue" };
+}
+
+/** 👆️ Focuses a pressed drawing surface, but leaves a focused entry line where the typing goes on. */
+export function focusDrawingSurfaceV1(surface: HTMLElement): void {
+  if (!surface.ownerDocument.activeElement?.closest(`${GESTURE_ENTRY_SELECTOR}, [data-text-edit]`)) surface.focus({ preventScroll: true });
+}
+
+/** 🧾️ The typed entry line of a window. */
+export const GESTURE_ENTRY_SELECTOR = '[data-slot="search"]';
+
+/** 🪟️ The window whose entry line `target` is in, read from the drawing surface beside it, `null` elsewhere. */
+export function entryWindowV1(target: EventTarget | null): string | null {
+  if (!target || !("closest" in target) || !(target as Element).closest(GESTURE_ENTRY_SELECTOR)) return null;
+  return (target as Element).closest('[data-slot="window-body"]')?.querySelector("[data-drawing-surface]")?.getAttribute("data-window-instance-id") ?? null;
+}
+
+/** 👣️ How many values each window's entry line has stepped past, so Shift+Tab goes back only while there is one. */
+export function createEntryStepsV1() {
+  const depth = new Map<string, number>();
+  return {
+    previous: (windowId: string | null): boolean => (depth.get(windowId ?? "") ?? 0) > 0,
+    step: (windowId: string, by: 1 | -1): void => void depth.set(windowId, Math.max(0, (depth.get(windowId) ?? 0) + by)),
+    reset: (windowId?: string): void => (windowId === undefined ? depth.clear() : void depth.delete(windowId)),
+  };
+}

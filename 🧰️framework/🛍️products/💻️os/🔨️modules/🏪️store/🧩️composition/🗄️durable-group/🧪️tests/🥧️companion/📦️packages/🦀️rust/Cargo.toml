@@ -44,6 +44,7 @@ semio-os-store-engine-owners = { path = "../../../../../../🏗️initialization
 semio-os-store-envelope = { path = "../../../../../../✉️envelope/📦️packages/🦀️rust" }
 semio-os-store-initialization-runtime = { path = "../../../../../../🏗️initialization/🏃️runtime/📦️packages/🦀️rust" }
 semio-os-store-one-item = { path = "../../../../../../🎮️one-item/📦️packages/🦀️rust" }
+semio-os-store-paged-one-item = { path = "../../../../../../📬️paged-one-item/📦️packages/🦀️rust" }
 semio-os-store-one-item-publication = { path = "../../../../../../🎮️one-item/📬️publication/📦️packages/🦀️rust" }
 semio-os-store-snapshot-clone = { path = "../../../../../../🧬️snapshot-clone/📦️packages/🦀️rust" }
 semio-os-store-space-member = { path = "../../../../../👥️space-member/📦️packages/🦀️rust" }
@@ -76,6 +77,8 @@ semio-os-store-durable-group-testing = { path = "../../../../🧪️testing/📦
 semio-os-store-engine-stage = { path = "../../../../../../⚙️engine/🗄️stage/📦️packages/🦀️rust" }
 semio-framework-trace = { workspace = true }
 semio-framework-async = { workspace = true }
+semio-os-store-operation-wire = { path = "../../../../../../🧵️operation-wire/📦️packages/🦀️rust" }
+semio-os-store-sync = { path = "../../../../../../🔄️sync/📦️packages/🦀️rust" }
 semio-framework-replication-edit = { path = "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/✏️edit/📦️packages/🦀️rust" }
 
 [features]

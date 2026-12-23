@@ -72,7 +72,7 @@ fn shift(snapshot: &ModelSnapshot, ids: &[String], selected: &[String], steps: i
 }
 
 pub fn handle<P: Shifts>(payload: &P, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
-    shift(doc.snapshot, &ctx.named(payload.ids()), &ctx.selected, P::STEPS)
+    shift(doc.snapshot, &ctx.named(payload.ids())?, &ctx.selected, P::STEPS)
 }
 
 

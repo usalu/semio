@@ -1,0 +1,36 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-raster-raster-editor-assembly"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Raster editor app assembly: media io ports, composite media and the app definition"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-io-base64 = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-plugin = { workspace = true }
+semio-ui-locale = { workspace = true }
+semio-s-artifact-raster-raster-editor-commands = { workspace = true }
+semio-s-artifact-raster-raster-editor-commands-2 = { workspace = true }
+semio-s-artifact-raster-raster-editor-geometry = { workspace = true }
+semio-s-artifact-raster-raster-editor-modes = { workspace = true }
+semio-s-artifact-raster-raster-editor-panels = { workspace = true }
+semio-s-artifact-raster-raster-editor-session = { workspace = true }
+semio-s-artifact-raster-raster-editor-view = { workspace = true }
+semio-s-artifact-raster-raster-editor-view-aids = { workspace = true }
+semio-s-artifact-raster-raster-io = { workspace = true }
+semio-s-artifact-raster-raster-model = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

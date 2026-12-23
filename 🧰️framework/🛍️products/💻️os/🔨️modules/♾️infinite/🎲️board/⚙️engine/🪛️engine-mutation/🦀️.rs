@@ -78,9 +78,9 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
     }
 
     /// 🔌️ The ONE port-compatibility rule the board enforces: refuse only when both ends declare and
-    /// the declared sets are disjoint.
+    /// the declared sets are disjoint. A list source is mapped item by item, so it is accepted.
     pub fn port_value_types_compatible(source: &[String], target: &[String]) -> bool {
-        if source.is_empty() || target.is_empty() {
+        if source.is_empty() || target.is_empty() || source.iter().any(|provided| provided == "list") {
             return true;
         }
         source.iter().any(|provided| target.iter().any(|accepted| accepted == provided))

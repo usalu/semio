@@ -165,7 +165,7 @@ impl DrawingMutationCandidateAuthority {
         if matches!(mutation, DrawingMutation::DuplicateLayer(_)) {
             self.locator = Some(DrawingLayerLocator::new());
             self.phase = DrawingMutationCandidatePhase::LocateCloneSource;
-        } else if matches!(mutation, DrawingMutation::ImportImageAsset(_) | DrawingMutation::RemoveImageAsset(_) | DrawingMutation::CreateLayer(_) | DrawingMutation::ReplaceLayerFill(_) | DrawingMutation::ReplaceLayerStroke(_) | DrawingMutation::UpdatePathGeometry(_) | DrawingMutation::UpdateText(_) | DrawingMutation::UpdateImage(_) | DrawingMutation::SetLayerBlendMode(_) | DrawingMutation::RenameLayer(_) | DrawingMutation::SetLayerBooleanOperation(_)) {
+        } else if matches!(mutation, DrawingMutation::ImportImageAsset(_) | DrawingMutation::RemoveImageAsset(_) | DrawingMutation::CreateLayer(_) | DrawingMutation::ReplaceLayerFill(_) | DrawingMutation::ReplaceLayerStroke(_) | DrawingMutation::ReplaceLayerCompositing(_) | DrawingMutation::ReplaceTextPath(_) | DrawingMutation::UpdatePathGeometry(_) | DrawingMutation::UpdateText(_) | DrawingMutation::UpdateImage(_) | DrawingMutation::SetLayerBlendMode(_) | DrawingMutation::RenameLayer(_) | DrawingMutation::SetLayerBooleanOperation(_)) {
             self.phase = DrawingMutationCandidatePhase::PrepareOwnedValue;
         } else {
             self.phase = DrawingMutationCandidatePhase::BindOverlay;
@@ -277,7 +277,7 @@ impl DrawingMutationCandidateAuthority {
                 self.clone_work = Some(DrawingLayerCloneWorkAuthority::new());
             }
             DrawingMutation::UpdateImage(value)=>{
-                if ![value.width,value.height].iter().all(|number|number.is_finite()&&*number>0.0){return Err("drawing-store.image-dimension-invalid");}
+                if ![value.width,value.height].iter().all(|number|number.is_finite()&&*number>0.0)||value.crop.is_some_and(|crop|!crop.valid()){return Err("drawing-store.image-dimension-invalid");}
                 if !self.prepare_native_text(mutation_ref.project(5, drawing_mutation_image_key), cx)?{return Ok(false);}
             }
             DrawingMutation::UpdateText(value) => {
@@ -285,6 +285,7 @@ impl DrawingMutationCandidateAuthority {
                 if !self.prepare_native_text(mutation_ref.project(6, drawing_mutation_content), cx)? { return Ok(false); }
             }
             DrawingMutation::SetLayerBlendMode(_value) => { if !self.prepare_native_text(mutation_ref.project(7, drawing_mutation_blend_mode), cx)? { return Ok(false); } }
+            DrawingMutation::ReplaceTextPath(value) => { if value.path.is_some() && !self.prepare_native_text(mutation_ref.project(14, drawing_mutation_text_path_target), cx)? { return Ok(false); } }
             DrawingMutation::RenameLayer(_value) => { if !self.prepare_native_text(mutation_ref.project(8, drawing_mutation_new_name), cx)? { return Ok(false); } }
             DrawingMutation::SetLayerBooleanOperation(_value) => { if !self.prepare_native_text(mutation_ref.project(9, drawing_mutation_boolean_operation), cx)? { return Ok(false); } }
             DrawingMutation::UpdatePathGeometry(_value) => {
@@ -325,6 +326,21 @@ impl DrawingMutationCandidateAuthority {
                     }
                     let cloned = self.stroke_clone.as_ref().and_then(|clone| clone.value.as_ref()).ok_or("drawing-store.stroke-clone-work-missing")?;
                     let totals = drawing_stroke_clone_work_totals(cloned)?;
+                    self.workset.as_mut().ok_or("drawing-store.mutation-workset-missing")?.admit_clone(totals.items, totals.bytes)?;
+                }
+            }
+            DrawingMutation::ReplaceLayerCompositing(value) => {
+                if value.compositing.is_some() {
+                    if self.compositing_clone.is_none() {
+                        *self.compositing_clone = Some(DrawingCompositingCloneAuthority::new());
+                        cx.consume_fuel(1);
+                        return Ok(false);
+                    }
+                    if !self.compositing_clone.as_mut().expect("Drawing compositing clone remains retained").step(mutation_ref.project(13, drawing_mutation_compositing), cx)? {
+                        return Ok(false);
+                    }
+                    let cloned = self.compositing_clone.as_ref().and_then(|clone| clone.value.as_ref()).ok_or("drawing-store.compositing-clone-work-missing")?;
+                    let totals = drawing_compositing_clone_work_totals(cloned)?;
                     self.workset.as_mut().ok_or("drawing-store.mutation-workset-missing")?.admit_clone(totals.items, totals.bytes)?;
                 }
             }
@@ -415,9 +431,9 @@ impl DrawingMutationCandidateAuthority {
                 semio_s_artifact_draw_drawing_model::shape_geometry::set_shape_coordinate(shape,value.field,value.index,value.value)?;
             }
             DrawingMutation::UpdateImage(value)=>{
-                if ![value.width,value.height].iter().all(|number|number.is_finite()&&*number>0.0){return Err("drawing-store.image-dimension-invalid");}
+                if ![value.width,value.height].iter().all(|number|number.is_finite()&&*number>0.0)||value.crop.is_some_and(|crop|!crop.valid()){return Err("drawing-store.image-dimension-invalid");}
                 let DrawingLayerNode::Image(image)=DrawingLayerLocator::node_at_mut(source,address.ok_or("drawing-store.mutation-primary-missing")?).ok_or("drawing-store.mutation-target-lost")? else{return Err("drawing-store.image-target-kind");};
-                self.adopt_native_text(&mut image.image_key)?;image.width=value.width;image.height=value.height;
+                self.adopt_native_text(&mut image.image_key)?;image.width=value.width;image.height=value.height;image.crop=value.crop;
             }
             DrawingMutation::UpdateText(value) => {
                 if !value.size.is_finite() || value.size <= 0.0 { return Err("drawing-store.text-size-invalid"); }
@@ -474,6 +490,51 @@ impl DrawingMutationCandidateAuthority {
                 if let Some(mut clone) = self.stroke_clone.take() {
                     clone.terminal = true;
                     drop(clone);
+                }
+            }
+            DrawingMutation::ReplaceLayerCompositing(value) => {
+                if value.compositing.as_ref().is_some_and(|compositing| !compositing.valid()) {
+                    return Err("drawing-store.mutation-compositing-invalid");
+                }
+                let replacement = match value.compositing.as_ref() {
+                    Some(_) => Some(self.compositing_clone.as_mut().ok_or("drawing-store.compositing-clone-missing")?.take().ok_or("drawing-store.compositing-false-terminal")?),
+                    None => None,
+                };
+                let old = std::mem::replace(
+                    &mut semio_s_artifact_draw_drawing_model::layer_base_mut(DrawingLayerLocator::node_at_mut(source, address.ok_or("drawing-store.mutation-primary-missing")?).ok_or("drawing-store.mutation-target-lost")?).attributes.compositing,
+                    replacement,
+                );
+                if let Some(old) = old {
+                    *self.retire_pending = Some(DrawingRetirementOwner::Compositing(old));
+                }
+                if let Some(mut clone) = self.compositing_clone.take() {
+                    clone.terminal = true;
+                    drop(clone);
+                }
+            }
+            DrawingMutation::ReplaceTextPath(value) => {
+                if value.path.as_ref().is_some_and(|path| !path.valid()) {
+                    return Err("drawing-store.mutation-text-path-invalid");
+                }
+                let DrawingLayerNode::Text(text) = DrawingLayerLocator::node_at_mut(source, address.ok_or("drawing-store.mutation-primary-missing")?).ok_or("drawing-store.mutation-target-lost")? else {
+                    return Err("drawing-store.mutation-target-kind");
+                };
+                match (&value.path, text.path.as_mut()) {
+                    (Some(path), Some(target)) => {
+                        self.adopt_native_text(&mut target.layer_id)?;
+                        target.start_offset = path.start_offset;
+                        target.side = path.side;
+                    }
+                    (Some(path), None) => {
+                        let mut layer_id = DrawingNativeText::default();
+                        self.adopt_native_text(&mut layer_id)?;
+                        text.path = Some(semio_s_artifact_draw_drawing_model::text_path::DrawingTextPath { layer_id, start_offset: path.start_offset, side: path.side });
+                    }
+                    (None, _) => {
+                        if let Some(old) = text.path.take() {
+                            *self.retire_pending = Some(DrawingRetirementOwner::String(old.layer_id));
+                        }
+                    }
                 }
             }
             DrawingMutation::SetLayerBooleanOperation(_value) => {

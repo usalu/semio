@@ -30,7 +30,21 @@
           "de": "Welche offene Zelle der Löser als Nächstes festlegt."
         },
         "group": "solver",
-        "order": 20
+        "order": 20,
+        "options": {
+          "weighted-entropy": {
+            "en": "Weighted entropy",
+            "de": "Gewichtete Entropie"
+          },
+          "mrv": {
+            "en": "Fewest options first",
+            "de": "Wenigste Optionen zuerst"
+          },
+          "scanline": {
+            "en": "Scanline",
+            "de": "Zeilenweise"
+          }
+        }
       }
     },
     "maxBacktracks": {
@@ -42,11 +56,11 @@
         "role": "value",
         "label": {
           "en": "Max Backtracks",
-          "de": "Maximale Rückschritte"
+          "de": "Maximale Rücksprünge"
         },
         "description": {
           "en": "Backtrack budget of the solve; empty means unlimited.",
-          "de": "Rückschritt-Budget der Lösung; leer bedeutet unbegrenzt."
+          "de": "Rücksprungbudget der Lösung; leer bedeutet unbegrenzt."
         },
         "group": "solver",
         "order": 30,
@@ -78,10 +92,28 @@
             },
             "description": {
               "en": "Restart schedule once an attempt spends its backtrack budget.",
-              "de": "Neustart-Plan, sobald ein Versuch sein Rückschritt-Budget aufbraucht."
+              "de": "Neustart-Plan, sobald ein Versuch sein Rücksprungbudget aufbraucht."
             },
             "group": "solver",
-            "order": 40
+            "order": 40,
+            "options": {
+              "never": {
+                "en": "Never",
+                "de": "Nie"
+              },
+              "fixed": {
+                "en": "Fixed",
+                "de": "Fest"
+              },
+              "geometric": {
+                "en": "Geometric",
+                "de": "Geometrisch"
+              },
+              "luby": {
+                "en": "Luby",
+                "de": "Luby"
+              }
+            }
           }
         },
         "base": {
@@ -96,7 +128,7 @@
             },
             "description": {
               "en": "Backtrack budget of the first restart attempt (at least 1).",
-              "de": "Rückschritt-Budget des ersten Neustart-Versuchs (mindestens 1)."
+              "de": "Rücksprungbudget des ersten Neustart-Versuchs (mindestens 1)."
             },
             "group": "solver",
             "order": 50,
@@ -161,7 +193,19 @@
                 "enum": [
                   "fixed",
                   "luby"
-                ]
+                ],
+                "x-semio-ui": {
+                  "options": {
+                    "fixed": {
+                      "en": "Fixed",
+                      "de": "Fest"
+                    },
+                    "luby": {
+                      "en": "Luby",
+                      "de": "Luby"
+                    }
+                  }
+                }
               }
             },
             "required": [
@@ -197,7 +241,16 @@
             ]
           }
         }
-      ]
+      ],
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Restart",
+          "de": "Neustart"
+        },
+        "group": "solver",
+        "order": 40
+      }
     },
     "maxAttempts": {
       "type": "integer",

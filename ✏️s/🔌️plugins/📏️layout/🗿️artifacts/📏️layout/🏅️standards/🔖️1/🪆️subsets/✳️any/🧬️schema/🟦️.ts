@@ -23,7 +23,8 @@ export interface Layer { id: string; name: string; visible: boolean; locked: boo
 export interface FrameRect { kind: "rect"; id: string; layerId: string; bounds: LayoutBounds; locked: boolean | null; visible: boolean | null; fill: [Binary32, Binary32, Binary32, Binary32] | null; stroke: [Binary32, Binary32, Binary32, Binary32] | null }
 export interface FrameText { kind: "text"; id: string; layerId: string; bounds: LayoutBounds; locked: boolean | null; visible: boolean | null; storyId: string; threadNext: string | null; columns: number; inset: LayoutRect; wrapMode: string }
 export interface FrameImage { kind: "image"; id: string; layerId: string; bounds: LayoutBounds; locked: boolean | null; visible: boolean | null; linkId: string }
-export type Frame = FrameRect | FrameText | FrameImage;
+export interface FrameCard { kind: "card"; id: string; layerId: string; bounds: LayoutBounds; locked: boolean | null; visible: boolean | null; cardKind: string; content: string; linkId: string | null }
+export type Frame = FrameRect | FrameText | FrameImage | FrameCard;
 export interface PageOverride { objectId: string; bounds: LayoutBounds | null; visible: boolean | null; locked: boolean | null }
 export interface ParentPage { id: string; name: string; width: Binary64; height: Binary64; layerIds: string[]; layers: Layer[]; frames: Frame[] }
 export interface Page { id: string; name: string; spreadId: string; parentPageId: string | null; width: Binary64; height: Binary64; margins: PageMargins; columns: PageColumns; guides: LayoutRect[]; layerIds: string[]; layers: Layer[]; frames: Frame[]; overrides: PageOverride[]; backgroundDrawing?: LayoutDrawingMember }
@@ -141,7 +142,7 @@ export function parseLayer(value: unknown, at = "$" ): Layer {
 }
 export function parseFrame(value: unknown, at = "$" ): Frame {
   const base = ["kind", "id", "layerId", "bounds", "locked", "visible"];
-  const discriminator = parseSchemaRecord(value, [...base, "fill", "stroke", "storyId", "threadNext", "columns", "inset", "wrapMode", "linkId"], at).kind;
+  const discriminator = parseSchemaRecord(value, [...base, "fill", "stroke", "storyId", "threadNext", "columns", "inset", "wrapMode", "linkId", "cardKind", "content"], at).kind;
   if (discriminator === "rect") {
     const keys = [...base, "fill", "stroke"], row = record(value, keys, keys, at);
     return { kind: "rect", id: string(row.id, `${at}.id`), layerId: string(row.layerId, `${at}.layerId`), bounds: parseLayoutBounds(row.bounds, `${at}.bounds`), locked: nullable(row.locked, boolean, `${at}.locked`), visible: nullable(row.visible, boolean, `${at}.visible`), fill: nullable(row.fill, rgba, `${at}.fill`), stroke: nullable(row.stroke, rgba, `${at}.stroke`) };
@@ -153,6 +154,10 @@ export function parseFrame(value: unknown, at = "$" ): Frame {
   if (discriminator === "image") {
     const keys = [...base, "linkId"], row = record(value, keys, keys, at);
     return { kind: "image", id: string(row.id, `${at}.id`), layerId: string(row.layerId, `${at}.layerId`), bounds: parseLayoutBounds(row.bounds, `${at}.bounds`), locked: nullable(row.locked, boolean, `${at}.locked`), visible: nullable(row.visible, boolean, `${at}.visible`), linkId: string(row.linkId, `${at}.linkId`) };
+  }
+  if (discriminator === "card") {
+    const keys = [...base, "cardKind", "content", "linkId"], row = record(value, keys, keys, at);
+    return { kind: "card", id: string(row.id, `${at}.id`), layerId: string(row.layerId, `${at}.layerId`), bounds: parseLayoutBounds(row.bounds, `${at}.bounds`), locked: nullable(row.locked, boolean, `${at}.locked`), visible: nullable(row.visible, boolean, `${at}.visible`), cardKind: string(row.cardKind, `${at}.cardKind`), content: string(row.content, `${at}.content`), linkId: nullable(row.linkId, string, `${at}.linkId`) };
   }
   throw new Error(`${at}.kind: frame kind required`);
 }

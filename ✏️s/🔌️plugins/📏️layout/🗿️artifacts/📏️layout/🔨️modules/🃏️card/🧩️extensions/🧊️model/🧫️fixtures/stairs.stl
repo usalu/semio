@@ -1,0 +1,254 @@
+solid stairs
+ facet normal 0 0 0
+  outer loop
+   vertex 0 0 0
+   vertex 0 0 2
+   vertex 0 1 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 0 0 0
+   vertex 0 1 2
+   vertex 0 1 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 1 0 0
+   vertex 1 1 0
+   vertex 1 1 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 1 0 0
+   vertex 1 1 2
+   vertex 1 0 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 0 0 0
+   vertex 1 0 0
+   vertex 1 0 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 0 0 0
+   vertex 1 0 2
+   vertex 0 0 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 0 1 0
+   vertex 0 1 2
+   vertex 1 1 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 0 1 0
+   vertex 1 1 2
+   vertex 1 1 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 0 0 0
+   vertex 0 1 0
+   vertex 1 1 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 0 0 0
+   vertex 1 1 0
+   vertex 1 0 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 0 0 2
+   vertex 1 0 2
+   vertex 1 1 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 0 0 2
+   vertex 1 1 2
+   vertex 0 1 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 1 0 0
+   vertex 1 0 2
+   vertex 1 2 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 1 0 0
+   vertex 1 2 2
+   vertex 1 2 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 2 0 0
+   vertex 2 2 0
+   vertex 2 2 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 2 0 0
+   vertex 2 2 2
+   vertex 2 0 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 1 0 0
+   vertex 2 0 0
+   vertex 2 0 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 1 0 0
+   vertex 2 0 2
+   vertex 1 0 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 1 2 0
+   vertex 1 2 2
+   vertex 2 2 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 1 2 0
+   vertex 2 2 2
+   vertex 2 2 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 1 0 0
+   vertex 1 2 0
+   vertex 2 2 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 1 0 0
+   vertex 2 2 0
+   vertex 2 0 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 1 0 2
+   vertex 2 0 2
+   vertex 2 2 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 1 0 2
+   vertex 2 2 2
+   vertex 1 2 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 2 0 0
+   vertex 2 0 2
+   vertex 2 3 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 2 0 0
+   vertex 2 3 2
+   vertex 2 3 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 3 0 0
+   vertex 3 3 0
+   vertex 3 3 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 3 0 0
+   vertex 3 3 2
+   vertex 3 0 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 2 0 0
+   vertex 3 0 0
+   vertex 3 0 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 2 0 0
+   vertex 3 0 2
+   vertex 2 0 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 2 3 0
+   vertex 2 3 2
+   vertex 3 3 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 2 3 0
+   vertex 3 3 2
+   vertex 3 3 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 2 0 0
+   vertex 2 3 0
+   vertex 3 3 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 2 0 0
+   vertex 3 3 0
+   vertex 3 0 0
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 2 0 2
+   vertex 3 0 2
+   vertex 3 3 2
+  endloop
+ endfacet
+ facet normal 0 0 0
+  outer loop
+   vertex 2 0 2
+   vertex 3 3 2
+   vertex 2 3 2
+  endloop
+ endfacet
+endsolid stairs

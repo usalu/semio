@@ -2,17 +2,18 @@ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::infere
 use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::view_linework::hidden_lines::{bodies, faces, feature_edges, joined, pieces, Edge, Piece, MIN_STROKE};
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework;
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::ElementSolid;
-use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanKind, PlanStyle};
+use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanKind, PlanLinework, PlanStyle};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{DetailLevel, ViewKind};
-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, View};
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{AnnotationStyle, ModelSnapshot, TextNote, View};
 use semio_framework_2d::regions::Region;
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{SolidBuilder, SolidFamily};
-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Building, Material, Site, Storey, Wall, WallType};
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Building, Material, Sheet, Site, Storey, Viewport, Wall, WallType};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Layer, LayerFunction, MaterialCategory, Phase, Point2, Rgb, ViewCategory, ViewCrop, ViewPlane};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, LocationLine, TopConstraint};
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use protocol::Inference;
 use semio_framework_geometry::mesh::TriMesh;
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationHost, DimensionUnit, Terminator};
 
 fn close(left: f64, right: f64) -> bool {
     (left - right).abs() <= 1e-6 * right.abs().max(1.0)
@@ -324,3 +325,66 @@ async fn no_stroke_of_a_view_is_shorter_than_the_shortest_stroke_whatever_its_sc
         }
     }
 }
+
+fn detail_fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("🔍️detail.json")).expect("fixture")
+}
+
+fn detailed() -> ModelSnapshot {
+    let [x0, y0, x1, y1]: [f64; 4] = serde_json::from_value(detail_fixture()["frame"].clone()).expect("frame");
+    let plan = View::of_storey("b", "Ground", ViewKind::Plan, "g");
+    let detail = View { detail_of: Some("p".into()), scale: 20, crop: Some(ViewCrop { min: Point2 { x: x0, y: y0 }, max: Point2 { x: x1, y: y1 } }), ..View::standard("b", "Corner", ViewKind::Plan) };
+    with(with(with(room(), "p", plan), "d", detail), "v", south())
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_detail_view_draws_its_parent_cut_at_its_crop() {
+    let [x0, y0, x1, y1]: [f64; 4] = serde_json::from_value(detail_fixture()["frame"].clone()).expect("frame");
+    let lines = drawn(&detailed(), "d").lines;
+    let inside = |x: f64, y: f64| x >= x0 - 1e-6 && x <= x1 + 1e-6 && y >= y0 - 1e-6 && y <= y1 + 1e-6;
+    assert!(!lines.regions.is_empty() && lines.storey == "g", "the detail takes the storey of its parent");
+    assert!(lines.regions.iter().all(|region| region.outer.iter().all(|vertex| inside(vertex.x, vertex.y))), "nothing of a cut region leaves the frame");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn paper_millimetres_follow_the_scale_of_the_view() {
+    let fixture = detail_fixture();
+    let paper = fixture["paper_mm"].as_f64().expect("paper");
+    for case in fixture["text_heights"].as_array().expect("cases") {
+        let scale = u32::try_from(case["scale"].as_u64().expect("scale")).expect("scale");
+        assert!(close(semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::paper_metres(paper, scale), case["metres"].as_f64().expect("metres")), "{case}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_marker_reads_the_name_of_its_view_or_its_place_on_a_sheet() {
+    let fixture = detail_fixture();
+    let mut snapshot = detailed();
+    let read = |snapshot: &ModelSnapshot| drawn(snapshot, "p").lines.texts.into_iter().find(|text| text.kind == PlanKind::ViewMarker && text.element == "v").map(|text| text.label);
+    assert_eq!(read(&snapshot).as_deref(), fixture["labels"]["unplaced"].as_str());
+    let number = fixture["sheet"].as_str().expect("sheet");
+    snapshot.sheets.cold_insert("sh".into(), Sheet::standard(number, "Plans"));
+    snapshot.viewports.cold_insert("vp".into(), Viewport::standard("sh", "v", Point2 { x: 10.0, y: 10.0 }));
+    assert_eq!(read(&snapshot).as_deref(), fixture["labels"]["placed"].as_str());
+    assert!(drawn(&snapshot, "p").lines.polylines.iter().any(|line| line.kind == PlanKind::ViewMarker && line.element == "d"), "the frame of the detail is drawn in its parent");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_window_of_a_sheet_holds_the_view_notes_at_every_scale_it_is_printed_at() {
+    let fixture = detail_fixture();
+    let note = &fixture["note"];
+    let at = |key: &str| note[key].as_f64().expect("a number");
+    let mut snapshot = detailed();
+    snapshot.annotation_styles.cold_insert("s".into(), AnnotationStyle { name: "Plan".into(), text_height: fixture["paper_mm"].as_f64().expect("paper"), terminator: Terminator::Tick, unit: DimensionUnit::Metre, precision: 2, mark_size: 1.5, gap: 1.0, overshoot: 2.0 });
+    snapshot.text_notes.cold_insert("n".into(), TextNote { on: AnnotationHost::View { view: "d".into() }, position: Point2 { x: at("x"), y: at("y") }, text: "Far note".into(), rotation: 0.0, style: "s".into() });
+    let printed = u32::try_from(note["printed"].as_u64().expect("a scale")).expect("a scale");
+    snapshot.sheets.cold_insert("sh".into(), Sheet::standard("A-101", "Plans"));
+    snapshot.viewports.cold_insert("vp".into(), Viewport { scale: printed, ..Viewport::standard("sh", "d", Point2 { x: 10.0, y: 10.0 }) });
+    let drawing = drawn(&snapshot, "d");
+    let height = |lines: &PlanLinework| lines.texts.iter().find(|text| text.element == "n").expect("the note").height;
+    for (lines, scale) in [(&drawing.lines, drawing.scale), (drawing.at(printed), printed)] {
+        assert!(close(height(lines), f64::from(scale) * fixture["paper_mm"].as_f64().expect("paper") / 1000.0), "1:{scale}");
+        assert!(lines.bounds.max_x > at("x") && lines.bounds.max_y >= at("y") + height(lines) - 1e-9, "the note lies inside the bounds at 1:{scale}");
+    }
+}
+

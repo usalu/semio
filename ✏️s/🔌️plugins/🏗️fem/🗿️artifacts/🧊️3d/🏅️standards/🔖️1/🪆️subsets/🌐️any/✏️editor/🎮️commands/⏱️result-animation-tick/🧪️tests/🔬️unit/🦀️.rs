@@ -25,7 +25,7 @@ use semio_plugin::ViewWindowInstance;
 const WINDOW: &str = "results-left";
 
 fn blank() -> SetResultAnimation {
-    SetResultAnimation { phase: None, playing: None, speed: None, loop_mode: None, waveform: None, field: None, value: None, window_id: None }
+    SetResultAnimation { phase: None, playing: None, speed: None, loop_mode: None, waveform: None, reverse: None, field: None, value: None, window_id: None }
 }
 
 /// 🏷️ A transport gesture as the results panel tags it — naming its window, so the retained route
@@ -38,9 +38,10 @@ fn results_view() -> ViewModel {
     ViewModel { window_id: Some(WINDOW.into()), window_instances: vec![ViewWindowInstance { id: WINDOW.into(), window_kind_id: results::FEM3D_WINDOW_RESULTS.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }
 }
 
-/// 🎚️ The transport the addressed results window ended up with, read back off its own config partition.
+/// 🎚️ The playback the addressed results window ended up in: its durable settings composed with its clock.
 async fn published(app: &mut Fem3dApp) -> FemResultsAnimation {
-    semio_plugin::artifact_app_laws::capture_fixture_window_config::<results::config::Fem3dResultsWindowConfigOwner, _, _>(app, &results_view()).await.expect("capture results window config").unwrap_or_default().animation
+    let settings = semio_plugin::artifact_app_laws::capture_fixture_window_config::<results::config::Fem3dResultsWindowConfigOwner, _, _>(app, &results_view()).await.expect("capture results window config").unwrap_or_default().animation;
+    clock(app).unwrap_or(FemPlaybackClock::REST).drawn_with(settings)
 }
 
 /// 🫧️ The running clock of the addressed results window, read back off its own transient partition.
@@ -84,45 +85,40 @@ async fn result_animation_tick_advances_the_clock_and_rearms_while_playing() {
     play(&mut app, SetResultAnimation { phase: Some(0.0), playing: Some(true), speed: Some(1.0), ..blank() }).await;
     let before = crate::context::Retiring::new(app.snapshot().expect("snapshot"));
     let config_generation = app.window_config_generation(&results_view()).await.expect("config generation");
-    assert_eq!(clock(&mut app), None, "the clock only exists once a frame landed");
+    assert_eq!(clock(&mut app).expect("the press started the clock").phase, 0.0);
     assert_eq!(tick(&mut app).await, 1, "a playing tick owes the next frame");
     let after = crate::context::Retiring::new(app.snapshot().expect("snapshot"));
     assert_eq!(*after, *before, "the playback clock never touches the document");
     let running = clock(&mut app).expect("a frame landed in the transient");
     assert!((running.phase - ANIMATION_TICK_SECONDS).abs() < 1e-9, "{running:?}");
     let state = published(&mut app).await;
-    assert_eq!(state.phase, 0.0, "a frame never amends the window config");
+    assert!((state.phase - ANIMATION_TICK_SECONDS).abs() < 1e-9, "{state:?}");
     assert!(state.playing);
     assert_eq!(app.window_config_generation(&results_view()).await.expect("config generation"), config_generation);
     close(&mut app);
 }
 
-/// 🛑️ LAW: a tick that finds the window stopped PARKS a running clock — its phase becomes the
-/// resting phase of the transport, the transient is cleared — and re-arms nothing; a tick with no
-/// clock to park writes nothing at all. That is the ONE thing that keeps a paused window (or a
-/// second chain that raced the first) from spinning the guest.
+/// 🛑️ LAW: a tick that finds the clock stopped moves nothing and re-arms nothing, which keeps a paused window (or a second
+/// chain that raced the first) from spinning the guest.
 #[semio_framework_async_macros::async_test]
-async fn result_animation_tick_parks_the_clock_when_stopped() {
+async fn result_animation_tick_ignores_a_stopped_clock() {
     let mut app = fem3d_app();
     assert_eq!(tick(&mut app).await, 0);
-    assert_eq!(published(&mut app).await, FemResultsAnimation::default());
     assert_eq!(clock(&mut app), None);
     play(&mut app, SetResultAnimation { phase: Some(0.0), playing: Some(true), speed: Some(1.0), ..blank() }).await;
     assert_eq!(tick(&mut app).await, 1);
     assert_eq!(tick(&mut app).await, 1);
-    assert_eq!(play(&mut app, SetResultAnimation { playing: Some(false), ..blank() }).await, 0, "the keyboard pause carries no window tag, so the clock is still running");
-    assert!(clock(&mut app).is_some());
-    assert_eq!(tick(&mut app).await, 0, "the tick arriving after the pause parks the clock and dies out");
-    assert_eq!(clock(&mut app), None);
-    let state = published(&mut app).await;
-    assert!(!state.playing);
-    assert!((state.phase - 2.0 * ANIMATION_TICK_SECONDS).abs() < 1e-9, "the transport rests where the animation was: {state:?}");
-    assert_eq!(tick(&mut app).await, 0, "nothing left to park");
+    assert_eq!(play(&mut app, SetResultAnimation { playing: Some(false), ..blank() }).await, 0);
+    let paused = clock(&mut app).expect("the pause rests the clock");
+    assert!(!paused.playing);
+    assert!((paused.phase - 2.0 * ANIMATION_TICK_SECONDS).abs() < 1e-9, "{paused:?}");
+    assert_eq!(tick(&mut app).await, 0);
+    assert_eq!(clock(&mut app), Some(paused));
     close(&mut app);
 }
 
-/// 🔚️ LAW: a `Once` run parks at the end and stops ITSELF — the last tick stops the transport at
-/// phase 1, clears the clock and owes no next frame.
+/// 🔚️ LAW: a `Once` run parks at the end and stops ITSELF — the last tick stops the clock at
+/// phase 1 and owes no next frame.
 #[semio_framework_async_macros::async_test]
 async fn result_animation_tick_stops_itself_at_the_end_of_a_once_run() {
     let mut app = fem3d_app();
@@ -131,13 +127,10 @@ async fn result_animation_tick_stops_itself_at_the_end_of_a_once_run() {
     let state = published(&mut app).await;
     assert_eq!(state.phase, 1.0);
     assert!(!state.playing);
-    assert_eq!(clock(&mut app), None);
     close(&mut app);
 }
 
-/// ⏸️ LAW: a transport gesture the panel tagged with its window rests exactly where the running
-/// clock is — a pause keeps the frame on screen, a play resumes from it — and clears the clock so
-/// the chain restarts from the published transport instead of a stale frame.
+/// ⏸️ LAW: a pause keeps the frame on screen, a play resumes from it, and a retune mid-run continues from the same phase.
 #[semio_framework_async_macros::async_test]
 async fn tagged_transport_gestures_rest_where_the_clock_runs() {
     let mut app = fem3d_app();
@@ -146,17 +139,15 @@ async fn tagged_transport_gestures_rest_where_the_clock_runs() {
         assert_eq!(tick(&mut app).await, 1);
     }
     assert_eq!(play(&mut app, SetResultAnimation { playing: Some(false), ..tagged() }).await, 0);
-    assert_eq!(clock(&mut app), None, "the pause cleared the clock itself");
     let paused = published(&mut app).await;
     assert!(!paused.playing);
     assert!((paused.phase - 3.0 * ANIMATION_TICK_SECONDS).abs() < 1e-9, "{paused:?}");
-    assert_eq!(tick(&mut app).await, 0, "no clock left for the straggling tick to park");
+    assert_eq!(tick(&mut app).await, 0, "a straggling tick finds the clock stopped");
     assert_eq!(play(&mut app, SetResultAnimation { playing: Some(true), ..tagged() }).await, 1, "resuming arms one chain");
     assert_eq!(tick(&mut app).await, 1);
     let resumed = clock(&mut app).expect("the chain runs again");
     assert!((resumed.phase - 4.0 * ANIMATION_TICK_SECONDS).abs() < 1e-9, "the run resumes from the parked phase: {resumed:?}");
     assert_eq!(play(&mut app, SetResultAnimation { field: Some("speed".into()), value: Some("2".into()), ..tagged() }).await, 0, "retuning mid-playback arms nothing");
-    assert_eq!(clock(&mut app), None, "the retune cleared the clock so the next frame starts from the published phase");
     let retuned = published(&mut app).await;
     assert!(retuned.playing);
     assert!((retuned.phase - 4.0 * ANIMATION_TICK_SECONDS).abs() < 1e-9, "the retune published the frame the user saw: {retuned:?}");
@@ -186,9 +177,9 @@ async fn history_rows(app: &mut Fem3dApp) -> usize {
     app.history_snapshot().await.expect("history").upserts.iter().filter(|row| row.applied && !row.op_lines.is_empty()).count()
 }
 
-/// 🪢️ LAW (design §20.1, no amend on any lane): a transport press is ONE plain window-config edit; a dragged phase slider
-/// (a `gesture` press over the wire) publishes nothing per tick and ONE edit on its release; a cancelled press publishes
-/// nothing; no playback edit is ever a history row; and the batch route refuses a tick it has no transient for.
+/// 🪢️ LAW (design §20.1, no amend on any lane): a transport press writes no window config; a dragged speed slider
+/// publishes nothing per tick and ONE edit on its release; a cancelled press publishes nothing; no playback edit is ever a
+/// history row; and the batch route refuses a tick it has no transient for.
 #[semio_framework_async_macros::async_test]
 async fn playback_presses_are_one_config_edit_and_never_a_history_row() {
     let doc = crate::context::Retiring::new(semio_s_artifact_fem_3d_io::standards::v1::subsets::any::io::fem3d_boot_snapshot().expect("boot snapshot"));
@@ -199,22 +190,22 @@ async fn playback_presses_are_one_config_edit_and_never_a_history_row() {
     assert!(handle_window(&ResultAnimationTick { window_id: WINDOW.into() }, &view, &cfg, &results_view()).is_err(), "the batch route has no transient to land a frame in");
     let mut app = fem3d_app();
     let rows = history_rows(&mut app).await;
+    play(&mut app, SetResultAnimation { speed: Some(2.0), ..tagged() }).await;
+    let pressed = app.window_config_generation(&results_view()).await.expect("config generation").expect("the retune opened the window's config partition");
     play(&mut app, SetResultAnimation { playing: Some(true), ..tagged() }).await;
-    let opened = app.window_config_generation(&results_view()).await.expect("config generation").expect("the press opened the window's config partition");
     play(&mut app, SetResultAnimation { playing: Some(false), ..tagged() }).await;
-    let pressed = opened + 1;
-    assert_eq!(app.window_config_generation(&results_view()).await.expect("config generation"), Some(pressed), "every transport press is ONE edit of its own");
-    for value in ["0.25", "0.4"] {
-        transport_wire(&mut app, serde_json::json!({ "field": "phase", "value": value, "windowId": WINDOW, "gesture": "fem3d-play-results.phase:1", "commit": false })).await;
+    assert_eq!(app.window_config_generation(&results_view()).await.expect("config generation"), Some(pressed), "transport presses write no window config");
+    for value in ["1.25", "1.5"] {
+        transport_wire(&mut app, serde_json::json!({ "field": "speed", "value": value, "windowId": WINDOW, "gesture": "fem3d-play-results.speed:1", "commit": false })).await;
     }
     assert_eq!(app.window_config_generation(&results_view()).await.expect("config generation"), Some(pressed), "slider ticks publish no edit");
-    transport_wire(&mut app, serde_json::json!({ "field": "phase", "value": "0.5", "windowId": WINDOW, "gesture": "fem3d-play-results.phase:1", "commit": true })).await;
+    transport_wire(&mut app, serde_json::json!({ "field": "speed", "value": "2.5", "windowId": WINDOW, "gesture": "fem3d-play-results.speed:1", "commit": true })).await;
     assert_eq!(app.window_config_generation(&results_view()).await.expect("config generation"), Some(pressed + 1), "the release publishes ONE edit");
-    assert_eq!(published(&mut app).await.phase, 0.5);
-    transport_wire(&mut app, serde_json::json!({ "field": "phase", "value": "0.75", "windowId": WINDOW, "gesture": "fem3d-play-results.phase:2", "commit": false })).await;
-    transport_wire(&mut app, serde_json::json!({ "windowId": WINDOW, "gesture": "fem3d-play-results.phase:2", "abort": "blur" })).await;
+    assert_eq!(published(&mut app).await.speed, 2.5);
+    transport_wire(&mut app, serde_json::json!({ "field": "speed", "value": "3", "windowId": WINDOW, "gesture": "fem3d-play-results.speed:2", "commit": false })).await;
+    transport_wire(&mut app, serde_json::json!({ "windowId": WINDOW, "gesture": "fem3d-play-results.speed:2", "abort": "blur" })).await;
     assert_eq!(app.window_config_generation(&results_view()).await.expect("config generation"), Some(pressed + 1), "a cancelled press publishes nothing");
-    assert_eq!(published(&mut app).await.phase, 0.5, "the cancelled seek left zero trace");
+    assert_eq!(published(&mut app).await.speed, 2.5, "the cancelled retune left zero trace");
     assert_eq!(history_rows(&mut app).await, rows, "playback edits are never history rows");
     close(&mut app);
 }

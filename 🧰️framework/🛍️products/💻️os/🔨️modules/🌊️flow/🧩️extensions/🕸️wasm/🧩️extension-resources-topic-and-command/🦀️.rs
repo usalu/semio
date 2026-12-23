@@ -110,6 +110,11 @@ impl ExtensionResourceOwner for ExtensionEvaluationResources {
 // #endregion ⏱️EvaluationJobs
 
 // #region 🔖️TopicContribution
+/// 📮️ The `"flow.extension"` topic contribution of one extension: every app that consumes the topic receives it.
+pub fn flow_extension_topic(manifest_json: &str) -> semio_framework::TopicContribution {
+    semio_framework::TopicContribution::new("flow.extension", DslValue::object([("manifestJson".to_string(), DslValue::String(manifest_json.to_string()))]))
+}
+
 /// 🗺️ Builds the `"flow.extension"` topic contribution one host app (`flow-play`,
 /// `procedural3d-play`) consumes — factored out of every flow extension's own guest bundle so those
 /// crates never need `serde_json` themselves. See

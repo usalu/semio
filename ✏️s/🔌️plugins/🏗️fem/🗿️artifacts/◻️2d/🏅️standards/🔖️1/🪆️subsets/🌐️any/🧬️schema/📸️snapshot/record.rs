@@ -42,20 +42,21 @@ impl Fem2dSnapshot {
         r.fields.insert(0, FieldValue::List(self.nodes.iter().map(|n| FieldValue::Record(row(&[n.id.as_str()], &[n.x, n.y]))).collect()));
         r.fields.insert(1, FieldValue::Block(Box::new(FieldValue::Statements(self.elements.iter().map(DslVariants::to_named_record).collect()))));
         r.fields.insert(2, DslField::to_value(&self.regions));
-        r.fields.insert(3, FieldValue::List(self.materials.iter().map(|m| FieldValue::Record(row(&[m.id.as_str(), m.name.as_str()], &[m.e, m.nu, m.rho]))).collect()));
+        r.fields.insert(3, FieldValue::List(self.materials.iter().map(|m| FieldValue::Record(row(&[m.id.as_str(), m.name.as_str()], &[m.e, m.nu, m.rho, m.alpha]))).collect()));
         r.fields.insert(4, DslField::to_value(&self.sections));
         r.fields.insert(5, DslField::to_value(&self.supports));
         r.fields.insert(6, DslField::to_value(&self.load_cases));
         r.fields.insert(7, DslField::to_value(&self.combinations));
         r.fields.insert(8, FieldValue::Block(Box::new(DslField::to_value(&self.analysis))));
+        r.fields.insert(9, self.mesh.as_ref().map_or(FieldValue::Absent, |mesh| FieldValue::Block(Box::new(DslField::to_value(mesh)))));
         r
     }
     /// 🛫️ Projects native persistent rows directly under the unchanged encoder instead of cloning an authoring snapshot.
     pub fn __dsl_to_record_controlled(&self, control: &mut NativeEncodeControl<'_>) -> Result<RecordValue, ValueError> {
         control.scoped_depth(64, |control| {
             control.scoped_stage(|control| {
-                control.begin_stage(self.nodes.len().saturating_mul(3).saturating_add(self.materials.len().saturating_mul(5)))?;
-                let mut r = EncodedRecord::new(9, control)?;
+                control.begin_stage(self.nodes.len().saturating_mul(3).saturating_add(self.materials.len().saturating_mul(6)))?;
+                let mut r = EncodedRecord::new(10, control)?;
                 let mut nodes = semio_framework_dsl_record::__rt::DecodedFieldOwner::new(control.allocate_vec(self.nodes.len())?, |v: Vec<FieldValue>| {
                     for f in v {
                         semio_framework_dsl_record::native_encoding::retire_field(f);
@@ -77,7 +78,7 @@ impl Fem2dSnapshot {
                 });
                 for m in self.materials.iter() {
                     control.checkpoint()?;
-                    materials.as_mut().push(FieldValue::Record(encoded_row(&[m.id.as_str(), m.name.as_str()], &[m.e, m.nu, m.rho], control)?));
+                    materials.as_mut().push(FieldValue::Record(encoded_row(&[m.id.as_str(), m.name.as_str()], &[m.e, m.nu, m.rho, m.alpha], control)?));
                 }
                 r.insert(3, FieldValue::List(materials.take()))?;
                 r.insert(4, DslField::to_value_controlled(&self.sections, control)?)?;
@@ -87,6 +88,15 @@ impl Fem2dSnapshot {
                 let analysis = DslField::to_value_controlled(&self.analysis, control)?;
                 control.charge(size_of::<FieldValue>())?;
                 r.insert(8, FieldValue::Block(Box::new(analysis)))?;
+                let mesh = match &self.mesh {
+                    Some(mesh) => {
+                        let mesh = DslField::to_value_controlled(mesh, control)?;
+                        control.charge(size_of::<FieldValue>())?;
+                        FieldValue::Block(Box::new(mesh))
+                    }
+                    None => FieldValue::Absent,
+                };
+                r.insert(9, mesh)?;
                 Ok(r.take())
             })
         })

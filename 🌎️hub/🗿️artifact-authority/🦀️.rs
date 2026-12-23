@@ -110,6 +110,7 @@ pub enum AuthorityProgressStage {
     CasChunkVerified,
     CasManifestStored,
     CasManifestVerified,
+    CasBlobExamined,
     PackStaged,
     SprStaged,
     PackVerified,
@@ -135,6 +136,7 @@ impl AuthorityProgressStage {
             Self::CasChunkVerified => "cas-chunk-verified",
             Self::CasManifestStored => "cas-manifest-stored",
             Self::CasManifestVerified => "cas-manifest-verified",
+            Self::CasBlobExamined => "cas-blob-examined",
             Self::PackStaged => "pack-staged",
             Self::SprStaged => "spr-staged",
             Self::PackVerified => "pack-verified",
@@ -267,6 +269,18 @@ impl<'a> OperationContext<'a> {
             }
         }
         Ok(())
+    }
+
+    /// ⏳️ [`Self::checkpoint`] for work that only waits: the same refusals, but waiting is no progress and renews no stall bound.
+    pub fn check_wait(&self) -> Result<(), AuthorityError> {
+        if self.control.is_cancelled() {
+            return Err(AuthorityError::Cancelled);
+        }
+        match &self.bound {
+            OperationBoundV1::Deadline(deadline_ms) if self.control.now_ms() >= *deadline_ms => Err(AuthorityError::DeadlineExceeded),
+            OperationBoundV1::NoProgress { span_ms, last_checkpoint_ms } if self.control.now_ms().saturating_sub(last_checkpoint_ms.load(std::sync::atomic::Ordering::Relaxed)) >= *span_ms => Err(AuthorityError::Stalled),
+            _ => Ok(()),
+        }
     }
 
     pub fn report(&self, progress: AuthorityProgress) -> Result<(), AuthorityError> {

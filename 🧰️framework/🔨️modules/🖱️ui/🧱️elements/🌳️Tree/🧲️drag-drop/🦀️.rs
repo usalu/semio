@@ -62,6 +62,8 @@ pub enum TreeDragKind {
     Plain,
     /// 📚️ Any other payload (a palette or catalogue drag): no preview.
     Other,
+    /// 🪆️ A positional row drag over a row that also takes children, so its middle is a drop place too.
+    RowNest,
 }
 
 /// 🫳️ The `isTreeReorderDragEvent` / `handleDragOverItem` classification of a payload's MIME kinds: `row_reorder` is whether the row-reorder MIME is present; `default_mime` whether the tree's own default MIME is; `foreign` whether any other `application/*` kind is.
@@ -88,6 +90,7 @@ pub const fn tree_band(position: TreeDrop) -> TreeBand {
 pub fn tree_drop_preview(kind: TreeDragKind, position: TreeDrop, target_accepts: bool, target_is_source: bool, frame: [f32; 4]) -> Option<[f32; 4]> {
     let accepted = match kind {
         TreeDragKind::RowReorder => target_accepts && !target_is_source && position != TreeDrop::Inside,
+        TreeDragKind::RowNest => target_accepts && !target_is_source,
         TreeDragKind::Plain => true,
         TreeDragKind::Other => false,
     };

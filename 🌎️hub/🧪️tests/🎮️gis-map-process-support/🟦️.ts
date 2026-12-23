@@ -204,7 +204,8 @@ export async function startGisMapProcessMcpClient(repoRoot: string, run: LocalHu
   }
 }
 
-async function callGisMapProcessMcp(client: GisMapProcessMcpClientV1, method: string, params: Record<string, unknown>): Promise<Record<string, any>> {
+/** 📮️ One JSON-RPC request on a bound MCP child and its response. */
+export async function callGisMapProcessMcp(client: GisMapProcessMcpClientV1, method: string, params: Record<string, unknown>): Promise<Record<string, any>> {
   const id = client.nextId++;
   client.child.stdin?.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
   return waitForJsonRpcResponse(client.child, client.stdout, id);

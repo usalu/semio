@@ -48,6 +48,10 @@ pub use hash_and_dirty_set::*;
 mod evaluator;
 pub use evaluator::*;
 
+#[path = "♻️reuse/🦀️.rs"]
+mod reuse;
+pub use reuse::{DefinitionEquality, DictionaryEquality, WireEquality};
+
 //#endregion 🔖️Children
 
 #[path="../📖️lookup/🦀️.rs"]

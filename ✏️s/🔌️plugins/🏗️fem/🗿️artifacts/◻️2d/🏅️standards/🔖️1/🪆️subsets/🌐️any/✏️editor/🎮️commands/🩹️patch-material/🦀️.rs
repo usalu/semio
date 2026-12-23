@@ -32,7 +32,7 @@ pub struct PatchMaterial {
 /// 🚪️ Parses one property and validates the candidate against the document's own material guard before any mutation exists, so an inadmissible value (a zero modulus, a Poisson ratio outside its interval) is refused with the typed `fem2d.patch.material-value` notice and commits nothing: no history row, no new revision.
 pub fn handle(payload: &PatchMaterial, doc: &ArtifactView<'_, Fem2dSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
     let material = doc.snapshot.materials.iter().find(|material| material.id.as_str() == payload.id.as_str()).ok_or_else(|| refuse("fem2d.patch.material-missing", "no material with this id"))?;
-    let material = semio_s_fem_material::planar::FemMaterialValue { id: material.id.to_string(), name: material.name.to_string(), e: material.e, nu: material.nu, rho: material.rho };
+    let material = semio_s_fem_material::planar::FemMaterialValue { id: material.id.to_string(), name: material.name.to_string(), e: material.e, nu: material.nu, rho: material.rho, alpha: material.alpha };
     let mut patch = Fem2dMaterialPatch::default();
     let number = || -> Result<f64, Fault> { payload.value.trim().parse().map_err(|_| refuse("fem2d.patch.material-value", "the value is not valid for this material field")) };
     match payload.field.as_str() {
@@ -40,6 +40,7 @@ pub fn handle(payload: &PatchMaterial, doc: &ArtifactView<'_, Fem2dSnapshot>, _c
         "e" => patch.e = Some(number()?),
         "nu" => patch.nu = Some(number()?),
         "rho" => patch.rho = Some(number()?),
+        "alpha" => patch.alpha = Some(number()?),
         _ => return Err(refuse("fem2d.patch.material-field", "a material has no field of this name")),
     }
     let candidate = patch.candidate(&material);

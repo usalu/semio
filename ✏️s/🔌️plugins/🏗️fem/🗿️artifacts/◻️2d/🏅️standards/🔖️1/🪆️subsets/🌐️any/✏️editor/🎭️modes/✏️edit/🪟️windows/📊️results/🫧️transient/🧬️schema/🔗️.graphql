@@ -4,6 +4,7 @@ type FemResultsWindowTransient {
 
 type FemPlaybackClock {
   phase: Float!
+  playing: Boolean!
   reverse: Boolean!
 }
 
@@ -13,5 +14,6 @@ input SetPlaybackClock {
 
 input FemPlaybackClockInput {
   phase: Float!
+  playing: Boolean!
   reverse: Boolean!
 }

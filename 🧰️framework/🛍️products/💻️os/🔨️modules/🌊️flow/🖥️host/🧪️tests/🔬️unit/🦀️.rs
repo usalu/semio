@@ -25,9 +25,11 @@ include!("📷️fixture-round-trip-theme-camera-and-catalogue/🦀️.rs");
 include!("🕸️node-graph-surface-and-dag-edges/🦀️.rs");
 include!("⏪️undo-redo-and-gesture-journal-laws/🦀️.rs");
 include!("🧩️variadic-merge-widget-add-and-wheel-laws/🦀️.rs");
+include!("🩹️canvas-patch-laws/🦀️.rs");
 include!("👻️ghost-selection-and-drag-laws/🦀️.rs");
 include!("🧲️port-insertion-cluster-and-collapse-laws/🦀️.rs");
 include!("🔁️extension-bridge-and-chain-census-laws/🦀️.rs");
 
 include!("🏁️cold-retirement/🦀️.rs");
 include!("🧭️on-demand-request-laws/🦀️.rs");
+include!("🧾️node-fact-publication-laws/🦀️.rs");

@@ -1,4 +1,5 @@
-/** 🎛️ Sparse adjustment parameters preserve explicit reset and schema bounds. */
+/** 🎛️ Sparse adjustment parameters preserve explicit reset and schema bounds. Unique parameter names are a keyed-collection
+ * annotation of the schema, so only the parsers refuse duplicates. */
 import {expect,test} from "bun:test";
 import {semioSchemaAjvV1} from "@semio-tech/framework/schema/oracles/validator";
 import schema from "../../🔺️diff/🔣️.json";
@@ -35,7 +36,7 @@ test("coalesced parameter patches reject duplicate and excess entries",()=>{
 
 const validateParameters=semioSchemaAjvV1({allErrors:true}).compile<RasterAdjustmentParameter[]>({$defs:schema.$defs,...schema.$defs.RasterLayerPatch.properties.adjustmentParameters});
 for(const [index,row] of fixture.parameterPatches.entries())test(`parameter patch schema agreement ${index}`,()=>{
-  expect(validateParameters(row.parameters)).toBe(row.valid);
+  expect(validateParameters(row.parameters)).toBe("schema" in row ? row.schema : row.valid);
   if(row.valid&&validateParameters(row.parameters))expect(parseRasterLayerPatch({adjustmentParameters:row.parameters}).adjustmentParameters).toEqual(row.parameters);
   else if(row.valid)throw new Error("The valid fixture violates its schema");
   else expect(()=>parseRasterLayerPatch({adjustmentParameters:row.parameters})).toThrow();

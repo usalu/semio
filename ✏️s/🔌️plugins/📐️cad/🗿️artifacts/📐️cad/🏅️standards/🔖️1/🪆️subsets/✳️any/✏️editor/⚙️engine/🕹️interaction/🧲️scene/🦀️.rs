@@ -3,8 +3,10 @@
 //! a commit family reads operands through [`CommitScene`] and answers a [`super::CommitOutcome`].
 //! @see [`super::commit_session`]
 
+use super::results::CreatedObject;
+use super::{CommitRefusal, RefusalReason};
 use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle};
-use semio_s_artifact_cad_cad_model::geometry::{CadGeometry, CadObject, CadObjectName};
+use semio_s_artifact_cad_cad_model::geometry::{CadGeometry, CadObject};
 
 pub type Point = [f64; 3];
 
@@ -32,15 +34,12 @@ impl OperandKind {
 pub struct Wire {
     pub ids: Vec<String>,
     pub points: Vec<Point>,
+    pub length: f64,
 }
 
 impl Wire {
     pub fn closed(&self) -> bool {
         self.points.len() > 3 && super::distance(self.points[0], self.points[self.points.len() - 1]) <= 1e-6
-    }
-
-    pub fn length(&self) -> f64 {
-        self.points.windows(2).map(|pair| super::distance(pair[0], pair[1])).sum()
     }
 }
 
@@ -49,6 +48,52 @@ impl Wire {
 pub struct CommitScene {
     pub objects: Vec<CadObject>,
     pub geometry: Option<CadGeometry>,
+    /// 🕳️ The openings recorded on host elements, by element id.
+    pub openings: std::collections::HashMap<String, Vec<Opening>>,
+}
+
+/// 🏷️ The attribute a host element records its openings under.
+pub const OPENINGS_ATTRIBUTE: &str = "openings";
+
+/// 🕳️ One recorded opening in fractions 0..1 of the host's length, along its axis from its start, and of its height,
+/// so that it follows the host through moves, turns and scalings.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Opening {
+    pub from: f64,
+    pub to: f64,
+    pub sill: f64,
+    pub head: f64,
+}
+
+impl Opening {
+    fn read(value: &semio_framework_value::DslValue) -> Option<Self> {
+        let side = |key: &str| value.get(key).and_then(semio_framework_value::DslValue::as_f64).filter(|side| side.is_finite());
+        Some(Self { from: side("from")?, to: side("to")?, sill: side("sill")?, head: side("head")? })
+    }
+
+    /// 📏️ The rectangle with its sides along the axis times `length` and its heights times `height`.
+    pub fn scaled(&self, length: f64, height: f64) -> semio_framework_value::DslValue {
+        let side = |key: &str, value: f64| (key.to_string(), semio_framework_value::DslValue::float(value));
+        semio_framework_value::DslValue::object([side("from", self.from * length), side("to", self.to * length), side("sill", self.sill * height), side("head", self.head * height)])
+    }
+
+    /// 🪞️ The same opening seen from the other end of the axis.
+    pub fn reversed(&self) -> Self {
+        Self { from: 1.0 - self.to, to: 1.0 - self.from, ..*self }
+    }
+}
+
+/// 📖️ The openings a recorded attribute text names; unreadable text names none.
+pub fn openings_from_text(text: &str) -> Vec<Opening> {
+    semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(text, semio_framework_pack_json::JsonMemberPolicy::Reject)
+        .ok()
+        .and_then(|value| value.as_array().map(|rows| rows.iter().filter_map(Opening::read).collect()))
+        .unwrap_or_default()
+}
+
+/// ✍️ The attribute that records `openings` on a host element.
+pub fn openings_attribute(openings: &[Opening]) -> (String, semio_framework_value::DslValue) {
+    (OPENINGS_ATTRIBUTE.to_string(), semio_framework_value::DslValue::Array(openings.iter().map(|opening| opening.scaled(1.0, 1.0)).collect()))
 }
 
 pub fn operand_kind(object: &CadObject) -> OperandKind {
@@ -91,6 +136,10 @@ pub fn cross(a: Point, b: Point) -> Point {
     [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 }
 
+pub fn distance_between(a: Point, b: Point) -> f64 {
+    norm(sub(a, b))
+}
+
 pub fn norm(a: Point) -> f64 {
     dot(a, a).sqrt()
 }
@@ -100,30 +149,21 @@ pub fn unit(a: Point) -> Option<Point> {
     (length > 1e-12).then(|| scale(a, 1.0 / length))
 }
 
-/// 📏️ The two end points of a bar object (`origin` to `origin + R·[length,0,0]`).
-pub fn bar_endpoints(object: &CadObject) -> (Point, Point) {
-    let length = object.extent.map_or(0.0, |extent| extent[0]);
-    let orientation = object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
-    (object.origin, add(object.origin, rotate(orientation, [length, 0.0, 0.0])))
-}
-
-fn wire_key(object: &CadObject) -> Option<(String, u32)> {
-    match &object.label {
-        CadObjectName::Interaction { interaction_id, ordinal, part: Some(_) } => Some((interaction_id.clone(), *ordinal)),
-        _ => None,
-    }
-}
-
-fn wire_part(object: &CadObject) -> u32 {
-    match &object.label {
-        CadObjectName::Interaction { part: Some(part), .. } => *part,
-        _ => 0,
-    }
+/// 📐️ The object's extent as placed: its authored extent times its scale.
+fn scaled_extent(object: &CadObject) -> Option<Point> {
+    let factors = object.scale.unwrap_or([1.0; 3]);
+    object.extent.map(|extent| [extent[0] * factors[0], extent[1] * factors[1], extent[2] * factors[2]])
 }
 
 impl CommitScene {
     pub fn new(objects: Vec<CadObject>, geometry: Option<CadGeometry>) -> Self {
-        Self { objects, geometry }
+        Self { objects, geometry, openings: std::collections::HashMap::new() }
+    }
+
+    /// 🕳️ The same scene with the openings its host elements record.
+    pub fn with_openings(mut self, openings: std::collections::HashMap<String, Vec<Opening>>) -> Self {
+        self.openings = openings;
+        self
     }
 
     pub fn object(&self, id: &str) -> Option<&CadObject> {
@@ -131,9 +171,21 @@ impl CommitScene {
     }
 
     /// ➕️ This scene with `created` objects the running commit already produced (a delegated call's result).
-    pub fn with_created(&self, created: &[CadObject]) -> Self {
+    pub fn with_created(&self, created: &[CreatedObject]) -> Self {
         let mut next = self.clone();
-        next.objects.extend(created.iter().cloned());
+        for created in created {
+            let mut object = created.object.clone();
+            if let Some(snapshot) = &created.geometry {
+                let geometry = next.geometry.get_or_insert_with(CadGeometry::default);
+                if let Ok(mesh) = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(snapshot) {
+                    geometry.owned_breps.insert(object.id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(snapshot.clone())));
+                    geometry.owned_meshes.insert(object.id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(mesh)));
+                    object.solid_handle = Some(object.id.clone());
+                }
+            }
+            next.objects.retain(|known| known.id != object.id);
+            next.objects.push(object);
+        }
         next
     }
 
@@ -143,7 +195,7 @@ impl CommitScene {
         let points: Vec<Point> = if operand_kind(object) == OperandKind::Curve {
             self.wire_of(id)?.points
         } else {
-            let extent = object.extent?;
+            let extent = scaled_extent(object)?;
             let orientation = object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
             (0..8).map(|mask| add(object.origin, rotate(orientation, [if mask & 1 == 0 { 0.0 } else { extent[0] }, if mask & 2 == 0 { 0.0 } else { extent[1] }, if mask & 4 == 0 { 0.0 } else { extent[2] }]))).collect()
         };
@@ -157,33 +209,9 @@ impl CommitScene {
         Some(scale(add(low, high), 0.5))
     }
 
-    /// 〰️ The wire the curve object `id` belongs to: the bars sharing its interaction and ordinal, in part order, as
-    /// far as each starts where the one before ends (a stale ordinal shared by an unrelated curve starts a wire of its own).
+    /// 〰️ The curve object `id` as a wire.
     pub fn wire_of(&self, id: &str) -> Option<Wire> {
-        let object = self.object(id).filter(|object| operand_kind(object) == OperandKind::Curve)?;
-        let mut members: Vec<&CadObject> = match wire_key(object) {
-            Some(key) => self.objects.iter().filter(|candidate| operand_kind(candidate) == OperandKind::Curve && wire_key(candidate).as_ref() == Some(&key)).collect(),
-            None => vec![object],
-        };
-        members.sort_by_key(|member| wire_part(member));
-        let mut chains: Vec<Vec<&CadObject>> = Vec::new();
-        for member in members {
-            let (start, _) = bar_endpoints(member);
-            match chains.last_mut() {
-                Some(chain) if chain.last().is_some_and(|last| super::distance(bar_endpoints(last).1, start) <= 1e-6) => chain.push(member),
-                _ => chains.push(vec![member]),
-            }
-        }
-        let chain = chains.into_iter().find(|chain| chain.iter().any(|member| member.id == id))?;
-        let mut points = Vec::new();
-        for member in &chain {
-            let (start, end) = bar_endpoints(member);
-            if points.is_empty() {
-                points.push(start);
-            }
-            points.push(end);
-        }
-        Some(Wire { ids: chain.iter().map(|member| member.id.clone()).collect(), points })
+        super::wires::wire_from(id, &self.curve_run(id)?)
     }
 
     /// 〰️ The distinct wires the objects `ids` belong to, in selection order.
@@ -202,7 +230,7 @@ impl CommitScene {
     /// ▭ The rectangle a plane object spans, in world space.
     pub fn plane_corners(&self, id: &str) -> Option<[Point; 4]> {
         let object = self.object(id).filter(|object| object.typology == "spatial.shape.surface.plane")?;
-        let extent = object.extent?;
+        let extent = scaled_extent(object)?;
         let orientation = object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
         let corner = |x: f64, y: f64| add(object.origin, rotate(orientation, [x * extent[0], y * extent[1], 0.0]));
         Some([corner(0.0, 0.0), corner(1.0, 0.0), corner(1.0, 1.0), corner(0.0, 1.0)])
@@ -214,16 +242,16 @@ impl CommitScene {
     }
 
     /// 🧊️ One kernel solid per selected solid object (curves and sheets are refused), fused when an object holds several.
-    pub fn solid_operands(&self, kernel: &mut Brep, ids: &[String]) -> Result<Vec<GeometryHandle>, String> {
+    pub fn solid_operands(&self, kernel: &mut Brep, ids: &[String]) -> Result<Vec<GeometryHandle>, CommitRefusal> {
         let mut operands = Vec::new();
         for id in ids {
-            let object = self.object(id).ok_or_else(|| format!("object {id} is not in the document"))?;
+            let object = self.object(id).ok_or_else(|| RefusalReason::NotInDocument.of(id))?;
             if operand_kind(object) != OperandKind::Solid {
-                return Err(format!("{id} is not a solid"));
+                return Err(RefusalReason::NotSolid.of(id));
             }
             let mut handles = self.solids(kernel, id).into_iter();
-            let first = handles.next().ok_or_else(|| format!("{id} has no kernel solid"))?;
-            let fused = handles.try_fold(first, |fused, next| kernel.fuse(&fused, &next)).map_err(|error| error.to_string())?;
+            let first = handles.next().ok_or_else(|| RefusalReason::NoKernelSolid.of(id))?;
+            let fused = handles.try_fold(first, |fused, next| kernel.fuse(&fused, &next)).map_err(CommitRefusal::from)?;
             operands.push(fused);
         }
         Ok(operands)

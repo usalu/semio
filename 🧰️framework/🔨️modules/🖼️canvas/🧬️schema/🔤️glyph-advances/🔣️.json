@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.canvas.glyph-advances/v1",
+  "title": "🔤️ Shared glyph advances of canvas labels",
+  "description": "The one width table of canvas labels, used by the engine and by every presentation that draws its text rows with the bundled face `MapLabelSans`. Width in px of a text = sum of the advances of its code points × px / unitsPerEm, without kerning. Per code point, in order: a code point in `zeroWidth` or equal to `joiner` adds nothing; the code point after `joiner` adds nothing; a code point in `glyphs` adds its advance; a code point in `wide` adds `wideAdvance`; every other adds `fallbackAdvance`. Line box height = px × lineHeight.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["table", "font", "unitsPerEm", "lineHeight", "fallbackAdvance", "wideAdvance", "zeroWidth", "wide", "joiner", "glyphs"],
+  "properties": {
+    "table": { "const": "semio.canvas.glyph-advances/v1" },
+    "font": { "type": "string" },
+    "unitsPerEm": { "type": "integer", "minimum": 1 },
+    "lineHeight": { "type": "number", "exclusiveMinimum": 0 },
+    "fallbackAdvance": { "type": "integer", "minimum": 0 },
+    "wideAdvance": { "type": "integer", "minimum": 0 },
+    "zeroWidth": { "type": "array", "items": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 } },
+    "wide": { "type": "array", "items": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 } },
+    "joiner": { "type": "integer" },
+    "glyphs": { "type": "object", "propertyNames": { "pattern": "^[0-9]+$" }, "additionalProperties": { "type": "integer", "minimum": 0 } }
+  }
+}

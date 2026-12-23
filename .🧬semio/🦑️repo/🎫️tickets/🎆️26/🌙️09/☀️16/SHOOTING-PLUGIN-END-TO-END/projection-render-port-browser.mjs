@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
+import { pixelSized } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/🧫️fixtures/📐️pixel-sized/🟦️.ts";
 import { PerspectiveCamera, Vector3 } from "three";
 import { loadPlaywrightV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import { findWorkspaceRoot } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -154,7 +155,7 @@ try {
         assert.ok(Math.abs(Math.hypot(midpoint[0]+32, midpoint[1]+24)-8) <= 0.1251, JSON.stringify(midpoint));
       }
     }
-    const fill = await sharp(Buffer.from(result.fillOnly)).ensureAlpha().raw().toBuffer();
+    const fill = await sharp(Buffer.from(pixelSized(result.fillOnly))).ensureAlpha().raw().toBuffer();
     if (asset === "wire") assert.ok(fill.every(channel => channel === 0), "wire-only fill export is blank");
     else assert.ok(fill[(69 * 128 + 64) * 4 + 3] > 200, "front face takes the fill layer");
     assert.equal(fill[(64 * 128 + 29) * 4 + 3], 0, "line outside the occluder cannot leak into face fills");

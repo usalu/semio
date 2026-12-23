@@ -6,6 +6,8 @@ S = ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️stand
 T = this ticket folder. Findings: editor-speed-1222.md, editor-ergonomics-1222.md, scene-pages-1222.md, house-memory-1222.md.
 
 ## Rules
+
+- Crate size limit: the build tool refuses a crate whose compiled source (tests excluded) exceeds 262,144 bytes or 32 files (`process.source.boundary-exceeded`; a warning prints above 90%). Check before adding a module; split the crate when near. Editor commands live in two crates: `…-move-storey` (gestures, clipboard, move-storey) and `…-commands` (all other command modules).
 - Follow CLAUDE.md: no git command that modifies anything, no comments inside definitions, docstrings start with a unique emoji, EN and DE texts, greenfield (no legacy layers), clean long-term design, concise code. Behaviour changes get a language-neutral JSON fixture and a test, with an independent reference where feasible.
 - Quote paths; variation selectors matter. Match the surrounding style.
 - Only the owner listed below edits a file area. Need a change elsewhere: message the owner (or the main chat) with the exact change; do not edit it yourself. Re-read a file right before editing: others work in the same tree.

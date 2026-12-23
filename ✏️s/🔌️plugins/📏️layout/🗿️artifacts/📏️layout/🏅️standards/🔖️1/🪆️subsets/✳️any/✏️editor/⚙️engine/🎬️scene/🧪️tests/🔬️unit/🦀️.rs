@@ -73,6 +73,7 @@ async fn display_list_hit_test_matches_image_bounds_and_misses_elsewhere() {
         frame_strokes: Vec::new(),
         images: vec![DisplayImage { drawing_bounds:None, object_id: "img-1".into(), x: 10.0, y: 10.0, width: 20.0, height: 20.0, rotation: 0.0, placeholder: false, proxy_data_url: None, preview: String::new(), stack: 0 }],
         guides: Vec::new(),
+        cards: Vec::new(),
     };
     assert_eq!(list.hit_test(15.0, 15.0).as_deref(), Some("img-1"));
     assert!(list.hit_test(90.0, 90.0).is_none());
@@ -210,6 +211,7 @@ async fn display_list_to_scene_handles_drop_preview_variants_and_rect_styles() {
         frame_strokes: Vec::new(),
         images: vec![DisplayImage { drawing_bounds:None, object_id: "img-1".into(), x: 0.0, y: 60.0, width: 10.0, height: 10.0, rotation: 0.0, placeholder: true, proxy_data_url: None, preview: String::new(), stack: 0 }],
         guides: vec![DisplayGuide { rect: LayoutRect { x: 0.0, y: 0.0, width: 10.0, height: 0.0 }, kind: "unrecognized".into() }],
+        cards: Vec::new(),
     };
     for kind in ["page", "rect", "text", "image", "unrecognized"] {
         let preview = LayoutDropPreview { kind: kind.into(), x: 5.0, y: 5.0 };

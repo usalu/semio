@@ -60,6 +60,9 @@ pub fn headless_stdio_fixture_package(root: &Path) -> Result<(serde_json::Value,
     let mut component_blake3 = Hasher::new();
     component_blake3.update(component);
     let descriptor = semio_framework::PackageDescriptor {
+        window_selection_receipts: Vec::new(),
+        picker_custody_receipts: Vec::new(),
+        commit_witness_version: None,
         descriptor_version: 1, package_id: "semio:stdio".into(), role: semio_framework::PackageRole::Plugin,
         manifest: plugin.manifest, activation_events: Vec::new(), capability_requests: Vec::new(), extension_points: Vec::new(),
         execution: semio_framework::ExecutionMode::Isolated,

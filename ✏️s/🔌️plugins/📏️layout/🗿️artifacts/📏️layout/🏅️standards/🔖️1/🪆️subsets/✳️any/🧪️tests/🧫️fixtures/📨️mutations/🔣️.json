@@ -1970,6 +1970,44 @@
           }
         }
       }
+    },
+    {
+      "name": "UpdateCardFrame",
+      "input": {
+        "UpdateCardFrame": {
+          "pageId": "page-1",
+          "frameId": "card-1",
+          "content": "{\"title\":\"Intro\"}",
+          "linkId": ""
+        }
+      },
+      "output": {
+        "UpdateCardFrame": {
+          "pageId": "page-1",
+          "frameId": "card-1",
+          "content": "{\"title\":\"Intro\"}",
+          "linkId": ""
+        }
+      }
+    },
+    {
+      "name": "UpdateCardFrame",
+      "input": {
+        "UpdateCardFrame": {
+          "pageId": "page-1",
+          "frameId": "card-1",
+          "content": null,
+          "linkId": null
+        }
+      },
+      "output": {
+        "UpdateCardFrame": {
+          "pageId": "page-1",
+          "frameId": "card-1",
+          "content": null,
+          "linkId": null
+        }
+      }
     }
   ],
   "defaults": [

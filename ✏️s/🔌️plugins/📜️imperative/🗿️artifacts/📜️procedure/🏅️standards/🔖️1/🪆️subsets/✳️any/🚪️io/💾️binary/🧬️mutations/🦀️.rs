@@ -17,5 +17,5 @@ impl protocol::OpBinary for ProcedureMutation {
     }
 }
 semio_os_kernel::original_decoded_operation_receiving!(ProcedureMutation);
-semio_os_kernel::artifact_persisted_encoded_binary_operation!(ProcedureMutation);
+semio_os_kernel::artifact_persisted_binary_operation!(ProcedureMutation);
 }

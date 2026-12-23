@@ -1,8 +1,8 @@
-import { parseShootingDrawingPatch, type ShootingDrawing, type ShootingDrawingPatch } from "../🟦️.ts";
+import { parseShootingDrawingPatch, type ShootingDrawing, type ShootingDrawingPatch, type ShootingSection } from "../🟦️.ts";
 /** 🧬️ Shooting diff schema — sparse typed delta over the artifact: ordered structural edits plus keyed field patches per list, a scene field patch and assignable scalars. */
 
 import type { ArtifactChild } from "@semio-tech/framework/schema/artifact-reference";
-import { parseShootingAsset, parseShootingCamera, parseShootingSavedCamera, parseShootingShot } from "../🟦️.ts";
+import { parseShootingAsset, parseShootingCamera, parseShootingSavedCamera, parseShootingSection, parseShootingShot } from "../🟦️.ts";
 
 export interface ShootingDiff {
   /** 🔄️ @state artifact */
@@ -79,6 +79,9 @@ export interface ShootingShotPatch {
   cameraId?: ShootingAssigned<string | null>;
   drawing?: ShootingDrawingPatch;
   autoFit?: ShootingAssigned<boolean | null>;
+  resolution?: ShootingAssigned<number | null>;
+  scale?: ShootingAssigned<number | null>;
+  section?: ShootingAssigned<ShootingSection | null>;
 }
 
 export interface ShootingSavedCameraPatch {
@@ -152,6 +155,9 @@ export interface ShootingShot {
   cameraId?: string;
   drawing?: ShootingDrawing;
   autoFit?: boolean;
+  resolution?: number;
+  scale?: number;
+  section?: ShootingSection;
 }
 
 export interface ShootingSun {
@@ -270,7 +276,7 @@ export function parseShootingAssetPatch(value: unknown, at = "$"): ShootingAsset
 }
 
 export function parseShootingShotPatch(value: unknown, at = "$"): ShootingShotPatch {
-  const row = shootingShootingDiffGuardClosed(shootingShootingDiffGuardObject(value, at), at, ["label", "width", "height", "format", "shape", "background", "cameraId", "drawing", "autoFit"]);
+  const row = shootingShootingDiffGuardClosed(shootingShootingDiffGuardObject(value, at), at, ["label", "width", "height", "format", "shape", "background", "cameraId", "drawing", "autoFit", "resolution", "scale", "section"]);
   return {
     label: row["label"] == null ? undefined : shootingShootingDiffGuardString(row["label"], `${at}.label`),
     width: row["width"] == null ? undefined : shootingShootingDiffGuardInteger(row["width"], `${at}.width`, {"minimum": 0, "maximum": 4294967295}),
@@ -282,6 +288,15 @@ export function parseShootingShotPatch(value: unknown, at = "$"): ShootingShotPa
     autoFit: row.autoFit == null ? undefined : ((assigned) => ({
       value: assigned.value === null ? null : shootingShootingDiffGuardBoolean(assigned.value, `${at}.autoFit.value`),
     }))(shootingShootingDiffGuardClosed(shootingShootingDiffGuardObject(row.autoFit, `${at}.autoFit`), `${at}.autoFit`, ["value"])),
+    resolution: row.resolution == null ? undefined : ((assigned) => ({
+      value: assigned.value === null ? null : shootingShootingDiffGuardNumber(assigned.value, `${at}.resolution.value`),
+    }))(shootingShootingDiffGuardClosed(shootingShootingDiffGuardObject(row.resolution, `${at}.resolution`), `${at}.resolution`, ["value"])),
+    scale: row.scale == null ? undefined : ((assigned) => ({
+      value: assigned.value === null ? null : shootingShootingDiffGuardNumber(assigned.value, `${at}.scale.value`),
+    }))(shootingShootingDiffGuardClosed(shootingShootingDiffGuardObject(row.scale, `${at}.scale`), `${at}.scale`, ["value"])),
+    section: row.section == null ? undefined : ((assigned) => ({
+      value: assigned.value === null ? null : parseShootingSection(assigned.value, `${at}.section.value`),
+    }))(shootingShootingDiffGuardClosed(shootingShootingDiffGuardObject(row.section, `${at}.section`), `${at}.section`, ["value"])),
     cameraId: row["cameraId"] == null ? undefined : ((row0) => ({ value: (row0["value"] === null ? null : shootingShootingDiffGuardString(row0["value"], `${at}.cameraId.value`)) }))(shootingShootingDiffGuardClosed(shootingShootingDiffGuardObject(row["cameraId"], `${at}.cameraId`), `${at}.cameraId`, ["value"])),
   };
 }

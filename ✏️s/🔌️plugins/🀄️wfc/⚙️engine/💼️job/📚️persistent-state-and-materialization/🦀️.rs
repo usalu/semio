@@ -159,7 +159,6 @@ pub(super) struct WfcState {
     pub(super) tested_tile: Option<PatternId>,
     pub(super) contradiction: Option<NodeId>,
     pub(super) propagation_wave: Vec<NodeId>,
-    pub(super) changed_domains: Vec<NodeId>,
     pub(super) backtrack_path: Vec<NodeId>,
     pub(super) observations: u64,
     pub(super) compatibility_edges: u64,
@@ -172,7 +171,11 @@ pub(super) struct WfcState {
     pub(super) scoped: bool,
     pub(super) scope: Vec<NodeId>,
     pub(super) scope_marks: Vec<bool>,
+    pub(super) unreported: Vec<NodeId>,
+    pub(super) unreported_marks: Vec<u64>,
     pub(super) scope_open: usize,
+    pub(super) pins_digest: u64,
+    pub(super) restrictions_digest: u64,
 }
 
 impl WfcState {
@@ -213,7 +216,7 @@ impl CheckpointCounts {
     }
 
     pub(super) fn checked_bytes(self) -> Option<usize> {
-        let domain_bytes = self.domain_count.checked_mul(self.pattern_count.div_ceil(u64::BITS as usize))?.checked_mul(size_of::<u64>())?;
+        let domain_bytes = self.domain_count.checked_mul(self.pattern_count.div_ceil(u64::BITS as usize).checked_add(2)?)?.checked_mul(size_of::<u64>())?;
         CHECKPOINT_FIXED_HEADER_BYTES
             .checked_add(domain_bytes)?
             .checked_add(self.trail_count.checked_mul(CHECKPOINT_TRAIL_ENTRY_BYTES)?)?

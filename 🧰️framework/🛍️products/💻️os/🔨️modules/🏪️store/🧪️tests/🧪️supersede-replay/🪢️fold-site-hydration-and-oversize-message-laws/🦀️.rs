@@ -291,6 +291,7 @@ async fn interior_revert_store(early_exit: bool) -> ArtifactStore<DemoSnapshot, 
         transaction: None,
         verb: None,
         line: None,
+        references: None,
     };
     let report = store.ingest_remote(peer).await.expect("the peer edit ingests");
     assert!(report.accepted);

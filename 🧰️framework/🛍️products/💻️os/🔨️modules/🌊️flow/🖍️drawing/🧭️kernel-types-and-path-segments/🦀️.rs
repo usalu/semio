@@ -137,6 +137,20 @@ impl Affine2D {
         Self([a * a2 + c * b2, b * a2 + d * b2, a * c2 + c * d2, b * c2 + d * d2, a * e2 + c * f2 + e, b * e2 + d * f2 + f])
     }
 
+    /// 🔙️ The transform that undoes this one, or `None` when it collapses the plane.
+    pub fn inverse(self) -> Option<Self> {
+        let [a, b, c, d, e, f] = self.0;
+        let determinant = a * d - b * c;
+        let inverse = Self([d / determinant, -b / determinant, -c / determinant, a / determinant, (c * f - d * e) / determinant, (b * e - a * f) / determinant]);
+        inverse.0.iter().all(|value| value.is_finite()).then_some(inverse)
+    }
+
+    /// 🔍️ An upper bound of how far this transform stretches a unit length.
+    pub fn stretch(self) -> f64 {
+        let [a, b, c, d, ..] = self.0;
+        a.hypot(b) + c.hypot(d)
+    }
+
     pub fn transform_point(self, point: semio_framework_2d::Vec2) -> semio_framework_2d::Vec2 {
         let [a, b, c, d, e, f] = self.0;
         [a * point[0] + c * point[1] + e, b * point[0] + d * point[1] + f]

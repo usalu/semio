@@ -78,13 +78,16 @@ async function healthHostWaitersV1(environment:NodeJS.ProcessEnv,now:number):Pro
  return readWaiters(hostCapacityDirectoryV1(environment),now,readHostCapacityPolicyV1(buildPolicy.hostCapacity),undefined,false);
 }
 
+/** 🪶️ The capacity classes of work nobody waits for; every other waiter, the `batch` builds of agents included, preempts a check. */
+const OPPORTUNISTIC:ReadonlySet<string>=new Set(["background","speculative","lent","tooling"]);
+
 /** 🚦️ Holds opportunistic checks for physical pressure and higher-priority work queued or running on this host. */
 export async function healthBusyV1(environment:NodeJS.ProcessEnv=process.env,ports:HealthBusyPortsV1={}):Promise<boolean>{
  const now=(ports.now??Date.now)(),wardenPolicy=HOST_WARDEN_POLICY_V1;
  const state=ports.state===undefined?await healthWardenStateV1(environment,now):ports.state(now);
  if(hostWardenHoldsV1(wardenPolicy,state,wardenPolicy.holdMinimumMegabytes,now))return true;
  const waiters=ports.waiters===undefined?await healthHostWaitersV1(environment,now):ports.waiters(now);
- if(waiters.some(waiter=>waiter.request.priority==="interactive"))return true;
+ if(waiters.some(waiter=>!OPPORTUNISTIC.has(waiter.request.priority)))return true;
  const {queued,running}=await (ports.scheduler?.()??healthSchedulerStateV1(environment));
  const foreground=(job:HealthSchedulerJobV1)=>job.priority!=="background"&&(job.agents.length===0||job.agents.some(agent=>agent!==AGENT));
  return queued.some(foreground)||running.some(foreground);
@@ -132,7 +135,7 @@ export async function healthRoundV1(request:HealthRoundRequestV1,ports:HealthRou
  if(request.demand===true)say("round.demand",language=>({revision:revision.id,jobs:plan.length,mine:share.mine.length,family:request.family===undefined?"":healthTextV1(language,"round.family",{family:request.family})}));else say("round.begin",{revision:revision.id,jobs:plan.length,mine:share.mine.length});
  const tickets=ports.tickets??(input=>healthTicketSyncV1({...input,actions:healthTicketPlanV1(input.facts,slug=>healthTicketFindV1(input.root,slug,limits.tickets))},{run:argv=>brokenRunCheckV1({argv,cwd:input.root,environment,timeoutMilliseconds:limits.tickets.commandTimeoutSeconds*1000,priority:0},environment.SEMIO_REPO_BINARY??"repo")},limits.tickets));
  const view=share.mine.length===0?{root:request.root,digest:""}:await (ports.snapshot??(async root=>({root,digest:""})))(request.root);
- const childEnvironment={...environment,SEMIO_AGENT:AGENT,...view.environment??{SEMIO_SOURCE_SNAPSHOT:view.digest===""?"live":view.digest},...view.digest===""?{}:{[reinstall.optOut]:reinstall.optOutValue}};
+ const childEnvironment={...environment,SEMIO_AGENT:AGENT,...request.demand===true?{}:{SEMIO_HOST_CAPACITY_PRIORITY:"background"},...view.environment??{SEMIO_SOURCE_SNAPSHOT:view.digest===""?"live":view.digest},...view.digest===""?{}:{[reinstall.optOut]:reinstall.optOutValue}};
  const ordered=[...records].sort((a,b)=>a.revision.atMs-b.revision.atMs||a.atMs-b.atMs),before=new Map<string,HealthRowV1>(),covered:Record<string,number>={};
  for(const record of ordered){for(const row of record.rows)before.set(row.family+"\0"+row.crate,row);for(const [id,at] of Object.entries(record.covered))covered[id]=Math.max(covered[id]??0,at);}
  let rows:HealthRowV1[]=[...own?.rows??[]],jobs:HealthJobRowV1[]=[...own?.jobs??[]],ran=0,taken=0,failedNow=0,firstFault:string|undefined,state:HealthRoundResultV1["state"]="ran",last:HealthRecordV1|undefined=own;

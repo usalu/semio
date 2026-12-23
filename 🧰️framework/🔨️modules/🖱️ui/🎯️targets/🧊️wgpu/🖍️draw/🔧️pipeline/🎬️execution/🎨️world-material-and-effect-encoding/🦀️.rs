@@ -2,6 +2,16 @@
 
 use super::*;
 
+/// 🥇️ Depth offset between two surfaces neighbouring in document order, and the last rank that still gets its own.
+const RANK_DEPTH: f32 = 1.0 / 131_072.0;
+const RANKS: usize = 256;
+
+/// 🪜️ The depth range of one material draw: at equal depth the lower rank, first in document order, stays in front.
+fn ranked_depth_range(pass: &ScenePass3d, draw: &crate::kernel_3d_scene::SceneMaterialDraw3d) -> [f32; 2] {
+    let earlier = pass.material_draws.iter().filter(|other| other.mesh_key == draw.mesh_key && other.first_index < draw.first_index).take(RANKS - 1).count();
+    [earlier as f32 * RANK_DEPTH, 1.0 - (RANKS - 1 - earlier) as f32 * RANK_DEPTH]
+}
+
 impl UiPipelines {
     #[allow(clippy::too_many_arguments, reason = "one fixed owner per GPU boundary")]
     pub fn encode_prepared_world_material<'a>(
@@ -103,7 +113,8 @@ impl UiPipelines {
             occlusion_query_set: None,
             multiview_mask: None,
         });
-        pass.set_viewport(viewport[0] * scale, viewport[1] * scale, viewport[2] * scale, viewport[3] * scale, 0.0, 1.0);
+        let [nearest, farthest] = if pass_owner.render_profile == SceneRenderProfile3d::NeutralFlatLit { ranked_depth_range(pass_owner, draw_owner) } else { [0.0, 1.0] };
+        pass.set_viewport(viewport[0] * scale, viewport[1] * scale, viewport[2] * scale, viewport[3] * scale, nearest, farthest);
         pass.set_scissor_rect(scene_scissor.x, scene_scissor.y, scene_scissor.w, scene_scissor.h);
         match &draw_owner.material {
             crate::kernel_3d_scene::SceneMaterialKind3d::Standard => {

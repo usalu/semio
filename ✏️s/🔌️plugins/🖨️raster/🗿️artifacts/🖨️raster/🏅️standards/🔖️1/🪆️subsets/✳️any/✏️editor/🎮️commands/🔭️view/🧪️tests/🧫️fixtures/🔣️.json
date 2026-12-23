@@ -1,0 +1,22 @@
+{
+  "hardness": [
+    { "from": 1, "harder": false, "to": 0.9 },
+    { "from": 0.3, "harder": false, "to": 0.2 },
+    { "from": 0.25, "harder": true, "to": 0.3 },
+    { "from": 0.25, "harder": false, "to": 0.2 },
+    { "from": 0.9, "harder": true, "to": 1 },
+    { "from": 1, "harder": true, "to": 1 },
+    { "from": 0, "harder": false, "to": 0 }
+  ],
+  "fit": [
+    { "canvas": [512, 512], "viewport": [1048, 560], "zoom": 1 },
+    { "canvas": [4000, 1000], "viewport": [848, 648], "zoom": 0.2 },
+    { "canvas": [8, 8], "viewport": [1000, 1000], "zoom": 32 },
+    { "canvas": [100000, 100], "viewport": [100, 100], "zoom": 0.05 }
+  ],
+  "zoom": [
+    { "from": 1, "in": 1.25, "out": 0.8 },
+    { "from": 30, "in": 32, "out": 24 },
+    { "from": 0.06, "in": 0.075, "out": 0.05 }
+  ]
+}

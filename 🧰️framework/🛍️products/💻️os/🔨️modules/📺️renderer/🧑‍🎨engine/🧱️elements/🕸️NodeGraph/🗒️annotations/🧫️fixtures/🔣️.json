@@ -1,0 +1,42 @@
+{
+  "annotations": [
+    { "id": "frame-a", "kind": "canvasFrame", "x": -100, "y": -100, "width": 400, "height": 300, "text": "Inputs\nhidden", "color": "blue" },
+    { "id": "frame-b", "kind": "canvasFrame", "x": -80, "y": 100, "width": 100, "height": 80, "text": "Inner", "color": "red" },
+    { "id": "comment-a", "kind": "canvasComment", "x": 180, "y": 120, "width": 100, "height": 60, "text": "Note\nmore", "color": "yellow" },
+    { "id": "comment-b", "kind": "canvasComment", "x": 600, "y": 600, "width": 240, "height": 80, "text": "Outside", "color": "neutral" }
+  ],
+  "nodes": [
+    { "id": "in", "x": 0, "y": 0, "width": 100, "height": 60 },
+    { "id": "edge", "x": 300, "y": 0, "width": 80, "height": 40 },
+    { "id": "out", "x": 340, "y": 0, "width": 40, "height": 40 }
+  ],
+  "members": {
+    "frame-a": ["frame-a", "in", "edge", "frame-b", "comment-a"],
+    "frame-b": ["frame-b"],
+    "comment-a": ["comment-a"]
+  },
+  "size": { "w": 800, "h": 600 },
+  "looks": [
+    { "annotation": "frame-a", "zoom": 1, "level": "near", "px": 14, "lines": 1, "shown": "Inputs" },
+    { "annotation": "frame-a", "zoom": 0.5, "level": "middle", "px": 11, "lines": 1, "shown": "Inputs" },
+    { "annotation": "frame-a", "zoom": 0.2, "level": "far", "px": 11, "lines": 1, "shown": "Inputs" },
+    { "annotation": "frame-a", "zoom": 0.05, "level": "far", "px": 11, "lines": 0, "shown": null },
+    { "annotation": "frame-a", "zoom": 3, "level": "near", "px": 20, "lines": 1, "shown": "Inputs" },
+    { "annotation": "comment-b", "zoom": 1, "level": "near", "px": 14, "lines": 3, "shown": "Outside" },
+    { "annotation": "comment-a", "zoom": 0.5, "level": "middle", "px": 11, "lines": 1, "shown": "Note" },
+    { "annotation": "comment-a", "zoom": 0.3, "level": "far", "px": 11, "lines": 0, "shown": null }
+  ],
+  "keys": [
+    { "key": "Enter", "expected": "edit" },
+    { "key": "F2", "expected": "edit" },
+    { "key": "c", "ctrlKey": true, "expected": "copy" },
+    { "key": "ArrowRight", "expected": [{ "operation": "move", "gestureId": "g", "nodeIds": ["frame-b"], "dx": 10, "dy": 0 }] },
+    { "key": "ArrowUp", "shiftKey": true, "expected": [{ "operation": "setNodeParam", "nodeId": "frame-b", "key": "height", "value": 70 }] },
+    { "key": "Delete", "expected": [{ "operation": "delete", "nodeIds": ["frame-b"], "synapseIds": [] }] },
+    { "key": "d", "metaKey": true, "expected": [{ "operation": "duplicate", "nodeIds": ["frame-b"] }] },
+    { "key": "f", "expected": null },
+    { "key": "d", "expected": null }
+  ],
+  "backgrounds": { "light": "#f7f3e3", "dark": "#001117" },
+  "foregrounds": { "light": "#001117", "dark": "#f7f3e3" }
+}

@@ -3,6 +3,7 @@
 use semio_plugin_reactor_app::app_runtime_helpers::plugin_internal_fault;
 use crate::extension_runtime_lift::{ExtensionBundle, ExtensionManifest, ExtensionRequestHandler};
 use semio_framework::{Fault, FaultCode, FaultOrigin};
+use semio_framework::kernel::extension_routing::{extension_request_session, EXTENSION_CLAIMS_CAPABILITY};
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_framework_value::{RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress};
@@ -27,6 +28,12 @@ impl ExtensionInvokeStep{
 /// 🧳️ Owns the resources captured by extension handlers; terminal destruction must be shallow.
 pub trait ExtensionResourceOwner: Send + 'static {
     fn invoke(&mut self, capability: &str, request: &[u8], cx:&mut semio_framework_job::StepContext<'_>) -> Result<ExtensionInvokeStep, Fault>;
+    /// 🚦️ `session` is about to make objects: keep them until its next claim.
+    fn begin_claim(&mut self, _session: &str) {}
+    /// 🎟️ Releases what no session claims any more.
+    fn claim(&mut self, _claim: &crate::claims::ExtensionClaim) -> Result<(), Fault> {
+        Ok(())
+    }
     /// 💡️ The explicitly owned native context used by registered inference executables.
     fn inference_context(&self) -> Option<&dyn std::any::Any> {
         None
@@ -78,7 +85,7 @@ impl ExtensionBundle {
     pub fn owned_handler(mut self, capability: impl Into<String>) -> Self {
         assert!(self.resource_owner.is_some(), "owned extension handler requires an explicit resource owner");
         let capability = capability.into();
-        assert!(!matches!(capability.as_str(), "extension.close.cancel" | "extension.close.resume"), "extension close control capability is reserved");
+        assert!(!matches!(capability.as_str(), "extension.close.cancel" | "extension.close.resume" | EXTENSION_CLAIMS_CAPABILITY), "extension control capability is reserved");
         self.insert_handler(capability, ExtensionRequestHandler::Owned);
         self
     }
@@ -122,6 +129,14 @@ impl ExtensionBundle {
         if self.closing {
             return Err(close_fault("extension.closing", "extension resource retirement has sealed invocation"));
         }
+        if capability == EXTENSION_CLAIMS_CAPABILITY {
+            return self.claim(request, cx);
+        }
+        if capability == "evaluate" {
+            if let (Some(owner), Some(session)) = (self.resource_owner.as_mut(), extension_request_session(request)) {
+                owner.begin_claim(session);
+            }
+        }
         let index =
             self.handlers.binary_search_by(|(registered, _)| registered.as_str().cmp(capability)).map_err(|_| Fault::new(FaultOrigin::Plugin, FaultCode::new("extension.unknown-capability"), format!("unknown extension capability '{capability}'")))?;
         let before=cx.retained_progress();let grant=cx.retained_grant();
@@ -130,6 +145,20 @@ impl ExtensionBundle {
             ExtensionRequestHandler::Owned => self.resource_owner.as_mut().ok_or_else(|| close_fault("extension.missing-owner", "extension resource owner is absent"))?.invoke(capability, request, cx),
         }?;
         Ok(answer.admit(grant,before,cx.retained_progress()))
+    }
+
+    fn claim(&mut self, request: &[u8], cx: &mut semio_framework_job::StepContext<'_>) -> Result<ExtensionInvokeStep, Fault> {
+        if cx.should_yield() {
+            return Ok(ExtensionInvokeStep { payload: None, retained_progress: Default::default(), refusal: None });
+        }
+        let claim = crate::claims::ExtensionClaim::parse(request)?;
+        if let Some(owner) = self.resource_owner.as_mut() {
+            owner.claim(&claim)?;
+        }
+        let progress = RetainedCloneProgress { copied_items: 1, ..Default::default() };
+        cx.consume_fuel(1);
+        cx.consume_retained(progress).map_err(|error| close_fault("extension.claims", &error.to_string()))?;
+        Ok(ExtensionInvokeStep { payload: Some(Vec::new()), retained_progress: progress, refusal: None })
     }
 
     /// 💡️ Public named inference transport shares the registered service wire gateway and owner.

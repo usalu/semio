@@ -11,7 +11,7 @@ CREATE TABLE generation_preview_widget (id INTEGER PRIMARY KEY REFERENCES genera
 CREATE TABLE generation_widget_expanded (id INTEGER PRIMARY KEY, widget_id INTEGER NOT NULL REFERENCES generation_preview_widget(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), path TEXT NOT NULL);
 CREATE TABLE generation_action_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), action TEXT NOT NULL);
 CREATE TABLE generation_export_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), format TEXT NOT NULL);
-CREATE TABLE generation_cluster_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), name TEXT NOT NULL, tree_id INTEGER NOT NULL REFERENCES generation_tree(id), gui_id INTEGER NOT NULL REFERENCES generation_gui(id));
+CREATE TABLE generation_cluster_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), name TEXT NOT NULL, parameters_id INTEGER NOT NULL REFERENCES generation_neural_dictionary(id), tree_id INTEGER NOT NULL REFERENCES generation_tree(id), gui_id INTEGER NOT NULL REFERENCES generation_gui(id));
 CREATE TABLE generation_host_synapse (id INTEGER PRIMARY KEY, host_id INTEGER NOT NULL REFERENCES generation_host(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), authored_id TEXT NOT NULL, from_widget TEXT NOT NULL, to_widget TEXT NOT NULL, from_port TEXT NOT NULL, to_port TEXT NOT NULL);
 CREATE TABLE generation_host_layout (id INTEGER PRIMARY KEY, host_id INTEGER NOT NULL REFERENCES generation_host(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), widget_name TEXT NOT NULL, x REAL, y REAL, x_bits INTEGER NOT NULL, x_class TEXT NOT NULL, y_bits INTEGER NOT NULL, y_class TEXT NOT NULL);
 CREATE TABLE generation_neural_dictionary (id INTEGER PRIMARY KEY);

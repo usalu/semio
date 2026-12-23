@@ -2,6 +2,7 @@
 
 use semio_hub_inference_runtime_contract::{APPROVAL_MAX_RECORDS, GisMapApprovalCheckpointRequestV1, GisMapApprovalCommitErrorV1, GisMapApprovalReceiptV1, GisMapApprovalRequestTokenV1, GisMapCommitConflictArmV1, GisMapCommitIdentityV1, GisMapCommitOperationV1, GisMapDocumentStoresV1, GisMapDocumentWriteLeaseV1, GisMapJournalReceiptV1, GisMapParentSnapshotV1, gis_map_commit_conflict, gis_map_storage_refusal, record_prepare_conflict};
 use std::sync::Arc;
+use pack::snapshot::ArtifactPack;
 use directory::os_directory::{ArtifactFrontier, DocumentScope};
 use semio_hub_inference_binding::ComposedMapCommitBindingV1;
 use semio_hub_inference::{InferenceErrorV1, InferenceOperationControlV1, sha256};
@@ -224,21 +225,21 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
             }
         };
         let published = if already_published { None } else { Some(self.publish_checkpoint(key, identity, generation, &receipt, attempt_lifetime_ms, decision_now_ms).await?) };
-        let (after_frontier, after_base_digest) = if let Some(checkpoint) = published.as_ref() {
-            (Self::publication_wire_frontier(&checkpoint.baseline_frontier), directory::os_directory::io::binary::artifact_hash::artifact_hash_hex(&checkpoint.pack.sha256))
-        } else {
-            let (handle, after_base_digest) = {
-                let documents = self.documents.lock().await;
-                match documents.get(key) {
-                    Some(RetainedGisMapDocumentStateV1::Published { owners, .. }) => {
-                        let files = ::semio_framework_async::poll::resolve_ready(owners.parent.as_ref().ok_or_else(|| gis_map_storage_refusal(&"absent"))?.snapshot_pack()).map_err(|error| gis_map_storage_refusal(&error))?;
-                        (owners.handle.clone(), sha256(&files.pack))
-                    }
-                    _ => return Err(gis_map_commit_conflict(GisMapCommitConflictArmV1::VerifyPublishedStateDiffers)),
+        let (handle, after_base_digest) = {
+            let documents = self.documents.lock().await;
+            match documents.get(key) {
+                Some(RetainedGisMapDocumentStateV1::Publishing { owners, .. } | RetainedGisMapDocumentStateV1::Published { owners, .. }) => {
+                    let head = owners.parent.as_ref().ok_or_else(|| gis_map_storage_refusal(&"absent"))?.snapshot_ref().encode_pack();
+                    (owners.handle.clone(), sha256(&head))
                 }
-            };
+                _ => return Err(gis_map_commit_conflict(GisMapCommitConflictArmV1::VerifyPublishedStateDiffers)),
+            }
+        };
+        let after_frontier = if let Some(checkpoint) = published.as_ref() {
+            Self::publication_wire_frontier(&checkpoint.baseline_frontier)
+        } else {
             let snapshot = handle.checkpoint_publication_snapshot().await.map_err(|error| gis_map_storage_refusal(&error))?;
-            (Self::publication_wire_frontier(&Self::publication_frontier(&identity.scope, &snapshot).ok_or_else(|| gis_map_commit_conflict(GisMapCommitConflictArmV1::VerifyPublicationFrontierMissing))?), after_base_digest)
+            Self::publication_wire_frontier(&Self::publication_frontier(&identity.scope, &snapshot).ok_or_else(|| gis_map_commit_conflict(GisMapCommitConflictArmV1::VerifyPublicationFrontierMissing))?)
         };
         let (_newly_reconciled, undo) = match &identity.operation {
             GisMapCommitOperationV1::Approval => {

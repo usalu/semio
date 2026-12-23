@@ -1,7 +1,8 @@
 use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{Emit, Fault, NoConfigMutation};
+use semio_plugin::{Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_entities::editor::bim::entities::views::unique_name;
 #[allow(unused_imports)]
@@ -25,13 +26,14 @@ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::sn
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind;
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, NoConfig};
+use semio_plugin::{ArtifactView, ConfigView};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
 #[allow(unused_imports)]
 use value_derive::{FromValue, ToValue};
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::create_entity::{handle, CreateEntity, creatable};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{applied, ctx, demo, german, run};
 
-fn create(kind: &str, parent: &str, name: &str, selected: &[&str], german_view: bool) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+fn create(kind: &str, parent: &str, name: &str, selected: &[&str], german_view: bool) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = demo();
     let view = german_view.then(german);
     let mut ctx = ctx(selected);

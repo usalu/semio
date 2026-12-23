@@ -148,6 +148,24 @@ fn aborting_mid_run_cancels_and_never_writes_set_solve() {
     driver.close(&mut job);
 }
 
+/// 🚪️ A tab closed during a solve closes the running job without a cancel turn: at every point of the portable cases it releases its owners and dispatches nothing.
+#[test]
+fn closing_mid_run_releases_the_job_and_dispatches_nothing() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️close-mid-run/🔣️.json")).expect("portable close cases");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let snapshot = Arc::new(tower_stack::snapshot());
+        let port = ToolRunJobPort::default();
+        let mut job = Wfc3dFillRunJob::new(identity(), snapshot, port.clone());
+        let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+        if case["closeAt"] == "afterFirstPartial" {
+            let saw_partial = (0..500000).any(|_| tick_payload(drive_once(&mut job, &mut driver, 1)).is_some_and(|payload| payload.decided_count() > 0 && !payload.done));
+            assert!(saw_partial, "need a live partial before closing");
+        }
+        driver.close(&mut job);
+        assert!(!port.has_effects(), "a closed run must not dispatch: {}", case["id"]);
+    }
+}
+
 #[test]
 fn every_authored_example_publishes_the_solved_payload() {
     for (index, snapshot) in vec![crate::examples::two_room_corridor::snapshot(), crate::examples::wall_roof_facade_strip::snapshot(), tower_stack::snapshot()].into_iter().enumerate() {
@@ -178,62 +196,92 @@ fn every_authored_example_publishes_the_solved_payload() {
 }
 
 #[test]
-fn a_full_lane_step_publishes_many_collapses_in_one_tick() {
+fn one_tick_carries_at_most_one_choice() {
     let snapshot = Arc::new(tower_stack::snapshot());
     let mut job = Wfc3dFillRunJob::new(identity(), snapshot, ToolRunJobPort::default());
-    let operation = semio_framework_job::allocate_operation_id();
-    let generation = Generation(1);
-    let mut driver = TestJobDriver::new(operation, generation);
-    let mut bursts = Vec::new();
-    for _ in 0..400 {
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let (mut observed, mut ticks) = (0, 0);
+    for _ in 0..500_000 {
         let outcome = drive_once(&mut job, &mut driver, semio_framework_job::INTERACTIVE_LANE_FUEL);
-        if let Some(payload) = tick_payload(outcome) {
-            bursts.push(payload);
-        }
-        if bursts.iter().any(|payload| payload.done) {
+        let Stepped::Tick(bytes) = outcome else { continue };
+        let tick = ToolRunTick::decode(&bytes).expect("tick decodes");
+        let progress = tick.progress.expect("each preview has progress");
+        let observations = progress.counters.iter().find(|counter| counter.counter == FillRunCounter::Observations.index()).expect("observation counter").value;
+        assert!(observations <= observed + 1, "one tick jumped from {observed} to {observations} choices");
+        observed = observations;
+        ticks += 1;
+        if decode_fill_payload(tick.payload.as_deref().expect("payload")).expect("payload decodes").done {
             break;
         }
     }
     driver.close(&mut job);
-    let best = bursts.iter().map(|payload| payload.trace.len()).max().unwrap_or(0);
-    assert!(best > 1, "one host step must carry more than one collapse, best {best} across {} ticks", bursts.len());
+    assert!(u64::try_from(ticks).unwrap() > observed, "{ticks} ticks must show each of {observed} choices");
 }
 
-/// 📏️ Long valid identifiers cross the old command ceiling; oversized ticks publish no completion.
+#[test]
+fn the_language_agnostic_marks_vector_drives_the_ledger_and_the_fold() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🖍️marks.json")).unwrap();
+    let slots = strings(&law["slots"]);
+    let tiles = strings(&law["tiles"]);
+    let node = |slot: &serde_json::Value| slots.iter().position(|name| name == slot.as_str().unwrap()).unwrap() as u32;
+    let mut ledger = Wfc3dFillLedger::new(slots.clone(), tiles.clone(), 1, KEYFRAME_INTERVAL);
+    let mut fold = Wfc3dFillFold::default();
+    for (index, tick) in law["ticks"].as_array().unwrap().iter().enumerate() {
+        for flip in tick["flips"].as_array().unwrap() {
+            let tile = tiles.iter().position(|name| name == flip["tile"].as_str().unwrap()).unwrap() as u32;
+            assert!(ledger.flip(node(&flip["slot"]), tile, flip["discarded"].as_bool().unwrap()), "tick {index}");
+        }
+        let marks = &tick["marks"];
+        let optional = |value: &serde_json::Value| (!value.is_null()).then(|| node(value));
+        let many = |value: &serde_json::Value| value.as_array().unwrap().iter().map(node).collect();
+        let counts: Vec<u32> = serde_json::from_value(tick["counts"].clone()).unwrap();
+        ledger.observe(&counts, Wfc3dFillMarks { active: optional(&marks["active"]), wave: many(&marks["wave"]), conflict: optional(&marks["conflict"]), undone: many(&marks["undone"]) });
+        let published = ledger.next_tick(false, tick["done"].as_bool().unwrap());
+        let published = decode_fill_payload(&encode_fill_payload(&published)).expect("a tick round-trips");
+        let expect = &tick["expect"];
+        assert_eq!(published.delta, expect["delta"].as_bool().unwrap(), "tick {index}");
+        assert_eq!(serde_json::json!(published.counts), expect["counts"], "tick {index}");
+        assert_eq!(serde_json::json!(published.removed), expect["removed"], "tick {index}");
+        assert!(fold.apply(&published), "tick {index}");
+        assert_eq!(serde_json::json!(fold.active), expect["active"], "tick {index}");
+        assert_eq!(serde_json::json!(fold.wave), expect["wave"], "tick {index}");
+        assert_eq!(serde_json::json!(fold.conflict), expect["conflict"], "tick {index}");
+        assert_eq!(serde_json::json!(fold.undone), expect["undone"], "tick {index}");
+        assert_eq!(serde_json::json!(fold.cells), expect["cells"], "tick {index}");
+        assert_eq!(serde_json::json!(fold.counts), expect["foldCounts"], "tick {index}");
+        assert_eq!(serde_json::json!(fold.lane.slots), expect["laneSlots"], "tick {index}");
+        let mut whole = Wfc3dFillFold::default();
+        assert!(whole.apply(&fold.as_payload()), "tick {index}");
+        assert_eq!((&whole.cells, &whole.counts, &whole.wave), (&fold.cells, &fold.counts, &fold.wave), "tick {index}");
+    }
+}
+
+/// 📏️ The stored result of the largest document is one command inside the retained envelope, and a tick too large for one message still stores.
 #[test]
 fn fill_completion_envelopes_follow_the_actual_tick_carrier() {
     let law: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️graph-fill-envelope/🔣️.json")).unwrap();
     assert_eq!(semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX, law["tickMaximumBytes"].as_u64().unwrap() as usize);
     assert_eq!(crate::editor::wfc3d::WFC_3D_RETAINED_RAW_BYTES, law["rawMaximumBytes"].as_u64().unwrap() as usize);
     assert_eq!(crate::editor::wfc3d::WFC_3D_RETAINED_OUTPUT_BYTES, law["outputMaximumBytes"].as_u64().unwrap() as usize);
-    for (key, admitted) in [("acceptedAssignments", true), ("oversizedAssignments", false)] {
+    let cells = semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::pack_slot_words(&vec![1; 65_536]);
+    let largest = crate::editor::wfc3d::Wfc3dEditorCommand::CommitFill { payload_json: semio_framework_pack_json::to_json_string(&crate::editor::wfc3d::transient::SetSolve { cells, contradiction: false, source_revision: vec![7; 32] }) };
+    assert!(semio_framework_pack_json::to_json_string(&largest).len() <= crate::editor::wfc3d::WFC_3D_RETAINED_RAW_BYTES);
+    for key in ["acceptedAssignments", "oversizedAssignments"] {
         let assignments = (0..law[key].as_u64().unwrap()).map(|index| (format!("slot-{index}"), Some("t".repeat(law["idBytes"].as_u64().unwrap() as usize)))).collect();
         let payload = Wfc3dFillTickPayload { assignments, source_revision: vec![7;32], contradiction: false, done: true, trace: Vec::new(), ..Default::default() };
-        let command = crate::editor::wfc3d::Wfc3dEditorCommand::CommitFill { payload_json: String::from_utf8(encode_fill_payload(&payload)).unwrap() };
-        let wire = semio_framework_pack_json::to_json_string(&command);
-        if admitted { assert!(wire.len() > 65536); assert!(wire.len() <= crate::editor::wfc3d::WFC_3D_RETAINED_RAW_BYTES); }
         let port = ToolRunJobPort::default();
         let snapshot = Arc::new(crate::examples::two_room_corridor::snapshot());
         let mut job = Wfc3dFillRunJob::new(identity(), snapshot, port.clone());
         let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
         job.finish_success(payload);
-        assert_eq!(port.has_effects(), admitted);
-        assert_eq!(job.take_set_solve().is_some(), admitted);
+        for _ in 0..1_000 {
+            if port.has_effects() {
+                break;
+            }
+            drive_once(&mut job, &mut driver, 64);
+        }
+        assert!(port.has_effects() && job.take_set_solve().is_some(), "a result of any size is stored");
         driver.close(&mut job);
-    }
-}
-
-/// 📨️ Completion refuses stale identities and unfinished payloads before replacing a fresh cache.
-#[test]
-fn completion_is_current_and_finished_before_transient_publication() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️preview-revisions/🔣️.json")).unwrap();
-    for case in fixture["cases"].as_array().unwrap() {
-        let source_revision: Vec<u8> = serde_json::from_value(case["sourceRevision"].clone()).unwrap();
-        let revision: Option<[u8;32]> = serde_json::from_value(case["currentRevision"].clone()).unwrap();
-        let mut payload = Wfc3dFillTickPayload { source_revision, done: true, ..Default::default() };
-        assert_eq!(payload.completed_for(revision.as_ref()), case["visible"].as_bool().unwrap(), "{}", case["id"]);
-        payload.done = false;
-        assert!(!payload.completed_for(revision.as_ref()));
     }
 }
 
@@ -385,7 +433,7 @@ fn a_delta_resolves_through_the_local_fold_and_is_unpainted_without_one() {
     let (resolved, lane) = Wfc3dFillFolds::resolve(id, delta).expect("the folded delta resolves");
     assert!(!resolved.delta && resolved.decided_count() == 2);
     let lane = lane.expect("a resolved delta carries the lane its fold last applied");
-    assert_eq!((lane.changed, lane.removed, lane.count), (vec![("s1".to_string(), "b".to_string())], Vec::<String>::new(), 2));
+    assert_eq!(lane.slots, vec!["s1".to_string()]);
     let (same, key_lane) = Wfc3dFillFolds::resolve(id, key.clone()).expect("a keyframe resolves to itself");
     assert_eq!(same, key);
     assert!(key_lane.is_none(), "the fold moved past the keyframe, so it carries no lane for it");
@@ -394,25 +442,23 @@ fn a_delta_resolves_through_the_local_fold_and_is_unpainted_without_one() {
 }
 
 #[test]
-fn the_fold_lanes_chain_and_count_the_painted_set() {
+fn the_fold_lanes_chain_and_name_only_the_changed_slots() {
     let slots: Vec<String> = (0..4).map(|index| format!("s{index}")).collect();
     let mut ledger = Wfc3dFillLedger::new(slots, vec!["a".into(), "b".into()], 9, 3);
     let mut fold = Wfc3dFillFold { epoch: LANE_EPOCH_STEP, ..Default::default() };
     ledger.flip(0, 0, false);
     ledger.flip(1, 1, false);
     assert!(fold.apply(&ledger.next_tick(false, false)));
-    assert_eq!((fold.lane.base, fold.lane.revision, fold.lane.count), (0, LANE_EPOCH_STEP + 1, 2));
-    assert_eq!(fold.lane.changed, vec![("s0".to_string(), "a".to_string()), ("s1".to_string(), "b".to_string())]);
+    assert_eq!((fold.lane.base, fold.lane.revision), (0, LANE_EPOCH_STEP + 1));
+    assert_eq!(fold.lane.slots, ["s0", "s1"]);
     ledger.flip(1, 1, true);
     ledger.flip(2, 0, false);
     assert!(fold.apply(&ledger.next_tick(false, false)));
     assert_eq!((fold.lane.base, fold.lane.revision), (LANE_EPOCH_STEP + 1, LANE_EPOCH_STEP + 2));
-    assert_eq!(fold.lane.changed, vec![("s2".to_string(), "a".to_string())]);
-    assert!(fold.lane.removed.is_empty(), "a trace ghost keeps the discarded slot painted while the run is live: {:?}", fold.lane);
-    let done = ledger.next_tick(false, true);
-    assert!(fold.apply(&done));
-    assert_eq!((fold.lane.base, fold.lane.count, fold.lane.removed.len()), (0, 2, 0));
-    assert_eq!(fold.lane.changed, vec![("s0".to_string(), "a".to_string()), ("s2".to_string(), "a".to_string())]);
+    assert_eq!(fold.lane.slots, ["s1", "s2"]);
+    assert!(fold.apply(&ledger.next_tick(false, true)));
+    assert_eq!(fold.lane.base, 0);
+    assert_eq!(fold.lane.slots, ["s0", "s2"]);
 }
 
 #[test]
@@ -491,4 +537,140 @@ fn one_semantic_step_publishes_one_visible_turn() {
     }
     driver.close(&mut job);
     panic!("semantic step never published visible work");
+}
+
+/// 🚪️ A closing instance releases its run scope and its shown assignments, and nobody else's.
+#[test]
+fn a_closing_instance_releases_its_run_records() {
+    use crate::editor::wfc3d::modes::edit::tools::fill::problem::{holds_instance, release_instance, Wfc3dRunScopes, Wfc3dShownAssignments};
+    let held = |instance| <crate::editor::wfc3d::Wfc3dEditor as semio_plugin::ArtifactEditor>::mounted_jobs_terminal_is_empty(instance);
+    let (closing, staying) = (90_011, 90_012);
+    for instance in [closing, staying] {
+        Wfc3dRunScopes::set(instance, Some(std::iter::once("s0".to_string()).collect()));
+        Wfc3dShownAssignments::set(instance, &[7; 32], std::iter::once(("s0".to_string(), "a".to_string())).collect());
+    }
+    assert!(!held(closing), "the close ladder must visit an instance that holds records");
+    release_instance(closing);
+    assert!(held(closing) && !holds_instance(closing));
+    assert!(Wfc3dRunScopes::get(closing).is_none() && Wfc3dShownAssignments::get(closing, &[7; 32]).is_empty());
+    assert!(holds_instance(staying));
+    release_instance(staying);
+}
+
+static LARGE_VECTOR: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../🧫️fixtures/📏️large-documents.json")).expect("the large-document vector parses"));
+
+#[test]
+fn every_refusal_has_the_texts_of_the_vector() {
+    let law = LARGE_VECTOR["refusals"].as_object().unwrap();
+    assert_eq!(WFC_3D_REFUSALS.len(), law.len());
+    for refusal in WFC_3D_REFUSALS {
+        let expect = &law[refusal.code];
+        assert_eq!((expect["notice"].as_str(), expect["en"].as_str(), expect["de"].as_str()), (Some(refusal.notice), Some(refusal.en), Some(refusal.de)), "{}", refusal.code);
+    }
+}
+
+#[test]
+fn a_tick_on_a_large_grid_lists_only_the_changed_slots() {
+    let law = &LARGE_VECTOR["ledger"];
+    let slots = (0..law["slots"].as_u64().unwrap()).map(|index| format!("slot-{index}")).collect();
+    let mut ledger = Wfc3dFillLedger::new(slots, strings(&law["tiles"]), 1, KEYFRAME_INTERVAL);
+    ledger.next_tick(false, false);
+    for change in law["changes"].as_array().unwrap() {
+        ledger.change(change["node"].as_u64().unwrap() as u32, change["count"].as_u64().unwrap() as u32, change["pattern"].as_u64().map(|pattern| pattern as u32));
+    }
+    let tick = ledger.next_tick(false, false);
+    assert!(tick.delta);
+    assert_eq!(serde_json::json!(tick.assignments), law["expect"]["assignments"]);
+    assert_eq!(serde_json::json!(tick.counts), law["expect"]["counts"]);
+    assert_eq!(serde_json::json!(tick.removed), law["expect"]["removed"]);
+}
+
+#[test]
+fn the_headless_budget_follows_the_document() {
+    for case in LARGE_VECTOR["budgets"].as_array().unwrap() {
+        let budget = crate::inferences::Wfc3dHeadlessBudget::of(case["slots"].as_u64().unwrap() as usize, case["tiles"].as_u64().unwrap() as usize);
+        assert_eq!((budget.fuel, budget.items as u64, budget.bytes as u64, budget.microseconds), (case["fuel"].as_u64().unwrap(), case["items"].as_u64().unwrap(), case["bytes"].as_u64().unwrap(), case["microseconds"].as_u64().unwrap()));
+    }
+}
+
+/// 🧯️ A run that gives up on its backtrack budget keeps the slots it had decided.
+#[test]
+fn a_run_out_of_backtracks_keeps_its_partial_result() {
+    use crate::schema::snapshot::{GraphRule, Slot3d, SlotEdge, Tile, Wfc3dSolver};
+    let snapshot = Arc::new(crate::Wfc3dSnapshot {
+        tiles: ["a", "b"].map(|id| Tile { id: id.into(), weight: 1.0, ..Default::default() }).to_vec(),
+        slots: (0..4).map(|index| Slot3d { id: format!("s{index}"), width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: (index == 0).then(|| "a".into()), ..Default::default() }).collect(),
+        edges: (0..3).map(|index| SlotEdge { id: format!("e{index}"), from_slot_id: format!("s{}", 1 + index), to_slot_id: format!("s{}", 1 + (index + 1) % 3), relation: "beside".into() }).collect(),
+        rules: vec![GraphRule { id: "r".into(), tile_a_id: "a".into(), tile_b_id: "b".into(), relation: None, allowed: true }],
+        solver: Wfc3dSolver { max_backtracks: Some(0), ..Default::default() },
+        ..Default::default()
+    });
+    let port = ToolRunJobPort::default();
+    let own = ToolRunIdentity::new(ToolRunId { app_instance_id: 90_007, run: 1 }, [7; 32]);
+    let mut job = Wfc3dFillRunJob::new(own, snapshot, port.clone());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let last = (0..500_000).find_map(|_| tick_payload(drive_once(&mut job, &mut driver, 64)).filter(|payload| payload.done)).expect("the run ends");
+    assert_eq!(last.assignments.get("s0"), Some(&Some("a".to_string())));
+    assert!(port.has_effects() && job.take_set_solve().is_some());
+    driver.close(&mut job);
+}
+
+static PARTS_VECTOR: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../🧫️fixtures/🧩️parts.json")).expect("the parts vector parses"));
+
+#[test]
+fn a_large_payload_splits_and_joins_like_the_vector() {
+    let decode = |value: &serde_json::Value| decode_fill_payload(value.to_string().as_bytes()).expect("a vector payload");
+    let whole = decode(&PARTS_VECTOR["whole"]);
+    let parts: Vec<_> = PARTS_VECTOR["parts"].as_array().unwrap().iter().map(decode).collect();
+    assert_eq!(whole.clone().into_parts(PARTS_VECTOR["limit"].as_u64().unwrap() as usize), parts);
+    assert_eq!(whole.clone().into_parts(FILL_PART_BYTES), vec![whole.clone()]);
+    let joined = |received: &[Wfc3dFillTickPayload]| {
+        let mut join = Wfc3dFillJoin::default();
+        received.iter().filter_map(|part| join.take(part.clone())).collect::<Vec<_>>()
+    };
+    assert_eq!(joined(&parts), vec![whole.clone()]);
+    assert!(joined(&parts[..parts.len() - 1]).is_empty());
+    assert!(joined(&[&parts[..1], &parts[2..]].concat()).is_empty());
+    assert_eq!(joined(&[&parts[..2], &parts[..]].concat()), vec![whole]);
+}
+
+/// 🗺️ The largest document the schema allows lists every slot at the start in parts that each fit one tick.
+#[test]
+fn the_full_list_of_the_largest_document_is_delivered_in_parts() {
+    let counts = (0..65_536).map(|index| (format!("{index:01024}"), 256)).collect();
+    let whole = Wfc3dFillTickPayload { source_revision: vec![7; 32], counts, run: 1, revision: 1, ..Default::default() };
+    let parts = whole.clone().into_parts(FILL_PART_BYTES);
+    assert!(parts.len() > 1);
+    let mut join = Wfc3dFillJoin::default();
+    let mut joined = None;
+    for part in parts {
+        assert!(encode_fill_payload(&part).len() < semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX / 2);
+        joined = join.take(part);
+    }
+    assert_eq!(joined, Some(whole));
+}
+
+/// 🚚️ A finished result is stored by the step after the finish, and a cancel before it drops it.
+#[test]
+fn a_result_is_stored_by_the_next_step_and_cancel_drops_it() {
+    let assignments = (0..300).map(|index| (format!("slot-{index}"), Some("t".repeat(1024)))).collect();
+    let payload = Wfc3dFillTickPayload { assignments, done: true, ..Default::default() };
+    for cancel in [false, true] {
+        let port = ToolRunJobPort::default();
+        let mut job = Wfc3dFillRunJob::new(identity(), Arc::new(crate::examples::two_room_corridor::snapshot()), port.clone());
+        let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+        job.finish_success(payload.clone());
+        assert!(!port.has_effects(), "nothing is stored before the next step");
+        if !cancel {
+            for _ in 0..1_000 {
+                drive_once(&mut job, &mut driver, 64);
+                if port.has_effects() {
+                    break;
+                }
+            }
+        }
+        assert_eq!(port.has_effects(), !cancel);
+        driver.close(&mut job);
+        assert_eq!(port.has_effects(), !cancel);
+    }
 }

@@ -1,34 +1,34 @@
 {
   "formats": [
-    { "name": "two-decimals", "numFmtId": 2, "code": "0.00", "value": 1234.567, "en": "1234.57", "de": "1234,57" },
-    { "name": "grouped", "numFmtId": 4, "code": "#,##0.00", "value": 1234.567, "en": "1,234.57", "de": "1.234,57" },
-    { "name": "percent", "numFmtId": 10, "code": "0.00%", "value": 0.125, "en": "12.50%", "de": "12,50%" },
-    { "name": "scientific", "numFmtId": 11, "code": "0.00E+00", "value": 12345.6, "en": "1.23E+04", "de": "1,23E+04" },
-    { "name": "accounting-negative", "numFmtId": 39, "code": "#,##0.00_);(#,##0.00)", "value": -1234.567, "en": "(1,234.57)", "de": "(1.234,57)" },
-    { "name": "date-builtin", "numFmtId": 14, "code": "mm-dd-yy", "value": 45292, "en": "01-01-24", "de": "01-01-24" },
-    { "name": "date-month-name", "numFmtId": 15, "code": "d-mmm-yy", "value": 45352, "en": "1-Mar-24", "de": "1-Mär-24" },
-    { "name": "date-time", "numFmtId": 22, "code": "m/d/yy h:mm", "value": 45292.5, "en": "1/1/24 12:00", "de": "1/1/24 12:00" },
-    { "name": "clock", "numFmtId": 21, "code": "h:mm:ss", "value": 1.5006828703703703, "en": "12:00:59", "de": "12:00:59" },
-    { "name": "clock-half-day", "numFmtId": 18, "code": "h:mm AM/PM", "value": 0.75, "en": "6:00 PM", "de": "6:00 nachm." },
-    { "name": "elapsed", "numFmtId": 46, "code": "[h]:mm:ss", "value": 1.5006828703703703, "en": "36:00:59", "de": "36:00:59" },
-    { "name": "custom-date", "formatCode": "yyyy-mm-dd", "code": "yyyy-mm-dd", "value": 45292.5, "en": "2024-01-01", "de": "2024-01-01" },
-    { "name": "custom-date-time", "formatCode": "dd.mm.yyyy hh:mm", "code": "dd.mm.yyyy hh:mm", "value": 45352.5625, "en": "01.03.2024 13:30", "de": "01.03.2024 13:30" },
-    { "name": "custom-locale-separator", "formatCode": "d/m/yy h:mm", "code": "d/m/yy h:mm", "value": 45352.5625, "en": "1/3/24 13:30", "de": "1.3.24 13:30" }
+    {"name": "two-decimals", "numFmtId": 2, "code": "0.00", "value": 1234.567, "en": "1234.57", "de": "1234,57"},
+    {"name": "grouped", "numFmtId": 4, "code": "#,##0.00", "value": 1234.567, "en": "1,234.57", "de": "1.234,57"},
+    {"name": "percent", "numFmtId": 10, "code": "0.00%", "value": 0.125, "en": "12.50%", "de": "12,50%"},
+    {"name": "scientific", "numFmtId": 11, "code": "0.00E+00", "value": 12345.6, "en": "1.23E+04", "de": "1,23E+04"},
+    {"name": "accounting-negative", "numFmtId": 39, "code": "#,##0.00_);(#,##0.00)", "value": -1234.567, "en": "(1,234.57)", "de": "(1.234,57)"},
+    {"name": "date-builtin", "numFmtId": 14, "code": "mm-dd-yy", "value": 45292, "en": "01-01-24", "de": "01-01-24"},
+    {"name": "date-month-name", "numFmtId": 15, "code": "d-mmm-yy", "value": 45352, "en": "1-Mar-24", "de": "1-Mär-24"},
+    {"name": "date-time", "numFmtId": 22, "code": "m/d/yy h:mm", "value": 45292.5, "en": "1/1/24 12:00", "de": "1/1/24 12:00"},
+    {"name": "clock", "numFmtId": 21, "code": "h:mm:ss", "value": 1.5006828703703703, "en": "12:00:59", "de": "12:00:59"},
+    {"name": "clock-half-day", "numFmtId": 18, "code": "h:mm AM/PM", "value": 0.75, "en": "6:00 PM", "de": "6:00 nachm."},
+    {"name": "elapsed", "numFmtId": 46, "code": "[h]:mm:ss", "value": 1.5006828703703703, "en": "36:00:59", "de": "36:00:59"},
+    {"name": "custom-date", "formatCode": "yyyy-mm-dd", "code": "yyyy-mm-dd", "value": 45292.5, "en": "2024-01-01", "de": "2024-01-01"},
+    {"name": "custom-date-time", "formatCode": "dd.mm.yyyy hh:mm", "code": "dd.mm.yyyy hh:mm", "value": 45352.5625, "en": "01.03.2024 13:30", "de": "01.03.2024 13:30"},
+    {"name": "custom-locale-separator", "formatCode": "d/m/yy h:mm", "code": "d/m/yy h:mm", "value": 45352.5625, "en": "1/3/24 13:30", "de": "1.3.24 13:30"}
   ],
   "results": [
-    { "formula": "1=1", "value": true, "en": "TRUE", "de": "TRUE" },
-    { "formula": "1=2", "value": false, "en": "FALSE", "de": "FALSE" },
-    { "formula": "\"te\"&\"xt\"", "value": "text", "en": "text", "de": "text" },
-    { "formula": "1/8", "value": 0.125, "en": "0.125", "de": "0,125" }
+    {"formula": "1=1", "value": true, "en": "TRUE", "de": "TRUE"},
+    {"formula": "1=2", "value": false, "en": "FALSE", "de": "FALSE"},
+    {"formula": "\"te\"&\"xt\"", "value": "text", "en": "text", "de": "text"},
+    {"formula": "1/8", "value": 0.125, "en": "0.125", "de": "0,125"}
   ],
-  "reformatted": { "row": 1, "typed": { "en": "2000.5", "de": "2000,5" }, "value": 2000.5, "en": "2000.50", "de": "2000,50" },
+  "reformatted": {"row": 1, "typed": {"en": "2000.5", "de": "2000,5"}, "value": 2000.5, "en": "2000.50", "de": "2000,50"},
   "localized": {
     "en": {
       "typed": [
-        { "text": "1.5", "shown": "1.5", "value": 1.5 },
-        { "text": "1,5", "shown": "1,5", "value": "1,5" },
-        { "text": "TRUE", "shown": "TRUE", "value": true },
-        { "text": "Zürich", "shown": "Zürich", "value": "Zürich" }
+        {"text": "1.5", "shown": "1.5", "value": 1.5},
+        {"text": "1,5", "shown": "1,5", "value": "1,5"},
+        {"text": "TRUE", "shown": "TRUE", "value": true},
+        {"text": "Zürich", "shown": "Zürich", "value": "Zürich"}
       ],
       "pasted": [["1.5", "2.25", "=A10+B10"]],
       "pastedShown": ["1.5", "2.25", "3.75"],
@@ -37,10 +37,10 @@
     },
     "de": {
       "typed": [
-        { "text": "1,5", "shown": "1,5", "value": 1.5 },
-        { "text": "1.5", "shown": "1.5", "value": "1.5" },
-        { "text": "WAHR", "shown": "TRUE", "value": true },
-        { "text": "Zürich", "shown": "Zürich", "value": "Zürich" }
+        {"text": "1,5", "shown": "1,5", "value": 1.5},
+        {"text": "1.5", "shown": "1.5", "value": "1.5"},
+        {"text": "WAHR", "shown": "TRUE", "value": true},
+        {"text": "Zürich", "shown": "Zürich", "value": "Zürich"}
       ],
       "pasted": [["1,5", "2,25", "=A10+B10"]],
       "pastedShown": ["1,5", "2,25", "3,75"],
@@ -48,9 +48,179 @@
       "copied": "1,5\t2,25\t3,75"
     }
   },
-  "bulk": { "rows": 64, "columns": 8, "occupiedRows": 8, "occupiedColumns": 2, "cutRows": 10, "cutColumns": 6 },
-  "chain": { "links": 4096, "seed": 1, "edited": 5 },
-  "large": { "rows": 5000, "columns": 8, "wheelPixels": 600, "scrolls": 8 },
+  "bulk": {"rows": 64, "columns": 8, "occupiedRows": 8, "occupiedColumns": 2, "cutRows": 10, "cutColumns": 6},
+  "chain": {"links": 4096, "seed": 1, "edited": 5},
+  "large": {"rows": 5000, "columns": 8, "wheelPixels": 600, "scrolls": 8},
   "history": [["A1", "7"], ["B1", "35"], ["C1", "=A1+B1"]],
-  "array": { "source": [1, 2, 3], "formula": "=A2:A4*2", "range": "B2:B4", "results": [2, 4, 6], "dynamic": "=SEQUENCE(3,2)", "dynamicRange": "D1:E3" }
+  "array": {
+    "source": [1, 2, 3],
+    "formula": "=A2:A4*2",
+    "range": "B2:B4",
+    "results": [2, 4, 6],
+    "dynamic": {"en": "=SEQUENCE(3,2)", "de": "=SEQUENZ(3;2)"},
+    "dynamicRange": "D1:E3",
+    "stored": "_xlfn.SEQUENCE(3,2)"
+  },
+  "keyboard": {"rows": 5, "columns": 3},
+  "entry": {
+    "en": {"sum": "=SUM(1,2)", "decimal": "=SUM(1.5,2)", "broken": "=SUM(1,", "shownDecimal": "3.5", "number": "40", "range": "=SUM(A1:A2)"},
+    "de": {"sum": "=SUMME(1;2)", "decimal": "=SUMME(1,5;2)", "broken": "=SUMME(1;", "shownDecimal": "3,5", "number": "40", "range": "=SUMME(A1:A2)"},
+    "stored": {"sum": "=SUM(1,2)", "decimal": "=SUM(1.5,2)", "range": "=SUM(A1:A2)"}
+  },
+  "structure": {"values": [1, 2, 3], "en": {"sum": "=SUM(A1:A3)", "grown": "=SUM(A1:A4)", "shrunk": "=SUM(A1:A2)"}, "de": {"sum": "=SUMME(A1:A3)", "grown": "=SUMME(A1:A4)", "shrunk": "=SUMME(A1:A2)"}},
+  "styles": {
+    "value": 1234.5,
+    "share": 0.25,
+    "en": {"plain": "1234.5", "number": "1,234.50", "currency": "$1,234.50", "percent": "25%", "toolbarPercent": "25.00%"},
+    "de": {"plain": "1234,5", "number": "1.234,50", "currency": "1.234,50 €", "percent": "25%", "toolbarPercent": "25,00%"},
+    "codes": {"en": {"number": "#,##0.00", "currency": "\"$\"#,##0.00"}, "de": {"number": "#,##0.00", "currency": "#,##0.00 \"€\""}, "percent": "0%", "toolbarPercent": "0.00%"}
+  },
+  "region": {
+    "header": ["Region", "Amount"],
+    "rows": [["East", 10], ["West", 40], ["East", 20], ["North", 30]],
+    "total": 100,
+    "filtered": 70,
+    "dropped": "East",
+    "formula": {"en": "=SUBTOTAL(109,B2:B5)", "de": "=TEILERGEBNIS(109;B2:B5)"},
+    "stored": "=SUBTOTAL(109,B2:B5)"
+  },
+  "table": {
+    "header": ["Item", "Qty", "Price", "Total"],
+    "rows": [["pen", 2, 1.5], ["pad", 3, 4], ["ink", 1, 10]],
+    "row": "=[@Qty]*[@Price]",
+    "totals": [3, 12, 10],
+    "sum": 25,
+    "en": {"name": "Table1", "outside": "=SUM(Table1[Total])"},
+    "de": {"name": "Tabelle1", "outside": "=SUMME(Tabelle1[Total])"}
+  },
+  "find": {
+    "cells": ["apple", "pear", "apple pie", "plum"],
+    "query": "apple",
+    "replacement": "melon",
+    "replaced": ["melon", "pear", "melon pie", "plum"],
+    "en": {"found": "2 matching cells", "done": "2 cells replaced"},
+    "de": {"found": "2 passende Zellen", "done": "2 Zellen ersetzt"}
+  },
+  "fill": {"seed": [1, 2], "to": 10, "en": {"days": ["Monday", "Tuesday", "Wednesday"]}, "de": {"days": ["Montag", "Dienstag", "Mittwoch"]}},
+  "notes": {"en": {"text": "Check me"}, "de": {"text": "Bitte prüfen"}, "link": "https://example.com/report"},
+  "rules": {
+    "numbers": [50, 150, 80, 200],
+    "threshold": 100,
+    "fill": "rgb(255, 199, 206)",
+    "en": {"list": "Open,Done", "choices": ["Open", "Done"], "wrong": "Later"},
+    "de": {"list": "Offen;Fertig", "choices": ["Offen", "Fertig"], "wrong": "Später"}
+  },
+  "csv": {
+    "en": {
+      "file": "City,Amount\nZürich,1.5\n\"Bern, Alt\",2\n",
+      "rows": [["City", "Amount"], ["Zürich", "1.5"], ["Bern, Alt", "2"]],
+      "separator": ",",
+      "export": [["City", "Amount"], ["Zürich", "1.5"], ["Basel; Nord, West", "3"]]
+    },
+    "de": {
+      "file": "Ort;Betrag\nZürich;1,5\n\"Bern; Alt\";2\n",
+      "rows": [["Ort", "Betrag"], ["Zürich", "1,5"], ["Bern; Alt", "2"]],
+      "separator": ";",
+      "export": [["City", "Amount"], ["Zürich", "1,5"], ["Basel; Nord, West", "3"]]
+    }
+  },
+  "screen": {"rows": 5000, "columns": 30, "screenRows": 60, "screenColumns": 30, "columnWidth": 8, "viewport": [3200, 1900]},
+  "shortcuts": {
+    "bold": "mod+b",
+    "italic": "mod+i",
+    "general": "ctrl+shift+0",
+    "number": "ctrl+shift+1",
+    "currency": "ctrl+shift+4",
+    "percentage": "ctrl+shift+5",
+    "filter": "mod+shift+l",
+    "find": "mod+f",
+    "replace": "ctrl+h",
+    "fillDown": "mod+d",
+    "note": "shift+f2",
+    "link": "mod+k",
+    "insertRows": "mod+alt+=",
+    "deleteRows": "mod+alt+-"
+  },
+  "codes": {"formula": "stdio.xlsx.formula.", "rejected": "stdio.xlsx.validation.rejected", "locked": "stdio.xlsx.cell-locked", "lines": "stdio.xlsx.lines-locked", "format": "stdio.xlsx.format.protected"},
+  "commands": ["sort-descending", "filter-clear-all", "table-open", "rules-conditional", "rules-validation", "import-delimited", "export-delimited", "insert-columns", "delete-columns"],
+  "nodes": [
+    "xlsx-data-value-",
+    "xlsx-data-apply",
+    "xlsx-data-create",
+    "xlsx-find-query",
+    "xlsx-find-replacement",
+    "xlsx-find-all",
+    "xlsx-find-replace-all",
+    "xlsx-find-status-",
+    "xlsx-find-close",
+    "xlsx-rules-value1",
+    "xlsx-rules-formula1",
+    "xlsx-rules-apply",
+    "xlsx-rules-close"
+  ],
+  "attributes": [
+    "data-cell-grid",
+    "data-table-row-index",
+    "data-table-column-index",
+    "data-table-name-box",
+    "data-table-formula-bar",
+    "data-table-pending-editor",
+    "data-table-fill-handle",
+    "data-table-filter",
+    "data-table-choices",
+    "data-table-note",
+    "data-annotated",
+    "data-active-cell",
+    "data-table-viewport-cap",
+    "data-tree-window-spacer",
+    "table-window-scroll",
+    "table-selection"
+  ],
+  "labels": {
+    "en": {
+      "selected": "{range} selected, {rows} × {columns} cells",
+      "sheetView": "Sheet view",
+      "columnWidth": "Column width",
+      "apply": "Apply",
+      "hideColumns": "Hide columns",
+      "unhideColumns": "Unhide columns",
+      "hideRows": "Hide rows",
+      "unhideRows": "Unhide rows",
+      "freezeRow": "Freeze top row",
+      "unfreeze": "Unfreeze panes",
+      "merge": "Merge cells",
+      "unmerge": "Unmerge cells",
+      "mergeConfirm": "Merge and delete",
+      "note": "Note",
+      "bold": "Bold",
+      "borders": "All borders",
+      "yellow": "Yellow",
+      "numberFormat": "Percentage",
+      "arrayLine": "Array formula for",
+      "unknownReference": "Unknown address or name"
+    },
+    "de": {
+      "selected": "{range} ausgewählt, {rows} × {columns} Zellen",
+      "sheetView": "Blattansicht",
+      "columnWidth": "Spaltenbreite",
+      "apply": "Anwenden",
+      "hideColumns": "Spalten ausblenden",
+      "unhideColumns": "Spalten einblenden",
+      "hideRows": "Zeilen ausblenden",
+      "unhideRows": "Zeilen einblenden",
+      "freezeRow": "Oberste Zeile fixieren",
+      "unfreeze": "Fixierung aufheben",
+      "merge": "Zellen verbinden",
+      "unmerge": "Zellverbund aufheben",
+      "mergeConfirm": "Verbinden und löschen",
+      "note": "Notiz",
+      "bold": "Fett",
+      "borders": "Alle Rahmenlinien",
+      "yellow": "Gelb",
+      "numberFormat": "Prozent",
+      "arrayLine": "Matrixformel für",
+      "unknownReference": "Unbekannte Adresse oder unbekannter Name"
+    }
+  },
+  "today": {"en": {"today": "=TODAY()", "later": "=TODAY()+7"}, "de": {"today": "=HEUTE()", "later": "=HEUTE()+7"}, "stored": {"today": "=TODAY()", "later": "=TODAY()+7"}, "days": 7, "code": "mm-dd-yy"}
 }

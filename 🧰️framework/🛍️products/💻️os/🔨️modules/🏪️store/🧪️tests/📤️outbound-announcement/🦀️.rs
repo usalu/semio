@@ -58,7 +58,7 @@ struct Expect {
 }
 
 /// 📨️ Every envelope the store sent since the last drain, split into edit operations and history transitions.
-fn drain_announced(remote: &ChannelBackboneRemote) -> (Vec<semio_os_spr::MutationEnvelope>, Vec<semio_os_spr::MutationEnvelope>) {
+pub(super) fn drain_announced(remote: &ChannelBackboneRemote) -> (Vec<semio_os_spr::MutationEnvelope>, Vec<semio_os_spr::MutationEnvelope>) {
     let (mut operations, mut transitions) = (Vec::new(), Vec::new());
     for message in drain_channel_for_test(remote).expect("drain outbound") {
         if let BackboneMessage::Mutations { envelopes } = message {

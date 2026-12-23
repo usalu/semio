@@ -303,6 +303,19 @@ function noteCrossingCensusV1(events: readonly ShardEventEnvelope[], result: Wir
 Object.defineProperty(globalThis, "__semioCrossingCensus", { configurable: true, get: () => Object.fromEntries(crossingCensusV1), set: () => {} });
 Object.defineProperty(globalThis, "__semioTypedOpAckCensus", { configurable: true, get: () => Object.fromEntries(typedOpAckCensusV1), set: () => {} });
 
+const turnIngressWatchers = new Map<string, Set<(ingress: WireTurnResult["commandIngress"]) => void>>();
+
+/** 👀️ Reports the command ingress of every turn of one actor, whoever asked for it, until the returned call. */
+export function watchPluginTurnIngressV1(actorId: string, observe: (ingress: WireTurnResult["commandIngress"]) => void): () => void {
+  const watchers = turnIngressWatchers.get(actorId) ?? new Set();
+  turnIngressWatchers.set(actorId, watchers.add(observe));
+  return () => {
+    watchers.delete(observe);
+    if (watchers.size === 0) turnIngressWatchers.delete(actorId);
+  };
+}
+const reportTurnIngress = (actorId: string, turn: WireTurnResult): void => turnIngressWatchers.get(actorId)?.forEach((observe) => observe(turn.commandIngress));
+
 export let sharedPluginTurnScheduler: TurnScheduler<PendingPluginTurn, ShardBudget> | null = null;
 /** 🧵️ Reads `getShardClient()` INSIDE `runTurn` (not once at construction) purely so a test can swap
  * the module-private `sharedShardClient` for a fake between calls without this scheduler ever pinning
@@ -318,7 +331,7 @@ export function getPluginTurnScheduler(): TurnScheduler<PendingPluginTurn, Shard
         if (payload.kind === "lifecycle") {
           const settled = await runPluginLifecycleTurn(payload.owner, payload.work, budget);
           const kind = payload.work.kind === "issued-ui-acks" ? "patch-ack" : `lifecycle.${payload.work.kind}`;
-          for (const turn of settled.turns) noteCrossingCensusV1([{ kind, payload: null }], turn);
+          for (const turn of settled.turns) { noteCrossingCensusV1([{ kind, payload: null }], turn); reportTurnIngress(actorId, turn); }
           payload.resolve(settled);
           return;
         }
@@ -327,6 +340,7 @@ export function getPluginTurnScheduler(): TurnScheduler<PendingPluginTurn, Shard
         payload.activation?.assertActive();
         const result = deliverActorTimerTurn(actorId, deliverWorkspaceClipboardTurn(actorId, coerceTurnResult(raw)));
         noteCrossingCensusV1(payload.commandPage ? [...payload.events, { kind: "command-page", payload: null }] : payload.events, result);
+        reportTurnIngress(actorId, result);
         for (const waiter of payload.waiters) waiter.resolve(result);
       } catch (error) {
         if (payload.kind === "lifecycle") payload.reject(error);

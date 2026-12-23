@@ -20,7 +20,7 @@ pub struct RemoveProperty {
 
 pub fn handle(payload: &RemoveProperty, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
-    let listed = ctx.named(&payload.ids);
+    let listed = ctx.named(&payload.ids)?;
     let holders: Vec<&String> = elements_of(snapshot, &listed, &ctx.selected).into_iter().filter(|id| snapshot.properties.get(id.as_str()).and_then(|sets| sets.get(&payload.pset)).is_some_and(|properties| properties.contains_key(&payload.property))).collect();
     if holders.is_empty() {
         return Err(fault("bim.property.missing", format!("no target has the property '{}.{}'", payload.pset, payload.property)));

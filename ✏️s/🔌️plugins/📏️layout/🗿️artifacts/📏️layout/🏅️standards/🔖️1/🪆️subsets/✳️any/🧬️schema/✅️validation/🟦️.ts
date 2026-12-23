@@ -1,5 +1,6 @@
 import {VectorSceneCursor} from "../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔌️ports/🧵️lower/🟦️.ts";
 import {parseLayoutDrawingMember} from '../🟦️.ts';
+import { canonicalCardContent, parseCardContent } from '../../../../../../🔨️modules/🃏️card/🟦️.ts';
 import { binary64Value, binary32Value, type Binary64, type Binary32 } from '@semio-tech/framework/value/ieee754';
 import type { LayoutArtifact, Frame, Layer, LayoutBounds, LayoutRect, Page, ParentPage, TextStory, TextStyleRun } from '../🟦️.ts';
 
@@ -17,6 +18,14 @@ const colorValid = (color: readonly Binary32[] | null): boolean => color === nul
 const equalIds = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((id, index) => id === b[index]);
 const localFrames = (document: LayoutArtifact): Frame[] => document.pages.flatMap(page => page.frames);
 
+const canonicalContent = (text: string): boolean => { try { return canonicalCardContent(parseCardContent(text)) === text; } catch { return false; } };
+function card(cardKind: string, text: string): void {
+  check(/^[a-z0-9-]+$/.test(cardKind), 'Card kinds must be lowercase letters, digits and hyphens.');
+  check(canonicalContent(text), 'Card content must be canonical.');
+}
+/** 🃏️ Admits a card's kind slug and canonical content text. */
+export function validateCard(cardKind: string, text: string): string | null { return admission(() => card(cardKind, text)); }
+
 function content(document: LayoutArtifact, layers: readonly Layer[], frames: readonly Frame[]): void {
   unique(layers.map(layer => layer.id)); unique(frames.map(frame => frame.id));
   const layerIds = new Set(layers.map(layer => layer.id)), stories = new Set(document.stories.map(story => story.id)), links = new Set(document.links.map(link => link.id));
@@ -29,6 +38,10 @@ function content(document: LayoutArtifact, layers: readonly Layer[], frames: rea
       check(frame.columns > 0 && rectValid(frame.inset), 'Text columns must be positive and inset sizes finite and non-negative.');
     }
     if (frame.kind === 'image') check(links.has(frame.linkId), 'Image frames must name an existing link.');
+    if (frame.kind === 'card') {
+      card(frame.cardKind, frame.content);
+      check(frame.linkId === null || links.has(frame.linkId), 'Card frames must name an existing link.');
+    }
   }
 }
 

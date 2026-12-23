@@ -78,9 +78,8 @@ pub(crate) fn publish_oracle_mesh(data: TerrainMeshOracleData) -> Mesh3dLease {
     publish_oracle_mesh_at_revision(data, 0)
 }
 
-/// 🧊️ An oracle mesh stamped with a chosen interaction revision — what
-/// `publish_world3d_asset_mesh_lease` witnesses before it stores a decoded GLB under its url's id.
-pub(crate) fn publish_oracle_mesh_at_revision(data: TerrainMeshOracleData, revision: u64) -> Mesh3dLease {
+/// 🧊️ An oracle mesh stamped with the revision its asset request was admitted under.
+fn publish_oracle_mesh_at_revision(data: TerrainMeshOracleData, revision: u64) -> Mesh3dLease {
     assert!(data.positions.len().is_multiple_of(3));
     assert_eq!(data.normals.len(), data.positions.len());
     assert!(data.edge_positions.len().is_multiple_of(6));
@@ -429,6 +428,8 @@ fn interrupted_asset_response_retires_pages_and_reuses_its_live_request() {
     owner.push_page(WorldAssetResponsePage::try_from_owned(vec![3; 12]).unwrap()).unwrap();
     lane.seal_response(&mut owner).unwrap();
     assert_eq!(owner.retire_partial_response_step(), Err(WorldAssetFault::Stale));
+    lane.return_owner(owner).unwrap();
+    let mut owner = lane.take_completed(token, 4, 9).unwrap();
     assert_eq!(owner.take_decode_page().unwrap().unwrap().bytes(), &[3; 12]);
     owner.begin_close();
     while !owner.close_step() {}

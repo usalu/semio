@@ -35,6 +35,7 @@ semio-framework-async = { workspace = true, features = ["entrypoint"] }
 semio-framework-job = { workspace = true }
 semio-framework-diagnostic = { path = "../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
 semio-framework-hash = { path = "../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+semio-framework-pixels-tiles = { path = "../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust" }
 semio-os-directory = { path = "../../../../📇️directory/📦️packages/🦀️rust" }
 semio-os-directory-client = { path = "../../../../📇️directory/🔌️client/📦️packages/🦀️rust" }
 semio-os-identity = { path = "../../../../🪪️identity/📦️packages/🦀️rust" }

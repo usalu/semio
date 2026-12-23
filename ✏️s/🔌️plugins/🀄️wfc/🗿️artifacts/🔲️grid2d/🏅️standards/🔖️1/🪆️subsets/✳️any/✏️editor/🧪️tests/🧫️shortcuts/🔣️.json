@@ -1,0 +1,31 @@
+{
+  "bindings": {
+    "shift+enter": "collapse-selected",
+    "shift+k": "keep-preview",
+    "shift+u,delete,backspace": "release-cells",
+    "shift+m": "toggle-mask-cells",
+    "mod+a": "select-all-cells",
+    "1": "pin-candidate-1",
+    "2": "pin-candidate-2",
+    "3": "pin-candidate-3",
+    "4": "pin-candidate-4",
+    "5": "pin-candidate-5",
+    "6": "pin-candidate-6",
+    "7": "pin-candidate-7",
+    "8": "pin-candidate-8",
+    "9": "pin-candidate-9",
+    "arrowleft": "select-left",
+    "shift+arrowleft": "extend-left",
+    "arrowright": "select-right",
+    "shift+arrowright": "extend-right",
+    "arrowup": "select-up",
+    "shift+arrowup": "extend-up",
+    "arrowdown": "select-down",
+    "shift+arrowdown": "extend-down"
+  },
+  "unbound": [
+    "enter",
+    "p",
+    "m"
+  ]
+}

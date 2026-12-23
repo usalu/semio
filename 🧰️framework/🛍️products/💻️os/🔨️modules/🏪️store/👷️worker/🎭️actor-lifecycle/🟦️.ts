@@ -1,50 +1,13 @@
 import { sameLeaseFieldsV1, sameExecutionTargetV1, parseDocumentPlanSocketGrantIntentV1, parseDocumentOpenIntentV1, parseDocumentOpenPlanV1 } from "../../../📇️directory/🧬️schema/🔏️document-open/🟦️.ts";
-import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
 import type { DocumentOpenPlanV1, DocumentOpenIntentV1, DocumentExecutionTargetLeaseFieldsV1 } from "@semio-tech/framework/directory/schema";
-import type { ArtifactActorConfig, PersistenceBinding, DocumentLinkStatusCode, DocumentSocketGrantReceiptV1, ArtifactSyncStatus, RemoteState } from "../../../../🟦️";
+import type { ArtifactActorConfig, PersistenceBinding, DocumentLinkStatusCode, DocumentSocketGrantReceiptV1 } from "../../../../🟦️";
 import { documentLinkTransition, documentLinkExpiresAtMs, documentLinkStatus, parseDocumentSocketGrantReceiptV1, DOCUMENT_LINK_ACCESS_REFUSED_STATUSES } from "../../../../🟦️";
-import { type ArtifactState, artifacts, emitEvent } from "../🧾️document-state/🟦️.ts";
+import { type ArtifactState, artifacts } from "../🧾️document-state/🟦️.ts";
 import { type DocumentExecutionTargetLease, installDocumentExecutionTargetLease } from "../🪪️execution-lease/🟦️.ts";
 import { documentRuntimeKeyForConfig, hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 import { type BrowserDocumentSocketAuthorityV1, clearHubSessionCapability, documentSocketGrantTestIssue, hubSessionFetch, readDocumentOpenJson } from "../🔐️hub-session/🟦️.ts";
 import { type ExecutionTargetReadControl, assertExecutionTargetRead, dropDocumentExecutionTargetLease, emitExecutionTargetStatus, receiptFreeFields, retireMountedDocumentChild } from "../📥️execution-target-read/🟦️.ts";
 import { SOCKET_GRANT_REQUEST_TIMEOUT_MS, documentExecutionTargetLeaseMintToken } from "../⚙️constants/🟦️.ts";
-
-/** 🔐️ Resolves authority only from the current document owner, never caller-supplied actor metadata. */
-export function documentBrowserActorLease(state: ArtifactState): DocumentExecutionTargetLease {
-  const lease = state.executionTargetLease,
-    binding = hubBinding(state.config);
-  if (state.closed || state.docAbort.signal.aborted || artifacts.get(state.runtimeKey) !== state || !binding || !lease?.live) throw new Error("document browser actor: unavailable");
-  const fields = lease.fields();
-  if (
-    state.runtimeKey !== documentRuntimeKeyForConfig(state.config) ||
-    fields.scope.spaceId !== binding.spaceId ||
-    fields.scope.documentId !== state.config.documentId ||
-    fields.artifact.schema !== state.config.schema ||
-    lease.hubOrigin !== binding.baseUrl.replace(/\/+$/u, "")
-  )
-    throw new Error("document browser actor: scope mismatch");
-  if ((binding.requestedSurfaceId !== undefined && binding.requestedSurfaceId !== fields.surface.surfaceId) || (binding.installedTarget !== undefined && !sameLeaseFieldsV1(binding.installedTarget, fields)))
-    throw new Error("document browser actor: selection mismatch");
-  return lease;
-}
-
-/** 🎭️ Whether this document's live lease runs it in a verified browser actor — its remote backbone then belongs to that
- * actor, never to the Shell's local instance, even before the child exists. */
-export function documentAwaitsBrowserActor(state: ArtifactState): boolean {
-  const lease = state.executionTargetLease;
-  return lease !== null && lease.live && lease.fields().browserActor.kind === "closed-browser-actor";
-}
-
-/** 📥️ Keeps one remote backbone message for the actor child that is not reserved yet (the `Welcome` tail precedes the
- * admitting `Session`): before, it went to the Shell's local instance, so a document opened after edits showed only its
- * checkpoint — every edit since the last check-in was missing on screen although the hub held it (ticket 26/09/23 C10). */
-export function retainBackboneBeforeBrowserActor(state: ArtifactState, message: Uint8Array): void {
-  const pending = state.browserActorBackboneBeforeReservation;
-  const bytes = pending.reduce((total, entry) => total + entry.byteLength, 0);
-  if (pending.length >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || message.byteLength > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - bytes) throw new Error("document browser actor: pre-reservation backbone capacity");
-  pending.push(message);
-}
 
 /** ⚖️ Compares one server plan against the complete locally installed execution-target fields through
  * the single shared {@link sameLeaseFieldsV1} relation. A non-`react` renderer target is admitted
@@ -333,21 +296,4 @@ export async function requestDocumentSocketAuthority(state: ArtifactState, bindi
       lease.drop();
     }
   }
-}
-
-/** 🚦️ The one place `persisted` is derived. A folder document is saved only while nothing admitted awaits the folder, no write failed and the folder holds an archive (written or read); every other document keeps the value its owner reports. Callers never set `persisted` for a folder document. */
-export function setStatus(state: ArtifactState, patch: Partial<ArtifactSyncStatus>): void {
-  const merged = { ...state.status, ...patch };
-  const folder = folderBinding(state.config) !== null;
-  state.status = folder ? { ...merged, persisted: state.pendingMutations.length === 0 && merged.writeFailure === undefined && state.folderArchive !== null } : merged;
-  emitEvent(state, { kind: "status", ...state.status });
-}
-
-export function setRemote(state: ArtifactState, remote: RemoteState): void {
-  setStatus(state, { remote });
-}
-
-export function folderBinding(config: ArtifactActorConfig): Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }> | null {
-  const binding = config.bindings.find((entry): entry is Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }> => entry.kind === "folder");
-  return binding ?? null;
 }

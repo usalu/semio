@@ -101,13 +101,14 @@ export function parseWorldInstanceDelta(deltaJson: string | null | undefined): W
 export function advanceWorldInstanceResidency(previous: WorldInstanceResidencyV1 | null, instancesJson: string, deltaJson: string | null | undefined): WorldInstanceResidencyV1 {
   const delta = parseWorldInstanceDelta(deltaJson);
   const retained = previous?.records ?? null;
+  const retainedIds = delta !== null && retained !== null && delta.changed.length > 0 ? new Set(retained.map((record) => record.id)) : null;
   const applicable =
     delta !== null &&
     retained !== null &&
     previous?.revision === delta.base &&
     delta.removed.length === 0 &&
     delta.count === retained.length &&
-    delta.changed.every((record) => retained.some((existing) => existing.id === record.id));
+    delta.changed.every((record) => retainedIds!.has(record.id));
   if (!applicable) return { revision: delta?.revision ?? -1, records: internWorldInstanceRecords(retained, parseInstances(instancesJson)) };
   if (delta.changed.length === 0) return { revision: delta.revision, records: retained };
   const replacements = new Map(delta.changed.map((record) => [record.id, record]));
@@ -338,13 +339,14 @@ export function leftoverBrushRetainGuestHoverV1(activeUtility: string | null | u
  * no membership information and keeps every id, the same rule the guest's own topology pruning uses
  * for a domain it has no entry for. A just-picked id is always among them, because the pick landed
  * on that instance's geometry — so the cover the overlay exists for is never the one dropped. */
-export function leftoverWorldOverlayIdsInDocumentV1(ids: readonly string[], instances: readonly WorldInstanceRecord[]): readonly string[] {
+export function leftoverWorldOverlayIdsInDocumentV1(ids: readonly string[], instances: readonly WorldInstanceRecord[], meshes: readonly WorldMeshRecord[] = []): readonly string[] {
   if (!instances.length || !ids.length) return ids;
   const offered = new Set<string>();
   for (const instance of instances) {
     if (instance.id) offered.add(instance.id);
     if (instance.interactionId) offered.add(instance.interactionId);
     if (instance.meshId) offered.add(instance.meshId);
+    for (const granularity of ["vertex", "edge", "face"]) for (const target of world3dAuthoredReferences(instance, meshes, granularity) ?? []) offered.add(target);
   }
   return ids.filter((id) => offered.has(id) || [...offered].some((prefix) => id.startsWith(`${prefix}.`)));
 }
@@ -368,9 +370,9 @@ export function leftoverWorldOverlayCoveringSelectionV1(overlay: LeftoverWorldSe
   return answered ? { ...overlay, ids: [], selectionCleared: false, gumballActive: false, gumballAnchorId: null } : overlay;
 }
 
-export function mergeWorldSelectionWithLeftoverV1(base: WorldSelectionRecord, leftover: LeftoverWorldSelectionOverlayV1 | null, instances: readonly WorldInstanceRecord[] = []): WorldSelectionRecord {
+export function mergeWorldSelectionWithLeftoverV1(base: WorldSelectionRecord, leftover: LeftoverWorldSelectionOverlayV1 | null, instances: readonly WorldInstanceRecord[] = [], meshes: readonly WorldMeshRecord[] = []): WorldSelectionRecord {
   if (!leftoverWorldOverlayAppliesV1(leftover) || !leftover) return base;
-  const covered = leftoverWorldOverlayIdsInDocumentV1(leftover.ids, instances);
+  const covered = leftoverWorldOverlayIdsInDocumentV1(leftover.ids, instances, meshes);
   if (covered.length !== leftover.ids.length) leftover = { ...leftover, ids: covered, gumballAnchorId: leftover.gumballAnchorId && covered.includes(leftover.gumballAnchorId) ? leftover.gumballAnchorId : covered[0] ?? null };
   if (!leftoverWorldOverlayAppliesV1(leftover)) return base;
   const pose = leftoverWorldGumballPoseV1(leftover, instances);
@@ -797,12 +799,41 @@ export function world3dComponentInteractionTarget(instances: readonly WorldInsta
   if (record?.componentPickable === false) return undefined;
   const id = `${record?.interactionId ?? objectId}.${granularity}.${componentId}`;
   const source = record?.componentSource;
-  if (!source) return { granularity, id };
+  if (!source) {
+    const authored = world3dAuthoredReferences(record, meshes, granularity);
+    if (!authored) return { granularity, id };
+    const target = authored[componentId];
+    return target && authored.indexOf(target) === authored.lastIndexOf(target) ? { granularity, id: target } : undefined;
+  }
   if (!Number.isInteger(componentId) || componentId < 0 || !["vertex", "edge", "face"].includes(granularity) || !/^[0-9a-f]{64}$/.test(source.handle) || !/^[0-9a-f]{64}$/.test(source.revision)) return undefined;
   const references = meshes.find(mesh => mesh.id === record?.meshId)?.data?.componentReferences?.[granularity];
   const label = references?.[componentId];
   if (!label || !/^[1-9][0-9]{0,19}$/.test(label) || BigInt(label) > 18446744073709551615n || references!.filter(value => value === label).length !== 1) return undefined;
   return { granularity, id: `${id}~${source.handle}~${label}~${source.revision}` };
+}
+
+/** 🏷️ The component labels an instance's mesh authors at one granularity; they are the targets themselves. Absent for positional and analytic components. */
+export function world3dAuthoredReferences(instance: WorldInstanceRecord | undefined, meshes: readonly WorldMeshRecord[], granularity: string): readonly string[] | undefined {
+  if (!instance || instance.componentSource || !["vertex", "edge", "face"].includes(granularity)) return undefined;
+  return meshes.find(mesh => mesh.id === (instance.meshId ?? instance.id))?.data?.componentReferences?.[granularity];
+}
+
+/** 🧩️ One component of one instance, named by its authored target. */
+export type World3dAuthoredComponent = { readonly objectId: string; readonly id: number; readonly target: string };
+
+/** 🗺️ Every authored target that names exactly one pickable component of the scene. */
+export function world3dAuthoredComponents(instances: readonly WorldInstanceRecord[], meshes: readonly WorldMeshRecord[], granularity: string): ReadonlyMap<string, World3dAuthoredComponent> {
+  const components = new Map<string, World3dAuthoredComponent>();
+  const ambiguous = new Set<string>();
+  for (const instance of instances) {
+    if (instance.componentPickable === false) continue;
+    world3dAuthoredReferences(instance, meshes, granularity)?.forEach((target, id) => {
+      if (components.has(target)) ambiguous.add(target);
+      else components.set(target, { objectId: instance.id, id, target });
+    });
+  }
+  for (const target of ambiguous) components.delete(target);
+  return components;
 }
 
 /** 🧩️ Projects selected interaction targets into the component indices used for drawing and dragging. */
@@ -812,8 +843,11 @@ export function world3dSelectionForDeclaredGranularity(
   instances: readonly WorldInstanceRecord[],
   meshes: readonly WorldMeshRecord[],
 ): WorldSelectionRecord {
-  if (selection.targets || (granularity !== "face" && granularity !== "edge" && granularity !== "vertex")) return selection;
+  if (granularity !== "face" && granularity !== "edge" && granularity !== "vertex") return selection;
+  const authored = world3dAuthoredComponents(instances, meshes, granularity);
   const component = (id: string) => {
+    const named = authored.get(id);
+    if (named) return { objectId: named.objectId, mode: granularity, id: named.id };
     const plain = id.split("~", 1)[0] ?? id;
     const end = plain.lastIndexOf(".");
     const stem = plain.slice(0, end);
@@ -827,13 +861,15 @@ export function world3dSelectionForDeclaredGranularity(
       return { objectId: instance.id, mode: granularity, id: index };
     }
   };
+  const authoredSelected = (selection.ids ?? []).some(id => authored.has(id));
+  const hovered = selection.hoveredId ? component(selection.hoveredId) : undefined;
+  if (selection.targets && !authoredSelected) return hovered && authored.has(selection.hoveredId ?? "") ? { ...selection, hoveredComponent: hovered } : selection;
   const selected = (selection.ids ?? []).flatMap(id => component(id) ?? []);
   const objectId = selected[0]?.objectId;
-  const hovered = selection.hoveredId ? component(selection.hoveredId) : undefined;
   return {
     ...selection,
     selectionMode: granularity,
-    targets: { [granularity]: true, exclusive: true },
+    targets: selection.targets ?? { [granularity]: true, exclusive: true },
     activeObjectId: objectId ?? null,
     componentIds: selected.filter(item => item.objectId === objectId).map(item => item.id),
     hoveredComponent: hovered ?? (selection.hoveredIds ?? []).map(component).find(value => value !== undefined),

@@ -5,11 +5,11 @@ export const SHAPE_COORDINATE_FIELDS=["rectX","rectY","rectWidth","rectHeight","
 export type ShapeCoordinateField=typeof SHAPE_COORDINATE_FIELDS[number];
 type Shape=Extract<DrawingLayerNode,{kind:"shape"}>;
 function coordinate(shape:Shape,field:ShapeCoordinateField,index?:number):{kind:"rect"|"ellipse"|"circle"|"line"|"polygon";key:string} {
-  if(!SHAPE_COORDINATE_FIELDS.includes(field))throw new Error("Unknown shape coordinate");
+  if(!SHAPE_COORDINATE_FIELDS.includes(field))throw new Error("drawing.fill.unknown-shape-coordinate");
   const kind=field.startsWith("rect")?"rect":field.startsWith("ellipse")?"ellipse":field.startsWith("circle")?"circle":field.startsWith("line")?"line":"polygon";
-  if(shape.shapeKind!==kind||!shape[kind])throw new Error("The coordinate does not belong to this shape");
+  if(shape.shapeKind!==kind||!shape[kind])throw new Error("drawing.fill.the-coordinate-does-not-belong-to-this-shape");
   if(kind==="polygon"){if(!Number.isSafeInteger(index)||index!<0||!shape.polygon!.points[index!])throw new Error("Missing polygon vertex");}
-  else if(index!==undefined)throw new Error("Only polygon coordinates require a vertex index");
+  else if(index!==undefined)throw new Error("drawing.fill.only-polygon-coordinates-require-a-vertex-index");
   const suffix=field.slice(kind.length);return {kind,key:suffix[0]!.toLowerCase()+suffix.slice(1)};
 }
 /** 📏️ Reads one canonical IEEE scalar while preserving its owned identity. */
@@ -20,7 +20,7 @@ export function shapeCoordinate(shape:Shape,field:ShapeCoordinateField,index?:nu
 /** 🩹️ Replaces exactly one admitted scalar and preserves unrelated canonical records. */
 export function setShapeCoordinate(shape:Shape,field:ShapeCoordinateField,index:number|undefined,value:number):Shape {
   const {kind,key}=coordinate(shape,field,index);
-  if(!Number.isFinite(value)||(["rectWidth","rectHeight","ellipseRx","ellipseRy","circleR"].includes(field)&&value<0))throw new Error("Enter a finite coordinate and nonnegative dimensions");
+  if(!Number.isFinite(value)||(["rectWidth","rectHeight","ellipseRx","ellipseRy","circleR"].includes(field)&&value<0))throw new Error("drawing.input.size");
   if(kind==="polygon") {const points=shape.polygon!.points.slice(),point=[...points[index!]!] as [Binary64,Binary64];point[field==="polygonX"?0:1]=binary64(value);points[index!]=point;return {...shape,polygon:{points}};}
   return {...shape,[kind]:{...shape[kind],[key]:binary64(value)}};
 }

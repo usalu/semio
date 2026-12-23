@@ -85,23 +85,24 @@ impl Fem3dSnapshot {
         Fem3dSnapshotValue {
             nodes: self.nodes.iter().map(|n| FemNodeValue { id: n.id.to_string(), x: n.x, y: n.y, z: n.z }).collect(),
             elements: self.elements.clone(),
-            materials: self.materials.iter().map(|m| FemMaterialValue { id: m.id.to_string(), name: m.name.to_string(), e: m.e, g: m.g, nu: m.nu, rho: m.rho }).collect(),
+            materials: self.materials.iter().map(|m| FemMaterialValue { id: m.id.to_string(), name: m.name.to_string(), e: m.e, g: m.g, nu: m.nu, rho: m.rho, alpha: m.alpha }).collect(),
             sections: self.sections.clone(),
             solids: self.solids.clone(),
             supports: self.supports.clone(),
             load_cases: self.load_cases.clone(),
             combinations: self.combinations.clone(),
             analysis: self.analysis.clone(),
+            mesh: self.mesh.clone(),
         }
     }
     /// ❄️ Constructs a persistent snapshot from validated, explicitly owned authoring rows.
     pub fn from_reference(value: Fem3dSnapshotValue) -> Result<Self, ValueError> {
         use super::cold as cold;
         validate_cold_authoring(&value)?;
-        let Fem3dSnapshotValue { nodes, materials, elements, solids, sections, supports, load_cases, combinations, analysis } = value;
+        let Fem3dSnapshotValue { nodes, materials, elements, solids, sections, supports, load_cases, combinations, analysis, mesh } = value;
         let nodes = cold::nodes(nodes)?;
         let materials = match cold::materials(materials) { Ok(materials)=>materials, Err(error)=>{if cold::discard_nodes(nodes).is_err(){unreachable!("unpublished cold node pages have no aliases")}return Err(error)} };
-        Ok(Self { nodes, materials, elements, solids, sections, supports, load_cases, combinations, analysis })
+        Ok(Self { nodes, materials, elements, solids, sections, supports, load_cases, combinations, analysis, mesh })
     }
 }
 
@@ -121,7 +122,7 @@ fn validate_cold_authoring(value: &Fem3dSnapshotValue) -> Result<(), ValueError>
     let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "FEM reference graph or row is invalid");
     value.validate_interaction_identities()?;
     for n in value.nodes.iter() { if !(n.x.is_finite() && n.y.is_finite() && n.z.is_finite()) { return Err(invalid()); } }
-    for m in value.materials.iter() { if !(m.e.is_finite() && m.e > 0.0 && m.nu.is_finite() && m.nu > -1.0 && m.nu < 0.5 && m.rho.is_finite() && m.rho > 0.0 && m.g.is_finite() && m.g > 0.0) { return Err(invalid()); } }
+    for m in value.materials.iter() { if !(m.e.is_finite() && m.e > 0.0 && m.nu.is_finite() && m.nu > -1.0 && m.nu < 0.5 && m.rho.is_finite() && m.rho > 0.0 && m.g.is_finite() && m.g > 0.0 && (0.0..=semio_s_fem_material::MAXIMUM_ALPHA).contains(&m.alpha)) { return Err(invalid()); } }
     let nodes: HashSet<&str> = value.nodes.iter().map(|v|v.id.as_str()).collect();
     let materials: HashSet<&str> = value.materials.iter().map(|v|v.id.as_str()).collect();
     let sections: HashSet<&str> = value.sections.iter().map(|v|v.id.as_str()).collect();
@@ -132,14 +133,17 @@ fn validate_cold_authoring(value: &Fem3dSnapshotValue) -> Result<(), ValueError>
         let (start,end,material,section) = match element { FemElement::Bar { start,end,material_id,section_id,.. } | FemElement::Frame { start,end,material_id,section_id,.. } => (start,end,material_id,section_id) };
         if !(nodes.contains(start.as_str()) && nodes.contains(end.as_str()) && materials.contains(material.as_str()) && sections.contains(section.as_str())) { return Err(invalid()); }
     }
-    for support in &value.supports { if !nodes.contains(support.node_id.as_str()) { return Err(invalid()); } }
+    for support in &value.supports {
+        let target = if support.face.is_none() { nodes.contains(support.node_id.as_str()) } else { solids.contains(support.face.solid_id.as_str()) };
+        if !(target && support.violation().is_none()) { return Err(invalid()); }
+    }
     for case in &value.load_cases { for load in &case.loads {
-        let valid = match load {
-            FemLoad::Nodal {node_id,value,..} => nodes.contains(node_id.as_str()) && value.is_finite(),
-            FemLoad::MemberUdl {element_id,wx, wy, wz,..} => elements.contains(element_id.as_str()) && wx.is_finite() && wy.is_finite() && wz.is_finite(),
-            FemLoad::Area {solid_id,pressure,..} => solids.contains(solid_id.as_str()) && pressure.is_finite(),
+        let target = match load {
+            FemLoad::Nodal {node_id,..} | FemLoad::Prescribed {node_id,..} => nodes.contains(node_id.as_str()),
+            FemLoad::MemberUdl {element_id,..} | FemLoad::MemberThermal {element_id,..} => elements.contains(element_id.as_str()),
+            FemLoad::Area {solid_id,..} | FemLoad::Face {solid_id,..} | FemLoad::Point {solid_id,..} | FemLoad::Thermal {solid_id,..} => solids.contains(solid_id.as_str()),
         };
-        if !valid { return Err(invalid()); }
+        if !(target && load.violation().is_none()) { return Err(invalid()); }
     }}
     Ok(())
 }
@@ -158,20 +162,21 @@ fn validate_authoring(value:&Fem3dSnapshotValue,owner:&mut store::NativeSnapshot
             index.probe_rank(value,FemIdentityKind::Section,section,original,progress,unwind,meter)?;
         }
         for support in &value.supports {
-            let node = semio_s_fem_receiving::inspect(original, progress, unwind, meter, || Ok(support.node_id.as_str()))?;
-            index.probe_rank(value, FemIdentityKind::Node, node, original, progress, unwind, meter)?;
+            let (kind, target) = semio_s_fem_receiving::inspect(original, progress, unwind, meter, || Ok(if support.face.is_none() { (FemIdentityKind::Node, support.node_id.as_str()) } else { (FemIdentityKind::Solid, support.face.solid_id.as_str()) }))?;
+            index.probe_rank(value, kind, target, original, progress, unwind, meter)?;
+            semio_s_fem_receiving::inspect(original, progress, unwind, meter, || if support.violation().is_none() { Ok(()) } else { Err(ValueError::literal(ValueRefusalKind::InvalidValue, "FEM support is inadmissible")) })?;
         }
         for case in &value.load_cases{
             let loads=semio_s_fem_receiving::inspect(original,progress,unwind,meter,||Ok(case.loads.as_slice()))?;
             for load in loads{
                 use crate::standards::v1::subsets::any::schema::structure::FemLoad;
-                let(reference,finite)=semio_s_fem_receiving::inspect(original,progress,unwind,meter,||Ok(match load{
-                    FemLoad::Nodal{node_id,value:force,..}=>(Some((FemIdentityKind::Node,node_id.as_str())),force.is_finite()),
-                    FemLoad::MemberUdl{element_id,wx,wy,wz,..}=>(Some((FemIdentityKind::Element,element_id.as_str())),wx.is_finite()&&wy.is_finite()&&wz.is_finite()),
-                    FemLoad::Area{solid_id,pressure,..}=>(Some((FemIdentityKind::Solid,solid_id.as_str())),pressure.is_finite()),
+                let(kind,id)=semio_s_fem_receiving::inspect(original,progress,unwind,meter,||Ok(match load{
+                    FemLoad::Nodal{node_id,..}|FemLoad::Prescribed{node_id,..}=>(FemIdentityKind::Node,node_id.as_str()),
+                    FemLoad::MemberUdl{element_id,..}|FemLoad::MemberThermal{element_id,..}=>(FemIdentityKind::Element,element_id.as_str()),
+                    FemLoad::Area{solid_id,..}|FemLoad::Face{solid_id,..}|FemLoad::Point{solid_id,..}|FemLoad::Thermal{solid_id,..}=>(FemIdentityKind::Solid,solid_id.as_str()),
                 }))?;
-                if let Some((kind,id))=reference{index.probe_rank(value,kind,id,original,progress,unwind,meter)?;}
-                semio_s_fem_receiving::inspect(original,progress,unwind,meter,||if finite{Ok(())}else{Err(ValueError::literal(ValueRefusalKind::InvalidValue,"FEM load components must be finite binary64 values"))})?;
+                index.probe_rank(value,kind,id,original,progress,unwind,meter)?;
+                semio_s_fem_receiving::inspect(original,progress,unwind,meter,||if load.violation().is_none(){Ok(())}else{Err(ValueError::literal(ValueRefusalKind::InvalidValue,"FEM load values are inadmissible"))})?;
             }
         }
         *completed=Some(());Ok(())
@@ -378,6 +383,7 @@ impl Fem3dReceiving {
                     load_cases: std::mem::take(&mut value.load_cases),
                     combinations: std::mem::take(&mut value.combinations),
                     analysis: std::mem::take(&mut value.analysis),
+                    mesh: value.mesh.take(),
                 });
                 self.phase = 13;
                 receipt(d)

@@ -23,8 +23,3 @@ pub fn handle(payload: &DuplicateLayer, doc: &ArtifactView<'_, RasterSnapshot>, 
     let selection=crate::layer_selection::select_layer_effect(semio_s_artifact_raster_raster_model::layer_node_id(&layer))?;
     Ok(Emit {artifact_mutations:vec![RasterMutation::CreateLayer(create_layer::mutation::CreateLayer {parent_id,index,layer:Box::new(layer)})],effects:vec![selection],..Default::default()})
 }
-
-
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

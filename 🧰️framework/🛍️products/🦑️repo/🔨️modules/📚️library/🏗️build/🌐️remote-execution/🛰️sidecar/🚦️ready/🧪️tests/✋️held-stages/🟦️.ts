@@ -1,34 +1,61 @@
-/** ✋️ A held stage is never started: decision vectors checked against an independent Python model, and the loop over in-memory ports. */
+/** ✋️ A held stage is never started: decision and hold-file vectors checked against an independent Python model, and the loop over in-memory ports reading a real hold file. */
 import {afterAll,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,createReadyLeaseV1,createReadyPortsV1,emptyReadyStateV1,readyDecideV1,readyDigestsV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1} from "../../🟦️.ts";
+import {machineStateDirectoryV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {BUILD_HOLDS_PROTOCOL_V1 as H} from "../../../../../✋️holds/🟦️.ts";
+import {READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,emptyReadyStateV1,readyDecideV1,readyDigestsV1,readyStageHoldsV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1} from "../../🟦️.ts";
 import vectors from "./🔣️.json" with {type:"json"};
 
-const path=(name:string)=>fileURLToPath(new URL(name,import.meta.url)),names=STAGES.map(stage=>stage.name),held=P.held.map(row=>row.stage);
+const path=(name:string)=>fileURLToPath(new URL(name,import.meta.url)),names=STAGES.map(stage=>stage.name),held=["fleet-host","worker-status","native"];
 const scratch:string[]=[];
 const temp=()=>{const directory=mkdtempSync(join(tmpdir(),"ready-held-"));scratch.push(directory);return directory;};
 afterAll(()=>{for(const directory of scratch)rmSync(directory,{recursive:true,force:true});});
+
+const files=vectors.files as Record<string,string>,machines=vectors.machines as Record<string,string>,delivered=path("../../../../../✋️holds/🔣️holds.json");
+const isolated=machineStateDirectoryV1()===undefined;
+function checkout(file:string|null,machine:string|null){
+ const root=temp();
+ const put=(relative:string,content:string|null)=>{const target=join(root,relative);mkdirSync(dirname(target),{recursive:true});if(content===null)rmSync(target,{force:true});else writeFileSync(target,content);};
+ if(machine!==null)put(join(...H.machineFile),machine);
+ put(H.file,file);
+ return{root,declare:(next:string|null)=>put(H.file,next),holds:()=>readyStageHoldsV1(root,names)};
+}
+const compact=(rows:ReturnType<typeof readyStageHoldsV1>)=>Object.fromEntries(rows.map(row=>[row.stage,[row.state,row.code]]));
 
 test("the decisions with held stages equal the vectors and the independent Python model",()=>{
  const stages=vectors.stages.map(name=>({name,digest:name}));
  const ours=vectors.cases.map(row=>readyDecideV1({server:false,digest:"d",stages,done:Object.fromEntries(row.done.map(name=>[name,name])),marker:false,repo:true,human:false,lease:"free",inflight:row.inflight,memoryOk:true,held:row.held,...row.recent===null?{}:{recent:row.recent},failure:row.failure===null?null:{digest:"d",...row.failure},now:row.now}));
  expect(ours).toEqual(vectors.cases.map(row=>row.expected) as typeof ours);
- const python=spawnSync("python3",["-I",path("./🐍️.py"),path("./🔣️.json"),path("../../🧬️schema/🔣️.json")],{encoding:"utf8"});
+ if(!isolated)return;
+ const done=Object.fromEntries(names.filter(name=>name!=="worker-status").map(name=>[name,name]));
+ const sequences=vectors.sequences.map(sequence=>{
+  const at=checkout(null,sequence.machine===null?null:machines[sequence.machine]!);
+  return sequence.steps.map(step=>{
+   at.declare(step.file===null?null:files[step.file]!);
+   const rows=at.holds(),expected=readyDecideV1({server:false,digest:"d",stages,done,marker:false,repo:true,human:false,lease:"free",inflight:null,memoryOk:true,held:rows.filter(row=>row.state==="held").map(row=>row.stage),failure:step.failure===null?null:{digest:"d",...step.failure},now:step.now});
+   return{rows:compact(rows),expected};
+  });
+ });
+ vectors.sequences.forEach((sequence,index)=>{expect(sequences[index],sequence.name).toEqual(sequence.steps.map(step=>({rows:step.rows,expected:step.expected})) as never);});
+ const release=compact(checkout(readFileSync(delivered,"utf8"),machines.m05!).holds());
+ expect(release).toEqual(Object.fromEntries(held.map(name=>[name,["held","held"]])));
+ const python=spawnSync("python3",["-I",path("./🐍️.py"),path("./🔣️.json"),path("../../🧬️schema/🔣️.json"),path("../../../../../✋️holds/🧬️schema/🔣️.json"),delivered],{encoding:"utf8"});
  expect(python.status,python.stderr).toBe(0);
- expect(JSON.parse(python.stdout)).toEqual({held:["fleet-host","native","worker-status"],decisions:ours});
+ expect(JSON.parse(python.stdout)).toEqual({decisions:ours,sequences,delivered:release});
 });
 
 const digest=readyDigestsV1({platform:"linux",hash:()=>"b".repeat(64)});
-function world(options:Readonly<{done:readonly string[];state?:Partial<ReadyLocalStateV1>;marker?:boolean;repo?:boolean;heal?:boolean;sleeps?:number}>){
+function world(options:Readonly<{done:readonly string[];state?:Partial<ReadyLocalStateV1>;marker?:boolean;repo?:boolean;heal?:boolean;sleeps?:number;slept?:(count:number,declare:(file:string|null)=>void)=>void}>){
+ const at=checkout(readFileSync(delivered,"utf8"),machines.m05!);
  let now=1_000_000,state:ReadyLocalStateV1={...emptyReadyStateV1(),stages:Object.fromEntries(digest.stages.filter(row=>options.done.includes(row.name)).map(row=>[row.name,{digest:row.digest,doneMs:1}])),...options.state},marker=options.marker??false,beats=0;
  const controller=new AbortController(),calls:string[]=[],said:string[]=[],sleeps:number[]=[],updates:Partial<ReadyStatusV1>[]=[];
  const ports:ReadyPortsV1={
-  server:false,held:P.held,now:()=>now,jitter:0,cores:4,
-  sleep:async milliseconds=>{sleeps.push(milliseconds);now+=milliseconds;if(sleeps.length>=(options.sleeps??25))controller.abort();},
+  server:false,holds:at.holds,now:()=>now,jitter:0,cores:4,
+  sleep:async milliseconds=>{sleeps.push(milliseconds);now+=milliseconds;options.slept?.(sleeps.length,at.declare);if(sleeps.length>=(options.sleeps??25))controller.abort();},
   digests:async()=>digest,state:{read:()=>structuredClone(state),write:next=>{state=structuredClone(next);}},
   marker:{exists:()=>marker,write:()=>{marker=true;}},repoPresent:()=>options.repo??true,human:()=>false,
   lease:createReadyLeaseV1({directory:temp(),owner:"one",now:()=>Date.now()}),memory:()=>({availableMegabytes:8192,ok:true}),
@@ -82,7 +109,36 @@ test("a green heal claim still runs its own stage while a later stage is held",a
  expect(w.calls).toEqual(["repo-mcp"]);
 });
 
-test("the ports of a real worker carry the declared hold",async()=>{
- const ports=await createReadyPortsV1({root:temp(),environment:{},origin:"g1-m97",group:"g1",say:()=>undefined});
- expect(ports.held).toEqual(P.held);
+test.skipIf(!isolated)("a release between two decisions starts the stage without a restart, inside one heartbeat of the long poll",async()=>{
+ const w=world({done:without("worker-status"),sleeps:3,slept:(count,declare)=>{if(count===1)declare(files.mine!);}});
+ await runReadyV1(w.ports,w.controller.signal);
+ expect(w.calls).toEqual(["worker-status"]);
+ expect(w.sleeps[0]).toBeLessThanOrEqual(P.statusHeartbeatMilliseconds);
+ expect(w.last().holds?.find(row=>row.stage==="worker-status")).toMatchObject({state:"released",code:"released",reason:"grant"});
+});
+
+test.skipIf(!isolated)("the status says per stage whether it is held, why, in both languages, and passes its own schema",async()=>{
+ for(const [file,code] of [[readFileSync(delivered,"utf8"),"held"],[null,"file-missing"],[files.cutLastBrace!,"file-invalid"]] as const){
+  const w=world({done:without("worker-status"),sleeps:2});
+  const at=checkout(file,machines.m05!),written:string[]=[];
+  await runReadyV1({...w.ports,holds:at.holds},w.controller.signal);
+  const holds=w.last().holds!;
+  expect(holds.map(row=>[row.stage,row.state,row.code])).toEqual(STAGES.filter(stage=>held.includes(stage.name)).map(stage=>[stage.name,"held",code]));
+  for(const row of holds)for(const text of [row.en,row.de]){expect(text.length).toBeGreaterThan(10);expect(text).not.toMatch(/\{\w+\}/u);}
+  const refusal=w.last().refusal!;
+  expect(refusal.code).toBe("stage-held");expect(refusal.en).toContain(holds[0]!.en);expect(refusal.de).toContain(holds[0]!.de);
+  const status=createReadyStatusV1({store:temp(),origin:"g1-m05",writer:{write:(_file,text)=>{written.push(text);},flush:async()=>{},pending:()=>0}});
+  status.update({state:"waiting",stage:"worker-status",refusal:w.last().refusal!,holds});status.flush();
+  expect(JSON.parse(written.at(-1)!)).toMatchObject({holds,refusal:{code:"stage-held"}});
+ }
+});
+
+test.skipIf(!isolated)("the ports of a real worker read the hold of their checkout at every call",async()=>{
+ const at=checkout(readFileSync(delivered,"utf8"),null);
+ const ports=await createReadyPortsV1({root:at.root,environment:{},origin:"g1-m97",group:"g1",say:()=>undefined});
+ expect(ports.holds!().map(row=>row.code)).toEqual(["not-fleet","not-fleet","not-fleet"]);
+ mkdirSync(join(at.root,...H.machineFile.slice(0,-1)),{recursive:true});writeFileSync(join(at.root,...H.machineFile),machines.m05!);
+ expect(ports.holds!().map(row=>row.state)).toEqual(["held","held","held"]);
+ at.declare(files.mine!);
+ expect(ports.holds!().find(row=>row.stage==="worker-status")!.state).toBe("released");
 });

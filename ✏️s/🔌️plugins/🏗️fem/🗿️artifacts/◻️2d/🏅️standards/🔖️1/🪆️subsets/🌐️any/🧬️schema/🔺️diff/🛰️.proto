@@ -23,6 +23,8 @@ message Fem2dDiff {
   optional Fem2dCombinationsDelta combinations = 8;
   // @state artifact
   optional Fem2dAnalysisPatch analysis = 9;
+  // @state artifact
+  optional semio.s.fem.fem2d.snapshot.FemMeshSettings mesh = 10;
   // @state config
 }
 
@@ -288,6 +290,14 @@ message Fem2dAnalysisPatch {
   optional uint32 modal_count = 1;
   optional uint32 buckling_count = 2;
   optional double deformation_scale = 3;
+  optional string solver = 4;
+  optional double tolerance = 5;
+  optional uint64 max_iterations = 6;
+  optional string preconditioner = 7;
+  optional double residual_limit = 8;
+  optional double eigen_tolerance = 9;
+  optional uint64 eigen_max_iterations = 10;
+  optional string formulation = 11;
 }
 
 // 🧱️ Sparse material changes preserve field presence.
@@ -296,6 +306,7 @@ message Fem2dMaterialPatch {
   optional double e = 2;
   optional double nu = 3;
   optional double rho = 4;
+  optional double alpha = 5;
 }
 
 message Fem2dNodePatch {
@@ -326,6 +337,12 @@ message Fem2dSupportPatch {
   optional bool tx = 3;
   optional bool ty = 4;
   optional bool rz = 5;
+  optional double spring_tx = 6;
+  optional double spring_ty = 7;
+  optional double spring_rz = 8;
+  optional string edge_region_id = 9;
+  optional uint64 edge_index = 10;
+  optional string edge_end_node_id = 11;
 }
 
 message Fem2dElementPatch {
@@ -339,7 +356,12 @@ message Fem2dElementPatch {
 message Fem2dNodalLoadPatch { optional string node_id = 1; optional semio.s.fem.fem2d.snapshot.FemDof dof = 2; optional double value = 3; }
 message Fem2dMemberUdlLoadPatch { optional string element_id = 1; optional double wx = 2; optional double wy = 3; }
 message Fem2dAreaLoadPatch { optional string region_id = 1; optional double pressure = 2; }
-message Fem2dLoadPatch { oneof kind { Fem2dNodalLoadPatch nodal = 1; Fem2dMemberUdlLoadPatch member_udl = 2; Fem2dAreaLoadPatch area = 3; } }
+message Fem2dEdgeLoadPatch { optional string region_id = 1; optional uint64 edge = 2; optional double fx0 = 3; optional double fy0 = 4; optional double fx1 = 5; optional double fy1 = 6; }
+message Fem2dPointLoadPatch { optional string region_id = 1; optional double x = 2; optional double y = 3; optional double fx = 4; optional double fy = 5; }
+message Fem2dThermalLoadPatch { optional string region_id = 1; optional double delta_t = 2; }
+message Fem2dMemberThermalLoadPatch { optional string element_id = 1; optional double delta_t = 2; }
+message Fem2dPrescribedLoadPatch { optional string node_id = 1; optional semio.s.fem.fem2d.snapshot.FemDof dof = 2; optional double value = 3; }
+message Fem2dLoadPatch { oneof kind { Fem2dNodalLoadPatch nodal = 1; Fem2dMemberUdlLoadPatch member_udl = 2; Fem2dAreaLoadPatch area = 3; Fem2dEdgeLoadPatch edge = 4; Fem2dPointLoadPatch point = 5; Fem2dThermalLoadPatch thermal = 6; Fem2dMemberThermalLoadPatch member_thermal = 7; Fem2dPrescribedLoadPatch prescribed = 8; } }
 message Fem2dCombinationTermPatch { optional double factor = 1; }
 message Fem2dCombinationTermRemoval { string id = 1; uint64 index = 2; }
 message Fem2dCombinationTermInsertion { uint64 index = 1; semio.s.fem.fem2d.snapshot.FemCombinationTerm row = 2; }

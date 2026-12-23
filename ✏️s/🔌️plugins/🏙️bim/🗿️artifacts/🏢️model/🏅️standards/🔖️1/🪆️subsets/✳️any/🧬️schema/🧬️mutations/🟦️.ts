@@ -1,8 +1,8 @@
 /** 🏙️ BIM model direct-mutation discriminated union. */
-import type { CreateAreaScheme, CreateBuilding, CreateGridLine, CreateSite, CreateSpace, CreateStorey, CreateZone, DeleteAreaScheme, DeleteBuilding, DeleteGridLine, DeleteSite, DeleteSpace, DeleteStorey, DeleteZone, RemoveSpaceConditions, RenameStorey, SetAreaScheme, SetBuilding, SetGridLine, SetProjectInfo, SetSite, SetSpace, SetSpaceConditions, SetStoreyCutHeight, SetStoreyHeight, SetStoreyLevel, SetZone } from "./🌐️spatial-structure/🟦️.ts";
+import type { CreateAreaScheme, CreateBuilding, CreateGridLine, CreateGroup, CreateSite, CreateSpace, CreateStorey, CreateZone, DeleteAreaScheme, DeleteBuilding, DeleteGridLine, DeleteGroup, DeleteSite, DeleteSpace, DeleteStorey, DeleteZone, RemoveSpaceConditions, RenameStorey, SetAreaScheme, SetBuilding, SetGridLine, SetGroup, SetProjectInfo, SetSite, SetSpace, SetSpaceConditions, SetStoreyCutHeight, SetStoreyHeight, SetStoreyLevel, SetZone } from "./🌐️spatial-structure/🟦️.ts";
 import type { CreateBeam, CreateCeiling, CreateColumn, CreateCurtainPanelOverride, CreateCurtainWall, CreateLoad, CreateLoadCase, CreateOpening, CreateRailing, CreateRamp, CreateRoof, CreateSlab, CreateStair, CreateSupport, CreateWall, CreateWallSweep, DeleteBeam, DeleteCeiling, DeleteColumn, DeleteCurtainPanelOverride, DeleteCurtainWall, DeleteLoad, DeleteLoadCase, DeleteOpening, DeleteRailing, DeleteRamp, DeleteRoof, DeleteSlab, DeleteStair, DeleteSupport, DeleteWall, DeleteWallSweep, FlipWall, MoveOpening, OffsetWall, SetBeam, SetBeamAxis, SetCeiling, SetCeilingBoundary, SetColumn, SetColumnTilt, SetCurtainPanelOverride, SetCurtainWall, SetCurtainWallGrid, SetCurtainWallTypeOf, SetLoad, SetLoadCase, SetOpening, SetRailing, SetRamp, SetRoofFootprint, SetRoofShape, SetRoofTypeOf, SetSlab, SetSlabBoundary, SetStair, SetSupport, SetWallAxis, SetWallBaseOffset, SetWallBaseSlab, SetWallEndJoin, SetWallLocation, SetWallSweep, SetWallTop, SetWallTypeOf, SplitBeam, SplitSlab, SplitWall, TrimExtendWall } from "./🏯️building-elements/🟦️.ts";
 import type { CreateBeamType, CreateCeilingType, CreateColumnType, CreateCurtainWallType, CreateDoorType, CreateMaterial, CreateRoofType, CreateSlabType, CreateWallType, CreateWindowType, DeleteBeamType, DeleteCeilingType, DeleteColumnType, DeleteCurtainWallType, DeleteDoorType, DeleteMaterial, DeleteRoofType, DeleteSlabType, DeleteWallType, DeleteWindowType, SetBeamType, SetCeilingType, SetColumnType, SetCurtainWallType, SetDoorType, SetMaterial, SetRoofType, SetSlabType, SetTypeThermalData, SetWallType, SetWindowType } from "./💎️types-and-materials/🟦️.ts";
-import type { AlignElements, ArrayElements, CopyElements, DeleteElements, MirrorElements, MoveElements, PlaceElements, RemoveElementClassification, RemoveElementProperty, RenameElement, RotateElements, SetElementClassification, SetElementPhase, SetElementProperty, SetElementStorey } from "./✏️element-operations/🟦️.ts";
+import type { AlignElements, ArrayElements, CopyElements, CopyElementsToStoreys, DeleteElements, MirrorElements, MoveElements, PlaceElements, RemoveElementClassification, RemoveElementProperty, RenameElement, RotateElements, SetElementClassification, SetElementPhase, SetElementProperty, SetElementStorey } from "./✏️element-operations/🟦️.ts";
 import type { CreateAnnotationStyle, CreateDimension, CreateLeader, CreateSchedule, CreateSheet, CreateSheetRevision, CreateTag, CreateTextNote, CreateView, CreateViewport, DeleteAnnotationStyle, DeleteDimension, DeleteLeader, DeleteSchedule, DeleteSheet, DeleteSheetRevision, DeleteTag, DeleteTextNote, DeleteView, DeleteViewport, SetAnnotationStyle, SetDimension, SetLeader, SetSchedule, SetSheet, SetSheetRevision, SetTag, SetTextNote, SetView, SetViewport } from "./📜️annotation-and-sheets/🟦️.ts";
 import type { CreateClashSet, CreateClassificationSystem, CreateComponent, CreateFamily, CreateFamilySolid, CreateIssue, CreateIssueComment, CreateMepElement, CreatePropertyTemplate, CreateRule, DeleteClashSet, DeleteClassificationSystem, DeleteComponent, DeleteFamily, DeleteFamilySolid, DeleteIssue, DeleteIssueComment, DeleteMepElement, DeletePropertyTemplate, DeleteRule, RemoveComponentOverride, RemoveFamilyParameter, SetClashSet, SetClassificationSystem, SetComponent, SetComponentOverride, SetFamily, SetFamilyParameter, SetFamilySolid, SetIssue, SetIssueComment, SetMepElement, SetPropertyTemplate, SetRule } from "./🤝️components-and-coordination/🟦️.ts";
 
@@ -109,6 +109,7 @@ export type ModelMutation =
   | SetElementPhase
   | SetWallEndJoin
   | CopyElements
+  | CopyElementsToStoreys
   | MirrorElements
   | ArrayElements
   | AlignElements
@@ -212,4 +213,7 @@ export type ModelMutation =
   | RemoveFamilyParameter
   | CreateFamilySolid
   | DeleteFamilySolid
-  | SetFamilySolid;
+  | SetFamilySolid
+  | CreateGroup
+  | SetGroup
+  | DeleteGroup;

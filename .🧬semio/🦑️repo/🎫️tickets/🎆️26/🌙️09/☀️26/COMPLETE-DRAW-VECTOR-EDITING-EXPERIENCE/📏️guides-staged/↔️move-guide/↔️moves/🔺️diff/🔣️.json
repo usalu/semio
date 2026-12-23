@@ -1,0 +1,17 @@
+{
+  "schema": null,
+  "id": null,
+  "title": null,
+  "layers": null,
+  "assets": null,
+  "artboard": null,
+  "guides": {
+    "entries": {
+      "h": {
+        "axis": "y",
+        "position": 41.0,
+        "locked": false
+      }
+    }
+  }
+}

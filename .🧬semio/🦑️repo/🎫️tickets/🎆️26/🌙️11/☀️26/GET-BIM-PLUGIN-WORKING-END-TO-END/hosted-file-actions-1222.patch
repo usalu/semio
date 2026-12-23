@@ -1,0 +1,71 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🪪️natural-source-gate.rs	2026-12-22 08:10:54
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🪪️natural-source-gate.rs	2026-12-22 08:10:54
+@@ -89,6 +89,7 @@
+ 
+ impl<'a> PreparedNaturalSource<'a> {
+     /// 🔐 Mints a loan using the guest's current operation, declaration and source limit.
++    /// Instance 0 is the one instance of a verified browser actor, which holds a server-hosted document.
+     pub fn issue(
+         operation: NaturalSourceOperation,
+         fresh: bool,
+@@ -96,7 +97,7 @@
+         maximum: u32,
+         selected: NaturalSourceOffer<'_>,
+     ) -> Option<Self> {
+-        if !fresh || operation.operation == 0 || operation.generation == 0 || operation.instance == 0
++        if !fresh || operation.operation == 0 || operation.generation == 0
+             || selected.declaration != declaration || maximum > NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES
+             || selected.extent == 0 || selected.extent > maximum
+         {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/natural-source-test.rs	2026-12-22 08:10:54
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/natural-source-test.rs	2026-12-22 08:10:54
+@@ -45,3 +45,11 @@
+         caller.retire(full);
+     }
+ }
++
++#[test]
++fn the_instance_zero_of_a_hosted_actor_prepares_a_source() {
++    let declaration = NaturalSourceDeclaration { format_kind: "importIssues", extension: ".bcf", media_type: "application/octet-stream", binary: true };
++    let live = NaturalSourceOperation { operation: 1, generation: 5, instance: 0 };
++    let selected = NaturalSourceOffer { declaration, extent: 4 };
++    assert!(super::super::natural_source_gate::PreparedNaturalSource::issue(live, true, declaration, 4, selected).is_some());
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs	2026-12-22 08:14:04
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs	2026-12-22 08:14:04
+@@ -111,9 +111,10 @@
+ 
+ impl<'turn, 'context> MountedOwnerTurnV1<'turn, 'context> {
+     /// 🛂️ Validates pinned identity and real scheduling before admitting any owner work.
++    /// Instance 0 is the one instance of a verified browser actor, which holds a server-hosted document.
+     pub fn admit(instance_id: u32, expected: MountedOwnerIdentityV1, phase: MountedOwnerPhaseV1, policy: MountedOwnerPolicyV1, context: &'turn mut StepContext<'context>) -> Result<Option<Self>, ValueError> {
+         let policy = policy.validate()?;
+-        if instance_id == 0 || expected.instance_id != instance_id || expected.operation.0 == 0 || context.operation() != expected.operation || context.generation() != expected.generation {
++        if expected.instance_id != instance_id || expected.operation.0 == 0 || context.operation() != expected.operation || context.generation() != expected.generation {
+             return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "mounted turn has stale instance, operation or generation"));
+         }
+         if context.is_cancelled() && phase != MountedOwnerPhaseV1::Close { return Err(ValueError::literal(ValueRefusalKind::Canceled, "mounted turn was cancelled")); }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🧪️tests/🦀️.rs	2026-12-22 08:14:04
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🧪️tests/🦀️.rs	2026-12-22 08:14:04
+@@ -117,6 +117,21 @@
+ }
+ 
+ #[test]
++fn the_instance_zero_of_a_hosted_actor_is_maintained_and_closed_and_another_instance_is_not() {
++    CLOCK.with(|clock| clock.set(Some(10)));
++    let grant = RetainedCloneGrant { maximum_items: 2, maximum_copy_bytes: 8, maximum_capacity_bytes: 16, maximum_release_bytes: 32, maximum_depth: 3 };
++    let policy = MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant };
++    let identity = MountedOwnerIdentityV1 { instance_id: 0, operation: OperationId(9), generation: Generation(1) };
++    for phase in [MountedOwnerPhaseV1::Preparation, MountedOwnerPhaseV1::Maintenance, MountedOwnerPhaseV1::Close] {
++        let mut sequence = 0;
++        let mut progress = RetainedCloneProgress::default();
++        let mut context = StepContext::new(identity.operation, identity.generation, StepBudget::new(2, 100, grant), CancelToken::root_now(), now_us, &mut sequence, &mut progress);
++        assert!(MountedOwnerTurnV1::admit(1, identity, phase, policy, &mut context).is_err());
++        assert!(MountedOwnerTurnV1::admit(0, identity, phase, policy, &mut context).unwrap().is_some());
++    }
++}
++
++#[test]
+ fn explicit_phase_policy_corpus_preserves_legitimate_empty_authority() {
+     let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+     let policies = fixture["policies"].as_array().unwrap();

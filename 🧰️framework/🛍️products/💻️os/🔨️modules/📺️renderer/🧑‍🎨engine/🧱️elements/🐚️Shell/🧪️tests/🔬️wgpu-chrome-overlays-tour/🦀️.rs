@@ -775,7 +775,7 @@ fn render_utility_nodes_recurses_at_least_two_levels_deep() {
 //#region GhostText
 #[test]
 fn engagement_completion_suffix_matches_label_prefix() {
-    let possibles = vec![semio_ui_layout::layout::WindowEngagementPossible { id: "box".into(), label: "Box".into(), detail: None, action: None }];
+    let possibles = vec![semio_ui_layout::layout::WindowEngagementPossible { id: "box".into(), label: "Box".into(), detail: None, shortcut: None, action: None }];
     assert_eq!(engagement_completion_suffix("Bo", Some(&possibles)), "x");
     assert_eq!(engagement_completion_suffix("bo", Some(&possibles)), "x");
 }
@@ -783,7 +783,7 @@ fn engagement_completion_suffix_matches_label_prefix() {
 /// 🔚️ Fully typed: no suffix left
 #[test]
 fn engagement_completion_suffix_empty_when_query_is_empty_or_unmatched() {
-    let possibles = vec![semio_ui_layout::layout::WindowEngagementPossible { id: "box".into(), label: "Box".into(), detail: None, action: None }];
+    let possibles = vec![semio_ui_layout::layout::WindowEngagementPossible { id: "box".into(), label: "Box".into(), detail: None, shortcut: None, action: None }];
     assert_eq!(engagement_completion_suffix("", Some(&possibles)), "");
     assert_eq!(engagement_completion_suffix("zz", Some(&possibles)), "");
     assert_eq!(engagement_completion_suffix("Box", Some(&possibles)), "");
@@ -792,14 +792,14 @@ fn engagement_completion_suffix_empty_when_query_is_empty_or_unmatched() {
 
 #[test]
 fn engagement_completion_suffix_picks_first_matching_possible_in_order() {
-    let possibles = vec![semio_ui_layout::layout::WindowEngagementPossible { id: "boat".into(), label: "Boat".into(), detail: None, action: None }, semio_ui_layout::layout::WindowEngagementPossible { id: "box".into(), label: "Box".into(), detail: None, action: None }];
+    let possibles = vec![semio_ui_layout::layout::WindowEngagementPossible { id: "boat".into(), label: "Boat".into(), detail: None, shortcut: None, action: None }, semio_ui_layout::layout::WindowEngagementPossible { id: "box".into(), label: "Box".into(), detail: None, shortcut: None, action: None }];
     assert_eq!(engagement_completion_suffix("Bo", Some(&possibles)), "at");
 }
 
 /// 🧪️ Char-boundary safety: a multi-byte label prefix-matched by a query must not panic on slicing.
 #[test]
 fn engagement_completion_suffix_is_multibyte_safe() {
-    let possibles = vec![semio_ui_layout::layout::WindowEngagementPossible { id: "muenster".into(), label: "Münster".into(), detail: None, action: None }];
+    let possibles = vec![semio_ui_layout::layout::WindowEngagementPossible { id: "muenster".into(), label: "Münster".into(), detail: None, shortcut: None, action: None }];
     assert_eq!(engagement_completion_suffix("M", Some(&possibles)), "ünster");
 }
 

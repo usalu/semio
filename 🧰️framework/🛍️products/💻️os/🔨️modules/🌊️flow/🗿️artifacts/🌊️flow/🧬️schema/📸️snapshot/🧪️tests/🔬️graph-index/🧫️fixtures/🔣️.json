@@ -1,0 +1,327 @@
+{
+ "nodes": 2000,
+ "wires": 4000,
+ "cases": [
+  {
+   "name": "chain",
+   "wires": [
+    [
+     "a",
+     "b"
+    ],
+    [
+     "b",
+     "c"
+    ],
+    [
+     "c",
+     "d"
+    ]
+   ],
+   "start": [
+    "b"
+   ],
+   "refused": [],
+   "reached": [
+    "b",
+    "c",
+    "d"
+   ]
+  },
+  {
+   "name": "closing wire",
+   "wires": [
+    [
+     "a",
+     "b"
+    ],
+    [
+     "b",
+     "c"
+    ],
+    [
+     "c",
+     "a"
+    ]
+   ],
+   "start": [
+    "c"
+   ],
+   "refused": [
+    2
+   ],
+   "reached": [
+    "c",
+    "a",
+    "b"
+   ]
+  },
+  {
+   "name": "self wire",
+   "wires": [
+    [
+     "a",
+     "a"
+    ],
+    [
+     "a",
+     "b"
+    ]
+   ],
+   "start": [
+    "a"
+   ],
+   "refused": [
+    0
+   ],
+   "reached": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "name": "both directions",
+   "wires": [
+    [
+     "a",
+     "b"
+    ],
+    [
+     "b",
+     "a"
+    ]
+   ],
+   "start": [
+    "b"
+   ],
+   "refused": [
+    1
+   ],
+   "reached": [
+    "b",
+    "a"
+   ]
+  },
+  {
+   "name": "repeated wire",
+   "wires": [
+    [
+     "a",
+     "b"
+    ],
+    [
+     "a",
+     "b"
+    ],
+    [
+     "b",
+     "c"
+    ]
+   ],
+   "start": [
+    "a"
+   ],
+   "refused": [],
+   "reached": [
+    "a",
+    "b",
+    "c"
+   ]
+  },
+  {
+   "name": "diamond with a way back",
+   "wires": [
+    [
+     "a",
+     "b"
+    ],
+    [
+     "a",
+     "c"
+    ],
+    [
+     "b",
+     "d"
+    ],
+    [
+     "c",
+     "d"
+    ],
+    [
+     "d",
+     "a"
+    ]
+   ],
+   "start": [
+    "c",
+    "b"
+   ],
+   "refused": [
+    4
+   ],
+   "reached": [
+    "b",
+    "c",
+    "d",
+    "a"
+   ]
+  },
+  {
+   "name": "declared against the flow",
+   "wires": [
+    [
+     "c",
+     "d"
+    ],
+    [
+     "b",
+     "c"
+    ],
+    [
+     "a",
+     "b"
+    ],
+    [
+     "d",
+     "a"
+    ],
+    [
+     "e",
+     "a"
+    ]
+   ],
+   "start": [
+    "e"
+   ],
+   "refused": [
+    3
+   ],
+   "reached": [
+    "e",
+    "a",
+    "b",
+    "c",
+    "d"
+   ]
+  },
+  {
+   "name": "two cycles",
+   "wires": [
+    [
+     "a",
+     "b"
+    ],
+    [
+     "b",
+     "a"
+    ],
+    [
+     "b",
+     "c"
+    ],
+    [
+     "c",
+     "b"
+    ],
+    [
+     "c",
+     "a"
+    ]
+   ],
+   "start": [
+    "a"
+   ],
+   "refused": [
+    1,
+    3,
+    4
+   ],
+   "reached": [
+    "a",
+    "b",
+    "c"
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "shape": "chain",
+   "arrangement": "declared",
+   "refused": [],
+   "reachedFromFirst": 2000,
+   "admissionVisits": 4000
+  },
+  {
+   "shape": "chain",
+   "arrangement": "lastFirst",
+   "refused": [],
+   "reachedFromFirst": 2000,
+   "admissionVisits": 4000
+  },
+  {
+   "shape": "chain",
+   "arrangement": "turned",
+   "refused": [
+    1999,
+    2199,
+    2399,
+    2599,
+    2799,
+    2999,
+    3199,
+    3399,
+    3599,
+    3799,
+    3999
+   ],
+   "reachedFromFirst": 2000,
+   "admissionVisits": 4087
+  },
+  {
+   "shape": "fan",
+   "arrangement": "declared",
+   "refused": [],
+   "reachedFromFirst": 2000,
+   "admissionVisits": 4000
+  },
+  {
+   "shape": "fan",
+   "arrangement": "lastFirst",
+   "refused": [],
+   "reachedFromFirst": 2000,
+   "admissionVisits": 4000
+  },
+  {
+   "shape": "fan",
+   "arrangement": "turned",
+   "refused": [
+    3997
+   ],
+   "reachedFromFirst": 1991,
+   "admissionVisits": 4007
+  },
+  {
+   "shape": "grid",
+   "arrangement": "declared",
+   "refused": [],
+   "reachedFromFirst": 2000,
+   "admissionVisits": 4000
+  },
+  {
+   "shape": "grid",
+   "arrangement": "lastFirst",
+   "refused": [],
+   "reachedFromFirst": 2000,
+   "admissionVisits": 4000
+  },
+  {
+   "shape": "grid",
+   "arrangement": "turned",
+   "refused": [
+    3999
+   ],
+   "reachedFromFirst": 1639,
+   "admissionVisits": 4010
+  }
+ ]
+}

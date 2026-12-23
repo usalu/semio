@@ -1,0 +1,112 @@
+{
+  "placement": {
+    "x": 10,
+    "y": -20,
+    "a": 1,
+    "b": 0,
+    "c": 0,
+    "d": 1
+  },
+  "cases": [
+    {
+      "name": "move",
+      "controls": {
+        "pivotX": 0,
+        "pivotY": 0,
+        "translateX": 5,
+        "translateY": 7,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotationDegrees": 0,
+        "skewXDegrees": 0,
+        "skewYDegrees": 0,
+        "flipHorizontal": false,
+        "flipVertical": false,
+        "constrainProportions": false
+      },
+      "expected": {
+        "x": 15,
+        "y": -13,
+        "a": 1,
+        "b": 0,
+        "c": 0,
+        "d": 1
+      }
+    },
+    {
+      "name": "double about the centre",
+      "controls": {
+        "pivotX": 10,
+        "pivotY": -20,
+        "translateX": 0,
+        "translateY": 0,
+        "scaleX": 2,
+        "scaleY": 2,
+        "rotationDegrees": 0,
+        "skewXDegrees": 0,
+        "skewYDegrees": 0,
+        "flipHorizontal": false,
+        "flipVertical": false,
+        "constrainProportions": false
+      },
+      "expected": {
+        "x": 10,
+        "y": -20,
+        "a": 2,
+        "b": 0,
+        "c": 0,
+        "d": 2
+      }
+    },
+    {
+      "name": "quarter turn about the parent origin",
+      "controls": {
+        "pivotX": 0,
+        "pivotY": 0,
+        "translateX": 0,
+        "translateY": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotationDegrees": 90,
+        "skewXDegrees": 0,
+        "skewYDegrees": 0,
+        "flipHorizontal": false,
+        "flipVertical": false,
+        "constrainProportions": false
+      },
+      "expected": {
+        "x": 20,
+        "y": 10,
+        "a": 0,
+        "b": 1,
+        "c": -1,
+        "d": 0
+      }
+    },
+    {
+      "name": "flip about the centre",
+      "controls": {
+        "pivotX": 10,
+        "pivotY": -20,
+        "translateX": 0,
+        "translateY": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotationDegrees": 0,
+        "skewXDegrees": 0,
+        "skewYDegrees": 0,
+        "flipHorizontal": true,
+        "flipVertical": false,
+        "constrainProportions": false
+      },
+      "expected": {
+        "x": 10,
+        "y": -20,
+        "a": -1,
+        "b": 0,
+        "c": 0,
+        "d": 1
+      }
+    }
+  ]
+}

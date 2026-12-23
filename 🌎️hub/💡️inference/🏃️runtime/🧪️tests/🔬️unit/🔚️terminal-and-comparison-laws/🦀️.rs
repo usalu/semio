@@ -146,6 +146,7 @@ fn gis_map_proposal_fixture_pins_the_exact_frozen_comparison_limits_and_error_vo
         },
         descriptor_digest: identity.descriptor_digest.clone(),
         pack: input(&identity),
+        history: None,
     };
     assert_eq!(compare_frozen_identity(&frozen, &identity, &scope, &base), Ok(()));
     let drift: Vec<(&str, Box<dyn Fn(&mut Identity)>)> = vec![

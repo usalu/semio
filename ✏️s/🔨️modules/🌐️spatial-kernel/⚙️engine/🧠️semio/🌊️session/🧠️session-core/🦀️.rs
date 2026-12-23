@@ -1393,13 +1393,18 @@ pub fn next_mesh_import_capacity_byte_demand(&self,cursor:&brep_engine::MeshImpo
 pub fn next_mesh_import_release_byte_demand(&self,cursor:&brep_engine::MeshImportCursor)->Result<usize,ValueError> {let guard=self.kernel().try_lock().map_err(|_|ownership_busy())?;cursor.next_close_release_byte_demand(guard.tessellation_body())}
 pub fn next_mesh_import_depth_demand(&self,cursor:&brep_engine::MeshImportCursor)->Result<usize,ValueError> {let guard=self.kernel().try_lock().map_err(|_|ownership_busy())?;cursor.next_close_depth_demand(guard.tessellation_body())}
 
+/// 📇️ The handles this authority currently claims.
+pub fn claimed_geometry_handles(&self) -> std::collections::BTreeSet<String> {
+    self.state.claims.try_lock().expect("geometry claims").get(&self.state.authority).map(|own| own.iter().cloned().collect()).unwrap_or_default()
+}
+
 pub fn retain_geometry_handles(&self, live: &[String]) {
     let mut claims = self.state.claims.try_lock().expect("geometry claims");
     if self.is_closed() { return; }
     claims.entry(self.state.authority).or_default().retain(live);self.claims_changed();
     let merged = claims.values().flat_map(|handles| handles.iter().cloned()).collect::<HashSet<_>>();
     if let Ok(mut guard) = self.kernel().try_lock() { guard.retain(&merged); }
-    self.evict_mesh_cache_for_handles(&merged.into_iter().collect::<Vec<_>>());
+    if let Ok(mut cache) = self.mesh_cache().try_lock() { for slot in 0..cache.slot_count() { drop(cache.extract_slot_if(slot, |key, _| merged.contains(&key.0))); } }
     self.retain_tessellation_jobs(live);
 }
 pub(super) fn tessellation_jobs(&self)->&RetainedOwnerGate<ControlledRetirement<TessellationJobRegistry>> {&self.state.jobs}

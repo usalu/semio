@@ -1,6 +1,7 @@
 //! 📁️ Actor folder persistence and watcher: the archive, genesis, operation, retraction and spr persistence, the external change handling and the folder endpoint and watcher builders. See [`super`].
 
 use super::*;
+use semio_framework_pixels_tiles::{blob_links, image_link, TileLink, TiledImageRef};
 
 /// 🔎️ What a re-read folder holds relative to the archive this actor last read or wrote.
 pub(super) enum FolderProbe {
@@ -31,8 +32,9 @@ impl ArtifactActor {
             FolderProbe::Foreign => { self.diverge_folder().await; return false; }
             FolderProbe::Held | FolderProbe::Absent => {}
         }
+        let secured = self.secure_images();
         let Some(folder) = self.folder.as_ref() else { return true };
-        let written = folder.write_archive(archive).await.is_ok();
+        let written = secured && folder.write_archive(archive).await.is_ok();
         if written {
             self.last_written_hash = Some(hash.clone());
             self.folder_held_hash = Some(hash);
@@ -150,6 +152,7 @@ impl ArtifactActor {
     }
 
     pub(super) async fn persist_archive(&mut self, bytes: Vec<u8>, archive: semio_os_spr::DocumentArchivePack) {
+        self.folder_overflow = false;
         if let Ok(op_ids) = spr_op_ids(&archive.parent_spr).await {
             self.known_op_ids = op_ids;
         }
@@ -166,8 +169,9 @@ impl ArtifactActor {
         }
         let spr = semio_os_store_text_io::text_format::empty_document_spr(&self.document_id, &self.schema).await;
         let archive = semio_os_spr::DocumentArchivePack { parent_pack: pack, parent_spr: spr, members: Vec::new() };
-        if let Ok(bytes) = semio_os_spr::encode_document_archive_bytes(&archive) {
-            self.persist_archive(bytes, archive).await;
+        match semio_os_spr::encode_document_archive_bytes(&archive) {
+            Ok(bytes) => self.persist_archive(bytes, archive).await,
+            Err(error) => self.refuse_folder_archive(error.to_string()).await,
         }
     }
 
@@ -201,14 +205,14 @@ impl ArtifactActor {
         self.persist_spr(pack, new_spr).await;
     }
 
-    /// 🪒️ Drops from the persisted log the transitions `refused` retracts — the same ones the store drops
+    /// 🪒️ Takes out of the persisted log what `refused` withdraws — the same operations and transitions the store takes out
     /// ([`crate::os_store::transition_retraction_closure`]) — so a reload never resurrects what the hub refused.
     pub(super) async fn persist_retraction(&mut self, refused: &[String]) {
         if self.folder.is_none() {
             return;
         }
         let Some((pack, spr)) = self.working_pack_spr().await else { return };
-        let Ok((spr, retracted)) = semio_os_store_engine_checkpoint_graph::retract_history_transitions_from_spr(&spr, refused).await else { return };
+        let Ok((spr, retracted)) = semio_os_store_engine_checkpoint_graph::withdraw_history_from_spr(&spr, refused).await else { return };
         for id in &retracted {
             self.known_op_ids.remove(id);
         }
@@ -217,6 +221,9 @@ impl ArtifactActor {
 
     /// 💾️ Persists `spr` as the recursive archive's parent log beside `pack`.
     async fn persist_spr(&mut self, pack: Vec<u8>, spr: Vec<u8>) {
+        if self.folder_overflow {
+            return;
+        }
         let base = self.unsaved.as_deref().or(self.current_archive.as_deref());
         let mut archive = match base {
             Some(bytes) => semio_os_spr::decode_document_archive_bytes(bytes).await.ok(),
@@ -224,9 +231,18 @@ impl ArtifactActor {
         }
         .unwrap_or(semio_os_spr::DocumentArchivePack { parent_pack: pack.clone(), parent_spr: spr.clone(), members: Vec::new() });
         archive.parent_spr = spr.clone();
-        if let Ok(bytes) = semio_os_spr::encode_document_archive_bytes(&archive) {
-            self.commit_archive(bytes, pack, spr).await;
+        match semio_os_spr::encode_document_archive_bytes(&archive) {
+            Ok(bytes) => self.commit_archive(bytes, pack, spr).await,
+            Err(error) => self.refuse_folder_archive(error.to_string()).await,
         }
+    }
+
+    /// 🪫️ Holds the folder unsaved once the codec refuses to frame the log: later edits would skip the refused one, so none is written until the store hands over a complete archive that fits.
+    async fn refuse_folder_archive(&mut self, message: String) {
+        if !std::mem::replace(&mut self.folder_overflow, true) {
+            self.emit(self.folder_conflict(semio_framework_diagnostic::Severity::Error, "folderArchiveRefused", message));
+        }
+        self.emit_status_if_changed().await;
     }
 
     /// 👁️ Re-reads the folder binding and classifies the change: append-only → `RemoteMutations`, See [design notes](README.md).
@@ -329,4 +345,48 @@ pub(super) async fn folder_watch_path_for(path: &Path) -> PathBuf {
 /// baseline and later snapshots feed the actor's existing 200 ms debounce.
 pub(super) fn install_watcher(watch_path: &Path, pool: Arc<semio_framework_async::WorkerPool>, readiness: Arc<dyn Fn() + Send + Sync>) -> semio_os_services::OwnedFileChangeWatcher {
     semio_os_services::OwnedFileChangeWatcher::new(watch_path, pool, readiness)
+}
+
+impl ArtifactActor {
+    //#region 🔖️Images
+    /// 🚪️ Remembers the images that operations this replica authored name, so that a folder binding runs
+    /// [`Self::secure_images`] before its log names them.
+    pub(super) fn remember_images(&mut self, envelopes: &[MutationEnvelope]) {
+        if self.folder.is_some() {
+            self.unsecured_images.extend(envelopes.iter().flat_map(|envelope| envelope.image_references().unwrap_or_default()));
+        }
+    }
+
+    /// 🗃️ Remembers the images a whole document archive names, given as their canonical reference line.
+    pub(super) fn remember_archive_images(&mut self, references: Option<&str>) {
+        if self.folder.is_some() {
+            self.unsecured_images.extend(references.and_then(semio_framework_replication_mutation::ImageReference::parse).unwrap_or_default());
+        }
+    }
+
+    /// 🔐️ Makes the trees of the remembered images durable in the folder's blob directory, copied from the guest staging
+    /// folder. `false` keeps them remembered and the log unwritten; the folder retry asks again. It is not cancellable, like
+    /// the archive write it precedes: closing a document must not drop an edit.
+    fn secure_images(&mut self) -> bool {
+        if self.unsecured_images.is_empty() {
+            return true;
+        }
+        let Some(blobs) = self.blobs.as_ref() else { return true };
+        let roots: Vec<_> = self.unsecured_images.iter().map(|image| image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root })).map(|link| (link.hash, link.kind)).collect();
+        let children = |hash, kind, bytes: &[u8]| blob_links(&TileLink { hash, kind }, bytes).ok().map(|links| links.into_iter().map(|link| (link.hash, link.kind)).collect());
+        let sources: Vec<_> = self.blob_staging.iter().collect();
+        match blobs.secure(&sources, &roots, &children, &|| false, &mut |_| {}, &mut self.secured_blobs) {
+            Ok(()) => {
+                self.unsecured_images.clear();
+                true
+            }
+            Err(error) => {
+                if self.folder_write_failures == 0 {
+                    self.emit(self.folder_conflict(semio_framework_diagnostic::Severity::Error, "folderBlobRefused", error.to_string()));
+                }
+                false
+            }
+        }
+    }
+    //#endregion 🔖️Images
 }

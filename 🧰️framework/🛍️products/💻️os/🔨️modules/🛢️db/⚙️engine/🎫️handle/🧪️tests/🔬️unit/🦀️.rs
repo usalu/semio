@@ -31,6 +31,7 @@ async fn envelope(id: &str, deps: &[&str], actor: &str, document: &protocol::Art
         inverse: protocol::InverseMutation { schema: protocol::SchemaId(db_artifact_contract::DB_PATHMAP_SCHEMA.to_string()), payload: db_artifact_contract::encode_pathmap_json(&serde_json::Value::Object(serde_json::Map::new())).await.unwrap() },
         timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 //#endregion 🧸️Fixtures

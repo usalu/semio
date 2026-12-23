@@ -1,5 +1,5 @@
 //! ❄️ Explicit synchronous FEM snapshot values own canonical authoring and reference algebra.
-use crate::standards::v1::subsets::any::schema::structure::{FemCombination, FemElement, FemLoadCase, FemRegion, FemSection, FemSupport, FemAnalysisSettings};
+use crate::standards::v1::subsets::any::schema::structure::{FemCombination, FemElement, FemLoadCase, FemMeshSettings, FemRegion, FemSection, FemSupport, FemAnalysisSettings};
 use semio_s_fem_material::planar::FemMaterialValue;
 use semio_s_fem_node::planar::FemNodeValue;
 use ::semio_framework_schema::ArtifactSchema;
@@ -37,6 +37,10 @@ pub struct Fem2dSnapshotValue {
     #[dsl(block)]
     #[state(artifact)]
     pub analysis: FemAnalysisSettings,
+    #[dsl(block)]
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub mesh: Option<FemMeshSettings>,
 }
 impl Fem2dSnapshotValue {
  /// 🛂️ Explicit reference decoding validates plain authoring identities under its original decoder control.

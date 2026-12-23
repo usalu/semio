@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/change-guides/schema.json",
+  "title": "ChangeGuides",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "expected",
+    "guides"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeGuides"
+    },
+    "expected": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "axis",
+          "position"
+        ],
+        "properties": {
+          "axis": {
+            "enum": [
+              "horizontal",
+              "vertical"
+            ]
+          },
+          "position": {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Expected guides",
+          "de": "Erwartete Hilfslinien"
+        },
+        "group": "state",
+        "order": 10
+      }
+    },
+    "guides": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "axis",
+          "position"
+        ],
+        "properties": {
+          "axis": {
+            "enum": [
+              "horizontal",
+              "vertical"
+            ]
+          },
+          "position": {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Guides",
+          "de": "Hilfslinien"
+        },
+        "group": "state",
+        "order": 20
+      }
+    }
+  }
+}

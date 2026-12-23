@@ -1,19 +1,27 @@
 /** 📤️ Writes a finished drawing as layered SVG text, see https://www.w3.org/TR/SVG11/paths.html. */
 import type { TargetLayer } from "../🗂️layers/🟦️.ts";
 import type { Paint } from "../🎨️paint/🟦️.ts";
+import type { Slices } from "../⏱️slices/🟦️.ts";
 
 export type Point2 = readonly [number, number];
 
 /** 🗃️ The sections of a drawing, in document order. */
-export const ICON_DRAWING_SECTIONS = ["background", "fills", "hidden-lines", "visible-lines", "outline-lines"] as const;
+export const ICON_DRAWING_SECTIONS = ["background", "fills", "section-fills", "section-hatch", "hidden-lines", "visible-lines", "outline-lines", "section-lines"] as const;
 export type IconDrawingSection = (typeof ICON_DRAWING_SECTIONS)[number];
 export type LineSection = Extract<IconDrawingSection, `${string}-lines`>;
 
-/** 🟩️ The loops of one paint of one target layer; `depth` 0 is opaque, higher values are transparent sheets from far to near. */
+/** 🟩️ The loops of one paint of one target layer; `depth` -1 is a seam backing, 0 is opaque, higher values are transparent sheets from far to near. */
 export interface FillPath {
   readonly target: number;
   readonly paint: Paint;
   readonly depth: number;
+  readonly loops: Point2[][];
+}
+
+/** 🧱️ The cut face of one body, or with `hatch` the hatch segments of one colour. */
+export interface SectionPath {
+  readonly target: number;
+  readonly paint: Paint;
   readonly loops: Point2[][];
 }
 
@@ -33,11 +41,16 @@ export interface LineStyle {
 export interface Picture {
   readonly width: number;
   readonly height: number;
+  /** 📐️ The sheet size the pixel `viewBox` is printed at. */
+  readonly millimetres: readonly [number, number];
   readonly targets: readonly TargetLayer[];
   readonly grouped: boolean;
   readonly background?: Paint;
   readonly fills: readonly FillPath[];
   readonly fillOpacity?: number;
+  readonly caps: readonly SectionPath[];
+  readonly hatches: readonly SectionPath[];
+  readonly hatchWidth: number;
   readonly lines: readonly { readonly section: LineSection; readonly style: LineStyle; readonly chains: readonly (readonly Chain[])[] }[];
   readonly easing: number;
 }
@@ -59,6 +72,16 @@ function loopData(loop: readonly Point2[]): string {
   let data = `M${at(loop[0]!)}`;
   for (let index = 1; index < loop.length; index++) data += `L${at(loop[index]!)}`;
   return `${data}Z`;
+}
+
+/** 🧶️ The markup of many items, written in slices. */
+async function joined<T>(items: Iterable<T>, write: (item: T) => string, slices: Slices): Promise<string> {
+  let text = "";
+  for (const item of items) {
+    if (slices.due()) await slices.pause();
+    text += write(item);
+  }
+  return text;
 }
 
 /** 🪢️ Path data of one chain, with corners rounded by `radius` pixels. */
@@ -89,40 +112,57 @@ function layerGroup(picture: Picture, section: IconDrawingSection, target: numbe
   return element("g", { id: `${section}-layer-${target}`, "inkscape:groupmode": "layer", "inkscape:label": name, "data-layer": name, ...style }, body);
 }
 
-function fillSection(picture: Picture): string {
+async function fillSection(picture: Picture, slices: Slices): Promise<string> {
   const bodies = picture.targets.map(() => "");
-  const ordered = [...picture.fills].sort((a, b) => a.depth - b.depth || (a.paint.color < b.paint.color ? -1 : a.paint.color > b.paint.color ? 1 : a.paint.opacity - b.paint.opacity));
-  for (const { target, paint, loops } of ordered) {
-    bodies[target] += element("path", { d: loops.map(loopData).join(""), fill: paint.color, "fill-opacity": paint.opacity < 1 ? Number(paint.opacity.toFixed(6)) : undefined, "fill-rule": "evenodd" });
+  const ordered = [...picture.fills].sort((a, b) => a.depth - b.depth || (a.depth < 0 ? 0 : a.paint.color < b.paint.color ? -1 : a.paint.color > b.paint.color ? 1 : a.paint.opacity - b.paint.opacity));
+  for (const { target, paint, loops, depth } of ordered) {
+    bodies[target] += element("path", { d: await joined(loops, loopData, slices), fill: paint.color, "fill-opacity": paint.opacity < 1 ? Number(paint.opacity.toFixed(6)) : undefined, "fill-rule": "evenodd", "data-role": depth < 0 ? "backing" : undefined });
   }
   const content = bodies.map((body, target) => (!body || !picture.grouped ? body : layerGroup(picture, "fills", target, body))).join("");
   return content && element("g", { id: "fills", opacity: picture.fillOpacity }, content);
 }
 
-function lineSection(picture: Picture, { section, style, chains }: Picture["lines"][number]): string {
+async function capSection(picture: Picture, section: "section-fills" | "section-hatch", paths: readonly SectionPath[], path: (entry: SectionPath) => Promise<string>, style: Record<string, string | number | undefined>): Promise<string> {
+  const bodies = picture.targets.map(() => "");
+  for (const entry of paths) {
+    const markup = await path(entry);
+    bodies[entry.target] += markup;
+  }
+  const content = bodies.map((body, target) => (!body || !picture.grouped ? body : layerGroup(picture, section, target, body))).join("");
+  return content && element("g", { id: section, ...style }, content);
+}
+
+async function caps(picture: Picture, slices: Slices): Promise<string> {
+  const fills = await capSection(picture, "section-fills", picture.caps, async ({ paint, loops }) => element("path", { d: await joined(loops, loopData, slices), fill: paint.color, "fill-opacity": paint.opacity < 1 ? Number(paint.opacity.toFixed(6)) : undefined, "fill-rule": "evenodd" }), {});
+  const hatch = await capSection(picture, "section-hatch", picture.hatches, async ({ paint, loops }) => element("path", { d: await joined(loops, ([from, to]) => `M${at(from!)}L${at(to!)}`, slices), stroke: paint.color }), { fill: "none", "stroke-width": picture.hatchWidth });
+  return fills + hatch;
+}
+
+async function lineSection(picture: Picture, { section, style, chains }: Picture["lines"][number], slices: Slices): Promise<string> {
   const dash = (width: number) => (style.dashed ? `${width * 4} ${width * 3}` : undefined);
-  const content = chains.map((list, target) => {
-    if (!list.length) return "";
-    const path = element("path", { d: list.map((chain) => chainData(chain, picture.easing)).join("") });
-    if (!picture.grouped) return path;
+  let content = "";
+  for (const [target, list] of chains.entries()) {
+    if (!list.length) continue;
+    const path = element("path", { d: await joined(list, (chain) => chainData(chain, picture.easing), slices) });
     const { color, width } = picture.targets[target]!;
-    const own = style.dashed ? {} : { stroke: color, "stroke-width": width };
-    return layerGroup(picture, section, target, path, own);
-  }).join("");
+    const own = style.dashed || section === "section-lines" ? {} : { stroke: color, "stroke-width": width };
+    content += picture.grouped ? layerGroup(picture, section, target, path, own) : path;
+  }
   if (!content) return "";
-  const single = !picture.grouped && !style.dashed ? picture.targets[0] : undefined;
+  const single = !picture.grouped && !style.dashed && section !== "section-lines" ? picture.targets[0] : undefined;
   const width = single?.width ?? style.width;
   return element("g", { id: section, fill: "none", stroke: single?.color ?? style.color, "stroke-width": width, "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-dasharray": dash(width) }, content);
 }
 
-/** 🖼️ The SVG document: background, fills, then hidden, visible and outline lines. */
-export function writeSvg(picture: Picture): string {
+/** 🖼️ The SVG document: background, fills, cut faces and their hatch, then hidden, visible, outline and section lines. */
+export async function writeSvg(picture: Picture, slices: Slices): Promise<string> {
   const { width, height, background } = picture;
   let body = "";
   if (background) {
     body += element("g", { id: "background" }, element("rect", { x: -width / 2, y: -height / 2, width, height, fill: background.color, "fill-opacity": background.opacity < 1 ? Number(background.opacity.toFixed(6)) : undefined }));
   }
-  body += fillSection(picture);
-  for (const lines of picture.lines) body += lineSection(picture, lines);
-  return element("svg", { xmlns: "http://www.w3.org/2000/svg", "xmlns:inkscape": "http://www.inkscape.org/namespaces/inkscape", version: "1.1", width, height, viewBox: `${-width / 2} ${-height / 2} ${width} ${height}` }, body);
+  body += await fillSection(picture, slices);
+  body += await caps(picture, slices);
+  for (const lines of picture.lines) body += await lineSection(picture, lines, slices);
+  return element("svg", { xmlns: "http://www.w3.org/2000/svg", "xmlns:inkscape": "http://www.inkscape.org/namespaces/inkscape", version: "1.1", width: `${coordinate(picture.millimetres[0])}mm`, height: `${coordinate(picture.millimetres[1])}mm`, viewBox: `${-width / 2} ${-height / 2} ${width} ${height}` }, body);
 }

@@ -69,10 +69,10 @@ nodes [id:TEXT x:NUM y:NUM z:NUM] {
   f5_8 5 8 -0.5
   f6_8 6 8 -0.5
 }
-materials [id:TEXT name:TEXT e:NUM g:NUM nu:NUM rho:NUM] {
-  concrete "C30/37 Concrete" 33000000000 13750000000 0.2 2400
-  masonry "Clay Brick Masonry" 5000000000 2000000000 0.25 1800
-  timber "C24 Timber Roof" 11000000000 690000000 0.3 420
+materials [id:TEXT name:TEXT e:NUM g:NUM nu:NUM rho:NUM alpha:NUM] {
+  concrete "C30/37 Concrete" 33000000000 13750000000 0.2 2400 0
+  masonry "Clay Brick Masonry" 5000000000 2000000000 0.25 1800 0
+  timber "C24 Timber Roof" 11000000000 690000000 0.3 420 0
 }
 sections [id:TEXT name:TEXT area:NUM iy:NUM iz:NUM j:NUM] {
 }
@@ -86,70 +86,70 @@ solids [id:TEXT name:TEXT outline:LIST holes:LIST base-z:NUM height:NUM layers:U
   attic_slab "Attic Slab" [ 0.5,0.5 5.5,0.5 5.5,7.5 0.5,7.5 ] [ ] 2.5 0.5 1 0.7071067811865476 concrete z
   roof "Gable Roof" [ 0,3 0.5,3 3,4.5 5.5,3 6,3 6,3.25 5.5,3.25 3,4.75 0.5,3.25 0,3.25 ] [ ] 0 8 16 0.7071067811865476 timber y
 }
-supports [id:TEXT node-id:TEXT fixed:LIST] {
-  s0_0 f0_0 [ Tx Ty Tz ]
-  s1_0 f1_0 [ Tx Ty Tz ]
-  s2_0 f2_0 [ Tx Ty Tz ]
-  s3_0 f3_0 [ Tx Ty Tz ]
-  s4_0 f4_0 [ Tx Ty Tz ]
-  s5_0 f5_0 [ Tx Ty Tz ]
-  s6_0 f6_0 [ Tx Ty Tz ]
-  s0_1 f0_1 [ Tx Ty Tz ]
-  s1_1 f1_1 [ Tx Ty Tz ]
-  s2_1 f2_1 [ Tx Ty Tz ]
-  s3_1 f3_1 [ Tx Ty Tz ]
-  s4_1 f4_1 [ Tx Ty Tz ]
-  s5_1 f5_1 [ Tx Ty Tz ]
-  s6_1 f6_1 [ Tx Ty Tz ]
-  s0_2 f0_2 [ Tx Ty Tz ]
-  s1_2 f1_2 [ Tx Ty Tz ]
-  s2_2 f2_2 [ Tx Ty Tz ]
-  s3_2 f3_2 [ Tx Ty Tz ]
-  s4_2 f4_2 [ Tx Ty Tz ]
-  s5_2 f5_2 [ Tx Ty Tz ]
-  s6_2 f6_2 [ Tx Ty Tz ]
-  s0_3 f0_3 [ Tx Ty Tz ]
-  s1_3 f1_3 [ Tx Ty Tz ]
-  s2_3 f2_3 [ Tx Ty Tz ]
-  s3_3 f3_3 [ Tx Ty Tz ]
-  s4_3 f4_3 [ Tx Ty Tz ]
-  s5_3 f5_3 [ Tx Ty Tz ]
-  s6_3 f6_3 [ Tx Ty Tz ]
-  s0_4 f0_4 [ Tx Ty Tz ]
-  s1_4 f1_4 [ Tx Ty Tz ]
-  s2_4 f2_4 [ Tx Ty Tz ]
-  s3_4 f3_4 [ Tx Ty Tz ]
-  s4_4 f4_4 [ Tx Ty Tz ]
-  s5_4 f5_4 [ Tx Ty Tz ]
-  s6_4 f6_4 [ Tx Ty Tz ]
-  s0_5 f0_5 [ Tx Ty Tz ]
-  s1_5 f1_5 [ Tx Ty Tz ]
-  s2_5 f2_5 [ Tx Ty Tz ]
-  s3_5 f3_5 [ Tx Ty Tz ]
-  s4_5 f4_5 [ Tx Ty Tz ]
-  s5_5 f5_5 [ Tx Ty Tz ]
-  s6_5 f6_5 [ Tx Ty Tz ]
-  s0_6 f0_6 [ Tx Ty Tz ]
-  s1_6 f1_6 [ Tx Ty Tz ]
-  s2_6 f2_6 [ Tx Ty Tz ]
-  s3_6 f3_6 [ Tx Ty Tz ]
-  s4_6 f4_6 [ Tx Ty Tz ]
-  s5_6 f5_6 [ Tx Ty Tz ]
-  s6_6 f6_6 [ Tx Ty Tz ]
-  s0_7 f0_7 [ Tx Ty Tz ]
-  s1_7 f1_7 [ Tx Ty Tz ]
-  s2_7 f2_7 [ Tx Ty Tz ]
-  s3_7 f3_7 [ Tx Ty Tz ]
-  s4_7 f4_7 [ Tx Ty Tz ]
-  s5_7 f5_7 [ Tx Ty Tz ]
-  s6_7 f6_7 [ Tx Ty Tz ]
-  s0_8 f0_8 [ Tx Ty Tz ]
-  s1_8 f1_8 [ Tx Ty Tz ]
-  s2_8 f2_8 [ Tx Ty Tz ]
-  s3_8 f3_8 [ Tx Ty Tz ]
-  s4_8 f4_8 [ Tx Ty Tz ]
-  s5_8 f5_8 [ Tx Ty Tz ]
-  s6_8 f6_8 [ Tx Ty Tz ]
+supports [id:TEXT node-id:TEXT fixed:LIST spring:REC face:REC] {
+  s0_0 f0_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s1_0 f1_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s2_0 f2_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s3_0 f3_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s4_0 f4_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s5_0 f5_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s6_0 f6_0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s0_1 f0_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s1_1 f1_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s2_1 f2_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s3_1 f3_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s4_1 f4_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s5_1 f5_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s6_1 f6_1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s0_2 f0_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s1_2 f1_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s2_2 f2_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s3_2 f3_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s4_2 f4_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s5_2 f5_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s6_2 f6_2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s0_3 f0_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s1_3 f1_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s2_3 f2_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s3_3 f3_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s4_3 f4_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s5_3 f5_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s6_3 f6_3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s0_4 f0_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s1_4 f1_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s2_4 f2_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s3_4 f3_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s4_4 f4_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s5_4 f5_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s6_4 f6_4 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s0_5 f0_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s1_5 f1_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s2_5 f2_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s3_5 f3_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s4_5 f4_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s5_5 f5_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s6_5 f6_5 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s0_6 f0_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s1_6 f1_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s2_6 f2_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s3_6 f3_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s4_6 f4_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s5_6 f5_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s6_6 f6_6 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s0_7 f0_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s1_7 f1_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s2_7 f2_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s3_7 f3_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s4_7 f4_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s5_7 f5_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s6_7 f6_7 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s0_8 f0_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s1_8 f1_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s2_8 f2_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s3_8 f3_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s4_8 f4_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s5_8 f5_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s6_8 f6_8 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
 }
 load-cases [id:TEXT name:TEXT loads:BLOCK self-weight:BOOL] {
   dead "Dead Load" {

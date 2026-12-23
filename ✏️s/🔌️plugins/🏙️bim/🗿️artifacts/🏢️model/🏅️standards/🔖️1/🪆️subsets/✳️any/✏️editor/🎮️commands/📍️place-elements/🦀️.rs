@@ -30,7 +30,7 @@ pub fn reference_of(placement: &Placement) -> Option<Point2> {
 
 pub fn handle(payload: &PlaceAt, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
-    let listed = ctx.named(&payload.ids);
+    let listed = ctx.named(&payload.ids)?;
     let wanted = if listed.is_empty() { &ctx.selected } else { &listed };
     if wanted.is_empty() {
         return Err(fault("bim.place.target-missing", "no element to place"));

@@ -169,6 +169,9 @@ pub struct ToolRunFreshness {
 mod lifecycle;
 pub use lifecycle::*;
 
+#[path = "🤝️shared-work/🦀️.rs"]
+pub mod shared_work;
+
 #[path = "🧮️step-progress/🦀️.rs"]
 mod step_progress;
 pub use step_progress::*;

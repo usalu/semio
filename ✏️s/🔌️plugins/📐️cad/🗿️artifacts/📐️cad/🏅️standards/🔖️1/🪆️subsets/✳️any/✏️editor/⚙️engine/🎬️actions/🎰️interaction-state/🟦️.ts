@@ -1,16 +1,18 @@
 /** 🎰️ CAD editor actions: the interaction state engine, the spatial and numeric entry of an interaction, its engagement controls, keybinds and the pure state-engine provider. */
 import type { Vec3 } from "@semio-tech/framework/3d";
 import { FaceRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
-import { EffectSpec, InteractionEngagementControlKind, InteractionEngagementEntryControl, InteractionLengthEntrySpec, InteractionOutputBinding, InteractionScalarEntrySpec, InteractionSpec, ResolvedInteractionEngagementControl, StateDefSpec, initialContextForSpec } from "@semio-tech/s-spatial-kernel-ts/geometry/interaction-spec";
+import { EffectSpec, InteractionEngagementControlKind, InteractionEngagementEntryControl, InteractionLengthEntrySpec, InteractionOutputBinding, InteractionScalarEntrySpec, InteractionSpec, ResolvedInteractionEngagementControl, StateDefSpec, initialContextForSpec, interactionDefinitions, statePointerAxis, alongAxis, type PointerAxis } from "@semio-tech/s-spatial-kernel-ts/geometry/interaction-spec";
 import { type LocalizedLabel, dataLabel, localizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { PathSegment, writePathSegments } from "@semio-tech/s-spatial-kernel-ts/geometry/paths";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { assertActionAvailableInModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
-import { Expr, ExprEnv, clearPathTarget, evalExpr, evalGuard, readPathTarget, writePathTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
+import { Expr, ExprEnv, clearPathTarget, evalExpr, evalGuard, finiteOrNull, readPathTarget, vec3OrNull, writePathTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
 import { InteractionEvent, SelectionEvent } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
 import { KernelQueryContext, SpatialKernel, SpatialPreviewKernel } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { type ActionRegistry, applyActionPatchToContext } from "../🧬️action-contract/🟦️.ts";
 import { modelDefinitionActionRegistry, runRegisteredAction } from "../🏃️action-execution/🟦️.ts";
+import { sceneIndexFor, type HostLevel } from "./🧲️scene-index/🟦️.ts";
+import { distinctWires, sceneCurves } from "./〰️wires/🟦️.ts";
 
 // #region 📦️🎬️actions
 // #region 🎬️Statechart
@@ -63,6 +65,14 @@ function lookupGuard(spec: InteractionSpec, name: string): Expr | undefined {
   return spec.guards?.find((g) => g.name === name)?.expr;
 }
 
+/** 🪜️ The level a `scene.host` effect ranks its hosts by, where it names one with a finite height. */
+function hostLevel(effect: { readonly below?: Expr; readonly above?: Expr }, env: Parameters<typeof evalExpr>[1]): HostLevel | undefined {
+  const expr = effect.above ?? effect.below;
+  const height = expr ? finiteOrNull(evalExpr(expr, env)) : null;
+  if (height === null) return undefined;
+  return effect.above ? { above: height } : { below: height };
+}
+
 /** 🎬️ Applies one declarative transition `EffectSpec` (async kernel queries + registered `ActionRegistry` calls). */
 export async function applyEffectAsync(
   a: EffectSpec,
@@ -73,10 +83,12 @@ export async function applyEffectAsync(
   actions?: ActionRegistry,
   preview?: SpatialPreviewKernel,
   activeModelDefinitionId?: string | null,
+  definitions?: ReadonlyMap<string, Expr>,
+  drag?: PointerAxis | null,
 ): Promise<void> {
   const math = preview ?? kernel;
   if (!math) return;
-  const env: ExprEnv = { context: ctx, event, model, activeModelDefinitionId, preview: math };
+  const env: ExprEnv = { context: ctx, event, model, activeModelDefinitionId, preview: math, definitions };
   const reg = actions ?? modelDefinitionActionRegistry();
   if (a.mutation === "assign") {
     const v = evalExpr(a.value, env);
@@ -103,6 +115,18 @@ export async function applyEffectAsync(
       const res = await kernel.query(a.query, params, queryCtx);
       writePathTarget(a.assignTo, env, res);
     }
+  } else if (a.mutation === "scene.snap" || a.mutation === "scene.host") {
+    const point = vec3OrNull(evalExpr(a.point, env));
+    const tolerance = finiteOrNull(evalExpr(a.tolerance, env));
+    let found: unknown = null;
+    if (point && tolerance !== null && tolerance >= 0) {
+      const index = sceneIndexFor(model);
+      found = a.mutation === "scene.snap" ? index.snap(point, tolerance) : index.host(point, a.typologies, tolerance, a.by === "footprint", hostLevel(a, env));
+    }
+    const snapped = a.mutation === "scene.snap" && drag && found ? vec3OrNull((found as { point?: unknown }).point) : null;
+    writePathTarget(a.assignTo, env, snapped ? { ...(found as object), point: alongAxis(snapped, drag!) } : found);
+  } else if (a.mutation === "scene.wires") {
+    writePathTarget(a.assignTo, env, distinctWires(sceneCurves(model), evalExpr(a.selection, env)));
   } else if (a.mutation === "interaction.call") {
     return;
   } else if (a.mutation === "action") {
@@ -119,7 +143,10 @@ export async function applyEffectAsync(
   }
 }
 
-/** 🎬️ First matching transition for `event` from `state`; mutates `context` in place. */
+/** 🔁️ How deep events that a transition raises may raise further events. */
+const RAISE_DEPTH_LIMIT = 8;
+
+/** 🎬️ First matching transition for `event` from `state`; mutates `context` in place and follows the events the transition raises. */
 export async function applyTransition(
   spec: InteractionSpec,
   state: string,
@@ -130,6 +157,7 @@ export async function applyTransition(
   model?: Model,
   preview?: SpatialPreviewKernel,
   activeModelDefinitionId?: string | null,
+  depth = 0,
 ): Promise<ApplyTransitionResult> {
   const graph = model ?? new Model();
   const st = findState(spec, state);
@@ -142,13 +170,20 @@ export async function applyTransition(
     if (tr.guard) {
       const g = lookupGuard(spec, tr.guard);
       const math = preview ?? kernel;
-      if (!g || !math || !evalGuard(g, { context, event, preview: math })) continue;
+      if (!g || !math || !evalGuard(g, { context, event, preview: math, definitions: interactionDefinitions(spec) })) continue;
     }
     const rollbackState = state;
     const rollbackContext = structuredClone(context) as Record<string, unknown>;
     let childCall: InteractionChildCallSpec | undefined;
     const resumeTarget = tr.target ?? state;
+    const math = preview ?? kernel;
+    const drag = math ? statePointerAxis(spec, state, { context, preview: math, definitions: interactionDefinitions(spec) }) : null;
+    const raised: string[] = [];
     for (const eff of tr.effects ?? []) {
+      if (eff.mutation === "raise") {
+        raised.push(eff.event);
+        continue;
+      }
       if (eff.mutation === "interaction.call") {
         childCall = {
           interactionId: eff.interaction,
@@ -159,7 +194,7 @@ export async function applyTransition(
         };
         continue;
       }
-      await applyEffectAsync(eff, context, event, kernel, graph, actions, preview, activeModelDefinitionId ?? null);
+      await applyEffectAsync(eff, context, event, kernel, graph, actions, preview, activeModelDefinitionId ?? null, interactionDefinitions(spec), drag);
     }
     if (childCall) {
       return { ok: true, transient: Boolean(tr.transient), nextState: state, childCall, branchIndex: i };
@@ -170,6 +205,11 @@ export async function applyTransition(
       if (tr.target === spec.machine.initial && tr.target !== state) {
         for (const k of Object.keys(context)) delete context[k];
       }
+    }
+    for (const kind of depth < RAISE_DEPTH_LIMIT ? raised : []) {
+      const followed = await applyTransition(spec, nextState, context, { kind } as InteractionEvent, kernel, actions, graph, preview, activeModelDefinitionId, depth + 1);
+      if (followed.childCall) return followed;
+      if (followed.ok) nextState = followed.nextState;
     }
     return { ok: true, transient: Boolean(tr.transient), nextState, branchIndex: i };
   }
@@ -204,14 +244,24 @@ export function mergeInteractionSpatial(spec: InteractionSpec): InteractionSpati
   };
 }
 
-/** 📏️ Resolved direct-distance entry config for `state` (from `interaction.lengthEntry`). */
-export function interactionLengthEntryForState(spec: InteractionSpec, state: string): InteractionLengthEntrySpec | null {
-  return mergeInteractionSpatial(spec).lengthEntry.find((row) => row.state === state) ?? null;
+/** 🚦️ The entry rows a state offers: those without a guard and those whose guard holds. */
+export function offeredEntryRows<Row extends { readonly state: string; readonly when?: string }>(spec: InteractionSpec, rows: readonly Row[], state: string, context: Record<string, unknown>): readonly Row[] {
+  return rows.filter((row) => {
+    if (row.state !== state) return false;
+    if (row.when === undefined) return true;
+    const guard = spec.guards?.find((entry) => entry.name === row.when)?.expr;
+    return guard !== undefined && evalGuard(guard, { context, definitions: interactionDefinitions(spec) });
+  });
 }
 
-/** 🔢️ Resolved live scalar entry config for `state` (from `interaction.scalarEntry`). */
-export function interactionScalarEntryForState(spec: InteractionSpec, state: string): InteractionScalarEntrySpec | null {
-  return mergeInteractionSpatial(spec).scalarEntry.find((row) => row.state === state) ?? null;
+/** 📏️ Resolved direct-distance entry config for `state` (from `interaction.lengthEntry`): the first offered row. */
+export function interactionLengthEntryForState(spec: InteractionSpec, state: string, context: Record<string, unknown> = {}): InteractionLengthEntrySpec | null {
+  return offeredEntryRows(spec, mergeInteractionSpatial(spec).lengthEntry, state, context)[0] ?? null;
+}
+
+/** 🔢️ Resolved live scalar entry config for `state` (from `interaction.scalarEntry`): the first offered row, where a bare typed number goes. */
+export function interactionScalarEntryForState(spec: InteractionSpec, state: string, context: Record<string, unknown> = {}): InteractionScalarEntrySpec | null {
+  return offeredEntryRows(spec, mergeInteractionSpatial(spec).scalarEntry, state, context)[0] ?? null;
 }
 
 function engagementLabelForInteractionEntry(field: string, event?: string): LocalizedLabel {
@@ -238,7 +288,7 @@ function defaultEngagementControlKind(entry: InteractionEngagementEntryControl, 
 
 /** 🎛️ Resolves declarative engagement control params for `state` (length/scalar entry + context value). */
 export function interactionControlForState(spec: InteractionSpec, state: string, context: Record<string, unknown> = {}): ResolvedInteractionEngagementControl | null {
-  const scalar = interactionScalarEntryForState(spec, state);
+  const scalar = interactionScalarEntryForState(spec, state, context);
   if (scalar) {
     const kind = defaultEngagementControlKind(scalar, scalar.event);
     const label = engagementLabelForInteractionEntry(scalar.field, scalar.event);
@@ -267,7 +317,7 @@ export function interactionControlForState(spec: InteractionSpec, state: string,
     }
     return { kind: "stepper", label, value, min, max: scalar.max, step, unit };
   }
-  const length = interactionLengthEntryForState(spec, state);
+  const length = interactionLengthEntryForState(spec, state, context);
   if (!length) return null;
   const kind = defaultEngagementControlKind(length);
   const label = engagementLabelForInteractionEntry(length.field);
@@ -298,8 +348,8 @@ export function interactionControlForState(spec: InteractionSpec, state: string,
 }
 
 /** 🔢️ True when `state` accepts live REPL numeric entry (length or scalar). */
-export function interactionInNumericEntryState(spec: InteractionSpec, state: string): boolean {
-  return interactionLengthEntryForState(spec, state) !== null || interactionScalarEntryForState(spec, state) !== null;
+export function interactionInNumericEntryState(spec: InteractionSpec, state: string, ctx: Record<string, unknown> = {}): boolean {
+  return interactionLengthEntryForState(spec, state, ctx) !== null || interactionScalarEntryForState(spec, state, ctx) !== null;
 }
 
 /** 🔢️ Parses REPL `cmdLine` as a live numeric value (`null` = empty, `undefined` = invalid). */
@@ -330,12 +380,12 @@ export function interactionLengthEntryLiveDistance(ctx: Record<string, unknown>,
 
 /** 🔢️ Explicit length/height lock from context (`set.length` / `set.height`), not live rubber-band distance. */
 export function interactionNumericEntryExplicitLockValue(spec: InteractionSpec, state: string, ctx: Record<string, unknown>): number | null {
-  const lengthEntry = interactionLengthEntryForState(spec, state);
+  const lengthEntry = interactionLengthEntryForState(spec, state, ctx);
   if (lengthEntry) {
     const lock = ctx[LENGTH_LOCK_CTX];
     if (typeof lock === "number" && Number.isFinite(lock) && lock > 0) return lock;
   }
-  const scalarEntry = interactionScalarEntryForState(spec, state);
+  const scalarEntry = interactionScalarEntryForState(spec, state, ctx);
   if (scalarEntry) {
     const heightLock = ctx[HEIGHT_LOCK_CTX];
     if (typeof heightLock === "number" && Number.isFinite(heightLock) && heightLock > 0) return heightLock;
@@ -345,14 +395,14 @@ export function interactionNumericEntryExplicitLockValue(spec: InteractionSpec, 
 
 /** 🔢️ Locked numeric value from context when live entry already applied. */
 export function interactionNumericEntryLockedValue(spec: InteractionSpec, state: string, ctx: Record<string, unknown>): number | null {
-  const lengthEntry = interactionLengthEntryForState(spec, state);
+  const lengthEntry = interactionLengthEntryForState(spec, state, ctx);
   if (lengthEntry) {
     const lock = interactionNumericEntryExplicitLockValue(spec, state, ctx);
     if (lock != null) return lock;
     const live = interactionLengthEntryLiveDistance(ctx, lengthEntry);
     if (live != null) return live;
   }
-  const scalarEntry = interactionScalarEntryForState(spec, state);
+  const scalarEntry = interactionScalarEntryForState(spec, state, ctx);
   if (scalarEntry) {
     const heightLock = ctx[HEIGHT_LOCK_CTX];
     if (typeof heightLock === "number" && Number.isFinite(heightLock) && heightLock > 0) return heightLock;
@@ -363,10 +413,10 @@ export function interactionNumericEntryLockedValue(spec: InteractionSpec, state:
 }
 
 /** 🔢️ `set.length` / `set.height` event to apply a numeric value in the active entry state. */
-export function interactionNumericEntryApplyEvent(spec: InteractionSpec, state: string, value: number): InteractionEvent | null {
-  const lengthEntry = interactionLengthEntryForState(spec, state);
+export function interactionNumericEntryApplyEvent(spec: InteractionSpec, state: string, value: number, ctx: Record<string, unknown> = {}): InteractionEvent | null {
+  const lengthEntry = interactionLengthEntryForState(spec, state, ctx);
   if (lengthEntry) return { kind: "set.length", value, modifiers: {} };
-  const scalarEntry = interactionScalarEntryForState(spec, state);
+  const scalarEntry = interactionScalarEntryForState(spec, state, ctx);
   if (scalarEntry) return { kind: scalarEntry.event, value, modifiers: {} };
   return null;
 }
@@ -384,8 +434,8 @@ function lengthEntryCommitPoint(ctx: Record<string, unknown>, entry: Interaction
 
 /** 🔢️ Commit event after numeric entry (Enter/Space): `pointer.down` with clamped point or `confirm`. */
 export function interactionNumericEntryCommitEvent(spec: InteractionSpec, state: string, ctx: Record<string, unknown>, preview: SpatialPreviewKernel): InteractionEvent | null {
-  const lengthEntry = interactionLengthEntryForState(spec, state);
-  const scalarEntry = interactionScalarEntryForState(spec, state);
+  const lengthEntry = interactionLengthEntryForState(spec, state, ctx);
+  const scalarEntry = interactionScalarEntryForState(spec, state, ctx);
   if (!lengthEntry && !scalarEntry) return null;
   const st = findState(spec, state);
   if (!st?.on) return null;
@@ -412,7 +462,7 @@ export function interactionCanFinalizeStep(spec: InteractionSpec, state: string,
   for (const tr of handler.transitions) {
     if (tr.guard) {
       const g = lookupGuard(spec, tr.guard);
-      if (!g || !evalGuard(g, { context: ctx, preview })) continue;
+      if (!g || !evalGuard(g, { context: ctx, preview, definitions: interactionDefinitions(spec) })) continue;
     }
     return true;
   }
@@ -429,6 +479,8 @@ const LENGTH_LOCK_CTX = "__lengthLock";
 const HEIGHT_LOCK_CTX = "__heightLock";
 export const SCALAR_AXIS_T_CTX = "__scalarAxisT";
 export const CURSOR_RAW_CTX = "__cursorRaw";
+/** 🚧️ Set while the pointer ray of a drag state runs along its axis. */
+export const POINTER_AXIS_PARALLEL_CTX = "__pointerAxisParallel";
 
 const DEFAULT_SCALAR_AXIS: Vec3 = [0, 0, 1];
 

@@ -4,6 +4,7 @@ use super::*;
 
 #[path = "📐️viewport-drag-and-accessibility-controls/🦀️.rs"]
 mod viewport_drag_and_accessibility_controls;
+pub use semio_ui_retained_tree::canvas_content::{canvas_chunks_missing, canvas_content_asked, canvas_content_asks, canvas_layer_count, canvas_layers, canvas_meta_layers, retire_canvas_content};
 pub use viewport_drag_and_accessibility_controls::{
     BlockListAccessibilityControl, EventFeedAccessibilityControl, GraphTimelineAccessibilityControl,
     HostTemporalPresentation, InkEditKind, InkEditState, SceneAccessibilityPresentation, SceneDrag,
@@ -19,7 +20,7 @@ pub(crate) use surface_state_and_retirement::SceneValueRetirement;
 #[path = "🖱️canvas-gestures-input-kit-and-chrome/🦀️.rs"]
 mod canvas_gestures_input_kit_and_chrome;
 pub use canvas_gestures_input_kit_and_chrome::{
-    canvas_active_utility, render_placeholder, request_canvas_pointer_gesture_cancel_for_host,
+    canvas_active_utility, canvas_pen_pressure, canvas_space_held, set_canvas_pen_pressure, render_placeholder, request_canvas_pointer_gesture_cancel_for_host, set_canvas_space_held,
     retire_tiled_map_scene_identity, write_scene_action_batch, BlockListChromeLabels,
     CanvasCatalogueHover, CanvasClick, CanvasGesture, CanvasGestureKind, CanvasGestureSlots,
     IconRenderChromeLabels, MapChromeLabels, SceneChromeLabels, SceneEngineHosts, SceneListHit,
@@ -27,6 +28,7 @@ pub use canvas_gestures_input_kit_and_chrome::{
     TableChromeLabels, TableEditableTextAccessibilityCell, TableEditableTextFocusTarget, TableStepperAccessibilityCell,
     TableStepperFocusTarget, VirtualFileSystemChromeLabels, BLOCK_LIST_PALETTE_DRAG_MIME,
     MAP_MARQUEE_THRESHOLD_PX,
+    canvas_pointer_type, canvas_wants_hover, canvas_wheel_intent, canvas_wheel_intent_at, CanvasWheelIntent,
 };
 
 #[path = "✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs"]
@@ -34,6 +36,7 @@ mod editor_ink_gumball_and_canvas_layer_wire;
 pub use editor_ink_gumball_and_canvas_layer_wire::{
     draw_ink_rect_outline, pivot_screen, request_cancel, text_editor_ui, total, CanvasClipPathJson, CanvasFillJson,
     CanvasGradientStopJson, CanvasImageFieldJson, CanvasInkJson, CanvasLayer, CanvasStrokeJson, CanvasTextFieldJson,
+    CanvasEffectJson, CanvasLayerGroup, CanvasShadowJson,
     GumballConfig, GumballGesture, GumballGestureActions, GumballHandle,
     GumballMotion, GumballSlot, GumballView, InkBoundsF, ModelToLayer, TextEditorRenameDraft,
     TextEditorUiState, VfsAccessibilityFocusTarget, GUMBALL, MOVE_EPSILON, TURN_EPSILON,

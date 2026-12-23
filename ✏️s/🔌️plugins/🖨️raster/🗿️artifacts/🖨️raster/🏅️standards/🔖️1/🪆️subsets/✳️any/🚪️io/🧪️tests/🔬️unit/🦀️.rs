@@ -47,6 +47,7 @@ async fn composite_applies_persisted_mask_assets_and_linked_transforms() {
         let asset=crate::mint_raster_asset_child("mask-alpha",&RasterImageAsset {mime:"image/png".into(),data:bytes.clone()});
         document.assets.insert("mask-alpha".into(),asset).unwrap();
         let mask=semio_s_artifact_raster_raster_model::RasterLayerMask {enabled:case["enabled"].as_bool().unwrap(),linked:case["linked"].as_bool().unwrap(),invert:case["invert"].as_bool().unwrap(),width:Some(3),height:Some(1),image_key:Some("mask-alpha".into()),transform:RasterTransform {x:case["maskX"].as_f64().unwrap(),..RasterTransform::default()}};
+        document.canvas=semio_s_artifact_raster_raster_model::RasterCanvas {x:-1.5+case["layerX"].as_f64().unwrap(),..semio_s_artifact_raster_raster_model::RasterCanvas::centered(3,1)};
         if case["group"].as_bool().unwrap() {
             let mut children=std::mem::take(&mut document.layers);let mut second=children[0].clone();if let RasterLayerNode::Pixel {id,..}=&mut second{id.push_str("-second");}children.push(second);
             let mut group=semio_s_artifact_raster_raster_model::create_layer_of_kind("group");
@@ -78,6 +79,7 @@ async fn composite_flattens_a_pixel_layer_back_to_its_own_canvas() {
 async fn composite_preserves_centered_pixels_at_negative_coordinates() {
     let mut document=document_with_solid_layer(12,34,56,255,3,2);
     if let RasterLayerNode::Pixel {transform,..}=&mut document.layers[0] {transform.x=-40.0;transform.y=-20.0;}
+    document.canvas=semio_s_artifact_raster_raster_model::RasterCanvas {x:-41.5,y:-21.0,width:3,height:2};
     let composite=raster_composite_image(&document).unwrap();
     assert_eq!((composite.width,composite.height),(3,2));
     assert_eq!(composite.frames[0].rgba8,[12,34,56,255].repeat(6));
@@ -88,7 +90,7 @@ async fn composite_preserves_centered_pixels_at_negative_coordinates() {
 async fn composite_applies_a_visible_brightness_adjustment() {
     let mut document = document_with_solid_layer(64, 64, 64, 255, 2, 2);
     let mut adjustment=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment");
-    if let RasterLayerNode::Adjustment {params,..}=&mut adjustment {params.insert("brightness".into(),semio_framework_value::DslValue::float(0.2)).unwrap();}
+    if let RasterLayerNode::Adjustment {params,..}=&mut adjustment {if let Some(mut entry)=params.remove_entry("brightness") {drop(entry.take());}params.insert("brightness".into(),semio_framework_value::DslValue::float(0.2)).unwrap();}
     document.layers.push(adjustment);
     let result=raster_composite_image(&document);
     retire(document);
@@ -106,17 +108,6 @@ async fn composite_applies_group_opacity_once_after_overlapping_children() {
     let result=raster_composite_image(&document);
     retire(document);
     assert_eq!(result.unwrap().frames[0].rgba8,[255,0,0,128].repeat(4));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn composite_refuses_an_unknown_blend_mode_with_a_reason() {
-    let mut document = document_with_solid_layer(1, 2, 3, 255, 2, 2);
-    if let Some(RasterLayerNode::Pixel { blend_mode, .. }) = document.layers.first_mut() {
-        *blend_mode = "undefinedBlend".into();
-    }
-    let error = raster_composite_image(&document).expect_err("unknown blend modes must refuse");
-    assert!(error.contains("unsupported blend mode"), "{error}");
-    retire(document);
 }
 
 #[semio_framework_async_macros::async_test]

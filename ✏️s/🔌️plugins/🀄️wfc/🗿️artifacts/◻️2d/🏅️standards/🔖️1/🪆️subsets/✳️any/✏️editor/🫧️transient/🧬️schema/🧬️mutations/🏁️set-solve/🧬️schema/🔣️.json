@@ -5,66 +5,24 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "assignments",
+    "cells",
     "contradiction",
     "sourceRevision"
   ],
   "properties": {
-    "assignments": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "slotId",
-          "tileId"
-        ],
-        "properties": {
-          "slotId": {
-            "type": "string",
-            "x-semio-ui": {
-              "widget": "reference",
-              "role": "target",
-              "label": {
-                "en": "Slot",
-                "de": "Slot"
-              },
-              "ref": {
-                "kind": "slot",
-                "domain": "slot",
-                "granularity": "slot"
-              },
-              "group": "target",
-              "order": 10
-            }
-          },
-          "tileId": {
-            "type": "string",
-            "x-semio-ui": {
-              "widget": "reference",
-              "role": "target",
-              "label": {
-                "en": "Tile",
-                "de": "Kachel"
-              },
-              "ref": {
-                "kind": "tile"
-              },
-              "group": "target",
-              "order": 20
-            }
-          }
-        }
-      },
+    "cells": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+      "maxLength": 174764,
       "x-semio-ui": {
         "role": "value",
         "label": {
-          "en": "Assignments",
-          "de": "Zuordnungen"
+          "en": "Cells",
+          "de": "Zellen"
         },
         "description": {
-          "en": "The tile the solver placed in each slot.",
-          "de": "Die Kachel, die der Löser in jeden Slot gesetzt hat."
+          "en": "One little-endian 16-bit tile index per slot in document order, 0xFFFF when open; empty when nothing is assigned.",
+          "de": "Ein 16-Bit-Kachelindex (Little Endian) je Slot in Dokumentreihenfolge, 0xFFFF wenn offen; leer, wenn nichts zugeordnet ist."
         },
         "group": "record",
         "order": 10

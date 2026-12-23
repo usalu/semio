@@ -50,15 +50,7 @@ exclude = [
     "🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d",
     "🔌️plugins/🌀️procedural/🫀️foundation",
     "🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow",
-    "🔌️plugins/🌊️flow/🧩️extensions/🏗️bim",
-    "🔌️plugins/🌊️flow/🧩️extensions/📃️list",
-    "🔌️plugins/🌊️flow/🧩️extensions/📐️brep",
-    "🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary",
-    "🔌️plugins/🌊️flow/🧩️extensions/📝️text",
-    "🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive",
-    "🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
-    "🔌️plugins/🌊️flow/🧩️extensions/🧠️logic",
-    "🔌️plugins/🌊️flow/🧩️extensions/🧮️math",
+    "🔌️plugins/🌊️flow/🧩️extensions",
     "🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain",
     "🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap",
     "🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs",
@@ -280,6 +272,7 @@ exclude-patterns = [
   "**/🔮️oracles/**",
   "**/🏭️bridge/**",
   "🔌️plugins/**",
+  "🔌️plugins/🌊️flow/🧩️extensions",
   "🧑‍💻dev/**"
 ]
 member-manifests = [ "🔨️modules/**/📦️packages/🦀️rust/Cargo.toml", "🧪️tests/**/📦️packages/🦀️rust/Cargo.toml" ]

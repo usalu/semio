@@ -70,6 +70,7 @@ fn working_row(state: &RewritingSnapshot, work: &SemioGraphSnapshot, row: NodeGr
         NodeGraphEditRow::Move(record) => (vec![record], Vec::new()),
         NodeGraphEditRow::SetSlider { widget_id, .. } => return Err(refuse(format!("the graph has no inline slider {widget_id:?}"))),
         NodeGraphEditRow::InsertPort { node_id, .. } => return Err(refuse(format!("node {node_id:?} has no variadic port"))),
+        NodeGraphEditRow::Author(row) => return Err(refuse(format!("the graph has no operation {:?}", row.operation()))),
         NodeGraphEditRow::Connect { source_node_id, source_port_id, target_node_id, target_port_id } => {
             let kind = working_edge_kind(state, work).ok_or_else(|| refuse("the working graph names no edge kind a wire could carry"))?;
             let (source, target) = (endpoint(&source_node_id, &source_port_id), endpoint(&target_node_id, &target_port_id));

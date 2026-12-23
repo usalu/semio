@@ -25,7 +25,7 @@ use semio_ui_locale::Locale;
 fn set(kind: &str, field: &str, value: &str, pressed: Option<bool>) -> (Result<Emit<ModelMutation, BimConfigMutation>, Fault>, bool) {
     let snapshot = demo();
     let mut view = view(Locale::En, &[("window", kind)], Some("window"));
-    view.active_utility_by_window_id.cold_insert("window".into(), Some("utility".into()));
+    view.active_utility_by_window_id.insert("window".into(), Some("utility".into()));
     let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&view), None, None);
     let result = run(&snapshot, |doc, cfg| handle(&SetView { field: field.into(), value: value.into(), pressed }, doc, cfg, &mut ctx));
     let storey_shared = ctx.presence_out == vec![ctx.presence.on_storey("st-first")];

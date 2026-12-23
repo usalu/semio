@@ -123,6 +123,18 @@ pub mod standards {
                             pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_auto_fit::inverse;
                         }
                         #[path = "."]
+                        pub mod set_shot_sheet {
+                            pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_sheet::*;
+                            pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_sheet::diff;
+                            pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_sheet::inverse;
+                        }
+                        #[path = "."]
+                        pub mod set_shot_section {
+                            pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_section::*;
+                            pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_section::diff;
+                            pub use semio_s_artifact_shooting_shooting_mut_family::standards::v1::subsets::any::schema::mutations::set_shot_section::inverse;
+                        }
+                        #[path = "."]
                         pub mod patch_shot_camera {
                             pub use semio_s_artifact_shooting_shooting_mut_any_2::standards::v1::subsets::any::schema::mutations::patch_shot_camera::*;
                             pub use semio_s_artifact_shooting_shooting_mut_any_2::standards::v1::subsets::any::schema::mutations::patch_shot_camera::diff;
@@ -270,6 +282,7 @@ pub mod editor {
         pub use semio_s_artifact_shooting_shooting_config::editor::shooting::config;
         pub use semio_s_artifact_shooting_shooting_mut_family::editor::shooting::terminology;
         pub use semio_s_artifact_shooting_shooting_tests::editor::shooting::ui_helpers_and_io;
+        pub use semio_s_artifact_shooting_shooting_tests::editor::shooting::transient;
         #[path = "."]
         pub mod modes {
             #[path = "."]

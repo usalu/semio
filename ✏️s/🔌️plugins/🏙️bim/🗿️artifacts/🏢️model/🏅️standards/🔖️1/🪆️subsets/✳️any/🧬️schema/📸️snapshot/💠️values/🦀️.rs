@@ -210,6 +210,7 @@ pub enum ViewCategory {
     Railings,
     Spaces,
     Grids,
+    Markers,
 }
 
 /// 🧭️ Side of the direction of travel of a flight (stair or ramp), or of the counter-clockwise direction of a slab edge: left is the side towards the slab interior.

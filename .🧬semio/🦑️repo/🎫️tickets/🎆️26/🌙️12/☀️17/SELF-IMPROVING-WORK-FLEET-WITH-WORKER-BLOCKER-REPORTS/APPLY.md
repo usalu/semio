@@ -638,3 +638,23 @@ Live moved under the set at 03:28, through puts by g1-m11 on top of m01's 03:11 
   - 15 files under `🚑️healer/`, all bases = ~/.ff = live; record `item10-rebase/healer-consent-applied.json`; manifest `~/.local/share/semio/round11/manifests/healer-consent-installA.json`.
   - Tests in ~/.ff: healer 37/0 and loop 15/0, both oracles exit 0.
   - At install A's takeover the healer is retired and started fresh, because its entry file `🚑️healer/🟨️.mjs` changes. From then on it self-reloads.
+- **18:43:15, readiness set landed** (stage release + stall fix, 19 paths, published by 18:44:18; manifest `scratchpad/stage-release/manifest.json`).
+  - Before it, 31 missing halves were created in live (exclusive create, hash-checked from m10 and m15; `scratchpad/halves/plan-1.json`, `plan-2.json`), bringing the kernel closure to 0.
+  - A first attempt at 18:39 was auto-rolled-back: the import check failed because the snapshot thread module dereferenced `parentPort!` at load. It is now `parentPort?.on`.
+  - The 15-min watch passed:
+    - 8 workers on new code with all stages held (m02, m07, m08, m11, m13, m14, m21, m22);
+    - 6 pending sync (m10, m15, m16, m17, m18, m20);
+    - no snapshot fallback;
+    - no lasting not-ready.
+  - m17 runs a native stage its old role started at 18:13; the new role adopts it (known gap, install B).
+- **Landing rule (from 19:1x):** the coordinator's script places missing new files on live every 10 min. Around any landing of mine, `touch /private/tmp/claude-501/s/746045925802/scratchpad/HOLD` before and `rm` it after the watch.
+- **Serving-fix rebase note (from fleet-memory):** after their batch 2 lands, `🚀️offload/🔬️checkout-test/🧪️tests/🟦️.ts` in the serving fix must carry `value:"1536"` instead of `value:"2304"` (one occurrence), and its base sha must be refreshed. If the serving fix lands first, fleet-memory applies the line instead.
+- **Host-probe set rebase:** rebase onto the why-not-ready files that install A brings at 07:00, not onto today's live.
+  - fleet-ready's package A was merged into install A. Planned versions are in `~/.local/share/semio/readiness-causes/a-on-install-a/files` (🦀️.rs 66eb55337321 may still change after the Rust tests).
+  - After 07:00, compare with live before rebasing.
+  - fleet-ready landed its packages C (🚀️offload/🛰️remote-operation) at 19:30:55 and B (🛤️native/🗑️unit-hashes) at 19:33:42.
+- **New schedule (19:5x):**
+  - install A lands at 10:00: go/no-go 08:30, capture ~10:35, trial 13:00, promotion ~13:30;
+  - no landings until 09:30 except install A itself;
+  - scans and lost passes continue overnight, m01's save first for the 08:30 check;
+  - the night report at 07:00 comes from `scratchpad/cli-fix/night-report.py` (10-min samples, then 20 min of serving share).

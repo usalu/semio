@@ -1,6 +1,7 @@
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{ArtifactView, Effect, Emit, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, Effect, Emit};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
 use semio_s_artifact_bim_model_bim::editor::bim::BimCommand;
 use semio_s_artifact_bim_model_bim::editor::bim::commands::export_schedule_csv::{CsvJob, Advance, file_name, resolve, handle, ExportScheduleCsv, ScheduleCsvWork};
@@ -21,7 +22,7 @@ fn mounted() -> semio_s_artifact_bim_model_bim::editor::bim::fixture::support::E
     semio_s_artifact_bim_model_bim::editor::bim::fixture::support::empty_instance()
 }
 
-fn downloaded(emit: &Emit<ModelMutation, NoConfigMutation>) -> (String, String, String) {
+fn downloaded(emit: &Emit<ModelMutation, BimConfigMutation>) -> (String, String, String) {
     match emit.effects.as_slice() {
         [Effect::DownloadMediaExport { filename, mime_type, data, encoding: None }] => (filename.clone(), mime_type.clone(), data.clone()),
         other => panic!("one plain download, got {other:?}"),
@@ -131,7 +132,7 @@ async fn the_original_schedule_command_drains_the_rendered_csv_and_closes() {
     let grant = RetainedCloneGrant { maximum_items: 256, maximum_copy_bytes: 1 << 17, maximum_capacity_bytes: 1 << 17, maximum_release_bytes: 1 << 17, maximum_depth: 128 };
     let operation = AppOperationContext { app_instance_id: 1, parent_document_id: "bim-test".into(), operation_id: 1, generation: 1, canonical_base_revision: revision, retained: grant, authoring_seed: String::new() };
     let command = BimCommand::ExportScheduleCsv(ExportScheduleCsv { id: "sch-walls".into(), pressed: None });
-    let config = NoConfig::default();
+    let config = BimConfig::default();
     let interaction = protocol::InteractionState::default();
     let hover = semio_plugin::app::InteractionHoverState::default();
     let input = ArtifactCommandInputs { command: &command, snapshot: &snapshot, snapshot_owner: None, snapshot_read: ArtifactCommandSnapshotRead::unavailable(&operation), config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation: &operation };

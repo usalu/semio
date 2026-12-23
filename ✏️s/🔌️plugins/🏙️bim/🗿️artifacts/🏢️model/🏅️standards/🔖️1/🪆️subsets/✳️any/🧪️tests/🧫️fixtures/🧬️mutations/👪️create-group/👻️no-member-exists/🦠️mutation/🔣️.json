@@ -1,0 +1,10 @@
+{
+  "mutation": "createGroup",
+  "id": "g-walls",
+  "group": {
+    "name": "Ghosts",
+    "members": [
+      "w-gone"
+    ]
+  }
+}

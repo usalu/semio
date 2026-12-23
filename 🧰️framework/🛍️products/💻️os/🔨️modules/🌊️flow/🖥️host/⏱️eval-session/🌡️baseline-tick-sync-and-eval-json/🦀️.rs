@@ -266,14 +266,20 @@ impl FlowEvalSession {
 
     /// 🪞️ Emits display-only channels paired with the exact current evaluation source.
     /// @see ../../📤️publication/🖼️display/🧬️scene-evaluation/🔣️.json
-    pub fn scene_eval_json_for_snapshot(&self, source:&dyn FlowSnapshotSource, infos:&HistoryFoldIndex<String,OperatorInfo>)->Option<String>{
+    pub fn scene_eval_json_for_snapshot(&self, source:&dyn FlowSnapshotSource, infos:&HistoryFoldIndex<String,OperatorInfo>)->Option<String>{self.scene_eval_json_for_level(source,infos,&[],1)}
+
+    /// 🪆️ The same channels with the rows inside the cluster level `picks` leads to, one `(cluster, item, round)` per step down, as far as the level walk has published them for `count` instances.
+    pub fn scene_eval_json_for_level(&self, source:&dyn FlowSnapshotSource, infos:&HistoryFoldIndex<String,OperatorInfo>, picks:&[(String,usize,usize)], count:usize)->Option<String>{
         if self.closing{return None}
         let generation=flow_extension_registry_generation();
-        let tree=FlowHost::project_tree(source,infos);let seeds=FlowHost::project_seeds(source);
-        let matches=self.state.scene_eval_paired&&self.state.flow_extension_generation==generation&&self.state.previous_snapshot.as_deref().is_some_and(|baseline|baseline.tree_source()==&tree&&baseline.seed_source().len()==seeds.len()&&seeds.iter().all(|(key,value)|baseline.seed_source().get(key)==Some(value)));
+        let mut tree=FlowHost::project_tree(source,infos);let seeds=FlowHost::project_seeds(source);
         let projected=FlowHost::scene_evaluation_source_from(&tree,&seeds);
+        semio_os_flow_operators::artifact_nodes::ephemeral::overlay(self.preview_cache_identity,&mut tree);
+        let matches=self.state.scene_eval_paired&&self.state.flow_extension_generation==generation&&self.state.previous_snapshot.as_deref().is_some_and(|baseline|baseline.tree_source()==&tree&&baseline.seed_source().len()==seeds.len()&&seeds.iter().all(|(key,value)|baseline.seed_source().get(key)==Some(value)));
+        let inner=if matches{self.cluster_level_eval_entries(picks,count)}else{Vec::new()};
         tree.retire_cold();seeds.retire_cold();
-        let channels=if matches{semio_framework_pack_json::parse(self.eval_json(),semio_framework_pack_json::JsonMemberPolicy::Reject).ok().filter(|value|value.as_object().is_some()).unwrap_or(semio_framework_pack_json::Value::Null)}else{semio_framework_pack_json::Value::Null};
+        let mut channels=if matches{semio_framework_pack_json::parse(self.eval_json(),semio_framework_pack_json::JsonMemberPolicy::Reject).ok().filter(|value|value.as_object().is_some()).unwrap_or(semio_framework_pack_json::Value::Null)}else{semio_framework_pack_json::Value::Null};
+        if let semio_framework_pack_json::Value::Object(rows)=&mut channels{for(key,row)in inner{rows.insert(key,row);}}
         if generation!=flow_extension_registry_generation(){return None}
         Some(semio_framework_pack_json::to_string(&semio_framework_pack_json::object([
             ("version".into(),semio_framework_pack_json::Value::Number(1.into())),
@@ -348,13 +354,31 @@ impl FlowEvalSession {
         if self.status_json.is_empty(){"{}"}else{&self.status_json}
     }
 
-    /// 🪞️ Reproduces the detached status host read without constructing mutable host custody.
-    pub fn status_json_for_snapshot(&self,snapshot:&dyn FlowSnapshotSource)->String{
+    /// 🧮️ The widgets an evaluation of `snapshot` still has to compute, read without constructing host custody.
+    fn pending_for_snapshot(&self,snapshot:&dyn FlowSnapshotSource)->(HistoryFoldIndex<String,OperatorInfo>,Vec<String>){
         let infos=HistoryFoldIndex::new();let registry=self.operator_registry.clone().unwrap_or_else(semio_os_flow_operators::registry::flow_operator_registry);
         let generation=if self.operator_registry.is_some(){0}else{flow_extension_registry_generation()};let current=self.flow_extension_generation==generation;
         let previous=self.previous_channels.as_deref().filter(|_|current);
         let remaining=FlowHost::project_pending_widget_ids(snapshot,&infos,self.previous_snapshot.as_deref().filter(|_|current),previous,self.previous_channels.as_deref(),registry.as_ref(),self.neural_cache.as_ref().unwrap());
-        project_flow_status_json(snapshot,&remaining,"",&BTreeSet::new(),|id|FlowHost::project_widget_blocked_ports(snapshot,&infos,self.previous_channels.as_deref(),id))
+        (infos,remaining)
+    }
+
+    /// ⏳️ How many of the widgets an evaluation computes are done, and how many there are.
+    pub fn evaluation_progress_for_snapshot(&self,snapshot:&dyn FlowSnapshotSource)->(usize,usize){
+        let (_,remaining)=self.pending_for_snapshot(snapshot);
+        let computed:Vec<&str>=snapshot.widgets().iter().filter(|widget|matches!(widget,Widget::Neuron{..}|Widget::Cluster{..}|Widget::Variable{..})).map(widget_id_for).collect();
+        let remaining:BTreeSet<&str>=remaining.iter().map(String::as_str).collect();
+        let pending=computed.iter().filter(|id|remaining.contains(*id)).count();
+        (computed.len()-pending,computed.len())
+    }
+
+    /// 🪞️ Reproduces the detached status host read without constructing mutable host custody.
+    pub fn status_json_for_snapshot(&self,snapshot:&dyn FlowSnapshotSource)->String{
+        let (infos,remaining)=self.pending_for_snapshot(snapshot);
+        let idle=if self.evaluation_halted(){BTreeSet::from([""])}else{BTreeSet::new()};
+        let mut blocked=FlowHost::project_blocked_ports(snapshot,&infos,self.previous_channels.as_deref());
+        let text=project_flow_status_json(snapshot,&remaining,"",&idle,|id|blocked.of(id));
+        text
     }
 
     pub fn status_json_for_host(&self, host: &FlowHost) -> String {

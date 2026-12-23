@@ -34,6 +34,7 @@ message ModelArtifact {
   map<string, CeilingType> ceiling_types = 28;
   map<string, Ceiling> ceilings = 29;
   map<string, Zone> zones = 30;
+  map<string, Group> groups = 58;
   map<string, AreaScheme> area_schemes = 31;
   map<string, SpaceConditions> space_conditions = 32;
   map<string, View> views = 33;
@@ -432,6 +433,7 @@ enum ViewCategory {
   VIEWCATEGORY_RAILINGS = 9;
   VIEWCATEGORY_SPACES = 10;
   VIEWCATEGORY_GRIDS = 11;
+  VIEWCATEGORY_MARKERS = 12;
 }
 
 enum HostSide {
@@ -926,8 +928,23 @@ message SpaceConditions {
   optional string schedule = 8;
 }
 
-message Dimension {
+message AnnotationHost {
+  oneof value {
+    AnnotationHostStorey storey = 1;
+    AnnotationHostView view = 2;
+  }
+}
+
+message AnnotationHostStorey {
   string storey = 1;
+}
+
+message AnnotationHostView {
+  string view = 1;
+}
+
+message Dimension {
+  AnnotationHost on = 1;
   repeated AnnotationAnchor anchors = 2;
   double angle = 3;
   double offset = 4;
@@ -937,7 +954,7 @@ message Dimension {
 }
 
 message Tag {
-  string storey = 1;
+  AnnotationHost on = 1;
   string element = 2;
   TagCategory category = 3;
   Point2 offset = 4;
@@ -945,7 +962,7 @@ message Tag {
 }
 
 message TextNote {
-  string storey = 1;
+  AnnotationHost on = 1;
   Point2 position = 2;
   string text = 3;
   double rotation = 4;
@@ -953,7 +970,7 @@ message TextNote {
 }
 
 message Leader {
-  string storey = 1;
+  AnnotationHost on = 1;
   AnnotationAnchor anchor = 2;
   Point2 offset = 3;
   string text = 4;
@@ -1480,6 +1497,11 @@ message Zone {
   double occupancy_density = 3;
 }
 
+message Group {
+  string name = 1;
+  repeated string members = 2;
+}
+
 message AreaScheme {
   string name = 1;
   AreaMeasure measure = 2;
@@ -1519,6 +1541,7 @@ message View {
   optional Phase phase = 11;
   uint32 scale = 12;
   DetailLevel detail = 13;
+  optional string detail_of = 14;
 }
 
 message ScheduleColumn {

@@ -24,6 +24,7 @@ impl FlowEvalSession {
     pub fn new() -> Self {
         Self {
             preview_cache_identity: semio_framework_job::allocate_operation_id().0,
+            claimed: false,
             state: std::mem::ManuallyDrop::new(FlowEvalSessionState {
                 retiring_geometry_port: None,
                 geometry_port: None,
@@ -51,6 +52,8 @@ impl FlowEvalSession {
                 flow_extension_generation: flow_extension_registry_generation(),
                 extension_evaluate_fault: None,
                 preview_cancelled: false,
+                halted_evaluation: None,
+                level_walk: None,
                 published_preview_mesh_digest: 0,
                 baseline_geometry_pending:false,
                 invocation_origin_growth:None,

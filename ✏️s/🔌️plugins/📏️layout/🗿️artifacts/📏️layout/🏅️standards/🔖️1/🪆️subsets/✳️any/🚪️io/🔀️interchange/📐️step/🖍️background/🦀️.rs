@@ -188,7 +188,7 @@ impl StepBackground {
                 self.route.last_mut().unwrap().content_done=done;
                 return Ok((false,out));
             }
-            VectorContentRef::Image{key,width,height}=>{
+            VectorContentRef::Image{key,width,height,..}=>{
                 let out=self.image(key,width,height,page,writer)?;
                 self.route.last_mut().unwrap().content_done=true;
                 return Ok((false,out));

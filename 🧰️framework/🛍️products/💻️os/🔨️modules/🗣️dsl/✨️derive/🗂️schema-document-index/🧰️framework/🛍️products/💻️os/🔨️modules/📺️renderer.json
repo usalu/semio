@@ -10,6 +10,7 @@
     "https://json.schemas.assets.semio-tech.com/os/renderer/engine/flow-add-widget/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🔣️flow-add-widget/🔣️.json",
     "https://semio.tech/schema/wgpu-boot-lifecycle": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/⏳️boot-lifecycle/🔣️.json",
     "https://semio.tech/schema/wgpu-plugin-modules": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🧩️plugin-modules/🔣️.json",
+    "https://semio.tech/schema/world3d/engagement": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧬️schema/🧭️engagement/🔣️.json",
     "https://semio.tech/schema/world3d/gumball-selection": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧬️schema/🧭️gesture-targets/🔣️.json",
     "semio.framework.table.editable-text-cell.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📊️Table/🧬️schema/✏️editable-text/🔣️.json",
     "semio.framework.text-editor.explicit-draft.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/✏️TextEditor/🧬️schema/📝️explicit-draft/🔣️.json",

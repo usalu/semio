@@ -31,8 +31,10 @@ semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-raster-raster-editor-modes = { workspace = true }
+semio-s-artifact-raster-raster-editor-controls = { workspace = true }
 semio-s-artifact-raster-raster-editor-session = { workspace = true }
 semio-s-artifact-raster-raster-examples = { workspace = true }
+semio-s-artifact-raster-raster-import-ingress = { workspace = true }
 semio-s-artifact-raster-raster-io = { workspace = true }
 semio-s-artifact-raster-raster-model = { workspace = true }
 semio-s-artifact-raster-raster-mutations = { workspace = true }

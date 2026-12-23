@@ -1,0 +1,25 @@
+{
+  "archiveBytes": 16777216,
+  "syncOperationBytes": 262144,
+  "imageBytesBudget": 12582912,
+  "syncableImageBytes": 258048,
+  "cases": [
+    { "entry": "file-import-png", "width": 1536, "height": 1536, "rawBytes": 9437184, "heldBytes": 0, "admitted": true, "noticed": true },
+    { "entry": "file-import-png", "width": 1536, "height": 1536, "rawBytes": 9437185, "heldBytes": 0, "admitted": false, "noticed": true },
+    { "entry": "file-import-jpeg", "width": 1536, "height": 1536, "rawBytes": 9437184, "heldBytes": 0, "admitted": true, "noticed": true },
+    { "entry": "file-import-jpeg", "width": 1536, "height": 1536, "rawBytes": 9437185, "heldBytes": 0, "admitted": false, "noticed": true },
+    { "entry": "file-import-gif", "width": 252, "height": 256, "rawBytes": 258048, "heldBytes": 0, "admitted": true, "noticed": false },
+    { "entry": "file-import-gif", "width": 252, "height": 256, "rawBytes": 258049, "heldBytes": 0, "admitted": true, "noticed": true },
+    { "entry": "system-paste", "width": 1536, "height": 768, "rawBytes": 4718592, "heldBytes": 6291456, "admitted": true, "noticed": true },
+    { "entry": "system-paste", "width": 1536, "height": 768, "rawBytes": 4718593, "heldBytes": 6291456, "admitted": false, "noticed": true },
+    { "entry": "layer-paste", "width": 1536, "height": 768, "rawBytes": 4718592, "heldBytes": 6291456, "admitted": true, "noticed": true },
+    { "entry": "layer-paste", "width": 1536, "height": 768, "rawBytes": 4718593, "heldBytes": 6291456, "admitted": false, "noticed": true },
+    { "entry": "layer-resize", "width": 1536, "height": 1536, "rawBytes": 9437184, "heldBytes": 0, "admitted": true, "noticed": true },
+    { "entry": "layer-resize", "width": 1536, "height": 1536, "rawBytes": 9437185, "heldBytes": 0, "admitted": false, "noticed": true },
+    { "entry": "merge-down", "width": 1536, "height": 768, "rawBytes": 4718592, "heldBytes": 12582912, "releasedBytes": 6291456, "admitted": true, "noticed": true },
+    { "entry": "merge-down", "width": 1536, "height": 768, "rawBytes": 4718593, "heldBytes": 12582912, "releasedBytes": 6291456, "admitted": false, "noticed": true },
+    { "entry": "flatten-shrinking-an-overfull-document", "width": 1000, "height": 750, "rawBytes": 3000000, "heldBytes": 20000000, "releasedBytes": 6000000, "admitted": true, "noticed": true },
+    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786432, "heldBytes": 11534336, "admitted": true, "noticed": true },
+    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786433, "heldBytes": 11534336, "admitted": false, "noticed": true }
+  ]
+}

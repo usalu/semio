@@ -104,13 +104,43 @@ pub async fn merge_by_id<T: Clone + PartialEq>(local: &mut Vec<T>, remote: Vec<T
     Ok(())
 }
 
-/// 🪒️ The `.spr` byte log without the transitions `refused` retracts ([`transition_retraction_closure`]) — what a sync
-/// actor persists after the hub refused them — and the retracted ids.
-pub async fn retract_history_transitions_from_spr(spr: &[u8], refused: &[String]) -> Result<(Vec<u8>, Vec<String>), VcsError> {
+/// 🪒️ The `.spr` byte log without what `refused` withdraws — the named operations of its edits, an edit left without
+/// operations, and the transitions [`transition_retraction_closure`] retracts — which a sync actor persists after the hub
+/// refused them, and the withdrawn ids.
+pub async fn withdraw_history_from_spr(spr: &[u8], refused: &[String]) -> Result<(Vec<u8>, Vec<String>), VcsError> {
     let mut log = semio_os_spr::decode_history(spr, &semio_os_spr::DecodeOptions::default()).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
-    let retracted = transition_retraction_closure(&log.transitions, |record| record.id.as_str(), |record| record.dependencies.iter().map(String::as_str).collect(), refused);
+    let named: HashSet<&str> = refused.iter().map(String::as_str).collect();
+    let mut operations: Vec<String> = Vec::new();
+    let mut emptied: HashSet<String> = HashSet::new();
+    for edit in log.edits.iter_mut() {
+        let mut keep = Vec::with_capacity(edit.ops.len());
+        for index in 0..edit.ops.len() {
+            let id = edit.meta.as_ref().and_then(|meta| meta.get(index)).and_then(|meta| meta.op_id.clone()).unwrap_or_else(|| format!("{}#{index}", edit.id));
+            let kept = !named.contains(id.as_str());
+            keep.push(kept);
+            if !kept {
+                operations.push(id);
+            }
+        }
+        if !keep.contains(&false) {
+            continue;
+        }
+        let mut flags = keep.iter();
+        edit.ops.retain(|_| flags.next().copied().unwrap_or(true));
+        edit.inverse.clear();
+        if let Some(meta) = edit.meta.as_mut() {
+            let mut flags = keep.iter();
+            meta.retain(|_| flags.next().copied().unwrap_or(true));
+        }
+        if edit.ops.is_empty() {
+            emptied.insert(edit.id.clone());
+        }
+    }
+    log.edits.retain(|edit| !emptied.contains(&edit.id));
+    let retracted = transition_retraction_closure(&log.transitions, |record| record.id.as_str(), |record| record.dependencies.iter().map(String::as_str).collect(), refused, &operations);
     log.transitions.retain(|record| !retracted.contains(&record.id));
+    operations.extend(retracted);
     let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
     let bytes = semio_os_spr::encode_history(&log, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))?;
-    Ok((bytes, retracted))
+    Ok((bytes, operations))
 }

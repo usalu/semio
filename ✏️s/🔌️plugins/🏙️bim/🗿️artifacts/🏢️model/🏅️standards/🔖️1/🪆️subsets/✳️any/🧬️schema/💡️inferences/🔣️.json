@@ -1616,7 +1616,8 @@
         "ComponentConnector",
         "MepAxis",
         "MepBand",
-        "MepDrop"
+        "MepDrop",
+        "ViewMarker"
       ]
     },
     "PlanVertex": {

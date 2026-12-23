@@ -1,0 +1,6 @@
+[
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [5, 4, 0]],
+ ["pointer.down", [5, 4, 0]],
+ ["cancel"]
+]

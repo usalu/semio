@@ -13,3 +13,18 @@
 ## Part 2: content-addressed mesh resources
 
 See `mesh-resources-1222.md` and `mesh-resources-1222.patch`.
+
+## One-time natural source receipts (browser)
+
+The guest hands a completion or cancel receipt to whichever turn of the instance polls first without an event.
+
+Turns that could take it from the TypeScript driver:
+
+- local: settle continuations inside the held lane, calls run beside the lane, the unlaned `queryInstance` turns;
+- server-hosted: the follow-up polls of the same action (`driveTurnResult`), redraws and document deliveries between two steps.
+
+Fix: the receipt of every turn is kept per running transfer (`createNaturalSourceReceiptsV1`), local through `watchPluginTurnIngressV1`, hosted through `ReservationPollLanes`. The driver takes a kept receipt before it polls again.
+
+Open: a server-hosted document that closes after another turn took the receipt refuses further actions, so that import is still reported as interrupted.
+
+Tests: `📚️natural-source/🧪️tests/🚪️runtime.test.ts` (5 new, all fail without the fix), `natural-source-hosted.test.ts` (2 new, both fail without the fix).

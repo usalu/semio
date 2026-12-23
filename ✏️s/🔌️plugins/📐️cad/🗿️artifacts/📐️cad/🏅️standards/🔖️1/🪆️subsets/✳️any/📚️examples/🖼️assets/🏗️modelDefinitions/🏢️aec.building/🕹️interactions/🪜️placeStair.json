@@ -2,25 +2,939 @@
   "schema": "spatial.interaction",
   "id": "building.building.placeStair",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Place Stair", "de": "Treppe platzieren" },
-    "reuse": { "en": "Place Stair", "de": "Treppe platzieren" }
-  },
+  "label": {"native": {"en": "Place Stair", "de": "Treppe platzieren"}, "reuse": {"en": "Place Stair", "de": "Treppe platzieren"}},
   "key": "t",
   "interaction": {
     "spatialGroundPick": true,
-    "pickDisabledStates": [
-      "idle",
-      "committed"
-    ],
-    "groundPointerMoveStates": [
-      "first_point",
-      "second_point"
-    ],
+    "pickDisabledStates": ["idle", "committed"],
+    "groundPointerMoveStates": ["bottom_step", "flight"],
     "heightDragStates": [],
     "verticalRodStates": [],
-    "heightConfirmState": null
+    "heightConfirmState": null,
+    "lengthEntry": [{"state": "flight", "anchor": "p0", "field": "cursor", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"}],
+    "scalarEntry": [{"state": "flight", "event": "set.width", "field": "width", "control": "stepper", "min": 0.3, "max": 50, "step": 0.05, "unit": "m"}]
   },
+  "definitions": [
+    {"name": "pointer", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+    {"name": "totalRise", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rise"}]}},
+    {"name": "footPoint", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]}},
+    {"name": "isWidening", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "widening"}]}},
+    {"name": "snappedPoint", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]}},
+    {
+      "name": "nextStairForm",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": "==",
+          "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "form"}]},
+          "right": {"kind": "const", "value": "straight"}
+        },
+        "then": {"kind": "const", "value": "halfTurn"},
+        "else": {"kind": "const", "value": "straight"}
+      }
+    },
+    {
+      "name": "hintPlace",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+        "then": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "definition", "name": "pointer"},
+            {"kind": "list", "items": [{"kind": "const", "value": 0}, {"kind": "const", "value": 0}, {"kind": "const", "value": 0.4}]}
+          ]
+        },
+        "else": {"kind": "list", "items": [{"kind": "const", "value": 0}, {"kind": "const", "value": 0.25}, {"kind": "const", "value": 1.5}]}
+      }
+    },
+    {
+      "name": "isHalfTurn",
+      "value": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "form"}]},
+        "right": {"kind": "const", "value": "halfTurn"}
+      }
+    },
+    {
+      "name": "riserCount",
+      "value": {
+        "kind": "call",
+        "function": "max",
+        "args": [
+          {"kind": "const", "value": 2},
+          {
+            "kind": "if",
+            "condition": {
+              "kind": "binop",
+              "operation": ">",
+              "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+              "right": {"kind": "const", "value": 0}
+            },
+            "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+            "else": {
+              "kind": "call",
+              "function": "ceil",
+              "args": [
+                {
+                  "kind": "binop",
+                  "operation": "-",
+                  "left": {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "totalRise"}, "right": {"kind": "const", "value": 0.18}},
+                  "right": {"kind": "const", "value": 1e-06}
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "riserHeight",
+      "value": {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "totalRise"}, "right": {"kind": "definition", "name": "riserCount"}}
+    },
+    {
+      "name": "firstFlightRisers",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isHalfTurn"},
+        "then": {
+          "kind": "call",
+          "function": "ceil",
+          "args": [{"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "riserCount"}, "right": {"kind": "const", "value": 2}}]
+        },
+        "else": {"kind": "definition", "name": "riserCount"}
+      }
+    },
+    {
+      "name": "comfortGoing",
+      "value": {
+        "kind": "call",
+        "function": "clamp",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "-",
+            "left": {"kind": "const", "value": 0.63},
+            "right": {"kind": "binop", "operation": "*", "left": {"kind": "const", "value": 2}, "right": {"kind": "definition", "name": "riserHeight"}}
+          },
+          {"kind": "const", "value": 0.23},
+          {"kind": "const", "value": 0.32}
+        ]
+      }
+    },
+    {
+      "name": "firstFlightTreads",
+      "value": {
+        "kind": "call",
+        "function": "max",
+        "args": [
+          {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "firstFlightRisers"}, "right": {"kind": "const", "value": 1}},
+          {"kind": "const", "value": 1}
+        ]
+      }
+    },
+    {
+      "name": "drawnRun",
+      "value": {
+        "kind": "call",
+        "function": "distance",
+        "args": [{"kind": "definition", "name": "footPoint"}, {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "end"}]}]
+      }
+    },
+    {
+      "name": "walkHeading",
+      "value": {
+        "kind": "call",
+        "function": "atan2",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "-",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "end"}, {"kind": "index", "index": 1}]},
+            "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 1}]}
+          },
+          {
+            "kind": "binop",
+            "operation": "-",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "end"}, {"kind": "index", "index": 0}]},
+            "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 0}]}
+          }
+        ]
+      }
+    },
+    {
+      "name": "runMismatch",
+      "value": {
+        "kind": "call",
+        "function": "max",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "-",
+            "left": {"kind": "definition", "name": "drawnRun"},
+            "right": {
+              "kind": "binop",
+              "operation": "*",
+              "left": {"kind": "definition", "name": "firstFlightTreads"},
+              "right": {"kind": "definition", "name": "comfortGoing"}
+            }
+          },
+          {
+            "kind": "binop",
+            "operation": "-",
+            "left": {
+              "kind": "binop",
+              "operation": "*",
+              "left": {"kind": "definition", "name": "firstFlightTreads"},
+              "right": {"kind": "definition", "name": "comfortGoing"}
+            },
+            "right": {"kind": "definition", "name": "drawnRun"}
+          }
+        ]
+      }
+    },
+    {
+      "name": "treadGoing",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": ">",
+          "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "goingLock"}]},
+          "right": {"kind": "const", "value": 0}
+        },
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "goingLock"}]},
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "any",
+            "args": [
+              {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "comfort"}]},
+              {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "drawnRun"}, "right": {"kind": "const", "value": 0.3}},
+              {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "runMismatch"}, "right": {"kind": "const", "value": 0.3}}
+            ]
+          },
+          "then": {"kind": "definition", "name": "comfortGoing"},
+          "else": {
+            "kind": "binop",
+            "operation": "/",
+            "left": {"kind": "definition", "name": "drawnRun"},
+            "right": {"kind": "definition", "name": "firstFlightTreads"}
+          }
+        }
+      }
+    },
+    {
+      "name": "walkDirection",
+      "value": {
+        "kind": "vector",
+        "x": {"kind": "call", "function": "cos", "args": [{"kind": "definition", "name": "walkHeading"}]},
+        "y": {"kind": "call", "function": "sin", "args": [{"kind": "definition", "name": "walkHeading"}]},
+        "z": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "widthDirection",
+      "value": {
+        "kind": "vector",
+        "x": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {"kind": "const", "value": 0},
+          "right": {"kind": "call", "function": "sin", "args": [{"kind": "definition", "name": "walkHeading"}]}
+        },
+        "y": {"kind": "call", "function": "cos", "args": [{"kind": "definition", "name": "walkHeading"}]},
+        "z": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "pointerSideOffset",
+      "value": {
+        "kind": "call",
+        "function": "dot",
+        "args": [
+          {"kind": "call", "function": "sub", "args": [{"kind": "definition", "name": "pointer"}, {"kind": "definition", "name": "footPoint"}]},
+          {"kind": "definition", "name": "widthDirection"}
+        ]
+      }
+    },
+    {
+      "name": "turnSide",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": "<",
+          "left": {"kind": "definition", "name": "pointerSideOffset"},
+          "right": {"kind": "const", "value": -1e-06}
+        },
+        "then": {"kind": "const", "value": -1},
+        "else": {"kind": "const", "value": 1}
+      }
+    },
+    {
+      "name": "draggedWidth",
+      "value": {
+        "kind": "call",
+        "function": "max",
+        "args": [
+          {"kind": "definition", "name": "pointerSideOffset"},
+          {"kind": "binop", "operation": "-", "left": {"kind": "const", "value": 0}, "right": {"kind": "definition", "name": "pointerSideOffset"}}
+        ]
+      }
+    },
+    {
+      "name": "flightWidth",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": ">",
+          "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "widthLock"}]},
+          "right": {"kind": "const", "value": 0}
+        },
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "widthLock"}]},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "draggedWidth"}, "right": {"kind": "const", "value": 0.3}},
+          "then": {"kind": "call", "function": "snapTo", "args": [{"kind": "definition", "name": "draggedWidth"}, {"kind": "const", "value": 0.05}]},
+          "else": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "width"}]}
+        }
+      }
+    },
+    {
+      "name": "treadSideOffset",
+      "value": {
+        "kind": "call",
+        "function": "min",
+        "args": [
+          {"kind": "const", "value": 0},
+          {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "turnSide"}, "right": {"kind": "definition", "name": "flightWidth"}}
+        ]
+      }
+    },
+    {
+      "name": "firstFlightRun",
+      "value": {
+        "kind": "binop",
+        "operation": "*",
+        "left": {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "firstFlightRisers"}, "right": {"kind": "const", "value": 1}},
+        "right": {"kind": "definition", "name": "treadGoing"}
+      }
+    },
+    {
+      "name": "landingIndex",
+      "value": {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "firstFlightRisers"}, "right": {"kind": "const", "value": 1}}
+    },
+    {
+      "name": "treadExtent",
+      "value": {
+        "kind": "vector",
+        "x": {"kind": "definition", "name": "treadGoing"},
+        "y": {"kind": "definition", "name": "flightWidth"},
+        "z": {"kind": "definition", "name": "riserHeight"}
+      }
+    },
+    {
+      "name": "treadRise",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "walkDirection"}, {"kind": "definition", "name": "treadGoing"}]},
+          {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "const", "value": 0}, "z": {"kind": "definition", "name": "riserHeight"}}
+        ]
+      }
+    },
+    {
+      "name": "returnRise",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {
+            "kind": "call",
+            "function": "scale",
+            "args": [
+              {"kind": "definition", "name": "walkDirection"},
+              {"kind": "binop", "operation": "-", "left": {"kind": "const", "value": 0}, "right": {"kind": "definition", "name": "treadGoing"}}
+            ]
+          },
+          {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "const", "value": 0}, "z": {"kind": "definition", "name": "riserHeight"}}
+        ]
+      }
+    },
+    {
+      "name": "firstTreadCorner",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "footPoint"},
+          {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "widthDirection"}, {"kind": "definition", "name": "treadSideOffset"}]}
+        ]
+      }
+    },
+    {
+      "name": "landingSlab",
+      "value": {
+        "kind": "object",
+        "fields": {
+          "origin": {
+            "kind": "call",
+            "function": "add",
+            "args": [
+              {"kind": "definition", "name": "footPoint"},
+              {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {
+                    "kind": "call",
+                    "function": "scale",
+                    "args": [{"kind": "definition", "name": "walkDirection"}, {"kind": "definition", "name": "firstFlightRun"}]
+                  },
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {
+                        "kind": "call",
+                        "function": "scale",
+                        "args": [
+                          {"kind": "definition", "name": "widthDirection"},
+                          {
+                            "kind": "call",
+                            "function": "min",
+                            "args": [
+                              {"kind": "const", "value": 0},
+                              {
+                                "kind": "binop",
+                                "operation": "*",
+                                "left": {
+                                  "kind": "binop",
+                                  "operation": "*",
+                                  "left": {"kind": "definition", "name": "turnSide"},
+                                  "right": {"kind": "definition", "name": "flightWidth"}
+                                },
+                                "right": {"kind": "const", "value": 2}
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "vector",
+                        "x": {"kind": "const", "value": 0},
+                        "y": {"kind": "const", "value": 0},
+                        "z": {
+                          "kind": "binop",
+                          "operation": "*",
+                          "left": {"kind": "definition", "name": "landingIndex"},
+                          "right": {"kind": "definition", "name": "riserHeight"}
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "extent": {
+            "kind": "vector",
+            "x": {"kind": "definition", "name": "flightWidth"},
+            "y": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "flightWidth"}, "right": {"kind": "const", "value": 2}},
+            "z": {"kind": "definition", "name": "riserHeight"}
+          },
+          "yaw": {"kind": "definition", "name": "walkHeading"}
+        }
+      }
+    },
+    {
+      "name": "returnCorner",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "footPoint"},
+          {
+            "kind": "call",
+            "function": "add",
+            "args": [
+              {
+                "kind": "call",
+                "function": "scale",
+                "args": [
+                  {"kind": "definition", "name": "walkDirection"},
+                  {
+                    "kind": "binop",
+                    "operation": "-",
+                    "left": {"kind": "definition", "name": "firstFlightRun"},
+                    "right": {"kind": "definition", "name": "treadGoing"}
+                  }
+                ]
+              },
+              {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {
+                    "kind": "call",
+                    "function": "scale",
+                    "args": [
+                      {"kind": "definition", "name": "widthDirection"},
+                      {
+                        "kind": "if",
+                        "condition": {
+                          "kind": "binop",
+                          "operation": ">",
+                          "left": {"kind": "definition", "name": "turnSide"},
+                          "right": {"kind": "const", "value": 0}
+                        },
+                        "then": {"kind": "definition", "name": "flightWidth"},
+                        "else": {
+                          "kind": "binop",
+                          "operation": "*",
+                          "left": {"kind": "binop", "operation": "-", "left": {"kind": "const", "value": 0}, "right": {"kind": "const", "value": 2}},
+                          "right": {"kind": "definition", "name": "flightWidth"}
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "vector",
+                    "x": {"kind": "const", "value": 0},
+                    "y": {"kind": "const", "value": 0},
+                    "z": {
+                      "kind": "binop",
+                      "operation": "*",
+                      "left": {"kind": "definition", "name": "firstFlightRisers"},
+                      "right": {"kind": "definition", "name": "riserHeight"}
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "straightSteps",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isHalfTurn"},
+        "then": {"kind": "definition", "name": "landingIndex"},
+        "else": {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "riserCount"}, "right": {"kind": "const", "value": 1}}
+      }
+    },
+    {
+      "name": "returnSteps",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isHalfTurn"},
+        "then": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "riserCount"}, "right": {"kind": "const", "value": 1}},
+          "right": {"kind": "definition", "name": "firstFlightRisers"}
+        },
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "landingPieces",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isHalfTurn"},
+        "then": {"kind": "list", "items": [{"kind": "definition", "name": "landingSlab"}]},
+        "else": {"kind": "list", "items": []}
+      }
+    },
+    {
+      "name": "stairTreads",
+      "value": {
+        "kind": "call",
+        "function": "flatten",
+        "args": [
+          {
+            "kind": "list",
+            "items": [
+              {
+                "kind": "sequence",
+                "count": {"kind": "definition", "name": "straightSteps"},
+                "index": "step",
+                "item": {
+                  "kind": "object",
+                  "fields": {
+                    "origin": {
+                      "kind": "call",
+                      "function": "add",
+                      "args": [
+                        {"kind": "definition", "name": "firstTreadCorner"},
+                        {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "treadRise"}, {"kind": "var", "name": "step"}]}
+                      ]
+                    },
+                    "extent": {"kind": "definition", "name": "treadExtent"},
+                    "yaw": {"kind": "definition", "name": "walkHeading"}
+                  }
+                }
+              },
+              {"kind": "definition", "name": "landingPieces"},
+              {
+                "kind": "sequence",
+                "count": {"kind": "definition", "name": "returnSteps"},
+                "index": "step",
+                "item": {
+                  "kind": "object",
+                  "fields": {
+                    "origin": {
+                      "kind": "call",
+                      "function": "add",
+                      "args": [
+                        {"kind": "definition", "name": "returnCorner"},
+                        {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "returnRise"}, {"kind": "var", "name": "step"}]}
+                      ]
+                    },
+                    "extent": {"kind": "definition", "name": "treadExtent"},
+                    "yaw": {"kind": "definition", "name": "walkHeading"}
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "stepRuleLength",
+      "value": {
+        "kind": "binop",
+        "operation": "+",
+        "left": {"kind": "binop", "operation": "*", "left": {"kind": "const", "value": 2}, "right": {"kind": "definition", "name": "riserHeight"}},
+        "right": {"kind": "definition", "name": "treadGoing"}
+      }
+    },
+    {
+      "name": "stairPitch",
+      "value": {"kind": "call", "function": "atan2", "args": [{"kind": "definition", "name": "riserHeight"}, {"kind": "definition", "name": "treadGoing"}]}
+    },
+    {
+      "name": "stairBuildable",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "riserCount"}, "right": {"kind": "const", "value": 2}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "riserCount"}, "right": {"kind": "const", "value": 200}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "riserHeight"}, "right": {"kind": "const", "value": 0.3}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "riserHeight"}, "right": {"kind": "const", "value": 0.05}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "treadGoing"}, "right": {"kind": "const", "value": 0.15}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "treadGoing"}, "right": {"kind": "const", "value": 1.0}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "flightWidth"}, "right": {"kind": "const", "value": 0.3}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "flightWidth"}, "right": {"kind": "const", "value": 50}}
+        ]
+      }
+    },
+    {
+      "name": "flightEnd",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "footPoint"},
+          {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "walkDirection"}, {"kind": "definition", "name": "firstFlightRun"}]}
+        ]
+      }
+    },
+    {
+      "name": "upperLanding",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "flightEnd"},
+          {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "const", "value": 0}, "z": {"kind": "definition", "name": "totalRise"}}
+        ]
+      }
+    },
+    {
+      "name": "widthMarkStart",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "footPoint"},
+          {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "const", "value": 0}, "z": {"kind": "definition", "name": "riserHeight"}}
+        ]
+      }
+    },
+    {
+      "name": "widthMarkEnd",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "widthMarkStart"},
+          {
+            "kind": "call",
+            "function": "scale",
+            "args": [
+              {"kind": "definition", "name": "widthDirection"},
+              {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "turnSide"}, "right": {"kind": "definition", "name": "flightWidth"}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "firstNosing",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "widthMarkStart"},
+          {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "walkDirection"}, {"kind": "definition", "name": "treadGoing"}]}
+        ]
+      }
+    },
+    {
+      "name": "stairLabelPlace",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {
+            "kind": "call",
+            "function": "lerp",
+            "args": [{"kind": "definition", "name": "footPoint"}, {"kind": "definition", "name": "flightEnd"}, {"kind": "const", "value": 0.5}]
+          },
+          {
+            "kind": "call",
+            "function": "add",
+            "args": [
+              {
+                "kind": "call",
+                "function": "scale",
+                "args": [
+                  {"kind": "definition", "name": "widthDirection"},
+                  {
+                    "kind": "binop",
+                    "operation": "+",
+                    "left": {"kind": "definition", "name": "treadSideOffset"},
+                    "right": {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "flightWidth"}, "right": {"kind": "const", "value": 2}}
+                  }
+                ]
+              },
+              {
+                "kind": "vector",
+                "x": {"kind": "const", "value": 0},
+                "y": {"kind": "const", "value": 0},
+                "z": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "totalRise"}, "right": {"kind": "const", "value": 0.3}}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "treadPlanArea",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isHalfTurn"},
+        "then": {
+          "kind": "binop",
+          "operation": "+",
+          "left": {
+            "kind": "binop",
+            "operation": "*",
+            "left": {
+              "kind": "binop",
+              "operation": "*",
+              "left": {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "riserCount"}, "right": {"kind": "const", "value": 2}},
+              "right": {"kind": "definition", "name": "treadGoing"}
+            },
+            "right": {"kind": "definition", "name": "flightWidth"}
+          },
+          "right": {
+            "kind": "binop",
+            "operation": "*",
+            "left": {"kind": "binop", "operation": "*", "left": {"kind": "const", "value": 2}, "right": {"kind": "definition", "name": "flightWidth"}},
+            "right": {"kind": "definition", "name": "flightWidth"}
+          }
+        },
+        "else": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {
+            "kind": "binop",
+            "operation": "*",
+            "left": {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "riserCount"}, "right": {"kind": "const", "value": 1}},
+            "right": {"kind": "definition", "name": "treadGoing"}
+          },
+          "right": {"kind": "definition", "name": "flightWidth"}
+        }
+      }
+    },
+    {
+      "name": "treadCount",
+      "value": {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "riserCount"}, "right": {"kind": "const", "value": 1}}
+    },
+    {
+      "name": "moreSteps",
+      "value": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "riserCount"}, "right": {"kind": "const", "value": 1}}
+    },
+    {
+      "name": "fewerSteps",
+      "value": {
+        "kind": "call",
+        "function": "max",
+        "args": [
+          {"kind": "const", "value": 3},
+          {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "riserCount"}, "right": {"kind": "const", "value": 1}}
+        ]
+      }
+    },
+    {
+      "name": "toggledComfort",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "comfort"}]},
+        "then": {"kind": "const", "value": false},
+        "else": {"kind": "const", "value": true}
+      }
+    }
+  ],
+  "guards": [
+    {"name": "valid", "expr": {"kind": "definition", "name": "stairBuildable"}},
+    {
+      "name": "headingValid",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "not", "arg": {"kind": "definition", "name": "isWidening"}},
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {
+              "kind": "call",
+              "function": "distance",
+              "args": [{"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}, {"kind": "definition", "name": "footPoint"}]
+            },
+            "right": {"kind": "const", "value": 0.3}
+          }
+        ]
+      }
+    },
+    {"name": "committable", "expr": {"kind": "all", "args": [{"kind": "definition", "name": "isWidening"}, {"kind": "definition", "name": "stairBuildable"}]}},
+    {"name": "isWidening", "expr": {"kind": "definition", "name": "isWidening"}},
+    {
+      "name": "riseRange",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 0.1}
+          },
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 100}
+          }
+        ]
+      }
+    },
+    {
+      "name": "stepRange",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 2}
+          },
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 200}
+          }
+        ]
+      }
+    },
+    {
+      "name": "goingRange",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 0.15}
+          },
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 1.0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "widthRange",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 0.3}
+          },
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 50}
+          }
+        ]
+      }
+    },
+    {
+      "name": "isHalfTurnForm",
+      "expr": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "form"}]},
+        "right": {"kind": "const", "value": "halfTurn"}
+      }
+    },
+    {
+      "name": "isHalfTurnRun",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "not", "arg": {"kind": "definition", "name": "isWidening"}},
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "form"}]},
+            "right": {"kind": "const", "value": "halfTurn"}
+          }
+        ]
+      }
+    }
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -31,28 +945,54 @@
             "event": "start",
             "transitions": [
               {
-                "target": "first_point",
+                "target": "bottom_step",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": {}
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "form"}]},
+                    "value": {"kind": "const", "value": "straight"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rise"}]},
+                    "value": {"kind": "const", "value": 3.0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "goingLock"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "comfort"}]},
+                    "value": {"kind": "const", "value": false}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "width"}]},
+                    "value": {"kind": "const", "value": 1.0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "widthLock"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "widening"}]},
+                    "value": {"kind": "const", "value": false}
                   }
                 ]
               }
@@ -61,7 +1001,7 @@
         ]
       },
       {
-        "name": "first_point",
+        "name": "bottom_step",
         "on": [
           {
             "event": "pointer.move",
@@ -70,26 +1010,15 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
@@ -99,44 +1028,291 @@
             "event": "pointer.down",
             "transitions": [
               {
-                "target": "second_point",
-                "label": {
-                  "native": { "en": "First Corner", "de": "Erste Ecke" },
-                  "reuse": { "en": "First Corner", "de": "Erste Ecke" }
-                },
+                "target": "flight",
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "pointA"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "p0"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "end"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "widening"}]},
+                    "value": {"kind": "const", "value": false}
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "set.width",
+            "transitions": [
+              {
+                "guard": "widthRange",
+                "label": {"native": {"en": "Set stair width", "de": "Laufbreite setzen"}, "reuse": {"en": "Set stair width", "de": "Laufbreite setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "width"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "widthLock"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "width"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.next",
+            "transitions": [
+              {
+                "key": "Tab",
+                "label": {
+                  "native": {"en": "Straight or half-turn", "de": "Gerade oder gegenläufig"},
+                  "reuse": {"en": "Straight or half-turn", "de": "Gerade oder gegenläufig"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "form"}]},
+                    "value": {"kind": "definition", "name": "nextStairForm"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.straight",
+            "transitions": [
+              {
+                "label": {"native": {"en": "Straight flight", "de": "Gerader Lauf"}, "reuse": {"en": "Straight flight", "de": "Gerader Lauf"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "form"}]},
+                    "value": {"kind": "const", "value": "straight"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.halfTurn",
+            "transitions": [
+              {
+                "label": {
+                  "native": {"en": "Half-turn with landing", "de": "Gegenläufig mit Podest"},
+                  "reuse": {"en": "Half-turn with landing", "de": "Gegenläufig mit Podest"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "form"}]},
+                    "value": {"kind": "const", "value": "halfTurn"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "steps.more",
+            "transitions": [
+              {
+                "key": "]",
+                "label": {"native": {"en": "One step more", "de": "Eine Stufe mehr"}, "reuse": {"en": "One step more", "de": "Eine Stufe mehr"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+                    "value": {"kind": "definition", "name": "moreSteps"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "steps.less",
+            "transitions": [
+              {
+                "key": "[",
+                "label": {"native": {"en": "One step less", "de": "Eine Stufe weniger"}, "reuse": {"en": "One step less", "de": "Eine Stufe weniger"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+                    "value": {"kind": "definition", "name": "fewerSteps"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "steps.auto",
+            "transitions": [
+              {
+                "key": "a",
+                "label": {"native": {"en": "Comfortable steps", "de": "Bequeme Stufen"}, "reuse": {"en": "Comfortable steps", "de": "Bequeme Stufen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "goingLock"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "comfort"}]},
+                    "value": {"kind": "definition", "name": "toggledComfort"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.rise",
+            "transitions": [
+              {
+                "guard": "riseRange",
+                "label": {"native": {"en": "Set total rise", "de": "Geschosshöhe setzen"}, "reuse": {"en": "Set total rise", "de": "Geschosshöhe setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rise"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "rise"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.steps",
+            "transitions": [
+              {
+                "guard": "stepRange",
+                "label": {
+                  "native": {"en": "Set number of risers", "de": "Anzahl Steigungen setzen"},
+                  "reuse": {"en": "Set number of risers", "de": "Anzahl Steigungen setzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "steps"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.going",
+            "transitions": [
+              {
+                "guard": "goingRange",
+                "label": {"native": {"en": "Set tread depth", "de": "Auftritt setzen"}, "reuse": {"en": "Set tread depth", "de": "Auftritt setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "goingLock"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "goingLock"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
       {
-        "name": "second_point",
+        "name": "flight",
         "on": [
           {
             "event": "pointer.move",
@@ -145,25 +1321,24 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "end"}]},
                     "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
+                      "kind": "if",
+                      "condition": {"kind": "definition", "name": "isWidening"},
+                      "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "end"}]},
+                      "else": {"kind": "definition", "name": "pointer"}
                     }
                   }
                 ]
@@ -175,341 +1350,986 @@
             "transitions": [
               {
                 "target": "committed",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                },
+                "guard": "committable",
+                "label": {"native": {"en": "Finish", "de": "Fertigstellen"}, "reuse": {"en": "Finish", "de": "Fertigstellen"}},
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "pointB"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": 2.7
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  }
+                ]
+              },
+              {
+                "guard": "headingValid",
+                "label": {
+                  "native": {"en": "Fix direction and run", "de": "Richtung und Länge festlegen"},
+                  "reuse": {"en": "Fix direction and run", "de": "Richtung und Länge festlegen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "end"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "widening"}]},
+                    "value": {"kind": "const", "value": true}
                   }
                 ]
               }
             ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "committable",
+                "key": "f",
+                "label": {"native": {"en": "Finish", "de": "Fertigstellen"}, "reuse": {"en": "Finish", "de": "Fertigstellen"}}
+              }
+            ]
+          },
+          {
+            "event": "set.width",
+            "transitions": [
+              {
+                "guard": "widthRange",
+                "label": {"native": {"en": "Set stair width", "de": "Laufbreite setzen"}, "reuse": {"en": "Set stair width", "de": "Laufbreite setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "width"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "widthLock"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "width"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.next",
+            "transitions": [
+              {
+                "key": "Tab",
+                "label": {
+                  "native": {"en": "Straight or half-turn", "de": "Gerade oder gegenläufig"},
+                  "reuse": {"en": "Straight or half-turn", "de": "Gerade oder gegenläufig"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "form"}]},
+                    "value": {"kind": "definition", "name": "nextStairForm"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.straight",
+            "transitions": [
+              {
+                "label": {"native": {"en": "Straight flight", "de": "Gerader Lauf"}, "reuse": {"en": "Straight flight", "de": "Gerader Lauf"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "form"}]},
+                    "value": {"kind": "const", "value": "straight"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.halfTurn",
+            "transitions": [
+              {
+                "label": {
+                  "native": {"en": "Half-turn with landing", "de": "Gegenläufig mit Podest"},
+                  "reuse": {"en": "Half-turn with landing", "de": "Gegenläufig mit Podest"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "form"}]},
+                    "value": {"kind": "const", "value": "halfTurn"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "steps.more",
+            "transitions": [
+              {
+                "key": "]",
+                "label": {"native": {"en": "One step more", "de": "Eine Stufe mehr"}, "reuse": {"en": "One step more", "de": "Eine Stufe mehr"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+                    "value": {"kind": "definition", "name": "moreSteps"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "steps.less",
+            "transitions": [
+              {
+                "key": "[",
+                "label": {"native": {"en": "One step less", "de": "Eine Stufe weniger"}, "reuse": {"en": "One step less", "de": "Eine Stufe weniger"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+                    "value": {"kind": "definition", "name": "fewerSteps"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "steps.auto",
+            "transitions": [
+              {
+                "key": "a",
+                "label": {"native": {"en": "Comfortable steps", "de": "Bequeme Stufen"}, "reuse": {"en": "Comfortable steps", "de": "Bequeme Stufen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "goingLock"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "comfort"}]},
+                    "value": {"kind": "definition", "name": "toggledComfort"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.rise",
+            "transitions": [
+              {
+                "guard": "riseRange",
+                "label": {"native": {"en": "Set total rise", "de": "Geschosshöhe setzen"}, "reuse": {"en": "Set total rise", "de": "Geschosshöhe setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rise"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "rise"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.steps",
+            "transitions": [
+              {
+                "guard": "stepRange",
+                "label": {
+                  "native": {"en": "Set number of risers", "de": "Anzahl Steigungen setzen"},
+                  "reuse": {"en": "Set number of risers", "de": "Anzahl Steigungen setzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "steps"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "steps"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.going",
+            "transitions": [
+              {
+                "guard": "goingRange",
+                "label": {"native": {"en": "Set tread depth", "de": "Auftritt setzen"}, "reuse": {"en": "Set tread depth", "de": "Auftritt setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "goingLock"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "goingLock"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "guard": "isWidening",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "widening"}]},
+                    "value": {"kind": "const", "value": false}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "widthLock"}]},
+                    "value": {"kind": "const", "value": 0}
+                  }
+                ]
+              },
+              {"target": "bottom_step"}
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
     "states": [
       {
-        "state": "first_point",
+        "state": "bottom_step",
         "items": [
           {
             "kind": "label",
-            "id": "hint-first",
+            "id": "hint-half",
             "role": "prompt",
             "text": {
-              "native": { "en": "Place Stair: click first footprint corner", "de": "Treppe platzieren: Ersten Grundrisseckpunkt anklicken" },
-              "reuse": { "en": "Place Stair: click first footprint corner", "de": "Treppe platzieren: Ersten Grundrisseckpunkt anklicken" }
+              "native": {"en": "Half-turn stair: click the start of the first step · Tab straight", "de": "Gegenläufige Treppe: Antritt anklicken · Tab gerade"},
+              "reuse": {"en": "Half-turn stair: click the start of the first step · Tab straight", "de": "Gegenläufige Treppe: Antritt anklicken · Tab gerade"}
             },
-            "position": {
-              "kind": "const",
-              "value": [
-                0,
-                0.25,
-                1.55
-              ]
-            }
+            "position": {"kind": "definition", "name": "hintPlace"},
+            "when": "isHalfTurnForm"
+          },
+          {
+            "kind": "label",
+            "id": "hint",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Straight stair: click the start of the first step · Tab half-turn", "de": "Gerade Treppe: Antritt anklicken · Tab gegenläufig"},
+              "reuse": {"en": "Straight stair: click the start of the first step · Tab half-turn", "de": "Gerade Treppe: Antritt anklicken · Tab gegenläufig"}
+            },
+            "position": {"kind": "definition", "name": "hintPlace"}
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
           },
           {
             "kind": "point",
             "id": "cursor",
             "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
           }
         ]
       },
       {
-        "state": "second_point",
+        "state": "flight",
         "items": [
           {
             "kind": "label",
-            "id": "hint-second",
+            "id": "hint-width",
             "role": "prompt",
             "text": {
-              "native": { "en": "Place Stair: click opposite footprint corner", "de": "Treppe platzieren: Gegenüberliegenden Grundrisseckpunkt anklicken" },
-              "reuse": { "en": "Place Stair: click opposite footprint corner", "de": "Treppe platzieren: Gegenüberliegenden Grundrisseckpunkt anklicken" }
+              "native": {"en": "Drag the width to the open side and click · [ ] steps", "de": "Laufbreite zur offenen Seite ziehen und klicken · [ ] Stufen"},
+              "reuse": {"en": "Drag the width to the open side and click · [ ] steps", "de": "Laufbreite zur offenen Seite ziehen und klicken · [ ] Stufen"}
             },
-            "position": {
-              "kind": "const",
-              "value": [
-                0,
-                0.25,
-                1.55
-              ]
-            }
+            "position": {"kind": "definition", "name": "hintPlace"},
+            "when": "isWidening"
           },
           {
-            "kind": "point",
-            "id": "anchor-a",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            }
+            "kind": "label",
+            "id": "hint-half-run",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Half-turn: click the end of the run · [ ] steps · a auto · Tab straight",
+                "de": "Gegenläufig: Ende des Laufs anklicken · [ ] Stufen · a automatisch · Tab gerade"
+              },
+              "reuse": {
+                "en": "Half-turn: click the end of the run · [ ] steps · a auto · Tab straight",
+                "de": "Gegenläufig: Ende des Laufs anklicken · [ ] Stufen · a automatisch · Tab gerade"
+              }
+            },
+            "position": {"kind": "definition", "name": "hintPlace"},
+            "when": "isHalfTurnRun"
           },
           {
-            "kind": "point",
-            "id": "cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
+            "kind": "label",
+            "id": "hint",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Straight: click the end of the run · [ ] steps · a auto · Tab half-turn",
+                "de": "Gerade: Ende des Laufs anklicken · [ ] Stufen · a automatisch · Tab gegenläufig"
+              },
+              "reuse": {
+                "en": "Straight: click the end of the run · [ ] steps · a auto · Tab half-turn",
+                "de": "Gerade: Ende des Laufs anklicken · [ ] Stufen · a automatisch · Tab gegenläufig"
+              }
+            },
+            "position": {"kind": "definition", "name": "hintPlace"}
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {"kind": "point", "id": "anchor", "role": "anchor", "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]}},
+          {
+            "kind": "angle",
+            "id": "heading",
+            "role": "dimension",
+            "center": {
+              "kind": "if",
+              "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "widening"}]},
+              "then": {"kind": "const", "value": null},
+              "else": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]}
+            },
+            "from": {
+              "kind": "call",
+              "function": "add",
+              "args": [
+                {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]},
+                {"kind": "list", "items": [{"kind": "const", "value": 1}, {"kind": "const", "value": 0}, {"kind": "const", "value": 0}]}
               ]
+            },
+            "to": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+          },
+          {
+            "kind": "parts",
+            "id": "preview",
+            "role": "preview",
+            "parts": {"kind": "definition", "name": "stairTreads"},
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "stairBuildable"},
+              "then": {"kind": "const", "value": "neutral"},
+              "else": {"kind": "const", "value": "error"}
             }
           },
           {
             "kind": "segment",
-            "id": "footprint-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
+            "id": "walk",
+            "role": "guide",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]},
+            "to": {"kind": "definition", "name": "flightEnd"}
+          },
+          {
+            "kind": "dimension",
+            "id": "run",
+            "role": "dimension",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]},
+            "to": {"kind": "definition", "name": "flightEnd"},
+            "offset": {
+              "kind": "binop",
+              "operation": "-",
+              "left": {"kind": "const", "value": 0},
+              "right": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "turnSide"}, "right": {"kind": "const", "value": 0.35}}
             },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "widthMarkStart"},
+            "to": {"kind": "definition", "name": "widthMarkEnd"},
+            "offset": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "turnSide"}, "right": {"kind": "const", "value": 0.35}},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "rise",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "flightEnd"},
+            "to": {"kind": "definition", "name": "upperLanding"},
+            "offset": {"kind": "const", "value": 0.35},
+            "quantity": "length",
+            "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rise"}]}
+          },
+          {
+            "kind": "dimension",
+            "id": "riser",
+            "role": "dimension",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]},
+            "to": {"kind": "definition", "name": "widthMarkStart"},
+            "offset": {"kind": "const", "value": 0.2},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "riserHeight"}
+          },
+          {
+            "kind": "dimension",
+            "id": "going",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "widthMarkStart"},
+            "to": {"kind": "definition", "name": "firstNosing"},
+            "offset": {"kind": "const", "value": 0.2},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "treadGoing"}
+          },
+          {
+            "kind": "angle",
+            "id": "pitch",
+            "role": "dimension",
+            "center": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]},
+            "from": {
+              "kind": "call",
+              "function": "add",
+              "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]}, {"kind": "definition", "name": "walkDirection"}]
+            },
+            "to": {"kind": "definition", "name": "firstNosing"}
+          },
+          {
+            "kind": "label",
+            "id": "steps",
+            "role": "value",
+            "text": {
+              "native": {"en": "{count} × {riser} / {going}", "de": "{count} × {riser} / {going}"},
+              "reuse": {"en": "{count} × {riser} / {going}", "de": "{count} × {riser} / {going}"}
+            },
+            "position": {"kind": "definition", "name": "stairLabelPlace"},
+            "values": {
+              "count": {"value": {"kind": "definition", "name": "riserCount"}, "quantity": "count", "precision": 0},
+              "riser": {"value": {"kind": "definition", "name": "riserHeight"}, "quantity": "length", "precision": 3},
+              "going": {"value": {"kind": "definition", "name": "treadGoing"}, "quantity": "length", "precision": 3}
+            },
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "stairBuildable"},
+              "then": {"kind": "const", "value": "neutral"},
+              "else": {"kind": "const", "value": "error"}
             }
           },
           {
-            "kind": "box-preview",
-            "id": "preview",
-            "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
+            "kind": "label",
+            "id": "too-steep",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "Riser over 21 cm (30 cm is the most placed): add steps with ]",
+                "de": "Steigung über 21 cm (höchstens 30 cm): mit ] Stufen ergänzen"
+              },
+              "reuse": {
+                "en": "Riser over 21 cm (30 cm is the most placed): add steps with ]",
+                "de": "Steigung über 21 cm (höchstens 30 cm): mit ] Stufen ergänzen"
+              }
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "riserHeight"}, "right": {"kind": "const", "value": 0.21}},
+              "then": {"kind": "definition", "name": "upperLanding"},
+              "else": {"kind": "const", "value": null}
             },
-            "height": {
-              "kind": "const",
-              "value": 2.7
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "riserHeight"}, "right": {"kind": "const", "value": 0.3}},
+              "then": {"kind": "const", "value": "error"},
+              "else": {"kind": "const", "value": "warning"}
             }
+          },
+          {
+            "kind": "label",
+            "id": "too-shallow",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "Riser under 12 cm (5 cm is the least placed): remove steps with [",
+                "de": "Steigung unter 12 cm (mindestens 5 cm): mit [ Stufen entfernen"
+              },
+              "reuse": {
+                "en": "Riser under 12 cm (5 cm is the least placed): remove steps with [",
+                "de": "Steigung unter 12 cm (mindestens 5 cm): mit [ Stufen entfernen"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "riserHeight"}, "right": {"kind": "const", "value": 0.12}},
+              "then": {"kind": "definition", "name": "upperLanding"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "riserHeight"}, "right": {"kind": "const", "value": 0.05}},
+              "then": {"kind": "const", "value": "error"},
+              "else": {"kind": "const", "value": "warning"}
+            }
+          },
+          {
+            "kind": "label",
+            "id": "short-going",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "Tread under 21 cm (15 cm is the least placed): lengthen the run or press a",
+                "de": "Auftritt unter 21 cm (mindestens 15 cm): Lauf verlängern oder a drücken"
+              },
+              "reuse": {
+                "en": "Tread under 21 cm (15 cm is the least placed): lengthen the run or press a",
+                "de": "Auftritt unter 21 cm (mindestens 15 cm): Lauf verlängern oder a drücken"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "treadGoing"}, "right": {"kind": "const", "value": 0.21}},
+              "then": {"kind": "definition", "name": "upperLanding"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "treadGoing"}, "right": {"kind": "const", "value": 0.15}},
+              "then": {"kind": "const", "value": "error"},
+              "else": {"kind": "const", "value": "warning"}
+            }
+          },
+          {
+            "kind": "label",
+            "id": "long-going",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "Tread over 45 cm (1 m is the most placed): shorten the run or press a",
+                "de": "Auftritt über 45 cm (höchstens 1 m): Lauf kürzen oder a drücken"
+              },
+              "reuse": {
+                "en": "Tread over 45 cm (1 m is the most placed): shorten the run or press a",
+                "de": "Auftritt über 45 cm (höchstens 1 m): Lauf kürzen oder a drücken"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "treadGoing"}, "right": {"kind": "const", "value": 0.45}},
+              "then": {"kind": "definition", "name": "upperLanding"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "treadGoing"}, "right": {"kind": "const", "value": 1.0}},
+              "then": {"kind": "const", "value": "error"},
+              "else": {"kind": "const", "value": "warning"}
+            }
+          },
+          {
+            "kind": "label",
+            "id": "narrow",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "Width under 0.60 m: very narrow stair (0.30 m is the least placed)",
+                "de": "Breite unter 0,60 m: sehr schmale Treppe (mindestens 0,30 m)"
+              },
+              "reuse": {
+                "en": "Width under 0.60 m: very narrow stair (0.30 m is the least placed)",
+                "de": "Breite unter 0,60 m: sehr schmale Treppe (mindestens 0,30 m)"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "flightWidth"}, "right": {"kind": "const", "value": 0.6}},
+              "then": {"kind": "definition", "name": "upperLanding"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "flightWidth"}, "right": {"kind": "const", "value": 0.3}},
+              "then": {"kind": "const", "value": "error"},
+              "else": {"kind": "const", "value": "warning"}
+            }
+          },
+          {
+            "kind": "label",
+            "id": "bad-value",
+            "role": "warning",
+            "text": {
+              "native": {"en": "Value out of range, kept the previous one", "de": "Wert außerhalb des Bereichs, bisheriger Wert bleibt"},
+              "reuse": {"en": "Value out of range, kept the previous one", "de": "Wert außerhalb des Bereichs, bisheriger Wert bleibt"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "binop",
+                "operation": "!=",
+                "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                "right": {"kind": "const", "value": ""}
+              },
+              "then": {"kind": "definition", "name": "upperLanding"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "steps",
+                "label": {"native": {"en": "Risers", "de": "Steigungen"}, "reuse": {"en": "Risers", "de": "Steigungen"}},
+                "value": {"kind": "definition", "name": "riserCount"},
+                "quantity": "count",
+                "precision": 0
+              },
+              {
+                "id": "treads",
+                "label": {
+                  "native": {"en": "Treads (incl. landing)", "de": "Auftritte (mit Podest)"},
+                  "reuse": {"en": "Treads (incl. landing)", "de": "Auftritte (mit Podest)"}
+                },
+                "value": {"kind": "definition", "name": "treadCount"},
+                "quantity": "count",
+                "precision": 0
+              },
+              {
+                "id": "riser",
+                "label": {
+                  "native": {
+                    "en": "Riser R (guidance ≤ 19 cm, DIN 18065; varies by country)",
+                    "de": "Steigung S (Richtwert ≤ 19 cm, DIN 18065; je Land verschieden)"
+                  },
+                  "reuse": {
+                    "en": "Riser R (guidance ≤ 19 cm, DIN 18065; varies by country)",
+                    "de": "Steigung S (Richtwert ≤ 19 cm, DIN 18065; je Land verschieden)"
+                  }
+                },
+                "value": {"kind": "definition", "name": "riserHeight"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": "<=",
+                    "left": {"kind": "definition", "name": "riserHeight"},
+                    "right": {"kind": "const", "value": 0.19}
+                  },
+                  "then": {"kind": "const", "value": "good"},
+                  "else": {
+                    "kind": "if",
+                    "condition": {
+                      "kind": "binop",
+                      "operation": "<=",
+                      "left": {"kind": "definition", "name": "riserHeight"},
+                      "right": {"kind": "const", "value": 0.21}
+                    },
+                    "then": {"kind": "const", "value": "warning"},
+                    "else": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": "<=",
+                        "left": {"kind": "definition", "name": "riserHeight"},
+                        "right": {"kind": "const", "value": 0.3}
+                      },
+                      "then": {"kind": "const", "value": "warning"},
+                      "else": {"kind": "const", "value": "error"}
+                    }
+                  }
+                }
+              },
+              {
+                "id": "going",
+                "label": {
+                  "native": {
+                    "en": "Tread G (guidance ≥ 26 cm, DIN 18065; varies by country)",
+                    "de": "Auftritt A (Richtwert ≥ 26 cm, DIN 18065; je Land verschieden)"
+                  },
+                  "reuse": {
+                    "en": "Tread G (guidance ≥ 26 cm, DIN 18065; varies by country)",
+                    "de": "Auftritt A (Richtwert ≥ 26 cm, DIN 18065; je Land verschieden)"
+                  }
+                },
+                "value": {"kind": "definition", "name": "treadGoing"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": ">=",
+                    "left": {"kind": "definition", "name": "treadGoing"},
+                    "right": {"kind": "const", "value": 0.26}
+                  },
+                  "then": {"kind": "const", "value": "good"},
+                  "else": {
+                    "kind": "if",
+                    "condition": {
+                      "kind": "binop",
+                      "operation": ">=",
+                      "left": {"kind": "definition", "name": "treadGoing"},
+                      "right": {"kind": "const", "value": 0.21}
+                    },
+                    "then": {"kind": "const", "value": "warning"},
+                    "else": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": ">=",
+                        "left": {"kind": "definition", "name": "treadGoing"},
+                        "right": {"kind": "const", "value": 0.15}
+                      },
+                      "then": {"kind": "const", "value": "warning"},
+                      "else": {"kind": "const", "value": "error"}
+                    }
+                  }
+                }
+              },
+              {
+                "id": "rule",
+                "label": {
+                  "native": {
+                    "en": "Step rule 2R+G (comfort 59–65 cm, DIN 18065; varies by country)",
+                    "de": "Schrittmaß 2S+A (bequem 59–65 cm, DIN 18065; je Land verschieden)"
+                  },
+                  "reuse": {
+                    "en": "Step rule 2R+G (comfort 59–65 cm, DIN 18065; varies by country)",
+                    "de": "Schrittmaß 2S+A (bequem 59–65 cm, DIN 18065; je Land verschieden)"
+                  }
+                },
+                "value": {"kind": "definition", "name": "stepRuleLength"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "all",
+                    "args": [
+                      {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "stepRuleLength"}, "right": {"kind": "const", "value": 0.59}},
+                      {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "stepRuleLength"}, "right": {"kind": "const", "value": 0.65}}
+                    ]
+                  },
+                  "then": {"kind": "const", "value": "good"},
+                  "else": {"kind": "const", "value": "warning"}
+                }
+              },
+              {
+                "id": "pitch",
+                "label": {"native": {"en": "Stair pitch", "de": "Neigungswinkel"}, "reuse": {"en": "Stair pitch", "de": "Neigungswinkel"}},
+                "value": {"kind": "definition", "name": "stairPitch"},
+                "quantity": "angle",
+                "precision": 1
+              },
+              {
+                "id": "rise",
+                "label": {"native": {"en": "Total rise", "de": "Geschosshöhe"}, "reuse": {"en": "Total rise", "de": "Geschosshöhe"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rise"}]},
+                "quantity": "length",
+                "precision": 2
+              },
+              {
+                "id": "width",
+                "label": {
+                  "native": {
+                    "en": "Width (guidance ≥ 1.00 m, DIN 18065; varies by country)",
+                    "de": "Laufbreite (Richtwert ≥ 1,00 m, DIN 18065; je Land verschieden)"
+                  },
+                  "reuse": {
+                    "en": "Width (guidance ≥ 1.00 m, DIN 18065; varies by country)",
+                    "de": "Laufbreite (Richtwert ≥ 1,00 m, DIN 18065; je Land verschieden)"
+                  }
+                },
+                "value": {"kind": "definition", "name": "flightWidth"},
+                "quantity": "length",
+                "precision": 2,
+                "tone": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": ">=",
+                    "left": {"kind": "definition", "name": "flightWidth"},
+                    "right": {"kind": "const", "value": 1.0}
+                  },
+                  "then": {"kind": "const", "value": "good"},
+                  "else": {
+                    "kind": "if",
+                    "condition": {
+                      "kind": "binop",
+                      "operation": ">=",
+                      "left": {"kind": "definition", "name": "flightWidth"},
+                      "right": {"kind": "const", "value": 0.6}
+                    },
+                    "then": {"kind": "const", "value": "warning"},
+                    "else": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": ">=",
+                        "left": {"kind": "definition", "name": "flightWidth"},
+                        "right": {"kind": "const", "value": 0.3}
+                      },
+                      "then": {"kind": "const", "value": "warning"},
+                      "else": {"kind": "const", "value": "error"}
+                    }
+                  }
+                }
+              },
+              {
+                "id": "flight",
+                "label": {
+                  "native": {"en": "Risers in first flight (guidance ≤ 18, DIN 18065)", "de": "Steigungen im ersten Lauf (Richtwert ≤ 18, DIN 18065)"},
+                  "reuse": {"en": "Risers in first flight (guidance ≤ 18, DIN 18065)", "de": "Steigungen im ersten Lauf (Richtwert ≤ 18, DIN 18065)"}
+                },
+                "value": {"kind": "definition", "name": "firstFlightRisers"},
+                "quantity": "count",
+                "precision": 0,
+                "tone": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": "<=",
+                    "left": {"kind": "definition", "name": "firstFlightRisers"},
+                    "right": {"kind": "const", "value": 18}
+                  },
+                  "then": {"kind": "const", "value": "good"},
+                  "else": {"kind": "const", "value": "warning"}
+                }
+              },
+              {
+                "id": "run",
+                "label": {"native": {"en": "First flight run", "de": "Länge erster Lauf"}, "reuse": {"en": "First flight run", "de": "Länge erster Lauf"}},
+                "value": {"kind": "definition", "name": "firstFlightRun"},
+                "quantity": "length",
+                "precision": 2
+              },
+              {
+                "id": "plan",
+                "label": {"native": {"en": "Tread plan area", "de": "Auftrittsfläche"}, "reuse": {"en": "Tread plan area", "de": "Auftrittsfläche"}},
+                "value": {"kind": "definition", "name": "treadPlanArea"},
+                "quantity": "area",
+                "precision": 2
+              }
+            ]
           }
         ]
       },
-      {
-        "state": "committed",
-        "items": [
-          {
-            "kind": "label",
-            "id": "hint-commit",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Place Stair: Accept to create", "de": "Treppe platzieren: Zum Erstellen bestätigen" },
-              "reuse": { "en": "Place Stair: Accept to create", "de": "Treppe platzieren: Zum Erstellen bestätigen" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [
-                0,
-                0.2,
-                1.55
-              ]
-            }
-          },
-          {
-            "kind": "box-preview",
-            "id": "preview-final",
-            "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointB"
-                }
-              ]
-            },
-            "height": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
-                }
-              ]
-            }
-          }
-        ]
-      }
+      {"state": "committed", "items": [{"kind": "parts", "id": "result", "role": "preview", "parts": {"kind": "definition", "name": "stairTreads"}}]}
     ]
   },
   "commit": {
-    "fromStates": [
-      "committed"
-    ],
+    "when": "valid",
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "building.building.placeStairFrom2PointsAndHeight",
+      "action": "construct.parts",
       "params": {
-        "typology": {
-          "kind": "const",
-          "value": "building.building.stair"
-        },
-        "pointA": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "points"
-            },
-            {
-              "kind": "field",
-              "name": "pointA"
-            }
-          ]
-        },
-        "pointB": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "points"
-            },
-            {
-              "kind": "field",
-              "name": "pointB"
-            }
-          ]
-        },
-        "height": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "height"
-            }
-          ]
+        "parts": {"kind": "definition", "name": "stairTreads"},
+        "typology": {"kind": "const", "value": "building.building.stair"},
+        "attributes": {
+          "kind": "object",
+          "fields": {
+            "material": {"kind": "const", "value": "reinforced-concrete"},
+            "form": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "form"}]},
+            "riserCount": {"kind": "definition", "name": "riserCount"},
+            "riser": {"kind": "definition", "name": "riserHeight"},
+            "going": {"kind": "definition", "name": "treadGoing"},
+            "width": {"kind": "definition", "name": "flightWidth"},
+            "totalRise": {"kind": "definition", "name": "totalRise"}
+          }
         }
       }
     }
   },
-  "produces": {
-    "typology": "building.building.stair"
-  }
+  "produces": {"typology": "building.building.stair"}
 }

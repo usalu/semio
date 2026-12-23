@@ -30,7 +30,7 @@ use semio_s_artifact_procedural_3d_editor_config::Generation3dConfigMutation;
 use semio_os_flow::{FlowHost};
 use semio_plugin::app::InteractionView;
 use semio_s_artifact_procedural_3d_preview_eval::PreviewInlineGeometry;
-use semio_s_artifact_procedural_3d_preview_eval::PreviewChannelItem;
+use semio_s_artifact_procedural_3d_preview_eval::{PreviewChannelItem, PreviewItemAddress};
 use semio_s_artifact_procedural_3d_preview_eval::{PreviewBounds, PreviewEvaluation, preview_mesh_table, preview_tolerance, preview_viewport_items_for_widget, preview_widget_ids};
 
 #[path = "🫧️transient/🦀️.rs"]

@@ -69,7 +69,7 @@ fn retained_text_edit_preserves_identity_and_appearance() {
     semio_s_artifact_draw_drawing_model::layer_base_mut(&mut layer).opacity = 0.4;
     let id = semio_s_artifact_draw_drawing_model::layer_id(&layer).clone();
     let source = DrawingSnapshot { layers: vec![layer].into(), ..Default::default() };
-    let mutation = semio_s_artifact_draw_drawing_style::update_text::mutation::update_text(id.clone(), "Grüße 🌍\n123".into(), 36.0,semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta);
+    let mutation = semio_s_artifact_draw_drawing_style::update_text::mutation::update_text(id.clone(), "Grüße 🌍\n123".into(), 36.0,semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta,None);
     let result = apply(source, &mutation).expect("retained text mutation applies");
     let DrawingLayerNode::Text(text) = &result.layers[0] else { panic!("Expected text") };
     assert_eq!(text.content, "Grüße 🌍\n123");
@@ -82,8 +82,8 @@ fn retained_text_edit_preserves_identity_and_appearance() {
 
 #[test]
 fn retained_text_digest_distinguishes_content_and_size() {
-    assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_style::update_text::mutation::update_text("text".into(), "A".into(), 24.0,semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta), semio_s_artifact_draw_drawing_style::update_text::mutation::update_text("text".into(), "B".into(), 24.0,semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta));
-    assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_style::update_text::mutation::update_text("text".into(), "A".into(), 24.0,semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta), semio_s_artifact_draw_drawing_style::update_text::mutation::update_text("text".into(), "A".into(), 36.0,semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta));
+    assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_style::update_text::mutation::update_text("text".into(), "A".into(), 24.0,semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta,None), semio_s_artifact_draw_drawing_style::update_text::mutation::update_text("text".into(), "B".into(), 24.0,semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta,None));
+    assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_style::update_text::mutation::update_text("text".into(), "A".into(), 24.0,semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta,None), semio_s_artifact_draw_drawing_style::update_text::mutation::update_text("text".into(), "A".into(), 36.0,semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta,None));
 }
 
 #[test]
@@ -93,7 +93,7 @@ fn retained_text_edit_cancellation_keeps_the_complete_document() {
     let id = semio_s_artifact_draw_drawing_model::layer_id(&layer).clone();
     let mut source = DrawingSnapshot { layers: vec![layer].into(), ..Default::default() };
     let expected = source.clone();
-    let mutation = semio_s_artifact_draw_drawing_style::update_text::mutation::update_text(id, "😀🙂Grüße".into(), 36.0,semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta);
+    let mutation = semio_s_artifact_draw_drawing_style::update_text::mutation::update_text(id, "😀🙂Grüße".into(), 36.0,semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta,None);
     let operation = semio_framework_job::OperationId(8_091);
     let generation = semio_framework_job::Generation(91);
     let held = HeldMutation::new(&mutation, &source);
@@ -158,11 +158,13 @@ fn retained_authored_shape_and_image_facets_match_sparse_diffs_and_digest_all_ar
     let DrawingLayerNode::Shape(shape)=&value.layers[0] else{panic!()};assert_eq!(shape.rect.as_ref().unwrap().width,64.0);drain_snapshot(value);
     let image=semio_s_artifact_draw_drawing_model::create_drawing_image_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Image")).to_string().into()).expect("nonempty authored identity"), "Image","before");let id=semio_s_artifact_draw_drawing_model::layer_id(&image).clone();
     let before=DrawingSnapshot{layers:vec![image].into(),..Default::default()};
-    let value=apply(before,&semio_s_artifact_draw_drawing_style::update_image::mutation::update_image(id,"after".into(),64.0,32.0)).unwrap();
+    let value=apply(before,&semio_s_artifact_draw_drawing_style::update_image::mutation::update_image(id,"after".into(),64.0,32.0,None)).unwrap();
     let DrawingLayerNode::Image(image)=&value.layers[0] else{panic!()};assert_eq!(image.image_key,"after");assert_eq!((image.width,image.height),(64.0,32.0));drain_snapshot(value);
-    assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"before".into(),64.0,32.0),semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"after".into(),64.0,32.0));
-    assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"key".into(),64.0,32.0),semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"key".into(),65.0,32.0));
-    assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"key".into(),64.0,32.0),semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"key".into(),64.0,33.0));
+    assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"before".into(),64.0,32.0,None),semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"after".into(),64.0,32.0,None));
+    assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"key".into(),64.0,32.0,None),semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"key".into(),65.0,32.0,None));
+    assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"key".into(),64.0,32.0,None),semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"key".into(),64.0,33.0,None));
+    assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"key".into(),64.0,32.0,None),semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"key".into(),64.0,32.0,Some(semio_s_artifact_draw_drawing_model::image_crop::DrawingImageCrop::from_rectangle([0.0,0.0,8.0,4.0]))));
+    assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"key".into(),64.0,32.0,Some(semio_s_artifact_draw_drawing_model::image_crop::DrawingImageCrop::from_rectangle([0.0,0.0,8.0,4.0]))),semio_s_artifact_draw_drawing_style::update_image::mutation::update_image("image".into(),"key".into(),64.0,32.0,Some(semio_s_artifact_draw_drawing_model::image_crop::DrawingImageCrop::from_rectangle([1.0,0.0,8.0,4.0]))));
     assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_transform::shape_coordinate::mutation::set_shape_coordinate("shape".into(),ShapeCoordinateField::RectX,None,1.0),semio_s_artifact_draw_drawing_transform::shape_coordinate::mutation::set_shape_coordinate("shape".into(),ShapeCoordinateField::RectY,None,1.0));
     assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_transform::shape_coordinate::mutation::set_shape_coordinate("shape".into(),ShapeCoordinateField::PolygonX,Some(1),1.0),semio_s_artifact_draw_drawing_transform::shape_coordinate::mutation::set_shape_coordinate("shape".into(),ShapeCoordinateField::PolygonX,Some(2),1.0));
     assert_mutation_digest_distinct(semio_s_artifact_draw_drawing_transform::shape_coordinate::mutation::set_shape_coordinate("shape".into(),ShapeCoordinateField::RectX,None,1.0),semio_s_artifact_draw_drawing_transform::shape_coordinate::mutation::set_shape_coordinate("shape".into(),ShapeCoordinateField::RectX,None,2.0));

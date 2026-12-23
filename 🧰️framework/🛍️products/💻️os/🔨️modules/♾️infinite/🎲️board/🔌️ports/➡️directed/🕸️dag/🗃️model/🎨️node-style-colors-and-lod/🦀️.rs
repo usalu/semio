@@ -1,14 +1,9 @@
-//! 🎨️ Node style, colors and level of detail of the DAG model: the handle radius, stroke and label constants, the stroke and label sizes, the body, label, chrome, handle and edge colours, the draw level of detail and its scale JSON. See [`super`].
+//! 🎨️ Node style, colors and level of detail of the DAG model: the handle radius, stroke and label constants, the stroke and text sizes, the body, label, chrome, handle and edge colours, the draw level of detail and its scale JSON. See [`super`].
 
 use super::*;
 
 /// 🔵️ Port dot world radius; screen size grows with camera zoom like node geometry.
 pub const DAG_HANDLE_WORLD_RADIUS: f64 = ui_styling::radii::DAG_HANDLE_WORLD;
-
-/// 🏷️ Share of a caption's own slot the text may occupy, leaving a hairline of breathing room. The
-/// same number both presentations used to derive privately; it is published on the row now
-/// (`maxScreenW`) so the budget is decided once, by the host that knows the layout.
-pub(super) const DAG_LABEL_SCREEN_INSET: f64 = 0.88;
 
 const DAG_NODE_STROKE_SCREEN_PX: f64 = ui_styling::strokes::DAG_NODE;
 
@@ -28,12 +23,9 @@ pub fn dag_label_layout_px() -> f64 {
     DAG_LABEL_SCREEN_PX
 }
 
-pub fn dag_label_paint_px(zoom: f64, lod_index: usize) -> f64 {
-    canvas::lod::lod_band_label_screen_px(DAG_LABEL_SCREEN_PX, zoom, dag_lod_band_floor_zoom(lod_index))
-}
-
-pub fn dag_label_compact_paint_px(zoom: f64, lod_index: usize) -> f64 {
-    canvas::lod::lod_band_label_screen_px(DAG_LABEL_COMPACT_SCREEN_PX, zoom, dag_lod_band_floor_zoom(lod_index))
+/// 🔠️ Text size in px at `zoom`, the same at every level.
+pub fn dag_label_paint_px(zoom: f64) -> f64 {
+    dag_text_px(zoom)
 }
 
 fn dag_node_body_fill(theme: &CanvasPalette, dimmed: bool, selected: bool, highlighted: bool, hovered: bool) -> canvas::Color {
@@ -65,9 +57,11 @@ pub fn dag_node_body_stroke(theme: &CanvasPalette, dimmed: bool, selected: bool,
 }
 
 pub fn dag_node_label_fill(theme: &CanvasPalette, dimmed: bool, selected: bool, highlighted: bool, hovered: bool) -> canvas::Color {
+    let ground = dag_composite(dag_node_body_fill(theme, dimmed, selected, highlighted, hovered), theme.raster_clear);
     if dimmed {
-        canvas_color_with_alpha(theme.label_fill, ui_styling::opacities::DIM_LABEL_ALPHA)
-    } else if selected {
+        return dag_readable_on(&[canvas_color_with_alpha(theme.label_fill, ui_styling::opacities::DIM_LABEL_ALPHA), theme.label_fill], ground, DAG_DIMMED_CONTRAST);
+    }
+    let preferred = if selected {
         theme.label_fill_hovered
     } else if highlighted {
         theme.node_stroke_selection_exit
@@ -75,7 +69,8 @@ pub fn dag_node_label_fill(theme: &CanvasPalette, dimmed: bool, selected: bool, 
         theme.label_fill_hovered
     } else {
         theme.label_fill
-    }
+    };
+    dag_readable_on(&[preferred, theme.label_fill_hovered], ground, DAG_TEXT_CONTRAST)
 }
 
 /// 🧱️ Internal column/row chrome inside a node body; selection/hover matches label emphasis.
@@ -141,17 +136,12 @@ pub fn dag_node_stroke_screen_px(dimmed: bool, selected: bool, highlighted: bool
     }
 }
 
-/// 🎨️ Node body fill when painted; `None` means stroke/text only (board overview+).
+/// 🎨️ Node body fill: always opaque, so wires run behind nodes and never cross their text.
 pub fn dag_node_paint_fill(lod: DagDrawLod, theme: &CanvasPalette, dimmed: bool, selected: bool, highlighted: bool, hovered: bool) -> Option<canvas::Color> {
-    if lod == DagDrawLod::Minimap {
+    if lod == DagDrawLod::Minimap && (selected || highlighted || hovered) {
         return Some(dag_node_body_stroke(theme, dimmed, selected, highlighted, hovered));
     }
-    let chrome = dimmed || selected || highlighted || hovered;
-    if chrome {
-        Some(dag_node_body_fill(theme, dimmed, selected, highlighted, hovered))
-    } else {
-        None
-    }
+    Some(dag_node_body_fill(theme, dimmed, selected, highlighted, hovered))
 }
 
 /// 📶️ Resolves the DAG draw LOD for a camera zoom factor.
@@ -172,7 +162,7 @@ pub fn dag_lod_scale_json() -> String {
     let rows: Vec<Value> = DAG_LODS
         .iter()
         .map(|lod| {
-            let max_zoom = if lod.max_zoom.is_finite() { lod.max_zoom + DAG_LOD_ZOOM_SHIFT } else { lod.max_zoom };
+            let max_zoom = lod.max_zoom;
             semio_framework_pack_json::object([("id".to_string(), Value::from(lod.id)), ("name".to_string(), Value::from(lod.name)), ("description".to_string(), Value::from(lod.description)), ("maxZoom".to_string(), lod_max_zoom_json(max_zoom))])
         })
         .collect();

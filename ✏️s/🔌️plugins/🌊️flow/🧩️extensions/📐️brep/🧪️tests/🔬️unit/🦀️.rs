@@ -298,7 +298,7 @@ async fn fillet_translate_chain() {
 async fn manifest_lists_brep_operators() {
     let _serial = test_serial().await;
     reset_test_kernel().await;
-    let json = build_manifest_json("brep", "Brep", env!("CARGO_PKG_VERSION"), &neural_engine::ColdOwner::new(module_registry(geometry_session())), vec!["onStartup".into()], vec![], vec![], vec![]);
+    let json = extension_manifest_json().await;
     assert!(json.contains("brep.prim3d.box"));
     assert!(json.contains("brep.curve.line"));
     assert!(json.contains("brep.solid.extrude"));
@@ -642,15 +642,17 @@ async fn topology_family_shells_compound_explode_and_label() {
     assert_eq!(label.get("value").and_then(Value::as_atom).and_then(Atom::as_str), Some(expected_label.to_string().as_str()));
 }
 
-/// 🎯️ `q`'s tag round-trips through the live registry — the contract's `operation_quality`
-/// stays the single source of truth: nothing here hardcodes an `OpQuality` a second time.
+/// 🎯️ The declared fidelity of every operator: a node answers the kernel contract's `operation_quality` of the method it
+/// wraps, and every other registered operator declares a supported one.
 #[semio_framework_async_macros::async_test]
-async fn operation_quality_tags_match_the_kernel_contract() {
+async fn operator_quality_matches_the_kernel_contract() {
     let reg = neural_engine::ColdOwner::new(module_registry(geometry_session()));
     for (id, method) in NODE_KERNEL_METHOD.iter().copied() {
-        let info = reg.operator_info(id).unwrap_or_else(|| panic!("node {id:?} is registered in NODE_KERNEL_METHOD but not in the live Registry"));
-        let expected = format!("[quality:{:?}]", operation_quality(method));
-        assert!(info.summary.contains(expected.as_str()), "node {id:?}'s summary {:?} does not carry {expected:?} for its wrapped method {method:?}", info.summary);
+        assert!(reg.operator_info(id).is_some(), "node {id:?} is registered in NODE_KERNEL_METHOD but not in the live Registry");
+        assert_eq!(geometry_inference::geometry_operator_quality(&reg, id), format!("{:?}", operation_quality(method)), "{id}");
+    }
+    for info in reg.operator_infos() {
+        assert_ne!(geometry_inference::geometry_operator_quality(&reg, &info.id), "Unsupported", "{}", info.id);
     }
 }
 

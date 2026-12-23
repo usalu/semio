@@ -372,7 +372,7 @@ fn supplied_operator_registries_and_geometry_ports_keep_host_authorities_indepen
         semio_s_plugin_flow_primitive::register(&mut registry);
         let infos = std::sync::Arc::new(registry.operator_infos().map(|info| (info.id.clone(),info.clone())).collect());
         let (registry, mut retirement) = neural_engine::SharedRegistry::new(registry);
-        let mut host = FlowHost::default().with_operator_registry(registry).with_geometry_port(session.port());
+        let mut host = FlowHost::default().with_operator_registry(registry, 0).with_geometry_port(session.port());
         host.set_neuron_kind_info_map(infos);
         let widget = serde_json::json!({ "kind":"neuron", "id":"box", "neuronKind":fixture["operator"], "params":{}, "input_ports":["width","depth","height"], "preview":true });
         host.add_widget(&widget.to_string(),0.0,0.0).unwrap();

@@ -2,18 +2,73 @@
   "schema": "spatial.interaction",
   "id": "solid.booleanIntersection",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "BooleanIntersection", "de": "Boolesche Schnittmenge" },
-    "reuse": { "en": "BooleanIntersection", "de": "Boolesche Schnittmenge" }
-  },
-  "interaction": {
-    "spatialGroundPick": false,
-    "pickDisabledStates": ["idle", "committed"],
-    "groundPointerMoveStates": [],
-    "heightDragStates": [],
-    "verticalRodStates": [],
-    "heightConfirmState": null
-  },
+  "label": {"native": {"en": "BooleanIntersection", "de": "Boolesche Schnittmenge"}, "reuse": {"en": "BooleanIntersection", "de": "Boolesche Schnittmenge"}},
+  "key": "j",
+  "produces": {"typology": "spatial.shape.solid.boolean-intersection"},
+  "definitions": [
+    {
+      "name": "groupsDiffer",
+      "value": {
+        "kind": "binop",
+        "operation": "!=",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "secondSet"}]},
+        "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "firstSet"}]}
+      }
+    },
+    {
+      "name": "firstCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "firstSet"}]},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "firstSet"}]}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "secondCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "secondSet"}]},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "secondSet"}]}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "secondReady",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "secondCount"}, "right": {"kind": "const", "value": 1}},
+          {"kind": "definition", "name": "groupsDiffer"}
+        ]
+      }
+    },
+    {
+      "name": "secondTone",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "secondCount"}, "right": {"kind": "const", "value": 1}},
+        "then": {"kind": "const", "value": "good"},
+        "else": {"kind": "const", "value": "warning"}
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "hasFirst",
+      "expr": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "firstCount"}, "right": {"kind": "const", "value": 1}}
+    },
+    {"name": "hasSecond", "expr": {"kind": "definition", "name": "secondReady"}},
+    {
+      "name": "freshPick",
+      "expr": {
+        "kind": "binop",
+        "operation": "!=",
+        "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]},
+        "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}
+      }
+    }
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -26,59 +81,26 @@
               {
                 "target": "select_first_set_of_surfaces_or_polysurfaces",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": [0, 0, 0]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "const", "value": [0, 0, 0]}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "const", "value": {}}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "firstSet"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "secondSet"}]}}
                 ]
               }
             ]
@@ -91,8 +113,8 @@
           "accept": ["shell", "solid"],
           "multiple": true,
           "prompt": {
-            "native": { "en": "Select first set of surfaces or polysurfaces", "de": "Erste Gruppe von Flächen oder Polyflächen auswählen" },
-            "reuse": { "en": "Select first set of surfaces or polysurfaces", "de": "Erste Gruppe von Flächen oder Polyflächen auswählen" }
+            "native": {"en": "Select the first set", "de": "Erste Menge auswählen"},
+            "reuse": {"en": "Select the first set", "de": "Erste Menge auswählen"}
           }
         },
         "on": [
@@ -102,30 +124,20 @@
               {
                 "target": "select_first_set_of_surfaces_or_polysurfaces",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Select", "de": "Auswählen" },
-                  "reuse": { "en": "Select", "de": "Auswählen" }
-                },
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
                 "effects": [
                   {
                     "mutation": "action",
                     "action": "command.addSelection",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "firstSet"
-                      },
-                      "targets": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "targets"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "firstSet"},
+                      "targets": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
                   }
                 ]
               }
@@ -136,10 +148,11 @@
             "transitions": [
               {
                 "target": "select_second_set",
-                "key": "Enter",
+                "guard": "hasFirst",
+                "key": "f",
                 "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
+                  "native": {"en": "Next: second group", "de": "Weiter: zweite Gruppe"},
+                  "reuse": {"en": "Next: second group", "de": "Weiter: zweite Gruppe"}
                 }
               }
             ]
@@ -149,12 +162,37 @@
             "transitions": [
               {
                 "target": "select_second_set",
+                "guard": "hasFirst",
                 "key": "RightClick",
                 "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
+                  "native": {"en": "Next: second group", "de": "Weiter: zweite Gruppe"},
+                  "reuse": {"en": "Next: second group", "de": "Weiter: zweite Gruppe"}
                 }
               }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_first_set_of_surfaces_or_polysurfaces",
+                "key": "u",
+                "label": {"native": {"en": "Clear selection", "de": "Auswahl leeren"}, "reuse": {"en": "Clear selection", "de": "Auswahl leeren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "firstSet"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -165,8 +203,8 @@
           "accept": ["shell", "solid"],
           "multiple": true,
           "prompt": {
-            "native": { "en": "Select second set", "de": "Zweite Gruppe auswählen" },
-            "reuse": { "en": "Select second set", "de": "Zweite Gruppe auswählen" }
+            "native": {"en": "Select the second set", "de": "Zweite Menge auswählen"},
+            "reuse": {"en": "Select the second set", "de": "Zweite Menge auswählen"}
           }
         },
         "on": [
@@ -175,31 +213,22 @@
             "transitions": [
               {
                 "target": "select_second_set",
+                "guard": "freshPick",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Select", "de": "Auswählen" },
-                  "reuse": { "en": "Select", "de": "Auswählen" }
-                },
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
                 "effects": [
                   {
                     "mutation": "action",
                     "action": "command.addSelection",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "secondSet"
-                      },
-                      "targets": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "targets"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "secondSet"},
+                      "targets": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
                   }
                 ]
               }
@@ -210,11 +239,9 @@
             "transitions": [
               {
                 "target": "committed",
-                "key": "Enter",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "guard": "hasSecond",
+                "key": "f",
+                "label": {"native": {"en": "Intersect", "de": "Schneiden"}, "reuse": {"en": "Intersect", "de": "Schneiden"}}
               }
             ]
           },
@@ -223,20 +250,42 @@
             "transitions": [
               {
                 "target": "committed",
+                "guard": "hasSecond",
                 "key": "RightClick",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "label": {"native": {"en": "Intersect", "de": "Schneiden"}, "reuse": {"en": "Intersect", "de": "Schneiden"}}
               }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_first_set_of_surfaces_or_polysurfaces",
+                "key": "u",
+                "label": {
+                  "native": {"en": "Back to the first group", "de": "Zurück zur ersten Gruppe"},
+                  "reuse": {"en": "Back to the first group", "de": "Zurück zur ersten Gruppe"}
+                },
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "secondSet"}]}},
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "firstSet"}]}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
@@ -249,13 +298,16 @@
             "id": "select_first_set_of_surfaces_or_polysurfaces-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Select first set of surfaces or polysurfaces", "de": "Erste Gruppe von Flächen oder Polyflächen auswählen" },
-              "reuse": { "en": "Select first set of surfaces or polysurfaces", "de": "Erste Gruppe von Flächen oder Polyflächen auswählen" }
+              "native": {
+                "en": "Set 1 of 2: select the first surfaces or solids, then press Enter",
+                "de": "Menge 1 von 2: erste Flächen oder Körper auswählen, dann Enter"
+              },
+              "reuse": {
+                "en": "Set 1 of 2: select the first surfaces or solids, then press Enter",
+                "de": "Menge 1 von 2: erste Flächen oder Körper auswählen, dann Enter"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
             "kind": "preview",
@@ -263,47 +315,56 @@
             "role": "preview",
             "previewKind": "boolean-first",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "firstSet"
-                  }
-                ]
-              }
+              "cursor": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "firstSet"}]}
             }
+          },
+          {
+            "kind": "label",
+            "id": "nothing-selected",
+            "role": "info",
+            "text": {
+              "native": {"en": "Select at least one object for the first set", "de": "Mindestens ein Objekt für die erste Menge auswählen"},
+              "reuse": {"en": "Select at least one object for the first set", "de": "Mindestens ein Objekt für die erste Menge auswählen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "firstCount"}, "right": {"kind": "const", "value": 0}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "first",
+                "label": {"native": {"en": "First set", "de": "Erste Menge"}, "reuse": {"en": "First set", "de": "Erste Menge"}},
+                "value": {"kind": "definition", "name": "firstCount"},
+                "quantity": "count",
+                "tone": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": ">=",
+                    "left": {"kind": "definition", "name": "firstCount"},
+                    "right": {"kind": "const", "value": 1}
+                  },
+                  "then": {"kind": "const", "value": "good"},
+                  "else": {"kind": "const", "value": "warning"}
+                }
+              },
+              {
+                "id": "second",
+                "label": {"native": {"en": "Second set", "de": "Zweite Menge"}, "reuse": {"en": "Second set", "de": "Zweite Menge"}},
+                "value": {"kind": "definition", "name": "secondCount"},
+                "quantity": "count",
+                "tone": {"kind": "definition", "name": "secondTone"}
+              }
+            ]
           }
         ]
       },
@@ -315,12 +376,26 @@
             "id": "select_second_set-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Select second set", "de": "Zweite Gruppe auswählen" },
-              "reuse": { "en": "Select second set", "de": "Zweite Gruppe auswählen" }
+              "native": {
+                "en": "Set 2 of 2: select the second surfaces or solids, then press Enter. u back",
+                "de": "Menge 2 von 2: zweite Flächen oder Körper auswählen, dann Enter. u zurück"
+              },
+              "reuse": {
+                "en": "Set 2 of 2: select the second surfaces or solids, then press Enter. u back",
+                "de": "Menge 2 von 2: zweite Flächen oder Körper auswählen, dann Enter. u zurück"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "preview",
+            "id": "select_second_set-first",
+            "role": "preview",
+            "previewKind": "boolean-first",
+            "params": {
+              "cursor": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "firstSet"}]}
             }
           },
           {
@@ -329,71 +404,118 @@
             "role": "preview",
             "previewKind": "boolean-second",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "secondSet"
-                  }
-                ]
-              }
+              "cursor": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "secondSet"}]}
             }
+          },
+          {
+            "kind": "label",
+            "id": "nothing-selected",
+            "role": "info",
+            "text": {
+              "native": {"en": "Select at least one object for the second set", "de": "Mindestens ein Objekt für die zweite Menge auswählen"},
+              "reuse": {"en": "Select at least one object for the second set", "de": "Mindestens ein Objekt für die zweite Menge auswählen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "secondCount"}, "right": {"kind": "const", "value": 0}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "same-groups",
+            "role": "info",
+            "text": {
+              "native": {"en": "Both groups hold the same objects; select different ones", "de": "Beide Gruppen enthalten dieselben Objekte; andere auswählen"},
+              "reuse": {"en": "Both groups hold the same objects; select different ones", "de": "Beide Gruppen enthalten dieselben Objekte; andere auswählen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "all",
+                "args": [
+                  {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "secondCount"}, "right": {"kind": "const", "value": 1}},
+                  {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "firstSet"}]},
+                    "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "secondSet"}]}
+                  }
+                ]
+              },
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "roles",
+            "role": "info",
+            "text": {
+              "native": {
+                "en": "Only the volume shared by {a} and {b} object(s) remains; all inputs are consumed",
+                "de": "Nur das gemeinsame Volumen von {a} und {b} Objekt(en) bleibt; alle Eingaben werden verbraucht"
+              },
+              "reuse": {
+                "en": "Only the volume shared by {a} and {b} object(s) remains; all inputs are consumed",
+                "de": "Nur das gemeinsame Volumen von {a} und {b} Objekt(en) bleibt; alle Eingaben werden verbraucht"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "secondReady"},
+              "then": {"kind": "const", "value": [0, 0.25, 1.1]},
+              "else": {"kind": "const", "value": null}
+            },
+            "values": {
+              "a": {"value": {"kind": "definition", "name": "firstCount"}, "quantity": "count"},
+              "b": {"value": {"kind": "definition", "name": "secondCount"}, "quantity": "count"}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "first",
+                "label": {"native": {"en": "First set", "de": "Erste Menge"}, "reuse": {"en": "First set", "de": "Erste Menge"}},
+                "value": {"kind": "definition", "name": "firstCount"},
+                "quantity": "count",
+                "tone": {"kind": "const", "value": "good"}
+              },
+              {
+                "id": "second",
+                "label": {"native": {"en": "Second set", "de": "Zweite Menge"}, "reuse": {"en": "Second set", "de": "Zweite Menge"}},
+                "value": {"kind": "definition", "name": "secondCount"},
+                "quantity": "count",
+                "tone": {"kind": "definition", "name": "secondTone"}
+              }
+            ]
           }
         ]
       }
     ]
   },
+  "interaction": {
+    "spatialGroundPick": false,
+    "pickDisabledStates": ["idle", "committed"],
+    "groundPointerMoveStates": [],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
   "commit": {
-    "fromStates": ["ready"],
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
       "action": "command.finish",
-      "params": {
-        "commandId": {
-          "kind": "const",
-          "value": "solid.booleanIntersection"
-        },
-        "resultKind": {
-          "kind": "const",
-          "value": "booleanIntersection"
-        }
-      }
+      "params": {"commandId": {"kind": "const", "value": "solid.booleanIntersection"}, "resultKind": {"kind": "const", "value": "booleanIntersection"}}
     }
-  },
-  "key": "j",
-  "produces": {
-    "typology": "spatial.shape.solid.boolean-intersection"
   }
 }

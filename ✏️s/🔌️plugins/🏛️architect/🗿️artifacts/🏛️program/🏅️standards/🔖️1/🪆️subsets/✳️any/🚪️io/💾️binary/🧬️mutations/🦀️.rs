@@ -45,5 +45,5 @@ impl protocol::OpBinary for ProgramMutation {
     }
 }
 dsl::original_decoded_operation_receiving!(ProgramMutation);
-dsl::artifact_persisted_encoded_binary_operation!(ProgramMutation);
+dsl::artifact_persisted_binary_operation!(ProgramMutation);
 }

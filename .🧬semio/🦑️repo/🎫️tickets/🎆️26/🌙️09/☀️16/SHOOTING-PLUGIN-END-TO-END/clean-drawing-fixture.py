@@ -209,7 +209,7 @@ def fills(camera, request, mesh):
                 if w0 >= 0 and w1 >= 0 and w2 >= 0:
                     d = w0 * a[2] + w1 * b[2] + w2 * c[2]
                     at = row * columns + column
-                    if at not in depth or d < depth[at]:
+                    if at not in depth or d < depth[at] - 1e-6:
                         depth[at], label[at] = d, name
     totals = {}
     for name in label.values():
@@ -314,12 +314,32 @@ def build():
         'fills': [{'layer': '', 'color': 'rgb(128,128,128)', 'opacity': 1, 'loops': 1, 'area': round(math.pi * 90 ** 2, 1)}],
         'lines': {'outline': [line('', 2 * math.pi * 90, 1, 1, width=2)]},
     }})
+    colors = ['#c08040', '#40a060', '#6090c0', '#b04060', '#8070b0', '#909030']
+    pins = []
+    for j in range(8):
+        for i in range(8):
+            x, y = round(-1.15 + 0.3 * i + 0.05 * (j % 3), 3), round(-1.15 + 0.3 * j, 3)
+            pins.append(box([x, y, 0], [round(x + 0.2, 3), round(y + 0.2, 3), round(0.4 + 0.2 * ((i * 5 + j * 3) % 7), 3)], colors[(i + 2 * j) % len(colors)]))
+    meshes['pins'] = {'primitives': pins, 'edges': []}
+    pane = primitive([[-1.3, 0, 0], [1.3, 0, 0], [1.3, 0, 1.3], [-1.3, 0, 1.3]], [0, 1, 2, 0, 2, 3], '#e0e0ff', opacity=0.5, double=True)
+    meshes['pins-glass'] = {'primitives': pins + [pane], 'edges': []}
+    req = request((4, -5, 2.5), {'fillStyle': 'flat', 'outlineLines': True}, zoom=75)
+    cases.append({'name': 'dense-occlusion', 'mesh': 'pins', 'request': req, 'expected': {'groups': ['fills', 'visible-lines', 'outline-lines'], 'fills': fills(Camera(req), req, meshes['pins'])}})
+    cases.append({'name': 'dense-occlusion-glass', 'mesh': 'pins-glass', 'request': req, 'expected': {'groups': ['fills', 'visible-lines', 'outline-lines']}})
+    lifted = lambda x, y: [x, y, round(0.35 * x + 0.25 * y, 6)]
+    sheet = lambda x, y, color, order: primitive([lifted(x[0], y[0]), lifted(x[1], y[0]), lifted(x[1], y[1]), lifted(x[0], y[1])], order, color)
+    meshes['coplanar'] = {'primitives': [sheet((-1.3, 0.4), (-1.1, 0.3), '#c08040', [0, 1, 2, 0, 2, 3]), sheet((-0.5, 1.2), (-0.4, 1.1), '#6090c0', [0, 1, 3, 1, 2, 3])], 'edges': []}
+    req = request((1, -2, 6), {'fillStyle': 'flat', 'visibleLines': False}, zoom=70)
+    cases.append({'name': 'coplanar-overlap', 'mesh': 'coplanar', 'request': req, 'expected': {'groups': ['fills'], 'fills': fills(Camera(req), req, meshes['coplanar'])}})
+    req = request((4, -5, 3), {})
+    cases.append({'name': 'shaded-cylinder-seam-backings', 'mesh': 'cylinder', 'request': req, 'expected': {'groups': ['fills', 'visible-lines'], 'backings': 6}})
     return {
         'notes': [
             'Mesh positions are in the z-up scene frame of the request; no conversion. Triangles are counterclockwise seen from outside. Colors are sRGB hex.',
             'uvSphere: north pole (0,0,r); for k in 1..rings-1 and j in 0..segments-1 the vertex (r sin t cos p, r sin t sin p, r cos t) with t = pi k / rings, p = 2 pi j / segments; south pole. 2 segments (rings - 1) outward triangles.',
             'A request is completed with assetUrl and format "svg". expected.groups are the ids of the top level groups in document order. Line and fill entries are per target layer; length, area in pixels (tolerance 1 px or 1 percent, the larger). polylines counts M commands, closed counts Z commands. loops counts subpaths of the fill path.',
             'An outline span shorter than 2 px that is not a whole segment stays visible, as in the visibility kernel.',
+            'Group ids: background, fills, hidden-lines, visible-lines, outline-lines. Target groups inside them: {fills|hidden-lines|visible-lines|outline-lines}-layer-{target index}; transparent sheets above the opaque fills: fills-sheet-{level}-layer-{target index}.',
             'Fill paths: one per paint and target layer, fill-rule evenodd. Line paths: one per class and target layer. A target group has inkscape:label and data-layer; a drawing with only the unnamed layer has none.',
         ],
         'meshes': meshes,

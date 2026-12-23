@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.span",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Span",
+      "de": "Spannweite"
+    },
+    "reuse": {
+      "en": "Span",
+      "de": "Spannweite"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Span of the slab.",
+      "de": "Spannweite der Decke."
+    },
+    "reuse": {
+      "en": "Span of the slab.",
+      "de": "Spannweite der Decke."
+    }
+  },
+  "field": "span",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m",
+    "minimum": 0,
+    "maximum": 100
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

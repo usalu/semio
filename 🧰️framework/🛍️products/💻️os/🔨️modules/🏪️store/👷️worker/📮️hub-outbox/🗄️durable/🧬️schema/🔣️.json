@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DurableOutboxEntryV1",
+  "type": "object",
+  "required": ["user", "document", "writer", "id", "dependencies", "payload", "pinned"],
+  "properties": {
+    "sequence": { "type": "integer", "minimum": 1 },
+    "user": { "type": "string", "minLength": 1 },
+    "document": { "type": "string", "minLength": 1 },
+    "writer": { "type": "string", "minLength": 1 },
+    "id": { "type": "string", "minLength": 1 },
+    "dependencies": { "type": "array", "items": { "type": "string" } },
+    "payload": {},
+    "pinned": { "type": "boolean" }
+  },
+  "additionalProperties": false
+}

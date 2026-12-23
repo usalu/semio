@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "id": "recursion",
+      "fault": {
+        "code": "sourceFailed",
+        "node": "rec",
+        "cause": {
+          "code": "recursionLimit",
+          "limit": "256"
+        }
+      },
+      "en": "Node `rec` failed: The function calls itself more than 256 deep",
+      "de": "Knoten `rec` ist gescheitert: Die Funktion ruft sich tiefer als 256 Ebenen auf"
+    },
+    {
+      "id": "deleted-function",
+      "fault": {
+        "code": "unknownFunction",
+        "name": "cluster_1"
+      },
+      "en": "The function `cluster_1` does not exist",
+      "de": "Die Funktion `cluster_1` gibt es nicht"
+    },
+    {
+      "id": "operator-text-inside-an-item",
+      "fault": {
+        "code": "item",
+        "index": "0",
+        "cause": {
+          "code": "sourceFailed",
+          "node": "f",
+          "cause": {
+            "text": "invalid input: boom"
+          }
+        }
+      },
+      "en": "Item 0: Node `f` failed: invalid input: boom",
+      "de": "Element 0: Knoten `f` ist gescheitert: invalid input: boom"
+    },
+    {
+      "id": "unknown-code",
+      "fault": {
+        "code": "somethingNew",
+        "detail": "x"
+      },
+      "en": "The node failed (somethingNew)",
+      "de": "Der Knoten ist gescheitert (somethingNew)"
+    },
+    {
+      "id": "argument-with-braces",
+      "fault": {
+        "code": "unknownMode",
+        "mode": "{name}"
+      },
+      "en": "Unknown run mode `{name}`",
+      "de": "Unbekannte Ausführungsart `{name}`"
+    }
+  ]
+}

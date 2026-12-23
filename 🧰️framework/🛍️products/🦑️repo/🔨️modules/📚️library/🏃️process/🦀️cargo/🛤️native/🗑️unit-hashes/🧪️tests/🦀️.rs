@@ -580,6 +580,36 @@ fn the_run_and_target_planners_answer_every_vector_and_the_python_oracles_agree(
 }
 
 #[test]
+fn kept_failed_runs_leave_the_tree_only_for_a_need_the_superseded_ones_left_open() {
+    let _serial = serial();
+    let store = scratch("runs-failed");
+    let run = |name: &str, component: Option<&str>, ago_ms: u64| {
+        let path = store.join("components/runs").join(name);
+        std::fs::create_dir_all(path.join("l")).unwrap();
+        std::fs::write(path.join("l/log"), vec![1u8; 4096]).unwrap();
+        if let Some(component) = component {
+            std::fs::create_dir_all(path.join("w").join(component)).unwrap();
+            std::fs::write(path.join("w").join(component).join(".semio-artifact.json"), "{}").unwrap();
+        }
+        for entry in [path.join("l/log"), path.join("l"), path.clone()] { age(&entry, ago_ms); }
+        path
+    };
+    let (old, latest) = (run("wold", Some("norm"), 10 * HOUR), run("wlatest", Some("norm"), 9 * HOUR));
+    let failed = [run("wfa", None, 8 * HOUR), run("wfb", None, 7 * HOUR), run("wfc", None, 6 * HOUR)];
+    let young = run("wyoung", None, 60_000);
+    let (never, nothing) = (|| false, |_: usize, _: usize, _: &str| {});
+    let small = runs::reclaim(&store, 1, &|| false, &options(false, &never, &nothing));
+    assert_eq!(small.removed, 1);
+    assert!(!old.exists() && failed.iter().all(|path| path.exists()));
+    let one = runs::reclaim(&store, 1, &|| false, &options(false, &never, &nothing));
+    assert_eq!(one.removed, 1);
+    assert!(!failed[0].exists() && failed[1].exists() && failed[2].exists());
+    let rest = runs::reclaim(&store, 1 << 30, &|| false, &options(false, &never, &nothing));
+    assert_eq!(rest.removed, 2);
+    assert!(failed.iter().all(|path| !path.exists()) && latest.exists() && young.exists());
+}
+
+#[test]
 fn superseded_runs_and_idle_targets_go_from_the_tree_and_held_or_young_ones_stay() {
     let _serial = serial();
     let store = scratch("runs-targets");
@@ -1395,6 +1425,18 @@ fn session_pins_answer_every_shared_vector_the_python_oracle_agrees_and_the_poli
 }
 
 fn number_of(group: &str, name: &str) -> u64 { policy()[group][name].as_u64().expect("policy number") }
+
+#[test]
+fn the_pins_of_a_lane_whose_folder_is_gone_are_void_at_once() {
+    let root = scratch("lane-pins-root");
+    let (kept, gone) = ("a".repeat(64), "b".repeat(64));
+    std::fs::create_dir_all(root.join("l").join("pkept")).unwrap();
+    std::fs::create_dir_all(root.join("i")).unwrap();
+    std::fs::write(root.join("i").join("pkept.200.jsonl"), format!("{kept}\n")).unwrap();
+    std::fs::write(root.join("i").join("pgone.200.jsonl"), format!("{gone}\n")).unwrap();
+    assert_eq!(retire::pinned(&root, lanes::now_ms()), std::collections::BTreeSet::from([kept]));
+    std::fs::remove_dir_all(&root).unwrap();
+}
 
 #[test]
 fn a_retirement_pass_never_removes_an_entry_a_live_session_pinned() {

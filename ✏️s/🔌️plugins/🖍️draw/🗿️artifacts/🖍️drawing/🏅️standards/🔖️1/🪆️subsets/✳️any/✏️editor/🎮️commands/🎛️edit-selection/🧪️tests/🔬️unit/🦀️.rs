@@ -209,4 +209,102 @@ fn ungroup_refuses_explicit_isolation_even_at_normal_blend_and_unit_opacity() {
     assert!(admitted_plan(&document,&["group".into()],"ungroup").is_err());
 }
 
+/// 🧱️ One rectangle layer with the given identity and flags.
+fn flagged(id:&str,visible:bool,locked:bool)->DrawingLayerNode {
+    let mut layer=semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(id.to_string().into()).expect("nonempty authored identity"),id);
+    let base=semio_s_artifact_draw_drawing_model::layer_base_mut(&mut layer);
+    base.id=id.into();
+    base.visible=visible;
+    base.locked=locked;
+    layer
+}
+
+/// 🌳️ Builds the reach fixture's layer tree.
+fn reach_layer(value:&serde_json::Value)->DrawingLayerNode {
+    let id=value["id"].as_str().unwrap();
+    let Some(children)=value["children"].as_array() else {return flagged(id,value["visible"].as_bool().unwrap(),value["locked"].as_bool().unwrap());};
+    let mut group=semio_s_artifact_draw_drawing_model::create_drawing_group_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(id.to_string().into()).expect("nonempty authored identity"),id);
+    let DrawingLayerNode::Group(body)=&mut group else {unreachable!()};
+    body.base.id=id.into();
+    for child in children {body.children.push(reach_layer(child));}
+    group
+}
+
+#[test]
+fn whole_selection_reach_fixtures() {
+    let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🎛️edit-selection/🎯️reach/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let document=DrawingSnapshot {layers:fixture["layers"].as_array().unwrap().iter().map(reach_layer).collect::<Vec<_>>().into(),..Default::default()};
+    assert_eq!(reach::select_all(&document),serde_json::from_value::<Vec<String>>(fixture["selectAll"].clone()).unwrap());
+    for case in fixture["invert"].as_array().unwrap() {
+        let selected=serde_json::from_value::<Vec<String>>(case["selected"].clone()).unwrap();
+        assert_eq!(reach::invert(&document,&selected),serde_json::from_value::<Vec<String>>(case["expected"].clone()).unwrap(),"{case}");
+    }
+}
+
+#[test]
+fn mirrors_and_quarter_turns_move_world_points_by_the_fixture_orientation() {
+    use semio_s_artifact_draw_drawing_geometry::multiply;
+    use semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix;
+    let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🎛️edit-selection/🔄️orient/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let bounds:[f64;4]=serde_json::from_value(fixture["bounds"].clone()).unwrap();
+    let points:Vec<[f64;2]>=serde_json::from_value(fixture["points"].clone()).unwrap();
+    let map=|matrix:[f64;6],[x,y]:[f64;2]|[matrix[0]*x+matrix[2]*y+matrix[4],matrix[1]*x+matrix[3]*y+matrix[5]];
+    for operation in fixture["operations"].as_array().unwrap() {
+        let operation=operation.as_str().unwrap();
+        let world=orient::orientation(operation,bounds).unwrap();
+        assert_eq!(map(world,[bounds[0],bounds[1]]),serde_json::from_value::<[f64;2]>(fixture["corner"][operation].clone()).unwrap());
+        for item in fixture["items"].as_array().unwrap() {
+            let parent:[f64;6]=serde_json::from_value(item["parent"].clone()).unwrap();
+            let number=|key:&str|item["transform"][key].as_f64().unwrap();
+            let local=semio_s_artifact_draw_drawing_model::DrawingTransform {x:number("x"),y:number("y"),scale_x:number("scaleX"),scale_y:number("scaleY"),rotation:number("rotation"),shear:number("shear")};
+            let turned=orient::reorient(&local,parent,world).unwrap();
+            for point in &points {
+                let before=multiply(parent,drawing_transform_to_matrix(&local));
+                let after=multiply(parent,drawing_transform_to_matrix(&turned));
+                let (actual,expected)=(map(after,*point),map(world,map(before,*point)));
+                assert!((actual[0]-expected[0]).abs()<1e-9&&(actual[1]-expected[1]).abs()<1e-9,"{operation} {item}");
+            }
+        }
+    }
+    assert!(orient::reorient(&semio_s_artifact_draw_drawing_model::DrawingTransform {x:0.0,y:0.0,scale_x:1.0,scale_y:1.0,rotation:0.0,shear:0.0},[1.0,1.0,1.0,1.0,0.0,0.0],[1.0,0.0,0.0,1.0,0.0,0.0]).is_none());
+}
+
+#[test]
+fn lock_hide_and_release_touch_only_layers_that_change() {
+    let original=DrawingSnapshot {layers:vec![flagged("free",true,false),flagged("hidden",false,false),flagged("locked",true,true)].into(),..Default::default()};
+    let flags=|document:&DrawingSnapshot|document.layers.iter().map(|layer|(layer_base(layer).visible,layer_base(layer).locked)).collect::<Vec<_>>();
+    let after=|operation:&str,ids:&[String]| {
+        let mut document=original.clone();
+        for mutation in admitted_plan(&original,ids,operation).unwrap() {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut document,&mutation).unwrap();}
+        flags(&document)
+    };
+    assert_eq!(after("lock",&["free".into(),"locked".into()]),vec![(true,true),(false,false),(true,true)]);
+    assert_eq!(after("hide",&["free".into()]),vec![(false,false),(false,false),(true,true)]);
+    assert_eq!(after("unlockAll",&[]),vec![(true,false),(false,false),(true,false)]);
+    assert_eq!(after("showAll",&[]),vec![(true,false),(true,false),(true,true)]);
+    assert!(admitted_plan(&original,&["locked".into()],"hide").is_err());
+    assert!(admitted_plan(&original,&["locked".into()],"flipHorizontal").is_err());
+    assert!(admitted_plan(&original,&["hidden".into()],"rotateRight90").is_err());
+}
+
 fn admitted_plan(document:&semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot,ids:&[String],operation:&str)->Result<Vec<semio_s_artifact_draw_drawing_mutations::DrawingMutation>,semio_plugin::Fault>{let admission=semio_s_artifact_draw_drawing_editor::identity_test::operation();let mut observer=|_|true;let mut control=semio_framework_value::NativeEncodeControl::new(1024*1024,&mut observer);semio_s_artifact_draw_drawing_editor_commands::edit_selection::plan(document,ids,operation,&admission,&mut control)}
+
+#[test]
+fn text_attaches_to_the_selected_shape_and_detaches_again() {
+    let law:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🎛️edit-selection/🧪️tests/🧫️fixtures/🧵️text-path/🔣️.json")).unwrap();
+    let identity=|id:&str|semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(id.to_string().into()).expect("nonempty authored identity");
+    let mut guide=semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(identity("p"),"p");layer_base_mut(&mut guide).id="p".into();
+    let mut text=semio_s_artifact_draw_drawing_model::create_drawing_text_layer(identity("t"),"t");layer_base_mut(&mut text).id="t".into();
+    let mut other=semio_s_artifact_draw_drawing_model::create_drawing_text_layer(identity("u"),"u");layer_base_mut(&mut other).id="u".into();
+    let mut document=DrawingSnapshot{layers:vec![guide,text,other].into(),..Default::default()};
+    let ids=|value:&serde_json::Value|serde_json::from_value::<Vec<String>>(value.clone()).unwrap();
+    for rejected in law["rejected"].as_array().unwrap(){assert!(admitted_plan(&document,&ids(rejected),"attachTextToPath").is_err(),"{rejected}");}
+    assert!(admitted_plan(&document,&["t".into()],"detachTextFromPath").is_err());
+    let path=|document:&DrawingSnapshot|match find_drawing_layer(document,"t"){Some(DrawingLayerNode::Text(text))=>text.path.clone(),_=>panic!("Expected text")};
+    for mutation in admitted_plan(&document,&ids(&law["attach"]["ids"]),"attachTextToPath").unwrap(){semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut document,&mutation).unwrap();}
+    assert_eq!(serde_json::to_value(path(&document)).unwrap()["layerId"],law["attach"]["path"]["layerId"]);
+    assert_eq!(path(&document).unwrap().start_offset,law["attach"]["path"]["startOffset"].as_f64().unwrap());
+    assert_eq!(path(&document).unwrap().side.as_str(),law["attach"]["path"]["side"].as_str().unwrap());
+    for mutation in admitted_plan(&document,&["t".into()],"detachTextFromPath").unwrap(){semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut document,&mutation).unwrap();}
+    assert!(path(&document).is_none());
+}

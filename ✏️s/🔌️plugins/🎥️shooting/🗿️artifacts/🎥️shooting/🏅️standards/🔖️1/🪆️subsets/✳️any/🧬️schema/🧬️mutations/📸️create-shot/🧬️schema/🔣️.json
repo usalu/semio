@@ -178,6 +178,113 @@
             "order": 90
           }
         },
+        "section": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "origin",
+            "normal",
+            "hatch"
+          ],
+          "properties": {
+            "origin": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Point on the cut plane",
+                  "de": "Punkt auf der Schnittebene"
+                },
+                "widget": "vector",
+                "role": "value",
+                "group": "section",
+                "order": 81
+              }
+            },
+            "normal": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Removed direction",
+                  "de": "Entfernte Richtung"
+                },
+                "widget": "vector",
+                "role": "value",
+                "group": "section",
+                "order": 82
+              }
+            },
+            "hatch": {
+              "type": "string",
+              "enum": [
+                "none",
+                "solid",
+                "lines",
+                "cross"
+              ],
+              "x-semio-ui": {
+                "label": {
+                  "en": "Hatch",
+                  "de": "Schraffur"
+                },
+                "widget": "select",
+                "role": "value",
+                "group": "section",
+                "order": 83,
+                "options": {
+                  "none": {
+                    "en": "None",
+                    "de": "Keine"
+                  },
+                  "solid": {
+                    "en": "Solid",
+                    "de": "Vollfläche"
+                  },
+                  "lines": {
+                    "en": "Lines",
+                    "de": "Linien"
+                  },
+                  "cross": {
+                    "en": "Crossed lines",
+                    "de": "Kreuzschraffur"
+                  }
+                }
+              }
+            },
+            "fill": {
+              "type": "string",
+              "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Cut face color",
+                  "de": "Schnittflächenfarbe"
+                },
+                "widget": "text",
+                "role": "value",
+                "group": "section",
+                "order": 84
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Section cut",
+              "de": "Schnitt"
+            },
+            "role": "value",
+            "group": "section",
+            "order": 80
+          }
+        },
         "autoFit": {
           "type": "boolean",
           "x-semio-ui": {
@@ -193,6 +300,42 @@
             },
             "group": "framing",
             "order": 100
+          }
+        },
+        "resolution": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 2400,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Resolution (dpi)",
+              "de": "Auflösung (dpi)"
+            },
+            "description": {
+              "en": "Dots per inch of the sheet; absent means 96.",
+              "de": "Punkte pro Zoll des Blatts; ohne Angabe 96."
+            },
+            "group": "sheet",
+            "order": 110
+          }
+        },
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Scale 1:n",
+              "de": "Maßstab 1:n"
+            },
+            "description": {
+              "en": "Denominator of the drawing scale of a parallel projection.",
+              "de": "Nenner des Zeichnungsmaßstabs einer Parallelprojektion."
+            },
+            "group": "sheet",
+            "order": 120
           }
         }
       },

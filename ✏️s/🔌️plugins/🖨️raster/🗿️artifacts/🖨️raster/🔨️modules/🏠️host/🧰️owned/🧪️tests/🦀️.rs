@@ -183,9 +183,9 @@ fn raster_store_initializer_zero_budget_advances_no_owner_or_phase() {
 }
 
 fn deeply_nested_raster_snapshot(depth: usize) -> RasterSnapshot {
-    let mut layer = RasterLayerNode::Pixel { id: "leaf".into(), name: "Leaf".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(1), height: Some(1), image_key: None };
+    let mut layer = RasterLayerNode::Pixel { id: "leaf".into(), name: "Leaf".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(1), height: Some(1), image_key: None, content: None };
     for index in 0..depth {
-        layer = RasterLayerNode::Group { id: format!("group-{index}"), name: format!("Group {index}"), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: vec![layer] };
+        layer = RasterLayerNode::Group { id: format!("group-{index}"), name: format!("Group {index}"), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children: vec![layer] };
     }
     let mut snapshot = empty_raster_document();
     snapshot.layers.clear();
@@ -239,7 +239,7 @@ fn raster_empty_bounds_and_mounted_sixty_four_fuel_progress_across_second_map_pa
     assert!(bounds.totals.source_bytes < RASTER_MAXIMUM_NESTED_BYTES);
 
     let mut source = empty_raster_document();
-    source.layers.push(RasterLayerNode::Pixel { id: "mounted-layer".into(), name: "Mounted".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(1), height: Some(1), image_key: None });
+    source.layers.push(RasterLayerNode::Pixel { id: "mounted-layer".into(), name: "Mounted".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(1), height: Some(1), image_key: None, content: None });
     for index in 0..(semio_s_artifact_raster_raster_model::RASTER_OWNED_MAP_PAGE_CAPACITY + 1) {
         source
             .assets
@@ -427,6 +427,6 @@ fn raster_populated_owned_map_retires_every_entry_and_page_backing() {
             )
             .expect("fixed Raster map admits its exact item capacity");
     }
-    let snapshot = RasterSnapshot { schema: String::new(), id: String::new(), title: None, layers: Vec::new(), assets };
+    let snapshot = RasterSnapshot { schema: String::new(), id: String::new(), title: None, canvas: Default::default(), guides: Vec::new(), layers: Vec::new(), assets };
     retire_raster_value_cold(snapshot);
 }

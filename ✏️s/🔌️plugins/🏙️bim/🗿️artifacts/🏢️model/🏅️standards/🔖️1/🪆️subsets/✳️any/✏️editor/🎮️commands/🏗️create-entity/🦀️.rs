@@ -13,7 +13,8 @@ use semio_s_artifact_bim_model_mut_any_137::standards::v1::subsets::any::schema:
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, View};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
@@ -56,7 +57,7 @@ fn default_name(row: &EntityKind, labels: Option<&'static BimLabels>, count: usi
     format!("{kind} {}", count + 1)
 }
 
-pub fn handle(payload: &CreateEntity, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &CreateEntity, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
     let row = kind_of(&payload.kind).ok_or_else(|| fault("bim.create.kind-unknown", format!("'{}' is not an entity kind of the model", payload.kind)))?;
     let create = row.create.ok_or_else(|| fault("bim.create.unsupported", format!("no create mutation exists for '{}' yet", payload.kind)))?;

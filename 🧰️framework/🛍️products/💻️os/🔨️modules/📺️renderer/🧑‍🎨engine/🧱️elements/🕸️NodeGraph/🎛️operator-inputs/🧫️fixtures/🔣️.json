@@ -1,0 +1,355 @@
+{
+  "schema": "s.flow.operator-inputs.laws",
+  "size": {
+    "w": 800,
+    "h": 600
+  },
+  "frame": {
+    "camera": {
+      "x": 0,
+      "y": 0,
+      "zoom": 2
+    },
+    "labels": [
+      {
+        "key": "n/in/a",
+        "id": "n",
+        "role": "port",
+        "text": "A",
+        "x": -50,
+        "y": 0,
+        "w": 20,
+        "h": 16,
+        "px": 14,
+        "align": "left",
+        "tone": "primary",
+        "opacity": 1,
+        "level": "normal",
+        "ghost": false,
+        "port": "a",
+        "side": "input"
+      },
+      {
+        "key": "n/in/round",
+        "id": "n",
+        "role": "port",
+        "text": "ROUND",
+        "x": -50,
+        "y": 20,
+        "w": 20,
+        "h": 16,
+        "px": 14,
+        "align": "left",
+        "tone": "primary",
+        "opacity": 1,
+        "level": "normal",
+        "ghost": false,
+        "port": "round",
+        "side": "input"
+      },
+      {
+        "key": "n/in/mode",
+        "id": "n",
+        "role": "port",
+        "text": "MODE",
+        "x": -50,
+        "y": 40,
+        "w": 20,
+        "h": 16,
+        "px": 14,
+        "align": "left",
+        "tone": "primary",
+        "opacity": 1,
+        "level": "normal",
+        "ghost": false,
+        "port": "mode",
+        "side": "input"
+      },
+      {
+        "key": "n/in/plain",
+        "id": "n",
+        "role": "port",
+        "text": "PLAIN",
+        "x": -50,
+        "y": 60,
+        "w": 20,
+        "h": 16,
+        "px": 14,
+        "align": "left",
+        "tone": "primary",
+        "opacity": 1,
+        "level": "normal",
+        "ghost": false,
+        "port": "plain",
+        "side": "input"
+      },
+      {
+        "key": "n/in/wired",
+        "id": "n",
+        "role": "port",
+        "text": "WIRED",
+        "x": -50,
+        "y": 80,
+        "w": 20,
+        "h": 16,
+        "px": 14,
+        "align": "left",
+        "tone": "primary",
+        "opacity": 1,
+        "level": "normal",
+        "ghost": false,
+        "port": "wired",
+        "side": "input"
+      },
+      {
+        "key": "t/in/a",
+        "id": "t",
+        "role": "port",
+        "text": "A",
+        "x": -50,
+        "y": 100,
+        "w": 20,
+        "h": 16,
+        "px": 14,
+        "align": "left",
+        "tone": "primary",
+        "opacity": 1,
+        "level": "normal",
+        "ghost": false,
+        "port": "a",
+        "side": "input"
+      },
+      {
+        "key": "n/in/go",
+        "id": "n",
+        "role": "port",
+        "text": "GO",
+        "x": -50,
+        "y": 0,
+        "w": 20,
+        "h": 16,
+        "px": 14,
+        "align": "left",
+        "tone": "primary",
+        "opacity": 1,
+        "level": "normal",
+        "ghost": false,
+        "port": "go",
+        "side": "output"
+      }
+    ]
+  },
+  "hostSnapshot": {
+    "widgets": [
+      {
+        "kind": "neuron",
+        "id": "n",
+        "neuronKind": "math.round",
+        "params": {
+          "a": 2.5,
+          "mode": "up"
+        }
+      },
+      {
+        "kind": "inputNote",
+        "id": "t",
+        "text": ""
+      }
+    ],
+    "synapses": [
+      {
+        "to": "n",
+        "toPort": "wired"
+      }
+    ]
+  },
+  "catalogue": {
+    "extensions": [
+      {
+        "id": "math",
+        "name": "Math",
+        "translations": {
+          "math.round": {
+            "channels": {
+              "a": {
+                "en": "Value",
+                "de": "Wert"
+              }
+            },
+            "choices": {
+              "up": {
+                "en": "Up",
+                "de": "Auf"
+              }
+            }
+          }
+        },
+        "controls": [
+          {
+            "operator": "math.round",
+            "channel": "a",
+            "kind": "number",
+            "min": 0,
+            "max": 10
+          },
+          {
+            "operator": "math.round",
+            "channel": "round",
+            "kind": "toggle"
+          },
+          {
+            "operator": "math.round",
+            "channel": "mode",
+            "kind": "choice",
+            "choices": [
+              "up",
+              "down"
+            ]
+          },
+          {
+            "operator": "math.round",
+            "channel": "wired",
+            "kind": "number"
+          }
+        ]
+      }
+    ]
+  },
+  "editors": [
+    {
+      "key": "n/a",
+      "kind": "number",
+      "name": "Wert",
+      "value": 2.5,
+      "choices": [],
+      "left": 300,
+      "top": 292,
+      "width": 20,
+      "height": 16
+    },
+    {
+      "key": "n/round",
+      "kind": "toggle",
+      "name": "ROUND",
+      "value": null,
+      "choices": [],
+      "left": 300,
+      "top": 332,
+      "width": 20,
+      "height": 16
+    },
+    {
+      "key": "n/mode",
+      "kind": "choice",
+      "name": "MODE",
+      "value": "up",
+      "choices": [
+        {
+          "value": "up",
+          "label": "Auf"
+        },
+        {
+          "value": "down",
+          "label": "down"
+        }
+      ],
+      "left": 300,
+      "top": 372,
+      "width": 20,
+      "height": 16
+    }
+  ],
+  "texts": [
+    {
+      "kind": "number",
+      "min": 0,
+      "max": 10,
+      "text": " 3,5 ",
+      "value": 3.5
+    },
+    {
+      "kind": "number",
+      "min": 0,
+      "max": 10,
+      "text": "12",
+      "value": 10
+    },
+    {
+      "kind": "number",
+      "text": "-4",
+      "value": -4
+    },
+    {
+      "kind": "number",
+      "text": "",
+      "value": null
+    },
+    {
+      "kind": "number",
+      "text": "x",
+      "refused": true
+    },
+    {
+      "kind": "text",
+      "text": "",
+      "value": ""
+    },
+    {
+      "kind": "color",
+      "text": "#AABBCC",
+      "value": "#aabbcc"
+    },
+    {
+      "kind": "color",
+      "text": "red",
+      "refused": true
+    },
+    {
+      "kind": "date",
+      "text": "2026-12-22",
+      "value": "2026-12-22"
+    },
+    {
+      "kind": "date",
+      "text": "22.12.2026",
+      "refused": true
+    },
+    {
+      "kind": "choice",
+      "text": "up",
+      "value": "up"
+    },
+    {
+      "kind": "choice",
+      "text": "sideways",
+      "refused": true
+    }
+  ],
+  "presses": [
+    {
+      "kind": "toggle",
+      "value": null,
+      "next": true
+    },
+    {
+      "kind": "toggle",
+      "value": true,
+      "next": false
+    },
+    {
+      "kind": "button",
+      "value": null,
+      "next": 1
+    },
+    {
+      "kind": "button",
+      "value": 4,
+      "next": 5
+    },
+    {
+      "kind": "number",
+      "value": 1,
+      "next": null
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+[
+  ["start"],
+  ["selection.changed", {"targets": ["w-rail"]}],
+  ["selection.changed", {"targets": ["w-rail"]}],
+  {"event": "key", "key": "u"},
+  ["selection.changed", {"targets": ["w-rail2"]}],
+  ["confirm"],
+  ["selection.changed", {"targets": ["w-sec"]}],
+  {"event": "key", "key": "r"},
+  ["confirm"],
+  {"event": "key", "key": "x"},
+  ["start"],
+  ["selection.changed", {"targets": ["w-rail"]}],
+  ["selection.changed", {"targets": ["w-rail2"]}],
+  ["selection.changed", {"targets": ["w-sec"]}],
+  ["confirm"],
+  ["key", "Enter"]
+]

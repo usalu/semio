@@ -100,7 +100,7 @@ Rule: a command that edits the model, addressed at a plan, section or 3D window,
 
 - One shared entry `dispatch_on_shown` (editor root) runs every command from both dispatch paths. For commands publishing on the Artifact lane it first moves hidden selected elements and openings out of `ctx.selected` (`conceal_hidden_selection`, gestures).
 - When only hidden elements were selected and the command would do nothing or fail, it refuses with `bim.selection.hidden` (EN/DE).
-- Ids a form pre-filled from the selection go through `ctx.named`. A command that takes `ids` must use it.
+- Ids a form pre-filled from the selection go through `ctx.named`. A command that takes `ids` must use it. A list that names only hidden elements is refused; only an empty list means "the selection" (reviewer finding).
 - Table test `no_edit_of_a_window_reaches_a_selected_element_it_hides` runs every Artifact command with hidden elements selected.
 - Not compiled. The table test only proves something for commands that can run without other arguments.
 
@@ -110,3 +110,269 @@ Rule: a command that edits the model, addressed at a plan, section or 3D window,
 - Answers are paged (2048 bytes per page, the actor's limit). Where no list loads, the field shows a search field and a notice, never a raw ID.
 - Run: pick-list TypeScript test 4 of 4; changed TS files parse. The mode-windows test did not run (no DOM under `bun test`; the repo suite runner hit host memory limits). No typecheck.
 - Not covered: the command palette and dialogs still use the focused document only. Whether a server-hosted actor really answers this capability is untested end to end.
+
+## BCF import over the file route
+
+- The 45,000-byte path is gone: no `payload` argument, no base64, no old refusal text. `importIssues` only opens the file choice (host-only lane, refresh class `download`) and declares `fileAccept`, `fileMediaType`, `fileMaximumBytes` (64 MiB) as hidden argument defaults.
+- `FILE_ACTIONS` and `file_action_stream` are in `E/🖥️play-app` (BimModelApp), a match by action. The reader is `IssueStream` in `E/🎮️commands/📥️import-issues`.
+- `BcfCursor` (`S/🚪️io/💬️bcf`) reads version and folders, then 16 topics a step; `read_document` uses it. Snapshot images are not inflated. Each step re-reads the zip directory.
+- Refusals EN/DE: unreadable, no issues, no element of this model (only when the file selects components and none resolves), nothing new, over 64 MB.
+- TypeScript (`document-load-effects`): where the file route is not available (server-hosted document), the pick now ends in "import failed" and no longer dispatches the action.
+- Fixtures are written by CPython `zipfile`/ElementTree (`generate-bcf-fixtures-1222.py`); `large.bcf` is 1.1 MB. Test `a_bcf_file_over_a_megabyte_is_taken_over_in_bounded_steps`. Not compiled or run. TS: host-effects file parses.
+- Lost with the new route, needs framework Rust: the refusal text reaches the guest fault but not the person (no `fault` in the acknowledgment), the "N imported, K skipped" notice (a file action returns only mutations), and import on server-hosted documents.
+
+
+## Grouping, built as a patch (grouping-1222.patch, not live)
+
+Apply from the repository root with `git apply` and the patch path. `git apply --check` passed on 2026-12-22. The patch is regenerated from live files by `gen.py` in the session scratchpad.
+
+Built: `groups` record in the model (JSON, TS, proto, GraphQL, SQLite), mutations `create-group` (tag 25009), `set-group` (25010), `delete-group` (25011), cascade on delete with undo, split keeps membership, copies of a whole group (duplicate, paste, copy to storeys, array, mirror copy, copy drag) make a new group, entity row with outliner section "Groups", select tool (click selects the group, double click enters, Escape leaves, marquee takes whole groups), creating inside an entered group joins it, commands `groupSelection` (mod+g), `ungroupSelection` (mod+shift+g), `removeFromGroup`, `enterGroup`, `leaveGroup` with EN/DE texts, refusals, ribbon category and refresh-scope rows, IFC export and import as IfcGroup `SemioGroup` (IFC2x3 and IFC4; the importer also takes untyped IfcGroup).
+
+Differences from the design (grouping-1222.md):
+- No "Group" schedule column. It needs a new `ScheduleField` value across the schedule schema, SQLite and inference.
+- A pick in the 3D window of an element that is not yet selected selects only that element, because the host selects it without the gesture.
+- Selecting a group row in the outliner selects the group record, not its members.
+
+New crate `semio-s-artifact-bim-model-mut-any-192` (folder `🧬️mutations/👪️create-group/📦️packages/🦀️rust`). Its `[[package]]` entries are in the patch for the model, bridge and hub `Cargo.lock`; the workspace member is in the model `Cargo.toml`.
+
+Checks run on the patched copy: ajv against the three schemas and the membership rules on the 13 mutation fixtures (1 pass, 146 expects), SQLite TS tests (13 and 4 pass), TS parse of the changed TS files (0 errors). JSON files parse. No Rust compiled or run, no TS typecheck.
+
+Not covered by a third party: the IFC group round trip (ifcopenshell is not installed here) and the select-tool pick table.
+
+Compile spots most likely to fail: the new leaf crate, `cascade` additions, `Step.enter` / `ToolContext.entered`, the `🎮️commands/👪️groups` imports, `🧩️entities/👪️groups` (`field!` with a custom writer), IFC `👪️groups` import types, the hand-edited lock files.
+
+Files (S = `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any`; fixture files under `🧫️fixtures` omitted):
+- `✏️s/🔌️plugins/🏙️bim/🏭️bridge/Cargo.lock`
+- `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock`
+- `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml`
+- `S/✏️editor/🎮️commands/👪️groups/🦀️.rs`
+- `S/✏️editor/🎮️commands/🪜️move-storey/📦️packages/🦀️rust/🪞️mirror/🦀️.rs`
+- `S/✏️editor/📋️manifest/🦀️.rs`
+- `S/✏️editor/📌️panels/🌳️outliner/🦀️.rs`
+- `S/✏️editor/📢️fault-notices/🦀️.rs`
+- `S/✏️editor/🔀️args-bridge/🦀️.rs`
+- `S/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs`
+- `S/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs`
+- `S/✏️editor/🗣️terminology/🏠️model-and-window-labels/🦀️.rs`
+- `S/✏️editor/🦀️.rs`
+- `S/✏️editor/🧩️entities/👪️groups/🦀️.rs`
+- `S/✏️editor/🧩️entities/🔎️project-and-lookup/🦀️.rs`
+- `S/✏️editor/🧩️entities/🗂️entity-table/🦀️.rs`
+- `S/✏️editor/🧩️entities/🦀️.rs`
+- `S/✏️editor/🧩️entities/🧪️tests/🔬️unit/🦀️.rs`
+- `S/✏️editor/🧪️tests/🎯️refresh-scope/🗂️fixtures/🔣️.json`
+- `S/✏️editor/🧪️tests/🔬️unit/🦀️.rs`
+- `S/✏️editor/🧪️tests/🧰️fixture/🦀️.rs`
+- `S/✏️editor/🧵️gestures/🎯️select/🦀️.rs`
+- `S/✏️editor/🧵️gestures/🎯️select/🧪️tests/👪️groups/🔣️.json`
+- `S/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs`
+- `S/✏️editor/🧵️gestures/🦀️.rs`
+- `S/✏️editor/🧵️gestures/🧭️session/🦀️.rs`
+- `S/✏️editor/🫧️transient/🦀️.rs`
+- `S/✏️editor/🫧️transient/🧪️tests/🔬️unit/🦀️.rs`
+- `S/✏️editor/🫧️transient/🧬️schema/🔗️.graphql`
+- `S/✏️editor/🫧️transient/🧬️schema/🔣️.json`
+- `S/✏️editor/🫧️transient/🧬️schema/🛰️.proto`
+- `S/✏️editor/🫧️transient/🧬️schema/🟦️.ts`
+- `S/🔮️oracles/🔣️.json`
+- `S/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio`
+- `S/🚪️io/📝️text/🧬️mutations/🗣️mutations.grammar.semio`
+- `S/🚪️io/📤️export/🏗️ifc/👪️groups/🦀️.rs`
+- `S/🚪️io/📤️export/🏗️ifc/🦀️.rs`
+- `S/🚪️io/📥️import/🏗️ifc/👪️groups/🦀️.rs`
+- `S/🚪️io/📥️import/🏗️ifc/🦀️.rs`
+- `S/🚪️io/📥️import/🏗️ifc/🧪️tests/🔬️unit/🦀️.rs`
+- `S/🚪️io/🪶️sqlite/📸️snapshot/📏️cells/🦀️.rs`
+- `S/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql`
+- `S/🚪️io/🪶️sqlite/📸️snapshot/🗄️schema/🟦️.ts`
+- `S/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts`
+- `S/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs`
+- `S/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts`
+- `S/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧩️complete/🟦️.ts`
+- `S/🧪️tests/🏙️mutate-model-1-any/🥒️.feature`
+- `S/🧪️tests/🏙️mutate-model-1-any/🦀️.rs`
+- `S/🧪️tests/👪️groups/🟦️.ts`
+- `S/🧬️schema/💡️inferences/🕸️model-graph/🦀️.rs`
+- `S/🧬️schema/📸️snapshot/🔗️.graphql`
+- `S/🧬️schema/📸️snapshot/🔣️.json`
+- `S/🧬️schema/📸️snapshot/🛰️.proto`
+- `S/🧬️schema/📸️snapshot/🟦️.ts`
+- `S/🧬️schema/📸️snapshot/🦀️.rs`
+- `S/🧬️schema/📸️snapshot/🧱️entities/🦀️.rs`
+- `S/🧬️schema/🔗️.graphql`
+- `S/🧬️schema/🔣️.json`
+- `S/🧬️schema/🔺️diff/🔗️.graphql`
+- `S/🧬️schema/🔺️diff/🔣️.json`
+- `S/🧬️schema/🔺️diff/🛰️.proto`
+- `S/🧬️schema/🔺️diff/🟦️.ts`
+- `S/🧬️schema/🔺️diff/🦀️.rs`
+- `S/🧬️schema/🔺️diff/🩹️patches/🖋️hand-written/🦀️.rs`
+- `S/🧬️schema/🛰️.proto`
+- `S/🧬️schema/🟦️.ts`
+- `S/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml`
+- `S/🧬️schema/🧬️mutations/🌊️cascade/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/🌐️spatial-structure/🟦️.ts`
+- `S/🧬️schema/🧬️mutations/🍰️split-slab/🔺️diff/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️create-group/↩️inverse/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️create-group/📦️packages/🦀️rust/Cargo.toml`
+- `S/🧬️schema/🧬️mutations/👪️create-group/📦️packages/🦀️rust/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️create-group/🔣️.json`
+- `S/🧬️schema/🧬️mutations/👪️create-group/🔺️diff/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️create-group/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️create-group/🦠️mutation/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️create-group/🧬️schema/🔣️.json`
+- `S/🧬️schema/🧬️mutations/👪️delete-group/↩️inverse/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️delete-group/🔣️.json`
+- `S/🧬️schema/🧬️mutations/👪️delete-group/🔺️diff/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️delete-group/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️delete-group/🦠️mutation/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️delete-group/🧬️schema/🔣️.json`
+- `S/🧬️schema/🧬️mutations/👪️set-group/↩️inverse/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️set-group/🔣️.json`
+- `S/🧬️schema/🧬️mutations/👪️set-group/🔺️diff/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️set-group/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️set-group/🦠️mutation/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/👪️set-group/🧬️schema/🔣️.json`
+- `S/🧬️schema/🧬️mutations/🔗️.graphql`
+- `S/🧬️schema/🧬️mutations/🔙️cascade-restore/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/🔣️.json`
+- `S/🧬️schema/🧬️mutations/🛰️.proto`
+- `S/🧬️schema/🧬️mutations/🟦️.ts`
+- `S/🧬️schema/🧬️mutations/🥖️split-beam/🔺️diff/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/🦈️split-wall/🔺️diff/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/🧙️modify/👯️copies/🦀️.rs`
+- `S/🧬️schema/🧬️mutations/🧵️elements/🦀️.rs`
+- `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/Cargo.toml`
+- `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/📦️packages/🦀️rust/📜️script.ts`
+- `🌎️hub/Cargo.lock`
+
+## importIssues on the new file-action notices (live)
+
+- Success: notice `bim.bcf.imported` with `imported` (issues created) and `skipped` (issues of the file already in the model), through `take_notice()`. Refusals are codes `bim.bcf.unreadable | no-issues | no-elements | nothing-new | too-large`; EN/DE words are in the fault-notice table. The effect passes no `language` argument any more. Server-hosted documents run the same stream.
+- A file that only adds comments reports 0 issues imported and every issue skipped.
+- Files: `✏️editor/🎮️commands/📥️import-issues/🦀️.rs`, `🖥️play-app`, `📢️fault-notices`, `🗣️terminology/⚠️fault-and-utility-labels`, `🧪️tests/⌨️completeness` (`a_bcf_file_over_a_megabyte_is_taken_over_in_bounded_steps`). Not compiled or run.
+
+## Grouping patch, three improvements (in grouping-1222.patch)
+
+- One rule, `dispatch_context::grouped`: a group record stands for its members, a member for its whole group, except inside the entered group. Used for the plan, 3D, section, sheet and schedule bodies, the selection count, every command, copy and cut. A 3D click on a member therefore shows and acts on the whole group.
+- A group row in the outliner is now a node of the `elements` domain (it was not) and means its members in the windows and commands. Panels keep the raw selection, so the group's name stays editable in properties. The outliner highlights the group row, not the member rows. `removeFromGroup` reads the raw selection, so one member can be taken out.
+- Known difference: with one member picked in 3D, the windows highlight the group while the properties panel shows the picked member.
+- Table: `🧵️gestures/🎯️select/🧪️tests/👪️groups/🔣️.json` `reads`; test `a_selection_is_read_through_its_groups_as_the_group_table_says`.
+- IFC oracle: `🧪️tests/🧫️fixtures/🏗️ifc/👪️groups/` (IFC2x3 file written by IfcOpenShell 0.8.4.post1, table `🔣️.json`) and `🧪️tests/👪️groups/🐍️.py` (schema validation and membership; takes a file path as argument). Run on the patched copy with the installed reader: no validation problems, groups as expected. Rust test `the_group_file_an_outside_reader_checked_is_read_into_the_same_groups` reads the same file and table and round-trips. Not checked by IfcOpenShell: a file written by our exporter (needs a compiled build), and IFC4.
+- Also fixed while building the fixture: a nested group with a lower instance id took its members before the holding group.
+- `git apply --check` passes (179 files). Rust is not compiled. Likely spots: `grouped` closure lifetimes in `📮️dispatch-context`, the `render_with_request_context` edit in `🖥️play-app`, the two new unit tests.
+
+## Cut, copy and delete act on exactly what is highlighted (in grouping-1222.patch)
+
+- One resolution, `editor::bim::resolve_selection`: group expansion (`grouped`, literal inside the entered group), then `conceal_hidden_selection` for commands that change the model. `dispatch_on_shown` uses it for every command; copy and cut use it through `clipboard_selection` in `🖥️play-app`, which refuses with `bim.selection.hidden` when only hidden elements are left. `removeFromGroup` reads the raw selection.
+- The clipboard hooks see no window transient, so the entered group is now a field of the app config (`BimConfig.enteredGroup`, schemas updated). The window transient field stays as the gesture's working copy and is overwritten from the config before each command; a change is published as a config replace. It therefore persists locally and holds for every window. The ten commands that can enter or leave a group gained the `Config` lane.
+- `mod+g` on a selection that already is exactly one group does nothing, so the group keeps its name.
+- Table: `🧪️tests/⌨️completeness/👪️acting/🔣️.json` (entered or not, all visible or one hidden, and refusals) with `copy_cut_and_delete_act_on_exactly_what_is_highlighted` for copy, cut and delete with undo.
+- Not tested: the hooks' reading of the hidden list from the request's window configuration, and whether the clipboard request carries one. Without it, cut includes hidden members. Not compiled or run.
+
+## Cut without a window (live, after the grouping patch went in)
+
+- The clipboard hooks get one window's settings at most, and nothing names a focused or last active window. So each hide, isolate and show-all now also records the window's lists in `BimConfig.concealing` (those three commands gained the `Config` lane).
+- A cut or `deleteSelection` that reaches no plan, section or 3D window is refused with `bim.selection.hidden-elsewhere` when it would remove a grouped element that some recorded window does not show. Copy is not refused.
+- An entry of a window that was closed stays until the window is shown all again, so it can refuse a windowless cut after the window is gone.
+- Test: `windowless` cases in `👪️acting/🔣️.json`, run through `dispatch_on_shown`; the clipboard hooks themselves are not driven. Not compiled or run.
+- Likely compile spots: the `WindowConcealment` derives in `🎚️config`, `visibility` in `👁️view-actions` (now `&mut`), the `cut_fragment` override in `🖥️play-app`.
+
+## Deferred "Group" schedule column: notes from commit-compute (af10abcbbfebbc915)
+
+- Put the group name into `schedules::rows::Facts`, so the Schedule node's `AuthoredView` dependency sees a group edit (`groups` is already in model_graph READS).
+- Keep it false in `rows::computed`, which is an exhaustive match, so the new `ScheduleField` needs an arm; `live::live` reads `Facts` from the snapshot and needs nothing else.
+
+Closed windows (from a4bbe854b4342dc14's review): a command with a view now ignores records of windows that are not in `view.window_instances`, and the next hide, isolate or show-all drops them (`BimConfig::forgetting_closed`). This replaces the stale-entry limit above for every command that names its view. The clipboard hooks get no view, so a cut without a window can still be refused by a closed window's record until one of those three commands has run.
+
+## Closed windows and windowless cut: what is possible (live)
+
+- Delete with a view counts only open windows (`view.window_instances`).
+- Clipboard cut counts every record. Missing framework hook: the clipboard hooks (`copy_fragment`, `cut_fragment`, `cut_operations`) receive no `ViewModel`, so no list of open windows, and apps get no window-closed or document-loaded hook. A `Fault` also carries no action, so the notice cannot offer a button.
+- Instead the notice names the window (`{window}`) and says to run "Show All Elements". Run from any plan, section or 3D window, that command drops the records of closed windows, so a closed window's record is cleared in one step. A still open window has to be shown all in itself.
+- Table: `windowless` asserts the named window. Not compiled or run; written before the BIM crates started compiling (none in `native-check-1222h1.log` at 09:07).
+
+## A command skips everything its window does not show (patch `shown-selection-1222.patch`, version 2, not live)
+
+Rule: delete, duplicate, cut, copy, move and the other changing commands, select all, select similar, click pick and box selection reach only what the addressed window shows. Another storey and the view crop count as not shown. Outliner and schedules act on the rows picked there.
+
+One source of truth, decided per element, without linework or solids:
+- `filters::view_admits` / `category_of_element`: view categories and phase. The plan and section drawings call it too.
+- `visible_in_options`: design options and worksets, now read from the authored memberships (no inference). Every render calls it.
+- Each window has `shows(snapshot, config)`: lists, options, then storey and crop (plan), building, depth and crop through `Frame::sees` (section), storeys, phase and section box through `meets_box` (3D). The 3D drawing calls the same `admits` and `meets_box`.
+- `clipboard::sight(snapshot, ctx)` picks the rule of the window. Commands, clipboard hooks, select all/similar, the canvas pick and the gesture tools (`ToolContext::admits`) use it. Cost is per asked element plus a setup over views and storeys, so a pointer move with a selection does no drawing work.
+
+Differences from the drawing, all from using authored data:
+- Crop and section box use the authored extent: axes and outlines without thickness, columns and components as points. An element whose centre line is outside but whose face reaches in counts as not shown.
+- A stair is taken to reach one run length around its start, so near a crop edge it can count as shown although it is not drawn.
+- An opening has its host's extent; a void opening counts as shown in 3D.
+- Section pick and box keep using the drawing (lists and options), so only commands apply the extent rule there.
+
+Behaviour to be aware of:
+- A shift-click in a window drops already selected elements that window does not show, as it did for hidden ones.
+- Notification with the number of skipped elements (`selection_skipped`, EN and DE) when a changing command leaves some out; `bim.selection.hidden` when none is left.
+
+Missing framework hooks (also copy and cut): clipboard hooks receive no instance owner and no view, so they cannot send the "number skipped" notification; there is no window-closed or document-loaded hook; a fault carries no action button.
+
+Tests (completeness): `a_command_leaves_every_element_its_window_does_not_show` (table key `shown`, each reason in plan and 3D where the window has it), `a_box_and_select_all_reach_what_the_window_shows_and_a_thousand_are_decided_at_once` (100 ms bound for 1,000 ids on the demo), `what_a_view_draws_is_what_its_window_says_it_shows` (every drawn element of every demo view passes the rule; in plan views every wall the rule shows is drawn).
+
+Checks run: `git apply --check` against the live tree, apply on a fresh copy equals the edited copy, fixture parses as JSON. No Rust compiled or run; the timing and the agreement test are unproven, and nothing was measured on the office model.
+
+Likely compile spots: `Box<dyn Fn(&str) -> bool>` lifetimes in `sight` and `ToolContext::admits` in `settle_taken`; `impl Fn` opaque returns called with `&String`; the module paths of `stair_runs::run_of`, `modify::map::bounds`, `view_linework::frame::Frame`; `Default` of the window configs in the test.
+
+## Bounded edits (T/bounded-edits-1222.patch, applied to the live tree 2026-12-22 15:43 by the coordinator)
+
+What changed
+- All ModelMutation variants are `sync_bounded` (none carries an imported asset).
+- One function, `admitted` (gesture session), counts the largest operation (at most 258,048), the whole edit with 512 B envelopes (983,040) and the rows. Paste, duplicate, storey copy (through `place`), delete (through `plan`) and BCF import use it. The refusal `bim.edit.too-large` names both sizes in KB (EN and DE); BCF adds `bim.bcf.edit-too-large`.
+- New mutation `copy-elements-to-storeys {ids, storeys, vector, prefix}` in the existing crate mut-any-179. No new crate, no Cargo.lock change. The re-basing moved into the modify kernel (`rebased`); its inverse is one `delete-elements` per target.
+- Paste in the same document uses it too: `place` emits it whenever the model makes exactly the same records from the ids as from the clipping, else the create rows (other document, changed or cut sources).
+- The group TypeScript test now counts only the group cases (13). Run on the patched copy: 1 pass.
+
+Undo data does not travel
+- `flush_outbound` sends `operation_envelopes`, built by `mutation_envelopes_from_edit_since`, whose `inverse` payload is empty (`📡️replication/🔗️causal/🦀️.rs` about line 864; history envelopes likewise). The decoder would count inverse bytes, but there are none, so deletions are judged forward only. Counting the inverse would refuse deliverable deletions. A table test deletes 2,500 walls: admitted, under 128 KiB sent, over 256 KiB kept for undo.
+- Separate and unverified: the command's invocation result attaches the encoded inverse of the whole step to every mutation (`🔌️plugin/🧵️instance` emit dispatch). For many create rows that grows with the square of the count. Framework owner to judge.
+
+Unverified: no Rust compiled or run; fixtures for the new mutation are generated, not replayed. Likely compile spots: imports in `📋️clipboard` and `🧭️session`, `refreshed!`/`edit!` in `👯️copies`, the long `sync_bounded(...)` list, the new clipboard tests (asset decode, crate paths).
+
+## Edit result size (2026-12-22, after 15:43)
+
+Question: `result_from_last_edit` copies the whole inverse of an edit into every forward mutation. Can a BIM command crash the plugin with it?
+
+Finding (by reading): the copy is real, in `result_from_last_edit` and in `dispatch_emit_group`, and each copy appears in both `mutations` and `inverse_group`. No BIM command reaches the 8 MiB assert today:
+
+- GUI commands, BCF import (natural file) and paste publish through typed operations, whose result carries no mutations.
+- The only per-mutation builder for composed typed results runs when a caller asks for it, which only tests do.
+- The plugin-exchange path checks the size and answers with a fault (`plugin.invocation-result-capacity`). The task-resume path encodes without a check; BIM spawns no tasks.
+- Agent transaction commit (`commit_transaction_group`) does build the quadratic lists in guest memory and then drops them (only the edit id is returned). That is a memory cost, not the assert: 1,000 mutations with 40 KB of inverse is about 80 MB.
+
+Rows at which the old builder would pass 8 MiB if a command did reach it (estimates from assumed sizes, not measured):
+
+| Command | Shape | About |
+| --- | --- | --- |
+| BCF import | one forward per topic and comment | 440 rows |
+| Paste from another document | one forward per element | 440 elements |
+| Change, unjoin, renumber, if one mutation per element | one forward per element | 360 elements |
+| Delete selection, cascade delete | one forward, large inverse | linear, about 18,000 elements |
+
+Patch `edit-result-1222.patch` (not applied): the inverse of the edit is set on the first mutation only, the others carry an empty vector; the TypeScript check of the publication expects that. Children in a group already carried an empty inverse. Result size is then linear (about 12,000 forwards at an assumed 700 bytes each).
+
+Files: the two Rust builders under `plugin/🧵️instance`, `browser-bundle/🎯️action-handoff/📤️publication/🟦️.ts`, new `🧪️tests/edit-result.test.ts` and `🔣️edit-result.json`. Apply the Rust and TypeScript parts together.
+
+Tests: `git apply --check` passes; `edit-result.test.ts` on a scratch copy 1 pass, 0 fail, covering 1,000 issues and 2,500 deleted elements as synthetic sizes. It proves the consumer only; no Rust producer test was written, and no Rust was compiled.
+
+Seen, not changed: the same TypeScript check refuses an inverse vector with more than 4,096 operations.
+
+## Editor command crate split (2026-12-22, live)
+
+`…-move-storey` was over the build tool's crate limit. All command modules except `move_storey` now live in the new crate `semio-s-artifact-bim-model-commands` (`E/🎮️commands/📦️packages/🦀️rust`), which depends on move-storey. Users import the new paths; nothing is re-exported.
+
+| Crate | Source bytes | Files |
+| --- | --- | --- |
+| move-storey | 190,592 | 13 |
+| commands | 118,962 | 24 |
+
+Also changed: five command sources (paths into move-storey), eight manifests, model workspace members, model and hub `Cargo.lock`, `📋️build-owners.json`, `🔒️dependencies.json`. `repo cargo … metadata --offline` passes; `hub-lock.py` reports no corrections. Sizes come from a script that follows the module mounts, not from the build tool. No Rust was compiled.
+
+Near the limit: inferences 249,428, entities 247,325, editor (`…-bim`) 247,126 bytes. With the `testkit` feature the editor crate is 276,314 bytes (`E/🧪️tests/🧰️fixture`, 29,188), so a testkit build of it may be refused; not changed.

@@ -17,7 +17,7 @@ impl ArtifactDsl for State {
 impl ArtifactPack for State {
     fn encode_pack_with(&self, _: &PackEncodeOptions) -> Result<Vec<u8>, PackError> { Ok(self.value.to_le_bytes().to_vec()) }
     fn decode_pack_with(bytes: &[u8], _: &PackDecodeOptions) -> Result<Self, PackError> { let bytes = bytes.try_into().map_err(|_| PackError::from(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "builder law needs eight bytes")))?; Ok(Self { value: i64::from_le_bytes(bytes) }) }
-    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, _: &PackDecodeOptions) -> Result<Self, PackError> { Self::decode_pack_from_source_owned(source, _) }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &PackDecodeOptions) -> Result<Self, PackError> { Self::decode_pack_from_source_owned(source, options) }
 }
 #[derive(Clone, Default, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
 struct Delta { value: Option<i64>, refuse: bool }
@@ -32,8 +32,8 @@ impl ColdDiffAlgebra<State> for Delta {
 impl MutationDiff<State> for Delta {
 
 
-    fn retire_cold(self) { retire(1); }
-    fn retire_projection(_: State) { retire(2); }
+    fn retire_cold(self) {}
+    fn retire_projection(_: State) {}
 }
 
 impl ColdMutationDiff<State> for Delta {

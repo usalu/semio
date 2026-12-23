@@ -2,29 +2,390 @@
   "schema": "spatial.interaction",
   "id": "transform.mirror",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Mirror", "de": "Spiegeln" },
-    "reuse": { "en": "Mirror", "de": "Spiegeln" }
-  },
-  "interaction": {
-    "spatialGroundPick": true,
-    "pickDisabledStates": ["idle", "committed"],
-    "groundPointerMoveStates": ["start_of_mirror_plane", "end_of_mirror_plane"],
-    "heightDragStates": [],
-    "verticalRodStates": [],
-    "heightConfirmState": null,
-    "lengthEntry": [
-      {
-        "state": "end_of_mirror_plane",
-        "anchor": "points.mirrorStart",
-        "field": "cursor",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
+  "label": {"native": {"en": "Mirror", "de": "Spiegeln"}, "reuse": {"en": "Mirror", "de": "Spiegeln"}},
+  "key": "4",
+  "produces": {"typology": "spatial.shape.transform.mirror"},
+  "definitions": [
+    {
+      "name": "replacedNotePosition",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "not", "arg": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]}},
+        "then": {"kind": "const", "value": [0, 0.25, 1.0]},
+        "else": {"kind": "const", "value": null}
       }
-    ]
-  },
+    },
+    {
+      "name": "mirrorDirection",
+      "value": {
+        "kind": "call",
+        "function": "sub",
+        "args": [
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]}
+        ]
+      }
+    },
+    {
+      "name": "clickedLineLength",
+      "value": {
+        "kind": "distance",
+        "a": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]},
+        "b": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
+      }
+    },
+    {
+      "name": "lockNotePosition",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angleLock"}]},
+        "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "mirrorLineLength",
+      "value": {
+        "kind": "distance",
+        "a": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]},
+        "b": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+      }
+    },
+    {
+      "name": "centreFromLineStart",
+      "value": {
+        "kind": "call",
+        "function": "sub",
+        "args": [
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "anchorPoint"}]},
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]}
+        ]
+      }
+    },
+    {
+      "name": "centreToLine",
+      "value": {
+        "kind": "call",
+        "function": "dot",
+        "args": [
+          {"kind": "definition", "name": "centreFromLineStart"},
+          {
+            "kind": "call",
+            "function": "normalize",
+            "args": [{"kind": "call", "function": "perpendicular2d", "args": [{"kind": "definition", "name": "mirrorDirection"}]}]
+          }
+        ]
+      }
+    },
+    {
+      "name": "mirrorLineEnd",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "mirrorLineLength"}, "right": {"kind": "const", "value": 1e-09}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "selectedCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "reflectionShift",
+      "value": {
+        "kind": "call",
+        "function": "scale",
+        "args": [
+          {
+            "kind": "call",
+            "function": "normalize",
+            "args": [{"kind": "call", "function": "perpendicular2d", "args": [{"kind": "definition", "name": "mirrorDirection"}]}]
+          },
+          {"kind": "binop", "operation": "*", "left": {"kind": "const", "value": -2}, "right": {"kind": "definition", "name": "centreToLine"}}
+        ]
+      }
+    },
+    {
+      "name": "mirroredCentrePoint",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "anchorPoint"}]}, {"kind": "definition", "name": "reflectionShift"}]
+      }
+    },
+    {
+      "name": "mirroredCentre",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "mirrorLineLength"}, "right": {"kind": "const", "value": 1e-09}},
+        "then": {"kind": "definition", "name": "mirroredCentrePoint"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "snappedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "else": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
+      }
+    },
+    {
+      "name": "snappedArm",
+      "value": {
+        "kind": "call",
+        "function": "sub",
+        "args": [{"kind": "definition", "name": "snappedPoint"}, {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]}]
+      }
+    },
+    {
+      "name": "snappedArmOnXAxis",
+      "value": {
+        "kind": "vector",
+        "x": {"kind": "call", "function": "length", "args": [{"kind": "definition", "name": "snappedArm"}]},
+        "y": {"kind": "const", "value": 0},
+        "z": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "snappedLineHasLength",
+      "value": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "distance",
+          "a": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]},
+          "b": {"kind": "definition", "name": "snappedPoint"}
+        },
+        "right": {"kind": "const", "value": 1e-09}
+      }
+    },
+    {
+      "name": "snappedLineAngle",
+      "value": {
+        "kind": "call",
+        "function": "atan2",
+        "args": [
+          {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "snappedArm"}, {"kind": "const", "value": 1}]},
+          {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "snappedArm"}, {"kind": "const", "value": 0}]}
+        ]
+      }
+    },
+    {
+      "name": "snappedAngleStep",
+      "value": {
+        "kind": "call",
+        "function": "snapTo",
+        "args": [{"kind": "definition", "name": "snappedLineAngle"}, {"kind": "call", "function": "radians", "args": [{"kind": "const", "value": 45}]}]
+      }
+    },
+    {
+      "name": "snappedSteppedEnd",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]},
+          {
+            "kind": "call",
+            "function": "rotateZ",
+            "args": [{"kind": "definition", "name": "snappedArmOnXAxis"}, {"kind": "definition", "name": "snappedAngleStep"}]
+          }
+        ]
+      }
+    },
+    {
+      "name": "lockedLineEnd",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angleLock"}]},
+        "then": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "snappedLineHasLength"},
+          "then": {"kind": "definition", "name": "snappedSteppedEnd"},
+          "else": {"kind": "definition", "name": "snappedPoint"}
+        },
+        "else": {"kind": "definition", "name": "snappedPoint"}
+      }
+    },
+    {
+      "name": "mirrorNormal",
+      "value": {
+        "kind": "call",
+        "function": "normalize",
+        "args": [{"kind": "call", "function": "perpendicular2d", "args": [{"kind": "definition", "name": "mirrorDirection"}]}]
+      }
+    },
+    {
+      "name": "mirrorHeading",
+      "value": {
+        "kind": "call",
+        "function": "atan2",
+        "args": [
+          {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "mirrorDirection"}, {"kind": "const", "value": 1}]},
+          {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "mirrorDirection"}, {"kind": "const", "value": 0}]}
+        ]
+      }
+    },
+    {
+      "name": "mirroredBoxes",
+      "value": {
+        "kind": "sequence",
+        "count": {"kind": "definition", "name": "selectedCount"},
+        "index": "j",
+        "item": {
+          "kind": "let",
+          "bindings": [
+            {
+              "name": "low",
+              "value": {
+                "kind": "call",
+                "function": "field",
+                "args": [
+                  {
+                    "kind": "call",
+                    "function": "item",
+                    "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}, {"kind": "var", "name": "j"}]
+                  },
+                  {"kind": "const", "value": "min"}
+                ]
+              }
+            },
+            {
+              "name": "high",
+              "value": {
+                "kind": "call",
+                "function": "field",
+                "args": [
+                  {
+                    "kind": "call",
+                    "function": "item",
+                    "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}, {"kind": "var", "name": "j"}]
+                  },
+                  {"kind": "const", "value": "max"}
+                ]
+              }
+            }
+          ],
+          "in": {
+            "kind": "object",
+            "fields": {
+              "origin": {
+                "kind": "let",
+                "bindings": [
+                  {
+                    "name": "alongLine",
+                    "value": {
+                      "kind": "vector",
+                      "x": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "low"}, {"kind": "const", "value": 0}]},
+                      "y": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "high"}, {"kind": "const", "value": 1}]},
+                      "z": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "low"}, {"kind": "const", "value": 2}]}
+                    }
+                  }
+                ],
+                "in": {
+                  "kind": "call",
+                  "function": "sub",
+                  "args": [
+                    {"kind": "var", "name": "alongLine"},
+                    {
+                      "kind": "call",
+                      "function": "scale",
+                      "args": [
+                        {"kind": "definition", "name": "mirrorNormal"},
+                        {
+                          "kind": "binop",
+                          "operation": "*",
+                          "left": {"kind": "const", "value": 2},
+                          "right": {
+                            "kind": "call",
+                            "function": "dot",
+                            "args": [
+                              {
+                                "kind": "call",
+                                "function": "sub",
+                                "args": [
+                                  {"kind": "var", "name": "alongLine"},
+                                  {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]}
+                                ]
+                              },
+                              {"kind": "definition", "name": "mirrorNormal"}
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "extent": {
+                "kind": "vector",
+                "x": {
+                  "kind": "call",
+                  "function": "max",
+                  "args": [
+                    {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "high"}, {"kind": "const", "value": 0}]},
+                      "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "low"}, {"kind": "const", "value": 0}]}
+                    },
+                    {"kind": "const", "value": 0.01}
+                  ]
+                },
+                "y": {
+                  "kind": "call",
+                  "function": "max",
+                  "args": [
+                    {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "high"}, {"kind": "const", "value": 1}]},
+                      "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "low"}, {"kind": "const", "value": 1}]}
+                    },
+                    {"kind": "const", "value": 0.01}
+                  ]
+                },
+                "z": {
+                  "kind": "call",
+                  "function": "max",
+                  "args": [
+                    {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "high"}, {"kind": "const", "value": 2}]},
+                      "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "low"}, {"kind": "const", "value": 2}]}
+                    },
+                    {"kind": "const", "value": 0.01}
+                  ]
+                }
+              },
+              "yaw": {"kind": "binop", "operation": "*", "left": {"kind": "const", "value": 2}, "right": {"kind": "definition", "name": "mirrorHeading"}}
+            }
+          }
+        }
+      }
+    }
+  ],
+  "guards": [
+    {"name": "hasSelectionTargets", "expr": {"kind": "notEmpty", "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]}}},
+    {
+      "name": "lineAccepted",
+      "expr": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "clickedLineLength"}, "right": {"kind": "const", "value": 1e-09}}
+    },
+    {
+      "name": "cursorAccepted",
+      "expr": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "mirrorLineLength"}, "right": {"kind": "const", "value": 1e-09}}
+    },
+    {"name": "lockOff", "expr": {"kind": "not", "arg": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angleLock"}]}}},
+    {"name": "replacesOriginal", "expr": {"kind": "not", "arg": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]}}}
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -37,59 +398,37 @@
               {
                 "target": "select_objects_to_mirror",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": [0, 0, 0]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "const", "value": [0, 0, 0]}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "const", "value": {}}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleLock"}]},
+                    "value": {"kind": "const", "value": false}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+                    "value": {"kind": "const", "value": true}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "anchorPoint"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "mirrorEnd"}]}}
                 ]
               }
             ]
@@ -102,8 +441,8 @@
           "accept": ["vertex", "edge", "wire", "face", "shell", "solid"],
           "multiple": true,
           "prompt": {
-            "native": { "en": "Select objects to mirror", "de": "Zu spiegelnde Objekte auswählen" },
-            "reuse": { "en": "Select objects to mirror", "de": "Zu spiegelnde Objekte auswählen" }
+            "native": {"en": "Select the objects to mirror", "de": "Objekte zum Spiegeln auswählen"},
+            "reuse": {"en": "Select the objects to mirror", "de": "Objekte zum Spiegeln auswählen"}
           }
         },
         "on": [
@@ -113,29 +452,14 @@
               {
                 "target": "select_objects_to_mirror",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Select", "de": "Auswählen" },
-                  "reuse": { "en": "Select", "de": "Auswählen" }
-                },
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
                 "effects": [
                   {
                     "mutation": "action",
                     "action": "command.addSelection",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "targets"
-                      },
-                      "targets": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "targets"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "targets"},
+                      "targets": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
                     }
                   }
                 ]
@@ -147,11 +471,10 @@
             "transitions": [
               {
                 "target": "start_of_mirror_plane",
-                "key": "Enter",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "guard": "hasSelectionTargets",
+                "key": "f",
+                "label": {"native": {"en": "Finish selection", "de": "Auswahl beenden"}, "reuse": {"en": "Finish selection", "de": "Auswahl beenden"}},
+                "effects": [{"mutation": "action", "action": "command.selectionBboxCenter", "params": {"field": {"kind": "const", "value": "anchorPoint"}}}]
               }
             ]
           },
@@ -160,12 +483,34 @@
             "transitions": [
               {
                 "target": "start_of_mirror_plane",
+                "guard": "hasSelectionTargets",
                 "key": "RightClick",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "label": {"native": {"en": "Finish selection", "de": "Auswahl beenden"}, "reuse": {"en": "Finish selection", "de": "Auswahl beenden"}},
+                "effects": [{"mutation": "action", "action": "command.selectionBboxCenter", "params": {"field": {"kind": "const", "value": "anchorPoint"}}}]
               }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_objects_to_mirror",
+                "key": "u",
+                "label": {"native": {"en": "Clear selection", "de": "Auswahl leeren"}, "reuse": {"en": "Clear selection", "de": "Auswahl leeren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -177,29 +522,17 @@
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
@@ -212,31 +545,111 @@
                 "target": "end_of_mirror_plane",
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "action",
                     "action": "command.addPoint",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "mirrorStart"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "mirrorStart"},
+                      "point": {"kind": "definition", "name": "snappedPoint"}
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "mode.angleStep",
+            "transitions": [
+              {
+                "guard": "lockOff",
+                "key": "a",
+                "label": {"native": {"en": "Hold 45° steps", "de": "45°-Schritte halten"}, "reuse": {"en": "Hold 45° steps", "de": "45°-Schritte halten"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleLock"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              },
+              {
+                "key": "a",
+                "label": {"native": {"en": "Free angle", "de": "Freier Winkel"}, "reuse": {"en": "Free angle", "de": "Freier Winkel"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleLock"}]},
+                    "value": {"kind": "const", "value": false}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.keepOriginal",
+            "transitions": [
+              {
+                "guard": "replacesOriginal",
+                "key": "k",
+                "label": {"native": {"en": "Keep the original", "de": "Original behalten"}, "reuse": {"en": "Keep the original", "de": "Original behalten"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              },
+              {
+                "key": "k",
+                "label": {
+                  "native": {"en": "Replace the original", "de": "Original ersetzen"},
+                  "reuse": {"en": "Replace the original", "de": "Original ersetzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+                    "value": {"kind": "const", "value": false}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_objects_to_mirror",
+                "key": "u",
+                "label": {"native": {"en": "Back to selection", "de": "Zurück zur Auswahl"}, "reuse": {"en": "Back to selection", "de": "Zurück zur Auswahl"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -248,29 +661,17 @@
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "lockedLineEnd"}
                   }
                 ]
               }
@@ -281,41 +682,153 @@
             "transitions": [
               {
                 "target": "committed",
+                "guard": "lineAccepted",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "lockedLineEnd"}
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "mirrorEnd"},
+                      "point": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "mirrorEnd"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "cursorAccepted",
+                "key": "f",
+                "label": {"native": {"en": "Mirror here", "de": "Hier spiegeln"}, "reuse": {"en": "Mirror here", "de": "Hier spiegeln"}},
                 "effects": [
                   {
                     "mutation": "action",
                     "action": "command.addPoint",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "mirrorEnd"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "mirrorEnd"},
+                      "point": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "mirrorEnd"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
                   }
                 ]
               }
             ]
+          },
+          {
+            "event": "mode.angleStep",
+            "transitions": [
+              {
+                "guard": "lockOff",
+                "key": "a",
+                "label": {"native": {"en": "Hold 45° steps", "de": "45°-Schritte halten"}, "reuse": {"en": "Hold 45° steps", "de": "45°-Schritte halten"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleLock"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              },
+              {
+                "key": "a",
+                "label": {"native": {"en": "Free angle", "de": "Freier Winkel"}, "reuse": {"en": "Free angle", "de": "Freier Winkel"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleLock"}]},
+                    "value": {"kind": "const", "value": false}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.keepOriginal",
+            "transitions": [
+              {
+                "guard": "replacesOriginal",
+                "key": "k",
+                "label": {"native": {"en": "Keep the original", "de": "Original behalten"}, "reuse": {"en": "Keep the original", "de": "Original behalten"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              },
+              {
+                "key": "k",
+                "label": {
+                  "native": {"en": "Replace the original", "de": "Original ersetzen"},
+                  "reuse": {"en": "Replace the original", "de": "Original ersetzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+                    "value": {"kind": "const", "value": false}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "start_of_mirror_plane",
+                "key": "u",
+                "label": {
+                  "native": {"en": "Pick the line start again", "de": "Linienanfang neu wählen"},
+                  "reuse": {"en": "Pick the line start again", "de": "Linienanfang neu wählen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.undoPick",
+                    "params": {"field": {"kind": "const", "value": "points"}, "clearKeys": {"kind": "const", "value": ["mirrorStart", "mirrorEnd"]}}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
@@ -328,13 +841,16 @@
             "id": "select_objects_to_mirror-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Select objects to mirror", "de": "Zu spiegelnde Objekte auswählen" },
-              "reuse": { "en": "Select objects to mirror", "de": "Zu spiegelnde Objekte auswählen" }
+              "native": {
+                "en": "Select the objects to mirror, then press Enter or right-click",
+                "de": "Objekte zum Spiegeln auswählen, dann Enter oder Rechtsklick"
+              },
+              "reuse": {
+                "en": "Select the objects to mirror, then press Enter or right-click",
+                "de": "Objekte zum Spiegeln auswählen, dann Enter oder Rechtsklick"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
             "kind": "preview",
@@ -342,47 +858,38 @@
             "role": "preview",
             "previewKind": "selected-objects",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
+              "cursor": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
             }
+          },
+          {
+            "kind": "label",
+            "id": "nothing-selected",
+            "role": "info",
+            "text": {
+              "native": {"en": "Select at least one object", "de": "Mindestens ein Objekt auswählen"},
+              "reuse": {"en": "Select at least one object", "de": "Mindestens ein Objekt auswählen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "selectedCount"}, "right": {"kind": "const", "value": 0}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "objects",
+                "label": {"native": {"en": "Selected objects", "de": "Ausgewählte Objekte"}, "reuse": {"en": "Selected objects", "de": "Ausgewählte Objekte"}},
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count"
+              }
+            ]
           }
         ]
       },
@@ -394,13 +901,16 @@
             "id": "start_of_mirror_plane-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Start of mirror plane", "de": "Anfang der Spiegelebene" },
-              "reuse": { "en": "Start of mirror plane", "de": "Anfang der Spiegelebene" }
+              "native": {
+                "en": "Click the first point of the mirror line. a 45° steps, u back",
+                "de": "Ersten Punkt der Spiegellinie anklicken. a 45°-Schritte, u zurück"
+              },
+              "reuse": {
+                "en": "Click the first point of the mirror line. a 45° steps, u back",
+                "de": "Ersten Punkt der Spiegellinie anklicken. a 45°-Schritte, u zurück"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
             "kind": "preview",
@@ -408,87 +918,80 @@
             "role": "preview",
             "previewKind": "point",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
+              "cursor": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
             }
           },
           {
             "kind": "point",
             "id": "start_of_mirror_plane-cursor",
             "role": "cursor",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "label",
+            "id": "angle-lock",
+            "role": "info",
+            "text": {
+              "native": {"en": "Line held to 45° steps", "de": "Linie auf 45°-Schritte gehalten"},
+              "reuse": {"en": "Line held to 45° steps", "de": "Linie auf 45°-Schritte gehalten"}
+            },
+            "position": {"kind": "definition", "name": "lockNotePosition"},
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "originals",
+            "role": "info",
+            "text": {
+              "native": {
+                "en": "The originals stay; a mirrored copy is made (k replaces them)",
+                "de": "Die Originale bleiben; es entsteht eine gespiegelte Kopie (k ersetzt sie)"
+              },
+              "reuse": {
+                "en": "The originals stay; a mirrored copy is made (k replaces them)",
+                "de": "Die Originale bleiben; es entsteht eine gespiegelte Kopie (k ersetzt sie)"
+              }
+            },
             "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+              "kind": "if",
+              "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+              "then": {"kind": "const", "value": [0, 0.25, 1.0]},
+              "else": {"kind": "const", "value": null}
             }
           },
           {
-            "kind": "segment",
-            "id": "start_of_mirror_plane-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
+            "kind": "label",
+            "id": "replaced",
+            "role": "info",
+            "text": {
+              "native": {"en": "The originals are mirrored in place (k keeps them)", "de": "Die Originale werden gespiegelt (k behält sie)"},
+              "reuse": {"en": "The originals are mirrored in place (k keeps them)", "de": "Die Originale werden gespiegelt (k behält sie)"}
             },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "position": {"kind": "definition", "name": "replacedNotePosition"},
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "objects",
+                "label": {
+                  "native": {"en": "Objects to mirror", "de": "Zu spiegelnde Objekte"},
+                  "reuse": {"en": "Objects to mirror", "de": "Zu spiegelnde Objekte"}
+                },
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count"
+              }
+            ]
           }
         ]
       },
@@ -500,13 +1003,16 @@
             "id": "end_of_mirror_plane-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "End of mirror plane", "de": "Ende der Spiegelebene" },
-              "reuse": { "en": "End of mirror plane", "de": "Ende der Spiegelebene" }
+              "native": {
+                "en": "Click the second point of the mirror line. a 45° steps, u back",
+                "de": "Zweiten Punkt der Spiegellinie anklicken. a 45°-Schritte, u zurück"
+              },
+              "reuse": {
+                "en": "Click the second point of the mirror line. a 45° steps, u back",
+                "de": "Zweiten Punkt der Spiegellinie anklicken. a 45°-Schritte, u zurück"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
             "kind": "preview",
@@ -514,111 +1020,209 @@
             "role": "preview",
             "previewKind": "mirror-preview",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
+              "cursor": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
             }
+          },
+          {
+            "kind": "segment",
+            "id": "mirror-line",
+            "role": "preview",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]},
+            "to": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
           },
           {
             "kind": "point",
             "id": "end_of_mirror_plane-cursor",
             "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
           },
           {
-            "kind": "segment",
-            "id": "end_of_mirror_plane-rubber",
-            "role": "preview",
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "angle",
+            "id": "line-angle",
+            "role": "info",
+            "center": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]},
             "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
+              "kind": "call",
+              "function": "add",
+              "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]}, {"kind": "const", "value": [1, 0, 0]}]
             },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+            "to": {"kind": "definition", "name": "mirrorLineEnd"}
+          },
+          {
+            "kind": "dimension",
+            "id": "line-length",
+            "role": "info",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]},
+            "to": {"kind": "definition", "name": "mirrorLineEnd"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {"kind": "point", "id": "image", "role": "preview", "position": {"kind": "definition", "name": "mirroredCentre"}},
+          {
+            "kind": "segment",
+            "id": "image-offset",
+            "role": "preview",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "anchorPoint"}]},
+            "to": {"kind": "definition", "name": "mirroredCentre"}
+          },
+          {
+            "kind": "label",
+            "id": "on-line",
+            "role": "info",
+            "text": {
+              "native": {
+                "en": "The line runs through the selection centre; the copy would overlap the original",
+                "de": "Die Linie geht durch die Auswahlmitte; die Kopie überlappt das Original"
+              },
+              "reuse": {
+                "en": "The line runs through the selection centre; the copy would overlap the original",
+                "de": "Die Linie geht durch die Auswahlmitte; die Kopie überlappt das Original"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "all",
+                "args": [
+                  {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "anchorPoint"}]}},
+                  {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "mirrorLineLength"}, "right": {"kind": "const", "value": 1e-09}},
+                  {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {
+                      "kind": "distance",
+                      "a": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "anchorPoint"}]},
+                      "b": {"kind": "definition", "name": "mirroredCentre"}
+                    },
+                    "right": {"kind": "const", "value": 0}
+                  },
+                  {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]}
+                ]
+              },
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "angle-lock",
+            "role": "info",
+            "text": {
+              "native": {"en": "Line held to 45° steps", "de": "Linie auf 45°-Schritte gehalten"},
+              "reuse": {"en": "Line held to 45° steps", "de": "Linie auf 45°-Schritte gehalten"}
+            },
+            "position": {"kind": "definition", "name": "lockNotePosition"},
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "originals",
+            "role": "info",
+            "text": {
+              "native": {
+                "en": "The originals stay; a mirrored copy is made (k replaces them)",
+                "de": "Die Originale bleiben; es entsteht eine gespiegelte Kopie (k ersetzt sie)"
+              },
+              "reuse": {
+                "en": "The originals stay; a mirrored copy is made (k replaces them)",
+                "de": "Die Originale bleiben; es entsteht eine gespiegelte Kopie (k ersetzt sie)"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+              "then": {"kind": "const", "value": [0, 0.25, 1.0]},
+              "else": {"kind": "const", "value": null}
             }
+          },
+          {"kind": "parts", "id": "ghosts", "role": "preview", "parts": {"kind": "definition", "name": "mirroredBoxes"}},
+          {
+            "kind": "label",
+            "id": "replaced",
+            "role": "info",
+            "text": {
+              "native": {"en": "The originals are mirrored in place (k keeps them)", "de": "Die Originale werden gespiegelt (k behält sie)"},
+              "reuse": {"en": "The originals are mirrored in place (k keeps them)", "de": "Die Originale werden gespiegelt (k behält sie)"}
+            },
+            "position": {"kind": "definition", "name": "replacedNotePosition"},
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "angle",
+                "label": {"native": {"en": "Line angle", "de": "Linienwinkel"}, "reuse": {"en": "Line angle", "de": "Linienwinkel"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": ">",
+                    "left": {"kind": "definition", "name": "mirrorLineLength"},
+                    "right": {"kind": "const", "value": 1e-09}
+                  },
+                  "then": {"kind": "definition", "name": "mirrorHeading"},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "angle"
+              },
+              {
+                "id": "offset",
+                "label": {"native": {"en": "Copy offset", "de": "Versatz der Kopie"}, "reuse": {"en": "Copy offset", "de": "Versatz der Kopie"}},
+                "value": {
+                  "kind": "distance",
+                  "a": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "anchorPoint"}]},
+                  "b": {"kind": "definition", "name": "mirroredCentre"}
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "objects",
+                "label": {
+                  "native": {"en": "Objects to mirror", "de": "Zu spiegelnde Objekte"},
+                  "reuse": {"en": "Objects to mirror", "de": "Zu spiegelnde Objekte"}
+                },
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count"
+              }
+            ]
           }
         ]
       }
     ]
   },
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": ["idle", "committed"],
+    "groundPointerMoveStates": ["start_of_mirror_plane", "end_of_mirror_plane"],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null,
+    "lengthEntry": [
+      {"state": "end_of_mirror_plane", "anchor": "points.mirrorStart", "field": "cursor", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"}
+    ]
+  },
   "commit": {
-    "fromStates": ["ready"],
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "command.finish",
+      "action": "transform.mirror",
       "params": {
-        "commandId": {
-          "kind": "const",
-          "value": "transform.mirror"
-        },
-        "resultKind": {
-          "kind": "const",
-          "value": "mirror"
-        }
+        "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+        "start": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorStart"}]},
+        "end": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "mirrorEnd"}]},
+        "keepOriginal": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]}
       }
     }
-  },
-  "key": "4",
-  "produces": {
-    "typology": "spatial.shape.transform.mirror"
   }
 }

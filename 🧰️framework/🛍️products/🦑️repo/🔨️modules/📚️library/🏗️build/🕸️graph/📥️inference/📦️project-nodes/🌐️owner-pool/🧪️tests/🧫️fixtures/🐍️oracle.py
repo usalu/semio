@@ -10,16 +10,26 @@ def sizing(case, p):
     cm = case["childMegabytes"]
     fg = h["foreground"]
     ask = fg.get("ask")
-    waiting = fg.get("waitingMegabytes")
-    forecast = fg["unrealizedMegabytes"] if fg["waiters"] > 0 and waiting is None else min(fg["unrealizedMegabytes"], total * p["ownHoldShareBasisPoints"] // 10000)
+    waiting = fg["waiting"]
+    forecast = min(fg["unrealizedMegabytes"], total * p["ownHoldShareBasisPoints"] // 10000)
     hold = forecast + fg.get("retainedUnrealizedMegabytes", 0)
     room_now = h["availableMegabytes"] - floor - hold
     room_drained = room_now + case["children"] * cm
-    def blocked(m):
-        return room_now < m <= room_drained
-    def counted(m):
-        return m if m <= room_drained else 0
-    held = hold + counted(waiting or 0) + counted(ask["megabytes"] if ask is not None else 0)
+    def startable(queue):
+        ahead = 0
+        for waiter in queue:
+            yield waiter, ahead + waiter["megabytes"]
+            if waiter.get("top", False):
+                ahead += waiter["megabytes"]
+                if ahead > room_drained:
+                    return
+    reachable = list(startable(waiting))
+    claimed = 0
+    for waiter, _ in reachable:
+        if claimed + waiter["megabytes"] <= room_drained:
+            claimed += waiter["megabytes"]
+    asked = ask["megabytes"] if ask is not None else 0
+    held = hold + claimed + (asked if asked <= room_drained else 0)
     spare = h["availableMegabytes"] - floor - held
     swap = h["swapOutMegabytesPerSecond"] if h["swapOutMegabytesPerSecond"] is not None else 0
     def limit(kind, children):
@@ -31,17 +41,19 @@ def sizing(case, p):
         return {"children": 0, "reason": "pressure", "limit": limit("pressure", 0)}
     if ask is not None and ask["alone"]:
         return {"children": 0, "reason": "waiting", "limit": limit("waiting", 0)}
-    waited = fg.get("oldestWaitMilliseconds", 0)
     idle = h.get("idleCores")
-    cores_held = (idle is None or (idle < 1 and idle + case["children"] >= 1)) and (waiting is None or waiting <= room_now)
-    memory_held = waiting is None or blocked(waiting)
+    cores_short = idle is None or (idle < 1 and idle + case["children"] >= 1)
+    children_block = any(
+        waiter["waitedMilliseconds"] >= p["yieldAfterMilliseconds"] and room_now < least <= room_drained
+        for waiter, least in reachable)
+    cores_held = cores_short and max((w["waitedMilliseconds"] for w in waiting), default=0) >= p["yieldAfterMilliseconds"] and sum(w["megabytes"] for w in waiting) <= room_now
     feeds = fg.get("retainedUnrealizedMegabytes", 0) > 0
-    if fg["waiters"] > 0 and waited >= p["yieldAfterMilliseconds"] and not feeds and (memory_held or cores_held):
+    if (children_block or cores_held) and not feeds:
         return {"children": 0, "reason": "waiting", "limit": limit("waiting", 0)}
-    reserved = math.ceil(h["cores"] * p["foregroundCoreShareBasisPoints"] / 10000) if fg["waiters"] > 0 else 0
+    reserved = math.ceil(h["cores"] * p["foregroundCoreShareBasisPoints"] / 10000) if waiting else 0
     minimum = max(1, math.ceil(h["cores"] * p["minimumShareBasisPoints"] / 10000))
     booked = max(0, h["cores"] - fg["cpu"] - reserved)
-    by_cores = (case["children"] + math.floor(max(0, idle - reserved)) if fg["waiters"] > 0 else h["cores"]) if idle is not None else (booked if fg["waiters"] > 0 else max(booked, minimum))
+    by_cores = (case["children"] + math.floor(max(0, idle - reserved)) if waiting else h["cores"]) if idle is not None else (booked if waiting else max(booked, minimum))
     external = 0 if h["load"] is None else max(0, h["load"] - case["children"])
     by_load = max(minimum, math.floor(h["cores"] * p["loadCeilingBasisPointsPerCore"] / 10000 - external) if idle is None else case["children"] + math.floor(idle))
     by_memory = case["children"] + math.floor(spare / max(1, cm))

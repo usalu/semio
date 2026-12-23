@@ -2,8 +2,14 @@ use infinite_world::world::{World3dEdgeLayer, World3dMeshAsset, World3dSourceLay
 use super::{IconSvgExport, IconSvgModel, IconSvgParts};
 use ui_scene::math::Mesh3dField;
 use infinite_world::world::{World3dMeshAppearance, World3dPrimitiveMaterial};
-use semio_ui_scene_mesh::{mesh3d_allocate_step, mesh3d_begin, mesh3d_seal, mesh3d_write_edge, mesh3d_write_u32, mesh3d_write_vec3, Mesh3dSchema};
+use semio_ui_scene_mesh::{mesh3d_allocate_step, mesh3d_begin, mesh3d_seal, mesh3d_write_edge, mesh3d_write_u32, mesh3d_write_vec3, mesh3d_write_vec4, Mesh3dSchema};
 use semio_ui_scene_pass::{SceneAuthoredMaterial3d, SceneMaterialAlpha3d};
+
+/// 🚦️ The mesh registry is process-global: every test that owns a mesh holds this gate.
+pub fn mesh_store() -> std::sync::MutexGuard<'static, ()> {
+    static GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    GATE.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 pub fn fixture() -> serde_json::Value {
     serde_json::from_str(include_str!("../🧫️fixtures/📤️svg-export/🔣️.json")).expect("SVG export fixture")
@@ -72,7 +78,7 @@ pub fn asset(generation: u64, fixture: &serde_json::Value) -> World3dMeshAsset {
     normal_scale:[1.0;2],occlusion_strength:1.0,};
     let primitives = (schema.indices > 0).then_some(World3dPrimitiveMaterial { first_index: 0, index_count: schema.indices, material });
     let mut appearance = World3dMeshAppearance::untextured(primitives.into_iter().collect()).expect("SVG appearance");
-    appearance.retain_source_layers(World3dSourceLayers { names: vec![String::new()], primitives: vec![0; appearance.primitives().len()], edges: vec![World3dEdgeLayer { first_edge: 0, edge_count: schema.edges, layer: 0, authored: true }] });
+    appearance.retain_source_layers(World3dSourceLayers { names: vec![String::new()], primitives: vec![0; appearance.primitives().len()], nodes: Vec::new(), edges: vec![World3dEdgeLayer { first_edge: 0, edge_count: schema.edges, layer: 0, authored: true }] });
     World3dMeshAsset { mesh, appearance }
 }
 
@@ -153,6 +159,7 @@ pub struct DrawnPath {
 
 #[derive(Debug, Default)]
 pub struct Drawn {
+    pub backings: usize,
     pub groups: Vec<String>,
     pub layers: Vec<(String, String)>,
     pub paths: Vec<DrawnPath>,
@@ -190,6 +197,8 @@ pub fn parse(markup: &str) -> Drawn {
             stack.push((id, layer));
         } else if tag == "/g" {
             stack.pop().expect("balanced groups");
+        } else if tag.starts_with("path ") && attribute(tag, "data-role") == Some("backing") {
+            drawn.backings += 1;
         } else if tag.starts_with("path ") {
             drawn.paths.push(DrawnPath {
                 group: stack.iter().find(|(id, _)| !id.is_empty()).map_or_else(String::new, |(id, _)| id.clone()),
@@ -268,6 +277,8 @@ pub fn mesh_asset(generation: u64, mesh: &serde_json::Value, order: usize) -> Wo
         mesh["primitives"].as_array().unwrap().iter().map(|part| (fixture_vec3(&part["positions"]), part["indices"].as_array().unwrap().iter().map(|index| index.as_u64().unwrap() as u32).collect(), part.clone())).collect()
     };
     let (mut positions, mut indices, mut primitives, mut names, mut layers) = (Vec::new(), Vec::new(), Vec::new(), Vec::<String>::new(), Vec::new());
+    let colors: Vec<[f32; 4]> = parts.iter().flat_map(|part| part.2["colors"].as_array().into_iter().flatten()).map(|color| std::array::from_fn(|channel| color[channel].as_f64().unwrap() as f32)).collect();
+    let mut nodes = Vec::new();
     for (points, part_indices, part) in parts {
         let base = positions.len() as u32;
         let first_index = indices.len() as u32;
@@ -278,33 +289,45 @@ pub fn mesh_asset(generation: u64, mesh: &serde_json::Value, order: usize) -> Wo
         }
         indices.extend(triangles.into_iter().flatten().map(|index| base + index));
         positions.extend(points);
-        let color = linear(part["color"].as_str().unwrap());
+        let channels = |value: &serde_json::Value| std::array::from_fn(|channel| value[channel].as_f64().unwrap_or(0.0) as f32);
+        let color: [f32; 3] = part["color"].as_str().map_or_else(|| channels(&part["color"]), linear);
         let opacity = part["opacity"].as_f64().unwrap() as f32;
         primitives.push(World3dPrimitiveMaterial {
             first_index,
             index_count: indices.len() as u32 - first_index,
             material: SceneAuthoredMaterial3d {
                 base_color: [color[0], color[1], color[2], opacity],
-                emissive: [0.0; 3],
+                emissive: channels(&part["emissive"]),
                 metalness: 0.0,
                 roughness: 1.0,
                 alpha: if opacity < 1.0 { SceneMaterialAlpha3d::Blend } else { SceneMaterialAlpha3d::Opaque },
                 alpha_cutoff: 0.5,
                 double_sided: part["doubleSided"].as_bool().unwrap(),
-                preserve_vertex_color: false,
+                preserve_vertex_color: !colors.is_empty(),
                 base_color_texture: None,
                 texture_sampler: Default::default(),
                 metallic_roughness_texture: None, normal_texture: None, occlusion_texture: None, emissive_texture: None, additional_texture_samplers: [Default::default(); 4],
                 normal_scale: [1.0; 2], occlusion_strength: 1.0,
             },
         });
+        nodes.push(part["node"].as_u64().unwrap_or(0) as u16);
         let name = part["layer"].as_str().unwrap();
         layers.push(names.iter().position(|known| known == name).unwrap_or_else(|| {
             names.push(name.to_owned());
             names.len() - 1
         }) as u16);
     }
-    let schema = Mesh3dSchema { vertices: positions.len() as u32, indices: indices.len() as u32, face_ids: 0, vertex_ids: 0, edges: 0, edge_ids: 0, uvs: 0, colors: 0, surface_uvs: [0; 4], tangents: 0 };
+    let mut edges: Vec<([[f32; 3]; 2], u16)> = Vec::new();
+    for line in mesh["lines"].as_array().into_iter().flatten() {
+        let name = line["layer"].as_str().unwrap();
+        let layer = names.iter().position(|known| known == name).unwrap_or_else(|| {
+            names.push(name.to_owned());
+            names.len() - 1
+        });
+        let points = fixture_vec3(&line["points"]);
+        edges.push(([points[0], points[1]], layer as u16));
+    }
+    let schema = Mesh3dSchema { vertices: positions.len() as u32, indices: indices.len() as u32, face_ids: 0, vertex_ids: 0, edges: edges.len() as u32, edge_ids: 0, uvs: 0, colors: colors.len() as u32, surface_uvs: [0; 4], tangents: 0 };
     let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 24, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 1 << 10 };
     let (token, _) = mesh3d_begin(generation, generation, schema, grant).expect("mesh owner");
     while !mesh3d_allocate_step(token, grant).expect("mesh allocation").complete {}
@@ -314,12 +337,20 @@ pub fn mesh_asset(generation: u64, mesh: &serde_json::Value, order: usize) -> Wo
     for _ in &positions {
         mesh3d_write_vec3(token, Mesh3dField::Normals, [0.0, 0.0, 1.0]).unwrap();
     }
+    for color in colors {
+        mesh3d_write_vec4(token, Mesh3dField::Colors, color).unwrap();
+    }
     for index in indices {
         mesh3d_write_u32(token, Mesh3dField::Indices, index).unwrap();
     }
+    let mut ranges = Vec::new();
+    for (index, &(points, layer)) in edges.iter().enumerate() {
+        mesh3d_write_edge(token, points).unwrap();
+        World3dEdgeLayer::record(&mut ranges, index as u32, layer, true);
+    }
     let mesh = mesh3d_seal(token).expect("mesh lease");
     let mut appearance = World3dMeshAppearance::untextured(primitives).expect("appearance");
-    appearance.retain_source_layers(World3dSourceLayers { names, primitives: layers, edges: Vec::new() });
+    appearance.retain_source_layers(World3dSourceLayers { names, primitives: layers, nodes, edges: ranges });
     World3dMeshAsset { mesh, appearance }
 }
 
@@ -338,6 +369,9 @@ fn check_case(name: &str, markup: &str, expected: &serde_json::Value) {
     let drawn = parse(markup);
     let groups: Vec<&str> = expected["groups"].as_array().unwrap().iter().map(|group| group.as_str().unwrap()).collect();
     assert_eq!(drawn.groups, groups, "{name}");
+    if let Some(backings) = expected["backings"].as_u64() {
+        assert_eq!(drawn.backings as u64, backings, "{name}");
+    }
     assert_eq!(markup.contains("clip-path="), expected["clip"].as_bool().unwrap_or(false), "{name}");
     if let Some(layers) = expected["layers"].as_array() {
         let mut targets: Vec<String> = Vec::new();
@@ -395,7 +429,8 @@ fn check_case(name: &str, markup: &str, expected: &serde_json::Value) {
 
 #[test]
 fn clean_drawing_matches_the_neutral_fixture() {
-    let fixture = clean_fixture();
+    let _store = mesh_store();
+    let fixture = std::env::var_os("CLEAN_DRAWING_FIXTURE").map_or_else(clean_fixture, |path| serde_json::from_slice(&std::fs::read(path).expect("drawing cases")).expect("drawing cases"));
     let output = std::env::var_os("CLEAN_DRAWING_OUT").map(std::path::PathBuf::from);
     let mut failures = Vec::new();
     for (index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
@@ -405,6 +440,19 @@ fn clean_drawing_matches_the_neutral_fixture() {
         let markup = render(&request, mesh_asset(0x434c_4400 + index as u64 * 4, mesh, 0));
         if let Some(output) = &output {
             std::fs::write(output.join(format!("{name}.svg")), &markup).expect("oracle input");
+            for (variant, style) in [("flat", Some("flat")), ("shade", None)] {
+                let mut fills: serde_json::Value = serde_json::from_str(&request).unwrap();
+                for (field, value) in [("background", false), ("visibleLines", false), ("hiddenLines", false), ("outlineLines", false)] {
+                    fills["drawing"][field] = value.into();
+                }
+                if let Some(style) = style {
+                    fills["drawing"]["fillStyle"] = style.into();
+                }
+                std::fs::write(output.join(format!("{name}.{variant}.svg")), render(&fills.to_string(), mesh_asset(0x434c_4480 + index as u64 * 4 + u64::from(style.is_some()), mesh, 0))).expect("oracle input");
+            }
+        }
+        if case["expected"].is_null() {
+            continue;
         }
         if let Err(panic) = std::panic::catch_unwind(|| check_case(name, &markup, &case["expected"])) {
             failures.push(panic.downcast_ref::<String>().cloned().unwrap_or_else(|| name.to_owned()));
@@ -416,6 +464,7 @@ fn clean_drawing_matches_the_neutral_fixture() {
 
 #[test]
 fn a_retained_model_draws_the_same_document_as_the_asset() {
+    let _store = mesh_store();
     let fixture = clean_fixture();
     let case = &fixture["cases"][2];
     let mesh = &fixture["meshes"][case["mesh"].as_str().unwrap()];
@@ -448,6 +497,7 @@ fn a_retained_model_draws_the_same_document_as_the_asset() {
 
 #[test]
 fn selected_parts_keep_the_same_lines() {
+    let _store = mesh_store();
     let fixture = clean_fixture();
     let case = &fixture["cases"][0];
     let mesh = &fixture["meshes"][case["mesh"].as_str().unwrap()];
@@ -464,6 +514,7 @@ fn selected_parts_keep_the_same_lines() {
 
 #[test]
 fn svg_export_matches_neutral_three_and_sharp_fixture_and_retires_before_delivery() {
+    let _store = mesh_store();
     let fixture = fixture();
     let mut export = IconSvgExport::new(&request(&fixture), asset(0x5356_4701, &fixture)).expect("SVG export");
     assert_eq!((export.progress().1, export.progress().2), (0, 1000));
@@ -488,6 +539,7 @@ fn svg_export_matches_neutral_three_and_sharp_fixture_and_retires_before_deliver
 /// in NDC, not in the y-down SVG space — so the fixture's camera-facing triangle wound clockwise paints no fill, only its outline.
 #[test]
 fn svg_export_culls_a_back_face_by_its_ndc_winding() {
+    let _store = mesh_store();
     let mut fixture = fixture();
     fixture["geometry"]["indices"] = serde_json::json!([0, 2, 1]);
     let markup = render(&request(&fixture), asset(0x5356_4703, &fixture));
@@ -497,6 +549,7 @@ fn svg_export_culls_a_back_face_by_its_ndc_winding() {
 
 #[test]
 fn svg_export_cancellation_retires_the_exact_asset_without_publication() {
+    let _store = mesh_store();
     let fixture = fixture();
     let mut export = IconSvgExport::new(&request(&fixture), asset(0x5356_4702, &fixture)).expect("SVG export");
     export.advance().unwrap();
@@ -512,6 +565,7 @@ fn svg_export_cancellation_retires_the_exact_asset_without_publication() {
 
 #[test]
 fn svg_export_applies_subject_transform_before_projection() {
+    let _store = mesh_store();
     let transforms: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/🖼️icon-transform/🔣️.json")).expect("transform fixture");
     let case = &transforms["cases"][1];
     let mut local = fixture();
@@ -543,6 +597,7 @@ fn svg_export_applies_subject_transform_before_projection() {
 
 #[test]
 fn svg_drawing_layers_and_line_options_match_neutral_fixture() {
+    let _store = mesh_store();
     let fixture = fixture();
     for (index, case) in fixture["drawingCases"].as_array().unwrap().iter().enumerate() {
         let mut request: serde_json::Value = serde_json::from_str(&request(&fixture)).unwrap();
@@ -570,6 +625,7 @@ fn svg_drawing_layers_and_line_options_match_neutral_fixture() {
 
 #[test]
 fn svg_export_projects_trimmed_and_depth_bowed_edges_on_their_own_layers() {
+    let _store = mesh_store();
     let mut fixture = fixture();
     let projection = fixture["projectionCases"].clone();
     let positions = fixture_vec3(&projection["positions"]).into_iter().map(|[x, y, z]| [x, -z, y]).collect::<Vec<_>>();
@@ -628,6 +684,7 @@ fn svg_export_projects_trimmed_and_depth_bowed_edges_on_their_own_layers() {
 
 #[test]
 fn svg_export_projects_wire_geometry_without_a_triangle_primitive() {
+    let _store = mesh_store();
     let mut fixture = fixture();
     let projection = &fixture["projectionCases"];
     let positions = fixture_vec3(&projection["positions"]).into_iter().map(|[x, y, z]| [x, -z, y]).collect::<Vec<_>>();
@@ -661,6 +718,65 @@ fn svg_export_projects_wire_geometry_without_a_triangle_primitive() {
     }
 }
 
+fn facet(positions: serde_json::Value, colors: Option<serde_json::Value>) -> serde_json::Value {
+    let mut part = serde_json::json!({"layer": "", "color": "#ffffff", "opacity": 1, "doubleSided": false, "positions": positions, "indices": [0, 1, 2]});
+    if let Some(colors) = colors {
+        part["colors"] = colors;
+    }
+    serde_json::json!({"primitives": [part]})
+}
+
+fn facet_request(drawing: serde_json::Value) -> serde_json::Value {
+    serde_json::json!({"assetUrl": "facet.glb", "format": "svg", "width": 120, "height": 80, "camera": {"projection": "orthographic", "position": [0, 0, 10], "target": [0, 0, 0], "up": [0, 1, 0], "zoom": 1}, "drawing": drawing})
+}
+
+#[test]
+fn a_facet_takes_the_mean_of_its_vertex_colours() {
+    let _store = mesh_store();
+    let colors = serde_json::json!([[1, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 1]]);
+    let mesh = facet(serde_json::json!([[-30, -20, 0], [30, -20, 0], [0, 20, 0]]), Some(colors));
+    let markup = render(&facet_request(serde_json::json!({"fillStyle": "flat", "visibleLines": false})).to_string(), mesh_asset(0x434c_4701, &mesh, 0));
+    assert!(markup.contains("fill:rgb(156,156,156);"), "{markup}");
+}
+
+#[test]
+fn a_non_uniform_scale_shades_like_the_scaled_geometry() {
+    let _store = mesh_store();
+    let tilted = |depth: f64| facet(serde_json::json!([[-30, -20, -depth], [30, -20, depth], [0, 20, 0]]), None);
+    let mut request = facet_request(serde_json::json!({"visibleLines": false}));
+    request["lights"] = serde_json::json!({"ambientIntensity": 0.2, "sunIntensity": 0.8, "sunAzimuth": 0, "sunElevation": 90});
+    let expected = render(&request.to_string(), mesh_asset(0x434c_4702, &tilted(30.0), 0));
+    request["transform"] = serde_json::json!({"position": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 3]});
+    assert_eq!(render(&request.to_string(), mesh_asset(0x434c_4703, &tilted(10.0), 0)), expected);
+}
+
+#[test]
+fn touching_node_instances_keep_their_contact_line() {
+    let _store = mesh_store();
+    let drawn = |nodes: Vec<u16>| {
+        let part = |left: f64| serde_json::json!({ "positions": [[left, 0.0, 0.0], [left + 1.0, 0.0, 0.0], [left + 1.0, 1.0, 0.0], [left, 1.0, 0.0]], "indices": [0, 1, 2, 0, 2, 3], "color": "#808080", "opacity": 1.0, "doubleSided": false, "layer": "" });
+        let mut asset = mesh_asset(903, &serde_json::json!({ "primitives": [part(-1.0), part(0.0)] }), 0);
+        asset.appearance.retain_source_layers(World3dSourceLayers { names: vec![String::new()], primitives: vec![0, 0], nodes, edges: Vec::new() });
+        let request = serde_json::json!({ "assetUrl": "fixture.glb", "format": "svg", "width": 200, "height": 200, "camera": { "projection": "orthographic", "position": [0, 0, 5], "target": [0, 0, 0], "up": [0, 1, 0], "zoom": 50 }, "drawing": { "background": false, "fill": false, "outlineLines": false } });
+        parse(&render(&request.to_string(), asset)).paths.iter().map(length).sum::<f64>()
+    };
+    close_to(drawn(vec![0, 0]), 300.0, "one instance");
+    close_to(drawn(vec![0, 1]), 350.0, "two instances");
+}
+
+#[test]
+fn analytic_edges_keep_their_source_layer() {
+    let _store = mesh_store();
+    let mesh = facet(serde_json::json!([[-30, -20, 0], [30, -20, 0], [0, 20, 0]]), None);
+    let mut asset = mesh_asset(0x434c_4704, &mesh, 0);
+    let source = serde_json::json!({"version": 1, "edges": [{"id": "sill", "layer": "Walls", "curve": {"kind": "line", "origin": [-30, 0, 20], "direction": [60, 0, 0], "range": [0, 1]}}]});
+    asset.appearance.retain_projected_curve_source(serde_json::to_vec(&source).unwrap());
+    let drawn = parse(&render(&facet_request(serde_json::json!({"layerMappings": [{"source": "Walls", "target": "Cut", "color": "#ff0000"}]})).to_string(), asset));
+    let line = drawn.paths.iter().find(|path| path.group == "visible-lines").expect("analytic line");
+    assert_eq!((line.layer.as_str(), line.subpaths.clone()), ("Cut", vec![(vec![[-30.0, 20.0], [30.0, 20.0]], false)]));
+    assert!(line.style.contains("stroke:rgb(255,0,0);"), "{}", line.style);
+}
+
 fn box_field(side: u32, relief: f64) -> serde_json::Value {
     let primitives: Vec<_> = (0..side * side).map(|index| {
         let (column, row) = (f64::from(index % side), f64::from(index / side));
@@ -677,6 +793,7 @@ fn box_field(side: u32, relief: f64) -> serde_json::Value {
 #[test]
 #[ignore = "benchmark: run with --ignored --nocapture in an optimized build"]
 fn benchmark_clean_drawing() {
+    let _store = mesh_store();
     let sphere = |segments: u32, rings: u32| serde_json::json!({"generator": "uvSphere", "segments": segments, "rings": rings, "radius": 2.5, "color": "#8090a0"});
     let scenes = [("sphere 10k", sphere(71, 71)), ("sphere 100k", sphere(224, 224)), ("city 10k", box_field(29, 1.5)), ("city 100k", box_field(91, 1.5)), ("pins 10k", box_field(29, 4.8)), ("pins 100k", box_field(91, 15.0))];
     let only = std::env::var("CLEAN_DRAWING_SCENE").ok();
@@ -718,8 +835,35 @@ fn benchmark_clean_drawing() {
             retire(&mut again);
             println!("{name} {style} triangles={triangles}");
             for (label, (total, longest, slices, bytes, millis)) in [("new", fresh), ("camera", reused)] {
-                println!("  {label}: {total:?}, {slices} slices, longest {longest:?}, {bytes} bytes, ms per phase (extract,retire,weld,intersect,draw,plan,write) {:?}", &millis[..7]);
+                println!("  {label}: {total:?}, {slices} slices, longest {longest:?}, {bytes} bytes, ms per phase (extract,retire,weld,cut,intersect,unite,draw,plan,write) {millis:?}");
             }
         }
+    }
+}
+
+#[test]
+fn frame_a_rotated_model_by_its_exact_vertex_bounds() {
+    let _store = mesh_store();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/🖼️icon-render-camera/🔣️.json")).expect("camera fixture");
+    let rotated: Vec<_> = fixture["cases"].as_array().expect("cases").iter().filter(|case| case["model"]["vertices"].is_array()).collect();
+    assert_eq!(rotated.len(), 2);
+    for (index, case) in rotated.into_iter().enumerate() {
+        let indices = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7];
+        let mesh = serde_json::json!({"primitives": [{"layer": "", "color": "#8090a0", "opacity": 1, "doubleSided": false, "positions": case["model"]["vertices"], "indices": indices.to_vec()}]});
+        let mut request = case["request"].clone();
+        request["format"] = "svg".into();
+        let mut export = IconSvgExport::new(&request.to_string(), mesh_asset(0x5246_0000 + index as u64, &mesh, 0)).expect("export");
+        while !export.advance().expect("step") {}
+        let pose = export.fitted_camera().expect("camera");
+        let expected = &case["expected"];
+        for (actual, field) in [(pose.position, "position"), (pose.target, "target")] {
+            for axis in 0..3 {
+                assert!((actual[axis] - expected[field][axis].as_f64().expect("value")).abs() < 1e-5, "{} {field}[{axis}] {}", case["id"], actual[axis]);
+            }
+        }
+        if pose.parallel {
+            assert!((pose.zoom - expected["zoom"].as_f64().expect("zoom")).abs() < 1e-5, "{} zoom {}", case["id"], pose.zoom);
+        }
+        retire(&mut export);
     }
 }

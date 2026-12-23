@@ -143,7 +143,7 @@ use crate::snapshot::RasterSnapshot;
 
 
 pub fn empty_raster_snapshot() -> RasterSnapshot {
-    RasterSnapshot { schema: RASTER_DOCUMENT_SCHEMA.into(), id: "raster".into(), title: Some("Untitled".into()), layers: Vec::new(), assets: RasterOwnedMap::new() }
+    RasterSnapshot { schema: RASTER_DOCUMENT_SCHEMA.into(), id: "raster".into(), title: Some("Untitled".into()), canvas: Default::default(), guides: Vec::new(), layers: Vec::new(), assets: RasterOwnedMap::new() }
 }
 
 /// 🖼️ `pub` (not `fn` as it was inside `⚙️engine`, where crate-locality made privacy moot): now called

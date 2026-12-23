@@ -1,5 +1,5 @@
 /** 📨️ CAD editor artifact: the model document, the interaction messages and responses, the document history, the interaction snapshot and the runtime options. */
-import { SolidRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
+import { SolidRef, type SpatialObjectRecord } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import type { LocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import type { ModelSpace } from "@semio-tech/s-spatial-kernel-ts/geometry/model-space";
@@ -57,6 +57,24 @@ export const EMPTY_INTERACTION_RESPONSE: InteractionResponse<null> = {
   archiveContext: null,
 };
 
+/** 🧱️ One object row a commit created, changed or removed. */
+export interface ObjectChange {
+  readonly id: string;
+  readonly before: SpatialObjectRecord | null;
+  readonly after: SpatialObjectRecord | null;
+}
+
+/** 🧱️ Writes one side of the object changes into `model`. */
+export function applyObjectChanges(model: Model, changes: readonly ObjectChange[], side: "before" | "after"): void {
+  if (changes.length === 0) return;
+  for (const change of changes) {
+    const row = change[side];
+    if (row) model.objects[change.id] = row;
+    else delete model.objects[change.id];
+  }
+  model.bump();
+}
+
 /** 📄️ One committed model change plus inverse diff for document-level undo/redo. */
 export interface Modification {
   readonly id: string;
@@ -64,6 +82,7 @@ export interface Modification {
   readonly label: LocalizedLabel;
   readonly result: InteractionResponse;
   readonly backwardsDiff: ModelDiff;
+  readonly objects?: readonly ObjectChange[];
 }
 
 /** 📄️ Two-stack modification history (undo / redo) keyed by model diffs. */
@@ -102,6 +121,7 @@ export class DocumentHistory {
     const mod = this.undoStack.pop();
     if (!mod) return null;
     applyModelDiff(doc.model, mod.backwardsDiff);
+    applyObjectChanges(doc.model, mod.objects ?? [], "before");
     this.redoStack.push(mod);
     return mod;
   }
@@ -110,6 +130,7 @@ export class DocumentHistory {
     const mod = this.redoStack.pop();
     if (!mod) return null;
     applyModelDiff(doc.model, mod.result.diff);
+    applyObjectChanges(doc.model, mod.objects ?? [], "after");
     this.undoStack.push(mod);
     return mod;
   }

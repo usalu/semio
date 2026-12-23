@@ -16,6 +16,6 @@
     "edgeColor": "#424242",
     "opacity": 0.75
   },
-  "actions": ["curve.line", "building.building.placeRailingFrom2PointsAndHeight"],
+  "actions": [],
   "interactions": ["building.building.placeRailing"]
 }

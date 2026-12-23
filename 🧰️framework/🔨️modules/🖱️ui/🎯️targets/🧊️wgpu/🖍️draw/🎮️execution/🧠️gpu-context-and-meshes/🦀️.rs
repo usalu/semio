@@ -21,6 +21,7 @@ pub struct GpuContext {
     /// 🫥️ The pooled offscreen targets of the group-alpha groups, one per nesting level (created at the first group of that level), and the groups open while their layers are being encoded, outermost first.
     pub(super) group_targets: Vec<Option<PreparedGroupTarget>>,
     pub(super) group_open: Vec<semio_ui_draw_contract::GroupAlpha>,
+    pub(super) scopes: ScopeCompositor,
     pub(super) accepted_offscreen: Option<(u64, u64)>,
     pub(super) atlas_upload: Option<PreparedAtlasUploadCursor>,
     /// 🧷️ The last prepared world draw whose mesh was not resident at submit, kept for ONE readable
@@ -67,6 +68,7 @@ impl GpuContext {
             composite_color: None,
             group_targets: Vec::new(),
             group_open: Vec::new(),
+            scopes: ScopeCompositor::default(),
             accepted_offscreen: None,
             atlas_upload: None,
             missing_world_mesh: None,
@@ -176,6 +178,7 @@ impl GpuContext {
         self.composite_color = None;
         self.group_targets.clear();
         self.group_open.clear();
+        self.scopes.release();
         self.accepted_offscreen = None;
         self.ensure_depth();
     }

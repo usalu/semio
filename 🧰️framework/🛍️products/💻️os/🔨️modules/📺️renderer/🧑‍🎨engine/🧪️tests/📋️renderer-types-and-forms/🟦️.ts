@@ -7,7 +7,7 @@ import { fireEvent, render } from "@semio-tech/ui-react/test";
 import { describe, expect, it, vi } from "vitest";
 import { actionSemanticsForKind } from "@semio-tech/framework";
 import { renderUiControl } from "../../🧱️elements/🗣️Interpreter/🎛️declarative-controls/🟦️.tsx";
-import { appBreadcrumb, appWindowLabel, UiDocumentStore, type UiInterpreterContext, UiPresenceOverlayContext, type UiPresenceOverlayEntry, resolveAppBreadcrumb, flattenPanelTabLeaves, interpretUiNode, dagOverlayLabelFill, dagOverlayLabelFillHex } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { appBreadcrumb, appWindowLabel, UiDocumentStore, type UiInterpreterContext, UiPresenceOverlayContext, type UiPresenceOverlayEntry, resolveAppBreadcrumb, flattenPanelTabLeaves, interpretUiNode } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import { CONTRACT_LEAF_LAYOUT, buildContractSnapshot, noopAction, renderContractTree } from "../🧰️engine-contract-helpers/🟦️.ts";
 import { loadKernelHostSlotsFixture, loadKernelExternalSlotsFixture } from "../../../../../../../🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🟦️.ts";
 
@@ -357,24 +357,6 @@ describe("declarative forms parity", () => {
     const emphasized = renderContractTree({ key: "text", component: { type: "text", value: "Emphasized", emphasize: true, dataAttributes: null } });
     expect(emphasized).toContain("text-foreground");
     expect(emphasized).toContain("font-semibold");
-  });
-
-  it("dag overlay label fills resolve to Canvas2D-safe hex for appearance", () => {
-    const chrome = { selectedIds: new Set<string>(["sel"]), highlightedIds: new Set<string>(["hi"]) };
-    expect(dagOverlayLabelFill("plain", false, null, chrome)).toBe("var(--color-muted-foreground)");
-    expect(dagOverlayLabelFill("sel", false, null, chrome)).toBe("var(--color-foreground)");
-    const muted = dagOverlayLabelFillHex("plain", false, null, chrome);
-    const selected = dagOverlayLabelFillHex("sel", false, null, chrome);
-    const highlighted = dagOverlayLabelFillHex("hi", false, null, chrome);
-    const hovered = dagOverlayLabelFillHex("plain", false, "plain", chrome);
-    const ghost = dagOverlayLabelFillHex("ghost", true, null, chrome);
-    const dimmed = dagOverlayLabelFillHex("plain", false, null, chrome, ["plain"]);
-    for (const hex of [muted, selected, highlighted, hovered, ghost, dimmed]) {
-      expect(hex).toMatch(/^#[0-9a-f]{6}$/iu);
-      expect(hex).not.toBe("#000000");
-    }
-    expect(selected).toBe(hovered);
-    expect(highlighted).toBe(ghost);
   });
 
   it("renders field description, required marker and inline error", () => {

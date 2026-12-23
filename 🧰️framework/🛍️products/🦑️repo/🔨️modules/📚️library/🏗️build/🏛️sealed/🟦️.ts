@@ -6,6 +6,7 @@ import{constants,chmodSync,closeSync,fstatSync,fsyncSync,lstatSync,mkdirSync,ope
 import{join,relative,resolve,sep}from"node:path";
 import policyData from"./🔣️.json"with{type:"json"};
 import{noteRestartProgressV1}from"../🧷️format-stamps/🔄️reexec/📈️progress/🟨️.mjs";
+import{snapshotOriginOfRootV1}from"../📸️snapshot/🧷️origin/🟨️.mjs";
 
 /** 🏛️ The sealed implementation store: the build tool runs from an immutable, content-addressed snapshot of its own sources, so a half-finished edit of the live tree never reaches a running or a new command. This file holds what every process needs before it can run anything: the closed policy, the mode switch, the store layout, the closed records and the cheap stat fingerprint that tells a fresh snapshot from a drifted one. It imports only Node built-ins and the first-party descriptor accessor (the front door loads it before any workspace dependency exists).
  * @see ./🔣️.json the policy, ./🧬️schema/🔣️.json its schema, ./📤️promotion/🟦️.ts how a drifted tree is promoted, ./📥️execution/🟦️.ts the seam of a command */
@@ -116,11 +117,15 @@ export interface SealedEntryV1{readonly entry:string;readonly source:string;read
 export const sealedEntryKeyV1=(entry:string):string=>sealedHashV1(entry).slice(0,16);
 /** 🗺️ Resolves the store of a workspace (outside every checkout copy: it lives in the repository cache root) and the layout of one entry in it. */
 export function sealedEntryOfV1(workspace:string,entry:string,policy:SealedPolicyV1=sealedPolicyV1,source:string=workspace):SealedEntryV1{
- const directory=join(resolve(workspace),...policy.cacheDirectory.split("/"),sealedEntryKeyV1(entry));
+ const directory=join(sealedStoreDirectoryV1(workspace,policy),sealedEntryKeyV1(entry));
  return Object.freeze({entry,source:resolve(source),store:sealedStoreDirectoryV1(workspace,policy),directory,pointer:join(directory,"current.json"),blocked:join(directory,"blocked.json"),checked:join(directory,"checked.json"),lock:join(directory,"lock.sqlite"),snapshot:(digest:string)=>join(directory,digest+".json"),receipt:(digest:string)=>join(directory,digest+".seal.json"),loader:(digest:string)=>join(directory,digest+".loader.js")});
 }
-/** 📁️ The directory that holds every entry of the store. */
-export const sealedStoreDirectoryV1=(workspace:string,policy:SealedPolicyV1=sealedPolicyV1):string=>join(resolve(workspace),...policy.cacheDirectory.split("/"));
+/** 📁️ The directory that holds every entry of the store of one source namespace. A declared snapshot root reaches the cache of the live checkout through a link, so its pointers and partition groups stand in their own folder: two source trees never replace each other's current snapshot.
+ * @see ./🧪️tests/🧭️source-namespace/🟦️.test.ts */
+export function sealedStoreDirectoryV1(workspace:string,policy:SealedPolicyV1=sealedPolicyV1):string{
+ const root=resolve(workspace),store=join(root,...policy.cacheDirectory.split("/"));
+ return snapshotOriginOfRootV1(root)===undefined?store:join(store,"source",sealedHashV1(root).slice(0,16));
+}
 
 /** 🪦️ Retires the entries of the store whose source file is gone and that no kernel table names any more (the door and the kernels the caller passes are `known`): the entry directory, with its snapshots, receipts and loaders, is removed, so a kernel that was deleted or renamed never lingers as a store entry that every status reads as behind. An entry whose file exists, a known entry, an entry with a live staged candidate and a directory without a readable pointer are never touched (a missing file is read through `lstat`, any error but absence keeps the entry). Answers the entries it retired.
  * @see ./🧪️tests/🗂️store/🟦️.ts */

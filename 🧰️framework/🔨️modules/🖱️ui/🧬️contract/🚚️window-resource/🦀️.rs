@@ -227,6 +227,10 @@ impl WindowResourcePageWitness {
     }
 }
 
+#[path = "🧊️content-store/🦀️.rs"]
+mod content_store;
+pub use content_store::{ContentEntry, ContentPicture, SceneContentStore};
+
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;

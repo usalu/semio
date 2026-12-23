@@ -1,6 +1,7 @@
 //! 🧊️ Face meshing: the face mesh assembly with its loop UV collection, seam and pole handling, the tessellation report measurement, vertex normals, winding fix and vertex welding. See [`super`].
 
 use super::*;
+use super::triangulation_and_refinement::centroid3;
 
 // #region 🧊FaceTessellate
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -35,8 +36,8 @@ pub(super) fn append_face_mesh(transfer: &mut MeshTransfer, report: &mut Tessell
         hole_ranges.push((start, positions.len()));
     }
     let mut tris = build_constrained_triangulation(&uvs, (0, outer_count), &hole_ranges)?;
-    if !surface.is_planar() {
-        refine_adaptive(surface, &mut positions, &mut uvs, &mut poles, &mut tris, deflection, DEFAULT_ANGULAR_TOL);
+    if !surface.is_planar() && !refine_adaptive(surface, &mut positions, &mut uvs, &mut poles, &mut tris, deflection, DEFAULT_ANGULAR_TOL) {
+        report.unconverged_faces += 1;
     }
     weld_and_compact(&mut positions, &mut uvs, &poles, &mut tris, POLE_WELD_TOL);
     let mut indices = flatten_tris(&tris);
@@ -104,6 +105,9 @@ pub(super) fn collect_loop_uv(body: &Body, loop_id: LoopId, surface: &Surface, e
             let (raw_uv, is_pole) = coedge_point_uv(body, surface, coedge, edge, t, p);
             let unwrap_ref = if prev_is_pole { None } else { prev };
             let uv = unwrap_uv(surface, raw_uv, unwrap_ref, is_pole);
+            if positions.last().zip(uvs.last()).is_some_and(|(last, last_uv)| last.distance(p) <= ENDPOINT_TOL && (last_uv.0 - uv.0).abs() <= ENDPOINT_TOL && (last_uv.1 - uv.1).abs() <= ENDPOINT_TOL) {
+                continue;
+            }
             prev = Some(uv);
             prev_is_pole = is_pole;
             positions.push(p);
@@ -219,19 +223,9 @@ fn measure_report(surface: &Surface, positions: &[Pnt3], uvs: &[(f64, f64)], ind
         let idx = [tri[0] as usize, tri[1] as usize, tri[2] as usize];
         let pts3 = [positions[idx[0]], positions[idx[1]], positions[idx[2]]];
         let uv3 = [uvs[idx[0]], uvs[idx[1]], uvs[idx[2]]];
-        for e in 0..3 {
-            let (p0, uv0) = (pts3[e], uv3[e]);
-            let (p1, uv1) = (pts3[(e + 1) % 3], uv3[(e + 1) % 3]);
-            let mid_uv = (0.5 * (uv0.0 + uv1.0), 0.5 * (uv0.1 + uv1.1));
-            let dev = surface.eval(mid_uv.0, mid_uv.1).distance(p0.lerp(p1, 0.5));
-            max_chordal = max_chordal.max(dev);
-        }
-        let normals: Vec<Vec3> = uv3.iter().filter_map(|&uv| surface.normal(uv.0, uv.1)).collect();
-        for i in 0..normals.len() {
-            for j in (i + 1)..normals.len() {
-                max_angular = max_angular.max(normals[i].angle_to(normals[j]));
-            }
-        }
+        let (chordal, angular) = triangle_deviation(surface, pts3, uv3);
+        max_chordal = max_chordal.max(chordal);
+        max_angular = max_angular.max(angular);
     }
     (max_chordal, max_angular)
 }

@@ -36,6 +36,7 @@ import { TRUSTED_BOOTSTRAP_LINKED_PACKAGES, trustedBootstrapSelectPackages } fro
 import { checkInProcessHeadV1, commitCheckInProcessEdit, createCheckInProcessGenesis } from "../🪪️check-in-process/🟦️.ts";
 import { liveDirectoryEventPageUser } from "../📣️directory-live-support/🟦️.ts";
 import { proveGisMapProposalApprovalFixture } from "../🌍️gis-map-fixtures/🟦️.ts";
+import { proveGatewayHistoryOverHub } from "../🕰️gateway-history-process/🟦️.ts";
 import { cancelGisMapProcessMcpOwner, finishGisMapProcessDocumentSocket, finishGisMapProcessMcpClient, type GisMapCheckpointProjectionV1, type GisMapDocumentOpenFixtureV1, type GisMapProcessDocumentSocketV1, gisMapProcessHttp, type GisMapProcessMcpClientV1, openGisMapProcessDocumentSocket, readGisMapProcessCheckpoint, startGisMapProcessMcpClient, waitForGisMapProcessInference } from "../🎮️gis-map-process-support/🟦️.ts";
 import { type CheckInProcessFixtureV1, liveDirectoryCommandRequestId, postLiveDirectoryCommand, waitForDocumentSocketFrame, waitForUiReadiness } from "../../🚀️local-bootstrap/🧰️mcp-process-support/🟦️.ts";
 import { startLocalBrowserRelay } from "../../🚀️local-relay/🛰️servers/🟦️.ts";
@@ -745,6 +746,7 @@ async function proveGisMapProposalProcess(host:LocalHubHostV1,phaseControl:Compi
     const terminalA = await gisMapProcessHttp(run, authorA.capability, "GET", `${inferenceRoot}/${jobId}/events?after=0`);
     const kinds = terminalA.value?.events?.map((event: any) => event?.kind);
     if (terminalA.status !== 200 || terminalA.value?.proposalState !== "approved" || !Array.isArray(kinds) || !kinds.includes("approved")) throw new Error("GIS Map approval ledger did not expose its exact owner-private terminal event");
+    await proveGatewayHistoryOverHub({ a: mcpA, b: mcpB }, fixture.documentId, mutationId, jobId);
 
     const undoRoot = `/spaces/${encodeURIComponent(spaceId)}/documents/${encodeURIComponent(fixture.documentId)}/inference/gis-map/approval-undos`;
     const undoBody = {

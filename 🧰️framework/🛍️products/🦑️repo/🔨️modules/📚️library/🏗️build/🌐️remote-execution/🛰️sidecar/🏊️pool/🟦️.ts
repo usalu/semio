@@ -6,14 +6,18 @@ import{acquireOwnerPoolGuardV1}from"../../../🕸️graph/📥️inference/📦�
 import{createOwnerPoolStatusV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/📊️status/🟦️.ts";
 import{OWNER_POOL_POLICY_V1 as P,ownerPoolIdleCoresV1,ownerPoolSizingV1,type OwnerPoolHostV1,type OwnerPoolTargetV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🟦️.ts";
 import{hostAskClaimV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🙋️asks/🟦️.ts";
-import{retainsHostReservationV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+import{hostInstallTopV1,orderHostWaitersV1,retainsHostReservationV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import{readRemoteExecutionHostViewV1,remoteExecutionOriginV1,type RemoteExecutionHostViewV1}from"../../🌡️load/🟦️.ts";
+import{BUILD_HOST_CAPACITY_POLICY_V1}from"../../../🌡️host-capacity/🎛️control/🟦️.ts";
 import{releaseBuildRunningV1}from"../⏸️release-yield/🟦️.ts";
 import type{RemoteExecutionSidecarContextV1}from"../🧰️shared/🟦️.ts";
 
-/** 🏠️ Maps the host ledger into core and memory claims for pool sizing. Active retained grants contribute their full unspent commitment. Forecasts use the authored farm share, and work funded inside a retained parent contributes no separate memory claim. */
+/** 🏠️ Maps the host ledger into core and memory claims for pool sizing. Active retained grants contribute their full unspent commitment. Forecasts use the authored farm share, and work funded inside a retained parent contributes no separate memory claim. Waiting requests are listed one by one in the gate's service order (install requests are top, batch requests age into interactive). */
 export function ownerPoolHostOfV1(view:RemoteExecutionHostViewV1,nowMs:number=Date.now()):OwnerPoolHostV1{
- const claim=hostAskClaimV1(view.asks??[]),host=view.host,active=view.grants.filter(grant=>grant.lentSinceMs===undefined),own=view.waiters.filter(waiter=>waiter.request.label!=="graph-farm"&&waiter.request.priority!=="lent");
+ const claim=hostAskClaimV1(view.asks??[]),host=view.host,active=view.grants.filter(grant=>grant.lentSinceMs===undefined);
+ const aged=(waiter:RemoteExecutionHostViewV1["waiters"][number])=>nowMs-waiter.arrivedAtMs>=BUILD_HOST_CAPACITY_POLICY_V1.wait.agingMilliseconds;
+ const queue=orderHostWaitersV1(hostInstallTopV1(view.waiters).map(waiter=>waiter.request.priority==="batch"&&aged(waiter)?{...waiter,request:{...waiter.request,priority:"interactive" as const}}:waiter),view.grants,aged);
+ const waiting=queue.map(({request,arrivedAtMs})=>({megabytes:Math.ceil(request.minimumMegabytes??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes),waitedMilliseconds:request.label==="graph-farm"||request.priority==="lent"?0:Math.max(0,nowMs-arrivedAtMs),...request.priority==="top"?{top:true}:{}}));
  const retained=new Set(active.filter(retainsHostReservationV1).map(grant=>grant.id));
  let forecastMegabytes=0,retainedMegabytes=0;
  for(const grant of active){
@@ -22,7 +26,7 @@ export function ownerPoolHostOfV1(view:RemoteExecutionHostViewV1,nowMs:number=Da
   if(retained.has(grant.id))retainedMegabytes+=unspent;
   else forecastMegabytes+=unspent*(grant.label==="graph-farm"?P.farmUnrealizedShareBasisPoints/10000:1);
  }
- return{cores:Math.max(1,host.cores),totalMegabytes:host.totalMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure as OwnerPoolHostV1["pressure"],load:host.load,swapOutMegabytesPerSecond:host.swapOutMegabytesPerSecond,foreground:{cpu:active.reduce((sum,grant)=>sum+grant.cpu,0),unrealizedMegabytes:Math.floor(forecastMegabytes),...retainedMegabytes>0?{retainedUnrealizedMegabytes:retainedMegabytes}:{},waiters:view.waiters.length,waitingMegabytes:Math.ceil(view.waiters.reduce((sum,waiter)=>sum+(waiter.request.minimumMegabytes??waiter.request.fixedMegabytes+waiter.request.minimumJobs*waiter.request.perJobMegabytes),0)),oldestWaitMilliseconds:own.length===0?0:Math.max(0,nowMs-Math.min(...own.map(waiter=>waiter.arrivedAtMs))),...(claim===undefined?{}:{ask:claim})}};
+ return{cores:Math.max(1,host.cores),totalMegabytes:host.totalMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure as OwnerPoolHostV1["pressure"],load:host.load,swapOutMegabytesPerSecond:host.swapOutMegabytesPerSecond,foreground:{cpu:active.reduce((sum,grant)=>sum+grant.cpu,0),unrealizedMegabytes:Math.floor(forecastMegabytes),...retainedMegabytes>0?{retainedUnrealizedMegabytes:retainedMegabytes}:{},waiting,...(claim===undefined?{}:{ask:claim})}};
 }
 
 /** ⏸️ The target of the owner pool: no child while a release build runs on the machine (the warm-up yields, `reason: "yielding"`), else the sized target. */

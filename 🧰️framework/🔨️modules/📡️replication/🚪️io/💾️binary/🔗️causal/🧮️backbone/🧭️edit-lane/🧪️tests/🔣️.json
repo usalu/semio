@@ -1,0 +1,9 @@
+[
+  { "bytes": 1, "lane": "batch", "parts": 1 },
+  { "bytes": 262144, "lane": "batch", "parts": 1 },
+  { "bytes": 262145, "lane": "atomic", "parts": 5 },
+  { "bytes": 327680, "lane": "atomic", "parts": 5 },
+  { "bytes": 327681, "lane": "atomic", "parts": 6 },
+  { "bytes": 8388608, "lane": "atomic", "parts": 128 },
+  { "bytes": 8388609, "lane": "refused", "parts": 0 }
+]

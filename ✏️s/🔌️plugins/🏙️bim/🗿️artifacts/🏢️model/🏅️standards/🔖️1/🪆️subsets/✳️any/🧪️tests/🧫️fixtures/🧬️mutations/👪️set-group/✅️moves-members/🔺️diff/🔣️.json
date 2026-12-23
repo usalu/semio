@@ -1,0 +1,16 @@
+{
+  "groups": {
+    "g-first": {
+      "entry": "Deleted"
+    },
+    "g-walls": {
+      "entry": "Patched",
+      "value": {
+        "members": [
+          "w-first",
+          "w-south"
+        ]
+      }
+    }
+  }
+}

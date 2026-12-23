@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.os.artifact-access.v1",
+  "const": {
+    "topic": "os.artifact.request",
+    "capabilities": { "list": "registry-query", "kinds": "registry-query", "describe": "artifact-read", "read": "artifact-read", "unwatch": "artifact-read", "write": "artifact-write", "cancel": "artifact-write" },
+    "maximumRequestBytes": 4194304,
+    "maximumWrites": 4096
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "reference": { "type": "object", "required": ["$schema", "spaceId", "artifactId", "kind", "pin"], "additionalProperties": false, "properties": { "$schema": { "const": "artifact" }, "spaceId": { "$ref": "#/$defs/id" }, "artifactId": { "$ref": "#/$defs/id" }, "kind": { "$ref": "#/$defs/id" }, "pin": { "oneOf": [{ "const": "live" }, { "type": "object", "required": ["checkpoint"], "additionalProperties": false, "properties": { "checkpoint": { "$ref": "#/$defs/id" } } }] } } },
+    "write": { "type": "object", "required": ["op", "mutationId", "inputs"], "additionalProperties": true, "properties": { "op": { "enum": ["create", "update"] }, "mutationId": { "$ref": "#/$defs/id" }, "kind": { "$ref": "#/$defs/id" }, "name": { "type": "string" }, "artifactId": { "$ref": "#/$defs/id" }, "mutation": { "$ref": "#/$defs/id" }, "inputs": { "type": "object" } }, "if": { "properties": { "op": { "const": "create" } } }, "then": { "required": ["kind"] }, "else": { "required": ["artifactId"] } },
+    "request": {
+      "type": "object",
+      "required": ["requestId", "responseAction", "op"],
+      "properties": { "requestId": { "$ref": "#/$defs/id" }, "responseAction": { "$ref": "#/$defs/id" }, "op": { "enum": ["list", "kinds", "describe", "read", "unwatch", "write", "cancel"] } },
+      "oneOf": [
+        { "properties": { "requestId": true, "responseAction": true, "op": { "const": "kinds" } }, "additionalProperties": false },
+        { "properties": { "requestId": true, "responseAction": true, "op": { "const": "list" }, "spaceId": { "$ref": "#/$defs/id" } }, "additionalProperties": false },
+        { "properties": { "requestId": true, "responseAction": true, "op": { "const": "describe" }, "artifact": { "$ref": "#/$defs/reference" }, "kind": { "$ref": "#/$defs/id" } }, "oneOf": [{ "required": ["artifact"] }, { "required": ["kind"] }], "additionalProperties": false },
+        { "properties": { "requestId": true, "responseAction": true, "op": { "const": "read" }, "artifact": { "$ref": "#/$defs/reference" }, "watch": { "type": "boolean" } }, "required": ["artifact"], "additionalProperties": false },
+        { "properties": { "requestId": true, "responseAction": true, "op": { "const": "unwatch" }, "watchId": { "$ref": "#/$defs/id" } }, "required": ["watchId"], "additionalProperties": false },
+        { "properties": { "requestId": true, "responseAction": true, "op": { "const": "write" }, "writes": { "type": "array", "minItems": 1, "maxItems": 4096, "items": { "$ref": "#/$defs/write" } }, "progress": { "type": "boolean" } }, "required": ["writes"], "additionalProperties": false },
+        { "properties": { "requestId": true, "responseAction": true, "op": { "const": "cancel" }, "cancelId": { "$ref": "#/$defs/id" } }, "required": ["cancelId"], "additionalProperties": false }
+      ]
+    }
+  }
+}

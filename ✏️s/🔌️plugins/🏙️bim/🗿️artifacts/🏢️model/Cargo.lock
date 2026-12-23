@@ -2038,9 +2038,18 @@ name = "semio-framework-pixels"
 version = "0.1.0"
 dependencies = [
  "semio-framework-2d",
+ "semio-framework-pixels-adjust",
  "semio-framework-pixels-codecs",
  "semio-framework-value",
  "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-adjust"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-tiles",
+ "semio-framework-value",
 ]
 
 [[package]]
@@ -2101,6 +2110,14 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value",
  "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-tiles"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-hash",
 ]
 
 [[package]]
@@ -5694,6 +5711,7 @@ dependencies = [
  "semio-framework-io-sqlite-snapshot",
  "semio-framework-job",
  "semio-framework-job-native-decode",
+ "semio-framework-job-receiving",
  "semio-framework-kernel",
  "semio-framework-kernel-identity",
  "semio-framework-pack",
@@ -8752,6 +8770,7 @@ dependencies = [
  "semio-s-artifact-bim-model-bim",
  "semio-s-artifact-bim-model-building-elements",
  "semio-s-artifact-bim-model-cascade-restore",
+ "semio-s-artifact-bim-model-commands",
  "semio-s-artifact-bim-model-components",
  "semio-s-artifact-bim-model-coordinate-tests",
  "semio-s-artifact-bim-model-coordination",
@@ -8884,6 +8903,7 @@ dependencies = [
  "semio-s-artifact-bim-model-mut-any-19",
  "semio-s-artifact-bim-model-mut-any-190",
  "semio-s-artifact-bim-model-mut-any-191",
+ "semio-s-artifact-bim-model-mut-any-192",
  "semio-s-artifact-bim-model-mut-any-2",
  "semio-s-artifact-bim-model-mut-any-20",
  "semio-s-artifact-bim-model-mut-any-21",
@@ -9099,6 +9119,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-bim-model-authored",
+ "semio-s-artifact-bim-model-commands",
  "semio-s-artifact-bim-model-components",
  "semio-s-artifact-bim-model-coordination",
  "semio-s-artifact-bim-model-dispatch-context",
@@ -9253,6 +9274,115 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-bim-model-commands"
+version = "0.1.0"
+dependencies = [
+ "gltf",
+ "quick-xml",
+ "semio-framework",
+ "semio-framework-2d",
+ "semio-framework-2d-compute",
+ "semio-framework-action-bus",
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-async-macros",
+ "semio-framework-composition-admission",
+ "semio-framework-deflate",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-expression",
+ "semio-framework-geometry",
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-registry",
+ "semio-framework-schema-state",
+ "semio-framework-test-fixtures",
+ "semio-framework-test-original-snapshot-owners",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-bim-model-authored",
+ "semio-s-artifact-bim-model-coordination",
+ "semio-s-artifact-bim-model-diff",
+ "semio-s-artifact-bim-model-dispatch-context",
+ "semio-s-artifact-bim-model-entities",
+ "semio-s-artifact-bim-model-formula",
+ "semio-s-artifact-bim-model-inferences",
+ "semio-s-artifact-bim-model-interaction",
+ "semio-s-artifact-bim-model-kit",
+ "semio-s-artifact-bim-model-modify",
+ "semio-s-artifact-bim-model-move-storey",
+ "semio-s-artifact-bim-model-mut-any-107",
+ "semio-s-artifact-bim-model-mut-any-144",
+ "semio-s-artifact-bim-model-mut-any-146",
+ "semio-s-artifact-bim-model-mut-any-152",
+ "semio-s-artifact-bim-model-mut-any-154",
+ "semio-s-artifact-bim-model-mut-any-156",
+ "semio-s-artifact-bim-model-mut-any-158",
+ "semio-s-artifact-bim-model-mut-any-159",
+ "semio-s-artifact-bim-model-mut-any-161",
+ "semio-s-artifact-bim-model-mut-any-163",
+ "semio-s-artifact-bim-model-mut-any-164",
+ "semio-s-artifact-bim-model-mut-any-167",
+ "semio-s-artifact-bim-model-mut-any-168",
+ "semio-s-artifact-bim-model-mut-any-169",
+ "semio-s-artifact-bim-model-mut-any-171",
+ "semio-s-artifact-bim-model-mut-any-177",
+ "semio-s-artifact-bim-model-mut-any-179",
+ "semio-s-artifact-bim-model-mut-any-180",
+ "semio-s-artifact-bim-model-mut-any-181",
+ "semio-s-artifact-bim-model-mut-any-182",
+ "semio-s-artifact-bim-model-mut-any-183",
+ "semio-s-artifact-bim-model-mut-any-184",
+ "semio-s-artifact-bim-model-mut-any-185",
+ "semio-s-artifact-bim-model-mut-any-189",
+ "semio-s-artifact-bim-model-mut-any-190",
+ "semio-s-artifact-bim-model-mut-any-2",
+ "semio-s-artifact-bim-model-mut-any-26",
+ "semio-s-artifact-bim-model-mut-any-37",
+ "semio-s-artifact-bim-model-mut-any-40",
+ "semio-s-artifact-bim-model-mut-any-41",
+ "semio-s-artifact-bim-model-mut-any-5",
+ "semio-s-artifact-bim-model-mut-any-54",
+ "semio-s-artifact-bim-model-mut-any-56",
+ "semio-s-artifact-bim-model-mut-any-63",
+ "semio-s-artifact-bim-model-mut-any-66",
+ "semio-s-artifact-bim-model-mut-any-7",
+ "semio-s-artifact-bim-model-mut-any-79",
+ "semio-s-artifact-bim-model-mut-any-81",
+ "semio-s-artifact-bim-model-mut-any-84",
+ "semio-s-artifact-bim-model-mut-any-87",
+ "semio-s-artifact-bim-model-mut-any-88",
+ "semio-s-artifact-bim-model-mut-any-91",
+ "semio-s-artifact-bim-model-plan-linework",
+ "semio-s-artifact-bim-model-quantities",
+ "semio-s-artifact-bim-model-ramp-runs",
+ "semio-s-artifact-bim-model-schema",
+ "semio-s-artifact-bim-model-sheets",
+ "semio-s-artifact-bim-model-snapshot",
+ "semio-s-artifact-bim-model-storey-levels",
+ "semio-s-artifact-bim-model-tests",
+ "semio-s-artifact-bim-model-tests-2",
+ "semio-s-artifact-bim-model-wall-layout",
+ "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-gltf-model",
+ "semio-s-artifact-stdio-json",
+ "semio-s-artifact-stdio-svg",
+ "semio-s-artifact-stdio-xml",
+ "semio-ui-contract",
+ "semio-ui-locale",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-s-artifact-bim-model-components"
 version = "0.1.0"
 dependencies = [
@@ -9356,6 +9486,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-bim-model-authored",
  "semio-s-artifact-bim-model-bim",
+ "semio-s-artifact-bim-model-commands",
  "semio-s-artifact-bim-model-coordination",
  "semio-s-artifact-bim-model-diff",
  "semio-s-artifact-bim-model-dispatch-context",
@@ -9457,7 +9588,10 @@ dependencies = [
  "semio-s-artifact-bim-model-mut-any-175",
  "semio-s-artifact-bim-model-mut-any-186",
  "semio-s-artifact-bim-model-mut-any-190",
+ "semio-s-artifact-bim-model-mut-any-30",
  "semio-s-artifact-bim-model-mut-any-37",
+ "semio-s-artifact-bim-model-mut-any-4",
+ "semio-s-artifact-bim-model-mut-any-86",
  "semio-s-artifact-bim-model-mut-any-94",
  "semio-s-artifact-bim-model-plan-linework",
  "semio-s-artifact-bim-model-quantities",
@@ -9964,6 +10098,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-bim-model-authored",
  "semio-s-artifact-bim-model-bim",
+ "semio-s-artifact-bim-model-commands",
  "semio-s-artifact-bim-model-coordination",
  "semio-s-artifact-bim-model-diff",
  "semio-s-artifact-bim-model-dispatch-context",
@@ -9992,7 +10127,7 @@ dependencies = [
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-gltf-model",
  "semio-s-artifact-stdio-json",
- "semio-s-artifact-stdio-pdf",
+ "semio-s-artifact-stdio-pdf-mut-family-11",
  "semio-s-artifact-stdio-svg",
  "semio-s-artifact-stdio-xml",
  "semio-ui-contract",
@@ -10247,6 +10382,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-bim-model-commands",
  "semio-s-artifact-bim-model-coordination",
  "semio-s-artifact-bim-model-diff",
  "semio-s-artifact-bim-model-dispatch-context",
@@ -10315,6 +10451,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-bim-model-authored",
  "semio-s-artifact-bim-model-bim",
+ "semio-s-artifact-bim-model-commands",
  "semio-s-artifact-bim-model-components",
  "semio-s-artifact-bim-model-coordination",
  "semio-s-artifact-bim-model-curtain-walls",
@@ -10388,6 +10525,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-bim-model-authored",
  "semio-s-artifact-bim-model-bim",
+ "semio-s-artifact-bim-model-commands",
  "semio-s-artifact-bim-model-components",
  "semio-s-artifact-bim-model-coordination",
  "semio-s-artifact-bim-model-curtain-walls",
@@ -16390,6 +16528,7 @@ dependencies = [
  "semio-s-artifact-bim-model-mut-any-189",
  "semio-s-artifact-bim-model-mut-any-19",
  "semio-s-artifact-bim-model-mut-any-191",
+ "semio-s-artifact-bim-model-mut-any-192",
  "semio-s-artifact-bim-model-mut-any-2",
  "semio-s-artifact-bim-model-mut-any-20",
  "semio-s-artifact-bim-model-mut-any-21",
@@ -16536,6 +16675,57 @@ dependencies = [
  "semio-s-artifact-bim-model-diff",
  "semio-s-artifact-bim-model-snapshot",
  "semio-s-artifact-bim-model-tests-2",
+ "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-gltf-model",
+ "semio-s-artifact-stdio-json",
+ "semio-s-artifact-stdio-svg",
+ "semio-s-artifact-stdio-xml",
+ "semio-ui-contract",
+ "semio-ui-locale",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-bim-model-mut-any-192"
+version = "0.1.0"
+dependencies = [
+ "gltf",
+ "quick-xml",
+ "semio-framework",
+ "semio-framework-2d",
+ "semio-framework-2d-compute",
+ "semio-framework-action-bus",
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-async-macros",
+ "semio-framework-composition-admission",
+ "semio-framework-deflate",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-expression",
+ "semio-framework-geometry",
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-registry",
+ "semio-framework-schema-state",
+ "semio-framework-test-fixtures",
+ "semio-framework-test-original-snapshot-owners",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-bim-model-authored",
+ "semio-s-artifact-bim-model-diff",
+ "semio-s-artifact-bim-model-ramp-runs",
+ "semio-s-artifact-bim-model-snapshot",
+ "semio-s-artifact-bim-model-storey-levels",
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-gltf-model",
  "semio-s-artifact-stdio-json",
@@ -21259,7 +21449,10 @@ dependencies = [
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-gltf-model",
  "semio-s-artifact-stdio-json",
- "semio-s-artifact-stdio-pdf",
+ "semio-s-artifact-stdio-pdf-inferences",
+ "semio-s-artifact-stdio-pdf-mut-family-11",
+ "semio-s-artifact-stdio-pdf-schema-4",
+ "semio-s-artifact-stdio-pdf-snapshot-2",
  "semio-s-artifact-stdio-svg",
  "semio-s-artifact-stdio-xml",
  "semio-ui-contract",
@@ -21777,7 +21970,7 @@ dependencies = [
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-gltf-model",
  "semio-s-artifact-stdio-json",
- "semio-s-artifact-stdio-pdf",
+ "semio-s-artifact-stdio-pdf-mut-family-11",
  "semio-s-artifact-stdio-svg",
  "semio-s-artifact-stdio-xml",
  "semio-ui-contract",
@@ -21963,6 +22156,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-bim-model-authored",
  "semio-s-artifact-bim-model-bim",
+ "semio-s-artifact-bim-model-commands",
  "semio-s-artifact-bim-model-components",
  "semio-s-artifact-bim-model-coordination",
  "semio-s-artifact-bim-model-diff",
@@ -24233,89 +24427,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-pdf"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-diff-surfaces",
- "semio-s-artifact-stdio-pdf-fonts",
- "semio-s-artifact-stdio-pdf-glyph-list",
- "semio-s-artifact-stdio-pdf-graph-projection",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-lift",
- "semio-s-artifact-stdio-pdf-lower",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-model-profiles",
- "semio-s-artifact-stdio-pdf-mut-base",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-base-3",
- "semio-s-artifact-stdio-pdf-mut-base-4",
- "semio-s-artifact-stdio-pdf-mut-base-6",
- "semio-s-artifact-stdio-pdf-mut-base-7",
- "semio-s-artifact-stdio-pdf-mut-base-8",
- "semio-s-artifact-stdio-pdf-mut-base-9",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-mut-family-10",
- "semio-s-artifact-stdio-pdf-mut-family-11",
- "semio-s-artifact-stdio-pdf-mut-family-12",
- "semio-s-artifact-stdio-pdf-mut-family-13",
- "semio-s-artifact-stdio-pdf-mut-family-14",
- "semio-s-artifact-stdio-pdf-mut-family-15",
- "semio-s-artifact-stdio-pdf-mut-family-2",
- "semio-s-artifact-stdio-pdf-mut-family-3",
- "semio-s-artifact-stdio-pdf-mut-family-4",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-mut-family-6",
- "semio-s-artifact-stdio-pdf-mut-family-7",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-mut-family-9",
- "semio-s-artifact-stdio-pdf-mut-vt",
- "semio-s-artifact-stdio-pdf-mut-x",
- "semio-s-artifact-stdio-pdf-mut-x-2",
- "semio-s-artifact-stdio-pdf-mutations",
- "semio-s-artifact-stdio-pdf-mutations-2",
- "semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests",
- "semio-s-artifact-stdio-pdf-schema",
- "semio-s-artifact-stdio-pdf-schema-2",
- "semio-s-artifact-stdio-pdf-schema-3",
- "semio-s-artifact-stdio-pdf-schema-4",
- "semio-s-artifact-stdio-pdf-schema-5",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-snapshot-surfaces",
- "semio-s-artifact-stdio-pdf-tables",
- "semio-s-artifact-stdio-pdf-tests",
- "semio-s-artifact-stdio-pdf-tests-2",
- "semio-s-artifact-stdio-pdf-viewer",
- "semio-s-artifact-stdio-pdf-viewer-view-modes",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
 name = "semio-s-artifact-stdio-pdf-base14-mono"
 version = "0.1.0"
 
@@ -24416,10 +24527,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-pdf-diff-surfaces"
-version = "0.1.0"
-
-[[package]]
 name = "semio-s-artifact-stdio-pdf-editor-document"
 version = "0.1.0"
 dependencies = [
@@ -24439,10 +24546,6 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-snapshot-2",
  "semio-ui-locale",
 ]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-editor-kit"
-version = "0.1.0"
 
 [[package]]
 name = "semio-s-artifact-stdio-pdf-filters"
@@ -24832,10 +24935,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-pdf-model-profiles"
-version = "0.1.0"
-
-[[package]]
 name = "semio-s-artifact-stdio-pdf-mut-base"
 version = "0.1.0"
 dependencies = [
@@ -25045,77 +25144,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-pdf-mut-base-8"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-base-3",
- "semio-s-artifact-stdio-pdf-mut-base-4",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-testkit",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-base-9"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-base-3",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-testkit",
- "semio-s-artifact-stdio-pdf-tests-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
 name = "semio-s-artifact-stdio-pdf-mut-family"
 version = "0.1.0"
 dependencies = [
@@ -25231,173 +25259,6 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-mut-family-9",
  "semio-s-artifact-stdio-pdf-mut-vt",
  "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-12"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-mut-family-11",
- "semio-s-artifact-stdio-pdf-mut-family-2",
- "semio-s-artifact-stdio-pdf-mut-family-3",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-mut-x",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-testkit",
- "semio-s-artifact-stdio-pdf-tests-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-13"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-family-3",
- "semio-s-artifact-stdio-pdf-mut-family-4",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-mut-family-9",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-testkit",
- "semio-s-artifact-stdio-pdf-tests-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-14"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-mut-family-10",
- "semio-s-artifact-stdio-pdf-mut-family-4",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-mut-family-9",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-testkit",
- "semio-s-artifact-stdio-pdf-tests-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-15"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-mut-base",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-mut-family-10",
- "semio-s-artifact-stdio-pdf-mut-family-11",
- "semio-s-artifact-stdio-pdf-mut-family-4",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-mut-family-9",
- "semio-s-artifact-stdio-pdf-mut-x",
- "semio-s-artifact-stdio-pdf-schema-2",
- "semio-s-artifact-stdio-pdf-schema-4",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-tests",
- "semio-s-artifact-stdio-pdf-tests-2",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -25767,37 +25628,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-pdf-mut-x-2"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-mut-family-3",
- "semio-s-artifact-stdio-pdf-mut-x",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
 name = "semio-s-artifact-stdio-pdf-mutations"
 version = "0.1.0"
 dependencies = [
@@ -25865,19 +25695,6 @@ dependencies = [
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-native-save"
-version = "0.1.0"
-dependencies = [
- "semio-framework-hash",
- "semio-framework-job-publication",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-pdf-save-cause",
- "semio-s-artifact-stdio-pdf-schema-4",
 ]
 
 [[package]]
@@ -25988,66 +25805,6 @@ dependencies = [
 [[package]]
 name = "semio-s-artifact-stdio-pdf-paint-codecs"
 version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-io-base64",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-pixels",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-editor-kit",
- "semio-s-artifact-stdio-pdf-graph-projection",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-mut-base",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-base-3",
- "semio-s-artifact-stdio-pdf-mut-base-4",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-mut-family-11",
- "semio-s-artifact-stdio-pdf-mut-family-12",
- "semio-s-artifact-stdio-pdf-mut-family-13",
- "semio-s-artifact-stdio-pdf-mut-family-14",
- "semio-s-artifact-stdio-pdf-mut-family-15",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-presence-lane",
- "semio-s-artifact-stdio-pdf-schema-2",
- "semio-s-artifact-stdio-pdf-schema-3",
- "semio-s-artifact-stdio-pdf-schema-4",
- "semio-s-artifact-stdio-pdf-schema-5",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-testkit",
- "semio-s-artifact-stdio-pdf-tests",
- "semio-s-artifact-stdio-pdf-tests-2",
- "semio-s-artifact-stdio-pdf-view-lane",
- "semio-s-artifact-stdio-pdf-viewer-view-modes",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
 
 [[package]]
 name = "semio-s-artifact-stdio-pdf-presence-lane"
@@ -26236,59 +25993,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-pdf-schema-5"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-editor-document",
- "semio-s-artifact-stdio-pdf-editor-kit",
- "semio-s-artifact-stdio-pdf-graph-projection",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-mut-base",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-family-10",
- "semio-s-artifact-stdio-pdf-mut-family-11",
- "semio-s-artifact-stdio-pdf-mut-family-12",
- "semio-s-artifact-stdio-pdf-mut-family-14",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-native-save",
- "semio-s-artifact-stdio-pdf-page-editor-authoring",
- "semio-s-artifact-stdio-pdf-presence-lane",
- "semio-s-artifact-stdio-pdf-schema-3",
- "semio-s-artifact-stdio-pdf-schema-4",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-tests",
- "semio-s-artifact-stdio-pdf-tests-2",
- "semio-s-artifact-stdio-pdf-view-lane",
- "semio-s-artifact-stdio-pdf14-canvas",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
 name = "semio-s-artifact-stdio-pdf-snapshot"
 version = "0.1.0"
 dependencies = [
@@ -26354,10 +26058,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-pdf-snapshot-surfaces"
-version = "0.1.0"
-
-[[package]]
 name = "semio-s-artifact-stdio-pdf-tables"
 version = "0.1.0"
 dependencies = [
@@ -26381,54 +26081,6 @@ dependencies = [
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-deflate",
  "semio-s-artifact-stdio-pdf-model",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-testkit"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-test-fixtures",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-fonts",
- "semio-s-artifact-stdio-pdf-graph-projection",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-lift",
- "semio-s-artifact-stdio-pdf-lower",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-base-3",
- "semio-s-artifact-stdio-pdf-mut-base-4",
- "semio-s-artifact-stdio-pdf-mut-family-10",
- "semio-s-artifact-stdio-pdf-mut-family-11",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-mut-family-9",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-tests-2",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -26516,81 +26168,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-pdf-view-lane"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-machine",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-snapshot-projection",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-mutation-report",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-pdf-page-editor",
- "semio-s-artifact-stdio-pdf-presence-lane",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-viewer"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-graph-projection",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests",
- "semio-s-artifact-stdio-pdf-schema-4",
- "semio-s-artifact-stdio-pdf-schema-5",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-tests-2",
- "semio-s-artifact-stdio-pdf-viewer-view-modes",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
 name = "semio-s-artifact-stdio-pdf-viewer-view-modes"
 version = "0.1.0"
 dependencies = [
@@ -26609,27 +26186,6 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-lexer",
  "semio-s-artifact-stdio-pdf-model",
  "semio-s-artifact-stdio-pdf-snapshot-2",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf14-canvas"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-pdf-graph-projection",
- "semio-s-artifact-stdio-pdf-mut-base",
- "semio-s-artifact-stdio-pdf-mut-family-11",
- "semio-s-artifact-stdio-pdf-page-editor",
- "semio-s-artifact-stdio-pdf-presence-lane",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-view-lane",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
 ]
 
 [[package]]
@@ -27842,6 +27398,7 @@ name = "semio-ui-scene-plane"
 version = "0.1.0"
 dependencies = [
  "semio-framework-replication",
+ "semio-framework-value",
  "semio-ui-scene-doc",
  "semio-ui-scene-pack",
  "serde",

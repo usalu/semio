@@ -187,6 +187,7 @@ pub fn semio_wgpu_set_hub_env(hub_url: String, user: String, data_dir: String) {
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen(js_name = semioWgpuHostWindowBlur)]
 pub fn semio_wgpu_host_window_blur() {
+    semio_renderer_wgpu_scene_state::canvas_text_focus(false);
     shell::note_host_window_blur();
 }
 

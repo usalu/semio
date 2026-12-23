@@ -2,7 +2,11 @@
   "mutation": "createTextNote",
   "id": "w-south",
   "text_note": {
-    "storey": "st-ground",
+    "on": {
+      "Storey": {
+        "storey": "st-ground"
+      }
+    },
     "position": {
       "x": 2,
       "y": 2

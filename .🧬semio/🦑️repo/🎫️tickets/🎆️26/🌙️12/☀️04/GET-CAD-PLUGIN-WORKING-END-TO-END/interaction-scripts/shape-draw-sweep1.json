@@ -1,0 +1,15 @@
+[
+  ["start"],
+  ["selection.changed", {"targets": ["w-rail"]}],
+  ["confirm"],
+  ["selection.changed", {"targets": ["w-rail"]}],
+  {"event": "key", "key": "u"},
+  ["selection.changed", {"targets": ["w-rail"]}],
+  ["selection.changed", {"targets": ["w-sec"]}],
+  ["confirm"],
+  ["adjust"],
+  ["selection.changed", {"targets": ["w-sec"]}],
+  ["confirm"],
+  ["confirm"],
+  ["key", "Enter"]
+]

@@ -4,7 +4,7 @@ name = "semio-s-plugin-flow-draw"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Flow draw extension — contributes 2D vector operators to flow-play and procedural3d-play"
+description = "Flow draw extension — contributes 2D vector operators to Flow"
 
 [lints]
 workspace = true
@@ -28,5 +28,7 @@ semio-plugin = { path = "../../../../../../../🧰️framework/🛍️products/�
 semio-framework = { path = "../../../../../../../🧰️framework/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+serde_json = "1"
+semio-framework-job = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
 semio-plugin = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
 semio-framework-async-macros = { path = "../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }

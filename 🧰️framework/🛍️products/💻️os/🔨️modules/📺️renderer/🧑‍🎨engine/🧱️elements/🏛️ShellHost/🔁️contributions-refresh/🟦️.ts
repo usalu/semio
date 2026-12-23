@@ -52,13 +52,13 @@ import {
 } from "../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 // #endregion 🔌️Adapters
 import { retireSkippedWindowBodies } from "../🪟️mounted-window-refresh/🟦️.ts";
-import { createContributionsPublisher, type ContributionsPublishOutcome, type ContributionsSessionKey } from "../../🛠️ShellHelpers/🧩️contributions/🟦️.ts";
+import { contributionRevisionV1, createContributionsPublisher, type ContributionsPublishOutcome, type ContributionsSessionKey } from "../../🛠️ShellHelpers/🧩️contributions/🟦️.ts";
 import { guestIngressGenerationV1, isPluginInstanceRetiredV1, pluginInstanceWasRetiredV1 } from "../../🔌️PluginRuntime/🟦️.tsx";
 import { hopTrace } from "@semio-tech/framework-trace";
 import { seededActiveWindowId } from "../🎚️shell-model/🟦️.tsx";
 import { appCommandTakesPageRun, appOwnsCommand, encodeAppCommandInvocation } from "../📨️window-invocation/🟦️.ts";
 import { traceCommitToNextFrame } from "../🔌️extension-runtime/🟦️.ts";
-import { logUnlessRetiredV1, publishPanelBodiesV1, publishWindowBodiesV1, withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
+import { logUnlessRetiredV1, publishPanelBodiesV1, publishWindowBodiesV1, windowUiBodiesV1, withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterFocusAndInput } from "../🎮️focus-and-input/🟦️.tsx";
 import { applyRequestedUtilitiesV1, type RequestedUtilityLedgerV1 } from "../🎯️requested-utility/🟦️.ts";
 import type { WindowEngagement } from "@semio-tech/framework";
@@ -137,7 +137,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
   const contributionsPublisherRef = useRef<ReturnType<typeof createContributionsPublisher<ContributionsEnvironment>> | null>(null);
   if (contributionsPublisherRef.current === null) {
     contributionsPublisherRef.current = createContributionsPublisher<ContributionsEnvironment>({
-      registryGeneration: (environment) => `${environment.hostMode ? "host" : "focused"}|${environment.loadedPlugins.map((entry) => entry.handle.pluginId).join(",")}|${[...environment.disabledExtensionIds].sort().join(",")}`,
+      registryGeneration: (environment) => `${environment.hostMode ? "host" : "focused"}|${environment.loadedPlugins.map((entry) => `${entry.handle.pluginId}#${contributionRevisionV1(entry.manifest)}`).join(",")}|${[...environment.disabledExtensionIds].sort().join(",")}`,
       buildPack: (session, environment) => {
         const loadedForScope = environment.loadedPlugins.filter((entry) => !environment.disabledExtensionIds.has(programPluginIdV1(entry))).map((entry) => ({ pluginId: programPluginIdV1(entry), manifest: { topicContributions: entry.manifest.topicContributions } }));
         const receiver = environment.loadedPlugins.find((entry) => entry.handle.pluginId === session.pluginId);
@@ -271,7 +271,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       const addressedWindow = fetchWindowInstances.find((instance) => instance.id === nextSession.viewState.windowId);
       const pendingBodies = windowInstances.map((instance) => [instance.id, undefined] as const);
       const pendingWindows = publishWindowBodiesV1(builtNodeStoreCacheRef.current, layoutSeedKey, pendingBodies);
-      dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => mergeRecordPreservingIdentity(current, pendingWindows) });
+      dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => windowUiBodiesV1(current, pendingWindows) });
       const appRegistrationsJson = JSON.stringify(localProgramsV1(loadedPlugins).flatMap((entry) => (entry.manifest.apps ?? []).map((app) => ({ pluginId: entry.handle.pluginId, app }))));
       const treeStamp = treeWindowSchedulerRef.current!.stamp();
       const viewState: ViewModel = injectActiveTool({
@@ -345,7 +345,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       const publishBodies = (): void => {
         const appliedBodies = windowInstances.map((instance) => [instance.id, cache.get(`window:${instance.id}`)?.value as BuiltNode | undefined] as const);
         const windowHeads = publishWindowBodiesV1(builtNodeStoreCacheRef.current, layoutSeedKey, appliedBodies);
-        dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => mergeRecordPreservingIdentity(current, windowHeads) });
+        dispatch({ type: "SET_WINDOW_UI_BY_WINDOW_ID", value: (current) => windowUiBodiesV1(current, windowHeads) });
         const panelStores = publishPanelBodiesV1(
           builtNodeStoreCacheRef.current,
           panelTabLeaves.filter((tab) => tab.bodyKey).map((tab) => [panelTabKindId(tab.kind), cache.get(`panel:${panelTabKindId(tab.kind)}`)?.value as BuiltNode | undefined] as const),
@@ -409,7 +409,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
   
   const runUiRefreshPassRef = useRef(runUiRefreshPass);
   runUiRefreshPassRef.current = runUiRefreshPass;
-  const applyHostEffectsRef = useRef<(effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<typeof captureEffectOwner>) => Promise<void>>(async () => {});
+  const applyHostEffectsRef = useRef<(effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<typeof captureEffectOwner>, windowViewInputBody?: string, observe?: (publication: "applied" | "unavailable") => void) => Promise<void>>(async () => {});
   core.applyHostEffectsRef = applyHostEffectsRef;
   /** 🤝️ The shell's one ui-refresh lane — see {@link createUiRefreshCoalescerV1} for the three
    * properties it holds (every request owed until a pass covers it, a failed pass never ends the lane,
@@ -480,11 +480,21 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
     if (!windowKinds) return;
     dispatch({
       type: "SET_SHELL_LAYOUT",
-      value: (current) => (current ? retitleWindowLayoutNode(current, withLocalizedWindowKindLabels(windowKinds), extraWindowInstancesRef.current, uiTerminology, uiLocale, shellStateRef.current.layout.windowTitlesById) : current),
+      value: (current) => (current ? retitleWindowLayoutNode(current, withLocalizedWindowKindLabels(windowKinds), extraWindowInstancesRef.current, uiTerminology, uiLocale, shellStateRef.current.layout.windowTitlesById, shellStateRef.current.windowUi.appLabelsOverlay) : current),
     });
     const live = sessionRef.current;
     if (live) void refreshUi(live, { kind: "full" }, undefined, true).catch(logUnlessRetiredV1("[os-shell] locale refresh failed"));
   }, [uiTerminology, uiLocale, refreshUi]);
+
+  const windowKindLabelsKey = JSON.stringify(appLabelsOverlay.windowKindLabels);
+  useEffect(() => {
+    const windowKinds = sessionRef.current?.app.windowKinds;
+    if (!windowKinds) return;
+    dispatch({
+      type: "SET_SHELL_LAYOUT",
+      value: (current) => (current ? retitleWindowLayoutNode(current, withLocalizedWindowKindLabels(windowKinds), extraWindowInstancesRef.current, uiTerminology, uiLocale, shellStateRef.current.layout.windowTitlesById, shellStateRef.current.windowUi.appLabelsOverlay) : current),
+    });
+  }, [windowKindLabelsKey]);
 
   return {
     contributionsPublisherRef, publishContributions, mountedWindowIdsRef, mountedWindowOwnersRef, unmountedSkippedWindowBodiesRef, shownPanelTabIdsRef, heldPanelBodiesRef, refreshUi

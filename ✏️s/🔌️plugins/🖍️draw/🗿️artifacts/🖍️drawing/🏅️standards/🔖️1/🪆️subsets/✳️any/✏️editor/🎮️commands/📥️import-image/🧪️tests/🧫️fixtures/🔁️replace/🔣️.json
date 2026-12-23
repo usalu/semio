@@ -1,0 +1,11 @@
+{
+  "request": { "replaceId": "photo" },
+  "admitted": { "payload": "data:image/png;base64,iVBORw0KGgo=", "replaceId": "photo" },
+  "refused": [{}, { "replaceId": "" }],
+  "crops": [
+    { "name": "a larger asset keeps the same relative part", "crop": { "x": 10, "y": 20, "width": 40, "height": 30 }, "from": [100, 100], "to": [200, 400], "expected": { "x": 20, "y": 80, "width": 80, "height": 120 } },
+    { "name": "a smaller asset keeps the same relative part", "crop": { "x": 50, "y": 0, "width": 50, "height": 100 }, "from": [100, 100], "to": [10, 10], "expected": { "x": 5, "y": 0, "width": 5, "height": 10 } },
+    { "name": "a sliver keeps one asset pixel inside the asset", "crop": { "x": 99, "y": 99, "width": 1, "height": 1 }, "from": [100, 100], "to": [4, 4], "expected": { "x": 3, "y": 3, "width": 1, "height": 1 } },
+    { "name": "the whole asset is no crop", "crop": { "x": 0, "y": 0, "width": 100, "height": 50 }, "from": [100, 50], "to": [30, 70], "expected": null }
+  ]
+}

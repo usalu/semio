@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import { Box2, CubicBezierCurve, Line3, Matrix3, ShapeUtils, Vector2, Vector3 } from "three";
 import fixture from "../🧫️fixtures/🎯️selection/🔣️.json";
 import shapeDrags from "../🧫️fixtures/🔷️shape-drags/🔣️.json";
+import toolGestures from "../🧫️fixtures/✍️tool-gestures/🔣️.json";
 
 test("nested curve selection agrees with independent transformed geometry", () => {
   const start = fixture.segments[0]!.to!;
@@ -32,5 +33,19 @@ test("shape drags agree with independent box and line geometry", () => {
       : item.shapeKind === "ellipse" ? [center.x, center.y, size.x / 2, size.y / 2]
       : (() => { const line = new Line3(new Vector3(start.x, start.y, 0), new Vector3(end.x, end.y, 0)); return [line.start.x, line.start.y, line.end.x, line.end.y]; })();
     expect(derived).toEqual(item.geometry);
+  }
+});
+
+/** ✍️ Three.js independently derives the drag box every Shift and Alt gesture of the shared fixture draws into. */
+test("constrained and centred drags agree with independent vector geometry", () => {
+  for (const item of toolGestures.cases) {
+    const start = new Vector2(item.start[0]!, item.start[1]!), delta = new Vector2(item.end[0]!, item.end[1]!).sub(start);
+    if (item.shift && item.utility === "shapeLine") delta.set(delta.length(), 0).rotateAround(new Vector2(), Math.round(Math.atan2(item.end[1]! - start.y, item.end[0]! - start.x) / (Math.PI / 4)) * (Math.PI / 4));
+    else if (item.shift) { const side = Math.max(Math.abs(delta.x), Math.abs(delta.y)); delta.set(delta.x < 0 ? -side : side, delta.y < 0 ? -side : side); }
+    const corners = [item.alt ? start.clone().sub(delta) : start, start.clone().add(delta)];
+    corners.forEach((corner, index) => {
+      expect(corner.x).toBeCloseTo(item.corners[index]![0]!, 9);
+      expect(corner.y).toBeCloseTo(item.corners[index]![1]!, 9);
+    });
   }
 });

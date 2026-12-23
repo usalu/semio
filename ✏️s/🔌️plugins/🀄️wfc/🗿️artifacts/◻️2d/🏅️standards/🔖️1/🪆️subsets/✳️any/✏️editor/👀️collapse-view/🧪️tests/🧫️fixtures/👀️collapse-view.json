@@ -1,0 +1,340 @@
+{
+ "document": {
+  "schema": "s.wfc.wfc2d",
+  "seed": 1,
+  "solver": {
+   "heuristic": "weighted-entropy",
+   "restart": {
+    "kind": "never"
+   },
+   "maxAttempts": 1
+  },
+  "slots": [
+   {
+    "id": "a",
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 1,
+    "pinnedTileId": "sand"
+   },
+   {
+    "id": "b",
+    "x": 1,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   },
+   {
+    "id": "c",
+    "x": 2,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   },
+   {
+    "id": "d",
+    "x": 3,
+    "y": 0,
+    "width": 1,
+    "height": 1,
+    "allowedTileIds": [
+     "grass",
+     "water"
+    ]
+   },
+   {
+    "id": "e",
+    "x": 4,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   }
+  ],
+  "edges": [
+   {
+    "id": "ab",
+    "fromSlotId": "a",
+    "toSlotId": "b",
+    "relation": "east"
+   },
+   {
+    "id": "bc",
+    "fromSlotId": "b",
+    "toSlotId": "c",
+    "relation": "east"
+   },
+   {
+    "id": "cd",
+    "fromSlotId": "c",
+    "toSlotId": "d",
+    "relation": "east"
+   },
+   {
+    "id": "de",
+    "fromSlotId": "d",
+    "toSlotId": "e",
+    "relation": "east"
+   }
+  ],
+  "tiles": [
+   {
+    "id": "grass",
+    "weight": 1
+   },
+   {
+    "id": "sand",
+    "weight": 1
+   },
+   {
+    "id": "water",
+    "weight": 1
+   }
+  ],
+  "rules": []
+ },
+ "run": {
+  "sourceRevision": [],
+  "assignments": {
+   "b": "grass"
+  },
+  "contradiction": true,
+  "done": false,
+  "trace": [
+   {
+    "slotId": "b",
+    "tileId": "grass",
+    "discarded": false
+   },
+   {
+    "slotId": "c",
+    "tileId": "sand",
+    "discarded": true
+   }
+  ],
+  "open": {
+   "c": {
+    "count": 2,
+    "tiles": [
+     "grass",
+     "water"
+    ]
+   },
+   "d": {
+    "count": 1,
+    "tiles": [
+     "water"
+    ]
+   }
+  },
+  "activity": {
+   "active": "b",
+   "wave": [
+    "c",
+    "d"
+   ],
+   "conflict": "e",
+   "undone": [
+    "c"
+   ]
+  }
+ },
+ "cases": [
+  {
+   "name": "authored only",
+   "live": false,
+   "solved": {},
+   "slots": [
+    {
+     "id": "a",
+     "state": "pinned",
+     "count": 1,
+     "candidates": [
+      "sand"
+     ],
+     "tile": "sand"
+    },
+    {
+     "id": "b",
+     "state": "open",
+     "count": 3,
+     "candidates": [
+      "grass",
+      "sand",
+      "water"
+     ]
+    },
+    {
+     "id": "c",
+     "state": "open",
+     "count": 3,
+     "candidates": [
+      "grass",
+      "sand",
+      "water"
+     ]
+    },
+    {
+     "id": "d",
+     "state": "restricted",
+     "count": 2,
+     "candidates": [
+      "grass",
+      "water"
+     ]
+    },
+    {
+     "id": "e",
+     "state": "open",
+     "count": 3,
+     "candidates": [
+      "grass",
+      "sand",
+      "water"
+     ]
+    }
+   ],
+   "waveEdges": [],
+   "captions": {
+    "a": "a 📌sand",
+    "b": "b 3:grass,sand,water",
+    "d": "d ⊂2:grass,water"
+   }
+  },
+  {
+   "name": "last solve",
+   "live": false,
+   "solved": {
+    "a": "sand",
+    "b": "grass",
+    "c": "water"
+   },
+   "slots": [
+    {
+     "id": "a",
+     "state": "pinned",
+     "count": 1,
+     "candidates": [
+      "sand"
+     ],
+     "tile": "sand"
+    },
+    {
+     "id": "b",
+     "state": "collapsed",
+     "count": 1,
+     "candidates": [
+      "grass"
+     ],
+     "tile": "grass"
+    },
+    {
+     "id": "c",
+     "state": "collapsed",
+     "count": 1,
+     "candidates": [
+      "water"
+     ],
+     "tile": "water"
+    },
+    {
+     "id": "d",
+     "state": "restricted",
+     "count": 2,
+     "candidates": [
+      "grass",
+      "water"
+     ]
+    },
+    {
+     "id": "e",
+     "state": "open",
+     "count": 3,
+     "candidates": [
+      "grass",
+      "sand",
+      "water"
+     ]
+    }
+   ],
+   "waveEdges": [],
+   "captions": {
+    "b": "b ✓grass"
+   }
+  },
+  {
+   "name": "live run",
+   "live": true,
+   "solved": {},
+   "slots": [
+    {
+     "id": "a",
+     "state": "pinned",
+     "count": 1,
+     "candidates": [
+      "sand"
+     ],
+     "tile": "sand"
+    },
+    {
+     "id": "b",
+     "state": "collapsed",
+     "count": 1,
+     "candidates": [
+      "grass"
+     ],
+     "tile": "grass",
+     "active": true
+    },
+    {
+     "id": "c",
+     "state": "open",
+     "count": 2,
+     "candidates": [
+      "grass",
+      "water"
+     ],
+     "wave": true,
+     "undone": true
+    },
+    {
+     "id": "d",
+     "state": "restricted",
+     "count": 1,
+     "candidates": [
+      "water"
+     ],
+     "wave": true
+    },
+    {
+     "id": "e",
+     "state": "contradiction",
+     "count": 0,
+     "candidates": []
+    }
+   ],
+   "waveEdges": [
+    "bc",
+    "cd",
+    "de"
+   ],
+   "captions": {
+    "b": "▶ b ✓grass",
+    "c": "≈↶ c 2:grass,water",
+    "e": "⚠ e ∅"
+   }
+  }
+ ],
+ "room": [
+  {
+   "text": "c 2:grass,water",
+   "room": 8,
+   "cut": "c 2:gra…"
+  },
+  {
+   "text": "abc",
+   "room": 3,
+   "cut": "abc"
+  }
+ ]
+}

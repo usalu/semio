@@ -330,8 +330,12 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
     const pickedFiles = createWgpuPickedFiles();
     let noteLocalCatalog = (_catalogJson: string): void => { };
     const localCatalog = createWgpuLocalCatalog({ dataDir: options.descriptor.hub?.dataDir || undefined, actor: `os-shell-wgpu:${options.mountId}`, onChange: (catalog) => noteLocalCatalog(JSON.stringify(catalog)) });
-    let noteFileDrop = (_file: ReturnType<typeof pickedFiles.hold>): void => { };
-    const uninstallFileDrop = hostWindow ? installNaturalFileDropV1(hostWindow, async (file) => noteFileDrop(pickedFiles.hold(file))) : () => { };
+    let noteFileDrop = (_files: readonly ReturnType<typeof pickedFiles.hold>[]): void => { };
+    const uninstallFileDrop = hostWindow ? installNaturalFileDropV1(hostWindow, async (file) => noteFileDrop([pickedFiles.hold(file)]), (files, _target, client) => {
+        const box = canvas.getBoundingClientRect();
+        noteFileDrop(files.map((file) => ({ ...pickedFiles.hold(file), x: client.x - box.left, y: client.y - box.top })));
+        return Promise.resolve();
+    }) : () => { };
     hostWindow?.addEventListener("beforeunload", askBeforeUnload);
     const releaseHostWindowGuards = (): void => {
         hostWindow?.removeEventListener("beforeunload", askBeforeUnload);
@@ -406,7 +410,7 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
             rejectReady(new Error(code + ": " + detail));
         },
     });
-    noteFileDrop = (file) => transport.noteHostFileDrop([file]);
+    noteFileDrop = (files) => transport.noteHostFileDrop(files);
     noteLocalCatalog = (catalogJson) => transport.noteHostLocalCatalog(catalogJson);
     const previousInteractiveJobPort = options.pageBindings ? setInteractiveJobPort(transport.interactiveJobs) : undefined;
     const publishMetrics = (site: string) => {

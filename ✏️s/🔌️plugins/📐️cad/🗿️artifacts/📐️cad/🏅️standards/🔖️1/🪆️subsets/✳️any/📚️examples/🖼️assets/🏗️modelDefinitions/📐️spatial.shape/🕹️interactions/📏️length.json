@@ -2,44 +2,84 @@
   "schema": "spatial.interaction",
   "id": "measure.distance",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Distance", "de": "Abstand" },
-    "reuse": { "en": "Distance", "de": "Abstand" }
-  },
+  "label": {"native": {"en": "Distance", "de": "Abstand"}, "reuse": {"en": "Distance", "de": "Abstand"}},
   "key": "d",
+  "produces": {"typology": "spatial.shape.measure.length"},
+  "definitions": [
+    {
+      "name": "hoverPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "distanceFromFirst",
+      "value": {
+        "kind": "distance",
+        "a": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointA"}]},
+        "b": {
+          "kind": "path",
+          "root": "event",
+          "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "point"}]
+        }
+      }
+    },
+    {
+      "name": "distanceFromLast",
+      "value": {
+        "kind": "distance",
+        "a": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointB"}]},
+        "b": {
+          "kind": "path",
+          "root": "event",
+          "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "point"}]
+        }
+      }
+    },
+    {
+      "name": "pickedCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    }
+  ],
   "guards": [
     {
       "name": "hasBothVertices",
       "expr": {
         "kind": "all",
         "args": [
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexA"}]}},
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexB"}]}}
+        ]
+      }
+    },
+    {
+      "name": "hasPick",
+      "expr": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "pickedCount"}, "right": {"kind": "const", "value": 1}}
+    },
+    {
+      "name": "freshPick",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "pickedCount"}, "right": {"kind": "const", "value": 1}},
           {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "vertexA"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "vertexB"
-                }
-              ]
-            }
+            "kind": "binop",
+            "operation": "!=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]},
+            "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}
           }
         ]
       }
-    }
+    },
+    {"name": "hasFirst", "expr": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexA"}]}}}
   ],
   "machine": {
     "initial": "selectA",
@@ -50,8 +90,8 @@
           "accept": ["vertex"],
           "multiple": false,
           "prompt": {
-            "native": { "en": "Pick first vertex", "de": "Ersten Eckpunkt wählen" },
-            "reuse": { "en": "Pick first vertex", "de": "Ersten Eckpunkt wählen" }
+            "native": {"en": "Select the first vertex", "de": "Ersten Eckpunkt auswählen"},
+            "reuse": {"en": "Select the first vertex", "de": "Ersten Eckpunkt auswählen"}
           }
         },
         "on": [
@@ -60,38 +100,48 @@
             "transitions": [
               {
                 "target": "selectB",
+                "guard": "hasPick",
+                "key": "s",
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "vertexA"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexA"}]},
                     "value": {
                       "kind": "path",
                       "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        },
-                        {
-                          "kind": "index",
-                          "index": 0
-                        },
-                        {
-                          "kind": "field",
-                          "name": "id"
-                        }
-                      ]
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "id"}]
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pointA"}]},
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "point"}]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "selectB",
+                "guard": "hasFirst",
+                "key": "f",
+                "label": {
+                  "native": {"en": "Keep first point", "de": "Ersten Punkt behalten"},
+                  "reuse": {"en": "Keep first point", "de": "Ersten Punkt behalten"}
+                }
               }
             ]
           },
@@ -99,7 +149,21 @@
             "event": "cancel",
             "transitions": [
               {
-                "target": "selectA"
+                "target": "selectA",
+                "key": "x",
+                "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pointA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "total"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "picks"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}
+                ]
               }
             ]
           }
@@ -111,8 +175,8 @@
           "accept": ["vertex"],
           "multiple": false,
           "prompt": {
-            "native": { "en": "Pick second vertex", "de": "Zweiten Eckpunkt wählen" },
-            "reuse": { "en": "Pick second vertex", "de": "Zweiten Eckpunkt wählen" }
+            "native": {"en": "Select the second vertex", "de": "Zweiten Eckpunkt auswählen"},
+            "reuse": {"en": "Select the second vertex", "de": "Zweiten Eckpunkt auswählen"}
           }
         },
         "on": [
@@ -121,37 +185,98 @@
             "transitions": [
               {
                 "target": "ready",
+                "guard": "freshPick",
+                "key": "s",
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "vertexB"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexB"}]},
                     "value": {
                       "kind": "path",
                       "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        },
-                        {
-                          "kind": "index",
-                          "index": 0
-                        },
-                        {
-                          "kind": "field",
-                          "name": "id"
-                        }
-                      ]
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "id"}]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]},
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "point"}]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                    "value": {"kind": "definition", "name": "distanceFromFirst"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "total"}]},
+                    "value": {"kind": "definition", "name": "distanceFromFirst"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "picks"}]},
+                    "value": {"kind": "const", "value": 1}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+                      "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+                      "else": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
                     }
                   }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "selectA",
+                "key": "u",
+                "label": {
+                  "native": {"en": "Pick the first point again", "de": "Ersten Punkt neu wählen"},
+                  "reuse": {"en": "Pick the first point again", "de": "Ersten Punkt neu wählen"}
+                },
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pointA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "total"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "picks"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}
                 ]
               }
             ]
@@ -160,7 +285,21 @@
             "event": "cancel",
             "transitions": [
               {
-                "target": "selectA"
+                "target": "selectA",
+                "key": "x",
+                "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pointA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "total"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "picks"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}
+                ]
               }
             ]
           }
@@ -168,64 +307,392 @@
       },
       {
         "name": "ready",
+        "selection": {
+          "accept": ["vertex"],
+          "multiple": false,
+          "prompt": {
+            "native": {"en": "Select a further vertex to extend the chain", "de": "Weiteren Eckpunkt wählen, um die Kette zu verlängern"},
+            "reuse": {"en": "Select a further vertex to extend the chain", "de": "Weiteren Eckpunkt wählen, um die Kette zu verlängern"}
+          }
+        },
         "on": [
+          {
+            "event": "selection.changed",
+            "transitions": [
+              {
+                "target": "ready",
+                "guard": "freshPick",
+                "key": "s",
+                "label": {"native": {"en": "Measure on", "de": "Weiter messen"}, "reuse": {"en": "Measure on", "de": "Weiter messen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexA"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "vertexB"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pointA"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointB"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                    "value": {"kind": "definition", "name": "distanceFromLast"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "total"}]},
+                    "value": {
+                      "kind": "binop",
+                      "operation": "+",
+                      "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "total"}]},
+                      "right": {"kind": "definition", "name": "distanceFromLast"}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexB"}]},
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "id"}]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]},
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "point"}]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "picks"}]},
+                    "value": {
+                      "kind": "binop",
+                      "operation": "+",
+                      "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "picks"}]},
+                      "right": {"kind": "const", "value": 1}
+                    }
+                  }
+                ]
+              }
+            ]
+          },
           {
             "event": "confirm",
             "transitions": [
               {
                 "target": "committed",
-                "guard": "hasBothVertices"
+                "guard": "hasBothVertices",
+                "key": "f",
+                "label": {"native": {"en": "Accept", "de": "Übernehmen"}, "reuse": {"en": "Accept", "de": "Übernehmen"}}
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "selectA",
+                "key": "u",
+                "label": {"native": {"en": "Start over", "de": "Neu beginnen"}, "reuse": {"en": "Start over", "de": "Neu beginnen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pointA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "total"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "picks"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "selectA",
+                "key": "x",
+                "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pointA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "total"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "picks"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {"name": "committed", "final": true}
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "selectA",
+        "items": [
+          {
+            "kind": "label",
+            "id": "selectA-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Select the first vertex", "de": "Ersten Eckpunkt auswählen"},
+              "reuse": {"en": "Select the first vertex", "de": "Ersten Eckpunkt auswählen"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "nothing-selected",
+            "role": "info",
+            "text": {
+              "native": {"en": "Select a vertex", "de": "Einen Eckpunkt auswählen"},
+              "reuse": {"en": "Select a vertex", "de": "Einen Eckpunkt auswählen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "not", "arg": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "vertexA"}]}}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          }
+        ]
+      },
+      {
+        "state": "selectB",
+        "items": [
+          {
+            "kind": "label",
+            "id": "selectB-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Select the second vertex. u back", "de": "Zweiten Eckpunkt auswählen. u zurück"},
+              "reuse": {"en": "Select the second vertex. u back", "de": "Zweiten Eckpunkt auswählen. u zurück"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {"kind": "point", "id": "first", "role": "cursor", "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointA"}]}},
+          {
+            "kind": "segment",
+            "id": "rubber",
+            "role": "preview",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointA"}]},
+            "to": {"kind": "definition", "name": "hoverPoint"}
+          },
+          {
+            "kind": "dimension",
+            "id": "live",
+            "role": "info",
+            "from": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "hoverPoint"},
+              "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointA"}]},
+              "else": {"kind": "const", "value": null}
+            },
+            "to": {"kind": "definition", "name": "hoverPoint"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "label",
+            "id": "one-picked",
+            "role": "info",
+            "text": {
+              "native": {"en": "First point selected", "de": "Erster Punkt gewählt"},
+              "reuse": {"en": "First point selected", "de": "Erster Punkt gewählt"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.1]},
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "live",
+                "label": {
+                  "native": {"en": "Distance to pointer", "de": "Abstand zum Zeiger"},
+                  "reuse": {"en": "Distance to pointer", "de": "Abstand zum Zeiger"}
+                },
+                "value": {
+                  "kind": "distance",
+                  "a": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointA"}]},
+                  "b": {"kind": "definition", "name": "hoverPoint"}
+                },
+                "quantity": "length"
               }
             ]
           }
         ]
       },
       {
-        "name": "committed",
-        "final": true
+        "state": "ready",
+        "items": [
+          {
+            "kind": "label",
+            "id": "ready-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Press Enter to accept, or select a further vertex. u starts over",
+                "de": "Enter übernimmt, oder weiteren Eckpunkt wählen. u beginnt neu"
+              },
+              "reuse": {
+                "en": "Press Enter to accept, or select a further vertex. u starts over",
+                "de": "Enter übernimmt, oder weiteren Eckpunkt wählen. u beginnt neu"
+              }
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "segment",
+            "id": "measured",
+            "role": "info",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointA"}]},
+            "to": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointB"}]}
+          },
+          {
+            "kind": "dimension",
+            "id": "distance",
+            "role": "info",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointA"}]},
+            "to": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointB"}]},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "unknown",
+            "role": "info",
+            "text": {
+              "native": {"en": "The value appears after you accept", "de": "Der Wert erscheint nach dem Übernehmen"},
+              "reuse": {"en": "The value appears after you accept", "de": "Der Wert erscheint nach dem Übernehmen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "not", "arg": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "last",
+                "label": {"native": {"en": "Distance", "de": "Abstand"}, "reuse": {"en": "Distance", "de": "Abstand"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                "quantity": "length"
+              },
+              {
+                "id": "dx",
+                "label": {"native": {"en": "Δx", "de": "Δx"}, "reuse": {"en": "Δx", "de": "Δx"}},
+                "value": {
+                  "kind": "binop",
+                  "operation": "-",
+                  "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointB"}, {"kind": "index", "index": 0}]},
+                  "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointA"}, {"kind": "index", "index": 0}]}
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "dy",
+                "label": {"native": {"en": "Δy", "de": "Δy"}, "reuse": {"en": "Δy", "de": "Δy"}},
+                "value": {
+                  "kind": "binop",
+                  "operation": "-",
+                  "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointB"}, {"kind": "index", "index": 1}]},
+                  "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointA"}, {"kind": "index", "index": 1}]}
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "dz",
+                "label": {"native": {"en": "Δz", "de": "Δz"}, "reuse": {"en": "Δz", "de": "Δz"}},
+                "value": {
+                  "kind": "binop",
+                  "operation": "-",
+                  "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointB"}, {"kind": "index", "index": 2}]},
+                  "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointA"}, {"kind": "index", "index": 2}]}
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "total",
+                "label": {"native": {"en": "Chain length", "de": "Kettenlänge"}, "reuse": {"en": "Chain length", "de": "Kettenlänge"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": ">",
+                    "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "picks"}]},
+                    "right": {"kind": "const", "value": 1}
+                  },
+                  "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "total"}]},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "picks",
+                "label": {"native": {"en": "Segments", "de": "Abschnitte"}, "reuse": {"en": "Segments", "de": "Abschnitte"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "picks"}]},
+                "quantity": "count"
+              }
+            ]
+          }
+        ]
       }
     ]
   },
+  "interaction": {
+    "spatialGroundPick": false,
+    "pickDisabledStates": ["idle", "selectA", "ready", "committed"],
+    "groundPointerMoveStates": ["selectB"],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
   "commit": {
     "when": "hasBothVertices",
-    "fromStates": ["ready"],
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
       "action": "measure.vertexDistance",
       "params": {
-        "a": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "vertexA"
-            }
-          ]
-        },
-        "b": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "vertexB"
-            }
-          ]
-        }
+        "a": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "vertexA"}]},
+        "b": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "vertexB"}]}
       }
-    },
-    "outputDataPath": {
-      "root": "context",
-      "segments": [
-        {
-          "kind": "field",
-          "name": "distance"
-        }
-      ]
     }
-  },
-  "produces": {
-    "typology": "spatial.shape.measure.length"
   }
 }

@@ -38,9 +38,9 @@ nodes [id:TEXT x:NUM y:NUM z:NUM] {
   sc2 12 2 0
   sc3 10 2 0
 }
-materials [id:TEXT name:TEXT e:NUM g:NUM nu:NUM rho:NUM] {
-  steel "Steel S235" 210000000000 80770000000 0.3 7850
-  concrete "C30/37 Concrete" 33000000000 13750000000 0.2 2400
+materials [id:TEXT name:TEXT e:NUM g:NUM nu:NUM rho:NUM alpha:NUM] {
+  steel "Steel S235" 210000000000 80770000000 0.3 7850 0
+  concrete "C30/37 Concrete" 33000000000 13750000000 0.2 2400 0
 }
 sections [id:TEXT name:TEXT area:NUM iy:NUM iz:NUM j:NUM] {
   hea200 "HEA 200" 0.00538 0.0000369 0.0000133 0.0000006
@@ -48,15 +48,15 @@ sections [id:TEXT name:TEXT area:NUM iy:NUM iz:NUM j:NUM] {
 solids [id:TEXT name:TEXT outline:LIST holes:LIST base-z:NUM height:NUM layers:UINT mesh-size:NUM material-id:TEXT axis:ENUM] {
   sol1 "First Floor Slab" [ 10,0 12,0 12,2 10,2 ] [ ] 0 0.5 1 1 concrete z
 }
-supports [id:TEXT node-id:TEXT fixed:LIST] {
-  s_00 n00_g [ Tx Ty Tz Rx Ry Rz ]
-  s_20 n20_g [ Tx Ty Tz Rx Ry Rz ]
-  s_02 n02_g [ Tx Ty Tz Rx Ry Rz ]
-  s_22 n22_g [ Tx Ty Tz Rx Ry Rz ]
-  ss_0 sc0 [ Tx Ty Tz ]
-  ss_1 sc1 [ Tx Ty Tz ]
-  ss_2 sc2 [ Tx Ty Tz ]
-  ss_3 sc3 [ Tx Ty Tz ]
+supports [id:TEXT node-id:TEXT fixed:LIST spring:REC face:REC] {
+  s_00 n00_g [ Tx Ty Tz Rx Ry Rz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s_20 n20_g [ Tx Ty Tz Rx Ry Rz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s_02 n02_g [ Tx Ty Tz Rx Ry Rz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s_22 n22_g [ Tx Ty Tz Rx Ry Rz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  ss_0 sc0 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  ss_1 sc1 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  ss_2 sc2 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  ss_3 sc3 [ Tx Ty Tz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
 }
 load-cases [id:TEXT name:TEXT loads:BLOCK self-weight:BOOL] {
   dead "Dead Load" {

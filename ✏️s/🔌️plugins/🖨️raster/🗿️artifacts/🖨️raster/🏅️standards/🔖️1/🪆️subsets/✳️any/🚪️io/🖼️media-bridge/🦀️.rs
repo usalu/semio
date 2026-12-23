@@ -14,6 +14,7 @@ use semio_s_artifact_stdio_png::PngSnapshot;
 use semio_s_artifact_stdio_semio_image::schema::snapshot::{SemioColorspace, SemioImageFrame, SemioImageSnapshot, STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA};
 use semio_framework_pixels::compositing::layers::{RasterStackContent, RasterStackInput, RasterStackJob, RasterStackLayer, RasterStackMask, RasterStackTransform};
 use semio_framework_pixels::{editing::validate_extent, RasterImage};
+use semio_framework_pixels::compositing::multiply;
 use std::{collections::BTreeMap, sync::Arc};
 use {semio_os_kernel::io::io_compose_via, semio_os_kernel::io::io_dispatch, semio_framework_artifact_reference::Dialect, semio_os_kernel::io::ErasedComposeSource, semio_os_kernel::io::IoDirection, semio_os_kernel::io::IoKey, semio_os_kernel::io::IoPayload, semio_framework_artifact_reference::StandardId, semio_framework_artifact_reference::SubsetId};
 

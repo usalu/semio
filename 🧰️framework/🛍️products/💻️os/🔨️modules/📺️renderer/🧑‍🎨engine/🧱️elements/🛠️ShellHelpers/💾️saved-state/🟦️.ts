@@ -19,7 +19,7 @@ export function isUnsavedV1(state: SavedStateV1): boolean {
   return state.kind === "unsaved";
 }
 
-export const SAVE_FAILURE_CODES_V1 = ["folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded"] as const;
+export const SAVE_FAILURE_CODES_V1 = ["folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded", "edit-not-stored"] as const;
 export type SaveFailureCodeV1 = (typeof SAVE_FAILURE_CODES_V1)[number];
 
 export const SAVE_FAILURE_LABELS_V1: Readonly<Record<SaveFailureCodeV1, Readonly<Record<"en" | "de", string>>>> = {
@@ -28,6 +28,7 @@ export const SAVE_FAILURE_LABELS_V1: Readonly<Record<SaveFailureCodeV1, Readonly
   "external-divergence": { en: "The folder changed outside this app.", de: "Der Ordner wurde außerhalb dieser App geändert." },
   "hub-rejected": { en: "The hub rejected the change.", de: "Der Hub hat die Änderung abgelehnt." },
   "quota-exceeded": { en: "The storage quota is exhausted.", de: "Das Speicherkontingent ist erschöpft." },
+  "edit-not-stored": { en: "Your change is not safely stored on this device. Keep this page open until it is saved.", de: "Ihre Änderung ist auf diesem Gerät nicht sicher gespeichert. Lassen Sie diese Seite geöffnet, bis sie gespeichert ist." },
 };
 
 const SAVE_FAILURE_GENERIC_V1: Readonly<Record<"en" | "de", string>> = { en: "The save was not acknowledged.", de: "Das Speichern wurde nicht bestätigt." };

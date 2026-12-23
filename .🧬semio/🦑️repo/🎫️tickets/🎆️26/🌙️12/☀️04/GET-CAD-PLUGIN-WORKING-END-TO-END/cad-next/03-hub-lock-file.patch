@@ -1,0 +1,12 @@
+diff --git "a/\360\237\214\216\357\270\217hub/Cargo.lock" "b/\360\237\214\216\357\270\217hub/Cargo.lock"
+index 20b993d..00d96e1 100644
+--- "a/\360\237\214\216\357\270\217hub/Cargo.lock"
++++ "b/\360\237\214\216\357\270\217hub/Cargo.lock"
+@@ -40190,6 +40190,7 @@ name = "semio-s-artifact-cad-cad-interaction"
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-3d-brep-engine",
++ "semio-framework-job",
+  "semio-framework-pack-json",
+  "semio-framework-value",
+  "semio-framework-value-derive",

@@ -7,6 +7,8 @@ use std::sync::{Arc, atomic::{AtomicUsize, Ordering}};
 mod schema_plan;
 #[path="variadic-signature.rs"]
 mod variadic_signature;
+#[path="../../🗺️mapping/🧪️tests/🦀️.rs"]
+mod list_mapping;
 
 //#region 🧪️SharedRegistry
 const WORK:u64=1<<16;

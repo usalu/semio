@@ -1,0 +1,58 @@
+{
+  "extensionMissing": {
+    "en": "extension missing",
+    "de": "Erweiterung fehlt"
+  },
+  "mode": {
+    "each": {
+      "en": "each",
+      "de": "je"
+    },
+    "filter": {
+      "en": "filter",
+      "de": "filtern"
+    },
+    "fold": {
+      "en": "fold",
+      "de": "falten"
+    },
+    "repeat": {
+      "en": "repeat",
+      "de": "wdh."
+    }
+  },
+  "kind": {
+    "slider": {
+      "en": "Slider",
+      "de": "Schieberegler"
+    },
+    "note": {
+      "en": "Note",
+      "de": "Notiz"
+    },
+    "image": {
+      "en": "Image",
+      "de": "Bild"
+    },
+    "variable": {
+      "en": "Variable",
+      "de": "Variable"
+    },
+    "preview": {
+      "en": "Preview",
+      "de": "Vorschau"
+    },
+    "action": {
+      "en": "Action",
+      "de": "Aktion"
+    },
+    "export": {
+      "en": "Export",
+      "de": "Export"
+    },
+    "cluster": {
+      "en": "Cluster",
+      "de": "Gruppe"
+    }
+  }
+}

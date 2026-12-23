@@ -1,1 +1,1 @@
-{"schema":"raster.original-document-genesis.v1","snapshot":{"schema":"raster.document","id":"raster","title":"Untitled","layers":[]},"maximumPackBytes":4096}
+{"schema":"raster.original-document-genesis.v1","snapshot":{"schema":"raster.document","id":"raster","title":"Untitled","canvas":{"x":-256.0,"y":-256.0,"width":512,"height":512},"layers":[]},"maximumPackBytes":4096}

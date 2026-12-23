@@ -24,7 +24,7 @@ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schem
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::{PlacedViewport, SheetLayout};
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{view_is_drawn, Viewport};
-use semio_s_artifact_bim_model_coordination::editor::bim::gestures::viewports::{layout, set};
+use semio_s_artifact_bim_model_coordination::editor::bim::gestures::viewports::{context_pick, layout, set};
 use semio_s_artifact_bim_model_coordination::editor::bim::gestures::viewports::{nearest_scale, SERIES, Arrange, handles, Place, VIEW_MISSING};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Modifiers;
 use semio_s_artifact_bim_model_sheets::standards::v1::subsets::any::io::export::sheets::testkit::{house_with_sheets, inferred};
@@ -142,6 +142,18 @@ fn dragging_the_corner_handle_of_a_selected_viewport_scales_it_to_a_standard_sca
     let released = tool.event(&mut context, &ToolEvent::Up(pointer(half)));
     let [ModelMutation::SetViewport(set)] = released.mutations.as_slice() else { panic!("one set-viewport: {released:?}") };
     assert_eq!((set.id.as_str(), set.scale, set.position), ("vp-ground", Some(200), None));
+}
+
+#[test]
+fn a_context_menu_selects_the_viewport_under_the_pointer_and_keeps_the_selection_elsewhere() {
+    let rig = rig();
+    let context = rig.context(selected(&["vp-ground"]));
+    let (own, other) = (rig.window("vp-ground"), rig.window("vp-first"));
+    let picked = |at: P| context_pick(&context, &pointer(at)).pick.map(|pick| pick.targets);
+    assert_eq!(picked(centre(&other)), Some(vec![("viewport".to_string(), "vp-first".to_string())]));
+    for kept in [centre(&own), [own.right(), own.bottom()], [2.0, 2.0]] {
+        assert_eq!(picked(kept), None, "{kept:?}");
+    }
 }
 
 #[test]

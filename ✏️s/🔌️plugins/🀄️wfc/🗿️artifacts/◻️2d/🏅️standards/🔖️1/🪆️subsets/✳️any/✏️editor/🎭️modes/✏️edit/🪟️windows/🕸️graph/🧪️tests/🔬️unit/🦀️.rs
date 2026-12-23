@@ -1,7 +1,7 @@
 //! 🧪️ The reusable `wfc-graph` window — projection, ports and the copy contract `wfc3d` depends on.
 
 use semio_framework::InteractiveJobClassification;
-use crate::editor::wfc2d::modes::edit::windows::graph::{commands, definition, graph_records, render, GraphCamera, GraphEdgeView, GraphSlotView, SlotGraphView, WFC_GRAPH_BODY, WFC_GRAPH_PORT_IN, WFC_GRAPH_PORT_OUT, WFC_GRAPH_WINDOW};
+use crate::editor::wfc2d::modes::edit::windows::graph::{commands, definition, graph_records, graph_selection, render, status_json, GraphCamera, GraphNodeMark, GraphNodeStatus, GraphOverlay, GraphEdgeView, GraphSlotView, SlotGraphView, WFC_GRAPH_BODY, WFC_GRAPH_PORT_IN, WFC_GRAPH_PORT_OUT, WFC_GRAPH_WINDOW};
 
 /// 🧩️ A local view with no artifact behind it at all — the point of the trait is that this compiles.
 struct TwoSlots;
@@ -42,7 +42,8 @@ fn every_declared_verb_is_interactive() {
 /// 🕸️ One node per slot, one edge per adjacency, one in/out port pair each.
 #[test]
 fn projection_is_one_node_per_slot() {
-    let (nodes, edges) = graph_records(&TwoSlots);
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let (nodes, edges) = graph_records(&TwoSlots, &GraphOverlay::default());
     assert_eq!(nodes.len(), 2);
     assert_eq!(edges.len(), 1);
     assert_eq!(nodes[0].inputs.len(), 1);
@@ -57,5 +58,25 @@ fn projection_is_one_node_per_slot() {
 /// 🖼️ The surface renders non-empty for a real view.
 #[test]
 fn render_produces_a_surface() {
-    render(&TwoSlots, GraphCamera::default(), &["a".into()], semio_ui_locale::Locale::En).expect("the graph window renders");
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    render(&TwoSlots, GraphCamera::default(), "slot", &GraphOverlay { selection: vec!["a".into()], ..Default::default() }, semio_ui_locale::Locale::En).expect("the graph window renders");
+}
+
+/// 🎯️ Nodes and edges are never highlighted together: a picked node wins, a lone picked edge switches the canvas to edges.
+#[test]
+fn the_canvas_highlights_one_kind_of_pick() {
+    let edge = TwoSlots.graph_edges().remove(0).id;
+    assert_eq!(graph_selection(&TwoSlots, &["a".into(), edge.clone()]), (vec!["a".to_string()], None));
+    assert_eq!(graph_selection(&TwoSlots, std::slice::from_ref(&edge)), (vec![edge], Some("edge")));
+    assert_eq!(graph_selection(&TwoSlots, &["tile:x".into()]), (Vec::new(), None));
+}
+
+/// 📶️ Only nodes a run works on carry a status badge.
+#[test]
+fn status_badges_name_the_active_slot_the_wave_and_the_contradiction() {
+    let mark = |status| GraphNodeMark { caption: String::new(), icon: None, status };
+    let overlay = GraphOverlay { marks: [("a".to_string(), mark(GraphNodeStatus::Active)), ("b".to_string(), mark(GraphNodeStatus::Wave)), ("c".to_string(), mark(GraphNodeStatus::Contradiction("none".into()))), ("d".to_string(), mark(GraphNodeStatus::Idle))].into_iter().collect(), ..Default::default() };
+    let found: serde_json::Value = serde_json::from_str(&status_json(&overlay).unwrap()).unwrap();
+    assert_eq!(found, serde_json::json!({"a": {"status": "computing"}, "b": {"status": "queued"}, "c": {"status": "error", "message": "none"}}));
+    assert_eq!(status_json(&GraphOverlay::default()), None);
 }

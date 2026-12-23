@@ -553,6 +553,10 @@ pub trait ArtifactApp: Default + Send + 'static {
     async fn config_spec() -> ConfigSpec {
         ConfigSpec::empty().await
     }
+    /// 📏️ The most bytes one staged file import of `action` may reassemble; an app raises or lowers it per action.
+    fn import_maximum_bytes(_action: &str) -> usize {
+        semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES
+    }
     /// 📋️ The `MediaType` this app copies fragments as and accepts pastes of by default — `None` (the
     /// default) means this app doesn't participate in the clipboard mechanism, and `VcsArtifactApp`'s
     /// injected `copy`/`cut`/`paste` actions silently no-op. Override alongside `copy_fragment`/
@@ -585,6 +589,11 @@ pub trait ArtifactApp: Default + Send + 'static {
     /// node, so `DomainTopology::descendant_closure`/`index_of` find nothing).
     async fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         Ok((|| protocol::InteractionTopology::default())())
+    }
+    /// ✅️ What `selectAll` reaches in one domain when not every topology node is selectable; `selected` is that
+    /// domain's current selection. `None` keeps the framework rule: every node of the active granularity.
+    fn interaction_select_all(_snapshot: &Self::Snapshot, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
+        None
     }
     /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
     fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {
@@ -678,6 +687,9 @@ pub trait ArtifactApp: Default + Send + 'static {
         let _ = peers;
         Self::render_with_request_context(owner, body_key, doc, cfg, view_state, transient, interaction, cx).await
     }
+    /// 👥️ A fingerprint of what the peers' presence lays over the document, `0` when nothing: a poll owes work when it moves.
+    fn peer_overlay_fingerprint(_peers: &PresencePeersView<'_, Self::Presence>) -> u64 { 0 }
+
     /// 🔗️ Names one peer window whose configuration this render needs.
     fn linked_render_window<'a>(_body_key: &str, _view_state: &'a ViewModel) -> Option<&'a str> { None }
 
@@ -803,6 +815,8 @@ pub trait ArtifactApp: Default + Send + 'static {
     }
     /// 🧮 Maximum selected natural bytes when the app installs an original paged decoder.
     fn natural_file_paged_maximum_bytes() -> u32 { 0 }
+    /// 📎️ The import actions that read a picked file through the paged natural source.
+    fn file_actions() -> &'static [crate::FileActionSpec] { &[] }
 
     /// 💾️ Encodes genuine natural-format bytes; unsupported apps must keep the default refusal.
     async fn encode_natural_file(_snapshot: &Self::Snapshot) -> Result<Vec<u8>, MediaError> {

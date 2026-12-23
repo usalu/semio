@@ -9,7 +9,7 @@ import { SessionAuthorityNotice } from "./🔖️session-notice/🟦️.tsx";
 import * as React from "../⚛️react-port/🟦️.ts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "../⚛️react-port/🟦️.ts";
 import { localeRequestToApply } from "./🌐️locale-request/🟦️.ts";
-import { type Anchor, ANCHORS, Button, CanvasSkeleton, ContextMenuController, ContextMenuTriggerButton, createShellScope, detectShellLocale, disposeShellI18nInstance, Footer, Layout, LevelProvider, Navbar, PanelDockProvider, type ShellScope, SharedBorderRow, SharedBorderRowCell, ShellScopeProvider, TextSelectionContextMenuHost, TutorialBar, UIIntroduction, UiKeybindingsProvider } from "@semio-tech/ui-react";
+import { type Anchor, ANCHORS, Button, CanvasSkeleton, ContextMenuController, ContextMenuTriggerButton, createShellScope, detectShellLocale, disposeShellI18nInstance, Footer, Layout, LevelProvider, useShellScope, Navbar, PanelDockProvider, type ShellScope, SharedBorderRow, SharedBorderRowCell, ShellScopeProvider, TextSelectionContextMenuHost, TutorialBar, UIIntroduction, UiKeybindingsProvider } from "@semio-tech/ui-react";
 import { commitUiPreferencesConfigMutation, readUiPreferences } from "../🎚️UiPreferences/🟦️.ts";
 import { setLocale } from "@semio-tech/framework/config/mutations";
 import type { ShellLocale } from "@semio-tech/framework";
@@ -42,12 +42,16 @@ import { commandStallCancelTextV1, commandStallProgressTextV1 } from "../🔌️
 import { UIFind, UIFindProvider, UISearch } from "../🔎️ShellSearch/🟦️.tsx";
 import { SetWindowIconContext, SetWindowTitleContext, TRANSIENT_NOTICE_TONE_CLASS } from "./🎚️shell-model/🟦️.tsx";
 import { AppCatalogueContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
-import { ShellContextMenuFallbackContext, AppKeybindingsContext } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { ShellContextMenuFallbackContext, AppKeybindingsContext, AppArgumentKeybindingsContext } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { TutorialCaptionsHost, TutorialGhostPointerHost, TutorialVideoOverlayHost } from "./🎬️tutorial-recorder/🟦️.tsx";
 import { type FrameworkOsShellProps, resolveShellScopeStorage } from "./🔐️identity-binding/🟦️.ts";
 import { commandStallLineV1 } from "./🔌️extension-runtime/🟦️.ts";
 import { type FrameworkOsShellInnerProps } from "./🧩️shell-core-state/🟦️.ts";
 import { useCoreState } from "./🔶️core/🟦️.tsx";
+import { ShellMenuBar } from "../🍔️MenuBar/🟦️.tsx";
+import { menuBarVisible, subscribeMenuBarVisibility } from "../🍔️MenuBar/👁️visibility/🟦️.ts";
+
+const NO_APP_KEYBINDINGS: readonly never[] = [];
 
 export {
   scheduleShellTransientNoticeDismissV1,
@@ -195,6 +199,8 @@ function FrameworkOsShellMounted(props: FrameworkOsShellProps & { readonly initi
 }
 function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
   const { operationRevealDelay, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi } = useCoreState({ props });
+  const { storage: menuBarStorage } = useShellScope();
+  const menuBarShown = React.useSyncExternalStore(subscribeMenuBarVisibility, () => menuBarVisible(menuBarStorage), () => true);
   useEffect(() => registerInteractionSelectionPortV1({ subscribe: localInteraction.subscribe, selection: domain => localInteraction.get().selection[domain]?.ids ?? null }), [localInteraction]);
   const unsavedMarkerValue = React.useMemo(() => ({ saved: currentSavedState, locale: uiLocale }), [currentSavedState, uiLocale]);
   const argumentHandle = session ? loadedPlugins.find((entry) => entry.handle.pluginId === session.pluginId)?.handle : undefined;
@@ -213,6 +219,7 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
     <SetWindowTitleContext.Provider value={setWindowTitle}>
     <SetWindowIconContext.Provider value={setWindowIcon}>
     <AppKeybindingsContext.Provider value={keysByActionId}>
+    <AppArgumentKeybindingsContext.Provider value={session?.app.keybindings ?? NO_APP_KEYBINDINGS}>
     <UnsavedMarkerContext.Provider value={unsavedMarkerValue}>
     <AppCatalogueContext.Provider value={appCatalogue}>
     <UiKeybindingsProvider bindings={controlKeybindings}>
@@ -349,7 +356,7 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
               mobilePanel={mobilePanel}
               navbar={
                 <Navbar
-                  items={navbarItems}
+                  items={!menuBarShown ? navbarItems : [{ key: "menuBar", content: <ShellMenuBar items={searchItems} app={focusedApp ?? session?.app ?? null} locale={uiLocale} terminology={uiTerminology} mobile={mobile} /> }, ...navbarItems]}
                   showFullscreenToggle={!mobile}
                   onFullscreenToggle={() => onCommand({ owner: "os", commandId: "os.toggleFullscreen" })}
                 />
@@ -506,6 +513,7 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
     </UiKeybindingsProvider>
     </AppCatalogueContext.Provider>
     </UnsavedMarkerContext.Provider>
+    </AppArgumentKeybindingsContext.Provider>
     </AppKeybindingsContext.Provider>
     </SetWindowIconContext.Provider>
     </SetWindowTitleContext.Provider>

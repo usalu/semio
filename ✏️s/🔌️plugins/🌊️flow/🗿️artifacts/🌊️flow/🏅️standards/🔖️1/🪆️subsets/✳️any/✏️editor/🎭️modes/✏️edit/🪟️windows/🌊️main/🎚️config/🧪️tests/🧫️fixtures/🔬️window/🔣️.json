@@ -25,7 +25,9 @@
     "gridSnapEnabled": false,
     "gridFactor": 10,
     "catalogueSectionsJson": "[]",
-    "automationEnabledJson": "{}"
+    "clusterViewJson": "",
+    "previewDisplay": "solid",
+    "previewQuality": "automatic"
   },
   "baseTransient": { "generationJson": "", "duplicateWidgetProgressJson": "" },
   "configMutations": [
@@ -37,7 +39,9 @@
     {"windowId": "flow-main-left", "windowKindId": "flow-main", "mutation": {"kind": "set-grid-snap-enabled", "value": true}},
     {"windowId": "flow-main-left", "windowKindId": "flow-main", "mutation": {"kind": "set-grid-factor", "value": 8}},
     {"windowId": "flow-main-left", "windowKindId": "flow-main", "mutation": {"kind": "set-catalogue-sections-json", "value": "[{\"id\":\"left\"}]"}},
-    {"windowId": "flow-main-left", "windowKindId": "flow-main", "mutation": {"kind": "set-automation-enabled-json", "value": "{\"extension.left\":true}"}},
+    {"windowId": "flow-main-left", "windowKindId": "flow-main", "mutation": {"kind": "set-cluster-view-json", "value": "{\"path\":[\"cluster_1\"],\"picks\":[{\"item\":1,\"round\":0}]}"}},
+    {"windowId": "flow-main-left", "windowKindId": "flow-main", "mutation": {"kind": "set-preview-display", "value": "wireframe"}},
+    {"windowId": "flow-main-left", "windowKindId": "flow-main", "mutation": {"kind": "set-preview-quality", "value": "coarse"}},
     {"windowId": "flow-main-right", "windowKindId": "flow-main", "mutation": {"kind": "set-preview-off-node-ids", "value": ["node-b"]}},
     {"windowId": "flow-main-right", "windowKindId": "flow-main", "mutation": {"kind": "set-camera", "value": {"x": -21, "y": 5, "zoom": 0.75}}},
     {"windowId": "flow-main-right", "windowKindId": "flow-main", "mutation": {"kind": "set-lod-mode", "value": "overview"}},
@@ -46,7 +50,9 @@
     {"windowId": "flow-main-right", "windowKindId": "flow-main", "mutation": {"kind": "set-grid-snap-enabled", "value": false}},
     {"windowId": "flow-main-right", "windowKindId": "flow-main", "mutation": {"kind": "set-grid-factor", "value": 20}},
     {"windowId": "flow-main-right", "windowKindId": "flow-main", "mutation": {"kind": "set-catalogue-sections-json", "value": "[{\"id\":\"right\"}]"}},
-    {"windowId": "flow-main-right", "windowKindId": "flow-main", "mutation": {"kind": "set-automation-enabled-json", "value": "{\"extension.right\":true}"}}
+    {"windowId": "flow-main-right", "windowKindId": "flow-main", "mutation": {"kind": "set-cluster-view-json", "value": "{\"path\":[],\"picks\":[]}"}},
+    {"windowId": "flow-main-right", "windowKindId": "flow-main", "mutation": {"kind": "set-preview-display", "value": "both"}},
+    {"windowId": "flow-main-right", "windowKindId": "flow-main", "mutation": {"kind": "set-preview-quality", "value": "fine"}}
   ],
   "transientMutations": [
     {
@@ -70,7 +76,9 @@
       "gridSnapEnabled": true,
       "gridFactor": 8,
       "catalogueSectionsJson": "[{\"id\":\"left\"}]",
-      "automationEnabledJson": "{\"extension.left\":true}"
+      "clusterViewJson": "{\"path\":[\"cluster_1\"],\"picks\":[{\"item\":1,\"round\":0}]}",
+      "previewDisplay": "wireframe",
+      "previewQuality": "coarse"
     },
     "flow-main-right": {
       "previewOffNodeIds": ["node-b"],
@@ -81,7 +89,9 @@
       "gridSnapEnabled": false,
       "gridFactor": 20,
       "catalogueSectionsJson": "[{\"id\":\"right\"}]",
-      "automationEnabledJson": "{\"extension.right\":true}"
+      "clusterViewJson": "{\"path\":[],\"picks\":[]}",
+      "previewDisplay": "both",
+      "previewQuality": "fine"
     }
   },
   "expectedTransient": {

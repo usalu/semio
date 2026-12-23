@@ -27,3 +27,15 @@ async fn store_roundtrips_through_document_text() {
     semio_os_store_test_support::assert_document_pack_round_trip(&store).await;
     store.close_owned_unscheduled().expect("remodeling document store closes through its exact bounded owners");
 }
+
+/// 📮️ LAW: a bound store publishes the binary frame a reload decodes, never the canonical text.
+#[test]
+fn published_bytes_are_the_frame_a_reload_decodes() {
+    use semio_os_kernel::os_store::{ArtifactOperationWire, ArtifactPersistedOperation, ArtifactPreparedOperationSource};
+    use crate::standards::v1::subsets::any::schema::mutations::RemodelingMutation;
+    let wire = <RemodelingMutation as ArtifactPersistedOperation>::install_persisted_receiving(ArtifactOperationWire::canonical());
+    for operation in [semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_feature_params(default_remodeling_scene().params.feature)] {
+        let Some(ArtifactPreparedOperationSource::Encoded { body }) = wire.source(&operation) else { panic!("the published source is not the binary frame") };
+        assert_eq!(<RemodelingMutation as protocol::OpBinary>::decode_op(&body.encode_once().expect("published frame")).expect("reload"), operation);
+    }
+}

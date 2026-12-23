@@ -16,6 +16,8 @@
 use crate::editor::wfc3d::config::{wfc3d_active_tile_id, Wfc3dConfig, Wfc3dConfigMutation};
 use crate::editor::wfc3d::modes::edit;
 use crate::editor::wfc3d::panels::artifact as artifact_panel;
+use crate::editor::wfc3d::panels::inspection;
+use crate::editor::wfc3d::panels::artifact::WFC_3D_INTERACTION_DOMAIN;
 use crate::editor::wfc3d::modes::edit::tools::{drag, fill};
 use crate::editor::wfc3d::modes::edit::windows::{graph, preview};
 use crate::editor::wfc3d::transient::{Wfc3dTransient, Wfc3dTransientMutation};
@@ -35,6 +37,8 @@ use semio_plugin::ArtifactView;
 use semio_plugin::ConfigView;
 use {semio_framework_artifact_reference::Dialect};
 use semio_plugin::DraftView;
+use semio_plugin::Effect;
+use semio_plugin::RequestId;
 use semio_plugin::Editor;
 use semio_plugin::EditorApp;
 use semio_plugin::Emit;
@@ -62,6 +66,10 @@ use semio_framework_2d_compute::EngineHandles;
 #[path = "🎛️command-vocabulary/🦀️.rs"]
 mod command_vocabulary;
 pub use command_vocabulary::*;
+
+#[path = "🧺️batch-commands/🦀️.rs"]
+mod batch_commands;
+pub use batch_commands::*;
 
 #[path = "🧵️retained-commands/🦀️.rs"]
 mod retained_commands;
@@ -99,7 +107,8 @@ fn wfc3d_command(id: &'static str, en: &'static str, de: &'static str, kind: Act
 /// 🎨️ The navbar example picker dispatches `setActiveExample { exampleId }` at boot and on every
 /// pick; it belongs to no window, so it is declared centrally and `build_definition`'s
 /// unowned-action fallback attaches it to both window kinds.
-/// 🕹️ ONE selection/hover domain over the slot nodes. Declaring it is what makes the framework
+/// 🕹️ ONE selection/hover domain over slots, edges, tiles and rules, shared by every window, tree and inspector.
+/// Declaring it is what makes the framework
 /// inject `interactionSelect`/`interactionHover`/`clearSelection` onto every window kind — the
 /// shell drops an action no window kind declares, so without this domain every pointer move
 /// over the graph canvas was refused `undeclared-action`.
@@ -115,20 +124,22 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .window_kind_def(graph::definition())
         .window_kind_def(preview::definition());
     let builder = graph::commands().into_iter().fold(builder, |builder, command| builder.command(command));
+    let builder = preview::utilities().into_iter().fold(builder, |builder, utility| builder.utility(utility));
     builder
         .default_layout(edit::layout())
         .panel_tab_def(artifact_panel::definition())
+        .panel_tab_def(inspection::definition())
+        .keybinding("shift+enter", "collapse-selected-slots")
+        .keybinding("shift+p", "pin-slots")
+        .keybinding("shift+u", "release-slots")
+        .keybinding("shift+k", "keep-preview")
+        .keybinding("shift+n", "select-neighbours")
+        .keybinding("shift+c", "select-connected")
         .interaction(artifact_panel::interaction())
         .window_kind_actions(preview::WFC_3D_PREVIEW_WINDOW, vec![wfc3d_action("solve", "Solve", "Lösen", ActionKind::Mutation)])
-        .interaction(InteractionDefinition {
-            id: WFC_3D_INTERACTION_GRAPH.into(),
-            label: LocalizedLabel::native("Slots", "Slots"),
-            granularities: vec![GranularityDefinition { id: "slot".into(), label: LocalizedLabel::native("Slot", "Slot"), icon_id: "square-dashed".into() }],
-            hierarchy: HierarchyProvider::Topology,
-            hover: HoverSpec::default(),
-            selection: SelectionSpec { modes: vec![SelectionMode::Multiple, SelectionMode::Single], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: true },
-        })
-        .window_kind_interactions(graph::WFC_GRAPH_WINDOW, vec![InteractionRef::new(WFC_3D_INTERACTION_GRAPH)])
+        .window_kind_interactions(graph::WFC_GRAPH_WINDOW, vec![InteractionRef::new(WFC_3D_INTERACTION_DOMAIN)])
+        .window_kind_interactions(preview::WFC_3D_PREVIEW_WINDOW, vec![InteractionRef::new(WFC_3D_INTERACTION_DOMAIN)])
+        .window_kind_utilities(preview::WFC_3D_PREVIEW_WINDOW, preview::utilities().into_iter().map(|utility| utility.id.into()).collect())
         .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
         .action_destructive("setActiveExample")
         .action_destructive("delete-slot")
@@ -157,6 +168,14 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .command(wfc3d_command("change-edge", "Change Edge", "Kante ändern", ActionKind::Mutation))
         .command(wfc3d_command("delete-rule", "Delete Rule", "Regel löschen", ActionKind::Mutation))
         .action_destructive("delete-rule")
+        .command(wfc3d_command("pin-slots", "Pin Selected Slots", "Ausgewählte Slots anheften", ActionKind::Mutation))
+        .command(wfc3d_command("restrict-slots", "Restrict Selected Slots", "Ausgewählte Slots einschränken", ActionKind::Mutation))
+        .command(wfc3d_command("release-slots", "Release Selected Slots", "Ausgewählte Slots freigeben", ActionKind::Mutation))
+        .command(wfc3d_command("keep-preview", "Keep Preview", "Vorschau übernehmen", ActionKind::Mutation))
+        .command(wfc3d_command("collapse-selected-slots", "Collapse Selected Slots", "Ausgewählte Slots kollabieren", ActionKind::Mutation))
+        .action_with(wfc3d_action("select-neighbours", "Select Neighbours", "Nachbarn auswählen", ActionKind::View))
+        .action_with(wfc3d_action("select-connected", "Select Connected", "Verbundene auswählen", ActionKind::View))
+        .action_with(wfc3d_action("change-view", "Change View", "Ansicht ändern", ActionKind::View))
         .action_with(wfc3d_action("change-orbit", "Orbit Camera", "Kamera drehen", ActionKind::View))
         .action_with(wfc3d_action("change-camera", "Change Camera", "Kamera ändern", ActionKind::View))
         .action_with(wfc3d_action("change-active-tile", "Arm Tile", "Kachel aktivieren", ActionKind::View))
@@ -173,6 +192,24 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .action_interactive_job("change-camera", semio_framework::InteractiveJobClassification::Migrated)
         .action_interactive_job("change-active-tile", semio_framework::InteractiveJobClassification::Migrated)
         .action_interactive_job("solve", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("pin-slots", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("restrict-slots", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("release-slots", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("keep-preview", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("collapse-selected-slots", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("select-neighbours", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("select-connected", semio_framework::InteractiveJobClassification::Migrated)
+        .action_interactive_job("change-view", semio_framework::InteractiveJobClassification::Migrated)
+        .command_args("pin-slots", vec![ActionArgDef::text("tileId", LocalizedLabel::native("Tile (blank: armed tile)", "Kachel (leer: gewählte Kachel)"))])
+        .command_args("restrict-slots", vec![ActionArgDef::text("tileIds", LocalizedLabel::native("Tiles, comma separated (blank: armed tile)", "Kacheln, durch Komma getrennt (leer: gewählte Kachel)"))])
+        .action_args("change-view", vec![
+            ActionArgDef::select("viewMode", LocalizedLabel::native("Around the selection", "Um die Auswahl"), vec![
+                ActionArgOption::new("all", LocalizedLabel::native("Show everything", "Alles zeigen")),
+                ActionArgOption::new("ghost", LocalizedLabel::native("Ghost the rest", "Rest abschwächen")),
+                ActionArgOption::new("isolate", LocalizedLabel::native("Isolate", "Isolieren")),
+            ]).required().default_value(&"all"),
+            ActionArgDef::number("neighbourDepth", LocalizedLabel::native("Neighbours up to", "Nachbarn bis")),
+        ])
         .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(fill::COMMIT_FILL_ACTION_ID, LocalizedLabel::native("Commit Fill", "Füllen übernehmen"), ActionKind::Mutation) })
         .action_interactive_job(fill::COMMIT_FILL_ACTION_ID, semio_framework::InteractiveJobClassification::Migrated)
         .command_args("create-tile", vec![
@@ -227,6 +264,15 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .action_args("change-active-tile", vec![ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required()])
         .default_layout(edit::layout())
         .action_describe("change-seed", LocalizedLabel::native("Sets the random seed the solve starts from; the same seed, slots and rules always produce the same assignment.", "Legt den Zufallsstartwert des Lösers fest; derselbe Startwert mit denselben Slots und Regeln ergibt immer dieselbe Belegung."))
+        .action_describe("change-solver", LocalizedLabel::native("Sets how the solve searches: which slot it decides next, how many backtracks it may spend, when it restarts and how many attempts it makes.", "Legt fest, wie der Löser sucht: welchen Slot er als Nächstes festlegt, wie viele Rücksprünge er machen darf, wann er neu startet und wie viele Versuche er unternimmt."))
+        .action_describe("pin-slots", LocalizedLabel::native("Pins every selected slot to the given or armed tile in one undoable step.", "Heftet die angegebene oder gewählte Kachel in einem rückgängig machbaren Schritt an jeden ausgewählten Slot."))
+        .action_describe("restrict-slots", LocalizedLabel::native("Narrows every selected slot to the given candidate tiles, in one undoable step; the solve chooses among them.", "Schränkt jeden ausgewählten Slot in einem rückgängig machbaren Schritt auf die angegebenen Kacheln ein; der Löser wählt unter ihnen."))
+        .action_describe("release-slots", LocalizedLabel::native("Removes pins and restrictions of every selected slot in one undoable step.", "Entfernt angeheftete Kacheln und Einschränkungen aller ausgewählten Slots in einem rückgängig machbaren Schritt."))
+        .action_describe("keep-preview", LocalizedLabel::native("Turns what the preview shows into pins, for the selected slots or for all, in one undoable step.", "Heftet in einem rückgängig machbaren Schritt an, was die Vorschau für die ausgewählten oder alle Slots zeigt."))
+        .action_describe("collapse-selected-slots", LocalizedLabel::native("Runs the solve for the selected slots only; the others stay open but consistent.", "Löst nur die ausgewählten Slots; die übrigen bleiben offen, aber widerspruchsfrei."))
+        .action_describe("select-neighbours", LocalizedLabel::native("Adds the directly adjacent slots to the selection.", "Erweitert die Auswahl um die direkt benachbarten Slots."))
+        .action_describe("select-connected", LocalizedLabel::native("Selects every slot reachable over edges from the selection.", "Wählt alle über Kanten erreichbaren Slots aus."))
+        .action_describe("change-view", LocalizedLabel::native("Shows everything, ghosts or isolates what is farther than the given number of edges from the selection.", "Zeigt alles oder schwächt ab bzw. blendet aus, was weiter als die angegebene Kantenzahl von der Auswahl entfernt ist."))
         .action_describe("solve", LocalizedLabel::native("Starts the fill tool run that assigns a tile to every slot of the 3D slot graph along its adjacency edges; the result is a preview and does not change the document.", "Startet den Füll-Werkzeuglauf, der jedem Slot des 3D-Slotgraphen entlang seiner Nachbarschaftskanten eine Kachel zuweist; das Ergebnis ist eine Vorschau und ändert das Dokument nicht."))
         .action_describe("commit-fill", LocalizedLabel::native("Receives the result of a finished fill run for the preview window; nothing is written to the document.", "Nimmt das Ergebnis eines fertigen Füll-Laufs für das Vorschaufenster entgegen; ins Dokument wird nichts geschrieben."))
         .action_describe("create-slot", LocalizedLabel::native("Adds a new slot, a 3D box the solve assigns one tile to, with the given id, position and size; refused when the id is taken.", "Fügt einen neuen Slot hinzu, ein 3D-Feld, dem der Löser eine Kachel zuweist, mit der angegebenen Id, Position und Größe; eine vergebene Id wird abgelehnt."))
@@ -250,6 +296,7 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .action_describe("delete-rule", LocalizedLabel::native("Removes one adjacency rule by id, withdrawing the permission or ban it stated.", "Entfernt eine Nachbarschaftsregel anhand ihrer Id und nimmt die Erlaubnis oder das Verbot zurück, das sie ausdrückte."))
         .action_describe("change-active-tile", LocalizedLabel::native("Arms the tile that a pin gesture in this window assigns; only the editor's view state changes, not the document.", "Wählt die Kachel, die eine Anheften-Geste in diesem Fenster zuweist; nur der Ansichtszustand des Editors ändert sich, nicht das Dokument."))
         .action_audience("change-camera", semio_plugin::CapabilityAudience::Chrome)
+        .action_audience("change-view", semio_plugin::CapabilityAudience::Chrome)
         .action_audience("nodeGraphEdit", semio_plugin::CapabilityAudience::Input)
         .build_definition()
 }

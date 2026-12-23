@@ -9,8 +9,8 @@ import Ajv from "ajv";
 //#region 🧵️CanonicalEditOracle
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, testSourceUrl.href), "utf8"));
 const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
-/** 🔢️ An edit's revision value: its members in declaration order without `sequenceNumber` (design §22.28) — where an edit sits in its history is not part of what it is. */
-const revisionValue = ({ sequenceNumber: _sequenceNumber, ...revision }: Record<string, unknown>): Record<string, unknown> => revision;
+/** 🔢️ An edit's revision value: its members in declaration order without `sequenceNumber` (design §22.28) and `inverse` — where an edit sits in its history, and the undo derived by replaying its forwards, are not part of what it is. */
+const revisionValue = ({ sequenceNumber: _sequenceNumber, inverse: _inverse, ...revision }: Record<string, unknown>): Record<string, unknown> => revision;
 
 /** 🔏️ Proves canonical edit payloads and example bytes with independent encoders. */
 export function testCanonicalEditFixtures(): void {
@@ -28,7 +28,7 @@ export function testCanonicalEditFixtures(): void {
   assert(exported("CanonicalBorrowedMapEdit")(borrowed.edit), "borrowed map edit payload");
 
   for (const [name, fixture] of [["canonical-edit-sealer", sealer], ["canonical-borrowed-map", borrowed]] as const) {
-    assert.equal(JSON.stringify(revisionValue(fixture.edit)), fixture.expectedJson, `${name} canonical JSON emits declaration order without the sequence number`);
+    assert.equal(JSON.stringify(revisionValue(fixture.edit)), fixture.expectedJson, `${name} canonical JSON emits declaration order without the sequence number and the inverse`);
     assert.match(fixture.expectedDigest, /^[a-f0-9]{64}$/);
     assert.notEqual(sha256(fixture.expectedJson), fixture.expectedDigest, `${name} seal digest is a prefixed preimage, not the bare document`);
   }
@@ -84,7 +84,7 @@ export function testCanonicalEditFixtures(): void {
   const chain = (domain: string, items: unknown[]) => items.reduce<Buffer>((state, item) => record(domain, [state, Buffer.from(JSON.stringify(item))]), Buffer.alloc(32));
   const text = (edit: Record<string, unknown>, key: string) => [Buffer.from([key in edit ? 1 : 0]), Buffer.from(String(edit[key] ?? ""))];
   const editDigest = (edit: Record<string, unknown>) => {
-    const [forwards, inverse, meta] = [edit.forwards as unknown[], edit.inverse as unknown[], (edit.mutationMeta ?? []) as unknown[]];
+    const [forwards, meta] = [edit.forwards as unknown[], (edit.mutationMeta ?? []) as unknown[]];
     if (forwards.length <= 1) return record("edit", [Buffer.from(String(edit.id)), Buffer.from(JSON.stringify(revisionValue(edit)))]);
     const chained = record("edit-chained", [
       Buffer.from(String(edit.id)),
@@ -92,7 +92,6 @@ export function testCanonicalEditFixtures(): void {
       Buffer.from(String(edit.startedAt)),
       ...text(edit, "finishedAt"),
       u64(forwards.length), chain("edit-forward", forwards),
-      u64(inverse.length), chain("edit-inverse", inverse),
       u64(meta.length), chain("edit-meta", meta),
     ]);
     const authored = "verb" in edit ? record("edit-verb", [chained, Buffer.from(String(edit.verb))]) : chained;

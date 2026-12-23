@@ -12,6 +12,17 @@ const nullable = (schema) => ({ anyOf: [schema, { type: "null" }] });
 const allowed = (values) => values.length ? { enum: [...new Set(values)] } : false;
 const ajv = new Ajv({ strict: false, allErrors: true, strictNumbers: true });
 
+/** 🃏️ Re-serializes a flat card record with the platform JSON codec; anything else has no canonical text. */
+function canonicalText(text) {
+  try {
+    const record = JSON.parse(text);
+    if (!ajv.validate({ type: "object", additionalProperties: { type: ["string", "number", "boolean"] } }, record)) return null;
+    return "{" + Object.keys(record).sort().map((key) => JSON.stringify(key) + ":" + JSON.stringify(record[key])).join(",") + "}";
+  } catch {
+    return null;
+  }
+}
+
 /** 📋️ Validates independent projections rather than calling the native validator or mutation guards. */
 export function graphValid(document) {
   document = JSON.parse(JSON.stringify(document));
@@ -58,6 +69,11 @@ export function graphValid(document) {
         check(frame.columns, { type: "integer", minimum: 1 });
         rect(frame.inset);
       } else if (frame.kind === "image") check(frame.linkId, allowed(members(document.links)));
+      else if (frame.kind === "card") {
+        check(frame.cardKind, { type: "string", pattern: "^[a-z0-9-]+$" });
+        check(canonicalText(frame.content), { const: frame.content });
+        check(frame.linkId, nullable(allowed(members(document.links))));
+      }
       else for (const color of [frame.fill, frame.stroke]) check(color, nullable({ type: "array", items: finite, minItems: 4, maxItems: 4 }));
     }
     if (parent) threads(page.frames);
@@ -142,6 +158,16 @@ export function verifyGraphValidation(corpus) {
     if (graphValid(document) !== vector.valid) throw new Error(vector.name + ": parent oracle mismatch");
     if (vector.valid && JSON.stringify(page) !== JSON.stringify(vector.normalizedPage)) throw new Error(vector.name + ": normalization mismatch");
     parents++;
+  }
+  for (const vector of corpus.parentHeaders) {
+    const page = normalizedParent(vector.page);
+    if (graphValid({ ...structuredClone(corpus.base), parentPages: [...corpus.base.parentPages, page] }) !== vector.valid) throw new Error(vector.name + ": header oracle mismatch");
+  }
+  for (const vector of corpus.replacements) {
+    const document = structuredClone(corpus.base);
+    document.parentPages[0] = normalizedParent({ ...document.parentPages[0], layers: vector.layers, frames: vector.frames });
+    document.pages.forEach((page) => { page.overrides = page.overrides.filter((entry) => document.parentPages[0].frames.some((frame) => frame.id === entry.objectId)); });
+    if (graphValid(document) !== vector.valid) throw new Error(vector.name + ": replacement oracle mismatch");
   }
   return { documents, parents };
 }

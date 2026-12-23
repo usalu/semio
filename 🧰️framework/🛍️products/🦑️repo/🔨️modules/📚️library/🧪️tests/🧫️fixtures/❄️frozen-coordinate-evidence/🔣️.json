@@ -4,7 +4,7 @@
   "contractId": "cad-draw-projection-vectors-v1",
   "registration": {
     "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧫️fixtures/📐️cad-draw-path-projection/🔣️.json",
-    "sha256": "eca5acc066ccf1ec2f686a1a4cc98fccc3089a87dd354e3c5aa72f687a8b6080",
+    "sha256": "5bf760f8ee65222a023e13082e530f4eb11e72b5674c412d33b3941c8a79f494",
     "schemaVersion": 1,
     "coordinates": [
       { "pointer": "/projections/*/sourceRoot", "kind": "source" },
@@ -13,7 +13,7 @@
       { "pointer": "/projections/*/mappings/*/destinationPath", "kind": "destination" }
     ]
   },
-  "coordinateCounts": { "source": 240, "destination": 240 },
+  "coordinateCounts": { "source": 290, "destination": 290 },
   "absoluteCases": [
     { "root": "/recorded/workspace", "value": "/recorded/workspace/fixtures/source.json", "accepted": true },
     { "root": "C:/recorded/workspace", "value": "C:/recorded/workspace/fixtures/source.json", "accepted": true },

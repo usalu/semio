@@ -24,6 +24,9 @@ name = "interchange"
 path = "../../🔀️interchange/🧪️tests/🦀️.rs"
 
 [dependencies]
+semio-framework-pixels = { workspace = true }
+semio-s-artifact-layout-card-host = { path = "../../../✏️editor/⚙️engine/🃏️card-host/📦️packages/🦀️rust" }
+semio-s-artifact-layout-layout-engine = { workspace = true }
 semio-s-artifact-layout-layout-io-step-background-geometry = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-framework-schema-state = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }

@@ -78,7 +78,7 @@ pub fn document() -> Grid2dSnapshot {
         periodic_y: false,
         tiles: tiles(),
         rules: rules(),
-        pinned: vec![WfcPinnedCell2d { x: 0, y: 7, tile_id: "water".into() }, WfcPinnedCell2d { x: 7, y: 0, tile_id: "grass".into() }],
+        pinned: vec![WfcPinnedCell2d { x: 7, y: 0, tile_id: "grass".into() }, WfcPinnedCell2d { x: 0, y: 7, tile_id: "water".into() }],
         masked: Vec::new(),
         restricted: Vec::new(),
     }

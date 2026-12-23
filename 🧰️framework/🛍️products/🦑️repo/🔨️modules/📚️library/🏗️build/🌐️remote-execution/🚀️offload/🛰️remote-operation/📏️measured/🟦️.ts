@@ -1,5 +1,6 @@
 import {isAbsolute,relative,sep} from "node:path";
 import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {readTestFileBudgetsV1,testFileNeedMegabytesV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🟦️.ts";
 import {checkoutTestPeakKeyV1,CHECKOUT_TEST_POLICY_V1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
 import {checkoutTestMemoRootV1} from "../../🔬️checkout-test/🔌️client/🟦️.ts";
 import {readUnitPeakV1,writeUnitPeakV1} from "../../🚦️admission/🟦️.ts";
@@ -25,9 +26,9 @@ export function remoteMeasuredRecordV1(input:Readonly<{root:string;memoRoot:stri
  return true;
 }
 
-/** 🧮️ The memory of one request of an operation: the measured need of its path arguments, the declared default when the operation or a path is not measured. Reads only the recorded peaks.
+/** 🧮️ The memory of one request of an operation: the need of its path arguments (the recorded peak, else the row of the file budget table, else the class of a test file), the declared default when the operation is not measured by paths.
  * @see ../📐️policy/🟦️.ts */
 export function remoteRequestMemoryMegabytesV1(root:string,row:RemoteOperationRowV1,values:Readonly<Record<string,RemoteArgumentValueV1>>,peak:(root:string,path:string)=>number|undefined=remoteMeasuredPeakV1):number{
- const list=row.spec.arguments.find(entry=>entry.kind==="paths"),value=list===undefined?undefined:values[list.name];
- return remoteMeasuredMemoryMegabytesV1(row,Array.isArray(value)?value as readonly string[]:[],path=>peak(root,path));
+ const list=row.spec.arguments.find(entry=>entry.kind==="paths"),value=list===undefined?undefined:values[list.name],budgets=readTestFileBudgetsV1();
+ return remoteMeasuredMemoryMegabytesV1(row,Array.isArray(value)?value as readonly string[]:[],path=>peak(root,path),path=>testFileNeedMegabytesV1(budgets,[remoteMeasuredPathV1(root,path)]));
 }

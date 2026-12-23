@@ -135,6 +135,7 @@ impl<const N: usize> OriginalMediaPagedReceiver<N> {
 pub(crate) struct PagedMediaSource<const N: usize> {
     declared: usize,
     page_bytes: usize,
+    exact_pages: bool,
     next_page: u32,
     owner: Option<ControlledRetirement<PagedBytes<N>>>,
     cancelled: bool,
@@ -149,7 +150,12 @@ impl<const N: usize> PagedMediaSource<N> {
         if !(1..=DOCUMENT_ORIGINAL_PAGE_BYTES).contains(&page_bytes) || declared == 0 || declared > maximum_file_bytes || declared > N || declared > 512 * 1024 * 1024 {
             return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "Original media exceeds its issued source extent"));
         }
-        Ok(Self { declared, page_bytes, next_page: 0, owner: Some(ControlledRetirement::new(PagedBytes::default()).map_err(|(error, _)| error)?), cancelled: false })
+        Ok(Self { declared, page_bytes, exact_pages: true, next_page: 0, owner: Some(ControlledRetirement::new(PagedBytes::default()).map_err(|(error, _)| error)?), cancelled: false })
+    }
+
+    /// 🪗️ Admits consecutive pages of any length up to `ceiling`.
+    pub(crate) fn variable(declared: usize, maximum_file_bytes: usize, ceiling: usize) -> Result<Self, ValueError> {
+        Ok(Self { page_bytes: ceiling, exact_pages: false, ..Self::new(declared, maximum_file_bytes)? })
     }
 
     pub(crate) fn accepted_bytes(&self) -> usize {
@@ -173,11 +179,13 @@ impl<const N: usize> PagedMediaSource<N> {
         if self.cancelled || index != self.next_page {
             return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "Original media source is canceled or its page is out of order"));
         }
-        let start = (index as usize).checked_mul(self.page_bytes).filter(|offset| *offset < self.declared)
-            .ok_or_else(|| ValueError::invariant("Original media page exceeds its declared extent"))?;
         let bytes = self.owner.as_ref().and_then(ControlledRetirement::original).ok_or_else(|| ValueError::invariant("Original media input is sealed"))?;
-        if page.len() != (self.declared - start).min(self.page_bytes) || copied >= page.len()
-            || bytes.len() != start + copied {
+        let start = if self.exact_pages { (index as usize).checked_mul(self.page_bytes) } else { bytes.len().checked_sub(copied) }
+            .filter(|offset| *offset < self.declared)
+            .ok_or_else(|| ValueError::invariant("Original media page exceeds its declared extent"))?;
+        let remaining = self.declared - start;
+        let fits = if self.exact_pages { page.len() == remaining.min(self.page_bytes) } else { !page.is_empty() && page.len() <= remaining.min(self.page_bytes) };
+        if !fits || copied >= page.len() || bytes.len() != start + copied {
             return Err(ValueError::invariant("Original media page extent or continuation changed"));
         }
         Ok(bytes)

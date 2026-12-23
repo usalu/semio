@@ -81,3 +81,13 @@ fn mounted_exhausted_metrics_preserves_the_input_and_scheduler() {
     assert!(drained.metrics.is_none());
     assert!(scheduler.should_render(0.0).is_none());
 }
+
+#[test]
+fn a_modifier_change_owes_a_move_only_while_a_button_is_held() {
+    let pointer = PointerInfo { id: PointerId(1), kind: PointerKind::Mouse, pressure: None, tilt: None };
+    let modifiers = ui_render::EventModifiers { alt: true, ..Default::default() };
+    assert!(modifier_refresh(None, (4.0, 5.0), modifiers).is_none());
+    let Some(DispatchEvent::PointerMove { x, y, modifiers, .. }) = modifier_refresh(Some(pointer), (4.0, 5.0), modifiers) else { panic!("a move is owed") };
+    assert!((x, y, modifiers.alt) == (4.0, 5.0, true));
+}
+

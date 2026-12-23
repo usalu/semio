@@ -41,6 +41,12 @@ export interface FlowWasmSession {
   selectionPreviewMethod(): FlowTask<unknown>;
   selectionPreviewPointsJson(): FlowTask<unknown>;
   selectionUnionBoundsScreenJson(): FlowTask<unknown>;
+  takeWireDropJson(): FlowTask<unknown>;
+  setPresentation(locale: string, reducedMotion: boolean): FlowTask<unknown>;
+  setPresentation(args: { readonly locale: string; readonly reducedMotion: boolean }): FlowTask<unknown>;
+  reorganizeSelection(): FlowTask<unknown>;
+  viewShiftClearingJson(json: string): FlowTask<unknown>;
+  viewShiftClearingJson(args: { readonly json: string }): FlowTask<unknown>;
   setAutomaticLod(enabled: boolean): FlowTask<unknown>;
   setAutomaticLod(args: { readonly enabled: boolean }): FlowTask<unknown>;
   setCamera(x: number, y: number, zoom: number): FlowTask<unknown>;
@@ -69,6 +75,8 @@ export interface FlowWasmSession {
   setPreviewOff(args: { readonly json: string }): FlowTask<unknown>;
   setSelection(json: string): FlowTask<unknown>;
   setSelection(args: { readonly json: string }): FlowTask<unknown>;
+  setWheelZoomActive(active: boolean): FlowTask<unknown>;
+  setWheelZoomActive(args: { readonly active: boolean }): FlowTask<unknown>;
   setSize(width: number, height: number, dpr: number): FlowTask<unknown>;
   setSize(args: { readonly width: number; readonly height: number; readonly dpr: number }): FlowTask<unknown>;
   setSliderValue(widgetId: string, value: number): FlowTask<unknown>;

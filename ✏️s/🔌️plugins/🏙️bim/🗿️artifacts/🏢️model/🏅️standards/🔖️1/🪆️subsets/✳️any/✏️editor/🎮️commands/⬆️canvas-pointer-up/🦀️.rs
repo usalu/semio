@@ -7,14 +7,15 @@ use semio_s_artifact_bim_model_gestures::editor::bim::gestures::run;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 
 canvas_pointer! {
     /// ⬆️ The release position in canvas pixels with the canvas size, the held modifiers and whether the host cancelled the gesture.
     CanvasPointerUp, "canvas-pointer-up", cancelled: bool
 }
 
-pub fn handle(payload: &CanvasPointerUp, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &CanvasPointerUp, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let cancelled = payload.cancelled;
     run(ctx, doc, move |pointer| if cancelled { ToolEvent::Lost } else { ToolEvent::Up(*pointer) }, &payload.raw())
 }

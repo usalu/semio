@@ -105,7 +105,7 @@ pub enum Grid3dInferenceStage {
 }
 
 /// 🎚️ Narrows the domain of one restricted cell to the named tiles; unknown tiles and cells outside the grid are ignored.
-pub(crate) fn restrict_domain(domains: &mut [engine::bitset::PatternSet], snapshot: &Grid3dSnapshot, tile_of: &BTreeMap<String, usize>, cell: &Grid3dRestrictedCell) {
+pub fn restrict_domain(domains: &mut [engine::bitset::PatternSet], snapshot: &Grid3dSnapshot, tile_of: &BTreeMap<String, usize>, cell: &Grid3dRestrictedCell) {
     if cell.x >= snapshot.width || cell.y >= snapshot.height || cell.z >= snapshot.depth {
         return;
     }
@@ -140,6 +140,7 @@ pub struct Grid3dInferenceJob {
     pub(crate) child_commit: Option<engine::job::WfcCommit>,
     pub(crate) assignments: Vec<Grid3dAssignment>,
     pub(crate) satisfiable: bool,
+    pub(crate) failure: Option<engine::job::WfcFailureKind>,
     pub(crate) output: Option<semio_framework_job_payload::RetainedPayloadBuilder>,
     pub(crate) output_chunk: Option<Vec<u8>>,
     pub(crate) output_cursor: usize,
@@ -201,6 +202,7 @@ impl Grid3dInferenceJob {
             child_commit: None,
             assignments: Vec::new(),
             satisfiable: true,
+            failure: None,
             output: Some(semio_framework_job_payload::RetainedPayloadBuilder::new(semio_framework_job_payload::JobPayloadStream::CommitOutput)),
             output_chunk: None,
             output_cursor: 0,
@@ -221,6 +223,11 @@ impl Grid3dInferenceJob {
 
     pub fn operation(&self) -> semio_framework_job::Operation {
         self.operation
+    }
+
+    /// 🧯️ Why the search gave up, `None` while it runs and after a solved grid.
+    pub fn failure(&self) -> Option<engine::job::WfcFailureKind> {
+        self.failure
     }
 
     pub(crate) fn validate_id(value: &str) -> Result<(), String> {
@@ -383,7 +390,7 @@ impl Grid3dInferenceJob {
                     let topology = self.topology.take().ok_or("grid3d-compiled-topology-missing")?;
                     let fixed = std::mem::take(&mut self.fixed);
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology.clone(), self.snapshot.solver.job_config(), initial, fixed, checkpoint)?);
+                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology.clone(), self.snapshot.solver.job_config(), initial, fixed, checkpoint)?.with_scope(None));
                         self.topology = Some(topology);
                         self.stage = Grid3dInferenceStage::Restore;
                     } else {
@@ -512,7 +519,7 @@ pub(crate) enum Grid3dInferenceJobLent {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum InferenceChildEnd {
     Complete,
-    Unsatisfiable,
+    Failed(engine::job::WfcFailureKind),
 }
 
 impl Grid3dInferenceJob {
@@ -524,7 +531,8 @@ impl Grid3dInferenceJob {
                 self.cursor = 0;
                 self.stage = Grid3dInferenceStage::MapCommit;
             }
-            InferenceChildEnd::Unsatisfiable => {
+            InferenceChildEnd::Failed(kind) => {
+                self.failure = Some(kind);
                 self.satisfiable = false;
                 self.encode_total = 0;
                 self.stage = Grid3dInferenceStage::EncodeCommit;
@@ -664,14 +672,10 @@ impl Grid3dInferenceJob {
                     Some(InferenceChildEnd::Complete)
                 } else {
                     if let Some(JobOutcomeBorrow::Fault { detail, .. }) = &result {
-            if engine::job::payload_equals(detail,b"wfc-unsatisfiable") {
-                Some(InferenceChildEnd::Unsatisfiable)
-            } else {
-                None
-            }
-        } else {
-            None
-        }
+                        [engine::job::WfcFailureKind::Unsatisfiable, engine::job::WfcFailureKind::BacktrackBudgetExhausted, engine::job::WfcFailureKind::AttemptsExhausted].into_iter().find(|kind| engine::job::payload_equals(detail, kind.code().as_bytes())).map(InferenceChildEnd::Failed)
+                    } else {
+                        None
+                    }
                 };
                 if let Some(end) = end {
                     self.child_end = Some(end);
@@ -845,6 +849,39 @@ pub fn register_grid3d_inference_factory(bus: &semio_framework::ActionBus) -> Re
     bus.register_once(Grid3dInferenceJobFactory::default())
 }
 
+/// 🗣️ Every refusal of a solve: its code, what happened and what to do next, in English and German.
+pub const REFUSALS: [(&str, &str, &str); 17] = [
+    ("wfc-unsatisfiable", "No solution fits these rules. Relax a rule or remove a pin, then solve again.", "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine angeheftete Zelle lösen und erneut starten."),
+    ("wfc-backtrack-budget-exhausted", "The search gave up after too many backtracks. Raise the backtrack limit or relax the rules.", "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen. Rücksprunggrenze erhöhen oder Regeln lockern."),
+    ("wfc-attempts-exhausted", "Every attempt ran into a contradiction. Allow more attempts or relax the rules.", "Jeder Versuch endete in einem Widerspruch. Mehr Versuche erlauben oder Regeln lockern."),
+    ("wfc-commit-too-large", "The grid is too large for one result. Reduce its size to at most 262,144 cells.", "Das Raster ist zu groß für ein Ergebnis. Auf höchstens 262.144 Zellen verkleinern."),
+    ("wfc-memory-exhausted", "There is not enough memory to finish. Close other work or reduce the grid.", "Der Speicher reicht zum Abschließen nicht aus. Andere Arbeiten schließen oder das Raster verkleinern."),
+    ("wfc-job-superseded", "The document changed while solving. Solve again.", "Das Dokument wurde während des Lösens geändert. Erneut lösen."),
+    ("wfc-internal-error", "The solver stopped because of an internal error. Solve again.", "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."),
+    ("wfc-checkpoint-state-absent", "No saved state exists for this solve, because it was too large to save. Start the solve again.", "Für diesen Lösevorgang gibt es keinen gespeicherten Zustand, weil er zum Speichern zu groß war. Den Lösevorgang neu starten."),
+    ("wfc-checkpoint-input-mismatch", "The saved state belongs to another document or rule set. Start the solve again.", "Der gespeicherte Zustand gehört zu einem anderen Dokument oder Regelsatz. Den Lösevorgang neu starten."),
+    ("wfc-checkpoint-pins-mismatch", "The pinned cells changed since the state was saved. Start the solve again.", "Die angehefteten Zellen wurden seit dem Speichern geändert. Den Lösevorgang neu starten."),
+    ("wfc-checkpoint-restrictions-mismatch", "The cell restrictions changed since the state was saved. Start the solve again.", "Die Zelleinschränkungen wurden seit dem Speichern geändert. Den Lösevorgang neu starten."),
+    ("wfc-checkpoint-scope-mismatch", "The selection changed since the state was saved. Start the solve again.", "Die Auswahl wurde seit dem Speichern geändert. Den Lösevorgang neu starten."),
+    ("wfc-checkpoint-version-mismatch", "The saved state is from another version of the solver. Start the solve again.", "Der gespeicherte Zustand stammt von einer anderen Version des Lösers. Den Lösevorgang neu starten."),
+    ("wfc-checkpoint-truncated", "The saved state is damaged. Start the solve again.", "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."),
+    ("wfc-solve-budget-exhausted", "The solve used up its work budget. The decided cells are kept. Solve the open cells again or reduce the grid.", "Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern."),
+    ("wfc-solve-deadline-exceeded", "The solve ran out of time. The decided cells are kept. Solve the open cells again or reduce the grid.", "Die Zeit für den Lösevorgang ist abgelaufen. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern."),
+    ("wfc-solve-host-refused", "The solver could not start. Close other work and solve again.", "Der Löser konnte nicht starten. Andere Arbeiten schließen und erneut lösen."),
+];
+
+/// 🗣️ The row of a refusal code; another checkpoint code is a damaged state, any other one an internal error.
+pub fn refusal_index(code: &str) -> usize {
+    let fallback = if code.starts_with("wfc-checkpoint-") { "wfc-checkpoint-truncated" } else { "wfc-internal-error" };
+    REFUSALS.iter().position(|row| row.0 == code).or_else(|| REFUSALS.iter().position(|row| row.0 == fallback)).unwrap_or(0)
+}
+
+/// ⛽️ The retained items, fuel and microseconds a headless solve of `cells` cells over `patterns` tiles may spend.
+pub fn headless_budget(cells: u64, patterns: u64) -> (u64, u64, u64) {
+    let work = cells.saturating_mul(patterns);
+    (work.saturating_mul(16).max(16_000_000), work.saturating_mul(64).max(100_000_000), work.max(60_000_000))
+}
+
 /// 🏁️ Explicit headless adapter over the same complete parent job the public factory hands out.
 #[cfg(any(test, feature = "testkit"))]
 pub fn solve(snapshot: &Grid3dSnapshot) -> Result<Grid3dInferenceCommit, semio_s_plugin_wfc_engine::job::HeadlessFailure<Grid3dInferenceJob, Grid3dInferenceCommit>> {
@@ -857,13 +894,15 @@ pub fn solve(snapshot: &Grid3dSnapshot) -> Result<Grid3dInferenceCommit, semio_s
 pub fn solve_with_clock(snapshot: &Grid3dSnapshot, now_us: fn() -> Option<u64>) -> Result<Grid3dInferenceCommit, semio_s_plugin_wfc_engine::job::HeadlessFailure<Grid3dInferenceJob, Grid3dInferenceCommit>> {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
     let job = Grid3dInferenceJob::new(operation, Grid3dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
+    let cells = u64::from(snapshot.width) * u64::from(snapshot.height) * u64::from(snapshot.depth);
+    let (items, lifetime_fuel, lifetime_budget_us) = headless_budget(cells, snapshot.tiles.len() as u64);
     engine::job::run_headless_supervised(
         job,
         operation,
         now_us,
         engine::job::HeadlessSite { site: "wfc.grid3d.inference.headless", label: "grid3d-inference-headless", stage: semio_framework_job::InteractiveStage::UserVisibleSimStep, fuel_per_step: HEADLESS_FUEL_PER_STEP, step_budget_us: HEADLESS_STEP_BUDGET_US,
-            retained_stock: semio_framework_job::RetainedCloneGrant { maximum_items: 16_000_000, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 256 },
-            lifetime_fuel: 100_000_000, lifetime_budget_us: 60_000_000,
+            retained_stock: semio_framework_job::RetainedCloneGrant { maximum_items: usize::try_from(items).unwrap_or(usize::MAX), maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 256 },
+            lifetime_fuel, lifetime_budget_us,
         },
         |_job| None,
         |_job, outcome| {

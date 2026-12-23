@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.selfweight",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Self-weight",
+      "de": "Eigengewicht"
+    },
+    "reuse": {
+      "en": "Self-weight",
+      "de": "Eigengewicht"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Characteristic self-weight.",
+      "de": "Charakteristisches Eigengewicht."
+    },
+    "reuse": {
+      "en": "Characteristic self-weight.",
+      "de": "Charakteristisches Eigengewicht."
+    }
+  },
+  "field": "selfWeight",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "kN",
+    "minimum": 0,
+    "maximum": 100000000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

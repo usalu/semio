@@ -1,0 +1,9 @@
+{
+  "templates": { "en": "Templates", "de": "Vorlagen" },
+  "items": { "en": "items", "de": "Einträge" },
+  "more": { "en": "more", "de": "weitere" },
+  "key": { "en": "Key", "de": "Schlüssel" },
+  "value": { "en": "Value", "de": "Wert" },
+  "plot": { "en": "Plot of", "de": "Diagramm aus" },
+  "picture": { "en": "Picture result", "de": "Bildergebnis" }
+}

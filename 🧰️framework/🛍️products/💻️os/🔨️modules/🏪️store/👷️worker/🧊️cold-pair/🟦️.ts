@@ -7,7 +7,7 @@ import type { DocumentExecutionTargetLease } from "../🪪️execution-lease/�
 import { type ArtifactState, artifacts } from "../🧾️document-state/🟦️.ts";
 import { executionTargetHex } from "../📥️execution-target-read/🟦️.ts";
 import { equalByteArrays, equalFrontiers } from "../📮️hub-outbox/🟦️.ts";
-import { documentBrowserActorLease } from "../🎭️actor-lifecycle/🟦️.ts";
+import { documentBrowserActorLease } from "../🪪️execution-lease/🟦️.ts";
 
 const COLD_DOCUMENT_PAIR_PAGE_BYTES = 64 * 1024;
 const COLD_DOCUMENT_PAIR_MAXIMUM_BYTES = DOCUMENT_ARCHIVE_MAXIMUM_BYTES;

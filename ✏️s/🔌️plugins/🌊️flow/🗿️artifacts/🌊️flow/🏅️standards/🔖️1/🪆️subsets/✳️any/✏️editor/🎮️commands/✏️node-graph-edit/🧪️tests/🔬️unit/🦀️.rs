@@ -569,6 +569,41 @@ async fn patching_a_widget_value_is_one_absolute_node_param_leaf() {
 //#endregion 🔖️ComposedChildHistory
 
 //#region 🔖️IntentRows
+/// ⚖️ LAW: an `insertWired` row adds the operator and its one wire in one dispatch, and a port type the wire cannot carry adds nothing.
+#[semio_framework_async_macros::async_test]
+async fn a_wire_dropped_on_nothing_inserts_one_wired_operator_as_one_edit() {
+    let mut app = flow_app_closing().await;
+    let before = content_snapshot(&app).await;
+    let insert = |port: &str| semio_framework_value::DslValue::from(serde_json::json!({ "operations": [{ "operation": "insertWired", "neuronKind": "math.add", "x": 420.0, "y": 80.0, "nodeId": "slider", "portId": "number", "direction": "output", "newPortId": port }] }));
+    for port in ["absent", "a"] {
+        semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "nodeGraphEdit", Some(insert(port)), &crate::editor::flow::unit_tests::context::flow_main_window_meta(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("insert admission");
+        let _ = settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+        if port == "absent" {
+            assert_eq!(content_snapshot(&app).await, before, "a wire that cannot be drawn adds no operator");
+        }
+    }
+    let after = content_snapshot(&app).await;
+    let added: Vec<_> = after.nodes.iter().filter(|node| before.nodes.iter().all(|known| known.id != node.id)).collect();
+    assert_eq!(added.len(), 1, "{added:?}");
+    assert_eq!((added[0].position.x, added[0].position.y), (420.0, 80.0));
+    assert!(after.edges.iter().any(|edge| edge.from.node == "slider" && edge.from.port == "number" && edge.to.node == added[0].id && edge.to.port == "a"), "{:?}", after.edges);
+    assert_eq!(member_rows(&mut app).await.len(), 1, "one gesture is one history row");
+}
+
+/// ⚖️ LAW: grouping a selection that holds an output node keeps that node outside the cluster and feeds it from a cluster output.
+#[semio_framework_async_macros::async_test]
+async fn grouping_leaves_output_nodes_outside_and_feeds_them_from_the_cluster() {
+    let mut app = flow_app_closing().await;
+    let group = semio_framework_value::DslValue::from(serde_json::json!({ "operations": [{ "operation": "makeCluster", "nodeIds": ["slider", "add", "preview"], "name": "Sum" }] }));
+    semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "nodeGraphEdit", Some(group), &crate::editor::flow::unit_tests::context::flow_main_window_meta(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("group admission");
+    settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("group publication");
+    let after = content_snapshot(&app).await;
+    let cluster = after.nodes.iter().find(|node| node.kind == "cluster").expect("a cluster");
+    assert!(after.nodes.iter().any(|node| node.id == "preview"), "the output node stays outside: {:?}", after.nodes);
+    assert!(!after.nodes.iter().any(|node| node.id == "add" || node.id == "slider"), "{:?}", after.nodes);
+    assert!(after.edges.iter().any(|edge| edge.from.node == cluster.id && edge.to.node == "preview"), "{:?}", after.edges);
+}
+
 static NODE_GRAPH_EDIT_ROWS_JSON: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🛠️tool-machine/🧪️tests/🧫️fixtures/🧫️node-graph-edit-rows/🔣️.json"));
 
 /// ⚖️ LAW (design §13.3): the flow guest decodes every row of the shared node-graph edit vocabulary the fixture accepts
@@ -646,3 +681,180 @@ fn graph_gestures_land_as_the_concrete_leaves_their_rules_name() {
 }
 
 //#endregion 🔖️IntentRows
+
+async fn level_dispatch(app: &mut FlowAppFixture, path: &[&str], row: &serde_json::Value) -> bool {
+    let mut args = serde_json::json!({ "operations": [row] });
+    if !path.is_empty() {
+        args["path"] = serde_json::json!(path);
+    }
+    let args = semio_framework_value::DslValue::from(args);
+    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "nodeGraphEdit", Some(args), &meta("flow-cluster-level"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.is_ok();
+    admitted && settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.is_ok()
+}
+
+fn cluster_body(content: &SemioFlowSnapshot, id: &str) -> (Vec<String>, Vec<[String; 4]>) {
+    let node = content.nodes.iter().find(|node| node.id == id).expect("the cluster node");
+    let cluster = semio_s_artifact_flow_flow_schema::widget_from_node(node);
+    let params = semio_s_artifact_flow_flow_schema::widget_params(&cluster);
+    cluster.retire_cold();
+    let tree: serde_json::Value = serde_json::from_str(&params.iter().find(|param| param.key == "tree").expect("the cluster body").value).expect("body JSON");
+    let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().to_string();
+    let mut neurons: Vec<String> = tree["neurons"].as_array().unwrap().iter().map(|neuron| text(&neuron["id"])).collect();
+    let mut wires: Vec<[String; 4]> = tree["synapses"].as_array().unwrap().iter().map(|wire| [text(&wire["from"]), text(&wire["fromPort"]), text(&wire["to"]), text(&wire["toPort"])]).collect();
+    neurons.sort();
+    wires.sort();
+    (neurons, wires)
+}
+
+/// 🪜️ Every row of an opened cluster edits its body as one undo step, and undo at the top level takes it back.
+#[semio_framework_async_macros::async_test]
+async fn rows_with_a_path_edit_the_cluster_body_one_undo_step_each() {
+    use semio_plugin::artifact_app_laws::settle_history_verb;
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️cluster-level/🔣️.json")).expect("the cluster level corpus");
+    let mut app = flow_app_with_registry().await;
+    assert!(level_dispatch(&mut app, &[], &serde_json::json!({ "operation": "makeCluster", "nodeIds": corpus["group"], "name": "Sum" })).await);
+    let id = content_snapshot(&app).await.nodes.iter().find(|node| node.kind == "cluster").expect("the grouped cluster").id.clone();
+    let mut states = vec![cluster_body(&content_snapshot(&app).await, &id)];
+    let names = |value: &serde_json::Value| value.as_array().unwrap().iter().map(|name| name.as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let drawn = |value: &serde_json::Value| value.as_array().unwrap().iter().map(|wire| [0, 1, 2, 3].map(|at| wire[at].as_str().unwrap().to_string())).collect::<Vec<_>>();
+    for step in corpus["steps"].as_array().unwrap() {
+        let rows = member_rows(&mut app).await.len();
+        let mut row = step["row"].clone();
+        if let Some(input) = cluster_body(&content_snapshot(&app).await, &id).0.iter().find(|name| name.starts_with("__in_1")) {
+            if row["sourceNodeId"] == "__in_1" {
+                row["sourceNodeId"] = serde_json::json!(input);
+            }
+        }
+        assert!(level_dispatch(&mut app, &[&id], &row).await, "{}", step["id"]);
+        let (mut body, wired) = cluster_body(&content_snapshot(&app).await, &id);
+        let untagged = |name: &String| name.strip_prefix("__in_1_").map_or_else(|| name.clone(), |_| "__in_1".to_string());
+        body = body.iter().map(untagged).collect();
+        body.sort();
+        let mut wired: Vec<[String; 4]> = wired.iter().map(|wire| [untagged(&wire[0]), wire[1].clone(), untagged(&wire[2]), wire[3].clone()]).collect();
+        wired.sort();
+        let (mut neurons, mut wires) = (names(&step["neurons"]), drawn(&step["wires"]));
+        neurons.sort();
+        wires.sort();
+        assert_eq!((body, wired), (neurons, wires), "{}", step["id"]);
+        assert_eq!(member_rows(&mut app).await.len(), rows + 1, "{}", step["id"]);
+        states.push(cluster_body(&content_snapshot(&app).await, &id));
+    }
+    for case in corpus["refused"].as_array().unwrap() {
+        let _ = level_dispatch(&mut app, &[&id], &case["row"]).await;
+        assert_eq!(cluster_body(&content_snapshot(&app).await, &id), *states.last().unwrap(), "{}", case["id"]);
+    }
+    let copy = crate::editor::flow::edit_rules::clipboard_text(&crate::editor::flow::edit_rules::copy_nodes(&content_snapshot(&app).await, std::slice::from_ref(&id)).expect("a copy of the cluster"));
+    let _ = level_dispatch(&mut app, &[&id], &serde_json::json!({ "operation": "paste", "text": copy, "x": 0.0, "y": 0.0 })).await;
+    assert_eq!(cluster_body(&content_snapshot(&app).await, &id), *states.last().unwrap(), "a cluster cannot contain itself");
+    for expected in states.iter().rev().skip(1) {
+        settle_history_verb(&mut app.0, "undo", meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+        assert_eq!(cluster_body(&content_snapshot(&app).await, &id), *expected);
+    }
+}
+
+/// 📐️ A duplicated or pasted node settles by its real footprint: no two nodes of the canvas overlap, and the whole placement is one history row.
+#[semio_framework_async_macros::async_test]
+async fn duplicated_nodes_never_overlap() {
+    let mut app = flow_app_with_registry().await;
+    for _ in 0..3 {
+        let rows = member_rows(&mut app).await.len();
+        assert!(level_dispatch(&mut app, &[], &serde_json::json!({ "operation": "duplicate", "nodeIds": ["add", "slider"] })).await);
+        assert_eq!(member_rows(&mut app).await.len(), rows + 1);
+    }
+    let host = published_host_snapshot(&mut app).await;
+    let parsed: semio_framework_artifact_flow_flow::FlowHostSnapshot = semio_framework_pack_json::from_json_str(&host.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("a host snapshot");
+    let dag = flow::FlowHost::project_registered_dag_snapshot(&parsed);
+    let boxes: Vec<(&str, f64, f64, f64, f64)> = dag.nodes.iter().map(|node| (node.id.as_str(), node.x, node.y, node.width, node.height)).collect();
+    for (at, one) in boxes.iter().enumerate() {
+        for other in &boxes[at + 1..] {
+            assert!((one.1 - other.1).abs() >= (one.3 + other.3) / 2.0 || (one.2 - other.2).abs() >= (one.4 + other.4) / 2.0, "{one:?} covers {other:?}");
+        }
+    }
+    parsed.retire_cold();
+}
+
+/// 🔀️ Two replicas edit one cluster at once: every edit of a different inner thing survives in either order, and the same field takes the later write.
+#[test]
+fn concurrent_inner_edits_of_one_cluster_both_stay() {
+    use semio_s_artifact_stdio_semio_flow::schema::snapshot::{FlowEdge, FlowNode, FlowParam, PortRef};
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️cluster-replicas/🔣️.json")).expect("the replica corpus");
+    let text = |value: &serde_json::Value| value.as_str().unwrap().to_string();
+    let apply = |edit: &mut ContentEdit, op: &serde_json::Value| {
+        if let Some(set) = op.get("set") {
+            edit.set_param(&text(&set[0]), &text(&set[1]), &text(&set[2]));
+        } else if let Some(moved) = op.get("move") {
+            edit.set_position(&text(&moved[0]), moved[1].as_f64().unwrap(), moved[2].as_f64().unwrap());
+        } else if let Some(removed) = op.get("remove") {
+            edit.remove(&[text(removed)], &[]);
+        } else if let Some(added) = op.get("add") {
+            edit.insert_node(FlowNode { id: text(&added[0]), kind: "neuron".into(), label: "neuron".into(), params: Vec::new(), position: Default::default() });
+            edit.set_param(&text(&added[0]), "neuronKind", &text(&added[1]));
+        } else if let Some(end) = op.get("port") {
+            let params = serde_json::json!({ "channel": text(&end[2]), "operators": "dictionary" }).to_string();
+            edit.insert_node(FlowNode { id: text(&end[0]), kind: "neuron".into(), label: "neuron".into(), params: Vec::new(), position: Default::default() });
+            edit.set_param(&text(&end[0]), "neuronKind", &text(&end[1]));
+            edit.set_param(&text(&end[0]), "params", &params);
+        } else if let Some(wire) = op.get("wire") {
+            edit.connect(FlowEdge { id: text(&wire[0]), from: PortRef { node: text(&wire[1]), port: text(&wire[2]) }, to: PortRef { node: text(&wire[3]), port: text(&wire[4]) }, kind: "data".into() });
+        }
+    };
+    let param = |key: &str, value: String| FlowParam { key: key.into(), value };
+    let cluster = || FlowNode { id: "cluster_1".into(), kind: "cluster".into(), label: "cluster".into(), params: vec![param("name", "Sum".into()), param("tree", corpus["cluster"]["tree"].to_string())], position: Default::default() };
+    let body_of = |node: &FlowNode| {
+        let widget = semio_s_artifact_flow_flow_schema::widget_from_node(node);
+        let body = semio_s_artifact_flow_flow_schema::cluster_body(&widget).expect("a cluster");
+        widget.retire_cold();
+        body
+    };
+    let body = body_of(&cluster());
+    for case in corpus["cases"].as_array().unwrap() {
+        for order in [["left", "right"], ["right", "left"]] {
+            let mut shared = ContentEdit::new(SemioFlowSnapshot { schema: body.schema.clone(), nodes: vec![cluster()], edges: Vec::new() });
+            for side in order {
+                let mut replica = ContentEdit::new(body.clone());
+                case[side].as_array().unwrap().iter().for_each(|op| apply(&mut replica, op));
+                for (key, value) in semio_s_artifact_flow_flow_schema::cluster_overlay_entries(&body, &replica.content) {
+                    shared.set_param("cluster_1", &key, &value);
+                }
+            }
+            let merged = body_of(&shared.content.nodes[0]);
+            let expected = if order[1] == "right" { &case["expected"] } else { case.get("reversed").unwrap_or(&case["expected"]) };
+            let mut nodes: Vec<String> = merged.nodes.iter().map(|node| node.id.clone()).collect();
+            nodes.sort();
+            assert_eq!(serde_json::json!(nodes), expected["nodes"], "{}", case["id"]);
+            for at in expected["at"].as_array().unwrap() {
+                assert_eq!(node_position(&merged, &text(&at[0])), (at[1].as_f64().unwrap(), at[2].as_f64().unwrap()), "{}", case["id"]);
+            }
+            for field in expected["fields"].as_array().unwrap() {
+                let node = merged.nodes.iter().find(|node| node.id == text(&field[0])).unwrap();
+                assert_eq!(node.params.iter().find(|held| held.key == text(&field[1])).map(|held| held.value.clone()), Some(text(&field[2])), "{}", case["id"]);
+            }
+            let mut wires: Vec<[String; 4]> = merged.edges.iter().map(|edge| [edge.from.node.clone(), edge.from.port.clone(), edge.to.node.clone(), edge.to.port.clone()]).collect();
+            wires.sort();
+            assert_eq!(serde_json::json!(wires), expected["wires"], "{}", case["id"]);
+            for channel in expected["channels"].as_array().into_iter().flatten() {
+                let node = merged.nodes.iter().find(|node| node.id == text(&channel[0])).unwrap();
+                let params: serde_json::Value = serde_json::from_str(&node.params.iter().find(|held| held.key == "params").expect("the port's parameters").value).unwrap();
+                assert_eq!(params["channel"], channel[1], "{}", case["id"]);
+            }
+        }
+    }
+}
+
+/// 🪪️ Two replicas adding the same operator inside a cluster at once add two nodes: their ids carry the identity of the command that added them.
+#[test]
+fn two_replicas_adding_at_once_add_two_nodes() {
+    use semio_s_artifact_stdio_semio_flow::schema::snapshot::FlowNode;
+    let before = SemioFlowSnapshot { schema: "stdio.semio.flow".into(), nodes: Vec::new(), edges: Vec::new() };
+    let added = |seed: &str| {
+        let mut edit = ContentEdit::new(before.clone());
+        edit.insert_node(FlowNode { id: "add".into(), kind: "neuron".into(), label: "neuron".into(), params: Vec::new(), position: Default::default() });
+        edit.replica_unique(&before, seed);
+        edit.content
+    };
+    let (one, two, again) = (added("replica-1/command-1"), added("replica-2/command-1"), added("replica-1/command-1"));
+    assert_ne!(one.nodes[0].id, two.nodes[0].id);
+    assert_eq!(one, again, "a replayed command names the same node");
+    let keys = |after: &SemioFlowSnapshot| semio_s_artifact_flow_flow_schema::cluster_overlay_entries(&before, after).into_iter().map(|entry| entry.0).collect::<Vec<_>>();
+    assert!(keys(&one).iter().all(|key| !keys(&two).contains(key)), "no overlay param is shared");
+}

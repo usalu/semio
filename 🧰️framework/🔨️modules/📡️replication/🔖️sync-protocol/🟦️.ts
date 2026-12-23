@@ -26,6 +26,8 @@ export type MutationEnvelope = {
   };
   readonly transaction?: TransactionRef;
   readonly verb?: string;
+  /** 🖼️ The canonical line of the stored images the operation names; absent for none. */
+  readonly references?: string;
 };
 
 /** 📡️ Wire-protocol presence identity v3 — distinct from the UI-rendering {@link PresencePeer} scene
@@ -197,6 +199,8 @@ export type WireMutationEnvelope = {
   readonly verb: string | null;
   /** 🌿️ The alternative the operation was authored on (`null`: the trunk). */
   readonly line: string | null;
+  /** 🖼️ The canonical line of the stored images the operation names ({@link ImageReference}); absent for none. */
+  readonly references?: string;
 };
 
 /** 🏔️ Runtime/wire frontier summary — mirrors Rust `protocol_causal::FrontierSummary`
@@ -252,6 +256,23 @@ export type WireApplyOutcome = "Accepted" | { readonly Transformed: { readonly e
 /** 🪜️ One stage of a submitted batch's lifecycle — mirrors Rust `protocol_wire::AckStage`. */
 export type WireAckStage = "Received" | "Persisted" | { readonly Applied: { readonly outcome: WireApplyOutcome } };
 
+/** 🏷️ How the bytes of a blob frame encode their blob. */
+export type WireBlobEncoding = "raw" | "deflate";
+
+/** 📨️ What a client asks of the blobs of its document's space — mirrors Rust `protocol_wire::BlobRequest`. */
+export type WireBlobRequest =
+  | { readonly Query: { readonly request: number; readonly hashes: readonly string[] } }
+  | { readonly Put: { readonly hash: string; readonly encoding: WireBlobEncoding; readonly bytes: Uint8Array } }
+  | { readonly Get: { readonly hashes: readonly string[] } };
+
+/** 🚀️ What the hub answers, one blob per frame — mirrors Rust `protocol_wire::BlobReply`. */
+export type WireBlobReply =
+  | { readonly Missing: { readonly request: number; readonly hashes: readonly string[] } }
+  | { readonly Ack: { readonly hash: string } }
+  | { readonly Refused: { readonly hash: string; readonly code: string } }
+  | { readonly Data: { readonly hash: string; readonly encoding: WireBlobEncoding; readonly bytes: Uint8Array } }
+  | { readonly Absent: { readonly hash: string } };
+
 /** 📨️ Client→server hub wire frames — mirrors Rust `protocol_wire::ClientFrame` byte-for-byte.
  * Externally-tagged plain enum (serde's default representation, no `#[serde(tag = ...)]` on the
  * Rust side): a struct variant serializes as `{ VariantName: { ...fields } }`, a unit variant as
@@ -273,6 +294,7 @@ export type ClientFrame =
   | { readonly PreviewPublish: { readonly key: string; readonly seq: number; readonly payload: readonly number[] } }
   | { readonly Presence: { readonly peer: readonly number[] } }
   | { readonly CreditGrant: { readonly n: number } }
+  | { readonly Blob: WireBlobRequest }
   | "Bye";
 
 /** 📬️ Server→client hub wire frames — mirrors Rust `protocol_wire::ServerFrame` byte-for-byte. See
@@ -292,7 +314,8 @@ export type ServerFrame =
   | { readonly Session: { readonly actor: string; readonly color: number } }
   | { readonly ArtifactBootstrapChunk: { readonly descriptor_hash: readonly number[]; readonly index: number; readonly bytes: readonly number[] } }
   | { readonly ArtifactBootstrapDone: { readonly descriptor_hash: readonly number[]; readonly chunk_count: number } }
-  | { readonly RebootstrapRequired: { readonly control: WireRebootstrapRequired } };
+  | { readonly RebootstrapRequired: { readonly control: WireRebootstrapRequired } }
+  | { readonly Blob: WireBlobReply };
 
 /** 🔀️ `diff.schema` of every history-transition envelope — undo, redo, checkpoint commit, branch, checkout, pin — the TS
  * twin of Rust's `HISTORY_TRANSITION_SCHEMA`, pinned by the neutral schema's `diffSchema` const. Operation envelopes carry
@@ -320,4 +343,5 @@ export type ExactWireMutationEnvelope = Readonly<{
   transaction: TransactionRef | null;
   verb: string | null;
   line: string | null;
+  references?: string;
 }>;

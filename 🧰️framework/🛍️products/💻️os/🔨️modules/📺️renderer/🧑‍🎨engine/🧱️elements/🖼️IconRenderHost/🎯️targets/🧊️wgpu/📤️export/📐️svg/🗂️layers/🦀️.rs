@@ -24,7 +24,7 @@ pub(super) struct LayerTable {
 }
 
 impl LayerTable {
-    pub(super) fn new(sources: &[String], mappings: &[IconRenderLayerMappingFields]) -> Self {
+    pub(super) fn new(sources: &[String], mappings: &[IconRenderLayerMappingFields], line_scale: f32) -> Self {
         let find = |source: &str| mappings.iter().find(|mapping| mapping.source == source);
         let mut table = Self { targets: Vec::new(), routes: Vec::with_capacity(sources.len()) };
         for source in sources {
@@ -44,7 +44,7 @@ impl LayerTable {
             let Some(route) = sources.iter().position(|source| source == &mapping.source).and_then(|source| table.routes[source]) else { continue };
             let target = &mut table.targets[route.target as usize];
             target.color = target.color.or_else(|| mapping.color.as_deref().map(parse_color));
-            target.width = target.width.or(mapping.width);
+            target.width = target.width.or(mapping.width.map(|width| width * line_scale));
         }
         table
     }

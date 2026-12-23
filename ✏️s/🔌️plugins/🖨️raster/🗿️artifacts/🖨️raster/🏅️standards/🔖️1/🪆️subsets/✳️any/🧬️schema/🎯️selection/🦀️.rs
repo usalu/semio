@@ -21,3 +21,6 @@ pub struct RasterSelectionSpan{
 #[path="📦️coverage/🦀️.rs"]
 pub mod coverage;
 pub use coverage::{RasterSelectionSpans,RasterSelectionSpansBuilder,RasterSpanPage,RASTER_SELECTION_PAGE_ROWS,RASTER_SELECTION_PAGE_BYTES};
+
+#[path="🪄️refinement/🦀️.rs"]
+pub mod refinement;

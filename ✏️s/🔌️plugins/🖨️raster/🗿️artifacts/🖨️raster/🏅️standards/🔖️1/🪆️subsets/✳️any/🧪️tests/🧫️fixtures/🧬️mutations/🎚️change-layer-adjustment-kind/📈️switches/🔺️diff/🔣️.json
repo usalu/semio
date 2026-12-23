@@ -19,6 +19,15 @@
           "width": null,
           "height": null,
           "adjustmentKind": "curves",
+          "adjustmentParameters": [
+            { "parameter": "channel", "value": "rgb" },
+            { "parameter": "gamma", "value": null },
+            { "parameter": "inputBlack", "value": null },
+            { "parameter": "inputWhite", "value": null },
+            { "parameter": "outputBlack", "value": null },
+            { "parameter": "outputWhite", "value": null },
+            { "parameter": "points", "value": [[0, 0], [255, 255]] }
+          ],
           "locked": null
         }
       }

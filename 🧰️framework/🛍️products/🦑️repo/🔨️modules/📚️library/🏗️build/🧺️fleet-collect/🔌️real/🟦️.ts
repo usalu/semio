@@ -2,14 +2,15 @@ import type {CasCollectionV1} from "../../🗄️cas/🧹️collector/🟦️.ts
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{execFile,spawnSync}from"node:child_process";
 import{detachDiskImageAsyncV1}from"../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
-import{existsSync,lstatSync,readFileSync,readdirSync,statSync}from"node:fs";
+import{existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,statSync,writeFileSync}from"node:fs";
+import{casPartitionBudgetV1}from"../../🗄️cas/🌡️partition/🟦️.ts";
 import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import{rm}from"node:fs/promises";
 import{homedir,tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleetDocumentV1,type FleetRegistryV1,type FleetRoleV1}from"../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import{FLEET_COLLECT_POLICY_V1 as P,FleetCollectCasBusyV1,fleetCollectRefusalV1,type FleetCollectClassOutcomeV1,type FleetCollectPickupV1,createFleetCollectPickupV1,fleetCollectFilesV1,type FleetCollectCollectorV1,type FleetCollectItemV1,type FleetCollectKeptV1,type FleetCollectSigningV1}from"../🟦️.ts";
+import{FLEET_COLLECT_POLICY_V1 as P,FleetCollectCasBusyV1,fleetCollectRefusalV1,type FleetCollectClassOutcomeV1,type FleetCollectPickupV1,createFleetCollectPickupV1,fleetCollectFilesV1,fleetCollectProblemV1,type FleetCollectPressureRunV1,type FleetCollectCollectorV1,type FleetCollectItemV1,type FleetCollectKeptV1,type FleetCollectSigningV1}from"../🟦️.ts";
 import{collectImplementationV1,realImplementationPortsV1}from"../🚀️implementation/🟦️.ts";
 import{collectImplementationRefreshV1}from"../🔁️implementation-refresh/🟦️.ts";
 import{collectLeakedImagesV1,type LeakedImagePortsV1}from"../🧹️leaked-images/🟦️.ts";
@@ -335,9 +336,17 @@ export function isolatedFleetCollectorsV1(context:Readonly<{root:string;environm
  return Object.freeze(Object.fromEntries(Object.keys(classes).map(name=>[name,isolatedFleetCollectorV1({spec:{class:name,root:context.root,...context.cacheHostCasRoot===undefined?{}:{cacheHostCasRoot:context.cacheHostCasRoot},...context.home===undefined?{}:{home:context.home}},entry,environment:context.environment})])));
 }
 
+/** 🧠️ The machine-local file of the last self-started collection: an absent, torn or foreign file reads as none, the write is atomic. */
+export function fleetCollectPressureFileV1(file:string):NonNullable<Parameters<typeof createFleetCollectPickupV1>[0]["pressureRecord"]>{
+ return Object.freeze({
+  read:()=>{try{const value=JSON.parse(readFileSync(file,"utf8")) as unknown;return fleetCollectProblemV1("PressureRun",value)===undefined?value as FleetCollectPressureRunV1:undefined;}catch{return undefined;}},
+  write:(run:FleetCollectPressureRunV1)=>{mkdirSync(dirname(file),{recursive:true});writeFileSync(file+"."+process.pid,JSON.stringify(run));renameSync(file+"."+process.pid,file);},
+ });
+}
+
 /** 🛎️ The pickup of this worker's own role: the requests of the fleet store addressed to `origin`, verified with the fleet identity, run with the real collectors of this machine; `undefined` for a machine without a fleet store. `busy` names a reason to refuse; `draining` says the role is restarting, so a request is left for the pickup of the next process instead of being refused for good. */
 export function createRealFleetCollectPickupV1(input:Readonly<{root:string;environment:NodeJS.ProcessEnv;origin:string;say(line:string):void;signal:AbortSignal;busy?():string|null;draining?():boolean;cacheHostCasRoot?:string}>):FleetCollectPickupV1|undefined{
  const store=input.environment.SEMIO_FLEET_STORE_ROOT;
  if(store===undefined||store==="")return undefined;
- return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),...input.draining===undefined?{}:{draining:input.draining},collectors:isolatedFleetCollectorsV1({root:input.root,environment:input.environment,...input.cacheHostCasRoot===undefined?{}:{cacheHostCasRoot:input.cacheHostCasRoot,...input.environment.HOME===undefined?{}:{home:input.environment.HOME}}}),report:input.say,signal:input.signal,pressure:()=>{try{const row=nativeStatfsSyncV1(machinePathV1(input.root,".cache")),total=Number(row.blocks)*row.bsize;return{freeBytes:Number(row.bavail)*row.bsize,floorBytes:cacheImageReserveBytesV1(total)};}catch{return null;}}});
+ return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),...input.draining===undefined?{}:{draining:input.draining},collectors:isolatedFleetCollectorsV1({root:input.root,environment:input.environment,...input.cacheHostCasRoot===undefined?{}:{cacheHostCasRoot:input.cacheHostCasRoot,...input.environment.HOME===undefined?{}:{home:input.environment.HOME}}}),report:input.say,signal:input.signal,pressure:()=>{try{const row=nativeStatfsSyncV1(machinePathV1(input.root,".cache")),total=Number(row.blocks)*row.bsize;return{freeBytes:Number(row.bavail)*row.bsize,floorBytes:cacheImageReserveBytesV1(total),stepBytes:casPartitionBudgetV1(total).cushionBytes};}catch{return null;}},pressureRecord:fleetCollectPressureFileV1(machinePathV1(input.root,".cache","f","fleet-collect-pressure.json"))});
 }

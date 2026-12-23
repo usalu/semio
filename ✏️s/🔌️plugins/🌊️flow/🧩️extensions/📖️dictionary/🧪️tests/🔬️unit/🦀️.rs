@@ -295,7 +295,7 @@ fn every_operator_is_cased_translated_and_named_apart() {
         let translated = entry.get("channels").and_then(Json::as_object).expect("channel translations");
         channels.remove("*");
         assert_eq!(translated.iter().map(|(name, _)| name).collect::<std::collections::BTreeSet<_>>(), channels, "{short} channels");
-        for text in [entry.get("name"), entry.get("summary")].into_iter().chain(translated.iter().map(|(_, value)| Some(value))) {
+        for text in [entry.get("name"), entry.get("summary"), entry.get("group")].into_iter().chain(translated.iter().map(|(_, value)| Some(value))) {
             for language in ["en", "de"] {
                 let word = text.and_then(|text| text.get(language)).and_then(Json::as_str).unwrap_or_else(|| panic!("{short} lacks {language}"));
                 assert!(!word.is_empty() && word != info.id, "{short} {language}");

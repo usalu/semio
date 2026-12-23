@@ -457,6 +457,12 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/StructuralLoad"
       },
       "x-semio-state": "artifact"
+    },
+    "groups": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Group"
+      }
     }
   },
   "$defs": {
@@ -828,7 +834,8 @@
         "Stairs",
         "Railings",
         "Spaces",
-        "Grids"
+        "Grids",
+        "Markers"
       ]
     },
     "HostSide": {
@@ -2564,20 +2571,66 @@
         }
       }
     },
+    "AnnotationHost": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Storey"
+          ],
+          "properties": {
+            "Storey": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "storey"
+              ],
+              "properties": {
+                "storey": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "View"
+          ],
+          "properties": {
+            "View": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "view"
+              ],
+              "properties": {
+                "view": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "Dimension": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "storey",
+        "on",
         "angle",
         "offset",
         "style",
         "name"
       ],
       "properties": {
-        "storey": {
-          "type": "string",
-          "description": "The storey plan the dimension is drawn on."
+        "on": {
+          "$ref": "#/$defs/AnnotationHost",
+          "description": "The storey or view it is drawn on."
         },
         "anchors": {
           "type": "array",
@@ -2610,15 +2663,16 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "storey",
+        "on",
         "element",
         "category",
         "offset",
         "style"
       ],
       "properties": {
-        "storey": {
-          "type": "string"
+        "on": {
+          "$ref": "#/$defs/AnnotationHost",
+          "description": "The storey or view it is drawn on."
         },
         "element": {
           "type": "string"
@@ -2639,15 +2693,16 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "storey",
+        "on",
         "position",
         "text",
         "rotation",
         "style"
       ],
       "properties": {
-        "storey": {
-          "type": "string"
+        "on": {
+          "$ref": "#/$defs/AnnotationHost",
+          "description": "The storey or view it is drawn on."
         },
         "position": {
           "$ref": "#/$defs/Point2"
@@ -2668,15 +2723,16 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "storey",
+        "on",
         "anchor",
         "offset",
         "text",
         "style"
       ],
       "properties": {
-        "storey": {
-          "type": "string"
+        "on": {
+          "$ref": "#/$defs/AnnotationHost",
+          "description": "The storey or view it is drawn on."
         },
         "anchor": {
           "$ref": "#/$defs/AnnotationAnchor"
@@ -2712,7 +2768,7 @@
         },
         "text_height": {
           "type": "number",
-          "description": "Height of the text in metres of model space."
+          "description": "Height of the text in millimetres on paper, 0.5 to 50."
         },
         "terminator": {
           "$ref": "#/$defs/Terminator"
@@ -2728,15 +2784,15 @@
         },
         "mark_size": {
           "type": "number",
-          "description": "Size in metres of the end marks of dimension lines and leaders."
+          "description": "Size of the end marks of dimension lines and leaders in millimetres on paper, 0 to 50."
         },
         "gap": {
           "type": "number",
-          "description": "Gap in metres between an anchor and the start of its extension line."
+          "description": "Gap between an anchor and the start of its extension line in millimetres on paper, 0 to 50."
         },
         "overshoot": {
           "type": "number",
-          "description": "Length in metres by which an extension line passes the dimension line."
+          "description": "Length by which an extension line passes the dimension line in millimetres on paper, 0 to 50."
         }
       }
     },
@@ -4831,6 +4887,10 @@
         "name": {
           "type": "string"
         },
+        "detail_of": {
+          "type": "string",
+          "description": "The view a detail view shows closer: it takes that view's kind, storey, plane and cut height, and draws the part inside its own crop at its own scale. Absent for every other view."
+        },
         "kind": {
           "$ref": "#/$defs/ViewKind"
         },
@@ -5085,6 +5145,27 @@
       "properties": {
         "target": {
           "type": "string"
+        }
+      }
+    },
+    "Group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "members"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
         }
       }
     },

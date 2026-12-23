@@ -5,12 +5,14 @@ import type { WireFrontierSummary } from "@semio-tech/framework-replication";
 import { retryWithJitteredBackoff } from "@semio-tech/framework";
 import type { ArtifactState } from "../🧾️document-state/🟦️.ts";
 import { DocumentBrowserActorReservation } from "../🧷️actor-reservation/🟦️.ts";
-import { documentBrowserActorLease, suspendedDocumentBrowserActor } from "../🎭️actor-lifecycle/🟦️.ts";
+import { suspendedDocumentBrowserActor } from "../🎭️actor-lifecycle/🟦️.ts";
 import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 import { flushMutationsToHubIfReady } from "../📮️hub-outbox/🟦️.ts";
-import { canonicalCheckpointPairRetryable, finishCatchupIfReady, seedColdPairFromCanonicalCheckpoint } from "../🚀️artifact-bootstrap/🟦️.ts";
+import { canonicalCheckpointPairRetryable, seedColdPairFromCanonicalCheckpoint } from "../🚀️artifact-bootstrap/🟦️.ts";
 import { emitExecutionTargetStatus } from "../📥️execution-target-read/🟦️.ts";
 import type { DocumentExecutionTargetLease } from "../🪪️execution-lease/🟦️.ts";
+import { documentBrowserActorLease } from "../🪪️execution-lease/🟦️.ts";
+import { finishCatchupIfReady } from "../🏁️catch-up/🟦️.ts";
 
 /** 🪪️ Claims a private document slot before reserving worker capacity, with no body fetch or activation. */
 export async function reserveDocumentBrowserActorChild(state: ArtifactState): Promise<DocumentBrowserActorReservation | null> {

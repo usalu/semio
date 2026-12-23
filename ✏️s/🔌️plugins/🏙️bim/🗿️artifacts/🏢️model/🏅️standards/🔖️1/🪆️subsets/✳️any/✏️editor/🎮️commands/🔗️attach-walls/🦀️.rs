@@ -30,7 +30,7 @@ pub fn target_of<'a>(snapshot: &ModelSnapshot, target: &'a str, ids: &'a [String
 
 pub fn handle(payload: &AttachWalls, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
-    let listed = ctx.named(&payload.ids);
+    let listed = ctx.named(&payload.ids)?;
     let wanted = if listed.is_empty() { &ctx.selected } else { &listed };
     let walls: Vec<&String> = wanted.iter().filter(|id| snapshot.walls.contains_key(id.as_str())).collect();
     if walls.is_empty() {

@@ -175,7 +175,7 @@ fn failure_of(snapshot: &Grid2dSnapshot) -> Option<semio_s_plugin_wfc_engine::jo
     let mut job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).expect("the job builds");
     let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
     driver.completed_output(&mut job, 64, 2_000_000).expect("the contradicted solve still completes");
-    job.failure
+    job.failure()
 }
 
 #[test]
@@ -191,8 +191,11 @@ fn a_zero_backtrack_budget_reaches_the_solve_and_exhausts_it() {
 
 #[test]
 fn a_restarting_solver_with_two_attempts_exhausts_its_attempts() {
-    let solver = WfcSolver2d { heuristic: WfcHeuristic2d::Mrv, restart: WfcRestart2d { kind: WfcRestartKind2d::Fixed, base: Some(1), factor: None }, max_attempts: 2, ..WfcSolver2d::default() };
-    assert_eq!(failure_of(&odd_ring(solver)), Some(semio_s_plugin_wfc_engine::job::WfcFailureKind::AttemptsExhausted));
+    let solver = WfcSolver2d { heuristic: WfcHeuristic2d::Scanline, restart: WfcRestart2d { kind: WfcRestartKind2d::Fixed, base: Some(1), factor: None }, max_attempts: 2, ..WfcSolver2d::default() };
+    let mut two_levels = odd_ring(solver);
+    two_levels.height = 2;
+    two_levels.masked = vec![crate::schema::snapshot::WfcCell2d { x: 2, y: 0 }];
+    assert_eq!(failure_of(&two_levels), Some(semio_s_plugin_wfc_engine::job::WfcFailureKind::AttemptsExhausted));
 }
 
 #[test]
@@ -200,4 +203,50 @@ fn a_satisfiable_document_records_no_failure_under_any_solver() {
     let mut document = permissive(4, 3);
     document.solver = WfcSolver2d { heuristic: WfcHeuristic2d::Scanline, max_backtracks: Some(0), ..WfcSolver2d::default() };
     assert_eq!(failure_of(&document), None);
+}
+
+/// 🚪️ A checkpoint of a run that solved only a selection is refused by the whole-grid job, which publishes the refusal instead of resuming.
+#[test]
+fn a_checkpoint_of_another_scope_is_refused() {
+    use semio_framework_job::JobOutcomeBorrow;
+    let document = permissive(4, 3);
+    let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), document.seed);
+    let admit = |checkpoint| {
+        let job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(document.clone()), document: None, checkpoint }).expect("the job builds");
+        (job, semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation))
+    };
+    let (mut scoped, mut driver) = admit(None);
+    let mut narrowed = false;
+    let mut checkpoint = None;
+    for _ in 0..100_000 {
+        checkpoint = driver.step(&mut scoped, 1, |outcome| match outcome {
+            Some(JobOutcomeBorrow::CheckpointReady { state, .. }) => Some((0..state.page_count()).flat_map(|index| state.page(index).expect("page").to_vec()).collect::<Vec<u8>>()),
+            _ => None,
+        });
+        if checkpoint.is_some() {
+            break;
+        }
+        narrowed = narrowed || scoped.narrow_for_laws(vec![semio_s_plugin_wfc_engine::ids::NodeId::from_index(0)]);
+    }
+    driver.close(&mut scoped);
+    let (mut resumed, mut driver) = admit(Some(checkpoint.expect("the scoped run publishes a checkpoint")));
+    let refused = (0..100_000).find_map(|_| {
+        driver.step(&mut resumed, 1, |outcome| match outcome {
+            Some(JobOutcomeBorrow::Fault { detail, .. }) => Some(String::from_utf8_lossy(&(0..detail.page_count()).flat_map(|index| detail.page(index).expect("page").to_vec()).collect::<Vec<u8>>()).into_owned()),
+            Some(JobOutcomeBorrow::Complete { .. }) => Some("completed".to_owned()),
+            _ => None,
+        })
+    });
+    driver.close(&mut resumed);
+    assert_eq!(refused.as_deref(), Some("wfc-checkpoint-scope-mismatch"));
+}
+
+/// 🏋️ No permitted document exceeds its headless budget by construction.
+#[test]
+fn headless_budgets_follow_the_document() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🏋️budgets.json")).expect("budget fixture");
+    for row in fixture["budgets"].as_array().expect("budgets") {
+        let number = |key: &str| row[key].as_u64().expect("number");
+        assert_eq!(headless_budget(number("cells"), number("patterns")), (number("fuel"), number("items") as usize, number("micros")), "{row}");
+    }
 }

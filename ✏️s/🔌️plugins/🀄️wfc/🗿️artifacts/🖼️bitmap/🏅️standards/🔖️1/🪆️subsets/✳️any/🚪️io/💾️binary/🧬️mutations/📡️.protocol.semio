@@ -39,3 +39,5 @@ record restore-pins tag=12
 field body bytes
 record change-solver tag=13
 field body bytes
+record restrict-pixels tag=14
+field body bytes

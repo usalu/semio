@@ -3,7 +3,7 @@ import {dirname, join, resolve, sep} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type: "json"};
 import {refuseNativeBuildV1} from "../📖️texts/🟦️.ts";
 
-const policy = schema.definitions.Policy.const;
+const policy = schema.definitions.Policy.const, messages = schema.definitions.Messages.const;
 
 /** 🔀️ What one pass over a build directory did: dep-info files read, rewritten to the current root, and dropped so Cargo rebuilds their unit. */
 export type SnapshotRebaseV1 = Readonly<{scanned: number; rewritten: number; invalidated: number; from: string | undefined}>;
@@ -45,26 +45,33 @@ export function parseDepInfoV1(bytes: Buffer): Parsed | undefined {
   return {head: bytes.subarray(0, 10), entries, tail: bytes.subarray(at)};
 }
 
-/** 🧵️ The dep-info with every recorded path below `from` renamed to the same path below `to`: the same bytes when no path lies below `from`, `undefined` when the bytes are not dep-info. Digests and the environment tail stay as recorded, so Cargo compares them against the files of the new root. */
-export function rebaseDepInfoV1(bytes: Buffer, from: string, to: string): Buffer | undefined {
+/** 🧭️ The path below `root` that a recorded path stands for now: below `from`, the same path below `root`; below a sibling of `root` (another snapshot of the same parent), the same path inside `root`; every other path stays. */
+function currentPathV1(path: string, root: string, from: string | undefined): string {
+  if (under(path, root)) return path;
+  if (from !== undefined && under(path, from)) return root + path.slice(from.length);
+  const parent = dirname(root) + sep;
+  if (!path.startsWith(parent)) return path;
+  const below = path.indexOf(sep, parent.length);
+  return below < 0 ? path : root + path.slice(below);
+}
+
+/** 🧵️ The dep-info with every path of another snapshot renamed to the same path in `root`: the same bytes when there is none, `undefined` when the bytes are not dep-info or a renamed path carries no checksum to compare by. Checksums and the environment tail stay as recorded, so Cargo compares them against the files of the current root and rebuilds exactly the units whose content differs.
+ * @see ./🧪️tests/🟦️.ts */
+export function rebaseDepInfoV1(bytes: Buffer, root: string, from?: string): Buffer | undefined {
   const parsed = parseDepInfoV1(bytes);
   if (parsed === undefined) return undefined;
-  if (!parsed.entries.some(entry => under(entry.path, from))) return bytes;
+  const paths = parsed.entries.map(entry => currentPathV1(entry.path, root, from));
+  if (parsed.entries.every((entry, index) => entry.path === paths[index])) return bytes;
+  if (parsed.entries.some((entry, index) => entry.path !== paths[index] && entry.checksum === undefined)) return undefined;
   const parts: Buffer[] = [parsed.head];
-  for (const entry of parsed.entries) {
-    const path = Buffer.from(under(entry.path, from) ? to + entry.path.slice(from.length) : entry.path, "utf8"), prefix = Buffer.alloc(5);
+  for (const [index, entry] of parsed.entries.entries()) {
+    const path = Buffer.from(paths[index]!, "utf8"), prefix = Buffer.alloc(5);
     prefix[0] = entry.type;
     prefix.writeUInt32LE(path.length, 1);
     parts.push(prefix, path, ...(entry.checksum === undefined ? (parsed.head[5] === 1 ? [Buffer.from([0])] : []) : [Buffer.from([1]), entry.checksum]));
   }
   parts.push(parsed.tail);
   return Buffer.concat(parts);
-}
-
-/** 🚧️ Whether the dep-info names a file below a sibling of `root` (another snapshot of the same parent) or is not dep-info at all: such a unit cannot be rebased and is dropped. */
-export function depInfoForeignV1(bytes: Buffer, root: string): boolean {
-  const parsed = parseDepInfoV1(bytes);
-  return parsed === undefined || parsed.entries.some(entry => under(entry.path, dirname(root)) && !under(entry.path, root) && entry.path !== dirname(root));
 }
 
 async function readMarker(directory: string): Promise<string | undefined> {
@@ -94,11 +101,10 @@ async function* fingerprints(directory: string, depth: number, state: {directori
   }
 }
 
-/** 🔀️ Names a build directory's dep-info for the snapshot root that builds from it now. Cargo records sources outside the package root by absolute path and, with checksum freshness, re-hashes those files of the root that built the unit; a build from another root would then call a unit fresh whose new sources it never read. Before Cargo runs, every `fingerprint/dep-*` file has the root recorded in the marker renamed to `root`; without a marker the files that name a sibling snapshot are dropped, so Cargo rebuilds (and the unit cache re-admits) those units. The marker is written last, so an interrupted pass is repeated and every step is idempotent. Bounded by `maximumDirectories`, `maximumDepInfoFiles` and `maximumDepInfoBytes` and cancelled through `check`, which throws.
+/** 🔀️ Names a build directory's dep-info for the snapshot root that builds from it now. Cargo records sources outside the package root by absolute path and, with checksum freshness, re-hashes those files of the root that built the unit; a build from another root would then call a unit fresh whose new sources it never read. Before every Cargo run each `fingerprint/dep-*` file is read and its paths of other snapshots are renamed to `root`; the marker names a previous root that is no sibling. No run is skipped on the marker's word, because a writer that did not come through here may have filled the directory since.
  * @see ./🧬️schema/🔣️.json */
 export async function rebaseBuildDirectoryToSnapshotV1(input: Readonly<{buildDirectory: string; root: string; check: () => void; progress?: (scanned: number) => void}>): Promise<SnapshotRebaseV1> {
   const root = resolve(input.root), directory = resolve(input.buildDirectory), from = await readMarker(directory);
-  if (from === root) return {scanned: 0, rewritten: 0, invalidated: 0, from};
   let scanned = 0, rewritten = 0, invalidated = 0;
   const state = {directories: 0};
   for await (const fingerprint of fingerprints(directory, 0, state, input.check)) {
@@ -110,7 +116,7 @@ export async function rebaseBuildDirectoryToSnapshotV1(input: Readonly<{buildDir
       const file = join(fingerprint, child.name);
       let bytes: Buffer;
       try {bytes = await readFile(file);} catch {continue;}
-      const next = bytes.length > policy.maximumDepInfoBytes ? undefined : from === undefined ? (depInfoForeignV1(bytes, root) ? undefined : bytes) : rebaseDepInfoV1(bytes, from, root);
+      const next = bytes.length > policy.maximumDepInfoBytes ? undefined : rebaseDepInfoV1(bytes, root, from);
       if (next === undefined) {await rm(file, {force: true}); invalidated++;}
       else if (next !== bytes) {
         const temporary = `${file}.${process.pid}.tmp`;
@@ -121,6 +127,13 @@ export async function rebaseBuildDirectoryToSnapshotV1(input: Readonly<{buildDir
     }
   }
   input.check();
-  await writeMarker(directory, root);
+  if (from !== root) await writeMarker(directory, root);
   return {scanned, rewritten, invalidated, from};
+}
+
+/** 📣️ The step every Cargo spawn takes before it starts: the rebase, then its counts in every language asked for, also when nothing had to change, so a run that skipped the step shows by the missing line. */
+export async function announcedSnapshotRebaseV1(input: Parameters<typeof rebaseBuildDirectoryToSnapshotV1>[0] & Readonly<{languages: readonly ("en" | "de")[]; say: (line: string) => void}>): Promise<SnapshotRebaseV1> {
+  const rebase = await rebaseBuildDirectoryToSnapshotV1(input);
+  for (const language of input.languages) input.say(messages.rebased[language].replace(/\{([a-z]+)\}/gu, (_, name: "scanned" | "rewritten" | "invalidated") => String(rebase[name])));
+  return rebase;
 }

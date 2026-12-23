@@ -30,3 +30,4 @@ pub mod page_creation_output;
 pub mod story_output;
 #[path = "📖️story/↩️inverse.rs"]
 pub mod story_inverse;
+#[path="🖼️frame/🔺️batch-output.rs"]pub mod batch_output;

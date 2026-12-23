@@ -64,6 +64,36 @@ pub mod standards {
                             pub mod inverse;
                         }
                         #[path = "."]
+                        pub mod set_slot_pins {
+                            #[path = "../../../../🧲️set-slot-pins/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🧲️set-slot-pins/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🧲️set-slot-pins/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod replace_content {
+                            #[path = "../../../../🔁️replace-content/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🔁️replace-content/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🔁️replace-content/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod set_slot_restrictions {
+                            #[path = "../../../../🧱️set-slot-restrictions/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🧱️set-slot-restrictions/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🧱️set-slot-restrictions/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod change_tile_weight {
                             #[path = "../../../../⚖️change-tile-weight/🦀️.rs"]
                             mod component;

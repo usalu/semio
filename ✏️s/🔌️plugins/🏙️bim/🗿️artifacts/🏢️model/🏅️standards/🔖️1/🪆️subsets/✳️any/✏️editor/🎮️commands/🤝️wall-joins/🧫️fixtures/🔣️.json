@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "command": "join", "writes": null },
+    { "command": "unjoin", "writes": 2 },
+    { "command": "unjoin", "writes": null },
+    { "command": "join", "writes": 2 },
+    { "command": "detach", "writes": null }
+  ]
+}

@@ -91,3 +91,13 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
     semio_os_store_test_support::assert_pack_schema_identity(&document);
     assert_eq!(birth.initial.as_ptr(), original);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn pack_and_dsl_round_trip_a_card_frame() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/⚙️semantic/🔣️.json")).expect("corpus");
+    let case = corpus["cases"].as_array().expect("cases").iter().find(|case| case["name"] == "update card content and link").expect("card case");
+    let document: LayoutSnapshot = semio_framework_pack_json::from_json_str(&case["after"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("card document");
+    assert_eq!(dsl::parse_dsl(&dsl::print_dsl(&document)).expect("dsl"), document);
+    semio_os_store_test_support::assert_dsl_pack_equivalence(&document);
+    assert_eq!(decode(&encode(&document)).expect("decode"), document);
+}

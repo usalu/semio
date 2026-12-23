@@ -1,7 +1,7 @@
 //! 🔀️ The headless extension router: settles a guest's `Effect::InvokeExtension` with the extension actor's answer and completes the requester, one turn after another, until the guest raises none. The routing law is the framework's neutral [`semio_framework::kernel::extension_routing`], the same one the wgpu bridge and the browser shell obey (`🏛️ShellHost` fixture `🔣️extension-invocation.json`). See [`super`].
 
 use super::*;
-use semio_framework::kernel::extension_routing::{extension_fault, route_extension_invoke, settle_extension_answer, ExtensionAnswer, ExtensionRoute, ExtensionTarget};
+use semio_framework::kernel::extension_routing::{extension_fault, extension_session, route_extension_invoke, settle_extension_answer, stamp_extension_session, ExtensionAnswer, ExtensionRoute, ExtensionSessions, ExtensionTarget, EXTENSION_NOTIFICATION_REQUEST, EXTENSION_SESSION_CAPABILITIES};
 use semio_framework::kernel::{Effect, Event, MessageEndpoint, PluginInstanceId, RequestId, RequestOutcome};
 use semio_framework_value::serde_json;
 use semio_os_mcp_port::channel_port::MOUNTED_PREVIEW_REQUIRED_FAULT_CODE;
@@ -48,15 +48,38 @@ pub(crate) fn answer_from_effects(effects: &[Effect], req: RequestId) -> Extensi
     }
 }
 
+/// 🗺️ The extensions each requester session reached, so an unnamed notification finds them.
+static SESSIONS: std::sync::LazyLock<std::sync::Mutex<ExtensionSessions>> = std::sync::LazyLock::new(Default::default);
+
+fn sessions() -> std::sync::MutexGuard<'static, ExtensionSessions> {
+    SESSIONS.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// 🔕️ Numbers the inbound requests of notifications downwards, away from guest-minted ids.
+static NOTIFICATIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
+
 /// ✅️ Settles every `InvokeExtension` among `effects` into the `Event::Completed` its requester is owed. A cancel raised between two requests stops the batch.
 pub fn settle_extension_effects(requester_plugin: &str, requester_instance: u32, effects: &[Effect], actors: &mut dyn ExtensionActors, scope: &ActivationScope) -> Result<Vec<Event>, Fault> {
     let mut completions = Vec::new();
     for effect in effects {
         let Effect::InvokeExtension { req, extension_id, capability, request_json, .. } = effect else { continue };
         scope.checkpoint()?;
-        let settled = match route_extension_invoke(actors.target(extension_id), requester_plugin, requester_instance, extension_id, capability, request_json.len()) {
+        let session = extension_session(requester_plugin, requester_instance);
+        let request = stamp_extension_session(capability, request_json, &session);
+        if req.0 == EXTENSION_NOTIFICATION_REQUEST {
+            let targets = if extension_id.is_empty() { sessions().targets(&session) } else { vec![extension_id.clone()] };
+            for target in targets {
+                let (Ok(route), Ok(payload)) = (route_extension_invoke(actors.target(&target), requester_plugin, requester_instance, &target, capability, request.len()), json_to_pack(&request)) else { continue };
+                actors.answer(&target, route, RequestId(NOTIFICATIONS.fetch_sub(1, std::sync::atomic::Ordering::Relaxed)), capability, payload, requester_instance, scope)?;
+            }
+            continue;
+        }
+        if EXTENSION_SESSION_CAPABILITIES.contains(&capability.as_str()) {
+            sessions().note(&session, extension_id);
+        }
+        let settled = match route_extension_invoke(actors.target(extension_id), requester_plugin, requester_instance, extension_id, capability, request.len()) {
             Err(fault) => Err(fault),
-            Ok(route) => match json_to_pack(request_json) {
+            Ok(route) => match json_to_pack(&request) {
                 Err(message) => Err(extension_fault("extension.invoke-failed", message, extension_id, Some(requester_instance))),
                 Ok(payload) => {
                     let answer = actors.answer(extension_id, route, *req, capability, payload, requester_instance, scope)?;

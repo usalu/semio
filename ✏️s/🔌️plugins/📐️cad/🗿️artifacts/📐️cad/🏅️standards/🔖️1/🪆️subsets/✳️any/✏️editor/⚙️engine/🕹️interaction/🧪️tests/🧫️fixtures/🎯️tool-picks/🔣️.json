@@ -1,0 +1,25 @@
+{
+  "$comment": "Picking tool operands in the viewport: after `events`, each click feeds the tool at once. `state` is the state after the click, `accept` the kinds it asks for (null when it takes no operand), `picked` its operands and `context` the ids a context field holds.",
+  "cases": [
+    {
+      "name": "a single operand state advances on the click and the next state starts empty",
+      "interaction": "edit.fillet",
+      "events": ["start"],
+      "clicks": [
+        { "id": "a", "state": "select_second_curve_to_fillet", "accept": ["edge", "wire"], "picked": [], "context": { "firstCurve": ["a"] } },
+        { "id": "b", "state": "set_radius", "accept": null, "picked": [], "context": { "firstCurve": ["a"], "secondCurve": ["b"] } }
+      ]
+    },
+    {
+      "name": "a collecting state takes several clicks without a modifier and a second click removes",
+      "interaction": "edit.trim",
+      "events": ["start"],
+      "clicks": [
+        { "id": "a", "state": "select_cutting_objects", "accept": ["edge", "wire", "face"], "picked": ["a"], "context": { "cutters": ["a"] } },
+        { "id": "b", "state": "select_cutting_objects", "accept": ["edge", "wire", "face"], "picked": ["a", "b"], "context": { "cutters": ["a", "b"] } },
+        { "id": "a", "state": "select_cutting_objects", "accept": ["edge", "wire", "face"], "picked": ["b"], "context": { "cutters": ["b"] } },
+        { "id": "b", "state": "select_cutting_objects", "accept": ["edge", "wire", "face"], "picked": [], "context": { "cutters": [] } }
+      ]
+    }
+  ]
+}

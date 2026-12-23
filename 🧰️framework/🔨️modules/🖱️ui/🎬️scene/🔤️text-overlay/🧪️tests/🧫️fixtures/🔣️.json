@@ -1,0 +1,1369 @@
+{
+  "placements": [
+    {
+      "name": "identity",
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "camera": [
+        0,
+        0,
+        1
+      ],
+      "viewport": [
+        800,
+        600
+      ],
+      "expected": [
+        1,
+        0,
+        0,
+        1,
+        400,
+        300
+      ]
+    },
+    {
+      "name": "pan and zoom",
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        10,
+        20
+      ],
+      "camera": [
+        5,
+        5,
+        2
+      ],
+      "viewport": [
+        800,
+        600
+      ],
+      "expected": [
+        2,
+        0,
+        0,
+        2,
+        410,
+        330
+      ]
+    },
+    {
+      "name": "quarter turn and scale",
+      "transform": [
+        0,
+        2,
+        -2,
+        0,
+        100,
+        50
+      ],
+      "camera": [
+        100,
+        50,
+        0.5
+      ],
+      "viewport": [
+        200,
+        100
+      ],
+      "expected": [
+        0,
+        1,
+        -1,
+        0,
+        100,
+        50
+      ]
+    }
+  ],
+  "overlay": {
+    "id": "a",
+    "value": "Hi",
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "style": {
+      "fontFamily": "Anta",
+      "fontSize": 16,
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "align": "start"
+    },
+    "label": "Text",
+    "escape": "commit",
+    "actions": {
+      "input": "textEditInput",
+      "commit": "textEditCommit",
+      "cancel": "textEditCancel"
+    },
+    "width": 120
+  },
+  "sessions": [
+    {
+      "name": "text beyond the limit is refused as a whole and the typed value stays",
+      "steps": [
+        {
+          "sync": {
+            "id": "a",
+            "value": "Hi",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            },
+            "width": 120,
+            "limit": 6
+          }
+        },
+        {
+          "input": "Hi ü"
+        },
+        {
+          "input": "Hi ü pasted"
+        },
+        {
+          "commit": true
+        }
+      ],
+      "expected": [
+        {
+          "action": "textEditInput",
+          "id": "a",
+          "value": "Hi ü"
+        },
+        {
+          "action": "textEditInput",
+          "id": "a",
+          "value": "Hi ü",
+          "refused": true
+        },
+        {
+          "action": "textEditCommit",
+          "id": "a",
+          "value": "Hi ü"
+        }
+      ]
+    },
+    {
+      "name": "typing then commit, echo ignored",
+      "steps": [
+        {
+          "sync": {
+            "id": "a",
+            "value": "Hi",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            }
+          }
+        },
+        {
+          "input": "Hi!"
+        },
+        {
+          "sync": {
+            "id": "a",
+            "value": "stale",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            }
+          }
+        },
+        {
+          "input": "Hi!"
+        },
+        {
+          "commit": true
+        },
+        {
+          "sync": {
+            "id": "a",
+            "value": "Hi!",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            }
+          }
+        },
+        {
+          "commit": true
+        }
+      ],
+      "expected": [
+        {
+          "action": "textEditInput",
+          "id": "a",
+          "value": "Hi!"
+        },
+        {
+          "action": "textEditCommit",
+          "id": "a",
+          "value": "Hi!"
+        }
+      ]
+    },
+    {
+      "name": "composed text is reported as it is typed",
+      "steps": [
+        {
+          "sync": {
+            "id": "a",
+            "value": "",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            }
+          }
+        },
+        {
+          "input": "n"
+        },
+        {
+          "input": "ni"
+        },
+        {
+          "input": "你"
+        },
+        {
+          "escape": true
+        }
+      ],
+      "expected": [
+        {
+          "action": "textEditInput",
+          "id": "a",
+          "value": "n"
+        },
+        {
+          "action": "textEditInput",
+          "id": "a",
+          "value": "ni"
+        },
+        {
+          "action": "textEditInput",
+          "id": "a",
+          "value": "你"
+        },
+        {
+          "action": "textEditCommit",
+          "id": "a",
+          "value": "你"
+        }
+      ]
+    },
+    {
+      "name": "escape cancels when asked to",
+      "steps": [
+        {
+          "sync": {
+            "id": "a",
+            "value": "Hi",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "cancel",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            }
+          }
+        },
+        {
+          "input": "x"
+        },
+        {
+          "escape": true
+        }
+      ],
+      "expected": [
+        {
+          "action": "textEditInput",
+          "id": "a",
+          "value": "x"
+        },
+        {
+          "action": "textEditCancel",
+          "id": "a"
+        }
+      ]
+    },
+    {
+      "name": "closing commits the typed text once",
+      "steps": [
+        {
+          "sync": {
+            "id": "a",
+            "value": "Hi",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            }
+          }
+        },
+        {
+          "input": "kept"
+        },
+        {
+          "sync": {
+            "id": "a",
+            "value": "Hi",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            },
+            "closing": true
+          }
+        },
+        {
+          "sync": {
+            "id": "a",
+            "value": "Hi",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            },
+            "closing": true
+          }
+        }
+      ],
+      "expected": [
+        {
+          "action": "textEditInput",
+          "id": "a",
+          "value": "kept"
+        },
+        {
+          "action": "textEditCommit",
+          "id": "a",
+          "value": "kept"
+        }
+      ]
+    },
+    {
+      "name": "a new session commits the old one",
+      "steps": [
+        {
+          "sync": {
+            "id": "a",
+            "value": "Hi",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            }
+          }
+        },
+        {
+          "input": "one"
+        },
+        {
+          "sync": {
+            "id": "b",
+            "value": "two",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            }
+          }
+        },
+        {
+          "commit": true
+        }
+      ],
+      "expected": [
+        {
+          "action": "textEditInput",
+          "id": "a",
+          "value": "one"
+        },
+        {
+          "action": "textEditCommit",
+          "id": "a",
+          "value": "one"
+        },
+        {
+          "action": "textEditCommit",
+          "id": "b",
+          "value": "two"
+        }
+      ]
+    },
+    {
+      "name": "a vanished overlay commits",
+      "steps": [
+        {
+          "sync": {
+            "id": "a",
+            "value": "Hi",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            }
+          }
+        },
+        {
+          "sync": null
+        },
+        {
+          "sync": {
+            "id": "a",
+            "value": "Hi",
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "style": {
+              "fontFamily": "Anta",
+              "fontSize": 16,
+              "lineHeight": 1.2,
+              "letterSpacing": 0,
+              "color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "align": "start"
+            },
+            "label": "Text",
+            "escape": "commit",
+            "actions": {
+              "input": "textEditInput",
+              "commit": "textEditCommit",
+              "cancel": "textEditCancel"
+            }
+          }
+        },
+        {
+          "commit": true
+        }
+      ],
+      "expected": [
+        {
+          "action": "textEditCommit",
+          "id": "a",
+          "value": "Hi"
+        },
+        {
+          "action": "textEditCommit",
+          "id": "a",
+          "value": "Hi"
+        }
+      ]
+    }
+  ],
+  "layout": [
+    {
+      "top": 0,
+      "height": 20,
+      "stops": [
+        {
+          "offset": 0,
+          "x": 0
+        },
+        {
+          "offset": 1,
+          "x": 10
+        },
+        {
+          "offset": 2,
+          "x": 20
+        },
+        {
+          "offset": 3,
+          "x": 30
+        }
+      ]
+    },
+    {
+      "top": 20,
+      "height": 20,
+      "stops": [
+        {
+          "offset": 3,
+          "x": 0
+        },
+        {
+          "offset": 4,
+          "x": 10
+        },
+        {
+          "offset": 5,
+          "x": 20
+        }
+      ]
+    },
+    {
+      "top": 40,
+      "height": 20,
+      "stops": [
+        {
+          "offset": 6,
+          "x": 0
+        }
+      ]
+    },
+    {
+      "top": 60,
+      "height": 20,
+      "stops": [
+        {
+          "offset": 7,
+          "x": 0
+        },
+        {
+          "offset": 8,
+          "x": 10
+        },
+        {
+          "offset": 9,
+          "x": 20
+        }
+      ]
+    }
+  ],
+  "carets": [
+    {
+      "offset": 0,
+      "line": 0,
+      "x": 0
+    },
+    {
+      "offset": 3,
+      "line": 1,
+      "x": 0
+    },
+    {
+      "offset": 5,
+      "line": 1,
+      "x": 20
+    },
+    {
+      "offset": 6,
+      "line": 2,
+      "x": 0
+    },
+    {
+      "offset": 9,
+      "line": 3,
+      "x": 20
+    }
+  ],
+  "points": [
+    {
+      "point": [
+        11,
+        5
+      ],
+      "offset": 1
+    },
+    {
+      "point": [
+        99,
+        5
+      ],
+      "offset": 2
+    },
+    {
+      "point": [
+        99,
+        25
+      ],
+      "offset": 5
+    },
+    {
+      "point": [
+        4,
+        500
+      ],
+      "offset": 7
+    },
+    {
+      "point": [
+        -5,
+        -5
+      ],
+      "offset": 0
+    }
+  ],
+  "verticals": [
+    {
+      "offset": 1,
+      "delta": 1,
+      "goal": 10,
+      "expected": 4
+    },
+    {
+      "offset": 1,
+      "delta": -1,
+      "goal": 10,
+      "expected": 0
+    },
+    {
+      "offset": 4,
+      "delta": 1,
+      "goal": 10,
+      "expected": 6
+    },
+    {
+      "offset": 8,
+      "delta": 1,
+      "goal": 10,
+      "expected": 9
+    },
+    {
+      "offset": 6,
+      "delta": 1,
+      "goal": 20,
+      "expected": 9
+    }
+  ],
+  "selections": [
+    {
+      "from": 1,
+      "to": 2,
+      "expected": [
+        [
+          10,
+          0,
+          10,
+          20
+        ]
+      ]
+    },
+    {
+      "from": 4,
+      "to": 1,
+      "expected": [
+        [
+          10,
+          0,
+          20,
+          20
+        ],
+        [
+          0,
+          20,
+          10,
+          20
+        ]
+      ]
+    },
+    {
+      "from": 5,
+      "to": 7,
+      "expected": [
+        [
+          20,
+          20,
+          5,
+          20
+        ],
+        [
+          0,
+          40,
+          5,
+          20
+        ]
+      ]
+    },
+    {
+      "from": 2,
+      "to": 2,
+      "expected": []
+    }
+  ],
+  "edits": [
+    {
+      "name": "typing replaces the selection and undoes a word at once",
+      "value": "",
+      "steps": [
+        [
+          "insert",
+          "a"
+        ],
+        [
+          "insert",
+          "b"
+        ],
+        [
+          "insert",
+          " "
+        ],
+        [
+          "insert",
+          "c"
+        ],
+        [
+          "undo"
+        ]
+      ],
+      "expected": "ab ",
+      "selection": [
+        3,
+        3
+      ]
+    },
+    {
+      "name": "redo restores it",
+      "value": "",
+      "steps": [
+        [
+          "insert",
+          "a"
+        ],
+        [
+          "undo"
+        ],
+        [
+          "redo"
+        ]
+      ],
+      "expected": "a",
+      "selection": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "backspace removes a whole surrogate pair",
+      "value": "a😀",
+      "steps": [
+        [
+          "backspace"
+        ]
+      ],
+      "expected": "a",
+      "selection": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "word delete",
+      "value": "one two",
+      "steps": [
+        [
+          "wordBackspace"
+        ]
+      ],
+      "expected": "one ",
+      "selection": [
+        4,
+        4
+      ]
+    },
+    {
+      "name": "shift word select then type",
+      "value": "one two",
+      "steps": [
+        [
+          "motion",
+          "wordLeft",
+          true
+        ],
+        [
+          "insert",
+          "x"
+        ]
+      ],
+      "expected": "one x",
+      "selection": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "double click selects the word",
+      "value": "one two three",
+      "steps": [
+        [
+          "word",
+          5
+        ]
+      ],
+      "expected": "one two three",
+      "selection": [
+        4,
+        7
+      ]
+    },
+    {
+      "name": "triple click selects the paragraph",
+      "value": "one\ntwo three\nfour",
+      "steps": [
+        [
+          "paragraph",
+          6
+        ]
+      ],
+      "expected": "one\ntwo three\nfour",
+      "selection": [
+        4,
+        13
+      ]
+    },
+    {
+      "name": "line breaks are normalised",
+      "value": "",
+      "steps": [
+        [
+          "insert",
+          "a\r\nb\rc\u0007"
+        ]
+      ],
+      "expected": "a\nb\nc",
+      "selection": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "composition replaces its preedit and undoes as one",
+      "value": "ab",
+      "steps": [
+        [
+          "compose",
+          "n"
+        ],
+        [
+          "compose",
+          "ni"
+        ],
+        [
+          "composed",
+          "你"
+        ],
+        [
+          "undo"
+        ]
+      ],
+      "expected": "ab",
+      "selection": [
+        2,
+        2
+      ]
+    },
+    {
+      "name": "cancelled composition leaves the value",
+      "value": "ab",
+      "steps": [
+        [
+          "compose",
+          "n"
+        ],
+        [
+          "compose",
+          ""
+        ]
+      ],
+      "expected": "ab",
+      "selection": [
+        2,
+        2
+      ]
+    },
+    {
+      "name": "select all then cut",
+      "value": "abc",
+      "steps": [
+        [
+          "all"
+        ],
+        [
+          "cut"
+        ]
+      ],
+      "expected": "",
+      "selection": [
+        0,
+        0
+      ]
+    }
+  ],
+  "curve": {
+    "lines": [
+      {
+        "top": 0,
+        "height": 10,
+        "stops": [
+          {
+            "offset": 0,
+            "x": 0,
+            "frame": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "offset": 1,
+            "x": 10,
+            "frame": [
+              10,
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "offset": 2,
+            "x": 20,
+            "frame": [
+              20,
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "offset": 3,
+            "x": 30,
+            "frame": [
+              20,
+              10,
+              0,
+              1
+            ]
+          }
+        ]
+      }
+    ],
+    "carets": [
+      {
+        "offset": 0,
+        "segment": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            10
+          ]
+        ]
+      },
+      {
+        "offset": 2,
+        "segment": [
+          [
+            20,
+            0
+          ],
+          [
+            20,
+            10
+          ]
+        ]
+      },
+      {
+        "offset": 3,
+        "segment": [
+          [
+            20,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ]
+      }
+    ],
+    "points": [
+      {
+        "point": [
+          9,
+          6
+        ],
+        "offset": 1
+      },
+      {
+        "point": [
+          14,
+          11
+        ],
+        "offset": 3
+      },
+      {
+        "point": [
+          4,
+          -2
+        ],
+        "offset": 0
+      },
+      {
+        "point": [
+          21,
+          4
+        ],
+        "offset": 2
+      }
+    ],
+    "selections": [
+      {
+        "from": 3,
+        "to": 1,
+        "expected": [
+          [
+            [
+              10,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              10
+            ],
+            [
+              10,
+              10
+            ]
+          ],
+          [
+            [
+              20,
+              0
+            ],
+            [
+              20,
+              10
+            ],
+            [
+              10,
+              10
+            ],
+            [
+              20,
+              10
+            ]
+          ]
+        ]
+      },
+      {
+        "from": 2,
+        "to": 2,
+        "expected": []
+      }
+    ],
+    "verticals": [
+      {
+        "offset": 1,
+        "delta": 1,
+        "goal": 10,
+        "expected": 3
+      }
+    ]
+  }
+}

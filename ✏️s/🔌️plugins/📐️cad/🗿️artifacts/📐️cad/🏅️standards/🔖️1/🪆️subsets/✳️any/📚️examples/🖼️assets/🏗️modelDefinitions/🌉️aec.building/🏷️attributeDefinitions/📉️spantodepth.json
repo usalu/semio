@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.spantodepth",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Span-to-depth ratio",
+      "de": "Biegeschlankheit"
+    },
+    "reuse": {
+      "en": "Span-to-depth ratio",
+      "de": "Biegeschlankheit"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Span divided by the effective depth.",
+      "de": "Spannweite geteilt durch die statische Höhe."
+    },
+    "reuse": {
+      "en": "Span divided by the effective depth.",
+      "de": "Spannweite geteilt durch die statische Höhe."
+    }
+  },
+  "field": "spanToDepth",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "1",
+    "minimum": 0,
+    "maximum": 1000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

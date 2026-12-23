@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "NudgeLayer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dx",
+    "dy"
+  ],
+  "properties": {
+    "dx": {
+      "type": "number"
+    },
+    "dy": {
+      "type": "number"
+    }
+  }
+}

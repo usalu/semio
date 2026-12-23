@@ -1,0 +1,186 @@
+{
+ "before": {
+  "rulers": true,
+  "grid": false,
+  "gridSpacing": 32,
+  "guides": true,
+  "snapping": true
+ },
+ "accepted": [
+  {
+   "field": "rulers",
+   "value": "toggle",
+   "after": {
+    "rulers": false,
+    "grid": false,
+    "gridSpacing": 32,
+    "guides": true,
+    "snapping": true
+   }
+  },
+  {
+   "field": "grid",
+   "value": "true",
+   "after": {
+    "rulers": true,
+    "grid": true,
+    "gridSpacing": 32,
+    "guides": true,
+    "snapping": true
+   }
+  },
+  {
+   "field": "guides",
+   "value": "false",
+   "after": {
+    "rulers": true,
+    "grid": false,
+    "gridSpacing": 32,
+    "guides": false,
+    "snapping": true
+   }
+  },
+  {
+   "field": "snapping",
+   "value": "toggle",
+   "after": {
+    "rulers": true,
+    "grid": false,
+    "gridSpacing": 32,
+    "guides": true,
+    "snapping": false
+   }
+  },
+  {
+   "field": "gridSpacing",
+   "value": "8",
+   "after": {
+    "rulers": true,
+    "grid": false,
+    "gridSpacing": 8,
+    "guides": true,
+    "snapping": true
+   }
+  },
+  {
+   "field": "gridSpacing",
+   "value": "16384",
+   "after": {
+    "rulers": true,
+    "grid": false,
+    "gridSpacing": 16384,
+    "guides": true,
+    "snapping": true
+   }
+  }
+ ],
+ "refused": [
+  {
+   "field": "gridSpacing",
+   "value": "0"
+  },
+  {
+   "field": "gridSpacing",
+   "value": "1.5"
+  },
+  {
+   "field": "gridSpacing",
+   "value": "16385"
+  },
+  {
+   "field": "gridSpacing",
+   "value": "toggle"
+  },
+  {
+   "field": "rulers",
+   "value": "1"
+  },
+  {
+   "field": "colour",
+   "value": "true"
+  }
+ ],
+ "guides": {
+  "before": [
+   {
+    "axis": "vertical",
+    "position": 10
+   },
+   {
+    "axis": "horizontal",
+    "position": 50
+   }
+  ],
+  "accepted": [
+   {
+    "edit": "add",
+    "axis": "horizontal",
+    "value": -12.5,
+    "after": [
+     {
+      "axis": "vertical",
+      "position": 10
+     },
+     {
+      "axis": "horizontal",
+      "position": 50
+     },
+     {
+      "axis": "horizontal",
+      "position": -12.5
+     }
+    ]
+   },
+   {
+    "edit": "move",
+    "index": 1,
+    "value": 64,
+    "after": [
+     {
+      "axis": "vertical",
+      "position": 10
+     },
+     {
+      "axis": "horizontal",
+      "position": 64
+     }
+    ]
+   },
+   {
+    "edit": "remove",
+    "index": 0,
+    "after": [
+     {
+      "axis": "horizontal",
+      "position": 50
+     }
+    ]
+   }
+  ],
+  "refused": [
+   {
+    "edit": "add",
+    "axis": "diagonal",
+    "value": 1,
+    "code": "raster.guide.axis"
+   },
+   {
+    "edit": "add",
+    "axis": "vertical",
+    "value": 1000001,
+    "code": "raster.guide.position"
+   },
+   {
+    "edit": "move",
+    "index": 2,
+    "value": 1,
+    "code": "raster.guide.missing"
+   },
+   {
+    "edit": "remove",
+    "index": 2,
+    "code": "raster.guide.missing"
+   }
+  ]
+ }
+}

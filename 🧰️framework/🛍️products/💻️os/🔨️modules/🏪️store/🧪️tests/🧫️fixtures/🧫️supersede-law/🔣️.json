@@ -26,5 +26,9 @@
     { "name": "a-planner-with-foreign-steps-without-a-group-names-its-unit-itself", "operation": "foreignPlanner", "origin": "owner", "group": false, "unit": "operation", "supersede": "history.unit-spans-documents" },
     { "name": "a-foreign-planner-received-as-a-step-is-in-that-gestures-unit", "operation": "foreignPlanner", "origin": "transaction", "group": true, "unit": "group", "supersede": "history.unit-spans-documents" },
     { "name": "a-foreign-planner-received-as-a-step-without-a-group-names-its-unit-itself", "operation": "foreignPlanner", "origin": "transaction", "group": false, "unit": "operation", "supersede": "history.unit-spans-documents" }
+  ],
+  "frames": [
+    { "name": "a-set-is-persisted-as-the-first-variant", "operation": { "operation": "setN", "n": 5 }, "header": [1, 0] },
+    { "name": "an-add-is-persisted-as-the-third-variant", "operation": { "operation": "addN", "delta": 5 }, "header": [1, 2] }
   ]
 }

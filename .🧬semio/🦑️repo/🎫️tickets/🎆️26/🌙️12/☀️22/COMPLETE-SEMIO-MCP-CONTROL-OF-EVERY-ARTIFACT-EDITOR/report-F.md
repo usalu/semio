@@ -59,3 +59,118 @@ Before: 163.45 s, `BUDGET_EXCEEDED`, `loadPolls` 959, one progress turn in five 
 - F added: `probe-export-f.py`, `report-F.md`, `🗑️generated/F/{before.txt,trace.txt}` (ticket folder); `pump-cycle-cases.json`, `pump-cycle-load-cases.json` and the `pump_cycle_load_laws` module in `⚛️reactor/🏃️runtime/📦️instances/🔁️cleanup-turns/`.
 - F changed no product behaviour.
 - One `blocker_report` (g1-m14-385).
+
+## Follow-up: unfinished functions from commit a4148354808d
+Meaning was derived from the callers, tests and the TypeScript oracle.
+
+- `semio_plugin_job::preview_resume_after_ack(acknowledged, funded, yielding, cancelled)`: true only for acknowledged, funded, not yielding, not cancelled. `drive_agent_lane_preview` uses it, so a funded acknowledgement resumes the producer in the same turn; any other acknowledged case resumes on the next turn.
+- `PendingLatestWinsCommand::request_composed_result`: records that the host will read this operation's composed result. Nothing read `retain_composed_result` before. Now the private child-group publication waits for outbox room only when the result was requested (`ComposedGestureResult::publication_ready`) and queues only then; the one-shot mount carries the flag. Before, every composite gesture queued a result that no production host takes (only the testing laws and the close ladder drain the 64-slot outbox), so the publication would wait after 64.
+- `ComposedGestureResult::take_for_operation`: specified by the orphan test `receipt-selection.rs`, now included as a module. No production caller yet.
+- Also missing: `test_retained_ephemeral_after_document_edit` (new law: a presence completion after a document edit faults `interactive-job.stale` and publishes no presence), `ToolOwnerWitness::owner_type_name()` and `test_with_name` (the field is now private).
+- Stale test code: `NativeClose` lacked `prepared_operation_envelope_actor`; `🛂️manifest/🌲️canonical/🧪️tests` used removed APIs and was ported (two dev-dependencies added to the contribution crate). Another worker was editing that crate at the same time.
+
+### Verification (2026-12-22, about 11:35)
+| What | Result |
+| --- | --- |
+| `check --tests` (before the later fixes) | `semio-plugin-tests-12`, `-05-4`, `runtime-instances`, `decl-registry`, `semio-os-channel(-tests)` compiled; `tests-12-2`, `composition-publication` and `manifest-contribution` did not (fixed afterwards) |
+| `semio-plugin-tests-05-4` | exit 0, the target holds 0 tests |
+| `tests-12 agent_lane` | not run: `tests-01` failed on a `==` in the new ephemeral law; fixed to `std::ptr::eq`, not recompiled |
+| `runtime-instances --lib pump_cycle`, `decl-registry --lib snapshot_service` | not run: build stopped by low disk, then a missing dependency in `semio-os-store-codec-factory` (another worker added it during the build) |
+| Combined run `t20` | no test results: first `semio-renderer-wgpu-program-bridge` (missing dependency), then `semio-os-run`; no `t20.txt` and no `t20` process left |
+
+**Open, outside F's part:** `🏃️run/🧠️wasmtime-node-host/🦀️.rs:894` does not cover the new `AppCommand::{BeginProjectionCapture, PollProjectionCapture, ReadProjectionCapturePage, …}` variants (channel work), so `semio-os-run` does not compile.
+
+Never compiled since their last edit: the `tests-01` law and host function, `ToolOwnerWitness`, the `NativeClose` stub, the ported canonical test.
+
+## 🪜️ 3D live adaptive: lines taken out until the author's mounted half arrives
+
+`adaptive-pass`, `adaptive-stages` and `🧪️tests/🪜️adaptive` stay on disk untouched and unmounted. Live 3D refuses `mesh.adaptive` (`fem3d.numerical-controls-unsupported`, label `live_unsupported`, EN/DE); the full analysis keeps adaptive. A newer version from the author wins. To re-add, restore the "removed" text of each entry.
+
+### `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🦀️.rs` line 103
+
+Removed:
+```rust
+#[path = "🔁️adaptive-pass/🦀️.rs"]
+mod adaptive_pass;
+pub use self::adaptive_pass::*;
+```
+
+### `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🦀️.rs` line 99
+
+Removed:
+```rust
+use semio_s_artifact_fem_3d_editor_visual_job::editor::fem3d::session::visual_job::Fem3dAdaptivePasses;
+```
+
+### `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🦀️.rs` line 134
+
+Removed:
+```rust
+record_terminal, request_ui_refresh, RequestKey
+```
+Now:
+```rust
+record_terminal, RequestKey
+```
+
+### `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🚀️session-api/🦀️.rs` line 408
+
+Removed:
+```rust
+/// 🪜️ The error history of the adaptive loop for the readout: the mounted session's own passes while it runs (or after it ended), else the report of the cold loop of this document; `None` when `mesh.adaptive` is off or nothing has run.
+pub fn adaptive_history_view(render: Option<AppRenderOperationContext>, doc: &Fem3dSnapshot) -> Option<semio_s_fem_app_surface::AdaptiveHistoryView> {
+    let mounted = render.and_then(|render| {
+        let shell = MOUNTED.with(|registry| {
+            let registry = registry.borrow();
+            let current = registry.current.iter().flatten().find(|current| current.matches(render))?;
+            Some(registry.shells[current.shell as usize].clone())
+        })?;
+        let owner = shell.try_borrow().ok()?;
+        let status = &owner.as_ref()?.passes.status;
+        (status.enabled && !status.history.is_empty()).then(|| semio_s_fem_app_surface::AdaptiveHistoryView::new(&status.history, status.target_percent, status.iteration_limit, status.stop))
+    });
+    mounted.or_else(|| {
+        let report = semio_s_artifact_fem_3d_engine::fem3d_engine::fem3d_adaptive_report(doc)?;
+        let limit = doc.mesh.as_ref().map_or(0, |mesh| mesh.adaptive.max_iterations as usize);
+        Some(semio_s_fem_app_surface::AdaptiveHistoryView::new(&report.history, report.target_percent, limit, Some(report.stop)))
+    })
+}
+```
+Now:
+```rust
+/// 🪜️ The error history of the adaptive loop of the cold analysis of this document; `None` when `mesh.adaptive` is off or nothing has run. The live session refuses adaptive documents.
+pub fn adaptive_history_view(doc: &Fem3dSnapshot) -> Option<semio_s_fem_app_surface::AdaptiveHistoryView> {
+    let report = semio_s_artifact_fem_3d_engine::fem3d_engine::fem3d_adaptive_report(doc)?;
+    let limit = doc.mesh.as_ref().map_or(0, |mesh| mesh.adaptive.max_iterations as usize);
+    Some(semio_s_fem_app_surface::AdaptiveHistoryView::new(&report.history, report.target_percent, limit, Some(report.stop)))
+}
+```
+
+### `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🖥️play-app/🦀️.rs` line 851
+
+Removed:
+```rust
+adaptive_history_view(render, doc.snapshot)
+```
+Now:
+```rust
+adaptive_history_view(doc.snapshot)
+```
+
+## 3D visual job: state of the frozen-copy overlay (no overlay entries added)
+
+There is no consistent version from before the rewrite to put into `overlay-by-hand`:
+
+- `f7277870b18d`, `HEAD` and every version in the replica store (journals and newest snapshot; 23 of 2242 fem/scene blobs are missing) already use the missing types. `🎞️visual-job/🦀️.rs` and `🧵️session/🦀️.rs` exist in one published version each.
+- Never defined anywhere (not in `f7277870b18d`, no commit touching fem or ui scene adds them, no store version, `.cache/f/lost`, `.cache/f/conflicts` or frozen copy): `MeshBuild`, `MeshBuildStage`, `MeshBoundaryStorageQuote`, `StaticSolution`, `StaticVisualScalar`, `Fem3dFaceAnchorCursor`. So there is no definition file to restore from.
+- Defined but not reachable: `World3dSnapshotStore` is private in `🧰️framework/🔨️modules/🖱️ui/🎬️scene/🌍️world3d-snapshot/🦀️.rs` (mounted by `🎬️scenes/🌍️world3d/🦀️.rs`, not re-exported); `World3dPagedMeshWriter` is in `…/🎬️scene/📐️mesh-record-order/`, which nothing mounts; `DirectSolveJob` is in `✏️s/🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🎵️subspace/🎯️direct-static/`, which nothing mounts (and it imports the undefined `StaticSolution`).
+
+## 3D editor in the frozen copy: hand overlay (supersedes "no overlay entries added")
+
+The version before the rewrite (commit `95907161be5b`) is in `overlay-by-hand/`. The live tree keeps the author's version.
+
+- From `95907161be5b`: `🧵️session/🦀️.rs`, `🎞️visual-job/🦀️.rs`, `📸️snapshot-preflight/🦀️.rs`, `📄️page-job/🦀️.rs` (plus our face-load arrows and support glyph positions through `fem3d_solid_face_point`).
+- Live with the rewrite taken out: `🚀️session-api/🦀️.rs` (no surface frames, `ToolRun` consumer or superseded-result handling; static values from `pcg`), session `Cargo.toml` (engine dependency), `🖥️play-app/🦀️.rs` (no analysis ToolRun observer, no `geometry:in`, no `linked_window_transient`), `🔌️json-io-and-arg-helpers/🦀️.rs` (no `geometry:in` port), 2D `🎛️play-app-editor/🦀️.rs` (no ToolRun observer, no `linked_window_transient`).
+- Unmounted by these versions: `surface-*.rs`, `symbol-copy.rs`, `📌️surface-pin`, `📥️geometry-import`.
+- Missing in the frozen build: 3D surface export frames, the analysis ToolRun entry (2D and 3D), 3D geometry import, the mesh panel's per-solid quality report (empty list). 3D live adaptive stays refused.
+- Not verified by Cargo: static name, call and trait checks and a parse of each file only.

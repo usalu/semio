@@ -2,9 +2,6 @@
 
 use super::*;
 
-#[path="map-receiving.rs"]
-mod map_receiving;
-
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord)]
 #[value(rename_all = "camelCase")]
 pub struct RasterImageAsset {
@@ -81,76 +78,89 @@ pub struct RasterMaskContent {
     pub mask: Option<RasterLayerMask>,
 }
 
-/// 🔢️ Bounded tone number retaining integer/decimal identity for exact history.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RasterAdjustmentNumber(semio_framework_value::Number);
-
-impl RasterAdjustmentNumber {
-    pub fn decimal(value:f64)->Self {Self(semio_framework_value::Number::Float(value))}
-    pub fn get(self)->f64 {self.0.as_f64()}
-    pub fn from_parameter(value:&semio_framework_value::DslValue)->Option<Self> {if let semio_framework_value::DslValue::Number(number)=value {Some(Self(*number))} else {None}}
-    pub fn literal(self)->semio_framework_value::DslValue {semio_framework_value::DslValue::Number(self.0)}
-    pub fn digest(self)->[u8;9] {
-        let mut result=[0;9];
-        let (tag,bytes)=match self.0 {semio_framework_value::Number::UInt(value)=>(1,value.to_be_bytes()),semio_framework_value::Number::Int(value)=>(2,value.to_be_bytes()),semio_framework_value::Number::Float(value)=>(3,value.to_bits().to_be_bytes())};
-        result[0]=tag;result[1..].copy_from_slice(&bytes);result
-    }
+/// 🔤️ Replaces a pixel layer's content; `content: None` leaves plain pixels.
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct RasterLayerContentChange {
+    #[dsl(statements, block)]
+    pub content: Option<semio_s_artifact_raster_raster_content::RasterLayerContent>,
 }
 
-semio_framework_value::artifact_retire_leaf!(RasterAdjustmentNumber);
-semio_framework_dsl_record::dsl_owned_scalar_receiving!(copy RasterAdjustmentNumber, |field| {
-    use semio_framework_dsl_record::FieldValue;
-    let FieldValue::Value(semio_framework_value::DslValue::Number(number))=field else {
-        return Err(semio_framework_dsl_record::receiving::owned::invalid());
-    };
-    <RasterAdjustmentNumber as semio_framework_value::FromValue>::from_value(semio_framework_value::DslValue::Number(*number))
-});
+/// 🔢️ One retained parameter value, a number, text, boolean or list, keeping integer and decimal identity for exact history.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RasterAdjustmentValue(semio_framework_value::DslValue);
+
+impl RasterAdjustmentValue {
+    pub fn new(value:semio_framework_value::DslValue)->Self {Self(value)}
+    pub fn decimal(value:f64)->Self {Self(semio_framework_value::DslValue::float(value))}
+    pub fn value(&self)->&semio_framework_value::DslValue {&self.0}
+    pub fn literal(&self)->semio_framework_value::DslValue {self.0.clone()}
+}
+
+impl semio_framework_value::retirement::RetireOwned for RasterAdjustmentValue {
+    type RetirementCursor=<semio_framework_value::DslValue as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
+    fn retirement_seed(self)->Self::RetirementCursor {semio_framework_value::retirement::RetireOwned::retirement_seed(self.0)}
+    fn controlled_retirement_supported()->bool {true}
+}
+fn take_adjustment_value(source:&mut Option<semio_framework_dsl_record::FieldValue>)->Result<RasterAdjustmentValue,semio_framework_value::ValueError> {
+    let Some(semio_framework_dsl_record::FieldValue::Value(value))=source.as_mut() else {return Err(semio_framework_dsl_record::receiving::owned::invalid());};
+    Ok(RasterAdjustmentValue(std::mem::replace(value,semio_framework_value::DslValue::Null)))
+}
+semio_framework_dsl_record::dsl_owned_scalar_receiving!(move RasterAdjustmentValue,take_adjustment_value);
 
 
-/// 🛡️ A received generic value becomes a tone number only when it is a number; integer and decimal identity are kept.
-impl semio_framework_value_native_owned_try_map::NativeReceiveTryMap<semio_framework_value::DslValue> for RasterAdjustmentNumber {
+/// 🛡️ A received generic value becomes a parameter value as it is, under the caller's control.
+impl semio_framework_value_native_owned_try_map::NativeReceiveTryMap<semio_framework_value::DslValue> for RasterAdjustmentValue {
     fn try_from_native(value:&semio_framework_value::DslValue,control:&mut semio_framework_value::native_decoding::NativeDecodeControl<'_>)->Result<Self,semio_framework_value::ValueError>{
-        control.checkpoint()?;
-        Self::from_parameter(value).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"raster tone number requires a number"))
+        <Self as semio_framework_value::FromValue>::from_value_controlled(value,control)
     }
 }
-impl<I:semio_framework_value::native_decoding::owned::tree::NativeValueSource+?Sized> semio_framework_value::native_decoding::NativeReceive<I> for RasterAdjustmentNumber {
+impl<I:semio_framework_value::native_decoding::owned::tree::NativeValueSource+?Sized> semio_framework_value::native_decoding::NativeReceive<I> for RasterAdjustmentValue {
     type Receiver=semio_framework_value_native_owned_try_map::NativeTryMappedReceiver<I,semio_framework_value::DslValue,Self>;
     fn receiver()->Self::Receiver{Self::Receiver::new()}
 }
 
-impl semio_framework_pack_json::ArtifactCanonicalJsonTree for RasterAdjustmentNumber {
+impl semio_framework_pack_json::ArtifactCanonicalJsonTree for RasterAdjustmentValue {
     fn canonical_tree_node(&self)->Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>,semio_framework_value::ValueError> {
-        Ok(match self.0 {
-            semio_framework_value::Number::UInt(value)=>semio_framework_pack_json::ArtifactCanonicalJsonNode::U64(value),
-            semio_framework_value::Number::Int(value)=>semio_framework_pack_json::ArtifactCanonicalJsonNode::I64(value),
-            semio_framework_value::Number::Float(value)=>semio_framework_pack_json::ArtifactCanonicalJsonNode::F64(value),
-        })
+        semio_framework_pack_json::ArtifactCanonicalJsonTree::canonical_tree_node(&self.0)
     }
 }
 
-impl semio_framework_value::ToValue for RasterAdjustmentNumber {fn to_value(&self)->semio_framework_value::DslValue {self.literal()}}
-
-impl semio_framework_value::FromValue for RasterAdjustmentNumber {
-    fn from_value(value:semio_framework_value::DslValue)->Result<Self,semio_framework_value::ValueError> {
-        Self::from_parameter(&value).filter(|n|n.get().is_finite()&&(-1.0..=1.0).contains(&n.get())).ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "adjustment number must be within -1 and 1"))
+impl semio_framework_value::ToValue for RasterAdjustmentValue {
+    fn to_value(&self)->semio_framework_value::DslValue {self.literal()}
+    fn to_value_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_value::DslValue,semio_framework_value::ValueError> {
+        semio_framework_value::ToValue::to_value_controlled(&self.0,control)
     }
 }
 
-impl semio_framework_dsl_record::DslField for RasterAdjustmentNumber {
+impl semio_framework_value::FromValue for RasterAdjustmentValue {
+    fn from_value(value:semio_framework_value::DslValue)->Result<Self,semio_framework_value::ValueError> {Ok(Self(value))}
+    fn from_value_controlled(value:&semio_framework_value::DslValue,control:&mut semio_framework_value::native_decoding::NativeDecodeControl<'_>)->Result<Self,semio_framework_value::ValueError> {
+        <semio_framework_value::DslValue as semio_framework_value::FromValue>::from_value_controlled(value,control).map(Self)
+    }
+}
+
+impl semio_framework_dsl_record::DslField for RasterAdjustmentValue {
     fn shape()->semio_framework_dsl_record::Shape {semio_framework_dsl_record::Shape::Value}
+    fn shape_controlled<C:semio_framework_dsl_record::NativeSchemaControl>(control:&mut C)->Result<semio_framework_dsl_record::Shape,semio_framework_value::ValueError> {<semio_framework_value::DslValue as semio_framework_dsl_record::DslField>::shape_controlled(control)}
     fn to_value(&self)->semio_framework_dsl_record::FieldValue {semio_framework_dsl_record::FieldValue::Value(self.literal())}
-    fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,semio_framework_value::ValueError>{if path.is_empty(){Ok(semio_framework_dsl_record::native_encoding::FieldProjectionView::IntrinsicNumber(self.0))}else{Err(semio_framework_dsl_record::native_encoding::projection_path_error())}}
+    fn to_value_controlled(&self,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_framework_dsl_record::FieldValue,semio_framework_value::ValueError> {semio_framework_dsl_record::DslField::to_value_controlled(&self.0,control)}
+    fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,semio_framework_value::ValueError> {semio_framework_dsl_record::DslField::projection_view(&self.0,path)}
+    fn projection_key(&self,path:&[usize],index:usize)->Result<&str,semio_framework_value::ValueError> {semio_framework_dsl_record::DslField::projection_key(&self.0,path,index)}
     fn from_value(value:&semio_framework_dsl_record::FieldValue)->Result<Self,String> {
-        let semio_framework_dsl_record::FieldValue::Value(value)=value else {return Err("expected adjustment number".into());};
-        <Self as semio_framework_value::FromValue>::from_value(value.clone()).map_err(|error|error.to_string())
+        <semio_framework_value::DslValue as semio_framework_dsl_record::DslField>::from_value(value).map(Self)
     }
+    fn from_value_controlled(value:&semio_framework_dsl_record::FieldValue,control:&mut semio_framework_value::native_decoding::NativeDecodeControl<'_>)->Result<Self,semio_framework_value::ValueError> {
+        <semio_framework_value::DslValue as semio_framework_dsl_record::DslField>::from_value_controlled(value,control).map(Self)
+    }
+    fn retire_decoded(self) {<semio_framework_value::DslValue as semio_framework_dsl_record::DslField>::retire_decoded(self.0)}
 }
 
 /// 🎚️ One parameter replacement; an absent value restores its implicit default.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord)]
 #[value(rename_all = "camelCase")]
-pub struct RasterAdjustmentParameter {pub parameter:String,pub value:Option<RasterAdjustmentNumber>}
+pub struct RasterAdjustmentParameter {pub parameter:String,pub value:Option<RasterAdjustmentValue>}
 
 /// 🩹️ Sparse patch applied to a single `RasterLayerNode` — the `PatchLayer` operation's payload, and
 /// (with fields swapped for their prior values) its own mechanical inverse.
@@ -167,11 +177,16 @@ pub struct RasterLayerPatch {
     #[value(skip_serializing_if = "Option::is_none")]
     pub pixel_content: Option<RasterPixelContent>,
     #[dsl(block)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub layer_content: Option<RasterLayerContentChange>,
+    #[dsl(block)]
     #[value(skip_serializing_if = "Option::is_none")]
     pub transform: Option<RasterTransform>,
     pub name: Option<String>,
     pub visible: Option<bool>,
     pub locked: Option<bool>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub clipping: Option<bool>,
     pub opacity: Option<f32>,
     #[dsl(key = "blend")]
     pub blend_mode: Option<RasterBlendMode>,
@@ -239,9 +254,8 @@ pub fn write_raster_id(prefix:&str,output:&mut String)->Result<(),&'static str>{
 pub fn create_raster_id(prefix:&str)->String{let mut output=String::with_capacity(raster_id_bytes(prefix).expect("raster identity prefix extent"));write_raster_id(prefix,&mut output).expect("raster identity exact allocated output");output}
 
 
-impl<V:semio_framework_dsl_record::BorrowedDslField> semio_framework_dsl_record::BorrowedDslField for RasterOwnedMap<V>{const SHAPE:semio_framework_dsl_record::BorrowedShape=semio_framework_dsl_record::BorrowedShape::Map(semio_framework_dsl_record::borrowed_field_shape::<V>);}
 
-impl semio_framework_dsl_record::BorrowedDslField for RasterAdjustmentNumber{const SHAPE:semio_framework_dsl_record::BorrowedShape=semio_framework_dsl_record::BorrowedShape::Value;}
+impl semio_framework_dsl_record::BorrowedDslField for RasterAdjustmentValue{const SHAPE:semio_framework_dsl_record::BorrowedShape=semio_framework_dsl_record::BorrowedShape::Value;}
 
 pub const RASTER_OWNED_FIELD_BYTES: usize = store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES;
 

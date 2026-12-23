@@ -229,7 +229,7 @@ describe("schema against an independent validator", () => {
 describe("the committed catalog declares the classification", () => {
   const root = findWorkspaceRoot();
   const rows = JSON.parse(readFileSync(join(root, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🔌️plugins.json"), "utf8")) as { pluginId: string; dependsOn: string[]; activationEvents: string[]; contributes: string[] }[];
-  const namespaces: Record<string, string> = { bim: "bim", brep: "brep", dictionary: "dictionary", draw: "draw", list: "list", logic: "logic", math: "math", primitive: "core", text: "text" };
+  const namespaces: Record<string, string> = { bim: "bim", brep: "brep", dictionary: "dictionary", draw: "draw", list: "list", logic: "logic", math: "math", primitive: "primitive", text: "text" };
   test("procedural requires the flow hub alone and defers its nine flow extensions", () => {
     expect(rows.find(row => row.pluginId === "procedural")?.dependsOn).toEqual(["flow"]);
     for (const [slug, namespace] of Object.entries(namespaces)) {

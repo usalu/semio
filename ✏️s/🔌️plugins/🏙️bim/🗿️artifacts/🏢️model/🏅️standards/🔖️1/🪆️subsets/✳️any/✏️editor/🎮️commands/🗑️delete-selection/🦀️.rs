@@ -98,7 +98,7 @@ pub fn plan(snapshot: &ModelSnapshot, ids: &[String]) -> Plan {
         }
     }
     single.sort_by(|left, right| left.0.cmp(&right.0));
-    let fits = |batch: &[ModelMutation]| store::os_store::one_item::ArtifactStoreOneItemFootprint::for_gesture::<ModelSnapshot, ModelMutation>(batch).is_ok();
+    let fits = |batch: &[ModelMutation]| semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::admitted(batch).is_ok();
     let (chunks, oversize) = if bulk.is_empty() { (Vec::new(), Vec::new()) } else { parts(snapshot, &bulk) };
     plan.remaining.extend(oversize);
     for chunk in chunks {
@@ -124,7 +124,7 @@ pub fn handle(payload: &DeleteSelection, doc: &ArtifactView<'_, ModelSnapshot>, 
             return Ok(emit);
         }
     }
-    let listed = ctx.named(&payload.ids);
+    let listed = ctx.named(&payload.ids)?;
     let ids: Vec<String> = if listed.is_empty() { crate::editor::bim::gestures::shown_selection(ctx, doc.snapshot).into_iter().chain(ctx.library_selected.iter().cloned()).collect() } else { listed };
     if ids.is_empty() {
         return Ok(Emit::default());

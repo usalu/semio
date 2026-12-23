@@ -135,6 +135,15 @@ impl<'ctx> ActionsCtx<'ctx> {
         }
     }
 
+    /// 🌳️ Runs [`semio_renderer_wgpu_shell_vocab::NODE_GRAPH_TIDY_ACTION_ID`] on the node graph of the action's window; a graph with fewer than two selected nodes stays as it is.
+    pub(super) async fn framework_tidy_node_graph(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+        let window_id = action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str);
+        let target = self.surfaces.node_graph_states.iter().find(|(_, surface)| Some(surface.window_id.as_str()) == window_id).map(|(host_id, surface)| (host_id.clone(), surface.controller_id.clone()));
+        let Some(edit) = target.and_then(|(host_id, controller_id)| semio_renderer_wgpu_engine_graph::node_graph::node_graph_tidy_action(&host_id, &controller_id)) else { return Ok(()) };
+        self.settle.owe_settle();
+        self.dispatch_action(edit).await
+    }
+
     /// 📱️ The device class the shell presents right now: below the mobile breakpoint the one mobile layout, otherwise the user's layout preference (React `selectUiDevice`).
     fn focus_device(&self) -> FocusDevice {
         if self.chrome.mobile_panel_active() {

@@ -132,6 +132,14 @@
                   "type": "number",
                   "exclusiveMinimum": 0,
                   "maximum": 1000000000
+                },
+                "crop": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "number"
+                  }
                 }
               }
             },
@@ -210,6 +218,78 @@
                     "shareTechMono",
                     "notoEmoji"
                   ]
+                },
+                "typography": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "align": {
+                      "enum": [
+                        "start",
+                        "center",
+                        "end"
+                      ]
+                    },
+                    "boxWidth": {
+                      "type": "number",
+                      "minimum": -1000000000,
+                      "maximum": 1000000000
+                    },
+                    "lineHeight": {
+                      "type": "number",
+                      "minimum": -1000000000,
+                      "maximum": 1000000000
+                    },
+                    "letterSpacing": {
+                      "type": "number",
+                      "minimum": -1000000000,
+                      "maximum": 1000000000
+                    },
+                    "italic": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "path": {
+                  "type": "object",
+                  "required": [
+                    "layerId",
+                    "startOffset",
+                    "side",
+                    "matrix",
+                    "segments"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "layerId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    },
+                    "startOffset": {
+                      "type": "number",
+                      "minimum": -1000000000,
+                      "maximum": 1000000000
+                    },
+                    "side": {
+                      "enum": [
+                        "left",
+                        "right"
+                      ]
+                    },
+                    "matrix": {
+                      "type": "array",
+                      "minItems": 6,
+                      "maxItems": 6,
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "segments": {
+                      "$ref": "https://semio.tech/s/draw/geometry/path-raster#/properties/segments"
+                    }
+                  }
                 }
               }
             },
@@ -356,6 +436,91 @@
                     "shareTechMono",
                     "notoEmoji"
                   ]
+                },
+                "typography": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "align": {
+                      "enum": [
+                        "start",
+                        "center",
+                        "end"
+                      ]
+                    },
+                    "boxWidth": {
+                      "type": "number",
+                      "minimum": -1000000000,
+                      "maximum": 1000000000
+                    },
+                    "lineHeight": {
+                      "type": "number",
+                      "minimum": -1000000000,
+                      "maximum": 1000000000
+                    },
+                    "letterSpacing": {
+                      "type": "number",
+                      "minimum": -1000000000,
+                      "maximum": 1000000000
+                    },
+                    "italic": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "path": {
+                  "type": "object",
+                  "required": [
+                    "layerId",
+                    "startOffset",
+                    "side",
+                    "matrix",
+                    "segments"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "layerId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    },
+                    "startOffset": {
+                      "type": "number",
+                      "minimum": -1000000000,
+                      "maximum": 1000000000
+                    },
+                    "side": {
+                      "enum": [
+                        "left",
+                        "right"
+                      ]
+                    },
+                    "matrix": {
+                      "type": "array",
+                      "minItems": 6,
+                      "maxItems": 6,
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "segments": {
+                      "$ref": "https://semio.tech/s/draw/geometry/path-raster#/properties/segments"
+                    }
+                  }
+                },
+                "lines": {
+                  "type": "array",
+                  "maxItems": 65536,
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
                 }
               }
             }
@@ -483,7 +648,8 @@
             "resolving",
             "raster",
             "complete",
-            "text"
+            "text",
+            "decorating"
           ]
         },
         "preparation": {
@@ -613,7 +779,8 @@
         "work",
         "done",
         "resolution",
-        "tracing"
+        "tracing",
+        "decoration"
       ],
       "additionalProperties": false,
       "properties": {
@@ -623,7 +790,8 @@
             "tracing",
             "algorithms",
             "complete",
-            "text"
+            "text",
+            "decorating"
           ]
         },
         "preparation": {
@@ -653,6 +821,16 @@
             },
             {
               "$ref": "https://semio.tech/s/draw/scene/trace#/definitions/progress"
+            }
+          ]
+        },
+        "decoration": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/decorationProgress"
             }
           ]
         }
@@ -705,6 +883,40 @@
           }
         }
       ]
+    },
+    "decorationProgress": {
+      "type": "object",
+      "required": [
+        "phase",
+        "nodes",
+        "total",
+        "work",
+        "done"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "phase": {
+          "enum": [
+            "decorating",
+            "complete"
+          ]
+        },
+        "nodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "work": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "done": {
+          "type": "boolean"
+        }
+      }
     }
   }
 }

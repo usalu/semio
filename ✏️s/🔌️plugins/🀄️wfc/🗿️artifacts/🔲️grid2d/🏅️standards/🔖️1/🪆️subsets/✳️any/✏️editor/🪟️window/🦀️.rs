@@ -20,11 +20,13 @@ pub struct Grid2dWindowConfig {
     pub grid_factor: f64,
     /// 🀄️ The tile id the `pin` utility writes into a clicked cell. Empty means "the first tile".
     pub active_tile_id: String,
+    /// 🎯️ The cells the pane's next fill run collapses, as [`crate::editor::grid2d::cells::encode_scope`] text. Empty collapses the whole grid.
+    pub run_scope: String,
 }
 
 impl Default for Grid2dWindowConfig {
     fn default() -> Self {
-        Self { camera_x: 0.0, camera_y: 0.0, camera_zoom: 1.0, grid_visible: true, grid_snap_enabled: true, grid_factor: 1.0, active_tile_id: String::new() }
+        Self { camera_x: 0.0, camera_y: 0.0, camera_zoom: 1.0, grid_visible: true, grid_snap_enabled: true, grid_factor: 1.0, active_tile_id: String::new(), run_scope: String::new() }
     }
 }
 
@@ -59,11 +61,12 @@ pub struct Grid2dWindowConfigDiff {
     pub grid_snap_enabled: Option<bool>,
     pub grid_factor: Option<f64>,
     pub active_tile_id: Option<String>,
+    pub run_scope: Option<String>,
 }
 
 impl protocol::DiffAlgebra<Grid2dWindowConfig> for Grid2dWindowConfigDiff {
     fn is_empty(&self) -> bool {
-        self.camera_x.is_none() && self.camera_y.is_none() && self.camera_zoom.is_none() && self.grid_visible.is_none() && self.grid_snap_enabled.is_none() && self.grid_factor.is_none() && self.active_tile_id.is_none()
+        self.camera_x.is_none() && self.camera_y.is_none() && self.camera_zoom.is_none() && self.grid_visible.is_none() && self.grid_snap_enabled.is_none() && self.grid_factor.is_none() && self.active_tile_id.is_none() && self.run_scope.is_none()
     }
 }
 
@@ -77,6 +80,7 @@ impl protocol::ColdDiffAlgebra<Grid2dWindowConfig> for Grid2dWindowConfigDiff {
             grid_snap_enabled: self.grid_snap_enabled.as_ref().map(|_| base.grid_snap_enabled.clone()),
             grid_factor: self.grid_factor.as_ref().map(|_| base.grid_factor.clone()),
             active_tile_id: self.active_tile_id.as_ref().map(|_| base.active_tile_id.clone()),
+            run_scope: self.run_scope.as_ref().map(|_| base.run_scope.clone()),
         }
     }
 }
@@ -106,6 +110,9 @@ impl protocol::ColdMutationDiff<Grid2dWindowConfig> for Grid2dWindowConfigDiff {
         if later.active_tile_id.is_some() {
             self.active_tile_id = later.active_tile_id;
         }
+        if later.run_scope.is_some() {
+            self.run_scope = later.run_scope;
+        }
     }
 
     fn apply(&self, unpublished: &mut Grid2dWindowConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -131,6 +138,9 @@ impl protocol::ColdMutationDiff<Grid2dWindowConfig> for Grid2dWindowConfigDiff {
         }
         if let Some(value) = &self.active_tile_id {
             next.active_tile_id.clone_from(value);
+        }
+        if let Some(value) = &self.run_scope {
+            next.run_scope.clone_from(value);
         }
         *unpublished = next;
         Ok(())
@@ -174,6 +184,13 @@ pub struct Grid2dWindowConfigSetGridFactor {
     pub factor: f64,
 }
 
+/// 🧩️ Payload of [`Grid2dWindowConfigMutation::SetRunScope`]: the absolute value of exactly its fields.
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub struct Grid2dWindowConfigSetRunScope {
+    pub scope: String,
+}
+
 /// 🪟️ The 2D grid window configuration's mutation vocabulary: one absolute setter per field group.
 #[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -183,6 +200,7 @@ pub enum Grid2dWindowConfigMutation {
     SetGridVisible(Grid2dWindowConfigSetGridVisible),
     SetGridSnapEnabled(Grid2dWindowConfigSetGridSnapEnabled),
     SetGridFactor(Grid2dWindowConfigSetGridFactor),
+    SetRunScope(Grid2dWindowConfigSetRunScope),
 }
 semio_os_kernel::original_pack_value_operation_receiving!(Grid2dWindowConfigMutation);
 
@@ -211,11 +229,16 @@ impl semio_plugin::WindowConfigApplyMutation<Grid2dWindowConfig> for Grid2dWindo
                 std::mem::swap(&mut factor, &mut post.grid_factor);
                 Self::SetGridFactor(Grid2dWindowConfigSetGridFactor { factor })
             }
+            Self::SetRunScope(Grid2dWindowConfigSetRunScope { mut scope }) => {
+                std::mem::swap(&mut scope, &mut post.run_scope);
+                Self::SetRunScope(Grid2dWindowConfigSetRunScope { scope })
+            }
         })
     }
     fn payload_bytes(&self) -> usize {
         match self {
             Self::SetActiveTile(Grid2dWindowConfigSetActiveTile { tile_id }) => tile_id.len(),
+            Self::SetRunScope(Grid2dWindowConfigSetRunScope { scope }) => scope.len(),
             _ => 0,
         }
     }
@@ -304,6 +327,22 @@ impl protocol::Mutation<Grid2dWindowConfig> for Grid2dWindowConfigMutation {
             composition: protocol::MutationComposition::Atomic,
             required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
         },
+        protocol::MutationLeafDescriptor {
+            schema_version: 1,
+            owner: "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️window",
+            semantic_kind: "set-run-scope",
+            display_name: "Set Run Scope",
+            emoji: "🪟️",
+            aggregate_variant: "SetRunScope",
+            payload_schema: "wfc.grid2dwindowconfig",
+            text_opcode: None,
+            binary_tag: None,
+            invertibility: protocol::MutationInvertibility::ExplicitMutation,
+            diff_participation: protocol::MutationDiffParticipation::Detect,
+            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+            composition: protocol::MutationComposition::Atomic,
+            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+        },
     ];
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
         match self {
@@ -312,6 +351,7 @@ impl protocol::Mutation<Grid2dWindowConfig> for Grid2dWindowConfigMutation {
             Self::SetGridVisible(_) => &Self::DESCRIPTORS[2],
             Self::SetGridSnapEnabled(_) => &Self::DESCRIPTORS[3],
             Self::SetGridFactor(_) => &Self::DESCRIPTORS[4],
+            Self::SetRunScope(_) => &Self::DESCRIPTORS[5],
         }
     }
 }
@@ -325,6 +365,7 @@ impl protocol::ColdMutation<Grid2dWindowConfig> for Grid2dWindowConfigMutation {
             Self::SetGridVisible(Grid2dWindowConfigSetGridVisible { visible }) => Grid2dWindowConfigDiff { grid_visible: (base.grid_visible != *visible).then(|| visible.clone()), ..Default::default() },
             Self::SetGridSnapEnabled(Grid2dWindowConfigSetGridSnapEnabled { enabled }) => Grid2dWindowConfigDiff { grid_snap_enabled: (base.grid_snap_enabled != *enabled).then(|| enabled.clone()), ..Default::default() },
             Self::SetGridFactor(Grid2dWindowConfigSetGridFactor { factor }) => Grid2dWindowConfigDiff { grid_factor: (base.grid_factor != *factor).then(|| factor.clone()), ..Default::default() },
+            Self::SetRunScope(Grid2dWindowConfigSetRunScope { scope }) => Grid2dWindowConfigDiff { run_scope: (base.run_scope != *scope).then(|| scope.clone()), ..Default::default() },
         };
         if protocol::DiffAlgebra::<Grid2dWindowConfig>::is_empty(&diff) {
             return protocol::MutationOutcome::empty().warning("mutation.no-op", "The window configuration already holds that value.");
@@ -338,6 +379,7 @@ impl protocol::ColdMutation<Grid2dWindowConfig> for Grid2dWindowConfigMutation {
             Self::SetGridVisible(_) => Self::SetGridVisible(Grid2dWindowConfigSetGridVisible { visible: base.grid_visible.clone() }),
             Self::SetGridSnapEnabled(_) => Self::SetGridSnapEnabled(Grid2dWindowConfigSetGridSnapEnabled { enabled: base.grid_snap_enabled.clone() }),
             Self::SetGridFactor(_) => Self::SetGridFactor(Grid2dWindowConfigSetGridFactor { factor: base.grid_factor.clone() }),
+            Self::SetRunScope(_) => Self::SetRunScope(Grid2dWindowConfigSetRunScope { scope: base.run_scope.clone() }),
         }])
     }
 }

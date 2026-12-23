@@ -43,7 +43,10 @@ import {
   type WorldSuggestionMenuRecord,
   type WorldVortexRecord
 } from "../🔭️scene-schema/🟦️.ts";
+import { world3dAuthoredComponents, world3dAuthoredReferences, world3dComponentInteractionTarget, type World3dAuthoredComponent } from "../🔗️instance-selection/🟦️.ts";
 import { useFrame, useThree } from "../🎨️mesh-render/🟦️.tsx";
+import { resolveWorld3dToneHex } from "../📏️modelling/🟦️.tsx";
+import { world3dAxisPointerV1 } from "../🧲️handle-drag/🟦️.ts";
 import { buildVertexPickData, disposeWorldMeshAppearance, type MeshVisuals } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { world3dInstanceLocalCorners } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 
@@ -187,11 +190,12 @@ export function EngagementPreviewLayer({ items, color }: { readonly items: reado
   return (
     <group>
       {items.map((item, index) => {
+        const paint = "tone" in item && item.tone ? resolveWorld3dToneHex(item.tone) : color;
         if (item.kind === "point") {
           return (
             <mesh key={`preview-point-${index}`} position={item.position as [number, number, number]} raycast={() => null}>
               <sphereGeometry args={[0.08, 12, 12]} />
-              <meshStandardMaterial color={color} />
+              <meshStandardMaterial color={paint} />
             </mesh>
           );
         }
@@ -201,7 +205,7 @@ export function EngagementPreviewLayer({ items, color }: { readonly items: reado
           geometry.setAttribute("position", new BufferAttribute(positions, 3));
           return (
             <lineSegments key={`preview-segment-${index}`} geometry={geometry} raycast={() => null}>
-              <lineBasicMaterial color={color} linewidth={2} />
+              <lineBasicMaterial color={paint} linewidth={2} />
             </lineSegments>
           );
         }
@@ -218,7 +222,7 @@ export function EngagementPreviewLayer({ items, color }: { readonly items: reado
           return (
             <mesh key={`preview-box-${index}`} position={center} rotation={[0, 0, yaw]} raycast={() => null}>
               <boxGeometry args={[width, depth, height]} />
-              <meshBasicMaterial color={color} transparent opacity={0.35} depthWrite={false} wireframe />
+              <meshBasicMaterial color={paint} transparent opacity={0.35} depthWrite={false} wireframe />
             </mesh>
           );
         }
@@ -231,7 +235,7 @@ export function EngagementPreviewLayer({ items, color }: { readonly items: reado
           return (
             <mesh key={`preview-handle-${index}`} position={[ox + dx * 0.5, oy + dy * 0.5, oz + dz * 0.5]} quaternion={quaternion} raycast={() => null}>
               <cylinderGeometry args={[0.02, 0.02, length, 8]} />
-              <meshBasicMaterial color={color} transparent opacity={0.6} depthWrite={false} />
+              <meshBasicMaterial color={paint} transparent opacity={0.6} depthWrite={false} />
             </mesh>
           );
         }
@@ -271,6 +275,13 @@ export const MARQUEE_DRAG_THRESHOLD_PX = WORLD3D_MARQUEE_DRAG_THRESHOLD_PX;
 /** 🖱️ Marquee may steal the pointer only after the click slop — otherwise r3f never sees the click. */
 export function world3dMarqueePointerCaptureArmed(distancePx: number): boolean {
   return distancePx > MARQUEE_DRAG_THRESHOLD_PX;
+}
+
+/** 🖱️ Whether a marquee path left the click slop: a lasso anywhere along the way, so a closed loop counts, a rectangle where it ends. */
+export function world3dMarqueePathActive(method: SelectionMarqueeMethod, path: readonly SelectionMarqueePoint[]): boolean {
+  const start = path[0];
+  if (!start) return false;
+  return path.slice(method === "lasso" ? 1 : Math.max(1, path.length - 1)).some((point) => world3dMarqueePointerCaptureArmed(Math.hypot(point.x - start.x, point.y - start.y)));
 }
 
 /** 🎯️ The five-word `MergeMode` set algebra for non-string id sets — mirrors `selectionMergeIds`
@@ -375,6 +386,64 @@ function projectWorldPoint(point: readonly [number, number, number], offset: rea
   };
 }
 
+/** 📽️ Screen position of a mesh-local point under one instance's transform. */
+function instanceScreenProjector(instance: WorldInstanceRecord, camera: ThreeCamera, rect: DOMRect): (point: readonly [number, number, number]) => readonly [number, number] {
+  const position = new Vector3(...((instance.position ?? [0, 0, 0]) as [number, number, number]));
+  const scale = new Vector3(...((instance.scale ?? [1, 1, 1]) as [number, number, number]));
+  const rotation = instance.rotation ? new Quaternion(instance.rotation[0], instance.rotation[1], instance.rotation[2], instance.rotation[3]) : new Quaternion();
+  return (point) => {
+    const world = new Vector3(...(point as [number, number, number])).multiply(scale).applyQuaternion(rotation).add(position);
+    const screen = projectWorldPoint([world.x, world.y, world.z], [0, 0, 0], camera, rect);
+    return [screen.x, screen.y];
+  };
+}
+
+/** 🎯️ The component ids of one instance's mesh that the marquee covers; full coverage needs every segment or triangle of a component. */
+function instanceMarqueeComponentIds(
+  instance: WorldInstanceRecord,
+  meshes: readonly WorldMeshRecord[],
+  selectionMode: string,
+  marquee: readonly SelectionMarqueePoint[],
+  rect: DOMRect,
+  camera: ThreeCamera,
+  method: SelectionMarqueeMethod,
+  coverage: SelectionMarqueeCoverage,
+): readonly number[] {
+  const meshData = meshes.find((mesh) => mesh.id === (instance.meshId ?? instance.id))?.data;
+  if (!meshData) return [];
+  const project = instanceScreenProjector(instance, camera, rect);
+  const hits = new Set<number>();
+  const missed = new Set<number>();
+  const judge = (id: number, points: readonly (readonly [number, number])[]) => (pointsSatisfyMarquee(points, method, marquee, coverage) ? hits : missed).add(id);
+  if (selectionMode === "vertex") {
+    const pick = buildVertexPickData(meshData);
+    if (!pick) return [];
+    const positions = pick.geometry.attributes.position!;
+    for (let index = 0; index < pick.vertexIds.length; index += 1) {
+      const point = project([positions.getX(index), positions.getY(index), positions.getZ(index)]);
+      judge(pick.vertexIds[index]!, [point]);
+    }
+  } else if (selectionMode === "edge" && meshData.edgeIds && meshData.edgePositions) {
+    for (let edgeIndex = 0; edgeIndex < meshData.edgeIds.length; edgeIndex += 1) {
+      const base = edgeIndex * 6;
+      const a = project([meshData.edgePositions[base]!, meshData.edgePositions[base + 1]!, meshData.edgePositions[base + 2]!]);
+      const b = project([meshData.edgePositions[base + 3]!, meshData.edgePositions[base + 4]!, meshData.edgePositions[base + 5]!]);
+      judge(meshData.edgeIds[edgeIndex]!, [a, b]);
+    }
+  } else if (selectionMode === "face" && meshData.faceIds && meshData.indices.length) {
+    for (let faceIndex = 0; faceIndex < meshData.faceIds.length; faceIndex += 1) {
+      const i0 = meshData.indices[faceIndex * 3] ?? 0;
+      const i1 = meshData.indices[faceIndex * 3 + 1] ?? 0;
+      const i2 = meshData.indices[faceIndex * 3 + 2] ?? 0;
+      const p0 = project([meshData.positions[i0 * 3]!, meshData.positions[i0 * 3 + 1]!, meshData.positions[i0 * 3 + 2]!]);
+      const p1 = project([meshData.positions[i1 * 3]!, meshData.positions[i1 * 3 + 1]!, meshData.positions[i1 * 3 + 2]!]);
+      const p2 = project([meshData.positions[i2 * 3]!, meshData.positions[i2 * 3 + 1]!, meshData.positions[i2 * 3 + 2]!]);
+      judge(meshData.faceIds[faceIndex]!, [p0, p1, p2]);
+    }
+  }
+  return [...hits].filter((id) => coverage === "partial" || !missed.has(id));
+}
+
 export function resolveMarqueeComponentIds(
   instances: readonly WorldInstanceRecord[],
   meshes: readonly WorldMeshRecord[],
@@ -388,42 +457,41 @@ export function resolveMarqueeComponentIds(
 ): readonly number[] {
   const active = instances.find((instance) => instance.id === activeObjectId) ?? instances.find((instance) => instance.interactionId === activeObjectId);
   if (!active) return [];
-  const meshId = active.meshId ?? active.id;
-  const meshData = meshes.find((mesh) => mesh.id === meshId)?.data;
-  if (!meshData) return [];
-  const offset = (active.position ?? [0, 0, 0]) as [number, number, number];
-  const project = (point: readonly [number, number, number]): readonly [number, number] => {
-    const screen = projectWorldPoint(point, offset, camera, rect);
-    return [screen.x, screen.y];
-  };
-  const hits = new Set<number>();
-  if (selectionMode === "vertex") {
-    const pick = buildVertexPickData(meshData);
-    if (!pick) return [];
-    const positions = pick.geometry.attributes.position!;
-    for (let index = 0; index < pick.vertexIds.length; index += 1) {
-      const point = project([positions.getX(index), positions.getY(index), positions.getZ(index)]);
-      if (pointsSatisfyMarquee([point], method, marquee, coverage)) hits.add(pick.vertexIds[index]!);
-    }
-  } else if (selectionMode === "edge" && meshData.edgeIds && meshData.edgePositions) {
-    for (let edgeIndex = 0; edgeIndex < meshData.edgeIds.length; edgeIndex += 1) {
-      const base = edgeIndex * 6;
-      const a = project([meshData.edgePositions[base]!, meshData.edgePositions[base + 1]!, meshData.edgePositions[base + 2]!]);
-      const b = project([meshData.edgePositions[base + 3]!, meshData.edgePositions[base + 4]!, meshData.edgePositions[base + 5]!]);
-      if (pointsSatisfyMarquee([a, b], method, marquee, coverage)) hits.add(meshData.edgeIds[edgeIndex]!);
-    }
-  } else if (selectionMode === "face" && meshData.faceIds && meshData.indices.length) {
-    for (let faceIndex = 0; faceIndex < meshData.faceIds.length; faceIndex += 1) {
-      const i0 = meshData.indices[faceIndex * 3] ?? 0;
-      const i1 = meshData.indices[faceIndex * 3 + 1] ?? 0;
-      const i2 = meshData.indices[faceIndex * 3 + 2] ?? 0;
-      const p0 = project([meshData.positions[i0 * 3]!, meshData.positions[i0 * 3 + 1]!, meshData.positions[i0 * 3 + 2]!]);
-      const p1 = project([meshData.positions[i1 * 3]!, meshData.positions[i1 * 3 + 1]!, meshData.positions[i1 * 3 + 2]!]);
-      const p2 = project([meshData.positions[i2 * 3]!, meshData.positions[i2 * 3 + 1]!, meshData.positions[i2 * 3 + 2]!]);
-      if (pointsSatisfyMarquee([p0, p1, p2], method, marquee, coverage)) hits.add(meshData.faceIds[faceIndex]!);
-    }
-  }
-  return [...hits];
+  return instanceMarqueeComponentIds(active, meshes, selectionMode, marquee, rect, camera, method, coverage);
+}
+
+/** 🏷️ Every authored component of every instance the marquee covers, or `null` when a pickable instance authors no targets at this granularity. */
+export function resolveReferencedMarqueeComponents(
+  instances: readonly WorldInstanceRecord[],
+  meshes: readonly WorldMeshRecord[],
+  granularity: string,
+  marquee: readonly SelectionMarqueePoint[],
+  rect: DOMRect,
+  camera: ThreeCamera,
+  method: SelectionMarqueeMethod,
+  coverage: SelectionMarqueeCoverage,
+): readonly World3dAuthoredComponent[] | null {
+  const pickable = instances.filter((instance) => instance.componentPickable !== false);
+  if (pickable.length === 0 || pickable.some((instance) => !world3dAuthoredReferences(instance, meshes, granularity))) return null;
+  return pickable.flatMap((instance) =>
+    instanceMarqueeComponentIds(instance, meshes, granularity, marquee, rect, camera, method, coverage).flatMap((id) => {
+      const target = world3dComponentInteractionTarget([instance], meshes, instance.id, granularity, id)?.id;
+      return target ? [{ objectId: instance.id, id, target }] : [];
+    }),
+  );
+}
+
+/** 🎯️ The marquee's merge on authored targets, told back as the components they name. */
+export function mergeReferencedMarqueeComponents(
+  instances: readonly WorldInstanceRecord[],
+  meshes: readonly WorldMeshRecord[],
+  granularity: string,
+  mode: MergeMode,
+  current: readonly string[],
+  hits: readonly World3dAuthoredComponent[],
+): readonly World3dAuthoredComponent[] {
+  const authored = world3dAuthoredComponents(instances, meshes, granularity);
+  return mergeIdSet(mode, current, hits.map((hit) => hit.target)).flatMap((target) => authored.get(target) ?? []);
 }
 
 export function resolveMarqueeInstanceIds(
@@ -767,6 +835,23 @@ export function worldRayFromNdc(ndcX: number, ndcY: number, camera: ThreeCamera)
 /** 🎯️ Intersects the camera ray through a client point with the world Z=0 ground plane (catalogue drop + face drag). */
 export function raycastGroundPoint(clientX: number, clientY: number, hostRect: DOMRect, camera: ThreeCamera): [number, number, number] | null {
   return raycastWorldPlanePoint(clientX, clientY, hostRect, camera, 2, 0);
+}
+
+/** 🕹️ The `position` an engagement's pointer sends, for a press and a move alike: on a `pointer-axis` record the point of
+ * that line closest to the pointer ray (`[]` when the ray runs along it), else the ground point; `null` sends nothing. */
+export function world3dEngagementPoint(clientX: number, clientY: number, hostRect: DOMRect, camera: ThreeCamera, preview: readonly WorldEngagementPreviewItem[] | undefined): readonly number[] | null {
+  const drag = preview?.find((item) => item.kind === "pointer-axis");
+  if (drag?.kind !== "pointer-axis") return raycastGroundPoint(clientX, clientY, hostRect, camera);
+  if (hostRect.width <= 0 || hostRect.height <= 0) return null;
+  const ray = worldRayFromNdc(((clientX - hostRect.left) / hostRect.width) * 2 - 1, -(((clientY - hostRect.top) / hostRect.height) * 2 - 1), camera);
+  if (!ray) return null;
+  return world3dAxisPointerV1([ray.origin.x, ray.origin.y, ray.origin.z], [ray.direction.x, ray.direction.y, ray.direction.z], drag.origin, drag.axis) ?? [];
+}
+
+/** 🔢️ The revision of the preview a pointer's point is computed from: its `pointer-axis` record's, 0 without one. The engine ignores a pointer of an outdated revision. */
+export function world3dEngagementRevision(preview: readonly WorldEngagementPreviewItem[] | undefined): number {
+  const drag = preview?.find((item) => item.kind === "pointer-axis");
+  return drag?.kind === "pointer-axis" ? (drag.revision ?? 0) : 0;
 }
 
 /** 📐️ Intersects the client ray with the coordinate plane at a fixed axis value. */

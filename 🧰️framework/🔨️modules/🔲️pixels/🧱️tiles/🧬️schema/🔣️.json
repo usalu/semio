@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/pixels/tiles/component.json",
+  "title": "TiledImageRefV1",
+  "description": "An RGBA8 image as the BLAKE3 address of a two-level hash tree of 128x128 tiles. Root blob: \"SMTR\", u8 version 1, u32 LE width, u32 LE height, u8 format 1 (rgba8), one entry per 2048x2048 block, row major. Node blob: \"SMTN\", u8 version 1, one entry per 128x128 tile of its block, row major, clipped to the image. Entry: u8 0 (every byte zero), u8 1 and r g b a (every pixel this value), or u8 2 and 32 bytes (node address in the root, tile address in a node). A tile blob is its clipped RGBA8 bytes. No blob exceeds 65536 bytes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["width", "height", "root"],
+  "properties": {
+    "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "height": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "root": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  },
+  "x-semio-admission": { "maxPixels": 67108864, "tileSide": 128, "blockTiles": 16, "maxBlobBytes": 65536 },
+  "$defs": {
+    "TileEncodingV1": { "enum": ["raw", "deflate"] }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️retouch-stroke",
+  "semanticKind": "retouch-stroke",
+  "displayName": "Retouch Stroke",
+  "emoji": "🖌️",
+  "aggregateVariant": "RetouchStroke",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "retouch-stroke",
+  "binaryTag": 25,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

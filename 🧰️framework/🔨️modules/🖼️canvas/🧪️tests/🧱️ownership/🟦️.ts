@@ -61,7 +61,8 @@ test("the facade re-exports its producer crates explicitly and embeds no asset",
  for(const crate of crates){
   const tree=readModuleTreeSource(resolve(owner,crate,"🦀️.rs"));
   expect(tree.includes("include_bytes!"),crate).toBe(false);
-  expect(tree.match(/include_str!\(/g)?.length??0,crate).toBe(crate==="🎬️scene"?1:0);
+  expect([...tree.matchAll(/include_str!\("([^"]*)"\)/g)].map(match=>match[1]).sort(),crate).toEqual(crate==="🎬️scene"?["../../🧬️schema/🏷️label-shapes/🔣️.json","🔣️.json"]:[]);
+  expect(tree.match(/include_str!/g)?.length??0,crate).toBe(crate==="🎬️scene"?2:0);
  }
  expect(existsSync(resolve(owner,"🖼️assets/😀️NotoColorEmoji-subset.ttf"))).toBe(false);
 });
@@ -88,6 +89,20 @@ test("the runtime asset channels equal the shared fixture, the Rust catalog and 
   if(row.bytes!==undefined)expect(bytes.length,row.role).toBe(row.bytes);
   if(row.sfntTag!==undefined)expect(Buffer.from(bytes.subarray(0,4)).toString("hex"),row.role).toBe(row.sfntTag);
   if(row.channel!=="compiler-fonts")expect(rust.includes('"'+row.file+'"'),row.role).toBe(true);
+ }
+});
+
+test("the outline emoji face is delivered through its own door after the install, and its failure leaves the install standing",async()=>{
+ const base="https://canvas.invalid/index.html",order:string[]=[];
+ const bindings={semioSetRuntimeAssets:()=>void order.push("assets"),semioSetEmojiOutlineFace:(face:Uint8Array)=>order.push("outline:"+face.length)>0};
+ await installRuntimeAssets(bindings,base,async url=>new Response(new Uint8Array(url.includes("/emoji-fallback/")?3:1)));
+ expect(order).toEqual(["assets","outline:3"]);
+ order.length=0;
+ expect(await installRuntimeAssets(bindings,base,async url=>url.includes("/emoji-fallback/")?new Response("no",{status:404}):new Response(new Uint8Array(1)))).toBe(true);
+ expect(order).toEqual(["assets"]);
+ for(const row of fixture.optionalAssets){
+  const bytes=readFileSync(resolve(root,fixture.channels.find((channel:{id:string})=>channel.id===row.channel).directory,row.file));
+  expect(bytes.length).toBe(row.bytes);expect(Buffer.from(bytes.subarray(0,4)).toString("hex")).toBe(row.sfntTag);
  }
 });
 

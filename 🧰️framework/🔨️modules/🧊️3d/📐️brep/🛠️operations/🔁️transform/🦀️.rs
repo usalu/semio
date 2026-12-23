@@ -1,9 +1,9 @@
 //! 🔁 Exact affine transformation of B-Rep topology: `transform_solid`/`transform_face`/
 //! `transform_wire` deep-copy the reachable topology graph into fresh entities (new
 //! [`semio_framework_3d_brep_representation::topology::history::PersistentLabel`]s, recorded generated), transforming every
-//! geometric support ([`Curve3`]/[`Surface`]) via [`Affine3`] and leaving every p-curve
-//! ([`Curve2`]) byte-for-byte unchanged (it lives in the face's own parameter space, which the
-//! same map leaves invariant — see `Surface::transformed`'s own docstring). `transform_solid_in_place`
+//! geometric support ([`Curve3`]/[`Surface`]) via [`Affine3`]. A p-curve ([`Curve2`]) lives in the face's own parameter space
+//! and stays unchanged, except on a plane whose mapped axes are no longer orthonormal: persistence keeps only a plane's
+//! origin and normal, so the frame is made orthonormal again and the plane's p-curves are mapped into it. `transform_solid_in_place`
 //! is the same map applied destructively to the existing entities instead, recording them modified.
 //! `copy_solid` is `transform_solid` with [`Affine3::IDENTITY`] — a duplicate with a fresh identity.
 //!
@@ -20,13 +20,14 @@ use {crate::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, sem
 use semio_framework_3d_brep_representation::topology::Wire;
 use semio_framework_3d_brep_representation::arena::{ArenaId, Curve2Id, Curve3Id, EdgeId, FaceId, LoopId, ShellId, SolidId, SurfaceId, VertexId};
 use semio_framework_3d_brep_representation::error::KernelError;
-#[cfg(test)]
+use semio_framework_3d_brep_curve::{Curve2, Curve3};
 use semio_framework_3d_brep_surface::Surface;
 use semio_framework_3d_brep_representation::topology::history::OpRecorder;
 #[cfg(test)]
 use semio_framework_3d_brep_representation::topology::history::PersistentLabel;
 use semio_framework_3d_brep_representation::topology::Body;
-use semio_framework_3d_brep_vector::matrix::Affine3;
+use semio_framework_3d_brep_vector::matrix::{Affine3, Frame3};
+use semio_framework_3d_brep_vector::{Pnt2, Vec2};
 
 // #region 🔖️Validate
 
@@ -55,6 +56,53 @@ fn placeholder_face() -> FaceId {
 
 // #endregion 🔖️Validate
 
+// #region 🔖️PlaneParameters
+
+/// 🧷️ A linear map of a face's `(u, v)` parameters, by rows.
+type ParameterMap = [[f64; 2]; 2];
+
+/// 📐️ `surface` with an orthonormal frame where it is a plane whose axes a map has stretched or skewed, and the map that
+/// takes its old `(u, v)` to the new ones.
+fn orthonormal_plane(surface: Surface) -> (Surface, Option<ParameterMap>) {
+    let Surface::Plane { frame } = surface else { return (surface, None) };
+    let (x, y) = (frame.x, frame.y);
+    if (x.dot(x) - 1.0).abs() <= 1e-12 && (y.dot(y) - 1.0).abs() <= 1e-12 && x.dot(y).abs() <= 1e-12 {
+        return (Surface::Plane { frame }, None);
+    }
+    let (Some(u), Some(normal)) = (x.normalized(), x.cross(y).normalized()) else { return (Surface::Plane { frame }, None) };
+    let v = normal.cross(u);
+    (Surface::Plane { frame: Frame3 { origin: frame.origin, x: u, y: v, z: normal } }, Some([[x.dot(u), y.dot(u)], [x.dot(v), y.dot(v)]]))
+}
+
+/// 🌀️ The exact image of a p-curve under `map` (positive determinant) and the shift its parameter takes: a conic
+/// `c + M (cos t, sin t)` is `c + R(α) diag(a, b) (cos(t + θ), sin(t + θ))` by the singular values of `M`.
+fn mapped_curve2(curve: &Curve2, map: ParameterMap) -> (Curve2, f64) {
+    let [[a, b], [c, d]] = map;
+    let point = |p: Pnt2| Pnt2::new(a * p.x + b * p.y, c * p.x + d * p.y);
+    let conic = |center: Pnt2, x: Vec2, major: f64, minor: f64| {
+        let (first, second) = (x * major, x.perp() * minor);
+        let (p, q, r, s) = (a * first.x + b * first.y, a * second.x + b * second.y, c * first.x + d * first.y, c * second.x + d * second.y);
+        let (e, f, g, h) = ((p + s) * 0.5, (p - s) * 0.5, (r + q) * 0.5, (r - q) * 0.5);
+        let (sum, difference) = (e.hypot(h), f.hypot(g));
+        let (first_angle, second_angle) = (g.atan2(f), h.atan2(e));
+        let (turn, shift) = ((second_angle + first_angle) * 0.5, (second_angle - first_angle) * 0.5);
+        let (major, minor) = (sum + difference, sum - difference);
+        if difference <= 1e-12 * sum {
+            (Curve2::Circle { center: point(center), radius: major }, turn + shift)
+        } else {
+            (Curve2::Ellipse { center: point(center), x_axis: Vec2::new(turn.cos(), turn.sin()), major_radius: major, minor_radius: minor }, shift)
+        }
+    };
+    match curve {
+        Curve2::Line { origin, dir } => (Curve2::Line { origin: point(*origin), dir: Vec2::new(a * dir.x + b * dir.y, c * dir.x + d * dir.y) }, 0.0),
+        Curve2::Circle { center, radius } => conic(*center, Vec2::new(1.0, 0.0), *radius, *radius),
+        Curve2::Ellipse { center, x_axis, major_radius, minor_radius } => conic(*center, x_axis.normalized().unwrap_or(Vec2::new(1.0, 0.0)), *major_radius, *minor_radius),
+        Curve2::Nurbs { knots, controls, weights } => (Curve2::Nurbs { knots: knots.clone(), controls: controls.iter().map(|&p| point(p)).collect(), weights: weights.clone() }, 0.0),
+    }
+}
+
+// #endregion 🔖️PlaneParameters
+
 // #region 🔖️DeepCopy
 
 /// 🔁 Every id-remap cache a deep copy walk threads through, so shared geometry (two edges built
@@ -64,8 +112,8 @@ fn placeholder_face() -> FaceId {
 struct CopyCtx {
     vertices: HashMap<VertexId, VertexId>,
     curves3: HashMap<Curve3Id, Curve3Id>,
-    curves2: HashMap<Curve2Id, Curve2Id>,
-    surfaces: HashMap<SurfaceId, SurfaceId>,
+    curves2: HashMap<Curve2Id, (Curve2Id, f64)>,
+    surfaces: HashMap<SurfaceId, (SurfaceId, Option<ParameterMap>)>,
     edges: HashMap<EdgeId, EdgeId>,
 }
 
@@ -80,29 +128,29 @@ fn copy_curve3(body: &mut Body, ctx: &mut CopyCtx, old: Curve3Id, map: &Affine3)
     id
 }
 
-/// 🔁 A p-curve's geometry stays byte-for-byte unchanged (it lives in the face's own `(u, v)`
-/// parameter space, invariant under the surface's own affine transform) — only its arena slot is
-/// fresh, since this walk is building an entirely new topology graph.
+/// 🔁 A fresh copy of a p-curve, mapped by its plane's `parameters` when the plane was made orthonormal again, and the
+/// shift of its parameter.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn copy_curve2(body: &mut Body, ctx: &mut CopyCtx, old: Curve2Id) -> Curve2Id {
-    if let Some(&id) = ctx.curves2.get(&old) {
-        return id;
+fn copy_curve2(body: &mut Body, ctx: &mut CopyCtx, old: Curve2Id, parameters: Option<ParameterMap>) -> (Curve2Id, f64) {
+    if let Some(&copied) = ctx.curves2.get(&old) {
+        return copied;
     }
-    let curve = body.curves2.get(old).expect("live curve2").clone();
-    let id = body.curves2.insert(curve);
-    ctx.curves2.insert(old, id);
-    id
+    let curve = body.curves2.get(old).expect("live curve2");
+    let (curve, shift) = parameters.map_or_else(|| (curve.clone(), 0.0), |parameters| mapped_curve2(curve, parameters));
+    let copied = (body.curves2.insert(curve), shift);
+    ctx.curves2.insert(old, copied);
+    copied
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn copy_surface(body: &mut Body, ctx: &mut CopyCtx, old: SurfaceId, map: &Affine3) -> SurfaceId {
-    if let Some(&id) = ctx.surfaces.get(&old) {
-        return id;
+fn copy_surface(body: &mut Body, ctx: &mut CopyCtx, old: SurfaceId, map: &Affine3) -> (SurfaceId, Option<ParameterMap>) {
+    if let Some(&copied) = ctx.surfaces.get(&old) {
+        return copied;
     }
-    let surface = body.surfaces.get(old).expect("live surface").clone();
-    let id = body.surfaces.insert(surface.transformed(map));
-    ctx.surfaces.insert(old, id);
-    id
+    let (surface, parameters) = orthonormal_plane(body.surfaces.get(old).expect("live surface").transformed(map));
+    let copied = (body.surfaces.insert(surface), parameters);
+    ctx.surfaces.insert(old, copied);
+    copied
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -136,7 +184,7 @@ fn copy_edge(body: &mut Body, ctx: &mut CopyCtx, old: EdgeId, map: &Affine3, tol
 /// coedges it returns — safe because `make_loop` inserts coedges in `members` order, and
 /// [`Body::loop_coedges`] walks the ring starting from that same first coedge.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn copy_loop(body: &mut Body, ctx: &mut CopyCtx, old_loop: LoopId, map: &Affine3, tol_scale: f64, rec: &mut OpRecorder) -> LoopId {
+fn copy_loop(body: &mut Body, ctx: &mut CopyCtx, old_loop: LoopId, map: &Affine3, parameters: Option<ParameterMap>, tol_scale: f64, rec: &mut OpRecorder) -> LoopId {
     let old_coedges = body.loop_coedges(old_loop);
     let mut members = Vec::with_capacity(old_coedges.len());
     let mut pcurves = Vec::with_capacity(old_coedges.len());
@@ -144,7 +192,9 @@ fn copy_loop(body: &mut Body, ctx: &mut CopyCtx, old_loop: LoopId, map: &Affine3
         let c = body.coedges.get(cid).expect("live coedge").clone();
         let edge = copy_edge(body, ctx, c.edge, map, tol_scale, rec);
         members.push((edge, c.forward));
-        pcurves.push((c.pcurve.map(|pc| copy_curve2(body, ctx, pc)), c.prange));
+        let copied = c.pcurve.map(|pc| copy_curve2(body, ctx, pc, parameters));
+        let shift = copied.map_or(0.0, |(_, shift)| shift);
+        pcurves.push((copied.map(|(id, _)| id), (c.prange.0 + shift, c.prange.1 + shift)));
     }
     let new_loop = make_loop(body, placeholder_face(), &members);
     let new_coedges = body.loop_coedges(new_loop);
@@ -164,9 +214,9 @@ fn copy_loop(body: &mut Body, ctx: &mut CopyCtx, old_loop: LoopId, map: &Affine3
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn copy_face(body: &mut Body, ctx: &mut CopyCtx, old_face: FaceId, map: &Affine3, tol_scale: f64, rec: &mut OpRecorder) -> FaceId {
     let f = body.faces.get(old_face).expect("live face").clone();
-    let surface = copy_surface(body, ctx, f.surface, map);
-    let outer = f.outer.map(|l| copy_loop(body, ctx, l, map, tol_scale, rec));
-    let inners: Vec<LoopId> = f.inners.iter().map(|&l| copy_loop(body, ctx, l, map, tol_scale, rec)).collect();
+    let (surface, parameters) = copy_surface(body, ctx, f.surface, map);
+    let outer = f.outer.map(|l| copy_loop(body, ctx, l, map, parameters, tol_scale, rec));
+    let inners: Vec<LoopId> = f.inners.iter().map(|&l| copy_loop(body, ctx, l, map, parameters, tol_scale, rec)).collect();
     let flipped = if map.determinant() < 0.0 { !f.flipped } else { f.flipped };
     let new_face = add_face(body, surface, outer, inners.clone(), flipped, f.tol.scaled(tol_scale), rec);
     if let Some(o) = outer {
@@ -264,6 +314,26 @@ pub fn transform_face(body: &mut Body, face: FaceId, map: &Affine3, rec: &mut Op
     Ok(copy_face(body, &mut ctx, face, map, tol_scale, rec))
 }
 
+/// 🔁 [`copy_edge`] for an edge no face uses: a conic under a map that is no similarity is restated over its own trim, so
+/// the edge's range stays the new curve's domain even where the arc runs past a whole turn or starts below zero.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn copy_wire_edge(body: &mut Body, ctx: &mut CopyCtx, old: EdgeId, map: &Affine3, tol_scale: f64, rec: &mut OpRecorder) -> EdgeId {
+    let e = body.edges.get(old).expect("live edge").clone();
+    let curve = body.curves3.get(e.curve).expect("live curve3");
+    if !matches!(curve, Curve3::Circle { .. } | Curve3::Ellipse { .. }) || map.is_similarity().is_some() {
+        return copy_edge(body, ctx, old, map, tol_scale, rec);
+    }
+    let nurbs = curve.to_nurbs(e.range);
+    let range = nurbs.knots.domain();
+    let image = Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }.transformed(map);
+    let curve = body.curves3.insert(image);
+    let v0 = copy_vertex(body, ctx, e.v0, map, tol_scale, rec);
+    let v1 = copy_vertex(body, ctx, e.v1, map, tol_scale, rec);
+    let id = make_edge(body, curve, range, v0, v1, e.tol.scaled(tol_scale), rec);
+    ctx.edges.insert(old, id);
+    id
+}
+
 /// 🔁 Produces a NEW [`Wire`]: every member edge (and its endpoint vertices) deep copied and
 /// transformed, preserving orientation and open/closed-ness. Wires are ephemeral (engine-level,
 /// not yet bound to a face), so unlike [`transform_face`] there is no p-curve to carry.
@@ -271,7 +341,7 @@ pub fn transform_face(body: &mut Body, face: FaceId, map: &Affine3, rec: &mut Op
 pub fn transform_wire(body: &mut Body, wire: &Wire, map: &Affine3, rec: &mut OpRecorder) -> Wire {
     let tol_scale = map.max_singular_value();
     let mut ctx = CopyCtx::default();
-    let members: Vec<(EdgeId, bool)> = wire.members.iter().map(|&(e, forward)| (copy_edge(body, &mut ctx, e, map, tol_scale, rec), forward)).collect();
+    let members: Vec<(EdgeId, bool)> = wire.members.iter().map(|&(e, forward)| (copy_wire_edge(body, &mut ctx, e, map, tol_scale, rec), forward)).collect();
     let vertices: Vec<VertexId> = wire.vertices.iter().map(|&v| copy_vertex(body, &mut ctx, v, map, tol_scale, rec)).collect();
     Wire { members, vertices, closed: wire.closed }
 }
@@ -288,16 +358,18 @@ pub fn transform_solid_in_place(body: &mut Body, solid: SolidId, map: &Affine3, 
     let solid_faces = body.solid_faces(solid);
     let mut seen_vertices = std::collections::HashSet::new();
     let mut seen_curves3 = std::collections::HashSet::new();
-    let mut seen_surfaces = std::collections::HashSet::new();
+    let mut surfaces = HashMap::new();
+    let mut seen_curves2 = HashMap::new();
     for face_id in solid_faces {
         let (surface_id, label) = {
             let f = body.faces.get(face_id).expect("live face");
             (f.surface, f.label)
         };
-        if seen_surfaces.insert(surface_id) {
-            let surface = body.surfaces.get(surface_id).expect("live surface").clone();
-            *body.surfaces.get_mut(surface_id).expect("live surface") = surface.transformed(map);
-        }
+        let parameters = *surfaces.entry(surface_id).or_insert_with(|| {
+            let (surface, parameters) = orthonormal_plane(body.surfaces.get(surface_id).expect("live surface").transformed(map));
+            *body.surfaces.get_mut(surface_id).expect("live surface") = surface;
+            parameters
+        });
         if reflecting {
             let f = body.faces.get_mut(face_id).expect("live face");
             f.flipped = !f.flipped;
@@ -308,7 +380,16 @@ pub fn transform_solid_in_place(body: &mut Body, solid: SolidId, map: &Affine3, 
         }
         rec.record_modified(label);
         for coedge_id in body.face_coedges(face_id) {
-            let edge_id = body.coedges.get(coedge_id).expect("live coedge").edge;
+            let (edge_id, pcurve) = body.coedges.get(coedge_id).map(|coedge| (coedge.edge, coedge.pcurve)).expect("live coedge");
+            if let (Some(parameters), Some(pcurve)) = (parameters, pcurve) {
+                let shift = *seen_curves2.entry(pcurve).or_insert_with(|| {
+                    let (curve, shift) = mapped_curve2(body.curves2.get(pcurve).expect("live curve2"), parameters);
+                    *body.curves2.get_mut(pcurve).expect("live curve2") = curve;
+                    shift
+                });
+                let coedge = body.coedges.get_mut(coedge_id).expect("live coedge");
+                coedge.prange = (coedge.prange.0 + shift, coedge.prange.1 + shift);
+            }
             let e = body.edges.get(edge_id).expect("live edge").clone();
             if seen_curves3.insert(e.curve) {
                 let curve = body.curves3.get(e.curve).expect("live curve3").clone();

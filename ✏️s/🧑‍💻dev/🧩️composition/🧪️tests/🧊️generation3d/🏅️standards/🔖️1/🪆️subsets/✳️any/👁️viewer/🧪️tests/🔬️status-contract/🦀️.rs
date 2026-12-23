@@ -162,7 +162,7 @@ fn address(addressable: bool) -> Result<String, semio_os_flow::FlowExtensionAddr
     if addressable {
         Ok(GEOMETRY_EXTENSION_PLUGIN_ID.to_string())
     } else {
-        Err(semio_os_flow::FlowExtensionAddressMiss { extension_id: preview_eval::GENERATION_3D_GEOMETRY_EXTENSION_ID.to_string(), contributed: Vec::new() })
+        Err(semio_os_flow::FlowExtensionAddressMiss { extension_id: preview_eval::PREVIEW_GEOMETRY_EXTENSION_ID.to_string(), contributed: Vec::new() })
     }
 }
 

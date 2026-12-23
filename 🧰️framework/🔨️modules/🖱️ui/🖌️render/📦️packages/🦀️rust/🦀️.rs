@@ -53,6 +53,6 @@ pub use semio_ui_render_shader_contract::{
     StencilStateSpec, VertexBufferSpec, VertexFormat, VertexStepMode, ALL_SHADERS, BLUR_DOWNSAMPLE_SHADER, BLUR_FAMILY, GLASS_FAMILY, GLASS_SHADER, SCENE_BLIT_SHADER, UI_CONTENT_PIPELINE, UI_FAMILY, UI_SHADER, VECTOR_FAMILY, VECTOR_PIPELINE,
     VECTOR_SHADER, WORLD3D_FAMILY, WORLD3D_LINES_SHADER, WORLD3D_POINTS_SHADER, WORLD3D_SHADER, WORLD3D_TEXTURED_PIPELINE,
 };
-pub use semio_ui_render_text::{FontDependencyId, FontFamilyChoice, Measurement, ShapedText, TextAlignment, TextFontError, TextFontRole, TextFontSet, TextRunStyle, TextStyle, TextSystem};
+pub use semio_ui_render_text::{FontDependencyId, FontFamilyChoice, GlyphStep, Measurement, ShapedText, TextAlignment, TextFontError, TextFontRole, TextFontSet, TextRunStyle, TextStyle, TextSystem};
 #[cfg(not(target_arch = "wasm32"))]
 pub use semio_ui_render_text::{TextFontFiles, TextFontReadError};

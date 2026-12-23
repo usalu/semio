@@ -1,7 +1,7 @@
 use crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_MAIN;
 use flow::FlowEvalSession;
 #[allow(unused_imports)]
-use crate::editor::flow::commands::flow_eval_tick::{eval_tick_effect, may_rearm};
+use crate::editor::flow::commands::flow_eval_tick::eval_tick_effect;
 #[allow(unused_imports)]
 use crate::editor::flow::host::host_from_snapshot;
 #[allow(unused_imports)]

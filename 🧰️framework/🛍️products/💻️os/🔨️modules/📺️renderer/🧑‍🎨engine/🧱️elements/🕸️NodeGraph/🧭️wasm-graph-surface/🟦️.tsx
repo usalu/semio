@@ -6,6 +6,7 @@ import { type ActionDescriptor, type ContextMenuItemSpec, type NodeGraphScene, t
 import { openSurfaceContextMenu } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/surface-menu";
 import { parseSelectionDomainsFromSession, selectionGroupsFromDomains } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
 import { type GraphKeyboardPort, graphPinchWheelPlan } from "../🧰️graph-core/🟦️.ts";
+import { createGraphWheelClassifier, graphWheelZoomFactor } from "../🎥️camera/🟦️.ts";
 import { alignModeToDag, GraphSliderOverlays, SelectionAlignChrome } from "../🖼️dag-overlays/🟦️.tsx";
 import { useWindowInstanceIdState } from "./🔶️window-instance-id/🟦️.tsx";
 import { useDispatchGraphEditsState } from "./🔸️dispatch-graph-edits/🟦️.tsx";
@@ -31,6 +32,8 @@ export function WasmGraphSurface({
 }) {
   const { sessionRef, paintOverlays, emitInteractionState, dispatch, containerRef, sceneRef, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, sessionFactory, onSessionReady, labelCanvasRef, selectionBounds, marquee, gestureRecognizer, pinchLogScaleRef, sliderStateJson, overlaySize, sliderLane, contextMenuTitleLabel, contextMenu } = useWindowInstanceIdState({ scene, onAction, controllerId, surfaceId });
   const { pickInteraction, dispatchGraphEdits } = useDispatchGraphEditsState({ keyboardPort, sessionRef, paintOverlays, emitInteractionState, dispatch, containerRef, sceneRef });
+  const [wheelClassifier] = React.useState(() => createGraphWheelClassifier());
+  const wheelLogScaleRef = React.useRef(0);
   return (
     <Surface
       ref={containerRef}
@@ -172,8 +175,17 @@ export function WasmGraphSurface({
           const session = sessionRef.current;
           if (!session?.wheelScreen) return;
           const rect = event.currentTarget.getBoundingClientRect();
-          const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaMode === 2 ? event.deltaY * 400 : event.deltaY;
-          session.wheelScreen(event.clientX - rect.left, event.clientY - rect.top, 0, delta, true);
+          const { deltaX, deltaY, deltaMode, ctrlKey, metaKey, timeStamp } = event;
+          const sample = { deltaX, deltaY, deltaMode, ctrlKey, metaKey, timeStamp, wheelDeltaY: (event.nativeEvent as { readonly wheelDeltaY?: number }).wheelDeltaY };
+          const kind = wheelClassifier(sample);
+          const sx = event.clientX - rect.left;
+          const sy = event.clientY - rect.top;
+          if (kind === "pan") session.wheelScreen(sx, sy, -deltaX, -deltaY, false);
+          else {
+            const plan = graphPinchWheelPlan({ centroidX: sx, centroidY: sy, scale: graphWheelZoomFactor(sample, kind), panX: 0, panY: 0 }, wheelLogScaleRef.current);
+            wheelLogScaleRef.current = plan.pendingLogScale;
+            for (const call of plan.calls) session.wheelScreen(call.sx, call.sy, call.deltaX, call.deltaY, call.zoomGesture);
+          }
           session.renderFrame();
           emitInteractionState();
         }}

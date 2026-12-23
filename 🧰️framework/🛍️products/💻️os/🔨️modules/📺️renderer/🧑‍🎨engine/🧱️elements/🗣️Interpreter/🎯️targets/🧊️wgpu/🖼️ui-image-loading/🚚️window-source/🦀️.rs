@@ -109,6 +109,7 @@ fn stage_raster(window: &str, generation: u64, resource: WindowResource, display
 
 /// 🧹️ Releases partial reads and decoding for exactly the window instance being retired.
 pub fn close_window_image_resource_step(window: &str, generation: u64) -> bool {
+    semio_renderer_wgpu_scene_state::retire_canvas_content(window);
     IMAGE_RESOURCES.with(|cell| {
         let mut resources = cell.borrow_mut();
         let key = resources.keys().find(|owner| owner.0 == window && owner.1 == generation).cloned();

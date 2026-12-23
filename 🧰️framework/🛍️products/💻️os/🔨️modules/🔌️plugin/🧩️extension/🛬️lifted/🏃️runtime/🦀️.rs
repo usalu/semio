@@ -53,6 +53,7 @@ pub enum ExtensionRequestHandler {
 #[path = "../../🚪️retirement/🦀️.rs"]
 pub mod extension_retirement;
 pub use crate::extension_runtime_lift::extension_retirement::{ExtensionResourceOwner, ExtensionInvokeStep};
+pub use crate::claims::{ExtensionClaim, ExtensionClaimLedger, ExtensionSessionTickets};
 use crate::extension_runtime_lift::extension_retirement::{ExtensionBundleRegistry, MetadataRetirement};
 /// 🧩️ Extension guest bundle — no apps; contributes + invoke handlers.
 pub struct ExtensionBundle {
@@ -215,6 +216,7 @@ impl ExtensionBundle {
     pub fn handler(mut self, capability: impl Into<String>, handler: fn(&[u8],&mut semio_framework_job::StepContext<'_>) -> Result<ExtensionInvokeStep, Fault>) -> Self {
         let capability = capability.into();
         assert!(!matches!(capability.as_str(), "extension.close.cancel" | "extension.close.resume"), "extension close control capability is reserved");
+        assert!(capability != semio_framework::kernel::extension_routing::EXTENSION_CLAIMS_CAPABILITY, "extension claims capability is reserved");
         self.insert_handler(capability, ExtensionRequestHandler::Plain(handler));
         self
     }

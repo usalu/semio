@@ -1,0 +1,82 @@
+{
+  "constrain": [
+    { "origin": [0, 0], "to": [10, 1], "expected": [10.04987562112089, 0] },
+    { "origin": [0, 0], "to": [3, 4], "expected": [3.5355339059327378, 3.5355339059327378] },
+    { "origin": [5, 5], "to": [5, -5], "expected": [5, -5] },
+    { "origin": [1, 1], "to": [1, 1], "expected": [1, 1] }
+  ],
+  "pull": [
+    { "name": "placed pair stays mirrored", "pull": "place", "broken": false, "pointer": [14, 12], "anchor": { "point": [10, 10], "incoming": [10, 10], "outgoing": [10, 10] }, "expected": { "point": [10, 10], "incoming": [6, 8], "outgoing": [14, 12] } },
+    { "name": "alt keeps the incoming handle", "pull": "place", "broken": true, "pointer": [14, 12], "anchor": { "point": [10, 10], "incoming": [7, 10], "outgoing": [13, 10] }, "expected": { "point": [10, 10], "incoming": [7, 10], "outgoing": [14, 12] } },
+    { "name": "closing shapes the incoming side", "pull": "close", "broken": false, "pointer": [14, 12], "anchor": { "point": [10, 10], "incoming": [10, 10], "outgoing": [10, 10] }, "expected": { "point": [10, 10], "incoming": [6, 8], "outgoing": [14, 12] } },
+    { "name": "broken closing keeps the first segment", "pull": "close", "broken": true, "pointer": [14, 12], "anchor": { "point": [10, 10], "incoming": [10, 10], "outgoing": [13, 10] }, "expected": { "point": [10, 10], "incoming": [6, 8], "outgoing": [13, 10] } },
+    { "name": "continuing only leaves the endpoint", "pull": "continue", "broken": false, "pointer": [14, 12], "anchor": { "point": [10, 10], "incoming": [10, 10], "outgoing": [10, 10] }, "expected": { "point": [10, 10], "incoming": [10, 10], "outgoing": [14, 12] } }
+  ],
+  "segments": [
+    {
+      "name": "corners are lines and a closed chain returns",
+      "closed": true,
+      "anchors": [
+        { "point": [0, 0], "incoming": [0, 0], "outgoing": [0, 0] },
+        { "point": [100, 0], "incoming": [100, 0], "outgoing": [100, 0] },
+        { "point": [100, 80], "incoming": [100, 80], "outgoing": [100, 80] }
+      ],
+      "expected": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [100, 0] }, { "kind": "line", "to": [100, 80] }, { "kind": "line", "to": [0, 0] }, { "kind": "close" }]
+    },
+    {
+      "name": "handles make cubics",
+      "closed": false,
+      "anchors": [
+        { "point": [0, 0], "incoming": [-20, -30], "outgoing": [20, 30] },
+        { "point": [100, 0], "incoming": [70, 40], "outgoing": [130, -40] },
+        { "point": [200, 0], "incoming": [200, 0], "outgoing": [200, 0] }
+      ],
+      "expected": [{ "kind": "move", "to": [0, 0] }, { "kind": "cubic", "ctrl1": [20, 30], "ctrl2": [70, 40], "to": [100, 0] }, { "kind": "cubic", "ctrl1": [130, -40], "ctrl2": [200, 0], "to": [200, 0] }]
+    }
+  ],
+  "continue": [
+    {
+      "name": "from the end",
+      "source": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [10, 0] }],
+      "fromStart": false,
+      "closed": false,
+      "anchors": [{ "point": [10, 0], "incoming": [10, 0], "outgoing": [10, 0] }, { "point": [10, 10], "incoming": [10, 10], "outgoing": [10, 10] }],
+      "expected": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [10, 0] }, { "kind": "line", "to": [10, 10] }]
+    },
+    {
+      "name": "from the start reverses first",
+      "source": [{ "kind": "move", "to": [0, 0] }, { "kind": "cubic", "ctrl1": [1, 2], "ctrl2": [8, 2], "to": [10, 0] }],
+      "fromStart": true,
+      "closed": false,
+      "anchors": [{ "point": [0, 0], "incoming": [0, 0], "outgoing": [-2, -2] }, { "point": [-10, 0], "incoming": [-10, 0], "outgoing": [-10, 0] }],
+      "expected": [{ "kind": "move", "to": [10, 0] }, { "kind": "cubic", "ctrl1": [8, 2], "ctrl2": [1, 2], "to": [0, 0] }, { "kind": "cubic", "ctrl1": [-2, -2], "ctrl2": [-10, 0], "to": [-10, 0] }]
+    },
+    {
+      "name": "ending on the other endpoint closes",
+      "source": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [10, 0] }],
+      "fromStart": false,
+      "closed": true,
+      "anchors": [{ "point": [10, 0], "incoming": [10, 0], "outgoing": [10, 0] }, { "point": [5, 8], "incoming": [5, 8], "outgoing": [5, 8] }, { "point": [0, 0], "incoming": [0, 0], "outgoing": [0, 0] }],
+      "expected": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [10, 0] }, { "kind": "line", "to": [5, 8] }, { "kind": "line", "to": [0, 0] }, { "kind": "close" }]
+    }
+  ],
+  "target": [
+    {"name": "an arc gains an anchor at its apex", "source": [{"kind": "move", "to": [0, 0]}, {"kind": "arc", "rx": 50, "ry": 50, "rotation": 0, "largeArc": false, "sweep": true, "to": [100, 0]}], "point": [50, -49], "tolerance": 4, "expected": {"kind": "segment", "index": 1, "t": 0.5, "at": [50, -50]}},
+    {"name": "the closing edge gains an anchor", "source": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [100, 0]}, {"kind": "line", "to": [100, 80]}, {"kind": "close"}], "point": [50, 40], "tolerance": 4, "expected": {"kind": "segment", "index": 3, "t": 0.5, "at": [50, 40]}},
+    {"name": "a line gains an anchor at its middle", "source": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [100, 0]}, {"kind": "cubic", "ctrl1": [130, 0], "ctrl2": [170, 100], "to": [200, 100]}], "point": [50, 2], "tolerance": 4, "expected": {"kind": "segment", "index": 1, "t": 0.5, "at": [50, 0]}},
+    {"name": "an anchor wins over its segments", "source": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [100, 0]}, {"kind": "cubic", "ctrl1": [130, 0], "ctrl2": [170, 100], "to": [200, 100]}], "point": [101, 1], "tolerance": 4, "expected": {"kind": "anchor", "index": 1, "at": [100, 0]}},
+    {"name": "a miss", "source": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [100, 0]}, {"kind": "cubic", "ctrl1": [130, 0], "ctrl2": [170, 100], "to": [200, 100]}], "point": [50, 30], "tolerance": 4, "expected": null}
+  ],
+  "edit": [
+    {"name": "split an arc", "source": [{"kind": "move", "to": [0, 0]}, {"kind": "arc", "rx": 50, "ry": 50, "rotation": 0, "largeArc": false, "sweep": true, "to": [100, 0]}], "target": {"kind": "segment", "index": 1, "t": 0.5, "at": [50, -50]}, "convert": false, "expected": [{"kind": "move", "to": [0, 0]}, {"kind": "arc", "rx": 50, "ry": 50, "rotation": 0, "largeArc": false, "sweep": true, "to": [50, -50]}, {"kind": "arc", "rx": 50, "ry": 50, "rotation": 0, "largeArc": false, "sweep": true, "to": [100, 0]}]},
+    {"name": "split the closing edge", "source": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [100, 0]}, {"kind": "line", "to": [100, 80]}, {"kind": "close"}], "target": {"kind": "segment", "index": 3, "t": 0.5, "at": [50, 40]}, "convert": false, "expected": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [100, 0]}, {"kind": "line", "to": [100, 80]}, {"kind": "line", "to": [50, 40]}, {"kind": "close"}]},
+    {"name": "split a line", "source": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [100, 0]}], "target": {"kind": "segment", "index": 1, "t": 0.5, "at": [50, 0]}, "convert": false, "expected": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [50, 0]}, {"kind": "line", "to": [100, 0]}]},
+    {"name": "remove an inner anchor", "source": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [100, 0]}, {"kind": "line", "to": [100, 80]}], "target": {"kind": "anchor", "index": 1, "at": [100, 0]}, "convert": false, "expected": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [100, 80]}]},
+    {"name": "remove the start of a closed path", "source": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [100, 0]}, {"kind": "line", "to": [100, 80]}, {"kind": "line", "to": [0, 0]}, {"kind": "close"}], "target": {"kind": "anchor", "index": 0, "at": [0, 0]}, "convert": false, "expected": [{"kind": "move", "to": [100, 0]}, {"kind": "line", "to": [100, 80]}, {"kind": "close"}]},
+    {"name": "a corner turns smooth", "source": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [30, 0]}, {"kind": "line", "to": [30, 30]}], "target": {"kind": "anchor", "index": 1, "at": [30, 0]}, "convert": true, "expected": [{"kind": "move", "to": [0, 0]}, {"kind": "cubic", "ctrl1": [10, 0], "ctrl2": [22.928932188134524, -7.071067811865475], "to": [30, 0]}, {"kind": "cubic", "ctrl1": [37.071067811865476, 7.071067811865475], "ctrl2": [30, 20], "to": [30, 30]}]},
+    {"name": "a smooth anchor turns into a corner", "source": [{"kind": "move", "to": [0, 0]}, {"kind": "cubic", "ctrl1": [10, 0], "ctrl2": [22.928932188134524, -7.071067811865475], "to": [30, 0]}, {"kind": "cubic", "ctrl1": [37.071067811865476, 7.071067811865475], "ctrl2": [30, 20], "to": [30, 30]}], "target": {"kind": "anchor", "index": 1, "at": [30, 0]}, "convert": true, "expected": [{"kind": "move", "to": [0, 0]}, {"kind": "cubic", "ctrl1": [10, 0], "ctrl2": [30, 0], "to": [30, 0]}, {"kind": "cubic", "ctrl1": [30, 0], "ctrl2": [30, 20], "to": [30, 30]}]}
+  ],
+  "index": [
+    {"name": "a placed path behind a full block of segments", "paths": [{"matrix": [1, 0, 0, 1, 0, 0], "segments": [{"kind": "move", "to": [0, 200]}, {"kind": "line", "to": [10, 200]}, {"kind": "line", "to": [20, 200]}, {"kind": "line", "to": [30, 200]}, {"kind": "line", "to": [40, 200]}, {"kind": "line", "to": [50, 200]}, {"kind": "line", "to": [60, 200]}, {"kind": "line", "to": [70, 200]}, {"kind": "line", "to": [80, 200]}, {"kind": "line", "to": [90, 200]}, {"kind": "line", "to": [100, 200]}, {"kind": "line", "to": [110, 200]}, {"kind": "line", "to": [120, 200]}, {"kind": "line", "to": [130, 200]}, {"kind": "line", "to": [140, 200]}, {"kind": "line", "to": [150, 200]}, {"kind": "line", "to": [160, 200]}, {"kind": "line", "to": [170, 200]}, {"kind": "line", "to": [180, 200]}, {"kind": "line", "to": [190, 200]}, {"kind": "line", "to": [200, 200]}, {"kind": "line", "to": [210, 200]}, {"kind": "line", "to": [220, 200]}, {"kind": "line", "to": [230, 200]}, {"kind": "line", "to": [240, 200]}, {"kind": "line", "to": [250, 200]}, {"kind": "line", "to": [260, 200]}, {"kind": "line", "to": [270, 200]}, {"kind": "line", "to": [280, 200]}, {"kind": "line", "to": [290, 200]}, {"kind": "line", "to": [300, 200]}, {"kind": "line", "to": [310, 200]}, {"kind": "line", "to": [320, 200]}, {"kind": "line", "to": [330, 200]}, {"kind": "line", "to": [340, 200]}, {"kind": "line", "to": [350, 200]}, {"kind": "line", "to": [360, 200]}, {"kind": "line", "to": [370, 200]}, {"kind": "line", "to": [380, 200]}, {"kind": "line", "to": [390, 200]}, {"kind": "line", "to": [400, 200]}, {"kind": "line", "to": [410, 200]}, {"kind": "line", "to": [420, 200]}, {"kind": "line", "to": [430, 200]}, {"kind": "line", "to": [440, 200]}, {"kind": "line", "to": [450, 200]}, {"kind": "line", "to": [460, 200]}, {"kind": "line", "to": [470, 200]}, {"kind": "line", "to": [480, 200]}, {"kind": "line", "to": [490, 200]}, {"kind": "line", "to": [500, 200]}, {"kind": "line", "to": [510, 200]}, {"kind": "line", "to": [520, 200]}, {"kind": "line", "to": [530, 200]}, {"kind": "line", "to": [540, 200]}, {"kind": "line", "to": [550, 200]}, {"kind": "line", "to": [560, 200]}, {"kind": "line", "to": [570, 200]}, {"kind": "line", "to": [580, 200]}, {"kind": "line", "to": [590, 200]}, {"kind": "line", "to": [600, 200]}, {"kind": "line", "to": [610, 200]}, {"kind": "line", "to": [620, 200]}, {"kind": "line", "to": [630, 200]}, {"kind": "line", "to": [640, 200]}, {"kind": "line", "to": [650, 200]}, {"kind": "line", "to": [660, 200]}, {"kind": "line", "to": [670, 200]}, {"kind": "line", "to": [680, 200]}, {"kind": "line", "to": [690, 200]}]}, {"matrix": [2, 0, 0, 2, 1000, 0], "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "arc", "rx": 50, "ry": 50, "rotation": 0, "largeArc": false, "sweep": true, "to": [100, 0]}]}], "point": [1100, -99], "tolerance": 4, "expected": {"path": 1, "target": {"kind": "segment", "index": 1, "t": 0.5, "at": [1100, -100]}}}
+  ]
+}

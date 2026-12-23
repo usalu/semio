@@ -27,8 +27,18 @@ async function blobDatabase(): Promise<InstanceType<typeof SqliteDatabaseV1>> {
 type BlobServerRequest = { method?: string; url?: string; on: (event: string, handler: (chunk?: unknown) => void) => void };
 type BlobServerResponse = { statusCode: number; setHeader: (name: string, value: string) => void; end: (body?: string | Buffer) => void };
 
+const isStorageFull = (error: unknown): boolean => /SQLITE_FULL|database or disk is full|ENOSPC/.test(`${(error as { code?: string }).code ?? ""} ${String(error)}`);
+
+/** ⛔️ Answers a refused write with its typed code; the client owns the localized notice. */
+function refuse(res: BlobServerResponse, status: number, code: "blob.hash-mismatch" | "storage.full"): void {
+  res.statusCode = status;
+  res.setHeader("content-type", "application/json");
+  res.end(JSON.stringify({ code }));
+}
+
 /** 📦️ Vite middleware for the dev-only content-addressed blob store: `PUT ${BLOB_ENDPOINT_PATH}?mediaType=`
- * (raw bytes body, BLAKE3-hashed above, returns `{"hash":...}`, idempotent via `INSERT OR IGNORE`) and
+ * (raw bytes body, BLAKE3-hashed above, returns `{"hash":...}`, idempotent via `INSERT OR IGNORE`; a `hash` query that does not match
+ * the body is refused with 422 and a full disk with 507, both as `{"code":...}`) and
  * `GET ${BLOB_ENDPOINT_PATH}/:hash` (raw bytes response, 404 if absent). The browser host-shim's
  * `writeBlob`/`readBlob` (see `hostShimSource`) and `🟦️backbone-🟦️worker.ts`'s IndexedDB cache both talk to
  * this. Mirrors `vcs::FolderSqliteStorage`'s `blobs(hash, media_type, size, bytes)` table/shape. */
@@ -49,12 +59,15 @@ export function semioBlobVitePlugin() {
               const bytes = Buffer.concat(chunks);
               const mediaType = requestUrl.searchParams.get("mediaType") ?? "application/octet-stream";
               const hash = blake3Hex(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+              const expected = requestUrl.searchParams.get("hash");
+              if (expected !== null && expected !== hash) return refuse(res, 422, "blob.hash-mismatch");
               const db = await blobDatabase();
               db.run("INSERT OR IGNORE INTO blob (hash, media_type, size, bytes) VALUES (?1, ?2, ?3, ?4)", [hash, mediaType, bytes.length, bytes]);
               res.statusCode = 200;
               res.setHeader("content-type", "application/json");
               res.end(JSON.stringify({ hash }));
             })().catch((error) => {
+              if (isStorageFull(error)) return refuse(res, 507, "storage.full");
               res.statusCode = 500;
               res.end(String(error));
             });

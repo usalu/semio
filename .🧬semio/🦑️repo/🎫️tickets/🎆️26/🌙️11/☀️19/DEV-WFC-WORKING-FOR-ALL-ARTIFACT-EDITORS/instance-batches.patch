@@ -1,0 +1,849 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧊️world3d-instance-batch-layer/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧊️world3d-instance-batch-layer/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧊️world3d-instance-batch-layer/🟦️.tsx	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧊️world3d-instance-batch-layer/🟦️.tsx	2026-12-22 23:15:37
+@@ -0,0 +1,97 @@
++/** 🧊️ The batch layer mounted in a real react-three-fiber root with only the GPU left out: a schema sized document fills over frames, three.js picks the slot the layer names, and hover repaints. */
++import { act, createRoot, extend } from "@react-three/fiber";
++import { createElement } from "react";
++import * as three from "three";
++import { describe, expect, it, vi } from "vitest";
++import { type MeshStylePalette } from "../../🧱️elements/🌐️World3dHost/🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
++import { buildMeshVisuals } from "../../🧱️elements/🌐️World3dHost/🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
++import { WorldInstanceBatchLayer } from "../../🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batch-layer/🟦️.tsx";
++import { partitionWorldInstances, type WorldBatchStatus } from "../../🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batches/🟦️.ts";
++import { createWorldInstanceChromeStore } from "../../🧱️elements/🌐️World3dHost/🧱️instance-layers/🪟️instance-chrome-store/🟦️.ts";
++
++(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
++extend(three as never);
++
++const BOX = {
++  normals: [] as number[],
++  positions: [-0.5, -0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5, 0.5, 0.5, 0.5, -0.5, 0.5, 0.5],
++  indices: [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7],
++};
++
++const PALETTE = Object.fromEntries(Object.entries({ disabled: "#444444", provisional: "#555555", celebrated: "#666666", selected: "#ff0000", highlighted: "#00ff00", hovered: "#0000ff", neutral: "#cccccc" }).map(([kind, meshColor]) => [kind, { meshColor, lineColor: "#111111", emissiveIntensity: 0, opacity: 1 }])) as unknown as MeshStylePalette;
++const chromeOf = (...selected: string[]) => ({ selectedIds: new Set(selected), previewInstanceIds: null, hoveredId: null, hoveredIds: null, hoveredKindId: null });
++
++describe("🧊️ world-3d instance batch layer", () => {
++  it("draws 65,536 slots in bounded instanced draws over several frames", async () => {
++    const instances = Array.from({ length: 65_536 }, (_unused, index) => ({ id: `slot:${index}`, meshId: "box", position: [(index % 256) * 2, Math.floor(index / 256) * 2, 0] as const }));
++    const { batches } = partitionWorldInstances(instances, () => false);
++    const chrome = createWorldInstanceChromeStore();
++    const select = vi.fn();
++    const statuses: (WorldBatchStatus | null)[] = [];
++    const canvas = { style: {}, width: 1, height: 1, addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement;
++    const gl = { render() {}, setSize() {}, setPixelRatio() {}, domElement: canvas, shadowMap: {}, xr: { addEventListener() {}, removeEventListener() {} } };
++    const root = createRoot(canvas);
++    await root.configure({ gl: gl as never, frameloop: "never", size: { width: 800, height: 600, top: 0, left: 0 } });
++    let store!: ReturnType<typeof root.render>;
++    await act(async () => {
++      store = root.render(
++        createElement(WorldInstanceBatchLayer, {
++          batches,
++          instances,
++          meshVisuals: new Map([["box", buildMeshVisuals({ id: "box", data: BOX })]]),
++          meshDataById: new Map([["box", BOX]]),
++          palette: PALETTE,
++          chrome,
++          targets: { mesh: true, face: false, edge: false, vertex: false } as never,
++          pickEnabled: true,
++          showEdges: true,
++          onStatus: (status) => statuses.push(status),
++          onInstancePointerDown: select,
++          onInstancePointerMove: () => {},
++          onWorldPick: () => {},
++          onComponentHover: () => {},
++          mergeMode: () => "replace",
++        }),
++      );
++    });
++    let frames = 0;
++    let time = 0;
++    const clock = vi.spyOn(performance, "now").mockImplementation(() => (time += 2));
++    let largestStep = 0;
++    while (statuses.at(-1)!.drawn < instances.length && frames < 10_000) {
++      const before = statuses.at(-1)!.drawn;
++      await act(async () => store.getState().advance((frames += 1) * 16));
++      largestStep = Math.max(largestStep, statuses.at(-1)!.drawn - before);
++    }
++    clock.mockRestore();
++    expect(statuses.at(-1)).toEqual({ drawn: 65_536, total: 65_536, outlined: 65_536, outlinable: 65_536 });
++    expect(largestStep).toBeLessThanOrEqual(1024);
++    expect(frames).toBeGreaterThanOrEqual(64);
++
++    const scene = store.getState().scene;
++    const meshes: three.InstancedMesh[] = [];
++    scene.traverse((object) => {
++      if ((object as three.InstancedMesh).isInstancedMesh) meshes.push(object as three.InstancedMesh);
++    });
++    expect(meshes).toHaveLength(16);
++    expect(meshes.reduce((sum, mesh) => sum + mesh.count, 0)).toBe(65_536);
++
++    const target = 40_000;
++    const [x, y] = instances[target]!.position;
++    const raycaster = new three.Raycaster(new three.Vector3(x + 0.1, y + 0.1, 10), new three.Vector3(0, 0, -1));
++    scene.updateMatrixWorld(true);
++    const hit = raycaster.intersectObjects(meshes, false)[0]!;
++    const picked = hit.object as three.InstancedMesh & { __r3f: { handlers: { onClick: (event: unknown) => void } } };
++    await act(async () => picked.__r3f.handlers.onClick({ instanceId: hit.instanceId, faceIndex: hit.faceIndex, shiftKey: false, ctrlKey: false, metaKey: false, stopPropagation() {} }));
++    expect(select).toHaveBeenCalledWith(`slot:${target}`, target, expect.anything());
++
++    const color = new three.Color();
++    const read = () => (picked.getColorAt(hit.instanceId!, color), color.getHexString());
++    expect(read()).toBe(new three.Color(PALETTE.neutral.meshColor).getHexString());
++    await act(async () => chrome.setSnapshot(chromeOf(`slot:${target}`)));
++    expect(read()).toBe(new three.Color(PALETTE.selected.meshColor).getHexString());
++    await act(async () => chrome.setSnapshot(chromeOf()));
++    expect(read()).toBe(new three.Color(PALETTE.neutral.meshColor).getHexString());
++    await act(async () => root.unmount());
++  }, 120_000);
++});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧩️world3d-instance-batches/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧩️world3d-instance-batches/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧩️world3d-instance-batches/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧩️world3d-instance-batches/🟦️.ts	2026-12-22 23:09:43
+@@ -0,0 +1,87 @@
++/** 🧩️ Batched world-3d drawing against `🌐️World3dHost/🧪️tests/🧫️fixtures/🧩️instance-batches.json`, with three.js as the independent matrix oracle. */
++import { Matrix4, Quaternion, Vector3 } from "three";
++import { describe, expect, it } from "vitest";
++import fixture from "../../🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🧩️instance-batches.json" with { type: "json" };
++import { advanceWorldBatchFill, partitionWorldInstances, WORLD_INSTANCE_BATCH_CHUNK, worldBatchCapacity, worldBatchStatusText, worldOutlineAllowance, writeWorldInstanceMatrix, writeWorldInstanceOutline } from "../../🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batches/🟦️.ts";
++
++const oracle = (entry: (typeof fixture)["matrices"][number]): Matrix4 => new Matrix4().compose(new Vector3(...(entry.position as [number, number, number])), new Quaternion(...(entry.rotation as [number, number, number, number])), new Vector3(...(entry.scale as [number, number, number])));
++
++describe("🧩️ world-3d instance batches", () => {
++  it("groups by mesh, lock state and shading in bounded chunks", () => {
++    const { instances, detailedIds, batches, threshold, chunk } = fixture.partition;
++    const partition = partitionWorldInstances(instances, (instance) => detailedIds.includes(instance.id), threshold, chunk);
++    expect(partition.batches.map((batch) => ({ key: batch.key, ids: batch.indexes.map((index) => instances[index]!.id) }))).toEqual(batches);
++    expect(partition.detailed.map((index) => instances[index]!.id)).toEqual(detailedIds);
++  });
++
++  it("keeps every instance its own node at or below the threshold", () => {
++    const { instances } = fixture.partition;
++    const partition = partitionWorldInstances(instances, () => false, instances.length, 2);
++    expect(partition.batches).toEqual([]);
++    expect(partition.detailed).toHaveLength(instances.length);
++  });
++
++  for (const size of fixture.schemaSizes) {
++    it(`batches all ${size} instances of a schema sized document and keeps slots stable on append`, () => {
++      const instances = Array.from({ length: size }, (_unused, index) => ({ id: `${index}`, meshId: `tile:${index % 3}` }));
++      const before = partitionWorldInstances(instances.slice(0, size - 10), () => false);
++      const after = partitionWorldInstances(instances, () => false);
++      expect(after.batches.reduce((sum, batch) => sum + batch.indexes.length, 0)).toBe(size);
++      expect(Math.max(...after.batches.map((batch) => batch.indexes.length))).toBeLessThanOrEqual(WORLD_INSTANCE_BATCH_CHUNK);
++      const slots = new Map(after.batches.map((batch) => [batch.key, batch.indexes]));
++      for (const batch of before.batches) expect(slots.get(batch.key)!.slice(0, batch.indexes.length)).toEqual(batch.indexes);
++    });
++  }
++
++  it("grows buffers in powers of two within one chunk", () => {
++    for (const [count, capacity] of fixture.capacities) expect(worldBatchCapacity(count!)).toBe(capacity);
++  });
++
++  it("composes the same matrices as three.js", () => {
++    const target = new Float32Array(16 * fixture.matrices.length);
++    fixture.matrices.forEach((entry, index) => writeWorldInstanceMatrix(target, index * 16, entry.position, entry.rotation, entry.scale));
++    fixture.matrices.forEach((entry, index) => oracle(entry).elements.forEach((value, element) => expect(target[index * 16 + element]).toBeCloseTo(value, 5)));
++  });
++
++  it("places outline vertices where three.js places them", () => {
++    const source = fixture.outlineSegments;
++    const matrices = new Float32Array(16 * fixture.matrices.length);
++    const target = new Float32Array(source.length * fixture.matrices.length);
++    fixture.matrices.forEach((entry, slot) => {
++      writeWorldInstanceMatrix(matrices, slot * 16, entry.position, entry.rotation, entry.scale);
++      writeWorldInstanceOutline(target, slot, source, matrices, slot * 16);
++    });
++    fixture.matrices.forEach((entry, slot) => {
++      for (let vertex = 0; vertex < source.length; vertex += 3) {
++        const expected = new Vector3(source[vertex], source[vertex + 1], source[vertex + 2]).applyMatrix4(oracle(entry)).toArray();
++        expected.forEach((value, axis) => expect(target[slot * source.length + vertex + axis]).toBeCloseTo(value, 4));
++      }
++    });
++  });
++
++  it("writes a long buffer over several frames and always advances", () => {
++    const written: number[] = [];
++    let time = 0;
++    let next = 0;
++    let frames = 0;
++    while (next < 1000) {
++      next = advanceWorldBatchFill(next, 1000, (index) => written.push(index), () => (time += 10), 6, 128);
++      frames += 1;
++    }
++    expect(frames).toBe(8);
++    expect(written).toEqual(Array.from({ length: 1000 }, (_unused, index) => index));
++  });
++
++  it("bounds outlines by the vertex budget", () => {
++    for (const entry of fixture.allowance) {
++      expect(worldOutlineAllowance(entry.batches.map(([count, verticesPerInstance]) => ({ count: count!, verticesPerInstance: verticesPerInstance! })), entry.budget)).toEqual({ allowed: entry.allowed, shown: entry.shown, total: entry.total });
++    }
++  });
++
++  it("states progress and the outline limit in English and German", () => {
++    for (const { en, de, ...status } of fixture.status) {
++      expect(worldBatchStatusText(status, "en")).toBe(en);
++      expect(worldBatchStatusText(status, "de-CH")).toBe(de);
++    }
++  });
++});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔗️instance-selection/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔗️instance-selection/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔗️instance-selection/🟦️.ts	2026-12-22 23:09:21
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔗️instance-selection/🟦️.ts	2026-12-22 23:09:21
+@@ -101,13 +101,14 @@
+ export function advanceWorldInstanceResidency(previous: WorldInstanceResidencyV1 | null, instancesJson: string, deltaJson: string | null | undefined): WorldInstanceResidencyV1 {
+   const delta = parseWorldInstanceDelta(deltaJson);
+   const retained = previous?.records ?? null;
++  const retainedIds = delta !== null && retained !== null && delta.changed.length > 0 ? new Set(retained.map((record) => record.id)) : null;
+   const applicable =
+     delta !== null &&
+     retained !== null &&
+     previous?.revision === delta.base &&
+     delta.removed.length === 0 &&
+     delta.count === retained.length &&
+-    delta.changed.every((record) => retained.some((existing) => existing.id === record.id));
++    delta.changed.every((record) => retainedIds!.has(record.id));
+   if (!applicable) return { revision: delta?.revision ?? -1, records: internWorldInstanceRecords(retained, parseInstances(instancesJson)) };
+   if (delta.changed.length === 0) return { revision: delta.revision, records: retained };
+   const replacements = new Map(delta.changed.map((record) => [record.id, record]));
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx	2026-12-22 23:09:21
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx	2026-12-22 23:15:10
+@@ -46,6 +46,8 @@
+ import { world3dLeftPressOrbits, resolveWorldContextMenuTarget, world3dContextMenuSurfaceV1, WORLD3D_SUGGESTIONS_LABELS_V1, WORLD3D_SUGGESTIONS_LONG_PRESS_V1, world3dSuggestionsAltHeld, world3dSuggestionsGestureArmed, world3dSuggestionsGestureTarget, world3dSuggestionsKeyChord, world3dSuggestionsGestureConsumesContextMenu, worldInstancePickBlocked, worldSurfaceGuestSelectionDomV1, worldSurfaceSelectionDomV1 } from "./🔗️instance-selection/🟦️.ts";
+ import { isWorldTransformGumballMode } from "./🧮️gumball-math/🟦️.ts";
+ import { WorldInstancesLayer } from "./🧱️instance-layers/🟦️.tsx";
++import { createWorldBatchStatusStore } from "./🧱️instance-layers/🧩️instance-batches/🟦️.ts";
++import { WorldBatchStatusLine } from "./🧱️instance-layers/🧩️instance-batch-layer/🟦️.tsx";
+ import { WorldPointCloudLayer } from "./🧱️instance-layers/☁️point-cloud-layer/🟦️.tsx";
+ import { WorldVortexMarkers } from "./🧱️instance-layers/🌪️vortex-markers/🟦️.tsx";
+ import { CameraRefBridge, EngagementPreviewLayer, IntroductionWorldResolverBridge, RaycasterPickTuning, WorldAttractionLines, WorldComputeStatusPane, WorldConnectRubberBand, WorldGumballHitStamp, WorldSurfaceStatusPane, WorldVortexHitStamp, WorldVoxelPreviewBox } from "./🎯️marquee-and-bridges/🟦️.tsx";
+@@ -126,6 +128,7 @@
+     const [tx, ty, tz] = cameraState.target;
+     adoptViewportCamera({ ...cameraState, position: [px, py, pz + offset], target: [tx, ty, tz + offset] }, true);
+   }, [adoptViewportCamera, autoFitUserMoved, cameraNavigating, cameraState, terrainCameraFrame]);
++  const [batchStatusStore] = useState(createWorldBatchStatusStore);
+   const suggestionsLocale = typeof document !== "undefined" && document.documentElement.lang !== "" ? document.documentElement.lang : "en";
+   const openSuggestionsAt = (x: number, y: number): void => {
+     const fullId = world3dSuggestionsGestureTarget(hoveredVortexFullIdRef.current);
+@@ -247,6 +250,7 @@
+     >
+       <span role="status" aria-live="polite" className="sr-only">{suggestionsAnnouncement}</span>
+       <span role="status" aria-live="polite" data-slot="tool-pick-refusal" className={toolPick.refusal ? "pointer-events-none absolute inset-x-2 top-2 z-50 bg-background/90 px-2 py-1 text-sm text-foreground" : "sr-only"}>{toolPick.refusal}</span>
++      <WorldBatchStatusLine store={batchStatusStore} locale={suggestionsLocale} />
+       <WorldCanvas
+         className="h-full w-full"
+         cameraUp={(cameraState.up as [number, number, number] | undefined) ?? [0, 0, 1]}
+@@ -456,6 +460,7 @@
+                 blockPick={relocateDragActive || worldInstancePickBlocked(activeUtility)}
+                 environment={environment}
+                 subElementPaint={subElementPaint}
++                onBatchStatus={batchStatusStore.publish}
+               />
+             </group>
+             {annotationLayer ? <World3dAnnotationProjector layer={annotationLayer} store={annotationStore} /> : null}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🧩️instance-batches.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🧩️instance-batches.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🧩️instance-batches.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧫️fixtures/🧩️instance-batches.json	2026-12-22 23:09:43
+@@ -0,0 +1,44 @@
++{
++  "$comment": "🧩️ Language-neutral declaration of batched world-3d drawing: grouping, capacity steps, instance matrices (column major, unit quaternion x y z w), outline allowance and the EN/DE status line.",
++  "partition": {
++    "threshold": 2,
++    "chunk": 2,
++    "instances": [
++      { "id": "a", "meshId": "box" },
++      { "id": "b", "meshId": "pipe" },
++      { "id": "c", "meshId": "box", "disabled": true },
++      { "id": "d", "meshId": "box" },
++      { "id": "e", "meshId": "url" },
++      { "id": "f", "meshId": "box" },
++      { "id": "g", "meshId": "box", "smoothShading": false }
++    ],
++    "detailedIds": ["e"],
++    "batches": [
++      { "key": "0/00:box", "ids": ["a", "d"] },
++      { "key": "1/00:box", "ids": ["f"] },
++      { "key": "0/00:pipe", "ids": ["b"] },
++      { "key": "0/10:box", "ids": ["c"] },
++      { "key": "0/01:box", "ids": ["g"] }
++    ]
++  },
++  "schemaSizes": [65536, 262144, 327680],
++  "capacities": [[1, 64], [64, 64], [65, 128], [1000, 1024], [4096, 4096], [9000, 4096]],
++  "matrices": [
++    { "position": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1] },
++    { "position": [3, -2, 5], "rotation": [0, 0, 0, 1], "scale": [2, 3, 4] },
++    { "position": [1.5, 2, -7], "rotation": [0, 0, 0.7071067811865476, 0.7071067811865476], "scale": [4, 0.25, 0.25] },
++    { "position": [-1, 0, 2], "rotation": [0.5, 0.5, 0.5, 0.5], "scale": [1, 2, 3] },
++    { "position": [0, 9, 0], "rotation": [0, -0.6, 0.8, 0], "scale": [0.001, 1, 10] }
++  ],
++  "outlineSegments": [0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0],
++  "allowance": [
++    { "budget": 100, "batches": [[10, 4], [10, 4]], "allowed": [10, 10], "shown": 20, "total": 20 },
++    { "budget": 50, "batches": [[10, 4], [10, 4], [3, 0]], "allowed": [10, 2, 0], "shown": 12, "total": 20 },
++    { "budget": 3, "batches": [[10, 4]], "allowed": [0], "shown": 0, "total": 10 }
++  ],
++  "status": [
++    { "drawn": 65536, "total": 65536, "outlined": 65536, "outlinable": 65536, "en": null, "de": null },
++    { "drawn": 4096, "total": 65536, "outlined": 65536, "outlinable": 65536, "en": "Drawing 4,096 of 65,536 objects …", "de": "4.096 von 65.536 Objekten gezeichnet …" },
++    { "drawn": 327680, "total": 327680, "outlined": 174762, "outlinable": 327680, "en": "Outlines for 174,762 of 327,680 objects (graphics memory limit).", "de": "Umrisse für 174.762 von 327.680 Objekten (Grafikspeichergrenze)." }
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🟦️.tsx	2026-12-22 23:09:21
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🟦️.tsx	2026-12-22 23:16:20
+@@ -26,6 +26,9 @@
+ import { SceneGumball } from "./🎛️scene-gumball/🟦️.tsx";
+ import { WORLD_INSTANCE_UNIT_SCALE, WORLD_NO_COMPONENT_IDS, WorldInstanceNode, worldInstancePosition, worldInstanceQuaternion } from "./🧊️instance-node/🟦️.tsx";
+ import { createWorldInstanceChromeStore, worldHoverPaintIdV1, WorldInstanceChromeContext } from "./🪟️instance-chrome-store/🟦️.ts";
++import { partitionWorldInstances, WORLD_INSTANCE_BATCH_THRESHOLD, type WorldBatchStatus } from "./🧩️instance-batches/🟦️.ts";
++import { WorldInstanceBatchLayer } from "./🧩️instance-batch-layer/🟦️.tsx";
++import { ToolRunProvisionalIdsContext } from "../⏯️tool-run-trace/🟦️.tsx";
+ 
+ //#region 🔖️World3dHost
+ //#region WorldInstancesLayer
+@@ -105,6 +108,7 @@
+   blockPick,
+   environment,
+   subElementPaint,
++  onBatchStatus,
+ }: {
+   readonly meshVisuals:ReadonlyMap<string,MeshVisuals>;
+   readonly instances: readonly WorldInstanceRecord[];
+@@ -149,6 +153,7 @@
+   readonly blockPick?: boolean;
+   readonly environment?: WorldEnvironmentRecord | null;
+   readonly subElementPaint: World3dSubElementPaint;
++  readonly onBatchStatus?: (status: WorldBatchStatus | null) => void;
+ }) {
+   const meshById = useMemo(() => new Map(meshes.map((mesh) => [mesh.id, mesh])), [meshes]);
+   const [localHoveredComponent, setLocalHoveredComponent] = useState<WorldHoverComponent | null>(null);
+@@ -259,6 +264,21 @@
+   const paintMode = selection.interactionMode === "paint";
+   const gumballVisible = Boolean(selection.gumballActive) && transformGumballMode && !paintMode;
+   const invalidate = useThree((state) => state.invalidate);
++  const provisionalIds = reactHostPort.useContext(ToolRunProvisionalIdsContext);
++  const partition = useMemo(() => {
++    const activeId = selectionMode === "mesh" || selectionMode === "object" ? undefined : selection.activeObjectId;
++    const dragged = gumballVisible && (selection.ids?.length ?? 0) <= WORLD_INSTANCE_BATCH_THRESHOLD ? new Set(selection.ids ?? []) : null;
++    return partitionWorldInstances(instances, (instance) => {
++      const meshId = instance.meshId ?? instance.id;
++      const data = meshById.get(meshId)?.data;
++      return !data || data.indices.length === 0 || data.paintTextureBase64 !== undefined || !meshVisuals.get(meshId)?.geometry
++        || instance.componentSource !== undefined || instance.provisional === true
++        || provisionalIds.has(instance.id) || (instance.interactionId !== undefined && provisionalIds.has(instance.interactionId))
++        || (activeId != null && (instance.id === activeId || instance.interactionId === activeId))
++        || dragged?.has(instance.id) === true;
++    });
++  }, [gumballVisible, instances, meshById, meshVisuals, provisionalIds, selection.activeObjectId, selection.ids, selectionMode]);
++  const meshDataById = useMemo(() => new Map(meshes.flatMap((mesh) => (mesh.data ? [[mesh.id, mesh.data] as const] : []))), [meshes]);
+   const instanceRootsRef = useRef(new Map<string, Group>());
+   const gumballLiveBasesRef = useRef(new Map<string, WorldGumballLivePose>());
+   /** ⚡️ Final local poses held across the post-drag React frame(s) until `instancesJson` catches up — prevents a one-frame snap-back to the pre-drag pose. */
+@@ -517,7 +537,8 @@
+     <WorldInstanceChromeContext.Provider value={instanceChromeStore}>
+     <WorldLayerStack>
+       <group>
+-        {instances.map((instance, index) => {
++        {partition.detailed.map((index) => {
++          const instance = instances[index]!;
+           const meshId = instance.meshId ?? instance.id;
+           const meshRecord = meshById.get(meshId);
+           const meshData = meshRecord?.data;
+@@ -572,6 +593,25 @@
+           );
+         })}
+       </group>
++      {partition.batches.length > 0 ? (
++        <WorldInstanceBatchLayer
++          batches={partition.batches}
++          instances={instances}
++          meshVisuals={meshVisuals}
++          meshDataById={meshDataById}
++          palette={palette}
++          chrome={instanceChromeStore}
++          targets={targets}
++          pickEnabled={pickEnabled}
++          showEdges={selection.showEdges ?? true}
++          onStatus={onBatchStatus}
++          onInstancePointerDown={onInstancePointerDown}
++          onInstancePointerMove={handleLocalInstancePointerMove}
++          onWorldPick={onWorldPick}
++          onComponentHover={onComponentHoverPainted}
++          mergeMode={mergeMode}
++        />
++      ) : null}
+       <SceneGumball
+         target={selection.gumballTarget}
+         config={gumballConfig}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batch-layer/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batch-layer/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batch-layer/🟦️.tsx	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batch-layer/🟦️.tsx	2026-12-22 23:16:20
+@@ -0,0 +1,290 @@
++/** 🧊️ World3d instance layers, batch layer: one instanced draw per {@link ../🧩️instance-batches/🟦️.ts | batch}, filled over frames, styled per instance and picked by draw slot. */
++import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
++import { Box3, BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, LineBasicMaterial, LineSegments, MeshStandardMaterial } from "@semio-tech/ui-react";
++import { useFrame, useThree } from "../../🎨️mesh-render/🟦️.tsx";
++import { type MeshStylePalette, resolveMeshSelectionPreviewStyle, worldInstanceHighlighted } from "../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
++import { type MeshVisuals } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
++import { useCelebratingWorldInstanceIds } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
++import { type WorldInstanceRecord, type WorldMeshData, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
++import { WORLD_INSTANCE_UNIT_SCALE, worldInstancePosition } from "../🧊️instance-node/🟦️.tsx";
++import { type createWorldInstanceChromeStore } from "../🪟️instance-chrome-store/🟦️.ts";
++import { advanceWorldBatchFill, createWorldBatchStatusStore, WORLD_INSTANCE_BATCH_SLICE_MS, worldBatchCapacity, worldBatchStatusText, worldOutlineAllowance, writeWorldInstanceMatrix, writeWorldInstanceOutline, type WorldBatchStatus, type WorldInstanceBatch } from "../🧩️instance-batches/🟦️.ts";
++
++//#region 🔖️World3dHost
++type ChromeStore = ReturnType<typeof createWorldInstanceChromeStore>;
++
++type BatchHandlers = {
++  readonly onInstancePointerDown: (id: string, index: number, event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => void;
++  readonly onInstancePointerMove: (id: string | null) => void;
++  readonly onWorldPick: (args: { granularity: string; id: number; merge: string; objectId?: string }) => void;
++  readonly onComponentHover: (args: { objectId: string; mode: string; id: number } | null) => void;
++  readonly mergeMode: (event: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) => string;
++};
++
++type BatchProps = BatchHandlers & {
++  readonly batch: WorldInstanceBatch;
++  readonly instances: readonly WorldInstanceRecord[];
++  readonly visuals: MeshVisuals;
++  readonly meshData: WorldMeshData;
++  readonly palette: MeshStylePalette;
++  readonly chrome: ChromeStore;
++  readonly celebrating: ReadonlySet<string>;
++  readonly targets: WorldSelectionTargets;
++  readonly pickEnabled: boolean;
++  readonly outlines: number;
++  readonly onDrawn: (key: string, drawn: number) => void;
++  readonly fills: Set<BatchFill>;
++};
++
++/** ⏳️ Writes one batch until the frame's deadline; `true` while instances remain. */
++type BatchFill = (deadline: number) => boolean;
++
++function outlineVertices(visuals: MeshVisuals): ArrayLike<number> | null {
++  const source = visuals.edge ?? visuals.border;
++  return source ? (source.getAttribute("position").array as ArrayLike<number>) : null;
++}
++
++/** 📦️ One instanced draw with its merged outline: refilled when its records change, repainted on chrome changes, picked by draw slot. Instances needing a node of their own (textures, component picking, provisional, gumball preview) never reach it; section caps and per-instance glow are not drawn. */
++function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, chrome, celebrating, targets, pickEnabled, outlines, onDrawn, fills, onInstancePointerDown, onInstancePointerMove, onWorldPick, onComponentHover, mergeMode }: BatchProps) {
++  const invalidate = useThree((state) => state.invalidate);
++  const geometry = visuals.geometry!;
++  const capacity = worldBatchCapacity(batch.indexes.length);
++  const vertexColors = geometry.hasAttribute("color");
++  const authored = visuals.appearance && !visuals.appearance.closed ? visuals.appearance.materials : null;
++  const opacity = batch.disabled ? palette.disabled.opacity : 1;
++  const mesh = useMemo(() => {
++    const material = authored ?? new MeshStandardMaterial({ color: "#ffffff", vertexColors, side: DoubleSide, flatShading: batch.flatShading, metalness: 0, roughness: 1, transparent: opacity < 1, opacity });
++    const next = new InstancedMesh(geometry, material, capacity);
++    next.count = 0;
++    next.frustumCulled = false;
++    return next;
++  }, [authored, batch.flatShading, capacity, geometry, opacity, vertexColors]);
++  useEffect(() => () => {
++    if (!authored) (mesh.material as MeshStandardMaterial).dispose();
++    mesh.dispose();
++  }, [authored, mesh]);
++  const source = outlines > 0 ? outlineVertices(visuals) : null;
++  const outlined = source ? Math.min(outlines, capacity) : 0;
++  const lines = useMemo(() => {
++    if (!source || outlined === 0) return null;
++    const buffer = new BufferGeometry();
++    buffer.setAttribute("position", new BufferAttribute(new Float32Array(outlined * source.length), 3));
++    buffer.setDrawRange(0, 0);
++    buffer.boundingBox = new Box3();
++    const next = new LineSegments(buffer, new LineBasicMaterial({ depthTest: false }));
++    next.frustumCulled = false;
++    next.renderOrder = 2;
++    next.raycast = () => {};
++    return next;
++  }, [outlined, source]);
++  useEffect(() => () => {
++    lines?.geometry.dispose();
++    (lines?.material as LineBasicMaterial | undefined)?.dispose();
++  }, [lines]);
++  useEffect(() => {
++    if (!lines) return;
++    (lines.material as LineBasicMaterial).color.set(palette.neutral.lineColor);
++    invalidate();
++  }, [invalidate, lines, palette]);
++
++  const cursorRef = useRef(0);
++  useLayoutEffect(() => {
++    cursorRef.current = 0;
++    mesh.count = Math.min(mesh.count, batch.indexes.length);
++    lines?.geometry.setDrawRange(0, Math.min(mesh.count, outlined) * (source?.length ?? 0) / 3);
++    invalidate();
++  }, [batch, instances, invalidate, lines, mesh, outlined, source]);
++
++  const paintRef = useRef<(slot: number) => void>(() => {});
++  paintRef.current = useMemo(() => {
++    const colors = new Map<string, Color>();
++    const color = (hex: string) => {
++      let value = colors.get(hex);
++      if (!value) colors.set(hex, value = new Color(hex));
++      return value;
++    };
++    return (slot: number) => {
++      const instance = instances[batch.indexes[slot]!]!;
++      const kind = resolveMeshSelectionPreviewStyle(
++        { disabled: instance.disabled, selected: chrome.isSelected(instance.id), hovered: chrome.isHovered(instance.id), highlighted: worldInstanceHighlighted(chrome.isHighlighted(instance.objectKind), instance), celebrating: celebrating.has(instance.id) },
++        chrome.previewSelected(instance.id),
++      );
++      const untinted = (vertexColors || authored !== null) && (kind === "neutral" || kind === "disabled");
++      mesh.setColorAt(slot, color(untinted ? "#ffffff" : palette[kind].meshColor));
++    };
++  }, [authored, batch, celebrating, chrome, instances, mesh, palette, vertexColors]);
++
++  const repaint = () => {
++    for (let slot = 0; slot < cursorRef.current; slot += 1) paintRef.current(slot);
++    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
++    invalidate();
++  };
++  useEffect(repaint, [celebrating, palette]);
++
++  const slotById = useMemo(() => new Map(batch.indexes.map((index, slot) => [instances[index]!.id, slot])), [batch, instances]);
++  const touchedRef = useRef<ReadonlySet<string>>(new Set());
++  const wideRef = useRef(false);
++  useEffect(() => chrome.subscribe(() => {
++    const snapshot = chrome.getSnapshot();
++    const local = chrome.localHover();
++    const touched = new Set([...snapshot.selectedIds, ...(snapshot.hoveredIds ?? []), ...((local ? snapshot.localHoverGroups?.get(local) : undefined) ?? [])]);
++    for (const id of [snapshot.hoveredId, local]) if (id) touched.add(id);
++    const wide = snapshot.previewInstanceIds !== null || snapshot.hoveredKindId !== null;
++    const everything = wide || wideRef.current;
++    const changed = new Set([...touchedRef.current, ...touched]);
++    wideRef.current = wide;
++    touchedRef.current = touched;
++    if (everything) return repaint();
++    let painted = false;
++    for (const id of changed) {
++      const slot = slotById.get(id);
++      if (slot === undefined || slot >= cursorRef.current) continue;
++      paintRef.current(slot);
++      painted = true;
++    }
++    if (!painted || !mesh.instanceColor) return;
++    mesh.instanceColor.needsUpdate = true;
++    invalidate();
++  }), [chrome, mesh, slotById]);
++
++  const fillRef = useRef<BatchFill>(() => false);
++  fillRef.current = (deadline) => {
++    const total = batch.indexes.length;
++    const start = cursorRef.current;
++    if (start >= total) return false;
++    if (performance.now() >= deadline) return true;
++    const matrices = mesh.instanceMatrix.array as Float32Array;
++    const positions = lines?.geometry.getAttribute("position") as BufferAttribute | undefined;
++    const next = advanceWorldBatchFill(start, total, (slot) => {
++      const index = batch.indexes[slot]!;
++      const instance = instances[index]!;
++      writeWorldInstanceMatrix(matrices, slot * 16, worldInstancePosition(instance, index), instance.rotation, instance.scale ?? WORLD_INSTANCE_UNIT_SCALE);
++      paintRef.current(slot);
++      if (positions && source && slot < outlined) writeWorldInstanceOutline(positions.array as Float32Array, slot, source, matrices, slot * 16);
++    }, () => performance.now(), deadline - performance.now());
++    cursorRef.current = next;
++    mesh.count = Math.max(mesh.count, next);
++    mesh.instanceMatrix.needsUpdate = true;
++    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
++    if (positions && source) {
++      positions.needsUpdate = true;
++      lines!.geometry.setDrawRange(0, Math.min(mesh.count, outlined) * source.length / 3);
++    }
++    mesh.boundingSphere = null;
++    mesh.boundingBox = null;
++    onDrawn(batch.key, next);
++    return next < total;
++  };
++  useLayoutEffect(() => {
++    const fill: BatchFill = (deadline) => fillRef.current(deadline);
++    fills.add(fill);
++    return () => void fills.delete(fill);
++  }, [fills]);
++
++  const hit = (slot: number | undefined) => {
++    const index = slot === undefined ? undefined : batch.indexes[slot];
++    return index === undefined ? null : { index, instance: instances[index]! };
++  };
++  const faceId = (face: number | null | undefined) => (targets.face && face != null ? meshData.faceIds?.[face] : undefined);
++  return (
++    <>
++      <primitive
++        object={mesh}
++        dispose={null}
++        onClick={(event: { instanceId?: number; faceIndex?: number | null; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; stopPropagation: () => void }) => {
++          const target = hit(event.instanceId);
++          if (!target) return;
++          if (batch.disabled) {
++            event.stopPropagation();
++            onInstancePointerDown(target.instance.id, target.index, event);
++            return;
++          }
++          if (!pickEnabled) return;
++          event.stopPropagation();
++          const face = faceId(event.faceIndex);
++          if (face !== undefined) onWorldPick({ granularity: "face", id: face, merge: mergeMode(event), objectId: target.instance.id });
++          else if (targets.mesh) onInstancePointerDown(target.instance.id, target.index, event);
++        }}
++        onPointerMove={(event: { instanceId?: number; faceIndex?: number | null; stopPropagation: () => void }) => {
++          const target = hit(event.instanceId);
++          if (!target || batch.disabled || !pickEnabled) return;
++          event.stopPropagation();
++          const face = faceId(event.faceIndex);
++          if (face !== undefined) onComponentHover({ objectId: target.instance.id, mode: "face", id: face });
++          else onInstancePointerMove(target.instance.id);
++        }}
++        onPointerOut={() => {
++          onInstancePointerMove(null);
++          onComponentHover(null);
++        }}
++      />
++      {lines ? <primitive object={lines} dispose={null} /> : null}
++    </>
++  );
++}
++
++/** 🧊️ Every batch of one pane, with its drawing progress and outline allowance reported as one status. */
++export function WorldInstanceBatchLayer({ batches, instances, meshVisuals, meshDataById, showEdges, onStatus, ...shared }: BatchHandlers & {
++  readonly batches: readonly WorldInstanceBatch[];
++  readonly instances: readonly WorldInstanceRecord[];
++  readonly meshVisuals: ReadonlyMap<string, MeshVisuals>;
++  readonly meshDataById: ReadonlyMap<string, WorldMeshData>;
++  readonly palette: MeshStylePalette;
++  readonly chrome: ChromeStore;
++  readonly targets: WorldSelectionTargets;
++  readonly pickEnabled: boolean;
++  readonly showEdges: boolean;
++  readonly onStatus?: (status: WorldBatchStatus | null) => void;
++}) {
++  const celebrating = useCelebratingWorldInstanceIds();
++  const outline = useMemo(() => worldOutlineAllowance(batches.map((batch) => {
++    const visuals = meshVisuals.get(batch.meshId);
++    return { count: batch.indexes.length, verticesPerInstance: showEdges && visuals ? (outlineVertices(visuals)?.length ?? 0) / 3 : 0 };
++  })), [batches, meshVisuals, showEdges]);
++  const invalidate = useThree((state) => state.invalidate);
++  const fills = useMemo(() => new Set<BatchFill>(), []);
++  useFrame(() => {
++    const deadline = performance.now() + WORLD_INSTANCE_BATCH_SLICE_MS;
++    for (const fill of fills) {
++      if (!fill(deadline)) continue;
++      invalidate();
++      return;
++    }
++  });
++  const drawnRef = useRef(new Map<string, number>());
++  const reportRef = useRef<() => void>(() => {});
++  reportRef.current = () => {
++    let drawn = 0, total = 0;
++    for (const batch of batches) {
++      drawn += Math.min(batch.indexes.length, drawnRef.current.get(batch.key) ?? 0);
++      total += batch.indexes.length;
++    }
++    onStatus?.(total === 0 ? null : { drawn, total, outlined: outline.shown, outlinable: outline.total });
++  };
++  useLayoutEffect(() => {
++    drawnRef.current = new Map();
++  }, [batches, instances]);
++  useLayoutEffect(() => reportRef.current(), [batches, instances, outline]);
++  useEffect(() => () => onStatus?.(null), [onStatus]);
++  const onDrawn = useMemo(() => (key: string, drawn: number) => {
++    drawnRef.current.set(key, drawn);
++    reportRef.current();
++  }, []);
++  return (
++    <group userData={BATCH_ROOT_USER_DATA}>
++      {batches.map((batch, position) => (
++        <WorldInstanceBatchDraw key={batch.key} {...shared} batch={batch} instances={instances} visuals={meshVisuals.get(batch.meshId)!} meshData={meshDataById.get(batch.meshId)!} celebrating={celebrating} outlines={outline.allowed[position]!} onDrawn={onDrawn} fills={fills} />
++      ))}
++    </group>
++  );
++}
++
++/** ✂️ Marks the batch root like an instance root, so the section plane clips it. */
++const BATCH_ROOT_USER_DATA = { world3dInstanceRoot: true } as const;
++/** 💬️ The pane's drawing status line; it alone re-renders while a document fills. */
++export function WorldBatchStatusLine({ store, locale }: { readonly store: ReturnType<typeof createWorldBatchStatusStore>; readonly locale: string }) {
++  const status = useSyncExternalStore(store.subscribe, store.get, store.get);
++  const text = status && worldBatchStatusText(status, locale);
++  return <span role="status" aria-live="polite" data-slot="instance-batch-status" className={text ? "pointer-events-none absolute inset-x-2 bottom-2 z-40 bg-background/90 px-2 py-1 text-sm text-foreground" : "sr-only"}>{text}</span>;
++}
++//#endregion 🔖️World3dHost
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batches/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batches/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batches/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batches/🟦️.ts	2026-12-22 23:16:20
+@@ -0,0 +1,169 @@
++/** 🧩️ Batched drawing of large world-3d documents, renderer free: which instances share one instanced draw, the buffers' bounded growth, the instance and outline matrices, the frame-sliced fill and the EN/DE progress and outline notices.
++ *
++ * 🧫️ Pinned by `🧪️tests/🧫️fixtures/🧩️instance-batches.json`.
++ */
++
++/** 📏️ Above this many instances a pane draws them batched; at or below it every instance keeps its own node. */
++export const WORLD_INSTANCE_BATCH_THRESHOLD = 512;
++/** 📦️ Instances one instanced draw holds; a larger group continues in further draws, so there is no upper count. */
++export const WORLD_INSTANCE_BATCH_CHUNK = 4096;
++const WORLD_INSTANCE_BATCH_MIN_CAPACITY = 64;
++/** ⏱️ Milliseconds of buffer writing per frame. */
++export const WORLD_INSTANCE_BATCH_SLICE_MS = 6;
++const WORLD_INSTANCE_BATCH_CLOCK_STRIDE = 128;
++/** 🧵️ Outline vertices one pane keeps in graphics memory (12 bytes each, 48 MiB in all). */
++export const WORLD_INSTANCE_OUTLINE_VERTEX_BUDGET = 4_194_304;
++
++export type WorldBatchSource = {
++  readonly id: string;
++  readonly meshId?: string;
++  readonly disabled?: boolean;
++  readonly smoothShading?: boolean;
++};
++
++export type WorldInstanceBatch = {
++  readonly key: string;
++  readonly meshId: string;
++  readonly disabled: boolean;
++  readonly flatShading: boolean;
++  readonly indexes: readonly number[];
++};
++
++export type WorldInstancePartition = {
++  readonly batches: readonly WorldInstanceBatch[];
++  readonly detailed: readonly number[];
++};
++
++/** 🗂️ Groups instances by mesh, lock state and shading into draws of at most {@link WORLD_INSTANCE_BATCH_CHUNK}. An appended instance never moves an earlier one to another slot. */
++export function partitionWorldInstances<T extends WorldBatchSource>(instances: readonly T[], isDetailed: (instance: T) => boolean, threshold: number = WORLD_INSTANCE_BATCH_THRESHOLD, chunk: number = WORLD_INSTANCE_BATCH_CHUNK): WorldInstancePartition {
++  const detailed: number[] = [];
++  if (instances.length <= threshold) {
++    for (let index = 0; index < instances.length; index += 1) detailed.push(index);
++    return { batches: [], detailed };
++  }
++  const groups = new Map<string, { meshId: string; disabled: boolean; flatShading: boolean; indexes: number[] }>();
++  for (let index = 0; index < instances.length; index += 1) {
++    const instance = instances[index]!;
++    if (isDetailed(instance)) {
++      detailed.push(index);
++      continue;
++    }
++    const meshId = instance.meshId ?? instance.id;
++    const disabled = instance.disabled === true;
++    const flatShading = instance.smoothShading === false;
++    const group = `${disabled ? 1 : 0}${flatShading ? 1 : 0}:${meshId}`;
++    let entry = groups.get(group);
++    if (!entry) groups.set(group, entry = { meshId, disabled, flatShading, indexes: [] });
++    entry.indexes.push(index);
++  }
++  const batches: WorldInstanceBatch[] = [];
++  for (const [group, entry] of groups) {
++    for (let start = 0; start < entry.indexes.length; start += chunk) {
++      batches.push({ key: `${start / chunk}/${group}`, meshId: entry.meshId, disabled: entry.disabled, flatShading: entry.flatShading, indexes: entry.indexes.slice(start, start + chunk) });
++    }
++  }
++  return { batches, detailed };
++}
++
++/** 🪜️ The buffer capacity for `count` instances: the next power of two, within one chunk. */
++export function worldBatchCapacity(count: number, chunk: number = WORLD_INSTANCE_BATCH_CHUNK): number {
++  let capacity = WORLD_INSTANCE_BATCH_MIN_CAPACITY;
++  while (capacity < count && capacity < chunk) capacity *= 2;
++  return Math.min(capacity, chunk);
++}
++
++/** 📐️ Writes the column-major model matrix of a position, unit quaternion and scale at `offset`. */
++export function writeWorldInstanceMatrix(target: Float32Array, offset: number, position: readonly number[], rotation: readonly number[] | undefined, scale: readonly number[]): void {
++  const [x = 0, y = 0, z = 0, w = 1] = rotation ?? [];
++  const [sx = 1, sy = 1, sz = 1] = scale;
++  const x2 = x + x, y2 = y + y, z2 = z + z;
++  const xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, wx = w * x2, wy = w * y2, wz = w * z2;
++  target[offset] = (1 - (yy + zz)) * sx;
++  target[offset + 1] = (xy + wz) * sx;
++  target[offset + 2] = (xz - wy) * sx;
++  target[offset + 3] = 0;
++  target[offset + 4] = (xy - wz) * sy;
++  target[offset + 5] = (1 - (xx + zz)) * sy;
++  target[offset + 6] = (yz + wx) * sy;
++  target[offset + 7] = 0;
++  target[offset + 8] = (xz + wy) * sz;
++  target[offset + 9] = (yz - wx) * sz;
++  target[offset + 10] = (1 - (xx + yy)) * sz;
++  target[offset + 11] = 0;
++  target[offset + 12] = position[0] ?? 0;
++  target[offset + 13] = position[1] ?? 0;
++  target[offset + 14] = position[2] ?? 0;
++  target[offset + 15] = 1;
++}
++
++/** 🧵️ Writes one instance's outline: the mesh's line vertices carried by the model matrix at `matrixOffset`, into slot `slot`. */
++export function writeWorldInstanceOutline(target: Float32Array, slot: number, source: ArrayLike<number>, matrix: ArrayLike<number>, matrixOffset: number): void {
++  const base = slot * source.length;
++  for (let vertex = 0; vertex + 2 < source.length; vertex += 3) {
++    const x = source[vertex]!, y = source[vertex + 1]!, z = source[vertex + 2]!;
++    for (let row = 0; row < 3; row += 1) {
++      target[base + vertex + row] = matrix[matrixOffset + row]! * x + matrix[matrixOffset + 4 + row]! * y + matrix[matrixOffset + 8 + row]! * z + matrix[matrixOffset + 12 + row]!;
++    }
++  }
++}
++
++/** ⏳️ Runs `write` from `start` until `total` or until the frame's slice is spent and returns the next index; at least one stride is always written. */
++export function advanceWorldBatchFill(start: number, total: number, write: (index: number) => void, now: () => number, sliceMs: number = WORLD_INSTANCE_BATCH_SLICE_MS, stride: number = WORLD_INSTANCE_BATCH_CLOCK_STRIDE): number {
++  const deadline = now() + sliceMs;
++  let index = start;
++  while (index < total) {
++    const end = Math.min(total, index + stride);
++    for (; index < end; index += 1) write(index);
++    if (now() >= deadline) break;
++  }
++  return index;
++}
++
++/** 🧮️ How many of each batch's instances get an outline within the vertex budget, first batch first. */
++export function worldOutlineAllowance(batches: readonly { readonly count: number; readonly verticesPerInstance: number }[], budget: number = WORLD_INSTANCE_OUTLINE_VERTEX_BUDGET): { readonly allowed: readonly number[]; readonly shown: number; readonly total: number } {
++  let left = budget, shown = 0, total = 0;
++  const allowed = batches.map(({ count, verticesPerInstance }) => {
++    if (verticesPerInstance <= 0) return 0;
++    const fits = Math.min(count, Math.floor(left / verticesPerInstance));
++    left -= fits * verticesPerInstance;
++    shown += fits;
++    total += count;
++    return fits;
++  });
++  return { allowed, shown, total };
++}
++
++export type WorldBatchStatus = {
++  readonly drawn: number;
++  readonly total: number;
++  readonly outlined: number;
++  readonly outlinable: number;
++};
++
++/** 🗃️ Holds one pane's latest status outside React state, so a filling document re-renders its status line only. */
++export function createWorldBatchStatusStore() {
++  let status: WorldBatchStatus | null = null;
++  const listeners = new Set<() => void>();
++  return {
++    get: (): WorldBatchStatus | null => status,
++    subscribe: (listener: () => void): (() => void) => {
++      listeners.add(listener);
++      return () => void listeners.delete(listener);
++    },
++    publish: (next: WorldBatchStatus | null): void => {
++      if (status?.drawn === next?.drawn && status?.total === next?.total && status?.outlined === next?.outlined && status?.outlinable === next?.outlinable) return;
++      status = next;
++      for (const listener of listeners) listener();
++    },
++  };
++}
++
++/** 💬️ The line a pane shows while it draws and where graphics memory bounds the outlines; `null` once nothing needs saying. */
++export function worldBatchStatusText(status: WorldBatchStatus, locale: string): string | null {
++  const german = locale.toLowerCase().startsWith("de");
++  const number = new Intl.NumberFormat(german ? "de-DE" : "en-US");
++  const lines: string[] = [];
++  if (status.drawn < status.total) lines.push(german ? `${number.format(status.drawn)} von ${number.format(status.total)} Objekten gezeichnet …` : `Drawing ${number.format(status.drawn)} of ${number.format(status.total)} objects …`);
++  if (status.outlined < status.outlinable) lines.push(german ? `Umrisse für ${number.format(status.outlined)} von ${number.format(status.outlinable)} Objekten (Grafikspeichergrenze).` : `Outlines for ${number.format(status.outlined)} of ${number.format(status.outlinable)} objects (graphics memory limit).`);
++  return lines.length > 0 ? lines.join(" ") : null;
++}

@@ -342,6 +342,8 @@ fn drawing_compressed_png_original_funding() {
 
 #[path="🎟️font/🦀️.rs"]
 mod original_font_block;
+#[path="🐘️pdf-scale/🦀️.rs"]
+mod pdf_scale;
 
 /// 📐️ The CAD, text and JSON routes run through the same owned job as PNG, SVG and PDF and emit bytes an independent reader recognises.
 #[semio_framework_async_macros::async_test]

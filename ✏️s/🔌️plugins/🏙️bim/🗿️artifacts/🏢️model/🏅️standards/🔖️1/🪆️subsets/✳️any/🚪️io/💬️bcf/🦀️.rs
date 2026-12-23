@@ -377,38 +377,83 @@ fn viewpoint_of_xml(guid: &str, root: &XmlNode) -> Viewpoint {
     }
 }
 
-/// 📥️ The topics of a BCF container. Entries are read through the central directory and checked against their CRC-32; a topic folder without `markup.bcf` is not a topic.
-pub fn read_document(bytes: &[u8]) -> Result<Document, String> {
-    let archive = ZipArchive::parse(bytes).map_err(|error| error.to_string())?;
-    let version = archive.read("bcf.version", MAX_ENTRY).map_err(|error| error.to_string()).and_then(|bytes| parse(&bytes))?;
-    let mut document = Document { version: attribute(&version, "VersionId").unwrap_or_default(), topics: Vec::new() };
-    let folders: BTreeSet<String> = archive.entries().iter().filter_map(|entry| entry.name.strip_suffix("/markup.bcf").map(str::to_string)).collect();
-    for folder in folders {
-        let markup = parse(&archive.read(&format!("{folder}/markup.bcf"), MAX_ENTRY).map_err(|error| error.to_string())?)?;
-        let Some(topic) = child(&markup, "Topic") else { continue };
-        let mut row = Topic {
-            guid: attribute(topic, "Guid").unwrap_or_else(|| folder.clone()),
-            title: field(topic, "Title"),
-            description: field(topic, "Description"),
-            status: attribute(topic, "TopicStatus").unwrap_or_default(),
-            priority: field(topic, "Priority"),
-            labels: named(topic, "Labels").into_iter().map(|label| text_of(label).trim().to_string()).collect(),
-            assigned_to: field(topic, "AssignedTo"),
-            creation_date: field(topic, "CreationDate"),
-            creation_author: field(topic, "CreationAuthor"),
-            comments: named(&markup, "Comment").into_iter().map(|comment| Comment { guid: attribute(comment, "Guid").unwrap_or_default(), date: field(comment, "Date"), author: field(comment, "Author"), text: field(comment, "Comment") }).collect(),
-            viewpoints: Vec::new(),
-        };
-        for reference in named(&markup, "Viewpoints") {
-            let guid = attribute(reference, "Guid").unwrap_or_default();
-            let file = Some(field(reference, "Viewpoint")).filter(|name| !name.is_empty()).unwrap_or_else(|| format!("{guid}.bcfv"));
-            if let Ok(bytes) = archive.read(&format!("{folder}/{file}"), MAX_ENTRY) {
-                row.viewpoints.push(viewpoint_of_xml(&guid, &parse(&bytes)?));
-            }
+/// 🔢️ The most topics one step of a [`BcfCursor`] reads.
+pub const TOPICS_PER_STEP: usize = 16;
+
+fn topic_of(archive: &ZipArchive<'_>, folder: &str) -> Result<Option<Topic>, String> {
+    let markup = parse(&archive.read(&format!("{folder}/markup.bcf"), MAX_ENTRY).map_err(|error| error.to_string())?)?;
+    let Some(topic) = child(&markup, "Topic") else { return Ok(None) };
+    let mut row = Topic {
+        guid: attribute(topic, "Guid").unwrap_or_else(|| folder.to_string()),
+        title: field(topic, "Title"),
+        description: field(topic, "Description"),
+        status: attribute(topic, "TopicStatus").unwrap_or_default(),
+        priority: field(topic, "Priority"),
+        labels: named(topic, "Labels").into_iter().map(|label| text_of(label).trim().to_string()).collect(),
+        assigned_to: field(topic, "AssignedTo"),
+        creation_date: field(topic, "CreationDate"),
+        creation_author: field(topic, "CreationAuthor"),
+        comments: named(&markup, "Comment").into_iter().map(|comment| Comment { guid: attribute(comment, "Guid").unwrap_or_default(), date: field(comment, "Date"), author: field(comment, "Author"), text: field(comment, "Comment") }).collect(),
+        viewpoints: Vec::new(),
+    };
+    for reference in named(&markup, "Viewpoints") {
+        let guid = attribute(reference, "Guid").unwrap_or_default();
+        let file = Some(field(reference, "Viewpoint")).filter(|name| !name.is_empty()).unwrap_or_else(|| format!("{guid}.bcfv"));
+        if let Ok(bytes) = archive.read(&format!("{folder}/{file}"), MAX_ENTRY) {
+            row.viewpoints.push(viewpoint_of_xml(&guid, &parse(&bytes)?));
         }
-        document.topics.push(row);
     }
-    Ok(document)
+    Ok(Some(row))
+}
+
+/// 🌊️ Reads a container in bounded steps: the version and the topic folders first, then up to [`TOPICS_PER_STEP`] topics a step. Snapshot images are never inflated. Entries are read through the
+/// central directory and checked against their CRC-32; a topic folder without `markup.bcf` is not a topic.
+#[derive(Default)]
+pub struct BcfCursor {
+    bytes: Vec<u8>,
+    folders: Option<std::collections::btree_set::IntoIter<String>>,
+    document: Document,
+}
+
+impl BcfCursor {
+    pub fn push(&mut self, chunk: &[u8]) {
+        self.bytes.extend_from_slice(chunk);
+    }
+
+    pub fn len(&self) -> usize {
+        self.bytes.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.bytes.is_empty()
+    }
+
+    /// 👣️ One step; the document once every topic is read.
+    pub fn step(&mut self) -> Result<Option<Document>, String> {
+        let archive = ZipArchive::parse(&self.bytes).map_err(|error| error.to_string())?;
+        let Some(folders) = self.folders.as_mut() else {
+            let version = archive.read("bcf.version", MAX_ENTRY).map_err(|error| error.to_string()).and_then(|bytes| parse(&bytes))?;
+            self.document.version = attribute(&version, "VersionId").unwrap_or_default();
+            self.folders = Some(archive.entries().iter().filter_map(|entry| entry.name.strip_suffix("/markup.bcf").map(str::to_string)).collect::<BTreeSet<_>>().into_iter());
+            return Ok(None);
+        };
+        for _ in 0..TOPICS_PER_STEP {
+            let Some(folder) = folders.next() else { return Ok(Some(std::mem::take(&mut self.document))) };
+            self.document.topics.extend(topic_of(&archive, &folder)?);
+        }
+        Ok(None)
+    }
+}
+
+/// 📥️ The topics of a BCF container, read by a [`BcfCursor`] in one go.
+pub fn read_document(bytes: &[u8]) -> Result<Document, String> {
+    let mut cursor = BcfCursor::default();
+    cursor.push(bytes);
+    loop {
+        if let Some(document) = cursor.step()? {
+            return Ok(document);
+        }
+    }
 }
 //#endregion 🔖️Read
 
@@ -538,7 +583,7 @@ pub fn import_bcf(bytes: &[u8], resolve: &dyn Fn(&str) -> Option<String>) -> Res
 }
 
 /// 🔎️ The resolver of IFC GlobalIds of `model` maps an unambiguous product GlobalId to its authored model identifier.
-pub fn resolver_of(model: &ModelSnapshot) -> impl Fn(&str) -> Option<String> {
+pub fn resolver_of(model: &ModelSnapshot) -> impl Fn(&str) -> Option<String> + Send + use<> {
     let mut by_guid: BTreeMap<String, Option<String>> = BTreeMap::new();
     macro_rules! collect {
         ($($collection:ident),+) => { $( for id in model.$collection.keys() {

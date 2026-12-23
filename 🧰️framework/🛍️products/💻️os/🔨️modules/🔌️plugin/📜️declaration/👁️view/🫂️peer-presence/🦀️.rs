@@ -21,6 +21,7 @@ pub struct PeerPresence {
     pub color: Option<u8>,
     pub surface: Option<String>,
     pub interaction: Option<protocol::PresenceInteraction>,
+    pub label: Option<String>,
 }
 
 pub const PEER_PRESENCE_SLOTS: usize = 64;

@@ -117,6 +117,9 @@ pub mod leaves {
     pub use semio_s_artifact_bim_model_mut_any_22::standards::v1::subsets::any::schema::mutations::set_wall_type_of;
     pub use semio_s_artifact_bim_model_mut_any_11::standards::v1::subsets::any::schema::mutations::set_window_type;
     pub use semio_s_artifact_bim_model_mut_any_49::standards::v1::subsets::any::schema::mutations::set_workset;
+    pub use semio_s_artifact_bim_model_mut_any_192::standards::v1::subsets::any::schema::mutations::delete_group;
+    pub use semio_s_artifact_bim_model_mut_any_192::standards::v1::subsets::any::schema::mutations::set_group;
+    pub use semio_s_artifact_bim_model_mut_any_192::standards::v1::subsets::any::schema::mutations::create_group;
     pub use semio_s_artifact_bim_model_mut_any_112::standards::v1::subsets::any::schema::mutations::create_support;
     pub use semio_s_artifact_bim_model_mut_any_112::standards::v1::subsets::any::schema::mutations::delete_support;
     pub use semio_s_artifact_bim_model_mut_any_44::standards::v1::subsets::any::schema::mutations::set_support;
@@ -155,7 +158,36 @@ mod occurrence_property_tests;
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::Mutations, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "mutation", rename_all = "camelCase")]
-#[mutations(snapshot = ModelSnapshot, diff = ModelDiff, schema = "bim.model", reference = ModelSnapshot, reference_diff = ModelDiff)]
+#[mutations(snapshot = ModelSnapshot, diff = ModelDiff, schema = "bim.model", reference = ModelSnapshot, reference_diff = ModelDiff, sync_bounded(
+    SetElementWorkset, SetElementOption, DeleteWorkset, SetWorkset, CreateWorkset, DeleteDesignOption, SetDesignOption, CreateDesignOption,
+    DeleteOptionGroup, SetOptionGroup, CreateOptionGroup, CreateSupport, SetSupport, DeleteSupport, CreateLoadCase, SetLoadCase,
+    DeleteLoadCase, CreateLoad, SetLoad, DeleteLoad, SetCurtainWall, DeleteCurtainWall, CreateCurtainWall, SplitWall,
+    FlipWall, SetWallLocation, SetWallTypeOf, SetWallBaseOffset, SetWallAxis, CreateSite, DeleteSite, CreateBuilding,
+    DeleteBuilding, CreateStorey, RenameStorey, SetStoreyHeight, SetStoreyCutHeight, SetElementPhase, SetElementStorey, SetStoreyLevel,
+    DeleteStorey, CreateWall, DeleteWall, SetWallTop, SetProjectInfo, SetSite, SetBuilding, CreateGridLine,
+    DeleteGridLine, SetGridLine, CreateColumnType, DeleteColumnType, SetColumnType, CreateBeamType, DeleteBeamType, SetBeamType,
+    CreateWindowType, DeleteWindowType, SetWindowType, CreateDoorType, DeleteDoorType, SetDoorType, CreateMaterial, DeleteMaterial,
+    SetMaterial, CreateWallType, DeleteWallType, SetWallType, CreateSlabType, DeleteSlabType, SetSlabType, CreateRoofType,
+    DeleteRoofType, SetRoofType, CreateColumn, DeleteColumn, SetColumn, CreateBeam, DeleteBeam, SetBeam,
+    CreateRailing, DeleteRailing, SetRailing, CreateRamp, SetRamp, DeleteRamp, CreateSpace, DeleteSpace,
+    SetSpace, CreateZone, SetZone, DeleteZone, CreateAreaScheme, SetAreaScheme, DeleteAreaScheme, CreateSlab,
+    DeleteSlab, SetSlabBoundary, SetSlab, CreateCeilingType, DeleteCeilingType, SetCeilingType, CreateCeiling, CreateDimension,
+    DeleteDimension, SetDimension, CreateTag, DeleteTag, SetTag, CreateTextNote, DeleteTextNote, SetTextNote,
+    CreateLeader, DeleteLeader, SetLeader, CreateAnnotationStyle, DeleteMepElement, SetMepElement, CreateMepElement, RemoveComponentOverride,
+    SetComponentOverride, DeleteComponent, SetComponent, CreateComponent, SetFamilySolid, DeleteFamilySolid, CreateFamilySolid, RemoveFamilyParameter,
+    SetFamilyParameter, SetFamily, DeleteFamily, CreateFamily, DeleteAnnotationStyle, SetAnnotationStyle, DeleteCeiling, SetCeilingBoundary,
+    SetCeiling, CreateRoof, DeleteRoof, SetRoofFootprint, SetRoofShape, SetRoofTypeOf, CreateOpening, DeleteOpening,
+    MoveOpening, SetOpening, CreateStair, DeleteStair, SetStair, MoveElements, RotateElements, PlaceElements,
+    DeleteElements, RenameElement, SetElementProperty, RemoveElementProperty, SetElementClassification, RemoveElementClassification, CreatePropertyTemplate, SetPropertyTemplate,
+    DeletePropertyTemplate, CreateClassificationSystem, SetClassificationSystem, DeleteClassificationSystem, CreateSchedule, SetSchedule, DeleteSchedule, CreateView,
+    SetView, DeleteView, CreateSheet, SetSheet, DeleteSheet, CreateViewport, SetViewport, DeleteViewport,
+    CreateSheetRevision, SetSheetRevision, DeleteSheetRevision, SetSpaceConditions, RemoveSpaceConditions, SetTypeThermalData, CreateClashSet, SetClashSet,
+    DeleteClashSet, CreateRule, SetRule, DeleteRule, CreateIssue, SetIssue, DeleteIssue, CreateIssueComment,
+    SetIssueComment, DeleteIssueComment, SetWallEndJoin, CopyElements, CopyElementsToStoreys, MirrorElements, ArrayElements, AlignElements,
+    OffsetWall, TrimExtendWall, SplitSlab, SplitBeam, CreateWallSweep, SetWallSweep, DeleteWallSweep, SetWallBaseSlab,
+    SetBeamAxis, SetColumnTilt, CreateCurtainWallType, SetCurtainWallType, DeleteCurtainWallType, SetCurtainWallTypeOf, SetCurtainWallGrid, CreateCurtainPanelOverride,
+    SetCurtainPanelOverride, DeleteCurtainPanelOverride, CreateGroup, SetGroup, DeleteGroup,
+))]
 pub enum ModelMutation {
     SetElementWorkset(semio_s_artifact_bim_model_mut_any_51::standards::v1::subsets::any::schema::mutations::set_element_workset::SetElementWorkset),
     SetElementOption(semio_s_artifact_bim_model_mut_any_50::standards::v1::subsets::any::schema::mutations::set_element_option::SetElementOption),
@@ -354,6 +386,7 @@ pub enum ModelMutation {
     DeleteIssueComment(semio_s_artifact_bim_model_mut_any_121::standards::v1::subsets::any::schema::mutations::delete_issue_comment::DeleteIssueComment),
     SetWallEndJoin(semio_s_artifact_bim_model_mut_any_178::standards::v1::subsets::any::schema::mutations::set_wall_end_join::SetWallEndJoin),
     CopyElements(semio_s_artifact_bim_model_mut_any_179::standards::v1::subsets::any::schema::mutations::copy_elements::CopyElements),
+    CopyElementsToStoreys(semio_s_artifact_bim_model_mut_any_179::standards::v1::subsets::any::schema::mutations::copy_elements_to_storeys::CopyElementsToStoreys),
     MirrorElements(semio_s_artifact_bim_model_mut_any_189::standards::v1::subsets::any::schema::mutations::mirror_elements::MirrorElements),
     ArrayElements(semio_s_artifact_bim_model_mut_any_180::standards::v1::subsets::any::schema::mutations::array_elements::ArrayElements),
     AlignElements(semio_s_artifact_bim_model_mut_any_181::standards::v1::subsets::any::schema::mutations::align_elements::AlignElements),
@@ -375,6 +408,9 @@ pub enum ModelMutation {
     CreateCurtainPanelOverride(semio_s_artifact_bim_model_mut_any_168::standards::v1::subsets::any::schema::mutations::create_curtain_panel_override::CreateCurtainPanelOverride),
     SetCurtainPanelOverride(semio_s_artifact_bim_model_mut_any_169::standards::v1::subsets::any::schema::mutations::set_curtain_panel_override::SetCurtainPanelOverride),
     DeleteCurtainPanelOverride(semio_s_artifact_bim_model_mut_any_107::standards::v1::subsets::any::schema::mutations::delete_curtain_panel_override::DeleteCurtainPanelOverride),
+    CreateGroup(semio_s_artifact_bim_model_mut_any_192::standards::v1::subsets::any::schema::mutations::create_group::CreateGroup),
+    SetGroup(semio_s_artifact_bim_model_mut_any_192::standards::v1::subsets::any::schema::mutations::set_group::SetGroup),
+    DeleteGroup(semio_s_artifact_bim_model_mut_any_192::standards::v1::subsets::any::schema::mutations::delete_group::DeleteGroup),
 }
 
 /// 🏷️ The kebab spelling of every [`ModelMutation`] variant, in declaration order: the one list the language-neutral test platform
@@ -577,6 +613,7 @@ pub const KINDS: &[&str] = &[
     "delete-issue-comment",
     "set-wall-end-join",
     "copy-elements",
+    "copy-elements-to-storeys",
     "mirror-elements",
     "array-elements",
     "align-elements",
@@ -598,6 +635,9 @@ pub const KINDS: &[&str] = &[
     "create-curtain-panel-override",
     "set-curtain-panel-override",
     "delete-curtain-panel-override",
+    "create-group",
+    "set-group",
+    "delete-group",
 ];
 //#endregion 🔖️Operations
 

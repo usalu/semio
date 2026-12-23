@@ -400,6 +400,24 @@ async fn a_refused_inverse_is_one_fatal_mutation_and_the_session_stays_repairabl
 }
 //#endregion 🧪️InverseRefusedLaws
 
+//#region 🪞️PersistedFrameLaws
+/// 🪞️ LAW: a declared vocabulary compares a replacement against exactly the frame it persisted, never against its canonical text.
+#[test]
+fn a_declared_vocabulary_compares_replacements_against_its_persisted_frame() {
+    use semio_os_store_one_item_publication::lifted_prepared_operation_wire::{ArtifactOperationEncoded, ArtifactOperationWire, ArtifactPersistedOperation, ArtifactPreparedOperationSource};
+    let wire = <LawOp as ArtifactPersistedOperation>::install_persisted_receiving(ArtifactOperationWire::canonical());
+    for row in corpus()["frames"].as_array().expect("frame rows") {
+        let operation = LawOp(serde_json::from_value(row["operation"].clone()).expect("demo operation"));
+        let persisted = operation.encode_op().expect("persisted frame");
+        let header: Vec<u8> = serde_json::from_value(row["header"].clone()).expect("frame header");
+        assert_eq!(persisted[..header.len()], header[..], "{}", row["name"]);
+        let Some(ArtifactPreparedOperationSource::Encoded { body }) = wire.source(&operation) else { panic!("{}: the comparison source is not the persisted frame", row["name"]) };
+        assert_eq!(body.encode_once().expect("comparison frame"), persisted, "{}", row["name"]);
+        assert!(format!("op{}", serde_json::to_string(&operation.0).expect("canonical text")).len() > persisted.len(), "{}", row["name"]);
+    }
+}
+//#endregion 🪞️PersistedFrameLaws
+
 impl semio_framework_pack_json::ArtifactCanonicalJsonTree for LawOp {
  fn canonical_tree_node(&self)->Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>,ValueError>{semio_framework_pack_json::ArtifactCanonicalJsonTree::canonical_tree_node(&self.0)}
  fn canonical_tree_child(&self,ordinal:usize)->Result<&dyn semio_framework_pack_json::ArtifactCanonicalJsonTree,ValueError>{semio_framework_pack_json::ArtifactCanonicalJsonTree::canonical_tree_child(&self.0,ordinal)}

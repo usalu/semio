@@ -101,8 +101,9 @@ fn shooting_layer_mappings_are_added_edited_and_removed_as_the_json_oracle_lists
             continue;
         }
         let emit = result.expect("accepted mapping edit");
-        let (next, _) = store::apply_mutation(&snapshot, &emit.artifact_mutations[0]).expect("apply mapping edit");
-        snapshot = next;
+        for mutation in &emit.artifact_mutations {
+            snapshot = store::apply_mutation(&snapshot, mutation).expect("apply mapping edit").0;
+        }
         let json: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&snapshot)).expect("independent snapshot oracle");
         assert_eq!(json["shots"][0]["drawing"]["layerMappings"], vector["expected"], "{field}={value}");
     }

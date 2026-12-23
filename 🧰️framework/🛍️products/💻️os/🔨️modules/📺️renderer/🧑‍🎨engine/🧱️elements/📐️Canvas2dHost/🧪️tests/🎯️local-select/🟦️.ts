@@ -4,8 +4,9 @@
  *   3. the session marks the pressed layer pending in the same call, keeps it while the app's selection overlay is unchanged, drops it when the overlay changes or its time-to-live ends. */
 import { polygonContains } from "d3-polygon";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import stack from "../../🎯️local-select/🧪️tests/🧫️fixtures/🗼️stack.json" with { type: "json" };
 import type { CanvasLayerRecord } from "../../🖍️layer-paint/🟦️.ts";
-import { hitLayerAt, layersInPolygon, pendingSelectionShapes, polygonHolds } from "../../🎯️local-select/🟦️.ts";
+import { hitLayerAt, hitLayersAt, layersInPolygon, pendingSelectionShapes, polygonHolds } from "../../🎯️local-select/🟦️.ts";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 
 const node = (id: string, x: number, y: number): CanvasLayerRecord => ({ kind: "circle", id, x: x - 4, y: y - 4, width: 8, height: 8 });
@@ -22,6 +23,18 @@ describe("the local hit test", () => {
     expect(hitLayerAt(layers, [50, 3], 6)).toBe("el-a");
     expect(hitLayerAt(layers, [50, 30], 6)).toBeNull();
     expect(hitLayerAt(layers, [103, 0], 6)).toBe("node-b");
+  });
+
+  it("lists every layer under the point once: points, then lines, then paths from the top down", () => {
+    const area = (id: string): CanvasLayerRecord => ({ kind: "path", id, fill: "#000", segments: [{ kind: "move", to: [-10, -10] }, { kind: "line", to: [10, -10] }, { kind: "line", to: [10, 10] }, { kind: "line", to: [-10, 10] }, { kind: "close" }] }) as CanvasLayerRecord;
+    expect(hitLayersAt([area("below"), area("above"), ...layers], [1, 1], 6)).toEqual(["node-a", "el-a", "above", "below"]);
+    expect(hitLayersAt([area("below"), ...layers], [50, 30], 6)).toEqual([]);
+  });
+
+  it("lists every layer under the point once: points, then lines, then paths from the top down", () => {
+    const area = (id: string): CanvasLayerRecord => ({ kind: "path", id, fill: "#000", segments: [{ kind: "move", to: [-10, -10] }, { kind: "line", to: [10, -10] }, { kind: "line", to: [10, 10] }, { kind: "line", to: [-10, 10] }, { kind: "close" }] }) as CanvasLayerRecord;
+    expect(hitLayersAt([area("below"), area("above"), ...layers], [1, 1], 6)).toEqual(["node-a", "el-a", "above", "below"]);
+    expect(hitLayersAt([area("below"), ...layers], [50, 30], 6)).toEqual([]);
   });
 });
 
@@ -92,5 +105,14 @@ describe("the session's pending selection", () => {
     live.pointerMove(420, 300, none);
     live.pointerUp(420, 300, none);
     expect((live as any).pending.shapes.map((shape: { kind: string }) => shape.kind).sort()).toEqual(["ring", "stroke"]);
+  });
+});
+
+describe("layers stacked under one point", () => {
+  const layers = stack.layers as unknown as readonly CanvasLayerRecord[];
+  it.each(stack.probes)("lists what a click takes first, then what it covers, at $at", ({ at, hits }) => {
+    expect(hitLayersAt(layers, at as [number, number], stack.tolerance)).toEqual(hits);
+    const filled = stack.layers.filter((layer) => layer.segments && polygonContains(layer.segments.flatMap((segment) => ("to" in segment ? [segment.to as [number, number]] : [])), at as [number, number])).map((layer) => layer.id);
+    expect(hits.filter((id) => id !== "rule")).toEqual(filled.reverse());
   });
 });

@@ -1,0 +1,20 @@
+{
+  "tabs": {
+    "left": [{ "id": "outliner" }, { "id": "data", "children": [{ "id": "library" }, { "id": "families" }] }],
+    "right": [{ "id": "properties" }, { "id": "moved", "units": ["diagnostics", "issues"] }]
+  },
+  "surfaces": [
+    { "name": "a closed surface shows nothing", "open": [{ "surface": "left", "visible": false, "path": ["outliner"] }], "shown": [] },
+    { "name": "an open surface shows the body of its active leaf", "open": [{ "surface": "left", "visible": true, "path": ["data", "families"] }, { "surface": "right", "visible": true, "path": ["properties"] }], "shown": ["families", "properties"] },
+    { "name": "a path above a leaf counts the first leaf under it", "open": [{ "surface": "left", "visible": true, "path": ["data"] }], "shown": ["library"] },
+    { "name": "an open surface without a path counts its first tab", "open": [{ "surface": "right", "visible": true, "path": [] }], "shown": ["properties"] },
+    { "name": "bodies docked into another tab are shown with it", "open": [{ "surface": "right", "visible": true, "path": ["moved"] }], "shown": ["diagnostics", "issues"] }
+  ],
+  "passes": [
+    { "name": "unknown visibility asks for every panel", "shown": null, "scope": { "kind": "full" }, "cached": [], "fetched": ["outliner", "properties", "library"], "held": [] },
+    { "name": "a full pass asks only for the panels on screen and holds the others", "shown": ["properties"], "scope": { "kind": "full" }, "cached": ["outliner", "properties", "library"], "fetched": ["properties"], "held": ["outliner", "library"] },
+    { "name": "a partial pass holds only the hidden panels it would refresh", "shown": ["properties"], "scope": { "kind": "partial", "panelBodies": ["app.outliner"] }, "cached": ["outliner", "properties", "library"], "fetched": ["properties"], "held": ["outliner"] },
+    { "name": "a hidden panel never fetched is held so showing it fetches it", "shown": ["properties"], "scope": { "kind": "partial", "panelBodies": [] }, "cached": ["properties"], "fetched": ["properties"], "held": ["outliner", "library"] },
+    { "name": "the tool run panel is asked for while hidden", "shown": [], "scope": { "kind": "full" }, "cached": [], "extra": ["framework.panel.toolRun"], "fetched": ["framework.panel.toolRun"], "held": ["outliner", "properties", "library"] }
+  ]
+}

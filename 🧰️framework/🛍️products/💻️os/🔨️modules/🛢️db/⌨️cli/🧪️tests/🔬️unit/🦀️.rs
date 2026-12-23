@@ -58,6 +58,7 @@ async fn test_envelope(id: &str, document: &protocol::ArtifactId) -> protocol::M
         inverse: protocol::InverseMutation { schema: protocol::SchemaId(db_artifact_contract::DB_PATHMAP_SCHEMA.to_string()), payload: db_artifact_contract::encode_pathmap_json(&serde_json::json!({"greeting": null})).await.unwrap() },
         timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 

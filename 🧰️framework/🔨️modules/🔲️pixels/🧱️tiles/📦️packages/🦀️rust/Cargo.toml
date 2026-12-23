@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-pixels-tiles"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Images as content-addressed trees of 128x128 tiles: bounded encode, region edit and region read"
+
+[package.metadata.semio]
+role = "framework"
+id = "pixels-tiles"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-deflate = { path = "../../../../🗜️deflate/📦️packages/🦀️rust" }
+semio-framework-hash = { path = "../../../../🔏️hash/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

@@ -1,5 +1,6 @@
 use semio_s_artifact_fem_3d_editor::editor::fem3d::commands::set_result_animation::*;
 use semio_s_fem_app_surface::FemResultsAnimation;
+use semio_s_artifact_fem_2d_results_state::transient::FemPlaybackClock;
 use semio_s_artifact_fem_3d_editor_results_window::editor::fem3d::modes::edit::windows::results;
 use semio_s_artifact_fem_3d_mutations::standards::v1::subsets::any::schema::mutations::Fem3dMutation;
 use semio_plugin::ArtifactView;
@@ -46,7 +47,7 @@ async fn play(app: &mut Fem3dApp, command: SetResultAnimation) -> usize {
 }
 
 fn blank() -> SetResultAnimation {
-    SetResultAnimation { phase: None, playing: None, speed: None, loop_mode: None, waveform: None, field: None, value: None, window_id: None }
+    SetResultAnimation { phase: None, playing: None, speed: None, loop_mode: None, waveform: None, reverse: None, field: None, value: None, window_id: None }
 }
 
 fn results_view() -> ViewModel {
@@ -57,9 +58,11 @@ fn results_view() -> ViewModel {
     }
 }
 
-/// 🎚️ The playback state the addressed results window ended up in, read back off its own partition.
+/// 🎚️ The playback the addressed results window ended up in: the durable settings off its config partition composed with the clock off its transient partition.
 async fn published(app: &mut Fem3dApp) -> FemResultsAnimation {
-    semio_plugin::artifact_app_laws::capture_fixture_window_config::<results::config::Fem3dResultsWindowConfigOwner, _, _>(app, &results_view()).await.expect("capture results window config").unwrap_or_default().animation
+    let settings = semio_plugin::artifact_app_laws::capture_fixture_window_config::<results::config::Fem3dResultsWindowConfigOwner, _, _>(app, &results_view()).await.expect("capture results window config").unwrap_or_default().animation;
+    let snapshot = app.window_transient_snapshot(&results_view()).expect("capture results window transient");
+    semio_s_artifact_fem_2d_results_state::transient::captured_clock::<results::transient::Fem3dResultsWindowTransientOwner>(snapshot.as_ref(), "results-left").unwrap_or(FemPlaybackClock::REST).drawn_with(settings)
 }
 
 /// ▶️ LAW: pressing play arms EXACTLY one clock; pressing it again while it runs arms none — two
@@ -79,7 +82,7 @@ async fn set_result_animation_arms_one_clock_when_playback_starts() {
     close(&mut app);
 }
 
-/// 🧾️ LAW: playback is window-config only — the document never moves.
+/// 🧾️ LAW: playback is view state only — the document never moves.
 #[semio_framework_async_macros::async_test]
 async fn set_result_animation_never_touches_the_document() {
     let mut app = fem3d_app();
@@ -146,12 +149,12 @@ async fn set_result_animation_honours_the_window_a_control_tagged() {
         ],
         ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
     };
-    let tagged = |window_id: &str| SetResultAnimation { playing: Some(true), window_id: Some(window_id.into()), ..blank() };
+    let tagged = |window_id: &str| SetResultAnimation { playing: Some(true), speed: Some(2.0), window_id: Some(window_id.into()), ..blank() };
     let emit = handle_window(&tagged("results-right"), &doc, &cfg, &split).expect("a tagged control addresses its own pane");
     assert_eq!(emit.window_config_mutations.iter().map(semio_plugin::WindowConfigMutation::window_id).collect::<Vec<_>>(), ["results-right"]);
     let Effect::DispatchAction { args, .. } = emit.effects.first().expect("the tagged gesture arms its own clock") else { panic!("expected a dispatch-action re-arm") };
     assert_eq!(args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str), Some("results-right"));
-    let untagged = handle_window(&SetResultAnimation { playing: Some(true), ..blank() }, &doc, &cfg, &split).expect("an untagged gesture falls back to the addressed window");
+    let untagged = handle_window(&SetResultAnimation { playing: Some(true), speed: Some(2.0), ..blank() }, &doc, &cfg, &split).expect("an untagged gesture falls back to the addressed window");
     assert_eq!(untagged.window_config_mutations.iter().map(semio_plugin::WindowConfigMutation::window_id).collect::<Vec<_>>(), ["results-left"]);
     assert!(handle_window(&tagged("model-left"), &doc, &cfg, &split).is_err(), "a tag naming a model window is refused");
     assert!(handle_window(&tagged("results-gone"), &doc, &cfg, &split).is_err(), "a tag naming a closed window is refused");

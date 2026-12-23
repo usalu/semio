@@ -4,6 +4,9 @@
   "title": "EditStory",
   "type": "object",
   "additionalProperties": false,
+  "x-semio-inverse-rows": {
+    "fixed": 2
+  },
   "required": [
     "id",
     "offset",

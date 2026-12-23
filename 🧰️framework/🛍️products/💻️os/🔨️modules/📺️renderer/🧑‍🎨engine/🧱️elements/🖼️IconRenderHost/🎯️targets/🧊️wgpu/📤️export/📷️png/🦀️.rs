@@ -21,18 +21,28 @@ pub enum Phase {
 
 pub(super) struct IconPngExport {
     phase: Phase,
+    density: Option<u32>,
 }
 
 impl IconPngExport {
     pub(super) fn new(width: u32, height: u32, rgba: Vec<u8>) -> Result<Self, String> {
         let image = RasterImage { width, height, pixels: rgba };
         validate_image(&image).map_err(|error| error.to_string())?;
-        Ok(Self { phase: Phase::Normalize { image, pixel: 0 } })
+        Ok(Self { phase: Phase::Normalize { image, pixel: 0 }, density: None })
     }
 
     /// 🎨️ Encodes pixels that already carry straight alpha.
     pub(super) fn straight(width: u32, height: u32, rgba: Vec<u8>) -> Result<Self, String> {
-        Ok(Self { phase: Self::encode(RasterImage { width, height, pixels: rgba })? })
+        Ok(Self { phase: Self::encode(RasterImage { width, height, pixels: rgba })?, density: None })
+    }
+
+    /// 📏️ Declares the sheet's physical density; call before the first `advance`.
+    pub(super) fn at_density(mut self, pixels_per_metre: u32) -> Self {
+        self.density = Some(pixels_per_metre);
+        if let Phase::Encode { encoder, .. } = &mut self.phase {
+            encoder.declare_density(pixels_per_metre);
+        }
+        self
     }
 
     fn encode(image: RasterImage) -> Result<Phase, String> {
@@ -49,6 +59,9 @@ impl IconPngExport {
                 *pixel = end;
                 if end == image.pixels.len() / 4 {
                     self.phase = Self::encode(std::mem::take(image))?;
+                    if let (Phase::Encode { encoder, .. }, Some(pixels_per_metre)) = (&mut self.phase, self.density) {
+                        encoder.declare_density(pixels_per_metre);
+                    }
                 }
             }
             Phase::Encode { encoder, completed, .. } => {

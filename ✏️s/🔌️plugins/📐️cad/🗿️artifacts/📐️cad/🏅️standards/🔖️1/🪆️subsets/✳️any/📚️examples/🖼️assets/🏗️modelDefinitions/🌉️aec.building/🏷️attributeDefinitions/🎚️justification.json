@@ -1,0 +1,74 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.justification",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Justification",
+      "de": "Ausrichtung"
+    },
+    "reuse": {
+      "en": "Justification",
+      "de": "Ausrichtung"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Position of the wall relative to the drawn line.",
+      "de": "Lage der Wand zur gezeichneten Linie."
+    },
+    "reuse": {
+      "en": "Position of the wall relative to the drawn line.",
+      "de": "Lage der Wand zur gezeichneten Linie."
+    }
+  },
+  "field": "justification",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "string",
+    "options": [
+      "inner",
+      "center",
+      "outer"
+    ],
+    "optionLabels": {
+      "inner": {
+        "native": {
+          "en": "Inner face",
+          "de": "Innenkante"
+        },
+        "reuse": {
+          "en": "Inner face",
+          "de": "Innenkante"
+        }
+      },
+      "center": {
+        "native": {
+          "en": "Centre",
+          "de": "Mitte"
+        },
+        "reuse": {
+          "en": "Centre",
+          "de": "Mitte"
+        }
+      },
+      "outer": {
+        "native": {
+          "en": "Outer face",
+          "de": "Außenkante"
+        },
+        "reuse": {
+          "en": "Outer face",
+          "de": "Außenkante"
+        }
+      }
+    }
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

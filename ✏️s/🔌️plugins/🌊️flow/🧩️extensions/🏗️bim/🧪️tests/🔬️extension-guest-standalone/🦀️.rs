@@ -4,9 +4,10 @@
         let fixture = semio_framework_pack_json::parse(include_str!("../../../🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let mut bundle = bundle();
         assert_eq!(Some(bundle.manifest.extension_id.as_str()), fixture.get("bim").and_then(|entry| entry.get("pluginId")).and_then(semio_framework_pack_json::Value::as_str));
-        assert_eq!(bundle.manifest.topic_contributions.len(), 2);
+        assert_eq!(bundle.manifest.topic_contributions.len(), 1);
         for contribution in &bundle.manifest.topic_contributions {
-            assert_eq!(contribution.payload.get("extensionId").and_then(|value| value.as_str()), fixture.get("bim").and_then(|entry| entry.get("flowId")).and_then(semio_framework_pack_json::Value::as_str));
+            let manifest = semio_framework_pack_json::parse(contribution.payload.get("manifestJson").and_then(|value| value.as_str()).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+            assert_eq!(manifest.get("id").and_then(semio_framework_pack_json::Value::as_str), fixture.get("bim").and_then(|entry| entry.get("flowId")).and_then(semio_framework_pack_json::Value::as_str));
         }
         bundle.dispose_cold(&mut cx).unwrap();
 

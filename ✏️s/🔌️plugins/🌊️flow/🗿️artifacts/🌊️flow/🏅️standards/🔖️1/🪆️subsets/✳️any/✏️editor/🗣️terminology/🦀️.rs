@@ -10,8 +10,7 @@ semio_ui_locale::app_labels! {
     pub struct FlowPlayLabels {
         widgets: native_en "Widgets", native_de "Widgets", reuse_en "Widgets", reuse_de "Widgets";
         synapses: native_en "Synapses", native_de "Synapsen", reuse_en "Synapses", reuse_de "Synapsen";
-        extensions: native_en "Extensions", native_de "Erweiterungen", reuse_en "Extensions", reuse_de "Erweiterungen";
-        extension_actions: native_en "Extension Actions", native_de "Erweiterungsaktionen", reuse_en "Extension Actions", reuse_de "Erweiterungsaktionen";
+        extension_problems: native_en "Extension problems", native_de "Probleme mit Erweiterungen", reuse_en "Extension problems", reuse_de "Probleme mit Erweiterungen";
         sources: native_en "Sources", native_de "Quellen", reuse_en "Sources", reuse_de "Quellen";
         components: native_en "Components", native_de "Komponenten", reuse_en "Components", reuse_de "Komponenten";
         sinks: native_en "Sinks", native_de "Senken", reuse_en "Sinks", reuse_de "Senken";
@@ -22,14 +21,12 @@ semio_ui_locale::app_labels! {
         catalogue_concat: native_en "Concat", native_de "Verketten", reuse_en "Concat", reuse_de "Verketten";
         catalogue_preview: native_en "Preview", native_de "Vorschau", reuse_en "Preview", reuse_de "Vorschau";
         catalogue_export: native_en "Export", native_de "Exportieren", reuse_en "Export", reuse_de "Exportieren";
-        extension_auto_layout: native_en "Auto Layout", native_de "Automatisches Layout", reuse_en "Auto Layout", reuse_de "Automatisches Layout";
-        extension_auto_evaluate: native_en "Auto Evaluate", native_de "Automatisch Auswerten", reuse_en "Auto Evaluate", reuse_de "Automatisch Auswerten";
-        extension_action_reorganize_canvas: native_en "Reorganize Canvas", native_de "Leinwand neu anordnen", reuse_en "Reorganize Canvas", reuse_de "Leinwand neu anordnen";
-        extension_action_evaluate_fixture: native_en "Evaluate Fixture", native_de "Fixture auswerten", reuse_en "Evaluate Fixture", reuse_de "Fixture auswerten";
         canvas: native_en "Canvas", native_de "Leinwand", reuse_en "Canvas", reuse_de "Leinwand";
         widget: native_en "Widget", native_de "Widget", reuse_en "Widget", reuse_de "Widget";
         delete_selection: native_en "Delete selection", native_de "Auswahl löschen", reuse_en "Delete selection", reuse_de "Auswahl löschen";
         duplicate_widget: native_en "Duplicate", native_de "Duplizieren", reuse_en "Duplicate", reuse_de "Duplizieren";
+        group_nodes: native_en "Group into cluster", native_de "Zu Cluster gruppieren", reuse_en "Group into cluster", reuse_de "Zu Cluster gruppieren";
+        dissolve_cluster: native_en "Dissolve cluster", native_de "Cluster auflösen", reuse_en "Dissolve cluster", reuse_de "Cluster auflösen";
         hide_preview: native_en "Hide preview", native_de "Vorschau ausblenden", reuse_en "Hide preview", reuse_de "Vorschau ausblenden";
         show_preview: native_en "Show preview", native_de "Vorschau einblenden", reuse_en "Show preview", reuse_de "Vorschau einblenden";
         add_node: native_en "Add node…", native_de "Knoten hinzufügen…", reuse_en "Add node…", reuse_de "Knoten hinzufügen…";
@@ -69,25 +66,6 @@ pub fn flow_play_labels(view_state: &semio_plugin::ViewModel) -> &'static FlowPl
     semio_plugin::resolve_labels::<FlowPlayLabels>(view_state)
 }
 
-/// 🗣️ Resolves a built-in extension's display name from its stable id; unknown ids fall back to the
-/// extension's native English name as genuine runtime data (never authored UI copy).
-pub fn flow_extension_label(id: &str, name: &'static str, labels: &FlowPlayLabels) -> Label {
-    match id {
-        "auto-layout" => labels.extension_auto_layout.into(),
-        "auto-evaluate" => labels.extension_auto_evaluate.into(),
-        _ => Label::data(name),
-    }
-}
-
-/// 🗣️ Resolves a built-in extension action's display title from its stable action id; unknown ids fall
-/// back to the action's native English title as genuine runtime data.
-pub fn flow_extension_action_title_label(action_id: &str, title: &'static str, labels: &FlowPlayLabels) -> Label {
-    match action_id {
-        "flow.extension.reorganize" => labels.extension_action_reorganize_canvas.into(),
-        "flow.extension.evaluate" => labels.extension_action_evaluate_fixture.into(),
-        _ => Label::data(title),
-    }
-}
 //#endregion 🔖️Resolvers
 
 //#region 🧪️Tests

@@ -63,7 +63,7 @@ fn plan_view(payload: &SetView, snapshot: &ModelSnapshot, ctx: &mut BimDispatchC
     if membership_view(payload, snapshot, &mut config.selected_options, &mut config.workset_visibility)? { return Ok(config); }
     match payload.field.as_str() {
         "view" => {
-            let storey = snapshot.views.get(&payload.value).filter(|view| view.kind.is_plan()).and_then(|view| view.storey.clone()).ok_or_else(|| fault("bim.view.view-missing", format!("no plan view '{}'", payload.value)))?;
+            let storey = snapshot.views.get(&payload.value).filter(|view| view.kind.is_plan()).and_then(|view| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view).storey).ok_or_else(|| fault("bim.view.view-missing", format!("no plan view '{}'", payload.value)))?;
             config.view = payload.value.clone();
             config.framed = false;
             ctx.presence_out.push(ctx.presence.on_storey(&storey));

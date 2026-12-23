@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { loadPlaywrightV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import { findWorkspaceRoot } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { browserLaunchOptionsV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+import { pixelSized } from "./drawing-features-checks.mjs";
 import { installWgpuFrameFaultDiagnostic } from "./wgpu-frame-fault-diagnostic.mjs";
 
 const pngOnly = process.env.SEMIO_WGPU_PROBE_PNG_ONLY === "1";
@@ -161,9 +162,9 @@ const verifyBatchPng = async document => {
   const pngShot = document.shots.find(item => item.format === "png");
   assert.ok(pngShot, "the example has a PNG shot");
   const beginning = delivered.length;
-  const png = await download("Export All Shots", `${pngShot.id}.png`);
+  const png = await download("Export All Shots", `${pngShot.label}.png`);
   const batch = delivered.slice(beginning);
-  assert.deepEqual(batch, document.shots.map(shot => `${shot.id}.${shot.format}`), "all batch files arrive in document order");
+  assert.deepEqual(batch, document.shots.map(shot => `${shot.label}.${shot.format}`), "all batch files arrive in document order");
   const pngMetadata = await sharp(png).metadata();
   assert.equal(pngMetadata.format, "png");
   assert.equal(pngMetadata.width, pngShot.width);
@@ -270,7 +271,6 @@ const run = async () => {
   await select("Projection", "Orthographic", "orthographic");
   await select("Framing", "Fit model", "fit");
   await select("Hidden lines", "On", "true");
-  await select("Merge connected lines", "On", "true");
   const color = named("textbox", "Fill color (empty for material)");
   await color.fill(fillColor, {force: true});
   await color.blur();
@@ -283,12 +283,12 @@ const run = async () => {
   assert.equal(shot.drawing.fillColor, fillColor);
   assert.equal(shot.drawing.hiddenLines, true);
   assert.equal(shot.autoFit, true);
-  assert.equal(shot.drawing.mergeLines, true);
   assert.equal(saved.savedCameras.find(camera => camera.id === shot.cameraId)?.camera.projection, "orthographic");
-  const svg = await download("Export Active Shot", `${shot.id}.svg`);
+  const svg = await download("Export Active Shot", `${shot.label}.svg`);
   assert.match(svg.toString("utf8"), /id="hidden-lines"/u);
-  assert.equal((await sharp(svg).metadata()).width, shot.width);
-  assert.ok(await countFill(await sharp(svg).png().toBuffer()) > 100, "download uses the same fill");
+  const raster = Buffer.from(pixelSized(svg.toString("utf8")));
+  assert.equal((await sharp(raster).metadata()).width, shot.width);
+  assert.ok(await countFill(await sharp(raster).png().toBuffer()) > 100, "download uses the same fill");
   assert.ok(!logs.some(line => /^(?:pageerror |error wgpu renderer fault:)/u.test(line)), "no uncaught page or renderer faults");
   assert.ok(logs.some(line => line.includes("asset ready kind=Glb") && logsBundledAsset(line)), "the bundled model finishes decoding");
   assert.ok(!logs.some(line => line.includes("asset refused:") && logsBundledAsset(line)), "the bundled model has no WGPU decode refusals");

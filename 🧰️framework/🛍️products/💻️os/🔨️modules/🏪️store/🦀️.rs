@@ -453,7 +453,7 @@ mod prepared_operation_wire {
     pub use semio_os_store_operation_wire::*;
     pub use semio_os_store_one_item_publication::lifted_prepared_operation_wire::*;
 }
-pub use prepared_operation_wire::{artifact_persisted_binary_operation, artifact_persisted_encoded_binary_operation, artifact_persisted_pack_value_operation, ArtifactPersistedOperation, encoded_operation_source, tagged_field_pack_value_source, tagged_key_pack_value_source, tagged_pack_source, whole_document_target, ArtifactCanonicalTreeSource, ArtifactOperationTargets, ArtifactOperationWire, ArtifactOperationText, ArtifactOperationTextNode, ArtifactOperationTextCursor, ArtifactPreparedOperationSource, ArtifactPreparedOperationCursor, ArtifactPreparedOperationProgress, ArtifactPreparedOperationError, ArtifactPreparedOperationOutput, ArtifactPreparedOperations, ArtifactPreparedOperationsOwner, operation_wire_preparation_factory, operation_wire_preparation_factory_birth_bytes, operation_wire_preparation_factory_source_birth_demand};
+pub use prepared_operation_wire::{artifact_persisted_binary_operation, artifact_persisted_pack_value_operation, ArtifactPersistedOperation, encoded_operation_source, tagged_field_pack_value_source, tagged_key_pack_value_source, tagged_pack_source, whole_document_target, ArtifactCanonicalTreeSource, ArtifactOperationTargets, ArtifactOperationWire, ArtifactOperationText, ArtifactOperationTextNode, ArtifactOperationTextCursor, ArtifactPreparedOperationSource, ArtifactPreparedOperationCursor, ArtifactPreparedOperationProgress, ArtifactPreparedOperationError, ArtifactPreparedOperationOutput, ArtifactPreparedOperations, ArtifactPreparedOperationsOwner, operation_wire_preparation_factory, operation_wire_preparation_factory_birth_bytes, operation_wire_preparation_factory_source_birth_demand};
 
 pub use semio_os_store_one_item as one_item;
 use one_item::{ARTIFACT_STORE_ONE_ITEM_ID_BYTES, ARTIFACT_STORE_ONE_ITEM_INVERTIBLE_WORK_ITEMS, ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES, ARTIFACT_STORE_ONE_ITEM_MAXIMUM_RETRIES, ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS, ArtifactStoreOneItemCheckpoint, ArtifactStoreOneItemFootprint, ArtifactStoreOneItemGrant, ArtifactStoreOneItemPreparationStep, mutation_inverse_rows_declaration_failures, validate_original_preparation_step};
@@ -548,7 +548,7 @@ pub use semio_os_store_engine_core::lifted_store::{ArtifactEnvelopeView, Command
 pub use semio_os_store_engine::AtomicStoreReceive;
 pub use semio_os_store_engine::lifted_store::{ArtifactDerivedOperationBirth, ArtifactStore, ConfigStore, DraftStore, HistoryFinalization, config_store_from_initialized_runtime_with_owners};
 pub use semio_os_store_engine::lifted_store::{ProjectionPackWitness, ProjectionReceiptAuthority, PreparedProjectionReceipt, ProjectionReceiptRegistry, ProjectionPackCapture, ProjectionPackJob};
-pub use semio_os_store_engine_checkpoint_graph::{merge_base, reconcile_alternative, retract_history_transitions_from_spr};
+pub use semio_os_store_engine_checkpoint_graph::{merge_base, reconcile_alternative, withdraw_history_from_spr};
 pub use semio_os_store_codec_factory::lifted_store::{ARTIFACT_CODEC_APPLY_CLOSE_MAXIMUM_STEPS, artifact_codec, bare_artifact_codec, bare_artifact_codec_with_owners, ArtifactCodecOwnerSource, BoundedArtifactCodecOwners, SharedSemanticArtifactCodecOwners, codec_document_owners, replay_envelopes_onto_pair, native_artifact_codec};
 pub(crate) use semio_os_store_codec_factory::lifted_store::{close_codec_reduction_store};
 pub(crate) use semio_os_store_engine::lifted_store::SupersedeScope;
@@ -556,8 +556,8 @@ pub(crate) use semio_os_store_engine_checkpoint_graph::{checkpoint_ancestors, ch
 pub use semio_os_store_config::lifted_store::{ConfigEnvelope, ConfigRecord, create_config_envelope};
 pub(crate) use semio_os_store_engine_core::lifted_store::{MIRROR_ORACLE_EVERY_HISTORY, MIRROR_ORACLE_HISTORY, MIRROR_ORACLE_STRIDE, ScratchOwner, assign_history_checkpoint_lanes, branched_alternatives, checkpoint_alternatives, fold_history, has_main_only_descendant, is_checkpoint_main_only};
 pub use semio_os_store_initialization_runtime::lifted_store::{ArtifactStoreInitializationDigest, ArtifactStoreInitializationEditAdmission, ArtifactStoreInitializationEditIndex, ArtifactStoreInitializationForward, ArtifactStoreInitializationOwnerCatalog, ArtifactStoreInitializationRuntime, artifact_initial_digest, artifact_initial_digest_of_pack, bound_edit_messages};
-pub use semio_os_store_engine_live::lifted_store::{AppliedMutation, StoreLive, StoreParts, StorePartsRef, StoreReplay, transition_retraction_closure};
-pub(crate) use semio_os_store_engine_live::lifted_store::{ArtifactStoreDocumentRootCommitAuthority, document_backbone_batches, edit_actor_from_meta};
+pub use semio_os_store_engine_live::lifted_store::{AppliedMutation, StoreLive, StoreParts, StorePartsRef, StoreReplay, document_backbone_batches, transition_retraction_closure};
+pub(crate) use semio_os_store_engine_live::lifted_store::{ArtifactStoreDocumentRootCommitAuthority, edit_actor_from_meta};
 pub use semio_os_store_schema_exports::{STORE_SCHEMA_EXPORTS, register_store_schema_exports};
 
 use semio_os_store_composition::composition_links;

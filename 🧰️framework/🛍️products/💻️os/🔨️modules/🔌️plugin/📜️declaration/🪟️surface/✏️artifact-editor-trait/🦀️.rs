@@ -405,6 +405,10 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn config_spec() -> ConfigSpec {
         ConfigSpec::default()
     }
+    /// 📏️ The most bytes one staged file import of `action` may reassemble; an app raises or lowers it per action.
+    fn import_maximum_bytes(_action: &str) -> usize {
+        semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES
+    }
     fn clipboard_media_type() -> Option<MediaType> {
         None
     }
@@ -423,6 +427,11 @@ pub trait ArtifactEditor: Default + Send + 'static {
     }
     fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         Ok((|| protocol::InteractionTopology::default())())
+    }
+    /// ✅️ What `selectAll` reaches in one domain when not every topology node is selectable; `selected` is that
+    /// domain's current selection. `None` keeps the framework rule: every node of the active granularity.
+    fn interaction_select_all(_snapshot: &Self::Snapshot, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
+        None
     }
     /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
     fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {
@@ -450,6 +459,9 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn pending_effects(_owner: &ArtifactInstanceOperationOwnerHandle, _doc: &crate::ArtifactPendingView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _view: Option<&ViewModel>) -> Vec<Effect> {
         Vec::new()
     }
+    /// 👥️ A fingerprint of what the peers' presence lays over the document, `0` when nothing: a poll owes work when it moves.
+    fn peer_overlay_fingerprint(_peers: &PresencePeersView<'_, Self::Presence>) -> u64 { 0 }
+
     /// 🪢️ The peer window configuration this render body reads.
     fn linked_render_window<'a>(_body_key: &str, _view_state: &'a ViewModel) -> Option<&'a str> { None }
 
@@ -610,6 +622,14 @@ pub trait ArtifactEditor: Default + Send + 'static {
 
     /// 📐 Enables the paged natural route when its decoder admission is implemented.
     const PAGED_NATURAL_SOURCE_MAXIMUM_BYTES: u32 = 0;
+
+    /// 📎️ The import actions that read a picked file through the paged natural source instead of their arguments.
+    const FILE_ACTIONS: &'static [semio_plugin_decl_app::FileActionSpec] = &[];
+
+    /// 🫴️ The reader of one picked file of a declared action: it takes the file in chunks and ends in the mutations the action makes of `snapshot`. The file itself reaches no event.
+    fn file_action_stream(_action: &str, _args: Option<&semio_framework_value::DslValue>, _snapshot: &Self::Snapshot) -> Result<Box<dyn semio_plugin_decl_app::NaturalFileStream<Vec<Self::Mutation>>>, MediaError> {
+        Err(MediaError::NotImplemented)
+    }
 
     /// 🧳 Receives the paid natural byte owner under the format's granted decoder turn.
     fn admit_paged_natural_file_decode_owner(

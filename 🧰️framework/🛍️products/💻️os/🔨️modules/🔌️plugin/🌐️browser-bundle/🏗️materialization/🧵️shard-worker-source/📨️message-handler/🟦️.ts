@@ -31,8 +31,12 @@ self.addEventListener("message", async (event) => {
   // moment it moves, so an ingress message, a cancel or a view-state change never waits behind a
   // guest the worker is pumping. Bumped BEFORE any dispatch, for every kind without exception.
   const msg = event.data ?? {};
-  const inputMark = noteHostInput(msg.actorId);
   const { kind } = msg;
+  if (kind === "wakeTurn") {
+    if (actors.get(msg.actorId)?.activationGeneration === msg.activationGeneration) noteHostInput(msg.actorId);
+    return;
+  }
+  const inputMark = noteHostInput(msg.actorId);
   if (kind === "attachHeartbeatSab") {
     heartbeatShardIndex = msg.shardIndex;
     heartbeatSabView = msg.sab ? new Int32Array(msg.sab) : null;
@@ -95,7 +99,7 @@ self.addEventListener("message", async (event) => {
     // in \`pending\` forever and the watchdog kills the shard over it (ticket
     // 26/09/02/PUZZLE-3D-END-TO-END wave B42). Every other kind genuinely needs the actor.
     if (!actor && kind === "cancelJob") {
-      reply(requestId, undefined);
+      reply(requestId, { status: "unavailable" });
       return;
     }
     if (!actor) throw new Error(\`shard worker: actor \${actorId} not activated\`);
@@ -188,8 +192,7 @@ self.addEventListener("message", async (event) => {
         break;
       }
       case "cancelJob":
-        await actor.api.cancelJob(msg.job);
-        reply(requestId, undefined);
+        reply(requestId, await actor.api.cancelJob(msg.job));
         break;
       case "takeSegmentedDownloadChunk": {
         if (!Number.isSafeInteger(msg.instanceId) || msg.instanceId < 0 || typeof msg.operationId !== "bigint" || msg.operationId <= 0n || msg.operationId > ((1n << 64n) - 1n)) throw new Error("segmented-download-authority-invalid");

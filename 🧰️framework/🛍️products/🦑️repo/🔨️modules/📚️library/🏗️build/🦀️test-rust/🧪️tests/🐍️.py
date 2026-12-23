@@ -189,9 +189,10 @@ def workspace_list(text, key):
 
 def declared(root, manifests):
     rows = {}
-    for entry in workspace_list(root, "exclude"):
-        d = entry.rstrip("/")
-        if "*" in d or d not in manifests:
+    declared_entries = [entry.rstrip("/") for entry in workspace_list(root, "exclude") if "*" not in entry]
+    folders = [d for entry in declared_entries for d in ([entry] if entry in manifests else sorted(path for path in manifests if path.startswith(entry + "/") and "/" not in path[len(entry) + 1:]))]
+    for d in folders:
+        if d not in manifests:
             continue
         members = [package_name(manifests.get(d + "/" + m.rstrip("/"), "")) for m in workspace_list(manifests[d], "members") if "*" not in m]
         for name in [package_name(manifests[d])] + members:

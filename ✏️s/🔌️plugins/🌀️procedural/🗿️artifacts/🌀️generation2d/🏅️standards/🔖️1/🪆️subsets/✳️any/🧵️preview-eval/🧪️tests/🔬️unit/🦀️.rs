@@ -477,7 +477,7 @@ fn evaluation_request_uses_actual_origin_and_native_reactor_identity(){
         let expected=serde_json::json!({"neuronId":row["neuronId"],"operatorId":row["operatorId"],"inputJson":if resume{""}else{text(&row["inputJson"])},"dependencyJson":if resume{""}else{text(&row["dependencyJson"])},"operatorVersion":format!("registry:{};geometry:1;policy:1",semio_os_flow::flow_extension_registry_generation()),"nodeHash":row["nodeHash"],"resume":resume,"roundUnits":4096,"windowId":row["windowId"],"windowKindId":row["windowKindId"],"extensionId":row["extensionId"]});
         assert_eq!(actual,expected);assert_eq!(actual.as_object().unwrap().len(),row["requiredKeys"].as_array().unwrap().len());
         for key in row["authorityFieldsAbsent"].as_array().unwrap(){assert!(actual.get(text(key)).is_none());}
-        assert_eq!(invocation.extension_id,row["extensionId"]);assert_eq!(invocation.capability,"evaluate");assert_eq!(invocation.response_action,"flowEvalResolve");
+        assert_eq!(invocation.extension_id,row["extensionId"]);assert_eq!(invocation.capability,"evaluate");assert_eq!(invocation.response_action.as_deref(),Some("flowEvalResolve"));
     }
 }
 

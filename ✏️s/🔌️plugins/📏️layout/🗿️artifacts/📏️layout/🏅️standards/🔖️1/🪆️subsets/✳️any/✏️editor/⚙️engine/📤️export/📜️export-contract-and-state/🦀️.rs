@@ -3,7 +3,7 @@
 use super::*;
 
 //#region 🔖️Contract
-pub const LAYOUT_EXPORT_TOOL_IDS: &[&str] = &["exportPng", "exportSvg", "exportPdf", "exportPackage", "exportStep", "exportIdml"];
+pub const LAYOUT_EXPORT_TOOL_IDS: &[&str] = &["exportPng", "exportSvg", "exportPdf", "exportPackage", "exportStep", "exportIdml", "exportDxf", "exportDwg"];
 
 pub const LAYOUT_EXPORT_PAYLOAD_SCHEMA: &str = "layout.layout.tool-command.v1";
 
@@ -88,6 +88,8 @@ pub enum LayoutExportKind {
     Package,
     Step,
     Idml,
+    Dxf,
+    Dwg,
 }
 
 impl LayoutExportKind {
@@ -99,6 +101,8 @@ impl LayoutExportKind {
             Self::Package => "exportPackage",
             Self::Step => "exportStep",
             Self::Idml => "exportIdml",
+            Self::Dxf => "exportDxf",
+            Self::Dwg => "exportDwg",
         }
     }
 
@@ -110,6 +114,8 @@ impl LayoutExportKind {
             Self::Package => "application/zip",
             Self::Step => "model/step",
             Self::Idml => "application/vnd.adobe.indesign-idml-package",
+            Self::Dxf => "image/vnd.dxf",
+            Self::Dwg => "image/vnd.dwg",
         }
     }
 
@@ -121,11 +127,13 @@ impl LayoutExportKind {
             Self::Package => "layout-package.zip",
             Self::Step => "step",
             Self::Idml => "idml",
+            Self::Dxf => "dxf",
+            Self::Dwg => "dwg",
         }
     }
 
     pub fn binary(self) -> bool {
-        !matches!(self, Self::Svg | Self::Step)
+        !matches!(self, Self::Svg | Self::Step | Self::Dxf)
     }
 }
 
@@ -230,6 +238,11 @@ pub(super) enum PdfSection {
     UnicodeEnd,
     UnicodeLength,
     EncodingCmap,
+    FormBegin,
+    FormXObjects,
+    FormStates,
+    FormContent,
+    FormLength,
     XrefBegin,
     XrefEntries,
     Trailer,
@@ -279,11 +292,12 @@ pub(super) struct PdfRaster {
 #[derive(Debug, semio_framework_value::RetireOwned)]
 pub(super) enum PdfItem {
     DrawingPath { index: usize },
+    Card { card: usize },
     DrawingOutline { label: usize, glyph: usize, paint: semio_s_artifact_layout_layout_engine::scene::drawing_planning::DrawingPaint, affine: [f64; 6] },
     Outline { source: usize, glyph: usize, color: [f32; 4], italic: bool, rotation: f32, center: [f32; 2] },
     Stroke { points: Vec<(f32, f32)>, closed: bool, color: [f32; 4], width: f32, fill: Option<[f32; 4]> },
     Rect { x: f64, y: f64, width: f64, height: f64, rotation: f64, fill: Option<[f32; 4]>, stroke: Option<[f32; 4]> },
-    Image { x: f64, y: f64, width: f64, height: f64, rotation: f64, affine: Option<[f64; 6]>, link: Option<usize>, placeholder: bool, mark: String, proxy: Option<String>, raster: Option<PdfRaster> },
+    Image { x: f64, y: f64, width: f64, height: f64, rotation: f64, affine: Option<[f64; 6]>, link: Option<usize>, placeholder: bool, mark: String, proxy: Option<String>, raster: Option<PdfRaster>, card: Option<usize> },
 }
 
 /// 📕️ One exported page: its media box and how many `pdf_items` it owns (items are contiguous in

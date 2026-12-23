@@ -46,6 +46,9 @@ mod request;
 mod svg;
 #[path = LAYERS_SOURCE]
 mod source_layers;
+#[cfg(test)]
+#[path = IDENTITY_SOURCE]
+mod identity;
 mod scene {
     use crate::request::{IconRenderFormat, IconRenderRequestFields};
 
@@ -121,12 +124,13 @@ pub mod world {
 }
 '''.replace('REQUEST_SOURCE', source('🎞️Scenes/🎯️targets/🧊️wgpu/🖼️icon-render/📐️request/🦀️.rs'))
    .replace('SVG_SOURCE', source('IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/🦀️.rs'))
+   .replace('IDENTITY_SOURCE', json.dumps(str(TICKET / 'native-drawing-identity.rs'), ensure_ascii=False))
    .replace('LAYERS_SOURCE', source('♾️infinite/🌍️world/🗃️model/🏷️source-layers/🦀️.rs')))
 links = [f'-Ldependency={path}' for path in CACHE.glob('*/*/out')]
 vendors = extern('serde','serde',True) + extern('serde_json','serde_json',True)
 linework = OUT / 'libsemio_renderer_projected_linework.rlib'
 linework_source = json.loads(source('IconRenderHost/📐️projection/🦀️.rs'))
-args = [RUSTC, '--edition=2021', '-O', '-g', *links, *vendors]
+args = [RUSTC, '--edition=2021', '-O', *links, *vendors]
 run([*args, '--crate-name=semio_renderer_projected_linework', '--crate-type=rlib', linework_source, '-o', linework])
 deps = sum([extern(alias, package, True) for alias, package in [
     ('ui_scene','semio-ui-scene'), ('semio_ui_scene_mesh','semio-ui-scene-mesh'),

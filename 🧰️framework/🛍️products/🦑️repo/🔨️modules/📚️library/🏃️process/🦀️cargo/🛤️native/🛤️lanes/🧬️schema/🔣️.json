@@ -83,6 +83,7 @@
           "tickets": "q",
           "events": "x",
           "lanes": "l",
+          "pins": "i",
           "stamps": "m",
           "headroom": "h",
           "admissions": "a",

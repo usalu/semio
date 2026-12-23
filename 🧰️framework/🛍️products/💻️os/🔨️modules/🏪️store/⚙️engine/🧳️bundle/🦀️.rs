@@ -241,9 +241,11 @@ where
                 }
                 let refused = |error: ValueError| VcsError::ValidationFailed(error.into_message());
                 let demand = publication.source.as_ref().expect("validated batched publication item source").next_begin_demand(publication.lane).map_err(refused)?;
+                if let Err(error)=demand.admit(turn_ceiling) { publication.fault=Some(error); publication.begin_close(); return Ok(ArtifactStoreOneItemAdvance::PreparationRefused); }
                 if demand.admit(item_grant.retained_grant()).is_err() { return Ok(blocked_here()); }
                 let original_issuer_copy=size_of::<Arc<dyn ArtifactOwnedValueRetirementFactory<Mutation>>>()+size_of::<Arc<dyn SnapshotRetirementFactory<P>>>()+size_of::<Arc<ArtifactStoreOneItemLiveAuthority>>()+size_of::<SnapshotRead<P>>() + size_of::<Arc<P>>();
                 let copy=publication.source.as_ref().expect("validated original preparation copy source").next_begin_copy_byte_demand(publication.lane).map_err(refused)?.checked_add(original_issuer_copy).ok_or_else(||VcsError::ValidationFailed("batched preparation original header extent overflow".into()))?;
+                if turn_ceiling.maximum_copy_bytes<copy{publication.fault=Some(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"batched preparation birth copy exceeds the original turn ceiling"));publication.begin_close();return Ok(ArtifactStoreOneItemAdvance::PreparationRefused);}
                 if item_grant.maximum_copy_bytes<copy{{return Ok(blocked_here())};}
                 let mutation_retirement=store.owners.mutation_retirement_factory.as_ref().ok_or_else(||VcsError::ValidationFailed("batched preparation lost its installed mutation issuer".into()))?;
                 let snapshot_retirement=store.owners.snapshot_retirement_factory.as_ref().ok_or_else(||VcsError::ValidationFailed("batched preparation lost its installed snapshot issuer".into()))?;
@@ -335,13 +337,14 @@ where
             let stage = publication.stage.as_mut().ok_or_else(|| VcsError::ValidationFailed("batched commit preflight lost its staged edit".into()))?;
             let authority = publication.authority.as_ref().ok_or_else(|| VcsError::ValidationFailed("batched commit preflight lost its live authority".into()))?;
             let refusal=|error:ValueError|VcsError::ValidationFailed(error.into_message());
+            let digest_refusal=|error:ValueError|if error.message==protocol::io::text::canonical::CANONICAL_EDIT_TOO_LARGE{let capacity=protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES as usize;VcsError::EditTooLarge{bytes:capacity+1,capacity}}else{refusal(error)};
             if let Some(owner)=stage.digest_owner.as_mut(){
                 if owner.ready(){let Some((edit,digest,ownership))=owner.take_edit(grant.retained_grant()).map_err(refusal)?else{return Ok(blocked_here());};stage.edit=Some(edit);stage.digest=digest;return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),ownership));}
                 if owner.terminal_is_empty(){let released=size_of_val(owner.as_ref());if grant.maximum_release_bytes<released||grant.maximum_depth==0{return Ok(blocked_here());}stage.digest_owner=None;stage.digest_complete=true;return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,released_bytes:released,..Default::default()}));}
                 let(wide,narrow)=(owner.digest_window(grant.retained_grant()),owner.digest_window(RetainedCloneGrant::default()));
                 let(wide_work,narrow_work)=(owner.next_digest_work_demand(wide).map_err(refusal)?,owner.next_digest_work_demand(narrow).map_err(refusal)?);
-                let mut step=receiving.with_effect(grant.retained_grant(),wide_work,|_,effect|owner.advance_digest(wide,effect)).and_then(Option::transpose).map_err(refusal)?;
-                if step.is_none()&&wide_work>narrow_work{step=receiving.with_effect(grant.retained_grant(),narrow_work,|_,effect|owner.advance_digest(narrow,effect)).and_then(Option::transpose).map_err(refusal)?;}
+                let mut step=receiving.with_effect(grant.retained_grant(),wide_work,|_,effect|owner.advance_digest(wide,effect)).and_then(Option::transpose).map_err(digest_refusal)?;
+                if step.is_none()&&wide_work>narrow_work{step=receiving.with_effect(grant.retained_grant(),narrow_work,|_,effect|owner.advance_digest(narrow,effect)).and_then(Option::transpose).map_err(digest_refusal)?;}
                 let Some(step)=step else{return Ok(blocked_here())};let ownership=semio_framework_value::retained_clone::admit_retained_clone_progress(grant.retained_grant(),step.progress(),"original batch digest normal step").map_err(refusal)?;return Ok(if ownership==Default::default(){ArtifactStoreOneItemAdvance::Blocked}else{ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),ownership)});
             }
 
@@ -1128,7 +1131,7 @@ fn batch_diagnostics_enabled()->bool{static ENABLED:std::sync::OnceLock<bool>=st
 /// 🩺️ Records the original blocked branch for the bounded native diagnostic.
 #[track_caller]
 fn blocked_here() -> ArtifactStoreOneItemAdvance {
-    if batch_diagnostics_enabled(){BATCH_BLOCK_SITE.with(|site|site.set(Some(std::panic::Location::caller().line())));}
+    if batch_diagnostics_enabled(){let line=std::panic::Location::caller().line();BATCH_BLOCK_SITE.with(|site|site.set(Some(line)));}
     ArtifactStoreOneItemAdvance::Blocked
 }
 

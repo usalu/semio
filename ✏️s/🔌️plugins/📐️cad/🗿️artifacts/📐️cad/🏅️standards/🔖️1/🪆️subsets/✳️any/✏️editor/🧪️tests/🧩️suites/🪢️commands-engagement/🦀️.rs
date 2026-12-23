@@ -4,6 +4,7 @@ include!("../../🧷️prelude/🦀️.rs");
 mod context {
     pub use semio_s_artifact_cad_cad_editor_fixture_dispatch::*;
     pub use semio_s_artifact_cad_cad_editor_fixture_actions::*;
+    pub use semio_s_artifact_cad_cad_editor_fixture_history::settle_history_verb;
     pub use semio_s_artifact_cad_cad_editor_fixture_media::{admit_document_archive_load, settle_document_archive_load};
 }
 
@@ -11,3 +12,5 @@ mod context {
 mod engagement_and_import;
 #[path = "../../🔬️unit/🎚️engagement-commit-and-render-probes/🦀️.rs"]
 mod engagement_commit_and_render_probes;
+#[path = "../../🔬️unit/🧱️hosted-openings/🦀️.rs"]
+mod hosted_openings;

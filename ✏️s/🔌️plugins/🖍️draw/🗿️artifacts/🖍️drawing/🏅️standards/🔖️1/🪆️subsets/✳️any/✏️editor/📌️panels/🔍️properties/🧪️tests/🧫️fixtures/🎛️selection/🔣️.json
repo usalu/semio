@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "empty-selection",
+      "expectedCommands": ["unlockAll", "showAll"],
       "selection": [],
       "expectedFields": []
     },
@@ -20,15 +21,20 @@
         "fillRule",
         "fillColor",
         "strokeWidth",
-        "transformX",
-        "transformY",
-        "transformScaleX",
-        "transformScaleY",
-        "transformRotation",
-        "transformShear",
+        "setX",
+        "setY",
+        "setWidth",
+        "setHeight",
+        "setRotation",
+        "setSkew",
         "strokeCap",
         "strokeJoin",
-        "strokeDash"
+        "strokeDash",
+        "strokeMiterLimit",
+        "strokeDashOffset",
+        "strokeAlign",
+        "strokeStartArrow",
+        "strokeEndArrow"
       ]
     },
     {
@@ -39,11 +45,12 @@
       "expectedFields": [
         "name",
         "opacity",
-        "transformX"
+        "setX"
       ]
     },
     {
       "name": "stale-selection",
+      "expectedCommands": ["unlockAll", "showAll"],
       "selection": [
         "missing"
       ],

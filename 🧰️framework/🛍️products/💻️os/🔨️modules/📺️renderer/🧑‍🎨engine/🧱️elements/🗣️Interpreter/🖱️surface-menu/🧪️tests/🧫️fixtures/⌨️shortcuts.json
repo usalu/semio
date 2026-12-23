@@ -1,0 +1,95 @@
+{
+  "bindings": [
+    {
+      "keys": "mod+g",
+      "action": {
+        "action": "editSelection",
+        "args": {
+          "operation": "group"
+        }
+      }
+    },
+    {
+      "keys": "mod+d",
+      "action": {
+        "action": "editSelection",
+        "args": {
+          "operation": "duplicate"
+        }
+      }
+    },
+    {
+      "keys": "mod+shift+v",
+      "action": {
+        "action": "paste",
+        "args": {
+          "anchor": "original",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "keys": "mod+v",
+      "action": {
+        "action": "paste"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "action": "editSelection",
+      "args": {
+        "operation": "group",
+        "ids": [
+          "a"
+        ]
+      },
+      "keys": "mod+g"
+    },
+    {
+      "action": "editSelection",
+      "args": {
+        "operation": "duplicate"
+      },
+      "keys": "mod+d"
+    },
+    {
+      "action": "editSelection",
+      "args": {
+        "operation": "alignLeft",
+        "ids": [
+          "a"
+        ]
+      },
+      "keys": null
+    },
+    {
+      "action": "paste",
+      "args": {
+        "anchor": "original",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "keys": "mod+shift+v"
+    },
+    {
+      "action": "paste",
+      "args": {
+        "anchor": "original",
+        "position": [
+          1,
+          0,
+          0
+        ]
+      },
+      "keys": null
+    }
+  ]
+}

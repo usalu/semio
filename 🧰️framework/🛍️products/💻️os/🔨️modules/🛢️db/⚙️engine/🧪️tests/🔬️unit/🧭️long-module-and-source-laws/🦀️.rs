@@ -40,6 +40,7 @@ mod long {
                             inverse: protocol::InverseMutation { schema: protocol::SchemaId("storm.v1".to_string()), payload: protocol::CausalPayload::default() },
                             timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
                             transaction: None, verb: None, line: None,
+                            references: None,
                         });
                         previous = Some(mutation_id);
                     }

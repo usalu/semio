@@ -38,6 +38,8 @@ KINDS = [
     "change-solver",
     "restrict-cell",
     "unrestrict-cell",
+    "set-cell-pins",
+    "replace-content",
 ]
 
 DIRECTORIES = {
@@ -61,6 +63,8 @@ DIRECTORIES = {
     "change-solver": "🎛️change-solver",
     "restrict-cell": "🎚️restrict-cell",
     "unrestrict-cell": "🕊️unrestrict-cell",
+    "set-cell-pins": "🧳️set-cell-pins",
+    "replace-content": "🔁️replace-content",
 }
 
 VARIANTS = {
@@ -84,11 +88,42 @@ VARIANTS = {
     "ChangeSolver": "change-solver",
     "RestrictCell": "restrict-cell",
     "UnrestrictCell": "unrestrict-cell",
+    "SetCellPins": "set-cell-pins",
+    "ReplaceContent": "replace-content",
 }
 
 
 def cell_key(cell):
     return "{}:{}:{}".format(cell["x"], cell["y"], cell["z"])
+
+
+def unpack_words(text):
+    """🗜️ The 16-bit words of unpadded base64, low bits first."""
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    bits = sum(alphabet.index(symbol) << (6 * index) for index, symbol in enumerate(text))
+    return [(bits >> (16 * index)) & 0xFFFF for index in range(len(text) * 6 // 16)]
+
+
+def pack_words(words):
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    bits = sum(word << (16 * index) for index, word in enumerate(words))
+    return "".join(alphabet[(bits >> (6 * index)) & 63] for index in range((len(words) * 16 + 5) // 6))
+
+
+def packed_cells(payload, base):
+    """🧳️ The coordinates and word of every cell a packed row changes."""
+    for offset, word in enumerate(unpack_words(payload["pins"])):
+        at = payload["first"] + offset
+        if word != 0xFFFF:
+            yield offset, {"x": at % base["width"], "y": at // base["width"] % base["height"], "z": at // (base["width"] * base["height"])}, word
+
+
+LISTS = ("tiles", "rules", "pinned", "masked", "restricted")
+
+
+def row_key(collection, row):
+    """🔑️ The identity of one row of a collection."""
+    return row["id"] if collection in ("tiles", "rules") else cell_key(row)
 
 
 def ordered_index(items, key, item_key):
@@ -221,6 +256,32 @@ def legacy_diff_for(kind, payload, base):
             diff["restricted"] = rows(added=[restricted])
     elif kind == "unrestrict-cell":
         diff["restricted"] = rows(removed=[cell_key(payload)])
+    elif kind == "replace-content":
+        content = payload["content"]
+        for name, value in content.items():
+            if name in LISTS:
+                removed = [row_key(name, row) for row in base[name]]
+                diff[name] = rows(removed=removed, added=content[name])
+            elif name.startswith("cellSizes"):
+                diff[name] = axis_patch(base[name], value)
+            elif value != base[name]:
+                diff[name] = value
+    elif kind == "set-cell-pins":
+        held = {cell_key(cell): cell for cell in base["pinned"]}
+        removed, patched, added = [], [], []
+        for _, cell, word in packed_cells(payload, base):
+            key = cell_key(cell)
+            if word == 0xFFFE:
+                removed += [key] if key in held else []
+                continue
+            tile = base["tiles"][word]["id"]
+            if any(cell_key(row) == key and tile not in row["tileIds"] for row in base["restricted"]):
+                raise AssertionError("a pin outside its restriction is refused")
+            if key not in held:
+                added.append(dict(cell, tileId=tile))
+            elif held[key]["tileId"] != tile:
+                patched.append(patch("pinned", key, tileId=tile))
+        diff["pinned"] = rows(removed=removed, patched=patched, added=sorted(added, key=cell_key))
     elif kind == "change-rule":
         index, rule = find(base["rules"], lambda item: item["id"] == payload["id"])
         changed = {name: payload[name] for name in ("tileAId", "tileBId", "direction", "allowed") if payload[name] != rule[name]}
@@ -351,8 +412,8 @@ def inverse(base, kind, payload):
         _, tile = find(base["tiles"], lambda item: item["id"] == payload["id"])
         steps = [{"CreateTile": {"tile": tile}}]
         steps += [{"CreateRule": {"rule": rule}} for rule in base["rules"] if payload["id"] in (rule["tileAId"], rule["tileBId"])]
-        steps += [{"PinCell": {"pinned": cell}} for cell in base["pinned"] if cell["tileId"] == payload["id"]]
-        return steps + [{"RestrictCell": {"restricted": cell}} for cell in base["restricted"] if payload["id"] in cell["tileIds"]]
+        steps += [{"RestrictCell": {"restricted": cell}} for cell in base["restricted"] if payload["id"] in cell["tileIds"]]
+        return steps + [{"PinCell": {"pinned": cell}} for cell in base["pinned"] if cell["tileId"] == payload["id"]]
     if kind in ("change-tile-weight", "change-tile-media"):
         _, tile = find(base["tiles"], lambda item: item["id"] == payload["tileId"])
         return [{"ChangeTileWeight": {"tileId": tile["id"], "weight": tile["weight"]}}] if kind == "change-tile-weight" else [{"ChangeTileMedia": {"tileId": tile["id"], "media": tile["media"]}}]
@@ -386,6 +447,21 @@ def inverse(base, kind, payload):
         return [{"RestrictCell": {"restricted": previous[0]}}] if previous else [{"UnrestrictCell": {axis: payload["restricted"][axis] for axis in ("x", "y", "z")}}]
     if kind == "unrestrict-cell":
         return [{"RestrictCell": {"restricted": cell}} for cell in base["restricted"] if cell_key(cell) == cell_key(payload)]
+    if kind == "replace-content":
+        before = {name: value for name, value in base.items() if name != "schema"}
+        return [] if before == payload["content"] else [{"ReplaceContent": {"content": before}}]
+    if kind == "set-cell-pins":
+        held = {cell_key(cell): cell["tileId"] for cell in base["pinned"]}
+        tiles = [tile["id"] for tile in base["tiles"]]
+        prior = [0xFFFF] * len(unpack_words(payload["pins"]))
+        steps = []
+        for offset, cell, word in packed_cells(payload, base):
+            key = cell_key(cell)
+            if held.get(key) != (None if word == 0xFFFE else tiles[word]):
+                prior[offset] = 0xFFFE if key not in held else tiles.index(held[key])
+        if any(word != 0xFFFF for word in prior):
+            steps.append({"SetCellPins": {"layout": payload["layout"], "first": payload["first"], "pins": pack_words(prior)}})
+        return steps
     raise AssertionError("unknown kind " + kind)
 
 

@@ -18,6 +18,7 @@ impl BitReader {
         self.bits += 8;
     }
 
+    #[inline(always)]
     pub(super) fn ensure(&mut self, want: u32, pending: &mut Option<u8>, input_complete: bool) -> Result<bool, DeflateError> {
         while self.bits < want {
             if let Some(byte) = pending.take() {
@@ -29,6 +30,7 @@ impl BitReader {
         Ok(true)
     }
 
+    #[inline(always)]
     pub(super) fn ensure_huffman(&mut self, pending: &mut Option<u8>, input_complete: bool) -> Result<bool, DeflateError> {
         match self.ensure(15, pending, input_complete) {
             Ok(ready) => Ok(ready),
@@ -108,13 +110,17 @@ impl BitWriter {
 //#region 🔖️Huffman
 /// 🌲️ A canonical Huffman decode table built the same way `puff.c` (Mark Adler's public-domain
 /// reference `inflate`) does: `counts[len]` plus `symbols` sorted by `(len, code)`, decoded
-/// bit-by-bit by tracking the running `(code, first, index)` triple per length — no bit-reversed
-/// lookup table needed.
+/// bit-by-bit by tracking the running `(code, first, index)` triple per length. Codes of up to
+/// [`FAST_BITS`] bits resolve at once through `fast`, indexed by the next bits of the stream and
+/// holding `length << 9 | symbol`.
 pub(super) struct Huffman {
     pub(super) counts: [u16; 16],
     symbols: [u16; 288],
+    fast: [u16; 1 << FAST_BITS],
     pub(super) complete: bool,
 }
+
+const FAST_BITS: usize = 9;
 
 impl Huffman {
     pub(super) fn build(lengths: &[u8]) -> Result<Self, DeflateError> {
@@ -147,14 +153,36 @@ impl Huffman {
                 offsets[len as usize] += 1;
             }
         }
-        Ok(Self { counts, symbols, complete: available == 0 })
+        let mut fast = [0u16; 1 << FAST_BITS];
+        let mut code = 0u32;
+        let mut index = 0usize;
+        for length in 1..=FAST_BITS {
+            for _ in 0..counts[length] {
+                let mut at = (code.reverse_bits() >> (32 - length)) as usize;
+                while at < fast.len() {
+                    fast[at] = (length as u16) << 9 | symbols[index];
+                    at += 1 << length;
+                }
+                code += 1;
+                index += 1;
+            }
+            code <<= 1;
+        }
+        Ok(Self { counts, symbols, fast, complete: available == 0 })
     }
 
     pub(super) fn valid_alphabet(&self, allow_empty: bool) -> bool {
         self.complete || (self.counts[1] == 1 && self.counts[2..].iter().all(|&n| n == 0)) || (allow_empty && self.counts.iter().all(|&n| n == 0))
     }
 
+    #[inline(always)]
     pub(super) fn decode(&self, reader: &mut BitReader) -> Result<u16, DeflateError> {
+        let entry = self.fast[reader.buffer as usize & ((1 << FAST_BITS) - 1)];
+        let length = u32::from(entry >> 9);
+        if length != 0 && length <= reader.bits {
+            reader.drop_bits(length);
+            return Ok(entry & 511);
+        }
         let mut code: i32 = 0;
         let mut first: i32 = 0;
         let mut index: i32 = 0;

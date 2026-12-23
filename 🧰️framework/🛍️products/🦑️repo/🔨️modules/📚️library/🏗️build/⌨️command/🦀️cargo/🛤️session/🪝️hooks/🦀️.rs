@@ -387,10 +387,13 @@ fn attempt(context: &Context<'_>, store: &Path, owned: Option<&super::OwnedRound
     std::env::set_var("CARGO_TARGET_DIR", &placed.target);
     std::env::set_var("CARGO_BUILD_BUILD_DIR", &placed.build);
     for name in ["TMPDIR", "TMP", "TEMP"] { std::env::set_var(name, &placed.temporaries); }
-    let (id, shared) = (held.id().to_owned(), shared_build(store, context.configuration));
+    let (id, shared, root) = (held.id().to_owned(), shared_build(store, context.configuration), held.root.clone());
     let mut report = |line: &str| eprintln!("{line}");
     match lanes::retention::with_lane_retention(&placed.target, &placed.build, &id, &shared, &mut report, || held.release(false), body) {
-        Ok(run) => run,
+        Ok(run) => {
+            if run.code == 0 { lanes::release_superseded_pins(&root, &id); }
+            run
+        }
         Err(lanes::retention::Failure::Body(())) => Run { code: 2, full: false },
         Err(lanes::retention::Failure::Retention(error) | lanes::retention::Failure::Both((), error)) => {
             eprintln!("{}", message("retentionFailed", &[("lane", id), ("reason", error.to_string())]));

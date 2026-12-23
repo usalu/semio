@@ -5,6 +5,7 @@ import multiPackIndex from "./🧫️fixtures/📚️multi-pack-index.json" with
 import observedIndex from "./🧫️fixtures/🩺️observe-index.json" with {type:"json"};
 import presence from "./🧫️fixtures/🩺️presence.json" with {type:"json"};
 import stageRetry from "./🧫️fixtures/⏱️stage-retry.json" with {type:"json"};
+import committedPaths from "./🧫️fixtures/📚️committed-paths.json" with {type:"json"};
 import {createHash} from "node:crypto";
 import {chmodSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -14,7 +15,8 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {formatHlcV1} from "../../📒️journal/🟦️.ts";
 import {refusePathV1} from "../../🚧️boundary/🟦️.ts";
-import {applyIndexV1,gitStageRetryDelayV1,observeTreeV1,assembleViewV1,parseGitViewV1,crlfScriptsV1,diffTreeV1,emptyTreeV1,foldRegistersV1,forgetGitV1,gitCandidatesV1,gitGuardsV1,gitPinsHashV1,gitPresentV1,gitStateV1,gitViewDeltaV1,gitViewV1,GIT_PINS_V1,GIT_VIEW_PINS_V1,spellingV1,volumeV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,linearizeRefV1,mergeTreesV1,missingObjectsV1,normaliseGitConfigV1,sweepGitGarbageV1,publishIndexV1,readTreeV1,rebaseRequestedV1,requestRebaseV1,resolveGitV1,stageHealthV1,unmergedV1,updateIndexV1,verifyIndexV1,writeTreeV1,type IndexHostV1} from "../🟦️.ts";
+import {ANCESTRY_POLICY_V1} from "../../🎣️tiers/🟦️.ts";
+import {committedPathsV1,applyIndexV1,gitStageRetryDelayV1,observeTreeV1,assembleViewV1,parseGitViewV1,crlfScriptsV1,diffTreeV1,emptyTreeV1,foldRegistersV1,forgetGitV1,gitCandidatesV1,gitGuardsV1,gitPinsHashV1,gitPresentV1,gitStateV1,gitViewDeltaV1,gitViewV1,GIT_PINS_V1,GIT_VIEW_PINS_V1,spellingV1,volumeV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,linearizeRefV1,mergeTreesV1,missingObjectsV1,normaliseGitConfigV1,sweepGitGarbageV1,publishIndexV1,readTreeV1,rebaseRequestedV1,requestRebaseV1,resolveGitV1,stageHealthV1,unmergedV1,updateIndexV1,verifyIndexV1,writeTreeV1,type IndexHostV1} from "../🟦️.ts";
 
 type Tree={path:string;mode:string;file:string};
 type Fold=(typeof fixture.folds)[number];
@@ -1390,3 +1392,23 @@ for(const row of observedIndex)gitTest("git state observes a "+row.layout+" inde
  expect(state.observation).toBeUndefined();
  expect((await gitStateV1(root)).indexTree).toBe(state.indexTree);
 });
+
+gitTest("the committed paths fixture agrees with git itself and the Rust twin",async()=>{
+ for(const row of committedPaths.cases){
+  const root=repository("committed-paths"),commits:string[]=[];
+  for(const files of committedPaths.commits){
+   for(const [path,text] of Object.entries(files)){mkdirSync(join(root,path,".."),{recursive:true});writeFileSync(join(root,path),text as string);}
+   cli(root,["add","-A"]);cli(root,["commit","-q","-m","step"]);commits.push(cli(root,["rev-parse","HEAD"]).trim());
+  }
+  const oracle=cli(root,["-c","core.quotepath=false","log","--format=","--name-only","--no-renames","HEAD"]).split("\n");
+  if(row.lost!==null){const id=cli(root,["rev-parse",`${commits[row.lost.commit]}:${row.lost.directory}`]).trim();rmSync(join(root,".git","objects",id.slice(0,2),id.slice(2)),{force:true});}
+  const answer=await committedPathsV1(root,row.ask,{timeoutMilliseconds:30_000,policy:{...ANCESTRY_POLICY_V1,refs:["HEAD"]}});
+  if(row.touched==="error")expect(answer,row.name).toBe("error");
+  else{
+   const touched=answer as Exclude<typeof answer,string>;
+   expect([...touched.paths].sort(),row.name).toEqual([...row.touched].sort());
+   expect(touched.complete,row.name).toBe(row.complete);
+   if(row.complete)expect(row.ask.filter(path=>oracle.includes(path)).sort(),`git itself: ${row.name}`).toEqual([...row.touched].sort());
+  }
+ }
+},60_000);

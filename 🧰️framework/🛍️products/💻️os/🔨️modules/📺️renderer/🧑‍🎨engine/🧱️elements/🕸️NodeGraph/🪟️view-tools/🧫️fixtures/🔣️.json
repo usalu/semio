@@ -1,0 +1,16 @@
+{
+  "shift": { "from": { "x": 0, "y": 0, "zoom": 2 }, "to": { "x": 80, "y": -40, "zoom": 2, "durationMs": 200 } },
+  "samples": [
+    { "elapsedMs": 0, "camera": { "x": 0, "y": 0, "zoom": 2 }, "done": false },
+    { "elapsedMs": 100, "camera": { "x": 70, "y": -35, "zoom": 2 }, "done": false },
+    { "elapsedMs": 200, "camera": { "x": 80, "y": -40, "zoom": 2 }, "done": true },
+    { "elapsedMs": 900, "camera": { "x": 80, "y": -40, "zoom": 2 }, "done": true }
+  ],
+  "obscuring": {
+    "container": [100, 50, 800, 600],
+    "selection": { "x": 500, "y": 300, "width": 120, "height": 60 },
+    "panel": [650, 340, 300, 200],
+    "minimap": { "x": 600, "y": 450, "width": 160, "height": 120 },
+    "rects": [[550, 290, 850, 490], [600, 450, 760, 570]]
+  }
+}

@@ -2,6 +2,7 @@ import{mkdirSync,readdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSy
 import{createHash,randomBytes}from"node:crypto";
 import{dirname,join,posix}from"node:path";
 import{execFile}from"node:child_process";
+import{setTimeout as delay}from"node:timers/promises";
 
 import{resolveLanguageV1}from"../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import{CATALOG_LANGUAGES_V1}from"../../../📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
@@ -165,6 +166,21 @@ export function snapshotLockConcurrencyV1(requested:number|undefined,environment
   if(claimed===undefined||grant===undefined||grant.id!==claimed||grant.reservedMegabytes<=0)return schema.definitions.Concurrency.minimum;
   return Math.max(schema.definitions.Concurrency.minimum,Math.min(requested??policy.concurrency,policy.concurrency,grant.jobs,grant.cpu));
  }catch{return schema.definitions.Concurrency.minimum;}
+}
+
+/** ⏳️ Holds a capture back until every member the live workspace manifest names is on this machine: a shared tree delivers the member list and a member's folder apart. It names the missing ones while it waits and refuses with their names when the wait ends.
+ * @see ./🧪️tests/member-wait.test.ts */
+export async function awaitWorkspaceMembersV1(input:Readonly<{workspace:string;signal:AbortSignal;report:(line:string)=>void;language?:CargoLockLanguageV1;now?:()=>number;pause?:(milliseconds:number)=>Promise<unknown>}>):Promise<void>{
+ const{workspace,signal,report,now=Date.now,pause=milliseconds=>delay(milliseconds,undefined,{signal})}=input,language=input.language??resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,started=now(),limit=String(policy.memberWaitMilliseconds/1000);
+ for(;;){
+  signal.throwIfAborted();
+  const detail=(tolerantMembersV1(workspace)?.faults??[]).filter(row=>row.reason==="missing").map(row=>row.directory).join(", ");
+  if(detail==="")return;
+  if(now()-started>=policy.memberWaitMilliseconds)throw Error(say("absentMembers",language,{limit,detail}));
+  report(say("awaitingMembers",language,{seconds:String(Math.round((now()-started)/1000)),limit,detail}));
+  noteScriptProcessProgressV1();
+  await pause(policy.memberPollMilliseconds);
+ }
 }
 
 /** 🔒️ Settles the lockfiles of a staged copy before it is sealed so the snapshot is self-consistent: a lockfile that lags its manifests is refreshed offline inside the copy and its relative path is returned; one that cannot be settled stays as captured and is reported, or, when `strict`, refuses the capture before any expensive grant is waited for. The live tree is never written.

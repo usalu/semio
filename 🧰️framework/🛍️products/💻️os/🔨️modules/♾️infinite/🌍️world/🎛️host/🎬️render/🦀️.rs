@@ -2,6 +2,32 @@
 
 use super::*;
 
+/// 📏️ Fits near and far of an export camera to what it draws, so that depth resolves thin layers.
+#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+fn fit_export_depth(camera: &mut ui_scene::math::Camera3d, scene: &WorldSceneState) {
+    let [eye, target] = [camera.position, camera.target].map(|point| [point.x, point.y, point.z]);
+    let along: [f32; 3] = std::array::from_fn(|axis| target[axis] - eye[axis]);
+    let length = along.iter().map(|value| value * value).sum::<f32>().sqrt();
+    let mut range = [f32::INFINITY, f32::NEG_INFINITY];
+    for draw in scene.draws.iter() {
+        let Some(Ok((mesh_min, mesh_max))) = scene.meshes.get(&draw.mesh_key).map(|mesh| mesh.aabb()) else { continue };
+        for instance in &draw.instances {
+            let (min, max) = transform_aabb(instance.model, mesh_min, mesh_max);
+            for corner in 0..8 {
+                let depth: f32 = (0..3).map(|axis| (if corner >> axis & 1 == 0 { min[axis] } else { max[axis] } - eye[axis]) * along[axis] / length).sum();
+                range = [range[0].min(depth), range[1].max(depth)];
+            }
+        }
+    }
+    let margin = (range[1] - range[0]) * 1.0e-3 + 1.0e-6;
+    let near = (range[0] - margin).max(camera.near);
+    let far = range[1] + margin;
+    if length > 0.0 && far.is_finite() && far > near {
+        camera.near = near;
+        camera.far = far;
+    }
+}
+
 // 🖥️ Native/browser rendering-host entry point only (called from `📺️renderer`'s engine, never from
 // wasip2 plugin guest logic — confirmed by grepping every `render_world_3d` call site in the repo).
 // `WidgetContext` bundles the font/icon atlases, which are genuinely GPU-adjacent (real `wgpu`
@@ -56,7 +82,10 @@ pub fn render_world_3d(
             ctx.draw.push_solid([inner.x, inner.y, inner.w, inner.h], clear_color);
         }
     }
-    let camera = state.camera.orbit.to_camera();
+    let mut camera = state.camera.orbit.to_camera();
+    if shadow_profile == World3dShadowProfile::IconPng {
+        fit_export_depth(&mut camera, &state.scene);
+    }
     let light_dir = environment_light_dir(&state.scene.environment);
     let lighting = environment_scene_lighting(&state.scene.environment);
     let neutral_material = environment_scene_material(&state.scene.environment);
@@ -214,7 +243,7 @@ pub fn render_world_3d(
         None
     };
     append_component_overlays(&state.selection, &state.gumball, &state.scene, &state.overlay, theme, &camera, inner, &mut line_vertices);
-    append_engagement_preview_lines(&state.scene, &mut line_vertices, [theme.row_hover.r, theme.row_hover.g, theme.row_hover.b, 1.0]);
+    append_engagement_preview_lines(&state.scene, theme, &mut line_vertices, [theme.row_hover.r, theme.row_hover.g, theme.row_hover.b, 1.0]);
     append_pick_target_hover_lines(&state.selection, theme, &camera, inner, &mut line_vertices);
     for attraction in &state.scene.attractions {
         let Some(from) = attraction.from else { continue };

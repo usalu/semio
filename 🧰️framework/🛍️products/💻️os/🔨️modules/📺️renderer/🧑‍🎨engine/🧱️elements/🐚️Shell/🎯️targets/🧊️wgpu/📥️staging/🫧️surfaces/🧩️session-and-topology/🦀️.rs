@@ -6,34 +6,52 @@ use super::*;
 
 //#region ShellLifecycle
 impl SettleState {
+    const MAX_PENDING_SHELL_IO: usize = 64;
+
     #[cfg(not(target_arch = "wasm32"))]
     #[cfg(any(test, feature = "testkit"))]
     pub fn submit_shell_io(&mut self, operation: impl FnOnce() -> ShellIoCompletion + Send + 'static) {
-        const MAX_PENDING_SHELL_IO: usize = 64;
-        if self.shell_io_pending.len() >= MAX_PENDING_SHELL_IO {
+        if self.shell_io_pending.len() >= Self::MAX_PENDING_SHELL_IO {
             return;
         }
-        let (sender, receiver) = std::sync::mpsc::channel();
-        semio_renderer_wgpu_host_base::renderer_worker_pool().submit(
-            Lane::Io,
-            Box::new(move || {
-                let _ = sender.send(operation());
-            }),
-        );
-        self.shell_io_pending.push_back(PendingShellIo { receiver, task: None });
+        let (pending, answer) = PendingShellIo::channel();
+        semio_renderer_wgpu_host_base::renderer_worker_pool().submit(Lane::Io, Box::new(move || answer.send(operation())));
+        self.shell_io_pending.push_back(pending);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
     pub fn submit_shell_io_future(&mut self, operation: impl std::future::Future<Output = ShellIoCompletion> + Send + 'static) {
-        const MAX_PENDING_SHELL_IO: usize = 64;
-        if self.shell_io_pending.len() >= MAX_PENDING_SHELL_IO {
+        if self.shell_io_pending.len() >= Self::MAX_PENDING_SHELL_IO {
             return;
         }
-        let (sender, receiver) = std::sync::mpsc::channel();
-        let task = ShellPoolFuture::spawn(semio_renderer_wgpu_host_base::renderer_worker_pool(), Lane::Io, async move {
-            let _ = sender.send(operation.await);
-        });
-        self.shell_io_pending.push_back(PendingShellIo { receiver, task: Some(task) });
+        let (mut pending, answer) = PendingShellIo::channel();
+        pending.task = Some(ShellPoolFuture::spawn(semio_renderer_wgpu_host_base::renderer_worker_pool(), Lane::Io, async move { answer.send(operation.await) }));
+        self.shell_io_pending.push_back(pending);
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn submit_shell_io_future(&mut self, operation: impl std::future::Future<Output = ShellIoCompletion> + 'static) {
+        if self.shell_io_pending.len() >= Self::MAX_PENDING_SHELL_IO {
+            return;
+        }
+        let (pending, answer) = PendingShellIo::channel();
+        semio_renderer_wgpu_host_base::spawn_app_task(async move { answer.send(operation.await) });
+        self.shell_io_pending.push_back(pending);
+    }
+
+    /// 📥️ Takes the oldest answered operation; one still waiting on a person never blocks a later one.
+    pub fn take_shell_io_answer(&mut self) -> Option<ShellIoCompletion> {
+        let index = self.shell_io_pending.iter().position(PendingShellIo::is_answered)?;
+        let pending = self.shell_io_pending.remove(index)?;
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(task) = &pending.task {
+            task.cancel();
+        }
+        Some(pending.receiver.try_recv().unwrap_or(ShellIoCompletion::Finished))
+    }
+
+    pub fn shell_io_answered(&self) -> bool {
+        self.shell_io_pending.iter().any(PendingShellIo::is_answered)
     }
 
     /// 🐢️ Declares dirt without taking a refresh pass — the ONE way a producer (a dispatched action's

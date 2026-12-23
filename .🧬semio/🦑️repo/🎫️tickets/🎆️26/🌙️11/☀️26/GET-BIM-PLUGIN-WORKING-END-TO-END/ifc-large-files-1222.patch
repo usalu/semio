@@ -1,0 +1,1175 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+@@ -405,6 +405,9 @@
+     NaturalFileCodec,
+     admit_buffered_natural_decode,
+     build_buffered_natural_decode,
++    admit_streamed_natural_decode,
++    build_streamed_natural_decode,
++    NaturalFileStream,
+     NaturalFileDecodeCursor,
+     NaturalFileDecodeFailure,
+     NaturalFileDecodeOwner,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs
+@@ -12,6 +12,7 @@
+ use semio_plugin_decl_emission::Emit;
+ use semio_plugin_decl_media::media_intrinsic::media_projection_error;
+ use semio_plugin_decl_media::media_operation_refusal;
++use semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource;
+ use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
+ use semio_ui_locale::LocalizedLabel;
+ use std::mem::size_of;
+@@ -215,6 +216,127 @@
+     }
+     let original = bytes.take().expect("original natural-file source is present");
+     *receiving = Some(build_buffered_natural_decode(original, contract, decode));
++    context.consume_fuel(1);
++    context.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, retained_capacity_bytes: capacity, ..Default::default() })?;
++    Ok(true)
++}
++
++/// 🌊️ A format parser that takes its file in chunks of any size and keeps only what it has parsed.
++pub trait NaturalFileStream<T>: Send {
++    fn push(&mut self, chunk: &[u8]) -> Result<(), MediaError>;
++    fn finish(self: Box<Self>) -> Result<T, MediaError>;
++}
++
++/// 🚰️ Controlled decoder that feeds a [`NaturalFileStream`] one work slice of its source after another for as long as the step's time and fuel last, checking for cancellation before every slice. A slice costs one unit of fuel.
++struct StreamedNaturalDecodeCursor<T> {
++    bytes: Option<Vec<u8>>,
++    paged: Option<NaturalFilePagedSource>,
++    stream: Option<Box<dyn NaturalFileStream<T>>>,
++    retirement: Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,
++    length: usize,
++    offset: usize,
++    maximum_work_units_per_step: usize,
++    closing: bool,
++}
++
++impl<T> StreamedNaturalDecodeCursor<T> {
++    fn new(bytes: Option<Vec<u8>>, paged: Option<NaturalFilePagedSource>, length: usize, contract: semio_framework::ToolExecutionContract, stream: Box<dyn NaturalFileStream<T>>) -> Self {
++        Self { bytes, paged, stream: Some(stream), retirement: None, length, offset: 0, maximum_work_units_per_step: contract.max_work_units_per_step as usize, closing: false }
++    }
++
++    fn progress(&self) -> NaturalFileDecodeProgress {
++        NaturalFileDecodeProgress { consumed_input_bytes: self.offset, decoded_items: usize::from(self.stream.is_none()), owned_output_bytes: 0, completed_work_units: self.offset as u64 }
++    }
++}
++
++impl<T: Send + 'static> NaturalFileDecodeCursor<T> for StreamedNaturalDecodeCursor<T> {
++    fn advance(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<NaturalFileDecodeStep<T>, NaturalFileDecodeFailure> {
++        let refusal = |reason: &str| MediaError::Payload(NATURAL_FILE_PORT.into(), reason.into());
++        if self.closing || self.stream.is_none() { return Err(refusal("streamed natural decoder is no longer advanceable").into()); }
++        if context.should_yield() || context.is_cancelled() { return Ok(NaturalFileDecodeStep::Yield); }
++        let stream = self.stream.as_mut().ok_or_else(|| refusal("streamed natural decoder lost its parser"))?;
++        while self.offset < self.length && !context.should_yield() && !context.is_cancelled() {
++            let end = self.offset + (self.length - self.offset).min(self.maximum_work_units_per_step);
++            while self.offset < end {
++                let slice = match (self.bytes.as_deref(), self.paged.as_ref().and_then(|source| source.original())) {
++                    (Some(bytes), _) => bytes.get(self.offset..end),
++                    (None, Some(pages)) => pages.contiguous_at(self.offset).map(|page| &page[..page.len().min(end - self.offset)]),
++                    (None, None) => None,
++                };
++                let slice = slice.filter(|slice| !slice.is_empty()).ok_or_else(|| refusal("streamed natural decoder lost its source"))?;
++                stream.push(slice)?;
++                self.offset += slice.len();
++            }
++            context.consume_fuel(1);
++        }
++        if self.offset < self.length { return Ok(NaturalFileDecodeStep::Progress(self.progress())); }
++        let snapshot = self.stream.take().ok_or_else(|| refusal("streamed natural decoder lost its parser"))?.finish()?;
++        Ok(NaturalFileDecodeStep::Complete { snapshot, progress: self.progress() })
++    }
++
++    fn begin_close(&mut self) {
++        self.closing = true;
++    }
++
++    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, ValueError> {
++        if self.retirement.is_some() {
++            let body = effect.grant().maximum_copy_bytes;
++            let step = store::os_store::snapshot_read::settle_close_poll(store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retirement, body, effect))?;
++            return Ok(PluginLifecycleStep::Progress(step.progress()));
++        }
++        self.stream = None;
++        if let Some(source) = self.paged.as_mut() {
++            let step = store::os_store::snapshot_read::settle_close_poll(source.step(effect.grant().maximum_copy_bytes, effect))?;
++            if source.terminal_is_empty() { self.paged = None; }
++            return Ok(PluginLifecycleStep::Progress(step.progress()));
++        }
++        if self.bytes.is_some() {
++            let progress = match semio_framework_value::retirement::admit_owned_retirement(&mut self.bytes, effect).result? {
++                Some((owner, progress)) => { self.retirement = Some(owner); progress }
++                None => Default::default(),
++            };
++            return Ok(PluginLifecycleStep::Progress(progress));
++        }
++        Ok(PluginLifecycleStep::Complete(Default::default()))
++    }
++
++    fn retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if let Some(owner) = self.retirement.as_ref() { return store::os_store::snapshot_read::artifact_retirement_box_demands(owner, body); }
++        if let Some(source) = self.paged.as_ref() { return source.next_demand(body); }
++        let held = self.bytes.is_some();
++        Ok(RetirementDemand { capacity_bytes: if held { semio_framework_value::retirement::owned_retirement_birth_bytes::<Vec<u8>>() } else { 0 }, depth: usize::from(held), ..Default::default() })
++    }
++
++    fn terminal_is_empty(&self) -> bool {
++        self.closing && self.stream.is_none() && self.bytes.is_none() && self.paged.is_none() && self.retirement.is_none()
++    }
++}
++
++/// 🚰️ Builds the streamed decoder over a contiguous source for explicit cold tool construction.
++pub fn build_streamed_natural_decode<T: Send + 'static>(bytes: Vec<u8>, contract: semio_framework::ToolExecutionContract, stream: Box<dyn NaturalFileStream<T>>) -> NaturalFileDecodeOwner<T> {
++    let length = bytes.len();
++    NaturalFileDecodeOwner::Controlled(Box::new(StreamedNaturalDecodeCursor::new(Some(bytes), None, length, contract, stream)))
++}
++
++/// 🚰️ Moves the contiguous or the paged original source into a streamed decoder once the scheduler funds its frame.
++pub fn admit_streamed_natural_decode<T: Send + 'static>(
++    bytes: &mut Option<Vec<u8>>, paged: &mut Option<NaturalFilePagedSource>, contract: semio_framework::ToolExecutionContract,
++    stream: fn() -> Box<dyn NaturalFileStream<T>>, receiving: &mut Option<NaturalFileDecodeOwner<T>>, context: &mut semio_framework_job::StepContext<'_>,
++) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
++    use semio_framework_value::ValueRefusalKind;
++    if receiving.is_some() { return Ok(true); }
++    let length = match (bytes.as_ref(), paged.as_ref().and_then(|source| source.original())) {
++        (Some(bytes), None) => bytes.len(),
++        (None, Some(pages)) => pages.len(),
++        _ => return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "missing original natural-file source").into()),
++    };
++    let capacity = size_of::<StreamedNaturalDecodeCursor<T>>();
++    let copy = capacity + size_of::<NaturalFileDecodeOwner<T>>();
++    let grant = context.retained_grant();
++    if context.should_yield() || context.is_cancelled() || grant.maximum_items == 0 || grant.maximum_depth == 0 || copy > grant.maximum_copy_bytes || capacity > grant.maximum_capacity_bytes {
++        return Ok(false);
++    }
++    *receiving = Some(NaturalFileDecodeOwner::Controlled(Box::new(StreamedNaturalDecodeCursor::new(bytes.take(), paged.take(), length, contract, stream()))));
+     context.consume_fuel(1);
+     context.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, retained_capacity_bytes: capacity, ..Default::default() })?;
+     Ok(true)
+@@ -425,3 +547,7 @@
+         other => Fault::new(FaultOrigin::Plugin, FaultCode::new("plugin.internal"), other.to_string()),
+     }
+ }
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️streamed-decode/🦀️.rs"]
++mod streamed_decode_tests;
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🦀️.rs
+@@ -7,11 +7,13 @@
+ use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::stream::IfcCursor;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ClashRef, IssuePriority, IssueStatus};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Issue, ModelSnapshot};
+-use semio_plugin::{MediaError, NaturalFileCodec, NATURAL_FILE_PORT};
++use semio_plugin::{MediaError, NaturalFileCodec, NaturalFileStream, NATURAL_FILE_PORT};
+ use std::collections::BTreeMap;
+ 
+ /// 🪪️ The natural file declaration: IFC, the format the shell routes `.ifc` files by.
+-pub const CODEC: NaturalFileCodec = NaturalFileCodec { format_kind: "s.stdio.ifc@4", extension: ".ifc", media_type: "application/x-ifc", binary: false };
++pub const CODEC: NaturalFileCodec = NaturalFileCodec { format_kind: "s.stdio.ifc@4", extension: ".ifc", media_type: "application/x-ifc", binary: true };
++/// 📏️ The largest IFC file taken through the paged route; see the measured memory per file byte in the ticket.
++pub const PAGED_MAXIMUM_BYTES: u32 = 96 * 1024 * 1024;
+ /// 🧾️ The id of the issue that lists what an import left out.
+ pub const REPORT_ID: &str = "ifc-import-report";
+ /// 📏️ The most notes the report spells out; the rest is counted.
+@@ -69,13 +71,32 @@
+ 
+ /// 📥️ The model of the bytes of an IFC 2x3 or IFC4 file, with the import report when something was left out; the file is read by the incremental [`IfcCursor`].
+ pub fn decode(bytes: &[u8]) -> Result<ModelSnapshot, MediaError> {
+-    let mut cursor = IfcCursor::default();
+-    cursor.push(bytes).map_err(refused)?;
+-    let (mut model, notes) = cursor.finish().map_err(refused)?;
+-    report(&mut model, &notes);
+-    Ok(model)
++    let mut stream = Box::new(IfcStream::default());
++    stream.push(bytes)?;
++    stream.finish()
+ }
+ 
++/// 🌊️ The IFC parser the natural decode routes feed slice by slice.
++#[derive(Default)]
++pub struct IfcStream(IfcCursor);
++
++/// 🌱️ A fresh parser for one file.
++pub fn stream() -> Box<dyn NaturalFileStream<ModelSnapshot>> {
++    Box::<IfcStream>::default()
++}
++
++impl NaturalFileStream<ModelSnapshot> for IfcStream {
++    fn push(&mut self, chunk: &[u8]) -> Result<(), MediaError> {
++        self.0.push(chunk).map_err(refused)
++    }
++
++    fn finish(self: Box<Self>) -> Result<ModelSnapshot, MediaError> {
++        let (mut model, notes) = self.0.finish().map_err(refused)?;
++        report(&mut model, &notes);
++        Ok(model)
++    }
++}
++
+ /// 📤️ The IFC4 file of `model`.
+ pub fn encode(model: &ModelSnapshot) -> Result<Vec<u8>, MediaError> {
+     export_ifc4(model).map(|(bytes, _)| bytes).map_err(refused)
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -255,11 +255,17 @@
+     }
+ 
+     fn build_natural_file_decode_owner(bytes: Vec<u8>, contract: semio_plugin::ToolExecutionContract) -> Result<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>, semio_plugin::MediaError> {
+-        Ok(semio_plugin::build_buffered_natural_decode(bytes, contract, <Self as ArtifactEditor>::decode_natural_file))
++        Ok(semio_plugin::build_streamed_natural_decode(bytes, contract, semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::stream()))
+     }
+ 
+     fn admit_natural_file_decode_owner(bytes: &mut Option<Vec<u8>>, contract: semio_plugin::ToolExecutionContract, receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+-        semio_plugin::admit_buffered_natural_decode(bytes, contract, <Self as ArtifactEditor>::decode_natural_file, receiving, cx)
++        semio_plugin::admit_streamed_natural_decode(bytes, &mut None, contract, semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::stream, receiving, cx)
++    }
++
++    const PAGED_NATURAL_SOURCE_MAXIMUM_BYTES: u32 = semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::PAGED_MAXIMUM_BYTES;
++
++    fn admit_paged_natural_file_decode_owner(source: &mut Option<semio_plugin::NaturalFilePagedSource>, contract: semio_plugin::ToolExecutionContract, receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
++        semio_plugin::admit_streamed_natural_decode(&mut None, source, contract, semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::stream, receiving, cx)
+     }
+ 
+     fn document_store_owners_source_demands() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🪪️natural-source-gate.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/🪪️natural-source-gate.rs
+@@ -2,7 +2,10 @@
+ 
+ pub use semio_framework_replication_command_ingress::NATURAL_SOURCE_COMMAND_KIND;
+ pub const NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES: u32 = 512 * 1024 * 1024;
+-pub const NATURAL_SOURCE_PAGE_BYTES: u32 = 4096;
++/// 📄️ Largest page of a natural file. The host picks any page size up to this one guest memory page.
++pub const NATURAL_SOURCE_PAGE_BYTES: u32 = 65_536;
++/// 📚️ Most pages a host may stage before one turn.
++pub const NATURAL_SOURCE_PAGES_PER_TURN: usize = 16;
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum NaturalSourceStatus { Retry, Pending, Accepted, Refused, Stale }
+@@ -11,12 +14,12 @@
+ pub(crate) enum Stage { Prepared, Receive, Sealed, Lent, Closing, Cancelled, Published, Failed }
+ 
+ impl Stage {
+-    pub(crate) fn complete(self, extent: u32, acknowledged: u32, pending_page: bool) -> NaturalSourceStatus {
++    pub(crate) fn complete(self, extent: u32, received: u32, pending_page: bool) -> NaturalSourceStatus {
+         match self {
+             Self::Published => NaturalSourceStatus::Accepted,
+             Self::Failed => NaturalSourceStatus::Refused,
+             Self::Sealed | Self::Lent => NaturalSourceStatus::Pending,
+-            Self::Receive if !pending_page && acknowledged == extent.div_ceil(NATURAL_SOURCE_PAGE_BYTES) => {
++            Self::Receive if !pending_page && received == extent => {
+                 NaturalSourceStatus::Pending
+             }
+             Self::Receive => NaturalSourceStatus::Refused,
+@@ -123,20 +126,20 @@
+ 
+     /// 📄 Validates one canonical cursor against the current paid page frontier.
+     pub fn admits_page(
+-        &self, cursor: NaturalSourcePage, len: u32, next_page: u32, live: NaturalSourceOperation, fresh: bool,
++        &self, cursor: NaturalSourcePage, len: u32, next_page: u32, received: u32, live: NaturalSourceOperation, fresh: bool,
+     ) -> bool {
+         if !fresh || live != self.loan.operation
+             || cursor.owner != u64::from(live.instance) || cursor.instance != live.instance || cursor.generation != live.generation
+             || cursor.seq != self.seq || cursor.kind != NATURAL_SOURCE_COMMAND_KIND || cursor.metadata != self.loan.extent
+             || cursor.command_index != 0 || cursor.command_count != 1 || cursor.item_count != 1
+-            || cursor.page_index != next_page || cursor.page_count != self.loan.extent.div_ceil(NATURAL_SOURCE_PAGE_BYTES)
++            || cursor.page_index != next_page || cursor.page_index >= cursor.page_count
++            || len == 0 || len > NATURAL_SOURCE_PAGE_BYTES
+         {
+             return false;
+         }
+ 
+-        cursor.page_index.checked_mul(NATURAL_SOURCE_PAGE_BYTES)
+-            .filter(|offset| *offset < self.loan.extent)
+-            .is_some_and(|offset| len == (self.loan.extent - offset).min(NATURAL_SOURCE_PAGE_BYTES))
++        received.checked_add(len).is_some_and(|end| end <= self.loan.extent
++            && (cursor.page_index + 1 == cursor.page_count) == (end == self.loan.extent))
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📥️natural-source.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📥️natural-source.rs
+@@ -1,17 +1,17 @@
+ //! 🧳 Holds the unpublished natural file below its exact Original command Source.
+ 
+ use super::{
+-    command_owner::{PendingPage, copy_demand, moved, paid},
++    command_owner::{copy_demand, moved, paid},
+     guest::{run, validate_source},
+     natural_source_gate::{
+         NaturalSourceBegin, NaturalSourceCommand,
+         NaturalSourceDeclaration, NaturalSourceLoan, NaturalSourceOffer, NaturalSourceOperation,
+-        NaturalSourcePage, PreparedNaturalSource, Stage,
++        NaturalSourcePage, PreparedNaturalSource, Stage, NATURAL_SOURCE_PAGE_BYTES,
+     },
+     receiver::PagedMediaSource,
+ };
+ use semio_framework_job::{OriginalSourceBinding, OriginalTurnFailure, StepContext, close_original_effect_step};
+-use semio_framework_replication_command_ingress::{CommandPageCursor, FixedCommandPage};
++use semio_framework_replication_command_ingress::CommandPageCursor;
+ use semio_framework_value::{
+     RetainedCloneProgress, paged::PagedBytes, retirement::controlled::ControlledRetirement,
+ };
+@@ -21,6 +21,7 @@
+ pub use source_reader::{NaturalPagedRead, NATURAL_READ_CHUNK};
+ #[path="📦️blob-ingest.rs"]mod blob_ingest;
+ pub use blob_ingest::{NaturalBlobAction, NaturalBlobIngest, NaturalBlobReceipt, NaturalBlobSink};
++#[cfg(test)]#[path="natural-source-test.rs"]mod tests;
+ 
+ pub struct NaturalSourceGuest<const N: usize> {
+     grant: OriginalSourceBinding,
+@@ -29,11 +30,18 @@
+     stage: Stage,
+     command: Option<NaturalSourceCommand<'static>>,
+     source: Option<PagedMediaSource<N>>,
+-    pending: Option<PendingPage>,
++    pending: Option<SourcePage>,
+     next: u32,
+     terminal_receipt_sent: bool,
+ }
+ 
++/// 📄️ One staged page until its bytes are in the paged source.
++struct SourcePage {
++    index: u32,
++    bytes: Vec<u8>,
++    copied: usize,
++}
++
+ type Input<const N: usize> = ControlledRetirement<PagedBytes<N>>;
+ 
+ /// 🧩 The original paid source passed from fixed-page ingress to its natural file decoder.
+@@ -124,7 +132,7 @@
+             let demand = copy_demand::<(Option<NaturalSourceCommand<'static>>, Option<PagedMediaSource<N>>, Stage)>();
+             if !paid(effect, demand, 1)? { return Ok((Retry, Default::default())); }
+             let progress = moved(demand);
+-            self.source = Some(PagedMediaSource::new(self.loan().extent as usize, N)
++            self.source = Some(PagedMediaSource::variable(self.loan().extent as usize, N, NATURAL_SOURCE_PAGE_BYTES as usize)
+                 .map_err(|error| error.with_retained_progress(progress))?);
+             self.command = Some(command);
+             self.stage = Stage::Receive;
+@@ -132,9 +140,9 @@
+         })?.unwrap_or(Retry))
+     }
+ 
+-    /// 📩 Takes one funded ingress block and keeps it until its original backing has retired.
++    /// 📩 Takes one staged page and keeps it until its bytes are copied and its backing is released.
+     pub fn stage_page(
+-        &mut self, incoming: &mut Option<(CommandPageCursor, FixedCommandPage)>, current: NaturalSourceOperation,
++        &mut self, incoming: &mut Option<(CommandPageCursor, Vec<u8>)>, current: NaturalSourceOperation,
+         fresh: bool, cx: &mut StepContext<'_>,
+     ) -> Result<NaturalSourceStatus, OriginalTurnFailure> {
+         use NaturalSourceStatus::*;
+@@ -143,58 +151,51 @@
+         if self.stage != Stage::Receive || current != self.loan().operation || !fresh { return Ok(Stale); }
+         let command = self.command.as_ref().expect("receiving source has a bound command");
+         let index = cursor.page_index;
+-        if !command.admits_page(page(cursor), bytes.len() as u32, self.next, current, fresh) || self.pending.is_some() {
++        let received = self.received();
++        if !command.admits_page(page(cursor), bytes.len() as u32, self.next, received, current, fresh) || self.pending.is_some() {
+             return Ok(Refused);
+         }
+         let source = self.source.as_ref().expect("receiving source has paid custody");
+-        source.demand(index, bytes.as_slice(), 0)?;
++        source.demand(index, bytes, 0)?;
+         Ok(run(cx, |effect| {
+-            let demand = copy_demand::<Option<PendingPage>>();
++            let demand = copy_demand::<Option<SourcePage>>();
+             if !paid(effect, demand, 1)? { return Ok((Retry, Default::default())); }
+             let progress = moved(demand);
+             let (header, bytes) = incoming.take().expect("funded page offer");
+-            match ControlledRetirement::new(bytes) {
+-                Ok(body) => self.pending = Some(PendingPage { header, body, copied: 0, complete: false }),
+-                Err((error, bytes)) => {
+-                    *incoming = Some((header, bytes));
+-                    return Err(error.with_retained_progress(progress));
+-                }
+-            }
++            self.pending = Some(SourcePage { index: header.page_index, bytes, copied: 0 });
+             Ok((Pending, progress))
+         })?.unwrap_or(Retry))
+     }
+ 
+-    /// 🧵 Pays for copying and retirement before advancing the acknowledged frontier.
++    /// 🧵 Copies the staged page as far as this turn pays for and releases it before advancing the acknowledged frontier.
+     pub fn poll_page(
+         &mut self, current: NaturalSourceOperation, fresh: bool, cx: &mut StepContext<'_>,
+     ) -> Result<Option<u32>, OriginalTurnFailure> {
+         validate_source(self.grant, cx)?;
+         if self.stage != Stage::Receive || current != self.loan().operation || !fresh { return Ok(None); }
+         let Some(page) = self.pending.as_mut() else { return Ok(None); };
+-        if !page.complete {
+-            let source = self.source.as_mut().expect("pending page has paid custody");
+-            run(cx, |effect| {
+-                let bytes = page.body.original().expect("uncopied page retains its source");
+-                let progress = source.append(page.header.page_index, bytes.as_slice(), &mut page.copied, effect)?;
+-                page.complete = page.copied == bytes.len();
+-                Ok(((), progress))
++        let source = self.source.as_mut().expect("pending page has paid custody");
++        while page.copied < page.bytes.len() {
++            let advanced = run(cx, |effect| {
++                let progress = source.append(page.index, &page.bytes, &mut page.copied, effect)?;
++                Ok((progress.copied_items != 0 || progress.copied_bytes != 0 || progress.retained_capacity_bytes != 0, progress))
+             })?;
++            if advanced != Some(true) { return Ok(None); }
+         }
+-        if !page.complete { return Ok(None); }
+-        if !page.body.terminal_is_empty() {
+-            let body = cx.retained_grant().maximum_copy_bytes;
+-            close_original_effect_step(cx, page.body.next_demand(body)?, |effect| page.body.step(body, effect))?;
+-        }
+-        if !page.body.terminal_is_empty() { return Ok(None); }
+         Ok(run(cx, |effect| {
+-            let demand = copy_demand::<(Option<PendingPage>, u32)>();
+-            if !paid(effect, demand, 1)? { return Ok((None, Default::default())); }
+-            let page = self.pending.take().expect("paid retired natural source page");
++            let demand = copy_demand::<(Option<SourcePage>, u32)>();
++            let released = self.pending.as_ref().map_or(0, |page| page.bytes.capacity());
++            if effect.grant().maximum_release_bytes < released || !paid(effect, demand, 1)? { return Ok((None, Default::default())); }
++            let page = self.pending.take().expect("paid copied natural source page");
+             self.next += 1;
+-            Ok((Some(page.header.page_index), moved(demand)))
++            Ok((Some(page.index), RetainedCloneProgress { released_bytes: released, ..moved(demand) }))
+         })?.flatten())
+     }
+ 
++    fn received(&self) -> u32 {
++        self.source.as_ref().map_or(0, |source| source.accepted_bytes() as u32)
++    }
++
+     /// 🧾 Leaves Complete pending through the independent format publication and its cleanup.
+     pub fn complete(
+         &mut self, control: NaturalSourceBegin<'_>, current: NaturalSourceOperation, fresh: bool, cx: &mut StepContext<'_>,
+@@ -203,7 +204,7 @@
+         if self.authenticated(control, current, fresh || matches!(self.stage, Stage::Published | Stage::Failed), cx)?.is_none() {
+             return Ok(Stale);
+         }
+-        let result = self.stage.complete(self.loan().extent, self.next, self.pending.is_some());
++        let result = self.stage.complete(self.loan().extent, self.received(), self.pending.is_some());
+         if self.stage == Stage::Receive && result == Pending && !self.change_stage(Stage::Sealed, false, cx)? {
+             return Ok(Retry);
+         }
+@@ -258,10 +259,12 @@
+         validate_source(self.grant, cx)?;
+         if matches!(self.stage, Stage::Cancelled | Stage::Published | Stage::Failed) { return Ok(true); }
+         if self.stage != Stage::Closing && !self.change_stage(Stage::Closing, true, cx)? { return Ok(false); }
+-        if let Some(page) = self.pending.as_mut().filter(|page| !page.body.terminal_is_empty()) {
+-            let body = cx.retained_grant().maximum_copy_bytes;
+-            close_original_effect_step(cx, page.body.next_demand(body)?, |effect| page.body.step(body, effect))?;
+-            return Ok(false);
++        if let Some(released) = self.pending.as_ref().map(|page| page.bytes.capacity()) {
++            let progress = RetainedCloneProgress { copied_items: 1, released_bytes: released, ..Default::default() };
++            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++            cx.consume_retained(progress)?;
++            cx.consume_fuel(1);
++            self.pending = None;
+         }
+         if let Some(source) = self.source.as_mut().filter(|source| !source.terminal_is_empty()) {
+             let body = cx.retained_grant().maximum_copy_bytes;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📥️receiver.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/📥️receiver.rs
+@@ -135,6 +135,7 @@
+ pub(crate) struct PagedMediaSource<const N: usize> {
+     declared: usize,
+     page_bytes: usize,
++    exact_pages: bool,
+     next_page: u32,
+     owner: Option<ControlledRetirement<PagedBytes<N>>>,
+     cancelled: bool,
+@@ -149,9 +150,14 @@
+         if !(1..=DOCUMENT_ORIGINAL_PAGE_BYTES).contains(&page_bytes) || declared == 0 || declared > maximum_file_bytes || declared > N || declared > 512 * 1024 * 1024 {
+             return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "Original media exceeds its issued source extent"));
+         }
+-        Ok(Self { declared, page_bytes, next_page: 0, owner: Some(ControlledRetirement::new(PagedBytes::default()).map_err(|(error, _)| error)?), cancelled: false })
++        Ok(Self { declared, page_bytes, exact_pages: true, next_page: 0, owner: Some(ControlledRetirement::new(PagedBytes::default()).map_err(|(error, _)| error)?), cancelled: false })
+     }
+ 
++    /// 🪗️ Admits consecutive pages of any length up to `ceiling`.
++    pub(crate) fn variable(declared: usize, maximum_file_bytes: usize, ceiling: usize) -> Result<Self, ValueError> {
++        Ok(Self { page_bytes: ceiling, exact_pages: false, ..Self::new(declared, maximum_file_bytes)? })
++    }
++
+     pub(crate) fn accepted_bytes(&self) -> usize {
+         self.owner.as_ref().and_then(ControlledRetirement::original).map_or(0, PagedBytes::len)
+     }
+@@ -173,11 +179,13 @@
+         if self.cancelled || index != self.next_page {
+             return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "Original media source is canceled or its page is out of order"));
+         }
+-        let start = (index as usize).checked_mul(self.page_bytes).filter(|offset| *offset < self.declared)
+-            .ok_or_else(|| ValueError::invariant("Original media page exceeds its declared extent"))?;
+         let bytes = self.owner.as_ref().and_then(ControlledRetirement::original).ok_or_else(|| ValueError::invariant("Original media input is sealed"))?;
+-        if page.len() != (self.declared - start).min(self.page_bytes) || copied >= page.len()
+-            || bytes.len() != start + copied {
++        let start = if self.exact_pages { (index as usize).checked_mul(self.page_bytes) } else { bytes.len().checked_sub(copied) }
++            .filter(|offset| *offset < self.declared)
++            .ok_or_else(|| ValueError::invariant("Original media page exceeds its declared extent"))?;
++        let remaining = self.declared - start;
++        let fits = if self.exact_pages { page.len() == remaining.min(self.page_bytes) } else { !page.is_empty() && page.len() <= remaining.min(self.page_bytes) };
++        if !fits || copied >= page.len() || bytes.len() != start + copied {
+             return Err(ValueError::invariant("Original media page extent or continuation changed"));
+         }
+         Ok(bytes)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🚪️lifetime/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🚪️lifetime/🦀️.rs
+@@ -7,9 +7,10 @@
+ pub use semio_plugin_decl_media::original_media::runtime as raw_media;
+ #[path = "📥️folder-load.rs"]
+ mod folder_load;
+-use semio_framework::kernel::{CommandPageCursor, FixedCommandPage};
++use semio_framework::kernel::CommandPageCursor;
+ use semio_plugin_decl_media::original_media::{natural_source::{NaturalSourceGuest, NaturalSourceStatus}, natural_source_gate::{NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES, NaturalSourceBegin, NaturalSourceDeclaration, NaturalSourceLoan, NaturalSourceOffer, NaturalSourceOperation}};
+ pub use semio_framework_actor::retained_context::OriginalActorReturnSlot;
++pub use semio_plugin_decl_media::original_media::natural_source_gate::{NATURAL_SOURCE_PAGES_PER_TURN, NATURAL_SOURCE_PAGE_BYTES};
+ 
+ /// 🔗️ Process-local descendant identity; its captured weak app lease keeps the allocation address reserved.
+ #[doc(hidden)]
+@@ -534,7 +535,7 @@
+     }
+ 
+     pub fn receive_natural_source_page(
+-        &mut self, key: NativeCloseKey, fresh: bool, incoming: &mut Option<(CommandPageCursor, FixedCommandPage)>,
++        &mut self, key: NativeCloseKey, fresh: bool, incoming: &mut Option<(CommandPageCursor, Vec<u8>)>,
+         cx: &mut semio_framework_job::StepContext<'_>,
+     ) -> Result<NaturalSourceStatus, semio_framework_job::OriginalTurnFailure> {
+         if self.natural_source.is_none() { return Ok(NaturalSourceStatus::Stale); }
+@@ -584,11 +585,12 @@
+     raw_media_cursor: usize,
+     natural_source_cursor: usize,
+     natural_format_cursor: usize,
++    natural_source_pages: Vec<(CommandPageCursor, Vec<u8>)>,
+ }
+ 
+ impl<PA: semio_plugin_reactor_app::PluginApp> NativeLifecycleRegistry<PA> {
+     pub fn new() -> Self {
+-        Self { slots: semio_plugin_reactor_tasks::tasks_fixed_slots::ReactorFixedSlots::unallocated(), serial: GuestLifecycleSerial::new(0), cursor: 0, raw_media_cursor: 0, natural_source_cursor: 0, natural_format_cursor: 0 }
++        Self { slots: semio_plugin_reactor_tasks::tasks_fixed_slots::ReactorFixedSlots::unallocated(), serial: GuestLifecycleSerial::new(0), cursor: 0, raw_media_cursor: 0, natural_source_cursor: 0, natural_format_cursor: 0, natural_source_pages: Vec::new() }
+     }
+     pub fn index(instance: u32) -> usize {
+         instance as usize % semio_plugin_reactor_tasks::tasks_fixed_slots::PLUGIN_REACTOR_INSTANCE_SLOTS
+@@ -634,8 +636,18 @@
+             }
+         }
+         None
++    }
++
++    /// 📥️ Holds the natural file pages the host staged for the coming turn.
++    pub fn stage_natural_source_pages(&mut self, pages: Vec<(CommandPageCursor, Vec<u8>)>) {
++        self.natural_source_pages = pages;
+     }
+ 
++    /// 📤️ Hands the staged pages to the turn that consumes them.
++    pub fn take_natural_source_pages(&mut self) -> Vec<(CommandPageCursor, Vec<u8>)> {
++        std::mem::take(&mut self.natural_source_pages)
++    }
++
+     /// 🔁️ Selects one live natural source receipt that can progress without a host page.
+     pub fn next_natural_source_poll(&mut self, closing: &[u32]) -> Option<u32> {
+         let count = self.slots.values.len();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📥️natural-source.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📥️natural-source.rs
+@@ -24,28 +24,14 @@
+     match events.as_ref() {
+         Some(Event::NaturalSourcePrepare(_) | Event::NaturalSourceControl(_)) => {
+             if page.is_some() { return Err(reactor_close_fault("natural source control shares a fixed-page turn").into()); }
++            runtime.guest_lifetimes.try_borrow_mut().map_err(|_| reactor_close_fault("natural source lifetime is busy"))?.take_natural_source_pages();
+             return Ok(Some(drive_control(runtime, events, closing, cx)?.unwrap_or(CommandIngressStatus::Idle)));
+         }
+         _ => {}
+     }
+-    if let Some((cursor, _)) = page.as_ref().filter(|(cursor, _)| cursor.kind == NATURAL_SOURCE_COMMAND_KIND) {
+-        let cursor = cursor.clone();
+-        let Some(key) = runtime.live_instance_key(cursor.instance).ok().filter(|_| !closing.contains(&cursor.instance)) else {
+-            let result = funded_fault(&cursor, b"plugin.natural-source-instance-closed", cx)?;
+-            return Ok(Some(result.unwrap_or(CommandIngressStatus::Backpressure(cursor))));
+-        };
+-        let answer = with_slot(runtime, cursor.instance, cx, |slot, app, cx| {
+-            let Some(loan) = slot.natural_source.as_ref().map(|source| source.loan()) else {
+-                return funded_fault(&cursor, b"plugin.natural-source-unissued", cx);
+-            };
+-            let fresh = app.natural_source_capability().is_some();
+-            funded_ack(Some(loan), 0, cx, |cx| {
+-                let result = slot.receive_natural_source_page(key, fresh, page, cx)?;
+-                Ok(Some(fields(cursor.owner, cursor.seq, cursor.metadata, Phase::Page, Some(cursor.page_index), result)))
+-            })
+-        })?.flatten();
+-        return Ok(Some(answer.unwrap_or(CommandIngressStatus::Backpressure(cursor))));
+-    }
++    let staged = runtime.guest_lifetimes.try_borrow_mut().map_err(|_| reactor_close_fault("natural source lifetime is busy"))?
++        .take_natural_source_pages();
++    if !staged.is_empty() { return Ok(Some(receive_pages(runtime, staged, closing, cx)?)); }
+     if events.is_some() || page.is_some() { return Ok(None); }
+     let instance = runtime.guest_lifetimes.try_borrow_mut().map_err(|_| reactor_close_fault("natural source lifetime is busy"))?
+         .next_natural_source_poll(closing);
+@@ -70,6 +56,51 @@
+             }
+         })
+     })?.flatten())
++}
++
++/// 📚️ Takes the staged pages in order until the turn's grant ends and answers one cumulative receipt.
++fn receive_pages<PA: PluginApp>(
++    runtime: &PluginRuntime<PA>, staged: Vec<(CommandPageCursor, Vec<u8>)>, closing: &[u32], cx: &mut StepContext<'_>,
++) -> Result<CommandIngressStatus, OriginalTurnFailure> {
++    let cursor = staged[0].0.clone();
++    let Some(key) = runtime.live_instance_key(cursor.instance).ok().filter(|_| !closing.contains(&cursor.instance)) else {
++        let result = funded_fault(&cursor, b"plugin.natural-source-instance-closed", cx)?;
++        return Ok(result.unwrap_or(CommandIngressStatus::Backpressure(cursor)));
++    };
++    let answer = with_slot(runtime, cursor.instance, cx, |slot, app, cx| {
++        let Some(loan) = slot.natural_source.as_ref().map(|source| source.loan()) else {
++            return funded_fault(&cursor, b"plugin.natural-source-unissued", cx);
++        };
++        let fresh = app.natural_source_capability().is_some();
++        funded_ack(Some(loan), 0, cx, |cx| {
++            let mut accepted = None;
++            let mut stopped = None;
++            for (header, bytes) in staged {
++                if header.instance != cursor.instance { break; }
++                let index = header.page_index;
++                let mut incoming = Some((header, bytes));
++                let result = slot.receive_natural_source_page(key, fresh, &mut incoming, cx)?;
++                if result != NaturalSourceStatus::Pending {
++                    stopped = Some((index, result));
++                    break;
++                }
++                match slot.poll_natural_source_page(key, fresh, cx)? {
++                    Some(index) => accepted = Some(index),
++                    None => {
++                        stopped = Some((index, NaturalSourceStatus::Pending));
++                        break;
++                    }
++                }
++            }
++            let (index, result) = match (accepted, stopped) {
++                (Some(index), None | Some((_, NaturalSourceStatus::Retry))) => (index, NaturalSourceStatus::Accepted),
++                (_, Some(stopped)) => stopped,
++                (None, None) => (cursor.page_index, NaturalSourceStatus::Retry),
++            };
++            Ok(Some(fields(cursor.owner, cursor.seq, cursor.metadata, Phase::Page, Some(index), result)))
++        })
++    })?.flatten();
++    Ok(answer.unwrap_or(CommandIngressStatus::Backpressure(cursor)))
+ }
+ 
+ /// 🫴 Advances one sealed natural format owner under the same authenticated command Source.
+@@ -103,11 +134,12 @@
+         Event::NaturalSourcePrepare(offer) => {
+             let instance = offer.instance_id;
+             let owner = u64::from(instance);
+-            let release = declaration_capacity(&offer.declaration);
++            let release = declaration_capacity(&offer.declaration) + offer.action.as_ref().map_or(0, |action| action.id.capacity() + action.args.capacity());
+             let request = NaturalSourceOffer { declaration: declaration(&offer.declaration), extent: offer.extent };
++            let undecodable = offer.action.is_some();
+             let result = match runtime.live_instance_key(instance).ok().filter(|_| !closing.contains(&instance)) {
+                 Some(key) => with_slot(runtime, instance, cx, |slot, app, cx| {
+-                    let Some(shape) = app.natural_source_capability() else {
++                    let Some(shape) = app.natural_source_capability().filter(|_| !undecodable) else {
+                         return funded_ack(None, release, cx, |_| Ok(Some(fields(owner, offer.seq, offer.extent, Phase::Prepare, None, NaturalSourceStatus::Refused))));
+                     };
+                     let reserve = NaturalSourceLoan { operation: NaturalSourceOperation { operation: 1, generation: key.lifetime.guest_lifetime, instance }, declaration: shape.0, extent: offer.extent };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🪢️bridge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🪢️bridge/🦀️.rs
+@@ -31,7 +31,7 @@
+ 
+     /// 📥️ The one command-ingress page staged for the next turn, and the one cold document-pair
+     /// page beside it. Staged by their own exports and TAKEN by `poll`, never left behind.
+-    static STAGED_PAGES: RefCell<StagedTurnPages> = RefCell::new(StagedTurnPages { command: None, cold_pair: None });
++    static STAGED_PAGES: RefCell<StagedTurnPages> = RefCell::new(StagedTurnPages { command: None, cold_pair: None, source: Vec::new() });
+ }
+ 
+ /// 📦️ Both pages are BOXED. A staged `FixedCommandPage` is 4 KiB by value, and every `.with()`
+@@ -41,6 +41,7 @@
+ struct StagedTurnPages {
+     pub command: Option<(semio_framework::kernel::CommandPageCursor, Box<semio_framework::kernel::FixedCommandPage>)>,
+     pub cold_pair: Option<Box<semio_framework::kernel::ColdDocumentPairPage>>,
++    pub source: Vec<(semio_framework::kernel::CommandPageCursor, Vec<u8>)>,
+ }
+ 
+ fn staging_fault(reason: &'static str) -> semio_framework::Fault {
+@@ -50,6 +51,9 @@
+ /// 📥️ `reactor::stage-command-page` body — see the WIT for why the page is staged instead of
+ /// riding `poll`'s parameter list.
+ pub async fn stage_command_page(cursor: semio_plugin_abi::wasip2::exports::semio::framework::reactor::CommandPageCursor, bytes: Vec<u8>) -> Result<(), semio_framework::Fault> {
++    if cursor.kind == semio_framework::kernel::NATURAL_SOURCE_COMMAND_KIND {
++        return stage_natural_source_page(wit_command_cursor_to_kernel(cursor), bytes);
++    }
+     let staged = wit_command_page_to_kernel(cursor, bytes)?;
+     let staged = (staged.0, Box::new(staged.1));
+     STAGED_PAGES.with(|pages| {
+@@ -62,6 +66,22 @@
+     })
+ }
+ 
++/// 📚️ Natural file pages are larger than a command page and several of them ride one turn.
++fn stage_natural_source_page(cursor: semio_framework::kernel::CommandPageCursor, bytes: Vec<u8>) -> Result<(), semio_framework::Fault> {
++    use semio_plugin_reactor_lifecycle::instance_lifetime::{NATURAL_SOURCE_PAGES_PER_TURN, NATURAL_SOURCE_PAGE_BYTES};
++    if bytes.len() > NATURAL_SOURCE_PAGE_BYTES as usize {
++        return Err(staging_fault("a natural file page exceeds its page extent"));
++    }
++    STAGED_PAGES.with(|pages| {
++        let mut pages = pages.try_borrow_mut().map_err(|_| staging_fault("turn page staging authority busy"))?;
++        if pages.source.len() >= NATURAL_SOURCE_PAGES_PER_TURN {
++            return Err(staging_fault("too many natural file pages are staged for the next turn"));
++        }
++        pages.source.push((cursor, bytes));
++        Ok(())
++    })
++}
++
+ /// 🧊️ `reactor::stage-cold-pair-page` body — the cold-pair twin of [`stage_command_page`].
+ pub async fn stage_cold_pair_page(page: semio_plugin_abi::wasip2::exports::semio::framework::reactor::ColdDocumentPairPage) -> Result<(), semio_framework::Fault> {
+     let staged = Box::new(wit_cold_pair_page_to_kernel(page)?);
+@@ -108,6 +128,7 @@
+         .map_err(|_| staging_fault("reactor event admission is busy or full"))?);
+     let staged = STAGED_PAGES.with(|pages| pages.try_borrow_mut().map(|mut pages| std::mem::take(&mut *pages)).map_err(|_| staging_fault("turn page staging authority busy")))?;
+     let mut command = staged.command.map(|(cursor, page)| (cursor, *page));
++    runtime.guest_lifetimes.try_borrow_mut().map_err(|_| staging_fault("natural source lifetime is busy"))?.stage_natural_source_pages(staged.source);
+     let mut result = turn::poll_kernel_output(runtime, state, &mut crossing.0, &mut command, staged.cold_pair.as_deref(), kernel_budget, |result| kernel_turn_result_to_wit(result, budget), |_, prepared| prepared, identity,cx).await?;
+     drop(crossing);
+     use semio_plugin_abi::wasip2::exports::semio::framework::reactor::TurnStatus as WireStatus;
+@@ -133,7 +154,7 @@
+                 wit_events::ActorInstanceOpenPurpose::NaturalSource(launch) => declaration_bytes(&launch.declaration),
+             }) + open.config.len() + open.quotas.len() + open.assets.iter().map(|(name, pack)| name.len() + pack.len()).sum::<usize>(),
+             wit::Event::QuotaChanged(changed) => changed.quotas.len(),
+-            wit::Event::NaturalSourcePrepare(event) => declaration_bytes(&event.declaration),
++            wit::Event::NaturalSourcePrepare(event) => declaration_bytes(&event.declaration) + event.action.as_ref().map_or(0, |action| action.id.len() + action.args.len()),
+             wit::Event::MountedDownloadControl(event) => event.operation_id.len()+event.generation.len()+event.offset.len()+event.action.len(),
+             wit::Event::WindowSelectionControl(event) => event.phase.len(),
+             wit::Event::FolderArchiveLoad(event) => event.request.len(),
+@@ -172,24 +193,25 @@
+     let mut fixed = [0; semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES];
+     fixed[..bytes.len()].copy_from_slice(&bytes);
+     let bytes = semio_framework::kernel::FixedCommandPage::try_from_array(fixed, length)?;
+-    Ok((
+-        semio_framework::kernel::CommandPageCursor {
+-            owner: cursor.owner,
+-            generation: cursor.generation,
+-            command_index: cursor.command_index,
+-            command_count: cursor.command_count,
+-            instance: cursor.instance,
+-            seq: cursor.seq,
+-            kind: cursor.kind,
+-            page_index: cursor.page_index,
+-            page_count: cursor.page_count,
+-            item_count: cursor.item_count,
+-            metadata: cursor.metadata,
+-        },
+-        bytes,
+-    ))
++    Ok((wit_command_cursor_to_kernel(cursor), bytes))
+ }
+ 
++fn wit_command_cursor_to_kernel(cursor: semio_plugin_abi::wasip2::exports::semio::framework::reactor::CommandPageCursor) -> semio_framework::kernel::CommandPageCursor {
++    semio_framework::kernel::CommandPageCursor {
++        owner: cursor.owner,
++        generation: cursor.generation,
++        command_index: cursor.command_index,
++        command_count: cursor.command_count,
++        instance: cursor.instance,
++        seq: cursor.seq,
++        kind: cursor.kind,
++        page_index: cursor.page_index,
++        page_count: cursor.page_count,
++        item_count: cursor.item_count,
++        metadata: cursor.metadata,
++    }
++}
++
+ #[doc(hidden)]
+ pub fn kernel_command_cursor_to_wit(cursor: &semio_framework::kernel::CommandPageCursor) -> semio_plugin_abi::wasip2::exports::semio::framework::reactor::CommandPageCursor {
+     use semio_plugin_abi::wasip2::exports::semio::framework::reactor as wit;
+@@ -412,7 +434,7 @@
+         W::WindowSelectionControl(event) => Event::WindowSelectionControl(semio_framework::kernel::WindowSelectionControlEvent{instance:event.instance,activation_generation:event.activation_generation,action_sequence:event.action_sequence,operation:event.operation,operation_generation:event.operation_generation,page_generation:event.page_generation,sequence:event.sequence,attempt:event.attempt,request_id:event.request_id,phase:event.phase}),
+         W::MountedDownloadControl(event) => Event::MountedDownloadControl(semio_framework::kernel::MountedDownloadControlEvent { instance:event.instance, activation_generation:event.activation_generation, operation_id:event.operation_id, generation:event.generation, offset:event.offset, action:event.action, length:event.length }),
+         W::FolderArchiveLoad(event) => Event::FolderArchiveLoad(semio_framework::kernel::FolderArchiveLoadEvent { instance: event.instance, request: event.request }),
+-        W::NaturalSourcePrepare(event) => Event::NaturalSourcePrepare(semio_framework::kernel::NaturalSourcePrepare { instance_id: event.instance_id, seq: event.seq, declaration: semio_framework::kernel::NaturalSourceWireDeclaration { format_kind: event.declaration.format_kind, extension: event.declaration.extension, media_type: event.declaration.media_type, binary: event.declaration.binary }, extent: event.extent }),
++        W::NaturalSourcePrepare(event) => Event::NaturalSourcePrepare(semio_framework::kernel::NaturalSourcePrepare { instance_id: event.instance_id, seq: event.seq, declaration: semio_framework::kernel::NaturalSourceWireDeclaration { format_kind: event.declaration.format_kind, extension: event.declaration.extension, media_type: event.declaration.media_type, binary: event.declaration.binary }, extent: event.extent, action: event.action.map(|action| semio_framework::kernel::NaturalSourceWireAction { id: action.id, args: action.args }) }),
+         W::NaturalSourceControl(event) => Event::NaturalSourceControl(semio_framework::kernel::NaturalSourceControlEvent { loan: semio_framework::kernel::NaturalSourceWireLoan { operation_id: event.loan.operation_id, generation: event.loan.generation, instance_id: event.loan.instance_id, declaration: semio_framework::kernel::NaturalSourceWireDeclaration { format_kind: event.loan.declaration.format_kind, extension: event.loan.declaration.extension, media_type: event.loan.declaration.media_type, binary: event.loan.declaration.binary }, extent: event.loan.extent }, owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent, control: match event.control { wit_events::NaturalSourceControl::Begin => semio_framework::kernel::NaturalSourceWireControl::Begin, wit_events::NaturalSourceControl::Complete => semio_framework::kernel::NaturalSourceWireControl::Complete, wit_events::NaturalSourceControl::Cancel => semio_framework::kernel::NaturalSourceWireControl::Cancel } }),
+         W::Wake => Event::Wake,
+         W::Request(payload) => Event::Request { req: semio_framework::kernel::RequestId(payload.req), from: wit_endpoint_to_kernel(payload.params.origin), capability: payload.params.capability, payload: payload.params.payload },
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/📥️natural-source.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/📥️natural-source.rs
+@@ -24,16 +24,31 @@
+     pub binary: bool,
+ }
+ 
++/// 🎬️ Names the import action a picked file belongs to, with the arguments of its file request.
+ #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize,
+     semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue,
+     semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
+ #[serde(rename_all = "camelCase", deny_unknown_fields)]
+ #[value(crate = "::semio_framework_value", rename_all = "camelCase", deny_unknown_fields)]
++pub struct NaturalSourceWireAction {
++    pub id: String,
++    pub args: Vec<u8>,
++}
++
++#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize,
++    semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue,
++    semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
++#[serde(rename_all = "camelCase", deny_unknown_fields)]
++#[value(crate = "::semio_framework_value", rename_all = "camelCase", deny_unknown_fields)]
+ pub struct NaturalSourcePrepare {
+     pub instance_id: u32,
+     pub seq: u64,
+     pub declaration: NaturalSourceWireDeclaration,
+     pub extent: u32,
++    /// 🎬️ Absent when the file opens a document.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub action: Option<NaturalSourceWireAction>,
+ }
+ 
+ #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize,
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🦀️.rs
+@@ -29,7 +29,7 @@
+ 
+ #[path = "📥️natural-source.rs"]
+ mod natural_source;
+-pub use natural_source::{NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck};
++pub use natural_source::{NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck};
+ #[path = "🎞️original-media.rs"]
+ mod original_media;
+ pub use original_media::*;
+--- a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+@@ -224,7 +224,7 @@
+ 
+     pub mod command_ingress {
+         pub use semio_framework_replication_command_ingress::{
+-            NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
++            NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
+             ORIGINAL_MEDIA_COMMAND_KIND, OriginalMediaControlEvent, OriginalMediaWireAck, OriginalMediaWireCommit, PickerCustodyIdentity, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck,
+             OriginalMediaWireControl, OriginalMediaWireLoan, OriginalMediaWirePhase,
+             OriginalMediaWireResult,
+--- a/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
+@@ -827,7 +827,7 @@
+ 
+ pub use ::replication::wire::command_ingress::{
+     FixedCommandPage, CommandPageSet, PagedCommand, PagedCommandReader, CommandEnvelope, CommandBatch, CommandEnvelopeSet, RejectedCommandBuild, RejectedCommandBuildRegistry, CommandBatchProgress, CommandBatchDriver, CommandDriverRegistry, CommandPageCursor, CommandIngressStatus, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck, COMMAND_PAGE_MAXIMUM_BYTES, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, INVOCATION_RESULT_PACK_MAXIMUM_BYTES,
+-    NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
++    NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
+     OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireCommit, PickerCustodyIdentity, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
+ };
+ 
+--- a/🧰️framework/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/📦️packages/🦀️rust/🦀️.rs
+@@ -4,7 +4,7 @@
+     pub use semio_framework_kernel::{document_original, document_original_upload, extension_routing, HostRequestCompletionId};
+     pub use semio_framework_actor::OriginalActorSuccession;
+     pub use semio_framework_kernel::{
+-        NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, FolderArchiveLoadEvent, NaturalSourcePrepare, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
++        NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, FolderArchiveLoadEvent, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
+         ORIGINAL_MEDIA_COMMAND_KIND, OriginalMediaControlEvent, OriginalMediaWireAck, OriginalMediaWireCommit,
+         OriginalMediaWireControl, OriginalMediaWireLoan, OriginalMediaWirePhase,
+         OriginalMediaWireResult, HostEffectOrigin, KernelPollOutput, MountedUiActionOrigin, PickerCustodyIdentity, MountedDownloadAck, MountedDownloadChunk, MountedDownloadControlEvent, WindowSelectionAck, WindowSelectionControlEvent,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️events.wit
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️events.wit
+@@ -168,11 +168,16 @@
+     media-type: string,
+     binary: bool,
+   }
++  record natural-source-action {
++    id: string,
++    args: list<u8>,
++  }
+   record natural-source-prepare {
+     instance-id: instance-id,
+     seq: u64,
+     declaration: natural-source-declaration,
+     extent: u32,
++    action: option<natural-source-action>,
+   }
+   record natural-source-loan {
+     operation-id: string,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🎟️event-lift/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🎟️event-lift/🦀️.rs
+@@ -204,8 +204,14 @@
+ }
+ 
+ fn natural_prepare(value: &DslValue) -> Lift<ev::NaturalSourcePrepare> {
+-    closed_natural_fields(value, &["instanceId", "seq", "declaration", "extent"])?;
++    let action = value.get("action");
++    closed_natural_fields(value, if action.is_some() { &["instanceId", "seq", "declaration", "extent", "action"] } else { &["instanceId", "seq", "declaration", "extent"] })?;
++    let action = action.map(|action| -> Lift<ev::NaturalSourceAction> {
++        closed_natural_fields(action, &["id", "args"])?;
++        Ok(ev::NaturalSourceAction { id: bounded_media_text(action, "id", 128)?, args: pack(action, "args")? })
++    }).transpose()?;
+     Ok(ev::NaturalSourcePrepare {
++        action,
+         instance_id: word32(value, "instanceId")?,
+         seq: word64(value, "seq")?,
+         declaration: natural_declaration(field(value, "declaration")?)?,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs
+@@ -448,7 +448,7 @@
+                 semio_framework::kernel::OriginalMediaWireControl::CustodyAck(origin) => wit_events::OriginalMediaControl::CustodyAck(wit_events::PickerCustodyIdentity{activation_generation:origin.activation_generation,action_sequence:origin.action_sequence}),
+             },
+         }),
+-        Event::NaturalSourcePrepare(event) => wit_events::Event::NaturalSourcePrepare(wit_events::NaturalSourcePrepare { instance_id: event.instance_id, seq: event.seq, declaration: wit_events::NaturalSourceDeclaration { format_kind: event.declaration.format_kind.clone(), extension: event.declaration.extension.clone(), media_type: event.declaration.media_type.clone(), binary: event.declaration.binary }, extent: event.extent }),
++        Event::NaturalSourcePrepare(event) => wit_events::Event::NaturalSourcePrepare(wit_events::NaturalSourcePrepare { instance_id: event.instance_id, seq: event.seq, declaration: wit_events::NaturalSourceDeclaration { format_kind: event.declaration.format_kind.clone(), extension: event.declaration.extension.clone(), media_type: event.declaration.media_type.clone(), binary: event.declaration.binary }, extent: event.extent, action: event.action.as_ref().map(|action| wit_events::NaturalSourceAction { id: action.id.clone(), args: action.args.clone() }) }),
+         Event::NaturalSourceControl(event) => wit_events::Event::NaturalSourceControl(wit_events::NaturalSourceControlEvent { loan: wit_events::NaturalSourceLoan { operation_id: event.loan.operation_id.clone(), generation: event.loan.generation.clone(), instance_id: event.loan.instance_id, declaration: wit_events::NaturalSourceDeclaration { format_kind: event.loan.declaration.format_kind.clone(), extension: event.loan.declaration.extension.clone(), media_type: event.loan.declaration.media_type.clone(), binary: event.loan.declaration.binary }, extent: event.loan.extent }, owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent, control: match event.control { semio_framework::kernel::NaturalSourceWireControl::Begin => wit_events::NaturalSourceControl::Begin, semio_framework::kernel::NaturalSourceWireControl::Complete => wit_events::NaturalSourceControl::Complete, semio_framework::kernel::NaturalSourceWireControl::Cancel => wit_events::NaturalSourceControl::Cancel } }),
+         Event::WindowSelectionControl(event) => wit_events::Event::WindowSelectionControl(wit_events::WindowSelectionControlEvent{instance:event.instance,activation_generation:event.activation_generation,action_sequence:event.action_sequence,operation:event.operation,operation_generation:event.operation_generation,page_generation:event.page_generation,sequence:event.sequence,attempt:event.attempt,request_id:event.request_id,phase:event.phase.clone()}),
+         Event::MountedDownloadControl(event) => wit_events::Event::MountedDownloadControl(wit_events::MountedDownloadControlEvent { instance:event.instance, activation_generation:event.activation_generation, operation_id:event.operation_id.clone(), generation:event.generation.clone(), offset:event.offset.clone(), action:event.action.clone(), length:event.length }),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧬️component-codec/🎟️retained-turn/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧬️component-codec/🎟️retained-turn/🦀️.rs
+@@ -102,7 +102,11 @@
+     "owner":event.owner,"seq":event.seq,"kind":event.kind,"extent":event.extent,"control":control,
+    }})
+   }
+-  W::NaturalSourcePrepare(event)=>serde_json::json!({"tag":"natural-source-prepare","val":{"instanceId":event.instance_id,"seq":event.seq,"declaration":wire_natural_declaration(&event.declaration),"extent":event.extent}}),
++  W::NaturalSourcePrepare(event)=>{
++   let mut prepare=serde_json::json!({"instanceId":event.instance_id,"seq":event.seq,"declaration":wire_natural_declaration(&event.declaration),"extent":event.extent});
++   if let Some(action)=&event.action{prepare["action"]=serde_json::json!({"id":action.id,"args":action.args});}
++   serde_json::json!({"tag":"natural-source-prepare","val":prepare})
++  },
+   W::NaturalSourceControl(event)=>{
+    use crate::wit_events::NaturalSourceControl;
+    let control=match event.control { NaturalSourceControl::Begin=>"begin", NaturalSourceControl::Complete=>"complete", NaturalSourceControl::Cancel=>"cancel" };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/🦀️.rs
+@@ -1,5 +1,5 @@
+ //! 📥️ Bounded borrowed Event projection shares the canonical kernel wire contract.
+-use semio_framework_kernel::{ActorInstanceOpenPurpose,FolderArchiveLoadEvent,NaturalSourceControlEvent,NaturalSourcePrepare,NaturalSourceWireControl,NaturalSourceWireDeclaration,NaturalSourceWireLoan,OriginalMediaControlEvent,OriginalMediaWireLoan,OriginalMediaWireControl,Event,MessageEndpoint,CommandPageCursor,ColdDocumentPairPage,ColdDocumentPairHeader,ColdDocumentPairFrontier};
++use semio_framework_kernel::{ActorInstanceOpenPurpose,FolderArchiveLoadEvent,NaturalSourceControlEvent,NaturalSourcePrepare,NaturalSourceWireAction,NaturalSourceWireControl,NaturalSourceWireDeclaration,NaturalSourceWireLoan,OriginalMediaControlEvent,OriginalMediaWireLoan,OriginalMediaWireControl,Event,MessageEndpoint,CommandPageCursor,ColdDocumentPairPage,ColdDocumentPairHeader,ColdDocumentPairFrontier};
+ use semio_framework_actor::instance_lifetime::{ActorInstanceLifetime,ActorInstanceOpenRequest,ActorInstanceCloseRequest,ActorInstanceLifecycleReceipt,ActorInstanceLifecycleAck,ActorUiPatchReceipt};
+ use semio_framework_kernel_identity::{ActivationEvent,BrokerCapabilityGrant,CapabilityChange,QuotaSchema,RequestOutcome};
+ use semio_framework_pack_json::{JsonWriteNode,JsonWriteSource};
+@@ -44,7 +44,7 @@
+ }
+ 
+ #[derive(Clone,Copy)]
+-enum Node<'a>{Poll(&'a PollJsonSource<'a>),Limits(&'a OwnedCorePollLimits),Null,Events(&'a[Event]),Event(&'a Event),Body(&'a Event),Purpose(&'a ActorInstanceOpenPurpose),NaturalLaunch(&'a NaturalSourceWireDeclaration,u32),NaturalDecl(&'a NaturalSourceWireDeclaration),NaturalLoan(&'a NaturalSourceWireLoan),NaturalPrepare(&'a NaturalSourcePrepare),NaturalControl(&'a NaturalSourceControlEvent),Folder(&'a FolderArchiveLoadEvent),Download(&'a semio_framework_kernel::MountedDownloadControlEvent),Selection(&'a semio_framework_kernel::WindowSelectionControlEvent),Raw(&'a OriginalMediaControlEvent),RawLoan(&'a OriginalMediaWireLoan),RawControl(&'a OriginalMediaWireControl),RawBegin(&'a str,&'a str),ActionOrigin(u64,u64),Bytes(&'a[u8]),Text(&'a str),UInt(u64),Quoted(u128),Bool(bool),Assets(&'a[(String,Vec<u8>)]),Asset(&'a(String,Vec<u8>)),Grants(&'a[BrokerCapabilityGrant]),Grant(&'a BrokerCapabilityGrant),Quota(&'a QuotaSchema),Activation(&'a ActivationEvent),ActivationBody(&'a ActivationEvent),Change(&'a CapabilityChange),ChangeBody(&'a CapabilityChange),Endpoint(&'a MessageEndpoint),EndpointBody(&'a MessageEndpoint),Outcome(&'a RequestOutcome),Open(ActorInstanceOpenRequest),Close(ActorInstanceCloseRequest),Lifetime(ActorInstanceLifetime),Receipt(ActorInstanceLifecycleReceipt),Ack(ActorInstanceLifecycleAck),Patch(ActorUiPatchReceipt),Cursor(&'a CommandPageCursor),ColdPage(&'a ColdDocumentPairPage),ColdHeader(&'a ColdDocumentPairHeader),Frontier(&'a ColdDocumentPairFrontier)}
++enum Node<'a>{Poll(&'a PollJsonSource<'a>),Limits(&'a OwnedCorePollLimits),Null,Events(&'a[Event]),Event(&'a Event),Body(&'a Event),Purpose(&'a ActorInstanceOpenPurpose),NaturalLaunch(&'a NaturalSourceWireDeclaration,u32),NaturalDecl(&'a NaturalSourceWireDeclaration),NaturalLoan(&'a NaturalSourceWireLoan),NaturalPrepare(&'a NaturalSourcePrepare),NaturalAction(&'a NaturalSourceWireAction),NaturalControl(&'a NaturalSourceControlEvent),Folder(&'a FolderArchiveLoadEvent),Download(&'a semio_framework_kernel::MountedDownloadControlEvent),Selection(&'a semio_framework_kernel::WindowSelectionControlEvent),Raw(&'a OriginalMediaControlEvent),RawLoan(&'a OriginalMediaWireLoan),RawControl(&'a OriginalMediaWireControl),RawBegin(&'a str,&'a str),ActionOrigin(u64,u64),Bytes(&'a[u8]),Text(&'a str),UInt(u64),Quoted(u128),Bool(bool),Assets(&'a[(String,Vec<u8>)]),Asset(&'a(String,Vec<u8>)),Grants(&'a[BrokerCapabilityGrant]),Grant(&'a BrokerCapabilityGrant),Quota(&'a QuotaSchema),Activation(&'a ActivationEvent),ActivationBody(&'a ActivationEvent),Change(&'a CapabilityChange),ChangeBody(&'a CapabilityChange),Endpoint(&'a MessageEndpoint),EndpointBody(&'a MessageEndpoint),Outcome(&'a RequestOutcome),Open(ActorInstanceOpenRequest),Close(ActorInstanceCloseRequest),Lifetime(ActorInstanceLifetime),Receipt(ActorInstanceLifecycleReceipt),Ack(ActorInstanceLifecycleAck),Patch(ActorUiPatchReceipt),Cursor(&'a CommandPageCursor),ColdPage(&'a ColdDocumentPairPage),ColdHeader(&'a ColdDocumentPairHeader),Frontier(&'a ColdDocumentPairFrontier)}
+ 
+ fn absent()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"borrowed Event JSON path is absent")}
+ fn uint<'a,T:Into<u64>>(value:T)->Node<'a>{Node::UInt(value.into())}
+@@ -85,6 +85,8 @@
+    Self::NaturalLaunch(declaration,extent)=>fields!(index;"declaration"=>Self::NaturalDecl(declaration),"extent"=>uint(extent)),
+    Self::NaturalDecl(v)=>fields!(index;"formatKind"=>Self::Text(&v.format_kind),"extension"=>Self::Text(&v.extension),"mediaType"=>Self::Text(&v.media_type),"binary"=>Self::Bool(v.binary)),
+    Self::NaturalLoan(v)=>fields!(index;"operationId"=>Self::Text(&v.operation_id),"generation"=>Self::Text(&v.generation),"instanceId"=>uint(v.instance_id),"declaration"=>Self::NaturalDecl(&v.declaration),"extent"=>uint(v.extent)),
++   Self::NaturalAction(v)=>fields!(index;"id"=>Self::Text(&v.id),"args"=>Self::Bytes(&v.args)),
++   Self::NaturalPrepare(v@NaturalSourcePrepare{action:Some(action),..})=>fields!(index;"instanceId"=>uint(v.instance_id),"seq"=>uint(v.seq),"declaration"=>Self::NaturalDecl(&v.declaration),"extent"=>uint(v.extent),"action"=>Self::NaturalAction(action)),
+    Self::NaturalPrepare(v)=>fields!(index;"instanceId"=>uint(v.instance_id),"seq"=>uint(v.seq),"declaration"=>Self::NaturalDecl(&v.declaration),"extent"=>uint(v.extent)),
+    Self::NaturalControl(v)=>fields!(index;"loan"=>Self::NaturalLoan(&v.loan),"owner"=>uint(v.owner),"seq"=>uint(v.seq),"kind"=>uint(v.kind),"extent"=>uint(v.extent),"control"=>Self::Text(match v.control{NaturalSourceWireControl::Begin=>"begin",NaturalSourceWireControl::Complete=>"complete",NaturalSourceWireControl::Cancel=>"cancel"})),
+    Self::Raw(v)=>fields!(index;"loan"=>Self::RawLoan(&v.loan),"owner"=>uint(v.owner),"seq"=>uint(v.seq),"kind"=>uint(v.kind),"extent"=>uint(v.extent),"control"=>Self::RawControl(&v.control)),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
+@@ -441,7 +441,7 @@
+             ActorInstanceOpenPurpose::NaturalSource { declaration: declaration.clone(), extent },
+         ).await.map_err(|error| error.to_string())?;
+         retain_instance(instance);
+-        let prepare = NaturalSourcePrepare { instance_id: instance, seq: sequence, declaration, extent };
++        let prepare = NaturalSourcePrepare { instance_id: instance, seq: sequence, declaration, extent, action: None };
+         super::native_natural_source::stream(prepare, source, |event, closing| async move {
+             let request = client.exchange_original_media(instance, event);
+             let outcome = if closing {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🧮️kernel-core/📥️original-media.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🧮️kernel-core/📥️original-media.rs
+@@ -55,7 +55,7 @@
+     pub(super) fn credits(&self) -> (usize, usize) {
+         match self {
+             Self::Control(control) => (0, original_control_bytes(control)),
+-            Self::NaturalPrepare(prepare) => (0, natural_declaration_bytes(&prepare.declaration)),
++            Self::NaturalPrepare(prepare) => (0, natural_declaration_bytes(&prepare.declaration) + prepare.action.as_ref().map_or(0, |action| action.id.capacity() + action.args.capacity())),
+             Self::NaturalControl(control) => (0, natural_control_bytes(control)),
+             Self::FolderArchive(load) => (0, load.request.len()),
+             Self::Page(..) => (1, COMMAND_PAGE_MAXIMUM_BYTES),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/🧪️tests/🦀️.rs
+@@ -18,7 +18,7 @@
+             instance_id: case["instance"].as_u64().unwrap() as u32,
+             seq: case["sequence"].as_u64().unwrap(),
+             extent: case["extent"].as_u64().unwrap() as u32,
+-            declaration: NaturalSourceWireDeclaration { format_kind: "fixture".into(), extension: "bin".into(), media_type: "application/octet-stream".into(), binary: true },
++            declaration: NaturalSourceWireDeclaration { format_kind: "fixture".into(), extension: "bin".into(), media_type: "application/octet-stream".into(), binary: true }, action: None,
+         };
+         let result = block_on(stream(prepare, &[][..], |_, _| async { panic!("invalid preparation crossed actor boundary") }, || true, |_, _| {}));
+         assert_eq!(result.unwrap_err(), fixture["error"].as_str().unwrap());
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/natural-source.json
+@@ -0,0 +1,24 @@
++{
++  "extent": 70000,
++  "pageBytes": 65536,
++  "cases": [
++    {
++      "id": "cancel with a page only staged",
++      "pollTurns": 0,
++      "copyBytes": 1048576,
++      "acknowledged": false
++    },
++    {
++      "id": "cancel with a page partly copied",
++      "pollTurns": 1,
++      "copyBytes": 4096,
++      "acknowledged": false
++    },
++    {
++      "id": "cancel after the first page is acknowledged",
++      "pollTurns": 1,
++      "copyBytes": 1048576,
++      "acknowledged": true
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📥️original-media/natural-source-test.rs
+@@ -0,0 +1,47 @@
++//! 🧪️ A natural file cancelled while its pages are in flight always reaches its terminal receipt.
++use super::*;
++use super::super::natural_source_gate::NATURAL_SOURCE_COMMAND_KIND;
++use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
++use semio_framework_value::RetainedCloneGrant;
++
++fn grant(copy: usize) -> RetainedCloneGrant { RetainedCloneGrant { maximum_items: 128, maximum_copy_bytes: copy, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 } }
++
++#[test]
++fn cancel_during_staging_reaches_the_terminal_receipt() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("natural-source.json")).unwrap();
++    let extent = law["extent"].as_u64().unwrap() as u32;
++    let page = law["pageBytes"].as_u64().unwrap() as u32;
++    let full = grant(1 << 20);
++    for row in law["cases"].as_array().unwrap() {
++        let live = NaturalSourceOperation { operation: 1, generation: 5, instance: 3 };
++        let declaration = NaturalSourceDeclaration { format_kind: "s.bim.ifc", extension: ".ifc", media_type: "application/x-step", binary: true };
++        let mut caller = OriginalJobFixtureCaller::admit(OperationId(733), Generation(1), full, semio_framework_job::default_now_us, u64::MAX, 1 << 24);
++        caller.retain_dispatch().unwrap();
++        let mut slot: Option<NaturalFileSourceGuest> = None;
++        let selected = NaturalSourceOffer { declaration, extent };
++        assert_eq!(caller.turn(full, |cx| NaturalFileSourceGuest::prepare(live, true, declaration, extent, 9, selected, &mut slot, cx)).unwrap(), NaturalSourceStatus::Accepted);
++        let guest = slot.as_mut().unwrap();
++        let control = NaturalSourceBegin { loan: guest.loan(), owner: u64::from(live.instance), seq: 9, kind: NATURAL_SOURCE_COMMAND_KIND, extent };
++        assert_eq!(caller.turn(full, |cx| guest.begin(control, live, true, cx)).unwrap(), NaturalSourceStatus::Accepted);
++        let cursor = CommandPageCursor { owner: u64::from(live.instance), generation: live.generation, command_index: 0, command_count: 1, instance: live.instance, seq: 9, kind: NATURAL_SOURCE_COMMAND_KIND, page_index: 0, page_count: extent.div_ceil(page), item_count: 1, metadata: extent };
++        let mut incoming = Some((cursor, vec![7; extent.min(page) as usize]));
++        assert_eq!(caller.turn(full, |cx| guest.stage_page(&mut incoming, live, true, cx)).unwrap(), NaturalSourceStatus::Pending);
++        let mut acknowledged = false;
++        for _ in 0..row["pollTurns"].as_u64().unwrap() {
++            let budget = grant(row["copyBytes"].as_u64().unwrap() as usize);
++            acknowledged |= caller.turn(budget, |cx| guest.poll_page(live, true, cx)).unwrap().is_some();
++        }
++        assert_eq!(acknowledged, row["acknowledged"].as_bool().unwrap(), "{}", row["id"]);
++        let mut cancelled = false;
++        for _ in 0..10_000 {
++            if caller.turn(full, |cx| guest.cancel(control, live, true, cx)).unwrap() == NaturalSourceStatus::Accepted {
++                cancelled = true;
++                break;
++            }
++        }
++        assert!(cancelled, "{}", row["id"]);
++        assert!(guest.pending.is_none(), "{}", row["id"]);
++        assert_eq!(caller.turn(full, |cx| guest.terminal_receipt(cx)).unwrap(), Some(NaturalSourceStatus::Accepted), "{}", row["id"]);
++        caller.retire(full);
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🧪️tests/🔬️streamed-decode/🦀️.rs
+@@ -0,0 +1,72 @@
++//! 🧪️ The streamed decoder takes as many slices as one step pays for and stops on cancellation.
++use super::*;
++use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, OriginalTurnFailure};
++use semio_framework_value::RetainedCloneGrant;
++use std::sync::{Arc, atomic::{AtomicUsize, Ordering}};
++
++struct Counted(Arc<AtomicUsize>);
++impl NaturalFileStream<usize> for Counted {
++    fn push(&mut self, chunk: &[u8]) -> Result<(), MediaError> { self.0.fetch_add(chunk.len(), Ordering::Relaxed); Ok(()) }
++    fn finish(self: Box<Self>) -> Result<usize, MediaError> { Ok(self.0.load(Ordering::Relaxed)) }
++}
++
++fn grant() -> RetainedCloneGrant { RetainedCloneGrant { maximum_items: 128, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 } }
++
++fn decoder(law: &serde_json::Value, row: &serde_json::Value, seen: &Arc<AtomicUsize>) -> StreamedNaturalDecodeCursor<usize> {
++    let slice = law["sliceBytes"].as_u64().unwrap();
++    let length = row["length"].as_u64().unwrap() as usize;
++    let contract = semio_framework::ToolExecutionContract::resumable(1, 8_192, slice, 1 << 25, 7_500, 1, 1);
++    StreamedNaturalDecodeCursor::new(Some(vec![7; length]), None, length, contract, Box::new(Counted(seen.clone())))
++}
++
++fn step(caller: &mut OriginalJobFixtureCaller, cursor: &mut StreamedNaturalDecodeCursor<usize>, fuel: u64) -> Option<usize> {
++    let mut outcome = None;
++    caller.turn(grant(), |cx| cx.with_original_work_loan(fuel, u64::MAX, |cx| {
++        outcome = Some(cursor.advance(cx));
++        Ok::<(), OriginalTurnFailure>(())
++    })).unwrap();
++    match outcome.unwrap() {
++        Ok(NaturalFileDecodeStep::Complete { snapshot, .. }) => Some(snapshot),
++        Ok(_) => None,
++        Err(_) => panic!("streamed decoder refused"),
++    }
++}
++
++fn caller() -> OriginalJobFixtureCaller {
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(912), Generation(1), grant(), semio_framework_job::default_now_us, u64::MAX, 1 << 20);
++    caller.retain_dispatch().unwrap();
++    caller
++}
++
++#[test]
++fn a_step_takes_every_slice_its_budget_pays_for() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚰️streamed-decode/🔣️.json")).unwrap();
++    for row in law["cases"].as_array().unwrap() {
++        let seen = Arc::new(AtomicUsize::new(0));
++        let mut cursor = decoder(&law, row, &seen);
++        let mut caller = caller();
++        let mut steps = 0;
++        let decoded = loop {
++            steps += 1;
++            if let Some(decoded) = step(&mut caller, &mut cursor, row["fuel"].as_u64().unwrap()) { break decoded; }
++            assert!(steps < 1_000, "{}", row["id"]);
++        };
++        assert_eq!(decoded as u64, row["length"].as_u64().unwrap(), "{}", row["id"]);
++        assert_eq!(steps, row["steps"].as_u64().unwrap(), "{}", row["id"]);
++        caller.retire(grant());
++    }
++}
++
++#[test]
++fn a_cancelled_step_reads_nothing_more() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚰️streamed-decode/🔣️.json")).unwrap();
++    let row = &law["cancelled"];
++    let seen = Arc::new(AtomicUsize::new(0));
++    let mut cursor = decoder(&law, row, &seen);
++    let mut caller = caller();
++    assert_eq!(step(&mut caller, &mut cursor, row["fuel"].as_u64().unwrap()), None);
++    caller.cancel().cancel_now();
++    assert_eq!(step(&mut caller, &mut cursor, row["fuel"].as_u64().unwrap()), None);
++    assert_eq!(seen.load(Ordering::Relaxed) as u64, row["consumed"].as_u64().unwrap());
++    caller.retire(grant());
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🧫️fixtures/🚰️streamed-decode/🔣️.json
+@@ -0,0 +1,28 @@
++{
++  "sliceBytes": 4096,
++  "cases": [
++    {
++      "id": "a whole file in one step",
++      "length": 1048576,
++      "fuel": 4096,
++      "steps": 1
++    },
++    {
++      "id": "fuel bounds the slices of a step",
++      "length": 65536,
++      "fuel": 4,
++      "steps": 4
++    },
++    {
++      "id": "a short last slice",
++      "length": 10000,
++      "fuel": 2,
++      "steps": 2
++    }
++  ],
++  "cancelled": {
++    "length": 65536,
++    "fuel": 4,
++    "consumed": 16384
++  }
++}

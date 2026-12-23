@@ -40,6 +40,7 @@ use semio_ui_contract as ui;
 #[allow(unused_imports)]
 use semio_ui_locale::Label;
 use crate::editor::bim::panels::properties::*;
+use super::{summary_rows, SummaryRow};
 use semio_ui_locale::Locale;
 
 fn demo() -> (ModelSnapshot, ModelInference) {
@@ -52,7 +53,7 @@ fn text(snapshot: &ModelSnapshot, inference: &ModelInference, elements: &[&str],
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let own = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<Vec<_>>();
     let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
-    let node = render(snapshot, inference, &own(elements), &own(library), semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &semio_plugin::TreeWindows::unhosted()).expect("the properties panel renders");
+    let node = render(snapshot, inference, &own(elements), &own(library), semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &semio_plugin::TreeWindows::unhosted(), false).expect("the properties panel renders");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projects")
 }
 
@@ -69,7 +70,7 @@ fn family_house_summary_is_windowed_and_every_kind_remains_reachable() {
         view.tree_viewport_rows = Some(16);
         view.tree_windows = vec![semio_plugin::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: format!("{ROOT}.summary"), open: Some(true), offset: offset as u32, rows: 16 }];
         let windows = semio_plugin::TreeWindows::for_body(&view, BODY_KEY);
-        let node = render(&snapshot, &inference, &[], &[], semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &windows).expect("the house properties panel renders");
+        let node = render(&snapshot, &inference, &[], &[], semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &windows, false).expect("the house properties panel renders");
         pages.push_str(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("the page projects"));
     }
     for row in rows {
@@ -217,7 +218,7 @@ async fn a_storey_reference_beyond_the_select_capacity_is_a_picker_reaching_ever
         let mut view = semio_plugin::ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native);
         view.tree_windows = vec![semio_plugin::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: key.clone(), open: Some(true), offset, rows: 16 }];
         let windows = semio_plugin::TreeWindows::for_body(&view, BODY_KEY);
-        let node = render(&snapshot, &inference, &["w-south".to_string()], &[], semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &windows).expect("the properties panel renders");
+        let node = render(&snapshot, &inference, &["w-south".to_string()], &[], semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &windows, false).expect("the properties panel renders");
         let tree: serde_json::Value = serde_json::from_str(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projects")).expect("JSON");
         fn find<'a>(node: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {
             if node["key"].as_str() == Some(key) { return Some(node); }

@@ -8,13 +8,21 @@
 //! see the import leaf's doc). `Group` transforms are applied to the geometry they contain (a circle
 //! stays a `CIRCLE` under a similarity, anything else is mapped point by point); `Image` has no
 //! DXF entity equivalent and is dropped.
+//!
+//! The drawing is `y`-down and DXF `y`-up: everything is mirrored about the page height, which `$EXTMAX`
+//! records for the import leaf.
+//!
+//! A path's style carries over as the entity colour (group 62, nearest AutoCAD colour index, alpha
+//! composed over white) and polyline width (groups 40/41). A filled path of three or four straight
+//! corners becomes a `SOLID`; any other fill stays a coloured outline.
 
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawNode, PathSegment, SemioDrawingSnapshot};
-use semio_s_artifact_stdio_semio_drawing::schema::geometry::{compose_affine, semio_transform_affine, similarity_scale, transformed_segments};
+use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot};
+use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
+use semio_s_artifact_stdio_semio_drawing::schema::geometry::{arc_to_cubics, compose_affine, drawing_extent, semio_transform_affine, similarity_scale, transformed_segments, y_up};
 use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_s_artifact_stdio_dxf::{
-    schema::snapshot::{DxfEntity, DxfCircle, DxfPolyline, DxfText, DxfHeaderVar, DxfLayer, DxfTables, DxfValue},
+    schema::snapshot::{DxfEntity, DxfCircle, DxfPolyline, DxfSolid, DxfText, DxfHeaderVar, DxfLayer, DxfTables, DxfValue},
     DxfSnapshot,
 };
 
@@ -81,24 +89,15 @@ fn flatten_to_polyline(segments: &[PathSegment]) -> (Vec<SemioPoint2>, bool) {
                 }
                 cur = to;
             }
-            PathSegment::ArcTo { rx, ry, to, .. } => {
-                if (rx - ry).abs() < EPS && rx > EPS {
-                    if let Some((cx, cy)) = arc_center(cur, to, rx) {
-                        let a0 = (cur.y - cy).atan2(cur.x - cx);
-                        let mut a1 = (to.y - cy).atan2(to.x - cx);
-                        if a1 < a0 {
-                            a1 += std::f64::consts::TAU;
-                        }
-                        for i in 1..=32 {
-                            let t = i as f64 / 32.0;
-                            let a = a0 + (a1 - a0) * t;
-                            points.push(SemioPoint2 { x: cx + rx * a.cos(), y: cy + rx * a.sin() });
-                        }
-                    } else {
-                        points.push(to);
-                    }
-                } else {
-                    points.push(to);
+            PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => {
+                for [c1, c2, end] in arc_to_cubics([cur.x, cur.y], rx, ry, x_rotation, large_arc, sweep, [to.x, to.y]) {
+                    points.extend((1..=8).map(|i| {
+                        let t = f64::from(i) / 8.0;
+                        let mt = 1.0 - t;
+                        let at = |from: f64, c1: f64, c2: f64, to: f64| mt * mt * mt * from + 3.0 * mt * mt * t * c1 + 3.0 * mt * t * t * c2 + t * t * t * to;
+                        SemioPoint2 { x: at(cur.x, c1[0], c2[0], end[0]), y: at(cur.y, c1[1], c2[1], end[1]) }
+                    }));
+                    cur = SemioPoint2 { x: end[0], y: end[1] };
                 }
                 cur = to;
             }
@@ -111,22 +110,80 @@ fn flatten_to_polyline(segments: &[PathSegment]) -> (Vec<SemioPoint2>, bool) {
     (points, closed)
 }
 
-/// 🔎️ One of the (generally two) centers equidistant from `p0`/`p1` at `r` — picks the one
-/// consistent with a real circular arc; `None` when `p0`/`p1` are farther apart than `2r` (no
-/// real solution, an inconsistent/degenerate arc).
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn arc_center(p0: SemioPoint2, p1: SemioPoint2, r: f64) -> Option<(f64, f64)> {
-    let (mx, my) = ((p0.x + p1.x) / 2.0, (p0.y + p1.y) / 2.0);
-    let (dx, dy) = (p1.x - p0.x, p1.y - p0.y);
-    let d = (dx * dx + dy * dy).sqrt();
-    if d < EPS || d > 2.0 * r {
+//#endregion 🔖️Flatten
+
+//#region 🔖️Style
+/// 🎨️ The sRGB colour of AutoCAD colour index `index`, from 1 to 255; 7, black on paper, counts as black.
+fn aci_rgb(index: u8) -> [f64; 3] {
+    const BASE: [[f64; 3]; 9] = [[255.0, 0.0, 0.0], [255.0, 255.0, 0.0], [0.0, 255.0, 0.0], [0.0, 255.0, 255.0], [0.0, 0.0, 255.0], [255.0, 0.0, 255.0], [0.0, 0.0, 0.0], [128.0, 128.0, 128.0], [192.0, 192.0, 192.0]];
+    const GREY: [f64; 6] = [51.0, 91.0, 132.0, 173.0, 214.0, 255.0];
+    const VALUE: [f64; 5] = [255.0, 165.0, 127.0, 76.0, 38.0];
+    match index {
+        0..=9 => BASE[usize::from(index.max(1)) - 1],
+        250..=255 => [GREY[usize::from(index - 250)]; 3],
+        _ => {
+            let (hue, shade) = (f64::from(index / 10 - 1) * 15.0, index % 10);
+            let value = VALUE[usize::from(shade / 2)];
+            let low = if shade % 2 == 1 { value * 0.5 } else { 0.0 };
+            [5.0, 3.0, 1.0].map(|n: f64| {
+                let k = (n + hue / 60.0) % 6.0;
+                (value - (value - low) * k.min(4.0 - k).clamp(0.0, 1.0)).floor()
+            })
+        }
+    }
+}
+
+/// 🎯️ The AutoCAD colour index nearest to `color` composed over white.
+pub fn nearest_aci(color: SemioRgba) -> u8 {
+    let alpha = f64::from(color.a);
+    let target = [color.r, color.g, color.b].map(|channel| (f64::from(channel) * alpha + 1.0 - alpha) * 255.0);
+    let distance = |index: u8| aci_rgb(index).iter().zip(target).map(|(a, b)| (a - b) * (a - b)).sum::<f64>();
+    (1..=255).min_by(|a, b| distance(*a).total_cmp(&distance(*b))).unwrap_or(7)
+}
+
+/// 🔺️ The corners of a closed path of three or four straight edges.
+pub(crate) fn corners(segments: &[PathSegment], matrix: &[f64; 6]) -> Option<[[f64; 3]; 4]> {
+    if !matches!(segments.last(), Some(PathSegment::Close)) || segments.iter().any(|segment| !matches!(segment, PathSegment::MoveTo { .. } | PathSegment::LineTo { .. } | PathSegment::Close)) {
         return None;
     }
-    let h = (r * r - (d / 2.0) * (d / 2.0)).max(0.0).sqrt();
-    let (ux, uy) = (-dy / d, dx / d);
-    Some((mx + ux * h, my + uy * h))
+    let (points, _) = flatten_to_polyline(&transformed_segments(segments, matrix));
+    let at = |index: usize| [points[index].x, points[index].y, 0.0];
+    match points.len() {
+        3 => Some([at(0), at(1), at(2), at(2)]),
+        4 => Some([at(0), at(1), at(3), at(2)]),
+        _ => None,
+    }
 }
-//#endregion 🔖️Flatten
+
+/// 🖌️ The entities of one path under its style: a `SOLID` for a fillable polygon, then the coloured line.
+fn styled(entity: DxfEntity, segments: &[PathSegment], matrix: &[f64; 6], layer: &str, style: Option<&DrawStyle>, out: &mut Vec<DxfEntity>) {
+    let visible = |color: Option<SemioRgba>| color.filter(|color| color.a > 0.0);
+    let (fill, stroke) = style.map_or((None, None), |style| (visible(style.fill), visible(style.stroke)));
+    let colour = |color: SemioRgba| (62, DxfValue::Int { value: i64::from(nearest_aci(color)) });
+    let solid = fill.zip(corners(segments, matrix));
+    if let Some((fill, points)) = solid {
+        out.push(DxfEntity::Solid(DxfSolid { points, layer: layer.into(), unknown_group_codes: vec![colour(fill)] }));
+        if stroke.is_none() {
+            return;
+        }
+    }
+    let scale = similarity_scale(matrix).unwrap_or_else(|| (matrix[0] * matrix[3] - matrix[1] * matrix[2]).abs().sqrt());
+    let width = stroke.and(style.and_then(|style| style.stroke_width)).map(|width| width * scale);
+    let mut codes: Vec<_> = stroke.or(fill).map(colour).into_iter().collect();
+    out.push(match entity {
+        DxfEntity::Polyline(mut polyline) => {
+            codes.extend(width.into_iter().flat_map(|value| [(40, DxfValue::Double { value }), (41, DxfValue::Double { value })]));
+            polyline.unknown_group_codes = codes;
+            DxfEntity::Polyline(polyline)
+        }
+        DxfEntity::Circle(mut circle) => {
+            circle.unknown_group_codes = codes;
+            DxfEntity::Circle(circle)
+        }
+        other => other,
+    });
+}
+//#endregion 🔖️Style
 
 //#region 🔖️EntityBuild
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -156,12 +213,18 @@ fn dxf_entity_from_node(node: &DrawNode, matrix: &[f64; 6], layer: &str) -> Opti
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn collect_entities(node: &DrawNode, matrix: &[f64; 6], layer: &str, out: &mut Vec<DxfEntity>) {
+fn collect_entities(node: &DrawNode, matrix: &[f64; 6], layer: &str, styles: &[DrawStyle], out: &mut Vec<DxfEntity>) {
     match node {
         DrawNode::Group { transform, children } => {
             let inner = compose_affine(matrix, &semio_transform_affine(transform));
             for c in children {
-                collect_entities(c, &inner, layer, out);
+                collect_entities(c, &inner, layer, styles, out);
+            }
+        }
+        DrawNode::Path { segments, style } => {
+            if let Some(entity) = dxf_entity_from_node(node, matrix, layer) {
+                let style = style.as_ref().and_then(|name| styles.iter().find(|style| &style.name == name));
+                styled(entity, segments, matrix, layer, style, out);
             }
         }
         other => {
@@ -185,13 +248,16 @@ impl ArtifactSerializer for SemioDrawingToDxf {
     async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
         let mut entities = Vec::new();
         let mut layer_defs = Vec::new();
-        for layer in &from.layers {
+        let page = y_up(from);
+        for layer in &page.layers {
             layer_defs.push(DxfLayer { name: layer.id.clone(), color: 7, linetype: "CONTINUOUS".into(), flags: if layer.visible { 0 } else { 1 }, unknown_group_codes: vec![] });
-            collect_entities(&layer.root, &[1.0, 0.0, 0.0, 1.0, 0.0, 0.0], &layer.id, &mut entities);
+            collect_entities(&layer.root, &[1.0, 0.0, 0.0, 1.0, 0.0, 0.0], &layer.id, &page.styles, &mut entities);
         }
+        let [left, bottom, _, _] = drawing_extent(&page);
+        let extent = |name: &str, x: f64, y: f64| DxfHeaderVar { name: name.into(), group_code: 10, value: DxfValue::Point { value: [x, y, 0.0] }, extra_group_codes: vec![] };
         Ok(DxfSnapshot {
             schema: semio_s_artifact_stdio_dxf::STDIO_DXF_DOCUMENT_SCHEMA.into(),
-            header_vars: vec![DxfHeaderVar { name: "$ACADVER".into(), group_code: 1, value: DxfValue::Str { value: "AC1009".into() }, extra_group_codes: vec![] }],
+            header_vars: vec![DxfHeaderVar { name: "$ACADVER".into(), group_code: 1, value: DxfValue::Str { value: "AC1009".into() }, extra_group_codes: vec![] }, extent("$EXTMIN", left.min(0.0), bottom.min(0.0)), extent("$EXTMAX", page.canvas.width, page.canvas.height)],
             tables: DxfTables { layers: layer_defs, ..DxfTables::default() },
             other_tables: vec![],
             blocks: vec![],

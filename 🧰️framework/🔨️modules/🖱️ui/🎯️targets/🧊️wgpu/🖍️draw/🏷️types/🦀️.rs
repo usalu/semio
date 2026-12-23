@@ -12,7 +12,7 @@ pub use shared_border::{resolve_shared_border_segments, ResolvedSharedBorderOwne
 mod instance_records_and_clip;
 pub use instance_records_and_clip::{
     ClipRegion, GlassRegion, ScissorRect, UiInstance, VectorVertex, KIND_AFFINE_GLYPH,
-    KIND_AFFINE_RASTER, KIND_FINISHED_BORDER, KIND_GLYPH, KIND_INTRODUCING_BORDER,
+    KIND_AFFINE_PATTERN, KIND_AFFINE_RASTER, KIND_FINISHED_BORDER, KIND_GLYPH, KIND_INTRODUCING_BORDER,
     KIND_LOADING_BORDER, KIND_RASTER, KIND_ROUNDED, KIND_SOLID, KIND_TEXTURED, KIND_WAITING_BORDER,
 };
 
@@ -33,7 +33,7 @@ mod draw_list_queries_and_push;
 
 #[path = "🫥️group-alpha/🦀️.rs"]
 mod group_alpha;
-pub use group_alpha::{GroupAlpha, GroupAlphaMark, GROUP_ALPHA_DEPTH};
+pub use group_alpha::{scope_filter_factor, scope_frame, scope_picture_use, ScopePictureUse, CompositeScope, GroupAlpha, GroupAlphaMark, ScopeBlend, ScopeEffect, ScopeFrame, ScopeMark, ScopePool, ScopeShadow, ScopeSize, ScopeTextureKind, GROUP_ALPHA_DEPTH, SCOPE_BUDGET_BYTES, SCOPE_TEXTURE_STEP};
 
 #[cfg(test)]
 #[path = "🫥️group-alpha/🧪️tests/🔬️unit/🦀️.rs"]

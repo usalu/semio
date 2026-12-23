@@ -1,0 +1,12 @@
+[
+ {"event": "key", "key": "r"},
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [3, 4, 0]],
+ {"event": "type", "value": 10},
+ ["confirm"],
+ ["pointer.move", [-4, 3, 0]],
+ ["set.width", 6],
+ ["confirm"],
+ ["set.storeys", 2],
+ ["confirm"]
+]

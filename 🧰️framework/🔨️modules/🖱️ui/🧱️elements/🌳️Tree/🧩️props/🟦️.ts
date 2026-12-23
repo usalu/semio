@@ -220,6 +220,8 @@ export function mergeTreeSectionOrder(previousIds: readonly string[], sections: 
 
 /** 🌲️ Stable context for hoisted Tree data rows (avoids remounting rows when Tree re-renders). */
 export interface TreeDataRenderingContextValue {
+  readonly renamingId: string | null;
+  readonly finishRename: (item: TreeDataItem, name: string | null, refocus: boolean) => void;
   readonly sectionItemsById: Record<string, TreeDataItem[]>;
   readonly itemItemsById: Record<string, TreeDataItem[]>;
   readonly loadingById: Record<string, boolean>;

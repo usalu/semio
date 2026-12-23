@@ -20,7 +20,7 @@ No framework patch: `UiDirtyScope::Partial` and `ArtifactEditor::interaction_sco
 
 A pointer move therefore refreshes the window under the pointer, plus engagements only when the gesture stage changes.
 
-The language-neutral table `E/🧪️tests/🎯️refresh-scope/🗂️fixtures/🔣️.json` classes all 129 registered commands. Its test fails when a command is missing. The law there renders 7 window bodies, 10 panel bodies, engagements and measures before and after each row that has arguments, fails on a changed body outside the scope, and on a scope wider than the row's class allows.
+The language-neutral table `E/🧪️tests/🎯️refresh-scope/🗂️fixtures/🔣️.json` classes all 140 registered commands. Its test fails when a command is missing. The law there renders 7 window bodies, 10 panel bodies, engagements and measures before and after each row that has arguments, fails on a changed body outside the scope, and on a scope wider than the row's class allows.
 
 Framework verbs: cut and paste keep the framework's full refresh (model edits); copy is handled by the framework.
 
@@ -47,5 +47,10 @@ Not built. The interaction topology is already memoised by the framework (keyed 
 ## Unverified, likely to fail first
 - The Rust compile: window kind ids used as match patterns, `INTERACTION_SELECT_ACTION_ID` comparison, `mutation.window_kind_id`, the law's use of `window_engagements`/`window_measures` and `Debug` on measures.
 - The law's row arguments: a command that faults on the demo model panics with its id. New rows assume the demo's storeys `st-first`, `st-ground` and wall `w-south`.
-- `setToolOption` was not registered when this was written. Once it is, add `{"command": "setToolOption", "class": "preference", "window": "plan", "args": {...}}` to the table, or the completeness test fails. The config rule already covers its scope.
 - The hidden-panel behaviour has not been seen in a browser.
+
+## Later additions
+- `toggleSnap` writes the app config: measures, status line and the addressed window (current preview). `setToolOption` is in the table with class `preference` (measures and status line, no window, no panel).
+- `OpenWindow` and `Notify` effects refresh nothing.
+- Section window: the column base/top handles (`overlay::section_column_records`) are appended to the overlay, which is part of the section scene key.
+- Outliner: view rows of a kind with a window kind offer "Open view"/"Ansicht öffnen" (`setView`, with the window ids when one is open); sheet rows read number and paper from the snapshot. `outliner::render` and `views::views_row` take the view state.

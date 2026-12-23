@@ -206,3 +206,14 @@ async fn original_extension_response_donates_full_native_fault_into_typed_dispat
     assert_eq!(args.get("ok"),Some(&DslValue::Bool(false)));assert_eq!(args.get("output"),Some(&DslValue::Null));assert!(args.get("faultCode").is_none());assert!(args.get("faultMessage").is_none());
     assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&args)).unwrap()["windowId"],fixture["request"]["windowId"]);
 }
+
+/// 🔕️ A fire-and-forget invocation queues one effect that no continuation waits for.
+#[semio_framework_async_macros::async_test]
+async fn a_notification_queues_one_effect_and_no_continuation() {
+    let notify = semio_plugin_decl_emission::ExtensionInvocation::notify("", "extension.claims", r#"{"handles":["h1"]}"#);
+    let req = queue_extension_invocation(5, &notify).expect("notification admission");
+    assert_eq!(req.0, semio_framework::kernel::extension_routing::EXTENSION_NOTIFICATION_REQUEST);
+    let effects = REGISTRY.with(|registry| registry.drain());
+    assert!(matches!(&effects[..], [Effect::InvokeExtension { req: queued, capability, .. }] if *queued == req && capability == "extension.claims"), "{effects:?}");
+    assert!(take_extension_response(req, Ok(Vec::new())).is_err());
+}

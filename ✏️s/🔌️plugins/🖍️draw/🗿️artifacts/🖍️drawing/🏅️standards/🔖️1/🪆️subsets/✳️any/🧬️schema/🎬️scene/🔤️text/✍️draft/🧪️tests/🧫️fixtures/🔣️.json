@@ -1,0 +1,8 @@
+[
+  { "name": "two lines", "text": "abc\ndef", "offsets": [[0, 1, 2, 3], [4, 5, 6, 7]] },
+  { "name": "empty draft", "text": "", "offsets": [[0]] },
+  { "name": "trailing break opens a line", "text": "a\n", "offsets": [[0, 1], [2]] },
+  { "name": "blank line between", "text": "a\n\nb", "offsets": [[0, 1], [2], [3, 4]] },
+  { "name": "surrogate pair counts two units", "text": "a😀b", "offsets": [[0, 1, 3, 4]] },
+  { "name": "box wraps at the break opportunity", "text": "aaaa bbbb", "boxWidth": 60, "offsets": [[0, 1, 2, 3, 4, 5], [5, 6, 7, 8, 9]] }
+]

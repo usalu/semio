@@ -354,6 +354,10 @@ pub(super) fn sync_node_graph_engine(engine: &mut NodeGraphEngine, cache: &mut N
             changed = true;
         }
     }
+    cache.editable = graph.editable.unwrap_or(true);
+    cache.evaluation = graph_evaluation(graph.capabilities_json.as_deref(), graph.status_json.as_deref());
+    cache.provisional = provisional_nodes(graph.capabilities_json.as_deref());
+    let selection_moved = cache.selection.as_ref() != Some(&graph.selection);
     let granularity = match graph.selection_granularity.as_deref() {
         Some("edge") => "edge",
         Some("handle") => "handle",
@@ -419,6 +423,7 @@ pub(super) fn sync_node_graph_engine(engine: &mut NodeGraphEngine, cache: &mut N
         };
         changed |= refitted;
     }
+    cache.view_due |= selection_moved && matches!(engine, NodeGraphEngine::Flow(_));
     changed | sync_node_graph_evaluation(engine, cache, graph)
 }
 //#endregion 🧩️EngineSurfaceAttach

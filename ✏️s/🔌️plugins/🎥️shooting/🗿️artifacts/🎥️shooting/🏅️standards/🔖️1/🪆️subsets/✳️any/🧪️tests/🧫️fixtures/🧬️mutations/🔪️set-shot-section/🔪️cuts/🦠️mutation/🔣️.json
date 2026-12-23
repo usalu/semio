@@ -1,0 +1,18 @@
+{
+  "mutation": "setShotSection",
+  "id": "shot-close",
+  "section": {
+    "origin": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "hatch": "lines",
+    "fill": "#333333"
+  }
+}

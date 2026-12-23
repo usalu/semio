@@ -2350,7 +2350,19 @@ export async function holdKeptEditV1(replica:ReplicaV1,path:string,sha256:string
 
 type ReplayV1=Readonly<{verdict:"replay"|"retry";head:FleetManifestEntryV1|null;later?:true}>;
 
-/** 🧬️ Asks committed git history (`committedPathsV1` once for the paths no manifest head names: a path no commit ever touched cannot replay a committed version and publishes; then `committedBlobsV1`, one batch per round, a time limit, cancellable, optional locks off) about the puts of one slice that have no base and replace a different head of another origin (`replayVerdictV1`): a path whose manifest knows no head is asked first by git and only when git holds the bytes by the journal (`blindOutcomesV1`), which holds the path when it cannot be read. A git error or timeout answers `retry`; a round checks at most `replayMaximumPaths` such puts and holds the rest for later rounds (reported once with the count), never publishing them unchecked; a replica without `.git` and bytes git does not know publish as today. */
+/** 🪞️ Whether the newest journal event of a path, a put or a delete, is this origin's own. */
+function newestIsOwnV1(replica:ReplicaV1,rows:readonly (readonly [string,string|null,string|null])[]):boolean{
+ let newest:string|undefined;
+ for(const [hlc] of rows)if(newest===undefined||hlc>newest)newest=hlc;
+ return newest!==undefined&&parseHlcV1(newest).originId===replica.settings.originId;
+}
+
+/** 🧱️ The newest journal put of a path when it is another origin's and holds other content than `sha256`: the head a put without a base would overwrite. */
+function foreignHeadV1<Head extends Readonly<{hlc:string;sha256:string}>>(replica:ReplicaV1,sha256:string,head:Head|null|undefined):Head|undefined{
+ return head!==null&&head!==undefined&&shortSha(head.sha256)!==shortSha(sha256)&&parseHlcV1(head.hlc).originId!==replica.settings.originId?head:undefined;
+}
+
+/** 🧬️ Asks committed git history (`committedPathsV1` for the paths no manifest head names: a path no commit ever touched cannot replay a committed version and publishes, and where that history cannot be read a path without a journal head of another origin publishes too, since there is nothing to overwrite; then `committedBlobsV1`, one batch per round, a time limit, cancellable, optional locks off) about the puts of one slice that have no base and replace a different head of another origin (`replayVerdictV1`): a path whose manifest knows no head is asked first by git and only when git holds the bytes by the journal (`blindOutcomesV1`), which holds the path when it cannot be read. A git error or timeout answers `retry`; a round checks at most `replayMaximumPaths` such puts and holds the rest for later rounds (reported once with the count), never publishing them unchecked; a replica without `.git` and bytes git does not know publish as today. */
 async function replayLookupV1(replica:ReplicaV1,slice:readonly Job[],prepared:readonly (Prepared|undefined)[],signal?:AbortSignal):Promise<ReadonlyMap<string,ReplayV1>>{
  const answers=new Map<string,ReplayV1>(),candidates:{path:string;sha256:string;file:string;head:FleetManifestEntryV1|undefined}[]=[];
  for(const [index,item] of prepared.entries()){
@@ -2365,13 +2377,22 @@ async function replayLookupV1(replica:ReplicaV1,slice:readonly Job[],prepared:re
   }else if(head?.operation!=="delete")candidates.push({path:entry.path,sha256:item.sha256,file:absolute(replica.settings.worktree,entry.path),head:undefined});
  }
  if(candidates.length===0)return answers;
- const touched=await committedPathsV1(replica.settings.worktree,{signal,timeoutMilliseconds:BLIND_PUT_POLICY_V1.replayTimeoutMilliseconds});
+ const headless=candidates.filter(candidate=>candidate.head===undefined);
+ const touched=await committedPathsV1(replica.settings.worktree,headless.map(candidate=>candidate.path),{signal,timeoutMilliseconds:BLIND_PUT_POLICY_V1.replayTimeoutMilliseconds});
  if(touched==="no-git")return answers;
+ const unsure=touched==="error"||!touched.complete;
+ const blind=unsure&&headless.length>0?await blindOutcomesV1(replica.settings.storeRoot,headless.map(candidate=>({path:candidate.path,sha256:candidate.sha256,base:null,executable:null})),signal):undefined;
+ const journals=unsure?await pathJournalsV1(replica.settings.storeRoot,headless.map(candidate=>candidate.path),signal):undefined;
  for(let index=candidates.length-1;index>=0;index--){
   const candidate=candidates[index]!;
   if(candidate.head!==undefined)continue;
-  if(touched==="error"||touched===undefined){answers.set(candidate.path,{verdict:"retry",head:null});candidates.splice(index,1);}
-  else if(!touched.has(candidate.path))candidates.splice(index,1);
+  const untouched=touched!=="error"&&!touched.paths.has(candidate.path);
+  if(!unsure){if(untouched)candidates.splice(index,1);continue;}
+  const found=blind?.get(candidate.path);
+  if(found?.verdict!=="hold"&&foreignHeadV1(replica,candidate.sha256,found?.head)!==undefined)continue;
+  candidates.splice(index,1);
+  const rows=journals?.get(candidate.path)??[];
+  if(found?.verdict==="hold"||!newestIsOwnV1(replica,rows)&&!(untouched&&rows.length===0))answers.set(candidate.path,{verdict:"retry",head:null});
  }
  if(candidates.length===0)return answers;
  if(candidates.length>BLIND_PUT_POLICY_V1.replayMaximumPaths){
@@ -2386,10 +2407,12 @@ async function replayLookupV1(replica:ReplicaV1,slice:readonly Job[],prepared:re
   const known=committed.get(candidate.path),id=ids.get(candidate.path);
   const git=known===undefined||known==="error"||id===undefined&&known!=="no-git"?"error":known==="no-git"?"no-git":known.has(id!)?"known":"unknown";
   let head=candidate.head,state:"foreign"|"other"|"unreadable"=head===undefined?"other":"foreign";
-  if(head===undefined&&git==="known"){
+  if(head===undefined&&(git==="known"||git==="error")){
    const found=(await blindOutcomesV1(replica.settings.storeRoot,[{path:candidate.path,sha256:candidate.sha256,base:null,executable:null}],signal)).get(candidate.path);
+   const foreign=foreignHeadV1(replica,candidate.sha256,found?.head);
    if(found?.verdict==="hold")state="unreadable";
-   else if(found?.head!==null&&found?.head!==undefined&&shortSha(found.head.sha256)!==shortSha(candidate.sha256)&&parseHlcV1(found.head.hlc).originId!==replica.settings.originId){head={hlc:found.head.hlc,operation:"put",sha256:found.head.sha256,bytes:found.head.bytes,executable:found.head.executable};state="foreign";}
+   else if(foreign!==undefined){head={hlc:foreign.hlc,operation:"put",sha256:foreign.sha256,bytes:foreign.bytes,executable:foreign.executable};state="foreign";}
+   else if(git==="error"&&!newestIsOwnV1(replica,(await pathJournalsV1(replica.settings.storeRoot,[candidate.path],signal)).get(candidate.path)??[]))state="unreadable";
   }
   const verdict=replayVerdictV1(null,state,git);
   if(verdict!=="publish")answers.set(candidate.path,{verdict,head:head??null});
@@ -2966,7 +2989,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
       return;
      }
      if(verdict==="merge"&&probe.merged!==undefined){retry.push(entry.path);mergeActs.push([entry.path,probe.merged,live,item.sha256,live.hlc,{mtimeMs:entry.mtimeMs,bytes:entry.bytes}]);return;}
-     if(verdict!=="publish"){
+     if(verdict!=="publish"&&!ownSuccessorV1(replica,entry.path,item.sha256,item.published===true)){
       const mine=shortSha(item.sha256)!.slice(0,12),theirs=shortSha(live.sha256)!.slice(0,12);
       noteOnce(replica,`held-back:${entry.path}:${mine}`,{event:"held-back",path:entry.path,reason:`publish-base-${verdict}`,hlc:live.hlc,loser:item.sha256,winner:live.sha256,message:verdict==="old-file"?`${entry.path}: ${mine} is an earlier version of the head ${theirs}, not an edit; it is not published, the bytes are kept under lost/ and the head is applied / ${entry.path}: ${mine} ist ein früherer Stand des aktuellen Stands ${theirs}, keine Änderung; er wird nicht veröffentlicht, die Bytes liegen unter lost/ und der aktuelle Stand wird angewendet`:`${entry.path}: ${mine} was written on an unknown or older base and clashes with the head ${theirs}; it is not published, the bytes are kept under lost/ and the head stays (conflict) / ${entry.path}: ${mine} wurde auf einer unbekannten oder älteren Basis geschrieben und widerspricht dem aktuellen Stand ${theirs}; er wird nicht veröffentlicht, die Bytes liegen unter lost/ und der Stand bleibt (Konflikt)`});
       updates.push([entry.path,{...plain(live),mtimeMs:current?.mtimeMs??entry.mtimeMs,seenMs:current?.seenMs??seenMs},false]);touched++;
@@ -2980,7 +3003,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
    }
    const staleByStamp=current?.operation==="put"&&current.unverified!==true&&!keptEditV1(replica,entry.path,entry.mtimeMs)&&staleBaseVerdictV1(Math.min(parseHlcV1(current.hlc).ms,runs.has(entry.path)&&runs.get(entry.path)!==null?parseHlcV1(runs.get(entry.path)!).ms:Infinity),entry.mtimeMs,STALE_BASE_POLICY_V1.slackSeconds,STALE_BASE_POLICY_V1.floorMilliseconds)==="stale";
    if(!revert&&entry.kind!=="link"&&item.sha256!==undefined&&current?.operation==="put"&&item.sha256!==current.sha256&&staleByStamp&&runContinuousV1(replica,entry.path))stampOverride=true;
-   if(!revert&&entry.kind!=="link"&&item.sha256!==undefined&&current?.operation==="put"&&item.sha256!==current.sha256&&(echoRecords.get(replica)?.get(entry.path)?.appliedSha256===item.sha256||staleByStamp&&!runContinuousV1(replica,entry.path))){
+   if(!revert&&entry.kind!=="link"&&item.sha256!==undefined&&current?.operation==="put"&&item.sha256!==current.sha256&&(echoRecords.get(replica)?.get(entry.path)?.appliedSha256===item.sha256||staleByStamp&&!runContinuousV1(replica,entry.path))&&!ownSuccessorV1(replica,entry.path,item.sha256,item.published===true)){
     updates.push([entry.path,{...plain(current),mtimeMs:entry.mtimeMs,bytes:item.bytes!,seenMs},false]);touched++;
     staleActs.push([entry.path,item.sha256,current.hlc,current.sha256??""]);return;
    }
@@ -3557,6 +3580,13 @@ function markRing(replica:ReplicaV1):void{
 }
 
 /** 🗃️ The contents the head of a path replaced, oldest first, as short hashes: the ring (learned only when an incoming event looked at the path) followed by every content the history of the path saw before the head, own publishes and applies included, so a head that moved several times between two looks still has every content it left behind in the evidence. */
+/** 🪜️ Whether local content is the newer work of this origin: the head of the path is our own put and the content is neither published before nor one the head replaced. Such content is never stale. */
+function ownSuccessorV1(replica:ReplicaV1,path:string,sha256:string,published:boolean):boolean{
+ const head=replica.manifest.get(path),id=replica.book.find(path);
+ if(published||head?.operation!=="put"||head.sha256===undefined||path.startsWith(".git/")||path.startsWith(".cache/f/")||parseHlcV1(head.hlc).originId!==replica.settings.originId||shortSha(head.sha256)===shortSha(sha256))return false;
+ return id===undefined||!replacedContents(replica,id,ringOf(replica,path,head.sha256).ring).includes(shortSha(sha256)!);
+}
+
 function replacedContents(replica:ReplicaV1,id:number,ring:readonly string[]):string[]{
  const seen=ring.map(item=>shortSha(item)!),headAt=replica.manifest.hlcAt(id),head=shortSha(replica.manifest.shaAt(id));
  for(const item of histories.get(replica)?.get(id)??[])if(item.hlc<headAt&&item.sha256!==null&&!item.sha256.startsWith("link ")&&item.sha256!==head&&seen.at(-1)!==item.sha256)seen.push(item.sha256);

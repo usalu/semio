@@ -302,6 +302,38 @@ pub fn flatten(segments: &[ScenePathSegment], map: &Affine) -> Vec<Contour> {
 }
 //#endregion ✏️Flatten
 
+//#region 🎯️Hit
+/// 🧿️ Whether `point` lies on a flattened path: within `reach` of its outline, or inside the area `fill` encloses (every contour closes for the fill).
+pub fn contours_hold(contours: &[Contour], fill: Option<FillRule>, point: [f64; 2], reach: f64) -> bool {
+    let distance = |a: [f64; 2], b: [f64; 2]| {
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        let length = dx * dx + dy * dy;
+        let t = if length == 0.0 { 0.0 } else { (((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length).clamp(0.0, 1.0) };
+        (point[0] - a[0] - t * dx).hypot(point[1] - a[1] - t * dy)
+    };
+    let mut winding = 0_i64;
+    let mut crossings = 0_u64;
+    for contour in contours {
+        let points = &contour.points;
+        if points.windows(2).any(|pair| distance(pair[0], pair[1]) <= reach) || contour.closed && points.first().zip(points.last()).is_some_and(|(first, last)| distance(*last, *first) <= reach) {
+            return true;
+        }
+        for (index, a) in points.iter().enumerate() {
+            let b = points[(index + points.len() - 1) % points.len()];
+            if (a[1] > point[1]) != (b[1] > point[1]) && point[0] < (b[0] - a[0]) * (point[1] - a[1]) / (b[1] - a[1]) + a[0] {
+                crossings += 1;
+                winding += if a[1] > b[1] { 1 } else { -1 };
+            }
+        }
+    }
+    match fill {
+        Some(FillRule::EvenOdd) => crossings % 2 == 1,
+        Some(FillRule::NonZero) => winding != 0,
+        None => false,
+    }
+}
+//#endregion 🎯️Hit
+
 //#region 🪣️Fill
 /// 🟫️ One fill trapezoid in screen space: a horizontal top and bottom and the left and right x at each.
 #[derive(Clone, Copy, Debug, PartialEq)]

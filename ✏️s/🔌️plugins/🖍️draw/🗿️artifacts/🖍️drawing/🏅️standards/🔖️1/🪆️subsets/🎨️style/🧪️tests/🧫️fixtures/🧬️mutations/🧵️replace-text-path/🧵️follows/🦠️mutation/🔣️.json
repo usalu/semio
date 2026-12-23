@@ -1,0 +1,9 @@
+{
+  "mutation": "replaceTextPath",
+  "layerId": "text-a",
+  "path": {
+    "layerId": "shape-a",
+    "startOffset": 8.0,
+    "side": "right"
+  }
+}

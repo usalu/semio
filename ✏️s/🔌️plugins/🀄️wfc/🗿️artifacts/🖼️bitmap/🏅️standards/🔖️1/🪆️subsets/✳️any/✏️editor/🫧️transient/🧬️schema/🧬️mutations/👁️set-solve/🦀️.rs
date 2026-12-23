@@ -9,6 +9,7 @@ use crate::editor::bitmap::transient::component::mutations::{BitmapTransient, Bi
 #[value(rename_all = "camelCase")]
 pub struct SetSolve {
     pub output_pixels: Option<String>,
+    pub output_decided: Option<String>,
     pub contradiction: bool,
     pub output_width: u32,
     pub output_height: u32,
@@ -36,6 +37,7 @@ where
     fn diff(&self, base: &BitmapTransient) -> protocol::MutationOutcome<BitmapTransientDiff> {
         let diff = BitmapTransientDiff {
             output_pixels: (base.output_pixels != self.output_pixels).then(|| self.output_pixels.clone()),
+            output_decided: (base.output_decided != self.output_decided).then(|| self.output_decided.clone()),
             contradiction: (base.contradiction != self.contradiction).then_some(self.contradiction),
             output_width: (base.output_width != self.output_width).then_some(self.output_width),
             output_height: (base.output_height != self.output_height).then_some(self.output_height),
@@ -48,10 +50,10 @@ where
     }
     fn inverse(&self, base: &BitmapTransient) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok((|| {
-        vec![Self { output_pixels: base.output_pixels.clone(), contradiction: base.contradiction, output_width: base.output_width, output_height: base.output_height, source_revision: base.source_revision.clone() }.into()]
+        vec![Self { output_pixels: base.output_pixels.clone(), output_decided: base.output_decided.clone(), contradiction: base.contradiction, output_width: base.output_width, output_height: base.output_height, source_revision: base.source_revision.clone() }.into()]
     
     })())
 }
 }
 
-protocol::retained_set_record!(SetSolve => BitmapTransient, BitmapTransientDiff, BitmapTransientMutation { authored: SetSolve = |leaf| leaf, source_work: 1, patch: |value: SetSolve| (BitmapTransientDiff { output_pixels: Some(value.output_pixels), contradiction: Some(value.contradiction), output_width: Some(value.output_width), output_height: Some(value.output_height), source_revision: Some(value.source_revision) },5), patch_work: || Ok(5), inverse: |root: BitmapTransient| (SetSolve { output_pixels: root.output_pixels, contradiction: root.contradiction, output_width: root.output_width, output_height: root.output_height, source_revision: root.source_revision }.into(),6), inverse_work: || Ok(6) });
+protocol::retained_set_record!(SetSolve => BitmapTransient, BitmapTransientDiff, BitmapTransientMutation { authored: SetSolve = |leaf| leaf, source_work: 1, patch: |value: SetSolve| (BitmapTransientDiff { output_pixels: Some(value.output_pixels), output_decided: Some(value.output_decided), contradiction: Some(value.contradiction), output_width: Some(value.output_width), output_height: Some(value.output_height), source_revision: Some(value.source_revision) },6), patch_work: || Ok(6), inverse: |root: BitmapTransient| (SetSolve { output_pixels: root.output_pixels, output_decided: root.output_decided, contradiction: root.contradiction, output_width: root.output_width, output_height: root.output_height, source_revision: root.source_revision }.into(),7), inverse_work: || Ok(7) });

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "s.flow.annotations",
+  "title": "Canvas annotations: comments and frames, the flow content nodes that are drawn and edited but never evaluated",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "kind", "x", "y", "width", "height", "text", "color"],
+    "properties": {
+      "id": { "type": "string", "minLength": 1 },
+      "kind": { "enum": ["canvasComment", "canvasFrame"] },
+      "x": { "type": "number" },
+      "y": { "type": "number" },
+      "width": { "type": "number", "minimum": 40, "maximum": 20000 },
+      "height": { "type": "number", "minimum": 40, "maximum": 20000 },
+      "text": { "type": "string" },
+      "color": { "enum": ["neutral", "red", "orange", "yellow", "green", "blue", "purple"] }
+    }
+  }
+}

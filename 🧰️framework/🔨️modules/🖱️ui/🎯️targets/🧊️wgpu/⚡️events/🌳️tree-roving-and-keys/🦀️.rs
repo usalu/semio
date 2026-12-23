@@ -1,6 +1,7 @@
 //! 🌳️ Tree roving and keys: the visible and ordered rows of a mounted `Tree`, its roving tab stop, the WAI-ARIA keys, the pointer press with its modifier and double-click rules and the `interactionSelect` pick a row sends. See [`super`].
 
 use super::*;
+use semio_ui_wgpu_events_commit::{row_rename_action, row_rename_value};
 use semio_ui_wgpu_events_focus::{tree_row_owner, tree_visible_rows, TREE_NAV_DEPTH_CAP, TREE_NAV_ROW_CAP};
 use semio_ui_wgpu_light::tree_roving::{tree_key, tree_pointer, tree_selection, tree_typeahead, TreeIntent, TreeMerge, TreeNavModifiers, TreeNavRow, TreeSelection};
 
@@ -70,6 +71,7 @@ impl EventRouter {
     pub(super) fn route_tree_key(&mut self, tree: &mut UiTree, key: &str, modifiers: EventModifiers, out: &mut Vec<UiCommand>) -> bool {
         let Some(row) = self.focus.focused else { return false };
         let Some(owner) = tree_row_owner(tree, row) else { return false };
+        if key == "F2" && !modifiers.ctrl && !modifiers.meta && !modifiers.alt { return self.begin_row_rename(tree, row); }
         let rows = tree_visible_rows(tree, owner);
         let Some(current) = rows.iter().position(|(id, _)| *id == row) else { return false };
         let nav: Vec<TreeNavRow> = rows.iter().map(|(_, row)| row.clone()).collect();
@@ -107,7 +109,37 @@ impl EventRouter {
         let held = TreeNavModifiers { shift: modifiers.shift, ctrl: modifiers.ctrl, meta: modifiers.meta, alt: modifiers.alt };
         let intents = tree_pointer(held, index, if repeated { 2 } else { 1 });
         self.apply_tree_intents(tree, owner, &rows, index, &intents, out);
+        if repeated && !held.shift && !held.ctrl && !held.meta && self.focus.focused == Some(row) { self.begin_row_rename(tree, row); }
         true
+    }
+
+    /// ✏️ Opens the inline name field of `row`, the stored name selected; `false` for a row that cannot be renamed.
+    pub(super) fn begin_row_rename(&mut self, tree: &mut UiTree, row: NodeId) -> bool {
+        if tree.authored_tree_item(row).is_none() { return false; }
+        let Some(name) = tree.node(row).and_then(row_rename_value) else { return false };
+        self.write_edit_buffer(tree, row, &name);
+        if let Some(edit) = tree.node_mut(row).and_then(|node| node.state.edit.as_mut()) { edit.anchor = 0; }
+        self.focus_visible = true;
+        true
+    }
+
+    /// ✏️ The row whose name field has the keyboard.
+    pub(super) fn renaming_row(&self, tree: &UiTree) -> Option<NodeId> {
+        self.focus.focused.filter(|row| tree.node(*row).is_some_and(|node| node.state.edit.is_some() && row_rename_value(node).is_some()) && tree.authored_tree_item(*row).is_some())
+    }
+
+    /// ⌨️ A key in the name field: Enter commits, Escape drops the draft, everything else edits the text and never reaches
+    /// the tree.
+    pub(super) fn route_rename_key(&mut self, tree: &mut UiTree, row: NodeId, key: &str, modifiers: EventModifiers, out: &mut Vec<UiCommand>) {
+        if !matches!(key, "Enter" | "NumpadEnter" | "Escape") {
+            out.extend(self.route_edit_key(tree, key, modifiers));
+            return;
+        }
+        let draft = tree.node_mut(row).and_then(|node| node.state.edit.take());
+        if key != "Escape" {
+            if let Some(fired) = draft.and_then(|edit| tree.node(row).and_then(|node| row_rename_action(node, &edit.text))) { self.push_app_command(tree, row, fired, out); }
+        }
+        tree.mark_dirty(row, NodeFlags::DIRTY_PAINT);
     }
 
     /// 📊️ A primary click released on a document-table row. React's `TableView` focuses the row on the single click (`moveTo`, which the press already did) and activates it on the double click (`onDoubleClick` calls `activateRow`): the second click of a chain fires the row's own `Trigger::Activate`, once.

@@ -95,7 +95,7 @@ pub enum ArtifactReservedToolInput {
     Action { args: Option<DslValue>, interaction: store::os_store::snapshot_read::SnapshotRead<protocol::InteractionState> },
     Media { port: String, media: Media },
     OriginalPicker { input: Box<semio_plugin_decl_media::original_media::RawMediaInput> },
-    NaturalPaged { port: String, source: semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource },
+    NaturalPaged { port: String, source: semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource, args: Option<Vec<u8>>, notice: semio_plugin_decl_media::original_media::natural_source::NaturalFileNoticeSlot },
 }
 
 /// 🧊️ Immutable app state plus an owned reserved-route input. Implementations only construct a

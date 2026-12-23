@@ -3,6 +3,7 @@ import {loadPlaywrightV1} from "../../../../../../../🧰️framework/🔨️mod
 import {findWorkspaceRoot} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {browserLaunchOptionsV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import sharp from "sharp";
+import {pixelSized} from "./drawing-features-checks.mjs";
 import assert from "node:assert/strict";
 import {mkdirSync,writeFileSync,readFileSync} from "node:fs";
 import {join} from "node:path";
@@ -125,7 +126,7 @@ try{
   assert.equal(await download.failure(),null);
   const name=download.suggestedFilename(),path=join(output,name);
   await download.saveAs(path);
-  const bytes=readFileSync(path),metadata=await sharp(bytes).metadata();
+  const file=readFileSync(path),bytes=name.endsWith(".svg")?Buffer.from(pixelSized(file.toString("utf8"))):file,metadata=await sharp(bytes).metadata();
   assert.equal(metadata.width,256,"base example export width");
   assert.equal(metadata.height,256,"base example export height");
   const pixels=await sharp(bytes).ensureAlpha().raw().toBuffer();
@@ -178,7 +179,7 @@ try{
  assert.equal(shot.drawing.visibleWidth, 2.5);
  assert.equal(shot.drawing.hiddenWidth, 1.5);
  assert.equal(shot.drawing.lineEasing, 2);
- const pendingSvg = page.waitForEvent("download", {predicate: item => item.suggestedFilename()===`${shot.id}.svg`});
+ const pendingSvg = page.waitForEvent("download", {predicate: item => item.suggestedFilename()===`${shot.label}.svg`});
  await invoke("Export Active Shot");
  const drawingFile = join(output, "styled.svg");
  await (await pendingSvg).saveAs(drawingFile);
@@ -199,7 +200,7 @@ try{
      assert.ok(observed[layer], `missing ${layer} layer`);
      for (const path of expected) assert.ok(observed[layer].some(value => value?.includes(path)), `${layer} missing ${path}: ${JSON.stringify(observed[layer])}`);
    }
-   const {data, info} = await sharp(drawingFile).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+   const {data, info} = await sharp(Buffer.from(pixelSized(exportedSvg))).ensureAlpha().raw().toBuffer({resolveWithObject:true});
    for (const probe of oracle.probes) {
      const offset = (probe.y * info.width + probe.x) * info.channels;
      assert.ok(probe.x >= 0 && probe.y >= 0 && probe.x < info.width && probe.y < info.height, "probe is within image");
@@ -229,9 +230,9 @@ try{
      return signature(svg) === expected;
    });
  }, exportedSvg, {timeout: 30000});
- assert.equal((await sharp(drawingFile).metadata()).width, shot.width);
+ assert.equal((await sharp(Buffer.from(pixelSized(exportedSvg))).metadata()).width, shot.width);
 
- await editSetting("Zoom", "1.75");
+ await editSetting("Zoom (×)", "1.75");
  const manual = await snapshot("manual-framing");
  const manualShot = manual.shots.find(item => item.id === shot.id);
  assert.equal(manualShot.autoFit, false, "editing zoom uses manual framing for that shot");
@@ -249,14 +250,14 @@ try{
  assert.equal(isolatedShot.drawing.visibleLines, false);
  assert.equal(isolatedShot.drawing.hiddenLines, true);
  assert.equal(isolatedShot.autoFit, true, "fit can be restored without changing the saved camera");
- const pendingHidden = page.waitForEvent("download", {predicate: item => item.suggestedFilename()===`${shot.id}.svg`});
+ const pendingHidden = page.waitForEvent("download", {predicate: item => item.suggestedFilename()===`${shot.label}.svg`});
  await invoke("Export Active Shot");
  const hiddenFile = join(output, "hidden.svg");
  await (await pendingHidden).saveAs(hiddenFile);
  const hiddenSvg = readFileSync(hiddenFile, "utf8");
  assert.match(hiddenSvg, /id="hidden-lines"/);
  assert.doesNotMatch(hiddenSvg, /id="(?:visible-lines|fills|background)"/);
- const hiddenPixels = await sharp(hiddenFile).ensureAlpha().raw().toBuffer();
+ const hiddenPixels = await sharp(Buffer.from(pixelSized(hiddenSvg))).ensureAlpha().raw().toBuffer();
  const hiddenAlpha = hiddenPixels.filter((_, index) => index % 4 === 3);
  assert.ok(hiddenAlpha.some(value => value === 0) && hiddenAlpha.some(value => value > 0));
 

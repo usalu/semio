@@ -37,11 +37,11 @@ impl OriginalStoreGenesisOwner for RasterConfigGenesis{
 }
 impl OriginalFixedStoreInitial for RasterConfigGenesis{
     type State=State;
-    fn initial_state_demands()->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{copy_bytes:2*size_of::<State>()+26,capacity_bytes:26,depth:1,..Default::default()})}
+    fn initial_state_demands()->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{copy_bytes:2*size_of::<State>()+75,capacity_bytes:75,depth:1,..Default::default()})}
     fn initial_state(grant:RetainedCloneGrant)->Result<(State,RetainedCloneProgress),ValueError>{let demand=Self::initial_state_demands()?;if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original Raster config default is unfunded"));}Ok((State::default(),RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,..Default::default()}))}
 }
 
-fn target(operation:&Mutation)->&'static str{match operation{Mutation::SetBrushSize(_)=>"brush-size",Mutation::SetBrushOpacity(_)=>"brush-opacity",Mutation::SetBrushColor(_)=>"brush-color",Mutation::SetBrushHardness(_)=>"brush-hardness",Mutation::SetPaintTarget(_)=>"paint-target",Mutation::SetMaskValue(_)=>"mask-value",Mutation::SetPixelSelection(_)=>"pixel-selection",Mutation::SetFillTolerance(_)=>"fill-tolerance",Mutation::SetFilterOptions(_)=>"filter-options",Mutation::SetImageGrid(_)=>"image-grid",Mutation::SetSelectionRadius(_)=>"selection-radius",Mutation::SetSecondaryColor(_)=>"secondary-color"}}
+fn target(operation:&Mutation)->&'static str{match operation{Mutation::SetBrushSize(_)=>"brush-size",Mutation::SetBrushOpacity(_)=>"brush-opacity",Mutation::SetBrushColor(_)=>"brush-color",Mutation::SetBrushHardness(_)=>"brush-hardness",Mutation::SetPaintTarget(_)=>"paint-target",Mutation::SetMaskValue(_)=>"mask-value",Mutation::SetPixelSelection(_)=>"pixel-selection",Mutation::SetFillTolerance(_)=>"fill-tolerance",Mutation::SetFilterOptions(_)=>"filter-options",Mutation::SetImageGrid(_)=>"image-grid",Mutation::SetSelectionRadius(_)=>"selection-radius",Mutation::SetSecondaryColor(_)=>"secondary-color",Mutation::SetRecentColors(_)=>"recent-colors",Mutation::SetViewAids(_)=>"view-aids",Mutation::SetSizeOptions(_)=>"size-options",Mutation::SetPaintTools(_)=>"paint-tools"}}
 impl semio_os_store_operation_wire::ArtifactOperationTargets for Mutation{
     fn len(&self)->usize{1}
     fn segment_len(&self,index:usize)->Result<usize,ValueError>{if index!=0{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"Raster config target ordinal is absent"));}Ok(target(self).len())}

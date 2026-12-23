@@ -55,9 +55,8 @@ async fn a_rebootstrap_waits_for_the_hosts_reseed_and_says_hello_at_its_baseline
     assert!(matches!(actor.bootstrap_test_state().6, RemoteState::Live { .. }), "the hub's None Welcome is accepted like a first open");
 }
 
-/// 🛟️ A hub-refused `Supersede` has no inverse (ticket 26/09/30 NON-DESTRUCTIVE-HISTORY-EDITING): the refused batch's
-/// operation rolls back by its inverse, the transition is retracted — the store receives `BackboneMessage::Retract`
-/// naming it, on its channel and through the document backbone alike — and the actor raises the typed
+/// 🛟️ A hub-refused batch holding a `Supersede` (ticket 26/09/30 NON-DESTRUCTIVE-HISTORY-EDITING): the whole batch is
+/// withdrawn by its ids — the store receives `BackboneMessage::Retract` naming them, on its channel and through the document backbone alike — and the actor raises the typed
 /// [`HISTORY_TRANSITION_REFUSED_CODE`] refusal naming it. No rebuild follows — the hub forces none after a refusal — and
 /// the refused batch is never requeued or resent: the socket stays live and the author converges by the retraction.
 #[cfg(not(target_arch = "wasm32"))]
@@ -108,10 +107,11 @@ async fn a_refused_supersession_is_retracted_as_a_typed_refusal() {
             _ => {}
         }
     }
-    assert_eq!(rolled_back, vec![format!("{}~undo", operation.mutation_id.0)], "only the operation rolls back; a transition has no inverse");
-    assert_eq!(retracted, vec![transition.mutation_id.0.clone()], "the transition is retracted instead");
+    let refused = vec![operation.mutation_id.0.clone(), transition.mutation_id.0.clone()];
+    assert!(rolled_back.is_empty(), "no inverse is replayed: {rolled_back:?}");
+    assert_eq!(retracted, refused, "the operation and the transition are withdrawn by id");
     let store_bound: Vec<BackboneMessage> = backbone.receive().await.expect("the store end receives");
-    assert!(store_bound.contains(&BackboneMessage::Retract { mutation_ids: vec![transition.mutation_id.0.clone()] }), "the store's own channel carries the retraction: {store_bound:?}");
+    assert!(store_bound.contains(&BackboneMessage::Retract { mutation_ids: refused }), "the store's own channel carries the retraction: {store_bound:?}");
     assert!(matches!(outcome, Some(CommandAckOutcome::Rejected { .. })), "the batch's own outcome is still reported: {outcome:?}");
     let refusal = refusal.expect("a refused transition is a typed refusal the runtime can show");
     assert_eq!((refusal.code.0.as_str(), refusal.level, refusal.target.clone()), (HISTORY_TRANSITION_REFUSED_CODE, semio_framework_diagnostic::Severity::Error, vec![transition.mutation_id.0.clone()]));
@@ -249,4 +249,140 @@ async fn the_folder_write_acknowledgment_corpus_matches_the_native_actor() {
             assert!(!replaced, "{name}: unsaved edits are never rolled back by the folder");
         }
     }
+}
+
+/// 🗄️ The document archive authority corpus: the codec and the hub lane at their limit and one byte over, every saved case reopened byte
+/// for byte from the folder, and an edit no archive can frame leaving the folder unsaved, reported and unchanged until a fitting archive arrives.
+#[cfg(not(target_arch = "wasm32"))]
+#[semio_framework_async_macros::async_test]
+async fn the_document_archive_authority_corpus_saves_reopens_and_refuses() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🗄️document-archive-authority/🔣️.json")).expect("the corpus parses");
+    let size = |value: &serde_json::Value| value.as_u64().expect("a byte count") as usize;
+    let (document, schema) = ("authority-1", "s.test.root/1/*");
+    let envelope = |id: String, forward: usize, inverse: usize| MutationEnvelope {
+        mutation_id: MutationId(id),
+        document_id: semio_os_spr::ArtifactId(document.into()),
+        actor: ActorId("actor-a".into()),
+        dependencies: Vec::new(),
+        observed: None,
+        target: Vec::new(),
+        diff: semio_os_spr::ArtifactDiff { schema: semio_os_spr::SchemaId(schema.into()), payload: semio_framework_value::paged::PagedBytes::try_from_slice(&vec![5; forward]).expect("forward") },
+        inverse: semio_os_spr::InverseMutation { schema: semio_os_spr::SchemaId(schema.into()), payload: semio_framework_value::paged::PagedBytes::try_from_slice(&vec![9; inverse]).expect("inverse") },
+        timestamp: semio_os_spr::HybridLogicalTimestamp { actor: 3, physical_ms: 1, logical: 0 },
+        transaction: None,
+        verb: None,
+        line: None,
+        references: None,
+    };
+
+    for row in corpus["codec"].as_array().expect("codec cases") {
+        let archive = semio_os_spr::DocumentArchivePack { parent_pack: vec![7], parent_spr: vec![3; size(&row["historyBytes"])], members: Vec::new() };
+        match semio_os_spr::encode_document_archive_bytes(&archive) {
+            Ok(bytes) => {
+                assert_eq!((true, bytes.len()), (row["accepted"].as_bool().expect("accepted"), size(&row["archiveBytes"])), "{}", row["name"]);
+                assert!(semio_os_spr::decode_document_archive_bytes(&bytes).await.expect("reopens") == archive, "{}", row["name"]);
+            }
+            Err(_) => assert_eq!(row["accepted"].as_bool(), Some(false), "{}", row["name"]),
+        }
+    }
+
+    for row in corpus["backbone"].as_array().expect("backbone cases") {
+        let target = size(&row["messageBytes"]);
+        let message_of = |forward: usize| BackboneMessage::from_envelopes(&[envelope("hub-1".into(), forward, 1)]).encode_op().expect("a backbone message");
+        let probe = target - 1_024;
+        let forward = probe + target - message_of(probe).len();
+        let message = message_of(forward);
+        assert_eq!(message.len(), target, "{}", row["name"]);
+        let accepted = row["accepted"].as_bool().expect("accepted");
+        assert_eq!(decode_hot_backbone_message_exact(&message).is_ok(), accepted, "{}", row["name"]);
+    }
+
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let overflow = &corpus["overflow"];
+    let mut cases: Vec<(String, usize, usize, usize)> = corpus["saved"].as_array().expect("saved cases").iter().map(|row| (row["name"].as_str().expect("a name").to_string(), size(&row["edits"]), size(&row["forwardBytes"]), size(&row["inverseBytes"]))).collect();
+    cases.push(("overflow".to_string(), 0, 0, 0));
+    for (name, edits, forward, inverse) in cases {
+        let path = dir.path().join(&name);
+        std::fs::create_dir_all(&path).expect("a case folder");
+        let (_, remote) = ChannelBackbone::pair(&name).await;
+        let (_, receiver) = artifact_mailbox_pair();
+        let (events, mut observed) = broadcast::channel(64);
+        let mut actor = native_actor::ArtifactActor::new(test_pool(), ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64}, document_id: document.into(), schema: schema.into(), bindings: vec![PersistenceBinding::Folder { path: path.clone() }], watch_external: false, actor: "local".into() }, remote, receiver, events, Arc::new(std::sync::RwLock::new(None)), Arc::new(std::sync::RwLock::new(None)), None, semio_framework_async::CancelToken::root_now(),).await;
+        actor.setup_test().await;
+        let spr = semio_os_store_text_io::text_format::empty_document_spr(document, schema).await;
+        let genesis = semio_os_spr::encode_document_archive_bytes(&semio_os_spr::DocumentArchivePack { parent_pack: b"a".to_vec(), parent_spr: spr, members: Vec::new() }).expect("genesis encodes");
+        actor.handle_test_document_archive(genesis.clone()).await;
+        let folder = FolderEventLogStorage::new(path.clone());
+        if edits > 0 {
+            let envelopes: Vec<MutationEnvelope> = (0..edits).map(|index| envelope(format!("{name}-{index}"), forward, inverse)).collect();
+            actor.handle_test_cmd(ArtifactActorMsg::LocalMutations { envelopes }).await;
+            assert!(actor.folder_write_acknowledgment_test().0, "{name}: saved");
+            let bytes = folder.read_archive(document).await.expect("the folder reads").expect("an archive");
+            let reopened = semio_os_spr::decode_document_archive_bytes(&bytes).await.expect("reopens");
+            let log = semio_os_spr::decode_history(&reopened.parent_spr, &semio_os_spr::DecodeOptions::default()).await.expect("the log reopens");
+            assert_eq!(log.edits.len(), edits, "{name}");
+            for edit in &log.edits {
+                assert!(edit.ops[0].binary.as_deref() == Some(vec![5; forward].as_slice()), "{name}: forward bytes");
+                assert!(edit.inverse.is_empty(), "{name}: a derived inverse is never persisted");
+            }
+            continue;
+        }
+        for (id, bytes) in [("too-large", size(&overflow["editBytes"])), ("after", size(&overflow["laterEditBytes"]))] {
+            actor.handle_test_cmd(ArtifactActorMsg::LocalMutations { envelopes: vec![envelope(id.into(), bytes, 1)] }).await;
+            assert!(!actor.folder_write_acknowledgment_test().0, "{id}: unsaved");
+            assert_eq!(folder.read_archive(document).await.expect("the folder reads"), Some(genesis.clone()), "{id}: the folder is unchanged");
+        }
+        let (mut failure, mut refusals) = (None, 0);
+        while let Ok(event) = observed.try_recv() {
+            match event {
+                ArtifactEvent::Status(status) => failure = status.write_failure.map(|failure| failure.code),
+                ArtifactEvent::Conflict(message) if message.code.0 == "folderArchiveRefused" => refusals += 1,
+                _ => {}
+            }
+        }
+        assert_eq!((failure.as_deref(), refusals), (Some("folder-write-failed"), 1), "the refusal is reported once");
+        actor.handle_test_document_archive(genesis).await;
+        assert!(actor.folder_write_acknowledgment_test().0, "a complete archive that fits saves again");
+    }
+}
+
+/// 🧹️ The folder event log compaction corpus: the log holds exactly the bytes the law names after every save and each document reads back.
+#[cfg(not(target_arch = "wasm32"))]
+#[semio_framework_async_macros::async_test]
+async fn the_folder_event_log_compaction_corpus_keeps_the_log_proportional_to_its_live_archives() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧹️folder-event-log-compaction/🔣️.json")).expect("the corpus parses");
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let storage = FolderEventLogStorage::new(dir.path().to_path_buf());
+    let schema = corpus["schemaName"].as_str().expect("a schema");
+    let mut latest = std::collections::BTreeMap::<String, Vec<u8>>::new();
+    for (index, step) in corpus["steps"].as_array().expect("steps").iter().enumerate() {
+        let document = step["document"].as_str().expect("a document");
+        let bytes = step["archiveBytes"].as_u64().expect("archive bytes") as usize;
+        let history = bytes - if bytes < 133 { 5 } else { 7 };
+        let archive = semio_os_spr::encode_document_archive_bytes(&semio_os_spr::DocumentArchivePack { parent_pack: vec![1], parent_spr: vec![index as u8 + 1; history], members: Vec::new() }).expect("the archive encodes");
+        assert_eq!(archive.len(), bytes, "step {index}");
+        storage.write_archive(document, schema, &archive).await.expect("the folder takes it");
+        latest.insert(document.to_string(), archive);
+        assert_eq!(std::fs::metadata(storage.event_path()).expect("the log").len(), step["logBytes"].as_u64().expect("log bytes"), "step {index}");
+        for (document, held) in &latest {
+            assert!(storage.read_archive(document).await.expect("the folder reads").as_ref() == Some(held), "{document} after step {index}");
+        }
+    }
+}
+
+/// 🕸️ Corpus `restartedOutbox` of `🔙️refused-withdrawal`: a refusal takes the queued steps that depend on the refused
+/// operation with it and leaves the independent edits queued, like the TS outbox.
+#[semio_framework_async_macros::async_test]
+async fn a_refusal_takes_its_queued_dependents_with_it() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🔙️refused-withdrawal/🔣️.json")).expect("the corpus parses");
+    let row = &corpus["restartedOutbox"];
+    let names = |value: &serde_json::Value| value.as_array().expect("an id list").iter().map(|id| id.as_str().expect("an id").to_string()).collect::<Vec<_>>();
+    let queued: Vec<MutationEnvelope> = row["queued"].as_array().expect("the queue").iter().map(|entry| {
+        let mut envelope = document_backbone_envelope(entry["id"].as_str().expect("an id"), "doc-restarted-outbox");
+        envelope.dependencies = names(&entry["dependencies"]).into_iter().map(MutationId).collect();
+        envelope
+    }).collect();
+    let refused: Vec<MutationEnvelope> = queued.iter().filter(|envelope| names(&row["refused"]).contains(&envelope.mutation_id.0)).cloned().collect();
+    let withdrawn: Vec<String> = withdrawal_closure(&refused, &queued).into_iter().map(|envelope| envelope.mutation_id.0).collect();
+    assert_eq!(withdrawn, names(&row["withdrawn"]));
 }

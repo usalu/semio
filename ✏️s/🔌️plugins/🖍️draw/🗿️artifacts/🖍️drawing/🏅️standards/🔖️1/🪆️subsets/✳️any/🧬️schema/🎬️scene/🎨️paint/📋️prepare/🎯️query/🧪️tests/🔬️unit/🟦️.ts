@@ -8,11 +8,13 @@ import {builtinFontLocations} from "@semio-tech/framework/2d/text/font/catalog";
 import {Box2,Matrix3,Vector2} from "three";
 import rows from "../../../../../../../🧪️tests/🧫️fixtures/🎬️scene/🎨️paint/📋️prepare/🎯️query/🔣️.json";
 import schema from "../../🧬️schema/🔣️.json";
+import cull from "../../../../../../../🧪️tests/🧫️fixtures/🎬️scene/🎨️paint/📋️prepare/🎯️query/📦️cull/🔣️.json";
 import vectorRows from "../../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🎬️vector/🔣️.json";
 import {DocumentVectorJob} from "../../../../../📋️prepare/🟦️.ts";
 import {ScenePaintJob,PreparedSceneCloseJob,type PreparedScene} from "../../../🟦️.ts";
 import {PreparedScenePickJob,preparedSelectionBounds,type PreparedSceneIdentity,type PreparedScenePick} from "../../🟦️.ts";
 import {admitted,drawingArtifactFixture,unicodeSourceBytes} from "../../../../../../../🧪️tests/🧫️fixtures/🟦️.ts";
+import prepareRows from "../../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json";
 const identity:PreparedSceneIdentity={source:{instance:710034,base:"9007199254740993",generation:"18446744073709551615",revision:Array(32).fill(3)},build:"9007199254740993",flatness:.001};
 const validatePick=new Ajv({strict:true}).compile<PreparedScenePick>(schema);
 const pick=(value:unknown):PreparedScenePick=>admitted(validatePick,value,"scene pick");
@@ -56,7 +58,7 @@ test("lasso containment agrees with independent SVG masks for actual affine pain
 });
 test("scene pick pending output, authority, precision, cancellation and capacity refuse without cache edits",()=>{
  const ready=scene("shared asset geometry"),before=structuredClone(ready.geometry),query={kind:"rectangle",start:[-1,-1],end:[3,2],crossing:false}as const;
- const job=new PreparedScenePickJob(identity,query,1);expect(()=>{while(!job.advance(ready,identity,7).done){}}).toThrow(/capacity/);expect(()=>job.result(identity)).toThrow(/capacity/);expect(ready.geometry).toEqual(before);
+ const job=new PreparedScenePickJob(identity,query,1);expect(()=>{while(!job.advance(ready,identity,7).done){}}).toThrow("drawing.operation.prepared-scene-query-exceeds-result-capacity");expect(()=>job.result(identity)).toThrow("drawing.operation.prepared-scene-query-exceeds-result-capacity");expect(ready.geometry).toEqual(before);
  for(const grant of [0,-1,.5,NaN,Infinity,Number.MAX_SAFE_INTEGER+1])expect(()=>new PreparedScenePickJob(identity,query,256).advance(ready,identity,grant)).toThrow(/grant/);
  const cancelled=new PreparedScenePickJob(identity,query,256);cancelled.advance(ready,identity,1);cancelled.cancel();expect(()=>cancelled.advance(ready,identity,1)).toThrow(/cancel/);expect(()=>cancelled.result(identity)).toThrow(/cancel/);
  const stale=new PreparedScenePickJob(identity,query,256);stale.advance(ready,identity,1);expect(()=>stale.advance(ready,{...identity,build:"9007199254740992"},1)).toThrow(/authority/);expect(()=>stale.result(identity)).toThrow(/authority/);
@@ -81,5 +83,23 @@ test("late lasso interior work refuses cancellation and changed authority with n
  const row=rows.find(r=>"name" in r&&r.name==="twice traced island cancels")!,ready=scene(row.source),before=structuredClone(ready.geometry),complete=new PreparedScenePickJob(identity,pick(row.query),256);let work=0;
  try{while(true){const progress=complete.advance(ready,identity,1);work=progress.work;if(progress.done)break;}expect(complete.result(identity).map(i=>ready.plan.nodes.at(i)!.id)).toEqual(["child"]);expect(work).toBeGreaterThan(32);
   for(const action of ["cancel","build","precision"]){const job=new PreparedScenePickJob(identity,pick(row.query),256),progress=job.advance(ready,identity,work-16);expect(progress.phase).toBe("paint");expect(progress.done).toBe(false);expect(()=>job.result(identity)).toThrow(/incomplete/);if(action==="cancel")job.cancel();const live=action==="build"?{...identity,build:"9007199254740992"}:identity;const paint=ready.geometry[1]!.paint;if(action==="precision"&&paint.kind==="path")paint.regions.flatness=.002;expect(()=>job.advance(ready,live,1)).toThrow(action==="cancel"?/cancel/:action==="build"?/authority/:/precision/);if(paint.kind==="path")paint.regions.flatness=.001;expect(()=>job.result(identity)).toThrow();expect(ready.geometry).toEqual(before);}
+ }finally{close(ready);}
+});
+test("a point query skips nodes its point cannot reach and agrees with independent bounds distance",()=>{
+ const [x,y,r,b]=cull.bounds,box=new Box2(new Vector2(x,y),new Vector2(r,b));
+ for(const row of cull.cases){const ready=scene(row.source),job=new PreparedScenePickJob(identity,{kind:"point",point:[row.point[0]!,row.point[1]!],tolerance:row.tolerance,requiredFlatness:.001},256);let work=0;
+  try{while(true){const progress=job.advance(ready,identity,1);work=progress.work;if(progress.done)break;}expect(job.result(identity).map(index=>ready.plan.nodes.at(index)!.id),row.name).toEqual(row.expected);
+   expect(box.distanceToPoint(new Vector2(row.point[0],row.point[1]))>row.tolerance,row.name).toBe(row.culled);if(row.culled)expect(work,row.name).toBe(ready.plan.nodes.length+2);}finally{close(ready);}
+ }
+});
+test("a clipping mask neither picks nor bounds what it clips away, as an SVG clip path paints it",async()=>{
+ const masked=drawingArtifactFixture(prepareRows.find(row=>row.name==="clipping mask group")!.document) as any,ready=scene(vectorRows[0]!.name,layers=>{layers.splice(0,layers.length,...masked.layers);});
+ const pixels=await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 2 1"><clipPath id="m"><rect width="1" height="1"/></clipPath><rect width="2" height="1" fill="red" clip-path="url(#m)"/></svg>')).ensureAlpha().raw().toBuffer();
+ const ids=(query:PreparedScenePick)=>{const job=new PreparedScenePickJob(identity,query,256);while(!job.advance(ready,identity,1).done){}return job.result(identity).map(index=>ready.plan.nodes.at(index)!.id);};
+ try{
+  for(const x of [0.5,1.5])expect(ids(pick({kind:"point",point:[x,0.5],tolerance:0,requiredFlatness:.001})),String(x)).toEqual(pixels[(5*20+x*10)*4+3]!>127?["content"]:[]);
+  expect(ids(pick({kind:"rectangle",start:[1.2,0.2],end:[1.8,0.8],crossing:true}))).toEqual([]);
+  expect(preparedSelectionBounds(ready,["group"])).toEqual([0,0,1,1]);
+  expect(preparedSelectionBounds(ready,["content"])).toEqual([0,0,1,1]);
  }finally{close(ready);}
 });

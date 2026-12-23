@@ -1,6 +1,7 @@
 //! 🫴️ Analytical records bind original fields into retained authoring slots before persistent row receiving.
 use super::{Fem3dSnapshot, Fem3dSnapshotValue};
-use crate::standards::v1::subsets::any::schema::structure::{FemAxis, FemCombination, FemDof, FemElement, FemLoad, FemLoadCase, FemSection, FemSolid, FemSupport};
+use crate::standards::v1::subsets::any::schema::structure::{FemAxis, FemCombination, FemDof, FemElement, FemLoad, FemLoadCase, FemMeshSettings, FemSection, FemSolid, FemSupport, FemSupportFace, FemSupportSpring};
+use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemAnalysisSettings;
 use semio_framework_dsl_record::{
     FieldValue, RecordValue,
     receiving::{DslReceivingField,NativeSnapshotDecodeOwner,NativeSnapshotFailure,NativeSnapshotEffectProgress,NativeSnapshotDecodeWorkQuote,ReceivingWork,receiving_turn},
@@ -41,9 +42,9 @@ fn node(r: &RecordValue, output:&mut Option<FemNodeValue>, parent_progress:&mut 
     meter)
 }
 fn material(r: &RecordValue, output:&mut Option<FemMaterialValue>, parent_progress:&mut NativeSnapshotEffectProgress, parent_unwind:&mut Option<NativeSnapshotFailure>, o: &mut NativeSnapshotDecodeOwner<'_, '_>,meter:&mut ReceivingWork) -> Result<(), NativeSnapshotFailure> {
-    declared(r,6,o,parent_progress,parent_unwind,meter)?;
+    declared(r,7,o,parent_progress,parent_unwind,meter)?;
     row( r, output, o,
-        || (FemMaterialValue { id: String::new(), name: String::new(), e: 0., g: 0., nu: 0., rho: 0. },None::<String>),
+        || (FemMaterialValue { id: String::new(), name: String::new(), e: 0., g: 0., nu: 0., rho: 0., alpha: 0. },None::<String>),
         |v,s,progress,unwind,r,o,meter| {
             text(r,0,&mut v.id,s,progress,unwind,o,meter)?;
             text(r,1,&mut v.name,s,progress,unwind,o,meter)?;
@@ -51,6 +52,7 @@ fn material(r: &RecordValue, output:&mut Option<FemMaterialValue>, parent_progre
             number(r,3,&mut v.g,progress,unwind,o,meter)?;
             number(r,4,&mut v.nu,progress,unwind,o,meter)?;
             number(r,5,&mut v.rho,progress,unwind,o,meter)?;
+            number(r,6,&mut v.alpha,progress,unwind,o,meter)?;
             Ok(())
         },
     meter)
@@ -71,14 +73,20 @@ fn section(r: &RecordValue, output:&mut Option<FemSection>, parent_progress:&mut
     meter)
 }
 fn support(r: &RecordValue, output:&mut Option<FemSupport>, parent_progress:&mut NativeSnapshotEffectProgress, parent_unwind:&mut Option<NativeSnapshotFailure>, o: &mut NativeSnapshotDecodeOwner<'_, '_>,meter:&mut ReceivingWork) -> Result<(), NativeSnapshotFailure> {
-    declared(r,3,o,parent_progress,parent_unwind,meter)?;
+    declared(r,5,o,parent_progress,parent_unwind,meter)?;
     row( r, output, o,
-        || (FemSupport { id: String::new(), node_id: String::new(), fixed: Vec::new() },(None::<String>,None::<Vec<FemDof>>)),
+        || (FemSupport { id: String::new(), node_id: String::new(), fixed: Vec::new(), spring: FemSupportSpring::default(), face: FemSupportFace::default() },(None::<String>,None::<Vec<FemDof>>,None::<usize>)),
         |v,s,progress,unwind,r,o,meter| {
             text(r,0,&mut v.id,&mut s.0,progress,unwind,o,meter)?;
             text(r,1,&mut v.node_id,&mut s.0,progress,unwind,o,meter)?;
             semio_s_fem_receiving::enum_words(field(r,2)?,&mut s.1,&[FemDof::Tx,FemDof::Ty,FemDof::Tz,FemDof::Rx,FemDof::Ry,FemDof::Rz],progress,unwind,o,meter)?;
             semio_s_fem_receiving::move_vec(o,&mut v.fixed,&mut s.1,progress,unwind,meter)?;
+            let spring=record(field(r,3)?,o,progress,unwind,meter)?;declared(spring,6,o,progress,unwind,meter)?;
+            let FemSupportSpring{tx,ty,tz,rx,ry,rz}=&mut v.spring;
+            for (id,target) in [tx,ty,tz,rx,ry,rz].into_iter().enumerate() { number(spring,id as u16,target,progress,unwind,o,meter)?; }
+            let face=record(field(r,4)?,o,progress,unwind,meter)?;declared(face,2,o,progress,unwind,meter)?;
+            text(face,0,&mut v.face.solid_id,&mut s.0,progress,unwind,o,meter)?;
+            meter.take(usize::receive_value(field(face,1)?,&mut s.2,o))?;semio_s_fem_receiving::move_scalar(o,&mut v.face.index,&mut s.2,progress,unwind,meter)?;
             Ok(())
         },
     meter)
@@ -118,40 +126,64 @@ fn member(r: &RecordValue, output:&mut Option<FemElement>, parent_progress:&mut 
 #[derive(semio_framework_value::RetireOwned)]
 struct LoadFields {
     scratch: Option<String>,
+    face_scratch: Option<usize>,
     id: String,
     target: String,
     dof: FemDof,
-    values: [f64; 3],
+    face: usize,
+    values: [f64; 6],
+}
+#[derive(Clone, Copy, PartialEq)]
+enum LoadKind { Nodal, MemberUdl, Area, Face, Point, Thermal, MemberThermal, Prescribed }
+impl LoadKind {
+    /// 🔢️ Declared field count and the first numeric field of the record.
+    fn shape(self) -> (usize, usize) {
+        match self {
+            Self::Nodal | Self::Prescribed => (4, 3),
+            Self::MemberUdl => (5, 2),
+            Self::Area | Self::Thermal | Self::MemberThermal => (3, 2),
+            Self::Face => (6, 3),
+            Self::Point => (8, 2),
+        }
+    }
 }
 fn load(kind: &str, r: &RecordValue, output:&mut Option<FemLoad>, parent_progress:&mut NativeSnapshotEffectProgress, parent_unwind:&mut Option<NativeSnapshotFailure>, o: &mut NativeSnapshotDecodeOwner<'_, '_>,meter:&mut ReceivingWork) -> Result<(), NativeSnapshotFailure> {
-    let (nodal, area) = match kind {
-        "nodal" => (true, false),
-        "member-udl" => (false, false),
-        "area" => (false, true),
+    let kind = match kind {
+        "nodal" => LoadKind::Nodal,
+        "member-udl" => LoadKind::MemberUdl,
+        "area" => LoadKind::Area,
+        "face" => LoadKind::Face,
+        "point" => LoadKind::Point,
+        "thermal" => LoadKind::Thermal,
+        "member-thermal" => LoadKind::MemberThermal,
+        "prescribed" => LoadKind::Prescribed,
         _ => return Err(invalid().into()),
     };
-    declared(r,if area { 3 } else if nodal { 4 } else { 5 },o,parent_progress,parent_unwind,meter)?;
+    let (count, first) = kind.shape();
+    declared(r,count,o,parent_progress,parent_unwind,meter)?;
     meter.take(o.receive_nested::<LoadFields, FemLoad,store::NativeSnapshotFailure>(output,&mut |slot, output, birth, birth_unwind, original| {receiving_turn(|meter|{
         let bytes=size_of::<LoadFields>();let demand=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:bytes,maximum_depth:1,..Default::default()};
-        let turn=original.effect(demand,birth,birth_unwind,&mut |performed,physical|{*slot=Some(LoadFields { scratch:None,id: String::new(), target: String::new(), dof: FemDof::Tx, values: [0.; 3] });*performed=true;*physical=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};Ok(())});meter.take(turn)?;birth.reset_completed()?;
+        let turn=original.effect(demand,birth,birth_unwind,&mut |performed,physical|{*slot=Some(LoadFields { scratch:None,face_scratch:None,id: String::new(), target: String::new(), dof: FemDof::Tx, face: 0, values: [0.; 6] });*performed=true;*physical=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};Ok(())});meter.take(turn)?;birth.reset_completed()?;
         let v = slot.as_mut().unwrap();
         text(r,0,&mut v.id,&mut v.scratch,birth,birth_unwind,original,meter)?;
         text(r,1,&mut v.target,&mut v.scratch,birth,birth_unwind,original,meter)?;
-        if nodal {
+        if matches!(kind, LoadKind::Nodal | LoadKind::Prescribed) {
             let mut dof=None;let quote=NativeSnapshotDecodeWorkQuote::reserve(original.native())?;let turn=quote.run(&mut birth.performed,birth_unwind,&mut |performed|{*performed=true;let FieldValue::Enum(index)=field(r,2)? else{return Err(invalid())};dof=Some(*[FemDof::Tx,FemDof::Ty,FemDof::Tz,FemDof::Rx,FemDof::Ry,FemDof::Rz].get(*index as usize).ok_or_else(invalid)?);Ok(())});meter.take(turn)?;birth.reset_completed()?;semio_s_fem_receiving::move_scalar(original,&mut v.dof,&mut dof,birth,birth_unwind,meter)?;
-            number(r,3,&mut v.values[0],birth,birth_unwind,original,meter)?;
-        } else if area {
-            number(r,2,&mut v.values[0],birth,birth_unwind,original,meter)?;
-        } else {
-            for i in 0..3 { number(r,(i+2) as u16,&mut v.values[i],birth,birth_unwind,original,meter)?; }
         }
-        if slot.is_none()||output.is_some(){return Err(invalid().into())}let bytes=size_of::<u8>()+if nodal{size_of::<FemDof>()+size_of::<f64>()}else if area{size_of::<f64>()}else{3*size_of::<f64>()};let demand=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:bytes,maximum_depth:1,..Default::default()};
-        let turn=original.effect(demand,birth,birth_unwind,&mut |performed,physical|{let v=slot.take().unwrap();*output=Some(if nodal {
-            FemLoad::Nodal { id: v.id, node_id: v.target, dof: v.dof, value: v.values[0] }
-        } else if area {
-            FemLoad::Area { id: v.id, solid_id: v.target, pressure: v.values[0] }
-        } else {
-            FemLoad::MemberUdl { id: v.id, element_id: v.target, wx: v.values[0], wy: v.values[1], wz: v.values[2] }
+        if kind == LoadKind::Face {
+            meter.take(usize::receive_value(field(r,2)?,&mut v.face_scratch,original))?;semio_s_fem_receiving::move_scalar(original,&mut v.face,&mut v.face_scratch,birth,birth_unwind,meter)?;
+        }
+        for (slot_index, id) in (first..count).enumerate() { number(r,id as u16,&mut v.values[slot_index],birth,birth_unwind,original,meter)?; }
+        if slot.is_none()||output.is_some(){return Err(invalid().into())}let bytes=size_of::<u8>()+size_of::<FemDof>()+size_of::<usize>()+(count-first)*size_of::<f64>();let demand=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:bytes,maximum_depth:1,..Default::default()};
+        let turn=original.effect(demand,birth,birth_unwind,&mut |performed,physical|{let v=slot.take().unwrap();let [a,b,c,d,e,f]=v.values;*output=Some(match kind {
+            LoadKind::Nodal => FemLoad::Nodal { id: v.id, node_id: v.target, dof: v.dof, value: a },
+            LoadKind::MemberUdl => FemLoad::MemberUdl { id: v.id, element_id: v.target, wx: a, wy: b, wz: c },
+            LoadKind::Area => FemLoad::Area { id: v.id, solid_id: v.target, pressure: a },
+            LoadKind::Face => FemLoad::Face { id: v.id, solid_id: v.target, face: v.face, fx: a, fy: b, fz: c },
+            LoadKind::Point => FemLoad::Point { id: v.id, solid_id: v.target, x: a, y: b, z: c, fx: d, fy: e, fz: f },
+            LoadKind::Thermal => FemLoad::Thermal { id: v.id, solid_id: v.target, delta_t: a },
+            LoadKind::MemberThermal => FemLoad::MemberThermal { id: v.id, element_id: v.target, delta_t: a },
+            LoadKind::Prescribed => FemLoad::Prescribed { id: v.id, node_id: v.target, dof: v.dof, value: a },
         });*performed=true;*physical=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};Ok(())});meter.take(turn)?;birth.reset_completed()?;Ok(())
     })}))
 }
@@ -218,12 +250,14 @@ struct SnapshotFrame {
     supports:Option<Vec<FemSupport>>,
     load_cases:Option<Vec<FemLoadCase>>,
     elements:Option<Vec<FemElement>>,
+    analysis:Option<FemAnalysisSettings>,
+    mesh:Option<FemMeshSettings>,
 }
 impl Fem3dSnapshot {
     /// 📑️ Receives analytical fields in a retained publication frame.
     pub fn receive_exchange_record(r:&RecordValue,output:&mut Option<Self>,owner:&mut NativeSnapshotDecodeOwner<'_,'_>)->RetainedWorkOutcome<(),NativeSnapshotFailure>{receiving_turn(|meter|{
         meter.take(owner.receive_nested::<SnapshotFrame,Self,NativeSnapshotFailure>(output,&mut |slot,output,birth,birth_unwind,original|receiving_turn(|meter|{
-            let bytes=size_of::<SnapshotFrame>();let demand=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:bytes,maximum_depth:1,..Default::default()};let turn=original.effect(demand,birth,birth_unwind,&mut |performed,physical|{*slot=Some(SnapshotFrame{value:Some(Fem3dSnapshotValue::default()),..Default::default()});*performed=true;*physical=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};Ok(())});meter.take(turn)?;birth.reset_completed()?;let frame=slot.as_mut().unwrap();declared(r,9,original,&mut frame.progress,&mut frame.unwind,meter)?;
+            let bytes=size_of::<SnapshotFrame>();let demand=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:bytes,maximum_depth:1,..Default::default()};let turn=original.effect(demand,birth,birth_unwind,&mut |performed,physical|{*slot=Some(SnapshotFrame{value:Some(Fem3dSnapshotValue::default()),..Default::default()});*performed=true;*physical=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};Ok(())});meter.take(turn)?;birth.reset_completed()?;let frame=slot.as_mut().unwrap();declared(r,if r.fields.len()==10{10}else{9},original,&mut frame.progress,&mut frame.unwind,meter)?;
             rows(field(r,0)?,&mut frame.nodes,&mut frame.progress,&mut frame.unwind,original,node,meter)?;
             semio_s_fem_receiving::move_vec(original,&mut frame.value.as_mut().unwrap().nodes,&mut frame.nodes,&mut frame.progress,&mut frame.unwind,meter)?;
             rows(field(r,2)?,&mut frame.materials,&mut frame.progress,&mut frame.unwind,original,material,meter)?;
@@ -240,10 +274,12 @@ impl Fem3dSnapshot {
             semio_s_fem_receiving::move_vec(original,&mut frame.value.as_mut().unwrap().load_cases,&mut frame.load_cases,&mut frame.progress,&mut frame.unwind,meter)?;
             variants(field(r,1)?,&mut frame.elements,&mut frame.progress,&mut frame.unwind,original,|kind,r,output,progress,unwind,original,meter|member(r,output,progress,unwind,original,match kind{"bar"=>false,"frame"=>true,_=>return Err(invalid().into())},meter),meter)?;
             semio_s_fem_receiving::move_vec(original,&mut frame.value.as_mut().unwrap().elements,&mut frame.elements,&mut frame.progress,&mut frame.unwind,meter)?;
-            let FieldValue::Block(inner)=field(r,8)? else{return Err(invalid().into())};let a=record(inner,original,&mut frame.progress,&mut frame.unwind,meter)?;declared(a,3,original,&mut frame.progress,&mut frame.unwind,meter)?;
-            let mut modal=None;meter.take(usize::receive_value(field(a,0)?,&mut modal,original))?;semio_s_fem_receiving::move_scalar(original,&mut frame.value.as_mut().unwrap().analysis.modal_count,&mut modal,&mut frame.progress,&mut frame.unwind,meter)?;
-            let mut buckling=None;meter.take(usize::receive_value(field(a,1)?,&mut buckling,original))?;semio_s_fem_receiving::move_scalar(original,&mut frame.value.as_mut().unwrap().analysis.buckling_count,&mut buckling,&mut frame.progress,&mut frame.unwind,meter)?;
-            word(a,2,&mut frame.value.as_mut().unwrap().analysis.deformation_scale,&mut frame.progress,&mut frame.unwind,original,meter)?;
+            let FieldValue::Block(inner)=field(r,8)? else{return Err(invalid().into())};
+            meter.take(FemAnalysisSettings::receive_value(inner,&mut frame.analysis,original))?;semio_s_fem_receiving::move_scalar(original,&mut frame.value.as_mut().unwrap().analysis,&mut frame.analysis,&mut frame.progress,&mut frame.unwind,meter)?;
+            if let Some(FieldValue::Block(inner))=r.get(9){
+                meter.take(FemMeshSettings::receive_value(inner,&mut frame.mesh,original))?;
+                let turn=original.move_existing(&mut frame.mesh,&mut frame.value.as_mut().unwrap().mesh,&mut frame.progress,&mut frame.unwind);meter.take(turn)?;frame.progress.reset_completed()?;
+            }else if !matches!(r.get(9),None|Some(FieldValue::Absent)){return Err(invalid().into())}
             meter.take(Self::receive_authoring(&mut frame.value,output,original))
         })))
     })}

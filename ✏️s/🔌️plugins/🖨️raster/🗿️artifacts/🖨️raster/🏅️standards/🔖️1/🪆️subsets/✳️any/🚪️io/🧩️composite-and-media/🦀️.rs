@@ -11,6 +11,13 @@ pub use retained_composite::RasterCompositeWork;
 
 //#region 🔖️Composite
 
+/// 🎚️ The compositor content of one adjustment layer; the error names the offending field.
+fn adjustment_content(kind:&str,params:&semio_s_artifact_raster_raster_model::RasterOwnedMap<semio_framework_value::DslValue>)->Result<RasterStackContent,&'static str> {
+    if kind!="brightnessContrast" {return semio_s_artifact_raster_raster_model::effect_from_params(kind,params).map(RasterStackContent::Effect);}
+    let (brightness,contrast)=semio_s_artifact_raster_raster_model::brightness_contrast_from_lookup(&|name|params.get(name))?;
+    Ok(RasterStackContent::BrightnessContrast {brightness,contrast})
+}
+
 fn stack_transform(value:&RasterTransform)->RasterStackTransform {
     RasterStackTransform {x:value.x,y:value.y,a:value.a,b:value.b,c:value.c,d:value.d}
 }
@@ -48,16 +55,38 @@ impl RasterStackAssets<'_> {
                     (RasterStackContent::Pixel {width:*width,height:*height,image_key:image_key.clone()},self.mask(mask)?)
                 }
                 RasterLayerNode::Group {children,mask,..}=>(RasterStackContent::Group(self.layers(children,depth+1)?),self.mask(mask)?),
-                RasterLayerNode::Adjustment {adjustment_kind,params,..}=>{
-                    if adjustment_kind!="brightnessContrast"{return Err(format!("unsupported adjustment layer kind {adjustment_kind:?}"));}
-                    let parameter=|key:&str|->Result<f64,String>{match params.get(key){None=>Ok(0.0),Some(value)=>value.as_f64().ok_or_else(||format!("adjustment parameter {key:?} must be numeric"))}};
-                    (RasterStackContent::BrightnessContrast {brightness:parameter("brightness")?,contrast:parameter("contrast")?},None)
-                }
+                RasterLayerNode::Adjustment {adjustment_kind,params,..}=>(adjustment_content(adjustment_kind,params).map_err(|field|format!("adjustment layer {adjustment_kind:?} cannot be composited: invalid {field:?}"))?,None),
             };
-            output.push(RasterStackLayer {id:layer_node_id(layer).to_owned(),visible:layer_visible(layer),opacity:f64::from(layer_opacity(layer)),blend_mode:layer_blend_mode(layer).composite(),transform:stack_transform(layer_transform(layer)),mask,content});
+            output.push(RasterStackLayer {clipping:semio_s_artifact_raster_raster_model::layer_clipping(layer),id:layer_node_id(layer).to_owned(),visible:layer_visible(layer),opacity:f64::from(layer_opacity(layer)),blend_mode:layer_blend_mode(layer).composite(),transform:stack_transform(layer_transform(layer)),mask,content});
         }
         Ok(output)
     }
+}
+
+/// 📐️ The top left corner of the composite view: the least corner of every visible pixel layer, computed as the stack job does.
+pub fn raster_view_origin(document:&RasterSnapshot)->Option<[f64;2]> {
+    fn visit(document:&RasterSnapshot,layers:&[RasterLayerNode],parent:[f64;6],depth:usize,corner:&mut [f64;2]){
+        for layer in layers.iter().filter(|layer|layer_visible(layer)){
+            let transform=semio_s_artifact_raster_raster_model::layer_transform(layer).as_affine();
+            match layer{
+                RasterLayerNode::Group {children,..} if depth<32=>visit(document,children,multiply(parent,transform),depth+1,corner),
+                RasterLayerNode::Pixel {image_key,width,height,..}=>{
+                    let image=image_key.as_ref().and_then(|key|document.assets.get(key)).and_then(|asset|asset.local_owner::<SemioImageSnapshot>());
+                    let (source_width,source_height)=image.as_ref().map_or((1,1),|image|(image.width,image.height));
+                    let extent=|stated:Option<u32>,own:u32|f64::from(stated.unwrap_or(if image.is_some(){own}else{512}));
+                    let (across,down)=(extent(*width,source_width),extent(*height,source_height));
+                    let world=multiply(parent,multiply(transform,[across/f64::from(source_width),0.0,0.0,down/f64::from(source_height),-across/2.0,-down/2.0]));
+                    for (x,y) in [(0.0,0.0),(f64::from(source_width),0.0),(0.0,f64::from(source_height)),(f64::from(source_width),f64::from(source_height))]{
+                        corner[0]=corner[0].min(world[0]*x+world[2]*y+world[4]);corner[1]=corner[1].min(world[1]*x+world[3]*y+world[5]);
+                    }
+                }
+                _=>{}
+            }
+        }
+    }
+    let mut corner=[f64::INFINITY;2];
+    visit(document,&document.layers,[1.0,0.0,0.0,1.0,0.0,0.0],0,&mut corner);
+    corner.iter().all(|value|value.is_finite()).then_some(corner)
 }
 
 /// 🧵️ Copies each unique source image in bounded grants from one captured immutable document.
@@ -99,7 +128,7 @@ impl RasterStackPreparation {
     pub fn cancel(&mut self) {self.cancelled=true;self.layers.clear();self.images.clear();self.keys.clear();}
 }
 
-const STACK_STOCK:semio_framework_value::RetainedCloneGrant=semio_framework_value::RetainedCloneGrant {maximum_items:1<<22,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<25,maximum_release_bytes:1<<26,maximum_depth:256};
+const STACK_STOCK:semio_framework_value::RetainedCloneGrant=semio_framework_value::RetainedCloneGrant {maximum_items:1<<22,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:256};
 
 /// ⏱️ Advances bounded stack work and yields before another physical allocation.
 fn advance_stack_turn(job:&mut RasterStackJob,budget:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)
@@ -116,9 +145,9 @@ fn advance_stack_turn(job:&mut RasterStackJob,budget:usize,effect:&mut semio_fra
     let mut work = 0;
     let mut state = job.progress();
     let mut failure = None;
-    for _ in 0..budget {
+    while (work as usize) < budget {
         if state.done || ledger.blocked() || effect.actual().is_some() { break; }
-        let turn = job.advance(1,&mut ledger,effect.actual());
+        let turn = job.advance((budget - work as usize).min(1 << 20),&mut ledger,effect.actual());
         let performed = job.last_turn_work();
         work += performed;
         match turn {
@@ -161,10 +190,12 @@ pub fn advance_stack(job:&mut RasterStackJob,budget:usize)->Result<semio_framewo
 pub fn raster_composite_job(document:&RasterSnapshot)->Result<RasterStackJob,String>{
     let mut preparation=RasterStackPreparation::new(document)?;
     while !preparation.advance(document,32768)? {}
-    preparation.into_job()
+    let mut job=preparation.into_job()?;
+    let canvas=&document.canvas;job.frame([canvas.x,canvas.y],[canvas.width,canvas.height]);
+    Ok(job)
 }
 
-/// 🖼️ Flattens visible layers through the shared compositor into the image export hub.
+/// 🖼️ Flattens the canvas rectangle of the visible layers through the shared compositor into the image export hub.
 pub fn raster_composite_image(document:&RasterSnapshot)->Result<SemioImageSnapshot,String> {
     let mut job=raster_composite_job(document)?;
     while !advance_stack(&mut job,65536)?.done {}
@@ -185,10 +216,11 @@ pub fn raster_document_from_semio_image(image: SemioImageSnapshot, id_prefix: &s
     if let RasterLayerNode::Pixel { image_key, .. } = &mut layer {
         *image_key = Some(asset_key.clone());
     }
+    let canvas = semio_s_artifact_raster_raster_model::RasterCanvas::centered(image.width, image.height);
     let handle = image_content_child_handle(&asset_key, &image).with_local_owner(Arc::new(image));
     let mut assets = RasterOwnedMap::new();
     assets.insert(asset_key, handle).map_err(|rejected| rejected.reason.to_string())?;
-    Ok(RasterSnapshot { schema: RASTER_DOCUMENT_SCHEMA.into(), id: semio_s_artifact_raster_raster_model::create_raster_id(id_prefix), title: Some(title.into()), layers: vec![layer], assets })
+    Ok(RasterSnapshot { schema: RASTER_DOCUMENT_SCHEMA.into(), id: semio_s_artifact_raster_raster_model::create_raster_id(id_prefix), title: Some(title.into()), canvas, guides: Vec::new(), layers: vec![layer], assets })
 }
 //#endregion 🔖️Composite
 

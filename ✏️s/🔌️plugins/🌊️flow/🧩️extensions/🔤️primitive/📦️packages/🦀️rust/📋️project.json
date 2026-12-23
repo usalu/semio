@@ -1,5 +1,5 @@
 {
-  "name": "@semio-tech/flow-extension-core-rust",
+  "name": "@semio-tech/flow-extension-primitive-rust",
   "$schema": "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📋️project/🔣️.json",
   "namedInputs": {
     "default": [

@@ -1,7 +1,7 @@
 /** 🎨️ Typologies: specs, display styles, construct kits, and the attribute and property definitions that apply to them. */
-import { typologyStyleCache, modelDefinitionTypologyCatalog, modelDefinitionAttributeCatalog, modelDefinitionPropertyCatalog, type TypologyStylePatternKind, type TypologyStylePatternSpec, type ResolvedTypologyStyle, type TypologyConstructKit, typologyConstructKitByInteractionCache } from "../📥️definition-catalog/🟦️.ts";
+import { typologyStyleCache, modelDefinitionTypologyCatalog, modelDefinitionAttributeCatalog, modelDefinitionPropertyCatalog, type TypologyStylePatternKind, type TypologyStylePatternSpec, type ResolvedTypologyStyle } from "../📥️definition-catalog/🟦️.ts";
 import type { ModelEntityKind, TypologyPrimitiveKind } from "../🟦️.ts";
-import { type LocalizedLabel, localizedLabelAssetName, parseLocalizedLabel } from "../🏷️localized-label/🟦️.ts";
+import { type LocalizedLabel, parseLocalizedLabel } from "../🏷️localized-label/🟦️.ts";
 
 /** 🎨️ Optional authored display style on a typology asset. */
 export interface TypologyStyleSpec {
@@ -248,51 +248,6 @@ export function loadTypology(typology: string): TypologySpec | null {
 /** 📚️ Resolves the typology whose `interactions` list includes `interactionId`. */
 export function typologyForInteraction(interactionId: string): TypologySpec | null {
   return shippedTypologyCatalog().find((t) => t.interactions.some((id) => id === interactionId)) ?? null;
-}
-
-/** 🏷️ PascalCase object name from a typology label (`External Wall` → `ExternalWall`). */
-function typologyObjectPascalFromLabel(label: string): string {
-  return label
-    .replace(/[^a-zA-Z0-9]+/g, " ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join("");
-}
-
-/** 🧭️ Stable ids: three `construct*From*` actions and one `construct*` interaction. */
-function typologyConstructAssetIds(typology: string, label: LocalizedLabel): TypologyConstructKit & { readonly construct: string } {
-  const parts = typology.split(".");
-  const prefix = parts.length > 1 ? `${parts.slice(0, -1).join(".")}.` : "";
-  const pascal = typologyObjectPascalFromLabel(localizedLabelAssetName(label));
-  const interaction = `${prefix}construct${pascal}`;
-  return {
-    typology,
-    interaction,
-    construct: interaction,
-    constructFrom2PointsAndHeight: `${prefix}construct${pascal}From2PointsAndHeight`,
-    constructFromCurveAndHeight: `${prefix}construct${pascal}FromCurveAndHeight`,
-    constructFromSurface: `${prefix}construct${pascal}FromSurface`,
-  };
-}
-
-/** 🧭️ Maps each typology construct interaction id to its mode actions (not the interaction id). */
-export function typologyConstructKitByInteraction(): ReadonlyMap<string, TypologyConstructKit> {
-  if (typologyConstructKitByInteractionCache.current) return typologyConstructKitByInteractionCache.current;
-  const map = new Map<string, TypologyConstructKit>();
-  for (const typology of listModelDefinitionTypologies()) {
-    const ids = typologyConstructAssetIds(typology.id, typology.label);
-    map.set(ids.interaction, {
-      typology: ids.typology,
-      interaction: ids.interaction,
-      constructFrom2PointsAndHeight: ids.constructFrom2PointsAndHeight,
-      constructFromCurveAndHeight: ids.constructFromCurveAndHeight,
-      constructFromSurface: ids.constructFromSurface,
-    });
-  }
-  typologyConstructKitByInteractionCache.current = map;
-  return map;
 }
 
 /** 🏷️ Parsed attribute definition (`spatial.attribute/v1`). */

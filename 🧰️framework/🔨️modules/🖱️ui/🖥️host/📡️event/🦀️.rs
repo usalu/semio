@@ -675,17 +675,37 @@ pub fn logical_key_to_dispatch_string(key: &winit::keyboard::Key) -> String {
     }
 }
 
-/// 🍎️ Chord key of one native key event: with Alt held the layout key WITHOUT modifiers (macOS Option+V
-/// yields `√` as its logical key, which no `mod+alt+v` chord could ever match), otherwise the logical key.
+/// 🔤️ The key a chord is matched against: with Command (meta) and Alt held, a composed symbol (Option on macOS)
+/// gives way to the letter, digit or bracket of the unmodified layout key, else of the physical key `code`
+/// (W3C `KeyboardEvent.code`). Every other key stays what the layout typed, so AltGr text is never rewritten.
+/// Twin of `chordKeyV1`; fixture: `🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️chord-key/🔣️.json`.
+// 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
+pub fn chord_key_v1(key: &str, unmodified: Option<&str>, code: &str, meta: bool, alt: bool) -> String {
+    let spellable = |text: &str| text.len() == 1 && text.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'[' || byte == b']');
+    if !(meta && alt) || spellable(key) {
+        return key.to_string();
+    }
+    if let Some(layout) = unmodified.filter(|text| spellable(text)) {
+        return layout.to_string();
+    }
+    match code {
+        "BracketLeft" => "[".to_string(),
+        "BracketRight" => "]".to_string(),
+        _ => code.strip_prefix("Key").or_else(|| code.strip_prefix("Digit")).filter(|rest| spellable(rest)).map_or_else(|| key.to_string(), str::to_ascii_lowercase),
+    }
+}
+
+/// 🍎️ The dispatch string of one native key event, through [`chord_key_v1`].
 #[cfg(not(target_arch = "wasm32"))]
 // 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
-pub fn key_event_dispatch_string(event: &winit::event::KeyEvent, alt: bool) -> String {
+pub fn key_event_dispatch_string(event: &winit::event::KeyEvent, meta: bool, alt: bool) -> String {
     use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
-    if alt {
-        logical_key_to_dispatch_string(&event.key_without_modifiers())
-    } else {
-        logical_key_to_dispatch_string(&event.logical_key)
-    }
+    let logical = logical_key_to_dispatch_string(&event.logical_key);
+    let code = match event.physical_key {
+        winit::keyboard::PhysicalKey::Code(code) => format!("{code:?}"),
+        winit::keyboard::PhysicalKey::Unidentified(_) => String::new(),
+    };
+    chord_key_v1(&logical, Some(&logical_key_to_dispatch_string(&event.key_without_modifiers())), &code, meta, alt)
 }
 
 #[cfg(not(target_arch = "wasm32"))]

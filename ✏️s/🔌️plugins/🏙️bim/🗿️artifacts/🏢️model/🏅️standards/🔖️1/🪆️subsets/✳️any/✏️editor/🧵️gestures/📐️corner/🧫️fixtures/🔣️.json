@@ -1,0 +1,7 @@
+{
+  "corners": [
+    { "name": "two short walls are extended to meet", "walls": [[[0, 0], [3, 0]], [[4, 1], [4, 4]]], "press": [[1, 0], [4, 3]], "after": [[[0, 0], [4, 0]], [[4, 0], [4, 4]]] },
+    { "name": "two crossing walls are trimmed on the far side of the pressed parts", "walls": [[[0, 0], [6, 0]], [[4, -2], [4, 4]]], "press": [[1, 0], [4, 3]], "after": [[[0, 0], [4, 0]], [[4, 0], [4, 4]]] },
+    { "name": "parallel walls make no corner", "walls": [[[0, 0], [3, 0]], [[0, 2], [3, 2]]], "press": [[1, 0], [1, 2]], "code": "bim.corner.none" }
+  ]
+}

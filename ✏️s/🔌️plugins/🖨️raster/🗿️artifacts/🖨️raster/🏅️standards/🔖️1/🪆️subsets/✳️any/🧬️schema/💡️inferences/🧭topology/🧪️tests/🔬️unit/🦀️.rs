@@ -4,15 +4,15 @@ use semio_s_artifact_raster_raster_model::{
 };
 
 fn pixel_layer(id: &str) -> RasterLayerNode {
-    RasterLayerNode::Pixel { id: id.into(), name: id.into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, width: None, height: None, image_key: None }
+    RasterLayerNode::Pixel { id: id.into(), name: id.into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: None, height: None, image_key: None, content: None }
 }
 
 fn group_layer(id: &str, children: Vec<RasterLayerNode>) -> RasterLayerNode {
-    RasterLayerNode::Group { id: id.into(), name: id.into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, children }
+    RasterLayerNode::Group { id: id.into(), name: id.into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, children }
 }
 
 fn snapshot(layers: Vec<RasterLayerNode>) -> RasterSnapshot {
-    RasterSnapshot { schema: RASTER_DOCUMENT_SCHEMA.into(), id: "test".into(), title: None, layers, assets: Default::default() }
+    RasterSnapshot { schema: RASTER_DOCUMENT_SCHEMA.into(), id: "test".into(), title: None, canvas: Default::default(), guides: Vec::new(), layers, assets: Default::default() }
 }
 
 #[semio_framework_async_macros::async_test]

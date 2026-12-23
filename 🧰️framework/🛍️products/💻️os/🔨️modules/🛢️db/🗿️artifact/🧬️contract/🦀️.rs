@@ -35,7 +35,7 @@ pub use conflict_records::{
 mod receipts_and_checkpoints;
 pub use receipts_and_checkpoints::{
     ArtifactCommittedDurableGroupDecisionV1, ArtifactCommittedDurableGroupRecoveryAdvanceV1, ArtifactDurableGroupJournalAppendV1, ArtifactDurableGroupRecoveredCheckpointV1,
-    CheckpointPublicationSnapshot, CommandReceipt,
+    CheckpointPublicationSnapshot, CommandReceipt, OperationOutcome, OperationReceipt,
 };
 use receipts_and_checkpoints::ArtifactCommittedDurableGroupRecoveryStateV1;
 pub(crate) use receipts_and_checkpoints::{

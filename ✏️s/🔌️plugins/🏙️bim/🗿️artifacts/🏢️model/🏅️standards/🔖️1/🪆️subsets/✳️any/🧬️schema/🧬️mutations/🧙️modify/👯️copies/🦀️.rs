@@ -5,14 +5,14 @@
 //! absolute base states an exact inverse restores.
 
 use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements;
-use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{placement_diff, Placement, Refusal};
+use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{placement_diff, restorey, storey_of, Placement, Refusal};
 use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::placement::host_length;
 use crate::standards::v1::subsets::any::schema::mutations::modify::map::{self, Image, Map};
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::{Assigned, Entry, KeyedDelta, Patch};
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
 use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::walls_and_curtain_walls::WallPatch;
-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ComponentOverride, CurtainPanelOverride, ModelSnapshot, Opening, WallSweep};
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::EndJoin;
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ComponentOverride, CurtainPanelOverride, Group, ModelSnapshot, Opening, WallSweep};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{EndJoin, Point2, TopConstraint};
 use protocol::OutcomeCode;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -212,6 +212,13 @@ pub fn duplicate(base: &ModelSnapshot, ids: &[String], prefix: &str, maps: &[Map
             created(&mut diff.wall_sweeps, &minted, WallSweep { host: hosts[&record.host].clone(), ..record.clone() });
             rows += 1 + data(base, &mut diff, id, &minted);
         }
+        for (position, (_, group)) in base.groups.iter().filter(|(_, group)| group.members.iter().all(|member| hosts.contains_key(member))).enumerate() {
+            let minted = format!("{prefix}-{copy}-g{position}");
+            free(base, &minted)?;
+            let mut members: Vec<String> = group.members.iter().map(|member| hosts[member].clone()).collect();
+            members.sort();
+            created(&mut diff.groups, &minted, Group { name: group.name.clone(), members });
+        }
     }
     if rows > MAX_CREATED {
         return Err(Refusal::new(OutcomeCode::Invariant, format!("A mutation creates at most {MAX_CREATED} records and data rows, so that one delete restores them."), ["ids"]));
@@ -219,6 +226,162 @@ pub fn duplicate(base: &ModelSnapshot, ids: &[String], prefix: &str, maps: &[Map
     Ok(Built { diff, roots, carried: found.openings.len() * maps.len() })
 }
 //#endregion 🔖️Copies
+
+//#region 🔖️Storeys
+/// 🏷️ `name` when nothing uses it, else the next free one.
+fn unused_or_next(name: &str, used: &BTreeSet<String>) -> String {
+    if used.contains(name) { free_name(name, used) } else { name.to_string() }
+}
+
+/// 🪜️ Why standing copies on storeys is refused.
+pub enum Rebase {
+    Selection(Refusal),
+    StoreyMissing(String),
+    HostLeft(String),
+}
+
+/// 🏘️ The records one target adds and the ids of its copied elements, in the id order of their sources.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Part {
+    pub diff: ModelDiff,
+    pub roots: Vec<String>,
+}
+
+/// 🏙️ One part per target storey and how many openings were carried along.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Rebased {
+    pub parts: Vec<Part>,
+    pub carried: usize,
+}
+
+fn stack(model: &ModelSnapshot, building: &str) -> Vec<String> {
+    let mut rows: Vec<(i32, &String)> = model.storeys.iter().filter(|(_, storey)| storey.building == building).map(|(id, storey)| (storey.level, id)).collect();
+    rows.sort();
+    rows.into_iter().map(|(_, id)| id.clone()).collect()
+}
+
+fn level_of(models: &[&ModelSnapshot], storey: &str) -> Option<(String, i64)> {
+    models.iter().find_map(|model| {
+        let building = &model.storeys.get(storey)?.building;
+        let at = stack(model, building).iter().position(|candidate| candidate == storey)?;
+        Some((building.clone(), i64::try_from(at).ok()?))
+    })
+}
+
+/// 🛗️ Where an element of `from` stands when the lowest source storey `origin` goes to `target`: the same number of levels away, on the target itself across buildings.
+fn shifted(base: &ModelSnapshot, records: &ModelSnapshot, from: &str, origin: &str, target: &str) -> Option<String> {
+    let models = [base, records];
+    let (Some((building, at)), Some((anchor, low)), Some((goal, to))) = (level_of(&models, from), level_of(&models, origin), level_of(&[base], target)) else {
+        return base.storeys.contains_key(target).then(|| target.to_string());
+    };
+    if building != anchor {
+        return Some(target.to_string());
+    }
+    usize::try_from(to + at - low).ok().and_then(|index| stack(base, &goal).get(index).cloned())
+}
+
+/// 🔝️ The top of a copy that moved storeys: a storey above follows by the same levels, an attachment to an element that was not copied becomes the top of its storey.
+fn retop(top: &mut TopConstraint, copies: &BTreeMap<String, String>, storey: &impl Fn(&str) -> Option<String>, moved: bool) {
+    let next = match top {
+        TopConstraint::Storey { storey: named, offset } if moved => Some(storey(named).map_or(TopConstraint::StoreyTop { offset: *offset }, |storey| TopConstraint::Storey { storey, offset: *offset })),
+        TopConstraint::Roof { roof: named, offset } | TopConstraint::Slab { slab: named, offset } | TopConstraint::Ceiling { ceiling: named, offset } => match copies.get(named.as_str()) {
+            Some(copy) => {
+                *named = copy.clone();
+                None
+            }
+            None => moved.then_some(TopConstraint::StoreyTop { offset: *offset }),
+        },
+        _ => None,
+    };
+    if let Some(next) = next {
+        *top = next;
+    }
+}
+
+macro_rules! edit {
+    ($model:ident, $field:ident, $id:expr, $row:ident => $body:block) => {
+        if let Some(mut $row) = $model.$field.get($id).cloned() {
+            $body
+            $model.$field.cold_insert($id.to_string(), $row);
+        }
+    };
+}
+
+macro_rules! refreshed {
+    ($diff:ident, $model:ident, $($field:ident),+) => {$(
+        for (id, entry) in $diff.$field.iter_mut().flat_map(|delta| delta.0.iter_mut()) {
+            if let (Entry::Created(row), Some(now)) = (entry, $model.$field.get(id)) {
+                *row = now.clone();
+            }
+        }
+    )+};
+}
+
+/// 🏘️ One copy of the elements per target (`None` keeps every element on its storey), translated by `vector`, with the ids of target `n` minted from `prefix-n`. The records
+/// are read from `records`, placed into `base`: elements keep their level offsets from the lowest source storey, their tops, attachments and hosts follow their copies or are
+/// released, and spaces and grid lines take the next free number and label.
+pub fn rebased(base: &ModelSnapshot, records: &ModelSnapshot, ids: &[String], vector: Point2, targets: &[Option<String>], prefix: &str) -> Result<Rebased, Rebase> {
+    let found = sources(records, ids).map_err(Rebase::Selection)?;
+    let origin = found.elements.iter().filter_map(|id| storey_of(records, id)).min_by_key(|id| records.storeys.get(id).map(|row| row.level));
+    let unfit = || Rebase::Selection(Refusal::new(OutcomeCode::Invariant, "The copies do not fit the model.", ["ids"]));
+    let mut after = base.clone();
+    let mut result = Rebased { parts: Vec::new(), carried: 0 };
+    for (ordinal, target) in targets.iter().enumerate() {
+        let built = duplicate(records, ids, &format!("{prefix}-{ordinal}"), &[Map::Translate(vector)]).map_err(Rebase::Selection)?;
+        let mut copy = protocol::apply_diff_cold(&built.diff, records).map_err(|_| unfit())?;
+        let copies: BTreeMap<String, String> = found.elements.iter().cloned().zip(built.roots.iter().cloned()).collect();
+        for (source, id) in &copies {
+            let Some(from) = storey_of(records, source) else { continue };
+            let storey = |named: &str| match target {
+                Some(target) => shifted(base, records, named, origin.as_deref().unwrap_or(named), target),
+                None => Some(named.to_string()),
+            };
+            let to = storey(&from).filter(|to| base.storeys.contains_key(to)).ok_or_else(|| Rebase::StoreyMissing(target.clone().unwrap_or_else(|| from.clone())))?;
+            let moved = to != from;
+            if let Some(diff) = restorey(&copy, id, &to).filter(|_| moved) {
+                copy = protocol::apply_diff_cold(&diff, &copy).map_err(|_| unfit())?;
+            }
+            edit!(copy, walls, id, row => {
+                retop(&mut row.top, &copies, &storey, moved);
+                row.base_slab = row.base_slab.and_then(|slab| copies.get(&slab).cloned().or((!moved).then_some(slab)));
+            });
+            edit!(copy, curtain_walls, id, row => { retop(&mut row.top, &copies, &storey, moved); });
+            edit!(copy, columns, id, row => { retop(&mut row.top, &copies, &storey, moved); });
+            edit!(copy, stairs, id, row => { retop(&mut row.top, &copies, &storey, moved); });
+            edit!(copy, ramps, id, row => { retop(&mut row.top, &copies, &storey, moved); });
+            edit!(copy, components, id, row => {
+                if moved && row.host.as_ref().is_some_and(|host| !copies.values().any(|copy| copy == host)) {
+                    row.host = None;
+                }
+            });
+            edit!(copy, railings, id, row => {
+                if moved && row.host.as_ref().is_some_and(|host| !copies.values().any(|copy| *copy == host.element)) {
+                    if row.path.len() < 2 {
+                        return Err(Rebase::HostLeft(source.clone()));
+                    }
+                    row.host = None;
+                }
+            });
+            edit!(copy, spaces, id, row => {
+                let original = records.spaces.get(source).map_or_else(|| row.number.clone(), |space| space.number.clone());
+                row.number = unused_or_next(&original, &after.spaces.values().filter(|space| space.storey == row.storey).map(|space| space.number.clone()).collect());
+            });
+        }
+        for (source, id) in &copies {
+            edit!(copy, grids, id, row => {
+                let original = records.grids.get(source).map_or_else(|| row.label.clone(), |grid| grid.label.clone());
+                row.label = unused_or_next(&original, &after.grids.values().filter(|grid| grid.building == row.building).map(|grid| grid.label.clone()).collect());
+            });
+        }
+        let mut diff = built.diff;
+        refreshed!(diff, copy, walls, curtain_walls, columns, beams, slabs, ceilings, roofs, stairs, railings, ramps, components, mep_elements, spaces, grids);
+        after = protocol::apply_diff_cold(&diff, &after).map_err(|_| unfit())?;
+        result.carried += built.carried;
+        result.parts.push(Part { diff, roots: built.roots });
+    }
+    Ok(result)
+}
+//#endregion 🔖️Storeys
 
 //#region 🔖️InPlace
 /// 🪞️ The image of the sources written onto them: the sparse diff, and the absolute base states an exact inverse restores (the

@@ -130,7 +130,7 @@
           "outlineColor": "#def",
           "visibleWidth": 2.5,
           "hiddenWidth": 0.75,
-          "outlineWidth": 4.5,
+          "outlineWidth": 4.5,"sectionWidth": 6.5,
           "lineEasing": 3.5,
           "creaseAngle": 62.5,
           "intersectionLines": false,
@@ -151,7 +151,7 @@
             }
           ]
         },
-        "autoFit": false
+        "autoFit": false, "section": {"origin": [1.5, -2, 0.25], "normal": [0, 0, 1], "hatch": "cross", "fill": "#A5F"}
       },
       {
         "id": "",
@@ -160,7 +160,9 @@
         "height": 0,
         "format": "PNG",
         "shape": "rectangle",
-        "autoFit": true
+        "autoFit": true,
+        "resolution": 300,
+        "scale": 50
       }
     ],
     "activeShotId": "unresolved\u0000",
@@ -202,6 +204,8 @@
     "UPDATE shooting_asset SET name=x'01' WHERE ordinal=0",
     "INSERT INTO shooting_emblem SELECT id+1,document_id,child_id,artifact_id,artifact_kind,standard,subset FROM shooting_emblem",
     "UPDATE shooting_shot SET drawing_hidden_width_bits=NULL WHERE ordinal=0",
+    "UPDATE shooting_shot SET resolution_bits=NULL WHERE ordinal=1",
+    "UPDATE shooting_shot SET scale_bits=4696837146684686336 WHERE ordinal=1",
     "UPDATE shooting_shot SET auto_fit=2 WHERE ordinal=1",
     "UPDATE shooting_shot SET drawing_crease_angle_bits=NULL WHERE ordinal=0",
     "UPDATE shooting_shot SET drawing_fill_tones=17 WHERE ordinal=0",

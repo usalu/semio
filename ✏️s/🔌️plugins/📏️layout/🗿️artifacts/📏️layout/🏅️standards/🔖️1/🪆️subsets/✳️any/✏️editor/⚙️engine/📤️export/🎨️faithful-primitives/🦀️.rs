@@ -39,7 +39,7 @@ impl PaintPath {
     }
 }
 #[derive(semio_framework_value::RetireOwned)]
-pub(super) enum PaintShape { Path(PaintPath), Image { source: usize, svg_original: Option<PagedSvgImage> } }
+pub(super) enum PaintShape { Path(PaintPath), Image { source: usize, svg_original: Option<PagedSvgImage> }, Card { card: usize } }
 #[derive(Clone, Copy)]
 struct Curve { points: [Vec2; 4], degree: u8, depth: u8 }
 semio_framework_value::artifact_retire_leaf!(Curve);
@@ -173,6 +173,14 @@ impl FidelityState {
         let Some(item) = items.get(self.item) else { self.prepared = true; return Ok(()); };
         if self.phase == 0 {
             match item {
+                PdfItem::Card { card } => {
+                    if self.owners.shapes.len() >= SEGMENT_LIMIT { return Err("layout-export-path-segment-limit".into()); }
+                    if work.slot(&mut self.owners.shapes, effect).map_err(|error| error.to_string())? {
+                        work.push(&mut self.owners.shapes, PaintShape::Card { card: *card }).map_err(|(error, _)| error)?;
+                        self.next_item();
+                    }
+                    return Ok(());
+                }
                 PdfItem::Image { raster, placeholder, affine: outer, .. } => {
                     if *placeholder {
                         self.owners.build = Some(BuildPath { path: PaintPath::new(Some([0.92, 0.88, 0.84, 1.0]), Some([0.75, 0.35, 0.2, 1.0]), 1.0).transformed(outer.unwrap_or(affine::IDENTITY))?, curves: CurveStack::new() });

@@ -23,7 +23,9 @@ import {
   SRGBColorSpace,
   NoColorSpace,
   Vector3,
-  GLTFLoader
+  GLTFLoader,
+  sourceLayerNames,
+  type SourceLayerList,
 } from "@semio-tech/ui-react";
 // #endregion 🔌️Adapters
 import { world3dGlbSubElementMeshData, type World3dSubElementPaint } from "../📏️modelling/🟦️.tsx";
@@ -297,6 +299,27 @@ export function BrushMeshRegistrar({ url, revision, onRegister }: { readonly url
     if (mesh.positions.length === 0 || mesh.indices.length === 0) return;
     onRegister(url, mesh.positions, mesh.indices);
   }, [gltf, onRegister, revision, url]);
+  return null;
+}
+
+/** 📦️ The minimum then maximum corner of the welded positions, or nothing for a mesh without vertices. */
+function meshBounds(positions: readonly number[]): number[] {
+  if (positions.length === 0) return [];
+  const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (let index = 0; index < positions.length; index += 1) {
+    const axis = index % 3;
+    bounds[axis] = Math.min(bounds[axis]!, positions[index]!);
+    bounds[axis + 3] = Math.max(bounds[axis + 3]!, positions[index]!);
+  }
+  return bounds;
+}
+
+/** 🗂️ Reports the source layers of one loaded GLB, and its box in the world frame, to the guest that asked for them under `token`. */
+export function SourceLayerReporter({ url, token, onReport }: { readonly url: string; readonly token: string; readonly onReport: (token: string, list: SourceLayerList, bounds: number[]) => void }) {
+  const gltf = useLoader(GLTFLoader, publishedPageUrl(meshAssetTransportUrl(url, MESH_DELIVERY_CATALOG)));
+  useEffect(() => {
+    onReport(token, sourceLayerNames(gltf.parser, gltf.scene), meshBounds(extractGlbCollisionMesh(gltf).positions));
+  }, [gltf, onReport, token]);
   return null;
 }
 

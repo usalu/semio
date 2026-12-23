@@ -29,10 +29,22 @@ pub enum BitmapEditorCommand {
     ResizeOutput { width: u32, height: u32, periodic: bool },
     #[dsl(key = "change-model")]
     ChangeModel { pattern_size: u32, symmetry: u32, periodic_input: bool, ground: Option<u32> },
-    #[dsl(key = "pin-pixel")]
-    PinPixel { x: u32, y: u32, color: u32 },
-    #[dsl(key = "unpin-pixel")]
-    UnpinPixel { x: u32, y: u32 },
+    #[dsl(key = "pin-cells")]
+    PinCells { cells: Vec<String>, color: u32 },
+    #[dsl(key = "pin-candidate")]
+    PinCandidate { slot: u32 },
+    #[dsl(key = "restrict-cells")]
+    RestrictCells { cells: Vec<String>, colors: Vec<u32> },
+    #[dsl(key = "release-cells")]
+    ReleaseCells { cells: Vec<String> },
+    #[dsl(key = "keep-preview")]
+    KeepPreview { cells: Vec<String>, pixels: Option<String>, contradiction: bool },
+    #[dsl(key = "collapse-selected")]
+    CollapseSelected { cells: Vec<String> },
+    #[dsl(key = "select-step")]
+    SelectStep { action: String },
+    #[dsl(key = "select-all-cells")]
+    SelectAllCells,
     #[dsl(key = "set-active-color")]
     SetActiveColor { index: u32 },
     #[dsl(key = "paint-stroke")]
@@ -40,31 +52,25 @@ pub enum BitmapEditorCommand {
     #[dsl(key = "solve")]
     Solve,
     #[dsl(key = "commit-fill-solve")]
-    CommitFillSolve { pixels: String, contradiction: bool, width: u32, height: u32, source_revision: String },
+    CommitFillSolve { pixels: String, decided: String, contradiction: bool, width: u32, height: u32, source_revision: String, part: u32, parts: u32 },
     #[dsl(key = "set-active-example")]
     SetActiveExample { example_id: String },
-    #[dsl(key = "pin-solution")]
-    PinSolution { pixels: String, contradiction: bool },
-    #[dsl(key = "pin-preview")]
-    PinPreview,
-    /// 🖱️ A canvas press in world coordinates: on the input surface, a primary press opens a brush stroke.
+    /// 🖱️ A canvas press in world coordinates: on the input surface a primary press opens a brush stroke, with alt it selects sample pixels.
     #[dsl(key = "canvasPointerDown")]
-    CanvasPointerDown { surface_id: String, world_x: Option<f64>, world_y: Option<f64>, button: u32 },
+    CanvasPointerDown { surface_id: String, world_x: Option<f64>, world_y: Option<f64>, button: u32, shift: bool, toggle: bool, alt: bool },
     /// 🖱️ A batch of canvas samples in world coordinates: streams the open brush stroke, a hover otherwise.
     #[dsl(key = "canvasPointerMove")]
     CanvasPointerMove { surface_id: String, world_xs: Vec<f64>, world_ys: Vec<f64> },
-    /// 🖱️ A canvas release in world coordinates: commits the open brush stroke, or aborts it when `cancelled`.
+    /// 🖱️ A canvas release in world coordinates: commits the open brush stroke, or selects the output pixels of the click or
+    /// marquee. `press_dx`/`press_dy` lead from the release back to the press in surface pixels.
     #[dsl(key = "canvasPointerUp")]
-    CanvasPointerUp { surface_id: String, world_x: Option<f64>, world_y: Option<f64>, cancelled: bool },
+    CanvasPointerUp { surface_id: String, world_x: Option<f64>, world_y: Option<f64>, cancelled: bool, shift: bool, toggle: bool, press_dx: Option<f64>, press_dy: Option<f64> },
     /// 🖱️ A canvas double click: declared so it is never refused, inert on every bitmap pane.
     #[dsl(key = "canvasDoubleClick")]
     CanvasDoubleClick,
-    /// 🎥️ The canvas host's debounced camera echo: declared and inert, every pointer verb carries world coordinates.
+    /// 🎥️ The canvas host's debounced camera echo, kept per output window so a marquee maps to the pixels the user sees.
     #[dsl(key = "setCamera")]
-    SyncCamera,
-    /// 🧹️ Releases every pinned output cell as one undoable event.
-    #[dsl(key = "clear-pins")]
-    ClearPins,
+    SyncCamera { surface_id: String, x: Option<f64>, y: Option<f64>, zoom: Option<f64> },
     /// 💧️ Arms the palette colour under one input cell as the window's brush colour.
     #[dsl(key = "pick-color")]
     PickColor { x: u32, y: u32 },
@@ -100,21 +106,39 @@ pub const BITMAP_TOOL_IDS: &[&str] = &[
     "remove-palette-color",
     "resize-output",
     "change-model",
-    "pin-pixel",
-    "unpin-pixel",
+    "pin-cells",
+    "pin-candidate-1",
+    "pin-candidate-2",
+    "pin-candidate-3",
+    "pin-candidate-4",
+    "pin-candidate-5",
+    "pin-candidate-6",
+    "pin-candidate-7",
+    "pin-candidate-8",
+    "pin-candidate-9",
+    "restrict-cells",
+    "release-cells",
+    "keep-preview",
+    "collapse-selected",
+    "select-left",
+    "select-right",
+    "select-up",
+    "select-down",
+    "extend-left",
+    "extend-right",
+    "extend-up",
+    "extend-down",
+    "select-all-cells",
     "set-active-color",
     "paint-stroke",
     "solve",
     "commit-fill-solve",
     "setActiveExample",
-    "pin-solution",
-    "pin-preview",
     "canvasPointerDown",
     "canvasPointerMove",
     "canvasPointerUp",
     "canvasDoubleClick",
     "setCamera",
-    "clear-pins",
     "pick-color",
     "fill-region",
 ];
@@ -132,21 +156,24 @@ pub fn bitmap_command_id(command: &BitmapEditorCommand) -> &'static str {
         BitmapEditorCommand::RemovePaletteColor { .. } => "remove-palette-color",
         BitmapEditorCommand::ResizeOutput { .. } => "resize-output",
         BitmapEditorCommand::ChangeModel { .. } => "change-model",
-        BitmapEditorCommand::PinPixel { .. } => "pin-pixel",
-        BitmapEditorCommand::UnpinPixel { .. } => "unpin-pixel",
+        BitmapEditorCommand::PinCells { .. } => "pin-cells",
+        BitmapEditorCommand::PinCandidate { slot } => output::CANDIDATE_IDS[((*slot).clamp(1, 9) - 1) as usize],
+        BitmapEditorCommand::RestrictCells { .. } => "restrict-cells",
+        BitmapEditorCommand::ReleaseCells { .. } => "release-cells",
+        BitmapEditorCommand::KeepPreview { .. } => "keep-preview",
+        BitmapEditorCommand::CollapseSelected { .. } => "collapse-selected",
+        BitmapEditorCommand::SelectStep { action } => output::STEP_ACTIONS.iter().map(|(id, ..)| *id).find(|id| id == action).unwrap_or(output::STEP_ACTIONS[0].0),
+        BitmapEditorCommand::SelectAllCells => "select-all-cells",
         BitmapEditorCommand::SetActiveColor { .. } => "set-active-color",
         BitmapEditorCommand::PaintStroke { .. } => "paint-stroke",
         BitmapEditorCommand::Solve => "solve",
         BitmapEditorCommand::CommitFillSolve { .. } => "commit-fill-solve",
         BitmapEditorCommand::SetActiveExample { .. } => "setActiveExample",
-        BitmapEditorCommand::PinSolution { .. } => "pin-solution",
-        BitmapEditorCommand::PinPreview => "pin-preview",
         BitmapEditorCommand::CanvasPointerDown { .. } => "canvasPointerDown",
         BitmapEditorCommand::CanvasPointerMove { .. } => "canvasPointerMove",
         BitmapEditorCommand::CanvasPointerUp { .. } => "canvasPointerUp",
         BitmapEditorCommand::CanvasDoubleClick => "canvasDoubleClick",
-        BitmapEditorCommand::SyncCamera => "setCamera",
-        BitmapEditorCommand::ClearPins => "clear-pins",
+        BitmapEditorCommand::SyncCamera { .. } => "setCamera",
         BitmapEditorCommand::PickColor { .. } => "pick-color",
         BitmapEditorCommand::FillRegion { .. } => "fill-region",
     }
@@ -169,9 +196,9 @@ impl BitmapEditorCommand {
     pub fn brush_pointer(&self) -> Option<BitmapBrushPointer> {
         let world = |x: &Option<f64>, y: &Option<f64>| x.zip(*y).map(|(x, y)| [x, y]);
         match self {
-            Self::CanvasPointerDown { surface_id, world_x, world_y, button } if input::owns_surface(surface_id) => Some(BitmapBrushPointer::Down { world: world(world_x, world_y), button: *button }),
+            Self::CanvasPointerDown { surface_id, world_x, world_y, button, alt: false, .. } if input::owns_surface(surface_id) => Some(BitmapBrushPointer::Down { world: world(world_x, world_y), button: *button }),
             Self::CanvasPointerMove { surface_id, world_xs, world_ys } if input::owns_surface(surface_id) => Some(BitmapBrushPointer::Move { samples: world_xs.iter().zip(world_ys).map(|(x, y)| [*x, *y]).collect() }),
-            Self::CanvasPointerUp { surface_id, world_x, world_y, cancelled } if input::owns_surface(surface_id) => Some(BitmapBrushPointer::Up { world: world(world_x, world_y), cancelled: *cancelled }),
+            Self::CanvasPointerUp { surface_id, world_x, world_y, cancelled, .. } if input::owns_surface(surface_id) => Some(BitmapBrushPointer::Up { world: world(world_x, world_y), cancelled: *cancelled }),
             _ => None,
         }
     }
@@ -183,7 +210,7 @@ impl BitmapEditorCommand {
 /// through this function, and the trait default answers a hard `app.command.unsupported` fault — so
 /// an editor without this bridge has a complete, correctly classified, completely dead action roster.
 pub(super) mod args_bridge {
-    use super::{BitmapEditorCommand, Fault};
+    use super::{output, BitmapEditorCommand, Fault};
     use semio_plugin::{FaultCode, FaultOrigin};
 
     fn field<'a>(args: Option<&'a semio_framework_value::DslValue>, key: &str) -> Option<&'a semio_framework_value::DslValue> {
@@ -239,6 +266,26 @@ pub(super) mod args_bridge {
             columns.1.push(y.ok_or_else(invalid)?);
         }
         Ok(columns)
+    }
+
+    /// 🧭️ The `cell` ids an action names; absent or null is empty, anything but text is refused.
+    fn ids(args: Option<&semio_framework_value::DslValue>, key: &str) -> Result<Vec<String>, Fault> {
+        match field(args, key) {
+            None | Some(semio_framework_value::DslValue::Null) => Ok(Vec::new()),
+            Some(value) => value.as_array().and_then(|rows| rows.iter().map(|row| row.as_str().map(str::to_owned)).collect()).ok_or_else(|| refused("wfc.bitmap.arg.invalid", key)),
+        }
+    }
+
+    fn numbers(args: Option<&semio_framework_value::DslValue>, key: &str) -> Result<Vec<u32>, Fault> {
+        let rows = field(args, key).and_then(semio_framework_value::DslValue::as_array).ok_or_else(|| refused("wfc.bitmap.arg.missing", key))?;
+        rows.iter().map(|row| row.as_u64().or_else(|| row.as_f64().filter(|number| *number >= 0.0 && number.fract() == 0.0).map(|number| number as u64)).and_then(|number| u32::try_from(number).ok()).ok_or_else(|| refused("wfc.bitmap.arg.invalid", key))).collect()
+    }
+
+    /// 🖱️ The press of a locally previewed drag relative to its release, both in surface pixels.
+    fn press_offset(args: Option<&semio_framework_value::DslValue>) -> Option<(f64, f64)> {
+        let press = field(args, "path")?.as_array()?.first()?.as_array()?;
+        let [x, y] = press else { return None };
+        Some((x.as_f64()? - number(args, "x")?, y.as_f64()? - number(args, "y")?))
     }
 
     fn unknown(action: &str) -> Fault {
@@ -324,9 +371,14 @@ pub(super) mod args_bridge {
             "remove-palette-color" => BitmapEditorCommand::RemovePaletteColor { index: whole(args, "index")? },
             "resize-output" => BitmapEditorCommand::ResizeOutput { width: whole(args, "width")?, height: whole(args, "height")?, periodic: required_flag(args, "periodic")? },
             "change-model" => BitmapEditorCommand::ChangeModel { pattern_size: whole(args, "patternSize")?, symmetry: whole(args, "symmetry")?, periodic_input: required_flag(args, "periodicInput")?, ground: ground(args)? },
-            "pin-pixel" => BitmapEditorCommand::PinPixel { x: whole(args, "x")?, y: whole(args, "y")?, color: whole(args, "color")? },
-            "unpin-pixel" => BitmapEditorCommand::UnpinPixel { x: whole(args, "x")?, y: whole(args, "y")? },
-            "clear-pins" => BitmapEditorCommand::ClearPins,
+            "pin-cells" => BitmapEditorCommand::PinCells { cells: ids(args, "cells")?, color: whole(args, "color")? },
+            digit if output::CANDIDATE_IDS.contains(&digit) => BitmapEditorCommand::PinCandidate { slot: output::CANDIDATE_IDS.iter().zip(1..).find(|(id, _)| **id == digit).map_or(1, |(_, slot)| slot) },
+            "restrict-cells" => BitmapEditorCommand::RestrictCells { cells: ids(args, "cells")?, colors: numbers(args, "colors")? },
+            "release-cells" => BitmapEditorCommand::ReleaseCells { cells: ids(args, "cells")? },
+            "keep-preview" => BitmapEditorCommand::KeepPreview { cells: ids(args, "cells")?, pixels: text(args, "pixels"), contradiction: bool_or("contradiction", false) },
+            "collapse-selected" => BitmapEditorCommand::CollapseSelected { cells: ids(args, "cells")? },
+            step if output::STEP_ACTIONS.iter().any(|(id, ..)| *id == step) => BitmapEditorCommand::SelectStep { action: step.to_string() },
+            "select-all-cells" => BitmapEditorCommand::SelectAllCells,
             "pick-color" => BitmapEditorCommand::PickColor { x: whole(args, "x")?, y: whole(args, "y")? },
             "fill-region" => BitmapEditorCommand::FillRegion { x: whole(args, "x")?, y: whole(args, "y")?, color: match field(args, "color") { None => None, Some(_) => Some(whole(args, "color")?) } },
             "set-active-color" => BitmapEditorCommand::SetActiveColor { index: whole(args, "index")? },
@@ -338,21 +390,28 @@ pub(super) mod args_bridge {
             "setActiveExample" => BitmapEditorCommand::SetActiveExample { example_id: text(args, "exampleId").unwrap_or_else(|| super::set_active_example::BITMAP_EXAMPLE_BOOT_ID.to_string()) },
             "commit-fill-solve" => BitmapEditorCommand::CommitFillSolve {
                 pixels: text(args, "pixels").unwrap_or_default(),
+                decided: text(args, "decided").unwrap_or_default(),
                 contradiction: bool_or("contradiction", false),
                 width: whole(args, "width")?,
                 height: whole(args, "height")?,
                 source_revision: required_text(args, "sourceRevision")?,
+                part: whole(args, "part").unwrap_or_default(),
+                parts: whole(args, "parts").unwrap_or_default(),
             },
-            "pin-preview" => BitmapEditorCommand::PinPreview,
-            "pin-solution" => BitmapEditorCommand::PinSolution { pixels: required_text(args, "pixels")?, contradiction: bool_or("contradiction", false) },
-            "canvasPointerDown" => BitmapEditorCommand::CanvasPointerDown { surface_id: text(args, "surfaceId").unwrap_or_default(), world_x: number(args, "worldX"), world_y: number(args, "worldY"), button: u32_or("button", 0) },
+            "canvasPointerDown" => BitmapEditorCommand::CanvasPointerDown { surface_id: text(args, "surfaceId").unwrap_or_default(), world_x: number(args, "worldX"), world_y: number(args, "worldY"), button: u32_or("button", 0), shift: bool_or("shift", false), toggle: bool_or("ctrl", false) || bool_or("meta", false), alt: bool_or("alt", false) },
             "canvasPointerMove" => {
                 let (world_xs, world_ys) = world_samples(args);
                 BitmapEditorCommand::CanvasPointerMove { surface_id: text(args, "surfaceId").unwrap_or_default(), world_xs, world_ys }
             }
-            "canvasPointerUp" => BitmapEditorCommand::CanvasPointerUp { surface_id: text(args, "surfaceId").unwrap_or_default(), world_x: number(args, "worldX"), world_y: number(args, "worldY"), cancelled: bool_or("cancelled", false) },
+            "canvasPointerUp" => {
+                let press = press_offset(args);
+                BitmapEditorCommand::CanvasPointerUp { surface_id: text(args, "surfaceId").unwrap_or_default(), world_x: number(args, "worldX"), world_y: number(args, "worldY"), cancelled: bool_or("cancelled", false), shift: bool_or("shift", false), toggle: bool_or("ctrl", false) || bool_or("meta", false), press_dx: press.map(|press| press.0), press_dy: press.map(|press| press.1) }
+            }
             "canvasDoubleClick" => BitmapEditorCommand::CanvasDoubleClick,
-            "setCamera" => BitmapEditorCommand::SyncCamera,
+            "setCamera" => {
+                let camera = field(args, "camera");
+                BitmapEditorCommand::SyncCamera { surface_id: text(args, "surfaceId").unwrap_or_default(), x: number(camera, "x"), y: number(camera, "y"), zoom: number(camera, "zoom") }
+            }
             _ => return Err(unknown(action)),
         })
     }

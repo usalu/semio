@@ -1,0 +1,10 @@
+type TiledImageRef {
+  width: Int!
+  height: Int!
+  root: String!
+}
+
+enum TileEncoding {
+  RAW
+  DEFLATE
+}

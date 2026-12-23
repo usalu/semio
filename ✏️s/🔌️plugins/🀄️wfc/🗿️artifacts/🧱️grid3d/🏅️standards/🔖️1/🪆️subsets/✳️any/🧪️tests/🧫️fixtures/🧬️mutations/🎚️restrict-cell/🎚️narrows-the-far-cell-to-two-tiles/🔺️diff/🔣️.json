@@ -1,0 +1,57 @@
+{
+  "schema": null,
+  "seed": null,
+  "width": null,
+  "height": null,
+  "depth": null,
+  "cellSizesX": null,
+  "cellSizesY": null,
+  "cellSizesZ": null,
+  "periodicX": null,
+  "periodicY": null,
+  "periodicZ": null,
+  "tiles": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "rules": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "pinned": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "masked": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "restricted": {
+    "removed": [],
+    "inserted": [
+      {
+        "index": 0,
+        "row": {
+          "x": 1,
+          "y": 0,
+          "z": 0,
+          "tileIds": [
+            "floor",
+            "wall"
+          ]
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  },
+  "solver": null
+}

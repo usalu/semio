@@ -17,7 +17,7 @@ fn declared(id: &'static str, json_schema: &'static str) -> ArtifactInferenceDes
 
 fn check<I, S>(descriptor: &ArtifactInferenceDescriptor, rows: &mut Vec<serde_json::Value>)
 where
-    S: ArtifactPack + ArtifactCompositionFields + Default,
+    S: ArtifactPack + ArtifactCompositionFields + Default + FromValue,
     I: semio_os_kernel::InferenceSpec<S>,
 {
     let kind = descriptor.id.rsplit_once('.').map_or(descriptor.id, |(schema, _)| schema);
@@ -50,7 +50,7 @@ fn run(service: &ArtifactInferenceService, pack: &[u8], dependencies: &[(String,
     };
     let mut sequence = 0;
     let mut progress = RetainedCloneProgress::default();
-    let mut cx = semio_framework_job::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(1_000_000, u64::MAX, grant), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut progress);
+    let mut cx = semio_framework_job::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(1_000_000, u64::MAX, grant), semio_framework_job::root_cancel_token(), || Some(TICK.fetch_add(INTERVAL_US, std::sync::atomic::Ordering::Relaxed)), &mut sequence, &mut progress);
     service.infer(&request, &mut cx).map_err(|error| error.to_string()).and_then(|step| {
         let payload = step.execution.and_then(|execution| execution.canonical_payload).ok_or_else(|| "no value".to_string())?;
         semio_os_kernel::pack_rt::decode_wire_value(&payload).map_err(|error| error.to_string())
@@ -125,7 +125,7 @@ where
 /// 📝️ One filled document: the value differs from the value over the empty one and goes to the schema oracle.
 fn filled<I, S>(descriptor: &ArtifactInferenceDescriptor, document: S, rows: &mut Vec<serde_json::Value>)
 where
-    S: ArtifactPack + ArtifactCompositionFields + Default,
+    S: ArtifactPack + ArtifactCompositionFields + Default + FromValue,
     I: semio_os_kernel::InferenceSpec<S>,
 {
     let kind = descriptor.id.rsplit_once('.').map_or(descriptor.id, |(schema, _)| schema);
@@ -134,6 +134,30 @@ where
     let (over_empty, over_filled) = (value(&S::default()), value(&document));
     assert_ne!(over_empty, over_filled, "{}: the document does not enter the value", descriptor.id);
     rows.push(serde_json::json!({ "id": descriptor.id, "schema": descriptor.inference.json_schema, "value": over_filled }));
+    <S as FromValue>::retire_decoded(document);
+}
+
+/// 📕️ One filled norm document: the named checks of its report carry the numbers of the worked formulas in the fixture.
+fn norm_case<I, S>(descriptor: &ArtifactInferenceDescriptor, text: &str, family: &str, rows: &mut Vec<serde_json::Value>)
+where
+    S: ArtifactPack + ArtifactCompositionFields + Default + FromValue + pack::snapshot::ArtifactDsl,
+    I: semio_os_kernel::InferenceSpec<S>,
+{
+    filled::<I, S>(descriptor, S::parse_dsl(text).unwrap_or_else(|error| panic!("{family}: {error:?}")), rows);
+    let report = &rows.last().expect("report row")["value"];
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/📑️norm-reports/🔣️.json")).expect("norm report fixture");
+    let case = fixture["families"].as_array().expect("families").iter().find(|case| case["family"] == family).expect("family");
+    for expected in case["checks"].as_array().expect("checks") {
+        let found: Vec<_> = report["checks"].as_array().expect("report checks").iter().filter(|check| check["id"] == expected["id"] && expected.get("subject").is_none_or(|subject| check["subject"]["entityId"] == *subject)).collect();
+        assert!(!found.is_empty(), "{family}: no check {}", expected["id"]);
+        let tolerance = expected["relativeTolerance"].as_f64().expect("tolerance");
+        for quantity in ["computed", "limit"] {
+            if let Some(value) = expected.get(quantity).and_then(serde_json::Value::as_f64) {
+                let actual: Vec<f64> = found.iter().filter_map(|check| check[quantity]["value"].as_f64()).collect();
+                assert!(actual.iter().any(|actual| (actual - value).abs() <= tolerance * value.abs()), "{family} {} {quantity}: {actual:?} instead of {value} ({})", expected["id"], expected["formula"]);
+            }
+        }
+    }
 }
 
 #[test]
@@ -272,11 +296,41 @@ fn every_declared_inference_satisfies_its_schema() {
     check::<semio_s_artifact_procedural_generation2d::evaluation_inference::Generation2dEvaluationInference, _>(&semio_s_artifact_procedural_generation2d::evaluation_inference::generation2d_evaluation_inference_descriptor(), &mut rows);
     filled::<semio_s_artifact_procedural_generation2d::evaluation_inference::Generation2dEvaluationInference, _>(&semio_s_artifact_procedural_generation2d::evaluation_inference::generation2d_evaluation_inference_descriptor(), <semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(include_str!("../../../../🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio")).expect("generation2d demo"), &mut rows);
     filled::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1990_editor::En1990Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1990_editor::En1990Family>(), semio_s_artifact_norm_en1990_examples::road_bridge_compliant::reference_snapshot(), &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_din18599_editor::DinV18599Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_din18599_editor::DinV18599Family>(), semio_s_artifact_norm_din18599_examples::compliant-detached::PRIMARY_TEXT, "din18599", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1997_editor::En1997Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1997_editor::En1997Family>(), semio_s_artifact_norm_en1997_examples::compliant::PRIMARY_TEXT, "en1997", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_din16798_editor::DinEn16798Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_din16798_editor::DinEn16798Family>(), semio_s_artifact_norm_din16798_examples::compliant-office::PRIMARY_TEXT, "din16798", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1991_editor::En1991Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1991_editor::En1991Family>(), semio_s_artifact_norm_en1991_examples::de-office-compliant::PRIMARY_TEXT, "en1991", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1992_editor::En1992Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1992_editor::En1992Family>(), semio_s_artifact_norm_en1992_examples::compliant-office-frame::PRIMARY_TEXT, "en1992", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_vdi3805_editor::Vdi3805Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_vdi3805_editor::Vdi3805Family>(), semio_s_artifact_norm_vdi3805_examples::demo::PRIMARY_TEXT, "vdi3805", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_iso16757_editor::Iso16757Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_iso16757_editor::Iso16757Family>(), semio_s_artifact_norm_iso16757_examples::demo::PRIMARY_TEXT, "iso16757", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1993_editor::En1993Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1993_editor::En1993Family>(), semio_s_artifact_norm_en1993_examples::heb240_compliant::PRIMARY_TEXT, "en1993", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1994_editor::En1994Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1994_editor::En1994Family>(), semio_s_artifact_norm_en1994_examples::composite_floor_beam::PRIMARY_TEXT, "en1994", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_din4108_editor::Din4108Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_din4108_editor::Din4108Family>(), semio_s_artifact_norm_din4108_examples::demo::PRIMARY_TEXT, "din4108", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1996_editor::En1996Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1996_editor::En1996Family>(), semio_s_artifact_norm_en1996_examples::loadbearing_wall::PRIMARY_TEXT, "en1996", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1995_editor::En1995Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1995_editor::En1995Family>(), semio_s_artifact_norm_en1995_examples::glulam_floor_beam::PRIMARY_TEXT, "en1995", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1999_editor::En1999Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1999_editor::En1999Family>(), semio_s_artifact_norm_en1999_examples::aluminium_roof_purlin::PRIMARY_TEXT, "en1999", &mut rows);
+    norm_case::<semio_s_plugin_norm_compliance::NormReport<semio_s_artifact_norm_en1998_editor::En1998Family>, _>(&semio_s_plugin_norm_compliance::norm_report_descriptor::<semio_s_artifact_norm_en1998_editor::En1998Family>(), semio_s_artifact_norm_en1998_examples::seismic_rc_frame::PRIMARY_TEXT, "en1998", &mut rows);
+    for (id, service, document) in seeded_searches() {
+        let schema = service.metadata().payload.expect("published contract").output_schema;
+        let value: serde_json::Value = serde_json::from_slice(&solve(&service, &document, "{}").0).expect("json result");
+        rows.push(serde_json::json!({ "id": id, "schema": schema, "value": value }));
+    }
+    rows.push(energy_simulation_row());
     let oracle = concat!(env!("CARGO_MANIFEST_DIR"), "/../../🧪️tests/🔮️ajv/🟦️.ts");
     let mut child = Command::new("bun").arg(oracle).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().expect("bun");
     child.stdin.take().expect("stdin").write_all(serde_json::Value::Array(rows).to_string().as_bytes()).expect("rows");
     let output = child.wait_with_output().expect("oracle");
     assert!(output.status.success(), "{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+}
+
+/// 🔋️ One January of BESTEST 600 over the committed Denver weather: the empty default model has nothing to simulate.
+fn energy_simulation_row() -> serde_json::Value {
+    let service = semio_s_artifact_energy_model_session::energy_simulation_inference_service();
+    let snapshot = semio_s_artifact_energy_model_snapshot::original::EnergyModelSnapshot::from_model(&semio_s_artifact_energy_model_examples::bestest_600::model()).expect("snapshot");
+    let weather = include_str!("../../../../🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌦️denver-tmy/🌦️.epw");
+    let parameters = serde_json::json!({ "weatherEpw": weather, "startMonth": 1, "endMonth": 1 }).to_string();
+    let value: serde_json::Value = serde_json::from_slice(&solve(&service, &snapshot.encode_pack(), &parameters).0).expect("json result");
+    serde_json::json!({ "id": service.metadata().inference_schema, "schema": service.metadata().payload.expect("published contract").output_schema, "value": value })
 }
 
 /// 📐️ Holds the solved values of one case to its closed forms.
@@ -371,4 +425,111 @@ fn custom_child_handles_are_never_read_as_empty() {
     <RasterSnapshot as FromValue>::retire_decoded(parent);
     run(&service, &pack, &[(inference_child_dependency("assets", &child_id), SemioImageSnapshot::default().encode_pack())]).expect("raster over the carried image");
     refused(run(&service, &pack, &[]));
+}
+
+/// 🀄️ The four wfc searches over one bundled example each.
+fn seeded_searches() -> [(&'static str, ArtifactInferenceService, Vec<u8>); 4] {
+    [
+        ("s.wfc.wfc2d.solve", semio_s_artifact_wfc_2d::wfc2d_inference_service(), semio_s_artifact_wfc_2d::examples::two_room_corridor::document().encode_pack()),
+        ("s.wfc.grid2d.solve", semio_s_artifact_wfc_grid2d::grid2d_inference_service(), semio_s_artifact_wfc_grid2d::examples::grid2d::pipes::document().encode_pack()),
+        ("s.wfc.grid3d.solve", semio_s_artifact_wfc_grid3d::grid3d_inference_service(), semio_s_artifact_wfc_grid3d::examples::blocks::snapshot().encode_pack()),
+        ("s.wfc.wfc3d.solve", semio_s_artifact_wfc_3d::wfc3d_inference_service(), semio_s_artifact_wfc_3d::examples::two_room_corridor::snapshot().encode_pack()),
+    ]
+}
+
+/// ⏱️ A clock that moves past the partial result interval on every reading, so every change is published.
+static TICK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+const INTERVAL_US: u64 = 1_000_000;
+
+/// 🧵️ Drives one retained execution to its end and closes it: the final document and the partial ones.
+fn solve(service: &ArtifactInferenceService, document: &[u8], parameters: &str) -> (Vec<u8>, Vec<Vec<u8>>) {
+    let budgets = WireArtifactInferenceBudget { allocation_bytes: 1 << 26, work_units: 1 << 30, recursion_depth: 64 };
+    let grant = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 64 };
+    let dependencies = vec![(semio_framework::INFERENCE_DOCUMENT_DEPENDENCY.to_string(), document.to_vec())];
+    let request = ArtifactInferenceExecutionRequest {
+        operation: 1,
+        generation: 1,
+        cancelled: false,
+        policy: &[],
+        budgets: &budgets,
+        retained: grant,
+        cancellation_id: "declared-inference",
+        previous_state: None,
+        requested_cache_mode: WireArtifactInferenceCacheMode::Cold,
+        canonical_payload: parameters.as_bytes(),
+        dependencies: &dependencies,
+    };
+    let mut route = (service.retained_factory().expect("a retained search").allocate)();
+    let (mut sequence, mut result, mut partials) = (0, None, Vec::new());
+    for _ in 0..1_000_000 {
+        let mut progress = RetainedCloneProgress::default();
+        let mut cx = semio_framework_job::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(4096, u64::MAX, grant), semio_framework_job::root_cancel_token(), || Some(TICK.fetch_add(INTERVAL_US, std::sync::atomic::Ordering::Relaxed)), &mut sequence, &mut progress);
+        let step = route.step(&request, semio_framework_job::RevisionId(0), &mut cx).unwrap_or_else(|error| panic!("{}: {error}", service.metadata().inference_schema));
+        if let Some(payload) = step.execution.and_then(|execution| execution.canonical_payload) {
+            if step.terminal {
+                result = Some(payload);
+            } else {
+                partials.push(payload);
+            }
+        }
+        if step.terminal {
+            break;
+        }
+    }
+    for _ in 0..1_000_000 {
+        if route.terminal_is_empty() {
+            break;
+        }
+        let mut progress = RetainedCloneProgress::default();
+        let mut cx = semio_framework_job::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(4096, u64::MAX, grant), semio_framework_job::root_cancel_token(), || Some(TICK.fetch_add(INTERVAL_US, std::sync::atomic::Ordering::Relaxed)), &mut sequence, &mut progress);
+        route.close_step(&mut cx).expect("close");
+    }
+    assert!(route.terminal_is_empty(), "{}: the search did not close", service.metadata().inference_schema);
+    (result.expect("a final result"), partials)
+}
+
+/// 🎲️ The same seed over the same document gives the same bytes, and every result obeys the fixture's rules.
+#[test]
+fn seeded_searches_repeat_and_obey_their_rules() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🎲️seeded-searches/🔣️.json")).expect("seeded fixture");
+    for (id, service, document) in seeded_searches() {
+        for seed in fixture["seeds"].as_array().expect("seeds") {
+            let parameters = serde_json::json!({ "seed": seed }).to_string();
+            let (first, partials) = solve(&service, &document, &parameters);
+            assert_eq!(first, solve(&service, &document, &parameters).0, "{id} seed {seed}: not deterministic");
+            let result: serde_json::Value = serde_json::from_slice(&first).expect("json result");
+            if let Some(allowed) = fixture["allowed"][id].as_array() {
+                assert!(allowed.contains(&result["assignments"]), "{id} seed {seed}: {}", result["assignments"]);
+            }
+            for partial in &partials {
+                let partial: serde_json::Value = serde_json::from_slice(partial).expect("json partial");
+                assert!(partial["assignments"].is_object() || partial["assignments"].is_array(), "{id}: a partial lists its solved cells");
+            }
+        }
+    }
+}
+
+/// 👁️ Partial results count the cells solved of the cells in total, and a run resumed from a published checkpoint ends with the same bytes.
+#[test]
+fn seeded_searches_publish_partial_results_and_resume_from_their_checkpoint() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🎲️seeded-searches/🔣️.json")).expect("seeded fixture");
+    let seed = fixture["seeds"][0].clone();
+    let publishing = fixture["publishesCheckpoints"].as_array().expect("searches with choices");
+    for (id, service, document) in seeded_searches() {
+        let (uninterrupted, partials) = solve(&service, &document, &serde_json::json!({ "seed": seed }).to_string());
+        let mut checkpoints = Vec::new();
+        for partial in &partials {
+            let partial: serde_json::Value = serde_json::from_slice(partial).expect("json partial");
+            let (solved, total) = (partial["solved"].as_u64().expect("solved"), partial["total"].as_u64().expect("total"));
+            assert!(solved <= total && total > 0, "{id}: {solved} of {total}");
+            let listed = partial["assignments"].as_array().map(Vec::len).or_else(|| partial["assignments"].as_object().map(serde_json::Map::len));
+            assert_eq!(listed, Some(solved as usize), "{id}: a partial lists exactly its solved cells");
+            checkpoints.extend(partial.get("checkpoint").cloned());
+        }
+        assert!(!checkpoints.is_empty() || !publishing.iter().any(|row| row == id), "{id}: no partial result with a checkpoint");
+        for checkpoint in [checkpoints.first(), checkpoints.last()].into_iter().flatten() {
+            let resumed = solve(&service, &document, &serde_json::json!({ "seed": seed, "checkpoint": checkpoint }).to_string()).0;
+            assert_eq!(resumed, uninterrupted, "{id}: the resumed result differs");
+        }
+    }
 }

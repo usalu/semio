@@ -77,14 +77,20 @@ use structure_dump_and_table_accessibility::{
 mod vfs_feed_world_and_timeline_accessibility;
 pub use vfs_feed_world_and_timeline_accessibility::{
     BlockListAccessibilityEntry, EventFeedAccessibilityEntry, GraphTimelineAccessibilityEntry, VfsAccessibilityEntry,
+    CanvasOutlineAccessibilityEntry, canvas_outline_accessibility_entries,
     block_list_accessibility_entries, event_feed_accessibility_entries,
     graph_timeline_accessibility_entries, vfs_accessibility_entries,
 };
 use vfs_feed_world_and_timeline_accessibility::{
     append_block_list_accessibility_nodes, append_event_feed_accessibility_nodes,
     append_graph_timeline_accessibility_nodes, append_vfs_accessibility_nodes,
-    append_world3d_accessibility_nodes,
+    append_world3d_accessibility_nodes, append_canvas_outline_accessibility_nodes,
 };
+
+#[path = "🔤️canvas-text-accessibility/🦀️.rs"]
+mod canvas_text_accessibility;
+pub use canvas_text_accessibility::canvas_text_accessibility_key;
+use canvas_text_accessibility::append_canvas_text_accessibility_node;
 
 #[path = "🩹️map-unavailable-accessibility/🦀️.rs"]
 mod map_unavailable_accessibility;

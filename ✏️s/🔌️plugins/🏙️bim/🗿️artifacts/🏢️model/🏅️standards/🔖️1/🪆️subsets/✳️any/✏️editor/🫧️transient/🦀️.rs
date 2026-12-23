@@ -1,4 +1,4 @@
-//! 🫧️ Ephemeral local interaction state of one exact BIM window: the line an author is typing into its entry field (`engagement_input`), how many pointer gestures the window has seen, how far the gesture of the armed tool has come (`gesture`, changed by presses, releases, keys and typed lines, never by a move) and the marks of the gesture in progress (`preview`, the typed marks of a tool `Preview`, none when no gesture shows anything, compared and read structurally and never encoded per move). One record serves the plan, world and
+//! 🫧️ Ephemeral local interaction state of one exact BIM window: the line an author is typing into its entry field (`engagement_input`), how many pointer gestures the window has seen, how far the gesture of the armed tool has come (`gesture`, changed by presses, releases, keys and typed lines, never by a move) the group the author is editing inside (`entered_group`, empty outside every group) and the marks of the gesture in progress (`preview`, the typed marks of a tool `Preview`, none when no gesture shows anything, compared and read structurally and never encoded per move). One record serves the plan, world and
 //! section windows; each window instance holds its own copy, and nothing of it is shared or persisted.
 
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet, world};
@@ -26,9 +26,10 @@ pub struct BimWindowTransient {
     pub pointer_generation: u64,
     pub preview: Preview,
     pub gesture: GestureStage,
+    pub entered_group: String,
 }
 
-semio_framework_value::artifact_retire_struct!(BimWindowTransient { engagement_input, pointer_generation, preview, gesture });
+semio_framework_value::artifact_retire_struct!(BimWindowTransient { engagement_input, pointer_generation, preview, gesture, entered_group });
 
 semio_plugin::transient_root! {
     state: BimWindowTransient,
@@ -40,7 +41,7 @@ semio_plugin::transient_root! {
     payload_schema: "bim.window.transient",
     envelope: "s.bim.model.window.transient",
     extension: "bimwindowtransient",
-    fields: { engagement_input: String, pointer_generation: u64, preview: Preview, gesture: GestureStage },
+    fields: { engagement_input: String, pointer_generation: u64, preview: Preview, gesture: GestureStage, entered_group: String },
 }
 
 semio_plugin::window_transient_owners! {

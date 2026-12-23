@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.slenderness",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Slenderness",
+      "de": "Schlankheit"
+    },
+    "reuse": {
+      "en": "Slenderness",
+      "de": "Schlankheit"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Effective length divided by the radius of gyration.",
+      "de": "Knicklänge geteilt durch den Trägheitsradius."
+    },
+    "reuse": {
+      "en": "Effective length divided by the radius of gyration.",
+      "de": "Knicklänge geteilt durch den Trägheitsradius."
+    }
+  },
+  "field": "slenderness",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "1",
+    "minimum": 0,
+    "maximum": 1000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

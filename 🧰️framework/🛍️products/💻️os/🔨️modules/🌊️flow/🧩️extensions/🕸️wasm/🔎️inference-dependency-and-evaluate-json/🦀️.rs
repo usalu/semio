@@ -19,7 +19,8 @@ pub fn flow_inference_dependency_json(snapshot: &semio_framework_artifact_flow_f
             Widget::InputNote { text, .. } => DslValue::object([("text".into(), text.to_value())]),
             Widget::InputImage { src, .. } => DslValue::object([("source".into(), src.to_value())]),
             Widget::Variable { name, schema, .. } => DslValue::object([("name".into(), name.to_value()), ("schema".into(), schema.to_value())]),
-            Widget::Cluster { tree, .. } => tree.to_value(),
+            Widget::Cluster { tree, params, .. } if params.is_empty() => tree.to_value(),
+            Widget::Cluster { tree, params, .. } => DslValue::object([("params".into(), params.to_value()), ("tree".into(), tree.to_value())]),
             _ => DslValue::Null,
         };
         (semio_framework_artifact_flow_flow::widget_id_for(widget).to_string(), value)

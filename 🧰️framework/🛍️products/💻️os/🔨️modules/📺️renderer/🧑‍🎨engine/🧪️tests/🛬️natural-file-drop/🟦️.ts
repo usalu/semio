@@ -70,6 +70,27 @@ describe("OS file drop onto the shell", () => {
     expect(opened).toEqual([]);
   });
 
+  it("leaves files a placement takes to the open document and opens the rest", async () => {
+    const target = new EventTarget();
+    const opened: string[] = [];
+    const placed: string[] = [];
+    installNaturalFileDropV1(target, async (file) => { opened.push(file.name); }, (dropped) => dropped.every((file) => file.name.endsWith(".svg")) ? Promise.resolve(void placed.push(...dropped.map((file) => file.name))) : undefined);
+    fire(target, "drop", { types: ["Files"], files: files("a.svg", "b.svg") });
+    fire(target, "drop", { types: ["Files"], files: files("c.xlsx") });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect([placed, opened]).toEqual([["a.svg", "b.svg"], ["c.xlsx"]]);
+  });
+
+  it("tells a placement what the files were dropped on and where", () => {
+    const target = new EventTarget();
+    const placed: unknown[] = [];
+    installNaturalFileDropV1(target, async () => undefined, (dropped, on, client) => Promise.resolve(void placed.push([dropped.length, on === target, client])));
+    const event = new Event("drop", { cancelable: true });
+    Object.assign(event, { dataTransfer: { types: ["Files"], files: files("a.glb") }, clientX: 12, clientY: 34 });
+    target.dispatchEvent(event);
+    expect(placed).toEqual([[1, true, { x: 12, y: 34 }]]);
+  });
+
   it("recognises OS files only by the Files type", () => {
     expect(carriesOsFilesV1({ types: ["Files"] })).toBe(true);
     expect(carriesOsFilesV1({ types: ["text/plain", "Files"] })).toBe(true);

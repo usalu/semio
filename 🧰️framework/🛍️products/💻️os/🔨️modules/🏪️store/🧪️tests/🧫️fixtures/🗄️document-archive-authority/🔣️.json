@@ -1,0 +1,27 @@
+{
+  "schema": "semio.fixture.document-archive-authority/v1",
+  "law": "A document folder holds every admitted edit or says that it does not: an archive up to the fixed byte authority saves and reopens byte for byte, one byte more is refused by the codec, and an actor that meets the refusal keeps the folder unchanged and unsaved until a complete archive that fits arrives. The hub lane carries no message above its own byte limit.",
+  "maximumArchiveBytes": 16777216,
+  "backboneMessageMaximumBytes": 262144,
+  "codec": [
+    { "name": "at-the-limit", "historyBytes": 16777208, "archiveBytes": 16777216, "accepted": true },
+    { "name": "one-byte-over", "historyBytes": 16777209, "archiveBytes": 16777217, "accepted": false }
+  ],
+  "backbone": [
+    { "name": "at-the-limit", "messageBytes": 262144, "accepted": true },
+    { "name": "one-byte-over", "messageBytes": 262145, "accepted": false }
+  ],
+  "saved": [
+    { "name": "stroke-of-20000-points", "edits": 1, "forwardBytes": 320000, "inverseBytes": 16384 },
+    { "name": "stroke-of-131072-points", "edits": 1, "forwardBytes": 2097152, "inverseBytes": 16384 },
+    { "name": "session-of-500-strokes-of-300-points", "edits": 500, "forwardBytes": 4800, "inverseBytes": 4096 },
+    { "name": "photo-of-1024-by-1024", "edits": 1, "forwardBytes": 4194304, "inverseBytes": 1 },
+    { "name": "64-layers-of-128-by-128", "edits": 64, "forwardBytes": 65536, "inverseBytes": 1 },
+    { "name": "long-session-of-10000-edits", "edits": 10000, "forwardBytes": 64, "inverseBytes": 16 }
+  ],
+  "overflow": { "editBytes": 16777216, "laterEditBytes": 16 },
+  "rasterPixelBytes": [
+    { "name": "photo-of-4000-by-4000", "width": 4000, "height": 4000, "layers": 1, "bytes": 64000000, "fits": false },
+    { "name": "64-layers-of-4000-by-4000", "width": 4000, "height": 4000, "layers": 64, "bytes": 4096000000, "fits": false }
+  ]
+}

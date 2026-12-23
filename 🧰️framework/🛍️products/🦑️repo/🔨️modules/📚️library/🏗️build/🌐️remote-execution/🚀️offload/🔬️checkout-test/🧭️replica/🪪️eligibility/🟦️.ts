@@ -1,4 +1,9 @@
 import policy from "./🔣️.json" with {type:"json"};
+import {checkoutServesRecoveryV1} from "../../🍽️serves/🟦️.ts";
+
+/** 🍽️ Whether a worker takes a job of this capability by its published serve verdict: a worker that serves nothing until promoted takes recovery jobs only, so naming it for any other job ends in the scheduler's refusal; a worker without a fresh verdict is asked.
+ * @see ./🧪️serving.json */
+export const checkoutPeerTakesV1=(serving:Readonly<{serves:boolean}>|null|undefined,capability?:string):boolean=>serving?.serves!==false||checkoutServesRecoveryV1(capability??null);
 
 /** 🪪️ What the fleet store says about one worker's readiness: its liveness (`ready` only while the record is fresh and says ready), the platform it recorded and the code of the refusal it publishes (`blockingRefusals` of the rules keep a worker from gate work whatever it polls: a launcher that refuses every command is not healed by polling). */
 export type PeerRecordV1=Readonly<{liveness:string;platform:string|null;refusal?:string|null}>;

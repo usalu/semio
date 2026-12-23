@@ -1,0 +1,16 @@
+[
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.down", [4, 0, 0]],
+ ["set.height", 0],
+ ["confirm"],
+ ["set.height", 3],
+ ["confirm"],
+ ["set.insulation", 2],
+ ["confirm"],
+ ["set.insulation", 0.1],
+ ["confirm"],
+ ["set.ratio", 12],
+ ["confirm"],
+ ["set.ratio", 0.5],
+ ["confirm"]
+]

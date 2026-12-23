@@ -7,7 +7,7 @@ use semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::{focus_ink_editor, f
 use crate::retained_ui_engine::{ui_document_close_pending_for, SceneIntentEvent, SceneInteractionIntent, SCENE_INTENTS, UI_ENGINE};
 use semio_renderer_wgpu_ui_engine_focus::text_and_table_focus::{clear_focused_table_editable_text, commit_focused_table_editable_text_with_engine, focus_table_editable_text, focus_table_stepper, focused_table_editable_text_address, install_text_editor_focus, reset_text_editor_caret, text_editor_focus_in};
 use semio_renderer_wgpu_scene_canvas2d::ui_image_loading::{framework_widget_context, render_ui_image_step, render_window_image_resource, replace_window_image_resource};
-use crate::element_contracts::ScenePointerTarget;
+use crate::element_contracts::{FrameworkWidgetContext, ScenePointerTarget};
 use semio_renderer_wgpu_scene_render::render_component_scene_step;
 use semio_ui_declaration::layout::ActionDescriptor;
 use semio_ui_theme::geometry::Rect;
@@ -117,6 +117,54 @@ pub fn surface_context_menu_target(window_id: &str, x: f32, y: f32) -> Option<Su
         let UiNode::ComponentScene(scene) = &tree.node(hit.node)?.spec.0 else { return None };
         let target = semio_renderer_wgpu_scene_render::scene_context_menu_target(scene, hit.rect, x, y);
         Some(SurfaceContextMenuTarget { surface_id: hit.surface_id, kind: hit.kind, rect: hit.rect, target })
+    })
+}
+
+/// 🫳️ The canvas2d layer a WINDOW-LOCAL point is over, with the pick its app declares; `None` over anything else.
+pub fn surface_canvas_context_target(window_id: &str, x: f32, y: f32) -> Option<semio_renderer_wgpu_scene_render::CanvasContextTarget> {
+    UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let hit = engine.scene_at(window_id, x, y)?;
+        let tree = engine.tree(window_id)?;
+        let UiNode::ComponentScene(scene) = &tree.node(hit.node)?.spec.0 else { return None };
+        semio_renderer_wgpu_scene_render::canvas_2d_context_target(scene, hit.rect, x, y)
+    })
+}
+
+/// 🫳️ The context press the canvas under a WINDOW-LOCAL point sends before its menu opens.
+pub fn surface_canvas_context_press(window_id: &str, x: f32, y: f32) -> Option<semio_ui_declaration::layout::ActionDescriptor> {
+    UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let hit = engine.scene_at(window_id, x, y)?;
+        let tree = engine.tree(window_id)?;
+        let UiNode::ComponentScene(scene) = &tree.node(hit.node)?.spec.0 else { return None };
+        semio_renderer_wgpu_scene_render::canvas_context_press(scene, hit.rect, x, y)
+    })
+}
+
+/// 🎯️ Runs one key on the keyboard cursor of the canvas under a window-local point, `false` when it leaves the key alone.
+pub fn canvas_keyboard_key_at(window_id: &str, x: f32, y: f32, key: &semio_ui_wgpu_input::KeyAction, shift: bool, input: &mut semio_ui_wgpu_input::InputState<semio_ui_declaration::layout::ActionDescriptor>) -> bool {
+    UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let Some(generation) = engine.surface_generation(window_id) else { return false };
+        let Some(hit) = engine.scene_at(window_id, x, y) else { return false };
+        let Some(node) = engine.tree(window_id).and_then(|tree| tree.node(hit.node)) else { return false };
+        let UiNode::ComponentScene(scene) = &node.spec.0 else { return false };
+        semio_renderer_wgpu_scene_render::canvas_keyboard_key(scene, hit.rect, window_id, generation, key, shift, input).unwrap_or_else(|fault| {
+            input.record_action_fault(fault);
+            true
+        })
+    })
+}
+
+/// 🔍️ Fits the canvas2d surface under a WINDOW-LOCAL point to all of its layers or to the selection.
+pub fn fit_canvas_at(window_id: &str, x: f32, y: f32, selection_only: bool) -> bool {
+    UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let Some(hit) = engine.scene_at(window_id, x, y) else { return false };
+        let Some(node) = engine.tree(window_id).and_then(|tree| tree.node(hit.node)) else { return false };
+        let UiNode::ComponentScene(scene) = &node.spec.0 else { return false };
+        semio_renderer_wgpu_scene_render::fit_canvas_2d(scene, hit.rect, selection_only)
     })
 }
 
@@ -254,6 +302,9 @@ fn process_scene_interaction(intent: &mut SceneInteractionIntent, input: &mut se
             let UiNode::ComponentScene(scene) = &retained.spec.0 else {
                 return Ok(SceneIntentProgress::Complete);
             };
+            if let SceneIntentEvent::PointerDown { modifiers, .. } | SceneIntentEvent::PointerMove { modifiers, .. } | SceneIntentEvent::PointerUp { modifiers, .. } = &intent.event {
+                semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_modifiers(&scene.host_id, modifiers.shift, modifiers.ctrl || modifiers.meta, modifiers.alt);
+            }
             let result = match intent.event {
                 SceneIntentEvent::PointerDown { x, y, button, modifiers } => semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_button_into(scene, window_id, rect, x, y, true, button, modifiers.shift, modifiers.alt || modifiers.ctrl || modifiers.meta, input),
                 SceneIntentEvent::PointerUp { x, y, button, modifiers, .. } => semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_button_into(scene, window_id, rect, x, y, false, button, modifiers.shift, modifiers.alt || modifiers.ctrl || modifiers.meta, input),
@@ -311,7 +362,7 @@ fn process_scene_interaction(intent: &mut SceneInteractionIntent, input: &mut se
                     }
                     result
                 }
-                SceneIntentEvent::Scroll { x, y, delta_y, .. } => Ok(semio_renderer_wgpu_scene_render::canvas_wheel_into(scene, rect, x, y, delta_y)),
+                SceneIntentEvent::Scroll { x, y, delta_x, delta_y, modifiers } => Ok(semio_renderer_wgpu_scene_render::canvas_scroll_into(scene, rect, x, y, delta_x, delta_y, semio_renderer_wgpu_scene_state::SceneModifiers::from(modifiers))),
                 SceneIntentEvent::PointerLeave => Ok(false),
             };
             result.map(|_| SceneIntentProgress::Complete)
@@ -583,6 +634,9 @@ impl FrameworkSceneHost<'_> {
                         return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
                     }
                 }
+                if let Some(surface_key) = scene.pane_id.as_deref().filter(|_| scene.canvas_2d.is_some()) {
+                    request_canvas_content(&mut ctx, self.window_id, self.window_generation, surface_key);
+                }
                 let authored_lane = if self.authored_raster_roster && semio_renderer_wgpu_scene_render::canvas_raster_paint_phase(cursor) {
                     scene.canvas_2d.as_ref().and_then(|canvas| canvas.raster_sources_json.as_ref())
                 } else { None };
@@ -614,6 +668,18 @@ impl FrameworkSceneHost<'_> {
                 }
             }
         }
+    }
+}
+
+/// 📮️ Publishes the page requests a manifest canvas still waits for; an unpublished one is retried on the next paint.
+fn request_canvas_content(ctx: &mut FrameworkWidgetContext<'_>, window: &str, generation: u64, surface_key: &str) {
+    use ui_contract::window_resource::{WindowResource, WINDOW_RESOURCE_CONTENT_BODY_KEY};
+    for (key, page) in semio_renderer_wgpu_scene_state::canvas_content_asks(window, surface_key) {
+        let Some(resource) = WindowResource::parse_request_key(&key) else { continue };
+        if !semio_renderer_wgpu_scene_canvas2d::ui_image_loading::publish_window_resource_page(ctx, window, generation, &format!("{surface_key}/{WINDOW_RESOURCE_CONTENT_BODY_KEY}"), resource, page) {
+            break;
+        }
+        semio_renderer_wgpu_scene_state::canvas_content_asked(window, surface_key, resource, page);
     }
 }
 

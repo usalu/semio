@@ -215,7 +215,7 @@ fn label_span_world_x_matches_scaled_render() {
     let origin = DEFAULT_GUTTER_WIDTH + PAD_X;
     let (x0, x5) = canvas_text::label_span_world_x(line, 0, 5, origin, DEFAULT_FONT_PX);
     let estimate = canvas_text::label_advance("MATCH", DEFAULT_FONT_PX);
-    assert!(x5 - x0 < estimate);
+    assert!((x5 - x0 - estimate).abs() < estimate * 0.08);
     assert!(x5 > x0);
 }
 

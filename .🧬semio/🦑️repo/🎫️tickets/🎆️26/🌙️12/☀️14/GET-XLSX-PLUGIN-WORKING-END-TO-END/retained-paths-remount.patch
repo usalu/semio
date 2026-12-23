@@ -1,0 +1,617 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/Cargo.toml
+@@ -9,10 +9,14 @@
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/✒️cell-edit/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎮️commands/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎮️commands/🔖️revision/📦️packages/🦀️rust",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎯️direct-work/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🏭️store-preparation/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📋️clipboard/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📌️annotate/📦️packages/🦀️rust",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📐️destination-work/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📑️delimited/📦️packages/🦀️rust",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📖️worksheet-read/📦️packages/🦀️rust",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📚️workbook-source/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📝️cell-entry/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🔡️cell-value/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🔢️numeric/📦️packages/🦀️rust",
+@@ -23,7 +27,11 @@
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🗂️sheets/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🗃️data/🎛️panels/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🚦️rules/📦️packages/🦀️rust",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧩️sparse-apply/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧮️range-cache/📦️packages/🦀️rust",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧮️reference-work/📦️packages/🦀️rust",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧮️workbook-formulas/📦️packages/🦀️rust",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧵️retained-source/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🪟️grid-window/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📌️worksheet-pin/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust",
+@@ -49,7 +57,10 @@
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🗣️vocabulary/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🗣️vocabulary/🧮️array-anchor/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🗣️vocabulary/🧮️formula/📦️packages/🦀️rust",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/↩️retained-inverse/📦️packages/🦀️remove",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/↩️retained-inverse/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/↩️retained-inverse/🟰️eq/📦️packages/🦀️rust",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/↩️retained-inverse/🧭️rev/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🎨️set-cell-formats/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📐️line-edit/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
+@@ -57,8 +68,10 @@
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🖼️drawings/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🗃️data-region/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🚦️sheet-rules/📦️packages/🦀️rust",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🛡️source/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧭️canonical-edit/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧳️retained-calculation/📦️packages/🦀️rust",
++    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧳️retained-insert/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧳️retained-relationship/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧳️retained-store/📦️packages/🦀️rust",
+     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧾️plan/📦️packages/🦀️rust",
+@@ -82,7 +95,7 @@
+   "**/🔮️oracles/**",
+   "**/🏭️bridge/**",
+ ]
+-member-manifests = [ "**/📦️packages/🦀️rust/Cargo.toml" ]
++member-manifests = [ "**/📦️packages/🦀️rust/Cargo.toml", "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/↩️retained-inverse/📦️packages/🦀️remove/Cargo.toml" ]
+ 
+   [workspace.package]
+   version = "0.1.0"
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust/Cargo.toml
+@@ -37,6 +37,7 @@
+ semio-s-artifact-stdio-xlsx-base-formula = { path = "../../🧬️schema/🗣️vocabulary/🧮️formula/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xlsx-base-calculation = { workspace = true }
+ semio-s-artifact-stdio-xlsx-base-number-format = { path = "../../🧬️schema/💡️inferences/🔢️number-format/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xlsx-base-reference-work = { path = "../../✏️editor/🧮️reference-work/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xlsx-worksheet-pin = { path = "../../📌️worksheet-pin/📦️packages/🦀️rust" }
+ semio-framework-artifact-reference = { workspace = true }
+ semio-framework-pack-json = { path = "../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+@@ -106,5 +107,17 @@
+ path = "../../✏️editor/🧪️tests/🔬️unit/🦀️.rs"
+ 
+ [[test]]
++name = "owned_revision_laws"
++path = "../../✏️editor/🧪️tests/🔬️owned-revision/🦀️.rs"
++
++[[test]]
++name = "anchor_loan_laws"
++path = "../../✏️editor/🧪️tests/🔬️anchor-loan/🦀️.rs"
++
++[[test]]
++name = "owned_cells_laws"
++path = "../../✏️editor/🧪️tests/🔬️owned-cells/🦀️.rs"
++
++[[test]]
+ name = "performance_laws"
+ path = "../../🧪️tests/🔬️performance/🦀️.rs"
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/✒️cell-edit/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/✒️cell-edit/📦️packages/🦀️rust/Cargo.toml
+@@ -20,6 +20,7 @@
+ semio-os-kernel = { workspace = true }
+ semio-plugin = { workspace = true }
+ semio-s-artifact-stdio-contract = { workspace = true }
++semio-s-artifact-stdio-xlsx-base-array-anchor = { path = "../../../../🧬️schema/🗣️vocabulary/🧮️array-anchor/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xlsx-base-calculation = { workspace = true }
+ semio-s-artifact-stdio-xlsx-base-canonical-edit = { path = "../../../../🧬️schema/🧬️mutations/🧭️canonical-edit/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xlsx-base-cell-entry = { path = "../../../📝️cell-entry/📦️packages/🦀️rust" }
+@@ -30,6 +31,7 @@
+ semio-s-artifact-stdio-xlsx-base-grid-window = { path = "../../../🪟️grid-window/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+ semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true }
++semio-s-artifact-stdio-xlsx-base-reference-work = { path = "../../../🧮️reference-work/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xml = { workspace = true }
+ semio-ui-locale = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/✒️cell-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/✒️cell-edit/🦀️.rs
+@@ -42,6 +42,14 @@
+ use semio_ui_locale::Locale;
+ use semio_s_artifact_stdio_xlsx_base_commands::array_input;
+ 
++#[path = "../array-anchor-work.rs"]
++pub mod array_anchor_work;
++#[path = "../array-command-job.rs"]
++pub mod array_command_job;
++#[path = "../array-creation-publication.rs"]
++pub mod array_creation_publication;
++#[path = "../array-creation-work.rs"]
++pub mod array_creation_work;
+ #[path = "../automatic-spill.rs"]
+ pub mod automatic_spill;
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
+@@ -16,10 +16,17 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-s-artifact-stdio-xlsx-base-array-anchor = { path = "../../../../🧬️schema/🗣️vocabulary/🧮️array-anchor/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xlsx-base-canonical-edit = { path = "../../../../🧬️schema/🧬️mutations/🧭️canonical-edit/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-derive = { workspace = true }
++semio-framework-value-native-storage = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust" }
+ semio-os-kernel = { workspace = true }
+ semio-plugin = { workspace = true }
+ semio-s-artifact-stdio-contract = { workspace = true }
++semio-s-artifact-stdio-xlsx-base-calculation = { workspace = true }
+ semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
++semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true }
++semio-s-artifact-stdio-xlsx-base-numeric = { path = "../../../🔢️numeric/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xlsx-base-worksheet-source = { path = "../../../🧵️retained-source/📦️packages/🦀️rust" }
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎮️commands/🦀️.rs
+@@ -35,6 +35,11 @@
+ 
+ #[path = "../📨️array-input/🦀️.rs"]
+ pub mod array_input;
++pub use semio_s_artifact_stdio_xlsx_base_worksheet_source as retained_source;
++#[path = "🔎️lookup/🦀️.rs"]
++pub mod lookup;
++#[path = "array-preview.rs"]
++pub mod array_preview;
+ #[path = "find-actions.rs"]
+ pub mod find_actions;
+ #[path = "data-actions.rs"]
+@@ -49,6 +54,9 @@
+ pub mod drawing_actions;
+ #[path = "sheet-actions.rs"]
+ pub mod sheet_actions;
++#[path = "worksheet-work.rs"]
++pub mod worksheet_work;
++pub use semio_s_artifact_stdio_xlsx_base_worksheet_source::array_publication;
+ 
+ impl XlsxEditorCommand {
+     pub fn action_id(&self) -> &'static str {
+@@ -336,3 +344,6 @@
+ }
+ semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(XlsxEditorCommand, ["set-cell", "set-array-formula", "create-array-formula", "add-worksheet", "rename-worksheet", "move-worksheet", "remove-worksheet", "recalculate", "set-worksheet-pin", "clear-cells", "set-grid-view", "find-open", "replace-open", "find-close", "find-set", "find-next", "find-previous", "find-all", "find-continue", "find-cancel", "find-go", "replace-one", "replace-all", "import-delimited", "preview-delimited-file", "import-delimited-file", "export-delimited", "insert-rows", "insert-columns", "delete-rows", "delete-columns", "sort-ascending", "sort-descending", "sort-open", "sort-run", "sort-add-level", "sort-remove-level", "data-set", "data-close", "filter-toggle", "filter-open", "filter-check", "filter-apply", "filter-clear", "filter-clear-all", "filter-reapply", "table-open", "table-create", "table-resize", "table-convert", "table-rename", "format-cells", "toggle-bold", "toggle-italic", "toggle-underline", "toggle-strikethrough", "number-format-general", "number-format-number", "number-format-time", "number-format-date", "number-format-currency", "number-format-percentage", "number-format-scientific", "more-decimals", "fewer-decimals", "clear-formats", "custom-number-format", "copy-format", "fill-down", "fill-right", "fill-range", "note-edit", "link-edit", "annotation-close", "note-set", "note-delete", "link-set", "link-remove", "link-open", "rules-conditional", "rules-validation", "rules-circle", "rules-close", "rules-set", "rules-apply", "rules-edit", "rules-delete", "rules-up", "rules-down", "rules-clear", "rules-go", "store-invalid-entry", "drawing-open", "drawing-close", "drawing-select", "drawing-set", "drawing-apply", "drawing-delete", "drawing-gesture", "insert-chart", "insert-picture", "insert-picture-file", "duplicate-sheet", "hide-sheet", "unhide-sheet", "set-tab-color", "protect-sheet", "unprotect-sheet", "protect-workbook", "unprotect-workbook", "named-ranges", "page-setup", "set-print-area", "clear-print-area", "insert-page-break", "remove-page-break", "reset-page-breaks", "print-preview", "preview-next", "preview-previous", "preview-close", "export-pdf"]);
+ //#endregion 🔖️OpBinaryCodec
++
++#[path = "📨️wire/🦀️.rs"]
++pub mod array_creation_wire;
+\ No newline at end of file
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🏭️store-preparation/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🏭️store-preparation/📦️packages/🦀️rust/Cargo.toml
+@@ -23,3 +23,5 @@
+ semio-os-kernel = { workspace = true }
+ semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+ semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true }
++semio-s-artifact-stdio-xlsx-base-retained-inverse = { path = "../../../../🧬️schema/🧬️mutations/↩️retained-inverse/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xlsx-base-retained-store = { path = "../../../../🧬️schema/🧬️mutations/🧳️retained-store/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🏭️store-preparation/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🏭️store-preparation/📦️packages/🦀️rust/🦀️.rs
+@@ -17,6 +17,10 @@
+     replay_preparation::{ArtifactReplayPreparation, ArtifactReplayPreparationFactory, ArtifactReplayPreparationRequest},
+     store_schema::HistoryLane,
+ };
++#[path = "../../shared-route.rs"]
++mod shared_route;
++#[path = "../../selection-native.rs"]
++mod selection_native;
+ 
+ store::os_store::concrete_mutation_apply_preparation_factory!(RetainedXlsxPreparation, XlsxSnapshot, XlsxMutation);
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🦀️.rs
+@@ -86,6 +86,8 @@
+ pub const XLSX_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.xlsx", standard: StandardId("ecma-376"), subset: SubsetId("*") };
+ //#endregion 🔖️Dialect
+ 
++use semio_s_artifact_stdio_xlsx_base_commands::array_creation_wire;
++pub use semio_s_artifact_stdio_xlsx_base_reference_work::array_anchor_revision;
+ 
+ pub use semio_s_artifact_stdio_xlsx_base_number_format as number_format;
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔌️mounted-store/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔌️mounted-store/🦀️.rs
+@@ -812,6 +812,8 @@
+ #[path = "direct.rs"]
+ mod direct_tests;
+ 
++#[path = "retained-source.rs"]
++mod retained_source_tests;
+ 
+ #[path = "cancellation.rs"]
+ mod cancellation_tests;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,8 @@
+ semio-s-artifact-stdio-xlsx-base-drawings = { path = "../../🖼️drawings/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xlsx-base-sheet-annotations = { path = "../../🚦️sheet-rules/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xlsx-base-retained-calculation = { path = "../../🧳️retained-calculation/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xlsx-base-retained-insert = { path = "../../🧳️retained-insert/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xlsx-base-retained-inverse = { path = "../../↩️retained-inverse/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xlsx-base-retained-relationship = { path = "../../🧳️retained-relationship/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xlsx-base-retained-store = { path = "../../🧳️retained-store/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xlsx-base-worksheet-cells = { path = "../../../🔺️diff/🪡️worksheet-cells/📦️packages/🦀️rust" }
+@@ -65,3 +67,6 @@
+ 
+ semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+ 
++[[test]]
++name = "retained_replacement_native"
++path = "../../🧪️tests/🔬️retained/🦀️.rs"
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
+@@ -29,6 +29,8 @@
+ pub use builders::{moved_annotation_mutations, plan_array_calculation_on_load, plan_full_calculation_on_load, sheet_rule_transfer_mutations, sheet_rules_mutation, xlsx_cell_write, xlsx_line_mutation};
+ #[path = "🪢️kinds/conversions.rs"]
+ mod conversions;
++#[path = "🪢️kinds/array-anchor-inverse.rs"]
++pub mod array_anchor_inverse;
+ #[path = "🪢️kinds/cells.rs"]
+ mod cells_kinds;
+ #[path = "🪢️kinds/sheets.rs"]
+@@ -99,6 +101,45 @@
+ pub mod update_formula_results;
+ pub mod recalculation;
+ 
++pub use semio_s_artifact_stdio_xlsx_base_retained_insert as retained_insert;
++
++pub mod retained_source {
++    //! 🧵️ Paid projections from the exact authored scalar insertion mutation.
++
++    use super::{XlsxCellValue, XlsxMutation, cell_address::XlsxCellVacancyAddress};
++    use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetainedWorkOutcome, ValueError, retained_clone::RetainedCloneRef};
++    use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
++
++    /// 📏️ Quotes the original insertion-address projection.
++    pub fn insert_address_demand() -> semio_framework_value::RetirementDemand { RetainedCloneRef::<XlsxMutation>::projection_demand::<XlsxCellVacancyAddress>() }
++    /// 📏️ Quotes the original authored-value projection.
++    pub fn insert_value_demand() -> semio_framework_value::RetirementDemand { RetainedCloneRef::<XlsxMutation>::projection_demand::<XlsxCellValue>() }
++    /// 📏️ Quotes the original optional exact-node projection.
++    pub fn insert_node_demand() -> semio_framework_value::RetirementDemand { RetainedCloneRef::<XlsxMutation>::projection_demand::<Option<XmlNode>>() }
++
++    /// 📍️ Projects the exact revision-bound vacancy from the original insertion mutation.
++    pub fn project_insert_address<'a>(source: RetainedCloneRef<'a, XlsxMutation>, grant: RetainedCloneGrant, maximum_work: u64) -> RetainedWorkOutcome<Option<(RetainedCloneRef<'a, XlsxCellVacancyAddress>, RetainedCloneProgress)>> {
++        source.project_paid(0, 1, maximum_work, grant, |mutation| RetainedWorkOutcome { result: match mutation { XlsxMutation::InsertCell(insert) => Ok(&insert.address), _ => Err(ValueError::invariant("mutation is not a scalar insertion")) }, work: 1 })
++    }
++    /// 🔢️ Projects the exact authored value without cloning or mutating it.
++    pub fn project_insert_value<'a>(source: RetainedCloneRef<'a, XlsxMutation>, grant: RetainedCloneGrant, maximum_work: u64) -> RetainedWorkOutcome<Option<(RetainedCloneRef<'a, XlsxCellValue>, RetainedCloneProgress)>> {
++        source.project_paid(1, 1, maximum_work, grant, |mutation| RetainedWorkOutcome { result: match mutation { XlsxMutation::InsertCell(insert) => Ok(&insert.value), _ => Err(ValueError::invariant("mutation is not a scalar insertion")) }, work: 1 })
++    }
++    /// 🌿️ Projects the original exact-node option so authored and verbatim paths remain distinct.
++    pub fn project_insert_node<'a>(source: RetainedCloneRef<'a, XlsxMutation>, grant: RetainedCloneGrant, maximum_work: u64) -> RetainedWorkOutcome<Option<(RetainedCloneRef<'a, Option<XmlNode>>, RetainedCloneProgress)>> {
++        source.project_paid(2, 1, maximum_work, grant, |mutation| RetainedWorkOutcome { result: match mutation { XlsxMutation::InsertCell(insert) => Ok(&insert.node), _ => Err(ValueError::invariant("mutation is not a scalar insertion")) }, work: 1 })
++    }
++
++    /// 🪪️ Binds numeric insertion selection to the actual mutation vocabulary.
++    impl super::retained_insert::ScalarNumericMutationSource for XlsxMutation {
++        fn scalar_numeric_fields(&self) -> Option<(&XlsxCellVacancyAddress, &XlsxCellValue, &Option<XmlNode>)> {
++            match self { XlsxMutation::InsertCell(insert) if insert.node.is_none() && super::retained_insert::ScalarNumericText::supports(&insert.value) => Some((&insert.address, &insert.value, &insert.node)), _ => None }
++        }
++    }
++    pub use super::retained_insert::{ScalarInsertSelection, ScalarOriginalInputs};
++}
++#[path = "↩️retained-inverse/🦀️.rs"]
++pub mod retained_inverse;
+ /// 📐️ Typed content mutation for `stdio.xlsx`. It addresses sheets by NAME (identity), cells by the lines that name them,
+ /// and shared strings by index. Every leaf builds its own sparse diff and concrete inverse.
+ //#region 🔖️Leaves
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧭️canonical-edit/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧭️canonical-edit/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,8 @@
+ semio-s-artifact-stdio-xlsx-base-cell-targets = { workspace = true }
+ semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+ semio-s-artifact-stdio-xlsx-base-mutation-plan = { path = "../../../🧾️plan/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xlsx-base-retained-inverse = { path = "../../../↩️retained-inverse/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xlsx-base-retained-remove = { path = "../../../↩️retained-inverse/📦️packages/🦀️remove" }
+ semio-s-artifact-stdio-xlsx-base-worksheet-cells = { path = "../../../../🔺️diff/🪡️worksheet-cells/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xml = { workspace = true }
+ semio-s-artifact-stdio-zip = { workspace = true }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧳️retained-store/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧳️retained-store/📦️packages/🦀️rust/Cargo.toml
+@@ -16,9 +16,29 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-s-artifact-stdio-xlsx-base-array-anchor = { path = "../../../../🗣️vocabulary/🧮️array-anchor/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xlsx-base-formula = { path = "../../../../🗣️vocabulary/🧮️formula/📦️packages/🦀️rust" }
+ semio-framework-replication-mutation = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust" }
+ semio-framework-replication-retained = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xlsx-base-retained-insert = { path = "../../../🧳️retained-insert/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xlsx-base-retained-inverse = { path = "../../../↩️retained-inverse/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+ semio-framework-value-factory = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xlsx-base-inferences = { workspace = true }
++semio-s-artifact-stdio-xlsx-base-retained-remove = { path = "../../../↩️retained-inverse/📦️packages/🦀️remove" }
+ semio-s-artifact-stdio-zip = { workspace = true }
++
++[dev-dependencies]
++semio-framework-value-control-contract = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
++semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
++semio-framework-value-native-decode-handoff = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️handoff/📦️packages/🦀️rust" }
++semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-xml = { workspace = true }
++serde_json = { workspace = true }
++
++semio-framework-value-native-decoding-continuation = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
++
++[[test]]
++name = "shared_cell_route_native"
++path = "../../🧪️tests/🔬️classifier/🦀️.rs"
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧳️retained-store/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧳️retained-store/📦️packages/🦀️rust/🦀️.rs
+@@ -1,12 +1,67 @@
+ //! 🧳 Paid retained XLSX Store preparation.
++
++#[path = "../../selection.rs"]
++mod selection;
++pub use selection::{RootSelection, RootSelectionStep};
++
++#[path = "../../numeric-insert.rs"]
++mod numeric_insert;
++pub use numeric_insert::{NumericInsertionInverse, RetainedNumericInsert};
+ 
+ #[path = "../../dispatch.rs"]
+ mod dispatch;
+ pub use dispatch::{RoutedXlsxPreparation, XlsxMutationDispatch, XlsxPreparationRoute};
+ 
++#[path = "../../numeric-remove.rs"]
++mod numeric_remove;
++pub use numeric_remove::{NumericRemovalMutation, RetainedNumericRemove};
++
++#[path = "../../draft-drive.rs"]
++mod draft_drive;
++pub use draft_drive::ReplacementDraftDrive;
++
++#[path = "../../equality-drive.rs"]
++mod equality_drive;
++pub use equality_drive::ReplacementEqualityDrive;
++
++#[path = "../../replacement-decision.rs"]
++mod replacement_decision;
++pub use replacement_decision::ReplacementDecision;
++
++#[path = "../../revision-frames.rs"]
++mod revision_frames;
++
++#[path = "../../inverse-views.rs"]
++mod inverse_views;
++pub use inverse_views::{ReplacementInverseViewsReceipt, replacement_inverse_views_quote, quote_replacement_inverse_views, project_replacement_inverse_views, recover_replacement_inverse_views};
++
++#[path = "../../array-anchor-source.rs"]
++mod array_anchor_source;
++pub use array_anchor_source::{ArrayAnchorFields, ArrayAnchorMutationSource, ArrayAnchorOriginalSources, ArrayAnchorContentGuard, ArrayAnchorContentStep, array_anchor_source_quote, project_array_anchor_sources};
++
++#[path = "../../shared-cell-route.rs"]
++mod shared_cell_route;
++pub use shared_cell_route::{SharedCellRoute, SharedCellRouteStep};
++
++#[path = "../../shared-revision.rs"]
++mod shared_revision;
++pub use shared_revision::SharedCellRevisionDrive;
++
++#[path = "../../replacement-revision.rs"]
++mod replacement_revision;
++pub use replacement_revision::ReplacementRevisionDrive;
++
+ #[path = "../../content-type-source.rs"]
+ mod content_type_source;
+ pub use content_type_source::{ContentTypeAuthoredText, ContentTypeFields, ContentTypeMutationSource, ContentTypeSelection, ContentTypeSelectionStep, StoreContentTypeSelection};
++
++#[path = "../../replacement-inverse.rs"]
++mod replacement_inverse;
++pub use replacement_inverse::ReplacementInverseDrive;
++
++#[path = "../../replacement-preparation.rs"]
++mod replacement_preparation;
++pub use replacement_preparation::RetainedReplacement;
+ 
+ #[path = "../../content-type-text.rs"]
+ mod content_type_text;
+--- a/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🧪️tests/🔀️xlsx-dependency/🔣️.json
++++ b/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🧪️tests/🔀️xlsx-dependency/🔣️.json
+@@ -28,6 +28,7 @@
+         "semio-s-artifact-stdio-xlsx-base-cell-targets",
+         "semio-s-artifact-stdio-xlsx-base-commands",
+         "semio-s-artifact-stdio-xlsx-base-descriptor",
++        "semio-s-artifact-stdio-xlsx-base-direct-work",
+         "semio-s-artifact-stdio-xlsx-base-inferences",
+         "semio-s-artifact-stdio-xlsx-base-io",
+         "semio-s-artifact-stdio-xlsx-base-line-identity",
+@@ -35,19 +36,29 @@
+         "semio-s-artifact-stdio-xlsx-base-mutations",
+         "semio-s-artifact-stdio-xlsx-base-numeric",
+         "semio-s-artifact-stdio-xlsx-base-opc-diff",
++        "semio-s-artifact-stdio-xlsx-base-reference-work",
+         "semio-s-artifact-stdio-xlsx-base-replacement-equality",
++        "semio-s-artifact-stdio-xlsx-base-replacement-revision",
+         "semio-s-artifact-stdio-xlsx-base-retained-calculation",
++        "semio-s-artifact-stdio-xlsx-base-retained-insert",
++        "semio-s-artifact-stdio-xlsx-base-retained-inverse",
+         "semio-s-artifact-stdio-xlsx-base-retained-relationship",
++        "semio-s-artifact-stdio-xlsx-base-retained-remove",
+         "semio-s-artifact-stdio-xlsx-base-retained-store",
+         "semio-s-artifact-stdio-xlsx-base-scratch-growth",
+         "semio-s-artifact-stdio-xlsx-base-shared-formula",
+         "semio-s-artifact-stdio-xlsx-base-snapshot-model",
+         "semio-s-artifact-stdio-xlsx-base-store-preparation",
+         "semio-s-artifact-stdio-xlsx-base-vocabulary",
++        "semio-s-artifact-stdio-xlsx-base-workbook-formulas",
+         "semio-s-artifact-stdio-xlsx-base-workbook-physical-commit",
+         "semio-s-artifact-stdio-xlsx-base-workbook-selection",
++        "semio-s-artifact-stdio-xlsx-base-workbook-source",
++        "semio-s-artifact-stdio-xlsx-base-worksheet-authority",
+         "semio-s-artifact-stdio-xlsx-base-worksheet-edit",
+         "semio-s-artifact-stdio-xlsx-base-worksheet-foundation",
++        "semio-s-artifact-stdio-xlsx-base-worksheet-read",
++        "semio-s-artifact-stdio-xlsx-base-worksheet-source",
+         "semio-s-artifact-stdio-xlsx-strict",
+         "semio-s-artifact-stdio-xlsx-strict-mutations",
+         "semio-s-artifact-stdio-xlsx-transitional",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪢️kinds/cells.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪢️kinds/cells.rs
+@@ -14,6 +14,7 @@
+ use super::set_cells::SetCells;
+ use super::set_shared_string::SetSharedString;
+ use super::update_array_formula::UpdateArrayFormula;
++use semio_s_artifact_stdio_xlsx_base_retained_inverse::{ReplacementMutationFields, SetCellReplacementSource};
+ 
+ fn sheet_target(part_path: &str) -> Vec<String> {
+     vec!["xmlParts".into(), part_path.into(), "document".into(), "root".into()]
+@@ -226,3 +227,49 @@
+     fn diff(&self, base: &XlsxSnapshot) -> protocol::MutationOutcome<XlsxDiff> { plan_outcome(canonical_edit::restore_shared_formula_plan(base, self)) }
+     fn inverse(&self, base: &XlsxSnapshot) -> Result<Vec<XlsxMutation>, semio_framework_value::ValueError> { Ok(plan_inverse(canonical_edit::restore_shared_formula_plan(base, self))) }
+ }
++
++impl SetCellReplacementSource for XlsxMutation {
++    fn replacement_fields(&self) -> Option<ReplacementMutationFields<'_>> {
++        match self { Self::SetCell(edit) => edit.replacement_fields(), _ => None }
++    }
++}
++
++unsafe impl semio_s_artifact_stdio_xlsx_base_retained_inverse::ReplacementInverseRow<XlsxCellValue> for XlsxMutation {
++    fn from_replacement_inverse(address: cell_address::XlsxCellAddress, value: XlsxCellValue, original: XmlNode) -> Self {
++        Self::SetCell(SetCell { address, value, node: Some(original) })
++    }
++}
++
++impl semio_s_artifact_stdio_xlsx_base_retained_store::NumericInsertionInverse for XlsxMutation {
++    fn numeric_inverse_frame_demand() -> semio_framework_value::RetirementDemand { retained_inverse::scalar_inverse_frame_demand() }
++
++    fn frame_numeric_insertion_inverse(
++        revision: &retained_insert::ScalarInverseRevision, sources: &retained_insert::ScalarNumericInverseSources<'_, '_, '_>,
++        parts: &mut retained_insert::ScalarInverseParts<Self>, output: &mut Option<Vec<Self>>,
++        effect: &mut semio_framework_value::RetainedAllocationEffect<'_>,
++    ) -> Result<semio_framework_value::RetainedCloneStep, semio_framework_value::ValueError> {
++        retained_inverse::frame_scalar_inverse(revision, sources.root, sources.inserted, parts, output, effect)
++    }
++}
++
++impl semio_s_artifact_stdio_xlsx_base_retained_store::NumericRemovalMutation for XlsxMutation {
++    type Remove = RemoveCell;
++    fn numeric_removal(&self) -> Option<&Self::Remove> {
++        match self { XlsxMutation::RemoveCell(remove) => Some(remove), _ => None }
++    }
++    fn numeric_removal_inverse(address: cell_address::XlsxCellVacancyAddress, value: XlsxCellValue) -> Self {
++        XlsxMutation::InsertCell(insert_cell::InsertCell { address, value, node: None })
++    }
++}
++
++impl semio_s_artifact_stdio_xlsx_base_retained_store::ArrayAnchorMutationSource for XlsxMutation {
++    fn array_anchor_fields(&self) -> Option<semio_s_artifact_stdio_xlsx_base_retained_store::ArrayAnchorFields<'_>> {
++        let Self::SetArrayAnchor(value) = self else { return None; };
++        if value.metadata_cell.is_some() || value.metadata_edit.is_some() { return None; }
++        Some(semio_s_artifact_stdio_xlsx_base_retained_store::ArrayAnchorFields {
++            worksheet: &value.worksheet, first_row: value.first_row, first_col: value.first_col,
++            last_row: value.last_row, last_col: value.last_col, row_index: value.row_index,
++            child_index: value.child_index, result_revision: &value.result_revision, formula: &value.formula,
++        })
++    }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✍️set-cell/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✍️set-cell/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! ✍️ `set-cell` — authored as its own mutation leaf. It builds its own sparse diff and concrete inverse from its payload and reads of `base`.
+ 
+ use super::*;
++use semio_s_artifact_stdio_xlsx_base_retained_inverse::{ReplacementMutationFields, SetCellReplacementSource};
+ //#region 🔖️Payload
+ #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+@@ -16,3 +17,9 @@
+ }
+ 
+ //#endregion 🔖️Payload
++
++impl SetCellReplacementSource for SetCell {
++    fn replacement_fields(&self) -> Option<ReplacementMutationFields<'_>> {
++        Some(ReplacementMutationFields { address: &self.address, value: &self.value, node: &self.node })
++    }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧽️remove-cell/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧽️remove-cell/🦀️.rs
+@@ -14,3 +14,7 @@
+ }
+ 
+ //#endregion 🔖️Payload
++
++impl semio_s_artifact_stdio_xlsx_base_retained_remove::NumericRemoveMutationSource for RemoveCell {
++    fn remove_cell_fields(&self) -> (&cell_address::XlsxCellAddress, bool) { (&self.address, self.keep_row) }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧳️retained-store/dispatch.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧳️retained-store/dispatch.rs
+@@ -14,10 +14,13 @@
+ 
+ /// 🧭 A constant-work dispatch on the immutable mutation variant.
+ #[derive(Clone, Copy)]
+-pub enum XlsxPreparationRoute { ContentType, Relationship, Calculation }
++pub enum XlsxPreparationRoute { Insertion, Replacement, Removal, ContentType, Relationship, Calculation }
+ 
+ /// 🪢 Associates the canonical mutation with each explicit retained preparation owner.
+ pub trait XlsxMutationDispatch: Mutation<XlsxSnapshot, Diff = XlsxDiff> + Send + Sync + Sized + 'static {
++    type Insertion: RetainedMutationPreparation<XlsxSnapshot, Self>;
++    type Replacement: RetainedMutationPreparation<XlsxSnapshot, Self>;
++    type Removal: RetainedMutationPreparation<XlsxSnapshot, Self>;
+     type ContentType: RetainedMutationPreparation<XlsxSnapshot, Self>;
+     type Relationship: RetainedMutationPreparation<XlsxSnapshot, Self>;
+     type Calculation: RetainedMutationPreparation<XlsxSnapshot, Self>;
+@@ -26,6 +29,9 @@
+ }
+ 
+ enum Active<M: XlsxMutationDispatch> {
++    Insertion(M::Insertion),
++    Replacement(M::Replacement),
++    Removal(M::Removal),
+     ContentType(M::ContentType),
+     Relationship(M::Relationship),
+     Calculation(M::Calculation),
+@@ -37,6 +43,9 @@
+ macro_rules! active {
+     ($owner:expr, $child:ident => $body:expr, $idle:expr) => {
+         match $owner {
++            Some(Active::Insertion($child)) => $body,
++            Some(Active::Replacement($child)) => $body,
++            Some(Active::Removal($child)) => $body,
+             Some(Active::ContentType($child)) => $body,
+             Some(Active::Relationship($child)) => $body,
+             Some(Active::Calculation($child)) => $body,
+@@ -55,6 +64,9 @@
+ impl<M: XlsxMutationDispatch> RoutedXlsxPreparation<M> {
+     fn birth_quote(route: XlsxPreparationRoute) -> Result<(RetirementDemand, u64), ValueError> {
+         let work = match route {
++            XlsxPreparationRoute::Insertion => M::Insertion::birth_work()?,
++            XlsxPreparationRoute::Replacement => M::Replacement::birth_work()?,
++            XlsxPreparationRoute::Removal => M::Removal::birth_work()?,
+             XlsxPreparationRoute::ContentType => M::ContentType::birth_work()?,
+             XlsxPreparationRoute::Relationship => M::Relationship::birth_work()?,
+             XlsxPreparationRoute::Calculation => M::Calculation::birth_work()?,
+@@ -108,6 +120,9 @@
+         if needed > work || !granted(effect, demand, needed)? { return Ok(reply.complete(Ok(pending()))); }
+         if !effect.performed(needed)? { return Err(fault()); }
+         self.active = Some(match route {
++            XlsxPreparationRoute::Insertion => Active::Insertion(M::Insertion::new()),
++            XlsxPreparationRoute::Replacement => Active::Replacement(M::Replacement::new()),
++            XlsxPreparationRoute::Removal => Active::Removal(M::Removal::new()),
+             XlsxPreparationRoute::ContentType => Active::ContentType(M::ContentType::new()),
+             XlsxPreparationRoute::Relationship => Active::Relationship(M::Relationship::new()),
+             XlsxPreparationRoute::Calculation => Active::Calculation(M::Calculation::new()),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/retained-relationship.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/retained-relationship.rs
+@@ -43,7 +43,10 @@
+ use semio_framework_value::{ValueError, ValueRefusalKind};
+ use semio_s_artifact_stdio_xlsx_base_retained_calculation::ResidentCalculation;
+ use semio_s_artifact_stdio_xlsx_base_retained_relationship::relationship_preparation::RetainedRelationship;
+-use semio_s_artifact_stdio_xlsx_base_retained_store::{RetainedContentType, RoutedXlsxPreparation, XlsxMutationDispatch, XlsxPreparationRoute};
++use semio_s_artifact_stdio_xlsx_base_retained_store::{
++    RetainedContentType, RetainedNumericInsert, RetainedNumericRemove, RetainedReplacement,
++    RoutedXlsxPreparation, XlsxMutationDispatch, XlsxPreparationRoute,
++};
+ fn retained_package_route(mutation: &XlsxMutation) -> Option<XlsxPreparationRoute> {
+     match mutation {
+         XlsxMutation::SetContentType(_) | XlsxMutation::RemoveContentType(_) => Some(XlsxPreparationRoute::ContentType),
+@@ -59,6 +62,9 @@
+ }
+ 
+ impl XlsxMutationDispatch for XlsxMutation {
++    type Insertion = RetainedNumericInsert<Self>;
++    type Replacement = RetainedReplacement<Self>;
++    type Removal = RetainedNumericRemove<Self>;
+     type ContentType = RetainedContentType<Self>;
+     type Relationship = RetainedRelationship<Self>;
+     type Calculation = ResidentCalculation<Self>;

@@ -40,7 +40,10 @@ fn id_ancestors(forest: &[IdNode], target: &str) -> Vec<String> {
 fn inverse_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> RasterLayerPatch {
     let mut inverse = RasterLayerPatch::default();
     match node {
-        RasterLayerNode::Pixel { name, visible, locked, opacity, blend_mode, transform, mask, width, height, image_key, .. } => {
+        RasterLayerNode::Pixel { name, visible, locked, clipping, opacity, blend_mode, transform, mask, width, height, image_key, content, .. } => {
+            if patch.layer_content.is_some() {
+                inverse.layer_content = Some(semio_s_artifact_raster_raster_model::RasterLayerContentChange { content: content.clone() });
+            }
             if patch.mask_content.is_some() {
                 inverse.mask_content = Some(semio_s_artifact_raster_raster_model::RasterMaskContent { mask: mask.clone() });
             }
@@ -53,12 +56,13 @@ fn inverse_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> Rast
             inverse.name = patch.name.as_ref().map(|_| name.clone());
             inverse.visible = patch.visible.map(|_| *visible);
             inverse.locked = patch.locked.map(|_| *locked);
+            inverse.clipping = patch.clipping.map(|_| *clipping);
             inverse.opacity = patch.opacity.map(|_| *opacity);
             inverse.blend_mode = patch.blend_mode.map(|_| *blend_mode);
             inverse.transform_x = patch.transform_x.map(|_| transform.x);
             inverse.transform_y = patch.transform_y.map(|_| transform.y);
         }
-        RasterLayerNode::Group { name, visible, locked, opacity, blend_mode, transform, mask, .. } => {
+        RasterLayerNode::Group { name, visible, locked, clipping, opacity, blend_mode, transform, mask, .. } => {
             if patch.mask_content.is_some() {
                 inverse.mask_content = Some(semio_s_artifact_raster_raster_model::RasterMaskContent { mask: mask.clone() });
             }
@@ -68,18 +72,20 @@ fn inverse_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> Rast
             inverse.name = patch.name.as_ref().map(|_| name.clone());
             inverse.visible = patch.visible.map(|_| *visible);
             inverse.locked = patch.locked.map(|_| *locked);
+            inverse.clipping = patch.clipping.map(|_| *clipping);
             inverse.opacity = patch.opacity.map(|_| *opacity);
             inverse.blend_mode = patch.blend_mode.map(|_| *blend_mode);
             inverse.transform_x = patch.transform_x.map(|_| transform.x);
             inverse.transform_y = patch.transform_y.map(|_| transform.y);
         }
-        RasterLayerNode::Adjustment { name, visible, locked, opacity, blend_mode, adjustment_kind, params, .. } => {
+        RasterLayerNode::Adjustment { name, visible, locked, clipping, opacity, blend_mode, adjustment_kind, params, .. } => {
             if let Some(parameters) = &patch.adjustment_parameters {
-                inverse.adjustment_parameters = Some(parameters.iter().map(|row| semio_s_artifact_raster_raster_model::RasterAdjustmentParameter { parameter: row.parameter.clone(), value: params.get(&row.parameter).and_then(semio_s_artifact_raster_raster_model::RasterAdjustmentNumber::from_parameter) }).collect());
+                inverse.adjustment_parameters = Some(parameters.iter().map(|row| semio_s_artifact_raster_raster_model::RasterAdjustmentParameter { parameter: row.parameter.clone(), value: params.get(&row.parameter).map(|value| semio_s_artifact_raster_raster_model::RasterAdjustmentValue::new(value.clone())) }).collect());
             }
             inverse.name = patch.name.as_ref().map(|_| name.clone());
             inverse.visible = patch.visible.map(|_| *visible);
             inverse.locked = patch.locked.map(|_| *locked);
+            inverse.clipping = patch.clipping.map(|_| *clipping);
             inverse.opacity = patch.opacity.map(|_| *opacity);
             inverse.blend_mode = patch.blend_mode.map(|_| *blend_mode);
             inverse.adjustment_kind = patch.adjustment_kind.as_ref().map(|_| adjustment_kind.clone());
@@ -94,6 +100,19 @@ pub(super) fn subtree_ids_of(layer: &RasterLayerNode) -> std::collections::BTree
         _ => std::collections::BTreeSet::new(),
     };
     nested.into_iter().chain(std::iter::once(layer_node_id(layer).to_string())).collect()
+}
+
+/// 🫙️ A removed subtree as it left: without the layers the same delta moved out of it, which travel back on their own rows.
+fn without_moved(node: &RasterLayerNode, moved: &[RasterLayerRelocation]) -> RasterLayerNode {
+    let mut kept = node.clone();
+    if let RasterLayerNode::Group { children, .. } = &mut kept {
+        for row in moved {
+            if let Some(gone) = remove_layer_from_tree(children, &row.id) {
+                semio_s_artifact_raster_raster_model::retire_raster_layer(gone);
+            }
+        }
+    }
+    kept
 }
 
 /// 🔁️ The negative layers delta, read row by row from the BASE tree: an inserted subtree is removed at its after address, a
@@ -112,7 +131,7 @@ pub(super) fn inverse_layers(delta: &RasterLayersDelta, base: &[RasterLayerNode]
         .removed
         .iter()
         .filter(|row| !id_ancestors(&forest, &row.id).iter().any(|ancestor| delta.removed.iter().any(|other| &other.id == ancestor)))
-        .filter_map(|row| container_of(base, row.parent_id.as_deref()).and_then(|children| children.get(row.index)).map(|node| RasterLayerInsertion { parent_id: row.parent_id.clone(), index: row.index, layer: node.clone() }))
+        .filter_map(|row| container_of(base, row.parent_id.as_deref()).and_then(|children| children.get(row.index)).map(|node| RasterLayerInsertion { parent_id: row.parent_id.clone(), index: row.index, layer: without_moved(node, &delta.moved) }))
         .collect();
     let moved = delta.moved.iter().map(|row| RasterLayerRelocation { id: row.id.clone(), from: row.to.clone(), to: row.from.clone() }).collect();
     let modified = delta.modified.iter().filter_map(|entry| find_layer(base, &entry.id).map(|node| RasterLayerModification { id: entry.id.clone(), patch: inverse_layer_patch(node, &entry.patch) })).collect();
@@ -132,6 +151,8 @@ impl protocol::ColdDiffAlgebra<RasterSnapshot> for RasterDiff {
             schema: self.schema.as_ref().map(|_| base.schema.clone()),
             id: self.id.as_ref().map(|_| base.id.clone()),
             title: self.title.as_ref().map(|_| base.title.clone()),
+            canvas: self.canvas.map(|_| base.canvas),
+            guides: self.guides.as_ref().map(|_| base.guides.clone()),
             layers: self.layers.as_ref().map(|delta| inverse_layers(delta, &base.layers)),
             assets: self.assets.as_ref().map(|delta| RasterAssetsDelta { entries: delta.entries.iter().filter_map(|(key, value)| match (value, base.assets.contains_key(key)) {
                 (Some(_), false) => Some((key.clone(), None)),
@@ -145,7 +166,7 @@ impl protocol::ColdDiffAlgebra<RasterSnapshot> for RasterDiff {
 
 impl protocol::DiffAlgebra<RasterSnapshot> for RasterDiff {
     fn is_empty(&self) -> bool {
-        self.schema.is_none() && self.id.is_none() && self.title.is_none() && self.layers.as_ref().is_none_or(RasterLayersDelta::is_empty) && self.assets.as_ref().is_none_or(|assets| assets.entries.is_empty()) && self.pixels.is_empty()
+        self.schema.is_none() && self.id.is_none() && self.title.is_none() && self.canvas.is_none() && self.guides.is_none() && self.layers.as_ref().is_none_or(RasterLayersDelta::is_empty) && self.assets.as_ref().is_none_or(|assets| assets.entries.is_empty()) && self.pixels.is_empty()
     }
 }
 //#endregion 🔖️Algebra
@@ -163,6 +184,7 @@ fn absorb_layer_patch(dst: &mut RasterLayerPatch, src: RasterLayerPatch) {
     take!(name);
     take!(visible);
     take!(locked);
+    take!(clipping);
     take!(opacity);
     take!(blend_mode);
     if let Some(mut transform)=src.transform {
@@ -184,6 +206,7 @@ fn absorb_layer_patch(dst: &mut RasterLayerPatch, src: RasterLayerPatch) {
     take!(adjustment_kind);
     take!(mask_content);
     take!(pixel_content);
+    take!(layer_content);
 }
 
 /// 🔑️ One row of a per-container list during `absorb`: the id of an inserted subtree (`fresh`), or the arrival of a layer that moved in.

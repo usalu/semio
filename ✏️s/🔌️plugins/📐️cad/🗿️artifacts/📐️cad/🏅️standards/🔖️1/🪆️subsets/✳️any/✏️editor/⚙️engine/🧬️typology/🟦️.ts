@@ -1,6 +1,6 @@
 // #region 🧲️Header
 /** 🧭️ `@semio-tech/cad-js` — CAD domain module facet. See `cad/AGENTS.md`. */
-import { ephemeralBox, ephemeralMap, ephemeralWeakMap } from "@semio-tech/framework";
+import { ephemeralMap, ephemeralWeakMap } from "@semio-tech/framework";
 import type { ArcPlaneFrame, EdgeCurve, EdgeGroup, EdgeInfo, FaceGroup, FaceInfo, MeshTransfer, Vec3 } from "@semio-tech/framework/3d";
 import { emptyMeshTransfer, kernelGeometry, solidRef } from "@semio-tech/framework/3d";
 // #endregion 🧲️Header
@@ -8,7 +8,7 @@ import { emptyMeshTransfer, kernelGeometry, solidRef } from "@semio-tech/framewo
 
 import { ObjectRef, TypologyPrimitiveKind, TypologyRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import { type LocalizedLabel, dataLabel, localizedLabelAssetName } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
-import { TypologySpec, listModelDefinitionTypologies, loadTypology, typologyForInteraction } from "@semio-tech/s-spatial-kernel-ts/geometry/typology";
+import { TypologySpec, loadTypology, typologyForInteraction } from "@semio-tech/s-spatial-kernel-ts/geometry/typology";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { listTypologiesForModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
 import type { ModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
@@ -30,57 +30,11 @@ export function typologyObjectPascalFromLabel(label: string): string {
     .join("");
 }
 
-export type TypologyConstructMode = "2PointsAndHeight" | "curveAndHeight" | "surface";
-
-/** 🧭️ Per-typology construct kit: three mode actions + one interaction id. */
-export type TypologyConstructKit = {
-  readonly typology: string;
-  readonly interaction: string;
-  readonly constructFrom2PointsAndHeight: string;
-  readonly constructFromCurveAndHeight: string;
-  readonly constructFromSurface: string;
-};
-
-/** 🧭️ Stable ids: three `construct*From*` actions and one `construct*` interaction. */
-export function typologyConstructAssetIds(typology: string, label: LocalizedLabel): TypologyConstructKit & { readonly construct: string } {
+/** 🧭️ The `construct*` interaction id a typology's construct kit ships under. */
+export function typologyConstructInteractionId(typology: string, label: LocalizedLabel): string {
   const parts = typology.split(".");
   const prefix = parts.length > 1 ? `${parts.slice(0, -1).join(".")}.` : "";
-  const pascal = typologyObjectPascalFromLabel(localizedLabelAssetName(label));
-  const interaction = `${prefix}construct${pascal}`;
-  return {
-    typology,
-    interaction,
-    construct: interaction,
-    constructFrom2PointsAndHeight: `${prefix}construct${pascal}From2PointsAndHeight`,
-    constructFromCurveAndHeight: `${prefix}construct${pascal}FromCurveAndHeight`,
-    constructFromSurface: `${prefix}construct${pascal}FromSurface`,
-  };
-}
-
-/** 🏷️ True when typology construct exposes surface-only workflow (e.g. base plate). */
-function typologyConstructIsSurfacePrimary(typologyId: string): boolean {
-  return typologyId.endsWith(".baseplate");
-}
-
-/** 🧭️ `construct*` action ids declared on a typology (`surface`-primary typologies ship surface only). */
-export function typologyConstructModeActionIds(typologyId: string, label: LocalizedLabel): readonly string[] {
-  const ids = typologyConstructAssetIds(typologyId, label);
-  if (typologyConstructIsSurfacePrimary(typologyId)) return [ids.constructFromSurface];
-  return [ids.constructFrom2PointsAndHeight, ids.constructFromCurveAndHeight, ids.constructFromSurface];
-}
-
-/** 🎯️ Resolves the single mode action an interaction commit must run for `constructMode`. */
-export function typologyConstructCommitActionForMode(kit: TypologyConstructKit, mode: string): string {
-  switch (mode as TypologyConstructMode) {
-    case "2PointsAndHeight":
-      return kit.constructFrom2PointsAndHeight;
-    case "curveAndHeight":
-      return kit.constructFromCurveAndHeight;
-    case "surface":
-      return kit.constructFromSurface;
-    default:
-      throw new Error(`Unknown constructMode ${mode} for ${kit.interaction}`);
-  }
+  return `${prefix}construct${typologyObjectPascalFromLabel(localizedLabelAssetName(label))}`;
 }
 
 /** 📄️ Declarative capability action JSON for typology construction steps. */
@@ -97,32 +51,9 @@ export function capabilityActionSpecJson(id: string, label: LocalizedLabel): Act
   } as ActionSpec;
 }
 
-const typologyConstructKitByInteractionCache = ephemeralBox<ReadonlyMap<string, TypologyConstructKit> | null>("s.plugins.cad.modules.core.component.ts.typologyConstructKitByInteractionCache", null);
-
-/** 🧭️ Maps each typology construct interaction id to its mode actions (not the interaction id). */
-export function typologyConstructKitByInteraction(): ReadonlyMap<string, TypologyConstructKit> {
-  if (typologyConstructKitByInteractionCache.current) return typologyConstructKitByInteractionCache.current;
-  const map = new Map<string, TypologyConstructKit>();
-  for (const typology of listModelDefinitionTypologies()) {
-    const ids = typologyConstructAssetIds(typology.id, typology.label);
-    map.set(ids.interaction, {
-      typology: ids.typology,
-      interaction: ids.interaction,
-      constructFrom2PointsAndHeight: ids.constructFrom2PointsAndHeight,
-      constructFromCurveAndHeight: ids.constructFromCurveAndHeight,
-      constructFromSurface: ids.constructFromSurface,
-    });
-  }
-  typologyConstructKitByInteractionCache.current = map;
-  return map;
-}
-
-/** 🏗️ True when a typology ships exactly one construct interaction and its mode `construct*` actions. */
+/** 🏗️ True when a typology ships exactly its construct interaction, whose commit builds the parts itself. */
 export function typologyHasNativeConstructKit(typology: TypologySpec): boolean {
-  const ids = typologyConstructAssetIds(typology.id, typology.label);
-  const expectedActions = [...typologyConstructModeActionIds(typology.id, typology.label)].sort();
-  const actualActions = [...typology.actions].sort();
-  return typology.interactions.length === 1 && typology.interactions[0] === ids.interaction && actualActions.join() === expectedActions.join();
+  return typology.interactions.length === 1 && typology.interactions[0] === typologyConstructInteractionId(typology.id, typology.label) && typology.actions.length === 0;
 }
 
 /** 🏗️ Typologies in a model definition that expose the native construct interaction. */
@@ -132,8 +63,6 @@ export function listConstructableTypologiesForModelDefinition(modelDefinitionId:
 
 /** 🧭️ Typology id for an interaction commit (`construct` kit or typology `interactions` list). */
 export function typologyIdForInteractionCommit(interactionId: string): string | null {
-  const fromKit = typologyConstructKitByInteraction().get(interactionId)?.typology;
-  if (fromKit) return fromKit;
   const fromTypology = typologyForInteraction(interactionId)?.id;
   if (fromTypology) return fromTypology;
   const produces = loadSpatialInteraction(interactionId)?.produces?.typology;

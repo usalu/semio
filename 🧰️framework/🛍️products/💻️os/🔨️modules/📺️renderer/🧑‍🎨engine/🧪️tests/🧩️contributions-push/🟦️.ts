@@ -9,7 +9,7 @@
  * `(instanceId, content)`. */
 
 import { describe, expect, it } from "vitest";
-import { createContributionsPublisher, type ContributionsPublishOutcome, type ContributionsSessionKey } from "../../🧱️elements/🛠️ShellHelpers/🧩️contributions/🟦️.ts";
+import { contributionRevisionV1, createContributionsPublisher, type ContributionsPublishOutcome, type ContributionsSessionKey } from "../../🧱️elements/🛠️ShellHelpers/🧩️contributions/🟦️.ts";
 import fixture from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧩️contributions-push/🔣️.json";
 
 type Scenario = (typeof fixture.scenarios)[number] & { readonly retireInstanceId?: number; readonly nextInstanceId?: number };
@@ -60,6 +60,25 @@ describe("contributions push unit", () => {
       for (const push of pushes) expect(push.json).toBe(fixture.pack);
     });
   }
+
+  it("gives a reloaded manifest a new revision, so an updated extension is pushed again", () => {
+    const loaded = { version: "1" };
+    const reloaded = { version: "1" };
+    expect(contributionRevisionV1(loaded)).toBe(contributionRevisionV1(loaded));
+    expect(contributionRevisionV1(reloaded)).not.toBe(contributionRevisionV1(loaded));
+  });
+
+  it("pushes the empty pack after the last contribution was removed", async () => {
+    const pushes: string[] = [];
+    const publisher = createContributionsPublisher<Environment>({
+      registryGeneration: ({ generation }) => generation,
+      buildPack: (_session, { generation }) => (generation === "boot" ? fixture.pack : "[]"),
+      install: async (_session, json) => { pushes.push(json); },
+    });
+    expect((await publisher.publish(sessionKey(1), { generation: "boot" })).status).toBe("installed");
+    expect((await publisher.publish(sessionKey(1), { generation: "removed" })).status).toBe("installed");
+    expect(pushes).toEqual([fixture.pack, "[]"]);
+  });
 
   it("cuts the pack once per registry generation and re-cuts when it moves", async () => {
     let cuts = 0;

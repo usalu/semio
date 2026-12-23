@@ -14,12 +14,13 @@ from semio_repo_test import Adapter, Context, Outcome
 
 
 # region 🔖️Vocabulary
-MEMBERS = ("schema", "id", "title", "layers", "assets")
+MEMBERS = ("schema", "id", "title", "canvas", "layers", "assets")
 """🗂️ The five members of a raster document — and the cross-language projection."""
 
 KINDS = (
     "create-layer",
     "delete-layer",
+    "ungroup-layer",
     "reorder-layers",
     "rename-layer",
     "change-layer-visible",
@@ -35,12 +36,17 @@ KINDS = (
     "change-layer-adjustment-parameter",
     "change-layer-mask",
     "change-layer-transform",
+    "change-canvas",
+    "change-guides",
+    "change-layer-clipping",
+    "change-layer-content",
 )
 """🏷️ Every kind the catalog declares."""
 
 TAGS = {
     "create-layer": "createLayer",
     "delete-layer": "deleteLayer",
+    "ungroup-layer": "ungroupLayer",
     "reorder-layers": "reorderLayers",
     "rename-layer": "renameLayer",
     "change-layer-visible": "changeLayerVisible",
@@ -56,6 +62,10 @@ TAGS = {
     "change-layer-adjustment-parameter": "changeLayerAdjustmentParameter",
     "change-layer-mask": "changeLayerMask",
     "change-layer-transform": "changeLayerTransform",
+    "change-canvas": "changeCanvas",
+    "change-guides": "changeGuides",
+    "change-layer-clipping": "changeLayerClipping",
+    "change-layer-content": "changeLayerContent",
 }
 """🔤️ The internally tagged `mutation` discriminator of each kind, as the committed schema spells it."""
 
@@ -64,6 +74,18 @@ BASE = ("kind", "id", "name", "visible", "locked", "opacity", "blendMode", "tran
 
 EXTRA = {"group": ("mask", "children"), "pixel": ("mask", "width", "height", "imageKey"), "adjustment": ("adjustmentKind", "params")}
 """🧱️ What each node kind adds on top of the shared base."""
+
+ADJUSTMENT_DEFAULTS = {
+    "brightnessContrast": {"brightness": 0, "contrast": 0},
+    "levels": {"channel": "rgb", "inputBlack": 0, "inputWhite": 255, "gamma": 100, "outputBlack": 0, "outputWhite": 255},
+    "curves": {"channel": "rgb", "points": [[0, 0], [255, 255]]},
+    "hueSaturation": {"hue": 0, "saturation": 0, "lightness": 0},
+    "colorBalance": {"shadows": [0, 0, 0], "midtones": [0, 0, 0], "highlights": [0, 0, 0], "preserveLuminosity": True},
+    "threshold": {"level": 128},
+    "posterize": {"levels": 4},
+    "noise": {"seed": 1, "amount": 0, "distribution": "uniform", "monochrome": False},
+}
+"""🎚️ Every parameter of each adjustment kind with the value an unstated one has."""
 
 # endregion 🔖️Vocabulary
 
@@ -74,7 +96,7 @@ def validate_node(node, path):
     if not isinstance(node, dict) or node.get("kind") not in EXTRA:
         raise AssertionError("%s must be one of %r, found %r" % (path, sorted(EXTRA), node.get("kind") if isinstance(node, dict) else node))
     expected = set(BASE) | set(EXTRA[node["kind"]])
-    if set(node) != expected:
+    if set(node) - ({"clipping", "content"} if node["kind"] == "pixel" else {"clipping"}) != expected:
         raise AssertionError("%s must carry exactly %r, found %r" % (path, sorted(expected), sorted(node)))
     if set(node["transform"]) != {"x", "y", "a", "b", "c", "d"}:
         raise AssertionError("%s.transform must carry exactly the five declared members, found %r" % (path, sorted(node["transform"])))
@@ -85,7 +107,7 @@ def validate_node(node, path):
 
 def validate(document):
     """✅️ Holds the whole document to that shape, and to unique layer ids across the whole tree."""
-    if set(document) != set(MEMBERS):
+    if set(document) - {"guides"} != set(MEMBERS):
         raise AssertionError("a raster document must carry exactly %r, found %r" % (sorted(MEMBERS), sorted(document)))
     for at, node in enumerate(document["layers"]):
         validate_node(node, "layers[%d]" % at)
@@ -190,6 +212,27 @@ def image_child_handle(asset_id, image):
     }
 
 
+def released(group, local):
+    """📐️ The affine `group ∘ local` in the document's six-coefficient form."""
+    return {
+        "x": group["a"] * local["x"] + group["c"] * local["y"] + group["x"],
+        "y": group["b"] * local["x"] + group["d"] * local["y"] + group["y"],
+        "a": group["a"] * local["a"] + group["c"] * local["b"],
+        "b": group["b"] * local["a"] + group["d"] * local["b"],
+        "c": group["a"] * local["c"] + group["c"] * local["d"],
+        "d": group["b"] * local["c"] + group["d"] * local["d"],
+    }
+
+
+def release(group, child):
+    """🫧️ Folds a dissolved group's placement into one child and its unlinked mask."""
+    if "transform" not in child:
+        return
+    child["transform"] = released(group, child["transform"])
+    if child.get("mask") is not None and not child["mask"]["linked"]:
+        child["mask"]["transform"] = released(group, child["mask"]["transform"])
+
+
 def apply_mutation(document, mutation):
     """🧬️ Applies one typed mutation, returning the resulting document.
 
@@ -201,18 +244,39 @@ def apply_mutation(document, mutation):
     """
     kind = kind_of(mutation)
     result = copy.deepcopy(document)
-    if kind == "create-layer":
+    if kind == "change-canvas":
+        if result["canvas"] != mutation["expected"]:
+            raise AssertionError("Canvas revision mismatch")
+        result["canvas"] = copy.deepcopy(mutation["canvas"])
+    elif kind == "change-guides":
+        if result.get("guides", []) != mutation["expected"]:
+            raise AssertionError("Guide revision mismatch")
+        result.pop("guides", None)
+        if mutation["guides"]:
+            result["guides"] = copy.deepcopy(mutation["guides"])
+    elif kind == "create-layer":
         node = copy.deepcopy(mutation["layer"])
         if locate(result, node["id"]) is not None:
             raise AssertionError("%s: %r is already in the layer tree" % (kind, node["id"]))
-        into = siblings(result, mutation["parentId"])
-        at = int(mutation["index"])
-        if at < 0 or at > len(into):
-            raise AssertionError("%s: index %d is outside 0..=%d" % (kind, at, len(into)))
-        into.insert(at, node)
+        parent_id = mutation["parentId"]
+        if parent_id is not None and locate(result, parent_id) is None:
+            result["layers"].append(node)
+        else:
+            into = siblings(result, parent_id)
+            at = int(mutation["index"])
+            if at < 0:
+                raise AssertionError("%s: index %d is negative" % (kind, at))
+            into.insert(min(at, len(into)), node)
     elif kind == "delete-layer":
         node, parent, at = node_of(result, mutation["layerId"], kind)
         siblings(result, parent).pop(at)
+    elif kind == "ungroup-layer":
+        node, parent, at = node_of(result, mutation["layerId"], kind)
+        if node["kind"] != "group":
+            raise AssertionError("%s: %r is not a group" % (kind, node["id"]))
+        for child in node["children"]:
+            release(node["transform"], child)
+        siblings(result, parent)[at:at + 1] = node["children"]
     elif kind == "reorder-layers":
         node, parent, at = node_of(result, mutation["layerId"], kind)
         target = mutation.get("parentId")
@@ -244,6 +308,25 @@ def apply_mutation(document, mutation):
             if node["locked"] != mutation["expected"]:
                 raise AssertionError("Layer protection revision mismatch")
             node["locked"] = mutation["locked"]
+        elif kind == "change-layer-clipping":
+            node.pop("clipping", None)
+            if mutation["clipping"]:
+                node["clipping"] = True
+        elif kind == "change-layer-content":
+            if node["kind"] != "pixel" or node["imageKey"] != mutation["expectedImageKey"]:
+                raise AssertionError("Content revision mismatch")
+            pixels = mutation["pixels"]
+            if pixels["imageKey"] is None and mutation["content"] is not None:
+                raise AssertionError("Content without pixels")
+            if pixels["imageKey"] is not None and pixels["imageKey"] not in result["assets"]:
+                raise AssertionError("Missing content image")
+            node.pop("content", None)
+            if mutation["content"] is not None:
+                node["content"] = copy.deepcopy(mutation["content"])
+            for key in ("imageKey", "width", "height"):
+                node[key] = pixels[key]
+            if mutation.get("transform") is not None:
+                node["transform"] = copy.deepcopy(mutation["transform"])
         elif kind == "change-layer-visible":
             node["visible"] = mutation["newVisible"]
         elif kind == "change-layer-opacity":
@@ -292,7 +375,17 @@ def apply_mutation(document, mutation):
         else:
             if node["kind"] != "adjustment":
                 raise AssertionError("%s: %r is a %s layer and carries no adjustment kind" % (kind, node["id"], node["kind"]))
-            node["adjustmentKind"] = mutation["newAdjustmentKind"]
+            previous, following = node["adjustmentKind"], mutation["newAdjustmentKind"]
+            stated = mutation.get("params")
+            if previous != following or stated is not None:
+                defaults = ADJUSTMENT_DEFAULTS[following]
+                for name in sorted(set(ADJUSTMENT_DEFAULTS.get(previous, {})) | set(defaults)):
+                    value = stated[name] if stated is not None and name in stated else defaults.get(name)
+                    if value is None:
+                        node["params"].pop(name, None)
+                    else:
+                        node["params"][name] = copy.deepcopy(value)
+            node["adjustmentKind"] = following
     validate(result)
     return result
 
@@ -300,11 +393,27 @@ def apply_mutation(document, mutation):
 def inverse_mutation(document, mutation):
     """↩️ The mutation that undoes one application, computed against the document it applies to."""
     kind = kind_of(mutation)
+    if kind == "change-canvas":
+        return {"mutation": TAGS[kind], "expected": mutation["canvas"], "canvas": copy.deepcopy(document["canvas"])}
+    if kind == "change-guides":
+        return {"mutation": TAGS[kind], "expected": mutation["guides"], "guides": copy.deepcopy(document.get("guides", []))}
     if kind == "create-layer":
         return {"mutation": TAGS["delete-layer"], "layerId": mutation["layer"]["id"]}
     if kind == "delete-layer":
         node, parent, at = node_of(document, mutation["layerId"], "inverse of %s" % kind)
         return {"mutation": TAGS["create-layer"], "parentId": parent, "index": at, "layer": copy.deepcopy(node)}
+    if kind == "ungroup-layer":
+        node, parent, at = node_of(document, mutation["layerId"], "inverse of %s" % kind)
+        steps = [{"mutation": TAGS["create-layer"], "parentId": parent, "index": at, "layer": dict(copy.deepcopy(node), children=[])}]
+        steps += [{"mutation": TAGS["reorder-layers"], "layerId": child["id"], "parentId": node["id"], "index": slot} for slot, child in enumerate(node["children"])]
+        for child in node["children"]:
+            placed = copy.deepcopy(child)
+            release(node["transform"], placed)
+            if placed.get("transform") != child.get("transform"):
+                steps.append({"mutation": TAGS["change-layer-transform"], "layerId": child["id"], "expected": placed["transform"], "transform": child["transform"]})
+            if placed.get("mask") != child.get("mask"):
+                steps.append({"mutation": TAGS["change-layer-mask"], "layerId": child["id"], "expected": placed["mask"], "mask": child["mask"]})
+        return steps[::-1]
     if kind == "reorder-layers":
         node, parent, at = node_of(document, mutation["layerId"], "inverse of %s" % kind)
         return {"mutation": TAGS["reorder-layers"], "layerId": node["id"], "parentId": parent, "index": at}
@@ -315,6 +424,10 @@ def inverse_mutation(document, mutation):
         return {"mutation": TAGS[kind], "layerId": node["id"], "newName": node["name"]}
     if kind == "change-layer-locked":
         return {"mutation": TAGS[kind], "layerId": node["id"], "expected": mutation["locked"], "locked": node["locked"]}
+    if kind == "change-layer-clipping":
+        return {"mutation": TAGS[kind], "layerId": node["id"], "clipping": node.get("clipping", False)}
+    if kind == "change-layer-content":
+        return {"mutation": TAGS[kind], "layerId": node["id"], "expectedImageKey": mutation["pixels"]["imageKey"], "content": copy.deepcopy(node.get("content")), "pixels": {key: node[key] for key in ("imageKey", "width", "height")}, "transform": copy.deepcopy(node["transform"]) if mutation.get("transform") is not None else None}
     if kind == "change-layer-visible":
         return {"mutation": TAGS[kind], "layerId": node["id"], "newVisible": node["visible"]}
     if kind == "change-layer-opacity":
@@ -332,7 +445,11 @@ def inverse_mutation(document, mutation):
         return {"mutation": TAGS[kind], "layerId": node["id"], "expectedImageKey": mutation["content"]["imageKey"], "content": {key: node[key] for key in ("imageKey", "width", "height")}, "transform": copy.deepcopy(node["transform"]) if mutation.get("transform") is not None else None}
     if kind == "resize-layer":
         return {"mutation": TAGS[kind], "layerId": node["id"], "newWidth": node["width"], "newHeight": node["height"]}
-    return {"mutation": TAGS[kind], "layerId": node["id"], "newAdjustmentKind": node["adjustmentKind"]}
+    step = {"mutation": TAGS[kind], "layerId": node["id"], "newAdjustmentKind": node["adjustmentKind"]}
+    if node["adjustmentKind"] != mutation["newAdjustmentKind"] or mutation.get("params") is not None:
+        names = set(ADJUSTMENT_DEFAULTS.get(node["adjustmentKind"], {})) | set(ADJUSTMENT_DEFAULTS[mutation["newAdjustmentKind"]])
+        step["params"] = {name: copy.deepcopy(node["params"].get(name)) for name in sorted(names)}
+    return step
 
 
 # endregion 🔖️Mutations
@@ -353,18 +470,21 @@ def restore_mutation(document, applied, mutation):
         restored = copy.deepcopy(applied)
         restored["assets"][key] = copy.deepcopy(document["assets"][key])
         return restored
-    return apply_mutation(applied, inverse_mutation(document, mutation))
+    inverse = inverse_mutation(document, mutation)
+    for step in reversed(inverse) if isinstance(inverse, list) else [inverse]:
+        applied = apply_mutation(applied, step)
+    return applied
 
 
 def restores(kind, restored, original):
     """↩️ The metamorphic inverse law, reported by the first member and layer address that diverges."""
     if restored == original:
         return
-    for name in MEMBERS:
-        if restored[name] == original[name]:
+    for name in (*MEMBERS, "guides"):
+        if restored.get(name) == original.get(name):
             continue
         if name != "layers":
-            raise AssertionError("inverse-%s: %s came back as %s, not %s" % (kind, name, json.dumps(restored[name], sort_keys=True), json.dumps(original[name], sort_keys=True)))
+            raise AssertionError("inverse-%s: %s came back as %s, not %s" % (kind, name, json.dumps(restored.get(name), sort_keys=True), json.dumps(original.get(name), sort_keys=True)))
         was = [(node["id"], parent, at) for node, parent, at in walk(original)]
         now = [(node["id"], parent, at) for node, parent, at in walk(restored)]
         if was != now:
@@ -374,9 +494,9 @@ def restores(kind, restored, original):
 
 def equals_committed(kind, produced, committed):
     """🎯️ The committed after-document claim, member by member."""
-    for name in MEMBERS:
-        if produced[name] != committed[name]:
-            raise AssertionError("spec-vector-%s: %s is %s, the committed after-document says %s" % (kind, name, json.dumps(produced[name], sort_keys=True), json.dumps(committed[name], sort_keys=True)))
+    for name in (*MEMBERS, "guides"):
+        if produced.get(name) != committed.get(name):
+            raise AssertionError("spec-vector-%s: %s is %s, the committed after-document says %s" % (kind, name, json.dumps(produced.get(name), sort_keys=True), json.dumps(committed.get(name), sort_keys=True)))
 
 
 # endregion 🔖️Laws

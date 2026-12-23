@@ -1,0 +1,49 @@
+{
+  "viewport": [
+    1600,
+    1000
+  ],
+  "visibleColumns": 4,
+  "visibleRows": 5,
+  "columnStep": 260,
+  "rowStep": 140,
+  "invisible": [
+    0,
+    200,
+    5000
+  ],
+  "invisibleOrigin": 200000,
+  "zooms": [
+    0.2,
+    0.5,
+    0.7,
+    1.0,
+    2.0,
+    3.0
+  ],
+  "drop": {
+    "nodes": [
+      {
+        "id": "a",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "b",
+        "x": 400,
+        "y": 0
+      },
+      {
+        "id": "c",
+        "x": 400,
+        "y": 120
+      }
+    ],
+    "dragged": "a",
+    "onto": [
+      "b",
+      "c"
+    ]
+  },
+  "placementGap": 16
+}

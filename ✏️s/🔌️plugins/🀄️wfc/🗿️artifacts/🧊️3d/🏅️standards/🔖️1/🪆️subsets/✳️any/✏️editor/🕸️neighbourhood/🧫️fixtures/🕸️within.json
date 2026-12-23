@@ -1,0 +1,13 @@
+{
+  "slots": ["a", "b", "c", "d", "e", "f"],
+  "edges": [["a", "b"], ["b", "c"], ["d", "c"], ["e", "f"], ["a", "ghost"]],
+  "cases": [
+    { "seeds": ["a"], "depth": 0, "expected": ["a"] },
+    { "seeds": ["a"], "depth": 1, "expected": ["a", "b"] },
+    { "seeds": ["a"], "depth": 2, "expected": ["a", "b", "c"] },
+    { "seeds": ["a"], "depth": null, "expected": ["a", "b", "c", "d"] },
+    { "seeds": ["c"], "depth": 1, "expected": ["b", "c", "d"] },
+    { "seeds": ["a", "f"], "depth": 1, "expected": ["a", "b", "e", "f"] },
+    { "seeds": ["ghost"], "depth": null, "expected": [] }
+  ]
+}

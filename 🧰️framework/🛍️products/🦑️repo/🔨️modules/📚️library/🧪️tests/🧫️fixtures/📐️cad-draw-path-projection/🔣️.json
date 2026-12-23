@@ -11,11 +11,11 @@
       "profileDirectoryName": "🪆️1-any",
       "sourceRoot": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions",
       "destinationRoot": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models",
-      "sourceFileCount": 229,
-      "destinationDirectoryCount": 266,
-      "destinationNodeCount": 495,
-      "maxPathUtf16Units": 189,
-      "mappingDigest": "b47425503a8ebc2a60120e91a5fd6a7e8a54411bdfc122b87a2ef7d5a7cf2d8f",
+      "sourceFileCount": 279,
+      "destinationDirectoryCount": 316,
+      "destinationNodeCount": 595,
+      "maxPathUtf16Units": 174,
+      "mappingDigest": "a6f2ecc549700f47d2d2118582245b3bdb3799ec49bebe7fd5ae67d55f3584e4",
       "modelCatalog": {
         "catalogContractId": "cad-model-catalog-v1",
         "descendantContractId": "cad-model-catalog-bundle-v1",
@@ -84,14 +84,14 @@
             "sourceShape": "direct-semantic-json",
             "manifestSchema": "spatial.action",
             "memberEmoji": "🎬️",
-            "count": 97
+            "count": 57
           },
           {
             "sourceDirectoryName": "🏷️attributeDefinitions",
             "sourceShape": "direct-semantic-json",
             "manifestSchema": "spatial.attribute",
             "memberEmoji": "🏷️",
-            "count": 10
+            "count": 86
           },
           {
             "sourceDirectoryName": "🏷️propertyKinds",
@@ -126,65 +126,105 @@
             "sourceShape": "direct-semantic-json",
             "manifestSchema": "spatial.interaction",
             "memberEmoji": "🕹️",
-            "count": 60
+            "count": 63
           },
           {
             "sourceDirectoryName": "🗂️typologies",
             "sourceShape": "nested-fixed-json",
             "manifestSchema": "spatial.typology",
             "fixedSourceFilename": "🔣️typology.json",
-            "count": 38
+            "count": 49
           }
         ]
       },
       "mappings": [
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🎬️actions/🔣️constructOneWayReinforcedConcreteSlabFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🎬️actions/🎬️constructOneWayReinforcedConcreteSlabFrom2PointsAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️bondable.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️bondable/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🎬️actions/🔣️constructOneWayReinforcedConcreteSlabFromCurveAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🎬️actions/🎬️constructOneWayReinforcedConcreteSlabFromCurveAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️concretecover.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️concretecover/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🎬️actions/🔣️constructOneWayReinforcedConcreteSlabFromSurface.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🎬️actions/🎬️constructOneWayReinforcedConcreteSlabFromSurface/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️concretevolume.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️concretevolume/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🎬️actions/🔣️constructReinforcedConcreteColumnFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🎬️actions/🎬️constructReinforcedConcreteColumnFrom2PointsAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️exposure.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️exposure/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🎬️actions/🔣️constructReinforcedConcreteColumnFromCurveAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🎬️actions/🎬️constructReinforcedConcreteColumnFromCurveAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️facadeazimuth.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️facadeazimuth/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🎬️actions/🔣️constructReinforcedConcreteColumnFromSurface.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🎬️actions/🎬️constructReinforcedConcreteColumnFromSurface/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️heighttothickness.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️heighttothickness/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🎬️actions/🔣️constructReinforcedConcreteExternalWallFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🎬️actions/🎬️constructReinforcedConcreteExternalWallFrom2PointsAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️insulationthickness.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️insulationthickness/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🎬️actions/🔣️constructReinforcedConcreteExternalWallFromCurveAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🎬️actions/🎬️constructReinforcedConcreteExternalWallFromCurveAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️justification.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️justification/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🎬️actions/🔣️constructReinforcedConcreteExternalWallFromSurface.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🎬️actions/🎬️constructReinforcedConcreteExternalWallFromSurface/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️material.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️material/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🎬️actions/🔣️constructReinforcedConcreteInternalWallFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🎬️actions/🎬️constructReinforcedConcreteInternalWallFrom2PointsAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️reinforcementratio.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️reinforcementratio/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🎬️actions/🔣️constructReinforcedConcreteInternalWallFromCurveAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🎬️actions/🎬️constructReinforcedConcreteInternalWallFromCurveAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️sectiondepth.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️sectiondepth/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🎬️actions/🔣️constructReinforcedConcreteInternalWallFromSurface.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🎬️actions/🎬️constructReinforcedConcreteInternalWallFromSurface/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️sectionwidth.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️sectionwidth/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️selfweight.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️selfweight/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️slenderness.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️slenderness/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️span.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️span/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️spanaxis.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️spanaxis/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️spantodepth.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️spantodepth/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️steelmass.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️steelmass/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️stripcount.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️stripcount/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️support.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️support/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️thickness.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️thickness/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🔣️uvalue.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🌉️aec.building.structure.classic/🏷️attributeDefinitions/🏷️uvalue/🔣️.json"
         },
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🌉️aec.building.structure.classic/🔀️transformations/🔀️from_aec.building.structure/🔣️transformation.json",
@@ -277,42 +317,6 @@
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🏛️aec.building.structure/🔣️modelDefinition.json",
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🏛️aec.building.structure/🔣️.json"
-        },
-        {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🏢️aec.building/🎬️actions/🔣️placeCeilingFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🏢️aec.building/🎬️actions/🎬️placeCeilingFrom2PointsAndHeight/🔣️.json"
-        },
-        {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🏢️aec.building/🎬️actions/🔣️placeColumnFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🏢️aec.building/🎬️actions/🎬️placeColumnFrom2PointsAndHeight/🔣️.json"
-        },
-        {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🏢️aec.building/🎬️actions/🔣️placeDoorFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🏢️aec.building/🎬️actions/🎬️placeDoorFrom2PointsAndHeight/🔣️.json"
-        },
-        {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🏢️aec.building/🎬️actions/🔣️placeFoundationFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🏢️aec.building/🎬️actions/🎬️placeFoundationFrom2PointsAndHeight/🔣️.json"
-        },
-        {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🏢️aec.building/🎬️actions/🔣️placeRoofFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🏢️aec.building/🎬️actions/🎬️placeRoofFrom2PointsAndHeight/🔣️.json"
-        },
-        {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🏢️aec.building/🎬️actions/🔣️placeSlabFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🏢️aec.building/🎬️actions/🎬️placeSlabFrom2PointsAndHeight/🔣️.json"
-        },
-        {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🏢️aec.building/🎬️actions/🔣️placeStairFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🏢️aec.building/🎬️actions/🎬️placeStairFrom2PointsAndHeight/🔣️.json"
-        },
-        {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🏢️aec.building/🎬️actions/🔣️placeWallFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🏢️aec.building/🎬️actions/🎬️placeWallFrom2PointsAndHeight/🔣️.json"
-        },
-        {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🏢️aec.building/🎬️actions/🔣️placeWindowFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🏢️aec.building/🎬️actions/🎬️placeWindowFrom2PointsAndHeight/🔣️.json"
         },
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🏢️aec.building/🏷️attributeDefinitions/🔣️material.json",
@@ -415,16 +419,48 @@
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🏢️aec.building/🗂️typologies/🪵️Beam/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🎬️actions/🔣️constructLineElementFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🎬️actions/🎬️constructLineElementFrom2PointsAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🔣️degreesoffreedom.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🏷️degreesoffreedom/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🎬️actions/🔣️constructLineElementFromCurveAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🎬️actions/🎬️constructLineElementFromCurveAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🔣️divisions.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🏷️divisions/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🎬️actions/🔣️constructLineElementFromSurface.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🎬️actions/🎬️constructLineElementFromSurface/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🔣️elementcount.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🏷️elementcount/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🔣️elementlength.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🏷️elementlength/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🔣️elementorder.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🏷️elementorder/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🔣️endsupport.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🏷️endsupport/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🔣️nodecount.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🏷️nodecount/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🔣️nodeend.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🏷️nodeend/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🔣️nodestart.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🏷️nodestart/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🔣️sectionsize.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🏷️sectionsize/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🔣️startsupport.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📏️aec.building.structure.fem.line/🏷️attributeDefinitions/🏷️startsupport/🔣️.json"
         },
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📏️aec.building.structure.fem.line/🔀️transformations/🔀️from_aec.building.structure/🔣️transformation.json",
@@ -457,6 +493,14 @@
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🎬️actions/🔣️apply.json",
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🎬️actions/🎬️apply/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🎬️actions/🔣️assignDirectionFromPoint.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🎬️actions/🎬️assignDirectionFromPoint/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🎬️actions/🔣️assignExtrusionDistance.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🎬️actions/🎬️assignExtrusionDistance/🔣️.json"
         },
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🎬️actions/🔣️constrainMoveCursor.json",
@@ -617,6 +661,10 @@
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🎬️actions/🔣️undoPick.json",
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🎬️actions/🎬️undoPick/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🎬️actions/🔣️vertexDistance.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🎬️actions/🎬️vertexDistance/🔣️.json"
         },
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🎬️actions/🔣️verticalFinalizeFootprint.json",
@@ -787,6 +835,30 @@
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🕹️interactions/🕹️trim/🔣️.json"
         },
         {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🕹️interactions/🔣️volume.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🕹️interactions/🕹️volume/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🗂️typologies/↔️DistanceMeasurement/🔣️typology.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🗂️typologies/↔️DistanceMeasurement/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🗂️typologies/⚓️Anchor/🔣️typology.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🗂️typologies/⚓️Anchor/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🗂️typologies/✖️BooleanIntersection/🔣️typology.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🗂️typologies/✖️BooleanIntersection/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🗂️typologies/➕️BooleanUnion/🔣️typology.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🗂️typologies/➕️BooleanUnion/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🗂️typologies/➖️BooleanDifference/🔣️typology.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🗂️typologies/➖️BooleanDifference/🔣️.json"
+        },
+        {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🗂️typologies/➡️ExtrudeCurve/🔣️typology.json",
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🗂️typologies/➡️ExtrudeCurve/🔣️.json"
         },
@@ -843,68 +915,120 @@
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🗂️typologies/🗺️Plane/🔣️.json"
         },
         {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🗂️typologies/🟨️AreaMeasurement/🔣️typology.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🗂️typologies/🟨️AreaMeasurement/🔣️.json"
+        },
+        {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🗂️typologies/🥫️Cylinder/🔣️typology.json",
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🗂️typologies/🥫️Cylinder/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructBasePlateFromSurface.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructBasePlateFromSurface/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🗂️typologies/🧭️OffsetSurface/🔣️typology.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🗂️typologies/🧭️OffsetSurface/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructExternalWallFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructExternalWallFrom2PointsAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🗂️typologies/🧱️ExtrudeWire/🔣️typology.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🗂️typologies/🧱️ExtrudeWire/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructExternalWallFromCurveAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructExternalWallFromCurveAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🗂️typologies/🧴️VolumeMeasurement/🔣️typology.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/📐️spatial.shape/🗂️typologies/🧴️VolumeMeasurement/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructExternalWallFromSurface.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructExternalWallFromSurface/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️area.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️area/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructHullFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructHullFrom2PointsAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️axisrotation.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️axisrotation/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructHullFromCurveAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructHullFromCurveAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️characteristicdimension.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️characteristicdimension/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructHullFromSurface.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructHullFromSurface/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️compactness.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️compactness/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructRoofFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructRoofFrom2PointsAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️envelopearea.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️envelopearea/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructRoofFromCurveAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructRoofFromCurveAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️exposedperimeter.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️exposedperimeter/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructRoofFromSurface.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructRoofFromSurface/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️exposure.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️exposure/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructWindowsFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructWindowsFrom2PointsAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️facadeazimuth.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️facadeazimuth/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructWindowsFromCurveAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructWindowsFromCurveAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️glazedarea.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️glazedarea/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🎬️actions/🔣️constructWindowsFromSurface.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🎬️actions/🎬️constructWindowsFromSurface/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️grossarea.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️grossarea/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️grossfloorarea.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️grossfloorarea/🔣️.json"
         },
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️gvalue.json",
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️gvalue/🔣️.json"
         },
         {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️heatedvolume.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️heatedvolume/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️heatlosscoefficient.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️heatlosscoefficient/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️opaquearea.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️opaquearea/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️opening.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️opening/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️pitch.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️pitch/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️ridgerise.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️ridgerise/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️roofarea.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️roofarea/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️roofform.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️roofform/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️storeyheight.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️storeyheight/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️storeys.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️storeys/🔣️.json"
+        },
+        {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️uvalue.json",
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️uvalue/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🏷️attributeDefinitions/🔣️windowtowallratio.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🏷️attributeDefinitions/🏷️windowtowallratio/🔣️.json"
         },
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/📊️statDefinitions/🔣️energydemand.json",
@@ -963,16 +1087,48 @@
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🔥️aec.building.energy/🗂️typologies/🪨️BasePlate/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🎬️actions/🔣️constructSurfaceElementFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🎬️actions/🎬️constructSurfaceElementFrom2PointsAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🔣️aspectratio.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🏷️aspectratio/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🎬️actions/🔣️constructSurfaceElementFromCurveAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🎬️actions/🎬️constructSurfaceElementFromCurveAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🔣️degreesoffreedom.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🏷️degreesoffreedom/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🎬️actions/🔣️constructSurfaceElementFromSurface.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🎬️actions/🎬️constructSurfaceElementFromSurface/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🔣️divisionsu.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🏷️divisionsu/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🔣️divisionsv.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🏷️divisionsv/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🔣️edgesupport.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🏷️edgesupport/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🔣️elementarea.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🏷️elementarea/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🔣️elementcount.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🏷️elementcount/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🔣️elementorder.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🏷️elementorder/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🔣️nodecount.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🏷️nodecount/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🔣️orientation.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🏷️orientation/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🔣️thickness.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🏷️attributeDefinitions/🏷️thickness/🔣️.json"
         },
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🗺️aec.building.structure.fem.surface/🔀️transformations/🔀️from_aec.building.structure/🔣️transformation.json",
@@ -991,16 +1147,44 @@
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🗺️aec.building.structure.fem.surface/🗂️typologies/🗺️SurfaceElement/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🎬️actions/🔣️constructSolidElementFrom2PointsAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🎬️actions/🎬️constructSolidElementFrom2PointsAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🔣️aspectratio.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🏷️aspectratio/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🎬️actions/🔣️constructSolidElementFromCurveAndHeight.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🎬️actions/🎬️constructSolidElementFromCurveAndHeight/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🔣️basesupport.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🏷️basesupport/🔣️.json"
         },
         {
-          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🎬️actions/🔣️constructSolidElementFromSurface.json",
-          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🎬️actions/🎬️constructSolidElementFromSurface/🔣️.json"
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🔣️degreesoffreedom.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🏷️degreesoffreedom/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🔣️divisionsx.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🏷️divisionsx/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🔣️divisionsy.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🏷️divisionsy/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🔣️divisionsz.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🏷️divisionsz/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🔣️elementcount.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🏷️elementcount/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🔣️elementorder.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🏷️elementorder/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🔣️nodecount.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🏷️nodecount/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🔣️volume.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧊️aec.building.structure.fem.solid/🏷️attributeDefinitions/🏷️volume/🔣️.json"
         },
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧊️aec.building.structure.fem.solid/🔀️transformations/🔀️from_aec.building.structure/🔣️transformation.json",
@@ -1053,6 +1237,22 @@
         {
           "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧱️aec.building.concrete/🔣️modelDefinition.json",
           "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧱️aec.building.concrete/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧱️aec.building.concrete/🕹️interactions/🔣️placeConcreteWall.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧱️aec.building.concrete/🕹️interactions/🕹️placeConcreteWall/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧱️aec.building.concrete/🕹️interactions/🔣️placeMushroomColumn.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧱️aec.building.concrete/🕹️interactions/🕹️placeMushroomColumn/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧱️aec.building.concrete/🗂️typologies/🍄️MushroomColumn/🔣️typology.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧱️aec.building.concrete/🗂️typologies/🍄️MushroomColumn/🔣️.json"
+        },
+        {
+          "sourcePath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🧱️aec.building.concrete/🗂️typologies/🧱️Wall/🔣️typology.json",
+          "destinationPath": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/📚️examples/🪆️1-any/🏗️models/🧱️aec.building.concrete/🗂️typologies/🧱️Wall/🔣️.json"
         }
       ]
     },

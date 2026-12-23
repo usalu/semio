@@ -385,3 +385,35 @@ fn a_file_without_the_parents_set_imports_flat_tables_with_every_row() {
     assert!(back.classification_systems.values().flat_map(|system| system.entries.iter()).all(|entry| entry.parent.is_none()));
     assert_eq!(back.classifications["w-south"].len(), 2);
 }
+
+#[test]
+fn element_groups_come_back_with_their_names_and_members() {
+    let mut model = importable();
+    let walls: Vec<String> = model.walls.keys().take(2).cloned().collect();
+    let mut members = walls.clone();
+    members.sort();
+    model.groups.cold_insert("g-core".to_string(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Group { name: "Core".into(), members: members.clone() });
+    let (back, _) = imported(&model);
+    assert_eq!(back.groups.get("g-core").map(|group| (group.name.as_str(), group.members.clone())), Some(("Core", members)));
+}
+
+/// 🔮️ The IfcOpenShell-checked group file (`🧪️tests/👪️groups/🐍️.py`) is read into the same groups, and they survive our own round trip.
+#[test]
+fn the_group_file_an_outside_reader_checked_is_read_into_the_same_groups() {
+    let table: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🏗️ifc/👪️groups/🔣️.json")).expect("the group table");
+    let named = |model: &ModelSnapshot| {
+        let mut found: Vec<(String, Vec<String>)> = model.groups.values().map(|group| {
+            let mut members: Vec<String> = group.members.iter().map(|member| model.walls[member].name.clone()).collect();
+            members.sort();
+            (group.name.clone(), members)
+        }).collect();
+        found.sort();
+        found
+    };
+    let expected: Vec<(String, Vec<String>)> = table["groups"].as_array().expect("groups").iter().map(|group| (group["name"].as_str().expect("name").to_string(), group["members"].as_array().expect("members").iter().map(|member| member.as_str().expect("text").to_string()).collect())).collect();
+    let (model, _) = import_ifc2x3(include_str!("../../../../../🧪️tests/🧫️fixtures/🏗️ifc/👪️groups/👪️groups.ifc").as_bytes()).expect("the file imports");
+    assert_eq!(named(&model), expected);
+    assert!(model.groups.contains_key("g-core"));
+    let (back, _) = imported(&model);
+    assert_eq!(named(&back), expected);
+}

@@ -1,0 +1,7 @@
+[
+  { "name": "pointer on the left of the line", "start": [0, 0], "end": [10, 0], "pointer": [4, 3], "flipped": false, "plane": [[0, 0], [10, 0]], "depth": 3 },
+  { "name": "pointer on the right of the line", "start": [0, 0], "end": [10, 0], "pointer": [4, -2], "flipped": false, "plane": [[10, 0], [0, 0]], "depth": 2 },
+  { "name": "the flip key turns the direction", "start": [0, 0], "end": [10, 0], "pointer": [4, 3], "flipped": true, "plane": [[10, 0], [0, 0]], "depth": 3 },
+  { "name": "a slanted line", "start": [0, 0], "end": [3, 4], "pointer": [-4, 3], "flipped": false, "plane": [[0, 0], [3, 4]], "depth": 5 },
+  { "name": "a pointer on the line keeps the least depth", "start": [0, 0], "end": [10, 0], "pointer": [5, 0], "flipped": false, "plane": [[0, 0], [10, 0]], "depth": 0.1 }
+]

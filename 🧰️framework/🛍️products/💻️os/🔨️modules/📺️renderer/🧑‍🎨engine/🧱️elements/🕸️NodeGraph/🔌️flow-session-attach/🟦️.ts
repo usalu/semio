@@ -1,4 +1,4 @@
-/** 🔌️ The keyboard port, the session creation, the one-time GPU canvas attach, scene application and the scene sync pass.
+/** 🔌️ The session creation, the one-time GPU canvas attach, scene application and the scene sync pass.
  *
  * 🧱️ Child hook module of {@link ../🟦️.tsx | FlowGraphCanvasHost}: `useFlowSessionAttach` runs the original statements in order and returns the bindings later hooks and the render read; the component merges them into the shared core object.
  */
@@ -17,7 +17,6 @@ import {
   observeFlowTask,
   readObservedFlowTask,
   refitFlowCameraIfContentLeftView,
-  setFlowSessionHover,
   syncFlowCanvasTheme,
   syncFlowSessionFromScene
 } from "../🔄️flow-session-sync/🟦️.ts";
@@ -30,32 +29,11 @@ export type FlowCoreAfterFlowSessionAttach = FlowCoreAfterFlowInteractionPublica
 
 export function useFlowSessionAttach(core: FlowCoreAfterFlowInteractionPublication) {
   const {
-    scene, surfaceId, keyboardPort, sessionRef, schedulerRef, surfaceReadyRef, gpuCanvasRef, containerRef,
+    scene, surfaceId, sessionRef, schedulerRef, surfaceReadyRef, gpuCanvasRef, containerRef,
     canvasGeneration, framedGraphSignatureRef, attachedSurfaceRef, sessionReady, setSessionReady, appCatalogueRef,
     sceneSignature, sceneRef, dispatchRef, isGestureActive, deferredSceneRef, applyDeferredSceneRef, paintOverlays,
     renderFlow, syncSurfaceSize, interactionLedger, emitInteractionState
   } = core;
-  useEffect(() => {
-    keyboardPort.current = {
-      selectedIds: () => sceneRef.current.selection ?? [],
-      focus: (nodeId) => {
-        const session = sessionRef.current;
-        if (!session) return;
-        interactionLedger.beginLocalHover();
-        setFlowSessionHover(session, { hoveredId: nodeId ?? undefined }, emitInteractionState);
-      },
-      select: (nodeIds) => {
-        const session = sessionRef.current;
-        if (!session) return;
-        observeFlowTask(session, "setSelection", session.setSelection(JSON.stringify({nodes:nodeIds,edges:[],handles:[]})));
-        emitInteractionState();
-      },
-    };
-    return () => {
-      keyboardPort.current = null;
-    };
-  }, [emitInteractionState, interactionLedger, keyboardPort]);
-
   useEffect(() => {
     let cancelled = false;
     const retire = (session: NonNullable<typeof sessionRef.current>) => {

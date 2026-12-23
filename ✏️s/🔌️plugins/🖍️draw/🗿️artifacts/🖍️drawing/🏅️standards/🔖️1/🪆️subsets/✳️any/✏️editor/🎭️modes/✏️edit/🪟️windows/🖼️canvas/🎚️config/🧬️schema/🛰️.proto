@@ -4,4 +4,23 @@ import "🧰️framework/🔨️modules/🖱️ui/🪟️viewport/◻️2d/🧬�
 message DrawingCanvasWindowConfig {
   semio.framework.ui.viewport.Viewport2d viewport = 1;
   bool framed = 2;
+  bool grid_visible = 11;
+  double grid_spacing = 12;
+  bool rulers_visible = 13;
+  string fit_scope = 14;
+  uint64 fit_sequence = 15;
+  bool snap_to_objects = 3;
+  bool snap_to_grid = 4;
+  double corner_radius = 5;
+  double polygon_sides = 6;
+  double star_points = 7;
+  double star_inner_ratio = 8;
+  double arc_sweep = 9;
+  double spiral_turns = 10;
+  bool keep_tool_active = 16;
+  double brush_size = 17;
+  double brush_smoothing = 18;
+  double brush_thinning = 19;
+  double eraser_size = 20;
+  double brush_thinning_restore = 21;
 }

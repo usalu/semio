@@ -1,0 +1,22 @@
+{
+  "predecessor": 1,
+  "successor": 2,
+  "appId": "s.flow@1/flow#editor",
+  "actor": "hub-actor-a",
+  "labels": [
+    { "locale": "en", "text": "Connecting to the hub…" },
+    { "locale": "de", "text": "Verbindung zum Hub wird hergestellt…" },
+    { "locale": "fr", "text": "Connecting to the hub…" }
+  ],
+  "cases": [
+    { "name": "commit publishes the successor and destroys the predecessor", "openedUnder": null, "current": [true, true], "settle": ["commit"], "publishFails": false, "reopened": true, "events": ["create:hub-actor-a", "adopt:2", "publish", "destroy:1"] },
+    { "name": "rollback restores the predecessor and destroys the successor", "openedUnder": null, "current": [true, true], "settle": ["rollback"], "publishFails": false, "reopened": true, "events": ["create:hub-actor-a", "adopt:2", "adopt:1", "destroy:2"] },
+    { "name": "a different hub actor reopens", "openedUnder": "hub-actor-b", "current": [true, true], "settle": ["commit"], "publishFails": false, "reopened": true, "events": ["create:hub-actor-a", "adopt:2", "publish", "destroy:1"] },
+    { "name": "the same hub actor keeps the instance", "openedUnder": "hub-actor-a", "current": [], "settle": [], "publishFails": false, "reopened": false, "events": [] },
+    { "name": "a stale opening creates nothing", "openedUnder": null, "current": [false], "settle": [], "publishFails": false, "reopened": false, "events": [] },
+    { "name": "an opening gone stale during creation destroys the successor", "openedUnder": null, "current": [true, false], "settle": [], "publishFails": false, "reopened": false, "events": ["create:hub-actor-a", "destroy:2"] },
+    { "name": "commit settles once", "openedUnder": null, "current": [true, true], "settle": ["commit", "rollback", "commit"], "publishFails": false, "reopened": true, "events": ["create:hub-actor-a", "adopt:2", "publish", "destroy:1"] },
+    { "name": "rollback settles once", "openedUnder": null, "current": [true, true], "settle": ["rollback", "commit"], "publishFails": false, "reopened": true, "events": ["create:hub-actor-a", "adopt:2", "adopt:1", "destroy:2"] },
+    { "name": "a failed publication still destroys the predecessor", "openedUnder": null, "current": [true, true], "settle": ["commit"], "publishFails": true, "reopened": true, "events": ["create:hub-actor-a", "adopt:2", "publish", "destroy:1"] }
+  ]
+}

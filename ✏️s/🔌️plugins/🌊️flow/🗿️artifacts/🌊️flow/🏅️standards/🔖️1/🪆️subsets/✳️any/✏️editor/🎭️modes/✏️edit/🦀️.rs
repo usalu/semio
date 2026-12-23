@@ -1,6 +1,6 @@
-//! ✏️ Flow play app — the `edit` mode: the default two-window authoring layout (graph + compiled DSL).
+//! ✏️ Flow play app — the `edit` mode: the default three-window authoring layout (graph + shape preview + compiled DSL).
 
-use crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_MAIN;
+use crate::editor::flow::editor_vocabulary::{FLOW_PLAY_WINDOW_MAIN, FLOW_PLAY_WINDOW_PREVIEW};
 use crate::editor::flow::modes::edit::windows::{compiled, main};
 use semio_plugin::{create_default_layout, Axis};
 use semio_ui_locale::LocalizedLabel;
@@ -18,7 +18,7 @@ pub fn definition() -> ModeDefinition {
 /// 🪟️ The app's default window layout — this mode is the app's `default_mode_id`, so its layout IS the
 /// app-level `default_layout`.
 pub fn layout() -> WindowLayout {
-    create_default_layout(&[FLOW_PLAY_WINDOW_MAIN.into(), compiled::FLOW_PLAY_WINDOW_COMPILED.into()], Axis::Horizontal, Some(&[0.68, 0.32]), Some(&["Flow".into(), "DSL".into()]))
+    create_default_layout(&[FLOW_PLAY_WINDOW_MAIN.into(), FLOW_PLAY_WINDOW_PREVIEW.into(), compiled::FLOW_PLAY_WINDOW_COMPILED.into()], Axis::Horizontal, Some(&[0.5, 0.3, 0.2]), Some(&["Flow".into(), "Preview".into(), "DSL".into()]))
 }
 //#endregion 🔖️Definition
 

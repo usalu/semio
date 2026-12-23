@@ -77,3 +77,18 @@ required-features = ["testkit"]
 name = "board_dag_host_edit_rows"
 path = "../../🧪️tests/🛠️edit-rows/🦀️.rs"
 required-features = ["testkit"]
+
+[[test]]
+name = "board_dag_host_frame_speed"
+path = "../../🧪️tests/⏱️frame-speed/🦀️.rs"
+required-features = ["testkit"]
+
+[[test]]
+name = "board_dag_host_scene_pictures"
+path = "../../🧪️tests/🖼️scene-pictures/🦀️.rs"
+required-features = ["testkit"]
+
+[[test]]
+name = "board_dag_host_incremental_sync"
+path = "../../🧪️tests/🧩️incremental-sync/🦀️.rs"
+required-features = ["testkit"]

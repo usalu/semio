@@ -15,3 +15,6 @@ use semio_framework_value_testing_allocator as _;
 
 /// 🧾 Receives one entire verified original edit on the canonical Store frontier.
 pub use semio_os_store_engine_bundle::AtomicStoreReceive;
+
+/// 🧺️ The batch cut that never splits an edit.
+pub use semio_os_store_engine_core::lifted_store::document_backbone_batches;

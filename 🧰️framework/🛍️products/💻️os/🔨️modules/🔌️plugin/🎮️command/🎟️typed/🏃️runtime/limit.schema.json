@@ -8,6 +8,7 @@
     "maximumBytes",
     "ordinaryBytes",
     "count",
+    "refusalCode",
     "invalidMaximumKinds"
   ],
   "properties": {
@@ -25,6 +26,9 @@
     },
     "count": {
       "const": 7
+    },
+    "refusalCode": {
+      "const": "plugin.command-wire-exceeds-maximum"
     },
     "invalidMaximumKinds": {
       "const": [

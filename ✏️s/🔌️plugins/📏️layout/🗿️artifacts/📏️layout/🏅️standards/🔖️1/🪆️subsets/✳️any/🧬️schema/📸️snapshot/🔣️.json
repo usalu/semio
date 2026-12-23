@@ -730,6 +730,72 @@
               "type": "string"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "layerId",
+            "bounds",
+            "locked",
+            "visible",
+            "cardKind",
+            "content",
+            "linkId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "card"
+            },
+            "id": {
+              "type": "string"
+            },
+            "layerId": {
+              "type": "string"
+            },
+            "bounds": {
+              "$ref": "#/$defs/LayoutBounds"
+            },
+            "locked": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "visible": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cardKind": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$"
+            },
+            "content": {
+              "type": "string"
+            },
+            "linkId": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
         }
       ]
     },

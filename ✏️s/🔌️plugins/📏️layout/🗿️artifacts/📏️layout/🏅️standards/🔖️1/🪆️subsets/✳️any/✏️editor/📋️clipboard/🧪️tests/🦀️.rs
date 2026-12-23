@@ -615,3 +615,43 @@ fn borrowed_copy_packet_cancellation_retires_partial_row_and_buffer() {
     }
     assert!(source.terminal_is_empty()); caller.retire(stock);
 }
+
+#[test]
+fn copied_cards_keep_their_content_and_relink_their_file() {
+    use semio_s_artifact_layout_layout_editor_commands::cards;
+    use protocol::{ColdMutation as _, ColdMutationDiff as _};
+    for card in cards::entries() {
+        let mut document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+        let mut source = cards::frame(card, "frame-card".into(), "layer-1".into(), 12.0, 14.0, Some(document.links[0].id.clone()));
+        let Frame::Card { content, .. } = &mut source else { panic!("card frame") };
+        *content = authored(card.descriptor);
+        let expected = source.clone();
+        document.pages[0].frames.push(source);
+        let fragment = copy(&document, "page-1", &["frame-card".into()]).expect("copy card");
+        let operations = paste(&document, "page-1", &fragment, &Default::default(), &operation("layout-a", "local:clock-17")).expect("paste card");
+        let mut result = document.clone();
+        for row in &operations { result = protocol::apply_diff_cold(row.diff(&result).diff(), &result).expect("paste mutation applies"); }
+        let (Some(Frame::Card { card_kind, content, link_id: Some(link_id), .. }), Frame::Card { card_kind: kind, content: authored, .. }) = (result.pages[0].frames.last(), &expected) else { panic!("pasted card") };
+        assert_eq!((card_kind, content), (kind, authored));
+        assert_ne!(link_id, &document.links[0].id);
+        assert!(result.links.iter().any(|link| link.id == *link_id));
+    }
+}
+
+fn authored(descriptor: &semio_s_artifact_layout_layout_editor_commands::cards::CardDescriptor) -> String {
+    use semio_s_artifact_layout_layout_editor_commands::cards::{CardContent, CardFieldKind, CardValue};
+    descriptor.fields.iter().find_map(|field| match field.kind {
+        CardFieldKind::Number { maximum, .. } => Some(CardContent::default().with(field.key, CardValue::Number(maximum)).canonical()),
+        CardFieldKind::Flag => Some(CardContent::default().with(field.key, CardValue::Flag(true)).canonical()),
+        CardFieldKind::Text { .. } => Some(CardContent::default().with(field.key, CardValue::Text("Kept".into())).canonical()),
+        _ => None,
+    }).unwrap_or_else(|| "{}".into())
+}
+
+#[test]
+fn only_a_foreign_svg_text_reads_as_a_dropped_drawing() {
+    let fragment = |schema: &str, text: &str| semio_plugin::kernel::ClipboardFragment { schema: schema.into(), media_type: media_type(), dsl_text: text.into(), pack_bytes: None, source_app: String::new(), label: String::new() };
+    assert!(external_svg(&fragment("text.plain", "<?xml version=\"1.0\"?><svg/>")).is_some());
+    assert!(external_svg(&fragment("text.plain", "a note about <svg")).is_none());
+    assert!(external_svg(&fragment(SCHEMA, "<svg/>")).is_none());
+}

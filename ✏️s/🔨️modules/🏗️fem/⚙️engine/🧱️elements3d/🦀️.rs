@@ -43,6 +43,15 @@ pub use bars_and_frames::*;
 #[path = "🧱️solids/🦀️.rs"]
 mod solids;
 pub use solids::*;
+use solids::{solid_b_column, solid_constitutive_bilinear};
+
+#[path = "🔟️tet10-quadratic/🦀️.rs"]
+mod tet10_quadratic;
+pub use tet10_quadratic::*;
+
+#[cfg(test)]
+#[path = "🧪️tests/🌡️thermal-loads/🦀️.rs"]
+mod thermal_loads_tests;
 
 #[path = "🐚️shell-facet/🦀️.rs"]
 mod shell_facet;

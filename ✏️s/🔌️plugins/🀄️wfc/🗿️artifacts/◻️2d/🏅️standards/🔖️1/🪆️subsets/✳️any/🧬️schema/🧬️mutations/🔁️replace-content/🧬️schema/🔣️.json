@@ -1,0 +1,730 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc2d/1/any/mutation/replace-content/schema.json",
+  "title": "ReplaceContent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "content"
+  ],
+  "properties": {
+    "content": {
+      "title": "Wfc2dContent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seed",
+        "solver",
+        "slots",
+        "edges",
+        "tiles",
+        "rules"
+      ],
+      "properties": {
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Seed",
+              "de": "Startwert"
+            },
+            "description": {
+              "en": "Seed of the random choices the solver makes.",
+              "de": "Startwert der Zufallsentscheidungen des Lösers."
+            },
+            "step": 1,
+            "precision": 0,
+            "group": "solver",
+            "order": 10
+          }
+        },
+        "solver": {
+          "type": "object",
+          "x-semio-ui": {
+            "label": {
+              "en": "Solver",
+              "de": "Löser"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "heuristic",
+            "restart",
+            "maxAttempts"
+          ],
+          "properties": {
+            "heuristic": {
+              "type": "string",
+              "enum": [
+                "weighted-entropy",
+                "mrv",
+                "scanline"
+              ],
+              "x-semio-ui": {
+                "widget": "select",
+                "role": "value",
+                "label": {
+                  "en": "Heuristic",
+                  "de": "Slotwahl"
+                },
+                "description": {
+                  "en": "Which unresolved slot the solver collapses next.",
+                  "de": "Welchen offenen Slot der Löser als Nächstes festlegt."
+                },
+                "group": "solver",
+                "order": 10,
+                "options": {
+                  "weighted-entropy": {
+                    "en": "Weighted entropy",
+                    "de": "Gewichtete Entropie"
+                  },
+                  "mrv": {
+                    "en": "Fewest options first",
+                    "de": "Wenigste Optionen zuerst"
+                  },
+                  "scanline": {
+                    "en": "Scanline",
+                    "de": "Zeilenweise"
+                  }
+                }
+              }
+            },
+            "maxBacktracks": {
+              "type": "integer",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "stepper",
+                "role": "value",
+                "label": {
+                  "en": "Backtrack budget",
+                  "de": "Rücksprung-Budget"
+                },
+                "description": {
+                  "en": "Backtracks one attempt may spend before it fails; empty is unlimited.",
+                  "de": "Rücksprünge, die ein Versuch aufbrauchen darf, bevor er scheitert; leer bedeutet unbegrenzt."
+                },
+                "group": "solver",
+                "order": 20,
+                "step": 1,
+                "precision": 0
+              }
+            },
+            "restart": {
+              "type": "object",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Restart",
+                  "de": "Neustart"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "never",
+                    "fixed",
+                    "geometric",
+                    "luby"
+                  ],
+                  "x-semio-ui": {
+                    "widget": "select",
+                    "role": "value",
+                    "label": {
+                      "en": "Restart schedule",
+                      "de": "Neustart-Plan"
+                    },
+                    "description": {
+                      "en": "When a failed attempt is retried: never, with a fixed, geometric or Luby budget.",
+                      "de": "Wann ein gescheiterter Versuch wiederholt wird: nie, mit festem, geometrischem oder Luby-Budget."
+                    },
+                    "group": "solver",
+                    "order": 30,
+                    "options": {
+                      "never": {
+                        "en": "Never",
+                        "de": "Nie"
+                      },
+                      "fixed": {
+                        "en": "Fixed",
+                        "de": "Fest"
+                      },
+                      "geometric": {
+                        "en": "Geometric",
+                        "de": "Geometrisch"
+                      },
+                      "luby": {
+                        "en": "Luby",
+                        "de": "Luby"
+                      }
+                    }
+                  }
+                },
+                "base": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "x-semio-ui": {
+                    "widget": "stepper",
+                    "role": "value",
+                    "label": {
+                      "en": "Restart base",
+                      "de": "Neustart-Basis"
+                    },
+                    "description": {
+                      "en": "Backtrack budget unit of the fixed, geometric and Luby schedules.",
+                      "de": "Rücksprung-Budget der festen, geometrischen und Luby-Pläne."
+                    },
+                    "group": "solver",
+                    "order": 31,
+                    "step": 1,
+                    "precision": 0
+                  }
+                },
+                "factor": {
+                  "type": "number",
+                  "exclusiveMinimum": 1,
+                  "x-semio-ui": {
+                    "widget": "stepper",
+                    "role": "value",
+                    "label": {
+                      "en": "Restart factor",
+                      "de": "Neustart-Faktor"
+                    },
+                    "description": {
+                      "en": "Growth of the geometric schedule; above 1.",
+                      "de": "Wachstum des geometrischen Plans; größer als 1."
+                    },
+                    "group": "solver",
+                    "order": 32,
+                    "step": 0.1,
+                    "precision": 2
+                  }
+                }
+              },
+              "oneOf": [
+                {
+                  "properties": {
+                    "kind": {
+                      "const": "never"
+                    }
+                  },
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "base"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "factor"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "fixed",
+                        "luby"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "base"
+                  ],
+                  "not": {
+                    "required": [
+                      "factor"
+                    ]
+                  }
+                },
+                {
+                  "properties": {
+                    "kind": {
+                      "const": "geometric"
+                    }
+                  },
+                  "required": [
+                    "base",
+                    "factor"
+                  ]
+                }
+              ]
+            },
+            "maxAttempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295,
+              "x-semio-ui": {
+                "widget": "stepper",
+                "role": "value",
+                "label": {
+                  "en": "Attempts",
+                  "de": "Versuche"
+                },
+                "description": {
+                  "en": "How many attempts the solver makes before it gives up; at least 1.",
+                  "de": "Wie viele Versuche der Löser macht, bevor er aufgibt; mindestens 1."
+                },
+                "group": "solver",
+                "order": 40,
+                "step": 1,
+                "precision": 0
+              }
+            }
+          }
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "title": "Wfc2dSlot",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "x",
+              "y",
+              "width",
+              "height"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "ID",
+                    "de": "ID"
+                  },
+                  "description": {
+                    "en": "Unique id of the record.",
+                    "de": "Eindeutige ID des Eintrags."
+                  },
+                  "group": "identity",
+                  "order": 10
+                }
+              },
+              "x": {
+                "type": "number",
+                "x-semio-ui": {
+                  "widget": "stepper",
+                  "role": "value",
+                  "label": {
+                    "en": "X",
+                    "de": "X"
+                  },
+                  "step": 1,
+                  "precision": 2,
+                  "group": "position",
+                  "order": 20
+                }
+              },
+              "y": {
+                "type": "number",
+                "x-semio-ui": {
+                  "widget": "stepper",
+                  "role": "value",
+                  "label": {
+                    "en": "Y",
+                    "de": "Y"
+                  },
+                  "step": 1,
+                  "precision": 2,
+                  "group": "position",
+                  "order": 30
+                }
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "x-semio-ui": {
+                  "widget": "stepper",
+                  "role": "value",
+                  "label": {
+                    "en": "Width",
+                    "de": "Breite"
+                  },
+                  "step": 1,
+                  "precision": 2,
+                  "group": "geometry",
+                  "order": 40
+                }
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "x-semio-ui": {
+                  "widget": "stepper",
+                  "role": "value",
+                  "label": {
+                    "en": "Height",
+                    "de": "Höhe"
+                  },
+                  "step": 1,
+                  "precision": 2,
+                  "group": "geometry",
+                  "order": 50
+                }
+              },
+              "allowedTileIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "x-semio-ui": {
+                  "widget": "reference",
+                  "role": "value",
+                  "label": {
+                    "en": "Allowed tiles",
+                    "de": "Erlaubte Kacheln"
+                  },
+                  "ref": {
+                    "kind": "tile"
+                  },
+                  "group": "value",
+                  "order": 70
+                }
+              },
+              "pinnedTileId": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "reference",
+                  "role": "target",
+                  "label": {
+                    "en": "Pinned tile",
+                    "de": "Angeheftete Kachel"
+                  },
+                  "ref": {
+                    "kind": "tile"
+                  },
+                  "group": "target",
+                  "order": 60
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Slots",
+              "de": "Slots"
+            },
+            "group": "record",
+            "order": 30
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "title": "Wfc2dSlotEdge",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "fromSlotId",
+              "toSlotId",
+              "relation"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "ID",
+                    "de": "ID"
+                  },
+                  "description": {
+                    "en": "Unique id of the record.",
+                    "de": "Eindeutige ID des Eintrags."
+                  },
+                  "group": "identity",
+                  "order": 10
+                }
+              },
+              "fromSlotId": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "reference",
+                  "role": "target",
+                  "label": {
+                    "en": "From slot",
+                    "de": "Von Slot"
+                  },
+                  "ref": {
+                    "kind": "slot",
+                    "domain": "slot",
+                    "granularity": "node"
+                  },
+                  "group": "target",
+                  "order": 20
+                }
+              },
+              "toSlotId": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "reference",
+                  "role": "target",
+                  "label": {
+                    "en": "To slot",
+                    "de": "Zu Slot"
+                  },
+                  "ref": {
+                    "kind": "slot",
+                    "domain": "slot",
+                    "granularity": "node"
+                  },
+                  "group": "target",
+                  "order": 30
+                }
+              },
+              "relation": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "Relation",
+                    "de": "Relation"
+                  },
+                  "description": {
+                    "en": "Adjacency class, e.g. adjacent, above or beside.",
+                    "de": "Nachbarschaftsklasse, z. B. adjacent, above oder beside."
+                  },
+                  "group": "rule",
+                  "order": 40
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Edges",
+              "de": "Kanten"
+            },
+            "group": "record",
+            "order": 40
+          }
+        },
+        "tiles": {
+          "type": "array",
+          "items": {
+            "title": "Wfc2dTile",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "weight"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "ID",
+                    "de": "ID"
+                  },
+                  "description": {
+                    "en": "Unique id of the record.",
+                    "de": "Eindeutige ID des Eintrags."
+                  },
+                  "group": "identity",
+                  "order": 10
+                }
+              },
+              "label": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "Label",
+                    "de": "Bezeichnung"
+                  },
+                  "group": "value",
+                  "order": 20
+                }
+              },
+              "weight": {
+                "type": "number",
+                "minimum": 0,
+                "x-semio-ui": {
+                  "widget": "stepper",
+                  "role": "value",
+                  "label": {
+                    "en": "Weight",
+                    "de": "Gewicht"
+                  },
+                  "description": {
+                    "en": "Relative frequency of the tile in a solution.",
+                    "de": "Relative Häufigkeit der Kachel in einer Lösung."
+                  },
+                  "step": 0.1,
+                  "precision": 2,
+                  "group": "solver",
+                  "order": 30
+                }
+              },
+              "media": {
+                "title": "Wfc2dTileMedia",
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Externally tagged: exactly one of Empty (the bare string), Bitmap, Vector or Image.",
+                "x-semio-ui": {
+                  "role": "value",
+                  "label": {
+                    "en": "Tile media",
+                    "de": "Kachelmedien"
+                  },
+                  "group": "record",
+                  "order": 40
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Tiles",
+              "de": "Kacheln"
+            },
+            "group": "record",
+            "order": 50
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "title": "Wfc2dRule",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "tileAId",
+              "tileBId",
+              "allowed"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "ID",
+                    "de": "ID"
+                  },
+                  "description": {
+                    "en": "Unique id of the record.",
+                    "de": "Eindeutige ID des Eintrags."
+                  },
+                  "group": "identity",
+                  "order": 10
+                }
+              },
+              "tileAId": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "reference",
+                  "role": "target",
+                  "label": {
+                    "en": "Tile A",
+                    "de": "Kachel A"
+                  },
+                  "ref": {
+                    "kind": "tile"
+                  },
+                  "group": "target",
+                  "order": 20
+                }
+              },
+              "tileBId": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "reference",
+                  "role": "target",
+                  "label": {
+                    "en": "Tile B",
+                    "de": "Kachel B"
+                  },
+                  "ref": {
+                    "kind": "tile"
+                  },
+                  "group": "target",
+                  "order": 30
+                }
+              },
+              "relation": {
+                "type": "string",
+                "x-semio-ui": {
+                  "widget": "text",
+                  "role": "value",
+                  "label": {
+                    "en": "Relation",
+                    "de": "Relation"
+                  },
+                  "description": {
+                    "en": "Adjacency class, e.g. adjacent, above or beside.",
+                    "de": "Nachbarschaftsklasse, z. B. adjacent, above oder beside."
+                  },
+                  "group": "rule",
+                  "order": 40
+                }
+              },
+              "allowed": {
+                "type": "boolean",
+                "x-semio-ui": {
+                  "widget": "toggle",
+                  "role": "value",
+                  "label": {
+                    "en": "Allowed",
+                    "de": "Erlaubt"
+                  },
+                  "description": {
+                    "en": "Whether the pair may be neighbours; off forbids it.",
+                    "de": "Ob das Paar benachbart sein darf; aus verbietet es."
+                  },
+                  "group": "rule",
+                  "order": 50
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Rules",
+              "de": "Regeln"
+            },
+            "group": "record",
+            "order": 60
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Content",
+          "de": "Inhalt"
+        },
+        "group": "record",
+        "order": 10
+      }
+    }
+  }
+}

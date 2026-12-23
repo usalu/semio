@@ -1,0 +1,7 @@
+{
+  "mutation": "setGroup",
+  "id": "g-first",
+  "remove": [
+    "w-first"
+  ]
+}

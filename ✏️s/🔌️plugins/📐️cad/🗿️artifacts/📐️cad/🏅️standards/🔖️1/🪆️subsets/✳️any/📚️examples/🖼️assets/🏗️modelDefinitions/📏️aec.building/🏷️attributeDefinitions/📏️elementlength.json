@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.line.elementlength",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Element length",
+      "de": "Elementlänge"
+    },
+    "reuse": {
+      "en": "Element length",
+      "de": "Elementlänge"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Length of one element.",
+      "de": "Länge eines Elements."
+    },
+    "reuse": {
+      "en": "Length of one element.",
+      "de": "Länge eines Elements."
+    }
+  },
+  "field": "elementLength",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m",
+    "minimum": 0,
+    "maximum": 100000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

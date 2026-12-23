@@ -27,15 +27,29 @@ message DrawingLayerNode {
 
 enum StrokeCap { STROKE_CAP_BUTT = 0; STROKE_CAP_ROUND = 1; STROKE_CAP_SQUARE = 2; }
 enum StrokeJoin { STROKE_JOIN_MITER = 0; STROKE_JOIN_ROUND = 1; STROKE_JOIN_BEVEL = 2; }
+enum StrokeAlignment { STROKE_ALIGNMENT_INSIDE = 0; STROKE_ALIGNMENT_OUTSIDE = 1; }
+enum StrokeArrowhead { STROKE_ARROWHEAD_ARROW = 0; STROKE_ARROWHEAD_TRIANGLE = 1; STROKE_ARROWHEAD_CIRCLE = 2; STROKE_ARROWHEAD_SQUARE = 3; STROKE_ARROWHEAD_BAR = 4; }
 message StrokeStyle {
   repeated double color = 1;
   double width = 2;
   StrokeCap cap = 3;
   StrokeJoin join = 4;
   repeated double dash = 5;
+  optional double miter_limit = 6;
+  optional double dash_offset = 7;
+  optional StrokeAlignment align = 8;
+  optional StrokeArrowhead start_arrow = 9;
+  optional StrokeArrowhead end_arrow = 10;
+  optional FillStyle paint = 11;
 }
 enum FillRule { FILL_RULE_EVENODD = 0; FILL_RULE_NONZERO = 1; }
-message DrawingAttributes { optional StrokeStyle stroke = 1; FillRule fill_rule = 2; }
+enum DrawingMaskMode { DRAWING_MASK_CLIP = 0; DRAWING_MASK_ALPHA = 1; DRAWING_MASK_LUMINANCE = 2; }
+message DrawingMask { DrawingMaskMode mode = 1; optional string source = 2; }
+// blur is the Gaussian standard deviation (as SVG feGaussianBlur stdDeviation); blur, dx and dy are in the layer's local units.
+message DrawingDropShadow { double dx = 1; double dy = 2; double blur = 3; repeated double color = 4; }
+// blur is the Gaussian standard deviation (as SVG feGaussianBlur stdDeviation) in the layer's local units.
+message DrawingCompositing { optional DrawingMask mask = 1; optional double blur = 2; optional DrawingDropShadow shadow = 3; }
+message DrawingAttributes { optional StrokeStyle stroke = 1; FillRule fill_rule = 2; optional FillStyle fill = 3; optional DrawingCompositing compositing = 4; }
 
 message DrawingImageSample { uint32 red = 1; uint32 green = 2; uint32 blue = 3; uint32 alpha = 4; }
 message DrawingImageAsset {
@@ -72,7 +86,14 @@ message DrawingGradientStop { double offset=1;repeated double color=2; }
 message DrawingSolidFill { repeated double color=1; }
 message DrawingLinearGradientFill { double x1=1;double y1=2;double x2=3;double y2=4;repeated DrawingGradientStop stops=5; }
 message DrawingRadialGradientFill { double cx=1;double cy=2;double r=3;repeated DrawingGradientStop stops=4; }
-message FillStyle { oneof value { DrawingSolidFill solid=1;DrawingLinearGradientFill linear_gradient=2;DrawingRadialGradientFill radial_gradient=3; } }
+message DrawingConicGradientFill { double cx=1;double cy=2;double angle=3;repeated DrawingGradientStop stops=4; }
+message DrawingPatternFill { string asset=1;double width=2;double height=3;repeated double transform=4; }
+message FillStyle { oneof value { DrawingSolidFill solid=1;DrawingLinearGradientFill linear_gradient=2;DrawingRadialGradientFill radial_gradient=3;DrawingConicGradientFill conic_gradient=4;DrawingPatternFill pattern=5; } }
 
-enum DrawingFontFamily { DRAWING_FONT_ANTA = 0; DRAWING_FONT_KELLY_SLAB = 1; DRAWING_FONT_SHARE_TECH_MONO = 2; DRAWING_FONT_NOTO_EMOJI = 3; }
-message DrawingText { DrawingFontFamily font_family = 1; double x = 2; double y = 3; string content = 4; double size = 5; }
+enum DrawingFontFamily { DRAWING_FONT_ANTA = 0; DRAWING_FONT_KELLY_SLAB = 1; DRAWING_FONT_SHARE_TECH_MONO = 2; DRAWING_FONT_NOTO_EMOJI = 3; DRAWING_FONT_LIBERTINUS_SERIF = 4; }
+enum TextAlignment { TEXT_ALIGN_START = 0; TEXT_ALIGN_CENTER = 1; TEXT_ALIGN_END = 2; }
+message DrawingTextTypography { optional TextAlignment align = 1; optional double box_width = 2; optional double line_height = 3; optional double letter_spacing = 4; optional bool italic = 5; }
+enum DrawingTextPathSide { DRAWING_TEXT_PATH_LEFT = 0; DRAWING_TEXT_PATH_RIGHT = 1; }
+message DrawingTextPath { string layer_id = 1; double start_offset = 2; DrawingTextPathSide side = 3; }
+message DrawingImageCrop { double x = 1; double y = 2; double width = 3; double height = 4; }
+message DrawingText { DrawingFontFamily font_family = 1; double x = 2; double y = 3; string content = 4; double size = 5; optional DrawingTextTypography typography = 6; optional DrawingTextPath path = 7; }

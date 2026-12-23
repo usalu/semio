@@ -6,10 +6,8 @@ import type { FillStyle, StrokeStyle } from "@semio-tech/framework/2d";
 import { binary64, binary64Value } from "@semio-tech/framework/value/ieee754";
 import { parseBlendMode, parseDrawingArtifact, parseDrawingImageAsset, parseDrawingLayerNode, parsePathGeometrySegment, type DrawingArtifact, type DrawingImageAsset, type DrawingLayerNode, type PathGeometrySegment } from "../../🧬️schema/🟦️.ts";
 import type { RasterSceneAsset, RasterSceneGroup } from "../../🧬️schema/🎬️scene/📷️raster/🟦️.ts";
-import type { FramingNode } from "../../🧬️schema/🧮️geometry/📷️framing/🟦️.ts";
 import type { PaintedPathQuery } from "../../🧬️schema/🧮️geometry/🎯️picking/🎨️paint/🟦️.ts";
-import { parseStrokeCap, parseStrokeJoin } from "../../🧬️schema/🖊️stroke/🟦️.ts";
-import type { Matrix } from "../../🧬️schema/🧮️geometry/🟦️.ts";
+import { parseStrokeCap, parseStrokeJoin, parseStrokeAlignment, parseStrokeArrowhead } from "../../🧬️schema/🖊️stroke/🟦️.ts";
 import type { DrawingSvgNode } from "../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧬️schema/🟦️.ts";
 
 /** 🔢️ Capture every JSON number below `value` as its Binary64 word; strings, booleans and null stay as authored. */
@@ -88,25 +86,6 @@ const fixtureNumber = (value: unknown, at: string): number => {
   return value;
 };
 
-/** 📐 A six-element affine matrix of a neutral fixture, admitted element by element. */
-export function matrixFixture(value: unknown, at = "$.transform"): Matrix {
-  if (!Array.isArray(value) || value.length !== 6) throw new TypeError(`${at} must hold six numbers`);
-  return [fixtureNumber(value[0], `${at}[0]`), fixtureNumber(value[1], `${at}[1]`), fixtureNumber(value[2], `${at}[2]`), fixtureNumber(value[3], `${at}[3]`), fixtureNumber(value[4], `${at}[4]`), fixtureNumber(value[5], `${at}[5]`)];
-}
-
-/** 📷️ Scene nodes of a neutral framing fixture, admitted field by field (geometry stays numeric). */
-export function framingNodesFixture(value: unknown): FramingNode[] {
-  if (!Array.isArray(value)) throw new TypeError("fixture nodes must be an array");
-  return value.map((item, index) => {
-    const at = `$.nodes[${index}]`, row = fixtureRecord(item, at);
-    const stroke = row.stroke === undefined ? undefined : { width: fixtureNumber(fixtureRecord(row.stroke, `${at}.stroke`).width, `${at}.stroke.width`) };
-    const image = row.image === undefined ? undefined : (({ width, height }) => ({ width: fixtureNumber(width, `${at}.image.width`), height: fixtureNumber(height, `${at}.image.height`) }))(fixtureRecord(row.image, `${at}.image`));
-    const text = row.text === undefined ? undefined : (({ content, size }) => ({ content: String(content), size: fixtureNumber(size, `${at}.text.size`) }))(fixtureRecord(row.text, `${at}.text`));
-    if (typeof row.visible !== "boolean") throw new TypeError(`${at}.visible must be a boolean`);
-    return { transform: matrixFixture(row.transform, `${at}.transform`), segments: pathSegmentsFixture(row.segments), visible: row.visible, opacity: fixtureNumber(row.opacity, `${at}.opacity`), ...(stroke && { stroke }), ...(image && { image }), ...(text && { text }) };
-  });
-}
-
 const fixturePoint = (value: unknown, at: string): readonly [number, number] => {
   if (!Array.isArray(value) || value.length !== 2) throw new TypeError(`${at} must hold two numbers`);
   return [fixtureNumber(value[0], `${at}[0]`), fixtureNumber(value[1], `${at}[1]`)];
@@ -149,7 +128,7 @@ export function fillStyleFixture(value: unknown, at = "$.fill"): FillStyle {
 export function strokeStyleFixture(value: unknown, at = "$.stroke"): StrokeStyle {
   const row = fixtureRecord(value, at);
   const dash = row.dash === undefined ? undefined : Array.isArray(row.dash) ? row.dash.map((item, index) => fixtureNumber(item, `${at}.dash[${index}]`)) : (() => { throw new TypeError(`${at}.dash must be an array`); })();
-  return { color: fixtureColor(row.color, `${at}.color`), width: fixtureNumber(row.width, `${at}.width`), cap: parseStrokeCap(row.cap), join: parseStrokeJoin(row.join), ...(dash && { dash }) };
+  return { color: fixtureColor(row.color, `${at}.color`), width: fixtureNumber(row.width, `${at}.width`), cap: parseStrokeCap(row.cap), join: parseStrokeJoin(row.join), ...(dash && { dash }), ...(row.miterLimit !== undefined && { miterLimit: fixtureNumber(row.miterLimit, `${at}.miterLimit`) }), ...(row.dashOffset !== undefined && { dashOffset: fixtureNumber(row.dashOffset, `${at}.dashOffset`) }), ...(row.align !== undefined && { align: parseStrokeAlignment(row.align) }), ...(row.startArrow !== undefined && { startArrow: parseStrokeArrowhead(row.startArrow) }), ...(row.endArrow !== undefined && { endArrow: parseStrokeArrowhead(row.endArrow) }) };
 }
 
 /** 🧩️ Scene nodes of a neutral SVG/compositing fixture, admitted field by field (the scene is numeric geometry). */

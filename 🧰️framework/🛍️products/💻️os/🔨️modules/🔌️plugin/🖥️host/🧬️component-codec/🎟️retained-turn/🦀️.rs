@@ -102,7 +102,11 @@ pub fn event_to_wire(event:&wit_reactor::Event)->serde_json::Value{
     "owner":event.owner,"seq":event.seq,"kind":event.kind,"extent":event.extent,"control":control,
    }})
   }
-  W::NaturalSourcePrepare(event)=>serde_json::json!({"tag":"natural-source-prepare","val":{"instanceId":event.instance_id,"seq":event.seq,"declaration":wire_natural_declaration(&event.declaration),"extent":event.extent}}),
+  W::NaturalSourcePrepare(event)=>{
+   let mut prepare=serde_json::json!({"instanceId":event.instance_id,"seq":event.seq,"declaration":wire_natural_declaration(&event.declaration),"extent":event.extent});
+   if let Some(action)=&event.action{prepare["action"]=serde_json::json!({"id":action.id,"args":action.args});}
+   serde_json::json!({"tag":"natural-source-prepare","val":prepare})
+  },
   W::NaturalSourceControl(event)=>{
    use crate::wit_events::NaturalSourceControl;
    let control=match event.control { NaturalSourceControl::Begin=>"begin", NaturalSourceControl::Complete=>"complete", NaturalSourceControl::Cancel=>"cancel" };

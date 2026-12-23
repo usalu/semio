@@ -105,13 +105,13 @@ export class ArchiveTransfer {
     if (!response) throw new Error(`${label}: missing DocumentArchive frame for seq ${seq}`);
     this.cache.remember(Uint8Array.from(response.DocumentArchive.archive.parent_pack), Uint8Array.from(response.DocumentArchive.archive.parent_spr));
     return {
-      parent_pack: [...response.DocumentArchive.archive.parent_pack],
-      parent_spr: [...response.DocumentArchive.archive.parent_spr],
+      parent_pack: Uint8Array.from(response.DocumentArchive.archive.parent_pack),
+      parent_spr: Uint8Array.from(response.DocumentArchive.archive.parent_spr),
       members: response.DocumentArchive.archive.members.map((entry) => ({
         ordinal: entry.ordinal,
         reference: { ...entry.reference },
         owner: { parent: { ...entry.owner.parent }, slot: entry.owner.slot, child_id: entry.owner.child_id },
-        envelope_pack: [...entry.envelope_pack],
+        envelope_pack: Uint8Array.from(entry.envelope_pack),
       })),
     };
   }

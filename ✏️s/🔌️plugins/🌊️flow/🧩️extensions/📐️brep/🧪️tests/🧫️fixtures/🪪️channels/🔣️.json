@@ -5,7 +5,7 @@
       "direction": "inputs",
       "expected": {
         "dirX": {
-          "code": "DIRX",
+          "code": "DX",
           "abbreviation": "dirX",
           "valueTypes": [
             "point",
@@ -13,7 +13,7 @@
           ]
         },
         "dirY": {
-          "code": "DIRY",
+          "code": "DY",
           "abbreviation": "dirY",
           "valueTypes": [
             "point",
@@ -21,15 +21,15 @@
           ]
         },
         "countX": {
-          "code": "COUNTX",
-          "abbreviation": "countX",
+          "code": "NX",
+          "abbreviation": "NX",
           "valueTypes": [
             "number"
           ]
         },
         "countY": {
-          "code": "COUNTY",
-          "abbreviation": "countY",
+          "code": "NY",
+          "abbreviation": "NY",
           "valueTypes": [
             "number"
           ]
@@ -41,15 +41,15 @@
       "direction": "outputs",
       "expected": {
         "minimum": {
-          "code": "MINIMUM",
-          "abbreviation": "minimum",
+          "code": "Mn",
+          "abbreviation": "Mn",
           "valueTypes": [
             "point"
           ]
         },
         "maximum": {
-          "code": "MAXIMUM",
-          "abbreviation": "maximum",
+          "code": "Mx",
+          "abbreviation": "Mx",
           "valueTypes": [
             "point"
           ]
@@ -183,8 +183,8 @@
       "direction": "outputs",
       "expected": {
         "label": {
-          "code": "L",
-          "abbreviation": "Lbl",
+          "code": "Lb",
+          "abbreviation": "Lb",
           "valueTypes": [
             "text"
           ]
@@ -196,8 +196,8 @@
       "direction": "outputs",
       "expected": {
         "shell": {
-          "code": "S",
-          "abbreviation": "Shl",
+          "code": "Sh",
+          "abbreviation": "Sh",
           "valueTypes": [
             "list"
           ],

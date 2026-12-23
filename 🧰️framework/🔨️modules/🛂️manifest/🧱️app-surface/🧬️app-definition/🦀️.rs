@@ -158,5 +158,12 @@ pub struct AppDefinition {
     #[value(default, skip_serializing_if = "AppScopes::is_empty")]
     pub scopes: AppScopes,
 }
+
+impl AppDefinition {
+    /// 🛬️ The first command that takes this dropped file, app-wide commands before the ones of a mode; `None` leaves the file to Open File.
+    pub fn file_drop_port(&self, name: &str, mime: &str) -> Option<FileDropPort> {
+        self.commands.iter().chain(self.modes.iter().flat_map(|mode| &mode.commands)).filter_map(|command| FileDropPort::declared(&command.id, &command.args)).find(|port| port.takes(name, mime))
+    }
+}
 //#endregion 🔖️Manifest
 // #endregion 🛂️Manifest

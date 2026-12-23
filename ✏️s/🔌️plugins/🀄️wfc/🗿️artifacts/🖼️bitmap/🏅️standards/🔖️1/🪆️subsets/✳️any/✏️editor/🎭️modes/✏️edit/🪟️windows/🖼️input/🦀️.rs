@@ -9,6 +9,10 @@
 //! byte-for-byte with no encoder at all.
 
 use crate::editor::bitmap::modes::edit::windows::input::config::BitmapInputWindowConfig;
+use crate::editor::bitmap::modes::edit::windows::output::board::{append_layers, board_layers, Board};
+use crate::editor::bitmap::transient::BitmapTransient;
+use crate::editor::bitmap::{interaction, propagation};
+use crate::protocol::DomainSelection;
 use crate::BitmapSnapshot;
 use semio_plugin::scene_surface;
 use semio_plugin::ActionArgDef;
@@ -44,9 +48,9 @@ pub fn owns_surface(surface_id: &str) -> bool {
 pub fn canvas_actions() -> Vec<ActionDefinition> {
     let canvas = |id: &str, label: LocalizedLabel| ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(id, label, ActionKind::View) };
     vec![
-        canvas("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand-Zeiger gedrückt")),
-        canvas("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand-Zeiger bewegt")),
-        canvas("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand-Zeiger gelöst")),
+        canvas("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand gedrückt")),
+        canvas("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand bewegt")),
+        canvas("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand losgelassen")),
         canvas("canvasDoubleClick", LocalizedLabel::native("Canvas Double Click", "Leinwand-Doppelklick")),
         canvas("setCamera", LocalizedLabel::native("Sync Camera", "Kamera abgleichen")),
     ]
@@ -163,12 +167,12 @@ pub fn commands() -> Vec<CommandDefinition> {
             ..CommandDefinition::bounded_catalog("change-model", LocalizedLabel::native("Change Model", "Modell ändern"), "document", ActionKind::Mutation)
         },
         CommandDefinition {
-            args: vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).required().default_value(&1.0)],
-            ..CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Seed ändern"), "document", ActionKind::Mutation)
+            args: vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Startwert")).required().default_value(&1.0)],
+            ..CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Startwert ändern"), "document", ActionKind::Mutation)
         },
         CommandDefinition {
             args: vec![
-                ActionArgDef::select("heuristic", LocalizedLabel::native("Heuristic", "Heuristik"), vec![
+                ActionArgDef::select("heuristic", LocalizedLabel::native("Heuristic", "Zellwahl"), vec![
                     ActionArgOption::new("weighted-entropy", LocalizedLabel::native("Weighted entropy", "Gewichtete Entropie")),
                     ActionArgOption::new("mrv", LocalizedLabel::native("Fewest options first", "Wenigste Optionen zuerst")),
                     ActionArgOption::new("scanline", LocalizedLabel::native("Scanline", "Zeilenweise")),
@@ -178,13 +182,13 @@ pub fn commands() -> Vec<CommandDefinition> {
                     ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
                     ActionArgOption::new("fixed", LocalizedLabel::native("Fixed", "Fest")),
                     ActionArgOption::new("geometric", LocalizedLabel::native("Geometric", "Geometrisch")),
-                    ActionArgOption::new("luby", LocalizedLabel::native("Luby", "Luby")),
+                    ActionArgOption::new("luby", LocalizedLabel::native("Luby", "Luby-Folge")),
                 ]).required().default_value(&"never".to_string()),
                 ActionArgDef::number("restartBase", LocalizedLabel::native("Restart base", "Neustart-Basis")),
                 ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart factor", "Neustart-Faktor")),
                 ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts", "Versuche")).required().default_value(&1.0),
             ],
-            ..CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Solver ändern"), "document", ActionKind::Mutation)
+            ..CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Löser ändern"), "document", ActionKind::Mutation)
         }
     ];
     for command in &mut commands {
@@ -195,13 +199,47 @@ pub fn commands() -> Vec<CommandDefinition> {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
+/// 🔎️ Linked views reach back into the sample for at most this many selected output pixels.
+const LINKED_MAXIMUM_PIXELS: usize = 256;
+
+/// 🔗️ The marks over the sample: selected sample pixels and palette colours, and where the remaining patterns of the selected output pixels come from.
+pub fn linked_board(document: &BitmapSnapshot, transient: &BitmapTransient, revision: Option<[u8; 32]>, selection: Option<&DomainSelection>) -> Board {
+    let (width, height) = (document.input.width, document.input.height);
+    let mut board = Board { width, height, ..Default::default() };
+    let samples = interaction::selected_samples(selection);
+    let colors = interaction::selected_colors(selection);
+    let indices = document.input.indices().unwrap_or_default();
+    board.selected = samples.iter().filter(|(x, y)| *x < width && *y < height).map(|(x, y)| y * width + x).collect();
+    board.selected.extend(indices.iter().enumerate().filter(|(_, color)| colors.contains(&u32::from(**color))).map(|(index, _)| index as u32));
+    let pixels = interaction::selected_pixels(document, selection);
+    if !pixels.is_empty() && pixels.len() <= LINKED_MAXIMUM_PIXELS {
+        let assigned = propagation::shown_assignment(document, transient, revision);
+        if let Some(found) = propagation::candidates(document, assigned.as_deref(), revision) {
+            board.linked = propagation::linked_samples(document, &found, &pixels).into_iter().map(|(x, y)| y * width + x).collect();
+        }
+    }
+    board
+}
+
+/// 🖱️ Without this record a canvas host keeps the secondary button for itself and the colour pick never arrives.
+const POINTER_META: &str = r#"{"role":"meta","secondaryPresses":true}"#;
+
+/// 🗂️ The layer list of the sample: the pointer record first, then the painted pixels and the linked marks over them.
+pub fn input_layers(document: &BitmapSnapshot, board: &Board, zoom: f64) -> String {
+    let indices = document.input.indices().unwrap_or_default();
+    let painted = crate::bitmap_layers_json("in", document.input.width, document.input.height, &document.input.palette, &indices, &[]);
+    let layers = append_layers(painted, board_layers(board, zoom));
+    let rest = layers.strip_prefix('[').unwrap_or("]");
+    let separator = if rest.starts_with(']') { "" } else { "," };
+    format!("[{POINTER_META}{separator}{rest}")
+}
+
 /// 🎬️ Encodes the authored sample behind the semantic surface contract. A document whose pixel
 /// buffer does not decode renders as an EMPTY layer list rather than a plausible-looking wrong
 /// image — the honest answer while the only way to reach that state is a hand-edited file.
-pub fn render(document: &BitmapSnapshot, config: &BitmapInputWindowConfig, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
-    let indices = document.input.indices().unwrap_or_default();
-    let layers = crate::bitmap_layers_json("in", document.input.width, document.input.height, &document.input.palette, &indices, &[]);
-    let scene = Canvas2dScene::base(0.0, 0.0, config.zoom, layers);
+pub fn render(document: &BitmapSnapshot, config: &BitmapInputWindowConfig, locale: semio_ui_locale::Locale, transient: &BitmapTransient, revision: Option<[u8; 32]>, selection: Option<&DomainSelection>) -> UiAssemblyResult<BuiltNode> {
+    let layers = input_layers(document, &linked_board(document, transient, revision, selection), config.zoom);
+    let scene = Canvas2dScene::base(f64::from(document.input.width) * 0.5, f64::from(document.input.height) * 0.5, config.zoom, layers);
     scene_surface(SURFACE_ID, ContractSurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Input", "Eingabe"), None)
 }
 //#endregion 🔖️Render

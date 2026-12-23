@@ -35,10 +35,10 @@ fn schema_layout(node: &WindowLayoutNode) -> LayoutNode {
         WindowLayoutNode::Window { window_kind_id, instance_id, .. } => LayoutNode::Leaf { window_id: instance_id.clone().unwrap_or_else(|| window_kind_id.clone()) },
         WindowLayoutNode::Stack { active_window_id, children, .. } => LayoutNode::Stack { active_window_id: active_window_id.clone(), children: children.iter().map(schema_layout).collect() },
         WindowLayoutNode::Split { axis, children, .. } => {
-            let sizes: Vec<f32> = children
+            let sizes: Vec<f64> = children
                 .iter()
                 .filter_map(|child| match child {
-                    WindowLayoutNode::Stack { size, .. } | WindowLayoutNode::Split { size, .. } => size.map(|size| size as f32),
+                    WindowLayoutNode::Stack { size, .. } | WindowLayoutNode::Split { size, .. } => *size,
                     WindowLayoutNode::Window { .. } => None,
                 })
                 .collect();
@@ -75,7 +75,7 @@ fn window_layout(node: &LayoutNode, kind_of: &dyn Fn(&str) -> Option<String>) ->
                         window @ WindowLayoutNode::Window { .. } => WindowLayoutNode::Stack { size: None, active_window_id: None, children: vec![window] },
                         other => other,
                     };
-                    let share = (sizes.len() == children.len()).then(|| f64::from(sizes[index]));
+                    let share = (sizes.len() == children.len()).then(|| sizes[index]);
                     Some(match panel {
                         WindowLayoutNode::Stack { active_window_id, children, .. } => WindowLayoutNode::Stack { size: share, active_window_id, children },
                         WindowLayoutNode::Split { axis, children, .. } => WindowLayoutNode::Split { axis, size: share, children },
@@ -124,7 +124,18 @@ impl FramePumpsCtx<'_> {
         let inbound = self.chrome.chrome_build.agent.take_inbound_shell_commands();
         let mut results = Vec::with_capacity(inbound.len());
         for entry in inbound {
-            let outcome = self.execute_agent_shell_command(*entry.command).await;
+            let owner = self.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id));
+            let cause = owner.map(|_| self.chrome.chrome_build.agent.replacement_guard.declare(format!("uiCommand:{:?}", entry.command), entry.approved, false));
+            let previous = self.chrome.chrome_build.agent.replacement_guard.enter(cause);
+            let mut outcome = self.execute_agent_shell_command(*entry.command).await;
+            self.chrome.chrome_build.agent.replacement_guard.enter(previous);
+            if let Some(cause) = cause {
+                if self.chrome.chrome_build.agent.replacement_guard.refused(cause) {
+                    outcome = Err("approval.required: this command replaces the whole document; nothing was applied — dieser Befehl ersetzt das ganze Dokument; nichts wurde angewendet".into());
+                } else {
+                    self.chrome.chrome_build.agent.replacement_guard.report_verb(cause, "uiCommand");
+                }
+            }
             results.push((entry.seq, outcome));
         }
         let changed = results.iter().any(|(_, outcome)| outcome.is_ok());
@@ -133,13 +144,31 @@ impl FramePumpsCtx<'_> {
             self.settle.owe_settle();
         }
         if self.chrome.chrome_build.agent.open_connection_epoch().is_some() {
-            let observed = serde_json::to_value(self.observed_shell_state()).expect("shell state serializes");
+            let mut state = self.observed_shell_state();
+            let routes = self.selection_routes();
+            let instances = self.agent_instances(&routes);
+            self.chrome.chrome_build.agent.publish_instances(instances);
+            state.selection_routes_by_window = routes.into_iter().map(|(window, (instance, plugin))| (window, semio_os_shell::SelectionRoute { instance_id: instance.to_string(), owner_plugin_id: plugin })).collect();
+            let observed = serde_json::to_value(state).expect("shell state serializes");
             self.chrome.chrome_build.agent.publish_observed_shell(observed);
         }
         for (seq, outcome) in results {
             self.chrome.chrome_build.agent.settle_shell_command(seq, outcome.is_ok(), outcome.err());
         }
         changed
+    }
+
+    /// 📇️ The open app sessions whose document is known, each with the windows routed to it.
+    fn agent_instances(&self, routes: &std::collections::BTreeMap<String, (u32, String)>) -> Vec<semio_renderer_wgpu_agent_elements::agent_bridge::BridgeInstanceRef> {
+        [self.docs.session.as_ref(), self.docs.spawned_session.as_ref()]
+            .into_iter()
+            .flatten()
+            .filter_map(|session| {
+                let artifact_ref = self.docs.app_document_identities.document(&(session.plugin_id.clone(), session.instance_id))?.to_string();
+                let window_ids = routes.iter().filter(|(_, (instance, plugin))| *instance == session.instance_id && *plugin == session.plugin_id).map(|(window, _)| window.clone()).collect();
+                Some(semio_renderer_wgpu_agent_elements::agent_bridge::BridgeInstanceRef { plugin_id: session.plugin_id.clone(), app_id: session.app.id.clone(), instance_id: session.instance_id.to_string(), artifact_ref, window_ids })
+            })
+            .collect()
     }
 
     /// 📸️ This chrome's facts in the shell schema; `revision` is the publisher's to stamp.
@@ -202,6 +231,7 @@ impl FramePumpsCtx<'_> {
             .filter(|(id, kind)| id != kind)
             .map(|(window_id, kind)| semio_os_shell::ExtraWindowInstance { params: self.dock.extra_window_params.get(&window_id).cloned(), window_id, kind })
             .collect();
+        state.observed_windows = self.dock.dock.window_instances().into_iter().map(|(window_id, kind)| semio_os_shell::ObservedWindow { window_id, kind }).collect();
         state.window_titles_by_id = self.windows.window_title_overrides.iter().map(|(window, entry)| (window.clone(), entry.title.clone())).collect();
         state.window_icons_by_id = self.windows.window_icon_overrides.iter().map(|(window, entry)| (window.clone(), semio_os_shell::IconName(entry.icon_id.clone()))).collect();
         state.search_open = self.commands.search_open;
@@ -228,6 +258,11 @@ impl FramePumpsCtx<'_> {
         state.ui_locale = typed(json!(self.prefs.locale_id)).ok();
         state.ui_theme_id = Some(chrome.preferences.theme_id.clone());
         state.ui_appearance = typed(json!(self.prefs.appearance_id)).ok();
+        state.ui_layout = typed(json!(chrome.preferences.ui_layout)).ok();
+        state.ui_terminology = Some(self.prefs.terminology_id.clone()).filter(|id| !id.is_empty());
+        state.operation_reveal_delay_ms = Some(semio_os_config::opening_config::mutations::resolve_operation_reveal_delay(chrome.preferences.operation_reveal_delay));
+        state.keybinding_overrides = chrome.preferences.keybinding_overrides.clone();
+        state.observed_keybindings = semio_renderer_wgpu_shell_chrome_state::shell_shortcut_table(&chrome.preferences.keybinding_overrides).into_iter().map(|(control_id, keys)| semio_os_shell::ObservedKeybinding { control_id, keys }).collect();
         state.ui_driver_draft = self.prefs.driver_draft.clone();
         state.ui_theme_draft = self.prefs.theme_draft.as_ref().and_then(|draft| {
             let Ok(Value::Object(mut config)) = serde_json::to_value(draft) else { return None };
@@ -266,6 +301,7 @@ impl FramePumpsCtx<'_> {
             semio_os_shell::reduce(&self.observed_shell_state(), &command, chrome_now_ms() as u64).map_err(|error| match error {
                 semio_os_shell::ShellError::UnknownPlugin { .. } | semio_os_shell::ShellError::UnknownDialog { .. } | semio_os_shell::ShellError::UnknownConflict { .. } => format!("{UNKNOWN_TARGET}: {error}"),
                 semio_os_shell::ShellError::EmptyIdentifier { .. } | semio_os_shell::ShellError::InvalidPanelSize { .. } => format!("{INVALID_VALUE}: {error}"),
+                semio_os_shell::ShellError::KeybindingConflict { .. } => format!("shell.keybinding-conflict: {error}"),
             })?;
         }
         match command {
@@ -505,6 +541,13 @@ impl FramePumpsCtx<'_> {
             ShellCommand::SetActiveTutorial { tutorial_id: None } => self.as_window_actions().tutorial_stop(),
             ShellCommand::SetUiLocale { locale } => self.apply_agent_preference("os.setLocale", &locale).await?,
             ShellCommand::SetUiThemeId { theme_id } => self.as_actions().apply_os_command("os.setThemeId", Some(&theme_id)).await?,
+            ShellCommand::SetUiLayout { layout } => self.dispatch_agent_framework_action("setLayout", json!(layout)).await?,
+            ShellCommand::SetUiTerminology { terminology } => self.dispatch_agent_framework_action("setTerminology", json!(terminology)).await?,
+            ShellCommand::SetOperationRevealDelay { delay_ms } => self.dispatch_agent_framework_action("setOperationRevealDelay", delay_ms.map_or_else(|| json!(""), |delay| json!(delay))).await?,
+            ShellCommand::SetKeybinding { control_id, keys } => {
+                self.chrome.chrome_build.preferences.keybinding_overrides.insert(control_id, keys);
+            }
+            ShellCommand::ResetKeybinding { control_id } => self.dispatch_agent_framework_action("resetKeybinding", json!(control_id)).await?,
             ShellCommand::SetUiAppearance { appearance } => self.apply_agent_preference("os.setAppearance", &appearance).await?,
             ShellCommand::SetUiDriverDraft { draft } => self.prefs.driver_draft = draft,
             ShellCommand::SetUiThemeDraft { draft } => {

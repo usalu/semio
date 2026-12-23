@@ -19,8 +19,8 @@ def line(points, kind=V, source=1, closed=False):
     return {"class": kind, "source": source, "closed": closed, "points": points}
 
 
-def case(name, segments, polylines, healing=0, minimum=0, oracle=False):
-    return {"name": name, "healing": healing, "minimum": minimum, "oracle": oracle, "segments": segments, "polylines": polylines}
+def case(name, segments, polylines, healing=0, minimum=0, hidden=True, oracle=False):
+    return {"name": name, "healing": healing, "minimum": minimum, "hidden": hidden, "oracle": oracle, "segments": segments, "polylines": polylines}
 
 
 cases = [
@@ -42,6 +42,10 @@ cases = [
     case("junction continues straight", [s(0, 0, 5, 0), s(5, 0, 10, 0), s(5, 0, 5, 5)], [line([[0, 0], [10, 0]]), line([[5, 0], [5, 5]])], oracle=True),
     case("crossing without shared endpoint is not split", [s(0, 0, 10, 10), s(0, 10, 10, 0)], [line([[0, 0], [10, 10]]), line([[0, 10], [10, 0]])]),
     case("degenerate input vanishes", [s(1, 1, 1, 1), s(2, 2, 2.0001, 2)], []),
+    case("an undrawn hidden line away from others is left out", [s(0, 0, 10, 0), s(20, 20, 30, 20, H)], [line([[0, 0], [10, 0]])], healing=1, hidden=False),
+    case("an undrawn hidden line crossing another is left out", [s(0, 0, 10, 0), s(5, -5, 5, 5, H), s(5, 5, 9, 5, H)], [line([[0, 0], [10, 0]])], healing=1, hidden=False),
+    case("an undrawn hidden line at the end of another stays", [s(0, 0, 5, 0), s(5, 0, 9, 0, H)], [line([[0, 0], [5, 0]]), line([[5, 0], [9, 0]], H)], healing=1, hidden=False),
+    case("undrawn hidden pieces heal a gap", [s(0, 0, 5, 0), s(5, 0, 5.3, 0, H), s(5.3, 0, 5.6, 0, H), s(5.6, 0, 5.9, 0, H), s(5.9, 0, 12, 0)], [line([[0, 0], [12, 0]])], healing=1, hidden=False),
 ]
 
 count = 256

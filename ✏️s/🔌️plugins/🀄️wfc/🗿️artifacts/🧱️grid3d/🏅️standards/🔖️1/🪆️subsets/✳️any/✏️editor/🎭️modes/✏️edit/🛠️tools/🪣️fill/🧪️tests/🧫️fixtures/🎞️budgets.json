@@ -1,0 +1,23 @@
+[
+  {
+    "cells": 48,
+    "patterns": 3,
+    "items": 16000000,
+    "fuel": 100000000,
+    "microseconds": 60000000
+  },
+  {
+    "cells": 262144,
+    "patterns": 2,
+    "items": 16000000,
+    "fuel": 100000000,
+    "microseconds": 60000000
+  },
+  {
+    "cells": 262144,
+    "patterns": 4096,
+    "items": 17179869184,
+    "fuel": 68719476736,
+    "microseconds": 1073741824
+  }
+]

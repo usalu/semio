@@ -637,6 +637,23 @@ pub fn surface_overlay_controls_for(_graphs: &[(&str, Rect)], worlds: &[(&str, R
     controls
 }
 
+/// ⏳️ The evaluation pill of every graph whose evaluation is unsettled, with the control that cancels it or runs it again.
+pub fn graph_evaluation_overlays_for(graphs: &[(&str, Rect, bool, usize, usize)], panels: &[Rect], theme: &Theme, is_de: bool) -> Vec<(World3dStatusPill, Rect, ShellNavbarControl, [f32; 2])> {
+    graphs
+        .iter()
+        .filter(|(_, bounds, ..)| surface_fits_overlay(theme, *bounds))
+        .map(|&(host_id, bounds, running, done, total)| {
+            let pill = World3dStatusPill { surface_id: host_id.to_string(), phase: if running { "running" } else { "cancelled" }.to_string(), phase_text: graph_evaluation_text(running, done, total, is_de), progress_text: None, ratio: (total > 0).then(|| done as f32 / total as f32), computing: running };
+            let origin = surface_overlay_row_origin(theme, bounds, panels);
+            let room = (bounds.x + bounds.w - theme.gap_standard - origin[0]).max(theme.control_height);
+            let width = world3d_status_pill_width(theme, &pill).min(room);
+            let key = if running { "common.cancel" } else { "graph.evaluation.run" };
+            let control = ShellNavbarControl { control_id: format!("shell.graph.evaluation::{host_id}"), icon_id: running.then_some("x"), label: shell_chrome_string(key, is_de).to_string(), active: false, width_policy: None };
+            (pill, Rect::new(origin[0], origin[1], width, theme.control_height), control, [origin[0] + width + theme.gap_standard, origin[1]])
+        })
+        .collect()
+}
+
 //#endregion 🔀️ChromeParity
 //#region 🪟️WindowPaneChrome
 

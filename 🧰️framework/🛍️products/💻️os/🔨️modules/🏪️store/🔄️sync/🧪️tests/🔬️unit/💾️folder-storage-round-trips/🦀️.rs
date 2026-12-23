@@ -95,18 +95,18 @@ async fn document_archive_actor_refuses_malformed_and_over_limit_candidates_with
 
     let mut trailing = live.clone();
     trailing.push(0);
-    assert!(artifact_actor_message_bytes(&ArtifactActorMsg::LocalDocumentArchive { archive: trailing.clone() }).is_some());
+    assert!(artifact_actor_message_bytes(&ArtifactActorMsg::LocalDocumentArchive { archive: trailing.clone(), references: None }).is_some());
     actor.handle_test_document_archive(trailing).await;
     assert_eq!(actor.current_archive_test(), Some(live.clone()));
 
     let unsupported = vec![2];
-    assert!(artifact_actor_message_bytes(&ArtifactActorMsg::LocalDocumentArchive { archive: unsupported.clone() }).is_none());
+    assert!(artifact_actor_message_bytes(&ArtifactActorMsg::LocalDocumentArchive { archive: unsupported.clone(), references: None }).is_none());
     actor.handle_test_document_archive(unsupported).await;
     assert_eq!(actor.current_archive_test(), Some(live.clone()));
 
     let mut oversized = vec![0; semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES + 1];
     oversized[0] = 1;
-    assert!(artifact_actor_message_bytes(&ArtifactActorMsg::LocalDocumentArchive { archive: oversized.clone() }).is_none());
+    assert!(artifact_actor_message_bytes(&ArtifactActorMsg::LocalDocumentArchive { archive: oversized.clone(), references: None }).is_none());
     actor.handle_test_document_archive(oversized).await;
     assert_eq!(actor.current_archive_test(), Some(live));
 }

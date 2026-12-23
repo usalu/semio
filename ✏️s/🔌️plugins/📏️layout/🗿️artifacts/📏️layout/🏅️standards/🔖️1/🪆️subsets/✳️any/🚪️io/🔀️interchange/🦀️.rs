@@ -27,7 +27,7 @@ pub type InterchangeControl<'a> = dyn FnMut(InterchangeProgress) -> bool + 'a;
 fn checkpoint(control: &mut InterchangeControl<'_>, completed: usize, total: usize) -> Result<(), String> {
     if control(InterchangeProgress { completed, total }) { Ok(()) } else { Err("layout.interchange.cancelled".into()) }
 }
-fn diagnostic(code: &str, message: &str) -> InterchangeDiagnostic { InterchangeDiagnostic { code: code.into(), message: message.into() } }
+pub(crate) fn diagnostic(code: &str, message: &str) -> InterchangeDiagnostic { InterchangeDiagnostic { code: code.into(), message: message.into() } }
 fn check_dimensions(width: f64, height: f64) -> Result<(), String> {
     if width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0 && width <= 1e7 && height <= 1e7 { Ok(()) } else { Err("layout.interchange.page-dimensions".into()) }
 }
@@ -79,7 +79,7 @@ pub fn import_document(format: &str, bytes: &[u8], name: &str, control: &mut Int
 pub fn export_document(format: &str, doc: &LayoutSnapshot, control: &mut InterchangeControl<'_>) -> Result<InterchangeResult<Vec<u8>>, String> {
     admit_document(doc)?;
     checkpoint(control, 0, doc.pages.len())?;
-    let result = match format {
+    let mut result = match format {
         "pdf" => pdf::export(doc, control),
         "step" | "stp" => step::export(doc, control),
         "idml" => idml::export(doc, control),
@@ -87,6 +87,10 @@ pub fn export_document(format: &str, doc: &LayoutSnapshot, control: &mut Interch
         "svg" | "dxf" | "dwg" | "png" => Ok(InterchangeResult { value: crate::layout_snapshot_to_format(doc, format)?, fidelity: "projection", diagnostics: vec![diagnostic("layout.export.trace", "Page content, basic text and embedded image proxies exported as drawing primitives; use the editor rendering jobs for shaped typography.")] }),
         _ => Err(format!("layout.interchange.unknown-format:{format}")),
     }?;
+    result.diagnostics.extend(crate::card_scene::card_diagnostics(doc, format));
+    if matches!(format, "svg" | "png" | "dxf" | "dwg") {
+        result.diagnostics.extend(semio_s_artifact_layout_layout_model::snapshot::page_projection::placeholder_links(doc).into_iter().map(|link| diagnostic("layout.export.image-placeholder", &format!("Image {link} has no usable preview and exports as a placeholder. / Bild {link} hat keine verwendbare Vorschau und wird als Platzhalter exportiert."))));
+    }
     if result.value.len() > MAX_INTERCHANGE_BYTES { return Err("layout.interchange.byte-limit".into()); }
     checkpoint(control, doc.pages.len(), doc.pages.len())?;
     Ok(result)

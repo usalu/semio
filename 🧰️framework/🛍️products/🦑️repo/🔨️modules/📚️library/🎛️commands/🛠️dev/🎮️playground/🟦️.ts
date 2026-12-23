@@ -27,6 +27,7 @@ import { repositoryCachePartitionRootDataV1 } from "../../../⚡️caching/💾�
 import { nativePlaygroundRunArgumentsV1, rootDevPlaygroundRequestV1, type PlaygroundServeRequestV1 } from "../🌱️birth/📨️playground-request/🟦️.ts";
 import { playgroundPhysicalKindV1, selectPlaygroundCatalogProviderV1 } from "./🗂️catalog/🏭️provider/🟦️.ts";
 import { runPlaygroundStageV1 } from "./🧱️stages/🟦️.ts";
+import {describeWorkspaceComponentsV1,readmitPlaygroundClosureV1} from "../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🩹️readmission/🟦️.ts";
 import { selectRendererDeliveriesV1, runRendererDeliveryStagesV1, produceRendererDeliveryV1 } from "./🧱️stages/🕸️renderer/🟦️.ts";
 import { browserWasmToolingRequiredV1, prepareBrowserWasmToolingV1 } from "./🕸️tooling/🟦️.ts";
 import { playgroundActivationRequiredV1, playgroundComponentPassesV1, runPlaygroundComponentPassesV1 } from "./🧮️passes/🟦️.ts";
@@ -750,7 +751,8 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
       await preflightExistingRepositoryCompilerV1(workspace, invocation, createIssuedResourceControlV1(invocation, "playground:compiler-preflight", 0));
     }
     const stage = { invocation };
-    process.env.SEMIO_PLUGIN_CATALOG = (await runPlaygroundStageV1(workspace, "catalog", {}, stage)).root;
+    const projectCatalog = async () => String((await runPlaygroundStageV1(workspace, "catalog", {}, stage)).root);
+    process.env.SEMIO_PLUGIN_CATALOG = await readmitPlaygroundClosureV1(workspace, await projectCatalog(), request.variant, { describe: ids => describeWorkspaceComponentsV1(workspace, invocation, createIssuedResourceControlV1(invocation, "playground:readmission", 0), ids), regenerate: projectCatalog });
     await advanceScriptInvocation(invocation, "playground:catalog-projection", "loading");
     const { refreshed: sessionRefreshed } = await runPlaygroundStageV1(workspace, "session", { variant: request.variant, profile: request.profile }, stage);
     const configuredCatalog = runtimeCatalogProjectionRootV1();

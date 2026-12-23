@@ -226,6 +226,9 @@ pub fn painted_region(snapshot: &RasterSnapshot, region: &RasterPixelRegion) -> 
 /// layer (or its mask) pointed at it — at its `reshape`d extent and placement when the repaint moved the pixel grid — the
 /// replaced image released when nothing else shows it.
 pub fn painted_diff(painted: Painted, base: &RasterSnapshot, layer_id: &str, target: &str, reshape: Option<&Reshape>) -> protocol::MutationOutcome<RasterDiff> {
+    if painted.canvas.mask.is_none() && matches!(find_layer(&base.layers, layer_id), Some(RasterLayerNode::Pixel { content: Some(_), .. })) {
+        return protocol::MutationOutcome::refuse(protocol::OutcomeCode::Invariant, "Painting changes pixels; turn the text or shape into pixels first.", [layer_id.to_string()]);
+    }
     let release = painted.canvas.previous.as_deref().filter(|previous| *previous != painted.key && released(base, previous, layer_id, target)).map(str::to_string);
     if !base.assets.contains_key(&painted.key) && release.is_none() && base.assets.len() >= semio_s_artifact_raster_raster_model::RASTER_OWNED_MAP_CAPACITY {
         return protocol::MutationOutcome::fatal("mutation.apply.capacity", format!("The asset pool already holds {} images.", base.assets.len()), [layer_id.to_string()]);

@@ -10,6 +10,8 @@ import editingFixture from "../../../../../../../../../🔨️modules/🖱️ui/
 import editingSchema from "../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🎚️editing/🧬️schema/🔣️.json";
 import {semioSchemaAjvV1} from "@semio-tech/framework/schema/oracles/validator";
 import type {Paint2dEditingOptions} from "@semio-tech/framework";
+import "../🖌️tools/🧪️tests/🟦️.ts";
+import "../🌈️gradient/🧪️tests/🟦️.ts";
 
 test("editing options agree with the neutral scene schema",()=>{
   const validate=semioSchemaAjvV1({allErrors:true}).compile<Paint2dEditingOptions>(editingSchema);

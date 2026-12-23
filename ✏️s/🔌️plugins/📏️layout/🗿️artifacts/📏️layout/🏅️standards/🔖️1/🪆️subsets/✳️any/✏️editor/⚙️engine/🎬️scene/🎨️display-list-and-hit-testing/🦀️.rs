@@ -93,6 +93,7 @@ pub struct DisplayList {
     pub text_runs: Vec<DisplayTextRun>,
     pub images: Vec<DisplayImage>,
     pub guides: Vec<DisplayGuide>,
+    pub cards: Vec<DisplayCard>,
 }
 
 pub enum StackPiece<'a> {
@@ -101,6 +102,7 @@ pub enum StackPiece<'a> {
     Image(&'a DisplayImage),
     FrameStroke(&'a DisplayStroke),
     Text(&'a DisplayTextRun),
+    Card(&'a DisplayCard),
 }
 
 pub fn stack_pieces(list: &DisplayList) -> Vec<StackPiece<'_>> {
@@ -120,6 +122,9 @@ pub fn stack_pieces(list: &DisplayList) -> Vec<StackPiece<'_>> {
     for run in &list.text_runs {
         ranked.push((run.stack, 4, StackPiece::Text(run)));
     }
+    for card in &list.cards {
+        ranked.push((card.stack, 2, StackPiece::Card(card)));
+    }
     ranked.sort_by_key(|(stack, rank, _)| (*stack, *rank));
     ranked.into_iter().map(|(_, _, piece)| piece).collect()
 }
@@ -130,6 +135,7 @@ pub fn paint_order_ids(list: &DisplayList) -> Vec<String> {
         .filter_map(|piece| match piece {
             StackPiece::Rect(rect) => Some(rect.object_id.clone()),
             StackPiece::Image(image) if !image.object_id.starts_with("drawing-") => Some(image.object_id.clone()),
+            StackPiece::Card(card) => Some(card.object_id.clone()),
             _ => None,
         })
         .collect()
@@ -141,6 +147,7 @@ impl DisplayList {
             match piece {
                 StackPiece::Rect(rect) if x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height => return Some(rect.object_id.clone()),
                 StackPiece::Image(image) if !image.object_id.starts_with("drawing-") && x >= image.x && x <= image.x + image.width && y >= image.y && y <= image.y + image.height => return Some(image.object_id.clone()),
+                StackPiece::Card(card) if f64::from(x) >= card.bounds[0] && f64::from(x) <= card.bounds[0] + card.bounds[2] && f64::from(y) >= card.bounds[1] && f64::from(y) <= card.bounds[1] + card.bounds[3] => return Some(card.object_id.clone()),
                 _ => {}
             }
         }

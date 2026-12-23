@@ -20,7 +20,6 @@
     },
     "selectedPaths": {
       "type": "array",
-      "maxItems": 256,
       "items": {
         "$ref": "#/definitions/address"
       }
@@ -53,8 +52,7 @@
             "integer",
             "null"
           ],
-          "minimum": 0,
-          "maximum": 255
+          "minimum": 0
         }
       }
     }

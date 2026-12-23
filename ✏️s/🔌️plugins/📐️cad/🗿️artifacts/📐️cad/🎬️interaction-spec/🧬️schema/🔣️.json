@@ -1,0 +1,3552 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/cad/cad/v1/spatial-interaction.json",
+  "title": "CAD Spatial Interaction",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "label",
+    "machine",
+    "commit"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spatial.interaction"
+    },
+    "id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "label": {
+      "$ref": "#/$defs/localizedLabel"
+    },
+    "key": {
+      "type": "string"
+    },
+    "definitions": {
+      "type": "array",
+      "description": "Named expressions. A value may reference only definitions listed before it; unknown, later or duplicate names fail to decode (not expressible in this schema).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "$ref": "#/$defs/expression"
+          }
+        }
+      }
+    },
+    "requires": {
+      "type": "object"
+    },
+    "invocation": {
+      "type": "string"
+    },
+    "produces": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "typology": {
+          "type": "string"
+        }
+      }
+    },
+    "guards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "expr"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "expr": {
+            "$ref": "#/$defs/expression"
+          }
+        }
+      }
+    },
+    "machine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "initial",
+        "states"
+      ],
+      "properties": {
+        "initial": {
+          "type": "string"
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "final": {
+                "type": "boolean"
+              },
+              "pointerAxis": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "origin",
+                  "direction"
+                ],
+                "properties": {
+                  "origin": {
+                    "$ref": "#/$defs/expression"
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/expression"
+                  }
+                }
+              },
+              "selection": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "accept": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "multiple": {
+                    "type": "boolean"
+                  },
+                  "prompt": {
+                    "$ref": "#/$defs/localizedLabel"
+                  }
+                }
+              },
+              "on": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event"
+                  ],
+                  "properties": {
+                    "event": {
+                      "type": "string"
+                    },
+                    "transitions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [],
+                        "properties": {
+                          "target": {
+                            "type": "string"
+                          },
+                          "guard": {
+                            "type": "string"
+                          },
+                          "transient": {
+                            "type": "boolean"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "$ref": "#/$defs/localizedLabel"
+                          },
+                          "effects": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/$defs/effect"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "states": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "state",
+              "items"
+            ],
+            "properties": {
+              "state": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/displayItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "interaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "spatialGroundPick": {
+          "type": "boolean"
+        },
+        "pickDisabledStates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "groundPointerMoveStates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "heightDragStates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "verticalRodStates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "heightConfirmState": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lengthEntry": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "state",
+              "anchor",
+              "field"
+            ],
+            "properties": {
+              "state": {
+                "type": "string"
+              },
+              "anchor": {
+                "type": "string"
+              },
+              "field": {
+                "type": "string"
+              },
+              "control": {
+                "type": "string"
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "step": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "default": {
+                "type": "number"
+              },
+              "commit": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "scalarEntry": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "state",
+              "event",
+              "field"
+            ],
+            "properties": {
+              "state": {
+                "type": "string"
+              },
+              "event": {
+                "type": "string"
+              },
+              "field": {
+                "type": "string"
+              },
+              "axisAnchor": {
+                "type": "string"
+              },
+              "axisFloor": {
+                "type": "string"
+              },
+              "axis": {
+                "$ref": "#/$defs/vector"
+              },
+              "control": {
+                "type": "string"
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "step": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "default": {
+                "type": "number"
+              },
+              "commit": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "commit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation"
+      ],
+      "properties": {
+        "when": {
+          "type": "string"
+        },
+        "fromStates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "operation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "pattern": "^(primitive\\.createBoxFromCorners|command\\.finish|surface\\.(loft|sweep1|sweep2|network)|curve\\.(line|polyline|controlPoint|interpolate)|transform\\.(move|copy|rotate|mirror|scale3d|scale1d)|feature\\.(offsetFaces|extrudeWireToSolid)|entity\\.createAnchor|measure\\.(vertexDistance|faceArea|solidVolume)|construct\\.(parts|hosted))$"
+            },
+            "params": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/expression"
+              }
+            },
+            "kind": {
+              "const": "action"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "construct.parts"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "parts",
+                      "typology",
+                      "attributes"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "construct.hosted"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "hostId",
+                      "openings",
+                      "parts"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "transform.copy"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "targets",
+                      "from",
+                      "to",
+                      "count"
+                    ],
+                    "properties": {
+                      "targets": true,
+                      "from": true,
+                      "to": true,
+                      "count": true,
+                      "spacing": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "transform.rotate"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "targets",
+                      "center",
+                      "angle",
+                      "keepOriginal"
+                    ],
+                    "properties": {
+                      "targets": true,
+                      "center": true,
+                      "angle": true,
+                      "keepOriginal": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "transform.mirror"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "targets",
+                      "start",
+                      "end",
+                      "keepOriginal"
+                    ],
+                    "properties": {
+                      "targets": true,
+                      "start": true,
+                      "end": true,
+                      "keepOriginal": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "transform.scale1d"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "targets",
+                      "origin",
+                      "axis",
+                      "factor"
+                    ],
+                    "properties": {
+                      "targets": true,
+                      "origin": true,
+                      "axis": true,
+                      "factor": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "transform.scale3d"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "targets",
+                      "origin",
+                      "factor"
+                    ],
+                    "properties": {
+                      "targets": true,
+                      "origin": true,
+                      "factor": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "feature.offsetFaces"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "faceIds",
+                      "distance",
+                      "bothSides"
+                    ],
+                    "properties": {
+                      "faceIds": true,
+                      "distance": true,
+                      "bothSides": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "feature.extrudeWireToSolid"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "wireId",
+                      "direction",
+                      "distance",
+                      "bothSides"
+                    ],
+                    "properties": {
+                      "wireId": true,
+                      "direction": true,
+                      "distance": true,
+                      "bothSides": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "curve.controlPoint"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "points",
+                      "degree",
+                      "closed"
+                    ],
+                    "properties": {
+                      "points": true,
+                      "degree": true,
+                      "closed": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "curve.interpolate"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "points",
+                      "closed"
+                    ],
+                    "properties": {
+                      "points": true,
+                      "closed": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "surface.loft"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "sections",
+                      "closed",
+                      "ruled"
+                    ],
+                    "properties": {
+                      "sections": true,
+                      "closed": true,
+                      "ruled": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "command.finish"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "params": {
+                    "properties": {
+                      "resultKind": {
+                        "not": {
+                          "required": [
+                            "value"
+                          ],
+                          "properties": {
+                            "value": {
+                              "enum": [
+                                "mirror",
+                                "curve",
+                                "interpolateCurve",
+                                "loftedSurface",
+                                "sweptSurface",
+                                "networkSurface"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "surface.sweep1"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "rail",
+                      "sections"
+                    ],
+                    "properties": {
+                      "rail": true,
+                      "sections": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "surface.sweep2"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "railA",
+                      "railB",
+                      "sections"
+                    ],
+                    "properties": {
+                      "railA": true,
+                      "railB": true,
+                      "sections": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "surface.network"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "params"
+                ],
+                "properties": {
+                  "params": {
+                    "required": [
+                      "curves"
+                    ],
+                    "properties": {
+                      "curves": true
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "repeat": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/expression"
+            }
+          ]
+        },
+        "carry": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "carry"
+            ]
+          },
+          "then": {
+            "required": [
+              "repeat"
+            ],
+            "properties": {
+              "repeat": {
+                "not": {
+                  "const": false
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "localizedLabel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "native",
+        "reuse"
+      ],
+      "properties": {
+        "native": {
+          "type": "object",
+          "required": [
+            "en",
+            "de"
+          ],
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reuse": {
+          "type": "object",
+          "required": [
+            "en",
+            "de"
+          ],
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "segment": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name"
+          ],
+          "properties": {
+            "kind": {
+              "const": "field"
+            },
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "index"
+          ],
+          "properties": {
+            "kind": {
+              "const": "index"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root"
+      ],
+      "properties": {
+        "root": {
+          "enum": [
+            "context",
+            "event",
+            "params"
+          ]
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/segment"
+          }
+        }
+      }
+    },
+    "expression": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "path",
+            "const",
+            "var",
+            "let",
+            "exists",
+            "notEmpty",
+            "all",
+            "any",
+            "not",
+            "abs",
+            "distance",
+            "kernel.call",
+            "binop",
+            "fold",
+            "vector",
+            "if",
+            "list",
+            "object",
+            "sequence",
+            "call",
+            "definition"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "path"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "root"
+            ],
+            "properties": {
+              "kind": {
+                "const": "path"
+              },
+              "root": {
+                "enum": [
+                  "context",
+                  "event",
+                  "params"
+                ]
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/segment"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "const"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "const": "const"
+              },
+              "value": true
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "var"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "name"
+            ],
+            "properties": {
+              "kind": {
+                "const": "var"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "let"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "bindings",
+              "in"
+            ],
+            "properties": {
+              "kind": {
+                "const": "let"
+              },
+              "bindings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "$ref": "#/$defs/expression"
+                    }
+                  }
+                }
+              },
+              "in": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "exists"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "target"
+            ],
+            "properties": {
+              "kind": {
+                "const": "exists"
+              },
+              "target": {
+                "$ref": "#/$defs/target"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "notEmpty"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "target"
+            ],
+            "properties": {
+              "kind": {
+                "const": "notEmpty"
+              },
+              "target": {
+                "$ref": "#/$defs/target"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "all"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "args"
+            ],
+            "properties": {
+              "kind": {
+                "const": "all"
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/expression"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "any"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "args"
+            ],
+            "properties": {
+              "kind": {
+                "const": "any"
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/expression"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "not"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "arg"
+            ],
+            "properties": {
+              "kind": {
+                "const": "not"
+              },
+              "arg": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "abs"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "arg"
+            ],
+            "properties": {
+              "kind": {
+                "const": "abs"
+              },
+              "arg": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "distance"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "a",
+              "b"
+            ],
+            "properties": {
+              "kind": {
+                "const": "distance"
+              },
+              "a": {
+                "$ref": "#/$defs/expression"
+              },
+              "b": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "kernel.call"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "function"
+            ],
+            "properties": {
+              "kind": {
+                "const": "kernel.call"
+              },
+              "function": {
+                "type": "string"
+              },
+              "args": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/expression"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "binop"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "operation",
+              "left",
+              "right"
+            ],
+            "properties": {
+              "kind": {
+                "const": "binop"
+              },
+              "operation": {
+                "enum": [
+                  "==",
+                  "!=",
+                  ">",
+                  "<",
+                  ">=",
+                  "<=",
+                  "+",
+                  "-",
+                  "*",
+                  "/"
+                ]
+              },
+              "left": {
+                "$ref": "#/$defs/expression"
+              },
+              "right": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "fold"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "operation",
+              "args"
+            ],
+            "properties": {
+              "kind": {
+                "const": "fold"
+              },
+              "operation": {
+                "enum": [
+                  "min",
+                  "max"
+                ]
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/expression"
+                },
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "vector"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "x",
+              "y",
+              "z"
+            ],
+            "properties": {
+              "kind": {
+                "const": "vector"
+              },
+              "x": {
+                "$ref": "#/$defs/expression"
+              },
+              "y": {
+                "$ref": "#/$defs/expression"
+              },
+              "z": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "if"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "condition",
+              "then",
+              "else"
+            ],
+            "properties": {
+              "kind": {
+                "const": "if"
+              },
+              "condition": {
+                "$ref": "#/$defs/expression"
+              },
+              "then": {
+                "$ref": "#/$defs/expression"
+              },
+              "else": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "list"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "items"
+            ],
+            "properties": {
+              "kind": {
+                "const": "list"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/expression"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "object"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "fields"
+            ],
+            "properties": {
+              "kind": {
+                "const": "object"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/expression"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "sequence"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "count",
+              "index",
+              "item"
+            ],
+            "properties": {
+              "kind": {
+                "const": "sequence"
+              },
+              "count": {
+                "$ref": "#/$defs/expression"
+              },
+              "index": {
+                "type": "string",
+                "minLength": 1
+              },
+              "item": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "call"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "function",
+              "args"
+            ],
+            "properties": {
+              "kind": {
+                "const": "call"
+              },
+              "function": {
+                "enum": [
+                  "sqrt",
+                  "sin",
+                  "cos",
+                  "tan",
+                  "round",
+                  "floor",
+                  "ceil",
+                  "sign",
+                  "radians",
+                  "degrees",
+                  "length",
+                  "normalize",
+                  "perpendicular2d",
+                  "count",
+                  "last",
+                  "polygonArea",
+                  "polygonPerimeter",
+                  "polygonCentroid",
+                  "freeIntervals",
+                  "nearestInterval",
+                  "overlaps",
+                  "polygonDefect",
+                  "sum",
+                  "flatten",
+                  "atan2",
+                  "snapTo",
+                  "add",
+                  "sub",
+                  "scale",
+                  "dot",
+                  "cross",
+                  "distance",
+                  "midpoint",
+                  "component",
+                  "rotateZ",
+                  "angle2d",
+                  "item",
+                  "clamp",
+                  "lerp",
+                  "projectOnSegment",
+                  "parameterOnSegment",
+                  "min",
+                  "max",
+                  "field",
+                  "bsplinePoints",
+                  "interpolatedPoints"
+                ]
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/expression"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "definition"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "name"
+            ],
+            "properties": {
+              "kind": {
+                "const": "definition"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "call"
+              }
+            },
+            "required": [
+              "kind",
+              "function",
+              "args"
+            ]
+          },
+          "then": {
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "function": {
+                      "enum": [
+                        "sqrt",
+                        "sin",
+                        "cos",
+                        "tan",
+                        "round",
+                        "floor",
+                        "ceil",
+                        "sign",
+                        "radians",
+                        "degrees",
+                        "length",
+                        "normalize",
+                        "perpendicular2d",
+                        "count",
+                        "last",
+                        "polygonArea",
+                        "polygonPerimeter",
+                        "polygonCentroid",
+                        "polygonDefect",
+                        "sum",
+                        "flatten"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "args": {
+                      "minItems": 1,
+                      "maxItems": 1
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "function": {
+                      "enum": [
+                        "atan2",
+                        "snapTo",
+                        "add",
+                        "sub",
+                        "scale",
+                        "dot",
+                        "cross",
+                        "distance",
+                        "midpoint",
+                        "component",
+                        "rotateZ",
+                        "nearestInterval",
+                        "angle2d",
+                        "item",
+                        "field"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "args": {
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "function": {
+                      "enum": [
+                        "clamp",
+                        "lerp",
+                        "projectOnSegment",
+                        "parameterOnSegment",
+                        "interpolatedPoints"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "args": {
+                      "minItems": 3,
+                      "maxItems": 3
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "function": {
+                      "enum": [
+                        "bsplinePoints"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "args": {
+                      "minItems": 4,
+                      "maxItems": 4
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "function": {
+                      "enum": [
+                        "freeIntervals",
+                        "overlaps"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "args": {
+                      "minItems": 5,
+                      "maxItems": 5
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "function": {
+                      "enum": [
+                        "min",
+                        "max"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "args": {
+                      "minItems": 1
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "effect": {
+      "type": "object",
+      "required": [
+        "mutation"
+      ],
+      "properties": {
+        "mutation": {
+          "enum": [
+            "assign",
+            "clear",
+            "append",
+            "emit",
+            "raise",
+            "openTransaction",
+            "commitTransaction",
+            "rollbackTransaction",
+            "requestPreview",
+            "resolveEditable",
+            "kernel.query",
+            "setDiagnostic",
+            "clearDiagnostic",
+            "action",
+            "interaction.call",
+            "scene.snap",
+            "scene.host",
+            "scene.wires"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "assign"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "target",
+              "value"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "assign"
+              },
+              "target": {
+                "$ref": "#/$defs/target"
+              },
+              "value": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "clear"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "target"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "clear"
+              },
+              "target": {
+                "$ref": "#/$defs/target"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "append"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "target",
+              "value"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "append"
+              },
+              "target": {
+                "$ref": "#/$defs/target"
+              },
+              "value": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "emit"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "event"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "emit"
+              },
+              "event": true
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "raise"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "event"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "raise"
+              },
+              "event": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "openTransaction"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "openTransaction"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "commitTransaction"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "commitTransaction"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "rollbackTransaction"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "rollbackTransaction"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "requestPreview"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "requestPreview"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "resolveEditable"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "resolveEditable"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "kernel.query"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "kernel.query"
+              },
+              "query": {
+                "type": "string"
+              },
+              "assignTo": {
+                "$ref": "#/$defs/target"
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "setDiagnostic"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "severity",
+              "code",
+              "message"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "setDiagnostic"
+              },
+              "severity": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "clearDiagnostic"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "code"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "clearDiagnostic"
+              },
+              "code": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "action"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "action"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "action"
+              },
+              "action": {
+                "enum": [
+                  "command.addPoint",
+                  "command.addSelection",
+                  "command.setSelection",
+                  "command.assignExtrusionDistance",
+                  "command.assignDirectionFromPoint",
+                  "command.constrainMoveCursor",
+                  "command.selectionBboxCenter",
+                  "command.undoPick",
+                  "box.snapSquareFootprint",
+                  "box.rubberSquareFromCenter",
+                  "box.rubberCornerFromCenter",
+                  "box.tripletRubber",
+                  "box.tripletCommit",
+                  "box.initPeakAboveOrigin",
+                  "box.peakFromOriginZ",
+                  "box.verticalRubberCorner",
+                  "box.verticalFinalizeFootprint",
+                  "box.cornerFromLengthWidth",
+                  "box.setCubeHeightFromFootprint",
+                  "box.aabbFromDiagonalCorners"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/expression"
+                }
+              },
+              "assignTo": {
+                "$ref": "#/$defs/target"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "interaction.call"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "interaction"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "interaction.call"
+              },
+              "interaction": {
+                "type": "string"
+              },
+              "outputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "target",
+                    "value"
+                  ],
+                  "properties": {
+                    "target": {
+                      "$ref": "#/$defs/target"
+                    },
+                    "value": {
+                      "$ref": "#/$defs/expression"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "scene.snap"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "point",
+              "assignTo",
+              "tolerance"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "scene.snap"
+              },
+              "point": {
+                "$ref": "#/$defs/expression"
+              },
+              "assignTo": {
+                "$ref": "#/$defs/target"
+              },
+              "tolerance": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "scene.host"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "point",
+              "typologies",
+              "tolerance",
+              "assignTo"
+            ],
+            "not": {
+              "required": [
+                "below",
+                "above"
+              ]
+            },
+            "properties": {
+              "mutation": {
+                "const": "scene.host"
+              },
+              "point": {
+                "$ref": "#/$defs/expression"
+              },
+              "typologies": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "tolerance": {
+                "$ref": "#/$defs/expression"
+              },
+              "by": {
+                "const": "footprint"
+              },
+              "below": {
+                "$ref": "#/$defs/expression"
+              },
+              "above": {
+                "$ref": "#/$defs/expression"
+              },
+              "assignTo": {
+                "$ref": "#/$defs/target"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mutation": {
+                "const": "scene.wires"
+              }
+            },
+            "required": [
+              "mutation"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mutation",
+              "selection",
+              "assignTo"
+            ],
+            "properties": {
+              "mutation": {
+                "const": "scene.wires"
+              },
+              "selection": {
+                "$ref": "#/$defs/expression"
+              },
+              "assignTo": {
+                "$ref": "#/$defs/target"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "quantity": {
+      "enum": [
+        "length",
+        "angle",
+        "area",
+        "volume",
+        "count",
+        "slope",
+        "ratio",
+        "energy",
+        "plain"
+      ]
+    },
+    "tone": {
+      "enum": [
+        "neutral",
+        "good",
+        "warning",
+        "error"
+      ]
+    },
+    "snapKind": {
+      "enum": [
+        "endpoint",
+        "midpoint",
+        "edge",
+        "center",
+        "grid",
+        "none"
+      ]
+    },
+    "vector": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "displayItem": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "point",
+            "label",
+            "segment",
+            "linear-handle",
+            "box-preview",
+            "entity-highlight",
+            "curve",
+            "mesh",
+            "preview",
+            "dimension",
+            "angle",
+            "polyline",
+            "parts",
+            "readout",
+            "snap",
+            "markers"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "point"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "position"
+            ],
+            "properties": {
+              "kind": {
+                "const": "point"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "position": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "label"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "text",
+              "position"
+            ],
+            "properties": {
+              "kind": {
+                "const": "label"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "$ref": "#/$defs/localizedLabel"
+              },
+              "position": {
+                "$ref": "#/$defs/expression"
+              },
+              "values": {
+                "type": "object",
+                "propertyNames": {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "value",
+                    "quantity"
+                  ],
+                  "properties": {
+                    "value": {
+                      "$ref": "#/$defs/expression"
+                    },
+                    "quantity": {
+                      "$ref": "#/$defs/quantity"
+                    },
+                    "precision": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 12
+                    }
+                  }
+                }
+              },
+              "tone": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "segment"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "from",
+              "to"
+            ],
+            "properties": {
+              "kind": {
+                "const": "segment"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "from": {
+                "$ref": "#/$defs/expression"
+              },
+              "to": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "linear-handle"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "axis",
+              "origin"
+            ],
+            "properties": {
+              "kind": {
+                "const": "linear-handle"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "axis": {
+                "$ref": "#/$defs/vector"
+              },
+              "origin": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "box-preview"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "cornerA",
+              "cornerB",
+              "height"
+            ],
+            "properties": {
+              "kind": {
+                "const": "box-preview"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "cornerA": {
+                "$ref": "#/$defs/expression"
+              },
+              "cornerB": {
+                "$ref": "#/$defs/expression"
+              },
+              "height": {
+                "$ref": "#/$defs/expression"
+              },
+              "yaw": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "entity-highlight"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "geometryEntityKind",
+              "entityId"
+            ],
+            "properties": {
+              "kind": {
+                "const": "entity-highlight"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "geometryEntityKind": {
+                "type": "string"
+              },
+              "entityId": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "curve"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id"
+            ],
+            "properties": {
+              "kind": {
+                "const": "curve"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "mesh"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id"
+            ],
+            "properties": {
+              "kind": {
+                "const": "mesh"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "preview"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id"
+            ],
+            "properties": {
+              "kind": {
+                "const": "preview"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "previewKind": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/expression"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "dimension"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "from",
+              "to",
+              "offset",
+              "quantity"
+            ],
+            "properties": {
+              "kind": {
+                "const": "dimension"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "from": {
+                "$ref": "#/$defs/expression"
+              },
+              "to": {
+                "$ref": "#/$defs/expression"
+              },
+              "offset": {
+                "$ref": "#/$defs/expression"
+              },
+              "value": {
+                "$ref": "#/$defs/expression"
+              },
+              "quantity": {
+                "$ref": "#/$defs/quantity"
+              },
+              "precision": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "tone": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "angle"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "center",
+              "from",
+              "to"
+            ],
+            "properties": {
+              "kind": {
+                "const": "angle"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "center": {
+                "$ref": "#/$defs/expression"
+              },
+              "from": {
+                "$ref": "#/$defs/expression"
+              },
+              "to": {
+                "$ref": "#/$defs/expression"
+              },
+              "sweep": {
+                "$ref": "#/$defs/expression"
+              },
+              "tone": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "polyline"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "points",
+              "closed",
+              "filled"
+            ],
+            "properties": {
+              "kind": {
+                "const": "polyline"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "points": {
+                "$ref": "#/$defs/expression"
+              },
+              "closed": {
+                "type": "boolean"
+              },
+              "filled": {
+                "type": "boolean"
+              },
+              "tone": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "parts"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "parts"
+            ],
+            "properties": {
+              "kind": {
+                "const": "parts"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "height": {
+                "$ref": "#/$defs/expression"
+              },
+              "parts": {
+                "$ref": "#/$defs/expression"
+              },
+              "tone": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "readout"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "rows"
+            ],
+            "properties": {
+              "kind": {
+                "const": "readout"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "label",
+                    "value",
+                    "quantity"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "$ref": "#/$defs/localizedLabel"
+                    },
+                    "value": {
+                      "$ref": "#/$defs/expression"
+                    },
+                    "quantity": {
+                      "$ref": "#/$defs/quantity"
+                    },
+                    "precision": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 12
+                    },
+                    "tone": {
+                      "$ref": "#/$defs/expression"
+                    }
+                  }
+                },
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "snap"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "position",
+              "snapKind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "snap"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              },
+              "position": {
+                "$ref": "#/$defs/expression"
+              },
+              "snapKind": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "markers"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "items"
+            ],
+            "properties": {
+              "kind": {
+                "const": "markers"
+              },
+              "id": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "items": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "box": {
+      "type": "object",
+      "required": [
+        "origin",
+        "extent"
+      ],
+      "properties": {
+        "origin": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "extent": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "yaw": {
+          "type": "number"
+        },
+        "shape": {
+          "description": "cylinder: an upright round part of diameter extent[0] = extent[1] through the middle of that footprint; without rise or mitre. Absent or null: a box.",
+          "enum": ["box", "cylinder", null]
+        },
+        "rise": {
+          "type": "number"
+        },
+        "mitre": {
+          "description": "How far along the width the far corners sit beside the near ones, at the start and at the end, metres. Valid only if width + end - start > 1e-6.",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "typology": {
+          "type": "string"
+        },
+        "label": true
+      }
+    },
+    "snap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "point",
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "point": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "kind": {
+          "$ref": "#/$defs/snapKind"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "typology",
+        "start",
+        "end",
+        "thickness",
+        "height",
+        "base",
+        "parameter",
+        "point",
+        "yaw"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "typology": {
+          "type": "string"
+        },
+        "start": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "end": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "thickness": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "base": {
+          "type": "number"
+        },
+        "parameter": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "point": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to",
+              "sill",
+              "head"
+            ],
+            "properties": {
+              "from": {
+                "type": "number"
+              },
+              "to": {
+                "type": "number"
+              },
+              "sill": {
+                "type": "number"
+              },
+              "head": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "yaw": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

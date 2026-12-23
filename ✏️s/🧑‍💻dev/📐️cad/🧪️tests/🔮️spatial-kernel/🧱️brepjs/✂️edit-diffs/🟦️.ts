@@ -2,7 +2,7 @@
  *
  * @see ../🟦️.ts — the brepjs kernel module, kept ONLY as a vitest differential oracle
  */
-import { type ModelDiff, type EdgeRecordDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
+import { KernelRefusal, type ModelDiff, type EdgeRecordDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { type EdgeCurve, type Vec3 } from "@semio-tech/framework-3d-js";
 import { geom, type EdgeRecord, type EdgeRef, type ShellRef, type SolidRef, type VertexRecord, type VertexRef, type WireRecord, type WireRef } from "@semio-tech/s-spatial-kernel-ts/preview/brep-records";
@@ -254,122 +254,96 @@ function spliceWireSpan(wire: WireRecord, startId: EdgeRef, endId: EdgeRef, repl
   return [...ids.slice(0, i1 + 1), replacement, ...ids.slice(i0)];
 }
 
-/** 📐️ Shared builder for `edit.chamfer` (straight connector) and `edit.fillet` (tangent-arc connector): bridges two curves at their shared vertex, their single connecting edge, or (failing that) their nearest endpoints — extending both lines to a virtual corner when no direct link exists. */
-export function cornerConnectorDiff(model: Model, edgeAId: EdgeRef, edgeBId: EdgeRef, style: "chamfer" | "fillet"): ModelDiff {
+const CORNER_REFUSALS = {
+  "two-different-curves": ["the corner needs two different curves", "die Ecke braucht zwei verschiedene Kurven"],
+  "corner-needs-straight-ends": ["a corner needs straight segments where the curves meet", "eine Ecke braucht gerade Segmente an der Stelle, wo die Kurven zusammentreffen"],
+  "zero-length-segment": ["a curve meets the corner in a zero-length segment", "eine Kurve trifft die Ecke mit einem Segment der Länge null"],
+  "curves-parallel": ["the curves are parallel", "die Kurven sind parallel"],
+  "curves-not-coplanar": ["the curves are not coplanar", "die Kurven liegen nicht in einer Ebene"],
+  "corner-unreached": ["the curves do not reach the corner from their near ends", "die Kurven erreichen die Ecke nicht von ihren nahen Enden"],
+  "corner-on-end": ["the corner lies on the far end of a curve", "die Ecke liegt auf dem fernen Ende einer Kurve"],
+  "curves-collinear": ["the curves are collinear", "die Kurven liegen auf einer Geraden"],
+  "corner-size": ["enter a radius or distance greater than zero", "gib einen Radius oder Abstand größer als null ein"],
+  "corner-too-large": ["the corner size exceeds the curves; the largest that fits is {largest}", "das Eckmaß ist größer als die Kurven; höchstens {largest}"],
+} as const;
+
+/** 🚫️ A refused corner; `largest` is the biggest size that fits, cut to three decimals. */
+function cornerRefusal(code: keyof typeof CORNER_REFUSALS, largest = 0): KernelRefusal {
+  const [en, de] = CORNER_REFUSALS[code];
+  const digits = (Math.floor(largest * 1000 + 1e-6) / 1000).toFixed(3);
+  return new KernelRefusal(code, en.replace("{largest}", digits), de.replace("{largest}", digits.replace(".", ",")));
+}
+
+/** 📐️ Shared builder for `edit.chamfer` (straight connector) and `edit.fillet` (tangent-arc connector): the two straight curves are extended or trimmed from their nearest pair of ends to where their lines cross. `size` is the fillet radius or the chamfer distance from the corner along both curves. A corner the rule does not admit throws a {@link KernelRefusal}.
+ *
+ * @see ../../../../../🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🧪️tests/🧫️fixtures/📐️curve-corners/🔣️.json
+ */
+export function cornerConnectorDiff(model: Model, edgeAId: EdgeRef, edgeBId: EdgeRef, style: "chamfer" | "fillet", size: number): ModelDiff {
   const g = geom(model);
   const edgeA = g.edges[edgeAId];
   const edgeB = g.edges[edgeBId];
-  if (!edgeA || !edgeB || edgeA.vertexIds.length < 2 || edgeB.vertexIds.length < 2 || edgeAId === edgeBId) return {};
+  if (!edgeA || !edgeB || edgeA.vertexIds.length < 2 || edgeB.vertexIds.length < 2) return {};
+  if (edgeAId === edgeBId) throw cornerRefusal("two-different-curves");
+  if ([edgeA, edgeB].some((edge) => edge.curve && edge.curve.kind !== "line")) throw cornerRefusal("corner-needs-straight-ends");
   const aIds = edgeA.vertexIds as VertexRef[];
   const bIds = edgeB.vertexIds as VertexRef[];
   const posOf = (id: VertexRef): Vec3 | null => g.vertices[id]?.position ?? null;
-
-  let nearA: VertexRef;
-  let farA: VertexRef;
-  let nearB: VertexRef;
-  let farB: VertexRef;
-  let bridgeId: EdgeRef | null = null;
-  const shared = aIds.find((id) => bIds.includes(id));
-  if (shared) {
-    nearA = shared;
-    farA = otherVertexOf(aIds, shared);
-    nearB = shared;
-    farB = otherVertexOf(bIds, shared);
-  } else {
-    let bridge: { a: VertexRef; b: VertexRef; id: EdgeRef } | null = null;
-    outer: for (const a of aIds) {
-      for (const b of bIds) {
-        const cand = Object.values(g.edges).find((e) => e.id !== edgeAId && e.id !== edgeBId && e.vertexIds.includes(a) && e.vertexIds.includes(b));
-        if (cand) {
-          bridge = { a, b, id: cand.id };
-          break outer;
-        }
-      }
-    }
-    if (bridge) {
-      nearA = bridge.a;
-      farA = otherVertexOf(aIds, bridge.a);
-      nearB = bridge.b;
-      farB = otherVertexOf(bIds, bridge.b);
-      bridgeId = bridge.id;
-    } else {
-      let bestDist = Infinity;
-      let bestA: VertexRef = aIds[0]!;
-      let bestB: VertexRef = bIds[0]!;
-      for (const a of aIds) {
-        for (const b of bIds) {
-          const pa = posOf(a);
-          const pb = posOf(b);
-          if (!pa || !pb) continue;
-          const dist = vec3Distance(pa, pb);
-          if (dist < bestDist) {
-            bestDist = dist;
-            bestA = a;
-            bestB = b;
-          }
-        }
-      }
-      nearA = bestA;
-      farA = otherVertexOf(aIds, bestA);
-      nearB = bestB;
-      farB = otherVertexOf(bIds, bestB);
-    }
-  }
+  const gap = (a: VertexRef, b: VertexRef): number => vec3Distance(posOf(a) ?? [Infinity, 0, 0], posOf(b) ?? [0, 0, 0]);
+  const [nearA, nearB] = aIds.flatMap((a) => bIds.map((b) => [a, b] as const)).reduce((best, pair) => (gap(...pair) < gap(...best) ? pair : best));
+  const farA = otherVertexOf(aIds, nearA);
+  const farB = otherVertexOf(bIds, nearB);
   const pNearA = posOf(nearA);
   const pFarA = posOf(farA);
   const pNearB = posOf(nearB);
   const pFarB = posOf(farB);
   if (!pNearA || !pFarA || !pNearB || !pFarB) return {};
+  if (vec3Distance(pFarA, pNearA) <= 1e-9 || vec3Distance(pFarB, pNearB) <= 1e-9) throw cornerRefusal("zero-length-segment");
 
-  const dirA = vec3Normalize(vec3Sub(pFarA, pNearA));
-  const dirB = vec3Normalize(vec3Sub(pFarB, pNearB));
-  let corner: Vec3;
-  if (nearA === nearB) {
-    corner = pNearA;
-  } else {
-    const big = 1e6;
-    const cp = closestPointsOnSegments(vec3Sub(pNearA, vec3Scale(dirA, big)), vec3Add(pNearA, vec3Scale(dirA, big)), vec3Sub(pNearB, vec3Scale(dirB, big)), vec3Add(pNearB, vec3Scale(dirB, big)));
-    corner = vec3Distance(cp.onFirst, cp.onSecond) < 1e-3 ? vec3Scale(vec3Add(cp.onFirst, cp.onSecond), 0.5) : vec3Scale(vec3Add(pNearA, pNearB), 0.5);
-  }
-
-  const lenA = vec3Distance(pFarA, pNearA);
-  const lenB = vec3Distance(pFarB, pNearB);
-  const d = Math.max(Math.min(lenA, lenB) * 0.3, 1e-6);
-  const tA = clampNumber(vec3Dot(vec3Sub(vec3Add(corner, vec3Scale(dirA, d)), pNearA), dirA), lenA * 0.05, lenA * 0.95);
-  const tB = clampNumber(vec3Dot(vec3Sub(vec3Add(corner, vec3Scale(dirB, d)), pNearB), dirB), lenB * 0.05, lenB * 0.95);
-  const TA = vec3Add(pNearA, vec3Scale(dirA, tA));
-  const TB = vec3Add(pNearB, vec3Scale(dirB, tB));
+  const alongA = vec3Normalize(vec3Sub(pNearA, pFarA));
+  const alongB = vec3Normalize(vec3Sub(pFarB, pNearB));
+  const offset = vec3Sub(pFarA, pNearB);
+  const cosine = vec3Dot(alongA, alongB);
+  const denominator = 1 - cosine * cosine;
+  if (denominator < 1e-12) throw cornerRefusal("curves-parallel");
+  const s = (cosine * vec3Dot(alongB, offset) - vec3Dot(alongA, offset)) / denominator;
+  const t = (vec3Dot(alongB, offset) - cosine * vec3Dot(alongA, offset)) / denominator;
+  const corner = vec3Add(pFarA, vec3Scale(alongA, s));
+  if (vec3Distance(corner, vec3Add(pNearB, vec3Scale(alongB, t))) > 1e-6) throw cornerRefusal("curves-not-coplanar");
+  if (s < -1e-9 || t > vec3Distance(pNearB, pFarB) + 1e-9) throw cornerRefusal("corner-unreached");
+  const legA = vec3Distance(pFarA, corner);
+  const legB = vec3Distance(pFarB, corner);
+  if (Math.min(legA, legB) <= 1e-9) throw cornerRefusal("corner-on-end");
+  const dirA = vec3Normalize(vec3Sub(pFarA, corner));
+  const dirB = vec3Normalize(vec3Sub(pFarB, corner));
+  const theta = Math.acos(clampNumber(vec3Dot(dirA, dirB), -1, 1));
+  if (theta < 1e-6 || Math.PI - theta < 1e-6) throw cornerRefusal("curves-collinear");
+  const reachPerSize = style === "fillet" ? Math.tan(theta / 2) : 1;
+  const setback = size / reachPerSize;
+  if (!(setback > 1e-9)) throw cornerRefusal("corner-size");
+  if (setback > Math.min(legA, legB) + 1e-9) throw cornerRefusal("corner-too-large", Math.min(legA, legB) * reachPerSize);
+  const TA = vec3Add(corner, vec3Scale(dirA, setback));
+  const TB = vec3Add(corner, vec3Scale(dirB, setback));
 
   const vTA: VertexRecord = { id: freshEditRef("v-corner") as VertexRef, position: TA };
   const vTB: VertexRecord = { id: freshEditRef("v-corner") as VertexRef, position: TB };
 
-  let connectorCurve: EdgeCurve = { kind: "line" };
-  if (style === "fillet") {
-    const uA = vec3Normalize(vec3Sub(TA, corner));
-    const uB = vec3Normalize(vec3Sub(TB, corner));
-    const cosTheta = clampNumber(vec3Dot(uA, uB), -1, 1);
-    const theta = Math.acos(cosTheta);
-    if (theta > 1e-3 && theta < Math.PI - 1e-3) {
-      const bis = vec3Normalize(vec3Add(uA, uB));
-      const centerDist = d / Math.cos(theta / 2);
-      connectorCurve = { kind: "arc", center: vec3Add(corner, vec3Scale(bis, centerDist)) };
-    }
-  }
+  const connectorCurve: EdgeCurve =
+    style === "fillet" ? { kind: "arc", center: vec3Add(corner, vec3Scale(vec3Normalize(vec3Add(dirA, dirB)), setback / Math.cos(theta / 2))) } : { kind: "line" };
   const connector: EdgeRecord = { id: freshEditRef("e-corner") as EdgeRef, vertexIds: [vTA.id, vTB.id], curve: connectorCurve };
 
   const modA: EdgeRecordDiff = { id: edgeAId, vertexIds: aIds.map((id) => (id === nearA ? vTA.id : id)) };
   const modB: EdgeRecordDiff = { id: edgeBId, vertexIds: bIds.map((id) => (id === nearB ? vTB.id : id)) };
 
-  const stillUsed = (vid: VertexRef): boolean => Object.values(g.edges).some((e) => e.id !== edgeAId && e.id !== edgeBId && e.id !== bridgeId && e.vertexIds.includes(vid));
+  const stillUsed = (vid: VertexRef): boolean => Object.values(g.edges).some((e) => e.id !== edgeAId && e.id !== edgeBId && e.vertexIds.includes(vid));
   const removedVertexIds = [...new Set<VertexRef>([nearA, nearB])].filter((vid) => !stillUsed(vid));
 
-  const wire = Object.values(g.wires).find((w) => w.edgeIds.includes(edgeAId) && w.edgeIds.includes(edgeBId) && (!bridgeId || w.edgeIds.includes(bridgeId)));
+  const wire = Object.values(g.wires).find((w) => w.edgeIds.includes(edgeAId) && w.edgeIds.includes(edgeBId));
   const splicedIds = wire ? spliceWireSpan(wire, edgeAId, edgeBId, connector.id) : null;
   const wireDiff = wire && splicedIds ? { modified: [{ id: wire.id, edgeIds: splicedIds }] } : undefined;
 
   const diff: { -readonly [K in keyof ModelDiff]?: ModelDiff[K] } = {
     vertices: removedVertexIds.length ? { added: [vTA, vTB], removed: removedVertexIds } : { added: [vTA, vTB] },
-    edges: bridgeId ? { added: [connector], modified: [modA, modB], removed: [bridgeId] } : { added: [connector], modified: [modA, modB] },
+    edges: { added: [connector], modified: [modA, modB] },
   };
   if (wireDiff) diff.wires = wireDiff;
   return diff;

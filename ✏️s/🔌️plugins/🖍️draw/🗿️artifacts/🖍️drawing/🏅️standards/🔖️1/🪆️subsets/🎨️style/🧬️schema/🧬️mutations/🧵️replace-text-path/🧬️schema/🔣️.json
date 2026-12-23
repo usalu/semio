@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/replace-text-path/schema.json",
+  "title": "ReplaceTextPath",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "layerId"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "replaceTextPath"
+    },
+    "layerId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Layer",
+          "de": "Ebene"
+        },
+        "description": {
+          "en": "The layer this mutation addresses.",
+          "de": "Die Ebene, die diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "layer",
+          "domain": "strokes",
+          "granularity": "stroke"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "path": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingTextPath",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Path",
+          "de": "Pfad"
+        },
+        "group": "style",
+        "order": 20
+      }
+    }
+  }
+}

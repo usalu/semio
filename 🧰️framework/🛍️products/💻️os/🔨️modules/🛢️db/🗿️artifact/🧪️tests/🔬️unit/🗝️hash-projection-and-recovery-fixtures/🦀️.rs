@@ -30,6 +30,7 @@ async fn envelope(id: &str, deps: &[&str], actor: &str, entries: &[(&str, serde_
         inverse: protocol::InverseMutation { schema: protocol::SchemaId(DB_PATHMAP_SCHEMA.to_string()), payload: encode_pathmap_payload(&DslValue::Object(vec![])).await.unwrap() },
         timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 //#region 🔖️Actor

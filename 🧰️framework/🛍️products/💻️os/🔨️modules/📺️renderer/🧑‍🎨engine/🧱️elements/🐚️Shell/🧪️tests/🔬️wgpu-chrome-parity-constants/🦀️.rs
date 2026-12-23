@@ -176,9 +176,12 @@ fn the_host_window_lifecycle_holds_a_blocked_close_and_queues_dropped_files() {
 fn the_browser_page_hands_dropped_files_over_by_token() {
     use semio_renderer_wgpu_shell_window_actions as host;
     host::note_host_file_drop_json("not json");
-    assert!(host::take_host_picked_files().is_empty());
-    host::note_host_file_drop_json(r#"[{"token":3,"name":"a.pdf","size":10,"mime":"application/pdf"},{"token":4,"name":"b.pdf","size":0}]"#);
+    assert!(host::take_host_dropped_files().is_empty());
+    host::note_host_file_drop_json(r#"[{"token":3,"name":"a.pdf","size":10,"mime":"application/pdf","at":[12.5,40]},{"token":4,"name":"b.pdf","size":0}]"#);
     assert!(host::host_window_lifecycle_pending());
-    assert_eq!(host::take_host_picked_files(), vec![(3, "a.pdf".to_string(), 10, "application/pdf".to_string()), (4, "b.pdf".to_string(), 0, String::new())]);
-    assert!(host::take_host_picked_files().is_empty() && !host::host_window_lifecycle_pending());
+    assert_eq!(host::take_host_dropped_files(), vec![
+        host::HostDroppedFile { token: 3, name: "a.pdf".into(), size: 10, mime: "application/pdf".into(), at: Some([12.5, 40.0]) },
+        host::HostDroppedFile { token: 4, name: "b.pdf".into(), size: 0, mime: String::new(), at: None },
+    ]);
+    assert!(host::take_host_dropped_files().is_empty() && !host::host_window_lifecycle_pending());
 }

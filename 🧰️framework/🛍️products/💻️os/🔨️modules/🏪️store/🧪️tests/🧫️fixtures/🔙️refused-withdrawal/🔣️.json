@@ -1,0 +1,183 @@
+{
+  "digestDomain": "content",
+  "cases": [
+    {
+      "id": "refused-in-the-middle-of-three",
+      "edits": [
+        [
+          {
+            "set": 10
+          }
+        ],
+        [
+          {
+            "add": 5
+          }
+        ],
+        [
+          {
+            "add": 7
+          }
+        ]
+      ],
+      "refusedOperations": [
+        1
+      ],
+      "expectedN": 17,
+      "contentSha256": "a46b302c38cf8ff34e3e2368ad38b057215baa5ae839f99d8829dcb7208f15da",
+      "steps": []
+    },
+    {
+      "id": "later-edits-replay-without-the-refused-one",
+      "edits": [
+        [
+          {
+            "add": 3
+          }
+        ],
+        [
+          {
+            "set": 20
+          }
+        ],
+        [
+          {
+            "add": 2
+          }
+        ]
+      ],
+      "refusedOperations": [
+        1
+      ],
+      "expectedN": 5,
+      "contentSha256": "b6aa6a7ab8895dfd8429ca792908f1ba8c4c0e087580dc93b8610c4190766b57",
+      "steps": []
+    },
+    {
+      "id": "one-operation-of-a-coalesced-edit",
+      "edits": [
+        [
+          {
+            "set": 1
+          }
+        ],
+        [
+          {
+            "add": 10
+          },
+          {
+            "add": 100
+          }
+        ],
+        [
+          {
+            "add": 1000
+          }
+        ]
+      ],
+      "refusedOperations": [
+        2
+      ],
+      "expectedN": 1011,
+      "contentSha256": "39df807a3b86d819cb1fa1251a81f6decbf02c455ab4a446e691b062f6b67ca6",
+      "steps": []
+    },
+    {
+      "id": "undo-and-redo-after-a-withdrawal",
+      "edits": [
+        [
+          {
+            "set": 4
+          }
+        ],
+        [
+          {
+            "add": 1
+          }
+        ],
+        [
+          {
+            "add": 2
+          }
+        ]
+      ],
+      "refusedOperations": [
+        1
+      ],
+      "expectedN": 6,
+      "contentSha256": "0c6ffa33e73943134ee9124dc0bfba9eb848113c3e2a228b904a3d7651ee562d",
+      "steps": [
+        {
+          "command": "undo",
+          "expectedN": 4,
+          "contentSha256": "b6ac4c71ebd79e567ed6b294adae7b85f2605ebe0be47e82165364b424f9f06c"
+        },
+        {
+          "command": "redo",
+          "expectedN": 6,
+          "contentSha256": "0c6ffa33e73943134ee9124dc0bfba9eb848113c3e2a228b904a3d7651ee562d"
+        }
+      ]
+    }
+  ],
+  "restartedOutbox": {
+    "queued": [
+      {
+        "id": "edit-a",
+        "dependencies": []
+      },
+      {
+        "id": "undo-a",
+        "dependencies": [
+          "edit-a"
+        ]
+      },
+      {
+        "id": "edit-b",
+        "dependencies": []
+      },
+      {
+        "id": "redo-a",
+        "dependencies": [
+          "undo-a"
+        ]
+      }
+    ],
+    "refused": [
+      "edit-a"
+    ],
+    "withdrawn": [
+      "edit-a",
+      "undo-a",
+      "redo-a"
+    ],
+    "sentAfterwards": [
+      "edit-b"
+    ]
+  },
+  "unreplayable": {
+    "initialN": null,
+    "edits": [
+      [
+        {
+          "set": 1
+        }
+      ],
+      [
+        {
+          "add": 2
+        }
+      ]
+    ],
+    "refusedOperations": [
+      0
+    ],
+    "expectedN": null,
+    "keptOperations": 1,
+    "worst": "error",
+    "notice": {
+      "labelKey": "ui.conflict.replayFailed",
+      "severity": "error"
+    }
+  }
+}

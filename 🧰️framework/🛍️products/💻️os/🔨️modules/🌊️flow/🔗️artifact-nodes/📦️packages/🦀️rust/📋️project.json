@@ -1,0 +1,8 @@
+{
+  "name": "@semio-tech/framework-os-flow-artifact-nodes-rs",
+  "tags": [
+    "lang:rust",
+    "role:product",
+    "family:os-flow"
+  ]
+}

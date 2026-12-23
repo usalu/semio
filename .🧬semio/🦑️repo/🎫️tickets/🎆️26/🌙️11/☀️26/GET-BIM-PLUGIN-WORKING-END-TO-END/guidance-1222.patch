@@ -1,0 +1,79 @@
+--- a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+@@ -546,12 +546,12 @@
+     ("interaction.window-without-selection", "This window has no selection.", "Dieses Fenster hat keine Auswahl."),
+     ("file-import.envelope", "This file is too large to open here, or it arrived damaged. Pick it again.", "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."),
+     ("file-import.chunk", "One part of this file is too large to transfer. Pick the file again.", "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."),
+-    ("file-import.size", "This file is larger than this import takes.", "Diese Datei ist größer, als dieser Import annimmt."),
++    ("file-import.size", "This file is larger than this import takes. Pick a smaller file, or export less into it.", "Diese Datei ist größer, als dieser Import annimmt. Wähle eine kleinere Datei oder exportiere weniger hinein."),
+     ("file-import.gap", "A part of this file arrived out of order. Pick the file again.", "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."),
+-    ("file-import.failed", "The file could not be imported.", "Die Datei konnte nicht importiert werden."),
++    ("file-import.failed", "The file could not be imported. Check that it opens in the program that wrote it, then pick it again.", "Die Datei konnte nicht importiert werden. Prüfe, ob sie sich im erzeugenden Programm öffnen lässt, und wähle sie erneut aus."),
+     ("file-import.refused", "The file was not imported: {detail}", "Die Datei wurde nicht importiert: {detail}"),
+-    ("file-import.nothing", "The file holds nothing to import.", "Die Datei enthält nichts zum Importieren."),
+-    ("file-import.arguments", "The import was asked for with input that is not valid.", "Der Import wurde mit ungültigen Angaben angefordert."),
++    ("file-import.nothing", "The file holds nothing to import. Pick a file with content of the expected kind.", "Die Datei enthält nichts zum Importieren. Wähle eine Datei mit Inhalt der erwarteten Art."),
++    ("file-import.arguments", "The import was asked for with input that is not valid. Start the import again.", "Der Import wurde mit ungültigen Angaben angefordert. Starte den Import erneut."),
+     ("clipboard.copy.failed", "The selection could not be copied or cut. Check the selection and try again.", "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut."),
+     ("clipboard.copy.empty-selection", "Nothing is selected to copy or cut. Select something first.", "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus."),
+     ("clipboard.paste.empty", "The clipboard holds nothing this app can paste. Copy something here first.", "Die Zwischenablage enthält nichts, das diese App einfügen kann. Kopiere zuerst etwas."),
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -148,11 +148,12 @@
+   { code: "interaction.window-without-selection", en: "This window has no selection.", de: "Dieses Fenster hat keine Auswahl." },
+   { code: "file-import.envelope", en: "This file is too large to open here, or it arrived damaged. Pick it again.", de: "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus." },
+   { code: "file-import.chunk", en: "One part of this file is too large to transfer. Pick the file again.", de: "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus." },
++  { code: "file-import.size", en: "This file is larger than this import takes. Pick a smaller file, or export less into it.", de: "Diese Datei ist größer, als dieser Import annimmt. Wähle eine kleinere Datei oder exportiere weniger hinein." },
+   { code: "file-import.gap", en: "A part of this file arrived out of order. Pick the file again.", de: "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus." },
+-  { code: "file-import.failed", en: "The file could not be imported.", de: "Die Datei konnte nicht importiert werden." },
++  { code: "file-import.failed", en: "The file could not be imported. Check that it opens in the program that wrote it, then pick it again.", de: "Die Datei konnte nicht importiert werden. Prüfe, ob sie sich im erzeugenden Programm öffnen lässt, und wähle sie erneut aus." },
+   { code: "file-import.refused", en: "The file was not imported: {detail}", de: "Die Datei wurde nicht importiert: {detail}" },
+-  { code: "file-import.nothing", en: "The file holds nothing to import.", de: "Die Datei enthält nichts zum Importieren." },
+-  { code: "file-import.arguments", en: "The import was asked for with input that is not valid.", de: "Der Import wurde mit ungültigen Angaben angefordert." },
++  { code: "file-import.nothing", en: "The file holds nothing to import. Pick a file with content of the expected kind.", de: "Die Datei enthält nichts zum Importieren. Wähle eine Datei mit Inhalt der erwarteten Art." },
++  { code: "file-import.arguments", en: "The import was asked for with input that is not valid. Start the import again.", de: "Der Import wurde mit ungültigen Angaben angefordert. Starte den Import erneut." },
+   { code: "clipboard.copy.failed", en: "The selection could not be copied or cut. Check the selection and try again.", de: "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut." },
+   { code: "clipboard.copy.empty-selection", en: "Nothing is selected to copy or cut. Select something first.", de: "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus." },
+   { code: "clipboard.paste.empty", en: "The clipboard holds nothing this app can paste. Copy something here first.", de: "Die Zwischenablage enthält nichts, das diese App einfügen kann. Kopiere zuerst etwas." },
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
+@@ -562,14 +562,19 @@
+       "de": "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."
+     },
+     {
++      "code": "file-import.size",
++      "en": "This file is larger than this import takes. Pick a smaller file, or export less into it.",
++      "de": "Diese Datei ist größer, als dieser Import annimmt. Wähle eine kleinere Datei oder exportiere weniger hinein."
++    },
++    {
+       "code": "file-import.gap",
+       "en": "A part of this file arrived out of order. Pick the file again.",
+       "de": "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."
+     },
+     {
+       "code": "file-import.failed",
+-      "en": "The file could not be imported.",
+-      "de": "Die Datei konnte nicht importiert werden."
++      "en": "The file could not be imported. Check that it opens in the program that wrote it, then pick it again.",
++      "de": "Die Datei konnte nicht importiert werden. Prüfe, ob sie sich im erzeugenden Programm öffnen lässt, und wähle sie erneut aus."
+     },
+     {
+       "code": "file-import.refused",
+@@ -578,13 +583,13 @@
+     },
+     {
+       "code": "file-import.nothing",
+-      "en": "The file holds nothing to import.",
+-      "de": "Die Datei enthält nichts zum Importieren."
++      "en": "The file holds nothing to import. Pick a file with content of the expected kind.",
++      "de": "Die Datei enthält nichts zum Importieren. Wähle eine Datei mit Inhalt der erwarteten Art."
+     },
+     {
+       "code": "file-import.arguments",
+-      "en": "The import was asked for with input that is not valid.",
+-      "de": "Der Import wurde mit ungültigen Angaben angefordert."
++      "en": "The import was asked for with input that is not valid. Start the import again.",
++      "de": "Der Import wurde mit ungültigen Angaben angefordert. Starte den Import erneut."
+     },
+     {
+       "code": "clipboard.copy.failed",

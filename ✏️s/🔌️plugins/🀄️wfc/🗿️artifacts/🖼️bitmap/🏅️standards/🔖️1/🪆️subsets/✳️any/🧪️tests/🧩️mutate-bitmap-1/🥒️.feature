@@ -4,8 +4,8 @@
 @mutations-wfc-bitmap-1-any
 Feature: Apply every typed bitmap mutation twice — once in Rust, once in Python — and require the same answer
   This case is a CROSS-LANGUAGE DIFFERENTIAL. The reference is `🐍️.py` in this directory: a second
-  implementation of the `s.wfc.bitmap` document and all thirteen typed mutations, written from
-  `../../🧬️schema/📸️snapshot/🔣️.json`, the thirteen per-kind payload schemas under
+  implementation of the `s.wfc.bitmap` document and all fifteen typed mutations, written from
+  `../../🧬️schema/📸️snapshot/🔣️.json`, the fifteen per-kind payload schemas under
   `../../🧬️schema/🧬️mutations/<kind>/🧬️schema/🔣️.json`, and RFC 4648 §4 for the pixel carrier. It
   imports nothing from this repository and transliterates none of its Rust — its base64 codec is
   written from the RFC, not ported.
@@ -33,7 +33,7 @@ Feature: Apply every typed bitmap mutation twice — once in Rust, once in Pytho
   re-laid-out buffer explicitly, so a reader can reconstruct `after` from the diff alone instead of
   re-implementing the layout rule.
 
-  ✅️ ALL THIRTEEN KINDS ARE ADJUDICATED AND NONE IS REFUSED.
+  ✅️ ALL FIFTEEN KINDS ARE ADJUDICATED AND NONE IS REFUSED.
 
   📌️ ONE CEILING, stated rather than implied: the SUBJECT half does not link this subset's own
   codec — `🦀️.rs` beside this file replays the committed vectors — so today the comparison
@@ -77,6 +77,7 @@ Feature: Apply every typed bitmap mutation twice — once in Rust, once in Pytho
       | paint-input-stroke   | ✍️paint-input-stroke/⚠️clips          |
       | pin-solution         | 📌️pin-solution/📌️keeps             |
       | restore-pins         | ↩️restore-pins/↩️restores             |
+      | restrict-pixels      | 🚧️restrict-pixels/🚧️narrows             |
 
   @id-inverse
   @level-exhaustive
@@ -114,6 +115,7 @@ Feature: Apply every typed bitmap mutation twice — once in Rust, once in Pytho
       | paint-input-stroke   | ✍️paint-input-stroke/⚠️clips          |
       | pin-solution         | 📌️pin-solution/📌️keeps             |
       | restore-pins         | ↩️restore-pins/↩️restores             |
+      | restrict-pixels      | 🚧️restrict-pixels/🚧️narrows             |
 
   @id-identity-round-trip
   @level-long

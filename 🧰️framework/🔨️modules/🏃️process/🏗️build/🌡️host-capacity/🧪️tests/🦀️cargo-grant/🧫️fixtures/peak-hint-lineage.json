@@ -2,11 +2,28 @@
  "records": [
   {
    "package": "semio-plugin-tests-05-4",
+   "kind": "linked",
    "megabytes": 2343
   },
   {
    "package": "semio-small",
+   "kind": "linked",
    "megabytes": 1500
+  },
+  {
+   "package": "semio-mid",
+   "kind": "metadata",
+   "megabytes": 1400
+  },
+  {
+   "package": "semio-hub-outside",
+   "kind": "linked",
+   "megabytes": 6139
+  },
+  {
+   "package": "semio-hub-outside",
+   "kind": "metadata",
+   "megabytes": 5000
   }
  ],
  "initialGrantMegabytes": 2048,
@@ -28,7 +45,7 @@
    }
   },
   {
-   "name": "a class naming a package without a record has no hint",
+   "name": "a class naming a package without a record falls back to the default",
    "lineage": [
     "cargo",
     "cargo:test",
@@ -60,7 +77,7 @@
    }
   },
   {
-   "name": "a workspace class is priced at the largest unit, above the initial grant",
+   "name": "a workspace is priced at the largest unit of its own lock, never at a package outside it",
    "lineage": [
     "cargo",
     "cargo:test",
@@ -76,7 +93,7 @@
    }
   },
   {
-   "name": "a bare Cargo class is priced at the largest unit",
+   "name": "a bare Cargo class is priced at the largest unit of the lock",
    "lineage": [
     "cargo"
    ],
@@ -88,7 +105,115 @@
     "perJobMegabytes": 2343,
     "minimumMegabytes": 3879
    }
+  },
+  {
+   "name": "a workspace check is priced at metadata units, never at linked ones",
+   "lineage": [
+    "cargo",
+    "cargo:check",
+    "cargo:check:workspace"
+   ],
+   "subcommand": "check",
+   "declaredPerJobMegabytes": 300,
+   "fixedMegabytes": 1536,
+   "expected": {
+    "hintMegabytes": 1400,
+    "perJobMegabytes": 1400,
+    "minimumMegabytes": 2936
+   }
+  },
+  {
+   "name": "a check of a package with linked records only falls back to the default",
+   "lineage": [
+    "cargo",
+    "cargo:check",
+    "cargo:check:semio-small"
+   ],
+   "subcommand": "check",
+   "declaredPerJobMegabytes": 300,
+   "fixedMegabytes": 1536,
+   "expected": {
+    "hintMegabytes": null,
+    "perJobMegabytes": 640,
+    "minimumMegabytes": 2176
+   }
+  },
+  {
+   "name": "a clippy run shares the metadata records",
+   "lineage": [
+    "cargo",
+    "cargo:clippy",
+    "cargo:clippy:semio-app"
+   ],
+   "subcommand": "clippy",
+   "declaredPerJobMegabytes": 300,
+   "fixedMegabytes": 1536,
+   "expected": {
+    "hintMegabytes": 1400,
+    "perJobMegabytes": 1400,
+    "minimumMegabytes": 2936
+   }
+  },
+  {
+   "name": "a workspace without a lock falls back to the default",
+   "lineage": [
+    "cargo",
+    "cargo:test",
+    "cargo:test:workspace"
+   ],
+   "subcommand": "test",
+   "locked": false,
+   "declaredPerJobMegabytes": 300,
+   "fixedMegabytes": 1536,
+   "expected": {
+    "hintMegabytes": null,
+    "perJobMegabytes": 1088,
+    "minimumMegabytes": 2624
+   }
   }
  ],
- "lock": "version = 4\n\n[[package]]\nname = \"semio-app\"\nversion = \"0.1.0\"\ndependencies = [\n \"semio-mid\",\n \"serde 1.0.0\",\n]\n\n[[package]]\nname = \"semio-mid\"\nversion = \"0.1.0\"\ndependencies = [\n \"semio-plugin-tests-05-4\",\n]\n\n[[package]]\nname = \"semio-plugin-tests-05-4\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"semio-small\"\nversion = \"0.1.0\"\ndependencies = [\n \"serde 1.0.0\",\n]\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n"
+ "lock": "version = 4\n\n[[package]]\nname = \"semio-app\"\nversion = \"0.1.0\"\ndependencies = [\n \"semio-mid\",\n \"serde 1.0.0\",\n]\n\n[[package]]\nname = \"semio-mid\"\nversion = \"0.1.0\"\ndependencies = [\n \"semio-plugin-tests-05-4\",\n]\n\n[[package]]\nname = \"semio-plugin-tests-05-4\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"semio-small\"\nversion = \"0.1.0\"\ndependencies = [\n \"serde 1.0.0\",\n]\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+ "manifests": [
+  {
+   "name": "a manifest path names the workspace",
+   "arguments": [
+    "check",
+    "--manifest-path",
+    "plugins/two/Cargo.toml",
+    "--workspace"
+   ],
+   "cwd": "/repo",
+   "directory": "/repo/plugins/two"
+  },
+  {
+   "name": "the joined form of the flag counts",
+   "arguments": [
+    "test",
+    "--manifest-path=/other/Cargo.toml"
+   ],
+   "cwd": "/repo",
+   "directory": "/other"
+  },
+  {
+   "name": "without a manifest path the working directory is the workspace",
+   "arguments": [
+    "test",
+    "-p",
+    "semio-app"
+   ],
+   "cwd": "/repo",
+   "directory": "/repo"
+  },
+  {
+   "name": "words for the run binary are not Cargo's",
+   "arguments": [
+    "run",
+    "--",
+    "--manifest-path",
+    "z/Cargo.toml"
+   ],
+   "cwd": "/repo",
+   "directory": "/repo"
+  }
+ ]
 }

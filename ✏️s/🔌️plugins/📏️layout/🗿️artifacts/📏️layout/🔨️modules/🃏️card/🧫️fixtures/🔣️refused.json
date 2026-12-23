@@ -1,0 +1,15 @@
+{
+  "{": "syntax",
+  "[]": "syntax",
+  "{\"a\":01}": "syntax",
+  "{\"a\":1,}": "syntax",
+  "{\"a\":null}": "syntax",
+  "{\"a\":{}}": "syntax",
+  "{\"a\":\"\\ud800\"}": "syntax",
+  "{\"a\":1}x": "syntax",
+  "{\"a\":NaN}": "syntax",
+  "{\"a\":1.}": "syntax",
+  "{\"a\":1e999}": "syntax",
+  "{\"a\":\"\n\"}": "syntax",
+  "{\"a\":1,\"a\":2}": "duplicate"
+}

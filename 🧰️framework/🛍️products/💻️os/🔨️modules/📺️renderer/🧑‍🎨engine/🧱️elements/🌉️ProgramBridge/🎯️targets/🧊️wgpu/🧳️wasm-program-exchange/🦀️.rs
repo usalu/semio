@@ -12,7 +12,7 @@ use semio_framework::{PluginManifest, ViewModel};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_contracts::ProgramFault;
 #[cfg(not(target_arch = "wasm32"))]
-use semio_renderer_wgpu_kernel_pool::KernelClient;
+use semio_renderer_wgpu_kernel_pool::{serve_guest_blob, KernelClient};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_kernel_protocol::{ExchangeOutcome, MountedProductReplayAdmission};
 #[cfg(not(target_arch = "wasm32"))]
@@ -121,9 +121,30 @@ use semio_framework_value::ToValue;
     /// target: Shell{instance}, payload: pack(AppFrame)}` and are already unpacked by
     /// `KernelClient::exchange_commands` — this fn is now a thin awaiting wrapper, not a decoder.
     pub(super) async fn exchange(client: &KernelClient, instance_id: u32, commands: Vec<AppCommand>) -> Result<ExchangeOutcome, ProgramFault> {
-        let outcome = client.exchange_commands(instance_id, commands).await?;
+        let mut outcome = client.exchange_commands(instance_id, commands).await?;
+        settle_guest_blobs(client, instance_id, &mut outcome).await?;
         observe_ephemeral(instance_id, &outcome.frames).await;
         Ok(outcome)
+    }
+
+    /// 🫙️ The native half of the guest's `blob-write` and `blob-load`: each request of a turn is served from the content
+    /// store and completed on the same instance, one completion per kernel request, whose frames and remaining effects join
+    /// the turn's, until none is left. Every door that hands a guest an event settles its turn here.
+    async fn settle_guest_blobs(client: &KernelClient, instance_id: u32, outcome: &mut ExchangeOutcome) -> Result<(), ProgramFault> {
+        let mut owed = std::collections::VecDeque::new();
+        loop {
+            outcome.effects.retain(|effect| match serve_guest_blob(effect) {
+                Some(completion) => {
+                    owed.push_back(completion);
+                    false
+                }
+                None => true,
+            });
+            let Some(completion) = owed.pop_front() else { return Ok(()) };
+            let next = client.exchange_events(instance_id, vec![completion]).await?;
+            outcome.frames.extend(next.frames);
+            outcome.effects.extend(next.effects);
+        }
     }
 
     /// 🔍️ Sends a pure preview to the mounted instance and retains the complete typed turn.
@@ -375,6 +396,41 @@ use semio_framework_value::ToValue;
         Ok(result)
     }
 
+    /// 🛰️ One thing a background operation of an instance published: its completion, a progress frame or a fault.
+    pub struct PublishedOperation {
+        pub completed: bool,
+        pub ui_scope: semio_framework::kernel::UiDirtyScope,
+        pub history_patch: Option<semio_framework::kernel::HistoryPatch>,
+        pub fault: Option<String>,
+        pub resync: bool,
+        pub requested_effects: Vec<Effect>,
+    }
+
+    fn published(completed: bool, ui_scope: &[u8], history_patch: &[u8]) -> PublishedOperation {
+        let ui_scope = if ui_scope.is_empty() { semio_framework::kernel::UiDirtyScope::None } else { decode_wire(ui_scope).unwrap_or_default() };
+        let history_patch = (!history_patch.is_empty()).then(|| decode_wire(history_patch).ok()).flatten();
+        PublishedOperation { completed, ui_scope, history_patch, fault: None, resync: false, requested_effects: Vec::new() }
+    }
+
+    /// 📬️ What the background operations of `instance_id` published since the last take, oldest first.
+    pub fn take_published_operations(client: &KernelClient, instance_id: u32) -> Vec<PublishedOperation> {
+        let Some(publication) = client.take_background_publication(instance_id) else { return Vec::new() };
+        let mut operations: Vec<PublishedOperation> = publication
+            .frames
+            .iter()
+            .filter_map(|frame| match frame {
+                AppFrame::OperationCompleted { ui_scope, history_patch, .. } => Some(published(true, ui_scope, history_patch)),
+                AppFrame::Invocation { ui_scope, history_patch, .. } => Some(published(false, ui_scope, history_patch)),
+                AppFrame::Error { fault, report, .. } => Some(PublishedOperation { fault: Some(app_frame_error_message(fault, report)), ..published(false, &[], &[]) }),
+                _ => None,
+            })
+            .collect();
+        if publication.resync || publication.fault.is_some() || !publication.effects.is_empty() {
+            operations.push(PublishedOperation { fault: publication.fault, resync: publication.resync, requested_effects: publication.effects, ..published(false, &[], &[]) });
+        }
+        operations
+    }
+
     /// 🪪️ Reads exactly one typed identity reply from the app's own document store.
     pub async fn read_app_document_identity(client: &KernelClient, instance_id: u32) -> Result<protocol::AppDocumentIdentity, ProgramFault> {
         let seq = next_seq();
@@ -502,6 +558,7 @@ use semio_framework_value::ToValue;
         let instance = command.instance_id;
         let payload = command.encode()?;
         let mut outcome = client.exchange_events(instance, vec![Event::Message { source: MessageEndpoint::Shell { instance: PluginInstanceId(instance.to_string()) }, payload }]).await?;
+        settle_guest_blobs(client, instance, &mut outcome).await?;
         let candidates = outcome
             .effects
             .iter()
@@ -547,7 +604,8 @@ use semio_framework_value::ToValue;
 
     pub async fn receive_document_backbone(client: &KernelClient, instance_id: u32, uri: &str, payload: Vec<u8>) -> Result<Vec<Effect>, ProgramFault> {
         store::os_store::backbone::decode_hot_backbone_message_exact(&payload).map_err(|error| error.to_string())?;
-        let outcome = client.exchange_events(instance_id, vec![Event::Message { source: MessageEndpoint::Backbone { uri: uri.to_string() }, payload }]).await?;
+        let mut outcome = client.exchange_events(instance_id, vec![Event::Message { source: MessageEndpoint::Backbone { uri: uri.to_string() }, payload }]).await?;
+        settle_guest_blobs(client, instance_id, &mut outcome).await?;
         if let Some(AppFrame::Error { fault, report, .. }) = outcome.frames.iter().find(|frame| matches!(frame, AppFrame::Error { .. })) {
             return Err((app_frame_error_message(fault, report)).into());
         }
@@ -569,6 +627,7 @@ use semio_framework_value::ToValue;
         let surface = SurfaceId::try_from(kernel_surface.as_str()).map_err(|_| "program surface id exceeds the retained contract".to_string())?;
         let view_sequence = SURFACE_VIEW_SEQUENCE.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |value| value.checked_add(1)).map_err(|_| "surface view sequence exhausted".to_string())?;
         let mut outcome = client.exchange_events(instance_id, vec![semio_framework::kernel::Event::SurfaceVisible { surface: kernel_surface.clone(), body_key: body_key.to_string(), view_state: encode_wire(view_state), view_sequence, receipt_required: false }]).await?;
+        settle_guest_blobs(client, instance_id, &mut outcome).await?;
         if let Some(sink) = refresh_effects {
             sink.append(&mut outcome.effects);
         }
@@ -636,7 +695,8 @@ use semio_framework_value::ToValue;
 
     /// ✅️ Delivers the one `Event::Completed` of `req` to the requesting `instance`; the answer is an empty invocation carrying the effects that turn raised (the browser's `emptyInvocation(carried)`).
     pub async fn deliver_extension_completion(client: &KernelClient, instance: u32, req: u64, result: semio_framework::kernel::RequestOutcome) -> Result<InvocationResult, ProgramFault> {
-        let outcome = client.exchange_events(instance, vec![Event::Completed { req: semio_framework::kernel::RequestId(req), result }]).await?;
+        let mut outcome = client.exchange_events(instance, vec![Event::Completed { req: semio_framework::kernel::RequestId(req), result }]).await?;
+        settle_guest_blobs(client, instance, &mut outcome).await?;
         Ok(InvocationResult {
             output: DslValue::Null,
             mutations: Vec::new(),
@@ -651,4 +711,7 @@ use semio_framework_value::ToValue;
 
     #[cfg(test)]
     include!("../../../🧪️tests/🕹️wgpu-reserved-verb-answer/🦀️.rs");
+
+    #[cfg(test)]
+    include!("../../../🧪️tests/🫙️wgpu-guest-blob-doors/🦀️.rs");
 }

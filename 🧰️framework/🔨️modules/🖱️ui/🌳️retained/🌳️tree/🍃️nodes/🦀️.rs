@@ -7,6 +7,9 @@ use semio_ui_arena::{Arena, NodeId};
 use semio_ui_declaration::ui::{UiNode, UiTreeItemNode, UiTreeSectionNode};
 use ui_contract::{SurfaceId, UiDocumentLeaseHeader, UiNodeId, UiNodeRecord, UiNodeTable, UiRevision, UI_DOCUMENT_NODES};
 
+#[path = "🧊️canvas-content/🦀️.rs"]
+pub mod canvas_content;
+
 #[path = "🔖️retained-document-tree/🦀️.rs"]
 mod retained_document_tree;
 pub use retained_document_tree::{UiDocumentPageRejection, UiDocumentTree, UiDocumentTreeFault};

@@ -9,6 +9,7 @@ import * as React from "react";
 import { ephemeralMap } from "@semio-tech/framework-transient";
 import { formatKeybindingShortcut, keybindingPlatformUsesMetaV1 } from "../🔤️keybinding-text-interpretation/🟦️.ts";
 import { reactHostPort } from "../../🧱️elements/🔌️Ports/⚛️react/🟦️.ts";
+import { keybindingControlIdV1 } from "../../../🛂️manifest/⌨️shortcuts/🟦️.ts";
 import { resolveControlLabelId } from "../../🧱️elements/🚗️UiDriver/🟦️.tsx";
 import { activeShellRoot, useShellScopeOptional } from "../../🧱️elements/🐚️ShellScope/🟦️.tsx";
 // #endregion 🔌️Adapters
@@ -16,6 +17,7 @@ import { activeShellRoot, useShellScopeOptional } from "../../🧱️elements/�
 // #region ⌨️ControlKeybindingContext
 /** 🎬️ Action reference accepted by a control keybinding definition. */
 export interface ControlKeybindingAction {
+  readonly args?: unknown;
   readonly action: string;
 }
 
@@ -34,8 +36,8 @@ interface UiKeybindingsProviderProps {
   readonly children: UiKeybindingsProviderChildren;
 }
 
-/** 📞️ Callback invoked for a matched control keybinding. */
-export type ControlKeybindingCallback = () => void;
+/** 📞️ Callback invoked for a matched control keybinding with the event that matched it. */
+export type ControlKeybindingCallback = (event: KeyboardEvent) => void;
 
 /** 🎛️ Supported control-keybinding hook options. */
 export interface ControlKeybindingOptions {
@@ -147,18 +149,20 @@ export function useHotkeys(keys: string, callback: ControlKeybindingCallback, op
       if (!enableOnFormTags && isHotkeyFormTarget(event.target)) return;
       if (!chords.some((chord) => keyboardEventMatchesOwnedHotkey(event, chord))) return;
       if (preventDefault) event.preventDefault();
-      callbackRef.current();
+      callbackRef.current(event);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [chords, enabled, enableOnFormTags, preventDefault, scope]);
 }
 
-/** ⌨️ Last-wins action-to-keys map from app keybindings. */
+/** ⌨️ Control-id-to-chords map of app keybindings: a binding with arguments is its own control, and every chord of one control is kept, the first declared one leading. */
 export function buildKeysByActionId(keybindings: readonly ControlKeybindingDefinition[]): ReadonlyMap<string, string> {
   const map = new Map<string, string>();
   for (const binding of keybindings) {
-    map.set(binding.action.action, binding.keys);
+    const controlId = keybindingControlIdV1(binding.action.action, binding.action.args);
+    const known = map.get(controlId);
+    map.set(controlId, known === undefined ? binding.keys : `${known},${binding.keys}`);
   }
   return map;
 }
@@ -189,6 +193,7 @@ export const SHELL_KEYBINDINGS: Readonly<Record<string, string>> = {
   "ui.dialog.submit": "enter",
   "ui.search.toggle": "mod+p",
   "ui.find.toggle": "mod+f",
+  "ui.shortcuts.open": "shift+?",
   "ui.nav.back": "mod+[",
   "ui.nav.forward": "mod+]",
   "ui.nav.up": "mod+up",

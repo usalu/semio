@@ -38,19 +38,15 @@ impl Neuron {
 }
 
 impl Tree {
-    /// 📜️ Derives contract input and output channels from boundary neurons.
+    /// 📜️ Derives contract input and output channels from boundary neurons, each side in the order its ports name.
+    /// A channel is the stable id wires name; a `label` is what the port is shown as.
     pub fn contract(&self) -> (Vec<ChannelSpec>, Vec<ChannelSpec>) {
-        let mut inputs = Vec::new();
-        let mut outputs = Vec::new();
-        for neuron in &self.neurons {
-            let (channel_id, operators) = contract_channel(neuron);
-            if neuron.kind == INPUT_KIND {
-                inputs.push(ChannelSpec::requires(channel_id, &operators));
-            } else if neuron.kind == OUTPUT_KIND {
-                outputs.push(ChannelSpec::provides(channel_id, operators));
-            }
-        }
-        (inputs, outputs)
+        let side = |kind: &str| {
+            let mut ports: Vec<(f64, &Neuron)> = self.neurons.iter().filter(|neuron| neuron.kind == kind).enumerate().map(|(at, neuron)| (neuron.params.get("order").and_then(|value| value.as_atom()).and_then(|atom| atom.as_f64()).unwrap_or(at as f64), neuron)).collect();
+            ports.sort_by(|left, right| left.0.total_cmp(&right.0).then_with(|| left.1.id.cmp(&right.1.id)));
+            ports.into_iter().map(|(_, neuron)| boundary_channel(neuron, kind == INPUT_KIND)).collect::<Vec<_>>()
+        };
+        (side(INPUT_KIND), side(OUTPUT_KIND))
     }
 }
 
@@ -167,9 +163,68 @@ pub fn contract_channel(neuron: &Neuron) -> (String, Vec<String>) {
     (channel_id, operators)
 }
 
+/// 🏷️ What the port of the boundary `neuron` is shown as: its `label`, else its channel.
+pub fn boundary_label(neuron: &Neuron) -> &str {
+    let text = |key: &str| neuron.params.get(key).and_then(|value| value.as_atom()).and_then(|atom| atom.as_str());
+    text("label").or_else(|| text("channel")).unwrap_or(neuron.id.as_str())
+}
+
+fn boundary_channel(neuron: &Neuron, input: bool) -> ChannelSpec {
+    let (channel, operators) = contract_channel(neuron);
+    let list = operators.iter().any(|entry| entry == "list");
+    let shown = boundary_label(neuron).to_string();
+    let mut spec = match (input, list) {
+        (true, false) => ChannelSpec::requires(shown.clone(), &operators),
+        (true, true) => ChannelSpec::list(shown.clone(), &operators),
+        (false, false) => ChannelSpec::provides(shown.clone(), operators),
+        (false, true) => ChannelSpec::list_output(shown.clone(), operators),
+    };
+    if shown != channel {
+        spec.label = Some(shown);
+        spec.name = channel;
+    }
+    spec
+}
+
 /// 🧩️ Builds operator metadata for a cluster neuron from its inner contract.
 pub fn cluster_operator_info(id: &str, name: &str, tree: &Tree) -> OperatorInfo {
     let (inputs, outputs) = tree.contract();
     OperatorInfo { id: id.into(), extension: "flow".into(), name: name.into(), abbreviation: name.into(), icon: "emoji:🧩️".into(), summary: "Nested tree operator".into(), inputs, outputs, ..Default::default() }
+}
+
+/// 🎛️ Operator metadata of a function node in `mode`: the ports that mode offers, then the optional `when` and `otherwise`.
+pub fn function_operator_info(id: &str, name: &str, mode: &str, tree: &Tree) -> OperatorInfo {
+    let mut info = cluster_operator_info(id, name, tree);
+    let hidden: &[&str] = match mode {
+        "filter" => &["items", "item", "index"],
+        "fold" => &["items", "state", "item", "index"],
+        _ => &[],
+    };
+    let without = |channels: &mut Vec<ChannelSpec>, names: &[&str]| {
+        let (dropped, kept): (Vec<_>, Vec<_>) = std::mem::take(channels).into_iter().partition(|channel| names.contains(&channel.name.as_str()));
+        dropped.retire_cold();
+        *channels = kept;
+    };
+    let lead = |channels: &mut Vec<ChannelSpec>, mut leading: Vec<ChannelSpec>| {
+        without(channels, hidden);
+        leading.append(channels);
+        *channels = leading;
+    };
+    let none: &[&str] = &[];
+    match mode {
+        "filter" => {
+            lead(&mut info.inputs, vec![ChannelSpec::list("items", none)]);
+            std::mem::replace(&mut info.outputs, vec![ChannelSpec::list_output("kept", Vec::new()), ChannelSpec::list_output("rejected", Vec::new())]).retire_cold();
+        }
+        "fold" => {
+            lead(&mut info.inputs, vec![ChannelSpec::any("state"), ChannelSpec::list("items", none)]);
+            std::mem::replace(&mut info.outputs, vec![ChannelSpec::provides("state", Vec::new()), ChannelSpec::list_output("history", Vec::new())]).retire_cold();
+        }
+        "repeat" => without(&mut info.outputs, &["again"]),
+        _ => {}
+    }
+    info.inputs.push(ChannelSpec::any("when").with_value_types(&[VALUE_TYPE_BOOLEAN]).with_cardinality(Cardinality::ZeroOrOne));
+    info.inputs.push(ChannelSpec::any("otherwise").with_cardinality(Cardinality::ZeroOrOne));
+    info
 }
 // #endregion 🔖️Contract

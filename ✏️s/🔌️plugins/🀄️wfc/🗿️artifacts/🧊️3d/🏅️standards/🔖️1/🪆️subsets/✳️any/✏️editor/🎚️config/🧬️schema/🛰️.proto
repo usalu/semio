@@ -23,4 +23,8 @@ message Wfc3dConfig {
   double orbit_pitch = 9;
   // @state config
   double orbit_distance = 10;
+  // @state config
+  string view_mode = 11;
+  // @state config
+  uint32 neighbour_depth = 12;
 }

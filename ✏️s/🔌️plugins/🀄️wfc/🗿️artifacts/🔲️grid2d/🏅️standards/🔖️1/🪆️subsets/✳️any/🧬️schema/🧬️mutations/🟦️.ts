@@ -4,7 +4,7 @@ import type {Binary64} from "@semio-tech/framework/value/ieee754";
  * with no enum-level tag attribute, so it serializes EXTERNALLY TAGGED:
  * `{ "<PascalCaseVariantName>": { ...payload fields } }`. Every leaf struct declares
  * `#[value(rename_all = "camelCase")]`, so payload keys are camelCase. */
-import type { WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileMedia2d, WfcTileSymmetry2d, WfcSolver2d } from "../📸️snapshot/🟦️.ts";
+import type { WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileMedia2d, WfcTileSymmetry2d, WfcSolver2d, WfcPinnedCell2d, WfcCell2d, WfcRestrictedCell2d } from "../📸️snapshot/🟦️.ts";
 
 export interface ChangeSolver extends WfcSolver2d {}
 
@@ -64,6 +64,19 @@ export interface PinCell {
   tileId: string;
 }
 
+export interface WfcCellAssignment2d {
+  x: number;
+  y: number;
+  pinned?: string;
+  allowed?: string[];
+}
+
+export interface Grid2dContent { seed: bigint; solver: WfcSolver2d; width: number; height: number; cellWidth: Binary64; cellHeight: Binary64; periodicX: boolean; periodicY: boolean; tiles: WfcTile2d[]; rules: WfcAdjacencyRule2d[]; pinned: WfcPinnedCell2d[]; masked: WfcCell2d[]; restricted: WfcRestrictedCell2d[]; }
+export interface ReplaceContent { content: Grid2dContent; }
+export interface AssignCells {
+  cells: WfcCellAssignment2d[];
+}
+
 export interface UnpinCell {
   x: number;
   y: number;
@@ -108,7 +121,9 @@ export type Grid2dMutation =
   | { MaskCell: MaskCell }
   | { UnmaskCell: UnmaskCell }
   | { ChangeTileLabel: ChangeTileLabel }
-  | { ChangeRule: ChangeRule };
+  | { ChangeRule: ChangeRule }
+  | { AssignCells: AssignCells }
+  | { ReplaceContent: ReplaceContent };
 
 /** 🏷️ The kebab-case spelling of every variant, in declaration order. */
 export const GRID2D_MUTATION_KINDS = [
@@ -130,4 +145,6 @@ export const GRID2D_MUTATION_KINDS = [
   "unmask-cell",
   "change-tile-label",
   "change-rule",
+  "assign-cells",
+  "replace-content",
 ] as const;

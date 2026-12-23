@@ -5,8 +5,8 @@ import type { PersistenceBinding } from "../../../../../🟦️";
 import { type ColdPairIngressStatus, coldDocumentPairCursorEquals } from "@semio-tech/framework-actor/cold-pair";
 import { type DocumentBrowserActorChild, browserActorColdStatus, browserActorRecord, coldPairIngressStatusDiagnostic, hubBinding, retryColdPairBackpressure, settleColdPairLoading, wipeBrowserActorValue } from "../../🧩️actor-wire-helpers/🟦️.ts";
 import type { VerifiedColdDocumentPair } from "../../🧊️cold-pair/🟦️.ts";
-import { documentBrowserActorLease } from "../../🎭️actor-lifecycle/🟦️.ts";
 import { emitExecutionTargetStatus } from "../../📥️execution-target-read/🟦️.ts";
+import { documentBrowserActorLease } from "../../🪪️execution-lease/🟦️.ts";
 
 declare module "../🧩️hub/🟦️.ts" {
   interface ReservationCollaborators { coldPair: ReservationColdPairTransfer }

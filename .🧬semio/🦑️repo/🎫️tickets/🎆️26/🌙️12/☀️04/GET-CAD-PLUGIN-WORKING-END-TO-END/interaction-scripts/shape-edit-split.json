@@ -1,0 +1,1 @@
+[["start", {}], ["confirm", {}], ["selection.changed", {"targets": ["box-a"]}], ["confirm", {}], ["confirm", {}], {"event": "key", "key": "u"}, ["confirm", {}], ["selection.changed", {"targets": ["w-a"]}], ["confirm", {}]]

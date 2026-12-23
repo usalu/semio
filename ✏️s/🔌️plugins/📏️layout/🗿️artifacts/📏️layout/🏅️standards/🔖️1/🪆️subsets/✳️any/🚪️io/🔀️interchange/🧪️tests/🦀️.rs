@@ -395,7 +395,7 @@ fn idml_external_override_lists_and_unrepresentable_copy_edits_are_handled_expli
     use semio_s_artifact_stdio_xml_test_oracle::standards::v1_0::subsets::base::oracle_round_trip;
     let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../🔀️interchange/📦️idml/📎️overrides/🧪️fixtures/🔣️.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap().iter().filter(|case|case.get("inputXml").is_some()||case.get("rewrite").is_some()){let mut doc=seed(&fixtures()["cases"][2]);doc.parent_pages.push(ParentPage{id:"master".into(),name:"Parent".into(),width:200.0,height:300.0,layer_ids:vec!["master-layer".into()],layers:vec![Layer{id:"master-layer".into(),name:"Master".into(),visible:true,locked:false,object_ids:vec!["master-rect".into()]}],frames:vec![Frame::Rect{id:"master-rect".into(),layer_id:"master-layer".into(),bounds:LayoutBounds{x:5.0,y:8.0,width:50.0,height:30.0,rotation:0.0},fill:Some([0.2,0.3,0.4,0.5]),stroke:None,locked:None,visible:None}]});doc.pages[0].parent_page_id=Some("master".into());if case.get("rewrite").is_some(){doc.pages[0].overrides.push(PageOverride{object_id:"master-rect".into(),bounds:None,visible:Some(false),locked:None});}
-        let output=export_document("idml",&doc,&mut |_|true).unwrap();let mut archive=decode_zip(&output.value).unwrap();let spread=archive.entries.iter_mut().find(|entry|entry.name=="Spreads/Spread_0.xml").unwrap();let mut text=std::str::from_utf8(&spread.data).unwrap().to_string();if let Some(input)=case["inputXml"].as_str(){if let Some(list)=input.split("OverrideList=\"").nth(1).and_then(|value|value.split('"').next()){text=text.replacen("OverrideList=\"\"",&format!("OverrideList=\"{list}\""),1);}if let Some(matrix)=input.split("MasterPageTransform=\"").nth(1).and_then(|value|value.split('"').next()){text=text.replacen("MasterPageTransform=\"1 0 0 1 0 0\"",&format!("MasterPageTransform=\"{matrix}\""),1);}if case["spreadShowMasterItems"]==false{text=text.replacen("<Spread ","<Spread ShowMasterItems=\"false\" ",1);}}else{text=text.replacen("FillColor=\"Color/master-rect-fill\"","FillColor=\"Color/Black\"",1);}spread.data=oracle_round_trip(text.as_bytes()).unwrap();let imported=import_document("idml",&encode_zip(&archive).unwrap(),"External override",&mut |_|true);if let Some(error)=case["error"].as_str(){assert_eq!(imported.unwrap_err(),error);}else{let imported=imported.unwrap();let expected:Vec<PageOverride>=semio_framework_pack_json::from_json_str(&case["expected"]["overrides"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();assert_eq!(draft(&imported.value).pages[0].overrides,expected);assert_eq!(draft(&imported.value).pages[0].frames.len(),1);}
+        let output=export_document("idml",&doc,&mut |_|true).unwrap();let mut archive=decode_zip(&output.value).unwrap();let spread=archive.entries.iter_mut().find(|entry|entry.name=="Spreads/Spread_0.xml").unwrap();let mut text=std::str::from_utf8(&spread.data).unwrap().to_string();if let Some(input)=case["inputXml"].as_str(){if let Some(list)=input.split("OverrideList=\"").nth(1).and_then(|value|value.split('"').next()){text=text.replacen("OverrideList=\"\"",&format!("OverrideList=\"{list}\""),1);}if let Some(matrix)=input.split("MasterPageTransform=\"").nth(1).and_then(|value|value.split('"').next()){text=text.replacen("MasterPageTransform=\"1 0 0 1 0 0\"",&format!("MasterPageTransform=\"{matrix}\""),1);}if case["spreadShowMasterItems"]==false{text=text.replacen("<Spread","<Spread ShowMasterItems=\"false\"",1);}}else{text=text.replacen("FillColor=\"Color/master-rect-fill\"","FillColor=\"Color/Black\"",1);}spread.data=oracle_round_trip(text.as_bytes()).unwrap();let imported=import_document("idml",&encode_zip(&archive).unwrap(),"External override",&mut |_|true);if let Some(error)=case["error"].as_str(){assert_eq!(imported.unwrap_err(),error);}else{let imported=imported.unwrap();let expected:Vec<PageOverride>=semio_framework_pack_json::from_json_str(&case["expected"]["overrides"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();assert_eq!(draft(&imported.value).pages[0].overrides,expected);assert_eq!(draft(&imported.value).pages[0].frames.len(),1);}
     }
 }
 
@@ -443,7 +443,7 @@ fn step_native_layer(id: &str, name: &str, transform: DrawingTransform) -> Drawi
 fn step_native_text(content: &str) -> DrawingLayerNode {
     DrawingLayerNode::Text(DrawingTextBody {
         base: step_native_layer("background-caption", "Caption", default_drawing_transform()),
-        x: 5.0, y: 25.0, content: content.into(), size: 12.0, font_family: DrawingFontFamily::ShareTechMono,
+        x: 5.0, y: 25.0, content: content.into(), size: 12.0, font_family: DrawingFontFamily::ShareTechMono, typography: None, path: None,
     })
 }
 fn close_step_fixture(session:&mut InterchangeExportSession){
@@ -472,7 +472,7 @@ fn step_background_borrows_typed_originals_and_emits_real_geometry(){
  background.children.push(step_native_text(fixture["expected"]["text"].as_str().unwrap()));
  background.children.push(DrawingLayerNode::Image(DrawingImageBody {
   base: step_native_layer("background-picture", "Picture", DrawingTransform { x: 30.0, y: 40.0, ..default_drawing_transform() }),
-  image_key: "picture-source".into(), width: 10.0, height: 8.0,
+  image_key: "picture-source".into(), width: 10.0, height: 8.0, crop: None,
  }));
  drawing.assets.insert("picture-source", DrawingImageAsset { width: 1, height: 1, samples: vec![[137, 80, 78, 255]].into() });
  let mut doc=document("Background");
@@ -610,3 +610,35 @@ fn pdf_marked_cluster_owns_all_outlines_only_after_editable_promotion(){
 
 #[test]
 fn pdf_paths_keep_separate_unpublished_page_sources_without_placeholder_references(){use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::{io,schema::snapshot::{PdfSnapshot,PdfPage,PdfOp}};let mut pdf=PdfSnapshot::default();for index in 0..2{let mut page=PdfPage::new(200.0,300.0);page.content=vec![PdfOp::MoveTo{x:10.0+index as f64*20.0,y:20.0},PdfOp::LineTo{x:20.0+index as f64*20.0,y:20.0},PdfOp::LineTo{x:20.0+index as f64*20.0,y:30.0},PdfOp::ClosePath,PdfOp::Fill].into();pdf.pages.push(page);}let bytes=io::export::encode_pdf(&pdf).unwrap();let imported=import_document("pdf",&bytes,"Pages",&mut |_|true).unwrap();assert_eq!(draft(&imported.value).pages.len(),2);assert!(draft(&imported.value).background_drawing.is_none());assert_eq!(pending(&imported.value).len(),2);for(index,page)in draft(&imported.value).pages.iter().enumerate(){assert!(page.background_drawing.is_none());let source=&pending(&imported.value)[index];assert_eq!(source.source,semio_s_artifact_layout_layout_model::LayoutDrawingBirthSource::Page{page_id:page.id.clone()});let scene=&source.scene;assert_eq!(scene.canvas.width,200.0);assert_eq!(scene.canvas.height,300.0);let semio_framework_io_ports::VectorNode::Group{children,..}=&scene.layers[0].root else{panic!("page drawing group")};let semio_framework_io_ports::VectorNode::Path{segments,..}=&children[0]else{panic!("page drawing path")};let semio_framework_io_ports::VectorSegment::MoveTo{to}=segments[0]else{panic!("path origin")};assert_eq!(to.x,10.0+index as f64*20.0);assert_eq!(to.y,280.0);}}
+
+#[test]
+fn a_picture_that_cannot_be_embedded_becomes_a_placeholder_and_a_warning_in_every_drawing_format() {
+    use semio_framework_io_ports::VectorNode;
+    use semio_s_artifact_layout_layout_model::ImageLink;
+    let pictures: serde_json::Value = serde_json::from_str(fixture_text!("../../🔀️interchange/🧪️fixtures/🔣️pictures.json")).unwrap();
+    let cases = pictures["cases"].as_array().unwrap().iter().map(|case| (case["name"].as_str().unwrap(), Some(case))).chain([("missing link", None)]);
+    for (name, case) in cases {
+        let mut doc = seed(&fixtures()["cases"][0]);
+        let layer = doc.pages[0].layer_ids[0].clone();
+        if let Some(case) = case {
+            doc.links.push(ImageLink { id: "picture".into(), path: "picture".into(), hash: String::new(), width: 1, height: 1, dpi: 72, color_profile: None, state: case["state"].as_str().map(str::to_string), proxy_data_url: case["preview"].as_str().map(str::to_string), artifact_kind: "s.stdio.png".into(), artifact_ref: String::new() });
+        }
+        doc.pages[0].frames = vec![Frame::Image { id: "frame".into(), layer_id: layer, bounds: LayoutBounds { x: 0.0, y: 0.0, width: 10.0, height: 10.0, rotation: 0.0 }, link_id: "picture".into(), locked: None, visible: None }];
+        let expected = case.and_then(|case| case["mime"].as_str());
+        let scene = layout_snapshot_to_scene(&doc).unwrap_or_else(|error| panic!("{name}: {error}"));
+        let VectorNode::Group { children, .. } = &scene.layers[0].root else { panic!("page group") };
+        let VectorNode::Group { children: nodes, .. } = &children[0] else { panic!("frame group") };
+        match expected {
+            Some(expected) => assert!(matches!(&nodes[0], VectorNode::Image { mime, .. } if mime == expected), "{name}: {nodes:?}"),
+            None => assert!(matches!(&nodes[0], VectorNode::Path { .. }), "{name}: {nodes:?}"),
+        }
+        for format in ["dxf", "dwg", "svg"] {
+            semio_s_artifact_layout_layout_io::layout_snapshot_to_format(&doc, format).unwrap_or_else(|error| panic!("{name} {format}: {error}"));
+            if case.is_some() {
+                let result = export_document(format, &doc, &mut |_| true).unwrap_or_else(|error| panic!("{name} {format}: {error}"));
+                let warned = result.diagnostics.iter().any(|diagnostic| diagnostic.code == "layout.export.image-placeholder" && diagnostic.message.contains("picture"));
+                assert_eq!(warned, expected.is_none(), "{name} {format}");
+            }
+        }
+    }
+}

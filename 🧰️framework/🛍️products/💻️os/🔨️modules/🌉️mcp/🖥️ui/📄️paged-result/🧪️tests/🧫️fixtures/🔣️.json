@@ -1,0 +1,51 @@
+{
+  "inlineBytes": 16,
+  "pageBytes": 16,
+  "cases": [
+    {
+      "name": "a small member stays inline",
+      "payload": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "an array is paged",
+      "payload": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "sha256": "bc5e474c66113c1b6bd0c58f01f4f4142bf3ed7cd6f2032a34f27831d723085f",
+      "totalBytes": 51,
+      "pageCount": 4
+    },
+    {
+      "name": "multi byte characters are never split",
+      "payload": {
+        "name": "Grüße 雪 Grüße 雪 Grüße 雪 Grüße 雪 "
+      },
+      "sha256": "6325dbddc9c879584642878a2b094bd84df134d361d8b92ae4c22356f7e5c355",
+      "totalBytes": 59,
+      "pageCount": 4
+    }
+  ]
+}

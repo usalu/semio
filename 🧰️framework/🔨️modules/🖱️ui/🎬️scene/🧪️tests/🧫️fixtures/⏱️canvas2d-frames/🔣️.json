@@ -1,0 +1,7 @@
+{
+  "comment": "Frame cost of a chunked canvas picture: pan, zoom, drag one layer, drag all layers, select all. The budget holds for dragging one layer of the largest case.",
+  "layers": [100, 1000, 10000],
+  "samples": 20,
+  "chunkCapacity": 16797,
+  "budget": { "layers": 10000, "gesture": "dragOne", "frameMs": 16 }
+}

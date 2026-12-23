@@ -87,15 +87,16 @@ pub fn handle(payload: &RemoveSelection, doc: &ArtifactView<'_, Fem3dSnapshot>, 
     for case in &snapshot.load_cases {
         for load in case.loads.iter().filter(|load| match load {
             FemLoad::Nodal { node_id, .. } => removed_nodes.contains(node_id.as_str()),
-            FemLoad::MemberUdl { element_id, .. } => removed_elements.contains(element_id.as_str()),
-            FemLoad::Area { solid_id, .. } => removed_solids.contains(solid_id.as_str()),
+            FemLoad::Prescribed { node_id, dof, .. } => removed_nodes.contains(node_id.as_str()) || !snapshot.supports.iter().any(|support| support.node_id == *node_id && support.fixed.contains(dof) && !selected.contains(&(FEM3D_GRANULARITY_SUPPORT, support.id.as_str()))),
+            FemLoad::MemberUdl { element_id, .. } | FemLoad::MemberThermal { element_id, .. } => removed_elements.contains(element_id.as_str()),
+            FemLoad::Area { solid_id, .. } | FemLoad::Face { solid_id, .. } | FemLoad::Point { solid_id, .. } | FemLoad::Thermal { solid_id, .. } => removed_solids.contains(solid_id.as_str()),
         }) {
             if removed_loads.insert((case.id.as_str(), semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::load_id(load))) {
                 operations.push((0, Fem3dMutation::RemoveLoad(semio_s_artifact_fem_3d_load::standards::v1::subsets::any::schema::mutations::remove_load::RemoveLoad { case_id: case.id.as_str().into(), load_id: semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::load_id(load).into() })));
             }
         }
     }
-    for row in snapshot.supports.iter().filter(|row| removed_nodes.contains(row.node_id.as_str()) && !selected.contains(&(FEM3D_GRANULARITY_SUPPORT, row.id.as_str()))) {
+    for row in snapshot.supports.iter().filter(|row| (removed_nodes.contains(row.node_id.as_str()) || removed_solids.contains(row.face.solid_id.as_str())) && !selected.contains(&(FEM3D_GRANULARITY_SUPPORT, row.id.as_str()))) {
         operations.push((2, Fem3dMutation::DeleteSupport(semio_s_artifact_fem_3d_boundary::standards::v1::subsets::any::schema::mutations::delete_support::DeleteSupport { id: row.id.as_str().into() })));
     }
     for row in snapshot.elements.iter().filter(|row| removed_elements.contains(element_id(row)) && !selected.contains(&(FEM3D_GRANULARITY_ELEMENT, element_id(row)))) {

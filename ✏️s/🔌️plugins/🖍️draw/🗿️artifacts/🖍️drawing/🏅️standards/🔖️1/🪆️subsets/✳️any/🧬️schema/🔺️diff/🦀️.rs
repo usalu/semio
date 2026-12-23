@@ -146,6 +146,22 @@ pub struct DrawingFillPatch { pub value: Option<FillStyle> }
 #[value(default)]
 pub struct DrawingStrokePatch { pub value: Option<StrokeStyle> }
 
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
+#[value(default)]
+pub struct DrawingCompositingPatch { pub value: Option<semio_s_artifact_draw_drawing_model::compositing::DrawingCompositing> }
+
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
+#[value(default)]
+pub struct DrawingTextPathPatch { pub value: Option<semio_s_artifact_draw_drawing_model::text_path::DrawingTextPath> }
+
+/// ✂️ Replaces the crop of an image; no value shows the whole asset.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
+#[value(default)]
+pub struct DrawingImageCropPatch { pub value: Option<semio_s_artifact_draw_drawing_model::image_crop::DrawingImageCrop> }
+
 /// 🔷️ One sparse authored coordinate edit, independent of transform and appearance.
 #[derive(Clone,Debug,PartialEq,semio_framework_value::RetainedClone,semio_framework_value::RetireOwned,semio_framework_value::ToValue,semio_framework_value::FromValue)]
 #[cfg_attr(any(test, feature = "testkit"),derive(serde::Serialize,serde::Deserialize))]
@@ -175,6 +191,9 @@ pub struct DrawingLayerPatch {
     pub transform: Option<semio_s_artifact_draw_drawing_model::DrawingTransform>,
     pub fill: Option<DrawingFillPatch>,
     pub stroke: Option<DrawingStrokePatch>,
+    #[value(default,skip_serializing_if="Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"),serde(default,skip_serializing_if="Option::is_none"))]
+    pub compositing: Option<DrawingCompositingPatch>,
     pub boolean_operation: Option<String>,
     pub trace_params: Option<semio_s_artifact_draw_drawing_model::DrawingTraceParams>,
     pub layer: Option<DrawingLayerNode>,
@@ -188,6 +207,15 @@ pub struct DrawingLayerPatch {
     #[value(default,skip_serializing_if="Vec::is_empty")]
     #[cfg_attr(any(test, feature = "testkit"),serde(default,skip_serializing_if="Vec::is_empty"))]
     pub shape_coordinates:Vec<DrawingShapeCoordinatePatch>,
+    #[value(default,skip_serializing_if="Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"),serde(default,skip_serializing_if="Option::is_none"))]
+    pub text_typography:Option<semio_s_artifact_draw_drawing_model::typography::DrawingTextTypography>,
+    #[value(default,skip_serializing_if="Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"),serde(default,skip_serializing_if="Option::is_none"))]
+    pub text_path: Option<DrawingTextPathPatch>,
+    #[value(default,skip_serializing_if="Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"),serde(default,skip_serializing_if="Option::is_none"))]
+    pub image_crop: Option<DrawingImageCropPatch>,
 }
 //#endregion 🔖️DeltaHelpers
 
@@ -297,6 +325,16 @@ pub fn diff_set_layer_transforms(entries: impl IntoIterator<Item = (String, semi
 /// 🎨 Layer fill patch.
 pub fn diff_set_fill(layer_id: &(impl std::fmt::Display + ?Sized), fill: &Option<FillStyle>) -> DrawingDiff {
     layer_base_patch(layer_id, DrawingLayerPatch { fill: Some(DrawingFillPatch { value: fill.clone() }), ..Default::default() })
+}
+
+/// ✨️ Layer compositing patch.
+pub fn diff_set_compositing(layer_id: &(impl std::fmt::Display + ?Sized), compositing: &Option<semio_s_artifact_draw_drawing_model::compositing::DrawingCompositing>) -> DrawingDiff {
+    layer_base_patch(layer_id, DrawingLayerPatch { compositing: Some(DrawingCompositingPatch { value: compositing.clone() }), ..Default::default() })
+}
+
+/// 🧵️ Text path patch.
+pub fn diff_set_text_path(layer_id: &(impl std::fmt::Display + ?Sized), path: &Option<semio_s_artifact_draw_drawing_model::text_path::DrawingTextPath>) -> DrawingDiff {
+    layer_base_patch(layer_id, DrawingLayerPatch { text_path: Some(DrawingTextPathPatch { value: path.clone() }), ..Default::default() })
 }
 
 /// ✏️ Layer stroke patch.

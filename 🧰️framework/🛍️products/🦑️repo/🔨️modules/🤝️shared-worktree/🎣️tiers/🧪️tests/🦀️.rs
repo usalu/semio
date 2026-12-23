@@ -352,7 +352,7 @@ fn rings_and_jumps_follow_the_shared_vectors() {
     assert_eq!(SET_WAIT_SECONDS, fixture()["setLimits"]["waitSeconds"].as_u64().unwrap());
     for row in fixture()["rebaselineEdits"].as_array().unwrap() {
         let applied = row["applied"].as_object().map(|each| (each["hlc"].as_str().unwrap(), each["mtimeMs"].as_f64().unwrap()));
-        let got = rebaseline_edit_verdict(row["markerAtMs"].as_u64(), row["mtimeMs"].as_f64().unwrap(), applied, row["headHlc"].as_str());
+        let got = rebaseline_edit_verdict(row["markerAtMs"].as_u64(), row["mtimeMs"].as_f64().unwrap(), applied, row["headHlc"].as_str(), row["published"].as_bool().unwrap());
         assert_eq!(got, row["verdict"].as_str().unwrap(), "{}", row["name"]);
     }
     for row in fixture()["rebaselineVerdicts"].as_array().unwrap() {
@@ -458,6 +458,14 @@ fn a_set_gate_record_is_judged_by_the_shared_vectors() {
 fn an_incoming_put_never_overwrites_a_local_edit_without_keeping_it_by_the_shared_vectors() {
     for row in fixture()["incomingFates"].as_array().unwrap() {
         assert_eq!(incoming_fate(row["differs"].as_bool().unwrap(), row["same"].as_bool().unwrap(), row["base"].as_bool().unwrap(), row["older"].as_bool().unwrap()), row["fate"].as_str().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn the_order_of_events_decides_whether_content_is_earlier_or_newer_than_the_head() {
+    for row in fixture()["contentOrders"].as_array().unwrap() {
+        let puts = row["puts"].as_array().unwrap().iter().map(|put| (put[0].as_str().unwrap(), put[1].as_str()));
+        assert_eq!(super::content_order(puts, row["headHlc"].as_str().unwrap(), row["sha256"].as_str().unwrap()), row["order"].as_str().unwrap(), "{row}");
     }
 }
 

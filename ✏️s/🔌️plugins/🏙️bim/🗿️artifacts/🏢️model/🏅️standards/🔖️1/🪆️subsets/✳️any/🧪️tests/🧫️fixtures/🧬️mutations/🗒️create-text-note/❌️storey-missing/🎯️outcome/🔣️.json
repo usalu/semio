@@ -3,6 +3,6 @@
   "code": "mutation.target-missing",
   "path": [
     "text_note",
-    "storey"
+    "on"
   ]
 }

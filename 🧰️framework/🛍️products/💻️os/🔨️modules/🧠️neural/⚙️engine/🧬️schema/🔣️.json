@@ -134,6 +134,9 @@
         },
         "cardinality": {
           "$ref": "#/$defs/Cardinality"
+        },
+        "acceptsErrors": {
+          "type": "boolean"
         }
       }
     },

@@ -220,26 +220,25 @@ fn minimap_widget_panel_uses_square_corners() {
     assert_eq!(panel_commands, 2, "minimap panel must fill and stroke as axis-aligned rects, not rounded rects");
 }
 
-/// 🏷️ A captioned tier DELEGATES its captions to the overlay (`node_caption_delegated_to_js_overlay`),
-/// so "still labelled at a forced low zoom" is a property of the overlay rows, not of the scene's
-/// path count — which is node chrome only, two paths per node. This used to assert `> 12` paths and
-/// measured 10 whichever string the tier served (recorded in
-/// `26/09/09/PROCEDURAL-3D-END-TO-END/📓️node-graph-camera-fit-labels-2026-09-12.md`).
+/// 🏷️ A forced level names every node in the rows, not only in the scene's chrome.
 #[test]
-fn dag_paint_scene_keeps_labels_when_lod_forced_at_low_zoom() {
+fn dag_paint_scene_keeps_labels_when_lod_is_forced() {
     let mut host = DagHost::default_demo();
     host.viewport.set_viewport(1280, 800, 1.0);
     host.viewport.set_automatic_lod(false);
     host.viewport.set_forced_draw_lod_label("compact");
-    host.graph.host_snapshot.camera.zoom = 0.25;
+    host.graph.set_camera(0.0, 0.0, 0.7);
     let mut scene = canvas::Scene::new();
     host.paint_scene(&mut scene, 1280, 800, 1.0);
-    assert!(scene.path_count() >= host.graph.host_snapshot.nodes.len() * 2, "a forced compact LOD must still paint every node's chrome");
     let state: semio_framework_pack_json::Value = semio_framework_pack_json::parse(&host.label_overlay_paint_state_json().unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let rows = state["labels"].as_array().expect("label overlay rows");
-    assert_eq!(rows.len(), host.graph.host_snapshot.nodes.len(), "a forced compact LOD must caption every node");
-    for (row, node) in rows.iter().zip(&host.graph.host_snapshot.nodes) {
-        assert_eq!(row["text"], semio_framework_pack_json::Value::from(node.name.as_str()), "a caption is the node's NAME at every captioned tier");
+    assert!(!rows.is_empty());
+    assert!(rows.iter().all(|row| row["level"] == "compact"));
+    let mut visible = Vec::new();
+    host.graph.visible_nodes([-900.0, -600.0, 900.0, 600.0], &mut visible);
+    for index in visible {
+        let id = &host.graph.host_snapshot.nodes[index].id;
+        assert!(rows.iter().any(|row| row["id"].as_str() == Some(id.as_str()) && (row["role"] == "title" || row["role"] == "icon")), "{id} has no caption");
     }
 }
 

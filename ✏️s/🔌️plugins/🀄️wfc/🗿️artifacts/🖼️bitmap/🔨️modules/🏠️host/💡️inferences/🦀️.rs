@@ -47,7 +47,7 @@ pub const BITMAP_INFERENCE_REQUEST_SCHEMA: &str = r#"{
 
 /// 📌️ The editor action that commits a finished solve into the document by pinning its pixels —
 /// the one action id the contract below declares and the editor's `pin-solution` command answers to.
-pub const BITMAP_INFERENCE_COMMIT_ACTION: &str = "pin-solution";
+pub const BITMAP_INFERENCE_COMMIT_ACTION: &str = "keep-preview";
 
 /// 📜️ The whole published contract for `s.wfc.bitmap.solve`: request schema, result schema, the
 /// unit its bounded job counts, and the artifact binding that makes it callable at all.
@@ -165,7 +165,9 @@ pub struct BitmapInferenceJob {
     pub(crate) extracted: Option<engine::extract::ExtractedModel2d>,
     pub(crate) decoder: Option<engine::extract::PatternDecoder2d>,
     pub(crate) topology: Option<engine::grid2d::Grid2dTopology>,
-    pub(crate) fixed: Vec<(engine::ids::NodeId, engine::ids::PatternId)>,
+    pub(crate) constraints: Vec<BitmapCellConstraint>,
+    pub(crate) masks: Vec<engine::bitset::PatternSet>,
+    pub(crate) domains: Option<Vec<engine::bitset::PatternSet>>,
     pub(crate) entropy: Vec<f64>,
     pub(crate) pixels: String,
     pub(crate) contradiction: bool,
@@ -185,7 +187,10 @@ pub struct BitmapInferenceJob {
     pub(crate) publication: Option<Box<engine::job::Publication>>,
     pub(crate) lent: BitmapInferenceJobLent,
     pub(crate) restore_done: bool,
+    pub(crate) fresh_model: Option<engine::model::CompiledModel>,
+    pub(crate) refusal: Option<engine::job::WfcRestoreRefusal>,
     pub(crate) child_end: Option<InferenceChildEnd>,
+    pub(crate) failure: Option<engine::job::WfcFailureKind>,
     pub(crate) output_payload: Option<semio_framework_job_payload::RetainedJobPayload>,
     pub(crate) closing: bool,
     scratch_seed: Option<BitmapInferenceScratch>,
@@ -197,9 +202,12 @@ enum BitmapInferenceScratch {
     Snapshot(BitmapSnapshot),
     Sample(engine::extract::Sample2d),
     Extracted(engine::extract::ExtractedModel2d),
+    Model(engine::model::CompiledModel),
     Decoder(engine::extract::PatternDecoder2d),
     Topology(engine::grid2d::Grid2dTopology),
-    Fixed(Vec<(engine::ids::NodeId, engine::ids::PatternId)>),
+    Constraints(Vec<BitmapCellConstraint>),
+    Masks(Vec<engine::bitset::PatternSet>),
+    Domains(Vec<engine::bitset::PatternSet>),
     Entropy(Vec<f64>),
     Pixels(String),
     Checkpoint(Vec<u8>),
@@ -247,7 +255,9 @@ impl BitmapInferenceJob {
             extracted: None,
             decoder: None,
             topology: None,
-            fixed: Vec::new(),
+            constraints: Vec::new(),
+            masks: Vec::new(),
+            domains: None,
             entropy: Vec::new(),
             pixels: String::new(),
             contradiction: false,
@@ -267,7 +277,10 @@ impl BitmapInferenceJob {
             publication: None,
             lent: BitmapInferenceJobLent::Own,
             restore_done: false,
+            fresh_model: None,
+            refusal: None,
             child_end: None,
+            failure: None,
             output_payload: None,
             closing: false,
             scratch_seed: None,
@@ -285,10 +298,10 @@ impl BitmapInferenceJob {
 
     fn has_scratch(&self) -> bool {
         self.snapshot.is_some() || self.sample.is_some() || self.extracted.is_some()
-            || self.decoder.is_some() || self.topology.is_some() || self.fixed.capacity()!=0
+            || self.decoder.is_some() || self.topology.is_some() || self.constraints.capacity()!=0 || self.masks.capacity()!=0 || self.domains.is_some()
             || self.entropy.capacity()!=0 || self.pixels.capacity()!=0
             || self.checkpoint.is_some() || self.child_commit.is_some()
-            || self.child.is_some() || self.restore.is_some()
+            || self.child.is_some() || self.restore.is_some() || self.fresh_model.is_some()
     }
 
     fn take_scratch(&mut self) -> Option<BitmapInferenceScratch> {
@@ -298,13 +311,16 @@ impl BitmapInferenceJob {
             .or_else(||self.extracted.take().map(Extracted))
             .or_else(||self.decoder.take().map(Decoder))
             .or_else(||self.topology.take().map(Topology))
-            .or_else(||(self.fixed.capacity()!=0).then(||Fixed(std::mem::take(&mut self.fixed))))
+            .or_else(||(self.constraints.capacity()!=0).then(||Constraints(std::mem::take(&mut self.constraints))))
+            .or_else(||(self.masks.capacity()!=0).then(||Masks(std::mem::take(&mut self.masks))))
+            .or_else(||self.domains.take().map(Domains))
             .or_else(||(self.entropy.capacity()!=0).then(||Entropy(std::mem::take(&mut self.entropy))))
             .or_else(||(self.pixels.capacity()!=0).then(||Pixels(std::mem::take(&mut self.pixels))))
             .or_else(||self.checkpoint.take().map(Checkpoint))
             .or_else(||self.child_commit.take().map(Commit))
             .or_else(||self.child.take().map(Child))
             .or_else(||self.restore.take().map(Restore))
+            .or_else(||self.fresh_model.take().map(Model))
     }
 
     /// 🩺 Names the current stage and its progress so a stalled solve can report where it stayed.
@@ -312,12 +328,22 @@ impl BitmapInferenceJob {
         format!("{:?} at {:?}", self.stage, self.progress())
     }
 
+    /// 🧯️ Why the search gave up without a solution, `None` while it runs or after it solved.
+    pub fn failure(&self) -> Option<engine::job::WfcFailureKind> {
+        self.failure
+    }
+
+    /// 🚫️ Why the given checkpoint was refused; the solve then started fresh.
+    pub fn checkpoint_refusal(&self) -> Option<engine::job::WfcRestoreRefusal> {
+        self.refusal
+    }
+
     pub(crate) fn progress(&self) -> (usize, usize) {
         match self.stage {
             BitmapInferenceStage::Sample => (0, 1),
             BitmapInferenceStage::Extract => (0, 1),
             BitmapInferenceStage::Topology => (0, 1),
-            BitmapInferenceStage::Fixed => (self.cursor, self.snapshot().pinned.len()),
+            BitmapInferenceStage::Fixed => (self.cursor, self.constraints.len()),
             BitmapInferenceStage::Restore | BitmapInferenceStage::Solve => (0, 1),
             BitmapInferenceStage::Decode => (0, 1),
             BitmapInferenceStage::EncodeCommit => (self.encode_cursor, self.pixels.len()),
@@ -331,11 +357,12 @@ impl BitmapInferenceJob {
             Ok(sequence) => sequence,
             Err(_) => return self.stage_fault(Vec::new()),
         };
-        let mut preview = [0; 25];
+        let mut preview = [0; 26];
         preview[..8].copy_from_slice(&sequence.to_le_bytes());
         preview[8..16].copy_from_slice(&(completed as u64).to_le_bytes());
         preview[16..24].copy_from_slice(&(total as u64).to_le_bytes());
         preview[24] = self.stage as u8;
+        preview[25] = self.refusal.map_or(0, |refusal| refusal as u8 + 1);
         self.preview_units = 0;
         self.last_preview_ms = context.now_us().map(|now_us| now_us / 1_000);
         self.publication = Some(engine::job::Publication::new(engine::job::PublicationKind::Preview, preview.to_vec(), Vec::new()));
@@ -352,18 +379,7 @@ impl BitmapInferenceJob {
         self.last_preview_ms.is_none() || self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL || self.last_preview_ms.is_some_and(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS)
     }
 
-    /// 🎨️ The first pattern whose anchor tile is that palette index — the anchor convention is what
-    /// makes a per-cell colour pin expressible as a pattern pin at all.
-    pub(crate) fn pattern_for_color(&self, color: u32) -> Option<engine::ids::PatternId> {
-        let extracted = self.extracted.as_ref()?;
-        let decoder = &extracted.decoder;
-        let model = &extracted.model;
-        (0..model.pattern_count()).map(engine::ids::PatternId::from_index).find(|pattern| decoder.anchor_tile(*pattern).get() == color)
-    }
-
-    /// 🩺 A colour that is never a pattern's ANCHOR cannot be asked for: the decoder
-    /// reads an assignment back through the anchor convention, so a pin on such a
-    /// colour is unsatisfiable by construction and is reported rather than dropped.
+    /// 🧱️ Advances one bounded compilation stage.
     pub(crate) fn advance_compile(&mut self) -> Result<(), String> {
         match self.stage {
             BitmapInferenceStage::Sample => {
@@ -399,28 +415,34 @@ impl BitmapInferenceJob {
                 self.stage = BitmapInferenceStage::Fixed;
             }
             BitmapInferenceStage::Fixed => {
-                if let Some(pin) = self.snapshot().pinned.get(self.cursor).copied() {
-                    let output = &self.snapshot().output;
-                    if pin.x >= output.width || pin.y >= output.height {
-                        return Err("wfc.bitmap.inference.pin-outside-output".into());
+                if self.cursor == 0 && self.domains.is_none() {
+                    self.constraints = bitmap_cell_constraints(self.snapshot())?;
+                    if !self.constraints.is_empty() {
+                        let extracted = self.extracted.as_ref().ok_or("bitmap-inference-model-missing")?;
+                        self.masks = bitmap_anchor_masks(&extracted.model, &extracted.decoder, self.snapshot().input.palette.len());
+                        let cells = self.snapshot().output.width as usize * self.snapshot().output.height as usize;
+                        self.domains = Some(vec![engine::bitset::PatternSet::new_full(extracted.model.pattern_count()); cells]);
+                        return Ok(());
                     }
-                    let pattern = self.pattern_for_color(pin.color).ok_or("wfc.bitmap.inference.unreachable-pin")?;
-                    let node = engine::ids::NodeId::from_index((pin.y as usize) * (output.width as usize) + pin.x as usize);
-                    self.fixed.push((node, pattern));
+                }
+                if let Some(constraint) = self.constraints.get(self.cursor) {
+                    apply_bitmap_constraint(self.domains.as_mut().ok_or("bitmap-inference-domains-missing")?, &self.masks, constraint)?;
                     self.cursor += 1;
                 } else {
-                    self.push_ground_pins()?;
                     let topology = self.topology.take().ok_or("bitmap-inference-topology-missing")?;
                     let engine::extract::ExtractedModel2d { model, decoder } = self.extracted.take().ok_or("bitmap-inference-model-missing")?;
                     self.decoder = Some(decoder);
                     self.entropy = self.prior_entropy(&model);
-                    let fixed = std::mem::take(&mut self.fixed);
+                    let domains = self.domains.take();
                     let config = self.snapshot().solver.job_config();
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology, config, None, fixed, checkpoint)?);
+                        self.fresh_model = Some(model.clone());
+                        self.topology = Some(topology.clone());
+                        self.domains = domains.clone();
+                        self.restore = Some(engine::job::WfcRestore::new(self.operation, model, topology, config, domains, Vec::new(), checkpoint)?.with_scope(None));
                         self.stage = BitmapInferenceStage::Restore;
                     } else {
-                        let child = engine::job::WfcJob::new(self.operation, model, topology, config, None, fixed);
+                        let child = engine::job::WfcJob::new(self.operation, model, topology, config, domains, Vec::new());
                         self.child = Some(if self.publish_intermediate { child } else { child.with_terminal_publications() });
                         self.stage = BitmapInferenceStage::Solve;
                     }
@@ -432,42 +454,20 @@ impl BitmapInferenceJob {
         Ok(())
     }
 
-    /// 🌱 The ground colour, when set, fixes every cell of the OUTPUT's bottom row — the classic
-    /// overlapping-model "ground" constraint, expressed as ordinary pins so it shares one code path
-    /// with the authored ones.
-    pub(crate) fn push_ground_pins(&mut self) -> Result<(), String> {
-        let Some(ground) = self.snapshot().model.ground else { return Ok(()) };
-        let pattern = self.pattern_for_color(ground).ok_or("wfc.bitmap.inference.unreachable-ground")?;
-        let output = &self.snapshot().output;
-        let width = output.width as usize;
-        let row = (output.height as usize).saturating_sub(1);
-        let mut taken = vec![false; width];
-        for (node, _) in &self.fixed {
-            if let Some(column) = node.index().checked_sub(row * width).filter(|column| *column < width) {
-                taken[column] = true;
-            }
-        }
-        for (x, _) in taken.iter().enumerate().filter(|(_, taken)| !**taken) {
-            self.fixed.push((engine::ids::NodeId::from_index(row * width + x), pattern));
-        }
-        Ok(())
-    }
-
-    /// 🎲 Per-cell PRIOR Shannon entropy over the extracted pattern weights: `0.0` for a fixed cell
-    /// (fully determined), the whole-universe entropy for every other. Honestly scoped: this is the
-    /// entropy BEFORE arc consistency narrows any cell's domain, the same statement the sibling
-    /// assembly artifact's own entropy field makes.
+    /// 🎲 Per-cell PRIOR Shannon entropy of each cell's initial domain over the extracted pattern
+    /// weights: the whole-universe entropy for an unconstrained cell. This is the entropy BEFORE arc
+    /// consistency narrows any domain.
     pub(crate) fn prior_entropy(&self, model: &engine::model::CompiledModel) -> Vec<f64> {
         let universe = compiled_pattern_entropy(model);
         let output = &self.snapshot().output;
         let cells = (output.width as usize) * (output.height as usize);
-        let mut fixed = vec![false; cells];
-        for (node, _) in &self.fixed {
-            if let Some(slot) = fixed.get_mut(node.index()) {
-                *slot = true;
+        let mut entropy = vec![universe; cells];
+        for constraint in &self.constraints {
+            if let (Some(slot), Some(domain)) = (entropy.get_mut(constraint.cell), self.domains.as_ref().and_then(|domains| domains.get(constraint.cell))) {
+                *slot = domain_entropy(model, domain);
             }
         }
-        fixed.into_iter().map(|fixed| if fixed { 0.0 } else { universe }).collect()
+        entropy
     }
 
     /// 🖼️ Turns the collapsed pattern assignment back into palette indices through the extraction
@@ -539,6 +539,16 @@ impl BitmapInferenceJob {
 
 }
 
+/// 🚫️ The notice code of a checkpoint that was refused and replaced by a fresh solve.
+pub fn checkpoint_refusal_code(refusal: engine::job::WfcRestoreRefusal) -> &'static str {
+    match refusal {
+        engine::job::WfcRestoreRefusal::Input => "wfc.bitmap.inference.checkpoint-input-mismatch",
+        engine::job::WfcRestoreRefusal::Pins => "wfc.bitmap.inference.checkpoint-pins-mismatch",
+        engine::job::WfcRestoreRefusal::Restrictions => "wfc.bitmap.inference.checkpoint-restrictions-mismatch",
+        engine::job::WfcRestoreRefusal::Scope => "wfc.bitmap.inference.checkpoint-scope-mismatch",
+    }
+}
+
 /// 🚦️ What one bounded run decided before any outcome is lent.
 pub(crate) enum BitmapInferenceJobRun {
     Yield,
@@ -561,7 +571,7 @@ pub(crate) enum BitmapInferenceJobLent {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum InferenceChildEnd {
     Complete,
-    Unsatisfiable,
+    Failed(engine::job::WfcFailureKind),
 }
 
 impl BitmapInferenceJob {
@@ -572,7 +582,8 @@ impl BitmapInferenceJob {
                 self.child_commit = self.child.as_mut().expect("WFC child").take_completed_commit();
                 self.contradiction = self.child_commit.is_none();
             }
-            InferenceChildEnd::Unsatisfiable => {
+            InferenceChildEnd::Failed(kind) => {
+                self.failure = Some(kind);
                 self.contradiction = true;
             }
         }
@@ -602,6 +613,14 @@ impl BitmapInferenceJob {
                     }
                 }
                 BitmapInferenceStage::Restore => {
+                    if self.refusal.is_some() {
+                        if let Some(restore) = self.restore.as_mut() { restore.begin_close(); }
+                        let (Some(model), Some(topology)) = (self.fresh_model.take(), self.topology.take()) else { return self.stage_fault(Vec::new()) };
+                        let child = engine::job::WfcJob::new(self.operation, model, topology, self.snapshot().solver.job_config(), self.domains.take(), Vec::new());
+                        self.child = Some(if self.publish_intermediate { child } else { child.with_terminal_publications() });
+                        self.stage = BitmapInferenceStage::Solve;
+                        return self.stage_preview(context);
+                    }
                     if self.restore_done {
                         self.child = self.restore.as_mut().expect("restore job").take_job();
                         if let Some(restore) = self.restore.as_mut() { restore.begin_close(); }
@@ -714,6 +733,13 @@ impl BitmapInferenceJob {
                     self.restore_done = true;
                     return Ok(None);
                 }
+                if let Some(JobOutcomeBorrow::Fault { detail, .. }) = &result {
+                    use engine::job::WfcRestoreRefusal::{Input, Pins, Restrictions, Scope};
+                    self.refusal = [Input, Pins, Restrictions, Scope].into_iter().find(|refusal| engine::job::payload_equals(detail, refusal.code().as_bytes()));
+                    if self.refusal.is_some() {
+                        return Ok(None);
+                    }
+                }
                 self.lent = BitmapInferenceJobLent::Restore;
                 Ok(result)
             }
@@ -724,11 +750,7 @@ impl BitmapInferenceJob {
                     Some(InferenceChildEnd::Complete)
                 } else {
                     if let Some(JobOutcomeBorrow::Fault { detail, .. }) = &result {
-            if engine::job::payload_equals(detail, b"wfc-unsatisfiable") {
-                Some(InferenceChildEnd::Unsatisfiable)
-            } else {
-                None
-            }
+            [engine::job::WfcFailureKind::Unsatisfiable, engine::job::WfcFailureKind::BacktrackBudgetExhausted, engine::job::WfcFailureKind::AttemptsExhausted].into_iter().find(|kind| engine::job::payload_equals(detail, kind.code().as_bytes())).map(InferenceChildEnd::Failed)
         } else {
             None
         }
@@ -904,6 +926,25 @@ pub fn register_bitmap_inference_factory(bus: &semio_framework::ActionBus) -> Re
     bus.register_once(BitmapInferenceJobFactory::default())
 }
 
+/// ⛽️ The headless lifetime budget of one document: four units per output pixel and pattern, the pattern count bounded by the sample windows and their symmetries, never below the floor of a small document.
+pub fn headless_budget(snapshot: &BitmapSnapshot) -> u64 {
+    let cells = u64::from(snapshot.output.width) * u64::from(snapshot.output.height);
+    let patterns = (u64::from(snapshot.input.width) * u64::from(snapshot.input.height) * u64::from(snapshot.model.symmetry)).min(4_096);
+    cells.saturating_mul(patterns).saturating_mul(4).max(100_000_000)
+}
+
+/// 🚫️ The notice code of a headless stop: a job's own code stays, a runner message is classified by the engine into the named stop it stands for.
+pub fn headless_notice(message: &str) -> &str {
+    if message.starts_with("wfc.") {
+        return message;
+    }
+    match engine::job::headless_refusal(message) {
+        "wfc-solve-deadline-exceeded" => "wfc.bitmap.solve.deadline-exceeded",
+        "wfc-solve-budget-exhausted" => "wfc.bitmap.solve.budget-exhausted",
+        _ => "wfc.bitmap.solve.host-refused",
+    }
+}
+
 /// 🏁 Explicit headless adapter over the same complete parent job the public factory hands out.
 #[cfg(any(test, feature = "testkit"))]
 pub fn solve_with_job(snapshot: &BitmapSnapshot) -> Result<BitmapInferenceCommit, semio_s_plugin_wfc_engine::job::HeadlessFailure<BitmapInferenceJob, BitmapInferenceCommit>> {
@@ -917,13 +958,14 @@ pub fn solve_with_clock(snapshot: &BitmapSnapshot, now_us: fn() -> Option<u64>) 
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
     let mut job = BitmapInferenceJob::new(operation, BitmapInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
     job.publish_intermediate = false;
+    let budget = headless_budget(snapshot);
     engine::job::run_headless_supervised(
         job,
         operation,
         now_us,
         engine::job::HeadlessSite { site: "wfc.bitmap.inference.headless", label: "bitmap-inference-headless", stage: semio_framework_job::InteractiveStage::BackgroundStep, fuel_per_step: HEADLESS_FUEL_PER_STEP, step_budget_us: HEADLESS_STEP_BUDGET_US,
-            retained_stock: semio_framework_job::RetainedCloneGrant { maximum_items: 16_000_000, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 256 },
-            lifetime_fuel: 100_000_000, lifetime_budget_us: 60_000_000,
+            retained_stock: semio_framework_job::RetainedCloneGrant { maximum_items: usize::try_from(budget).unwrap_or(usize::MAX), maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 256 },
+            lifetime_fuel: budget, lifetime_budget_us: budget.max(60_000_000),
         },
         |_job| None,
         |_job, outcome| {

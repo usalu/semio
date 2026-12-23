@@ -191,3 +191,20 @@ it("clips compound PDF paths in canvas coordinates with the declared fill rule",
   drawSceneNode(ctx as unknown as CanvasRenderingContext2D, pdfPathClipFixture.layers[3] as Parameters<typeof drawSceneNode>[1], new Map());
   expect(ctx.clip.mock.calls[1][1]).toBe("nonzero");
 });
+
+it("repeats a pattern asset in layer space, unsmoothed and at the layer opacity, and keeps the stroke colour while the tile loads", () => {
+  const image = { complete: true, naturalWidth: 2, naturalHeight: 2 } as HTMLImageElement, seen: Array<readonly [string, number, boolean]> = [];
+  const matrices: number[][] = [], scales: number[][] = [], pattern = { setTransform: vi.fn() };
+  vi.stubGlobal("DOMMatrix", class { constructor(values: number[]) { matrices.push(values); } scaleSelf(x: number, y: number) { scales.push([x, y]); return this; } });
+  const ctx = { ...context(), globalAlpha: 1, imageSmoothingEnabled: true, createPattern: vi.fn(() => pattern), fill: vi.fn(() => { seen.push(["fill", ctx.globalAlpha, ctx.imageSmoothingEnabled]); }), strokeStyle: "" as unknown };
+  const fill = { kind: "pattern", asset: "tile", width: 4, height: 6, transform: [1, 0, 0, 1, 3, 5] };
+  const layer = { segments: fixture.segments, opacity: 0.5, fill, stroke: { width: 1, color: [1, 0, 0, 1], paint: { ...fill, asset: "absent" } } } as Parameters<typeof drawSceneNode>[1];
+  drawSceneNode(ctx as unknown as CanvasRenderingContext2D, layer, new Map([["data:tile", image]]), 1, new Map([["tile", "data:tile"]]));
+  expect(ctx.createPattern).toHaveBeenCalledWith(image, "repeat");
+  expect(matrices).toEqual([[1, 0, 0, 1, 3, 5]]);
+  expect(scales).toEqual([[2, 3]]);
+  expect(pattern.setTransform).toHaveBeenCalledTimes(1);
+  expect(seen).toEqual([["fill", 0.5, false]]);
+  expect([ctx.globalAlpha, ctx.imageSmoothingEnabled]).toEqual([1, true]);
+  expect(ctx.strokeStyle).toBe("rgba(255, 0, 0, 0.5)");
+});

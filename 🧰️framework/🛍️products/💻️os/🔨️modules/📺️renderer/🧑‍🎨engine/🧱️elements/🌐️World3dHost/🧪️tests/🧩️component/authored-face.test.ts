@@ -39,7 +39,7 @@ test("marquee finds faces of two solids without an active object", () => {
   const hits=resolveReferencedMarqueeComponents(instances,meshes,"face",[{x:0,y:0},{x:100,y:100}],{width:100,height:100} as DOMRect,camera,"rectangle","full")!;
   expect(hits).toEqual(multi.expected);
   expect(mergeReferencedMarqueeComponents(instances,meshes,"face","replace",[],hits)).toEqual(multi.expected);
-  expect(mergeReferencedMarqueeComponents(instances,meshes,"face","subtract",["face-a","face-b"],[hits[0]!])).toEqual([multi.expected[1]]);
+  expect(mergeReferencedMarqueeComponents(instances,meshes,"face","subtractive",["face-a","face-b"],[hits[0]!])).toEqual([multi.expected[1]]);
   const ambiguous=meshes.map(mesh=>({...mesh,data:{...mesh.data,componentReferences:{face:["duplicate"]}}}));
   expect(mergeReferencedMarqueeComponents(instances,ambiguous,"face","replace",[],[{objectId:"solid-a",id:0,target:"duplicate"}])).toEqual([]);
   const mixed=[meshes[0]!,{...meshes[1]!,data:{...meshes[1]!.data,componentReferences:undefined}}];

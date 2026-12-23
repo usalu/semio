@@ -179,3 +179,49 @@ fn tessellation_cold_admission_does_not_collect_original_topology_before_a_grant
     }
     assert!((semio_framework_3d_brep_queries::mass_properties::solid_volume(&body,solid,0.1).unwrap()-fixture["box"]["volume"].as_f64().unwrap()).abs()<1e-6);
 }
+
+/// 🪴 Every fixture patch refines to a bounded mesh of its own area: the ruled faces that once refined without end.
+#[test]
+fn refinement_terminates_within_its_limits_on_ruled_patches() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪴️refinement/🔣️.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let stations: Vec<f64> = serde_json::from_value(case["stations"].clone()).unwrap();
+        let rows: Vec<Vec<Pnt3>> = ["near", "far"].iter().map(|key| serde_json::from_value::<Vec<[f64; 3]>>(case[*key].clone()).unwrap().iter().map(|p| Pnt3::new(p[0], p[1], p[2])).collect()).collect();
+        let knots: Vec<f64> = std::iter::once(stations[0]).chain(stations.iter().copied()).chain(std::iter::once(stations[stations.len() - 1])).collect();
+        let surface = Surface::Nurbs {
+            u_knots: semio_framework_3d_brep_curve::bspline::KnotVector::new(vec![0.0, 0.0, 1.0, 1.0], 1, 2).unwrap(),
+            v_knots: semio_framework_3d_brep_curve::bspline::KnotVector::new(knots, 1, stations.len()).unwrap(),
+            weights: vec![vec![1.0; stations.len()]; 2],
+            controls: rows,
+        };
+        let mut uvs: Vec<(f64, f64)> = std::iter::once((0.0, stations[0])).chain(stations.iter().map(|&v| (1.0, v))).chain(stations.iter().skip(1).rev().map(|&v| (0.0, v))).collect();
+        let boundary = uvs.len();
+        let mut positions: Vec<Pnt3> = uvs.iter().map(|&(u, v)| surface.eval(u, v)).collect();
+        let mut poles = vec![false; boundary];
+        let mut tris = build_constrained_triangulation(&uvs, (0, boundary), &[]).unwrap();
+        let converged = refine_adaptive(&surface, &mut positions, &mut uvs, &mut poles, &mut tris, case["deflection"].as_f64().unwrap(), DEFAULT_ANGULAR_TOL);
+        let inserted = positions.len() - boundary;
+        assert!(inserted <= case["maximumInserted"].as_u64().unwrap() as usize, "{name}: {inserted} points inserted");
+        assert!(tris.len() <= case["maximumTriangles"].as_u64().unwrap() as usize, "{name}: {} triangles", tris.len());
+        assert_eq!(converged, case["converged"].as_bool().unwrap(), "{name}");
+        let area: f64 = tris.iter().map(|t| (positions[t.b] - positions[t.a]).cross(positions[t.c] - positions[t.a]).norm() * 0.5).sum();
+        let tolerance = case["areaTolerance"].as_f64().unwrap_or_else(|| fixture["areaTolerance"].as_f64().unwrap());
+        assert!((area - case["area"].as_f64().unwrap()).abs() <= tolerance, "{name}: area {area}");
+    }
+}
+
+/// 🚧 An unreachable tolerance ends at the point budget with two triangles per inserted point.
+#[test]
+fn refinement_stops_at_its_budget_when_the_tolerance_is_unreachable() {
+    let row = |x: f64, lift: f64| vec![Pnt3::new(x, 0.0, 0.0), Pnt3::new(x, 1.0, lift)];
+    let linear = || semio_framework_3d_brep_curve::bspline::KnotVector::new(vec![0.0, 0.0, 1.0, 1.0], 1, 2).unwrap();
+    let surface = Surface::Nurbs { u_knots: linear(), v_knots: linear(), controls: vec![row(0.0, 0.0), row(1.0, 1.0)], weights: vec![vec![1.0; 2]; 2] };
+    let mut uvs = vec![(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
+    let mut positions: Vec<Pnt3> = uvs.iter().map(|&(u, v)| surface.eval(u, v)).collect();
+    let mut poles = vec![false; 4];
+    let mut tris = build_constrained_triangulation(&uvs, (0, 4), &[]).unwrap();
+    assert!(!refine_adaptive(&surface, &mut positions, &mut uvs, &mut poles, &mut tris, 1e-12, DEFAULT_ANGULAR_TOL));
+    assert!(positions.len() <= 20_000);
+    assert_eq!(tris.len(), 2 + 2 * (positions.len() - 4));
+}

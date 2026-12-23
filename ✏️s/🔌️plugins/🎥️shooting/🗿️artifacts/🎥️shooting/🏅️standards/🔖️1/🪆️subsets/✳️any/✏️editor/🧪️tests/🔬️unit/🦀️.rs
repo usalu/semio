@@ -8,7 +8,7 @@ use semio_plugin::MediaClass;
 use semio_plugin::MediaForm;
 use semio_plugin::MediaPayload;
 use semio_plugin::WindowMeasure;
-use crate::{editor::shooting::commands::asset::add_asset, editor::shooting::commands::asset::import_asset, editor::shooting::commands::asset::import_asset_request, editor::shooting::commands::asset::patch_assets, editor::shooting::commands::asset::set_active_asset};
+use crate::{editor::shooting::commands::asset::add_asset, editor::shooting::commands::asset::register_source_layers, editor::shooting::commands::asset::import_asset, editor::shooting::commands::asset::import_asset_request, editor::shooting::commands::asset::delete_asset, editor::shooting::commands::asset::replace_asset, editor::shooting::commands::asset::replace_asset_request, editor::shooting::commands::camera::set_shot_view, editor::shooting::commands::camera::set_standard_view, editor::shooting::commands::camera::use_current_view, editor::shooting::commands::camera::view_through_shot, editor::shooting::commands::asset::patch_assets, editor::shooting::commands::asset::set_active_asset};
 use crate::{editor::shooting::commands::camera::load_saved_camera, editor::shooting::commands::camera::save_camera, editor::shooting::commands::camera::set_camera, editor::shooting::commands::camera::set_shot_camera};
 use crate::{editor::shooting::commands::export::export_active_shot, editor::shooting::commands::export::export_all_shots};
 use crate::{editor::shooting::commands::document::import_snapshot_json, editor::shooting::commands::document::reset_snapshot, editor::shooting::commands::document::save_download, editor::shooting::commands::document::set_active_example};
@@ -17,6 +17,7 @@ use crate::{editor::shooting::commands::scene::set_ambient_intensity, editor::sh
 use crate::{editor::shooting::commands::selection::set_center_model, editor::shooting::commands::selection::set_shot_selection, editor::shooting::commands::selection::world_pointer_down, editor::shooting::commands::selection::world_pointer_move};
 use crate::{editor::shooting::commands::shot::add_shot, editor::shooting::commands::shot::patch_shots, editor::shooting::commands::shot::set_active_shot, editor::shooting::commands::shot::set_active_shot_format, editor::shooting::commands::shot::set_active_shot_label, editor::shooting::commands::shot::set_active_shot_shape};
 use semio_framework_test_fixtures::fixture_text;
+use crate::{editor::shooting::commands::shot::apply_shot_style, editor::shooting::commands::shot::clear_shot_section, editor::shooting::commands::shot::set_shot_section, editor::shooting::commands::shot::copy_shot_style, editor::shooting::commands::shot::delete_shots, editor::shooting::commands::shot::duplicate_shots, editor::shooting::commands::shot::move_shots, editor::shooting::commands::shot::toggle_shot_selection};
 #[allow(unused_imports)]
 use crate::{editor::shooting::commands::asset, editor::shooting::commands::export, editor::shooting::commands::gumball, editor::shooting::commands::selection, editor::shooting::commands::shot};
 #[allow(unused_imports)]
@@ -133,7 +134,7 @@ use semio_plugin::MediaClass;
 use semio_plugin::MediaForm;
 use semio_plugin::MediaPayload;
 use semio_plugin::WindowMeasure;
-use crate::{editor::shooting::commands::asset::add_asset, editor::shooting::commands::asset::import_asset, editor::shooting::commands::asset::import_asset_request, editor::shooting::commands::asset::patch_assets, editor::shooting::commands::asset::set_active_asset};
+use crate::{editor::shooting::commands::asset::add_asset, editor::shooting::commands::asset::register_source_layers, editor::shooting::commands::asset::import_asset, editor::shooting::commands::asset::import_asset_request, editor::shooting::commands::asset::delete_asset, editor::shooting::commands::asset::replace_asset, editor::shooting::commands::asset::replace_asset_request, editor::shooting::commands::camera::set_shot_view, editor::shooting::commands::camera::set_standard_view, editor::shooting::commands::camera::use_current_view, editor::shooting::commands::camera::view_through_shot, editor::shooting::commands::asset::patch_assets, editor::shooting::commands::asset::set_active_asset};
 use crate::{editor::shooting::commands::camera::load_saved_camera, editor::shooting::commands::camera::save_camera, editor::shooting::commands::camera::set_camera, editor::shooting::commands::camera::set_shot_camera};
 use crate::{editor::shooting::commands::export::export_active_shot, editor::shooting::commands::export::export_all_shots};
 use crate::{editor::shooting::commands::document::import_snapshot_json, editor::shooting::commands::document::reset_snapshot, editor::shooting::commands::document::save_download, editor::shooting::commands::document::set_active_example};
@@ -338,12 +339,14 @@ fn default_camera(position: [f64; 3]) -> crate::ShootingCamera {
 struct ShootingRetainedCatalogSummary {
     routes: usize,
     bounded: usize,
+    file_import: usize,
     resumable: usize,
     migrated: usize,
     fail_closed: usize,
     unique: bool,
     route_ids: std::collections::BTreeSet<String>,
     bounded_ids: std::collections::BTreeSet<String>,
+    file_import_ids: std::collections::BTreeSet<String>,
     host_only_ids: std::collections::BTreeSet<String>,
 }
 
@@ -363,6 +366,7 @@ impl ShootingRetainedCatalogOracle for SerdeJsonShootingRetainedCatalogOracle {
         let fail_closed = routes.iter().filter(|route| route.get("admission").and_then(Value::as_str) == Some("FailClosed")).count();
         let route_ids = routes.iter().filter_map(|route| route.get("id").and_then(Value::as_str).map(str::to_string)).collect::<std::collections::BTreeSet<_>>();
         let bounded_ids = routes.iter().filter(|route| route.get("execution").and_then(Value::as_str) == Some("bounded")).filter_map(|route| route.get("id").and_then(Value::as_str).map(str::to_string)).collect::<std::collections::BTreeSet<_>>();
+        let file_import_ids = routes.iter().filter(|route| route.get("execution").and_then(Value::as_str) == Some("fileImport")).filter_map(|route| route.get("id").and_then(Value::as_str).map(str::to_string)).collect::<std::collections::BTreeSet<_>>();
         let host_only_ids = document
             .get("publicationContracts")
             .and_then(Value::as_array)
@@ -371,7 +375,7 @@ impl ShootingRetainedCatalogOracle for SerdeJsonShootingRetainedCatalogOracle {
             .filter(|contract| contract.get("lanes").and_then(Value::as_array).is_some_and(|lanes| lanes.as_slice() == [Value::String("HostOnly".into())]))
             .filter_map(|contract| contract.get("toolId").and_then(Value::as_str).map(str::to_string))
             .collect::<std::collections::BTreeSet<_>>();
-        ShootingRetainedCatalogSummary { routes: routes.len(), bounded, resumable, migrated, fail_closed, unique: route_ids.len() == routes.len(), route_ids, bounded_ids, host_only_ids }
+        ShootingRetainedCatalogSummary { routes: routes.len(), bounded, file_import: file_import_ids.len(), resumable, migrated, fail_closed, unique: route_ids.len() == routes.len(), route_ids, bounded_ids, file_import_ids, host_only_ids }
     }
 }
 
@@ -381,30 +385,65 @@ async fn retained_command_catalog_matches_the_serde_json_oracle() {
     let mut command_ids = every_command().iter().map(|command| command.command_id().to_string()).collect::<std::collections::BTreeSet<_>>();
     command_ids.insert("setActiveUtility".to_string());
     let bounded_ids = SHOOTING_BOUNDED_TOOL_IDS.iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
+    let file_import_ids = SHOOTING_FILE_IMPORT_TOOL_IDS.iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
+    let owned_ids = bounded_ids.union(&file_import_ids).cloned().collect::<std::collections::BTreeSet<_>>();
     let host_only_ids = <ShootingCommandJobFactory as semio_plugin::ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS
         .iter()
+        .chain(<ShootingFileImportJobFactory as semio_plugin::ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS)
         .filter(|contract| contract.lanes == [ArtifactToolPublicationLane::HostOnly])
         .map(|contract| contract.tool_id.to_string())
         .collect::<std::collections::BTreeSet<_>>();
     let subject = ShootingRetainedCatalogSummary {
         routes: command_ids.len(),
         bounded: bounded_ids.len(),
-        resumable: command_ids.difference(&bounded_ids).count(),
-        migrated: bounded_ids.len(),
-        fail_closed: command_ids.difference(&bounded_ids).count(),
-        unique: bounded_ids.len() == SHOOTING_BOUNDED_TOOL_IDS.len() && bounded_ids.is_subset(&command_ids),
+        file_import: file_import_ids.len(),
+        resumable: command_ids.difference(&owned_ids).count(),
+        migrated: owned_ids.len(),
+        fail_closed: command_ids.difference(&owned_ids).count(),
+        unique: owned_ids.len() == SHOOTING_BOUNDED_TOOL_IDS.len() + SHOOTING_FILE_IMPORT_TOOL_IDS.len() && owned_ids.is_subset(&command_ids),
         route_ids: command_ids.clone(),
         bounded_ids: bounded_ids.clone(),
+        file_import_ids: file_import_ids.clone(),
         host_only_ids: host_only_ids.clone(),
     };
-    assert_eq!(oracle, ShootingRetainedCatalogSummary { routes: 36, bounded: 35, resumable: 1, migrated: 35, fail_closed: 1, unique: true, route_ids: command_ids, bounded_ids, host_only_ids });
+    assert_eq!(oracle, ShootingRetainedCatalogSummary { routes: 52, bounded: 48, file_import: 3, resumable: 1, migrated: 51, fail_closed: 1, unique: true, route_ids: command_ids, bounded_ids, file_import_ids, host_only_ids });
     assert_eq!(subject, oracle);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn every_retained_contract_equals_its_declared_limits() {
+    use semio_framework::ToolJobFactory;
+    use semio_plugin::ArtifactEditor;
+    let fixture: Value = serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/🧫️retained-command-limits/🔣️.json")).expect("language-neutral retained catalog fixture");
+    for (class, contract, tools) in [
+        ("bounded", ShootingCommandJobFactory::new("fixture").execution_contract(), SHOOTING_BOUNDED_TOOL_IDS),
+        ("fileImport", ShootingFileImportJobFactory::new("fixture").execution_contract(), SHOOTING_FILE_IMPORT_TOOL_IDS),
+    ] {
+        let limits = &fixture["limits"][class];
+        assert_eq!(json!([contract.max_raw_wire_bytes, contract.max_decoded_items, contract.max_work_units_per_step, contract.max_output_bytes, contract.max_step_micros]), json!([limits["maxRawBytes"], limits["maxDecodedItems"], limits["maxWorkUnitsPerStep"], limits["maxOutputBytes"], limits["maxStepMicros"]]), "{class}");
+        let proofs = ShootingPlayApp::bounded_first_step_tool_proofs();
+        assert!(tools.iter().all(|tool| shooting_tool_raw_bytes(tool) == Some(contract.max_raw_wire_bytes) && proofs.iter().any(|proof| proof.tool_id == *tool && proof.contract.max_raw_wire_bytes == contract.max_raw_wire_bytes)), "{class}");
+    }
+}
+
+/// 📦️ The largest file the picker admits stays inside the staging run and the import command's own wire ceiling.
+#[semio_framework_async_macros::async_test]
+async fn the_largest_picked_model_fits_its_import_command() {
+    use protocol::OpBinary;
+    let fixture: Value = serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/🧫️retained-command-limits/🔣️.json")).expect("language-neutral retained catalog fixture");
+    let file_bytes = fixture["limits"]["fileImport"]["maxFileBytes"].as_u64().expect("file ceiling") as usize;
+    assert_eq!(SHOOTING_ASSET_FILE_BYTES as usize, file_bytes);
+    let payload = format!("data:model/gltf-binary;base64,{}", "A".repeat(file_bytes.div_ceil(3) * 4));
+    assert!(payload.len() <= semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES);
+    let command = ShootingCommand::ImportAsset(import_asset::ImportAsset { payload, name: Some("large.glb".into()) });
+    let encoded = command.encode_op().expect("import command encodes").len();
+    assert!(encoded > SHOOTING_BOUNDED_RAW_BYTES && encoded <= SHOOTING_FILE_IMPORT_RAW_BYTES);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn retained_publication_oracle_rejects_hostile_tool_and_lane_fixtures() {
     let fixture = fixture_text!("../../🧪️tests/🧫️fixtures/🧫️retained-command-limits/🔣️.json");
-    let expected = ["importSnapshotJson", "setActiveExample", "resetSnapshot", "worldPointerDown", "worldPointerMove", "saveDownload", "importAssetRequest", "exportActiveShot", "exportAllShots"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
+    let expected = ["importSnapshotJson", "setActiveExample", "resetSnapshot", "worldPointerDown", "worldPointerMove", "saveDownload", "importAssetRequest", "exportActiveShot", "exportAllShots", "replaceAssetRequest"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
     assert_eq!(SerdeJsonShootingRetainedCatalogOracle.summarize(fixture).host_only_ids, expected);
     let wrong_lane = fixture.replacen("\"HostOnly\"", "\"Artifact\"", 1);
     let wrong_tool = fixture.replacen("\"importAssetRequest\"", "\"forgedRequest\"", 1);
@@ -424,7 +463,7 @@ async fn command_ids_are_unique_across_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 35, "every ShootingCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 51, "every ShootingCommand row must be covered by every_command()");
 }
 
 /// ⚖️ LAW: text and binary are two projections of the same command, for every single row.
@@ -473,6 +512,22 @@ pub(crate) fn every_command() -> Vec<ShootingCommand> {
         ShootingCommand::ImportAssetRequest(import_asset_request::ImportAssetRequest {}),
         ShootingCommand::ExportActiveShot(export_active_shot::ExportActiveShot {}),
         ShootingCommand::ExportAllShots(export_all_shots::ExportAllShots {}),
+        ShootingCommand::RegisterSourceLayers(register_source_layers::RegisterSourceLayers { token: "cbf29ce484222325".into(), layers: vec!["Walls".into(), String::new()], truncated: false, bounds: vec![0.0, 0.0, 0.0, 1.0, 2.0, 3.0] }),
+        ShootingCommand::SetStandardView(set_standard_view::SetStandardView { view: "top".into() }),
+        ShootingCommand::SetShotView(set_shot_view::SetShotView { shot_ids: vec!["s1".into()], view: "isometric".into() }),
+        ShootingCommand::UseCurrentView(use_current_view::UseCurrentView { shot_ids: vec!["s1".into()] }),
+        ShootingCommand::ViewThroughShot(view_through_shot::ViewThroughShot { shot_id: Some("s1".into()) }),
+        ShootingCommand::ReplaceAssetRequest(replace_asset_request::ReplaceAssetRequest { asset_id: "a1".into() }),
+        ShootingCommand::ReplaceAsset(replace_asset::ReplaceAsset { asset_id: "a1".into(), payload: "data:model/gltf-binary;base64,AAA=".into(), name: Some("Imported".into()) }),
+        ShootingCommand::DeleteAsset(delete_asset::DeleteAsset { asset_id: "a1".into() }),
+        ShootingCommand::DuplicateShots(duplicate_shots::DuplicateShots { shot_ids: vec!["s1".into()] }),
+        ShootingCommand::DeleteShots(delete_shots::DeleteShots { shot_ids: vec!["s1".into()] }),
+        ShootingCommand::MoveShots(move_shots::MoveShots { shot_ids: vec!["s1".into()], direction: "up".into() }),
+        ShootingCommand::ToggleShotSelection(toggle_shot_selection::ToggleShotSelection { shot_ids: vec!["s1".into()] }),
+        ShootingCommand::ApplyShotStyle(apply_shot_style::ApplyShotStyle { shot_ids: vec!["s1".into()], preset: "tones".into() }),
+        ShootingCommand::CopyShotStyle(copy_shot_style::CopyShotStyle { from_shot_id: "s1".into(), shot_ids: vec!["s2".into()] }),
+        ShootingCommand::SetShotSection(set_shot_section::SetShotSection { shot_ids: vec!["s1".into()], preset: "horizontal".into(), height: Some(1.5) }),
+        ShootingCommand::ClearShotSection(clear_shot_section::ClearShotSection { shot_ids: vec!["s1".into()] }),
     ]
 }
 //#endregion 🔖️CommandSurface
@@ -534,7 +589,7 @@ fn command_from_action_bridges_host_control_contracts() {
         ShootingCommand::PatchShots(patch_shots::PatchShots { shot_ids: vec!["s1".into()], field: "width".into(), value: "512".into() })
     );
     assert_eq!(ShootingPlayApp::command_from_action("addShot", &mut Some((args(json!({ "format": "svg", "shape": "ellipse" }))).clone()), &mut None).expect("catalogue bridge"), ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "ellipse".into() }));
-    assert_eq!(ShootingPlayApp::command_from_action("addShot", &mut None, &mut None).expect("defaults bridge"), ShootingCommand::AddShot(add_shot::AddShot { format: "png".into(), shape: "rectangle".into() }));
+    assert_eq!(ShootingPlayApp::command_from_action("addShot", &mut None, &mut None).expect("defaults bridge"), ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into() }));
     assert_eq!(
         ShootingPlayApp::command_from_action("translateSelection", &mut Some((args(json!({ "mode": "object", "ids": ["a1"], "dx": 1, "dy": 0, "dz": -2.5 }))).clone()), &mut None).expect("gumball bridge"),
         ShootingCommand::TranslateSelection(translate_selection::TranslateSelection { asset_ids: vec!["a1".into()], dx: 1.0, dy: 0.0, dz: -2.5 })
@@ -608,6 +663,53 @@ async fn assets_interaction_domain_is_declared_and_scoped_to_the_scene_window() 
     assert!(matches!(domain.hierarchy, HierarchyProvider::Flat));
     let scene = definition.window_kinds.iter().find(|window| window.id == SHOOTING_PLAY_WINDOW_SCENE).expect("scene window");
     assert!(scene.interactions.iter().any(|interaction_ref| interaction_ref.as_str() == SHOOTING_INTERACTION_DOMAIN));
+}
+
+/// ⌨️ Every standard view has its own key and label in both languages, and no key of the editor meets another; the twin `🧭️standard-views/🟦️.ts` adds the shell's keys.
+#[test]
+fn standard_view_keys_follow_the_shared_fixture_without_conflicts() {
+    use semio_framework::manifest::shortcuts::{app_shortcut_rows, shortcut_conflicts};
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️standard-views/🔣️.json")).unwrap();
+    let rows = app_shortcut_rows(&create_shooting_app());
+    for view in fixture["views"].as_array().unwrap().iter().chain([&fixture["perspective"]]) {
+        let id = format!("setStandardView:view={}", view["view"].as_str().unwrap());
+        let row = rows.iter().find(|row| row.control_id == id).unwrap_or_else(|| panic!("{id} has a key"));
+        assert_eq!(row.keys, view["keys"].as_str().unwrap(), "{id}");
+        for (locale, name) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+            assert_eq!(row.label.resolve(semio_ui_locale::Terminology::Native, locale), format!("{}: {}", fixture["actionLabel"][name].as_str().unwrap(), view["label"][name].as_str().unwrap()));
+        }
+    }
+    for keys in fixture["otherKeys"].as_array().unwrap() {
+        assert!(rows.iter().any(|row| Some(row.keys.as_str()) == keys.as_str()), "{keys}");
+    }
+    for apple in [false, true] {
+        assert_eq!(shortcut_conflicts(&rows, apple), [], "apple {apple}");
+    }
+}
+
+/// 🖱️ The scene menu lists the views in key order in both languages; other surfaces keep the shell's own menu.
+#[semio_framework_async_macros::async_test]
+async fn the_scene_menu_lists_the_standard_views() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️standard-views/🔣️.json")).unwrap();
+    let mut app = shooting_app_with_registry().await;
+    let request = |kind: &str| semio_plugin::ContextMenuRequest {
+        menu: semio_plugin::UiMenuRef { id: kind.into(), args: None },
+        surface: Some(semio_plugin::ContextMenuSurfaceTarget { surface_id: SHOOTING_PLAY_BODY_SCENE.into(), kind: kind.into(), hits: vec![], selection: vec![], text: None }),
+        window_instance_id: None,
+        point: None,
+    };
+    for (locale, name) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+        let menu = app.context_menu(&request("world3d"), &context::view(locale)).await;
+        let views = menu.iter().find(|item| item.id == "shooting.menu.views").and_then(|item| item.children.as_ref()).expect("camera views submenu");
+        let listed: Vec<_> = views.iter().filter(|item| item.action.as_deref() == Some("setStandardView")).map(|item| (item.args.as_ref().and_then(|args| args.get("view")).and_then(|view| view.as_str()).unwrap(), item.label.as_deref().unwrap())).collect();
+        let expected: Vec<_> = fixture["views"].as_array().unwrap().iter().chain([&fixture["perspective"]]).map(|view| (view["view"].as_str().unwrap(), view["label"][name].as_str().unwrap())).collect();
+        assert_eq!(listed, expected, "{name}");
+        assert_eq!(views.len(), expected.len(), "{name}: nothing folds away");
+        for action in ["useCurrentView", "viewThroughShot"] {
+            assert!(menu.iter().any(|item| item.action.as_deref() == Some(action)), "{name}: {action}");
+        }
+    }
+    assert!(app.context_menu(&request("iconRender"), &context::view(semio_ui_locale::Locale::En)).await.is_empty());
 }
 //#endregion 🔖️ManifestSanity
 

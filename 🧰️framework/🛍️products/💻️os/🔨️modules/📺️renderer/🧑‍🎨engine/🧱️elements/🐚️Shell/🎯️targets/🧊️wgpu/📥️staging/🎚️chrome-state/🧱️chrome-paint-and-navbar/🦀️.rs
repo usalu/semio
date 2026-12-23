@@ -73,3 +73,30 @@ pub fn shell_control_hotkey_badge(table: &[(String, String)], control_id: &str) 
 //#endregion 🔀️ChromeParity
 //#endregion ActionPanelAndUtilities
 
+//#region 📢️ShellAnnouncement
+/// 📢️ A shell event that leaves no visible message, spoken once: React's `📢️announce` twin.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ShellAnnouncement {
+    Undo,
+    Redo,
+    Utility(String),
+}
+
+thread_local! {
+    static SHELL_ANNOUNCEMENT: std::cell::RefCell<Option<(ShellAnnouncement, bool)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// 🗣️ Holds `announcement` for the accessibility projection; the flag flips so an identical repeat is spoken again.
+pub fn announce_shell(announcement: ShellAnnouncement) {
+    SHELL_ANNOUNCEMENT.with(|cell| {
+        let mut held = cell.borrow_mut();
+        let flip = held.as_ref().is_some_and(|(prior, flip)| *prior == announcement && !*flip);
+        *held = Some((announcement, flip));
+    });
+}
+
+/// 📨️ The held announcement and its repeat flag.
+pub fn shell_announcement() -> Option<(ShellAnnouncement, bool)> {
+    SHELL_ANNOUNCEMENT.with(|cell| cell.borrow().clone())
+}
+//#endregion 📢️ShellAnnouncement

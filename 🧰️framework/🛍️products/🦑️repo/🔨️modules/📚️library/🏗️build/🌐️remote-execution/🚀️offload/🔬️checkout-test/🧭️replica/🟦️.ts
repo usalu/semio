@@ -11,7 +11,7 @@ import {collectReadyWorkersV1,hasStoredWorkersAsyncV1,readNamedReadyWorkerV1,typ
 import observation from "./🧬️schema/🔣️.json" with {type:"json"};
 import type {CheckoutWaitFactsV1} from "./🕰️wait/🟦️.ts";
 import {checkoutPeerLagV1,orderPeersByLagV1,type PeerReplicaV1} from "./🪜️lag/🟦️.ts";
-import {checkoutPeerEligibilityV1,checkoutPeerWhyV1,peerPollsFromMachinesV1,type PeerExpectationV1,type PeerPollV1,type PeerWhyRowV1} from "./🪪️eligibility/🟦️.ts";
+import {checkoutPeerEligibilityV1,checkoutPeerTakesV1,checkoutPeerWhyV1,peerPollsFromMachinesV1,type PeerExpectationV1,type PeerPollV1,type PeerWhyRowV1} from "./🪪️eligibility/🟦️.ts";
 import {CHECKOUT_TEST_POLICY_V1,checkoutReadyPlatformV1,checkoutTestBehindDetailV1,checkoutTestCoversV1,type CheckoutTestCutV1,type CheckoutExecutionPlatformV1} from "../📐️policy/🟦️.ts";
 import {readySilencePolicyV1} from "../../../🛰️sidecar/🚦️ready/💔️silence/🟦️.ts";
 import {readyCapabilityAdmittedV1} from "../../../🛰️sidecar/🚦️ready/🩹️degraded/🟦️.ts";
@@ -150,7 +150,7 @@ const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal
   ]).finally(()=>controller.abort());
   signal.throwIfAborted();
   const eligible:ReadyWorkerRowV1[]=[],refused:ReadyWorkerRowV1[]=[];
-  for(const row of listed.filter(item=>item.origin!==origin&&(platform===undefined?(own===undefined||item.platform===null||item.platform===own):checkoutReadyPlatformV1(platform,item.platform))))(checkoutPeerEligibilityV1({origin:row.origin,record:{liveness:row.liveness,platform:row.platform,refusal:row.refusal?.code??null},...live?.polls.get(row.origin)===undefined?{}:{poll:live.polls.get(row.origin)!}},live?.own??{code:null,platform:null}).eligible&&!diverged.has(row.origin)&&(capability===undefined||readyCapabilityAdmittedV1(row.degraded?.capabilitiesWithheld,capability))?eligible:refused).push(diverged.has(row.origin)?{...row,fault:"replica-diverged"} as ReadyWorkerRowV1:row);
+  for(const row of listed.filter(item=>item.origin!==origin&&(platform===undefined?(own===undefined||item.platform===null||item.platform===own):checkoutReadyPlatformV1(platform,item.platform))))(checkoutPeerEligibilityV1({origin:row.origin,record:{liveness:row.liveness,platform:row.platform,refusal:row.refusal?.code??null},...live?.polls.get(row.origin)===undefined?{}:{poll:live.polls.get(row.origin)!}},live?.own??{code:null,platform:null}).eligible&&!diverged.has(row.origin)&&checkoutPeerTakesV1(row.serving,capability)&&(capability===undefined||readyCapabilityAdmittedV1(row.degraded?.capabilitiesWithheld,capability))?eligible:refused).push(diverged.has(row.origin)?{...row,fault:"replica-diverged"} as ReadyWorkerRowV1:checkoutPeerTakesV1(row.serving,capability)?row:{...row,fault:"not-serving"} as ReadyWorkerRowV1);
   return{eligible,refused};
  },caller);
  return Object.freeze({
@@ -175,6 +175,7 @@ const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal
       if(row.recorded!=="ready"||row.refusal?.code==="status-invalid"||!checkoutPeerEligibilityV1({origin:row.origin,record:{liveness:row.liveness,platform:row.platform,refusal:row.refusal?.code??null}},{code:null,platform:null}).eligible)return{ready:false,detail:row.refusal?.code??row.liveness};
       if(identity.platform!==undefined&&!checkoutReadyPlatformV1(identity.platform,row.platform))return{ready:false,detail:"setup platform differs / Einrichtungsplattform weicht ab"};
       if(!readyCapabilityAdmittedV1(row.degraded?.capabilitiesWithheld,identity.capability))return{ready:false,detail:identity.capability};
+      if(!checkoutPeerTakesV1(row.serving,identity.capability))return{ready:false,detail:row.serving!.en+" / "+row.serving!.de};
       return{ready:true,detail:"ready"};
      },caller);
     }catch(error){caller.throwIfAborted();return{ready:false,detail:String(error instanceof Error?error.message:error)};}

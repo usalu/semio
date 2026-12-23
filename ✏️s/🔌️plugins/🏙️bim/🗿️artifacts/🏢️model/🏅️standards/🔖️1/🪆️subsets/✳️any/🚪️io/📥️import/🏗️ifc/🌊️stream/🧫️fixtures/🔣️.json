@@ -1,0 +1,11 @@
+{
+  "description": "One small IFC4 text with everything a chunk boundary can split: strings holding semicolons, doubled quotes and comment marks, comments holding semicolons and quotes, a record over two lines, geometry records and a record no mapping reads. `files` are imported whole and in chunks of every size of `chunks`; both ways must give the same model and notes.",
+  "text": "/* preamble; 'quoted' */\nISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('a;b /* not a comment */ ''quoted'';'),'2;1');\nFILE_NAME('','2026-01-01T00:00:00',(''),(''),'','','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n#1=IFCPROJECT('1MCzxPnl102f4qIk7WRR1r',$,'P;''Q''',$,$,$,$,$,$);\n/* a comment; with 'a quote' */\n#2=IFCBUILDING('1Nzp4u1mr5wA3cbcRQEbDv',$,'Building',$,$,$,$,$,$,\n$,$,$);\n#3=IFCBUILDINGSTOREY('3sqbVtbw13oRm$y39M8na_',$,'Ground',$,$,$,$,$,$,0.);\n#5=IFCRELAGGREGATES('2V0YQCX4zAV9HU3oOcWIGj',$,$,$,#1,(#2));\n#7=IFCRELAGGREGATES('2IWYQ8K_5FlfrZ7sOOSgQM',$,$,$,#2,(#3));\n#8=IFCFOOTING('3Gzd6wrt18CB0_dEMd5Di8',$,'F1',$,$,$,$,$,$);\n#9=IFCCARTESIANPOINT((1.,2.,3.));\n#10=IFCCOLOURRGB($,0.5,0.5,0.5);\n#11=IFCRELCONTAINEDINSPATIALSTRUCTURE('03_Bqce3TACxo$GnYH9mcg',$,$,$,(#8),#3);\nENDSEC;\nEND-ISO-10303-21;\n",
+  "files": [
+    { "file": "🧪️tests/🧫️fixtures/🏗️ifc/🏠️house/🏠️house.ifc", "schema": "IFC2X3" },
+    { "file": "🧪️tests/🧫️fixtures/🏢️ifc4/🏠️house/🏠️house.ifc", "schema": "IFC4" },
+    { "file": "🧪️tests/🧫️fixtures/🏢️ifc4/🏢️example-office/🏢️example-office.ifc", "schema": "IFC4" }
+  ],
+  "chunks": [1, 7, 4096, 65536],
+  "leastSteps": 20
+}

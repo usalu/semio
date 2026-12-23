@@ -15,22 +15,22 @@ pub fn editable_svg_transform_operations(operations:&[TransformOp])->Result<Draw
             TransformOp::Rotate {angle,..} => {*angle%=360.0;},
             TransformOp::SkewX {angle}|TransformOp::SkewY {angle} => {
                 *angle%=180.0;
-                if angle.abs()==90.0 {return Err("Undefined SVG skew angle".into());}
+                if angle.abs()==90.0 {return Err("drawing.import.undefined-svg-skew-angle".into());}
             },
             _=>{}
         }
         matrix=matrix.multiply(&operation.to_matrix());
-        if ![matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f].iter().all(|value|value.is_finite()) {return Err("SVG transform exceeds finite coordinates".into());}
+        if ![matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f].iter().all(|value|value.is_finite()) {return Err("drawing.import.svg-transform-exceeds-finite-coordinates".into());}
     }
     let result=semio_s_artifact_draw_drawing_model::affine::drawing_matrix_to_transform([matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f]);
-    if ![result.x,result.y,result.scale_x,result.scale_y,result.shear,result.rotation].iter().all(|value|value.is_finite()) {return Err("SVG transform cannot be represented".into());}
+    if ![result.x,result.y,result.scale_x,result.scale_y,result.shear,result.rotation].iter().all(|value|value.is_finite()) {return Err("drawing.import.svg-transform-cannot-be-represented".into());}
     Ok(result)
 }
 fn validate_transform_grammar(source:&str)->Result<(),String> {
     fn whitespace(bytes:&[u8],cursor:&mut usize) {while bytes.get(*cursor).is_some_and(|byte|matches!(byte,b' '|b'\t'|b'\r'|b'\n')) {*cursor+=1;}}
     fn digits(bytes:&[u8],cursor:&mut usize)->usize {let start=*cursor;while bytes.get(*cursor).is_some_and(u8::is_ascii_digit) {*cursor+=1;}*cursor-start}
     let (bytes,mut cursor)=(source.as_bytes(),0);
-    let invalid=||"Invalid SVG transform grammar".to_owned();
+    let invalid=||"drawing.import.invalid-svg-transform-grammar".to_owned();
     whitespace(bytes,&mut cursor);
     while cursor<bytes.len() {
         let start=cursor;

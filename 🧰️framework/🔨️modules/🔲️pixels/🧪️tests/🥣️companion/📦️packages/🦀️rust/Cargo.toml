@@ -32,6 +32,7 @@ semio-framework-job = { path = "../../../../../🧵️job/📦️packages/🦀�
 semio-framework-io-binary-source = { path = "../../../../../🚪️io/🔢️binary/📥️source/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust" }
 semio-framework-2d = { path = "../../../../../◻️2d/📦️packages/🦀️rust" }
+semio-framework-pixels-gif = { path = "../../../../🎞️gif/📥️decode/📦️packages/🦀️rust" }
 base64 = "0.22.1"
 percent-encoding = "2.3.2"
 png = "0.17.16"

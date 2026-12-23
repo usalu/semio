@@ -11,9 +11,9 @@ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::io::e
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanKind, PlanLinework, PlanStyle, PlanText, PlanVertex};
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::{PaperRect, PlacedViewport, SheetLayout};
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework;
-use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::io::foreign_artifacts::NativePdfArtifactResources;
-use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::io::export::{DocumentStream, EncodeOptions, PdfTextLayout};
-use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::schema::snapshot::{PdfFont, PdfInfo, PdfLineCap, PdfLineJoin, PdfOp, PdfPage, PdfSnapshot, PdfTextString};
+use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::NativePdfArtifactResources;
+use semio_s_artifact_stdio_pdf_schema_4::standards::v1_7::subsets::base::io::export::{DocumentStream, EncodeOptions, PdfTextLayout};
+use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{PdfFont, PdfInfo, PdfLineCap, PdfLineJoin, PdfOp, PdfPage, PdfSnapshot, PdfTextString};
 use std::collections::BTreeMap;
 
 
@@ -209,7 +209,7 @@ pub fn pdf_page(layout: &SheetLayout, drawings: &BTreeMap<&str, &ViewLinework>, 
         ink.rectangle(&placed.window);
         ink.ops.extend([PdfOp::Clip, PdfOp::EndPath]);
         if let Some(view) = drawings.get(placed.view.as_str()) {
-            drawing(&mut ink, &view.lines, placed);
+            drawing(&mut ink, view.at(placed.scale), placed);
         }
         ink.ops.push(PdfOp::Restore);
     }

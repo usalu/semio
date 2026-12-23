@@ -279,21 +279,21 @@ pub fn dangling(model: &ModelSnapshot) -> Vec<String> {
     }
     let present = |id: &str| owned(&id.to_string()) || model.grids.contains_key(id);
     for (id, row) in &model.dimensions {
-        need(format!("dimensions/{id}/storey"), model.storeys.contains_key(&row.storey));
+        need(format!("dimensions/{id}/on"), row.on.storey().map_or_else(|| row.on.view().is_some_and(|view| model.views.contains_key(view)), |storey| model.storeys.contains_key(storey)));
         need(format!("dimensions/{id}/style"), model.annotation_styles.contains_key(&row.style));
         need(format!("dimensions/{id}/anchors"), row.elements().all(present));
     }
     for (id, row) in &model.tags {
-        need(format!("tags/{id}/storey"), model.storeys.contains_key(&row.storey));
+        need(format!("tags/{id}/on"), row.on.storey().map_or_else(|| row.on.view().is_some_and(|view| model.views.contains_key(view)), |storey| model.storeys.contains_key(storey)));
         need(format!("tags/{id}/style"), model.annotation_styles.contains_key(&row.style));
         need(format!("tags/{id}/element"), present(&row.element));
     }
     for (id, row) in &model.text_notes {
-        need(format!("text_notes/{id}/storey"), model.storeys.contains_key(&row.storey));
+        need(format!("text_notes/{id}/on"), row.on.storey().map_or_else(|| row.on.view().is_some_and(|view| model.views.contains_key(view)), |storey| model.storeys.contains_key(storey)));
         need(format!("text_notes/{id}/style"), model.annotation_styles.contains_key(&row.style));
     }
     for (id, row) in &model.leaders {
-        need(format!("leaders/{id}/storey"), model.storeys.contains_key(&row.storey));
+        need(format!("leaders/{id}/on"), row.on.storey().map_or_else(|| row.on.view().is_some_and(|view| model.views.contains_key(view)), |storey| model.storeys.contains_key(storey)));
         need(format!("leaders/{id}/style"), model.annotation_styles.contains_key(&row.style));
         need(format!("leaders/{id}/anchor"), row.element().is_none_or(present));
     }

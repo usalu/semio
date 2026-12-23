@@ -6,7 +6,7 @@
         "neurons": [
           {
             "id": "slider-雪",
-            "kind": "core.number",
+            "kind": "primitive.number",
             "params": {
               "value": 3.5
             }
@@ -29,7 +29,7 @@
         "neurons": [
           {
             "id": "note-原",
-            "kind": "core.text",
+            "kind": "primitive.text",
             "params": {
               "value": "retained original text 雪🌳️"
             }
@@ -57,7 +57,7 @@
         "neurons": [
           {
             "id": "image-雪",
-            "kind": "core.image",
+            "kind": "primitive.image",
             "params": {
               "dataUrl": "data:image/png;base64,AA=="
             }

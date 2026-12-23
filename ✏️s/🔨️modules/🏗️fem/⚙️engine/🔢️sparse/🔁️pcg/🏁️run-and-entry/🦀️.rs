@@ -158,13 +158,36 @@ impl NumericalStep for PcgJob {
 /// ➰️ Jacobi-preconditioned conjugate gradient — mutates `x0` in place, converges when
 /// `‖r‖ / ‖b‖ < tol_rel` or `max_iter` is reached.
 pub fn pcg(a: &Csr, b: &VecD, x0: &mut VecD, tol_rel: f64, max_iter: usize) -> PcgStats {
+    pcg_preconditioned(a, b, x0, tol_rel, max_iter, PcgPreconditioner::Jacobi)
+}
+
+/// 🧮️ [`pcg`] under a chosen preconditioner.
+pub fn pcg_preconditioned(a: &Csr, b: &VecD, x0: &mut VecD, tol_rel: f64, max_iter: usize, preconditioner: PcgPreconditioner) -> PcgStats {
     let mut state = PcgCheckpoint::new(a.clone(), b.clone(), x0.clone(), tol_rel, max_iter, 1);
+    state.preconditioner = preconditioner;
     while state.stage != PcgStage::Complete {
         state.advance_one();
     }
     let stats = PcgStats { iterations: state.iteration, residual_norm: state.residual_norm, converged: state.converged };
     for (target, scalar) in x0.0.iter_mut().zip(state.x.iter()) { *target = *scalar; }
     stats
+}
+
+/// 📡️ [`pcg_preconditioned`] reporting every finished iteration and its residual norm; `None` when `observe` cancelled by returning `false`.
+pub fn pcg_observed(a: &Csr, b: &VecD, x0: &mut VecD, tol_rel: f64, max_iter: usize, preconditioner: PcgPreconditioner, observe: &mut dyn FnMut(usize, f64) -> bool) -> Option<PcgStats> {
+    let mut state = PcgCheckpoint::new(a.clone(), b.clone(), x0.clone(), tol_rel, max_iter, 1);
+    state.preconditioner = preconditioner;
+    let mut reported = 0;
+    while state.stage != PcgStage::Complete {
+        state.advance_one();
+        if state.iteration != reported {
+            reported = state.iteration;
+            if !observe(reported, state.residual_norm) { return None; }
+        }
+    }
+    let stats = PcgStats { iterations: state.iteration, residual_norm: state.residual_norm, converged: state.converged };
+    for (target, scalar) in x0.0.iter_mut().zip(state.x.iter()) { *target = *scalar; }
+    Some(stats)
 }
 
 // #endregion 🔖️Pcg

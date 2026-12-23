@@ -57,6 +57,8 @@ pub(super) fn shell_chrome_host_conflict_and_plugin(key: &'static str, is_de: bo
         ("conflict.quarantined", true) => Some("Zurückgehalten"),
         ("conflict.degraded", false) => Some("Degraded"),
         ("conflict.degraded", true) => Some("Beeinträchtigt"),
+        ("conflict.replayFailed", false) => Some("Changes no longer apply"),
+        ("conflict.replayFailed", true) => Some("Änderungen nicht mehr anwendbar"),
         ("conflict.hubRejected", false) => Some("Change refused by the hub"),
         ("conflict.hubRejected", true) => Some("Änderung vom Hub abgelehnt"),
         ("conflict.hubTransformed", false) => Some("Change adjusted"),

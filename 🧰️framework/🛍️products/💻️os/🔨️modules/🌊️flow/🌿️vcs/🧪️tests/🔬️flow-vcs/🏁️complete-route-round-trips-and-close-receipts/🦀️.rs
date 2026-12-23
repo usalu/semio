@@ -135,16 +135,17 @@ fn flow_fixture_dsl_round_trips_including_cluster_widget() {
         name: "Cluster One".into(),
         tree: Tree {
             neurons: vec![
-                Neuron { id: "inner-in".into(), kind: "core.number".into(), params: Dictionary::new().insert("value", NeuralValue::Atom(Atom::Decimal(1.0))), tree: None },
+                Neuron { id: "inner-in".into(), kind: "primitive.number".into(), params: Dictionary::new().insert("value", NeuralValue::Atom(Atom::Decimal(1.0))), tree: None },
                 Neuron {
                     id: "inner-add".into(),
                     kind: "math.add".into(),
                     params: Dictionary::new().insert("count", NeuralValue::Atom(Atom::Integer(2))),
-                    tree: Some(Box::new(Tree { neurons: vec![Neuron::with_kind("nested", "core.text", Dictionary::new().insert("value", NeuralValue::Atom(Atom::String("deep".into()))))], synapses: vec![] })),
+                    tree: Some(Box::new(Tree { neurons: vec![Neuron::with_kind("nested", "primitive.text", Dictionary::new().insert("value", NeuralValue::Atom(Atom::String("deep".into()))))], synapses: vec![] })),
                 },
             ],
             synapses: vec![Synapse { id: "inner-s1".into(), from: "inner-in".into(), to: "inner-add".into(), from_port: "number".into(), to_port: "a".into() }],
         },
+        params: Dictionary::new(),
         flow: FlowGui { camera: CameraJson { x: 1.0, y: 2.0, zoom: 1.5 }, nodes: semio_framework_value_ordered::ordered::OrderedMap::new(), previews: Vec::new() },
     });
     host_snapshot.widgets.push(Widget::OutputPreview { id: "preview2".into(), preview: Dictionary::new().insert("value", NeuralValue::Atom(Atom::Decimal(3.5))), expanded: semio_framework_value_ordered::ordered::OrderedSet::from(["a".to_string(), "b".to_string()]) });

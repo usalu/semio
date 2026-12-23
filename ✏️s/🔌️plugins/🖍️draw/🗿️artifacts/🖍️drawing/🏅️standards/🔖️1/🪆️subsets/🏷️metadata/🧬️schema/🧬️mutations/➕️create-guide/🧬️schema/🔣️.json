@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/metadata/mutation/create-guide/schema.json",
+  "title": "CreateGuide",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "guideId",
+    "axis",
+    "position",
+    "locked"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "createGuide"
+    },
+    "guideId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "x-semio-ui": {
+        "role": "target",
+        "label": {
+          "en": "Guide",
+          "de": "Hilfslinie"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "axis": {
+      "type": "string",
+      "enum": [
+        "x",
+        "y"
+      ],
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Direction",
+          "de": "Richtung"
+        },
+        "group": "guide",
+        "order": 20
+      }
+    },
+    "position": {
+      "type": "number",
+      "minimum": -10000000,
+      "maximum": 10000000,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Position",
+          "de": "Position"
+        },
+        "group": "guide",
+        "order": 30
+      }
+    },
+    "locked": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Locked",
+          "de": "Gesperrt"
+        },
+        "group": "state",
+        "order": 40
+      }
+    }
+  }
+}

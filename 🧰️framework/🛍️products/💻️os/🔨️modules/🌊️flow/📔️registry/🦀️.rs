@@ -2,10 +2,11 @@
 
 use neural_engine as neural;
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::{LazyLock, Mutex, OnceLock, TryLockError};
 
-use crate::extensions::schema::FlowExtensionManifest;
+use crate::artifact::{with_node_extension, NodeExtension, Widget};
+use crate::extensions::schema::{FlowDiagnosticCode, FlowExtensionDiagnostic, FlowExtensionManifest, FlowExtensionSurface};
 use neural::{ColdRetire, Dictionary, EvalError, OperatorImpl};
 use serde::{Deserialize, Serialize};
 use semio_framework_value::{ValueError,ValueRefusalKind,RetirementDemand,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep},retirement::controlled::ControlledRetirement};
@@ -37,6 +38,7 @@ pub struct FlowExtensionInfo {
 struct ContributedFlowExtension {
     plugin_id: String,
     pub manifest_json: String,
+    shadowed: Vec<String>,
 }
 
 #[derive(Deserialize, semio_framework_value_derive::FromValue)]
@@ -48,9 +50,8 @@ struct FlowExtensionMetadata {
 
 pub(crate) struct FlowExtensionRegistryState {
     contributed: BTreeMap<String, ContributedFlowExtension>,
-    /// 📜️ [`installed_flow_extensions_shared`]'s memo of `contributed`, dropped by
-    /// [`FlowRegistryReplacement::publish`] — the ONE thing that can change the table.
-    installed: Option<std::sync::Arc<Vec<FlowExtensionInfo>>>,
+    composition: FlowExtensionComposition,
+    changes: VecDeque<(u64, BTreeSet<String>)>,
     pub registry: neural::SharedRegistry,
     registry_retirement: neural::RegistryRetirement,
     retired: VecDeque<neural::RegistryRetirement>,
@@ -58,6 +59,7 @@ pub(crate) struct FlowExtensionRegistryState {
 }
 
 const RETIRED_REGISTRY_CAPACITY: usize = 16;
+const REMEMBERED_CHANGE_CAPACITY: usize = 32;
 static FLOW_EXTENSION_STATE: OnceLock<Mutex<FlowExtensionRegistryState>> = OnceLock::new();
 static FLOW_PUBLISHED_GENERATION:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);
 
@@ -97,9 +99,9 @@ pub fn drain_flow_extension_registry_retirements()->usize{for _ in 0..1_000_000{
 
 pub(crate) fn flow_extension_state() -> &'static Mutex<FlowExtensionRegistryState> {
     FLOW_EXTENSION_STATE.get_or_init(|| {
-        let composed = build_flow_extension_registry(&BTreeMap::new()).expect("an empty contribution map admits no manifest and cannot be rejected");
-        let (registry, registry_retirement) = neural::SharedRegistry::new(composed);
-        Mutex::new(FlowExtensionRegistryState { contributed: BTreeMap::new(), installed: None, registry, registry_retirement, retired: VecDeque::with_capacity(RETIRED_REGISTRY_CAPACITY), generation: 0 })
+        let composed = build_flow_extension_registry(&BTreeMap::new());
+        let (registry, registry_retirement) = neural::SharedRegistry::new(composed.registry);
+        Mutex::new(FlowExtensionRegistryState { contributed: BTreeMap::new(), composition: composed.composition, changes: VecDeque::with_capacity(REMEMBERED_CHANGE_CAPACITY), registry, registry_retirement, retired: VecDeque::with_capacity(RETIRED_REGISTRY_CAPACITY), generation: 0 })
     })
 }
 
@@ -124,9 +126,6 @@ pub fn unregister_linked_flow_extension_installer(extension_id: &str) -> Option<
     LINKED_FLOW_EXTENSION_INSTALLERS.lock().expect("linked flow extension installers").remove(extension_id)
 }
 
-/// 🌿️ Registers built-in flow extensions into a fresh registry (composition root).
-pub fn install_builtin_flow_extensions(_registry: &mut neural::Registry) {}
-
 /// 📮️ A contributed operator whose real implementation lives in another plugin's actor.
 ///
 /// `invocation_address` is the id the HOST resolves an extension actor by, which is the contributing
@@ -144,6 +143,7 @@ struct ContributedExtensionStub {
 struct ContributedStubSource{metadata:Option<semio_framework_value_ordered::ordered::SharedOwner<neural::PendingOperatorMetadata>>}
 
 impl neural::Operator for ContributedExtensionStub {
+    fn receives_lists_whole(&self) -> bool { true }
     /// 🧊️ Keeps synchronous diagnostics on the same declared contribution closure.
     fn retire_cold(mut self:Box<Self>){let mut values=neural::ValueRetirement::default();for _ in 0..1000000{if self.retirement_is_empty(){return}let copy=self.next_retire_copy_byte_demand().unwrap().max(4096);let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:self.next_retire_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:self.next_retire_release_byte_demand().unwrap(),maximum_depth:self.next_retire_depth_demand().unwrap()};if let Some(Err(semio_framework_value::RetirementPollExit::Failed(failure)))=cold_turn(grant,|effect|self.retire_step(effect,&mut values)){panic!("original cold contribution closure failed: {}",failure.into_value_error())}}assert!(self.retirement_is_empty(),"original cold contribution closure did not reach terminal ownership");}
     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
@@ -204,42 +204,46 @@ impl FlowExtensionManifestRejection {
     }
 }
 
+fn decode_contributed_manifest(plugin_id: &str, manifest_json: &str) -> Result<FlowExtensionManifest, FlowExtensionManifestRejection> {
+    semio_framework_pack_json::from_json_str::<FlowExtensionManifest>(manifest_json, semio_framework_pack_json::JsonMemberPolicy::Reject)
+        .map_err(|reason| FlowExtensionManifestRejection { plugin_id: plugin_id.to_string(), reason: reason.to_string() })
+}
+
+#[cfg(test)]
 fn register_contributed_manifest(registry: &mut neural::Registry, plugin_id: &str, manifest_json: &str) -> Result<(), FlowExtensionManifestRejection> {
-    let manifest = semio_framework_pack_json::from_json_str::<FlowExtensionManifest>(manifest_json, semio_framework_pack_json::JsonMemberPolicy::Reject)
-        .map_err(|reason| FlowExtensionManifestRejection { plugin_id: plugin_id.to_string(), reason: reason.to_string() })?;
-    for schema in manifest.contributes.schemas {
-        if registry.schema(&schema.id).is_none() { registry.register_schema(schema); } else { schema.retire_cold(); }
-    }
-    for info in manifest.contributes.operators {
-        if registry.operator_info(&info.id).is_some() {
-            info.retire_cold();
-            continue;
-        }
-        let invocation_address = plugin_id.to_string();
-        let operator_id = info.id.clone();
-        registry.register_operator(info, vec![OperatorImpl { schemas: vec![], operator: Box::new(ContributedExtensionStub { metadata:Some(semio_framework_value_ordered::ordered::SharedOwner::from_cold(neural::PendingOperatorMetadata{extension_id:invocation_address,operator_id})),retirement:semio_framework_value::retirement::controlled::RetainedOwnerGate::new(None) }) }], &[]);
-    }
+    let manifest = decode_contributed_manifest(plugin_id, manifest_json)?;
+    FlowAdmissionLedger::default().admit(registry, plugin_id, manifest);
     registry.finalize();
     Ok(())
 }
 
-/// 🏗️ Composes one whole registry out of the built-ins, every linked installer and every
-/// contributed manifest — or refuses, naming the contributor whose manifest could not be read. The
-/// half-built registry is retired by its [`neural::ColdOwner`] on the way out, so a refusal costs
-/// the caller nothing and changes nothing: no admission is published, no generation is burned, and
-/// the previously installed registry stays exactly as it was.
-fn build_flow_extension_registry(contributed: &BTreeMap<String, ContributedFlowExtension>) -> Result<neural::Registry, FlowExtensionManifestRejection> {
+/// 📦️ One composed registry and everything known about the contributions in it.
+pub(crate) struct FlowComposedRegistry {
+    pub registry: neural::Registry,
+    pub composition: FlowExtensionComposition,
+}
+
+/// 🏗️ Composes one whole registry out of every linked installer and every contributed manifest, each admitted on its own:
+/// an unreadable manifest is left out with a diagnostic and the others load.
+fn build_flow_extension_registry(contributed: &BTreeMap<String, ContributedFlowExtension>) -> FlowComposedRegistry {
     let mut registry = neural::ColdOwner::new(neural::Registry::new());
-    install_builtin_flow_extensions(&mut registry);
+    semio_os_flow_artifact_nodes::operators::register(&mut registry);
     let linked = LINKED_FLOW_EXTENSION_INSTALLERS.lock().expect("linked flow extension installers").clone();
     for install in linked.values() {
         install(&mut registry);
     }
-    for entry in contributed.values() {
-        register_contributed_manifest(&mut registry, &entry.plugin_id, &entry.manifest_json)?;
+    let mut ledger = FlowAdmissionLedger::default();
+    for (id, entry) in contributed {
+        for shadowed in &entry.shadowed {
+            ledger.refuse(id, shadowed, FlowDiagnosticCode::DuplicateExtension, "id", id, Some(&entry.plugin_id));
+        }
+        match decode_contributed_manifest(&entry.plugin_id, &entry.manifest_json) {
+            Ok(manifest) => ledger.admit(&mut registry, &entry.plugin_id, manifest),
+            Err(rejection) => ledger.refuse(id, &entry.plugin_id, FlowDiagnosticCode::Unreadable, "manifest", &rejection.reason, None),
+        }
     }
     registry.finalize();
-    Ok(registry.into_inner())
+    FlowComposedRegistry { registry: registry.into_inner(), composition: ledger.finish() }
 }
 
 pub(crate) struct FlowRegistryReplacement<'a> { state: &'a mut FlowExtensionRegistryState, generation: u64 }
@@ -258,7 +262,22 @@ impl FlowRegistryReplacement<'_> {
         self.state.registry = registry;
         self.state.generation = self.generation;
         FLOW_PUBLISHED_GENERATION.store(self.generation,std::sync::atomic::Ordering::Release);
-        self.state.installed = None;
+    }
+
+    /// 📣️ Publishes one composed registry together with the contribution table it came from and remembers which operators changed.
+    fn publish_composed(self, contributed: BTreeMap<String, ContributedFlowExtension>, composed: FlowComposedRegistry) {
+        let operators = {
+            let before = &self.state.contributed;
+            let changed: BTreeSet<&String> = before.keys().chain(contributed.keys()).filter(|id| before.get(*id) != contributed.get(*id)).collect();
+            changed_operators(&changed, &self.state.composition, &composed.composition)
+        };
+        if self.state.changes.len() == REMEMBERED_CHANGE_CAPACITY {
+            self.state.changes.pop_front();
+        }
+        self.state.changes.push_back((self.generation, operators));
+        self.state.contributed = contributed;
+        self.state.composition = composed.composition;
+        self.publish(composed.registry);
     }
 }
 
@@ -282,31 +301,27 @@ pub fn install_flow_extension(spec: FlowExtensionSpec) -> Result<(), &'static st
         return Ok(());
     }
     let admission = begin_flow_registry_replacement(&mut state)?;
-    let id = spec.id.clone();
-    let mut composed = neural::ColdOwner::new(neural::Registry::new());
-    install_builtin_flow_extensions(&mut composed);
-    for entry in admission.state.contributed.values() {
-        register_contributed_manifest(&mut composed, &entry.plugin_id, &entry.manifest_json).map_err(|_| FlowExtensionManifestRejection::CODE)?;
-    }
-    (spec.install)(&mut composed);
-    composed.finalize();
-    admission.state.contributed.insert(
-        id.clone(),
+    let mut contributed = admission.state.contributed.clone();
+    contributed.insert(
+        spec.id.clone(),
         ContributedFlowExtension {
-            plugin_id: format!("spec:{}", id),
+            plugin_id: format!("spec:{}", spec.id),
             manifest_json: serde_json::json!({
                 "schema": "flow.extension",
-                "id": id,
+                "id": spec.id,
                 "name": spec.name,
                 "version": spec.version,
                 "activationEvents": ["onStartup"],
-                "contributes": { "schemas": [], "operators": [], "widgets": [], "commands": [], "settings": [] }
+                "contributes": { "schemas": [], "operators": [] }
             })
             .to_string(),
+            shadowed: Vec::new(),
         },
     );
-    admission.publish(composed.into_inner());
-    let _ = (spec.name, spec.version);
+    let mut composed = build_flow_extension_registry(&contributed);
+    (spec.install)(&mut composed.registry);
+    composed.registry.finalize();
+    admission.publish_composed(contributed, composed);
     Ok(())
 }
 
@@ -333,15 +348,14 @@ const FLOW_EXTENSION_TOPIC: &str = "flow.extension";
 /// a re-ordered push. The typed map is exact and costs nothing extra, because it is the state the
 /// registry is rebuilt from anyway (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
 pub fn sync_host_flow_extension_contributions(contributions_json: String) -> Result<(), &'static str> {
-    let contributed = fold_host_flow_extension_contributions(contributions_json)?;
+    let contributed = fold_host_flow_extension_contributions(contributions_json);
     let mut state = flow_extension_state().lock().expect("flow extension registry");
     if state.contributed == contributed {
         return Ok(());
     }
     let admission = begin_flow_registry_replacement(&mut state)?;
-    let registry = build_flow_extension_registry(&contributed).map_err(|_| FlowExtensionManifestRejection::CODE)?;
-    admission.state.contributed = contributed;
-    admission.publish(registry);
+    let composed = build_flow_extension_registry(&contributed);
+    admission.publish_composed(contributed, composed);
     Ok(())
 }
 
@@ -349,19 +363,29 @@ pub fn sync_host_flow_extension_contributions(contributions_json: String) -> Res
 /// byte of the JSON that is not part of it — the payload itself, and each entry's non-manifest
 /// fields. The manifest text a fold KEEPS is the one copy the registry is rebuilt from; nothing
 /// else survives this call.
-fn fold_host_flow_extension_contributions(contributions_json: String) -> Result<BTreeMap<String, ContributedFlowExtension>, &'static str> {
+fn fold_host_flow_extension_contributions(contributions_json: String) -> BTreeMap<String, ContributedFlowExtension> {
     let entries = semio_framework::parse_contributions(&contributions_json);
     drop(contributions_json);
-    let mut contributed = BTreeMap::new();
+    let mut contributed: BTreeMap<String, ContributedFlowExtension> = BTreeMap::new();
     for entry in entries {
         let Some(topic) = entry.topic_contribution.filter(|topic| topic.topic == FLOW_EXTENSION_TOPIC) else { continue; };
-        let payload = topic.decode::<FlowExtensionTopicPayload>().map_err(|_| "flow.extension-contribution-invalid")?;
-        let manifest = semio_framework_pack_json::from_json_str::<FlowExtensionMetadata>(&payload.manifest_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| FlowExtensionManifestRejection::CODE)?;
-        let mut manifest_json = payload.manifest_json;
+        let mut manifest_json = topic.decode::<FlowExtensionTopicPayload>().map(|payload| payload.manifest_json).unwrap_or_default();
         manifest_json.shrink_to_fit();
-        contributed.insert(manifest.id, ContributedFlowExtension { plugin_id: entry.plugin_id, manifest_json });
+        let id = semio_framework_pack_json::from_json_str::<FlowExtensionMetadata>(&manifest_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_or_else(|_| entry.plugin_id.clone(), |metadata| metadata.id);
+        let mut offered = ContributedFlowExtension { plugin_id: entry.plugin_id, manifest_json, shadowed: Vec::new() };
+        if let Some(mut held) = contributed.remove(&id) {
+            if held.plugin_id < offered.plugin_id {
+                std::mem::swap(&mut held, &mut offered);
+            }
+            offered.shadowed = std::mem::take(&mut held.shadowed);
+            if held.plugin_id != offered.plugin_id {
+                offered.shadowed.push(held.plugin_id);
+                offered.shadowed.sort();
+            }
+        }
+        contributed.insert(id, offered);
     }
-    Ok(contributed)
+    contributed
 }
 
 /// 📏️ Largest assembled contributions payload the page assembler will hold. The generation3d
@@ -447,16 +471,19 @@ pub fn host_flow_extension_contributions_pending_bytes() -> usize {
     CONTRIBUTIONS_ASSEMBLY.lock().map(|assembly| assembly.buffer.len()).unwrap_or(0)
 }
 
+/// 📥️ Installs or replaces the manifest of one extension, refusing it when it cannot be read.
 pub fn install_flow_extension_manifest(plugin_id: &str, manifest_json: &str) -> Result<(), &'static str> {
     let manifest = semio_framework_pack_json::from_json_str::<FlowExtensionMetadata>(manifest_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| FlowExtensionManifestRejection::CODE)?;
-    let id = manifest.id;
     let mut state = flow_extension_state().lock().expect("flow extension registry");
     let admission = begin_flow_registry_replacement(&mut state)?;
     let mut contributed = admission.state.contributed.clone();
-    contributed.insert(id, ContributedFlowExtension { plugin_id: plugin_id.to_string(), manifest_json: manifest_json.to_string() });
-    let registry = build_flow_extension_registry(&contributed).map_err(|_| FlowExtensionManifestRejection::CODE)?;
-    admission.state.contributed = contributed;
-    admission.publish(registry);
+    contributed.insert(manifest.id.clone(), ContributedFlowExtension { plugin_id: plugin_id.to_string(), manifest_json: manifest_json.to_string(), shadowed: Vec::new() });
+    let composed = build_flow_extension_registry(&contributed);
+    if composed.composition.diagnostics.iter().any(|diagnostic| diagnostic.extension_id == manifest.id && diagnostic.code == FlowDiagnosticCode::Unreadable) {
+        composed.registry.retire_cold();
+        return Err(FlowExtensionManifestRejection::CODE);
+    }
+    admission.publish_composed(contributed, composed);
     Ok(())
 }
 
@@ -467,9 +494,8 @@ pub fn uninstall_flow_extension(id: &str) -> Result<(), &'static str> {
     let admission = begin_flow_registry_replacement(&mut state)?;
     let mut contributed = admission.state.contributed.clone();
     contributed.remove(id);
-    let registry = build_flow_extension_registry(&contributed).map_err(|_| FlowExtensionManifestRejection::CODE)?;
-    admission.state.contributed = contributed;
-    admission.publish(registry);
+    let composed = build_flow_extension_registry(&contributed);
+    admission.publish_composed(contributed, composed);
     Ok(())
 }
 
@@ -478,33 +504,58 @@ pub fn installed_flow_extensions() -> Vec<FlowExtensionInfo> {
     installed_flow_extensions_shared().as_ref().clone()
 }
 
-/// 📜️ The same installed-extension projection, SHARED — derived from the contribution table exactly
-/// once per registry replacement and handed to every later reader as an `Arc`.
-///
-/// ⏱️ The projection JSON-parses every contributed manifest, and the contribution table is the whole
-/// host closure: 106 kB in the native late-install law, ~249 kB in the served playground. Rebuilding
-/// it per call cost **5.2 ms of native debug time per call** — and
-/// [`flow_extension_invocation_address`] is on the preview evaluation hot path, called once per
-/// evaluation tick (the tessellate producer) and once per preview status render, so a wasm guest
-/// paid that parse tens of times per second for a table that only changes when the registry
-/// generation moves (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
+/// 📜️ The same installed-extension projection, SHARED: built once per registry replacement, because
+/// [`flow_extension_invocation_address`] is on the preview evaluation hot path
+/// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
 pub fn installed_flow_extensions_shared() -> std::sync::Arc<Vec<FlowExtensionInfo>> {
-    let mut state = flow_extension_state().lock().expect("flow extension registry");
-    if let Some(installed) = state.installed.as_ref() {
-        return std::sync::Arc::clone(installed);
+    flow_extension_state().lock().expect("flow extension registry").composition.installed.clone()
+}
+
+/// 🪟️ What every admitted extension contributes besides operators and schemas, in extension id order.
+pub fn flow_extension_surfaces() -> std::sync::Arc<Vec<FlowExtensionSurface>> {
+    flow_extension_state().lock().expect("flow extension registry").composition.surfaces.clone()
+}
+
+/// 🚨️ Every manifest and manifest member the current registry left out.
+pub fn flow_extension_diagnostics() -> std::sync::Arc<Vec<FlowExtensionDiagnostic>> {
+    flow_extension_state().lock().expect("flow extension registry").composition.diagnostics.clone()
+}
+
+/// 🔀️ The operator Flow evaluates on a wire joining two channels whose value types differ: one direct step, never a chain.
+pub fn flow_conversion_between(output: &neural::ChannelSpec, input: &neural::ChannelSpec) -> Option<String> {
+    if neural::Registry::channel_compatible(output, input) {
+        return None;
     }
-    let installed = std::sync::Arc::new(
-        state
-            .contributed
-            .values()
-            .filter_map(|entry| {
-                let manifest = semio_framework_pack_json::from_json_str::<FlowExtensionMetadata>(&entry.manifest_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
-                Some(FlowExtensionInfo { id: manifest.id, name: manifest.name, version: manifest.version, plugin_id: Some(entry.plugin_id.clone()) })
-            })
-            .collect(),
-    );
-    state.installed = Some(std::sync::Arc::clone(&installed));
-    installed
+    let state = flow_extension_state().lock().expect("flow extension registry");
+    output.value_types.iter().flat_map(|from| input.value_types.iter().map(move |to| (from.clone(), to.clone()))).find_map(|pair| state.composition.conversions.get(&pair).cloned())
+}
+
+/// 🪪️ The extension, version and label a node of `operator_id` records in its document.
+pub fn flow_node_extension(operator_id: &str) -> Option<NodeExtension> {
+    let state = flow_extension_state().lock().expect("flow extension registry");
+    let id = state.composition.origins.get(operator_id)?.clone();
+    let version = state.composition.surfaces.iter().find(|surface| surface.id == id)?.version.clone();
+    let label = state.registry.operator_info(operator_id).map(|info| info.name.clone()).unwrap_or_default();
+    Some(NodeExtension { id, version, label })
+}
+
+/// 🖊️ Records on a freshly authored neuron widget which extension its operator comes from.
+pub fn stamp_flow_node_extension(widget: &mut Widget) {
+    if let Widget::Neuron { neuron_kind, params, .. } = widget {
+        if let Some(extension) = flow_node_extension(neuron_kind) {
+            *params = with_node_extension(std::mem::take(params), &extension);
+        }
+    }
+}
+
+/// 🔁️ Operator ids added, removed or re-declared since `generation`, or `None` when that lies too far back to tell.
+pub fn flow_extension_changes(generation: u64) -> Option<BTreeSet<String>> {
+    let state = flow_extension_state().lock().expect("flow extension registry");
+    let later: Vec<_> = state.changes.iter().filter(|(published, _)| *published > generation).collect();
+    if u64::try_from(later.len()).ok() != state.generation.checked_sub(generation) {
+        return None;
+    }
+    Some(later.into_iter().flat_map(|(_, operators)| operators.iter().cloned()).collect())
 }
 
 /// 🧠️ Shared composed operator registry for evaluation and catalogue derivation.
@@ -587,6 +638,13 @@ pub fn flow_extension_invocation_address(extension_id: &str) -> Result<String, F
 #[cfg(test)]
 #[path = "🧪️tests/🧬️contribution/🦀️.rs"]
 mod contribution_tests;
+
+#[path = "🧮️composition/🦀️.rs"]
+mod composition;
+#[cfg(test)]
+#[path = "🧪️tests/🧮️composition/🦀️.rs"]
+mod composition_tests;
+use composition::{changed_operators, FlowAdmissionLedger, FlowExtensionComposition};
 
 #[path = "🌱️seed/🦀️.rs"]
 pub mod seed;

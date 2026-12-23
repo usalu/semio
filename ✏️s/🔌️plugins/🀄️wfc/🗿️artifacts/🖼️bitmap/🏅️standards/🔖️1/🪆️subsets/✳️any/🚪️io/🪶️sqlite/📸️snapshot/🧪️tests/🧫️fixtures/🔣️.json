@@ -149,6 +149,7 @@
       "color": 0
     }
   ],
+  "restricted": [],
   "sqliteDialect": {
     "artifactKind": "s.wfc.bitmap",
     "standard": "1",
@@ -257,7 +258,7 @@
     "pixels": "b3duZWQgaW52YWxpZCBzY2FsYXIg8J+nrA==",
     "ground": null,
     "palette": [],
-    "pinned": []
+    "restricted": [], "pinned": []
   },
   "owningSourceTargets": [
     {

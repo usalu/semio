@@ -56,8 +56,8 @@ export function registerLengthEntryAndStateEngineTests(kit: BoxLengthTestKit): v
       const cursor = snap.context.cursor as Vec3;
       expect(cursor[0]).toBeCloseTo(1.5, 5);
       expect(cursor[1]).toBeCloseTo(2, 5);
-      expect(snap.context.__lengthLock).toBe(2.5);
-      expect(snap.display.items.some((i) => i.id === "end_of_line-length-guide")).toBe(true);
+      expect(snap.context.lockLength).toBe(2.5);
+      expect(snap.display.items.some((i) => i.id === "locked-length")).toBe(true);
     });
 
     it("set.length null unlocks and pointer.move follows cursor again", async () => {
@@ -79,7 +79,7 @@ export function registerLengthEntryAndStateEngineTests(kit: BoxLengthTestKit): v
       await rt.send({ kind: "pointer.move", point: [10, 0, 0] as Vec3, modifiers: {} });
       const cursor = rt.getSnapshot().context.cursor as Vec3;
       expect(cursor).toEqual([10, 0, 0]);
-      expect(rt.getSnapshot().context.__lengthLock).toBeNull();
+      expect(rt.getSnapshot().context.lockLength).toBeNull();
     });
 
     it("interactionLengthEntryLiveDistance reads Z rod cursor offset for extrusion_distance", () => {

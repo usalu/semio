@@ -68,6 +68,7 @@ impl WindowState {
     /// 🎯️ An explicit guest arm is idempotent and only a changed activation advances its tutorial.
     pub fn set_active_utility(&mut self, window_id: &str, utility_id: Option<&str>, chrome: &mut ChromeState, docs: &mut DocumentState) {
         if self.active_utility_for_window(window_id) == utility_id { return; }
+        if let Some(utility_id) = utility_id { semio_renderer_wgpu_shell_chrome_state::announce_shell(semio_renderer_wgpu_shell_chrome_state::ShellAnnouncement::Utility(utility_id.to_string())); }
         match utility_id {
             Some(utility_id) => {
                 self.active_utility_by_window.insert(window_id.into(), utility_id.into());

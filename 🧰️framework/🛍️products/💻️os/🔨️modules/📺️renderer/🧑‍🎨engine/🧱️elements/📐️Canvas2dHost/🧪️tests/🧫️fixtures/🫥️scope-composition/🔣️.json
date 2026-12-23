@@ -1,0 +1,1739 @@
+{
+ "width": 32,
+ "height": 32,
+ "tolerance": 6,
+ "cases": [
+  {
+   "name": "group opacity fades overlapping children once",
+   "outline": "0 Normal:0.5[1 2]",
+   "layers": [
+    {
+     "id": "back",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        32
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        32
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero"
+    },
+    {
+     "id": "a",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        20,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        20,
+        20
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        4,
+        20
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 0.5,
+       "blendMode": "normal"
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        12,
+        12
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        28,
+        12
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        28,
+        28
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        12,
+        28
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       0,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 0.5,
+       "blendMode": "normal"
+      }
+     ]
+    }
+   ],
+   "probes": [
+    {
+     "at": [
+      8,
+      8
+     ],
+     "rgb": [
+      255,
+      128,
+      128
+     ]
+    },
+    {
+     "at": [
+      16,
+      16
+     ],
+     "rgb": [
+      128,
+      128,
+      255
+     ]
+    },
+    {
+     "at": [
+      2,
+      2
+     ],
+     "rgb": [
+      255,
+      255,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "group opacity over disjoint children needs no texture",
+   "outline": "0 1 2",
+   "layers": [
+    {
+     "id": "back",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        32
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        32
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero"
+    },
+    {
+     "id": "a",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        2,
+        2
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        10,
+        2
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        10,
+        10
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        2,
+        10
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 0.5,
+       "blendMode": "normal"
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        20,
+        20
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        28,
+        20
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        28,
+        28
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        20,
+        28
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       0,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 0.5,
+       "blendMode": "normal"
+      }
+     ]
+    }
+   ],
+   "probes": []
+  },
+  {
+   "name": "a multiplied group darkens its backdrop in sRGB",
+   "outline": "0 1 Multiply:1[2]",
+   "layers": [
+    {
+     "id": "back",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        32
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        32
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero"
+    },
+    {
+     "id": "a",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        32
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        32
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0.7843137254901961,
+       0.39215686274509803,
+       0.19607843137254902,
+       1
+      ]
+     },
+     "fillRule": "nonzero"
+    },
+    {
+     "id": "b",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        8,
+        8
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        24,
+        8
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        24,
+        24
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        8,
+        24
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0.5019607843137255,
+       1,
+       0.5019607843137255,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "m",
+       "opacity": 1,
+       "blendMode": "multiply"
+      }
+     ]
+    }
+   ],
+   "probes": [
+    {
+     "at": [
+      16,
+      16
+     ],
+     "rgb": [
+      100,
+      100,
+      25
+     ]
+    },
+    {
+     "at": [
+      2,
+      2
+     ],
+     "rgb": [
+      200,
+      100,
+      50
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a blended record gets its own scope",
+   "outline": "0 1 Multiply:1[2]",
+   "layers": [
+    {
+     "id": "back",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        32
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        32
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero"
+    },
+    {
+     "id": "a",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        32
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        32
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0.7843137254901961,
+       0.39215686274509803,
+       0.19607843137254902,
+       1
+      ]
+     },
+     "fillRule": "nonzero"
+    },
+    {
+     "id": "b",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        8,
+        8
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        24,
+        8
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        24,
+        24
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        8,
+        24
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0.5019607843137255,
+       1,
+       0.5019607843137255,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "blendMode": "multiply"
+    }
+   ],
+   "probes": [
+    {
+     "at": [
+      16,
+      16
+     ],
+     "rgb": [
+      100,
+      100,
+      25
+     ]
+    }
+   ]
+  },
+  {
+   "name": "an alpha mask keeps the content by the matte opacity",
+   "outline": "0 Normal:1[1 MaskAlpha:1[2]]",
+   "layers": [
+    {
+     "id": "back",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        32
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        32
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero"
+    },
+    {
+     "id": "c",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        28,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        28,
+        28
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        4,
+        28
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 1,
+       "blendMode": "normal"
+      }
+     ]
+    },
+    {
+     "id": "m",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        16,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        16,
+        28
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        4,
+        28
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       0.5
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 1,
+       "blendMode": "normal"
+      },
+      {
+       "id": "g#mask",
+       "opacity": 1,
+       "blendMode": "maskAlpha"
+      }
+     ],
+     "matte": true
+    }
+   ],
+   "probes": [
+    {
+     "at": [
+      8,
+      16
+     ],
+     "rgb": [
+      255,
+      128,
+      128
+     ]
+    },
+    {
+     "at": [
+      24,
+      16
+     ],
+     "rgb": [
+      255,
+      255,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a luminance mask keeps the content by the matte luminance",
+   "outline": "0 Normal:1[1 MaskLuminance:1[2]]",
+   "layers": [
+    {
+     "id": "back",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        32
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        32
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero"
+    },
+    {
+     "id": "c",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        28,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        28,
+        28
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        4,
+        28
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 1,
+       "blendMode": "normal"
+      }
+     ]
+    },
+    {
+     "id": "m",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        16,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        16,
+        28
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        4,
+        28
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0.5,
+       0.5,
+       0.5,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 1,
+       "blendMode": "normal"
+      },
+      {
+       "id": "g#mask",
+       "opacity": 1,
+       "blendMode": "maskLuminance"
+      }
+     ],
+     "matte": true
+    }
+   ],
+   "probes": [
+    {
+     "at": [
+      8,
+      16
+     ],
+     "rgb": [
+      255,
+      128,
+      128
+     ]
+    },
+    {
+     "at": [
+      24,
+      16
+     ],
+     "rgb": [
+      255,
+      255,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "an opaque clipping mask is an outline clip",
+   "outline": "0 1",
+   "layers": [
+    {
+     "id": "back",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        32
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        32
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero"
+    },
+    {
+     "id": "c",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        28,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        28,
+        28
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        4,
+        28
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 1,
+       "blendMode": "normal"
+      }
+     ]
+    },
+    {
+     "id": "m",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        16,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        16,
+        28
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        4,
+        28
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 1,
+       "blendMode": "normal"
+      },
+      {
+       "id": "g#mask",
+       "opacity": 1,
+       "blendMode": "maskAlpha"
+      }
+     ],
+     "matte": true
+    }
+   ],
+   "probes": []
+  },
+  {
+   "name": "a blend inside a faded group stays inside it",
+   "outline": "0 Normal:0.5[1 Multiply:1[2]]",
+   "layers": [
+    {
+     "id": "back",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        32
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        32
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero"
+    },
+    {
+     "id": "a",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        20,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        20,
+        20
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        4,
+        20
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "o",
+       "opacity": 0.5,
+       "blendMode": "normal"
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        12,
+        12
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        28,
+        12
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        28,
+        28
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        12,
+        28
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       0,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "o",
+       "opacity": 0.5,
+       "blendMode": "normal"
+      },
+      {
+       "id": "i",
+       "opacity": 1,
+       "blendMode": "multiply"
+      }
+     ]
+    }
+   ],
+   "probes": [
+    {
+     "at": [
+      8,
+      8
+     ],
+     "rgb": [
+      255,
+      128,
+      128
+     ]
+    },
+    {
+     "at": [
+      16,
+      16
+     ],
+     "rgb": [
+      128,
+      128,
+      128
+     ]
+    },
+    {
+     "at": [
+      24,
+      24
+     ],
+     "rgb": [
+      128,
+      128,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a blur spreads by its standard deviation",
+   "outline": "0 Normal:1+effect[1]",
+   "layers": [
+    {
+     "id": "back",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        32
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        32
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero"
+    },
+    {
+     "id": "s",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        8,
+        8
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        24,
+        8
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        24,
+        24
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        8,
+        24
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       0,
+       0,
+       0,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "s#effect",
+       "opacity": 1,
+       "blendMode": "normal",
+       "effect": {
+        "blur": 2
+       }
+      }
+     ]
+    }
+   ],
+   "probes": [
+    {
+     "at": [
+      16,
+      16
+     ],
+     "rgb": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      8,
+      16
+     ],
+     "rgb": [
+      102,
+      102,
+      102
+     ]
+    },
+    {
+     "at": [
+      7,
+      16
+     ],
+     "rgb": [
+      153,
+      153,
+      153
+     ]
+    },
+    {
+     "at": [
+      0,
+      0
+     ],
+     "rgb": [
+      255,
+      255,
+      255
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a drop shadow lies under its content",
+   "outline": "0 Normal:1+effect[1]",
+   "layers": [
+    {
+     "id": "back",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        32,
+        32
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        32
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "fillRule": "nonzero"
+    },
+    {
+     "id": "s",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        4,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        14,
+        4
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        14,
+        14
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        4,
+        14
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       1
+      ]
+     },
+     "fillRule": "nonzero",
+     "groups": [
+      {
+       "id": "s#effect",
+       "opacity": 1,
+       "blendMode": "normal",
+       "effect": {
+        "blur": 0,
+        "shadow": {
+         "dx": 14,
+         "dy": 0,
+         "blur": 0,
+         "color": [
+          0,
+          0,
+          0,
+          1
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "probes": [
+    {
+     "at": [
+      8,
+      8
+     ],
+     "rgb": [
+      255,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      22,
+      8
+     ],
+     "rgb": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      8,
+      24
+     ],
+     "rgb": [
+      255,
+      255,
+      255
+     ]
+    }
+   ]
+  }
+ ]
+}

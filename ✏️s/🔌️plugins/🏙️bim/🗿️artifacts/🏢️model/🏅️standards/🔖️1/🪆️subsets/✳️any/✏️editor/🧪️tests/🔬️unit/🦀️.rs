@@ -210,13 +210,14 @@ fn model_export_declares_the_segmented_output_allowance() {
 }
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::{BIM_MODEL_DIALECT, BIM_MODEL_DOCUMENT_SCHEMA};
 use semio_s_artifact_bim_model_bim::editor::bim::commands::{analyse_model, canvas_double_click, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, export_model};
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::{apply_template, conditions, edit_classification, edit_template, place_elements, place_grid_columns, remove_classification, remove_property, search_classification, select_findings, set_classification, set_property, split_wall};
+use semio_s_artifact_bim_model_commands::editor::bim::commands::{apply_template, conditions, edit_classification, edit_template, place_elements, place_grid_columns, remove_classification, remove_property, search_classification, select_findings, set_classification, set_property, split_wall};
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::{arm_utility, attach_walls, create_entity, flip_walls, rename_entity, set_camera, set_field, set_tool_option, set_view};
 use semio_s_artifact_bim_model_gestures::editor::bim::commands::{canvas_commit_draft, canvas_escape, cursor_keys, delete_selection, engagement_input, engagement_submit, world_pointer_down, world_pointer_move, world_pointer_up, toggle_snap};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::{browse_families, coordinate, import_issues, move_storey, set_override};
+use semio_s_artifact_bim_model_commands::editor::bim::commands::{browse_families, coordinate, import_issues, set_override};
+use semio_s_artifact_bim_model_move_storey::editor::bim::commands::move_storey;
 use semio_s_artifact_bim_model_gestures::editor::bim::commands::gesture_keys;
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::{clipboard_actions, flip_openings, view_actions, wall_joins};
+use semio_s_artifact_bim_model_commands::editor::bim::commands::{clipboard_actions, groups, flip_openings, view_actions, wall_joins};
 use semio_s_artifact_bim_model_bim::editor::bim::commands::{export_schedule_csv, export_sheets};
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::{create_view, edit_family, edit_schedule};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app, canvas_scene, dispatch, dispatch_in, history_verb, render_text, view, world_scene};
@@ -287,7 +288,7 @@ pub(crate) fn every_command() -> Vec<BimCommand> {
         BimCommand::SetField(set_field::SetField { ids: vec!["st-ground".into()], field: "height".into(), value: "3.4".into() }),
         BimCommand::SetView(set_view::SetView { field: "view".into(), value: "v-plan-st-first".into(), pressed: None }),
         BimCommand::SetCamera(set_camera::SetCamera { camera2d: Some(store::Viewport2d { x: 1.0, y: 2.0, zoom: 3.0 }), camera3d: None }),
-        BimCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { x: 10.0, y: 20.0, width: 800.0, height: 600.0, shift: true, ctrl: false, alt: false, meta: false }),
+        BimCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { x: 10.0, y: 20.0, width: 800.0, height: 600.0, shift: true, ctrl: false, alt: false, meta: false, context: false }),
         BimCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { x: 11.0, y: 21.0, width: 800.0, height: 600.0, ..Default::default() }),
         BimCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { x: 12.0, y: 22.0, width: 800.0, height: 600.0, cancelled: true, ..Default::default() }),
         BimCommand::CanvasDoubleClick(canvas_double_click::CanvasDoubleClick { x: 13.0, y: 23.0, width: 800.0, height: 600.0, ..Default::default() }),
@@ -312,6 +313,11 @@ pub(crate) fn every_command() -> Vec<BimCommand> {
         BimCommand::SelectPlaced(clipboard_actions::SelectPlaced {}),
         BimCommand::SelectSimilar(clipboard_actions::SelectSimilar {}),
         BimCommand::CopyToStoreys(clipboard_actions::CopyToStoreys { ids: vec!["w-south".into()], storeys: vec!["st-first".into()], range: "above".into() }),
+        BimCommand::GroupSelection(groups::GroupSelection {}),
+        BimCommand::UngroupSelection(groups::UngroupSelection {}),
+        BimCommand::RemoveFromGroup(groups::RemoveFromGroup {}),
+        BimCommand::EnterGroup(groups::EnterGroup {}),
+        BimCommand::LeaveGroup(groups::LeaveGroup {}),
         BimCommand::FlipOpenings(flip_openings::FlipOpenings { ids: vec!["o-1".into()], axis: "hand".into() }),
         BimCommand::IsolateElements(view_actions::IsolateElements {}),
         BimCommand::HideElements(view_actions::HideElements {}),
@@ -418,7 +424,7 @@ pub(crate) fn every_command() -> Vec<BimCommand> {
         BimCommand::StoreyDown(move_storey::StoreyDown { ids: vec!["w-south".into()] }),
         BimCommand::ViewClash(coordinate::ViewClash { first: "b-1".into(), second: "c-1".into(), mode: "zoom".into() }),
         BimCommand::RaiseIssue(coordinate::RaiseIssue { set: "cs-frame".into(), first: "b-1".into(), second: "c-1".into() }),
-        BimCommand::ImportIssues(import_issues::ImportIssues { payload: String::new() }),
+        BimCommand::ImportIssues(import_issues::ImportIssues { pressed: None }),
         BimCommand::CaptureViewpoint(coordinate::CaptureViewpoint { issue: "i-1".into() }),
         BimCommand::RestoreViewpoint(coordinate::RestoreViewpoint { issue: "i-1".into() }),
     ]

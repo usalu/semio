@@ -11,6 +11,7 @@
   "properties": {
     "surfaceId": { "$ref": "#/$defs/Id" },
     "windowId": { "$ref": "#/$defs/Id" },
+    "path": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/$defs/Id" } },
     "operations": {
       "type": "array",
       "maxItems": 256,
@@ -53,7 +54,29 @@
         },
         {
           "$ref": "#/$defs/Delete"
-        }
+        },
+        {
+          "$ref": "#/$defs/Paste"
+        },
+        {
+          "$ref": "#/$defs/Duplicate"
+        },
+        {
+          "$ref": "#/$defs/MakeCluster"
+        },
+        {
+          "$ref": "#/$defs/DissolveCluster"
+        },
+        {
+          "$ref": "#/$defs/RenameCluster"
+        },
+        {
+          "$ref": "#/$defs/SetNodeParam"
+        },
+        {
+          "$ref": "#/$defs/Reconnect"
+        }, { "$ref": "#/$defs/InsertWired" },
+        { "$ref": "#/$defs/Insert" }
       ]
     },
     "Connect": {
@@ -228,6 +251,194 @@
           }
         }
       ]
+    },
+    "Paste": {
+      "description": "📋️ Copied nodes laid down at a point, as new nodes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "text",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "operation": {
+          "const": "paste"
+        },
+        "text": {
+          "$ref": "#/$defs/Id"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    },
+    "Duplicate": {
+      "description": "🗐️ The named nodes and the wires among them copied beside themselves.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "nodeIds"
+      ],
+      "properties": {
+        "operation": {
+          "const": "duplicate"
+        },
+        "nodeIds": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/Ids"
+            },
+            {
+              "type": "array",
+              "minItems": 1
+            }
+          ]
+        }
+      }
+    },
+    "MakeCluster": {
+      "description": "🗜️ The named nodes grouped into one cluster node; an empty name leaves the guest to name it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "nodeIds",
+        "name"
+      ],
+      "properties": {
+        "operation": {
+          "const": "makeCluster"
+        },
+        "nodeIds": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/Ids"
+            },
+            {
+              "type": "array",
+              "minItems": 2
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "DissolveCluster": {
+      "description": "💥️ A cluster node replaced by the nodes it holds.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "nodeId"
+      ],
+      "properties": {
+        "operation": {
+          "const": "dissolveCluster"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/Id"
+        }
+      }
+    },
+    "RenameCluster": {
+      "description": "🏷️ A cluster node's name.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "nodeId",
+        "name"
+      ],
+      "properties": {
+        "operation": {
+          "const": "renameCluster"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "$ref": "#/$defs/Id"
+        }
+      }
+    },
+    "SetNodeParam": {
+      "description": "🎛️ One parameter of one node edited in place; null takes the declared default back.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "nodeId",
+        "key",
+        "value"
+      ],
+      "properties": {
+        "operation": {
+          "const": "setNodeParam"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/Id"
+        },
+        "key": {
+          "$ref": "#/$defs/Id"
+        },
+        "value": {
+          "anyOf": [
+            { "type": "null" },
+            { "type": "boolean" },
+            { "type": "number" },
+            { "type": "string" }
+          ]
+        }
+      }
+    },
+    "Insert": {
+      "description": "➕️ One new node at a place of the canvas: a node kind, and for an operator node its operator id.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation", "kind", "neuronKind", "x", "y"],
+      "properties": { "operation": { "const": "insert" }, "kind": { "$ref": "#/$defs/Id" }, "neuronKind": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "InsertWired": {"description": "🪢️ A new operator node wired to the port a drag started at and was released from on empty space.", "type": "object", "additionalProperties": false, "required": ["operation", "neuronKind", "x", "y", "nodeId", "portId", "direction", "newPortId"], "properties": {"operation": {"const": "insertWired"}, "neuronKind": {"$ref": "#/$defs/Id"}, "x": {"type": "number"}, "y": {"type": "number"}, "nodeId": {"$ref": "#/$defs/Id"}, "portId": {"$ref": "#/$defs/Id"}, "direction": {"enum": ["input", "output"]}, "newPortId": {"$ref": "#/$defs/Id"}}},
+    "Reconnect": {
+      "description": "🔀️ One end of a wire moved to another port.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "synapseId",
+        "sourceNodeId",
+        "sourcePortId",
+        "targetNodeId",
+        "targetPortId"
+      ],
+      "properties": {
+        "operation": {
+          "const": "reconnect"
+        },
+        "synapseId": {
+          "$ref": "#/$defs/Id"
+        },
+        "sourceNodeId": {
+          "$ref": "#/$defs/Id"
+        },
+        "sourcePortId": {
+          "type": "string"
+        },
+        "targetNodeId": {
+          "$ref": "#/$defs/Id"
+        },
+        "targetPortId": {
+          "type": "string"
+        }
+      }
     }
   }
 }

@@ -34,7 +34,7 @@ fn retire(snapshot: RasterSnapshot) {
 async fn it_writes_exactly_its_rectangle_and_inverts_with_the_base_samples() {
     let base = raster_image_test_snapshot();
     let write = mutation(&base, true);
-    let outcome = <WritePixelRegion as protocol::MutationKind<RasterSnapshot, RasterMutation>>::diff(&write, &base);
+    let outcome = <WritePixelRegion as protocol::ColdMutationKind<RasterSnapshot, RasterMutation>>::diff(&write, &base);
     assert!(outcome.messages().is_empty(), "{:?}", outcome.messages());
     assert_eq!(outcome.diff().pixels.len(), 1, "one pixel region and nothing else");
     assert!(outcome.diff().layers.is_none() && outcome.diff().assets.is_none(), "the handle is derived by the applier, never carried");
@@ -43,7 +43,7 @@ async fn it_writes_exactly_its_rectangle_and_inverts_with_the_base_samples() {
     assert_eq!(&written.frames[0].rgba8[..4], write.samples.as_slice());
     let (_, _, original) = shown_pixels(&base);
     assert_eq!(&written.frames[0].rgba8[4..], &original.frames[0].rgba8[4..], "every other pixel is untouched");
-    let inverse = <WritePixelRegion as protocol::MutationKind<RasterSnapshot, RasterMutation>>::inverse(&write, &base).expect("inverse");
+    let inverse = <WritePixelRegion as protocol::ColdMutationKind<RasterSnapshot, RasterMutation>>::inverse(&write, &base).expect("inverse");
     assert!(matches!(inverse.as_slice(), [RasterMutation::WritePixelRegion(restore)] if restore.samples == original.frames[0].rgba8[..4]), "{inverse:?}");
     retire(applied);
     retire(base);
@@ -61,7 +61,7 @@ async fn it_obeys_the_cold_inverse_sum_law() {
 async fn a_rectangle_already_holding_the_samples_is_a_noop() {
     let base = raster_image_test_snapshot();
     let same = mutation(&base, false);
-    let outcome = <WritePixelRegion as protocol::MutationKind<RasterSnapshot, RasterMutation>>::diff(&same, &base);
+    let outcome = <WritePixelRegion as protocol::ColdMutationKind<RasterSnapshot, RasterMutation>>::diff(&same, &base);
     assert!(outcome.diff().pixels.is_empty());
     assert!(outcome.messages().iter().any(|message| format!("{:?}", message.level) == "Warning"));
     retire(base);

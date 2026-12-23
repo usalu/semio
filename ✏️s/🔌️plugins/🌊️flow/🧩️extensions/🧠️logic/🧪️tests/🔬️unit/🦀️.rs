@@ -13,7 +13,7 @@ const TURN: Grant = Grant { maximum_items: 1, maximum_copy_bytes: 4096, ..STOCK 
 const LIMIT: usize = 65_536;
 const FUEL: u64 = 4096;
 const SCANS: [&str; 6] = ["logic.equal", "logic.notEqual", "logic.all", "logic.any", "logic.none", "logic.countTrue"];
-const ANY_SCHEMA: [&str; 7] = ["a", "b", "value", "whenTrue", "whenFalse", "default", "result"];
+const ANY_SCHEMA: [&str; 8] = ["a", "b", "value", "whenTrue", "whenFalse", "default", "fallback", "result"];
 
 fn parse(source: &str) -> Json {
     json::parse(source, json::JsonMemberPolicy::Reject).unwrap()
@@ -72,7 +72,7 @@ fn every_operator_has_cases_translations_an_icon_value_types_and_unique_names() 
     let (rows, translations, operators) = (fixture(), translations(), operators());
     let registered: BTreeSet<&str> = operators.iter().map(|operator| string(operator, "id")).collect();
     assert_eq!(registered, rows.iter().map(|row| string(row, "operator")).collect());
-    assert_eq!(registered, translations.as_object().unwrap().iter().map(|(id, _)| id.as_str()).collect());
+    assert_eq!(registered, translations.as_object().unwrap().iter().map(|(id, _)| id).collect());
     let mut icons = BTreeSet::new();
     for operator in &operators {
         let id = string(operator, "id");
@@ -80,7 +80,7 @@ fn every_operator_has_cases_translations_an_icon_value_types_and_unique_names() 
         assert!(string(operator, "icon").starts_with("emoji:"), "{id}");
         assert!(string(operator, "summary").chars().count() <= 80, "{id}");
         let entry = translations.get(id).unwrap();
-        let mut texts = vec![entry.get("name").unwrap(), entry.get("summary").unwrap()];
+        let mut texts = vec![entry.get("name").unwrap(), entry.get("summary").unwrap(), entry.get("group").unwrap()];
         let mut channels = BTreeSet::new();
         for side in ["inputs", "outputs"] {
             let specs = operator.get(side).unwrap().as_array().unwrap();
@@ -98,7 +98,7 @@ fn every_operator_has_cases_translations_an_icon_value_types_and_unique_names() 
             channels.insert(SLOTS);
         }
         let translated = entry.get("channels").unwrap().as_object().unwrap();
-        assert_eq!(translated.iter().map(|(name, _)| name.as_str()).collect::<BTreeSet<_>>(), channels, "{id}");
+        assert_eq!(translated.iter().map(|(name, _)| name).collect::<BTreeSet<_>>(), channels, "{id}");
         texts.extend(translated.iter().map(|(_, text)| text));
         for text in texts {
             for language in ["en", "de"] {

@@ -10,13 +10,13 @@ pub struct SqliteArtifactChunkCasStorage {
 impl SqliteArtifactChunkCasStorage {
     const SCHEMA: &'static str = "CREATE TABLE IF NOT EXISTS hub_artifact_cas_object (
         space_digest BLOB NOT NULL CHECK(length(space_digest) = 32),
-        kind TEXT NOT NULL CHECK(kind IN ('chunk', 'manifest')),
+        kind TEXT NOT NULL CHECK(kind IN ('chunk', 'manifest', 'blob')),
         object_digest BLOB NOT NULL CHECK(length(object_digest) = 32),
         bytes BLOB NOT NULL,
         byte_length INTEGER NOT NULL,
         PRIMARY KEY(space_digest, kind, object_digest),
         CHECK(byte_length = length(bytes)),
-        CHECK((kind = 'chunk' AND byte_length BETWEEN 1 AND 262144) OR (kind = 'manifest' AND byte_length BETWEEN 1 AND 65536))
+        CHECK((kind = 'chunk' AND byte_length BETWEEN 1 AND 262144) OR (kind = 'manifest' AND byte_length BETWEEN 1 AND 65536) OR (kind = 'blob' AND byte_length BETWEEN 1 AND 65536))
     );
     CREATE TABLE IF NOT EXISTS hub_artifact_cas_coordinator (
         singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
@@ -28,6 +28,10 @@ impl SqliteArtifactChunkCasStorage {
         physical_epoch INTEGER NOT NULL CHECK(physical_epoch >= 1),
         updated_at_ms INTEGER NOT NULL,
         PRIMARY KEY(coordinator_id, space_digest)
+    );
+    CREATE TABLE IF NOT EXISTS hub_artifact_cas_blob_usage (
+        space_digest BLOB PRIMARY KEY CHECK(length(space_digest) = 32),
+        stored_bytes INTEGER NOT NULL CHECK(stored_bytes >= 0)
     )";
 
     /// 🔌️ Opens and bootstraps one durable dedicated CAS table.
@@ -100,6 +104,7 @@ impl ArtifactChunkCasStorage for SqliteArtifactChunkCasStorage {
 
     async fn put_if_absent(&self, key: &ArtifactCasObjectKey, bytes: &[u8], context: &OperationContext<'_>) -> Result<ArtifactCasPutOutcome, AuthorityError> {
         context.checkpoint()?;
+        refuse_unmetered_blob(key)?;
         validate_object(key, bytes)?;
         let connection = self.connection.clone();
         let tenant = space_digest(&key.space_id)?.0.to_vec();
@@ -198,5 +203,67 @@ impl ArtifactChunkCasStorage for SqliteArtifactChunkCasStorage {
         .await
         .map_err(|_| AuthorityError::Store("artifact CAS SQLite worker failed".to_string()))??;
         Ok(if deleted { ArtifactCasDeleteOutcome::Deleted } else { ArtifactCasDeleteOutcome::Missing })
+    }
+}
+
+impl ArtifactBlobCasStorage for SqliteArtifactChunkCasStorage {
+    async fn put_blob_within_quota(&self, key: &ArtifactCasObjectKey, bytes: &[u8], quota_bytes: u64, context: &OperationContext<'_>) -> Result<ArtifactCasBlobPutOutcome, AuthorityError> {
+        context.checkpoint()?;
+        require_blob_key(key)?;
+        validate_object(key, bytes)?;
+        let connection = self.connection.clone();
+        let tenant = space_digest(&key.space_id)?.0.to_vec();
+        let digest = key.digest.0.to_vec();
+        let expected = bytes.to_vec();
+        tokio::task::spawn_blocking(move || -> Result<ArtifactCasBlobPutOutcome, AuthorityError> {
+            use rusqlite::OptionalExtension as _;
+            let failed = |_| AuthorityError::Store("artifact CAS SQLite blob write failed".into());
+            let mut connection = connection.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let transaction = connection.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(failed)?;
+            let stored: Option<Vec<u8>> = transaction.query_row("SELECT bytes FROM hub_artifact_cas_object WHERE space_digest = ?1 AND kind = 'blob' AND object_digest = ?2", rusqlite::params![tenant, digest], |row| row.get(0)).optional().map_err(failed)?;
+            if let Some(stored) = stored {
+                return if stored == expected { Ok(ArtifactCasBlobPutOutcome::AlreadyPresent) } else { Err(AuthorityError::Store("artifact CAS immutable key collision".into())) };
+            }
+            let used: Option<i64> = transaction.query_row("SELECT stored_bytes FROM hub_artifact_cas_blob_usage WHERE space_digest = ?1", rusqlite::params![tenant], |row| row.get(0)).optional().map_err(failed)?;
+            let length = expected.len() as i64;
+            let total = used.unwrap_or(0).saturating_add(length);
+            if u64::try_from(total).ok().is_none_or(|total| total > quota_bytes) {
+                return Ok(ArtifactCasBlobPutOutcome::OverQuota);
+            }
+            transaction.execute("INSERT INTO hub_artifact_cas_object(space_digest, kind, object_digest, bytes, byte_length) VALUES (?1, 'blob', ?2, ?3, ?4)", rusqlite::params![tenant, digest, expected, length]).map_err(failed)?;
+            transaction.execute("INSERT INTO hub_artifact_cas_blob_usage(space_digest, stored_bytes) VALUES (?1, ?2) ON CONFLICT(space_digest) DO UPDATE SET stored_bytes = excluded.stored_bytes", rusqlite::params![tenant, total]).map_err(failed)?;
+            transaction.commit().map_err(failed)?;
+            Ok(ArtifactCasBlobPutOutcome::Inserted)
+        })
+        .await
+        .map_err(|_| AuthorityError::Store("artifact CAS SQLite worker failed".into()))?
+    }
+
+    async fn blob_present(&self, key: &ArtifactCasObjectKey, context: &OperationContext<'_>) -> Result<bool, AuthorityError> {
+        context.checkpoint()?;
+        require_blob_key(key)?;
+        let connection = self.connection.clone();
+        let tenant = space_digest(&key.space_id)?.0.to_vec();
+        let digest = key.digest.0.to_vec();
+        tokio::task::spawn_blocking(move || -> Result<bool, AuthorityError> {
+            let connection = connection.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            connection.query_row("SELECT EXISTS(SELECT 1 FROM hub_artifact_cas_object WHERE space_digest = ?1 AND kind = 'blob' AND object_digest = ?2)", rusqlite::params![tenant, digest], |row| row.get(0)).map_err(|_| AuthorityError::Store("artifact CAS SQLite blob read failed".into()))
+        })
+        .await
+        .map_err(|_| AuthorityError::Store("artifact CAS SQLite worker failed".into()))?
+    }
+
+    async fn blob_usage_bytes(&self, space_id: &str, context: &OperationContext<'_>) -> Result<u64, AuthorityError> {
+        context.checkpoint()?;
+        let connection = self.connection.clone();
+        let tenant = space_digest(space_id)?.0.to_vec();
+        tokio::task::spawn_blocking(move || -> Result<u64, AuthorityError> {
+            use rusqlite::OptionalExtension as _;
+            let connection = connection.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let used: Option<i64> = connection.query_row("SELECT stored_bytes FROM hub_artifact_cas_blob_usage WHERE space_digest = ?1", rusqlite::params![tenant], |row| row.get(0)).optional().map_err(|_| AuthorityError::Store("artifact CAS SQLite blob usage read failed".into()))?;
+            u64::try_from(used.unwrap_or(0)).map_err(|_| AuthorityError::Store("artifact CAS SQLite blob usage is invalid".into()))
+        })
+        .await
+        .map_err(|_| AuthorityError::Store("artifact CAS SQLite worker failed".into()))?
     }
 }

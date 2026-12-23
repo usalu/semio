@@ -208,6 +208,10 @@ pub struct WorldEngagementPreviewRecord {
     pub axis: Option<[f64; 3]>,
     #[value(default)]
     pub origin: Option<[f64; 3]>,
+    #[value(default)]
+    pub tone: Option<String>,
+    #[value(default)]
+    pub revision: Option<f64>,
 }
 
 //#region 🧲️PickTargets

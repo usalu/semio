@@ -29,7 +29,7 @@
   },
   "primitive": {
     "pluginId": "flow-extension-primitive",
-    "flowId": "core"
+    "flowId": "primitive"
   },
   "text": {
     "pluginId": "flow-extension-text",

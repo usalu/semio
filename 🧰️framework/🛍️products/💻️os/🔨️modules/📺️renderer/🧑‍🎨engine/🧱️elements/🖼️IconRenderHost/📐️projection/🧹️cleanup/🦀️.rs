@@ -1,6 +1,8 @@
 //! 🧹️ Bounded cleanup of classified projected segments into deterministic polylines.
 
-use std::{cmp::Ordering, collections::{BinaryHeap, HashMap}, cmp::Reverse};
+use std::{cmp::{Ordering, Reverse}, collections::BinaryHeap};
+
+use super::hash::Map;
 
 const SCALE: f64 = 1024.0;
 const COORDINATE_LIMIT: f64 = 1_048_576.0;
@@ -11,13 +13,14 @@ const SMOOTH_COSINE: f64 = -0.866_025_403_784_438_6;
 const HIGH_DEGREE: usize = 64;
 const BUDGET: usize = 2048;
 const NONE: u32 = u32::MAX;
-const PHASES: f64 = 22.0;
+const PHASES: f64 = 24.0;
 
 type Point = [i64; 2];
 
 /// 🥇️ Line class in falling priority: a later class keeps only what no earlier class covers.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Class {
+    Section,
     #[default]
     Outline,
     Visible,
@@ -25,10 +28,18 @@ pub enum Class {
 }
 
 /// 🎛️ Lengths in projected pixels below which runs heal and isolated fragments vanish.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Options {
     pub healing_length: f64,
     pub minimum_length: f64,
+    /// 👻️ Whether hidden lines are drawn; otherwise only those near enough to heal other lines are cleaned.
+    pub hidden: bool,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self { healing_length: 0.0, minimum_length: 0.0, hidden: true }
+    }
 }
 
 /// 〰️ One cleaned chain; a closed chain does not repeat its first point.
@@ -54,6 +65,8 @@ enum Phase {
     Collect,
     SortPoints,
     Weld,
+    Touch,
+    Cull,
     GridCount,
     GridPrefix,
     GridFill,
@@ -230,8 +243,10 @@ pub struct Cleanup {
     entries: Vec<(Point, u32)>,
     entry_sort: Sorter<(Point, u32)>,
     ends: Vec<u32>,
+    /// 🤏️ Vertices at which a line ends that is not hidden.
+    touched: Vec<bool>,
     vertices: Vec<Point>,
-    welded: HashMap<Point, Vec<u32>>,
+    welded: Map<Point, Vec<u32>>,
     last: Option<(Point, u32)>,
     bounds: [Point; 2],
     cell: i64,
@@ -290,6 +305,15 @@ impl Cleanup {
                 }
             }
             Phase::Weld => self.weld(),
+            Phase::Touch => self.each(self.culled(), |owner, segment| {
+                if owner.tags[segment].0 != Class::Hidden {
+                    for end in 2 * segment..2 * segment + 2 {
+                        let vertex = owner.ends[end] as usize;
+                        owner.touched[vertex] = true;
+                    }
+                }
+            }),
+            Phase::Cull => self.each(self.culled(), Self::cull),
             Phase::GridCount => self.each(self.vertices.len(), |owner, vertex| {
                 let key = owner.key(owner.vertices[vertex]);
                 owner.grid.count(key);
@@ -450,7 +474,7 @@ impl Cleanup {
                 })*
             };
         }
-        release!(self.welded, self.chains, self.tags, self.entries, self.entry_sort.spare, self.ends, self.vertices, self.grid.starts, self.grid.items);
+        release!(self.welded, self.chains, self.tags, self.entries, self.entry_sort.spare, self.ends, self.touched, self.vertices, self.grid.starts, self.grid.items);
         release!(self.pieces, self.piece_sort.spare, self.hits, self.edges, self.parents, self.lengths, self.adjacency.starts, self.adjacency.items);
         release!(self.partner, self.walk.visited, self.walk.halves, self.order, self.order_sort.spare);
         true
@@ -461,7 +485,9 @@ impl Cleanup {
         self.phase = match self.phase {
             Phase::Collect => Phase::SortPoints,
             Phase::SortPoints => Phase::Weld,
-            Phase::Weld => Phase::GridCount,
+            Phase::Weld => Phase::Touch,
+            Phase::Touch => Phase::Cull,
+            Phase::Cull => Phase::GridCount,
             Phase::GridCount => Phase::GridPrefix,
             Phase::GridPrefix => Phase::GridFill,
             Phase::GridFill => Phase::Split,
@@ -527,6 +553,7 @@ impl Cleanup {
             owner.ends[slot as usize] = found;
         });
         if self.phase != Phase::Weld {
+            self.touched = vec![false; self.vertices.len()];
             let count = self.vertices.len().max(1) as i64;
             let extent = [0, 1].map(|axis| (self.bounds[1][axis] - self.bounds[0][axis]).max(0) + 1);
             self.cell = (((extent[0] as f64 * extent[1] as f64) / count as f64).sqrt().ceil() as i64).max(64);
@@ -535,6 +562,23 @@ impl Cleanup {
             }
             self.columns = extent[0] / self.cell + 1;
             self.grid = Csr::new((self.columns * (extent[1] / self.cell + 1)) as usize, self.vertices.len());
+        }
+    }
+
+    /// 🪓️ How many segments take part in the search for hidden ones that no other line needs.
+    fn culled(&self) -> usize {
+        if self.options.hidden { 0 } else { self.tags.len() }
+    }
+
+    /// ✂️ Collapses a hidden segment that neither meets another line nor is short enough to lie in a gap to heal.
+    fn cull(&mut self, segment: usize) {
+        let ends = [self.ends[2 * segment], self.ends[2 * segment + 1]];
+        if self.tags[segment].0 != Class::Hidden || ends.iter().any(|&end| self.touched[end as usize]) {
+            return;
+        }
+        let [a, b] = ends.map(|end| self.vertices[end as usize]);
+        if squared(sub(b, a)).sqrt() >= self.options.healing_length * SCALE {
+            self.ends[2 * segment + 1] = ends[0];
         }
     }
 

@@ -1,14 +1,23 @@
-import { fetchWithTimeout } from "@semio-tech/framework";
+import { fetchWithTimeout, type FetchTimeoutResponse } from "@semio-tech/framework";
 import type { PersistenceBinding } from "../../../../../🟦️";
 import { decodeDocumentArchiveBytes, DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "../../../../../🟦️";
 import { FOLDER_ENDPOINT_PATH, FOLDER_FETCH_TIMEOUT_MS } from "../../⚙️constants/🟦️.ts";
 import { type ArtifactState, emitEvent } from "../../🧾️document-state/🟦️.ts";
 import { retireFolderCanonicalBootstrapMirror } from "../../🌉️wire-bridge/🟦️.ts";
-import { folderBinding, setStatus } from "../../🎭️actor-lifecycle/🟦️.ts";
+import { hubBinding } from "../../🧩️actor-wire-helpers/🟦️.ts";
 import { equalByteArrays, releaseDocumentBackboneOwnership } from "../../📮️hub-outbox/🟦️.ts";
 import { ownedArrayBuffer } from "../../📥️execution-target-read/🟦️.ts";
 import type { MutationEnvelope } from "@semio-tech/framework-replication";
-import type { BinaryFetchTimeoutResponse } from "../🟦️.ts";
+import { discardAtomicHubEdits } from "../../📦️atomic-hub-group/🟦️.ts";
+import { folderBinding, setStatus } from "../../🚦️document-status/🟦️.ts";
+import { atomicHubRows } from "../../📦️atomic-hub-group/🚿️queue/🟦️.ts";
+import { noteFolderImages, writeFolderImages } from "../🫧️images/🟦️.ts";
+
+/** 🌉️ `fetchWithTimeout` only declares the structural subset every OTHER call site in this file
+ * needs (`ok`/`status`/`headers.get`/`json`/`text`) so its own module never requires the ambient
+ * `Response` type — the folder/blob reads here are the only callers that also need raw bytes, so
+ * that one extra method is added locally instead of widening the shared interface for everyone. */
+export type BinaryFetchTimeoutResponse = FetchTimeoutResponse & { arrayBuffer(): Promise<ArrayBuffer> };
 
 /** ✍️ Folder envelope writes: the envelope URL, the retirement of the held canonical bootstrap mirror and the archive write that every folder lane (watch, config facet, lifecycle) shares. */
 export function folderEnvelopeUrl(binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>, documentId: string): string {
@@ -46,6 +55,9 @@ export async function writeFolder(state: ArtifactState, binding: Extract<Persist
 type ArchiveWrite = Readonly<{ archive: Uint8Array; covered: readonly MutationEnvelope[] }>;
 type ArchiveWriteQueue = { running: Promise<void> | null; next: ArchiveWrite | null; failures: number; retry: ReturnType<typeof setTimeout> | null };
 const archiveWriteQueues = new WeakMap<ArtifactState, ArchiveWriteQueue>();
+/** 🗄️ Edits the folder already holds that still await the hub: they stay pending and in the durable outbox until the hub acknowledges them. */
+const folderHeld = new WeakSet<MutationEnvelope>();
+const capturedCoverage = new WeakMap<ArtifactState, readonly MutationEnvelope[]>();
 const ARCHIVE_RETRY_BASE_MS = 200;
 const ARCHIVE_RETRY_MAXIMUM_MS = 5_000;
 
@@ -55,10 +67,11 @@ export function persistFolderArchive(state: ArtifactState, binding: Extract<Pers
   archiveWriteQueues.set(state, queue);
   if (queue.retry !== null) clearTimeout(queue.retry);
   queue.retry = null;
+  noteFolderImages(state, covered.map((envelope) => state.exactLocalEnvelopes.get(envelope)?.envelope.references));
   queue.next = { archive, covered };
   queue.running ??= drainArchiveWrites(state, binding, queue).finally(() => {
     queue.running = null;
-    if (queue.next !== null && queue.retry === null && !state.closed && state.status.writeFailure === undefined) {
+    if (queue.next !== null && queue.retry === null && !state.closed && (state.status.writeFailure === undefined || state.status.writeFailure.code === "edit-not-stored" || state.status.writeFailure.code === "hub-rejected")) {
       const next = queue.next;
       return persistFolderArchive(state, binding, next.archive, next.covered);
     }
@@ -76,6 +89,7 @@ async function drainArchiveWrites(state: ArtifactState, binding: Extract<Persist
         setStatus(state, { writeFailure: { code: "external-divergence" } });
         return;
       }
+      await writeFolderImages(state, state.docAbort.signal);
       await writeFolder(state, binding, write.archive);
     } catch (error) {
       if (state.closed || state.docAbort.signal.aborted) return;
@@ -93,12 +107,62 @@ async function drainArchiveWrites(state: ArtifactState, binding: Extract<Persist
     }
     if (state.closed) return;
     queue.failures = 0;
+    await lateCoverage.get(write.covered);
     const written = new Set(write.covered);
-    const released = state.pendingMutations.filter((envelope) => written.has(envelope));
-    state.pendingMutations = state.pendingMutations.filter((envelope) => !written.has(envelope));
+    const awaitingHub = new Set(hubBinding(state.config) === null ? [] : [...state.outbox, ...[...state.pendingBatches.values()].flat(), ...atomicHubRows(state)]);
+    for (const envelope of written) if (awaitingHub.has(envelope)) folderHeld.add(envelope);
+    const released = state.pendingMutations.filter((envelope) => written.has(envelope) && !awaitingHub.has(envelope));
+    const settled = new Set(released);
+    state.pendingMutations = state.pendingMutations.filter((envelope) => !settled.has(envelope));
     releaseDocumentBackboneOwnership(state, released);
     setStatus(state, { pendingMutations: state.pendingMutations.length, writeFailure: undefined });
   }
+}
+
+const sealingEdits = new WeakMap<ArtifactState, Set<Promise<readonly MutationEnvelope[]>>>();
+const lateCoverage = new WeakMap<readonly MutationEnvelope[], Promise<void>>();
+
+/** ⏳️ Notes an atomic part being sealed: an archive captured meanwhile covers the rows it seals into. */
+export function trackSealingEdit(state: ArtifactState, sealed: Promise<readonly MutationEnvelope[]>): void {
+  const sealing = sealingEdits.get(state) ?? new Set();
+  sealingEdits.set(state, sealing.add(sealed));
+  const done = () => void sealing.delete(sealed);
+  void sealed.then(done, done);
+}
+
+function coverageNow(state: ArtifactState): readonly MutationEnvelope[] {
+  const covered = [...state.pendingMutations];
+  const sealing = [...(sealingEdits.get(state) ?? [])];
+  if (sealing.length) lateCoverage.set(covered, Promise.allSettled(sealing).then((results) => results.forEach((result) => result.status === "fulfilled" && covered.push(...result.value))));
+  return covered;
+}
+
+/** 📸️ Fixes the edits the next archive of this document covers, before the program encodes it: an edit admitted afterwards never counts as written. */
+export function captureFolderCoverage(state: ArtifactState): void {
+  capturedCoverage.set(state, coverageNow(state));
+}
+
+export function takeFolderCoverage(state: ArtifactState): readonly MutationEnvelope[] {
+  const covered = capturedCoverage.get(state) ?? coverageNow(state);
+  capturedCoverage.delete(state);
+  return covered;
+}
+
+/** 🚮️ A person gave the unsaved edits up: they leave the queued archive write, the outbox and the durable outbox. */
+export function discardUnsavedEdits(state: ArtifactState): void {
+  const queue = archiveWriteQueues.get(state);
+  if (queue !== undefined) {
+    if (queue.retry !== null) clearTimeout(queue.retry);
+    queue.retry = null;
+    queue.next = null;
+  }
+  capturedCoverage.delete(state);
+  releaseDocumentBackboneOwnership(state, [...new Set([...state.pendingMutations, ...state.outbox, ...[...state.pendingBatches.values()].flat()])]);
+  discardAtomicHubEdits(state);
+  state.pendingMutations = [];
+  state.outbox = [];
+  state.pendingBatches.clear();
+  setStatus(state, { pendingMutations: 0, writeFailure: undefined });
 }
 
 /** 🔎️ Whether the folder holds an archive other than the one this document last read or wrote: its content changed under unsaved edits, so the write is refused instead of overwriting it. */
@@ -129,7 +193,7 @@ export function resumeBlockedFolderArchive(state: ArtifactState, binding: Extrac
 export function folderWorkUnacknowledged(state: ArtifactState): boolean {
   if (folderBinding(state.config) === null) return false;
   const queue = archiveWriteQueues.get(state);
-  return state.pendingMutations.length > 0 || (queue !== undefined && (queue.running !== null || queue.next !== null || queue.retry !== null));
+  return state.pendingMutations.some((envelope) => !folderHeld.has(envelope)) || (queue !== undefined && (queue.running !== null || queue.next !== null || queue.retry !== null));
 }
 
 /** 🛑️ Waits until the folder acknowledged everything admitted so far; `false` when the deadline passed, the caller cancelled or the work cannot be saved (nothing was ever offered to the folder). Status events report the progress; nothing is discarded here. */

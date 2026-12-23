@@ -4,16 +4,17 @@ import {RetainedWorkProducerRuntime,type RetainedWorkProducerStep} from "../../.
 import type {DocumentSceneNode,DocumentSceneContent} from "../🟦️.ts";
 import type {RasterSceneAsset,RasterSceneGroup} from "../../📷️raster/🟦️.ts";
 import type {PathSegment} from "@semio-tech/framework/2d";
+import {strokeDecorations} from "../../../🖊️stroke/🟦️.ts";
 type Sequence<T>=RetainedWorkInputSequence<T>;
 type Matrix=readonly[number,number,number,number,number,number];
 type Color=readonly[number,number,number,number];
 type Stop={readonly offset:number;readonly color:Color};
-type Fill={readonly kind:"solid";readonly color:Color}|{readonly kind:"linearGradient";readonly x1:number;readonly y1:number;readonly x2:number;readonly y2:number;readonly stops:Sequence<Stop>}|{readonly kind:"radialGradient";readonly cx:number;readonly cy:number;readonly r:number;readonly stops:Sequence<Stop>};
+type Fill={readonly kind:"solid";readonly color:Color}|{readonly kind:"linearGradient";readonly x1:number;readonly y1:number;readonly x2:number;readonly y2:number;readonly stops:Sequence<Stop>}|{readonly kind:"radialGradient";readonly cx:number;readonly cy:number;readonly r:number;readonly stops:Sequence<Stop>}|{readonly kind:"conicGradient";readonly cx:number;readonly cy:number;readonly angle:number;readonly stops:Sequence<Stop>}|{readonly kind:"pattern";readonly asset:string;readonly width:number;readonly height:number;readonly transform:Matrix};
 type OriginalPaint=Extract<DocumentSceneContent,{kind:"path"}>;
-type Stroke=Omit<NonNullable<OriginalPaint["stroke"]>,"color"|"dash">&{readonly color:Color;readonly dash?:Sequence<number>|null};
+type Stroke=Omit<NonNullable<OriginalPaint["stroke"]>,"color"|"dash"|"paint">&{readonly color:Color;readonly dash?:Sequence<number>|null;readonly paint?:Fill|null};
 type Paint={readonly fillRule:"nonzero"|"evenodd";readonly fill:Fill|null;readonly stroke:Stroke|null};
-type TextFields=Pick<Extract<DocumentSceneContent,{kind:"text"}>,"content"|"x"|"y"|"size"|"fontFamily">;
-export type ScenePlanContent=({readonly kind:"path";readonly segments:Sequence<PathSegment>}&Paint)|({readonly kind:"glyphs";readonly segments:Sequence<PathSegment>}&TextFields&Paint)|({readonly kind:"text"}&TextFields&Paint)|Extract<DocumentSceneContent,{kind:"image"}>|{readonly kind:"group";readonly children:Sequence<string>;readonly isolation:boolean}|({readonly kind:"boolean";readonly operation:"union"|"difference"|"intersection"|"xor";readonly children:Sequence<string>;readonly referenceTransform:Matrix}&Paint)|({readonly kind:"trace";readonly source:string;readonly threshold:number;readonly simplifyEpsilon:number}&Paint);
+type TextFields=Pick<Extract<DocumentSceneContent,{kind:"text"}>,"content"|"x"|"y"|"size"|"fontFamily"|"typography"|"path">;
+export type ScenePlanContent=({readonly kind:"path";readonly segments:Sequence<PathSegment>}&Paint)|({readonly kind:"glyphs";readonly segments:Sequence<PathSegment>;readonly lines?:readonly(readonly[number,number])[]}&TextFields&Paint)|({readonly kind:"text"}&TextFields&Paint)|Extract<DocumentSceneContent,{kind:"image"}>|{readonly kind:"group";readonly children:Sequence<string>;readonly isolation:boolean}|({readonly kind:"boolean";readonly operation:"union"|"difference"|"intersection"|"xor";readonly children:Sequence<string>;readonly referenceTransform:Matrix}&Paint)|({readonly kind:"trace";readonly source:string;readonly threshold:number;readonly simplifyEpsilon:number}&Paint);
 export type ScenePlanNode=Omit<DocumentSceneNode,"sourcePath"|"groups"|"content"|"transform">&{readonly sourcePath:Sequence<number>;readonly transform:Matrix;readonly groups:Sequence<RasterSceneGroup>;readonly content:ScenePlanContent};
 export interface ScenePlanRead{readonly assets:Sequence<RasterSceneAsset>;readonly nodes:Sequence<ScenePlanNode>}
 type Resource=({readonly buffer:RetainedWorkBuffer<unknown>}|{readonly bytes:RetainedWorkBytes})&{rowOwners:number;finalOwners:number};
@@ -67,30 +68,45 @@ export class ScenePlanOwner{
 function resourceBuffer<T>(body:PlanStorage,bytes:number,rowOwners:number,finalOwners:number,context:RetainedWorkProducerStep):RetainedWorkBuffer<T>|null{
  if(!context.slot(body.resources))return null;const values=new RetainedWorkBuffer<T>(bytes);context.push(body.resources,{buffer:values,rowOwners,finalOwners});return values;
 }
+/** 🖌️ Funds one fill record and its stops, one row per turn. */
+class SceneFillCopy{
+ rows:RetainedWorkBuffer<Fill>|null=null;stops:RetainedWorkBuffer<Stop>|null=null;#index=0;
+ step(body:PlanStorage,fill:Fill,c:RetainedWorkProducerStep):boolean{
+  if(!this.rows){this.rows=resourceBuffer<Fill>(body,fill.kind==="linearGradient"||fill.kind==="pattern"?48:40,fill.kind==="pattern"?2:1,0,c);return false;}
+  if(fill.kind!=="solid"&&fill.kind!=="pattern"){if(!this.stops){this.stops=resourceBuffer<Stop>(body,40,0,1,c);return false;}if(this.#index<fill.stops.length){if(!c.slot(this.stops))return false;const input=row(fill.stops,this.#index);c.push(this.stops,Object.freeze({offset:input.offset,color:color(input.color)}));this.#index++;c.postSemanticWork();return false;}}
+  if(this.rows.length>0)return true;if(!c.slot(this.rows))return false;let copied:Fill;
+  switch(fill.kind){
+   case"solid":copied={kind:fill.kind,color:color(fill.color)};break;
+   case"linearGradient":copied={kind:fill.kind,x1:fill.x1,y1:fill.y1,x2:fill.x2,y2:fill.y2,stops:body.borrow(this.stops!)};break;
+   case"radialGradient":copied={kind:fill.kind,cx:fill.cx,cy:fill.cy,r:fill.r,stops:body.borrow(this.stops!)};break;
+   case"conicGradient":copied={kind:fill.kind,cx:fill.cx,cy:fill.cy,angle:fill.angle,stops:body.borrow(this.stops!)};break;
+   case"pattern":copied={kind:fill.kind,asset:fill.asset,width:fill.width,height:fill.height,transform:matrix(fill.transform)};break;
+  }c.push(this.rows,Object.freeze(copied));c.postSemanticWork();return false;
+ }
+}
 class SceneContentCopy{
  #runtime=new RetainedWorkProducerRuntime();#phase="path";#index=0;#work=0;#ready=false;#failed=false;#failure:unknown;#source:ScenePlanContent|null;#reuseFill:Fill|null=null;#reuseStroke:Stroke|null=null;
- #segments:RetainedWorkBuffer<PathSegment>|null=null;#children:RetainedWorkBuffer<string>|null=null;#matrix:RetainedWorkBuffer<Matrix>|null=null;#content:RetainedWorkBuffer<ScenePlanContent>|null=null;#fills:RetainedWorkBuffer<Fill>|null=null;#stops:RetainedWorkBuffer<Stop>|null=null;#strokes:RetainedWorkBuffer<Stroke>|null=null;#dashes:RetainedWorkBuffer<number>|null=null;
+ #segments:RetainedWorkBuffer<PathSegment>|null=null;#children:RetainedWorkBuffer<string>|null=null;#matrix:RetainedWorkBuffer<Matrix>|null=null;#content:RetainedWorkBuffer<ScenePlanContent>|null=null;#fill=new SceneFillCopy();#strokeFill=new SceneFillCopy();#strokes:RetainedWorkBuffer<Stroke>|null=null;#dashes:RetainedWorkBuffer<number>|null=null;
  private readonly body:PlanStorage;readonly maximumWork:number;
  constructor(body:PlanStorage,source:ScenePlanContent,maximumWork:number,previous:ScenePlanContent|null){this.body=body;this.maximumWork=maximumWork;this.#source=source;if(previous!==null&&"fill"in previous&&"fill"in source&&source.fill!==null&&source.fill===previous.fill)this.#reuseFill=source.fill;if(previous!==null&&"stroke"in previous&&"stroke"in source&&source.stroke!==null&&source.stroke===previous.stroke)this.#reuseStroke=source.stroke;}
  lastTurnWork(){return this.#runtime.lastTurnWork();}lastTurnSemanticWork(){return this.#runtime.lastTurnSemanticWork();}
  settlementPending(){return this.#phase==="publication";}failurePending(){return this.#failed;}
  progress(){return{phase:this.#phase,work:this.#work,done:this.#ready};}resultReady(){return this.#ready;}result(){if(!this.#ready)throw Error("Scene content copy incomplete");return this.#content!.at(0)!;}
  #buffer<T>(bytes:number,rowOwners:number,finalOwners:number,context:RetainedWorkProducerStep){return resourceBuffer<T>(this.body,bytes,rowOwners,finalOwners,context);}
-  #paint():Paint{const source=this.#source!;if(!("fillRule"in source))throw Error("Scene content has no paint");return{fillRule:source.fillRule,fill:this.#reuseFill??this.#fills?.at(0)??null,stroke:this.#reuseStroke??this.#strokes?.at(0)??null};}
+  #paint():Paint{const source=this.#source!;if(!("fillRule"in source))throw Error("Scene content has no paint");return{fillRule:source.fillRule,fill:this.#reuseFill??this.#fill.rows?.at(0)??null,stroke:this.#reuseStroke??this.#strokes?.at(0)??null};}
 
  advance(items:number,work:RetainedWorkLedger){return this.#runtime.advance(items,work,{maximumWork:this.maximumWork,workLimitMessage:"Scene content work limit",validate:()=>{if(this.#failed)throw this.#failure;},stopped:()=>this.#ready,semanticWork:()=>this.#work,recordSemanticWork:n=>{this.#work+=n;},settlementPending:()=>this.settlementPending(),failurePending:()=>this.failurePending(),step:c=>{try{this.#step(c);}catch(error){this.#failed=true;this.#failure=error;throw error;}},progress:()=>this.progress()});}
  #step(c:RetainedWorkProducerStep):void{switch(this.#phase){
     case"path":{const content=this.#source!;if("segments"in content){if(!this.#segments){this.#segments=this.#buffer(64,0,1,c);return;}if(this.#index<content.segments.length){if(!c.slot(this.#segments))return;c.push(this.#segments,segment(row(content.segments,this.#index)));this.#index++;c.postSemanticWork();return;}}this.#index=0;this.#phase="children";c.commitControlWork();return;}
    case"children":{const content=this.#source!;if("children"in content){if(!this.#children){this.#children=this.#buffer(8,1,1,c);return;}if(this.#index<content.children.length){if(!c.slot(this.#children))return;c.push(this.#children,row(content.children,this.#index));this.#index++;c.postSemanticWork();return;}}if(content.kind==="boolean"){if(!this.#matrix){this.#matrix=this.#buffer(48,0,0,c);return;}if(this.#matrix.length===0){if(!c.slot(this.#matrix))return;c.push(this.#matrix,matrix(content.referenceTransform));c.postSemanticWork();return;}}this.#index=0;this.#phase="paint";c.commitControlWork();return;}
    case"paint":{if(this.#reuseFill!==null){this.#phase="dash";this.#index=0;c.commitControlWork();return;}const input=this.#source!;if(!("fill"in input)||input.fill===null){this.#phase="dash";c.commitControlWork();return;}const fill=input.fill;
-    if(!this.#fills){this.#fills=this.#buffer(fill.kind==="solid"?40:fill.kind==="linearGradient"?48:40,1,0,c);return;}
-    if(fill.kind!=="solid"){if(!this.#stops){this.#stops=this.#buffer(40,0,1,c);return;}if(this.#index<fill.stops.length){if(!c.slot(this.#stops))return;const input=row(fill.stops,this.#index);c.push(this.#stops,Object.freeze({offset:input.offset,color:color(input.color)}));this.#index++;c.postSemanticWork();return;}}
-    if(this.#fills.length===0){if(!c.slot(this.#fills))return;const copied:Fill=fill.kind==="solid"?Object.freeze({kind:fill.kind,color:color(fill.color)}):fill.kind==="linearGradient"?Object.freeze({kind:fill.kind,x1:fill.x1,y1:fill.y1,x2:fill.x2,y2:fill.y2,stops:this.body.borrow(this.#stops!)}):Object.freeze({kind:fill.kind,cx:fill.cx,cy:fill.cy,r:fill.r,stops:this.body.borrow(this.#stops!)});c.push(this.#fills,copied);c.postSemanticWork();return;}this.#phase="dash";this.#index=0;c.commitControlWork();return;
+    if(!this.#fill.step(this.body,fill,c))return;this.#phase="dash";this.#index=0;c.commitControlWork();return;
    }
    case"dash":{if(this.#reuseStroke!==null){this.#phase="content";c.commitControlWork();return;}const input=this.#source!;if(!("stroke"in input)||input.stroke===null){this.#phase="content";c.commitControlWork();return;}const stroke=input.stroke;
+    if(stroke.paint&&!this.#strokeFill.step(this.body,stroke.paint,c))return;
     if(!this.#strokes){this.#strokes=this.#buffer(stroke.dash===undefined?56:64,1,0,c);return;}
     if(stroke.dash!==undefined&&stroke.dash!==null){if(!this.#dashes){this.#dashes=this.#buffer(8,0,1,c);return;}if(this.#index<stroke.dash.length){if(!c.slot(this.#dashes))return;c.push(this.#dashes,row(stroke.dash,this.#index));this.#index++;c.postSemanticWork();return;}}
-    if(this.#strokes.length===0){if(!c.slot(this.#strokes))return;const copied:Stroke=Object.freeze({color:color(stroke.color),width:stroke.width,cap:stroke.cap,join:stroke.join,...(stroke.dash!==undefined?{dash:stroke.dash===null?null:this.body.borrow(this.#dashes!)}:{})});c.push(this.#strokes,copied);c.postSemanticWork();return;}this.#phase="content";c.commitControlWork();return;
+    if(this.#strokes.length===0){if(!c.slot(this.#strokes))return;const copied:Stroke=Object.freeze({color:color(stroke.color),width:stroke.width,cap:stroke.cap,join:stroke.join,...strokeDecorations(stroke),...(stroke.dash!==undefined?{dash:stroke.dash===null?null:this.body.borrow(this.#dashes!)}:{}),...(stroke.paint!==undefined?{paint:stroke.paint===null?null:this.#strokeFill.rows!.at(0)!}:{})});c.push(this.#strokes,copied);c.postSemanticWork();return;}this.#phase="content";c.commitControlWork();return;
    }
    case"content":{const input=this.#source!;
     if(!this.#content){const bytes=input.kind==="path"?40:input.kind==="glyphs"?80:input.kind==="text"?72:input.kind==="image"?32:input.kind==="group"?24:56,owners=input.kind==="glyphs"||input.kind==="text"||input.kind==="image"||input.kind==="boolean"||input.kind==="trace"?2:1;this.#content=this.#buffer(bytes,owners,0,c);return;}
@@ -98,9 +114,9 @@ class SceneContentCopy{
     let copied:ScenePlanContent;
     switch(input.kind){
      case"path":copied={kind:input.kind,segments:this.body.borrow(this.#segments!),...this.#paint()};break;
-     case"glyphs":copied={kind:input.kind,content:input.content,x:input.x,y:input.y,size:input.size,fontFamily:input.fontFamily,segments:this.body.borrow(this.#segments!),...this.#paint()};break;
-     case"text":copied={kind:input.kind,content:input.content,x:input.x,y:input.y,size:input.size,fontFamily:input.fontFamily,...this.#paint()};break;
-     case"image":copied={kind:input.kind,asset:input.asset,width:input.width,height:input.height};break;
+     case"glyphs":copied={kind:input.kind,content:input.content,x:input.x,y:input.y,size:input.size,fontFamily:input.fontFamily,...(input.typography?{typography:input.typography}:{}),...(input.path?{path:input.path}:{}),...(input.lines?{lines:input.lines}:{}),segments:this.body.borrow(this.#segments!),...this.#paint()};break;
+     case"text":copied={kind:input.kind,content:input.content,x:input.x,y:input.y,size:input.size,fontFamily:input.fontFamily,...(input.typography?{typography:input.typography}:{}),...(input.path?{path:input.path}:{}),...this.#paint()};break;
+     case"image":copied={kind:input.kind,asset:input.asset,width:input.width,height:input.height,...(input.crop?{crop:input.crop}:{})};break;
      case"group":copied={kind:input.kind,children:this.body.borrow(this.#children!),isolation:input.isolation};break;
      case"boolean":copied={kind:input.kind,operation:input.operation,children:this.body.borrow(this.#children!),referenceTransform:this.#matrix!.at(0)!,...this.#paint()};break;
      case"trace":copied={kind:input.kind,source:input.source,threshold:input.threshold,simplifyEpsilon:input.simplifyEpsilon,...this.#paint()};break;
@@ -125,7 +141,7 @@ class SceneNodeAppend{
  #step(c:RetainedWorkProducerStep):void{
   switch(this.#phase){
    case"address":if(!this.#paths){this.#paths=resourceBuffer(this.body,8,0,1,c);return;}if(this.#index<this.source.sourcePath.length){c.requireSemanticWork();if(!c.slot(this.#paths))return;const value=row(this.source.sourcePath,this.#index);if(!Number.isSafeInteger(value)||value<0||value>65535)throw Error("Invalid scene source ancestry");c.push(this.#paths,value);this.#index++;c.postSemanticWork();return;}if(this.#paths.length<1||this.#paths.length>32||!Number.isSafeInteger(this.source.lockedAncestors)||this.source.lockedAncestors<0||this.source.lockedAncestors>=2**this.#paths.length)throw Error("Invalid scene source ancestry");this.#phase="groups";this.#index=0;c.commitSemanticWork();return;
-   case"groups":if(!this.#groups){this.#groups=resourceBuffer(this.body,24,3,1,c);return;}if(this.#index<this.source.groups.length){c.requireSemanticWork();if(!c.slot(this.#groups))return;const input=row(this.source.groups,this.#index);c.push(this.#groups,Object.freeze({id:input.id,opacity:input.opacity,blendMode:input.blendMode}));this.#index++;c.postSemanticWork();return;}this.#index=0;this.#phase="path";c.commitControlWork();return;
+   case"groups":if(!this.#groups){this.#groups=resourceBuffer(this.body,24,3,1,c);return;}if(this.#index<this.source.groups.length){c.requireSemanticWork();if(!c.slot(this.#groups))return;const input=row(this.source.groups,this.#index);c.push(this.#groups,Object.freeze({id:input.id,opacity:input.opacity,blendMode:input.blendMode,...(input.effect?{effect:Object.freeze({blur:input.effect.blur,...(input.effect.shadow?{shadow:Object.freeze({dx:input.effect.shadow.dx,dy:input.effect.shadow.dy,blur:input.effect.shadow.blur,color:input.effect.shadow.color})}:{})})}:{})}));this.#index++;c.postSemanticWork();return;}this.#index=0;this.#phase="path";c.commitControlWork();return;
    case"path":if(!this.#content){this.#content=new SceneContentCopy(this.body,this.source.content,this.maximumWork,null);c.commitControlWork();return;}if(!this.#content.resultReady()){c.advanceChild(this.#content);return;}this.#phase="nodePublication";c.commitControlWork();return;
    case"nodePublication":{c.requireSemanticWork();if(!c.slot(this.body.nodes))return;const input=this.source;c.push(this.body.nodes,Object.freeze({sourcePath:this.body.borrow(this.#paths!),lockedAncestors:input.lockedAncestors,id:input.id,transform:matrix(input.transform),visible:input.visible,opacity:input.opacity,blendMode:input.blendMode,groups:this.body.borrow(this.#groups!),content:this.#content!.result()}));this.#phase="complete";this.#ready=true;c.postSemanticWork();return;}
    default:throw Error("Unknown owned node phase");
@@ -210,8 +226,8 @@ function oldContentResource(body:PlanStorage,content:ScenePlanContent,replacemen
  if("segments"in content&&Borrow.matches(body,content.segments,buffer))return true;
  if("children"in content&&Borrow.matches(body,content.children,buffer))return true;
  if(content.kind==="boolean"&&buffer.at(0)===content.referenceTransform)return true;
- if("fill"in content&&content.fill!==null&&!("fill"in replacement&&replacement.fill===content.fill)){if(buffer.at(0)===content.fill)return true;if(content.fill.kind!=="solid"&&Borrow.matches(body,content.fill.stops,buffer))return true;}
- if("stroke"in content&&content.stroke!==null&&!("stroke"in replacement&&replacement.stroke===content.stroke)){if(buffer.at(0)===content.stroke)return true;if(content.stroke.dash!==undefined&&content.stroke.dash!==null&&Borrow.matches(body,content.stroke.dash,buffer))return true;}
+ if("fill"in content&&content.fill!==null&&!("fill"in replacement&&replacement.fill===content.fill)){if(buffer.at(0)===content.fill)return true;if(content.fill.kind!=="solid"&&content.fill.kind!=="pattern"&&Borrow.matches(body,content.fill.stops,buffer))return true;}
+ if("stroke"in content&&content.stroke!==null&&!("stroke"in replacement&&replacement.stroke===content.stroke)){if(buffer.at(0)===content.stroke)return true;if(content.stroke.dash!==undefined&&content.stroke.dash!==null&&Borrow.matches(body,content.stroke.dash,buffer))return true;const paint=content.stroke.paint;if(paint&&(buffer.at(0)===paint||paint.kind!=="solid"&&paint.kind!=="pattern"&&Borrow.matches(body,paint.stops,buffer)))return true;}
  return false;
 }
 /** 📝️ Replaces only funded content and node cells while retaining the same original private body. */

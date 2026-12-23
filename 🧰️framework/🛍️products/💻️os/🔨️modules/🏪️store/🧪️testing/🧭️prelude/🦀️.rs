@@ -30,7 +30,7 @@ pub use semio_os_store_replay_operation::{ArtifactReplayPreparation as _, Artifa
 pub use semio_os_store_initialization_runtime::native_publication_producer::{ArtifactSnapshotPublication, ArtifactStorePublication as _};
 pub use semio_os_io::sqlite_snapshot_operations::ArtifactSqliteSnapshotOperations;
 pub use semio_os_store_engine::lifted_store::{ArtifactStore, HistoryFinalization};
-pub use semio_os_store_engine_checkpoint_graph::{merge_base, reconcile_alternative, retract_history_transitions_from_spr};
+pub use semio_os_store_engine_checkpoint_graph::{merge_base, reconcile_alternative, withdraw_history_from_spr};
 pub use semio_os_store_backbone::backbone_retirement::ArtifactStoreBackboneRetirement;
 pub use one_item_publication::{ArtifactStoreBatchAdmissionRejected, ArtifactStoreBatchPublication, ArtifactStoreOneItemAdvance, ArtifactStoreOneItemLiveAuthority, ArtifactStoreOneItemPreparation, ArtifactStoreOneItemPreparationFactory, ArtifactStoreOneItemPreparationRequest, ArtifactStoreOneItemPrepared, ArtifactStoreOneItemPublicationPhase, ErasedMemberStoreOneItemPublication, MemberStoreOneItemWire, MemberStoreOneItemWirePreparationFactory, MemberStoreOneItemWireRequest};
 pub use semio_os_store_one_item_publication::batch_digest::{admit_artifact_batch_digest, ArtifactStoreBatchDigest};

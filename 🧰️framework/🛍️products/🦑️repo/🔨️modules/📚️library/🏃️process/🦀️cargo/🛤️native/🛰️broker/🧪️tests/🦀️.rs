@@ -72,13 +72,28 @@ fn the_broker_laws_equal_the_typescript_vectors() {
     for row in fixture["keys"].as_array().unwrap() {
         let request = &row["request"];
         let types: Vec<String> = list(&request["crateTypes"]);
-        let key = broker::unit_key(request["package"].as_str().unwrap(), request["crate"].as_str().unwrap(), "", request["target"].as_str().unwrap(), &types, row["profile"].as_str().unwrap(), None, None);
+        let key = broker::unit_key(request["package"].as_str().unwrap(), request["crate"].as_str().unwrap(), "", request["target"].as_str().unwrap(), &types, row["profile"].as_str().unwrap(), None, None, request["emitsLink"].as_bool().unwrap_or(true));
         assert_eq!(key, row["key"].as_str().unwrap());
     }
     let outputs = &fixture["outputs"];
     let sizes = outputs["sizes"].as_object().unwrap();
     let entries: Vec<String> = list(&outputs["entries"]);
     assert_eq!(broker::unit_output_bytes(outputs["artifact"].as_str().unwrap(), &entries, &|name| sizes[name].as_u64().unwrap()), outputs["bytes"].as_u64().unwrap());
+}
+
+#[test]
+fn a_metadata_unit_is_never_forecast_from_codegen_units() {
+    let fixture = json(&disk("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🪶️metadata-unit/🔣️.json"));
+    let (package, crate_name, profile) = (fixture["package"].as_str().unwrap(), fixture["crate"].as_str().unwrap(), fixture["profile"].as_str().unwrap());
+    let keys: Vec<String> = fixture["keys"].as_array().unwrap().iter().map(|row| {
+        let key = broker::unit_key(package, crate_name, "", row["target"].as_str().unwrap(), &list::<String>(&row["crateTypes"]), profile, None, None, row["emitsLink"].as_bool().unwrap());
+        assert_eq!(key, row["key"].as_str().unwrap(), "{}", row["name"]);
+        key
+    }).collect();
+    let codegen = Observation { v: 1, key: keys[1].clone(), peak_rss_bytes: fixture["codegenPeakMegabytes"].as_u64().unwrap() << 20, output_bytes: 1, wall_ms: 1, cpu_ms: 1, remaining_ms: 0, at_ms: 1, lines: Some(1000) };
+    let history = std::collections::BTreeMap::from([(keys[1].clone(), vec![codegen])]);
+    assert!(broker::sibling_history(&keys[0], 1000, &history, false).is_empty());
+    assert!(!broker::component_final_key(&keys[2], profile, None));
 }
 
 #[test]
@@ -171,7 +186,7 @@ mod socket {
         assert_eq!((refusal["op"].as_str(), refusal["reason"].as_str(), refusal["retryable"].as_bool()), (Some("refused"), Some("parent-memory"), Some(false)));
         assert_eq!(refusal["allowanceBytes"].as_u64(), Some(1 << 30));
         assert!(refusal["predictedBytes"].as_u64().unwrap() > 1 << 30);
-        let hinted = semio_framework_capacity_run_request::cargo::read_peak_hint(&directory.join("hints"), "semio-hinted-repo").expect("the refusal leaves a peak hint");
+        let hinted = semio_framework_capacity_run_request::cargo::read_peak_hint(&directory.join("hints"), semio_framework_capacity_run_request::cargo::UnitKind::Linked, "semio-hinted-repo").expect("the refusal leaves a peak hint");
         assert_eq!(hinted, refusal["predictedBytes"].as_u64().unwrap().div_ceil(1 << 20));
         drop(broker);
     }
@@ -199,6 +214,19 @@ mod socket {
         let predicted = refusal["predictedBytes"].as_u64().unwrap();
         assert!(predicted >= 1450 << 20 && predicted < 2048 << 20, "{predicted}");
         drop(broker);
+    }
+
+    #[test]
+    fn a_question_the_broker_does_not_know_ends_its_connection_at_once() {
+        let directory = scratch("unknown");
+        let endpoint = directory.join("b.sock");
+        let _broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 2 << 30, parent_allowance_bytes: None, store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None }).unwrap();
+        for operation in ["probe", "recall", "queue"] {
+            let mut stream = UnixStream::connect(&endpoint).unwrap();
+            stream.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            writeln!(stream, "{}", serde_json::json!({ "v": 1, "op": operation })).unwrap();
+            assert_eq!(BufReader::new(stream).read_line(&mut String::new()).ok(), Some(0), "{operation}");
+        }
     }
 
     #[test]

@@ -34,12 +34,12 @@ export function parseEditableSvgTransform(source:string) {
       const angle=(a%360)*Math.PI/180,s=Math.sin(angle),co=Math.cos(angle);
       next=[co,s,-s,co,b-co*b+s*c,c-s*b-co*c];
     } else if((name==="skewX"||name==="skewY")&&values.length===1){
-      if(Math.abs(a%180)===90)throw new Error("Undefined SVG skew angle");
+      if(Math.abs(a%180)===90)throw new Error("drawing.import.undefined-svg-skew-angle");
       const shear=Math.tan((a%180)*Math.PI/180);next=name==="skewX"?[1,0,shear,1,0,0]:[1,shear,0,1,0,0];
     } else throw new Error("Unknown SVG transform or invalid operands");
-    matrix=multiply(matrix,next);if(!matrix.every(Number.isFinite))throw new Error("SVG transform exceeds finite coordinates");
+    matrix=multiply(matrix,next);if(!matrix.every(Number.isFinite))throw new Error("drawing.import.svg-transform-exceeds-finite-coordinates");
   }
   const result=drawingMatrixToTransform(matrix);
-  if(!Object.values(result).every(Number.isFinite))throw new Error("SVG transform cannot be represented");
+  if(!Object.values(result).every(Number.isFinite))throw new Error("drawing.import.svg-transform-cannot-be-represented");
   return result;
 }

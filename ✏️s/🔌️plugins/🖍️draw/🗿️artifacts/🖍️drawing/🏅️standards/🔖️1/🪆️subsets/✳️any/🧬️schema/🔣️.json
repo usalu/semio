@@ -139,6 +139,29 @@
                 "group": "style",
                 "order": 20
               }
+            },
+            "compositing": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/DrawingCompositing"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Compositing",
+                  "de": "Überlagerung"
+                },
+                "description": {
+                  "en": "Group mask, blur and drop shadow of the layer.",
+                  "de": "Gruppenmaske, Weichzeichnung und Schlagschatten der Ebene."
+                },
+                "group": "style",
+                "order": 40
+              }
             }
           },
           "x-semio-ui": {
@@ -166,6 +189,10 @@
         }
       },
       "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "image" } } },
+          "then": { "properties": { "crop": { "$ref": "#/$defs/DrawingImageCrop", "x-semio-ui": { "role": "value", "label": { "en": "Crop", "de": "Zuschnitt" }, "group": "geometry", "order": 40 } } } }
+        },
         {
           "if": {
             "properties": {
@@ -205,6 +232,30 @@
                   },
                   "widget": "select",
                   "order": 30,
+                  "group": "text"
+                }
+              },
+              "typography": {
+                "$ref": "#/$defs/DrawingTextTypography",
+                "x-semio-ui": {
+                  "label": {
+                    "en": "Typography",
+                    "de": "Typografie"
+                  },
+                  "role": "value",
+                  "order": 40,
+                  "group": "text"
+                }
+              },
+              "path": {
+                "$ref": "#/$defs/DrawingTextPath",
+                "x-semio-ui": {
+                  "label": {
+                    "en": "Text path",
+                    "de": "Textpfad"
+                  },
+                  "role": "value",
+                  "order": 50,
                   "group": "text"
                 }
               }
@@ -825,6 +876,176 @@
             "group": "style",
             "order": 50
           }
+        },
+        "miterLimit": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Miter limit",
+              "de": "Gehrungsgrenze"
+            },
+            "description": {
+              "en": "Longest miter as a multiple of the stroke width; 4 when empty.",
+              "de": "Längste Gehrung als Vielfaches der Konturstärke; leer bedeutet 4."
+            },
+            "group": "style",
+            "order": 60
+          }
+        },
+        "dashOffset": {
+          "type": "number",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Dash offset",
+              "de": "Strichversatz"
+            },
+            "description": {
+              "en": "Distance into the dash pattern at which the contour starts.",
+              "de": "Abstand im Strichmuster, an dem die Kontur beginnt."
+            },
+            "group": "style",
+            "order": 70
+          }
+        },
+        "align": {
+          "enum": [
+            "inside",
+            "outside"
+          ],
+          "x-semio-ui": {
+            "widget": "segmented",
+            "role": "value",
+            "label": {
+              "en": "Stroke alignment",
+              "de": "Konturausrichtung"
+            },
+            "description": {
+              "en": "Side of a closed contour carrying the stroke; empty is centred, open contours are always centred.",
+              "de": "Seite einer geschlossenen Kontur, auf der die Kontur liegt; leer ist zentriert, offene Konturen sind immer zentriert."
+            },
+            "options": {
+              "inside": {
+                "en": "Inside",
+                "de": "Innen"
+              },
+              "outside": {
+                "en": "Outside",
+                "de": "Außen"
+              }
+            },
+            "group": "style",
+            "order": 80
+          }
+        },
+        "startArrow": {
+          "enum": [
+            "arrow",
+            "triangle",
+            "circle",
+            "square",
+            "bar"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Start arrowhead",
+              "de": "Pfeilspitze am Anfang"
+            },
+            "description": {
+              "en": "Decoration where an open contour starts.",
+              "de": "Verzierung am Anfang einer offenen Kontur."
+            },
+            "options": {
+              "arrow": {
+                "en": "Arrow",
+                "de": "Pfeil"
+              },
+              "triangle": {
+                "en": "Triangle",
+                "de": "Dreieck"
+              },
+              "circle": {
+                "en": "Circle",
+                "de": "Kreis"
+              },
+              "square": {
+                "en": "Square",
+                "de": "Quadrat"
+              },
+              "bar": {
+                "en": "Bar",
+                "de": "Balken"
+              }
+            },
+            "group": "style",
+            "order": 90
+          }
+        },
+        "endArrow": {
+          "enum": [
+            "arrow",
+            "triangle",
+            "circle",
+            "square",
+            "bar"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "End arrowhead",
+              "de": "Pfeilspitze am Ende"
+            },
+            "description": {
+              "en": "Decoration where an open contour ends.",
+              "de": "Verzierung am Ende einer offenen Kontur."
+            },
+            "options": {
+              "arrow": {
+                "en": "Arrow",
+                "de": "Pfeil"
+              },
+              "triangle": {
+                "en": "Triangle",
+                "de": "Dreieck"
+              },
+              "circle": {
+                "en": "Circle",
+                "de": "Kreis"
+              },
+              "square": {
+                "en": "Square",
+                "de": "Quadrat"
+              },
+              "bar": {
+                "en": "Bar",
+                "de": "Balken"
+              }
+            },
+            "group": "style",
+            "order": 100
+          }
+        },
+        "paint": {
+          "$ref": "#/$defs/FillStyle",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Stroke paint",
+              "de": "Konturfüllung"
+            },
+            "description": {
+              "en": "Gradient or pattern painted instead of the stroke color; empty paints the color.",
+              "de": "Verlauf oder Muster statt der Konturfarbe; leer zeichnet die Farbe."
+            },
+            "group": "style",
+            "order": 110
+          }
         }
       }
     },
@@ -835,12 +1056,85 @@
       ],
       "default": "evenodd"
     },
+    "DrawingImageCrop": {
+      "title": "DrawingImageCrop",
+      "description": "The visible rectangle of an image asset in its pixels.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1000000000, "x-semio-ui": { "role": "value", "label": { "en": "Left", "de": "Links" }, "group": "geometry", "order": 10 } },
+        "y": { "type": "number", "minimum": 0, "maximum": 1000000000, "x-semio-ui": { "role": "value", "label": { "en": "Top", "de": "Oben" }, "group": "geometry", "order": 20 } },
+        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000000, "x-semio-ui": { "role": "value", "label": { "en": "Width", "de": "Breite" }, "group": "geometry", "order": 30 } },
+        "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000000, "x-semio-ui": { "role": "value", "label": { "en": "Height", "de": "Höhe" }, "group": "geometry", "order": 40 } }
+      }
+    },
+    "DrawingTextTypography": {
+      "title": "DrawingTextTypography",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "align": {
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ]
+        },
+        "boxWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "lineHeight": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 16
+        },
+        "letterSpacing": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "italic": {
+          "type": "boolean"
+        }
+      }
+    },
+    "DrawingTextPath": {
+      "title": "DrawingTextPath",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layerId",
+        "startOffset",
+        "side"
+      ],
+      "properties": {
+        "layerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "startOffset": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ]
+        }
+      }
+    },
     "DrawingFontFamily": {
       "enum": [
         "anta",
         "kellySlab",
         "shareTechMono",
-        "notoEmoji"
+        "notoEmoji",
+        "libertinusSerif"
       ]
     },
     "FillStyle": {
@@ -1088,6 +1382,174 @@
               "de": "Radialer Verlauf"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "cx",
+            "cy",
+            "angle",
+            "stops"
+          ],
+          "properties": {
+            "kind": {
+              "const": "conicGradient",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "cx": {
+              "type": "number",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Center X",
+                  "de": "Mittelpunkt X"
+                },
+                "group": "geometry",
+                "order": 20
+              }
+            },
+            "cy": {
+              "type": "number",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Center Y",
+                  "de": "Mittelpunkt Y"
+                },
+                "group": "geometry",
+                "order": 30
+              }
+            },
+            "angle": {
+              "type": "number",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Start angle (radians)",
+                  "de": "Startwinkel (Bogenmaß)"
+                },
+                "group": "geometry",
+                "order": 40
+              }
+            },
+            "stops": {
+              "$ref": "#/$defs/FillStops",
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Color stops",
+                  "de": "Farbstopps"
+                },
+                "description": {
+                  "en": "Colors along the gradient.",
+                  "de": "Farben entlang des Verlaufs."
+                },
+                "group": "style",
+                "order": 50
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Conic gradient",
+              "de": "Konischer Verlauf"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "asset",
+            "width",
+            "height",
+            "transform"
+          ],
+          "properties": {
+            "kind": {
+              "const": "pattern",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Kind",
+                  "de": "Art"
+                }
+              }
+            },
+            "asset": {
+              "type": "string",
+              "minLength": 1,
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Image",
+                  "de": "Bild"
+                },
+                "group": "style",
+                "order": 20
+              }
+            },
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Tile width",
+                  "de": "Kachelbreite"
+                },
+                "group": "geometry",
+                "order": 30
+              }
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Tile height",
+                  "de": "Kachelhöhe"
+                },
+                "group": "geometry",
+                "order": 40
+              }
+            },
+            "transform": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 6,
+              "maxItems": 6,
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Tile transform",
+                  "de": "Kacheltransformation"
+                },
+                "group": "geometry",
+                "order": 50
+              }
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Pattern",
+              "de": "Muster"
+            }
+          }
         }
       ],
       "x-semio-ui": {
@@ -1169,6 +1631,194 @@
               "group": "style",
               "order": 20
             }
+          }
+        }
+      }
+    },
+    "DrawingMask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "clip",
+            "alpha",
+            "luminance"
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Mask mode",
+              "de": "Maskenart"
+            },
+            "widget": "segmented",
+            "options": {
+              "clip": {
+                "en": "Clip",
+                "de": "Beschnitt"
+              },
+              "alpha": {
+                "en": "Alpha",
+                "de": "Alpha"
+              },
+              "luminance": {
+                "en": "Luminance",
+                "de": "Helligkeit"
+              }
+            },
+            "group": "style",
+            "order": 10
+          }
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Mask layer",
+              "de": "Maskenebene"
+            },
+            "description": {
+              "en": "Child that masks its siblings; empty is the lowest child.",
+              "de": "Kindebene, die ihre Geschwister maskiert; leer ist die unterste."
+            },
+            "group": "style",
+            "order": 20
+          }
+        }
+      }
+    },
+    "DrawingDropShadow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dx",
+        "dy",
+        "blur",
+        "color"
+      ],
+      "properties": {
+        "dx": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Offset X",
+              "de": "Versatz X"
+            },
+            "description": {
+              "en": "Horizontal shadow offset in the layer's local units.",
+              "de": "Waagerechter Schattenversatz in lokalen Einheiten der Ebene."
+            },
+            "group": "geometry",
+            "order": 10
+          }
+        },
+        "dy": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Offset Y",
+              "de": "Versatz Y"
+            },
+            "description": {
+              "en": "Vertical shadow offset in the layer's local units.",
+              "de": "Senkrechter Schattenversatz in lokalen Einheiten der Ebene."
+            },
+            "group": "geometry",
+            "order": 20
+          }
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 500,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Blur",
+              "de": "Weichzeichnung"
+            },
+            "description": {
+              "en": "Gaussian standard deviation in the layer's local units, as SVG feGaussianBlur stdDeviation.",
+              "de": "Standardabweichung der Gaußschen Weichzeichnung in lokalen Einheiten der Ebene, wie stdDeviation von SVG feGaussianBlur."
+            },
+            "group": "geometry",
+            "order": 30
+          }
+        },
+        "color": {
+          "$ref": "#/$defs/FillColor",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Color",
+              "de": "Farbe"
+            },
+            "widget": "color",
+            "description": {
+              "en": "Red, green, blue and alpha, each from 0 to 1.",
+              "de": "Rot, Grün, Blau und Alpha, jeweils von 0 bis 1."
+            },
+            "group": "style",
+            "order": 30
+          }
+        }
+      }
+    },
+    "DrawingCompositing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mask": {
+          "$ref": "#/$defs/DrawingMask",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Mask",
+              "de": "Maske"
+            },
+            "group": "style",
+            "order": 10
+          }
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 500,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Blur",
+              "de": "Weichzeichnung"
+            },
+            "description": {
+              "en": "Gaussian standard deviation in the layer's local units, as SVG feGaussianBlur stdDeviation.",
+              "de": "Standardabweichung der Gaußschen Weichzeichnung in lokalen Einheiten der Ebene, wie stdDeviation von SVG feGaussianBlur."
+            },
+            "group": "geometry",
+            "order": 20
+          }
+        },
+        "shadow": {
+          "$ref": "#/$defs/DrawingDropShadow",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Drop shadow",
+              "de": "Schlagschatten"
+            },
+            "group": "style",
+            "order": 30
           }
         }
       }

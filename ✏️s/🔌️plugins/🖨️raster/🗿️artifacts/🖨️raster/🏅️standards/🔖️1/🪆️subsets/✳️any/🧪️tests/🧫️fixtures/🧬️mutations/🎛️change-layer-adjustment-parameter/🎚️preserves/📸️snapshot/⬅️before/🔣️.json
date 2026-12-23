@@ -3,6 +3,7 @@
   "id": "tone-fixture",
   "title": null,
   "assets": {},
+  "canvas": { "x": -256.0, "y": -256.0, "width": 512, "height": 512 },
   "layers": [
     {
       "kind": "adjustment",

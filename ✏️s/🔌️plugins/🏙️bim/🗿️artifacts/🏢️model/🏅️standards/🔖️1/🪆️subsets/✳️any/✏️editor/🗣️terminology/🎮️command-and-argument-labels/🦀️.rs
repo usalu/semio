@@ -9,6 +9,8 @@ macro_rules! bim_label_rows_commands {
     empty_schedule: "No quantities yet", "Noch keine Mengen";
     empty_plan: "No plan view to show", "Kein Grundriss anzuzeigen";
     empty_section: "No section or elevation to show", "Kein Schnitt und keine Fassade anzuzeigen";
+    sheet_pick_only: "Sheets select viewports and notes only", "Auf Plänen lassen sich nur Ansichtsfenster und Notizen wählen";
+    sheet_pick_reason: "Select elements in a plan, section, elevation or 3D window", "Bauteile in einem Grundriss-, Schnitt-, Fassaden- oder 3D-Fenster wählen";
     status_view: "View {name}", "Ansicht {name}";
 
     progress_inference: "Inferring the model", "Modell wird abgeleitet";
@@ -30,6 +32,8 @@ macro_rules! bim_label_rows_commands {
     name_elevation: "Elevation", "Fassade";
     name_elevations: "All four elevations", "Alle vier Fassaden";
     name_camera: "3D view", "3D-Ansicht";
+    name_detail: "Detail view", "Detailansicht";
+    view_detail_of: "Detail of {name}", "Detail von {name}";
     view_plan_of: "Plan {name}", "Grundriss {name}";
     view_ceiling_of: "Ceiling plan {name}", "Deckenspiegel {name}";
     cmd_delete_selection: "Delete Selection", "Auswahl löschen";
@@ -162,6 +166,17 @@ macro_rules! bim_label_rows_commands {
     cmd_select_placed_describe: "Selects every element placed on the working storey (Ctrl/Cmd+A).", "Wählt alle Bauteile des Arbeitsgeschosses aus (Strg/Befehl+A).";
     cmd_select_similar: "Select All of This Type", "Alle dieses Typs auswählen";
     cmd_select_similar_describe: "Selects every element of the same kind and type as the selected ones (Shift+A).", "Wählt alle Bauteile derselben Art und desselben Typs wie die ausgewählten aus (Umschalt+A).";
+    cmd_group_selection: "Group", "Gruppieren";
+    cmd_group_selection_describe: "Joins the selected elements into a group that is picked and moved as one (Ctrl/Cmd+G).", "Fasst die ausgewählten Bauteile zu einer Gruppe zusammen, die als Ganzes gewählt und verschoben wird (Strg/Befehl+G).";
+    cmd_ungroup_selection: "Ungroup", "Gruppierung aufheben";
+    cmd_ungroup_selection_describe: "Dissolves the groups of the selected elements and keeps the elements (Ctrl/Cmd+Shift+G).", "Löst die Gruppen der ausgewählten Bauteile auf und behält die Bauteile (Strg/Befehl+Umschalt+G).";
+    cmd_remove_from_group: "Remove from Group", "Aus Gruppe entfernen";
+    cmd_remove_from_group_describe: "Takes the selected elements out of their group.", "Nimmt die ausgewählten Bauteile aus ihrer Gruppe.";
+    cmd_enter_group: "Edit Group", "Gruppe bearbeiten";
+    cmd_enter_group_describe: "Picks the members of the selected group one by one (double click).", "Wählt die Mitglieder der ausgewählten Gruppe einzeln aus (Doppelklick).";
+    cmd_leave_group: "Close Group", "Gruppe schließen";
+    cmd_leave_group_describe: "Stops editing inside the group and selects it as a whole (Escape).", "Beendet die Bearbeitung in der Gruppe und wählt sie als Ganzes aus (Escape).";
+
     cmd_copy_to_storeys: "Copy to Storeys", "In Geschosse kopieren";
     cmd_copy_to_storeys_describe: "Copies the selected elements with their openings to the listed storeys, the next one up, all above or all others, in one undoable step.", "Kopiert die ausgewählten Bauteile samt Öffnungen in die genannten Geschosse, das nächste darüber, alle darüber oder alle anderen, in einem rückgängig machbaren Schritt.";
     cmd_toggle_snap: "Toggle Snap", "Fang umschalten";

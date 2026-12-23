@@ -1,4 +1,5 @@
 //! 🧪️ Genuine original Host currency cannot renew itself or admit a second owner before exact receipt collection.
+use semio_framework_value_testing_allocator as _;
 use semio_plugin_host_wake::*;
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress};
 fn observe<T>(body:impl FnOnce()->T)->(T,(usize,usize)){let(value,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(body);(value,(heap.requested_bytes,heap.released_bytes))}

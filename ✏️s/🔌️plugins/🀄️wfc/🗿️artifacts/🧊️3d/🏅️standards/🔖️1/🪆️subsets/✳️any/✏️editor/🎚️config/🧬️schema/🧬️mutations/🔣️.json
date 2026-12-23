@@ -66,6 +66,22 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/config/mutation/change-orbit/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "payload"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeView"
+        },
+        "payload": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/config/mutation/change-view/schema.json"
+        }
+      }
     }
   ]
 }

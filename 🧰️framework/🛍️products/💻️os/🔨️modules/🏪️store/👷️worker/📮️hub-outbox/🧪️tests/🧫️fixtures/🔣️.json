@@ -1,0 +1,47 @@
+{
+  "steps": "open/online/die name a tab; edit is [tab, operation, ...dependencies]; commit lets the hub apply the tab's batch without the tab learning of it; acknowledge commits the batch and answers it, refuse rejects it",
+  "scenarios": [
+    {
+      "name": "edits made offline survive a reload, in order",
+      "steps": [{ "open": "a" }, { "online": "a" }, { "offline": "a" }, { "edit": ["a", "e1"] }, { "edit": ["a", "e2", "e1"] }, { "die": "a" }, { "open": "b" }, { "online": "b" }, { "acknowledge": "b" }, { "acknowledge": "b" }],
+      "hub": ["e1", "e2"],
+      "disk": []
+    },
+    {
+      "name": "an edit the hub holds but never acknowledged is applied once",
+      "steps": [{ "open": "a" }, { "online": "a" }, { "edit": ["a", "e1"] }, { "commit": "a" }, { "die": "a" }, { "open": "b" }, { "online": "b" }, { "acknowledge": "b" }],
+      "hub": ["e1"],
+      "disk": []
+    },
+    {
+      "name": "a restored batch never hides a new edit behind a committed one",
+      "steps": [{ "open": "a" }, { "online": "a" }, { "edit": ["a", "e1"] }, { "commit": "a" }, { "offline": "a" }, { "die": "a" }, { "open": "b" }, { "edit": ["b", "n1"] }, { "online": "b" }, { "acknowledge": "b" }, { "acknowledge": "b" }],
+      "hub": ["e1", "n1"],
+      "disk": []
+    },
+    {
+      "name": "two tabs on one document keep both tabs' edits and send each once",
+      "steps": [{ "open": "a" }, { "open": "b" }, { "online": "a" }, { "online": "b" }, { "edit": ["a", "a1"] }, { "edit": ["b", "b1"] }, { "acknowledge": "a" }, { "acknowledge": "b" }],
+      "hub": ["a1", "b1"],
+      "disk": []
+    },
+    {
+      "name": "a live tab's edits are left to it",
+      "steps": [{ "open": "a" }, { "online": "a" }, { "offline": "a" }, { "edit": ["a", "a1"] }, { "open": "b" }, { "online": "b" }],
+      "hub": [],
+      "disk": ["a1"]
+    },
+    {
+      "name": "a refused edit leaves the durable outbox",
+      "steps": [{ "open": "a" }, { "online": "a" }, { "edit": ["a", "r1"] }, { "refuse": "a" }],
+      "hub": [],
+      "disk": []
+    },
+    {
+      "name": "an edit never precedes the one it depends on",
+      "steps": [{ "open": "a" }, { "online": "a" }, { "offline": "a" }, { "open": "b" }, { "online": "b" }, { "offline": "b" }, { "edit": ["b", "late", "early"] }, { "edit": ["a", "early"] }, { "die": "a" }, { "die": "b" }, { "open": "c" }, { "online": "c" }, { "acknowledge": "c" }, { "acknowledge": "c" }],
+      "hub": ["early", "late"],
+      "disk": []
+    }
+  ]
+}

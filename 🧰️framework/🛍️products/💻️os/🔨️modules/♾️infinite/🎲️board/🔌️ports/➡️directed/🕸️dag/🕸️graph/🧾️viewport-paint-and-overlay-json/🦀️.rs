@@ -46,6 +46,22 @@ impl DagViewportState {
     }
 }
 
+/// 👁️ The nodes an HTML overlay anchors to: those the viewport shows, every node while the viewport has no size yet.
+fn overlay_nodes(viewport: &DagViewportState, graph: &DagGraphState) -> Vec<usize> {
+    let mut shown = Vec::new();
+    if viewport.width <= 1 || viewport.height <= 1 {
+        shown.extend(0..graph.host_snapshot.nodes.len());
+        return shown;
+    }
+    let camera = &graph.host_snapshot.camera;
+    let zoom = camera.zoom.max(ui_styling::metrics::camera::ZOOM_MIN);
+    let half_w = (f64::from(viewport.width) * 0.5 + 32.0) / zoom;
+    let half_h = (f64::from(viewport.height) * 0.5 + 32.0) / zoom;
+    graph.visible_nodes([camera.x - half_w, camera.y - half_h, camera.x + half_w, camera.y + half_h], &mut shown);
+    shown.sort_unstable();
+    shown
+}
+
 /// 🖼️ Screen-node overlay rects in CSS pixel space for DOM media layers.
 pub fn dag_node_overlays_json(viewport_state: &DagViewportState, graph: &DagGraphState) -> Result<String, DagError> {
     use canvas::camera::{world_to_screen, Camera as CanvasCamera, Viewport};
@@ -53,7 +69,7 @@ pub fn dag_node_overlays_json(viewport_state: &DagViewportState, graph: &DagGrap
     let cam = CanvasCamera { x: graph.host_snapshot.camera.x, y: graph.host_snapshot.camera.y, zoom: graph.host_snapshot.camera.zoom };
     let viewport = Viewport { width: viewport_state.width.max(1), height: viewport_state.height.max(1), dpr: viewport_state.dpr.max(1.0) };
     let mut overlays = Vec::new();
-    for node in &graph.host_snapshot.nodes {
+    for node in overlay_nodes(viewport_state, graph).into_iter().filter_map(|idx| graph.host_snapshot.nodes.get(idx)) {
         let DagNodeKind::Screen { media: Some(media), .. } = &node.kind else {
             continue;
         };
@@ -97,7 +113,7 @@ pub fn dag_node_overlays_json(viewport_state: &DagViewportState, graph: &DagGrap
 pub fn slider_overlay_state_json(viewport: &DagViewportState, graph: &DagGraphState) -> Result<String, DagError> {
     let cam = &graph.host_snapshot.camera;
     let mut sliders: Vec<Value> = Vec::new();
-    for (idx, snapshot_node) in graph.host_snapshot.nodes.iter().enumerate() {
+    for (idx, snapshot_node) in overlay_nodes(viewport, graph).into_iter().filter_map(|idx| graph.host_snapshot.nodes.get(idx).map(|node| (idx, node))) {
         let node = graph.node_spec_for_paint(idx, snapshot_node);
         let DagNodeKind::Slider { min, max, step, value, .. } = &node.kind else {
             continue;

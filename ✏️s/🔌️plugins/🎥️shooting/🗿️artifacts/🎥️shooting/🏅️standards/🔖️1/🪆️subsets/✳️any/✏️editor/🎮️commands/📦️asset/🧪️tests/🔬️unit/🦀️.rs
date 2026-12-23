@@ -62,3 +62,20 @@ async fn import_asset_request_declares_the_glb_accept_filter() {
         other => panic!("expected RequestFileOpen, got {other:?}"),
     }
 }
+
+#[semio_framework_async_macros::async_test]
+async fn a_model_too_large_to_sync_is_stored_and_says_so() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧫️model-sync-size/🔣️.json")).expect("shared model sync sizes");
+    assert_eq!(fixture["operationBytes"].as_u64(), Some(store::os_store::one_item::ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES as u64));
+    let url = |row: &serde_json::Value, key: &str| match row[key].as_u64().expect("file bytes") as usize {
+        0 => String::new(),
+        bytes => format!("{}{}", fixture["urlPrefix"].as_str().expect("url prefix"), "A".repeat(bytes.div_ceil(3) * 4)),
+    };
+    for row in fixture["cases"].as_array().expect("cases") {
+        assert_eq!(Some(model_reaches_peers(&url(row, "previousFileBytes"), &url(row, "fileBytes"))), row["syncs"].as_bool(), "{}", row["case"]);
+    }
+    for (labels, locale) in [(&crate::editor::shooting::terminology::ShootingLabels::NATIVE_EN, "en"), (&crate::editor::shooting::terminology::ShootingLabels::NATIVE_DE, "de")] {
+        let message = labels.model_too_large_to_sync.fill(&[("name", fixture["notice"]["name"].as_str().expect("name"))]).into_string();
+        assert_eq!(Some(message.as_str()), fixture["notice"][locale].as_str());
+    }
+}

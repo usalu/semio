@@ -2,6 +2,7 @@
 
 use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot::Fem3dSnapshotValue;
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemAnalysisSettings;
+use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::{FemMeshSettings, FemPreconditioner, FemSolver};
 use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemCombination;
 use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemElement;
 use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemLoad;
@@ -55,6 +56,8 @@ pub struct Fem3dDiff {
     pub combinations: Option<Fem3dCombinationsDelta>,
     #[state(artifact)]
     pub analysis: Option<Fem3dAnalysisPatch>,
+    #[state(artifact)]
+    pub mesh: Option<FemMeshSettings>,
 }
 //#endregion 🔖️Diff
 
@@ -357,12 +360,20 @@ protocol::list_delta! {
 }
 
 /// 🎛️ Owned-field patch of the analysis settings: exactly the fields the mutation sets.
-#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 pub struct Fem3dAnalysisPatch {
     pub modal_count: Option<usize>,
     pub buckling_count: Option<usize>,
     pub deformation_scale: Option<f64>,
+    pub solver: Option<FemSolver>,
+    pub tolerance: Option<f64>,
+    pub max_iterations: Option<usize>,
+    pub preconditioner: Option<FemPreconditioner>,
+    pub residual_limit: Option<f64>,
+    pub eigen_tolerance: Option<f64>,
+    pub eigen_max_iterations: Option<usize>,
 }
 //#endregion 🔖️DeltaHelpers
 
@@ -411,6 +422,8 @@ pub struct Fem3dMaterialPatch {
     pub nu: Option<f64>,
     #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
     pub rho: Option<f64>,
+    #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+    pub alpha: Option<f64>,
 }
 
 impl RowPatch<FemMaterialValue> for Fem3dMaterialPatch {
@@ -420,6 +433,7 @@ impl RowPatch<FemMaterialValue> for Fem3dMaterialPatch {
         if let Some(value) = self.g { row.g = value; }
         if let Some(value) = self.nu { row.nu = value; }
         if let Some(value) = self.rho { row.rho = value; }
+        if let Some(value) = self.alpha { row.alpha = value; }
         Ok(())
     }
     fn absorb(&mut self, later: Self) {
@@ -428,22 +442,23 @@ impl RowPatch<FemMaterialValue> for Fem3dMaterialPatch {
         self.g = later.g.or(self.g);
         self.nu = later.nu.or(self.nu);
         self.rho = later.rho.or(self.rho);
+        self.alpha = later.alpha.or(self.alpha);
     }
     fn inverse(&self, row: &FemMaterialValue) -> Self {
-        Self { name: self.name.as_ref().map(|_| row.name.clone()), e: self.e.map(|_| row.e), g: self.g.map(|_| row.g), nu: self.nu.map(|_| row.nu), rho: self.rho.map(|_| row.rho) }
+        Self { name: self.name.as_ref().map(|_| row.name.clone()), e: self.e.map(|_| row.e), g: self.g.map(|_| row.g), nu: self.nu.map(|_| row.nu), rho: self.rho.map(|_| row.rho), alpha: self.alpha.map(|_| row.alpha) }
     }
-    fn is_empty(&self) -> bool { self.name.is_none() && self.e.is_none() && self.g.is_none() && self.nu.is_none() && self.rho.is_none() }
+    fn is_empty(&self) -> bool { self.name.is_none() && self.e.is_none() && self.g.is_none() && self.nu.is_none() && self.rho.is_none() && self.alpha.is_none() }
 }
 
 impl Fem3dMaterialPatch {
     /// 🧱️ Explicit whole-record replacement owns every mutable material field.
     pub fn replacement(material: &FemMaterialValue) -> Self {
-        Self { name: Some(material.name.clone()), e: Some(material.e), g: Some(material.g), nu: Some(material.nu), rho: Some(material.rho) }
+        Self { name: Some(material.name.clone()), e: Some(material.e), g: Some(material.g), nu: Some(material.nu), rho: Some(material.rho), alpha: Some(material.alpha) }
     }
 
     /// 🩹️ Reads a candidate for validation without changing the live projection.
     pub fn candidate(&self, base: &FemMaterialValue) -> FemMaterialValue {
-        FemMaterialValue { id: base.id.clone(), name: self.name.clone().unwrap_or_else(|| base.name.clone()), e: self.e.unwrap_or(base.e), g: self.g.unwrap_or(base.g), nu: self.nu.unwrap_or(base.nu), rho: self.rho.unwrap_or(base.rho) }
+        FemMaterialValue { id: base.id.clone(), name: self.name.clone().unwrap_or_else(|| base.name.clone()), e: self.e.unwrap_or(base.e), g: self.g.unwrap_or(base.g), nu: self.nu.unwrap_or(base.nu), rho: self.rho.unwrap_or(base.rho), alpha: self.alpha.unwrap_or(base.alpha) }
     }
 }
 
@@ -619,18 +634,42 @@ pub struct Fem3dSupportPatch {
     pub ry: Option<bool>,
     #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
     pub rz: Option<bool>,
+    #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+    pub spring_tx: Option<f64>,
+    #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+    pub spring_ty: Option<f64>,
+    #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+    pub spring_tz: Option<f64>,
+    #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+    pub spring_rx: Option<f64>,
+    #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+    pub spring_ry: Option<f64>,
+    #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+    pub spring_rz: Option<f64>,
+    #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+    pub face_solid_id: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+    pub face_index: Option<usize>,
 }
 impl RowPatch<FemSupport> for Fem3dSupportPatch {
     fn commit_into(&self, row: &mut FemSupport, _: ApplyCapability) -> Result<(), MutationApplyError> {
         if !self.valid() { return Err(MutationApplyError { code: "mutation.apply.invalid-patch".into(), message: "Support set and membership setters must be disjoint and canonically ordered.".into(), target: vec![row.id.clone()] }); }
         if let Some(value) = &self.node_id { row.node_id = value.clone(); }
-        row.fixed = self.memberships(&row.fixed);
+        *row = self.candidate(row);
         Ok(())
     }
     fn absorb(&mut self, later: Self) {
         if later.fixed.is_some() { self.tx = None; self.ty = None; self.tz = None; self.rx = None; self.ry = None; self.rz = None; }
-        if self.fixed.is_some() && later.fixed.is_none() { self.fixed = Some(later.memberships(self.fixed.as_ref().unwrap())); self.node_id = later.node_id.or_else(|| self.node_id.take()); return; }
-        self.node_id = later.node_id.or_else(|| self.node_id.take());
+        self.node_id = later.node_id.clone().or_else(|| self.node_id.take());
+        self.spring_tx = later.spring_tx.or_else(|| self.spring_tx.take());
+        self.spring_ty = later.spring_ty.or_else(|| self.spring_ty.take());
+        self.spring_tz = later.spring_tz.or_else(|| self.spring_tz.take());
+        self.spring_rx = later.spring_rx.or_else(|| self.spring_rx.take());
+        self.spring_ry = later.spring_ry.or_else(|| self.spring_ry.take());
+        self.spring_rz = later.spring_rz.or_else(|| self.spring_rz.take());
+        self.face_solid_id = later.face_solid_id.clone().or_else(|| self.face_solid_id.take());
+        self.face_index = later.face_index.or_else(|| self.face_index.take());
+        if self.fixed.is_some() && later.fixed.is_none() { self.fixed = Some(later.memberships(self.fixed.as_ref().unwrap())); return; }
         self.fixed = later.fixed.or_else(|| self.fixed.take());
         self.tx = later.tx.or_else(|| self.tx.take());
         self.ty = later.ty.or_else(|| self.ty.take());
@@ -639,8 +678,8 @@ impl RowPatch<FemSupport> for Fem3dSupportPatch {
         self.ry = later.ry.or_else(|| self.ry.take());
         self.rz = later.rz.or_else(|| self.rz.take());
     }
-    fn inverse(&self, row: &FemSupport) -> Self { Self { node_id: self.node_id.as_ref().map(|_| row.node_id.clone()), fixed: self.fixed.as_ref().map(|_| row.fixed.clone()), tx: self.tx.map(|_| row.fixed.contains(&semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Tx)), ty: self.ty.map(|_| row.fixed.contains(&semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Ty)), tz: self.tz.map(|_| row.fixed.contains(&semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Tz)), rx: self.rx.map(|_| row.fixed.contains(&semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Rx)), ry: self.ry.map(|_| row.fixed.contains(&semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Ry)), rz: self.rz.map(|_| row.fixed.contains(&semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Rz)) } }
-    fn is_empty(&self) -> bool { self.node_id.is_none() && self.fixed.is_none() && self.tx.is_none() && self.ty.is_none() && self.tz.is_none() && self.rx.is_none() && self.ry.is_none() && self.rz.is_none() }
+    fn inverse(&self, row: &FemSupport) -> Self { Self { node_id: self.node_id.as_ref().map(|_| row.node_id.clone()), fixed: self.fixed.as_ref().map(|_| row.fixed.clone()), tx: self.tx.map(|_| row.fixed.contains(&semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Tx)), ty: self.ty.map(|_| row.fixed.contains(&semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Ty)), tz: self.tz.map(|_| row.fixed.contains(&semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Tz)), rx: self.rx.map(|_| row.fixed.contains(&semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Rx)), ry: self.ry.map(|_| row.fixed.contains(&semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Ry)), rz: self.rz.map(|_| row.fixed.contains(&semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Rz)), spring_tx: self.spring_tx.map(|_| row.spring.tx), spring_ty: self.spring_ty.map(|_| row.spring.ty), spring_tz: self.spring_tz.map(|_| row.spring.tz), spring_rx: self.spring_rx.map(|_| row.spring.rx), spring_ry: self.spring_ry.map(|_| row.spring.ry), spring_rz: self.spring_rz.map(|_| row.spring.rz), face_solid_id: self.face_solid_id.as_ref().map(|_| row.face.solid_id.clone()), face_index: self.face_index.map(|_| row.face.index) } }
+    fn is_empty(&self) -> bool { self.node_id.is_none() && self.fixed.is_none() && self.tx.is_none() && self.ty.is_none() && self.tz.is_none() && self.rx.is_none() && self.ry.is_none() && self.rz.is_none() && self.spring_tx.is_none() && self.spring_ty.is_none() && self.spring_tz.is_none() && self.spring_rx.is_none() && self.spring_ry.is_none() && self.spring_rz.is_none() && self.face_solid_id.is_none() && self.face_index.is_none() }
 }
 impl Fem3dSupportPatch {
     /// 🛂️ Whole sets and membership setters are disjoint authored modes.
@@ -655,10 +694,18 @@ impl Fem3dSupportPatch {
         if let Some(value) = self.rz { fixed.retain(|entry| *entry != semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Rz); if value { fixed.push(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Rz); } }
         semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::ALL.into_iter().filter(|candidate| fixed.contains(candidate)).collect()
     }
-    /// 🔁️ A replacement authors the node and whole restraint set.
-    pub fn replacement(row: &FemSupport) -> Self { Self { node_id: Some(row.node_id.clone()), fixed: Some(row.fixed.clone()), ..Default::default() } }
+    /// 🔁️ A replacement authors the node, the whole restraint set, every spring and the face.
+    pub fn replacement(row: &FemSupport) -> Self { Self { node_id: Some(row.node_id.clone()), fixed: Some(row.fixed.clone()), spring_tx: Some(row.spring.tx), spring_ty: Some(row.spring.ty), spring_tz: Some(row.spring.tz), spring_rx: Some(row.spring.rx), spring_ry: Some(row.spring.ry), spring_rz: Some(row.spring.rz), face_solid_id: Some(row.face.solid_id.clone()), face_index: Some(row.face.index), ..Default::default() } }
     /// 🔎️ Reads current fields before semantic validation.
-    pub fn candidate(&self, base: &FemSupport) -> FemSupport { FemSupport { id: base.id.clone(), node_id: self.node_id.clone().unwrap_or_else(|| base.node_id.clone()), fixed: self.memberships(&base.fixed) } }
+    pub fn candidate(&self, base: &FemSupport) -> FemSupport {
+        FemSupport {
+            id: base.id.clone(),
+            node_id: self.node_id.clone().unwrap_or_else(|| base.node_id.clone()),
+            fixed: self.memberships(&base.fixed),
+            spring: semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSupportSpring { tx: self.spring_tx.unwrap_or(base.spring.tx), ty: self.spring_ty.unwrap_or(base.spring.ty), tz: self.spring_tz.unwrap_or(base.spring.tz), rx: self.spring_rx.unwrap_or(base.spring.rx), ry: self.spring_ry.unwrap_or(base.spring.ry), rz: self.spring_rz.unwrap_or(base.spring.rz) },
+            face: semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSupportFace { solid_id: self.face_solid_id.clone().unwrap_or_else(|| base.face.solid_id.clone()), index: self.face_index.unwrap_or(base.face.index) },
+        }
+    }
 }
 /// 🧩️ Member field intent preserves the current variant and omitted sibling references.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
@@ -752,6 +799,59 @@ pub enum Fem3dLoadPatch {
         #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
         solid_id: Option<String>,
     },
+    #[value(rename_all = "camelCase")]
+    Face {
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        solid_id: Option<String>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        face: Option<usize>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        fx: Option<f64>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        fy: Option<f64>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        fz: Option<f64>,
+    },
+    #[value(rename_all = "camelCase")]
+    Point {
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        solid_id: Option<String>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        x: Option<f64>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        y: Option<f64>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        z: Option<f64>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        fx: Option<f64>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        fy: Option<f64>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        fz: Option<f64>,
+    },
+    #[value(rename_all = "camelCase")]
+    Thermal {
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        solid_id: Option<String>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        delta_t: Option<f64>,
+    },
+    #[value(rename_all = "camelCase")]
+    MemberThermal {
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        element_id: Option<String>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        delta_t: Option<f64>,
+    },
+    #[value(rename_all = "camelCase")]
+    Prescribed {
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        node_id: Option<String>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        dof: Option<semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemDof>,
+        #[value(skip_serializing_if = "Option::is_none", deserialize_with = "protocol::list_delta::supplied_value", deserialize_controlled_with = "protocol::list_delta::supplied_value_controlled", default_controlled = "protocol::list_delta::supplied_value_default", retire_with = "protocol::list_delta::supplied_value_retire")]
+        value: Option<f64>,
+    },
 }
 impl RowPatch<FemLoad> for Fem3dLoadPatch {
     fn commit_into(&self, row: &mut FemLoad, _: ApplyCapability) -> Result<(), MutationApplyError> { *row = self.candidate(row)?; Ok(()) }
@@ -759,18 +859,33 @@ impl RowPatch<FemLoad> for Fem3dLoadPatch {
             (Self::Nodal { node_id, dof, value }, Self::Nodal { node_id: next_node_id, dof: next_dof, value: next_value }) => { *node_id = next_node_id.or_else(|| node_id.take()); *dof = next_dof.or_else(|| dof.take()); *value = next_value.or_else(|| value.take()); },
             (Self::MemberUdl { element_id, wx, wy, wz }, Self::MemberUdl { element_id: next_element_id, wx: next_wx, wy: next_wy, wz: next_wz }) => { *element_id = next_element_id.or_else(|| element_id.take()); *wx = next_wx.or_else(|| wx.take()); *wy = next_wy.or_else(|| wy.take()); *wz = next_wz.or_else(|| wz.take()); },
             (Self::Area { pressure, solid_id }, Self::Area { pressure: next_pressure, solid_id: next_solid_id }) => { *pressure = next_pressure.or_else(|| pressure.take()); *solid_id = next_solid_id.or_else(|| solid_id.take()); },
+            (Self::Face { solid_id, face, fx, fy, fz }, Self::Face { solid_id: next_solid_id, face: next_face, fx: next_fx, fy: next_fy, fz: next_fz }) => { *solid_id = next_solid_id.or_else(|| solid_id.take()); *face = next_face.or_else(|| face.take()); *fx = next_fx.or_else(|| fx.take()); *fy = next_fy.or_else(|| fy.take()); *fz = next_fz.or_else(|| fz.take()); },
+            (Self::Point { solid_id, x, y, z, fx, fy, fz }, Self::Point { solid_id: next_solid_id, x: next_x, y: next_y, z: next_z, fx: next_fx, fy: next_fy, fz: next_fz }) => { *solid_id = next_solid_id.or_else(|| solid_id.take()); *x = next_x.or_else(|| x.take()); *y = next_y.or_else(|| y.take()); *z = next_z.or_else(|| z.take()); *fx = next_fx.or_else(|| fx.take()); *fy = next_fy.or_else(|| fy.take()); *fz = next_fz.or_else(|| fz.take()); },
+            (Self::Thermal { solid_id, delta_t }, Self::Thermal { solid_id: next_solid_id, delta_t: next_delta_t }) => { *solid_id = next_solid_id.or_else(|| solid_id.take()); *delta_t = next_delta_t.or_else(|| delta_t.take()); },
+            (Self::MemberThermal { element_id, delta_t }, Self::MemberThermal { element_id: next_element_id, delta_t: next_delta_t }) => { *element_id = next_element_id.or_else(|| element_id.take()); *delta_t = next_delta_t.or_else(|| delta_t.take()); },
+            (Self::Prescribed { node_id, dof, value }, Self::Prescribed { node_id: next_node_id, dof: next_dof, value: next_value }) => { *node_id = next_node_id.or_else(|| node_id.take()); *dof = next_dof.or_else(|| dof.take()); *value = next_value.or_else(|| value.take()); },
         (current, next) => *current = next,
     } }
     fn inverse(&self, row: &FemLoad) -> Self { match (self, row) {
             (Self::Nodal { node_id, dof, value }, FemLoad::Nodal { node_id: base_node_id, dof: base_dof, value: base_value, .. }) => Self::Nodal { node_id: node_id.as_ref().map(|_| base_node_id.clone()), dof: dof.as_ref().map(|_| base_dof.clone()), value: value.as_ref().map(|_| base_value.clone()) },
             (Self::MemberUdl { element_id, wx, wy, wz }, FemLoad::MemberUdl { element_id: base_element_id, wx: base_wx, wy: base_wy, wz: base_wz, .. }) => Self::MemberUdl { element_id: element_id.as_ref().map(|_| base_element_id.clone()), wx: wx.as_ref().map(|_| base_wx.clone()), wy: wy.as_ref().map(|_| base_wy.clone()), wz: wz.as_ref().map(|_| base_wz.clone()) },
             (Self::Area { pressure, solid_id }, FemLoad::Area { pressure: base_pressure, solid_id: base_solid_id, .. }) => Self::Area { pressure: pressure.as_ref().map(|_| base_pressure.clone()), solid_id: solid_id.as_ref().map(|_| base_solid_id.clone()) },
+            (Self::Face { solid_id, face, fx, fy, fz }, FemLoad::Face { solid_id: base_solid_id, face: base_face, fx: base_fx, fy: base_fy, fz: base_fz, .. }) => Self::Face { solid_id: solid_id.as_ref().map(|_| base_solid_id.clone()), face: face.as_ref().map(|_| base_face.clone()), fx: fx.as_ref().map(|_| base_fx.clone()), fy: fy.as_ref().map(|_| base_fy.clone()), fz: fz.as_ref().map(|_| base_fz.clone()) },
+            (Self::Point { solid_id, x, y, z, fx, fy, fz }, FemLoad::Point { solid_id: base_solid_id, x: base_x, y: base_y, z: base_z, fx: base_fx, fy: base_fy, fz: base_fz, .. }) => Self::Point { solid_id: solid_id.as_ref().map(|_| base_solid_id.clone()), x: x.as_ref().map(|_| base_x.clone()), y: y.as_ref().map(|_| base_y.clone()), z: z.as_ref().map(|_| base_z.clone()), fx: fx.as_ref().map(|_| base_fx.clone()), fy: fy.as_ref().map(|_| base_fy.clone()), fz: fz.as_ref().map(|_| base_fz.clone()) },
+            (Self::Thermal { solid_id, delta_t }, FemLoad::Thermal { solid_id: base_solid_id, delta_t: base_delta_t, .. }) => Self::Thermal { solid_id: solid_id.as_ref().map(|_| base_solid_id.clone()), delta_t: delta_t.as_ref().map(|_| base_delta_t.clone()) },
+            (Self::MemberThermal { element_id, delta_t }, FemLoad::MemberThermal { element_id: base_element_id, delta_t: base_delta_t, .. }) => Self::MemberThermal { element_id: element_id.as_ref().map(|_| base_element_id.clone()), delta_t: delta_t.as_ref().map(|_| base_delta_t.clone()) },
+            (Self::Prescribed { node_id, dof, value }, FemLoad::Prescribed { node_id: base_node_id, dof: base_dof, value: base_value, .. }) => Self::Prescribed { node_id: node_id.as_ref().map(|_| base_node_id.clone()), dof: dof.as_ref().map(|_| base_dof.clone()), value: value.as_ref().map(|_| base_value.clone()) },
         _ => self.clone(),
     } }
     fn is_empty(&self) -> bool { match self {
             Self::Nodal { node_id, dof, value } => node_id.is_none() && dof.is_none() && value.is_none(),
             Self::MemberUdl { element_id, wx, wy, wz } => element_id.is_none() && wx.is_none() && wy.is_none() && wz.is_none(),
             Self::Area { pressure, solid_id } => pressure.is_none() && solid_id.is_none(),
+            Self::Face { solid_id, face, fx, fy, fz } => solid_id.is_none() && face.is_none() && fx.is_none() && fy.is_none() && fz.is_none(),
+            Self::Point { solid_id, x, y, z, fx, fy, fz } => solid_id.is_none() && x.is_none() && y.is_none() && z.is_none() && fx.is_none() && fy.is_none() && fz.is_none(),
+            Self::Thermal { solid_id, delta_t } => solid_id.is_none() && delta_t.is_none(),
+            Self::MemberThermal { element_id, delta_t } => element_id.is_none() && delta_t.is_none(),
+            Self::Prescribed { node_id, dof, value } => node_id.is_none() && dof.is_none() && value.is_none(),
     } }
 }
 impl Fem3dLoadPatch {
@@ -779,18 +894,33 @@ impl Fem3dLoadPatch {
             FemLoad::Nodal { .. } => Self::Nodal { node_id: None, dof: None, value: None },
             FemLoad::MemberUdl { .. } => Self::MemberUdl { element_id: None, wx: None, wy: None, wz: None },
             FemLoad::Area { .. } => Self::Area { pressure: None, solid_id: None },
+            FemLoad::Face { .. } => Self::Face { solid_id: None, face: None, fx: None, fy: None, fz: None },
+            FemLoad::Point { .. } => Self::Point { solid_id: None, x: None, y: None, z: None, fx: None, fy: None, fz: None },
+            FemLoad::Thermal { .. } => Self::Thermal { solid_id: None, delta_t: None },
+            FemLoad::MemberThermal { .. } => Self::MemberThermal { element_id: None, delta_t: None },
+            FemLoad::Prescribed { .. } => Self::Prescribed { node_id: None, dof: None, value: None },
     } }
     /// 🔁️ A replacement owns every field in the specified variant.
     pub fn replacement(row: &FemLoad) -> Self { match row {
             FemLoad::Nodal { node_id, dof, value, .. } => Self::Nodal { node_id: Some(node_id.clone()), dof: Some(dof.clone()), value: Some(value.clone()) },
             FemLoad::MemberUdl { element_id, wx, wy, wz, .. } => Self::MemberUdl { element_id: Some(element_id.clone()), wx: Some(wx.clone()), wy: Some(wy.clone()), wz: Some(wz.clone()) },
             FemLoad::Area { pressure, solid_id, .. } => Self::Area { pressure: Some(pressure.clone()), solid_id: Some(solid_id.clone()) },
+            FemLoad::Face { solid_id, face, fx, fy, fz, .. } => Self::Face { solid_id: Some(solid_id.clone()), face: Some(face.clone()), fx: Some(fx.clone()), fy: Some(fy.clone()), fz: Some(fz.clone()) },
+            FemLoad::Point { solid_id, x, y, z, fx, fy, fz, .. } => Self::Point { solid_id: Some(solid_id.clone()), x: Some(x.clone()), y: Some(y.clone()), z: Some(z.clone()), fx: Some(fx.clone()), fy: Some(fy.clone()), fz: Some(fz.clone()) },
+            FemLoad::Thermal { solid_id, delta_t, .. } => Self::Thermal { solid_id: Some(solid_id.clone()), delta_t: Some(delta_t.clone()) },
+            FemLoad::MemberThermal { element_id, delta_t, .. } => Self::MemberThermal { element_id: Some(element_id.clone()), delta_t: Some(delta_t.clone()) },
+            FemLoad::Prescribed { node_id, dof, value, .. } => Self::Prescribed { node_id: Some(node_id.clone()), dof: Some(dof.clone()), value: Some(value.clone()) },
     } }
     /// 🔎️ Reads sparse fields only when the current variant still matches.
     pub fn candidate(&self, row: &FemLoad) -> Result<FemLoad, MutationApplyError> { match (self, row) {
             (Self::Nodal { node_id, dof, value }, FemLoad::Nodal { id, node_id: base_node_id, dof: base_dof, value: base_value }) => Ok(FemLoad::Nodal { id: id.clone(), node_id: node_id.clone().unwrap_or_else(|| base_node_id.clone()), dof: dof.clone().unwrap_or_else(|| base_dof.clone()), value: value.clone().unwrap_or_else(|| base_value.clone()) }),
             (Self::MemberUdl { element_id, wx, wy, wz }, FemLoad::MemberUdl { id, element_id: base_element_id, wx: base_wx, wy: base_wy, wz: base_wz }) => Ok(FemLoad::MemberUdl { id: id.clone(), element_id: element_id.clone().unwrap_or_else(|| base_element_id.clone()), wx: wx.clone().unwrap_or_else(|| base_wx.clone()), wy: wy.clone().unwrap_or_else(|| base_wy.clone()), wz: wz.clone().unwrap_or_else(|| base_wz.clone()) }),
             (Self::Area { pressure, solid_id }, FemLoad::Area { id, pressure: base_pressure, solid_id: base_solid_id }) => Ok(FemLoad::Area { id: id.clone(), pressure: pressure.clone().unwrap_or_else(|| base_pressure.clone()), solid_id: solid_id.clone().unwrap_or_else(|| base_solid_id.clone()) }),
+            (Self::Face { solid_id, face, fx, fy, fz }, FemLoad::Face { id, solid_id: base_solid_id, face: base_face, fx: base_fx, fy: base_fy, fz: base_fz }) => Ok(FemLoad::Face { id: id.clone(), solid_id: solid_id.clone().unwrap_or_else(|| base_solid_id.clone()), face: face.clone().unwrap_or_else(|| base_face.clone()), fx: fx.clone().unwrap_or_else(|| base_fx.clone()), fy: fy.clone().unwrap_or_else(|| base_fy.clone()), fz: fz.clone().unwrap_or_else(|| base_fz.clone()) }),
+            (Self::Point { solid_id, x, y, z, fx, fy, fz }, FemLoad::Point { id, solid_id: base_solid_id, x: base_x, y: base_y, z: base_z, fx: base_fx, fy: base_fy, fz: base_fz }) => Ok(FemLoad::Point { id: id.clone(), solid_id: solid_id.clone().unwrap_or_else(|| base_solid_id.clone()), x: x.clone().unwrap_or_else(|| base_x.clone()), y: y.clone().unwrap_or_else(|| base_y.clone()), z: z.clone().unwrap_or_else(|| base_z.clone()), fx: fx.clone().unwrap_or_else(|| base_fx.clone()), fy: fy.clone().unwrap_or_else(|| base_fy.clone()), fz: fz.clone().unwrap_or_else(|| base_fz.clone()) }),
+            (Self::Thermal { solid_id, delta_t }, FemLoad::Thermal { id, solid_id: base_solid_id, delta_t: base_delta_t }) => Ok(FemLoad::Thermal { id: id.clone(), solid_id: solid_id.clone().unwrap_or_else(|| base_solid_id.clone()), delta_t: delta_t.clone().unwrap_or_else(|| base_delta_t.clone()) }),
+            (Self::MemberThermal { element_id, delta_t }, FemLoad::MemberThermal { id, element_id: base_element_id, delta_t: base_delta_t }) => Ok(FemLoad::MemberThermal { id: id.clone(), element_id: element_id.clone().unwrap_or_else(|| base_element_id.clone()), delta_t: delta_t.clone().unwrap_or_else(|| base_delta_t.clone()) }),
+            (Self::Prescribed { node_id, dof, value }, FemLoad::Prescribed { id, node_id: base_node_id, dof: base_dof, value: base_value }) => Ok(FemLoad::Prescribed { id: id.clone(), node_id: node_id.clone().unwrap_or_else(|| base_node_id.clone()), dof: dof.clone().unwrap_or_else(|| base_dof.clone()), value: value.clone().unwrap_or_else(|| base_value.clone()) }),
         _ => Err(MutationApplyError { code: "mutation.apply.variant-mismatch".into(), message: "Load field intent requires its original variant.".into(), target: vec![load_id(row).into()] }),
     } }
 }
@@ -833,21 +963,70 @@ impl RowPatch<FemLoadCase> for Fem3dLoadCasePatch {
     }
 }
 
+/// 🫙️ A setting equal to its default is the absent setting, so a patch can restore it exactly.
+fn authored<T: PartialEq>(value: T, default: T) -> Option<T> {
+    (value != default).then_some(value)
+}
+
 impl Fem3dAnalysisPatch {
-    fn applied(&self, base: &FemAnalysisSettings) -> FemAnalysisSettings {
+    /// ✍️ The settings `base` becomes under this patch.
+    pub fn applied(&self, base: &FemAnalysisSettings) -> FemAnalysisSettings {
+        let unset = FemAnalysisSettings::default();
         FemAnalysisSettings {
             modal_count: self.modal_count.unwrap_or(base.modal_count),
             buckling_count: self.buckling_count.unwrap_or(base.buckling_count),
             deformation_scale: self.deformation_scale.unwrap_or(base.deformation_scale),
+            solver: self.solver.map_or(base.solver, |value| authored(value, unset.solver())),
+            tolerance: self.tolerance.map_or(base.tolerance, |value| authored(value, unset.tolerance())),
+            max_iterations: self.max_iterations.map_or(base.max_iterations, |value| authored(value, unset.max_iterations())),
+            preconditioner: self.preconditioner.map_or(base.preconditioner, |value| authored(value, unset.preconditioner())),
+            residual_limit: self.residual_limit.map_or(base.residual_limit, |value| authored(value, unset.residual_limit())),
+            eigen_tolerance: self.eigen_tolerance.map_or(base.eigen_tolerance, |value| authored(value, unset.eigen_tolerance())),
+            eigen_max_iterations: self.eigen_max_iterations.map_or(base.eigen_max_iterations, |value| authored(value, unset.eigen_max_iterations())),
+            ..base.clone()
         }
     }
-    fn inverse_against(&self, base: &FemAnalysisSettings) -> Self {
-        Self { modal_count: self.modal_count.map(|_| base.modal_count), buckling_count: self.buckling_count.map(|_| base.buckling_count), deformation_scale: self.deformation_scale.map(|_| base.deformation_scale) }
+    /// 🔀️ The patch that turns `before` into `after`.
+    pub fn between(before: &FemAnalysisSettings, after: &FemAnalysisSettings) -> Self {
+        Self {
+            modal_count: (after.modal_count != before.modal_count).then_some(after.modal_count),
+            buckling_count: (after.buckling_count != before.buckling_count).then_some(after.buckling_count),
+            deformation_scale: (after.deformation_scale != before.deformation_scale).then_some(after.deformation_scale),
+            solver: (after.solver() != before.solver()).then(|| after.solver()),
+            tolerance: (after.tolerance() != before.tolerance()).then(|| after.tolerance()),
+            max_iterations: (after.max_iterations() != before.max_iterations()).then(|| after.max_iterations()),
+            preconditioner: (after.preconditioner() != before.preconditioner()).then(|| after.preconditioner()),
+            residual_limit: (after.residual_limit() != before.residual_limit()).then(|| after.residual_limit()),
+            eigen_tolerance: (after.eigen_tolerance() != before.eigen_tolerance()).then(|| after.eigen_tolerance()),
+            eigen_max_iterations: (after.eigen_max_iterations() != before.eigen_max_iterations()).then(|| after.eigen_max_iterations()),
+        }
+    }
+    /// ↩️ The patch that restores every field this one sets to its value in `base`.
+    pub fn inverse_against(&self, base: &FemAnalysisSettings) -> Self {
+        Self {
+            modal_count: self.modal_count.map(|_| base.modal_count),
+            buckling_count: self.buckling_count.map(|_| base.buckling_count),
+            deformation_scale: self.deformation_scale.map(|_| base.deformation_scale),
+            solver: self.solver.map(|_| base.solver()),
+            tolerance: self.tolerance.map(|_| base.tolerance()),
+            max_iterations: self.max_iterations.map(|_| base.max_iterations()),
+            preconditioner: self.preconditioner.map(|_| base.preconditioner()),
+            residual_limit: self.residual_limit.map(|_| base.residual_limit()),
+            eigen_tolerance: self.eigen_tolerance.map(|_| base.eigen_tolerance()),
+            eigen_max_iterations: self.eigen_max_iterations.map(|_| base.eigen_max_iterations()),
+        }
     }
     fn composed(&mut self, later: Self) {
         self.modal_count = later.modal_count.or(self.modal_count);
         self.buckling_count = later.buckling_count.or(self.buckling_count);
         self.deformation_scale = later.deformation_scale.or(self.deformation_scale);
+        self.solver = later.solver.or(self.solver);
+        self.tolerance = later.tolerance.or(self.tolerance);
+        self.max_iterations = later.max_iterations.or(self.max_iterations);
+        self.preconditioner = later.preconditioner.or(self.preconditioner);
+        self.residual_limit = later.residual_limit.or(self.residual_limit);
+        self.eigen_tolerance = later.eigen_tolerance.or(self.eigen_tolerance);
+        self.eigen_max_iterations = later.eigen_max_iterations.or(self.eigen_max_iterations);
     }
 }
 //#endregion 🔖️RowPatches
@@ -872,6 +1051,9 @@ impl protocol::ColdMutationDiff<Fem3dSnapshotValue> for Fem3dDiff {
 
     fn absorb(&mut self, other: Self) {
         absorb_lists!(self, other, nodes, elements, materials, sections, solids, supports, load_cases, combinations);
+        if other.mesh.is_some() {
+            self.mesh = other.mesh;
+        }
         if let Some(later) = other.analysis {
             match &mut self.analysis {
                 Some(earlier) => earlier.composed(later),
@@ -899,6 +1081,7 @@ impl protocol::ColdMutationDiff<Fem3dSnapshotValue> for Fem3dDiff {
         if let Some(value) = load_cases { value.install(&mut next.load_cases); }
         if let Some(value) = combinations { value.install(&mut next.combinations); }
         if let Some(value) = analysis { next.analysis = value; }
+        if let Some(mesh) = &self.mesh { next.mesh = authored(mesh.clone(), FemMeshSettings::default()); }
         Ok(())
     }
 }
@@ -914,6 +1097,7 @@ impl DiffAlgebra<Fem3dSnapshot> for Fem3dDiff {
             && self.load_cases.as_ref().is_none_or(|delta| delta.is_empty())
             && self.combinations.as_ref().is_none_or(|delta| delta.is_empty())
             && self.analysis.as_ref().is_none_or(|patch| patch == &Fem3dAnalysisPatch::default())
+            && self.mesh.is_none()
     }
 }
 impl protocol::ColdDiffAlgebra<Fem3dSnapshotValue> for Fem3dDiff {
@@ -928,16 +1112,17 @@ impl protocol::ColdDiffAlgebra<Fem3dSnapshotValue> for Fem3dDiff {
             load_cases: self.load_cases.as_ref().map(|delta| delta.inverse(&base.load_cases)),
             combinations: self.combinations.as_ref().map(|delta| delta.inverse(&base.combinations)),
             analysis: self.analysis.as_ref().map(|patch| patch.inverse_against(&base.analysis)),
+            mesh: self.mesh.as_ref().map(|_| base.mesh.clone().unwrap_or_default()),
         }
     }
 }
 //#endregion 🔖️Apply
 
-protocol::retained_empty_option_patch!(Fem3dMaterialPatch { name, e, g, nu, rho });
+protocol::retained_empty_option_patch!(Fem3dMaterialPatch { name, e, g, nu, rho, alpha });
 protocol::retained_empty_option_patch!(Fem3dNodePatch { x, y, z });
 protocol::retained_empty_option_patch!(Fem3dSectionPatch { name, area, iy, iz, j });
 protocol::retained_empty_option_patch!(Fem3dSolidPatch { name, outline, holes, base_z, height, layers, axis, material_id, mesh_size });
-protocol::retained_row_patch!(pub retained_material_fields for Fem3dMaterialPatch => FemMaterialValue {name:String,e:f64,g:f64,nu:f64,rho:f64});
+protocol::retained_row_patch!(pub retained_material_fields for Fem3dMaterialPatch => FemMaterialValue {name:String,e:f64,g:f64,nu:f64,rho:f64,alpha:f64});
 protocol::retained_row_patch!(pub retained_node_fields for Fem3dNodePatch => FemNodeValue {x:f64,y:f64,z:f64});
 protocol::retained_row_patch!(pub retained_section_fields for Fem3dSectionPatch => FemSection {name:String,area:f64,iy:f64,iz:f64,j:f64});
 protocol::retained_row_patch!(pub retained_solid_fields for Fem3dSolidPatch => FemSolid {name:String,outline:Vec<[f64;2]>,holes:Vec<Vec<[f64;2]>>,base_z:f64,height:f64,layers:usize,axis:semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemAxis,material_id:String,mesh_size:f64});
@@ -947,7 +1132,7 @@ impl DiffAlgebra<Fem3dSnapshotValue> for Fem3dDiff {fn is_empty(&self)->bool{<Se
 impl MutationDiff<Fem3dSnapshotValue> for Fem3dDiff {}
 impl Fem3dDiff {pub fn is_empty(&self)->bool{<Self as DiffAlgebra<Fem3dSnapshot>>::is_empty(self)}}
 
-impl semio_s_fem_material::patch::NativeMaterialPatch<4> for Fem3dMaterialPatch{fn name(&self)->Option<&String>{self.name.as_ref()}fn numbers(&self)->[Option<f64>;4]{[self.e,self.g,self.nu,self.rho]}}
+impl semio_s_fem_material::patch::NativeMaterialPatch<5> for Fem3dMaterialPatch{fn name(&self)->Option<&String>{self.name.as_ref()}fn numbers(&self)->[Option<f64>;5]{[self.e,self.g,self.nu,self.rho,self.alpha]}}
 
 /// 🔑️ Explicit cold Material values use the existing local key marker contract.
 #[derive(Clone,Debug,PartialEq)]

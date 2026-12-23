@@ -9,7 +9,7 @@ test("persistent protocol canonical fields preserve exact revision bytes and ori
  
  const db = new Database(":memory:"); db.exec("CREATE TABLE fields(ordinal INTEGER PRIMARY KEY, name TEXT, original INTEGER)");
  for (const row of fixture.cases) {
-  const revision = Object.fromEntries(Object.entries(row.edit).filter(([key]) => key !== "sequenceNumber"));
+  const revision = Object.fromEntries(Object.entries(row.edit).filter(([key]) => key !== "sequenceNumber" && key !== "inverse"));
   expect(JSON.stringify(revision)).toBe(row.expected); expect(JSON.parse(row.expected)).toEqual(revision);
   db.exec("DELETE FROM fields"); Object.keys(revision).forEach((key,index)=>db.query("INSERT INTO fields VALUES(?,?,1)").run(index,key));
   expect((db.query("SELECT name FROM fields ORDER BY ordinal").all() as {name:string}[]).map(row=>row.name)).toEqual(Object.keys(JSON.parse(row.expected)));

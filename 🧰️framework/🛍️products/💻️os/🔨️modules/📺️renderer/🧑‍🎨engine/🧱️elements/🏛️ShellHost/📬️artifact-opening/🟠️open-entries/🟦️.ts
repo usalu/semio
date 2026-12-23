@@ -6,6 +6,7 @@ import { resolveManifestLabel, shellLabel } from "../../../🛠️ShellHelpers/�
 import { groupOpenWithEntries } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { isPluginInstanceRetiredV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { liveInstanceWindowFaultV1 } from "../../🩺️fault/🟦️.ts";
+import { mergeNoticeV1 } from "../⚖️merge-notice/🟦️.ts";
 import { COMMAND_REJECTED_FAULT_CODE, mutationCodeLabelKey, scheduleShellTransientNoticeDismissV1 } from "../../🎚️shell-model/🟦️.tsx";
 import type { ShellCoreAfterDirectoryLaneAndLayout } from "../../📐️layout-hotkeys/🟦️.ts";
 import type { useCatalogState } from "../🔶️catalog/🟦️.ts";
@@ -102,17 +103,17 @@ export function useOpenEntriesState({ session, loadedPluginsRef, dispatch, plugi
    * conflict lands there with zero further wiring. A `"degraded"` outcome additionally gets THIS
    * authority's only "surfaces without being asked" channel — the same transient-notice convention
    * {@link showMutationRejectedNotice} uses for a LOCAL rejected dispatch — since a degraded merge
-   * already applied silently and has no other passive indicator (unlike quarantine's badge). */
+   * already applied silently and has no other passive indicator (unlike quarantine's badge). Which report gets one is
+   * {@link mergeNoticeV1}'s decision. */
   const applyRemoteMerge = useCallback(
     (conflicts: readonly Conflict[] | null, mergeReport: MergeReport | null) => {
       if (conflicts) dispatch({ type: "SET_CONFLICTS", value: conflicts });
-      if (!mergeReport?.worst || !mergeReport.conflict) return;
-      const flagged = (conflicts ?? []).find((conflict) => conflict.id === mergeReport.conflict);
-      if (flagged?.kind.kind !== "degraded") return;
-      const worst = flagged.messages[0];
-      const kindLabel = shellLabel("ui.conflict.degraded");
+      const notice = mergeNoticeV1(conflicts, mergeReport);
+      if (!notice) return;
+      const worst = notice.flagged?.messages[0];
+      const kindLabel = shellLabel(notice.labelKey);
       const body = worst ? `${shellLabel(mutationCodeLabelKey(worst.code))} — ${worst.message}` : undefined;
-      showTransientNotice(body ? `${kindLabel}: ${body}` : kindLabel, mergeReport.worst);
+      showTransientNotice(body ? `${kindLabel}: ${body}` : kindLabel, notice.severity);
     },
     [showTransientNotice],
   );

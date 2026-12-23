@@ -1,4 +1,4 @@
-//! ↔️ `create-dimension` payload. Brings a new dimension onto a storey plan: two or more anchors (free points or elements of the model) measured along a direction; its values and text are inferred from the geometry of the anchors.
+//! ↔️ `create-dimension` payload. Brings a new dimension onto a storey or a plan or section view: two or more anchors (free points or elements of the model) measured along a direction; its values and text are inferred from the geometry of the anchors.
 
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Dimension, ModelSnapshot};
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;

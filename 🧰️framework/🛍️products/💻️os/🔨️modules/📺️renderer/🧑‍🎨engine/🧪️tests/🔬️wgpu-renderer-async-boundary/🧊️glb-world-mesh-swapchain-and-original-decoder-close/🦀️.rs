@@ -67,7 +67,7 @@ fn a_fetched_glb_becomes_the_resident_world_mesh_its_url_names() {
     }
     assert!(ready, "the GLB decode must reach Ready");
     let asset = probe.take_ready_mesh_asset().expect("the decoded mesh and appearance asset");
-    publish_world3d_asset_mesh(&mut state.session, &mut state.interaction, &mut state.scene, &mut state.assets, url, asset).expect("the decoded GLB publishes under the url's own mesh id");
+    publish_world3d_asset_mesh(&mut state.interaction, &mut state.scene, &mut state.assets, url, asset).expect("the decoded GLB publishes under the url's own mesh id");
 
     let resident = state.mesh_lease("mesh:🧊️probe").expect("the mesh is resident under `mesh_id_from_url`, the id the wire names it by");
     let schema = resident.schema().expect("resident mesh schema");
@@ -140,7 +140,7 @@ fn a_real_catalogued_glb_streams_through_the_surfaces_own_asset_lane_into_its_me
         assert!(steps < 1_000_000, "no Ready within the step ceiling");
     }
     let asset = probe.take_ready_mesh_asset().unwrap();
-    publish_world3d_asset_mesh(&mut state.session, &mut state.interaction, &mut state.scene, &mut state.assets, url, asset).unwrap();
+    publish_world3d_asset_mesh(&mut state.interaction, &mut state.scene, &mut state.assets, url, asset).unwrap();
     let resident = state.mesh_lease("mesh:🧊️capsule_J").unwrap();
     let schema = resident.schema().unwrap();
     assert_eq!((schema.vertices, schema.indices, schema.uvs), (1_472, 5_250, 1_472), "the whole export lands, every primitive welded into one mesh");

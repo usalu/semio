@@ -45,7 +45,7 @@ fn advance_actor_body(
         let Some(BackboneChannelPorts::Actor(channel)) = port.channel.as_deref() else { return Err(VcsError::InverseRefused(invalid())); };
         let mut prefix = [1, 1, 0, 1, 0, 8, 0, 0, 0];
         let mut len = body.byte_len();
-        if len > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES { return Err(VcsError::InverseRefused(invalid())); }
+        if len > super::super::BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES { return Err(VcsError::InverseRefused(invalid())); }
         let mut width = 6;
         while len >= 128 {
             prefix[width] = (len as u8 & 127) | 128;
@@ -56,6 +56,7 @@ fn advance_actor_body(
         width += 1;
         let extent = width + body.byte_len();
         let refusal = VcsError::InverseRefused;
+        if extent > super::super::BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES { return Err(refusal(invalid())); }
         if actor_wire.is_none() {
             let demand = RetirementDemand { copy_bytes: width + size_of::<Option<Vec<u8>>>(), capacity_bytes: extent, depth: 1, ..Default::default() };
             if !retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1).map_err(refusal)? {
@@ -160,4 +161,34 @@ fn original_ordinary_actor_wire_preserves_paged_body() {
     assert_eq!(envelopes.to_vec_owner(), bytes);
     assert_eq!(body.retained_bytes().backing_ptr(0).unwrap(), pointer);
     host.begin_retire().unwrap();
+}
+
+#[cfg(test)]
+#[test]
+fn an_ordinary_actor_wire_carries_an_edit_up_to_one_hot_message() {
+    use crate::{ActorBackboneChannelOwner, PortBackbone, test_effect};
+    let law: serde_json::Value = serde_json::from_str(include_str!("📤️original-outbox/edit-sizes.json")).unwrap();
+    for row in law["cases"].as_array().unwrap() {
+        let body = CausalPayload::try_from_slice(&vec![7u8; row["bytes"].as_u64().unwrap() as usize]).unwrap();
+        let uri = "actor://ordinary";
+        let (channel, host) = ActorBackboneChannelOwner::pair(uri);
+        let endpoint = Backbones::Port(PortBackbone { uri: uri.into(), channel: Some(channel) });
+        let grant = semio_framework_value::RetainedCloneGrant {
+            maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: body.byte_len() + 4096,
+            maximum_release_bytes: 0, maximum_depth: 1,
+        };
+        let mut delivery = AtomicBackboneDelivery::begin_actor_message([1; 32]);
+        let mut refused = false;
+        for _ in 0..body.byte_len() / 4096 + 8 {
+            if delivery.actor_message_sent() || refused { break; }
+            refused = test_effect::funded(grant, |effect| delivery.advance_ordinary_wire(&body, &endpoint, effect).is_err());
+        }
+        assert_eq!(!refused, row["accepted"].as_bool().unwrap(), "{}", row["name"]);
+        assert_eq!(host.take_outbound().unwrap().is_some(), !refused, "{}", row["name"]);
+        if refused {
+            let close = semio_framework_value::RetainedCloneGrant { maximum_release_bytes: delivery.close_demand().release_bytes, ..grant };
+            test_effect::funded(close, |effect| delivery.close(effect).unwrap());
+        }
+        host.begin_retire().unwrap();
+    }
 }

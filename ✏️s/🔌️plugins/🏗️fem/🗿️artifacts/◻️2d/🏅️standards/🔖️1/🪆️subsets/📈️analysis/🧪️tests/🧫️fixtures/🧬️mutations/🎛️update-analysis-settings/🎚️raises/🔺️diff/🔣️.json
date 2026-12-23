@@ -10,6 +10,15 @@
   "analysis": {
     "modalCount": 10,
     "bucklingCount": 6,
-    "deformationScale": 80.0
-  }
+    "deformationScale": 80.0,
+    "solver": null,
+    "tolerance": null,
+    "maxIterations": null,
+    "preconditioner": null,
+    "residualLimit": null,
+    "eigenTolerance": null,
+    "eigenMaxIterations": null,
+    "formulation": null
+  },
+  "mesh": null
 }

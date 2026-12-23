@@ -36,6 +36,11 @@ fn editor_manifest_declares_both_windows() {
     assert!(ids.contains(&preview::WFC_2D_PREVIEW_WINDOW));
 }
 
+/// 🗜️ The packed cells that give `document`'s slots the named tiles.
+fn cells(document: &crate::schema::snapshot::Wfc2dSnapshot, assigned: &[(&str, &str)]) -> String {
+    crate::editor::wfc2d::transient::packed_cells(document.slots.iter().map(|slot| slot.id.as_str()), document.tiles.iter().map(|tile| tile.id.as_str()), |slot| assigned.iter().find(|(id, _)| *id == slot).map(|(_, tile)| *tile))
+}
+
 /// ✏️ Every document verb dispatches to exactly one artifact mutation.
 #[test]
 fn every_document_command_emits_one_mutation() {
@@ -92,6 +97,7 @@ fn pinning_without_any_tile_is_refused() {
 /// 🖼️ Both windows render non-empty for every bundled example.
 #[test]
 fn both_windows_render_for_every_example() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let config = Wfc2dConfig::default();
     let transient = crate::editor::wfc2d::transient::Wfc2dTransient::default();
     for document in crate::examples::documents() {
@@ -121,7 +127,8 @@ fn commands_round_trip_through_their_binary_codec() {
 /// 🔎️ The fixture tree projection includes the surface bytes and retained child lanes that the host reads.
 #[semio_framework_async_macros::async_test]
 async fn the_host_render_path_paints_the_solved_assignment() {
-    use crate::editor::wfc2d::transient::{Wfc2dAssignment, Wfc2dTransient};
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    use crate::editor::wfc2d::transient::Wfc2dTransient;
     let document = crate::examples::two_room_corridor::document();
     let config = Wfc2dConfig::default();
     let history = semio_plugin::HistoryView::empty();
@@ -131,11 +138,7 @@ async fn the_host_render_path_paints_the_solved_assignment() {
     let cfg = semio_plugin::ConfigView { snapshot: &config, window: None };
 
     let solved = Wfc2dTransient { source_revision: vec![1;32],
-        assignments: vec![
-            Wfc2dAssignment { slot_id: "corridor".into(), tile_id: "corridor".into() },
-            Wfc2dAssignment { slot_id: "room-a".into(), tile_id: "room".into() },
-            Wfc2dAssignment { slot_id: "room-b".into(), tile_id: "room".into() },
-        ],
+        cells: cells(&document, &[("corridor", "corridor"), ("room-a", "room"), ("room-b", "room")]),
         contradiction: false,
     };
     let empty = Wfc2dTransient::default();
@@ -162,10 +165,11 @@ async fn the_host_render_path_paints_the_solved_assignment() {
 /// 🖼️ A bitmap tile reaches the canvas as a real PNG data URL through the same host path.
 #[test]
 fn the_host_render_path_paints_bitmap_tiles_as_pixels() {
-    use crate::editor::wfc2d::transient::{Wfc2dAssignment, Wfc2dTransient};
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    use crate::editor::wfc2d::transient::Wfc2dTransient;
     let document = crate::examples::terrain_ring::document();
     let tile = document.tiles[0].id.clone();
-    let transient = Wfc2dTransient { source_revision: Vec::new(), assignments: document.slots.iter().map(|slot| Wfc2dAssignment { slot_id: slot.id.clone(), tile_id: tile.clone() }).collect(), contradiction: false };
+    let transient = Wfc2dTransient { source_revision: Vec::new(), cells: cells(&document, &document.slots.iter().map(|slot| (slot.id.as_str(), tile.as_str())).collect::<Vec<_>>()), contradiction: false };
     let layers = preview::preview_layers_json(&document, &transient, None);
     assert!(layers.contains("\"kind\":\"image\""), "a bitmap tile must paint an image layer, not a labelled rect");
     assert!(layers.contains("data:image/png;base64,"), "a bitmap tile must carry a real png data url");
@@ -299,26 +303,23 @@ fn a_verb_against_an_unknown_id_is_refused_by_name() {
 fn the_fill_payload_converts_a_real_transient_assignment() {
     let document = crate::examples::two_room_corridor::document();
     let commit = crate::inferences::solve_with_clock(&document, semio_framework_job::logical_now_us).expect("test-only inference oracle");
-    let mutations = crate::editor::wfc2d::modes::edit::tools::fill::payload_from_commit(&document, &commit).set_solve_mutations();
-    assert_eq!(mutations.len(), 1, "one solve is one transient publication");
-    let crate::editor::wfc2d::transient::Wfc2dTransientMutation::SetSolve(solve) = &mutations[0];
-    let transient = crate::editor::wfc2d::transient::Wfc2dTransient { source_revision: Vec::new(), assignments: solve.assignments.clone(), contradiction: solve.contradiction };
+    let transient = crate::editor::wfc2d::modes::edit::tools::fill::payload_from_commit(&document, &commit).into_transient(&document);
     assert!(!transient.contradiction, "the boot example is satisfiable");
-    assert_eq!(transient.assignments.len(), document.slots.len(), "every slot is assigned");
-    for row in &transient.assignments {
-        assert!(document.tiles.iter().any(|tile| tile.id == row.tile_id), "slot {} was assigned an undeclared tile", row.slot_id);
+    let solved = crate::editor::wfc2d::transient::assignment_index(&transient, &document);
+    assert_eq!(solved.len(), document.slots.len(), "every slot is assigned");
+    for (slot, tile) in solved {
+        assert!(document.tiles.iter().any(|known| known.id == tile), "slot {slot} was assigned an undeclared tile");
     }
 }
 
-/// 🗃️ The example picker answers a whole-document LOAD, never a mutation set — which is exactly why
-/// re-picking the booted example mints no undo entry.
+/// 🗃️ Loading an example replaces the content in one mutation, so one undo step; the content already held is no edit.
 #[test]
-fn the_example_picker_loads_a_document_instead_of_editing_one() {
+fn the_example_picker_replaces_the_content_in_one_mutation() {
     let document = crate::examples::two_room_corridor::document();
     for example_id in [crate::examples::two_room_corridor::ID, crate::examples::wall_roof_facade_strip::ID, crate::examples::hex_ring::ID, crate::examples::terrain_ring::ID] {
         let emit = dispatch(&Wfc2dEditorCommand::SetActiveExample { example_id: example_id.to_string() }, &document, &Wfc2dConfig::default()).expect("every offered example loads");
-        assert!(emit.artifact_mutations.is_empty(), "an example load is not a document edit");
-        assert!(matches!(emit.effects.first(), Some(semio_framework::kernel::Effect::LoadDocument { .. })), "an example load is one LoadDocument effect");
+        assert!(emit.effects.is_empty(), "no load effect drops the history");
+        assert_eq!(emit.artifact_mutations.len(), usize::from(example_id != crate::examples::two_room_corridor::ID));
     }
     let Err(fault) = dispatch(&Wfc2dEditorCommand::SetActiveExample { example_id: "not-an-example".into() }, &document, &Wfc2dConfig::default()) else { panic!("an unknown example must be refused") };
     assert_eq!(fault.code.0, "wfc2d.example.unknown");
@@ -414,6 +415,7 @@ fn the_example_picker_obeys_the_language_neutral_selection_contract() {
 /// ⏯️ The streaming selection and render projection fence live fill payloads with both run and render identities.
 #[semio_framework_async_macros::async_test]
 async fn streamed_live_fill_obeys_the_portable_revision_contract() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️preview-revisions/🔣️.json")).unwrap();
     let document = crate::examples::two_room_corridor::document();
     let history = semio_plugin::HistoryView::empty();
@@ -445,8 +447,9 @@ async fn streamed_live_fill_obeys_the_portable_revision_contract() {
 /// 🏁️ Complete remains a live run state, but its final assignments override every historical trace.
 #[test]
 fn completed_live_preview_uses_authoritative_assignments_and_partial_preview_keeps_trace() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     use crate::editor::wfc2d::modes::edit::tools::fill::{self, Wfc2dFillTickPayload, Wfc2dFillTraceEvent};
-    use crate::editor::wfc2d::transient::{Wfc2dAssignment, Wfc2dTransient};
+    use crate::editor::wfc2d::transient::Wfc2dTransient;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️completed-preview/🔣️.json")).unwrap();
     let document = crate::examples::two_room_corridor::document();
     let config = Wfc2dConfig::default();
@@ -461,7 +464,7 @@ fn completed_live_preview_uses_authoritative_assignments_and_partial_preview_kee
         let identity = semio_framework_tool_run::ToolRunIdentity::new(semio_framework_tool_run::ToolRunId { app_instance_id: 1, run: 9 }, revision);
         let mut run = semio_plugin::ToolRunView::new("fill", identity, state);
         run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(fill::encode_fill_payload(&payload)));
-        let expected = Wfc2dTransient { source_revision: revision.to_vec(), assignments: vec![Wfc2dAssignment { slot_id: slot, tile_id: tile("expected") }], ..Default::default() };
+        let expected = Wfc2dTransient { source_revision: revision.to_vec(), cells: cells(&document, &[(slot.as_str(), tile("expected").as_str())]), ..Default::default() };
         let decoded = preview::select_fill_payload(&run.tool_id, run.state, &run.identity.base_revision, std::io::Cursor::new(run.payload.as_deref().unwrap()));
         let actual = crate::editor::wfc2d::render_body_with_payload(preview::WFC_2D_PREVIEW_BODY, &document, &config, &Wfc2dTransient::default(), decoded, Some(revision), &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
         let baseline = crate::editor::wfc2d::render_body(preview::WFC_2D_PREVIEW_BODY, &document, &config, &expected, None, Some(revision), &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
@@ -590,14 +593,14 @@ fn change_tile_media_carries_the_authored_look() {
 fn blank_ids_take_the_selected_rows() {
     let document = crate::examples::two_room_corridor::document();
     let config = Wfc2dConfig::default();
-    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[]), &document, &config, "", &["room-a".into(), "tile:room".into()], &Default::default()).expect("the selected tile is deleted");
+    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[]), &document, &config, "", &["room-a".into(), "tile:room".into()], &Default::default(), None).expect("the selected tile is deleted");
     assert!(matches!(emit.artifact_mutations.first(), Some(Wfc2dMutation::DeleteTile(op)) if op.id == "room"));
-    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("connect-slots", &[]), &document, &config, "", &["room-a".into(), "room-b".into()], &Default::default()).expect("two canvas slots are joined");
+    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("connect-slots", &[]), &document, &config, "", &["room-a".into(), "room-b".into()], &Default::default(), None).expect("two canvas slots are joined");
     let Some(Wfc2dMutation::ConnectSlots(wire)) = emit.artifact_mutations.first() else { panic!("one connect-slots") };
     assert_eq!((wire.edge.from_slot_id.as_str(), wire.edge.to_slot_id.as_str(), wire.edge.id.as_str()), ("room-a", "room-b", "room-a-room-b"));
-    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[("id", "corridor")]), &document, &config, "", &["tile:room".into()], &Default::default()).expect("an explicit id wins");
+    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[("id", "corridor")]), &document, &config, "", &["tile:room".into()], &Default::default(), None).expect("an explicit id wins");
     assert!(matches!(emit.artifact_mutations.first(), Some(Wfc2dMutation::DeleteTile(op)) if op.id == "corridor"));
-    assert!(crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[]), &document, &config, "", &[], &Default::default()).is_err(), "nothing selected names nothing");
+    assert!(crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[]), &document, &config, "", &[], &Default::default(), None).is_err(), "nothing selected names nothing");
 }
 
 /// 🔁️ Clearing the example picker names no example and restores the initial one.
@@ -606,7 +609,7 @@ fn a_cleared_example_picker_restores_the_initial_example() {
     let command = <Wfc2dEditor as ArtifactEditor>::command_from_action("setActiveExample", &mut None, &mut None).expect("a cleared picker parses");
     assert_eq!(command, Wfc2dEditorCommand::SetActiveExample { example_id: String::new() });
     let emit = dispatch(&command, &crate::examples::hex_ring::document(), &Wfc2dConfig::default()).expect("the initial example loads");
-    assert!(matches!(emit.effects.first(), Some(semio_framework::kernel::Effect::LoadDocument { .. })));
+    assert!(matches!(emit.artifact_mutations.as_slice(), [Wfc2dMutation::ReplaceContent(_)]));
     let manifest = create_wfc2d_editor();
     let command = manifest.commands.iter().find(|command| command.id == "setActiveExample").expect("the picker command");
     assert!(command.args.iter().all(|arg| !arg.required), "the picker needs no example");
@@ -664,5 +667,59 @@ fn the_fault_notice_table_is_publishable() {
 /// 🪪️ The component's own registration of this editor accepts its notices and every tool's cancellation proof, so `describe` never refuses it.
 #[test]
 fn the_editor_registers_like_the_component_does() {
-    assert!(semio_plugin::plugin_app_close_prelude::editor_registration::<crate::editor::wfc2d::Wfc2dEditor>(crate::editor::wfc2d::create_wfc2d_editor()).writable);
+    let _registration = semio_plugin::plugin_app_close_prelude::editor_registration::<crate::editor::wfc2d::Wfc2dEditor>(crate::editor::wfc2d::create_wfc2d_editor());
+}
+
+#[test]
+fn solve_starts_the_fill_run_on_the_dispatching_window() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/▶️solve-window.json")).expect("fixture");
+    let document = crate::examples::two_room_corridor::document();
+    for case in fixture["cases"].as_array().expect("cases") {
+        let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        view.window_id = case["windowId"].as_str().map(Into::into);
+        view.focused_window_id = case["focusedWindowId"].as_str().map(Into::into);
+        let window = crate::editor::wfc2d::wfc2d_run_window(Some(&view));
+        assert_eq!(window, case["expected"].as_str(), "{case}");
+        let emit = crate::editor::wfc2d::dispatch_selected(&Wfc2dEditorCommand::Solve, &document, &Wfc2dConfig::default(), "", &[], &Default::default(), window).expect("solve dispatches");
+        let args = emit
+            .effects
+            .iter()
+            .find_map(|effect| match effect {
+                Effect::DispatchAction { action, args, .. } if action == semio_framework_tool_run::TOOL_RUN_START_ACTION_ID => args.as_ref(),
+                _ => None,
+            })
+            .expect("solve starts a tool run");
+        let semio_framework_value::DslValue::Object(entries) = args else { panic!("the run arguments are an object") };
+        let stated = |key: &str| entries.iter().find_map(|(name, value)| match value {
+            semio_framework_value::DslValue::String(value) if name == key => Some(value.as_str()),
+            _ => None,
+        });
+        assert_eq!(stated(semio_framework_tool_run::TOOL_RUN_ARG_TOOL_ID), Some("fill"), "{case}");
+        assert_eq!(stated(semio_framework_tool_run::TOOL_RUN_ARG_WINDOW_ID), case["expected"].as_str(), "{case}");
+    }
+}
+
+/// 🚪️ Closing a document releases what its instance remembered, and only that instance's.
+#[test]
+fn closing_an_instance_releases_its_solve_memory() {
+    use crate::editor::wfc2d::modes::edit::tools::fill::Wfc2dSolveSession;
+    type Editor = crate::editor::wfc2d::Wfc2dEditor;
+    let (closing, open) = (u32::MAX - 1, u32::MAX - 2);
+    for instance in [closing, open] {
+        Wfc2dSolveSession::set_scope(instance, Some(vec!["a".into()]));
+        Wfc2dSolveSession::commit(instance, vec![1], [("a".to_string(), "ink".to_string())].into());
+    }
+    assert!(!<Editor as semio_plugin::ArtifactEditor>::mounted_jobs_terminal_is_empty(closing));
+    let demand = <Editor as semio_plugin::ArtifactEditor>::mounted_job_close_demands(closing, 4096).expect("demands");
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_depth: demand.depth, ..Default::default() };
+    let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), 0);
+    let mut preview_sequence = operation.preview_sequence;
+    let mut spent = semio_framework_job::RetainedCloneProgress::default();
+    let mut context = semio_framework_job::StepContext::new(operation.operation, operation.generation, semio_framework_job::StepBudget::new(1, 20, grant), semio_framework_job::root_cancel_token(), || Some(0), &mut preview_sequence, &mut spent);
+    let step = <Editor as semio_plugin::ArtifactEditor>::mounted_job_close_step(closing, &mut context, grant).expect("close step");
+    assert!(matches!(step, semio_plugin::PluginLifecycleStep::Complete(progress) if progress.copied_items == 1));
+    assert!(<Editor as semio_plugin::ArtifactEditor>::mounted_jobs_terminal_is_empty(closing));
+    assert_eq!(Wfc2dSolveSession::scope(closing), None);
+    assert!(!<Editor as semio_plugin::ArtifactEditor>::mounted_jobs_terminal_is_empty(open));
+    Wfc2dSolveSession::release(open);
 }

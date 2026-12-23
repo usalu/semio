@@ -3,291 +3,1032 @@
   "id": "structure.linefem.constructLineElement",
   "version": "1.0.0",
   "label": {
-    "native": { "en": "Construct Line Element", "de": "Linienelement konstruieren" },
-    "reuse": { "en": "Construct Line Element", "de": "Linienelement konstruieren" }
+    "native": {"en": "Construct Line Element", "de": "Linienelement konstruieren"},
+    "reuse": {"en": "Construct Line Element", "de": "Linienelement konstruieren"}
   },
   "key": "l",
   "interaction": {
     "spatialGroundPick": true,
-    "pickDisabledStates": ["choose_mode", "committed"],
-    "groundPointerMoveStates": ["two_points_first", "two_points_second"],
-    "heightDragStates": ["two_points_height", "curve_height"],
+    "pickDisabledStates": ["node_curve", "line_mesh", "line_section", "line_supports", "committed"],
+    "groundPointerMoveStates": ["node_first", "node_second"],
+    "heightDragStates": [],
     "verticalRodStates": [],
-    "heightConfirmState": "two_points_height"
+    "lengthEntry": [{"state": "node_second", "anchor": "pointA", "field": "cursor", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"}],
+    "scalarEntry": [
+      {"state": "node_second", "event": "set.height", "field": "rise", "control": "stepper", "min": -100, "max": 100, "step": 0.1, "unit": "m", "default": 0},
+      {"state": "line_mesh", "event": "set.divisions", "field": "divisions", "control": "stepper", "min": 1, "max": 64, "step": 1, "unit": "-", "default": 4},
+      {
+        "state": "line_section",
+        "event": "set.width",
+        "field": "sectionSize",
+        "control": "stepper",
+        "min": 0.01,
+        "max": 2,
+        "step": 0.01,
+        "unit": "m",
+        "default": 0.2
+      }
+    ]
   },
+  "definitions": [
+    {
+      "name": "divisions",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "divisions"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "divisions"}]},
+        "else": {"kind": "const", "value": 4}
+      }
+    },
+    {"name": "pointA", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointA"}]}},
+    {"name": "pointB", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pointB"}]}},
+    {
+      "name": "axisVector",
+      "value": {"kind": "call", "function": "sub", "args": [{"kind": "definition", "name": "pointB"}, {"kind": "definition", "name": "pointA"}]}
+    },
+    {"name": "startX", "value": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointA"}, {"kind": "const", "value": 0}]}},
+    {
+      "name": "axisRunX",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointB"}, {"kind": "const", "value": 0}]},
+        "right": {"kind": "definition", "name": "startX"}
+      }
+    },
+    {"name": "startY", "value": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointA"}, {"kind": "const", "value": 1}]}},
+    {
+      "name": "axisRunY",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointB"}, {"kind": "const", "value": 1}]},
+        "right": {"kind": "definition", "name": "startY"}
+      }
+    },
+    {
+      "name": "planLength",
+      "value": {
+        "kind": "call",
+        "function": "sqrt",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "+",
+            "left": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "axisRunX"}, "right": {"kind": "definition", "name": "axisRunX"}},
+            "right": {
+              "kind": "binop",
+              "operation": "*",
+              "left": {"kind": "definition", "name": "axisRunY"},
+              "right": {"kind": "definition", "name": "axisRunY"}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "isUpright",
+      "value": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "planLength"}, "right": {"kind": "const", "value": 0.001}}
+    },
+    {
+      "name": "sectionSize",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "sectionSize"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "sectionSize"}]},
+        "else": {"kind": "const", "value": 0.2}
+      }
+    },
+    {
+      "name": "sectionHalfOffset",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "sectionSize"}, "right": {"kind": "const", "value": -0.5}}
+    },
+    {
+      "name": "planAxisVector",
+      "value": {
+        "kind": "vector",
+        "x": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "axisVector"}, {"kind": "const", "value": 0}]},
+        "y": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "axisVector"}, {"kind": "const", "value": 1}]},
+        "z": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "axisYaw",
+      "value": {"kind": "call", "function": "atan2", "args": [{"kind": "definition", "name": "axisRunY"}, {"kind": "definition", "name": "axisRunX"}]}
+    },
+    {
+      "name": "elementRise",
+      "value": {
+        "kind": "binop",
+        "operation": "/",
+        "left": {
+          "kind": "abs",
+          "arg": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "axisVector"}, {"kind": "const", "value": 2}]}
+        },
+        "right": {"kind": "definition", "name": "divisions"}
+      }
+    },
+    {
+      "name": "spanLength",
+      "value": {"kind": "call", "function": "distance", "args": [{"kind": "definition", "name": "pointA"}, {"kind": "definition", "name": "pointB"}]}
+    },
+    {
+      "name": "isSloped",
+      "value": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "planLength"}, "right": {"kind": "const", "value": 4}},
+            "right": {"kind": "definition", "name": "spanLength"}
+          },
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "planLength"}, "right": {"kind": "const", "value": 0.001}},
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {
+              "kind": "abs",
+              "arg": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "axisVector"}, {"kind": "const", "value": 2}]}
+            },
+            "right": {"kind": "const", "value": 0.001}
+          }
+        ]
+      }
+    },
+    {
+      "name": "slopedHeight",
+      "value": {
+        "kind": "binop",
+        "operation": "*",
+        "left": {"kind": "definition", "name": "sectionSize"},
+        "right": {
+          "kind": "binop",
+          "operation": "/",
+          "left": {"kind": "definition", "name": "spanLength"},
+          "right": {"kind": "definition", "name": "planLength"}
+        }
+      }
+    },
+    {
+      "name": "sideDirection",
+      "value": {
+        "kind": "vector",
+        "x": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {"kind": "const", "value": 0},
+          "right": {"kind": "call", "function": "sin", "args": [{"kind": "definition", "name": "axisYaw"}]}
+        },
+        "y": {"kind": "call", "function": "cos", "args": [{"kind": "definition", "name": "axisYaw"}]},
+        "z": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "elementSolids",
+      "value": {
+        "kind": "sequence",
+        "count": {"kind": "definition", "name": "divisions"},
+        "index": "i",
+        "item": {
+          "kind": "let",
+          "bindings": [
+            {
+              "name": "s",
+              "value": {"kind": "binop", "operation": "/", "left": {"kind": "var", "name": "i"}, "right": {"kind": "definition", "name": "divisions"}}
+            },
+            {
+              "name": "a",
+              "value": {
+                "kind": "binop",
+                "operation": "+",
+                "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointA"}, {"kind": "const", "value": 2}]},
+                "right": {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "axisVector"}, {"kind": "const", "value": 2}]},
+                  "right": {"kind": "var", "name": "s"}
+                }
+              }
+            },
+            {
+              "name": "b",
+              "value": {
+                "kind": "binop",
+                "operation": "+",
+                "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointA"}, {"kind": "const", "value": 2}]},
+                "right": {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "axisVector"}, {"kind": "const", "value": 2}]},
+                  "right": {
+                    "kind": "binop",
+                    "operation": "/",
+                    "left": {"kind": "binop", "operation": "+", "left": {"kind": "var", "name": "i"}, "right": {"kind": "const", "value": 1}},
+                    "right": {"kind": "definition", "name": "divisions"}
+                  }
+                }
+              }
+            },
+            {"name": "low", "value": {"kind": "call", "function": "min", "args": [{"kind": "var", "name": "a"}, {"kind": "var", "name": "b"}]}},
+            {"name": "high", "value": {"kind": "call", "function": "max", "args": [{"kind": "var", "name": "a"}, {"kind": "var", "name": "b"}]}}
+          ],
+          "in": {
+            "kind": "object",
+            "fields": {
+              "origin": {
+                "kind": "if",
+                "condition": {"kind": "definition", "name": "isSloped"},
+                "then": {
+                  "kind": "call",
+                  "function": "add",
+                  "args": [
+                    {
+                      "kind": "call",
+                      "function": "add",
+                      "args": [
+                        {
+                          "kind": "call",
+                          "function": "add",
+                          "args": [
+                            {"kind": "definition", "name": "pointA"},
+                            {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "axisVector"}, {"kind": "var", "name": "s"}]}
+                          ]
+                        },
+                        {
+                          "kind": "call",
+                          "function": "scale",
+                          "args": [
+                            {"kind": "definition", "name": "sideDirection"},
+                            {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "sectionSize"}, "right": {"kind": "const", "value": 0.5}}
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "vector",
+                      "x": {"kind": "const", "value": 0},
+                      "y": {"kind": "const", "value": 0},
+                      "z": {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {"kind": "definition", "name": "slopedHeight"},
+                        "right": {"kind": "const", "value": -0.5}
+                      }
+                    }
+                  ]
+                },
+                "else": {
+                  "kind": "if",
+                  "condition": {"kind": "definition", "name": "isUpright"},
+                  "then": {
+                    "kind": "vector",
+                    "x": {
+                      "kind": "binop",
+                      "operation": "+",
+                      "left": {"kind": "definition", "name": "startX"},
+                      "right": {"kind": "definition", "name": "sectionHalfOffset"}
+                    },
+                    "y": {
+                      "kind": "binop",
+                      "operation": "+",
+                      "left": {"kind": "definition", "name": "startY"},
+                      "right": {"kind": "definition", "name": "sectionHalfOffset"}
+                    },
+                    "z": {"kind": "var", "name": "low"}
+                  },
+                  "else": {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {
+                        "kind": "vector",
+                        "x": {
+                          "kind": "call",
+                          "function": "component",
+                          "args": [
+                            {
+                              "kind": "call",
+                              "function": "add",
+                              "args": [
+                                {"kind": "definition", "name": "pointA"},
+                                {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "planAxisVector"}, {"kind": "var", "name": "s"}]}
+                              ]
+                            },
+                            {"kind": "const", "value": 0}
+                          ]
+                        },
+                        "y": {
+                          "kind": "call",
+                          "function": "component",
+                          "args": [
+                            {
+                              "kind": "call",
+                              "function": "add",
+                              "args": [
+                                {"kind": "definition", "name": "pointA"},
+                                {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "planAxisVector"}, {"kind": "var", "name": "s"}]}
+                              ]
+                            },
+                            {"kind": "const", "value": 1}
+                          ]
+                        },
+                        "z": {
+                          "kind": "binop",
+                          "operation": "+",
+                          "left": {"kind": "var", "name": "low"},
+                          "right": {"kind": "definition", "name": "sectionHalfOffset"}
+                        }
+                      },
+                      {
+                        "kind": "call",
+                        "function": "scale",
+                        "args": [{"kind": "definition", "name": "sideDirection"}, {"kind": "definition", "name": "sectionHalfOffset"}]
+                      }
+                    ]
+                  }
+                }
+              },
+              "extent": {
+                "kind": "if",
+                "condition": {"kind": "definition", "name": "isSloped"},
+                "then": {
+                  "kind": "vector",
+                  "x": {"kind": "definition", "name": "sectionSize"},
+                  "y": {
+                    "kind": "binop",
+                    "operation": "/",
+                    "left": {"kind": "definition", "name": "planLength"},
+                    "right": {"kind": "definition", "name": "divisions"}
+                  },
+                  "z": {"kind": "definition", "name": "slopedHeight"}
+                },
+                "else": {
+                  "kind": "vector",
+                  "x": {
+                    "kind": "if",
+                    "condition": {"kind": "definition", "name": "isUpright"},
+                    "then": {"kind": "definition", "name": "sectionSize"},
+                    "else": {
+                      "kind": "binop",
+                      "operation": "/",
+                      "left": {"kind": "definition", "name": "planLength"},
+                      "right": {"kind": "definition", "name": "divisions"}
+                    }
+                  },
+                  "y": {"kind": "definition", "name": "sectionSize"},
+                  "z": {
+                    "kind": "if",
+                    "condition": {"kind": "definition", "name": "isUpright"},
+                    "then": {"kind": "definition", "name": "elementRise"},
+                    "else": {
+                      "kind": "binop",
+                      "operation": "+",
+                      "left": {"kind": "definition", "name": "elementRise"},
+                      "right": {"kind": "definition", "name": "sectionSize"}
+                    }
+                  }
+                }
+              },
+              "yaw": {
+                "kind": "if",
+                "condition": {"kind": "definition", "name": "isSloped"},
+                "then": {
+                  "kind": "binop",
+                  "operation": "-",
+                  "left": {"kind": "definition", "name": "axisYaw"},
+                  "right": {"kind": "const", "value": 1.5707963267948966}
+                },
+                "else": {"kind": "definition", "name": "axisYaw"}
+              },
+              "rise": {
+                "kind": "if",
+                "condition": {"kind": "definition", "name": "isSloped"},
+                "then": {
+                  "kind": "binop",
+                  "operation": "/",
+                  "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "axisVector"}, {"kind": "const", "value": 2}]},
+                  "right": {"kind": "definition", "name": "divisions"}
+                },
+                "else": {"kind": "const", "value": null}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "order",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "order"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "order"}]},
+        "else": {"kind": "const", "value": 1}
+      }
+    },
+    {
+      "name": "nodeCount",
+      "value": {
+        "kind": "binop",
+        "operation": "+",
+        "left": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "divisions"}, "right": {"kind": "definition", "name": "order"}},
+        "right": {"kind": "const", "value": 1}
+      }
+    },
+    {
+      "name": "nodeMarkerSize",
+      "value": {
+        "kind": "call",
+        "function": "max",
+        "args": [
+          {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "sectionSize"}, "right": {"kind": "const", "value": 1.4}},
+          {"kind": "const", "value": 0.08}
+        ]
+      }
+    },
+    {
+      "name": "nodeMarkerOffset",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "nodeMarkerSize"}, "right": {"kind": "const", "value": -0.5}}
+    },
+    {
+      "name": "nodeMarkers",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "nodeCount"}, "right": {"kind": "const", "value": 256}},
+        "then": {
+          "kind": "sequence",
+          "count": {"kind": "definition", "name": "nodeCount"},
+          "index": "n",
+          "item": {
+            "kind": "object",
+            "fields": {
+              "origin": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "definition", "name": "pointA"},
+                      {
+                        "kind": "call",
+                        "function": "scale",
+                        "args": [
+                          {"kind": "definition", "name": "axisVector"},
+                          {
+                            "kind": "binop",
+                            "operation": "/",
+                            "left": {"kind": "var", "name": "n"},
+                            "right": {
+                              "kind": "binop",
+                              "operation": "*",
+                              "left": {"kind": "definition", "name": "divisions"},
+                              "right": {"kind": "definition", "name": "order"}
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "vector",
+                    "x": {"kind": "definition", "name": "nodeMarkerOffset"},
+                    "y": {"kind": "definition", "name": "nodeMarkerOffset"},
+                    "z": {"kind": "definition", "name": "nodeMarkerOffset"}
+                  }
+                ]
+              },
+              "extent": {
+                "kind": "vector",
+                "x": {"kind": "definition", "name": "nodeMarkerSize"},
+                "y": {"kind": "definition", "name": "nodeMarkerSize"},
+                "z": {"kind": "definition", "name": "nodeMarkerSize"}
+              },
+              "yaw": {"kind": "const", "value": 0}
+            }
+          }
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "supportSymbolSize",
+      "value": {
+        "kind": "call",
+        "function": "max",
+        "args": [
+          {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "sectionSize"}, "right": {"kind": "const", "value": 1.5}},
+          {"kind": "const", "value": 0.15}
+        ]
+      }
+    },
+    {"name": "cursor", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+    {
+      "name": "rise",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "rise"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rise"}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "raisedCursorNode",
+      "value": {
+        "kind": "vector",
+        "x": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": 0}]},
+        "y": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": 1}]},
+        "z": {
+          "kind": "binop",
+          "operation": "+",
+          "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": 2}]},
+          "right": {"kind": "definition", "name": "rise"}
+        }
+      }
+    },
+    {
+      "name": "elementLength",
+      "value": {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "spanLength"}, "right": {"kind": "definition", "name": "divisions"}}
+    },
+    {"name": "pointerPoint", "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}},
+    {
+      "name": "snappedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "else": {"kind": "definition", "name": "pointerPoint"}
+      }
+    },
+    {
+      "name": "divisionsAreValid",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "divisions"}, "right": {"kind": "const", "value": 1}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "divisions"}, "right": {"kind": "const", "value": 64}},
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "definition", "name": "divisions"},
+            "right": {"kind": "call", "function": "floor", "args": [{"kind": "definition", "name": "divisions"}]}
+          }
+        ]
+      }
+    },
+    {
+      "name": "supportSymbolDrop",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "supportSymbolSize"}, "right": {"kind": "const", "value": -1.5}}
+    },
+    {
+      "name": "elementNoteAnchor",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {
+            "kind": "call",
+            "function": "lerp",
+            "args": [{"kind": "definition", "name": "pointA"}, {"kind": "definition", "name": "pointB"}, {"kind": "const", "value": 0.5}]
+          },
+          {"kind": "const", "value": [0, 0, 1.0]}
+        ]
+      }
+    },
+    {"name": "hasCursor", "value": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}},
+    {
+      "name": "previewNode",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasCursor"},
+        "then": {"kind": "definition", "name": "cursor"},
+        "else": {"kind": "definition", "name": "pointA"}
+      }
+    },
+    {
+      "name": "typedRunX",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "previewNode"}, {"kind": "const", "value": 0}]},
+        "right": {"kind": "definition", "name": "startX"}
+      }
+    },
+    {
+      "name": "typedRunY",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "previewNode"}, {"kind": "const", "value": 1}]},
+        "right": {"kind": "definition", "name": "startY"}
+      }
+    },
+    {
+      "name": "startSupport",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "startSupport"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "startSupport"}]},
+        "else": {"kind": "const", "value": "pinned"}
+      }
+    },
+    {
+      "name": "endSupport",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "endSupport"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "endSupport"}]},
+        "else": {"kind": "const", "value": "pinned"}
+      }
+    },
+    {
+      "name": "supportSymbolReach",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "supportSymbolSize"}, "right": {"kind": "const", "value": 1.5}}
+    },
+    {
+      "name": "elementPromptAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]}},
+        "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "pointB"}, {"kind": "const", "value": [0, 0, 1.4]}]},
+        "else": {"kind": "const", "value": [0, 0.25, 1.55]}
+      }
+    },
+    {
+      "name": "cursorPromptAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasCursor"},
+        "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": [0, 0, 0.6]}]},
+        "else": {"kind": "const", "value": [0, 0.25, 1.55]}
+      }
+    },
+    {
+      "name": "directionCursor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasCursor"},
+        "then": {"kind": "definition", "name": "cursor"},
+        "else": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "pointA"}, {"kind": "const", "value": [1, 0, 0]}]}
+      }
+    },
+    {
+      "name": "pointerRunX",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerPoint"}, {"kind": "const", "value": 0}]},
+        "right": {"kind": "definition", "name": "startX"}
+      }
+    },
+    {
+      "name": "pointerRunY",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerPoint"}, {"kind": "const", "value": 1}]},
+        "right": {"kind": "definition", "name": "startY"}
+      }
+    },
+    {
+      "name": "firstElementEnd",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "pointA"},
+          {
+            "kind": "call",
+            "function": "scale",
+            "args": [
+              {"kind": "definition", "name": "axisVector"},
+              {"kind": "binop", "operation": "/", "left": {"kind": "const", "value": 1}, "right": {"kind": "definition", "name": "divisions"}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "elementSlenderness",
+      "value": {
+        "kind": "binop",
+        "operation": "/",
+        "left": {"kind": "definition", "name": "elementLength"},
+        "right": {"kind": "definition", "name": "sectionSize"}
+      }
+    },
+    {
+      "name": "elementShapeRating",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "elementSlenderness"}, "right": {"kind": "const", "value": 1}},
+        "then": {"kind": "const", "value": "good"},
+        "else": {"kind": "const", "value": "warning"}
+      }
+    },
+    {
+      "name": "sizeIndex",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "sizeIndex"}]}},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "sizeIndex"}]},
+        "else": {"kind": "const", "value": 1}
+      }
+    },
+    {
+      "name": "sectionIsValid",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "sectionSize"}, "right": {"kind": "const", "value": 0.01}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "sectionSize"}, "right": {"kind": "const", "value": 2}}
+        ]
+      }
+    },
+    {
+      "name": "pinTriangleLeftFoot",
+      "value": {
+        "kind": "vector",
+        "x": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "supportSymbolSize"}, "right": {"kind": "const", "value": -1}},
+        "y": {"kind": "const", "value": 0},
+        "z": {"kind": "definition", "name": "supportSymbolDrop"}
+      }
+    },
+    {
+      "name": "startSupportIsPinned",
+      "value": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "startSupport"}, "right": {"kind": "const", "value": "pinned"}}
+    },
+    {
+      "name": "endSupportIsPinned",
+      "value": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "endSupport"}, "right": {"kind": "const", "value": "pinned"}}
+    },
+    {
+      "name": "startSupportIsFixed",
+      "value": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "startSupport"}, "right": {"kind": "const", "value": "fixed"}}
+    },
+    {
+      "name": "endSupportIsFixed",
+      "value": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "endSupport"}, "right": {"kind": "const", "value": "fixed"}}
+    },
+    {
+      "name": "degreesOfFreedom",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "nodeCount"}, "right": {"kind": "const", "value": 6}}
+    },
+    {
+      "name": "startSupportNoteAnchor",
+      "value": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "pointA"}, {"kind": "const", "value": [0, 0, 0.45]}]}
+    },
+    {
+      "name": "endSupportNoteAnchor",
+      "value": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "pointB"}, {"kind": "const", "value": [0, 0, 0.45]}]}
+    }
+  ],
   "guards": [
     {
-      "name": "hasConstructMode",
+      "name": "valid",
       "expr": {
-        "kind": "exists",
-        "target": {
-          "root": "context",
-          "segments": [
+        "kind": "all",
+        "args": [
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "spanLength"}, "right": {"kind": "const", "value": 0.1}},
+          {"kind": "definition", "name": "divisionsAreValid"},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "sectionSize"}, "right": {"kind": "const", "value": 0.01}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "sectionSize"}, "right": {"kind": "const", "value": 2}}
+        ]
+      }
+    },
+    {
+      "name": "endAtPointer",
+      "expr": {
+        "kind": "binop",
+        "operation": ">=",
+        "left": {
+          "kind": "call",
+          "function": "sqrt",
+          "args": [
             {
-              "kind": "field",
-              "name": "constructMode"
+              "kind": "binop",
+              "operation": "+",
+              "left": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {"kind": "definition", "name": "pointerRunX"},
+                "right": {"kind": "definition", "name": "pointerRunX"}
+              },
+              "right": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {"kind": "definition", "name": "pointerRunY"},
+                "right": {"kind": "definition", "name": "pointerRunY"}
+              }
             }
           ]
-        }
+        },
+        "right": {"kind": "const", "value": 0.1}
+      }
+    },
+    {
+      "name": "endAtCursor",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "definition", "name": "hasCursor"},
+          {
+            "kind": "any",
+            "args": [
+              {
+                "kind": "binop",
+                "operation": ">=",
+                "left": {
+                  "kind": "call",
+                  "function": "sqrt",
+                  "args": [
+                    {
+                      "kind": "binop",
+                      "operation": "+",
+                      "left": {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {"kind": "definition", "name": "typedRunX"},
+                        "right": {"kind": "definition", "name": "typedRunX"}
+                      },
+                      "right": {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {"kind": "definition", "name": "typedRunY"},
+                        "right": {"kind": "definition", "name": "typedRunY"}
+                      }
+                    }
+                  ]
+                },
+                "right": {"kind": "const", "value": 0.1}
+              },
+              {
+                "kind": "binop",
+                "operation": ">=",
+                "left": {"kind": "abs", "arg": {"kind": "definition", "name": "rise"}},
+                "right": {"kind": "const", "value": 0.1}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "pickedLine",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "exists",
+            "target": {"root": "event", "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "start"}]}
+          },
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {
+              "kind": "call",
+              "function": "distance",
+              "args": [
+                {
+                  "kind": "path",
+                  "root": "event",
+                  "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "start"}]
+                },
+                {
+                  "kind": "path",
+                  "root": "event",
+                  "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "end"}]
+                }
+              ]
+            },
+            "right": {"kind": "const", "value": 0.1}
+          }
+        ]
+      }
+    },
+    {"name": "meshValid", "expr": {"kind": "definition", "name": "divisionsAreValid"}},
+    {"name": "sectionValid", "expr": {"kind": "definition", "name": "sectionIsValid"}},
+    {
+      "name": "cameFromCurve",
+      "expr": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {
+          "kind": "if",
+          "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "path"}]}},
+          "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "path"}]},
+          "else": {"kind": "const", "value": ""}
+        },
+        "right": {"kind": "const", "value": "curve"}
       }
     }
   ],
   "machine": {
-    "initial": "choose_mode",
+    "initial": "node_first",
     "states": [
       {
-        "name": "choose_mode",
+        "name": "node_first",
         "on": [
           {
-            "event": "mode.2points",
+            "event": "pointer.move",
             "transitions": [
               {
-                "target": "two_points_first",
-                "key": "1",
-                "label": {
-                  "native": { "en": "2 points + height", "de": "2 Punkte + Höhe" },
-                  "reuse": { "en": "2 points + height", "de": "2 Punkte + Höhe" }
-                },
+                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPoint"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "constructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "2PointsAndHeight"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
             ]
+          },
+          {
+            "event": "mode.2points",
+            "transitions": [{"key": "p", "label": {"native": {"en": "2 nodes", "de": "2 Knoten"}, "reuse": {"en": "2 nodes", "de": "2 Knoten"}}}]
           },
           {
             "event": "mode.curve",
             "transitions": [
               {
-                "target": "curve_wire",
-                "key": "2",
+                "target": "node_curve",
+                "key": "w",
                 "label": {
-                  "native": { "en": "Curve + height", "de": "Kurve + Höhe" },
-                  "reuse": { "en": "Curve + height", "de": "Kurve + Höhe" }
+                  "native": {"en": "Element along a line", "de": "Element entlang Linie"},
+                  "reuse": {"en": "Element along a line", "de": "Element entlang Linie"}
                 },
                 "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "divisions"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "order"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "sectionSize"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "sizeIndex"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "startSupport"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "endSupport"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "rise"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "path"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "node_second",
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "divisions"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "order"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "sectionSize"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "sizeIndex"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "startSupport"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "endSupport"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "rise"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "path"}]}},
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPoint"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "constructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "curveAndHeight"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pointA"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
             ]
           },
           {
-            "event": "mode.surface",
+            "event": "back",
             "transitions": [
               {
-                "target": "committed",
-                "key": "3",
-                "label": {
-                  "native": { "en": "Surface", "de": "Fläche" },
-                  "reuse": { "en": "Surface", "de": "Fläche" }
-                },
-                "effects": [
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "constructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "surface"
-                    }
-                  },
-                  {
-                    "mutation": "interaction.call",
-                    "interaction": "surface.construct",
-                    "outputs": [
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        }
-                      }
-                    ]
-                  }
-                ]
+                "target": "node_first",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}]
               }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "node_first", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
       {
-        "name": "two_points_first",
+        "name": "node_second",
         "on": [
           {
             "event": "pointer.move",
@@ -296,26 +1037,15 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPoint"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
@@ -325,203 +1055,39 @@
             "event": "pointer.down",
             "transitions": [
               {
-                "target": "two_points_second",
+                "target": "line_mesh",
+                "guard": "endAtPointer",
                 "effects": [
                   {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "pointA"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "name": "two_points_second",
-        "on": [
-          {
-            "event": "pointer.move",
-            "transitions": [
-              {
-                "transient": true,
-                "effects": [
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "event": "pointer.down",
-            "transitions": [
-              {
-                "target": "two_points_height",
-                "effects": [
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "pointB"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPoint"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": 0.25
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "name": "two_points_height",
-        "on": [
-          {
-            "event": "pointer.move",
-            "transitions": [
-              {
-                "transient": true,
-                "effects": [
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "let",
-                      "bindings": [
-                        {
-                          "name": "z0",
-                          "value": {
-                            "kind": "path",
-                            "root": "context",
-                            "segments": [
-                              {
-                                "kind": "field",
-                                "name": "pointA"
-                              },
-                              {
-                                "kind": "index",
-                                "index": 2
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "name": "z1",
-                          "value": {
-                            "kind": "path",
-                            "root": "event",
-                            "segments": [
-                              {
-                                "kind": "field",
-                                "name": "point"
-                              },
-                              {
-                                "kind": "index",
-                                "index": 2
-                              }
-                            ]
-                          }
-                        }
-                      ],
-                      "in": {
-                        "kind": "binop",
-                        "operation": "+",
-                        "left": {
-                          "kind": "abs",
-                          "arg": {
-                            "kind": "binop",
-                            "operation": "-",
-                            "left": {
-                              "kind": "var",
-                              "name": "z1"
-                            },
-                            "right": {
-                              "kind": "var",
-                              "name": "z0"
-                            }
-                          }
-                        },
-                        "right": {
-                          "kind": "const",
-                          "value": 0.01
-                        }
-                      }
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]},
+                    "value": {"kind": "definition", "name": "raisedCursorNode"}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPoint"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
@@ -531,31 +1097,68 @@
             "event": "set.height",
             "transitions": [
               {
-                "target": "committed",
-                "key": "n",
                 "label": {
-                  "native": { "en": "Height", "de": "Höhe" },
-                  "reuse": { "en": "Height", "de": "Höhe" }
+                  "native": {"en": "Rise of the second node", "de": "Höhe des zweiten Knotens"},
+                  "reuse": {"en": "Rise of the second node", "de": "Höhe des zweiten Knotens"}
                 },
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rise"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.length",
+            "transitions": [
+              {
+                "label": {
+                  "native": {"en": "Element line length in plan", "de": "Grundrisslänge der Elementlinie"},
+                  "reuse": {"en": "Element line length in plan", "de": "Grundrisslänge der Elementlinie"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
                     "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
+                      "kind": "call",
+                      "function": "add",
+                      "args": [
+                        {"kind": "definition", "name": "pointA"},
                         {
-                          "kind": "field",
-                          "name": "value"
+                          "kind": "call",
+                          "function": "scale",
+                          "args": [
+                            {
+                              "kind": "if",
+                              "condition": {
+                                "kind": "binop",
+                                "operation": ">",
+                                "left": {
+                                  "kind": "call",
+                                  "function": "distance",
+                                  "args": [{"kind": "definition", "name": "pointA"}, {"kind": "definition", "name": "directionCursor"}]
+                                },
+                                "right": {"kind": "const", "value": 1e-06}
+                              },
+                              "then": {
+                                "kind": "call",
+                                "function": "normalize",
+                                "args": [
+                                  {
+                                    "kind": "call",
+                                    "function": "sub",
+                                    "args": [{"kind": "definition", "name": "directionCursor"}, {"kind": "definition", "name": "pointA"}]
+                                  }
+                                ]
+                              },
+                              "else": {"kind": "const", "value": [1, 0, 0]}
+                            },
+                            {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                          ]
                         }
                       ]
                     }
@@ -563,17 +1166,58 @@
                 ]
               }
             ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "line_mesh",
+                "guard": "endAtCursor",
+                "key": "f",
+                "label": {
+                  "native": {"en": "Accept second node", "de": "Zweiten Knoten übernehmen"},
+                  "reuse": {"en": "Accept second node", "de": "Zweiten Knoten übernehmen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]},
+                    "value": {"kind": "definition", "name": "raisedCursorNode"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "back",
+            "transitions": [
+              {
+                "target": "node_first",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "rise"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "node_first", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
           }
         ]
       },
       {
-        "name": "curve_wire",
+        "name": "node_curve",
         "selection": {
-          "accept": ["wire"],
+          "accept": ["edge", "wire"],
           "multiple": false,
           "prompt": {
-            "native": { "en": "Pick path wire", "de": "Pfadkurve wählen" },
-            "reuse": { "en": "Pick path wire", "de": "Pfadkurve wählen" }
+            "native": {"en": "Pick a straight line for the element", "de": "Gerade Linie für das Element wählen"},
+            "reuse": {"en": "Pick a straight line for the element", "de": "Gerade Linie für das Element wählen"}
           }
         },
         "on": [
@@ -581,516 +1225,1239 @@
             "event": "selection.changed",
             "transitions": [
               {
-                "target": "curve_height",
+                "target": "line_mesh",
+                "guard": "pickedLine",
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "wireId"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pointA"}]},
                     "value": {
                       "kind": "path",
                       "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        },
-                        {
-                          "kind": "index",
-                          "index": 0
-                        },
-                        {
-                          "kind": "field",
-                          "name": "id"
-                        }
-                      ]
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "start"}]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pointB"}]},
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "end"}]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "path"}]},
+                    "value": {"kind": "const", "value": "curve"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "refusedPick"}]}}
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "refusedPick"}]},
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "min"}]
                     }
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "event": "back",
+            "transitions": [
+              {
+                "target": "node_first",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "refusedPick"}]}}]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "node_first",
+                "key": "x",
+                "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}},
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "refusedPick"}]}}]
               }
             ]
           }
         ]
       },
       {
-        "name": "curve_height",
+        "name": "line_mesh",
         "on": [
           {
-            "event": "set.height",
+            "event": "set.divisions",
             "transitions": [
               {
-                "target": "committed",
-                "key": "n",
+                "label": {"native": {"en": "Number of elements", "de": "Anzahl Elemente"}, "reuse": {"en": "Number of elements", "de": "Anzahl Elemente"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "divisions"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.more",
+            "transitions": [
+              {
+                "key": "]",
+                "label": {"native": {"en": "One more element", "de": "Eine Teilung mehr"}, "reuse": {"en": "One more element", "de": "Eine Teilung mehr"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "divisions"}]},
+                    "value": {
+                      "kind": "call",
+                      "function": "clamp",
+                      "args": [
+                        {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "divisions"}, "right": {"kind": "const", "value": 1}},
+                        {"kind": "const", "value": 1},
+                        {"kind": "const", "value": 64}
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.less",
+            "transitions": [
+              {
+                "key": "[",
+                "label": {"native": {"en": "One element less", "de": "Eine Teilung weniger"}, "reuse": {"en": "One element less", "de": "Eine Teilung weniger"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "divisions"}]},
+                    "value": {
+                      "kind": "call",
+                      "function": "clamp",
+                      "args": [
+                        {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "divisions"}, "right": {"kind": "const", "value": -1}},
+                        {"kind": "const", "value": 1},
+                        {"kind": "const", "value": 64}
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.order",
+            "transitions": [
+              {
+                "key": "o",
                 "label": {
-                  "native": { "en": "Height", "de": "Höhe" },
-                  "reuse": { "en": "Height", "de": "Höhe" }
+                  "native": {"en": "Linear or quadratic elements", "de": "Linear oder quadratisch"},
+                  "reuse": {"en": "Linear or quadratic elements", "de": "Linear oder quadratisch"}
                 },
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "order"}]},
                     "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "value"
-                        }
-                      ]
+                      "kind": "if",
+                      "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "order"}, "right": {"kind": "const", "value": 2}},
+                      "then": {"kind": "const", "value": 1},
+                      "else": {
+                        "kind": "if",
+                        "condition": {
+                          "kind": "binop",
+                          "operation": "==",
+                          "left": {"kind": "definition", "name": "order"},
+                          "right": {"kind": "const", "value": 1}
+                        },
+                        "then": {"kind": "const", "value": 2},
+                        "else": {"kind": "const", "value": 1}
+                      }
                     }
                   }
                 ]
               }
             ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "line_section",
+                "guard": "meshValid",
+                "key": "f",
+                "label": {"native": {"en": "Accept mesh", "de": "Netz übernehmen"}, "reuse": {"en": "Accept mesh", "de": "Netz übernehmen"}}
+              }
+            ]
+          },
+          {
+            "event": "back",
+            "transitions": [
+              {
+                "target": "node_curve",
+                "guard": "cameFromCurve",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "path"}]}}]
+              },
+              {"target": "node_second"}
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "node_first", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
           }
         ]
       },
       {
-        "name": "committed",
-        "final": true
-      }
+        "name": "line_section",
+        "on": [
+          {
+            "event": "set.width",
+            "transitions": [
+              {
+                "label": {
+                  "native": {"en": "Square section side", "de": "Seite des Quadratquerschnitts"},
+                  "reuse": {"en": "Square section side", "de": "Seite des Quadratquerschnitts"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "sectionSize"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.sizePreset",
+            "transitions": [
+              {
+                "key": "s",
+                "label": {
+                  "native": {"en": "Next square section", "de": "Nächster Querschnitt"},
+                  "reuse": {"en": "Next square section", "de": "Nächster Querschnitt"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "sizeIndex"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": ">=",
+                        "left": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "sizeIndex"}, "right": {"kind": "const", "value": 1}},
+                        "right": {"kind": "const", "value": 4}
+                      },
+                      "then": {"kind": "const", "value": 0},
+                      "else": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "sizeIndex"}, "right": {"kind": "const", "value": 1}}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "sectionSize"}]},
+                    "value": {
+                      "kind": "call",
+                      "function": "item",
+                      "args": [{"kind": "const", "value": [0.1, 0.2, 0.3, 0.5]}, {"kind": "definition", "name": "sizeIndex"}]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "line_supports",
+                "guard": "sectionValid",
+                "key": "f",
+                "label": {"native": {"en": "Accept section", "de": "Querschnitt übernehmen"}, "reuse": {"en": "Accept section", "de": "Querschnitt übernehmen"}}
+              }
+            ]
+          },
+          {
+            "event": "back",
+            "transitions": [
+              {
+                "target": "line_mesh",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "node_first", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          }
+        ]
+      },
+      {
+        "name": "line_supports",
+        "on": [
+          {
+            "event": "mode.startSupport",
+            "transitions": [
+              {
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle start support", "de": "Anfangslager wechseln"},
+                  "reuse": {"en": "Cycle start support", "de": "Anfangslager wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "startSupport"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {"kind": "definition", "name": "startSupportIsFixed"},
+                      "then": {"kind": "const", "value": "free"},
+                      "else": {
+                        "kind": "if",
+                        "condition": {"kind": "definition", "name": "startSupportIsPinned"},
+                        "then": {"kind": "const", "value": "fixed"},
+                        "else": {
+                          "kind": "if",
+                          "condition": {
+                            "kind": "binop",
+                            "operation": "==",
+                            "left": {"kind": "definition", "name": "startSupport"},
+                            "right": {"kind": "const", "value": "free"}
+                          },
+                          "then": {"kind": "const", "value": "pinned"},
+                          "else": {"kind": "const", "value": "free"}
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.endSupport",
+            "transitions": [
+              {
+                "key": "e",
+                "label": {"native": {"en": "Cycle end support", "de": "Endlager wechseln"}, "reuse": {"en": "Cycle end support", "de": "Endlager wechseln"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "endSupport"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {"kind": "definition", "name": "endSupportIsFixed"},
+                      "then": {"kind": "const", "value": "free"},
+                      "else": {
+                        "kind": "if",
+                        "condition": {"kind": "definition", "name": "endSupportIsPinned"},
+                        "then": {"kind": "const", "value": "fixed"},
+                        "else": {
+                          "kind": "if",
+                          "condition": {
+                            "kind": "binop",
+                            "operation": "==",
+                            "left": {"kind": "definition", "name": "endSupport"},
+                            "right": {"kind": "const", "value": "free"}
+                          },
+                          "then": {"kind": "const", "value": "pinned"},
+                          "else": {"kind": "const", "value": "free"}
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "valid",
+                "key": "f",
+                "label": {"native": {"en": "Create element", "de": "Element erstellen"}, "reuse": {"en": "Create element", "de": "Element erstellen"}}
+              }
+            ]
+          },
+          {
+            "event": "back",
+            "transitions": [
+              {
+                "target": "line_section",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "node_first", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          }
+        ]
+      },
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
     "states": [
       {
-        "state": "choose_mode",
+        "state": "node_first",
         "items": [
           {
             "kind": "label",
-            "id": "choose-mode",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Construct Line Element: 1=2pts+height 2=curve+height 3=surface", "de": "Linienelement konstruieren: 1=2 Punkte+Höhe 2=Kurve+Höhe 3=Fläche" },
-              "reuse": { "en": "Construct Line Element: 1=2pts+height 2=curve+height 3=surface", "de": "Linienelement konstruieren: 1=2 Punkte+Höhe 2=Kurve+Höhe 3=Fläche" }
+              "native": {
+                "en": "Line element: click the first node (p two nodes, w line)",
+                "de": "Linienelement: ersten Knoten anklicken (p zwei Knoten, w Linie)"
+              },
+              "reuse": {
+                "en": "Line element: click the first node (p two nodes, w line)",
+                "de": "Linienelement: ersten Knoten anklicken (p zwei Knoten, w Linie)"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "definition", "name": "cursorPromptAnchor"}
+          },
+          {"kind": "point", "id": "cursor", "role": "cursor", "position": {"kind": "definition", "name": "cursor"}},
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
           }
         ]
       },
       {
-        "state": "two_points_first",
+        "state": "node_second",
         "items": [
           {
             "kind": "label",
-            "id": "hint-first",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Construct Line Element: click first footprint corner", "de": "Linienelement konstruieren: Ersten Grundrisseckpunkt anklicken" },
-              "reuse": { "en": "Construct Line Element: click first footprint corner", "de": "Linienelement konstruieren: Ersten Grundrisseckpunkt anklicken" }
+              "native": {
+                "en": "Line element: click the second node; type length, or a height for the rise",
+                "de": "Linienelement: zweiten Knoten anklicken; Länge oder Höhe eingeben"
+              },
+              "reuse": {
+                "en": "Line element: click the second node; type length, or a height for the rise",
+                "de": "Linienelement: zweiten Knoten anklicken; Länge oder Höhe eingeben"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "definition", "name": "cursorPromptAnchor"}
           },
+          {"kind": "point", "id": "anchor-a", "role": "anchor", "position": {"kind": "definition", "name": "pointA"}},
           {
-            "kind": "point",
-            "id": "cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "state": "two_points_second",
-        "items": [
-          {
-            "kind": "label",
-            "id": "hint-second",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Construct Line Element: click opposite footprint corner", "de": "Linienelement konstruieren: Gegenüberliegenden Grundrisseckpunkt anklicken" },
-              "reuse": { "en": "Construct Line Element: click opposite footprint corner", "de": "Linienelement konstruieren: Gegenüberliegenden Grundrisseckpunkt anklicken" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          },
-          {
-            "kind": "point",
-            "id": "anchor-a",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "point",
-            "id": "cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
           },
           {
             "kind": "segment",
-            "id": "footprint-rubber",
+            "id": "axis",
             "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
+            "from": {"kind": "definition", "name": "pointA"},
+            "to": {"kind": "definition", "name": "raisedCursorNode"}
+          },
+          {
+            "kind": "dimension",
+            "id": "dim-length",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "pointA"},
+            "to": {"kind": "definition", "name": "raisedCursorNode"},
+            "offset": {"kind": "const", "value": 0.4},
+            "quantity": "length"
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "length",
+                "label": {"native": {"en": "Length", "de": "Länge"}, "reuse": {"en": "Length", "de": "Länge"}},
+                "value": {
+                  "kind": "call",
+                  "function": "distance",
+                  "args": [{"kind": "definition", "name": "pointA"}, {"kind": "definition", "name": "raisedCursorNode"}]
+                },
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "rise",
+                "label": {"native": {"en": "Rise", "de": "Höhenunterschied"}, "reuse": {"en": "Rise", "de": "Höhenunterschied"}},
+                "value": {
+                  "kind": "binop",
+                  "operation": "-",
+                  "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "raisedCursorNode"}, {"kind": "const", "value": 2}]},
+                  "right": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointA"}, {"kind": "const", "value": 2}]}
+                },
+                "quantity": "length",
+                "precision": 3
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "state": "node_curve",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Line element: pick a straight line", "de": "Linienelement: gerade Linie wählen"},
+              "reuse": {"en": "Line element: pick a straight line", "de": "Linienelement: gerade Linie wählen"}
             },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "refused",
+            "role": "warning",
+            "text": {
+              "native": {"en": "Refused: pick one straight line", "de": "Abgelehnt: eine gerade Linie wählen"},
+              "reuse": {"en": "Refused: pick one straight line", "de": "Abgelehnt: eine gerade Linie wählen"}
+            },
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "refusedPick"}]},
+            "tone": {"kind": "const", "value": "error"}
+          }
+        ]
+      },
+      {
+        "state": "line_mesh",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Mesh: [ ] or type the number of elements, o order, f continues",
+                "de": "Netz: [ ] oder Anzahl Elemente eingeben, o Ordnung, f weiter"
+              },
+              "reuse": {
+                "en": "Mesh: [ ] or type the number of elements, o order, f continues",
+                "de": "Netz: [ ] oder Anzahl Elemente eingeben, o Ordnung, f weiter"
+              }
+            },
+            "position": {"kind": "definition", "name": "elementPromptAnchor"}
+          },
+          {"kind": "parts", "id": "preview", "role": "preview", "parts": {"kind": "definition", "name": "elementSolids"}},
+          {"kind": "parts", "id": "nodes", "role": "node", "parts": {"kind": "definition", "name": "nodeMarkers"}, "tone": {"kind": "const", "value": "good"}},
+          {
+            "kind": "dimension",
+            "id": "dim-length",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "pointA"},
+            "to": {"kind": "definition", "name": "pointB"},
+            "offset": {"kind": "const", "value": 0.6},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "spanLength"}
+          },
+          {
+            "kind": "dimension",
+            "id": "dim-element",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "pointA"},
+            "to": {"kind": "definition", "name": "firstElementEnd"},
+            "offset": {"kind": "const", "value": -0.4},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "elementLength"}
+          },
+          {
+            "kind": "label",
+            "id": "order-linear",
+            "role": "info",
+            "text": {
+              "native": {"en": "Linear elements (2 nodes)", "de": "Lineare Elemente (2 Knoten)"},
+              "reuse": {"en": "Linear elements (2 nodes)", "de": "Lineare Elemente (2 Knoten)"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "order"}, "right": {"kind": "const", "value": 1}},
+              "then": {"kind": "definition", "name": "elementNoteAnchor"},
+              "else": {"kind": "const", "value": null}
             }
           },
           {
-            "kind": "box-preview",
-            "id": "preview",
-            "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            },
-            "height": {
-              "kind": "const",
-              "value": 0.01
-            }
-          }
-        ]
-      },
-      {
-        "state": "two_points_height",
-        "items": [
-          {
             "kind": "label",
-            "id": "hint-height",
-            "role": "prompt",
+            "id": "order-quadratic",
+            "role": "info",
             "text": {
-              "native": { "en": "Construct Line Element: height (Z) — drag teal wall, Apply height, or Accept", "de": "Linienelement konstruieren: Höhe (Z) — türkise Wand ziehen, Höhe übernehmen oder bestätigen" },
-              "reuse": { "en": "Construct Line Element: height (Z) — drag teal wall, Apply height, or Accept", "de": "Linienelement konstruieren: Höhe (Z) — türkise Wand ziehen, Höhe übernehmen oder bestätigen" }
+              "native": {"en": "Quadratic elements (3 nodes)", "de": "Quadratische Elemente (3 Knoten)"},
+              "reuse": {"en": "Quadratic elements (3 nodes)", "de": "Quadratische Elemente (3 Knoten)"}
             },
             "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "order"}, "right": {"kind": "const", "value": 2}},
+              "then": {"kind": "definition", "name": "elementNoteAnchor"},
+              "else": {"kind": "const", "value": null}
             }
           },
           {
-            "kind": "box-preview",
-            "id": "preview",
-            "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
+            "kind": "label",
+            "id": "bad-count",
+            "role": "info",
+            "text": {
+              "native": {"en": "Use a whole number of 1 to 64 elements", "de": "Ganze Zahl von 1 bis 64 Elementen verwenden"},
+              "reuse": {"en": "Use a whole number of 1 to 64 elements", "de": "Ganze Zahl von 1 bis 64 Elementen verwenden"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointB"
-                }
-              ]
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "not", "arg": {"kind": "definition", "name": "divisionsAreValid"}},
+              "then": {
+                "kind": "call",
+                "function": "add",
+                "args": [{"kind": "definition", "name": "elementNoteAnchor"}, {"kind": "const", "value": [0, 0, 0.3]}]
+              },
+              "else": {"kind": "const", "value": null}
             },
-            "height": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
-                }
-              ]
-            }
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "length",
+                "label": {"native": {"en": "Length", "de": "Länge"}, "reuse": {"en": "Length", "de": "Länge"}},
+                "value": {"kind": "definition", "name": "spanLength"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "elements",
+                "label": {"native": {"en": "Elements", "de": "Elemente"}, "reuse": {"en": "Elements", "de": "Elemente"}},
+                "value": {"kind": "definition", "name": "divisions"},
+                "quantity": "count"
+              },
+              {
+                "id": "elementLength",
+                "label": {"native": {"en": "Element length", "de": "Elementlänge"}, "reuse": {"en": "Element length", "de": "Elementlänge"}},
+                "value": {"kind": "definition", "name": "elementLength"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "nodes",
+                "label": {"native": {"en": "Nodes", "de": "Knoten"}, "reuse": {"en": "Nodes", "de": "Knoten"}},
+                "value": {"kind": "definition", "name": "nodeCount"},
+                "quantity": "count"
+              },
+              {
+                "id": "dofs",
+                "label": {
+                  "native": {"en": "Degrees of freedom (6 per node)", "de": "Freiheitsgrade (6 je Knoten)"},
+                  "reuse": {"en": "Degrees of freedom (6 per node)", "de": "Freiheitsgrade (6 je Knoten)"}
+                },
+                "value": {"kind": "definition", "name": "degreesOfFreedom"},
+                "quantity": "count"
+              }
+            ]
           }
         ]
       },
       {
-        "state": "curve_wire",
+        "state": "line_section",
         "items": [
           {
             "kind": "label",
-            "id": "hint-wire",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Construct Line Element: pick path wire", "de": "Linienelement konstruieren: Pfadkurve wählen" },
-              "reuse": { "en": "Construct Line Element: pick path wire", "de": "Linienelement konstruieren: Pfadkurve wählen" }
+              "native": {"en": "Section: s preset or type the side, f continues", "de": "Querschnitt: s Vorgabe oder Seite eingeben, f weiter"},
+              "reuse": {"en": "Section: s preset or type the side, f continues", "de": "Querschnitt: s Vorgabe oder Seite eingeben, f weiter"}
+            },
+            "position": {"kind": "definition", "name": "elementPromptAnchor"}
+          },
+          {"kind": "parts", "id": "preview", "role": "preview", "parts": {"kind": "definition", "name": "elementSolids"}},
+          {"kind": "parts", "id": "nodes", "role": "node", "parts": {"kind": "definition", "name": "nodeMarkers"}, "tone": {"kind": "const", "value": "good"}},
+          {
+            "kind": "dimension",
+            "id": "dim-length",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "pointA"},
+            "to": {"kind": "definition", "name": "pointB"},
+            "offset": {"kind": "const", "value": 0.6},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "spanLength"}
+          },
+          {
+            "kind": "dimension",
+            "id": "dim-element",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "pointA"},
+            "to": {"kind": "definition", "name": "firstElementEnd"},
+            "offset": {"kind": "const", "value": -0.4},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "elementLength"}
+          },
+          {
+            "kind": "label",
+            "id": "bad-section",
+            "role": "info",
+            "text": {
+              "native": {"en": "Section side must be between 0.01 and 2 m", "de": "Querschnittsseite muss zwischen 0,01 und 2 m liegen"},
+              "reuse": {"en": "Section side must be between 0.01 and 2 m", "de": "Querschnittsseite muss zwischen 0,01 und 2 m liegen"}
             },
             "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+              "kind": "if",
+              "condition": {"kind": "not", "arg": {"kind": "definition", "name": "sectionIsValid"}},
+              "then": {"kind": "definition", "name": "elementNoteAnchor"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "length",
+                "label": {"native": {"en": "Length", "de": "Länge"}, "reuse": {"en": "Length", "de": "Länge"}},
+                "value": {"kind": "definition", "name": "spanLength"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "elements",
+                "label": {"native": {"en": "Elements", "de": "Elemente"}, "reuse": {"en": "Elements", "de": "Elemente"}},
+                "value": {"kind": "definition", "name": "divisions"},
+                "quantity": "count"
+              },
+              {
+                "id": "elementLength",
+                "label": {"native": {"en": "Element length", "de": "Elementlänge"}, "reuse": {"en": "Element length", "de": "Elementlänge"}},
+                "value": {"kind": "definition", "name": "elementLength"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "nodes",
+                "label": {"native": {"en": "Nodes", "de": "Knoten"}, "reuse": {"en": "Nodes", "de": "Knoten"}},
+                "value": {"kind": "definition", "name": "nodeCount"},
+                "quantity": "count"
+              },
+              {
+                "id": "dofs",
+                "label": {
+                  "native": {"en": "Degrees of freedom (6 per node)", "de": "Freiheitsgrade (6 je Knoten)"},
+                  "reuse": {"en": "Degrees of freedom (6 per node)", "de": "Freiheitsgrade (6 je Knoten)"}
+                },
+                "value": {"kind": "definition", "name": "degreesOfFreedom"},
+                "quantity": "count"
+              },
+              {
+                "id": "section",
+                "label": {
+                  "native": {"en": "Square section side", "de": "Seite des Quadratquerschnitts"},
+                  "reuse": {"en": "Square section side", "de": "Seite des Quadratquerschnitts"}
+                },
+                "value": {"kind": "definition", "name": "sectionSize"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "slenderness",
+                "label": {
+                  "native": {"en": "Element length over section side", "de": "Elementlänge zu Querschnittsseite"},
+                  "reuse": {"en": "Element length over section side", "de": "Elementlänge zu Querschnittsseite"}
+                },
+                "value": {"kind": "definition", "name": "elementSlenderness"},
+                "quantity": "plain",
+                "precision": 1,
+                "tone": {"kind": "definition", "name": "elementShapeRating"}
+              }
+            ]
           }
         ]
       },
       {
-        "state": "curve_height",
+        "state": "line_supports",
         "items": [
           {
             "kind": "label",
-            "id": "hint-curve-height",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Construct Line Element: set height (Apply height or Accept)", "de": "Linienelement konstruieren: Höhe festlegen (Höhe übernehmen oder bestätigen)" },
-              "reuse": { "en": "Construct Line Element: set height (Apply height or Accept)", "de": "Linienelement konstruieren: Höhe festlegen (Höhe übernehmen oder bestätigen)" }
+              "native": {"en": "Supports: a start, e end, f creates", "de": "Lager: a Anfang, e Ende, f erstellt"},
+              "reuse": {"en": "Supports: a start, e end, f creates", "de": "Lager: a Anfang, e Ende, f erstellt"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          }
-        ]
-      },
-      {
-        "state": "committed",
-        "items": [
+            "position": {"kind": "definition", "name": "elementPromptAnchor"}
+          },
+          {"kind": "parts", "id": "preview", "role": "preview", "parts": {"kind": "definition", "name": "elementSolids"}},
+          {"kind": "parts", "id": "nodes", "role": "node", "parts": {"kind": "definition", "name": "nodeMarkers"}, "tone": {"kind": "const", "value": "good"}},
+          {
+            "kind": "dimension",
+            "id": "dim-length",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "pointA"},
+            "to": {"kind": "definition", "name": "pointB"},
+            "offset": {"kind": "const", "value": 0.6},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "spanLength"}
+          },
+          {
+            "kind": "dimension",
+            "id": "dim-element",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "pointA"},
+            "to": {"kind": "definition", "name": "firstElementEnd"},
+            "offset": {"kind": "const", "value": -0.4},
+            "quantity": "length",
+            "value": {"kind": "definition", "name": "elementLength"}
+          },
+          {
+            "kind": "polyline",
+            "id": "start-symbol-pinned",
+            "role": "guide",
+            "points": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "startSupportIsPinned"},
+              "then": {
+                "kind": "list",
+                "items": [
+                  {"kind": "definition", "name": "pointA"},
+                  {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "pointA"}, {"kind": "definition", "name": "pinTriangleLeftFoot"}]},
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "definition", "name": "pointA"},
+                      {
+                        "kind": "vector",
+                        "x": {"kind": "definition", "name": "supportSymbolSize"},
+                        "y": {"kind": "const", "value": 0},
+                        "z": {"kind": "definition", "name": "supportSymbolDrop"}
+                      }
+                    ]
+                  }
+                ]
+              },
+              "else": {"kind": "const", "value": null}
+            },
+            "closed": true,
+            "filled": false,
+            "tone": {"kind": "const", "value": "neutral"}
+          },
+          {
+            "kind": "polyline",
+            "id": "start-symbol-fixed",
+            "role": "guide",
+            "points": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "startSupportIsFixed"},
+              "then": {
+                "kind": "list",
+                "items": [
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "definition", "name": "pointA"},
+                      {
+                        "kind": "vector",
+                        "x": {"kind": "const", "value": 0},
+                        "y": {"kind": "definition", "name": "supportSymbolDrop"},
+                        "z": {"kind": "definition", "name": "supportSymbolDrop"}
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "definition", "name": "pointA"},
+                      {
+                        "kind": "vector",
+                        "x": {"kind": "const", "value": 0},
+                        "y": {"kind": "definition", "name": "supportSymbolDrop"},
+                        "z": {"kind": "definition", "name": "supportSymbolReach"}
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "definition", "name": "pointA"},
+                      {
+                        "kind": "vector",
+                        "x": {"kind": "const", "value": 0},
+                        "y": {"kind": "definition", "name": "supportSymbolReach"},
+                        "z": {"kind": "definition", "name": "supportSymbolReach"}
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "definition", "name": "pointA"},
+                      {
+                        "kind": "vector",
+                        "x": {"kind": "const", "value": 0},
+                        "y": {"kind": "definition", "name": "supportSymbolReach"},
+                        "z": {"kind": "definition", "name": "supportSymbolDrop"}
+                      }
+                    ]
+                  }
+                ]
+              },
+              "else": {"kind": "const", "value": null}
+            },
+            "closed": true,
+            "filled": false,
+            "tone": {"kind": "const", "value": "good"}
+          },
           {
             "kind": "label",
-            "id": "hint-commit",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Construct Line Element: Accept to create", "de": "Linienelement konstruieren: Zum Erstellen bestätigen" },
-              "reuse": { "en": "Construct Line Element: Accept to create", "de": "Linienelement konstruieren: Zum Erstellen bestätigen" }
-            },
+            "id": "start-free",
+            "role": "info",
+            "text": {"native": {"en": "Start: Free end", "de": "Anfang: Freies Ende"}, "reuse": {"en": "Start: Free end", "de": "Anfang: Freies Ende"}},
             "position": {
-              "kind": "const",
-              "value": [0, 0.2, 1.55]
+              "kind": "if",
+              "condition": {
+                "kind": "binop",
+                "operation": "==",
+                "left": {"kind": "definition", "name": "startSupport"},
+                "right": {"kind": "const", "value": "free"}
+              },
+              "then": {"kind": "definition", "name": "startSupportNoteAnchor"},
+              "else": {"kind": "const", "value": null}
             }
           },
           {
-            "kind": "box-preview",
-            "id": "preview-final",
-            "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
+            "kind": "label",
+            "id": "start-pinned",
+            "role": "info",
+            "text": {
+              "native": {"en": "Start: Pinned (hinged)", "de": "Anfang: Gelenkig gelagert"},
+              "reuse": {"en": "Start: Pinned (hinged)", "de": "Anfang: Gelenkig gelagert"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "pointB"
-                }
-              ]
-            },
-            "height": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
-                }
-              ]
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "startSupportIsPinned"},
+              "then": {"kind": "definition", "name": "startSupportNoteAnchor"},
+              "else": {"kind": "const", "value": null}
             }
+          },
+          {
+            "kind": "label",
+            "id": "start-fixed",
+            "role": "info",
+            "text": {
+              "native": {"en": "Start: Fixed (clamped)", "de": "Anfang: Eingespannt"},
+              "reuse": {"en": "Start: Fixed (clamped)", "de": "Anfang: Eingespannt"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "startSupportIsFixed"},
+              "then": {"kind": "definition", "name": "startSupportNoteAnchor"},
+              "else": {"kind": "const", "value": null}
+            }
+          },
+          {
+            "kind": "polyline",
+            "id": "end-symbol-pinned",
+            "role": "guide",
+            "points": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "endSupportIsPinned"},
+              "then": {
+                "kind": "list",
+                "items": [
+                  {"kind": "definition", "name": "pointB"},
+                  {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "pointB"}, {"kind": "definition", "name": "pinTriangleLeftFoot"}]},
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "definition", "name": "pointB"},
+                      {
+                        "kind": "vector",
+                        "x": {"kind": "definition", "name": "supportSymbolSize"},
+                        "y": {"kind": "const", "value": 0},
+                        "z": {"kind": "definition", "name": "supportSymbolDrop"}
+                      }
+                    ]
+                  }
+                ]
+              },
+              "else": {"kind": "const", "value": null}
+            },
+            "closed": true,
+            "filled": false,
+            "tone": {"kind": "const", "value": "neutral"}
+          },
+          {
+            "kind": "polyline",
+            "id": "end-symbol-fixed",
+            "role": "guide",
+            "points": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "endSupportIsFixed"},
+              "then": {
+                "kind": "list",
+                "items": [
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "definition", "name": "pointB"},
+                      {
+                        "kind": "vector",
+                        "x": {"kind": "const", "value": 0},
+                        "y": {"kind": "definition", "name": "supportSymbolDrop"},
+                        "z": {"kind": "definition", "name": "supportSymbolDrop"}
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "definition", "name": "pointB"},
+                      {
+                        "kind": "vector",
+                        "x": {"kind": "const", "value": 0},
+                        "y": {"kind": "definition", "name": "supportSymbolDrop"},
+                        "z": {"kind": "definition", "name": "supportSymbolReach"}
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "definition", "name": "pointB"},
+                      {
+                        "kind": "vector",
+                        "x": {"kind": "const", "value": 0},
+                        "y": {"kind": "definition", "name": "supportSymbolReach"},
+                        "z": {"kind": "definition", "name": "supportSymbolReach"}
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "definition", "name": "pointB"},
+                      {
+                        "kind": "vector",
+                        "x": {"kind": "const", "value": 0},
+                        "y": {"kind": "definition", "name": "supportSymbolReach"},
+                        "z": {"kind": "definition", "name": "supportSymbolDrop"}
+                      }
+                    ]
+                  }
+                ]
+              },
+              "else": {"kind": "const", "value": null}
+            },
+            "closed": true,
+            "filled": false,
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "end-free",
+            "role": "info",
+            "text": {"native": {"en": "End: Free end", "de": "Ende: Freies Ende"}, "reuse": {"en": "End: Free end", "de": "Ende: Freies Ende"}},
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "binop",
+                "operation": "==",
+                "left": {"kind": "definition", "name": "endSupport"},
+                "right": {"kind": "const", "value": "free"}
+              },
+              "then": {"kind": "definition", "name": "endSupportNoteAnchor"},
+              "else": {"kind": "const", "value": null}
+            }
+          },
+          {
+            "kind": "label",
+            "id": "end-pinned",
+            "role": "info",
+            "text": {
+              "native": {"en": "End: Pinned (hinged)", "de": "Ende: Gelenkig gelagert"},
+              "reuse": {"en": "End: Pinned (hinged)", "de": "Ende: Gelenkig gelagert"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "endSupportIsPinned"},
+              "then": {"kind": "definition", "name": "endSupportNoteAnchor"},
+              "else": {"kind": "const", "value": null}
+            }
+          },
+          {
+            "kind": "label",
+            "id": "end-fixed",
+            "role": "info",
+            "text": {"native": {"en": "End: Fixed (clamped)", "de": "Ende: Eingespannt"}, "reuse": {"en": "End: Fixed (clamped)", "de": "Ende: Eingespannt"}},
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "endSupportIsFixed"},
+              "then": {"kind": "definition", "name": "endSupportNoteAnchor"},
+              "else": {"kind": "const", "value": null}
+            }
+          },
+          {
+            "kind": "label",
+            "id": "unstable",
+            "role": "info",
+            "text": {
+              "native": {
+                "en": "On its own this member is a mechanism: it relies on neighbouring elements",
+                "de": "Für sich allein ist der Stab verschieblich: er braucht Nachbarelemente"
+              },
+              "reuse": {
+                "en": "On its own this member is a mechanism: it relies on neighbouring elements",
+                "de": "Für sich allein ist der Stab verschieblich: er braucht Nachbarelemente"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "not",
+                "arg": {
+                  "kind": "any",
+                  "args": [
+                    {"kind": "definition", "name": "startSupportIsFixed"},
+                    {"kind": "definition", "name": "endSupportIsFixed"},
+                    {"kind": "all", "args": [{"kind": "definition", "name": "startSupportIsPinned"}, {"kind": "definition", "name": "endSupportIsPinned"}]}
+                  ]
+                }
+              },
+              "then": {"kind": "definition", "name": "elementNoteAnchor"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "length",
+                "label": {"native": {"en": "Length", "de": "Länge"}, "reuse": {"en": "Length", "de": "Länge"}},
+                "value": {"kind": "definition", "name": "spanLength"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "elements",
+                "label": {"native": {"en": "Elements", "de": "Elemente"}, "reuse": {"en": "Elements", "de": "Elemente"}},
+                "value": {"kind": "definition", "name": "divisions"},
+                "quantity": "count"
+              },
+              {
+                "id": "elementLength",
+                "label": {"native": {"en": "Element length", "de": "Elementlänge"}, "reuse": {"en": "Element length", "de": "Elementlänge"}},
+                "value": {"kind": "definition", "name": "elementLength"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "nodes",
+                "label": {"native": {"en": "Nodes", "de": "Knoten"}, "reuse": {"en": "Nodes", "de": "Knoten"}},
+                "value": {"kind": "definition", "name": "nodeCount"},
+                "quantity": "count"
+              },
+              {
+                "id": "dofs",
+                "label": {
+                  "native": {"en": "Degrees of freedom (6 per node)", "de": "Freiheitsgrade (6 je Knoten)"},
+                  "reuse": {"en": "Degrees of freedom (6 per node)", "de": "Freiheitsgrade (6 je Knoten)"}
+                },
+                "value": {"kind": "definition", "name": "degreesOfFreedom"},
+                "quantity": "count"
+              },
+              {
+                "id": "section",
+                "label": {
+                  "native": {"en": "Square section side", "de": "Seite des Quadratquerschnitts"},
+                  "reuse": {"en": "Square section side", "de": "Seite des Quadratquerschnitts"}
+                },
+                "value": {"kind": "definition", "name": "sectionSize"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "slenderness",
+                "label": {
+                  "native": {"en": "Element length over section side", "de": "Elementlänge zu Querschnittsseite"},
+                  "reuse": {"en": "Element length over section side", "de": "Elementlänge zu Querschnittsseite"}
+                },
+                "value": {"kind": "definition", "name": "elementSlenderness"},
+                "quantity": "plain",
+                "precision": 1,
+                "tone": {"kind": "definition", "name": "elementShapeRating"}
+              }
+            ]
           }
         ]
       }
     ]
   },
   "commit": {
-    "when": "hasConstructMode",
+    "when": "valid",
     "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "structure.linefem.constructLineElementFrom2PointsAndHeight",
+      "action": "construct.parts",
       "params": {
-        "typology": {
-          "kind": "const",
-          "value": "structure.linefem.lineelement"
+        "typology": {"kind": "const", "value": "structure.linefem.lineelement"},
+        "attributes": {
+          "kind": "object",
+          "fields": {
+            "nodeStart": {"kind": "definition", "name": "pointA"},
+            "nodeEnd": {"kind": "definition", "name": "pointB"},
+            "divisions": {"kind": "definition", "name": "divisions"},
+            "elementOrder": {"kind": "definition", "name": "order"},
+            "elementCount": {"kind": "definition", "name": "divisions"},
+            "nodeCount": {"kind": "definition", "name": "nodeCount"},
+            "elementLength": {"kind": "definition", "name": "elementLength"},
+            "degreesOfFreedom": {"kind": "definition", "name": "degreesOfFreedom"},
+            "sectionSize": {"kind": "definition", "name": "sectionSize"},
+            "startSupport": {"kind": "definition", "name": "startSupport"},
+            "endSupport": {"kind": "definition", "name": "endSupport"}
+          }
         },
-        "constructMode": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "constructMode"
-            }
-          ]
-        },
-        "pointA": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "pointA"
-            }
-          ]
-        },
-        "pointB": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "pointB"
-            }
-          ]
-        },
-        "height": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "height"
-            }
-          ]
-        },
-        "wireId": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "wireId"
-            }
-          ]
-        },
-        "wireIds": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "wireIds"
-            }
-          ]
-        },
-        "curves": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "curves"
-            }
-          ]
-        },
-        "points": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "points"
-            }
-          ]
-        },
-        "targets": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "targets"
-            }
-          ]
-        },
-        "faceId": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "faceId"
-            }
-          ]
-        },
-        "surfaceConstructMode": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "surfaceConstructMode"
-            }
-          ]
-        }
+        "parts": {"kind": "definition", "name": "elementSolids"}
       }
     }
   },
-  "produces": {
-    "typology": "structure.linefem.lineelement"
-  }
+  "produces": {"typology": "structure.linefem.lineelement"}
 }

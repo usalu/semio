@@ -1,15 +1,21 @@
-//! 🪟️ 🧩️ Flow play app commands command — `patch-flow-widgets`: a widget value (a slider's `value`, a note's `text`) set as
-//! the ABSOLUTE `set-node-param` leaf of the composed content child (design §13.1: for a value the intent is the value). A
+//! 🪟️ 🧩️ Flow play app commands command — `patch-flow-widgets`: a widget field (every field of a source or output node, and
+//! `param:<type>:<name>` for a typed value of a change) set as the ABSOLUTE `set-node-param` leaf of the composed content child (design §13.1: for a value the intent is the value). A
 //! dragged control carries its press as the dispatch's own `gesture`/`commit`, so the framework scrub machine keeps every tick
 //! provisional and commits the release as ONE child edit stamped with its `TransactionRef` (design §12); this never reads a
 //! gesture and never coalesces.
 
+use crate::editor::flow::calls;
+use crate::editor::flow::cluster_ports::{apply_cluster_field, is_cluster_field};
+use crate::editor::flow::edit_rules::ContentEdit;
 use semio_plugin::NoConfig;
 use semio_plugin::NoConfigMutation;
 use crate::{FlowMutation, FlowSnapshot};
+use flow::artifact_nodes::outputs;
 use flow::FlowEvalSession;
 use semio_framework::kernel::UiDirtyScope;
+use semio_framework_artifact_flow_flow::neural;
 use semio_plugin::{app::ChildEmitPreparation, ArtifactView, ConfigView, Emit, Fault};
+use semio_framework_value::DslValue;
 use semio_framework_value_derive::{FromValue, ToValue};
 use {semio_s_artifact_stdio_semio_flow::schema::mutations::set_node_param::SetNodeParam, semio_s_artifact_stdio_semio_flow::schema::mutations::SemioFlowMutation};
 use semio_s_artifact_stdio_semio_flow::schema::snapshot::{FlowNode, SemioFlowSnapshot};
@@ -35,9 +41,130 @@ pub fn widget_field_leaf(node: &FlowNode, field: &str, raw: &str) -> Option<Semi
     Some(SemioFlowMutation::SetNodeParam(SetNodeParam { id: node.id.clone(), key: field.into(), value, at: None }))
 }
 
-/// 🧮️ The leaves `payload` means on `content`: one per addressed node, in content order, whose field it changes.
-pub fn patch_flow_widgets_leaves(content: &SemioFlowSnapshot, payload: &PatchFlowWidgets) -> Vec<SemioFlowMutation> {
-    content.nodes.iter().filter(|node| payload.widget_ids.contains(&node.id)).filter_map(|node| widget_field_leaf(node, &payload.field, &payload.value)).collect()
+const SLIDER_DEFAULTS: (f64, f64) = (0.0, 10.0);
+
+/// 🎚️ The leaves that set any other field of `node` to the raw UI input `raw`. A value outside the slider's range is kept at its
+/// nearest end; a number that is none, a minimum not below the maximum, a step not above zero, an empty name and an unlisted
+/// format or action are refused in every language. A field the node does not carry yields nothing.
+pub fn node_field_leaves(content: &SemioFlowSnapshot, node: &FlowNode, field: &str, raw: &str) -> Result<Vec<SemioFlowMutation>, Fault> {
+    let refuse = |code: &str, en: &str, de: &str| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), format!("{en} · {de}"));
+    let number = || raw.trim().parse::<f64>().ok().filter(|number| number.is_finite()).ok_or_else(|| refuse("flow.field-number", "Enter a number", "Gib eine Zahl ein"));
+    let held = |key: &str, default: f64| param_text(node, key).and_then(|text| text.parse::<f64>().ok()).unwrap_or(default);
+    let (key, value) = match (field, node.kind.as_str()) {
+        ("value", "inputSlider") => {
+            let (min, max) = (held("min", SLIDER_DEFAULTS.0), held("max", SLIDER_DEFAULTS.1));
+            return Ok(widget_field_leaf(node, field, &number()?.max(min).min(max).to_string()).into_iter().collect());
+        }
+        ("min", "inputSlider") => {
+            let min = number()?;
+            if min >= held("max", SLIDER_DEFAULTS.1) {
+                return Err(refuse("flow.field-range", "The minimum must be below the maximum", "Das Minimum muss unter dem Maximum liegen"));
+            }
+            (field, DslValue::float(min))
+        }
+        ("max", "inputSlider") => {
+            let max = number()?;
+            if max <= held("min", SLIDER_DEFAULTS.0) {
+                return Err(refuse("flow.field-range", "The maximum must be above the minimum", "Das Maximum muss über dem Minimum liegen"));
+            }
+            (field, DslValue::float(max))
+        }
+        ("step", "inputSlider") => {
+            let step = number()?;
+            if step <= 0.0 {
+                return Err(refuse("flow.field-step", "The step must be above zero", "Die Schrittweite muss grösser als null sein"));
+            }
+            (field, DslValue::float(step))
+        }
+        ("name", "variable") if raw.trim().is_empty() => return Err(refuse("flow.field-empty", "Enter a name", "Gib einen Namen ein")),
+        ("format", "outputExport") if !outputs::catalogue().formats.iter().any(|format| format.id == raw) => return Err(refuse("flow.field-unlisted", "This export format does not exist", "Dieses Exportformat gibt es nicht")),
+        ("action", "outputAction") if !outputs::catalogue().actions.iter().any(|action| action.id == raw) => return Err(refuse("flow.field-unlisted", "This action does not exist", "Diese Aktion gibt es nicht")),
+        ("label", "inputSlider") | ("src", "inputImage") | ("name" | "schema", "variable") | ("format", "outputExport") | ("action", "outputAction") => (field, DslValue::String(raw.to_string())),
+        (typed, "neuron") => {
+            let Some((value_type, name)) = typed.strip_prefix("param:").and_then(|typed| typed.split_once(':')) else { return Ok(Vec::new()) };
+            let value = match outputs::argument(value_type, &DslValue::String(raw.to_string())) {
+                Some(value) => value,
+                None if raw.is_empty() => DslValue::Null,
+                None => return Err(refuse("flow.field-type", "The value does not fit this field", "Der Wert passt nicht zu diesem Feld")),
+            };
+            (name, value)
+        }
+        _ => return Ok(Vec::new()),
+    };
+    let mut edit = ContentEdit::new(content.clone());
+    edit.set_node_value(&node.id, key, &value).map_err(|reason| Fault::from(format!("patchFlowWidgets refusal: {reason}")))?;
+    Ok(edit.leaves)
+}
+
+/// 🎛️ The modes a function node offers, each with its English and German label.
+pub const FUNCTION_MODE_LABELS: [(&str, &str, &str); 5] = [("once", "Once", "Einmal"), ("each", "Each item", "Je Element"), ("filter", "Filter", "Filtern"), ("fold", "Fold", "Zusammenfassen"), ("repeat", "Repeat", "Wiederholen")];
+
+fn param_text<'a>(node: &'a FlowNode, key: &str) -> Option<&'a str> {
+    node.params.iter().find(|param| param.key == key).map(|param| param.value.as_str())
+}
+
+fn set_param(node: &FlowNode, key: &str, value: String) -> Option<SemioFlowMutation> {
+    (param_text(node, key) != Some(value.as_str())).then(|| SemioFlowMutation::SetNodeParam(SetNodeParam { id: node.id.clone(), key: key.into(), value, at: None }))
+}
+
+/// 🧩️ The leaves that set the `mode` or `maximum` of a function node (a cluster or a `call` neuron): its `params`
+/// dictionary, and for a `call` whose mode changes also the ports it takes from the function it names. A node that is no
+/// function, an unknown mode and a number outside the engine's bounds yield nothing.
+pub fn function_field_leaves(content: &SemioFlowSnapshot, node: &FlowNode, field: &str, raw: &str) -> Vec<SemioFlowMutation> {
+    let call = node.kind == "neuron" && param_text(node, "neuronKind") == Some("call");
+    let value = match field {
+        "mode" if FUNCTION_MODE_LABELS.iter().any(|(mode, ..)| *mode == raw) => Some(neural::Atom::String(raw.to_string())),
+        "maximum" => raw.parse::<usize>().ok().filter(|rounds| (1..=neural::MAXIMUM_REPEAT_ROUNDS).contains(rounds)).map(|rounds| neural::Atom::Integer(rounds as i64)),
+        _ => None,
+    };
+    let (Some(value), true) = (value, call || node.kind == "cluster") else {
+        return Vec::new();
+    };
+    let params = neural::ColdOwner::new(param_text(node, "params").and_then(|text| semio_framework_pack_json::from_json_str::<neural::Dictionary>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()).unwrap_or_default());
+    let next = neural::ColdOwner::new((*params).clone().insert(field, neural::Value::Atom(value)));
+    let mut leaves: Vec<SemioFlowMutation> = set_param(node, "params", semio_framework_pack_json::to_json_string(&*next)).into_iter().collect();
+    if call && field == "mode" {
+        let name = next.get("function").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str());
+        let tree = content.nodes.iter().find(|function| function.kind == "cluster" && Some(function.id.as_str()) == name).and_then(|function| param_text(function, "tree").map(|text| (function.id.as_str(), text)));
+        if let Some((id, tree)) = tree.and_then(|(id, text)| semio_framework_pack_json::from_json_str::<neural::Tree>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok().map(|tree| (id, neural::ColdOwner::new(tree)))) {
+            let (inputs, outputs) = semio_framework_artifact_flow_flow::call_port_names(id, raw, &tree);
+            leaves.extend(set_param(node, "inputPorts", semio_framework_pack_json::to_json_string(&inputs)));
+            leaves.extend(set_param(node, "outputPorts", semio_framework_pack_json::to_json_string(&outputs)));
+        }
+    }
+    leaves
+}
+
+/// 🧮️ The leaves `payload` means on `content`, in content order, for every addressed node whose field it changes.
+pub fn patch_flow_widgets_leaves(content: &SemioFlowSnapshot, payload: &PatchFlowWidgets, seed: &str) -> Result<Vec<SemioFlowMutation>, Fault> {
+    if payload.field == "function" {
+        let library = calls::library(content);
+        let mut edit = ContentEdit::new(content.clone());
+        let changed = payload.widget_ids.iter().filter(|id| content.nodes.iter().any(|node| node.id == **id && calls::called_function(node).is_some())).try_for_each(|id| calls::set_function(&mut edit, &library, id, &payload.value));
+        calls::retire_library(library);
+        changed.map_err(|reason| Fault::from(format!("patchFlowWidgets refusal: {reason}")))?;
+        return Ok(edit.leaves);
+    }
+    if is_cluster_field(&payload.field) {
+        let mut edit = ContentEdit::new(content.clone());
+        for id in &payload.widget_ids {
+            if content.nodes.iter().any(|node| node.id == *id && node.kind == "cluster") {
+                apply_cluster_field(&mut edit, id, &payload.field, &payload.value, seed).map_err(|reason| Fault::from(format!("patchFlowWidgets refusal: {reason}")))?;
+            }
+        }
+        if !edit.leaves.is_empty() {
+            return Ok(edit.leaves);
+        }
+    }
+    let mut leaves = Vec::new();
+    for node in content.nodes.iter().filter(|node| payload.widget_ids.contains(&node.id)) {
+        match (payload.field.as_str(), node.kind.as_str()) {
+            ("mode" | "maximum", "neuron" | "cluster") => leaves.extend(function_field_leaves(content, node, &payload.field, &payload.value)),
+            ("text", "inputNote") => leaves.extend(widget_field_leaf(node, &payload.field, &payload.value)),
+            _ => leaves.extend(node_field_leaves(content, node, &payload.field, &payload.value)?),
+        }
+    }
+    Ok(leaves)
 }
 
 /// 📮️ ONE plain edit of `leaves` on the content child `child_id`; nothing changed is the empty emit (zero trace).
@@ -51,5 +178,6 @@ pub fn widget_leaves_emit(child_id: &str, leaves: Vec<SemioFlowMutation>) -> Emi
 pub fn handle(payload: &PatchFlowWidgets, doc: &ArtifactView<'_, FlowSnapshot>, _cfg: &ConfigView<'_, NoConfig>, _session: &mut FlowEvalSession) -> Result<Emit<FlowMutation, NoConfigMutation>, Fault> {
     let child_id = &doc.snapshot.content.child_id;
     let content = doc.children.typed_read::<SemioFlowSnapshot>("content", child_id)?;
-    Ok(widget_leaves_emit(child_id, patch_flow_widgets_leaves(&content, payload)))
+    let seed = doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str());
+    Ok(widget_leaves_emit(child_id, patch_flow_widgets_leaves(&content, payload, seed)?))
 }

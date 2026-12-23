@@ -149,7 +149,7 @@ impl ShootingPatchAlgebra<ShootingAsset> for ShootingAssetPatch {
 
 impl ShootingPatchAlgebra<ShootingShot> for ShootingShotPatch {
     fn merge(&mut self, later: Self) {
-        take_later!(self, later, label, width, height, format, shape, background, camera_id, auto_fit);
+        take_later!(self, later, label, width, height, format, shape, background, camera_id, auto_fit, resolution, scale, section);
         if let Some(patch) = later.drawing {
             if let Some(current) = &mut self.drawing {
                 current.merge(patch);
@@ -169,6 +169,9 @@ impl ShootingPatchAlgebra<ShootingShot> for ShootingShotPatch {
             background: self.background.as_ref().map(|_| ShootingAssigned::new(row.background.clone())),
             camera_id: self.camera_id.as_ref().map(|_| ShootingAssigned::new(row.camera_id.clone())),
             auto_fit: self.auto_fit.as_ref().map(|_| ShootingAssigned::new(row.auto_fit)),
+            resolution: self.resolution.as_ref().map(|_| ShootingAssigned::new(row.resolution)),
+            scale: self.scale.as_ref().map(|_| ShootingAssigned::new(row.scale)),
+            section: self.section.as_ref().map(|_| ShootingAssigned::new(row.section.clone())),
             drawing: self.drawing.as_ref().map(|patch| patch.inverse(row.drawing.as_ref())),
         }
     }

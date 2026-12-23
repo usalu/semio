@@ -2,6 +2,8 @@
 
 #![allow(clippy::result_large_err)]
 
+pub use semio_s_artifact_wfc_2d_v1::{schema, Wfc2dSnapshot};
+
 #[cfg(test)]
 pub mod inferences {
     pub use crate::standards::v1::subsets::any::schema::inferences::*;
@@ -35,6 +37,7 @@ pub mod editor {
     #[path = "."]
     pub mod wfc2d {
         pub use semio_s_artifact_wfc_2d_transient::editor::wfc2d::transient;
+        pub use semio_s_artifact_wfc_2d_v1::editor::wfc2d::collapse_view;
         pub use semio_s_artifact_wfc_2d_v1::editor::wfc2d::{Wfc2dEditorCommand, WFC_2D_RETAINED_OUTPUT_BYTES, WFC_2D_RETAINED_RAW_BYTES};
         #[path = "."]
         pub mod modes {

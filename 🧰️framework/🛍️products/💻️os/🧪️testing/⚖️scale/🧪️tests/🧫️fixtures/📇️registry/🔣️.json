@@ -12,5 +12,13 @@
     "extensions": 3,
     "seed": 42,
     "records": 8
+  },
+  {
+    "name": "fleet",
+    "plugins": 50,
+    "extensions": 50,
+    "seed": 42,
+    "records": 2550,
+    "profileTotals": { "idle": 355, "cpu": 374, "ui": 373, "io": 373, "hang": 348, "crash": 349, "stateful": 378 }
   }
 ]

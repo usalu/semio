@@ -11,7 +11,7 @@ use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::handles::{Attachment, HandleKind, HandleTable, IdempotencyStore, SessionHandle, mint_id};
 use semio_os_mcp_foundation::reports::{InvocationReport, InvocationStatus, PreparedActionReport, RevisionStamp};
 use semio_os_mcp_inference_hub::hub_wire::is_hub_inference_route;
-use semio_os_mcp_port::channel_port::{NOTICE_WARNING_PREFIX, VIEW_SESSION_WARNING, ViewModel, ViewReply, ViewRequest, exchange_blocking, exchange_scoped_blocking, FrameworkHistoryAction, ActivationPhase, ActivationScope, AppCommand, AppFrame, ArtifactChannel, DeferredAction, ExecutionClass, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, InferCommand, InferenceOutcome, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedActionRecord, PreparedOps, PreviewMode, DocumentReplacement, SagaMember, SagaMemberResult, SagaRecord, SagaReport, SagaViewRun, UndoMember, UndoRecord, UndoRedoReport, declared_effective_input, map_fault, LIVE_REPLACEMENT_WARNING, omitted_revision_arguments, revision_guard_required, unacknowledged_relay_error};
+use semio_os_mcp_port::channel_port::{NOTICE_WARNING_PREFIX, VIEW_SESSION_WARNING, OwnedViewModel, ViewReply, ViewRequest, exchange_blocking, exchange_scoped_blocking, FrameworkHistoryAction, ActivationPhase, ActivationScope, AppCommand, AppFrame, ArtifactChannel, DeferredAction, ExecutionClass, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, InferCommand, InferenceOutcome, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedActionRecord, PreparedOps, PreviewMode, DocumentReplacement, SagaMember, SagaMemberResult, SagaRecord, SagaReport, SagaViewRun, UndoMember, UndoRecord, UndoRedoReport, declared_effective_input, map_fault, LIVE_REPLACEMENT_WARNING, omitted_revision_arguments, revision_guard_required, unacknowledged_relay_error};
 use semio_os_mcp_port::policy::{AgentPrincipal, ApprovalGate, AutoApprovePolicy, PolicyEngine, replacing_capability};
 use semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels;
 use semio_os_mcp_schema::schema::{compile_validator, untrusted_capability_output, validate};
@@ -67,6 +67,32 @@ fn require_artifact_routable(capability: &CapabilityDefinition) -> Result<(), Ga
     })
 }
 
+/// 🔭️ Reads how an open run stands at `now_ms`; `None` keeps what was last read.
+pub type FollowUpPoll = Box<dyn Fn(u64) -> Option<serde_json::Value> + Send + Sync>;
+
+/// 🧵️ The job table a gateway publishes open runs in.
+pub trait FollowUpJobs: Send + Sync {
+    fn begin(&self, poll: FollowUpPoll) -> String;
+}
+
+/// 🧾️ What asking about one open run needs.
+struct FollowUp {
+    instance: u32,
+    txn_id: String,
+    capability: CapabilityDefinition,
+    summary: serde_json::Value,
+    principal: AgentPrincipal,
+    session: SessionHandle,
+    expires_at_ms: u64,
+}
+
+/// 🚦️ Where one open run stands.
+enum FollowUpPhase {
+    Open,
+    Held { handle: String, expires_at_ms: u64 },
+    Settled,
+}
+
 /// 📄️ What a human is asked for before a document is replaced, and the handle the caller presented.
 struct ReplacementApproval {
     summary: serde_json::Value,
@@ -79,7 +105,7 @@ struct ReplacementApproval {
 /// (`📓️terra-P1b-report.md` §7.2) — nothing here is per-connection-session-aware yet either.
 pub struct ActionAdapter {
     /// 🪟️ The headless view session of each guest instance.
-    views: Mutex<std::collections::HashMap<u32, ViewModel>>,
+    views: Mutex<std::collections::HashMap<u32, OwnedViewModel>>,
     pub channel: Mutex<Box<ArtifactChannels>>,
     inference_lane: Mutex<Option<InferenceLaneOpener>>,
     pub handles: Arc<HandleTable>,
@@ -91,6 +117,47 @@ pub struct ActionAdapter {
     targets: Mutex<std::collections::BTreeMap<String, (u32, semio_os_mcp_port::channel_port::ActionTarget)>>,
     history_undo_port: Mutex<Option<Arc<dyn HistoryUndoPort>>>,
     approvals: Mutex<Option<Arc<ApprovalCoordinator>>>,
+    follow_ups: Mutex<Option<(std::sync::Weak<ActionAdapter>, Arc<dyn FollowUpJobs>)>>,
+    used_replacement_approvals: Mutex<std::collections::BTreeSet<String>>,
+    notices: Mutex<NoticeLog>,
+}
+
+/// 📣️ Notices kept per artifact.
+pub const NOTICES_PER_ARTIFACT: usize = 32;
+
+/// 🗃️ Artifacts whose notices are kept, oldest first out.
+pub const NOTICE_ARTIFACTS: usize = 256;
+
+/// 📋️ What the editors told their human about the runs that committed, per artifact.
+#[derive(Default)]
+pub struct NoticeLog(std::collections::VecDeque<(String, std::collections::VecDeque<serde_json::Value>)>);
+
+impl NoticeLog {
+    /// 📥️ Keeps every `notice:` warning of one committed run; the gateway's own replacement preview notice is not one.
+    pub fn record(&mut self, artifact_id: &str, capability_id: &str, warnings: &[String], now_ms: u64) {
+        let rows: Vec<serde_json::Value> = warnings
+            .iter()
+            .filter(|warning| warning.as_str() != LIVE_REPLACEMENT_WARNING)
+            .filter_map(|warning| warning.strip_prefix(NOTICE_WARNING_PREFIX))
+            .map(|text| serde_json::json!({ "capabilityId": capability_id, "text": text, "atMs": now_ms }))
+            .collect();
+        if rows.is_empty() {
+            return;
+        }
+        let at = self.0.iter().position(|(known, _)| known == artifact_id);
+        let mut kept = at.and_then(|at| self.0.remove(at)).map(|(_, kept)| kept).unwrap_or_default();
+        kept.extend(rows);
+        kept.drain(..kept.len().saturating_sub(NOTICES_PER_ARTIFACT));
+        if self.0.len() == NOTICE_ARTIFACTS {
+            self.0.pop_front();
+        }
+        self.0.push_back((artifact_id.to_string(), kept));
+    }
+
+    /// 📤️ The notices of one artifact, oldest first.
+    pub fn of(&self, artifact_id: &str) -> Vec<serde_json::Value> {
+        self.0.iter().find(|(known, _)| known == artifact_id).map(|(_, kept)| kept.iter().cloned().collect()).unwrap_or_default()
+    }
 }
 
 /// 🛤️ Opens one fresh artifact channel for exactly one inference run, so a long guest run never occupies the shared channel the mutation protocol uses.
@@ -113,8 +180,68 @@ pub(crate) const INSTANCE_BUSY_MAX_ATTEMPTS: u32 = 3;
 impl ActionAdapter {
     pub fn new(channel: Box<ArtifactChannels>, handles: Arc<HandleTable>, idempotency: Arc<IdempotencyStore>, audit: Arc<AuditSinks>, auto_approve: AutoApprovePolicy, client: ClientInfo) -> Self {
         let policy = PolicyEngine::new(handles.clone(), auto_approve);
-        Self { views: Mutex::default(), channel: Mutex::new(channel), inference_lane: Mutex::new(None), handles, idempotency, audit, policy, client, invocation_counter: AtomicU64::new(0), targets: Mutex::new(std::collections::BTreeMap::new()), history_undo_port: Mutex::new(None), approvals: Mutex::new(None) }
+        Self { views: Mutex::default(), channel: Mutex::new(channel), inference_lane: Mutex::new(None), handles, idempotency, audit, policy, client, invocation_counter: AtomicU64::new(0), targets: Mutex::new(std::collections::BTreeMap::new()), history_undo_port: Mutex::new(None), approvals: Mutex::new(None), follow_ups: Mutex::new(None), used_replacement_approvals: Mutex::default(), notices: Mutex::default() }
     }
+
+    //#region 🧵️FollowUps
+    /// 🧵️ Publishes runs whose reply is not their whole answer as jobs of `jobs`.
+    pub fn bind_follow_up_jobs(self: &Arc<Self>, jobs: Arc<dyn FollowUpJobs>) {
+        *self.follow_ups.lock().expect("follow-up lock poisoned") = Some((Arc::downgrade(self), jobs));
+    }
+
+    fn begin_follow_up(&self, follow_up: FollowUp) -> Option<String> {
+        let (adapter, jobs) = self.follow_ups.lock().expect("follow-up lock poisoned").clone()?;
+        let phase = Mutex::new(FollowUpPhase::Open);
+        Some(jobs.begin(Box::new(move |now_ms| {
+            let adapter = adapter.upgrade()?;
+            let mut phase = phase.lock().expect("follow-up phase lock poisoned");
+            adapter.follow_up_outcome(&follow_up, &mut phase, now_ms)
+        })))
+    }
+
+    /// 🔭️ The next outcome of one open run, `None` while there is nothing new to say.
+    fn follow_up_outcome(&self, follow_up: &FollowUp, phase: &mut FollowUpPhase, now_ms: u64) -> Option<serde_json::Value> {
+        let capability_id = follow_up.capability.id.to_string();
+        let outcome = |name: &str| serde_json::json!({ "outcome": name, "capabilityId": capability_id });
+        match phase {
+            FollowUpPhase::Settled => None,
+            FollowUpPhase::Held { handle, expires_at_ms } => {
+                if now_ms < *expires_at_ms || self.used_replacement_approvals.lock().expect("used approval lock poisoned").contains(handle) {
+                    return None;
+                }
+                *phase = FollowUpPhase::Settled;
+                Some(serde_json::json!({ "outcome": "refused", "capabilityId": capability_id, "reason": "approval-expired" }))
+            }
+            FollowUpPhase::Open => {
+                let query = serde_json::json!({ "followUp": follow_up.txn_id });
+                let state = match self.exchange_one(follow_up.instance, AppCommand::ReadDecodedState { query }) {
+                    Ok(AppFrame::State(state)) => state["state"].as_str().unwrap_or("running").to_string(),
+                    _ => "running".to_string(),
+                };
+                match state.as_str() {
+                    "held" => {
+                        let ApprovalGate::Required { approval_handle } = self.policy.gate_approval(&follow_up.principal, &replacing_capability(&follow_up.capability), follow_up.summary.clone(), None, &follow_up.session, now_ms) else {
+                            *phase = FollowUpPhase::Settled;
+                            return Some(outcome("approval-required"));
+                        };
+                        let expires_at_ms = now_ms.saturating_add(HandleKind::Approval.default_ttl_ms());
+                        *phase = FollowUpPhase::Held { handle: approval_handle.clone(), expires_at_ms };
+                        Some(serde_json::json!({ "outcome": "approval-required", "capabilityId": capability_id, "approvalHandle": approval_handle, "expiresAtMs": expires_at_ms }))
+                    }
+                    "applied" | "refused" => {
+                        *phase = FollowUpPhase::Settled;
+                        Some(outcome(&state))
+                    }
+                    _ if now_ms >= follow_up.expires_at_ms => {
+                        *phase = FollowUpPhase::Settled;
+                        Some(serde_json::json!({ "outcome": "refused", "capabilityId": capability_id, "reason": "no-answer" }))
+                    }
+                    _ => None,
+                }
+            }
+        }
+    }
+    //#endregion 🧵️FollowUps
 
     //#region 💡️Inference
     /// ⚖️ The one shared decision layer this adapter already owns — handed out (never copied) so a
@@ -172,6 +299,14 @@ impl ActionAdapter {
         match self.exchange_one(instance, AppCommand::ReadChildHeads)? {
             AppFrame::ChildHeads(members) => Ok(members),
             other => Err(GatewayError::new(GatewayErrorCode::Internal, format!("instance {instance} answered ReadChildHeads with {other:?}"))),
+        }
+    }
+
+    /// 📸️ One `ReadSnapshotPack` answer of the guest session `instance` addresses.
+    pub fn read_session_snapshot_pack(&self, instance: u32, query: serde_json::Value) -> Result<Vec<u8>, GatewayError> {
+        match self.exchange_one(instance, AppCommand::ReadSnapshotPack { query })? {
+            AppFrame::SnapshotPack(bytes) => Ok(bytes),
+            other => Err(GatewayError::new(GatewayErrorCode::Internal, format!("instance {instance} answered ReadSnapshotPack with {other:?}"))),
         }
     }
 
@@ -238,17 +373,17 @@ impl ActionAdapter {
     }
 
     /// 🎥️ The view context a stateful run needs: the caller's, else the guest's session view.
-    fn required_view(&self, instance: u32, context: Option<ViewModel>) -> Result<ViewModel, GatewayError> {
+    fn required_view(&self, instance: u32, context: Option<OwnedViewModel>) -> Result<OwnedViewModel, GatewayError> {
         context.or_else(|| self.view_session(instance)).ok_or_else(|| GatewayError::new(GatewayErrorCode::InputInvalid, "a view-state action needs the caller's `context` (locale, terminology) or a view session opened with view_get"))
     }
 
     /// 🪟️ The headless view session of one guest instance.
-    pub fn view_session(&self, instance: u32) -> Option<ViewModel> {
+    pub fn view_session(&self, instance: u32) -> Option<OwnedViewModel> {
         self.views.lock().expect("view session lock poisoned").get(&instance).cloned()
     }
 
     /// 💾️ Replaces the headless view session of one guest instance.
-    pub fn store_view_session(&self, instance: u32, view: ViewModel) {
+    pub fn store_view_session(&self, instance: u32, view: OwnedViewModel) {
         self.views.lock().expect("view session lock poisoned").insert(instance, view);
     }
 
@@ -257,7 +392,7 @@ impl ActionAdapter {
         self.exchange_one_scoped(instance, command, scope)
     }
 
-    fn run_in_view_session(&self, invocation_id: &str, record: &PreparedActionRecord, view: ViewModel, before: RevisionStamp, artifact_kind: Option<&str>, scope: &ActivationScope) -> Result<InvocationReport, GatewayError> {
+    fn run_in_view_session(&self, invocation_id: &str, record: &PreparedActionRecord, view: OwnedViewModel, before: RevisionStamp, artifact_kind: Option<&str>, scope: &ActivationScope) -> Result<InvocationReport, GatewayError> {
         let request = ViewRequest::Run { capability_id: record.capability_id.clone(), input: record.input.clone(), view_state: view };
         let (output, mutations, diagnostics) = match self.exchange_one_scoped(record.instance, AppCommand::View(request), scope)? {
             AppFrame::View(ViewReply::Ran { output, mutations, diagnostics }) => (output, mutations, diagnostics),
@@ -280,6 +415,7 @@ impl ActionAdapter {
             undo_token: None,
             postconditions: (mutations > 0).then(|| format!("mutations:{mutations}")).into_iter().collect(),
             replayed: false,
+            job_id: None,
             untrusted,
         })
     }
@@ -357,22 +493,24 @@ impl ActionAdapter {
         Ok(instance)
     }
 
+    /// 🎯️ The instance that holds `artifact_id`, selecting it when no action has named it yet.
+    pub fn select_artifact_instance(&self, artifact_id: &str, scope: &ActivationScope) -> Result<u32, GatewayError> {
+        let target = semio_os_mcp_port::channel_port::ActionTarget { artifact_ref: Some(artifact_id.to_string()), ..Default::default() };
+        if let Some(instance) = self.targets.lock().expect("target directory lock poisoned").values().find(|(_, existing)| existing.artifact_ref.as_deref() == Some(artifact_id)).map(|(instance, _)| *instance) {
+            return Ok(instance);
+        }
+        let key = serde_json::to_string(&target).map_err(|error| GatewayError::new(GatewayErrorCode::InputInvalid, error.to_string()))?;
+        let mut targets = self.targets.lock().expect("target directory lock poisoned");
+        let fresh = 0x8000_0000 + targets.len() as u32;
+        let resolved = self.channel.lock().expect("artifact channel lock poisoned").select_target_scoped(fresh, "framework.undo", &target, scope).map_err(|fault| map_fault(&fault))?;
+        targets.insert(key, (fresh, resolved));
+        Ok(fresh)
+    }
+
     /// 📨️ One history or state command on the guest that holds `artifact_id`, selecting that guest when no action has named it
     /// yet. A command that writes is audited like an action.
     pub fn artifact_exchange(&self, principal: &AgentPrincipal, session: &SessionHandle, artifact_id: &str, command: AppCommand, scope: &ActivationScope, now_ms: u64) -> Result<AppFrame, GatewayError> {
-        let target = semio_os_mcp_port::channel_port::ActionTarget { artifact_ref: Some(artifact_id.to_string()), ..Default::default() };
-        let known = self.targets.lock().expect("target directory lock poisoned").values().find(|(_, existing)| existing.artifact_ref.as_deref() == Some(artifact_id)).map(|(instance, _)| *instance);
-        let instance = match known {
-            Some(instance) => instance,
-            None => {
-                let key = serde_json::to_string(&target).map_err(|error| GatewayError::new(GatewayErrorCode::InputInvalid, error.to_string()))?;
-                let mut targets = self.targets.lock().expect("target directory lock poisoned");
-                let fresh = 0x8000_0000 + targets.len() as u32;
-                let resolved = self.channel.lock().expect("artifact channel lock poisoned").select_target_scoped(fresh, "framework.undo", &target, scope).map_err(|fault| map_fault(&fault))?;
-                targets.insert(key, (fresh, resolved));
-                fresh
-            }
-        };
+        let instance = self.select_artifact_instance(artifact_id, scope)?;
         let audited = match &command {
             AppCommand::HistoryVerb { verb, args } => Some((format!("framework.{verb}"), args.clone())),
             AppCommand::ResolveConflict { conflict_id, resolution } => Some(("framework.resolveConflict".to_string(), serde_json::json!({ "conflictId": conflict_id, "resolution": resolution }))),
@@ -412,7 +550,7 @@ impl ActionAdapter {
     }
 
     /// 🖼️ Previews with the caller's exact resolved view context.
-    pub fn prepare_in_context(&self, catalog: &Catalog, principal: &AgentPrincipal, session: &SessionHandle, capability_id: &str, input: serde_json::Value, instance: u32, context: Option<semio_os_mcp_port::channel_port::ViewModel>, now_ms: u64) -> Result<PreparedActionReport, GatewayError> {
+    pub fn prepare_in_context(&self, catalog: &Catalog, principal: &AgentPrincipal, session: &SessionHandle, capability_id: &str, input: serde_json::Value, instance: u32, context: Option<semio_os_mcp_port::channel_port::OwnedViewModel>, now_ms: u64) -> Result<PreparedActionReport, GatewayError> {
         let invocation_id = self.next_invocation_id();
 
         let capability = match catalog.get(capability_id) {
@@ -483,7 +621,7 @@ impl ActionAdapter {
             expected_revision: Some(baseline),
             preview: match history {
                 Some(action) => serde_json::json!({ "history": action, "warnings": warnings, "untrusted": untrusted }),
-                None if deferred => serde_json::json!({ "opsCount": ops.op_counts(), "warnings": ["Execution is deferred until invocation."], "untrusted": untrusted }),
+                None if deferred => serde_json::json!({ "deferred": true, "opsCount": ops.op_counts(), "warnings": ["Execution is deferred until invocation."], "untrusted": untrusted }),
                 None => serde_json::json!({ "opsCount": ops.op_counts(), "warnings": warnings, "untrusted": untrusted }),
             },
             expires_at_ms: now_ms.saturating_add(HandleKind::Prepared.default_ttl_ms()),
@@ -528,6 +666,7 @@ impl ActionAdapter {
                             undo_token: None,
                             postconditions: Vec::new(),
                             replayed: false,
+                            job_id: None,
                             untrusted: serde_json::Value::Null,
                         };
                         *failure.borrow_mut() = Some(error);
@@ -652,7 +791,7 @@ impl ActionAdapter {
             }
         }
 
-        if record.replacement.is_some() || replaces_live {
+        if record.replacement.is_some() || replaces_live || replacement_handle {
             self.require_human_approval(principal, session, &replacing_capability(capability), replacing.summary.clone(), replacing.handle.as_deref(), now_ms)?;
         }
 
@@ -670,6 +809,7 @@ impl ActionAdapter {
         }
 
         if history.is_none() && record.ops.is_empty() && record.replacement.is_none() {
+            self.record_notices(record.instance, &record.capability_id, &execution_warnings, now_ms);
             let report = InvocationReport {
                 invocation_id: invocation_id.clone(),
                 capability_id: record.capability_id.clone(),
@@ -682,6 +822,7 @@ impl ActionAdapter {
                 undo_token: None,
                 postconditions: Vec::new(),
                 replayed: false,
+                job_id: None,
                 untrusted: record.untrusted.clone(),
             };
             self.record_audit(
@@ -716,6 +857,7 @@ impl ActionAdapter {
                     undo_token: None,
                     postconditions: Vec::new(),
                     replayed: false,
+                    job_id: None,
                     untrusted: record.untrusted.clone(),
                 }),
                 other => Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected framework history frame {other:?}"))),
@@ -736,16 +878,21 @@ impl ActionAdapter {
                 undo_token: None,
                 postconditions: vec!["document:replaced".to_string()],
                 replayed: false,
+                job_id: None,
                 untrusted: record.untrusted.clone(),
             })
         } else {
             match self.transaction_prepare_with_retry(record.instance, record.ops.clone(), origin, now_ms) {
-                Ok(txn_id) => match self.commit_approving_replacement(principal, session, capability, record.instance, &txn_id, was_deferred.then_some(&scope), &replacing, replaces_live, now_ms) {
+                Ok(txn_id) => match self.commit_approving_replacement(principal, session, capability, record.instance, &txn_id, was_deferred.then_some(&scope), &replacing, replaces_live || replacement_handle, now_ms) {
                     Ok(AppFrame::TransactionCommitted { edit_id, relay: Some(relay), .. }) if !relay.acknowledged => {
                         let _ = self.exchange_one(record.instance, AppCommand::TransactionUndo { group_id: txn_id.clone() });
                         Err(unacknowledged_relay_error(&edit_id, &relay))
                     }
-                    Ok(AppFrame::TransactionCommitted { edit_id, relay, output, .. }) => {
+                    Ok(AppFrame::TransactionCommitted { edit_id, relay, output, follow_up, .. }) => {
+                        if replacement_handle {
+                            self.used_replacement_approvals.lock().expect("used approval lock poisoned").extend(replacing.handle.clone());
+                        }
+                        let job_id = follow_up.then(|| self.begin_follow_up(FollowUp { instance: record.instance, txn_id: txn_id.clone(), capability: capability.clone(), summary: replacing.summary.clone(), principal: principal.clone(), session: session.clone(), expires_at_ms: now_ms.saturating_add(HandleKind::Approval.default_ttl_ms()) })).flatten();
                         let after = match self.exchange_one(record.instance, AppCommand::ReadHistory) {
                             Ok(AppFrame::HistorySnapshot(revision)) => revision,
                             _ => current.clone(),
@@ -768,6 +915,7 @@ impl ActionAdapter {
                             undo_token: Some(undo_token),
                             postconditions: std::iter::once(format!("edit:{edit_id}")).chain(relay.map(|_| "relay:acknowledged".to_string())).collect(),
                             replayed: false,
+                            job_id,
                             untrusted,
                         })
                     }
@@ -780,6 +928,10 @@ impl ActionAdapter {
                 Err(error) => Err(error),
             }
         };
+
+        if commit_result.is_ok() {
+            self.record_notices(record.instance, &record.capability_id, &execution_warnings, now_ms);
+        }
 
         match &commit_result {
             Ok(report) => self.record_audit(
@@ -813,6 +965,24 @@ impl ActionAdapter {
     //#endregion 🔖️Invoke
 
     //#region 🔖️ApprovalResolution
+    /// 📣️ The notices the committed runs on `artifact_id` published.
+    pub fn notices_of(&self, artifact_id: &str) -> Vec<serde_json::Value> {
+        self.notices.lock().expect("notice log lock poisoned").of(artifact_id)
+    }
+
+    fn record_notices(&self, instance: u32, capability_id: &str, warnings: &[String], now_ms: u64) {
+        let mut notices = self.notices.lock().expect("notice log lock poisoned");
+        for artifact_id in self.artifacts_of(std::iter::once(instance)) {
+            notices.record(&artifact_id, capability_id, warnings, now_ms);
+        }
+    }
+
+    /// 🗿️ The artifacts `instances` were selected for, each once.
+    fn artifacts_of(&self, instances: impl Iterator<Item = u32>) -> std::collections::BTreeSet<String> {
+        let targets = self.targets.lock().expect("target directory lock poisoned");
+        instances.filter_map(|instance| targets.values().find(|(known, _)| *known == instance).and_then(|(_, target)| target.artifact_ref.clone())).collect()
+    }
+
     /// 🎯️ The target the session selected `instance` by, which binds an approval to exactly that artifact.
     fn target_of(&self, instance: u32) -> serde_json::Value {
         let targets = self.targets.lock().expect("target directory lock poisoned");
@@ -1094,6 +1264,7 @@ impl ActionAdapter {
         }
 
         self.handles.revoke(saga_handle);
+        let artifact_ids = self.artifacts_of(committed.iter().map(|(index, ..)| saga.members[*index].instance)).into_iter().collect();
         let undo_record = UndoRecord {
             members: committed
                 .iter()
@@ -1107,7 +1278,7 @@ impl ActionAdapter {
         ordered.sort_by_key(|(index, _)| *index);
         let members: Vec<SagaMemberResult> =
             ordered.into_iter().map(|(index, edit_id)| SagaMemberResult { prepared_handle: saga.members[index].prepared_handle.clone(), capability_id: saga.members[index].capability_id.clone(), edit_id }).collect();
-        Ok(SagaReport { transaction_handle: saga_handle.to_string(), members, undo_token })
+        Ok(SagaReport { transaction_handle: saga_handle.to_string(), members, undo_token, artifact_ids })
     }
     //#endregion 🔖️Saga
 
@@ -1151,7 +1322,15 @@ impl ActionAdapter {
         if !undo.members.is_empty() && warnings.len() == undo.members.len() {
             return Err(GatewayError::new(GatewayErrorCode::SideEffectRejected, "undo/redo failed for every member").with_details(serde_json::json!({ "warnings": warnings })));
         }
-        Ok(UndoRedoReport { undo_token: undo_token.to_string(), members: undo.members.len(), warnings })
+        let mut artifact_ids = self.artifacts_of(undo.members.iter().filter_map(|member| match member {
+            UndoMember::LocalGuestTransaction { instance, .. } => Some(*instance),
+            UndoMember::HubInferenceApproval(_) => None,
+        }));
+        artifact_ids.extend(undo.members.iter().filter_map(|member| match member {
+            UndoMember::HubInferenceApproval(remote) => Some(remote.document_id.clone()),
+            UndoMember::LocalGuestTransaction { .. } => None,
+        }));
+        Ok(UndoRedoReport { undo_token: undo_token.to_string(), members: undo.members.len(), warnings, artifact_ids: artifact_ids.into_iter().collect() })
     }
 
     /// ↩️ `history.undo` — `TransactionUndo{group_id}` fanned to every member this token covers,

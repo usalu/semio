@@ -10,7 +10,7 @@
     "native": { "en": "Lowest external horizontal surface.", "de": "Tiefste horizontale Außenfläche." },
     "reuse": { "en": "Lowest external horizontal surface.", "de": "Tiefste horizontale Außenfläche." }
   },
-  "actions": ["energy.energy.constructBasePlateFromSurface"],
+  "actions": [],
   "interactions": ["energy.energy.constructBasePlate"],
   "primitiveKinds": ["surface"]
 }

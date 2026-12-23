@@ -260,33 +260,9 @@ where
 }
 
 #[cfg(test)]
-mod stage_laws {
-    use super::*;
-
-    /// 📊️ LAW: along the success path the replacement stage never decreases and ends at the announced stage count, so the archive load's `completed` stays monotonic and never exceeds its `total`.
-    #[test]
-    fn the_success_path_walks_monotonic_stages_ending_at_the_announced_count() {
-        use ActiveArtifactStoreReplacementState::*;
-        let path = [Initializing, AwaitingMembers, OpeningMembers, ValidatingClosure, PreparingCandidateViews, CandidateReady, RetiringCommittedMembers, RetiringCommittedStore, Complete];
-        let stages = path.map(ActiveArtifactStoreReplacementState::stage);
-        assert!(stages.windows(2).all(|pair| pair[0] <= pair[1]), "{stages:?}");
-        assert_eq!(stages.last().copied(), Some(STORE_REPLACEMENT_STAGES));
-        assert!(stages.iter().all(|stage| *stage <= STORE_REPLACEMENT_STAGES));
-    }
-}
+#[path = "🧪️tests/🪜️stages/🦀️.rs"]
+mod stage_laws;
 
 #[cfg(test)]
-mod refusal_load_fault_laws {
-    use super::*;
-
-    /// 🧪️ A refused replacement ends its load with the localized `plugin.document-load.failed` fault naming the leg, a cancellation names none.
-    #[test]
-    fn a_refusal_ends_its_load_as_a_typed_fault_and_a_cancellation_does_not() {
-        let rejected = ArtifactStoreReplacementRefusal::MemberOpenRejected { ordinal: 1, diagnostic: store::MemberOpenDiagnostic::Capacity };
-        let fault = rejected.load_fault().expect("a rejected member ends the load");
-        assert_eq!(fault.code.0.as_str(), semio_plugin_decl_app::DOCUMENT_LOAD_FAILED_CODE);
-        assert!(fault.message.contains("members leg") && fault.message.contains("Capacity"), "{}", fault.message);
-        assert!(ArtifactStoreReplacementRefusal::Cancelled.load_fault().is_none());
-        assert!(ArtifactStoreReplacementRefusal::PublicationAuthorityRejected.load_fault().is_some());
-    }
-}
+#[path = "🧪️tests/🚫️refusal-load-fault/🦀️.rs"]
+mod refusal_load_fault_laws;

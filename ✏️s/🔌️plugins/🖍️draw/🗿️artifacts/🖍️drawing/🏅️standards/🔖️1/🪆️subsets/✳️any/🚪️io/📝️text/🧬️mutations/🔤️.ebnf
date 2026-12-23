@@ -14,6 +14,7 @@ mutation = set layer visible
      | update layer transform
      | replace layer fill
      | replace layer stroke
+     | replace layer compositing | replace text path
      | set layer boolean operation
      | update layer trace params
      | create layer
@@ -28,6 +29,9 @@ rename layer = 'rename-layer', space, id, space, text ;
 update layer transform = 'update-layer-transform', space, id, space, transform block ;
 replace layer fill = 'replace-layer-fill', space, id, space, fill block ;
 replace layer stroke = 'replace-layer-stroke', space, id, space, [ stroke block ] ;
+replace layer compositing = 'replace-layer-compositing', space, id, space, [ compositing block ] ;
+replace text path = 'replace-text-path', space, id, space, [ text path block ] ;
+text path block = 'path', '{', 'layer-id=', id, space, 'start-offset=', number, space, 'side=', ( 'left' | 'right' ), '}' ;
 set layer boolean operation = 'set-layer-boolean-operation', space, id, space, text ;
 update layer trace params = 'update-layer-trace-params', space, id, space, trace params block ;
 create layer = 'create-layer', space, opt id, space, opt number, space, layer ;
@@ -36,15 +40,24 @@ delete layer = 'delete-layer', space, id ;
 reorder layer = 'reorder-layer', space, id, space, opt id, space, number ;
 transform block = 'transform', '{', 'x=', number, space, 'y=', number, space, 'scale-x=', number, space, 'scale-y=', number, space, 'rotation=', number, 'rad', '}' ;
 trace params block = 'params', '{', 'threshold=', number, space, 'simplify-epsilon=', number, '}' ;
-stroke block = 'stroke', '{', 'color=', number4, space, 'width=', number, space, 'cap=', text, space, 'join=', text, opt dash, '}' ;
+stroke block = 'stroke', '{', 'color=', number4, space, 'width=', number, space, 'cap=', text, space, 'join=', text, opt dash, stroke decoration, [ fill ], '}' ;
 opt dash = [ space, 'dash=', number list ] ;
+stroke decoration = [ space, 'miter-limit=', number ], [ space, 'dash-offset=', number ], [ space, 'align=', text ], [ space, 'start-arrow=', text ], [ space, 'end-arrow=', text ] ;
 fill block = 'fill', '{', [ fill ], '}' ;
 fill = solid fill
      | linear gradient fill
-     | radial gradient fill ;
+     | radial gradient fill
+     | conic gradient fill
+     | pattern fill ;
 solid fill = 'solid', '{', 'color=', number4, '}' ;
 linear gradient fill = 'linearGradient', '{', 'x1=', number, space, 'y1=', number, space, 'x2=', number, space, 'y2=', number, space, 'stops', stops table, '}' ;
 radial gradient fill = 'radialGradient', '{', 'cx=', number, space, 'cy=', number, space, 'r=', number, space, 'stops', stops table, '}' ;
+conic gradient fill = 'conicGradient', '{', 'cx=', number, space, 'cy=', number, space, 'angle=', number, space, 'stops', stops table, '}' ;
+pattern fill = 'pattern', '{', 'asset=', text, space, 'width=', number, space, 'height=', number, space, 'transform=', number6, '}' ;
+compositing block = 'compositing', '{', [ mask block ], [ space, 'blur=', number ], [ shadow block ], '}' ;
+mask block = 'mask', '{', 'mode=', mask mode, [ space, 'source=', text ], '}' ;
+mask mode = 'clip' | 'alpha' | 'luminance' ;
+shadow block = 'shadow', '{', 'dx=', number, space, 'dy=', number, space, 'blur=', number, space, 'color=', number4, '}' ;
 stops table = '[', 'offset:NUM', space, 'color:NUM4', ']', '{', { stop row }, '}' ;
 stop row = number, space, number4 ;
 layer = shape layer
@@ -57,7 +70,8 @@ layer = shape layer
 shape layer = 'shape', layer base, 'shape-kind=', text ;
 path layer = 'path', layer base, 'segments', '{', { path segment }, '}' ;
 text layer = 'text', layer base, 'x=', number, space, 'y=', number, space, 'content=', text, space, 'size=', number ;
-image layer = 'image', layer base, 'image-key=', text, space, 'width=', number, space, 'height=', number ;
+image layer = 'image', layer base, 'image-key=', text, space, 'width=', number, space, 'height=', number, opt crop ;
+opt crop = [ 'crop', '{', 'x=', number, space, 'y=', number, space, 'width=', number, space, 'height=', number, '}' ] ;
 group layer = 'group', layer base, 'children', '{', { layer }, '}' ;
 boolean layer = 'boolean', layer base, 'operation=', text, space, 'children=', string list ;
 trace layer = 'trace', layer base, 'source-key=', text, trace params block ;
@@ -76,6 +90,7 @@ arc segment = 'A', space, number, space, number, space, number, space, bool, spa
 close segment = 'Z' ;
 point = number, ',', number ;
 number4 = number, ',', number, ',', number, ',', number ;
+number6 = number, ',', number, ',', number, ',', number, ',', number, ',', number ;
 number list = '[', { number }, ']' ;
 string list = '[', { text }, ']' ;
 id = text ;

@@ -37,3 +37,4 @@ semio-s-artifact-fem-2d-model = { workspace = true, features = ["testkit"] }
 pack = { workspace = true }
 semio-framework = { workspace = true }
 semio-ui-scene = { workspace = true }
+semio-framework-async-macros = { workspace = true }

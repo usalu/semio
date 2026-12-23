@@ -17,8 +17,9 @@ pub const FLOW_DIRECT_STORE_TOOL_IDS: &[&str] = &[
     "setGridSnapEnabled",
     "setGridFactor",
     "setPreviewOff",
+    "setPreviewMesh",
     "setCatalogueSections",
-    "toggleExtension",
+    "setClusterView",
     "addGeneration",
     "removeGeneration",
     "selectGeneration",
@@ -48,16 +49,14 @@ pub(super) fn flow_direct_store_emit(command: &FlowCommand, config: &FlowMainWin
         FlowCommand::SetGridSnapEnabled(payload) => next.grid_snap_enabled = payload.pressed.unwrap_or(!config.grid_snap_enabled),
         FlowCommand::SetGridFactor(payload) => next.grid_factor = payload.value.clamp(0.5, 50.0),
         FlowCommand::SetCatalogueSections(payload) => next.catalogue_sections_json = payload.sections_json.clone(),
-        FlowCommand::ToggleExtension(payload) => {
-            if config.automation_enabled_json.len() > FLOW_STORE_MAX_TEXT_BYTES || payload.id.len() > FLOW_STORE_MAX_TEXT_BYTES {
-                return Err(Fault::from("flow-retained-extension-capacity"));
+        FlowCommand::SetClusterView(payload) => next.cluster_view_json = payload.view_json.clone(),
+        FlowCommand::SetPreviewMesh(payload) => {
+            if let Some(display) = payload.display.as_deref().filter(|display| matches!(*display, "solid" | "wireframe" | "both")) {
+                next.preview_display = display.into();
             }
-            let mut enabled = serde_json::from_str::<HashMap<String, bool>>(&config.automation_enabled_json).unwrap_or_default();
-            if enabled.len() >= FLOW_STORE_MAX_SCENE_ITEMS && !enabled.contains_key(&payload.id) {
-                return Err(Fault::from("flow-retained-extension-item-capacity"));
+            if let Some(quality) = payload.quality.as_deref().filter(|quality| matches!(*quality, "automatic" | "coarse" | "fine")) {
+                next.preview_quality = quality.into();
             }
-            enabled.insert(payload.id.clone(), payload.enabled);
-            next.automation_enabled_json = serde_json::to_string(&enabled).map_err(|_| Fault::from("flow-retained-extension-encode"))?;
         }
         _ => return Err(Fault::from("flow-retained-direct-route-mismatch")),
     }

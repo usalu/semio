@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "name": "mouse",
+      "pointer": null,
+      "radius": 8
+    },
+    {
+      "name": "pen",
+      "pointer": "pen",
+      "radius": 8
+    },
+    {
+      "name": "touch",
+      "pointer": "touch",
+      "radius": 22
+    }
+  ]
+}

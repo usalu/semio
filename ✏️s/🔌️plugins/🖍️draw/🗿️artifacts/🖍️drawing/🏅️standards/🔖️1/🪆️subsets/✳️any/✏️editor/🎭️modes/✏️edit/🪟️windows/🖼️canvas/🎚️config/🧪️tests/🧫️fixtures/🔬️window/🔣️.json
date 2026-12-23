@@ -32,7 +32,26 @@
       "y": 0,
       "zoom": 1
     },
-    "framed": false
+    "framed": false,
+    "snapToObjects": true,
+    "snapToGrid": false,
+    "cornerRadius": 12,
+    "polygonSides": 6,
+    "starPoints": 5,
+    "starInnerRatio": 0.5,
+    "arcSweep": 270,
+    "spiralTurns": 3,
+    "brushSize": 12,
+    "brushSmoothing": 0.5,
+    "brushThinning": 0.5,
+    "brushThinningRestore": 0.5,
+    "eraserSize": 20,
+    "keepToolActive": false,
+    "gridVisible": false,
+    "gridSpacing": 10,
+    "rulersVisible": false,
+    "fitScope": "scene",
+    "fitSequence": 0
   },
   "nextConfig": {
     "viewport": {
@@ -40,19 +59,42 @@
       "y": -9,
       "zoom": 2.5
     },
-    "framed": true
+    "framed": true,
+    "snapToObjects": false,
+    "snapToGrid": true,
+    "cornerRadius": 12,
+    "polygonSides": 6,
+    "starPoints": 5,
+    "starInnerRatio": 0.5,
+    "arcSweep": 270,
+    "spiralTurns": 3,
+    "brushSize": 12,
+    "brushSmoothing": 0.5,
+    "brushThinning": 0.5,
+    "brushThinningRestore": 0.5,
+    "eraserSize": 20,
+    "keepToolActive": false,
+    "gridVisible": true,
+    "gridSpacing": 25,
+    "rulersVisible": true,
+    "fitScope": "selection",
+    "fitSequence": 3
   },
   "baseTransient": {
     "engagementInput": "",
     "tracePointerGeneration": 0,
     "tracePointerCompletedWork": 0,
-    "tracePointerPendingWork": 0
+    "tracePointerPendingWork": 0,
+    "styleClipboard": "",
+    "textEdit": ""
   },
   "nextTransient": {
     "engagementInput": "Layer A",
     "tracePointerGeneration": 17,
     "tracePointerCompletedWork": 8,
-    "tracePointerPendingWork": 3
+    "tracePointerPendingWork": 3,
+    "styleClipboard": "",
+    "textEdit": ""
   },
   "configMutation": {
     "kind": "set",
@@ -61,7 +103,26 @@
       "y": -9,
       "zoom": 2.5
     },
-    "framed": true
+    "framed": true,
+    "snapToObjects": false,
+    "snapToGrid": true,
+    "cornerRadius": 12,
+    "polygonSides": 6,
+    "starPoints": 5,
+    "starInnerRatio": 0.5,
+    "arcSweep": 270,
+    "spiralTurns": 3,
+    "brushSize": 12,
+    "brushSmoothing": 0.5,
+    "brushThinning": 0.5,
+    "brushThinningRestore": 0.5,
+    "eraserSize": 20,
+    "keepToolActive": false,
+    "gridVisible": true,
+    "gridSpacing": 25,
+    "rulersVisible": true,
+    "fitScope": "selection",
+    "fitSequence": 3
   },
   "transientMutation": {
     "kind": "snapshot",
@@ -69,7 +130,9 @@
       "engagementInput": "Layer A",
       "tracePointerGeneration": 17,
       "tracePointerCompletedWork": 8,
-      "tracePointerPendingWork": 3
+      "tracePointerPendingWork": 3,
+      "styleClipboard": "",
+      "textEdit": ""
     }
   },
   "configMutations": [
@@ -83,7 +146,26 @@
           "y": -9,
           "zoom": 2.5
         },
-        "framed": true
+        "framed": true,
+        "snapToObjects": false,
+        "snapToGrid": true,
+        "cornerRadius": 12,
+        "polygonSides": 6,
+        "starPoints": 5,
+        "starInnerRatio": 0.5,
+        "arcSweep": 270,
+        "spiralTurns": 3,
+        "brushSize": 12,
+        "brushSmoothing": 0.5,
+        "brushThinning": 0.5,
+        "brushThinningRestore": 0.5,
+        "eraserSize": 20,
+        "keepToolActive": false,
+        "gridVisible": true,
+        "gridSpacing": 25,
+        "rulersVisible": true,
+        "fitScope": "selection",
+        "fitSequence": 3
       }
     },
     {
@@ -96,7 +178,26 @@
           "y": 31,
           "zoom": 0.5
         },
-        "framed": true
+        "framed": true,
+        "snapToObjects": false,
+        "snapToGrid": true,
+        "cornerRadius": 12,
+        "polygonSides": 6,
+        "starPoints": 5,
+        "starInnerRatio": 0.5,
+        "arcSweep": 270,
+        "spiralTurns": 3,
+        "brushSize": 12,
+        "brushSmoothing": 0.5,
+        "brushThinning": 0.5,
+        "brushThinningRestore": 0.5,
+        "eraserSize": 20,
+        "keepToolActive": false,
+        "gridVisible": false,
+        "gridSpacing": 10,
+        "rulersVisible": false,
+        "fitScope": "scene",
+        "fitSequence": 0
       }
     }
   ],
@@ -110,7 +211,9 @@
           "engagementInput": "Layer A",
           "tracePointerGeneration": 17,
           "tracePointerCompletedWork": 8,
-          "tracePointerPendingWork": 3
+          "tracePointerPendingWork": 3,
+          "styleClipboard": "",
+          "textEdit": ""
         }
       }
     }

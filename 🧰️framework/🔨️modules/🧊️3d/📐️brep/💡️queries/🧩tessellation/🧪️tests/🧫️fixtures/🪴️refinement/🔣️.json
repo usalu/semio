@@ -1,0 +1,62 @@
+{
+  "description": "Ruled patches given as two control rows (u = 0 and u = 1) over shared v stations. Area is the closed-form area of the flat patches; every case limits the triangles and the inserted points.",
+  "areaTolerance": 1e-6,
+  "cases": [
+    {
+      "name": "the flat top of a frame lofted through four mitred sections",
+      "stations": [0, 0.25, 0.5, 0.75, 1],
+      "near": [[1.5, 1.5, 1], [-1.5, 1.5, 1], [-1.5, -1.5, 1], [1.5, -1.5, 1], [1.5, 1.5, 1]],
+      "far": [[2.5, 2.5, 1], [-2.5, 2.5, 1], [-2.5, -2.5, 1], [2.5, -2.5, 1], [2.5, 2.5, 1]],
+      "deflection": 0.001,
+      "area": 16,
+      "maximumTriangles": 8,
+      "maximumInserted": 0,
+      "converged": true
+    },
+    {
+      "name": "the outer wall of that frame, creased at every mitre",
+      "stations": [0, 0.25, 0.5, 0.75, 1],
+      "near": [[2.5, 2.5, 0], [-2.5, 2.5, 0], [-2.5, -2.5, 0], [2.5, -2.5, 0], [2.5, 2.5, 0]],
+      "far": [[2.5, 2.5, 1], [-2.5, 2.5, 1], [-2.5, -2.5, 1], [2.5, -2.5, 1], [2.5, 2.5, 1]],
+      "deflection": 0.001,
+      "area": 20,
+      "maximumTriangles": 8,
+      "maximumInserted": 0,
+      "converged": true
+    },
+    {
+      "name": "a twisted ruled patch",
+      "stations": [0, 1],
+      "near": [[0, 0, 0], [0, 1, 0]],
+      "far": [[1, 0, 0], [1, 1, 1]],
+      "deflection": 0.05,
+      "area": 1.280789,
+      "areaTolerance": 0.05,
+      "maximumTriangles": 40,
+      "maximumInserted": 16,
+      "converged": true
+    },
+    {
+      "name": "a very thin flat trapezoid",
+      "stations": [0, 1],
+      "near": [[0, 0, 0], [1000, 0, 0]],
+      "far": [[0, 0.000001, 0], [500, 0.000001, 0]],
+      "deflection": 0.001,
+      "area": 0.00075,
+      "maximumTriangles": 2,
+      "maximumInserted": 0,
+      "converged": true
+    },
+    {
+      "name": "coincident neighbouring stations",
+      "stations": [0, 0.5, 0.5000000000001, 1],
+      "near": [[0, 0, 0], [1, 0, 0], [1, 0, 0], [2, 0, 0]],
+      "far": [[0, 1, 0], [1, 2, 0], [1, 2, 0], [2, 1, 0]],
+      "deflection": 0.001,
+      "area": 3,
+      "maximumTriangles": 6,
+      "maximumInserted": 0,
+      "converged": true
+    }
+  ]
+}

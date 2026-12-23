@@ -36,5 +36,5 @@ pub fn diff(payload: &SplitBeam, base: &ModelSnapshot) -> MutationOutcome<ModelD
         (payload.id.clone(), Entry::Patched(BeamPatch { axis: Some(parts.first), end_top_offset: cut.map(|offset| Assigned::new(Some(offset))), ..Default::default() })),
         (payload.new_id.clone(), Entry::Created(Beam { axis: parts.second, top_offset: cut.unwrap_or(beam.top_offset), ..beam.clone() })),
     ]));
-    MutationOutcome::new(ModelDiff { beams: Some(beams), ..ModelDiff::default() })
+    MutationOutcome::new(ModelDiff { beams: Some(beams), groups: semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::mutations::cascade::joined(base, &payload.id, &payload.new_id), ..ModelDiff::default() })
 }

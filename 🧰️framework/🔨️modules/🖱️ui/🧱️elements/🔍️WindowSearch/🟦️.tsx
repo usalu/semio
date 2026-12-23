@@ -2,6 +2,7 @@
 import * as React from "react";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
+import { engagementIsKeyed, engagementKeyCommand, engagementNumber, engagementShortcutOption, filterEngagementOptions, normalizeEngagementActionText, type EngagementKeyCommand, type EngagementKeySurface } from "../../🔨️modules/⌨️engagement-keys/🟦️.ts";
 import { interactiveActiveFillClass } from "../../🔨️modules/🖱️interaction-presentation/🟦️.ts";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "../🔣️Icons/🟦️.tsx";
 import { isInternalChromeControlId } from "../🚗️UiDriver/🟦️.tsx";
@@ -25,20 +26,7 @@ export const UI_WINDOW_SEARCH = {
   noMatches: "ui.windowSearch.noMatches",
 } as const satisfies Record<string, UiTranslationKey>;
 
-/** 🔤️ Normalizes an action NAME for display and matching: no separators, PascalCase tokens (`set height` → `SetHeight`, `box` → `Box`, `Bestätigen` → `Bestätigen`: letters of every language are kept), preserving decimal points inside numbers (`3.5` stays `3.5`, not `35`). Names only — the typed engagement line reaches the program verbatim (a grammar like `move <dx> <dy>` needs its spaces), so this never touches {@link SearchInput.onChange}/`onSubmit` payloads. */
-export function normalizeEngagementActionText(text: string): string {
-  const decimalMarker = "\u0001";
-  const withProtectedDecimals = text.replace(/(\d)\.(\d)/g, `$1${decimalMarker}$2`);
-  const words = withProtectedDecimals
-    .replace(new RegExp(`[^\\p{L}\\p{N}${decimalMarker}]+`, "gu"), " ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .flatMap((word) => word.split(/(?=\p{Lu})/u))
-    .filter(Boolean)
-    .map((word) => word.split(decimalMarker).join("."));
-  return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join("");
-}
+export { normalizeEngagementActionText };
 
 /** ⌨️ One typed action line for a window's {@link SearchSpec}. */
 export interface SearchInput {
@@ -59,32 +47,14 @@ export interface SearchPossible {
   id: string;
   label: string;
   detail?: string;
+  /** 🔑️ Comma-separated chords that select this row at once while the window runs the tool. */
+  shortcut?: string;
   onSelect?: () => void;
 }
 
-function searchPossibleRankScore(query: string, item: SearchPossible): number {
-  const ql = normalizeEngagementActionText(query).toLowerCase();
-  if (!ql) return -1;
-  const label = normalizeEngagementActionText(item.label).toLowerCase();
-  const detail = (item.detail ?? "").toLowerCase();
-  const id = item.id.toLowerCase();
-  if (label.startsWith(ql)) return 3000 - label.length;
-  if (detail.startsWith(ql)) return 2000 - detail.length;
-  if (id.startsWith(ql)) return 1000 - id.length;
-  const haystack = `${label} ${detail} ${id}`;
-  if (haystack.includes(ql)) return 500;
-  return -1;
-}
-
-/** 🔎️ Filters {@link SearchPossible} rows by label, detail, and id for the window search action line. */
+/** 🔎️ Filters {@link SearchPossible} rows for the window search action line, ranked by {@link filterEngagementOptions}. */
 export function filterSearchPossibles(query: string, items: readonly SearchPossible[]): SearchPossible[] {
-  const trimmed = normalizeEngagementActionText(query).toLowerCase();
-  if (!trimmed) return [...items];
-  return items
-    .map((item) => ({ item, score: searchPossibleRankScore(query, item) }))
-    .filter((row) => row.score >= 0)
-    .sort((a, b) => b.score - a.score)
-    .map((row) => row.item);
+  return filterEngagementOptions(query, items);
 }
 
 /** 🔖️ Inline completion segments for one {@link SearchPossible} using label casing for the matched name prefix. */
@@ -175,6 +145,7 @@ export function isWindowSearchTypingTarget(t: EventTarget | null): boolean {
 /** 🔐️ True when printable keys should route to the active window search action (skip other text fields). */
 export function shouldRouteKeysToWindowSearch(t: EventTarget | null): boolean {
   if (isWindowSearchTypingTarget(t)) return false;
+  if (t instanceof Element && t.closest(KEY_OWNING_LAYER_SELECTOR)) return false;
   const searchField = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
   const active = document.activeElement;
   if (searchField && (active === searchField || searchField.contains(active))) return false;
@@ -197,6 +168,15 @@ export function focusActiveSearchInput(): boolean {
   if (!field || field.disabled) return false;
   field.focus({ preventScroll: true });
   return true;
+}
+
+/** 🙋️ The DOM event that asks the active window to unfold its typed line. */
+export const SEARCH_LINE_REVEAL_EVENT_V1 = "ui-search-line-reveal";
+
+/** 🎯️ Puts the focus into the active window's typed line, unfolding it first when it is folded away. */
+export function revealActiveSearchInput(): void {
+  if (focusActiveSearchInput()) return;
+  document.querySelector('[data-slot="window"][data-active="true"] [data-slot="window-body"]')?.dispatchEvent(new CustomEvent(SEARCH_LINE_REVEAL_EVENT_V1));
 }
 
 /** ✍️ One local edit of a controlled search line: the text the user typed, the published value
@@ -240,10 +220,11 @@ export function shouldActivateSearchPossibleOnConfirm(draft: string, showPossibl
  * 🧲️ ␣️ Whether Space CONFIRMS the line inside the action field instead of typing a separator.
  * An empty line confirms (repeat-last when idle, step submit during a session) and a live engagement
  * session keeps the step-value grammar where each Space commits the typed number. A typed line with no
- * session is prose the program tokenizes itself (`move 50 25`), so Space belongs in the text.
+ * session is prose the program tokenizes itself (`move 50 25`), so Space belongs in the text. A keyed tool takes a
+ * value by its name (`width 1.2`), so there only a bare number is confirmed.
  */
-export function searchSpaceConfirmsLine(draft: string, sessionActive: boolean): boolean {
-  return !draft.trim() || sessionActive;
+export function searchSpaceConfirmsLine(draft: string, sessionActive: boolean, keyed = false): boolean {
+  return !draft.trim() || (sessionActive && (!keyed || engagementNumber(draft) !== null));
 }
 
 /** 📱️ ␣️ Applies Space on a window search action line (step submit vs repeat-last when idle). */
@@ -284,8 +265,7 @@ export function routeWindowSearchKeydown(search: SearchSpec | undefined, event: 
   const printable = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
   if (!printable) return false;
   const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
-  const next = `${input.value ?? field?.value ?? ""}${event.key}`;
-  input.onChange?.(next);
+  writeSearchDraft(input, `${field?.value || input.value || ""}${event.key}`);
   return true;
 }
 
@@ -295,6 +275,7 @@ export function routeWindowSearchEscape(search: SearchSpec | undefined, event: P
   const onAbort = search?.input?.onAbort;
   if (!onAbort) return false;
   if (!search?.sessionActive && !zone.chromeVisible && !zone.actionActive) return false;
+  if (event.target instanceof Element && event.target.closest(KEY_OWNING_LAYER_SELECTOR)) return false;
   if (isUiTypingTarget(event.target) && !isWindowSearchTypingTarget(event.target)) return false;
   const focused = document.activeElement;
   if (focused instanceof HTMLElement && isUiTypingTarget(focused) && !focused.closest('[data-slot="search"]')) return false;
@@ -304,6 +285,22 @@ export function routeWindowSearchEscape(search: SearchSpec | undefined, event: P
 
 /** 🧹️ The DOM event a host sends to the typed line once it has taken its value, so the line empties and keeps the focus. */
 export const SEARCH_LINE_RELEASE_EVENT_V1 = "ui-search-line-release";
+
+/** ✍️ The DOM event a host sends to the typed line to fill it with what was typed elsewhere in the window. */
+const SEARCH_LINE_DRAFT_EVENT_V1 = "ui-search-line-draft";
+
+/** ✍️ Puts `text` into the typed line, so it leads before the program has echoed it; without a mounted line it goes to the program alone. */
+function writeSearchDraft(input: SearchInput, text: string): void {
+  const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
+  if (field) field.dispatchEvent(new CustomEvent(SEARCH_LINE_DRAFT_EVENT_V1, { bubbles: true, detail: { text, publish: true } }));
+  else input.onChange?.(text);
+}
+
+/** 🪞️ Shows in a line that has just been mounted the text the program was already sent. */
+export function adoptSearchDraft(text: string): void {
+  const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
+  if (field && field.value !== text) field.dispatchEvent(new CustomEvent(SEARCH_LINE_DRAFT_EVENT_V1, { bubbles: true, detail: { text, publish: false } }));
+}
 
 /** 🔝️ Floating top-middle window search payload: typed action input and autocomplete possibles. */
 export interface SearchSpec {
@@ -317,6 +314,38 @@ export interface SearchProps extends SearchSpec {
   className?: string;
   /** 🎬️ When true, focuses the action input whenever this search pane belongs to the globally active window. */
   active?: boolean;
+}
+
+const ENGAGEMENT_VIEWPORT_SELECTOR = "[data-engagement-viewport]";
+const KEY_OWNING_LAYER_SELECTOR = '[role="dialog"],[role="alertdialog"],[role="menu"]';
+const INTERACTIVE_CONTROL_SELECTOR = 'button,a[href],select,summary,[role="button"],[role="menuitem"],[role="tab"],[role="option"],[role="checkbox"],[role="radio"],[role="switch"],[role="slider"],[role="combobox"],[role="treeitem"],[role="gridcell"]';
+
+/** 🎯️ Classifies a keydown target for {@link engagementKeyCommand}; the empty action line counts as window chrome, so keys keep acting after it took the focus. */
+export function engagementKeySurface(target: EventTarget | null): EngagementKeySurface {
+  if (!(target instanceof Element)) return "window";
+  if (target.closest(KEY_OWNING_LAYER_SELECTOR)) return "typing";
+  if (target instanceof HTMLInputElement && target.closest('[data-slot="search"]')) return target.value ? "typing" : "window";
+  if (isUiTypingTarget(target)) return "typing";
+  if (target.matches(ENGAGEMENT_VIEWPORT_SELECTOR)) return "viewport";
+  return target.closest(INTERACTIVE_CONTROL_SELECTOR) ? "control" : "window";
+}
+
+/** ⌨️ Runs one keydown against the window's keyed tool and answers what it did; `null` leaves the key to everyone else. */
+export function routeEngagementKey(search: SearchSpec | undefined, event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "defaultPrevented" | "isComposing" | "target">, overrides: Readonly<Record<string, string>> = {}): EngagementKeyCommand | null {
+  const input = search?.input;
+  if (!search || !input || input.disabled || event.defaultPrevented || event.isComposing) return null;
+  const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
+  const command = engagementKeyCommand({ sessionActive: Boolean(search.sessionActive), draft: field?.value || input.value || "", options: search.possibles ?? [], surface: engagementKeySurface(event.target), overrides }, event);
+  if (!command) return null;
+  if (command.kind === "draft") {
+    if (event.target instanceof HTMLInputElement && event.target.closest('[data-slot="search"]')) return null;
+    writeSearchDraft(input, command.text);
+  } else if (command.kind === "submit") {
+    input.onSubmit?.(command.text.trim());
+    field?.dispatchEvent(new CustomEvent(SEARCH_LINE_RELEASE_EVENT_V1, { bubbles: true }));
+  }
+  else if (command.kind === "select") search.possibles?.find((possible) => possible.id === command.id)?.onSelect?.();
+  return command;
 }
 
 /** 👑️ Floating top-middle window search pane: action input with optional right chevron for possibles. */
@@ -376,9 +405,18 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
 
   reactHostPort.useEffect(() => {
     const root = searchRef.current;
+    const takeDraft = (event: Event) => {
+      const { text, publish } = (event as CustomEvent<{ text: string; publish: boolean }>).detail;
+      if (publish) applyDraft(text);
+      else setControlledEdit({ text, base: publishedLine, sent: [text] });
+    };
     root?.addEventListener(SEARCH_LINE_RELEASE_EVENT_V1, releaseDraft);
-    return () => root?.removeEventListener(SEARCH_LINE_RELEASE_EVENT_V1, releaseDraft);
-  }, [releaseDraft, hasInput]);
+    root?.addEventListener(SEARCH_LINE_DRAFT_EVENT_V1, takeDraft);
+    return () => {
+      root?.removeEventListener(SEARCH_LINE_RELEASE_EVENT_V1, releaseDraft);
+      root?.removeEventListener(SEARCH_LINE_DRAFT_EVENT_V1, takeDraft);
+    };
+  }, [releaseDraft, applyDraft, publishedLine, hasInput]);
 
   const pickingPossibleIdRef = reactHostPort.useRef<string | null>(null);
   const selectPossible = reactHostPort.useCallback(
@@ -449,6 +487,12 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                         setPossiblesExpanded(false);
                         return;
                       }
+                      if (draft && sessionActive) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        applyDraft("");
+                        return;
+                      }
                       if (input!.onAbort) {
                         event.preventDefault();
                         event.stopPropagation();
@@ -462,6 +506,15 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                       applyDraft(inlineCompletion.prefix + inlineCompletion.suffix);
                       return;
                     }
+                    if (event.key.startsWith("Arrow") && !showPossiblesList && (!draft.trim() || engagementNumber(draft) !== null)) {
+                      if (event.defaultPrevented) return;
+                      const stepped = engagementShortcutOption(event, possibles ?? []);
+                      if (stepped) {
+                        event.preventDefault();
+                        possibles?.find((possible) => possible.id === stepped.id)?.onSelect?.();
+                        return;
+                      }
+                    }
                     if (event.key === "ArrowDown" && filteredPossibles.length) {
                       event.preventDefault();
                       setActivePossibleIndex((index) => (index + 1) % filteredPossibles.length);
@@ -473,11 +526,12 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                       return;
                     }
                     if (event.key === " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
-                      if (shouldActivateSearchPossibleOnConfirm(draft, showPossiblesList, filteredPossibles.length) && activatePossible()) {
+                      const keyed = sessionActive && engagementIsKeyed(possibles ?? []);
+                      if ((!keyed || showPossiblesList) && shouldActivateSearchPossibleOnConfirm(draft, showPossiblesList, filteredPossibles.length) && activatePossible()) {
                         event.preventDefault();
                         return;
                       }
-                      if (!searchSpaceConfirmsLine(draft, sessionActive)) return;
+                      if (!searchSpaceConfirmsLine(draft, sessionActive, keyed)) return;
                       event.preventDefault();
                       if (applySearchSpaceAction(input!, draft, sessionActive)) releaseDraft();
                       return;

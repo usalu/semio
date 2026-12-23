@@ -30,7 +30,7 @@ fn oversized_document(top: usize, nested: usize) -> DrawingSnapshot {
 /// 🪟️ The panel body exactly as the host reads it, for the host-known windows in `requests`.
 fn window_body(document: &DrawingSnapshot, requests: Vec<TreeWindowRequest>) -> String {
     let view = ViewModel { tree_windows: requests, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
-    let node = render(document, &DrawingPlayLabels::NATIVE_EN, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_LAYERS)).expect("render the drawing layer tree");
+    let node = render(document, &DrawingPlayLabels::NATIVE_EN, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_LAYERS), "").expect("render the drawing layer tree");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project the drawing layer tree")
 }
 
@@ -138,7 +138,7 @@ fn every_row_key_is_its_topology_identity() {
 
 fn rendered_json(document: &DrawingSnapshot, labels: &DrawingPlayLabels, rows: u32) -> serde_json::Value {
     let view = ViewModel { tree_windows: vec![open("drawing-play-layers", 0, rows)], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
-    let tree = render(document, labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_LAYERS)).unwrap();
+    let tree = render(document, labels, &TreeWindows::for_body(&view, DRAWING_PLAY_BODY_LAYERS), "").unwrap();
     serde_json::from_str(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap()).unwrap()
 }
 
@@ -150,7 +150,7 @@ fn artifact_panel_holds_only_layers_and_the_empty_hint() {
         assert!(matches!(layers_rows(&empty).as_slice(), [LayersRow::Empty]));
         let text = rendered_json(&empty, labels, 11).to_string();
         assert!(text.contains(labels.empty_state.as_str()), "{text}");
-        for absent in ["drawing-play-layers.add", "addLayer", "combineBoolean", "importSvg", "editSelection"] {
+        for absent in ["drawing-play-layers.add", "addLayer", "combineBoolean", "importSvg"] {
             assert!(!text.contains(absent), "{absent} is not an artifact row: {text}");
         }
         let document = oversized_document(3, 2);
@@ -182,4 +182,32 @@ fn every_layer_kind_stays_reachable_from_the_catalogue() {
             assert!(!json.contains(absent), "{absent} is a command, not a catalogue entry: {json}");
         }
     }
+}
+
+
+/// 🔎️ A search keeps matches, the groups around them and everything inside a matching group.
+#[test]
+fn a_search_keeps_matches_their_groups_and_matching_groups_whole() {
+    let document = oversized_document(3, 3);
+    for (query, expected) in [("nested 1", &["group-0", "nested-1"][..]), ("GROUP", &["group-0", "nested-0", "nested-1", "nested-2"]), ("shape 2", &["shape-2"]), ("absent", &[])] {
+        let kept = matching_layers(&document, &DrawingPlayLabels::NATIVE_EN, query).expect("a search");
+        let mut kept = kept.into_iter().collect::<Vec<_>>();
+        kept.sort();
+        assert_eq!(kept, expected, "{query}");
+    }
+    assert!(matching_layers(&document, &DrawingPlayLabels::NATIVE_EN, "  ").is_none());
+}
+
+/// 🔗️ Boolean operand rows are searched by their own name and carry the same rename binding as layer rows.
+#[test]
+fn boolean_operands_are_searched_and_renamable() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let mut boolean = semio_s_artifact_draw_drawing_model::create_drawing_boolean_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit("Cut".to_string().into()).unwrap(), "Cut", "union", vec!["disc".into(), "ring".into()].into());
+    semio_s_artifact_draw_drawing_model::layer_base_mut(&mut boolean).id = "cut".into();
+    let document = DrawingSnapshot { layers: vec![boolean, shape_layer("disc", "Disc"), shape_layer("ring", "Ring")].into(), ..Default::default() };
+    let kept = matching_layers(&document, &DrawingPlayLabels::NATIVE_EN, "ring").expect("a search");
+    let operand = semio_s_artifact_draw_drawing_model::drawing_play_boolean_child_row_id(&semio_framework_value::paged::PagedUtf8::<{ usize::MAX }>::from("cut"), "ring");
+    assert!(kept.contains("cut") && kept.contains("ring") && kept.contains(operand.as_str()) && !kept.contains("disc"), "{kept:?}");
+    let json = window_body(&document, vec![open("drawing-play-layers", 0, 12), open(&nested_path(&["drawing-play-layers", "cut"]), 0, 2)]);
+    assert!(json.matches("renameLayer").count() >= 5, "three layer rows and two operand rows rename: {json}");
 }

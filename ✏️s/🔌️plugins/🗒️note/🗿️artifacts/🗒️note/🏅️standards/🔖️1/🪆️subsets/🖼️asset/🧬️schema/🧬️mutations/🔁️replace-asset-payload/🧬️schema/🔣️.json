@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/asset/mutation/replace-asset-payload/schema.json",
   "title": "ReplaceAssetPayload",
+  "x-semio-ui": {
+    "label": {
+      "en": "Replace asset content",
+      "de": "Ressourceninhalt ersetzen"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

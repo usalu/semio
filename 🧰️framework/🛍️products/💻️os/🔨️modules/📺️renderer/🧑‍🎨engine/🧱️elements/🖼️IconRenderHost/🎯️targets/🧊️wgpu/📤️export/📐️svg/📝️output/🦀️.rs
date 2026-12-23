@@ -3,7 +3,10 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use semio_renderer_projected_linework::{cleanup::Polyline, regions::Region};
+use semio_renderer_projected_linework::{
+    cleanup::Polyline,
+    regions::{Backing, Region},
+};
 use ui_scene::math::SceneViewportMask3d;
 
 use super::layers::LayerTable;
@@ -20,34 +23,53 @@ pub(super) struct LineStyle {
 /// 🫙️ The paint of one fill region: target layer, encoded colour and opacity in thousandths.
 pub(super) type Paint = (u32, [u8; 3], u16);
 
+/// 🧱️ The cut face of one body, or the hatch segments of one ink and layer.
+pub(super) struct CutPath {
+    pub target: u32,
+    pub color: [u8; 3],
+    pub opacity: f32,
+    pub loops: Vec<Vec<[f64; 2]>>,
+}
+
 /// 🧾️ One bounded piece of the document.
 pub(super) enum Piece {
     Text(String),
-    Loops(usize),
+    Loop(usize, usize),
+    BackingLoop(usize, usize),
     Chain(usize),
+    CapLoop(usize, usize),
+    Hatch(usize, usize),
 }
 
 pub(super) struct Document<'a> {
     pub dimensions: (u32, u32),
+    pub millimetres: (f64, f64),
     pub mask: SceneViewportMask3d,
     pub background: Option<[f32; 4]>,
     pub fill_opacity: f32,
-    pub styles: [Option<LineStyle>; 3],
+    pub styles: [Option<LineStyle>; 4],
     pub layers: &'a LayerTable,
     pub paints: &'a [Paint],
     pub regions: &'a [Region],
+    pub backings: &'a [Backing],
     pub chains: &'a [Polyline],
+    pub caps: &'a [CutPath],
+    pub hatches: &'a [CutPath],
+    pub hatch_width: f32,
 }
 
-const CLASS_GROUPS: [&str; 3] = ["outline-lines", "visible-lines", "hidden-lines"];
+const CLASS_GROUPS: [&str; 4] = ["section-lines", "outline-lines", "visible-lines", "hidden-lines"];
 
 impl Document<'_> {
-    /// 🗒️ The document as a list of pieces: header, background, fills, then hidden, visible and outline lines.
+    /// 🗒️ The document as a list of pieces: header, background, fills, cut faces and their hatch, then hidden, visible,
+    /// outline and section lines.
     pub(super) fn plan(&self) -> Vec<Piece> {
         let mut pieces = Vec::new();
         self.header(&mut pieces);
         self.fills(&mut pieces);
-        for class in [2, 1, 0] {
+        self.caps(&mut pieces);
+        self.hatches(&mut pieces);
+        for class in [3, 2, 1, 0] {
             self.lines(&mut pieces, class);
         }
         pieces.push(Piece::Text(if self.mask == SceneViewportMask3d::Ellipse { "</g></svg>" } else { "</svg>" }.into()));
@@ -59,8 +81,8 @@ impl Document<'_> {
         let (half_width, half_height) = (f64::from(width) * 0.5, f64::from(height) * 0.5);
         let namespace = if self.layers.grouped() { " xmlns:inkscape=\"http://www.inkscape.org/namespaces/inkscape\"" } else { "" };
         let mut header = format!(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"{namespace} viewBox=\"{} {} {width} {height}\" width=\"{width}\" height=\"{height}\">",
-            number(-half_width), number(-half_height)
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"{namespace} viewBox=\"{} {} {width} {height}\" width=\"{}mm\" height=\"{}mm\">",
+            number(-half_width), number(-half_height), number(self.millimetres.0), number(self.millimetres.1)
         );
         if self.mask == SceneViewportMask3d::Ellipse {
             let _ = write!(header, "<defs><clipPath id=\"semio-icon-ellipse-clip\"><ellipse cx=\"0\" cy=\"0\" rx=\"{}\" ry=\"{}\"/></clipPath></defs><g clip-path=\"url(#semio-icon-ellipse-clip)\">", number(half_width), number(half_height));
@@ -88,6 +110,7 @@ impl Document<'_> {
         }
         let opacity = if self.fill_opacity < 1.0 { format!(" opacity=\"{}\"", scalar(f64::from(self.fill_opacity))) } else { String::new() };
         pieces.push(Piece::Text(format!("<g id=\"fills\"{opacity}>")));
+        let mut backed = None;
         let mut open = None;
         for ((level, target, paint), regions) in paths {
             if self.layers.grouped() && open != Some((level, target)) {
@@ -98,13 +121,60 @@ impl Document<'_> {
                 pieces.push(Piece::Text(self.group(&id, target)));
                 open = Some((level, target));
             }
+            if level == 0 && backed.replace(target) != Some(target) {
+                for (index, backing) in self.backings.iter().enumerate().filter(|(_, backing)| backing.target == target) {
+                    pieces.push(Piece::Text("<path data-role=\"backing\" d=\"".into()));
+                    pieces.extend((0..backing.loops.len()).map(|ring| Piece::BackingLoop(index, ring)));
+                    pieces.push(Piece::Text(backing_style(backing)));
+                }
+            }
             pieces.push(Piece::Text("<path d=\"".into()));
-            pieces.extend(regions.into_iter().map(Piece::Loops));
+            pieces.extend(regions.into_iter().flat_map(|region| (0..self.regions[region].loops.len()).map(move |ring| Piece::Loop(region, ring))));
             let (_, color, alpha) = self.paints[paint as usize];
             pieces.push(Piece::Text(format!("\" fill-rule=\"evenodd\" style=\"fill:{};fill-opacity:{}\"/>", css_rgb(color), scalar(f64::from(alpha) / 1000.0))));
         }
         if open.is_some() {
             pieces.push(Piece::Text("</g>".into()));
+        }
+        pieces.push(Piece::Text("</g>".into()));
+    }
+
+    fn caps(&self, pieces: &mut Vec<Piece>) {
+        self.cut_section(pieces, "section-fills", "", self.caps, |pieces, index, cap| {
+            pieces.push(Piece::Text("<path d=\"".into()));
+            pieces.extend((0..cap.loops.len()).map(|ring| Piece::CapLoop(index, ring)));
+            pieces.push(Piece::Text(format!("\" fill-rule=\"evenodd\" style=\"fill:{};fill-opacity:{}\"/>", css_rgb(cap.color), scalar(f64::from(cap.opacity)))));
+        });
+    }
+
+    fn hatches(&self, pieces: &mut Vec<Piece>) {
+        let style = format!(" style=\"fill:none;stroke-width:{}\"", scalar(f64::from(self.hatch_width)));
+        self.cut_section(pieces, "section-hatch", &style, self.hatches, |pieces, index, hatch| {
+            pieces.push(Piece::Text("<path d=\"".into()));
+            pieces.extend((0..hatch.loops.len()).map(|segment| Piece::Hatch(index, segment)));
+            pieces.push(Piece::Text(format!("\" style=\"stroke:{}\"/>", css_rgb(hatch.color))));
+        });
+    }
+
+    fn cut_section(&self, pieces: &mut Vec<Piece>, id: &str, style: &str, paths: &[CutPath], write: impl Fn(&mut Vec<Piece>, usize, &CutPath)) {
+        let mut targets: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
+        for (index, path) in paths.iter().enumerate().filter(|(_, path)| !path.loops.is_empty()) {
+            targets.entry(path.target).or_default().push(index);
+        }
+        if targets.is_empty() {
+            return;
+        }
+        pieces.push(Piece::Text(format!("<g id=\"{id}\"{style}>")));
+        for (target, indices) in targets {
+            if self.layers.grouped() {
+                pieces.push(Piece::Text(self.group(&format!("{id}-layer-{target}"), target)));
+            }
+            for index in indices {
+                write(pieces, index, &paths[index]);
+            }
+            if self.layers.grouped() {
+                pieces.push(Piece::Text("</g>".into()));
+            }
         }
         pieces.push(Piece::Text("</g>".into()));
     }
@@ -119,7 +189,7 @@ impl Document<'_> {
             .into_iter()
             .filter_map(|(target, chains)| {
                 let layer = &self.layers.targets[target as usize];
-                let mapped = !style.dashed;
+                let mapped = !style.dashed && class != 0;
                 let width = layer.width.filter(|_| mapped).unwrap_or(style.width);
                 (width > 0.0).then(|| (target, chains, layer.color.filter(|_| mapped).unwrap_or(style.color), width))
             })
@@ -173,18 +243,42 @@ fn trimmed(mut text: String) -> String {
     text
 }
 
-fn point(path: &mut String, command: char, [x, y]: [f64; 2]) {
-    let _ = write!(path, "{command}{},{}", number(x), number(y));
+fn point(path: &mut String, command: char, at: [f64; 2]) {
+    path.push(command);
+    for (axis, value) in at.into_iter().enumerate() {
+        if axis == 1 {
+            path.push(',');
+        }
+        let start = path.len();
+        let _ = write!(path, "{value:.3}");
+        path.truncate(start + path[start..].trim_end_matches('0').trim_end_matches('.').len());
+        if &path[start..] == "-0" {
+            path.remove(start);
+        }
+    }
 }
 
-/// ⭕️ The closed subpaths of one region.
-pub(super) fn region_path(region: &Region) -> String {
+/// 🫗️ The paint closing the path under the fills of one target layer and colour range.
+fn backing_style(backing: &Backing) -> String {
+    let color = [16, 8, 0].map(|shift| (backing.color >> shift) as u8);
+    format!("\" fill-rule=\"evenodd\" style=\"fill:{}\"/>", css_rgb(color))
+}
+
+/// ⭕️ One closed subpath.
+pub(super) fn loop_path(ring: &[[f64; 2]]) -> String {
     let mut path = String::new();
-    for ring in &region.loops {
-        for (index, &corner) in ring.iter().enumerate() {
-            point(&mut path, if index == 0 { 'M' } else { 'L' }, corner);
-        }
-        path.push('Z');
+    for (index, &corner) in ring.iter().enumerate() {
+        point(&mut path, if index == 0 { 'M' } else { 'L' }, corner);
+    }
+    path.push('Z');
+    path
+}
+
+/// ➖️ One open subpath.
+pub(super) fn segment_path(segment: &[[f64; 2]]) -> String {
+    let mut path = String::new();
+    for (index, &corner) in segment.iter().enumerate() {
+        point(&mut path, if index == 0 { 'M' } else { 'L' }, corner);
     }
     path
 }

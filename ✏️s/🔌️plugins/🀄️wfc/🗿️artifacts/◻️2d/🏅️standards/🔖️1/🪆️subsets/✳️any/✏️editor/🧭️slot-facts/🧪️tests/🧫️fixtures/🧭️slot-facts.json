@@ -1,0 +1,57 @@
+{
+  "document": {
+    "schema": "s.wfc.wfc2d",
+    "seed": 1,
+    "solver": { "heuristic": "weighted-entropy", "restart": { "kind": "never" }, "maxAttempts": 1 },
+    "slots": [
+      { "id": "a", "x": 0, "y": 0, "width": 1, "height": 1, "pinnedTileId": "wall" },
+      { "id": "b", "x": 1, "y": 0, "width": 1, "height": 1 },
+      { "id": "c", "x": 2, "y": 0, "width": 1, "height": 1, "allowedTileIds": ["door", "roof"] },
+      { "id": "d", "x": 3, "y": 0, "width": 1, "height": 1 },
+      { "id": "e", "x": 5, "y": 0, "width": 1, "height": 1 }
+    ],
+    "edges": [
+      { "id": "a-b", "fromSlotId": "a", "toSlotId": "b", "relation": "side" },
+      { "id": "c-b", "fromSlotId": "c", "toSlotId": "b", "relation": "side" },
+      { "id": "d-c", "fromSlotId": "d", "toSlotId": "c", "relation": "top" }
+    ],
+    "tiles": [
+      { "id": "door", "weight": 1 },
+      { "id": "roof", "weight": 1 },
+      { "id": "wall", "weight": 2 }
+    ],
+    "rules": [
+      { "id": "r1", "tileAId": "wall", "tileBId": "wall", "allowed": true },
+      { "id": "r2", "tileAId": "wall", "tileBId": "door", "relation": "side", "allowed": true },
+      { "id": "r3", "tileAId": "roof", "tileBId": "wall", "relation": "top", "allowed": true },
+      { "id": "r4", "tileAId": "door", "tileBId": "door", "allowed": true },
+      { "id": "r5", "tileAId": "door", "tileBId": "door", "relation": "top", "allowed": false }
+    ]
+  },
+  "compatible": [
+    { "relation": "side", "a": "door", "b": "wall", "expected": true },
+    { "relation": "top", "a": "door", "b": "wall", "expected": false },
+    { "relation": "top", "a": "wall", "b": "roof", "expected": true },
+    { "relation": "side", "a": "door", "b": "door", "expected": true },
+    { "relation": "top", "a": "door", "b": "door", "expected": false },
+    { "relation": "side", "a": "roof", "b": "roof", "expected": false }
+  ],
+  "authored": { "a": ["wall"], "b": ["door", "roof", "wall"], "c": ["door", "roof"] },
+  "neighbours": { "b": [["a-b", "side", "a"], ["c-b", "side", "c"]], "c": [["c-b", "side", "b"], ["d-c", "top", "d"]], "e": [] },
+  "withNeighbours": [
+    { "selected": ["a"], "expected": ["a", "b"] },
+    { "selected": ["b"], "expected": ["a", "b", "c"] },
+    { "selected": ["a", "d"], "expected": ["a", "b", "c", "d"] },
+    { "selected": ["e"], "expected": ["e"] },
+    { "selected": ["missing"], "expected": [] }
+  ],
+  "connected": [
+    { "selected": ["a"], "expected": ["a", "b", "c", "d"] },
+    { "selected": ["e"], "expected": ["e"] },
+    { "selected": ["e", "d"], "expected": ["a", "b", "c", "d", "e"] }
+  ],
+  "supported": [
+    { "relation": "side", "mine": ["wall"], "theirs": ["door", "roof", "wall"], "expected": ["door", "wall"] },
+    { "relation": "top", "mine": ["door", "roof"], "theirs": ["door", "roof", "wall"], "expected": ["wall"] }
+  ]
+}

@@ -68,6 +68,68 @@
         }
       ]
     },
+    "ArtifactCasBlobContractV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "limits", "quotaBytes", "blobs", "steps", "faults"],
+      "properties": {
+        "version": {"const": 1},
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["maximumBytes", "queryMaximum"],
+          "properties": {"maximumBytes": {"const": 65536}, "queryMaximum": {"const": 1024}}
+        },
+        "quotaBytes": {"$ref": "#/$defs/safeInteger"},
+        "blobs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "length", "seed", "address"],
+            "properties": {"name": {"type": "string"}, "length": {"type": "integer", "minimum": 0, "maximum": 65537}, "seed": {"$ref": "#/$defs/safeInteger"}, "address": {"$ref": "#/$defs/hash"}}
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "space", "blob", "expect", "usage"],
+            "properties": {
+              "op": {"enum": ["put", "get", "missing"]},
+              "space": {"type": "string"},
+              "blob": {"type": "string"},
+              "expect": {"type": "string"},
+              "usage": {"$ref": "#/$defs/safeInteger"},
+              "addressOf": {"type": "string"},
+              "cancelled": {"type": "boolean"},
+              "read": {"type": "boolean"},
+              "write": {"type": "boolean"}
+            }
+          }
+        },
+        "faults": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sync.blob-forbidden", "sync.blob-size", "sync.blob-mismatch", "sync.blob-batch", "sync.storage-full", "sync.blob-store"],
+          "properties": {
+            "sync.blob-forbidden": {"$ref": "#/$defs/ArtifactCasBlobNoticeV1"},
+            "sync.blob-size": {"$ref": "#/$defs/ArtifactCasBlobNoticeV1"},
+            "sync.blob-mismatch": {"$ref": "#/$defs/ArtifactCasBlobNoticeV1"},
+            "sync.blob-batch": {"$ref": "#/$defs/ArtifactCasBlobNoticeV1"},
+            "sync.storage-full": {"$ref": "#/$defs/ArtifactCasBlobNoticeV1"},
+            "sync.blob-store": {"$ref": "#/$defs/ArtifactCasBlobNoticeV1"}
+          }
+        }
+      }
+    },
+    "ArtifactCasBlobNoticeV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "de"],
+      "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}
+    },
     "ArtifactCasSweepCursorV1": {
       "type": "object",
       "additionalProperties": false,

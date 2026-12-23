@@ -1,0 +1,35 @@
+{
+  "cases": [
+    { "name": "empty", "entries": [], "expected": [] },
+    {
+      "name": "menus and sections follow the layout, entries keep their order",
+      "entries": [
+        { "id": "ungroup", "category": "selection" },
+        { "id": "redo", "category": "history" },
+        { "id": "group", "category": "selection" },
+        { "id": "export", "category": "export" },
+        { "id": "open", "category": "open" },
+        { "id": "undo", "category": "history" },
+        { "id": "canvas", "category": "windows" }
+      ],
+      "expected": [
+        { "id": "file", "en": "File", "de": "Datei", "sections": [["open"], ["export"]] },
+        { "id": "edit", "en": "Edit", "de": "Bearbeiten", "sections": [["redo", "undo"], ["ungroup", "group"]] },
+        { "id": "window", "en": "Window", "de": "Fenster", "sections": [["canvas"]] }
+      ]
+    },
+    {
+      "name": "categories no menu names go under actions, an id is listed once",
+      "entries": [
+        { "id": "simplify", "category": "document" },
+        { "id": "run", "category": "actions" },
+        { "id": "mesh", "category": "brep.primitive" },
+        { "id": "simplify", "category": "selection" },
+        { "id": "fill", "category": "document" }
+      ],
+      "expected": [
+        { "id": "actions", "en": "Actions", "de": "Aktionen", "sections": [["run"], ["simplify", "fill"], ["mesh"]] }
+      ]
+    }
+  ]
+}

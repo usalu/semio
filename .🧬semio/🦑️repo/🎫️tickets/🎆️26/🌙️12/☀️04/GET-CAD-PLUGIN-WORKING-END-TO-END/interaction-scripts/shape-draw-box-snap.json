@@ -1,0 +1,10 @@
+[
+  ["start"],
+  ["pointer.move", [20.05, 0.04, 0]],
+  ["pointer.down", [20.05, 0.04, 0]],
+  ["pointer.move", [23.93, 3.96, 0]],
+  ["pointer.down", [23.93, 3.96, 0]],
+  {"event": "type", "value": 2},
+  ["confirm"],
+  ["confirm"]
+]

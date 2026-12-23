@@ -8,8 +8,8 @@ import { type BrowserActorVisibleTurnV1, browserActorVisibleSurfacesV1 } from ".
 import {browserActorInstanceSurfacesV1,projectBrowserActorWindowRosterV1,retainBrowserActorWindowRosterV1,type BrowserActorWindowRosterV1} from "../../🪟️visible-surfaces/🪪️roster/🟦️.ts";
 import { DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT, type DocumentBrowserActorChild, browserActorColdStatus, hubBinding, wipeBrowserActorValue } from "../../🧩️actor-wire-helpers/🟦️.ts";
 import { documentServices, post } from "../../🧾️document-state/🟦️.ts";
-import { documentBrowserActorLease } from "../../🎭️actor-lifecycle/🟦️.ts";
 import { emitExecutionTargetStatus } from "../../📥️execution-target-read/🟦️.ts";
+import { documentBrowserActorLease } from "../../🪪️execution-lease/🟦️.ts";
 
 declare module "../🧩️hub/🟦️.ts" {
   interface ReservationCollaborators { surfaces: ReservationSurfaceRendering }

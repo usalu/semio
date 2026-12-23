@@ -1,5 +1,6 @@
 syntax = "proto3";
 package semio.app.raster.raster;
+import "🧰️framework/🔨️modules/🌱️value/🧬️schema/🛰️.proto";
 
 message RasterConfig {
   reserved 1, 2, 5, 6;
@@ -18,13 +19,53 @@ message RasterConfig {
   // @state config
   string filter_kind = 13;
   // @state config
-  double filter_amount = 14;
+  semio.framework.value.DslValue filter_params = 14;
   // @state config
   RasterImageGrid image_grid = 15;
   // @state config
   uint32 selection_radius = 16;
   // @state config
   string secondary_color = 17;
+  // @state config
+  string recent_colors = 19;
+  // @state config
+  RasterViewAids view_aids = 18;
+  // @state config
+  RasterSizeOptions size_options = 20;
+  // @state config
+  RasterPaintTools paint_tools = 21;
+}
+
+message RasterPaintTools {
+  string gradient_shape = 1;
+  bool gradient_dither = 2;
+  string gradient_stops = 3;
+  string tonal_range = 4;
+  string shape_kind = 5;
+  string text_edit = 6;
+  uint32 shape_sides = 7;
+}
+
+message RasterSizeOptions {
+  uint32 base_width = 1;
+  uint32 base_height = 2;
+  uint32 canvas_width = 3;
+  uint32 canvas_height = 4;
+  uint32 image_width = 5;
+  uint32 image_height = 6;
+  string anchor = 7;
+  string filter = 8;
+  bool constrain = 9;
+  string pivot = 10;
+  bool constrain_transform = 11;
+}
+
+message RasterViewAids {
+  bool rulers = 1;
+  bool grid = 2;
+  uint32 grid_spacing = 3;
+  bool guides = 4;
+  bool snapping = 5;
 }
 
 message RasterPixelSelection {

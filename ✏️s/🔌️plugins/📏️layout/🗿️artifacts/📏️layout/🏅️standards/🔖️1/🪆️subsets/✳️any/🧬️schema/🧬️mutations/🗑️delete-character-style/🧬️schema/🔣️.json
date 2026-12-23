@@ -4,6 +4,9 @@
   "title": "DeleteCharacterStyle",
   "type": "object",
   "additionalProperties": false,
+  "x-semio-inverse-rows": {
+    "fixed": 2
+  },
   "required": [
     "id"
   ],

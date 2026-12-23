@@ -149,6 +149,7 @@ impl WorkloadGen {
                 inverse: protocol::InverseMutation { schema: protocol::SchemaId(db_artifact_contract::DB_PATHMAP_SCHEMA.to_string()), payload: db_artifact_contract::encode_pathmap_json(&serde_json::Value::Object(inverse_payload)).await.unwrap_or_default() },
                 timestamp: protocol::HybridLogicalTimestamp::new(0, index as u64),
                 transaction: None, verb: None, line: None,
+                references: None,
             });
         }
         out
@@ -603,6 +604,7 @@ async fn schema_erased_envelope(document: &protocol::ArtifactId, mutation_id: &s
         inverse: protocol::InverseMutation { schema: protocol::SchemaId(db_artifact_contract::DB_PATHMAP_SCHEMA.to_string()), payload: db_artifact_contract::encode_pathmap_json(&serde_json::Value::Object(inverse_payload)).await.unwrap_or_default() },
         timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 

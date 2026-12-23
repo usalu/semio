@@ -391,6 +391,7 @@ fn a_vigilant_hub_refuses_a_same_target_write_authored_without_observing_the_oth
                 transaction: None,
                 verb: None,
                 line: None,
+                references: None,
             };
             let mut outcomes = Vec::new();
             for (author, batch, envelope) in [(0usize, 1u64, write("base", &alice_actor, None)), (1, 1, write("first", &bob_actor, Some("base"))), (0, 2, write("second", &alice_actor, row["secondObserves"].as_str()))] {

@@ -1,0 +1,12 @@
+{
+  "documentJson": "{\"layers\":[{\"kind\":\"pixel\",\"id\":\"p\",\"width\":64,\"height\":64}]}",
+  "lockedJson": "{\"layers\":[{\"kind\":\"pixel\",\"id\":\"p\",\"width\":64,\"height\":64,\"locked\":true}]}",
+  "paintTools": { "gradientShape": "radial", "gradientDither": false, "gradientStops": [{ "at": 0, "color": "#000000ff" }, { "at": 65536, "color": "#ffffffff" }], "tonalRange": "shadows" },
+  "drag": { "from": [20, 50], "to": [40, 60] },
+  "gradient": { "layerId": "p", "shape": "radial", "startX": 2, "startY": 32, "endX": 22, "endY": 42, "dither": false },
+  "clone": { "source": [68, 68], "strokes": [{ "layerId": "p", "kind": "clone", "offsetX": 48, "offsetY": 18, "range": "shadows", "xs": [2, 22, 22], "ys": [32, 42, 42] }, { "layerId": "p", "kind": "clone", "offsetX": 48, "offsetY": 18, "range": "shadows", "xs": [2, 22, 22], "ys": [32, 42, 42] }] },
+  "keyboardDodge": { "layerId": "p", "kind": "dodge", "offsetX": 0, "offsetY": 0, "range": "shadows", "xs": [32.5, 32.5], "ys": [32.5, 32.5] },
+  "pencil": { "layerId": "p", "tool": "pencil", "xs": [2, 22, 22], "ys": [32, 42, 42] },
+  "claimedKeys": [{ "key": "[" }, { "key": "]" }, { "key": "a", "ctrlKey": true }, { "key": "d", "ctrlKey": true }, { "key": "a", "metaKey": true }, { "key": "d", "metaKey": true }, { "key": "Delete" }],
+  "notices": { "locked": "This layer is locked. Unlock it to edit its pixels", "pixelsOnly": "Retouching works on layer pixels, not on the mask", "noSource": "Set a source point first: Alt-click the image, or press S at the pixel cursor" }
+}

@@ -9,7 +9,8 @@ use semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windo
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 /// 🪑️ The utility that places components.
@@ -44,12 +45,12 @@ fn available(snapshot: &ModelSnapshot, family: &str) -> Result<(), Fault> {
 
 /// 🪑️ A command of the family browser: what it asks of the document and the addressed window.
 pub trait Browse {
-    fn browse(&self, snapshot: &ModelSnapshot, ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault>;
+    fn browse(&self, snapshot: &ModelSnapshot, ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault>;
 }
 
 /// 🪑️ Selects the family and arms the component utility in the addressed window.
 impl Browse for PlaceComponent {
-    fn browse(&self, snapshot: &ModelSnapshot, ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+    fn browse(&self, snapshot: &ModelSnapshot, ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
         available(snapshot, &self.family)?;
         let mut emit = Emit::default();
         emit.effects.push(select_family(&self.family));
@@ -62,7 +63,7 @@ impl Browse for PlaceComponent {
 
 /// 🧬️ Selects the family and opens the family editor.
 impl Browse for OpenFamily {
-    fn browse(&self, snapshot: &ModelSnapshot, _ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+    fn browse(&self, snapshot: &ModelSnapshot, _ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
         if !snapshot.families.contains_key(&self.family) {
             return Err(fault("bim.family.missing", format!("the family '{}' does not exist", self.family)));
         }
@@ -75,7 +76,7 @@ impl Browse for OpenFamily {
 
 /// 🔍️ Selects the placeable families the text matches; an empty text clears the selection, a text that matches nothing is refused.
 impl Browse for SearchFamilies {
-    fn browse(&self, snapshot: &ModelSnapshot, ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+    fn browse(&self, snapshot: &ModelSnapshot, ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
         let mut emit = Emit::default();
         if self.query.trim().is_empty() {
             emit.effects.push(select_effect(BIM_LIBRARY_DOMAIN, &[], "replace"));
@@ -92,7 +93,7 @@ impl Browse for SearchFamilies {
     }
 }
 
-pub fn handle<P: Browse>(payload: &P, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle<P: Browse>(payload: &P, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     payload.browse(doc.snapshot, ctx)
 }
 

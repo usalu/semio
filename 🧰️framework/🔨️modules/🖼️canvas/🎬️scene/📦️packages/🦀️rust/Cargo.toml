@@ -42,6 +42,7 @@ js-sys = "0.3.83"
 web-sys = { version = "0.3.98", features = ["CanvasRenderingContext2d", "CanvasWindingRule", "Document", "HtmlCanvasElement", "ImageData"] }
 
 [dev-dependencies]
+ttf-parser = "0.25.1"
 semio-framework-canvas-assets = { path = "../../../🔌️runtime-assets/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-trace = { workspace = true }
 semio-framework-trace-memory-testing = { path = "../../../../⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }
@@ -51,3 +52,7 @@ semio-framework-value-testing-allocator = { path = "../../../../🌱️value/�
 [[test]]
 name="original_scene_retirement"
 path="../../../♻️retirement/🎬️scene/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "canvas_scene_glyph_advances"
+path = "../../../🧪️tests/🔤️glyph-advances/🦀️.rs"

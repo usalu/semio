@@ -24,8 +24,8 @@ impl SourceDigest{
   PathSegment::Close=>self.word(6),
   other=>{self.word(5);self.debug(other);}
  }}
- fn geometry_paint(&mut self,fill:Option<&FillStyle>,stroke:Option<&StrokeStyle>){self.word(u64::from(fill.is_some()));match stroke{None=>self.word(0),Some(stroke)=>{self.word(1);self.float(stroke.width);self.debug(&stroke.cap);self.debug(&stroke.join);self.debug(&stroke.dash);}}}
- fn style_paint(&mut self,fill:Option<&FillStyle>,stroke:Option<&StrokeStyle>){self.debug(&fill);match stroke{None=>self.word(0),Some(stroke)=>{self.word(1);for channel in stroke.color{self.float(channel);}}}}
+ fn geometry_paint(&mut self,fill:Option<&FillStyle>,stroke:Option<&StrokeStyle>){self.word(u64::from(fill.is_some()));match stroke{None=>self.word(0),Some(stroke)=>{self.word(1);self.float(stroke.width);self.debug(&stroke.cap);self.debug(&stroke.join);self.debug(&stroke.dash);self.debug(&(stroke.miter_limit,stroke.dash_offset,stroke.align,stroke.start_arrow,stroke.end_arrow));}}}
+ fn style_paint(&mut self,fill:Option<&FillStyle>,stroke:Option<&StrokeStyle>){self.debug(&fill);match stroke{None=>self.word(0),Some(stroke)=>{self.word(1);for channel in stroke.color{self.float(channel);}self.debug(&stroke.paint);}}}
 }
 /// 🔑️ The identity of one root layer subtree: `geometry` covers everything that decides painted geometry and picking (structure, ids, visibility, locks, hit visibility, transforms, geometry sources, fill presence and rule, stroke shape, operands, text, trace and image sources); `style` covers colors, gradients, stroke color, opacity and blend. Names reach neither.
 #[derive(Clone,Debug,PartialEq,Eq)]
@@ -33,7 +33,7 @@ pub struct RootKey{pub id:String,pub geometry:SourceDigest,pub style:SourceDiges
 /// 🔑️ The keys of one complete revision: one per root, the resolved operand edges between roots and the digest of every asset.
 #[derive(Clone,Debug,Default)]
 pub struct SceneKeys{pub roots:Vec<RootKey>,pub edges:Vec<(usize,usize)>,pub assets:SourceDigest,pub layers:usize,pub references:usize,pub refused:bool}
-struct RootBuild{geometry:SourceDigest,style:SourceDigest,layers:usize,references:usize,assets:bool,ids:Vec<String>,refs:Vec<String>}
+struct RootBuild{geometry:SourceDigest,style:SourceDigest,layers:usize,references:usize,assets:bool,ids:Vec<String>,refs:Vec<String>,soft:Vec<String>}
 fn text_of(text:&(impl Utf8Text+?Sized))->String{let mut out=String::with_capacity(text.text_bytes());for at in 0..text.text_chunk_count(){if let Some(part)=text.text_chunk(at){out.push_str(part);}}out}
 fn walk(node:&DrawingLayerNode,depth:usize,build:&mut RootBuild)->bool{
  if depth>=32{return false;}
@@ -42,13 +42,15 @@ fn walk(node:&DrawingLayerNode,depth:usize,build:&mut RootBuild)->bool{
  geometry.text(&base.id);geometry.word(u64::from(base.visible)|u64::from(base.locked)<<1|u64::from(base.opacity>0.0)<<2);
  for number in [base.transform.x,base.transform.y,base.transform.scale_x,base.transform.scale_y,base.transform.shear,base.transform.rotation]{geometry.float(number);}
  geometry.debug(&base.attributes.fill_rule);
+ geometry.debug(&base.attributes.compositing.as_ref().and_then(|compositing|compositing.mask.as_ref()));
  geometry.geometry_paint(base.attributes.fill.as_ref(),base.attributes.stroke.as_ref());
- style.float(base.opacity);style.text(&base.blend_mode);style.style_paint(base.attributes.fill.as_ref(),base.attributes.stroke.as_ref());
+ style.float(base.opacity);style.text(&base.blend_mode);style.style_paint(base.attributes.fill.as_ref(),base.attributes.stroke.as_ref());style.debug(&base.attributes.compositing);
+ build.assets|=[base.attributes.fill.as_ref(),base.attributes.stroke.as_ref().and_then(|stroke|stroke.paint.as_ref())].into_iter().any(|paint|matches!(paint,Some(FillStyle::Pattern{..})));
  match node{
   DrawingLayerNode::Path(path)=>{geometry.word(1);geometry.word(path.segments.len() as u64);for segment in path.segments.iter(){geometry.segment(segment);}}
   DrawingLayerNode::Shape(shape)=>{geometry.word(2);geometry.text(&shape.shape_kind);geometry.debug(&(&shape.rect,&shape.ellipse,&shape.circle,&shape.line));match &shape.polygon{None=>geometry.word(0),Some(polygon)=>{geometry.word(1+polygon.points.len() as u64);for point in polygon.points.iter(){geometry.pair(point);}}}}
-  DrawingLayerNode::Text(text)=>{geometry.word(3);geometry.float(text.x);geometry.float(text.y);geometry.float(text.size);geometry.text(&text.content);geometry.debug(&text.font_family);}
-  DrawingLayerNode::Image(image)=>{geometry.word(4);geometry.text(&image.image_key);geometry.float(image.width);geometry.float(image.height);build.assets=true;}
+  DrawingLayerNode::Text(text)=>{geometry.word(3);geometry.float(text.x);geometry.float(text.y);geometry.float(text.size);geometry.text(&text.content);geometry.debug(&text.font_family);geometry.debug(&text.typography);geometry.debug(&text.path);if let Some(path)=&text.path{build.soft.push(text_of(&path.layer_id));}}
+  DrawingLayerNode::Image(image)=>{geometry.word(4);geometry.text(&image.image_key);geometry.float(image.width);geometry.float(image.height);for word in image.crop.map_or([0.0;4],|crop|crop.rectangle()){geometry.float(word);}build.assets=true;}
   DrawingLayerNode::Group(group)=>{geometry.word(5);geometry.word(u64::from(group.isolation));geometry.word(group.children.len() as u64);build.references+=group.children.len();for child in group.children.iter(){if !walk(child,depth+1,build){return false;}}}
   DrawingLayerNode::Boolean(boolean)=>{geometry.word(6);geometry.text(&boolean.operation);geometry.word(boolean.children.len() as u64);build.references+=boolean.children.len();for child in boolean.children.iter(){geometry.text(child);build.refs.push(text_of(child));}}
   DrawingLayerNode::Trace(trace)=>{geometry.word(7);geometry.text(&trace.source_key);geometry.float(trace.params.threshold);geometry.float(trace.params.simplify_epsilon);build.assets=true;}
@@ -56,24 +58,26 @@ fn walk(node:&DrawingLayerNode,depth:usize,build:&mut RootBuild)->bool{
  true
 }
 /// 🔑️ Resumable scan that keys a snapshot one root (or one asset chunk) per step; it only reads the snapshot and is bounded by the scene limits.
-pub struct SceneKeyScan{keys:SceneKeys,ids:HashMap<String,usize>,refs:Vec<(usize,String)>,assets:SourceDigest,at:usize,asset_at:usize,sample_at:usize,phase:u8,max_nodes:usize,max_references:usize}
+pub struct SceneKeyScan{keys:SceneKeys,ids:HashMap<String,usize>,refs:Vec<(usize,String)>,soft:Vec<(usize,String)>,assets:SourceDigest,at:usize,asset_at:usize,sample_at:usize,phase:u8,max_nodes:usize,max_references:usize}
 impl SceneKeyScan{
- pub fn new(max_nodes:usize,max_references:usize)->Self{Self{keys:SceneKeys::default(),ids:HashMap::new(),refs:Vec::new(),assets:SourceDigest::start(),at:0,asset_at:0,sample_at:0,phase:0,max_nodes,max_references}}
+ pub fn new(max_nodes:usize,max_references:usize)->Self{Self{keys:SceneKeys::default(),ids:HashMap::new(),refs:Vec::new(),soft:Vec::new(),assets:SourceDigest::start(),at:0,asset_at:0,sample_at:0,phase:0,max_nodes,max_references}}
  /// 🔑️ Performs one bounded step and returns whether the scan is complete and the approximate cpu work units the step spent.
  pub fn step(&mut self,document:&DrawingSnapshot)->(bool,u64){match self.phase{
   0=>{
    let Some(layer)=document.layers.get(self.at)else{self.phase=1;return(false,1);};
-   let mut build=RootBuild{geometry:SourceDigest::start(),style:SourceDigest::start(),layers:0,references:0,assets:false,ids:Vec::new(),refs:Vec::new()};
+   let mut build=RootBuild{geometry:SourceDigest::start(),style:SourceDigest::start(),layers:0,references:0,assets:false,ids:Vec::new(),refs:Vec::new(),soft:Vec::new()};
    let mut admitted=walk(layer,0,&mut build);
    for id in &build.ids{admitted&=self.ids.insert(id.clone(),self.at).is_none();}
    let cost=build.layers as u64+1;
    self.keys.layers+=build.layers;self.keys.references+=build.references;self.keys.refused|=!admitted;
    self.keys.roots.push(RootKey{id:build.ids.first().cloned().unwrap_or_default(),geometry:build.geometry,style:build.style,layers:build.layers,assets:build.assets});
    for reference in build.refs{self.refs.push((self.at,reference));}
+   for reference in build.soft{self.soft.push((self.at,reference));}
    self.at+=1;(false,cost)
   }
   1=>{
-   let cost=self.refs.len() as u64+1;
+   let cost=(self.refs.len()+self.soft.len()) as u64+1;
+   for(from,key)in std::mem::take(&mut self.soft){if let Some(&to)=self.ids.get(&key){if to!=from{self.keys.edges.push((from,to));}}}
    for(from,key)in std::mem::take(&mut self.refs){match self.ids.get(&key){Some(&to)=>{if to!=from{self.keys.edges.push((from,to));}}None=>self.keys.refused=true}}
    self.phase=2;(false,cost)
   }

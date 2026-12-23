@@ -19,6 +19,7 @@ import {
   type Platform,
   type PluginAppLabelsOverlay,
   SHELL_LOCALES,
+  type StoragePort,
   unresolvedActionArgs,
   type WindowMeasure
 } from "@semio-tech/framework";
@@ -59,6 +60,7 @@ import {
   OPEN_HUB_COMMAND_ID,
   OPEN_TASK_MANAGER_COMMAND_ID,
   actionDescriptionText,
+  frozenLabelText,
   openArtifactWithRoleText,
   resolveActionArgDef,
   type ResolvedActionArgDef,
@@ -70,6 +72,8 @@ import {
 } from "../🏷️labels/🟦️.tsx";
 import { FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { FRAMEWORK_CATEGORY_TOOL_ID } from "../🔩️plumbing/🟦️.ts";
+import { toggleMenuBar } from "../../🍔️MenuBar/👁️visibility/🟦️.ts";
+import { FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { windowMeasuresToTreeItems } from "../🪟️window-panes/🎚️window-measures/🟦️.tsx";
 import { actionRequiresStagedForm, stagedArgTreeItem } from "../🪟️window-panes/📝️staged-args/🟦️.tsx";
 
@@ -198,6 +202,18 @@ export function driverDisplayLabel(driver: UiDriver): string {
   return driver.label || driver.id;
 }
 
+export const TOGGLE_MENU_BAR_COMMAND_ID = "os.toggleMenuBar";
+const TOGGLE_MENU_BAR_LABEL = { en: "Show or Hide the Menu Bar", de: "Menüleiste ein- oder ausblenden" } as const;
+
+export const SHOW_SHORTCUTS_COMMAND_ID = "os.showShortcuts";
+const SHOW_SHORTCUTS_LABEL = { en: "Keyboard Shortcuts", de: "Tastenkürzel" } as const;
+
+/** ⌨️ Opens the shortcut overview, the searchable Settings ▸ Keybindings tab; `?` and the menu both end here. */
+export function showShortcutOverview(dispatch: (action: ShellAction) => void): void {
+  dispatch({ type: "SET_PANEL_VISIBLE", anchor: "bottom-right", value: true });
+  dispatch({ type: "SET_PANEL_PATH", anchor: "bottom-right", value: [FRAMEWORK_SETTINGS_PANEL_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID] });
+}
+
 /**
  * 🎛️ Os-owned built-in commands — app introduction/theme/layout/locale/appearance/driver,
  * handled locally by the shell (never routed to a program). Rebuilt via `useMemo` since the theme and
@@ -221,6 +237,8 @@ export function buildOsCommands(
 ): CommandDefinition[] {
   const lockedCommandIds = new Set<string>([...(locks.appearance ? ["os.setAppearance"] : []), ...(locks.themeId ? ["os.setThemeId"] : []), ...(locks.locale ? ["os.setLocale"] : []), ...(locks.terminology ? ["os.setTerminology"] : [])]);
   const commands: CommandDefinition[] = [
+    { id: SHOW_SHORTCUTS_COMMAND_ID, label: frozenLabelText(SHOW_SHORTCUTS_LABEL, locale), category: "help", iconId: "keyboard" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
+    { id: TOGGLE_MENU_BAR_COMMAND_ID, label: frozenLabelText(TOGGLE_MENU_BAR_LABEL, locale), category: "view", iconId: "panel-left" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
     {
       id: "os.toggleFullscreen",
       label: shellLabel("ui.fullscreen.toggle"),
@@ -378,8 +396,15 @@ export function dispatchOsCommand(
   dockLayoutStore: DockLayoutStore,
   dockUiStateStore: DockUiStateStore,
   locks: ResolvedShellLocks = EMPTY_SHELL_LOCKS,
+  storage?: StoragePort,
 ): boolean {
   switch (commandId) {
+    case SHOW_SHORTCUTS_COMMAND_ID:
+      showShortcutOverview(dispatch);
+      return true;
+    case TOGGLE_MENU_BAR_COMMAND_ID:
+      if (storage) toggleMenuBar(storage);
+      return storage !== undefined;
     case "os.introduceApp":
       dispatch({ type: "SET_INTRODUCTION_STEP", value: 0 });
       return true;

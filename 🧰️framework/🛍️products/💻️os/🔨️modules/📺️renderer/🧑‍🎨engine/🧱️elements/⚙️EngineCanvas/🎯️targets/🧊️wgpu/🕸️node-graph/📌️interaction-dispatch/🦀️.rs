@@ -161,21 +161,25 @@ pub(super) fn write_graph_interaction_actions(batch: &mut semio_ui_action::Bound
         write_graph_hover_action(batch, controller_id, domain_id, window.as_ref().map(EngineSurfaceId::as_str), &dispatch.hover_targets)?;
     }
     if dispatch.publish_viewport {
-        let viewport_action = "nodeGraphViewport";
-        let viewport = dispatch.viewport;
-        let viewport_bytes = semio_ui_action::checked_action_string_bytes(&[controller_id, viewport_action, "surfaceId", surface_id, "viewport", "x", "y", "zoom"])?;
-        batch.action(controller_id, viewport_action, viewport_bytes, |builder| {
-            builder.begin_object(None)?;
-            builder.string(Some("surfaceId"), surface_id)?;
-            builder.begin_object(Some("viewport"))?;
-            builder.number(Some("x"), viewport.x)?;
-            builder.number(Some("y"), viewport.y)?;
-            builder.number(Some("zoom"), viewport.zoom)?;
-            builder.end_container()?;
-            builder.end_container()
-        })?;
+        write_graph_viewport_action(batch, controller_id, surface_id, &dispatch.viewport)?;
     }
     Ok(())
+}
+
+/// 🎥️ Writes the one `nodeGraphViewport` action that persists a camera, however it moved.
+pub(super) fn write_graph_viewport_action(batch: &mut semio_ui_action::BoundedActionBatchReservation<'_>, controller_id: &str, surface_id: &str, viewport: &semio_os_kernel::Viewport2d) -> Result<(), semio_ui_action::BoundedActionFault> {
+    let viewport_action = "nodeGraphViewport";
+    let viewport_bytes = semio_ui_action::checked_action_string_bytes(&[controller_id, viewport_action, "surfaceId", surface_id, "viewport", "x", "y", "zoom"])?;
+    batch.action(controller_id, viewport_action, viewport_bytes, |builder| {
+        builder.begin_object(None)?;
+        builder.string(Some("surfaceId"), surface_id)?;
+        builder.begin_object(Some("viewport"))?;
+        builder.number(Some("x"), viewport.x)?;
+        builder.number(Some("y"), viewport.y)?;
+        builder.number(Some("zoom"), viewport.zoom)?;
+        builder.end_container()?;
+        builder.end_container()
+    })
 }
 
 fn node_graph_window_id(host_id: &str) -> Option<EngineSurfaceId> {

@@ -2,8 +2,8 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/paint-stroke/schema.json",
   "title": "PaintStroke",
-  "x-semio-inverse-rows": { "bounded": 4 },
-  "description": "One brush or eraser stroke on a layer's pixels or on its mask, stated as its intent: the layer, the target, the tool, the brush and the points in the target image's pixels, in drawing order. Every application rasterizes it afresh on its base and files the painted image as a new content-addressed asset; a stroke that changes no pixel is `mutation.no-op`, a missing layer or image is `mutation.target-missing`, a locked layer, a layer without pixels or a mask target without a mask is `mutation.target-mismatch`.",
+  "x-semio-inverse-rows": { "bounded": 5 },
+  "description": "One brush or eraser stroke on a layer's pixels or on its mask, stated as its intent: the layer, the target, the tool, the brush and the points in the target image's pixels, on a grid of 1/64 px, in drawing order. A stroke too long for one leaf is authored as parts of one edit that paint exactly what the unsplit stroke paints. Every application rasterizes it afresh on its base and files the painted image as a new content-addressed asset; a stroke that changes no pixel is `mutation.no-op`, a missing layer or image is `mutation.target-missing`, a locked layer, a layer without pixels or a mask target without a mask is `mutation.target-mismatch`.",
   "x-semio-invariant": [
     {
       "id": "ordered-selection-runs",
@@ -22,7 +22,8 @@
     "tool",
     "brush",
     "points",
-    "selection"
+    "selection",
+    "split"
   ],
   "properties": {
     "mutation": {
@@ -382,6 +383,66 @@
         },
         "group": "stroke",
         "order": 40
+      }
+    },
+    "split": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "title": "RasterStrokeSplit",
+      "additionalProperties": false,
+      "required": [
+        "original",
+        "opens"
+      ],
+      "properties": {
+        "original": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "Original image",
+              "de": "Ausgangsbild"
+            },
+            "description": {
+              "en": "The asset that keeps the image the longer stroke started on.",
+              "de": "Das Bild im Bestand, auf dem der lange Strich begonnen hat."
+            },
+            "order": 10
+          }
+        },
+        "opens": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "First part",
+              "de": "Erster Teil"
+            },
+            "description": {
+              "en": "Whether this part keeps the image the stroke starts on.",
+              "de": "Ob dieser Teil das Bild aufbewahrt, auf dem der Strich beginnt."
+            },
+            "order": 20
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Part of a long stroke",
+          "de": "Teil eines langen Strichs"
+        },
+        "description": {
+          "en": "Set on every part of a stroke too long for one leaf; none for an ordinary stroke.",
+          "de": "Gesetzt an jedem Teil eines Strichs, der für ein Blatt zu lang ist; bei einem gewöhnlichen Strich leer."
+        },
+        "group": "stroke",
+        "order": 50
       }
     }
   }

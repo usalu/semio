@@ -1,7 +1,8 @@
 //! 🔬️ Mounted gbXML completion, cancellation and exact render revision laws.
 use semio_framework::RetainedCloneGrant;
 use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
-use semio_plugin::{ArtifactView, EditorApp, InteractionState, NoConfig};
+use semio_plugin::{ArtifactView, EditorApp, InteractionState};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
 use semio_s_artifact_bim_model_bim::editor::bim::{BimCommand, BimModelApp};
 use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::{ExportModel, stem};
@@ -64,7 +65,7 @@ async fn mounted_gbxml_publishes_original_pages_for_the_exact_committed_render()
         let input = ArtifactCommandInputs::<EditorApp<BimModelApp>> {
             command: &command, snapshot: &snapshot, snapshot_owner: None,
             snapshot_read: ArtifactCommandSnapshotRead { original: None, operation: &operation, source: None },
-            config: &NoConfig::default(), history: &history, interaction: &InteractionState::default(),
+            config: &BimConfig::default(), history: &history, interaction: &InteractionState::default(),
             hover: &Default::default(), context: None, operation: &operation,
         };
         let mut work = GbxmlExportWork::new(command.command_id(), owner.clone());

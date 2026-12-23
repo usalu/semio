@@ -21,6 +21,7 @@ fn every_slot_paints_and_pins_carry_their_media() {
 
 #[test]
 fn render_produces_a_surface_for_every_example() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for document in crate::examples::documents() {
         render(&document, semio_ui_locale::Locale::En).expect("the board window renders");
     }

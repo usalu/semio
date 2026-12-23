@@ -1,7 +1,8 @@
 //! 🧰️ Flow app fixture harness shared by the unit test crates: the self-closing app fixture, dispatch, settle and render helpers and the registered laws.
 
 use crate::editor::flow::*;
-use crate::editor::flow::commands::{add_widget, connect_media_ports, context_menu_at, delete_selection, disconnect, duplicate_widget, evaluate, flow_eval_resolve, flow_eval_tick, focus_selection, move_media_node, node_graph_edit, node_graph_viewport, open_spotlight, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, replace_image, run_extension_action, set_active_example, set_catalogue_sections, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode, set_contributions, set_preview_off, set_proximity_distance, spotlight_commit, toggle_extension};
+use crate::editor::flow::commands::artifact_access;
+use crate::editor::flow::commands::{add_widget, connect_media_ports, context_menu_at, delete_selection, disconnect, duplicate_widget, evaluate, flow_eval_cancel, flow_eval_resolve, flow_tessellate_resolve, flow_eval_tick, focus_selection, move_media_node, node_graph_edit, node_graph_viewport, open_spotlight, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, replace_image, set_active_example, set_catalogue_sections, set_cluster_view, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode, set_contributions, set_preview_mesh, set_preview_off, set_proximity_distance, spotlight_commit};
 use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfig;
 use semio_plugin::NoConfig;
 use crate::editor::flow::modes::edit::windows::compiled;
@@ -114,15 +115,17 @@ pub fn install_first_party_light_flow_extensions_for_tests() {
                     name: "Add".into(),
                     abbreviation: "Add".into(),
                     inputs: vec![
-                        flow::neural::ChannelSpec::number("a", &["core.number"]),
-                        flow::neural::ChannelSpec::number_default("b", 0.0, &["core.number"]),
+                        flow::neural::ChannelSpec::number("a", &["primitive.number"]),
+                        flow::neural::ChannelSpec::number_default("b", 0.0, &["primitive.number"]),
                     ],
                     outputs: vec![flow::neural::ChannelSpec::named("S", "Sum", "sum", "Sum")],
                     ..Default::default()
                 }],
-                widgets: vec![],
-                commands: vec![],
-                settings: vec![],
+                conversions: vec![],
+                controls: vec![],
+                displays: vec![],
+                templates: vec![],
+                translations: Default::default(),
             },
         };
         let manifest_json = semio_framework_pack_json::to_json_string(&manifest);
@@ -249,7 +252,6 @@ pub fn every_command() -> Vec<FlowCommand> {
             ],
         }),
         FlowCommand::SpotlightCommit(spotlight_commit::SpotlightCommit { operations: vec![spotlight_commit::FlowNodeGraphEditOp::Disconnect { synapse_id: "s1".into() }] }),
-        FlowCommand::RunExtensionAction(run_extension_action::RunExtensionAction { action_id: "flow.extension.reorganize".into() }),
         FlowCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "demo".into() }),
         FlowCommand::Evaluate(evaluate::Evaluate {}),
         FlowCommand::FocusSelection(focus_selection::FocusSelection {}),
@@ -264,7 +266,6 @@ pub fn every_command() -> Vec<FlowCommand> {
         FlowCommand::OpenSpotlight(open_spotlight::OpenSpotlight {}),
         FlowCommand::ReplaceImage(replace_image::ReplaceImage { id: "n1".into() }),
         FlowCommand::SetCatalogueSections(set_catalogue_sections::SetCatalogueSections { sections_json: "[]".into() }),
-        FlowCommand::ToggleExtension(toggle_extension::ToggleExtension { id: "auto-layout".into(), enabled: true }),
         FlowCommand::AddGeneration(add_generation::AddGeneration {}),
         FlowCommand::RemoveGeneration(remove_generation::RemoveGeneration { id: "g1".into() }),
         FlowCommand::SelectGeneration(select_generation::SelectGeneration { id: "g1".into() }),
@@ -273,5 +274,14 @@ pub fn every_command() -> Vec<FlowCommand> {
         FlowCommand::FlowEvalTick(flow_eval_tick::FlowEvalTick { window_id: FLOW_PLAY_WINDOW_MAIN.into(), window_kind_id: FLOW_PLAY_WINDOW_MAIN.into() }),
         FlowCommand::FlowEvalResolve(flow_eval_resolve::FlowEvalResolve { window_id: FLOW_PLAY_WINDOW_MAIN.into(), node_hash: 42, output: Some(semio_framework_pack_json::from_json_str(r#"{"cancellable":false,"done":true,"phase":"complete","unitsDone":1,"unitsTotal":1,"output":{}}"#,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()) }),
         FlowCommand::SetContributions(set_contributions::SetContributions { json: "[]".into(), page: 0, page_count: 1 }),
+        FlowCommand::FlowArtifactSync(artifact_access::FlowArtifactSync { run: "n1".into() }),
+        FlowCommand::FlowArtifactAnswer(artifact_access::FlowArtifactAnswer { request_id: "write".into(), ok: true, value: "[]".into(), code: String::new(), progress: String::new() }),
+        FlowCommand::FlowRunOutput(artifact_access::FlowRunOutput { widget_id: "n1".into() }),
+        FlowCommand::FlowArtifactChoose(artifact_access::FlowArtifactChoose { widget_id: "n1".into(), field: "name".into(), value: "Plan".into() }),
+        FlowCommand::FlowArtifactRelease(artifact_access::FlowArtifactRelease { widget_id: "n1".into() }),
+        FlowCommand::FlowEvalCancel(flow_eval_cancel::FlowEvalCancel {}),
+        FlowCommand::SetClusterView(set_cluster_view::SetClusterView { view_json: "{}".into() }),
+        FlowCommand::FlowTessellateResolve(flow_tessellate_resolve::FlowTessellateResolve { window_id: FLOW_PLAY_WINDOW_MAIN.into(), window_kind_id: FLOW_PLAY_WINDOW_MAIN.into(), node_hash: 42, handle: "solid-1".into(), tolerance: 0.05, output: semio_os_kernel::DslValue::Null, fault: None, original_input: None, input_valid: true }),
+        FlowCommand::SetPreviewMesh(set_preview_mesh::SetPreviewMesh { display: Some("both".into()), quality: Some("fine".into()) }),
     ]
 }

@@ -18,48 +18,41 @@ impl<T: Topology + Clone> WfcJob<T> {
                 WfcStage::DetectContradiction => self.detect(),
                 WfcStage::BacktrackTrailEntry => self.backtrack_one(),
                 WfcStage::CommitSlot => {
-                    if self.publish_intermediate && (self.state.observations == 1 || self.state.observations.is_multiple_of(CHECKPOINT_INTERVAL)) {
-                        if self.begin_checkpoint(false).is_err() {
-                            return self.stage_fault(Vec::new());
-                        }
-                    } else {
+                    if !(self.publish_intermediate && self.checkpoint_due() && self.begin_checkpoint(false).is_ok()) {
                         self.state.stage = WfcStage::FindMinimumEntropySlot;
                     }
                     if self.publish_intermediate {
-                        let Some(now_us) = context.now_us() else { return WfcRun::Yield };
-                        return self.emit_preview(context, now_us / 1_000);
+                        self.preview_units = self.preview_units.max(PREVIEW_UNIT_INTERVAL);
                     }
                 }
                 WfcStage::MaterializeCheckpoint => {
-                    let checkpoint = match self.checkpoint_one() {
-                        Ok(checkpoint) => checkpoint,
-                        Err(_) => return self.stage_fault(Vec::new()),
-                    };
-                    if let Some(bytes) = checkpoint {
-                        let terminal = self.checkpoint_build.as_ref().expect("checkpoint build").terminal;
+                    let terminal = self.checkpoint_build.as_ref().expect("checkpoint build").terminal;
+                    let checkpoint = self.checkpoint_one();
+                    if !matches!(checkpoint, Ok(None)) {
                         self.checkpoint_build = None;
+                        let bytes = checkpoint.ok().flatten();
                         if terminal {
-                            self.final_checkpoint = Some(bytes);
-                            match CommitBuild::new(self.state.domains.len()) {
-                                Ok(build) => self.commit_build = Some(build),
-                                Err(_) => return self.stage_fault(Vec::new()),
+                            self.final_checkpoint = bytes;
+                            if let Err(code) = self.begin_commit() {
+                                return self.stage_fault(code.as_bytes().to_vec());
                             }
-                            self.state.stage = WfcStage::MaterializeCommit;
                         } else {
                             self.state.stage = WfcStage::FindMinimumEntropySlot;
-                            self.publication = Some(Publication::new(PublicationKind::Checkpoint(self.state.observations), bytes, Vec::new()));
-                            return WfcRun::Staged;
+                            if let Some(bytes) = bytes {
+                                self.publication = Some(Publication::new(PublicationKind::Checkpoint(self.state.observations), bytes, Vec::new()));
+                                return WfcRun::Staged;
+                            }
                         }
                     }
                 }
                 WfcStage::MaterializeCommit => {
                     let commit = match self.commit_one() {
                         Ok(commit) => commit,
-                        Err(_) => return self.stage_fault(Vec::new()),
+                        Err(_) => return self.stage_fault(WFC_INTERNAL_ERROR.as_bytes().to_vec()),
                     };
                     if let Some(output) = commit {
                         self.state.stage = WfcStage::Complete;
-                        self.publication = Some(Publication::new(PublicationKind::Commit, self.final_checkpoint.take().expect("final checkpoint"), output));
+                        self.publication = Some(Publication::new(PublicationKind::Commit, self.final_checkpoint.take().unwrap_or_default(), output));
                         return WfcRun::Staged;
                     }
                 }
@@ -68,7 +61,9 @@ impl<T: Topology + Clone> WfcJob<T> {
                         return self.stage_fault(failure.kind.code().as_bytes().to_vec());
                     }
                     if self.begin_checkpoint(true).is_err() {
-                        return self.stage_fault(Vec::new());
+                        if let Err(code) = self.begin_commit() {
+                            return self.stage_fault(code.as_bytes().to_vec());
+                        }
                     }
                 }
             }
@@ -78,10 +73,11 @@ impl<T: Topology + Clone> WfcJob<T> {
                 return WfcRun::Cancelled;
             }
             let now_us = context.now_us();
-            if let Some(now_ms) = now_us.map(|now_us| now_us / 1_000).filter(|now_ms| self.publish_intermediate && self.preview_stage() && self.preview_due(*now_ms)) {
+            let spent = context.fuel_exhausted() || now_us.is_none_or(|now_us| now_us >= context.deadline_us());
+            if let Some(now_ms) = now_us.map(|now_us| now_us / 1_000).filter(|now_ms| self.publish_intermediate && self.preview_stage() && self.preview_now(*now_ms, spent)) {
                 return self.emit_preview(context, now_ms);
             }
-            if context.fuel_exhausted() || now_us.is_none_or(|now_us| now_us >= context.deadline_us()) {
+            if spent {
                 return WfcRun::Yield;
             }
         }
@@ -102,7 +98,7 @@ impl<T: Topology + Clone + Send> WfcJob<T> {
                 return self.retire_delivered_publication(context);
             }
             if self.publication.is_none() {
-                self.stage_fault(Vec::new());
+                self.stage_fault(WFC_JOB_SUPERSEDED.as_bytes().to_vec());
             }
         }
         if self.publication.is_some() {
@@ -177,11 +173,12 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcJob<T> {
             pop_owner!(self.state.trail);
             pop_owner!(self.state.decisions);
             pop_owner!(self.state.propagation_wave);
-            pop_owner!(self.state.changed_domains);
             pop_owner!(self.state.backtrack_path);
             pop_owner!(self.state.observed);
             pop_owner!(self.state.scope);
             pop_owner!(self.state.scope_marks);
+            pop_owner!(self.state.unreported);
+            pop_owner!(self.state.unreported_marks);
             if self.state.entropy_heap.pop().is_some() || self.checkpoint_build.take().is_some() || self.commit_build.take().is_some() || self.completed_commit.take().is_some() {
                 return Ok(InteractiveJobCloseStep::Pending { progress: one });
             }
@@ -223,11 +220,12 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcJob<T> {
             && self.state.decisions.is_empty()
             && self.state.entropy_heap.is_empty()
             && self.state.propagation_wave.is_empty()
-            && self.state.changed_domains.is_empty()
             && self.state.backtrack_path.is_empty()
             && self.state.observed.is_empty()
             && self.state.scope.is_empty()
             && self.state.scope_marks.is_empty()
+            && self.state.unreported.is_empty()
+            && self.state.unreported_marks.is_empty()
             && self.checkpoint_build.is_none()
             && self.final_checkpoint.is_none()
             && self.commit_build.is_none()

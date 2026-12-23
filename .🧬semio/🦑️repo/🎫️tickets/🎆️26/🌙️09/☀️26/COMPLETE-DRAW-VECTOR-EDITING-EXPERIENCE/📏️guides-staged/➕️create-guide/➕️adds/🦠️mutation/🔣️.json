@@ -1,0 +1,7 @@
+{
+  "mutation": "createGuide",
+  "guideId": "n",
+  "axis": "x",
+  "position": -5.5,
+  "locked": false
+}

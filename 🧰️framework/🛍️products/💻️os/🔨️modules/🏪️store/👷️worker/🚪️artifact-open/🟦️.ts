@@ -7,11 +7,12 @@ import { latestWins } from "@semio-tech/framework";
 import { documentRuntimeKeyForConfig, hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 import { newArtifactState, retireArtifactBeforeReplacement } from "../♻️artifact-lifecycle/🟦️.ts";
 import { artifactScope, artifacts, emitEvent, post } from "../🧾️document-state/🟦️.ts";
-import { folderBinding } from "../🎭️actor-lifecycle/🟦️.ts";
 import { foldRemoteConfigFacet, seedConfigFacet } from "../🗂️config-lane/🟦️.ts";
 import { pollFolderOnce, watchFolder } from "../📁️folder/🟦️.ts";
 import { documentSocketGrantTestIssue } from "../🔐️hub-session/🟦️.ts";
 import { connectHub } from "../🔌️hub-connection/🟦️.ts";
+import { restoreFolderOutbox } from "../📮️hub-outbox/🔁️restore/🟦️.ts";
+import { folderBinding } from "../🚦️document-status/🟦️.ts";
 
 export function openArtifact(request: ArtifactActorConfig & { readonly clientInstanceId?: string }): void {
   const config: ArtifactActorConfig = request;
@@ -48,6 +49,7 @@ if (folder) {
     state.revalidateFolder = latestWins(() => pollFolderOnce(state, folder));
     if (config.watchExternal !== false) watchFolder(state, folder);
     else void state.revalidateFolder();
+    void restoreFolderOutbox(state);
   }
   if (hub && hub.requestedSurfaceId === undefined && hub.installedTarget === undefined && documentSocketGrantTestIssue === null) {
     const scope = artifactScope(state);

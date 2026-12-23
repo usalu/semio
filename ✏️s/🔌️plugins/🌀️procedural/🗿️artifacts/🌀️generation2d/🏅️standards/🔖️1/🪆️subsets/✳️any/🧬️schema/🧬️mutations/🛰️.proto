@@ -88,6 +88,7 @@ message ClusterWidget {
   string name = 2;
   FlowTree tree = 3;
   FlowUi flow = 4;
+  google.protobuf.Struct params = 5;
 }
 message FlowTree {
   repeated FlowNeuron neurons = 1;

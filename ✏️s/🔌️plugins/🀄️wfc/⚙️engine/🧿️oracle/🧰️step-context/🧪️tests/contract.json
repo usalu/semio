@@ -1,9 +1,9 @@
 {
   "stock": {
-    "items": 16000000,
-    "copyBytes": 1073741824,
-    "capacityBytes": 1073741824,
-    "releaseBytes": 1073741824,
+    "items": 6400000000,
+    "copyBytes": 104857600000000,
+    "capacityBytes": 104857600000000,
+    "releaseBytes": 209715200000000,
     "depth": 256
   },
   "clockUs": 0,

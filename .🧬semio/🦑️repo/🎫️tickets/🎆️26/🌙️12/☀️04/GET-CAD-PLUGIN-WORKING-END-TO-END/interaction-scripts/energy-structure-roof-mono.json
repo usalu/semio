@@ -1,0 +1,9 @@
+[
+ ["pointer.down", [0, 0, 3]],
+ ["pointer.down", [6, 4, 3]],
+ {"event": "key", "key": "Tab"},
+ {"event": "key", "key": "d"},
+ ["pointer.move", [0, 4, 5]],
+ ["confirm"],
+ ["confirm"]
+]

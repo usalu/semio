@@ -52,6 +52,8 @@ Feature: Apply every typed grid3d mutation twice — once in Rust, once in Pytho
       | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
       | restrict-cell      | 🎚️restrict-cell/🎚️narrows-the-far-cell-to-two-tiles |
       | unrestrict-cell    | 🕊️unrestrict-cell/🕊️lifts-the-far-cell-restriction |
+      | set-cell-pins      | 🧳️set-cell-pins/🧳️pins-two-cells-beside-a-restriction |
+      | replace-content    | 🔁️replace-content/🔁️loads-another-document |
 
   @id-inverse
   @level-exhaustive
@@ -93,3 +95,5 @@ Feature: Apply every typed grid3d mutation twice — once in Rust, once in Pytho
       | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
       | restrict-cell      | 🎚️restrict-cell/🎚️narrows-the-far-cell-to-two-tiles |
       | unrestrict-cell    | 🕊️unrestrict-cell/🕊️lifts-the-far-cell-restriction |
+      | set-cell-pins      | 🧳️set-cell-pins/🧳️pins-two-cells-beside-a-restriction |
+      | replace-content    | 🔁️replace-content/🔁️loads-another-document |

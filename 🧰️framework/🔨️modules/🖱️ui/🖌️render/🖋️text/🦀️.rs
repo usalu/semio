@@ -49,7 +49,7 @@ pub use font_roles_and_files::{TextFontFiles, TextFontReadError};
 #[path = "🅰️text-styles-and-text-system/🦀️.rs"]
 mod text_styles_and_text_system;
 pub use text_styles_and_text_system::{
-    FontDependencyId, FontFetch, FontHandle, FontSource, FontStatus, TextAlignment, TextRunStyle,
+    FontDependencyId, FontFetch, FontHandle, FontSource, FontStatus, GlyphStep, TextAlignment, TextRunStyle,
     TextStyle, TextSystem,
 };
 

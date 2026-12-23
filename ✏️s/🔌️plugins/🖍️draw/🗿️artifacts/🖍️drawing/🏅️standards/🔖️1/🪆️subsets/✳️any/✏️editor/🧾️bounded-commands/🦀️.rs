@@ -22,6 +22,8 @@ pub const DRAWING_BOUNDED_TOOL_IDS: &[&str] = &[
     "nudgeSelectionUpFast",
     "nudgeSelectionDown",
     "nudgeSelectionDownFast",
+    "gestureNext",
+    "gesturePrevious",
     "replaceDocument",
     "commitDocument",
     "loadDocumentJson",
@@ -40,8 +42,27 @@ pub const DRAWING_BOUNDED_TOOL_IDS: &[&str] = &[
     "setCamera",
     "setCameraZoom",
     "engagementInput",
-    "editSelection",
     "editFill",
+    "editPath",
+    "copyStyle",
+    "pasteStyle",
+    "setSnapObjects",
+    "setSnapGrid",
+    "zoomIn",
+    "zoomOut",
+    "zoomActual",
+    "fitArtboard",
+    "fitDrawing",
+    "fitSelection",
+    "setGridVisible",
+    "setRulersVisible",
+    "setGridSpacing",
+    "setToolOption",
+    "setKeepToolActive",
+    "editText",
+    "textEditInput",
+    "textEditCommit",
+    "textEditCancel",
 ];
 
 pub(super) const DRAWING_CLIPBOARD_RESERVED_IDS: &[&str] = &["copy","cut","paste"];
@@ -54,10 +75,18 @@ pub const DRAWING_IMAGE_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPubli
     semio_plugin::ArtifactToolPublicationContract { tool_id: "importImage", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Interaction] },
 ];
 
-pub const DRAWING_PATH_TOOL_IDS: &[&str] = &["editPath"];
+pub const DRAWING_REGION_TOOL_IDS: &[&str] = &["erasePaths", "simplifyPaths", "outlineStroke", "flattenBoolean", "offsetPath", "previewPathOperation", "editSelection", "fitArtboardToDrawing", "setArtboardSize"];
 
-pub const DRAWING_PATH_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "editPath", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+pub const DRAWING_REGION_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "outlineStroke", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "flattenBoolean", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "offsetPath", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "erasePaths", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "simplifyPaths", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "previewPathOperation", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "editSelection", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "fitArtboardToDrawing", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "setArtboardSize", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
 ];
 
 const DRAWING_BOUNDED_RAW_BYTES: usize = 65_536;
@@ -75,6 +104,8 @@ const DRAWING_BOUNDED_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublica
     semio_plugin::ArtifactToolPublicationContract { tool_id: "nudgeSelectionUpFast", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "nudgeSelectionDown", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "nudgeSelectionDownFast", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "gestureNext", lanes: &[semio_plugin::ArtifactToolPublicationLane::Interaction] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "gesturePrevious", lanes: &[semio_plugin::ArtifactToolPublicationLane::Interaction] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "replaceDocument", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "commitDocument", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "loadDocumentJson", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
@@ -87,14 +118,33 @@ const DRAWING_BOUNDED_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublica
     semio_plugin::ArtifactToolPublicationContract { tool_id: "deleteLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "duplicateLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "toggleLayerVisible", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-    semio_plugin::ArtifactToolPublicationContract { tool_id: "editSelection", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "editFill", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "editPath", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "copyStyle", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "pasteStyle", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "combineBoolean", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "patchLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "patchLayers", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "setCameraZoom", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "engagementInput", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "setSnapObjects", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "setSnapGrid", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "zoomIn", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "zoomOut", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "zoomActual", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "fitArtboard", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "fitDrawing", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "fitSelection", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "setGridVisible", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "setRulersVisible", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "setGridSpacing", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "editText", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "textEditInput", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "textEditCommit", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::WindowTransient] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "textEditCancel", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "setToolOption", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "setKeepToolActive", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
 ];
 
 fn drawing_bounded_contract() -> semio_framework::ToolExecutionContract {
@@ -159,7 +209,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
     ) -> Option<usize> {
         if self.completed || command.command_id() != self.tool_id || drawing_bounded_extent(command, snapshot, interaction) != Some(1) { return None; }
         match command {
-            DrawingCommand::SetCamera(_) | DrawingCommand::SetCameraZoom(_) | DrawingCommand::EngagementInput(_) => context?.view_state.as_deref().map(|_| 1),
+            DrawingCommand::SetCamera(_) | DrawingCommand::SetCameraZoom(_) | DrawingCommand::SetSnapObjects(_) | DrawingCommand::SetSnapGrid(_) | DrawingCommand::ZoomIn(_) | DrawingCommand::ZoomOut(_) | DrawingCommand::ZoomActual(_) | DrawingCommand::FitArtboard(_) | DrawingCommand::FitDrawing(_) | DrawingCommand::FitSelection(_) | DrawingCommand::SetGridVisible(_) | DrawingCommand::SetRulersVisible(_) | DrawingCommand::SetGridSpacing(_) | DrawingCommand::SetToolOption(_) | DrawingCommand::SetKeepToolActive(_) | DrawingCommand::EngagementInput(_) | DrawingCommand::EditText(_) | DrawingCommand::TextEditInput(_) | DrawingCommand::TextEditCommit(_) | DrawingCommand::TextEditCancel(_) => context?.view_state.as_deref().map(|_| 1),
             _ => Some(1),
         }
     }
@@ -172,7 +222,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
         if self.picker_custody { return self.picker_step(input,cx); }
         let original: Result<_, Fault> = (|| {
         use semio_plugin::retained_command::ArtifactCommandWorkStep;
-        if self.completed || input.command.command_id() != self.tool_id { return Err(Fault::from("drawing-window-work-terminal")); }
+        if self.completed || input.command.command_id() != self.tool_id { return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-window-work-terminal")); }
         let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
         let cfg = ConfigView { snapshot: input.config, window: input.context.and_then(|context| context.window_config.as_ref()) };
         let active_utility = input.context.and_then(|context| context.view_state.as_deref()).map_or(DRAWING_DEFAULT_UTILITY, drawing_active_utility);
@@ -181,30 +231,74 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
         if let Some(view) = input.context.and_then(|context| context.view_state.as_deref()) { session.labels = semio_plugin::resolve_labels::<semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels>(view); }
         session.interaction.ids = input.interaction.selection.get(DRAWING_INTERACTION_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default();
         session.interaction.points = input.interaction.selection.get(DRAWING_POINT_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default();
+        session.interaction.options = input.interaction.selection.get(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_OPTION_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default();
         session.window_config = canvas_window::config::from_snapshot(input.context.and_then(|context| context.window_config.as_ref()));
         session.window_transient = canvas_window::transient::from_snapshot(input.context.and_then(|context| context.window_transient.as_ref()));
         let mut emit = Emit::default();
         let mut transient = None;
         match input.command {
             DrawingCommand::SetCamera(payload) => {
-                payload.camera.validate().map_err(|error| Fault::from(error.to_string()))?;
-                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::from("drawing-canvas-window-required"))?;
+                payload.camera.validate().map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
+                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
                 let mut config = session.window_config;
                 config.viewport = payload.camera;
                 config.framed = true;
                 emit.window_config_mutations.push(canvas_window::config::addressed(view, config)?);
             }
             DrawingCommand::SetCameraZoom(payload) => {
-                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::from("drawing-canvas-window-required"))?;
+                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
                 let mut config = session.window_config;
                 config.viewport.zoom = payload.value;
                 config.framed = true;
-                config.viewport.validate().map_err(|error| Fault::from(error.to_string()))?;
+                config.viewport.validate().map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
                 emit.window_config_mutations.push(canvas_window::config::addressed(view, config)?);
             }
+            DrawingCommand::SetSnapObjects(payload) => {
+                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
+                let mut config = session.window_config;
+                config.snap_to_objects = payload.pressed.unwrap_or(!config.snap_to_objects);
+                emit.window_config_mutations.push(canvas_window::config::addressed(view, config)?);
+            }
+            DrawingCommand::SetSnapGrid(payload) => {
+                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
+                let mut config = session.window_config;
+                config.snap_to_grid = payload.pressed.unwrap_or(!config.snap_to_grid);
+                emit.window_config_mutations.push(canvas_window::config::addressed(view, config)?);
+            }
+            DrawingCommand::SetKeepToolActive(payload) => {
+                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
+                let mut config = session.window_config;
+                config.keep_tool_active = payload.pressed.unwrap_or(!config.keep_tool_active);
+                emit.window_config_mutations.push(canvas_window::config::addressed(view, config)?);
+            }
+            DrawingCommand::SetToolOption(payload) => {
+                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
+                let config = session.window_config;
+                let config = match payload.pressed { Some(on) => config.with_tool_switch(&payload.option, on), None => config.with_tool_option(&payload.option, payload.value) }.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-tool-option-invalid"))?;
+                emit.window_config_mutations.push(canvas_window::config::addressed(view, config)?);
+            }
+            DrawingCommand::ZoomIn(_) | DrawingCommand::ZoomOut(_) | DrawingCommand::ZoomActual(_) | DrawingCommand::FitArtboard(_) | DrawingCommand::FitDrawing(_) | DrawingCommand::FitSelection(_) | DrawingCommand::SetGridVisible(_) | DrawingCommand::SetRulersVisible(_) | DrawingCommand::SetGridSpacing(_) => {
+                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
+                let (pressed, value) = match input.command {
+                    DrawingCommand::SetGridVisible(payload) => (payload.pressed, None),
+                    DrawingCommand::SetRulersVisible(payload) => (payload.pressed, None),
+                    DrawingCommand::SetGridSpacing(payload) => (None, Some(payload.value)),
+                    _ => (None, None),
+                };
+                let has_selection = !session.interaction.ids.is_empty();
+                let mut config = session.window_config;
+                if semio_s_artifact_draw_drawing_editor_commands::view_window::apply(&mut config, input.command.command_id(), pressed, value, has_selection)? {
+                    emit.window_config_mutations.push(canvas_window::config::addressed(view, config)?);
+                }
+            }
             DrawingCommand::EngagementInput(payload) => {
-                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::from("drawing-canvas-window-required"))?;
+                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
                 session.window_transient.engagement_input = payload.value.clone();
+                transient = Some(canvas_window::transient::addressed(view, session.window_transient)?);
+            }
+            DrawingCommand::CopyStyle(_) | DrawingCommand::EditText(_) | DrawingCommand::TextEditInput(_) | DrawingCommand::TextEditCommit(_) | DrawingCommand::TextEditCancel(_) => {
+                let view = input.context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
+                emit = input.command.dispatch(&doc, &cfg, &mut session)?;
                 transient = Some(canvas_window::transient::addressed(view, session.window_transient)?);
             }
             _ => emit = input.command.dispatch(&doc, &cfg, &mut session)?,

@@ -96,6 +96,7 @@
         "kind": "cluster",
         "id": "cluster",
         "name": "nested",
+        "params": {"mode": "repeat", "maximum": 4},
         "tree": {
           "neurons": [
             {

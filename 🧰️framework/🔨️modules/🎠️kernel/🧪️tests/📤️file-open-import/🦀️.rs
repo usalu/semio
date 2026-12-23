@@ -274,6 +274,8 @@ struct StagingCase {
     outcomes: Vec<String>,
     #[serde(rename = "openRunsAfter")]
     open_runs_after: usize,
+    #[serde(rename = "maximumBytes", default)]
+    maximum_bytes: Option<usize>,
 }
 
 #[derive(serde::Deserialize)]
@@ -307,7 +309,7 @@ fn every_staging_case_reassembles_or_refuses_exactly_as_the_fixture_states() {
             for (key, value) in &case.extra {
                 entries.push((key.clone(), semio_framework_value::DslValue::String(value.as_str().unwrap_or_else(|| panic!("{} extra {key} must be text", case.id)).to_string())));
             }
-            let outcome = staging.admit_args(Some(&semio_framework_value::DslValue::Object(entries)));
+            let outcome = staging.admit_args(Some(&semio_framework_value::DslValue::Object(entries)), case.maximum_bytes.unwrap_or(IMPORT_STAGING_MAXIMUM_BYTES));
             let actual = match &outcome {
                 Ok(ImportArguments::NotAnImport) => "not-an-import".to_string(),
                 Ok(ImportArguments::Staged { next_chunk, chunk_count }) => format!("staged:{next_chunk}/{chunk_count}"),
@@ -335,9 +337,9 @@ fn every_staging_case_reassembles_or_refuses_exactly_as_the_fixture_states() {
 #[test]
 fn arguments_without_a_chunk_envelope_are_not_an_import() {
     let mut staging = ImportStaging::default();
-    assert_eq!(staging.admit_args(None), Ok(ImportArguments::NotAnImport));
-    assert_eq!(staging.admit_args(Some(&semio_framework_value::DslValue::object([("value".to_string(), semio_framework_value::DslValue::String("x".into()))]))), Ok(ImportArguments::NotAnImport));
-    assert_eq!(staging.admit_args(Some(&semio_framework_value::DslValue::String("x".into()))), Ok(ImportArguments::NotAnImport));
+    assert_eq!(staging.admit_args(None, IMPORT_STAGING_MAXIMUM_BYTES), Ok(ImportArguments::NotAnImport));
+    assert_eq!(staging.admit_args(Some(&semio_framework_value::DslValue::object([("value".to_string(), semio_framework_value::DslValue::String("x".into()))])), IMPORT_STAGING_MAXIMUM_BYTES), Ok(ImportArguments::NotAnImport));
+    assert_eq!(staging.admit_args(Some(&semio_framework_value::DslValue::String("x".into())), IMPORT_STAGING_MAXIMUM_BYTES), Ok(ImportArguments::NotAnImport));
 }
 
 /// ✖️ LAW: a cancel drops every open run, and the staged bytes of a run never exceed its byte authority.
@@ -346,12 +348,12 @@ fn cancel_drops_every_open_run_and_a_run_stays_within_its_byte_authority() {
     let payload = "é".repeat(40_000);
     let chunks = import_payload_chunks(&payload);
     let mut staging = ImportStaging::default();
-    assert_eq!(staging.admit_args(Some(&import_chunk_arguments("a.json", &chunks[0], None))), Ok(ImportArguments::Staged { next_chunk: 1, chunk_count: 3 }));
+    assert_eq!(staging.admit_args(Some(&import_chunk_arguments("a.json", &chunks[0], None)), IMPORT_STAGING_MAXIMUM_BYTES), Ok(ImportArguments::Staged { next_chunk: 1, chunk_count: 3 }));
     let (_, _, _, bytes) = staging.open_runs()[0].clone();
     assert!(bytes <= IMPORT_STAGING_MAXIMUM_BYTES);
     assert_eq!(bytes, chunks[0].payload.len());
     staging.cancel_all();
     assert!(staging.open_runs().is_empty());
-    assert_eq!(staging.admit_args(Some(&import_chunk_arguments("a.json", &chunks[1], None))), Err(ImportStagingRefusal::Gap));
+    assert_eq!(staging.admit_args(Some(&import_chunk_arguments("a.json", &chunks[1], None)), IMPORT_STAGING_MAXIMUM_BYTES), Err(ImportStagingRefusal::Gap));
 }
 //#endregion 📥️ImportStaging

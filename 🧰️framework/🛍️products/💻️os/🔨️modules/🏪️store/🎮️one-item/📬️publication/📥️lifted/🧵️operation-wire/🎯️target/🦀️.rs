@@ -10,21 +10,19 @@ fn original_targets_preserve_authored_path_without_fallback(){
 }
 
 #[test]
-fn installed_original_history_digest_preserves_borrowed_staged_inverse(){
+fn installed_original_history_digest_borrows_the_edit_and_matches_its_portable_bytes(){
     use semio_framework_value::FromValue;
     use semio_os_spr::Edit;
     use semio_os_store_ledger::native_digest::NativeEditDigest;
-    use semio_framework_value_persistent::list::PagedList;
-    fn step<M>(wire:ArtifactOperationWire<M>,cursor:&mut NativeEditDigest,edit:&Edit<M>,inverse:&PagedList<M,{usize::MAX}>,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneProgress>{wire.advance_history_digest(cursor,edit,inverse,grant)}
+    fn step<M>(wire:ArtifactOperationWire<M>,cursor:&mut NativeEditDigest,edit:&Edit<M>,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneProgress>{wire.advance_history_digest(cursor,edit,grant)}
     let cases:serde_json::Value=serde_json::from_str(include_str!("../../../../../📒️ledger/🔏️digest/🔣️.json" )).unwrap();
     for case in cases.as_array().unwrap(){
         let value=semio_framework_pack_json::from_json_str(&serde_json::to_string(&case["edit"]).unwrap(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-        let mut edit=Edit::<bool>::from_value(value).unwrap();
-        let inverse=std::mem::take(&mut *edit.inverse);edit.inverse.push(true);edit.inverse.push(false);
+        let edit=Edit::<bool>::from_value(value).unwrap();
         let wire=ArtifactOperationWire::<bool>::canonical();let mut cursor=NativeEditDigest::default();
         let full=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:64};
-        for denied in [RetainedCloneGrant{maximum_items:0,..full},RetainedCloneGrant{maximum_copy_bytes:0,..full},RetainedCloneGrant{maximum_depth:0,..full}]{let(turn,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||step(wire,&mut cursor,&edit,&inverse,denied));assert_eq!(turn.work,0);let p=turn.result.unwrap();assert_eq!(p,Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert!(cursor.digest().is_none());}
-        let mut work=0u128;for _ in 0..100000{let(turn,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||step(wire,&mut cursor,&edit,&inverse,full));work+=turn.work;let p=turn.result.unwrap();assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));assert!(p.copied_bytes<=4096);assert_eq!(edit.inverse.len(),2);if cursor.digest().is_some(){break}}assert!(work>0);
+        for denied in [RetainedCloneGrant{maximum_items:0,..full},RetainedCloneGrant{maximum_copy_bytes:0,..full},RetainedCloneGrant{maximum_depth:0,..full}]{let(turn,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||step(wire,&mut cursor,&edit,denied));assert_eq!(turn.work,0);let p=turn.result.unwrap();assert_eq!(p,Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert!(cursor.digest().is_none());}
+        let mut work=0u128;for _ in 0..100000{let(turn,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||step(wire,&mut cursor,&edit,full));work+=turn.work;let p=turn.result.unwrap();assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));assert!(p.copied_bytes<=4096);if cursor.digest().is_some(){break}}assert!(work>0);
         let expected=case["digest"].as_array().unwrap().iter().map(|byte|byte.as_u64().unwrap()as u8).collect::<Vec<_>>();assert_eq!(cursor.digest().unwrap().as_slice(),expected);
     }
 }

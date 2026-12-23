@@ -1,0 +1,39 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-raster-raster-editor-geometry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Raster transform, nudge and image size commands with their resumable pixel pipelines"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-dsl-record = { workspace = true }
+semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-pixels = { workspace = true }
+semio-framework-pixels-resample = { workspace = true }
+semio-framework-schema = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-framework-value-native-owned = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-raster-raster-diff = { workspace = true }
+semio-s-artifact-raster-raster-editor-session = { workspace = true }
+semio-s-artifact-raster-raster-model = { workspace = true }
+semio-s-artifact-raster-raster-mutations = { workspace = true }
+semio-s-artifact-raster-raster-mutations-layer-props = { workspace = true }
+semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
+semio-s-artifact-stdio-semio-image = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+semio-framework-pack-json = { workspace = true }

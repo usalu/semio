@@ -6,6 +6,7 @@ use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::io::export::
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
 use crate::standards::v1::subsets::any::io::import::ifc::spatial::{number_of, single_values, string_of};
 use crate::standards::v1::subsets::any::io::import::ifc::Import;
+use crate::standards::v1::subsets::any::io::import::ifc::pace;
 use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::ifc4::{applicable_entity, measure_type};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{entries_problem, PropertyTemplate, BeamType, CeilingType, ClassificationSystem, ColumnType, DoorType, Material, RoofType, SlabType, WallType, WindowType};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{PropertyDef, PropertyKind, TemplateTarget, ClassificationItem, DoorLeaves, Layer, LayerFunction, MaterialCategory, Profile, PropertyValue, Rgb, Swing};
@@ -248,9 +249,10 @@ fn user_rows(doc: &Doc<'_>, set: &[Part21Value]) -> semio_framework_value::retai
 }
 
 /// 🏷️ Reads the user property sets of every imported element and of every imported type object (the sets listed in its `HasPropertySets`); the sets the export writes for its own bookkeeping are not user data.
-pub fn read_attached(i: &mut Import<'_>) {
+pub async fn read_attached(i: &mut Import<'_>) {
     let imported: Vec<(u64, String)> = i.ids.iter().map(|(ifc, id)| (*ifc, id.clone())).collect();
-    for (ifc, id) in imported {
+    for (index, (ifc, id)) in imported.into_iter().enumerate() {
+        pace(index).await;
         let derived = crate::standards::v1::subsets::any::io::import::ifc::energy::derived_rows(&i.doc, ifc);
         for definition in i.doc.index.definitions.get(&ifc).into_iter().flatten() {
             let Some(set) = i.doc.args(*definition, "IFCPROPERTYSET") else { continue };
@@ -271,7 +273,8 @@ pub fn read_attached(i: &mut Import<'_>) {
         }
     }
     let types: Vec<(u64, String)> = i.type_ids.iter().map(|(ifc, id)| (*ifc, id.clone())).collect();
-    for (ifc, id) in types {
+    for (index, (ifc, id)) in types.into_iter().enumerate() {
+        pace(index).await;
         let Some((_, args)) = i.doc.get(ifc).and_then(|instance| instance.primary()) else { continue };
         for set in refs(args, 5).into_iter().filter_map(|set| i.doc.args(set, "IFCPROPERTYSET")) {
             let name = text(set, 2);

@@ -16,6 +16,7 @@ use semio_s_fem_elements3d::Bar3;
 use semio_s_fem_elements3d::Frame3;
 use semio_s_fem_elements3d::Hex8;
 use semio_s_fem_elements3d::ShellFacet3;
+use semio_s_fem_elements3d::Tet10;
 use semio_s_fem_elements3d::Tet4;
 use semio_s_fem_model::__semio_dispatch_Element;
 use semio_s_fem_model::AxialSpring;
@@ -24,6 +25,7 @@ use semio_s_fem_model::Element;
 use semio_s_fem_model::ElementContext;
 use semio_s_fem_model::ElementResult;
 use semio_s_fem_model::FemError;
+use semio_s_fem_model::GroundSpring;
 use semio_s_fem_model::MemberUdl;
 use semio_s_fem_model::NodalLoad;
 use semio_s_fem_model::Node;
@@ -39,8 +41,8 @@ use std::fmt;
 
 // #region 🔖️Model
 dyn_enum_close! {
-    /// 🧬️ O1 closed-set dispatch for `Element` — the 13 first-party implementors (12 real 2D/3D elements of
-    /// `semio-s-fem-elements2d`/`-elements3d` plus the contract's `AxialSpring`); see `📓️terra-fem-report.md`. The
+    /// 🧬️ O1 closed-set dispatch for `Element` — the 15 first-party implementors (13 real 2D/3D elements of
+    /// `semio-s-fem-elements2d`/`-elements3d` plus the contract's `AxialSpring` and `GroundSpring`); see `📓️terra-fem-report.md`. The
     /// trait's exported `__semio_dispatch_Element!` is imported above, so the closed set lives beside the solve.
     pub enum Elements: Element {
         AxialSpring(AxialSpring),
@@ -56,6 +58,8 @@ dyn_enum_close! {
         Tet4(Tet4),
         Hex8(Hex8),
         ShellFacet3(ShellFacet3),
+        Tet10(Tet10),
+        GroundSpring(GroundSpring),
     }
 }
 

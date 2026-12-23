@@ -22,12 +22,17 @@ class TestScript extends BundleScript {
       join(subset, "🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"),
       join(subset, "✏️editor/📚️examples/🎬️demo-session/🧪️tests/🧩️example/🟦️.ts"),
       join(this.repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/🖋️clean-drawing/🟦️.ts"),
+      join(this.repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📏️sheet/🟦️.ts"),
+      join(this.repoRoot, "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎬️shot-commands/🟦️.ts"),
       join(this.repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/✂️surface-intersections/🟦️.ts"),
       join(this.repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/🕸️mesh-topology/🟦️.ts"),
       join(this.repoRoot, "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🧪️tests/🗺️fill-regions/🟦️.ts"),
       join(this.repoRoot, "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🧪️tests/🧹️line-cleanup/🟦️.ts"),
       join(this.repoRoot, "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🧪️tests/🪞️reflected-ranges/🟦️.ts"),
       join(this.repoRoot, "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🏷️source-layer/🧪️tests/🟦️.test.ts"),
+      join(this.repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/🔪️section-drawing/🟦️.ts"),
+      join(this.repoRoot, "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/✂️section-cut/🧪️tests/🟦️.test.ts"),
+      join(subset, "✏️editor/🎮️commands/📷️shot/🧪️tests/🔪️section-presets/🟦️.ts"),
     ]);
   }
 }

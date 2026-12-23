@@ -38,6 +38,12 @@ use frame_generation_and_os_host::ime_event_from_winit;
 #[cfg(not(target_arch="wasm32"))]
 pub use frame_generation_and_os_host::run_native;
 
+/// ⌨️ The pointer move a modifier press or release owes while a button is held, so a drag preview that depends on the
+/// modifier (Alt copies) follows without pointer travel; `None` with no button held.
+pub(crate) fn modifier_refresh(held: Option<PointerInfo>, at: (f32, f32), modifiers: EventModifiers) -> Option<DispatchEvent> {
+    held.map(|pointer| DispatchEvent::PointerMove { pointer, x: at.0, y: at.1, modifiers })
+}
+
 #[path = "🚀️native-winit-app/🦀️.rs"]
 mod native_winit_app;
 #[cfg(not(target_arch="wasm32"))]

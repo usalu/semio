@@ -1,0 +1,254 @@
+{
+  "images": {
+    "pair": {
+      "width": 2,
+      "height": 1,
+      "pixels": [
+        200,
+        40,
+        40,
+        255,
+        20,
+        60,
+        220,
+        255
+      ]
+    },
+    "solid": {
+      "width": 2,
+      "height": 1,
+      "pixels": [
+        9,
+        120,
+        9,
+        255,
+        9,
+        120,
+        9,
+        255
+      ]
+    },
+    "left": {
+      "width": 2,
+      "height": 1,
+      "pixels": [
+        200,
+        40,
+        40,
+        255,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "a canvas inside the layer bounds crops them",
+      "canvas": {
+        "x": 0,
+        "y": -0.5,
+        "width": 1,
+        "height": 1
+      },
+      "layers": [
+        {
+          "kind": "pixel",
+          "id": "a",
+          "visible": true,
+          "clipping": false,
+          "opacity": 1,
+          "blendMode": "normal",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "d": 1
+          },
+          "imageKey": "pair"
+        }
+      ],
+      "expected": [
+        20,
+        60,
+        220,
+        255
+      ],
+      "empty": false
+    },
+    {
+      "name": "a canvas larger than the layer bounds pads them with transparency",
+      "canvas": {
+        "x": -2,
+        "y": -0.5,
+        "width": 4,
+        "height": 1
+      },
+      "layers": [
+        {
+          "kind": "pixel",
+          "id": "a",
+          "visible": true,
+          "clipping": false,
+          "opacity": 1,
+          "blendMode": "normal",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "d": 1
+          },
+          "imageKey": "pair"
+        }
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        200,
+        40,
+        40,
+        255,
+        20,
+        60,
+        220,
+        255,
+        0,
+        0,
+        0,
+        0
+      ],
+      "empty": false
+    },
+    {
+      "name": "a canvas beside every layer stays transparent",
+      "canvas": {
+        "x": 4,
+        "y": -0.5,
+        "width": 2,
+        "height": 1
+      },
+      "layers": [
+        {
+          "kind": "pixel",
+          "id": "a",
+          "visible": true,
+          "clipping": false,
+          "opacity": 1,
+          "blendMode": "normal",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "d": 1
+          },
+          "imageKey": "pair"
+        }
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "empty": false
+    },
+    {
+      "name": "an empty stack still has the canvas extent",
+      "canvas": {
+        "x": 0,
+        "y": -0.5,
+        "width": 3,
+        "height": 1
+      },
+      "layers": [],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "empty": true
+    },
+    {
+      "name": "a clipping layer stays inside its base on the canvas",
+      "canvas": {
+        "x": -1,
+        "y": -0.5,
+        "width": 3,
+        "height": 1
+      },
+      "layers": [
+        {
+          "kind": "pixel",
+          "id": "a",
+          "visible": true,
+          "clipping": false,
+          "opacity": 1,
+          "blendMode": "normal",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "d": 1
+          },
+          "imageKey": "left"
+        },
+        {
+          "kind": "pixel",
+          "id": "b",
+          "visible": true,
+          "clipping": true,
+          "opacity": 1,
+          "blendMode": "normal",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "d": 1
+          },
+          "imageKey": "solid"
+        }
+      ],
+      "expected": [
+        9,
+        120,
+        9,
+        255,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "empty": false
+    }
+  ]
+}

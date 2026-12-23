@@ -2324,9 +2324,57 @@ name = "semio-framework-pixels-codecs"
 version = "0.1.0"
 dependencies = [
  "semio-framework-2d-retire",
- "semio-framework-deflate",
- "semio-framework-io-base64",
+ "semio-framework-pixels-image",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
+]
+
+[[package]]
+name = "semio-framework-pixels-gif"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-image"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-retire",
  "semio-framework-io-binary-source",
+ "semio-framework-pixels-gif",
+ "semio-framework-pixels-jpeg",
+ "semio-framework-pixels-png",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-jpeg"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-png"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-io-binary-source",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-raster"
+version = "0.1.0"
+dependencies = [
  "semio-framework-value",
  "semio-framework-value-persistent",
 ]
@@ -3882,6 +3930,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-hash",
+ "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-schema-state",
@@ -5929,6 +5978,7 @@ dependencies = [
  "semio-framework-io-sqlite-snapshot",
  "semio-framework-job",
  "semio-framework-job-native-decode",
+ "semio-framework-job-receiving",
  "semio-framework-kernel",
  "semio-framework-kernel-identity",
  "semio-framework-pack",
@@ -9060,6 +9110,7 @@ dependencies = [
  "semio-s-artifact-draw-drawing-metadata",
  "semio-s-artifact-draw-drawing-model",
  "semio-s-artifact-draw-drawing-mutations",
+ "semio-s-artifact-draw-drawing-read",
  "semio-s-artifact-draw-drawing-scene",
  "semio-s-artifact-draw-drawing-scene-mounted",
  "semio-s-artifact-draw-drawing-scene-paint",
@@ -9424,9 +9475,11 @@ dependencies = [
  "semio-s-artifact-draw-drawing-scene-mounted",
  "semio-s-artifact-draw-drawing-scene-paint",
  "semio-s-artifact-draw-drawing-structure",
+ "semio-s-artifact-draw-drawing-style",
  "semio-s-artifact-draw-drawing-transform",
  "semio-ui-contract",
  "semio-ui-locale",
+ "semio-ui-scene",
  "serde_json",
 ]
 
@@ -9769,7 +9822,9 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-io-base64",
  "semio-framework-pack-json",
+ "semio-framework-pixels",
  "semio-framework-schema",
  "semio-framework-value",
  "semio-framework-value-persistent",
@@ -9903,6 +9958,7 @@ dependencies = [
  "semio-framework-value-testing-effect-bank",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-draw-drawing-editor-interaction",
  "semio-s-artifact-draw-drawing-editor-tool",
  "semio-s-artifact-draw-drawing-model",
  "semio-s-artifact-draw-drawing-mutations",
@@ -14561,6 +14617,8 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-stdio-dwg-geometry",
  "semio-s-artifact-stdio-dwg-snapshot",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
  "semio-s-artifact-stdio-dwg-write",
  "semio-s-artifact-stdio-dxf",
  "semio-s-artifact-stdio-png",
@@ -15847,6 +15905,7 @@ name = "semio-ui-scene-plane"
 version = "0.1.0"
 dependencies = [
  "semio-framework-replication",
+ "semio-framework-value",
  "semio-ui-scene-doc",
  "semio-ui-scene-pack",
  "serde",

@@ -1,0 +1,379 @@
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️fill/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️fill/🦀️.rs
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️fill/🦀️.rs	2026-12-22 23:30:45
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️fill/🦀️.rs	2026-12-22 23:30:46
+@@ -360,15 +360,15 @@
+ 
+     pub fn label(self) -> LocalizedLabel {
+         match self {
+-            Self::InitializeDomains => LocalizedLabel::native("Initialize domains", "Domänen initialisieren"),
++            Self::InitializeDomains => LocalizedLabel::native("Prepare options", "Optionen vorbereiten"),
+             Self::FindMinimumEntropySlot => LocalizedLabel::native("Find minimum entropy", "Minimale Entropie finden"),
+             Self::ChooseCandidate => LocalizedLabel::native("Choose candidate", "Kandidat wählen"),
+-            Self::PropagateCompatibilityEdge => LocalizedLabel::native("Propagate compatibility", "Kompatibilität propagieren"),
++            Self::PropagateCompatibilityEdge => LocalizedLabel::native("Propagate compatibility", "Kompatibilität weitergeben"),
+             Self::DetectContradiction => LocalizedLabel::native("Detect contradiction", "Widerspruch erkennen"),
+-            Self::BacktrackTrailEntry => LocalizedLabel::native("Backtrack", "Zurückverfolgen"),
++            Self::BacktrackTrailEntry => LocalizedLabel::native("Backtrack", "Rücksprung"),
+             Self::CommitSlot => LocalizedLabel::native("Commit slot", "Zelle festlegen"),
+-            Self::MaterializeCheckpoint => LocalizedLabel::native("Materialize checkpoint", "Checkpoint materialisieren"),
+-            Self::MaterializeCommit => LocalizedLabel::native("Materialize commit", "Ergebnis materialisieren"),
++            Self::MaterializeCheckpoint => LocalizedLabel::native("Save checkpoint", "Zwischenstand speichern"),
++            Self::MaterializeCommit => LocalizedLabel::native("Materialize commit", "Ergebnis erstellen"),
+             Self::Complete => LocalizedLabel::native("Complete", "Abschließen"),
+         }
+     }
+@@ -421,7 +421,7 @@
+         match self {
+             Self::Observations => LocalizedLabel::native("Observations", "Beobachtungen"),
+             Self::Decided => LocalizedLabel::native("Decided", "Festgelegt"),
+-            Self::Backtracks => LocalizedLabel::native("Backtracks", "Rückschritte"),
++            Self::Backtracks => LocalizedLabel::native("Backtracks", "Rücksprünge"),
+             Self::Total => LocalizedLabel::native("Total", "Gesamt"),
+             Self::Part => LocalizedLabel::native("List part", "Listenteil"),
+             Self::Parts => LocalizedLabel::native("List parts", "Listenteile"),
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs	2026-12-22 23:30:46
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs	2026-12-22 23:30:46
+@@ -101,8 +101,16 @@
+ 
+ //#region 🔖️Render
+ /// 👁️ The collapse as it stands: open cells with their candidate count, decided ones as tiles.
+-pub fn render(document: &Grid3dSnapshot, config: &Grid3dWindowConfig, selected: &[String], payload: Option<&Grid3dFillPayload>, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+-    semio_plugin::scene_surface(SURFACE_ID, SurfaceKind::World3d, &scene(document, config, selected, payload), semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)
++pub fn render(document: &Grid3dSnapshot, config: &Grid3dWindowConfig, selected: &[String], payload: Option<&Grid3dFillPayload>, locale: semio_ui_locale::Locale, requests: Option<semio_plugin::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
++    world_surface(SURFACE_ID, scene(document, config, selected, payload), semio_plugin::surface_name(locale, "Preview", "Vorschau"), requests)
++}
++
++/// 🚚️ A world body: paged when the renderer receives pages, so a large grid is not cut at the body limit, else inline.
++pub fn world_surface(id: &str, scene: semio_ui_declaration::ui::World3dScene, name: &str, requests: Option<semio_plugin::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
++    match requests {
++        Some(requests) => semio_plugin::scene_surface_with_resources(id, SurfaceKind::World3d, scene, name, None, &requests),
++        None => semio_plugin::scene_surface(id, SurfaceKind::World3d, &scene, name, None),
++    }
+ }
+ 
+ /// 👁️ The scene `render` paints.
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:30:45
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:30:46
+@@ -46,7 +46,7 @@
+         let after = scene(&document, &config, &[], Some(&payload));
+         assert!(!after.instances_json.contains("open:"));
+         assert!(after.instances_json.contains("tile:"));
+-        assert!(render(&document, &config, &[], Some(&payload), semio_ui_locale::Locale::En).is_ok());
++        assert!(render(&document, &config, &[], Some(&payload), semio_ui_locale::Locale::En, None).is_ok());
+     }
+ }
+ 
+@@ -149,4 +149,22 @@
+     assert_eq!((delta["base"].as_u64(), delta["revision"].as_u64(), ids), (Some(6), Some(7), vec!["0:0:0", "2:0:0"]));
+     let all: Vec<serde_json::Value> = serde_json::from_str(&painted.instances_json).expect("instances parse");
+     assert_eq!(delta["count"].as_u64(), Some(all.len() as u64));
++}
++
++/// 🚚️ Ten thousand solved cells reach the renderer as resource pages instead of one capped body.
++#[test]
++fn a_large_document_assembles_a_paged_surface() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++    let mut document = crate::examples::blocks::snapshot();
++    document.pinned.clear();
++    document.masked.clear();
++    document.restricted.clear();
++    (document.width, document.height, document.depth) = (100, 100, 1);
++    document.cell_sizes_x = vec![1.0; 100];
++    document.cell_sizes_y = vec![1.0; 100];
++    document.cell_sizes_z = vec![1.0];
++    let tiles: Vec<String> = document.tiles.iter().map(|tile| tile.id.clone()).collect();
++    let payload = crate::editor::grid3d::modes::edit::tools::fill::Grid3dFillPayload { source_revision: vec![7; 32], tiles: tiles.clone(), first: 0, count: 10_000, cells: crate::editor::grid3d::modes::edit::tools::fill::pack_codes((0..10_000u32).map(|at| at % tiles.len() as u32), crate::editor::grid3d::modes::edit::tools::fill::code_width(tiles.len())), decided: 10_000, done: true, ..Default::default() };
++    let requests = semio_plugin::WindowResourceRequests { window_id: "paged", body_key: BODY_KEY, requests: &[] };
++    render(&document, &Default::default(), &[], Some(&payload), semio_ui_locale::Locale::En, Some(requests)).expect("the paged surface assembles");
+ }
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🦀️.rs
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🦀️.rs	2026-12-22 23:30:45
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🦀️.rs	2026-12-22 23:30:46
+@@ -91,11 +91,11 @@
+ /// 🧱️ The whole-artifact grid verbs: commands every window of the artifact resolves, each with its staged form and every one `Migrated`.
+ pub fn commands() -> Vec<CommandDefinition> {
+     let mut commands = vec![
+-        CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Seed ändern"), "document", ActionKind::Mutation),
++        CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Startwert ändern"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("resize-grid", LocalizedLabel::native("Resize Grid", "Raster ändern"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("change-cell-sizes", LocalizedLabel::native("Change Cell Sizes", "Zellgrößen ändern"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("change-periodicity", LocalizedLabel::native("Change Periodicity", "Periodizität ändern"), "document", ActionKind::Mutation),
+-        CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Solver ändern"), "document", ActionKind::Mutation),
++        CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Löser ändern"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("create-tile", LocalizedLabel::native("Create Tile", "Kachel erstellen"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("delete-tile", LocalizedLabel::native("Delete Tile", "Kachel löschen"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("change-tile-weight", LocalizedLabel::native("Change Tile Weight", "Kachelgewicht ändern"), "document", ActionKind::Mutation),
+@@ -198,7 +198,7 @@
+     let tile = || ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required();
+     let rgba = || [("r", "Red", "Rot"), ("g", "Green", "Grün"), ("b", "Blue", "Blau"), ("a", "Alpha", "Alpha")].into_iter().map(|(id, en, de)| ActionArgDef::with_schema(id, LocalizedLabel::native(en, de), semio_framework::ArgSchema::number(Some(0.0), Some(255.0), Some(1.0), true)).default_value(&255u32)).collect::<Vec<_>>();
+     match action_id {
+-        "change-seed" => vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).required().default_value(&0.0)],
++        "change-seed" => vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Startwert")).required().default_value(&0.0)],
+         "resize-grid" => vec![
+             ActionArgDef::number("width", LocalizedLabel::native("Width", "Breite")).required().default_value(&1.0),
+             ActionArgDef::number("height", LocalizedLabel::native("Height", "Höhe")).required().default_value(&1.0),
+@@ -211,8 +211,8 @@
+         "change-periodicity" => [("periodicX", "Wrap X", "X umlaufend"), ("periodicY", "Wrap Y", "Y umlaufend"), ("periodicZ", "Wrap Z", "Z umlaufend")].into_iter().map(|(id, en, de)| ActionArgDef::toggle(id, LocalizedLabel::native(en, de)).default_value(&false)).collect(),
+         "change-solver" => vec![
+             ActionArgDef::select("heuristic", LocalizedLabel::native("Cell Choice", "Zellwahl"), [("weighted-entropy", "Weighted entropy", "Gewichtete Entropie"), ("mrv", "Fewest options first", "Wenigste Optionen zuerst"), ("scanline", "Scanline", "Zeilenweise")].into_iter().map(|(token, en, de)| ActionArgOption::new(token, LocalizedLabel::native(en, de))).collect()).required().default_value(&"weighted-entropy"),
+-            ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack Budget (empty = unlimited)", "Rückschritt-Budget (leer = unbegrenzt)")),
+-            ActionArgDef::select("restart", LocalizedLabel::native("Restart", "Neustart"), [("never", "Never", "Nie"), ("fixed", "Fixed", "Fest"), ("geometric", "Geometric", "Geometrisch"), ("luby", "Luby", "Luby")].into_iter().map(|(token, en, de)| ActionArgOption::new(token, LocalizedLabel::native(en, de))).collect()).required().default_value(&"never"),
++            ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack Budget (empty = unlimited)", "Rücksprungbudget (leer = unbegrenzt)")),
++            ActionArgDef::select("restart", LocalizedLabel::native("Restart", "Neustart"), [("never", "Never", "Nie"), ("fixed", "Fixed", "Fest"), ("geometric", "Geometric", "Geometrisch"), ("luby", "Luby", "Luby-Folge")].into_iter().map(|(token, en, de)| ActionArgOption::new(token, LocalizedLabel::native(en, de))).collect()).required().default_value(&"never"),
+             ActionArgDef::number("restartBase", LocalizedLabel::native("Restart Base", "Neustart-Basis")),
+             ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart Factor", "Neustart-Faktor")),
+             ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts", "Versuche")).required().default_value(&1.0),
+@@ -298,8 +298,8 @@
+ 
+ //#region 🔖️Render
+ /// 🧱️ The authoring scene: every shown cell of the document, masked, pinned, restricted or open.
+-pub fn render(document: &Grid3dSnapshot, config: &Grid3dWindowConfig, selected: &[String], hovered: Option<&str>, utility: &str, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+-    semio_plugin::scene_surface(SURFACE_ID, SurfaceKind::World3d, &scene(document, config, selected, hovered, utility), semio_plugin::surface_name(locale, "Grid", "Raster"), None)
++pub fn render(document: &Grid3dSnapshot, config: &Grid3dWindowConfig, selected: &[String], hovered: Option<&str>, utility: &str, locale: semio_ui_locale::Locale, requests: Option<semio_plugin::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
++    crate::editor::grid3d::modes::edit::windows::preview::world_surface(SURFACE_ID, scene(document, config, selected, hovered, utility), semio_plugin::surface_name(locale, "Grid", "Raster"), requests)
+ }
+ 
+ /// 🖱️ `utility` picks the PICK LANE, because a click means two different things here. Under `select`
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🧪️tests/🔬️unit/🦀️.rs
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:30:45
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:30:46
+@@ -18,7 +18,7 @@
+     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for document in [crate::examples::blocks::snapshot(), crate::examples::pipes_3d::snapshot()] {
+         let config = Grid3dWindowConfig::default();
+-        let node = render(&document, &config, &[], None, UTILITY_SELECT, semio_ui_locale::Locale::En).expect("grid window renders");
++        let node = render(&document, &config, &[], None, UTILITY_SELECT, semio_ui_locale::Locale::En, None).expect("grid window renders");
+         assert!(!format!("{node:?}").is_empty());
+         let cells = (document.width * document.height * document.depth) as usize;
+         assert_eq!(scene(&document, &config, &[], None, UTILITY_SELECT).instances_json.matches("\"meshId\"").count(), cells);
+@@ -40,7 +40,7 @@
+         let method = if expects_domain { "interactionSelect" } else { ACTION_WORLD_SELECT };
+         assert!(painted.selection_json.contains(method), "utility '{utility}' must report through {method}: {}", painted.selection_json);
+         assert!(painted.selection_json.contains(INTERACTION_GRANULARITY_CELL), "the selection lane must carry the cell granularity");
+-        assert!(render(&document, &config, &[], None, utility, semio_ui_locale::Locale::En).is_ok(), "utility '{utility}' must still render");
++        assert!(render(&document, &config, &[], None, utility, semio_ui_locale::Locale::En, None).is_ok(), "utility '{utility}' must still render");
+     }
+ }
+ 
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	2026-12-22 23:30:45
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	2026-12-22 23:30:46
+@@ -81,7 +81,7 @@
+         Grid3dRestartKind::Never => text(locale, "Never", "Nie"),
+         Grid3dRestartKind::Fixed => text(locale, "Fixed", "Fest"),
+         Grid3dRestartKind::Geometric => text(locale, "Geometric", "Geometrisch"),
+-        Grid3dRestartKind::Luby => text(locale, "Luby", "Luby"),
++        Grid3dRestartKind::Luby => text(locale, "Luby", "Luby-Folge"),
+     }
+ }
+ 
+@@ -126,7 +126,7 @@
+         rows.push(semio_plugin::tree_item_with_action(format!("{WFC_GRID3D_TREE_SOLVER}.restart.{}", kind.label()), format!("{}: {}", text(locale, "Restart", "Neustart"), restart_label(locale, kind)).as_str(), mark(solver.restart.kind == kind), solver_action(&next)?));
+     }
+     let unlimited = text(locale, "unlimited", "unbegrenzt");
+-    rows.push(semio_plugin::tree_item_desc(format!("{WFC_GRID3D_TREE_SOLVER}.max-backtracks"), ui_label(text(locale, "Max backtracks", "Max. Rückschritte"))?, Some(solver.max_backtracks.map_or_else(|| unlimited.to_owned(), |budget| budget.to_string()))));
++    rows.push(semio_plugin::tree_item_desc(format!("{WFC_GRID3D_TREE_SOLVER}.max-backtracks"), ui_label(text(locale, "Max backtracks", "Max. Rücksprünge"))?, Some(solver.max_backtracks.map_or_else(|| unlimited.to_owned(), |budget| budget.to_string()))));
+     rows.push(semio_plugin::tree_item_desc(format!("{WFC_GRID3D_TREE_SOLVER}.restart-base"), ui_label(text(locale, "Restart base", "Neustart-Basis"))?, solver.restart.base.map(|base| base.to_string())));
+     rows.push(semio_plugin::tree_item_desc(format!("{WFC_GRID3D_TREE_SOLVER}.restart-factor"), ui_label(text(locale, "Restart factor", "Neustart-Faktor"))?, solver.restart.factor.map(|factor| factor.to_string())));
+     rows.push(semio_plugin::tree_item_desc(format!("{WFC_GRID3D_TREE_SOLVER}.max-attempts"), ui_label(text(locale, "Max attempts", "Max. Versuche"))?, Some(solver.max_attempts.to_string())));
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-22 23:30:46
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-22 23:30:46
+@@ -933,8 +933,8 @@
+             ("wfc.grid3d.example.unknown", LocalizedLabel::native("This example does not exist.", "Dieses Beispiel existiert nicht.")),
+             ("wfc.grid3d.rule.unknown", LocalizedLabel::native("This rule does not exist.", "Diese Regel existiert nicht.")),
+             ("wfc.grid3d.action.missing-argument", LocalizedLabel::native("This action needs the argument {arg}.", "Diese Aktion braucht das Argument {arg}.")),
+-            ("wfc.grid3d.solver.missing-argument", LocalizedLabel::native("The solver settings are incomplete; choose a cell choice, a restart schedule and the number of attempts.", "Die Solver-Einstellungen sind unvollständig; bitte Zellwahl, Neustart und Anzahl der Versuche angeben.")),
+-            ("wfc.grid3d.solver.invalid-argument", LocalizedLabel::native("A solver setting is not a valid value; budgets, bases and attempts need whole numbers of at least zero.", "Eine Solver-Einstellung hat keinen gültigen Wert; Budgets, Basen und Versuche brauchen ganze Zahlen ab null.")),
++            ("wfc.grid3d.solver.missing-argument", LocalizedLabel::native("The solver settings are incomplete; choose a cell choice, a restart schedule and the number of attempts.", "Die Löser-Einstellungen sind unvollständig; Zellwahl, Neustart und Anzahl der Versuche angeben.")),
++            ("wfc.grid3d.solver.invalid-argument", LocalizedLabel::native("A solver setting is not a valid value; budgets, bases and attempts need whole numbers of at least zero.", "Eine Löser-Einstellung hat keinen gültigen Wert; Budgets, Basen und Versuche brauchen ganze Zahlen ab null.")),
+             ("wfc.grid3d.solver.unknown-heuristic", LocalizedLabel::native("This cell choice is not known; use weighted entropy, fewest options first or scanline.", "Diese Zellwahl ist unbekannt; erlaubt sind gewichtete Entropie, wenigste Optionen zuerst und zeilenweise.")),
+             ("wfc.grid3d.solver.unknown-restart", LocalizedLabel::native("This restart schedule is not known; use never, fixed, geometric or Luby.", "Dieser Neustartplan ist unbekannt; erlaubt sind nie, fest, geometrisch und Luby.")),
+             ]
+@@ -1171,8 +1171,8 @@
+         match body_key {
+             artifact_panel::WFC_GRID3D_BODY_ARTIFACT=>artifact_panel::render(doc.snapshot,view_state).map(semio_plugin::built_to_component_tree),
+             inspection_panel::WFC_GRID3D_BODY_INSPECTION=>inspection_panel::render(doc.snapshot,&window_config,selected,shown().as_ref(),view_state).map(semio_plugin::built_to_component_tree),
+-            grid::BODY_KEY=>grid::render(doc.snapshot,&window_config,selected,None,grid3d_active_utility(Some(view_state)),view_state.locale).map(semio_plugin::built_to_component_tree),
+-            preview::BODY_KEY=>preview::render(doc.snapshot,&window_config,selected,shown().as_ref(),view_state.locale).map(semio_plugin::built_to_component_tree),
++            grid::BODY_KEY=>grid::render(doc.snapshot,&window_config,selected,None,grid3d_active_utility(Some(view_state)),view_state.locale,semio_plugin::WindowResourceRequests::scene(view_state,grid::BODY_KEY)).map(semio_plugin::built_to_component_tree),
++            preview::BODY_KEY=>preview::render(doc.snapshot,&window_config,selected,shown().as_ref(),view_state.locale,semio_plugin::WindowResourceRequests::scene(view_state,preview::BODY_KEY)).map(semio_plugin::built_to_component_tree),
+             _=>semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+         }
+     }
+@@ -1216,18 +1216,18 @@
+         .action_describe("resize-grid", semio_ui_locale::LocalizedLabel::native("Sets the 3D grid to the given width, height and depth in cells; refused when a pinned or masked cell would fall outside the new extent.", "Setzt das 3D-Raster auf die angegebene Breite, Höhe und Tiefe in Zellen; wird abgelehnt, wenn eine angeheftete oder ausgeblendete Zelle außerhalb läge."))
+         .action_describe("change-cell-sizes", semio_ui_locale::LocalizedLabel::native("Rewrites the per-cell sizes along one axis, which makes the 3D grid non-uniform; the list must have one size per cell of that axis.", "Schreibt die Zellgrößen entlang einer Achse neu und macht das 3D-Raster damit ungleichmäßig; die Liste braucht genau eine Größe pro Zelle dieser Achse."))
+         .action_describe("change-periodicity", semio_ui_locale::LocalizedLabel::native("Sets whether the 3D grid wraps around along x, y and z, so blocks on one face must fit the blocks on the opposite face.", "Legt fest, ob das 3D-Raster entlang x, y und z umläuft, sodass Blöcke an einer Seite zu denen an der gegenüberliegenden Seite passen müssen."))
+-        .action_describe("change-solver", semio_ui_locale::LocalizedLabel::native("Sets how the 3D solve searches: which cell it decides next, how many backtracks it may spend, when it restarts and how many attempts it makes.", "Legt fest, wie der 3D-Löser sucht: welche Zelle er als Nächstes entscheidet, wie viele Rückschritte er machen darf, wann er neu startet und wie viele Versuche er unternimmt."))
++        .action_describe("change-solver", semio_ui_locale::LocalizedLabel::native("Sets how the 3D solve searches: which cell it decides next, how many backtracks it may spend, when it restarts and how many attempts it makes.", "Legt fest, wie der 3D-Löser sucht: welche Zelle er als Nächstes entscheidet, wie viele Rücksprünge er machen darf, wann er neu startet und wie viele Versuche er unternimmt."))
+         .action_describe("create-tile", semio_ui_locale::LocalizedLabel::native("Adds a new block tile with the given id, label, weight and RGBA colour to the tile set the 3D solve may place.", "Fügt dem Kachelsatz des 3D-Lösers eine neue Blockkachel mit der angegebenen Id, Bezeichnung, Gewichtung und RGBA-Farbe hinzu."))
+         .action_describe("delete-tile", semio_ui_locale::LocalizedLabel::native("Removes a block tile together with every adjacency rule and every cell pin that names it.", "Entfernt eine Blockkachel samt aller Nachbarschaftsregeln und Zellanheftungen, die sie nennen."))
+         .action_describe("change-tile-weight", semio_ui_locale::LocalizedLabel::native("Sets how strongly the 3D solve favours one tile when several fit a cell; a higher weight makes it more frequent.", "Legt fest, wie stark der 3D-Löser eine Kachel bevorzugt, wenn mehrere in eine Zelle passen; ein höheres Gewicht macht sie häufiger."))
+         .action_describe("change-tile-color", semio_ui_locale::LocalizedLabel::native("Recolours one block tile to the given RGBA value, keeping its mesh if it has one; its id, weight and rules stay unchanged.", "Färbt eine Blockkachel auf den angegebenen RGBA-Wert um und behält ein vorhandenes Netz bei; Id, Gewicht und Regeln bleiben unverändert."))
+-        .action_describe("change-tile-label", semio_ui_locale::LocalizedLabel::native("Sets or clears the display label of one block tile; its id, weight, colour and rules stay unchanged.", "Setzt oder entfernt die Anzeigebezeichnung einer Blockkachel; ID, Gewicht, Farbe und Regeln bleiben unverändert."))
+-        .action_describe("rename-tile", semio_ui_locale::LocalizedLabel::native("Gives a block tile a new id and updates every adjacency rule and cell pin that names it; refused when the new id is taken.", "Gibt einer Blockkachel eine neue ID und aktualisiert alle Nachbarschaftsregeln und Zellanheftungen, die sie nennen; abgelehnt, wenn die neue ID vergeben ist."))
++        .action_describe("change-tile-label", semio_ui_locale::LocalizedLabel::native("Sets or clears the display label of one block tile; its id, weight, colour and rules stay unchanged.", "Setzt oder entfernt die Anzeigebezeichnung einer Blockkachel; Id, Gewicht, Farbe und Regeln bleiben unverändert."))
++        .action_describe("rename-tile", semio_ui_locale::LocalizedLabel::native("Gives a block tile a new id and updates every adjacency rule and cell pin that names it; refused when the new id is taken.", "Gibt einer Blockkachel eine neue Id und aktualisiert alle Nachbarschaftsregeln und Zellanheftungen, die sie nennen; abgelehnt, wenn die neue Id vergeben ist."))
+         .action_describe("change-tile-shape", semio_ui_locale::LocalizedLabel::native("Replaces a tile's geometry with one primitive shape (box, wedge or pyramid), keeping its colour; this also replaces a composed mesh child.", "Ersetzt die Geometrie einer Kachel durch eine Grundform (Quader, Keil oder Pyramide) und behält ihre Farbe; ersetzt auch ein eingebundenes Netz-Kind."))
+         .action_describe("change-rule", semio_ui_locale::LocalizedLabel::native("Edits one existing adjacency rule in place: its direction, whether it allows or forbids the pair, and optionally its two tiles.", "Bearbeitet eine bestehende Nachbarschaftsregel an Ort und Stelle: Richtung, ob sie das Paar erlaubt oder verbietet, und optional ihre beiden Kacheln."))
+         .action_describe("create-rule", semio_ui_locale::LocalizedLabel::native("Allows or forbids tile B on one of the six faces of tile A; pairs no rule mentions are forbidden, so the rules are a closed allow-list.", "Erlaubt oder verbietet Kachel B an einer der sechs Seiten von Kachel A; Paare ohne Regel sind verboten, die Regeln bilden also eine geschlossene Positivliste."))
+         .action_describe("delete-rule", semio_ui_locale::LocalizedLabel::native("Removes one adjacency rule by id; since unmentioned pairs are forbidden, deleting an allowing rule narrows what the solve may place.", "Entfernt eine Nachbarschaftsregel anhand ihrer Id; da nicht genannte Paare verboten sind, schränkt das Löschen einer erlaubenden Regel den Löser ein."))
+-        .action_describe("pin-cells", semio_ui_locale::LocalizedLabel::native("Fixes the named or selected cells to one tile, by default the armed one; restrictions there are dropped and masked cells are skipped.", "Legt die genannten oder ausgewählten Zellen auf eine Kachel fest, ohne Angabe die gewählte; Einschränkungen dort entfallen und ausgeblendete Zellen werden übersprungen."))
++        .action_describe("pin-cells", semio_ui_locale::LocalizedLabel::native("Pins the named or selected cells to one tile, by default the armed one; restrictions there are dropped and masked cells are skipped.", "Heftet die genannten oder ausgewählten Zellen an eine Kachel an, ohne Angabe an die gewählte; Einschränkungen dort entfallen und ausgeblendete Zellen werden übersprungen."))
+         .action_describe("restrict-cells", semio_ui_locale::LocalizedLabel::native("Limits the named or selected cells to a set of candidate tiles, so the collapse may only choose among them; pins there are released.", "Beschränkt die genannten oder ausgewählten Zellen auf eine Menge möglicher Kacheln, sodass der Kollaps nur unter diesen wählt; Anheftungen dort werden gelöst."))
+         .action_describe("release-cells", semio_ui_locale::LocalizedLabel::native("Drops every pin and restriction of the named or selected cells, so any tile may be placed there again.", "Entfernt alle Anheftungen und Einschränkungen der genannten oder ausgewählten Zellen, sodass dort wieder jede Kachel möglich ist."))
+         .action_describe("mask-cells", semio_ui_locale::LocalizedLabel::native("Carves the named or selected cells out of the grid so the collapse leaves them empty, which shapes non-box volumes.", "Nimmt die genannten oder ausgewählten Zellen aus dem Raster, sodass der Kollaps sie leer lässt, womit sich Nicht-Quader-Formen bilden."))
+@@ -1265,7 +1265,7 @@
+         .action_describe("pin-candidate-9", semio_ui_locale::LocalizedLabel::native("Pins candidate 9 of the current cell on the selection.", "Heftet Kandidat 9 der aktuellen Zelle an die Auswahl an."))
+         .action_describe("set-active-tile", semio_ui_locale::LocalizedLabel::native("Arms the tile the grid window's Pin utility places; only this window's state changes, not the document.", "Wählt die Kachel, die das Hilfsmittel Anheften im Rasterfenster setzt; nur der Zustand dieses Fensters ändert sich, nicht das Dokument."))
+         .action_describe("pick-cell", semio_ui_locale::LocalizedLabel::native("Applies the grid window's armed utility to one cell given as x:y:z: Pin fixes the armed tile there, Mask carves the cell out, Select changes nothing.", "Wendet das gewählte Hilfsmittel des Rasterfensters auf eine als x:y:z angegebene Zelle an: Anheften setzt die gewählte Kachel, Ausblenden nimmt die Zelle heraus, Auswählen ändert nichts."))
+-        .action_describe("setActiveExample", semio_ui_locale::LocalizedLabel::native("Replaces the whole document (grid, cell sizes, tiles, rules, pins, masks, seed and solver settings) with one of the plugin's bundled 3D grid examples, by example id.", "Ersetzt das gesamte Dokument (Raster, Zellgrößen, Kacheln, Regeln, Anheftungen, Ausblendungen, Startwert und Solver-Einstellungen) durch eines der mitgelieferten 3D-Raster-Beispiele, anhand der Beispiel-Id."))
++        .action_describe("setActiveExample", semio_ui_locale::LocalizedLabel::native("Replaces the whole document (grid, cell sizes, tiles, rules, pins, masks, seed and solver settings) with one of the plugin's bundled 3D grid examples, by example id.", "Ersetzt das gesamte Dokument (Raster, Zellgrößen, Kacheln, Regeln, Anheftungen, Ausblendungen, Startwert und Löser-Einstellungen) durch eines der mitgelieferten 3D-Raster-Beispiele, anhand der Beispiel-Id."))
+         .action_describe("solve", semio_ui_locale::LocalizedLabel::native("Starts the fill tool run that fills the 3D grid from its tiles, rules, pins and masks; the result is a preview in the grid window and does not change the document.", "Startet den Füll-Werkzeuglauf, der das 3D-Raster aus Kacheln, Regeln, Anheftungen und Ausblendungen füllt; das Ergebnis ist eine Vorschau im Rasterfenster und ändert das Dokument nicht."))
+         .action_audience("worldSelect", semio_plugin::CapabilityAudience::Input)
+         .action_audience("set-camera", semio_plugin::CapabilityAudience::Chrome)
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs	2026-12-22 23:30:45
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs	2026-12-22 23:30:46
+@@ -60,7 +60,7 @@
+     document.pinned.iter().filter(|pin|pin.x<document.width&&pin.y<document.height&&pin.z<document.depth&&tiles.contains(pin.tile_id.as_str())&&!masked.contains(&(pin.x,pin.y,pin.z))).map(|pin|((pin.x,pin.y,pin.z),pin.tile_id.clone())).collect()
+ }
+ 
+-pub fn render(document: &Grid3dSnapshot, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
++pub fn render(document: &Grid3dSnapshot, locale: semio_ui_locale::Locale, requests: Option<semio_plugin::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
+     let assignments = authored_assignments(document).into_iter().map(|((x, y, z), tile_id)| semio_s_artifact_wfc_grid3d_inferences::schema::inferences::Grid3dAssignment { x, y, z, tile_id }).collect::<Vec<_>>();
+     let (position, target) = framed_camera(document);
+     let scene = world3d_scene(
+@@ -70,7 +70,7 @@
+         world3d_selection_json("interactionSelect", &[], None),
+         &WorldSunConfig::default(),
+     );
+-    semio_plugin::scene_surface(SURFACE_ID, SurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)
++    crate::editor::grid3d::modes::edit::windows::preview::world_surface(SURFACE_ID, scene, semio_plugin::surface_name(locale, "Preview", "Vorschau"), requests)
+ }
+ //#endregion 🔖️Render
+ 
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:30:45
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:30:46
+@@ -6,7 +6,7 @@
+ fn every_example_renders_a_non_empty_authored_scene() {
+     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for document in [crate::examples::blocks::snapshot(), crate::examples::pipes_3d::snapshot()] {
+-        let node = render(&document, semio_ui_locale::Locale::En).expect("viewer preview renders");
++        let node = render(&document, semio_ui_locale::Locale::En, None).expect("viewer preview renders");
+         assert!(!format!("{node:?}").is_empty());
+     }
+ }
+@@ -36,6 +36,6 @@
+         document.masked=row["masked"].as_array().unwrap().iter().map(|cell|crate::schema::snapshot::Grid3dCell {x:cell[0].as_u64().unwrap() as u32,y:cell[1].as_u64().unwrap() as u32,z:cell[2].as_u64().unwrap() as u32}).collect();
+         let observed=authored_assignments(&document).into_iter().map(|((x,y,z),tile)|serde_json::json!([x,y,z,tile])).collect::<Vec<_>>();
+         assert_eq!(serde_json::Value::Array(observed),row["expected"],"{}",row["id"]);
+-        render(&document, semio_ui_locale::Locale::En).expect("authored viewer surface");
++        render(&document, semio_ui_locale::Locale::En, None).expect("authored viewer surface");
+     }
+ }
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs	2026-12-22 23:30:45
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs	2026-12-22 23:30:46
+@@ -111,7 +111,7 @@
+ 
+     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+         match body_key {
+-            preview::BODY_KEY => preview::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
++            preview::BODY_KEY => preview::render(doc.snapshot, view_state.locale, semio_plugin::WindowResourceRequests::scene(view_state, preview::BODY_KEY)).map(semio_plugin::built_to_component_tree),
+             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+         }
+     }
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json	2026-12-22 23:30:45
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json	2026-12-22 23:30:46
+@@ -282,11 +282,11 @@
+             "role": "value",
+             "label": {
+               "en": "Max Backtracks",
+-              "de": "Maximale Rückschritte"
++              "de": "Maximale Rücksprünge"
+             },
+             "description": {
+               "en": "Backtrack budget of the solve; empty means unlimited.",
+-              "de": "Rückschritt-Budget der Lösung; leer bedeutet unbegrenzt."
++              "de": "Rücksprungbudget der Lösung; leer bedeutet unbegrenzt."
+             },
+             "group": "solver",
+             "order": 30,
+@@ -318,7 +318,7 @@
+                 },
+                 "description": {
+                   "en": "Restart schedule once an attempt spends its backtrack budget.",
+-                  "de": "Neustart-Plan, sobald ein Versuch sein Rückschritt-Budget aufbraucht."
++                  "de": "Neustart-Plan, sobald ein Versuch sein Rücksprungbudget aufbraucht."
+                 },
+                 "group": "solver",
+                 "order": 40
+@@ -336,7 +336,7 @@
+                 },
+                 "description": {
+                   "en": "Backtrack budget of the first restart attempt (at least 1).",
+-                  "de": "Rückschritt-Budget des ersten Neustart-Versuchs (mindestens 1)."
++                  "de": "Rücksprungbudget des ersten Neustart-Versuchs (mindestens 1)."
+                 },
+                 "group": "solver",
+                 "order": 50,
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️change-solver/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️change-solver/🧬️schema/🔣️.json
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️change-solver/🧬️schema/🔣️.json	2026-12-22 23:30:45
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️change-solver/🧬️schema/🔣️.json	2026-12-22 23:30:46
+@@ -56,11 +56,11 @@
+         "role": "value",
+         "label": {
+           "en": "Max Backtracks",
+-          "de": "Maximale Rückschritte"
++          "de": "Maximale Rücksprünge"
+         },
+         "description": {
+           "en": "Backtrack budget of the solve; empty means unlimited.",
+-          "de": "Rückschritt-Budget der Lösung; leer bedeutet unbegrenzt."
++          "de": "Rücksprungbudget der Lösung; leer bedeutet unbegrenzt."
+         },
+         "group": "solver",
+         "order": 30,
+@@ -92,7 +92,7 @@
+             },
+             "description": {
+               "en": "Restart schedule once an attempt spends its backtrack budget.",
+-              "de": "Neustart-Plan, sobald ein Versuch sein Rückschritt-Budget aufbraucht."
++              "de": "Neustart-Plan, sobald ein Versuch sein Rücksprungbudget aufbraucht."
+             },
+             "group": "solver",
+             "order": 40,
+@@ -128,7 +128,7 @@
+             },
+             "description": {
+               "en": "Backtrack budget of the first restart attempt (at least 1).",
+-              "de": "Rückschritt-Budget des ersten Neustart-Versuchs (mindestens 1)."
++              "de": "Rücksprungbudget des ersten Neustart-Versuchs (mindestens 1)."
+             },
+             "group": "solver",
+             "order": 50,
+diff -ruN a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️rename-tile/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️rename-tile/🧬️schema/🔣️.json
+--- a2/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️rename-tile/🧬️schema/🔣️.json	2026-12-22 23:30:45
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️rename-tile/🧬️schema/🔣️.json	2026-12-22 23:30:46
+@@ -32,12 +32,12 @@
+         "widget": "text",
+         "role": "value",
+         "label": {
+-          "en": "New ID",
+-          "de": "Neue ID"
++          "en": "New Id",
++          "de": "Neue Id"
+         },
+         "description": {
+           "en": "Unique new id; rules and pins that name the tile follow.",
+-          "de": "Neue eindeutige ID; Regeln und Anheftungen, die die Kachel nennen, folgen."
++          "de": "Neue eindeutige Id; Regeln und Anheftungen, die die Kachel nennen, folgen."
+         },
+         "group": "identity",
+         "order": 20

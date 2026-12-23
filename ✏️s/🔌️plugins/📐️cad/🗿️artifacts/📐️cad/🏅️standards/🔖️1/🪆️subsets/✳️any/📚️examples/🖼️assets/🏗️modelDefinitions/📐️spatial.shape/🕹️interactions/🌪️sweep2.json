@@ -2,10 +2,9 @@
   "schema": "spatial.interaction",
   "id": "surface.sweep2",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Sweep2", "de": "Sweep (2 Schienen)" },
-    "reuse": { "en": "Sweep2", "de": "Sweep (2 Schienen)" }
-  },
+  "label": {"native": {"en": "Sweep2", "de": "Sweep (2 Schienen)"}, "reuse": {"en": "Sweep2", "de": "Sweep (2 Schienen)"}},
+  "key": "q",
+  "produces": {"typology": "spatial.shape.surface.sweep2"},
   "interaction": {
     "spatialGroundPick": false,
     "pickDisabledStates": ["idle", "committed"],
@@ -14,6 +13,353 @@
     "verticalRodStates": [],
     "heightConfirmState": null
   },
+  "definitions": [
+    {
+      "name": "firstRailWire",
+      "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railAWires"}, {"kind": "index", "index": 0}]}
+    },
+    {
+      "name": "firstRailId",
+      "value": {
+        "kind": "path",
+        "root": "context",
+        "segments": [{"kind": "field", "name": "railA"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "id"}]
+      }
+    },
+    {
+      "name": "firstRailIds",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "if",
+          "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "railA"}]}},
+          "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railA"}]}]},
+          "else": {"kind": "const", "value": 0}
+        },
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "field",
+          "args": [
+            {
+              "kind": "call",
+              "function": "item",
+              "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railA"}]}, {"kind": "var", "name": "i"}]
+            },
+            {"kind": "const", "value": "id"}
+          ]
+        }
+      }
+    },
+    {
+      "name": "firstRailIsOneWire",
+      "value": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {
+              "kind": "if",
+              "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "railAWires"}]}},
+              "then": {
+                "kind": "call",
+                "function": "count",
+                "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railAWires"}]}]
+              },
+              "else": {"kind": "const", "value": 0}
+            },
+            "right": {"kind": "const", "value": 1}
+          },
+          {
+            "kind": "any",
+            "args": [
+              {"kind": "call", "function": "field", "args": [{"kind": "definition", "name": "firstRailWire"}, {"kind": "const", "value": "closed"}]},
+              {"kind": "call", "function": "field", "args": [{"kind": "definition", "name": "firstRailWire"}, {"kind": "const", "value": "start"}]}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "secondRailWire",
+      "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railBWires"}, {"kind": "index", "index": 0}]}
+    },
+    {
+      "name": "secondRailId",
+      "value": {
+        "kind": "path",
+        "root": "context",
+        "segments": [{"kind": "field", "name": "railB"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "id"}]
+      }
+    },
+    {
+      "name": "secondRailIds",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "if",
+          "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "railB"}]}},
+          "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railB"}]}]},
+          "else": {"kind": "const", "value": 0}
+        },
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "field",
+          "args": [
+            {
+              "kind": "call",
+              "function": "item",
+              "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railB"}]}, {"kind": "var", "name": "i"}]
+            },
+            {"kind": "const", "value": "id"}
+          ]
+        }
+      }
+    },
+    {
+      "name": "secondRailIsOneWire",
+      "value": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {
+              "kind": "if",
+              "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "railBWires"}]}},
+              "then": {
+                "kind": "call",
+                "function": "count",
+                "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railBWires"}]}]
+              },
+              "else": {"kind": "const", "value": 0}
+            },
+            "right": {"kind": "const", "value": 1}
+          },
+          {
+            "kind": "any",
+            "args": [
+              {"kind": "call", "function": "field", "args": [{"kind": "definition", "name": "secondRailWire"}, {"kind": "const", "value": "closed"}]},
+              {"kind": "call", "function": "field", "args": [{"kind": "definition", "name": "secondRailWire"}, {"kind": "const", "value": "start"}]}
+            ]
+          }
+        ]
+      }
+    },
+    {"name": "sections", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "sectionsWires"}]}},
+    {
+      "name": "sectionIds",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "if",
+          "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "sections"}]}},
+          "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "sections"}]}]},
+          "else": {"kind": "const", "value": 0}
+        },
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "field",
+          "args": [
+            {
+              "kind": "call",
+              "function": "item",
+              "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "sections"}]}, {"kind": "var", "name": "i"}]
+            },
+            {"kind": "const", "value": "id"}
+          ]
+        }
+      }
+    },
+    {
+      "name": "sectionCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "sectionsWires"}]}},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "sectionsWires"}]}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "sectionShapes",
+      "value": {
+        "kind": "sequence",
+        "count": {"kind": "definition", "name": "sectionCount"},
+        "index": "i",
+        "item": {
+          "kind": "if",
+          "condition": {
+            "kind": "any",
+            "args": [
+              {
+                "kind": "call",
+                "function": "field",
+                "args": [
+                  {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "sections"}, {"kind": "var", "name": "i"}]},
+                  {"kind": "const", "value": "closed"}
+                ]
+              },
+              {
+                "kind": "call",
+                "function": "field",
+                "args": [
+                  {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "sections"}, {"kind": "var", "name": "i"}]},
+                  {"kind": "const", "value": "start"}
+                ]
+              }
+            ]
+          },
+          "then": {"kind": "const", "value": 1},
+          "else": {"kind": "const", "value": 0}
+        }
+      }
+    },
+    {
+      "name": "sectionsUsable",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "sectionCount"}, "right": {"kind": "const", "value": 0}},
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "definition", "name": "sectionShapes"},
+            "right": {"kind": "sequence", "count": {"kind": "definition", "name": "sectionCount"}, "index": "i", "item": {"kind": "const", "value": 1}}
+          }
+        ]
+      }
+    },
+    {
+      "name": "sectionNumbers",
+      "value": {
+        "kind": "sequence",
+        "count": {"kind": "definition", "name": "sectionCount"},
+        "index": "i",
+        "item": {
+          "kind": "object",
+          "fields": {
+            "position": {
+              "kind": "call",
+              "function": "field",
+              "args": [
+                {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "sections"}, {"kind": "var", "name": "i"}]},
+                {"kind": "const", "value": "start"}
+              ]
+            },
+            "value": {"kind": "binop", "operation": "+", "left": {"kind": "var", "name": "i"}, "right": {"kind": "const", "value": 3}}
+          }
+        }
+      }
+    },
+    {
+      "name": "railNumbers",
+      "value": {
+        "kind": "list",
+        "items": [
+          {
+            "kind": "object",
+            "fields": {
+              "position": {"kind": "call", "function": "field", "args": [{"kind": "definition", "name": "firstRailWire"}, {"kind": "const", "value": "start"}]},
+              "value": {"kind": "const", "value": 1}
+            }
+          },
+          {
+            "kind": "object",
+            "fields": {
+              "position": {"kind": "call", "function": "field", "args": [{"kind": "definition", "name": "secondRailWire"}, {"kind": "const", "value": "start"}]},
+              "value": {"kind": "const", "value": 2}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "sameCurveHintAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [
+            {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "railA"}, {"kind": "index", "index": 0}]}},
+            {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "railB"}, {"kind": "index", "index": 0}]}},
+            {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "firstRailId"}, "right": {"kind": "definition", "name": "secondRailId"}}
+          ]
+        },
+        "then": {"kind": "const", "value": [0, 0, 1.3]},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "firstRailWarning",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [
+            {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "railA"}, {"kind": "index", "index": 0}]}},
+            {"kind": "not", "arg": {"kind": "definition", "name": "firstRailIsOneWire"}}
+          ]
+        },
+        "then": {"kind": "const", "value": [0, 0, 1.65]},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "secondRailWarning",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [
+            {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "railB"}, {"kind": "index", "index": 0}]}},
+            {"kind": "not", "arg": {"kind": "definition", "name": "secondRailIsOneWire"}}
+          ]
+        },
+        "then": {"kind": "const", "value": [0, 0, 2.0]},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "sectionWarning",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [
+            {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "sectionCount"}, "right": {"kind": "const", "value": 0}},
+            {"kind": "not", "arg": {"kind": "definition", "name": "sectionsUsable"}}
+          ]
+        },
+        "then": {"kind": "const", "value": [0, 0, 0.95]},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "missingHintAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "sectionCount"}, "right": {"kind": "const", "value": 0}},
+        "then": {"kind": "const", "value": [0, 0, 0.95]},
+        "else": {"kind": "const", "value": null}
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "canSweep",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "definition", "name": "firstRailIsOneWire"},
+          {"kind": "definition", "name": "secondRailIsOneWire"},
+          {"kind": "definition", "name": "sectionsUsable"}
+        ]
+      }
+    }
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -26,59 +372,29 @@
               {
                 "target": "select_first_rail",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": [0, 0, 0]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "const", "value": [0, 0, 0]}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "const", "value": []}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "railA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "railB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "sections"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "railAWires"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "railBWires"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "sectionsWires"}]}}
                 ]
               }
             ]
@@ -91,8 +407,8 @@
           "accept": ["wire", "edge"],
           "multiple": true,
           "prompt": {
-            "native": { "en": "Select first rail", "de": "Erste Schiene auswählen" },
-            "reuse": { "en": "Select first rail", "de": "Erste Schiene auswählen" }
+            "native": {"en": "Select the first rail", "de": "Erste Führungsschiene wählen"},
+            "reuse": {"en": "Select the first rail", "de": "Erste Führungsschiene wählen"}
           }
         },
         "on": [
@@ -102,37 +418,36 @@
               {
                 "target": "select_second_rail",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Select", "de": "Auswählen" },
-                  "reuse": { "en": "Select", "de": "Auswählen" }
-                },
+                "label": {"native": {"en": "Take selection", "de": "Auswahl übernehmen"}, "reuse": {"en": "Take selection", "de": "Auswahl übernehmen"}},
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "command.addSelection",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "targets"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "railA"
-                      },
-                      "targets": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "targets"
-                          }
-                        ]
-                      }
-                    }
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "railA"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
+                  },
+                  {
+                    "mutation": "scene.wires",
+                    "selection": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railA"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "railAWires"}]}
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -143,8 +458,8 @@
           "accept": ["wire", "edge"],
           "multiple": true,
           "prompt": {
-            "native": { "en": "Select second rail", "de": "Zweite Schiene auswählen" },
-            "reuse": { "en": "Select second rail", "de": "Zweite Schiene auswählen" }
+            "native": {"en": "Select the second rail", "de": "Zweite Führungsschiene wählen"},
+            "reuse": {"en": "Select the second rail", "de": "Zweite Führungsschiene wählen"}
           }
         },
         "on": [
@@ -154,37 +469,44 @@
               {
                 "target": "select_cross_section_curves",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Select", "de": "Auswählen" },
-                  "reuse": { "en": "Select", "de": "Auswählen" }
-                },
+                "label": {"native": {"en": "Take selection", "de": "Auswahl übernehmen"}, "reuse": {"en": "Take selection", "de": "Auswahl übernehmen"}},
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "command.addSelection",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "targets"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "railB"
-                      },
-                      "targets": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "targets"
-                          }
-                        ]
-                      }
-                    }
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "railB"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
+                  },
+                  {
+                    "mutation": "scene.wires",
+                    "selection": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railB"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "railBWires"}]}
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_first_rail",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "railA"}]}},
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -195,8 +517,8 @@
           "accept": ["wire", "edge"],
           "multiple": true,
           "prompt": {
-            "native": { "en": "Select cross-section curves", "de": "Querschnittskurven auswählen" },
-            "reuse": { "en": "Select cross-section curves", "de": "Querschnittskurven auswählen" }
+            "native": {"en": "Select the cross-section curves, then press Enter", "de": "Querschnittskurven wählen, dann Enter drücken"},
+            "reuse": {"en": "Select the cross-section curves, then press Enter", "de": "Querschnittskurven wählen, dann Enter drücken"}
           }
         },
         "on": [
@@ -206,30 +528,20 @@
               {
                 "target": "select_cross_section_curves",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Select", "de": "Auswählen" },
-                  "reuse": { "en": "Select", "de": "Auswählen" }
-                },
+                "label": {"native": {"en": "Take selection", "de": "Auswahl übernehmen"}, "reuse": {"en": "Take selection", "de": "Auswahl übernehmen"}},
                 "effects": [
                   {
                     "mutation": "action",
                     "action": "command.addSelection",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "sections"
-                      },
-                      "targets": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "targets"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "sections"},
+                      "targets": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
                     }
+                  },
+                  {
+                    "mutation": "scene.wires",
+                    "selection": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "sections"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "sectionsWires"}]}
                   }
                 ]
               }
@@ -240,11 +552,9 @@
             "transitions": [
               {
                 "target": "sweep2_options_dialog",
-                "key": "Enter",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "guard": "canSweep",
+                "key": "f",
+                "label": {"native": {"en": "Continue", "de": "Weiter"}, "reuse": {"en": "Continue", "de": "Weiter"}}
               }
             ]
           },
@@ -253,12 +563,72 @@
             "transitions": [
               {
                 "target": "sweep2_options_dialog",
+                "guard": "canSweep",
                 "key": "RightClick",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "label": {"native": {"en": "Continue", "de": "Weiter"}, "reuse": {"en": "Continue", "de": "Weiter"}}
               }
+            ]
+          },
+          {
+            "event": "mode.swapRails",
+            "transitions": [
+              {
+                "target": "select_cross_section_curves",
+                "key": "r",
+                "label": {"native": {"en": "Swap rails", "de": "Schienen tauschen"}, "reuse": {"en": "Swap rails", "de": "Schienen tauschen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "swap"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railA"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "railA"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railB"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "railB"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "swap"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "swapWires"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railAWires"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "railAWires"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "railBWires"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "railBWires"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "swapWires"}]}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_second_rail",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "railB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "sections"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -268,41 +638,33 @@
         "on": [
           {
             "event": "dialog.ok",
+            "transitions": [{"target": "committed", "label": {"native": {"en": "Create", "de": "Erstellen"}, "reuse": {"en": "Create", "de": "Erstellen"}}}]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {"target": "committed", "key": "f", "label": {"native": {"en": "Create", "de": "Erstellen"}, "reuse": {"en": "Create", "de": "Erstellen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
             "transitions": [
               {
-                "target": "committed",
-                "key": "o",
-                "label": {
-                  "native": { "en": "OK", "de": "OK" },
-                  "reuse": { "en": "OK", "de": "OK" }
-                },
-                "effects": [
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "dialogAccepted"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": true
-                    }
-                  }
-                ]
+                "target": "select_cross_section_curves",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
@@ -312,64 +674,25 @@
         "items": [
           {
             "kind": "label",
-            "id": "select_first_rail-prompt",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Select first rail", "de": "Erste Schiene auswählen" },
-              "reuse": { "en": "Select first rail", "de": "Erste Schiene auswählen" }
+              "native": {"en": "Select the first rail", "de": "Erste Führungsschiene wählen"},
+              "reuse": {"en": "Select the first rail", "de": "Erste Führungsschiene wählen"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0, 0.6]}
           },
           {
-            "kind": "preview",
-            "id": "select_first_rail-preview",
-            "role": "preview",
-            "previewKind": "rail",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "needed",
+                "label": {"native": {"en": "Picks still needed", "de": "Noch zu wählen"}, "reuse": {"en": "Picks still needed", "de": "Noch zu wählen"}},
+                "value": {"kind": "const", "value": 3},
+                "quantity": "count"
               }
-            }
+            ]
           }
         ]
       },
@@ -378,64 +701,33 @@
         "items": [
           {
             "kind": "label",
-            "id": "select_second_rail-prompt",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Select second rail", "de": "Zweite Schiene auswählen" },
-              "reuse": { "en": "Select second rail", "de": "Zweite Schiene auswählen" }
+              "native": {"en": "Select the second rail", "de": "Zweite Führungsschiene wählen"},
+              "reuse": {"en": "Select the second rail", "de": "Zweite Führungsschiene wählen"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0, 0.6]}
           },
           {
-            "kind": "preview",
-            "id": "select_second_rail-preview",
+            "kind": "entity-highlight",
+            "id": "first-rail",
             "role": "preview",
-            "previewKind": "rail",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
+            "geometryEntityKind": "wire",
+            "entityId": {"kind": "definition", "name": "firstRailIds"}
+          },
+          {"kind": "markers", "id": "rail-numbers", "role": "index", "items": {"kind": "definition", "name": "railNumbers"}},
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "needed",
+                "label": {"native": {"en": "Picks still needed", "de": "Noch zu wählen"}, "reuse": {"en": "Picks still needed", "de": "Noch zu wählen"}},
+                "value": {"kind": "const", "value": 2},
+                "quantity": "count"
               }
-            }
+            ]
           }
         ]
       },
@@ -444,64 +736,121 @@
         "items": [
           {
             "kind": "label",
-            "id": "select_cross_section_curves-prompt",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Select cross-section curves", "de": "Querschnittskurven auswählen" },
-              "reuse": { "en": "Select cross-section curves", "de": "Querschnittskurven auswählen" }
+              "native": {
+                "en": "Select the cross-section curves, then press Enter. R swaps the rails",
+                "de": "Querschnittskurven wählen, dann Enter drücken. R tauscht die Schienen"
+              },
+              "reuse": {
+                "en": "Select the cross-section curves, then press Enter. R swaps the rails",
+                "de": "Querschnittskurven wählen, dann Enter drücken. R tauscht die Schienen"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0, 0.6]}
           },
           {
-            "kind": "preview",
-            "id": "select_cross_section_curves-preview",
+            "kind": "entity-highlight",
+            "id": "first-rail",
             "role": "preview",
-            "previewKind": "cross-sections",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "sections"
-                  }
-                ]
+            "geometryEntityKind": "wire",
+            "entityId": {"kind": "definition", "name": "firstRailIds"}
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "second-rail",
+            "role": "preview",
+            "geometryEntityKind": "wire",
+            "entityId": {"kind": "definition", "name": "secondRailIds"}
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "section",
+            "role": "preview",
+            "geometryEntityKind": "wire",
+            "entityId": {"kind": "definition", "name": "sectionIds"}
+          },
+          {"kind": "markers", "id": "rail-numbers", "role": "index", "items": {"kind": "definition", "name": "railNumbers"}},
+          {"kind": "markers", "id": "section-numbers", "role": "index", "items": {"kind": "definition", "name": "sectionNumbers"}},
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "sections",
+                "label": {"native": {"en": "Cross sections", "de": "Querschnitte"}, "reuse": {"en": "Cross sections", "de": "Querschnitte"}},
+                "value": {"kind": "definition", "name": "sectionCount"},
+                "quantity": "count"
               }
-            }
+            ]
+          },
+          {
+            "kind": "label",
+            "id": "same-rail",
+            "role": "hint",
+            "text": {
+              "native": {"en": "Both rails are the same curve", "de": "Beide Schienen sind dieselbe Kurve"},
+              "reuse": {"en": "Both rails are the same curve", "de": "Beide Schienen sind dieselbe Kurve"}
+            },
+            "position": {"kind": "definition", "name": "sameCurveHintAnchor"},
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "first-rail-refused",
+            "role": "hint",
+            "text": {
+              "native": {
+                "en": "The first rail must be one connected, unbranched curve (U: back)",
+                "de": "Erste Schiene: eine zusammenhängende, unverzweigte Kurve wählen (U: zurück)"
+              },
+              "reuse": {
+                "en": "The first rail must be one connected, unbranched curve (U: back)",
+                "de": "Erste Schiene: eine zusammenhängende, unverzweigte Kurve wählen (U: zurück)"
+              }
+            },
+            "position": {"kind": "definition", "name": "firstRailWarning"},
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "second-rail-refused",
+            "role": "hint",
+            "text": {
+              "native": {
+                "en": "The second rail must be one connected, unbranched curve (U: back)",
+                "de": "Zweite Schiene: eine zusammenhängende, unverzweigte Kurve wählen (U: zurück)"
+              },
+              "reuse": {
+                "en": "The second rail must be one connected, unbranched curve (U: back)",
+                "de": "Zweite Schiene: eine zusammenhängende, unverzweigte Kurve wählen (U: zurück)"
+              }
+            },
+            "position": {"kind": "definition", "name": "secondRailWarning"},
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "section-refused",
+            "role": "hint",
+            "text": {
+              "native": {"en": "Each cross section must be unbranched", "de": "Kein Querschnitt darf verzweigt sein"},
+              "reuse": {"en": "Each cross section must be unbranched", "de": "Kein Querschnitt darf verzweigt sein"}
+            },
+            "position": {"kind": "definition", "name": "sectionWarning"},
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "missing",
+            "role": "hint",
+            "text": {
+              "native": {"en": "Select one or more cross-section curves", "de": "Eine oder mehrere Querschnittskurven wählen"},
+              "reuse": {"en": "Select one or more cross-section curves", "de": "Eine oder mehrere Querschnittskurven wählen"}
+            },
+            "position": {"kind": "definition", "name": "missingHintAnchor"},
+            "tone": {"kind": "const", "value": "warning"}
           }
         ]
       },
@@ -510,88 +859,75 @@
         "items": [
           {
             "kind": "label",
-            "id": "sweep2_options_dialog-prompt",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Sweep2 options", "de": "Sweep2-Optionen" },
-              "reuse": { "en": "Sweep2 options", "de": "Sweep2-Optionen" }
+              "native": {"en": "Press Enter or F to create the sweep", "de": "Enter oder F drücken, um den Sweep zu erzeugen"},
+              "reuse": {"en": "Press Enter or F to create the sweep", "de": "Enter oder F drücken, um den Sweep zu erzeugen"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0, 0.6]}
           },
           {
-            "kind": "preview",
-            "id": "sweep2_options_dialog-preview",
+            "kind": "entity-highlight",
+            "id": "first-rail",
             "role": "preview",
-            "previewKind": "dialog",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
+            "geometryEntityKind": "wire",
+            "entityId": {"kind": "definition", "name": "firstRailIds"}
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "second-rail",
+            "role": "preview",
+            "geometryEntityKind": "wire",
+            "entityId": {"kind": "definition", "name": "secondRailIds"}
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "section",
+            "role": "preview",
+            "geometryEntityKind": "wire",
+            "entityId": {"kind": "definition", "name": "sectionIds"}
+          },
+          {"kind": "markers", "id": "rail-numbers", "role": "index", "items": {"kind": "definition", "name": "railNumbers"}},
+          {"kind": "markers", "id": "section-numbers", "role": "index", "items": {"kind": "definition", "name": "sectionNumbers"}},
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "sections",
+                "label": {"native": {"en": "Cross sections", "de": "Querschnitte"}, "reuse": {"en": "Cross sections", "de": "Querschnitte"}},
+                "value": {"kind": "definition", "name": "sectionCount"},
+                "quantity": "count"
               }
-            }
+            ]
+          },
+          {
+            "kind": "label",
+            "id": "same-rail",
+            "role": "hint",
+            "text": {
+              "native": {"en": "Both rails are the same curve", "de": "Beide Schienen sind dieselbe Kurve"},
+              "reuse": {"en": "Both rails are the same curve", "de": "Beide Schienen sind dieselbe Kurve"}
+            },
+            "position": {"kind": "definition", "name": "sameCurveHintAnchor"},
+            "tone": {"kind": "const", "value": "warning"}
           }
         ]
       }
     ]
   },
   "commit": {
-    "fromStates": ["ready"],
+    "when": "canSweep",
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "command.finish",
+      "action": "surface.sweep2",
       "params": {
-        "commandId": {
-          "kind": "const",
-          "value": "surface.sweep2"
-        },
-        "resultKind": {
-          "kind": "const",
-          "value": "sweptSurface"
-        }
+        "railA": {"kind": "definition", "name": "firstRailWire"},
+        "railB": {"kind": "definition", "name": "secondRailWire"},
+        "sections": {"kind": "definition", "name": "sections"}
       }
     }
-  },
-  "key": "q",
-  "produces": {
-    "typology": "spatial.shape.surface.sweep2"
   }
 }

@@ -46,6 +46,7 @@ semio-framework-schema-registry = { workspace = true }
 semio-framework-tool-machine = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-framework-io-base64 = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-s-artifact-layout-layout-clipboard-wire = { path = "../../📋️clipboard/📦️packages/🦀️rust" }
 semio-s-artifact-layout-layout-export-sources = { path = "../../📤️export-tool-job/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { workspace = true }

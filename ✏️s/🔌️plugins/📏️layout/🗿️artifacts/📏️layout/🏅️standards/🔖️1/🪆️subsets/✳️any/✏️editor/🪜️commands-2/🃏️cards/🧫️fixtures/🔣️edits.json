@@ -1,0 +1,33 @@
+{
+  "fields": [
+    { "key": "title", "kind": { "text": { "multiline": false, "maximumBytes": 16 } }, "default": "\"\"" },
+    { "key": "body", "kind": { "text": { "multiline": true, "maximumBytes": 64 } }, "default": "\"\"" },
+    { "key": "size", "kind": { "number": { "minimum": 1, "maximum": 100, "step": 1 } }, "default": "12" },
+    { "key": "bold", "kind": "flag", "default": "false" },
+    { "key": "fill", "kind": "color", "default": "\"#10203040\"" },
+    { "key": "align", "kind": { "choice": ["left", "right"] }, "default": "\"left\"" }
+  ],
+  "media": [
+    { "kind": "picture", "mime": "image/png", "extensions": ["png"] },
+    { "kind": "table", "mime": "text/csv", "extensions": ["csv"] }
+  ],
+  "edits": [
+    { "name": "text", "content": "{}", "path": "title", "value": "Plan \"A\"", "expected": "{\"title\":\"Plan \\\"A\\\"\"}" },
+    { "name": "number keeps key order", "content": "{\"title\":\"x\"}", "path": "size", "value": " 24 ", "expected": "{\"size\":24,\"title\":\"x\"}" },
+    { "name": "flag", "content": "{}", "path": "bold", "value": "true", "expected": "{\"bold\":true}" },
+    { "name": "color keeps its alpha", "content": "{}", "path": "fill", "value": "#ff0000", "expected": "{\"fill\":\"#ff000040\"}" },
+    { "name": "color alpha", "content": "{}", "path": "fill.alpha", "value": "1", "expected": "{\"fill\":\"#102030ff\"}" },
+    { "name": "choice", "content": "{}", "path": "align", "value": "right", "expected": "{\"align\":\"right\"}" },
+    { "name": "default value changes nothing", "content": "{}", "path": "size", "value": "12", "expected": null },
+    { "name": "number outside its range", "content": "{}", "path": "size", "value": "101", "refused": true },
+    { "name": "text beyond its bytes", "content": "{}", "path": "title", "value": "seventeen letters", "refused": true },
+    { "name": "line break in one line", "content": "{}", "path": "title", "value": "a\nb", "refused": true },
+    { "name": "unknown option", "content": "{}", "path": "align", "value": "up", "refused": true },
+    { "name": "unknown field", "content": "{}", "path": "radius", "value": "1", "refused": true }
+  ],
+  "drops": [
+    { "mime": "image/png", "name": "photo.csv", "kind": "picture" },
+    { "mime": "", "name": "rows.CSV", "kind": "table" },
+    { "mime": "application/pdf", "name": "plan.pdf", "kind": null }
+  ]
+}

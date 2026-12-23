@@ -1,0 +1,12 @@
+[
+  ["start"],
+  ["pointer.down", [0, 0, 0]],
+  ["pointer.move", [3, 0, 0]],
+  ["pointer.down", [3, 0, 0]],
+  {"event": "key", "key": "u"},
+  ["pointer.down", [0, 0, 0]],
+  ["pointer.move", [3, 2, 0]],
+  ["set.width", 0],
+  ["set.width", 4],
+  ["set.depth", 2.5]
+]

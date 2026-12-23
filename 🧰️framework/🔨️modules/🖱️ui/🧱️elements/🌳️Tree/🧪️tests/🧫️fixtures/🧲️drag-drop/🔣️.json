@@ -1,5 +1,13 @@
 {
   "schema": "semio.ui.tree-drop/v1",
+  "nestRows": [
+    { "nests": false, "position": "before", "accepts": true },
+    { "nests": false, "position": "inside", "accepts": false },
+    { "nests": false, "position": "after", "accepts": true },
+    { "nests": true, "position": "before", "accepts": true },
+    { "nests": true, "position": "inside", "accepts": true },
+    { "nests": true, "position": "after", "accepts": true }
+  ],
   "positions": [
     { "name": "top edge", "top": 100, "height": 24, "y": 100, "position": "before" },
     { "name": "just inside the top quarter", "top": 100, "height": 24, "y": 105.9, "position": "before" },

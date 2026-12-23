@@ -16,7 +16,7 @@ mod history_target;
 //#region 🔖️Mutations
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[mutations(snapshot = Grid2dSnapshot, diff = Grid2dDiff, schema = "wfcgrid2d", reference = Grid2dSnapshot, reference_diff = Grid2dDiff)]
+#[mutations(snapshot = Grid2dSnapshot, diff = Grid2dDiff, schema = "wfcgrid2d", reference = Grid2dSnapshot, reference_diff = Grid2dDiff, sync_bounded(ReplaceContent))]
 pub enum Grid2dMutation {
     ChangeSeed(crate::standards::v1::subsets::any::schema::mutations::change_seed::ChangeSeed),
     ResizeGrid(crate::standards::v1::subsets::any::schema::mutations::resize_grid::ResizeGrid),
@@ -37,6 +37,7 @@ pub enum Grid2dMutation {
     ChangeRule(crate::standards::v1::subsets::any::schema::mutations::change_rule::ChangeRule),
     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
     AssignCells(crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells),
+    ReplaceContent(crate::standards::v1::subsets::any::schema::mutations::replace_content::ReplaceContent),
 }
 
 //#region 🏷️Kinds
@@ -63,6 +64,7 @@ pub const KINDS: &[&str] = &[
     "change-rule",
     "change-solver",
     "assign-cells",
+    "replace-content",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
@@ -123,6 +125,11 @@ mod tests;
 /// 🏗️ Builder of the `assign_cells` leaf for this aggregate; the leaf builder stays generic over its aggregate.
 pub fn assign_cells(cells: Vec<crate::schema::snapshot::WfcCellAssignment2d>) -> Grid2dMutation {
     crate::standards::v1::subsets::any::schema::mutations::assign_cells::assign_cells::<Grid2dMutation>(cells)
+}
+
+/// 🏗️ Builder of the `replace_content` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn replace_content(content: crate::standards::v1::subsets::any::schema::mutations::replace_content::Grid2dContent) -> Grid2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::replace_content::replace_content::<Grid2dMutation>(content)
 }
 
 /// 🏗️ Builder of the `change_cell_size` leaf for this aggregate; the leaf builder stays generic over its aggregate.

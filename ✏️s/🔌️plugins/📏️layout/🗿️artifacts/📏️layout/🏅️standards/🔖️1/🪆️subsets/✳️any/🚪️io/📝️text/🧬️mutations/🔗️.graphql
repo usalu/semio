@@ -31,6 +31,7 @@ input UpdateGrid { baselineGrid: Float! baselineOffset: Float! snapToBaseline: B
 input SetFrameFlags { pageId: String! frameId: String! locked: Boolean visible: Boolean }
 input UpdateParagraphStyle { id: String! name: String! fontFamily: String! fontSize: Float! fontWeight: Float! leading: Float! tracking: Float! alignment: String! }
 input UpdateTextFrame { pageId: String! frameId: String! storyId: String! threadNext: String insetX: Float! insetY: Float! insetWidth: Float! insetHeight: Float! }
+input UpdateCardFrame { pageId: String! frameId: String! content: String linkId: String }
 input UpdateLayer { pageId: String! layerId: String! name: String! visible: Boolean! locked: Boolean! }
 input CreateCharacterStyle { id: String! name: String index: Int }
 input DeleteCharacterStyle { id: String! }
@@ -49,4 +50,4 @@ input DragFrames { pageId: String! targets: [String!]! dx: Float! dy: Float! }
 input RotateFrames { pageId: String! targets: [String!]! pivotX: Float! pivotY: Float! angle: Float! }
 input ScaleFrames { pageId: String! targets: [String!]! pivotX: Float! pivotY: Float! sx: Float! sy: Float! }
 
-union LayoutMutation = RenameLayout | ChangePrintTarget | ChangeDataFields | CreatePage | DeletePage | RenamePage | ChangePageWidth | ChangePageHeight | UpdatePageMargins | UpdatePageColumns | ReorderPages | CreateStory | DeleteStory | EditStory | CreateLink | DeleteLink | ChangeLinkPath | CreateFrame | DeleteFrame | MoveFrame | ResizeFrame | RotateFrame | ChangeFrameFill | ChangeFrameStroke | ChangeFrameWrapMode | ChangeFrameColumns | UpdateGrid | SetFrameFlags | UpdateParagraphStyle | UpdateTextFrame | UpdateLayer | CreateCharacterStyle | DeleteCharacterStyle | UpdateCharacterStyle | UpdateParentPage | UpdateSpread | SetPageParent | SetPageGuides | SetStoryRuns | UpdateLink | SetPageOverrides | CreateLayer | SetFrameLayer | ReorderFrame | DragFrames | RotateFrames | ScaleFrames
+union LayoutMutation = RenameLayout | ChangePrintTarget | ChangeDataFields | CreatePage | DeletePage | RenamePage | ChangePageWidth | ChangePageHeight | UpdatePageMargins | UpdatePageColumns | ReorderPages | CreateStory | DeleteStory | EditStory | CreateLink | DeleteLink | ChangeLinkPath | CreateFrame | DeleteFrame | MoveFrame | ResizeFrame | RotateFrame | ChangeFrameFill | ChangeFrameStroke | ChangeFrameWrapMode | ChangeFrameColumns | UpdateGrid | SetFrameFlags | UpdateParagraphStyle | UpdateTextFrame | UpdateCardFrame | UpdateLayer | CreateCharacterStyle | DeleteCharacterStyle | UpdateCharacterStyle | UpdateParentPage | UpdateSpread | SetPageParent | SetPageGuides | SetStoryRuns | UpdateLink | SetPageOverrides | CreateLayer | SetFrameLayer | ReorderFrame | DragFrames | RotateFrames | ScaleFrames

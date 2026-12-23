@@ -31,7 +31,7 @@ where
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "fix", entity: "slot", kind: "pin-slot", record: "FixedSlot" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Pin Slot", "Slot fixieren")
+        semio_ui_locale::LocalizedLabel::native("Pin Slot", "Slot anheften")
     }
 }
 

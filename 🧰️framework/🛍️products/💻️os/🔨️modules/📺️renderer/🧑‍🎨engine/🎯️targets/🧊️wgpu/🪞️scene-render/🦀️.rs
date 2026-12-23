@@ -24,7 +24,8 @@ use semio_renderer_wgpu_scene_state::{CANVAS_CATALOGUE_HOVER, CANVAS_GESTURE, SC
 #[cfg(target_arch = "wasm32")]
 use semio_renderer_wgpu_scene_state::{CANVAS_CATALOGUE_HOVER, CANVAS_GESTURE, SCENE_LIST_TRANSFER, SCENE_STATE, now_ms};
 use semio_renderer_wgpu_canvas2d_host::{cancel_due, cancel_into, cancel_stale_into, drag, paint, pointer_button_into, pointer_move_into, release, retire_window};
-use semio_renderer_wgpu_scene_canvas2d::{CanvasRasterKeys, render_canvas_2d};
+use semio_renderer_wgpu_scene_canvas2d::{CanvasRasterKeys, canvas_scene_content_bounds, canvas_context_target_at, canvas_secondary_press_reaches_the_app, canvas_pick_merge, canvas_pick_select_at, canvas_picks_on_click, render_canvas_2d};
+pub use semio_renderer_wgpu_scene_canvas2d::{CanvasContextTarget, CanvasPickDomain, context_pick};
 use semio_renderer_wgpu_scene_ink::{INK_INTERACTION_ITEM_CAPACITY, InkCameraF, InkCameraJson, ink_hits_point, ink_screen_to_world, render_ink_canvas};
 use semio_renderer_wgpu_scene_feeds::{EventFeedEntryJson, event_feed_hit, event_feed_layout, event_feed_row_height, graph_timeline_hit, render_event_feed, render_graph_timeline, stage_world3d_accessibility_controls, tiled_map_context_menu_target};
 use semio_renderer_wgpu_scene_tables::{TableColumn, block_list_hit, block_list_transfer_drop_action, block_list_transfer_start, merge_action_args, render_block_list, render_diff_view, render_table, table_hit, table_metrics, table_row_id, table_transfer_start};
@@ -43,6 +44,14 @@ pub use scene_input::*;
 #[path = "../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🩹️map-unavailable/🦀️.rs"]
 mod map_unavailable;
 pub use map_unavailable::render_map_unavailable;
+
+#[path = "../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🎛️transform-chips/🦀️.rs"]
+mod transform_chips;
+pub use transform_chips::paint_paint2d_transform_chips;
+
+#[path = "../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🧵️text-draft/🦀️.rs"]
+mod text_draft;
+pub use text_draft::canvas_text_paint2d;
 
 #[path = "../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🎨️scene-render-entry/🦀️.rs"]
 mod scene_render_entry;

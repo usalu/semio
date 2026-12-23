@@ -27,7 +27,11 @@ const DIRECTORIES: &[&str] = &[
     "🕳️mask-cell",
     "🔳️unmask-cell",
     "📛️change-tile-label",
+    "🪞️change-tile-symmetry",
     "🔀️change-rule",
+    "🎛️change-solver",
+    "🖐️assign-cells",
+    "🔁️replace-content",
 ];
 
 #[test]

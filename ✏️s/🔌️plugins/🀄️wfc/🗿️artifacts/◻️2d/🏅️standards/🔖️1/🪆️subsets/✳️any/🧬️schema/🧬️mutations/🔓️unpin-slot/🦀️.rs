@@ -29,7 +29,7 @@ where
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "clear", entity: "slot", kind: "unpin-slot", record: "ClearedSlot" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Unpin Slot", "Fixierung des Slots aufheben")
+        semio_ui_locale::LocalizedLabel::native("Unpin Slot", "Slot lösen")
     }
 }
 

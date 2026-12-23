@@ -20,7 +20,7 @@ fn repository_root_is_refused_as_a_workspace_folder() {
 #[test]
 fn an_agent_session_beats_presence_once_per_hub_connection_and_claims_no_identity() {
     use store::sync::{ArtifactEvent, ArtifactSyncStatus, RemoteState};
-    let status = |remote| ArtifactEvent::Status(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote, acknowledged_head: None, write_failure: None });
+    let status = |remote| ArtifactEvent::Status(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote, acknowledged_head: None, write_failure: None, blob_upload: None });
     assert!(agent_presence_moment(&ArtifactEvent::Session { actor: "hub.v1.agent".to_string(), color: 3 }));
     assert!(agent_presence_moment(&status(RemoteState::Live { peer_count: 1 })));
     for quiet in [status(RemoteState::Connecting), status(RemoteState::Detached), status(RemoteState::Backoff { retry_in_ms: 500 }), ArtifactEvent::Presence { peers: Vec::new() }, ArtifactEvent::DocumentBackbone { message: Vec::new() }] {
@@ -75,7 +75,7 @@ fn a_relay_queues_deliveries_in_order_and_withholds_them_while_a_transaction_fin
     relay.record_actor("hub.v1.session".to_string());
     assert_eq!(relay.actor().as_deref(), Some("hub.v1.session"));
     assert!(!relay.await_live(0));
-    relay.record(Some(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None }), None);
+    relay.record(Some(ArtifactSyncStatus { persisted: true, pending_mutations: 0, remote: RemoteState::Live { peer_count: 1 }, acknowledged_head: None, write_failure: None, blob_upload: None }), None);
     assert!(relay.await_live(0));
 }
 
@@ -166,7 +166,7 @@ fn a_hub_session_edit_is_refused_before_its_guest_runs_unless_an_author_holds_a_
     let revoked = hub_edit_refusal(Ok(DirectorySpaceRole::Author), "note", Some(("hub-note", &document))).expect("a terminal link takes no edit");
     assert_eq!(revoked.code, store::sync::DocumentLinkStatus::AccessRevoked.code());
     let guest_output = serde_json::json!({ "source": "guest", "value": 7 });
-    let committed = commits_with_nothing_relayed(vec![AppFrame::TransactionCommitted { txn_id: "t".into(), edit_id: "e".into(), relay: None, output: Some(guest_output.clone()) }]);
+    let committed = commits_with_nothing_relayed(vec![AppFrame::TransactionCommitted { txn_id: "t".into(), edit_id: "e".into(), relay: None, output: Some(guest_output.clone()), follow_up: false }]);
     assert!(matches!(&committed[..], [AppFrame::TransactionCommitted { relay: Some(relay), .. }] if !relay.acknowledged && relay.refused.is_none()), "{committed:?}");
     assert!(matches!(&committed[..], [AppFrame::TransactionCommitted { output: Some(output), .. }] if output == &guest_output));
 }
@@ -224,6 +224,6 @@ fn a_read_only_hub_member_reads_the_view_but_runs_nothing() {
     for read in [AppCommand::View(ViewRequest::ReadSelection), AppCommand::ReadConfigState, AppCommand::ReadWindowConfigState, AppCommand::ReadDraftState, AppCommand::ReadHistory] {
         assert!(!authors_edit(&read), "{read:?}");
     }
-    let run = AppCommand::View(ViewRequest::Run { capability_id: "framework.setCamera".into(), input: serde_json::json!({}), view_state: semio_framework::ViewModel::new(semio_framework::Locale::En, semio_framework::Terminology::Native) });
+    let run = AppCommand::View(ViewRequest::Run { capability_id: "framework.setCamera".into(), input: serde_json::json!({}), view_state: semio_framework::ViewModel::new(semio_framework::Locale::En, semio_framework::Terminology::Native).into() });
     assert!(authors_edit(&run));
 }

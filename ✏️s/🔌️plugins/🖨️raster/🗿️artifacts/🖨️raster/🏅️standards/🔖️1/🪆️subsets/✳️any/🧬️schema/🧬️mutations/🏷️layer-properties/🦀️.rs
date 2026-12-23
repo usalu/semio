@@ -1,4 +1,4 @@
-//! 🏷️ Raster layer property mutations: visibility, lock, opacity, blend mode, adjustment kind and parameter, and transform.
+//! 🏷️ Raster layer property mutations: visibility, lock, opacity, blend mode, clipping, adjustment kind and parameter, transform, and the document's canvas and guides.
 
 #![allow(clippy::result_large_err)]
 #![allow(unexpected_cfgs)]
@@ -16,6 +16,12 @@ pub mod change_layer_adjustment_parameter;
 pub mod change_layer_blend_mode;
 #[path = "../🔒️change-layer-locked/🦀️.rs"]
 pub mod change_layer_locked;
+#[path = "../🖼️change-canvas/🦀️.rs"]
+pub mod change_canvas;
+#[path = "../📏️change-guides/🦀️.rs"]
+pub mod change_guides;
+#[path = "../✂️change-layer-clipping/🦀️.rs"]
+pub mod change_layer_clipping;
 #[path = "../🌫️change-layer-opacity/🦀️.rs"]
 pub mod change_layer_opacity;
 #[path = "../📐️change-layer-transform/🦀️.rs"]

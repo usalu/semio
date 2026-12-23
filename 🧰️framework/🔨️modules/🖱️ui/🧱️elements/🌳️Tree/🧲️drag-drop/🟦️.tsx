@@ -41,6 +41,15 @@ export function treeForeignDropMime(types: readonly string[], rowReorderMime: st
 
 const TREE_SECTION_REORDER_MIME_KIND = "application/x-semio-tree-section-reorder";
 
+/** 🪆️ Drag data a row carries, with an empty value, when a reordered row may also drop onto it to become its child. */
+export const TREE_ROW_NEST_MIME = "application/x-semio-tree-row-nest";
+
+/** 🫳️ Whether a row takes a reordered row at `position`: beside it when it takes reorders at all, inside it only when it takes children. */
+export function treeRowAcceptsDrop(dragData: Readonly<Record<string, string>> | undefined, rowReorderMime: string, position: "before" | "after" | "inside" | undefined): boolean {
+  if (!dragData?.[rowReorderMime] || position === undefined) return false;
+  return position !== "inside" || dragData[TREE_ROW_NEST_MIME] !== undefined;
+}
+
 /** 🔀️ True when a drag carries only internal tree reorder data (not palette payloads). */
 export function isTreeReorderDragEvent(event: React.DragEvent): boolean {
   const types = [...event.dataTransfer.types];

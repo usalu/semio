@@ -1,0 +1,53 @@
+"🔤️ One in-place text edit session; transform maps the field's local frame into world space."
+type TextOverlay {
+  id: String!
+  value: String!
+  transform: [Float!]!
+  width: Float
+  style: TextOverlayStyle!
+  label: String!
+  escape: TextOverlayEscape
+  closing: Boolean
+  limit: Int
+  lines: [TextOverlayLine!]
+  actions: TextOverlayActions!
+}
+type TextOverlayLine {
+  top: Float!
+  height: Float!
+  stops: [TextOverlayStop!]!
+}
+type TextOverlayStop {
+  offset: Int!
+  x: Float!
+  frame: [Float!]
+}
+type TextOverlayStyle {
+  fontFamily: String!
+  fontSize: Float!
+  lineHeight: Float!
+  letterSpacing: Float!
+  color: [Float!]!
+  align: TextOverlayAlign!
+  italic: Boolean
+}
+type TextOverlayActions {
+  input: String!
+  commit: String!
+  cancel: String!
+}
+type TextOverlayEvent {
+  action: String!
+  id: String!
+  value: String
+  refused: Boolean
+}
+enum TextOverlayAlign {
+  start
+  center
+  end
+}
+enum TextOverlayEscape {
+  commit
+  cancel
+}

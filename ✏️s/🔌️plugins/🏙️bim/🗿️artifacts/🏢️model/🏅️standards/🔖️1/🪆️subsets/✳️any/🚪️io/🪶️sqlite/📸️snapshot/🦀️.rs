@@ -1,7 +1,7 @@
 //! 🏢️ Literal BIM fields, exact scalar words and owned authored relationships.
 use pack::snapshot::ArtifactSqliteSnapshot as _;
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnchorEnd,AnnotationAnchor,AreaMeasure,Axis,Baluster,ClashRef,ClassificationItem,CurtainGrid,CurtainPanel,DetailLevel,DimensionUnit,DoorLeaves,ElementSelector,EndJoin,ExprPoint3,FamilyCategory,Infill,IssuePriority,IssueStatus,IssueViewpoint,Layer,LocationLine,MaterialCategory,MepShape,MepSystem,OpeningKind,Orientation,Paper,ParameterKind,ParametricProfile,Phase,Point2,Point3,Profile,Project,PropertyDef,PropertyKind,PropertySet,PropertyValue,RailingHost,Rgb,RiserKind,RoofShape,RuleKind,RuleScope,RuleSeverity,ScheduleCategory,ScheduleColumn,ScheduleFilter,ScheduleGroup,ScheduleKey,ScheduleOp,ScheduleSort,SectionBox,Slope,SolidAxis,SolidShape,SpaceBoundary,StairFlight,StairStringer,Swing,TagCategory,TemplateTarget,Terminator,TopConstraint,Vertex,ViewCamera,ViewCategory,ViewCrop,ViewKind,ViewPlane,WallSide};
-use crate::standards::v1::subsets::any::schema::snapshot::{AnnotationStyle,AreaScheme,Beam,BeamType,Building,Ceiling,CeilingType,ClashSet,ClassificationSystem,Column,ColumnType,Component,ComponentOverride,CurtainPanelOverride,CurtainWall,CurtainWallType,DesignOption,Dimension,DoorType,ElementMembership,Family,FamilyParameter,FamilySolid,GridLine,Issue,IssueComment,Leader,LoadCase,Material,MepElement,ModelSnapshot,Opening,OptionGroup,PropertyTemplate,Railing,Ramp,Restraints,Roof,RoofType,Rule,Schedule,Sheet,SheetRevision,Site,Slab,SlabType,Space,SpaceConditions,Stair,Storey,StructuralLoad,StructuralLocation,StructuralSupport,Tag,TextNote,View,Viewport,Wall,WallSweep,WallType,WindowType,Workset,Zone};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnchorEnd,AnnotationAnchor,AnnotationHost,AreaMeasure,Axis,Baluster,ClashRef,ClassificationItem,CurtainGrid,CurtainPanel,DetailLevel,DimensionUnit,DoorLeaves,ElementSelector,EndJoin,ExprPoint3,FamilyCategory,Infill,IssuePriority,IssueStatus,IssueViewpoint,Layer,LocationLine,MaterialCategory,MepShape,MepSystem,OpeningKind,Orientation,Paper,ParameterKind,ParametricProfile,Phase,Point2,Point3,Profile,Project,PropertyDef,PropertyKind,PropertySet,PropertyValue,RailingHost,Rgb,RiserKind,RoofShape,RuleKind,RuleScope,RuleSeverity,ScheduleCategory,ScheduleColumn,ScheduleFilter,ScheduleGroup,ScheduleKey,ScheduleOp,ScheduleSort,SectionBox,Slope,SolidAxis,SolidShape,SpaceBoundary,StairFlight,StairStringer,Swing,TagCategory,TemplateTarget,Terminator,TopConstraint,Vertex,ViewCamera,ViewCategory,ViewCrop,ViewKind,ViewPlane,WallSide};
+use crate::standards::v1::subsets::any::schema::snapshot::{AnnotationStyle,AreaScheme,Beam,BeamType,Building,Ceiling,CeilingType,ClashSet,ClassificationSystem,Column,ColumnType,Component,ComponentOverride,CurtainPanelOverride,CurtainWall,CurtainWallType,DesignOption,Dimension,DoorType,ElementMembership,Family,FamilyParameter,FamilySolid,GridLine,Group,Issue,IssueComment,Leader,LoadCase,Material,MepElement,ModelSnapshot,Opening,OptionGroup,PropertyTemplate,Railing,Ramp,Restraints,Roof,RoofType,Rule,Schedule,Sheet,SheetRevision,Site,Slab,SlabType,Space,SpaceConditions,Stair,Storey,StructuralLoad,StructuralLocation,StructuralSupport,Tag,TextNote,View,Viewport,Wall,WallSweep,WallType,WindowType,Workset,Zone};
 use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;
 use std::collections::{BTreeMap,BTreeSet};
 use semio_framework_value::ValueError;
@@ -124,8 +124,8 @@ entity!(CurtainPanelOverride;curtain:String,u:u32,v:u32,panel:CurtainPanel);
 entity!(Family;name:String,category:FamilyCategory);
 entity!(FamilyParameter;family:String,name:String,kind:ParameterKind,value:String);
 entity!(Zone;name:String,category:String,occupancy_density:f64);
-entity!(Tag;storey:String,element:String,category:TagCategory,offset:Point2,style:String);
-entity!(TextNote;storey:String,position:Point2,text:String,rotation:f64,style:String);
+entity!(Tag;on:AnnotationHost,element:String,category:TagCategory,offset:Point2,style:String);
+entity!(TextNote;on:AnnotationHost,position:Point2,text:String,rotation:f64,style:String);
 entity!(AnnotationStyle;name:String,text_height:f64,terminator:Terminator,unit:DimensionUnit,precision:u32,mark_size:f64,gap:f64,overshoot:f64);
 entity!(Viewport;sheet:String,view:String,position:Point2,scale:u32,crop:Option<ViewCrop>,label:Option<String>);
 entity!(SheetRevision;sheet:String,number:String,date:String,description:String,author:String);
@@ -158,10 +158,11 @@ entity!(CurtainWallType;name:String,panel:CurtainPanel,panel_material:String,mul
 entity!(CurtainWall;storey:String,curtain_wall_type:String,base_offset:f64,phase:Phase,name:String;axis:Axis=>write_axis(1),read_axis(1),top:TopConstraint=>write_top(1),read_top(1),u_grid:Option<CurtainGrid> =>write_optional_grid(2),read_optional_grid(2),v_grid:Option<CurtainGrid> =>write_optional_grid(3),read_optional_grid(3));
 entity!(Ramp;storey:String,width:f64,landing_start:f64,landing_end:f64,landing_turn:f64,max_slope:f64,thickness:f64,material:String,base_offset:f64,railing_left:bool,railing_right:bool,name:String;path:Vec<Vertex> =>write_list("bim_ramp_path"),read_list("bim_ramp_path"),top:TopConstraint=>write_top(4),read_top(4));
 entity!(AreaScheme;name:String,measure:AreaMeasure;usages:Vec<String> =>write_list("bim_area_usage"),read_list("bim_area_usage"),zones:Vec<String> =>write_list("bim_area_zone"),read_list("bim_area_zone"));
-entity!(View;building:String,name:String,kind:ViewKind,storey:Option<String>,plane:Option<ViewPlane>,camera:Option<ViewCamera>,cut_height:Option<f64>,depth:f64,crop:Option<ViewCrop>,phase:Option<Phase>,scale:u32,detail:DetailLevel;hidden:Vec<ViewCategory> =>write_list("bim_view_hidden"),read_list("bim_view_hidden"));
+entity!(Group;name:String;members:Vec<String> =>write_list("bim_group_member"),read_list("bim_group_member"));
+entity!(View;building:String,name:String,detail_of:Option<String>,kind:ViewKind,storey:Option<String>,plane:Option<ViewPlane>,camera:Option<ViewCamera>,cut_height:Option<f64>,depth:f64,crop:Option<ViewCrop>,phase:Option<Phase>,scale:u32,detail:DetailLevel;hidden:Vec<ViewCategory> =>write_list("bim_view_hidden"),read_list("bim_view_hidden"));
 entity!(Sheet;number:String,name:String,paper:Paper,orientation:Orientation,project:String,drawn_by:String,checked_by:String,date:String,revision:String,scale_label:String);
-entity!(Dimension;storey:String,angle:f64,offset:f64,style:String,lock:Option<f64>,name:String;anchors:Vec<AnnotationAnchor> =>write_anchors(()),read_anchors(()));
-entity!(Leader;storey:String,offset:Point2,text:String,style:String;anchor:AnnotationAnchor=>write_leader_anchor(()),read_leader_anchor(()));
+entity!(Dimension;on:AnnotationHost,angle:f64,offset:f64,style:String,lock:Option<f64>,name:String;anchors:Vec<AnnotationAnchor> =>write_anchors(()),read_anchors(()));
+entity!(Leader;on:AnnotationHost,offset:Point2,text:String,style:String;anchor:AnnotationAnchor=>write_leader_anchor(()),read_leader_anchor(()));
 entity!(ScheduleColumn;key:ScheduleKey,heading:Option<String>,total:bool);
 entity!(ScheduleSort;key:ScheduleKey,descending:bool);
 entity!(ScheduleFilter;key:ScheduleKey,op:ScheduleOp,value:String);
@@ -257,6 +258,7 @@ fn visit_rows(snapshot:&ModelSnapshot,p:&mut RowWriter<'_,'_>)->Result<()>{
  write_map(p,"bim_classification_system",root,&snapshot.classification_systems)?;
  for(index,(key,sets))in snapshot.properties.iter().enumerate(){let element=p.insert("bim_property_element",&[Cell::Integer(root),Cell::Integer(ordinal(index)?),Cell::Text(key)])?;for(index,(name,values))in sets.iter().enumerate(){let set=p.insert("bim_property_set",&[Cell::Integer(element),Cell::Integer(ordinal(index)?),Cell::Text(name)])?;for(index,(name,value))in values.iter().enumerate(){let mut c=Cells::new();c.push(Cell::Integer(set))?;c.push(Cell::Integer(ordinal(index)?))?;c.push(Cell::Text(name))?;write_property(value,&mut c)?;c.emit(p,"bim_property_value")?;}}}
  write_maps(p,root,&snapshot.classifications,["bim_classification_element","bim_classification_assignment"])?;
+ write_map(p,"bim_group",root,&snapshot.groups)?;
  Ok(())
 }
 fn project(snapshot:&ModelSnapshot,c:&mut SqliteSnapshotControl<'_>)->Result<SqliteDatabase>{semantic_cells::extent(c.limits())?;let mut p=RowWriter::new(SCHEMA,c)?;visit_rows(snapshot,&mut p)?;p.finish()}
@@ -333,7 +335,7 @@ fn restore(database:&SqliteDatabase,c:&mut SqliteSnapshotControl<'_>)->Result<Mo
  family_solids:read_map(&mut r,"bim_family_solid",root)?,
  property_templates:read_map(&mut r,"bim_property_template",root)?,
  classification_systems:read_map(&mut r,"bim_classification_system",root)?,
- properties:read_properties(&mut r,root)?,classifications:read_maps(&mut r,root,["bim_classification_element","bim_classification_assignment"])?};r.finish()?;Ok(result)
+ properties:read_properties(&mut r,root)?,classifications:read_maps(&mut r,root,["bim_classification_element","bim_classification_assignment"])?,groups:read_map(&mut r,"bim_group",root)?};r.finish()?;Ok(result)
 }
 /// 🪶️ One authored relational visitor admits every native and public snapshot route.
 impl store::os_store::serialization::ArtifactSqliteSnapshotHost for ModelSnapshot{

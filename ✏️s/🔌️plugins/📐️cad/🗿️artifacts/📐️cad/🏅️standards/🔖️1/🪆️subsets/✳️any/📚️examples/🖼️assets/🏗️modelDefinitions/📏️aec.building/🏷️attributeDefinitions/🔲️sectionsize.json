@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.line.sectionsize",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Section size",
+      "de": "Querschnittsmaß"
+    },
+    "reuse": {
+      "en": "Section size",
+      "de": "Querschnittsmaß"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Side length of the square section.",
+      "de": "Seitenlänge des quadratischen Querschnitts."
+    },
+    "reuse": {
+      "en": "Side length of the square section.",
+      "de": "Seitenlänge des quadratischen Querschnitts."
+    }
+  },
+  "field": "sectionSize",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m",
+    "minimum": 0.01,
+    "maximum": 2
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

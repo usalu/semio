@@ -62,6 +62,8 @@ type SyncAttachCardProps = {
   readonly onAttach: (target: SyncAttachTargetV1) => void;
   readonly onDetach: () => void;
   readonly onBrowsePath?: () => void | Promise<void>;
+  /** ⏯️ Cancels (`true`) or resumes the upload of the images that waiting edits name. */
+  readonly onBlobUploadPaused?: (paused: boolean) => void;
 };
 
 /** 🌐️ Every string {@link syncStatusLabelV1} composes, already resolved for the active locale and
@@ -114,7 +116,7 @@ export function useSyncStatusLabel(status: ArtifactSyncStatus | null): string | 
   return syncStatusLabelV1(status, useSyncStatusTexts(status));
 }
 
-export function SyncAttachCard({ activeUri, cardKind, draftPath, syncUtilities, status, quarantinedConflicts, onAction, onDraftPathChange, onClose, onAttach, onDetach, onBrowsePath }: SyncAttachCardProps): ReactElement {
+export function SyncAttachCard({ activeUri, cardKind, draftPath, syncUtilities, status, quarantinedConflicts, onAction, onDraftPathChange, onClose, onAttach, onDetach, onBrowsePath, onBlobUploadPaused }: SyncAttachCardProps): ReactElement {
   const open = cardKind != null;
   const attachLabel = useLabel("ui.sync.attach");
   const detachLabel = useLabel("ui.sync.detach");
@@ -122,6 +124,14 @@ export function SyncAttachCard({ activeUri, cardKind, draftPath, syncUtilities, 
   const quarantinedLabel = useLabel("ui.conflict.quarantined");
   const statusAccessibleLabel = useLabel("ui.sync.statusLabel");
   const statusLine = useSyncStatusLabel(status);
+  const upload = status?.blobUpload;
+  const uploadCounts = { completed: upload?.completed ?? 0, total: upload?.total ?? 0 };
+  const uploadStopped = upload !== undefined && (upload.paused || upload.fault !== undefined);
+  const uploadingLabel = useLabel("ui.sync.uploadingImages", uploadCounts);
+  const uploadStoppedLabel = useLabel("ui.sync.uploadStopped", uploadCounts);
+  const cancelUploadLabel = useLabel("ui.sync.uploadCancel");
+  const resumeUploadLabel = useLabel("ui.sync.uploadResume");
+  const uploadLabel = uploadStopped ? uploadStoppedLabel : uploadingLabel;
   const backboneTitles: Readonly<Record<SyncCardKind, string>> = {
     file: useLabel("ui.sync.backboneFile"),
     folder: useLabel("ui.sync.backboneFolder"),
@@ -158,6 +168,15 @@ export function SyncAttachCard({ activeUri, cardKind, draftPath, syncUtilities, 
                 </p>
               ) : null}
             </SharedBorderRowCell>
+            {upload !== undefined ? (
+              <SharedBorderRow framed={false}>
+                <progress aria-label={uploadLabel} value={upload.completed} max={Math.max(1, upload.total)} className="min-w-0 flex-1" />
+                <span role="status" aria-live="polite" data-semio-sync-upload="" className="text-xs text-muted-foreground">
+                  {uploadLabel}
+                </span>
+                <Button icon={uploadStopped ? "rotate-ccw" : "x"} type="button" data-semio-sync-upload-toggle="" text={uploadStopped ? resumeUploadLabel : cancelUploadLabel} onClick={() => onBlobUploadPaused?.(!uploadStopped)} />
+              </SharedBorderRow>
+            ) : null}
             {quarantinedConflicts.length > 0 ? (
               <SharedBorderRowCell tone="destructive" role="status" data-semio-sync-quarantined="" className="text-xs text-warning-ink">
                 {quarantinedLabel} ({quarantinedConflicts.length})

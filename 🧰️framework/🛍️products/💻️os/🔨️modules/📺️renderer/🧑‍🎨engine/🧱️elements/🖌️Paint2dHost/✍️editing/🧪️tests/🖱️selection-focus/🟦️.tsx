@@ -475,3 +475,87 @@ test("a brush stroke keeps its canvas size, draws once per frame and only the ne
   expect(resized.mock.calls.length).toBe(sized);
 });
 
+
+import gestures from "../🧫️fixtures/🖌️tool-gestures/🔣️.json";
+
+function toolCanvas(activeUtility:string,extra:Partial<ComponentProps<typeof ControlledPixelEditingOverlay>>={}){
+  vi.stubGlobal("ResizeObserver",class {observe(){} unobserve(){} disconnect(){}});
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  const host=document.createElement("div");host.getBoundingClientRect=()=>({left:0,top:0,width:100,height:100} as DOMRect);
+  const dispatch=vi.fn();
+  const props={documentJson:gestures.documentJson,assetsJson:"{}",assetExtentsJson:"{}",selectionJson:'["p"]',activeUtility,brushSize:8,brushOpacity:1,brushColor:"#2878dc",paintTools:gestures.paintTools as never,camera:{current:{x:0,y:0,zoom:1}},container:{current:host},dispatch,onWheel:()=>{},onCameraChange:()=>{},...extra};
+  const view=render(<PixelEditingOverlay {...props}/>);
+  const canvas=view.getByRole("application",{name:"Image editor"});
+  canvas.setPointerCapture=()=>{};canvas.releasePointerCapture=()=>{};canvas.hasPointerCapture=()=>true;
+  const pointer=(type:string,[clientX,clientY]:number[],altKey=false)=>act(()=>{canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:1,button:0,clientX,clientY,altKey}));});
+  const drag=()=>{pointer("pointerdown",gestures.drag.from);pointer("pointermove",gestures.drag.to);pointer("pointerup",gestures.drag.to);};
+  return {view,canvas,dispatch,pointer,drag,rerender:(next:Partial<typeof props>)=>view.rerender(<PixelEditingOverlay {...props} {...next}/>)};
+}
+const sent=(dispatch:ReturnType<typeof vi.fn>,action:string)=>dispatch.mock.calls.filter(call=>call[0]===action).map(call=>call[1]);
+
+test("a gradient drag dispatches one command on release",async()=>{
+  const {dispatch,drag}=toolCanvas("paintGradient");drag();
+  await waitFor(()=>expect(sent(dispatch,"paintGradient")).toEqual([gestures.gradient]));
+});
+
+for(const abort of ["escape","blur","capture","tool"])test(`an aborted gradient drag (${abort}) dispatches nothing`,async()=>{
+  const {canvas,dispatch,pointer,rerender}=toolCanvas("paintGradient");
+  pointer("pointerdown",gestures.drag.from);pointer("pointermove",gestures.drag.to);
+  if(abort==="escape")fireEvent.keyDown(canvas,{key:"Escape"});
+  else if(abort==="blur")fireEvent.blur(canvas);
+  else if(abort==="capture")act(()=>{canvas.dispatchEvent(new PointerEvent("lostpointercapture",{bubbles:true,pointerId:1}));});
+  else rerender({activeUtility:"paintPencil"});
+  pointer("pointerup",gestures.drag.to);
+  expect(dispatch).not.toHaveBeenCalled();
+});
+
+test("the keyboard gradient moves start and end and Escape discards it",async()=>{
+  const {canvas,dispatch}=toolCanvas("paintGradient");
+  for(const key of ["Enter","Enter","ArrowRight","Escape","Enter","Enter","Enter"])fireEvent.keyDown(canvas,{key});
+  expect(dispatch).not.toHaveBeenCalled();
+  fireEvent.keyDown(canvas,{key:"ArrowRight",shiftKey:true});fireEvent.keyDown(canvas,{key:"Enter"});
+  await waitFor(()=>expect(sent(dispatch,"paintGradient")).toEqual([{layerId:"p",shape:"radial",startX:32,startY:32,endX:42,endY:32,dither:false}]));
+});
+
+test("Alt-click sets the clone source once and the offset stays aligned",async()=>{
+  const {view,dispatch,pointer,drag}=toolCanvas("retouchClone");
+  pointer("pointerdown",gestures.clone.source,true);pointer("pointerup",gestures.clone.source,true);
+  await waitFor(()=>expect(view.container.querySelector<SVGPathElement>("[data-source-cursor]")!.style.display).toBe(""));
+  expect(dispatch).not.toHaveBeenCalled();
+  drag();
+  await waitFor(()=>expect(sent(dispatch,"retouchStroke")).toEqual(gestures.clone.strokes.slice(0,1)));
+  await act(async()=>{});
+  drag();
+  await waitFor(()=>expect(sent(dispatch,"retouchStroke")).toEqual(gestures.clone.strokes));
+});
+
+test("S sets the heal source at the pixel cursor",async()=>{
+  const {canvas,dispatch}=toolCanvas("retouchHeal");
+  fireEvent.keyDown(canvas,{key:"s"});fireEvent.keyDown(canvas,{key:"ArrowRight"});fireEvent.keyDown(canvas,{key:"Enter"});
+  await waitFor(()=>expect(sent(dispatch,"retouchStroke")).toEqual([{layerId:"p",kind:"heal",offsetX:-1,offsetY:0,range:"shadows",xs:[33.5,33.5],ys:[32.5,32.5]}]));
+});
+
+test("the keyboard stamps a dodge stroke and the pencil paints through paintStroke",async()=>{
+  const dodge=toolCanvas("retouchDodge");fireEvent.keyDown(dodge.canvas,{key:"Enter"});
+  await waitFor(()=>expect(sent(dodge.dispatch,"retouchStroke")).toEqual([gestures.keyboardDodge]));
+  cleanup();
+  const pencil=toolCanvas("paintPencil");pencil.drag();
+  await waitFor(()=>expect(sent(pencil.dispatch,"paintStroke")).toEqual([gestures.pencil]));
+  expect(pencil.view.container.querySelector("[data-brush-cursor]")!.getAttribute("r")).toBe("4");
+});
+
+for(const [utility,extra,notice] of [
+  ["retouchSmudge",{paintTarget:"mask" as const,documentJson:'{"layers":[{"kind":"pixel","id":"p","width":64,"height":64,"mask":{"width":64,"height":64}}]}'},gestures.notices.pixelsOnly],
+  ["paintPencil",{documentJson:gestures.lockedJson},gestures.notices.locked],
+  ["paintGradient",{documentJson:gestures.lockedJson},gestures.notices.locked],
+  ["retouchClone",{},gestures.notices.noSource],
+] as const)test(`${utility} refuses with "${notice}"`,()=>{
+  const {view,dispatch,drag}=toolCanvas(utility,extra);drag();
+  expect(view.getByText(notice)).toBeTruthy();
+  expect(dispatch).not.toHaveBeenCalled();
+});
+
+test("keys the editor handles are claimed from the shell's app keybindings",()=>{
+  const {canvas}=toolCanvas("paintBrush");
+  for(const key of gestures.claimedKeys)expect(fireEvent.keyDown(canvas,key),JSON.stringify(key)).toBe(false);
+});

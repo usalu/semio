@@ -286,14 +286,25 @@ fn canvas_layer_should_render_filters_meta_role_and_invisible_records() {
 }
 
 #[test]
-fn canvas_gradient_color_at_interpolates_between_bracketing_stops() {
-    let stops = vec![CanvasGradientStopJson { offset: 0.0, color: Some(vec![0.0, 0.0, 0.0, 1.0]) }, CanvasGradientStopJson { offset: 1.0, color: Some(vec![1.0, 1.0, 1.0, 1.0]) }];
-    let start = canvas_gradient_color_at(&stops, 0.0, 1.0);
-    let mid = canvas_gradient_color_at(&stops, 0.5, 1.0);
-    let end = canvas_gradient_color_at(&stops, 1.0, 1.0);
-    assert!(start.r < 0.001, "t=0 should sample the first stop");
-    assert!((mid.r - 0.5).abs() < 0.001, "t=0.5 should sit halfway between stops");
-    assert!(end.r > 0.999, "t=1 should sample the last stop");
+fn document_colours_show_as_on_the_web_canvas() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../📐️Canvas2dHost/🧪️tests/🧫️fixtures/🎨️colour-space/🔣️.json")).unwrap();
+    let tolerance = fixture["tolerance"].as_i64().unwrap();
+    let channels = |value: &serde_json::Value| value.as_array().unwrap().iter().map(|channel| channel.as_f64().unwrap() / 255.0).collect::<Vec<_>>();
+    let stop = |offset: f64, color: &serde_json::Value| CanvasGradientStopJson { offset, color: Some(channels(color)) };
+    for case in fixture["cases"].as_array().unwrap() {
+        let stops: Vec<_> = case["stops"].as_array().unwrap().iter().map(|value| stop(value["offset"].as_f64().unwrap(), &value["color"])).collect();
+        for probe in case["probes"].as_array().unwrap() {
+            let mut shown = canvas_gradient_color_at(&stops, probe["offset"].as_f64().unwrap() as f32, 1.0);
+            if let Some(mode) = case["blend"].as_str() {
+                let backdrop = canvas_gradient_color_at(&[stop(0.0, &case["backdrop"])], 0.0, 1.0);
+                shown = canvas_apply_blend_mode(Some(mode), backdrop, shown);
+            }
+            for (channel, actual) in shown.to_srgb8().into_iter().enumerate() {
+                let expected = probe["rgb"][channel].as_i64().unwrap();
+                assert!((i64::from(actual) - expected).abs() <= tolerance, "{}: channel {channel} is {actual}, expected {expected}", case["name"]);
+            }
+        }
+    }
 }
 
 #[test]
@@ -302,25 +313,6 @@ fn canvas_apply_blend_mode_normal_and_none_are_passthrough() {
     let backdrop = Rgba::new(0.9, 0.9, 0.9, 1.0);
     assert_eq!(canvas_apply_blend_mode(None, backdrop, src).r, src.r);
     assert_eq!(canvas_apply_blend_mode(Some("normal"), backdrop, src).b, src.b);
-}
-
-#[test]
-fn canvas_apply_blend_mode_multiply_matches_w3c_formula() {
-    let src = Rgba::new(0.5, 0.5, 0.5, 1.0);
-    let backdrop = Rgba::new(0.4, 0.8, 1.0, 1.0);
-    let blended = canvas_apply_blend_mode(Some("multiply"), backdrop, src);
-    assert!((blended.r - 0.2).abs() < 0.001, "multiply(0.4,0.5) should be 0.2, got {}", blended.r);
-    assert!((blended.g - 0.4).abs() < 0.001, "multiply(0.8,0.5) should be 0.4, got {}", blended.g);
-    assert!((blended.b - 0.5).abs() < 0.001, "multiply(1.0,0.5) should be 0.5, got {}", blended.b);
-}
-
-#[test]
-fn canvas_apply_blend_mode_screen_matches_w3c_formula() {
-    let src = Rgba::new(0.5, 0.2, 0.0, 1.0);
-    let backdrop = Rgba::new(0.5, 0.5, 1.0, 1.0);
-    let blended = canvas_apply_blend_mode(Some("screen"), backdrop, src);
-    let expected_r = 0.5 + 0.5 - 0.5 * 0.5;
-    assert!((blended.r - expected_r).abs() < 0.001, "screen(a,b)=a+b-ab, got {}", blended.r);
 }
 
 #[test]

@@ -3,6 +3,7 @@ import { dispatchInvokeExtensionEffect, runInvokeExtensionEffect } from "../../�
 import type { LoadedProgramState } from "../../🧱️elements/🐚️Shell/📦️program-sessions/🟦️.ts";
 import extensionInvocationFixture from "../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🔣️extension-invocation.json";
 import { extensionInvocationWireFixture } from "../../../../🌊️flow/🧪️tests/🧫️fixtures/🟦️.ts";
+import { extensionSession, stampExtensionSession } from "../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
 import { describe, expect, it, vi } from "vitest";
 import { manifestPublicInvocationSchema as publicInvocationSchema } from "@semio-tech/framework-manifest/testing/fixtures";
 import { PUBLIC_INVOCATION_BODY_BYTES, PUBLIC_INVOCATION_DEPTH, PUBLIC_INVOCATION_STRING_BYTES, publicInvocationCharCost, publicInvocationStringPages } from "@semio-tech/framework";
@@ -78,7 +79,7 @@ describe("extension invocation completion ownership", () => {
 
   it("preserves a typed extension fault and sends exactly one completion", async () => {
     const { SemioFaultError } = await import("@semio-tech/framework");
-    const { decodePackValue } = await import("@semio-tech/framework-os");
+    const { decodePackValue, decodeFaultFromWire } = await import("@semio-tech/framework-os");
     const complete = vi.fn(async () => {});
     const invoke = vi.fn(async () => {
       throw new SemioFaultError(fixture.fault as ConstructorParameters<typeof SemioFaultError>[0]);
@@ -87,7 +88,8 @@ describe("extension invocation completion ownership", () => {
     expect(complete).toHaveBeenCalledOnce();
     const [instance, req, outcome] = complete.mock.calls[0] as unknown as [number, bigint, { fault: Uint8Array }];
     expect([instance, req]).toEqual([fixture.instanceId, BigInt(fixture.requestId)]);
-    expect(decodePackValue(outcome.fault)).toEqual(fixture.fault);
+    const fault = decodeFaultFromWire(Array.from(outcome.fault), decodePackValue);
+    expect({ ...fault, retainedProgress: Object.fromEntries(Object.entries(fault?.retainedProgress ?? {}).map(([counter, value]) => [counter, Number((value as unknown as { value: bigint }).value)])) }).toEqual(fixture.fault);
   });
 
   it("propagates a failed completion without retrying it as a second fault completion", async () => {
@@ -144,7 +146,7 @@ describe("extension invocation completion ownership", () => {
     const requestJson = JSON.stringify(request);
     const publish = vi.fn(async () => {});
     await dispatchInvokeExtensionEffect([requester, extension], { pluginId: "requester", instanceId: fixture.instanceId }, { req: BigInt(fixture.requestId), extensionId: fixture.extensionId, capability, requestJson }, publish);
-    expect(invoke).toHaveBeenCalledExactlyOnceWith(capability, requestJson, { originInstanceId: fixture.instanceId, signal: expect.any(AbortSignal) });
+    expect(invoke).toHaveBeenCalledExactlyOnceWith(capability, stampExtensionSession(capability, requestJson, extensionSession("requester", fixture.instanceId)), { originInstanceId: fixture.instanceId, signal: expect.any(AbortSignal) });
     expect(complete).toHaveBeenCalledOnce();
     expect(publish).toHaveBeenCalledExactlyOnceWith(requester, await complete.mock.results[0]!.value);
   });

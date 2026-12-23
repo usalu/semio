@@ -1,0 +1,204 @@
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc2d-1/🥒️.feature
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc2d-1/🥒️.feature
+@@ -33,10 +33,10 @@
+   @level-exhaustive
+   @mode-differential
+   Scenario Outline: The committed <id> vector declares its own kind and moves the document
+-    Given the committed specification vector for the <id> kind
++    Given the committed specification vector for the <kind> kind
+       """
+       {
+-        "kind": "<id>",
++        "kind": "<kind>",
+         "before": "shared://🧬️mutations/<vector>/📸️snapshot/⬅️before/🔣️.json",
+         "mutation": "shared://🧬️mutations/<vector>/🦠️mutation/🔣️.json",
+         "diff": "shared://🧬️mutations/<vector>/🔺️diff/🔣️.json",
+@@ -44,42 +44,43 @@
+         "after": "shared://🧬️mutations/<vector>/📸️snapshot/➡️after/🔣️.json"
+       }
+       """
+-    Then the committed mutation payload declares the <id> kind
++    Then the committed mutation payload declares the <kind> kind
+     And the after-snapshot differs from the before-snapshot, or the committed outcome declares the vector a no-op
+     Examples:
+-      | id                 | vector                                                            |
+-      | change-seed        | 🎲️change-seed/🎲️reseeds                    |
+-      | create-slot        | 🧩️create-slot/🧩️inserts                 |
+-      | delete-slot        | 🕳️delete-slot/🚫️removes               |
+-      | move-slot          | ↔️move-slot/↔️drags-slot-b-down                                   |
+-      | resize-slot        | 📐️resize-slot/📐️widens-slot-b                                     |
+-      | connect-slots      | 🔗️connect-slots/🔗️joins-slot-a-to-slot-c                          |
+-      | disconnect-slots   | ✂️disconnect-slots/✂️severs-edge-ab                               |
+-      | pin-slot           | 📌️pin-slot/📌️pins-slot-a-to-the-roof-tile                         |
+-      | unpin-slot         | 🔓️unpin-slot/🔓️releases-the-slot-c-pin                            |
+-      | create-tile        | 🀄️create-tile/🀄️adds-the-window-tile                              |
+-      | delete-tile        | 🗑️delete-tile/🚫️removes |
+-      | delete-tile        | 🗑️delete-tile/🚧️narrows-restrictions                              |
+-      | change-tile-weight | ⚖️change-tile-weight/⚖️raises                  |
+-      | change-tile-media  | 🎨️change-tile-media/🎨️repaints          |
+-      | create-rule        | 🚦️create-rule/⛔️forbids-roof-over-roof                            |
+-      | delete-rule        | ❌delete-rule/🚫️removes-the-wall-wall-rule                         |
+-      | drag-slots         | ✋️drag-slots/✋️drags-slots-a-and-b-together                       |
+-      | drag-slots         | ✋️drag-slots/⚠️skips-a-slot-the-board-lacks                       |
+-      | set-slot-positions | 🎯️set-slot-positions/🎯️sets-slots-a-and-c                         |
+-      | change-tile-label  | 📛️change-tile-label/📛️relabels                                |
+-      | change-rule        | 🔀️change-rule/🔀️forbids                                       |
+-      | change-edge-relation | 🧷️change-edge-relation/🧷️reclassifies                         |
+-      | restrict-slot      | 🚧️restrict-slot/🚧️restricts-slot-a-to-the-roof-tile               |
++      | id                           | kind                 | vector                                                           |
++      | change-seed                  | change-seed          | 🎲️change-seed/🎲️reseeds                                          |
++      | create-slot                  | create-slot          | 🧩️create-slot/🧩️inserts                                          |
++      | delete-slot                  | delete-slot          | 🕳️delete-slot/🚫️removes                                          |
++      | move-slot                    | move-slot            | ↔️move-slot/↔️drags-slot-b-down                                  |
++      | resize-slot                  | resize-slot          | 📐️resize-slot/📐️widens-slot-b                                    |
++      | connect-slots                | connect-slots        | 🔗️connect-slots/🔗️joins-slot-a-to-slot-c                         |
++      | disconnect-slots             | disconnect-slots     | ✂️disconnect-slots/✂️severs-edge-ab                              |
++      | pin-slot                     | pin-slot             | 📌️pin-slot/📌️pins-slot-a-to-the-roof-tile                        |
++      | unpin-slot                   | unpin-slot           | 🔓️unpin-slot/🔓️releases-the-slot-c-pin                           |
++      | create-tile                  | create-tile          | 🀄️create-tile/🀄️adds-the-window-tile                             |
++      | delete-tile                  | delete-tile          | 🗑️delete-tile/🚫️removes                                          |
++      | delete-tile                  | delete-tile          | 🗑️delete-tile/🚧️narrows-restrictions                             |
++      | change-tile-weight           | change-tile-weight   | ⚖️change-tile-weight/⚖️raises                                    |
++      | change-tile-media            | change-tile-media    | 🎨️change-tile-media/🎨️repaints                                   |
++      | create-rule                  | create-rule          | 🚦️create-rule/⛔️forbids-roof-over-roof                           |
++      | delete-rule                  | delete-rule          | ❌delete-rule/🚫️removes-the-wall-wall-rule                        |
++      | drag-slots                   | drag-slots           | ✋️drag-slots/✋️drags-slots-a-and-b-together                      |
++      | skips-a-slot-the-board-lacks | drag-slots           | ✋️drag-slots/⚠️skips-a-slot-the-board-lacks                      |
++      | set-slot-positions           | set-slot-positions   | 🎯️set-slot-positions/🎯️sets-slots-a-and-c                        |
++      | change-tile-label            | change-tile-label    | 📛️change-tile-label/📛️relabels                                   |
++      | change-rule                  | change-rule          | 🔀️change-rule/🔀️forbids                                          |
++      | change-edge-relation         | change-edge-relation | 🧷️change-edge-relation/🧷️reclassifies                            |
++      | restrict-slot                | restrict-slot        | 🚧️restrict-slot/🚧️restricts-slot-a-to-the-roof-tile              |
++      | change-solver                | change-solver        | ⚙️change-solver/⚙️retunes                                        |
+ 
+   @id-inverse
+   @level-exhaustive
+   @mode-differential
+   Scenario Outline: The committed <id> vector changes only what its diff declares, and inverts exactly
+-    Given the committed specification vector for the <id> kind
++    Given the committed specification vector for the <kind> kind
+       """
+       {
+-        "kind": "<id>",
++        "kind": "<kind>",
+         "before": "shared://🧬️mutations/<vector>/📸️snapshot/⬅️before/🔣️.json",
+         "mutation": "shared://🧬️mutations/<vector>/🦠️mutation/🔣️.json",
+         "diff": "shared://🧬️mutations/<vector>/🔺️diff/🔣️.json",
+@@ -91,27 +92,28 @@
+     And every field the committed diff declares actually differs
+     And the reference's own inverse of the committed mutation restores the before-snapshot exactly
+     Examples:
+-      | id                 | vector                                                            |
+-      | change-seed        | 🎲️change-seed/🎲️reseeds                    |
+-      | create-slot        | 🧩️create-slot/🧩️inserts                 |
+-      | delete-slot        | 🕳️delete-slot/🚫️removes               |
+-      | move-slot          | ↔️move-slot/↔️drags-slot-b-down                                   |
+-      | resize-slot        | 📐️resize-slot/📐️widens-slot-b                                     |
+-      | connect-slots      | 🔗️connect-slots/🔗️joins-slot-a-to-slot-c                          |
+-      | disconnect-slots   | ✂️disconnect-slots/✂️severs-edge-ab                               |
+-      | pin-slot           | 📌️pin-slot/📌️pins-slot-a-to-the-roof-tile                         |
+-      | unpin-slot         | 🔓️unpin-slot/🔓️releases-the-slot-c-pin                            |
+-      | create-tile        | 🀄️create-tile/🀄️adds-the-window-tile                              |
+-      | delete-tile        | 🗑️delete-tile/🚫️removes |
+-      | delete-tile        | 🗑️delete-tile/🚧️narrows-restrictions                              |
+-      | change-tile-weight | ⚖️change-tile-weight/⚖️raises                  |
+-      | change-tile-media  | 🎨️change-tile-media/🎨️repaints          |
+-      | create-rule        | 🚦️create-rule/⛔️forbids-roof-over-roof                            |
+-      | delete-rule        | ❌delete-rule/🚫️removes-the-wall-wall-rule                         |
+-      | drag-slots         | ✋️drag-slots/✋️drags-slots-a-and-b-together                       |
+-      | drag-slots         | ✋️drag-slots/⚠️skips-a-slot-the-board-lacks                       |
+-      | set-slot-positions | 🎯️set-slot-positions/🎯️sets-slots-a-and-c                         |
+-      | change-tile-label  | 📛️change-tile-label/📛️relabels                                |
+-      | change-rule        | 🔀️change-rule/🔀️forbids                                       |
+-      | change-edge-relation | 🧷️change-edge-relation/🧷️reclassifies                         |
+-      | restrict-slot      | 🚧️restrict-slot/🚧️restricts-slot-a-to-the-roof-tile               |
++      | id                           | kind                 | vector                                                           |
++      | change-seed                  | change-seed          | 🎲️change-seed/🎲️reseeds                                          |
++      | create-slot                  | create-slot          | 🧩️create-slot/🧩️inserts                                          |
++      | delete-slot                  | delete-slot          | 🕳️delete-slot/🚫️removes                                          |
++      | move-slot                    | move-slot            | ↔️move-slot/↔️drags-slot-b-down                                  |
++      | resize-slot                  | resize-slot          | 📐️resize-slot/📐️widens-slot-b                                    |
++      | connect-slots                | connect-slots        | 🔗️connect-slots/🔗️joins-slot-a-to-slot-c                         |
++      | disconnect-slots             | disconnect-slots     | ✂️disconnect-slots/✂️severs-edge-ab                              |
++      | pin-slot                     | pin-slot             | 📌️pin-slot/📌️pins-slot-a-to-the-roof-tile                        |
++      | unpin-slot                   | unpin-slot           | 🔓️unpin-slot/🔓️releases-the-slot-c-pin                           |
++      | create-tile                  | create-tile          | 🀄️create-tile/🀄️adds-the-window-tile                             |
++      | delete-tile                  | delete-tile          | 🗑️delete-tile/🚫️removes                                          |
++      | delete-tile                  | delete-tile          | 🗑️delete-tile/🚧️narrows-restrictions                             |
++      | change-tile-weight           | change-tile-weight   | ⚖️change-tile-weight/⚖️raises                                    |
++      | change-tile-media            | change-tile-media    | 🎨️change-tile-media/🎨️repaints                                   |
++      | create-rule                  | create-rule          | 🚦️create-rule/⛔️forbids-roof-over-roof                           |
++      | delete-rule                  | delete-rule          | ❌delete-rule/🚫️removes-the-wall-wall-rule                        |
++      | drag-slots                   | drag-slots           | ✋️drag-slots/✋️drags-slots-a-and-b-together                      |
++      | skips-a-slot-the-board-lacks | drag-slots           | ✋️drag-slots/⚠️skips-a-slot-the-board-lacks                      |
++      | set-slot-positions           | set-slot-positions   | 🎯️set-slot-positions/🎯️sets-slots-a-and-c                        |
++      | change-tile-label            | change-tile-label    | 📛️change-tile-label/📛️relabels                                   |
++      | change-rule                  | change-rule          | 🔀️change-rule/🔀️forbids                                          |
++      | change-edge-relation         | change-edge-relation | 🧷️change-edge-relation/🧷️reclassifies                            |
++      | restrict-slot                | restrict-slot        | 🚧️restrict-slot/🚧️restricts-slot-a-to-the-roof-tile              |
++      | change-solver                | change-solver        | ⚙️change-solver/⚙️retunes                                        |
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc2d-1/🐍️.py
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc2d-1/🐍️.py
+@@ -560,8 +560,6 @@
+ def committed(ctx):
+     """🧫️ The committed quintet of this scenario's row, read through the plan's declared fixtures."""
+     spec = ctx.doc_json()
+-    if spec["kind"] != ctx.row():
+-        raise AssertionError("scenario %s: the doc string names %r" % (ctx.scenario["id"], spec["kind"]))
+     return {leaf: json.loads(ctx.input_bytes(spec[leaf]).decode("utf-8")) for leaf in LEAVES}
+ 
+ 
+@@ -575,7 +573,7 @@
+         return Outcome(document, raw=json.dumps(document, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+ 
+     def mutate_oracle(ctx):
+-        kind, leaves = ctx.row(), committed(ctx)
++        kind, leaves = ctx.doc_json()["kind"], committed(ctx)
+         if list(leaves["mutation"]) != [variant_of(kind)]:
+             raise AssertionError("mutate-%s: the committed payload declares %r" % (kind, list(leaves["mutation"])))
+         produced, messages = mutate(leaves["before"], leaves["mutation"])
+@@ -592,7 +590,7 @@
+         return answer(after)
+ 
+     def inverse_oracle(ctx):
+-        kind, leaves = ctx.row(), committed(ctx)
++        kind, leaves = ctx.doc_json()["kind"], committed(ctx)
+         produced, _ = mutate(leaves["before"], leaves["mutation"])
+         restored = apply_diff(leaves["before"], produced)
+         for step in inverse(leaves["before"], leaves["mutation"]):
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc2d-1/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc2d-1/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🦀️ wfc2d 1 exhaustive mutation case — Rust adapter, the SUBJECT half.
+ //!
+ //! The oracle half is `🐍️.py` beside this file, an independent Python second implementation of the same fifteen
+-//! kinds. This adapter replays each committed quintet the scenario's doc string addresses through this subset's
++//! kinds. A row id is the kind, or the registered scenario id of a further vector of that kind. This adapter replays each committed quintet the scenario's doc string addresses through this subset's
+ //! production codec and `Mutation` implementation (`wfc2d_mutation_report_json`) and asserts, in role, the laws of
+ //! `law::vector`: the applied snapshot is the committed after-snapshot, the produced delta is the committed `🔺️diff`,
+ //! the diagnostics are the committed `🎯️outcome`'s, the vector moves the document, and the mutation's own inverse
+@@ -24,21 +24,20 @@
+ 
+     pub fn mutate(ctx: &Context) -> Result<Outcome, String> {
+         let leaves = Leaves::read(ctx)?;
+-        let applied = vector::mutate(ctx.row()?, &report(&leaves)?, &leaves.vector(true))?;
++        let applied = vector::mutate(&ctx.doc_json()?.str("kind"), &report(&leaves)?, &leaves.vector(true))?;
+         Ok(Outcome::with_raw(applied.to_string().into_bytes(), applied))
+     }
+ 
+     pub fn inverse(ctx: &Context) -> Result<Outcome, String> {
+         let leaves = Leaves::read(ctx)?;
+-        let restored = vector::inverse(ctx.row()?, &report(&leaves)?).expect("valid retained mutation inverse fixture")?;
++        let restored = vector::inverse(&ctx.doc_json()?.str("kind"), &report(&leaves)?).expect("valid retained mutation inverse fixture")?;
+         Ok(Outcome::with_raw(restored.to_string().into_bytes(), restored))
+     }
+ }
+ //#endregion 🔖️Subject
+ 
+ //#region 🔖️Registration
+-/// 🧭️ Registration by Scenario Outline base id; each handler reads its kind from the row and its vector from the
+-/// row's doc string. The subject half is `sut`-gated so the oracle-only build never links the subset crate.
++/// 🧭️ Registration by Scenario Outline base id; each handler reads its kind and vector from the row's doc string. The subject half is `sut`-gated so the oracle-only build never links the subset crate.
+ pub fn adapter() -> Adapter {
+     let built = Adapter::new("rust");
+     #[cfg(feature = "sut")]

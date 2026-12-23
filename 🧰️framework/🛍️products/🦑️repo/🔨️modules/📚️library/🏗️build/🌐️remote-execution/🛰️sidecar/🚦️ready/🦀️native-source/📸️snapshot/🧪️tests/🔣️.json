@@ -1,0 +1,26 @@
+{
+ "description": "📸️ Rows of the native snapshot and of the heal watcher that asks for it: a small checkout and its changes with the native inputs and the files that must carry a hash after each; the size of a tree whose look must never stall the event loop longer than the bound; and watcher looks with the number of digest calls they may make. Consumed by `./🟦️.ts` and the independent oracle `./🐍️.py`.",
+ "extra": ["package.json", "absent.txt"],
+ "tree": {
+  "package.json": "{}",
+  "Cargo.lock": "lock",
+  "🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const P:&str=include_str!(\"🧬️schema/🔣️.json\");",
+  "🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{}",
+  "🧰️framework/🔨️modules/🏃️process/🟦️.ts": "export {}",
+  "🧰️framework/🔨️modules/🏃️process/target/debug/🦀️.rs": "",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml": "[package]"
+ },
+ "steps": [
+  {"name": "the first look", "write": {}, "delete": []},
+  {"name": "an edited source", "write": {"🧰️framework/🔨️modules/🏃️process/🦀️.rs": "const P:&str=include_str!(\"🧬️schema/🔣️.json\");fn two(){}"}, "delete": []},
+  {"name": "an edited embedded file", "write": {"🧰️framework/🔨️modules/🏃️process/🧬️schema/🔣️.json": "{\"a\":1}"}, "delete": []},
+  {"name": "a deleted manifest keeps no hash", "write": {}, "delete": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/Cargo.toml"]}
+ ],
+ "loop": {"files": 20000, "tickMilliseconds": 50, "maximumLateMilliseconds": 250},
+ "looks": [
+  {"name": "an ineligible host never digests the tree", "fleet": true, "compatible": false, "eligible": false, "looks": 3, "expected": {"treeCalls": 0, "action": "ineligible"}},
+  {"name": "an eligible host digests the tree at every look", "fleet": true, "compatible": false, "eligible": true, "looks": 3, "expected": {"treeCalls": 3, "action": "settling"}},
+  {"name": "a compatible checkout needs no digest", "fleet": true, "compatible": true, "eligible": true, "looks": 2, "expected": {"treeCalls": 0, "action": "none"}},
+  {"name": "outside a fleet there is nothing to heal", "fleet": false, "compatible": false, "eligible": true, "looks": 1, "expected": {"treeCalls": 0, "action": "none"}}
+ ]
+}

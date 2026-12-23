@@ -325,3 +325,43 @@ async fn local_storage_backbone_port_falls_back_to_its_in_memory_store() {
 
 //#endregion 🔖️BackbonePorts
 //#endregion 🔖️ReconcileAlternative
+
+/// 🔁️ Two collaborators answering one requested transaction before they synchronise end with ONE event.
+#[semio_framework_async_macros::async_test]
+async fn one_requested_transaction_applied_on_two_replicas_stays_one_edit() {
+    test_support::with_original_identity(|identity| test_support::block_on_original_turn(async move {
+    let transaction = protocol::TransactionRef { id: "request-1".into(), tool: protocol::TransactionRef::REQUESTED_TOOL.into() };
+    let mut a = fresh_demo_store().await;
+    a.dispatch(ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 1 })], transaction: Some(transaction.clone()) }, &mut *identity).await.expect("a applies the request");
+    let mut b = fresh_demo_store().await;
+    b.dispatch(ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 1 })], transaction: Some(transaction) }, &mut *identity).await.expect("b applies the request");
+    for event in b.event_log().expect("b's log") {
+        a.ingest_remote(event).await.expect("a already holds the request");
+    }
+    for event in a.event_log().expect("a's log") {
+        b.ingest_remote(event).await.expect("b already holds the request");
+    }
+    assert_eq!(a.envelope().vcs.edits.len(), 1);
+    assert_eq!(b.envelope().vcs.edits.len(), 1);
+    assert_eq!(a.envelope().vcs.edits[0].id, b.envelope().vcs.edits[0].id);
+    }));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn one_requested_creation_on_two_replicas_is_one_document() {
+    test_support::with_original_identity(|identity| test_support::block_on_original_turn(async move {
+    let transaction = protocol::TransactionRef { id: "create-1".into(), tool: protocol::TransactionRef::REQUESTED_TOOL.into() };
+    let (mut a, mut b) = (fresh_demo_store().await, fresh_demo_store().await);
+    for store in [&mut a, &mut b] {
+        assert!(store.claim_document_identity("artifact-created"));
+        store.dispatch(ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 1 })], transaction: Some(transaction.clone()) }, &mut *identity).await.expect("the creation applies");
+    }
+    for event in b.event_log().expect("b's log") {
+        a.ingest_remote(event).await.expect("a already holds the creation");
+    }
+    assert_eq!(a.envelope().id, b.envelope().id);
+    assert_eq!(a.envelope().vcs.edits.len(), 1);
+    assert!(!a.claim_document_identity("artifact-other"));
+    assert_eq!(a.envelope().id, "artifact-created");
+    }));
+}

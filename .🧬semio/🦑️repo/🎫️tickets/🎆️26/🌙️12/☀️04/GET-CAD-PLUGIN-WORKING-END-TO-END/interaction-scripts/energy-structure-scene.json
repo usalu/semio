@@ -1,0 +1,179 @@
+{
+ "grid": 0.1,
+ "objects": [
+  {
+   "id": "wall-1",
+   "typology": "energy.energy.externalwall",
+   "origin": [
+    0,
+    -0.1,
+    0
+   ],
+   "extent": [
+    10,
+    0.2,
+    2.8
+   ],
+   "yaw": 0
+  },
+  {
+   "id": "slab",
+   "typology": "spatial.shape.surface.plane",
+   "origin": [
+    20,
+    20,
+    0
+   ],
+   "extent": [
+    8,
+    6,
+    0.02
+   ]
+  },
+  {
+   "id": "line",
+   "typology": "spatial.shape.curve.line",
+   "points": [
+    [
+     30,
+     0,
+     0
+    ],
+    [
+     34,
+     3,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "face",
+   "typology": "spatial.shape.surface.plane",
+   "origin": [
+    40,
+    0,
+    0
+   ],
+   "extent": [
+    5,
+    0.02,
+    3
+   ]
+  },
+  {
+   "id": "upright-line",
+   "typology": "spatial.shape.curve.line",
+   "points": [
+    [
+     50,
+     0,
+     0
+    ],
+    [
+     50,
+     0,
+     3.2
+    ]
+   ]
+  },
+  {
+   "id": "slab-small",
+   "typology": "spatial.shape.surface.plane",
+   "origin": [
+    60,
+    0,
+    0
+   ],
+   "extent": [
+    0.4,
+    0.5,
+    0.02
+   ]
+  },
+  {
+   "id": "rect-wire",
+   "typology": "spatial.shape.curve.polyline",
+   "points": [
+    [
+     70,
+     0,
+     3
+    ],
+    [
+     76,
+     0,
+     3
+    ],
+    [
+     76,
+     4,
+     3
+    ],
+    [
+     70,
+     4,
+     3
+    ],
+    [
+     70,
+     0,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "turned",
+   "typology": "spatial.shape.surface.plane",
+   "origin": [
+    80,
+    0,
+    0
+   ],
+   "extent": [
+    6,
+    4,
+    0.02
+   ],
+   "yaw": 0.5
+  },
+  {
+   "id": "diagonal-line",
+   "typology": "spatial.shape.curve.line",
+   "points": [
+    [
+     90,
+     0,
+     0
+    ],
+    [
+     94,
+     3,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "wall-holed",
+   "typology": "energy.energy.externalwall",
+   "origin": [
+    0,
+    39.9,
+    0
+   ],
+   "extent": [
+    8,
+    0.2,
+    2.8
+   ],
+   "yaw": 0,
+   "openings": [
+    {
+     "from": 0.375,
+     "to": 0.5,
+     "sill": 0,
+     "head": 0.8
+    }
+   ]
+  }
+ ]
+}

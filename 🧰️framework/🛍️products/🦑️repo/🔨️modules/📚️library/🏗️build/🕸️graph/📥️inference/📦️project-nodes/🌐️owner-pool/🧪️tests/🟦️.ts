@@ -46,16 +46,16 @@ test("sizing, limits, the child estimate and the walk of a puller equal an indep
  expect(python.status).toBe(0);expect(JSON.parse(python.stdout)).toEqual(ours);
 });
 
-const idle=(cores:number,available:number,extra:Partial<OwnerPoolHostV1>={}):OwnerPoolHostV1=>({cores,totalMegabytes:cores*2048,availableMegabytes:available,pressure:"normal",load:null,swapOutMegabytesPerSecond:null,foreground:{cpu:0,unrealizedMegabytes:0,waiters:0},...extra});
+const idle=(cores:number,available:number,extra:Partial<OwnerPoolHostV1>={}):OwnerPoolHostV1=>({cores,totalMegabytes:cores*2048,availableMegabytes:available,pressure:"normal",load:null,swapOutMegabytesPerSecond:null,foreground:{cpu:0,unrealizedMegabytes:0,waiting:[]},...extra});
 test("admission law: idle headroom is used by one child per core, the machine's own work is respected, and the pool is never starved to zero by it",()=>{
  expect(ownerPoolTargetV1({host:idle(10,24000),children:0,childMegabytes:800}).children).toBe(10);
  for(let booked=0;booked<=10;booked++){
-  const target=ownerPoolTargetV1({host:idle(10,24000,{foreground:{cpu:booked,unrealizedMegabytes:0,waiters:0}}),children:0,childMegabytes:800}).children;
+  const target=ownerPoolTargetV1({host:idle(10,24000,{foreground:{cpu:booked,unrealizedMegabytes:0,waiting:[]}}),children:0,childMegabytes:800}).children;
   expect(target).toBe(Math.max(Math.ceil(10*P.minimumShareBasisPoints/10000),10-booked));
  }
- const waiting=ownerPoolTargetV1({host:idle(10,24000,{foreground:{cpu:0,unrealizedMegabytes:0,waiters:4}}),children:0,childMegabytes:800}).children;
+ const waiting=ownerPoolTargetV1({host:idle(10,24000,{foreground:{cpu:0,unrealizedMegabytes:0,waiting:Array.from({length:4},()=>({megabytes:512,waitedMilliseconds:0}))}}),children:0,childMegabytes:800}).children;
  expect(waiting).toBe(10-Math.ceil(10*P.foregroundCoreShareBasisPoints/10000));
- expect(ownerPoolTargetV1({host:idle(10,24000,{foreground:{cpu:10,unrealizedMegabytes:0,waiters:9}}),children:0,childMegabytes:800}).children).toBe(1);
+ expect(ownerPoolTargetV1({host:idle(10,24000,{foreground:{cpu:10,unrealizedMegabytes:0,waiting:Array.from({length:9},()=>({megabytes:512,waitedMilliseconds:0}))}}),children:0,childMegabytes:800}).children).toBe(1);
  expect(ownerPoolTargetV1({host:idle(10,24000,{pressure:"critical"}),children:5,childMegabytes:800})).toEqual({children:0,reason:"pressure"});
  const memory=[1500,3000,6000,12000].map(available=>ownerPoolTargetV1({host:idle(10,available),children:0,childMegabytes:800}).children);
  expect(memory).toEqual([...memory].sort((a,b)=>a-b));expect(memory[0]).toBe(0);expect(memory[3]).toBeGreaterThanOrEqual(10);

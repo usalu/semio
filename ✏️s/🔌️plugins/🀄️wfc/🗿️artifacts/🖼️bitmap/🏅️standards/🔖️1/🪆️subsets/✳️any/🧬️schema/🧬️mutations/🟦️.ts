@@ -1,6 +1,6 @@
 /** 🧬️ Bitmap mutations — the externally-tagged dispatch union, one PascalCase key per variant. */
 
-import type { BitmapColor, BitmapPinnedPixel, BitmapSolver } from "../📸️snapshot/🟦️";
+import type { BitmapColor, BitmapPinnedPixel, type BitmapPixel, type BitmapRestrictedPixel, BitmapSolver } from "../📸️snapshot/🟦️";
 
 export interface ChangeSeed { seed: bigint }
 export interface ResizeInput { width: number; height: number }
@@ -17,6 +17,7 @@ export interface PaintInputStroke { points: BitmapStrokePoint[]; color: number }
 export interface PinSolution { pins: BitmapPinnedPixel[] }
 export interface RestorePins { pins: BitmapPinnedPixel[] }
 export interface ChangeSolver { solver: BitmapSolver }
+export interface RestrictPixels { cells: BitmapPixel[]; allowed: BitmapRestrictedPixel[] }
 
 export type BitmapMutation =
   | { ChangeSeed: ChangeSeed }
@@ -32,7 +33,8 @@ export type BitmapMutation =
   | { PaintInputStroke: PaintInputStroke }
   | { PinSolution: PinSolution }
   | { RestorePins: RestorePins }
-  | { ChangeSolver: ChangeSolver };
+  | { ChangeSolver: ChangeSolver }
+  | { RestrictPixels: RestrictPixels };
 
 /** 🏷️ The kebab-case kind vocabulary, in BitmapMutation declaration order. */
 export const BITMAP_MUTATION_KINDS = [
@@ -50,6 +52,7 @@ export const BITMAP_MUTATION_KINDS = [
   "pin-solution",
   "restore-pins",
   "change-solver",
+  "restrict-pixels",
 ] as const;
 
 /** 🧮️ The most points one stroke carries, as the Rust leaf and the payload schema bound it. */

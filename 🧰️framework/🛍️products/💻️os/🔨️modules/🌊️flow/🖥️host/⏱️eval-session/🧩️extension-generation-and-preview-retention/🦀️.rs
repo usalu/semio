@@ -3,20 +3,38 @@
 use super::*;
 
 impl FlowEvalSession {
+    /// 🎟️ Every handle this session still holds: outputs, inputs, cached node outputs and shown previews. `None` while the cache is busy.
+    pub fn held_handles(&self)->Option<std::collections::BTreeSet<String>> {
+        let mut held:std::collections::BTreeSet<String>=self.preview_mesh_handles().map(str::to_string).collect();
+        if let Some(channels)=self.state.previous_channels.as_deref(){for dictionary in channels.outputs.values().chain(channels.inputs.values()){collect_handles_from_dictionary(dictionary,&mut held);}}
+        if let Some(cache)=self.state.neural_cache.as_deref(){if !cache.for_each_output(&mut |output|collect_handles_from_dictionary(output,&mut held)){return None}}
+        Some(held)
+    }
+
+    /// 📨️ The claim this session owes its extensions after a converged evaluation; `None` while it never held a handle.
+    pub fn claim_request(&mut self)->Option<String> {
+        let held:Vec<String>=self.held_handles()?.into_iter().collect();
+        if held.is_empty()&&!self.claimed{return None}
+        self.claimed=!held.is_empty();
+        Some(format!("{{\"handles\":{}}}",semio_framework_pack_json::to_json_string(&held)))
+    }
+
     /// 🔢 Which flow extension registry replacement this session's held results were computed
     /// against — the invalidation key, readable so a surface can state it rather than infer it.
     pub fn flow_extension_generation(&self) -> u64 {
         self.flow_extension_generation
     }
 
-    /// 🔄️ Invalidates results computed by an earlier registry generation.
+    /// 🔄️ Invalidates results computed by an earlier registry generation. Cached node outputs of unchanged operators stay;
+    /// when the registry can no longer tell what changed, every entry goes.
     pub fn invalidate_for_flow_extension_registry(&mut self,generation:u64,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<(bool,RetainedCloneProgress)>,ValueError>{
         if self.operator_registry.is_some()||self.state.flow_extension_generation==generation{return Ok(Some((false,Default::default())))}
         self.state.retirement.preflight(effect.grant())?;
+        let keep=self.state.previous_snapshot.as_deref().zip(self.state.previous_channels.as_deref()).and_then(|(snapshot,channels)|flow_extension_changes(self.state.flow_extension_generation).map(|changed|neural::unchanged_cache_keys(snapshot.tree_source(),channels,&changed))).unwrap_or_default();
         let mut original=Some(SessionCollectionOwner::Reset(SessionResetSources::take(&mut self.state,true)));
         let turn=self.state.retirement.admit(&mut original,effect);
         match turn.result{
-            Ok(Some(progress))=>{self.neural_cache.as_deref().into_iter().for_each(|cache|{cache.begin_epoch();cache.sweep();});self.state.flow_extension_generation=generation;self.state.preview_cancelled=false;self.state.tick_scheduled=false;self.state.published_preview_mesh_digest=0;self.state.pending_host_cancelled=self.tick_host().is_some();Ok(Some((true,progress)))},
+            Ok(Some(progress))=>{self.neural_cache.as_deref().into_iter().for_each(|cache|cache.retain_keys(&keep));self.state.flow_extension_generation=generation;self.state.preview_cancelled=false;self.state.tick_scheduled=false;self.state.published_preview_mesh_digest=0;self.state.pending_host_cancelled=self.tick_host().is_some();Ok(Some((true,progress)))},
             result=>{let Some(SessionCollectionOwner::Reset(original))=original else{unreachable!("original registry invalidation returned a different source family")};original.restore(&mut self.state);result.map(|_|None)},
         }
     }

@@ -4,12 +4,14 @@
  */
 
 import { parseLocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
-import { useCadLabelText } from "../🗣️labels/🟦️.ts";
+import { useCadLabelAxes } from "../🗣️labels/🟦️.ts";
+import { AngleItem, AnnotationLabel, DimensionItem, PartsItem, PolylineItem, SnapItem, MarkersItem } from "./📐️annotations/🟦️.tsx";
 import { reactHostPort, type ReactNode } from "@semio-tech/ui-react";
 import { ephemeralMap } from "@semio-tech/framework";
 import { type MeshTransfer, type Vec3 } from "@semio-tech/cad-engine-ts/registry";
 import { type ModelEntityKind } from "@semio-tech/s-spatial-kernel-ts/geometry";
-import type { DisplayItem, DisplayModel } from "../../🎬️actions/🖼️display-model/🟦️.ts";
+import type { DisplayTone } from "@semio-tech/s-spatial-kernel-ts/geometry/interaction-spec";
+import { type DisplayItem, type DisplayModel, type DisplayValue, formatDisplayText } from "../../🎬️actions/🖼️display-model/🟦️.ts";
 import { Line, scenePreview, Text, THREE } from "../🔌️ports/🟦️.ts";
 import { spatialSceneColors } from "../🎨️style/🟦️.ts";
 import { TessellatedCommitMesh } from "../🧲️geometry-targets/🟦️.tsx";
@@ -120,20 +122,14 @@ function SegmentItem({ item }: { readonly item: DisplayItem }): ReactNode {
 }
 
 function LabelItem({ item }: { readonly item: DisplayItem }): ReactNode {
-  const labelText = useCadLabelText();
+  const { terminology, locale } = useCadLabelAxes();
   const p = item.params;
   if (!p) return null;
   const pos = readVec3(p.position);
-  const authored = typeof p.text === "string" ? null : parseLocalizedLabel(p.text);
-  const text = typeof p.text === "string" ? p.text : authored ? labelText(authored) : null;
-  if (!pos || text === null) return null;
-  return (
-    <reactHostPort.Suspense fallback={null}>
-      <Text position={pos} fontSize={0.22} color={spatialSceneColors().foreground} anchorX="left" anchorY="bottom" raycast={raycastNone}>
-        {text}
-      </Text>
-    </reactHostPort.Suspense>
-  );
+  const authored = parseLocalizedLabel(p.text);
+  if (!pos || !authored) return null;
+  const text = formatDisplayText(authored, p.values as Record<string, DisplayValue> | undefined, terminology, locale);
+  return <AnnotationLabel position={pos} tone={p.tone as DisplayTone | undefined} text={text} />;
 }
 
 function GeometryTargetWireframes({
@@ -348,12 +344,10 @@ export function PreviewItem({ item, geometry }: { readonly item: DisplayItem; re
 function EntityHighlightItem({ item, geometry }: { readonly item: DisplayItem; readonly geometry?: SpatialPickGeometry | null }): ReactNode {
   const p = item.params;
   if (!p || !geometry) return null;
-  const entity = p.entity;
-  if (!entity || typeof entity !== "object") return null;
-  const kind = (entity as { kind?: unknown }).kind;
-  const id = (entity as { id?: unknown }).id;
-  if (typeof kind !== "string" || typeof id !== "string") return null;
-  return <GeometryTargetWireframes geometry={geometry} targets={[{ kind: kind as ModelEntityKind, id }]} transform={(pt) => pt} color={spatialSceneColors().construction} opacity={0.85} />;
+  const kind = p.geometryEntityKind;
+  const ids = (Array.isArray(p.entityId) ? p.entityId : [p.entityId]).filter((id): id is string => typeof id === "string");
+  if (typeof kind !== "string" || ids.length === 0) return null;
+  return <GeometryTargetWireframes geometry={geometry} targets={ids.map((id) => ({ kind: kind as ModelEntityKind, id }))} transform={(pt) => pt} color={spatialSceneColors().construction} opacity={0.85} />;
 }
 
 function CurveItem({ item }: { readonly item: DisplayItem }): ReactNode {
@@ -394,6 +388,18 @@ function defaultDisplayItemNode(item: DisplayItem, geometry?: SpatialPickGeometr
       return <CurveItem item={item} />;
     case "mesh":
       return <MeshItem item={item} />;
+    case "dimension":
+      return <DimensionItem item={item} />;
+    case "angle":
+      return <AngleItem item={item} />;
+    case "polyline":
+      return <PolylineItem item={item} />;
+    case "parts":
+      return <PartsItem item={item} />;
+    case "snap":
+      return <SnapItem item={item} />;
+    case "markers":
+      return <MarkersItem item={item} />;
     default:
       return null;
   }

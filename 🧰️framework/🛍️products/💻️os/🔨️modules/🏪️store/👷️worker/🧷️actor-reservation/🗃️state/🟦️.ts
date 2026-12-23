@@ -1,4 +1,5 @@
 import type { ActorInstanceLifetime } from "../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/🚪️lifetime/🟦️.ts";
+import type { NaturalSourceReceiptsV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import type { BrowserActorUiPatchOfferV1, BrowserActorUiPatchResultV1 } from "@semio-tech/framework/browser-bundle/patch-handoff";
 import type { ResolvedPluginViewState } from "@semio-tech/framework-manifest";
 import type { ActorDocumentBindingV1 } from "@semio-tech/framework/backbone/binding";
@@ -44,6 +45,8 @@ export class ReservationSession {
   coldTransfer: Promise<void> | null = null;
   socket: WebSocket | null = null;
   linkSuspended = false;
+  /** 🎟️ The receipts of the running natural source transfer, kept from every guest turn until its driver takes them. */
+  naturalSourceReceipts: NaturalSourceReceiptsV1 | null = null;
   /** 🩹️ The one patch offer awaiting the main thread; `settled` mirrors its outcome so a queued action can wait on it without owning it. */
   pendingUiPatch: { readonly offer: BrowserActorUiPatchOfferV1; readonly resolve: (result: BrowserActorUiPatchResultV1) => void; readonly reject: (error: Error) => void; readonly timer: ReturnType<typeof setTimeout>; readonly settled: Promise<void> } | null = null;
   renderedUiPatch = false;

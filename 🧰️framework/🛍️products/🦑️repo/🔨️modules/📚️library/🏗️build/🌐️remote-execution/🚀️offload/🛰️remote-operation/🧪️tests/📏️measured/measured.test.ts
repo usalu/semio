@@ -1,4 +1,4 @@
-/** 📏️ Contract: `test-file` is budgeted by the measured peak of each file it is asked for (the peaks the checkout tests record), by the declared default only for a file without one; placement, ranking and the worker's headroom check share that one number.
+/** 📏️ Contract: `test-file` is budgeted by the measured peak of each file it is asked for (the peaks the checkout tests record), else by its row of the file budget table, else by the class of a test file; placement, ranking and the worker's headroom check share that one number.
  * @see ../../📏️measured/🟦️.ts, ../../📐️policy/🟦️.ts */
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -8,8 +8,10 @@ import {fileURLToPath} from "node:url";
 import {expect,test} from "bun:test";
 import {CHECKOUT_TEST_POLICY_V1,checkoutTestPeakKeyV1} from "../../../🔬️checkout-test/📐️policy/🟦️.ts";
 import {writeUnitPeakV1} from "../../../🚦️admission/🟦️.ts";
+import {remoteExecutionNeedMegabytesV1} from "../../../../🌡️load/🧮️need/🟦️.ts";
 import {remoteBudgetV1,remoteMeasuredMemoryMegabytesV1,remoteOperationTableV1} from "../../📐️policy/🟦️.ts";
 import {snapshotPreparationMegabytesV1} from "../../../../../📸️snapshot/🪶️preparation/🟦️.ts";
+import {readTestFileBudgetsV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🟦️.ts";
 import {remoteMeasuredPathV1,remoteMeasuredPeakV1,remoteMeasuredRecordV1,remoteRequestMemoryMegabytesV1} from "../../📏️measured/🟦️.ts";
 import {runRemoteOperationV1} from "../../🔌️client/🟦️.ts";
 import {remoteRunArgumentsV1} from "../../⌨️command/🟦️.ts";
@@ -22,6 +24,7 @@ const row=remoteOperationTableV1().get("test-file")!,rules=CHECKOUT_TEST_POLICY_
 test("the catalogue declares the default and measures test-file by its paths",()=>{
  expect(row.spec.measuredBy).toBe("paths");
  expect(row.spec.memoryMegabytes).toBe(vectors.default);
+ expect(remoteExecutionNeedMegabytesV1("test-file")).toBe(vectors.class);
  expect(remoteOperationTableV1().get("leases status")!.spec.measuredBy).toBeUndefined();
 });
 
@@ -30,7 +33,7 @@ test("every shared case gives the need of the third-party oracle",()=>{
  expect(done.status,done.stderr).toBe(0);
  const oracle=JSON.parse(done.stdout) as number[];
  vectors.cases.forEach((item,index)=>{
-  const peaks=item.peaks as Record<string,number>,got=remoteMeasuredMemoryMegabytesV1(row,item.paths,path=>peaks[path]);
+  const peaks=item.peaks as Record<string,number>,rows=("declared" in item?item.declared:{}) as Record<string,number>,got=remoteMeasuredMemoryMegabytesV1(row,item.paths,path=>peaks[path],path=>rows[path]);
   expect(got,item.name).toBe(item.expected);
   expect(oracle[index],item.name+" oracle").toBe(item.expected);
  });
@@ -60,8 +63,9 @@ test("the request reads the peaks the checkout tests recorded, by the workspace-
   expect(remoteRequestMemoryMegabytesV1(root,row,{paths:["x/a.test.ts"]})).toBe(1150);
   expect(remoteRunArgumentsV1(["run","--on=any","test-file","x/a.test.ts"])).toMatchObject({arguments:{paths:["x/a.test.ts"]},target:{kind:"any",capability:row.spec.capability}});
   expect(remoteRunArgumentsV1(["run","--on=any","--memory=1400","--headroom=1600","test-file","x/a.test.ts"])).toMatchObject({memoryMegabytes:1400,target:{headroomMegabytes:1600}});
-  expect(remoteRequestMemoryMegabytesV1(root,row,{paths:["x/a.test.ts","x/b.test.ts"]})).toBe(row.spec.memoryMegabytes);
+  expect(remoteRequestMemoryMegabytesV1(root,row,{paths:["x/a.test.ts","x/b.test.ts"]})).toBe(vectors.class);
   expect(remoteRequestMemoryMegabytesV1(root,row,{})).toBe(row.spec.memoryMegabytes);
+  for(const file of readTestFileBudgetsV1().files)expect(remoteRequestMemoryMegabytesV1(root,row,{paths:[file.path]}),file.path).toBe(file.megabytes);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

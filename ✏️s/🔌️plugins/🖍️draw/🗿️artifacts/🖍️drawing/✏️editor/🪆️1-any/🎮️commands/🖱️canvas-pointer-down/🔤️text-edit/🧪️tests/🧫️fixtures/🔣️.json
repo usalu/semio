@@ -1,0 +1,327 @@
+{
+  "overlays": [
+    {
+      "name": "a new point text",
+      "draft": {
+        "id": "text-1-2-3",
+        "label": "Text Content",
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          40,
+          60
+        ],
+        "size": 24,
+        "fontFamily": "anta",
+        "color": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "value": "",
+        "original": ""
+      },
+      "expected": {
+        "id": "text-1-2-3",
+        "value": "",
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          40,
+          60
+        ],
+        "style": {
+          "fontFamily": "Anta",
+          "fontSize": 24,
+          "lineHeight": 1.2,
+          "letterSpacing": 0,
+          "color": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "align": "start"
+        },
+        "label": "Text Content",
+        "escape": "commit",
+        "closing": false,
+        "limit": 16384,
+        "actions": {
+          "input": "textEditInput",
+          "commit": "textEditCommit",
+          "cancel": "textEditCancel"
+        }
+      }
+    },
+    {
+      "name": "a centred box in an italic serif",
+      "draft": {
+        "id": "text-1-2-3",
+        "label": "Text Content",
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          40,
+          60
+        ],
+        "size": 24,
+        "fontFamily": "libertinusSerif",
+        "color": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "value": "",
+        "original": "",
+        "typography": {
+          "align": "center",
+          "boxWidth": 120,
+          "italic": true
+        }
+      },
+      "expected": {
+        "id": "text-1-2-3",
+        "value": "",
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          40,
+          60
+        ],
+        "style": {
+          "fontFamily": "Libertinus Serif",
+          "fontSize": 24,
+          "lineHeight": 1.2,
+          "letterSpacing": 0,
+          "color": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "align": "center",
+          "italic": true
+        },
+        "label": "Text Content",
+        "escape": "commit",
+        "closing": false,
+        "limit": 16384,
+        "actions": {
+          "input": "textEditInput",
+          "commit": "textEditCommit",
+          "cancel": "textEditCancel"
+        },
+        "width": 120
+      }
+    },
+    {
+      "name": "a removed layer closes the field",
+      "draft": {
+        "id": "text-1-2-3",
+        "label": "Text Content",
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          40,
+          60
+        ],
+        "size": 24,
+        "fontFamily": "anta",
+        "color": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "value": "kept",
+        "original": "old",
+        "layerId": "gone"
+      },
+      "expected": {
+        "id": "text-1-2-3",
+        "value": "kept",
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          40,
+          60
+        ],
+        "style": {
+          "fontFamily": "Anta",
+          "fontSize": 24,
+          "lineHeight": 1.2,
+          "letterSpacing": 0,
+          "color": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "align": "start"
+        },
+        "label": "Text Content",
+        "escape": "commit",
+        "closing": true,
+        "limit": 16384,
+        "actions": {
+          "input": "textEditInput",
+          "commit": "textEditCommit",
+          "cancel": "textEditCancel"
+        }
+      }
+    },
+    {
+      "name": "a family without an italic face stays upright",
+      "draft": {
+        "id": "text-1-2-3",
+        "label": "Text Content",
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          40,
+          60
+        ],
+        "size": 24,
+        "fontFamily": "anta",
+        "color": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "value": "",
+        "original": "",
+        "typography": {
+          "italic": true
+        }
+      },
+      "expected": {
+        "id": "text-1-2-3",
+        "value": "",
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          40,
+          60
+        ],
+        "style": {
+          "fontFamily": "Anta",
+          "fontSize": 24,
+          "lineHeight": 1.2,
+          "letterSpacing": 0,
+          "color": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "align": "start"
+        },
+        "label": "Text Content",
+        "escape": "commit",
+        "closing": false,
+        "limit": 16384,
+        "actions": {
+          "input": "textEditInput",
+          "commit": "textEditCommit",
+          "cancel": "textEditCancel"
+        }
+      }
+    }
+  ],
+  "commits": [
+    {
+      "name": "a new text becomes one layer",
+      "layer": null,
+      "typed": "Hello\r\nworld",
+      "expected": {
+        "mutation": "createLayer",
+        "content": "Hello\nworld"
+      }
+    },
+    {
+      "name": "a blank new text creates nothing",
+      "layer": null,
+      "typed": "  \n ",
+      "expected": null
+    },
+    {
+      "name": "a changed text is one update",
+      "layer": {
+        "content": "old",
+        "locked": false
+      },
+      "typed": "new",
+      "expected": {
+        "mutation": "updateText",
+        "content": "new"
+      }
+    },
+    {
+      "name": "an emptied text is one update",
+      "layer": {
+        "content": "old",
+        "locked": false
+      },
+      "typed": "",
+      "expected": {
+        "mutation": "updateText",
+        "content": ""
+      }
+    },
+    {
+      "name": "an unchanged text is no edit",
+      "layer": {
+        "content": "old",
+        "locked": false
+      },
+      "typed": "old",
+      "expected": null
+    },
+    {
+      "name": "typed text survives a removed target",
+      "layer": {
+        "content": "old",
+        "locked": false
+      },
+      "lose": "remove",
+      "typed": "new",
+      "expected": {
+        "mutation": "createLayer",
+        "content": "new"
+      }
+    },
+    {
+      "name": "typed text survives a locked target",
+      "layer": {
+        "content": "old",
+        "locked": false
+      },
+      "lose": "lock",
+      "typed": "new",
+      "expected": {
+        "mutation": "createLayer",
+        "content": "new"
+      }
+    }
+  ]
+}

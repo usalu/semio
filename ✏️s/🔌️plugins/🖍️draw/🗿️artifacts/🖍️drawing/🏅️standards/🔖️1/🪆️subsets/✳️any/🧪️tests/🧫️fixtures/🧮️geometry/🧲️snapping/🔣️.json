@@ -1,0 +1,22 @@
+[
+  { "name": "left edge snaps to a neighbour's right edge", "boxes": [[0, 0, 10, 10]], "points": [], "anchors": [[13, 23, 33], [40, 45, 50]], "grid": null, "tolerance": 6, "zoom": 1, "delta": [-3, 0], "guides": [[10, 0, 10, 50]] },
+  { "name": "centres align on both axes", "boxes": [[0, 0, 100, 100]], "points": [], "anchors": [[32, 52, 72], [33, 49, 65]], "grid": null, "tolerance": 6, "zoom": 1, "delta": [-2, 1], "guides": [[50, 0, 50, 100], [0, 50, 100, 50]] },
+  { "name": "out of tolerance does not snap", "boxes": [[0, 0, 10, 10]], "points": [], "anchors": [[20], [30]], "grid": null, "tolerance": 6, "zoom": 1, "delta": [0, 0], "guides": [] },
+  { "name": "tolerance is inclusive", "boxes": [[0, 0, 10, 10]], "points": [], "anchors": [[16], [40]], "grid": null, "tolerance": 6, "zoom": 1, "delta": [-6, 0], "guides": [[10, 0, 10, 40]] },
+  { "name": "zooming in narrows the document tolerance", "boxes": [[0, 0, 10, 10]], "points": [], "anchors": [[13], [40]], "grid": null, "tolerance": 6, "zoom": 4, "delta": [0, 0], "guides": [] },
+  { "name": "equal distance prefers the smaller candidate", "boxes": [], "points": [[10, 0], [20, 0]], "anchors": [[15], [100]], "grid": null, "tolerance": 6, "zoom": 1, "delta": [-5, 0], "guides": [[10, 0, 10, 100]] },
+  { "name": "equal candidate prefers the first anchor", "boxes": [], "points": [[10, 0]], "anchors": [[8, 12], [100]], "grid": null, "tolerance": 6, "zoom": 1, "delta": [2, 0], "guides": [[10, 0, 10, 100]] },
+  { "name": "objects win over the grid", "boxes": [], "points": [[13, 0]], "anchors": [[11], [31]], "grid": 10, "tolerance": 6, "zoom": 1, "delta": [2, -1], "guides": [[13, 0, 13, 30]] },
+  { "name": "grid snaps the nearest anchor", "boxes": [], "points": [], "anchors": [[14, 19], [-4]], "grid": 10, "tolerance": 6, "zoom": 1, "delta": [1, 4], "guides": [] },
+  { "name": "grid halfway rounds up", "boxes": [], "points": [], "anchors": [[5], [-5]], "grid": 10, "tolerance": 6, "zoom": 1, "delta": [5, 5], "guides": [] },
+  { "name": "aligned objects share one extended guide", "boxes": [[0, 0, 10, 10], [0, 80, 10, 10]], "points": [], "anchors": [[1], [40]], "grid": null, "tolerance": 6, "zoom": 1, "delta": [-1, 0], "guides": [[0, 0, 0, 90]] },
+  { "name": "equal sizes show a guide per aligned line", "boxes": [[0, 0, 20, 20]], "points": [], "anchors": [[1, 11, 21], [40, 50, 60]], "grid": null, "tolerance": 6, "zoom": 1, "delta": [-1, 0], "guides": [[0, 0, 0, 60], [10, 0, 10, 60], [20, 0, 20, 60]] },
+  { "name": "a moving point on one axis only", "boxes": [], "points": [[40, 7]], "anchors": [[42], []], "grid": null, "tolerance": 6, "zoom": 1, "delta": [-2, 0], "guides": [[40, 7, 40, 7]] },
+  { "name": "no candidates and no grid", "boxes": [], "points": [], "anchors": [[1], [2]], "grid": null, "tolerance": 6, "zoom": 1, "delta": [0, 0], "guides": [] },
+  {"name": "a moved box centres between its neighbours", "boxes": [[0, 0, 10, 100], [100, 0, 10, 100]], "points": [], "anchors": [[48, 58, 68], [20, 25, 30]], "moving": [48, 20, 20, 10], "grid": null, "tolerance": 6, "zoom": 1, "delta": [-3, 0], "guides": [[10, 25, 45, 25], [65, 25, 100, 25]]},
+  {"name": "a moved box continues the gap before it", "boxes": [[0, 0, 10, 100], [30, 0, 10, 100]], "points": [], "anchors": [[63, 68, 73], [20, 25, 30]], "moving": [63, 20, 10, 10], "grid": null, "tolerance": 6, "zoom": 1, "delta": [-3, 0], "guides": [[10, 25, 30, 25], [40, 25, 60, 25]]},
+  {"name": "a moved box continues the gap after it", "boxes": [[60, 0, 10, 100], [90, 0, 10, 100]], "points": [], "anchors": [[27, 32, 37], [20, 25, 30]], "moving": [27, 20, 10, 10], "grid": null, "tolerance": 6, "zoom": 1, "delta": [3, 0], "guides": [[40, 25, 60, 25], [70, 25, 90, 25]]},
+  {"name": "spacing ignores boxes beside no shared extent", "boxes": [[0, 0, 10, 10], [100, 0, 10, 10]], "points": [], "anchors": [[48, 58, 68], [40, 45, 50]], "moving": [48, 40, 20, 10], "grid": null, "tolerance": 6, "zoom": 1, "delta": [0, 0], "guides": []},
+  {"name": "alignment wins over spacing", "boxes": [[0, 0, 10, 100], [100, 0, 10, 100]], "points": [[47, 500]], "anchors": [[48, 58, 68], [20, 25, 30]], "moving": [48, 20, 20, 10], "grid": null, "tolerance": 6, "zoom": 1, "delta": [-1, 0], "guides": [[47, 20, 47, 500]]},
+  {"name": "spacing wins over the grid and works vertically", "boxes": [[0, 0, 100, 10], [0, 100, 100, 10]], "points": [], "anchors": [[20, 25, 30], [48, 58, 68]], "moving": [20, 48, 10, 20], "grid": null, "tolerance": 6, "zoom": 1, "delta": [0, -3], "guides": [[25, 10, 25, 45], [25, 65, 25, 100]]}
+]

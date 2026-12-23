@@ -120,7 +120,12 @@ fn try_selected(args: &[String]) -> Option<i32> {
         Some(Ok(metadata.ok().filter(|result| result.exit == Some(0) && !result.overflow).and_then(|result| planner::packages(&result.stdout))?))
     };
     let read_text = |directory: &str| std::fs::read_to_string(root.join(directory).join("Cargo.toml")).ok();
-    let declared = planner::declared_crates(&read_text("").unwrap_or_default(), &read_text);
+    let child_directories = |directory: &str| {
+        let mut names: Vec<String> = std::fs::read_dir(root.join(directory)).into_iter().flatten().flatten().filter(|entry| entry.path().is_dir()).filter_map(|entry| entry.file_name().into_string().ok()).collect();
+        names.sort();
+        names
+    };
+    let declared = planner::declared_crates(&read_text("").unwrap_or_default(), &read_text, &child_directories);
     let base = match describe(None) {
         Some(Ok(packages)) => packages,
         Some(Err(code)) => return Some(code),

@@ -106,6 +106,9 @@ export function hoveredWindowIdV1(root: ParentNode | null): string | null {
 //#endregion ⌨️KeybindingTarget
 
 //#region 🛡️ReservedShellChords
+/** 🔙️ These shell controls yield their chords to an app that binds them: `mod+[` and `mod+]` restack layers in a canvas editor and `mod+alt+v` pastes its style; everywhere else they navigate and switch to the viewer. */
+export const APP_YIELDING_SHELL_CONTROL_IDS: ReadonlySet<string> = new Set(["ui.nav.back", "ui.nav.forward", "ui.nav.up", "playground.navbar.roles.viewer"]);
+
 /** 🛡️ Whether a chord carries the platform ACCELERATOR (`mod`/`ctrl`/`meta`). The shell reserves only
  * accelerator-carrying chords from app dispatch, which is the rule the wgpu shell's
  * `is_reserved_shell_chord` already applies: a bare key (`escape`, `enter`, `arrowleft`) belongs to
@@ -131,6 +134,7 @@ export function chordCarriesAcceleratorV1(chord: string): boolean {
 export function reservedShellChordsV1(shellTable: Readonly<Record<string, string>>, overrides: Readonly<Record<string, string>> = {}): ReadonlySet<string> {
   const reserved = new Set<string>();
   for (const controlId of Object.keys(shellTable)) {
+    if (APP_YIELDING_SHELL_CONTROL_IDS.has(controlId)) continue;
     const keys = overrides[controlId] ?? shellTable[controlId] ?? "";
     for (const chord of keys.split(",").map((key) => key.trim().toLowerCase()).filter(Boolean)) {
       if (chordCarriesAcceleratorV1(chord)) reserved.add(chord);

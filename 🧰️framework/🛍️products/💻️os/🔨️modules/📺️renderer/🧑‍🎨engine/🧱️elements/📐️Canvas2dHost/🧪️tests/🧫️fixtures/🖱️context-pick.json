@@ -1,0 +1,14 @@
+{
+  "description": "What a context menu asks of a 2D canvas, by what the meta layers declare (a secondary press is canvas input only under `secondaryPresses`, or a running gesture with `secondaryGesture`). `press` is a mouse press and release with `button`; `menu` is the contextmenu that follows (button 2 pointer, long press or ctrl click; button 0 keyboard). `calls` are the actions sent, in order;",
+  "rows": [
+    { "id": "no declaration: a right press is no canvas input and the menu picks nothing", "meta": [{}], "button": 2, "menu": 2, "calls": ["menu"] },
+    { "id": "app picks: the right press is the menu's, the app selects first", "meta": [{ "contextPick": true }], "button": 2, "menu": 2, "calls": ["canvasPointerDown:context", "menu"] },
+    { "id": "app picks, long press on touch", "meta": [{ "contextPick": true }], "menu": 2, "calls": ["canvasPointerDown:context", "menu"] },
+    { "id": "app picks, menu key: the selection's menu, nothing picked", "meta": [{ "contextPick": true }], "menu": 0, "calls": ["menu"] },
+    { "id": "app picks, gesture that ignores the right button: menu, no pick", "meta": [{ "contextPick": true }, { "gesture": true }], "button": 2, "menu": 2, "calls": ["menu"] },
+    { "id": "app picks, gesture that uses the right button: press goes to it, no menu", "meta": [{ "contextPick": true }, { "gesture": true, "secondaryGesture": true }], "button": 2, "menu": 2, "calls": ["canvasPointerDown", "canvasPointerUp"] },
+    { "id": "host picks a pointed layer that is not selected", "meta": [{ "pick": { "domainId": "d", "granularity": "g" } }], "button": 2, "menu": 2, "calls": ["interactionSelect:a", "menu"] },
+    { "id": "host keeps a selection that holds the pointed layer", "meta": [{ "pick": { "domainId": "d", "granularity": "g" } }], "selected": true, "button": 2, "menu": 2, "calls": ["menu"] },
+    { "id": "host keeps the selection on empty space", "meta": [{ "pick": { "domainId": "d", "granularity": "g" } }], "empty": true, "button": 2, "menu": 2, "calls": ["menu"] }
+  ]
+}

@@ -267,6 +267,42 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc2d/1/any/mutation/restrict-slot/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "SetSlotPins"
+      ],
+      "properties": {
+        "SetSlotPins": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc2d/1/any/mutation/set-slot-pins/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ReplaceContent"
+      ],
+      "properties": {
+        "ReplaceContent": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc2d/1/any/mutation/replace-content/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "SetSlotRestrictions"
+      ],
+      "properties": {
+        "SetSlotRestrictions": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc2d/1/any/mutation/set-slot-restrictions/schema.json"
+        }
+      }
     }
   ]
 }

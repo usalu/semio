@@ -13,6 +13,8 @@ use semio_framework::Fault;
 use semio_plugin::component::Emit;
 use semio_plugin::component::NoConfigMutation;
 pub type App=semio_plugin::EditorApp<DrawingPlayApp>;
+/// 📂️ Funding of the one turn that asks the host for a replacement file.
+const PICKER_BYTES:usize=8192;
 /// 🪙️ Whether the step wallet still funds one whole work turn quoted as `demand`.
 fn can_enter(grant:RetainedCloneGrant,demand:semio_framework_value::RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
 #[derive(semio_framework_value::RetireOwned)]
@@ -24,11 +26,12 @@ impl ArtifactCommandWork<App> for Work {
  fn tool_id(&self)->&'static str {"importImage"}
  fn extent(&self,command:&DrawingCommand,snapshot:&DrawingSnapshot,_interaction:&protocol::InteractionState,_context:Option<&semio_plugin::app::ArtifactOwnedToolJobContext<App>>)->Option<usize> {
   let DrawingCommand::ImportImage(payload)=command else{return None};
-  (!self.complete&&import_image::validate(payload).is_ok()&&snapshot.layers.len()+snapshot.assets.len()<=4096).then_some(1)
+  (!self.complete&&(import_image::asks_for_replacement(payload)||import_image::validate(payload).is_ok())&&snapshot.layers.len()+snapshot.assets.len()<=4096).then_some(1)
  }
  fn work_demands(&self,input:&ArtifactCommandInputs<'_,App>,_maximum_copy_bytes:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{
   use semio_framework_value::{RetirementDemand,ValueRefusalKind};
   let DrawingCommand::ImportImage(payload)=input.command else{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"drawing image command required"));};
+  if import_image::asks_for_replacement(payload){return Ok(RetirementDemand{copy_bytes:PICKER_BYTES,capacity_bytes:PICKER_BYTES,depth:2,..Default::default()});}
   let Some(workspace)=self.workspace.as_ref().and_then(ControlledRetirement::original)else{return Ok(RetirementDemand{copy_bytes:size_of::<Workspace>()+size_of::<DrawingImageAdmissionJob>(),depth:1,..Default::default()});};
   if let Some(publication)=&workspace.publication{let mut demand=publication.work_demands(payload,input.operation,_maximum_copy_bytes)?;if publication.ready(){demand.copy_bytes+=size_of::<Emit<DrawingMutation,NoConfigMutation>>();}return Ok(demand);}
   let job=workspace.job.as_ref().unwrap();if job.progress().done{return Ok(RetirementDemand{copy_bytes:size_of::<DrawingImageAsset>()+size_of::<DrawingImagePublicationJob>(),depth:1,..Default::default()});}
@@ -36,26 +39,35 @@ impl ArtifactCommandWork<App> for Work {
  }
  fn step(&mut self,input:&ArtifactCommandInputs<'_,App>,cx:&mut semio_framework_job::StepContext<'_>)->Result<ArtifactCommandWorkStep<App>, semio_framework_job::OriginalTurnFailure> {
         let original: Result<_, Fault> = (|| {
-  if self.complete||self.closing{return Err(Fault::from("drawing-image-import-terminal"));}
-  if cx.is_cancelled(){return Err(Fault::from("Image import cancelled"));}
-  let DrawingCommand::ImportImage(payload)=input.command else{return Err(Fault::from("drawing-image-command-required"));};import_image::validate(payload)?;
-  let identity=input.snapshot as*const DrawingSnapshot as usize;if self.identity.is_some_and(|old|old!=identity){return Err(Fault::from("Image import source changed"));}
+  if self.complete||self.closing{return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-image-import-terminal"));}
+  if cx.is_cancelled(){return Err(Fault::from("drawing.import.cancelled"));}
+  let DrawingCommand::ImportImage(payload)=input.command else{return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-image-command-required"));};
+  if import_image::asks_for_replacement(payload){
+   let demand=self.work_demands(input,cx.retained_grant().maximum_copy_bytes).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;
+   if !can_enter(cx.retained_grant(),demand){return Ok(ArtifactCommandWorkStep::Pending{stage:"drawing-image-picker",preview:b""});}
+   let emit=import_image::request_replacement(payload.replace_id.clone().unwrap_or_default());
+   self.complete=true;
+   cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<semio_plugin::Effect>(),retained_capacity_bytes:emit.effects.capacity()*size_of::<semio_plugin::Effect>(),..Default::default()}).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;cx.consume_fuel(1);
+   return Ok(ArtifactCommandWorkStep::Complete(emit));
+  }
+  import_image::validate(payload)?;
+  let identity=input.snapshot as*const DrawingSnapshot as usize;if self.identity.is_some_and(|old|old!=identity){return Err(Fault::from("drawing.import.changed"));}
   while !cx.should_yield(){
-   let demand=self.work_demands(input,cx.retained_grant().maximum_copy_bytes).map_err(|error|Fault::from(error.into_message()))?;
+   let demand=self.work_demands(input,cx.retained_grant().maximum_copy_bytes).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;
    if !can_enter(cx.retained_grant(),demand){break;}
    if self.workspace.is_none(){
-    let mut owner=ControlledRetirement::new(Workspace{job:None,publication:None}).map_err(|_|Fault::from("Image owner retirement admission refused"))?;
-    let job=DrawingImageAdmissionJob::new(semio_framework_pixels::image_decoding::ImageDecodeInput{mime:import_image::source_mime(payload).unwrap(),data:payload.payload.as_str(),max_source_bytes:import_image::MAX_SOURCE_BYTES,max_bytes:67108864,max_pixels:import_image::MAX_PIXELS,max_chunks:65536}).map_err(|_|Fault::from("Image decoder admission refused"));
+    let mut owner=ControlledRetirement::new(Workspace{job:None,publication:None}).map_err(|_|Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Image owner retirement admission refused"))?;
+    let job=DrawingImageAdmissionJob::new(semio_framework_pixels::image_decoding::ImageDecodeInput{mime:import_image::source_mime(payload).unwrap(),data:payload.payload.as_str(),max_source_bytes:import_image::MAX_SOURCE_BYTES,max_bytes:67108864,max_pixels:import_image::MAX_PIXELS,max_chunks:65536}).map_err(|_|Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Image decoder admission refused"));
     match job{Ok(job)=>owner.original_mut().unwrap().job=Some(job),Err(error)=>{self.workspace=Some(owner);return Err(error);}}
-    self.workspace=Some(owner);self.identity=Some(identity);cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}).map_err(|error|Fault::from(error.into_message()))?;cx.consume_fuel(1);continue;
+    self.workspace=Some(owner);self.identity=Some(identity);cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;cx.consume_fuel(1);continue;
    }
-   let workspace=self.workspace.as_mut().unwrap().original_mut().ok_or_else(||Fault::from("drawing-image-retirement-started"))?;
+   let workspace=self.workspace.as_mut().unwrap().original_mut().ok_or_else(||Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-image-retirement-started"))?;
    let grant=RetainedCloneGrant{maximum_items:1,..cx.retained_grant()};
    if let Some(publication)=&mut workspace.publication{
-    if publication.ready(){let extra=size_of::<Emit<DrawingMutation,NoConfigMutation>>();let Some((output,mut receipt))=publication.take_result(payload,input.operation,RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant}).map_err(|error|Fault::from(error.into_message()))?else{break;};let mut emit=Emit::default();emit.artifact_mutations=output.mutations;emit.interaction_writes=output.selection;receipt.copied_bytes+=extra;cx.consume_retained(receipt).map_err(|error|Fault::from(error.into_message()))?;cx.consume_fuel(1);self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(emit));}
-    let receipt=publication.advance(input.snapshot,payload,input.operation,grant).map_err(|error|Fault::from(error.into_message()))?;cx.consume_retained(receipt).map_err(|error|Fault::from(error.into_message()))?;cx.set_stage("image-publication");cx.consume_fuel(1);if receipt.copied_items==0{break;}continue;
+    if publication.ready(){let extra=size_of::<Emit<DrawingMutation,NoConfigMutation>>();let Some((output,mut receipt))=publication.take_result(payload,input.operation,RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant}).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?else{break;};let mut emit=Emit::default();emit.artifact_mutations=output.mutations;emit.interaction_writes=output.selection;receipt.copied_bytes+=extra;cx.consume_retained(receipt).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;cx.consume_fuel(1);self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(emit));}
+    let receipt=publication.advance(input.snapshot,payload,input.operation,grant).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;cx.consume_retained(receipt).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;cx.set_stage("image-publication");cx.consume_fuel(1);if receipt.copied_items==0{break;}continue;
    }
-   if workspace.job.as_ref().unwrap().progress().done{let Some((asset,mut receipt))=workspace.job.as_mut().unwrap().take_result(grant).map_err(|_|Fault::from("Image asset handoff refused"))?else{break;};workspace.publication=Some(DrawingImagePublicationJob::new(asset,input.operation));receipt.copied_bytes+=size_of::<DrawingImagePublicationJob>();cx.consume_retained(receipt).map_err(|error|Fault::from(error.into_message()))?;cx.consume_fuel(1);continue;}
+   if workspace.job.as_ref().unwrap().progress().done{let Some((asset,mut receipt))=workspace.job.as_mut().unwrap().take_result(grant).map_err(|_|Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Image asset handoff refused"))?else{break;};workspace.publication=Some(DrawingImagePublicationJob::new(asset,input.operation));receipt.copied_bytes+=size_of::<DrawingImagePublicationJob>();cx.consume_retained(receipt).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;cx.consume_fuel(1);continue;}
    let mut decoded = None;
    let invocation = cx.with_original_effect(grant, |_, effect| {
     let result = workspace.job.as_mut().unwrap().advance(payload.payload.as_str(), effect);
@@ -64,12 +76,12 @@ impl ArtifactCommandWork<App> for Work {
    if let Some((result, performed)) = &decoded {
     cx.consume_fuel(u64::try_from(*performed).unwrap_or(u64::MAX).max(1));
     if let Ok((_, receipt)) = result {
-     cx.consume_retained(*receipt).map_err(|error|Fault::from(error.into_message()))?;
+     cx.consume_retained(*receipt).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;
     }
    }
-   invocation.map_err(|error|Fault::from(error.into_message()))?;
+   invocation.map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;
    let Some((result, _)) = decoded else { break; };
-   let (progress,receipt)=result.map_err(|_|Fault::from("Image decoder work refused"))?;
+   let (progress,receipt)=result.map_err(|_|Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Image decoder work refused"))?;
    cx.set_stage(if progress.samples>0{"image-samples"}else{progress.decoding.map_or("image-decode",|progress|progress.phase)});
    if receipt.copied_items==0{break;}
   }

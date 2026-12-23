@@ -61,7 +61,7 @@ fn world_scene(document: &CadSnapshot, children: &semio_plugin::ChildContentView
     let camera_json = world3d_camera_projection_json(camera.position, camera.target, None, camera.zoom, &cad_camera_projection_config(&camera));
     let pane = semio_s_artifact_cad_cad_play::CadComposedPane::compose(document, children, PANE);
     let meshes_json = semio_s_artifact_cad_cad_play::world_scene::meshes(&pane.objects, pane.geometry(PANE), CAD_VIEW_FALLBACK_MESH_KIND);
-    let instances_json = semio_s_artifact_cad_cad_play::world_scene::instances(&pane.objects, |object| match &object.label {
+    let instances_json = semio_s_artifact_cad_cad_play::world_scene::instances(&pane.objects, pane.geometry(PANE), |object| match &object.label {
         CadObjectName::Literal { text } => text.clone(),
         CadObjectName::Interaction { interaction_id, ordinal, part } => part.map_or_else(|| format!("{interaction_id} {ordinal}"), |part| format!("{interaction_id} {ordinal}.{part}")),
         CadObjectName::Typology { ordinal } => ordinal.map_or_else(|| object.typology.clone(), |ordinal| format!("{} {ordinal}", object.typology)),

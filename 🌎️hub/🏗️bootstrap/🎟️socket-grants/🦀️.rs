@@ -354,8 +354,8 @@ impl SocketGrantLedgerV1 {
         Ok(selector)
     }
 
-    #[cfg(test)]
-    pub(crate) fn admit_document_without_plan_for_test(&self, audience: SocketAudienceV1, actor_id: String, subject: SocketSubjectV1, issued_at_ms: i64, expires_at_ms: i64) -> Result<String, SocketGrantLedgerErrorV1> {
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn admit_document_without_plan_for_test(&self, audience: SocketAudienceV1, actor_id: String, subject: SocketSubjectV1, issued_at_ms: i64, expires_at_ms: i64) -> Result<String, SocketGrantLedgerErrorV1> {
         if !matches!(audience, SocketAudienceV1::Document(_)) {
             return Err(SocketGrantLedgerErrorV1::Rejected);
         }

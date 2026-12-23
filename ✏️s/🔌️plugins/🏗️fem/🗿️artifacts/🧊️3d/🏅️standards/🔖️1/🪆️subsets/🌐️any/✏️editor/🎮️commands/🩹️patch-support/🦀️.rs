@@ -1,5 +1,5 @@
-//! 🔘️ the six DOF toggles `tx`…`rz`) → `ChangeSupport`.
-//! 🩹️ Fem3d play app command — `patch-support`: one-field edit of a support (`nodeId`, or one of
+//! 🩹️ Fem3d play app command — `patch-support`: one-field edit of a support (`nodeId`, `faceSolidId`, `faceIndex`, the DOF toggles `tx`…`rz`
+//! or the stiffnesses `springTx`…`springRz`) → `ChangeSupport`.
 
 use semio_s_artifact_fem_3d_boundary::standards::v1::subsets::any::schema::mutations::change_support::ChangeSupport;
 use semio_s_artifact_fem_3d_diff::standards::v1::subsets::any::schema::diff::Fem3dSupportPatch;
@@ -18,6 +18,7 @@ use semio_plugin::NoConfig;
 use semio_plugin::NoConfigMutation;
 use semio_framework_value_derive::FromValue;
 use semio_framework_value_derive::ToValue;
+use super::set_mesh_settings::refuse;
 
 type Fem3dSnapshot = semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot::Fem3dSnapshot;
 
@@ -43,17 +44,41 @@ fn flag(value: &str) -> Result<bool, Fault> {
 pub fn handle(payload: &PatchSupport, doc: &ArtifactView<'_, Fem3dSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Fem3dMutation, NoConfigMutation>, Fault> {
     let row = doc.snapshot.supports.iter().find(|row| row.id == payload.id).ok_or_else(|| Fault::from("fem3d.patch.support-missing"))?;
     let mut patch = Fem3dSupportPatch::default();
+    let invalid = || Fault::from("fem3d.patch.support-value");
+    let text = payload.value.trim();
+    let restrained = || -> Result<bool, Fault> { flag(text) };
+    let stiffness = || -> Result<f64, Fault> { text.parse().map_err(|_| invalid()) };
     match payload.field.as_str() {
-        "nodeId" => patch.node_id = Some(payload.value.clone()),
-        "tx" => patch.tx = Some(payload.value.trim().parse().map_err(|_| Fault::from("fem3d.patch.support-value"))?),
-        "ty" => patch.ty = Some(payload.value.trim().parse().map_err(|_| Fault::from("fem3d.patch.support-value"))?),
-        "tz" => patch.tz = Some(payload.value.trim().parse().map_err(|_| Fault::from("fem3d.patch.support-value"))?),
-        "rx" => patch.rx = Some(payload.value.trim().parse().map_err(|_| Fault::from("fem3d.patch.support-value"))?),
-        "ry" => patch.ry = Some(payload.value.trim().parse().map_err(|_| Fault::from("fem3d.patch.support-value"))?),
-        "rz" => patch.rz = Some(payload.value.trim().parse().map_err(|_| Fault::from("fem3d.patch.support-value"))?),
+        "nodeId" => patch.node_id = Some(text.into()),
+        "tx" => patch.tx = Some(restrained()?),
+        "ty" => patch.ty = Some(restrained()?),
+        "tz" => patch.tz = Some(restrained()?),
+        "rx" => patch.rx = Some(restrained()?),
+        "ry" => patch.ry = Some(restrained()?),
+        "rz" => patch.rz = Some(restrained()?),
+        "springTx" => patch.spring_tx = Some(stiffness()?),
+        "springTy" => patch.spring_ty = Some(stiffness()?),
+        "springTz" => patch.spring_tz = Some(stiffness()?),
+        "springRx" => patch.spring_rx = Some(stiffness()?),
+        "springRy" => patch.spring_ry = Some(stiffness()?),
+        "springRz" => patch.spring_rz = Some(stiffness()?),
+        "faceSolidId" => patch.face_solid_id = Some(text.into()),
+        "faceIndex" => patch.face_index = Some(text.parse().map_err(|_| invalid())?),
         _ => return Err(Fault::from("fem3d.patch.support-field")),
     }
-    if patch.candidate(row) == *row { return Ok(Emit::default()); }
+    let candidate = patch.candidate(row);
+    if candidate == *row { return Ok(Emit::default()); }
+    if !candidate.face.is_none() {
+        let solid = doc.snapshot.solids.iter().find(|solid| solid.id == candidate.face.solid_id);
+        super::add_nodal_load::require(solid.is_some(), "fem3d.reference.solid-unknown", &candidate.face.solid_id)?;
+        let count = super::add_face_load::face_count(solid.expect("checked above"));
+        if candidate.face.index >= count {
+            return Err(refuse("fem3d.face-load.face-unknown", format!("solid '{}' has {count} faces, not face {}", candidate.face.solid_id, candidate.face.index), &[("solid", candidate.face.solid_id.as_str()), ("face", candidate.face.index.to_string().as_str()), ("count", count.to_string().as_str())]));
+        }
+    }
+    if let Some(reason) = candidate.violation() {
+        return Err(refuse("fem3d.support.invalid", reason.clone(), &[("reason", reason.as_str())]));
+    }
     Ok(Emit::mutations(vec![Fem3dMutation::ChangeSupport(ChangeSupport { id: payload.id.clone(), patch })]))
 }
 //#endregion 🔖️PatchSupport

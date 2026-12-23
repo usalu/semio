@@ -1,0 +1,385 @@
+/** 🏎️ Reaction speed of the BIM editor in a real browser: real pointer and key events, visible change read off the canvas (or the table DOM) after the scene revision moved, median, p95 and maximum per action against its target. Missed targets are reported; only functional failures exit non-zero.
+ *
+ * Usage: `repo tools exec --light bun -- <this file> --url <origin> --model house|office|empty --out <file.json> [--samples 8] [--memory on|off] [--bytes on|off]`. */
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+export const MODELS = ["house", "office", "empty"] as const;
+export type Options = Readonly<{ url: string; model: (typeof MODELS)[number]; out: string; samples: number; memory: boolean; bytes: boolean }>;
+
+/** 🧾️ The command line, refused whole when a flag is unknown or a value is missing. */
+export function parseOptions(argv: readonly string[]): Options {
+  const values: Record<string, string> = { url: "", model: "house", out: "", samples: "8", memory: "on", bytes: "on" };
+  for (let index = 0; index < argv.length; index += 2) {
+    const flag = argv[index]!.replace(/^--/u, "");
+    if (!argv[index]!.startsWith("--") || !(flag in values) || argv[index + 1] === undefined) throw new Error(`unknown or unfinished option ${argv[index]}`);
+    values[flag] = argv[index + 1]!;
+  }
+  const samples = Number(values.samples);
+  if (!values.url || !values.out) throw new Error("--url and --out are required");
+  if (!(MODELS as readonly string[]).includes(values.model!)) throw new Error(`--model is one of ${MODELS.join(", ")}`);
+  if (!Number.isInteger(samples) || samples < 1) throw new Error("--samples is a positive integer");
+  for (const flag of ["memory", "bytes"]) if (values[flag] !== "on" && values[flag] !== "off") throw new Error(`--${flag} is on or off`);
+  return { url: new URL(values.url!).origin, model: values.model as Options["model"], out: resolve(values.out!), samples, memory: values.memory === "on", bytes: values.bytes === "on" };
+}
+
+/** 📊️ Median (mean of the middle pair), nearest-rank p95 and maximum; `met` compares the p95 with the target and is null without samples or target. */
+export function summarize(samples: readonly number[], targetMs: number | null) {
+  const sorted = [...samples].sort((left, right) => left - right);
+  const count = sorted.length;
+  const round = (value: number) => Math.round(value * 10) / 10;
+  if (count === 0) return { count, medianMs: null, p95Ms: null, maxMs: null, targetMs, met: null };
+  const median = (sorted[(count - 1) >> 1]! + sorted[count >> 1]!) / 2;
+  const p95 = sorted[Math.ceil(0.95 * count) - 1]!;
+  return { count, medianMs: round(median), p95Ms: round(p95), maxMs: round(sorted[count - 1]!), targetMs, met: targetMs === null ? null : p95 <= targetMs };
+}
+
+/** 🧮️ Guest linear memory in bytes named by one console line, the per-turn trace or the ceiling warning. */
+export function guestMemoryBytes(line: string): number | null {
+  const found = /guest linear memory (?:turn=\d+ bytes=(\d+)|at (\d+) B)/u.exec(line);
+  return found ? Number(found[1] ?? found[2]) : null;
+}
+
+/** 📦️ Payload bytes of one worker message: binary and number arrays by length, strings by UTF-16 length; stops after `budget` values. */
+export function messageBytes(value: unknown, budget = 200000): number {
+  let total = 0, visits = 0;
+  const walk = (item: unknown): void => {
+    if (++visits > budget || item === null) return;
+    if (typeof item === "string") total += item.length;
+    else if (typeof item === "number" || typeof item === "boolean" || typeof item === "bigint") total += 8;
+    else if (item instanceof ArrayBuffer) total += item.byteLength;
+    else if (ArrayBuffer.isView(item)) total += item.byteLength;
+    else if (Array.isArray(item)) if (typeof item[0] === "number") total += item.length; else item.forEach(walk);
+    else if (item instanceof Map) item.forEach(walk);
+    else if (typeof item === "object") Object.values(item as object).forEach(walk);
+  };
+  walk(value);
+  return total;
+}
+
+/** 🩺️ The in-page probe, serialised into the page before any application script runs. */
+export function installProbe(sizeOf: (value: unknown) => number, countBytes: boolean) {
+  const marks: { name: string; start: number; duration: number; surfaceId: string }[] = [];
+  const traffic = { bytes: 0, messages: 0 };
+  const probe: Record<string, unknown> = { marks, traffic };
+  (globalThis as unknown as { __bimSpeed: unknown }).__bimSpeed = probe;
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) if (entry.name.startsWith("semio.hop.")) marks.push({ name: entry.name.slice(10), start: entry.startTime, duration: entry.duration, surfaceId: String((entry as PerformanceMeasure).detail?.surfaceId ?? "") });
+  }).observe({ entryTypes: ["measure"] });
+  if (countBytes) {
+    const Native = globalThis.Worker;
+    globalThis.Worker = class extends Native {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        this.addEventListener("message", (event) => { traffic.messages += 1; traffic.bytes += sizeOf(event.data); });
+      }
+      postMessage(message: unknown, transfer?: unknown) {
+        traffic.messages += 1;
+        traffic.bytes += sizeOf(message);
+        super.postMessage(message, transfer as Transferable[]);
+      }
+    } as typeof Worker;
+  }
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, attributes?: object) {
+    return getContext.call(this, kind, kind.startsWith("webgl") ? { ...attributes, preserveDrawingBuffer: true } : attributes);
+  } as typeof HTMLCanvasElement.prototype.getContext;
+  const scratch = document.createElement("canvas");
+  scratch.width = scratch.height = 256;
+  const surface = (windowId: string) => document.querySelector<HTMLElement>(`[data-surface-id^="window:"][data-surface-id$='"${windowId}"]']`);
+  const read = (windowId: string) => {
+    const element = surface(windowId);
+    const canvases = element ? [...element.querySelectorAll("canvas")].filter((canvas) => canvas.width > 0 && canvas.height > 0) : [];
+    const context = scratch.getContext("2d", { willReadFrequently: true })!;
+    context.clearRect(0, 0, 256, 256);
+    context.imageSmoothingQuality = "high";
+    for (const canvas of canvases) context.drawImage(canvas, 0, 0, 256, 256);
+    const pixels = new Uint32Array(context.getImageData(0, 0, 256, 256).data.buffer);
+    let hash = 2166136261, uniform = true;
+    for (const pixel of pixels) { hash = Math.imul(hash ^ pixel, 16777619); uniform &&= pixel === pixels[0]; }
+    return { hash: hash >>> 0, blank: canvases.length === 0 || uniform, revision: element?.getAttribute("data-world-geometry-revision") ?? "" };
+  };
+  const nextFrame = () => new Promise<number>((done) => requestAnimationFrame(() => { const channel = new MessageChannel(); channel.port1.onmessage = () => done(performance.now()); channel.port2.postMessage(0); }));
+  probe.read = read;
+  probe.firstComplete = async (windowId: string, world: boolean, timeoutMs: number) => {
+    while (performance.now() < timeoutMs) {
+      const at = await nextFrame();
+      const element = surface(windowId);
+      if (element && !element.querySelector("progress") && (!world || (element.getAttribute("data-meshes-json") ?? "").length > 2) && !read(windowId).blank) return at;
+    }
+    return null;
+  };
+  probe.arm = (type: string, windows: string[], waitMs: number, geometry: boolean) => {
+    const baseline = windows.map(read);
+    const from = { marks: marks.length, bytes: traffic.bytes, messages: traffic.messages };
+    probe.pending = new Promise((done) => {
+      addEventListener(type, async (event) => {
+        const t0 = event.timeStamp;
+        const rows = windows.map((windowId, index) => ({ windowId, changeMs: null as number | null, revisedMs: null as number | null, blankFrames: 0, before: baseline[index]! }));
+        let at = t0, sampling = 0;
+        while (at - t0 < waitMs && rows.some((row) => row.revisedMs === null)) {
+          at = await nextFrame();
+          for (const row of rows) {
+            const started = performance.now();
+            const now = read(row.windowId);
+            sampling = Math.max(sampling, performance.now() - started);
+            if (now.blank) row.blankFrames += 1;
+            if (now.hash === row.before.hash && now.revision === row.before.revision) continue;
+            row.changeMs ??= at - t0;
+            if (row.revisedMs === null && (!geometry || !row.before.revision || now.revision !== row.before.revision) && marks.some((mark) => mark.name === "patch.install" && mark.start >= t0 && mark.surfaceId.includes(row.windowId))) row.revisedMs = at - t0;
+          }
+        }
+        let seen = -1;
+        while (seen !== marks.length && performance.now() - t0 < waitMs + 5000) { seen = marks.length; await new Promise((settled) => setTimeout(settled, 300)); }
+        const stages: Record<string, number> = {};
+        for (const mark of marks.slice(from.marks)) stages[mark.name] = (stages[mark.name] ?? 0) + 1;
+        done({ surfaces: [...new Set(marks.filter((mark) => mark.name === "patch.install").map((mark) => mark.surfaceId))], rows: rows.map(({ before: _before, ...row }) => row), stages, bytes: traffic.bytes - from.bytes, messages: traffic.messages - from.messages, samplingMs: sampling });
+      }, { capture: true, once: true });
+    });
+  };
+  probe.watchDom = (windowId: string, waitMs: number) => {
+    const element = surface(windowId)!;
+    probe.pending = new Promise((done) => {
+      addEventListener("pointerup", (event) => {
+        const observer = new MutationObserver(async () => { observer.disconnect(); const at = await nextFrame(); done({ changeMs: at - event.timeStamp }); });
+        observer.observe(element, { subtree: true, childList: true, characterData: true });
+        setTimeout(() => done({ changeMs: null }), waitMs);
+      }, { capture: true, once: true });
+    });
+  };
+  probe.frames = () => {
+    const gaps: number[] = [];
+    let last = 0, on = true;
+    const tick = (now: number) => { if (last) gaps.push(now - last); last = now; if (on) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    probe.stopFrames = () => { on = false; return gaps; };
+  };
+}
+
+type Row = { windowId: string; changeMs: number | null; revisedMs: number | null; blankFrames: number };
+type Sample = { surfaces: string[]; rows: Row[]; stages: Record<string, number>; bytes: number; messages: number; samplingMs: number };
+
+const WINDOWS = { plan: "bim-edit-plan", world: "bim-edit-world", section: "bim-edit-section", schedule: "bim-edit-schedule" } as const;
+const METHOD = {
+  open: "ms from navigation start to the first frame in which the window's canvas holds more than one colour, no progress bar is in it and (3D) mesh data is attached",
+  change: "ms from the input event's timeStamp to the first frame whose 256x256 downsample of the window's canvases, or 3D geometry revision, differs from before the event; read in a task after the frame callback",
+  revised: "as above, but only counted once a patch.install span for that window's surface started after the event and, for 3D after a commit, drag or undo, the geometry revision moved",
+  dom: "ms from pointerup to the frame after the first mutation of the table's DOM",
+  frames: "intervals between animation frames while the gesture runs, no canvas sampling",
+  trips: "semio.hop.* spans started per action (invoke = guest commands, refresh.turn = guest render turns)",
+  bytes: "payload bytes of messages posted to and received from dedicated workers, estimated by walking them; includes non-guest workers and slows large messages slightly",
+  memory: "largest guest linear memory reported by the guest trace in a separate run with SEMIO_RUNTIME_DIAGNOSTICS=1",
+};
+
+async function main(options: Options): Promise<number> {
+  const workspace = process.cwd();
+  const load = (path: string) => import(pathToFileURL(resolve(workspace, path)).href);
+  const { repoPlaywrightBrowsersPath } = await load("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts");
+  process.env.PLAYWRIGHT_BROWSERS_PATH = repoPlaywrightBrowsersPath(workspace);
+  const { browserLaunchOptionsV1, launchBrowserV1 } = await load("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts");
+  const failures: string[] = [];
+  const skipped: string[] = [];
+  const latency: Record<string, number[]> = {};
+  const traffic: Record<string, { bytes: number[]; messages: number[]; stages: Record<string, number>[] }> = {};
+  const blank: Record<string, number> = {};
+  const unseen: Record<string, number> = {};
+  const surfaces = new Set<string>();
+  const frames: Record<string, number[]> = {};
+  const open: Record<string, number | null> = {};
+  let samplingMs = 0, renderer = "", guestPeakBytes: number | null = null;
+  const browser = await launchBrowserV1(browserLaunchOptionsV1());
+
+  const boot = async (diagnostics: boolean) => {
+    const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, locale: "en-US" });
+    page.on("pageerror", (error: Error) => failures.push(`page error: ${error.message}`));
+    page.on("console", (message: { text(): string }) => {
+      const bytes = guestMemoryBytes(message.text());
+      if (bytes !== null) guestPeakBytes = Math.max(guestPeakBytes ?? 0, bytes);
+    });
+    if (diagnostics) await page.addInitScript(() => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"));
+    await page.addInitScript(`(${installProbe})(${messageBytes}, ${options.bytes && !diagnostics})`);
+    await page.goto(`${options.url}/?example=${options.model === "empty" ? "house" : options.model}`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.locator("[data-semio-os-ready]").first().waitFor({ state: "attached", timeout: 300000 });
+    if (options.model === "empty") {
+      await page.locator('[id="playground.navbar.fixture"]').first().click({ timeout: 180000 });
+      await page.getByRole("option", { name: "No example", exact: true }).click();
+      await page.waitForTimeout(3000);
+    }
+    return page;
+  };
+
+  type Page = Awaited<ReturnType<typeof boot>>;
+  const call = <T>(page: Page, expression: string) => page.evaluate(expression) as Promise<T>;
+  const box = async (page: Page, windowId: string) => {
+    const found = await page.locator(`[data-surface-id^="window:"][data-surface-id$='"${windowId}"]']`).first().boundingBox({ timeout: 60000 });
+    if (!found) throw new Error(`${windowId} has no visible surface`);
+    return { at: (x: number, y: number): [number, number] => [found.x + found.width * x, found.y + found.height * y] };
+  };
+  const act = async (page: Page, type: string, windows: string[], input: () => Promise<unknown>, waitMs: number): Promise<Sample> => {
+    await call(page, `__bimSpeed.arm(${JSON.stringify(type)}, ${JSON.stringify(windows)}, ${waitMs}, ${type !== "pointermove" && waitMs > 10000})`);
+    await input();
+    return call<Sample>(page, "__bimSpeed.pending");
+  };
+  const record = (name: string, sample: Sample, revised: boolean) => {
+    samplingMs = Math.max(samplingMs, sample.samplingMs);
+    for (const surfaceId of sample.surfaces) surfaces.add(surfaceId);
+    for (const row of sample.rows) {
+      const view = row.windowId.replace("bim-edit-", "");
+      const value = revised ? row.revisedMs : row.changeMs;
+      latency[`${name}.${view}`] ??= [];
+      if (value !== null) latency[`${name}.${view}`]!.push(value);
+      else unseen[`${name}.${view}`] = (unseen[`${name}.${view}`] ?? 0) + 1;
+      blank[`${name}.${view}`] = (blank[`${name}.${view}`] ?? 0) + row.blankFrames;
+    }
+    const entry = (traffic[name] ??= { bytes: [], messages: [], stages: [] });
+    entry.bytes.push(sample.bytes);
+    entry.messages.push(sample.messages);
+    entry.stages.push(sample.stages);
+  };
+  const committed = (name: string, sample: Sample) => {
+    record(name, sample, true);
+    const plan = sample.rows.find((row) => row.windowId === WINDOWS.plan);
+    if (plan && plan.changeMs === null) (options.model === "empty" ? skipped : failures).push(`${name}: the plan never changed`);
+  };
+  const gesture = async (page: Page, name: string, run: () => Promise<void>) => {
+    await call(page, "__bimSpeed.frames()");
+    await run();
+    await page.waitForTimeout(200);
+    (frames[name] ??= []).push(...(await call<number[]>(page, "__bimSpeed.stopFrames()")));
+  };
+  const step = async (name: string, run: () => Promise<void>) => {
+    try { await run(); } catch (error) { failures.push(`${name}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`); }
+  };
+  const drawWall = async (page: Page, row: number, measure: boolean) => {
+    const plan = await box(page, WINDOWS.plan);
+    const y = 0.08 + 0.035 * row;
+    await page.mouse.click(...plan.at(0.2, 0.5));
+    await page.keyboard.press("w");
+    await page.mouse.click(...plan.at(0.2, y));
+    if (measure) for (let index = 1; index <= options.samples; index += 1) record("wallPreview", await act(page, "pointermove", [WINDOWS.plan], () => page.mouse.move(...plan.at(0.2 + (0.3 * index) / options.samples, y)), 600), false);
+    await page.mouse.move(...plan.at(0.5, y));
+    await page.waitForTimeout(500);
+    committed("commitWall", await act(page, "pointerup", [WINDOWS.plan, WINDOWS.world], () => page.mouse.click(...plan.at(0.5, y)), 30000));
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    return y;
+  };
+
+  try {
+    const page = await boot(false);
+    for (const [view, windowId, world] of [["plan", WINDOWS.plan, false], ["world", WINDOWS.world, true]] as const) {
+      open[view] = await call<number | null>(page, `__bimSpeed.firstComplete(${JSON.stringify(windowId)}, ${world && options.model !== "empty"}, 600000)`);
+      if (open[view] === null) failures.push(`open: ${view} never became complete`);
+    }
+    renderer = await page.evaluate(() => { const gl = document.createElement("canvas").getContext("webgl2"); const info = gl?.getExtension("WEBGL_debug_renderer_info"); return gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "unknown"; });
+
+    await step("hover", async () => {
+      for (const windowId of [WINDOWS.plan, WINDOWS.world]) {
+        const view = await box(page, windowId);
+        for (let index = 0; index < options.samples * 3; index += 1) record("hover", await act(page, "pointermove", [windowId], () => page.mouse.move(...view.at(0.25 + 0.5 * ((index * 0.37) % 1), 0.25 + 0.5 * ((index * 0.61) % 1))), 500), false);
+      }
+    });
+    for (let index = 0; index < Math.min(options.samples, 8); index += 1) await step("wall", async () => { await drawWall(page, index, index === 0); });
+    await step("drag", async () => {
+      const y = await drawWall(page, 9, false);
+      const plan = await box(page, WINDOWS.plan);
+      await page.mouse.click(...plan.at(0.35, y));
+      await page.waitForTimeout(500);
+      await page.mouse.down();
+      for (let index = 1; index <= options.samples; index += 1) record("drag", await act(page, "pointermove", [WINDOWS.plan], () => page.mouse.move(...plan.at(0.35, y + (0.08 * index) / options.samples)), 600), false);
+      committed("commitDrag", await act(page, "pointerup", [WINDOWS.plan, WINDOWS.world], () => page.mouse.up(), 30000));
+    });
+    await step("undo", async () => {
+      for (let index = 0; index < Math.min(options.samples, 4); index += 1) committed("undo", await act(page, "keydown", [WINDOWS.plan, WINDOWS.world], () => page.keyboard.press("ControlOrMeta+z"), 30000));
+    });
+    await step("storey", async () => {
+      const plan = await box(page, WINDOWS.plan);
+      await page.mouse.click(...plan.at(0.05, 0.05));
+      for (let index = 0; index < options.samples; index += 1) {
+        const sample = await act(page, "keydown", [WINDOWS.plan, WINDOWS.world, WINDOWS.section], () => page.keyboard.press(index % 2 ? "PageDown" : "PageUp"), 10000);
+        record("switchStorey", sample, true);
+        if (options.model !== "empty" && sample.rows[0]!.changeMs === null) failures.push("switchStorey: the plan never changed");
+      }
+    });
+    await step("schedule", async () => {
+      const table = page.locator(`[data-surface-id^="window:"][data-surface-id$='"${WINDOWS.schedule}"]']`).first();
+      const tab = page.locator(`[data-slot="mode-dock-tab"][data-window-id="${WINDOWS.schedule}"] [role="tab"]`).first();
+      if (!(await table.isVisible()) && (await tab.count()) > 0) await tab.click();
+      const show = table.locator('button[title="Show"]').or(table.getByRole("button", { name: "Show", exact: true }));
+      if ((await show.count()) === 0) { (options.model === "empty" ? skipped : failures).push("schedule: no schedule offers Show"); return; }
+      await call(page, `__bimSpeed.watchDom(${JSON.stringify(WINDOWS.schedule)}, 30000)`);
+      await show.first().click();
+      const { changeMs } = await call<{ changeMs: number | null }>(page, "__bimSpeed.pending");
+      if (changeMs === null) failures.push("schedule: the table never changed");
+      else latency["openSchedule.schedule"] = [changeMs];
+    });
+    await step("navigation", async () => {
+      const plan = await box(page, WINDOWS.plan);
+      const world = await box(page, WINDOWS.world);
+      await gesture(page, "panPlan", async () => {
+        await page.mouse.move(...plan.at(0.5, 0.5));
+        await page.mouse.down({ button: "middle" });
+        for (let index = 1; index <= 30; index += 1) await page.mouse.move(...plan.at(0.5 + index / 100, 0.5 + index / 200));
+        await page.mouse.up({ button: "middle" });
+      });
+      await gesture(page, "zoomPlan", async () => { await page.mouse.move(...plan.at(0.5, 0.5)); for (let index = 0; index < 20; index += 1) { await page.mouse.wheel(0, index < 10 ? -120 : 120); await page.waitForTimeout(16); } });
+      await gesture(page, "zoomWorld", async () => { await page.mouse.move(...world.at(0.5, 0.5)); for (let index = 0; index < 20; index += 1) { await page.mouse.wheel(0, index < 10 ? -120 : 120); await page.waitForTimeout(16); } });
+      await gesture(page, "orbitWorld", async () => {
+        await page.mouse.move(...world.at(0.5, 0.5));
+        await page.mouse.down();
+        for (let index = 1; index <= 60; index += 1) { await page.mouse.move(...world.at(0.5 + index / 300, 0.5 + Math.sin(index / 10) / 10)); await page.waitForTimeout(8); }
+        await page.mouse.up();
+      });
+    });
+    await page.close();
+
+    if (options.memory) await step("memory", async () => {
+      const diagnosed = await boot(true);
+      await call(diagnosed, `__bimSpeed.firstComplete(${JSON.stringify(WINDOWS.plan)}, false, 600000)`);
+      const plan = await box(diagnosed, WINDOWS.plan);
+      await diagnosed.mouse.click(...plan.at(0.2, 0.5));
+      for (const input of ["w", "PageUp", "PageDown"]) await diagnosed.keyboard.press(input);
+      await diagnosed.mouse.click(...plan.at(0.2, 0.08));
+      await diagnosed.mouse.click(...plan.at(0.5, 0.08));
+      await diagnosed.waitForTimeout(15000);
+      await diagnosed.close();
+    });
+  } catch (error) {
+    failures.push(`run: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    await browser.close();
+  }
+
+  const target = (name: string): number | null => (/^(hover|wallPreview|drag)\./u.test(name) ? 16 : /^(commitWall|commitDrag|undo|switchStorey)\./u.test(name) ? 100 : null);
+  const method = (name: string): string => (name.startsWith("openSchedule") ? METHOD.dom : /^(hover|wallPreview|drag)\./u.test(name) ? METHOD.change : METHOD.revised);
+  const actions = Object.fromEntries(Object.entries(latency).map(([name, values]) => {
+    const row = summarize(values, target(name));
+    const late = /^(commit|undo)/u.test(name) && (unseen[name] ?? 0) > 0 && options.model !== "empty";
+    return [name, { ...row, met: late ? false : row.met, withoutVisibleChange: unseen[name] ?? 0, blankFrames: blank[name] ?? 0, method: method(name) }];
+  }));
+  const perAction = Object.fromEntries(Object.entries(traffic).map(([name, entry]) => {
+    const stages = [...new Set(entry.stages.flatMap(Object.keys))];
+    return [name, { bytes: summarize(entry.bytes, null), messages: summarize(entry.messages, null), spans: Object.fromEntries(stages.map((stage) => [stage, summarize(entry.stages.map((row) => row[stage] ?? 0), null).medianMs])) }];
+  }));
+  const report = {
+    model: options.model, installedSurfaces: [...surfaces], url: options.url, samples: options.samples, renderer, when: new Date().toISOString(), probeSamplingMaxMs: Math.round(samplingMs * 10) / 10,
+    open: { ...open, method: METHOD.open },
+    actions,
+    frames: Object.fromEntries(Object.entries(frames).map(([name, gaps]) => [name, { ...summarize(gaps, 16.7), method: METHOD.frames }])),
+    perAction: { actions: perAction, trips: METHOD.trips, bytes: options.bytes ? METHOD.bytes : "not measured" },
+    guestMemory: { peakBytes: guestPeakBytes, method: METHOD.memory },
+    everBlank: Object.entries(blank).filter(([, count]) => count > 0).map(([name, count]) => ({ name, frames: count })),
+    missedTargets: Object.entries(actions).filter(([, row]) => row.met === false).map(([name, row]) => `${name}: p95 ${row.p95Ms} ms, target ${row.targetMs} ms, ${row.withoutVisibleChange} without visible change`),
+    noVisibleResult: Object.entries(actions).filter(([, row]) => row.count === 0).map(([name]) => name),
+    skipped, failures,
+  };
+  await mkdir(dirname(options.out), { recursive: true });
+  await writeFile(options.out, `${JSON.stringify(report, null, 2)}\n`);
+  for (const [name, row] of Object.entries(actions)) console.log(`${name.padEnd(28)} n=${row.count} median=${row.medianMs} p95=${row.p95Ms} max=${row.maxMs}${row.met === false ? ` MISSED ${row.targetMs}` : ""}`);
+  for (const failure of failures) console.error(`FAILED ${failure}`);
+  console.log(`report: ${options.out}`);
+  return failures.length === 0 ? 0 : 1;
+}
+
+if (import.meta.main) process.exit(await main(parseOptions(process.argv.slice(2))));

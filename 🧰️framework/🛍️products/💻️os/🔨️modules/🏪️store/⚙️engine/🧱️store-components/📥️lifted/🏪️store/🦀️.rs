@@ -95,7 +95,7 @@ mod store_cursor_operations;
 
 #[path = "🗑️store-wire-scratch-owner-and-fold-history/🦀️.rs"]
 mod store_wire_scratch_owner_and_fold_history;
-pub use store_wire_scratch_owner_and_fold_history::{fold_history, ScratchOwner};
+pub use store_wire_scratch_owner_and_fold_history::{document_backbone_batches, fold_history, ScratchOwner};
 
 //#endregion 🔖️Backbone
 //#endregion 🔖️Backbone

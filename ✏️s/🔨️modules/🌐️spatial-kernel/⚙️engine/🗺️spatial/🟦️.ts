@@ -56,6 +56,19 @@ export interface ModelDiff {
   readonly solids?: EntityDiff<SolidRecord, SolidRecordDiff, SolidRef>;
 }
 
+/** 🚫️ A kernel command that refused its input, with a stable code and the reason in both languages. */
+export class KernelRefusal extends Error {
+  readonly code: string;
+  readonly en: string;
+  readonly de: string;
+  constructor(code: string, en: string, de: string) {
+    super(en);
+    this.code = code;
+    this.en = en;
+    this.de = de;
+  }
+}
+
 export const EMPTY_MODEL_DIFF: ModelDiff = {};
 
 function isEntityDiffEmpty<TRec, TDiff, TId extends string>(e: EntityDiff<TRec, TDiff, TId> | undefined): boolean {
@@ -217,12 +230,12 @@ export interface SpatialPreviewKernel {
   arcEndFromAngle(center: Vec3, start: Vec3, angleDeg: number): Vec3 | null;
   circleSamplePoints(center: Vec3, normal: Vec3, radius: number, segments?: number): readonly Vec3[];
   ellipseSamplePoints(center: Vec3, normal: Vec3, majorAxis: Vec3, majorRadius: number, minorRadius: number, segments?: number): readonly Vec3[];
-  nurbsDisplaySamplePoints(poles: readonly Vec3[], segmentsPerSpan?: number): readonly Vec3[];
+  nurbsDisplaySamplePoints(poles: readonly Vec3[], segmentsPerSpan?: number, through?: boolean, degree?: number): readonly Vec3[];
   polylineLength(points: readonly Vec3[]): number;
   edgeCurveLength(curve: EdgeCurve | undefined, ends: readonly Vec3[]): number;
   edgeSamplePoints(vertices: Readonly<Record<string, VertexRecord>>, edge: EdgeRecord, segments?: number): readonly Vec3[];
   circleFromCenterRadiusPoint(center: Vec3, radiusPoint: Vec3): { readonly center: Vec3; readonly normal: Vec3; readonly radius: number } | null;
-  nurbsCurveFromPoles(poles: readonly Vec3[], through?: boolean): EdgeCurve | null;
+  nurbsCurveFromPoles(poles: readonly Vec3[], through?: boolean, degree?: number): EdgeCurve | null;
   aabbFromPoints(points: readonly Vec3[]): Aabb | null;
   aabbCornerPoints(min: Vec3, max: Vec3): readonly Vec3[];
   aabbIntersect(a: Aabb, b: Aabb): Aabb | null;

@@ -54,6 +54,10 @@ impl<'a> MemberQueryFrontierGuard<'a> {
     pub(crate) fn snapshot(&self) -> &CheckpointPublicationSnapshot { &self.snapshot }
     /// 📍️ Borrows the authenticated parent scope protected by this guard.
     pub(crate) fn scope(&self) -> &DocumentScope { self.scope }
+    /// 🏛️ Whether `state` is the hub whose socket authority admitted this guard.
+    pub(crate) fn owns_state(&self, state: &HubState) -> bool { Arc::ptr_eq(&self.state.socket_grants, &state.socket_grants) }
+    /// 🔌️ Whether `live` is the exact socket registration behind this guard.
+    pub(crate) fn owns_live(&self, live: &Arc<SocketLiveLeaseV1>) -> bool { std::ptr::eq(self.live, Arc::as_ptr(live)) }
     /// 🔄️ Rechecks the same live authority and all actor snapshot fields before a later handoff.
     pub(crate) async fn is_current(&self, deadline: tokio::time::Instant) -> bool {
         if !session_is_current(self.state, self.live, self.scope, deadline).await { return false }

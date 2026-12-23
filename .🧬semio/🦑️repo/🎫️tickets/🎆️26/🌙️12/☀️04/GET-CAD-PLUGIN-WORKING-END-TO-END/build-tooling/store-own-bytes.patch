@@ -1,0 +1,289 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/📏️usage/🟦️.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/📏️usage/🟦️.ts	2026-12-23 00:23:26
+@@ -1,7 +1,8 @@
+ import {lstat,readdir} from "node:fs/promises";
+ import {join} from "node:path";
++import {casOwnBytesV1} from "../../🧊️volume/🪞️own-bytes/🟦️.ts";
+ 
+-/** 🔢️ Counts objects and bytes of a store root without reading file contents; used by status. */
++/** 🔢️ Counts the objects of a store root and the bytes their removal would give back (`casOwnBytesV1`: blocks shared with a lane count there), without reading file contents; the figure every cap is judged by. */
+ export async function casUsageV1(root:string,signal?:AbortSignal):Promise<Readonly<{objects:number;bytes:number}>>{
+  signal?.throwIfAborted();
+  let objects=0,bytes=0;const base=join(root,"v1","o");let shards:string[];try{shards=await readdir(base);}catch{return{objects,bytes};}
+@@ -10,7 +11,7 @@
+   let names:string[];try{names=await readdir(join(base,shardName));}catch{continue;}
+   for(const name of names){
+    signal?.throwIfAborted();
+-   try{const info=await lstat(join(base,shardName,name));objects++;bytes+=info.size;}catch{}
++   try{const path=join(base,shardName,name),info=await lstat(path);objects++;bytes+=casOwnBytesV1(path,info.size);}catch{}
+   }
+  }
+  signal?.throwIfAborted();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts	2026-12-23 00:23:26
+@@ -5,6 +5,7 @@
+ import {createCasGuardV1,type CasGuardV1} from "../../🚦️guard/🟦️.ts";
+ import {CAS_POLICY_V1} from "../../🧬️schema/🟦️.ts";
+ import {casObjectPathV1} from "../🟦️.ts";
++import {casOwnBytesV1} from "../../🧊️volume/🪞️own-bytes/🟦️.ts";
+ 
+ const touched=new Map<string,number>(),writer=`${process.pid}-${randomUUID().slice(0,8)}`;
+ const fan=CAS_POLICY_V1.fanOutHexLength;
+@@ -34,7 +35,7 @@
+  const target=casObjectPathV1(root,hash,fan);mkdirSync(dirname(target),{recursive:true});
+  try{renameSync(temporary,target);}catch(error){rmSync(temporary,{force:true});if(!existsSync(target))throw error;}
+  try{chmodSync(target,0o444);}catch{}
+- guard.account(size);touchCasObjectSyncV1(root,hash);
++ guard.account(casOwnBytesV1(target,size));touchCasObjectSyncV1(root,hash);
+ }
+ 
+ /** 🪞️ Copies `source` to the new path `destination` as a copy-on-write clone where the volume makes them (APFS `clonefile`, Btrfs and XFS reflink), so both share their blocks until one is written; a plain copy elsewhere, across volumes included.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧊️volume/🪞️own-bytes/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧊️volume/🪞️own-bytes/🟦️.ts	2026-12-23 00:23:26
+@@ -0,0 +1,28 @@
++import{createRequire}from"node:module";
++import schema from"./🧬️schema/🔣️.json"with{type:"json"};
++
++const L=schema.definitions.Layout.const;
++/** 🔌️ Reads the bytes of a file that no clone shares, `null` where that cannot be known. */
++export type OwnBytesPortV1=(path:string)=>number|null;
++
++const load=():OwnBytesPortV1=>{
++ const{dlopen,FFIType:T,ptr}=createRequire(import.meta.url)("bun:ffi") as typeof import("bun:ffi");
++ const symbols=dlopen(L.library,{getattrlist:{args:[T.ptr,T.ptr,T.ptr,T.u64,T.u64],returns:T.i32}}).symbols,list=Buffer.alloc(L.listBytes),answer=Buffer.alloc(L.answerBytes);
++ list.writeUInt16LE(L.groups,0);list.writeUInt32LE(L.privateSize,L.extendedOffset);
++ return path=>{
++  if(symbols.getattrlist(ptr(Buffer.from(path+"\0","utf8")),ptr(list),ptr(answer),answer.length,L.options)!==0)return null;
++  const bytes=Number(answer.readBigInt64LE(L.answerOffset));return Number.isSafeInteger(bytes)&&bytes>=0?bytes:null;
++ };
++};
++let system:OwnBytesPortV1|undefined;
++/** 🍏️ The port of this machine: `getattrlist` on macOS under bun, elsewhere nothing is known. */
++export function systemOwnBytesPortV1(platform:NodeJS.Platform=process.platform):OwnBytesPortV1{
++ if(platform!=="darwin")return()=>null;
++ if(system===undefined)try{system=load();}catch{system=()=>null;}
++ return system;
++}
++
++/** 🪞️ What a file of the store counts for: the bytes its removal gives back. Blocks a clone shares are counted where they are in use (the lane that measures its own size), so lanes and store add up to what the volume holds, an eviction is never credited with bytes it does not free, and the share returns to the store by itself when the lane is deleted. Where sharing cannot be read (ext4 and NTFS make no clones, Btrfs and XFS do), the whole size counts, as before.
++ * @see ./🧪️tests/🟦️.ts
++ * @see https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/getattrlist.2.html */
++export const casOwnBytesV1=(path:string,size:number,port:OwnBytesPortV1=systemOwnBytesPortV1()):number=>Math.min(size,port(path)??size);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧊️volume/🪞️own-bytes/🧪️tests/🐍️.py	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧊️volume/🪞️own-bytes/🧪️tests/🐍️.py	2026-12-23 00:23:26
+@@ -0,0 +1,18 @@
++"""🐍 Oracle: reads the private size of files through ctypes, and judges the counting cases."""
++import ctypes, json, os, struct, sys
++
++class AttrList(ctypes.Structure):
++    _fields_ = [("bitmapcount", ctypes.c_ushort), ("reserved", ctypes.c_uint16), ("commonattr", ctypes.c_uint32), ("volattr", ctypes.c_uint32), ("dirattr", ctypes.c_uint32), ("fileattr", ctypes.c_uint32), ("forkattr", ctypes.c_uint32)]
++
++def own(path):
++    if sys.platform != "darwin":
++        return None
++    request, answer = AttrList(5, 0, 0, 0, 0, 0, 8), ctypes.create_string_buffer(64)
++    if ctypes.CDLL(None, use_errno=True).getattrlist(os.fsencode(path), ctypes.byref(request), answer, 64, 0x21):
++        raise OSError(ctypes.get_errno(), path)
++    return struct.unpack_from("<q", answer, 4)[0]
++
++with open(sys.argv[1], encoding="utf-8") as handle:
++    cases = json.load(handle)
++counted = [row["size"] if row["own"] is None else min(row["size"], row["own"]) for row in cases]
++print(json.dumps({"counted": counted, "own": [own(path) for path in sys.argv[2:]]}))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧊️volume/🪞️own-bytes/🧪️tests/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧊️volume/🪞️own-bytes/🧪️tests/🔣️.json	2026-12-23 00:23:26
+@@ -0,0 +1,7 @@
++[
++  {"name": "a file nobody shares counts its size, not its padded blocks", "size": 100000, "own": 102400, "counted": 100000},
++  {"name": "a clone of a lane file counts nothing", "size": 400000, "own": 0, "counted": 0},
++  {"name": "a clone that was partly rewritten counts what is its own", "size": 400000, "own": 4096, "counted": 4096},
++  {"name": "without knowledge the whole size counts", "size": 400000, "own": null, "counted": 400000},
++  {"name": "an empty file counts nothing", "size": 0, "own": 0, "counted": 0}
++]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧊️volume/🪞️own-bytes/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧊️volume/🪞️own-bytes/🧪️tests/🟦️.ts	2026-12-23 00:23:26
+@@ -0,0 +1,38 @@
++import{afterAll,expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{randomBytes}from"node:crypto";
++import{constants,copyFileSync,mkdirSync,mkdtempSync,rmSync,statSync,writeFileSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{join}from"node:path";
++import{fileURLToPath}from"node:url";
++import{casUsageV1}from"../../../🗃️store/📏️usage/🟦️.ts";
++import{putCasFileSyncV1}from"../../../🗃️store/🔁️sync/🟦️.ts";
++import{casObjectPathV1}from"../../../🗃️store/🟦️.ts";
++import{casOwnBytesV1,systemOwnBytesPortV1}from"../🟦️.ts";
++import cases from"./🔣️.json"with{type:"json"};
++
++/** 🪞️ Contract: a store object counts what its removal gives back, so an object a lane still shares counts nothing and counts in full once the lane is gone. */
++const roots:string[]=[],scratch=():string=>{const path=mkdtempSync(join(tmpdir(),"own-bytes-"));roots.push(path);return path;};
++afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
++const oracle=(paths:readonly string[]):{counted:number[];own:(number|null)[]}=>JSON.parse(spawnSync(process.platform==="win32"?"python":"python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url)),...paths],{encoding:"utf8"}).stdout);
++
++test("every counting case of the fixture, as the python oracle counts it (language-agnostic)",()=>{
++ const counted=cases.map(row=>casOwnBytesV1("unused",row.size,()=>row.own));
++ expect(counted).toEqual(cases.map(row=>row.counted));expect(oracle([]).counted).toEqual(counted);
++});
++
++test("the native reading equals the one of the python oracle, for a file, its clone and a missing path",()=>{
++ const root=scratch(),alone=join(root,"alone"),source=join(root,"source"),clone=join(root,"clone");
++ writeFileSync(alone,randomBytes(300000));writeFileSync(source,randomBytes(300000));copyFileSync(source,clone,constants.COPYFILE_FICLONE);
++ const port=systemOwnBytesPortV1();expect([alone,source,clone].map(port)).toEqual(oracle([alone,source,clone]).own);expect(port(join(root,"absent"))).toBeNull();
++});
++
++test("an object published from a lane file counts only once the lane file is gone",async()=>{
++ const root=scratch(),lane=scratch(),file=join(lane,"libx.rlib"),size=400000;mkdirSync(join(root,"v1"),{recursive:true});writeFileSync(file,randomBytes(size));
++ const{hash}=putCasFileSyncV1(root,file),object=casObjectPathV1(root,hash);
++ expect(statSync(object).size).toBe(size);
++ const shares=process.platform==="darwin";
++ expect((await casUsageV1(root)).bytes).toBe(shares?0:size);
++ rmSync(file);
++ expect(await casUsageV1(root)).toEqual({objects:1,bytes:size});
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧊️volume/🪞️own-bytes/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧊️volume/🪞️own-bytes/🧬️schema/🔣️.json	2026-12-23 00:23:26
+@@ -0,0 +1,32 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://semio.tech/framework/repo/build/cas/volume/own-bytes/v1",
++  "title": "The bytes of a file that belong to it alone: what its removal gives back to the volume",
++  "definitions": {
++    "Layout": {
++      "description": "The call and byte layout of `getattrlist` for ATTR_CMNEXT_PRIVATESIZE (<sys/attr.h>): `struct attrlist` holds the count of attribute groups (16 bit), two reserved bytes and five 32-bit groups, the extended common attributes in the last one (FSOPT_ATTR_CMN_EXTENDED); the answer is a 32-bit length followed by the 64-bit size. FSOPT_NOFOLLOW reads a link itself.",
++      "const": {
++        "library": "/usr/lib/libSystem.B.dylib",
++        "listBytes": 24,
++        "groups": 5,
++        "extendedOffset": 20,
++        "privateSize": 8,
++        "options": 33,
++        "answerBytes": 64,
++        "answerOffset": 4
++      }
++    },
++    "Case": {
++      "description": "What a file counts for: its size when nothing is known about sharing, else at most what is its own.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["name", "size", "own", "counted"],
++      "properties": {
++        "name": {"type": "string"},
++        "size": {"type": "integer", "minimum": 0},
++        "own": {"type": ["integer", "null"], "minimum": 0},
++        "counted": {"type": "integer", "minimum": 0}
++      }
++    }
++  }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts	2026-12-23 00:23:26
+@@ -4,6 +4,7 @@
+ import {basename,dirname,join} from "node:path";
+ import type {FileHandle} from "node:fs/promises";
+ import {casCensusPathV1} from "../🗃️store/🟦️.ts";
++import {casOwnBytesV1} from "../🧊️volume/🪞️own-bytes/🟦️.ts";
+ import {resolveDiskWatermarksV1} from "../../🌡️host-capacity/🧹️disk-watermark/🟦️.ts";
+ import {compactCasShardV1,foldCasShardV1,openCasShardViewV1,type CasShardViewV1} from "../📒️ledger/🟦️.ts";
+ import {casPinDirectoryV1,compactCasTransientsV1,readCasPinsV1,readCasTransientsV1,stampCasTransientsV1} from "../📌️pins/🟦️.ts";
+@@ -121,7 +122,7 @@
+    const until=transients.get(hash),leased=until!==undefined&&until>nowMs,expired=until!==undefined&&until<=nowMs&&access<=until&&!pins.has(hash)&&links<=1;
+    const free=!pins.has(hash)&&links<=1&&!leased&&nowMs-access>=policy.minAgeMs;
+    const kind:CasObjectClassV1=pins.has(hash)?"pinned":isHeld?"held":leased?"leased":links>1?"linked":expired?"expired":nowMs-access<policy.minAgeMs?"young":"unreferenced";
+-   yield{area:STORE,path,size:info.size,access,protectedEntry:pins.has(hash)||links>1||leased||isHeld||(!expired&&nowMs-access<policy.minAgeMs),expired,shard,hash,held:isHeld,freeable:isHeld&&free,kind};
++   yield{area:STORE,path,size:casOwnBytesV1(path,info.size),access,protectedEntry:pins.has(hash)||links>1||leased||isHeld||(!expired&&nowMs-access<policy.minAgeMs),expired,shard,hash,held:isHeld,freeable:isHeld&&free,kind};
+   }
+  }
+  for(const area of options.areas??[]){
+@@ -142,8 +143,8 @@
+  const blobs=new Map(scanned),gone=new Set<string>();
+  for(const entry of held.entries)for(const digest of entry.digests){
+   if(blobs.has(digest)||gone.has(digest))continue;
+-  const info=await lstat(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))).catch(()=>undefined);
+-  if(info?.isFile())blobs.set(digest,{size:info.size,access:info.mtimeMs,freeable:false});else gone.add(digest);
++  const path=join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength)),info=await lstat(path).catch(()=>undefined);
++  if(info?.isFile())blobs.set(digest,{size:casOwnBytesV1(path,info.size),access:info.mtimeMs,freeable:false});else gone.add(digest);
+  }
+  return blobs;
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/🟦️.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/🟦️.ts	2026-12-23 00:23:26
+@@ -1,3 +1,4 @@
++import {casOwnBytesV1} from "../🧊️volume/🪞️own-bytes/🟦️.ts";
+ import {lstat,unlink} from "node:fs/promises";
+ import {openCasShardViewV1,type CasShardViewV1} from "../📒️ledger/🟦️.ts";
+ import {readCasPinsV1,readCasTransientsV1,stampCasTransientsV1} from "../📌️pins/🟦️.ts";
+@@ -26,15 +27,16 @@
+   const shard=hash.slice(0,fan);let view=views.get(shard);if(!view){view=await openCasShardViewV1(store.root,shard,{nowMs:now(),quietMs:store.policy.ledgerQuietMs});views.set(shard,view);}
+   await view.refresh();
+   if(now()-Math.max(info.mtimeMs,view.latest(hash))<store.policy.minAgeMs){recent++;continue;}
++  const size=casOwnBytesV1(path,info.size);
+   if(options.dryRun!==true){
+    pins=await readCasPinsV1(store.root,now());
+    if(pins.has(hash)){pinned++;continue;}
+    if(await leasedNow(hash)){leased++;continue;}
+    dropCasKeepersSyncV1(store.root,store.policy,hash);
+    try{await unlink(path);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"){missing++;continue;}throw error;}
+-   options.onReclaimed?.(hash,info.size);
++   options.onReclaimed?.(hash,size);
+   }
+-  entries++;bytes+=info.size;
++  entries++;bytes+=size;
+  }
+  return Object.freeze({entries,bytes,pinned,held:kept,recent,shared,leased,missing});
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/🐍️oracle.py	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/🐍️oracle.py	2026-12-23 00:23:26
+@@ -40,7 +40,7 @@
+             sole=[d for d in own if d not in others]
+             dead=any(d not in blobs for d in own)
+             gain=[d for d in sole if d in blobs and blobs[d]["freeable"]]
+-            if not dead and not gain:
++            if not dead and not any(blobs[d]["size"]>0 for d in gain):
+                 continue
+             del alive[name]
+             chosen.append(name)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/🟦️.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/🟦️.ts	2026-12-23 00:23:26
+@@ -29,7 +29,7 @@
+  const next=seeded(11),pool=Array.from({length:12},(_,index)=>sha("blob"+index)),cases:{entries:CasHolderPlanEntryV1[];blobs:Record<string,CasHolderPlanBlobV1>;need:number;floors:Record<string,number>}[]=[];
+  for(let round=0;round<300;round++){
+   const count=1+Math.floor(next()*14),blobs:Record<string,CasHolderPlanBlobV1>={};
+-  for(const digest of pool)if(next()<0.85)blobs[digest]={size:1+Math.floor(next()*9),freeable:next()<0.7};
++  for(const digest of pool)if(next()<0.85)blobs[digest]={size:next()<0.2?0:1+Math.floor(next()*9),freeable:next()<0.7};
+   const entries=Array.from({length:count},(_,index)=>({id:"e"+String(index).padStart(2,"0"),holder:"h"+Math.floor(next()*3),access:Math.floor(next()*6),digests:[...new Set(Array.from({length:1+Math.floor(next()*4)},()=>pool[Math.floor(next()*pool.length)]!))]}));
+   cases.push({entries,blobs,need:Math.floor(next()*30),floors:Object.fromEntries(["h0","h1","h2"].filter(()=>next()<0.6).map(holder=>[holder,Math.floor(next()*14)]))});
+  }
+@@ -38,6 +38,12 @@
+  const expected=JSON.parse(run.stdout) as {entries:string[];digests:string[];freedBytes:number;protectedEntries:number}[];
+  cases.forEach((row,index)=>{const plan=planCasHolderEvictionV1(row.entries,new Map(Object.entries(row.blobs)),row.need,new Map(Object.entries(row.floors)));expect({entries:plan.entries,digests:[...plan.digests].sort(),freedBytes:plan.freedBytes,protectedEntries:plan.protectedEntries},`case ${index}`).toEqual(expected[index]!);});
+  expect(cases.some((row,index)=>expected[index]!.entries.length>1)).toBe(true);expect(expected.some(row=>row.protectedEntries>0)).toBe(true);
++});
++
++test("an entry whose objects a lane still shares is not evicted for a need it cannot serve",()=>{
++ const entry=(id:string,access:number,digests:string[]):CasHolderPlanEntryV1=>({id,holder:"h",access,digests}),blobs=new Map<string,CasHolderPlanBlobV1>([["shared",{size:0,freeable:true}],["own",{size:7,freeable:true}],["mixed",{size:3,freeable:true}]]);
++ const plan=planCasHolderEvictionV1([entry("old-shared",1,["shared"]),entry("old-mixed",2,["shared","mixed"]),entry("young-own",3,["own"])],blobs,10);
++ expect(plan.entries).toEqual(["old-mixed","young-own"]);expect(plan.freedBytes).toBe(10);
+ });
+ 
+ const quietGuard=(root:string,policy:CasPolicyV1,now:()=>number)=>createCasGuardV1({root,policy,now,partition:()=>undefined,usage:async()=>0});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧮️plan.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧮️plan.ts	2026-12-23 00:23:26
+@@ -48,7 +48,7 @@
+  return ranked;
+ }
+ 
+-/** 🫂️ Plans the capacity eviction of reference holders, the last stage after every unreferenced object is gone and only for the store's own cap: least recently used entries first, with optional measured ordering within one holder and recency cohort; an entry a live session pinned is never taken; an entry is taken only when it frees an object nobody else references (or is already dead because one of its objects is gone), and the walk repeats until the `need` bytes are free or no entry qualifies, so entries that share objects fall together. Pure and deterministic.
++/** 🫂️ Plans the capacity eviction of reference holders, the last stage after every unreferenced object is gone and only for the store's own cap: least recently used entries first, with optional measured ordering within one holder and recency cohort; an entry a live session pinned is never taken; an entry is taken only when it frees bytes of an object nobody else references (one whose blocks a lane still shares has size 0 and gives nothing back) (or is already dead because one of its objects is gone), and the walk repeats until the `need` bytes are free or no entry qualifies, so entries that share objects fall together. Pure and deterministic.
+  * @see ../🧬️schema/🔣️.json */
+ export function planCasHolderEvictionV1(entries:readonly CasHolderPlanEntryV1[],blobs:ReadonlyMap<string,CasHolderPlanBlobV1>,need:number,floors:ReadonlyMap<string,number>=new Map(),pinned:ReadonlySet<string>=new Set(),ageWindowMs=0):CasHolderPlanV1{
+  const shielded=protectCasHolderEntriesV1(entries,blobs,floors);
+@@ -73,7 +73,7 @@
+    if(freed>=need)break;
+    if(gone.has(entry.id)||shielded.has(entry.id)||pinned.has(entry.id))continue;
+    const own=[...new Set(entry.digests)];
+-   if(!own.some(digest=>!blobs.has(digest))&&!own.some(digest=>refs.get(digest)===1&&blobs.get(digest)?.freeable===true))continue;
++   if(!own.some(digest=>!blobs.has(digest))&&!own.some(digest=>{const blob=blobs.get(digest);return refs.get(digest)===1&&blob?.freeable===true&&blob.size>0;}))continue;
+    gone.add(entry.id);chosen.push(entry.id);progress=true;
+    for(const digest of own){const left=(refs.get(digest)??1)-1;refs.set(digest,left);const blob=blobs.get(digest);if(left===0&&blob?.freeable===true){freed+=blob.size;digests.push(digest);}}
+   }

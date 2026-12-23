@@ -244,12 +244,12 @@ fn effective_profile(lto: Option<&str>, profile: &str) -> String {
 }
 
 /// 🔑️ The scheduling identity of a unit.
-pub fn unit_key(package: &str, crate_name: &str, version: &str, target: &str, crate_types: &[String], profile: &str, codegen_units: Option<u32>, lto: Option<&str>) -> String {
+pub fn unit_key(package: &str, crate_name: &str, version: &str, target: &str, crate_types: &[String], profile: &str, codegen_units: Option<u32>, lto: Option<&str>, emits_link: bool) -> String {
     let owner = if crate_name == "build_script_build" && !version.is_empty() { format!("{package}#{version}") } else { package.to_owned() };
     let mut types = crate_types.to_vec();
     types.sort();
     let units = codegen_units.map_or(String::new(), |count| format!("+cgu-{count}"));
-    format!("{owner}@{crate_name}|{target}|{}{units}|{}", effective_profile(lto, profile), types.join(","))
+    format!("{owner}@{crate_name}|{target}|{}{units}|{}", effective_profile(lto, profile), if emits_link { types.join(",") } else { "metadata".to_owned() })
 }
 
 /// 🖨️ The bytes of a unit's compiler outputs, excluding cache metadata and atomic temporaries.
@@ -677,11 +677,11 @@ pub struct Broker { shared: Arc<Shared>, listener: Option<std::thread::JoinHandl
 fn say(stream: &mut impl Write, line: &str) -> bool { stream.write_all(line.as_bytes()).and_then(|()| stream.write_all(b"\n")).is_ok() }
 
 fn estimate(shared: &Shared, request: &AdmitRequest) -> (String, Waiter, u64, bool) {
-    let key = unit_key(&request.package, &request.crate_name, &request.version, &request.target, &request.crate_types, &shared.config.profile, request.codegen_units, request.lto.as_deref());
+    let key = unit_key(&request.package, &request.crate_name, &request.version, &request.target, &request.crate_types, &shared.config.profile, request.codegen_units, request.lto.as_deref(), request.emits_link);
     let lines = shared.lines_of(&request.source);
     let history = shared.history.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
     let exact = forecast_history(history.get(&key).map_or(&[][..], Vec::as_slice), lines);
-    let component_final = request.crate_types.iter().any(|kind| kind == "cdylib") && request.target != "host";
+    let component_final = request.emits_link && request.crate_types.iter().any(|kind| kind == "cdylib") && request.target != "host";
     let external = external_source(&request.source);
     let sibling = if !exact.is_empty() || component_final { Vec::new() } else { sibling_history(&key, lines, &history, external) };
     let profile = key_parts(&key).map_or("", |parts| parts[2]).to_owned();
@@ -796,7 +796,7 @@ fn serve(shared: Arc<Shared>, connection: Connection) {
             let Ok(admit) = serde_json::from_str::<Value>(&line) else { return };
             (admit, Some(owner))
         }
-        _ => return,
+        _ => { writer.abort(); return; }
     };
     let owned_live = || owned.as_ref().is_none_or(attempt::AdmittedPeer::current);
     let measured_peer = peer.map(peer::PeerProcess::process).filter(|process| request["pid"].as_u64() == Some(process.pid));
@@ -833,6 +833,9 @@ fn serve(shared: Arc<Shared>, connection: Connection) {
     } else {
         let mut queued = || say(&mut writer, r#"{"v":1,"op":"verdict","admitted":false}"#);
         if !stage.settle(&shared.account, &unit, strict, cold, &gone, &mut queued) {
+            if let Some(directory) = shared.config.hint_directory.as_deref().filter(|_| shared.allowance().is_some_and(|allowance| stage.predicted > allowance)) {
+                semio_framework_capacity_run_request::cargo::write_peak_hint(directory, semio_framework_capacity_run_request::cargo::UnitKind::of_unit(admit.emits_link), &admit.package, stage.predicted.div_ceil(1 << 20));
+            }
             shared.account.give_back(stage.grown.take());
             return;
         }
@@ -844,7 +847,7 @@ fn serve(shared: Arc<Shared>, connection: Connection) {
         shared.allowance()
     };
     let (predicted, total) = (stage.predicted, shared.config.physical_bytes);
-    let leave_hint = || if let Some(directory) = &shared.config.hint_directory { semio_framework_capacity_run_request::cargo::write_peak_hint(directory, &admit.package, predicted.div_ceil(1 << 20)); };
+    let leave_hint = || if let Some(directory) = &shared.config.hint_directory { semio_framework_capacity_run_request::cargo::write_peak_hint(directory, semio_framework_capacity_run_request::cargo::UnitKind::of_unit(admit.emits_link), &admit.package, predicted.div_ceil(1 << 20)); };
     if stage.grown.is_some() || owned_extra.is_some() { leave_hint(); }
     if stage.refusal.is_none() && predicted > total {
         shared.account.give_back(stage.grown.take());

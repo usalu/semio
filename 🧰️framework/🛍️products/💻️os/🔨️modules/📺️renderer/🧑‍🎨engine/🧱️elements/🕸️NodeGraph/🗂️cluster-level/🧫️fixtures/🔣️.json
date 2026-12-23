@@ -1,0 +1,261 @@
+{
+  "schema": "s.flow.cluster-level.laws",
+  "selection": [
+    { "document": ["note", "cluster_1::sum", "cluster_1::inner::deep"], "path": [], "level": ["note"] },
+    { "document": ["note", "cluster_1::sum", "cluster_1::gain", "cluster_1::inner::deep"], "path": ["cluster_1"], "level": ["sum", "gain"] },
+    { "document": ["cluster_1::inner::deep", "cluster_1::sum"], "path": ["cluster_1", "inner"], "level": ["deep"] },
+    { "document": ["other::sum"], "path": ["cluster_1"], "level": [] }
+  ],
+  "actions": [
+    { "name": "an edit names its level", "surface": { "action": "nodeGraphEdit", "args": { "surfaceId": "s", "operations": [] } }, "document": { "action": "nodeGraphEdit", "args": { "surfaceId": "s", "operations": [], "path": ["cluster_1"] } } },
+    { "name": "a replaced image is its data", "surface": { "action": "patchFlowWidgets", "args": { "surfaceId": "s", "widgetIds": ["shot"], "field": "src", "value": "data:image/png;base64,AA==" } }, "document": { "action": "nodeGraphEdit", "args": { "surfaceId": "s", "operations": [{ "operation": "setNodeParam", "nodeId": "shot", "key": "dataUrl", "value": "data:image/png;base64,AA==" }], "path": ["cluster_1"] } } },
+    { "name": "a hidden preview names its level", "surface": { "action": "setPreviewOff", "args": { "surfaceId": "s", "ids": ["sum"], "value": true } }, "document": { "action": "setPreviewOff", "args": { "surfaceId": "s", "ids": ["cluster_1::sum"], "value": true } } },
+    { "name": "a searched operator is inserted", "surface": { "action": "addWidget", "args": { "surfaceId": "s", "kind": "neuron", "neuronKind": "math.add", "x": 1, "y": 2 } }, "document": { "action": "nodeGraphEdit", "args": { "surfaceId": "s", "operations": [{ "operation": "insert", "kind": "neuron", "neuronKind": "math.add", "x": 1, "y": 2 }], "path": ["cluster_1"] } } },
+    { "name": "a note's text is its value", "surface": { "action": "patchFlowWidgets", "args": { "surfaceId": "s", "widgetIds": ["say"], "field": "text", "value": "hi" } }, "document": { "action": "nodeGraphEdit", "args": { "surfaceId": "s", "operations": [{ "operation": "setNodeParam", "nodeId": "say", "key": "value", "value": "hi" }], "path": ["cluster_1"] } } },
+    { "name": "a pick keeps its prefixed ids", "surface": { "action": "interactionSelect", "args": { "surfaceId": "s", "domainId": "graph", "targets": "[]" } }, "document": { "action": "interactionSelect", "args": { "surfaceId": "s", "domainId": "graph", "targets": "[]" } } },
+    { "name": "cancelling the evaluation passes on", "surface": { "action": "flowEvalCancel", "args": { "surfaceId": "s" } }, "document": { "action": "flowEvalCancel", "args": { "surfaceId": "s" } } }
+  ],
+  "hostSnapshot": {
+    "schema": "flow.host",
+    "camera": {
+      "x": 5,
+      "y": 5,
+      "zoom": 2
+    },
+    "widgets": [
+      {
+        "kind": "inputNote",
+        "id": "note",
+        "text": "x"
+      },
+      {
+        "kind": "cluster",
+        "id": "cluster_1",
+        "name": "Scale",
+        "tree": {
+          "neurons": [
+            {
+              "id": "__in_1",
+              "kind": "input",
+              "params": {
+                "channel": "width",
+                "operators": "number"
+              }
+            },
+            {
+              "id": "sum",
+              "kind": "math.add",
+              "params": {
+                "b": 1
+              }
+            },
+            {
+              "id": "gain",
+              "kind": "primitive.number",
+              "params": {
+                "label": "Gain",
+                "value": 2,
+                "min": 0,
+                "max": 4,
+                "step": 1
+              }
+            },
+            {
+              "id": "__out_2",
+              "kind": "output",
+              "params": {
+                "channel": "output1",
+                "operators": "number"
+              }
+            }
+          ],
+          "synapses": [
+            {
+              "id": "t1",
+              "from": "__in_1",
+              "to": "sum",
+              "fromPort": "",
+              "toPort": "a"
+            },
+            {
+              "id": "t2",
+              "from": "gain",
+              "to": "sum",
+              "fromPort": "number",
+              "toPort": "b"
+            },
+            {
+              "id": "t3",
+              "from": "sum",
+              "to": "__out_2",
+              "fromPort": "sum",
+              "toPort": ""
+            }
+          ]
+        },
+        "flow": {
+          "camera": {
+            "x": 0,
+            "y": 0,
+            "zoom": 1
+          },
+          "nodes": {
+            "sum": {
+              "layout": {
+                "x": 200,
+                "y": 40
+              }
+            },
+            "gain": {
+              "layout": {
+                "x": 0,
+                "y": 80
+              }
+            }
+          },
+          "previews": []
+        },
+        "params": {}
+      }
+    ],
+    "synapses": [],
+    "layout": {
+      "cluster_1": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  },
+  "operators": [
+    {
+      "id": "math.add",
+      "extension": "math",
+      "name": "Add",
+      "abbreviation": "Add",
+      "icon": "",
+      "summary": "",
+      "inputs": [
+        {
+          "code": "a",
+          "abbreviation": "a",
+          "name": "a",
+          "fullName": "a",
+          "valueTypes": [
+            "number"
+          ],
+          "cardinality": "one"
+        },
+        {
+          "code": "b",
+          "abbreviation": "b",
+          "name": "b",
+          "fullName": "b",
+          "cardinality": "one"
+        }
+      ],
+      "outputs": [
+        {
+          "code": "sum",
+          "abbreviation": "sum",
+          "name": "sum",
+          "fullName": "sum",
+          "cardinality": "one"
+        }
+      ]
+    }
+  ],
+  "level": {
+    "path": [
+      "cluster_1"
+    ],
+    "crumbs": [
+      {
+        "id": "cluster_1",
+        "name": "Scale"
+      }
+    ],
+    "widgets": [
+      [
+        "__in_1",
+        "variable",
+        "width"
+      ],
+      [
+        "sum",
+        "neuron",
+        "Add"
+      ],
+      [
+        "gain",
+        "inputSlider",
+        "Gain"
+      ],
+      [
+        "__out_2",
+        "variable",
+        "output1"
+      ]
+    ],
+    "wires": [
+      [
+        "__in_1",
+        "width",
+        "sum",
+        "a"
+      ],
+      [
+        "gain",
+        "number",
+        "sum",
+        "b"
+      ],
+      [
+        "sum",
+        "sum",
+        "__out_2",
+        "output1"
+      ]
+    ],
+    "layout": {
+      "__in_1": {
+        "x": -220,
+        "y": 40
+      },
+      "sum": {
+        "x": 200,
+        "y": 40
+      },
+      "gain": {
+        "x": 0,
+        "y": 80
+      },
+      "__out_2": {
+        "x": 420,
+        "y": 40
+      }
+    }
+  },
+  "missing": [
+    [
+      "gone"
+    ],
+    [
+      "note"
+    ],
+    [
+      "cluster_1",
+      "sum"
+    ]
+  ],
+  "instances": {
+    "path": ["cluster_1"],
+    "channels": { "cluster_1/factor": { "out": 1 }, "cluster_1/#10/factor": { "out": 10 }, "cluster_1/#2/factor": { "out": 2 }, "cluster_1/#2/note": { "out": "two" }, "cluster_1/#2/inner/deep": {}, "cluster_1/@": { "ready": 2 }, "other/#0/factor": {} },
+    "expected": [{ "index": 2, "rows": { "factor": { "out": 2 }, "note": { "out": "two" } } }, { "index": 10, "rows": { "factor": { "out": 10 } } }]
+  },
+  "focus": {
+    "nodes": [{ "id": "a", "x": 0, "y": 0, "width": 100, "height": 50 }, { "id": "b", "x": 300, "y": 100, "width": 100, "height": 50 }, { "id": "c", "x": 900, "y": 900, "width": 10, "height": 10 }],
+    "ids": ["a", "b"],
+    "size": { "width": 960, "height": 600 },
+    "camera": { "x": 150, "y": 50, "zoom": 2 }
+  }
+}

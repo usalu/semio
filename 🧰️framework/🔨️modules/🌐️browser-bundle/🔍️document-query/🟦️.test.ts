@@ -12,7 +12,7 @@ test("closed browser document query authority vectors", () => {
   for (const row of fixture.requests) {
     const value = { kind: "browser-actor-document-query", owner: fixture.owner, sequence: row.sequence, capability: row.capability, payload: row.payload };
     expect(validate(value)).toBe(row.valid);
-    if (row.valid) expect(parseBrowserDocumentQuery(value).kind).toBe(value.kind);
+    if (row.valid) expect<string>(parseBrowserDocumentQuery(value).kind).toBe(value.kind);
     else expect(() => parseBrowserDocumentQuery(value)).toThrow();
   }
   expect(sameBrowserDocumentQuery(fixture.owner, { ...fixture.owner, surfaceRevision: 3 })).toBe(false);

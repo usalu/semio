@@ -44,7 +44,7 @@ Elevations stay as they are: projections through the section pipeline. No new ki
 
 ### 4.1 Data model (authored)
 
-1. `View.detail_of: Option<String>`. Set, the view is a detail: it takes `kind`, `storey`, `plane`, `cut_height` and `depth` from that view at inference time and owns `name`, `crop` (required), `scale`, `detail`, `hidden`, `phase`. No new `ViewKind`, no copied geometry. The parent must exist, must not itself be a detail, and deleting a parent with details is refused.
+1. `View.detail_of: Option<String>`. Set, the view is a detail: it takes `kind`, `storey`, `plane` and `cut_height` from that view at inference time and owns `name`, `depth`, `crop` (required), `scale`, `detail`, `hidden`, `phase`. No new `ViewKind`, no copied geometry. The parent must exist, must not itself be a detail, and deleting a parent with details is refused.
 2. Annotations: replace `storey` on `Dimension`, `Tag`, `TextNote`, `Leader` by `on: Storey(id) | View(id)`. `Storey` is today's behaviour and shows in every plan of the storey. `View` shows in that view only, in its drawing coordinates (building metres, or `u, z`). Anchors that name an element need a projected point in a vertical view; free points work at once.
 3. `AnnotationStyle` sizes (`text_height`, `mark_size`, `gap`, `overshoot`) become paper millimetres; inference multiplies by the view scale. `Dimension.offset` and `Tag.offset` stay in metres.
 4. `ViewCategory::Markers`, so a view can hide the markers.
@@ -298,3 +298,11 @@ Found by walking every JSON and `.semio` file under `S` on 2026-12-22. Re-run th
 - `🧬️schema/💡️inferences/🪧️annotation-layout/🦀️.rs`
 - `🧬️schema/🔺️diff/🩹️patches/📝️documentation/🦀️.rs`
 - `🧬️schema/🟦️.ts`
+
+## Built (not live)
+
+- Patches, in this order after `grouping-1222.patch`: `view-schema-1222.patch` (schema, inferences, io, assets), then `view-schema-editor-1222.patch` (editor). Neither builds without the other.
+- Annotation style sizes were metres of model space whatever `unit` says; all are now millimetres on paper (times 10).
+- A view printed at another scale carries one more drawing per viewport scale (`ViewLinework::rescaled`), and the bounds of a drawing include view notes and markers, so a sheet window cuts neither.
+- Section windows take dimensions, text notes and leaders (free points, hosted by the view). Tags stay plan only.
+- No new crate, no lock change.

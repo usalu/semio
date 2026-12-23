@@ -147,7 +147,7 @@ fn completed_evaluation_keys_release_capacity_for_later_invocations() {
         assert_eq!(reply["output"], fixture["output"]);
     }
 
-    let request = EvaluateRequest {
+    let request = EvaluateRequest {session:String::new(),
         neuron_id: "cold capacity request".into(), operator_id: operator.into(), input_json: input,
         node_hash: fixture["coldNodeHash"].as_u64().unwrap(), dependency_json: String::new(),
         operator_version: String::new(), cancellation_id: String::new(), window_id: String::new(),

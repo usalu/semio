@@ -137,6 +137,53 @@ impl ShellInputState {
         ContextMenuSurfaceResolution { surface_id: "shell".into(), kind: "window".into(), hits: fallback_hits, selection: Vec::new(), text: None }
     }
 
+    /// ☑️ The pointed canvas layer or tree row a right-click selects alone before its menu opens, as `(domain, granularity, id)`; `None` when it is already selected or nothing picks.
+    pub fn context_menu_pick(&self, x: f32, y: f32, tree_item_id: Option<&str>) -> Option<(String, String, String)> {
+        if let Some(id) = tree_item_id {
+            let (domain, granularity) = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_tree_row_pick(id)?;
+            let selected = self.interaction_selection.get(&domain).map(|selection| selection.ids.as_slice()).unwrap_or_default();
+            return semio_renderer_wgpu_scene_render::context_pick(Some(id), selected).map(|id| (domain, granularity, id.to_string()));
+        }
+        let (window_id, body) = self.retained_context_menu_window(x, y)?;
+        let target = semio_renderer_wgpu_ui_engine::scene_interaction::surface_canvas_context_target(&window_id, x - body.x, y - body.y)?;
+        let pick = target.pick?;
+        semio_renderer_wgpu_scene_render::context_pick(target.hit.as_deref(), &target.selected).map(|id| (pick.domain_id, pick.granularity, id.to_string()))
+    }
+
+    /// ✋️ Whether a running gesture of the canvas under a point takes the secondary press, so no menu opens.
+    pub fn canvas_gesture_takes_secondary(&self, x: f32, y: f32) -> bool {
+        self.retained_context_menu_window(x, y).and_then(|(window_id, body)| semio_renderer_wgpu_ui_engine::scene_interaction::surface_canvas_context_target(&window_id, x - body.x, y - body.y)).is_some_and(|target| target.gesture_takes_secondary)
+    }
+
+    /// 🫳️ The context press the canvas under a point sends before its menu opens.
+    pub fn canvas_context_press(&self, x: f32, y: f32) -> Option<ActionDescriptor> {
+        let (window_id, body) = self.retained_context_menu_window(x, y)?;
+        semio_renderer_wgpu_ui_engine::scene_interaction::surface_canvas_context_press(&window_id, x - body.x, y - body.y)
+    }
+
+    /// 🔍️ Answers an activated canvas view row on the canvas under the point the row carries. `true` means it was one.
+    pub fn claim_canvas_view_action(&self, action: &ActionDescriptor) -> bool {
+        if action.controller_id != CANVAS_VIEW_CONTROLLER {
+            return false;
+        }
+        let coordinate = |name: &str| action.args.as_ref().and_then(|args| args.get(name)).and_then(semio_framework_value::DslValue::as_f64).map(|value| value as f32);
+        let (Some(x), Some(y)) = (coordinate("x"), coordinate("y")) else { return true };
+        if let Some((window_id, body)) = self.retained_context_menu_window(x, y) {
+            semio_renderer_wgpu_ui_engine::scene_interaction::fit_canvas_at(&window_id, x - body.x, y - body.y, action.action == "fitSelection");
+        }
+        true
+    }
+
+    /// 🎯️ Runs one key on the keyboard cursor of the canvas under `point`, `false` when it leaves the key to the app.
+    pub fn canvas_keyboard_under(&self, point: (f32, f32), key: &semio_ui_wgpu_input::KeyAction, shift: bool, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> bool {
+        self.retained_context_menu_window(point.0, point.1).is_some_and(|(window_id, body)| semio_renderer_wgpu_ui_engine::scene_interaction::canvas_keyboard_key_at(&window_id, point.0 - body.x, point.1 - body.y, key, shift, input))
+    }
+
+    /// 🔍️ Fits the canvas under `point` to all of its layers or to the selection. `false` when no canvas is there or nothing is to be framed.
+    pub fn fit_canvas_under(&self, point: (f32, f32), selection_only: bool) -> bool {
+        self.retained_context_menu_window(point.0, point.1).is_some_and(|(window_id, body)| semio_renderer_wgpu_ui_engine::scene_interaction::fit_canvas_at(&window_id, point.0 - body.x, point.1 - body.y, selection_only))
+    }
+
     /// 🍿️ Hands one activated context-menu row to the text editor under the menu's own origin when
     /// that row is local to the editor (`interpreter::text_editor_claim_menu_action`). `true` means
     /// the row is answered on the surface and must NOT be dispatched to the guest.

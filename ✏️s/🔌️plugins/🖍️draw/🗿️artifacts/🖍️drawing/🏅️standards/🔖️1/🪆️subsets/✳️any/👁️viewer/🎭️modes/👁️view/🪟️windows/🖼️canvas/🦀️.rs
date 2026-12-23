@@ -7,7 +7,7 @@
 
 use semio_s_artifact_draw_drawing_scene::preparation::DocumentScenePlan;
 use semio_s_artifact_draw_drawing_scene_mounted::{LaneView, MountedFrame};
-use semio_s_artifact_draw_drawing_geometry::resolve_drawing_artboard;
+use semio_s_artifact_draw_drawing_geometry::resolve_drawing_artboard_measured;
 use semio_s_artifact_draw_drawing_model::{DrawingArtboard, PathSegment};
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_framework_value::DslValue;
@@ -25,6 +25,22 @@ pub mod config;
 pub const SET_CAMERA_ACTION_ID: &str = "setCamera";
 pub const HOST_INPUT_ACTION_IDS: [&str; 7] = ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasDragOver", "canvasDragLeave", "canvasDrop"];
 pub const HOST_ACTION_IDS: [&str; 8] = [SET_CAMERA_ACTION_ID, "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasDragOver", "canvasDragLeave", "canvasDrop"];
+pub const ZOOM_ACTION_IDS: [&str; 3] = ["zoomIn", "zoomOut", "zoomActual"];
+pub const VIEW_ACTION_IDS: [&str; 11] = [SET_CAMERA_ACTION_ID, "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasDragOver", "canvasDragLeave", "canvasDrop", "zoomIn", "zoomOut", "zoomActual"];
+
+/// 🔍️ The zoom verbs of a read-only canvas, about the view centre.
+fn zoom_actions() -> Vec<semio_plugin::ActionDefinition> {
+    let labels = [
+        LocalizedLabel::native("Zoom In","Vergrößern"),
+        LocalizedLabel::native("Zoom Out","Verkleinern"),
+        LocalizedLabel::native("Zoom to 100 %","Auf 100 % zoomen"),
+    ];
+    ZOOM_ACTION_IDS.into_iter().zip(labels).map(|(id,label)| {
+        let mut action = semio_plugin::ActionDefinition::bounded_catalog(id,label,semio_plugin::ActionKind::View);
+        action.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
+        action
+    }).collect()
+}
 
 /// 📷️ Local camera navigation is available in a read-only canvas.
 fn set_camera_action() -> semio_plugin::ActionDefinition {
@@ -73,7 +89,7 @@ pub fn definition() -> WindowKindDefinition {
         surface_kind: SurfaceKind::Canvas2d,
         icon_id: "pen-tool".into(),
         options: WindowOptions::default(),
-        actions: std::iter::once(set_camera_action()).chain(host_input_actions()).collect(),
+        actions: std::iter::once(set_camera_action()).chain(host_input_actions()).chain(zoom_actions()).collect(),
         utilities: Vec::new(),
         interactions: Vec::new(),
         params_schema: None,
@@ -121,7 +137,7 @@ fn build_layers(plan: Option<&DocumentScenePlan>, document: &DrawingSnapshot, ar
     let mut records: Vec<DslValue> = Vec::with_capacity(scene_nodes.len() + artboard_records.len());
     records.extend(artboard_records);
     for node in &scene_nodes {
-        records.push(semio_framework_value::ToValue::to_value(node));
+        records.push(semio_s_artifact_draw_drawing_scene::view::canvas_record(node));
     }
     let bounds = frame.map_or_else(|| semio_s_artifact_draw_drawing_scene::view::bounds(document.artboard.as_ref(), &scene_nodes), |frame| frame.bounds);
     Ok(Layers { json: semio_framework_pack_json::to_json_string(&records), bounds })
@@ -130,7 +146,7 @@ fn build_layers(plan: Option<&DocumentScenePlan>, document: &DrawingSnapshot, ar
 /// 🗃️ The record list of the plan built at `revision`, projected once per (build, plan, artboard) and shared by every render that only moves the camera; a render without a build identity projects fresh.
 fn layers(plan: Option<&DocumentScenePlan>, revision: Option<u32>, document: &DrawingSnapshot, frame: Option<MountedFrame>) -> UiAssemblyResult<std::rc::Rc<Layers>> {
     let artboard = frame.map_or_else(
-        || resolve_drawing_artboard(document).unwrap_or(DrawingArtboard { width: 1024.0, height: 1024.0 }),
+        || resolve_drawing_artboard_measured(document, &plan.map(semio_s_artifact_draw_drawing_scene::view::text_rectangles).unwrap_or_default()).unwrap_or(DrawingArtboard { width: 1024.0, height: 1024.0 }),
         |frame| DrawingArtboard { width: frame.dimensions[0], height: frame.dimensions[1] },
     );
     let (Some(plan_ref), Some(revision)) = (plan, revision) else { return build_layers(plan, document, &artboard, frame).map(std::rc::Rc::new) };
@@ -162,6 +178,11 @@ pub fn render_with_camera(plan: Option<&DocumentScenePlan>, revision: Option<u32
 
 /// 🖼️ Serves a completed raster lane from the same mounted visual as its inline drawing layers.
 pub(crate) fn render_mounted(plan: Option<&DocumentScenePlan>, revision: u32, document: &DrawingSnapshot, config: &config::DrawingViewerCanvasWindowConfig, view: &semio_plugin::ViewModel, raster: Option<LaneView<'_>>, frame: Option<MountedFrame>) -> UiAssemblyResult<BuiltNode> {
+    if let Some(excess) = semio_s_artifact_draw_drawing_scene_mounted::excess::scene_excess(document) {
+        let [en, de] = excess.messages();
+        let scene = semio_s_artifact_draw_drawing_scene_mounted::excess::excess_scene(semio_plugin::surface_name(view.locale, &en, &de), [config.viewport.x, config.viewport.y, config.viewport.zoom]);
+        return scene_surface(SURFACE_ID, semio_plugin::app::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(view.locale, "Drawing canvas", "Zeichenfläche"), None);
+    }
     let (raster, frame) = match (raster, frame) {
         (None, None) => return render_with_camera(plan, Some(revision), document, config, view.locale),
         (Some(raster), Some(frame)) => (raster, frame),

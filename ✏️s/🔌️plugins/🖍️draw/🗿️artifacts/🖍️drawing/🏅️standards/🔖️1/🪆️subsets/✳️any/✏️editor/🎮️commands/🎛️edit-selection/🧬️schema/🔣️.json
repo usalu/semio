@@ -14,6 +14,8 @@
         "duplicate",
         "group",
         "ungroup",
+        "makeClippingMask",
+        "releaseClippingMask",
         "toPath",
         "bringForward",
         "sendBackward",
@@ -26,7 +28,49 @@
         "alignMiddle",
         "alignBottom",
         "distributeHorizontal",
-        "distributeVertical"
+        "distributeVertical",
+        "flipHorizontal",
+        "flipVertical",
+        "rotateLeft90",
+        "rotateRight90",
+        "lock",
+        "unlockAll",
+        "hide",
+        "showAll",
+        "invertSelection",
+        "joinPaths",
+        "combinePaths",
+        "releaseCompound",
+        "attachTextToPath",
+        "detachTextFromPath",
+        "cutPath",
+        "setX",
+        "setY",
+        "setWidth",
+        "setHeight",
+        "setRotation",
+        "setSkew",
+        "spaceHorizontal",
+        "spaceVertical",
+        "alignLeftToArtboard",
+        "alignCenterToArtboard",
+        "alignRightToArtboard",
+        "alignTopToArtboard",
+        "alignMiddleToArtboard",
+        "alignBottomToArtboard",
+        "distributeHorizontalToArtboard",
+        "distributeVerticalToArtboard",
+        "alignLeftToKey",
+        "alignCenterToKey",
+        "alignRightToKey",
+        "alignTopToKey",
+        "alignMiddleToKey",
+        "alignBottomToKey",
+        "duplicateAgain",
+        "option",
+        "find",
+        "enterGroup",
+        "leaveGroup", "searchLayers", "renameLayer", "moveIntoGroup", "moveOutOfGroup"
       ]
     },
     "ids": {
@@ -36,6 +80,9 @@
         "minLength": 1
       },
       "uniqueItems": true
+    },
+    "value": {
+      "type": "string"
     }
   }
 }

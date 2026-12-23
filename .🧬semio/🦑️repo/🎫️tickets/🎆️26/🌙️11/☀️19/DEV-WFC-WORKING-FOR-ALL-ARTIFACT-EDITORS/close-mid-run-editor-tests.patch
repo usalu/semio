@@ -1,0 +1,137 @@
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🔣️fill/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🔣️fill/🧪️tests/🔬️unit/🦀️.rs
+@@ -145,6 +145,24 @@
+     assert!(!port.has_effects(), "abort must not dispatch commit-fill");
+     assert!(job.take_set_solve().is_none(), "abort must not retain SetSolve");
+     driver.close(&mut job);
++}
++
++/// 🚪️ A tab closed during a solve closes the running job without a cancel turn: at every point of the portable cases it releases its owners and dispatches nothing.
++#[test]
++fn closing_mid_run_releases_the_job_and_dispatches_nothing() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️close-mid-run/🔣️.json")).expect("portable close cases");
++    for case in fixture["cases"].as_array().expect("cases") {
++        let snapshot = Arc::new(hex_ring::document());
++        let port = ToolRunJobPort::default();
++        let mut job = Wfc2dFillRunJob::new(identity(), snapshot, port.clone());
++        let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
++        if case["closeAt"] == "afterFirstPartial" {
++            let saw_partial = (0..500000).any(|_| tick_payload(drive_once(&mut job, &mut driver, 1)).is_some_and(|payload| payload.decided_count() > 0 && !payload.done));
++            assert!(saw_partial, "need a live partial before closing");
++        }
++        driver.close(&mut job);
++        assert!(!port.has_effects(), "a closed run must not dispatch: {}", case["id"]);
++    }
+ }
+ 
+ #[test]
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣fill/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣fill/🧪️tests/🔬️unit/🦀️.rs
+@@ -174,6 +174,24 @@
+     driver.cancel(&mut job, 1);
+     assert!(!port.has_effects(), "abort must not dispatch commit-fill");
+     close(&mut job, &mut driver);
++}
++
++/// 🚪️ A tab closed during a solve closes the running job without a cancel turn: at every point of the portable cases it releases its owners and dispatches nothing.
++#[test]
++fn closing_mid_run_releases_the_job_and_dispatches_nothing() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️close-mid-run/🔣️.json")).expect("portable close cases");
++    for case in fixture["cases"].as_array().expect("cases") {
++        let snapshot = Arc::new(pipes::document());
++        let port = ToolRunJobPort::default();
++        let mut job = Grid2dFillRunJob::new(identity(), "preview-1", snapshot, None, port.clone());
++        let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
++        if case["closeAt"] == "afterFirstPartial" {
++            let saw_partial = (0..500000).any(|_| tick_payload(drive_once(&mut job, &mut driver, 1)).is_some_and(|payload| payload.decided_count() > 0 && !payload.done));
++            assert!(saw_partial, "need a live partial before closing");
++        }
++        close(&mut job, &mut driver);
++        assert!(!port.has_effects(), "a closed run must not dispatch: {}", case["id"]);
++    }
+ }
+ 
+ type RuleKey = (String, String, crate::schema::snapshot::WfcDirection2d);
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌡️fill/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌡️fill/🧪️tests/🔬️unit/🦀️.rs
+@@ -247,6 +247,26 @@
+     assert!(job.committed_solve().is_none());
+ }
+ 
++/// 🚪️ A tab closed during a solve closes the running job without a cancel turn: at every point of the portable cases it releases its owners and dispatches nothing.
++#[test]
++fn closing_mid_run_releases_the_job_and_dispatches_nothing() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️close-mid-run/🔣️.json")).expect("portable close cases");
++    for case in fixture["cases"].as_array().expect("cases") {
++        let snapshot = stripes();
++        let port = ToolRunJobPort::default();
++        let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), Generation(0), snapshot.seed);
++        let (operation_id, generation) = (operation.operation, operation.generation);
++        let mut job = BitmapFillRunJob::new(identity(), port.clone(), snapshot, operation);
++        let mut driver = TestJobDriver::new(operation_id, generation);
++        if case["closeAt"] == "afterFirstPartial" {
++            let saw_partial = (0..20000).any(|_| tick_payload(drive_once(&mut job, &mut driver, 1)).is_some_and(|payload| payload.decided_count() > 0 && !payload.done));
++            assert!(saw_partial, "need a live partial before closing");
++        }
++        driver.close(&mut job);
++        assert!(!port.has_effects(), "a closed run must not dispatch: {}", case["id"]);
++    }
++}
++
+ #[test]
+ fn a_full_lane_step_publishes_a_burst_of_collapses_and_keeps_discards() {
+     let snapshot = stripes();
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🔬️unit/🦀️.rs
+@@ -148,6 +148,24 @@
+     driver.close(&mut job);
+ }
+ 
++/// 🚪️ A tab closed during a solve closes the running job without a cancel turn: at every point of the portable cases it releases its owners and dispatches nothing.
++#[test]
++fn closing_mid_run_releases_the_job_and_dispatches_nothing() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️close-mid-run/🔣️.json")).expect("portable close cases");
++    for case in fixture["cases"].as_array().expect("cases") {
++        let snapshot = Arc::new(tower_stack::snapshot());
++        let port = ToolRunJobPort::default();
++        let mut job = Wfc3dFillRunJob::new(identity(), snapshot, port.clone());
++        let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
++        if case["closeAt"] == "afterFirstPartial" {
++            let saw_partial = (0..500000).any(|_| tick_payload(drive_once(&mut job, &mut driver, 1)).is_some_and(|payload| payload.decided_count() > 0 && !payload.done));
++            assert!(saw_partial, "need a live partial before closing");
++        }
++        driver.close(&mut job);
++        assert!(!port.has_effects(), "a closed run must not dispatch: {}", case["id"]);
++    }
++}
++
+ #[test]
+ fn every_authored_example_publishes_the_solved_payload() {
+     for (index, snapshot) in vec![crate::examples::two_room_corridor::snapshot(), crate::examples::wall_roof_facade_strip::snapshot(), tower_stack::snapshot()].into_iter().enumerate() {
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️fill/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️fill/🧪️tests/🔬️unit/🦀️.rs
+@@ -161,6 +161,24 @@
+     driver.cancel(&mut job, 1);
+     assert!(!port.has_effects(), "abort must not publish a completed transient");
+     driver.close(&mut job);
++}
++
++/// 🚪️ A tab closed during a solve closes the running job without a cancel turn: at every point of the portable cases it releases its owners and dispatches nothing.
++#[test]
++fn closing_mid_run_releases_the_job_and_dispatches_nothing() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️close-mid-run/🔣️.json")).expect("portable close cases");
++    for case in fixture["cases"].as_array().expect("cases") {
++        let snapshot = Arc::new(crate::examples::blocks::snapshot());
++        let port = semio_plugin::ToolRunJobPort::default();
++        let mut job = Grid3dFillRunJob::new(identity(), snapshot, port.clone());
++        let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
++        if case["closeAt"] == "afterFirstPartial" {
++            let saw_partial = (0..500000).any(|_| tick_payload(drive_once(&mut job, &mut driver, 1)).is_some_and(|payload| payload.decided > 0 && !payload.done));
++            assert!(saw_partial, "need a live partial before closing");
++        }
++        driver.close(&mut job);
++        assert!(!port.has_effects(), "a closed run must not dispatch: {}", case["id"]);
++    }
+ }
+ 
+ #[test]

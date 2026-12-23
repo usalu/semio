@@ -18,13 +18,6 @@ pub enum RightDefiniteness {
     Indefinite,
 }
 
-/// 📐️ The lowest positive eigenpairs of a generalized eigenproblem, ascending by value; each vector is scaled to unit maximum.
-#[derive(Clone, Debug, PartialEq)]
-pub struct EigenPairs {
-    pub values: Vec<f64>,
-    pub vectors: Vec<VecD>,
-}
-
 /// 🚧️ The eigen solve stopped at its iteration bound with `residual` as the worst relative pair residual still above the tolerance.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EigenStalled {

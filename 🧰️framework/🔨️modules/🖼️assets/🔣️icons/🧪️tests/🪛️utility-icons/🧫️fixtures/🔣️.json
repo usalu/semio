@@ -1,0 +1,20 @@
+{
+  "minimumDeclaringFiles": 20,
+  "cases": [
+    { "id": "direct", "source": "app.utility(UtilityDefinition::new(\"select\", LocalizedLabel::native(\"Select\", \"Auswählen\"), \"mouse-pointer\"))", "icons": ["mouse-pointer"] },
+    { "id": "variant", "source": ".utility_simple(\"brush\", label, IconName::Paintbrush)", "icons": ["paintbrush"] },
+    { "id": "helper", "source": "fn tool(id: &str, label: LocalizedLabel, icon: &str) -> UtilityDefinition { UtilityDefinition::new(id, label, icon) }\nfn all() { tool(\"pan\", pan(), \"hand\"); }", "icons": ["hand"] },
+    { "id": "table", "source": "utilities! {\n \"wall\", utility_wall, \"brick-wall\", \"structure\", ALL, Some(\"w\"), None;\n }", "icons": ["brick-wall"] },
+    { "id": "other", "source": "ModeDefinition::new(\"edit\", label, \"pencil\")", "icons": [] }
+  ],
+  "minimumExtensions": 9,
+  "extensionCases": [
+    { "id": "prefixed", "source": "Definition { id: \"bim.element.wall\", icon: \"emoji:🧱️\" }", "emoji": ["🧱️"], "catalog": [], "missing": [] },
+    { "id": "table", "source": "entry(\"Gates\", \"logic.and\", \"And\", \"And\", \"🔀️\", \"Both hold\")", "emoji": ["🔀️"], "catalog": [], "missing": [] },
+    { "id": "catalogue", "source": "{\"brep.bool.cut\": {\"icon\": \"emoji:➖️\", \"abbreviation\": \"Cut\"}}", "emoji": ["➖️"], "catalog": [], "missing": [] },
+    { "id": "keycap", "source": "icon: \"emoji:#️⃣\"", "emoji": ["#️⃣"], "catalog": [], "missing": [] },
+    { "id": "text", "source": "// \"emoji:🧱️\"\nsplit(\"’\"); join(\", \"); format!(\"emoji:{}\", entry.icon)", "emoji": [], "catalog": [], "missing": [] },
+    { "id": "catalog-id", "source": "flow_extension(\"list\"); icon_id: \"list\".into()", "emoji": [], "catalog": ["list"], "missing": [] },
+    { "id": "absent", "source": "icon: \"no-such-icon\", other: \"emoji:▦\"", "emoji": ["▦"], "catalog": ["no-such-icon"], "missing": ["no-such-icon", "▦"] }
+  ]
+}

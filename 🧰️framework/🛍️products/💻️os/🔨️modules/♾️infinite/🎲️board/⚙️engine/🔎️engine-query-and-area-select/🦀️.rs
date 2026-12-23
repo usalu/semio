@@ -118,7 +118,7 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
             return None;
         }
         let mut best: Option<(f64, HandleId)> = None;
-        for handle in self.handles.values() {
+        for handle in self.handles_in_scope() {
             let candidate = handle.id;
             if candidate == anchor_handle {
                 continue;

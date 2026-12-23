@@ -5,6 +5,19 @@ use super::*;
 /// 🌳️ The context-menu hit domain a tree row answers under, the domain React's Tree adapts its rows to.
 const CONTEXT_MENU_TREE_HIT_DOMAIN: &str = "tree";
 
+/// 🌳️ The context menu item of a node graph that tidies its selection, offered from two selected nodes on.
+pub fn node_graph_tidy_menu_item(window_id: &str, selection_count: usize, is_de: bool) -> ContextMenuItem {
+    ContextMenuItem {
+        id: "graph.tidy-selection".into(),
+        label: shell_chrome_string("graph.tidySelection", is_de).into(),
+        shortcut: Some(format_keybinding_shortcut("shift+l")),
+        separator: false,
+        disabled: selection_count < 2,
+        action: Some(ActionDescriptor { controller_id: "framework".into(), action: semio_renderer_wgpu_shell_vocab::NODE_GRAPH_TIDY_ACTION_ID.into(), args: Some(semio_framework::DslValue::from(serde_json::json!({ "windowId": window_id }))) }),
+        ..Default::default()
+    }
+}
+
 //#region ShellInput
 impl<'ctx> PointerCtx<'ctx> {
     /// 🔁️ Drains the deferred halves AND re-enters the window bodies until nothing new is armed.
@@ -75,13 +88,21 @@ impl<'ctx> PointerCtx<'ctx> {
         self.sync_suggestion_submenu().await;
         self.as_window_actions().arm_window_activation_note();
         self.windows.arm_window_blur_host_event(&mut self.settle, &self.plugins, &self.docs);
-        self.as_window_actions().arm_host_window_blur();
-        let mut worked = self.drain_host_window_lifecycle().saturating_add(self.step_import_transfers().await);
+        if self.as_window_actions().arm_host_window_blur() {
+            semio_renderer_wgpu_scene_state::set_canvas_space_held(false);
+            semio_renderer_wgpu_scene_state::request_all_canvas_pointer_gesture_cancels();
+        }
+        let answered = usize::from(self.as_session().poll_shell_io());
+        let mut worked = answered.saturating_add(self.drain_host_window_lifecycle()).saturating_add(self.step_import_transfers().await);
         for (gesture, x, y) in std::mem::take(&mut self.settle.touch_gestures) {
             worked = worked.saturating_add(1);
             if let Err(error) = self.handle_touch_gesture(gesture, x, y).await {
                 debug_log(&format!("[TRACE] wgpu-shell touch gesture failed: {error}"));
             }
+        }
+        for (x, y) in std::mem::take(&mut self.settle.context_holds) {
+            worked = worked.saturating_add(1);
+            self.open_context_menu(x, y, None).await;
         }
         for (x, y) in std::mem::take(&mut self.settle.suggestion_holds) {
             worked = worked.saturating_add(1);
@@ -93,17 +114,17 @@ impl<'ctx> PointerCtx<'ctx> {
             let actions = std::mem::take(&mut self.settle.deferred_actions);
             let invocations = std::mem::take(&mut self.plugins.pending_extension_invocations);
             #[cfg(target_arch = "wasm32")]
-            let file_opens = std::mem::take(&mut self.opening.pending_file_opens);
+            let file_opens = self.opening.submit_pending_file_opens(&mut self.settle);
             #[cfg(not(target_arch = "wasm32"))]
-            let file_opens: Vec<()> = Vec::new();
-            if actions.is_empty() && invocations.is_empty() && file_opens.is_empty() {
+            let file_opens = 0;
+            if actions.is_empty() && invocations.is_empty() && file_opens == 0 {
                 if self.as_window_actions().poll_deferred_document_effects() {
                     worked = worked.saturating_add(1);
                     continue;
                 }
                 break;
             }
-            worked = worked.saturating_add(actions.len()).saturating_add(invocations.len()).saturating_add(file_opens.len());
+            worked = worked.saturating_add(actions.len()).saturating_add(invocations.len()).saturating_add(file_opens);
             for entry in actions {
                 let id = entry.action.action.clone();
                 let owned = entry.owner.is_some();
@@ -114,10 +135,6 @@ impl<'ctx> PointerCtx<'ctx> {
             }
             for invocation in invocations {
                 self.run_extension_invocation(invocation).await;
-            }
-            #[cfg(target_arch = "wasm32")]
-            for request in file_opens {
-                self.opening.run_file_open_request(request, &self.docs, self.chrome, self.prefs.active_locale()).await;
             }
         }
         if !self.settle.deferred_actions.is_empty() {
@@ -163,6 +180,14 @@ impl<'ctx> PointerCtx<'ctx> {
         #[cfg(not(target_arch = "wasm32"))]
         for path in host::take_host_file_drops() {
             worked += 1;
+            let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+            if let Some((controller_id, port)) = self.file_drop_target(&name, "", None) {
+                self.settle.submit_shell_io(move || {
+                    let FileOpenAnswer { opened, refusal } = read_file_open_answer(vec![path], None, Some("dataUrl"), Some(port.maximum_bytes));
+                    ShellIoCompletion::Import(PickedImport { controller_id, import_action: port.action, opened, args: None, multiple: false, refusal })
+                });
+                continue;
+            }
             self.opening.dropped_sources.push_back(path);
             if let Some(controller_id) = self.docs.session.as_ref().map(|session| session.app.controller_id.clone()) {
                 self.settle.deferred_actions.push(ActionDescriptor { controller_id, action: semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID.into(), args: None });
@@ -176,8 +201,15 @@ impl<'ctx> PointerCtx<'ctx> {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            for (token, name, size, mime) in host::take_host_picked_files() {
+            for host::HostDroppedFile { token, name, size, mime, at } in host::take_host_dropped_files() {
                 worked += 1;
+                if let Some((controller_id, port)) = self.file_drop_target(&name, &mime, at) {
+                    self.settle.submit_shell_io_future(async move {
+                        let FileOpenAnswer { opened, refusal } = read_dropped_file_answer(token, &name, "dataUrl", port.maximum_bytes).await;
+                        ShellIoCompletion::Import(PickedImport { controller_id, import_action: port.action, opened, args: None, multiple: false, refusal })
+                    });
+                    continue;
+                }
                 self.opening.dropped_files.push_back(semio_renderer_wgpu_shell_doc_open::BrowserPickedFile { token, name, size, mime });
             }
             let armed = self.settle.deferred_actions.iter().any(|action| action.action == semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID);
@@ -191,6 +223,16 @@ impl<'ctx> PointerCtx<'ctx> {
             }
         }
         worked
+    }
+
+    /// 🎯️ The controller and import command that take a dropped file: those of the app under the drop, or of the active window when the platform reports no point; `None` leaves the file to Open File.
+    pub fn file_drop_target(&self, name: &str, mime: &str, at: Option<[f32; 2]>) -> Option<(String, semio_framework::FileDropPort)> {
+        let window_id = match at {
+            Some([x, y]) => self.input.window_under_pointer(x, y)?,
+            None => self.windows.active_window_id.as_deref()?,
+        };
+        let app = &self.docs.window_document_session(window_id, self.plugins)?.app;
+        Some((app.controller_id.clone(), app.file_drop_port(name, mime)?))
     }
 
     /// 🚪️ React's `DocumentCloseDialog`: while it waits only Cancel is offered; once it asks, "Keep editing" (focused, Escape, veil click) and "Close and discard", with the typed save failure after the question.
@@ -230,7 +272,7 @@ impl<'ctx> PointerCtx<'ctx> {
         let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.pending_file_opens.is_empty() || !self.opening.dropped_files.is_empty();
         #[cfg(not(target_arch = "wasm32"))]
         let parked = !self.plugins.pending_extension_invocations.is_empty();
-        let armed_work = !self.settle.deferred_actions.is_empty() || !self.settle.touch_gestures.is_empty() || !self.settle.suggestion_holds.is_empty() || self.opening.pending_shell_uri_apply || parked || host_window_blur_pending() || semio_renderer_wgpu_shell_window_actions::host_window_lifecycle_pending() || self.sync.close_guard.is_some() || !self.opening.import_transfers.is_empty()
+        let armed_work = self.settle.shell_io_answered() || !self.settle.deferred_actions.is_empty() || !self.settle.touch_gestures.is_empty() || !self.settle.context_holds.is_empty() || !self.settle.suggestion_holds.is_empty() || self.opening.pending_shell_uri_apply || parked || host_window_blur_pending() || semio_renderer_wgpu_shell_window_actions::host_window_lifecycle_pending() || self.sync.close_guard.is_some() || !self.opening.import_transfers.is_empty()
             || self.input.suggestion_search.is_some() || self.settle.deferred_document_load.is_some() || self.settle.held_host_continuation.is_some() || !self.settle.held_host_effects.is_empty() || self.settle.settle_pump.rendering.is_some();
         let computing = self.surfaces.live_compute_surfaces().any(|(surface_id, _)| !self.settle.settle_pump.watches.get(&surface_id).is_some_and(|watch| watch.standing));
         self.opening.icon_export.as_ref().is_some_and(|batch|batch.running()) || self.opening.video_render_running() || semio_renderer_wgpu_ui_engine::retained_ui_engine::ui_document_close_pending() || settle_pump_owes(self.settle.settling, self.docs.session.is_some(), armed_work, &self.settle.owed_refresh_scope, self.settle.settle_pump.owed, computing)
@@ -376,6 +418,10 @@ impl<'ctx> PointerCtx<'ctx> {
     }
 
     pub async fn open_context_menu(&mut self, x: f32, y: f32, hit: Option<HitTarget<ActionDescriptor>>) {
+        let unpointed = std::mem::take(&mut self.input.context_menu_unpointed);
+        if !unpointed && self.input.canvas_gesture_takes_secondary(x, y) {
+            return;
+        }
         if let Some(has_selection) = self.input.text_selection_menu_at(x, y) {
             let items = text_selection_menu_items((x, y), true, has_selection, self.prefs.locale_id == "de", |keys| format_keybinding_shortcut(keys));
             self.release_suggestion_search().await;
@@ -386,15 +432,37 @@ impl<'ctx> PointerCtx<'ctx> {
         let node_id = hit.as_ref().and_then(|hit| hit.control_id.as_deref().and_then(|id| id.rsplit_once(".node.").map(|(_, node_id)| node_id.to_string())));
         let edge_id = hit.as_ref().and_then(|hit| hit.control_id.as_deref().and_then(|id| id.rsplit_once(".edge.").map(|(_, edge_id)| edge_id.to_string())));
         let tree_item_id = hit.as_ref().and_then(|hit| hit.control_id.as_deref().and_then(tree_hit_item_id).map(str::to_string));
-        let ContextMenuSurfaceResolution { surface_id, kind, mut hits, selection: selection_groups, text: text_context } = self.input.resolve_context_menu_surface(x, y, node_id.as_deref(), edge_id.as_deref(), &self.surfaces);
+        if let Some(press) = (!unpointed && tree_item_id.is_none()).then(|| self.input.canvas_context_press(x, y)).flatten() {
+            if let Err(error) = self.as_actions().dispatch_action(press).await {
+                self.chrome.error = Some(error.to_string());
+            }
+        }
+        let picked = if unpointed && tree_item_id.is_none() { None } else { self.input.context_menu_pick(x, y, tree_item_id.as_deref()) };
+        if let (Some((domain_id, granularity, id)), Some(controller_id)) = (&picked, self.docs.session.as_ref().map(|session| session.app.controller_id.clone())) {
+            let targets = serde_json::json!([{ "granularity": granularity, "id": id }]).to_string();
+            let args = semio_renderer_wgpu_host_base::action_args_json!({ "domainId": domain_id, "targets": targets, "merge": "replace", "method": "pick" });
+            if let Err(error) = self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: "interactionSelect".into(), args }).await {
+                self.chrome.error = Some(error.to_string());
+            }
+        }
+        let ContextMenuSurfaceResolution { surface_id, kind, mut hits, selection: mut selection_groups, text: text_context } = self.input.resolve_context_menu_surface(x, y, node_id.as_deref(), edge_id.as_deref(), &self.surfaces);
         if let Some(id) = tree_item_id.filter(|_| !hits.iter().any(|hit| hit.domain == CONTEXT_MENU_TREE_HIT_DOMAIN)) {
             hits.insert(0, semio_ui_declaration::ui::ContextMenuHit { domain: CONTEXT_MENU_TREE_HIT_DOMAIN.into(), id, label: None });
         }
+        if kind == "canvas2d" {
+            if unpointed {
+                hits.clear();
+            } else if let Some((_, _, id)) = picked {
+                selection_groups = vec![semio_ui_declaration::ui::ContextMenuSelectionGroup { domain: "object".into(), ids: vec![id] }];
+            }
+        }
+        let has_selection = !selection_groups.is_empty();
+        let selection_count: usize = selection_groups.iter().map(|group| group.ids.len()).sum();
         let window_instance_id = self.input.context_window_instance_id(x, y).map(str::to_string);
         let is_de = self.prefs.locale_id == "de";
         let mut items = Vec::new();
         if let Some(session) = self.docs.session.clone() {
-            let shortcut_by_action: HashMap<String, String> = session.app.keybindings.iter().map(|binding| (binding.action.action.clone(), binding.keys.clone())).collect();
+            let bindings = keybindings_in_force(&session.app.keybindings, &self.chrome.chrome_build.preferences.keybinding_overrides);
             let view_state = self.as_session().live_view_state(&session);
             let selection = selection_groups.clone();
             let text: Option<Value> = text_context.as_ref().and_then(|text| serde_json::to_value(text).ok());
@@ -414,20 +482,8 @@ impl<'ctx> PointerCtx<'ctx> {
             if let Some(program) = self.plugins.plugins.iter().find(|plugin| plugin.plugin_id == session.plugin_id) {
                 match program.context_menu(session.instance_id, request).await {
                     Ok(specs) => {
-                        items = specs
-                            .into_iter()
-                            .map(|spec| {
-                                let mut item = shell_context_menu_item_from_spec(spec, &session.app.controller_id, is_de);
-                                if item.shortcut.is_none() {
-                                    if let Some(action) = item.action.as_ref() {
-                                        item.shortcut = shortcut_by_action.get(&action.action).map(|keys| format_keybinding_shortcut(keys));
-                                    }
-                                } else if let Some(shortcut) = item.shortcut.as_ref() {
-                                    item.shortcut = Some(format_keybinding_shortcut(shortcut));
-                                }
-                                item
-                            })
-                            .collect();
+                        items = specs.into_iter().map(|spec| shell_context_menu_item_from_spec(spec, &session.app.controller_id, is_de)).collect();
+                        fill_context_menu_shortcuts(&mut items, &bindings);
                     }
                     Err(error) => {
                         self.chrome.error = Some(error.to_string());
@@ -459,6 +515,24 @@ impl<'ctx> PointerCtx<'ctx> {
         }
         if let Some(window_id) = window_instance_id.as_deref() {
             scope_context_menu_items(&mut items, window_id);
+        }
+        if kind == "canvas2d" {
+            for (id, label, fit) in [("canvas.view.fit", if is_de { "Auf Inhalt zoomen" } else { "Zoom to fit" }, "fitAll"), ("canvas.view.fit-selection", if is_de { "Auf Auswahl zoomen" } else { "Zoom to selection" }, "fitSelection")] {
+                items.push(ContextMenuItem {
+                    id: id.into(),
+                    label: label.into(),
+                    shortcut: Some(format_keybinding_shortcut(if fit == "fitAll" { "shift+1" } else { "shift+2" })),
+                    separator: false,
+                    disabled: fit == "fitSelection" && !has_selection,
+                    action: Some(ActionDescriptor { controller_id: CANVAS_VIEW_CONTROLLER.into(), action: fit.into(), args: Some(semio_framework::DslValue::from(serde_json::json!({ "x": x, "y": y }))) }),
+                    ..Default::default()
+                });
+            }
+        }
+        if kind == "nodeGraph" {
+            if let Some(window_id) = window_instance_id.as_deref() {
+                items.push(node_graph_tidy_menu_item(window_id, selection_count, is_de));
+            }
         }
         if let Some(controller_id) = self.plugins.host_controller_id() {
             items.push(ContextMenuItem {

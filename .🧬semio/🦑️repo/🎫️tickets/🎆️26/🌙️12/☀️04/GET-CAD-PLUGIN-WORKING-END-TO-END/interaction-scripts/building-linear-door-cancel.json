@@ -1,0 +1,10 @@
+[
+  {"event": "start"},
+  {"event": "pointer.move", "payload": [2, 0, 0]},
+  {"event": "key", "key": "x"},
+  {"event": "start"},
+  {"event": "pointer.move", "payload": [2, 0, 0]},
+  {"event": "set.offset", "payload": 0},
+  {"event": "key", "key": "r"},
+  {"event": "key", "key": "f"}
+]

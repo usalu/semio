@@ -38,6 +38,7 @@ export async function receive(message: BrowserFrameUiMessage): Promise<void> {
   }
   if (message.kind === "host-io-result") {
     settleHostIo(message);
+    frameTurns?.requestRuntimeWake();
     return;
   }
   if (message.kind === "image-decode-result") {

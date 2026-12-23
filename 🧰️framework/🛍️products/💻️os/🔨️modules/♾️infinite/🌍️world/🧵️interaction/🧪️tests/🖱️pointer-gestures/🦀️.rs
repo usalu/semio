@@ -122,7 +122,7 @@ fn authored_engagement_projects_and_publishes_bounded_pointer_commands() {
             } else {
                 WorldInteractionIntent::pointer_move(200.0, 200.0, 0.0, 0.0, false, 0, &modifiers)
             };
-            let plan = plan_world3d_engagement_pointer(&session, &camera, &selection, &intent).expect("declared engagement command");
+            let plan = plan_world3d_engagement_pointer(&session, &camera, &selection, &intent, None).expect("declared engagement command");
             let action = plan.actions[0].unwrap();
             let kind = if press { WorldFlatActionKind::EngagementPointerDown } else { WorldFlatActionKind::EngagementPointerMove };
             assert_eq!(action.kind, kind);

@@ -1,4 +1,5 @@
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
+import { TreeRenameInput } from "../✏️rename/🟦️.tsx";
 import type { TreeWindowRowExtent } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
 import * as React from "react";
 import { TreeContext } from "../📏️row-alignment/🟦️.tsx";
@@ -33,6 +34,7 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
   const { direction = "down" } = reactHostPort.useContext(TreeContext);
   const { itemItemsById, loadingById, dragAndDropController, loadItemItems, handleSelectItem, handleDoubleClickItem, handleDragStart, handleDragEnd, handleDragOverItem, handleDropOnItem, buildPalettePointerProps, draggedIds } =
     useTreeDataRendering();
+  const { renamingId, finishRename } = useTreeDataRendering();
   const isRowSelected = useTreeItemRowSelected(item.id, item.isSelected);
   const isRowHighlighted = useTreeItemRowHighlighted(item.id, item.isHighlighted);
   const isDragging = draggedIds.includes(item.id);
@@ -79,7 +81,7 @@ const TreeDataItemView = reactHostPort.memo(function TreeDataItemView(props: { r
     <TreeItem
       id={item.id}
       focusPath={path}
-      label={hasControl ? (item.labelId ? <span id={item.labelId}>{item.label}</span> : item.label) : leafDescribed ? <span className="min-w-0 truncate">{item.label}</span> : getTreeItemLabel(item)}
+      label={item.rename && renamingId === item.id ? <TreeRenameInput value={item.rename.value} label={typeof item.label === "string" ? item.label : (item.ariaLabel ?? item.rename.value)} onDone={(name, refocus) => finishRename(item, name, refocus)} /> : hasControl ? (item.labelId ? <span id={item.labelId}>{item.label}</span> : item.label) : leafDescribed ? <span className="min-w-0 truncate">{item.label}</span> : getTreeItemLabel(item)}
       ariaLabel={item.ariaLabel}
       description={hasControl || leafDescribed ? item.description : undefined}
       icon={item.icon}

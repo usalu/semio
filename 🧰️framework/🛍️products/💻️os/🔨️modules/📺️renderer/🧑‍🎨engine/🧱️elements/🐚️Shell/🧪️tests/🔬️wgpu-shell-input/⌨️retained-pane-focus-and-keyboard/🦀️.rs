@@ -323,3 +323,16 @@ fn accessibility_focus_arms_shell_select_space_and_typeahead_routing() {
     while !document.close_step() {}
     turns.finish();
 }
+
+#[test]
+fn an_open_name_field_takes_characters_and_space_as_text_and_the_rest_as_keys() {
+    use semio_ui_wgpu_input::KeyAction;
+    let plain = PointerModifiers::default();
+    for (action, text) in [(KeyAction::Char("ö".into()), "ö"), (KeyAction::Space(true), " ")] {
+        assert!(matches!(rename_field_event(&action, &plain), Some(semio_ui_wgpu_events::UiEvent::TextInput { text: typed }) if typed == text));
+    }
+    for (action, name) in [(KeyAction::Enter, "Enter"), (KeyAction::Escape, "Escape"), (KeyAction::Delete, "Delete"), (KeyAction::Backspace, "Backspace"), (KeyAction::Function(2), "F2")] {
+        assert!(matches!(rename_field_event(&action, &plain), Some(semio_ui_wgpu_events::UiEvent::KeyDown { key, .. }) if key == name), "{name}");
+    }
+}
+

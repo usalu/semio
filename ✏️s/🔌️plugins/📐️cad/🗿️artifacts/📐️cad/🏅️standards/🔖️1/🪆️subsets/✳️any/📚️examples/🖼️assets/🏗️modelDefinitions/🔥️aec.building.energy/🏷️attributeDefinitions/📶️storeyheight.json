@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.storeyheight",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Storey height",
+      "de": "Geschosshöhe"
+    },
+    "reuse": {
+      "en": "Storey height",
+      "de": "Geschosshöhe"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Height of one storey.",
+      "de": "Höhe eines Geschosses."
+    },
+    "reuse": {
+      "en": "Height of one storey.",
+      "de": "Höhe eines Geschosses."
+    }
+  },
+  "field": "storeyHeight",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m",
+    "minimum": 0.1,
+    "maximum": 20
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

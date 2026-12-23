@@ -31,7 +31,7 @@
             },
             "description": {
               "en": "Unique id of the record.",
-              "de": "Eindeutige ID des Eintrags."
+              "de": "Eindeutige Id des Eintrags."
             },
             "group": "identity",
             "order": 10

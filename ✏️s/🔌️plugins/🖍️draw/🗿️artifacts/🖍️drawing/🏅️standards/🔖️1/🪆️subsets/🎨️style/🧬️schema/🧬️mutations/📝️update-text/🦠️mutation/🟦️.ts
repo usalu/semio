@@ -1,6 +1,8 @@
-import {parseDrawingFontFamily,type DrawingFontFamily} from "../../../../../✳️any/🧬️schema/📝️text/🔤️family/🟦️.ts";
+import {drawingFontHasItalic,parseDrawingFontFamily,type DrawingFontFamily} from "../../../../../✳️any/🧬️schema/📝️text/🔤️family/🟦️.ts";
+import {canonicalTextTypography,parseDrawingTextTypography,type DrawingTextTypography} from "../../../../../✳️any/🧬️schema/📝️text/📐️typography/🟦️.ts";
 /** 📝️ Replaces a text layer's authored content and size while preserving its identity and appearance. */
-export interface UpdateText { readonly layerId: string; readonly content: string; readonly size: number; readonly fontFamily:DrawingFontFamily }
+export interface UpdateText { readonly layerId: string; readonly content: string; readonly size: number; readonly fontFamily:DrawingFontFamily; readonly typography?:DrawingTextTypography }
+const typographyOf=(value:DrawingTextTypography|undefined):DrawingTextTypography|undefined=>value===undefined?undefined:canonicalTextTypography(parseDrawingTextTypography(value));
 interface TextLayer { readonly id: string; readonly kind: string; readonly children?: readonly TextLayer[] }
 interface TextDocument { readonly layers: readonly TextLayer[] }
 export function applyTextEdit<T extends TextDocument>(snapshot: T, mutation: UpdateText): T {
@@ -11,7 +13,9 @@ export function applyTextEdit<T extends TextDocument>(snapshot: T, mutation: Upd
     if (layer.id === mutation.layerId) {
       if (layer.kind !== "text") throw new Error("Text target has another kind");
       found = true;
-      return {...layer, ...{content: mutation.content, size: mutation.size,fontFamily:mutation.fontFamily}};
+      const {typography:_,...rest}=layer as TextLayer&{typography?:DrawingTextTypography},typography=typographyOf(mutation.typography);
+      if(typography?.italic&&!drawingFontHasItalic(mutation.fontFamily))throw new Error("The font family has no italic face");
+      return {...rest, content: mutation.content, size: mutation.size,fontFamily:mutation.fontFamily,...(typography===undefined?{}:{typography})};
     }
     return layer.kind === "group" && layer.children ? {...layer, children: layer.children.map(visit)} : layer;
   };
@@ -20,5 +24,5 @@ export function applyTextEdit<T extends TextDocument>(snapshot: T, mutation: Upd
   return {...snapshot, layers};
 }
 
-/** 🩹️ A semantic text edit emits only changed authored facets. */
-export function textEditPatch(before:{content:string;size:number;fontFamily:DrawingFontFamily},mutation:UpdateText):{textContent?:string;textSize?:number;fontFamily?:DrawingFontFamily}{parseDrawingFontFamily(mutation.fontFamily);if(typeof mutation.content!=="string"||!Number.isFinite(mutation.size)||mutation.size<=0)throw Error("Invalid text edit");return{...(before.content!==mutation.content?{textContent:mutation.content}:{}),...(before.size!==mutation.size?{textSize:mutation.size}:{}),...(before.fontFamily!==mutation.fontFamily?{fontFamily:mutation.fontFamily}:{})};}
+/** 🩹️ A semantic text edit emits only changed authored facets; an emptied typography facet is stated as an empty record. */
+export function textEditPatch(before:{content:string;size:number;fontFamily:DrawingFontFamily;typography?:DrawingTextTypography},mutation:UpdateText):{textContent?:string;textSize?:number;fontFamily?:DrawingFontFamily;textTypography?:DrawingTextTypography}{parseDrawingFontFamily(mutation.fontFamily);if(typeof mutation.content!=="string"||!Number.isFinite(mutation.size)||mutation.size<=0)throw Error("Invalid text edit");const previous=typographyOf(before.typography),next=typographyOf(mutation.typography);return{...(before.content!==mutation.content?{textContent:mutation.content}:{}),...(before.size!==mutation.size?{textSize:mutation.size}:{}),...(before.fontFamily!==mutation.fontFamily?{fontFamily:mutation.fontFamily}:{}),...(JSON.stringify(previous)!==JSON.stringify(next)?{textTypography:next??{}}:{})};}

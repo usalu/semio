@@ -10,5 +10,7 @@ message FlowMainWindowConfig {
   bool grid_snap_enabled = 6;
   double grid_factor = 7;
   string catalogue_sections_json = 8;
-  string automation_enabled_json = 9;
+  string cluster_view_json = 10;
+  string preview_display = 11;
+  string preview_quality = 12;
 }

@@ -20,7 +20,7 @@ pub struct RemoveClassification {
 pub fn handle(payload: &RemoveClassification, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
     let system = payload.system.trim();
-    let listed = ctx.named(&payload.ids);
+    let listed = ctx.named(&payload.ids)?;
     let holders: Vec<&String> = elements_of(snapshot, &listed, &ctx.selected).into_iter().filter(|id| snapshot.classifications.get(id.as_str()).is_some_and(|set| set.contains_key(system))).collect();
     if holders.is_empty() {
         return Err(fault("bim.classification.missing", "none of the targets is classified in that system"));

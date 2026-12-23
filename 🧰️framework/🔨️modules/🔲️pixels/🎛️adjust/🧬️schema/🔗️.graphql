@@ -1,0 +1,25 @@
+"""🎛️ The effects and retouch brushes of semio.pixels.adjust/v1; the limits are stated in 🔣️.json."""
+enum AdjustChannel { rgb red green blue }
+enum TonalRange { shadows midtones highlights all }
+enum NoiseDistribution { uniform gaussian }
+enum GradientShape { linear radial }
+
+type Levels { channel: AdjustChannel!, inputBlack: Int!, inputWhite: Int!, gamma: Int!, outputBlack: Int!, outputWhite: Int! }
+type Curves { channel: AdjustChannel!, points: [[Int!]!]! }
+type HueSaturation { hue: Int!, saturation: Int!, lightness: Int! }
+type ColorBalance { shadows: [Int!]!, midtones: [Int!]!, highlights: [Int!]!, preserveLuminosity: Boolean! }
+type Threshold { level: Int! }
+type Posterize { levels: Int! }
+type Noise { seed: Float!, amount: Int!, distribution: NoiseDistribution!, monochrome: Boolean! }
+type GradientStop { at: Int!, color: [Int!]! }
+type Gradient { shape: GradientShape!, start: [Int!]!, end: [Int!]!, stops: [GradientStop!]!, dither: Boolean!, opacity: Int! }
+union Effect = Levels | Curves | HueSaturation | ColorBalance | Threshold | Posterize | Noise | Gradient
+
+type Clone { offset: [Int!]! }
+type Heal { offset: [Int!]! }
+type Smudge { steps: Int! }
+type Dodge { range: TonalRange! }
+type Burn { range: TonalRange! }
+union Retouch = Clone | Heal | Smudge | Dodge | Burn
+
+type Stroke { points: [[Int!]!]!, size: Int!, hardness: Int!, strength: Int! }

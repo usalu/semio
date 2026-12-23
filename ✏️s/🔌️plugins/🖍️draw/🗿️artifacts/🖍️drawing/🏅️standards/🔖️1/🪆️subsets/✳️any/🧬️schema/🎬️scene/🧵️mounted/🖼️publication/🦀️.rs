@@ -1,6 +1,7 @@
 //! 🖼️ Builds and retires the exact mounted scene's bounded raster publication.
 use super::*;
 use super::artboard_work::ArtboardWork;
+use semio_framework_value::paged::Utf8Text;
 use super::candidate_assets::CandidateAssets;
 use super::candidate_json::CandidateJson;
 use super::framing_work::FramingWork;
@@ -25,7 +26,7 @@ impl Publication {
   if self.cancelled||self.plan!=std::ptr::from_ref(plan) as usize{return Err(ValueError::invariant("drawing.publication.source-changed").into())}
   if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()==0{return Ok(())}
   if !self.framing.done(){let progress=self.framing.step(scene,cx.retained_grant());if progress.copied_items!=0{cx.consume_retained(progress)?;cx.consume_fuel(1)}return Ok(())}
-  if document.artboard.is_none()&&!self.artboard.done(){let progress=self.artboard.step(document,cx.retained_grant());if progress.copied_items!=0{cx.consume_retained(progress)?;cx.consume_fuel(1)}return Ok(())}
+  if document.artboard.is_none()&&!self.artboard.done(){let progress=self.artboard.step(document,|id|scene.plan.nodes.iter().position(|node|id.text_bytes()==node.id.len()&&(0..id.text_chunk_count()).filter_map(|at|id.text_chunk(at)).flat_map(str::bytes).eq(node.id.bytes())).and_then(|at|scene.geometry.get(at)?.geometry_bounds).map(|bounds|[bounds[2],bounds[3]]),cx.retained_grant());if progress.copied_items!=0{cx.consume_retained(progress)?;cx.consume_fuel(1)}return Ok(())}
   if self.frame.is_none(){
    let dimensions=if let Some(board)=&document.artboard{[board.width,board.height]}else{self.artboard.dimensions().ok_or_else(||ValueError::invariant("drawing.publication.artboard"))?};
    let bounds=self.framing.result().ok_or_else(||ValueError::invariant("drawing.publication.bounds"))?;
@@ -101,7 +102,7 @@ mod tests {
   let width=fixture["frame"][0].as_f64().unwrap();let height=fixture["frame"][1].as_f64().unwrap();
   let asset=raster["id"].as_str().unwrap();let image_width=raster["width"].as_u64().unwrap() as u32;let image_height=raster["height"].as_u64().unwrap() as u32;
   let image=paged_raster_fixture(RasterImage{width:image_width,height:image_height,pixels:serde_json::from_value(raster["original"].clone()).unwrap()});
-  let node=DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"test-image".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Image{asset:asset.into(),width:f64::from(image_width),height:f64::from(image_height)}};
+  let node=DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"test-image".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Image{asset:asset.into(),width:f64::from(image_width),height:f64::from(image_height),crop:None}};
   let identity=SceneIdentity{instance:1,base:2,generation:3,revision:[4;32]};
   let scene=PreparedScene{plan:DocumentScenePlan{assets:vec![RasterSceneAsset{id:asset.into(),image}],nodes:vec![node]},geometry:Vec::new(),flatness:CANVAS_FLATNESS,counts:PreparedSceneCounts::default()};
   let document=DrawingSnapshot{artboard:Some(DrawingArtboard{width,height}),..Default::default()};let mut publication=Publication::new(identity,9,&scene.plan,&document);

@@ -495,3 +495,28 @@ fn answering_waits_out_the_gap_since_the_last_row() {
     assert!(!semio_os_mcp_wire::notify::publish_call_progress(0.5, "late"), "a row was pushed after the call was answered");
 }
 
+
+/// 🔔️ One connection holding the corpus' subscriptions hears exactly the URIs each tool result changes.
+#[test]
+fn every_tool_result_notifies_what_the_effect_corpus_names() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🔔️resource-effects.json")).expect("corpus");
+    let slot = semio_os_mcp_wire::notify::notification_slot();
+    let sink = std::sync::Arc::new(RecordingSink::default());
+    let _ = slot.set(sink.clone());
+    let subscriptions = semio_os_mcp_wire::notify::ResourceSubscriptions::new();
+    subscriptions.bind_sink(slot);
+    for uri in corpus["subscribed"].as_array().expect("subscribed") {
+        subscriptions.subscribe(uri.as_str().expect("uri"));
+    }
+    for case in corpus["cases"].as_array().expect("cases") {
+        let before = sink.seen().len();
+        for change in changes_from_tool_result(case["tool"].as_str().expect("tool"), false, Some(&case["structured"])) {
+            subscriptions.deliver(&change);
+        }
+        let published = sink.seen().split_off(before);
+        let mut notified: Vec<String> = published.iter().filter(|notification| notification.method == NOTIFICATION_RESOURCES_UPDATED).filter_map(|notification| notification.params.as_ref()?.get("uri")?.as_str().map(str::to_string)).collect();
+        notified.sort();
+        assert_eq!(serde_json::json!(notified), case["notified"], "{}", case["name"]);
+        assert_eq!(published.len() > notified.len(), case["listChanged"] == true, "{}", case["name"]);
+    }
+}

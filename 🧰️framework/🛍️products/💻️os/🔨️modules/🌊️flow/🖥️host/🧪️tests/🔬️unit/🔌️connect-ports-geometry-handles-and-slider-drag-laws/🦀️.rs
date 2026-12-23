@@ -176,15 +176,13 @@ fn collect_live_geometry_handles_traverses_nested_dictionaries() {
 }
 
 #[test]
-fn collect_live_drawing_handles_traverses_list_values() {
-    let mut outputs = HistoryFoldIndex::new();
-    outputs.insert(
-        "get".into(),
-        Dictionary::new().insert("value", NeuralValue::Dictionary(Dictionary::with_schema("list").insert("0", NeuralValue::Dictionary(Dictionary::with_schema("draw.drawing").insert("handle", NeuralValue::Atom(Atom::String("drawing-2".into()))))))),
-    );
-    let channels = EvalChannels { outputs, inputs: HistoryFoldIndex::new() };
-    assert_eq!(collect_live_drawing_handles_from_channels(&channels), vec![String::from("drawing-2")]);
-    channels.retire_cold();
+fn held_handles_are_collected_from_nested_lists_whatever_made_them() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🎟️held-handles/🔣️.json")).unwrap();
+    let dictionary: Dictionary = semio_framework_pack_json::from_json_str(&fixture["outputs"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut handles = std::collections::BTreeSet::new();
+    collect_handles_from_dictionary(&dictionary, &mut handles);
+    dictionary.retire_cold();
+    assert_eq!(handles.iter().map(String::as_str).collect::<Vec<_>>(), fixture["held"].as_array().unwrap().iter().map(|handle| handle.as_str().unwrap()).collect::<Vec<_>>());
 }
 
 #[test]

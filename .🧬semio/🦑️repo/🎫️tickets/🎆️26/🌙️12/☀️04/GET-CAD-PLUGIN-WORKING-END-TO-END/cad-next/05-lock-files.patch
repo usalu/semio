@@ -1,0 +1,440 @@
+diff --git "a/\342\234\217\357\270\217s/Cargo.lock" "b/\342\234\217\357\270\217s/Cargo.lock"
+index cea9791..eeef2c0 100644
+--- "a/\342\234\217\357\270\217s/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/Cargo.lock"
+@@ -4472,6 +4472,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -4480,6 +4481,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\214\200\357\270\217procedural/\360\237\217\255\357\270\217bridge/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\214\200\357\270\217procedural/\360\237\217\255\357\270\217bridge/Cargo.lock"
+index 262164e..f3486a8 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\214\200\357\270\217procedural/\360\237\217\255\357\270\217bridge/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\214\200\357\270\217procedural/\360\237\217\255\357\270\217bridge/Cargo.lock"
+@@ -2475,6 +2475,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -2483,6 +2484,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\214\200\357\270\217procedural/\360\237\227\277\357\270\217artifacts/\360\237\247\212\357\270\217generation3d/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\214\200\357\270\217procedural/\360\237\227\277\357\270\217artifacts/\360\237\247\212\357\270\217generation3d/Cargo.lock"
+index d45e9ce..d484ef9 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\214\200\357\270\217procedural/\360\237\227\277\357\270\217artifacts/\360\237\247\212\357\270\217generation3d/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\214\200\357\270\217procedural/\360\237\227\277\357\270\217artifacts/\360\237\247\212\357\270\217generation3d/Cargo.lock"
+@@ -3491,6 +3491,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -3499,6 +3500,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\214\212\357\270\217flow/\360\237\247\251\357\270\217extensions/\360\237\223\220\357\270\217brep/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\214\212\357\270\217flow/\360\237\247\251\357\270\217extensions/\360\237\223\220\357\270\217brep/Cargo.lock"
+index 9ff0442..9426717 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\214\212\357\270\217flow/\360\237\247\251\357\270\217extensions/\360\237\223\220\357\270\217brep/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\214\212\357\270\217flow/\360\237\247\251\357\270\217extensions/\360\237\223\220\357\270\217brep/Cargo.lock"
+@@ -2659,6 +2659,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -2667,6 +2668,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\217\255\357\270\217bridge/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\217\255\357\270\217bridge/Cargo.lock"
+index 207ea15..37a8c8f 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\217\255\357\270\217bridge/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\217\255\357\270\217bridge/Cargo.lock"
+@@ -667,6 +667,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -675,6 +676,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\227\277\357\270\217artifacts/\360\237\247\212\357\270\217process3d/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\227\277\357\270\217artifacts/\360\237\247\212\357\270\217process3d/Cargo.lock"
+index b6b43ac..e69fe03 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\227\277\357\270\217artifacts/\360\237\247\212\357\270\217process3d/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\227\277\357\270\217artifacts/\360\237\247\212\357\270\217process3d/Cargo.lock"
+@@ -730,6 +730,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -738,6 +739,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\224\251\357\270\217metal/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\224\251\357\270\217metal/Cargo.lock"
+index 3bb5c03..bb8b96b 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\224\251\357\270\217metal/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\224\251\357\270\217metal/Cargo.lock"
+@@ -667,6 +667,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -675,6 +676,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\244\226\357\270\217robotic/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\244\226\357\270\217robotic/Cargo.lock"
+index 8d325cc..ff5c71f 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\244\226\357\270\217robotic/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\244\226\357\270\217robotic/Cargo.lock"
+@@ -667,6 +667,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -675,6 +676,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\247\261\357\270\217concrete/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\247\261\357\270\217concrete/Cargo.lock"
+index 6341c15..73a384e 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\247\261\357\270\217concrete/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\247\261\357\270\217concrete/Cargo.lock"
+@@ -667,6 +667,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -675,6 +676,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\252\265\357\270\217wood/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\252\265\357\270\217wood/Cargo.lock"
+index 69d7db9..e34fa84 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\252\265\357\270\217wood/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\217\255\357\270\217process/\360\237\247\251\357\270\217extensions/\360\237\252\265\357\270\217wood/Cargo.lock"
+@@ -667,6 +667,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -675,6 +676,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\222\240\357\270\217lowpoly/\360\237\227\277\357\270\217artifacts/\360\237\222\240\357\270\217lowpoly/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\222\240\357\270\217lowpoly/\360\237\227\277\357\270\217artifacts/\360\237\222\240\357\270\217lowpoly/Cargo.lock"
+index 452784d..68ebb46 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\222\240\357\270\217lowpoly/\360\237\227\277\357\270\217artifacts/\360\237\222\240\357\270\217lowpoly/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\222\240\357\270\217lowpoly/\360\237\227\277\357\270\217artifacts/\360\237\222\240\357\270\217lowpoly/Cargo.lock"
+@@ -823,6 +823,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -831,6 +832,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\220\357\270\217cad/\360\237\217\255\357\270\217bridge/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\220\357\270\217cad/\360\237\217\255\357\270\217bridge/Cargo.lock"
+index f1dcf3b..ad63a0b 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\220\357\270\217cad/\360\237\217\255\357\270\217bridge/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\220\357\270\217cad/\360\237\217\255\357\270\217bridge/Cargo.lock"
+@@ -651,6 +651,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -659,6 +660,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\220\357\270\217cad/\360\237\247\251\357\270\217extensions/\360\237\217\242\357\270\217aec-building/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\220\357\270\217cad/\360\237\247\251\357\270\217extensions/\360\237\217\242\357\270\217aec-building/Cargo.lock"
+index 90b239e..4121b5a 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\220\357\270\217cad/\360\237\247\251\357\270\217extensions/\360\237\217\242\357\270\217aec-building/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\220\357\270\217cad/\360\237\247\251\357\270\217extensions/\360\237\217\242\357\270\217aec-building/Cargo.lock"
+@@ -639,6 +639,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -647,6 +648,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\226\357\270\217playbook/\360\237\247\251\357\270\217extensions/\360\237\214\200\357\270\217procedural/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\226\357\270\217playbook/\360\237\247\251\357\270\217extensions/\360\237\214\200\357\270\217procedural/Cargo.lock"
+index 3238844..cd0caa0 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\226\357\270\217playbook/\360\237\247\251\357\270\217extensions/\360\237\214\200\357\270\217procedural/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\226\357\270\217playbook/\360\237\247\251\357\270\217extensions/\360\237\214\200\357\270\217procedural/Cargo.lock"
+@@ -2465,6 +2465,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -2473,6 +2474,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\227\204\357\270\217stdio/\360\237\227\277\357\270\217artifacts/\360\237\223\220\357\270\217step/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\227\204\357\270\217stdio/\360\237\227\277\357\270\217artifacts/\360\237\223\220\357\270\217step/Cargo.lock"
+index e31949f..8fb089e 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\227\204\357\270\217stdio/\360\237\227\277\357\270\217artifacts/\360\237\223\220\357\270\217step/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\227\204\357\270\217stdio/\360\237\227\277\357\270\217artifacts/\360\237\223\220\357\270\217step/Cargo.lock"
+@@ -851,6 +851,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -859,6 +860,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\227\204\357\270\217stdio/\360\237\227\277\357\270\217artifacts/\360\237\247\277\357\270\217semio/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\227\204\357\270\217stdio/\360\237\227\277\357\270\217artifacts/\360\237\247\277\357\270\217semio/Cargo.lock"
+index bb546d9..e265df7 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\227\204\357\270\217stdio/\360\237\227\277\357\270\217artifacts/\360\237\247\277\357\270\217semio/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\227\204\357\270\217stdio/\360\237\227\277\357\270\217artifacts/\360\237\247\277\357\270\217semio/Cargo.lock"
+@@ -1366,6 +1366,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -1374,6 +1375,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\214\212\357\270\217flow/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\214\212\357\270\217flow/Cargo.lock"
+index 5f49865..648d3c7 100644
+--- "a/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\214\212\357\270\217flow/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\214\212\357\270\217flow/Cargo.lock"
+@@ -2465,6 +2465,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -2473,6 +2474,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\223\220\357\270\217cad/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\223\220\357\270\217cad/Cargo.lock"
+index dd55258..fa9b9b8 100644
+--- "a/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\223\220\357\270\217cad/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\223\220\357\270\217cad/Cargo.lock"
+@@ -2659,6 +2659,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -2667,6 +2668,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\247\251\357\270\217composition/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\247\251\357\270\217composition/Cargo.lock"
+index b0c1370..b121fec 100644
+--- "a/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\247\251\357\270\217composition/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\247\251\357\270\217composition/Cargo.lock"
+@@ -2646,6 +2646,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -2654,6 +2655,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\247\271\357\270\217fixture-sweep/Cargo.lock" "b/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\247\271\357\270\217fixture-sweep/Cargo.lock"
+index 7f44462..d0488bc 100644
+--- "a/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\247\271\357\270\217fixture-sweep/Cargo.lock"
++++ "b/\342\234\217\357\270\217s/\360\237\247\221\342\200\215\360\237\222\273dev/\360\237\247\271\357\270\217fixture-sweep/Cargo.lock"
+@@ -4310,6 +4310,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -4318,6 +4319,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\360\237\214\216\357\270\217hub/Cargo.lock" "b/\360\237\214\216\357\270\217hub/Cargo.lock"
+index 20b993d..fb3c076 100644
+--- "a/\360\237\214\216\357\270\217hub/Cargo.lock"
++++ "b/\360\237\214\216\357\270\217hub/Cargo.lock"
+@@ -5128,6 +5128,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -5136,6 +5137,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git "a/\360\237\247\260\357\270\217framework/Cargo.lock" "b/\360\237\247\260\357\270\217framework/Cargo.lock"
+index 97f9366..e2fa09e 100644
+--- "a/\360\237\247\260\357\270\217framework/Cargo.lock"
++++ "b/\360\237\247\260\357\270\217framework/Cargo.lock"
+@@ -5132,6 +5132,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -5140,6 +5141,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",

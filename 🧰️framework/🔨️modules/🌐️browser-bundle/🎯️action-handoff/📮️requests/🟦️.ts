@@ -1,6 +1,6 @@
 /** 📮️ Bounded, in-order action replies owned by one displayed browser-actor lifetime. */
 import type { ActionInvocation, CommandInvocation, UiIntent, PluginViewState } from "@semio-tech/framework";
-import { BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM, browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, parseBrowserActorOperationCompletionV1, type BrowserActorOperationCompletionV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorMountedDownloadReceiptV1, type SignedOriginalMediaInput } from "../🟦️.ts";
+import { BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM, browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1, parseBrowserActorClaimedDownloadOfferV1, parseBrowserActorOperationCompletionV1, type BrowserActorOperationCompletionV1, type BrowserActorClaimedDownloadOfferV1, type BrowserActorActionOwnerV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorMountedDownloadReceiptV1, type SignedOriginalMediaInput, type BrowserActorNaturalSourceStepV1 } from "../🟦️.ts";
 import { createBrowserActorAppCommandRequestV1 } from "../🎛️command/🟦️.ts";
 import { createBrowserActorUiIntentRequestV1 } from "../🧭️intent/🟦️.ts";
 import { CommitWitnessReceiversV1 } from "../🧾️commit-witness/📥️receiver/🟦️.ts";
@@ -67,7 +67,7 @@ export class BrowserActorActionMailboxV1 {
     this.send = send;
     this.timeoutMs = timeoutMs;
     this.capacity = capacity;
-    this.witnesses = new CommitWitnessReceiversV1(async bytes => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), value => value.toString(16).padStart(2, "0")).join(""), 8, timeoutMs, (request, complete) => {
+    this.witnesses = new CommitWitnessReceiversV1(async bytes => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes))), value => value.toString(16).padStart(2, "0")).join(""), 8, timeoutMs, (request, complete) => {
       if (this.witnessSent.delete(request.actionSequence) && !complete) cancelWitness?.(request);
     });
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300_000) throw new Error("browser-actor-action: invalid timeout");
@@ -111,6 +111,11 @@ export class BrowserActorActionMailboxV1 {
   /** 📥️ Crosses one Picker frame under this actor's ordered and authenticated owner. */
   async crossOriginalMedia(owner: Omit<BrowserActorActionOwnerV1, "actionSequence">, input: SignedOriginalMediaInput): Promise<BrowserActorActionResultV1> {
     return await this.dispatchRequest(actionSequence => parseBrowserActorActionRequestV1({ ...owner, actionSequence, kind: "browser-actor-action", payload: input }));
+  }
+
+  /** 📚️ Crosses one natural source step under this actor's ordered and authenticated owner. */
+  async crossNaturalSource(owner: Omit<BrowserActorActionOwnerV1, "actionSequence">, step: BrowserActorNaturalSourceStepV1): Promise<BrowserActorActionResultV1> {
+    return await this.dispatchRequest(actionSequence => parseBrowserActorActionRequestV1({ ...owner, actionSequence, kind: "browser-actor-action", payload: step }));
   }
 
   /** 📊️ Requests not yet settled: the waiting queue plus the one in flight. */
@@ -220,6 +225,7 @@ export class BrowserActorActionMailboxV1 {
       if (payload.kind === "original-media") {
         if (media === undefined || media.operationId !== payload.issued.loan.operationId || media.phase !== payload.frame.phase || (payload.frame.phase === "page" ? media.pageIndex !== payload.frame.index : media.pageIndex !== undefined)) return false;
       } else if (media !== undefined) return false;
+      if ((payload.kind === "natural-source") !== (result.naturalSourceReceipt !== undefined)) return false;
     }
     this.retire(current);
     this.witnesses.started(result);

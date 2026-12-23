@@ -132,6 +132,38 @@ pub fn default_glb_format() -> String {
     "glb".into()
 }
 
+/// ✂️ The cut plane of a shot's plan or section drawing in world space; the half space `normal` points to is removed.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(test, serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct ShootingSection {
+    #[dsl(coord)]
+    pub origin: [f64; 3],
+    #[dsl(coord)]
+    pub normal: [f64; 3],
+    pub hatch: String,
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub fill: Option<String>,
+}
+
+impl ShootingSection {
+    /// 📏️ Checks the finite plane, its non-zero normal, the hatch style and the fill colour.
+    pub fn is_valid(&self) -> bool {
+        let length: f64 = self.normal.iter().map(|component| component * component).sum();
+        self.origin.iter().all(|component| component.is_finite())
+            && length > 0.0
+            && length.is_finite()
+            && SHOOTING_HATCHES.contains(&self.hatch.as_str())
+            && self.fill.as_deref().is_none_or(is_hex_color)
+    }
+}
+
+/// ▨️ The persisted hatch styles of a cut face.
+pub const SHOOTING_HATCHES: [&str; 4] = ["none", "solid", "lines", "cross"];
+
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
@@ -160,6 +192,48 @@ pub struct ShootingShot {
     #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub auto_fit: Option<bool>,
+    /// 📏️ Dots per inch of the sheet, see [`ShootingShot::dpi`].
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub resolution: Option<f64>,
+    /// 🗺️ Denominator of the drawing scale 1:n of a parallel projection; model units are metres.
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub scale: Option<f64>,
+    /// ✂️ The cut of a plan or section drawing; absent draws the whole model.
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[dsl(block)]
+    pub section: Option<ShootingSection>,
+}
+
+impl ShootingShot {
+    pub const DEFAULT_RESOLUTION: f64 = 96.0;
+    pub const MAXIMUM_RESOLUTION: f64 = 2400.0;
+    pub const MAXIMUM_SCALE: f64 = 1_000_000.0;
+    pub const MILLIMETRES_PER_INCH: f64 = 25.4;
+    pub const MAXIMUM_PIXELS: u32 = 16_384;
+
+    /// 📏️ The sheet resolution in dots per inch.
+    pub fn dpi(&self) -> f64 {
+        self.resolution.unwrap_or(Self::DEFAULT_RESOLUTION)
+    }
+
+    /// 📐️ The sheet length of `pixels` in millimetres at this shot's resolution.
+    pub fn millimetres(&self, pixels: u32) -> f64 {
+        f64::from(pixels) / self.dpi() * Self::MILLIMETRES_PER_INCH
+    }
+
+    /// 📏️ The whole pixel count nearest to `millimetres` at `resolution` dots per inch, within the sheet limits.
+    pub fn pixels_from_millimetres(millimetres: f64, resolution: f64) -> Option<u32> {
+        let pixels = (millimetres / Self::MILLIMETRES_PER_INCH * resolution).round();
+        (pixels.is_finite() && (1.0..=f64::from(Self::MAXIMUM_PIXELS)).contains(&pixels)).then_some(pixels as u32)
+    }
+
+    /// 📏️ Whether the resolution and the drawing scale are in their persisted domains.
+    pub fn is_sheet_valid(resolution: Option<f64>, scale: Option<f64>) -> bool {
+        resolution.is_none_or(|resolution| (1.0..=Self::MAXIMUM_RESOLUTION).contains(&resolution)) && scale.is_none_or(|scale| scale > 0.0 && scale <= Self::MAXIMUM_SCALE)
+    }
 }
 
 /// ✒️ Rendering options stored with a drawing shot.
@@ -184,6 +258,10 @@ pub struct ShootingDrawing {
     pub visible_width: f64,
     pub hidden_width: f64,
     pub outline_width: f64,
+    /// ✂️ Width of the cut outlines of a section; absent is twice the outline width.
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub section_width: Option<f64>,
     pub line_easing: f64,
     pub crease_angle: f64,
     pub intersection_lines: bool,
@@ -277,6 +355,7 @@ impl Default for ShootingDrawing {
             visible_width: 1.0,
             hidden_width: 1.0,
             outline_width: 2.0,
+            section_width: None,
             line_easing: 0.0,
             crease_angle: 30.0,
             intersection_lines: true,
@@ -293,6 +372,7 @@ impl ShootingDrawing {
         let mut sources = std::collections::BTreeSet::new();
         [&self.visible_color, &self.hidden_color, &self.outline_color].into_iter().chain(self.fill_color.iter()).all(|color| is_hex_color(color))
             && [self.visible_width, self.hidden_width, self.outline_width].iter().all(|width| *width > 0.0 && *width <= MAXIMUM_LINE_WIDTH)
+            && self.section_width.is_none_or(|width| width > 0.0 && width <= MAXIMUM_LINE_WIDTH)
             && (0.0..=1.0).contains(&self.fill_opacity)
             && (0.0..=10.0).contains(&self.line_easing)
             && (0.0..=MAXIMUM_CREASE_ANGLE).contains(&self.crease_angle)

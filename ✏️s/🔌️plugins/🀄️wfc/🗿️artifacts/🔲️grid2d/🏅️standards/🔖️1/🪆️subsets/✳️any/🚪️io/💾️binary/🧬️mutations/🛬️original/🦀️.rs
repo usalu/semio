@@ -2,7 +2,7 @@
 
 use super::{COMPONENT_PROTOCOL_SEMIO, OpBinary};
 use crate::schema::mutations::{
-    Grid2dMutation, assign_cells::AssignCells, change_cell_size::ChangeCellSize, change_periodicity::ChangePeriodicity,
+    Grid2dMutation, assign_cells::AssignCells, replace_content::{Grid2dContent, ReplaceContent}, change_cell_size::ChangeCellSize, change_periodicity::ChangePeriodicity,
     change_seed::ChangeSeed, change_tile_media::ChangeTileMedia, change_tile_weight::ChangeTileWeight,
     create_rule::CreateRule, create_tile::CreateTile, delete_rule::DeleteRule, delete_tile::DeleteTile,
     mask_cell::MaskCell, change_solver::ChangeSolver, change_tile_symmetry::ChangeTileSymmetry, change_tile_label::ChangeTileLabel, change_rule::ChangeRule, pin_cell::PinCell, resize_grid::ResizeGrid, unmask_cell::UnmaskCell,
@@ -73,6 +73,63 @@ impl DslField for Grid2dWireMedia {
     fn from_value(field: &FieldValue) -> Result<Self, String> {
         let FieldValue::Value(value) = field else { return Err("expected Grid2d media".into()); };
         <Option<WfcTileMedia2d> as FromValue>::from_value(value.clone())
+            .map(NativeReceiveMap::from_native)
+            .map_err(ValueError::into_message)
+    }
+}
+
+#[derive(RetireOwned)]
+pub struct Grid2dWireContent(Option<Grid2dContent>);
+
+impl NativeReceiveMap<Option<Grid2dContent>> for Grid2dWireContent {
+    fn from_native(content: Option<Grid2dContent>) -> Self {
+        Self(content)
+    }
+}
+
+impl NativeReceive<DslValue> for Grid2dWireContent {
+    type Receiver = NativeMappedReceiver<DslValue, Option<Grid2dContent>, Self>;
+
+    fn receiver() -> Self::Receiver { NativeMappedReceiver::new() }
+}
+
+pub struct WireContentOrigin;
+
+impl NativeSourceOrigin<DslValue> for WireContentOrigin {
+    const RECORD_FIELD: Option<u16> = None;
+
+    fn check(field: &Option<FieldValue>) -> Result<(), ValueError> {
+        match field {
+            Some(FieldValue::Value(_)) => Ok(()),
+            _ => Err(invalid()),
+        }
+    }
+
+    fn extract(field: &mut Option<FieldValue>) -> Result<DslValue, ValueError> {
+        Self::check(field)?;
+        let Some(FieldValue::Value(value)) = field.take() else { unreachable!() };
+        Ok(value)
+    }
+}
+
+impl DslOwnedReceivingField for Grid2dWireContent {
+    type Cursor = NativeSourceReceiving<DslValue, Self, WireContentOrigin>;
+
+    fn receiving_cursor() -> Self::Cursor { Self::Cursor::default() }
+}
+
+impl BorrowedDslField for Grid2dWireContent {
+    const SHAPE: BorrowedShape = BorrowedShape::Value;
+}
+
+impl DslField for Grid2dWireContent {
+    fn shape() -> Shape { Shape::Value }
+
+    fn to_value(&self) -> FieldValue { FieldValue::Value(self.0.to_value()) }
+
+    fn from_value(field: &FieldValue) -> Result<Self, String> {
+        let FieldValue::Value(value) = field else { return Err("expected Grid2d document content".into()); };
+        <Option<Grid2dContent> as FromValue>::from_value(value.clone())
             .map(NativeReceiveMap::from_native)
             .map_err(ValueError::into_message)
     }
@@ -155,6 +212,7 @@ pub enum Grid2dWireOperation {
     ChangeRule { id: String, direction: Grid2dWireDirection, allowed: bool },
     ChangeSolver { #[dsl(block)] solver: crate::schema::snapshot::WfcSolver2d },
     AssignCells { #[dsl(table)] cells: Vec<Grid2dWireAssignment> },
+    ReplaceContent { content: Grid2dWireContent },
 }
 
 impl OpBinary for Grid2dWireOperation {
@@ -191,6 +249,7 @@ fn receive_operation(operation: Grid2dWireOperation) -> Grid2dMutation {
         Grid2dWireOperation::ChangeTileSymmetry { id, symmetry } => Grid2dMutation::ChangeTileSymmetry(ChangeTileSymmetry { id, symmetry }),
         Grid2dWireOperation::ChangeSolver { solver } => Grid2dMutation::ChangeSolver(ChangeSolver::from(solver)),
         Grid2dWireOperation::ChangeRule { id, direction, allowed } => Grid2dMutation::ChangeRule(ChangeRule { id, direction: direction.0, allowed }),
+        Grid2dWireOperation::ReplaceContent { content } => Grid2dMutation::ReplaceContent(ReplaceContent { content: content.0.unwrap_or_default() }),
         Grid2dWireOperation::AssignCells { cells } => Grid2dMutation::AssignCells(AssignCells { cells: cells.into_iter().map(|Grid2dWireAssignment { x, y, pinned, allowed }| WfcCellAssignment2d { x, y, pinned, allowed }).collect() }),
     }
 }

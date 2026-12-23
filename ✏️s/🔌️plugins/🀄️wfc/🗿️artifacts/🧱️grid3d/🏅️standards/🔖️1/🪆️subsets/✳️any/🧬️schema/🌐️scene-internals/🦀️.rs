@@ -14,15 +14,12 @@ use semio_framework_value::{DslValue, ToValue};
 fn object<const N: usize>(entries: [(String,DslValue);N]) -> DslValue { DslValue::Object(entries.into_iter().collect()) }
 
 //#region 🔖️Ids
-/// 🧊️ The mesh id of the neutral, unpinned grid cell box.
-pub const GRID_CELL_MESH: &str = "cell";
-/// 🚫️ The mesh id of a masked-out cell box.
-pub const GRID_MASKED_MESH: &str = "cell-masked";
-/// 📌️ The mesh id prefix of a pinned cell box, tinted with the pinned tile's own colour.
-pub const GRID_PINNED_MESH_PREFIX: &str = "cell-pin:";
 /// 🗿️ The mesh id prefix of one tile's preview geometry.
 pub const TILE_MESH_PREFIX: &str = "tile:";
 //#endregion 🔖️Ids
+
+#[path = "🧊️volume/🦀️.rs"]
+pub mod volume;
 
 //#region 📐️Geometry
 /// 📐️ Cell `(x, y, z)`'s lower world corner on a non-uniform grid — the cumulative sum of every cell
@@ -101,14 +98,6 @@ pub fn tile_mesh(tile: &Grid3dTile) -> semio_framework::MeshData {
     }
 }
 
-/// 🎨️ The tint a tile paints its pinned grid cells with.
-pub fn tile_tint(tile: &Grid3dTile) -> [f32; 4] {
-    match &tile.media {
-        Grid3dTileMedia::Mesh { mesh } => float_color(mesh.color.as_ref(), [0.35, 0.62, 0.92, 0.55]),
-        Grid3dTileMedia::MeshChild { .. } => [0.35, 0.62, 0.92, 0.55],
-    }
-}
-
 fn mesh_entry(id: String, data: semio_framework::MeshData) -> DslValue {
     object([("id".to_string(), DslValue::String(id)), ("data".to_string(), data.to_value())])
 }
@@ -128,48 +117,6 @@ fn instance_record(id: String, mesh_id: String, position: [f64; 3], scale: [f64;
     ])
 }
 //#endregion 🗿️TileMesh
-
-//#region ▦️GridWindow
-/// ▦️ The grid window's mesh catalogue: the neutral cell cage, the masked-cell cage, and one tinted
-/// cage per tile that some cell is pinned to. Never one mesh per cell.
-pub fn grid_meshes_value(snapshot: &Grid3dSnapshot) -> DslValue {
-    let mut meshes = vec![mesh_entry(GRID_CELL_MESH.to_string(), unit_box_mesh([0.58, 0.62, 0.68, 0.18])), mesh_entry(GRID_MASKED_MESH.to_string(), unit_box_mesh([0.16, 0.17, 0.2, 0.35]))];
-    for tile in &snapshot.tiles {
-        if snapshot.pinned.iter().any(|cell| cell.tile_id == tile.id) {
-            meshes.push(mesh_entry(format!("{GRID_PINNED_MESH_PREFIX}{}", tile.id), unit_box_mesh(tile_tint(tile))));
-        }
-    }
-    DslValue::Array(meshes)
-}
-
-/// ▦️ One instance per grid cell, placed at its own non-uniform origin and scaled to its own box.
-/// The instance id IS the cell key, so a pick comes back as `x:y:z` and the editor's pin/mask
-/// commands need no second lookup table.
-pub fn grid_instances_value(snapshot: &Grid3dSnapshot) -> DslValue {
-    let mut instances = Vec::with_capacity(snapshot.width as usize * snapshot.height as usize * snapshot.depth as usize);
-    for z in 0..snapshot.depth {
-        for y in 0..snapshot.height {
-            for x in 0..snapshot.width {
-                let key = cell_key(x, y, z);
-                let pinned = snapshot.pinned.iter().find(|cell| (cell.x, cell.y, cell.z) == (x, y, z));
-                let masked = snapshot.masked.iter().any(|cell| (cell.x, cell.y, cell.z) == (x, y, z));
-                let mesh_id = match (&pinned, masked) {
-                    (_, true) => GRID_MASKED_MESH.to_string(),
-                    (Some(cell), false) => format!("{GRID_PINNED_MESH_PREFIX}{}", cell.tile_id),
-                    (None, false) => GRID_CELL_MESH.to_string(),
-                };
-                let label = match (&pinned, masked) {
-                    (_, true) => format!("{key} masked"),
-                    (Some(cell), false) => format!("{key} {}", cell.tile_id),
-                    (None, false) => key.clone(),
-                };
-                instances.push(instance_record(key, mesh_id, cell_origin(snapshot, x, y, z), cell_extent(snapshot, x, y, z), label));
-            }
-        }
-    }
-    DslValue::Array(instances)
-}
-//#endregion ▦️GridWindow
 
 //#region 👁️PreviewWindow
 /// 👁️ The preview window's mesh catalogue: exactly one entry per authored tile, so a solved grid of

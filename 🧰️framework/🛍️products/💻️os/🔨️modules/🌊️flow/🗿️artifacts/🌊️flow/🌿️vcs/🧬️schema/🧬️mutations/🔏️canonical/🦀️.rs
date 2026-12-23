@@ -37,7 +37,7 @@ impl<'a> Node<'a> {
             Self::Widget(widget) => match widget {
                 Widget::Neuron { .. } => &["id", "inputPorts", "kind", "neuronKind", "outputPorts", "params", "preview"], Widget::InputSlider { .. } => &["id", "kind", "label", "max", "min", "step", "value"],
                 Widget::InputNote { .. } => &["id", "kind", "text"], Widget::InputImage { .. } => &["id", "kind", "src"], Widget::Variable { .. } => &["id", "kind", "name", "schema"],
-                Widget::OutputPreview { .. } => &["expanded", "id", "kind", "preview"], Widget::OutputAction { .. } => &["action", "id", "kind"], Widget::OutputExport { .. } => &["format", "id", "kind"], Widget::Cluster { .. } => &["flow", "id", "kind", "name", "tree"],
+                Widget::OutputPreview { .. } => &["expanded", "id", "kind", "preview"], Widget::OutputAction { .. } => &["action", "id", "kind"], Widget::OutputExport { .. } => &["format", "id", "kind"], Widget::Cluster { .. } => &["flow", "id", "kind", "name", "params", "tree"],
             },
             Self::Synapse(_) | Self::Edge(_) => &["from", "fromPort", "id", "to", "toPort"], Self::Layout(_) => &["x", "y"], Self::Camera(_) => &["x", "y", "zoom"], Self::Entry(_) => &["id", "layout"],
             Self::Tree(_) => &["neurons", "synapses"], Self::Neuron(_) => &["id", "kind", "params", "tree"], Self::Flow(_) => &["camera", "nodes", "previews"], Self::NodeGui(_) => &["chrome", "layout"],
@@ -139,7 +139,7 @@ impl<'a> Node<'a> {
             (Widget::Variable { name, .. }, "name") => Self::Text(name), (Widget::Variable { schema, .. }, "schema") => Self::Text(schema),
             (Widget::OutputPreview { expanded, .. }, "expanded") => Self::Set(expanded), (Widget::OutputPreview { preview, .. }, "preview") => Self::Dictionary(preview),
             (Widget::OutputAction { action, .. }, "action") => Self::Text(action), (Widget::OutputExport { format, .. }, "format") => Self::Text(format),
-            (Widget::Cluster { flow, .. }, "flow") => Self::Flow(flow), (Widget::Cluster { name, .. }, "name") => Self::Text(name), (Widget::Cluster { tree, .. }, "tree") => Self::Tree(tree),
+            (Widget::Cluster { flow, .. }, "flow") => Self::Flow(flow), (Widget::Cluster { name, .. }, "name") => Self::Text(name), (Widget::Cluster { tree, .. }, "tree") => Self::Tree(tree), (Widget::Cluster { params, .. }, "params") => Self::Dictionary(params),
             _ => return Err(invalid()),
         })
     }

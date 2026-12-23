@@ -60,3 +60,24 @@ field payload bytes
 # Pixel samples carry length-prefixed original RGBA8 octets.
 record write-pixel-region tag=22
 field payload bytes
+# Dissolving a group names the group alone.
+record ungroup-layer tag=23
+field payload bytes
+# One gradient over a layer's pixels or into its mask.
+record gradient-fill tag=24
+field payload bytes
+# One clone, heal, smudge, dodge or burn stroke.
+record retouch-stroke tag=25
+field payload bytes
+# The rectangle export and composite cover.
+record change-canvas tag=26
+field payload bytes
+# The persisted guide lines.
+record change-guides tag=27
+field payload bytes
+# Whether a layer is clipped to the one below it.
+record change-layer-clipping tag=28
+field payload bytes
+# The text or shape a pixel layer is made of, with the pixels rendered from it.
+record change-layer-content tag=29
+field payload bytes

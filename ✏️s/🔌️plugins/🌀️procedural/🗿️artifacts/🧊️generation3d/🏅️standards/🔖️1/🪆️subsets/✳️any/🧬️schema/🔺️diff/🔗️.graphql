@@ -110,6 +110,7 @@ type ClusterWidget {
   kind: String!
   id: String!
   name: String!
+  params: JSON!
   tree: FlowTree!
   flow: FlowUi!
 }

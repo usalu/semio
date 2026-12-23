@@ -58,7 +58,7 @@ export async function iconSvgBlob(
       const end = page.subarray(0, HEADER_BYTES).indexOf(62);
       if (end < 0) throw new Error("icon-svg-preview-header");
       const header = new TextDecoder("utf-8", { fatal: true }).decode(page.subarray(0, end));
-      const extent = / width="[0-9]+" height="[0-9]+"$/;
+      const extent = / width="[0-9]+(?:\.[0-9]+)?(?:mm)?" height="[0-9]+(?:\.[0-9]+)?(?:mm)?"$/;
       if (!header.startsWith("<svg ") || !extent.test(header)) throw new Error("icon-svg-preview-header");
       const resized = header.replace(extent, ` width="${width}" height="${height}"`);
       parts.push(new Blob([resized, page.subarray(end)]));

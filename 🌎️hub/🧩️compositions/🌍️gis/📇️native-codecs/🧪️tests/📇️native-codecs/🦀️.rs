@@ -2,9 +2,12 @@
 
 use geo::BoundingRect;
 use semio_os_kernel as store;
-use semio_os_kernel::{pack::snapshot::ArtifactPack, DslValue, FromValue, ColdMutation, Mutation, MutationDiff};
+use pack::snapshot::ArtifactPack;
+use semio_os_kernel::{DslValue, FromValue, ColdMutation, Mutation, MutationDiff};
 use semio_plugin::{ArtifactInferenceExecutionRequest, WireArtifactInferenceBudget, WireArtifactInferenceCacheMode};
 use semio_framework_test_fixtures::fixture_path;
+use semio_framework_job::{root_cancel_token, Generation, OperationId, StepBudget, StepContext};
+use semio_framework_value_retained_clone::{RetainedCloneGrant, RetainedCloneProgress};
 use semio_s_artifact_gis_gismap::{gis_map_inference_service, gis_map_snapshot_with_derived_children, infer_gis_map_controlled, GisMapSnapshot};
 use semio_hub_gis::native_codecs::native_codec_factory_receipts;
 
@@ -71,8 +74,8 @@ async fn gis_native_receipts_bind_literal_two_codec_closure_without_identity_or_
             "fields": record.fields.iter().map(|field| serde_json::json!({ "id": field.id, "key": field.key, "optional": field.optional })).collect::<Vec<_>>(),
         });
         assert_eq!(observed_record, expected["packRecord"]);
-        assert!(codec.reference().is_some(), "linked GIS reference codec");
-        assert!(declared.reference().is_some(), "declared GIS reference codec");
+        assert!(codec.reference().is_ok(), "linked GIS reference codec");
+        assert!(declared.reference().is_ok(), "declared GIS reference codec");
         assert_eq!(codec.native_identity, declared.native_identity, "codec identity is the explicit native identity, never a function address");
         let dialect: semio_framework::ArtifactDialect = match identity.schema {
             "gis.map" => semio_s_artifact_gis_gismap::GISMAP_DIALECT.into(),
@@ -86,8 +89,8 @@ async fn gis_native_receipts_bind_literal_two_codec_closure_without_identity_or_
         }
         .expect("package-owned GIS genesis");
         match identity.schema {
-            "gis.map" => assert_zero_history(store::os_store::text_format::parse_document_pack::<GisMapSnapshot, semio_s_artifact_gis_gismap::GisMapMutation>(&files.pack, &files.spr).await.unwrap(), document_id, &dialect),
-            "gis.terrain" => assert_zero_history(store::os_store::text_format::parse_document_pack::<semio_s_artifact_gis_gisterrain::GisTerrainSnapshot, semio_s_artifact_gis_gisterrain::GisTerrainMutation>(&files.pack, &files.spr).await.unwrap(), document_id, &dialect),
+            "gis.map" => assert_zero_history(store::os_store::text_format::parse_document_pack::<GisMapSnapshot, semio_s_artifact_gis_gismap::GisMapMutation>(&files.pack, &files.spr, &store::os_store::serialization::reference_snapshot_codec::<GisMapSnapshot>()).await.unwrap(), document_id, &dialect),
+            "gis.terrain" => assert_zero_history(store::os_store::text_format::parse_document_pack::<semio_s_artifact_gis_gisterrain::GisTerrainSnapshot, semio_s_artifact_gis_gisterrain::GisTerrainMutation>(&files.pack, &files.spr, &store::os_store::serialization::reference_snapshot_codec::<semio_s_artifact_gis_gisterrain::GisTerrainSnapshot>()).await.unwrap(), document_id, &dialect),
             _ => unreachable!(),
         }
         for row in document_ids["cases"].as_array().unwrap().iter().filter(|row| row["accepted"] == false) {
@@ -114,17 +117,26 @@ fn gis_native_controlled_inference_executes_literal_progress_cancel_and_deadline
     });
     let pack = snapshot.encode_pack();
     let budgets = WireArtifactInferenceBudget { allocation_bytes: 65_536, work_units: 64, recursion_depth: 16 };
-    let request =
-        ArtifactInferenceExecutionRequest { policy: b"gis-map-v1", budgets: &budgets, cancellation_id: "neutral-control", previous_state: None, requested_cache_mode: WireArtifactInferenceCacheMode::Cold, canonical_payload: &pack, dependencies: &[] };
+    let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 65_536, maximum_capacity_bytes: 65_536, maximum_release_bytes: 65_536, maximum_depth: 16 };
+    let request = ArtifactInferenceExecutionRequest { operation: 1, generation: 1, cancelled: false, policy: b"gis-map-v1", budgets: &budgets, retained: grant, cancellation_id: "neutral-control", previous_state: None, requested_cache_mode: WireArtifactInferenceCacheMode::Cold, canonical_payload: &pack, dependencies: &[] };
+    let (mut sequence, mut spent) = (0, RetainedCloneProgress::default());
+    let mut cx = StepContext::new(OperationId(request.operation), Generation(request.generation), StepBudget::new(budgets.work_units, u64::MAX, grant), root_cancel_token(), || Some(0), &mut sequence, &mut spent);
     let mut observed = Vec::new();
-    let output = infer_gis_map_controlled(&request, &mut |work| {
-        observed.push(work);
-        Ok(())
-    })
+    let output = infer_gis_map_controlled(
+        &request,
+        &mut |work| {
+            observed.push(work);
+            Ok(())
+        },
+        &mut cx,
+    )
+    .unwrap()
+    .execution
+    .and_then(|execution| execution.canonical_payload)
     .unwrap();
     assert_eq!(serde_json::to_value(&observed).unwrap(), fixture["checkpoints"]);
-    assert_eq!(output.canonical_payload, gis_map_inference_service().infer(&request).unwrap().canonical_payload);
-    let value = semio_os_kernel::pack_rt::decode_wire_value(&output.canonical_payload).unwrap();
+    assert_eq!(Some(&output), gis_map_inference_service().infer(&request, &mut cx).unwrap().execution.and_then(|execution| execution.canonical_payload).as_ref());
+    let value = semio_os_kernel::pack_rt::decode_wire_value(&output).unwrap();
     let inferred = <semio_s_artifact_gis_gismap::standards::v1::subsets::any::schema::inferences::GisMapInference as FromValue>::from_value(value).unwrap();
     assert_eq!([inferred.position_count, inferred.route_count, inferred.region_count], ["positionCount", "routeCount", "regionCount"].map(|key| fixture["expected"][key].as_u64().unwrap() as usize));
     let proposal = inferred.bounds_proposal(&snapshot, fixture["proposalJobId"].as_str().unwrap()).unwrap();
@@ -132,7 +144,7 @@ fn gis_native_controlled_inference_executes_literal_progress_cancel_and_deadline
     assert_eq!(proposal, expected);
     let updated = protocol::apply_diff_cold(proposal.diff(&snapshot).diff(), &snapshot).unwrap();
     assert_eq!(updated.regions.len(), snapshot.regions.len() + 1);
-    let restored = proposal.inverse(&snapshot).iter().rev().try_fold(updated.clone(), |state, inverse| protocol::apply_diff_cold(inverse.diff(&state).diff(), &state)).unwrap();
+    let restored = proposal.inverse(&snapshot).unwrap().iter().rev().try_fold(updated.clone(), |state, inverse| protocol::apply_diff_cold(inverse.diff(&state).diff(), &state)).unwrap();
     assert_eq!(restored, snapshot);
     assert!(inferred.bounds_proposal(&updated, fixture["proposalJobId"].as_str().unwrap()).is_err());
     assert!(inferred.bounds_proposal(&snapshot, "untrusted-job").is_err());
@@ -175,7 +187,7 @@ fn gis_native_controlled_inference_executes_literal_progress_cancel_and_deadline
                 return Err(semio_plugin::ArtifactInferenceExecutionError::new(error, "request stopped"));
             }
             Ok(())
-        });
+        }, &mut cx);
         assert_eq!(output.err().unwrap().code, error);
         assert_eq!(calls, interruption["calls"].as_u64().unwrap(), "no work occurs after the first caller interruption");
     }
@@ -210,14 +222,14 @@ async fn gis_guest_genesis_is_byte_for_byte_the_linked_codec_pair_on_one_generat
         assert!(!mirror.dsl.is_empty(), "{schema} guest genesis prints a nonempty mirror");
         let reprinted = match schema {
             "gis.map" => {
-                let parsed = store::os_store::text_format::parse_document_pack::<GisMapSnapshot, semio_s_artifact_gis_gismap::GisMapMutation>(&guest.pack, &guest.spr).await.unwrap();
+                let parsed = store::os_store::text_format::parse_document_pack::<GisMapSnapshot, semio_s_artifact_gis_gismap::GisMapMutation>(&guest.pack, &guest.spr, &store::os_store::serialization::reference_snapshot_codec::<GisMapSnapshot>()).await.unwrap();
                 let envelope = parsed.into_envelope();
                 let printed = store::os_store::text_format::print_document_pack(&envelope).await;
                 drop(envelope.into_owners());
                 printed
             }
             "gis.terrain" => {
-                let parsed = store::os_store::text_format::parse_document_pack::<semio_s_artifact_gis_gisterrain::GisTerrainSnapshot, semio_s_artifact_gis_gisterrain::GisTerrainMutation>(&guest.pack, &guest.spr).await.unwrap();
+                let parsed = store::os_store::text_format::parse_document_pack::<semio_s_artifact_gis_gisterrain::GisTerrainSnapshot, semio_s_artifact_gis_gisterrain::GisTerrainMutation>(&guest.pack, &guest.spr, &store::os_store::serialization::reference_snapshot_codec::<semio_s_artifact_gis_gisterrain::GisTerrainSnapshot>()).await.unwrap();
                 let envelope = parsed.into_envelope();
                 let printed = store::os_store::text_format::print_document_pack(&envelope).await;
                 drop(envelope.into_owners());

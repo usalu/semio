@@ -20,7 +20,7 @@ import { registerPendingWorldProjection, clearPendingWorldProjection, world3dPro
 import { world3dHoverActionArgs, world3dSelectionActionArgs, world3dSelectionTargetsActionArgs } from "@semio-tech/framework-os/modules/renderer/engine/elements/World3dHost/interaction-domain-args";
 import { mapContextMenuSpecs } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/surface-menu";
 import { parseJsonArray, parseSelectionDomainsFromSession, selectionGroupsFromDomains, WindowInstanceIdContext } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
-import { alignModeToDag, catalogueGhostDescriptorJson, type CatalogueAppDragPayload, computeDagMarqueeOverlay, dagElementInteractionChrome, dagOverlayLabelFill, dagOverlayLabelFillHex, dagContentBounds, dagContentCoverage, dagEllipsizeByMeasure, dagFitCamera, dagScreenToWorld, dagStartupCamera, dagWorldToScreen, nodeGraphContentSignature, DAG_CONTENT_FIT_PADDING_PX, DAG_CONTENT_FRAMED_MIN_COVERAGE, DAG_CONTENT_REFIT_MAX_COVERAGE, DAG_LABEL_ELLIPSIS, type DagCameraState, type DagContentBounds, type DagLabelOverlayInteraction, type DagLabelOverlayRow, type DagMarqueeOverlay, type DagPreselectSnapshot, type DagSelectionBounds, type DagSliderOverlayRow, flowCatalogueItemDescriptor, type FlowCatalogueGroup, type FlowCatalogueItem, type FlowCatalogueSection, FlowGraphCanvasHost, flowSurfaceRenderAllowed, flowRankCatalogueSuggestions, flowSpotlightSuggestionListScrollClass, GraphSliderOverlays, NodeGraphHost, nodeGraphHoverActionArgs, nodeGraphSelectionActionArgs, nodeGraphViewportActionArgs, parseNodeGraphSessionViewport, nodeGraphPickChannel, nodeGraphConnectionIsValid, portValueTypes, portValueTypesCompatible, wireRefusalLabelOptions, paintDagLabelOverlays, parseCatalogueAppDragPayload, parseDagCameraState, parseDagLabelRows, parseDagMinimapWidgetCursor, parseDagMinimapWidgetOccluder, parseDagNodeIdArray, parseDagOverlayCamera, parseDagPreselectJson, parseDagSelectionUnionBoundsScreen, parseDagSliderOverlays, dagSliderValueText, resolveHostSnapshotWidgetInstanceId, sceneToSyncJson, sceneToSyncPack, SelectionAlignChrome, useClient } from "@semio-tech/framework-os-node-graph-rs/index";
+import { alignModeToDag, catalogueGhostDescriptorJson, type CatalogueAppDragPayload, computeDagMarqueeOverlay, dagElementInteractionChrome, dagContentBounds, dagContentCoverage, dagFitCamera, dagScreenToWorld, dagStartupCamera, dagWorldToScreen, nodeGraphContentSignature, DAG_CONTENT_FIT_PADDING_PX, DAG_CONTENT_FRAMED_MIN_COVERAGE, DAG_CONTENT_REFIT_MAX_COVERAGE, type DagCameraState, type DagContentBounds, type DagMarqueeOverlay, type DagPreselectSnapshot, type DagSelectionBounds, type DagSliderOverlayRow, flowCatalogueItemDescriptor, type FlowCatalogueGroup, type FlowCatalogueItem, type FlowCatalogueSection, FlowGraphCanvasHost, flowSurfaceRenderAllowed, flowRankCatalogueSuggestions, flowSpotlightSuggestionListScrollClass, GraphSliderOverlays, NodeGraphHost, nodeGraphHoverActionArgs, nodeGraphSelectionActionArgs, nodeGraphViewportActionArgs, parseNodeGraphSessionViewport, nodeGraphPickChannel, nodeGraphConnectionIsValid, portValueTypes, portValueTypesCompatible, wireRefusalLabelOptions, paintDagLabelOverlays, parseCatalogueAppDragPayload, parseDagCameraState, parseDagMinimapWidgetCursor, parseDagMinimapWidgetOccluder, parseDagNodeIdArray, parseDagOverlayCamera, parseDagPreselectJson, parseDagSelectionUnionBoundsScreen, parseDagSliderOverlays, resolveHostSnapshotWidgetInstanceId, sceneToSyncJson, sceneToSyncPack, SelectionAlignChrome, useClient } from "@semio-tech/framework-os-node-graph-rs/index";
 import { TextEditorHost } from "@semio-tech/framework-os/modules/renderer/engine/elements/TextEditor";
 import { hostLabel, lineRangeAt, multiSpanReplace } from "@semio-tech/framework-os/modules/renderer/engine/elements/TextEditor/buffer-and-edit-helpers";
 import { TableHost, tableStepperClampedDelta, tableStepperKeyDelta, tableStepperTypedValue } from "@semio-tech/framework-os/modules/renderer/engine/elements/Table";
@@ -47,11 +47,8 @@ export {
   type CatalogueAppDragPayload,
   computeDagMarqueeOverlay,
   dagElementInteractionChrome,
-  dagOverlayLabelFill,
-  dagOverlayLabelFillHex,
   dagContentBounds,
   dagContentCoverage,
-  dagEllipsizeByMeasure,
   dagFitCamera,
   dagScreenToWorld,
   dagStartupCamera,
@@ -60,11 +57,8 @@ export {
   DAG_CONTENT_FIT_PADDING_PX,
   DAG_CONTENT_FRAMED_MIN_COVERAGE,
   DAG_CONTENT_REFIT_MAX_COVERAGE,
-  DAG_LABEL_ELLIPSIS,
   type DagCameraState,
   type DagContentBounds,
-  type DagLabelOverlayInteraction,
-  type DagLabelOverlayRow,
   type DagMarqueeOverlay,
   type DagPreselectSnapshot,
   type DagSelectionBounds,
@@ -92,7 +86,6 @@ export {
   resizeCanvasBackingStore,
   parseCatalogueAppDragPayload,
   parseDagCameraState,
-  parseDagLabelRows,
   parseDagMinimapWidgetCursor,
   parseDagMinimapWidgetOccluder,
   parseDagNodeIdArray,
@@ -100,7 +93,6 @@ export {
   parseDagPreselectJson,
   parseDagSelectionUnionBoundsScreen,
   parseDagSliderOverlays,
-  dagSliderValueText,
   resolveHostSnapshotWidgetInstanceId,
   sceneToSyncJson,
   sceneToSyncPack,

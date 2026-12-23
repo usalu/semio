@@ -27,6 +27,13 @@ impl Budget<'_,'_>{
  fn copy(&mut self,items:usize,bytes:usize)->Result<(),ValueError>{let grant=self.left();if items>grant.maximum_source_items||bytes>grant.maximum_copy_bytes{return Err(failure())}self.used.source_items+=items;self.used.copied_bytes+=bytes;Ok(())}
  fn buffer(&mut self,value:&mut String,length:usize)->Result<bool,ValueError>{if value.capacity()>=length{return Ok(true)}if value.capacity()!=0||self.left().maximum_capacity_bytes<length||self.left().maximum_source_items==0{return Err(failure())}if length>0{*self.effect.actual()=Some(0)}value.try_reserve_exact(length).map_err(|_|failure())?;self.used.source_items+=1;self.used.retained_capacity_bytes+=value.capacity();*self.effect.actual()=Some(self.used.retained_capacity_bytes);if value.capacity()>self.grant.maximum_capacity_bytes{return Err(failure())}Ok(false)}
 }
+/// ✂️ The whole asset pixels `[left, top, width, height]` a crop in asset pixels shows, at least one of each.
+fn window(crop:Option<[f64;4]>,[width,height]:[u32;2])->[u32;4]{
+ let Some([x,y,across,down])=crop else{return[0,0,width,height]};
+ let axis=|start:f64,length:f64,limit:u32|{let first=(start.round().max(0.0) as u32).min(limit.saturating_sub(1));let last=((start+length).round().max(0.0) as u32).clamp(first+1,limit.max(first+1));(first,last-first)};
+ let((left,across),(top,down))=(axis(x,across,width),axis(y,down,height));
+ [left,top,across,down]
+}
 struct PlanOwner(DrawingPlanCursor);
 struct PlanRetirement{owner:Option<PlanOwner>}
 impl RetireOwned for PlanOwner{type RetirementCursor=PlanRetirement;fn retirement_seed(self)->PlanRetirement{PlanRetirement{owner:Some(self)}}fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<PlanRetirement>())}fn controlled_retirement_supported()->bool{true}}
@@ -80,15 +87,17 @@ impl DrawingCompositionState{
  pub fn advance(&mut self,snapshot:&LayoutSnapshot,read:&ChildAdmissionRead<'_>,effect:&mut RetainedAllocationEffect<'_>)->Result<DrawingCompositionTurn,ValueError>{let grant=scene_grant(effect.grant());self.last=Default::default();let demand=self.next_demand(snapshot,read,grant.maximum_copy_bytes)?;let items=if self.phase==2{self.owners.active.as_ref().map_or(0,|active|active.0.next_source_item_demand()).saturating_add(4.min(self.source_length-self.source_at).max(1))}else{1};if grant.maximum_source_items<items||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(DrawingCompositionTurn::Progress);}let mut budget=Budget{effect,grant,used:Default::default()};let result=self.step(snapshot,read,&mut budget);self.last=budget.used;result}
  /// 🧿️ Moves one embedded raster asset into its inline PNG data URL proxy; booleans and tracings still require raster resolution.
  fn resolve_image(buffer:&mut String,node:VectorNodeRef<'_>,graph:&dyn VectorGraphSourceV1,affine:DrawingAffine,budget:&mut Budget<'_,'_>)->Result<DrawingCompositionTurn,ValueError>{
-  let VectorContentRef::Image{key,width,height}=node.content else{return Err(invalid("layout-drawing-boolean-trace-raster-resolution-required"))};
+  let VectorContentRef::Image{key,width,height,crop}=node.content else{return Err(invalid("layout-drawing-boolean-trace-raster-resolution-required"))};
   if !(width.is_finite()&&height.is_finite()&&width>0.0&&height>0.0){return Err(failure())}
   let asset=(0..graph.asset_count()).filter_map(|index|graph.asset(index)).find(|asset|text_bytes(asset.key).eq(text_bytes(key))).ok_or_else(||invalid("layout-drawing-image-asset-missing"))?;
   let samples=asset.samples;let count=samples.sample_count();
   if count==0||count!=(samples.width() as usize).checked_mul(samples.height() as usize).ok_or_else(failure)?{return Err(invalid("layout-drawing-image-samples"))}
-  budget.copy(count,count.checked_mul(4).ok_or_else(failure)?)?;
-  let mut pixels=Vec::with_capacity(count*4);
-  for index in 0..count{pixels.extend_from_slice(&samples.sample(index).ok_or_else(||invalid("layout-drawing-image-samples"))?)}
-  let png=semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage{width:samples.width(),height:samples.height(),pixels}).map_err(|_|invalid("layout-drawing-image-encoding"))?;
+  let[left,top,across,down]=window(crop,[samples.width(),samples.height()]);
+  let shown=(across as usize).checked_mul(down as usize).ok_or_else(failure)?;
+  budget.copy(shown,shown.checked_mul(4).ok_or_else(failure)?)?;
+  let mut pixels=Vec::with_capacity(shown*4);
+  for row in top..top+down{for column in left..left+across{pixels.extend_from_slice(&samples.sample(row as usize*samples.width() as usize+column as usize).ok_or_else(||invalid("layout-drawing-image-samples"))?)}}
+  let png=semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage{width:across,height:down,pixels}).map_err(|_|invalid("layout-drawing-image-encoding"))?;
   let source=format!("data:image/png;base64,{}",crate::scene::canvas_layers::base64_encode(&png));
   budget.buffer(buffer,source.len())?;buffer.push_str(&source);
   Ok(DrawingCompositionTurn::Image{x:0.0,y:0.0,width,height,affine:six(affine),proxy:std::mem::take(buffer)})

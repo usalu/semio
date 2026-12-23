@@ -303,6 +303,63 @@ pub fn world3d_brush_mesh_announce_pending(scene_state: &WorldSceneState, assets
 }
 //#endregion 🥽️WorldBrushMeshAnnounce
 
+//#region 🗂️WorldSourceLayersAnnounce
+/// 🗂️ Most layers one `registerSourceLayers` report names, React's `SOURCE_LAYER_LIST_MAXIMUM`.
+pub const WORLD_SOURCE_LAYER_LIST_MAXIMUM: usize = 256;
+
+/// 📏️ Most bytes the names of one report take as a JSON array without its brackets, React's `SOURCE_LAYER_LIST_BYTES`.
+pub const WORLD_SOURCE_LAYER_LIST_BYTES: usize = 32_768;
+
+fn world_source_layer_bytes(name: &str) -> usize {
+    3 + name.chars().map(|character| match character {
+        '"' | '\\' | '\u{8}' | '\u{c}' | '\n' | '\r' | '\t' => 2,
+        character if character < ' ' => 6,
+        character => character.len_utf8(),
+    }).sum::<usize>()
+}
+
+/// 🧾️ The distinct names up to the first one that exceeds the count or byte bound, and whether any was left out.
+pub fn world_source_layer_list(names: &[String]) -> (Vec<&str>, bool) {
+    let mut layers: Vec<&str> = Vec::new();
+    let mut bytes = 0;
+    for name in names {
+        if layers.contains(&name.as_str()) {
+            continue;
+        }
+        bytes += world_source_layer_bytes(name);
+        if layers.len() == WORLD_SOURCE_LAYER_LIST_MAXIMUM || bytes > WORLD_SOURCE_LAYER_LIST_BYTES {
+            return (layers, true);
+        }
+        layers.push(name);
+    }
+    (layers, false)
+}
+
+fn world_source_layers_owed<'a>(scene_state: &'a WorldSceneState, assets_state: &WorldAssetsState) -> Option<(&'a String, &'a String)> {
+    scene_state
+        .mesh_layer_tokens
+        .iter()
+        .filter(|(id, token)| scene_state.meshes.contains_key(id.as_str()) && scene_state.mesh_appearances.get(id.as_str()).is_some() && assets_state.source_layers_announced.get(id.as_str()) != Some(*token))
+        .min_by(|left, right| left.0.cmp(right.0))
+}
+
+/// 🗂️ The next `registerSourceLayers` this surface owes the guest: one decoded mesh per call, named by the guest's token and never by its url, with the mesh's box in the world frame.
+pub fn step_world3d_source_layers_announce(session_state: &mut WorldSessionState, scene_state: &WorldSceneState, assets_state: &mut WorldAssetsState) -> Option<ActionDescriptor> {
+    let (id, token) = world_source_layers_owed(scene_state, assets_state)?;
+    let (layers, truncated) = world_source_layer_list(&scene_state.mesh_appearances.get(id.as_str())?.source_layers().names);
+    let layers = semio_framework::DslValue::Array(layers.into_iter().map(|layer| semio_framework::DslValue::String(layer.to_owned())).collect());
+    let (minimum, maximum) = scene_state.meshes.get(id.as_str())?.aabb().ok()?;
+    let bounds = semio_framework::DslValue::Array(minimum.into_iter().chain(maximum).map(|value| semio_framework::DslValue::float(f64::from(value))).collect());
+    assets_state.source_layers_announced.insert(id.clone(), token.clone());
+    Some(ActionDescriptor { controller_id: session_state.controller_id.clone(), action: "registerSourceLayers".into(), args: world_brush_mesh_args(&session_state.surface_id, semio_framework::dsl_value!({ "token": token, "layers": layers, "truncated": truncated, "bounds": bounds })) })
+}
+
+/// 🗂️ Whether this surface still owes the guest a `registerSourceLayers`, so the frame gate keeps frames coming.
+pub fn world3d_source_layers_announce_pending(scene_state: &WorldSceneState, assets_state: &WorldAssetsState) -> bool {
+    world_source_layers_owed(scene_state, assets_state).is_some()
+}
+//#endregion 🗂️WorldSourceLayersAnnounce
+
 // 🌉️ Dead on every target: repo-wide grep found zero callers of `apply_reference_image_bytes`
 // (not even a test). Gated rather than deleted, to keep the diff minimal and reversible if a
 // future caller lands. Does NOT remove `image` from the `wasm32-wasip2` link graph by itself —

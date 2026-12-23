@@ -46,11 +46,14 @@ pub enum ActiveDocumentArchiveLoadPhase {
 
 const DOCUMENT_ARCHIVE_HISTORY_BYTES: u32 = protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES as u32;
 
+/// 📏️ The smallest SPR frame: a one-byte body length, kind, flags, checksum and back length around no payload.
+const HISTORY_MINIMUM_FRAME_BYTES: u32 = 11;
+
 /// 📜️ The History read policy of a whole-document archive: one parent SPR within the archive ceiling, one member envelope page directory per record.
 const DOCUMENT_ARCHIVE_HISTORY_LIMITS: store::os_store::HistoryReadLimits = store::os_store::HistoryReadLimits {
     file_bytes: DOCUMENT_ARCHIVE_HISTORY_BYTES,
     frame_body_bytes: DOCUMENT_ARCHIVE_HISTORY_BYTES,
-    records: (protocol::DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS * 8) as u32,
+    records: DOCUMENT_ARCHIVE_HISTORY_BYTES / HISTORY_MINIMUM_FRAME_BYTES,
     maximum_fields: 128,
     maximum_text_bytes: 1_048_576,
     maximum_binary_bytes: DOCUMENT_ARCHIVE_HISTORY_BYTES,
@@ -699,134 +702,17 @@ fn archive_admission_charge(cx:&mut semio_framework_job::StepContext<'_>,bytes:u
 fn archive_admission_fault(message:&'static str)->ValueError{ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,message)}
 
 #[cfg(test)]
-mod original_archive_admission_laws{
- use super::*;use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation};use semio_framework_value::{RetainedCloneGrant,ValueRefusalKind};fn clock()->Option<u64>{Some(1000)}
- #[test]
- fn borrowed_archive_keeps_its_actual_donor_on_denial_foreign_source_cancel_and_failed_transfer(){
-  let grant=RetainedCloneGrant{maximum_items:10000,maximum_copy_bytes:65536,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
-  let mut caller=OriginalJobFixtureCaller::admit(OperationId(9801),Generation(1),grant,clock,1000000,1000000);let mut donor=protocol::DocumentArchivePack{parent_pack:vec![1],parent_spr:vec![2],members:Vec::new()};let mut cursor=OriginalDocumentArchiveAdmission::empty();
-  let denied=RetainedCloneGrant{maximum_copy_bytes:0,..grant};assert!(!caller.turn(denied,|cx|cursor.validate_step(17,&mut donor,cx)).unwrap());assert!(cursor.source.is_none());assert_eq!(caller.receipt(),Default::default());
-  let mut ready=false;for _ in 0..32{ready=caller.turn(grant,|cx|cursor.validate_step(17,&mut donor,cx)).unwrap();if ready{break}}assert!(ready);assert_eq!(donor.parent_pack,[1]);assert_eq!(donor.parent_spr,[2]);
-  let mut foreign=OriginalJobFixtureCaller::admit(OperationId(9801),Generation(1),grant,clock,1000000,1000000);assert!(foreign.turn(grant,|cx|cursor.validate_step(17,&mut donor,cx)).is_err());assert_eq!(foreign.receipt(),Default::default());foreign.fund_closure(65536,0);foreign.retire(grant);
-  assert!(caller.turn(grant,|cx|cursor.transfer_step(cx,|_|Err(ValueError::literal(ValueRefusalKind::WorkLimit,"retained recipient refused").into()))).is_err());assert!(!cursor.completed());assert_eq!(donor.parent_pack,[1]);assert_eq!(donor.parent_spr,[2]);
-  caller.cancel().cancel_now();assert!(caller.turn(grant,|cx|cursor.validate_step(17,&mut donor,cx)).is_err());assert!(!cursor.completed());assert_eq!(donor.parent_pack,[1]);caller.fund_closure(65536,0);caller.retire(grant);
- }
- #[test]
- fn actual_source_validation_matches_the_portable_ordinal_corpus_without_payload_allocation(){
-  let law:serde_json::Value=serde_json::from_str(include_str!("admission.json")).unwrap();let grant=RetainedCloneGrant{maximum_items:10000,maximum_copy_bytes:65536,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
-  for row in law["cases"].as_array().unwrap(){
-   let reference=||protocol::DocumentArchiveArtifactRef{artifact_id:"id".into(),artifact_kind:"kind".into(),standard:"standard".into(),subset:"subset".into()};
-   let members=row["ordinals"].as_array().unwrap().iter().map(|value|protocol::OwnedDocumentMemberPackEntry{ordinal:value.as_u64().unwrap()as u32,reference:reference(),owner:protocol::DocumentArchiveOwnerRef{parent:reference(),slot:"slot".into(),child_id:"child".into()},envelope_pack:vec![3]}).collect();
-   let mut donor=protocol::DocumentArchivePack{parent_pack:vec![1],parent_spr:vec![2],members};let mut cursor=OriginalDocumentArchiveAdmission::empty();let mut caller=OriginalJobFixtureCaller::admit(OperationId(9802),Generation(1),grant,clock,1000000,1000000);let mut accepted=false;let mut refused=false;
-   for _ in 0..4096{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(grant,|cx|cursor.validate_step(18,&mut donor,cx)));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));match result{Ok(true)=>{accepted=true;break},Ok(false)=>{},Err(_)=>{refused=true;break}}}
-   assert_eq!(accepted,row["accepted"].as_bool().unwrap());if accepted{assert_eq!(donor.members.iter().map(|member|u64::from(member.ordinal)).collect::<Vec<_>>(),row["expected"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()).collect::<Vec<_>>());}else{assert!(refused)}assert_eq!(donor.parent_pack,[1]);assert_eq!(donor.parent_spr,[2]);caller.fund_closure(65536,0);caller.retire(grant);
-  }
- }
-
-
- #[test]
- fn paged_source_matches_the_portable_ordinal_corpus_without_payload_allocation(){
-  let law:serde_json::Value=serde_json::from_str(include_str!("admission.json")).unwrap();let grant=RetainedCloneGrant{maximum_items:10000,maximum_copy_bytes:65536,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
-  for row in law["cases"].as_array().unwrap(){
-   let reference=||protocol::DocumentArchiveArtifactRef{artifact_id:"id".into(),artifact_kind:"kind".into(),standard:"standard".into(),subset:"subset".into()};
-   let members=row["ordinals"].as_array().unwrap().iter().map(|value|protocol::OwnedDocumentMemberPackEntry{ordinal:value.as_u64().unwrap()as u32,reference:reference(),owner:protocol::DocumentArchiveOwnerRef{parent:reference(),slot:"slot".into(),child_id:"child".into()},envelope_pack:vec![3]}).collect();
-   let mut archive=protocol::DocumentArchivePack{members,..Default::default()};let mut pages=protocol::channel::archive_ingress::DocumentArchiveParentPages{pack:semio_framework_value::paged::PagedBytes::try_from_slice(&[1]).unwrap(),spr:semio_framework_value::paged::PagedBytes::try_from_slice(&[2]).unwrap()};
-   let mut cursor=OriginalDocumentArchiveAdmission::empty();let mut caller=OriginalJobFixtureCaller::admit(OperationId(9803),Generation(1),grant,clock,1000000,1000000);let mut accepted=false;let mut refused=false;
-   for _ in 0..4096{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(grant,|cx|cursor.validate_paged_step(19,&mut pages,&mut archive,cx)));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));match result{Ok(true)=>{accepted=true;break},Ok(false)=>{},Err(_)=>{refused=true;break}}}
-   assert_eq!(accepted,row["accepted"].as_bool().unwrap());if accepted{assert_eq!(archive.members.iter().map(|member|u64::from(member.ordinal)).collect::<Vec<_>>(),row["expected"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()).collect::<Vec<_>>());}else{assert!(refused)}assert_eq!((pages.pack.len(),pages.spr.len()),(1,1));caller.fund_closure(65536,0);caller.retire(grant);
-  }
- }
-
- #[test]
- fn archive_history_extent_matches_the_portable_transport_bound(){
-    let fixture:serde_json::Value=serde_json::from_str(include_str!("admission.json")).unwrap();
-    let law=&fixture["history"];
-    let limit=law["archiveLimit"].as_u64().unwrap() as u32;
-    let limits=DOCUMENT_ARCHIVE_HISTORY_LIMITS;
-    assert_eq!(limits.file_bytes,limit);
-    assert_eq!(limits.frame_body_bytes,limit);
-    assert_eq!(limits.maximum_binary_bytes,limit);
-    assert_eq!(DOCUMENT_ARCHIVE_HISTORY_ALLOCATION_BYTES,law["historyAllocationLimit"].as_u64().unwrap() as usize);
-    assert_eq!(semio_framework_trace::GUEST_HOST_ANSWER_CEILING_BYTES,law["transportLimit"].as_u64().unwrap() as usize);
-    for row in law["cases"].as_array().unwrap(){
-        let bytes=|key:&str|row[key].as_u64().unwrap() as u32;
-        let accepted=bytes("archiveBytes")<=limits.file_bytes
-            &&bytes("frameBodyBytes")<=limits.frame_body_bytes
-            &&bytes("binaryBytes")<=limits.maximum_binary_bytes;
-        assert_eq!(accepted,row["accepted"].as_bool().unwrap(),"{}",row["name"]);
-    }
- }
-}
+#[path = "🧪️tests/🎟️original-archive-admission/🦀️.rs"]
+mod original_archive_admission_laws;
 
 #[cfg(test)]
-mod progress_laws {
-    use super::document_archive_load_completed;
-
-    /// 📊️ LAW: every part of the load adds to `completed` and none can lower it, so one load's progress only moves forward.
-    #[test]
-    fn completed_adds_fold_stage_and_member_passes_and_never_decreases() {
-        assert_eq!(document_archive_load_completed(1, 127, 0, 0, 0, 0), 128);
-        let walk = [(1, 127, 3, 0, 0, 0), (1, 127, 4, 2, 0, 0), (1, 127, 4, 5, 9, 0), (1, 127, 4, 5, 90_000, 7), (1, 127, 8, 8, 90_000, 7)].map(|(a, b, c, d, e, f)| document_archive_load_completed(a, b, c, d, e, f));
-        assert!(walk.windows(2).all(|pair| pair[0] <= pair[1]), "{walk:?}");
-        assert_eq!(document_archive_load_completed(u64::MAX, 1, 1, 1, 1, 1), u64::MAX);
-    }
-
-    /// 📊️ LAW: hydration steps after the fold (admission, cursors, retirement) move `completed` and `total` together while the fold counter is frozen, so a status poll never reads a slow hydration as a stall.
-    #[test]
-    fn hydration_steps_advance_completed_while_the_fold_counter_is_frozen() {
-        let steps = (0..40).map(|work| document_archive_load_completed(0, 1, 0, 0, 0, work)).collect::<Vec<_>>();
-        assert!(steps.windows(2).all(|pair| pair[0] < pair[1]), "{steps:?}");
-    }
-}
+#[path = "🧪️tests/📈️progress/🦀️.rs"]
+mod progress_laws;
 
 #[cfg(test)]
-mod stall_wait_laws {
-    use super::StallWait;
-
-    /// ⏳️ LAW (vectors `⏳️archive-wait`): a wait ends as expired exactly when its witness stayed unchanged for the ceiling; any witness change or clear restarts it; no clock counts one tick per observation and expires by count.
-    #[test]
-    fn a_wait_expires_only_while_its_witness_stays_unchanged() {
-        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🔬️plugin-runtime-runtime-close-budget/🧫️fixtures/⏳️archive-wait/🔣️.json")).unwrap();
-        let ceiling = fixture["ceilingUs"].as_u64().unwrap();
-        for sequence in fixture["sequences"].as_array().unwrap() {
-            let mut wait = StallWait::<u64>::default();
-            let mut expired = false;
-            for step in sequence["steps"].as_array().unwrap() {
-                if step["clear"].as_bool().unwrap_or(false) {
-                    wait.clear();
-                    continue;
-                }
-                let mut waited = 0;
-                for _ in 0..step["repeat"].as_u64().unwrap_or(1) {
-                    waited = wait.observe(step["nowUs"].as_u64(), step["witness"].as_u64().unwrap());
-                    expired |= waited >= ceiling;
-                }
-                assert_eq!(waited, step["waitedUs"].as_u64().unwrap(), "{sequence}");
-            }
-            assert_eq!(expired, sequence["expires"].as_bool().unwrap(), "{sequence}");
-        }
-    }
-}
+#[path = "🧪️tests/⏳️stall-wait/🦀️.rs"]
+mod stall_wait_laws;
 
 #[cfg(test)]
-mod fault_once_laws {
-    use super::{reported_fault, ActiveDocumentArchiveLoadState as State};
-
-    fn state(name: &str) -> State {
-        match name { "Pending" => State::Pending, "Running" => State::Running, "Ready" => State::Ready, "Cancelled" => State::Cancelled, "Fault" => State::Fault, other => panic!("unknown state {other}") }
-    }
-
-    /// 🛑️ LAW (vectors `🛑️fault-once`): a status carries the encoded fault only in the terminal `Fault` state, so a faulted load that still retires what it held emits it once, not with every host poll.
-    #[test]
-    fn the_failure_is_reported_once_with_the_terminal_status_and_never_while_the_load_still_retires() {
-        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🔬️plugin-runtime-runtime-close-budget/🧫️fixtures/🛑️fault-once/🔣️.json")).unwrap();
-        let fault: Vec<u8> = fixture["fault"].as_array().unwrap().iter().map(|byte| byte.as_u64().unwrap() as u8).collect();
-        for (name, reports) in fixture["states"].as_object().unwrap() {
-            assert_eq!(reported_fault(state(name), &fault), if reports.as_bool().unwrap() { fault.clone() } else { Vec::new() }, "{name}");
-        }
-        for row in fixture["polls"].as_array().unwrap() {
-            let reported = row["states"].as_array().unwrap().iter().filter(|name| !reported_fault(state(name.as_str().unwrap()), &fault).is_empty()).count();
-            assert_eq!(reported as u64, row["reportedPolls"].as_u64().unwrap(), "{}", row["id"]);
-        }
-    }
-}
+#[path = "🧪️tests/⚠️fault-once/🦀️.rs"]
+mod fault_once_laws;

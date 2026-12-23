@@ -81,7 +81,7 @@ impl FrameReferenceOrder {
     fn reference<'a>(kind: FrameReferenceKind, page: &'a semio_s_artifact_layout_layout_model::Page, selected: &[usize], slot: u16) -> Result<Option<&'a str>, semio_framework_value::ValueError> {
         let index = *selected.get(slot as usize).ok_or_else(|| semio_framework_value::ValueError::invariant("Clipboard frame reference slot is absent"))?;
         let frame = page.frames.get(index).ok_or_else(|| semio_framework_value::ValueError::invariant("Clipboard frame reference is absent"))?;
-        Ok(match (kind, frame) { (FrameReferenceKind::Story, Frame::Text { story_id, .. }) => Some(story_id.as_str()), (FrameReferenceKind::Link, Frame::Image { link_id, .. }) => Some(link_id.as_str()), _ => None })
+        Ok(match (kind, frame) { (FrameReferenceKind::Story, Frame::Text { story_id, .. }) => Some(story_id.as_str()), (FrameReferenceKind::Link, Frame::Image { link_id, .. } | Frame::Card { link_id: Some(link_id), .. }) => Some(link_id.as_str()), _ => None })
     }
 
     pub fn step(&mut self, page: &semio_s_artifact_layout_layout_model::Page, selected: &[usize], cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_value::ValueError> {

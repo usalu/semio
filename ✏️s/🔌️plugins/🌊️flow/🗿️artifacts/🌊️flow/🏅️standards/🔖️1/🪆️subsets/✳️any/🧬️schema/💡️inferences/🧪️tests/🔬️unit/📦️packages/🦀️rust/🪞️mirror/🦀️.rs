@@ -150,6 +150,20 @@ pub mod editor {
             pub mod tests;
         }
         #[path = "."]
+        pub mod calls {
+            pub use semio_s_artifact_flow_flow_inferences::editor::flow::calls::*;
+            #[cfg(test)]
+            #[path = "../../../../../../../✏️editor/📞️calls/🧪️tests/🔬️unit/🦀️.rs"]
+            pub mod tests;
+        }
+        #[path = "."]
+        pub mod cluster_ports {
+            pub use semio_s_artifact_flow_flow_inferences::editor::flow::cluster_ports::*;
+            #[cfg(test)]
+            #[path = "../../../../../../../✏️editor/🔌️cluster-ports/🧪️tests/🔬️unit/🦀️.rs"]
+            pub mod tests;
+        }
+        #[path = "."]
         pub mod terminology {
             pub use semio_s_artifact_flow_flow_inferences::editor::flow::terminology::*;
             #[cfg(test)]
@@ -179,11 +193,6 @@ pub mod editor {
                     pub mod preview;
                 }
             }
-        }
-        #[path = "."]
-        pub mod panels {
-            #[path = "../../../../../../../✏️editor/📌️panels/🔍️inspection/🦀️.rs"]
-            pub mod inspection;
         }
     }
 }

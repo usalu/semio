@@ -51,6 +51,7 @@ fn the_view_command_channel_carries_exactly_the_host_dispatched_verbs() {
 
 #[test]
 fn every_bundled_example_renders_a_non_empty_read_only_canvas() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for source in crate::examples::grid2d::sources() {
         let document = <Grid2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&source.document()).expect("example parses");
         preview::render(&document, semio_ui_locale::Locale::En).unwrap_or_else(|error| panic!("{}: the viewer must render: {error:?}", source.id()));

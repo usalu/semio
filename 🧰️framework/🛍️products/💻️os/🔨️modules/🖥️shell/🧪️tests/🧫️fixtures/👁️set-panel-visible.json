@@ -26,14 +26,14 @@
       "left-middle": false
     },
     "panelsSize": {
-      "top-left": 280,
-      "top-middle": 280,
-      "top-right": 280,
-      "right-middle": 280,
-      "bottom-right": 280,
-      "bottom-middle": 280,
-      "bottom-left": 280,
-      "left-middle": 280
+      "top-left": 280.0,
+      "top-middle": 280.0,
+      "top-right": 280.0,
+      "right-middle": 280.0,
+      "bottom-right": 280.0,
+      "bottom-middle": 280.0,
+      "bottom-left": 280.0,
+      "left-middle": 280.0
     },
     "panelsPath": {
       "top-left": [],
@@ -113,14 +113,14 @@
         "left-middle": false
       },
       "panelsSize": {
-        "top-left": 280,
-        "top-middle": 280,
-        "top-right": 280,
-        "right-middle": 280,
-        "bottom-right": 280,
-        "bottom-middle": 280,
-        "bottom-left": 280,
-        "left-middle": 280
+        "top-left": 280.0,
+        "top-middle": 280.0,
+        "top-right": 280.0,
+        "right-middle": 280.0,
+        "bottom-right": 280.0,
+        "bottom-middle": 280.0,
+        "bottom-left": 280.0,
+        "left-middle": 280.0
       },
       "panelsPath": {
         "top-left": [],

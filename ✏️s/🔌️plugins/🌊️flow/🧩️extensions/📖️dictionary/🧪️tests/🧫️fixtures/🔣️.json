@@ -1,0 +1,193 @@
+[
+  {"operator":"pack","input":{"a":1,"b":"ü 🌊"},"output":{"dictionary":{"a":1,"b":"ü 🌊"}}},
+  {"operator":"pack","input":{},"output":{"dictionary":{}}},
+
+  {"operator":"unpack","input":{"dictionary":{"a":[1,2]}},"output":{"dictionaryOut":{"a":[1,2]}}},
+  {"operator":"unpack","input":{},"output":{"dictionaryOut":{}}},
+  {"operator":"unpack","input":{"dictionary":5},"refusal":"dictionary expects a dictionary"},
+
+  {"operator":"get","input":{"dictionary":{"höhe":3.5},"key":"höhe"},"output":{"value":3.5}},
+  {"operator":"get","input":{"dictionary":{"rooms":[{"name":"A"}]},"key":"rooms"},"output":{"value":[{"name":"A"}]}},
+  {"operator":"get","input":{"dictionary":{"a":1},"key":"b"},"refusal":"the dictionary has no key \"b\""},
+
+  {"operator":"set","input":{"dictionary":{"a":1},"key":"b","value":-2},"output":{"dictionaryOut":{"a":1,"b":-2}}},
+  {"operator":"set","input":{"key":"list","value":[1,2]},"output":{"dictionaryOut":{"list":[1,2]}}},
+  {"operator":"set","input":{"key":"$schema","value":"x"},"refusal":"reserved"},
+
+  {"operator":"remove","input":{"dictionary":{"a":1,"b":2},"key":"a"},"output":{"dictionaryOut":{"b":2}}},
+  {"operator":"remove","input":{"dictionary":{"a":1},"key":"zz"},"output":{"dictionaryOut":{"a":1}}},
+  {"operator":"remove","input":{"dictionary":"text","key":"a"},"refusal":"dictionary expects a dictionary"},
+
+  {"operator":"has","input":{"dictionary":{"a":null},"key":"a"},"output":{"exists":true}},
+  {"operator":"has","input":{"key":"a"},"output":{"exists":false}},
+  {"operator":"has","input":{"dictionary":[1],"key":"a"},"refusal":"dictionary expects a dictionary"},
+
+  {"operator":"size","input":{"dictionary":{"a":1,"b":2,"c":3}},"output":{"count":3}},
+  {"operator":"size","input":{},"output":{"count":0}},
+  {"operator":"size","input":{"dictionary":true},"refusal":"dictionary expects a dictionary"},
+
+  {"operator":"keys","input":{"dictionary":{"b":1,"a":2,"ü":3}},"output":{"keys":"a,b,ü"}},
+  {"operator":"keys","input":{},"output":{"keys":""}},
+  {"operator":"keys","input":{"dictionary":7},"refusal":"dictionary expects a dictionary"},
+
+  {"operator":"merge","input":{"items":[{"a":1,"n":{"x":1}},{"a":2,"n":{"y":2}}]},"output":{"dictionary":{"a":2,"n":{"y":2}}}},
+  {"operator":"merge","input":{},"output":{"dictionary":{}}},
+  {"operator":"merge","input":{"items":[{"a":1},4]},"refusal":"port 1 expects a dictionary"},
+
+  {"operator":"create","input":{"items":["name","Küche","area",12.5]},"output":{"dictionary":{"name":"Küche","area":12.5}}},
+  {"operator":"create","input":{},"output":{"dictionary":{}}},
+  {"operator":"create","input":{"items":["a",1,"a",2]},"refusal":"appears twice"},
+  {"operator":"create","input":{"items":["a"]},"refusal":"port 0 has no partner"},
+
+  {"operator":"fromLists","input":{"names":["a","b"],"values":[1,"two"]},"output":{"dictionary":{"a":1,"b":"two"}}},
+  {"operator":"fromLists","input":{},"output":{"dictionary":{}}},
+  {"operator":"fromLists","input":{"names":"x, y","values":[[1],{"z":true}]},"output":{"dictionary":{"x":[1],"y":{"z":true}}}},
+  {"operator":"fromLists","input":{"names":["a"],"values":[1,2]},"refusal":"1 names but 2 values"},
+
+  {"operator":"fromPairs","input":{"pairs":[{"key":"a","value":1},{"key":"b","value":[]}]},"output":{"dictionary":{"a":1,"b":[]}}},
+  {"operator":"fromPairs","input":{"pairs":[["a",1],["b",2]]},"output":{"dictionary":{"a":1,"b":2}}},
+  {"operator":"fromPairs","input":{},"output":{"dictionary":{}}},
+  {"operator":"fromPairs","input":{"pairs":[{"key":"a"}]},"refusal":"pair 0 needs a key and a value"},
+
+  {"operator":"values","input":{"dictionary":{"b":"two","a":1}},"output":{"values":[1,"two"]}},
+  {"operator":"values","input":{},"output":{"values":[]}},
+  {"operator":"values","input":{"dictionary":3},"refusal":"dictionary expects a dictionary"},
+
+  {"operator":"entries","input":{"dictionary":{"b":2,"a":{"c":null}}},"output":{"entries":[{"key":"a","value":{"c":null}},{"key":"b","value":2}]}},
+  {"operator":"entries","input":{},"output":{"entries":[]}},
+  {"operator":"entries","input":{"dictionary":[]},"refusal":"dictionary expects a dictionary"},
+
+  {"operator":"getOr","input":{"dictionary":{"a":1},"key":"a","default":9},"output":{"value":1}},
+  {"operator":"getOr","input":{"dictionary":{"a":1},"key":"b","default":[9]},"output":{"value":[9]}},
+  {"operator":"getOr","input":{"key":"b"},"output":{"value":""}},
+  {"operator":"getOr","input":{"dictionary":1,"key":"a"},"refusal":"dictionary expects a dictionary"},
+
+  {"operator":"getPath","input":{"dictionary":{"rooms":[{"name":"A"},{"name":"B"}]},"path":"rooms.1.name"},"output":{"value":"B"}},
+  {"operator":"getPath","input":{"dictionary":{"a.b":{"c\\d":1,"":2}},"path":"a\\.b.c\\\\d"},"output":{"value":1}},
+  {"operator":"getPath","input":{"dictionary":{"a.b":{"":2}},"path":"a\\.b.\\0"},"output":{"value":2}},
+  {"operator":"getPath","input":{"dictionary":{"a":1}},"output":{"value":{"a":1}}},
+  {"operator":"getPath","input":{"dictionary":{"rooms":[]},"path":"rooms.0"},"refusal":"there is nothing at the path \"rooms.0\""},
+  {"operator":"getPath","input":{"path":"a..b"},"refusal":"empty segment"},
+
+  {"operator":"hasPath","input":{"dictionary":{"rooms":[{"name":"A"}]},"path":"rooms.0.name"},"output":{"exists":true}},
+  {"operator":"hasPath","input":{"dictionary":{"rooms":[1]},"path":"rooms.01"},"output":{"exists":false}},
+  {"operator":"hasPath","input":{"path":""},"output":{"exists":true}},
+  {"operator":"hasPath","input":{"path":"a\\x"},"refusal":"unknown escape"},
+
+  {"operator":"find","input":{"dictionary":{"a":1,"b":{"a":[1,"1",1]}},"query":1},"output":{"paths":["a","b.a.0","b.a.2"],"count":3}},
+  {"operator":"find","input":{"dictionary":{"name":"Küche","x.y":{"Name":"Bad"}},"query":"Na","within":"keys","mode":"contains"},"output":{"paths":["x\\.y.Name"],"count":1}},
+  {"operator":"find","input":{"dictionary":{"a":{"name":"Küche"},"name":[{"k":"name"}]},"query":"name","within":"both"},"output":{"paths":["a.name","name","name.0.k"],"count":3}},
+  {"operator":"find","input":{"dictionary":{"a":{"b":[2]},"c":[2]},"query":[2]},"output":{"paths":["a.b","c"],"count":2}},
+  {"operator":"find","input":{},"output":{"paths":[],"count":0}},
+  {"operator":"find","input":{"query":1,"within":"keys"},"refusal":"a key search expects a text"},
+  {"operator":"find","input":{"within":"all"},"refusal":"within must be one of values, keys, both"},
+
+  {"operator":"setPath","input":{"dictionary":{"rooms":[{"name":"A"}]},"path":"rooms.0.name","value":"B"},"output":{"dictionaryOut":{"rooms":[{"name":"B"}]}}},
+  {"operator":"setPath","input":{"path":"rooms.0.name","value":"A"},"output":{"dictionaryOut":{"rooms":[{"name":"A"}]}}},
+  {"operator":"setPath","input":{"dictionary":{"l":[1]},"path":"l.1","value":2},"output":{"dictionaryOut":{"l":[1,2]}}},
+  {"operator":"setPath","input":{"dictionary":{"a":1},"path":"","value":{"b":2}},"output":{"dictionaryOut":{"b":2}}},
+  {"operator":"setPath","input":{"dictionary":{"l":[1]},"path":"l.3","value":2},"refusal":"is not an index of a list with 1 items"},
+  {"operator":"setPath","input":{"dictionary":{"a":1},"path":"a.b","value":2},"refusal":"neither a dictionary nor a list"},
+
+  {"operator":"removePath","input":{"dictionary":{"l":[1,2,3],"a":1},"path":"l.1"},"output":{"dictionaryOut":{"l":[1,3],"a":1}}},
+  {"operator":"removePath","input":{"dictionary":{"a":{"b":1,"c":2}},"path":"a.b"},"output":{"dictionaryOut":{"a":{"c":2}}}},
+  {"operator":"removePath","input":{"dictionary":{"a":1},"path":"x.y"},"output":{"dictionaryOut":{"a":1}}},
+  {"operator":"removePath","input":{"path":""},"refusal":"the root cannot be removed"},
+
+  {"operator":"rename","input":{"dictionary":{"a":1,"b":2},"from":"a","to":"ä"},"output":{"dictionaryOut":{"ä":1,"b":2}}},
+  {"operator":"rename","input":{"dictionary":{"a":1},"from":"a","to":"a"},"output":{"dictionaryOut":{"a":1}}},
+  {"operator":"rename","input":{"dictionary":{"a":1,"b":2},"from":"a","to":"b"},"refusal":"already exists"},
+  {"operator":"rename","input":{"dictionary":{"a":1},"from":"z","to":"y"},"refusal":"the dictionary has no key \"z\""},
+
+  {"operator":"pick","input":{"dictionary":{"a":1,"b":2,"c":3},"names":["c","a","zz"]},"output":{"dictionaryOut":{"a":1,"c":3}}},
+  {"operator":"pick","input":{"dictionary":{"a":1}},"output":{"dictionaryOut":{}}},
+  {"operator":"pick","input":{"names":[1]},"refusal":"names expects texts"},
+
+  {"operator":"omit","input":{"dictionary":{"a":1,"b":2,"c":3},"names":"a, c"},"output":{"dictionaryOut":{"b":2}}},
+  {"operator":"omit","input":{"dictionary":{"a":1}},"output":{"dictionaryOut":{"a":1}}},
+  {"operator":"omit","input":{"names":5},"refusal":"names expects a list of texts"},
+
+  {"operator":"mergeDeep","input":{"items":[{"n":{"x":1,"l":[1,2]},"k":1},{"n":{"y":2,"l":[3]},"k":{"z":1}},{"k":{"w":2}}]},"output":{"dictionary":{"n":{"x":1,"y":2,"l":[3]},"k":{"z":1,"w":2}}}},
+  {"operator":"mergeDeep","input":{},"output":{"dictionary":{}}},
+  {"operator":"mergeDeep","input":{"items":["a"]},"refusal":"port 0 expects a dictionary"},
+
+  {"operator":"sortKeys","input":{"dictionary":{"a10":1,"a2":2,"B":3}},"output":{"keys":["B","a2","a10"],"values":[3,2,1]}},
+  {"operator":"sortKeys","input":{"dictionary":{"a10":1,"a2":2,"B":3},"order":"ascending","ignoreCase":true},"output":{"keys":["a10","a2","B"],"values":[1,2,3]}},
+  {"operator":"sortKeys","input":{"dictionary":{"a":1,"b":2},"order":"descending"},"output":{"keys":["b","a"],"values":[2,1]}},
+  {"operator":"sortKeys","input":{},"output":{"keys":[],"values":[]}},
+  {"operator":"sortKeys","input":{"order":"random"},"refusal":"order must be one of"},
+
+  {"operator":"mapKeys","input":{"dictionary":{"floor area":1,"roomNumber":2,"HTTPServer_2":3},"case":"camel"},"output":{"dictionaryOut":{"floorArea":1,"roomNumber":2,"httpServer2":3}}},
+  {"operator":"mapKeys","input":{"dictionary":{"floorArea":1},"case":"snake","prefix":"x.","suffix":"_m2"},"output":{"dictionaryOut":{"x.floor_area_m2":1}}},
+  {"operator":"mapKeys","input":{"dictionary":{"über uns":1},"case":"pascal"},"output":{"dictionaryOut":{"ÜberUns":1}}},
+  {"operator":"mapKeys","input":{"dictionary":{"aB":1},"case":"kebab"},"output":{"dictionaryOut":{"a-b":1}}},
+  {"operator":"mapKeys","input":{"dictionary":{"aB":1},"case":"upper"},"output":{"dictionaryOut":{"AB":1}}},
+  {"operator":"mapKeys","input":{"dictionary":{"aB":1},"case":"lower"},"output":{"dictionaryOut":{"ab":1}}},
+  {"operator":"mapKeys","input":{},"output":{"dictionaryOut":{}}},
+  {"operator":"mapKeys","input":{"dictionary":{"a":1,"A":2},"case":"lower"},"refusal":"appears twice"},
+
+  {"operator":"equal","input":{"left":{"a":[1,{"b":null}],"c":2},"right":{"c":2.0,"a":[1,{"b":null}]}},"output":{"equal":true}},
+  {"operator":"equal","input":{"left":{"a":[1,2]},"right":{"a":[2,1]}},"output":{"equal":false}},
+  {"operator":"equal","input":{},"output":{"equal":true}},
+  {"operator":"equal","input":{"left":1},"refusal":"left expects a dictionary"},
+
+  {"operator":"difference","input":{"before":{"a":1,"b":{"c":2},"l":[1,2,3]},"after":{"b":{"c":3},"d":4,"l":[1]}},"output":{"difference":{"added":[{"path":"d","value":4}],"removed":[{"path":"a","value":1},{"path":"l.1","value":2},{"path":"l.2","value":3}],"changed":[{"path":"b.c","before":2,"after":3}]},"added":["d"],"removed":["a","l.1","l.2"],"changed":["b.c"]}},
+  {"operator":"difference","input":{"before":{"a":1},"after":{"a":1.0}},"output":{"difference":{"added":[],"removed":[],"changed":[]},"added":[],"removed":[],"changed":[]}},
+  {"operator":"difference","input":{"after":3},"refusal":"after expects a dictionary"},
+
+  {"operator":"applyDifference","input":{"dictionary":{"a":1,"b":{"c":2},"l":[1,2,3]},"difference":{"added":[{"path":"d","value":4}],"removed":[{"path":"a","value":1},{"path":"l.1","value":2},{"path":"l.2","value":3}],"changed":[{"path":"b.c","before":2,"after":3}]}},"output":{"dictionaryOut":{"b":{"c":3},"d":4,"l":[1]}}},
+  {"operator":"applyDifference","input":{"dictionary":{"a":1}},"output":{"dictionaryOut":{"a":1}}},
+  {"operator":"applyDifference","input":{"dictionary":{"a":2},"difference":{"changed":[{"path":"a","before":1,"after":3}]}},"refusal":"does not fit"},
+  {"operator":"applyDifference","input":{"difference":{"added":3}},"refusal":"expects a list of added entries"},
+
+  {"operator":"toTable","input":{"rows":[{"a":1,"b":"x"},{"a":2}]},"output":{"table":{"a":[1,2],"b":["x",null]},"columns":["a","b"]}},
+  {"operator":"toTable","input":{},"output":{"table":{},"columns":[]}},
+  {"operator":"toTable","input":{"rows":["a"]},"refusal":"item 0 of rows is not a dictionary"},
+
+  {"operator":"fromTable","input":{"table":{"a":[1,2],"b":["x",null]}},"output":{"rows":[{"a":1,"b":"x"},{"a":2,"b":null}]}},
+  {"operator":"fromTable","input":{},"output":{"rows":[]}},
+  {"operator":"fromTable","input":{"table":{"a":[1,2],"b":[1]}},"refusal":"the column \"b\" has 1 cells instead of 2"},
+  {"operator":"fromTable","input":{"table":{"a":1}},"refusal":"the column \"a\" is not a list"},
+
+  {"operator":"column","input":{"rows":[{"a":1},{"b":2},{"a":"x"}],"column":"a"},"output":{"values":[1,null,"x"]}},
+  {"operator":"column","input":{},"output":{"values":[]}},
+  {"operator":"column","input":{"rows":[{"a":1}],"column":"z"},"refusal":"no row has the column \"z\""},
+
+  {"operator":"whereEquals","input":{"rows":[{"t":"wall","n":1},{"t":"door"},{"t":"wall","n":2}],"column":"t","value":"wall"},"output":{"matches":[{"t":"wall","n":1},{"t":"wall","n":2}],"count":2}},
+  {"operator":"whereEquals","input":{"column":"t"},"output":{"matches":[],"count":0}},
+  {"operator":"whereEquals","input":{"rows":[1]},"refusal":"item 0 of rows is not a dictionary"},
+
+  {"operator":"joinBy","input":{"left":[{"id":1,"a":"x"},{"id":2,"a":"y"},{"a":"z"}],"right":[{"id":1.0,"b":true,"a":"r"},{"id":1,"b":false}]},"output":{"rows":[{"id":1,"a":"r","b":true},{"id":1,"a":"x","b":false}]}},
+  {"operator":"joinBy","input":{"left":[{"id":1},{"id":2}],"right":[{"id":2,"b":3}],"mode":"left"},"output":{"rows":[{"id":1},{"id":2,"b":3}]}},
+  {"operator":"joinBy","input":{},"output":{"rows":[]}},
+  {"operator":"joinBy","input":{"mode":"outer"},"refusal":"mode must be one of inner, left"},
+
+  {"operator":"toJson","input":{"dictionary":{"b":[1,2.5,-3,null,true],"a":"q\"\n ü","e":{},"f":[]}},"output":{"json":"{\"a\":\"q\\\"\\n ü\",\"b\":[1,2.5,-3,null,true],\"e\":{},\"f\":[]}"}},
+  {"operator":"toJson","input":{"dictionary":{"a":[1,{"b":2.0}],"c":{}},"indented":true},"output":{"json":"{\n  \"a\": [\n    1,\n    {\n      \"b\": 2\n    }\n  ],\n  \"c\": {}\n}"}},
+  {"operator":"toJson","input":{"dictionary":{"p":{"$schema":"point","x":1}}},"output":{"json":"{\"p\":{\"$schema\":\"point\",\"x\":1}}"}},
+  {"operator":"toJson","input":{},"output":{"json":"{}"}},
+  {"operator":"toJson","input":{"dictionary":[1]},"refusal":"dictionary expects a dictionary"},
+
+  {"operator":"fromJson","input":{"json":" {\"a\":[1,2.5,null,{\"b\":\"ü\"}],\"big\":9007199254740991} "},"output":{"parsed":{"a":[1,2.5,null,{"b":"ü"}],"big":9007199254740991}}},
+  {"operator":"fromJson","input":{"json":"[-1,\"x\"]"},"output":{"parsed":[-1,"x"]}},
+  {"operator":"fromJson","input":{"json":"{\"$schema\":\"point\",\"x\":1}"},"output":{"parsed":{"$schema":"point","x":1}}},
+  {"operator":"fromJson","input":{},"output":{"parsed":{}}},
+  {"operator":"fromJson","input":{"json":"{\n  \"a\": 1,\n  \"b\": }"},"refusal":"invalid JSON at line 3, column 8"},
+  {"operator":"fromJson","input":{"json":"{\"a\":1,\"a\":2}"},"refusal":"invalid JSON at line 1"},
+  {"operator":"fromJson","input":{"json":""},"refusal":"invalid JSON at line 1, column 1"},
+
+  {"operator":"toCsv","input":{"rows":[{"name":"A, B","area":1.5,"ok":true},{"name":"say \"hi\"","note":""}]},"output":{"csv":"area,name,note,ok\n1.5,\"A, B\",,true\n,\"say \"\"hi\"\"\",\"\",\n"}},
+  {"operator":"toCsv","input":{"rows":[{"a":1.25,"b":"x;y"}],"separator":";","decimalComma":true,"columns":["b","a"],"header":false},"output":{"csv":"\"x;y\";1,25\n"}},
+  {"operator":"toCsv","input":{},"output":{"csv":""}},
+  {"operator":"toCsv","input":{"rows":[{"a":[1]}]},"refusal":"row 0 holds a list or dictionary in \"a\""},
+  {"operator":"toCsv","input":{"separator":",,"},"refusal":"separator expects one character"},
+
+  {"operator":"fromCsv","input":{"csv":"area,name,zip,ok,empty,quoted\n1.5,\"A, B\",007,true,,\"2\"\r\n-3,\"line\nbreak \"\"q\"\"\",0,false,,\"\"\n"},"output":{"rows":[{"area":1.5,"name":"A, B","zip":"007","ok":true,"empty":null,"quoted":"2"},{"area":-3,"name":"line\nbreak \"q\"","zip":0,"ok":false,"empty":null,"quoted":""}],"columns":["area","name","zip","ok","empty","quoted"]}},
+  {"operator":"fromCsv","input":{"csv":"1,5;x\n2e3;y","separator":";","decimalComma":true,"header":false},"output":{"rows":[{"column1":1.5,"column2":"x"},{"column1":2000,"column2":"y"}],"columns":["column1","column2"]}},
+  {"operator":"fromCsv","input":{"csv":"a\tb\n1\t\n","separator":"\\t","types":false},"output":{"rows":[{"a":"1","b":null}],"columns":["a","b"]}},
+  {"operator":"fromCsv","input":{},"output":{"rows":[],"columns":[]}},
+  {"operator":"fromCsv","input":{"csv":"a,b\n1\n"},"refusal":"line 2 has 1 fields instead of 2"},
+  {"operator":"fromCsv","input":{"csv":"a\n\"x"},"refusal":"line 2: a quote is never closed"},
+  {"operator":"fromCsv","input":{"csv":"a,a\n"},"refusal":"appears twice"},
+  {"operator":"fromCsv","input":{"csv":"a","separator":",","decimalComma":true},"refusal":"cannot be a comma"}
+]

@@ -4,10 +4,95 @@
 use crate::schema::snapshot::Grid2dSnapshot;
 use protocol::{ColdMutation, Mutation};
 use crate::standards::v1::subsets::any::schema::mutations::*;
-use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcCell2d, WfcDirection2d, WfcPinnedCell2d, WfcTile2d};
+use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcCell2d, WfcCellAssignment2d, WfcDirection2d, WfcPinnedCell2d, WfcRestrictedCell2d, WfcSolver2d, WfcTile2d, WfcTileSymmetry2d};
 
 fn tile(id: &str) -> WfcTile2d {
     WfcTile2d { id: id.into(), weight: 1.0, ..Default::default() }
+}
+
+fn pin(x: u32, y: u32, id: &str) -> WfcCellAssignment2d {
+    WfcCellAssignment2d { x, y, pinned: Some(id.into()), allowed: Vec::new() }
+}
+
+fn allow(x: u32, y: u32, ids: &[&str]) -> WfcCellAssignment2d {
+    WfcCellAssignment2d { x, y, pinned: None, allowed: ids.iter().map(|id| (*id).into()).collect() }
+}
+
+fn restriction(x: u32, y: u32, ids: &[&str]) -> WfcRestrictedCell2d {
+    WfcRestrictedCell2d { x, y, tile_ids: ids.iter().map(|id| (*id).into()).collect() }
+}
+
+/// 🔁️ Applies `mutation` to `base`, checks the result with `after`, then requires the inverse to restore `base`.
+fn round_trip(base: &Grid2dSnapshot, mutation: Grid2dMutation, after: impl FnOnce(&Grid2dSnapshot)) {
+    let mut applied = base.clone();
+    vcs::apply_mutation(&applied, &mutation).map(|(applied_state, _)| { applied = applied_state; }).expect("forward applies");
+    after(&applied);
+    for step in inverse_grid2d_mutation(base, &mutation).expect("inverse builds").into_iter().rev() {
+        vcs::apply_mutation(&applied, &step).map(|(applied_state, _)| { applied = applied_state; }).expect("inverse step applies");
+    }
+    assert_eq!(&applied, base);
+}
+
+fn narrowed_scene() -> Grid2dSnapshot {
+    Grid2dSnapshot { restricted: vec![restriction(1, 0, &["a", "c"]), restriction(2, 0, &["c"])], ..scene() }
+}
+
+#[test]
+fn assigning_cells_replaces_each_hand_state_and_inverts() {
+    round_trip(&narrowed_scene(), assign_cells(vec![allow(0, 0, &["c", "a", "c"]), pin(1, 0, "a"), allow(2, 0, &[]), allow(0, 1, &["a"])]), |after| {
+        assert_eq!(after.pinned, vec![WfcPinnedCell2d { x: 1, y: 0, tile_id: "a".into() }]);
+        assert_eq!(after.restricted, vec![restriction(0, 0, &["a", "c"]), restriction(0, 1, &["a"])]);
+    });
+}
+
+#[test]
+fn assigning_every_cell_of_the_largest_grid_inverts() {
+    let extent = crate::schema::snapshot::WFC_GRID2D_MAX_EXTENT;
+    let base = Grid2dSnapshot { width: extent, height: extent, masked: Vec::new(), ..scene() };
+    let cells: Vec<WfcCellAssignment2d> = (0..extent).flat_map(|y| (0..extent).map(move |x| if x % 2 == 0 { pin(x, y, "a") } else { allow(x, y, &["c"]) })).collect();
+    round_trip(&base, assign_cells(cells), |after| assert_eq!(after.pinned.len() + after.restricted.len(), (extent * extent) as usize));
+}
+
+#[test]
+fn a_refused_assignment_changes_nothing() {
+    for cells in [vec![allow(3, 0, &["a"])], vec![allow(1, 0, &["ghost"])], vec![pin(2, 1, "a")], vec![pin(1, 0, "a"), pin(1, 0, "c")], vec![WfcCellAssignment2d { x: 1, y: 0, pinned: Some("a".into()), allowed: vec!["c".into()] }]] {
+        let outcome = <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(&assign_cells(cells), &scene());
+        assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.invariant"));
+    }
+}
+
+#[test]
+fn pinning_a_restricted_cell_keeps_the_restriction_and_inverts() {
+    round_trip(&narrowed_scene(), pin_cell(1, 0, "a".into()), |after| assert_eq!(after.restricted, narrowed_scene().restricted));
+}
+
+#[test]
+fn a_pin_the_restriction_excludes_is_refused() {
+    let outcome = <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(&pin_cell(2, 0, "a".into()), &narrowed_scene());
+    assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.invariant"));
+}
+
+#[test]
+fn keeping_the_largest_restricted_grid_is_one_step_that_undoes_and_redoes() {
+    let extent = crate::schema::snapshot::WFC_GRID2D_MAX_EXTENT;
+    let every = || (0..extent).flat_map(move |y| (0..extent).map(move |x| (x, y)));
+    let base = Grid2dSnapshot { width: extent, height: extent, masked: Vec::new(), pinned: Vec::new(), restricted: every().map(|(x, y)| restriction(x, y, &["a", "c"])).collect(), ..scene() };
+    let keep = assign_cells(every().map(|(x, y)| WfcCellAssignment2d { x, y, pinned: Some("a".into()), allowed: vec!["a".into(), "c".into()] }).collect());
+    for _ in 0..2 {
+        round_trip(&base, keep.clone(), |after| {
+            assert_eq!(after.pinned.len(), (extent * extent) as usize);
+            assert_eq!(after.restricted, base.restricted);
+        });
+    }
+    let kept = vcs::apply_mutation(&base, &keep).expect("keep applies").0;
+    round_trip(&kept, delete_tile("a".into()), |after| assert!(after.pinned.is_empty()));
+    round_trip(&kept, resize_grid(2, 2), |after| assert_eq!(after.pinned.len(), 4));
+}
+
+#[test]
+fn deleting_a_tile_and_shrinking_the_grid_cascade_restrictions_and_invert() {
+    round_trip(&narrowed_scene(), delete_tile("c".into()), |after| assert_eq!(after.restricted, vec![restriction(1, 0, &["a"])]));
+    round_trip(&narrowed_scene(), resize_grid(2, 2), |after| assert_eq!(after.restricted, vec![restriction(1, 0, &["a", "c"])]));
 }
 
 fn scene() -> Grid2dSnapshot {
@@ -40,6 +125,12 @@ fn the_kind_roster_matches_the_enum_in_declaration_order() {
         unpin_cell(0, 0),
         mask_cell(1, 1),
         unmask_cell(2, 1),
+        change_tile_label("a".into(), Some("Alpha".into())),
+        change_tile_symmetry("a".into(), WfcTileSymmetry2d::X),
+        change_rule("r-a-c".into(), WfcDirection2d::Bottom, false),
+        change_solver(WfcSolver2d::default()),
+        assign_cells(vec![pin(1, 0, "a"), allow(1, 1, &["c", "a"])]),
+        crate::mutations::replace_content(crate::standards::v1::subsets::any::schema::mutations::replace_content::Grid2dContent::of(&scene)),
     ];
     assert_eq!(every.len(), KINDS.len());
     for (mutation, kind) in every.iter().zip(KINDS) {
@@ -77,7 +168,7 @@ fn a_cell_insert_lands_at_its_row_major_position() {
 
 #[test]
 fn every_mutation_round_trips_through_its_text_and_binary_op_form() {
-    let mutations: [Grid2dMutation; 10] = [change_seed(42), resize_grid(4, 4), pin_cell(1, 1, "a".into()), delete_rule("r-a-c".into()), unmask_cell(2, 1), create_tile(tile("tile-with-media")), change_tile_label("a".into(), Some("Alpha".into())), change_tile_label("a".into(), None), change_rule("r-a-c".into(), WfcDirection2d::Bottom, false), change_solver(crate::schema::snapshot::WfcSolver2d { heuristic: crate::schema::snapshot::WfcHeuristic2d::Mrv, max_backtracks: Some(1000), restart: crate::schema::snapshot::WfcRestart2d { kind: crate::schema::snapshot::WfcRestartKind2d::Geometric, base: Some(10), factor: Some(1.5) }, max_attempts: 4 })];
+    let mutations: [Grid2dMutation; 11] = [assign_cells(vec![pin(1, 0, "a"), allow(1, 1, &["a", "c"]), allow(0, 0, &[])]), change_seed(42), resize_grid(4, 4), pin_cell(1, 1, "a".into()), delete_rule("r-a-c".into()), unmask_cell(2, 1), create_tile(tile("tile-with-media")), change_tile_label("a".into(), Some("Alpha".into())), change_tile_label("a".into(), None), change_rule("r-a-c".into(), WfcDirection2d::Bottom, false), change_solver(crate::schema::snapshot::WfcSolver2d { heuristic: crate::schema::snapshot::WfcHeuristic2d::Mrv, max_backtracks: Some(1000), restart: crate::schema::snapshot::WfcRestart2d { kind: crate::schema::snapshot::WfcRestartKind2d::Geometric, base: Some(10), factor: Some(1.5) }, max_attempts: 4 })];
     for mutation in &mutations {
         let line = protocol::OpText::print_op(mutation);
         assert_eq!(&<Grid2dMutation as protocol::OpText>::parse_op(&line).expect("op text parses"), mutation, "text round trip for {line}");

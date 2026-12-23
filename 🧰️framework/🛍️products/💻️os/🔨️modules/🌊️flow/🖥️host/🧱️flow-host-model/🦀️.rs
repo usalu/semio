@@ -1,6 +1,6 @@
 //! 🧱️ Flow host core: the retained `FlowHost` value, its graph editing, evaluation steps, history and close ladder, with host errors and shared payloads.
 
-use semio_os_infinite::board::schema::dag_input::{DagSelectionDomains, DagNodeStatuses};
+use semio_os_infinite::board::schema::dag_input::{DagNodeEvaluationStatus, DagNodeStatuses, DagSelectionDomains};
 use semio_os_infinite as infinite;
 use semio_os_infinite::board::ports::directed_dag as dag;
 use semio_framework_canvas as canvas;
@@ -30,7 +30,7 @@ use neural::{
 use semio_framework_artifact_flow_flow::{artifact::*, retained};
 use semio_os_flow_operators::bridge::*;
 use semio_os_flow_operators::catalogue::{node_graph_operator_record_to_operator_info, static_catalogue_sections, CatalogueSection};
-use semio_os_flow_operators::registry::{flow_extension_registry_generation, flow_operator_registry};
+use semio_os_flow_operators::registry::{flow_extension_changes, flow_extension_registry_generation, flow_operator_registry};
 use semio_os_flow_extensions::evaluation_progress;
 use semio_os_flow_geometry::{GeometryPort, GeometryPortRetirement};
 use semio_os_kernel::{os_spr, os_store};
@@ -72,6 +72,13 @@ pub use host_catalogue::*;
 pub mod ports;
 pub use ports::*;
 // #endregion 🔖️FlowHost
+
+#[path = "../🧯️error-words/🦀️.rs"]
+mod error_words;
+pub use error_words::flow_error_text;
+#[path = "../🧾️node-facts/🏠️host-glue/🦀️.rs"]
+mod node_facts;
+pub use semio_os_flow_host_node_facts::{flow_distinct_names, flow_node_names, FlowNameSource};
 
 #[path = "../📐️widget-size/🦀️.rs"]
 mod widget_size;

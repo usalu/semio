@@ -3,9 +3,9 @@ use super::*;
 use semio_framework_value::{DslValue, FromValue, RetireOwned, ValueError, ValueRefusalKind};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 use semio_framework_value_persistent::list::PagedList;
-fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"Invalid drawing clipboard record / Ungültiger Zeichnungsdatensatz in der Zwischenablage")}
+fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.clipboard.invalid-drawing-clipboard-record")}
 #[derive(RetireOwned)]
-enum Kind{Layer,Retired,Text(&'static str),Segments,Points,Stops,Dash,References,Children,Samples(String)}
+enum Kind{Layer,Retired,Text(&'static str),Segments,Points,Stops,PaintStops,Dash,References,Children,Samples(String)}
 #[derive(RetireOwned)]
 struct Task{path:[usize;MAX_DEPTH],depth:usize,kind:Kind,source:DslValue,at:usize,offset:usize}
 #[derive(RetireOwned)]
@@ -43,14 +43,16 @@ impl ClipboardHydration{
         if entries.len()>20||entries.iter().any(|(key,_)|key.len()>64){self.queue(path,Kind::Layer,source,control)?;return Err(invalid());}
         let kind=entries.iter().find(|(key,_)|key=="kind").and_then(|(_,value)|value.as_str());
         if !kind.is_some_and(|kind|matches!(kind,"shape"|"path"|"text"|"image"|"group"|"boolean"|"trace")){self.queue(path,Kind::Layer,source,control)?;return Err(invalid());}let kind=match kind.unwrap(){"shape"=>"shape","path"=>"path","text"=>"text","image"=>"image","group"=>"group","boolean"=>"boolean","trace"=>"trace",_=>unreachable!()};
-        if entries.iter().any(|(key,_)|!matches!(key.as_str(),"kind"|"id"|"name"|"visible"|"locked"|"opacity"|"blendMode"|"transform"|"attributes")&&!match kind{"shape"=>matches!(key.as_str(),"shapeKind"|"rect"|"ellipse"|"circle"|"line"|"polygon"),"path"=>key=="segments","text"=>matches!(key.as_str(),"x"|"y"|"content"|"size"|"fontFamily"),"image"=>matches!(key.as_str(),"imageKey"|"width"|"height"),"group"=>matches!(key.as_str(),"children"|"isolation"),"boolean"=>matches!(key.as_str(),"operation"|"children"),"trace"=>matches!(key.as_str(),"sourceKey"|"params"),_=>false}){self.queue(path,Kind::Layer,source,control)?;return Err(invalid());}
+        if entries.iter().any(|(key,_)|!matches!(key.as_str(),"kind"|"id"|"name"|"visible"|"locked"|"opacity"|"blendMode"|"transform"|"attributes")&&!match kind{"shape"=>matches!(key.as_str(),"shapeKind"|"rect"|"ellipse"|"circle"|"line"|"polygon"),"path"=>key=="segments","text"=>matches!(key.as_str(),"x"|"y"|"content"|"size"|"fontFamily"|"typography"|"path"),"image"=>matches!(key.as_str(),"imageKey"|"width"|"height"|"crop"),"group"=>matches!(key.as_str(),"children"|"isolation"),"boolean"=>matches!(key.as_str(),"operation"|"children"),"trace"=>matches!(key.as_str(),"sourceKey"|"params"),_=>false}){self.queue(path,Kind::Layer,source,control)?;return Err(invalid());}
         for key in ["id","name","blendMode","shapeKind","content","imageKey","operation","sourceKey"]{self.strip(path,entries,key,Kind::Text(key),control)?;}
         self.strip(path,entries,"segments",Kind::Segments,control)?;
         if kind=="group"{self.strip(path,entries,"children",Kind::Children,control)?;}else if kind=="boolean"{self.strip(path,entries,"children",Kind::References,control)?;}
+        if let Some((_,DslValue::Object(text_path)))=entries.iter_mut().find(|(key,_)|key=="path"){if kind=="text"{self.strip(path,text_path,"layerId",Kind::Text("textPath"),control)?;}}
         if let Some((_,DslValue::Object(polygon)))=entries.iter_mut().find(|(key,_)|key=="polygon"){self.strip(path,polygon,"points",Kind::Points,control)?;}
         if let Some((_,DslValue::Object(attributes)))=entries.iter_mut().find(|(key,_)|key=="attributes"){
-            if let Some((_,DslValue::Object(fill)))=attributes.iter_mut().find(|(key,_)|key=="fill"){self.strip(path,fill,"stops",Kind::Stops,control)?;}
-            if let Some((_,DslValue::Object(stroke)))=attributes.iter_mut().find(|(key,_)|key=="stroke"){self.strip(path,stroke,"dash",Kind::Dash,control)?;}
+            if let Some((_,DslValue::Object(fill)))=attributes.iter_mut().find(|(key,_)|key=="fill"){self.strip(path,fill,"stops",Kind::Stops,control)?;self.strip(path,fill,"asset",Kind::Text("fillAsset"),control)?;}
+            if let Some((_,DslValue::Object(stroke)))=attributes.iter_mut().find(|(key,_)|key=="stroke"){self.strip(path,stroke,"dash",Kind::Dash,control)?;if let Some((_,DslValue::Object(paint)))=stroke.iter_mut().find(|(key,_)|key=="paint"){self.strip(path,paint,"stops",Kind::PaintStops,control)?;self.strip(path,paint,"asset",Kind::Text("paintAsset"),control)?;}}
+            if let Some((_,DslValue::Object(compositing)))=attributes.iter_mut().find(|(key,_)|key=="compositing"){if let Some((_,DslValue::Object(mask)))=compositing.iter_mut().find(|(key,_)|key=="mask"){self.strip(path,mask,"source",Kind::Text("maskSource"),control)?;}}
         }
         if !bounded(&source,&mut 128){self.queue(path,Kind::Layer,source,control)?;return Err(invalid());}
         let node=DrawingLayerNode::from_value_controlled(&source,control);match node{Ok(node)=>self.pending_node=Some(node),Err(error)=>self.rejected_error=Some(error)}self.queue(path,Kind::Retired,source,control)?;if self.rejected_error.is_some(){return Err(self.refusal());}
@@ -99,7 +101,7 @@ impl ClipboardHydration{
             Kind::Text(field)=>{
                 let DslValue::String(source)=&task.source else{return Err(invalid());};if *field!="content"&&*field!="name"&&source.len()>MAX_ID_BYTES{return Err(invalid());}let mut end=(task.at+1024).min(source.len());while !source.is_char_boundary(end){end-=1;}
                 let node=node_mut(&mut self.packet,&task.path[..task.depth])?;
-                let target=match *field{"id"=>&mut layer_base_mut(node).id,"name"=>&mut layer_base_mut(node).name,"blendMode"=>&mut layer_base_mut(node).blend_mode,"shapeKind"=>if let DrawingLayerNode::Shape(value)=node{&mut value.shape_kind}else{return Err(invalid());},"content"=>if let DrawingLayerNode::Text(value)=node{&mut value.content}else{return Err(invalid());},"imageKey"=>if let DrawingLayerNode::Image(value)=node{&mut value.image_key}else{return Err(invalid());},"operation"=>if let DrawingLayerNode::Boolean(value)=node{&mut value.operation}else{return Err(invalid());},"sourceKey"=>if let DrawingLayerNode::Trace(value)=node{&mut value.source_key}else{return Err(invalid());},_=>return Err(invalid())};
+                let target=match *field{"id"=>&mut layer_base_mut(node).id,"name"=>&mut layer_base_mut(node).name,"blendMode"=>&mut layer_base_mut(node).blend_mode,"shapeKind"=>if let DrawingLayerNode::Shape(value)=node{&mut value.shape_kind}else{return Err(invalid());},"content"=>if let DrawingLayerNode::Text(value)=node{&mut value.content}else{return Err(invalid());},"imageKey"=>if let DrawingLayerNode::Image(value)=node{&mut value.image_key}else{return Err(invalid());},"operation"=>if let DrawingLayerNode::Boolean(value)=node{&mut value.operation}else{return Err(invalid());},"sourceKey"=>if let DrawingLayerNode::Trace(value)=node{&mut value.source_key}else{return Err(invalid());},"fillAsset"=>if let Some(semio_s_artifact_draw_drawing_model::FillStyle::Pattern{asset,..})=layer_base_mut(node).attributes.fill.as_mut(){asset}else{return Err(invalid());},"paintAsset"=>if let Some(semio_s_artifact_draw_drawing_model::FillStyle::Pattern{asset,..})=layer_base_mut(node).attributes.stroke.as_mut().and_then(|stroke|stroke.paint.as_mut()){asset}else{return Err(invalid());},"textPath"=>if let DrawingLayerNode::Text(value)=node{&mut value.path.as_mut().ok_or_else(invalid)?.layer_id}else{return Err(invalid());},"maskSource"=>layer_base_mut(node).attributes.compositing.as_mut().and_then(|compositing|compositing.mask.as_mut()).and_then(|mask|mask.source.as_mut()).ok_or_else(invalid)?,_=>return Err(invalid())};
                 target.try_push_str_controlled(&source[task.at..end],control)?;task.at=end;if end==source.len(){self.at+=1;}
             },
             Kind::Retired=>self.at+=1,
@@ -118,7 +120,8 @@ impl ClipboardHydration{
                 match &task.kind{
                     Kind::Segments=>{let DrawingLayerNode::Path(path)=node else{return Err(invalid());};append(&mut path.segments,value,control)?;},
                     Kind::Points=>{let DrawingLayerNode::Shape(shape)=node else{return Err(invalid());};append(&mut shape.polygon.as_mut().ok_or_else(invalid)?.points,value,control)?;},
-                    Kind::Stops=>{let Some(semio_s_artifact_draw_drawing_model::FillStyle::LinearGradient{stops,..}|semio_s_artifact_draw_drawing_model::FillStyle::RadialGradient{stops,..})=layer_base_mut(node).attributes.fill.as_mut()else{return Err(invalid());};append(stops,value,control)?;},
+                    Kind::Stops=>{let Some(semio_s_artifact_draw_drawing_model::FillStyle::LinearGradient{stops,..}|semio_s_artifact_draw_drawing_model::FillStyle::RadialGradient{stops,..}|semio_s_artifact_draw_drawing_model::FillStyle::ConicGradient{stops,..})=layer_base_mut(node).attributes.fill.as_mut()else{return Err(invalid());};append(stops,value,control)?;},
+                    Kind::PaintStops=>{let Some(semio_s_artifact_draw_drawing_model::FillStyle::LinearGradient{stops,..}|semio_s_artifact_draw_drawing_model::FillStyle::RadialGradient{stops,..}|semio_s_artifact_draw_drawing_model::FillStyle::ConicGradient{stops,..})=layer_base_mut(node).attributes.stroke.as_mut().and_then(|stroke|stroke.paint.as_mut())else{return Err(invalid());};append(stops,value,control)?;},
                     Kind::Dash=>{append(layer_base_mut(node).attributes.stroke.as_mut().ok_or_else(invalid)?.dash.as_mut().ok_or_else(invalid)?,value,control)?;},
                     Kind::References=>{let DrawingLayerNode::Boolean(boolean)=node else{return Err(invalid());};append(&mut boolean.children,value,control)?;},
                     _=>return Err(invalid())

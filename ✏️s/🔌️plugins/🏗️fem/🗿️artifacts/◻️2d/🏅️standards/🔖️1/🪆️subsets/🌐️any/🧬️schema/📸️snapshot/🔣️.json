@@ -77,6 +77,9 @@
     "analysis": {
       "$ref": "#/$defs/FemAnalysisSettings",
       "x-semio-state": "artifact"
+    },
+    "mesh": {
+      "$ref": "#/$defs/FemMeshSettings"
     }
   },
   "$defs": {
@@ -143,6 +146,127 @@
             "precision": 1,
             "group": "analysis",
             "order": 30
+          }
+        },
+        "solver": {
+          "type": "string",
+          "enum": [
+            "direct",
+            "iterative"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Solver",
+              "de": "Gleichungslöser"
+            },
+            "group": "analysis",
+            "order": 40
+          }
+        },
+        "tolerance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Solver tolerance",
+              "de": "Lösertoleranz"
+            },
+            "group": "analysis",
+            "order": 50
+          }
+        },
+        "maxIterations": {
+          "type": "integer",
+          "minimum": 1,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Solver iterations",
+              "de": "Löseriterationen"
+            },
+            "group": "analysis",
+            "order": 60
+          }
+        },
+        "preconditioner": {
+          "type": "string",
+          "enum": [
+            "jacobi",
+            "ssor"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Preconditioner",
+              "de": "Vorkonditionierer"
+            },
+            "group": "analysis",
+            "order": 70
+          }
+        },
+        "residualLimit": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Residual limit",
+              "de": "Residuengrenze"
+            },
+            "group": "analysis",
+            "order": 80
+          }
+        },
+        "eigenTolerance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Eigenvalue tolerance",
+              "de": "Eigenwerttoleranz"
+            },
+            "group": "analysis",
+            "order": 90
+          }
+        },
+        "eigenMaxIterations": {
+          "type": "integer",
+          "minimum": 1,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Eigenvalue iterations",
+              "de": "Eigenwertiterationen"
+            },
+            "group": "analysis",
+            "order": 100
+          }
+        },
+        "formulation": {
+          "type": "string",
+          "enum": [
+            "planeStress",
+            "planeStrain"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Formulation",
+              "de": "Formulierung"
+            },
+            "group": "analysis",
+            "order": 110
           }
         }
       },
@@ -216,7 +340,8 @@
       ],
       "properties": {
         "id": {
-          "type": "string","minLength":1,
+          "type": "string",
+          "minLength": 1,
           "x-semio-ui": {
             "widget": "text",
             "role": "value",
@@ -292,7 +417,8 @@
       ],
       "properties": {
         "id": {
-          "type": "string","minLength":1,
+          "type": "string",
+          "minLength": 1,
           "x-semio-ui": {
             "widget": "text",
             "role": "value",
@@ -474,7 +600,8 @@
               }
             },
             "id": {
-              "type": "string","minLength":1,
+              "type": "string",
+              "minLength": 1,
               "x-semio-ui": {
                 "widget": "text",
                 "role": "value",
@@ -594,7 +721,8 @@
               }
             },
             "id": {
-              "type": "string","minLength":1,
+              "type": "string",
+              "minLength": 1,
               "x-semio-ui": {
                 "widget": "text",
                 "role": "value",
@@ -714,7 +842,8 @@
       ],
       "properties": {
         "id": {
-          "type": "string","minLength":1,
+          "type": "string",
+          "minLength": 1,
           "x-semio-ui": {
             "widget": "text",
             "role": "value",
@@ -756,7 +885,7 @@
             },
             "unit": "Pa",
             "displayUnit": "GPa",
-            "displayFactor": 1E-09,
+            "displayFactor": 1e-09,
             "step": 1000000000.0,
             "precision": 1,
             "group": "material",
@@ -800,6 +929,21 @@
             "group": "material",
             "order": 50
           }
+        },
+        "alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.001,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Thermal expansion",
+              "de": "Wärmeausdehnung"
+            },
+            "unit": "1/K",
+            "group": "material"
+          }
         }
       },
       "x-semio-ui": {
@@ -824,7 +968,8 @@
       ],
       "properties": {
         "id": {
-          "type": "string","minLength":1,
+          "type": "string",
+          "minLength": 1,
           "x-semio-ui": {
             "widget": "text",
             "role": "value",
@@ -887,7 +1032,7 @@
             "unit": "m⁴",
             "displayUnit": "cm⁴",
             "displayFactor": 100000000.0,
-            "step": 1E-08,
+            "step": 1e-08,
             "precision": 1,
             "group": "section",
             "order": 40
@@ -930,7 +1075,8 @@
               }
             },
             "id": {
-              "type": "string","minLength":1,
+              "type": "string",
+              "minLength": 1,
               "x-semio-ui": {
                 "widget": "text",
                 "role": "value",
@@ -1062,7 +1208,8 @@
               }
             },
             "id": {
-              "type": "string","minLength":1,
+              "type": "string",
+              "minLength": 1,
               "x-semio-ui": {
                 "widget": "text",
                 "role": "value",
@@ -1172,7 +1319,8 @@
               }
             },
             "id": {
-              "type": "string","minLength":1,
+              "type": "string",
+              "minLength": 1,
               "x-semio-ui": {
                 "widget": "text",
                 "role": "value",
@@ -1236,6 +1384,459 @@
               "de": "Flächenlast"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "regionId",
+            "edge",
+            "fx0",
+            "fy0",
+            "fx1",
+            "fy1"
+          ],
+          "properties": {
+            "kind": {
+              "const": "edge",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Load type",
+                  "de": "Lastart"
+                }
+              }
+            },
+            "id": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "ID",
+                  "de": "ID"
+                },
+                "description": {
+                  "en": "Unique id of the record.",
+                  "de": "Eindeutige ID des Eintrags."
+                },
+                "group": "identity",
+                "order": 20
+              }
+            },
+            "regionId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "Region",
+                  "de": "Fläche"
+                },
+                "ref": {
+                  "kind": "region",
+                  "domain": "fem2d",
+                  "granularity": "region"
+                }
+              }
+            },
+            "edge": {
+              "type": "integer",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Edge",
+                  "de": "Kante"
+                }
+              }
+            },
+            "fx0": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Start load X (N/m)",
+                  "de": "Anfangslast X (N/m)"
+                }
+              }
+            },
+            "fy0": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Start load Y (N/m)",
+                  "de": "Anfangslast Y (N/m)"
+                }
+              }
+            },
+            "fx1": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "End load X (N/m)",
+                  "de": "Endlast X (N/m)"
+                }
+              }
+            },
+            "fy1": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "End load Y (N/m)",
+                  "de": "Endlast Y (N/m)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "regionId",
+            "x",
+            "y",
+            "fx",
+            "fy"
+          ],
+          "properties": {
+            "kind": {
+              "const": "point",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Load type",
+                  "de": "Lastart"
+                }
+              }
+            },
+            "id": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "ID",
+                  "de": "ID"
+                },
+                "description": {
+                  "en": "Unique id of the record.",
+                  "de": "Eindeutige ID des Eintrags."
+                },
+                "group": "identity",
+                "order": 20
+              }
+            },
+            "regionId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "Region",
+                  "de": "Fläche"
+                },
+                "ref": {
+                  "kind": "region",
+                  "domain": "fem2d",
+                  "granularity": "region"
+                }
+              }
+            },
+            "x": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "X",
+                  "de": "X"
+                }
+              }
+            },
+            "y": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Y",
+                  "de": "Y"
+                }
+              }
+            },
+            "fx": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Force X",
+                  "de": "Kraft X"
+                }
+              }
+            },
+            "fy": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Force Y",
+                  "de": "Kraft Y"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "regionId",
+            "deltaT"
+          ],
+          "properties": {
+            "kind": {
+              "const": "thermal",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Load type",
+                  "de": "Lastart"
+                }
+              }
+            },
+            "id": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "ID",
+                  "de": "ID"
+                },
+                "description": {
+                  "en": "Unique id of the record.",
+                  "de": "Eindeutige ID des Eintrags."
+                },
+                "group": "identity",
+                "order": 20
+              }
+            },
+            "regionId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "Region",
+                  "de": "Fläche"
+                },
+                "ref": {
+                  "kind": "region",
+                  "domain": "fem2d",
+                  "granularity": "region"
+                }
+              }
+            },
+            "deltaT": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Temperature change (K)",
+                  "de": "Temperaturänderung (K)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "elementId",
+            "deltaT"
+          ],
+          "properties": {
+            "kind": {
+              "const": "memberThermal",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Load type",
+                  "de": "Lastart"
+                }
+              }
+            },
+            "id": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "ID",
+                  "de": "ID"
+                },
+                "description": {
+                  "en": "Unique id of the record.",
+                  "de": "Eindeutige ID des Eintrags."
+                },
+                "group": "identity",
+                "order": 20
+              }
+            },
+            "elementId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "Element",
+                  "de": "Element"
+                },
+                "ref": {
+                  "kind": "element",
+                  "domain": "fem2d",
+                  "granularity": "element"
+                }
+              }
+            },
+            "deltaT": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Temperature change (K)",
+                  "de": "Temperaturänderung (K)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "nodeId",
+            "dof",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "prescribed",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Load type",
+                  "de": "Lastart"
+                }
+              }
+            },
+            "id": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "ID",
+                  "de": "ID"
+                },
+                "description": {
+                  "en": "Unique id of the record.",
+                  "de": "Eindeutige ID des Eintrags."
+                },
+                "group": "identity",
+                "order": 20
+              }
+            },
+            "nodeId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "Node",
+                  "de": "Knoten"
+                },
+                "ref": {
+                  "kind": "node",
+                  "domain": "fem2d",
+                  "granularity": "node"
+                }
+              }
+            },
+            "dof": {
+              "type": "string",
+              "enum": [
+                "Tx",
+                "Ty",
+                "Rz"
+              ],
+              "x-semio-ui": {
+                "widget": "select",
+                "role": "value",
+                "label": {
+                  "en": "Degree of freedom",
+                  "de": "Freiheitsgrad"
+                },
+                "options": {
+                  "Tx": {
+                    "en": "Translation X",
+                    "de": "Verschiebung x"
+                  },
+                  "Ty": {
+                    "en": "Translation Y",
+                    "de": "Verschiebung y"
+                  },
+                  "Rz": {
+                    "en": "Rotation about Z",
+                    "de": "Verdrehung um z"
+                  }
+                },
+                "group": "load",
+                "order": 40
+              }
+            },
+            "value": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          }
         }
       ],
       "x-semio-ui": {
@@ -1260,7 +1861,8 @@
       ],
       "properties": {
         "id": {
-          "type": "string","minLength":1,
+          "type": "string",
+          "minLength": 1,
           "x-semio-ui": {
             "widget": "text",
             "role": "value",
@@ -1317,7 +1919,8 @@
                     }
                   },
                   "id": {
-                    "type": "string","minLength":1,
+                    "type": "string",
+                    "minLength": 1,
                     "x-semio-ui": {
                       "widget": "text",
                       "role": "value",
@@ -1449,7 +2052,8 @@
                     }
                   },
                   "id": {
-                    "type": "string","minLength":1,
+                    "type": "string",
+                    "minLength": 1,
                     "x-semio-ui": {
                       "widget": "text",
                       "role": "value",
@@ -1559,7 +2163,8 @@
                     }
                   },
                   "id": {
-                    "type": "string","minLength":1,
+                    "type": "string",
+                    "minLength": 1,
                     "x-semio-ui": {
                       "widget": "text",
                       "role": "value",
@@ -1623,6 +2228,459 @@
                     "de": "Flächenlast"
                   }
                 }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id",
+                  "regionId",
+                  "edge",
+                  "fx0",
+                  "fy0",
+                  "fx1",
+                  "fy1"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "edge",
+                    "x-semio-ui": {
+                      "widget": "hidden",
+                      "role": "discriminator",
+                      "label": {
+                        "en": "Load type",
+                        "de": "Lastart"
+                      }
+                    }
+                  },
+                  "id": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "ID",
+                        "de": "ID"
+                      },
+                      "description": {
+                        "en": "Unique id of the record.",
+                        "de": "Eindeutige ID des Eintrags."
+                      },
+                      "group": "identity",
+                      "order": 20
+                    }
+                  },
+                  "regionId": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "reference",
+                      "role": "target",
+                      "label": {
+                        "en": "Region",
+                        "de": "Fläche"
+                      },
+                      "ref": {
+                        "kind": "region",
+                        "domain": "fem2d",
+                        "granularity": "region"
+                      }
+                    }
+                  },
+                  "edge": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-semio-ui": {
+                      "widget": "number",
+                      "role": "value",
+                      "label": {
+                        "en": "Edge",
+                        "de": "Kante"
+                      }
+                    }
+                  },
+                  "fx0": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "widget": "number",
+                      "role": "value",
+                      "label": {
+                        "en": "Start load X (N/m)",
+                        "de": "Anfangslast X (N/m)"
+                      }
+                    }
+                  },
+                  "fy0": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "widget": "number",
+                      "role": "value",
+                      "label": {
+                        "en": "Start load Y (N/m)",
+                        "de": "Anfangslast Y (N/m)"
+                      }
+                    }
+                  },
+                  "fx1": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "widget": "number",
+                      "role": "value",
+                      "label": {
+                        "en": "End load X (N/m)",
+                        "de": "Endlast X (N/m)"
+                      }
+                    }
+                  },
+                  "fy1": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "widget": "number",
+                      "role": "value",
+                      "label": {
+                        "en": "End load Y (N/m)",
+                        "de": "Endlast Y (N/m)"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id",
+                  "regionId",
+                  "x",
+                  "y",
+                  "fx",
+                  "fy"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "point",
+                    "x-semio-ui": {
+                      "widget": "hidden",
+                      "role": "discriminator",
+                      "label": {
+                        "en": "Load type",
+                        "de": "Lastart"
+                      }
+                    }
+                  },
+                  "id": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "ID",
+                        "de": "ID"
+                      },
+                      "description": {
+                        "en": "Unique id of the record.",
+                        "de": "Eindeutige ID des Eintrags."
+                      },
+                      "group": "identity",
+                      "order": 20
+                    }
+                  },
+                  "regionId": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "reference",
+                      "role": "target",
+                      "label": {
+                        "en": "Region",
+                        "de": "Fläche"
+                      },
+                      "ref": {
+                        "kind": "region",
+                        "domain": "fem2d",
+                        "granularity": "region"
+                      }
+                    }
+                  },
+                  "x": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "widget": "number",
+                      "role": "value",
+                      "label": {
+                        "en": "X",
+                        "de": "X"
+                      }
+                    }
+                  },
+                  "y": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "widget": "number",
+                      "role": "value",
+                      "label": {
+                        "en": "Y",
+                        "de": "Y"
+                      }
+                    }
+                  },
+                  "fx": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "widget": "number",
+                      "role": "value",
+                      "label": {
+                        "en": "Force X",
+                        "de": "Kraft X"
+                      }
+                    }
+                  },
+                  "fy": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "widget": "number",
+                      "role": "value",
+                      "label": {
+                        "en": "Force Y",
+                        "de": "Kraft Y"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id",
+                  "regionId",
+                  "deltaT"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "thermal",
+                    "x-semio-ui": {
+                      "widget": "hidden",
+                      "role": "discriminator",
+                      "label": {
+                        "en": "Load type",
+                        "de": "Lastart"
+                      }
+                    }
+                  },
+                  "id": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "ID",
+                        "de": "ID"
+                      },
+                      "description": {
+                        "en": "Unique id of the record.",
+                        "de": "Eindeutige ID des Eintrags."
+                      },
+                      "group": "identity",
+                      "order": 20
+                    }
+                  },
+                  "regionId": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "reference",
+                      "role": "target",
+                      "label": {
+                        "en": "Region",
+                        "de": "Fläche"
+                      },
+                      "ref": {
+                        "kind": "region",
+                        "domain": "fem2d",
+                        "granularity": "region"
+                      }
+                    }
+                  },
+                  "deltaT": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "widget": "number",
+                      "role": "value",
+                      "label": {
+                        "en": "Temperature change (K)",
+                        "de": "Temperaturänderung (K)"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id",
+                  "elementId",
+                  "deltaT"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "memberThermal",
+                    "x-semio-ui": {
+                      "widget": "hidden",
+                      "role": "discriminator",
+                      "label": {
+                        "en": "Load type",
+                        "de": "Lastart"
+                      }
+                    }
+                  },
+                  "id": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "ID",
+                        "de": "ID"
+                      },
+                      "description": {
+                        "en": "Unique id of the record.",
+                        "de": "Eindeutige ID des Eintrags."
+                      },
+                      "group": "identity",
+                      "order": 20
+                    }
+                  },
+                  "elementId": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "reference",
+                      "role": "target",
+                      "label": {
+                        "en": "Element",
+                        "de": "Element"
+                      },
+                      "ref": {
+                        "kind": "element",
+                        "domain": "fem2d",
+                        "granularity": "element"
+                      }
+                    }
+                  },
+                  "deltaT": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "widget": "number",
+                      "role": "value",
+                      "label": {
+                        "en": "Temperature change (K)",
+                        "de": "Temperaturänderung (K)"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id",
+                  "nodeId",
+                  "dof",
+                  "value"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "prescribed",
+                    "x-semio-ui": {
+                      "widget": "hidden",
+                      "role": "discriminator",
+                      "label": {
+                        "en": "Load type",
+                        "de": "Lastart"
+                      }
+                    }
+                  },
+                  "id": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "text",
+                      "role": "value",
+                      "label": {
+                        "en": "ID",
+                        "de": "ID"
+                      },
+                      "description": {
+                        "en": "Unique id of the record.",
+                        "de": "Eindeutige ID des Eintrags."
+                      },
+                      "group": "identity",
+                      "order": 20
+                    }
+                  },
+                  "nodeId": {
+                    "type": "string",
+                    "x-semio-ui": {
+                      "widget": "reference",
+                      "role": "target",
+                      "label": {
+                        "en": "Node",
+                        "de": "Knoten"
+                      },
+                      "ref": {
+                        "kind": "node",
+                        "domain": "fem2d",
+                        "granularity": "node"
+                      }
+                    }
+                  },
+                  "dof": {
+                    "type": "string",
+                    "enum": [
+                      "Tx",
+                      "Ty",
+                      "Rz"
+                    ],
+                    "x-semio-ui": {
+                      "widget": "select",
+                      "role": "value",
+                      "label": {
+                        "en": "Degree of freedom",
+                        "de": "Freiheitsgrad"
+                      },
+                      "options": {
+                        "Tx": {
+                          "en": "Translation X",
+                          "de": "Verschiebung x"
+                        },
+                        "Ty": {
+                          "en": "Translation Y",
+                          "de": "Verschiebung y"
+                        },
+                        "Rz": {
+                          "en": "Rotation about Z",
+                          "de": "Verdrehung um z"
+                        }
+                      },
+                      "group": "load",
+                      "order": 40
+                    }
+                  },
+                  "value": {
+                    "type": "number",
+                    "x-semio-ui": {
+                      "widget": "number",
+                      "role": "value",
+                      "label": {
+                        "en": "Value",
+                        "de": "Wert"
+                      }
+                    }
+                  }
+                }
               }
             ]
           },
@@ -1675,7 +2733,8 @@
       ],
       "properties": {
         "id": {
-          "type": "string","minLength":1,
+          "type": "string",
+          "minLength": 1,
           "x-semio-ui": {
             "widget": "text",
             "role": "value",
@@ -2082,6 +3141,112 @@
             ]
           ],
           "description": "Canonical unique DOF set in Tx, Ty, Tz, Rx, Ry, Rz order."
+        },
+        "spring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tx": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Spring Tx",
+                  "de": "Feder Tx"
+                }
+              }
+            },
+            "ty": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Spring Ty",
+                  "de": "Feder Ty"
+                }
+              }
+            },
+            "rz": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Spring Rz",
+                  "de": "Feder Rz"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Spring stiffness",
+              "de": "Federsteifigkeit"
+            }
+          }
+        },
+        "edge": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "regionId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "Region",
+                  "de": "Fläche"
+                },
+                "ref": {
+                  "kind": "region",
+                  "domain": "fem2d",
+                  "granularity": "region"
+                }
+              }
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Edge",
+                  "de": "Kante"
+                }
+              }
+            },
+            "endNodeId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "End node",
+                  "de": "Endknoten"
+                },
+                "ref": {
+                  "kind": "node",
+                  "domain": "fem2d",
+                  "granularity": "node"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "target",
+            "label": {
+              "en": "Supported line",
+              "de": "Gelagerte Linie"
+            }
+          }
         }
       },
       "x-semio-ui": {
@@ -2116,7 +3281,8 @@
       ],
       "properties": {
         "id": {
-          "type": "string","minLength":1,
+          "type": "string",
+          "minLength": 1,
           "x-semio-ui": {
             "widget": "text",
             "role": "value",
@@ -2220,6 +3386,443 @@
         "group": "record",
         "order": 20
       }
+    },
+    "FemMeshSettings": {
+      "title": "FemMeshSettings",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "type": "string",
+          "enum": [
+            "linear",
+            "quadratic"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Element order",
+              "de": "Elementordnung"
+            },
+            "group": "mesh",
+            "order": 10
+          }
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Global element size",
+              "de": "Globale Elementgröße"
+            },
+            "group": "mesh",
+            "order": 20
+          }
+        },
+        "minSize": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Minimum size",
+              "de": "Minimale Größe"
+            },
+            "group": "mesh",
+            "order": 30
+          }
+        },
+        "maxSize": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Maximum size",
+              "de": "Maximale Größe"
+            },
+            "group": "mesh",
+            "order": 40
+          }
+        },
+        "growthRate": {
+          "type": "number",
+          "minimum": 1,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Growth rate",
+              "de": "Wachstumsrate"
+            },
+            "group": "mesh",
+            "order": 50
+          }
+        },
+        "minAngle": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 33,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Minimum angle",
+              "de": "Minimaler Winkel"
+            },
+            "group": "mesh",
+            "order": 60
+          }
+        },
+        "maxElements": {
+          "type": "integer",
+          "minimum": 1,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Maximum elements",
+              "de": "Maximale Elementanzahl"
+            },
+            "group": "mesh",
+            "order": 70
+          }
+        },
+        "smoothingIterations": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Smoothing iterations",
+              "de": "Glättungsschritte"
+            },
+            "group": "mesh",
+            "order": 80
+          }
+        },
+        "singularities": {
+          "$ref": "#/$defs/FemSingularitySettings"
+        },
+        "adaptive": {
+          "$ref": "#/$defs/FemAdaptiveSettings"
+        },
+        "sizes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FemMeshSize"
+          }
+        }
+      }
+    },
+    "FemSingularitySettings": {
+      "title": "FemSingularitySettings",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "off",
+            "detect",
+            "refine"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Singularity handling",
+              "de": "Behandlung von Singularitäten"
+            },
+            "group": "mesh",
+            "order": 90
+          }
+        },
+        "cornerAngle": {
+          "type": "number",
+          "exclusiveMinimum": 180,
+          "exclusiveMaximum": 360,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Re-entrant corner angle",
+              "de": "Winkel einspringender Ecken"
+            },
+            "group": "mesh",
+            "order": 100
+          }
+        },
+        "sizeRatio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Size ratio",
+              "de": "Größenverhältnis"
+            },
+            "group": "mesh",
+            "order": 110
+          }
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Refinement radius",
+              "de": "Verfeinerungsradius"
+            },
+            "group": "mesh",
+            "order": 120
+          }
+        },
+        "pointLoads": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Refine at point loads",
+              "de": "An Einzellasten verfeinern"
+            },
+            "group": "mesh",
+            "order": 130
+          }
+        },
+        "pointSupports": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Refine at point supports",
+              "de": "An Punktlagern verfeinern"
+            },
+            "group": "mesh",
+            "order": 140
+          }
+        }
+      }
+    },
+    "FemAdaptiveSettings": {
+      "title": "FemAdaptiveSettings",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Adaptive refinement",
+              "de": "Adaptive Verfeinerung"
+            },
+            "group": "mesh",
+            "order": 150
+          }
+        },
+        "targetError": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 100,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Target error",
+              "de": "Zielfehler"
+            },
+            "group": "mesh",
+            "order": 160
+          }
+        },
+        "maxIterations": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Refinement passes",
+              "de": "Verfeinerungsdurchläufe"
+            },
+            "group": "mesh",
+            "order": 170
+          }
+        },
+        "singularReach": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Singular reach",
+              "de": "Singularitätsreichweite"
+            },
+            "group": "mesh",
+            "order": 180
+          }
+        },
+        "passGrowth": {
+          "type": "number",
+          "exclusiveMinimum": 1,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Growth per pass",
+              "de": "Wachstum je Durchlauf"
+            },
+            "group": "mesh",
+            "order": 190
+          }
+        }
+      }
+    },
+    "FemMeshSize": {
+      "title": "FemMeshSize",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "target",
+        "size"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "$ref": "#/$defs/FemMeshTarget"
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Element size",
+              "de": "Elementgröße"
+            },
+            "group": "mesh",
+            "order": 200
+          }
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Radius",
+              "de": "Radius"
+            },
+            "group": "mesh",
+            "order": 210
+          }
+        }
+      }
+    },
+    "FemMeshTarget": {
+      "title": "FemMeshTarget",
+      "oneOf": [
+        {
+          "title": "FemMeshTargetNode",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id"
+          ],
+          "properties": {
+            "kind": {
+              "const": "node"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "title": "FemMeshTargetElement",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id"
+          ],
+          "properties": {
+            "kind": {
+              "const": "element"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "title": "FemMeshTargetRegion",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id"
+          ],
+          "properties": {
+            "kind": {
+              "const": "region"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "title": "FemMeshTargetPoint",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "at"
+          ],
+          "properties": {
+            "kind": {
+              "const": "point"
+            },
+            "at": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        }
+      ]
     }
   }
 }

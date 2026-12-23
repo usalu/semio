@@ -71,7 +71,7 @@ export interface ShardCommandPageCursor {
   readonly metadata: number;
 }
 
-export type ShardCommandIngressPage = { readonly cursor: ShardCommandPageCursor; readonly bytes: Uint8Array; readonly page: ActorBytePage };
+export type ShardCommandIngressPage = { readonly cursor: ShardCommandPageCursor; readonly bytes: Uint8Array; readonly page?: ActorBytePage; readonly following?: readonly { readonly cursor: ShardCommandPageCursor; readonly bytes: Uint8Array }[] };
 
 /** 📄️ Pages one command may cross in, derived — never chosen — from the same budget
  * `COMMAND_MAXIMUM_PAGES` in `📡️spr/🧵️channel/🦀️.rs` reads: the assembled host-answer ceiling over
@@ -92,9 +92,11 @@ export function createShardCommandIngressPages(input: {
   readonly seq: bigint;
   readonly command: Uint8Array;
   readonly windowSelectionReceipt?: true;
+  readonly commitWitness?: true;
 }): readonly ShardCommandIngressPage[] {
   if (input.command.length === 0) throw new Error("command ingress cannot encode an empty command");
   if(input.windowSelectionReceipt && input.command[0]!==1)throw new Error("selection receipt requires an action command");
+  if(input.commitWitness && input.command[0]!==1)throw new Error("commit witness requires an action command");
   const pageCount = Math.ceil(input.command.length / ACTOR_BYTE_PAGE_BYTES);
   if (pageCount > SHARD_COMMAND_MAXIMUM_PAGES) throw new Error(`command ingress exceeds ${SHARD_COMMAND_MAXIMUM_PAGES} pages`);
   const pages: ShardCommandIngressPage[] = [];
@@ -113,7 +115,7 @@ export function createShardCommandIngressPages(input: {
         pageIndex,
         pageCount,
         itemCount: 0,
-        metadata: input.windowSelectionReceipt ? 2 : 0,
+        metadata: (input.commitWitness ? 1 : 0) | (input.windowSelectionReceipt ? 2 : 0),
       },
       bytes: bytes.slice(),
       page: createActorBytePage(bytes),
@@ -130,6 +132,9 @@ export function createShardCommandIngressPages(input: {
 export type ShardAsset = readonly [name: string, bytes: ArrayBuffer];
 
 export type ShardJobStep = { readonly status: "running"; readonly progress?: Uint8Array } | { readonly status: "done"; readonly value: Uint8Array } | { readonly status: "failed"; readonly value: Uint8Array };
+
+/** 🛑️ What a cancel answers: the terminal step a job had already reached, or that the guest admitted the cancel, or that its actor is gone. */
+export type ShardJobCancel = ShardJobStep | { readonly status: "admitted" | "unavailable" };
 
 /** 📏️ Stand-in for the generated mirror of Rust `semio_framework_actor::ShardMetrics` (same "not-yet-
  * emitted `🤖️generated/🎭️actor/🟦️.ts`" reason as `ShardBudget` above) — MICROKERNEL-POOLED-ACTOR-PLUGIN-

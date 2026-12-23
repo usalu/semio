@@ -2,8 +2,9 @@ import type {Binary64} from "@semio-tech/framework/value/ieee754";
 /** 🧬 s.wfc.grid3d mutations — the TypeScript twin of the semantic vocabulary. The wire form is
  * internally tagged by the variant name, exactly as the committed fixture quintets carry it. */
 
-import type { Grid3dAxis, Grid3dCell, Grid3dDirection, Grid3dPinnedCell, Grid3dRestrictedCell, Grid3dRule, Grid3dSolver, Grid3dTile, Grid3dTileMedia } from "../📸️snapshot/🟦️.ts";
+import type { Grid3dSnapshot, Grid3dAxis, Grid3dCell, Grid3dDirection, Grid3dPinnedCell, Grid3dRestrictedCell, Grid3dRule, Grid3dSolver, Grid3dTile, Grid3dTileMedia } from "../📸️snapshot/🟦️.ts";
 
+export type Grid3dContent = Omit<Grid3dSnapshot, "schema">;
 export type Grid3dMutation =
   | { ChangeSeed: { seed: bigint } }
   | { ResizeGrid: { width: number; height: number; depth: number } }
@@ -24,6 +25,8 @@ export type Grid3dMutation =
   | { RenameTile: { id: string; newId: string } }
   | { ChangeSolver: Grid3dSolver }
   | { RestrictCell: { restricted: Grid3dRestrictedCell } }
+  | { SetCellPins: { layout: string; first: number; pins: string } }
+  | { ReplaceContent: { content: Grid3dContent } }
   | { UnrestrictCell: { x: number; y: number; z: number } };
 
 /** 🏷️ The kebab-case spelling of every variant, in declaration order — the same roster the Rust
@@ -49,6 +52,8 @@ export const GRID3D_MUTATION_KINDS = [
   "change-solver",
   "restrict-cell",
   "unrestrict-cell",
+  "set-cell-pins",
+  "replace-content",
 ] as const;
 
 export type Grid3dMutationKind = (typeof GRID3D_MUTATION_KINDS)[number];

@@ -2,7 +2,7 @@ import type { ClientFrame, WireLane, MutationEnvelope } from "@semio-tech/framew
 import { encodeClientFrame } from "@semio-tech/framework-replication";
 import type { ArtifactState } from "../🧾️document-state/🟦️.ts";
 import { flushMutationsToHubIfReady, queueOutbox, rejectReadOnlyExecutionTarget, releaseDocumentBackboneOwnership, returnToOutboxFront } from "../📮️hub-outbox/🟦️.ts";
-import { setStatus } from "../🎭️actor-lifecycle/🟦️.ts";
+import { setStatus } from "../🚦️document-status/🟦️.ts";
 
 export function sendWireFrame(state: ArtifactState, frame: ClientFrame, lane: WireLane): void {
   if (state.socket?.readyState === WebSocket.OPEN) state.socket.send(encodeClientFrame(frame, lane));

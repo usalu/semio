@@ -242,12 +242,11 @@ const workspaceList=(manifest:string,key:string):string[]=>{
  return [...list.matchAll(/"([^"]+)"/gu)].map(entry=>entry[1]!);
 };
 
-/** 🗂️ The crates of the nested Cargo workspaces the root manifest declares: its `[workspace] exclude` entries without wildcards, each read once as `<entry>/Cargo.toml`; the package of that manifest and the explicitly listed members of its `[workspace]` (a virtual workspace has no package of its own) each map to that manifest as their workspace. No walk of the tree: only what the declarations name is read. */
-export function testRustDeclaredCratesV1(rootManifest:string|undefined,read:(directory:string)=>string|undefined,rules:TestRustPolicyV1=policy):readonly TestRustCrateV1[]{
+/** 🗂️ The crates of the nested Cargo workspaces the root manifest declares: its `[workspace] exclude` entries without wildcards, each read once as `<entry>/Cargo.toml`; the package of that manifest and the explicitly listed members of its `[workspace]` (a virtual workspace has no package of its own) each map to that manifest as their workspace. An entry without a manifest of its own names a folder of workspaces, and its direct child directories are read the same way. No walk of the tree beyond that. */
+export function testRustDeclaredCratesV1(rootManifest:string|undefined,read:(directory:string)=>string|undefined,children:(directory:string)=>readonly string[]=()=>[],rules:TestRustPolicyV1=policy):readonly TestRustCrateV1[]{
  const rows=new Map<string,TestRustCrateV1>();
- for(const entry of workspaceList(rootManifest??"","exclude")){
-  const directory=entry.replaceAll("\\","/").replace(/\/$/u,"");
-  if(directory.includes("*"))continue;
+ const declared=workspaceList(rootManifest??"","exclude").map(entry=>entry.replaceAll("\\","/").replace(/\/$/u,"")).filter(directory=>!directory.includes("*"));
+ for(const directory of declared.flatMap(directory=>read(directory)===undefined?children(directory).map(child=>directory+"/"+child):[directory])){
   const text=read(directory);
   if(text===undefined)continue;
   const members=workspaceList(text,"members").filter(member=>!member.includes("*")).map(member=>{const manifest=read(directory+"/"+member.replace(/\/$/u,""));return manifest===undefined?undefined:packageName(manifest);});

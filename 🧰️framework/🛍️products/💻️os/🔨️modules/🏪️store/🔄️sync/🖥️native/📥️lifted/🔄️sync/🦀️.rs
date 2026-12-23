@@ -13,6 +13,11 @@ pub use archive_source::{NativeFolderArchiveSource, NativeFolderArchiveSeal, Nat
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "📖️archive-readback.rs"]
 mod archive_readback;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🧹️compaction.rs"]
+mod compaction;
+#[cfg(not(target_arch = "wasm32"))]
+pub use compaction::FOLDER_EVENT_COMPACTION_FLOOR_BYTES;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn extend_folder_checksum(checksum: u64, bytes: &[u8]) -> u64 {
@@ -191,8 +196,7 @@ impl FolderEventLogStorage {
         let semio_dir = self.folder.join(".semio");
         let created = !semio_dir.exists();
         std::fs::create_dir_all(&semio_dir).map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
-        let mut file = std::fs::OpenOptions::new().create(true).read(true).write(true).open(self.event_path()).map_err(|error| semio_os_vcs::VcsError::Backbone(error.to_string()))?;
-        file.try_lock().map_err(|error| semio_os_vcs::VcsError::Backbone(format!("folder event writer busy: {error}")))?;
+        let mut file = compaction::lock_current(&self.event_path()).map_err(|error| semio_os_vcs::VcsError::Backbone(format!("folder event writer busy: {error}")))?;
         if let Some(expected) = expected {
             let current = Self::events_from(&mut file)?.into_iter().rev().find(|prior| matches!(prior.kind, DOCUMENT_PUT_EVENT | DOCUMENT_ARCHIVE_PUT_EVENT) && prior.key == event.key);
             let matches = match (current.as_ref(), expected) {
@@ -233,6 +237,7 @@ impl FolderEventLogStorage {
             if let Err(rollback) = file.set_len(valid).and_then(|()| sync(&file)) { return Err(semio_os_vcs::VcsError::Backbone(format!("folder durability uncertain: {error}; rollback failed: {rollback}"))); }
             return Err(error);
         }
+        let _ = compaction::compact(file, &self.event_path());
         Ok(Some(event))
     }
     #[cfg(unix)]

@@ -8,6 +8,7 @@ use semio_framework_tool_run::{ToolRunIdentity, ToolRunTraceKind};
 use std::sync::Arc;
 use crate::editor::wfc2d::modes::edit::tools::fill::*;
 use crate::examples::hex_ring;
+use crate::Wfc2dSnapshot;
 use crate::inferences::solve_with_clock;
 use semio_framework_job::Generation;
 use semio_framework_job::InteractiveJob as _;
@@ -147,6 +148,24 @@ fn aborting_mid_run_cancels_and_never_writes_set_solve() {
     driver.close(&mut job);
 }
 
+/// 🚪️ A tab closed during a solve closes the running job without a cancel turn: at every point of the portable cases it releases its owners and dispatches nothing.
+#[test]
+fn closing_mid_run_releases_the_job_and_dispatches_nothing() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️close-mid-run/🔣️.json")).expect("portable close cases");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let snapshot = Arc::new(hex_ring::document());
+        let port = ToolRunJobPort::default();
+        let mut job = Wfc2dFillRunJob::new(identity(), snapshot, port.clone());
+        let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+        if case["closeAt"] == "afterFirstPartial" {
+            let saw_partial = (0..500000).any(|_| tick_payload(drive_once(&mut job, &mut driver, 1)).is_some_and(|payload| payload.decided_count() > 0 && !payload.done));
+            assert!(saw_partial, "need a live partial before closing");
+        }
+        driver.close(&mut job);
+        assert!(!port.has_effects(), "a closed run must not dispatch: {}", case["id"]);
+    }
+}
+
 #[test]
 fn every_authored_example_publishes_the_solved_payload() {
     for (index, snapshot) in crate::examples::documents().into_iter().enumerate() {
@@ -204,20 +223,24 @@ fn fill_completion_envelopes_follow_the_actual_tick_carrier() {
     let law: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️graph-fill-envelope/🔣️.json")).unwrap();
     assert_eq!(semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX, law["tickMaximumBytes"].as_u64().unwrap() as usize);
     assert_eq!(crate::editor::wfc2d::WFC_2D_RETAINED_RAW_BYTES, law["rawMaximumBytes"].as_u64().unwrap() as usize);
-    assert_eq!(crate::editor::wfc2d::WFC_2D_RETAINED_OUTPUT_BYTES, law["outputMaximumBytes"].as_u64().unwrap() as usize);
-    for (key, admitted) in [("acceptedAssignments", true), ("oversizedAssignments", false)] {
+    assert_eq!(crate::editor::wfc2d::WFC_2D_RETAINED_OUTPUT_BYTES, law["wfc2dOutputMaximumBytes"].as_u64().unwrap() as usize);
+    for (key, split) in [("acceptedAssignments", false), ("oversizedAssignments", true)] {
         let assignments = (0..law[key].as_u64().unwrap()).map(|index| (format!("slot-{index}"), Some("t".repeat(law["idBytes"].as_u64().unwrap() as usize)))).collect();
         let payload = Wfc2dFillTickPayload { assignments, source_revision: vec![7;32], contradiction: false, done: true, trace: Vec::new(), ..Default::default() };
-        let command = crate::editor::wfc2d::Wfc2dEditorCommand::CommitFill { payload_json: String::from_utf8(encode_fill_payload(&payload)).unwrap() };
-        let wire = semio_framework_pack_json::to_json_string(&command);
-        if admitted { assert!(wire.len() > 65536); assert!(wire.len() <= crate::editor::wfc2d::WFC_2D_RETAINED_RAW_BYTES); }
+        let parts = payload.clone().into_parts(FILL_PART_BYTES);
+        assert_eq!(parts.len() > 1, split);
         let port = ToolRunJobPort::default();
         let snapshot = Arc::new(crate::examples::two_room_corridor::document());
         let mut job = Wfc2dFillRunJob::new(identity(), snapshot, port.clone());
         let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
         job.finish_success(payload);
-        assert_eq!(port.has_effects(), admitted);
-        assert_eq!(job.take_set_solve().is_some(), admitted);
+        assert_eq!(port.has_effects(), !split, "nothing is stored before the last part");
+        let done = (0..10_000).any(|_| {
+            drive_once(&mut job, &mut driver, 1);
+            port.has_effects()
+        });
+        assert!(done, "the last part stores the result");
+        assert!(job.take_set_solve().is_some());
         driver.close(&mut job);
     }
 }
@@ -356,4 +379,113 @@ fn a_scoped_run_decides_the_chosen_slot_and_reports_the_rest_as_open() {
     assert!(!payload.contradiction);
     assert!(payload.assignments.contains_key(&chosen));
     assert!(payload.assignments.len() < snapshot.slots.len() || payload.open.is_empty());
+}
+
+fn large_documents() -> serde_json::Value {
+    serde_json::from_str(include_str!("../🧫️fixtures/📏️large-documents.json")).expect("fixture")
+}
+
+fn stated_document(value: &serde_json::Value) -> Wfc2dSnapshot {
+    semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture document")
+}
+
+#[test]
+fn parts_follow_the_portable_split_and_join_back_to_the_whole() {
+    let case = &large_documents()["parts"];
+    let payload: Wfc2dFillTickPayload = decode_fill_payload(case["payload"].to_string().as_bytes()).expect("payload");
+    let parts = payload.clone().into_parts(case["limit"].as_u64().expect("limit") as usize);
+    let listed: Vec<serde_json::Value> = parts
+        .iter()
+        .map(|part| {
+            let lists = [
+                ("assignments", part.assignments.keys().cloned().collect::<Vec<_>>()),
+                ("removed", part.removed.clone()),
+                ("open", part.open.keys().cloned().collect()),
+                ("trace", part.trace.iter().map(|event| event.slot_id.clone()).collect()),
+                ("scope", part.scope.clone()),
+            ];
+            serde_json::Value::Object(lists.into_iter().filter(|(_, names)| !names.is_empty()).map(|(list, names)| (list.to_string(), serde_json::json!(names))).collect())
+        })
+        .collect();
+    assert_eq!(serde_json::Value::Array(listed), case["expected"]);
+    let mut join = Wfc2dFillJoin::default();
+    let joined: Vec<Wfc2dFillTickPayload> = parts.iter().filter_map(|part| join.take(part.clone())).collect();
+    assert_eq!(joined, vec![payload]);
+    let mut gapped = Wfc2dFillJoin::default();
+    assert!(parts.iter().enumerate().filter(|(index, _)| *index != 1).all(|(_, part)| gapped.take(part.clone()).is_none()));
+}
+
+#[test]
+fn every_refusal_carries_the_portable_notice_and_both_texts() {
+    let fixture = large_documents();
+    let rows = fixture["refusals"].as_object().expect("refusals");
+    assert_eq!(rows.len(), WFC_2D_REFUSALS.len());
+    for refusal in WFC_2D_REFUSALS {
+        let row = &rows[refusal.code];
+        assert_eq!([refusal.notice, refusal.en, refusal.de], [row["notice"].as_str().unwrap(), row["en"].as_str().unwrap(), row["de"].as_str().unwrap()], "{}", refusal.code);
+    }
+    assert_eq!(Wfc2dRefusal::of("unheard-of").code, "wfc-internal-error");
+}
+
+#[test]
+fn a_headless_budget_grows_with_slots_times_tiles() {
+    for row in large_documents()["headless"].as_array().expect("rows") {
+        let number = |key: &str| row[key].as_u64().expect("number");
+        let budget = crate::inferences::Wfc2dHeadlessBudget::of(number("slots") as usize, number("tiles") as usize);
+        assert_eq!((budget.fuel, budget.items as u64, budget.bytes as u64, budget.microseconds), (number("fuel"), number("items"), number("bytes"), number("microseconds")));
+    }
+}
+
+#[test]
+fn a_search_out_of_budget_settles_complete_and_keeps_its_decided_slots() {
+    let case = &large_documents()["exhausted"];
+    let port = ToolRunJobPort::default();
+    let mut job = Wfc2dFillRunJob::new(identity(), Arc::new(stated_document(&case["document"])), port.clone());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let last = (0..100_000).find_map(|_| tick_payload(drive_once(&mut job, &mut driver, 1)).filter(|payload| payload.done)).expect("the run settles");
+    let kept: Vec<&str> = case["kept"].as_array().expect("kept").iter().map(|slot| slot.as_str().expect("slot")).collect();
+    assert!(kept.iter().all(|slot| last.assignments.get(*slot).is_some_and(Option::is_some)), "{:?}", last.assignments);
+    assert!(port.has_effects() && job.take_set_solve().is_some());
+    driver.close(&mut job);
+}
+
+#[test]
+fn a_tick_lists_only_what_changed_on_a_large_graph() {
+    let case = &large_documents()["sparse"];
+    let slots = case["slots"].as_u64().expect("slots") as usize;
+    let mut document = stated_document(&large_documents()["exhausted"]["document"]);
+    let slot = document.slots[0].clone();
+    document.slots = (0..slots).map(|index| { let mut slot = slot.clone(); slot.id = format!("s{index}"); slot }).collect();
+    document.edges.clear();
+    let port = ToolRunJobPort::default();
+    let mut job = Wfc2dFillRunJob::new(identity(), Arc::new(document), port);
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let mut deciding = 0;
+    let mut done = false;
+    for _ in 0..1_000_000 {
+        let Some(payload) = tick_payload(drive_once(&mut job, &mut driver, 64)) else { continue };
+        if payload.done {
+            done = true;
+            break;
+        }
+        if payload.delta && payload.decided_count() > 0 {
+            deciding += 1;
+            if deciding > 1 {
+                assert!(payload.assignments.len() + payload.removed.len() + payload.open.len() <= case["mostChangedPerTick"].as_u64().expect("bound") as usize, "{} {} {}", payload.assignments.len(), payload.removed.len(), payload.open.len());
+            }
+        }
+    }
+    assert!(done && deciding > 2);
+    driver.close(&mut job);
+}
+
+/// 📏️ The result of the largest admitted document stays one message under the admitted input bytes.
+#[test]
+fn the_result_of_the_largest_document_is_one_admitted_message() {
+    let slots: Vec<String> = (0..65_536).map(|index| format!("slot-{index}")).collect();
+    let cells = crate::editor::wfc2d::transient::packed_cells(slots.iter().map(String::as_str), ["ink"].into_iter(), |_| Some("ink"));
+    assert_eq!(cells.len(), 174_764);
+    let solve = crate::editor::wfc2d::transient::SetSolve { cells, contradiction: false, source_revision: vec![255; 32] };
+    let command = crate::editor::wfc2d::Wfc2dEditorCommand::CommitFill { payload_json: semio_framework_pack_json::to_json_string(&solve) };
+    assert!(semio_framework_pack_json::to_json_string(&command).len() <= crate::editor::wfc2d::WFC_2D_RETAINED_RAW_BYTES);
 }

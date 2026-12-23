@@ -5,7 +5,7 @@ use protocol::causal::transition::HistoryFoldIndex;
 
 use std::collections::BTreeSet;
 
-use neural::{cluster_operator_info, Atom, ChannelSpec, Dictionary, EvalChannels, Neuron, OperatorInfo, Value as NeuralValue, INPUT_KIND, OUTPUT_KIND};
+use neural::{function_operator_info, Atom, ChannelSpec, Dictionary, EvalChannels, Neuron, OperatorInfo, Value as NeuralValue, INPUT_KIND, OUTPUT_KIND};
 
 use crate::artifact::*;
 use semio_framework_artifact_flow_flow::widget_id_for;
@@ -137,8 +137,8 @@ pub fn widget_operator_info(widget: &Widget, kind_infos: &HistoryFoldIndex<Strin
         Widget::Variable { name, schema, .. } => {
             let (inputs, outputs) = variable_io_ports(name, schema);
             let info = OperatorInfo {
-                id: "core.variable".into(),
-                extension: "core".into(),
+                id: "primitive.variable".into(),
+                extension: "primitive".into(),
                 name: name.clone(),
                 abbreviation: name.chars().take(3).collect(),
                 icon: "emoji:🔣️".into(),
@@ -149,7 +149,7 @@ pub fn widget_operator_info(widget: &Widget, kind_infos: &HistoryFoldIndex<Strin
             };
             Some(info)
         }
-        Widget::Cluster { id, name, tree, .. } => Some(cluster_operator_info(id, if name.is_empty() { "Cluster" } else { name }, tree)),
+        Widget::Cluster { id, name, tree, params, .. } => Some(function_operator_info(id, if name.is_empty() { "Cluster" } else { name }, semio_framework_artifact_flow_flow::function_mode(params), tree)),
         _ => None,
     }
 }
@@ -157,10 +157,10 @@ pub fn widget_operator_info(widget: &Widget, kind_infos: &HistoryFoldIndex<Strin
 pub fn widget_to_inner_neuron(widget: &Widget) -> Option<Neuron> {
     match widget {
         Widget::Neuron { id, neuron_kind, params, .. } => Some(Neuron::with_kind(id, neuron_kind, params.clone())),
-        Widget::InputSlider { id, label, value, .. } => Some(Neuron::with_kind(id, "core.number", Dictionary::new().insert("label", NeuralValue::Atom(Atom::String(label.clone()))).insert("value", NeuralValue::Atom(Atom::Decimal(*value))))),
-        Widget::InputNote { id, text } => Some(Neuron::with_kind(id, "core.text", Dictionary::new().insert("value", NeuralValue::Atom(Atom::String(text.clone()))))),
-        Widget::InputImage { id, src } => Some(Neuron::with_kind(id, "core.image", Dictionary::new().insert("dataUrl", NeuralValue::Atom(Atom::String(src.clone()))))),
-        Widget::Variable { id, name, schema } => Some(Neuron::with_kind(id, "core.variable", Dictionary::new().insert("name", NeuralValue::Atom(Atom::String(name.clone()))).insert("schema", NeuralValue::Atom(Atom::String(schema.clone()))))),
+        Widget::InputSlider { id, label, value, min, max, step } => Some(Neuron::with_kind(id, "primitive.number", Dictionary::new().insert("label", NeuralValue::Atom(Atom::String(label.clone()))).insert("value", NeuralValue::Atom(Atom::Decimal(*value))).insert("min", NeuralValue::Atom(Atom::Decimal(*min))).insert("max", NeuralValue::Atom(Atom::Decimal(*max))).insert("step", NeuralValue::Atom(Atom::Decimal(*step))))),
+        Widget::InputNote { id, text } => Some(Neuron::with_kind(id, "primitive.text", Dictionary::new().insert("value", NeuralValue::Atom(Atom::String(text.clone()))))),
+        Widget::InputImage { id, src } => Some(Neuron::with_kind(id, "primitive.image", Dictionary::new().insert("dataUrl", NeuralValue::Atom(Atom::String(src.clone()))))),
+        Widget::Variable { id, name, schema } => Some(Neuron::with_kind(id, "primitive.variable", Dictionary::new().insert("name", NeuralValue::Atom(Atom::String(name.clone()))).insert("schema", NeuralValue::Atom(Atom::String(schema.clone()))))),
         _ => None,
     }
 }
@@ -239,7 +239,7 @@ pub fn infer_port_schema(outputs: &HistoryFoldIndex<String, Dictionary>, kind_in
     "dictionary".into()
 }
 
-/// 🧩️ Built-in "core.*" neuron kinds recognized when reconstructing a widget from an evaluated neuron.
+/// 🧩️ Built-in "primitive.*" neuron kinds recognized when reconstructing a widget from an evaluated neuron.
 enum CoreNeuronKind {
     Number,
     Text,
@@ -250,10 +250,10 @@ enum CoreNeuronKind {
 impl CoreNeuronKind {
     pub fn parse(kind: &str) -> Option<Self> {
         match kind {
-            "core.number" => Some(Self::Number),
-            "core.text" => Some(Self::Text),
-            "core.image" => Some(Self::Image),
-            "core.variable" => Some(Self::Variable),
+            "primitive.number" => Some(Self::Number),
+            "primitive.text" => Some(Self::Text),
+            "primitive.image" => Some(Self::Image),
+            "primitive.variable" => Some(Self::Variable),
             _ => None,
         }
     }
@@ -270,7 +270,10 @@ pub fn neuron_to_exploded_widget(neuron: &Neuron) -> Widget {
         kind => match CoreNeuronKind::parse(kind) {
             Some(CoreNeuronKind::Number) => {
                 match neuron.params.get("label").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()) {
-                    Some(label) => Widget::InputSlider { id: neuron.id.clone(), label: label.into(), value: neuron.params.get("value").and_then(|value| value.as_atom()).and_then(|atom| atom.as_f64()).unwrap_or(3.0), min: FLOW_SLIDER_MIN, max: FLOW_SLIDER_MAX, step: FLOW_SLIDER_STEP },
+                    Some(label) => {
+                        let bound = |key: &str, standard: f64| neuron.params.get(key).and_then(|value| value.as_atom()).and_then(|atom| atom.as_f64()).unwrap_or(standard);
+                        Widget::InputSlider { id: neuron.id.clone(), label: label.into(), value: bound("value", 3.0), min: bound("min", FLOW_SLIDER_MIN), max: bound("max", FLOW_SLIDER_MAX), step: bound("step", FLOW_SLIDER_STEP) }
+                    }
                     None => Widget::Neuron { id: neuron.id.clone(), neuron_kind: neuron.kind.clone(), params: neuron.params.clone(), input_ports: vec![], output_ports: vec![], preview: true },
                 }
             }
@@ -358,35 +361,16 @@ pub fn collect_live_geometry_handles_from_channels(channels: &EvalChannels) -> V
     handles
 }
 
-fn collect_drawing_handles_from_value(value: &NeuralValue, handles: &mut Vec<String>) {
-    if let Some(dict) = value.as_dictionary() {
-        collect_drawing_handles_from_dictionary(dict, handles);
-    }
-}
-
-/// 🖍️ A drawing is the `draw.drawing`-schema dictionary the draw operators emit; its `handle` is the
-/// kernel's content address (hex), so the schema — never a handle spelling — identifies it.
-fn collect_drawing_handles_from_dictionary(dict: &Dictionary, handles: &mut Vec<String>) {
-    if dict.schema() == Some("draw.drawing") {
-        if let Some(handle) = dict.get("handle").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()) {
-            handles.push(handle.to_string());
+/// 🎟️ Every `handle` string in `dictionary`, nested to any depth; the host never asks which kernel made it.
+pub fn collect_handles_from_dictionary(dictionary: &Dictionary, handles: &mut std::collections::BTreeSet<String>) {
+    for key in dictionary.keys() {
+        let Some(value) = dictionary.get(key) else { continue };
+        if let Some(nested) = value.as_dictionary() {
+            collect_handles_from_dictionary(nested, handles);
+        } else if key == "handle" {
+            handles.extend(value.as_atom().and_then(|atom| atom.as_str()).map(str::to_string));
         }
     }
-    for key in dict.keys() {
-        if let Some(value) = dict.get(key) {
-            collect_drawing_handles_from_value(value, handles);
-        }
-    }
-}
-
-pub fn collect_live_drawing_handles_from_channels(channels: &EvalChannels) -> Vec<String> {
-    let mut handles = Vec::new();
-    for dict in channels.outputs.values().chain(channels.inputs.values()) {
-        collect_drawing_handles_from_dictionary(dict, &mut handles);
-    }
-    handles.sort();
-    handles.dedup();
-    handles
 }
 
 pub fn is_global_eval_error_json(json: &str) -> bool {

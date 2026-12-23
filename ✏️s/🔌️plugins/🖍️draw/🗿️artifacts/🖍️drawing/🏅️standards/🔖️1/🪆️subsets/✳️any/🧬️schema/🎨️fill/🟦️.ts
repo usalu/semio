@@ -1,39 +1,44 @@
 /** 🎨️ Owned fill edits shared by inspector controls and gradient handles. */
 import {sampleGradientStops} from "./🎨️sampling/🟦️.ts";
 import type { Color, Stop, Fill } from "./🖌️paint-model/🟦️.ts";
-export type FillEdit = {kind:"type";value:"none"|Fill["kind"]} | {kind:"coordinate";axis:"x1"|"y1"|"x2"|"y2"|"cx"|"cy"|"r";value:number} | {kind:"color";index?:number;value:Color} | {kind:"alpha";index?:number;value:number} | {kind:"offset";index:number;value:number} | {kind:"addStop";offset:number} | {kind:"removeStop";index:number};
+export type FillEdit = {kind:"type";value:"none"|Exclude<Fill["kind"],"pattern">} | {kind:"coordinate";axis:"x1"|"y1"|"x2"|"y2"|"cx"|"cy"|"r"|"angle"|"width"|"height";value:number} | {kind:"color";index?:number;value:Color} | {kind:"alpha";index?:number;value:number} | {kind:"offset";index:number;value:number} | {kind:"addStop";offset:number} | {kind:"removeStop";index:number} | {kind:"pattern";asset:string;width:number;height:number};
 const invalid = (message:string):never => { throw new Error(message); };
 const unit = (value:number):number => Number.isFinite(value) && value>=0 && value<=1 ? value : invalid("Value must be between zero and one");
 export function editFill(source:Fill|null, edit:FillEdit):Fill|null {
   if (source && "stops" in source && (source.stops.length>64 || source.stops.some(stop => !Number.isFinite(stop.offset) || stop.offset<0 || stop.offset>1 || stop.color.some(value => !Number.isFinite(value) || value<0 || value>1)))) invalid("Invalid gradient stops");
+  if (edit.kind==="pattern") {
+    if (!edit.asset || ![edit.width,edit.height].every(value=>Number.isFinite(value)&&value>0)) invalid("drawing.fill.pattern-invalid");
+    return {kind:"pattern",asset:edit.asset,width:edit.width,height:edit.height,transform:source?.kind==="pattern"?[...source.transform]:[1,0,0,1,0,0]};
+  }
   if (edit.kind==="type") {
-    const color:Color = source?.kind==="solid" ? [...source.color] : source?.stops[0] ? [...source.stops[0].color] : [0,0,0,1];
+    const color:Color = source?.kind==="solid" ? [...source.color] : source && "stops" in source && source.stops[0] ? [...source.stops[0].color] : [0,0,0,1];
     const stops:Stop[] = source && "stops" in source && source.stops.length ? structuredClone(source.stops) : [{offset:0,color},{offset:1,color:[1,1,1,color[3]]}];
     if (edit.value==="none") return null;
     if (source?.kind===edit.value) return structuredClone(source);
     if (edit.value==="solid") return {kind:"solid",color};
+    if (edit.value==="conicGradient") return {kind:"conicGradient",cx:50,cy:50,angle:0,stops};
     return edit.value==="linearGradient" ? {kind:"linearGradient",x1:0,y1:0,x2:100,y2:0,stops} : {kind:"radialGradient",cx:50,cy:50,r:50,stops};
   }
-  if (!source) return invalid("Enable a fill first");
+  if (!source) return invalid("drawing.fill.enable-first");
   const fill=structuredClone(source);
-  const stops=():Stop[] => "stops" in fill ? fill.stops : invalid("Select a gradient fill");
-  const stop=(index:number):Stop => Number.isInteger(index) && index>=0 && stops()[index] ? stops()[index]! : invalid("Missing gradient stop");
-  const color=(index?:number):Color => fill.kind==="solid" && index===undefined ? fill.color : index!==undefined ? stop(index).color : invalid("Select a gradient stop");
+  const stops=():Stop[] => "stops" in fill ? fill.stops : invalid("drawing.fill.gradient-required");
+  const stop=(index:number):Stop => Number.isInteger(index) && index>=0 && stops()[index] ? stops()[index]! : invalid("drawing.fill.missing-gradient-stop");
+  const color=(index?:number):Color => fill.kind==="solid" && index===undefined ? fill.color : index!==undefined ? stop(index).color : invalid("drawing.fill.select-a-gradient-stop");
   switch(edit.kind) {
     case "coordinate":
-      if (!Number.isFinite(edit.value) || (edit.axis==="r" && edit.value<=0) || !(edit.axis in fill)) invalid("Invalid gradient coordinate");
+      if (!Number.isFinite(edit.value) || (["r","width","height"].includes(edit.axis) && edit.value<=0) || !(edit.axis in fill)) invalid("drawing.input.invalid-gradient-coordinate");
       (fill as unknown as Record<string,unknown>)[edit.axis]=edit.value; break;
     case "color": {
-      if(edit.value.length!==4||edit.value.some(value=>!Number.isFinite(value)||value<0||value>1))invalid("Invalid color components");
-      const target=color(edit.index);for(let index=0;index<4;index++){const value=edit.value[index];if(value===undefined)return invalid("Invalid color components");target[index]=value;}
+      if(edit.value.length!==4||edit.value.some(value=>!Number.isFinite(value)||value<0||value>1))invalid("drawing.fill.color-invalid");
+      const target=color(edit.index);for(let index=0;index<4;index++){const value=edit.value[index];if(value===undefined)return invalid("drawing.fill.color-invalid");target[index]=value;}
       break;
     }
     case "alpha": color(edit.index)[3]=unit(edit.value); break;
     case "offset": stop(edit.index).offset=unit(edit.value); stops().sort((a,b)=>a.offset-b.offset); break;
-    case "removeStop": if(stops().length<=2) invalid("A gradient needs at least two stops"); stop(edit.index); stops().splice(edit.index,1); break;
+    case "removeStop": if(stops().length<=2) invalid("drawing.fill.stops-two"); stop(edit.index); stops().splice(edit.index,1); break;
     case "addStop": {
       const offset=unit(edit.offset),items=stops();
-      if(!items.length || items.length>=64) invalid("Cannot add another gradient stop");
+      if(!items.length || items.length>=64) invalid("drawing.fill.cannot-add-another-gradient-stop");
       items.sort((a,b)=>a.offset-b.offset);
       const color=sampleGradientStops(items,offset);
       let right=items.findIndex(stop=>stop.offset>offset); if(right<0) right=items.length;

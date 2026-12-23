@@ -11,8 +11,8 @@ fn solve_multi_case_applies_member_udl_equivalent_loads() {
         elements: vec![BeamEb2 { id: "e1".into(), start: "a".into(), end: "b".into(), e, area, iy, density: 0.0 }.into()],
         supports: vec![Support { node_id: "a".into(), fixed: vec![Dof::Tx, Dof::Ty, Dof::Rz] }],
     };
-    let case = LoadCase { id: "udl".into(), nodal_loads: vec![], member_loads: vec![("e1".into(), MemberUdl { wx: 0.0, wy: -w, wz: 0.0 })], self_weight: false };
-    let results = solve_multi_case(&model, &[case], &[], [0.0, 0.0, 0.0]).expect("solves");
+    let case = LoadCase { id: "udl".into(), nodal_loads: vec![], member_loads: vec![("e1".into(), MemberUdl { wx: 0.0, wy: -w, wz: 0.0 })], self_weight: false, thermal: vec![], prescribed: vec![] };
+    let results = solve_multi_case(&model, &[case], &[], [0.0, 0.0, 0.0], &crate::SolverSettings::default()).expect("solves");
     let sparse_result = results.get(&ResultSource::LoadCase("udl".into())).unwrap();
 
     let dense_model = Model {
@@ -37,7 +37,7 @@ fn solve_multi_case_applies_member_udl_equivalent_loads() {
 /// happen to exercise (those only touch `Plane`/`VonMises`).
 #[test]
 fn element_scalar_average_covers_every_variant_and_scalar_combination() {
-    let plane = ElementResult::Plane { gauss: vec![PlaneStress { sxx: 1.0, syy: 2.0, sxy: 3.0, von_mises: 4.0 }] };
+    let plane = ElementResult::Plane { gauss: vec![PlaneStress { sxx: 1.0, syy: 2.0, sxy: 3.0, szz: 0.0, von_mises: 4.0 }] };
     assert_eq!(element_scalar_average(&plane, StressScalar::VonMises), Some(4.0));
     assert_eq!(element_scalar_average(&plane, StressScalar::Sxx), Some(1.0));
     assert_eq!(element_scalar_average(&plane, StressScalar::Syy), Some(2.0));

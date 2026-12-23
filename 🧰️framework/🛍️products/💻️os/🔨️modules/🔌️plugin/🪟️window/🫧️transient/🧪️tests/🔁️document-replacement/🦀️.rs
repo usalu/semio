@@ -31,27 +31,29 @@ mod document_window_replacement_tests {
         let mut cancellations = semio_plugin_testing_laws::artifact_app_laws::KeyedCancellationFixture::open();
         let mut old = cancellations.begin_keyed(key(1));
         let mut old_single = cancellations.begin(key(2));
+        for _ in 0..64 {
+            let cx = cancellations.scope.cx();
+            assert!(!cancellations.issuer.renew_scope_generation(cx).unwrap(), "a live lease holds the renewal");
+        }
+        assert_eq!(old.token.is_cancelled_now(), expected["oldWorkCancelled"].as_bool().unwrap());
+        assert!(old_single.token.is_cancelled_now());
+        assert!(old.try_claim_publication().is_none());
+        assert!(old.rebind_keyed(semio_framework_job::RevisionId(1), semio_framework_job::Generation(1)).is_err());
+        old.finish();
+        old_single.finish();
+        cancellations.close_lease(old);
+        cancellations.close_lease(old_single);
         let mut renewed = false;
         for _ in 0..100_000 {
             let cx = cancellations.scope.cx();
             if cancellations.issuer.renew_scope_generation(cx).unwrap() { renewed = true; break; }
         }
-        assert!(renewed, "the scope generation renewal settles");
+        assert!(renewed, "the scope generation renewal settles once the cancelled leases retired");
         let mut fresh = cancellations.begin_keyed(key(3));
-        assert_eq!(old.token.is_cancelled_now(), expected["oldWorkCancelled"].as_bool().unwrap());
-        assert!(old_single.token.is_cancelled_now());
-        assert!(old.try_claim_publication().is_none());
-        assert!(old.rebind_keyed(semio_framework_job::RevisionId(1), semio_framework_job::Generation(1)).is_err());
         assert_eq!(fresh.token.is_cancelled_now(), expected["newWorkCancelled"].as_bool().unwrap());
-        assert!(fresh.try_claim_publication().is_some());
-        old.finish();
-        old_single.finish();
-        assert!(!fresh.token.is_cancelled_now());
         assert!(fresh.try_claim_publication().is_some());
         fresh.finish();
         assert_eq!(cancellations.handle().active_operation_count(), 0);
-        cancellations.close_lease(old);
-        cancellations.close_lease(old_single);
         cancellations.close_lease(fresh);
         cancellations.close();
     }

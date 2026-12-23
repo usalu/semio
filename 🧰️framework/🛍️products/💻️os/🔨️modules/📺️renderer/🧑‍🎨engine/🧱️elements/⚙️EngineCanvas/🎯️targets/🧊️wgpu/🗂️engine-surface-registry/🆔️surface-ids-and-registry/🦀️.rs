@@ -50,6 +50,15 @@ impl FlowPortAddresses {
     pub(super) fn is_empty(&self) -> bool { self.0.is_empty() }
 }
 
+/// 🛬️ One eased camera move under way: the shared shift, when it began and the camera it last set, so that any other
+/// camera change ends it.
+pub struct NodeGraphViewMove {
+    pub shift: infinite_canvas::directed_dag::DagViewShift,
+    pub started_ms: f64,
+    pub at: [f64; 3],
+    pub over: bool,
+}
+
 #[derive(Default)]
 pub struct NodeGraphSyncCache {
     pub window_id: Option<EngineSurfaceId>,
@@ -73,6 +82,16 @@ pub struct NodeGraphSyncCache {
     pub scene_owns_hover: bool,
     pub scene_pack: Option<Vec<u8>>,
     pub interaction_domain: Option<Arc<semio_ui_declaration::ui::NodeGraphInteractionDomain>>,
+    /// 🫳️ Whether a new selection still has to be moved out from under whatever floats over it.
+    pub view_due: bool,
+    /// 🛬️ The eased camera move under way.
+    pub view_move: Option<NodeGraphViewMove>,
+    /// ✏️ Whether the published graph may be edited here.
+    pub editable: bool,
+    /// ⏳️ How far the published graph is computed, when its scene offers to stop or repeat that.
+    pub evaluation: Option<semio_os_node_graph::GraphEvaluation>,
+    /// 🫳️ The nodes the published graph names as resting on a held control.
+    pub provisional: Vec<String>,
 }
 
 pub struct EngineSurface {

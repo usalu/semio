@@ -32,6 +32,27 @@
         "order": 10
       }
     },
+    "outputDecided": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "base64",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Decided pixels",
+          "de": "Entschiedene Pixel"
+        },
+        "description": {
+          "en": "Base64 mask of the decided pixels; absent when every pixel is decided.",
+          "de": "Base64-Maske der entschiedenen Pixel; fehlt, wenn alle entschieden sind."
+        },
+        "group": "output",
+        "order": 15
+      }
+    },
     "contradiction": {
       "type": "boolean",
       "x-semio-ui": {

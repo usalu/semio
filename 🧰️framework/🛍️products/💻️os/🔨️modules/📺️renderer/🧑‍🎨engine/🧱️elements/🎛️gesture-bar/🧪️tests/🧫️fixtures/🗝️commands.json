@@ -1,0 +1,83 @@
+[
+ {
+  "id": "a full gesture app gets cancel, back, next, mirror and done in bar order",
+  "keybindings": [
+   [
+    "escape",
+    "canvasEscape"
+   ],
+   [
+    "enter",
+    "canvasCommitDraft"
+   ],
+   [
+    "tab",
+    "gestureNext"
+   ]
+  ],
+  "actions": [
+   "gestureMirror",
+   "canvasCommitDraft",
+   "gestureNext",
+   "canvasEscape",
+   "gestureBack",
+   "other"
+  ],
+  "commands": [
+   [
+    "cancel",
+    "canvasEscape"
+   ],
+   [
+    "back",
+    "gestureBack"
+   ],
+   [
+    "next",
+    "gestureNext"
+   ],
+   [
+    "mirror",
+    "gestureMirror"
+   ],
+   [
+    "done",
+    "canvasCommitDraft"
+   ]
+  ]
+ },
+ {
+  "id": "done is whatever Enter is bound to",
+  "keybindings": [
+   [
+    "enter",
+    "drawCommit"
+   ]
+  ],
+  "actions": [
+   "drawCommit",
+   "canvasEscape"
+  ],
+  "commands": [
+   [
+    "cancel",
+    "canvasEscape"
+   ],
+   [
+    "done",
+    "drawCommit"
+   ]
+  ]
+ },
+ {
+  "id": "an action the window does not declare gets no key",
+  "keybindings": [
+   [
+    "enter",
+    "canvasCommitDraft"
+   ]
+  ],
+  "actions": [],
+  "commands": []
+ }
+]

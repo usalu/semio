@@ -1,0 +1,41 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.storeys",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Storeys",
+      "de": "Geschosse"
+    },
+    "reuse": {
+      "en": "Storeys",
+      "de": "Geschosse"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Number of storeys.",
+      "de": "Anzahl der Geschosse."
+    },
+    "reuse": {
+      "en": "Number of storeys.",
+      "de": "Anzahl der Geschosse."
+    }
+  },
+  "field": "storeys",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "1",
+    "minimum": 1,
+    "maximum": 200,
+    "integer": true
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

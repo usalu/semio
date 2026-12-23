@@ -2,38 +2,543 @@
   "schema": "spatial.interaction",
   "id": "curve.arc",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Arc", "de": "Bogen" },
-    "reuse": { "en": "Arc", "de": "Bogen" }
-  },
+  "label": {"native": {"en": "Arc", "de": "Bogen"}, "reuse": {"en": "Arc", "de": "Bogen"}},
+  "key": "r",
+  "produces": {"typology": "spatial.shape.curve.arc"},
   "interaction": {
     "spatialGroundPick": true,
     "pickDisabledStates": ["idle", "committed"],
-    "groundPointerMoveStates": ["center_of_arc", "start_of_arc", "end_point_or_angle"],
+    "groundPointerMoveStates": ["center_of_arc", "start_of_arc", "end_point_or_angle", "arc_end_point", "arc_tangent_direction"],
     "heightDragStates": [],
     "verticalRodStates": [],
     "heightConfirmState": null,
-    "lengthEntry": [
-      {
-        "state": "start_of_arc",
-        "anchor": "points.center",
-        "field": "cursor",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
-      },
-      {
-        "state": "end_point_or_angle",
-        "anchor": "points.start",
-        "field": "cursor",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
-      }
-    ]
+    "lengthEntry": [{"state": "start_of_arc", "anchor": "points.center", "field": "cursor", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"}]
   },
+  "definitions": [
+    {"name": "pointerPosition", "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}},
+    {
+      "name": "snappedPosition",
+      "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]}
+    },
+    {"name": "snapKind", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}},
+    {
+      "name": "pickedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]}},
+        "then": {"kind": "definition", "name": "snappedPosition"},
+        "else": {"kind": "definition", "name": "pointerPosition"}
+      }
+    },
+    {"name": "typedValue", "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}},
+    {"name": "cursor", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+    {"name": "firstPoint", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "anchorA"}]}},
+    {
+      "name": "placedCentre",
+      "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}, {"kind": "field", "name": "center"}]}
+    },
+    {"name": "placedStart", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}, {"kind": "field", "name": "start"}]}},
+    {"name": "lockedRadius", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "lockRadius"}]}},
+    {"name": "arcMode", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "arcMode"}]}},
+    {
+      "name": "isThreePointArc",
+      "value": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "arcMode"}]},
+        "right": {"kind": "const", "value": "threePoint"}
+      }
+    },
+    {
+      "name": "isTangentArc",
+      "value": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "arcMode"}]},
+        "right": {"kind": "const", "value": "tangent"}
+      }
+    },
+    {
+      "name": "isCentreArc",
+      "value": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "arcMode"}]},
+        "right": {"kind": "const", "value": "center"}
+      }
+    },
+    {
+      "name": "farEndPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isThreePointArc"},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "anchorB"}]},
+        "else": {"kind": "definition", "name": "cursor"}
+      }
+    },
+    {
+      "name": "chord",
+      "value": {
+        "kind": "call",
+        "function": "sub",
+        "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "anchorB"}]}, {"kind": "definition", "name": "firstPoint"}]
+      }
+    },
+    {"name": "chordNormal", "value": {"kind": "call", "function": "perpendicular2d", "args": [{"kind": "definition", "name": "chord"}]}},
+    {
+      "name": "tangentNormal",
+      "value": {
+        "kind": "call",
+        "function": "perpendicular2d",
+        "args": [{"kind": "call", "function": "normalize", "args": [{"kind": "definition", "name": "chord"}]}]
+      }
+    },
+    {
+      "name": "towardsCursor",
+      "value": {"kind": "call", "function": "sub", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "definition", "name": "firstPoint"}]}
+    },
+    {"name": "towardsCursorNormal", "value": {"kind": "call", "function": "perpendicular2d", "args": [{"kind": "definition", "name": "towardsCursor"}]}},
+    {
+      "name": "cursorDistanceSquared",
+      "value": {"kind": "call", "function": "dot", "args": [{"kind": "definition", "name": "towardsCursor"}, {"kind": "definition", "name": "towardsCursor"}]}
+    },
+    {
+      "name": "cursorBesideTangent",
+      "value": {"kind": "call", "function": "dot", "args": [{"kind": "definition", "name": "towardsCursor"}, {"kind": "definition", "name": "tangentNormal"}]}
+    },
+    {
+      "name": "turnsCounterClockwise",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isThreePointArc"},
+        "then": {
+          "kind": "binop",
+          "operation": ">",
+          "left": {"kind": "call", "function": "dot", "args": [{"kind": "definition", "name": "towardsCursorNormal"}, {"kind": "definition", "name": "chord"}]},
+          "right": {"kind": "const", "value": 0}
+        },
+        "else": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "cursorBesideTangent"}, "right": {"kind": "const", "value": 0}}
+      }
+    },
+    {
+      "name": "cursorDirection",
+      "value": {
+        "kind": "call",
+        "function": "normalize",
+        "args": [{"kind": "call", "function": "sub", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "definition", "name": "placedCentre"}]}]
+      }
+    },
+    {
+      "name": "liveArc",
+      "value": {
+        "kind": "object",
+        "fields": {
+          "center": {
+            "kind": "if",
+            "condition": {"kind": "definition", "name": "isThreePointArc"},
+            "then": {
+              "kind": "call",
+              "function": "add",
+              "args": [
+                {"kind": "definition", "name": "firstPoint"},
+                {
+                  "kind": "call",
+                  "function": "scale",
+                  "args": [
+                    {
+                      "kind": "call",
+                      "function": "sub",
+                      "args": [
+                        {
+                          "kind": "call",
+                          "function": "scale",
+                          "args": [{"kind": "definition", "name": "chordNormal"}, {"kind": "definition", "name": "cursorDistanceSquared"}]
+                        },
+                        {
+                          "kind": "call",
+                          "function": "scale",
+                          "args": [
+                            {"kind": "definition", "name": "towardsCursorNormal"},
+                            {"kind": "call", "function": "dot", "args": [{"kind": "definition", "name": "chord"}, {"kind": "definition", "name": "chord"}]}
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "binop",
+                      "operation": "/",
+                      "left": {"kind": "const", "value": 1},
+                      "right": {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {"kind": "const", "value": 2},
+                        "right": {
+                          "kind": "call",
+                          "function": "dot",
+                          "args": [{"kind": "definition", "name": "chordNormal"}, {"kind": "definition", "name": "towardsCursor"}]
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "else": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isTangentArc"},
+              "then": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "firstPoint"},
+                  {
+                    "kind": "call",
+                    "function": "scale",
+                    "args": [
+                      {"kind": "definition", "name": "tangentNormal"},
+                      {
+                        "kind": "binop",
+                        "operation": "/",
+                        "left": {"kind": "definition", "name": "cursorDistanceSquared"},
+                        "right": {
+                          "kind": "binop",
+                          "operation": "*",
+                          "left": {"kind": "const", "value": 2},
+                          "right": {"kind": "definition", "name": "cursorBesideTangent"}
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "else": {"kind": "definition", "name": "placedCentre"}
+            }
+          },
+          "end": {
+            "kind": "if",
+            "condition": {"kind": "definition", "name": "isCentreArc"},
+            "then": {
+              "kind": "call",
+              "function": "add",
+              "args": [
+                {"kind": "definition", "name": "placedCentre"},
+                {
+                  "kind": "call",
+                  "function": "scale",
+                  "args": [
+                    {"kind": "definition", "name": "cursorDirection"},
+                    {
+                      "kind": "call",
+                      "function": "distance",
+                      "args": [{"kind": "definition", "name": "placedStart"}, {"kind": "definition", "name": "placedCentre"}]
+                    }
+                  ]
+                }
+              ]
+            },
+            "else": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "turnsCounterClockwise"},
+              "then": {"kind": "definition", "name": "farEndPoint"},
+              "else": {"kind": "definition", "name": "firstPoint"}
+            }
+          },
+          "start": {
+            "kind": "if",
+            "condition": {"kind": "definition", "name": "isCentreArc"},
+            "then": {"kind": "definition", "name": "placedStart"},
+            "else": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "turnsCounterClockwise"},
+              "then": {"kind": "definition", "name": "firstPoint"},
+              "else": {"kind": "definition", "name": "farEndPoint"}
+            }
+          }
+        }
+      }
+    },
+    {"name": "arcCentre", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "live"}, {"kind": "field", "name": "center"}]}},
+    {"name": "arcStart", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "live"}, {"kind": "field", "name": "start"}]}},
+    {"name": "arcEnd", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "live"}, {"kind": "field", "name": "end"}]}},
+    {
+      "name": "arcRadius",
+      "value": {"kind": "call", "function": "distance", "args": [{"kind": "definition", "name": "arcStart"}, {"kind": "definition", "name": "arcCentre"}]}
+    },
+    {
+      "name": "sweepAngle",
+      "value": {
+        "kind": "let",
+        "bindings": [
+          {
+            "name": "t",
+            "value": {
+              "kind": "binop",
+              "operation": "-",
+              "left": {"kind": "call", "function": "angle2d", "args": [{"kind": "definition", "name": "arcCentre"}, {"kind": "definition", "name": "arcEnd"}]},
+              "right": {
+                "kind": "call",
+                "function": "angle2d",
+                "args": [{"kind": "definition", "name": "arcCentre"}, {"kind": "definition", "name": "arcStart"}]
+              }
+            }
+          }
+        ],
+        "in": {
+          "kind": "if",
+          "condition": {"kind": "binop", "operation": "<=", "left": {"kind": "var", "name": "t"}, "right": {"kind": "const", "value": 0}},
+          "then": {"kind": "binop", "operation": "+", "left": {"kind": "var", "name": "t"}, "right": {"kind": "const", "value": 6.283185307179586}},
+          "else": {"kind": "var", "name": "t"}
+        }
+      }
+    },
+    {
+      "name": "previewSegments",
+      "value": {
+        "kind": "call",
+        "function": "max",
+        "args": [
+          {"kind": "const", "value": 2},
+          {
+            "kind": "call",
+            "function": "ceil",
+            "args": [
+              {
+                "kind": "binop",
+                "operation": "*",
+                "left": {
+                  "kind": "binop",
+                  "operation": "/",
+                  "left": {"kind": "definition", "name": "sweepAngle"},
+                  "right": {"kind": "const", "value": 6.283185307179586}
+                },
+                "right": {"kind": "const", "value": 32}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "aimedStart",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "lockedRadius"},
+        "then": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "definition", "name": "placedCentre"},
+            {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "cursorDirection"}, {"kind": "definition", "name": "lockedRadius"}]}
+          ]
+        },
+        "else": {"kind": "definition", "name": "cursor"}
+      }
+    },
+    {
+      "name": "startRadius",
+      "value": {"kind": "call", "function": "distance", "args": [{"kind": "definition", "name": "placedCentre"}, {"kind": "definition", "name": "aimedStart"}]}
+    },
+    {
+      "name": "startBearing",
+      "value": {"kind": "call", "function": "angle2d", "args": [{"kind": "definition", "name": "placedCentre"}, {"kind": "definition", "name": "aimedStart"}]}
+    },
+    {
+      "name": "startSpoke",
+      "value": {"kind": "call", "function": "sub", "args": [{"kind": "definition", "name": "placedStart"}, {"kind": "definition", "name": "placedCentre"}]}
+    },
+    {
+      "name": "tangentBearing",
+      "value": {"kind": "call", "function": "angle2d", "args": [{"kind": "definition", "name": "firstPoint"}, {"kind": "definition", "name": "cursor"}]}
+    },
+    {
+      "name": "towardsPointer",
+      "value": {"kind": "call", "function": "sub", "args": [{"kind": "definition", "name": "pointerPosition"}, {"kind": "definition", "name": "firstPoint"}]}
+    },
+    {
+      "name": "pointerRadius",
+      "value": {
+        "kind": "call",
+        "function": "distance",
+        "args": [{"kind": "definition", "name": "placedCentre"}, {"kind": "definition", "name": "pointerPosition"}]
+      }
+    },
+    {
+      "name": "pointerClearsCentre",
+      "value": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "pointerRadius"}, "right": {"kind": "const", "value": 0.001}}
+    },
+    {
+      "name": "typedRadiusFits",
+      "value": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedValue"}, "right": {"kind": "const", "value": 0.02}}
+    },
+    {
+      "name": "promptAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "cursor"},
+        "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": [0, 0, 0.6]}]},
+        "else": {"kind": "const", "value": [0, 0, 0.6]}
+      }
+    },
+    {
+      "name": "hintAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "cursor"},
+        "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": [0, 0, 0.95]}]},
+        "else": {"kind": "const", "value": [0, 0, 0.95]}
+      }
+    },
+    {
+      "name": "centreHintAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "placedCentre"},
+        "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "placedCentre"}, {"kind": "const", "value": [0, 0, 0.95]}]},
+        "else": {"kind": "const", "value": [0, 0, 0.95]}
+      }
+    },
+    {
+      "name": "firstPointWarningAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "any",
+          "args": [
+            {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "warn"}]},
+            {
+              "kind": "binop",
+              "operation": "<",
+              "left": {"kind": "call", "function": "distance", "args": [{"kind": "definition", "name": "firstPoint"}, {"kind": "definition", "name": "cursor"}]},
+              "right": {"kind": "const", "value": 0.001}
+            }
+          ]
+        },
+        "then": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "firstPoint"},
+          "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "firstPoint"}, {"kind": "const", "value": [0, 0, 0.95]}]},
+          "else": {"kind": "const", "value": [0, 0, 0.95]}
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "startHeading",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "startBearing"}, "right": {"kind": "const", "value": 0}},
+        "then": {
+          "kind": "binop",
+          "operation": "+",
+          "left": {"kind": "definition", "name": "startBearing"},
+          "right": {"kind": "const", "value": 6.283185307179586}
+        },
+        "else": {"kind": "definition", "name": "startBearing"}
+      }
+    },
+    {
+      "name": "tangentHeading",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "tangentBearing"}, "right": {"kind": "const", "value": 0}},
+        "then": {
+          "kind": "binop",
+          "operation": "+",
+          "left": {"kind": "definition", "name": "tangentBearing"},
+          "right": {"kind": "const", "value": 6.283185307179586}
+        },
+        "else": {"kind": "definition", "name": "tangentBearing"}
+      }
+    }
+  ],
+  "guards": [
+    {"name": "modeThree", "expr": {"kind": "definition", "name": "isThreePointArc"}},
+    {"name": "modeTangent", "expr": {"kind": "definition", "name": "isTangentArc"}},
+    {"name": "modeCenter", "expr": {"kind": "definition", "name": "isCentreArc"}},
+    {
+      "name": "startValid",
+      "expr": {
+        "kind": "any",
+        "args": [
+          {"kind": "all", "args": [{"kind": "definition", "name": "lockedRadius"}, {"kind": "definition", "name": "pointerClearsCentre"}]},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "pointerRadius"}, "right": {"kind": "const", "value": 0.02}}
+        ]
+      }
+    },
+    {
+      "name": "endValid",
+      "expr": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isThreePointArc"},
+        "then": {
+          "kind": "binop",
+          "operation": ">",
+          "left": {
+            "kind": "abs",
+            "arg": {
+              "kind": "call",
+              "function": "dot",
+              "args": [{"kind": "definition", "name": "chordNormal"}, {"kind": "definition", "name": "towardsPointer"}]
+            }
+          },
+          "right": {"kind": "const", "value": 0.001}
+        },
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "isTangentArc"},
+          "then": {
+            "kind": "binop",
+            "operation": ">",
+            "left": {
+              "kind": "abs",
+              "arg": {
+                "kind": "call",
+                "function": "dot",
+                "args": [{"kind": "definition", "name": "towardsPointer"}, {"kind": "definition", "name": "tangentNormal"}]
+              }
+            },
+            "right": {"kind": "const", "value": 0.001}
+          },
+          "else": {"kind": "definition", "name": "pointerClearsCentre"}
+        }
+      }
+    },
+    {
+      "name": "clockwiseAngle",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "definition", "name": "isCentreArc"},
+          {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "typedValue"}, "right": {"kind": "const", "value": -0.001}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedValue"}, "right": {"kind": "const", "value": -360}}
+        ]
+      }
+    },
+    {
+      "name": "counterAngle",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "definition", "name": "isCentreArc"},
+          {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "typedValue"}, "right": {"kind": "const", "value": 0.001}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "typedValue"}, "right": {"kind": "const", "value": 360}}
+        ]
+      }
+    },
+    {
+      "name": "secondValid",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "call",
+          "function": "distance",
+          "args": [{"kind": "definition", "name": "firstPoint"}, {"kind": "definition", "name": "pointerPosition"}]
+        },
+        "right": {"kind": "const", "value": 0.001}
+      }
+    }
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -46,58 +551,39 @@
               {
                 "target": "center_of_arc",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": [0, 0, 0]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "const", "value": [0, 0, 0]}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "const", "value": []}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]},
+                    "value": {"kind": "const", "value": false}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "arcMode"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lockRadius"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "anchorA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "anchorB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "live"}]}},
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "arcMode"}]},
+                    "value": {"kind": "const", "value": "center"}
                   }
                 ]
               }
@@ -112,29 +598,18 @@
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}},
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
                   }
                 ]
               }
@@ -144,34 +619,170 @@
             "event": "pointer.down",
             "transitions": [
               {
+                "target": "arc_end_point",
+                "guard": "modeThree",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "anchorA"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  }
+                ]
+              },
+              {
+                "target": "arc_tangent_direction",
+                "guard": "modeTangent",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "anchorA"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  }
+                ]
+              },
+              {
                 "target": "start_of_arc",
                 "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
                   {
                     "mutation": "action",
                     "action": "command.addPoint",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "center"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "center"},
+                      "point": {"kind": "definition", "name": "pickedPoint"}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.next",
+            "transitions": [
+              {
+                "key": "m",
+                "label": {"native": {"en": "Next mode", "de": "Nächster Modus"}, "reuse": {"en": "Next mode", "de": "Nächster Modus"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "arcMode"}]},
+                    "value": {
+                      "kind": "call",
+                      "function": "field",
+                      "args": [
+                        {"kind": "const", "value": {"center": "threePoint", "threePoint": "tangent", "tangent": "center"}},
+                        {"kind": "definition", "name": "arcMode"}
+                      ]
                     }
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "mode.center",
+            "transitions": [
+              {
+                "key": "c",
+                "label": {"native": {"en": "Center, start, end", "de": "Mitte, Start, Ende"}, "reuse": {"en": "Center, start, end", "de": "Mitte, Start, Ende"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "arcMode"}]},
+                    "value": {"kind": "const", "value": "center"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.threePoint",
+            "transitions": [
+              {
+                "key": "p",
+                "label": {
+                  "native": {"en": "Start, end, through", "de": "Start, Ende, Durchgang"},
+                  "reuse": {"en": "Start, end, through", "de": "Start, Ende, Durchgang"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "arcMode"}]},
+                    "value": {"kind": "const", "value": "threePoint"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.tangent",
+            "transitions": [
+              {
+                "key": "t",
+                "label": {
+                  "native": {"en": "Start, tangent, end", "de": "Start, Tangente, Ende"},
+                  "reuse": {"en": "Start, tangent, end", "de": "Start, Tangente, Ende"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "arcMode"}]},
+                    "value": {"kind": "const", "value": "tangent"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -183,29 +794,18 @@
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}},
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
                   }
                 ]
               }
@@ -216,33 +816,216 @@
             "transitions": [
               {
                 "target": "end_point_or_angle",
+                "guard": "startValid",
                 "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
                   {
                     "mutation": "action",
                     "action": "command.addPoint",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "start"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "start"},
+                      "point": {"kind": "definition", "name": "aimedStart"}
+                    }
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "live"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.radius",
+            "transitions": [
+              {
+                "key": "n",
+                "label": {"native": {"en": "Radius", "de": "Radius"}, "reuse": {"en": "Radius", "de": "Radius"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lockRadius"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {"kind": "definition", "name": "typedRadiusFits"},
+                      "then": {"kind": "definition", "name": "typedValue"},
+                      "else": {"kind": "const", "value": null}
                     }
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "center_of_arc",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lockRadius"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          }
+        ]
+      },
+      {
+        "name": "arc_end_point",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}},
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "end_point_or_angle",
+                "guard": "secondValid",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "anchorB"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "live"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "center_of_arc",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          }
+        ]
+      },
+      {
+        "name": "arc_tangent_direction",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}},
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "end_point_or_angle",
+                "guard": "secondValid",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "anchorB"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "live"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "center_of_arc",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -254,29 +1037,23 @@
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}},
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "live"}]},
+                    "value": {"kind": "definition", "name": "liveArc"}
                   }
                 ]
               }
@@ -287,31 +1064,30 @@
             "transitions": [
               {
                 "target": "committed",
+                "guard": "endValid",
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "end"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
-                    }
-                  }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "live"}]},
+                    "value": {"kind": "definition", "name": "liveArc"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "live"}]}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]}}
                 ]
               }
             ]
@@ -321,44 +1097,149 @@
             "transitions": [
               {
                 "target": "committed",
-                "key": "n",
+                "guard": "clockwiseAngle",
                 "label": {
-                  "native": { "en": "Apply Number", "de": "Zahl anwenden" },
-                  "reuse": { "en": "Apply Number", "de": "Zahl anwenden" }
+                  "native": {"en": "Arc angle (degrees)", "de": "Bogenwinkel (Grad)"},
+                  "reuse": {"en": "Arc angle (degrees)", "de": "Bogenwinkel (Grad)"}
+                },
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "start"},
+                      "point": {
+                        "kind": "call",
+                        "function": "add",
+                        "args": [
+                          {"kind": "definition", "name": "placedCentre"},
+                          {
+                            "kind": "call",
+                            "function": "rotateZ",
+                            "args": [
+                              {"kind": "definition", "name": "startSpoke"},
+                              {"kind": "call", "function": "radians", "args": [{"kind": "definition", "name": "typedValue"}]}
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]},
+                    "value": {"kind": "abs", "arg": {"kind": "definition", "name": "typedValue"}}
+                  }
+                ]
+              },
+              {
+                "target": "committed",
+                "guard": "counterAngle",
+                "key": "a",
+                "label": {
+                  "native": {"en": "Arc angle (degrees)", "de": "Bogenwinkel (Grad)"},
+                  "reuse": {"en": "Arc angle (degrees)", "de": "Bogenwinkel (Grad)"}
                 },
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "angle"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "value"
-                        }
-                      ]
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]},
+                    "value": {"kind": "definition", "name": "typedValue"}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.radius",
+            "transitions": [
+              {
+                "guard": "modeCenter",
+                "key": "n",
+                "label": {"native": {"en": "Radius", "de": "Radius"}, "reuse": {"en": "Radius", "de": "Radius"}},
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "start"},
+                      "point": {
+                        "kind": "if",
+                        "condition": {"kind": "definition", "name": "typedRadiusFits"},
+                        "then": {
+                          "kind": "call",
+                          "function": "add",
+                          "args": [
+                            {"kind": "definition", "name": "placedCentre"},
+                            {
+                              "kind": "call",
+                              "function": "scale",
+                              "args": [
+                                {"kind": "call", "function": "normalize", "args": [{"kind": "definition", "name": "startSpoke"}]},
+                                {"kind": "definition", "name": "typedValue"}
+                              ]
+                            }
+                          ]
+                        },
+                        "else": {"kind": "definition", "name": "placedStart"}
+                      }
                     }
                   }
                 ]
               }
             ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "arc_end_point",
+                "guard": "modeThree",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "live"}]}}]
+              },
+              {
+                "target": "arc_tangent_direction",
+                "guard": "modeTangent",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "live"}]}}]
+              },
+              {
+                "target": "start_of_arc",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.undoPick",
+                    "params": {"field": {"kind": "const", "value": "points"}, "clearKeys": {"kind": "const", "value": ["start", "end"]}}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "live"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
@@ -368,104 +1249,53 @@
         "items": [
           {
             "kind": "label",
-            "id": "center_of_arc-prompt",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Center of arc", "de": "Mittelpunkt des Bogens" },
-              "reuse": { "en": "Center of arc", "de": "Mittelpunkt des Bogens" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          },
-          {
-            "kind": "preview",
-            "id": "center_of_arc-preview",
-            "role": "preview",
-            "previewKind": "point",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
+              "native": {
+                "en": "Click the center. C: center, P: start, end, through, T: tangent arc, M: next",
+                "de": "Mittelpunkt anklicken. C: Mitte, P: Start, Ende, Durchgang, T: Tangentialbogen, M: weiter"
               },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
+              "reuse": {
+                "en": "Click the center. C: center, P: start, end, through, T: tangent arc, M: next",
+                "de": "Mittelpunkt anklicken. C: Mitte, P: Start, Ende, Durchgang, T: Tangentialbogen, M: weiter"
               }
-            }
-          },
-          {
-            "kind": "point",
-            "id": "center_of_arc-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "segment",
-            "id": "center_of_arc-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
             },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {"kind": "point", "id": "cursor", "role": "cursor", "position": {"kind": "definition", "name": "cursor"}},
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}},
+          {
+            "kind": "label",
+            "id": "mode-three",
+            "role": "hint",
+            "text": {
+              "native": {"en": "Three points: click the start point", "de": "Drei Punkte: Startpunkt anklicken"},
+              "reuse": {"en": "Three points: click the start point", "de": "Drei Punkte: Startpunkt anklicken"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isThreePointArc"},
+              "then": {"kind": "definition", "name": "hintAnchor"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "neutral"}
+          },
+          {
+            "kind": "label",
+            "id": "mode-tangent",
+            "role": "hint",
+            "text": {
+              "native": {"en": "Tangent arc: click the start point", "de": "Tangentialbogen: Startpunkt anklicken"},
+              "reuse": {"en": "Tangent arc: click the start point", "de": "Tangentialbogen: Startpunkt anklicken"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isTangentArc"},
+              "then": {"kind": "definition", "name": "hintAnchor"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "neutral"}
           }
         ]
       },
@@ -474,104 +1304,237 @@
         "items": [
           {
             "kind": "label",
-            "id": "start_of_arc-prompt",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Start of arc", "de": "Anfang des Bogens" },
-              "reuse": { "en": "Start of arc", "de": "Anfang des Bogens" }
+              "native": {"en": "Click the start point, or type the radius (N) first", "de": "Startpunkt anklicken oder zuerst den Radius (N) eingeben"},
+              "reuse": {"en": "Click the start point, or type the radius (N) first", "de": "Startpunkt anklicken oder zuerst den Radius (N) eingeben"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {"kind": "point", "id": "center", "role": "anchor", "position": {"kind": "definition", "name": "placedCentre"}},
+          {
+            "kind": "segment",
+            "id": "radius-line",
+            "role": "guide",
+            "from": {"kind": "definition", "name": "placedCentre"},
+            "to": {"kind": "definition", "name": "aimedStart"}
           },
           {
-            "kind": "preview",
-            "id": "start_of_arc-preview",
-            "role": "preview",
-            "previewKind": "circle-outline",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
+            "kind": "dimension",
+            "id": "radius",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "placedCentre"},
+            "to": {"kind": "definition", "name": "aimedStart"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "angle",
+            "id": "angle",
+            "role": "measure",
+            "center": {"kind": "definition", "name": "placedCentre"},
+            "from": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "placedCentre"}, {"kind": "const", "value": [1, 0, 0]}]},
+            "to": {"kind": "definition", "name": "aimedStart"},
+            "sweep": {"kind": "definition", "name": "startHeading"}
+          },
+          {
+            "kind": "polyline",
+            "id": "guide",
+            "role": "guide",
+            "points": {
+              "kind": "sequence",
+              "count": {"kind": "binop", "operation": "+", "left": {"kind": "const", "value": 32}, "right": {"kind": "const", "value": 1}},
+              "index": "i",
+              "item": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "placedCentre"},
                   {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
+                    "kind": "call",
+                    "function": "rotateZ",
+                    "args": [
+                      {
+                        "kind": "vector",
+                        "x": {"kind": "definition", "name": "startRadius"},
+                        "y": {"kind": "const", "value": 0},
+                        "z": {"kind": "const", "value": 0}
+                      },
+                      {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {"kind": "const", "value": 6.283185307179586},
+                        "right": {"kind": "binop", "operation": "/", "left": {"kind": "var", "name": "i"}, "right": {"kind": "const", "value": 32}}
+                      }
+                    ]
                   }
                 ]
               }
-            }
+            },
+            "closed": false,
+            "filled": false
+          },
+          {"kind": "point", "id": "cursor", "role": "cursor", "position": {"kind": "definition", "name": "cursor"}},
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}},
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "radius",
+                "label": {"native": {"en": "Radius", "de": "Radius"}, "reuse": {"en": "Radius", "de": "Radius"}},
+                "value": {"kind": "definition", "name": "startRadius"},
+                "quantity": "length"
+              },
+              {
+                "id": "start",
+                "label": {"native": {"en": "Start angle", "de": "Startwinkel"}, "reuse": {"en": "Start angle", "de": "Startwinkel"}},
+                "value": {"kind": "definition", "name": "startHeading"},
+                "quantity": "angle"
+              }
+            ]
           },
           {
-            "kind": "point",
-            "id": "start_of_arc-cursor",
-            "role": "cursor",
+            "kind": "label",
+            "id": "locked-radius",
+            "role": "hint",
+            "text": {
+              "native": {"en": "Radius locked at {r}", "de": "Radius fixiert auf {r}"},
+              "reuse": {"en": "Radius locked at {r}", "de": "Radius fixiert auf {r}"}
+            },
             "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "lockedRadius"},
+              "then": {"kind": "definition", "name": "centreHintAnchor"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"},
+            "values": {"r": {"value": {"kind": "definition", "name": "lockedRadius"}, "quantity": "length"}}
           },
+          {
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {"en": "The radius must be at least 2 cm", "de": "Der Radius muss mindestens 2 cm sein"},
+              "reuse": {"en": "The radius must be at least 2 cm", "de": "Der Radius muss mindestens 2 cm sein"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "any",
+                "args": [
+                  {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "warn"}]},
+                  {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "startRadius"}, "right": {"kind": "const", "value": 0.02}}
+                ]
+              },
+              "then": {"kind": "definition", "name": "centreHintAnchor"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          }
+        ]
+      },
+      {
+        "state": "arc_end_point",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click the end point of the arc", "de": "Endpunkt des Bogens anklicken"},
+              "reuse": {"en": "Click the end point of the arc", "de": "Endpunkt des Bogens anklicken"}
+            },
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {"kind": "point", "id": "first", "role": "anchor", "position": {"kind": "definition", "name": "firstPoint"}},
           {
             "kind": "segment",
-            "id": "start_of_arc-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
+            "id": "chord",
+            "role": "guide",
+            "from": {"kind": "definition", "name": "firstPoint"},
+            "to": {"kind": "definition", "name": "cursor"}
+          },
+          {
+            "kind": "dimension",
+            "id": "chord-length",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "firstPoint"},
+            "to": {"kind": "definition", "name": "cursor"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {"kind": "point", "id": "cursor", "role": "cursor", "position": {"kind": "definition", "name": "cursor"}},
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}},
+          {
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {"en": "The end point must differ from the start point", "de": "Der Endpunkt muss sich vom Startpunkt unterscheiden"},
+              "reuse": {"en": "The end point must differ from the start point", "de": "Der Endpunkt muss sich vom Startpunkt unterscheiden"}
             },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "position": {"kind": "definition", "name": "firstPointWarningAnchor"},
+            "tone": {"kind": "const", "value": "warning"}
+          }
+        ]
+      },
+      {
+        "state": "arc_tangent_direction",
+        "items": [
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click a point in the tangent direction at the start", "de": "Punkt in Tangentenrichtung am Start anklicken"},
+              "reuse": {"en": "Click a point in the tangent direction at the start", "de": "Punkt in Tangentenrichtung am Start anklicken"}
+            },
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {"kind": "point", "id": "first", "role": "anchor", "position": {"kind": "definition", "name": "firstPoint"}},
+          {
+            "kind": "segment",
+            "id": "tangent",
+            "role": "guide",
+            "from": {"kind": "definition", "name": "firstPoint"},
+            "to": {"kind": "definition", "name": "cursor"}
+          },
+          {
+            "kind": "angle",
+            "id": "angle",
+            "role": "measure",
+            "center": {"kind": "definition", "name": "firstPoint"},
+            "from": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "firstPoint"}, {"kind": "const", "value": [1, 0, 0]}]},
+            "to": {"kind": "definition", "name": "cursor"},
+            "sweep": {"kind": "definition", "name": "tangentHeading"}
+          },
+          {"kind": "point", "id": "cursor", "role": "cursor", "position": {"kind": "definition", "name": "cursor"}},
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}},
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "direction",
+                "label": {"native": {"en": "Tangent direction", "de": "Tangentenrichtung"}, "reuse": {"en": "Tangent direction", "de": "Tangentenrichtung"}},
+                "value": {"kind": "definition", "name": "tangentHeading"},
+                "quantity": "angle"
+              }
+            ]
+          },
+          {
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {"en": "The direction point must differ from the start point", "de": "Der Richtungspunkt muss sich vom Startpunkt unterscheiden"},
+              "reuse": {"en": "The direction point must differ from the start point", "de": "Der Richtungspunkt muss sich vom Startpunkt unterscheiden"}
+            },
+            "position": {"kind": "definition", "name": "firstPointWarningAnchor"},
+            "tone": {"kind": "const", "value": "warning"}
           }
         ]
       },
@@ -580,104 +1543,190 @@
         "items": [
           {
             "kind": "label",
-            "id": "end_point_or_angle-prompt",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "End point or angle", "de": "Endpunkt oder Winkel" },
-              "reuse": { "en": "End point or angle", "de": "Endpunkt oder Winkel" }
+              "native": {
+                "en": "Click the end point (counter-clockwise), or type the angle (A); negative turns clockwise",
+                "de": "Endpunkt anklicken (gegen den Uhrzeigersinn) oder Winkel eingeben (A); negativ dreht im Uhrzeigersinn"
+              },
+              "reuse": {
+                "en": "Click the end point (counter-clockwise), or type the angle (A); negative turns clockwise",
+                "de": "Endpunkt anklicken (gegen den Uhrzeigersinn) oder Winkel eingeben (A); negativ dreht im Uhrzeigersinn"
+              }
             },
             "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isCentreArc"},
+              "then": {"kind": "definition", "name": "promptAnchor"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "neutral"}
           },
           {
-            "kind": "preview",
-            "id": "end_point_or_angle-preview",
+            "kind": "label",
+            "id": "prompt-through",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click a point the arc passes through", "de": "Punkt anklicken, durch den der Bogen läuft"},
+              "reuse": {"en": "Click a point the arc passes through", "de": "Punkt anklicken, durch den der Bogen läuft"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isThreePointArc"},
+              "then": {"kind": "definition", "name": "promptAnchor"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "neutral"}
+          },
+          {
+            "kind": "label",
+            "id": "prompt-tangent",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click the end point of the tangent arc", "de": "Endpunkt des Tangentialbogens anklicken"},
+              "reuse": {"en": "Click the end point of the tangent arc", "de": "Endpunkt des Tangentialbogens anklicken"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isTangentArc"},
+              "then": {"kind": "definition", "name": "promptAnchor"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "neutral"}
+          },
+          {
+            "kind": "polyline",
+            "id": "preview",
             "role": "preview",
-            "previewKind": "arc",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
+            "points": {
+              "kind": "sequence",
+              "count": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "previewSegments"}, "right": {"kind": "const", "value": 1}},
+              "index": "i",
+              "item": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "arcCentre"},
                   {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
+                    "kind": "call",
+                    "function": "rotateZ",
+                    "args": [
+                      {"kind": "call", "function": "sub", "args": [{"kind": "definition", "name": "arcStart"}, {"kind": "definition", "name": "arcCentre"}]},
+                      {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {"kind": "definition", "name": "sweepAngle"},
+                        "right": {
+                          "kind": "binop",
+                          "operation": "/",
+                          "left": {"kind": "var", "name": "i"},
+                          "right": {"kind": "definition", "name": "previewSegments"}
+                        }
+                      }
+                    ]
                   }
                 ]
               }
-            }
+            },
+            "closed": false,
+            "filled": false
           },
+          {"kind": "point", "id": "center", "role": "anchor", "position": {"kind": "definition", "name": "arcCentre"}},
+          {
+            "kind": "angle",
+            "id": "angle",
+            "role": "measure",
+            "center": {"kind": "definition", "name": "arcCentre"},
+            "from": {"kind": "definition", "name": "arcStart"},
+            "to": {"kind": "definition", "name": "arcEnd"},
+            "sweep": {"kind": "definition", "name": "sweepAngle"}
+          },
+          {
+            "kind": "dimension",
+            "id": "radius",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "arcCentre"},
+            "to": {"kind": "definition", "name": "arcStart"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "radius",
+                "label": {"native": {"en": "Radius", "de": "Radius"}, "reuse": {"en": "Radius", "de": "Radius"}},
+                "value": {"kind": "definition", "name": "arcRadius"},
+                "quantity": "length"
+              },
+              {
+                "id": "angle",
+                "label": {"native": {"en": "Arc angle", "de": "Bogenwinkel"}, "reuse": {"en": "Arc angle", "de": "Bogenwinkel"}},
+                "value": {"kind": "definition", "name": "sweepAngle"},
+                "quantity": "angle"
+              },
+              {
+                "id": "length",
+                "label": {"native": {"en": "Arc length", "de": "Bogenlänge"}, "reuse": {"en": "Arc length", "de": "Bogenlänge"}},
+                "value": {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {"kind": "definition", "name": "arcRadius"},
+                  "right": {"kind": "definition", "name": "sweepAngle"}
+                },
+                "quantity": "length"
+              }
+            ]
+          },
+          {"kind": "point", "id": "first", "role": "anchor", "position": {"kind": "definition", "name": "arcStart"}},
           {
             "kind": "point",
-            "id": "end_point_or_angle-cursor",
-            "role": "cursor",
+            "id": "second",
+            "role": "anchor",
             "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isCentreArc"},
+              "then": {"kind": "const", "value": null},
+              "else": {"kind": "definition", "name": "arcEnd"}
             }
           },
+          {"kind": "point", "id": "cursor", "role": "cursor", "position": {"kind": "definition", "name": "cursor"}},
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}},
           {
-            "kind": "segment",
-            "id": "end_point_or_angle-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {
+                "en": "No arc through this point. Move off the line or the center",
+                "de": "Durch diesen Punkt geht kein Bogen. Weg von der Geraden oder Mitte bewegen"
+              },
+              "reuse": {
+                "en": "No arc through this point. Move off the line or the center",
+                "de": "Durch diesen Punkt geht kein Bogen. Weg von der Geraden oder Mitte bewegen"
+              }
             },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "any",
+                "args": [
+                  {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "warn"}]},
+                  {
+                    "kind": "all",
+                    "args": [
+                      {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "live"}]}},
+                      {"kind": "not", "arg": {"kind": "definition", "name": "arcCentre"}}
+                    ]
+                  }
+                ]
+              },
+              "then": {"kind": "definition", "name": "hintAnchor"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
           }
         ]
       }
@@ -688,20 +1737,7 @@
     "operation": {
       "kind": "action",
       "action": "command.finish",
-      "params": {
-        "commandId": {
-          "kind": "const",
-          "value": "curve.arc"
-        },
-        "resultKind": {
-          "kind": "const",
-          "value": "arc"
-        }
-      }
+      "params": {"commandId": {"kind": "const", "value": "curve.arc"}, "resultKind": {"kind": "const", "value": "arc"}}
     }
-  },
-  "key": "r",
-  "produces": {
-    "typology": "spatial.shape.curve.arc"
   }
 }

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧬️schema/🧬️mutations/🗑️delete-guide",
+  "semanticKind": "delete-guide",
+  "displayName": "Delete Guide",
+  "emoji": "🗑️",
+  "aggregateVariant": "DeleteGuide",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "delete-guide",
+  "binaryTag": 32,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "apply-only",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "text",
+    "binary",
+    "json-schema"
+  ]
+}

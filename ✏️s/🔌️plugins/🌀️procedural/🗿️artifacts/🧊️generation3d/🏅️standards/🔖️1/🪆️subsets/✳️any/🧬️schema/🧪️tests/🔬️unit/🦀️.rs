@@ -23,7 +23,7 @@ fn widget_id_covers_all_widget_kinds() {
         Widget::OutputPreview { id: "preview-1".into(), preview: Default::default(), expanded: Default::default() },
         Widget::OutputAction { id: "action-1".into(), action: "run".into() },
         Widget::OutputExport { id: "export-1".into(), format: "gltf".into() },
-        Widget::Cluster { id: "cluster-1".into(), name: "c".into(), tree: Default::default(), flow: Default::default() },
+        Widget::Cluster { id: "cluster-1".into(), name: "c".into(), tree: Default::default(), flow: Default::default(), params: Default::default() },
     ];
     let ids: Vec<&str> = widgets.iter().map(widget_id).collect();
     assert_eq!(ids, vec!["neuron-1", "slider-1", "note-1", "image-1", "variable-1", "preview-1", "action-1", "export-1", "cluster-1"]);

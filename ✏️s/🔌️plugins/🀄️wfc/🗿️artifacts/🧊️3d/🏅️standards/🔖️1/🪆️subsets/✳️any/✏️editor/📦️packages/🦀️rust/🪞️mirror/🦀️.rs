@@ -146,10 +146,14 @@ pub mod editor {
         mod component;
         pub use component::*;
         pub use semio_s_artifact_wfc_3d_config::editor::wfc3d::config;
+        #[path = "../../../🕸️neighbourhood/🦀️.rs"]
+        pub mod neighbourhood;
         #[path = "."]
         pub mod panels {
             #[path = "../../../📌️panels/🗿️artifact/🦀️.rs"]
             pub mod artifact;
+            #[path = "../../../📌️panels/🔍️inspection/🦀️.rs"]
+            pub mod inspection;
         }
         #[path = "."]
         pub mod transient {

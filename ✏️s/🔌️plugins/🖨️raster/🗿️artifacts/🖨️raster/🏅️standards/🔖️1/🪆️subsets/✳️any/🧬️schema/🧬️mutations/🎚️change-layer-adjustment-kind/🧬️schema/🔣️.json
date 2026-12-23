@@ -36,21 +36,142 @@
       }
     },
     "newAdjustmentKind": {
-      "type": "string",
+      "enum": [
+        "brightnessContrast",
+        "levels",
+        "curves",
+        "hueSaturation",
+        "colorBalance",
+        "threshold",
+        "posterize",
+        "noise"
+      ],
       "x-semio-ui": {
-        "widget": "text",
+        "widget": "select",
         "role": "value",
         "label": {
           "en": "Adjustment",
           "de": "Korrektur"
         },
-        "description": {
-          "en": "For example brightnessContrast, levels or curves.",
-          "de": "Zum Beispiel brightnessContrast (Helligkeit/Kontrast), levels (Tonwerte) oder curves (Gradationskurven)."
+        "options": {
+          "brightnessContrast": {
+            "en": "Brightness/Contrast",
+            "de": "Helligkeit/Kontrast"
+          },
+          "levels": {
+            "en": "Levels",
+            "de": "Tonwertkorrektur"
+          },
+          "curves": {
+            "en": "Curves",
+            "de": "Gradationskurven"
+          },
+          "hueSaturation": {
+            "en": "Hue/Saturation",
+            "de": "Farbton/Sättigung"
+          },
+          "colorBalance": {
+            "en": "Color Balance",
+            "de": "Farbbalance"
+          },
+          "threshold": {
+            "en": "Threshold",
+            "de": "Schwellenwert"
+          },
+          "posterize": {
+            "en": "Posterize",
+            "de": "Tontrennung"
+          },
+          "noise": {
+            "en": "Noise",
+            "de": "Rauschen"
+          }
         },
         "group": "adjustment",
         "order": 20
       }
+    },
+    "params": {
+      "type": "object",
+      "maxProperties": 22,
+      "propertyNames": {
+        "enum": [
+          "brightness",
+          "contrast",
+          "channel",
+          "inputBlack",
+          "inputWhite",
+          "gamma",
+          "outputBlack",
+          "outputWhite",
+          "points",
+          "hue",
+          "saturation",
+          "lightness",
+          "shadows",
+          "midtones",
+          "highlights",
+          "preserveLuminosity",
+          "level",
+          "levels",
+          "seed",
+          "amount",
+          "distribution",
+          "monochrome"
+        ]
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Parameter values",
+          "de": "Parameterwerte"
+        },
+        "description": {
+          "en": "Values that replace the new kind's defaults; null leaves a parameter unset.",
+          "de": "Werte, die die Standardwerte der neuen Art ersetzen; null lässt einen Parameter ungesetzt."
+        },
+        "group": "adjustment",
+        "order": 30
+      }
     }
-  }
+  },
+  "description": "Changes the kind of an adjustment layer and resets the parameters of both kinds to the new kind's defaults."
 }

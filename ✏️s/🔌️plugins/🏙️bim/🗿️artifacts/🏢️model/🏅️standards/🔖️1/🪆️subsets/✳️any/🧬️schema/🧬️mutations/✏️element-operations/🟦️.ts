@@ -77,6 +77,14 @@ export interface CopyElements {
   prefix: string;
 }
 
+export interface CopyElementsToStoreys {
+  mutation: "copyElementsToStoreys";
+  ids: string[];
+  storeys: string[];
+  vector: Point2;
+  prefix: string;
+}
+
 export interface MirrorElements {
   mutation: "mirrorElements";
   ids: string[];

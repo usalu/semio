@@ -12,6 +12,54 @@ pub enum PlaneKind {
 }
 
 impl PlaneKind {
+    /// 🧮️ The `(normal, coupling, shear)` entries of the constitutive matrix.
+    pub(super) fn coefficients(self, e: f64, nu: f64) -> (f64, f64, f64) {
+        match self {
+            PlaneKind::Stress => {
+                let factor = e / (1.0 - nu * nu);
+                (factor, factor * nu, factor * (1.0 - nu) / 2.0)
+            }
+            PlaneKind::Strain => {
+                let factor = e / ((1.0 + nu) * (1.0 - 2.0 * nu));
+                (factor * (1.0 - nu), factor * nu, factor * (1.0 - 2.0 * nu) / 2.0)
+            }
+        }
+    }
+
+    /// 🌡️ The in-plane normal stress `D·ε₀` a fully restrained element answers a free strain `strain` with.
+    fn thermal_stress(self, e: f64, nu: f64, strain: f64) -> f64 {
+        match self {
+            PlaneKind::Stress => e * strain / (1.0 - nu),
+            PlaneKind::Strain => e * strain / (1.0 - 2.0 * nu),
+        }
+    }
+
+    fn free_strain(self, nu: f64, strain: f64) -> f64 {
+        match self {
+            PlaneKind::Stress => strain,
+            PlaneKind::Strain => (1.0 + nu) * strain,
+        }
+    }
+
+    /// 🧱️ The plane state of the mechanical in-plane stresses; plane strain carries `σzz = ν(σxx + σyy) − E·ε₀`.
+    fn state(self, e: f64, nu: f64, strain: f64, [sxx, syy, sxy]: [f64; 3]) -> PlaneStress {
+        let szz = match self {
+            PlaneKind::Stress => 0.0,
+            PlaneKind::Strain => nu * (sxx + syy) - e * strain,
+        };
+        let von_mises = (sxx * sxx + syy * syy + szz * szz - sxx * syy - syy * szz - szz * sxx + 3.0 * sxy * sxy).max(0.0).sqrt();
+        PlaneStress { sxx, syy, sxy, szz, von_mises }
+    }
+
+    /// 🌡️ Removes the thermal stress from the total-strain stresses of `result`.
+    fn mechanical(self, e: f64, nu: f64, strain: f64, result: ElementResult) -> ElementResult {
+        let thermal = self.thermal_stress(e, nu, strain);
+        match result {
+            ElementResult::Plane { gauss } => ElementResult::Plane { gauss: gauss.into_iter().map(|g| self.state(e, nu, strain, [g.sxx - thermal, g.syy - thermal, g.sxy])).collect() },
+            other => other,
+        }
+    }
+
     fn d_matrix(self, e: f64, nu: f64) -> MatD {
         match self {
             PlaneKind::Stress => d_matrix_plane_stress(e, nu),
@@ -44,21 +92,20 @@ fn plane_stiffness(coords: &[[f64; 2]], rule: &[(f64, f64, f64)], shape: impl Fn
     ke
 }
 
-fn plane_recover(coords: &[[f64; 2]], rule: &[(f64, f64, f64)], shape: impl Fn(f64, f64) -> Vec<[f64; 2]>, d: &MatD, u_local: &VecD) -> ElementResult {
+fn plane_recover(coords: &[[f64; 2]], rule: &[(f64, f64, f64)], shape: impl Fn(f64, f64) -> Vec<[f64; 2]>, (kind, e, nu): (PlaneKind, f64, f64), u_local: &VecD) -> ElementResult {
+    let d = kind.d_matrix(e, nu);
     let gauss = plane_b_and_weights(coords, rule, shape)
         .into_iter()
         .map(|(b, _)| {
             let eps = b.mul_vec(u_local);
             let sigma = d.mul_vec(&eps);
-            let (sxx, syy, sxy) = (sigma.get(0), sigma.get(1), sigma.get(2));
-            let von_mises = (sxx * sxx - sxx * syy + syy * syy + 3.0 * sxy * sxy).sqrt();
-            PlaneStress { sxx, syy, sxy, von_mises }
+            kind.state(e, nu, 0.0, [sigma.get(0), sigma.get(1), sigma.get(2)])
         })
         .collect();
     ElementResult::Plane { gauss }
 }
 
-fn stress_gradient_product([dix, diy]: [f64; 2], [sxx, syy, sxy]: [f64; 3], [djx, djy]: [f64; 2]) -> f64 {
+pub(super) fn stress_gradient_product([dix, diy]: [f64; 2], [sxx, syy, sxy]: [f64; 3], [djx, djy]: [f64; 2]) -> f64 {
     dix * sxx * djx + dix * sxy * djy + diy * sxy * djx + diy * syy * djy
 }
 
@@ -185,16 +232,7 @@ impl Tri3Cst {
     }
 
     fn constitutive_coefficients(&self) -> (f64, f64, f64) {
-        match self.kind {
-            PlaneKind::Stress => {
-                let factor = self.e / (1.0 - self.nu * self.nu);
-                (factor, factor * self.nu, factor * (1.0 - self.nu) / 2.0)
-            }
-            PlaneKind::Strain => {
-                let factor = self.e / ((1.0 + self.nu) * (1.0 - 2.0 * self.nu));
-                (factor * (1.0 - self.nu), factor * self.nu, factor * (1.0 - 2.0 * self.nu) / 2.0)
-            }
-        }
+        self.kind.coefficients(self.e, self.nu)
     }
 
     fn mass_cell(&self, determinant: f64, row: usize, column: usize) -> f64 {
@@ -271,6 +309,25 @@ impl Element for Tri3Cst {
         &[Dof::Tx, Dof::Ty]
     }
 
+    fn thermal_nodal_loads(&self, ctx: &ElementContext, strain: f64) -> Option<VecD> {
+        let jacobian = TriangleJacobian::checked(&ctx.positions)?;
+        let scale = self.kind.thermal_stress(self.e, self.nu, strain) * 0.5 * jacobian.determinant.abs() * self.thickness;
+        let mut loads = VecD::zeros(6);
+        for (node, gradient) in jacobian.gradients().into_iter().enumerate() {
+            loads.set(2 * node, scale * gradient[0]);
+            loads.set(2 * node + 1, scale * gradient[1]);
+        }
+        Some(loads)
+    }
+
+    fn recover_thermal(&self, ctx: &ElementContext, u_local: &VecD, udl: Option<&MemberUdl>, strain: f64) -> ElementResult {
+        self.kind.mechanical(self.e, self.nu, strain, self.recover(ctx, u_local, udl))
+    }
+
+    fn thermal_free_strain(&self, strain: f64) -> f64 {
+        self.kind.free_strain(self.nu, strain)
+    }
+
     fn stiffness_global(&self, ctx: &ElementContext) -> MatD {
         let coords = plane_coords(ctx);
         let d = self.kind.d_matrix(self.e, self.nu);
@@ -298,8 +355,7 @@ impl Element for Tri3Cst {
 
     fn recover(&self, ctx: &ElementContext, u_local: &VecD, _udl: Option<&MemberUdl>) -> ElementResult {
         let coords = plane_coords(ctx);
-        let d = self.kind.d_matrix(self.e, self.nu);
-        plane_recover(&coords, &self.rule(), Self::shape, &d, u_local)
+        plane_recover(&coords, &self.rule(), Self::shape, (self.kind, self.e, self.nu), u_local)
     }
 
     /// 🏋️ Consistent CST mass `ρtA/12·[[2,1,1],[1,2,1],[1,1,2]]` (both directions) — Tri3's shape
@@ -393,6 +449,50 @@ impl Element for Tri6Lst {
         &[Dof::Tx, Dof::Ty]
     }
 
+    fn mounted_node_id(&self, index: usize) -> Option<&str> {
+        self.nodes.get(index).map(String::as_str)
+    }
+
+    fn mounted_node_id_count(&self) -> Option<usize> {
+        Some(TRI6_NODES)
+    }
+
+    fn close_mounted_string_step(&mut self) -> Option<usize> {
+        semio_s_fem_model::close_mounted_strings(std::iter::once(&mut self.id).chain(self.nodes.iter_mut()))
+    }
+
+    fn mounted_next_string_bytes(&self) -> Option<usize> {
+        semio_s_fem_model::mounted_string_bytes(std::iter::once(&self.id).chain(self.nodes.iter()))
+    }
+
+    fn mounted_strings_terminal_is_empty(&self) -> bool {
+        self.mounted_next_string_bytes().is_none()
+    }
+
+    fn mounted_stiffness_cell(&self, ctx: &ElementContext, row: usize, column: usize) -> Option<f64> {
+        self.stiffness_cell(&ctx.positions, row, column)
+    }
+
+    fn mounted_mass_cell(&self, positions: &[[f64; 3]], row: usize, column: usize) -> Option<f64> {
+        self.mass_cell(positions, row, column)
+    }
+
+    fn mounted_geometric_stiffness_cell(&self, ctx: &ElementContext, displacement: &[f64], row: usize, column: usize) -> Option<f64> {
+        self.geometric_cell(&ctx.positions, displacement, row, column)
+    }
+
+    fn thermal_nodal_loads(&self, ctx: &ElementContext, strain: f64) -> Option<VecD> {
+        self.thermal_load(&ctx.positions, self.kind.thermal_stress(self.e, self.nu, strain))
+    }
+
+    fn recover_thermal(&self, ctx: &ElementContext, u_local: &VecD, udl: Option<&MemberUdl>, strain: f64) -> ElementResult {
+        self.kind.mechanical(self.e, self.nu, strain, self.recover(ctx, u_local, udl))
+    }
+
+    fn thermal_free_strain(&self, strain: f64) -> f64 {
+        self.kind.free_strain(self.nu, strain)
+    }
+
     fn stiffness_global(&self, ctx: &ElementContext) -> MatD {
         let coords = plane_coords(ctx);
         let d = self.kind.d_matrix(self.e, self.nu);
@@ -401,8 +501,7 @@ impl Element for Tri6Lst {
 
     fn recover(&self, ctx: &ElementContext, u_local: &VecD, _udl: Option<&MemberUdl>) -> ElementResult {
         let coords = plane_coords(ctx);
-        let d = self.kind.d_matrix(self.e, self.nu);
-        plane_recover(&coords, &self.rule(), Self::shape, &d, u_local)
+        plane_recover(&coords, &self.rule(), Self::shape, (self.kind, self.e, self.nu), u_local)
     }
 
     fn mass(&self, ctx: &ElementContext) -> Option<MatD> {
@@ -466,8 +565,7 @@ impl Element for Quad4 {
 
     fn recover(&self, ctx: &ElementContext, u_local: &VecD, _udl: Option<&MemberUdl>) -> ElementResult {
         let coords = plane_coords(ctx);
-        let d = self.kind.d_matrix(self.e, self.nu);
-        plane_recover(&coords, &self.rule(), Self::shape, &d, u_local)
+        plane_recover(&coords, &self.rule(), Self::shape, (self.kind, self.e, self.nu), u_local)
     }
 
     /// 🏋️ Consistent bilinear mass — the same 2x2 rule as stiffness under-integrates the biquadratic
@@ -534,8 +632,7 @@ impl Element for Quad8 {
 
     fn recover(&self, ctx: &ElementContext, u_local: &VecD, _udl: Option<&MemberUdl>) -> ElementResult {
         let coords = plane_coords(ctx);
-        let d = self.kind.d_matrix(self.e, self.nu);
-        plane_recover(&coords, &self.rule(), Self::shape, &d, u_local)
+        plane_recover(&coords, &self.rule(), Self::shape, (self.kind, self.e, self.nu), u_local)
     }
 
     fn mass(&self, ctx: &ElementContext) -> Option<MatD> {
@@ -551,3 +648,41 @@ impl Element for Quad8 {
 }
 // #endregion 🔖️Quad8
 // #endregion 🔖️Continuum
+
+// #region 🔖️Tri3Loads
+impl Tri3Cst {
+    /// 📏️ Consistent nodal loads of a traction varying linearly from `start` to `end` (force per length, global components) along `edge` 0 (`n0 → n1`), 1 (`n1 → n2`) or 2 (`n2 → n0`).
+    pub fn edge_load(positions: &[[f64; 3]], edge: usize, start: [f64; 2], end: [f64; 2]) -> Option<VecD> {
+        TriangleJacobian::checked(positions)?;
+        if edge >= 3 {
+            return None;
+        }
+        let (a, b) = (edge, (edge + 1) % 3);
+        let length = (positions[b][0] - positions[a][0]).hypot(positions[b][1] - positions[a][1]);
+        let mut loads = VecD::zeros(6);
+        for axis in 0..2 {
+            loads.set(2 * a + axis, length * (2.0 * start[axis] + end[axis]) / 6.0);
+            loads.set(2 * b + axis, length * (start[axis] + 2.0 * end[axis]) / 6.0);
+        }
+        Some(loads)
+    }
+
+    /// 🎯️ Consistent nodal loads `Nᵢ(at)·F` of a point force applied inside the triangle; `None` when `at` is outside.
+    pub fn point_load(positions: &[[f64; 3]], at: [f64; 2], force: [f64; 2]) -> Option<VecD> {
+        let jacobian = TriangleJacobian::checked(positions)?;
+        let (dx, dy) = (at[0] - positions[0][0], at[1] - positions[0][1]);
+        let xi = (jacobian.dy_deta * dx - jacobian.dx_deta * dy) / jacobian.determinant;
+        let eta = (-jacobian.dy_dxi * dx + jacobian.dx_dxi * dy) / jacobian.determinant;
+        let weights = [1.0 - xi - eta, xi, eta];
+        if weights.iter().any(|weight| *weight < -1e-9) {
+            return None;
+        }
+        let mut loads = VecD::zeros(6);
+        for (node, weight) in weights.into_iter().enumerate() {
+            loads.set(2 * node, weight * force[0]);
+            loads.set(2 * node + 1, weight * force[1]);
+        }
+        Some(loads)
+    }
+}
+// #endregion 🔖️Tri3Loads

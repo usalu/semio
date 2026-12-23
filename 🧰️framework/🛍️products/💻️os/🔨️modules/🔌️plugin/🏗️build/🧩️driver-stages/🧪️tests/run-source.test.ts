@@ -59,7 +59,7 @@ test("native host preparation receives issued compiler authority before source c
 test("snapshot plan fallback reports bounded causes without changing the roster",async()=>{
  const {componentSnapshotLockScopeV1}=await import("../📸️plan/🧭️closure/🟦️.ts");
  const good={passes:[{manifest:"/live/a/Cargo.toml"}]},empty={passes:[]},dependent={...good,jobs:[{}]};
- for(const [staged,live,expected] of [[undefined,good,"stage-plan-missing"],[empty,good,"plan-empty"],[dependent,good,"plan-dependent"]] as const){
+ for(const [staged,live,expected] of [[good,undefined,"live-plan-missing"],[undefined,good,"stage-plan-missing"],[empty,good,"plan-empty"],[dependent,good,"plan-dependent"]] as const){
   const codes:string[]=[];const result=componentSnapshotLockScopeV1({repoRoot:"/live",pluginIds:new Set(["layout"]),livePlan:live,stagedPlan:staged,extraManifests:[],onFallback:code=>codes.push(code)});
   expect(result).toEqual({kind:"unscoped"});expect(codes).toEqual([expected]);
  }

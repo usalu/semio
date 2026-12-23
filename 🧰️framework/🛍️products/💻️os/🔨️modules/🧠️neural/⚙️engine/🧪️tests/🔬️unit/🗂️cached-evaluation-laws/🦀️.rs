@@ -14,7 +14,7 @@ fn collect_injects_declared_defaults_for_unconnected_inputs() {
         ..Default::default()
     };
     let tree = Tree { neurons: vec![Neuron::with_kind("get", "list.get", Dictionary::new())], synapses: vec![] };
-    let input = collect_neuron_input(&tree, &HistoryFoldIndex::new(), "get", Some(&operator)).unwrap();
+    let Ok(input) = collect_neuron_input(&tree, &HistoryFoldIndex::new(), "get", Some(&operator)) else { panic!("defaults collect") };
     assert_eq!(input.get("index").and_then(|v| v.as_dictionary()).and_then(|d| d.get("value")).and_then(|v| v.as_atom()).and_then(|a| a.as_f64()), Some(0.0));
     assert_eq!(input.get("wrap").and_then(|v| v.as_dictionary()).and_then(|d| d.get("value")).and_then(|v| v.as_atom()).and_then(|a| a.as_bool()), Some(false));
     input.retire_cold();
@@ -57,6 +57,39 @@ fn cached_evaluate_skips_dispatch_on_hit() {
     cache.retire_cold();
     tree.retire_cold();
     reg.retire_cold();
+}
+
+#[test]
+fn a_registry_change_keeps_the_entries_of_unchanged_operators() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🧽️unchanged-keys/🔣️.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let tree = Tree {
+            neurons: vec![Neuron::with_kind("a", "echo", number_dictionary(2.0)), Neuron::with_kind("b", "double", Dictionary::new())],
+            synapses: vec![Synapse { id: "s1".into(), from: "a".into(), to: "b".into(), from_port: "x".into(), to_port: "number".into() }],
+        };
+        let mut reg = Registry::new();
+        reg.register_schema(number_schema());
+        reg.register_operator(echo_info(), vec![OperatorImpl { schemas: vec![], operator: Box::new(Echo) }], &[]);
+        reg.register_operator(double_info(), vec![OperatorImpl { schemas: vec!["number".into()], operator: Box::new(Double) }], &["number"]);
+        let evaluator = Evaluator::new(&reg);
+        let cache = NeuralCache::new();
+        let dispatched = std::sync::Mutex::new(Vec::new());
+        let dispatch = |kind: &str, input: &Dictionary| {
+            dispatched.lock().unwrap().push(kind.to_string());
+            reg.dispatch(kind, input)
+        };
+        let channels = evaluator.evaluate_channels_cached(&tree, &HashMap::new(), &HistoryFoldIndex::new(), &dispatch, &cache, &HashSet::new(), None).unwrap();
+        let changed = case["changed"].as_array().unwrap().iter().map(|kind| kind.as_str().unwrap().to_string()).collect();
+        cache.retain_keys(&unchanged_cache_keys(&tree, &channels, &changed));
+        dispatched.lock().unwrap().clear();
+        evaluator.evaluate_channels_cached(&tree, &HashMap::new(), &HistoryFoldIndex::new(), &dispatch, &cache, &HashSet::new(), None).unwrap().retire_cold();
+        let expected: Vec<&str> = case["dispatched"].as_array().unwrap().iter().map(|kind| kind.as_str().unwrap()).collect();
+        assert_eq!(*dispatched.lock().unwrap(), expected, "{}", case["id"]);
+        channels.retire_cold();
+        cache.retire_cold();
+        tree.retire_cold();
+        reg.retire_cold();
+    }
 }
 
 #[test]

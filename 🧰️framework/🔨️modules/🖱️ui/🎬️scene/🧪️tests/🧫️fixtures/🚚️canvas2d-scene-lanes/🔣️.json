@@ -77,7 +77,7 @@
     "traceDeltaFixture": "deltas[0]"
   },
   "foldedLayers": {
-    "$comment": "🫧️ The overlay layers fold onto the structure layers, base first, by splicing the array texts so no number is reformatted. Rust Canvas2dScene::folded_layers_json and TypeScript canvas2dFoldedLayersJson both assert every case; a null overlay is an absent one.",
+    "$comment": "🫧️ The overlay layers fold onto the structure layers, base first, by splicing the array texts so no number is reformatted; an overlay record with \"replaces\":true takes the place of the base records of its id. Rust Canvas2dScene::folded_layers_json and TypeScript canvas2dFoldedLayersJson both assert every case; a null overlay is an absent one.",
     "cases": [
       {
         "layers": "[]",
@@ -108,6 +108,26 @@
         "layers": "[{\"id\":\"a\"},{\"id\":\"b\",\"w\":1.0}]",
         "overlay": "[{\"id\":\"h\",\"overlay\":true},{\"id\":\"g\",\"overlay\":true}]",
         "folded": "[{\"id\":\"a\"},{\"id\":\"b\",\"w\":1.0},{\"id\":\"h\",\"overlay\":true},{\"id\":\"g\",\"overlay\":true}]"
+      },
+      {
+        "layers": "[{\"id\":\"a\",\"w\":1.0},{\"id\":\"b\"},{\"id\":\"b\",\"k\":\"{\\\"id\\\":\\\"a\\\"}\"},{\"id\":\"c\"}]",
+        "overlay": "[{\"id\":\"b\",\"x\":2.0,\"replaces\":true},{\"id\":\"meta\",\"role\":\"meta\"}]",
+        "folded": "[{\"id\":\"a\",\"w\":1.0},{\"id\":\"b\",\"x\":2.0,\"replaces\":true},{\"id\":\"c\"},{\"id\":\"meta\",\"role\":\"meta\"}]"
+      },
+      {
+        "layers": "[{\"id\":\"a\",\"w\":1.0},{\"id\":\"b\"},{\"id\":\"b\",\"k\":\"{\\\"id\\\":\\\"a\\\"}\"},{\"id\":\"c\"}]",
+        "overlay": "[{\"id\":\"c\",\"n\":1,\"replaces\":true},{\"id\":\"c\",\"n\":2,\"replaces\":true}]",
+        "folded": "[{\"id\":\"a\",\"w\":1.0},{\"id\":\"b\"},{\"id\":\"b\",\"k\":\"{\\\"id\\\":\\\"a\\\"}\"},{\"id\":\"c\",\"n\":1,\"replaces\":true},{\"id\":\"c\",\"n\":2,\"replaces\":true}]"
+      },
+      {
+        "layers": "[{\"id\":\"a\"}]",
+        "overlay": "[{\"id\":\"z\",\"replaces\":true},{\"id\":\"m\"}]",
+        "folded": "[{\"id\":\"a\"},{\"id\":\"z\",\"replaces\":true},{\"id\":\"m\"}]"
+      },
+      {
+        "layers": "[{\"id\":\"a\"}]",
+        "overlay": "[{\"id\":\"a\",\"text\":\"replaces\",\"nested\":{\"replaces\":true}}]",
+        "folded": "[{\"id\":\"a\"},{\"id\":\"a\",\"text\":\"replaces\",\"nested\":{\"replaces\":true}}]"
       },
       {
         "layers": "[{\"id\":\"a\"}]",

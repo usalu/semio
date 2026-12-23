@@ -13,9 +13,13 @@ pub struct UpdateText {
     pub content: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,
     pub size: f64,
     pub font_family:semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily,
+    #[value(default,skip_serializing_if="Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default,skip_serializing_if="Option::is_none"))]
+    #[dsl(block)]
+    pub typography:Option<semio_s_artifact_draw_drawing_model::typography::DrawingTextTypography>,
 }
-pub fn update_text<Op: From<UpdateText>>(layer_id: semio_framework_value::paged::PagedUtf8<{usize::MAX}>, content: semio_framework_value::paged::PagedUtf8<{usize::MAX}>, size: f64,font_family:semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily) -> Op {
-    Op::from(UpdateText { layer_id, content, size,font_family })
+pub fn update_text<Op: From<UpdateText>>(layer_id: semio_framework_value::paged::PagedUtf8<{usize::MAX}>, content: semio_framework_value::paged::PagedUtf8<{usize::MAX}>, size: f64,font_family:semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily,typography:Option<semio_s_artifact_draw_drawing_model::typography::DrawingTextTypography>) -> Op {
+    Op::from(UpdateText { layer_id, content, size,font_family,typography })
 }
 impl<Op> protocol::MutationKind<DrawingSnapshot, Op> for UpdateText where Op: protocol::Mutation<DrawingSnapshot, Diff = semio_s_artifact_draw_drawing_diff::DrawingDiff> + From<UpdateText> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "update", entity: "text", kind: "update-text", record: "UpdatedText" };

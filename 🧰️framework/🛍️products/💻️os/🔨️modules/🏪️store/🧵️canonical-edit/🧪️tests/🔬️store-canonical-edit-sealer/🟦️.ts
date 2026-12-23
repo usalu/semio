@@ -8,7 +8,7 @@ import { toolJobRustBlock } from "../../../../../../🦑️repo/🔨️modules/�
 import { canonicalErrorProgressSelfTests, canonicalRustMethodBody } from "../🔬️canonical-error-progress/🟦️.ts";
 
 /** 🔢️ An edit's revision value: its members in declaration order without `sequenceNumber` (design §22.28) — where an edit sits in its history is not part of what it is. */
-const revisionValue = ({ sequenceNumber: _sequenceNumber, ...revision }: Record<string, unknown>): Record<string, unknown> => revision;
+const revisionValue = ({ sequenceNumber: _sequenceNumber, inverse: _inverse, ...revision }: Record<string, unknown>): Record<string, unknown> => revision;
 
 /** 🧪️ Validates language-neutral canonical bytes and private Store sealer source boundaries. */
 export function storeCanonicalEditSealerSelfTests(): { grants: number; editHostiles: number; sourceHostiles: number; digestOracles: number; mapGrants: number; mapEditHostiles: number; mapSourceHostiles: number; mapDigestOracles: number; readerChecks: number } {

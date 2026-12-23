@@ -208,8 +208,8 @@ fn member_journal_keys_are_scope_and_lane_specific() {
     for row in fixture["cases"].as_array().unwrap() {
         let parent = row["parent"].as_str().unwrap();
         let scope = DocumentScope::new(row["space"].as_str().unwrap(), parent);
-        let lane = db::security::DocumentLane::Member { parent: protocol::ArtifactId(parent.into()), owner: row["owner"].as_str().unwrap().into(), slot: row["slot"].as_str().unwrap().into(), child_id: row["childId"].as_str().unwrap().into() };
-        let artifact = protocol::ArtifactId(row["artifactId"].as_str().unwrap().into());
+        let lane = db::security::DocumentLane::Member { parent: db::ArtifactId(parent.into()), owner: row["owner"].as_str().unwrap().into(), slot: row["slot"].as_str().unwrap().into(), child_id: row["childId"].as_str().unwrap().into() };
+        let artifact = db::ArtifactId(row["artifactId"].as_str().unwrap().into());
         let key = db_journal_artifact_id(&scope, &lane, Some(&artifact)).unwrap();
         assert_eq!(key.0, row["key"].as_str().unwrap());
         assert!(keys.insert(key.0));

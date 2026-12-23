@@ -1,0 +1,1162 @@
+{
+  "text.concat": {
+    "name": {
+      "en": "Concat",
+      "de": "Verketten"
+    },
+    "summary": {
+      "en": "Joins two text values",
+      "de": "Verbindet zwei Texte"
+    },
+    "channels": {
+      "a": {
+        "en": "First",
+        "de": "Erster"
+      },
+      "b": {
+        "en": "Second",
+        "de": "Zweiter"
+      },
+      "text": {
+        "en": "Joined text",
+        "de": "Verbundener Text"
+      }
+    },
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    }
+  },
+  "text.upper": {
+    "name": {
+      "en": "Upper",
+      "de": "Großbuchstaben"
+    },
+    "summary": {
+      "en": "Turns every letter into upper case",
+      "de": "Macht alle Buchstaben groß"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    },
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    }
+  },
+  "text.lower": {
+    "name": {
+      "en": "Lower",
+      "de": "Kleinbuchstaben"
+    },
+    "summary": {
+      "en": "Turns every letter into lower case",
+      "de": "Macht alle Buchstaben klein"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    },
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    }
+  },
+  "text.capitalize": {
+    "name": {
+      "en": "Capitalize",
+      "de": "Anfang groß"
+    },
+    "summary": {
+      "en": "Turns the first letter into upper case",
+      "de": "Macht den ersten Buchstaben groß"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      },
+      "words": {
+        "en": "Every word",
+        "de": "Jedes Wort"
+      }
+    },
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    }
+  },
+  "text.trim": {
+    "name": {
+      "en": "Trim",
+      "de": "Kürzen"
+    },
+    "summary": {
+      "en": "Removes white space at both ends or one end",
+      "de": "Entfernt Leerraum an beiden Enden oder einem"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "side": {
+        "en": "Side",
+        "de": "Seite"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    },
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    }
+  },
+  "text.pad": {
+    "name": {
+      "en": "Pad",
+      "de": "Auffüllen"
+    },
+    "summary": {
+      "en": "Fills a text up to a number of characters",
+      "de": "Füllt einen Text auf eine Zeichenzahl auf"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "side": {
+        "en": "Side",
+        "de": "Seite"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      },
+      "length": {
+        "en": "Length",
+        "de": "Länge"
+      },
+      "fill": {
+        "en": "Fill",
+        "de": "Füllzeichen"
+      }
+    },
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    }
+  },
+  "text.repeat": {
+    "name": {
+      "en": "Repeat",
+      "de": "Wiederholen"
+    },
+    "summary": {
+      "en": "Writes a text several times in a row",
+      "de": "Schreibt einen Text mehrmals hintereinander"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    },
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    }
+  },
+  "text.reverse": {
+    "name": {
+      "en": "Reverse",
+      "de": "Umkehren"
+    },
+    "summary": {
+      "en": "Writes the characters from last to first",
+      "de": "Schreibt die Zeichen von hinten nach vorn"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    },
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    }
+  },
+  "text.replace": {
+    "name": {
+      "en": "Replace",
+      "de": "Ersetzen"
+    },
+    "summary": {
+      "en": "Puts a replacement where a searched text stands",
+      "de": "Ersetzt einen gesuchten Text"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "search": {
+        "en": "Search",
+        "de": "Suche"
+      },
+      "replacement": {
+        "en": "Replacement",
+        "de": "Ersatz"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      },
+      "all": {
+        "en": "Every occurrence",
+        "de": "Jedes Vorkommen"
+      }
+    },
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    }
+  },
+  "text.insert": {
+    "name": {
+      "en": "Insert",
+      "de": "Einfügen"
+    },
+    "summary": {
+      "en": "Puts a text in front of the character at an index",
+      "de": "Fügt einen Text vor dem Zeichen am Index ein"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      },
+      "index": {
+        "en": "Index",
+        "de": "Index"
+      },
+      "insertion": {
+        "en": "Insertion",
+        "de": "Einschub"
+      }
+    },
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    }
+  },
+  "text.remove": {
+    "name": {
+      "en": "Remove",
+      "de": "Entfernen"
+    },
+    "summary": {
+      "en": "Takes characters out of a text",
+      "de": "Nimmt Zeichen aus einem Text heraus"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "start": {
+        "en": "Start",
+        "de": "Anfang"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    },
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    }
+  },
+  "text.slice": {
+    "name": {
+      "en": "Slice",
+      "de": "Ausschnitt"
+    },
+    "summary": {
+      "en": "Takes the characters between two indices",
+      "de": "Nimmt die Zeichen zwischen zwei Indizes"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "start": {
+        "en": "Start",
+        "de": "Anfang"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      },
+      "end": {
+        "en": "End",
+        "de": "Ende"
+      }
+    },
+    "group": {
+      "en": "Change",
+      "de": "Ändern"
+    }
+  },
+  "text.split": {
+    "name": {
+      "en": "Split",
+      "de": "Teilen"
+    },
+    "summary": {
+      "en": "Cuts a text at every separator",
+      "de": "Teilt einen Text an jedem Trennzeichen"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "separator": {
+        "en": "Separator",
+        "de": "Trennzeichen"
+      },
+      "parts": {
+        "en": "Parts",
+        "de": "Teile"
+      }
+    },
+    "group": {
+      "en": "Parts",
+      "de": "Teile"
+    }
+  },
+  "text.lines": {
+    "name": {
+      "en": "Lines",
+      "de": "Zeilen"
+    },
+    "summary": {
+      "en": "Cuts a text into its lines",
+      "de": "Teilt einen Text in Zeilen"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "lines": {
+        "en": "Lines",
+        "de": "Zeilen"
+      }
+    },
+    "group": {
+      "en": "Parts",
+      "de": "Teile"
+    }
+  },
+  "text.characters": {
+    "name": {
+      "en": "Characters",
+      "de": "Zeichen"
+    },
+    "summary": {
+      "en": "Cuts a text into its characters",
+      "de": "Teilt einen Text in Zeichen"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "characters": {
+        "en": "Characters",
+        "de": "Zeichen"
+      }
+    },
+    "group": {
+      "en": "Parts",
+      "de": "Teile"
+    }
+  },
+  "text.words": {
+    "name": {
+      "en": "Words",
+      "de": "Wörter"
+    },
+    "summary": {
+      "en": "Picks the words out of a text",
+      "de": "Sucht die Wörter eines Textes heraus"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "words": {
+        "en": "Words",
+        "de": "Wörter"
+      }
+    },
+    "group": {
+      "en": "Parts",
+      "de": "Teile"
+    }
+  },
+  "text.join": {
+    "name": {
+      "en": "Join",
+      "de": "Zusammenfügen"
+    },
+    "summary": {
+      "en": "Writes the items of a list with a separator between",
+      "de": "Schreibt Listeneinträge mit Trennzeichen aneinander"
+    },
+    "channels": {
+      "separator": {
+        "en": "Separator",
+        "de": "Trennzeichen"
+      },
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "text": {
+        "en": "Joined text",
+        "de": "Verbundener Text"
+      }
+    },
+    "group": {
+      "en": "Parts",
+      "de": "Teile"
+    }
+  },
+  "text.format": {
+    "name": {
+      "en": "Format",
+      "de": "Formatieren"
+    },
+    "summary": {
+      "en": "Fills the named places of a template with values",
+      "de": "Füllt benannte Stellen einer Vorlage mit Werten"
+    },
+    "channels": {
+      "locale": {
+        "en": "Locale",
+        "de": "Gebietsschema"
+      },
+      "template": {
+        "en": "Template",
+        "de": "Vorlage"
+      },
+      "values": {
+        "en": "Values",
+        "de": "Werte"
+      },
+      "text": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    },
+    "group": {
+      "en": "Parts",
+      "de": "Teile"
+    }
+  },
+  "text.length": {
+    "name": {
+      "en": "Length",
+      "de": "Länge"
+    },
+    "summary": {
+      "en": "Counts the characters",
+      "de": "Zählt die Zeichen"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "length": {
+        "en": "Length",
+        "de": "Länge"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    }
+  },
+  "text.isBlank": {
+    "name": {
+      "en": "Is blank",
+      "de": "Ist leer"
+    },
+    "summary": {
+      "en": "Tells whether there is nothing but white space",
+      "de": "Sagt, ob nur Leerraum vorhanden ist"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "blank": {
+        "en": "Blank",
+        "de": "Leer"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    }
+  },
+  "text.contains": {
+    "name": {
+      "en": "Contains",
+      "de": "Enthält"
+    },
+    "summary": {
+      "en": "Tells whether a text occurs in another",
+      "de": "Sagt, ob ein Text in einem anderen vorkommt"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "search": {
+        "en": "Search",
+        "de": "Suche"
+      },
+      "ignoreCase": {
+        "en": "Ignore case",
+        "de": "Groß/klein ignorieren"
+      },
+      "found": {
+        "en": "Found",
+        "de": "Gefunden"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    }
+  },
+  "text.startsWith": {
+    "name": {
+      "en": "Starts with",
+      "de": "Beginnt mit"
+    },
+    "summary": {
+      "en": "Tells whether a text begins with another",
+      "de": "Sagt, ob ein Text mit einem anderen beginnt"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "search": {
+        "en": "Search",
+        "de": "Suche"
+      },
+      "ignoreCase": {
+        "en": "Ignore case",
+        "de": "Groß/klein ignorieren"
+      },
+      "starts": {
+        "en": "Starts with it",
+        "de": "Beginnt damit"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    }
+  },
+  "text.endsWith": {
+    "name": {
+      "en": "Ends with",
+      "de": "Endet mit"
+    },
+    "summary": {
+      "en": "Tells whether a text ends with another",
+      "de": "Sagt, ob ein Text mit einem anderen endet"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "search": {
+        "en": "Search",
+        "de": "Suche"
+      },
+      "ignoreCase": {
+        "en": "Ignore case",
+        "de": "Groß/klein ignorieren"
+      },
+      "ends": {
+        "en": "Ends with it",
+        "de": "Endet damit"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    }
+  },
+  "text.indexOf": {
+    "name": {
+      "en": "Index of",
+      "de": "Position von"
+    },
+    "summary": {
+      "en": "Finds the index of the first occurrence, or -1",
+      "de": "Findet den Index des ersten Vorkommens, sonst -1"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "search": {
+        "en": "Search",
+        "de": "Suche"
+      },
+      "ignoreCase": {
+        "en": "Ignore case",
+        "de": "Groß/klein ignorieren"
+      },
+      "from": {
+        "en": "From",
+        "de": "Ab"
+      },
+      "index": {
+        "en": "Index",
+        "de": "Index"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    }
+  },
+  "text.count": {
+    "name": {
+      "en": "Count",
+      "de": "Zählen"
+    },
+    "summary": {
+      "en": "Counts the occurrences that do not overlap",
+      "de": "Zählt die nicht überlappenden Vorkommen"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "search": {
+        "en": "Search",
+        "de": "Suche"
+      },
+      "ignoreCase": {
+        "en": "Ignore case",
+        "de": "Groß/klein ignorieren"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    }
+  },
+  "text.compare": {
+    "name": {
+      "en": "Compare",
+      "de": "Vergleichen"
+    },
+    "summary": {
+      "en": "Orders two texts by their code points",
+      "de": "Ordnet zwei Texte nach Codepunkten"
+    },
+    "channels": {
+      "a": {
+        "en": "First",
+        "de": "Erster"
+      },
+      "b": {
+        "en": "Second",
+        "de": "Zweiter"
+      },
+      "ignoreCase": {
+        "en": "Ignore case",
+        "de": "Groß/klein ignorieren"
+      },
+      "order": {
+        "en": "Order",
+        "de": "Reihenfolge"
+      },
+      "equal": {
+        "en": "Equal",
+        "de": "Gleich"
+      }
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    }
+  },
+  "text.matchPattern": {
+    "name": {
+      "en": "Match pattern",
+      "de": "Muster prüfen"
+    },
+    "summary": {
+      "en": "Reports the first match of a pattern and its groups",
+      "de": "Meldet den ersten Treffer eines Musters mit Gruppen"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "pattern": {
+        "en": "Pattern",
+        "de": "Muster"
+      },
+      "flags": {
+        "en": "Flags",
+        "de": "Schalter"
+      },
+      "start": {
+        "en": "Start",
+        "de": "Anfang"
+      },
+      "groups": {
+        "en": "Groups",
+        "de": "Gruppen"
+      },
+      "matched": {
+        "en": "Matched",
+        "de": "Passt"
+      },
+      "match": {
+        "en": "Match",
+        "de": "Treffer"
+      },
+      "named": {
+        "en": "Named groups",
+        "de": "Benannte Gruppen"
+      }
+    },
+    "group": {
+      "en": "Pattern",
+      "de": "Muster"
+    }
+  },
+  "text.findAll": {
+    "name": {
+      "en": "Find all",
+      "de": "Alle finden"
+    },
+    "summary": {
+      "en": "Reports every match of a pattern",
+      "de": "Meldet jeden Treffer eines Musters"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "pattern": {
+        "en": "Pattern",
+        "de": "Muster"
+      },
+      "flags": {
+        "en": "Flags",
+        "de": "Schalter"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "groups": {
+        "en": "Groups",
+        "de": "Gruppen"
+      },
+      "matches": {
+        "en": "Matches",
+        "de": "Treffer"
+      },
+      "starts": {
+        "en": "Starts",
+        "de": "Anfänge"
+      }
+    },
+    "group": {
+      "en": "Pattern",
+      "de": "Muster"
+    }
+  },
+  "text.replacePattern": {
+    "name": {
+      "en": "Replace pattern",
+      "de": "Muster ersetzen"
+    },
+    "summary": {
+      "en": "Puts a replacement where a pattern matches",
+      "de": "Ersetzt die Treffer eines Musters"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "pattern": {
+        "en": "Pattern",
+        "de": "Muster"
+      },
+      "flags": {
+        "en": "Flags",
+        "de": "Schalter"
+      },
+      "replacement": {
+        "en": "Replacement",
+        "de": "Ersatz"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      },
+      "all": {
+        "en": "Every match",
+        "de": "Jeder Treffer"
+      }
+    },
+    "group": {
+      "en": "Pattern",
+      "de": "Muster"
+    }
+  },
+  "text.splitPattern": {
+    "name": {
+      "en": "Split pattern",
+      "de": "Am Muster teilen"
+    },
+    "summary": {
+      "en": "Cuts a text at every match of a pattern",
+      "de": "Teilt einen Text an jedem Treffer eines Musters"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "pattern": {
+        "en": "Pattern",
+        "de": "Muster"
+      },
+      "flags": {
+        "en": "Flags",
+        "de": "Schalter"
+      },
+      "parts": {
+        "en": "Parts",
+        "de": "Teile"
+      }
+    },
+    "group": {
+      "en": "Pattern",
+      "de": "Muster"
+    }
+  },
+  "text.parseNumber": {
+    "name": {
+      "en": "Parse number",
+      "de": "Zahl lesen"
+    },
+    "summary": {
+      "en": "Reads a number written for a locale",
+      "de": "Liest eine Zahl eines Gebietsschemas"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "locale": {
+        "en": "Locale",
+        "de": "Gebietsschema"
+      },
+      "number": {
+        "en": "Number",
+        "de": "Zahl"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  },
+  "text.parseBoolean": {
+    "name": {
+      "en": "Parse boolean",
+      "de": "Wahrheitswert lesen"
+    },
+    "summary": {
+      "en": "Reads yes or no from a text",
+      "de": "Liest Ja oder Nein aus einem Text"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "boolean": {
+        "en": "Truth value",
+        "de": "Wahrheitswert"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  },
+  "text.fromNumber": {
+    "name": {
+      "en": "From number",
+      "de": "Zahl schreiben"
+    },
+    "summary": {
+      "en": "Writes a number for a locale",
+      "de": "Schreibt eine Zahl für ein Gebietsschema"
+    },
+    "channels": {
+      "locale": {
+        "en": "Locale",
+        "de": "Gebietsschema"
+      },
+      "number": {
+        "en": "Number",
+        "de": "Zahl"
+      },
+      "decimals": {
+        "en": "Decimals",
+        "de": "Nachkommastellen"
+      },
+      "grouping": {
+        "en": "Grouping",
+        "de": "Tausendertrennung"
+      },
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  },
+  "text.codePoints": {
+    "name": {
+      "en": "Code points",
+      "de": "Codepunkte"
+    },
+    "summary": {
+      "en": "Lists the Unicode code points",
+      "de": "Listet die Unicode-Codepunkte auf"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "codes": {
+        "en": "Code points",
+        "de": "Codepunkte"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  },
+  "text.fromCodePoints": {
+    "name": {
+      "en": "From code points",
+      "de": "Aus Codepunkten"
+    },
+    "summary": {
+      "en": "Writes the characters of Unicode code points",
+      "de": "Schreibt die Zeichen zu Unicode-Codepunkten"
+    },
+    "channels": {
+      "codes": {
+        "en": "Code points",
+        "de": "Codepunkte"
+      },
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  },
+  "text.encodeUri": {
+    "name": {
+      "en": "Encode URI",
+      "de": "URI kodieren"
+    },
+    "summary": {
+      "en": "Escapes a text for one part of a web address",
+      "de": "Kodiert einen Text für einen Teil einer Webadresse"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  },
+  "text.decodeUri": {
+    "name": {
+      "en": "Decode URI",
+      "de": "URI dekodieren"
+    },
+    "summary": {
+      "en": "Resolves the escapes of a web address part",
+      "de": "Löst die Kodierung eines Adressteils auf"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  },
+  "text.encodeBase64": {
+    "name": {
+      "en": "Encode Base64",
+      "de": "Base64 kodieren"
+    },
+    "summary": {
+      "en": "Writes the UTF-8 bytes of a text as Base64",
+      "de": "Schreibt die UTF-8-Bytes eines Textes als Base64"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  },
+  "text.decodeBase64": {
+    "name": {
+      "en": "Decode Base64",
+      "de": "Base64 dekodieren"
+    },
+    "summary": {
+      "en": "Reads a text from Base64",
+      "de": "Liest einen Text aus Base64"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "textOut": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  }
+}

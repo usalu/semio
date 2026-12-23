@@ -174,14 +174,17 @@ async fn gis_map_approval_committed_event_reaches_actor_frontier_and_public_chec
     assert!(gate.try_lock().is_ok(), "the document write authority releases only after public ACK and ledger apply");
     assert!(retry_ingress_released.load(Ordering::Acquire), "the fresh Hub ingress authority releases after public ACK and ledger apply");
 
-    let after_pack = {
+    let (after_pack, after_history) = {
         use directory::os_store::SpaceMember as _;
         let documents = committer.documents.lock().await;
         let owners = match documents.get(&document_key(&scope)) {
             Some(RetainedGisMapDocumentStateV1::Published { owners, .. }) => owners,
             _ => panic!("the approved publication retains its exact three Store owners"),
         };
-        ::semio_framework_async::poll::resolve_ready(owners.parent.as_ref().expect("retained parent Store").snapshot_pack()).expect("approved Map snapshot").pack
+        let parent = owners.parent.as_ref().expect("retained parent Store");
+        assert_eq!(parent.envelope().vcs.edits.iter().count(), 1, "the history a reader of the approved document is shown lists the approval");
+        let published = ::semio_framework_async::poll::resolve_ready(parent.snapshot_pack()).expect("published Map pair");
+        (parent.snapshot_ref().encode_pack(), semio_hub_artifact_authority::ArtifactPair { pack: published.pack, spr: published.spr })
     };
     let after_base = InferenceMapBaseV1 {
         frontier: ArtifactFrontier {
@@ -193,6 +196,7 @@ async fn gis_map_approval_committed_event_reaches_actor_frontier_and_public_chec
         },
         descriptor_digest: identity.descriptor_digest.clone(),
         pack: InferencePrivateBytesV1::new(after_pack, INPUT_MAX_BYTES).expect("bounded approved Map pack"),
+        history: Some(Arc::new(after_history)),
     };
     let target = ledger.gis_map_approval_undo_target(&terminal.undo.target_id, &owner).expect("owner-retained durable undo target");
     assert_eq!(target.after_frontier, terminal.frontier);

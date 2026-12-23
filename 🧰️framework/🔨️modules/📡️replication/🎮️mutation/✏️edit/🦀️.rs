@@ -17,6 +17,31 @@ pub struct TransactionRef {
 }
 
 impl TransactionRef {
+    /// 🧺️ The tool name of the ref the store stamps on a commit of several operations that no tool transaction owns, so
+    /// senders keep those operations in one batch.
+    pub const EDIT_GROUP_TOOL: &'static str = "edit";
+
+    /// 🧺️ The ref of the operations one commit published together, identified by `id`.
+    pub fn edit_group(id: String) -> Self {
+        Self { id, tool: Self::EDIT_GROUP_TOOL.to_string() }
+    }
+
+    /// 🔢️ The identity of operation `position` of a group of `count`: padded so identity order is authoring order, which is
+    /// how operations that share one clock tick are folded.
+    pub fn group_member_id(group: &str, position: usize, count: usize) -> String {
+        let width = count.saturating_sub(1).checked_ilog10().map_or(1, |digits| digits as usize + 1);
+        format!("{group}#{position:0width$}")
+    }
+
+    /// 🔁️ The tool of a transaction whose id the REQUESTER chose: its one edit is named by that id, so every replica that
+    /// applies the same request records the same event.
+    pub const REQUESTED_TOOL: &'static str = "os.artifact";
+
+    /// 🆔️ The edit and mutation id every replica gives the edit of a requested transaction, `None` for any other.
+    pub fn requested_edit_id(&self) -> Option<String> {
+        (self.tool == Self::REQUESTED_TOOL).then(|| format!("{}/{}", Self::REQUESTED_TOOL, self.id))
+    }
+
     pub fn original_mint_demands(actor:&semio_framework_replication_ids::ActorId,timestamp:&semio_framework_replication_ids::HybridLogicalTimestamp,tool:&str)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
         let width=|value:u64|((64-value.leading_zeros()as usize).max(1)+6)/7;
         let material=actor.0.len().checked_add(tool.len()).and_then(|bytes|bytes.checked_add(width(actor.0.len()as u64)+width(tool.len()as u64)+width(timestamp.actor)+width(timestamp.physical_ms)+width(timestamp.logical))).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original transaction identity extent overflow"))?;

@@ -5,6 +5,9 @@ use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,Reta
 use semio_framework_value::{RetirementPollExit,retirement::{RetireOwned,RetirementCursor,RetirementStep,record_retirement_work}};
 use std::mem::size_of;
 
+#[path = "📏️image-storage/🦀️.rs"]
+pub mod image_storage;
+
 /// 🧩️ Decoded image and its corresponding layer, ready for retained import.
 pub type Candidate = (String, Option<semio_s_artifact_raster_raster_model::SemioImageSnapshot>, semio_s_artifact_raster_raster_model::RasterLayerNode);
 
@@ -14,8 +17,12 @@ pub const MAXIMUM_ENCODED_BYTES: usize = 64 * 1024 * 1024;
 const PIXEL_LIMIT_REFUSAL: &str = "Images above 16,777,216 pixels (width × height) cannot be imported. Scale the image down and pick it again. | Bilder über 16.777.216 Pixel (Breite × Höhe) können nicht importiert werden. Verkleinere das Bild und wähle es erneut aus.";
 
 /// 🗣️ Replaces a decoder's pixel-limit diagnostic with the notice that names the limit.
-fn decoder_refusal_text(message:&'static str)->&'static str{match message{"PNG pixel limit exceeded"|"JPEG pixel limit exceeded"|"GIF dimensions exceed limit"=>PIXEL_LIMIT_REFUSAL,other=>other}}
+fn decoder_refusal_text(message:&'static str)->&'static str{match message{"PNG pixel limit exceeded"|"JPEG pixel limit exceeded"|"GIF dimensions exceed limit"|"BMP pixel limit exceeded"|"TIFF pixel limit exceeded"|"WebP pixel limit exceeded"=>PIXEL_LIMIT_REFUSAL,other=>other}}
 
+/// 🏷️ The fault code of each unsupported image variant, keyed by how its decoder's English sentence begins.
+const UNSUPPORTED_REFUSAL_CODES:[(&str,&str);17]=[("Animated WebP","raster.import.webp-animated"),("Only still WebP","raster.import.webp-video-frame"),("This WebP alpha compression","raster.import.webp-alpha-compression"),("This lossless WebP","raster.import.webp-prefix-groups"),("BMP with embedded","raster.import.bmp-compression"),("Only BMP with","raster.import.bmp-depth"),("This BMP header version","raster.import.bmp-header"),("BigTIFF","raster.import.tiff-big"),("CMYK TIFF","raster.import.tiff-cmyk"),("Multi-page TIFF","raster.import.tiff-pages"),("Only TIFF with 8 bits","raster.import.tiff-depth"),("Only grey, RGB","raster.import.tiff-color"),("TIFF with floating point","raster.import.tiff-samples"),("TIFF with separate colour planes","raster.import.tiff-planar"),("TIFF with the old LZW","raster.import.tiff-old-lzw"),("This TIFF compression","raster.import.tiff-compression"),("This TIFF predictor","raster.import.tiff-layout")];
+/// 🔎️ The fault code under which a decoder refusal is told.
+fn refusal_code(message:&str)->&'static str{UNSUPPORTED_REFUSAL_CODES.iter().find(|(start,_)|message.starts_with(start)).map_or("raster.import.png",|(_,code)|code)}
 fn base64_refusal(error:&Base64ControlError)->ValueError{let(kind,message)=match error{Base64ControlError::Codec(_)=>(ValueRefusalKind::InvalidValue,"Raster original base64 codec refused its source"),Base64ControlError::InputRange=>(ValueRefusalKind::InvalidValue,"Raster original base64 range is invalid"),Base64ControlError::OutputLimit=>(ValueRefusalKind::OwnershipLimit,"Raster original base64 output exceeds its limit"),Base64ControlError::Cancelled=>(ValueRefusalKind::Canceled,"Raster original base64 was cancelled")};ValueError::literal(kind,message)}
 
 
@@ -25,7 +32,7 @@ impl CodecFailure{
  fn kind(&self)->&'static str{use semio_framework_io_base64::Base64Error as E;match self{Self::Base64(Base64ControlError::Codec(E::InvalidLength))=>"invalidLength",Self::Base64(Base64ControlError::Codec(E::InvalidByte{..}))=>"invalidByte",Self::Base64(Base64ControlError::Codec(E::InvalidPadding))=>"invalidPadding",Self::Base64(Base64ControlError::Codec(E::NonCanonicalTrailingBits))=>"nonCanonicalTrailingBits",Self::Base64(Base64ControlError::InputRange)=>"inputRange",Self::Base64(Base64ControlError::OutputLimit)=>"outputLimit",Self::Base64(Base64ControlError::Cancelled)=>"cancelled",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(_))=>"invalid",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Incomplete)=>"incomplete",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Cancelled)=>"cancelled",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::WorkLimit)=>"workLimit",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::AllocationFailed)=>"allocationFailed"}}
 }
 impl semio_framework_job::OriginalDomainFailure for CodecFailure{
- fn domain_code(&self)->&str{match self{Self::Base64(_)=>"raster.import.base64",Self::Png(_)=>"raster.import.png"}}
+ fn domain_code(&self)->&str{match self{Self::Base64(_)=>"raster.import.base64",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))=>refusal_code(message),Self::Png(_)=>"raster.import.png"}}
  fn domain_message(&self)->&str{match self{Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))=>message,Self::Png(_)=>"Original PNG decoding refused",Self::Base64(_)=>"Original base64 decoding refused"}}
  fn domain_retained_progress(&self)->RetainedCloneProgress{Default::default()}
 }
@@ -218,7 +225,8 @@ mod tests{
  #[test]
  fn original_jpeg_orientation_and_gif_first_frame_match_the_third_party_law(){
   let law:serde_json::Value=serde_json::from_str(include_str!("../../🎮️commands/📥️import-png/🧪️tests/formats.json")).unwrap();
-  for row in law["cases"].as_array().unwrap(){
+  let extended:serde_json::Value=serde_json::from_str(include_str!("../../🎮️commands/📥️import-png/🧪️tests/extended-formats.json")).unwrap();
+  for row in law["cases"].as_array().unwrap().iter().chain(extended["cases"].as_array().unwrap()){
    let mut source=Some(semio_framework_io_base64::base64_standard_decode(row["base64"].as_str().unwrap()).unwrap());
    let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let mut png=PngIngress::default();
    for _ in 0..200000{if png.ready(){break}caller.work_turn(grant,4096,|cx|png.step(&mut source,cx).map(|_|())).unwrap();}
@@ -240,8 +248,12 @@ mod tests{
 
 }
 
-use semio_framework_pixels::{editing::MAX_IMAGE_PIXELS,Orientation,RasterImage,encoded_orientation,jpeg_decoding::{JpegDecodeError,JpegDecodeInput,JpegDecodeJob},png_decoding::{PngDecodeJob,PngDecodeInput,PngDecodeError,PngDecodedProperties}};
+use semio_framework_pixels::{editing::MAX_IMAGE_PIXELS,Orientation,RasterImage,encoded_orientation,tiff_orientation,jpeg_decoding::{JpegDecodeError,JpegDecodeInput,JpegDecodeJob},png_decoding::{PngDecodeJob,PngDecodeInput,PngDecodeError,PngDecodedProperties}};
 use semio_framework_pixels_gif::{GifDecodeError,GifDecodeInput,GifDecodeJob};
+use semio_framework_pixels_decode_turn::{DecodeError,DecodeInput,DecodeMachine,ResumableDecode};
+use semio_framework_pixels_bmp::BmpDecodeJob;
+use semio_framework_pixels_tiff::TiffDecodeJob;
+use semio_framework_pixels_webp::{WebpDecodeJob,exif_orientation_block};
 
 fn png_refusal(error:&PngDecodeError)->ValueError{match error{PngDecodeError::Invalid(message)=>ValueError::literal(ValueRefusalKind::InvalidValue,decoder_refusal_text(*message)),PngDecodeError::Incomplete=>ValueError::invariant("Raster original PNG is incomplete"),PngDecodeError::Cancelled=>ValueError::literal(ValueRefusalKind::Canceled,"Raster original PNG was cancelled"),PngDecodeError::WorkLimit=>ValueError::literal(ValueRefusalKind::WorkLimit,"Raster original PNG exhausted its work grant"),PngDecodeError::AllocationFailed=>ValueError::literal(ValueRefusalKind::AllocationFailed,"Raster original PNG allocation failed")}}
 
@@ -249,16 +261,17 @@ fn png_refusal(error:&PngDecodeError)->ValueError{match error{PngDecodeError::In
 pub struct PngIngress{
  pub construction:OriginalConstructionAdmission,
  pub job:Option<PngDecodeJob>,pub properties:Option<PngDecodedProperties>,pub metadata:Option<Vec<(String,String)>>,pub image:Option<RasterImage>,pub failure:Option<PngDecodeError>,phase:u8,retirement:RetainedCloneClose,
- jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,orientation:Orientation,stored:Option<RasterImage>,upright:Option<Vec<u8>>,
+ jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,bmp:Option<BmpDecodeJob>,tiff:Option<TiffDecodeJob>,webp:Option<WebpDecodeJob>,orientation:Orientation,stored:Option<RasterImage>,upright:Option<Vec<u8>>,
 }
 impl PngIngress{
- pub fn started(&self)->bool{self.job.is_some()||self.jpeg.is_some()||self.gif.is_some()}
+ pub fn started(&self)->bool{self.job.is_some()||self.foreign()}
+ fn foreign(&self)->bool{self.jpeg.is_some()||self.gif.is_some()||self.bmp.is_some()||self.tiff.is_some()||self.webp.is_some()}
  pub fn ready(&self)->bool{self.phase==5}
  pub fn diagnostic(&self)->String{match self.job.as_ref(){Some(job)=>{let p=job.progress();format!("phase={} decode={}:{} /{} pixels={} /{} work={} last_work={} last_progress={:?} done={} crc={} demand=({:?},{:?},{:?}) metadata_demand={:?} metadata_work={} metadata_progress={:?} properties={} metadata={} image={}",self.phase,p.phase,p.bytes,p.total_bytes,p.pixels,p.total_pixels,p.work,job.last_turn_work(),job.last_turn_progress(),p.done,job.crc_bytes_remaining(),job.next_copy_byte_demand(),job.next_capacity_byte_demand(),job.next_depth_demand(),job.text_metadata_demands(),job.text_metadata_last_work(),job.text_metadata_last_progress(),self.properties.is_some(),self.metadata.is_some(),self.image.is_some())},None=>format!("phase={} job=none",self.phase)}}
  pub fn step(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if let Some(error)=self.failure.as_ref(){return Err(png_refusal(error).into())}
   if self.phase==5{return Ok(true)}
-  if self.job.is_none()&&(self.jpeg.is_some()||self.gif.is_some()||bytes.as_deref().is_some_and(still_image_signature)){return self.step_foreign(bytes,cx)}
+  if self.job.is_none()&&(self.foreign()||bytes.as_deref().is_some_and(still_image_signature)){return self.step_foreign(bytes,cx)}
   if self.job.is_none(){
    if bytes.is_none(){return Err(ValueError::invariant("Raster PNG bytes are absent").into())}
    let copy=size_of::<PngDecodeJob>()+size_of::<PngDecodeInput>();
@@ -322,19 +335,19 @@ impl PngIngress{
   if let Some(error)=self.failure.as_ref(){return Err(png_refusal(error).into())}
   Ok(self.phase==5)
  }
- pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.retirement.is_empty(){return self.retirement.demands(body)}if self.job.is_some(){return self.retirement.next_owner_demands::<PngDecodeJob>(true,&None,body)}if self.metadata.is_some(){return self.retirement.next_owner_demands::<Vec<(String,String)>>(true,&None,body)}if self.image.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.jpeg.is_some(){return self.retirement.next_owner_demands::<JpegDecodeJob>(true,&None,body)}if self.gif.is_some(){return self.retirement.next_owner_demands::<GifDecodeJob>(true,&None,body)}if self.stored.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.upright.is_some(){return self.retirement.next_owner_demands::<Vec<u8>>(true,&None,body)}Ok(Default::default())}
+ pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.retirement.is_empty(){return self.retirement.demands(body)}if self.job.is_some(){return self.retirement.next_owner_demands::<PngDecodeJob>(true,&None,body)}if self.metadata.is_some(){return self.retirement.next_owner_demands::<Vec<(String,String)>>(true,&None,body)}if self.image.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.jpeg.is_some(){return self.retirement.next_owner_demands::<JpegDecodeJob>(true,&None,body)}if self.gif.is_some(){return self.retirement.next_owner_demands::<GifDecodeJob>(true,&None,body)}if self.bmp.is_some(){return self.retirement.next_owner_demands::<BmpDecodeJob>(true,&None,body)}if self.tiff.is_some(){return self.retirement.next_owner_demands::<TiffDecodeJob>(true,&None,body)}if self.webp.is_some(){return self.retirement.next_owner_demands::<WebpDecodeJob>(true,&None,body)}if self.stored.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.upright.is_some(){return self.retirement.next_owner_demands::<Vec<u8>>(true,&None,body)}Ok(Default::default())}
  pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
   if !self.retirement.is_empty(){return self.retirement.step_granted(body,effect)}
   let result=(||->Result<RetainedCloneStep,RetirementPollExit>{
    macro_rules! retire{($field:ident)=>{if self.$field.is_some(){return Ok(self.retirement.begin_granted(&mut self.$field,effect).result?.unwrap_or(RetainedCloneStep::Progress(Default::default())))}};}
-   retire!(job);retire!(metadata);retire!(image);retire!(jpeg);retire!(gif);retire!(stored);retire!(upright);Ok(RetainedCloneStep::Complete(Default::default()))
+   retire!(job);retire!(metadata);retire!(image);retire!(jpeg);retire!(gif);retire!(bmp);retire!(tiff);retire!(webp);retire!(stored);retire!(upright);Ok(RetainedCloneStep::Complete(Default::default()))
   })();
   RetirementPollExit::settle(effect,result)
  }
- pub fn empty(&self)->bool{self.job.is_none()&&self.metadata.is_none()&&self.image.is_none()&&self.jpeg.is_none()&&self.gif.is_none()&&self.stored.is_none()&&self.upright.is_none()&&self.retirement.is_empty()}
+ pub fn empty(&self)->bool{self.job.is_none()&&self.metadata.is_none()&&self.image.is_none()&&!self.foreign()&&self.stored.is_none()&&self.upright.is_none()&&self.retirement.is_empty()}
  fn refuse(&mut self,error:PngDecodeError)->OriginalTurnFailure{let primary=png_refusal(&error);self.failure=Some(error);primary.into()}
  fn step_foreign(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-  if self.jpeg.is_none()&&self.gif.is_none(){self.begin_foreign(bytes,cx)?;return Ok(false)}
+  if !self.foreign(){self.begin_foreign(bytes,cx)?;return Ok(false)}
   if cx.fuel_remaining()==0{return Ok(false)}
   if self.phase==0{self.decode_foreign(cx)}else{self.orient(cx)}
  }
@@ -348,6 +361,29 @@ impl PngIngress{
     RetainedWorkOutcome{result,work:1}
    })?;return Ok(())
   }
+  if source.starts_with(b"BM"){
+   let copy=size_of::<BmpDecodeJob>()+size_of::<DecodeInput>();
+   admit_original_construction_settled(cx,&mut self.construction,&mut self.bmp,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
+    let result=match BmpDecodeJob::new(still_input(bytes.take().unwrap())){Ok(job)=>Ok((job,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),Err((error,input))=>{*bytes=Some(input.data);let error=decode_error(error);let primary=png_refusal(&error);self.failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<DecodeInput>(),..Default::default()}))}};
+    RetainedWorkOutcome{result,work:1}
+   })?;return Ok(())
+  }
+  if source.starts_with(b"II")||source.starts_with(b"MM"){
+   let copy=size_of::<TiffDecodeJob>()+size_of::<DecodeInput>();
+   admit_original_construction_settled(cx,&mut self.construction,&mut self.tiff,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
+    let data=bytes.take().unwrap();self.orientation=tiff_orientation(&data).unwrap_or_default();
+    let result=match TiffDecodeJob::new(still_input(data)){Ok(job)=>Ok((job,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),Err((error,input))=>{*bytes=Some(input.data);let error=decode_error(error);let primary=png_refusal(&error);self.failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<DecodeInput>(),..Default::default()}))}};
+    RetainedWorkOutcome{result,work:1}
+   })?;return Ok(())
+  }
+  if source.starts_with(b"RIFF"){
+   let copy=size_of::<WebpDecodeJob>()+size_of::<DecodeInput>();
+   admit_original_construction_settled(cx,&mut self.construction,&mut self.webp,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
+    let data=bytes.take().unwrap();self.orientation=exif_orientation_block(&data).and_then(tiff_orientation).unwrap_or_default();
+    let result=match WebpDecodeJob::new(still_input(data)){Ok(job)=>Ok((job,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),Err((error,input))=>{*bytes=Some(input.data);let error=decode_error(error);let primary=png_refusal(&error);self.failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<DecodeInput>(),..Default::default()}))}};
+    RetainedWorkOutcome{result,work:1}
+   })?;return Ok(())
+  }
   let copy=size_of::<GifDecodeJob>()+size_of::<GifDecodeInput>();
   admit_original_construction_settled(cx,&mut self.construction,&mut self.gif,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
    let result=match GifDecodeJob::new(GifDecodeInput{data:bytes.take().unwrap(),max_pixels:MAX_IMAGE_PIXELS,max_bytes:MAXIMUM_ENCODED_BYTES,max_chunks:65536}){Ok(job)=>Ok((job,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),Err((error,input))=>{*bytes=Some(input.data);let error=gif_error(error);let primary=png_refusal(&error);self.failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<GifDecodeInput>(),..Default::default()}))}};
@@ -355,12 +391,14 @@ impl PngIngress{
   })?;Ok(())
  }
  fn decode_foreign(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-  let done=match(self.jpeg.as_ref(),self.gif.as_ref()){(Some(job),_)=>job.progress().done,(None,Some(job))=>job.progress().done,(None,None)=>false};
-  let demand=match(self.jpeg.as_ref(),self.gif.as_ref()){
+  let still=still_machine(&self.bmp,&self.tiff,&self.webp);
+  let done=match(self.jpeg.as_ref(),self.gif.as_ref(),still){(Some(job),_,_)=>job.progress().done,(None,Some(job),_)=>job.progress().done,(None,None,Some(job))=>job.progress().done,(None,None,None)=>false};
+  let demand=match(self.jpeg.as_ref(),self.gif.as_ref(),still){
    _ if done=>RetirementDemand{copy_bytes:size_of::<RasterImage>(),depth:1,..Default::default()},
-   (Some(job),_)=>RetirementDemand{copy_bytes:job.next_copy_byte_demand(),capacity_bytes:job.next_capacity_byte_demand(),depth:job.next_depth_demand(),..Default::default()},
-   (None,Some(job))=>RetirementDemand{copy_bytes:job.next_copy_byte_demand(),capacity_bytes:job.next_capacity_byte_demand(),depth:job.next_depth_demand(),..Default::default()},
-   (None,None)=>return Err(ValueError::invariant("Raster image decoder is absent").into()),
+   (Some(job),_,_)=>RetirementDemand{copy_bytes:job.next_copy_byte_demand(),capacity_bytes:job.next_capacity_byte_demand(),depth:job.next_depth_demand(),..Default::default()},
+   (None,Some(job),_)=>RetirementDemand{copy_bytes:job.next_copy_byte_demand(),capacity_bytes:job.next_capacity_byte_demand(),depth:job.next_depth_demand(),..Default::default()},
+   (None,None,Some(job))=>RetirementDemand{copy_bytes:job.next_copy_byte_demand(),capacity_bytes:job.next_capacity_byte_demand(),depth:job.next_depth_demand(),..Default::default()},
+   (None,None,None)=>return Err(ValueError::invariant("Raster image decoder is absent").into()),
   };
   if demand.capacity_bytes>cx.original_turn_ceiling().0.maximum_capacity_bytes{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"Raster image decode allocation exceeds the capacity of any turn").into())}
   let mut grant=cx.retained_grant();
@@ -368,20 +406,22 @@ impl PngIngress{
   grant.maximum_items=grant.maximum_items.min(if done||demand.capacity_bytes!=0{1}else{256});
   if demand.capacity_bytes==0{grant.maximum_capacity_bytes=0;}
   if done{return self.take_foreign(grant,cx)}
-  let(jpeg,gif)=(&mut self.jpeg,&mut self.gif);
-  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|match jpeg{
-   Some(job)=>job.advance(effect).map(|(_,receipt)|receipt).map_err(|error|(jpeg_error(error),job.last_turn_progress())),
-   None=>gif.as_mut().unwrap().advance(effect).map(|(_,receipt)|receipt).map_err(|error|(gif_error(error),RetainedCloneProgress::default())),
+  let(jpeg,gif,still)=(&mut self.jpeg,&mut self.gif,still_machine_mut(&mut self.bmp,&mut self.tiff,&mut self.webp));
+  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|match(jpeg,still){
+   (Some(job),_)=>job.advance(effect).map(|(_,receipt)|receipt).map_err(|error|(jpeg_error(error),job.last_turn_progress())),
+   (None,Some(job))=>job.advance(effect).map(|(_,receipt)|receipt).map_err(|error|(decode_error(error),RetainedCloneProgress::default())),
+   (None,None)=>gif.as_mut().unwrap().advance(effect).map(|(_,receipt)|receipt).map_err(|error|(gif_error(error),RetainedCloneProgress::default())),
   })? else{return Ok(false)};
   cx.consume_work(performed);
   match result{Ok(receipt)=>{cx.consume_retained(receipt)?;Ok(false)},Err((error,receipt))=>{cx.consume_retained(receipt)?;Err(self.refuse(error))}}
  }
  fn take_foreign(&mut self,grant:semio_framework_value::RetainedCloneGrant,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-  let color_type=if self.jpeg.is_some(){2}else{6};
-  let(jpeg,gif)=(&mut self.jpeg,&mut self.gif);
-  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|match jpeg{
-   Some(job)=>job.take_result(effect).map_err(jpeg_error),
-   None=>gif.as_mut().unwrap().take_result(effect).map_err(gif_error),
+  let color_type=match still_machine(&self.bmp,&self.tiff,&self.webp){Some(job)=>job.color_type(),None if self.jpeg.is_some()=>2,None=>6};
+  let(jpeg,gif,still)=(&mut self.jpeg,&mut self.gif,still_machine_mut(&mut self.bmp,&mut self.tiff,&mut self.webp));
+  let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|match(jpeg,still){
+   (Some(job),_)=>job.take_result(effect).map_err(jpeg_error),
+   (None,Some(job))=>job.take_result(effect).map_err(decode_error),
+   (None,None)=>gif.as_mut().unwrap().take_result(effect).map_err(gif_error),
   })? else{return Ok(false)};
   cx.consume_work(performed);
   let Some((image,receipt))=(match result{Ok(taken)=>taken,Err(error)=>return Err(self.refuse(error))}) else{return Ok(false)};
@@ -415,8 +455,18 @@ impl PngIngress{
  }
 }
 
-/// 🔎️ Recognizes the still formats decoded beside PNG: JPEG and the first frame of a GIF.
-fn still_image_signature(bytes:&[u8])->bool{bytes.starts_with(&[255,216,255])||bytes.starts_with(b"GIF87a")||bytes.starts_with(b"GIF89a")}
+/// 🔎️ Recognizes the still formats decoded beside PNG: JPEG, the first frame of a GIF, BMP, TIFF and WebP.
+fn still_image_signature(bytes:&[u8])->bool{bytes.starts_with(&[255,216,255])||bytes.starts_with(b"GIF87a")||bytes.starts_with(b"GIF89a")||bytes.starts_with(b"BM")||[&b"II*\0"[..],b"MM\0*",b"II+\0",b"MM\0+"].iter().any(|magic|bytes.starts_with(magic))||bytes.starts_with(b"RIFF")&&bytes.get(8..12)==Some(b"WEBP")}
+/// 📦️ The limits every BMP, TIFF and WebP decode stays within.
+fn still_input(data:Vec<u8>)->DecodeInput{DecodeInput{data,max_pixels:MAX_IMAGE_PIXELS,max_bytes:MAXIMUM_ENCODED_BYTES}}
+/// 🧩️ The running BMP, TIFF or WebP decoder.
+fn still_machine<'a>(bmp:&'a Option<BmpDecodeJob>,tiff:&'a Option<TiffDecodeJob>,webp:&'a Option<WebpDecodeJob>)->Option<&'a dyn DecodeMachine>{
+ if let Some(job)=bmp{return Some(job)}if let Some(job)=tiff{return Some(job)}if let Some(job)=webp{return Some(job)}None
+}
+fn still_machine_mut<'a>(bmp:&'a mut Option<BmpDecodeJob>,tiff:&'a mut Option<TiffDecodeJob>,webp:&'a mut Option<WebpDecodeJob>)->Option<&'a mut dyn DecodeMachine>{
+ if let Some(job)=bmp{return Some(job)}if let Some(job)=tiff{return Some(job)}if let Some(job)=webp{return Some(job)}None
+}
+fn decode_error(error:DecodeError)->PngDecodeError{match error{DecodeError::Invalid(message)|DecodeError::Unsupported(message)=>PngDecodeError::Invalid(message),DecodeError::Incomplete=>PngDecodeError::Incomplete,DecodeError::Cancelled=>PngDecodeError::Cancelled,DecodeError::WorkLimit=>PngDecodeError::WorkLimit,DecodeError::AllocationFailed=>PngDecodeError::AllocationFailed}}
 fn jpeg_error(error:JpegDecodeError)->PngDecodeError{match error{JpegDecodeError::Invalid(message)|JpegDecodeError::Unsupported(message)=>PngDecodeError::Invalid(message),JpegDecodeError::Incomplete=>PngDecodeError::Incomplete,JpegDecodeError::Cancelled=>PngDecodeError::Cancelled,JpegDecodeError::WorkLimit=>PngDecodeError::WorkLimit}}
 fn gif_error(error:GifDecodeError)->PngDecodeError{match error{GifDecodeError::Invalid(message)=>PngDecodeError::Invalid(message),GifDecodeError::Incomplete=>PngDecodeError::Incomplete,GifDecodeError::Cancelled=>PngDecodeError::Cancelled,GifDecodeError::WorkLimit=>PngDecodeError::WorkLimit,GifDecodeError::AllocationFailed=>PngDecodeError::AllocationFailed}}
 fn oriented_extent(width:usize,height:usize,orientation:Orientation)->(usize,usize){match orientation{Orientation::Rotate90|Orientation::Rotate270|Orientation::Rotate90FlipHorizontal|Orientation::Rotate270FlipHorizontal=>(height,width),_=>(width,height)}}
@@ -432,14 +482,36 @@ fn orient_pixels(source:&RasterImage,orientation:Orientation,upright:&mut Vec<u8
 
 use semio_s_artifact_raster_raster_model::{SemioImageFrame,SemioImageMetadataEntry,SemioImageSnapshot,SemioColorspace,STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA,RasterLayerNode,RasterTransform,raster_id_bytes,write_raster_id};
 
+/// 🔡️ A short text held by value, so naming a candidate or carrying a clipboard string never owns heap storage.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct InlineText{bytes:[u8;Self::CAPACITY],len:u8}
+impl InlineText{
+ /// 📏️ The most UTF-8 bytes one value holds.
+ pub const CAPACITY:usize=128;
+ /// ✂️ Keeps the longest prefix of whole characters that fits.
+ pub fn truncated(text:&str)->Self{let mut len=text.len().min(Self::CAPACITY);while !text.is_char_boundary(len){len-=1}let mut bytes=[0;Self::CAPACITY];bytes[..len].copy_from_slice(&text.as_bytes()[..len]);Self{bytes,len:len as u8}}
+ /// 🎯️ The whole text, or nothing when it does not fit.
+ pub fn exact(text:&str)->Option<Self>{(text.len()<=Self::CAPACITY).then(||Self::truncated(text))}
+ pub fn as_str(&self)->&str{std::str::from_utf8(&self.bytes[..usize::from(self.len)]).unwrap_or_default()}
+ /// 🔢️ Reads the lower- or upper-case hexadecimal form of the UTF-8 bytes.
+ pub fn from_hex(hex:&str)->Option<Self>{
+  if hex.len()%2!=0||hex.len()>Self::CAPACITY*2{return None}
+  let mut bytes=[0;Self::CAPACITY];
+  for(at,pair)in hex.as_bytes().chunks_exact(2).enumerate(){bytes[at]=u8::try_from(char::from(pair[0]).to_digit(16)?*16+char::from(pair[1]).to_digit(16)?).ok()?}
+  let len=hex.len()/2;
+  std::str::from_utf8(&bytes[..len]).ok()?;
+  Some(Self{bytes,len:len as u8})
+ }
+}
+
 #[derive(Default)]
-pub struct RasterCandidateBuilder{pub construction:OriginalConstructionAdmission,pub name:Option<&'static str>,pub transform:RasterTransform,strings:[Option<String>;5],frames:Option<Vec<SemioImageFrame>>,metadata:Option<Vec<SemioImageMetadataEntry>>,row:usize,phase:u8,retirement:RetainedCloneClose}
+pub struct RasterCandidateBuilder{pub construction:OriginalConstructionAdmission,pub name:Option<InlineText>,pub transform:RasterTransform,strings:[Option<String>;5],frames:Option<Vec<SemioImageFrame>>,metadata:Option<Vec<SemioImageMetadataEntry>>,row:usize,phase:u8,retirement:RetainedCloneClose}
 impl RasterCandidateBuilder{
  pub fn step(&mut self,png:&mut PngIngress,candidate:&mut Option<Candidate>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if candidate.is_some(){return Ok(true)}
   if png.phase!=5{return Ok(false)}
   if self.phase<5{
-   let name=self.name.unwrap_or("Imported Image");let index=self.phase as usize;let(prior,tail)=self.strings.split_at_mut(index);let literal=match index{0=>"image-in-asset",1=>"layer",2=>name,3=>prior[0].as_ref().ok_or_else(||ValueError::invariant("Raster asset identity is absent"))?.as_str(),_=>STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA};let capacity=if index<2{raster_id_bytes(literal).ok_or_else(||ValueError::invariant("Raster identity extent overflow"))?}else{literal.len()};let copy=size_of::<String>()+capacity;
+   let name=self.name.as_ref().map_or("Imported Image",InlineText::as_str);let index=self.phase as usize;let(prior,tail)=self.strings.split_at_mut(index);let literal=match index{0=>"image-in-asset",1=>"layer",2=>name,3=>prior[0].as_ref().ok_or_else(||ValueError::invariant("Raster asset identity is absent"))?.as_str(),_=>STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA};let capacity=if index<2{raster_id_bytes(literal).ok_or_else(||ValueError::invariant("Raster identity extent overflow"))?}else{literal.len()};let copy=size_of::<String>()+capacity;
    let phase=&mut self.phase;admit_original_construction_settled(cx,&mut self.construction,&mut tail[0],OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:capacity,release_bytes:0,depth:1},1,|_,_|{
     let mut value=String::new();let result=match value.try_reserve_exact(capacity){Err(_)=>Err(ValueError::invariant("Raster string allocation refused")),Ok(())=>{if index<2{write_raster_id(literal,&mut value).expect("funded Raster identity output")}else{value.push_str(literal)}let actual=value.capacity();*phase+=1;Ok((value,RetainedCloneProgress{copied_items:1,copied_bytes:copy,retained_capacity_bytes:actual,..Default::default()}))}};RetainedWorkOutcome{result,work:1}
    })?;return Ok(false)
@@ -450,7 +522,7 @@ impl RasterCandidateBuilder{
   let properties=png.properties.ok_or_else(||ValueError::invariant("Raster PNG properties are absent"))?;let colorspace=match properties.color_type{0=>SemioColorspace::Grayscale,2=>SemioColorspace::Rgb,3=>SemioColorspace::Indexed,4=>SemioColorspace::GrayscaleAlpha,6=>SemioColorspace::Rgba,_=>return Err(ValueError::invariant("Raster PNG colorspace is invalid").into())};if png.image.is_none(){return Err(ValueError::invariant("Raster decoded image is absent").into())}
   let copy=size_of::<Candidate>()+size_of::<SemioImageSnapshot>()+size_of::<SemioImageFrame>()+size_of::<RasterImage>();
   admit_original_construction_settled(cx,&mut self.construction,candidate,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
-   let image=png.image.take().unwrap();let mut frames=self.frames.take().unwrap();frames.push(SemioImageFrame{delay_ms:0,rgba8:image.pixels});let mut take=|index:usize|self.strings[index].take().unwrap();let asset=take(0);let id=take(1);let name=take(2);let key=take(3);let schema=take(4);let snapshot=SemioImageSnapshot{schema,width:properties.width,height:properties.height,colorspace,bit_depth:properties.bit_depth,frames,icc:None,metadata:self.metadata.take().unwrap()};let layer=RasterLayerNode::Pixel{id,name,visible:true,locked:false,opacity:1.0,blend_mode:Default::default(),transform:std::mem::take(&mut self.transform),mask:None,width:Some(properties.width),height:Some(properties.height),image_key:Some(key)};
+   let image=png.image.take().unwrap();let mut frames=self.frames.take().unwrap();frames.push(SemioImageFrame{delay_ms:0,rgba8:image.pixels});let mut take=|index:usize|self.strings[index].take().unwrap();let asset=take(0);let id=take(1);let name=take(2);let key=take(3);let schema=take(4);let snapshot=SemioImageSnapshot{schema,width:properties.width,height:properties.height,colorspace,bit_depth:properties.bit_depth,frames,icc:None,metadata:self.metadata.take().unwrap()};let layer=RasterLayerNode::Pixel{id,name,visible:true,locked:false,clipping:false,opacity:1.0,blend_mode:Default::default(),transform:std::mem::take(&mut self.transform),mask:None,width:Some(properties.width),height:Some(properties.height),image_key:Some(key), content: None};
    RetainedWorkOutcome{result:Ok(((asset,Some(snapshot),layer),RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),work:1}
   })
  }
@@ -477,7 +549,7 @@ mod pixel_limit_tests{
   assert_eq!(law["maximumEncodedBytes"].as_u64(),Some(MAXIMUM_ENCODED_BYTES as u64));
   let told=format!("{} | {}",law["en"].as_str().unwrap(),law["de"].as_str().unwrap());
   assert_eq!(PIXEL_LIMIT_REFUSAL,told);
-  for message in ["PNG pixel limit exceeded","JPEG pixel limit exceeded","GIF dimensions exceed limit"]{assert_eq!(decoder_refusal_text(message),told);}
+  for message in ["PNG pixel limit exceeded","JPEG pixel limit exceeded","GIF dimensions exceed limit","BMP pixel limit exceeded","TIFF pixel limit exceeded","WebP pixel limit exceeded"]{assert_eq!(decoder_refusal_text(message),told);}
   assert_eq!(decoder_refusal_text("Invalid PNG header"),"Invalid PNG header");
   for case in law["cases"].as_array().unwrap(){
    assert_eq!(case["width"].as_u64().unwrap()*case["height"].as_u64().unwrap()>MAX_IMAGE_PIXELS as u64,case["refused"].as_bool().unwrap());

@@ -1,0 +1,102 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/grid3d/1/any/mutation/restrict-cell/schema.json",
+  "title": "RestrictCell",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "restricted"
+  ],
+  "properties": {
+    "restricted": {
+      "title": "Grid3dRestrictedCell",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z",
+        "tileIds"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Column",
+              "de": "Spalte"
+            },
+            "step": 1,
+            "precision": 0,
+            "group": "cell",
+            "order": 10
+          }
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Row",
+              "de": "Zeile"
+            },
+            "step": 1,
+            "precision": 0,
+            "group": "cell",
+            "order": 20
+          }
+        },
+        "z": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Layer",
+              "de": "Lage"
+            },
+            "step": 1,
+            "precision": 0,
+            "group": "cell",
+            "order": 30
+          }
+        },
+        "tileIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Allowed tiles",
+              "de": "Erlaubte Kacheln"
+            },
+            "ref": {
+              "kind": "tile"
+            },
+            "group": "target",
+            "order": 40
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Restricted cell",
+          "de": "Eingeschränkte Zelle"
+        },
+        "group": "record",
+        "order": 10
+      }
+    }
+  }
+}

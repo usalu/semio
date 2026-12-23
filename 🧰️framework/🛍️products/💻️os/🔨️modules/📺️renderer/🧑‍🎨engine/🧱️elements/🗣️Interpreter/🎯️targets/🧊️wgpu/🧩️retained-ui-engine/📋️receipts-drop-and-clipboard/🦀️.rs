@@ -175,15 +175,16 @@ pub fn apply_drop_committed(window_id: &str, target: NodeId, y: f32, payload: &D
         let key = tree.authored_tree_item(target).map(|item| item.id.clone()).or_else(|| tree.authored_tree_section(target).map(|section| section.id.clone()))?;
         let action = semio_ui_retained_tree::reconcile::tree_drop_action(tree.document()?, &key)?;
         let position = tree.authored_tree_item(target).and_then(|_| engine.tree_row_frame(window_id, target)).map(|frame| semio_ui_wgpu_engine::tree_drop_position(frame.y, frame.h, y));
-        Some((action, key, position))
+        let nests = tree.authored_tree_item(target).and_then(|item| item.drag_data.as_ref()).is_some_and(|data| data.contains_key(ui_contract::TREE_ROW_NEST_MIME));
+        Some((action, key, position.map(|position| if nests && position == semio_ui_wgpu_engine::TreeDrop::Inside { Some("inside") } else { position.wire() })))
     });
-    let Some((action, key, position)) = tree_drop else {
+    let Some((action, key, wire)) = tree_drop else {
         if payload.contains_key(mime) { return Ok(()); }
         return drop_target_action(window_id, target).map_or(Ok(()), |action| queue_drop_action(window_id, &action, decode_drop_payload(payload), input).map(|_| ()));
     };
     let patch = match payload.get(mime) {
         Some(encoded) => {
-            let Some(wire) = position.and_then(semio_ui_wgpu_engine::TreeDrop::wire) else { return Ok(()) };
+            let Some(wire) = wire.flatten() else { return Ok(()) };
             let Some(mut patch) = decode_drop_object(encoded) else { return Ok(()) };
             patch.insert("targetId".into(), Value::String(key));
             patch.insert("dropPosition".into(), Value::String(wire.into()));
@@ -385,7 +386,7 @@ pub fn apply_scene_ui_command(window_id: &str, node: NodeId, kind: semio_ui_decl
         semio_ui_wgpu_events::UiEvent::PointerDown { x, y, button, modifiers } => SceneIntentEvent::PointerDown { x: *x, y: *y, button: pointer_button_code(*button), modifiers: *modifiers },
         semio_ui_wgpu_events::UiEvent::PointerUp { x, y, button, modifiers } => SceneIntentEvent::PointerUp { x: *x, y: *y, button: pointer_button_code(*button), modifiers: *modifiers, click_count },
         semio_ui_wgpu_events::UiEvent::PointerMove { x, y, modifiers } => SceneIntentEvent::PointerMove { x: *x, y: *y, modifiers: *modifiers },
-        semio_ui_wgpu_events::UiEvent::Scroll { x, y, delta_y, modifiers, .. } => SceneIntentEvent::Scroll { x: *x, y: *y, delta_y: *delta_y, modifiers: *modifiers },
+        semio_ui_wgpu_events::UiEvent::Scroll { x, y, delta_x, delta_y, modifiers, .. } => SceneIntentEvent::Scroll { x: *x, y: *y, delta_x: *delta_x, delta_y: *delta_y, modifiers: *modifiers },
         _ => return,
     };
     let witness = UI_ENGINE.with(|cell| {

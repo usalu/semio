@@ -105,12 +105,10 @@ async function journey(locale: "en" | "de") {
   const visibleCount = (target: Locator) => target.evaluateAll(elements => elements.filter(element => element.getClientRects().length > 0).length);
 
   const gridCell = (owner: Locator, address: string) => owner.getByRole("grid").locator(`[data-table-cell-id$="!${address}"]`).first();
-  const cellField = (owner: Locator, address: string) => gridCell(owner, address).locator("input, textarea").first();
-  const readCell = async (owner: Locator, address: string) => {
-    const field = cellField(owner, address);
-    if ((await field.count()) > 0) return field.inputValue({ timeout: 5_000 }).catch(() => null);
-    return (await gridCell(owner, address).innerText().catch(() => null))?.trim() ?? null;
-  };
+  const cellField = (owner: Locator, address: string) => gridCell(owner, address).locator("input:not([data-table-pending-editor])").first();
+  const formulaBar = (owner: Locator) => owner.locator("[data-table-formula-bar] input:not([readonly])");
+  const readCell = (owner: Locator, address: string) =>
+    gridCell(owner, address).evaluate(element => element.querySelector("input")?.value ?? (element.textContent ?? "").trim(), undefined, { timeout: 5_000 }).catch(() => null);
   const cellEventually = async (owner: Locator, address: string, value: string, message: string) => assert(await waitFor(45_000, async () => (await readCell(owner, address)) === value), `${message} (${address} shows ${JSON.stringify(await readCell(owner, address))}, wanted ${JSON.stringify(value)})`);
   const editCell = async (owner: Locator, address: string, value: string) => {
     const cell = gridCell(owner, address), field = cellField(owner, address);
@@ -120,14 +118,14 @@ async function journey(locale: "en" | "de") {
       throw error;
     });
     console.log(`[journey ${locale}] EDIT ${address} ${new Date().toISOString()}`);
-    await field.fill(value);
-    await field.press("Enter");
+    assert(await waitFor(30_000, async () => (await field.count()) > 0), `${address} gets its editor`);
+    await page.keyboard.type(value);
+    await page.keyboard.press("Enter");
     const started = Date.now();
-    const committed = await waitFor(Number(process.env.XLSX_COMMIT_WAIT_MS ?? 30_000), async () => (await field.inputValue().catch(() => null)) === value && (await field.getAttribute("data-draft-dirty").catch(() => "x")) === null);
-    if (!committed) console.log(`[journey ${locale}] DEBUG ${address} value=${JSON.stringify(await field.inputValue().catch(() => null))} dirty=${JSON.stringify(await field.getAttribute("data-draft-dirty").catch(() => "?"))} focused=${await field.evaluate(element => element === document.activeElement).catch(() => "?")} notices=${JSON.stringify((await s.notices()).slice(-4))} faults=${JSON.stringify(s.faults.slice(-4))}`);
+    const committed = await waitFor(Number(process.env.XLSX_COMMIT_WAIT_MS ?? 30_000), async () => (await field.count()) === 0 && (await readCell(owner, address)) === value);
+    if (!committed) console.log(`[journey ${locale}] DEBUG ${address} shows ${JSON.stringify(await readCell(owner, address))} notices=${JSON.stringify((await s.notices()).slice(-4))} faults=${JSON.stringify(s.faults.slice(-4))}`);
     console.log(`[journey ${locale}] TIMING ${address} commit ${committed ? "settled" : "timed out"} after ${Date.now() - started} ms`);
     assert(committed, `${address} commits ${JSON.stringify(value)}`);
-    await field.blur().catch(() => undefined);
   };
   const selected = async (owner: Locator, address: string) => (await gridCell(owner, address).getAttribute("aria-selected")) === "true";
   const focusRow = (owner: Locator, address: string) => gridCell(owner, address).evaluate((element: Element) => (element.closest('[role="row"]') as HTMLElement).focus());
@@ -204,7 +202,7 @@ async function journey(locale: "en" | "de") {
       const grid = gridWindows().first();
       assert.equal(await arrayLineDom(grid).count(), 0, "no array input exists while Select is active");
       assert.equal(await rangeStatus(grid).count(), 0, "no array status row exists while Select is active");
-      const stray = await grid.evaluate(element => [...element.querySelectorAll("input, textarea")].filter(field => !field.closest('[role="grid"]') && !field.closest('[data-slot="window-measures-overlay"]') && (field as HTMLInputElement).type !== "hidden").map(field => field.getAttribute("aria-label") ?? field.id));
+      const stray = await grid.evaluate(element => [...element.querySelectorAll("input, textarea")].filter(field => !field.closest('[role="grid"], [data-table-name-box], [data-table-formula-bar], details, [data-slot="window-measures-overlay"]') && !field.hasAttribute("data-table-name-box") && (field as HTMLInputElement).type !== "hidden").map(field => field.getAttribute("aria-label") ?? field.id));
       assert.deepEqual(stray, [], "the grid window holds only the table (no field outside the grid)");
       await shot("boot");
       return `worksheet ${state.initial}`;
@@ -233,14 +231,16 @@ async function journey(locale: "en" | "de") {
       if (!typed) { await shot("array-typing-lost"); console.log(`[journey ${locale}] NOTE array line lost typed text: ${JSON.stringify(await line.inputValue().catch(() => null))}`); await line.fill("=A2:A4*2"); }
       assert.equal(await line.inputValue(), "=A2:A4*2", "the array line keeps the typed formula");
       await line.press("Enter");
-      const anchor = grid.getByRole("grid").getByRole("textbox", { name: new RegExp(`^B2 ${locale === "de" ? "Matrixformel" : "array formula"}`, "u") });
-      assert(await waitFor(45_000, () => anchor.isVisible()), "the array formula is created and anchored in B2");
+      assert(await waitFor(45_000, async () => !!(await readCell(grid, "B2"))), "the array formula is created and anchored in B2");
+      await gridCell(grid, "B2").click();
+      const anchor = grid.getByRole("textbox", { name: new RegExp(`^B2 ${locale === "de" ? "Matrixformel" : "array formula"}`, "u") }).first();
+      assert(await waitFor(45_000, () => anchor.isVisible()), "the anchor B2 offers the array formula editor");
       await shot("array-created");
       for (const [address, value] of [["A2", "1"], ["A3", "2"], ["A4", "3"]]) await editCell(grid, address, value);
       await cellEventually(grid, "B2", "2", "the idle anchor B2 shows its computed value");
       for (const [address, value] of [["B3", "4"], ["B4", "6"]]) await cellEventually(grid, address, value, "the array cells show computed values");
       await gridCell(grid, "B2").click();
-      await cellEventually(grid, "B2", "=A2:A4*2", "the focused anchor B2 edits the array formula");
+      assert(await waitFor(45_000, async () => (await formulaBar(grid).inputValue().catch(() => "")) === "=A2:A4*2"), "the formula bar holds the array formula of the selected anchor B2");
       await page.keyboard.press("Escape");
       await focusRow(grid, "A2");
       await page.keyboard.press("v");

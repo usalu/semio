@@ -85,7 +85,7 @@ test("the class table declares the measured peaks with their source",()=>{
  for(const [name,row] of Object.entries(R.classes)){expect(row.megabytes).toBeGreaterThan(0);expect(row.source.length).toBeGreaterThan(10);expect(name.length).toBeGreaterThan(0);}
  expect(R.classes.typecheck.megabytes).toBeGreaterThanOrEqual(R.classes.typecheck.measuredMegabytes);
  expect(remoteExecutionNeedMegabytesV1("typecheck")).toBe(3600);
- expect(remoteExecutionNeedMegabytesV1("test-file")).toBe(2304);
+ expect(remoteExecutionNeedMegabytesV1("test-file")).toBe(1536);
 });
 
 const WORKER:PlacementWorkerV1={id:"w",name:"n",origin:"m03",properties:[],concurrency:2,running:0,waiting:true,draining:false,refusedUntilMs:0};
@@ -103,7 +103,11 @@ test("the placement judges a gate action with the decision of the worker, whatev
  expect(placementHasHeadroomV1({...WORKER,draining:true},entry(9000,calm),0,0,"test-file")).toBe(false);
  expect(placementHasHeadroomV1(WORKER,entry(5533,calm),0,2048)).toBe(false);
  expect(placementSlotsV1(WORKER,entry(9000,calm),0,"test-file")).toBe(2);
- expect(placementSlotsV1({...WORKER,concurrency:8},entry(9000,calm),0,"test-file")).toBe(3);
+ expect(placementSlotsV1({...WORKER,concurrency:8},entry(9000,calm),0,"test-file")).toBe(4);
+ const lent=entry(9000,calm),booked={...lent,report:{...lent.report,need:{...lent.report.need!,learned:{"test-file":700},ledger:{roomMegabytes:1500,limit:"queue-order"}}}};
+ expect(placementSlotsV1({...WORKER,concurrency:8},booked,0,"test-file"),"the ledger lends 1500 MB, the class measured 700 MB").toBe(2);
+ expect(placementHasHeadroomV1(WORKER,booked,0,1500,"test-file")).toBe(true);
+ expect(placementHasHeadroomV1(WORKER,booked,0,1501,"test-file")).toBe(false);
  const why=placementNeedWhyV1(WORKER,entry(4204,calm),"typecheck");
  for(const number of ["3600","2156","2048"])expect(why).toContain(number);
  expect(why).toContain(" / ");
@@ -125,7 +129,7 @@ test("a gate action refused for the momentary memory state starts no cool-down a
 
 test("the checkout test platform declares the gate class and its megabytes; a requester that declares none is no gate",()=>{
  const host=[{name:"OSFamily",value:"macos"}];
- for(const [klass,megabytes] of [["typecheck",3600],["test-file",2304]] as const){
+ for(const [klass,megabytes] of [["typecheck",3600],["test-file",1536]] as const){
   const rows=checkoutTestPlatformV1(host,"g1-server","g1-m06",klass);
   expect(remoteExecutionNeedGateOfV1(rows)).toBe(klass);
   expect(remoteExecutionPeakMegabytesV1(rows)).toBe(megabytes);
@@ -137,21 +141,21 @@ test("the checkout test platform declares the gate class and its megabytes; a re
 test("a test file declares its own need: the decision, the placement and the platform use it, a class value only stands for a file nobody measured",()=>{
  const calm={level:"calm" as const,trigger:null,guardMegabytes:1638};
  expect(remoteExecutionNeedMegabytesV1("test-file",900)).toBe(900);
- expect(remoteExecutionNeedMegabytesV1("test-file",undefined)).toBe(2304);
- expect(remoteExecutionNeedMegabytesV1("test-file",511)).toBe(2304);
- expect(remoteExecutionNeedMegabytesV1("test-file",8193)).toBe(2304);
- expect(remoteExecutionNeedMegabytesV1("test-file",1400.5)).toBe(2304);
- expect(placementHasHeadroomV1(WORKER,entry(3900,calm),0,0,"test-file"),"the class need does not fit 1852 MB of room").toBe(false);
- expect(placementHasHeadroomV1(WORKER,entry(3900,calm),0,1400,"test-file"),"a 1400 MB file does").toBe(true);
+ expect(remoteExecutionNeedMegabytesV1("test-file",undefined)).toBe(1536);
+ expect(remoteExecutionNeedMegabytesV1("test-file",511)).toBe(1536);
+ expect(remoteExecutionNeedMegabytesV1("test-file",8193)).toBe(1536);
+ expect(remoteExecutionNeedMegabytesV1("test-file",1400.5)).toBe(1536);
+ expect(placementHasHeadroomV1(WORKER,entry(3500,calm),0,0,"test-file"),"the class need does not fit 1452 MB of room").toBe(false);
+ expect(placementHasHeadroomV1(WORKER,entry(3500,calm),0,1400,"test-file"),"a 1400 MB file does").toBe(true);
  expect(placementHasHeadroomV1({...WORKER,committedMegabytes:420},entry(3900,calm),0,1400,"test-file")).toBe(true);
  expect(placementHasHeadroomV1({...WORKER,committedMegabytes:460},entry(3900,calm),0,1400,"test-file")).toBe(false);
  expect(placementSlotsV1({...WORKER,concurrency:8},entry(9000,calm),1400,"test-file")).toBe(4);
- expect(placementSlotsV1({...WORKER,concurrency:8},entry(9000,calm),0,"test-file")).toBe(3);
+ expect(placementSlotsV1({...WORKER,concurrency:8},entry(9000,calm),0,"test-file")).toBe(4);
  expect(placementNeedWhyV1(WORKER,entry(3500,calm),"test-file",2300)).toContain("2300");
  const host=[{name:"OSFamily",value:"macos"}];
  const rows=checkoutTestPlatformV1(host,"g1-server",undefined,"test-file",1400);
  expect(remoteExecutionNeedGateOfV1(rows)).toBe("test-file");
  expect(remoteExecutionPeakMegabytesV1(rows)).toBe(1400);
- expect(remoteExecutionPeakMegabytesV1(checkoutTestPlatformV1(host,"g1-server",undefined,"test-file"))).toBe(2304);
- expect(remoteExecutionPeakMegabytesV1(checkoutTestPlatformV1(host,"g1-server",undefined,"test-file",100))).toBe(2304);
+ expect(remoteExecutionPeakMegabytesV1(checkoutTestPlatformV1(host,"g1-server",undefined,"test-file"))).toBe(1536);
+ expect(remoteExecutionPeakMegabytesV1(checkoutTestPlatformV1(host,"g1-server",undefined,"test-file",100))).toBe(1536);
 });

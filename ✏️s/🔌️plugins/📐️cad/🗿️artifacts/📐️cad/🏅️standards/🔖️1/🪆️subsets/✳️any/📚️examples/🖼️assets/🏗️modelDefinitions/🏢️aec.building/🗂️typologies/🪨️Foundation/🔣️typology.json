@@ -16,6 +16,6 @@
     "edgeColor": "#5C460D",
     "opacity": 0.88
   },
-  "actions": ["building.building.placeFoundationFrom2PointsAndHeight"],
+  "actions": [],
   "interactions": ["building.building.placeFoundation"]
 }

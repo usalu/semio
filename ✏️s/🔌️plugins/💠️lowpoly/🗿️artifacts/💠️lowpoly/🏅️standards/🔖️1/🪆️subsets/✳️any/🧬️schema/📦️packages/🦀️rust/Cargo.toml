@@ -28,6 +28,7 @@ name = "lowpoly_model_export_concrete_forest_mesh"
 path = "../../🧪️tests/🔬️export-concrete-forest-mesh/🦀️.rs"
 
 [dependencies]
+pack = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust", package = "semio-framework-pack" }
 base64_codec = { workspace = true }
 semio-framework-3d = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }

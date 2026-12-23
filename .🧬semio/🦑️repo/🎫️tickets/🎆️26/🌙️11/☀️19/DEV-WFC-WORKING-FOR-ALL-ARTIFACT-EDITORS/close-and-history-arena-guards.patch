@@ -1,0 +1,376 @@
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
+@@ -38,4 +38,5 @@
+ #[test]
+ fn an_unknown_body_key_renders_a_label_instead_of_failing() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     assert!(render_body("nope", &crate::examples::two_room_corridor::snapshot(), &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native).is_ok());
+ }
+@@ -45,4 +46,5 @@
+ #[test]
+ fn the_view_body_renders_for_every_example() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for document in [crate::examples::two_room_corridor::snapshot(), crate::examples::wall_roof_facade_strip::snapshot(), crate::examples::tower_stack::snapshot()] {
+         let tree = render_body(preview::WFC_3D_VIEW_BODY, &document, &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native).expect("the viewer body renders");
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs
+@@ -13,4 +13,5 @@
+ #[test]
+ fn every_example_renders_a_non_empty_surface() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for document in [crate::examples::two_room_corridor::snapshot(), crate::examples::wall_roof_facade_strip::snapshot(), crate::examples::tower_stack::snapshot()] {
+         let built = render(&document, &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native).expect("the viewer surface assembles");
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs
+@@ -68,4 +68,5 @@
+ #[test]
+ fn the_tree_lists_every_entity_kind_under_one_select_binding() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let snapshot = sample();
+     let tree = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
+@@ -85,4 +86,5 @@
+ #[test]
+ fn an_empty_first_section_shows_exactly_one_hint_and_no_other_section_does() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let mut snapshot = sample();
+     snapshot.slots.clear();
+@@ -99,4 +101,5 @@
+ #[test]
+ fn an_oversized_section_stamps_its_total_and_materialises_at_most_a_slice() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let tree = render(&oversized(OVERSIZED), &view(Vec::new())).expect("the artifact tree builds");
+     let section = find(&tree, WFC_3D_TREE_SLOTS);
+@@ -107,4 +110,5 @@
+ #[test]
+ fn a_closed_section_builds_no_children_and_a_window_request_materialises_its_slice() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let closed = render(&oversized(OVERSIZED), &view(vec![request(WFC_3D_TREE_SLOTS, Some(false), 0, 32)])).expect("the artifact tree builds");
+     assert_eq!(extent(find(&closed, WFC_3D_TREE_SLOTS)), (OVERSIZED as u32, 0));
+@@ -137,4 +141,5 @@
+ #[test]
+ fn the_solver_section_shows_the_current_settings_read_only_in_both_languages_and_one_button_opens_the_command() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let mut snapshot = sample();
+     snapshot.solver = Wfc3dSolver { heuristic: Wfc3dHeuristic::Mrv, max_backtracks: Some(40), restart: crate::schema::snapshot::Wfc3dRestart { kind: Wfc3dRestartKind::Fixed, base: Some(100), factor: None }, max_attempts: 3 };
+@@ -154,4 +159,5 @@
+ #[test]
+ fn the_default_solver_reads_as_unlimited_single_attempt() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let tree = render(&sample(), &view(Vec::new())).expect("the artifact tree builds");
+     let rows = texts(find(&tree, WFC_3D_TREE_SOLVER)).join("|");
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
+@@ -4,4 +4,5 @@
+ 
+ fn inspect(document: &Wfc3dSnapshot, selected: &[&str], locale: Locale) -> String {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let selected: Vec<String> = selected.iter().map(|target| (*target).to_owned()).collect();
+     let transient = Wfc3dTransient::default();
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -149,4 +149,5 @@
+ #[test]
+ fn both_window_bodies_render_for_every_example() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let config = Wfc3dConfig::default();
+     let transient = crate::editor::wfc3d::transient::Wfc3dTransient::default();
+@@ -161,4 +162,5 @@
+ #[test]
+ fn an_unknown_body_key_renders_a_label_instead_of_failing() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     assert!(render_body("nope", &document(), &Wfc3dConfig::default(), &crate::editor::wfc3d::transient::Wfc3dTransient::default(), None, None, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).is_ok());
+ }
+@@ -455,4 +457,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn mounted_graph3d_preview_is_bound_to_its_render_revision() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = crate::examples::two_room_corridor::snapshot();
+     let history = semio_plugin::HistoryView::empty();
+@@ -510,4 +513,5 @@
+ #[test]
+ fn completed_live_preview_uses_authoritative_assignments_and_partial_preview_keeps_trace() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use crate::editor::wfc3d::modes::edit::tools::fill::{self, Wfc3dFillTickPayload, Wfc3dFillTraceEvent};
+     use crate::editor::wfc3d::transient::{Wfc3dAssignment, Wfc3dTransient};
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs
+@@ -70,4 +70,5 @@
+ #[test]
+ fn an_unsatisfiable_document_places_no_instances_and_says_so() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let mut document = document();
+     document.rules.clear();
+@@ -133,4 +134,5 @@
+ #[test]
+ fn the_window_renders_a_non_empty_surface_for_every_example() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for document in [crate::examples::two_room_corridor::snapshot(), crate::examples::wall_roof_facade_strip::snapshot(), crate::examples::tower_stack::snapshot()] {
+         let transient = solved_preview(&document);
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🧪️tests/🔬️unit/🦀️.rs
+@@ -58,4 +58,5 @@
+ #[test]
+ fn render_produces_a_surface() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     render(&TwoSlots, GraphCamera::default(), &["slot:a".into()], &GraphRun::default(), semio_ui_locale::Locale::En).expect("the graph window renders");
+ }
+@@ -64,4 +65,5 @@
+ #[test]
+ fn the_scene_changes_between_the_steps_of_a_run() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use semio_ui_locale::Locale;
+     let open = GraphRun { phase: GraphRunPhase::Solving, open: [("a".to_string(), 3)].into(), ..GraphRun::default() };
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
+@@ -5,4 +5,5 @@
+ #[test]
+ fn every_example_renders_a_non_empty_authored_scene() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for document in [crate::examples::blocks::snapshot(), crate::examples::pipes_3d::snapshot()] {
+         let node = render(&document, semio_ui_locale::Locale::En).expect("viewer preview renders");
+@@ -20,4 +21,5 @@
+ #[test]
+ fn portable_authored_preview_never_invents_an_unsolved_assignment() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️authored-preview/🔣️.json")).unwrap();
+     for row in fixture["cases"].as_array().unwrap() {
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️render-source/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️render-source/🦀️.rs
+@@ -8,4 +8,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn mounted_render_uses_canonical_render_revision_and_local_transient() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let snapshot=crate::examples::blocks::snapshot();
+     let history=semio_plugin::HistoryView::empty();
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
+@@ -36,4 +36,5 @@
+ #[test]
+ fn every_example_shows_open_cells_before_and_tiles_after_the_collapse() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for document in [crate::examples::blocks::snapshot(), crate::examples::pipes_3d::snapshot()] {
+         let config = Grid3dWindowConfig::default();
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🧪️tests/🔬️unit/🦀️.rs
+@@ -16,4 +16,5 @@
+ #[test]
+ fn every_example_renders_a_non_empty_grid_scene() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for document in [crate::examples::blocks::snapshot(), crate::examples::pipes_3d::snapshot()] {
+         let config = Grid3dWindowConfig::default();
+@@ -30,4 +31,5 @@
+ #[test]
+ fn a_writing_utility_hands_the_pick_to_the_app_instead_of_the_framework_selection() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = crate::examples::blocks::snapshot();
+     let config = Grid3dWindowConfig::default();
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧩️output/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧩️output/🧪️tests/🔬️unit/🦀️.rs
+@@ -13,4 +13,5 @@
+ #[test]
+ fn every_example_renders_its_declared_output_extent() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for snapshot in [crate::examples::rooms_16::snapshot(), crate::examples::flowers_24::snapshot()] {
+         assert!(render(&snapshot, semio_ui_locale::Locale::En).is_ok());
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️input/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️input/🧪️tests/🔬️unit/🦀️.rs
+@@ -13,4 +13,5 @@
+ #[test]
+ fn every_example_renders() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for snapshot in [crate::examples::rooms_16::snapshot(), crate::examples::flowers_24::snapshot()] {
+         assert!(render(&snapshot, semio_ui_locale::Locale::En).is_ok());
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs
+@@ -63,4 +63,5 @@
+ #[test]
+ fn the_tree_lists_palette_colours_and_pins_under_one_select_binding() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let snapshot = crate::examples::rooms_16::snapshot();
+     let tree = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
+@@ -78,4 +79,5 @@
+ #[test]
+ fn an_empty_palette_shows_exactly_one_hint() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let mut snapshot = crate::examples::rooms_16::snapshot();
+     snapshot.input.palette.clear();
+@@ -88,4 +90,5 @@
+ #[test]
+ fn an_oversized_pin_list_stamps_its_total_and_materialises_at_most_a_slice() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let tree = render(&oversized(OVERSIZED), &view(Vec::new())).expect("the artifact tree builds");
+     let pins = find(&tree, WFC_BITMAP_TREE_PINS);
+@@ -96,4 +99,5 @@
+ #[test]
+ fn a_closed_section_builds_no_children_and_a_window_request_materialises_its_slice() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let closed = render(&oversized(OVERSIZED), &view(vec![request(WFC_BITMAP_TREE_PINS, Some(false), 0, 32)])).expect("the artifact tree builds");
+     assert_eq!(extent(find(&closed, WFC_BITMAP_TREE_PINS)), (OVERSIZED as u32, 0));
+@@ -108,4 +112,5 @@
+ #[test]
+ fn a_restricted_pixel_is_listed_once_with_every_colour_it_allows() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let mut snapshot = crate::examples::rooms_16::snapshot();
+     snapshot.pinned.clear();
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
+@@ -15,4 +15,5 @@
+ 
+ fn rendered(selection: Option<&DomainSelection>, locale: Locale) -> Vec<String> {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = BitmapSnapshot::reference_scene();
+     let tree = render(&document, &BitmapTransient::default(), None, selection, &view(locale)).expect("the inspector builds");
+@@ -72,4 +73,5 @@
+ #[test]
+ fn the_summary_keeps_a_preview_only_while_one_exists() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = BitmapSnapshot::reference_scene();
+     let revision = [7; 32];
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧩️output/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧩️output/🧪️tests/🔬️unit/🦀️.rs
+@@ -39,4 +39,5 @@
+ #[test]
+ fn an_unsolved_output_still_renders_its_extent_for_every_example() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for snapshot in [crate::examples::rooms_16::snapshot(), crate::examples::flowers_24::snapshot()] {
+         let layers = crate::bitmap_layers_json("out", snapshot.output.width, snapshot.output.height, &snapshot.input.palette, &[], &snapshot.pinned);
+@@ -48,4 +49,5 @@
+ #[test]
+ fn a_cached_solve_of_the_wrong_extent_is_discarded_rather_than_reshaped() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let snapshot = crate::examples::rooms_16::snapshot();
+     let stale = BitmapTransient { output_pixels: Some(encode_base64(&[0, 1, 1, 0])), contradiction: false, output_width: 2, output_height: 2, ..BitmapTransient::default() };
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧩️output/🧪️tests/📖️contract/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧩️output/🧪️tests/📖️contract/🦀️.rs
+@@ -75,4 +75,5 @@
+ #[test]
+ fn an_unsolved_output_still_renders_its_extent_for_every_example() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for snapshot in [crate::examples::rooms_16::snapshot(), crate::examples::flowers_24::snapshot()] {
+         let layers = semio_s_artifact_wfc_bitmap_snapshot::bitmap_layers_json("out", snapshot.output.width, snapshot.output.height, &snapshot.input.palette, &[], &snapshot.pinned);
+@@ -84,4 +85,5 @@
+ #[test]
+ fn a_cached_solve_of_the_wrong_extent_is_discarded_rather_than_reshaped() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let snapshot = crate::examples::rooms_16::snapshot();
+     let stale = BitmapTransient { output_decided: None, output_pixels: Some(encode_base64(&[0, 1, 1, 0])), contradiction: false, output_width: 2, output_height: 2, source_revision: encode_base64(&[0; 32]) };
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️input/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️input/🧪️tests/🔬️unit/🦀️.rs
+@@ -19,4 +19,5 @@
+ #[test]
+ fn every_example_renders_a_non_empty_canvas() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for snapshot in [crate::examples::rooms_16::snapshot(), crate::examples::flowers_24::snapshot()] {
+         let layers = crate::bitmap_layers_json("in", snapshot.input.width, snapshot.input.height, &snapshot.input.palette, &snapshot.input.indices().expect("the example decodes"), &[]);
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
+@@ -22,4 +22,5 @@
+ #[test]
+ fn render_produces_a_surface_for_every_example() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for document in crate::examples::documents() {
+         render(&document, semio_ui_locale::Locale::En).expect("the board window renders");
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs
+@@ -65,4 +65,5 @@
+ #[test]
+ fn the_tree_lists_every_entity_kind_under_one_select_binding() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let snapshot = sample();
+     let tree = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
+@@ -82,4 +83,5 @@
+ #[test]
+ fn an_empty_first_section_shows_exactly_one_hint_and_no_other_section_does() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let mut snapshot = sample();
+     snapshot.slots.clear();
+@@ -96,4 +98,5 @@
+ #[test]
+ fn an_oversized_section_stamps_its_total_and_materialises_at_most_a_slice() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let tree = render(&oversized(OVERSIZED), &view(Vec::new())).expect("the artifact tree builds");
+     let section = find(&tree, WFC_2D_TREE_SLOTS);
+@@ -104,4 +107,5 @@
+ #[test]
+ fn a_closed_section_builds_no_children_and_a_window_request_materialises_its_slice() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let closed = render(&oversized(OVERSIZED), &view(vec![request(WFC_2D_TREE_SLOTS, Some(false), 0, 32)])).expect("the artifact tree builds");
+     assert_eq!(extent(find(&closed, WFC_2D_TREE_SLOTS)), (OVERSIZED as u32, 0));
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -93,4 +93,5 @@
+ #[test]
+ fn both_windows_render_for_every_example() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let config = Wfc2dConfig::default();
+     let transient = crate::editor::wfc2d::transient::Wfc2dTransient::default();
+@@ -446,4 +447,5 @@
+ #[test]
+ fn completed_live_preview_uses_authoritative_assignments_and_partial_preview_keeps_trace() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use crate::editor::wfc2d::modes::edit::tools::fill::{self, Wfc2dFillTickPayload, Wfc2dFillTraceEvent};
+     use crate::editor::wfc2d::transient::{Wfc2dAssignment, Wfc2dTransient};
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
+@@ -62,4 +62,5 @@
+ #[test]
+ fn render_produces_a_surface_for_every_example() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for document in crate::examples::documents() {
+         render(&document, &Wfc2dTransient::default(), None, 0.0, 0.0, 1.0, semio_ui_locale::Locale::En).expect("the preview window renders");
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🧪️tests/🔬️unit/🦀️.rs
+@@ -58,4 +58,5 @@
+ #[test]
+ fn render_produces_a_surface() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     render(&TwoSlots, GraphCamera::default(), "slot", &GraphOverlay { selection: vec!["a".into()], ..Default::default() }, semio_ui_locale::Locale::En).expect("the graph window renders");
+ }
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs
+@@ -68,4 +68,5 @@
+ #[test]
+ fn the_tree_lists_every_entity_kind_under_one_select_binding() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let snapshot = sample();
+     let tree = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
+@@ -86,4 +87,5 @@
+ #[test]
+ fn an_empty_first_section_shows_exactly_one_hint_and_no_other_section_does() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let mut snapshot = sample();
+     snapshot.tiles.clear();
+@@ -102,4 +104,5 @@
+ #[test]
+ fn an_oversized_section_stamps_its_total_and_materialises_at_most_a_slice() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let tree = render(&oversized(OVERSIZED), &view(Vec::new())).expect("the artifact tree builds");
+     let section = find(&tree, WFC_GRID2D_TREE_PINS);
+@@ -110,4 +113,5 @@
+ #[test]
+ fn a_closed_section_builds_no_children_and_a_window_request_materialises_its_slice() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let closed = render(&oversized(OVERSIZED), &view(vec![request(WFC_GRID2D_TREE_PINS, Some(false), 0, 32)])).expect("the artifact tree builds");
+     assert_eq!(extent(find(&closed, WFC_GRID2D_TREE_PINS)), (OVERSIZED as u32, 0));
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
+@@ -105,4 +105,5 @@
+ #[test]
+ fn a_malformed_cache_is_ignored_rather_than_failing_the_render() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = crate::examples::grid2d::pipes::document();
+     let config = String::from("not json");
+@@ -129,4 +130,5 @@
+ #[test]
+ fn the_rendered_surface_is_non_empty_for_every_example() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for source in crate::examples::grid2d::sources() {
+         let document = <Grid2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&source.document()).expect("example parses");
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🔲️grid/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🔲️grid/🧪️tests/🔬️unit/🦀️.rs
+@@ -114,4 +114,5 @@
+ #[test]
+ fn the_rendered_surface_is_non_empty_for_every_example() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for source in crate::examples::grid2d::sources() {
+         let document = <Grid2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&source.document()).expect("example parses");

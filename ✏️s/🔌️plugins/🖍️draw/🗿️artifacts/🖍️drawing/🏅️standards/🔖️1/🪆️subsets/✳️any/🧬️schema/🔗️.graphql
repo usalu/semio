@@ -16,15 +16,36 @@ type DrawingLayerNode {
 
 enum StrokeCap { butt round square }
 enum StrokeJoin { miter round bevel }
+enum StrokeAlignment { inside outside }
+enum StrokeArrowhead { arrow triangle circle square bar }
 type StrokeStyle {
   color: [Float!]!
   width: Float!
   cap: StrokeCap!
   join: StrokeJoin!
   dash: [Float!]
+  miterLimit: Float
+  dashOffset: Float
+  align: StrokeAlignment
+  startArrow: StrokeArrowhead
+  endArrow: StrokeArrowhead
+  paint: FillStyle
 }
 enum FillRule { evenodd nonzero }
-type DrawingAttributes { fillRule: FillRule! stroke: StrokeStyle }
+type DrawingGradientStop { offset: Float! color: [Float!]! }
+type DrawingSolidFill { color: [Float!]! }
+type DrawingLinearGradientFill { x1: Float! y1: Float! x2: Float! y2: Float! stops: [DrawingGradientStop!]! }
+type DrawingRadialGradientFill { cx: Float! cy: Float! r: Float! stops: [DrawingGradientStop!]! }
+type DrawingConicGradientFill { cx: Float! cy: Float! angle: Float! stops: [DrawingGradientStop!]! }
+type DrawingPatternFill { asset: String! width: Float! height: Float! transform: [Float!]! }
+union FillStyle = DrawingSolidFill | DrawingLinearGradientFill | DrawingRadialGradientFill | DrawingConicGradientFill | DrawingPatternFill
+enum DrawingMaskMode { clip alpha luminance }
+type DrawingMask { mode: DrawingMaskMode! source: String }
+"""blur is the Gaussian standard deviation (as SVG feGaussianBlur stdDeviation); blur, dx and dy are in the layer's local units."""
+type DrawingDropShadow { dx: Float! dy: Float! blur: Float! color: [Float!]! }
+"""blur is the Gaussian standard deviation (as SVG feGaussianBlur stdDeviation) in the layer's local units."""
+type DrawingCompositing { mask: DrawingMask blur: Float shadow: DrawingDropShadow }
+type DrawingAttributes { fillRule: FillRule! fill: FillStyle stroke: StrokeStyle compositing: DrawingCompositing }
 
 type DrawingImageAssetEntry {
   key: String!
@@ -53,5 +74,10 @@ type PathArc { rx: Float! ry: Float! rotation: Float! largeArc: Boolean! sweep: 
 type PathClose { kind: String! }
 union PathSegment = PathMove | PathLine | PathQuad | PathCubic | PathArc | PathClose
 
-enum DrawingFontFamily { anta kellySlab shareTechMono notoEmoji }
-type DrawingText { kind: String! fontFamily: DrawingFontFamily! x: Float! y: Float! content: String! size: Float! }
+enum DrawingFontFamily { anta kellySlab shareTechMono notoEmoji libertinusSerif }
+enum TextAlignment { start center end }
+type DrawingTextTypography { align: TextAlignment boxWidth: Float lineHeight: Float letterSpacing: Float italic: Boolean }
+enum DrawingTextPathSide { left right }
+type DrawingTextPath { layerId: ID! startOffset: Float! side: DrawingTextPathSide! }
+type DrawingImageCrop { x: Float! y: Float! width: Float! height: Float! }
+type DrawingText { kind: String! fontFamily: DrawingFontFamily! x: Float! y: Float! content: String! size: Float! typography: DrawingTextTypography path: DrawingTextPath }

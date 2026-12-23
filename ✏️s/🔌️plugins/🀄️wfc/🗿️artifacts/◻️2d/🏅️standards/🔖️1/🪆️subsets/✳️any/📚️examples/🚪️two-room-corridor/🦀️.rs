@@ -35,7 +35,7 @@ pub(crate) fn filled_square(color: Wfc2dColor) -> Wfc2dTileMedia {
 }
 
 fn slot(id: &str, x: f64) -> Wfc2dSlot {
-    Wfc2dSlot { id: id.into(), x, y: 0.0, width: 2.0, height: 2.0, pinned_tile_id: None }
+    Wfc2dSlot { id: id.into(), x, y: 0.0, width: 2.0, height: 2.0, pinned_tile_id: None, allowed_tile_ids: Vec::new() }
 }
 
 fn edge(id: &str, from: &str, to: &str) -> Wfc2dSlotEdge {

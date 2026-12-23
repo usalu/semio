@@ -1,0 +1,23 @@
+{
+  "width": 4,
+  "height": 1,
+  "rgba": [200, 100, 50, 255, 10, 20, 30, 255, 90, 80, 70, 255, 5, 6, 7, 200],
+  "coverage": [0, 128, 255, 64],
+  "clearedAlpha": [255, 127, 0, 150],
+  "cases": [
+    { "name": "no selection removes the layer", "selection": null, "locked": false, "outcome": "deleteLayer" },
+    { "name": "a pixel selection is cleared", "selection": "pixels", "locked": false, "outcome": "clear" },
+    { "name": "a mask selection is refused", "selection": "mask", "locked": false, "outcome": "refused" },
+    { "name": "a locked layer is refused", "selection": "pixels", "locked": true, "outcome": "refused" },
+    { "name": "a locked layer is not removed", "selection": null, "locked": true, "outcome": "refused" }
+  ],
+  "brushSteps": [
+    { "size": 1, "larger": 2, "smaller": 1 },
+    { "size": 10, "larger": 15, "smaller": 9 },
+    { "size": 24, "larger": 29, "smaller": 19 },
+    { "size": 50, "larger": 60, "smaller": 45 },
+    { "size": 100, "larger": 125, "smaller": 90 },
+    { "size": 200, "larger": 250, "smaller": 175 },
+    { "size": 2048, "larger": 2048, "smaller": 1998 }
+  ]
+}

@@ -84,9 +84,9 @@ fn selected_loads_remove_once_without_removing_their_case_or_geometry() {
 #[semio_framework_async_macros::async_test]
 async fn remove_selection_covers_solids_3d() {
     let mut app = fem3d_empty_app().await;
-    dispatch(&mut app, Fem3dCommand::AddMaterial(semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_material::AddMaterial { name: "Concrete".into(), e: 3.0e10, g: 1.25e10 })).await;
+    dispatch(&mut app, Fem3dCommand::AddMaterial(semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_material::AddMaterial { nu: None, rho: None, alpha: None, name: "Concrete".into(), e: 3.0e10, g: 1.25e10 })).await;
     let material_id = app.snapshot().expect("snapshot").materials[0].id.to_string();
-    dispatch(&mut app, Fem3dCommand::AddSolid(semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_solid::AddSolid { x: 0.0, y: 0.0, width: 1.0, depth: 1.0, height: 1.0, material_id, base_z: None, layers: None, mesh_size: None, axis: None })).await;
+    dispatch(&mut app, Fem3dCommand::AddSolid(semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_solid::AddSolid { name: None, outline: None, holes: None, x: 0.0, y: 0.0, width: 1.0, depth: 1.0, height: 1.0, material_id, base_z: None, layers: None, mesh_size: None, axis: None })).await;
     let solid_id = app.snapshot().expect("snapshot").solids[0].id.clone();
     dispatch(&mut app, Fem3dCommand::RemoveSelection(RemoveSelection { ids: vec![fem3d_entity_target(FEM3D_GRANULARITY_SOLID, &solid_id).unwrap()] })).await;
     assert!(app.snapshot().expect("snapshot").solids.is_empty());
@@ -99,10 +99,10 @@ async fn remove_selection_still_removes_after_a_solid_with_an_area_load_left_3d(
     use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::{FEM3D_GRANULARITY_COMBINATION, FEM3D_GRANULARITY_SUPPORT};
     let mut app = fem3d_empty_app().await;
     dispatch(&mut app, Fem3dCommand::AddNode(add_node::AddNode { x: 0.0, y: 0.0, z: 0.0 })).await;
-    dispatch(&mut app, Fem3dCommand::AddMaterial(add_material::AddMaterial { name: "Concrete".into(), e: 3.0e10, g: 1.25e10 })).await;
+    dispatch(&mut app, Fem3dCommand::AddMaterial(add_material::AddMaterial { nu: None, rho: None, alpha: None, name: "Concrete".into(), e: 3.0e10, g: 1.25e10 })).await;
     let (node_id, material_id) = { let snapshot = app.snapshot().expect("snapshot"); (snapshot.nodes[0].id.get().clone(), snapshot.materials[0].id.to_string()) };
     dispatch(&mut app, Fem3dCommand::AddSupport(add_support::AddSupport { node_id, fixed: semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::ALL.to_vec() })).await;
-    dispatch(&mut app, Fem3dCommand::AddSolid(add_solid::AddSolid { x: 0.0, y: 0.0, width: 1.0, depth: 1.0, height: 1.0, material_id, base_z: None, layers: None, mesh_size: None, axis: None })).await;
+    dispatch(&mut app, Fem3dCommand::AddSolid(add_solid::AddSolid { name: None, outline: None, holes: None, x: 0.0, y: 0.0, width: 1.0, depth: 1.0, height: 1.0, material_id, base_z: None, layers: None, mesh_size: None, axis: None })).await;
     dispatch(&mut app, Fem3dCommand::AddLoadCase(add_load_case::AddLoadCase { name: "Dead".into(), self_weight: false })).await;
     let (solid_id, case_id, support_id) = { let snapshot = app.snapshot().expect("snapshot"); (snapshot.solids[0].id.clone(), snapshot.load_cases[0].id.clone(), snapshot.supports[0].id.clone()) };
     dispatch(&mut app, Fem3dCommand::AddAreaLoad(add_area_load::AddAreaLoad { solid_id: solid_id.clone(), pressure: 5000.0, case_id: Some(case_id.clone()) })).await;
@@ -190,7 +190,7 @@ async fn remove_selection_mounted_publication_is_atomic_for_cascades_and_protect
     let mut app = fem3d_empty_app().await;
     dispatch(&mut app, Fem3dCommand::AddNode(add_node::AddNode { x: 0.0, y: 0.0, z: 0.0 })).await;
     dispatch(&mut app, Fem3dCommand::AddNode(add_node::AddNode { x: 4.0, y: 0.0, z: 0.0 })).await;
-    dispatch(&mut app, Fem3dCommand::AddMaterial(add_material::AddMaterial { name: "Steel".into(), e: 210e9, g: 81e9 })).await;
+    dispatch(&mut app, Fem3dCommand::AddMaterial(add_material::AddMaterial { nu: None, rho: None, alpha: None, name: "Steel".into(), e: 210e9, g: 81e9 })).await;
     dispatch(&mut app, Fem3dCommand::AddSection(add_section::AddSection { name: "HEA200".into(), area: 0.005, iy: 3.69e-5, iz: 1.34e-5, j: 2.1e-7 })).await;
     let (start, end, material, section) = {
         let snapshot = app.snapshot().expect("snapshot");

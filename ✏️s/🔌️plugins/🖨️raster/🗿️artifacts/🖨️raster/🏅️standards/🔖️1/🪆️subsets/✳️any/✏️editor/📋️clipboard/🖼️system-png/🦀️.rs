@@ -14,6 +14,7 @@ pub fn png_input_length(value: &DslValue) -> Option<usize> {
     match value {
         DslValue::Bytes(bytes) => Some(bytes.len()),
         DslValue::String(text) => decoded_base64_length(text),
+        DslValue::Array(bytes) => Some(bytes.len()),
         _ => None,
     }
 }
@@ -56,7 +57,8 @@ mod tests {
         assert_eq!(super::png_input_length(validate(&binary, 1_258_291).unwrap()), Some(112));
         assert!(validate(&binary, 111).is_err());
         fragment["packBytes"] = serde_json::json!([137,80,78,71,13,10,26,10]);
-        assert!(validate(&DslValue::from(&fragment), 1_258_291).is_err());
+        assert_eq!(super::png_input_length(validate(&DslValue::from(&fragment), 1_258_291).unwrap()), Some(8));
+        assert!(validate(&DslValue::from(&fragment), 7).is_err());
     }
 
     #[test]

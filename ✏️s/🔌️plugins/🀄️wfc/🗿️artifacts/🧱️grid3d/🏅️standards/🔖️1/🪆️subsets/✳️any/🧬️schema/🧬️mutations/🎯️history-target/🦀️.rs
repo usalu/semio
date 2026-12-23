@@ -29,6 +29,8 @@ impl Grid3dMutation {
             UnmaskCell(operation) => Some(Segment::Cell(operation.x, operation.y, operation.z)),
             RestrictCell(operation) => Some(Segment::Cell(operation.restricted.x, operation.restricted.y, operation.restricted.z)),
             UnrestrictCell(operation) => Some(Segment::Cell(operation.x, operation.y, operation.z)),
+            SetCellPins(_) => None,
+            ReplaceContent(_) => None,
             ChangeRule(operation) => Some(Segment::Id(&operation.id)),
             ChangeTileLabel(operation) => Some(Segment::Id(&operation.id)),
             RenameTile(operation) => Some(Segment::Id(&operation.id)),

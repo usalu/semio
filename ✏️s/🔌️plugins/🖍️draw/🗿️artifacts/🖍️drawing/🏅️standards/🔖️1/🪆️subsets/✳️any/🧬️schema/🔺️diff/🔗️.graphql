@@ -78,6 +78,14 @@ type DrawingLayerModification {
 # 🩹 Mirrors Rust `DrawingLayerPatch` — sparse layer field patch (JSON blobs for complex nested values:
 # transform/fill/stroke/trace params are re-serialized rather than typed directly).
 enum FillRule { evenodd nonzero }
+type DrawingCompositingPatch {
+  value: DrawingCompositing
+}
+
+# 🧵️ `DrawingTextPath` is declared by the artifact schema; an absent value detaches.
+type DrawingTextPathPatch {
+  value: DrawingTextPath
+}
 type DrawingLayerPatch {
   visible: Boolean
   locked: Boolean
@@ -88,6 +96,8 @@ type DrawingLayerPatch {
   transform: DrawingTransform
   fill: DrawingFillPatch
   stroke: DrawingStrokePatch
+  compositing: DrawingCompositingPatch
+  textPath: DrawingTextPathPatch
   booleanOperation: String
   traceParams: DrawingTraceParams
   layer: DrawingLayerNode
@@ -95,9 +105,11 @@ type DrawingLayerPatch {
   textContent: String
   textSize: Float
   fontFamily: DrawingFontFamily
+  textTypography: DrawingTextTypography
   imageKey: String
   imageWidth: Float
   imageHeight: Float
+  imageCrop: DrawingImageCropPatch
   shapeCoordinates: [DrawingShapeCoordinatePatch!]
 }
 
@@ -114,4 +126,8 @@ type DrawingShapeCoordinatePatch {
   value: Float!
 }
 
-enum DrawingFontFamily { anta kellySlab shareTechMono notoEmoji }
+enum DrawingFontFamily { anta kellySlab shareTechMono notoEmoji libertinusSerif }
+enum TextAlignment { start center end }
+type DrawingImageCrop { x: Float! y: Float! width: Float! height: Float! }
+type DrawingImageCropPatch { value: DrawingImageCrop }
+type DrawingTextTypography { align: TextAlignment boxWidth: Float lineHeight: Float letterSpacing: Float italic: Boolean }

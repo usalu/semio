@@ -7,7 +7,7 @@ use semio_ui_declaration::IconName;
 use semio_ui_locale::{Label, Locale};
 use semio_ui_theme::geometry::Rect;
 use semio_ui_theme::Theme;
-use semio_ui_wgpu_layout::colour_picker::{colour_channels, colour_popup_layout, colour_value, COLOUR_SWATCHES};
+use semio_ui_wgpu_layout::colour_picker::{colour_channels, colour_popup_layout_with, colour_value, recent_colours, swatch_colour, COLOUR_SWATCHES};
 use semio_ui_wgpu_layout::date_picker::{date_locale, date_popup_layout, focus_date, month_grid, CivilDate, DATE_GRID_COLUMNS, DATE_GRID_ROWS};
 
 /// 🔑️ The key prefix of every picker cell; cell `i` is `picker.i`.
@@ -25,7 +25,10 @@ pub use semio_ui_wgpu_layout::date_picker::is_picker_kind;
 pub fn picker_cell_count(input_kind: &str) -> usize {
     match input_kind {
         "date" => DATE_CELL_FIRST_WEEKDAY + DATE_GRID_COLUMNS,
-        "color" => 2 + COLOUR_SWATCHES.len() + 4,
+        "color" => {
+            let recent = recent_colours().len();
+            2 + COLOUR_SWATCHES.len() + 4 + recent + usize::from(recent > 0)
+        }
         _ => 0,
     }
 }
@@ -59,6 +62,16 @@ fn panel(index: usize) -> UiNode {
 
 fn field(parent: &UiInputNode, index: usize, kind: &str, value: String, commit: String) -> UiNode {
     UiNode::Input(UiInputNode { id: picker_cell_key(index), input_kind: kind.into(), value, commit: Some(commit), on_change: parent.on_change.clone(), ..Default::default() })
+}
+
+fn german(locale: Option<Locale>) -> bool {
+    locale.is_some_and(|locale| locale.as_str().starts_with("de"))
+}
+
+/// 🎨️ One palette or recent swatch cell, named in the host's language followed by its value.
+fn swatch(index: usize, hex: &str, english: &str, translated: &str, locale: Option<Locale>, on_change: &ActionDescriptor) -> UiNode {
+    let name = if german(locale) { translated } else { english };
+    UiNode::Input(UiInputNode { id: picker_cell_key(index), input_kind: "colorSwatch".into(), value: hex.into(), accessibility_label: Some(Label::data(format!("{name} {hex}"))), on_change: with_value(on_change, hex), ..Default::default() })
 }
 
 /// 🧩️ One minted popup cell: its node, its ABSOLUTE rect and whether it holds the popup's keyboard focus (the focused day, the highlighted swatch) — the typed flag paint reads as [`semio_ui_retained_tree::tree::NodeFlags::PICKER_FOCUS`].
@@ -100,25 +113,31 @@ pub fn picker_cell(input: &UiInputNode, picker_day: Option<i64>, highlighted: Op
             Some(PickerCell { node, rect, focused })
         }
         "color" => {
-            let layout = colour_popup_layout(anchor, viewport_h, cell, pad, false);
+            let recent = recent_colours();
+            let layout = colour_popup_layout_with(anchor, viewport_h, cell, pad, false, recent.len());
             let current = colour_value(&input.value).unwrap_or_else(|| "#000000".into());
             let channels = colour_channels(&current).unwrap_or([0, 0, 0]);
             let swatches = COLOUR_SWATCHES.len();
             let (node, rect) = match index {
                 0 => (panel(index), layout.panel),
-                1 => (button(index, highlighted.and_then(|slot| COLOUR_SWATCHES.get(slot)).map_or_else(|| current.clone(), |hex| (*hex).to_string()), inert(), false, false), layout.preview),
+                1 => (button(index, highlighted.and_then(|slot| swatch_colour(slot, &recent)).unwrap_or_else(|| current.clone()), inert(), false, false), layout.preview),
                 i if i < 2 + swatches => {
                     let hex = COLOUR_SWATCHES[i - 2];
-                    (UiNode::Input(UiInputNode { id: picker_cell_key(index), input_kind: "colorSwatch".into(), value: hex.into(), on_change: with_value(&input.on_change, hex), ..Default::default() }), layout.swatches[i - 2])
+                    (swatch(index, hex, "Colour", "Farbe", locale, &input.on_change), layout.swatches[i - 2])
                 }
                 i if i == 2 + swatches => (field(input, index, "colourHex", current.clone(), "blur".into()), layout.hex),
                 i if i < 2 + swatches + 4 => {
                     let channel = i - 3 - swatches;
                     (field(input, index, "colourChannel", channels[channel].to_string(), format!("colour:{}:{current}", ["r", "g", "b"][channel])), layout.channels[channel])
                 }
-                _ => return None,
+                i if i == 2 + swatches + 4 && !recent.is_empty() => (button(index, if german(locale) { "Zuletzt verwendet" } else { "Recent colours" }, inert(), false, false), layout.recent_heading),
+                _ => {
+                    let slot = index.checked_sub(2 + swatches + 5)?;
+                    (swatch(index, recent.get(slot)?, "Recent colour", "Zuletzt verwendete Farbe", locale, &input.on_change), layout.recent[slot])
+                }
             };
-            let focused = (2..2 + swatches).contains(&index) && highlighted == Some(index - 2);
+            let slot = if index < 2 + swatches { index.checked_sub(2) } else { index.checked_sub(2 + 5) };
+            let focused = !(2 + swatches..2 + swatches + 5).contains(&index) && slot.is_some() && highlighted == slot;
             Some(PickerCell { node, rect, focused })
         }
         _ => None,

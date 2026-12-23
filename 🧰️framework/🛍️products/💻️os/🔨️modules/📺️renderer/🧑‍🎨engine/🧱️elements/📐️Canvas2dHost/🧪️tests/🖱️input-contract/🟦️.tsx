@@ -106,6 +106,15 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     await settle();
     expect(actions.at(-1)).toMatchObject({ action: "canvasPointerUp", args: { cancelled: true } });
   });
+  it("starts no canvas gesture for a secondary press, which belongs to the context menu", async () => {
+    const { actions, canvas } = mountedHost();
+    const at = { clientX: fixture.pointer.down.x, clientY: fixture.pointer.down.y, button: 2 };
+    fireEvent.pointerDown(canvas, at);
+    fireEvent.pointerUp(canvas, at);
+    await settle();
+    expect(actions.filter(({ action }) => action === "canvasPointerDown" || action === "canvasPointerUp")).toEqual([]);
+  });
+
   it("preserves all four modifiers and publishes one cancelled terminal action", async () => {
     const { actions, canvas } = mountedHost();
     fireEvent.pointerDown(canvas, {
@@ -211,7 +220,7 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     fireEvent.pointerDown(canvas, { pointerId: 2, button: 0, buttons: 1, clientX: 50, clientY: 50 });
     fireEvent.pointerUp(canvas, { pointerId: 2, button: 0, clientX: 50, clientY: 50 });
     await settle();
-    expect(actions.map(({ action }) => action)).toEqual(["canvasPointerDown", "canvasPointerUp"]);
+    expect(actions.map(({ action }) => action)).toEqual(["setCamera", "canvasPointerDown", "canvasPointerUp"]);
   });
 
   it("preserves catalogue MIME data and surface coordinates through drag-over and terminal leave/drop", async () => {
@@ -534,7 +543,8 @@ describe("🖱️ Canvas2d mounted input contract", () => {
   it.each(cameraGestures.panCases.filter(({ id }) => id !== "primary-active-pan"))("matches the mounted React $id button contract", async row => {
     vi.useFakeTimers();
     try {
-      const { actions, canvas } = mountedHost(cameraGestures.surface, undefined, undefined, cameraGestures.wheel.initialCamera);
+      const meta = [{ role: "meta", utility: row.activeUtility, ...("secondaryPresses" in row ? { secondaryPresses: row.secondaryPresses } : {}) }];
+      const { actions, canvas } = mountedHost(cameraGestures.surface, undefined, undefined, cameraGestures.wheel.initialCamera, null, JSON.stringify(meta));
       fireEvent.pointerDown(canvas, { clientX: row.start.x, clientY: row.start.y, button: row.button });
       fireEvent.pointerMove(canvas, { clientX: row.end.x, clientY: row.end.y, button: row.button });
       fireEvent.pointerUp(canvas, { clientX: row.end.x, clientY: row.end.y, button: row.button });

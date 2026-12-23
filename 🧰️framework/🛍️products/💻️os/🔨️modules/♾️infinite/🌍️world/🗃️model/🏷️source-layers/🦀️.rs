@@ -19,11 +19,12 @@ impl World3dEdgeLayer {
     }
 }
 
-/// 🗂️ Distinct layer names in order of first appearance, one index per primitive range and the edge runs ordered by first edge. The empty name is the unnamed layer.
+/// 🗂️ Distinct layer names in order of first appearance, one index and one node instance per primitive range and the edge runs ordered by first edge. The empty name is the unnamed layer.
 #[derive(Clone, Debug, Default)]
 pub struct World3dSourceLayers {
     pub names: Vec<String>,
     pub primitives: Vec<u16>,
+    pub nodes: Vec<u16>,
     pub edges: Vec<World3dEdgeLayer>,
 }
 
@@ -36,6 +37,11 @@ impl World3dSourceLayers {
     /// 🔺️ The layer name of the primitive range at `primitive`, empty for the unnamed layer.
     pub fn primitive_layer(&self, primitive: usize) -> &str {
         self.primitives.get(primitive).map_or("", |&layer| self.name(layer))
+    }
+
+    /// 🌳️ The node instance of the primitive range at `primitive`: ranges of one instance share their welded surface.
+    pub fn primitive_node(&self, primitive: usize) -> u16 {
+        self.nodes.get(primitive).copied().unwrap_or(0)
     }
 
     /// 🔎️ The run holding one edge of the mesh edge table, `None` when the decoder recorded none for it.
@@ -56,35 +62,15 @@ impl World3dSourceLayers {
 
     /// 🧹️ Releases one retained entry per call.
     pub fn close_step(&mut self) -> bool {
-        self.names.pop().is_none() && self.primitives.pop().is_none() && self.edges.pop().is_none()
+        self.names.pop().is_none() && self.primitives.pop().is_none() && self.nodes.pop().is_none() && self.edges.pop().is_none()
     }
 
     /// 🧾️ Exact terminal witness.
     pub fn is_empty(&self) -> bool {
-        self.names.is_empty() && self.primitives.is_empty() && self.edges.is_empty()
+        self.names.is_empty() && self.primitives.is_empty() && self.nodes.is_empty() && self.edges.is_empty()
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn ranges_resolve_to_names_and_retire_one_entry_per_step() {
-        let mut layers = World3dSourceLayers { names: vec!["Walls".into(), String::new()], primitives: vec![0, 1], edges: Vec::new() };
-        for (edge, layer, authored) in [(0, 1, true), (1, 1, true), (2, 0, true), (3, 0, false)] {
-            World3dEdgeLayer::record(&mut layers.edges, edge, layer, authored);
-        }
-        assert_eq!(layers.edges.len(), 3);
-        assert_eq!(layers.authored_edges().map(|range| (range.first_edge, range.edge_count)).collect::<Vec<_>>(), [(0, 2), (2, 1)]);
-        assert_eq!(layers.edge_range(3).map(|range| range.authored), Some(false));
-        assert_eq!([layers.primitive_layer(0), layers.primitive_layer(1), layers.primitive_layer(9)], ["Walls", "", ""]);
-        assert_eq!([0, 1, 2, 3, 4].map(|edge| layers.edge_layer(edge)), [Some(""), Some(""), Some("Walls"), Some("Walls"), None]);
-        let mut steps = 0;
-        while !layers.close_step() {
-            steps += 1;
-        }
-        assert_eq!(steps, 7);
-        assert!(layers.is_empty());
-    }
-}
+#[path = "../🧪️tests/🔬️source-layers/🦀️.rs"]
+mod tests;

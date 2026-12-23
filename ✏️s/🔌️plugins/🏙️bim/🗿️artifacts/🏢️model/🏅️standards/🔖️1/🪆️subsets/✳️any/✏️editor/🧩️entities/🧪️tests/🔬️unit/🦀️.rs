@@ -47,6 +47,22 @@ async fn the_tree_parents_follow_the_hierarchy() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn what_is_drawn_on_a_view_is_on_the_storey_the_view_cuts() {
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationHost, ViewKind, ViewPlane};
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{TextNote, View};
+    let mut snapshot = demo();
+    snapshot.views.cold_insert("v-plan".into(), View::of_storey("bldg-1", "Plan", ViewKind::Plan, "st-ground"));
+    snapshot.views.cold_insert("v-detail".into(), View { detail_of: Some("v-plan".into()), ..View::standard("bldg-1", "Corner", ViewKind::Plan) });
+    snapshot.views.cold_insert("v-section".into(), View::through("bldg-1", "South", ViewKind::Section, ViewPlane { start: Point2 { x: 0.0, y: -2.0 }, end: Point2 { x: 8.0, y: -2.0 } }));
+    for (id, view) in [("n-detail", "v-detail"), ("n-section", "v-section")] {
+        snapshot.text_notes.cold_insert(id.into(), TextNote { on: AnnotationHost::View { view: view.into() }, position: Point2 { x: 0.0, y: 0.0 }, text: "Note".into(), rotation: 0.0, style: "s".into() });
+    }
+    assert_eq!(storey_of(&snapshot, "n-detail").as_deref(), Some("st-ground"));
+    assert_eq!(storey_of(&snapshot, "v-detail").as_deref(), Some("st-ground"));
+    assert_eq!((storey_of(&snapshot, "n-section"), storey_of(&snapshot, "v-section")), (None, None));
+}
+
+#[semio_framework_async_macros::async_test]
 async fn storeys_are_ordered_by_level() {
     assert_eq!(ordered_storeys(&demo(), "bldg-1"), vec!["st-ground".to_string(), "st-first".to_string()]);
 }
@@ -73,7 +89,8 @@ async fn every_kind_has_a_create_delete_and_rename_mutation() {
     for row in ENTITIES {
         let named_by_content = matches!(row.kind, "tag" | "text-note" | "leader" | "curtain-panel-override" | "viewport" | "sheet-revision" | "issue-comment");
         let keyed_by_its_parameter = row.kind == "component-override";
-        assert!((row.create.is_some() || keyed_by_its_parameter) && row.delete.is_some() && (row.rename.is_some() || named_by_content || keyed_by_its_parameter), "{} is fully wired", row.kind);
+        let made_of_the_selection = row.kind == "group";
+        assert!((row.create.is_some() || keyed_by_its_parameter || made_of_the_selection) && row.delete.is_some() && (row.rename.is_some() || named_by_content || keyed_by_its_parameter), "{} is fully wired", row.kind);
         assert!(!keyed_by_its_parameter || (row.create.is_none() && row.rename.is_none()), "an override is made by setOverride, keyed by its component and parameter");
     }
 }
@@ -83,6 +100,9 @@ async fn every_create_and_delete_mutation_of_the_model_has_its_row() {
     let row_of = |suffix: &str| ENTITIES.iter().find(|row| row.kind == suffix || (suffix == "grid-line" && row.kind == "grid"));
     for kind in semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::KINDS {
         if let Some(suffix) = kind.strip_prefix("create-").or_else(|| kind.strip_prefix("delete-")).filter(|suffix| *suffix != "elements") {
+            if *kind == "create-group" {
+                continue;
+            }
             let row = row_of(suffix).unwrap_or_else(|| panic!("the entity table has no row for '{kind}'"));
             assert!(if kind.starts_with("create-") { row.create.is_some() } else { row.delete.is_some() }, "{kind} is wired");
         }

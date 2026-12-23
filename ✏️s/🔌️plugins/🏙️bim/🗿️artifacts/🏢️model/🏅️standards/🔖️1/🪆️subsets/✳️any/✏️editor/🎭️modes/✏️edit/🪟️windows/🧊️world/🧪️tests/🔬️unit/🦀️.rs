@@ -25,6 +25,7 @@ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::co
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::{scene, config, section_options, visible_solids, framing_camera, INITIAL_CAMERA, definition, WINDOW_KIND_ID, BODY_KEY, view_phase};
 use protocol::Inference;
 use semio_s_artifact_bim_model_kit::editor::bim::kit::{shown_under, Shown};
+use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::{scene_cached, scene_over, MeshCache, MeshCensus};
 use serde_json::Value;
 
 fn demo() -> (ModelSnapshot, ModelInference) {
@@ -80,7 +81,9 @@ async fn selection_and_hover_move_only_the_selection_lane() {
 #[semio_framework_async_macros::async_test]
 async fn the_hide_and_isolate_rule_follows_the_shared_fixture() {
     let fixture: Value = serde_json::from_str(include_str!("🗃️hidden-elements.json")).expect("fixture");
-    let set = |value: &Value| value.as_array().expect("ids").iter().map(|id| id.as_str().expect("id")).collect::<std::collections::BTreeSet<_>>();
+    fn set(value: &Value) -> std::collections::BTreeSet<&str> {
+        value.as_array().expect("ids").iter().map(|id| id.as_str().expect("id")).collect()
+    }
     for case in fixture["rule"].as_array().expect("cases") {
         assert_eq!(shown_under(case["id"].as_str().expect("id"), case["host"].as_str(), &set(&case["hidden"]), &set(&case["isolated"])), case["shown"].as_bool().expect("shown"), "{case}");
     }
@@ -99,6 +102,41 @@ async fn hidden_and_isolated_elements_are_left_out_and_counted_and_unknown_ids_a
         assert!(drawn.iter().all(|id| shown.element(id)));
         assert_eq!(shown.hidden_count() > 0, case["counted"].as_bool().expect("counted"), "{case}");
     }
+}
+
+fn expanded(meshes_json: &str, cache: &MeshCache) -> Vec<Value> {
+    let mut meshes: Vec<Value> = serde_json::from_str(meshes_json).expect("meshes are a JSON array");
+    for mesh in &mut meshes {
+        let entry = mesh.as_object_mut().expect("an entry");
+        if let Some(key) = entry.remove("content") {
+            let text = cache.text(key.as_str().expect("a content key")).expect("the cache holds the named mesh");
+            entry.insert("data".to_string(), serde_json::from_str(text).expect("mesh data"));
+        }
+    }
+    meshes
+}
+
+#[semio_framework_async_macros::async_test]
+async fn selection_hover_camera_and_preview_build_no_mesh_and_an_edit_builds_only_the_changed_solid() {
+    let (snapshot, mut inference) = demo();
+    let mut cache = MeshCache::default();
+    let plain = BimWorldWindowConfig::default();
+    let moved = BimWorldWindowConfig { framed: true, camera: store::Viewport3dOrbit { position: [1.0, 2.0, 3.0], target: [0.0, 0.0, 0.0], zoom: 2.0, up: None }, ..plain.clone() };
+    let one = ["w-south".to_string()];
+    let preview = Preview::of(vec![semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Mark::label([0.0, 0.0], "3.00 m")]);
+    scene_cached(&snapshot, &inference, &plain, &[], &[], 1, &Preview::default(), Some([1; 32]), &mut cache).expect("first");
+    assert_eq!(cache.census(), MeshCensus { built: 4, reused: 0, overlays: 0 });
+    for (config, selection, hover, preview) in [(&plain, &one[..], &[][..], &Preview::default()), (&plain, &[][..], &one[..], &Preview::default()), (&moved, &[][..], &[][..], &Preview::default()), (&plain, &[][..], &[][..], &preview)] {
+        let (cached, _) = scene_cached(&snapshot, &inference, config, selection, hover, 1, preview, Some([1; 32]), &mut cache).expect("cached");
+        let uncached = scene_over(&snapshot, &inference, config, selection, hover, 1, preview);
+        assert_eq!(expanded(&cached.meshes_json, &cache), meshes(&uncached));
+        assert_eq!((cached.instances_json, cached.selection_json, cached.camera_json), (uncached.instances_json, uncached.selection_json, uncached.camera_json));
+    }
+    assert_eq!(cache.census().built, 4);
+    inference.element_solids.get_mut("w-south").expect("the south wall").positions[2] += 0.25;
+    let (cached, _) = scene_cached(&snapshot, &inference, &plain, &[], &[], 1, &Preview::default(), Some([2; 32]), &mut cache).expect("edited");
+    assert_eq!(cache.census().built, 5, "only the edited wall is serialised again");
+    assert_eq!(expanded(&cached.meshes_json, &cache), meshes(&scene(&snapshot, &inference, &plain, &[], &[], 1)));
 }
 
 #[semio_framework_async_macros::async_test]

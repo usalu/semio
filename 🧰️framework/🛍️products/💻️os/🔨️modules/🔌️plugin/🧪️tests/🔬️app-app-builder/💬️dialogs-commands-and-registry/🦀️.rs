@@ -73,7 +73,8 @@
             .interactive_jobs(semio_framework::InteractiveJobClassification::Migrated)
             .await
             .build_definition();
-        assert_eq!(definition.commands.iter().map(|command| command.id.as_str()).collect::<Vec<_>>(), vec!["app.export"]);
+        let framework: HashSet<String> = semio_framework::history_command_definitions().into_iter().chain(semio_framework::clipboard_command_definitions()).chain(semio_framework::document_transfer_command_definitions()).map(|command| command.id).collect();
+        assert_eq!(definition.commands.iter().map(|command| command.id.as_str()).filter(|id| !framework.contains(*id)).collect::<Vec<_>>(), vec!["app.export"]);
         assert_eq!(definition.modes[0].commands.iter().map(|command| command.id.as_str()).collect::<Vec<_>>(), vec!["mode.focus"]);
     }
 
@@ -187,6 +188,8 @@
             .await
             .dialog(DialogDefinition::new("deleteDialog", LocalizedLabel::data("Delete"), ActionRef::new("deleteSelection")).on_cancel(ActionRef::new("deleteSelection")))
             .await
+            .interactive_jobs(semio_framework::InteractiveJobClassification::Migrated)
+            .await
             .build_definition();
         assert!(definition.commands.iter().any(|command| command.id == "deleteSelection"));
         assert!(definition.keybindings.iter().any(|binding| binding.action.action == "deleteSelection"));
@@ -202,10 +205,14 @@
             .await
             .keybinding("mod+k", "accept")
             .await
+            .interactive_jobs(semio_framework::InteractiveJobClassification::Migrated)
+            .await
             .build_definition();
         assert!(definition.keybindings.iter().any(|binding| binding.action.action == "accept"));
-        let chain = minimal_app("undeclared-command-reference-app").await.keybinding("mod+k", "nothing").await;
-        assert!(std::panic::catch_unwind(move || chain.build_definition()).is_err());
+        let chain = minimal_app("undeclared-command-reference-app").await.mutation("addLayer", LocalizedLabel::data("Add Layer")).await.keybinding("mod+k", "nothing").await;
+        let chain = chain.interactive_jobs(semio_framework::InteractiveJobClassification::Migrated).await;
+        let error = std::panic::catch_unwind(move || chain.build_definition()).expect_err("the id is undeclared");
+        assert!(error.downcast_ref::<String>().is_some_and(|message| message.contains("references undeclared action nothing")));
     }
 
     #[semio_framework_async_macros::async_test]

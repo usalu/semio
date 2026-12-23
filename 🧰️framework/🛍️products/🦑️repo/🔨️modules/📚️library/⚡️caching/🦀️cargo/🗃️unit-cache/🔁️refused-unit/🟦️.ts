@@ -1,4 +1,4 @@
-import {ADMISSION_BOUNDS_V1,retryWhenTempfailV1,TempfailOutputV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
+import {ADMISSION_BOUNDS_V1,retryWhenTempfailV1,TempfailOutputV1,unitLocksSharedV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
 
 /** 🔁️ The exit status of the build scheduler for a unit the broker refused beyond its parent memory grant (`EX_TEMPFAIL`).
  * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs */
@@ -15,10 +15,10 @@ export async function trackLocalAttemptV1<T extends Readonly<{status:number}>>(a
  const began=now(),result=await attempt();if(result.status===0)record(now()-began);return result;
 }
 
-/** 🔁️ Gives refused units the broker's shared queue budget: a fleet alternative may finish, and a started compiler attempt is allowed to settle, but no new local retry starts after the deadline.
+/** 🔁️ Gives refused units the broker's shared queue budget: a fleet alternative may finish, and a started compiler attempt is allowed to settle, but no new local retry starts after the deadline; alone in its lane (`unitLocksSharedV1`) a unit has no deadline and is asked again until it is admitted or cancelled.
  * @see ../🧪️tests/🔁️refused-unit/🟦️.ts */
-export async function settleRefusedUnitV1<T extends Readonly<{status:number}>>(input:Readonly<{first:T;attempt:()=>Promise<T>;offload:()=>Promise<T|undefined>;release:()=>void;wait:(milliseconds:number)=>Promise<void>;pauseMilliseconds:number;cancelled:()=>number|undefined;report:(text:string)=>void;unit?:string;startedAt?:number;now?:()=>number;maximumWaitMilliseconds?:number}>):Promise<T>{
- const now=input.now??Date.now,started=input.startedAt??now(),budget=input.maximumWaitMilliseconds??ADMISSION_BOUNDS_V1.tempfailMilliseconds,deadline=started+budget;
+export async function settleRefusedUnitV1<T extends Readonly<{status:number}>>(input:Readonly<{first:T;attempt:()=>Promise<T>;offload:()=>Promise<T|undefined>;release:()=>void;wait:(milliseconds:number)=>Promise<void>;pauseMilliseconds:number;cancelled:()=>number|undefined;report:(text:string)=>void;unit?:string;startedAt?:number;now?:()=>number;maximumWaitMilliseconds?:number;environment?:Readonly<Record<string,string|undefined>>}>):Promise<T>{
+ const now=input.now??Date.now,started=input.startedAt??now(),budget=input.maximumWaitMilliseconds??(unitLocksSharedV1(input.environment??{})?ADMISSION_BOUNDS_V1.tempfailMilliseconds:Infinity),deadline=started+budget;
  const expired=()=>now()>=deadline,stop=()=>{input.report(`${ADMISSION_BOUNDS_V1.tempfailTag}NOT RUN (capacity, retry later): parent memory wait limit reached for ${input.unit??"unit"}, not a compile error, after ${Math.round((now()-started)/1000)} s; retry with more capacity or an eligible worker / NICHT AUSGEFÜHRT (Kapazität, später erneut versuchen): Speicherwartefrist für ${input.unit??"Einheit"}, kein Kompilierfehler, nach ${Math.round((now()-started)/1000)} s erreicht; mit mehr Kapazität oder einem geeigneten Worker erneut versuchen`);};
  let outcome=input.first,rounds=0;
  while(outcome.status===PARENT_MEMORY_EXIT_V1){

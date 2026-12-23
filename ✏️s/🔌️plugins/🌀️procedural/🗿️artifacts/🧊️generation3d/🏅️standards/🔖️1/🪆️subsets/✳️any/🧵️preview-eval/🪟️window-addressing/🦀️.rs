@@ -43,24 +43,6 @@ pub struct FlowEvalResolve {
     pub input_valid:bool,
 }
 
-/// 🔺️ One budgeted `tessellate` round trip's answer, carrying the same echoed window address so a
-/// resumable tessellation re-arms the tick on the window that owns the mesh it is building.
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
-#[dsl(keyword = "flow-tessellate-resolve")]
-pub struct FlowTessellateResolve {
-    pub window_id: String,
-    pub window_kind_id: String,
-    pub node_hash: u64,
-    pub handle: String,
-    pub tolerance: f64,
-    pub output: semio_framework_value::DslValue,
-    #[value(default)]
-    pub fault: Option<semio_framework_value::DslValue>,
-    #[value(default)]
-    pub original_input:Option<semio_framework_value::DslValue>,
-    pub input_valid:bool,
-}
-
 /// 🧯️ The geometry extension's `tessellateCancel` answer, echoed back onto the cancel's own response
 /// action with the window address it was asked under. `retired` is how many kernel jobs the
 /// extension actor actually retired — publication-free bookkeeping, kept because a cancel that
@@ -249,11 +231,6 @@ pub fn attached_preview_windows<'a>(view: Option<&'a ViewModel>, preview_kinds: 
     view.map(|view| view.window_instances.iter().filter_map(|window| preview_kind(&window.window_kind_id, preview_kinds).map(|kind| (window.id.as_str(), kind))).collect()).unwrap_or_default()
 }
 //#endregion 🪟️Addressing
-
-/// 🔓️ Decodes one echoed fault wire value into the typed fault; an undecodable value is itself a typed refusal, never a default.
-pub fn echoed_fault(value: semio_framework_value::DslValue) -> semio_framework::Fault {
-    <semio_framework::Fault as semio_framework_value::FromValue>::from_value(value).unwrap_or_else(|error| semio_framework::Fault::new(semio_framework::FaultOrigin::App, semio_framework::FaultCode::new("preview-eval.fault-undecodable"), error.to_string()))
-}
 
 /// ⭕️ The absent answer body of a cancel echo that carries none.
 fn null_output() -> semio_framework_value::DslValue {

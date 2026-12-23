@@ -1,0 +1,41 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.line.degreesoffreedom",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Degrees of freedom",
+      "de": "Freiheitsgrade"
+    },
+    "reuse": {
+      "en": "Degrees of freedom",
+      "de": "Freiheitsgrade"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Unknowns before supports are applied.",
+      "de": "Unbekannte vor Berücksichtigung der Lager."
+    },
+    "reuse": {
+      "en": "Unknowns before supports are applied.",
+      "de": "Unbekannte vor Berücksichtigung der Lager."
+    }
+  },
+  "field": "degreesOfFreedom",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "1",
+    "minimum": 0,
+    "maximum": 100000000000,
+    "integer": true
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

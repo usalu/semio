@@ -7,8 +7,9 @@ use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::{n
 use semio_s_artifact_bim_model_viewer::editor::bim::entities::create_rows::Created;
 use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::{EntityKind, FieldRow, InferredRow};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnchorEnd, AnnotationAnchor, DimensionUnit, Point2, TagCategory, Terminator, WallSide};
-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{AnnotationStyle, Dimension, Leader, ModelSnapshot, Tag, TextNote};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnchorEnd, AnnotationAnchor, AnnotationHost, DimensionUnit, Point2, TagCategory, Terminator, WallSide};
+use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::{hosted, Inputs, StoreyAnnotations};
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{resolved, AnnotationStyle, Dimension, Leader, ModelSnapshot, Tag, TextNote};
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Assigned;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_plugin::plugin_app_close_prelude::InputKind;
@@ -123,7 +124,7 @@ pub fn unit_choices(_: &ModelSnapshot, labels: &BimLabels) -> Vec<(String, Strin
 /// 🧾️ The authored parameters of a dimension.
 pub static DIMENSION_FIELDS: &[FieldRow] = &[
     field!("name", field_name, Text, |s, id| s.dimensions.get(id).map(|row| row.name.clone()), parse_text => set_dimension::SetDimension),
-    field!("storey", field_storey, Text, |s, id| s.dimensions.get(id).map(|row| row.storey.clone())),
+    field!("on", field_drawn_on, Text, |s, id| s.dimensions.get(id).map(|row| row.on.id().to_string())),
     field!("anchors", field_anchors, Text, |s, id| s.dimensions.get(id).map(|row| anchors_text(&row.anchors)), parse_anchors => set_dimension::SetDimension),
     field!("angle", field_direction_angle, Number, |s, id| s.dimensions.get(id).map(|row| number(row.angle)), parse_number => set_dimension::SetDimension),
     field!("offset", field_offset, Number, |s, id| s.dimensions.get(id).map(|row| number(row.offset)), parse_number => set_dimension::SetDimension),
@@ -133,7 +134,7 @@ pub static DIMENSION_FIELDS: &[FieldRow] = &[
 
 /// 🧾️ The authored parameters of a tag.
 pub static TAG_FIELDS: &[FieldRow] = &[
-    field!("storey", field_storey, Text, |s, id| s.tags.get(id).map(|row| row.storey.clone())),
+    field!("on", field_drawn_on, Text, |s, id| s.tags.get(id).map(|row| row.on.id().to_string())),
     field!("element", field_element, Text, |s, id| s.tags.get(id).map(|row| row.element.clone()), parse_text => set_tag::SetTag),
     field!("category", field_reads, Text, |s, id| s.tags.get(id).map(|row| format!("{:?}", row.category)), choices: category_choices, parse_category => set_tag::SetTag),
     field!("offset", field_offset, Text, |s, id| s.tags.get(id).map(|row| point(row.offset.x, row.offset.y)), parse_point => set_tag::SetTag),
@@ -142,7 +143,7 @@ pub static TAG_FIELDS: &[FieldRow] = &[
 
 /// 🧾️ The authored parameters of a text note.
 pub static NOTE_FIELDS: &[FieldRow] = &[
-    field!("storey", field_storey, Text, |s, id| s.text_notes.get(id).map(|row| row.storey.clone())),
+    field!("on", field_drawn_on, Text, |s, id| s.text_notes.get(id).map(|row| row.on.id().to_string())),
     field!("text", field_text, Text, |s, id| s.text_notes.get(id).map(|row| row.text.clone()), parse_text => set_text_note::SetTextNote),
     field!("position", field_position, Text, |s, id| s.text_notes.get(id).map(|row| point(row.position.x, row.position.y)), parse_point => set_text_note::SetTextNote),
     field!("rotation", field_rotation, Number, |s, id| s.text_notes.get(id).map(|row| number(row.rotation)), parse_number => set_text_note::SetTextNote),
@@ -151,7 +152,7 @@ pub static NOTE_FIELDS: &[FieldRow] = &[
 
 /// 🧾️ The authored parameters of a leader.
 pub static LEADER_FIELDS: &[FieldRow] = &[
-    field!("storey", field_storey, Text, |s, id| s.leaders.get(id).map(|row| row.storey.clone())),
+    field!("on", field_drawn_on, Text, |s, id| s.leaders.get(id).map(|row| row.on.id().to_string())),
     field!("anchor", field_anchor, Text, |s, id| s.leaders.get(id).map(|row| anchor_text(&row.anchor)), parse_anchor => set_leader::SetLeader),
     field!("offset", field_offset, Text, |s, id| s.leaders.get(id).map(|row| point(row.offset.x, row.offset.y)), parse_point => set_leader::SetLeader),
     field!("text", field_text, Text, |s, id| s.leaders.get(id).map(|row| row.text.clone()), parse_text => set_leader::SetLeader),
@@ -172,19 +173,26 @@ pub static STYLE_FIELDS: &[FieldRow] = &[
 //#endregion 🔖️Fields
 
 //#region 🔖️Inferred
-fn layout<'a>(inference: &'a semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference, storey: &str) -> Option<&'a semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::StoreyAnnotations> {
-    inference.annotations.get(storey)
+fn shown<T>(snapshot: &ModelSnapshot, inference: &ModelInference, on: &AnnotationHost, pick: impl FnOnce(&StoreyAnnotations) -> Option<T>) -> Option<T> {
+    match on {
+        AnnotationHost::Storey { storey } => inference.annotations.get(storey).and_then(pick),
+        AnnotationHost::View { view } => {
+            let scale = resolved(snapshot, snapshot.views.get(view)?).scale;
+            let inputs = Inputs { layouts: inference.wall_layout.iter().map(|(id, layout)| (id.as_str(), layout)).collect() };
+            pick(&hosted(snapshot, on, scale, &inputs))
+        }
+    }
 }
 
 /// 💡️ What a dimension shows now, read off the `annotation-layout` inference: its measured total, the text it prints and the difference to its lock.
 pub static DIMENSION_INFERRED: &[InferredRow] = &[
-    inferred!("measured", field_measured, |s, inference, id| s.dimensions.get(id).and_then(|row| layout(inference, &row.storey)).and_then(|set| set.dimensions.get(id)).filter(|row| row.complete).map(|row| number(row.total))),
-    inferred!("printed", field_printed, |s, inference, id| s.dimensions.get(id).and_then(|row| layout(inference, &row.storey)).and_then(|set| set.dimensions.get(id)).filter(|row| row.complete).map(|row| row.segments.iter().map(|segment| segment.text.clone()).collect::<Vec<_>>().join(" | "))),
-    inferred!("lock_difference", field_lock_difference, |s, inference, id| s.dimensions.get(id).and_then(|row| layout(inference, &row.storey)).and_then(|set| set.dimensions.get(id)).and_then(|row| row.lock_difference).map(number)),
+    inferred!("measured", field_measured, |s, inference, id| s.dimensions.get(id).and_then(|row| shown(s, inference, &row.on, |set| set.dimensions.get(id).cloned())).filter(|row| row.complete).map(|row| number(row.total))),
+    inferred!("printed", field_printed, |s, inference, id| s.dimensions.get(id).and_then(|row| shown(s, inference, &row.on, |set| set.dimensions.get(id).cloned())).filter(|row| row.complete).map(|row| row.segments.iter().map(|segment| segment.text.clone()).collect::<Vec<_>>().join(" | "))),
+    inferred!("lock_difference", field_lock_difference, |s, inference, id| s.dimensions.get(id).and_then(|row| shown(s, inference, &row.on, |set| set.dimensions.get(id).cloned())).and_then(|row| row.lock_difference).map(number)),
 ];
 
 /// 💡️ What a tag prints now, read off the `annotation-layout` inference.
-pub static TAG_INFERRED: &[InferredRow] = &[inferred!("printed", field_printed, |s, inference, id| s.tags.get(id).and_then(|row| layout(inference, &row.storey)).and_then(|set| set.tags.get(id)).map(|row| row.text.clone()))];
+pub static TAG_INFERRED: &[InferredRow] = &[inferred!("printed", field_printed, |s, inference, id| s.tags.get(id).and_then(|row| shown(s, inference, &row.on, |set| set.tags.get(id).cloned())).map(|row| row.text.clone()))];
 //#endregion 🔖️Inferred
 
 //#region 🔖️Create
@@ -192,39 +200,45 @@ fn style_of(snapshot: &ModelSnapshot) -> Result<String, &'static str> {
     snapshot.annotation_styles.keys().next().cloned().ok_or("bim.create.annotation-style-missing")
 }
 
-fn container(snapshot: &ModelSnapshot, parent: &str) -> Result<String, &'static str> {
-    snapshot.storeys.contains_key(parent).then(|| parent.to_string()).ok_or("bim.create.storey-missing")
+/// 📌️ Where a new annotation under `parent` goes: on the storey, or in the plan or section view it names.
+fn container(snapshot: &ModelSnapshot, parent: &str) -> Result<AnnotationHost, &'static str> {
+    let in_view = || snapshot.views.get(parent).filter(|view| !view.kind.is_camera()).map(|_| AnnotationHost::View { view: parent.to_string() });
+    snapshot.storeys.contains_key(parent).then(|| AnnotationHost::on_storey(parent)).or_else(in_view).ok_or("bim.create.storey-missing")
 }
 
 /// 📏️ A new dimension: half a metre of free points on the storey, in the first annotation style.
 pub fn create_dimension(snapshot: &ModelSnapshot, id: &str, parent: &str, name: &str) -> Created {
-    let (storey, style) = (container(snapshot, parent)?, style_of(snapshot)?);
+    let (on, style) = (container(snapshot, parent)?, style_of(snapshot)?);
     let anchors = vec![AnnotationAnchor::Point { point: Point2 { x: 0.0, y: 0.0 } }, AnnotationAnchor::Point { point: Point2 { x: 1.0, y: 0.0 } }];
-    Ok(ModelMutation::CreateDimension(semio_s_artifact_bim_model_mut_any_138::standards::v1::subsets::any::schema::mutations::create_dimension::CreateDimension { id: id.into(), dimension: Dimension { storey, anchors, angle: 0.0, offset: -0.5, style, lock: None, name: name.into() } }))
+    Ok(ModelMutation::CreateDimension(semio_s_artifact_bim_model_mut_any_138::standards::v1::subsets::any::schema::mutations::create_dimension::CreateDimension { id: id.into(), dimension: Dimension { on, anchors, angle: 0.0, offset: -0.5, style, lock: None, name: name.into() } }))
 }
 
 /// 🏷️ A new tag: on the first wall of the storey, reading its name.
 pub fn create_tag(snapshot: &ModelSnapshot, id: &str, parent: &str, _name: &str) -> Created {
-    let (storey, style) = (container(snapshot, parent)?, style_of(snapshot)?);
-    let element = snapshot.walls.iter().find(|(_, wall)| wall.storey == storey).map(|(wall, _)| wall.clone()).ok_or("bim.create.wall-missing")?;
-    Ok(ModelMutation::CreateTag(semio_s_artifact_bim_model_mut_any_139::standards::v1::subsets::any::schema::mutations::create_tag::CreateTag { id: id.into(), tag: Tag { storey, element, category: TagCategory::Name, offset: Point2 { x: 0.0, y: 0.5 }, style } }))
+    let (on, style) = (container(snapshot, parent)?, style_of(snapshot)?);
+    let storey = match &on {
+        AnnotationHost::Storey { storey } => Some(storey.clone()),
+        AnnotationHost::View { view } => snapshot.views.get(view).and_then(|view| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view).storey),
+    };
+    let element = snapshot.walls.iter().find(|(_, wall)| Some(&wall.storey) == storey.as_ref()).map(|(wall, _)| wall.clone()).ok_or("bim.create.wall-missing")?;
+    Ok(ModelMutation::CreateTag(semio_s_artifact_bim_model_mut_any_139::standards::v1::subsets::any::schema::mutations::create_tag::CreateTag { id: id.into(), tag: Tag { on, element, category: TagCategory::Name, offset: Point2 { x: 0.0, y: 0.5 }, style } }))
 }
 
 /// 🗒️ A new text note at the origin of the storey, named by its text.
 pub fn create_text_note(snapshot: &ModelSnapshot, id: &str, parent: &str, name: &str) -> Created {
-    let (storey, style) = (container(snapshot, parent)?, style_of(snapshot)?);
-    Ok(ModelMutation::CreateTextNote(semio_s_artifact_bim_model_mut_any_140::standards::v1::subsets::any::schema::mutations::create_text_note::CreateTextNote { id: id.into(), text_note: TextNote { storey, position: Point2 { x: 0.0, y: 0.0 }, text: name.into(), rotation: 0.0, style } }))
+    let (on, style) = (container(snapshot, parent)?, style_of(snapshot)?);
+    Ok(ModelMutation::CreateTextNote(semio_s_artifact_bim_model_mut_any_140::standards::v1::subsets::any::schema::mutations::create_text_note::CreateTextNote { id: id.into(), text_note: TextNote { on, position: Point2 { x: 0.0, y: 0.0 }, text: name.into(), rotation: 0.0, style } }))
 }
 
 /// ↗️ A new leader from the origin of the storey to a metre beside it, named by its text.
 pub fn create_leader(snapshot: &ModelSnapshot, id: &str, parent: &str, name: &str) -> Created {
-    let (storey, style) = (container(snapshot, parent)?, style_of(snapshot)?);
-    Ok(ModelMutation::CreateLeader(semio_s_artifact_bim_model_mut_any_141::standards::v1::subsets::any::schema::mutations::create_leader::CreateLeader { id: id.into(), leader: Leader { storey, anchor: AnnotationAnchor::Point { point: Point2 { x: 0.0, y: 0.0 } }, offset: Point2 { x: 1.0, y: 1.0 }, text: name.into(), style } }))
+    let (on, style) = (container(snapshot, parent)?, style_of(snapshot)?);
+    Ok(ModelMutation::CreateLeader(semio_s_artifact_bim_model_mut_any_141::standards::v1::subsets::any::schema::mutations::create_leader::CreateLeader { id: id.into(), leader: Leader { on, anchor: AnnotationAnchor::Point { point: Point2 { x: 0.0, y: 0.0 } }, offset: Point2 { x: 1.0, y: 1.0 }, text: name.into(), style } }))
 }
 
-/// 🎨️ The standard annotation style: a quarter-metre text at 1:50, slanted ticks, metres with two decimals.
+/// 🎨️ The standard annotation style: 2.5 mm text on paper, slanted ticks, metres with two decimals.
 pub fn standard_style(name: &str) -> AnnotationStyle {
-    AnnotationStyle { name: name.into(), text_height: 0.25, terminator: Terminator::Tick, unit: DimensionUnit::Metre, precision: 2, mark_size: 0.15, gap: 0.1, overshoot: 0.2 }
+    AnnotationStyle { name: name.into(), text_height: 2.5, terminator: Terminator::Tick, unit: DimensionUnit::Metre, precision: 2, mark_size: 1.5, gap: 1.0, overshoot: 2.0 }
 }
 
 /// 🎨️ A new annotation style: the standard one.
@@ -255,19 +269,19 @@ macro_rules! notation_kind {
 }
 
 /// 📏️ The entity row of dimensions.
-pub const DIMENSION: EntityKind = notation_kind!("dimension", "move-horizontal", false, kind_dimension, group_dimensions, dimensions, name: |row: &Dimension| row.name.clone(), parent: |s, id| s.dimensions.get(id).map(|row| row.storey.clone()),
+pub const DIMENSION: EntityKind = notation_kind!("dimension", "move-horizontal", false, kind_dimension, group_dimensions, dimensions, name: |row: &Dimension| row.name.clone(), parent: |s, id| s.dimensions.get(id).map(|row| row.on.id().to_string()),
     delete: delete!(delete_dimension::DeleteDimension), create: create_dimension, fields: DIMENSION_FIELDS, inferred: DIMENSION_INFERRED, rename: renaming!(set_dimension::SetDimension));
 
 /// 🏷️ The entity row of tags: named by what it reads and which element.
-pub const TAG: EntityKind = notation_kind!("tag", "tag", false, kind_tag, group_tags, tags, name: |row: &Tag| format!("{:?} {}", row.category, row.element), parent: |s, id| s.tags.get(id).map(|row| row.storey.clone()),
+pub const TAG: EntityKind = notation_kind!("tag", "tag", false, kind_tag, group_tags, tags, name: |row: &Tag| format!("{:?} {}", row.category, row.element), parent: |s, id| s.tags.get(id).map(|row| row.on.id().to_string()),
     delete: delete!(delete_tag::DeleteTag), create: create_tag, fields: TAG_FIELDS, inferred: TAG_INFERRED, rename: None);
 
 /// 🗒️ The entity row of text notes: named by their text.
-pub const TEXT_NOTE: EntityKind = notation_kind!("text-note", "type", false, kind_text_note, group_text_notes, text_notes, name: |row: &TextNote| clip(&row.text), parent: |s, id| s.text_notes.get(id).map(|row| row.storey.clone()),
+pub const TEXT_NOTE: EntityKind = notation_kind!("text-note", "type", false, kind_text_note, group_text_notes, text_notes, name: |row: &TextNote| clip(&row.text), parent: |s, id| s.text_notes.get(id).map(|row| row.on.id().to_string()),
     delete: delete!(delete_text_note::DeleteTextNote), create: create_text_note, fields: NOTE_FIELDS, inferred: &[], rename: None);
 
 /// ↗️ The entity row of leaders: named by their text.
-pub const LEADER: EntityKind = notation_kind!("leader", "arrow-up-right", false, kind_leader, group_leaders, leaders, name: |row: &Leader| clip(&row.text), parent: |s, id| s.leaders.get(id).map(|row| row.storey.clone()),
+pub const LEADER: EntityKind = notation_kind!("leader", "arrow-up-right", false, kind_leader, group_leaders, leaders, name: |row: &Leader| clip(&row.text), parent: |s, id| s.leaders.get(id).map(|row| row.on.id().to_string()),
     delete: delete!(delete_leader::DeleteLeader), create: create_leader, fields: LEADER_FIELDS, inferred: &[], rename: None);
 
 /// 🎨️ The entity row of annotation styles (a library entry).

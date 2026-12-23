@@ -26,7 +26,7 @@ pub(super) fn preflight(value:&FlowHostSnapshot,control:&mut SqliteSnapshotContr
     Widget::OutputPreview{id,preview,expanded}=>{text(id,&mut bound)?;for path in expanded{text(path,&mut bound)?;}bound.push_frontier(&mut frontier,Item::Dictionary(preview))?;},
     Widget::OutputAction{id,action}=>{text(id,&mut bound)?;text(action,&mut bound)?;},
     Widget::OutputExport{id,format}=>{text(id,&mut bound)?;text(format,&mut bound)?;},
-    Widget::Cluster{id,name,tree,flow}=>{text(id,&mut bound)?;text(name,&mut bound)?;bound.push_frontier(&mut frontier,Item::Tree(tree))?;bound.push_frontier(&mut frontier,Item::Gui(flow))?;}
+    Widget::Cluster{id,name,tree,flow,params}=>{text(id,&mut bound)?;text(name,&mut bound)?;bound.push_frontier(&mut frontier,Item::Dictionary(params))?;bound.push_frontier(&mut frontier,Item::Tree(tree))?;bound.push_frontier(&mut frontier,Item::Gui(flow))?;}
    }}
   }
  }

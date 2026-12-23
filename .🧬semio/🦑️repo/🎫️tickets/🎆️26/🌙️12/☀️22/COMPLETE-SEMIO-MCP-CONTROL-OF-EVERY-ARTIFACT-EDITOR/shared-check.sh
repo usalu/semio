@@ -20,5 +20,7 @@ packages() { while read -r crate; do printf -- '-p %s ' "$crate"; done < "$1"; }
 stage framework --tests $(packages "$D/crates-framework.txt")
 framework=$code
 stage plugins --manifest-path "✏️s/Cargo.toml" --lib $(packages "$D/crates-plugins.txt")
-date "+round $n ended %H:%M:%S exit $framework/$code" >> "$T/rounds.txt"
-[ "$framework" = 0 ] && [ "$code" = 0 ]
+plugins=$code
+stage hub --manifest-path "🌎️hub/Cargo.toml" --all-targets $(packages "$D/crates-hub.txt")
+date "+round $n ended %H:%M:%S exit $framework/$plugins/$code" >> "$T/rounds.txt"
+[ "$framework" = 0 ] && [ "$plugins" = 0 ] && [ "$code" = 0 ]

@@ -1,0 +1,1373 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌅️shell-tests-chrome-3/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌅️shell-tests-chrome-3/🦀️.rs
+@@ -8,7 +8,8 @@
+ use semio_renderer_wgpu_dock::{DockNode, DockStackTab, dock_node_to_layout_root};
+ use semio_renderer_wgpu_fixtures::shell::{host_test_shell, retained_world_sequence_probe_closing};
+ use semio_renderer_wgpu_host_base::resolve_theme;
+-use semio_renderer_wgpu_shell_actions::{ActionsCtx, AppKeybindingRouteV1, keybinding_unowned_text_v1, resolve_keybinding_target_window_v1, resolve_utility_chord_v1, role_switch_target, route_app_keybinding_v1, UtilityChordV1};
++use semio_renderer_wgpu_shell_actions::{ActionsCtx, role_switch_target};
++use semio_renderer_wgpu_shell_commands::{AppKeybindingRouteV1, keybinding_unowned_text_v1, resolve_keybinding_target_window_v1, resolve_utility_chord_v1, route_app_keybinding_v1, UtilityChordV1};
+ use semio_renderer_wgpu_shell_dock::dock_tab_icon_id_v1;
+ use semio_renderer_wgpu_shell_docs::{ShellExampleRow, chord_carries_accelerator_v1, reserved_shell_chords_v1, shell_example_rows, shell_overlay_example_rows};
+ use semio_renderer_wgpu_shell_pointer::pointer_press_belongs_to_shell_chrome;
+@@ -21,9 +22,8 @@
+ use semio_renderer_wgpu_shell_view_chrome::{chrome_panel_safe_area, shell_example_control, shell_mode_controls, shell_role_controls, surface_overlay_controls_for, surface_status_pills_for, world3d_status_pill_for};
+ use semio_renderer_wgpu_shell_view_paint::{SafeAreaYield, world3d_status_is_visible};
+ use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
+-use semio_renderer_wgpu_shell_window_actions::{
+-    KEYBINDING_UNOWNED_CODE, KEYBINDING_UNOWNED_LABEL_DE, KEYBINDING_UNOWNED_LABEL_EN, WindowScopeInstanceV1, WindowScopeTargetKindV1, step_mode_id, surface_role_apps, window_action_definition,
+-};
++use semio_renderer_wgpu_shell_window_actions::{step_mode_id, surface_role_apps, window_action_definition};
++use semio_renderer_wgpu_shell_commands::{KEYBINDING_UNOWNED_CODE, KEYBINDING_UNOWNED_LABEL_DE, KEYBINDING_UNOWNED_LABEL_EN, WindowScopeInstanceV1, WindowScopeTargetKindV1};
+ use semio_renderer_wgpu_shell_windows::PanelAnchor;
+ use semio_renderer_wgpu_test_support::shell_source;
+ use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌆️shell-tests-windows-2/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌆️shell-tests-windows-2/🦀️.rs
+@@ -33,9 +33,8 @@
+ use semio_renderer_wgpu_shell_view_chrome::{ChromeViewCtx, ShellChromeChildCursor};
+ use semio_renderer_wgpu_shell_view_paint::{SHELL_WINDOW_PAINT_OPPORTUNITIES, tutorial_scrub_progress, tutorial_scrub_target_ms};
+ use semio_renderer_wgpu_shell_view_panels::{PanelsViewCtx, ShellChromeFrameCursor};
+-use semio_renderer_wgpu_shell_window_actions::{
+-    FRAMEWORK_RESERVED_ACTION_IDS, KEYBINDING_UNOWNED_CODE, WindowActionsCtx, scope_action_to_window, tutorial_advance_playhead, tutorial_apply_ui_change_to_shell, tutorial_apply_ui_snapshot, tutorial_camera_pose_close, tutorial_capture_ui_snapshot,
+-};
++use semio_renderer_wgpu_shell_window_actions::{FRAMEWORK_RESERVED_ACTION_IDS, WindowActionsCtx, scope_action_to_window, tutorial_advance_playhead, tutorial_apply_ui_change_to_shell, tutorial_apply_ui_snapshot, tutorial_camera_pose_close, tutorial_capture_ui_snapshot};
++use semio_renderer_wgpu_shell_commands::KEYBINDING_UNOWNED_CODE;
+ use semio_renderer_wgpu_shell_windows::{PanelAnchor, WindowPaneChip, panel_ui_scroll_records, section_fixtures, window_measures_overlay_records};
+ use semio_renderer_wgpu_ui_engine::retained_ui_engine;
+ use semio_renderer_wgpu_ui_engine_dump::chrome_ledger;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍰️shell-tests-input-3/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍰️shell-tests-input-3/🦀️.rs
+@@ -33,7 +33,8 @@
+ use semio_renderer_wgpu_shell_view_paint::SHELL_WINDOW_PAINT_OPPORTUNITIES;
+ use semio_renderer_wgpu_shell_view_panels::{PanelsViewCtx, empty_dock_notice_lines};
+ use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
+-use semio_renderer_wgpu_shell_window_actions::{KEYBINDING_UNOWNED_CODE, WindowActionsCtx, window_activation_is_user_v1};
++use semio_renderer_wgpu_shell_window_actions::{WindowActionsCtx, window_activation_is_user_v1};
++use semio_renderer_wgpu_shell_commands::KEYBINDING_UNOWNED_CODE;
+ use semio_renderer_wgpu_shell_windows::{PanelAnchor, world_projection_initial_seed, world_projection_template};
+ use semio_renderer_wgpu_test_support::shell_source;
+ use semio_renderer_wgpu_ui_engine_tests::fixture_original_turn;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎹️shell-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎹️shell-commands/🦀️.rs
+@@ -5,7 +5,7 @@
+ use semio_renderer_wgpu_shell_input::{OverlayState, ShellInputState, ShellPaletteKind};
+ use semio_renderer_wgpu_shell_prefs::{PrefsState, dsl_value_as_json};
+ use semio_renderer_wgpu_shell_windows::WindowState;
+-use semio_framework::IconName;
++use semio_framework::{AppDefinition, IconName};
+ use semio_renderer_wgpu_contracts::{ShellFindItem, ShellFindItems};
+ use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
+ use semio_ui_locale::Label;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/🦀️.rs
+@@ -4,6 +4,7 @@
+ 
+ extern crate semio_os_kernel as protocol;
+ extern crate semio_os_kernel as store_sync;
++use semio_renderer_wgpu_shell_prefs::ActiveSession;
+ use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log, directory_now_ms};
+ use semio_renderer_wgpu_shell_chrome_state::ChromeState;
+ use semio_renderer_wgpu_shell_directory::DirectoryState;
+@@ -11,7 +12,6 @@
+ use semio_renderer_wgpu_shell_plugins::PluginState;
+ use semio_renderer_wgpu_shell_prefs::{PrefsState, dsl_value_as_json, settings_text_row};
+ use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, FileOpenRefusal, OpenedFile, PickedImport, ShellDetached};
+-#[cfg(target_arch = "wasm32")]
+ use semio_renderer_wgpu_shell_surfaces::{SettleState, ShellIoCompletion};
+ use semio_renderer_wgpu_shell_sync::{Phase, ShellHubDocumentSeed, ShellPreparedDocumentOpen, SyncState};
+ #[cfg(not(target_arch = "wasm32"))]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📒️shell-directory/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📒️shell-directory/🦀️.rs
+@@ -19,7 +19,7 @@
+ use semio_framework_async::{CancelToken, OperationContext, TraceId};
+ #[cfg(not(target_arch = "wasm32"))]
+ use semio_framework_async::{Lane, WorkerPool};
+-use semio_os_kernel::os_directory::{DirectoryCommand, DirectoryCommandErrorCodeV1, DirectoryCommandReceiptV1, DirectoryCommandRequestV1, DirectoryCommandResultV1, DirectorySessionAuthorityV1, DirectorySpaceAdministrationCapabilitiesV1, DirectorySpaceAdministrationInviteRowV1, DirectorySpaceAdministrationMemberRowV1, DirectorySpaceAdministrationPageV1, DirectorySpaceRole, mint_directory_command_request_id};
++use semio_os_kernel::os_directory::{DirectorySpaceKind, DirectorySpaceVisibility, DirectoryCommand, DirectoryCommandErrorCodeV1, DirectoryCommandReceiptV1, DirectoryCommandRequestV1, DirectoryCommandResultV1, DirectorySessionAuthorityV1, DirectorySpaceAdministrationCapabilitiesV1, DirectorySpaceAdministrationInviteRowV1, DirectorySpaceAdministrationMemberRowV1, DirectorySpaceAdministrationPageV1, DirectorySpaceRole, mint_directory_command_request_id};
+ #[cfg(not(target_arch = "wasm32"))]
+ use semio_os_kernel::os_directory::DirectoryStreamMessage;
+ use semio_os_kernel::os_directory::client::{DirectoryClient, DirectoryClientError, LocalHubCredential};
+@@ -34,8 +34,8 @@
+ use semio_os_kernel::os_directory::schema::DocumentScope;
+ use semio_os_kernel::os_directory::schema::space_artifact_creation::SpaceArtifactCreationPhaseV1;
+ use semio_renderer_wgpu_doors::directory_door::{ShellDirectoryClient, ShellDirectoryTransport};
+-use semio_renderer_wgpu_hub_contracts::hub_sign_in::{HUB_CONNECTION_BOOK_STORAGE_KEY_V1, HubSessionEvent, HubSignInClientClass, HubSignInCredential, HubSignInErrorCode, reduce_hub_session, serialize_hub_connection_book};
+-use semio_renderer_wgpu_hub_workspace::hub_connection::{HubArtifactCatalogPhase, HubArtifactCreation, HubArtifactCreationState, HubArtifactOpening, hub_artifact_creation_intent};
++use semio_renderer_wgpu_hub_contracts::hub_sign_in::{HUB_CONNECTION_BOOK_STORAGE_KEY_V1, HubConnection, HubConnectionKind, hub_connection_id_for_origin, parse_hub_origin, remove_hub_connection, select_hub_connection, upsert_hub_connection, HubSessionEvent, HubSignInClientClass, HubSignInCredential, HubSignInErrorCode, reduce_hub_session, serialize_hub_connection_book};
++use semio_renderer_wgpu_hub_workspace::hub_connection::{action as hub_action, HubArtifactCatalogPhase, HubArtifactCreation, HubArtifactCreationState, HubArtifactOpening, hub_artifact_creation_intent};
+ use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
+ use semio_ui_locale::{Label, Locale, Terminology};
+ use semio_framework_value::DslValue;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔀️shell-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔀️shell-actions/🦀️.rs
+@@ -3,13 +3,16 @@
+ //! 🧭️ Native and wasm32: the staging modules of the Shell element tree (`🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions`) are mounted here exactly as the `shell` parent mounted them; the `shell` module re-exports this crate.
+ 
+ extern crate semio_os_kernel as store_sync;
++use semio_renderer_wgpu_shell_doc_open::{framework_import_icon_file, framework_pick_input_file, submit_operation_file_requests};
++#[cfg(target_arch = "wasm32")]
++use semio_renderer_wgpu_shell_doc_open::{submit_icon_import_request, submit_input_file_request, submit_theme_import_request};
+ use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log, directory_now_ms, instant_now_ms};
+ use semio_renderer_wgpu_shell_chrome_state::{ChromeState, ThemeDocument, window_pane_owner};
+ use semio_renderer_wgpu_shell_commands::{CommandState, resolved_execute_args};
+ use semio_renderer_wgpu_shell_directory::{DirectoryState, resolve_identity_env};
+ #[cfg(not(target_arch = "wasm32"))]
+ use semio_renderer_wgpu_shell_directory::DirectoryHomeProjection;
+-use semio_renderer_wgpu_shell_doc_open::{IMPORT_TRANSFER_CANCEL_ACTION, NAVIGATE_SHELL_URI_ACTION, OpeningState, TASK_MANAGER_CONTROLLER_ID, ShellDocumentOpenAnswer, ShellDocumentOpenPhase, ShellDocumentOpenTarget, ShellDocumentOpening, default_persistence_bindings, icon_import_value, post_agent_credential_install, request_file_open, save_text_file, write_clipboard_text};
++use semio_renderer_wgpu_shell_doc_open::{IMPORT_TRANSFER_CANCEL_ACTION, NAVIGATE_SHELL_URI_ACTION, OpeningState, TASK_MANAGER_CONTROLLER_ID, ShellDocumentOpenAnswer, ShellDocumentOpenPhase, ShellDocumentOpenTarget, ShellDocumentOpening, default_persistence_bindings, post_agent_credential_install, request_file_open, save_text_file, write_clipboard_text};
+ use semio_renderer_wgpu_shell_dock::{FocusDevice, ShellDockState, WindowKindFocus, save_dock_skeleton_to_store, save_dock_ui_to_store};
+ use semio_renderer_wgpu_shell_docs::{DocumentState, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, SHELL_MERGE_POLICY_OPTIONS, note_shell_command_action, shell_command_for_control, sync_attach_document_id};
+ use semio_renderer_wgpu_shell_history::HistoryState;
+@@ -20,23 +23,19 @@
+ use semio_renderer_wgpu_shell_prefs::{ActiveSession, DockTabNode, FOLDER_FORGET_ACTION, FOLDER_RECONNECT_ACTION, FRAMEWORK_SETTINGS_GENERAL_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_THEME_TAB_ID, LocalFolderText, PrefsState, ReplayRefusalReasonV1, command_address_stable_key, dsl_value_as_json, history_refusal_notice, local_folder_path, local_folder_text, set_active_theme_id};
+ use semio_renderer_wgpu_shell_session::{SessionCtx, app_owns_command, boot_app_role, declare_boot_subphase, download_media_export, fold_history_patch, panel_json, program_space_index, same_session};
+ use semio_renderer_wgpu_shell_state::ShellState;
+-use semio_renderer_wgpu_shell_surfaces::{OpenedFile, SettleState, ShellDetached, ShellSettleWatch, SurfaceState, TutorialState, World3dComputeStatus};
++use semio_renderer_wgpu_shell_surfaces::{SettleState, ShellDetached, ShellSettleWatch, SurfaceState, TutorialState, World3dComputeStatus};
+ use semio_renderer_wgpu_shell_surfaces::ShellIoCompletion;
+ use semio_renderer_wgpu_shell_sync::{ShellPreparedDocumentOpen, ShellSyncChannel, SyncState, shell_hub_document_key};
+-use semio_renderer_wgpu_shell_window_actions::{BootSelectionRequest, KEYBINDING_UNOWNED_LABEL_DE, KEYBINDING_UNOWNED_LABEL_EN, SHELL_SETTLE_STALL_STEPS, SHELL_SETTLE_TERMINAL_DRIVES, SHELL_THEME_IMPORT_ACCEPT, SPACE_INDEX_DOCUMENT_ID, SYNC_COMMAND_REJECTED_NOTICE_CODE, ShellSettleVerdict, WindowActionsCtx, WindowScopeInstanceV1, WindowScopeTargetKindV1, bind_wgpu_document_socket_surface, can_check_in, checkpoint_landed, custom_theme_id_for_label, custom_ui_driver_id, delete_custom_theme, directory_command_from_action, find_space_index_app, local_command_rejection_notice, open_artifact_relay_target, parse_persistence_binding, project_boot_app_role, refresh_scope_label, route_document_backbone_effects, save_custom_theme_document, scope_action_to_window, seed_hub_document, settle_progress_signature, shell_sync_owner_matches, space_artifact_creation_replay_choice, staged_arg_value, surface_role_apps, window_action_definition};
+-#[cfg(not(target_arch = "wasm32"))]
+-use semio_renderer_wgpu_shell_window_actions::request_file_save;
+-#[cfg(target_arch = "wasm32")]
+-use semio_renderer_wgpu_shell_window_actions::pick_native_path_from_host;
++use semio_renderer_wgpu_shell_window_actions::{BootSelectionRequest, SHELL_SETTLE_STALL_STEPS, SHELL_SETTLE_TERMINAL_DRIVES, SPACE_INDEX_DOCUMENT_ID, SYNC_COMMAND_REJECTED_NOTICE_CODE, ShellSettleVerdict, WindowActionsCtx, bind_wgpu_document_socket_surface, can_check_in, checkpoint_landed, custom_theme_id_for_label, custom_ui_driver_id, delete_custom_theme, directory_command_from_action, find_space_index_app, local_command_rejection_notice, open_artifact_relay_target, parse_persistence_binding, project_boot_app_role, refresh_scope_label, route_document_backbone_effects, save_custom_theme_document, scope_action_to_window, seed_hub_document, settle_progress_signature, shell_sync_owner_matches, space_artifact_creation_replay_choice, staged_arg_value, surface_role_apps, window_action_definition};
++use semio_renderer_wgpu_shell_doc_open::SHELL_THEME_IMPORT_ACCEPT;
+ pub use semio_renderer_wgpu_shell_window_actions::{SHELL_DOCUMENT_TRANSPORTS, document_bindings_admitted, parse_remote_backbone_uri, should_checkpoint_before_detach, uncommitted_edit_count};
+ use semio_renderer_wgpu_shell_windows::{PanelAnchor, WindowState};
+ use semio_framework::{AppDefinition, ViewModel};
+ use semio_framework::kernel::UiDirtyScope;
+-use semio_os_kernel::os_directory::{DirectorySpaceKind, DirectorySpaceVisibility};
+ use semio_os_kernel::os_directory::client::DirectoryClientError;
+ use semio_os_kernel::os_directory::schema::space_artifact_creation::SpaceArtifactCreationPhaseV1;
+ use semio_renderer_wgpu_contracts::ShellHubRemoteV1;
+-use semio_renderer_wgpu_hub_contracts::hub_sign_in::{HubConnection, HubConnectionKind, HubSessionEvent, HubSessionPhase, HubSignInErrorCode, hub_connection_id_for_origin, parse_hub_origin, reduce_hub_session, remove_hub_connection, select_hub_connection, upsert_hub_connection};
++use semio_renderer_wgpu_hub_contracts::hub_sign_in::HubSessionPhase;
+ use semio_renderer_wgpu_hub_workspace::hub_connection::{HubArtifactCatalogPhase, HubArtifactOpening, action as hub_action, hub_artifact_creation_intent, hub_artifact_creation_terminal};
+ use semio_renderer_wgpu_program_bridge::{ProgramBridgeEntry, resolve_playground_app_id, resolve_registry_plugin_id};
+ use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
+@@ -49,9 +48,6 @@
+ 
+ #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/⌨️keyboard-and-palette/🦀️.rs"]
+ mod staged_actions__keyboard_and_palette;
+-#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎨️theme-file-import-and-accessibility/🦀️.rs"]
+-mod staged_actions__theme_file_import_and_accessibility;
+-pub use staged_actions__theme_file_import_and_accessibility::*;
+ #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🦀️.rs"]
+ mod staged_actions__shell_actions;
+ pub use staged_actions__shell_actions::*;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
+@@ -6,7 +6,8 @@
+ extern crate semio_os_kernel as protocol;
+ extern crate semio_os_kernel as store_sync;
+ use semio_renderer_wgpu_shell_frame_pumps::FramePumpsCtx;
+-use semio_renderer_wgpu_shell_actions::{ActionsCtx, AppKeybindingRouteV1, command_rejection_notice, keybinding_unowned_text_v1, route_app_keybinding_v1, settle_watch_verdict};
++use semio_renderer_wgpu_shell_actions::{ActionsCtx, command_rejection_notice, settle_watch_verdict};
++use semio_renderer_wgpu_shell_commands::{AppKeybindingRouteV1, keybinding_unowned_text_v1, route_app_keybinding_v1};
+ use semio_renderer_wgpu_shell_window_actions::{SHELL_OVERLAY_INPUT_IDS, context_menu_action_kind_str, fill_context_menu_shortcuts, keybinding_invokes_with_args, keybindings_in_force, scope_context_menu_items, shell_context_menu_item_from_spec};
+ use semio_renderer_wgpu_shell_input::{WINDOW_UTILITY_RAIL_PARENT, dock_tab_select_window_id, floating_panel_max_width, is_context_menu_chord, panel_resize_anchor, rename_field_event, shell_key_event, tree_row_has_chevron, ui_event_from_key_action, world3d_cancel_affordance};
+ use semio_renderer_wgpu_shell_session::{ShellEditVerb, is_reserved_shell_chord_in, shell_edit_verb_for, shell_shortcut_for_in};
+@@ -26,7 +27,8 @@
+ use semio_renderer_wgpu_shell_state::{SHELL_DISPATCH_ORIGIN_USER, ShellState};
+ use semio_renderer_wgpu_shell_surfaces::{SettleState, ShellDetached, ShellRenderedRefresh, ShellSettleStep, SurfaceState, TutorialPendingDocOp, TutorialState, World3dComputeStatus};
+ use semio_renderer_wgpu_shell_sync::{ShellSyncReseed, SyncState, shell_hub_document_key, shell_sync_channel_owner};
+-use semio_renderer_wgpu_shell_window_actions::{HOST_WINDOW_BLUR_PENDING, IMPORT_TRANSFER_TURN_MS, KEYBINDING_UNOWNED_CODE, SHELL_DEFERRED_CHAIN_ROUNDS, SHELL_DISPATCH_ORIGIN_GESTURE, SHELL_SETTLE_STALL_STEPS, SYNC_COMMAND_TRANSFORMED_NOTICE_CODE, ShellSettleVerdict, WindowActionsCtx, WindowScopeInstanceV1, WindowScopeTargetKindV1, merge_committed_args, parse_dock_tab_action_id, retained_router_owns_pointer, route_document_backbone_effects, scope_action_to_window, shell_hub_remote, shell_sync_link_after_status, shell_sync_link_terminal, shell_sync_owner_matches, window_action_definition};
++use semio_renderer_wgpu_shell_window_actions::{HOST_WINDOW_BLUR_PENDING, IMPORT_TRANSFER_TURN_MS, SHELL_DEFERRED_CHAIN_ROUNDS, SHELL_DISPATCH_ORIGIN_GESTURE, SHELL_SETTLE_STALL_STEPS, SYNC_COMMAND_TRANSFORMED_NOTICE_CODE, ShellSettleVerdict, WindowActionsCtx, merge_committed_args, parse_dock_tab_action_id, retained_router_owns_pointer, route_document_backbone_effects, scope_action_to_window, shell_hub_remote, shell_sync_link_after_status, shell_sync_link_terminal, shell_sync_owner_matches, window_action_definition};
++use semio_renderer_wgpu_shell_commands::{KEYBINDING_UNOWNED_CODE, WindowScopeInstanceV1, WindowScopeTargetKindV1};
+ use semio_renderer_wgpu_shell_windows::{PanelAnchor, WINDOW_PANE_CHIP_PARENT, WORLD_PROJECTION_PANE_PARENT, WindowPaneChip, WindowState, window_host_event_action};
+ use semio_framework::ViewModel;
+ use semio_framework::kernel::{UiDirtyScope, UiDirtySection};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚶️shell-session/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚶️shell-session/🦀️.rs
+@@ -23,6 +23,7 @@
+ 
+ extern crate infinite_canvas as infinite_world;
+ extern crate semio_os_kernel as store_sync;
++use semio_renderer_wgpu_shell_doc_open::{pick_file_path, pick_folder};
+ use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log};
+ use semio_renderer_wgpu_shell_chrome_state::{ChromeState, DOCK_SKELETON_VERSION, DockSkeleton, DockTabSkeleton, DockUiState, reference_selection_ids, window_pane_owner};
+ use semio_renderer_wgpu_shell_commands::{CommandState, FUZZY_SEARCH_LIMIT, FUZZY_SEARCH_THRESHOLD, rank_fuzzy_items};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪝️shell-window-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪝️shell-window-actions/🦀️.rs
+@@ -46,8 +46,6 @@
+ use semio_os_kernel::os_directory::schema::space_artifact_creation::SpaceArtifactCreationCatalogV1;
+ use semio_renderer_wgpu_contracts::ShellHubRemoteV1;
+ use semio_renderer_wgpu_dock::parse_path;
+-#[cfg(target_arch = "wasm32")]
+-use semio_renderer_wgpu_host_base::host_io_call;
+ use semio_renderer_wgpu_program_bridge::ProgramBridgeEntry;
+ use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
+ use semio_ui_locale::{Label, Locale, LocalizedLabel, Terminology};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎹️commands/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎹️commands/🧰️window-actions-and-commands/🦀️.rs
+@@ -383,4 +383,98 @@
+ // #region staging
+ pub fn staged_key(window_id: &str, action_id: &str) -> String {
+     format!("{window_id}:{action_id}")
++}
++
++//#region ⌨️WindowScope
++/// 🪟️ A live window instance of the active mode, with the kind whose declaration owns its verbs.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct WindowScopeInstanceV1 {
++    pub id: String,
++    pub window_kind_id: String,
++}
++
++/// ⌨️ Where an app-wide chord lands — twin of React's `WindowScopeTargetKindV1`.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum WindowScopeTargetKindV1 {
++    Focused,
++    Owner,
++    Unowned,
++}
++
++/// 🚦️ The hint the user SEES when a chord's verb is owned by no window of the active mode — twin of
++/// `KEYBINDING_UNOWNED_LABEL`. No default language: `locale` picks, and only an unknown locale falls
++/// back to English, which is the one case where a choice has not been made.
++pub const KEYBINDING_UNOWNED_LABEL_EN: &str = "not available in this mode";
++
++pub const KEYBINDING_UNOWNED_LABEL_DE: &str = "in diesem Modus nicht verfügbar";
++
++pub const KEYBINDING_UNOWNED_CODE: &str = "shell.window-scope.unowned-chord";
++
++/// ⌨️ Resolves the window an app-wide chord addresses — twin of `resolveKeybindingTargetWindowV1`.
++/// `mounted` is the ACTIVE MODE's window instances in layout order, never every declared kind: a verb
++/// owned by a window this mode does not mount has no reachable owner and must say so.
++pub fn resolve_keybinding_target_window_v1(app: &AppDefinition, mounted: &[WindowScopeInstanceV1], focused_window_id: Option<&str>, action_id: &str) -> (WindowScopeTargetKindV1, Option<String>) {
++    let declares = |window_kind_id: &str| app.window_kinds.iter().any(|kind| kind.id == window_kind_id && semio_framework::window_kind_actions(app, kind).iter().any(|action| action.id == action_id));
++    if let Some(focused) = focused_window_id.and_then(|id| mounted.iter().find(|instance| instance.id == id)) {
++        if declares(&focused.window_kind_id) {
++            return (WindowScopeTargetKindV1::Focused, Some(focused.id.clone()));
++        }
++    }
++    if let Some(owner) = mounted.iter().find(|instance| declares(&instance.window_kind_id)) {
++        return (WindowScopeTargetKindV1::Owner, Some(owner.id.clone()));
++    }
++    (WindowScopeTargetKindV1::Unowned, None)
++}
++
++/// 🧰️ What one utility chord does.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum UtilityChordV1 {
++    Arm(String),
++    Keep(String),
++    Unowned,
+ }
++
++/// 🧰️ A utility chord addresses the focused window when its kind offers the utility, else the first mounted one that does; a repeated chord keeps an armed utility armed. Fixture: `🏛️ShellHost/🧪️tests/🧫️fixtures/🧰️utility-shortcuts/🔣️.json`.
++pub fn resolve_utility_chord_v1(app: &AppDefinition, mounted: &[WindowScopeInstanceV1], focused_window_id: Option<&str>, utility_id: &str, armed: impl Fn(&str) -> bool) -> UtilityChordV1 {
++    let offers = |instance: &&WindowScopeInstanceV1| app.window_kinds.iter().any(|kind| kind.id == instance.window_kind_id && kind.utilities.iter().any(|utility| utility.as_str() == utility_id));
++    let focused = focused_window_id.and_then(|id| mounted.iter().find(|instance| instance.id == id)).filter(offers);
++    match focused.or_else(|| mounted.iter().find(offers)) {
++        Some(window) if armed(&window.id) => UtilityChordV1::Keep(window.id.clone()),
++        Some(window) => UtilityChordV1::Arm(window.id.clone()),
++        None => UtilityChordV1::Unowned,
++    }
++}
++
++/// ⌨️ Where one matched app chord goes — twin of `AppKeybindingRouteV1`, pinned by `🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️keybinding-route/🔣️.json`.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum AppKeybindingRouteV1 {
++    Suppressed,
++    Command,
++    Window(WindowScopeTargetKindV1, String),
++    Unowned,
++}
++
++/// ⌨️ Routes one matched app chord — twin of `routeAppKeybindingV1`: an editable field suppresses it, an id the program declares as a command (active mode, then app) dispatches app-wide with no window, anything else follows the window-owner rule.
++pub fn route_app_keybinding_v1(plugin_id: &str, app: &AppDefinition, active_mode_id: Option<&str>, mounted: &[WindowScopeInstanceV1], focused_window_id: Option<&str>, action_id: &str, editable_focused: bool) -> AppKeybindingRouteV1 {
++    if editable_focused {
++        return AppKeybindingRouteV1::Suppressed;
++    }
++    if semio_framework::resolve_declared_command_address(plugin_id, app, active_mode_id, action_id).is_some() {
++        return AppKeybindingRouteV1::Command;
++    }
++    match resolve_keybinding_target_window_v1(app, mounted, focused_window_id, action_id) {
++        (kind, Some(window_id)) => AppKeybindingRouteV1::Window(kind, window_id),
++        (_, None) => AppKeybindingRouteV1::Unowned,
++    }
++}
++
++/// 🚦️ `⌘⇧G · Add Generation — not available in this mode`, in the reader's language.
++pub fn keybinding_unowned_text_v1(locale: &str, chord: &str, label: &str) -> String {
++    let tail = match locale {
++        "en" => KEYBINDING_UNOWNED_LABEL_EN.to_owned(),
++        "de" => KEYBINDING_UNOWNED_LABEL_DE.to_owned(),
++        _ => format!("{KEYBINDING_UNOWNED_LABEL_EN} | {KEYBINDING_UNOWNED_LABEL_DE}"),
++    };
++    format!("{chord} · {label} — {tail}")
++}
++//#endregion ⌨️WindowScope
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -418,4 +418,232 @@
+         _ => return None,
+     };
+     Some(format!("data:{mime};base64,{payload}").trim().to_string())
++}
++
++//#region 📤️ShellFilePickers
++/// ⬆️ React's `requestFileOpen(".theme.dsl,.dsl,text/plain")` accept list, verbatim.
++pub const SHELL_THEME_IMPORT_ACCEPT: &str = ".theme.dsl,.dsl,text/plain";
++
++#[cfg(target_arch = "wasm32")]
++pub async fn pick_native_path_from_host(request: serde_json::Value) -> Option<String> {
++    let answer = host_io_call(&request.to_string(), None).await.ok()?;
++    serde_json::from_str::<Option<String>>(&answer).ok().flatten()
++}
++
++#[cfg(not(target_arch = "wasm32"))]
++pub async fn pick_folder() -> Option<String> {
++    ui_host::select_native_paths(ui_host::NativeFileDialogRequest::folder()).await.into_iter().next().map(|path| path.display().to_string())
++}
++
++#[cfg(not(target_arch = "wasm32"))]
++pub async fn pick_file_path() -> Option<String> {
++    ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(["json"], false)).await.into_iter().next().map(|path| path.display().to_string())
++}
++
++#[cfg(target_arch = "wasm32")]
++pub async fn pick_file_path() -> Option<String> {
++    pick_native_path_from_host(serde_json::json!({ "op": "request-native-file-path", "accept": ".json,application/json" })).await
++}
++
++#[cfg(target_arch = "wasm32")]
++pub async fn pick_folder() -> Option<String> {
++    pick_native_path_from_host(serde_json::json!({ "op": "request-native-folder-path" })).await
++}
++
++//#region 📤️ThemeImportPick
++
++/// ⬆️ The parked theme-import picker, opened inside the gesture that asked for it — the same
++/// user-activation rule `drain_gesture_bound_work` already honours for `pending_file_opens`.
++#[cfg(target_arch = "wasm32")]
++pub fn submit_theme_import_request(settle: &mut SettleState) {
++    settle.submit_shell_io_future(async move {
++        let opened = request_file_open(SHELL_THEME_IMPORT_ACCEPT, Some("text"), false, None).await;
++        ShellIoCompletion::Actions(opened.into_iter().take(1).map(|file| ActionDescriptor { controller_id: "framework".into(), action: "applyImportedTheme".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "value": file.contents }) }).collect())
++    });
++}
++
++//#endregion 📤️ThemeImportPick
++
++//#region 🖼️IconImport
++/// 🖼️ The change action a picked image answers on: the picked file as React's `IconSelector.onPickFiles` stores it (an SVG as its
++/// text, any other image as its data URL), merged over the authored args of the selector's own change action.
++fn icon_import_answer(import: &ActionDescriptor, opened: Vec<OpenedFile>) -> Option<ActionDescriptor> {
++    let file = opened.into_iter().next()?;
++    let value = icon_import_value(&file.name, &file.contents)?;
++    semio_ui_declaration::ui::UiIconSelectNode::imported_value_action(import, &value)
++}
++
++/// 🖼️ The icon selector's Import button: opens the host's image picker (native dialog or the page's file input) and answers
++/// the selector's change action with the picked file. In a browser the picker is parked for the gesture lane
++/// (`drain_gesture_bound_work`), natively it runs as an I/O-lane future that settles as an action.
++#[cfg_attr(not(target_arch = "wasm32"), expect(unused_variables, reason = "only the browser picker reads the preferences"))]
++#[cfg_attr(target_arch = "wasm32", expect(unused_variables, reason = "only the native picker settles a watch"))]
++pub async fn framework_import_icon_file(prefs: &mut PrefsState, settle: &mut SettleState, action: &ActionDescriptor) -> Result<(), String> {
++    #[cfg(target_arch = "wasm32")]
++    {
++        prefs.pending_icon_import = Some(action.clone());
++    }
++    #[cfg(not(target_arch = "wasm32"))]
++    {
++        let import = action.clone();
++        settle.submit_shell_io_future(async move {
++            ShellIoCompletion::Actions(icon_import_answer(&import, request_file_open(semio_ui_declaration::ui::UiIconSelectNode::IMPORT_ACCEPT, Some("dataUrl"), false, None).await).into_iter().collect())
++        });
++    }
++    Ok(())
++}
++
++/// 🖼️ The parked icon-import picker, opened inside the gesture that asked for it.
++#[cfg(target_arch = "wasm32")]
++pub fn submit_icon_import_request(settle: &mut SettleState, import: ActionDescriptor) {
++    settle.submit_shell_io_future(async move {
++        ShellIoCompletion::Actions(icon_import_answer(&import, request_file_open(semio_ui_declaration::ui::UiIconSelectNode::IMPORT_ACCEPT, Some("dataUrl"), false, None).await).into_iter().collect())
++    });
++}
++//#endregion 🖼️IconImport
++
++//#region 📎️InputFilePick
++/// 📎️ The change action a picked file answers on: the picked file's NAME (React's `InputView` commits `files[0].name`), merged over the authored args of the input's own change action. `None` when nothing was picked.
++fn input_file_answer(pick: &ActionDescriptor, names: impl IntoIterator<Item = String>) -> Option<ActionDescriptor> {
++    semio_ui_declaration::ui::UiIconSelectNode::imported_value_action(pick, &names.into_iter().next()?)
++}
++
++fn input_file_accept(pick: &ActionDescriptor) -> String {
++    pick.args.as_ref().and_then(|args| args.get("accept")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string()
++}
++
++#[cfg(not(target_arch = "wasm32"))]
++async fn pick_input_file_names(accept: &str) -> Vec<String> {
++    let extensions: Vec<String> = accept.split(',').filter_map(|entry| entry.trim().strip_prefix('.').map(str::to_string)).collect();
++    ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(extensions, false)).await.into_iter().filter_map(|path| path.file_name().map(|name| name.to_string_lossy().to_string())).collect()
++}
++
++#[cfg(target_arch = "wasm32")]
++async fn pick_input_file_names(accept: &str) -> Vec<String> {
++    request_file_open(accept, None, false, None).await.into_iter().map(|file| file.name).collect()
++}
++
++/// 📎️ A `file` input's press: opens the host's file picker (native dialog or the page's file input) and answers the input's change action with the picked file's name. In a browser the picker is parked for the gesture lane (`drain_gesture_bound_work`), natively it runs as an I/O-lane future that settles as an action.
++#[cfg_attr(not(target_arch = "wasm32"), expect(unused_variables, reason = "only the browser picker reads the preferences"))]
++#[cfg_attr(target_arch = "wasm32", expect(unused_variables, reason = "only the native picker settles a watch"))]
++pub async fn framework_pick_input_file(prefs: &mut PrefsState, settle: &mut SettleState, action: &ActionDescriptor) -> Result<(), String> {
++    #[cfg(target_arch = "wasm32")]
++    {
++        prefs.pending_icon_import = Some(action.clone());
++    }
++    #[cfg(not(target_arch = "wasm32"))]
++    {
++        let pick = action.clone();
++        settle.submit_shell_io_future(async move { ShellIoCompletion::Actions(input_file_answer(&pick, pick_input_file_names(&input_file_accept(&pick)).await).into_iter().collect()) });
++    }
++    Ok(())
+ }
++
++/// 📎️ The parked input-file picker, opened inside the gesture that asked for it.
++#[cfg(target_arch = "wasm32")]
++pub fn submit_input_file_request(settle: &mut SettleState, pick: ActionDescriptor) {
++    settle.submit_shell_io_future(async move { ShellIoCompletion::Actions(input_file_answer(&pick, pick_input_file_names(&input_file_accept(&pick)).await).into_iter().collect()) });
++}
++//#endregion 📎️InputFilePick
++//#endregion 📤️ShellFilePickers
++
++//#region 🚪️NaturalFileOpenDoor
++impl OpeningState {
++    #[cfg(not(target_arch = "wasm32"))]
++    pub fn start_native_open(&mut self, action: &ActionDescriptor, docs: &DocumentState, plugins: &PluginState, prefs: &PrefsState) -> Result<(), String> {
++        let source = self.dropped_sources.pop_front();
++        let current = docs.action_session(action, plugins).ok_or("open-file.no-owning-application")?;
++        if docs.session.as_ref().is_none_or(|session| session.instance_id != current.instance_id || session.plugin_id != current.plugin_id) {
++            return Err("open-file.requires-current-editor".into());
++        }
++        if action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str)
++            .is_some_and(|window_id| !current.view_state.window_instances.iter().any(|window| window.id == window_id))
++        { return Err("open-file.window-unmounted".into()); }
++        let program = plugins.plugins.iter().find(|entry| entry.plugin_id == current.plugin_id)
++            .cloned().ok_or("open-file.editor-unavailable")?;
++        let declaration = program.declared_native_media_save(&current.app.id, semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID)
++            .ok_or("open-file.no-native-codec")?;
++        let folder = native_local_documents().ok_or("open-file.no-local-data-directory")?;
++        let label = shell_chrome_string("document.open.fileLabel", prefs.locale_id == "de").to_owned();
++        if source.as_deref().is_some_and(|path| !path.extension().and_then(|value| value.to_str()).zip(declaration.extension()).is_some_and(|(dropped, declared)| dropped.eq_ignore_ascii_case(declared))) {
++            return Err("open-file.no-native-codec".into());
++        }
++        if !self.start_native_file_open(program, current.app.id.clone(), current.instance_id, declaration, folder, label, source) {
++            return Err("document.open-busy".into());
++        }
++        Ok(())
++    }
++
++    #[cfg(target_arch = "wasm32")]
++    pub async fn start_browser_open(&mut self, action: &ActionDescriptor, docs: &DocumentState, plugins: &PluginState, prefs: &PrefsState) -> Result<(), String> {
++        let source = self.dropped_files.pop_front();
++        let Some(current) = docs.action_session(action, plugins) else {
++            if let Some(file) = source {
++                release_browser_picked_file(file.token).await;
++            }
++            return Err("open-file.no-owning-application".into());
++        };
++        if docs.session.as_ref().is_none_or(|session| session.instance_id != current.instance_id || session.plugin_id != current.plugin_id) {
++            if let Some(file) = source {
++                release_browser_picked_file(file.token).await;
++            }
++            return Err("open-file.requires-current-editor".into());
++        }
++        let label = shell_chrome_string("document.open.fileLabel", prefs.locale_id == "de").to_owned();
++        let catalog = browser_catalog(&plugins.plugins).await;
++        if !self.start_browser_file_open(label, source.clone(), catalog, current.plugin_id.clone(), current.app.id.clone()) {
++            if let Some(file) = source { self.dropped_files.push_front(file); }
++            return Err("document.open-busy".into());
++        }
++        Ok(())
++    }
++}
++//#endregion 🚪️NaturalFileOpenDoor
++
++//#region 📤️OperationFileRequests
++#[cfg(not(target_arch = "wasm32"))]
++pub async fn request_file_save(filename: &str) -> Option<std::path::PathBuf> {
++    ui_host::select_native_paths(ui_host::NativeFileDialogRequest::save(filename, ["json"])).await.into_iter().next()
++}
++
++/// 📤️ Submits the file save or folder pick that one of a command's `operation`s asks for, answered later as an action of `owner`.
++#[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
++pub fn submit_operation_file_requests(settle: &mut SettleState, owner: Option<&ActiveSession>, operation: &serde_json::Value) {
++    if operation.get("operation").and_then(|v| v.as_str()) == Some("requestFileSave") {
++        #[cfg(not(target_arch = "wasm32"))]
++        if let (Some(filename), Some(data), Some(space_id)) = (operation.get("filename").and_then(|v| v.as_str()), operation.get("data").and_then(|v| v.as_str()), operation.get("spaceId").and_then(|v| v.as_str())) {
++            if let Some(session) = owner.cloned() {
++                let (filename, data, space_id) = (filename.to_string(), data.to_string(), space_id.to_string());
++                settle.submit_shell_io_future(async move {
++                    let Some(path) = request_file_save(&filename).await else { return ShellIoCompletion::Finished };
++                    use std::fs as system_fs;
++                    if system_fs::write(&path, data.as_bytes()).is_err() {
++                        return ShellIoCompletion::Finished;
++                    }
++                    ShellIoCompletion::Actions(vec![ActionDescriptor {
++                        controller_id: session.app.controller_id,
++                        action: "bindSpaceFile".into(),
++                        args: semio_renderer_wgpu_host_base::action_args_json!({ "spaceId": space_id, "filePath": path.display().to_string() }),
++                    }])
++                });
++            }
++        }
++    }
++    if operation.get("operation").and_then(|v| v.as_str()) == Some("requestFolderPick") {
++        #[cfg(not(target_arch = "wasm32"))]
++        if let Some(import_action) = operation.get("importAction").and_then(|v| v.as_str()) {
++            if let Some(session) = owner.cloned() {
++                let import_action = import_action.to_string();
++                let mut args = operation.get("args").cloned().unwrap_or_else(|| serde_json::json!({}));
++                settle.submit_shell_io_future(async move {
++                    let Some(folder_path) = pick_folder().await else { return ShellIoCompletion::Finished };
++                    if let Some(obj) = args.as_object_mut() {
++                        obj.insert("folderPath".into(), serde_json::json!(folder_path));
++                    }
++                    ShellIoCompletion::Actions(vec![ActionDescriptor { controller_id: session.app.controller_id, action: import_action, args: Some(semio_framework::DslValue::from(args)) }])
++                });
++            }
++        }
++    }
++}
++//#endregion 📤️OperationFileRequests
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📒️directory/🎬️shell-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📒️directory/🎬️shell-actions/🦀️.rs
+@@ -17,3 +17,90 @@
+ 
+ //#endregion ShellActions
+ 
++//#region 🔐️HubWorkspaceVerbs
++impl DirectoryState {
++    /// 🔐️ The `hub*` verbs that read and write the directory alone; the verbs that also need the clipboard, the file doors, the
++    /// route or the creation pump stay with `handle_hub_workspace_action`, which forwards every other verb here.
++    pub async fn run_hub_workspace_action(&mut self, verb: &str, value: String, space_id: &str, delegation_id: &str, connection_id: String, args: Option<&DslValue>) {
++        match verb {
++            hub_action::SET_EMAIL => self.hub_workspace.email_draft = value,
++            hub_action::SET_PASSWORD => self.hub_workspace.password_draft = value,
++            hub_action::SET_ADDRESS => self.hub_workspace.address_draft = value,
++            hub_action::SET_SEARCH => self.hub_workspace.search_draft = value,
++            hub_action::SET_SPACE_NAME => self.hub_workspace.space_name_draft = value,
++            hub_action::SET_INVITE_TEXT => self.hub_workspace.invite_draft = value,
++            hub_action::DISCARD_INVITE_LINK => self.hub_workspace.invite_capability = None,
++            hub_action::AGENT_REFRESH | hub_action::AGENT_SET_NAME | hub_action::AGENT_SET_AUDIENCE | hub_action::AGENT_SET_EXPIRY | hub_action::AGENT_CREATE | hub_action::AGENT_DISMISS | hub_action::AGENT_REVOKE_ASK | hub_action::AGENT_REVOKE_CANCEL | hub_action::AGENT_REVOKE_CONFIRM => {
++                self.run_hub_agent_action(verb, value, &delegation_id).await;
++            }
++            hub_action::CLOSE_WORKSPACE => {
++                self.hub_workspace.agents = Default::default();
++                self.hub_workspace.open_space_id = None;
++                self.hub_workspace_open = false;
++            }
++            hub_action::SELECT_CONNECTION => {
++                let next = select_hub_connection(&self.hub_workspace.book, &connection_id);
++                if next.selected_id != self.hub_workspace.book.selected_id {
++                    self.hub_workspace.book = next;
++                    self.hub_workspace.session = reduce_hub_session(&self.hub_workspace.session, &HubSessionEvent::SelectConnection { connection_id });
++                    self.clear_hub_session_owner();
++                    self.hub_workspace.rows.clear();
++                    self.hub_workspace.members.clear();
++                    self.hub_workspace.open_space_id = None;
++                    self.persist_hub_connection_book();
++                }
++            }
++            hub_action::ADD_CONNECTION => match parse_hub_origin(&self.hub_workspace.address_draft) {
++                Some(origin) => {
++                    let connection = HubConnection { id: hub_connection_id_for_origin(&origin), kind: HubConnectionKind::Remote, label: origin.clone(), last_user_id: None, origin };
++                    let connection_id = connection.id.clone();
++                    self.hub_workspace.book = upsert_hub_connection(&self.hub_workspace.book, connection);
++                    self.hub_workspace.session = reduce_hub_session(&self.hub_workspace.session, &HubSessionEvent::SelectConnection { connection_id });
++                    self.hub_workspace.address_draft.clear();
++                    self.clear_hub_session_owner();
++                    self.persist_hub_connection_book();
++                }
++                None => self.hub_workspace.session.error = Some(HubSignInErrorCode::MalformedRequest),
++            },
++            hub_action::FORGET_CONNECTION => {
++                let selected = self.hub_workspace.book.selected_id.clone();
++                self.hub_workspace.book = remove_hub_connection(&self.hub_workspace.book, &selected);
++                let connection_id = self.hub_workspace.book.selected_id.clone();
++                self.hub_workspace.session = reduce_hub_session(&self.hub_workspace.session, &HubSessionEvent::SelectConnection { connection_id });
++                self.clear_hub_session_owner();
++                self.persist_hub_connection_book();
++            }
++            hub_action::CANCEL_SIGN_IN => {
++                if let Some(task) = self.hub_sign_in_task.take() {
++                    task.cancel();
++                }
++                self.hub_workspace.session = reduce_hub_session(&self.hub_workspace.session, &HubSessionEvent::Failed { code: HubSignInErrorCode::Cancelled, retry_after_seconds: None });
++            }
++            hub_action::SIGN_OUT => {
++                self.run_hub_sign_out_turn().await;
++                self.hub_workspace.agents = Default::default();
++            }
++            hub_action::CREATE_SPACE => {
++                let name = self.hub_workspace.space_name_draft.clone();
++                if let Some(command) = semio_renderer_wgpu_hub_contracts::space_browser::create_space_command(&name, DirectorySpaceKind::Studio, DirectorySpaceVisibility::Private) {
++                    self.hub_workspace.phase = semio_renderer_wgpu_hub_contracts::space_browser::SpaceBrowserPhase::Submitting;
++                    self.dispatch_directory_command(command).await;
++                    self.hub_workspace.space_name_draft.clear();
++                    self.start_hub_spaces_reload();
++                }
++            }
++            hub_action::CREATE_INVITE => self.run_hub_create_invite_turn(&space_id).await,
++            hub_action::REDEEM_INVITE => self.run_hub_redeem_turn().await,
++            hub_action::SELECT_ARTIFACT_KIND => {
++                let kind_id = args.as_ref().and_then(|args| args.get("kindId")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default();
++                let creation = &mut self.hub_workspace.creation;
++                if creation.catalog.as_ref().is_some_and(|catalog| catalog.kinds.iter().any(|kind| kind.kind_id == kind_id)) {
++                    creation.kind_id = Some(kind_id.to_string());
++                }
++            }
++            hub_action::SET_ARTIFACT_NAME => self.hub_workspace.creation.name_draft = value,
++            _ => {}
++        }
++    }
++}
++//#endregion 🔐️HubWorkspaceVerbs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/⌨️keyboard-and-palette/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/⌨️keyboard-and-palette/🦀️.rs
+@@ -20,13 +20,13 @@
+     #[cfg(target_arch = "wasm32")]
+     pub async fn drain_gesture_bound_work(&mut self) {
+         if std::mem::take(&mut self.prefs.pending_theme_import) {
+-            self.submit_theme_import_request();
++            submit_theme_import_request(self.settle);
+         }
+         if let Some(import) = self.prefs.pending_icon_import.take() {
+             if import.action == semio_ui_declaration::ui::UiInputNode::PICK_FILE_ACTION {
+-                self.submit_input_file_request(import);
++                submit_input_file_request(self.settle, import);
+             } else {
+-                self.submit_icon_import_request(import);
++                submit_icon_import_request(self.settle, import);
+             }
+         }
+         self.opening.submit_pending_file_opens(&mut self.settle);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ /dev/null
+@@ -1,124 +0,0 @@
+-//! 🔀️ `shell-actions` staging of `theme-file-import-and-accessibility`: RENDERER-WP4 steps S0 and T1, the part of the former chunk that plan Appendix B and C (re-homed by the call graph) assign to this crate.
+-//!
+-//! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
+-
+-use super::*;
+-
+-#[cfg(not(target_arch = "wasm32"))]
+-pub async fn pick_folder() -> Option<String> {
+-    ui_host::select_native_paths(ui_host::NativeFileDialogRequest::folder()).await.into_iter().next().map(|path| path.display().to_string())
+-}
+-
+-#[cfg(not(target_arch = "wasm32"))]
+-pub async fn pick_file_path() -> Option<String> {
+-    ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(["json"], false)).await.into_iter().next().map(|path| path.display().to_string())
+-}
+-
+-#[cfg(target_arch = "wasm32")]
+-pub async fn pick_file_path() -> Option<String> {
+-    pick_native_path_from_host(serde_json::json!({ "op": "request-native-file-path", "accept": ".json,application/json" })).await
+-}
+-
+-#[cfg(target_arch = "wasm32")]
+-pub async fn pick_folder() -> Option<String> {
+-    pick_native_path_from_host(serde_json::json!({ "op": "request-native-folder-path" })).await
+-}
+-
+-//#region ⚖️MergePolicyAndThemeCommits
+-
+-impl<'ctx> ActionsCtx<'ctx> {
+-    /// ⬆️ The parked theme-import picker, opened inside the gesture that asked for it — the same
+-    /// user-activation rule `drain_gesture_bound_work` already honours for `pending_file_opens`.
+-    #[cfg(target_arch = "wasm32")]
+-    pub fn submit_theme_import_request(&mut self) {
+-        self.settle.submit_shell_io_future(async move {
+-            let opened = request_file_open(SHELL_THEME_IMPORT_ACCEPT, Some("text"), false, None).await;
+-            ShellIoCompletion::Actions(opened.into_iter().take(1).map(|file| ActionDescriptor { controller_id: "framework".into(), action: "applyImportedTheme".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "value": file.contents }) }).collect())
+-        });
+-    }
+-}
+-
+-//#endregion ⚖️MergePolicyAndThemeCommits
+-
+-//#region 🖼️IconImport
+-/// 🖼️ The change action a picked image answers on: the picked file as React's `IconSelector.onPickFiles` stores it (an SVG as its
+-/// text, any other image as its data URL), merged over the authored args of the selector's own change action.
+-fn icon_import_answer(import: &ActionDescriptor, opened: Vec<OpenedFile>) -> Option<ActionDescriptor> {
+-    let file = opened.into_iter().next()?;
+-    let value = icon_import_value(&file.name, &file.contents)?;
+-    semio_ui_declaration::ui::UiIconSelectNode::imported_value_action(import, &value)
+-}
+-
+-impl<'ctx> ActionsCtx<'ctx> {
+-    /// 🖼️ The icon selector's Import button: opens the host's image picker (native dialog or the page's file input) and answers
+-    /// the selector's change action with the picked file. In a browser the picker is parked for the gesture lane
+-    /// (`drain_gesture_bound_work`), natively it runs as an I/O-lane future that settles as an action.
+-    pub async fn framework_import_icon_file(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+-        #[cfg(target_arch = "wasm32")]
+-        {
+-            self.prefs.pending_icon_import = Some(action.clone());
+-        }
+-        #[cfg(not(target_arch = "wasm32"))]
+-        {
+-            let import = action.clone();
+-            self.settle.submit_shell_io_future(async move {
+-                ShellIoCompletion::Actions(icon_import_answer(&import, request_file_open(semio_ui_declaration::ui::UiIconSelectNode::IMPORT_ACCEPT, Some("dataUrl"), false, None).await).into_iter().collect())
+-            });
+-        }
+-        Ok(())
+-    }
+-
+-    /// 🖼️ The parked icon-import picker, opened inside the gesture that asked for it.
+-    #[cfg(target_arch = "wasm32")]
+-    pub fn submit_icon_import_request(&mut self, import: ActionDescriptor) {
+-        self.settle.submit_shell_io_future(async move {
+-            ShellIoCompletion::Actions(icon_import_answer(&import, request_file_open(semio_ui_declaration::ui::UiIconSelectNode::IMPORT_ACCEPT, Some("dataUrl"), false, None).await).into_iter().collect())
+-        });
+-    }
+-}
+-//#endregion 🖼️IconImport
+-
+-//#region 📎️InputFilePick
+-/// 📎️ The change action a picked file answers on: the picked file's NAME (React's `InputView` commits `files[0].name`), merged over the authored args of the input's own change action. `None` when nothing was picked.
+-fn input_file_answer(pick: &ActionDescriptor, names: impl IntoIterator<Item = String>) -> Option<ActionDescriptor> {
+-    semio_ui_declaration::ui::UiIconSelectNode::imported_value_action(pick, &names.into_iter().next()?)
+-}
+-
+-fn input_file_accept(pick: &ActionDescriptor) -> String {
+-    pick.args.as_ref().and_then(|args| args.get("accept")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string()
+-}
+-
+-#[cfg(not(target_arch = "wasm32"))]
+-async fn pick_input_file_names(accept: &str) -> Vec<String> {
+-    let extensions: Vec<String> = accept.split(',').filter_map(|entry| entry.trim().strip_prefix('.').map(str::to_string)).collect();
+-    ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(extensions, false)).await.into_iter().filter_map(|path| path.file_name().map(|name| name.to_string_lossy().to_string())).collect()
+-}
+-
+-#[cfg(target_arch = "wasm32")]
+-async fn pick_input_file_names(accept: &str) -> Vec<String> {
+-    request_file_open(accept, None, false, None).await.into_iter().map(|file| file.name).collect()
+-}
+-
+-impl<'ctx> ActionsCtx<'ctx> {
+-    /// 📎️ A `file` input's press: opens the host's file picker (native dialog or the page's file input) and answers the input's change action with the picked file's name. In a browser the picker is parked for the gesture lane (`drain_gesture_bound_work`), natively it runs as an I/O-lane future that settles as an action.
+-    pub async fn framework_pick_input_file(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+-        #[cfg(target_arch = "wasm32")]
+-        {
+-            self.prefs.pending_icon_import = Some(action.clone());
+-        }
+-        #[cfg(not(target_arch = "wasm32"))]
+-        {
+-            let pick = action.clone();
+-            self.settle.submit_shell_io_future(async move { ShellIoCompletion::Actions(input_file_answer(&pick, pick_input_file_names(&input_file_accept(&pick)).await).into_iter().collect()) });
+-        }
+-        Ok(())
+-    }
+-
+-    /// 📎️ The parked input-file picker, opened inside the gesture that asked for it.
+-    #[cfg(target_arch = "wasm32")]
+-    pub fn submit_input_file_request(&mut self, pick: ActionDescriptor) {
+-        self.settle.submit_shell_io_future(async move { ShellIoCompletion::Actions(input_file_answer(&pick, pick_input_file_names(&input_file_accept(&pick)).await).into_iter().collect()) });
+-    }
+-}
+-//#endregion 📎️InputFilePick
+-
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🌐️open.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🌐️open.rs
+@@ -1,32 +1,9 @@
+ //! 🌐 Opens one picked or dropped natural file in the browser: routes it to its owner editor, imports it into a fresh instance and publishes that instance through the retained document actor, React's `openNaturalFile` on the wgpu shell.
+ use super::*;
+ use semio_framework_artifact_reference::io::text::artifact_reference::DialectCoordinateText as _;
+-use semio_renderer_wgpu_shell_doc_open::{admit_local_catalog_document, retire_local_catalog_document, browser_catalog, browser_natural_format, local_document_folder_uri, picked_file_refusal_code, picked_file_refusal_text, release_browser_picked_file, BrowserOpenRouting, BrowserOpenedFile, ShellDocumentOpenPhase, ShellDocumentOpening};
++use semio_renderer_wgpu_shell_doc_open::{admit_local_catalog_document, retire_local_catalog_document, browser_natural_format, local_document_folder_uri, picked_file_refusal_code, picked_file_refusal_text, release_browser_picked_file, BrowserOpenRouting, BrowserOpenedFile, ShellDocumentOpenPhase, ShellDocumentOpening};
+ 
+ impl<'ctx> ActionsCtx<'ctx> {
+-    pub(super) async fn start_browser_open(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+-        let source = self.opening.dropped_files.pop_front();
+-        let Some(current) = self.docs.action_session(action, &self.plugins) else {
+-            if let Some(file) = source {
+-                release_browser_picked_file(file.token).await;
+-            }
+-            return Err("open-file.no-owning-application".into());
+-        };
+-        if self.docs.session.as_ref().is_none_or(|session| session.instance_id != current.instance_id || session.plugin_id != current.plugin_id) {
+-            if let Some(file) = source {
+-                release_browser_picked_file(file.token).await;
+-            }
+-            return Err("open-file.requires-current-editor".into());
+-        }
+-        let label = shell_chrome_string("document.open.fileLabel", self.prefs.locale_id == "de").to_owned();
+-        let catalog = browser_catalog(&self.plugins.plugins).await;
+-        if !self.opening.start_browser_file_open(label, source.clone(), catalog, current.plugin_id.clone(), current.app.id.clone()) {
+-            if let Some(file) = source { self.opening.dropped_files.push_front(file); }
+-            return Err("document.open-busy".into());
+-        }
+-        Ok(())
+-    }
+-
+     fn refuse_browser_open(&mut self, reason: &'static str, name: &str) {
+         let text = picked_file_refusal_text(reason, name, Some(self.prefs.locale_id.as_str()));
+         self.chrome.show_transient_notice(text, semio_framework::Severity::Warning, Some(picked_file_refusal_code(reason).as_str()));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/📂️open.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/📂️open.rs
+@@ -3,30 +3,6 @@
+ use semio_renderer_wgpu_shell_doc_open::NativeOpenedFile;
+ 
+ impl<'ctx> ActionsCtx<'ctx> {
+-    pub(super) fn start_native_open(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+-        let source = self.opening.dropped_sources.pop_front();
+-        let current = self.docs.action_session(action, &self.plugins).ok_or("open-file.no-owning-application")?;
+-        if self.docs.session.as_ref().is_none_or(|session| session.instance_id != current.instance_id || session.plugin_id != current.plugin_id) {
+-            return Err("open-file.requires-current-editor".into());
+-        }
+-        if action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str)
+-            .is_some_and(|window_id| !current.view_state.window_instances.iter().any(|window| window.id == window_id))
+-        { return Err("open-file.window-unmounted".into()); }
+-        let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == current.plugin_id)
+-            .cloned().ok_or("open-file.editor-unavailable")?;
+-        let declaration = program.declared_native_media_save(&current.app.id, semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID)
+-            .ok_or("open-file.no-native-codec")?;
+-        let folder = semio_renderer_wgpu_shell_doc_open::native_local_documents().ok_or("open-file.no-local-data-directory")?;
+-        let label = shell_chrome_string("document.open.fileLabel", self.prefs.locale_id == "de").to_owned();
+-        if source.as_deref().is_some_and(|path| !path.extension().and_then(|value| value.to_str()).zip(declaration.extension()).is_some_and(|(dropped, declared)| dropped.eq_ignore_ascii_case(declared))) {
+-            return Err("open-file.no-native-codec".into());
+-        }
+-        if !self.opening.start_native_file_open(program, current.app.id.clone(), current.instance_id, declaration, folder, label, source) {
+-            return Err("document.open-busy".into());
+-        }
+-        Ok(())
+-    }
+-
+     pub async fn finish_native_open(&mut self, app_id: &str, imported: NativeOpenedFile) -> Result<(), String> {
+         let previous = self.docs.session.clone().filter(|session| session.instance_id == imported.source_instance).ok_or("open-file.source-editor-closed")?;
+         if !self.plugins.plugins.iter().any(|entry| entry.plugin_id == imported.program.plugin_id
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
+@@ -125,11 +125,11 @@
+             }
+             #[cfg(not(target_arch = "wasm32"))]
+             if action.action == semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID {
+-                return self.start_native_open(&action);
++                return self.opening.start_native_open(&action, self.docs, self.plugins, self.prefs);
+             }
+             #[cfg(target_arch = "wasm32")]
+             if action.action == semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID {
+-                return self.start_browser_open(&action).await;
++                return self.opening.start_browser_open(&action, self.docs, self.plugins, self.prefs).await;
+             }
+             #[cfg(not(target_arch = "wasm32"))]
+             if matches!(action.action.as_str(), semio_framework::manifest::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::manifest::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID) {
+@@ -249,8 +249,8 @@
+                     "installExtensionFile" => return self.framework_install_extension_file(&action).await,
+                     "setExtensionEnabled" => return self.framework_set_extension_enabled(&action).await,
+                     "uninstallExtension" => return self.framework_uninstall_extension(&action).await,
+-                    semio_ui_declaration::ui::UiIconSelectNode::IMPORT_ACTION => return self.framework_import_icon_file(&action).await,
+-                    semio_ui_declaration::ui::UiInputNode::PICK_FILE_ACTION => return self.framework_pick_input_file(&action).await,
++                    semio_ui_declaration::ui::UiIconSelectNode::IMPORT_ACTION => return framework_import_icon_file(self.prefs, self.settle, &action).await,
++                    semio_ui_declaration::ui::UiInputNode::PICK_FILE_ACTION => return framework_pick_input_file(self.prefs, self.settle, &action).await,
+                     "openRowContextMenu" => return self.framework_open_row_context_menu(&action),
+                     "setChatDraft" => return self.framework_set_chat_draft(&action).await,
+                     "sendChatDraft" => return self.framework_send_chat_draft().await,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/📎️sync-attach-and-open/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/📎️sync-attach-and-open/🦀️.rs
+@@ -81,19 +81,6 @@
+         Ok(())
+     }
+ 
+-    /// 🗂️ React's `openKeptFile`: starts the reopen of a document the device keeps, on the surface its catalog entry names, as the shell's one cancellable document open (its band reads "Opening {name}…" with Cancel, the frame pump publishes the instance through the import's keep and rollback path). Only the owner program's install on demand, which has its own cancellable band, runs in this turn. A document already on screen stays.
+-    pub async fn open_kept_file(&mut self, document_id: &str) -> Result<(), String> {
+-        let row = self.history.local_files.iter().find(|row| row.document_id == document_id).cloned().ok_or("natural-file.kept-owner-retired")?;
+-        if self.docs.sync_program_identity().is_some_and(|identity| identity.document_id == row.document_id) { return Ok(()); }
+-        let source_instance = self.docs.session.as_ref().map(|session| session.instance_id).ok_or("natural-file.kept-owner-retired")?;
+-        self.plugins.install_plugin(&row.plugin_id).await.map_err(|error| error.to_string())?;
+-        let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == row.plugin_id).cloned().ok_or("natural-file.kept-surface-unavailable")?;
+-        let app = program.manifest.apps.iter().find(|app| app.id == row.app_id && app.io.artifact_schema == row.schema).cloned().ok_or("natural-file.kept-surface-unavailable")?;
+-        let request = semio_renderer_wgpu_shell_doc_open::KeptFileRequest { document_id: row.document_id, schema: row.schema, name: row.name, target: row.target };
+-        if !self.opening.start_kept_file_open(request, program, app, source_instance) { return Err("document.open-busy".into()); }
+-        Ok(())
+-    }
+-
+     /// 📇️ ticket §2/§C6 — opens an explicit document id/schema on the same `framework/sync`
+     /// `ArtifactHost` sequence `attach_sync_backbone` uses, but with caller-supplied bindings (task
+     /// 2's default-binding computation, or an explicit override) instead of parsing a manual sync-
+@@ -204,60 +191,7 @@
+ 
+         shell_turn(async move {
+             match action.action.as_str() {
+-                "selectFile" => {
+-                    self.sync.sync_card_kind = Some("file".into());
+-                    self.sync.sync_card_draft = self.sync.sync_backbone_uri.as_deref().filter(|uri| uri.starts_with("file://")).map(|uri| uri.trim_start_matches("file://").to_string()).unwrap_or_default();
+-                    #[cfg(not(target_arch = "wasm32"))]
+-                    self.surfaces.schedule_sync_path_pick(pick_file_path(), &mut self.settle);
+-                    #[cfg(target_arch = "wasm32")]
+-                    if let Some(path) = pick_file_path().await {
+-                        self.sync.sync_card_draft = path;
+-                    }
+-                    Ok(())
+-                }
+-                "selectFolder" => {
+-                    self.sync.sync_card_kind = Some("folder".into());
+-                    self.sync.sync_card_draft = self.sync.sync_backbone_uri.as_deref().filter(|uri| uri.starts_with("folder://")).map(|uri| uri.trim_start_matches("folder://").to_string()).unwrap_or_default();
+-                    #[cfg(not(target_arch = "wasm32"))]
+-                    self.surfaces.schedule_sync_path_pick(pick_folder(), &mut self.settle);
+-                    #[cfg(target_arch = "wasm32")]
+-                    if let Some(path) = pick_folder().await {
+-                        self.sync.sync_card_draft = path;
+-                    }
+-                    Ok(())
+-                }
+-                "browse" => match self.sync.sync_card_kind.as_deref() {
+-                    Some("folder") => {
+-                        #[cfg(not(target_arch = "wasm32"))]
+-                        self.surfaces.schedule_sync_path_pick(pick_folder(), &mut self.settle);
+-                        #[cfg(target_arch = "wasm32")]
+-                        if let Some(path) = pick_folder().await {
+-                            self.sync.sync_card_draft = path;
+-                        }
+-                        Ok(())
+-                    }
+-                    Some("file") => {
+-                        #[cfg(not(target_arch = "wasm32"))]
+-                        self.surfaces.schedule_sync_path_pick(pick_file_path(), &mut self.settle);
+-                        #[cfg(target_arch = "wasm32")]
+-                        if let Some(path) = pick_file_path().await {
+-                            self.sync.sync_card_draft = path;
+-                        }
+-                        Ok(())
+-                    }
+-                    _ => Ok(()),
+-                },
+-                "setSyncDraft" => {
+-                    if let Some(path) = action.args.as_ref().and_then(|args| args.get("path").or_else(|| args.get("value"))).and_then(|value| value.as_str()) {
+-                        self.sync.sync_card_draft = path.to_string();
+-                    }
+-                    Ok(())
+-                }
+-                "selectRemote" => {
+-                    self.sync.sync_card_kind = Some("remote".into());
+-                    self.sync.sync_card_draft = self.sync.sync_backbone_uri.as_deref().filter(|uri| uri.starts_with("remote://")).map(|uri| uri.trim_start_matches("remote://").to_string()).unwrap_or_default();
+-                    Ok(())
+-                }
++                "selectFile" | "selectFolder" | "browse" | "setSyncDraft" | "selectRemote" => self.as_session().handle_sync_card_action(&action).await,
+                 "attach" => {
+                     let path = action.args.as_ref().and_then(|args| args.get("path")).and_then(|value| value.as_str()).unwrap_or(self.sync.sync_card_draft.as_str());
+                     if path.trim().is_empty() {
+@@ -298,7 +232,7 @@
+                 }
+                 semio_renderer_wgpu_shell_prefs::LOCAL_FILE_OPEN_ACTION => {
+                     let Some(document_id) = action.args.as_ref().and_then(|args| args.get("documentId")).and_then(|value| value.as_str()).map(str::to_string) else { return Ok(()) };
+-                    if let Err(error) = self.open_kept_file(&document_id).await {
++                    if let Err(error) = self.as_session().open_kept_file(&document_id).await {
+                         self.prefs.note_dispatch_fault(&error, &mut self.chrome);
+                     }
+                     Ok(())
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📇️directory-and-hub/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📇️directory-and-hub/🦀️.rs
+@@ -90,13 +90,6 @@
+             let delegation_id = args.as_ref().and_then(|args| args.get("delegationId")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string();
+             let connection_id = args.as_ref().and_then(|args| args.get("connectionId")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string();
+             match verb {
+-                hub_action::SET_EMAIL => self.directory.hub_workspace.email_draft = value,
+-                hub_action::SET_PASSWORD => self.directory.hub_workspace.password_draft = value,
+-                hub_action::SET_ADDRESS => self.directory.hub_workspace.address_draft = value,
+-                hub_action::SET_SEARCH => self.directory.hub_workspace.search_draft = value,
+-                hub_action::SET_SPACE_NAME => self.directory.hub_workspace.space_name_draft = value,
+-                hub_action::SET_INVITE_TEXT => self.directory.hub_workspace.invite_draft = value,
+-                hub_action::DISCARD_INVITE_LINK => self.directory.hub_workspace.invite_capability = None,
+                 hub_action::AGENT_DOWNLOAD => {
+                     if let Some((file_name, contents)) = self.directory.hub_workspace.agents.download_file() {
+                         let id = self.directory.hub_workspace.agents.credential.as_ref().map(|credential| credential.receipt.delegation_id.clone()).unwrap_or_default();
+@@ -118,58 +111,8 @@
+                         }
+                     }
+                 }
+-                hub_action::AGENT_REFRESH | hub_action::AGENT_SET_NAME | hub_action::AGENT_SET_AUDIENCE | hub_action::AGENT_SET_EXPIRY | hub_action::AGENT_CREATE | hub_action::AGENT_DISMISS | hub_action::AGENT_REVOKE_ASK | hub_action::AGENT_REVOKE_CANCEL | hub_action::AGENT_REVOKE_CONFIRM => {
+-                    self.directory.run_hub_agent_action(verb, value, &delegation_id).await;
+-                }
+                 hub_action::REPLAY_FIRST_RUN => self.chrome.chrome_build.start_hub_first_run(semio_renderer_wgpu_hub_workspace::hub_first_run::hub_first_run_replay_step()),
+-                hub_action::CLOSE_WORKSPACE => {
+-                    self.directory.hub_workspace.agents = Default::default();
+-                    self.directory.hub_workspace.open_space_id = None;
+-                    self.directory.hub_workspace_open = false;
+-                }
+-                hub_action::SELECT_CONNECTION => {
+-                    let next = select_hub_connection(&self.directory.hub_workspace.book, &connection_id);
+-                    if next.selected_id != self.directory.hub_workspace.book.selected_id {
+-                        self.directory.hub_workspace.book = next;
+-                        self.directory.hub_workspace.session = reduce_hub_session(&self.directory.hub_workspace.session, &HubSessionEvent::SelectConnection { connection_id });
+-                        self.directory.clear_hub_session_owner();
+-                        self.directory.hub_workspace.rows.clear();
+-                        self.directory.hub_workspace.members.clear();
+-                        self.directory.hub_workspace.open_space_id = None;
+-                        self.directory.persist_hub_connection_book();
+-                    }
+-                }
+-                hub_action::ADD_CONNECTION => match parse_hub_origin(&self.directory.hub_workspace.address_draft) {
+-                    Some(origin) => {
+-                        let connection = HubConnection { id: hub_connection_id_for_origin(&origin), kind: HubConnectionKind::Remote, label: origin.clone(), last_user_id: None, origin };
+-                        let connection_id = connection.id.clone();
+-                        self.directory.hub_workspace.book = upsert_hub_connection(&self.directory.hub_workspace.book, connection);
+-                        self.directory.hub_workspace.session = reduce_hub_session(&self.directory.hub_workspace.session, &HubSessionEvent::SelectConnection { connection_id });
+-                        self.directory.hub_workspace.address_draft.clear();
+-                        self.directory.clear_hub_session_owner();
+-                        self.directory.persist_hub_connection_book();
+-                    }
+-                    None => self.directory.hub_workspace.session.error = Some(HubSignInErrorCode::MalformedRequest),
+-                },
+-                hub_action::FORGET_CONNECTION => {
+-                    let selected = self.directory.hub_workspace.book.selected_id.clone();
+-                    self.directory.hub_workspace.book = remove_hub_connection(&self.directory.hub_workspace.book, &selected);
+-                    let connection_id = self.directory.hub_workspace.book.selected_id.clone();
+-                    self.directory.hub_workspace.session = reduce_hub_session(&self.directory.hub_workspace.session, &HubSessionEvent::SelectConnection { connection_id });
+-                    self.directory.clear_hub_session_owner();
+-                    self.directory.persist_hub_connection_book();
+-                }
+-                hub_action::CANCEL_SIGN_IN => {
+-                    if let Some(task) = self.directory.hub_sign_in_task.take() {
+-                        task.cancel();
+-                    }
+-                    self.directory.hub_workspace.session = reduce_hub_session(&self.directory.hub_workspace.session, &HubSessionEvent::Failed { code: HubSignInErrorCode::Cancelled, retry_after_seconds: None });
+-                }
+                 hub_action::SIGN_IN => self.directory.start_hub_sign_in(),
+-                hub_action::SIGN_OUT => {
+-                    self.directory.run_hub_sign_out_turn().await;
+-                    self.directory.hub_workspace.agents = Default::default();
+-                }
+                 hub_action::REFRESH_SPACES => self.directory.start_hub_spaces_reload(),
+                 hub_action::OPEN_SPACE => {
+                     self.directory.hub_workspace.open_space_id = (!space_id.is_empty()).then(|| space_id.clone());
+@@ -180,27 +123,8 @@
+                         let uri = format!("/spaces/{space_id}");
+                         self.opening.push_uri(uri.clone());
+                         let _ = self.apply_shell_uri(&uri).await;
+-                    }
+-                }
+-                hub_action::CREATE_SPACE => {
+-                    let name = self.directory.hub_workspace.space_name_draft.clone();
+-                    if let Some(command) = semio_renderer_wgpu_hub_contracts::space_browser::create_space_command(&name, DirectorySpaceKind::Studio, DirectorySpaceVisibility::Private) {
+-                        self.directory.hub_workspace.phase = semio_renderer_wgpu_hub_contracts::space_browser::SpaceBrowserPhase::Submitting;
+-                        self.directory.dispatch_directory_command(command).await;
+-                        self.directory.hub_workspace.space_name_draft.clear();
+-                        self.directory.start_hub_spaces_reload();
+-                    }
+-                }
+-                hub_action::CREATE_INVITE => self.directory.run_hub_create_invite_turn(&space_id).await,
+-                hub_action::REDEEM_INVITE => self.directory.run_hub_redeem_turn().await,
+-                hub_action::SELECT_ARTIFACT_KIND => {
+-                    let kind_id = args.as_ref().and_then(|args| args.get("kindId")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default();
+-                    let creation = &mut self.directory.hub_workspace.creation;
+-                    if creation.catalog.as_ref().is_some_and(|catalog| catalog.kinds.iter().any(|kind| kind.kind_id == kind_id)) {
+-                        creation.kind_id = Some(kind_id.to_string());
+                     }
+                 }
+-                hub_action::SET_ARTIFACT_NAME => self.directory.hub_workspace.creation.name_draft = value,
+                 hub_action::CREATE_ARTIFACT => {
+                     self.directory.begin_hub_artifact_creation();
+                     self.pump_hub_artifact_creation().await;
+@@ -214,7 +138,7 @@
+                 hub_action::OPEN_CREATED_ARTIFACT => {
+                     self.open_created_hub_artifact().await;
+                 }
+-                _ => {}
++                _ => self.directory.run_hub_workspace_action(verb, value, &space_id, &delegation_id, connection_id, args.as_ref()).await,
+             }
+             let _ = self.as_window_actions().refresh_ui(UiDirtyScope::Full).await;
+         })
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📨️dispatch-app-switch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📨️dispatch-app-switch/🦀️.rs
+@@ -238,42 +238,7 @@
+                         }
+                     }
+                 }
+-                if operation.get("operation").and_then(|v| v.as_str()) == Some("requestFileSave") {
+-                    #[cfg(not(target_arch = "wasm32"))]
+-                    if let (Some(filename), Some(data), Some(space_id)) = (operation.get("filename").and_then(|v| v.as_str()), operation.get("data").and_then(|v| v.as_str()), operation.get("spaceId").and_then(|v| v.as_str())) {
+-                        if let Some(session) = owner.clone() {
+-                            let (filename, data, space_id) = (filename.to_string(), data.to_string(), space_id.to_string());
+-                            self.settle.submit_shell_io_future(async move {
+-                                let Some(path) = request_file_save(&filename).await else { return ShellIoCompletion::Finished };
+-                                use std::fs as system_fs;
+-                                if system_fs::write(&path, data.as_bytes()).is_err() {
+-                                    return ShellIoCompletion::Finished;
+-                                }
+-                                ShellIoCompletion::Actions(vec![ActionDescriptor {
+-                                    controller_id: session.app.controller_id,
+-                                    action: "bindSpaceFile".into(),
+-                                    args: semio_renderer_wgpu_host_base::action_args_json!({ "spaceId": space_id, "filePath": path.display().to_string() }),
+-                                }])
+-                            });
+-                        }
+-                    }
+-                }
+-                if operation.get("operation").and_then(|v| v.as_str()) == Some("requestFolderPick") {
+-                    #[cfg(not(target_arch = "wasm32"))]
+-                    if let Some(import_action) = operation.get("importAction").and_then(|v| v.as_str()) {
+-                        if let Some(session) = owner.clone() {
+-                            let import_action = import_action.to_string();
+-                            let mut args = operation.get("args").cloned().unwrap_or_else(|| serde_json::json!({}));
+-                            self.settle.submit_shell_io_future(async move {
+-                                let Some(folder_path) = pick_folder().await else { return ShellIoCompletion::Finished };
+-                                if let Some(obj) = args.as_object_mut() {
+-                                    obj.insert("folderPath".into(), serde_json::json!(folder_path));
+-                                }
+-                                ShellIoCompletion::Actions(vec![ActionDescriptor { controller_id: session.app.controller_id, action: import_action, args: Some(semio_framework::DslValue::from(args)) }])
+-                            });
+-                        }
+-                    }
+-                }
++                submit_operation_file_requests(self.settle, owner.as_ref(), &operation);
+                 if operation.get("operation").and_then(|v| v.as_str()) == Some("spawnProgram") {
+                     if let (Some(plugin_id), Some(view_state)) = (operation.get("pluginId").and_then(|v| v.as_str()), self.docs.session.as_ref().map(|session| session.view_state.clone())) {
+                         self.as_session().spawn_plugin(plugin_id, view_state).await?;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🧰️window-actions-and-commands/🦀️.rs
+@@ -5,77 +5,6 @@
+ use super::*;
+ 
+ //#region ActionPanelAndUtilities
+-//#region ⌨️WindowScope
+-
+-/// ⌨️ Resolves the window an app-wide chord addresses — twin of `resolveKeybindingTargetWindowV1`.
+-/// `mounted` is the ACTIVE MODE's window instances in layout order, never every declared kind: a verb
+-/// owned by a window this mode does not mount has no reachable owner and must say so.
+-pub fn resolve_keybinding_target_window_v1(app: &AppDefinition, mounted: &[WindowScopeInstanceV1], focused_window_id: Option<&str>, action_id: &str) -> (WindowScopeTargetKindV1, Option<String>) {
+-    let declares = |window_kind_id: &str| app.window_kinds.iter().any(|kind| kind.id == window_kind_id && semio_framework::window_kind_actions(app, kind).iter().any(|action| action.id == action_id));
+-    if let Some(focused) = focused_window_id.and_then(|id| mounted.iter().find(|instance| instance.id == id)) {
+-        if declares(&focused.window_kind_id) {
+-            return (WindowScopeTargetKindV1::Focused, Some(focused.id.clone()));
+-        }
+-    }
+-    if let Some(owner) = mounted.iter().find(|instance| declares(&instance.window_kind_id)) {
+-        return (WindowScopeTargetKindV1::Owner, Some(owner.id.clone()));
+-    }
+-    (WindowScopeTargetKindV1::Unowned, None)
+-}
+-
+-/// 🧰️ What one utility chord does.
+-#[derive(Clone, Debug, PartialEq, Eq)]
+-pub enum UtilityChordV1 {
+-    Arm(String),
+-    Keep(String),
+-    Unowned,
+-}
+-
+-/// 🧰️ A utility chord addresses the focused window when its kind offers the utility, else the first mounted one that does; a repeated chord keeps an armed utility armed. Fixture: `🏛️ShellHost/🧪️tests/🧫️fixtures/🧰️utility-shortcuts/🔣️.json`.
+-pub fn resolve_utility_chord_v1(app: &AppDefinition, mounted: &[WindowScopeInstanceV1], focused_window_id: Option<&str>, utility_id: &str, armed: impl Fn(&str) -> bool) -> UtilityChordV1 {
+-    let offers = |instance: &&WindowScopeInstanceV1| app.window_kinds.iter().any(|kind| kind.id == instance.window_kind_id && kind.utilities.iter().any(|utility| utility.as_str() == utility_id));
+-    let focused = focused_window_id.and_then(|id| mounted.iter().find(|instance| instance.id == id)).filter(offers);
+-    match focused.or_else(|| mounted.iter().find(offers)) {
+-        Some(window) if armed(&window.id) => UtilityChordV1::Keep(window.id.clone()),
+-        Some(window) => UtilityChordV1::Arm(window.id.clone()),
+-        None => UtilityChordV1::Unowned,
+-    }
+-}
+-
+-/// ⌨️ Where one matched app chord goes — twin of `AppKeybindingRouteV1`, pinned by `🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️keybinding-route/🔣️.json`.
+-#[derive(Clone, Debug, PartialEq, Eq)]
+-pub enum AppKeybindingRouteV1 {
+-    Suppressed,
+-    Command,
+-    Window(WindowScopeTargetKindV1, String),
+-    Unowned,
+-}
+-
+-/// ⌨️ Routes one matched app chord — twin of `routeAppKeybindingV1`: an editable field suppresses it, an id the program declares as a command (active mode, then app) dispatches app-wide with no window, anything else follows the window-owner rule.
+-pub fn route_app_keybinding_v1(plugin_id: &str, app: &AppDefinition, active_mode_id: Option<&str>, mounted: &[WindowScopeInstanceV1], focused_window_id: Option<&str>, action_id: &str, editable_focused: bool) -> AppKeybindingRouteV1 {
+-    if editable_focused {
+-        return AppKeybindingRouteV1::Suppressed;
+-    }
+-    if semio_framework::resolve_declared_command_address(plugin_id, app, active_mode_id, action_id).is_some() {
+-        return AppKeybindingRouteV1::Command;
+-    }
+-    match resolve_keybinding_target_window_v1(app, mounted, focused_window_id, action_id) {
+-        (kind, Some(window_id)) => AppKeybindingRouteV1::Window(kind, window_id),
+-        (_, None) => AppKeybindingRouteV1::Unowned,
+-    }
+-}
+-
+-/// 🚦️ `⌘⇧G · Add Generation — not available in this mode`, in the reader's language.
+-pub fn keybinding_unowned_text_v1(locale: &str, chord: &str, label: &str) -> String {
+-    let tail = match locale {
+-        "en" => KEYBINDING_UNOWNED_LABEL_EN.to_owned(),
+-        "de" => KEYBINDING_UNOWNED_LABEL_DE.to_owned(),
+-        _ => format!("{KEYBINDING_UNOWNED_LABEL_EN} | {KEYBINDING_UNOWNED_LABEL_DE}"),
+-    };
+-    format!("{chord} · {label} — {tail}")
+-}
+-
+-//#endregion ⌨️WindowScope
+ impl<'ctx> ActionsCtx<'ctx> {
+     /// 🚀️ Executes a staged action once (P2): validates required args, dispatches exactly one
+     /// `ActionDescriptor` with the merged effective args, and keeps the staged values for tweak-and-
+@@ -204,4 +133,3 @@
+ }
+ 
+ //#endregion ActionPanelAndUtilities
+-
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔎️pump-activation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔎️pump-activation/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🔎️ Pump cross and activation: the editing check, the cross settle pump, the extension invocation, the widget drag values, the focused input commit, the tree drag finish, the panel tab, the search and find activation, the app keybindings and the shortcut dispatch. See [`super`].
+ 
+ use super::*;
+-use semio_renderer_wgpu_shell_actions::{resolve_utility_chord_v1, route_app_keybinding_v1, AppKeybindingRouteV1, UtilityChordV1};
++use semio_renderer_wgpu_shell_commands::{resolve_utility_chord_v1, route_app_keybinding_v1, AppKeybindingRouteV1, UtilityChordV1};
+ 
+ //#region ShellInput
+ /// ⌨️ Whether the USER is typing into app CONTENT — the one gate the hardcoded shell chords and
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧰️window-actions-and-commands/🦀️.rs
+@@ -347,3 +347,86 @@
+     is_reserved_shell_chord_in(&shell_shortcut_table(&HashMap::new()), action, modifiers)
+ }
+ //#endregion ⌨️ShellShortcutTable
++
++//#region 🗂️SyncCardPicks
++impl<'ctx> SessionCtx<'ctx> {
++    /// 🗂️ The sync card's kind, draft and file or folder picker verbs; `attach`, `detach` and the folder offers stay with
++    /// `handle_sync_action`.
++    pub async fn handle_sync_card_action(&mut self, action: &ActionDescriptor) -> Result<(), String> {
++        match action.action.as_str() {
++            "selectFile" => {
++                self.sync.sync_card_kind = Some("file".into());
++                self.sync.sync_card_draft = self.sync.sync_backbone_uri.as_deref().filter(|uri| uri.starts_with("file://")).map(|uri| uri.trim_start_matches("file://").to_string()).unwrap_or_default();
++                #[cfg(not(target_arch = "wasm32"))]
++                self.surfaces.schedule_sync_path_pick(pick_file_path(), &mut self.settle);
++                #[cfg(target_arch = "wasm32")]
++                if let Some(path) = pick_file_path().await {
++                    self.sync.sync_card_draft = path;
++                }
++                Ok(())
++            }
++            "selectFolder" => {
++                self.sync.sync_card_kind = Some("folder".into());
++                self.sync.sync_card_draft = self.sync.sync_backbone_uri.as_deref().filter(|uri| uri.starts_with("folder://")).map(|uri| uri.trim_start_matches("folder://").to_string()).unwrap_or_default();
++                #[cfg(not(target_arch = "wasm32"))]
++                self.surfaces.schedule_sync_path_pick(pick_folder(), &mut self.settle);
++                #[cfg(target_arch = "wasm32")]
++                if let Some(path) = pick_folder().await {
++                    self.sync.sync_card_draft = path;
++                }
++                Ok(())
++            }
++            "browse" => match self.sync.sync_card_kind.as_deref() {
++                Some("folder") => {
++                    #[cfg(not(target_arch = "wasm32"))]
++                    self.surfaces.schedule_sync_path_pick(pick_folder(), &mut self.settle);
++                    #[cfg(target_arch = "wasm32")]
++                    if let Some(path) = pick_folder().await {
++                        self.sync.sync_card_draft = path;
++                    }
++                    Ok(())
++                }
++                Some("file") => {
++                    #[cfg(not(target_arch = "wasm32"))]
++                    self.surfaces.schedule_sync_path_pick(pick_file_path(), &mut self.settle);
++                    #[cfg(target_arch = "wasm32")]
++                    if let Some(path) = pick_file_path().await {
++                        self.sync.sync_card_draft = path;
++                    }
++                    Ok(())
++                }
++                _ => Ok(()),
++            },
++            "setSyncDraft" => {
++                if let Some(path) = action.args.as_ref().and_then(|args| args.get("path").or_else(|| args.get("value"))).and_then(|value| value.as_str()) {
++                    self.sync.sync_card_draft = path.to_string();
++                }
++                Ok(())
++            }
++            "selectRemote" => {
++                self.sync.sync_card_kind = Some("remote".into());
++                self.sync.sync_card_draft = self.sync.sync_backbone_uri.as_deref().filter(|uri| uri.starts_with("remote://")).map(|uri| uri.trim_start_matches("remote://").to_string()).unwrap_or_default();
++                Ok(())
++            }
++            _ => Ok(()),
++        }
++    }
++}
++//#endregion 🗂️SyncCardPicks
++
++//#region 🗂️KeptFileReopen
++impl<'ctx> SessionCtx<'ctx> {
++    /// 🗂️ React's `openKeptFile`: starts the reopen of a document the device keeps, on the surface its catalog entry names, as the shell's one cancellable document open (its band reads "Opening {name}…" with Cancel, the frame pump publishes the instance through the import's keep and rollback path). Only the owner program's install on demand, which has its own cancellable band, runs in this turn. A document already on screen stays.
++    pub async fn open_kept_file(&mut self, document_id: &str) -> Result<(), String> {
++        let row = self.history.local_files.iter().find(|row| row.document_id == document_id).cloned().ok_or("natural-file.kept-owner-retired")?;
++        if self.docs.sync_program_identity().is_some_and(|identity| identity.document_id == row.document_id) { return Ok(()); }
++        let source_instance = self.docs.session.as_ref().map(|session| session.instance_id).ok_or("natural-file.kept-owner-retired")?;
++        self.plugins.install_plugin(&row.plugin_id).await.map_err(|error| error.to_string())?;
++        let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == row.plugin_id).cloned().ok_or("natural-file.kept-surface-unavailable")?;
++        let app = program.manifest.apps.iter().find(|app| app.id == row.app_id && app.io.artifact_schema == row.schema).cloned().ok_or("natural-file.kept-surface-unavailable")?;
++        let request = semio_renderer_wgpu_shell_doc_open::KeptFileRequest { document_id: row.document_id, schema: row.schema, name: row.name, target: row.target };
++        if !self.opening.start_kept_file_open(request, program, app, source_instance) { return Err("document.open-busy".into()); }
++        Ok(())
++    }
++}
++//#endregion 🗂️KeptFileReopen
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -178,17 +178,6 @@
+ 
+ //#endregion RequestMediaFrames
+ 
+-#[cfg(not(target_arch = "wasm32"))]
+-pub async fn request_file_save(filename: &str) -> Option<std::path::PathBuf> {
+-    ui_host::select_native_paths(ui_host::NativeFileDialogRequest::save(filename, ["json"])).await.into_iter().next()
+-}
+-
+-#[cfg(target_arch = "wasm32")]
+-pub async fn pick_native_path_from_host(request: serde_json::Value) -> Option<String> {
+-    let answer = host_io_call(&request.to_string(), None).await.ok()?;
+-    serde_json::from_str::<Option<String>>(&answer).ok().flatten()
+-}
+-
+ //#region 📤️FileOpenImport
+ /// ⏱️ The wall budget one drain spends dispatching import chunks, so a Cancel lands between chunks.
+ pub const IMPORT_TRANSFER_TURN_MS: f64 = 8.0;
+@@ -251,6 +240,4 @@
+ //#endregion 🎨️ThemeDocumentDoors
+ 
+ //#region ⚖️MergePolicyAndThemeCommits
+-/// ⬆️ React's `requestFileOpen(".theme.dsl,.dsl,text/plain")` accept list, verbatim.
+-pub const SHELL_THEME_IMPORT_ACCEPT: &str = ".theme.dsl,.dsl,text/plain";
+ //#endregion ⚖️MergePolicyAndThemeCommits
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧰️window-actions-and-commands/🦀️.rs
+@@ -578,34 +578,6 @@
+         }
+         true
+     }
+-}
+-
+-//#endregion ActionPanelAndUtilities
+-
+-//#region ActionPanelAndUtilities
+-//#region ⌨️WindowScope
+-/// 🪟️ A live window instance of the active mode, with the kind whose declaration owns its verbs.
+-#[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct WindowScopeInstanceV1 {
+-    pub id: String,
+-    pub window_kind_id: String,
+-}
+-
+-/// ⌨️ Where an app-wide chord lands — twin of React's `WindowScopeTargetKindV1`.
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub enum WindowScopeTargetKindV1 {
+-    Focused,
+-    Owner,
+-    Unowned,
+ }
+ 
+-/// 🚦️ The hint the user SEES when a chord's verb is owned by no window of the active mode — twin of
+-/// `KEYBINDING_UNOWNED_LABEL`. No default language: `locale` picks, and only an unknown locale falls
+-/// back to English, which is the one case where a choice has not been made.
+-pub const KEYBINDING_UNOWNED_LABEL_EN: &str = "not available in this mode";
+-
+-pub const KEYBINDING_UNOWNED_LABEL_DE: &str = "in diesem Modus nicht verfügbar";
+-
+-pub const KEYBINDING_UNOWNED_CODE: &str = "shell.window-scope.unowned-chord";
+-//#endregion ⌨️WindowScope
+ //#endregion ActionPanelAndUtilities

@@ -160,7 +160,7 @@ pub async fn canonical_test_app_id(slug: &str) -> String {
             .await
             .terminology("reuse")
             .await
-            .terminology_document("reuse", [LocalizedLabel::data("Designing with Existing Stock"), LocalizedLabel::native("Designing with Existing Stock", "Entwerfen mit Bestand"), LocalizedLabel::native("Aggregator", "Aggregator")])
+            .terminology_document("reuse", [LocalizedLabel::native("Designing with Existing Stock", "Entwerfen mit Bestand"), LocalizedLabel::native("Aggregator", "Aggregator")])
             .await
             .build_definition();
         let resolved: Vec<_> = definition.terminology_breadcrumbs["reuse"].iter().map(|segment| (segment.resolve(Terminology::Reuse, Locale::En).to_string(), segment.resolve(Terminology::Reuse, Locale::De).to_string())).collect();
@@ -255,12 +255,13 @@ pub async fn canonical_test_app_id(slug: &str) -> String {
         for verb in ["switchAlternative", "checkoutCheckpoint"] {
             assert!(!viewer_ids.contains(verb), "a viewer never moves the shared head: {verb}");
         }
-        assert!(viewer_ids.contains("copy"), "a viewer still copies");
-        for verb in ["undo", "redo"] {
+        assert!(viewer.commands.iter().any(|command| command.id == "copy"), "a viewer still copies");
+        for verb in ["undo", "redo", "cut", "paste"] {
             assert!(editor.commands.iter().any(|command| command.id == verb));
             assert!(viewer.commands.iter().all(|command| command.id != verb));
         }
-        for verb in ["commitCheckpoint", "createAlternative", "switchAlternative", "checkoutCheckpoint", "copy", "cut", "paste"] {
+        assert!(editor.commands.iter().any(|command| command.id == "copy"));
+        for verb in ["commitCheckpoint", "createAlternative", "switchAlternative", "checkoutCheckpoint"] {
             assert!(editor_ids.contains(verb), "the editor keeps {verb}");
         }
     }

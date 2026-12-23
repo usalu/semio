@@ -8,7 +8,7 @@ use semio_s_artifact_draw_drawing_geometry::raster::close_one;
 type Point=[f64;2];
 #[derive(Clone,Debug)]
 #[derive(semio_framework_value::RetireOwned)]
-pub struct PaintedPathStroke{pub width:f64,pub cap:StrokeCap,pub join:StrokeJoin,pub dash:Vec<f64>}
+pub struct PaintedPathStroke{pub width:f64,pub cap:StrokeCap,pub join:StrokeJoin,pub dash:Vec<f64>,pub miter_limit:Option<f64>,pub dash_offset:Option<f64>}
 #[derive(Clone,Debug)]
 pub struct PaintedPathQuery{pub point:Point,pub transform:[f64;6],pub tolerance:f64,pub flatness:f64,pub fill:bool,pub fill_rule:FillRule,pub stroke:Option<PaintedPathStroke>}
 #[derive(Clone,Copy,Debug,PartialEq)]
@@ -29,18 +29,18 @@ impl PaintedPathHitJob{
  /// 🎬️ Uses the resolved leaf's actual geometry transform and renderer stroke semantics.
  pub fn from_prepared(node:&semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneNode,point:Point,tolerance:f64,flatness:f64)->Result<Self,String>{
   let semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent::Path{fill,fill_rule,stroke,..}=&node.content else{return Err("Painted query requires a resolved path leaf".into());};
-  Self::new(PaintedPathQuery{point,transform:node.transform,tolerance,flatness,fill:fill.is_some(),fill_rule:fill_rule.clone(),stroke:stroke.as_ref().map(|s|PaintedPathStroke{width:s.width,cap:s.cap.clone(),join:s.join.clone(),dash:s.dash.as_ref().map(|dash|dash.iter().copied().collect()).unwrap_or_default()})})
+  Self::new(PaintedPathQuery{point,transform:node.transform,tolerance,flatness,fill:fill.is_some(),fill_rule:fill_rule.clone(),stroke:stroke.as_ref().map(|s|PaintedPathStroke{miter_limit:s.miter_limit,dash_offset:s.dash_offset,width:s.width,cap:s.cap.clone(),join:s.join.clone(),dash:s.dash.as_ref().map(|dash|dash.iter().copied().collect()).unwrap_or_default()})})
  }
  pub fn new(query:PaintedPathQuery)->Result<Self,String>{
   if !query.point.into_iter().chain(query.transform).all(valid)||!valid(query.tolerance)||query.tolerance<0.0||!query.flatness.is_finite()||!(1e-6..=16.0).contains(&query.flatness){return Err("Invalid painted query contract".into());}
   let style=query.stroke.as_ref().map(|s|{
    if !valid(s.width)||s.width<0.0||s.dash.len()>1024||!s.dash.iter().all(|v|valid(*v)&&*v>=0.0){return Err("Invalid painted query stroke".to_string());}
-   Ok(StrokeGeometryStyle{width:s.width,cap:match s.cap{StrokeCap::Butt=>StrokeGeometryCap::Butt,StrokeCap::Round=>StrokeGeometryCap::Round,StrokeCap::Square=>StrokeGeometryCap::Square},join:match s.join{StrokeJoin::Miter=>StrokeGeometryJoin::Miter,StrokeJoin::Round=>StrokeGeometryJoin::Round,StrokeJoin::Bevel=>StrokeGeometryJoin::Bevel},miter_limit:4.0,dash:s.dash.clone(),dash_offset:0.0})
+   Ok(StrokeGeometryStyle{width:s.width,cap:match s.cap{StrokeCap::Butt=>StrokeGeometryCap::Butt,StrokeCap::Round=>StrokeGeometryCap::Round,StrokeCap::Square=>StrokeGeometryCap::Square},join:match s.join{StrokeJoin::Miter=>StrokeGeometryJoin::Miter,StrokeJoin::Round=>StrokeGeometryJoin::Round,StrokeJoin::Bevel=>StrokeGeometryJoin::Bevel},miter_limit:s.miter_limit.unwrap_or(semio_s_artifact_draw_drawing_model::stroke::DEFAULT_MITER_LIMIT),dash:s.dash.clone(),dash_offset:s.dash_offset.unwrap_or(0.0)})
   }).transpose()?;
   Ok(Self{query,style,held:None,segments:Vec::new(),flat:Vec::new(),contours:Vec::new(),polygons:Vec::new(),flatten:None,flatten_retirement:None,outline:None,outline_retirement:None,phase:"admitting",next:0,at:0,edge:0,work:0,demand:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,nested:false,winding:0,boundary:false,bounds:[f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY],output:None,cancelled:false,failure:None,cleanup:0})
  }
  fn line(&mut self,a:Point,b:Point)->Result<(),String>{
-  if !a.into_iter().chain(b).all(valid){return Err("Painted query exceeds coordinate limit".into());}
+  if !a.into_iter().chain(b).all(valid){return Err("drawing.operation.painted-query-exceeds-coordinate-limit".into());}
   for p in [a,b]{self.bounds[0]=self.bounds[0].min(p[0]);self.bounds[1]=self.bounds[1].min(p[1]);self.bounds[2]=self.bounds[2].max(p[0]);self.bounds[3]=self.bounds[3].max(p[1]);}
   let rounding=a.into_iter().chain(b).chain(self.query.point).fold(1.0_f64,|s,v|s.max(v.abs()))*f64::EPSILON*8.0;
   self.boundary|=semio_s_artifact_draw_drawing_geometry::picking::distance(self.query.point,a,b)<=self.query.tolerance+rounding;
@@ -62,7 +62,7 @@ impl PaintedPathHitJob{
  }
  fn step(&mut self,source:&mut impl FnMut(usize)->Option<PathSegment>,ledger:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,String>{
   match self.phase{
-   "admitting"=>{let held=self.held.take();if let Some(segment)=held.or_else(||source(self.next).map(|segment|semio_s_artifact_draw_drawing_geometry::to_kernel_segment(&segment))){if self.next>=65536{return Err("Painted query exceeds segment limit".into());}if self.segments.capacity()<=self.segments.len(){let wanted=(self.segments.len()+1).max(self.segments.capacity().saturating_mul(2)).min(65536);if !ledger.reserve_vec(&mut self.segments,wanted,effect.actual()).map_err(|e|e.to_string())?{self.held=Some(segment);return Ok(false);}}if !ledger.copy_bytes(std::mem::size_of::<semio_framework_2d::PathSegment>()){self.held=Some(segment);return Ok(false);}self.segments.push(segment);self.next+=1;}else{self.flatten=Some(PathFlattenJob::new(PathFlattenInput{segments:std::mem::take(&mut self.segments),transform:self.query.transform,tolerance:self.query.flatness}));self.phase="flattening";}},
+   "admitting"=>{let held=self.held.take();if let Some(segment)=held.or_else(||source(self.next).map(|segment|semio_s_artifact_draw_drawing_geometry::to_kernel_segment(&segment))){if self.next>=65536{return Err("drawing.operation.painted-query-exceeds-segment-limit".into());}if self.segments.capacity()<=self.segments.len(){let wanted=(self.segments.len()+1).max(self.segments.capacity().saturating_mul(2)).min(65536);if !ledger.reserve_vec(&mut self.segments,wanted,effect.actual()).map_err(|e|e.to_string())?{self.held=Some(segment);return Ok(false);}}if !ledger.copy_bytes(std::mem::size_of::<semio_framework_2d::PathSegment>()){self.held=Some(segment);return Ok(false);}self.segments.push(segment);self.next+=1;}else{self.flatten=Some(PathFlattenJob::new(PathFlattenInput{segments:std::mem::take(&mut self.segments),transform:self.query.transform,tolerance:self.query.flatness}));self.phase="flattening";}},
    "flattening"=>{let child=self.flatten.as_mut().ok_or("Painted query lost its working state")?;if child.result().is_ok(){let(retired,output)=self.flatten.take().ok_or("Painted query lost its working state")?.into_retirement();self.flatten_retirement=Some(retired);self.flat=output.ok_or("Painted query lost its flat contours")?;self.phase="flattenCleanup";}else{self.nested=true;let result=child.advance(1,ledger,effect);self.last_turn_work+=child.last_turn_work();self.last_turn_semantic_work+=child.last_turn_semantic_work();result.map_err(|e|e.to_string())?;}return Ok(false);},
    "flattenCleanup"=>{if let Some(owner)=&mut self.flatten_retirement{if !owner.terminal_is_empty(){self.close_child(0,ledger,effect)?;return Ok(false);}self.flatten_retirement=None;}self.phase="fill";return Ok(false);},
    "fill"=>{if let Some(contour)=self.flat.get(self.at){if !self.query.fill||contour.points.len()<2{self.at+=1;self.edge=0;}else if self.edge<contour.points.len(){let a=map(contour.points[self.edge],self.query.transform);let b=map(contour.points[(self.edge+1)%contour.points.len()],self.query.transform);self.edge+=1;self.line(a,b)?;}else{self.at+=1;self.edge=0;}}else{self.phase="contours";}},

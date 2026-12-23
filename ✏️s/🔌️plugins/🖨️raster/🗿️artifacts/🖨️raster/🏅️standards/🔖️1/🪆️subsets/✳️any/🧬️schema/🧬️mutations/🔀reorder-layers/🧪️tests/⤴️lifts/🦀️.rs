@@ -95,7 +95,8 @@ async fn produces_committed_diff() {
     let encoded = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(produced.diff()));
     let committed = semio_framework_pack_json::parse((*DIFF), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("committed diff decodes");
     assert!(semio_framework_pack_json::value_eq_ignoring_object_order(&encoded, &committed), "reorder-layers/lifts-the-caption-layer-out-of-the-frame-group: produced diff differs from the committed 🔺️diff/🔣️.json");
-    assert!(produced.diff().artifact.is_none(), "reorder-layers/lifts-the-caption-layer-out-of-the-frame-group: a reposition must never fall back to a whole-artifact replacement");
+    let written = produced.diff();
+    assert!(written.schema.is_none() && written.id.is_none() && written.title.is_none() && written.assets.is_none() && written.pixels.is_empty(), "reorder-layers/lifts-the-caption-layer-out-of-the-frame-group: a reposition must never fall back to a whole-artifact replacement");
     let delta = produced.diff().layers.as_ref().expect("reorder-layers writes a layers delta");
     assert_eq!(delta.moved.len(), 1, "reorder-layers/lifts-the-caption-layer-out-of-the-frame-group: exactly one layer is moved");
     assert_eq!(delta.moved[0].id, "caption", "reorder-layers/lifts-the-caption-layer-out-of-the-frame-group: the move must address the layer, not its former parent");

@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ResizeImage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["width", "height", "filter", "constrain"],
+  "properties": {
+    "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "height": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "filter": { "enum": ["nearest", "bilinear", "bicubic", "lanczos"] },
+    "constrain": { "type": "boolean" }
+  }
+}

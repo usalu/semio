@@ -1,0 +1,72 @@
+{
+  "tiles": 3,
+  "steps": [
+    {
+      "cell": 4000,
+      "tiles": [
+        0,
+        1,
+        2
+      ],
+      "changed": false,
+      "decided": 0,
+      "recorded": 0
+    },
+    {
+      "cell": 4000,
+      "tiles": [
+        0,
+        2
+      ],
+      "changed": true,
+      "decided": 0,
+      "recorded": 1
+    },
+    {
+      "cell": 4000,
+      "tiles": [
+        0,
+        2
+      ],
+      "changed": false,
+      "decided": 0,
+      "recorded": 1
+    },
+    {
+      "cell": 16383,
+      "tiles": [
+        1
+      ],
+      "changed": true,
+      "decided": 1,
+      "recorded": 2
+    },
+    {
+      "cell": 7,
+      "tiles": [],
+      "changed": true,
+      "decided": 1,
+      "recorded": 3
+    },
+    {
+      "cell": 4000,
+      "tiles": [
+        2
+      ],
+      "changed": true,
+      "decided": 2,
+      "recorded": 3
+    },
+    {
+      "cell": 16383,
+      "tiles": [
+        0,
+        1,
+        2
+      ],
+      "changed": true,
+      "decided": 1,
+      "recorded": 2
+    }
+  ]
+}

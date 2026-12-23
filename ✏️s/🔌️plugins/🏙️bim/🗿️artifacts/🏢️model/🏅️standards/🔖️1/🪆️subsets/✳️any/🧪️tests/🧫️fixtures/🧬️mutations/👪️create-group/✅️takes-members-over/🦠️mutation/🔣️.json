@@ -1,0 +1,11 @@
+{
+  "mutation": "createGroup",
+  "id": "g-new",
+  "group": {
+    "name": "Front",
+    "members": [
+      "w-first",
+      "w-south"
+    ]
+  }
+}

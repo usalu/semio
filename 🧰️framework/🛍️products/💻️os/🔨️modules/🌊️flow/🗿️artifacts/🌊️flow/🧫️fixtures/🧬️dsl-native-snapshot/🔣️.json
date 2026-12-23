@@ -162,6 +162,7 @@
      },
      {
       "kind": "cluster",
+      "params": {},
       "id": "cl",
       "name": "Cluster",
       "tree": {
@@ -266,6 +267,7 @@
     "widgets": [
      {
       "kind": "cluster",
+      "params": {},
       "id": "deep",
       "name": "Deep",
       "tree": {
@@ -274,11 +276,13 @@
          "id": "outer",
          "kind": "cluster",
          "params": {},
+         "params": {},
          "tree": {
           "neurons": [
            {
             "id": "middle",
             "kind": "cluster",
+            "params": {},
             "params": {},
             "tree": {
              "neurons": [

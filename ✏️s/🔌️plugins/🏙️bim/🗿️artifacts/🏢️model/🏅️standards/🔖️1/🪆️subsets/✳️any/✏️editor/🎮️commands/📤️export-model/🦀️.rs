@@ -20,7 +20,8 @@ use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_framework_value::{RetirementDemand, ValueError, ValueRefusalKind};
 use semio_plugin::kernel::MEDIA_EXPORT_BASE64_ENCODING;
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
-use semio_plugin::{ArtifactView, ConfigView, Effect, EditorApp, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Effect, EditorApp, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 #[path = "🌿️gbxml/🦀️.rs"]
@@ -133,7 +134,7 @@ fn document_output(format: &str, stem: &str, document: semio_s_artifact_stdio_co
     Ok(Output { filename: format!("{stem}.ifc"), mime_type: "application/x-step", data, encoding })
 }
 
-fn download(output: Output) -> Emit<ModelMutation, NoConfigMutation> {
+fn download(output: Output) -> Emit<ModelMutation, BimConfigMutation> {
     crate::editor::bim::refresh_scope::download(Effect::DownloadMediaExport { filename: output.filename, mime_type: output.mime_type.into(), data: output.data, encoding: output.encoding.map(str::to_string) })
 }
 
@@ -441,7 +442,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for ModelExportWork {
 //#endregion 🔖️Work
 
 /// 📤️ The synchronous path: the file of the instance's inference session as one download.
-pub fn handle(payload: &ExportModel, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &ExportModel, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     if payload.format == "bcf" {
         return issues_output(doc.snapshot).map(download);
     }

@@ -1,0 +1,706 @@
+{
+ "tolerance": 1e-9,
+ "line": [
+  [
+   0,
+   0
+  ],
+  [
+   100,
+   0
+  ],
+  [
+   100,
+   50
+  ]
+ ],
+ "points": [
+  {
+   "at": 0,
+   "point": [
+    0,
+    0
+   ],
+   "tangent": [
+    1,
+    0
+   ]
+  },
+  {
+   "at": 40,
+   "point": [
+    40,
+    0
+   ],
+   "tangent": [
+    1,
+    0
+   ]
+  },
+  {
+   "at": 130,
+   "point": [
+    100,
+    30
+   ],
+   "tangent": [
+    0,
+    1
+   ]
+  },
+  {
+   "at": 150,
+   "point": [
+    100,
+    50
+   ],
+   "tangent": [
+    0,
+    1
+   ]
+  }
+ ],
+ "outside": [
+  -1,
+  151
+ ],
+ "glyph": {
+  "textOrigin": [
+   10,
+   50
+  ],
+  "x": 30,
+  "advance": 20,
+  "probe": [
+   40,
+   40
+  ]
+ },
+ "placements": [
+  {
+   "name": "stands on the left side",
+   "side": "left",
+   "startOffset": 0,
+   "probe": [
+    30,
+    -10
+   ]
+  },
+  {
+   "name": "stands on the right side",
+   "side": "right",
+   "startOffset": 0,
+   "probe": [
+    90,
+    20
+   ]
+  },
+  {
+   "name": "follows the second edge",
+   "side": "left",
+   "startOffset": 100,
+   "probe": [
+    110,
+    30
+   ]
+  },
+  {
+   "name": "drops beyond the end",
+   "side": "left",
+   "startOffset": 200,
+   "probe": null
+  }
+ ],
+ "jump": {
+  "vertices": [
+   [
+    0,
+    0,
+    false
+   ],
+   [
+    10,
+    0,
+    false
+   ],
+   [
+    50,
+    0,
+    true
+   ],
+   [
+    60,
+    0,
+    false
+   ]
+  ],
+  "lengths": [
+   0,
+   10,
+   10,
+   20
+  ],
+  "at": 15,
+  "point": [
+   55,
+   0
+  ]
+ },
+ "curves": {
+  "pointTolerance": 0.5,
+  "tangentTolerance": 0.01,
+  "baseline": [
+   10,
+   50
+  ],
+  "glyphs": [
+   [
+    10,
+    20
+   ],
+   [
+    30,
+    20
+   ],
+   [
+    110,
+    24
+   ]
+  ],
+  "paths": {
+   "ellipse": [
+    {
+     "kind": "move",
+     "to": [
+      200,
+      100
+     ]
+    },
+    {
+     "kind": "arc",
+     "rx": 100,
+     "ry": 50,
+     "rotation": 0,
+     "largeArc": false,
+     "sweep": true,
+     "to": [
+      0,
+      100
+     ]
+    },
+    {
+     "kind": "arc",
+     "rx": 100,
+     "ry": 50,
+     "rotation": 0,
+     "largeArc": false,
+     "sweep": true,
+     "to": [
+      200,
+      100
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "cubic": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      0,
+      100
+     ],
+     "ctrl2": [
+      200,
+      100
+     ],
+     "to": [
+      200,
+      0
+     ]
+    }
+   ],
+   "closed": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      100,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      100,
+      100
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      100
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ]
+  },
+  "cases": [
+   {
+    "name": "ellipse left 0",
+    "path": "ellipse",
+    "side": "left",
+    "startOffset": 0,
+    "placements": [
+     [
+      198.079,
+      109.753,
+      -0.37,
+      0.929
+     ],
+     [
+      186.045,
+      125.477,
+      -0.764,
+      0.645
+     ],
+     [
+      109.102,
+      149.792,
+      -0.999,
+      0.046
+     ]
+    ]
+   },
+   {
+    "name": "ellipse left 120",
+    "path": "ellipse",
+    "side": "left",
+    "startOffset": 120,
+    "placements": [
+     [
+      91.109,
+      149.802,
+      -0.999,
+      -0.045
+     ],
+     [
+      71.21,
+      147.883,
+      -0.989,
+      -0.149
+     ],
+     [
+      1.999,
+      109.948,
+      -0.376,
+      -0.927
+     ]
+    ]
+   },
+   {
+    "name": "ellipse left 444",
+    "path": "ellipse",
+    "side": "left",
+    "startOffset": 444,
+    "placements": [
+     [
+      185.721,
+      74.252,
+      0.769,
+      0.64
+     ],
+     [
+      197.92,
+      89.856,
+      0.383,
+      0.924
+     ],
+     null
+    ]
+   },
+   {
+    "name": "ellipse right 0",
+    "path": "ellipse",
+    "side": "right",
+    "startOffset": 0,
+    "placements": [
+     [
+      198.079,
+      90.247,
+      -0.37,
+      -0.929
+     ],
+     [
+      186.045,
+      74.523,
+      -0.764,
+      -0.645
+     ],
+     [
+      109.102,
+      50.208,
+      -0.999,
+      -0.046
+     ]
+    ]
+   },
+   {
+    "name": "ellipse right 120",
+    "path": "ellipse",
+    "side": "right",
+    "startOffset": 120,
+    "placements": [
+     [
+      91.109,
+      50.198,
+      -0.999,
+      0.045
+     ],
+     [
+      71.21,
+      52.117,
+      -0.989,
+      0.149
+     ],
+     [
+      1.999,
+      90.052,
+      -0.376,
+      0.927
+     ]
+    ]
+   },
+   {
+    "name": "ellipse right 444",
+    "path": "ellipse",
+    "side": "right",
+    "startOffset": 444,
+    "placements": [
+     [
+      185.721,
+      125.748,
+      0.769,
+      -0.64
+     ],
+     [
+      197.92,
+      110.144,
+      0.383,
+      -0.924
+     ],
+     null
+    ]
+   },
+   {
+    "name": "cubic left 0",
+    "path": "cubic",
+    "side": "left",
+    "startOffset": 0,
+    "placements": [
+     [
+      0.694,
+      9.967,
+      0.141,
+      0.99
+     ],
+     [
+      6.545,
+      29.004,
+      0.443,
+      0.897
+     ],
+     [
+      72.693,
+      72.457,
+      0.982,
+      0.187
+     ]
+    ]
+   },
+   {
+    "name": "cubic left 90",
+    "path": "cubic",
+    "side": "left",
+    "startOffset": 90,
+    "placements": [
+     [
+      61.021,
+      69.688,
+      0.961,
+      0.275
+     ],
+     [
+      80.59,
+      73.73,
+      0.991,
+      0.131
+     ],
+     [
+      160.388,
+      61.204,
+      0.885,
+      -0.465
+     ]
+    ]
+   },
+   {
+    "name": "cubic left 239",
+    "path": "cubic",
+    "side": "left",
+    "startOffset": 239,
+    "placements": [
+     [
+      193.485,
+      28.943,
+      0.442,
+      -0.897
+     ],
+     [
+      199.316,
+      9.9,
+      0.14,
+      -0.99
+     ],
+     null
+    ]
+   },
+   {
+    "name": "cubic right 0",
+    "path": "cubic",
+    "side": "right",
+    "startOffset": 0,
+    "placements": [
+     [
+      199.306,
+      9.967,
+      -0.141,
+      0.99
+     ],
+     [
+      193.455,
+      29.004,
+      -0.443,
+      0.897
+     ],
+     [
+      127.307,
+      72.457,
+      -0.982,
+      0.187
+     ]
+    ]
+   },
+   {
+    "name": "cubic right 90",
+    "path": "cubic",
+    "side": "right",
+    "startOffset": 90,
+    "placements": [
+     [
+      138.979,
+      69.688,
+      -0.961,
+      0.275
+     ],
+     [
+      119.41,
+      73.73,
+      -0.991,
+      0.131
+     ],
+     [
+      39.612,
+      61.204,
+      -0.885,
+      -0.465
+     ]
+    ]
+   },
+   {
+    "name": "cubic right 239",
+    "path": "cubic",
+    "side": "right",
+    "startOffset": 239,
+    "placements": [
+     [
+      6.515,
+      28.943,
+      -0.442,
+      -0.897
+     ],
+     [
+      0.684,
+      9.9,
+      -0.14,
+      -0.99
+     ],
+     null
+    ]
+   },
+   {
+    "name": "closed left 0",
+    "path": "closed",
+    "side": "left",
+    "startOffset": 0,
+    "placements": [
+     [
+      10,
+      0,
+      1,
+      0
+     ],
+     [
+      30,
+      0,
+      1,
+      0
+     ],
+     [
+      100,
+      12,
+      0,
+      1
+     ]
+    ]
+   },
+   {
+    "name": "closed left 195",
+    "path": "closed",
+    "side": "left",
+    "startOffset": 195,
+    "placements": [
+     [
+      95,
+      100,
+      -1,
+      0
+     ],
+     [
+      75,
+      100,
+      -1,
+      0
+     ],
+     [
+      0,
+      93,
+      0,
+      -1
+     ]
+    ]
+   },
+   {
+    "name": "closed left 360",
+    "path": "closed",
+    "side": "left",
+    "startOffset": 360,
+    "placements": [
+     [
+      0,
+      30,
+      0,
+      -1
+     ],
+     [
+      0,
+      10,
+      0,
+      -1
+     ],
+     null
+    ]
+   },
+   {
+    "name": "closed right 0",
+    "path": "closed",
+    "side": "right",
+    "startOffset": 0,
+    "placements": [
+     [
+      0,
+      10,
+      0,
+      1
+     ],
+     [
+      0,
+      30,
+      0,
+      1
+     ],
+     [
+      12,
+      100,
+      1,
+      0
+     ]
+    ]
+   },
+   {
+    "name": "closed right 195",
+    "path": "closed",
+    "side": "right",
+    "startOffset": 195,
+    "placements": [
+     [
+      100,
+      95,
+      0,
+      -1
+     ],
+     [
+      100,
+      75,
+      0,
+      -1
+     ],
+     [
+      93,
+      0,
+      -1,
+      0
+     ]
+    ]
+   },
+   {
+    "name": "closed right 360",
+    "path": "closed",
+    "side": "right",
+    "startOffset": 360,
+    "placements": [
+     [
+      30,
+      0,
+      -1,
+      0
+     ],
+     [
+      10,
+      0,
+      -1,
+      0
+     ],
+     null
+    ]
+   }
+  ]
+ }
+}

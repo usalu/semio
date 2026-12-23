@@ -1,0 +1,892 @@
+{
+ "clusters": {
+  "grouped": {
+   "params": {},
+   "nodes": {
+    "__in_1": {
+     "kind": "input",
+     "params": {
+      "channel": "input1",
+      "operators": "dictionary"
+     }
+    },
+    "__in_2": {
+     "kind": "input",
+     "params": {
+      "channel": "input2",
+      "operators": "dictionary"
+     }
+    },
+    "add": {
+     "kind": "math.add",
+     "params": {}
+    },
+    "__out_1": {
+     "kind": "output",
+     "params": {
+      "channel": "output1",
+      "operators": "dictionary"
+     }
+    }
+   },
+   "wires": [
+    [
+     "__in_1",
+     "",
+     "add",
+     "a"
+    ],
+    [
+     "__in_2",
+     "",
+     "add",
+     "b"
+    ],
+    [
+     "add",
+     "sum",
+     "__out_1",
+     ""
+    ]
+   ],
+   "outer": {
+    "in": [
+     "input1",
+     "input2"
+    ],
+    "out": [
+     "output1"
+    ]
+   }
+  },
+  "empty": {
+   "params": {},
+   "nodes": {},
+   "wires": [],
+   "outer": {
+    "in": [],
+    "out": []
+   }
+  }
+ },
+ "cases": [
+  {
+   "name": "filter sets up item, index and a keep that keeps everything",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "mode",
+      "value": "filter"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input1",
+      "input1",
+      false
+     ],
+     [
+      "input2",
+      "input2",
+      false
+     ],
+     [
+      "item",
+      "item",
+      false
+     ],
+     [
+      "index",
+      "index",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ],
+     [
+      "keep",
+      "keep",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_1.>add.a",
+     "__in_2.>add.b",
+     "__keep_all.booleanOut>__out_keep.",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input1",
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {
+     "mode": "filter",
+     "items": {
+      "$schema": "list"
+     }
+    }
+   }
+  },
+  {
+   "name": "fold passes the state through and starts it at zero",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "mode",
+      "value": "fold"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input1",
+      "input1",
+      false
+     ],
+     [
+      "input2",
+      "input2",
+      false
+     ],
+     [
+      "state",
+      "state",
+      false
+     ],
+     [
+      "item",
+      "item",
+      false
+     ],
+     [
+      "index",
+      "index",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ],
+     [
+      "state",
+      "state",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_1.>add.a",
+     "__in_2.>add.b",
+     "__in_state.>__out_state.",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input1",
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {
+     "mode": "fold",
+     "items": {
+      "$schema": "list"
+     },
+     "state": 0
+    }
+   }
+  },
+  {
+   "name": "repeat adds a fed back state and an again that stops",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "mode",
+      "value": "repeat"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input1",
+      "input1",
+      false
+     ],
+     [
+      "input2",
+      "input2",
+      false
+     ],
+     [
+      "state",
+      "state",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ],
+     [
+      "state",
+      "state",
+      false
+     ],
+     [
+      "again",
+      "again",
+      false
+     ]
+    ],
+    "wires": [
+     "__again_never.booleanOut>__out_again.",
+     "__in_1.>add.a",
+     "__in_2.>add.b",
+     "__in_state.>__out_state.",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input1",
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {
+     "mode": "repeat",
+     "state": 0
+    }
+   }
+  },
+  {
+   "name": "each gives an empty cluster an item and a result",
+   "cluster": "empty",
+   "replicas": [
+    [
+     {
+      "field": "mode",
+      "value": "each"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "item",
+      "item",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "result",
+      "result",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_item.>__out_result."
+    ],
+    "outer": {
+     "in": [],
+     "out": []
+    },
+    "params": {
+     "mode": "each",
+     "item": 0
+    }
+   }
+  },
+  {
+   "name": "switching modes keeps every wire",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "mode",
+      "value": "filter"
+     },
+     {
+      "field": "mode",
+      "value": "once"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input1",
+      "input1",
+      false
+     ],
+     [
+      "input2",
+      "input2",
+      false
+     ],
+     [
+      "item",
+      "item",
+      false
+     ],
+     [
+      "index",
+      "index",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ],
+     [
+      "keep",
+      "keep",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_1.>add.a",
+     "__in_2.>add.b",
+     "__keep_all.booleanOut>__out_keep.",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input1",
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {
+     "mode": "once",
+     "items": {
+      "$schema": "list"
+     }
+    }
+   }
+  },
+  {
+   "name": "rename writes the name only, so wires stay",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "port:rename:input:input1",
+      "value": "radius"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input1",
+      "radius",
+      false
+     ],
+     [
+      "input2",
+      "input2",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_1.>add.a",
+     "__in_2.>add.b",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input1",
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {}
+   }
+  },
+  {
+   "name": "move puts a port at a position",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "port:move:input:input2",
+      "value": "0"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input2",
+      "input2",
+      false
+     ],
+     [
+      "input1",
+      "input1",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_1.>add.a",
+     "__in_2.>add.b",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input1",
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {}
+   }
+  },
+  {
+   "name": "a port can take a whole list",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "port:type:input:input1",
+      "value": "list"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input1",
+      "input1",
+      true
+     ],
+     [
+      "input2",
+      "input2",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_1.>add.a",
+     "__in_2.>add.b",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input1",
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {}
+   }
+  },
+  {
+   "name": "remove takes the port's wires inside and outside",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "port:remove:input:input1"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input2",
+      "input2",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_2.>add.b",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {}
+   }
+  },
+  {
+   "name": "an added output passes the first input through",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "port:add:output",
+      "value": "double",
+      "seed": "a"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input1",
+      "input1",
+      false
+     ],
+     [
+      "input2",
+      "input2",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ],
+     [
+      "port_ad5da19ce9",
+      "double",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_1.>__out_port_ad5da19ce9.",
+     "__in_1.>add.a",
+     "__in_2.>add.b",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input1",
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {}
+   }
+  },
+  {
+   "name": "two people add an input of the same name at once",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "port:add:input",
+      "value": "limit",
+      "seed": "a"
+     }
+    ],
+    [
+     {
+      "field": "port:add:input",
+      "value": "limit",
+      "seed": "b"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input1",
+      "input1",
+      false
+     ],
+     [
+      "input2",
+      "input2",
+      false
+     ],
+     [
+      "port_3b08cdb007",
+      "limit",
+      false
+     ],
+     [
+      "port_ad5da19ce9",
+      "limit",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_1.>add.a",
+     "__in_2.>add.b",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input1",
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {}
+   }
+  },
+  {
+   "name": "two people rename different ports at once",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "port:rename:input:input1",
+      "value": "left"
+     }
+    ],
+    [
+     {
+      "field": "port:rename:input:input2",
+      "value": "right"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input1",
+      "left",
+      false
+     ],
+     [
+      "input2",
+      "right",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_1.>add.a",
+     "__in_2.>add.b",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input1",
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {}
+   }
+  },
+  {
+   "name": "two people rename the same port at once and the later one wins",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "port:rename:input:input1",
+      "value": "left"
+     }
+    ],
+    [
+     {
+      "field": "port:rename:input:input1",
+      "value": "right"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input1",
+      "right",
+      false
+     ],
+     [
+      "input2",
+      "input2",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_1.>add.a",
+     "__in_2.>add.b",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input1",
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {}
+   }
+  },
+  {
+   "name": "two people switch to fold at once and get one state",
+   "cluster": "grouped",
+   "replicas": [
+    [
+     {
+      "field": "mode",
+      "value": "fold"
+     }
+    ],
+    [
+     {
+      "field": "mode",
+      "value": "fold"
+     }
+    ]
+   ],
+   "expect": {
+    "inputs": [
+     [
+      "input1",
+      "input1",
+      false
+     ],
+     [
+      "input2",
+      "input2",
+      false
+     ],
+     [
+      "state",
+      "state",
+      false
+     ],
+     [
+      "item",
+      "item",
+      false
+     ],
+     [
+      "index",
+      "index",
+      false
+     ]
+    ],
+    "outputs": [
+     [
+      "output1",
+      "output1",
+      false
+     ],
+     [
+      "state",
+      "state",
+      false
+     ]
+    ],
+    "wires": [
+     "__in_1.>add.a",
+     "__in_2.>add.b",
+     "__in_state.>__out_state.",
+     "add.sum>__out_1."
+    ],
+    "outer": {
+     "in": [
+      "input1",
+      "input2"
+     ],
+     "out": [
+      "output1"
+     ]
+    },
+    "params": {
+     "mode": "fold",
+     "items": {
+      "$schema": "list"
+     },
+     "state": 0
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,942 @@
+{
+  "logic.greater": {
+    "name": {
+      "en": "Greater",
+      "de": "Größer"
+    },
+    "summary": {
+      "en": "True when a is greater than b",
+      "de": "Wahr, wenn a größer als b ist"
+    },
+    "group": {
+      "en": "Compare",
+      "de": "Vergleichen"
+    },
+    "channels": {
+      "a": {
+        "en": "A",
+        "de": "A"
+      },
+      "b": {
+        "en": "B",
+        "de": "B"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.less": {
+    "name": {
+      "en": "Less",
+      "de": "Kleiner"
+    },
+    "summary": {
+      "en": "True when a is less than b",
+      "de": "Wahr, wenn a kleiner als b ist"
+    },
+    "group": {
+      "en": "Compare",
+      "de": "Vergleichen"
+    },
+    "channels": {
+      "a": {
+        "en": "A",
+        "de": "A"
+      },
+      "b": {
+        "en": "B",
+        "de": "B"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.greaterOrEqual": {
+    "name": {
+      "en": "Greater Or Equal",
+      "de": "Größer oder gleich"
+    },
+    "summary": {
+      "en": "True when a is at least b",
+      "de": "Wahr, wenn a mindestens b ist"
+    },
+    "group": {
+      "en": "Compare",
+      "de": "Vergleichen"
+    },
+    "channels": {
+      "a": {
+        "en": "A",
+        "de": "A"
+      },
+      "b": {
+        "en": "B",
+        "de": "B"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.lessOrEqual": {
+    "name": {
+      "en": "Less Or Equal",
+      "de": "Kleiner oder gleich"
+    },
+    "summary": {
+      "en": "True when a is at most b",
+      "de": "Wahr, wenn a höchstens b ist"
+    },
+    "group": {
+      "en": "Compare",
+      "de": "Vergleichen"
+    },
+    "channels": {
+      "a": {
+        "en": "A",
+        "de": "A"
+      },
+      "b": {
+        "en": "B",
+        "de": "B"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.equal": {
+    "name": {
+      "en": "Equal",
+      "de": "Gleich"
+    },
+    "summary": {
+      "en": "True when two values are equal all the way down",
+      "de": "Wahr, wenn zwei Werte bis ins Innerste gleich sind"
+    },
+    "group": {
+      "en": "Compare",
+      "de": "Vergleichen"
+    },
+    "channels": {
+      "a": {
+        "en": "A",
+        "de": "A"
+      },
+      "b": {
+        "en": "B",
+        "de": "B"
+      },
+      "tolerance": {
+        "en": "Tolerance",
+        "de": "Toleranz"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.notEqual": {
+    "name": {
+      "en": "Not Equal",
+      "de": "Ungleich"
+    },
+    "summary": {
+      "en": "True when two values differ anywhere",
+      "de": "Wahr, wenn sich zwei Werte irgendwo unterscheiden"
+    },
+    "group": {
+      "en": "Compare",
+      "de": "Vergleichen"
+    },
+    "channels": {
+      "a": {
+        "en": "A",
+        "de": "A"
+      },
+      "b": {
+        "en": "B",
+        "de": "B"
+      },
+      "tolerance": {
+        "en": "Tolerance",
+        "de": "Toleranz"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.between": {
+    "name": {
+      "en": "Between",
+      "de": "Zwischen"
+    },
+    "summary": {
+      "en": "True when a number lies between low and high",
+      "de": "Wahr, wenn eine Zahl zwischen den Grenzen liegt"
+    },
+    "group": {
+      "en": "Compare",
+      "de": "Vergleichen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "low": {
+        "en": "Low",
+        "de": "Untergrenze"
+      },
+      "high": {
+        "en": "High",
+        "de": "Obergrenze"
+      },
+      "inclusive": {
+        "en": "Inclusive",
+        "de": "Einschließlich"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.not": {
+    "name": {
+      "en": "Not",
+      "de": "Nicht"
+    },
+    "summary": {
+      "en": "Inverts a boolean",
+      "de": "Kehrt einen Wahrheitswert um"
+    },
+    "group": {
+      "en": "Combine",
+      "de": "Verknüpfen"
+    },
+    "channels": {
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      },
+      "booleanOut": {
+        "en": "Negated",
+        "de": "Negiert"
+      }
+    }
+  },
+  "logic.and": {
+    "name": {
+      "en": "And",
+      "de": "Und"
+    },
+    "summary": {
+      "en": "True when every value is true",
+      "de": "Wahr, wenn jeder Wert wahr ist"
+    },
+    "group": {
+      "en": "Combine",
+      "de": "Verknüpfen"
+    },
+    "channels": {
+      "items": {
+        "en": "Values",
+        "de": "Werte"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.or": {
+    "name": {
+      "en": "Or",
+      "de": "Oder"
+    },
+    "summary": {
+      "en": "True when at least one value is true",
+      "de": "Wahr, wenn mindestens ein Wert wahr ist"
+    },
+    "group": {
+      "en": "Combine",
+      "de": "Verknüpfen"
+    },
+    "channels": {
+      "items": {
+        "en": "Values",
+        "de": "Werte"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.xor": {
+    "name": {
+      "en": "Exclusive Or",
+      "de": "Exklusives Oder"
+    },
+    "summary": {
+      "en": "True when an odd number of values is true",
+      "de": "Wahr, wenn ungerade viele Werte wahr sind"
+    },
+    "group": {
+      "en": "Combine",
+      "de": "Verknüpfen"
+    },
+    "channels": {
+      "items": {
+        "en": "Values",
+        "de": "Werte"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.nand": {
+    "name": {
+      "en": "Not And",
+      "de": "Nicht-Und"
+    },
+    "summary": {
+      "en": "False only when a and b are both true",
+      "de": "Nur falsch, wenn a und b beide wahr sind"
+    },
+    "group": {
+      "en": "Combine",
+      "de": "Verknüpfen"
+    },
+    "channels": {
+      "a": {
+        "en": "A",
+        "de": "A"
+      },
+      "b": {
+        "en": "B",
+        "de": "B"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.nor": {
+    "name": {
+      "en": "Not Or",
+      "de": "Nicht-Oder"
+    },
+    "summary": {
+      "en": "True only when a and b are both false",
+      "de": "Nur wahr, wenn a und b beide falsch sind"
+    },
+    "group": {
+      "en": "Combine",
+      "de": "Verknüpfen"
+    },
+    "channels": {
+      "a": {
+        "en": "A",
+        "de": "A"
+      },
+      "b": {
+        "en": "B",
+        "de": "B"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.implies": {
+    "name": {
+      "en": "Implies",
+      "de": "Impliziert"
+    },
+    "summary": {
+      "en": "False only when a is true and b is false",
+      "de": "Nur falsch, wenn a wahr und b falsch ist"
+    },
+    "group": {
+      "en": "Combine",
+      "de": "Verknüpfen"
+    },
+    "channels": {
+      "a": {
+        "en": "A",
+        "de": "A"
+      },
+      "b": {
+        "en": "B",
+        "de": "B"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.all": {
+    "name": {
+      "en": "All",
+      "de": "Alle"
+    },
+    "summary": {
+      "en": "True when every item of a list is true",
+      "de": "Wahr, wenn jedes Listenelement wahr ist"
+    },
+    "group": {
+      "en": "Combine",
+      "de": "Verknüpfen"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.any": {
+    "name": {
+      "en": "Any",
+      "de": "Irgendein"
+    },
+    "summary": {
+      "en": "True when some item of a list is true",
+      "de": "Wahr, wenn ein Listenelement wahr ist"
+    },
+    "group": {
+      "en": "Combine",
+      "de": "Verknüpfen"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.none": {
+    "name": {
+      "en": "None",
+      "de": "Kein"
+    },
+    "summary": {
+      "en": "True when no item of a list is true",
+      "de": "Wahr, wenn kein Listenelement wahr ist"
+    },
+    "group": {
+      "en": "Combine",
+      "de": "Verknüpfen"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.countTrue": {
+    "name": {
+      "en": "Count True",
+      "de": "Wahre zählen"
+    },
+    "summary": {
+      "en": "Counts the true items of a list",
+      "de": "Zählt die wahren Elemente einer Liste"
+    },
+    "group": {
+      "en": "Combine",
+      "de": "Verknüpfen"
+    },
+    "channels": {
+      "list": {
+        "en": "List",
+        "de": "Liste"
+      },
+      "count": {
+        "en": "Count",
+        "de": "Anzahl"
+      }
+    }
+  },
+  "logic.select": {
+    "name": {
+      "en": "Select",
+      "de": "Auswählen"
+    },
+    "summary": {
+      "en": "Takes one of two values by a condition",
+      "de": "Nimmt je nach Bedingung einen von zwei Werten"
+    },
+    "group": {
+      "en": "Choose",
+      "de": "Auswählen"
+    },
+    "channels": {
+      "condition": {
+        "en": "Condition",
+        "de": "Bedingung"
+      },
+      "whenTrue": {
+        "en": "When True",
+        "de": "Wenn wahr"
+      },
+      "whenFalse": {
+        "en": "When False",
+        "de": "Wenn falsch"
+      },
+      "result": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    }
+  },
+  "logic.switch": {
+    "name": {
+      "en": "Switch",
+      "de": "Verzweigen"
+    },
+    "summary": {
+      "en": "Takes the case at an index, else the default",
+      "de": "Nimmt den Fall am Index, sonst den Standardwert"
+    },
+    "group": {
+      "en": "Choose",
+      "de": "Auswählen"
+    },
+    "channels": {
+      "index": {
+        "en": "Index",
+        "de": "Index"
+      },
+      "cases": {
+        "en": "Cases",
+        "de": "Fälle"
+      },
+      "default": {
+        "en": "Default",
+        "de": "Standardwert"
+      },
+      "result": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    }
+  },
+  "logic.match": {
+    "name": {
+      "en": "Match",
+      "de": "Zuordnen"
+    },
+    "summary": {
+      "en": "Takes the entry of a key, else the default",
+      "de": "Nimmt den Eintrag zum Schlüssel, sonst den Standardwert"
+    },
+    "group": {
+      "en": "Choose",
+      "de": "Auswählen"
+    },
+    "channels": {
+      "key": {
+        "en": "Key",
+        "de": "Schlüssel"
+      },
+      "dictionary": {
+        "en": "Dictionary",
+        "de": "Wörterbuch"
+      },
+      "default": {
+        "en": "Default",
+        "de": "Standardwert"
+      },
+      "result": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    }
+  },
+  "logic.coalesce": {
+    "name": {
+      "en": "Coalesce",
+      "de": "Erster Wert"
+    },
+    "summary": {
+      "en": "Takes the first value that is not empty",
+      "de": "Nimmt den ersten Wert, der nicht leer ist"
+    },
+    "group": {
+      "en": "Choose",
+      "de": "Auswählen"
+    },
+    "channels": {
+      "items": {
+        "en": "Values",
+        "de": "Werte"
+      },
+      "result": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    }
+  },
+  "logic.gate": {
+    "name": {
+      "en": "Gate",
+      "de": "Schranke"
+    },
+    "summary": {
+      "en": "Passes a value while open, else yields empty",
+      "de": "Lässt offen den Wert durch, sonst leer"
+    },
+    "group": {
+      "en": "Choose",
+      "de": "Auswählen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "open": {
+        "en": "Open",
+        "de": "Offen"
+      },
+      "result": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    }
+  },
+  "logic.assert": {
+    "name": {
+      "en": "Assert",
+      "de": "Zusichern"
+    },
+    "summary": {
+      "en": "Passes a value only while a condition holds",
+      "de": "Lässt den Wert nur bei erfüllter Bedingung durch"
+    },
+    "group": {
+      "en": "Choose",
+      "de": "Auswählen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "condition": {
+        "en": "Condition",
+        "de": "Bedingung"
+      },
+      "message": {
+        "en": "Message",
+        "de": "Meldung"
+      },
+      "result": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    }
+  },
+  "logic.isEmpty": {
+    "name": {
+      "en": "Is Empty",
+      "de": "Ist leer"
+    },
+    "summary": {
+      "en": "True when there is no content",
+      "de": "Wahr, wenn kein Inhalt vorhanden ist"
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.isNumber": {
+    "name": {
+      "en": "Is Number",
+      "de": "Ist Zahl"
+    },
+    "summary": {
+      "en": "True for a number",
+      "de": "Wahr bei einer Zahl"
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.isText": {
+    "name": {
+      "en": "Is Text",
+      "de": "Ist Text"
+    },
+    "summary": {
+      "en": "True for a text",
+      "de": "Wahr bei einem Text"
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.isBoolean": {
+    "name": {
+      "en": "Is Boolean",
+      "de": "Ist Wahrheitswert"
+    },
+    "summary": {
+      "en": "True for a boolean",
+      "de": "Wahr bei einem Wahrheitswert"
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.isList": {
+    "name": {
+      "en": "Is List",
+      "de": "Ist Liste"
+    },
+    "summary": {
+      "en": "True for a list",
+      "de": "Wahr bei einer Liste"
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.isDictionary": {
+    "name": {
+      "en": "Is Dictionary",
+      "de": "Ist Wörterbuch"
+    },
+    "summary": {
+      "en": "True for a plain dictionary",
+      "de": "Wahr bei einem einfachen Wörterbuch"
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.hasSchema": {
+    "name": {
+      "en": "Has Schema",
+      "de": "Hat Schema"
+    },
+    "summary": {
+      "en": "True when a value has the named schema",
+      "de": "Wahr, wenn ein Wert das genannte Schema hat"
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "schema": {
+        "en": "Schema",
+        "de": "Schema"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.typeOf": {
+    "name": {
+      "en": "Type Of",
+      "de": "Typ von"
+    },
+    "summary": {
+      "en": "Names the schema of a value",
+      "de": "Nennt das Schema eines Werts"
+    },
+    "group": {
+      "en": "Inspect",
+      "de": "Prüfen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "type": {
+        "en": "Type",
+        "de": "Typ"
+      }
+    }
+  },
+  "logic.try": {
+    "name": {
+      "en": "Try",
+      "de": "Versuchen"
+    },
+    "summary": {
+      "en": "Takes the value, or the fallback when its source failed",
+      "de": "Nimmt den Wert, oder den Ersatz, wenn die Quelle gescheitert ist"
+    },
+    "group": {
+      "en": "Recover",
+      "de": "Abfangen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "fallback": {
+        "en": "Fallback",
+        "de": "Ersatz"
+      },
+      "result": {
+        "en": "Result",
+        "de": "Ergebnis"
+      }
+    }
+  },
+  "logic.isError": {
+    "name": {
+      "en": "Is Error",
+      "de": "Ist Fehler"
+    },
+    "summary": {
+      "en": "True when the value's source failed",
+      "de": "Wahr, wenn die Quelle des Werts gescheitert ist"
+    },
+    "group": {
+      "en": "Recover",
+      "de": "Abfangen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    }
+  },
+  "logic.errorMessage": {
+    "name": {
+      "en": "Error Message",
+      "de": "Fehlermeldung"
+    },
+    "summary": {
+      "en": "Names why the value's source failed",
+      "de": "Nennt, warum die Quelle des Werts gescheitert ist"
+    },
+    "group": {
+      "en": "Recover",
+      "de": "Abfangen"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "message": {
+        "en": "Message",
+        "de": "Meldung"
+      }
+    }
+  }
+}

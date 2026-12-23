@@ -148,7 +148,7 @@ fn drawing_gesture_owner_closes_under_the_framework_page_grant() {
 
 #[test]
 fn drawing_retained_decoder_is_incremental_exact_and_fail_closed() {
-    let pointer_move = wire(&DrawingCommand::CanvasPointerMove(semio_s_artifact_draw_drawing_editor_tool::canvas_pointer_move::CanvasPointerMove { shift: false, alt: false,  x: 1.0, y: 2.0, width: 10.0, height: 10.0, samples: Vec::new() }));
+    let pointer_move = wire(&DrawingCommand::CanvasPointerMove(semio_s_artifact_draw_drawing_editor_tool::canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false,  x: 1.0, y: 2.0, width: 10.0, height: 10.0, samples: Vec::new() }));
     let pointer_up = wire(&DrawingCommand::CanvasPointerUp(semio_s_artifact_draw_drawing_editor_tool::canvas_pointer_up::CanvasPointerUp { alt: false,  x: 1.0, y: 2.0, width: 10.0, height: 10.0, shift: false, ctrl: false, meta: false, cancelled: false }));
     assert!(decode_retained("canvasPointerMove", &pointer_move));
     assert!(decode_retained("canvasEscape", &wire(&DrawingCommand::CanvasEscape(semio_s_artifact_draw_drawing_editor_tool::canvas_escape::CanvasEscape {}))));
@@ -159,7 +159,7 @@ fn drawing_retained_decoder_is_incremental_exact_and_fail_closed() {
 }
 
 #[test]
-fn drawing_preview_rejects_a_stale_revision_and_cancels_the_owner() {
+fn drawing_preview_drops_a_resting_gesture_while_a_live_one_outlives_another_authors_change() {
     let mut caller = original_caller();
     let mut owner = DrawingInstanceOperationOwner::new();
     let operation = key(9, 4);
@@ -168,6 +168,13 @@ fn drawing_preview_rejects_a_stale_revision_and_cancels_the_owner() {
     owner.active = Some((operation, source));
     assert!(owner.preview_projection(SceneIdentity{revision:[2;32],..source}, "selectDirect").is_none());
     assert!(owner.active.is_none());
+    let remote=key(10, 4);
+    assert!(owner.operations.admit(remote, DrawingGestureOperationOwner::new(DRAWING_DEFAULT_UTILITY, "")).is_ok());
+    owner.active = Some((remote, source));
+    assert!(owner.carries_over(remote, source, SceneIdentity{revision:[2;32],base:12,..source}), "another author's change keeps the gesture");
+    assert!(!owner.carries_over(remote, source, SceneIdentity{instance:2,..source}), "another app instance never inherits it");
+    owner.operations.cancel(remote);
+    owner.active = None;
     for _ in 0..128 {
         if owner.operations.is_empty() {
             break;

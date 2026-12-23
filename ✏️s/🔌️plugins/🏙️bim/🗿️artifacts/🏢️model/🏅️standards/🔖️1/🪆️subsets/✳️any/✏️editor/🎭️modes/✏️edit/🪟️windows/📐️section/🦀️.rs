@@ -1,12 +1,14 @@
 //! 📐️ BIM section window: one authored section or elevation view on a `Canvas2d` surface. It paints the `view-linework` inference of the configured view: the poché of the solids the plane cuts, what lies behind the
 //! plane with its hidden lines removed, and the storey levels as datum lines. The drawing is in the coordinates of the view, `u` running to the right along the plane and the elevation above the building datum running up, and
-//! the selection is highlighted by element id in the canvas overlay lane above the unchanged drawing. Nothing here computes geometry: a view without linework paints nothing, and the plane itself is authored in the view, never in this window.
+//! the selection and the hover are highlighted by element id in the canvas overlay lane above the unchanged drawing; what a pointer hits is answered by [`pick`]. Nothing here computes geometry: a view without linework paints nothing, and the plane itself is authored in the view, never in this window.
 
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
+#[path = "🎯️pick/🦀️.rs"]
+pub mod pick;
 
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
-use crate::editor::bim::kit::{visible_in_options, Shown, meta_record, text_record, Colour, Ink, Medium};
+use crate::editor::bim::kit::{element_extent, element_heights, element_storey, levels_of, visible_in_options, Shown, meta_record, text_record, Colour, Ink, Medium};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
@@ -49,14 +51,14 @@ pub fn definition() -> WindowKindDefinition {
 //#region 🔖️View
 /// 📐️ Every section and elevation view of the model in browser order: by building, sections before elevations, then name.
 pub fn vertical_views(snapshot: &ModelSnapshot) -> Vec<String> {
-    let mut rows: Vec<(&String, bool, &String, &String)> = snapshot.views.iter().filter(|(_, view)| view.kind.is_vertical() && view.plane.is_some()).map(|(id, view)| (&view.building, view.kind == semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Elevation, &view.name, id)).collect();
+    let mut rows: Vec<(&String, bool, &String, &String)> = snapshot.views.iter().filter(|(_, view)| view.kind.is_vertical() && semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view).plane.is_some()).map(|(id, view)| (&view.building, view.kind == semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Elevation, &view.name, id)).collect();
     rows.sort();
     rows.into_iter().map(|row| row.3.clone()).collect()
 }
 
 /// 📐️ The view a section window shows: its configured one while it still is a section or elevation, else the first one in browser order; none when the model has no such view.
 pub fn active_view(snapshot: &ModelSnapshot, config: &config::BimSectionWindowConfig) -> Option<String> {
-    if snapshot.views.get(&config.view).is_some_and(|view| view.kind.is_vertical() && view.plane.is_some()) {
+    if snapshot.views.get(&config.view).is_some_and(|view| view.kind.is_vertical() && semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view).plane.is_some()) {
         return Some(config.view.clone());
     }
     vertical_views(snapshot).into_iter().next()
@@ -64,7 +66,7 @@ pub fn active_view(snapshot: &ModelSnapshot, config: &config::BimSectionWindowCo
 
 /// 📐️ The plane of the view a section window shows.
 pub fn plane_of(snapshot: &ModelSnapshot, config: &config::BimSectionWindowConfig) -> Option<ViewPlane> {
-    active_view(snapshot, config).and_then(|id| snapshot.views.get(&id)).and_then(|view| view.plane)
+    active_view(snapshot, config).and_then(|id| snapshot.views.get(&id)).and_then(|view| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view).plane)
 }
 //#endregion 🔖️View
 
@@ -144,8 +146,7 @@ fn scene_of(snapshot: &ModelSnapshot, inference: &ModelInference, config: &confi
     let drawing = active_view(snapshot, config).and_then(|view| inference.view_linework.get(&view));
     let filtered = drawing.map(|drawing| {
         let mut drawing = drawing.clone();
-        let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
-        let visible = |id: &String| shown.element(id) && visible_in_options(inference, id, &config.selected_options, &config.workset_visibility);
+        let visible = lets_show(snapshot, config);
         drawing.lines.regions.retain(|region| visible(&region.element));
         drawing.lines.polylines.retain(|line| visible(&line.element));
         drawing.lines.texts.retain(|text| visible(&text.element));
@@ -154,7 +155,10 @@ fn scene_of(snapshot: &ModelSnapshot, inference: &ModelInference, config: &confi
     let drawing = filtered.as_ref();
     let framing = drawing.filter(|_| !config.framed).and_then(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds(&drawing.lines)).map(|bounds| semio_plugin::Canvas2dFraming { revision, bounds, padding: 48.0 });
     let mut records = records(drawing, utility, labels);
-    let lit = drawing.map(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::highlight(&drawing.lines, selection, Medium::Screen)).unwrap_or_default();
+    let mut lit = drawing.map(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::highlight(&drawing.lines, selection, Medium::Screen)).unwrap_or_default();
+    if !selection.is_empty() {
+        lit.extend(unlined_lines(snapshot, inference, config).map(|lines| semio_s_artifact_bim_model_plan_linework::render::plan::highlight(&lines, selection, Medium::Screen)).unwrap_or_default());
+    }
     let lane = |marks: &[DslValue]| (!marks.is_empty()).then(|| semio_framework_pack_json::to_json_string(&marks.to_vec()));
     let mut over = lane(&[lit.as_slice(), overlay].concat());
     if over.as_ref().is_some_and(|text| text.len() > OVERLAY_LANE_BYTES) {
@@ -169,6 +173,56 @@ fn scene_of(snapshot: &ModelSnapshot, inference: &ModelInference, config: &confi
     scene.framing = framing;
     scene.overlay_layers_json = over;
     scene
+}
+
+/// 🫥️ The openings and rooms the window can pick although the drawing has no shape of them, as linework to highlight.
+fn unlined_lines(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig) -> Option<semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanLinework> {
+    let view = active_view(snapshot, config)?;
+    let drawing = &inference.view_linework.get(&view)?.lines;
+    let unlined = pick::unlined(snapshot, inference, &view, drawing);
+    let visible = lets_show(snapshot, config);
+    let regions = unlined.holes.into_iter().map(|hole| hole.region).chain(unlined.rooms).filter(|region| visible(&region.element)).collect();
+    Some(semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanLinework { storey: String::new(), cut_height: 0.0, cut_elevation: drawing.cut_elevation, regions, polylines: Vec::new(), texts: Vec::new(), bounds: drawing.bounds })
+}
+
+/// 👁️ Whether the window's hide and isolate lists, design options and worksets let element `id` be drawn.
+pub fn lets_show<'a>(snapshot: &'a ModelSnapshot, config: &'a config::BimSectionWindowConfig) -> impl Fn(&str) -> bool + 'a {
+    let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+    move |id| shown.element(id) && visible_in_options(snapshot, id, &config.selected_options, &config.workset_visibility)
+}
+
+/// 🖍️ Whether the window shows element `id`, from the element's own data and without linework: the lists, then the categories and phase of the shown view and whether the element reaches into its building, depth and crop.
+pub fn shows<'a>(snapshot: &'a ModelSnapshot, config: &'a config::BimSectionWindowConfig) -> impl Fn(&str) -> bool + 'a {
+    let listed = lets_show(snapshot, config);
+    let view = active_view(snapshot, config).and_then(|id| snapshot.views.get(&id)).map(|view| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view));
+    let frame = view.as_ref().and_then(|view| view.plane.as_ref()).and_then(semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::view_linework::frame::Frame::of);
+    let levels = levels_of(snapshot);
+    move |id| {
+        listed(id) && view.as_ref().zip(frame.as_ref()).is_none_or(|(view, frame)| {
+            let unbuilt = snapshot.grids.contains_key(id) || view.kind != semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Section && snapshot.spaces.contains_key(id);
+            if unbuilt || !semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::filters::view_admits(snapshot, view, id, semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::filters::category_of_element(snapshot, id)) {
+                return false;
+            }
+            if element_storey(snapshot, id).and_then(|storey| snapshot.storeys.get(&storey)).is_some_and(|storey| storey.building != view.building) {
+                return false;
+            }
+            let (Some([x0, y0, x1, y1]), Some((base, top))) = (element_extent(snapshot, &levels, id), element_heights(snapshot, &levels, id)) else { return true };
+            let bounds = semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::SolidBounds { min: semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::SolidPoint { x: x0, y: y0, z: base }, max: semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::SolidPoint { x: x1, y: y1, z: top } };
+            let (u0, u1, _, _) = frame.ranges(&bounds);
+            frame.sees(&bounds, view.depth) && view.crop.is_none_or(|crop| u0 <= crop.max.x && u1 >= crop.min.x && base <= crop.max.y && top >= crop.min.y)
+        })
+    }
+}
+
+/// 🫳️ The marks of the hovered elements that are not selected, painted with the overlay of the window.
+pub fn hover_records(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], hover: &[String]) -> Vec<DslValue> {
+    let Some(view) = active_view(snapshot, config).filter(|_| !hover.is_empty()) else { return Vec::new() };
+    let Some(drawing) = inference.view_linework.get(&view) else { return Vec::new() };
+    let visible = lets_show(snapshot, config);
+    let hover: Vec<String> = hover.iter().filter(|id| visible(id)).cloned().collect();
+    let mut marks = semio_s_artifact_bim_model_plan_linework::render::plan::hover_marks(&drawing.lines, selection, &hover, Medium::Screen);
+    marks.extend(unlined_lines(snapshot, inference, config).map(|lines| semio_s_artifact_bim_model_plan_linework::render::plan::hover_marks(&lines, selection, &hover, Medium::Screen)).unwrap_or_default());
+    marks
 }
 //#endregion 🔖️Render
 

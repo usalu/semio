@@ -402,7 +402,8 @@ impl WorldInteractionAuthority {
                 }
                 let dragged = motion && self.engagement_press;
                 if selection_state.engagement_session_active && (everywhere && motion || starts || dragged || released) {
-                    self.active = plan_world3d_engagement_pointer(session_state, camera_state, selection_state, &intent).map(|plan| WorldInteractionActive::Plan { plan, retirement: None });
+                    let drag = world3d_drag_axis_point(session_state, camera_state, scene_state, intent.x, intent.y);
+                    self.active = plan_world3d_engagement_pointer(session_state, camera_state, selection_state, &intent, drag).map(|plan| WorldInteractionActive::Plan { plan, retirement: None });
                 }
                 if self.active.is_none() {
                     self.queue.retire_front(intent.generation);
@@ -426,7 +427,7 @@ impl WorldInteractionAuthority {
                 let dx = intent.x - self.left_orbit_origin[0];
                 let dy = intent.y - self.left_orbit_origin[1];
                 self.left_orbit_moved |= (dx * dx + dy * dy).sqrt() > CLICK_DRAG_THRESHOLD_PX;
-                let click = released && !self.left_orbit_moved && selection_gesture && session_state.active_utility != "select";
+                let click = released && !self.left_orbit_moved && selection_gesture;
                 if released {
                     self.left_orbit = false;
                 }
@@ -462,7 +463,7 @@ impl WorldInteractionAuthority {
                 }
             }
         }
-        let select_marquee_route = selection_gesture && (session_state.active_utility == "select" || intent.shift || intent.ctrl || intent.meta);
+        let select_marquee_route = selection_gesture && (session_state.select_utility_armed || intent.shift || intent.ctrl || intent.meta);
         if intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0 && intent.down && select_marquee_route {
             if self.marquee.is_some() {
                 self.faulted = true;

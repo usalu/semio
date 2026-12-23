@@ -54,7 +54,7 @@ fn polygon_row(polygon: &[[f64; 2]; 4], y: f64) -> (f64, f64) {
 
 /// 🌿 Intersects compound path rows and convex form clips at native pixel centers.
 pub(super) fn path_clip_bands(
-    polygons: &[[[f64; 2]; 4]], paths: &[Vec<crate::canvas2d_paint::Trapezoid>], bounds: [f64; 4],
+    polygons: &[[[f64; 2]; 4]], paths: &[impl AsRef<[crate::canvas2d_paint::Trapezoid]>], bounds: [f64; 4],
 ) -> Vec<[u32; 4]> {
     let [left, top, right, bottom] = bounds;
     if !bounds.into_iter().all(f64::is_finite) || right <= left || bottom <= top
@@ -78,7 +78,7 @@ pub(super) fn path_clip_bands(
         allowed.push((first, last));
         for path in paths {
             row_path.clear();
-            for slab in path.iter().filter(|slab| slab.top <= y && y < slab.bottom) {
+            for slab in path.as_ref().iter().filter(|slab| slab.top <= y && y < slab.bottom) {
                 let ratio = (y - slab.top) / (slab.bottom - slab.top);
                 let start = edge(slab.top_left + ratio * (slab.bottom_left - slab.top_left));
                 let end = edge(slab.top_right + ratio * (slab.bottom_right - slab.top_right));
@@ -125,6 +125,23 @@ fn intersect_spans(left: &[(u32, u32)], right: &[(u32, u32)], out: &mut Vec<(u32
 #[cfg(test)]
 mod tests {
     use super::polygon_clip_bands;
+
+    #[test]
+    fn mask_coverage_clips_content_to_the_union_of_its_mattes() {
+        use super::super::{canvas_mask_coverage, CanvasLayer};
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🎭️mask-coverage/🔣️.json")).unwrap();
+        let (width, height) = (fixture["width"].as_f64().unwrap(), fixture["height"].as_f64().unwrap());
+        let layers: Vec<CanvasLayer> = serde_json::from_value(fixture["layers"].clone()).unwrap();
+        let masks = canvas_mask_coverage(&layers, &crate::canvas2d_paint::Affine::node(None), (0.0, height));
+        let paths: Vec<_> = masks.values().collect();
+        let bands = super::path_clip_bands(&[], &paths, [0.0, 0.0, width, height]);
+        for probe in fixture["probes"].as_array().unwrap() {
+            let x = probe["at"][0].as_u64().unwrap() as u32;
+            let y = probe["at"][1].as_u64().unwrap() as u32;
+            let covered = bands.iter().any(|&[left, top, w, h]| (left..left + w).contains(&x) && (top..top + h).contains(&y));
+            assert_eq!(covered, probe["covered"].as_bool().unwrap(), "probe {x},{y}");
+        }
+    }
 
     #[test]
     fn skewed_clip_admits_only_pixels_inside_pdf_form() {

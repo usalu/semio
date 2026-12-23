@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/block/mutation/resize-block/schema.json",
   "title": "ResizeBlock",
+  "x-semio-ui": {
+    "label": {
+      "en": "Resize block",
+      "de": "Blockgröße ändern"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

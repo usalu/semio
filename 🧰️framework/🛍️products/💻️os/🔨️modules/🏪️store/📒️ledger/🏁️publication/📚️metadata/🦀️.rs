@@ -3,12 +3,11 @@ use crate::{CursorRevisionAccumulator,CursorRevisionRecord,native_digest::{Nativ
 use semio_os_spr::{Edit,Mutation,MutationId};
 use semio_os_vcs::{ArtifactHistoryKey,HistoryPageStack};
 use semio_framework_value::{RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,ValueError,ValueRefusalKind};
-use semio_framework_value_persistent::list::PagedList;
 use std::mem::{ManuallyDrop,size_of};
 use protocol::HistoryFoldIndex;
 use semio_framework_value::retained_clone::RetainedCloneClose;
 /// 🪪️ These pure codec borrows remain protected by the enclosing publisher's actual original history read.
-pub struct ReplayMetadataRow<'a,M>{pub ledger_key:ArtifactHistoryKey,pub edit:&'a Edit<M>,pub inverse:&'a PagedList<M,{usize::MAX}>,pub supersessions:&'a crate::lifted_replay::EffectiveSupersessions,pub flags:&'a HistoryFoldIndex<([u8;32],usize),bool>,pub previous_flags:&'a HistoryFoldIndex<([u8;32],usize),bool>}
+pub struct ReplayMetadataRow<'a,M>{pub ledger_key:ArtifactHistoryKey,pub edit:&'a Edit<M>,pub supersessions:&'a crate::lifted_replay::EffectiveSupersessions,pub flags:&'a HistoryFoldIndex<([u8;32],usize),bool>,pub previous_flags:&'a HistoryFoldIndex<([u8;32],usize),bool>}
 /// 🧳️ Private metadata and its close cursor retain every admitted backing until transfer or retirement.
 pub struct OriginalReplayMetadata{revision:ManuallyDrop<Option<CursorRevisionAccumulator>>,cursor:ManuallyDrop<Option<HistoryPageStack<String>>>,retirement:RetainedCloneClose,digest:NativeEditDigest,effective:NativeEffectiveDigest,id_digest:OriginalIdDigest,source:Option<(ArtifactHistoryKey,usize)>,ordinal:usize,redo_ordinal:usize,operation:usize,phase:u8,finished:bool,closing:bool}
 fn invalid(text:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,text)}
@@ -84,10 +83,10 @@ impl OriginalReplayMetadata{
  /// 🏁️ Readiness grants no visibility; publication still owns its original common decision.
  pub fn prepared(&self)->bool{self.finished&&!self.closing}
  /// 🪡️ Advances one actual original metadata action and returns its exact ownership receipt.
- pub fn advance<P,M:Mutation<P>>(&mut self,row:Option<ReplayMetadataRow<'_,M>>,redo:&HistoryPageStack<CursorRevisionRecord>,grant:RetainedCloneGrant,mut digest:impl FnMut(&mut NativeEditDigest,&Edit<M>,&PagedList<M,{usize::MAX}>,RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress>,mut admit:impl FnMut(usize)->Result<(),ValueError>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress>{
+ pub fn advance<P,M:Mutation<P>>(&mut self,row:Option<ReplayMetadataRow<'_,M>>,redo:&HistoryPageStack<CursorRevisionRecord>,grant:RetainedCloneGrant,mut digest:impl FnMut(&mut NativeEditDigest,&Edit<M>,RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress>,mut admit:impl FnMut(usize)->Result<(),ValueError>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress>{
   let mut work=0;let result=(||{
   if grant.maximum_items==0||grant.maximum_copy_bytes==0||grant.maximum_depth==0{return Ok(Default::default())}if self.closing{return Err(invalid("closing replay metadata cannot resume preparation"))}if self.finished{return Ok(Default::default())}let Some(row)=row else{if self.redo_ordinal<redo.len(){let target=&mut self.revision.as_mut().unwrap().redo;let d=RetirementDemand{copy_bytes:size_of::<CursorRevisionRecord>()+size_of::<usize>(),capacity_bytes:target.next_push_allocation_bytes(),depth:1,..Default::default()};if !permits(grant,d){return Ok(Default::default())}work=1;admit(d.capacity_bytes)?;target.try_push(redo[self.redo_ordinal].clone()).map_err(|_|invalid("admitted replay redo backing refused its original row"))?;self.redo_ordinal+=1;return Ok(p(d))}let d=RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()};if !permits(grant,d){return Ok(Default::default())}work=1;if self.source.is_some(){return Err(invalid("replay metadata lost its original active edit"))}self.finished=true;return Ok(p(d))};let address=row.edit as*const _ as usize;if self.source.is_some_and(|source|source!=(row.ledger_key,address)){return Err(invalid("replay metadata changed its original edit loan"))}
-  if self.phase==0{let turn=digest(&mut self.digest,row.edit,row.inverse,grant);work=turn.work;if turn.work!=0||turn.result.as_ref().is_ok_and(|receipt|*receipt!=RetainedCloneProgress::default()){self.source=Some((row.ledger_key,address));}let receipt=turn.result?;if self.digest.digest().is_some(){self.phase=1;}return Ok(receipt)}
+  if self.phase==0{let turn=digest(&mut self.digest,row.edit,grant);work=turn.work;if turn.work!=0||turn.result.as_ref().is_ok_and(|receipt|*receipt!=RetainedCloneProgress::default()){self.source=Some((row.ledger_key,address));}let receipt=turn.result?;if self.digest.digest().is_some(){self.phase=1;}return Ok(receipt)}
   if self.phase==1{let turn=self.effective.advance::<P,M>(row.edit,row.supersessions,self.digest.digest().unwrap(),grant);work=turn.work;let receipt=turn.result?;if self.effective.digest().is_some(){self.phase=2;}return Ok(receipt)}
   if self.id_digest.digest().is_none(){let turn=self.id_digest.advance(row.edit.id.as_bytes(),grant);work=turn.work;return turn.result}
   let id_digest=self.id_digest.digest().unwrap();

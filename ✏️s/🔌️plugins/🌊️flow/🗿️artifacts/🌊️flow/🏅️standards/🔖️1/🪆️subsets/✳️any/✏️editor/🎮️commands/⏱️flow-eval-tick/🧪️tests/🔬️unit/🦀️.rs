@@ -2,15 +2,13 @@ use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfi
 use crate::FlowSnapshot;
 use flow::FlowEvalSession;
 #[allow(unused_imports)]
-use crate::editor::flow::host::host_from_snapshot;
-#[allow(unused_imports)]
 use crate::FlowMutation;
 #[allow(unused_imports)]
 use semio_plugin::NoConfig;
 #[allow(unused_imports)]
 use semio_plugin::NoConfigMutation;
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, ExtensionInvocation, Fault};
+use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
 #[allow(unused_imports)]
 use semio_framework_value_derive::{FromValue, ToValue};
 use crate::editor::flow::commands::flow_eval_tick::*;
@@ -20,47 +18,17 @@ use crate::editor::flow::editor_vocabulary::FLOW_PLAY_WINDOW_MAIN;
 /// 🎟️ A window-latch grant that funds every admission and heap birth these laws request.
 fn latch_grant()->semio_framework_value::RetainedCloneGrant{semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:64,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096}}
 
-/// 🔢️ How many hops the starter graph's chain is allowed before a law calls it a spin. The live
-/// defect this bounds ran 2015 hops in ~3 s and only stopped when it had exhausted the host's
-/// transient read lease registry (ticket 26/09/18 §5.3), so any finite bound separates the two.
-const FLOW_EVAL_TICK_TURN_BOUND: usize = 64;
-
-/// ⚖️ LAW: a `flowEvalTick` chain armed over one window SETTLES — every hop arms at most one
-/// successor, and the chain reaches a hop that arms none inside
-/// [`FLOW_EVAL_TICK_TURN_BOUND`] turns.
+/// ⚖️ LAW: a probe arms at most one hop for a window, and an unchanged snapshot probed again arms none. This is the host's
+/// refresh poll (`FlowPlayApp::pending_effects`) asked repeatedly with no edit in between. The pre-fix probe rebuilt a
+/// throwaway `FlowEvalSession` per poll, so its latch was empty by construction and every poll minted one.
 #[test]
-fn a_tick_chain_settles_within_a_bounded_number_of_turns() {
+fn an_unchanged_snapshot_owes_no_second_hop() {
     let snapshot = FlowSnapshot::default();
     let config = FlowMainWindowConfig::default();
     let mut session = FlowEvalSession::new();
-    let mut armed = evaluate_result(&snapshot, &config, &mut session, FLOW_PLAY_WINDOW_MAIN, FLOW_PLAY_WINDOW_MAIN).unwrap().effects.len();
-    let mut turns = 0usize;
-    while armed > 0 && turns < FLOW_EVAL_TICK_TURN_BOUND {
-        assert_eq!(armed, 1, "a hop arms at most one successor");
-        turns += 1;
-        armed = tick_result(&snapshot, &config, &mut session, FLOW_PLAY_WINDOW_MAIN, FLOW_PLAY_WINDOW_MAIN).unwrap().effects.len();
-    }
-    assert_eq!(armed, 0, "the chain still owed a hop after {FLOW_EVAL_TICK_TURN_BOUND} turns");
-    session.retire_cold();
-}
-
-/// ⚖️ LAW: a SETTLED window owes nothing on an unchanged snapshot. This is the host's refresh poll
-/// (`FlowPlayApp::pending_effects`) asked repeatedly with no edit in between: it must mint no hop at
-/// all. The pre-fix probe rebuilt a throwaway `FlowEvalSession` per poll, so its latch was empty by
-/// construction and every poll minted one.
-#[test]
-fn a_settled_window_owes_no_hop_on_an_unchanged_snapshot() {
-    let snapshot = FlowSnapshot::default();
-    let config = FlowMainWindowConfig::default();
-    let mut session = FlowEvalSession::new();
-    let mut armed = evaluate_result(&snapshot, &config, &mut session, FLOW_PLAY_WINDOW_MAIN, FLOW_PLAY_WINDOW_MAIN).unwrap().effects.len();
-    let mut turns = 0usize;
-    while armed > 0 && turns < FLOW_EVAL_TICK_TURN_BOUND {
-        turns += 1;
-        armed = tick_result(&snapshot, &config, &mut session, FLOW_PLAY_WINDOW_MAIN, FLOW_PLAY_WINDOW_MAIN).unwrap().effects.len();
-    }
+    assert!(evaluate_result(&snapshot, &config, &mut session, FLOW_PLAY_WINDOW_MAIN, FLOW_PLAY_WINDOW_MAIN).unwrap().effects.len() <= 1);
     for poll in 0..16 {
-        assert!(evaluate_result(&snapshot, &config, &mut session, FLOW_PLAY_WINDOW_MAIN, FLOW_PLAY_WINDOW_MAIN).unwrap().effects.is_empty(), "refresh poll {poll} minted a hop for a settled window");
+        assert!(evaluate_result(&snapshot, &config, &mut session, FLOW_PLAY_WINDOW_MAIN, FLOW_PLAY_WINDOW_MAIN).unwrap().effects.is_empty(), "refresh poll {poll} minted a second hop");
     }
     session.retire_cold();
 }

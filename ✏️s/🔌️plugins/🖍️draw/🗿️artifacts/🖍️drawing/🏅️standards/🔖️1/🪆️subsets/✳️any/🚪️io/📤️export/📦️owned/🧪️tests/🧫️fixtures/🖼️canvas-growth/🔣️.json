@@ -1,0 +1,11 @@
+{
+  "rect": {
+    "x": 40,
+    "y": 30,
+    "width": 1460,
+    "height": 1170
+  },
+  "width": 1500,
+  "height": 1200,
+  "maximumTurns": 2000000
+}

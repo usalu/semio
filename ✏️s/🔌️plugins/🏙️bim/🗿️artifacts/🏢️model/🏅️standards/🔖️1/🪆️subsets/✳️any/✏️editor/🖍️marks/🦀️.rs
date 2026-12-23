@@ -61,6 +61,17 @@ impl Mark {
     }
 }
 
+/// 🔤️ A text being edited where it stands: the annotation or space, the place in surface coordinates, the text it had, whether it may break into lines and the name a screen reader gives the field.
+#[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct TextEdit {
+    pub element: String,
+    pub at: Vec<f64>,
+    pub text: String,
+    pub multiline: bool,
+    pub name: String,
+}
+
 /// 🫧️ The marks a tool shows over its window, and whether a gesture is running: a step is placed or something is held, so the shell's gesture keys belong to the window.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, ToValue, FromValue)]
 #[value(rename_all = "camelCase")]
@@ -68,11 +79,13 @@ pub struct Preview {
     pub marks: Vec<Mark>,
     #[value(default)]
     pub running: bool,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub edit: Option<TextEdit>,
 }
 
 impl Preview {
     pub fn of(marks: Vec<Mark>) -> Self {
-        Self { marks, running: false }
+        Self { marks, running: false, edit: None }
     }
 
     pub fn is_empty(&self) -> bool {

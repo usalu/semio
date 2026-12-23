@@ -107,6 +107,7 @@ pub use tool_contract::ArtifactBoundedOneShotInputs;
 //#endregion 🧵️InstanceFacet
 
 pub use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration,OriginalHostConfigurationProjection,OriginalContributionProjection};
+pub use semio_plugin_decl_emission::ProvisionalChildLeaf;
 pub mod app {
     //! 🧩️ The crate's public app vocabulary: declarative app builder, plugin traits and runtime types, composed from the facet modules that own them.
     pub use semio_plugin_operation::{typed_operation_unit_census, TypedOperationUnitCensus};
@@ -374,6 +375,11 @@ pub use app::{
     ScenePageSlots,
     scene_surface,
     scene_surface_from_pages,
+    canvas_manifest_surface,
+    canvas_manifest_raster_surface,
+    CanvasManifest,
+    CanvasManifestCensus,
+    CanvasRecordGroup,
     scene_surface_with_resources,
     PreparedScenePages,
     surface_name,
@@ -405,6 +411,11 @@ pub use app::{
     NaturalFileCodec,
     admit_buffered_natural_decode,
     build_buffered_natural_decode,
+    admit_streamed_natural_decode,
+    build_streamed_natural_decode,
+    NaturalFileStream,
+    NaturalFileNotice,
+    FileActionSpec,
     NaturalFileDecodeCursor,
     NaturalFileDecodeFailure,
     NaturalFileDecodeOwner,
@@ -651,6 +662,7 @@ pub use plugin_runtime::{
     install_plugin_bundle, install_plugin_bundle_result, plugin_artifact_apply_ops, plugin_artifact_genesis, plugin_artifact_pack_schema_hash, plugin_artifact_print_mirror, plugin_artifact_replay_envelopes, plugin_attach_backbone,
     plugin_cancel_media_export, plugin_detach_backbone, plugin_document_pack, plugin_ingest_operations, plugin_poll_media_export, plugin_retain_media_export_result, plugin_submit_media_export,
     plugin_take_media_export_chunk, plugin_take_segmented_download_chunk, ExtensionBundle, ExtensionManifest, ExtensionResourceOwner, ExtensionInvokeStep,
+    ExtensionClaim, ExtensionClaimLedger, ExtensionSessionTickets,
 };
 pub use semio_framework::*;
 pub use semio_framework::{MediaForm, MediaPortDirection, MediaPortSpec};
@@ -685,7 +697,7 @@ pub use semio_ui_declaration::ui::{
 pub use semio_plugin_operation::ArtifactOperationProgress;
 pub use semio_ui_scene::{
     BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, Board2dScene, Canvas2dFrameInsets, Canvas2dFraming, Canvas2dScene, Canvas2dSceneLane, IconRenderScene, InkCanvasInteractionDomain, InkCanvasScene,
-    NodeGraphEdgeRecord, NodeGraphHover, NodeGraphNodeRecord, NodeGraphPortRecord, NodeGraphScene, Paint2dScene, Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dImageGrid, TableScene, TextEditorScene, TextSplice, TextSpliceComposition, TiledMapScene, TEXT_SPLICE_CONTEXT_SCALARS,
+    NodeGraphEdgeRecord, NodeGraphHover, NodeGraphNodeRecord, NodeGraphPortRecord, NodeGraphScene, Paint2dScene, Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dPaintTools, Paint2dGradientStop, Paint2dImageGrid, Paint2dViewAids, TableScene, TextEditorScene, TextOverlay, TextOverlayActions, TextOverlayAlign, TextOverlayEscape, TextOverlayStyle, TextSplice, TextSpliceComposition, TiledMapScene, TEXT_SPLICE_CONTEXT_SCALARS,
 };
 
 #[macro_export]

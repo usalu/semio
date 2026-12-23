@@ -1,73 +1,81 @@
 # XLSX browser journeys (2026-12-22)
 
+Selectors, labels, shortcuts and commands come from `Z/integration-5/tree`. **No journey has run in a browser**; the pane must serve a
+build of those sources (integration-5 landed, Office component rebuilt).
+
 ## Run
 
-Serve the XLSX pane with the rebuilt Office component, then, from the repo root:
+From the repo root, with the XLSX pane served:
 
 ```
-repo tools exec --light bun -- ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️14/GET-XLSX-PLUGIN-WORKING-END-TO-END/xlsx-user-journeys.ts"
+T=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️14/GET-XLSX-PLUGIN-WORKING-END-TO-END"
+repo tools exec --light bun -- "$T/xlsx-user-journeys.ts"                       # all journeys, en and de
+repo tools exec --light bun -- "$T/xlsx-user-journeys.ts" --only=fill           # one, both languages
+repo tools exec --light bun -- "$T/xlsx-user-journeys.ts" de --only=fill,find   # some, one language
+repo tools exec --light bun -- "$T/xlsx-user-journeys.ts" --failed              # those that failed last time
+repo tools exec --light bun -- "$T/xlsx-user-journeys.ts" --list
 ```
 
-- Default: both languages, all journeys, `http://127.0.0.1:6272/`.
-- Options: `en`, `de`, `--url=…`, `--only=formats,bulk`, `--list`.
-- Environment: `XLSX_ORACLE_PYTHON` (default `.venv` Python, openpyxl 3.1.5), `XLSX_JOURNEY_TIMEOUT_MS` (default 20 min per journey).
-- Exit code 0 only if every step passed. It starts and stops only its own browsers; it starts no server.
-- Output in `🗑️generated/user-journeys`: screenshots (also on failure), saved workbooks, `results.json` with verdicts and timings (no limits). The directory is replaced on each run. The window-model journey writes to `🗑️generated/journey`.
-- Pure parts without a browser: `repo tools exec --light bun -- test "<ticket>/xlsx-user-journeys.test.ts"`.
+- Default URL `http://127.0.0.1:6272/` (`--url=…` or `XLSX_PANE_URL`). The runner starts no server, only its own browsers.
+- Environment: `XLSX_ORACLE_PYTHON` (default `.venv` Python with openpyxl), `XLSX_JOURNEY_TIMEOUT_MS` (default 20 min per journey).
+- Exit code 0 only if every step passed. Output in `🗑️generated/user-journeys`: screenshots, saved files, `results.json`. The directory is
+  replaced on each run, so `--failed` means the failures of the latest run.
+- Browser-free tests: `XLSX_SOURCE_ROOT=<stage>/tree repo tools exec --light bun -- test "$PWD/$T/xlsx-user-journeys.test.ts"`. Without
+  `XLSX_SOURCE_ROOT` the four source laws are skipped until the sources are landed.
 
-The pane needs the staged features (number formats, viewer display, formula chains, bulk paste, localized clipboard). Without them `formats`, `viewer`, `localized`, `chain` and `bulk` are expected to fail.
+## Journeys, most basic first
 
-## Coverage before
+Each runs in a fresh browser with its own workbook, in English and German. "file" means the download is checked with openpyxl.
 
-| Script | Covered |
+| Name | Asserts |
 |---|---|
-| `xlsx-window-model-journey.ts` | boot layout, array tool and line, text and number entry in two grids, pin, navigator worksheet lifecycle, Source Apply/Discard, save checked by openpyxl; en and de |
-| `xlsx-browser-matrix.sh` (runs `e2e-worksheet-windows.ts` of ticket 26/11/20) | Base/Strict/Transitional: single-cell copy, cut, paste; array into a pinned sheet; worksheet commands; save, reopen, viewer switch without content checks |
-| `xlsx-pane-journeys.sh` | the two above plus wide shared-string workbooks (Source, one edit, save, reopen) |
-| `xlsx-pane-boot.sh` | builds and serves; optional window-model journey |
+| `roundtrip` | type, save, reopen in a new browser, same cells and source, save again (file) |
+| `localized` | typed and pasted decimals and booleans per language, copy gives the displayed text (file) |
+| `selection` | arrows, Shift, command arrows, Home, End, columns, rows, all, Shift-click, Delete over a range |
+| `formula-bar` | name box address, range, far cell, unknown reference; source in the bar, entry and Escape there (file) |
+| `formula-entry` | `=SUMME(1;2)`, decimals, a range; a broken formula is refused and not stored (file) |
+| `history` | undo and redo one by one |
+| `bulk` | large paste, undo/redo; cut leaves the cells, paste moves them, one undo (file) |
+| `structure` | insert and delete rows and columns, formulas follow (file) |
+| `layout` | column width, hide and unhide, freeze, merge with and without warning (file) |
+| `formats` | number, date and time formats, plain source, copy of the displayed text (file) |
+| `styles` | bold, italic, fill, border, number formats by toolbar and shortcut (file) |
+| `fill` | number series by fill handle keys, Ctrl/Cmd+D, weekday names, one undo (file) |
+| `find` | Ctrl/Cmd+F count, Ctrl+H replace all, one undo (file) |
+| `sort-filter` | descending sort, AutoFilter, SUBTOTAL over shown rows, clear (file) |
+| `tables` | create, calculated column, structured reference from outside (file) |
+| `notes` | Shift+F2 note, Ctrl/Cmd+K link (file) |
+| `rules` | conditional format, list validation with drop-down and refusal (file) |
+| `protection` | unlocked cell edits; locked cell, row insert and bold refused (file) |
+| `today` | `=TODAY()` / `=HEUTE()`, date format (file) |
+| `csv` | export (checked with Python `csv`), import with preview into a new sheet (file) |
+| `viewer` | same displayed texts, nothing editable |
+| `arrays` | array tool, dynamic spill, undo/redo (file) |
+| `chain` | 4096-link forward chain (file) |
+| `window-model` | the eight-step journey of two grids, pins, navigator, Source, save (file) |
+| `large` | 5000 × 8: open, wheel scroll, jump, type, paste (file) |
+| `screen` | 5000 × 30 at 3200 × 1900: at least 60 × 30 cells on screen, scroll through all rows with no blank cell, typing during the scroll, edit, screen paste, sort (file) |
 
-Not covered: number, date and time formats; formatted values and formula results in the viewer; bulk paste, cut, clear with undo/redo; German `1,5`/`WAHR` entry, paste and copy; long formula chains; array undo and dynamic spill; undo/redo across several edits; reopen of a download in a fresh browser with content checks; large numeric workbook scrolling and typing; timings.
+Measurements in `results.json` (no limits): open, first render, viewer first render, scroll step, edit, paste, move, sort, save,
+chain recalculation, jump, longest frame gap. In `screen` the step detail also counts scroll steps that were blank before they settled.
 
-## Coverage after
+## Files
 
-Each journey runs in a fresh browser with its own generated workbook.
+`xlsx-user-journeys.ts` (journeys), `xlsx-user-grid.ts` (grid gestures), `xlsx-user-workbook.ts` (workbooks, pure rules),
+`xlsx-user-journeys.json` (data, texts, labels, shortcuts), `xlsx-window-model-oracle.py` (openpyxl and csv oracle).
 
-| Journey | Asserts |
-|---|---|
-| `formats` | 14 formats (built-in number, date, time, custom masks) on values and formula results, booleans and text results; plain draft on focus; copy unformatted; edit keeps format and recalculates; saved values, caches, format codes |
-| `viewer` | same displayed texts in the viewer; no editable field |
-| `localized` | typed and pasted decimals, booleans, text per language; German `1.5` stays text; copy back; saved cell types |
-| `bulk` | 64 × 8 paste over 16 occupied cells; one undo/redo; 10 × 6 cut with clipboard text, undo/redo; clear one cell; paste the cut block back; whole sheet checked after saves |
-| `chain` | 4096-link forward chain: head and tail after editing the seed, saved caches, undo |
-| `arrays` | array tool creation, undo, redo; `=SEQUENCE(3,2)` spill, undo, redo; saved array ranges |
-| `history` | three edits undone and redone one by one with intermediate states; edit after redo |
-| `roundtrip` | save, reopen the download in a new browser, same display and draft, save again, openpyxl both times |
-| `large` | 5000 × 8 workbook: open, 8 wheel scrolls with values, jump to last row, type, paste, saved cells |
-| `window-model` | the existing eight-step journey |
+## Likeliest first-run failures of the scripts
 
-Timings recorded: open, first render, viewer first render, each edit, pastes, cut, undo, redo, chain recalculation, each scroll, jump, longest frame gap in `large`.
+- `notes`: by source reading Shift+F2 never reaches the app, because a selected cell's input keeps keys without Ctrl/Cmd and the grid
+  treats F2 as "edit". The shortcut step is expected to fail (a product defect); the journey goes on through the command.
+- `screen`: typing during a scroll unmounts the edited row; nothing in the source proves the draft survives.
+- Commands with arguments from the command panel (form, then execute button), and whether they reach the focused grid window.
+- Formatting toolbar: folding, option buttons by label, selects by `xlsx-format/{window}/{key}`.
+- Import and export dialogs (`ui.dialog.submit`, the `preview` field) and the two file pickers of an import.
+- Array line name and search toggle (never run), headless clipboard and native `paste`.
+- Stored spelling checked for table formulas is only "contains" the column and table names.
 
-Sizes and expected texts are in `xlsx-user-journeys.json` (language-neutral).
+## Not covered
 
-## Verified here
-
-- `bun test`: 8 pass, 27 expectations. openpyxl reads the generated workbooks; format expectations agree with `Intl`/`Date` and the plugin fixtures. Against `stage-full` fixtures, 12 of 14 format cases match; `date-month-name` and `clock-half-day` have no fixture case (expected texts follow `display.rs`).
-- `tsc --strict` on the runner, pure module, test and imported harness: clean (fixed two type errors in `xlsx-window-model-harness.ts`).
-- `--list` works; without a served pane the runner stops with `no XLSX pane answers at …`.
-- `xlsx-window-model-oracle.py` gained `cached`, `numberFormats`, `exactSheets`, and now compares text and booleans by type. The window-model journey itself was not rerun with it.
-
-## Not checked (no served pane)
-
-No journey has run in a browser. Selectors and labels come from source reading; these are the likeliest places for a first run to fail for a reason in the script:
-
-- Viewer cells are text-editor surfaces; the journeys read their `textarea` value. Their CSS has `min-h-[16rem]`, so rows may be very tall; check the viewer screenshot.
-- Scrolling a virtualized row into view (`reveal`) is untested.
-- Headless Chromium clipboard permission and the native `paste` event.
-- Array line accessible name, the search toggle that reveals it, and the tool buttons.
-- Dynamic formula stored as `_xlfn.SEQUENCE(3,2)` (from the storage prefix table).
-- 4096 links within app capacities: the accepted 8192-link evidence is a native calculation law only.
-- Selecting 10 × 6 cells by shift-click needs all of them rendered at 1600 × 1000.
-
-## Still not covered
-
-Strict and Base dialects in the new journeys (the matrix script covers part), mobile and touch, keyboard-only and screen-reader use, drag selection, progress and cancellation display, reload persistence, several users, `.xlsx` files produced by Excel or LibreOffice.
+Strict and Base dialects, touch, screen readers, pointer drag (fill handle, resize, range), rule types beyond one of each, progress and
+cancellation display, several users, files written by Excel or LibreOffice.

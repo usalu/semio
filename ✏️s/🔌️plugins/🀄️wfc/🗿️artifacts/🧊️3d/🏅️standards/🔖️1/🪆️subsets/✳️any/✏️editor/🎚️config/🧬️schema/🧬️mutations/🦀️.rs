@@ -14,6 +14,9 @@ pub use change_active_tile::ChangeActiveTile;
 #[path = "🧭️change-orbit/🦀️.rs"]
 mod change_orbit;
 pub use change_orbit::ChangeOrbit;
+#[path = "👓️change-view/🦀️.rs"]
+mod change_view;
+pub use change_view::ChangeView;
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -26,6 +29,7 @@ pub enum Wfc3dConfigMutation {
     ChangeCamera(ChangeCamera),
     ChangeActiveTile(ChangeActiveTile),
     ChangeOrbit(ChangeOrbit),
+    ChangeView(ChangeView),
 }
 
 impl store::snapshot_clone_preparation::ConfigApplyMutation<Wfc3dConfig> for Wfc3dConfigMutation {
@@ -46,12 +50,14 @@ impl store::snapshot_clone_preparation::ConfigApplyMutation<Wfc3dConfig> for Wfc
                 distance: std::mem::replace(&mut post.orbit_distance, distance),
             }),
             Self::ChangeActiveTile(ChangeActiveTile { tile_id }) => Self::ChangeActiveTile(ChangeActiveTile { tile_id: std::mem::replace(&mut post.active_tile_id, tile_id) }),
+            Self::ChangeView(ChangeView { view_mode, neighbour_depth }) => Self::ChangeView(ChangeView { view_mode: std::mem::replace(&mut post.view_mode, view_mode), neighbour_depth: std::mem::replace(&mut post.neighbour_depth, neighbour_depth) }),
         })
     }
 
     fn payload_bytes(&self) -> usize {
         match self {
-            Self::ReplaceConfig(ReplaceConfig { config }) => config.active_tile_id.len(),
+            Self::ReplaceConfig(ReplaceConfig { config }) => config.active_tile_id.len() + config.view_mode.len(),
+            Self::ChangeView(ChangeView { view_mode, .. }) => view_mode.len(),
             Self::ChangeActiveTile(ChangeActiveTile { tile_id }) => tile_id.len(),
             Self::ChangeCamera(_) | Self::ChangeOrbit(_) => 0,
         }

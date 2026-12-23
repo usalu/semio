@@ -91,7 +91,7 @@ fn close_job<J: InteractiveJob>(job: &mut J, driver: &mut TestJobDriver) {
 }
 
 fn test_headless_site() -> HeadlessSite {
-    HeadlessSite { site: "wfc.checkpoint.restore.test", label: "checkpoint-restore-test", stage: semio_framework_job::InteractiveStage::InteractiveStep, fuel_per_step: 1, step_budget_us: 2000, retained_stock: TEST_SOURCE, lifetime_fuel: 100_000_000, lifetime_budget_us: 60_000_000 }
+    HeadlessSite { site: "wfc.checkpoint.restore.test", label: "checkpoint-restore-test", stage: semio_framework_job::InteractiveStage::InteractiveStep, fuel_per_step: semio_framework_job::original_return_table_birth_quote().expect("return table birth quote").fuel, step_budget_us: 2000, retained_stock: TEST_SOURCE, lifetime_fuel: 100_000_000, lifetime_budget_us: 60_000_000 }
 }
 
 fn drive(job: &mut WfcJob<GraphTopology>, driver: &mut TestJobDriver, fuel: u64) -> Seen {
@@ -397,7 +397,7 @@ fn maximum_checkpoint_restore_is_bounded_and_cancellable_in_every_phase() {
             break;
         }
     }
-    assert_eq!(cancelled, vec![RestoreStage::Header, RestoreStage::Domains, RestoreStage::Trail, RestoreStage::Decisions, RestoreStage::Observed, RestoreStage::Verify, RestoreStage::Rebuild, RestoreStage::Complete]);
+    assert_eq!(cancelled, vec![RestoreStage::Header, RestoreStage::Domains, RestoreStage::Trail, RestoreStage::Decisions, RestoreStage::Observed, RestoreStage::Scope, RestoreStage::Verify, RestoreStage::Rebuild, RestoreStage::Complete]);
     let mut restored = restore.take_job().expect("the completed restore yields its job");
     let mut restored_driver = TestJobDriver::new(restored.operation.operation, restored.operation.generation);
     close_job(&mut restored, &mut restored_driver);
@@ -433,8 +433,8 @@ fn checkpoint_restore_rejects_size_arithmetic_overflow() {
     let mut source = checkerboard(0, 106);
     let mut source_driver = TestJobDriver::new(source.operation.operation, source.operation.generation);
     let mut bytes = terminal_checkpoint(&mut source, &mut source_driver);
-    let observed_count_offset = CHECKPOINT_FIXED_HEADER_BYTES.checked_sub(size_of::<u64>()).expect("observed count offset");
-    bytes[observed_count_offset..CHECKPOINT_FIXED_HEADER_BYTES].copy_from_slice(&u64::MAX.to_le_bytes());
+    let observed_count_offset = CHECKPOINT_FIXED_HEADER_BYTES.checked_sub(2 * size_of::<u64>()).expect("observed count offset");
+    bytes[observed_count_offset..observed_count_offset + size_of::<u64>()].copy_from_slice(&u64::MAX.to_le_bytes());
     let mut restore = WfcRestore::new(source.operation, source.model.clone(), source.topology.clone(), source.config, None, Vec::new(), bytes).expect("admitted overflow fixture");
     let mut restore_driver = TestJobDriver::new(restore.operation.operation, restore.operation.generation);
 
@@ -445,7 +445,7 @@ fn checkpoint_restore_rejects_size_arithmetic_overflow() {
     assert_fault(outcome.expect("the fault is published within the bounded publication"), b"wfc-checkpoint-capacity");
     close_job(&mut restore, &mut restore_driver);
     close_job(&mut source, &mut source_driver);
-    assert_eq!(CheckpointCounts { domain_count: usize::MAX, pattern_count: usize::MAX, trail_count: usize::MAX, decision_count: usize::MAX, observed_count: usize::MAX }.checked_bytes(), None);
+    assert_eq!(CheckpointCounts { domain_count: usize::MAX, pattern_count: usize::MAX, trail_count: usize::MAX, decision_count: usize::MAX, observed_count: usize::MAX, scope_count: usize::MAX }.checked_bytes(), None);
 }
 
 #[test]
@@ -654,9 +654,13 @@ fn checkpoint_restore_rejects_an_attempt_beyond_the_configured_attempts() {
     let bytes = checkpoint(&mut job, &mut driver);
     let strict = WfcJobConfig { max_attempts: 1, ..config };
     let mut forged = bytes.clone();
-    let offset = CHECKPOINT_MAGIC.len() + (CHECKPOINT_HEADER_U64_FIELDS - 7) * size_of::<u64>();
+    let offset = CHECKPOINT_MAGIC.len() + (CHECKPOINT_HEADER_U64_FIELDS - 8) * size_of::<u64>();
     forged[offset..offset + 8].copy_from_slice(&1u64.to_le_bytes());
-    assert!(WfcJob::from_checkpoint(job.operation, job.model.clone(), job.topology.clone(), strict, None, Vec::new(), &forged, semio_framework_job::logical_now_us, test_headless_site()).is_err());
+    let mut restore = WfcRestore::new(job.operation, job.model.clone(), job.topology.clone(), strict, None, Vec::new(), forged).expect("admitted forged fixture");
+    let mut restore_driver = TestJobDriver::new(restore.operation.operation, restore.operation.generation);
+    let outcome = (0..PUBLICATION_STEP_BOUND).find_map(|_| Some(run_step(&mut restore, &mut restore_driver, 1)).filter(Seen::is_terminal));
+    assert_fault(outcome.expect("the refusal is published within the bounded publication"), b"wfc-checkpoint-input-mismatch");
+    close_job(&mut restore, &mut restore_driver);
     close_job(&mut job, &mut driver);
 }
 
@@ -813,3 +817,18 @@ fn representative_job_throughput_is_reported() {
 
 #[path = "../🎯️scope/🦀️.rs"]
 mod scope;
+
+#[path = "../🔁️resume/🦀️.rs"]
+mod resume;
+
+#[path = "../🚪️refusal/🦀️.rs"]
+mod refusal;
+
+#[path = "../⏱️bench/🦀️.rs"]
+mod bench;
+
+#[path = "../📏️large-documents/🦀️.rs"]
+mod large_documents;
+
+#[path = "../🧮️changed/🦀️.rs"]
+mod changed;

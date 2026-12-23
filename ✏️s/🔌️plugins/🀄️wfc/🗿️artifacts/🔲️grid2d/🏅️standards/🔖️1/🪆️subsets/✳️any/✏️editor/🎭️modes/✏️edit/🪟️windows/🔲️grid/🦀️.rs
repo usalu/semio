@@ -1,7 +1,7 @@
 //! 🔲️ 2D-grid editor — the `grid` window: the interactive `Canvas2d` pane over the authored grid.
-//! One bounds layer per cell, drawn at the authored cell size, each layer stating whether the cell
-//! is OPEN, PINNED (to which tile) or MASKED. A pointer press runs the armed utility: `pin` writes
-//! the active tile into the cell, `mask` cuts it out, `select` only picks.
+//! The board of [`crate::editor::grid2d::board`] at the authored cell size. A pointer press runs the
+//! armed utility: `pin` writes the active tile into the cell, `mask` cuts it out; with `select` the
+//! host rubber-bands the drag and reports it on release.
 //!
 //! `Board2d` was the original surface and is unreachable in a playground: `Board2dHost` resolves a
 //! per-app wasm board session through `resolveAppSurfaceSessionFactory`, and the only registered
@@ -11,6 +11,7 @@
 //! grid of equal cells is a pure integer division away from a pointer sample, so nothing is lost.
 
 use crate::editor::grid2d::window::{effective_camera, Grid2dWindowConfig};
+use crate::editor::grid2d::{board, cells};
 use crate::schema::snapshot::Grid2dSnapshot;
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
@@ -24,7 +25,7 @@ use semio_plugin::UiAssemblyResult;
 use semio_plugin::WindowKindDefinition;
 use semio_plugin::WindowOptions;
 use serde_json::{json, Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 //#region 🔖️Constants
 pub const WINDOW_KIND_ID: &str = "wfc-grid2d-grid";
@@ -35,11 +36,6 @@ pub const SURFACE_ID: &str = "wfc.grid2d.surface.grid";
 pub const UTILITY_SELECT: &str = "select";
 pub const UTILITY_PIN: &str = "pin";
 pub const UTILITY_MASK: &str = "mask";
-
-/// 🎨️ One colour per cell state, so a hole and a pin never read as the same square.
-const COLOR_OPEN: &str = "#334155";
-const COLOR_PINNED: &str = "#2563eb";
-const COLOR_MASKED: &str = "#7f1d1d";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -57,9 +53,9 @@ pub fn canvas_action(id: &str, label: LocalizedLabel) -> ActionDefinition {
 /// 🖱️ The five canvas verbs, labelled once for both panes that own a `Canvas2d` surface.
 pub fn canvas_actions() -> Vec<ActionDefinition> {
     vec![
-        canvas_action("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand-Zeiger gedrückt")),
-        canvas_action("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand-Zeiger bewegt")),
-        canvas_action("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand-Zeiger gelöst")),
+        canvas_action("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand gedrückt")),
+        canvas_action("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand bewegt")),
+        canvas_action("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand losgelassen")),
         canvas_action("canvasDoubleClick", LocalizedLabel::native("Canvas Double Click", "Leinwand-Doppelklick")),
         canvas_action("setCamera", LocalizedLabel::native("Sync Camera", "Kamera abgleichen")),
     ]
@@ -79,13 +75,38 @@ pub fn commands() -> Vec<CommandDefinition> {
         CommandDefinition::bounded_catalog("resize-grid", LocalizedLabel::native("Resize Grid", "Raster ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("change-cell-size", LocalizedLabel::native("Change Cell Size", "Zellgröße ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("change-periodicity", LocalizedLabel::native("Change Periodicity", "Periodizität ändern"), "document", ActionKind::Mutation),
-        CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Seed ändern"), "document", ActionKind::Mutation),
-        CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Solver ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Startwert ändern"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Löser ändern"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("change-tile-symmetry", LocalizedLabel::native("Change Tile Symmetry", "Kachelsymmetrie ändern"), "document", ActionKind::Mutation),
-        CommandDefinition::bounded_catalog("pin-cell", LocalizedLabel::native("Pin Cell", "Zelle fixieren"), "document", ActionKind::Mutation),
-        CommandDefinition::bounded_catalog("unpin-cell", LocalizedLabel::native("Unpin Cell", "Zelle lösen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("pin-cell", LocalizedLabel::native("Pin Cell", "Zelle anheften"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("unpin-cell", LocalizedLabel::native("Unpin Cell", "Zelle freigeben"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("mask-cell", LocalizedLabel::native("Mask Cell", "Zelle ausblenden"), "document", ActionKind::Mutation),
         CommandDefinition::bounded_catalog("unmask-cell", LocalizedLabel::native("Unmask Cell", "Zelle einblenden"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("assign-cells", LocalizedLabel::native("Assign Cell", "Zelle zuweisen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("pin-cells", LocalizedLabel::native("Pin Selected", "Auswahl anheften"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("restrict-cells", LocalizedLabel::native("Toggle Candidate", "Kandidat umschalten"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("release-cells", LocalizedLabel::native("Release Selected", "Auswahl freigeben"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("keep-preview", LocalizedLabel::native("Keep Preview", "Vorschau übernehmen"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("collapse-selected", LocalizedLabel::native("Collapse Selected", "Auswahl kollabieren"), "document", ActionKind::View),
+        CommandDefinition::bounded_catalog("toggle-mask-cells", LocalizedLabel::native("Toggle Mask", "Ausblendung umschalten"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("select-all-cells", LocalizedLabel::native("Select All Cells", "Alle Zellen auswählen"), "document", ActionKind::View),
+        CommandDefinition::bounded_catalog("pin-candidate-1", LocalizedLabel::native("Pin Candidate 1", "Kandidat 1 anheften"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("pin-candidate-2", LocalizedLabel::native("Pin Candidate 2", "Kandidat 2 anheften"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("pin-candidate-3", LocalizedLabel::native("Pin Candidate 3", "Kandidat 3 anheften"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("pin-candidate-4", LocalizedLabel::native("Pin Candidate 4", "Kandidat 4 anheften"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("pin-candidate-5", LocalizedLabel::native("Pin Candidate 5", "Kandidat 5 anheften"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("pin-candidate-6", LocalizedLabel::native("Pin Candidate 6", "Kandidat 6 anheften"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("pin-candidate-7", LocalizedLabel::native("Pin Candidate 7", "Kandidat 7 anheften"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("pin-candidate-8", LocalizedLabel::native("Pin Candidate 8", "Kandidat 8 anheften"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("pin-candidate-9", LocalizedLabel::native("Pin Candidate 9", "Kandidat 9 anheften"), "document", ActionKind::Mutation),
+        CommandDefinition::bounded_catalog("select-left", LocalizedLabel::native("Select Left", "Links auswählen"), "document", ActionKind::View),
+        CommandDefinition::bounded_catalog("extend-left", LocalizedLabel::native("Extend Left", "Nach links erweitern"), "document", ActionKind::View),
+        CommandDefinition::bounded_catalog("select-right", LocalizedLabel::native("Select Right", "Rechts auswählen"), "document", ActionKind::View),
+        CommandDefinition::bounded_catalog("extend-right", LocalizedLabel::native("Extend Right", "Nach rechts erweitern"), "document", ActionKind::View),
+        CommandDefinition::bounded_catalog("select-up", LocalizedLabel::native("Select Up", "Oben auswählen"), "document", ActionKind::View),
+        CommandDefinition::bounded_catalog("extend-up", LocalizedLabel::native("Extend Up", "Nach oben erweitern"), "document", ActionKind::View),
+        CommandDefinition::bounded_catalog("select-down", LocalizedLabel::native("Select Down", "Unten auswählen"), "document", ActionKind::View),
+        CommandDefinition::bounded_catalog("extend-down", LocalizedLabel::native("Extend Down", "Nach unten erweitern"), "document", ActionKind::View),
         CommandDefinition::bounded_catalog("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", ActionKind::Mutation),
     ];
     for command in &mut commands {
@@ -103,7 +124,7 @@ pub fn definition() -> WindowKindDefinition {
         ActionDefinition::bounded_catalog("set-camera", LocalizedLabel::native("Set Camera", "Kamera setzen"), ActionKind::View),
         ActionDefinition::bounded_catalog("set-grid-visible", LocalizedLabel::native("Show Grid", "Raster zeigen"), ActionKind::View),
         ActionDefinition::bounded_catalog("set-grid-snap-enabled", LocalizedLabel::native("Snap To Grid", "Am Raster fangen"), ActionKind::View),
-        ActionDefinition::bounded_catalog("set-grid-factor", LocalizedLabel::native("Set Grid Factor", "Rasterweite setzen"), ActionKind::View),
+        ActionDefinition::bounded_catalog("set-grid-factor", LocalizedLabel::native("Set Grid Factor", "Rasterfaktor setzen"), ActionKind::View),
     ];
     actions.extend(canvas_actions());
     for action in &mut actions {
@@ -149,6 +170,7 @@ pub fn action_args(action_id: &str) -> Vec<ActionArgDef> {
     let weight = || ActionArgDef::number("weight", LocalizedLabel::native("Weight", "Gewicht")).default_value(&1.0);
     match action_id {
         "unpin-cell" | "mask-cell" | "unmask-cell" | "pick-cell" => cell(),
+        "assign-cells" => cell().into_iter().chain([ActionArgDef::text("tileId", LocalizedLabel::native("Pinned tile", "Angeheftete Kachel")), ActionArgDef::text("allowed", LocalizedLabel::native("Candidates", "Kandidaten"))]).collect(),
         "create-tile" => vec![ActionArgDef::text("id", LocalizedLabel::native("Tile", "Kachel")).required(), weight()],
         "delete-tile" => vec![tile("id")],
         "change-tile-weight" => vec![tile("id"), weight()],
@@ -193,11 +215,11 @@ pub fn action_args(action_id: &str) -> Vec<ActionArgDef> {
                 ActionArgOption::new("mrv", LocalizedLabel::native("Fewest options first", "Wenigste Optionen zuerst")),
                 ActionArgOption::new("scanline", LocalizedLabel::native("Row by row", "Zeile für Zeile")),
             ]).required().default_value(&"weighted-entropy"),
-            ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack Budget (empty = unlimited)", "Rückschritt-Budget (leer = unbegrenzt)")),
+            ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack Budget (empty = unlimited)", "Rücksprungbudget (leer = unbegrenzt)")),
             ActionArgDef::select("restart", LocalizedLabel::native("Restart", "Neustart"), vec![
                 ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
-                ActionArgOption::new("fixed", LocalizedLabel::native("Fixed interval", "Fester Abstand")),
-                ActionArgOption::new("geometric", LocalizedLabel::native("Geometric growth", "Geometrisches Wachstum")),
+                ActionArgOption::new("fixed", LocalizedLabel::native("Fixed interval", "Fest")),
+                ActionArgOption::new("geometric", LocalizedLabel::native("Geometric growth", "Geometrisch")),
                 ActionArgOption::new("luby", LocalizedLabel::native("Luby sequence", "Luby-Folge")),
             ]).required().default_value(&"never"),
             ActionArgDef::number("restartBase", LocalizedLabel::native("Restart Base", "Neustart-Basis")),
@@ -210,7 +232,7 @@ pub fn action_args(action_id: &str) -> Vec<ActionArgDef> {
             ActionArgDef::number("y", LocalizedLabel::native("Row", "Zeile")).required().default_value(&0),
             tile("tileId"),
         ],
-        "set-active-tile" => vec![tile("tileId")],
+        "set-active-tile" | "pin-cells" | "restrict-cells" => vec![tile("tileId")],
         "setActiveExample" => vec![ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
             ActionArgOption::new(crate::examples::grid2d::pipes::ID, crate::examples::grid2d::pipes::label()),
             ActionArgOption::new(crate::examples::grid2d::terrain::ID, crate::examples::grid2d::terrain::label()),
@@ -236,17 +258,18 @@ pub fn owns_surface(surface_id: &str) -> bool {
     surface_id == SURFACE_ID || surface_id.ends_with(WINDOW_KIND_ID)
 }
 
-/// 🎯️ The cell under one `canvasPointerDown` sample. `x`/`y` are CSS pixels inside the surface and
-/// `width`/`height` its logical viewport, so the inverse of `Canvas2dHost`'s own
-/// `screenToWorldLogical` is the whole conversion; a sample outside the authored grid answers
-/// `None` rather than clamping onto an edge cell a person never aimed at.
-pub fn cell_at(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, x: f64, y: f64, viewport_width: f64, viewport_height: f64) -> Option<(u32, u32)> {
+/// 🌍️ The world point under a surface sample: `x`/`y` are CSS pixels inside the surface and `width`/`height` its logical viewport, so this inverts `Canvas2dHost`'s own `screenToWorldLogical`.
+pub fn world_at(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, x: f64, y: f64, viewport_width: f64, viewport_height: f64) -> Option<(f64, f64)> {
     let (camera_x, camera_y, zoom) = effective_camera(document, config);
     if !(x.is_finite() && y.is_finite() && viewport_width > 0.0 && viewport_height > 0.0) {
         return None;
     }
-    let world_x = (x - viewport_width * 0.5) / zoom + camera_x;
-    let world_y = (y - viewport_height * 0.5) / zoom + camera_y;
+    Some(((x - viewport_width * 0.5) / zoom + camera_x, (y - viewport_height * 0.5) / zoom + camera_y))
+}
+
+/// 🎯️ The cell under one surface sample; a sample outside the authored grid answers `None` rather than clamping onto an edge cell a person never aimed at.
+pub fn cell_at(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, x: f64, y: f64, viewport_width: f64, viewport_height: f64) -> Option<(u32, u32)> {
+    let (world_x, world_y) = world_at(document, config, x, y, viewport_width, viewport_height)?;
     let cell_width = if document.cell_width > 0.0 { document.cell_width } else { 1.0 };
     let cell_height = if document.cell_height > 0.0 { document.cell_height } else { 1.0 };
     let column = (world_x / cell_width).floor();
@@ -259,62 +282,33 @@ pub fn cell_at(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, x: f64, y
 //#endregion 🔖️Picking
 
 //#region 🔖️Render
-/// 🎛️ Which state one cell is in, answered from two coordinate lookups — the layer builder asks once per cell, so a list scan here would make a render O(cells × (pins + masks)).
-pub fn cell_kind(pinned: &HashMap<(u32, u32), &str>, masked: &HashSet<(u32, u32)>, x: u32, y: u32) -> &'static str {
-    if masked.contains(&(x, y)) {
-        "masked"
-    } else if pinned.contains_key(&(x, y)) {
-        "pinned"
-    } else {
-        "open"
-    }
+/// 🧲️ The meta layer that asks the canvas host to rubber-band a drag itself and report it on release.
+pub fn marquee_layer() -> Value {
+    json!({ "id": "marquee", "role": "meta", "utility": UTILITY_SELECT, "localDrag": "rectangle" })
 }
 
-/// 🎨️ The colour a cell state paints with.
-pub fn cell_color(kind: &str) -> &'static str {
-    match kind {
-        "pinned" => COLOR_PINNED,
-        "masked" => COLOR_MASKED,
-        _ => COLOR_OPEN,
-    }
-}
-
-/// 🧱️ The canvas layer list: one bounds layer per cell at the authored cell size, so the pane's
-/// geometry and `cell_at`'s integer division are the same grid. A pinned cell carries its tile id
-/// as the layer's `name` (the only text `Canvas2dHost` draws over a bounds layer) and is `selected`
-/// so the host outlines it; a masked cell is a red hole with no text. O(width × height): pins and
-/// masks are indexed once, never rescanned per cell.
-pub fn layers_json(document: &Grid2dSnapshot) -> String {
-    let pinned: HashMap<(u32, u32), &str> = document.pinned.iter().map(|cell| ((cell.x, cell.y), cell.tile_id.as_str())).collect();
-    let masked: HashSet<(u32, u32)> = document.masked.iter().map(|cell| (cell.x, cell.y)).collect();
-    let mut layers: Vec<Value> = Vec::with_capacity((document.width as usize) * (document.height as usize));
-    for y in 0..document.height {
-        for x in 0..document.width {
-            let kind = cell_kind(&pinned, &masked, x, y);
-            layers.push(json!({
-                "id": format!("cell-{x}-{y}"),
-                "x": f64::from(x) * document.cell_width,
-                "y": f64::from(y) * document.cell_height,
-                "width": document.cell_width,
-                "height": document.cell_height,
-                "color": cell_color(kind),
-                "name": pinned.get(&(x, y)).copied().unwrap_or_default(),
-                "selected": kind == "pinned",
-            }));
-        }
-    }
-    Value::Array(layers).to_string()
+/// 🧱️ The authoring board: every open cell shows the candidates propagation still allows it.
+pub fn layers_json(document: &Grid2dSnapshot, selected: HashSet<(u32, u32)>, zoom: f64) -> String {
+    let consistent = cells::consistent(document);
+    let activity = board::Activity { contradiction: consistent.contradiction, ..Default::default() };
+    Value::Array(board::layers(&board::Board { document, domains: &consistent.domains, activity, selected, zoom })).to_string()
 }
 
 /// 🖼️ The canvas-2d scene this pane publishes. Public so a law can assert what reaches the client
 /// without decoding a rendered surface node.
-pub fn scene(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, _active_utility: &str) -> Canvas2dScene {
+pub fn scene(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, active_utility: &str, selected: HashSet<(u32, u32)>) -> Canvas2dScene {
     let (camera_x, camera_y, zoom) = effective_camera(document, config);
-    Canvas2dScene::base(camera_x, camera_y, zoom, layers_json(document))
+    let mut layers = layers_json(document, selected, zoom);
+    if active_utility != UTILITY_PIN && active_utility != UTILITY_MASK {
+        layers.truncate(layers.len() - 1);
+        let separator = if layers.len() > 1 { "," } else { "" };
+        layers = format!("{layers}{separator}{}]", marquee_layer());
+    }
+    Canvas2dScene::base(camera_x, camera_y, zoom, layers)
 }
 
-pub fn render(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, active_utility: &str, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
-    semio_plugin::scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &scene(document, config, active_utility), semio_plugin::surface_name(locale, "Grid", "Raster"), None)
+pub fn render(document: &Grid2dSnapshot, config: &Grid2dWindowConfig, active_utility: &str, selected: HashSet<(u32, u32)>, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+    semio_plugin::scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &scene(document, config, active_utility, selected), semio_plugin::surface_name(locale, "Grid", "Raster"), None)
 }
 //#endregion 🔖️Render
 

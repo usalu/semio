@@ -1,0 +1,22 @@
+[
+ ["mode.2points"],
+ ["pointer.down", [0, 0, 2.7]],
+ ["pointer.move", [10, 8, 2.7]],
+ {"event": "type", "value": 12},
+ ["set.width", 8],
+ ["confirm"],
+ {"event": "key", "key": "Tab"},
+ {"event": "key", "key": "Tab"},
+ {"event": "key", "key": "r"},
+ {"event": "key", "key": "r"},
+ ["set.elevation", 0],
+ {"event": "type", "value": 30},
+ {"event": "key", "key": "p"},
+ ["confirm"],
+ ["back"],
+ ["set.pitch", 35],
+ ["confirm"],
+ {"event": "key", "key": "i"},
+ {"event": "type", "value": 0.18},
+ ["confirm"]
+]

@@ -130,7 +130,7 @@ fn dag_host_label_overlay_paint_state_json_includes_compact_labels() {
     let raw: Value = semio_framework_pack_json::parse(&host.label_overlay_paint_state_json().unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let labels = raw["labels"].as_array().expect("labels");
     assert!(!labels.is_empty());
-    assert!(labels.iter().all(|row| row["layout"] == "horizontal"));
+    assert!(labels.iter().all(|row| row["role"].as_str().is_some()));
     assert!(!labels[0]["text"].as_str().unwrap_or("").is_empty());
 }
 
@@ -158,7 +158,7 @@ fn dag_host_label_overlay_paint_state_json_includes_slider_name() {
     host.viewport.set_forced_draw_lod_label("micro");
     let raw: Value = semio_framework_pack_json::parse(&host.label_overlay_paint_state_json().unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let labels = raw["labels"].as_array().expect("labels");
-    assert!(labels.iter().any(|row| row["text"] == "Radius" && row["layout"] == "horizontal"));
+    assert!(labels.iter().any(|row| row["text"] == "Radius" && row["role"] == "title"));
 }
 
 #[test]
@@ -259,11 +259,11 @@ fn label_overlay_port_rows_are_not_duplicated_in_json() {
     host.viewport.set_forced_draw_lod_label("normal");
     let raw: Value = semio_framework_pack_json::parse(&host.label_overlay_paint_state_json().unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let labels = raw["labels"].as_array().expect("labels");
-    let port_rows: Vec<_> = labels.iter().filter(|row| row["kind"].as_str() == Some("port")).map(|row| (row["text"].as_str().unwrap_or(""), row["align"].as_str().unwrap_or(""))).collect();
+    let port_rows: Vec<_> = labels.iter().filter(|row| row["role"].as_str() == Some("port")).map(|row| (row["text"].as_str().unwrap_or(""), row["align"].as_str().unwrap_or(""))).collect();
     assert_eq!(port_rows.len(), 3);
-    assert_eq!(port_rows.iter().filter(|(text, _)| *text == "! a").count(), 1);
-    assert_eq!(port_rows.iter().filter(|(text, _)| *text == "! b").count(), 1);
-    assert_eq!(port_rows.iter().filter(|(text, _)| *text == "! merged").count(), 1);
+    assert_eq!(port_rows.iter().filter(|(text, _)| *text == "a").count(), 1);
+    assert_eq!(port_rows.iter().filter(|(text, _)| *text == "b").count(), 1);
+    assert_eq!(port_rows.iter().filter(|(text, _)| *text == "merged").count(), 1);
 }
 
 #[test]
@@ -288,12 +288,12 @@ fn dag_host_label_overlay_port_text_follows_draw_lod() {
         let raw: Value = semio_framework_pack_json::parse(&host.label_overlay_paint_state_json().unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         raw["labels"].as_array().expect("labels").iter().filter(|row| row["align"].as_str().is_some()).filter_map(|row| row["text"].as_str().map(str::to_string)).collect()
     };
-    assert!(port_texts("normal").contains(&"! Wid".into()));
-    assert!(port_texts("normal").contains(&"! Sld".into()));
-    assert!(port_texts("detail").contains(&"! width".into()));
-    assert!(port_texts("detail").contains(&"! solid".into()));
-    assert!(port_texts("micro").contains(&"! BoxWidth".into()));
-    assert!(port_texts("micro").contains(&"! BoxSolid".into()));
+    assert!(port_texts("normal").contains(&"Wid".into()));
+    assert!(port_texts("normal").contains(&"Sld".into()));
+    assert!(port_texts("detail").contains(&"width".into()));
+    assert!(port_texts("detail").contains(&"solid".into()));
+    assert!(port_texts("micro").contains(&"BoxWidth".into()));
+    assert!(port_texts("micro").contains(&"BoxSolid".into()));
 }
 
 #[test]

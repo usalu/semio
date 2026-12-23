@@ -1,0 +1,1 @@
+🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚧️agent-replacement-guard/🧪️tests/🎯️end-to-end.test.ts

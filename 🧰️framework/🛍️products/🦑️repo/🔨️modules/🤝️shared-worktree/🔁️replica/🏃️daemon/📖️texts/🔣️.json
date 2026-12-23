@@ -117,6 +117,10 @@
    "en": "Far behind the journal of the store: jumping to the newest snapshot, which saves the replay.",
    "de": "Weit hinter dem Journal des Speichers: Sprung zum neuesten Schnappschuss, der das Nachspielen spart."
   },
+  "daemon.replaced": {
+   "en": "{count} local file(s) were judged stale and are replaced by the head; your bytes are under .cache/f/lost/: {paths}",
+   "de": "{count} lokale Datei(en) wurden als veraltet beurteilt und werden durch den aktuellen Stand ersetzt; deine Bytes liegen unter .cache/f/lost/: {paths}"
+  },
   "daemon.delete-breaker": {
    "en": "Publishing deletes is paused: run `repo replica confirm` after checking the tree.",
    "de": "Das Veröffentlichen von Löschungen ist angehalten: nach der Prüfung des Baums `repo replica confirm` ausführen."

@@ -41,6 +41,19 @@ impl DrawingView {
         if value.abs() > EDGE_ON { value } else { 0.0 }
     }
 
+    /// 🗡️ A world plane in the posed subject frame.
+    pub(super) fn posed(&self, origin: [f64; 3]) -> [f64; 3] {
+        std::array::from_fn(|axis| origin[axis] - self.model[3][axis])
+    }
+
+    /// 🧢️ Whether the viewer is on the side of a world plane its normal points to, so that a cut face shows.
+    pub(super) fn sees(&self, origin: [f64; 3], normal: [f64; 3]) -> bool {
+        let origin = self.posed(origin);
+        let towards: [f64; 3] = if self.parallel { self.towards } else { std::array::from_fn(|axis| self.eye[axis] - origin[axis]) };
+        let along = (0..3).map(|axis| normal[axis] * towards[axis]).sum::<f64>();
+        along > if self.parallel { 1e-6 * normal.iter().map(|value| value * value).sum::<f64>().sqrt() } else { 0.0 }
+    }
+
     /// 📦️ Homogeneous clip coordinates of a point of the posed subject frame.
     pub(super) fn clip(&self, point: [f64; 3]) -> [f64; 4] {
         transform_clip_coordinates(self.view_proj, [point[0] + self.model[3][0], point[1] + self.model[3][1], point[2] + self.model[3][2], 1.0])

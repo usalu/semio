@@ -11,6 +11,8 @@ use semio_renderer_wgpu_shell_docs::DocumentState;
 use semio_renderer_wgpu_shell_plugins::PluginState;
 use semio_renderer_wgpu_shell_prefs::{PrefsState, dsl_value_as_json, settings_text_row};
 use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, FileOpenRefusal, OpenedFile, PickedImport, ShellDetached};
+#[cfg(target_arch = "wasm32")]
+use semio_renderer_wgpu_shell_surfaces::{SettleState, ShellIoCompletion};
 use semio_renderer_wgpu_shell_sync::{Phase, ShellHubDocumentSeed, ShellPreparedDocumentOpen, SyncState};
 #[cfg(not(target_arch = "wasm32"))]
 use protocol::os_directory::client::InstalledServiceContributionV1;

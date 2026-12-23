@@ -14,13 +14,13 @@ impl PostgresArtifactChunkCasStorage {
         sqlx_core::query::query(
             "CREATE TABLE IF NOT EXISTS hub_artifact_cas_object (
             space_digest BYTEA NOT NULL CHECK(octet_length(space_digest) = 32),
-            kind TEXT NOT NULL CHECK(kind IN ('chunk', 'manifest')),
+            kind TEXT NOT NULL CHECK(kind IN ('chunk', 'manifest', 'blob')),
             object_digest BYTEA NOT NULL CHECK(octet_length(object_digest) = 32),
             bytes BYTEA NOT NULL,
             byte_length BIGINT NOT NULL,
             PRIMARY KEY(space_digest, kind, object_digest),
             CHECK(byte_length = octet_length(bytes)),
-            CHECK((kind = 'chunk' AND byte_length BETWEEN 1 AND 262144) OR (kind = 'manifest' AND byte_length BETWEEN 1 AND 65536))
+            CHECK((kind = 'chunk' AND byte_length BETWEEN 1 AND 262144) OR (kind = 'manifest' AND byte_length BETWEEN 1 AND 65536) OR (kind = 'blob' AND byte_length BETWEEN 1 AND 65536))
         )",
         )
         .execute(&pool)
@@ -31,6 +31,7 @@ impl PostgresArtifactChunkCasStorage {
             .await
             .map_err(|_| AuthorityError::Store("artifact CAS PostgreSQL coordinator schema failed".into()))?;
         sqlx_core::query::query("CREATE TABLE IF NOT EXISTS hub_artifact_cas_space_fence (coordinator_id BYTEA NOT NULL CHECK(octet_length(coordinator_id) = 32), space_digest BYTEA NOT NULL CHECK(octet_length(space_digest) = 32), physical_epoch BIGINT NOT NULL CHECK(physical_epoch >= 1), updated_at_ms BIGINT NOT NULL, PRIMARY KEY(coordinator_id, space_digest))").execute(&pool).await.map_err(|_| AuthorityError::Store("artifact CAS PostgreSQL fence schema failed".into()))?;
+        sqlx_core::query::query("CREATE TABLE IF NOT EXISTS hub_artifact_cas_blob_usage (space_digest BYTEA PRIMARY KEY CHECK(octet_length(space_digest) = 32), stored_bytes BIGINT NOT NULL CHECK(stored_bytes >= 0))").execute(&pool).await.map_err(|_| AuthorityError::Store("artifact CAS PostgreSQL blob usage schema failed".into()))?;
         Ok(Self { pool })
     }
 }
@@ -80,6 +81,7 @@ impl ArtifactChunkCasStorage for PostgresArtifactChunkCasStorage {
 
     async fn put_if_absent(&self, key: &ArtifactCasObjectKey, bytes: &[u8], context: &OperationContext<'_>) -> Result<ArtifactCasPutOutcome, AuthorityError> {
         context.checkpoint()?;
+        refuse_unmetered_blob(key)?;
         validate_object(key, bytes)?;
         let tenant = space_digest(&key.space_id)?.0.to_vec();
         let digest = key.digest.0.to_vec();
@@ -165,5 +167,55 @@ impl ArtifactChunkCasStorage for PostgresArtifactChunkCasStorage {
             == 1;
         transaction.commit().await.map_err(|_| AuthorityError::Store("artifact CAS PostgreSQL commit failed".into()))?;
         Ok(if deleted { ArtifactCasDeleteOutcome::Deleted } else { ArtifactCasDeleteOutcome::Missing })
+    }
+}
+
+impl ArtifactBlobCasStorage for PostgresArtifactChunkCasStorage {
+    async fn put_blob_within_quota(&self, key: &ArtifactCasObjectKey, bytes: &[u8], quota_bytes: u64, context: &OperationContext<'_>) -> Result<ArtifactCasBlobPutOutcome, AuthorityError> {
+        context.checkpoint()?;
+        require_blob_key(key)?;
+        validate_object(key, bytes)?;
+        let tenant = space_digest(&key.space_id)?.0.to_vec();
+        let digest = key.digest.0.to_vec();
+        let length = bytes.len() as i64;
+        let failed = |_| AuthorityError::Store("artifact CAS PostgreSQL blob write failed".into());
+        let mut transaction = self.pool.begin().await.map_err(failed)?;
+        sqlx_core::query::query("INSERT INTO hub_artifact_cas_blob_usage(space_digest, stored_bytes) VALUES ($1, 0) ON CONFLICT DO NOTHING").bind(&tenant).execute(&mut *transaction).await.map_err(failed)?;
+        let (used,): (i64,) = sqlx_core::query_as::query_as("SELECT stored_bytes FROM hub_artifact_cas_blob_usage WHERE space_digest = $1 FOR UPDATE").bind(&tenant).fetch_one(&mut *transaction).await.map_err(failed)?;
+        let stored: Option<(Vec<u8>,)> = sqlx_core::query_as::query_as("SELECT bytes FROM hub_artifact_cas_object WHERE space_digest = $1 AND kind = 'blob' AND object_digest = $2").bind(&tenant).bind(&digest).fetch_optional(&mut *transaction).await.map_err(failed)?;
+        if let Some((stored,)) = stored {
+            return if stored == bytes { Ok(ArtifactCasBlobPutOutcome::AlreadyPresent) } else { Err(AuthorityError::Store("artifact CAS immutable key collision".into())) };
+        }
+        let total = used.saturating_add(length);
+        if u64::try_from(total).ok().is_none_or(|total| total > quota_bytes) {
+            return Ok(ArtifactCasBlobPutOutcome::OverQuota);
+        }
+        sqlx_core::query::query("INSERT INTO hub_artifact_cas_object(space_digest, kind, object_digest, bytes, byte_length) VALUES ($1, 'blob', $2, $3, $4)").bind(&tenant).bind(&digest).bind(bytes).bind(length).execute(&mut *transaction).await.map_err(failed)?;
+        sqlx_core::query::query("UPDATE hub_artifact_cas_blob_usage SET stored_bytes = $2 WHERE space_digest = $1").bind(&tenant).bind(total).execute(&mut *transaction).await.map_err(failed)?;
+        context.checkpoint()?;
+        transaction.commit().await.map_err(failed)?;
+        Ok(ArtifactCasBlobPutOutcome::Inserted)
+    }
+
+    async fn blob_present(&self, key: &ArtifactCasObjectKey, context: &OperationContext<'_>) -> Result<bool, AuthorityError> {
+        context.checkpoint()?;
+        require_blob_key(key)?;
+        let (present,): (bool,) = sqlx_core::query_as::query_as("SELECT EXISTS(SELECT 1 FROM hub_artifact_cas_object WHERE space_digest = $1 AND kind = 'blob' AND object_digest = $2)")
+            .bind(space_digest(&key.space_id)?.0.to_vec())
+            .bind(key.digest.0.to_vec())
+            .fetch_one(&self.pool)
+            .await
+            .map_err(|_| AuthorityError::Store("artifact CAS PostgreSQL blob read failed".into()))?;
+        Ok(present)
+    }
+
+    async fn blob_usage_bytes(&self, space_id: &str, context: &OperationContext<'_>) -> Result<u64, AuthorityError> {
+        context.checkpoint()?;
+        let used: Option<(i64,)> = sqlx_core::query_as::query_as("SELECT stored_bytes FROM hub_artifact_cas_blob_usage WHERE space_digest = $1")
+            .bind(space_digest(space_id)?.0.to_vec())
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(|_| AuthorityError::Store("artifact CAS PostgreSQL blob usage read failed".into()))?;
+        u64::try_from(used.map_or(0, |(used,)| used)).map_err(|_| AuthorityError::Store("artifact CAS PostgreSQL blob usage is invalid".into()))
     }
 }

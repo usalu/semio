@@ -3,19 +3,38 @@
   "id": "aec.building.energy.gvalue",
   "version": "1.0.0",
   "label": {
-    "native": { "en": "G-Value", "de": "g-Wert" },
-    "reuse": { "en": "G-Value", "de": "g-Wert" }
+    "native": {
+      "en": "G-Value",
+      "de": "g-Wert"
+    },
+    "reuse": {
+      "en": "G-Value",
+      "de": "g-Wert"
+    }
   },
   "description": {
-    "native": { "en": "Authored solar energy transmittance for window surfaces.", "de": "Verfasster Gesamtenergiedurchlassgrad für Fensterflächen." },
-    "reuse": { "en": "Authored solar energy transmittance for window surfaces.", "de": "Verfasster Gesamtenergiedurchlassgrad für Fensterflächen." }
+    "native": {
+      "en": "Total solar energy transmittance of the glazing.",
+      "de": "Gesamtenergiedurchlassgrad der Verglasung."
+    },
+    "reuse": {
+      "en": "Total solar energy transmittance of the glazing.",
+      "de": "Gesamtenergiedurchlassgrad der Verglasung."
+    }
   },
   "field": "gValue",
-  "targets": ["object"],
+  "targets": [
+    "object"
+  ],
   "value": {
-    "kind": "string"
+    "kind": "number",
+    "unit": "1",
+    "minimum": 0,
+    "maximum": 1
   },
   "geometrySelector": {
-    "kinds": ["object"]
+    "kinds": [
+      "object"
+    ]
   }
 }

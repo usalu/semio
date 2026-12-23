@@ -1,7 +1,7 @@
 //! 📣️ Dispatch and overlay API: the layout queries, the paint census, the event, pointer and accessibility dispatch, the overlay API, the clock and the commands. See [`super`].
 
 use super::*;
-use semio_ui_wgpu_light::tree_drop::{tree_drag_kind, tree_drop_position, tree_drop_preview};
+use semio_ui_wgpu_light::tree_drop::{tree_drag_kind, tree_drop_position, tree_drop_preview, TreeDragKind};
 
 // #region engine
 //#region 🔖️Ui
@@ -520,6 +520,8 @@ impl Ui {
         let foreign = drag.payload.keys().any(|kind| kind != mime && kind.starts_with("application/"));
         let kind = tree_drag_kind(drag.payload.contains_key(mime), !foreign, foreign);
         let accepts = item.drag_data.as_ref().is_some_and(|data| data.contains_key(mime));
+        let nests = item.drag_data.as_ref().is_some_and(|data| data.contains_key(ui_contract::TREE_ROW_NEST_MIME));
+        let kind = if nests && kind == TreeDragKind::RowReorder { TreeDragKind::RowNest } else { kind };
         let band = tree_drop_preview(kind, tree_drop_position(frame.y, frame.h, drag.pointer_y), accepts, target == drag.source, [frame.x, frame.y, frame.w, frame.h])?;
         Self::clip_to(retained_node_clip(tree, target).unwrap_or(frame), band)
     }

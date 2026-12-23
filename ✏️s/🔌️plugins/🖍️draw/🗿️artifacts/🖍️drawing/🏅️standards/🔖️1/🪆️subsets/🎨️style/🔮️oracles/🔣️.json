@@ -138,6 +138,40 @@
         "ordered-json-v1"
       ],
       "rationale": "Independent Immer production sets only image asset reference and dimensions and restores the complete document."
+    },
+    {
+      "id": "immer-drawing-compositing-edit",
+      "kind": "third-party-library",
+      "ecosystem": "javascript",
+      "package": "immer",
+      "version": "10.2.0",
+      "source": {
+        "repository": "https://github.com/immerjs/immer",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "immer",
+        "implementation": "structural-sharing producer",
+        "version": "10.2.0"
+      },
+      "capabilities": [
+        "drawing-compositing-edit"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "win32-x64"
+      ],
+      "notes": "An independent Immer producer sets only the layer's compositing facet and Ajv decides the shared facet schema; the inverse restores the complete authored document.",
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "rationale": "An independent Immer producer sets only the layer's compositing facet and Ajv decides the shared facet schema; the inverse restores the complete authored document."
     }
   ],
   "noOracleDecisions": [],
@@ -154,7 +188,8 @@
         "set-layer-opacity",
         "update-text",
         "set-layer-fill-rule",
-        "set-group-isolation"
+        "set-group-isolation",
+        "replace-layer-compositing"
       ],
       "vectors": [
         {
@@ -231,6 +266,17 @@
             {
               "id": "isolates-a-group",
               "directoryName": "🧩️pass"
+            }
+          ]
+        },
+        {
+          "mutationId": "replace-layer-compositing",
+          "sourceMutationDirectoryName": "✨️replace-layer-compositing",
+          "mutationDirectoryName": "✨️replace-layer-compositing",
+          "scenarios": [
+            {
+              "id": "clips-a-group",
+              "directoryName": "✨️clips"
             }
           ]
         }
@@ -515,6 +561,40 @@
               "layer-identity-and-appearance-preserved"
             ]
           }
+        },
+        {
+          "id": "replace-layer-compositing",
+          "capability": "drawing-1-style-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "replace-layer-compositing",
+            "bridgeVersion": 1,
+            "variant": "ReplaceLayerCompositing"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "drawing-compositing-edit",
+              "qualifyingKind": "third-party-library",
+              "oracle": "immer-drawing-compositing-edit"
+            }
+          ],
+          "carriers": [
+            "svg"
+          ],
+          "invariants": {
+            "local": [
+              "group-isolation-preserved"
+            ],
+            "enclosing": [
+              "unrelated-layer-fields-preserved"
+            ]
+          },
+          "notes": "The shared fixture checks the complete document and inverse against Immer and the shared facet schema."
         }
       ]
     }

@@ -1,0 +1,96 @@
+# WFC browser acceptance: interactive solving
+
+State on 2026-12-22: written, never run in a browser. No server, no component build, no `repo` command.
+
+## Run
+
+`repo dev time-travel --universal --variant <bitmap|grid2d|wfc2d|grid3d|wfc3d> --serve <address>/ --renderer react --locales en,de --only 106,101,107,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$T/🗑️generated/browser-<variant>"`
+
+Optional: `WFC_ARCHIVE_REPLAY=<archive>` imports one exported archive; `WFC_CONTROL_ARCHIVES=<folder>` imports `<variant>-<slots>.semio-archive` as a graph workload instead of authoring it.
+
+| File | Holds |
+| --- | --- |
+| `wfc-browser-acceptance.ts` | DOM driver, one code path for all editors |
+| `wfc-browser-witness.ts` | every verdict as a pure function |
+| `wfc-browser-geometry.ts` | click points, bitmap contradiction pairs and workload sizes derived from sources and examples |
+| `wfc-browser-cases.json`, `wfc-browser-schema.json` | per-editor data and its schema |
+| `wfc-acceptance-witness.test.ts` | rejects broken observations; SQLite and three.js state the same values independently; ids against editor sources |
+
+Checked here: `bun test` on the witness test (37 pass), `tsc --noEmit --strict` (no diagnostics in these four files; it reports some in the imported older scenario), the scenario module imports for all five variants with steps 101, 102, 106, 107.
+
+The slot witness (`wfc-graph-slot-witness.ts`) and `importNoticeOutcome` are imported from `WFC-PRODUCTION-READY-END-TO-END`.
+
+## Requirement to check
+
+Verdict names are `<variant>.<check>.<locale>…`. Unless a row says otherwise, every check runs for all five editors and both languages.
+
+| Requirement | Step | Check | Asserts |
+| --- | --- | --- | --- |
+| load example | 106 | `example.*` | picker label, summary text and preview pixels change |
+| select, other windows, inspector | 101 | `selection.heading-shown`, `shown-in.<window>`, `inspector-state-domain-entropy` | ids in `data-selection-json` or changed canvas pixels; heading, state, candidates, entropy |
+| reverse direction | 101 | `reverse-*`, `tree-row-selected`; graphs also `inspector-neighbour-selects`, `neighbour-shown-in.<window>` | other slot named and shown everywhere |
+| add to selection | 101 | `additive-click`, `addition-shown-in.<window>` | shift-click: heading counts 2, both ids or other pixels |
+| select all | 101 | `select-all` | mod+a counts every slot (or every unmasked one) |
+| marquee (2D) | 101 | `marquee` (bitmap, grid2d; wfc2d declares pick only) | a 2x2 drag counts 4 |
+| modifier rectangle (3D) | 101 | `drag.replace`, `add`, `subtract`, `invert` (grid3d, wfc3d) | cleared + Shift+drag takes all; Shift adds, Ctrl/Cmd subtracts, both invert |
+| Select, Lasso, orbit (3D) | 101 | `drag.select-armed`, `select-drag`, `lasso-armed`, `lasso.takes-chosen-only`, `disarmed-drag-orbits`, `camera-reset` | armed Select: a plain rectangle takes all; armed Lasso: a closed path takes the two chosen slots and none whose centre is outside; disarmed: selection kept and the surface screenshot changes; after reloading the example the derived click hits again |
+| keyboard only | 102 | `keyboard.select-one`, `move`, `extend`, `select-all`, `pin-before-*`, `release`, `collapse`, `keep`; grids `release-delete`, `release-backspace`; graphs `connected`; grid2d `mask`; grid3d `move-layer` | heading, selected count, pinned and masked counts, run; no pointer on the canvas for the selection |
+| plain Enter and P on grids | 102 | `keyboard.unbound-enter`, `unbound-p` | slot, pins and run unchanged |
+| shared chords | witness test | `shared chords` | all five sources bind the same command chords; grids bind neither Enter nor P |
+| collapse the selection only | 102 | `collapse-selected.two-selected`, `only-selected-changed` | two slots selected together end decided; probed others (all others for graphs, 4 far cells else) keep state and do not grow; new pins are among the selected |
+| undo, redo of an edit | 107 | `history.*` | summary text returns and reapplies |
+| restrict, pin, release | 102 | `hand.restrict`, `pin`, `release-*`, `pin-repaints-preview` | candidates c, c-1, 1, c; entropy 0 when pinned; pinned count |
+| one batch is one undo step | 102 | `hand.pin-is-one-undo-step`, `redo-pins-again`, `solve.keep-is-one-undo-step` | pinned count |
+| contradiction, recovery | 102 | `contradiction.shown-at-slot`, `recovered`; wfc3d also `shown-in-graph-window` | state at the slot; graph badge with reason, node word, status line |
+| solve, keep | 102 | `solve.completes`, `run-is-read-only`, `dismiss-keeps-preview`, `edit-hides-solution-and-refill-renders`, `keep-preview` | run finalizes without history entry; kept pins equal the decided count |
+| live candidates | 102 | `workload-size`, `live-candidates-per-step` | run total equals the authored size; decided rises and the preview changes with it |
+| live graph window | 102 | graphs: `graph-window-shows-run`, `graph-window-cleared` | badges on real slots, node texts change with each decision |
+| wfc3d graph words | 102 | `graph-line-follows-run`, `graph-nodes-say-state`, `graph-line-leaves-run` | line "phase · Collapsed: n · Pinned: n · Slots: n · last: id"; every node says pinned, collapsed or candidates, one "just decided" |
+| pause, step, resume, cancel | 102 | `pause-holds`, `single-step.n`, `resume`, `cancel-leaves-document-and-preview` | steps frozen, +1, rising; after abort preview, summary and history unchanged |
+| reload, tile media | 102 | `reload.*`, `tile-media-listed`, `tile-media-survives` | same folder reopens with history, summary, preview, pins, 256-slot geometry; run gone |
+| archive replay | 102 | `archive.*` (only with `WFC_ARCHIVE_REPLAY`) | import notice and history |
+| wording | 102 | de `hand.wording-angeheftet`, `pin-label`, `graph-line-counts-solver-only` | no "festgelegt/fixiert" for a hand pin, pin buttons say "anheft…", wfc3d line counts equal the nodes marked collapsed and pinned (`graph-line-counts-solver-only`, both languages) |
+| both languages | all | state, heading, option labels | requested language shown, the other absent in the state row |
+
+## Derived, not stored
+
+Click points: cell layout and zoom (bitmap, grid2d), preview fit (wfc2d), opening 3D camera and cell sizes (grid3d), slot bounds and projection (wfc3d), with constants read from the Rust sources by the patterns in the cases. Bitmap contradiction: colour pairs no NxN pattern of the example holds at that offset. Workload: max(older floor 4096/384/384/256, example slots x 16 steps), doubled up to twice if the run ends before it pauses.
+
+## Ids per editor
+
+Panels `framework.panel.artifact|inspection|toolRun`; history `framework.history.undo|redo[.run]`; picker `playground.navbar.fixture`; tool `tool.fill`; buttons `<run>.toolRunStart|Pause|Step|Resume|Abort|Finalize|Dismiss`; graph window `wfc.graph.status`, `[data-graph-outline-node]`; utility `ui.utilities.<window>`, `framework.window.<window>.utilityBar.unfold`.
+
+| | bitmap | grid2d | wfc2d | grid3d | wfc3d |
+| --- | --- | --- | --- | --- | --- |
+| windows | wfc-bitmap-output, -input | wfc-grid2d-grid, -preview | wfc-graph, wfc-2d-preview | wfc-grid3d-grid, -preview | wfc-graph, wfc-3d-preview |
+| candidate rows | candidate.T.pin/toggle | same | tile.T.pin/toggle | candidate.T.pin/toggle | same |
+| release, collapse | release.run, collapse.run | same | actions.release, actions.collapse | release.run, collapse.run | same |
+| pinned count row | pins | hand | pinned | hand | hand |
+| keep | keep-preview | keep-all.run | keep-all | keep.run | keep.run |
+| utilities (3D) | none | none | none | select, selectLasso on the grid window | select, selectLasso on the preview window |
+| hand / contradiction example | rooms-16 | terrain | terrain-ring / two-room-corridor | blocks | wall-roof-facade-strip / two-room-corridor |
+
+## Chords
+
+Stored once, in `chords` of the cases file; `commands` names what each must do, and the witness test compares both with the bindings in the Rust sources. Shared: shift+enter collapse, shift+k keep, shift+u release, mod+a all. Graphs: shift+p, shift+n, shift+c. Grids: arrows, shift+arrows, 1-9, delete/backspace; grid2d shift+m; grid3d alt+up/down.
+
+## Cannot be checked in a browser, or not covered
+
+- Canvas2d surfaces expose no DOM state: per-slot counts, wave, undone and contradiction marks drawn there are only changed pixels; they are asserted in the inspector.
+- "Undone" on the wfc3d graph nodes and the queued wave badge are not asserted: whether a run backtracks or a sample catches a wave depends on the example.
+- "Never by colour alone" and "answers within one frame" are not measured.
+- Subtractive and invertive selection are covered for the 3D rectangle only, not for clicks or the 2D marquee.
+- Cancel compares preview, summary and history length, not document bytes.
+- The older full list of 4096 bitmap pin identities is replaced by count, pinned rows and pixels.
+
+## First-run risks
+
+The derived click points have not met a real layout. A whole-surface drag assumes it covers every slot. The host has no command back to the opening camera (Shift+1 and Shift+2 fit but keep the view direction), so the scenario reloads the example after the orbit, which changes the scene camera and reattaches it; `camera-reset` checks that. The lasso is drawn left to right first, which asks for full containment, and assumes a slot's mesh is no larger than its box. `pin-before-*` assumes the first slot the keyboard reaches is not already pinned. The utility button selector is read from the framework source, not tried.
+
+## Found in the editor sources
+
+Paths below `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/`, then `…/✏️editor/`. Line numbers as of the last read.
+
+No open defect from the last read: both 3D editors now declare Select and Lasso (grid3d window `🎭️modes/✏️edit/🪟️windows/🧱️grid/🦀️.rs:169`).
+
+Fixed since earlier reports, confirmed by reading: wfc3d graph run status and its counts, wfc3d keybindings, grid3d keyboard selection, the shared chords in all five editors, wfc2d neighbour rows, and the "Festlegungen", "fixieren", "Ausschliessen" and "Festgelegt" for pinned wordings.

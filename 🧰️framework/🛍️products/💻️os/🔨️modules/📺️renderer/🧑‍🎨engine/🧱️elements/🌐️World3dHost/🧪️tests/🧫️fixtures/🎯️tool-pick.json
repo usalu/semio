@@ -1,0 +1,1241 @@
+{
+ "$comment": "World3d tool pick: which element of which object a click takes while a tool asks for operands. Screen position of a world point [x,y,z] is [x*scale, y*scale] pixels, depth is -z. Read by both hosts.",
+ "projection": {
+  "scale": 100
+ },
+ "tolerancePx": {
+  "vertex": 10,
+  "edge": 8
+ },
+ "meshes": [
+  {
+   "id": "box",
+   "data": {
+    "positions": [
+     0,
+     0,
+     1.0,
+     2,
+     0,
+     1.0,
+     2,
+     2,
+     1.0,
+     0,
+     2,
+     1.0
+    ],
+    "normals": [
+     0,
+     0,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0,
+     1
+    ],
+    "indices": [
+     0,
+     1,
+     2,
+     0,
+     2,
+     3
+    ],
+    "faceIds": [
+     0,
+     0
+    ],
+    "vertexIds": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "edgePositions": [
+     0,
+     0,
+     1.0,
+     2,
+     0,
+     1.0,
+     2,
+     0,
+     1.0,
+     2,
+     2,
+     1.0,
+     2,
+     2,
+     1.0,
+     0,
+     2,
+     1.0,
+     0,
+     2,
+     1.0,
+     0,
+     0,
+     1.0,
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     2,
+     2,
+     0,
+     2,
+     2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0
+    ],
+    "edgeIds": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "curve",
+   "data": {
+    "positions": [],
+    "normals": [],
+    "indices": [],
+    "edgePositions": [
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     2,
+     0,
+     0,
+     2,
+     2,
+     0
+    ],
+    "edgeIds": [
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ "cases": [
+  {
+   "name": "a click on a drawn curve picks the curve for fillet",
+   "instances": [
+    {
+     "id": "line",
+     "meshId": "curve",
+     "position": [
+      0,
+      0,
+      2
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "wire"
+    }
+   ],
+   "pointer": [
+    100,
+    0
+   ],
+   "accept": [
+    "edge",
+    "wire"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "line",
+    "element": "object"
+   }
+  },
+  {
+   "name": "a click 6 px off a curve still picks it",
+   "instances": [
+    {
+     "id": "line",
+     "meshId": "curve",
+     "position": [
+      0,
+      0,
+      2
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "wire"
+    }
+   ],
+   "pointer": [
+    100,
+    6
+   ],
+   "accept": [
+    "wire"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "line",
+    "element": "object"
+   }
+  },
+  {
+   "name": "a click 12 px off a curve picks nothing",
+   "instances": [
+    {
+     "id": "line",
+     "meshId": "curve",
+     "position": [
+      0,
+      0,
+      2
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "wire"
+    }
+   ],
+   "pointer": [
+    100,
+    -12
+   ],
+   "accept": [
+    "wire"
+   ],
+   "expected": {
+    "type": "none"
+   }
+  },
+  {
+   "name": "a curve is refused where only faces count",
+   "instances": [
+    {
+     "id": "line",
+     "meshId": "curve",
+     "position": [
+      0,
+      0,
+      2
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "wire"
+    }
+   ],
+   "pointer": [
+    100,
+    0
+   ],
+   "accept": [
+    "face"
+   ],
+   "expected": {
+    "type": "refused",
+    "kind": "wire"
+   }
+  },
+  {
+   "name": "a solid face is picked where faces count",
+   "instances": [
+    {
+     "id": "solid",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid"
+    }
+   ],
+   "pointer": [
+    100,
+    60
+   ],
+   "accept": [
+    "face"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "solid",
+    "element": "face",
+    "index": 0
+   }
+  },
+  {
+   "name": "a surface object is the face",
+   "instances": [
+    {
+     "id": "sheet",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "face"
+    }
+   ],
+   "pointer": [
+    100,
+    60
+   ],
+   "accept": [
+    "face"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "sheet",
+    "element": "object"
+   }
+  },
+  {
+   "name": "a surface object counts as a shell",
+   "instances": [
+    {
+     "id": "sheet",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "face"
+    }
+   ],
+   "pointer": [
+    100,
+    60
+   ],
+   "accept": [
+    "wire",
+    "shell",
+    "solid"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "sheet",
+    "element": "object"
+   }
+  },
+  {
+   "name": "a click on an edge of a solid picks the whole solid for a boolean",
+   "instances": [
+    {
+     "id": "solid",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid"
+    }
+   ],
+   "pointer": [
+    100,
+    2
+   ],
+   "accept": [
+    "shell",
+    "solid"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "solid",
+    "element": "object"
+   }
+  },
+  {
+   "name": "near a corner a transform still picks the whole object",
+   "instances": [
+    {
+     "id": "solid",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid"
+    }
+   ],
+   "pointer": [
+    3,
+    3
+   ],
+   "accept": [
+    "vertex",
+    "edge",
+    "wire",
+    "face",
+    "shell",
+    "solid"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "solid",
+    "element": "object"
+   }
+  },
+  {
+   "name": "a vertex is picked where only vertices count",
+   "instances": [
+    {
+     "id": "solid",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid"
+    }
+   ],
+   "pointer": [
+    4,
+    5
+   ],
+   "accept": [
+    "vertex"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "solid",
+    "element": "vertex",
+    "index": 0
+   }
+  },
+  {
+   "name": "away from corners a vertex state refuses the solid",
+   "instances": [
+    {
+     "id": "solid",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid"
+    }
+   ],
+   "pointer": [
+    100,
+    60
+   ],
+   "accept": [
+    "vertex"
+   ],
+   "expected": {
+    "type": "refused",
+    "kind": "solid"
+   }
+  },
+  {
+   "name": "an edge of a solid is picked where edges count",
+   "instances": [
+    {
+     "id": "solid",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid"
+    }
+   ],
+   "pointer": [
+    100,
+    5
+   ],
+   "accept": [
+    "edge",
+    "wire"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "solid",
+    "element": "edge",
+    "index": 0
+   }
+  },
+  {
+   "name": "an edge wins over the face behind it",
+   "instances": [
+    {
+     "id": "solid",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid"
+    }
+   ],
+   "pointer": [
+    100,
+    196
+   ],
+   "accept": [
+    "edge",
+    "face"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "solid",
+    "element": "edge",
+    "index": 2
+   }
+  },
+  {
+   "name": "the inside of a solid is refused where only curves count",
+   "instances": [
+    {
+     "id": "solid",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid"
+    }
+   ],
+   "pointer": [
+    100,
+    60
+   ],
+   "accept": [
+    "wire",
+    "edge"
+   ],
+   "expected": {
+    "type": "refused",
+    "kind": "solid"
+   }
+  },
+  {
+   "name": "a curve drawn over a solid wins",
+   "instances": [
+    {
+     "id": "solid",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid"
+    },
+    {
+     "id": "line",
+     "meshId": "curve",
+     "position": [
+      0,
+      0,
+      2
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "wire"
+    }
+   ],
+   "pointer": [
+    100,
+    0
+   ],
+   "accept": [
+    "vertex",
+    "edge",
+    "wire",
+    "face",
+    "shell",
+    "solid"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "line",
+    "element": "object"
+   }
+  },
+  {
+   "name": "an accepted object behind a refused one is picked",
+   "instances": [
+    {
+     "id": "line",
+     "meshId": "curve",
+     "position": [
+      0,
+      0,
+      2
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "wire"
+    },
+    {
+     "id": "sheet",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "face"
+    }
+   ],
+   "pointer": [
+    100,
+    0
+   ],
+   "accept": [
+    "face"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "sheet",
+    "element": "object"
+   }
+  },
+  {
+   "name": "the nearer of two solids wins",
+   "instances": [
+    {
+     "id": "solid",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid"
+    },
+    {
+     "id": "top",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      1
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid"
+    }
+   ],
+   "pointer": [
+    100,
+    60
+   ],
+   "accept": [
+    "solid"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "top",
+    "element": "object"
+   }
+  },
+  {
+   "name": "a disabled object is not pickable",
+   "instances": [
+    {
+     "id": "locked",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid",
+     "disabled": true
+    }
+   ],
+   "pointer": [
+    100,
+    60
+   ],
+   "accept": [
+    "solid"
+   ],
+   "expected": {
+    "type": "none"
+   }
+  },
+  {
+   "name": "a provisional object is not pickable",
+   "instances": [
+    {
+     "id": "preview",
+     "meshId": "curve",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "wire",
+     "provisional": true
+    }
+   ],
+   "pointer": [
+    100,
+    0
+   ],
+   "accept": [
+    "wire"
+   ],
+   "expected": {
+    "type": "none"
+   }
+  },
+  {
+   "name": "the placement of an instance is applied",
+   "instances": [
+    {
+     "id": "moved",
+     "meshId": "curve",
+     "position": [
+      1,
+      1,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "wire"
+    }
+   ],
+   "pointer": [
+    200,
+    100
+   ],
+   "accept": [
+    "wire"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "moved",
+    "element": "object"
+   }
+  },
+  {
+   "name": "a curve row without a pick kind is a curve",
+   "instances": [
+    {
+     "id": "bare",
+     "meshId": "curve",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    }
+   ],
+   "pointer": [
+    100,
+    0
+   ],
+   "accept": [
+    "edge"
+   ],
+   "expected": {
+    "type": "pick",
+    "objectId": "bare",
+    "element": "object"
+   }
+  },
+  {
+   "name": "the empty ground picks nothing",
+   "instances": [
+    {
+     "id": "solid",
+     "meshId": "box",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "solid"
+    },
+    {
+     "id": "line",
+     "meshId": "curve",
+     "position": [
+      0,
+      0,
+      2
+     ],
+     "rotation": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ],
+     "pickKind": "wire"
+    }
+   ],
+   "pointer": [
+    900,
+    900
+   ],
+   "accept": [
+    "vertex",
+    "edge",
+    "wire",
+    "face",
+    "shell",
+    "solid"
+   ],
+   "expected": {
+    "type": "none"
+   }
+  }
+ ],
+ "outlines": [
+  {
+   "name": "an object is outlined by its edges",
+   "instance": {
+    "id": "solid",
+    "meshId": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ],
+    "pickKind": "solid"
+   },
+   "element": "object",
+   "segments": 8
+  },
+  {
+   "name": "an edge is its own segment",
+   "instance": {
+    "id": "solid",
+    "meshId": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ],
+    "pickKind": "solid"
+   },
+   "element": "edge",
+   "index": 1,
+   "segments": 1
+  },
+  {
+   "name": "a face is outlined by its boundary",
+   "instance": {
+    "id": "solid",
+    "meshId": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ],
+    "pickKind": "solid"
+   },
+   "element": "face",
+   "index": 0,
+   "segments": 4
+  },
+  {
+   "name": "a vertex is one point",
+   "instance": {
+    "id": "solid",
+    "meshId": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ],
+    "pickKind": "solid"
+   },
+   "element": "vertex",
+   "index": 2,
+   "points": 1
+  },
+  {
+   "name": "a curve is outlined by all its pieces",
+   "instance": {
+    "id": "line",
+    "meshId": "curve",
+    "position": [
+     0,
+     0,
+     2
+    ],
+    "rotation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ],
+    "pickKind": "wire"
+   },
+   "element": "object",
+   "segments": 2
+  }
+ ],
+ "messages": [
+  {
+   "kind": "solid",
+   "accept": [
+    "edge",
+    "wire"
+   ],
+   "en": "Not accepted here: solid. Click: edge, curve.",
+   "de": "Hier nicht wählbar: Körper. Anklickbar: Kante, Kurve."
+  },
+  {
+   "kind": "wire",
+   "accept": [
+    "face"
+   ],
+   "en": "Not accepted here: curve. Click: face.",
+   "de": "Hier nicht wählbar: Kurve. Anklickbar: Fläche."
+  }
+ ]
+}

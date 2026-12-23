@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/set-roof-type-of/schema.json",
+  "title": "SetRoofTypeOf",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "roof_type"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "setRoofTypeOf"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Roof",
+          "de": "Dach"
+        },
+        "ref": {
+          "kind": "roof"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "roof_type": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Roof type",
+          "de": "Dachtyp"
+        },
+        "ref": {
+          "kind": "roof-type"
+        },
+        "group": "type",
+        "order": 20
+      }
+    }
+  }
+}

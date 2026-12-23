@@ -11,7 +11,7 @@ use semio_plugin::HistoryView;
 fn document(locked: bool) -> RasterSnapshot {
     let identity = r#"{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0}"#;
     semio_framework_pack_json::from_json_str(&format!(
-        r#"{{"schema":"s.raster.raster","id":"grid","title":"Grid","layers":[{{"kind":"pixel","id":"ink","name":"Ink","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":null,"width":4,"height":3,"imageKey":null,"locked":{locked}}}]}}"#
+        r#"{{"schema":"s.raster.raster","id":"grid","title":"Grid","canvas":{{"x":-256.0,"y":-256.0,"width":512,"height":512}},"layers":[{{"kind":"pixel","id":"ink","name":"Ink","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":null,"width":4,"height":3,"imageKey":null,"locked":{locked}}}]}}"#
     ), semio_framework_pack_json::JsonMemberPolicy::Reject)
     .expect("the grid document decodes")
 }
@@ -128,15 +128,15 @@ fn configured_filter_uses_the_committed_kind_and_amount() {
     let kind = semio_s_artifact_raster_raster_editor::commands::set_filter_kind::SetFilterKind { value: fixture["filter"]["kind"].as_str().unwrap().into() };
     let emit = semio_s_artifact_raster_raster_editor::commands::set_filter_kind::handle(&kind, &doc, &ConfigView { snapshot: &config, window: None }).unwrap();
     let [semio_s_artifact_raster_raster_editor::config::RasterConfigMutation::SetFilterOptions(options)] = emit.config_mutations.as_slice() else { panic!("filter kind mutation") };
-    config.filter_kind = options.filter.clone(); config.filter_amount = options.amount;
-    let amount = semio_s_artifact_raster_raster_editor::commands::set_filter_amount::SetFilterAmount { value: fixture["filter"]["amount"].as_f64().unwrap() };
-    let emit = semio_s_artifact_raster_raster_editor::commands::set_filter_amount::handle(&amount, &doc, &ConfigView { snapshot: &config, window: None }).unwrap();
+    config.filter_kind = options.filter.clone(); config.filter_params = Some(options.params.clone());
+    let amount = semio_s_artifact_raster_raster_editor::commands::set_filter_parameter::SetFilterParameter { name: "amount".into(), value: semio_framework_value::DslValue::float(fixture["filter"]["amount"].as_f64().unwrap()) };
+    let emit = semio_s_artifact_raster_raster_editor::commands::set_filter_parameter::handle(&amount, &doc, &ConfigView { snapshot: &config, window: None }).unwrap();
     let [semio_s_artifact_raster_raster_editor::config::RasterConfigMutation::SetFilterOptions(options)] = emit.config_mutations.as_slice() else { panic!("filter amount mutation") };
-    config.filter_kind = options.filter.clone(); config.filter_amount = options.amount;
-    let payload = semio_s_artifact_raster_raster_editor::commands::apply_filter::ApplyFilter { layer_id: "ink".into(), filter: "currentFilterConfiguration".into(), amount: 0.0 };
+    config.filter_kind = options.filter.clone(); config.filter_params = Some(options.params.clone());
+    let payload = semio_s_artifact_raster_raster_editor::commands::apply_filter::ApplyFilter { layer_id: "ink".into(), filter: "currentFilterConfiguration".into(), params: semio_s_artifact_raster_raster_mutations_pixels::apply_filter::no_params() };
     let RasterMutation::ApplyFilter(leaf) = semio_s_artifact_raster_raster_editor::commands::apply_filter::apply_filter_leaf(&payload, &document, &config).unwrap() else { panic!("filter") };
     assert_eq!(leaf.filter, fixture["filter"]["kind"].as_str().unwrap());
-    assert_eq!(leaf.amount, fixture["filter"]["amount"].as_f64().unwrap());
+    assert_eq!(leaf.params.get("amount").and_then(semio_framework_value::DslValue::as_f64), fixture["filter"]["amount"].as_f64());
     retire(document);
 }
 

@@ -16,6 +16,8 @@ pub struct InferenceMapBaseV1 {
     pub frontier: ArtifactFrontier,
     pub descriptor_digest: String,
     pub pack: InferencePrivateBytesV1,
+    /// 📜️ The checkpoint pair `pack` was replayed from; an approval publishes its whole log on.
+    pub history: Option<Arc<semio_hub_artifact_authority::ArtifactPair>>,
 }
 
 impl InferenceMapBaseV1 {

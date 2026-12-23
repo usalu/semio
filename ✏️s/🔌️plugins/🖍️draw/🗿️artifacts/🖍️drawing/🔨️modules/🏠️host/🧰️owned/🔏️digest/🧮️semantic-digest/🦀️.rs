@@ -99,6 +99,28 @@ impl DrawingSemanticDigestCredit {
         Ok(true)
     }
 
+    /// ✨️ Digests a compositing facet in two bounded turns: the fixed members, then the authored mask source.
+    pub fn observe_compositing(&mut self, digest: &mut store::ArtifactStoreInitializationDigest, value: Option<&semio_s_artifact_draw_drawing_model::compositing::DrawingCompositing>, stage: &mut u8, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, &'static str> {
+        let mask = value.and_then(|value| value.mask.as_ref());
+        if *stage == 0 {
+            let mut fixed = [0u8; 68];
+            fixed[0] = u8::from(value.is_some());
+            fixed[1] = mask.map_or(0, |mask| match mask.mode.as_str() { "clip" => 1, "alpha" => 2, _ => 3 });
+            if let Some(value) = value {
+                let shadow = value.shadow.map(|shadow| [shadow.dx, shadow.dy, shadow.blur, shadow.color[0], shadow.color[1], shadow.color[2], shadow.color[3]]);
+                fixed[2] = u8::from(value.blur.is_some()) | (u8::from(shadow.is_some()) << 1) | (u8::from(mask.is_some_and(|mask| mask.source.is_some())) << 2);
+                for (at, number) in std::iter::once(value.blur.unwrap_or(0.0)).chain(shadow.unwrap_or([0.0; 7])).enumerate() {
+                    fixed[4 + at * 8..12 + at * 8].copy_from_slice(&number.to_bits().to_be_bytes());
+                }
+            }
+            self.observe(digest, 260, &fixed, cx)?;
+            *stage = 1;
+            return Ok(mask.is_none_or(|mask| mask.source.is_none()));
+        }
+        let source = mask.and_then(|mask| mask.source.as_ref()).ok_or("drawing-store.digest-mask-source")?;
+        self.observe_owned_string(digest, 261, source, true, cx)
+    }
+
     pub fn observe(&mut self, digest: &mut store::ArtifactStoreInitializationDigest, tag: u16, value: &[u8], cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), &'static str> {
         if value.len() > DRAWING_OWNED_FIELD_BYTES {
             return Err("drawing-store.mutation-field-capacity");
@@ -187,6 +209,8 @@ impl DrawingFillDigestAuthority {
                 FillStyle::Solid { .. } => 1,
                 FillStyle::LinearGradient { .. } => 2,
                 FillStyle::RadialGradient { .. } => 3,
+                FillStyle::ConicGradient { .. } => 4,
+                FillStyle::Pattern { .. } => 5,
             };
             credit.observe(digest, 201, &[variant], cx)?;
             self.phase = 2;
@@ -228,7 +252,16 @@ impl DrawingFillDigestAuthority {
                     }
                 }
             }
-            FillStyle::RadialGradient { cx: center_x, cy: center_y, r, stops } => {
+            FillStyle::Pattern { asset, width, height, transform } => {
+                if self.phase <= 9 {
+                    let fields = [*width, *height, transform[0], transform[1], transform[2], transform[3], transform[4], transform[5]];
+                    credit.scalar_f64(digest, 230 + u16::from(self.phase - 2), fields[(self.phase - 2) as usize], cx)?;
+                    self.phase += 1;
+                } else {
+                    self.terminal = credit.observe_owned_string(digest, 238, asset, true, cx)?;
+                }
+            }
+            FillStyle::RadialGradient { cx: center_x, cy: center_y, r, stops } | FillStyle::ConicGradient { cx: center_x, cy: center_y, angle: r, stops } => {
                 if self.phase <= 4 {
                     let fields = [*center_x, *center_y, *r];
                     credit.scalar_f64(digest, 220 + u16::from(self.phase - 2), fields[(self.phase - 2) as usize], cx)?;
@@ -260,6 +293,8 @@ impl DrawingFillDigestAuthority {
 }
 
 pub(super) struct DrawingStrokeDigestAuthority {
+    pub paint: Option<DrawingFillDigestAuthority>,
+    pub painted: bool,
     pub phase: u8,
     pub index: usize,
     pub terminal: bool,
@@ -267,7 +302,7 @@ pub(super) struct DrawingStrokeDigestAuthority {
 
 impl DrawingStrokeDigestAuthority {
     pub fn new() -> Self {
-        Self { phase: 0, index: 0, terminal: false }
+        Self { paint: None, painted: false, phase: 0, index: 0, terminal: false }
     }
 
     pub fn step(&mut self, value: Option<&StrokeStyle>, digest: &mut store::ArtifactStoreInitializationDigest, credit: &mut DrawingSemanticDigestCredit, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, &'static str> {
@@ -283,13 +318,25 @@ impl DrawingStrokeDigestAuthority {
             return Ok(self.terminal);
         }
         let value = value.ok_or("drawing-store.digest-stroke-missing")?;
+        if !self.painted {
+            if self.paint.get_or_insert_with(DrawingFillDigestAuthority::new).step(value.paint.as_ref(), digest, credit, cx)? {
+                self.paint = None;
+                self.painted = true;
+            }
+            return Ok(false);
+        }
         match self.phase {
             1..=4 => credit.scalar_f64(digest, 240 + u16::from(self.phase), value.color[(self.phase - 1) as usize], cx)?,
             5 => credit.scalar_f64(digest, 245, value.width, cx)?,
             6 => credit.observe(digest, 246, value.cap.as_str().as_bytes(), cx)?,
             7 => credit.observe(digest, 247, value.join.as_str().as_bytes(), cx)?,
-            8 => credit.observe(digest, 248, &[u8::from(value.dash.is_some())], cx)?,
-            9 => {
+            8 => credit.scalar_f64(digest, 251, value.miter_limit_or_default(), cx)?,
+            9 => credit.scalar_f64(digest, 252, value.dash_offset.unwrap_or(0.0), cx)?,
+            10 => credit.observe(digest, 253, value.align.map_or("center", |align| align.as_str()).as_bytes(), cx)?,
+            11 => credit.observe(digest, 254, value.start_arrow.map_or("none", |arrow| arrow.as_str()).as_bytes(), cx)?,
+            12 => credit.observe(digest, 255, value.end_arrow.map_or("none", |arrow| arrow.as_str()).as_bytes(), cx)?,
+            13 => credit.observe(digest, 248, &[u8::from(value.dash.is_some())], cx)?,
+            14 => {
                 let dash = value.dash.as_ref().ok_or("drawing-store.digest-dash-missing")?;
                 credit.source_vec(dash)?;
                 credit.derived_vec(dash)?;
@@ -306,9 +353,9 @@ impl DrawingStrokeDigestAuthority {
         }
         if !self.terminal {
             self.phase = match self.phase {
-                8 if value.dash.is_none() => {
+                13 if value.dash.is_none() => {
                     self.terminal = true;
-                    8
+                    13
                 }
                 phase => phase + 1,
             };
@@ -493,26 +540,30 @@ impl DrawingLayerVariantDigestAuthority {
                     2 => credit.scalar_f64(digest, 381, value.y, cx)?,
                     3 => { if !credit.observe_owned_string(digest, 382, &value.content, true, cx)? { return Ok(false); } },
                     4 => credit.scalar_f64(digest, 383, value.size, cx)?,
+                    5 => { if let Some(path) = &value.path { if !credit.observe_owned_string(digest, 384, &path.layer_id, true, cx)? { return Ok(false); } } },
+                    6 => { if let Some(path) = &value.path { credit.scalar_f64(digest, 385, path.start_offset, cx)?; } },
+                    7 => { if let Some(path) = &value.path { credit.scalar_f64(digest, 386, f64::from(u8::from(path.side == semio_s_artifact_draw_drawing_model::text_path::DrawingTextPathSide::Right)), cx)?; } },
                     _ => {
                         self.terminal = true;
                         return Ok(true);
                     }
                 }
                 self.phase += 1;
-                self.terminal = self.phase == 5;
+                self.terminal = self.phase == 8;
             }
             DrawingLayerNode::Image(value) => {
                 match self.phase {
                     1 => { if !credit.observe_owned_string(digest, 390, &value.image_key, true, cx)? { return Ok(false); } },
                     2 => credit.scalar_f64(digest, 391, value.width, cx)?,
                     3 => credit.scalar_f64(digest, 392, value.height, cx)?,
+                    4..=7 => { if let Some(crop) = value.crop { credit.scalar_f64(digest, 389 + u16::from(self.phase), crop.rectangle()[usize::from(self.phase - 4)], cx)?; } },
                     _ => {
                         self.terminal = true;
                         return Ok(true);
                     }
                 }
                 self.phase += 1;
-                self.terminal = self.phase == 4;
+                self.terminal = self.phase == 8;
             }
             DrawingLayerNode::Group(value) => {
                 if self.phase==1 {
@@ -565,13 +616,14 @@ pub(super) struct DrawingLayerDigestAuthority {
     pub frames: [DrawingTraversalFrame; DRAWING_MAXIMUM_LAYER_DEPTH],
     pub fill: Option<DrawingFillDigestAuthority>,
     pub stroke: Option<DrawingStrokeDigestAuthority>,
+    pub compositing: u8,
     pub variant: Option<DrawingLayerVariantDigestAuthority>,
     pub terminal: bool,
 }
 
 impl DrawingLayerDigestAuthority {
     pub fn new() -> Self {
-        Self { depth: 0, path: [0; DRAWING_MAXIMUM_LAYER_DEPTH], frames: [DrawingTraversalFrame::EMPTY; DRAWING_MAXIMUM_LAYER_DEPTH], fill: None, stroke: None, variant: None, terminal: false }
+        Self { depth: 0, path: [0; DRAWING_MAXIMUM_LAYER_DEPTH], frames: [DrawingTraversalFrame::EMPTY; DRAWING_MAXIMUM_LAYER_DEPTH], fill: None, stroke: None, compositing: 0, variant: None, terminal: false }
     }
 
     pub fn step(&mut self, root: &DrawingLayerNode, digest: &mut store::ArtifactStoreInitializationDigest, credit: &mut DrawingSemanticDigestCredit, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, &'static str> {
@@ -640,8 +692,13 @@ impl DrawingLayerDigestAuthority {
                     self.frames[self.depth].phase = 15;
                 }
             }
+            15 if self.compositing < 2 => {
+                let mut stage = self.compositing;
+                self.compositing = if credit.observe_compositing(digest, base.attributes.compositing.as_ref(), &mut stage, cx)? { 2 } else { stage };
+            }
             15 => {
                 credit.observe(digest, 113, &[u8::from(base.attributes.fill_rule == semio_s_artifact_draw_drawing_model::fill_rule::FillRule::Nonzero)], cx)?;
+                self.compositing = 0;
                 self.frames[self.depth].phase = 16;
             }
             16 => {

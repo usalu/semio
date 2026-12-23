@@ -1,4 +1,142 @@
 {
+  "axisPointer": [
+    {
+      "name": "a perspective ray through the axis",
+      "rayOrigin": [
+        0,
+        -10,
+        5
+      ],
+      "rayDirection": [
+        0,
+        10,
+        -2
+      ],
+      "axisOrigin": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "point": [
+        0,
+        0,
+        3
+      ]
+    },
+    {
+      "name": "an orthographic ray beside the axis keeps its height",
+      "rayOrigin": [
+        1,
+        -10,
+        2
+      ],
+      "rayDirection": [
+        0,
+        1,
+        0
+      ],
+      "axisOrigin": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "point": [
+        0,
+        0,
+        2
+      ]
+    },
+    {
+      "name": "an oblique axis from an offset origin",
+      "rayOrigin": [
+        4,
+        -6,
+        7
+      ],
+      "rayDirection": [
+        -1,
+        3,
+        -2
+      ],
+      "axisOrigin": [
+        1,
+        2,
+        0
+      ],
+      "axis": [
+        3,
+        0,
+        4
+      ],
+      "point": [
+        1.8777292576419213,
+        2,
+        1.1703056768558953
+      ]
+    },
+    {
+      "name": "a point behind the axis origin",
+      "rayOrigin": [
+        5,
+        -8,
+        -3
+      ],
+      "rayDirection": [
+        0,
+        1,
+        0
+      ],
+      "axisOrigin": [
+        0,
+        0,
+        1
+      ],
+      "axis": [
+        0,
+        0,
+        2
+      ],
+      "point": [
+        0,
+        0,
+        -3
+      ]
+    },
+    {
+      "name": "a plan view looks along the axis",
+      "rayOrigin": [
+        2,
+        3,
+        10
+      ],
+      "rayDirection": [
+        0,
+        0,
+        -1
+      ],
+      "axisOrigin": [
+        0,
+        0,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "point": null
+    }
+  ],
   "parameter": [
     {
       "name": "ray straight down onto an x axis",

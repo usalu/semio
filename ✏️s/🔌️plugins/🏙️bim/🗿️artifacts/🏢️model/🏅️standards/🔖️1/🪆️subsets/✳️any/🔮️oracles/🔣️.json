@@ -7319,6 +7319,21 @@
           ]
         },
         {
+          "mutationId": "copy-elements-to-storeys",
+          "sourceMutationDirectoryName": "🪜️copy-elements-to-storeys",
+          "mutationDirectoryName": "🪜️copy-elements-to-storeys",
+          "scenarios": [
+            {
+              "id": "copies-walls-to-the-storey-above",
+              "directoryName": "✅️copies-walls-to-the-storey-above"
+            },
+            {
+              "id": "unknown-storey",
+              "directoryName": "⛔️unknown-storey"
+            }
+          ]
+        },
+        {
           "mutationId": "mirror-elements",
           "sourceMutationDirectoryName": "🔀️mirror-elements",
           "mutationDirectoryName": "🔀️mirror-elements",
@@ -8285,6 +8300,75 @@
               "directoryName": "✅️basic"
             }
           ]
+        },
+        {
+          "mutationId": "create-group",
+          "sourceMutationDirectoryName": "👪️create-group",
+          "mutationDirectoryName": "👪️create-group",
+          "scenarios": [
+            {
+              "id": "groups-two-walls",
+              "directoryName": "✅️groups-two-walls"
+            },
+            {
+              "id": "takes-members-over",
+              "directoryName": "✅️takes-members-over"
+            },
+            {
+              "id": "storey-is-no-member",
+              "directoryName": "⛔️storey-is-no-member"
+            },
+            {
+              "id": "no-member-exists",
+              "directoryName": "👻️no-member-exists"
+            },
+            {
+              "id": "duplicate-id",
+              "directoryName": "🪪️duplicate-id"
+            }
+          ]
+        },
+        {
+          "mutationId": "set-group",
+          "sourceMutationDirectoryName": "👪️set-group",
+          "mutationDirectoryName": "👪️set-group",
+          "scenarios": [
+            {
+              "id": "renames",
+              "directoryName": "✅️renames"
+            },
+            {
+              "id": "moves-members",
+              "directoryName": "✅️moves-members"
+            },
+            {
+              "id": "removing-every-member-removes-it",
+              "directoryName": "🫗️removing-every-member-removes-it"
+            },
+            {
+              "id": "missing",
+              "directoryName": "⛔️missing"
+            },
+            {
+              "id": "nothing-to-change",
+              "directoryName": "💤️nothing-to-change"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-group",
+          "sourceMutationDirectoryName": "👪️delete-group",
+          "mutationDirectoryName": "👪️delete-group",
+          "scenarios": [
+            {
+              "id": "keeps-the-members",
+              "directoryName": "✅️keeps-the-members"
+            },
+            {
+              "id": "missing",
+              "directoryName": "⛔️missing"
+            }
+          ]
         }
       ],
       "kinds": [
@@ -8464,6 +8548,7 @@
         "delete-issue-comment",
         "set-wall-end-join",
         "copy-elements",
+        "copy-elements-to-storeys",
         "mirror-elements",
         "array-elements",
         "align-elements",
@@ -8484,7 +8569,10 @@
         "set-curtain-wall-grid",
         "create-curtain-panel-override",
         "set-curtain-panel-override",
-        "delete-curtain-panel-override"
+        "delete-curtain-panel-override",
+        "create-group",
+        "set-group",
+        "delete-group"
       ]
     }
   ],
@@ -12009,6 +12097,26 @@
             "operation": "copy-elements",
             "bridgeVersion": 1,
             "variant": "CopyElements"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "bim-1-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ]
+        },
+        {
+          "id": "copy-elements-to-storeys",
+          "capability": "bim-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "copy-elements-to-storeys",
+            "bridgeVersion": 1,
+            "variant": "CopyElementsToStoreys"
           },
           "oracleRequirements": [
             {

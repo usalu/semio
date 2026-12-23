@@ -5,6 +5,8 @@ use semio_s_artifact_raster_raster_model::RasterTransform;
 #[path="📜️demands/🦀️.rs"]mod demands;
 #[path="↩️inverse/🦀️.rs"]
 mod inverse;
+#[path="🫧️ungroup/🦀️.rs"]
+mod ungroup;
 
 pub(super) struct RasterMutationCandidateAuthority {
     pub(super) value: std::mem::ManuallyDrop<Option<RasterSnapshot>>,
@@ -20,6 +22,7 @@ pub(super) struct RasterMutationCandidateAuthority {
     shift_target: usize,
     pixel:std::mem::ManuallyDrop<Option<Box<RasterRetainedMutationWork>>>,
     pixel_ready:bool,
+    ungroup:std::mem::ManuallyDrop<Option<ungroup::RasterUngrouping>>,
     inverse:std::mem::ManuallyDrop<Option<Vec<RasterMutation>>>,
     prepare_inverse:bool,
     inverse_ready:bool,
@@ -44,6 +47,7 @@ impl RasterMutationCandidateAuthority {
             shift_target: 0,
             pixel:std::mem::ManuallyDrop::new(None),
             pixel_ready:false,
+            ungroup:std::mem::ManuallyDrop::new(None),
             inverse:std::mem::ManuallyDrop::new(None),
             prepare_inverse:false,
             inverse_ready:false,
@@ -57,15 +61,19 @@ impl RasterMutationCandidateAuthority {
         match operation {
             RasterMutation::CreateLayer(value) => Some(RasterLayerLocator::node_id(&value.layer)),
             RasterMutation::DeleteLayer(value) => Some(&value.layer_id),
+            RasterMutation::UngroupLayer(value) => Some(&value.layer_id),
             RasterMutation::ReorderLayers(value) => Some(&value.layer_id),
             RasterMutation::RenameLayer(value) => Some(&value.layer_id),
             RasterMutation::ChangeLayerLocked(value) => Some(&value.layer_id),
             RasterMutation::ChangeLayerVisible(value) => Some(&value.layer_id),
+            RasterMutation::ChangeLayerClipping(value) => Some(&value.layer_id),
+            RasterMutation::ChangeCanvas(_) | RasterMutation::ChangeGuides(_) => None,
             RasterMutation::ChangeLayerOpacity(value) => Some(&value.layer_id),
             RasterMutation::ChangeLayerBlendMode(value) => Some(&value.layer_id),
             RasterMutation::MoveLayer(value) => Some(&value.layer_id),
             RasterMutation::ResizeLayer(value) => Some(&value.layer_id),
             RasterMutation::ChangeLayerPixels(value) => Some(&value.layer_id),
+            RasterMutation::ChangeLayerContent(value) => Some(&value.layer_id),
             RasterMutation::ChangeLayerMask(value) => Some(&value.layer_id),
             RasterMutation::ChangeLayerTransform(value)=>Some(&value.layer_id),
             RasterMutation::ChangeLayerAdjustmentParameter(value) => Some(&value.layer_id),
@@ -76,6 +84,8 @@ impl RasterMutationCandidateAuthority {
             RasterMutation::TransformImage(value) => Some(&value.layer_id),
             RasterMutation::FillSelection(value) => Some(&value.layer_id),
             RasterMutation::WritePixelRegion(value) => Some(&value.layer_id),
+            RasterMutation::GradientFill(value) => Some(&value.layer_id),
+            RasterMutation::RetouchStroke(value) => Some(&value.layer_id),
             RasterMutation::AddLayerAsset(_) | RasterMutation::RemoveLayerAsset(_) => None,
         }
     }
@@ -97,7 +107,8 @@ impl RasterMutationCandidateAuthority {
     fn begin_insert(&mut self) -> Result<(), &'static str> {
         let snapshot = self.value.as_mut().ok_or("raster-store.mutation-insert-snapshot")?;
         let values = RasterLayerLocator::container_mut(snapshot, self.container).ok_or("raster-store.mutation-insert-parent")?;
-        if self.shift_target > values.len() || values.len() >= values.capacity() {
+        self.shift_target = self.shift_target.min(values.len());
+        if values.len() >= values.capacity() {
             return Err("raster-store.mutation-insert-capacity");
         }
         values.push(self.pending_layer.take().ok_or("raster-store.mutation-insert-owner")?);
@@ -251,6 +262,10 @@ impl RasterMutationCandidateAuthority {
         }
         self.secondary = locator.found;
         self.locator = None;
+        if self.secondary.is_none() && self.phase == RasterMutationCandidatePhase::LocateSecondary {
+            self.phase = RasterMutationCandidatePhase::PrepareLayer;
+            return Ok(false);
+        }
         let parent = self.secondary.ok_or("raster-store.mutation-parent-missing")?;
         if !matches!(RasterLayerLocator::node_at(snapshot, parent), Some(RasterLayerNode::Group { .. })) {
             return Err("raster-store.mutation-parent-not-group");
@@ -293,11 +308,13 @@ impl RasterMutationCandidateAuthority {
     /// 🧲️ Applies the mutation to the candidate snapshot.
     fn step_apply(&mut self, current:&RasterSnapshot,operation: &RasterMutation, cx: &mut dyn RasterWork) -> Result<bool, &'static str> {
         if pixel_target(operation).is_some()||matches!(operation,RasterMutation::AddLayerAsset(_)|RasterMutation::RemoveLayerAsset(_)){return self.step_pixel(current,operation,cx);}
+        if matches!(operation,RasterMutation::UngroupLayer(_)){return self.step_ungroup(current,cx);}
         if self.prepare_inverse&&!self.inverse_ready{return self.step_inverse(current,operation,cx);}
         let snapshot = self.value.as_mut().ok_or("raster-store.mutation-apply-snapshot")?;
         match operation {
             RasterMutation::CreateLayer(value) => {
-                self.prepare_insert(self.secondary, value.index);
+                let orphaned = value.parent_id.is_some() && self.secondary.is_none();
+                self.prepare_insert(self.secondary, if orphaned { usize::MAX } else { value.index });
                 return Ok(false);
             }
             RasterMutation::DeleteLayer(_) | RasterMutation::ReorderLayers(_) => {
@@ -314,6 +331,30 @@ impl RasterMutationCandidateAuthority {
                 semio_s_artifact_raster_raster_mutations_layer_props::change_layer_locked::validate_target(value,RasterLayerLocator::node_at(snapshot,self.primary.ok_or("raster-store.mutation-address")?).ok_or("raster-store.mutation-target-lost")?).map_err(|code| code.as_str())?;
                 let (RasterLayerNode::Pixel {locked,..}|RasterLayerNode::Group {locked,..}|RasterLayerNode::Adjustment {locked,..})=RasterLayerLocator::node_at_mut(snapshot,self.primary.ok_or("raster-store.mutation-address")?).ok_or("raster-store.mutation-target-lost")?;
                 *locked=value.locked;
+                record_clone(cx,size_of::<bool>(),0,0)?;
+            }
+            RasterMutation::ChangeCanvas(value) => {
+                if !admit_clone(cx,size_of::<semio_s_artifact_raster_raster_model::RasterCanvas>(),0,0) {
+                    return Ok(false);
+                }
+                semio_s_artifact_raster_raster_mutations_layer_props::change_canvas::validate(value,snapshot).map_err(|code| code.as_str())?;
+                snapshot.canvas = value.canvas;
+                record_clone(cx,size_of::<semio_s_artifact_raster_raster_model::RasterCanvas>(),0,0)?;
+            }
+            RasterMutation::ChangeGuides(value) => {
+                let capacity=value.guides.len()*size_of::<semio_s_artifact_raster_raster_model::RasterGuide>();let copy=2*size_of::<Vec<semio_s_artifact_raster_raster_model::RasterGuide>>()+capacity;if !admit_clone(cx,copy,capacity,0) { return Ok(false); }
+                semio_s_artifact_raster_raster_mutations_layer_props::change_guides::validate(value,snapshot).map_err(|code| code.as_str())?;
+                let mut replacement=empty_vec(value.guides.len());replacement.extend_from_slice(&value.guides);
+                record_clone(cx,copy,replacement.capacity()*size_of::<semio_s_artifact_raster_raster_model::RasterGuide>(),0)?;
+                self.retirement.put(RasterDisplaced::Guides(std::mem::replace(&mut snapshot.guides,replacement)));
+            }
+            RasterMutation::ChangeLayerClipping(value) => {
+                if !admit_clone(cx,size_of::<bool>(),0,0) {
+                    return Ok(false);
+                }
+                let (RasterLayerNode::Pixel { clipping, .. } | RasterLayerNode::Group { clipping, .. } | RasterLayerNode::Adjustment { clipping, .. }) =
+                    RasterLayerLocator::node_at_mut(snapshot, self.primary.ok_or("raster-store.mutation-address")?).ok_or("raster-store.mutation-target-lost")?;
+                *clipping = value.clipping;
                 record_clone(cx,size_of::<bool>(),0,0)?;
             }
             RasterMutation::ChangeLayerVisible(value) => {
@@ -340,7 +381,11 @@ impl RasterMutationCandidateAuthority {
             RasterMutation::ChangeLayerBlendMode(value) => {
                 let (RasterLayerNode::Pixel { blend_mode, .. } | RasterLayerNode::Group { blend_mode, .. } | RasterLayerNode::Adjustment { blend_mode, .. }) =
                     RasterLayerLocator::node_at_mut(snapshot, self.primary.ok_or("raster-store.mutation-address")?).ok_or("raster-store.mutation-target-lost")?;
-                let Some(previous)=Self::replace_string(blend_mode,&value.new_blend_mode,cx)?else{return Ok(false)};self.retirement.put(previous);
+                if !admit_clone(cx,size_of::<semio_s_artifact_raster_raster_model::RasterBlendMode>(),0,0) {
+                    return Ok(false);
+                }
+                *blend_mode = value.new_blend_mode;
+                record_clone(cx,size_of::<semio_s_artifact_raster_raster_model::RasterBlendMode>(),0,0)?;
             }
             RasterMutation::MoveLayer(value) => {
                 if !value.new_x.is_finite() || !value.new_y.is_finite() || !admit_clone(cx,2*size_of::<f64>(),0,0) {
@@ -376,8 +421,8 @@ impl RasterMutationCandidateAuthority {
                     let page=RasterOwnedMap::<semio_framework_value::DslValue>::conservative_page_credit_bytes();if !admit_clone(cx,page,page,0) {return Ok(false);}
                     params.admit_one_page()?;record_clone(cx,page,page,0)?;return Ok(false);
                 }
-                let capacity=if value.value.is_some(){value.parameter.len()}else{0};let copy=3*size_of::<(String,semio_framework_value::DslValue)>()+capacity;if !admit_clone(cx,copy,capacity,0) {return Ok(false);}
-                let replacement=value.value.map(|v|Ok::<_,&'static str>((raster_clone_owned_string(&value.parameter)?,v.literal()))).transpose()?;
+                let capacity=value.value.as_ref().map_or(0,|next|value.parameter.len()+semio_s_artifact_raster_raster_mutations_layer_props::change_layer_adjustment_kind::diff::value_bytes(next.value()));let copy=3*size_of::<(String,semio_framework_value::DslValue)>()+capacity;if !admit_clone(cx,copy,capacity,0) {return Ok(false);}
+                let replacement=value.value.as_ref().map(|v|Ok::<_,&'static str>((raster_clone_owned_string(&value.parameter)?,v.literal()))).transpose()?;
                 record_clone(cx,copy,capacity,0)?;if let Some((key,number))=replacement {match params.insert_pre_admitted(key,number){Ok(RasterOwnedMapInsert::Inserted)=>{},Ok(RasterOwnedMapInsert::Replaced(mut owner))=>{self.retirement.put(RasterDisplaced::ValueEntry(owner.take()));},Err(error)=>{self.retirement.put(RasterDisplaced::ValueEntry((error.key,error.value)));return Err(error.reason)}}}else if let Some(mut entry)=params.remove_entry(&value.parameter){self.retirement.put(RasterDisplaced::ValueEntry(entry.take()));}
             }
             RasterMutation::ChangeLayerTransform(value)=>{
@@ -416,14 +461,39 @@ impl RasterMutationCandidateAuthority {
                 if let Some(next) = &value.transform { *transform = next.clone(); }
                 record_clone(cx,copy,capacity,0)?;
             }
+            RasterMutation::ChangeLayerContent(value) => {
+                let key=value.pixels.image_key.as_ref().map_or(0,String::len);let capacity=key+value.content.as_ref().map_or(0,|content|content.heap_bytes());let copy=2*size_of::<Option<semio_s_artifact_raster_raster_model::RasterLayerContent>>()+size_of::<RasterTransform>()+key;if !admit_clone(cx,copy,capacity,0) { return Ok(false); }
+                semio_s_artifact_raster_raster_mutations_pixels::change_layer_content::validate(value,snapshot).map_err(|code| code.as_str())?;
+                let replacement = value.pixels.image_key.as_ref().map(raster_clone_owned_string).transpose()?;
+                let RasterLayerNode::Pixel { image_key, width, height, transform, content, .. } = RasterLayerLocator::node_at_mut(snapshot, self.primary.ok_or("raster-store.mutation-address")?).ok_or("raster-store.mutation-target-lost")? else { return Err("raster-store.mutation-content-target"); };
+                let previous = (std::mem::replace(image_key, replacement), std::mem::replace(content, value.content.clone()));
+                *width = value.pixels.width;
+                *height = value.pixels.height;
+                if let Some(next) = &value.transform { *transform = next.clone(); }
+                self.retirement.put(RasterDisplaced::PixelSource(previous));
+                record_clone(cx,copy,capacity,0)?;
+            }
             RasterMutation::ChangeLayerAdjustmentKind(value) => {
-                let RasterLayerNode::Adjustment { adjustment_kind, .. } = RasterLayerLocator::node_at_mut(snapshot, self.primary.ok_or("raster-store.mutation-address")?).ok_or("raster-store.mutation-target-lost")? else {
+                use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_adjustment_kind::diff::{next_reset,validate_target,value_bytes};
+                validate_target(value,RasterLayerLocator::node_at(snapshot,self.primary.ok_or("raster-store.mutation-address")?).ok_or("raster-store.mutation-target-lost")?).map_err(|code| code.as_str())?;
+                let RasterLayerNode::Adjustment { adjustment_kind, params, .. } = RasterLayerLocator::node_at_mut(snapshot, self.primary.ok_or("raster-store.mutation-address")?).ok_or("raster-store.mutation-target-lost")? else {
                     return Err("raster-store.mutation-adjustment-target");
                 };
+                if let Some((name,next))=next_reset(value,adjustment_kind,params){
+                    if next.is_some()&&params.page_required_for_insert(name){
+                        let page=RasterOwnedMap::<semio_framework_value::DslValue>::conservative_page_credit_bytes();if !admit_clone(cx,page,page,0) {return Ok(false);}
+                        params.admit_one_page()?;record_clone(cx,page,page,0)?;return Ok(false);
+                    }
+                    let capacity=next.as_ref().map_or(0,|next|name.len()+value_bytes(next));let copy=3*size_of::<(String,semio_framework_value::DslValue)>()+capacity;if !admit_clone(cx,copy,capacity,0) {return Ok(false);}
+                    let replacement=match next{Some(next)=>Some((Self::exact_string(name)?,next)),None=>None};
+                    record_clone(cx,copy,capacity,0)?;if let Some((key,next))=replacement {match params.insert_pre_admitted(key,next){Ok(RasterOwnedMapInsert::Inserted)=>{},Ok(RasterOwnedMapInsert::Replaced(mut owner))=>{self.retirement.put(RasterDisplaced::ValueEntry(owner.take()));},Err(error)=>{self.retirement.put(RasterDisplaced::ValueEntry((error.key,error.value)));return Err(error.reason)}}}else if let Some(mut entry)=params.remove_entry(name){self.retirement.put(RasterDisplaced::ValueEntry(entry.take()));}
+                    return Ok(false);
+                }
                 let Some(previous)=Self::replace_string(adjustment_kind,&value.new_adjustment_kind,cx)?else{return Ok(false)};self.retirement.put(previous);
             }
+            RasterMutation::UngroupLayer(_) => return Err("raster-store.ungroup-dispatch"),
             RasterMutation::AddLayerAsset(_) | RasterMutation::RemoveLayerAsset(_)=>return Err("raster-store.asset-publication-dispatch"),
-            RasterMutation::PaintStroke(_) | RasterMutation::FillRegion(_) | RasterMutation::ApplyFilter(_) | RasterMutation::TransformImage(_) | RasterMutation::FillSelection(_) | RasterMutation::WritePixelRegion(_) => {
+            RasterMutation::PaintStroke(_) | RasterMutation::FillRegion(_) | RasterMutation::ApplyFilter(_) | RasterMutation::TransformImage(_) | RasterMutation::FillSelection(_) | RasterMutation::WritePixelRegion(_) | RasterMutation::GradientFill(_) | RasterMutation::RetouchStroke(_) => {
                 return Err("raster-store.pixel-publication-dispatch");
             }
         }
@@ -504,6 +574,12 @@ impl RasterMutationCandidateAuthority {
             if clone.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{release_bytes:size_of::<RasterSnapshotCloneAuthority>(),depth:1,..Default::default()});}
             return raster_nested(clone.close_demands(body)?);
         }
+        if let Some(ungroup) = self.ungroup.as_ref() {
+            if ungroup.is_spent() {
+                return Ok(semio_framework_value::RetirementDemand { release_bytes: ungroup.backing(), depth: 1, ..Default::default() });
+            }
+            return Ok(RasterRetirementSlot::birth_demand());
+        }
         if self.pending_layer.is_some() || self.value.is_some() || self.inverse.is_some() {
             return Ok(RasterRetirementSlot::birth_demand());
         }
@@ -548,7 +624,19 @@ impl RasterMutationCandidateAuthority {
                 let step = clone.close_step(&mut effect.nested(raster_child_grant(grant))).result?;
                 return Ok(RetainedCloneStep::Progress(step.progress()));
             }
-            if let Some(layer) = self.pending_layer.take() {
+            if let Some(ungroup) = self.ungroup.as_mut() {
+                if let Some(layer) = ungroup.surrender() {
+                    self.retirement.put(RasterDisplaced::Layer(layer));
+                } else {
+                    let bytes = ungroup.backing();
+                    if grant.maximum_release_bytes < bytes || grant.maximum_depth == 0 {
+                        return Ok(RetainedCloneStep::Progress(empty));
+                    }
+                    raster_close_unit(effect)?;
+                    drop(self.ungroup.take());
+                    return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: bytes, ..empty }));
+                }
+            } else if let Some(layer) = self.pending_layer.take() {
                 self.retirement.put(RasterDisplaced::Layer(layer));
             } else if let Some(value) = self.value.take() {
                 self.retirement.put(RasterDisplaced::Snapshot(value));
@@ -564,7 +652,7 @@ impl RasterMutationCandidateAuthority {
     }
 
     pub(super) fn terminal_is_empty(&self) -> bool {
-        self.value.is_none() && self.clone.is_none() && self.layer_clone.is_none() && self.pending_layer.is_none() && self.retirement.is_empty() && self.pixel.is_none() && self.inverse.is_none()
+        self.value.is_none() && self.clone.is_none() && self.layer_clone.is_none() && self.pending_layer.is_none() && self.retirement.is_empty() && self.pixel.is_none() && self.ungroup.is_none() && self.inverse.is_none()
     }
 }
 

@@ -134,19 +134,7 @@ where
         }
         let genesis = BackboneMessage::Genesis { pack: store_log.envelope.vcs.genesis.pack().to_vec() };
         let mut messages = vec![genesis];
-        let mut batch: Vec<semio_os_spr::MutationEnvelope> = Vec::new();
-        let mut batch_bytes = 0usize;
-        for event in store_log.event_log()? {
-            let mut encoded = Vec::new();
-            semio_os_spr::encode_envelope(&event, &mut encoded);
-            if !batch.is_empty() && batch_bytes + encoded.len() > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES / 2 {
-                messages.push(BackboneMessage::from_envelopes(&std::mem::take(&mut batch)));
-                batch_bytes = 0;
-            }
-            batch_bytes += encoded.len();
-            batch.push(event);
-        }
-        if !batch.is_empty() {
+        for batch in document_backbone_batches(store_log.event_log()?) {
             messages.push(BackboneMessage::from_envelopes(&batch));
         }
         let Some(mut backbone) = self.backbone.take() else { return Ok(()) };
@@ -272,3 +260,45 @@ where
 //#endregion 🔖️Backbone
 //#endregion 🔖️Backbone
 //#endregion 🔖️EphemeralLanes
+
+/// 📦️ `envelopes`, in authoring order, as the fewest document-backbone batches that keep every edit whole: consecutive
+/// envelopes of one transaction ref always share a batch, so the hub accepts or refuses them together, and a batch of
+/// several edits is filled up to [`crate::os_spr::DOCUMENT_BACKBONE_CUT_BYTES`].
+pub fn document_backbone_batches(envelopes: Vec<semio_os_spr::MutationEnvelope>) -> Vec<Vec<semio_os_spr::MutationEnvelope>> {
+    const FRAMING_BYTES: usize = 16;
+    let mut batches = Vec::new();
+    let mut batch: Vec<semio_os_spr::MutationEnvelope> = Vec::new();
+    let (mut bytes, mut dependencies, mut segments) = (FRAMING_BYTES, 0usize, 0usize);
+    let mut envelopes = envelopes.into_iter().peekable();
+    while let Some(first) = envelopes.next() {
+        let group = first.transaction.as_ref().map(|transaction| transaction.id.clone());
+        let mut edit = vec![first];
+        while let Some(next) = envelopes.next_if(|next| group.is_some() && next.transaction.as_ref().map(|transaction| &transaction.id) == group.as_ref()) {
+            edit.push(next);
+        }
+        let mut edit_bytes = 0usize;
+        for envelope in &edit {
+            let mut encoded = Vec::new();
+            semio_os_spr::encode_envelope(envelope, &mut encoded);
+            edit_bytes += encoded.len();
+        }
+        let edit_dependencies: usize = edit.iter().map(|envelope| envelope.dependencies.len()).sum();
+        let edit_segments: usize = edit.iter().map(|envelope| envelope.target.len()).sum();
+        let full = bytes + edit_bytes > semio_os_spr::DOCUMENT_BACKBONE_CUT_BYTES
+            || batch.len() + edit.len() > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES
+            || dependencies + edit_dependencies > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES
+            || segments + edit_segments > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS;
+        if full && !batch.is_empty() {
+            batches.push(std::mem::take(&mut batch));
+            (bytes, dependencies, segments) = (FRAMING_BYTES, 0, 0);
+        }
+        bytes += edit_bytes;
+        dependencies += edit_dependencies;
+        segments += edit_segments;
+        batch.append(&mut edit);
+    }
+    if !batch.is_empty() {
+        batches.push(batch);
+    }
+    batches
+}

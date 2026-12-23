@@ -24,6 +24,7 @@ semio-framework-diagnostic = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }
 semio-framework-pack-json = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-framework-value-native-owned = { workspace = true }
 semio-s-artifact-raster-raster-diff = { workspace = true }
 semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }
 semio-s-artifact-raster-raster-model = { workspace = true }

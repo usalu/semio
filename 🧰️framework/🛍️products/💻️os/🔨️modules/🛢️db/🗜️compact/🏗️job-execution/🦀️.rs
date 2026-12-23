@@ -38,11 +38,12 @@ async fn close_compaction_page(mut page: db_state::Page) -> Result<(), DbError> 
     close_compaction_owner(|| Ok(page.close_step()?.is_some())).await
 }
 
-pub(super) async fn committed_compaction_horizons<S: db_io_core::WalStorage>(storage: &S, document: &ArtifactId, cancelled: &std::sync::atomic::AtomicBool) -> Result<DatabaseCompactionSegmentOwners, DbError> {
+pub(super) async fn committed_compaction_horizons<S: db_io_core::WalStorage>(storage: &S, document: &ArtifactId, cancelled: &std::sync::atomic::AtomicBool) -> Result<(DatabaseCompactionSegmentOwners, Option<u64>), DbError> {
     let control = db_wal_log::WalCursorControl::new(Arc::new(std::sync::atomic::AtomicBool::new(false)), std::time::Instant::now() + std::time::Duration::from_secs(30), 1_000_000)?;
     let mut replay = db_wal_log::replay_committed_document(storage, document, control).await?;
     let scan = async {
         let mut horizons = DatabaseCompactionSegmentOwners::new();
+        let mut first_history_segment: Option<u64> = None;
         for segment_index in replay.segment_indices() {
             horizons.push(SegmentHorizon { segment_index: *segment_index, max_head_seq: None })?;
         }
@@ -55,6 +56,9 @@ pub(super) async fn committed_compaction_horizons<S: db_io_core::WalStorage>(sto
                     loop {
                         match transaction.next_record_step()? {
                             db_wal_log::WalCommittedRecordStep::Record(record) => {
+                                if matches!(record, db_wal_log::WalRecord::Command(_) | db_wal_log::WalRecord::Payload(_) | db_wal_log::WalRecord::Diff(_) | db_wal_log::WalRecord::Inverse(_) | db_wal_log::WalRecord::Event(_) | db_wal_log::WalRecord::Outbox(_) | db_wal_log::WalRecord::Migration(_)) {
+                                    first_history_segment = Some(first_history_segment.map_or(segment_index, |first| first.min(segment_index)));
+                                }
                                 let observed = if let db_wal_log::WalRecord::Frontier(frontier) | db_wal_log::WalRecord::SnapshotPub { frontier, .. } = record { horizons.observe_head(segment_index, frontier.head_seq) } else { Ok(()) };
                                 let closed = close_compaction_owner(|| transaction.close_record_step()).await;
                                 observed?;
@@ -70,14 +74,14 @@ pub(super) async fn committed_compaction_horizons<S: db_io_core::WalStorage>(sto
                 db_wal_log::WalCommittedStep::Done => break,
             }
         }
-        Ok(horizons)
+        Ok((horizons, first_history_segment))
     }
     .await;
     let close = close_compaction_replay(&mut replay).await;
     match (scan, close) {
         (Err(error), _) => Err(error),
         (Ok(_), Err(error)) => Err(error),
-        (Ok(horizons), Ok(())) if replay.terminal_is_empty() => Ok(horizons),
+        (Ok(scanned), Ok(())) if replay.terminal_is_empty() => Ok(scanned),
         (Ok(_), Ok(())) => Err(DbError::Internal("database compaction committed horizon cursor retained owners".to_string())),
     }
 }
@@ -124,6 +128,9 @@ pub async fn retained_compaction_with_wal(
     }
 }
 
+/// 🛡️ Compaction of one document under its lease. The write-ahead log is the document's event log, the only record of which
+/// operations are committed, so no segment at or after the first one holding history is deleted: a repeated operation stays
+/// recognised however late, and a reopen replays every command.
 async fn retained_compaction_under_lease(
     storage: &db_storage::DbBackend,
     artifact_wal: &mut db_wal::ArtifactWal,
@@ -138,13 +145,13 @@ async fn retained_compaction_under_lease(
     let mut report = CompactionReport::default();
     let wal_storage = storage.wal().await;
     progress.store(DatabaseCompactionProgress::WalHorizon as u8, std::sync::atomic::Ordering::Release);
-    let horizons = committed_compaction_horizons(&wal_storage, document, cancelled).await?;
+    let (horizons, first_history_segment) = committed_compaction_horizons(&wal_storage, document, cancelled).await?;
     let active_segment = artifact_wal.active_segment_index().await;
     let mut selected = DatabaseCompactionSegmentOwners::new();
     for index in 0..horizons.len() {
         compaction_opportunity(cancelled).await?;
         let horizon = horizons.get(index).ok_or_else(|| DbError::Internal("database compaction horizon owner lost".to_string()))?;
-        if horizon.segment_index != active_segment && horizon.max_head_seq.is_some_and(|head| head <= floor_head_seq) && selected.len() < usize::try_from(budget.max_wal_segments).unwrap_or(usize::MAX) {
+        if first_history_segment.is_none_or(|first| horizon.segment_index < first) && horizon.segment_index != active_segment && horizon.max_head_seq.is_some_and(|head| head <= floor_head_seq) && selected.len() < usize::try_from(budget.max_wal_segments).unwrap_or(usize::MAX) {
             selected.push(horizon)?;
         }
     }

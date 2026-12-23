@@ -250,7 +250,7 @@ pub struct Grid3dCell {
     pub y: u32,
     pub z: u32,
 }
-/// 🎚️ A partial collapse the solver must respect: the cell may only take one of `tile_ids`. A cell carries at most one of pin, restriction and mask.
+/// 🎚️ A partial collapse the solver must respect: the cell may only take one of `tile_ids`. A masked cell carries neither pin nor restriction; a pinned cell's restriction allows its tile.
 #[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]

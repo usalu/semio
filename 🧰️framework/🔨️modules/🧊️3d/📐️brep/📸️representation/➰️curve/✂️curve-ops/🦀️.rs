@@ -534,6 +534,23 @@ pub fn parameterize(points: &[Pnt3], method: ParamMethod) -> Vec<f64> {
     params
 }
 
+/// 🔁️ Parameter values in `[0, n)` for the `n` points of a closed curve under `method`; the closing interval runs from
+/// the last point back to the first at parameter `n`. `None` when all points coincide.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn periodic_parameters(points: &[Pnt3], method: ParamMethod) -> Option<Vec<f64>> {
+    let n = points.len();
+    let step = |i: usize| {
+        let chord = points[(i + 1) % n].distance(points[i]);
+        match method {
+            ParamMethod::Uniform => 1.0,
+            ParamMethod::Chord => chord,
+            ParamMethod::Centripetal => chord.sqrt(),
+        }
+    };
+    let total: f64 = (0..n).map(step).sum();
+    (total > 0.0).then(|| (0..n).map(|i| (0..i).map(step).sum::<f64>() / total * n as f64).collect())
+}
+
 /// 📏️ The standard knot-averaging technique (NURBS Book eq. 9.8): places each interior knot at
 /// the average of `degree` consecutive parameter values, so every knot span contains at least one
 /// data parameter — the well-conditioned choice for a knot vector matched 1:1 to `params.len()`
@@ -698,28 +715,7 @@ fn interpolate_curve_closed(points: &[Pnt3], degree: usize, params_method: Param
         return None;
     }
     let kv = KnotVector::periodic_uniform(n, p);
-    let params: Vec<f64> = match params_method {
-        ParamMethod::Uniform => (0..n).map(|i| i as f64).collect(),
-        _ => {
-            let mut acc = vec![0.0; n];
-            let mut steps = vec![0.0; n];
-            for i in 0..n {
-                let prev = points[(i + n - 1) % n];
-                let d = points[i].distance(prev);
-                steps[i] = if matches!(params_method, ParamMethod::Centripetal) { d.sqrt() } else { d };
-            }
-            let total: f64 = steps.iter().sum();
-            if total <= 0.0 {
-                return None;
-            }
-            let mut running = 0.0;
-            for i in 0..n {
-                acc[i] = running / total * n as f64;
-                running += steps[i];
-            }
-            acc
-        }
-    };
+    let params = periodic_parameters(points, params_method)?;
     let mut a = vec![vec![0.0; n]; n];
     for (row, &u) in params.iter().enumerate() {
         let span = kv.find_span(u);

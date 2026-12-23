@@ -431,7 +431,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             protocol::AppCommand::LoadChildren { .. } => arm_load_children(runtime, instance_id, identity, &mut frames, &mut flags, command).await?,
             protocol::AppCommand::ReadChildren { .. } => arm_read_children(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::ReadChildHeads { .. } => arm_read_child_heads(runtime, instance_id, &mut frames, command).await?,
-            protocol::AppCommand::LoadDocumentArchive { .. } => {if !arm_load_document_archive(runtime, instance_id, &mut frames, command, None, &mut state.archive_admission, cx).await?{cx.note_silent_gate("exchange#load-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
+            protocol::AppCommand::LoadDocumentArchive { .. } => {if !arm_load_document_archive(runtime, instance_id, &mut frames, command, owner.archive_parent_pages_mut(), &mut state.archive_admission, cx).await?{cx.note_silent_gate("exchange#load-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
             protocol::AppCommand::MergeDocumentArchive { .. } => {if !arm_merge_document_archive(runtime,instance_id,&mut frames,command,&mut state.archive_admission,cx).await?{cx.note_silent_gate("exchange#merge-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
             protocol::AppCommand::PollDocumentArchiveLoad { .. } => arm_poll_document_archive_load(runtime, instance_id, identity, cx, &mut frames, &mut flags, command).await?,
             protocol::AppCommand::CancelDocumentArchiveLoad { .. } => arm_cancel_document_archive_load(runtime, instance_id, &mut frames, command).await?,

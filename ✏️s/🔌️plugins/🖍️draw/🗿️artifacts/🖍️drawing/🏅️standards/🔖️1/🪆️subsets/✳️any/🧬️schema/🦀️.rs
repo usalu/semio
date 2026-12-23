@@ -7,15 +7,22 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 
-use crate::stroke::StrokeCap;
-use crate::stroke::StrokeJoin;
 use crate::fill_rule::FillRule;
 use crate::font_family::DrawingFontFamily;
 use crate::snapshot::DrawingSnapshot;
 use framework_schema::ArtifactSchema;
 use std::collections::BTreeMap;
-#[path="🪪️identity/🦀️.rs"]
-pub mod identity;
+pub use semio_s_artifact_draw_drawing_shapes::{affine, identity, image_crop, valid_path_segment, DrawingArtboard, DrawingCircle, DrawingEllipse, DrawingLine, DrawingRect, DrawingTraceParams, DrawingTransform, PathSegment};
+pub use semio_s_artifact_draw_drawing_paint::{compositing, fill_rule, font_family, stroke, text_path, typography, FillStyle, GradientStop, StrokeStyle};
+
+/// 🎨️ Typed fill editing from the paint crate, with the document-wide swatch census that needs layers.
+#[path = "."]
+pub mod fill {
+    pub use semio_s_artifact_draw_drawing_paint::fill::*;
+    #[path = "🎨️fill/🖍️swatches/🦀️.rs"]
+    pub mod swatches;
+}
+
 use identity::{DrawingIdentity,DrawingIdentityAssignment};
 
 /// 🖍️ Constructs an authored path layer from decoded domain segments.
@@ -153,6 +160,25 @@ pub struct DrawingSceneGroup {
     pub id:String,
     pub opacity:f64,
     pub blend_mode:String,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub effect:Option<DrawingSceneEffect>,
+}
+
+/// 🌑️ A drop shadow in document units; `blur` is its Gaussian standard deviation.
+#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
+pub struct DrawingSceneShadow {
+    pub dx:f64,
+    pub dy:f64,
+    pub blur:f64,
+    pub color:[f64;4],
+}
+
+/// ✨️ The blur and drop shadow of one compositing scope in document units; `blur` is a Gaussian standard deviation.
+#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
+pub struct DrawingSceneEffect {
+    pub blur:f64,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub shadow:Option<DrawingSceneShadow>,
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
@@ -161,6 +187,8 @@ pub struct DrawingSceneText {
     pub content: String,
     pub size: f64,
     pub font_family: crate::font_family::DrawingFontFamily,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub typography: Option<crate::typography::DrawingTextTypography>,
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
@@ -171,21 +199,6 @@ pub struct DrawingSceneImage {
     pub height: f64,
 }
 
-#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
-#[value(rename_all = "camelCase")]
-pub struct DrawingCanvasLayerRecord {
-    pub id: String,
-    pub kind: String,
-    pub name: String,
-    #[value(skip_serializing_if = "Option::is_none")]
-    pub x: Option<f64>,
-    #[value(skip_serializing_if = "Option::is_none")]
-    pub y: Option<f64>,
-    #[value(skip_serializing_if = "Option::is_none")]
-    pub width: Option<f64>,
-    #[value(skip_serializing_if = "Option::is_none")]
-    pub height: Option<f64>,
-}
 //#endregion 🔖️SceneTypes
 
 //#region 🔖️Tree
@@ -228,31 +241,8 @@ pub fn artifact_schema_registered() -> bool {
 //#region 🧪️Tests
 //#endregion 🧪️Tests
 
-/// 📏️ Admits finite vector coordinates and nonnegative arc radii.
-pub fn valid_path_segment(segment: &PathSegment) -> bool {
-    match segment {
-        PathSegment::Move { to } | PathSegment::Line { to } => to.iter().all(|v| v.is_finite()),
-        PathSegment::Quad { ctrl, to } => ctrl.iter().chain(to).all(|v| v.is_finite()),
-        PathSegment::Cubic { ctrl1, ctrl2, to } => ctrl1.iter().chain(ctrl2).chain(to).all(|v| v.is_finite()),
-        PathSegment::Arc { rx, ry, rotation, to, .. } => *rx >= 0.0 && *ry >= 0.0 && [*rx,*ry,*rotation,to[0],to[1]].iter().all(|v| v.is_finite()),
-        PathSegment::Close => true,
-    }
-}
-
-#[path = "🖊️stroke/🦀️.rs"]
-pub mod stroke;
-
 #[path="🔷️shape/✏️coordinates/🦀️.rs"]
 pub mod shape_geometry;
-
-#[path = "🎨️fill/🦀️.rs"]
-pub mod fill;
-
-#[path = "🎨️fill/🌀️rule/🦀️.rs"]
-pub mod fill_rule;
-
-#[path="📝️text/🔤️family/🦀️.rs"]
-pub mod font_family;
 
 pub const DRAWING_DOCUMENT_SCHEMA: &str = "drawing.document";
 
@@ -262,82 +252,7 @@ pub const DRAWING_BOOLEAN_OPERATIONS: &[&str] = &["union", "difference", "inters
 
 pub const DRAWING_SHAPE_KINDS: &[&str] = &["rect", "ellipse", "circle", "line", "polygon"];
 
-pub const DRAWING_UTILITY_IDS: &[&str] = &["selectMarquee", "selectLasso", "selectDirect", "pen", "shapeRect", "shapeEllipse", "shapeLine", "shapePolygon", "booleanCombine", "trace", "transformMove"];
-
-// No `#[dsl(keyword = ...)]` on `DrawingTransform`/`DrawingTraceParams`/`DrawingArtboard`: every field of
-// these types is itself `#[dsl(block)]`, which already supplies the bare leading keyword from the
-// FIELD's own name — an inner keyword too would double it (`transform { transform x=0 ... }`),
-// same reasoning as `note`'s `NoteImageAsset`.
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
-#[canonical_json(owner=semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
-pub struct DrawingTransform {
-    pub x: f64,
-    pub y: f64,
-    pub scale_x: f64,
-    pub scale_y: f64,
-    pub shear: f64,
-    /// 📐️ Radians — `engine`'s compose/decompose matrix helpers call `.cos()`/`.sin()`
-    /// directly on this field with no `to_radians()` conversion.
-    #[dsl(angle = "rad")]
-    pub rotation: f64,
-}
-
-// No keyword either: reached only through `semio_framework_value_persistent::list::PagedList<GradientStop, {usize::MAX}>` (a plain, un-tagged list) —
-// `parse_record_body` self-terminates on the first unrecognized key regardless, the same reasoning
-// verified for `note`'s `NoteImageAsset` nested inside a `Map` value slot.
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
-#[canonical_json(owner=semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
-pub struct GradientStop {
-    pub offset: f64,
-    pub color: [f64; 4],
-}
-
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
-#[canonical_json(owner=semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[value(tag = "kind", rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "testkit"), serde(tag = "kind", rename_all = "camelCase"))]
-pub enum FillStyle {
-    Solid {
-        color: [f64; 4],
-    },
-    LinearGradient {
-        x1: f64,
-        y1: f64,
-        x2: f64,
-        y2: f64,
-        #[dsl(table)]
-        stops: semio_framework_value_persistent::list::PagedList<GradientStop, {usize::MAX}>,
-    },
-    RadialGradient {
-        cx: f64,
-        cy: f64,
-        r: f64,
-        #[dsl(table)]
-        stops: semio_framework_value_persistent::list::PagedList<GradientStop, {usize::MAX}>,
-    },
-}
-
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
-#[canonical_json(owner=semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
-pub struct StrokeStyle {
-    pub color: [f64; 4],
-    pub width: f64,
-    pub cap: StrokeCap,
-    pub join: StrokeJoin,
-    #[value(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(any(test, feature = "testkit"), serde(skip_serializing_if = "Option::is_none"))]
-    pub dash: Option<semio_framework_value_persistent::list::PagedList<f64, {usize::MAX}>>,
-}
+pub const DRAWING_UTILITY_IDS: &[&str] = &["selectMarquee", "selectLasso", "selectDirect", "pen", "pencil", "brush", "eraser", "text", "shapeRect", "shapeRoundedRect", "shapeEllipse", "shapeLine", "shapePolygon", "shapeRegularPolygon", "shapeStar", "shapeArc", "shapeSpiral", "eyedropper", "booleanCombine", "trace", "transformMove"];
 
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner=semio_framework_pack_json)]
@@ -356,16 +271,10 @@ pub struct DrawingAttributes {
     #[cfg_attr(any(test, feature = "testkit"), serde(skip_serializing_if = "Option::is_none"))]
     #[dsl(block)]
     pub stroke: Option<StrokeStyle>,
-}
-
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
-#[canonical_json(owner=semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
-pub struct DrawingTraceParams {
-    pub threshold: f64,
-    pub simplify_epsilon: f64,
+    #[value(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(skip_serializing_if = "Option::is_none"))]
+    #[dsl(block)]
+    pub compositing: Option<crate::compositing::DrawingCompositing>,
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
@@ -397,53 +306,6 @@ pub struct DrawingLayerBase {
     #[cfg_attr(any(test, feature = "testkit"), serde(default))]
     #[dsl(block)]
     pub attributes: DrawingAttributes,
-}
-
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
-#[canonical_json(owner=semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
-pub struct DrawingRect {
-    pub x: f64,
-    pub y: f64,
-    pub width: f64,
-    pub height: f64,
-}
-
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
-#[canonical_json(owner=semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
-pub struct DrawingEllipse {
-    pub cx: f64,
-    pub cy: f64,
-    pub rx: f64,
-    pub ry: f64,
-}
-
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
-#[canonical_json(owner=semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
-pub struct DrawingCircle {
-    pub cx: f64,
-    pub cy: f64,
-    pub r: f64,
-}
-
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
-#[canonical_json(owner=semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
-pub struct DrawingLine {
-    pub x1: f64,
-    pub y1: f64,
-    pub x2: f64,
-    pub y2: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
@@ -523,6 +385,14 @@ pub struct DrawingTextBody {
     pub content: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,
     pub size: f64,
     pub font_family: DrawingFontFamily,
+    #[value(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(skip_serializing_if = "Option::is_none"))]
+    #[dsl(block)]
+    pub typography: Option<crate::typography::DrawingTextTypography>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(skip_serializing_if = "Option::is_none"))]
+    #[dsl(block)]
+    pub path: Option<crate::text_path::DrawingTextPath>,
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::NativeReceive)]
@@ -538,6 +408,10 @@ pub struct DrawingImageBody {
     pub image_key: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,
     pub width: f64,
     pub height: f64,
+    #[value(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(skip_serializing_if = "Option::is_none"))]
+    #[dsl(block)]
+    pub crop: Option<crate::image_crop::DrawingImageCrop>,
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::NativeReceive)]
@@ -622,9 +496,9 @@ flattened_layer_body_tree!(DrawingShapeBody { shape_kind: "shapeKind", rect: "re
 
 flattened_layer_body_tree!(DrawingPathBody { segments: "segments" });
 
-flattened_layer_body_tree!(DrawingTextBody { x: "x", y: "y", content: "content", size: "size", font_family: "fontFamily" });
+flattened_layer_body_tree!(DrawingTextBody { x: "x", y: "y", content: "content", size: "size", font_family: "fontFamily", typography: "typography" if |body: &DrawingTextBody| body.typography.is_some(), path: "path" if |body: &DrawingTextBody| body.path.is_some() });
 
-flattened_layer_body_tree!(DrawingImageBody { image_key: "imageKey", width: "width", height: "height" });
+flattened_layer_body_tree!(DrawingImageBody { image_key: "imageKey", width: "width", height: "height", crop: "crop" if |body: &DrawingImageBody| body.crop.is_some() });
 
 flattened_layer_body_tree!(DrawingGroupBody { isolation: "isolation" if |body: &DrawingGroupBody| !group_isolation_disabled(&body.isolation), children: "children" });
 
@@ -660,78 +534,6 @@ pub enum DrawingLayerNode {
     #[value(rename = "trace")]
     #[cfg_attr(any(test, feature = "testkit"), serde(rename = "trace"))]
     Trace(DrawingTraceBody),
-}
-
-// 🖊️ Keywords/field order are a genuine SUBSET of SVG path data's absolute commands
-// (`M`/`L`/`Q`/`C`/`A`/`Z`), each field `#[dsl(positional)]` so a segment prints as compact
-// command-then-args tokens — `M 1.25,196.933 L 36.25,161.125 ... Z` — instead of `move to=1.25,196.933`.
-// Field order per variant mirrors the SVG spec's own argument order (e.g. `A rx ry rotation
-// large-arc-flag sweep-flag x,y`) so it reads as real SVG path syntax, just space- instead of
-// comma/space-mixed-delimited between commands.
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
-#[canonical_json(owner=semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[value(tag = "kind", rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "testkit"), serde(tag = "kind", rename_all = "camelCase"))]
-pub enum PathSegment {
-    #[dsl(key = "M")]
-    Move {
-        #[dsl(positional)]
-        to: [f64; 2],
-    },
-    #[dsl(key = "L")]
-    Line {
-        #[dsl(positional)]
-        to: [f64; 2],
-    },
-    #[dsl(key = "Q")]
-    Quad {
-        #[dsl(positional)]
-        ctrl: [f64; 2],
-        #[dsl(positional)]
-        to: [f64; 2],
-    },
-    #[dsl(key = "C")]
-    Cubic {
-        #[dsl(positional)]
-        ctrl1: [f64; 2],
-        #[dsl(positional)]
-        ctrl2: [f64; 2],
-        #[dsl(positional)]
-        to: [f64; 2],
-    },
-    #[dsl(key = "A")]
-    Arc {
-        #[dsl(positional)]
-        rx: f64,
-        #[dsl(positional)]
-        ry: f64,
-        /// 📐️ Degrees — `arc_segment_to_cubics`'s `rotation_deg` parameter calls `.to_radians()`
-        /// on this value, matching SVG path data's `A rx ry x-axis-rotation ...` convention.
-        #[dsl(positional)]
-        #[dsl(angle = "deg")]
-        rotation: f64,
-        #[dsl(positional)]
-        #[value(rename = "largeArc")]
-        #[cfg_attr(any(test, feature = "testkit"), serde(rename = "largeArc"))]
-        large_arc: bool,
-        #[dsl(positional)]
-        sweep: bool,
-        #[dsl(positional)]
-        to: [f64; 2],
-    },
-    #[dsl(key = "Z")]
-    Close,
-}
-
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
-pub struct DrawingArtboard {
-    pub width: f64,
-    pub height: f64,
 }
 
 pub fn default_drawing_transform() -> DrawingTransform {
@@ -787,8 +589,6 @@ pub fn drawing_label_layers(count: usize) -> (String, String) {
 }
 
 //#region 🪢️TaxonomyMounts
-#[path = "🧮️geometry/↗️affine/🦀️.rs"]
-pub mod affine;
 #[path = "💡️inferences/🦀️.rs"]
 pub mod inferences;
 #[path = "📸️snapshot/🦀️.rs"]
@@ -822,3 +622,13 @@ pub mod validation;
 #[path="🧵️vector/🦀️.rs"]pub mod vector_source;
 
 #[path="🛬️receive/🦀️.rs"]pub mod native_receive;
+
+pub use semio_s_artifact_draw_drawing_notices::drawing_fault_notices;
+
+/// 🪪️ The refusal a lower layer's error carries: the drawing code its text names, else the invariant notice; the text stays as the
+/// fault's detail.
+pub fn drawing_fault(error: impl std::fmt::Display) -> semio_plugin::Fault {
+    let detail = error.to_string();
+    let named = detail.rsplit(": ").next().filter(|code| code.starts_with("drawing.") && code.split('.').count() == 3 && !code.contains(' ')).map(str::to_owned);
+    semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(named.unwrap_or_else(|| "drawing.internal.invariant".to_owned())), detail)
+}

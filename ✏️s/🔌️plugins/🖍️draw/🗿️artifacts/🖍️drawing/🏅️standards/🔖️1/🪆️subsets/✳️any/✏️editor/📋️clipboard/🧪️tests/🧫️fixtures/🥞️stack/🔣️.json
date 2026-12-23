@@ -1,0 +1,18 @@
+{
+  "layers": [
+    { "id": "back" },
+    { "id": "group", "children": [{ "id": "inner-back" }, { "id": "inner-front" }] },
+    { "id": "front" }
+  ],
+  "cases": [
+    { "name": "in front of one layer", "selected": ["back"], "front": true, "expected": { "parent": null, "index": 1 } },
+    { "name": "behind one layer", "selected": ["front"], "front": false, "expected": { "parent": null, "index": 2 } },
+    { "name": "in front of the topmost of several", "selected": ["back", "front"], "front": true, "expected": { "parent": null, "index": 3 } },
+    { "name": "behind the bottommost of several", "selected": ["front", "back"], "front": false, "expected": { "parent": null, "index": 0 } },
+    { "name": "in front of a nested layer stays in its group", "selected": ["inner-back"], "front": true, "expected": { "parent": "group", "index": 1 } },
+    { "name": "behind a nested layer stays in its group", "selected": ["inner-front"], "front": false, "expected": { "parent": "group", "index": 1 } },
+    { "name": "a selected child never moves the paste into its selected group", "selected": ["group", "inner-front"], "front": true, "expected": { "parent": null, "index": 2 } },
+    { "name": "nothing selected in front goes on top", "selected": [], "front": true, "expected": { "parent": null, "index": null } },
+    { "name": "nothing selected behind goes to the bottom", "selected": [], "front": false, "expected": { "parent": null, "index": 0 } }
+  ]
+}

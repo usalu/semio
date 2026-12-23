@@ -28,7 +28,7 @@ pub fn label() -> LocalizedLabel {
 fn hex_slot(index: usize) -> Wfc2dSlot {
     let angle = std::f64::consts::FRAC_PI_3 * index as f64;
     let round = |value: f64| (value * 1_000.0).round() / 1_000.0;
-    Wfc2dSlot { id: format!("hex-{index}"), x: round(RADIUS * angle.cos()), y: round(RADIUS * angle.sin()), width: SLOT_SIZE, height: SLOT_SIZE, pinned_tile_id: None }
+    Wfc2dSlot { id: format!("hex-{index}"), x: round(RADIUS * angle.cos()), y: round(RADIUS * angle.sin()), width: SLOT_SIZE, height: SLOT_SIZE, pinned_tile_id: None, allowed_tile_ids: Vec::new() }
 }
 
 fn ring_edge(index: usize) -> Wfc2dSlotEdge {

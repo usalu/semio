@@ -177,7 +177,7 @@ fn the_kernel_release_reaches_both_extension_registries_or_nothing() {
     let payload = FlowEvalRelease { window_id: "preview-1".into(), window_kind_id: "procedural-view-preview".into(), brep_evaluation_parked: true, brep_tessellation_parked: true, math_parked: false };
     let invocations = release_invocations_for(&payload, Some("flow-extension-brep"), None);
     assert_eq!(invocations.iter().map(|invocation| invocation.capability.as_str()).collect::<Vec<_>>(), expected["capabilities"].as_array().unwrap().iter().map(text).collect::<Vec<_>>());
-    assert!(invocations.iter().all(|invocation| invocation.response_action == text(&expected["responseAction"]) && invocation.extension_id == "flow-extension-brep"));
+    assert!(invocations.iter().all(|invocation| invocation.response_action.as_deref() == Some(text(&expected["responseAction"])) && invocation.extension_id == "flow-extension-brep"));
     assert_eq!(release_invocations_for(&payload, None, None).len() as u64, expected["unaddressableEmits"].as_u64().unwrap());
 }
 
@@ -204,7 +204,7 @@ fn every_status_row_offers_the_run_abort_exactly_while_it_can_stop_work() {
         assert_eq!(status["cancelAction"], expected["cancelAction"], "{id}: cancelAction");
         assert_eq!(status.get("cancelArgs").cloned().unwrap_or(serde_json::Value::Null), expected["cancelArgs"], "{id}: cancelArgs");
     }
-    let miss = semio_os_flow::FlowExtensionAddressMiss { extension_id: GENERATION_3D_GEOMETRY_EXTENSION_ID.into(), contributed: Vec::new() };
+    let miss = semio_os_flow::FlowExtensionAddressMiss { extension_id: PREVIEW_GEOMETRY_EXTENSION_ID.into(), contributed: Vec::new() };
     let running = run_view(&serde_json::json!({ "run": 1, "generation": 0, "state": "running" }));
     let faulted: serde_json::Value = serde_json::from_str(&preview_progress_status_json_for(None, running.as_ref().map(ToolRunView::poll_view), Err(miss))).expect("status json");
     assert_eq!((faulted["phase"].as_str(), faulted["cancellable"].as_bool()), (Some("faulted"), Some(false)), "an unaddressable kernel has no work an abort could stop");
@@ -226,7 +226,7 @@ fn the_lod_deflection_ladder_is_shared_and_monotone() {
 fn surface_controls_fixture_json() -> &'static str { repo_text!("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🛑️surface-controls/🔣️.json") }
 
 fn published(session: &FlowEvalSession, run: Option<&ToolRunView>) -> serde_json::Value {
-    serde_json::from_str(&preview_progress_status_json_for(Some(session), run.map(ToolRunView::poll_view), Ok(GENERATION_3D_GEOMETRY_EXTENSION_ID.to_string()))).expect("the projection publishes json")
+    serde_json::from_str(&preview_progress_status_json_for(Some(session), run.map(ToolRunView::poll_view), Ok(PREVIEW_GEOMETRY_EXTENSION_ID.to_string()))).expect("the projection publishes json")
 }
 
 /// ⚖️ LAW: a live evaluation publishes a RUN of non-idle frames with a monotone ratio and an offered

@@ -2,6 +2,7 @@
 syntax = "proto3";
 package semio.s.raster.raster.artifact;
 import "🧰️framework/🔨️modules/🌱️value/🧬️schema/🛰️.proto";
+import "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🛰️.proto";
 import "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🪆️child/🧬️schema/🛰️.proto";
 
 enum RasterBlendMode {
@@ -29,6 +30,25 @@ message RasterArtifact {
   optional string title = 3;
   repeated RasterLayerNode layers = 4;
   map<string, semio.framework.schema.artifact_child.ArtifactChild> assets = 5;
+  RasterCanvas canvas = 6;
+  repeated RasterGuide guides = 7;
+}
+
+message RasterCanvas {
+  double x = 1;
+  double y = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+}
+
+enum RasterGuideAxis {
+  RASTER_GUIDE_AXIS_HORIZONTAL = 0;
+  RASTER_GUIDE_AXIS_VERTICAL = 1;
+}
+
+message RasterGuide {
+  RasterGuideAxis axis = 1;
+  double position = 2;
 }
 
 message RasterLayerNode {
@@ -70,6 +90,8 @@ message RasterLayerPixel {
   optional uint32 height = 9;
   optional string image_key = 10;
   bool locked = 11;
+  bool clipping = 12;
+  optional semio.s.raster.content.v1.RasterLayerContent content = 13;
 }
 
 message RasterLayerGroup {
@@ -82,6 +104,7 @@ message RasterLayerGroup {
   optional RasterLayerMask mask = 7;
   repeated RasterLayerNode children = 8;
   bool locked = 9;
+  bool clipping = 10;
 }
 
 message RasterParamEntry { string key = 1; semio.framework.value.DslValue value = 2; }
@@ -95,6 +118,7 @@ message RasterLayerAdjustment {
   string adjustment_kind = 7;
   repeated RasterParamEntry params = 8;
   bool locked = 9;
+  bool clipping = 10;
 }
 
 

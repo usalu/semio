@@ -1,4 +1,5 @@
-//! 🧪️ A repaint's undo entry holds only the old pixels of the rectangle it changed, and undo and redo restore exact bytes.
+//! 🧪️ A repaint's undo entry holds only the old pixels it changed, undo and redo restore exact bytes, and undoing one user's
+//! edit keeps another's later pixels.
 use semio_s_artifact_raster_raster_host::{RasterOneItemApply,RasterPreparedMutation};
 use semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_document;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
@@ -43,7 +44,7 @@ fn replay(source:&RasterSnapshot,rows:&[RasterMutation])->RasterSnapshot{
 
 fn held(rows:&[RasterMutation])->usize{
     rows.iter().map(|row|match row{
-        RasterMutation::WritePixelRegion(value)=>value.samples.len(),
+        RasterMutation::WritePixelRegion(value)=>value.samples.len()+value.runs.len(),
         RasterMutation::AddLayerAsset(value)=>value.asset.frames.iter().map(|frame|frame.rgba8.len()).sum(),
         _=>0,
     }).sum()
@@ -59,7 +60,7 @@ fn keyed(snapshot:&mut RasterSnapshot,side:u32,pixels:Vec<u8>)->String{
 fn canvas(side:u32,pixel:[u8;4])->RasterSnapshot{
     let mut source=empty_raster_document();
     let key=keyed(&mut source,side,pixel.repeat(side as usize*side as usize));
-    source.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(side),height:Some(side),image_key:Some(key)});
+    source.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,clipping:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(side),height:Some(side),image_key:Some(key), content: None});
     source
 }
 
@@ -112,7 +113,7 @@ fn round_trip(base:RasterSnapshot,edits:Vec<RasterMutation>,mask:bool){
 }
 
 #[test]
-fn neutral_fixture_holds_exactly_the_changed_rectangle(){
+fn neutral_fixture_holds_exactly_the_changed_pixels(){
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/undo-regions.json")).unwrap();
     let number=|value:&serde_json::Value|value.as_u64().unwrap() as u32;
     let side=number(&fixture["side"]);
@@ -121,13 +122,15 @@ fn neutral_fixture_holds_exactly_the_changed_rectangle(){
     assert_eq!(layer_key(&current,false),fixture["initialKey"].as_str().unwrap());
     for edit in fixture["edits"].as_array().unwrap(){
         let samples=decode(edit["samples"].as_str().unwrap());
-        let mutation=RasterMutation::WritePixelRegion(write_pixel_region::WritePixelRegion{layer_id:"paint".into(),target:"pixels".into(),x:number(&edit["x"]),y:number(&edit["y"]),width:number(&edit["width"]),height:number(&edit["height"]),samples});
+        let mutation=RasterMutation::WritePixelRegion(write_pixel_region::WritePixelRegion{layer_id:"paint".into(),target:"pixels".into(),x:number(&edit["x"]),y:number(&edit["y"]),width:number(&edit["width"]),height:number(&edit["height"]),samples,runs:Vec::new()});
         let(post,inverse)=commit(&current,&mutation);
         assert_eq!(layer_key(&post,false),edit["key"].as_str().unwrap());
         assert_eq!(inverse.len(),1);
         let RasterMutation::WritePixelRegion(restore)=&inverse[0] else{panic!("undo holds a whole image")};
         assert_eq!([restore.x,restore.y,restore.width,restore.height],std::array::from_fn(|index|number(&edit["changed"][index])));
-        assert_eq!(held(&inverse),(restore.width*restore.height*4) as usize);
+        let changed=bytes(&current,false).chunks_exact(4).zip(bytes(&post,false).chunks_exact(4)).filter(|(old,new)|old!=new).count();
+        assert_eq!(restore.samples.len(),changed*4);
+        assert_eq!(restore.runs.is_empty(),changed==(restore.width*restore.height) as usize);
         let restored=replay(&post,&inverse);
         assert!(restored==current);
         retire_raster_value_cold(restored);retire_raster_value_cold(inverse);retire_raster_value_cold(mutation);
@@ -144,6 +147,78 @@ fn decode(text:&str)->Vec<u8>{
         if bits>=8{bits-=8;bytes.push((buffer>>bits) as u8);}
     }
     bytes
+}
+
+fn write(fixture:&serde_json::Value)->RasterMutation{
+    let number=|key:&str|fixture[key].as_u64().unwrap() as u32;
+    RasterMutation::WritePixelRegion(write_pixel_region::WritePixelRegion{layer_id:"paint".into(),target:"pixels".into(),x:number("x"),y:number("y"),width:number("width"),height:number("height"),samples:decode(fixture["samples"].as_str().unwrap()),runs:decode(fixture["runs"].as_str().unwrap())})
+}
+
+#[test]
+fn undoing_one_users_write_keeps_the_others_pixels(){
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/two-user-undo.json")).unwrap();
+    let side=fixture["side"].as_u64().unwrap() as u32;
+    let background:[u8;4]=std::array::from_fn(|channel|fixture["background"][channel].as_u64().unwrap() as u8);
+    let key=|name:&str|fixture["keys"][name].as_str().unwrap().to_string();
+    let base=canvas(side,background);
+    let(a,b)=(write(&fixture["a"]),write(&fixture["b"]));
+    assert_eq!(layer_key(&base,false),key("base"));
+    let(after_a,undo_a)=commit(&base,&a);
+    assert_eq!(layer_key(&after_a,false),key("afterA"));
+    let(after_both,inverse_b)=commit(&after_a,&b);
+    assert_eq!(layer_key(&after_both,false),key("afterBoth"));
+    let RasterMutation::WritePixelRegion(restore)=&undo_a[0] else{panic!("undo holds a whole image")};
+    let RasterMutation::WritePixelRegion(written)=&a else{unreachable!()};
+    assert_eq!((&restore.runs,restore.samples.len()),(&written.runs,written.samples.len()));
+    let undone=replay(&base,std::slice::from_ref(&b));
+    assert_eq!(layer_key(&undone,false),key("undone"));
+    let redone=replay(&base,&[a.clone(),b.clone()]);
+    assert!(redone==after_both,"redo converges on the bytes and identity every replica holds");
+    let applied=replay(&after_both,&undo_a);
+    assert_eq!(layer_key(&applied,false),key("inverseApplied"));
+    for version in [base,after_a,after_both,undone,redone,applied]{retire_raster_value_cold(version);}
+    retire_raster_value_cold((undo_a,inverse_b));retire_raster_value_cold((a,b));
+}
+
+#[test]
+fn undoing_one_users_stroke_changes_no_pixel_that_stroke_did_not(){
+    let base=canvas(96,[10,20,30,255]);
+    let line=|from:[f64;2],to:[f64;2],color:[f64;4]|paint_stroke::paint_stroke("paint","pixels","brush",paint_stroke::RasterBrush{size:5.0,hardness:0.5,opacity:0.6,color:color.to_vec()},vec![paint_stroke::RasterStrokePoint{x:from[0],y:from[1]},paint_stroke::RasterStrokePoint{x:to[0],y:to[1]}]);
+    let a=line([8.0,8.0],[88.0,88.0],[1.0,0.0,0.0,1.0]);
+    let b=line([8.0,48.0],[88.0,48.0],[0.0,1.0,0.0,1.0]);
+    let(after_a,undo_a)=commit(&base,&a);
+    let(after_both,undo_b)=commit(&after_a,&b);
+    let undone=replay(&base,std::slice::from_ref(&b));
+    let redone=replay(&base,&[a.clone(),b.clone()]);
+    assert!(redone==after_both);
+    let(before,mine,both,without)=(bytes(&base,false),bytes(&after_a,false),bytes(&after_both,false),bytes(&undone,false));
+    for at in (0..before.len()).step_by(4){
+        let pixel=at..at+4;
+        if before[pixel.clone()]==mine[pixel.clone()]{assert_eq!(without[pixel.clone()],both[pixel.clone()],"undo touched a pixel the undone stroke never did");}
+        if mine[pixel.clone()]==both[pixel.clone()]{assert_eq!(without[pixel.clone()],before[pixel],"undo kept a pixel only the undone stroke painted");}
+    }
+    for version in [base,after_a,after_both,undone,redone]{retire_raster_value_cold(version);}
+    retire_raster_value_cold((undo_a,undo_b));retire_raster_value_cold((a,b));
+}
+
+#[test]
+fn a_thin_diagonal_stroke_holds_its_pixels_not_its_bounding_box(){
+    let base=canvas(256,[0,0,0,255]);
+    let mutation=paint_stroke::paint_stroke("paint","pixels","brush",paint_stroke::RasterBrush{size:1.0,hardness:1.0,opacity:1.0,color:vec![1.0,1.0,1.0,1.0]},vec![paint_stroke::RasterStrokePoint{x:0.5,y:0.5},paint_stroke::RasterStrokePoint{x:255.5,y:255.5}]);
+    let(post,inverse)=commit(&base,&mutation);
+    assert!(held(&inverse)<=256*3*(4+8),"a diagonal holds {} bytes",held(&inverse));
+    let restored=replay(&post,&inverse);
+    assert!(restored==base);
+    for version in [base,post,restored]{retire_raster_value_cold(version);}
+    retire_raster_value_cold(inverse);retire_raster_value_cold(mutation);
+}
+
+#[test]
+fn runs_that_do_not_describe_the_rectangle_are_refused(){
+    let run=|start:u32,length:u32|[start.to_le_bytes(),length.to_le_bytes()].concat();
+    assert_eq!(write_pixel_region::covered_pixels(&[],9),Some(9));
+    assert_eq!(write_pixel_region::covered_pixels(&[run(0,2),run(2,1),run(8,1)].concat(),9),Some(4));
+    for runs in [run(0,0),run(8,2),[run(3,2),run(4,1)].concat(),vec![0;7]]{assert_eq!(write_pixel_region::covered_pixels(&runs,9),None,"{runs:?}");}
 }
 
 #[test]
@@ -171,7 +246,7 @@ fn an_image_not_filed_under_its_content_keeps_its_own_identity(){
     let mut base=empty_raster_document();
     let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(16,16,vec![0;16*16*4]);
     base.assets.insert("imported".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("imported",&image)).unwrap();
-    base.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(16),height:Some(16),image_key:Some("imported".into())});
+    base.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,clipping:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(16),height:Some(16),image_key:Some("imported".into()), content: None});
     let mut random=Random(11);
     let edits=(0..3).map(|_|stroke(&mut random,8,"pixels","brush",4.0,4)).collect();
     round_trip(base,edits,false);
@@ -212,11 +287,11 @@ fn a_hundred_small_strokes_on_a_large_layer_hold_only_their_dabs(){
         retire_raster_value_cold(inverse);retire_raster_value_cold(mutation);
         retire_raster_value_cold(std::mem::replace(&mut current,post));
     }
-    assert!(total<=100*22*22*4,"100 dabs hold {total} bytes of old pixels");
+    assert!(total<=100*(22*22*4+22*8),"100 dabs hold {total} bytes of old pixels and runs");
     retire_raster_value_cold(current);
 }
 
-/// ⏱️ `--ignored --nocapture`, optimized: commit and undo of small dabs on a 4000×4000 layer and the old pixel bytes history holds.
+/// ⏱️ `--ignored --nocapture`, optimized: commit, and applying the stored undo rows, of small dabs on a 4000×4000 layer and the bytes history holds.
 #[test]
 #[ignore]
 fn dab_commit_and_undo_timing_on_4000_squared(){
@@ -237,6 +312,6 @@ fn dab_commit_and_undo_timing_on_4000_squared(){
         retire_raster_value_cold(restored);retire_raster_value_cold(inverse);retire_raster_value_cold(mutation);
         retire_raster_value_cold(std::mem::replace(&mut current,post));
     }
-    eprintln!("TIMING dabs={count} commit_mean_ms={:.1} undo_mean_ms={:.1} undo_held_bytes={total}",commits.as_secs_f64()*1000.0/f64::from(count),undos.as_secs_f64()*1000.0/f64::from(count));
+    eprintln!("TIMING dabs={count} commit_mean_ms={:.1} inverse_apply_mean_ms={:.1} undo_held_bytes={total}",commits.as_secs_f64()*1000.0/f64::from(count),undos.as_secs_f64()*1000.0/f64::from(count));
     retire_raster_value_cold(current);
 }

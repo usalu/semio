@@ -1,0 +1,20 @@
+{
+  "headings": "q0 l0 h1 :One\nq0 l0 h2 :Two\nq0 l0 h6 :Six\nq0 l0 p :####### seven is text #no space",
+  "paragraphs": "q0 l0 p :first line second line\nq0 l0 p :new paragraph⏎hard break⏎another",
+  "emphasis": "q0 l0 p i:a‖: ‖i:b‖: ‖b:c‖: ‖b:d‖: ‖bi:e‖: ‖b:bold ‖bi:both‖b: bold‖: ‖i:italic ‖bi:both‖i: italic",
+  "intraword": "q0 l0 p :snake_case_name and in‖i:side‖:word and 2 * 3 * 4",
+  "unbalanced": "q0 l0 p i:open only, mixed closers‖:, a ** b",
+  "punctuation": "q0 l0 p :foo**\"bar\"**baz and ‖b:(parenthesis)‖: done",
+  "code": "q0 l0 p c:a * b‖: and ‖c:`tick`‖: and ‖c:spaced‖: and `unclosed",
+  "links": "q0 l0 p :see the ‖b:docs‖: or https://e.org or a picture but [not](a b) and [plain]",
+  "escapes": "q0 l0 p :*not italic* # [x](y) & A 中 &unknown;",
+  "bullets": "q0 l1 - :a\nq0 l1 - :b\nq0 l2 - :c\nq0 l2 - :d\nq0 l3 - :e\nq0 l1 - :f",
+  "other bullets": "q0 l1 - :a\nq0 l1 - :b\nq0 l1 - :c",
+  "numbers": "q0 l1 1. :one\nq0 l1 2. :two\nq0 l1 3. :three\nq0 l0 p :text\nq0 l1 5. :five\nq0 l1 6. :six",
+  "lazy items": "q0 l1 - :an item that wraps lazily\nq0 l1 p :and a second paragraph\nq0 l0 p :outside",
+  "number does not interrupt": "q0 l0 p :in the year 1984. It began.",
+  "bullet interrupts": "q0 l0 p :text\nq0 l1 - :item",
+  "quotes": "q1 l0 p :one continued lazily\nq2 l0 p :nested\nq1 l1 - :quoted item\nq1 l1 - :another\nq0 l0 p :after",
+  "quoted heading": "q1 l0 h1 :Title\nq1 l0 p :body",
+  "cjk emphasis": "q0 l0 p :これは‖b:重要‖:です"
+}

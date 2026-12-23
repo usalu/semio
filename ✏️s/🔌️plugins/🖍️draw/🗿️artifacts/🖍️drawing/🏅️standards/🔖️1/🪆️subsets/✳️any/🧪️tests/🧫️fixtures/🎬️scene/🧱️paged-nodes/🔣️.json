@@ -1,0 +1,231 @@
+[
+ {
+  "name": "a grant one byte short allocates nothing",
+  "steps": [
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 1,
+     "entries": 8,
+     "less": 1
+    },
+    "needed": {
+     "pages": 1,
+     "entries": 8
+    }
+   }
+  ],
+  "allocated": {
+   "pages": 0,
+   "entries": 0
+  },
+  "capacity": 0
+ },
+ {
+  "name": "the first page brings the directory",
+  "steps": [
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 1,
+     "entries": 8
+    },
+    "done": {
+     "pages": 1,
+     "entries": 8
+    }
+   },
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 99,
+     "entries": 0
+    },
+    "done": {
+     "pages": 1,
+     "entries": 0
+    }
+   }
+  ],
+  "allocated": {
+   "pages": 2,
+   "entries": 8
+  },
+  "capacity": 512
+ },
+ {
+  "name": "the ninth page doubles the directory",
+  "steps": [
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 1,
+     "entries": 8
+    },
+    "done": {
+     "pages": 1,
+     "entries": 8
+    }
+   },
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 1,
+     "entries": 0
+    },
+    "done": {
+     "pages": 1,
+     "entries": 0
+    }
+   },
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 1,
+     "entries": 0
+    },
+    "done": {
+     "pages": 1,
+     "entries": 0
+    }
+   },
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 1,
+     "entries": 0
+    },
+    "done": {
+     "pages": 1,
+     "entries": 0
+    }
+   },
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 1,
+     "entries": 0
+    },
+    "done": {
+     "pages": 1,
+     "entries": 0
+    }
+   },
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 1,
+     "entries": 0
+    },
+    "done": {
+     "pages": 1,
+     "entries": 0
+    }
+   },
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 1,
+     "entries": 0
+    },
+    "done": {
+     "pages": 1,
+     "entries": 0
+    }
+   },
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 1,
+     "entries": 0
+    },
+    "done": {
+     "pages": 1,
+     "entries": 0
+    }
+   },
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 1,
+     "entries": 16
+    },
+    "done": {
+     "pages": 1,
+     "entries": 16
+    }
+   }
+  ],
+  "allocated": {
+   "pages": 9,
+   "entries": 16
+  },
+  "capacity": 2304
+ },
+ {
+  "name": "release frees page by page and then the directory",
+  "steps": [
+   {
+    "op": "grow",
+    "grant": {
+     "pages": 1,
+     "entries": 8
+    },
+    "done": {
+     "pages": 1,
+     "entries": 8
+    }
+   },
+   {
+    "op": "release",
+    "grant": {
+     "pages": 1,
+     "entries": 0,
+     "less": 1
+    },
+    "needed": {
+     "pages": 1,
+     "entries": 0
+    }
+   },
+   {
+    "op": "release",
+    "grant": {
+     "pages": 1,
+     "entries": 0
+    },
+    "done": {
+     "pages": 1,
+     "entries": 0
+    }
+   },
+   {
+    "op": "release",
+    "grant": {
+     "pages": 0,
+     "entries": 8
+    },
+    "done": {
+     "pages": 0,
+     "entries": 8
+    }
+   },
+   {
+    "op": "release",
+    "grant": {
+     "pages": 0,
+     "entries": 0
+    },
+    "done": {
+     "pages": 0,
+     "entries": 0
+    }
+   }
+  ],
+  "allocated": {
+   "pages": 0,
+   "entries": 0
+  },
+  "capacity": 0
+ }
+]

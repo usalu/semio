@@ -1,0 +1,15 @@
+{
+ "notices": { "locked": "raster-layer-locked", "pixelsOnly": "raster.retouch.pixels-only", "noSource": "raster.paint.no-source", "contentLayer": "raster.paint.content-layer" },
+ "cases": [
+  { "tool": "brush", "locked": true, "target": "pixels", "content": false, "source": false, "refusal": "locked" },
+  { "tool": "pencil", "locked": true, "target": "mask", "content": false, "source": false, "refusal": "locked" },
+  { "tool": "gradient", "locked": true, "target": "pixels", "content": false, "source": false, "refusal": "locked" },
+  { "tool": "bucket", "locked": true, "target": "pixels", "content": false, "source": false, "refusal": "locked" },
+  { "tool": "clone", "locked": false, "target": "pixels", "content": false, "source": false, "refusal": "noSource" },
+  { "tool": "heal", "locked": false, "target": "pixels", "content": false, "source": true, "refusal": null },
+  { "tool": "clone", "locked": false, "target": "mask", "content": false, "source": false, "refusal": "pixelsOnly" },
+  { "tool": "smudge", "locked": false, "target": "mask", "content": false, "source": false, "refusal": "pixelsOnly" },
+  { "tool": "brush", "locked": false, "target": "mask", "content": false, "source": false, "refusal": null },
+  { "tool": "wand", "locked": true, "target": "pixels", "content": false, "source": false, "refusal": null }
+ ]
+}

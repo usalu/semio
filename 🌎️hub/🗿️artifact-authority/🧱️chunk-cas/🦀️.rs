@@ -1,4 +1,4 @@
-//! 🧩️ Space-scoped fixed-chunk artifact CAS and canonical manifest codec.
+//! 🧩️ Space-scoped artifact CAS: fixed chunks, their canonical manifest codec and content-addressed tile blobs.
 
 use super::file_fence::{try_acquire, FileFence};
 use super::{ArtifactBlobIntegrity, ArtifactPair, AuthorityError, AuthorityProgress, AuthorityProgressStage, ImmutableArtifactBlobStore, OperationContext, StagedArtifactBlob, AUTHORITY_MAX_PAIR_BYTES};
@@ -48,6 +48,10 @@ pub use store_selector::*;
 #[path = "🫙️blob-store/🦀️.rs"]
 mod blob_store;
 pub use blob_store::*;
+
+#[path = "🫧️tile-blob/🦀️.rs"]
+mod tile_blob;
+pub use tile_blob::*;
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]

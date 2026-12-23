@@ -44,6 +44,7 @@ semio-os-kernel = { path = "../../../../../../../../../../📦️packages/🦀�
 semio-os-kernel = { path = "../../../../../../../../../../📦️packages/🦀️rust", features = ["sync"] }
 
 [dev-dependencies]
+semio-renderer-wgpu-kernel-pool = { path = "../../../../../../../🎯️targets/🧊️wgpu/🏊️kernel-pool/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-framework-trace = { workspace = true }
 semio-os-kernel = { path = "../../../../../../../../../../📦️packages/🦀️rust", features = ["mutation-testing"] }

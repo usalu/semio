@@ -19,10 +19,16 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 
+use semio_s_artifact_draw_drawing_editor_commands::artboard::{fit_artboard_to_drawing, set_artboard_size};
+use semio_s_artifact_draw_drawing_editor_commands::{flatten_boolean, erase_paths, offset_path, simplify_paths, outline_stroke, preview_path_operation};
+use semio_s_artifact_draw_drawing_editor_commands::{copy_style, paste_style};
+use semio_s_artifact_draw_drawing_editor_commands::{edit_text, text_edit_cancel, text_edit_commit, text_edit_input};
+use semio_s_artifact_draw_drawing_editor_commands::view_window::{zoom_in, zoom_out, zoom_actual, fit_artboard, fit_drawing, fit_selection, set_grid_visible, set_rulers_visible, set_grid_spacing};
+use semio_s_artifact_draw_drawing_editor_commands::cycle_selection::{gesture_next, gesture_previous};
 use semio_s_artifact_draw_drawing_editor_commands::nudge_selection::{nudge_selection_left, nudge_selection_left_fast, nudge_selection_right, nudge_selection_right_fast, nudge_selection_up, nudge_selection_up_fast, nudge_selection_down, nudge_selection_down_fast};
-use semio_s_artifact_draw_drawing_editor_tool::{DrawingGesturePreview, DrawingSession};
-use semio_s_artifact_draw_drawing_editor_commands::{import_image, import_svg, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible};
-use semio_s_artifact_draw_drawing_editor_tool::{canvas_commit_draft, canvas_double_click, canvas_escape, canvas_pointer_move, canvas_pointer_up};
+use semio_s_artifact_draw_drawing_editor_tool::{DrawingGesturePreview, DrawingPeerGesture, DrawingSession};
+use semio_s_artifact_draw_drawing_editor_commands::{set_keep_tool_active, import_image, import_svg, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, drop_on_layer_tree, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible, set_snap_grid, set_snap_objects, set_tool_option};
+use semio_s_artifact_draw_drawing_editor_tool::{canvas_commit_draft, canvas_double_click, canvas_draft_backspace, canvas_escape, canvas_pointer_move, canvas_pointer_up};
 use semio_s_artifact_draw_drawing_editor_tool as canvas_pointer_down;
 use semio_s_artifact_draw_drawing_editor_tool::modes::edit;
 use semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas as canvas_window;
@@ -115,6 +121,7 @@ semio_plugin::app_commands! {
         "canvasPointerUp" as "canvas-pointer-up" => canvas_pointer_up::CanvasPointerUp,
         "canvasDoubleClick" as "canvas-double-click" => canvas_double_click::CanvasDoubleClick,
         "canvasCommitDraft" as "canvas-commit-draft" => canvas_commit_draft::CanvasCommitDraft,
+        "canvasDraftBackspace" as "canvas-draft-backspace" => canvas_draft_backspace::CanvasDraftBackspace,
         "canvasEscape" as "canvas-escape" => canvas_escape::CanvasEscape,
         "exportDocument" as "export-document" => export_document::ExportDocument,
         "editSelection" as "edit-selection" => edit_selection::EditSelection,
@@ -129,9 +136,38 @@ semio_plugin::app_commands! {
         "nudgeSelectionUpFast" as "nudge-selection-up-fast" => nudge_selection_up_fast::NudgeSelectionUpFast,
         "nudgeSelectionDown" as "nudge-selection-down" => nudge_selection_down::NudgeSelectionDown,
         "nudgeSelectionDownFast" as "nudge-selection-down-fast" => nudge_selection_down_fast::NudgeSelectionDownFast,
+        "gestureNext" as "gesture-next" => gesture_next::GestureNext,
+        "gesturePrevious" as "gesture-previous" => gesture_previous::GesturePrevious,
         "importImage" as "import-image" => import_image::ImportImage,
         "importSvg" as "import-svg" => import_svg::ImportSvg,
         "dropOnLayerTree" as "drop-on-layer-tree" => drop_on_layer_tree::DropOnLayerTree,
+        "setSnapObjects" as "snap-objects" => set_snap_objects::SetSnapObjects,
+        "setSnapGrid" as "snap-grid" => set_snap_grid::SetSnapGrid,
+        "setToolOption" as "set-tool-option" => set_tool_option::SetToolOption,
+        "setKeepToolActive" as "keep-tool-active" => set_keep_tool_active::SetKeepToolActive,
+        "zoomIn" as "zoom-in" => zoom_in::ZoomIn,
+        "zoomOut" as "zoom-out" => zoom_out::ZoomOut,
+        "zoomActual" as "zoom-actual" => zoom_actual::ZoomActual,
+        "fitArtboard" as "fit-artboard" => fit_artboard::FitArtboard,
+        "fitDrawing" as "fit-drawing" => fit_drawing::FitDrawing,
+        "fitSelection" as "fit-selection" => fit_selection::FitSelection,
+        "setGridVisible" as "grid-visible" => set_grid_visible::SetGridVisible,
+        "setRulersVisible" as "rulers-visible" => set_rulers_visible::SetRulersVisible,
+        "setGridSpacing" as "grid-spacing" => set_grid_spacing::SetGridSpacing,
+        "setArtboardSize" as "artboard-size" => set_artboard_size::SetArtboardSize,
+        "fitArtboardToDrawing" as "fit-artboard-to-drawing" => fit_artboard_to_drawing::FitArtboardToDrawing,
+        "outlineStroke" as "outline-stroke" => outline_stroke::OutlineStroke,
+        "copyStyle" as "copy-style" => copy_style::CopyStyle,
+        "pasteStyle" as "paste-style" => paste_style::PasteStyle,
+        "flattenBoolean" as "flatten-boolean" => flatten_boolean::FlattenBoolean,
+        "offsetPath" as "offset-path" => offset_path::OffsetPath,
+        "previewPathOperation" as "preview-path-operation" => preview_path_operation::PreviewPathOperation,
+        "erasePaths" as "erase-paths" => erase_paths::ErasePaths,
+        "simplifyPaths" as "simplify-paths" => simplify_paths::SimplifyPaths,
+        "editText" as "edit-text" => edit_text::EditText,
+        "textEditInput" as "text-edit-input" => text_edit_input::TextEditInput,
+        "textEditCommit" as "text-edit-commit" => text_edit_commit::TextEditCommit,
+        "textEditCancel" as "text-edit-cancel" => text_edit_cancel::TextEditCancel,
     }
 }
 
@@ -142,6 +178,9 @@ semio_plugin::app_commands! {
 
 #[path = "🌉️args-bridge/🦀️.rs"]
 pub mod args_bridge;
+
+#[path = "🖱️context-menu/🦀️.rs"]
+pub mod context_menu;
 
 //#region 🧵️GestureOperationJobs
 
@@ -201,9 +240,11 @@ pub mod svg_job {
     }
 }
 use svg_job::DrawingSvgCommandJobFactory;
-#[path="🎮️commands/✏️edit-path/🧵️simplify/🦀️.rs"]
-pub mod path_job;
-use path_job::DrawingPathCommandJobFactory;
+#[path="🎮️commands/🎛️edit-selection/🧵️region-job/🦀️.rs"]
+pub mod region_job;
+use region_job::DrawingRegionCommandJobFactory;
+#[path="🎮️commands/🎛️edit-selection/🔤️glyph-outline/🦀️.rs"]
+pub mod glyph_outline;
 
 //#endregion 🧵️BoundedCommands
 
@@ -341,23 +382,7 @@ fn svg_from_plan(plan: semio_s_artifact_draw_drawing_scene::preparation::Documen
 #[path="📬️completion/🦀️.rs"]
 pub mod completion;
 
-/// 📣️ The en/de notices of every `drawing.gesture.*` refusal code (design §20.12).
-pub fn drawing_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 9]> = std::sync::LazyLock::new(|| {
-        [
-            ("drawing.gesture.retained-route", LocalizedLabel::native("This drawing gesture can only run in an open drawing window.", "Diese Zeichengeste läuft nur in einem geöffneten Zeichenfenster.")),
-            ("drawing.gesture.closing", LocalizedLabel::native("The drawing is closing; the gesture was not applied.", "Die Zeichnung wird geschlossen; die Geste wurde nicht angewendet.")),
-            ("drawing.gesture.saturated", LocalizedLabel::native("Too many drawing gestures are running at once.", "Zu viele Zeichengesten laufen gleichzeitig.")),
-            ("drawing.gesture.owner", LocalizedLabel::native("The drawing gesture ended before it could continue.", "Die Zeichengeste endete, bevor sie fortgesetzt werden konnte.")),
-            ("drawing.gesture.point-capacity", LocalizedLabel::native("The stroke has too many points.", "Der Strich hat zu viele Punkte.")),
-            ("drawing.gesture.query-owner", LocalizedLabel::native("Another drawing gesture owns this query.", "Eine andere Zeichengeste besitzt diese Abfrage.")),
-            ("drawing.gesture.query-capacity", LocalizedLabel::native("Too many shapes match this point.", "Zu viele Formen treffen diesen Punkt.")),
-            ("drawing.gesture.query-output-capacity", LocalizedLabel::native("The interaction produced too many results.", "Die Interaktion erzeugte zu viele Ergebnisse.")),
-            ("drawing.gesture.command", LocalizedLabel::native("This action cannot run during a drawing gesture.", "Diese Aktion kann während einer Zeichengeste nicht ausgeführt werden.")),
-        ]
-    });
-    &*NOTICES
-}
+pub use semio_s_artifact_draw_drawing_model::drawing_fault_notices;
 
 #[cfg(any(test, feature = "testkit"))]
 #[path="🧪️tests/🪪️identity/🦀️.rs"]

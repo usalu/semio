@@ -1,4 +1,4 @@
-/** ⚖️ Contract: a growth booking of a running grant is held behind an aged head of the line that the room cannot carry, unless the grant it belongs to started before the head arrived or the growth still fits beside the head. The vectors are shared with the Rust evaluator and derived by an independent Python oracle.
+/** ⚖️ Contract: a growth booking of a running grant that fits the room is admitted before any waiting request, an aged or prioritised head included. The vectors are shared with the Rust evaluator and derived by an independent Python oracle.
  * @see ./🧫️fixtures/🔣️.json
  * @see ./🐍️.py
  * @see ./🦀️.rs */
@@ -26,6 +26,6 @@ test("the oracle agrees with the stored vectors",()=>{
  fixture.cases.forEach((row,index)=>expect(expected[index]!.map(ids=>[...ids].sort()),row.name).toEqual(fixture.waitedSeconds.map(()=>[...row.admitted].sort())));
 });
 
-test("the TypeScript evaluator keeps the head's room against growths like the shared vectors at every wait of the window",()=>{
+test("the TypeScript evaluator serves the growth of a running build before a waiting head like the shared vectors at every wait of the window",()=>{
  for(const row of fixture.cases)for(const waited of fixture.waitedSeconds)expect(play(row,waited),`${row.name} after ${waited} s`).toEqual([...row.admitted].sort());
 });

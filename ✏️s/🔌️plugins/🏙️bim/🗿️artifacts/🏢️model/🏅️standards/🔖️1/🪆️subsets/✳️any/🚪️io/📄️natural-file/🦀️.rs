@@ -7,11 +7,13 @@ use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc
 use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::stream::IfcCursor;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ClashRef, IssuePriority, IssueStatus};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Issue, ModelSnapshot};
-use semio_plugin::{MediaError, NaturalFileCodec, NATURAL_FILE_PORT};
+use semio_plugin::{MediaError, NaturalFileCodec, NaturalFileStream, NATURAL_FILE_PORT};
 use std::collections::BTreeMap;
 
 /// 🪪️ The natural file declaration: IFC, the format the shell routes `.ifc` files by.
-pub const CODEC: NaturalFileCodec = NaturalFileCodec { format_kind: "s.stdio.ifc@4", extension: ".ifc", media_type: "application/x-ifc", binary: false };
+pub const CODEC: NaturalFileCodec = NaturalFileCodec { format_kind: "s.stdio.ifc@4", extension: ".ifc", media_type: "application/x-ifc", binary: true };
+/// 📏️ The largest IFC file taken through the paged route; see the measured memory per file byte in the ticket.
+pub const PAGED_MAXIMUM_BYTES: u32 = 96 * 1024 * 1024;
 /// 🧾️ The id of the issue that lists what an import left out.
 pub const REPORT_ID: &str = "ifc-import-report";
 /// 📏️ The most notes the report spells out; the rest is counted.
@@ -69,11 +71,35 @@ fn report(model: &mut ModelSnapshot, notes: &[String]) {
 
 /// 📥️ The model of the bytes of an IFC 2x3 or IFC4 file, with the import report when something was left out; the file is read by the incremental [`IfcCursor`].
 pub fn decode(bytes: &[u8]) -> Result<ModelSnapshot, MediaError> {
-    let mut cursor = IfcCursor::default();
-    cursor.push(bytes).map_err(refused)?;
-    let (mut model, notes) = cursor.finish().map_err(refused)?;
-    report(&mut model, &notes);
-    Ok(model)
+    let mut stream = IfcStream::default();
+    stream.push(bytes)?;
+    loop {
+        if let Some(model) = stream.finish()? {
+            return Ok(model);
+        }
+    }
+}
+
+/// 🌊️ The IFC parser the natural decode routes feed slice by slice.
+#[derive(Default)]
+pub struct IfcStream(IfcCursor);
+
+/// 🌱️ A fresh parser for one file.
+pub fn stream() -> Box<dyn NaturalFileStream<ModelSnapshot>> {
+    Box::<IfcStream>::default()
+}
+
+impl NaturalFileStream<ModelSnapshot> for IfcStream {
+    fn push(&mut self, chunk: &[u8]) -> Result<(), MediaError> {
+        self.0.push(chunk).map_err(refused)
+    }
+
+    fn finish(&mut self) -> Result<Option<ModelSnapshot>, MediaError> {
+        Ok(self.0.finish_step().map_err(refused)?.map(|(mut model, notes)| {
+            report(&mut model, &notes);
+            model
+        }))
+    }
 }
 
 /// 📤️ The IFC4 file of `model`.

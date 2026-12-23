@@ -96,6 +96,27 @@ pub fn drawing_point_topology(snapshot:&DrawingSnapshot)->DomainTopology {
     DomainTopology {ordered}
 }
 
+/// 📌️ Every selectable point of each path that already holds a selected point.
+pub fn drawing_point_select_all(snapshot:&DrawingSnapshot,selected:&[String])->Vec<String> {
+    let selected=selected.iter().map(String::as_str).collect::<std::collections::BTreeSet<_>>();
+    let mut ids=Vec::new();
+    let mut stack=vec![snapshot.layers.iter()];
+    while let Some(layers)=stack.last_mut() {
+        let Some(layer)=layers.next() else {stack.pop();continue;};
+        let base=semio_s_artifact_draw_drawing_model::layer_base(layer);
+        if !base.visible || base.locked {continue;}
+        match layer {
+            DrawingLayerNode::Group(group)=>stack.push(group.children.iter()),
+            DrawingLayerNode::Path(path)=>{
+                let Some(geometry)=points::geometry_id(&path.segments) else {continue;};
+                let own=path.segments.iter().enumerate().flat_map(|(index,segment)|points::point_slots(segment).iter().map(move |point|(index,*point))).filter_map(|(index,point)|points::point_id(&path.base.id,&geometry,index,point)).collect::<Vec<_>>();
+                if own.iter().any(|id|selected.contains(id.as_str())) {ids.extend(own);}
+            },
+            _=>{},
+        }
+    }
+    ids
+}
 
 pub const DRAWING_PLAY_CONTROLLER_ID: &str = "drawing-play";
 
@@ -126,6 +147,11 @@ pub const DRAWING_INTERACTION_GRANULARITY: &str = "stroke";
 pub const DRAWING_POINT_DOMAIN: &str = "points";
 
 pub const DRAWING_POINT_GRANULARITY: &str = "point";
+
+/// ⚙️ Panel settings of one user: never pruned, mirrored to peers or cleared with the selection.
+pub const DRAWING_OPTION_DOMAIN: &str = "options";
+
+pub const DRAWING_OPTION_GRANULARITY: &str = "option";
 
 /// 🎯️ An `ActionDescriptor` addressed at this app — the single factory every taxonomy node's chrome
 /// (`📌️panels/*`) builds its `on_change`/item actions with.

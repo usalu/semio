@@ -71,7 +71,7 @@ test("authored GLB line modes use glTF index order and the actual Three scene bo
       ? order.filter((_, n) => n % 2 === 0).map((vertex, n) => [vertex, order[n * 2 + 1]])
       : order.slice(0, mode === 2 ? count : count - 1).map((vertex, n) => [vertex, order[(n + 1) % count]]);
     expect(actual).toEqual(segments);
-    expect([...authoredLineSegments(line)]).toEqual(actual);
+    expect<unknown>([...authoredLineSegments(line)]).toEqual(actual);
     expect(new Box3().setFromObject(line).min.toArray()).toEqual([3, -2, 4]);
   }
 });

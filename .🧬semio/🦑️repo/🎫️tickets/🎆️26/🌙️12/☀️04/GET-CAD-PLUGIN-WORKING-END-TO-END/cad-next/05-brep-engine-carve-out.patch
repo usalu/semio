@@ -1,0 +1,1259 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
+index 950ea28..714b28a 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
+@@ -869,6 +869,7 @@ dependencies = [
+  "semio-framework-3d-brep-curve",
+  "semio-framework-3d-brep-kernel-contract",
+  "semio-framework-3d-brep-mesh-io",
++ "semio-framework-3d-brep-offset",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
+  "semio-framework-3d-brep-solid-boundaries",
+@@ -877,6 +878,7 @@ dependencies = [
+  "semio-framework-3d-brep-spline-construction",
+  "semio-framework-3d-brep-spline-trim",
+  "semio-framework-3d-brep-surface",
++ "semio-framework-3d-brep-sweep",
+  "semio-framework-3d-brep-tolerance",
+  "semio-framework-3d-brep-vector",
+  "semio-framework-hash",
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+index fff4238..f0243b4 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+@@ -1,558 +1,23 @@
+-//! ⏱️ Resumable, cancellable B-Rep operation jobs (ticket `26/09/09/PROCEDURAL-3D-END-TO-END`, lane J).
+-//!
+-//! Every expensive kernel operation — the blends, shell, draft, offsets, thicken, defeature, the
+-//! sweeps, revolve, loft, section, split, compound cut, the three patterns and the convex hull — is a
+-//! [`BrepOperation`] that [`Brep::operation_job_sync`] admits and [`Brep::step_operation_job_sync`]
+-//! advances in budgeted units, reporting monotone [`BrepOperationProgress`] and honouring
+-//! [`BrepOperationJob::cancel`]. The twin of [`Brep::boolean_job_sync`] for everything that is not a
+-//! set operation.
+-//!
+-//! 🔒️ Isolation: a job runs inside a private working copy of exactly the entities its inputs reach
+-//! ([`Body::extract`]). The session's topology is not touched until the job is `Ready`, when the
+-//! result alone is appended ([`Body::absorb`]) and registered — so a cancelled or failed job leaves
+-//! the session byte-identical to before admission, with no orphaned entities and no consumed or
+-//! flipped inputs. Every existing one-shot `*_sync` operation is [`Brep::run_operation_sync`]: the
+-//! job driven to completion, so there is exactly one implementation of each operation.
++//! ⏱️ The kernel's operations on a [`Brep`] session: as resumable jobs and as one-shots. [`BrepRegistry`] plans and runs
++//! them, so there is one implementation of each; see `🧠️native-registry/⏱️operation-jobs`.
+ 
+ use super::*;
+-use semio_framework_3d_brep_offset::blend::BlendJob;
+-use semio_framework_3d_brep_boolean::{BooleanFoldJob, SectionJob, SplitJob};
+-use semio_framework_3d_brep_offset::{DraftJob, OffsetFaceJob, OffsetSolidJob, ShellJob, ThickenJob};
+-use semio_framework_3d_brep_construction::primitives::{make_curve_wire, planar_wire_support, ConvexHullJob};
+-use semio_framework_3d_brep_construction::sew::DefeatureJob;
+-use semio_framework_3d_brep_construction::staged::{StageOutput, StageProgress, StageStep, StagedOperation};
+-use semio_framework_3d_brep_sweep::{ExtrudeJob, ExtrudeWireJob, LoftJob, RevolveJob, SweepJob};
+-use semio_framework_3d_brep_representation::topology::{EntityRef, MergeMap};
+-
+-/// 🧭️ The tolerance every plane operation and fold of the engine runs at.
+-const KERNEL_TOLERANCE: f64 = 1e-6;
+-/// 🧮️ Largest pattern instance count admitted before any transform is built; larger requests are typed refusals.
+-const PATTERN_INSTANCE_LIMIT: usize = 4096;
+-fn pattern_instances(count: usize) -> Result<usize, BrepError> {
+-    if count > PATTERN_INSTANCE_LIMIT { return Err(BrepError::InvalidInput(format!("pattern instance count {count} exceeds {PATTERN_INSTANCE_LIMIT}"))); }
+-    Ok(count)
+-}
+-
+-// #region 🔖️Job
+-
+-/// 📈️ Progress of one [`BrepOperationJob`]: `done` never decreases and a finished job has
+-/// `done == total`. `total` is the plan known so far — it grows when a nested job (a boolean inside a
+-/// pattern, a fillet inside a round offset) reveals its own size.
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub struct BrepOperationProgress {
+-    pub done: usize,
+-    pub total: usize,
+-    pub phase: &'static str,
+-}
+-
+-impl From<StageProgress> for BrepOperationProgress {
+-    fn from(progress: StageProgress) -> Self {
+-        Self { done: progress.done, total: progress.total, phase: progress.phase }
+-    }
+-}
+-
+-/// 🔀️ What [`Brep::operation_job_sync`] admitted.
+-pub enum BrepOperationAdmission {
+-    /// ⚡️ The operation is the identity (a one-instance pattern): these handles answer it, nothing to resume.
+-    Answered(Vec<GeometryHandle>),
+-    /// ⏱️ The operation as a budgetable job.
+-    Job(BrepOperationJob),
+-}
+-
+-/// ⏱️ Outcome of one [`Brep::step_operation_job_sync`].
+-pub enum BrepOperationStep {
+-    /// 🔁 Budget spent, work remains.
+-    Working(BrepOperationProgress),
+-    /// ✅️ Terminal: the result handles, in the operation's own order (`split`: positive then negative side).
+-    Ready(Vec<GeometryHandle>),
+-    /// 🛑️ Terminal: the job was cancelled; the session was never touched.
+-    Cancelled(BrepOperationProgress),
+-}
+-
+-/// 🔒️ What a working job owns: its private copy of the inputs and the staged operation over it.
+-struct Running {
+-    scratch: Body,
+-    rec: OpRecorder,
+-    stage: Box<dyn StagedOperation>,
+-    base: u64,
+-}
+-
+-/// 🏁 How a job ended, if it has.
+-enum Outcome {
+-    Pending,
+-    Ready(Vec<GeometryHandle>),
+-    Cancelled,
+-    Failed(BrepError),
+-}
+-
+-/// ⏱️ A retained resumable operation. It borrows nothing, so a host may keep it across turns and
+-/// re-present the kernel on every [`Brep::step_operation_job_sync`].
+-pub struct BrepOperationJob {
+-    running: Option<Running>,
+-    outcome: Outcome,
+-    last: BrepOperationProgress,
+-}
+-
+-impl BrepOperationJob {
+-    /// 📈️ Progress right now — safe to read between steps and after termination.
+-    pub fn progress(&self) -> BrepOperationProgress {
+-        self.running.as_ref().map_or(self.last, |running| running.stage.progress().into())
+-    }
+-
+-    /// 🛑️ Retires the job at the next observable boundary and frees its working copy. A finished job
+-    /// is never cancelled — supersession may only retire work still in flight.
+-    pub fn cancel(&mut self) {
+-        if matches!(self.outcome, Outcome::Pending) {
+-            self.last = self.progress();
+-            self.running = None;
+-            self.outcome = Outcome::Cancelled;
+-        }
+-    }
+-
+-    /// ✅️ True once the job reached a terminal state (ready, cancelled or failed).
+-    pub fn is_terminal(&self) -> bool {
+-        !matches!(self.outcome, Outcome::Pending)
+-    }
+-}
+-
+-// #endregion 🔖️Job
+-
+-// #region 🔖️Extraction
+-
+-/// 🔒️ The private working copy of a job's inputs and the translation from session ids into it.
+-struct Extraction {
+-    body: Body,
+-    map: MergeMap,
+-    base: u64,
+-}
+-
+-impl Extraction {
+-    fn boundary(&mut self, source: &Entity) -> Result<Wire, BrepError> {
+-        match source {
+-            Entity::Wire(wire, _) => self.wire(wire),
+-            Entity::Curve(curve, _) => kernel(make_curve_wire(&mut self.body, curve.clone(), &mut OpRecorder::new())),
+-            Entity::Edge(id) => {
+-                let id = Self::translate(&self.map.edges, *id)?;
+-                let edge = self.body.edges.get(id).ok_or_else(|| BrepError::MissingHandle(id.to_string()))?;
+-                let closed = edge.v0 == edge.v1;
+-                let vertices = if closed { vec![edge.v0] } else { vec![edge.v0, edge.v1] };
+-                Ok(Wire { members: vec![(id, true)], vertices, closed })
+-            }
+-            _ => Err(BrepError::InvalidInput("profile boundary requires a wire, curve, or edge".into())),
+-        }
+-    }
+-
+-    fn translate<K: Copy + Eq + std::hash::Hash + std::fmt::Display>(map: &HashMap<K, K>, id: K) -> Result<K, BrepError> {
+-        map.get(&id).copied().ok_or_else(|| BrepError::MissingHandle(id.to_string()))
+-    }
+-
+-    fn solid(&self, id: SolidId) -> Result<SolidId, BrepError> {
+-        Self::translate(&self.map.solids, id)
+-    }
+-
+-    fn face(&self, id: FaceId) -> Result<FaceId, BrepError> {
+-        Self::translate(&self.map.faces, id)
+-    }
+-
+-    fn faces(&self, ids: &[FaceId]) -> Result<Vec<FaceId>, BrepError> {
+-        ids.iter().map(|&id| self.face(id)).collect()
+-    }
+-
+-    fn edges(&self, ids: &[EdgeId]) -> Result<Vec<EdgeId>, BrepError> {
+-        ids.iter().map(|&id| Self::translate(&self.map.edges, id)).collect()
+-    }
+-
+-    fn wire(&self, wire: &Wire) -> Result<Wire, BrepError> {
+-        let members = wire.members.iter().map(|&(edge, forward)| Ok((Self::translate(&self.map.edges, edge)?, forward))).collect::<Result<Vec<_>, BrepError>>()?;
+-        let vertices = wire.vertices.iter().map(|&vertex| Self::translate(&self.map.vertices, vertex)).collect::<Result<Vec<_>, BrepError>>()?;
+-        Ok(Wire { members, vertices, closed: wire.closed })
+-    }
+-}
+-
+-impl Brep {
+-    /// 🔒️ Copies exactly what `handles` reach into a private working body.
+-    fn extraction(&self, handles: &[&GeometryHandle]) -> Result<Extraction, BrepError> {
+-        let mut roots = Vec::new();
+-        for handle in handles {
+-            roots.extend(entity_roots(self.native.entity(handle)?));
+-        }
+-        let base = self.native.body.labels.next();
+-        let (body, map) = self.native.body.extract(&roots);
+-        Ok(Extraction { body, map, base })
+-    }
+-
+-    /// 🖼️ Builds a face without modifying the boundary or publishing a partial result.
+-    pub(super) fn boundary_face_sync(&mut self, handle: &GeometryHandle, xy_only: bool) -> Result<GeometryHandle, BrepError> {
+-        let mut x = self.extraction(&[handle])?;
+-        let wire = x.boundary(self.native.entity(handle)?)?;
+-        let (origin, normal) = kernel(planar_wire_support(&x.body, &wire))?;
+-        if xy_only && normal.z.abs() < 1.0 - 1e-9 {
+-            return Err(BrepError::InvalidInput("profile boundary must lie in a plane parallel to XY".into()));
+-        }
+-        let face = kernel(make_planar_face_from_wire(&mut x.body, &wire, origin, normal, &mut OpRecorder::new()))?;
+-        let map = self.native.body.absorb(&x.body, &[EntityRef::Face(face)], x.base);
+-        Ok(self.native.register_face(map.faces[&face]))
+-    }
+-
+-    /// 🔒️ An empty working body for an operation without input shapes.
+-    fn empty_extraction(&self) -> Extraction {
+-        let base = self.native.body.labels.next();
+-        let (body, map) = self.native.body.extract(&[]);
+-        Extraction { body, map, base }
+-    }
+-
+-    /// 🎯️ Face ids of `handles`, each resolved through the session.
+-    fn face_ids(&self, handles: &[GeometryHandle]) -> Result<Vec<FaceId>, BrepError> {
+-        handles.iter().map(|handle| self.native.face_id(handle)).collect()
+-    }
+-}
+-
+-// #endregion 🔖️Extraction
+-
+-// #region 🔖️Admission
+-
+-/// 🧭️ A planned operation: its working copy and the staged job over it.
+-struct Planned {
+-    extraction: Extraction,
+-    stage: Box<dyn StagedOperation>,
+-}
+-
+-/// 🧭️ Wraps a staged job's constructor error the way the one-shot operations always reported it.
+-fn kernel<T>(result: Result<T, KernelError>) -> Result<T, BrepError> {
+-    result.map_err(|error| map_err(&error))
+-}
++pub use semio_framework_3d_brep_native_registry::{BrepOperationAdmission, BrepOperationJob, BrepOperationProgress, BrepOperationStep};
+ 
+ impl Brep {
+-    /// 🧭️ Resolves handles, validates the request and plans the staged job; nothing in the session changes.
+-    fn plan_operation(&self, operation: &BrepOperation) -> Result<Planned, BrepError> {
+-        match operation {
+-            BrepOperation::Fillet { shape, radius } => {
+-                let solid = self.native.solid_id(shape)?;
+-                let x = self.extraction(&[shape])?;
+-                let solid = x.solid(solid)?;
+-                let edges = all_edges(&x.body, solid);
+-                let stage = kernel(BlendJob::fillet(&x.body, solid, &edges, *radius))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::FilletVariable { shape, radius_start, radius_end } => {
+-                let solid = self.native.solid_id(shape)?;
+-                let x = self.extraction(&[shape])?;
+-                let solid = x.solid(solid)?;
+-                let edge = *all_edges(&x.body, solid).first().ok_or_else(|| BrepError::InvalidInput("no edges".into()))?;
+-                let stage = kernel(BlendJob::variable_fillet(&x.body, solid, edge, *radius_start, *radius_end))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::FilletEdges { shape, edges, radius } => {
+-                require_positive_size("fillet radius", *radius)?;
+-                let solid = self.native.solid_id(shape)?;
+-                let selected = self.scoped_solid_edges(solid, edges)?;
+-                let x = self.extraction(&[shape])?;
+-                let stage = kernel(BlendJob::fillet(&x.body, x.solid(solid)?, &x.edges(&selected)?, *radius))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::Chamfer { shape, distance } => self.plan_chamfer_all(shape, *distance, *distance),
+-            BrepOperation::ChamferAsymmetric { shape, first, second } => self.plan_chamfer_all(shape, *first, *second),
+-            BrepOperation::ChamferEdges { shape, edges, distance } => {
+-                require_positive_size("chamfer distance", *distance)?;
+-                let solid = self.native.solid_id(shape)?;
+-                let selected = self.scoped_solid_edges(solid, edges)?;
+-                let x = self.extraction(&[shape])?;
+-                let stage = kernel(BlendJob::chamfer(&x.body, x.solid(solid)?, &x.edges(&selected)?, *distance, *distance))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::Shell { shape, thickness, open_faces } => {
+-                require_positive_size("shell thickness", *thickness)?;
+-                let solid = self.native.solid_id(shape)?;
+-                let scope: std::collections::BTreeSet<_> = self.native.body.solid_faces(solid).into_iter().collect();
+-                let mut open_ids = std::collections::BTreeSet::new();
+-                for handle in open_faces {
+-                    let face = self.native.face_id(handle)?;
+-                    if !scope.contains(&face) {
+-                        return Err(BrepError::InvalidInput("Open face is not part of the selected solid".into()));
+-                    }
+-                    open_ids.insert(face);
+-                }
+-                if !open_ids.is_empty() && open_ids.len() == scope.len() {
+-                    return Err(BrepError::InvalidInput("Keep at least one face when shelling a solid".into()));
+-                }
+-                let x = self.extraction(&[shape])?;
+-                let open: Vec<FaceId> = x.faces(&open_ids.into_iter().collect::<Vec<_>>())?;
+-                let stage = kernel(ShellJob::new(&x.body, x.solid(solid)?, *thickness, &open))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::Draft { shape, faces, pull_direction, neutral_point, angle } => {
+-                let solid = self.native.solid_id(shape)?;
+-                let selected = self.face_ids(faces)?;
+-                let mut handles = vec![shape];
+-                handles.extend(faces.iter());
+-                let x = self.extraction(&handles)?;
+-                let solid = x.solid(solid)?;
+-                let faces = if selected.is_empty() { x.body.solid_faces(solid) } else { x.faces(&selected)? };
+-                let stage = kernel(DraftJob::new(&x.body, solid, &faces, vec3(*pull_direction), (pnt(*neutral_point), vec3(*pull_direction)), *angle))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::OffsetSolid { shape, distance } => {
+-                let solid = self.native.solid_id(shape)?;
+-                let x = self.extraction(&[shape])?;
+-                let stage = kernel(OffsetSolidJob::with_default_corner(&x.body, x.solid(solid)?, *distance))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::OffsetFace { face, distance } => {
+-                let id = self.native.face_id(face)?;
+-                let x = self.extraction(&[face])?;
+-                let stage = kernel(OffsetFaceJob::new(&x.body, x.face(id)?, *distance))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::ThickenFace { face, thickness } => {
+-                let id = self.native.face_id(face)?;
+-                let x = self.extraction(&[face])?;
+-                let stage = kernel(ThickenJob::new(&x.body, x.face(id)?, *thickness))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::Defeature { shape, faces } => {
+-                let selected = faces.iter().take(Self::DEFEATURE_FACE_COUNT + 1).map(GeometryHandle::as_str).collect::<Vec<_>>();
+-                let stock = self.native.defeature_imported_stock(shape.as_str(), &selected).map_err(|error| BrepError::InvalidInput(error.to_string()))?;
+-                let stage = kernel(DefeatureJob::restoring_stock(stock))?;
+-                Ok(Planned { extraction: self.empty_extraction(), stage: Box::new(stage) })
+-            }
+-            BrepOperation::Extrude { face, direction, distance } => {
+-                let id = self.native.face_id(face)?;
+-                let x = self.extraction(&[face])?;
+-                let stage = kernel(ExtrudeJob::new(&x.body, x.face(id)?, vec3(*direction), *distance))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::ExtrudeWire { wire, vector } => {
+-                let distance = (vector[0] * vector[0] + vector[1] * vector[1] + vector[2] * vector[2]).sqrt();
+-                let direction = if distance > 1e-15 { [vector[0] / distance, vector[1] / distance, vector[2] / distance] } else { [0.0, 0.0, 1.0] };
+-                let mut x = self.extraction(&[wire])?;
+-                let boundary = x.boundary(self.native.entity(wire)?)?;
+-                let stage = kernel(ExtrudeWireJob::new(&x.body, &boundary, vec3(direction), distance))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::Revolve { face, axis_origin, axis_direction, angle } => {
+-                let id = self.native.face_id(face)?;
+-                let x = self.extraction(&[face])?;
+-                let stage = kernel(RevolveJob::new(&x.body, x.face(id)?, pnt(*axis_origin), vec3(*axis_direction), *angle))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::Sweep { profile, path } => self.plan_pipe(profile, path, None),
+-            BrepOperation::Pipe { profile, path, guide } => self.plan_pipe(profile, path, guide.as_ref()),
+-            BrepOperation::HelicalSweep { profile, axis_origin, axis_direction, radius, pitch, turns } => {
+-                let id = self.native.face_id(profile)?;
+-                let x = self.extraction(&[profile])?;
+-                let stage = kernel(SweepJob::helical(&x.body, x.face(id)?, (pnt(*axis_origin), vec3(*axis_direction)), *radius, *pitch, *turns))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::Loft { profiles, smooth } => {
+-                let ids = self.face_ids(profiles)?;
+-                let x = self.extraction(&profiles.iter().collect::<Vec<_>>())?;
+-                let stage = kernel(LoftJob::new(&x.body, &x.faces(&ids)?, *smooth))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::Section { solid, plane_origin, plane_normal } => {
+-                let id = self.native.solid_id(solid)?;
+-                let x = self.extraction(&[solid])?;
+-                let stage = kernel(SectionJob::new(&x.body, x.solid(id)?, pnt(*plane_origin), vec3(*plane_normal), KERNEL_TOLERANCE))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::Split { solid, plane_origin, plane_normal } => {
+-                let id = self.native.solid_id(solid)?;
+-                let x = self.extraction(&[solid])?;
+-                let stage = kernel(SplitJob::new(&x.body, x.solid(id)?, pnt(*plane_origin), vec3(*plane_normal), KERNEL_TOLERANCE))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::Unite { shapes } => self.plan_combination(shapes, BooleanOp::Unite),
+-            BrepOperation::Intersect { shapes } => self.plan_combination(shapes, BooleanOp::Intersect),
+-            BrepOperation::CompoundCut { target, tools } => {
+-                let target_id = self.native.solid_id(target)?;
+-                let tool_ids = tools.iter().map(|tool| self.native.solid_id(tool)).collect::<Result<Vec<_>, _>>()?;
+-                let mut handles = vec![target];
+-                handles.extend(tools.iter());
+-                let x = self.extraction(&handles)?;
+-                let tool_ids = tool_ids.iter().map(|&tool| x.solid(tool)).collect::<Result<Vec<_>, _>>()?;
+-                let stage = kernel(BooleanFoldJob::compound_cut(&x.body, x.solid(target_id)?, &tool_ids, KERNEL_TOLERANCE))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-            BrepOperation::LinearPattern { shape, direction, spacing, count } => {
+-                let mut transforms = Vec::with_capacity(pattern_instances(*count)?.saturating_sub(1));
+-                for i in 1..(*count).max(1) {
+-                    let offset = [direction[0] * spacing * i as f64, direction[1] * spacing * i as f64, direction[2] * spacing * i as f64];
+-                    require_finite_vector("translate offset", offset)?;
+-                    transforms.push(Affine3::translation(vec3(offset)));
+-                }
+-                self.plan_pattern(shape, transforms)
+-            }
+-            BrepOperation::CircularPattern { shape, axis, count } => {
+-                let n = pattern_instances(*count)?.max(1);
+-                let mut transforms = Vec::with_capacity(n - 1);
+-                for i in 1..n {
+-                    require_direction("rotate axis", *axis)?;
+-                    let angle = std::f64::consts::TAU * i as f64 / n as f64;
+-                    require_finite_scalar("rotate angle", angle)?;
+-                    transforms.push(Affine3::rotation_axis_angle(vec3(*axis), angle));
+-                }
+-                self.plan_pattern(shape, transforms)
+-            }
+-            BrepOperation::GridPattern { shape, dir_x, dir_y, spacing_x, spacing_y, count_x, count_y } => {
+-                pattern_instances((*count_x).max(1).checked_mul((*count_y).max(1)).unwrap_or(usize::MAX))?;
+-                let mut transforms = Vec::new();
+-                for i in 0..(*count_x).max(1) {
+-                    for j in 0..(*count_y).max(1) {
+-                        if i == 0 && j == 0 {
+-                            continue;
+-                        }
+-                        let (fi, fj) = (i as f64, j as f64);
+-                        let offset = [dir_x[0] * spacing_x * fi + dir_y[0] * spacing_y * fj, dir_x[1] * spacing_x * fi + dir_y[1] * spacing_y * fj, dir_x[2] * spacing_x * fi + dir_y[2] * spacing_y * fj];
+-                        require_finite_vector("translate offset", offset)?;
+-                        transforms.push(Affine3::translation(vec3(offset)));
+-                    }
+-                }
+-                self.plan_pattern(shape, transforms)
+-            }
+-            BrepOperation::ConvexHull { points } => {
+-                let pts: Vec<Pnt3> = points.iter().copied().map(pnt).collect();
+-                let x = self.empty_extraction();
+-                let stage = kernel(ConvexHullJob::new(&pts))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
+-        }
+-    }
+-
+-    /// 🔀️ Plans the union or the intersection of `shapes`, folded one after the other.
+-    fn plan_combination(&self, shapes: &[GeometryHandle], op: BooleanOp) -> Result<Planned, BrepError> {
+-        let ids = shapes.iter().map(|shape| self.native.solid_id(shape)).collect::<Result<Vec<_>, _>>()?;
+-        let x = self.extraction(&shapes.iter().collect::<Vec<_>>())?;
+-        let ids = ids.iter().map(|&id| x.solid(id)).collect::<Result<Vec<_>, _>>()?;
+-        let stage = kernel(BooleanFoldJob::combination(&x.body, &ids, op, KERNEL_TOLERANCE))?;
+-        Ok(Planned { extraction: x, stage: Box::new(stage) })
+-    }
+-
+-    /// 🎨️ Plans a chamfer of every edge of `shape` with the two face distances.
+-    fn plan_chamfer_all(&self, shape: &GeometryHandle, first: f64, second: f64) -> Result<Planned, BrepError> {
+-        let solid = self.native.solid_id(shape)?;
+-        let x = self.extraction(&[shape])?;
+-        let solid = x.solid(solid)?;
+-        let edges = all_edges(&x.body, solid);
+-        let stage = kernel(BlendJob::chamfer(&x.body, solid, &edges, first, second))?;
+-        Ok(Planned { extraction: x, stage: Box::new(stage) })
+-    }
+-
+-    /// ➡️ Plans a sweep of `profile` along `path` with an optional `guide`.
+-    fn plan_pipe(&self, profile: &GeometryHandle, path: &GeometryHandle, guide: Option<&GeometryHandle>) -> Result<Planned, BrepError> {
+-        let face = self.native.face_id(profile)?;
+-        let path_wire = self.native.wire_ref(path)?.clone();
+-        let guide_wire = match guide {
+-            Some(handle) => Some(self.native.wire_ref(handle)?.clone()),
+-            None => None,
+-        };
+-        let mut handles = vec![profile, path];
+-        handles.extend(guide);
+-        let x = self.extraction(&handles)?;
+-        let guide_wire = guide_wire.as_ref().map(|wire| x.wire(wire)).transpose()?;
+-        let stage = kernel(SweepJob::pipe(&x.body, x.face(face)?, &x.wire(&path_wire)?, guide_wire.as_ref()))?;
+-        Ok(Planned { extraction: x, stage: Box::new(stage) })
+-    }
+-
+-    /// 🔂️ Plans a pattern of `shape` under `transforms`; no transform means the pattern is `shape` itself.
+-    fn plan_pattern(&self, shape: &GeometryHandle, transforms: Vec<Affine3>) -> Result<Planned, BrepError> {
+-        let solid = self.native.solid_id(shape)?;
+-        let x = self.extraction(&[shape])?;
+-        let stage = kernel(BooleanFoldJob::pattern(&x.body, x.solid(solid)?, transforms, KERNEL_TOLERANCE))?;
+-        Ok(Planned { extraction: x, stage: Box::new(stage) })
+-    }
+-
+-    /// ⏱️ Admits `operation`: resolves its handles, validates it and returns it as a budgetable job —
+-    /// or answers at once when the operation is the identity (a pattern of fewer than two instances).
+-    /// Nothing in the session changes, whatever happens to the job afterwards.
++    /// ⏱️ Admits `operation` as a budgetable job, see [`BrepRegistry::operation_job_sync`].
+     pub fn operation_job_sync(&self, operation: BrepOperation) -> Result<BrepOperationAdmission, BrepError> {
+-        match &operation {
+-            BrepOperation::LinearPattern { shape, count, .. } if *count <= 1 => return Ok(BrepOperationAdmission::Answered(vec![shape.clone()])),
+-            BrepOperation::CircularPattern { shape, count, .. } if *count <= 1 => return Ok(BrepOperationAdmission::Answered(vec![shape.clone()])),
+-            BrepOperation::GridPattern { shape, count_x, count_y, .. } if (*count_x).max(1).saturating_mul((*count_y).max(1)) <= 1 => return Ok(BrepOperationAdmission::Answered(vec![shape.clone()])),
+-            _ => {}
+-        }
+-        let Planned { extraction, stage } = self.plan_operation(&operation)?;
+-        let last = stage.progress().into();
+-        Ok(BrepOperationAdmission::Job(BrepOperationJob { running: Some(Running { scratch: extraction.body, rec: OpRecorder::new(), stage, base: extraction.base }), outcome: Outcome::Pending, last }))
+-    }
+-}
+-
+-// #endregion 🔖️Admission
+-
+-// #region 🔖️Stepping
+-
+-impl Brep {
+-    /// 📥️ Appends the finished result of `running` to the session and registers its handles.
+-    fn commit_operation(&mut self, running: Running, output: StageOutput) -> Vec<GeometryHandle> {
+-        let roots: Vec<EntityRef> = match &output {
+-            StageOutput::Solid(solid) => vec![EntityRef::Solid(*solid)],
+-            StageOutput::Face(face) => vec![EntityRef::Face(*face)],
+-            StageOutput::Faces(faces) => faces.iter().map(|face| EntityRef::Face(*face)).collect(),
+-            StageOutput::Solids(solids) => solids.iter().map(|solid| EntityRef::Solid(*solid)).collect(),
+-        };
+-        let map = self.native.body.absorb(&running.scratch, &roots, running.base);
+-        match output {
+-            StageOutput::Solid(solid) => vec![self.native.register_solid(map.solids[&solid])],
+-            StageOutput::Face(face) => vec![self.native.register_face(map.faces[&face])],
+-            StageOutput::Faces(faces) => faces.into_iter().map(|face| self.native.register_face(map.faces[&face])).collect(),
+-            StageOutput::Solids(solids) => solids.into_iter().map(|solid| self.native.register_solid(map.solids[&solid])).collect(),
+-        }
++        self.native.operation_job_sync(operation)
+     }
+ 
+-    /// ⏱️ Advances `job` by at most `budget` units against its own working copy. The job borrows
+-    /// nothing, so a host may retain it across turns and re-present the kernel on every step. The
+-    /// session changes exactly once, in the step that returns [`BrepOperationStep::Ready`].
++    /// ⏱️ Advances `job` by at most `budget` units, see [`BrepRegistry::step_operation_job_sync`].
+     pub fn step_operation_job_sync(&mut self, job: &mut BrepOperationJob, budget: usize) -> Result<BrepOperationStep, BrepError> {
+-        match &job.outcome {
+-            Outcome::Ready(handles) => return Ok(BrepOperationStep::Ready(handles.clone())),
+-            Outcome::Cancelled => return Ok(BrepOperationStep::Cancelled(job.last)),
+-            Outcome::Failed(error) => return Err(error.clone()),
+-            Outcome::Pending => {}
+-        }
+-        let running = job.running.as_mut().expect("a pending job owns its working copy");
+-        let mut finished = None;
+-        for _ in 0..budget {
+-            match running.stage.advance(&mut running.scratch, &mut running.rec) {
+-                Ok(StageStep::Working) => {}
+-                Ok(StageStep::Done(output)) => {
+-                    finished = Some(Ok(output));
+-                    break;
+-                }
+-                Err(error) => {
+-                    finished = Some(Err(map_err(&error)));
+-                    break;
+-                }
+-            }
+-        }
+-        job.last = running.stage.progress().into();
+-        match finished {
+-            None => Ok(BrepOperationStep::Working(job.last)),
+-            Some(Err(error)) => {
+-                job.running = None;
+-                job.outcome = Outcome::Failed(error.clone());
+-                Err(error)
+-            }
+-            Some(Ok(output)) => {
+-                let running = job.running.take().expect("a pending job owns its working copy");
+-                let handles = self.commit_operation(running, output);
+-                job.outcome = Outcome::Ready(handles.clone());
+-                Ok(BrepOperationStep::Ready(handles))
+-            }
+-        }
++        self.native.step_operation_job_sync(job, budget)
+     }
+ 
+     /// ♾️ Admits `operation` and drives it to completion — the one-shot form of every operation here.
+     pub fn run_operation_sync(&mut self, operation: BrepOperation) -> Result<Vec<GeometryHandle>, BrepError> {
+-        match self.operation_job_sync(operation)? {
+-            BrepOperationAdmission::Answered(handles) => Ok(handles),
+-            BrepOperationAdmission::Job(mut job) => loop {
+-                match self.step_operation_job_sync(&mut job, usize::MAX)? {
+-                    BrepOperationStep::Ready(handles) => return Ok(handles),
+-                    BrepOperationStep::Cancelled(_) => return Err(BrepError::Operation("operation cancelled".to_string())),
+-                    BrepOperationStep::Working(_) => continue,
+-                }
+-            },
+-        }
++        self.native.run_operation_sync(operation)
+     }
+ 
+     /// ♾️ [`Brep::run_operation_sync`] for an operation with exactly one result.
+@@ -561,8 +26,6 @@ impl Brep {
+     }
+ }
+ 
+-// #endregion 🔖️Stepping
+-
+ // #region 🔖️OneShot
+ 
+ impl Brep {
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🏷️validation-gate-and-labels/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🏷️validation-gate-and-labels/🦀️.rs
+index 706a55e..2be5512 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🏷️validation-gate-and-labels/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🏷️validation-gate-and-labels/🦀️.rs
+@@ -99,17 +99,4 @@ impl Brep {
+         }
+     }
+ }
+-
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub(super) fn all_edges(body: &Body, solid: SolidId) -> Vec<EdgeId> {
+-    let mut set = std::collections::BTreeSet::new();
+-    for face in body.solid_faces(solid) {
+-        for cid in body.face_coedges(face) {
+-            if let Some(c) = body.coedges.get(cid) {
+-                set.insert(c.edge);
+-            }
+-        }
+-    }
+-    set.into_iter().collect()
+-}
+ // #endregion 🔖️SyncApi
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs
+index eea2140..7925405 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs
+@@ -148,17 +148,5 @@ impl Brep {
+         }
+         self.transform_shape_sync(shape, &Affine3::IDENTITY)
+     }
+-    /// 🔒️ Resolves unique selected edges only within the chosen solid's topology.
+-    pub(super) fn scoped_solid_edges(&self, solid: SolidId, edges: &[GeometryHandle]) -> Result<Vec<EdgeId>, BrepError> {
+-        if edges.is_empty() { return Err(BrepError::InvalidInput("Select at least one edge".into())); }
+-        let scope = all_edges(&self.native.body, solid);
+-        let mut selected = std::collections::BTreeSet::new();
+-        for handle in edges {
+-            let edge = self.native.edge_id(handle)?;
+-            if scope.binary_search(&edge).is_err() { return Err(BrepError::InvalidInput("Edge is not part of the selected solid".into())); }
+-            selected.insert(edge);
+-        }
+-        Ok(selected.into_iter().collect())
+-    }
+ }
+ // #endregion 🔖️SyncApi
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🦀️.rs
+index 548b539..f646341 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🦀️.rs
+@@ -388,7 +388,7 @@ impl Brep {
+         Ok(self.native.mint(GeometryKind::Vertex, Entity::Vertex(id)))
+     }
+     pub fn face_from_wire_sync(&mut self, wire: &GeometryHandle) -> Result<GeometryHandle, BrepError> {
+-        self.boundary_face_sync(wire, false)
++        self.native.boundary_face_sync(wire, false)
+     }
+     pub fn sew_faces_sync(&mut self, faces: &[GeometryHandle], tolerance: f64) -> Result<GeometryHandle, BrepError> {
+         let mut fids = Vec::new();
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+index 762d868..3995724 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+@@ -32,7 +32,7 @@ use semio_framework_3d_brep_construction::euler::make_vertex;
+ use semio_framework_3d_brep_intersect::intersect_curve_curve;
+ use semio_framework_3d_brep_intersect::intersect_curve_surface;
+ use semio_framework_3d_brep_intersect::intersect_surface_surface;
+-use {semio_framework_3d_brep_construction::primitives::{make_box, make_cone, make_cylinder, make_planar_face_from_points, make_planar_face_from_wire, make_polyline_wire, make_rectangle_wire, make_regular_polygon_wire, make_sphere, make_torus}, semio_framework_3d_brep_representation::topology::Wire};
++use {semio_framework_3d_brep_construction::primitives::{make_box, make_cone, make_cylinder, make_planar_face_from_points, make_polyline_wire, make_rectangle_wire, make_regular_polygon_wire, make_sphere, make_torus}, semio_framework_3d_brep_representation::topology::Wire};
+ use semio_framework_3d_brep_construction::sew::{convert_to_nurbs, heal_solid, sew_faces};
+ use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_shell, transform_solid, transform_wire};
+ use semio_framework_3d_brep_queries::classification::point_in_solid;
+@@ -44,7 +44,7 @@ pub use semio_framework_3d_brep_validation::SolidHealing;
+ use semio_framework_3d_brep_representation::arena::{ArenaId, EdgeId, FaceId, SolidId};
+ use {semio_framework_3d_brep_curve::curve_ops::{approximate_curve_with_count, closest_parameter as curve_closest_parameter_fn, interpolate_curve, ParamMethod}, semio_framework_3d_brep_surface::surface_ops::{coons_patch_nurbs, interpolate_surface_grid}};
+ use semio_framework_3d_brep_curve::Curve3;
+-use semio_framework_3d_brep_representation::error::{KernelError, ValidationIssue};
++use semio_framework_3d_brep_representation::error::ValidationIssue;
+ use semio_framework_3d_brep_surface::surface_ops::closest_uv as surface_closest_uv_fn;
+ use semio_framework_3d_brep_surface::Surface;
+ use semio_framework_3d_brep_tolerance::Tol;
+@@ -67,7 +67,7 @@ use semio_framework_3d_brep_representation::topology::EntityRef;
+ mod brep_session_state;
+ pub use brep_session_state::{Brep, BrepBooleanAdmission, BrepBooleanJob, BrepBooleanStep};
+ 
+-use semio_framework_3d_brep_native_registry::{analytic_arc_recipe, BrepRegistry, Entity, SolidProvenance, entity_roots, entity_tag, evec, label_of_entity, pnt, require_direction, require_finite_scalar, require_finite_vector, require_positive_size, require_scale_factor, vec3};
++use semio_framework_3d_brep_native_registry::{analytic_arc_recipe, BrepRegistry, Entity, SolidProvenance, entity_roots, entity_tag, evec, label_of_entity, pnt, require_direction, require_finite_scalar, require_finite_vector, require_scale_factor, vec3};
+ pub use semio_framework_3d_brep_native_registry::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanPreparation, CertifiedBooleanResult, BorePreviewSource, BoxFinish, HelixWireRecipe, PolygonWirePublication, PolygonWireRecipe, CuboidSew, PrismDraft, SolidExchangeBoundary, SolidPublication, VertexPublication};
+ pub use semio_framework_3d_brep_native_face_publication::{ConicFacePublication, PolygonFacePublication, PolygonSectionSet, SECTION_FACE_LIMIT, SectionPlan};
+ use semio_framework_3d_brep_native_face_publication::{ConicFacePublishing, MappedPolygonFacePublishing, PolygonFacePublishing};
+@@ -114,7 +114,6 @@ mod healing_exchange_and_tessellation;
+ 
+ #[path = "🏷️validation-gate-and-labels/🦀️.rs"]
+ mod validation_gate_and_labels;
+-use validation_gate_and_labels::all_edges;
+ 
+ #[path = "🔌️brep-kernel-implementation/🦀️.rs"]
+ mod brep_kernel_implementation;
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs
+index 8423afd..c9afd1e 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs
+@@ -4,7 +4,7 @@
+ //! sweeps, revolve, loft, section, split, compound cut, the three patterns and the convex hull — is a
+ //! [`BrepOperation`] that [`BrepRegistry::operation_job_sync`] admits and [`BrepRegistry::step_operation_job_sync`]
+ //! advances in budgeted units, reporting monotone [`BrepOperationProgress`] and honouring
+-//! [`BrepOperationJob::cancel`]. The twin of [`BrepRegistry::boolean_job_sync`] for everything that is not a
++//! [`BrepOperationJob::cancel`]. The twin of the engine's `Brep::boolean_job_sync` for everything that is not a
+ //! set operation.
+ //!
+ //! 🔒️ Isolation: a job runs inside a private working copy of exactly the entities its inputs reach
+@@ -176,6 +176,7 @@ impl Extraction {
+     }
+ }
+ 
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn all_edges(body: &Body, solid: SolidId) -> Vec<EdgeId> {
+     let mut set = std::collections::BTreeSet::new();
+     for face in body.solid_faces(solid) {
+@@ -586,8 +587,6 @@ impl BrepRegistry {
+             },
+         }
+     }
+-
+ }
+ 
+ // #endregion 🔖️Stepping
+-
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust/Cargo.toml
+index cf97e56..1f21af9 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust/Cargo.toml
+@@ -24,12 +24,14 @@ semio-framework-3d-brep-solid-boundaries.workspace = true
+ semio-framework-3d-brep-curve.workspace = true
+ semio-framework-3d-brep-kernel-contract.workspace = true
+ semio-framework-3d-brep-mesh-io.workspace = true
++semio-framework-3d-brep-offset.workspace = true
+ semio-framework-3d-brep-representation.workspace = true
+ semio-framework-3d-brep-solid-topology.workspace = true
+ semio-framework-3d-brep-solid-transaction.workspace = true
+ semio-framework-3d-brep-spline-construction.workspace = true
+ semio-framework-3d-brep-spline-trim.workspace = true
+ semio-framework-3d-brep-surface.workspace = true
++semio-framework-3d-brep-sweep.workspace = true
+ semio-framework-3d-brep-tolerance.workspace = true
+ semio-framework-3d-brep-vector.workspace = true
+ semio-framework-hash.workspace = true
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🦀️.rs
+index b36141c..5dc9458 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🦀️.rs
+@@ -84,3 +84,7 @@ pub use solid_publication::{SolidExchangeBoundary,SolidPublication};
+ #[path="🧺️compound-publication/🦀️.rs"]
+ mod compound_publication;
+ pub use compound_publication::CompoundPublication;
++
++#[path = "⏱️operation-jobs/🦀️.rs"]
++mod operation_jobs;
++pub use operation_jobs::{BrepOperationAdmission, BrepOperationJob, BrepOperationProgress, BrepOperationStep};
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/🦀️.rs
+index 6bca33d..257f3c9 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/🦀️.rs
+@@ -57,7 +57,6 @@ mod w_tests {
+     use intersection_evaluation_and_measure::PlanarClosestJob;
+     use semio_framework_3d_brep_analysis::PlanarClosestOutput;
+     use solid_pattern::{SolidPatternPublication, SolidPatternRecipe};
+-    use validation_gate_and_labels::all_edges;
+     use solid_exchange_codecs::{GlbSolidExporter, GlbSolidImporter, ObjSolidExporter, ObjSolidImporter, SolidExporter, SolidImporter, StlSolidExporter, StlSolidImporter};
+     use retention::BrepRetentionJob;
+     use operation_jobs::{BrepOperationAdmission, BrepOperationJob, BrepOperationProgress, BrepOperationStep};
+@@ -122,7 +121,6 @@ mod w_retention_tests {
+     use intersection_evaluation_and_measure::PlanarClosestJob;
+     use semio_framework_3d_brep_analysis::PlanarClosestOutput;
+     use solid_pattern::{SolidPatternPublication, SolidPatternRecipe};
+-    use validation_gate_and_labels::all_edges;
+     use solid_exchange_codecs::{GlbSolidExporter, GlbSolidImporter, ObjSolidExporter, ObjSolidImporter, SolidExporter, SolidImporter, StlSolidExporter, StlSolidImporter};
+     use retention::BrepRetentionJob;
+     use operation_jobs::{BrepOperationAdmission, BrepOperationJob, BrepOperationProgress, BrepOperationStep};
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs
+index 52dde77..357c1c3 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs
+@@ -154,7 +154,7 @@ impl Brep {
+         Ok(self.native.register_face(face))
+     }
+     pub fn planar_face_from_wire_sync(&mut self, wire: &GeometryHandle) -> Result<GeometryHandle, BrepError> {
+-        self.boundary_face_sync(wire, true)
++        self.native.boundary_face_sync(wire, true)
+     }
+     pub fn nurbs_surface_from_grid_sync(&mut self, points: &[Vec<EVec3>], degree_u: usize, degree_v: usize) -> Result<GeometryHandle, BrepError> {
+         if points.is_empty() || points[0].is_empty() {
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧵️wire-topology/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧵️wire-topology/🦀️.rs
+index ce41e58..ba3fabd 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧵️wire-topology/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧵️wire-topology/🦀️.rs
+@@ -1,222 +1,12 @@
+-//! 🧵️ Exact curves as wire topology: analytic and B-spline pieces that build a wire of real edges, read back from one,
+-//! and are measured, sampled, split and reversed without ever becoming polylines.
++//! 🧵️ Exact curves as wire topology: the pieces of a [`CurvePiece`] list build a wire of real edges and are read back from one.
+ //! See [`super`].
+ 
+ use super::*;
+ use semio_framework_3d_brep_construction::euler::make_edge;
+-use semio_framework_3d_brep_curve::bspline::KnotVector;
+-use semio_framework_3d_brep_curve::curve_ops::{arc_length, param_at_length, reverse_nurbs, split_nurbs};
++use semio_framework_3d_brep_curve::curve_piece::{near, spline};
++pub use semio_framework_3d_brep_curve::curve_piece::{enclosed_area, CurvePiece};
+ use semio_framework_3d_brep_curve::NurbsCurve3;
+ 
+-const JOINT: f64 = 1e-6;
+-const ARC_SAMPLES_PER_TURN: f64 = 64.0;
+-const SPAN_SAMPLES: usize = 16;
+-const RATIONAL_SLICES: usize = 4;
+-/// 📏️ 8-point Gauss-Legendre nodes (mirrored about 0) and weights on `[-1, 1]`, exact through degree 15.
+-const GAUSS: [(f64, f64); 4] = [(0.183_434_642_495_649_8, 0.362_683_783_378_362), (0.525_532_409_916_329, 0.313_706_645_877_887_3), (0.796_666_477_413_626_7, 0.222_381_034_453_374_5), (0.960_289_856_497_536_3, 0.101_228_536_290_376_3)];
+-
+-/// ➰️ One exact piece of a curve, traversed from its start to its end.
+-#[derive(Clone, Debug, PartialEq)]
+-pub enum CurvePiece {
+-    Line { from: EVec3, to: EVec3 },
+-    /// 🌙️ The circular arc from `from` around `center`, counterclockwise about `normal` by `sweep` (`0 < sweep <= 2π`).
+-    Arc { center: EVec3, normal: EVec3, from: EVec3, sweep: f64 },
+-    /// 🎛️ A B-spline over its own whole domain.
+-    Spline { degree: usize, knots: Vec<f64>, controls: Vec<EVec3>, weights: Vec<f64> },
+-}
+-
+-fn point(position: Pnt3) -> EVec3 {
+-    [position.x, position.y, position.z]
+-}
+-
+-fn near(a: EVec3, b: EVec3) -> bool {
+-    pnt(a).distance(pnt(b)) <= JOINT
+-}
+-
+-fn spline(curve: NurbsCurve3) -> CurvePiece {
+-    CurvePiece::Spline { degree: curve.knots.degree, knots: curve.knots.knots, controls: curve.controls.into_iter().map(point).collect(), weights: curve.weights }
+-}
+-
+-impl CurvePiece {
+-    fn nurbs(&self) -> Option<NurbsCurve3> {
+-        match self {
+-            Self::Spline { degree, knots, controls, weights } => Some(NurbsCurve3 { knots: KnotVector { knots: knots.clone(), degree: *degree }, controls: controls.iter().copied().map(pnt).collect(), weights: weights.clone() }),
+-            _ => None,
+-        }
+-    }
+-
+-    /// 📈️ The supporting curve and the parameter range this piece covers, `None` for a degenerate piece.
+-    fn curve(&self) -> Option<(Curve3, (f64, f64))> {
+-        match self {
+-            Self::Line { from, to } => (!near(*from, *to)).then(|| (Curve3::Line { origin: pnt(*from), dir: pnt(*to) - pnt(*from) }, (0.0, 1.0))),
+-            Self::Arc { center, normal, from, sweep } => {
+-                let frame = Frame3::from_normal(pnt(*center), vec3(*normal))?;
+-                let arm = pnt(*from) - pnt(*center);
+-                let radius = pnt(*from).distance(pnt(*center));
+-                let start = arm.dot(frame.y).atan2(arm.dot(frame.x));
+-                (radius > JOINT && *sweep > 0.0).then_some((Curve3::Circle { frame, radius }, (start, start + sweep)))
+-            }
+-            Self::Spline { .. } => {
+-                let curve = self.nurbs()?;
+-                let domain = curve.knots.domain();
+-                Some((Curve3::Nurbs { knots: curve.knots, controls: curve.controls, weights: curve.weights }, domain))
+-            }
+-        }
+-    }
+-
+-    fn at(&self, parameter: f64) -> EVec3 {
+-        self.curve().map_or([0.0; 3], |(curve, _)| point(curve.eval(parameter)))
+-    }
+-
+-    /// 📍️ The point at the fraction `u` of the parameter range.
+-    pub fn point(&self, u: f64) -> EVec3 {
+-        self.curve().map_or([0.0; 3], |(curve, (from, to))| point(curve.eval(from + (to - from) * u)))
+-    }
+-
+-    pub fn start(&self) -> EVec3 {
+-        self.point(0.0)
+-    }
+-
+-    pub fn end(&self) -> EVec3 {
+-        self.point(1.0)
+-    }
+-
+-    pub fn length(&self) -> f64 {
+-        self.curve().map_or(0.0, |(curve, (from, to))| arc_length(&curve, from, to, 1e-9))
+-    }
+-
+-    /// 🎯️ The point halfway along the length.
+-    pub fn middle(&self) -> EVec3 {
+-        self.curve().map_or([0.0; 3], |(curve, (from, to))| point(curve.eval(param_at_length(&curve, from, to, self.length() * 0.5, 1e-9))))
+-    }
+-
+-    pub fn center(&self) -> Option<EVec3> {
+-        match self {
+-            Self::Arc { center, .. } => Some(*center),
+-            _ => None,
+-        }
+-    }
+-
+-    pub fn radius(&self) -> Option<f64> {
+-        match self {
+-            Self::Arc { center, from, .. } => Some(pnt(*center).distance(pnt(*from))),
+-            _ => None,
+-        }
+-    }
+-
+-    /// 🖊️ Points along the piece for display and search: a line's ends, an arc per 1/64 turn, a spline per knot span.
+-    pub fn samples(&self) -> Vec<EVec3> {
+-        let steps = match self {
+-            Self::Line { .. } => 1,
+-            Self::Arc { sweep, .. } => ((sweep / std::f64::consts::TAU) * ARC_SAMPLES_PER_TURN).ceil().max(2.0) as usize,
+-            Self::Spline { degree, knots, .. } => (knots.len().saturating_sub(2 * degree + 1)).max(1) * SPAN_SAMPLES,
+-        };
+-        (0..=steps).map(|step| self.point(step as f64 / steps as f64)).collect()
+-    }
+-
+-    /// ✂️ The two exact halves cut at the parameter fraction `u` in `(0, 1)`.
+-    pub fn split(&self, u: f64) -> (CurvePiece, CurvePiece) {
+-        let cut = self.point(u);
+-        match self {
+-            Self::Line { from, to } => (Self::Line { from: *from, to: cut }, Self::Line { from: cut, to: *to }),
+-            Self::Arc { center, normal, from, sweep } => (Self::Arc { center: *center, normal: *normal, from: *from, sweep: sweep * u }, Self::Arc { center: *center, normal: *normal, from: cut, sweep: sweep * (1.0 - u) }),
+-            Self::Spline { .. } => {
+-                let curve = self.nurbs().expect("a spline piece");
+-                let (from, to) = curve.knots.domain();
+-                let (head, tail) = split_nurbs(&curve, from + (to - from) * u);
+-                (spline(head), spline(tail))
+-            }
+-        }
+-    }
+-
+-    /// 🎛️ The same curve as one rational B-spline, `None` for a degenerate piece.
+-    pub fn as_spline(&self) -> Option<CurvePiece> {
+-        self.curve().map(|(curve, range)| spline(curve.to_nurbs(range)))
+-    }
+-
+-    pub fn reversed(&self) -> CurvePiece {
+-        match self {
+-            Self::Line { from, to } => Self::Line { from: *to, to: *from },
+-            Self::Arc { center, normal, sweep, .. } => Self::Arc { center: *center, normal: [-normal[0], -normal[1], -normal[2]], from: self.end(), sweep: *sweep },
+-            Self::Spline { .. } => spline(reverse_nurbs(&self.nurbs().expect("a spline piece"))),
+-        }
+-    }
+-
+-    fn of(curve: &Curve3, (from, to): (f64, f64)) -> CurvePiece {
+-        let line = || CurvePiece::Line { from: point(curve.eval(from)), to: point(curve.eval(to)) };
+-        match curve {
+-            Curve3::Line { .. } => line(),
+-            Curve3::Circle { frame, .. } => {
+-                let normal = frame.x.cross(frame.y);
+-                CurvePiece::Arc { center: point(frame.origin), normal: [normal.x, normal.y, normal.z], from: point(curve.eval(from)), sweep: to - from }
+-            }
+-            Curve3::Ellipse { .. } => spline(curve.to_nurbs((from, to))),
+-            Curve3::Nurbs { knots, controls, weights } => {
+-                let whole = NurbsCurve3 { knots: knots.clone(), controls: controls.clone(), weights: weights.clone() };
+-                let (low, high) = knots.domain();
+-                let head = if to < high - 1e-12 { split_nurbs(&whole, to).0 } else { whole };
+-                spline(if from > low + 1e-12 { split_nurbs(&head, from).1 } else { head })
+-            }
+-        }
+-    }
+-}
+-
+-/// 🌿️ `∮ (r - origin) × dr` along one piece: closed form for a line and an arc, Gauss quadrature per knot span for a
+-/// B-spline, which is exact for a polynomial one.
+-fn swept(piece: &CurvePiece, origin: NativeVec3) -> NativeVec3 {
+-    let arm = |position: EVec3| vec3(position) - origin;
+-    match piece {
+-        CurvePiece::Line { from, to } => arm(*from).cross(pnt(*to) - pnt(*from)),
+-        CurvePiece::Arc { center, normal, from, sweep } => {
+-            let radius = pnt(*from).distance(pnt(*center));
+-            let axis = vec3(*normal).normalized().unwrap_or(NativeVec3::ZERO);
+-            arm(*center).cross(pnt(piece.end()) - pnt(*from)) + axis * (radius * radius * sweep)
+-        }
+-        CurvePiece::Spline { knots, weights, .. } => {
+-            let Some((curve, (low, high))) = piece.curve() else { return NativeVec3::ZERO };
+-            let slices = if weights.windows(2).all(|pair| (pair[0] - pair[1]).abs() <= 1e-12) { 1 } else { RATIONAL_SLICES };
+-            let mut total = NativeVec3::ZERO;
+-            for span in knots.windows(2) {
+-                let (from, to) = (span[0].max(low), span[1].min(high));
+-                if to - from <= 1e-12 {
+-                    continue;
+-                }
+-                let half = (to - from) / (2.0 * slices as f64);
+-                for slice in 0..slices {
+-                    let middle = from + half * (2 * slice + 1) as f64;
+-                    for (node, weight) in GAUSS {
+-                        for at in [middle - half * node, middle + half * node] {
+-                            total = total + (curve.eval(at).to_vec() - origin).cross(curve.d1(at)) * (weight * half);
+-                        }
+-                    }
+-                }
+-            }
+-            total
+-        }
+-    }
+-}
+-
+-/// ⭕️ The area a closed planar curve encloses, by Green's theorem over its exact pieces; `None` for a curve that is open,
+-/// leaves its plane or encloses nothing.
+-pub fn enclosed_area(pieces: &[CurvePiece]) -> Option<f64> {
+-    let (first, last) = (pieces.first()?, pieces.last()?);
+-    if !near(last.end(), first.start()) || pieces.windows(2).any(|pair| !near(pair[0].end(), pair[1].start())) {
+-        return None;
+-    }
+-    let base = first.start();
+-    let origin = vec3(base);
+-    let doubled = pieces.iter().fold(NativeVec3::ZERO, |sum, piece| sum + swept(piece, origin));
+-    let normal = doubled.normalized()?;
+-    let level = |position: EVec3| (pnt(position) - pnt(base)).dot(normal).abs() <= JOINT;
+-    let flat = pieces.iter().all(|piece| match piece {
+-        CurvePiece::Line { from, to } => level(*from) && level(*to),
+-        CurvePiece::Arc { center, normal: axis, from, .. } => level(*center) && level(*from) && vec3(*axis).normalized().is_some_and(|axis| axis.cross(normal).norm() <= JOINT),
+-        CurvePiece::Spline { controls, .. } => controls.iter().all(|control| level(*control)),
+-    });
+-    let area = doubled.norm() * 0.5;
+-    (flat && area > JOINT * JOINT).then_some(area)
+-}
+-
+ impl Brep {
+     /// 🎛️ The registered B-spline `curve` as a piece.
+     pub fn spline_piece_sync(&self, curve: &GeometryHandle) -> Result<CurvePiece, BrepError> {
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🦀️.rs
+index f1be0e5..e886f63 100644
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🦀️.rs
+@@ -27,6 +27,8 @@ pub mod bezier;
+ pub mod bspline;
+ #[path = "✂️curve-ops/🦀️.rs"]
+ pub mod curve_ops;
++#[path = "🧵️curve-piece/🦀️.rs"]
++pub mod curve_piece;
+ 
+ // #endregion 🔖️Submodules
+ 
+diff --git a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🧵️curve-piece/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🧵️curve-piece/🦀️.rs
+new file mode 100644
+index 0000000..c0182dc
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🧵️curve-piece/🦀️.rs
+@@ -0,0 +1,220 @@
++//! 🧵️ Exact curves in pieces: lines, arcs and B-splines that are measured, sampled, split and reversed without ever
++//! becoming polylines.
++
++use crate::bspline::KnotVector;
++use crate::curve_ops::{arc_length, param_at_length, reverse_nurbs, split_nurbs};
++use crate::{Curve3, NurbsCurve3};
++use semio_framework_3d_brep_vector::matrix::Frame3;
++use semio_framework_3d_brep_vector::{Pnt3, Vec3};
++
++const JOINT: f64 = 1e-6;
++const ARC_SAMPLES_PER_TURN: f64 = 64.0;
++const SPAN_SAMPLES: usize = 16;
++const RATIONAL_SLICES: usize = 4;
++/// 📏️ 8-point Gauss-Legendre nodes (mirrored about 0) and weights on `[-1, 1]`, exact through degree 15.
++const GAUSS: [(f64, f64); 4] = [(0.183_434_642_495_649_8, 0.362_683_783_378_362), (0.525_532_409_916_329, 0.313_706_645_877_887_3), (0.796_666_477_413_626_7, 0.222_381_034_453_374_5), (0.960_289_856_497_536_3, 0.101_228_536_290_376_3)];
++
++/// ➰️ One exact piece of a curve, traversed from its start to its end.
++#[derive(Clone, Debug, PartialEq)]
++pub enum CurvePiece {
++    Line { from: [f64; 3], to: [f64; 3] },
++    /// 🌙️ The circular arc from `from` around `center`, counterclockwise about `normal` by `sweep` (`0 < sweep <= 2π`).
++    Arc { center: [f64; 3], normal: [f64; 3], from: [f64; 3], sweep: f64 },
++    /// 🎛️ A B-spline over its own whole domain.
++    Spline { degree: usize, knots: Vec<f64>, controls: Vec<[f64; 3]>, weights: Vec<f64> },
++}
++
++fn point(position: Pnt3) -> [f64; 3] {
++    [position.x, position.y, position.z]
++}
++
++/// 📏️ Whether two points are one joint of a curve.
++pub fn near(a: [f64; 3], b: [f64; 3]) -> bool {
++    Pnt3::from_array(a).distance(Pnt3::from_array(b)) <= JOINT
++}
++
++/// 🎛️ A B-spline over its whole domain as a piece.
++pub fn spline(curve: NurbsCurve3) -> CurvePiece {
++    CurvePiece::Spline { degree: curve.knots.degree, knots: curve.knots.knots, controls: curve.controls.into_iter().map(point).collect(), weights: curve.weights }
++}
++
++impl CurvePiece {
++    fn nurbs(&self) -> Option<NurbsCurve3> {
++        match self {
++            Self::Spline { degree, knots, controls, weights } => Some(NurbsCurve3 { knots: KnotVector { knots: knots.clone(), degree: *degree }, controls: controls.iter().copied().map(Pnt3::from_array).collect(), weights: weights.clone() }),
++            _ => None,
++        }
++    }
++
++    /// 📈️ The supporting curve and the parameter range this piece covers, `None` for a degenerate piece.
++    pub fn curve(&self) -> Option<(Curve3, (f64, f64))> {
++        match self {
++            Self::Line { from, to } => (!near(*from, *to)).then(|| (Curve3::Line { origin: Pnt3::from_array(*from), dir: Pnt3::from_array(*to) - Pnt3::from_array(*from) }, (0.0, 1.0))),
++            Self::Arc { center, normal, from, sweep } => {
++                let frame = Frame3::from_normal(Pnt3::from_array(*center), Vec3::from_array(*normal))?;
++                let arm = Pnt3::from_array(*from) - Pnt3::from_array(*center);
++                let radius = Pnt3::from_array(*from).distance(Pnt3::from_array(*center));
++                let start = arm.dot(frame.y).atan2(arm.dot(frame.x));
++                (radius > JOINT && *sweep > 0.0).then_some((Curve3::Circle { frame, radius }, (start, start + sweep)))
++            }
++            Self::Spline { .. } => {
++                let curve = self.nurbs()?;
++                let domain = curve.knots.domain();
++                Some((Curve3::Nurbs { knots: curve.knots, controls: curve.controls, weights: curve.weights }, domain))
++            }
++        }
++    }
++
++    fn at(&self, parameter: f64) -> [f64; 3] {
++        self.curve().map_or([0.0; 3], |(curve, _)| point(curve.eval(parameter)))
++    }
++
++    /// 📍️ The point at the fraction `u` of the parameter range.
++    pub fn point(&self, u: f64) -> [f64; 3] {
++        self.curve().map_or([0.0; 3], |(curve, (from, to))| point(curve.eval(from + (to - from) * u)))
++    }
++
++    pub fn start(&self) -> [f64; 3] {
++        self.point(0.0)
++    }
++
++    pub fn end(&self) -> [f64; 3] {
++        self.point(1.0)
++    }
++
++    pub fn length(&self) -> f64 {
++        self.curve().map_or(0.0, |(curve, (from, to))| arc_length(&curve, from, to, 1e-9))
++    }
++
++    /// 🎯️ The point halfway along the length.
++    pub fn middle(&self) -> [f64; 3] {
++        self.curve().map_or([0.0; 3], |(curve, (from, to))| point(curve.eval(param_at_length(&curve, from, to, self.length() * 0.5, 1e-9))))
++    }
++
++    pub fn center(&self) -> Option<[f64; 3]> {
++        match self {
++            Self::Arc { center, .. } => Some(*center),
++            _ => None,
++        }
++    }
++
++    pub fn radius(&self) -> Option<f64> {
++        match self {
++            Self::Arc { center, from, .. } => Some(Pnt3::from_array(*center).distance(Pnt3::from_array(*from))),
++            _ => None,
++        }
++    }
++
++    /// 🖊️ Points along the piece for display and search: a line's ends, an arc per 1/64 turn, a spline per knot span.
++    pub fn samples(&self) -> Vec<[f64; 3]> {
++        let steps = match self {
++            Self::Line { .. } => 1,
++            Self::Arc { sweep, .. } => ((sweep / std::f64::consts::TAU) * ARC_SAMPLES_PER_TURN).ceil().max(2.0) as usize,
++            Self::Spline { degree, knots, .. } => (knots.len().saturating_sub(2 * degree + 1)).max(1) * SPAN_SAMPLES,
++        };
++        (0..=steps).map(|step| self.point(step as f64 / steps as f64)).collect()
++    }
++
++    /// ✂️ The two exact halves cut at the parameter fraction `u` in `(0, 1)`.
++    pub fn split(&self, u: f64) -> (CurvePiece, CurvePiece) {
++        let cut = self.point(u);
++        match self {
++            Self::Line { from, to } => (Self::Line { from: *from, to: cut }, Self::Line { from: cut, to: *to }),
++            Self::Arc { center, normal, from, sweep } => (Self::Arc { center: *center, normal: *normal, from: *from, sweep: sweep * u }, Self::Arc { center: *center, normal: *normal, from: cut, sweep: sweep * (1.0 - u) }),
++            Self::Spline { .. } => {
++                let curve = self.nurbs().expect("a spline piece");
++                let (from, to) = curve.knots.domain();
++                let (head, tail) = split_nurbs(&curve, from + (to - from) * u);
++                (spline(head), spline(tail))
++            }
++        }
++    }
++
++    /// 🎛️ The same curve as one rational B-spline, `None` for a degenerate piece.
++    pub fn as_spline(&self) -> Option<CurvePiece> {
++        self.curve().map(|(curve, range)| spline(curve.to_nurbs(range)))
++    }
++
++    pub fn reversed(&self) -> CurvePiece {
++        match self {
++            Self::Line { from, to } => Self::Line { from: *to, to: *from },
++            Self::Arc { center, normal, sweep, .. } => Self::Arc { center: *center, normal: [-normal[0], -normal[1], -normal[2]], from: self.end(), sweep: *sweep },
++            Self::Spline { .. } => spline(reverse_nurbs(&self.nurbs().expect("a spline piece"))),
++        }
++    }
++
++    /// ➰️ The piece `curve` covers between two of its parameters.
++    pub fn of(curve: &Curve3, (from, to): (f64, f64)) -> CurvePiece {
++        let line = || CurvePiece::Line { from: point(curve.eval(from)), to: point(curve.eval(to)) };
++        match curve {
++            Curve3::Line { .. } => line(),
++            Curve3::Circle { frame, .. } => {
++                let normal = frame.x.cross(frame.y);
++                CurvePiece::Arc { center: point(frame.origin), normal: [normal.x, normal.y, normal.z], from: point(curve.eval(from)), sweep: to - from }
++            }
++            Curve3::Ellipse { .. } => spline(curve.to_nurbs((from, to))),
++            Curve3::Nurbs { knots, controls, weights } => {
++                let whole = NurbsCurve3 { knots: knots.clone(), controls: controls.clone(), weights: weights.clone() };
++                let (low, high) = knots.domain();
++                let head = if to < high - 1e-12 { split_nurbs(&whole, to).0 } else { whole };
++                spline(if from > low + 1e-12 { split_nurbs(&head, from).1 } else { head })
++            }
++        }
++    }
++}
++
++/// 🌿️ `∮ (r - origin) × dr` along one piece: closed form for a line and an arc, Gauss quadrature per knot span for a
++/// B-spline, which is exact for a polynomial one.
++fn swept(piece: &CurvePiece, origin: Vec3) -> Vec3 {
++    let arm = |position: [f64; 3]| Vec3::from_array(position) - origin;
++    match piece {
++        CurvePiece::Line { from, to } => arm(*from).cross(Pnt3::from_array(*to) - Pnt3::from_array(*from)),
++        CurvePiece::Arc { center, normal, from, sweep } => {
++            let radius = Pnt3::from_array(*from).distance(Pnt3::from_array(*center));
++            let axis = Vec3::from_array(*normal).normalized().unwrap_or(Vec3::ZERO);
++            arm(*center).cross(Pnt3::from_array(piece.end()) - Pnt3::from_array(*from)) + axis * (radius * radius * sweep)
++        }
++        CurvePiece::Spline { knots, weights, .. } => {
++            let Some((curve, (low, high))) = piece.curve() else { return Vec3::ZERO };
++            let slices = if weights.windows(2).all(|pair| (pair[0] - pair[1]).abs() <= 1e-12) { 1 } else { RATIONAL_SLICES };
++            let mut total = Vec3::ZERO;
++            for span in knots.windows(2) {
++                let (from, to) = (span[0].max(low), span[1].min(high));
++                if to - from <= 1e-12 {
++                    continue;
++                }
++                let half = (to - from) / (2.0 * slices as f64);
++                for slice in 0..slices {
++                    let middle = from + half * (2 * slice + 1) as f64;
++                    for (node, weight) in GAUSS {
++                        for at in [middle - half * node, middle + half * node] {
++                            total = total + (curve.eval(at).to_vec() - origin).cross(curve.d1(at)) * (weight * half);
++                        }
++                    }
++                }
++            }
++            total
++        }
++    }
++}
++
++/// ⭕️ The area a closed planar curve encloses, by Green's theorem over its exact pieces; `None` for a curve that is open,
++/// leaves its plane or encloses nothing.
++pub fn enclosed_area(pieces: &[CurvePiece]) -> Option<f64> {
++    let (first, last) = (pieces.first()?, pieces.last()?);
++    if !near(last.end(), first.start()) || pieces.windows(2).any(|pair| !near(pair[0].end(), pair[1].start())) {
++        return None;
++    }
++    let base = first.start();
++    let origin = Vec3::from_array(base);
++    let doubled = pieces.iter().fold(Vec3::ZERO, |sum, piece| sum + swept(piece, origin));
++    let normal = doubled.normalized()?;
++    let level = |position: [f64; 3]| (Pnt3::from_array(position) - Pnt3::from_array(base)).dot(normal).abs() <= JOINT;
++    let flat = pieces.iter().all(|piece| match piece {
++        CurvePiece::Line { from, to } => level(*from) && level(*to),
++        CurvePiece::Arc { center, normal: axis, from, .. } => level(*center) && level(*from) && Vec3::from_array(*axis).normalized().is_some_and(|axis| axis.cross(normal).norm() <= JOINT),
++        CurvePiece::Spline { controls, .. } => controls.iter().all(|control| level(*control)),
++    });
++    let area = doubled.norm() * 0.5;
++    (flat && area > JOINT * JOINT).then_some(area)
++}

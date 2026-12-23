@@ -36,6 +36,7 @@ async fn a_guest_backed_codec_refuses_the_two_operations_the_wit_does_not_export
         inverse: store::os_spr::InverseMutation { schema: store::os_spr::SchemaId("gis.map".to_string()), payload: Default::default() },
         timestamp: store::os_spr::HybridLogicalTimestamp::new(1, 1),
         transaction: None, verb: None, line: None,
+        references: None,
     };
     let printed = guest_edit_text_from_envelope(&envelope).await.expect_err("there is no per-envelope codec printer");
     let store::VcsError::Deserialize(message) = &printed else { panic!("edit-text must refuse by decode, got {printed:?}") };

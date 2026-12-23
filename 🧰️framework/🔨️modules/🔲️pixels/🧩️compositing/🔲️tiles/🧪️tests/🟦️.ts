@@ -4,9 +4,10 @@ import Ajv from "ajv";
 import sharp from "sharp";
 import fixture from "./🧫️fixtures/🔣️.json";
 import schema from "../🧬️schema/🔣️.json";
+import adjust from "../../../🎛️adjust/🧬️schema/🔣️.json";
 
 test("tile law fixture matches its schema",()=>{
-  const validate=new Ajv({strict:false}).compile(schema);
+  const validate=new Ajv({strict:false,validateSchema:false}).addSchema({...adjust,$id:new URL(adjust.$id,schema.$id).href}).compile(schema);
   expect(validate(fixture)).toBe(true);
 });
 test("plain source-over of offset translucent layers matches Sharp",async()=>{

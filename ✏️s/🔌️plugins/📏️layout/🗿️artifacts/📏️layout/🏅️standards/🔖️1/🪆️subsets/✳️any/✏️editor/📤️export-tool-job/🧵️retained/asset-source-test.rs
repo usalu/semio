@@ -27,7 +27,7 @@ fn store_authority_controls_link_qualification() {
  let mut snapshot=semio_s_artifact_layout_layout_model::snapshot::empty_layout_snapshot();
  snapshot.links.push(ImageLink{id:"original".into(),path:"image.png".into(),hash:format!("blake3:{}","a".repeat(64)),width:1,height:1,dpi:72,color_profile:None,state:Some("ready".into()),proxy_data_url:None,artifact_kind:String::new(),artifact_ref:String::new()});
  let root=Arc::new(snapshot);let lease=registry.try_issue(Arc::clone(&root)).unwrap_or_else(|_|panic!("actual Store lease"));
- let mut staging=store::os_store::snapshot_read::SnapshotReadSourceStaging::default();staging.begin(store::os_store::snapshot_read::SnapshotRead::new(Arc::clone(&root),lease)).unwrap_or_else(|_|panic!("actual Store admission"));
+ let mut staging=store::os_store::snapshot_read::SnapshotReadSourceStaging::default();staging.begin(store::os_store::snapshot_read::SnapshotRead::new_captured(Arc::clone(&root),lease,generation,revision)).unwrap_or_else(|_|panic!("actual Store admission"));
  let mut caller=OriginalJobFixtureCaller::admit(OperationId(904),Generation(1),stock(),semio_framework_job::default_now_us,u64::MAX,1<<20);caller.retain_dispatch().unwrap();
  let mut parent=None;for _ in 0..10000{if staging.terminal_is_empty(){break}caller.turn(grant(),|cx|{let g=cx.retained_grant();if let Some((step,work))=cx.with_original_source_effect(g,|_,effect|staging.step(&mut parent,effect))?{cx.consume_work(work);let step=step.result?;cx.consume_retained(step.progress())?;}Ok(())}).unwrap();}
  assert!(staging.terminal_is_empty());let parent=parent.expect("actual Store source");let foreign=semio_s_artifact_layout_layout_model::snapshot::empty_layout_snapshot();
@@ -35,7 +35,7 @@ fn store_authority_controls_link_qualification() {
   let operation=AppOperationContext{app_instance_id:4,parent_document_id:"original-layout".into(),operation_id:904,generation:row["generation"].as_u64().unwrap(),canonical_base_revision:[row["revisionByte"].as_u64().unwrap() as u8;32],retained:grant(),authoring_seed:"fixture".into()};
   let snapshot=if row["sameSnapshot"].as_bool().unwrap(){root.as_ref()}else{&foreign};let index=row["index"].as_u64().unwrap() as usize;
   let accepted=caller.turn(grant(),|cx|cx.with_original_work_loan(1,u64::MAX,|cx|{let g=cx.retained_grant();let Some((result,work))=cx.with_original_source_effect(g,|_,effect|{assert!(effect.performed(1).unwrap());original_link(&parent,snapshot,&operation,index).map(|link|link.is_some())})?else{return Ok(false)};cx.consume_work(work);Ok(result?)}));
-  assert_eq!(accepted.is_ok(),row["accepted"].as_bool().unwrap(),"{}",row["name"]);
+  assert_eq!(accepted.is_ok(),row["accepted"].as_bool().unwrap(),"{}: {:?}",row["name"],accepted.as_ref().err());
   if row["name"]=="original"{assert!(accepted.unwrap())}else if row["name"]=="past-end"{assert!(!accepted.unwrap())}
  }
  let operation=AppOperationContext{app_instance_id:4,parent_document_id:"original-layout".into(),operation_id:904,generation,canonical_base_revision:revision,retained:grant(),authoring_seed:"fixture".into()};

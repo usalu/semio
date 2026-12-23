@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../.."
+name = "semio-s-artifact-layout-card-registry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The card kinds the Layout editor offers"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-s-artifact-layout-card = { path = "../../../📦️packages/🦀️rust" }
+semio-s-artifact-layout-card-shape = { path = "../../../🧩️extensions/🔷️shape/📦️packages/🦀️rust" }
+semio-s-artifact-layout-card-image = { path = "../../../🧩️extensions/🖼️image/📦️packages/🦀️rust" }
+semio-s-artifact-layout-card-text = { path = "../../../🧩️extensions/🔤️text/📦️packages/🦀️rust" }
+semio-s-artifact-layout-card-model = { path = "../../../🧩️extensions/🧊️model/📦️packages/🦀️rust" }
+semio-s-artifact-layout-card-vector = { path = "../../../🧩️extensions/📐️vector/📦️packages/🦀️rust" }

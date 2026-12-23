@@ -1,0 +1,10 @@
+[
+  { "name": "a wheel burst commits once, 120 ms after its last notch", "steps": [["move"], ["wait", 100], ["move"], ["wait", 100], ["move"], ["wait", 119], ["wait", 1]], "commits": [[320, false]] },
+  { "name": "a held drag costs no commit however slow its moves, and its release commits at once", "steps": [["down", "surface"], ["move"], ["wait", 900], ["move"], ["wait", 900], ["up"], ["wait", 0]], "commits": [[1800, true]] },
+  { "name": "a press anywhere receives the pending camera first", "steps": [["move"], ["wait", 40], ["down", "outside"], ["up"], ["wait", 500]], "commits": [[40, true]] },
+  { "name": "a key press receives the pending camera first and a repeating key does not", "steps": [["move"], ["key", "repeat"], ["wait", 40], ["key"], ["wait", 500]], "commits": [[40, true]] },
+  { "name": "a pointer action receives the camera that still waits for its quiet time", "steps": [["move"], ["wait", 10], ["flush"], ["wait", 500], ["flush"]], "commits": [[10, true]] },
+  { "name": "a queued camera is pushed ahead of the next action", "steps": [["move"], ["wait", 120], ["wait", 30], ["flush"], ["flush"]], "commits": [[120, false], [150, true]] },
+  { "name": "losing the window releases the press", "steps": [["down", "surface"], ["move"], ["wait", 200], ["blur"], ["move"], ["wait", 120]], "commits": [[200, true], [320, false]] },
+  { "name": "an abandoned camera never commits", "steps": [["move"], ["abandon"], ["wait", 500], ["flush"]], "commits": [] }
+]

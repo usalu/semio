@@ -30,14 +30,12 @@ export function solidPrimitiveAabb(solid: SolidPrimitive): { readonly min: Vec3;
       max: [solid.center[0] + r, solid.center[1] + r, solid.center[2] + r],
     };
   }
-  const ax = vec3Normalize(solid.axis);
-  const h = solid.height;
-  const r = solid.kind === "cone" ? Math.max(solid.radius, solid.radiusTop ?? 0) : solid.radius;
-  const end = vec3Add(solid.base, vec3Scale(ax, h));
-  return {
-    min: [Math.min(solid.base[0], end[0]) - r, Math.min(solid.base[1], end[1]) - r, Math.min(solid.base[2], end[2]) - r],
-    max: [Math.max(solid.base[0], end[0]) + r, Math.max(solid.base[1], end[1]) + r, Math.max(solid.base[2], end[2]) + r],
-  };
+  const axis = vec3Normalize(solid.axis);
+  const end = vec3Add(solid.base, vec3Scale(axis, solid.height));
+  const top = solid.kind === "cone" ? (solid.radiusTop ?? 0) : solid.radius;
+  const reach = axis.map((part) => Math.sqrt(Math.max(0, 1 - part * part)));
+  const bound = (pick: (...values: number[]) => number, sign: number): Vec3 => [0, 1, 2].map((i) => pick(solid.base[i]! + sign * solid.radius * reach[i]!, end[i]! + sign * top * reach[i]!)) as unknown as Vec3;
+  return { min: bound(Math.min, -1), max: bound(Math.max, 1) };
 }
 
 /** 📐️ Axis-aligned bounds of a solid from shell vertices when present, else analytic `SolidPrimitive`. */

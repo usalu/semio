@@ -23,6 +23,9 @@ impl semio_framework_value::ToValue for MutationEnvelope {
         if self.line.is_some() {
             entries.push(("line".to_string(), semio_framework_value::ToValue::to_value(&self.line)));
         }
+        if self.references.is_some() {
+            entries.push(("references".to_string(), semio_framework_value::ToValue::to_value(&self.references)));
+        }
         semio_framework_value::DslValue::object(entries)
     }
 }
@@ -44,6 +47,7 @@ impl semio_framework_value::FromValue for MutationEnvelope {
         let mut transaction = None;
         let mut verb = None;
         let mut line = None;
+        let mut references = None;
         for (key, entry) in fields {
             match key.as_str() {
                 "mutationId" => mutation_id = Some(<semio_framework_replication_ids::MutationId as semio_framework_value::FromValue>::from_value(entry).map_err(|e| e.under("mutationId"))?),
@@ -58,6 +62,7 @@ impl semio_framework_value::FromValue for MutationEnvelope {
                 "transaction" => transaction = <Option<semio_framework_replication_edit::TransactionRef> as semio_framework_value::FromValue>::from_value(entry).map_err(|e| e.under("transaction"))?,
                 "verb" => verb = <Option<String> as semio_framework_value::FromValue>::from_value(entry).map_err(|e| e.under("verb"))?,
                 "line" => line = <Option<String> as semio_framework_value::FromValue>::from_value(entry).map_err(|e| e.under("line"))?,
+                "references" => references = <Option<String> as semio_framework_value::FromValue>::from_value(entry).map_err(|e| e.under("references"))?,
                 _ => {}
             }
         }
@@ -74,6 +79,7 @@ impl semio_framework_value::FromValue for MutationEnvelope {
             transaction,
             verb,
             line,
+            references,
         })
     }
 }

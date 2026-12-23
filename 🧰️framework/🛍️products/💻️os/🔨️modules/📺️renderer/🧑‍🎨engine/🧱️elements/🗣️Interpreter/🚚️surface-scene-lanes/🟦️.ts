@@ -4,7 +4,7 @@
  */
 
 import { packedTextLeaf } from "../../🔌️PluginRuntime/🧳️packed-text/🟦️.ts";
-import { type SceneLane, type SceneLaneRef, sceneOverlayLaneText } from "@semio-tech/framework";
+import { rememberCanvas2dLayerChunks, type SceneLane, type SceneLaneRef, sceneOverlayLaneText } from "@semio-tech/framework";
 import { type UiDocumentState } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { type UiNodeId, type UiNodeRecord } from "@semio-tech/framework";
 import { WINDOW_RESOURCE, windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
@@ -28,6 +28,7 @@ import { WINDOW_RESOURCE, windowResourceTextDigest } from "@semio-tech/ui-contra
  * Bounded by {@link SURFACE_SCENE_LANE_CACHE_ENTRIES} with plain insertion-order eviction — an entry
  * is one lane of one live surface node, and a torn-down document simply stops touching its own. */
 const SURFACE_SCENE_LANE_CACHE_ENTRIES = 512;
+const CANVAS_LAYERS_BODY_KEY = "framework.scene.canvas2d.layers";
 export const surfaceSceneLaneCache = new Map<string, { readonly hash: string; readonly text: string; readonly verified?: boolean }>();
 
 function rememberSurfaceSceneLane(key: string, hash: string, text: string, verified: boolean): void {
@@ -61,18 +62,23 @@ export function utf8ByteLength(value: string): number {
  * host's `paged_text_carrier`, and the same walk `sectionValueFromBuiltNode` does for a reserved
  * refresh section. */
 export function surfaceSceneLaneText(state: UiDocumentState, root: UiNodeRecord): string {
-  let payload = "";
+  return surfaceSceneLaneChunks(state, root).join("");
+}
+
+/** 🧱️ The packed `text` leaves under `root` in depth-first order, one record chunk each on a keyed canvas-layer carrier. */
+function surfaceSceneLaneChunks(state: UiDocumentState, root: UiNodeRecord): string[] {
+  const chunks: string[] = [];
   const stack: UiNodeId[] = [...(root.children ?? [])].reverse();
   while (stack.length > 0) {
     const id = stack.pop()!;
     const record = state.nodes.get(id);
     if (!record) continue;
     if (record.component.type === "text" && typeof record.component.value === "string") {
-      payload += packedTextLeaf(record.component.value, record.component.dataAttributes);
+      chunks.push(packedTextLeaf(record.component.value, record.component.dataAttributes));
     }
     for (let index = (record.children ?? []).length - 1; index >= 0; index -= 1) stack.push(record.children[index]!);
   }
-  return payload;
+  return chunks;
 }
 
 /** 📦️ Resolves a complete named carrier beneath this record. */
@@ -131,10 +137,12 @@ export function surfaceLaneTexts<S extends object>(record: UiNodeRecord, state: 
       texts.set(lane.bodyKey, cached.text);
       continue;
     }
-    const text = surfaceSceneLaneText(state, child);
+    const chunks = surfaceSceneLaneChunks(state, child);
+    const text = chunks.join("");
     const complete = utf8ByteLength(text) === ref.bytes;
     if (verify ? complete && windowResourceTextDigest([text]) === ref.hash : complete || (text.length > 0 && lane.optional)) {
       rememberSurfaceSceneLane(cacheKey, ref.hash, text, verify);
+      if (lane.bodyKey === CANVAS_LAYERS_BODY_KEY) rememberCanvas2dLayerChunks(text, chunks);
       texts.set(lane.bodyKey, text);
     }
   }

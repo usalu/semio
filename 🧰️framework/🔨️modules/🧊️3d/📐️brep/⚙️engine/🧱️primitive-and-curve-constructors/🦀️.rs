@@ -1,6 +1,9 @@
 //! 🧱️ Primitive and curve constructors: the revision bookkeeping and the synchronous primitive, curve, wire and surface constructors of the session. See [`super`].
 
 use super::*;
+use semio_framework_3d_brep_curve::bspline::KnotVector;
+use semio_framework_3d_brep_curve::curve_ops::{eval_nurbs_curve3, parameterize, periodic_parameters};
+use semio_framework_3d_brep_sweep::loft_ring;
 
 // #region 🔖️SyncApi
 impl Brep {
@@ -72,6 +75,57 @@ impl Brep {
         let controls: Vec<Pnt3> = points.iter().copied().map(pnt).collect();
         let nurbs = interpolate_curve(&controls, degree, ParamMethod::Centripetal, None, false).ok_or_else(|| BrepError::InvalidInput("interpolate_curve: degenerate or coincident points".into()))?;
         Ok(self.native.register_curve(Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }))
+    }
+    /// 🎛️ The uniform B-spline of `degree` over the control polygon `points` — clamped when open, periodic when
+    /// `closed` — with the parameters that bound its polynomial spans.
+    pub fn control_point_curve_sync(&mut self, points: &[EVec3], degree: usize, closed: bool) -> Result<(GeometryHandle, Vec<f64>), BrepError> {
+        if degree == 0 || points.len() <= degree || (closed && points.len() < 3) {
+            return Err(BrepError::InvalidInput("a B-spline needs a degree of at least 1 and more points than its degree; a closed one at least 3".into()));
+        }
+        let count = points.len();
+        let mut controls: Vec<Pnt3> = points.iter().copied().map(pnt).collect();
+        let knots = if closed {
+            controls.extend_from_within(..degree);
+            KnotVector::periodic_uniform(count, degree)
+        } else {
+            KnotVector::clamped_uniform(count, degree)
+        };
+        let breaks = if closed {
+            (0..=count).map(|index| index as f64).collect()
+        } else {
+            let mut breaks = knots.knots.clone();
+            breaks.dedup();
+            breaks
+        };
+        let weights = vec![1.0; controls.len()];
+        Ok((self.native.register_curve(Curve3::Nurbs { knots, controls, weights }), breaks))
+    }
+    /// 🌊️ The centripetal cubic (lower for fewer than four points) through every point of `points`, periodic when
+    /// `closed`, with the parameters at which it passes them (a closed curve ends with the parameter of its return).
+    pub fn smooth_curve_sync(&mut self, points: &[EVec3], closed: bool) -> Result<(GeometryHandle, Vec<f64>), BrepError> {
+        let through: Vec<Pnt3> = points.iter().copied().map(pnt).collect();
+        let count = through.len();
+        let repeated = through.windows(2).any(|pair| pair[0].distance(pair[1]) <= 1e-9) || (closed && count > 1 && through[0].distance(through[count - 1]) <= 1e-9);
+        if count < 2 || (closed && count < 3) || repeated {
+            return Err(BrepError::InvalidInput("a curve through points needs at least 2 (closed: 3) points without consecutive repeats".into()));
+        }
+        let degenerate = || BrepError::InvalidInput("no curve passes through these points".into());
+        let nurbs = interpolate_curve(&through, (count - 1).min(3), ParamMethod::Centripetal, None, closed).ok_or_else(degenerate)?;
+        let mut breaks = if closed { periodic_parameters(&through, ParamMethod::Centripetal).ok_or_else(degenerate)? } else { parameterize(&through, ParamMethod::Centripetal) };
+        if breaks.iter().zip(&through).any(|(parameter, point)| !(eval_nurbs_curve3(&nurbs, *parameter).distance(*point) <= 1e-6)) {
+            return Err(degenerate());
+        }
+        if closed {
+            breaks.push(count as f64);
+        }
+        Ok((self.native.register_curve(Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }), breaks))
+    }
+    /// 🍩️ The closed loft through the planar face `profiles` and back into the first one.
+    pub fn loft_ring_sync(&mut self, profiles: &[GeometryHandle], smooth: bool) -> Result<GeometryHandle, BrepError> {
+        let faces = profiles.iter().map(|profile| self.native.face_id(profile)).collect::<Result<Vec<_>, _>>()?;
+        let mut rec = OpRecorder::new();
+        let solid = loft_ring(&mut self.native.body, &faces, smooth, &mut rec).map_err(|error| map_err(&error))?;
+        Ok(self.native.register_solid(solid))
     }
     pub fn approximate_curve_sync(&mut self, points: &[EVec3], degree: usize, control_points: usize) -> Result<GeometryHandle, BrepError> {
         if points.len() < 2 {

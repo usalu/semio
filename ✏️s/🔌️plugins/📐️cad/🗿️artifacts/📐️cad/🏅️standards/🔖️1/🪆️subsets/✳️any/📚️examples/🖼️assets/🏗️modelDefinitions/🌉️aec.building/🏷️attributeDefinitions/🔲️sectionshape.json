@@ -1,0 +1,74 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.sectionshape",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Section shape",
+      "de": "Querschnittsform"
+    },
+    "reuse": {
+      "en": "Section shape",
+      "de": "Querschnittsform"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Shape of the cross section.",
+      "de": "Form des Querschnitts."
+    },
+    "reuse": {
+      "en": "Shape of the cross section.",
+      "de": "Form des Querschnitts."
+    }
+  },
+  "field": "sectionShape",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "string",
+    "options": [
+      "square",
+      "rectangular",
+      "round"
+    ],
+    "optionLabels": {
+      "square": {
+        "native": {
+          "en": "Square",
+          "de": "Quadratisch"
+        },
+        "reuse": {
+          "en": "Square",
+          "de": "Quadratisch"
+        }
+      },
+      "rectangular": {
+        "native": {
+          "en": "Rectangular",
+          "de": "Rechteckig"
+        },
+        "reuse": {
+          "en": "Rectangular",
+          "de": "Rechteckig"
+        }
+      },
+      "round": {
+        "native": {
+          "en": "Round",
+          "de": "Rund"
+        },
+        "reuse": {
+          "en": "Round",
+          "de": "Rund"
+        }
+      }
+    }
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

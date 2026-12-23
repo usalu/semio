@@ -27,6 +27,11 @@ pub(super) fn require(known: bool, code: &'static str, id: &str) -> Result<(), F
     }
 }
 
+/// 📣️ A coded refusal whose params fill its EN/DE notice in the editor's `fault_notices` table.
+pub(super) fn refuse(code: &'static str, message: String, params: &[(&str, &str)]) -> Fault {
+    params.iter().fold(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), message), |fault, (name, value)| fault.with_param(*name, *value))
+}
+
 /// 🏋️ Resolves a named case exactly, or seeds one case from the admitted command authority.
 pub(super) fn add_load_mutation(doc: &ArtifactView<'_, Fem2dSnapshot>, case_id: Option<&str>, load: FemLoad) -> Result<Fem2dMutation, Fault> {
     if let Some(id) = case_id {

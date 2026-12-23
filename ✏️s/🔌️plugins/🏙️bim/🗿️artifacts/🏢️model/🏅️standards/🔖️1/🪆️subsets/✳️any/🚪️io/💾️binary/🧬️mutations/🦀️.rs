@@ -26,4 +26,4 @@ impl OpBinary for ModelMutation {
     }
 }
 dsl::original_decoded_operation_receiving!(ModelMutation);
-dsl::artifact_persisted_encoded_binary_operation!(ModelMutation);
+dsl::artifact_persisted_binary_operation!(ModelMutation);

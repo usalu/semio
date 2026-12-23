@@ -1,0 +1,13 @@
+{
+  "_comment": "A unit that emits no link output (`cargo check`, clippy) has its own history: it is never judged by the peak of a full codegen unit of the same crate, and a checked component is no component final. Keys are derived by the independent Python oracle (🐍️.py); the peaks are those measured on 2026-12-23.",
+  "crate": "semio_s_artifact_wfc_2d_diff",
+  "package": "semio-s-artifact-wfc-2d-diff",
+  "profile": "dev",
+  "keys": [
+    { "name": "check of a library or of its tests", "target": "host", "crateTypes": ["lib"], "emitsLink": false, "key": "semio-s-artifact-wfc-2d-diff@semio_s_artifact_wfc_2d_diff|host|dev|metadata" },
+    { "name": "build of the same library", "target": "host", "crateTypes": ["lib"], "emitsLink": true, "key": "semio-s-artifact-wfc-2d-diff@semio_s_artifact_wfc_2d_diff|host|dev|lib" },
+    { "name": "check of a component", "target": "wasm32-wasip2", "crateTypes": ["rlib", "cdylib"], "emitsLink": false, "key": "semio-s-artifact-wfc-2d-diff@semio_s_artifact_wfc_2d_diff|wasm32-wasip2|dev|metadata" }
+  ],
+  "codegenPeakMegabytes": 3175,
+  "checkPeakMegabytesAtMost": 1024
+}

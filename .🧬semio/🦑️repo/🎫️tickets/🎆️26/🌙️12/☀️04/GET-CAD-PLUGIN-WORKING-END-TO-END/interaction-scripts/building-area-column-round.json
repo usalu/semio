@@ -1,0 +1,1 @@
+[["pointer.move", [1, 1, 0]], {"event": "key", "key": "s"}, {"event": "key", "key": "s"}, {"event": "key", "key": "p"}, ["set.diameter", 0.01], ["set.diameter", 0.45], ["set.depth", 0.6], {"event": "key", "key": "s"}, ["set.diameter", 0.4], ["set.height", 3.2], ["pointer.down", [1, 1, 0]]]

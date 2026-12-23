@@ -28,7 +28,7 @@ No existing route could decode: the guest codec exports return only DSL/ops text
 
 **Hub document:** the author is the actor the hub assigns, and the MCP host gives that actor to the plugin guest.
 - `session_actor_id` (`🌎️hub/🏗️bootstrap/🔑️access-grants/🧱️types/🦀️.rs`) is HMAC-SHA256 over space id, user id, session kind and device instance (agent: delegation id), each length-prefixed, under a hub-held key.
-- **The key is new.** I found no stable server secret to reuse: the admin and space-administration cursor keys are random per process, the local-bootstrap channel key is per transport, password credentials are per user. `HubActorKey::load_or_create` mints 32 bytes of operating-system entropy into `{OS_HUB_DATA}/actor-key` (owner-only on Unix; on Windows it inherits the directory's permissions). Losing or replacing the file renames every actor, so earlier edits stop being undoable. It belongs in the hub backup.
+- **The key is new.** I found no stable server secret to reuse: the admin and space-administration cursor keys are random per process, the local-bootstrap channel key is per transport, password credentials are per user. `HubActorKey::load_or_create` mints 32 bytes of operating-system entropy into `{OS_HUB_DATA}/actor-key` (owner-only on Unix; on Windows it inherits the directory's permissions). Losing or replacing the file renames every actor, so earlier edits stop being undoable. **It belongs in the hub backup** (accepted by the coordinator; documented in `🌎️hub/README.md`, data-root layout and backup sections).
 - The directory socket has no space and derives with an empty space id. Share links keep a random actor (`share_actor_id`).
 - The MCP host records the actor from the socket's `Session` frame and `rebind_actor` makes the guest author as it. A name the client claims plays no part.
 
@@ -38,11 +38,26 @@ No existing route could decode: the guest codec exports return only DSL/ops text
 - **A new delegation is a new principal.** It does not own an older delegation's edits.
 - **Client-chosen device id.** A human sign-in sends it; the user id in the derivation comes from the authenticated session record, so it only selects among that account's own actors. Covered by `a_client_chosen_device_never_reaches_another_accounts_actor` (grant route: second account claiming the same device gets another actor).
 
-## Shells (checked by reading; NOT fixed)
+## Shells: assign first, open then
 
-- **React: has the same gap.** Plugin instances are opened with `currentPluginRuntimeActor` = `user:{userId}#{shellSessionId}` (`…/🔌️PluginRuntime/🧩️module-loader/🟦️.ts`), and `shellSessionId` is `Math.random` per page load, while the backbone worker rewrites outbound envelopes to the hub actor (`OS/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts`). After a reload the guest's author matches none of its earlier edits. Exception: the browser-actor path already opens the guest with `grant.actorId`.
-- **Why not fixed:** the instance exists, with its actor fixed, before the hub socket reports one (`🗄️shell-uri-documents/🔸️open-document`). The MCP mechanism (close and reopen the guest under the hub actor) needs the plugin runtime to reopen an instance under the same handle and the shell to remount its UI surfaces. That is a change to the React instance lifecycle I could not verify without building, so I did not write it. Proposed: a `rebindActor(instanceId, actor)` on the plugin handle, called in `open-document` between `await socketActor` and the backbone binding.
-- **WGPU:** instances are opened with actor `local`, but I found no hub document binding in the shell (only `🔬️native-socket-probe`), so no reload case exists there today. It needs the same step when it gains hub documents.
+- **React (written, not compiled or run).** A hub document's instance now authors as the hub actor. `openDocument` keeps the shown instance sealed (read-only) with an EN/DE "connecting" notice until the socket reports the actor, then opens a new instance under it (`createApp(appId, actor)`), binds the document to that one and only then swaps the session and retires the old instance. A failed opening drops the new one and unseals the old. View state is carried and the layout is not touched. A folder-local document shared later goes through the same call. Surface and role switches create their instance with the document's known actor. Module: `🏛️ShellHost/🪪️hub-actor` (fixture, schema, Ajv-checked Bun test).
+- A focused spawned program window without a prepared target reopens too: its space-panel entry takes the new instance, and `SpawnedWorkspaceStoreV1.rekey` hands over its layout, mode and active window before the old instance is retired. Fixture rows and tests in `🪪️hub-actor` cover the panel rebinding and the handover; the wiring in `openDocument` itself has no test.
+- Untested in a real shell: retiring the old instance while its UI surfaces are mounted, and anything that captured the old `instanceId` (for example a pending artifact-creation owner). This needs a live run.
+- **WGPU:** no hub document binding in the shell (only `🔬️native-socket-probe`), so there is nothing to fix today.
+
+## Composed members for inference (owner E's note)
+
+- `artifact_children` now reads members from the instance that holds the document, for every kind: a shell-owned one asks the shell (`readChildHeads`, new shell-channel command and `childHeads` reply in Rust and TypeScript, answered by the agent artifact route through `readAppChildHeads`); a hub or folder document nobody has touched is first bound into a guest, the way `artifact_state` does. Probes and documents of no installed program have none. After members are read the pair is read again, so both come from the same guest.
+- A binding that fails here still yields no members (the guest then refuses with `child-missing`); an error from the member read itself is returned.
+- Tests: fixture `MCP/🐚️channel/🧪️tests/🧫️fixtures/🪆️child-heads` (Rust decode, Bun test with `Buffer` base64); ignored component test `members_of_an_untouched_folder_document_are_read_from_a_guest_bound_for_it`. **Not tested with a document that really has members**, nor with a live hub or shell.
+
+## Current state, current DSL
+
+`ReadDocument` answers the genesis pack and the log, so the `document` facet used to show the genesis DSL next to the current `json`. Now `json` and `dsl` both come from `ReadState`: `part: "dsl"` (new, next to owner E's `part: "pack"`) prints the head, or `at`, with the kind's reference DSL printer. A kind without one, and probe documents, answer `dslReason` `kind-without-dsl`. `genesisDsl` is gone; `ops` is the log. A past point off the current line is now replayed once for `json` and `dsl`.
+
+## Merge policy after a new MCP process (done, not run)
+
+`conflict_resolve` keeps the chosen policy as local-only host state in `~/.semio/agent/merge-policy/<sha256(space, 0, document)>.json` (`MCP/🏠️workspace/🗳️merge-policy`, schema and fixture; Python `hashlib` oracle for the names). A session relay opened for a folder or hub document records it first, so every guest takes it before anything delivered. Accept or discard decisions are not kept there, and a shell-owned document's policy is the shell's.
 
 ## Redo cleared by a new edit
 
@@ -95,7 +110,13 @@ While doing this I appended to a script in the shared scratchpad that another ag
 
 ## Files
 
-Latest round (actor key, merge choices, journal limit):
+Latest round (React hub actor, members, hub README):
+- `🌎️hub/README.md`
+- `OS/📺️renderer/…/🏛️ShellHost/{🪪️hub-actor (new), 🗄️shell-uri-documents (+ 🔸️open-document), 🛫️spawned-session/{🟠️switch-plugin-app, 👁️switch-spawned-role}, 🔒️identity-document-ports/🧰️identity-port-types, 🌉️agent-artifact-route}`, `…/🔌️PluginRuntime/{🧷️handle-contract, 🧩️module-loader, 🔗️channel-adapter}`
+- `🧰️framework/🔨️modules/{🎠️kernel/🪝️plugin-wasm-handle, 🤖️mcp/🐚️channel}`
+- `MCP/{🐚️channel, 🔀️dispatch, 🏠️workspace/🛂️gateway-backend/🔌️plugin-activation-and-bindings, 🏠️workspace/🕰️artifact-history}` and their tests
+
+Round before (actor key, merge choices, journal limit):
 - `🌎️hub/🏗️bootstrap/{🔑️access-grants/🧱️types, 🔑️access-grants, 🧠️state, 🦀️.rs}`
 - `🌎️hub/🧪️tests/{🧫️fixtures/🙋️principal-actor-v1, 🔬️bin-unit/🧰️testkit/🏗️test-states, 🔬️bin-unit/🧭️open-plan/🔬️unit (+ 🔌️socket-grant-laws, 🧰️plan-fixtures)}`
 - `MCP/🏠️workspace/{🤝️hub-relay, 🔀️routing-and-shell-routed, 🧩️artifact-app-frames}`, `MCP/🏠️workspace/🧪️tests/🔬️quick/{📡️hub-relay-and-workspace-guards, 🕰️artifact-history}`
@@ -141,6 +162,9 @@ Then (`C` = `repo cargo --store=shared --configuration=prototype --`):
 10. `repo run @semio-tech/framework-os-mcp-rs:schema-mirror-check`
 11. TypeScript: `MCP/🧬️schema/🧪️tests/🕰️history-tools/🟦️.ts`, the `agent-artifact-route` test, `OS/🧪️tests/🧾️app-channel-codec/🔸️tags-appframe-variant-per/🟦️.ts`, typecheck of `@semio-tech/framework` and `framework-os`
 12. `MCP/🧪️tests/🔄️end-to-end/🟦️.ts` (needs a built gateway)
+13. `repo test-file` on `…/🏛️ShellHost/🪪️hub-actor/🧪️tests/🟦️.test.ts` and `MCP/🐚️channel/🧪️tests/🧫️fixtures/🪆️child-heads/🟦️.test.ts`; typecheck of `@semio-tech/framework` and `framework-os` (covers the React changes)
+14. `C test -p semio-os-mcp --lib -- a_shells_owned_members` and, with `note` built, `members_of_an_untouched --ignored`
+15. `C test -p semio-os-mcp --lib -- a_kept_merge_policy two_authors_conflict` (the second needs `note`); `history_verbs` covers `dslReason`, `members_of_an_untouched --ignored` covers `dsl`
 
 
 ## Reloaded guests: merge choices and journal size
@@ -162,3 +186,45 @@ Then (`C` = `repo cargo --store=shared --configuration=prototype --`):
 - `presence` gives identity fields only. `interaction` points to `view_get`.
 - `history_get.transitions`, `checkpoints` and `alternatives` are complete on every page.
 - `read_applied` in `📖️folder-pair/📜️history/🦀️.rs` is unused; left because that file holds others' uncommitted work.
+
+## Hub crates compile task
+
+Finding: the missing counterparts were never committed (history, `.cache/f/lost`, conflict journal checked). Callers came with `a4148354808d`: half-finished features, so they were finished, not removed.
+
+Finished (framework): `OperationContext::check_wait`; `semio_plugin_host::RuntimeActorId` export; `GuestRelayWakeDriver::set_progress_observer`; `ChildSlotDeclaration` + `PluginManifest.child_slots` (+ descriptor validator in TS, all manifest literals, one of them in an MCP test); `ArtifactCodec::original_query` + `query_original_from_pair`; `CommandBatch::share_envelopes` (`SharedEnvelopes`); DB payload source across backends and `pair_blobs` helpers (by a sub-agent, neo4j returns `Unimplemented`).
+Hub: document-routes type errors (guard lifetimes, owned guard in query evidence, `owns_state`/`owns_live`, dependency), committer import, `receive_http_blob_upload` export, stale GIS tests, two missing `PackageDescriptor` fields, one vcs xlsx literal.
+
+Verified: only the plain-Cargo checks up to the last one that stopped in `semio-hub-document-routes`/`pair-blob-routes`. Everything edited after that is NOT compiled. DB: the sub-agent ran the memory `source` tests (3/3) before later concurrent edits; fs/log/sqlite source tests, hub `blob_` tests and all requested hub tests were not run. No linked codec implements an original query (all `None`); no unit test added yet for `set_progress_observer`, `share_envelopes`, `query_original_from_pair`, child-slot rows from builders.
+
+Test lines for the central round:
+- `cargo test --offline --no-fail-fast --manifest-path 🌎️hub/Cargo.toml -p semio-hub-inference-laws -p semio-hub-gis`
+- `cargo test --offline --no-fail-fast --manifest-path 🌎️hub/Cargo.toml -p semio-hub --bin os-hub`
+- `cargo test --offline --no-fail-fast --manifest-path 🌎️hub/Cargo.toml -p semio-hub-ledgers --lib blob_`
+
+## Merge with g1-m15 (hub actor reopening)
+
+One version: g1-m15's archive-transfer core plus the spawned-window support (`hubActorSpawnedEntryV1`, `rebindSpawnedInstanceV1`, `onScreen` in open-document). One fixture, `ShellHost/🪪️hub-actor/🧪️tests/🧫️fixtures/🔣️.json` (their reopening cases + the spawned cases), described by `🧬️schema/🔣️.json`; the second fixture file was removed (its reopening cases are covered by theirs). Native Bun: hub-actor 12/12, the four neighbouring ShellHost test folders 19/19. Not type-checked, not run in a browser. No other file of this area was replaced today in `.cache/f/lost`.
+
+## Open points closed without builds (none of the Rust below is compiled)
+
+- Tests: `child-slot` (manifest, shared fixture with the TS test), `shared_envelopes_outlive_the_batch_without_a_copy`, `original_queries_answer_only_for_resolving_kinds_and_within_budget`, `..._counts_only_accepted_returns_for_its_observer`; `check_wait` and `pair_blobs` already had laws. The TS child-slot test fails at its first line: the committed stdio-pdf component descriptor has an unsupported `appChannelVersion` (stale generated file).
+- Original queries for linked codecs: not implemented. No linked kind holds an authored original link and no MCP tool asks for one; the existing answer `OriginalMissing {link_known:false}` is a code, the guest words it.
+- `history_get_lists_a_hub_approved_edit_under_its_approver` (ignored: needs the `note` component).
+- Live hub: `hub/🧪️tests/🕰️gateway-history-process`, called from the GIS map process scenario after approval (two MCP actors: history, foreign-author undo refusal, undo, redo). No live conflict: two connected processes cannot be made to write unseen on demand.
+
+- Round 28 hub check stopped before any hub crate: two signatures merged into one at `os/🔨️modules/🏪️store/📦️codec/🏭️factory/📥️lifted/🏪️store/🦀️.rs:350` (`store_from_pair`), and three `DslField` conflicts in `semio-framework-mesh-model`. Neither is mine; not edited.
+
+## Replica g1-m14 (stopped; belongs to session 938be06a-stuck-replica)
+
+- The 762 "incoming" are puts of paths never shared (units/sealed 630, .git/** 110, old ticket files, 2 stray root files): a permanent residue, not what keeps files away; cursors advance and applies still happen.
+- Nothing published since 05:58, when the native daemon (pid 65437) started by handover; edits are logged `held-back`. Likely a gate in `publish_pass` (blocked, register lag or publish ground); not confirmed.
+- The 19 wfc paths of missing.txt have no event in the newest snapshot or any journal (their author, g1-m20, published only files referring to them); no `set-roof-type-of` event in g1-m15's journal. Nothing was copied or written.
+- `T/fetch-missing.py` (new): list mode ran only for those 19 paths (no rows); `--all` was stopped before it finished, and no entry has been checked by hand.
+- scene/🔤️text-overlay (mount and exports in 🎬️scenes/🖼️plane/🦀️.rs and scene 📦️packages/🦀️rust/🦀️.rs) taken out on 22 December until its author publishes the module; put back when the file arrives.
+
+## Round 54 failing core tests
+
+Fixed (live and copy, not rebuilt): race of `process_isolated_law` child logs (microsecond nonce); stale child law name in the WAL writer lock test; `recorder_host_detects_genuine_overlap…` still sent `ReadDocument`; `native-cargo.sh` now sets `SEMIO_TEST_ARTIFACT_DIR` (storage log 11/11 and sqlite reopen pass with it, run from the built binaries).
+Documented only: inference `original_*` (9, author still reworking: live `🏁️driver`/`🧮️cursor` changed 15:26, `demand`/`limit`); channel archive decode (2, sources unchanged since 20 December, admission behaviour of a dependency moved); sqlite writer lock law expects a `sqlite` row no version of the remote-guard fixture has; shell fixtures hold `280` where the state serialises `f32` `280.0` (2).
+MCP inferences go to the hub and use none of these.
+Open: `semio-os-store-tests-03` (15+ failures, appeared while triaging): batch publication never reaches its receipt, presence/transient close fails with "factory admission requires its original invocation". The frozen copy differs from live in 60+ store files (authors g1-m18/g1-m20 still publishing), so it was not fixed; batched publication is product behaviour, re-run after the next freeze.

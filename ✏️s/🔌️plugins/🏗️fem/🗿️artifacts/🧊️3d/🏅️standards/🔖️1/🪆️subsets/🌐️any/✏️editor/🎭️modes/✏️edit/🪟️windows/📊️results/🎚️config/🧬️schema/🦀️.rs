@@ -10,8 +10,9 @@ pub struct Fem3dResultsWindowConfig {
     pub result_source_id: Option<String>,
     pub result_mode: semio_s_fem_app_surface::ResultMode,
     pub result_mode_index: u32,
+    pub contour_scalar: semio_s_fem_app_surface::ContourScalar,
     #[dsl(block)]
-    pub animation: semio_s_fem_app_surface::FemResultsAnimation,
+    pub animation: semio_s_fem_app_surface::FemPlaybackSettings,
 }
 
 
@@ -48,8 +49,9 @@ pub struct Fem3dResultsWindowConfigPatch {
     pub result_source_id: Option<FemResultSourceChange>,
     pub result_mode: Option<semio_s_fem_app_surface::ResultMode>,
     pub result_mode_index: Option<u32>,
+    pub contour_scalar: Option<semio_s_fem_app_surface::ContourScalar>,
     #[dsl(block)]
-    pub animation: Option<semio_s_fem_app_surface::FemResultsAnimation>,
+    pub animation: Option<semio_s_fem_app_surface::FemPlaybackPatch>,
 }
 
 /// 🔺️ One change of the nullable result source: the inner `None` clears the source.
@@ -68,7 +70,8 @@ impl Fem3dResultsWindowConfigPatch {
             result_source_id: Some(FemResultSourceChange { id: config.result_source_id.clone() }),
             result_mode: Some(config.result_mode.clone()),
             result_mode_index: Some(config.result_mode_index.clone()),
-            animation: Some(config.animation.clone()),
+            contour_scalar: Some(config.contour_scalar),
+            animation: Some(semio_s_fem_app_surface::FemPlaybackPatch::replacing(&config.animation)),
         }
     }
 
@@ -79,7 +82,8 @@ impl Fem3dResultsWindowConfigPatch {
             result_source_id: self.result_source_id.clone().filter(|value| value.id != base.result_source_id),
             result_mode: self.result_mode.clone().filter(|value| *value != base.result_mode),
             result_mode_index: self.result_mode_index.clone().filter(|value| *value != base.result_mode_index),
-            animation: self.animation.clone().filter(|value| *value != base.animation),
+            contour_scalar: self.contour_scalar.filter(|value| *value != base.contour_scalar),
+            animation: self.animation.map(|patch| patch.against(&base.animation)).filter(|patch| !patch.is_empty()),
         }
     }
 }
@@ -93,7 +97,8 @@ impl protocol::ColdMutationDiff<Fem3dResultsWindowConfig> for Fem3dResultsWindow
         self.result_source_id = other.result_source_id.or_else(|| self.result_source_id.take());
         self.result_mode = other.result_mode.or_else(|| self.result_mode.take());
         self.result_mode_index = other.result_mode_index.or_else(|| self.result_mode_index.take());
-        self.animation = other.animation.or_else(|| self.animation.take());
+        self.contour_scalar = other.contour_scalar.or(self.contour_scalar);
+        if let Some(later) = other.animation { self.animation.get_or_insert_default().absorb(later); }
     }
 
     fn apply(&self, base: &mut Fem3dResultsWindowConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -104,14 +109,15 @@ impl protocol::ColdMutationDiff<Fem3dResultsWindowConfig> for Fem3dResultsWindow
         if let Some(change) = &self.result_source_id { base.result_source_id = change.id.clone(); }
         if let Some(value) = &self.result_mode { base.result_mode = value.clone(); }
         if let Some(value) = &self.result_mode_index { base.result_mode_index = value.clone(); }
-        if let Some(value) = &self.animation { base.animation = value.clone(); }
+        if let Some(value) = self.contour_scalar { base.contour_scalar = value; }
+        if let Some(patch) = self.animation { patch.apply_to(&mut base.animation); }
         Ok(())
     }
 }
 
 impl protocol::DiffAlgebra<Fem3dResultsWindowConfig> for Fem3dResultsWindowConfigPatch {
     fn is_empty(&self) -> bool {
-        self.camera.is_none() && self.result_source_id.is_none() && self.result_mode.is_none() && self.result_mode_index.is_none() && self.animation.is_none()
+        self.camera.is_none() && self.result_source_id.is_none() && self.result_mode.is_none() && self.result_mode_index.is_none() && self.contour_scalar.is_none() && self.animation.is_none()
     }
 }
 impl protocol::ColdDiffAlgebra<Fem3dResultsWindowConfig> for Fem3dResultsWindowConfigPatch {
@@ -121,7 +127,8 @@ impl protocol::ColdDiffAlgebra<Fem3dResultsWindowConfig> for Fem3dResultsWindowC
             result_source_id: self.result_source_id.as_ref().map(|_| FemResultSourceChange { id: base.result_source_id.clone() }),
             result_mode: self.result_mode.as_ref().map(|_| base.result_mode.clone()),
             result_mode_index: self.result_mode_index.as_ref().map(|_| base.result_mode_index.clone()),
-            animation: self.animation.as_ref().map(|_| base.animation.clone()),
+            contour_scalar: self.contour_scalar.map(|_| base.contour_scalar),
+            animation: self.animation.map(|patch| patch.inverse(&base.animation)),
         }
     }
 }

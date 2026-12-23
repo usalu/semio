@@ -15,6 +15,7 @@ type PaintInputStroke { points: [BitmapStrokePoint!]!, color: Int! }
 type PinSolution { pins: [BitmapPinnedPixel!]! }
 type RestorePins { pins: [BitmapPinnedPixel!]! }
 type ChangeSolver { solver: BitmapSolver! }
+type RestrictPixels { cells: [BitmapPixel!]!, allowed: [BitmapRestrictedPixel!]! }
 
 union BitmapMutation =
     ChangeSeed
@@ -31,3 +32,4 @@ union BitmapMutation =
   | PinSolution
   | RestorePins
   | ChangeSolver
+  | RestrictPixels

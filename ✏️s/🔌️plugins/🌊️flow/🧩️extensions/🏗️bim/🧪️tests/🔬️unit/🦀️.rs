@@ -1,5 +1,5 @@
 use super::*;
-use flow_extension_sdk::{build_manifest_json, evaluate_json, flow_extension_topic_contribution};
+use flow_extension_sdk::{evaluate_json, flow_extension_topic};
 use neural_engine::{Atom, ColdOwner, Dictionary, Value};
 use semio_framework_pack_json::{JsonMemberPolicy, Value as Json};
 use std::collections::{BTreeSet, HashMap};
@@ -155,7 +155,7 @@ async fn every_operator_is_complete() {
 
 #[semio_framework_async_macros::async_test]
 async fn manifest_lists_bim_operators() {
-    let json = build_manifest_json("bim", "Bim", "0.1.0", &ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
+    let json = extension_manifest_json();
     for id in ["flow.extension", "bim.element.wall", "bim.assemble.building", "bim.measure.floorArea", "bim.structure.place", "bim.check.model"] {
         assert!(json.contains(id), "{id}");
     }
@@ -174,20 +174,17 @@ async fn extension_bundle_extends_flow_and_evaluates() {
 
     let mut original_caller = semio_plugin::app::OriginalFixtureCaller::admit().expect("original extension fixture caller");
 
-    let manifest_json = build_manifest_json("bim", "Bim", "0.1.0", &ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
-    let flow_topic = flow_extension_topic_contribution("flow-play", "bim", "Bim", "bim", &manifest_json);
-    let procedural3d_topic = flow_extension_topic_contribution("procedural3d-play", "bim", "Bim", "bim", &manifest_json);
+    let topic = flow_extension_topic(&extension_manifest_json());
     let bundle = ExtensionBundle::new("flow-extension-bim", semio_plugin::LocalizedLabel::native("Bim", "BIM"), "0.1.0")
         .extends("flow")
-        .contributes_topic(flow_topic.topic, flow_topic.payload)
-        .contributes_topic(procedural3d_topic.topic, procedural3d_topic.payload)
+        .contributes_topic(topic.topic, topic.payload)
         .resource_owner(flow_extension_sdk::ExtensionEvaluationResources::new(module_registry())).owned_handler("evaluate");
     assert!(install_extension_bundle(&mut Some(bundle)).await.unwrap());
     extension_activate().await.unwrap();
     let installed = extension_manifest().await;
     assert_eq!(installed.extension_id, "flow-extension-bim");
     assert_eq!(installed.extends, "flow");
-    assert_eq!(installed.topic_contributions.len(), 2);
+    assert_eq!(installed.topic_contributions.len(), 1);
     assert_eq!(installed.topic_contributions[0].topic, "flow.extension");
     let input_json = r#"{"length":{"$schema":"number","value":4}}"#.to_string();
     let req =

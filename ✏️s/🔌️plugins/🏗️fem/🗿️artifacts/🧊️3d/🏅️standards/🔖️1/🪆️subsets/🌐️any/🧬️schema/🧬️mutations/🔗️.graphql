@@ -1,7 +1,7 @@
 # 🧬️ Typed Fem3d mutation payloads and their discriminated union.
 scalar Binary64
 
-union Fem3dMutation = Fem3dCreateNode | Fem3dDeleteNode | Fem3dCreateElement | Fem3dDeleteElement | Fem3dReplaceElement | Fem3dCreateMaterial | Fem3dDeleteMaterial | Fem3dReplaceMaterial | Fem3dChangeMaterial | Fem3dCreateSection | Fem3dDeleteSection | Fem3dReplaceSection | Fem3dCreateSupport | Fem3dDeleteSupport | Fem3dReplaceSupport | Fem3dCreateSolid | Fem3dDeleteSolid | Fem3dReplaceSolid | Fem3dCreateLoadCase | Fem3dDeleteLoadCase | Fem3dAddLoad | Fem3dRemoveLoad | Fem3dChangeLoadCaseSelfWeight | Fem3dCreateCombination | Fem3dDeleteCombination | Fem3dUpdateAnalysisSettings | Fem3dReplaceNode | Fem3dReplaceLoad | Fem3dChangeLoadCaseName | Fem3dReplaceCombination | Fem3dMoveSelection | Fem3dChangeNode | Fem3dChangeSection | Fem3dChangeSolid | Fem3dChangeSupport | Fem3dChangeElement | Fem3dChangeLoad | Fem3dChangeCombinationName | Fem3dChangeCombinationTerm
+union Fem3dMutation = Fem3dCreateNode | Fem3dDeleteNode | Fem3dCreateElement | Fem3dDeleteElement | Fem3dReplaceElement | Fem3dCreateMaterial | Fem3dDeleteMaterial | Fem3dReplaceMaterial | Fem3dChangeMaterial | Fem3dCreateSection | Fem3dDeleteSection | Fem3dReplaceSection | Fem3dCreateSupport | Fem3dDeleteSupport | Fem3dReplaceSupport | Fem3dCreateSolid | Fem3dDeleteSolid | Fem3dReplaceSolid | Fem3dCreateLoadCase | Fem3dDeleteLoadCase | Fem3dAddLoad | Fem3dRemoveLoad | Fem3dChangeLoadCaseSelfWeight | Fem3dCreateCombination | Fem3dDeleteCombination | Fem3dUpdateAnalysisSettings | Fem3dReplaceNode | Fem3dReplaceLoad | Fem3dChangeLoadCaseName | Fem3dReplaceCombination | Fem3dMoveSelection | Fem3dChangeNode | Fem3dChangeSection | Fem3dChangeSolid | Fem3dChangeSupport | Fem3dChangeElement | Fem3dChangeLoad | Fem3dChangeCombinationName | Fem3dChangeCombinationTerm | Fem3dChangeAnalysisSettings | Fem3dChangeMeshSettings | Fem3dCreateMeshSize | Fem3dChangeMeshSize | Fem3dDeleteMeshSize
 
 type Fem3dCreateNode {
   node: FemNode!
@@ -195,3 +195,67 @@ type Fem3dChangeCombinationName { id: String! name: String! }
 """⚖️ Required owned numeric factor or explicit removal marker."""
 type Fem3dCombinationFactor { value: Binary64 remove: Boolean }
 type Fem3dChangeCombinationTerm { id: String! caseId: String! factor: Fem3dCombinationFactor! }
+
+type Fem3dChangeAnalysisSettings {
+  patch: Fem3dAnalysisPatch!
+}
+
+type Fem3dMeshSingularityPatch {
+  mode: String
+  cornerAngle: Binary64
+  sizeRatio: Binary64
+  pointLoads: Boolean
+  pointSupports: Boolean
+  radius: Binary64
+  clearRadius: Boolean
+}
+
+type Fem3dMeshAdaptivePatch {
+  enabled: Boolean
+  targetError: Binary64
+  maxIterations: Int
+  singularReach: Binary64
+  passGrowth: Binary64
+}
+
+type Fem3dMeshSettingsPatch {
+  order: String
+  minSize: Binary64
+  maxSize: Binary64
+  growthRate: Binary64
+  minAngle: Binary64
+  maxElements: Int
+  smoothingIterations: Int
+  size: Binary64
+  clearSize: Boolean
+  singularities: Fem3dMeshSingularityPatch
+  adaptive: Fem3dMeshAdaptivePatch
+}
+
+type Fem3dChangeMeshSettings {
+  patch: Fem3dMeshSettingsPatch!
+}
+
+type Fem3dCreateMeshSize {
+  meshSize: FemMeshSize!
+  index: Int
+}
+
+type Fem3dMeshSizePatch {
+  size: Binary64
+  radius: Binary64
+  clearRadius: Boolean
+  target: FemMeshTarget
+  pointX: Binary64
+  pointY: Binary64
+  pointZ: Binary64
+}
+
+type Fem3dChangeMeshSize {
+  id: String!
+  patch: Fem3dMeshSizePatch!
+}
+
+type Fem3dDeleteMeshSize {
+  id: String!
+}

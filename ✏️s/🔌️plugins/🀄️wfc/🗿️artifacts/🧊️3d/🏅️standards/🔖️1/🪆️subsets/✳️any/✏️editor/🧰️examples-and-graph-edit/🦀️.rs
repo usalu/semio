@@ -22,51 +22,13 @@ pub fn example_snapshot(example_id: &str) -> Result<Wfc3dSnapshot, Fault> {
     }
 }
 
-/// 🔁️ The leaves that turn `current` into `next`, as ONE undoable edit: the seed and solver settings, then every wire, rule, slot and tile
-/// `current` holds is removed (wires first so no slot cascades, rules before the tiles they name), then `next`'s tiles,
-/// rules, slots and wires are created at their canonical positions. Nothing when the two are already equal, so re-picking
-/// the document the pane holds leaves no history row, and an example switch can always be undone.
+/// 🧰️ Loading `next` over `current` is one operation, so one undo step for any document; nothing when `current` already holds it.
 pub fn replace_document_mutations(current: &Wfc3dSnapshot, next: &Wfc3dSnapshot) -> Vec<Wfc3dMutation> {
-    if current == next {
+    let content = crate::standards::v1::subsets::any::schema::mutations::replace_content::Wfc3dContent::of(next);
+    if content.is_held_by(current) {
         return Vec::new();
     }
-    let sorted = |ids: Vec<&String>| -> Vec<String> {
-        let mut ids: Vec<String> = ids.into_iter().cloned().collect();
-        ids.sort();
-        ids
-    };
-    let mut leaves = Vec::new();
-    if current.seed != next.seed {
-        leaves.push(change_seed(next.seed));
-    }
-    if current.solver != next.solver {
-        leaves.push(change_solver(next.solver.clone()));
-    }
-    leaves.extend(current.edges.iter().map(|edge| disconnect_slots(edge.id.clone())));
-    leaves.extend(current.rules.iter().map(|rule| delete_rule(rule.id.clone())));
-    leaves.extend(current.slots.iter().map(|slot| delete_slot(slot.id.clone())));
-    leaves.extend(current.tiles.iter().map(|tile| delete_tile(tile.id.clone())));
-    for (index, id) in sorted(next.tiles.iter().map(|tile| &tile.id).collect()).into_iter().enumerate() {
-        if let Some(tile) = next.tiles.iter().find(|tile| tile.id == id) {
-            leaves.push(create_tile(index, tile.clone()));
-        }
-    }
-    for (index, id) in sorted(next.rules.iter().map(|rule| &rule.id).collect()).into_iter().enumerate() {
-        if let Some(rule) = next.rules.iter().find(|rule| rule.id == id) {
-            leaves.push(create_rule(index, rule.clone()));
-        }
-    }
-    for (index, id) in sorted(next.slots.iter().map(|slot| &slot.id).collect()).into_iter().enumerate() {
-        if let Some(slot) = next.slots.iter().find(|slot| slot.id == id) {
-            leaves.push(create_slot(index, slot.clone()));
-        }
-    }
-    for (index, id) in sorted(next.edges.iter().map(|edge| &edge.id).collect()).into_iter().enumerate() {
-        if let Some(edge) = next.edges.iter().find(|edge| edge.id == id) {
-            leaves.push(connect_slots(index, edge.clone()));
-        }
-    }
-    leaves
+    vec![crate::mutations::replace_content(content)]
 }
 //#endregion 🔖️Examples
 
@@ -127,6 +89,7 @@ pub fn graph_edit_gesture(document: &Wfc3dSnapshot, operations_json: &str) -> Re
             }
             NodeGraphEditRow::SetSlider { widget_id, .. } => return Err(refuse(format!("the wfc slot graph has no inline slider {widget_id:?}"))),
             NodeGraphEditRow::InsertPort { node_id, .. } => return Err(refuse(format!("wfc slot {node_id:?} has fixed ports"))),
+            NodeGraphEditRow::Author(row) => return Err(refuse(format!("the wfc slot graph has no operation {:?}", row.operation()))),
         }
     }
     Ok(gesture)

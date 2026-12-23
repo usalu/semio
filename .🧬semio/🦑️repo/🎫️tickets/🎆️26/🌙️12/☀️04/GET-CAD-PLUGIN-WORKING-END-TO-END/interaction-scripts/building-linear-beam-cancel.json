@@ -1,0 +1,12 @@
+[
+  {"event": "start"},
+  {"event": "pointer.move", "payload": [0, 1, 0]},
+  {"event": "pointer.down", "payload": [0, 1, 0]},
+  {"event": "pointer.move", "payload": [3, 1, 0]},
+  {"event": "key", "key": "x"},
+  {"event": "start"},
+  {"event": "pointer.move", "payload": [0, 1, 0]},
+  {"event": "pointer.down", "payload": [0, 1, 0]},
+  {"event": "pointer.move", "payload": [0, 1, 0]},
+  {"event": "type", "value": 7.5}
+]

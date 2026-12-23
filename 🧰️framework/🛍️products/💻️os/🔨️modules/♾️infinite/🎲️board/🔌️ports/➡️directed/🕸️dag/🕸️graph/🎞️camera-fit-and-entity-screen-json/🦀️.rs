@@ -128,7 +128,7 @@ pub fn entity_screen_json(viewport_state: &DagViewportState, graph: &DagGraphSta
         ([tl.x, tl.y, (br.x - tl.x).max(1.0), (br.y - tl.y).max(1.0)], ((tl.x + br.x) * 0.5, (tl.y + br.y) * 0.5))
     };
     let handle_world_bounds = |widget_id: &str, port: &str| -> Option<(f64, f64, f64, f64)> {
-        let node = graph.host_snapshot.nodes.iter().find(|node| node.id == widget_id)?;
+        let node = graph.host_snapshot.nodes.get(graph.node_index(widget_id)?)?;
         if let Some(index) = node.inputs().iter().position(|candidate| candidate.id == port) {
             return input_port_connector_bounds(node, index);
         }
@@ -209,13 +209,13 @@ pub fn entity_screen_json(viewport_state: &DagViewportState, graph: &DagGraphSta
 }
 
 impl RetireOwned for DagViewportState {
- type RetirementCursor=semio_framework_value::retirement_fields_type!(CanvasPalette,u32,u32,f64,f64,f64,bool,Option<DagDrawLod>,bool,Option<DagDrawLod>,bool,bool,f64,Option<(f64,f64,f64,f64)>);
- fn retirement_seed(self)->Self::RetirementCursor{let Self{canvas_theme,width,height,dpr,last_screen_x,last_screen_y,wheel_zoom_active,wheel_zoom_render_lod,automatic_lod,forced_draw_lod,grid_visible,grid_snap_enabled,grid_factor,pan_anchor}=self;semio_framework_value::retirement_fields_seed!(canvas_theme,width,height,dpr,last_screen_x,last_screen_y,wheel_zoom_active,wheel_zoom_render_lod,automatic_lod,forced_draw_lod,grid_visible,grid_snap_enabled,grid_factor,pan_anchor)}
+ type RetirementCursor=semio_framework_value::retirement_fields_type!(CanvasPalette,u32,u32,f64,f64,f64,bool,Option<DagDrawLod>,bool,Option<DagDrawLod>,bool,bool,f64,Option<(f64,f64,f64,f64)>,bool);
+ fn retirement_seed(self)->Self::RetirementCursor{let Self{canvas_theme,width,height,dpr,last_screen_x,last_screen_y,wheel_zoom_active,wheel_zoom_render_lod,automatic_lod,forced_draw_lod,grid_visible,grid_snap_enabled,grid_factor,pan_anchor,reduced_motion}=self;semio_framework_value::retirement_fields_seed!(canvas_theme,width,height,dpr,last_screen_x,last_screen_y,wheel_zoom_active,wheel_zoom_render_lod,automatic_lod,forced_draw_lod,grid_visible,grid_snap_enabled,grid_factor,pan_anchor,reduced_motion)}
  fn controlled_retirement_supported()->bool{true}
 }
 
 impl RetireOwned for DagGraphState {
  type RetirementCursor=semio_framework_value::retirement_fields_type!(DagHostSnapshot,DagBoardEngine,Vec<HandleId>,HistoryFoldIndex<NodeId,usize>,HistoryFoldIndex<HandleId,String>,HistoryFoldIndex<HandleId,PortShape>,HistoryFoldIndex<HandleId,bool>,HistoryFoldIndex<EdgeId,String>,Vec<Option<EdgeId>>,HistoryFoldIndex<EdgeId,EdgeRouteStyle>,Vec<DagGraphEdit>,Option<DagJournalRefusal>);
- fn retirement_seed(self)->Self::RetirementCursor{let Self{host_snapshot,engine,hover_ports,node_id_map,handle_key_map,handle_port_shape,handle_port_visible,edge_id_map,edge_engine_ids,edge_route_style,pending_graph_edits,journal_refusal}=self;semio_framework_value::retirement_fields_seed!(host_snapshot,engine,hover_ports,node_id_map,handle_key_map,handle_port_shape,handle_port_visible,edge_id_map,edge_engine_ids,edge_route_style,pending_graph_edits,journal_refusal)}
+ fn retirement_seed(self)->Self::RetirementCursor{let Self{host_snapshot,engine,hover_ports,node_id_map,handle_key_map,handle_port_shape,handle_port_visible,edge_id_map,edge_engine_ids,edge_route_style,pending_graph_edits,journal_refusal,scene}=self;drop(scene);semio_framework_value::retirement_fields_seed!(host_snapshot,engine,hover_ports,node_id_map,handle_key_map,handle_port_shape,handle_port_visible,edge_id_map,edge_engine_ids,edge_route_style,pending_graph_edits,journal_refusal)}
  fn controlled_retirement_supported()->bool{true}
 }

@@ -1,3 +1,4 @@
+import {resolve} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {isRepoErrorV1} from "../../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {NATIVE_BUILD_TEXTS_V1} from "../../📖️texts/🟦️.ts";
@@ -14,6 +15,13 @@ export function failureLineV1(text:string):boolean|undefined{
 /** ⏱️ The bounds of the compiler admission: how long a wrapper waits while its Cargo holds unit locks (`tempfailMilliseconds`), the mark it leaves (`tempfailTag`), the pauses between the runs of `repo cargo` and the budget of all of them (`queueMilliseconds`).
  * @see ../🧬️schema/🔣️.json */
 export const ADMISSION_BOUNDS_V1=schema.definitions.Policy.const.bounds;
+
+/** 🔐️ Whether another build can wait for the unit locks of the build with this environment: every build but one whose build directory is the pooled lane it claimed (`Policy.unitLocks`).
+ * @see ../🧪️tests/🔐️unit-locks/🔣️.json */
+export function unitLocksSharedV1(environment:Readonly<Record<string,string|undefined>>):boolean{
+ const names=schema.definitions.Policy.const.unitLocks,root=environment[names.cacheRootEnvironment],lane=environment[names.laneEnvironment],build=environment[names.buildDirectoryEnvironment];
+ return!(root&&lane&&build&&resolve(build)===resolve(root,names.lanesDirectory,lane));
+}
 
 /** 🧾️ Summarizes one Cargo attempt for retry without retaining its output. */
 export class TempfailOutputV1{

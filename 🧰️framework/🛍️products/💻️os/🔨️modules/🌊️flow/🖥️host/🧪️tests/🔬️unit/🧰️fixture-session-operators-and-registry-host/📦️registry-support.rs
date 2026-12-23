@@ -24,7 +24,7 @@ impl FixtureRegistryHost {
     fn new(host:FlowHost,family:FixtureOperatorFamily)->Self {Self::new_at(host,family,semio_os_flow_operators::flow_extension_registry_generation())}
     fn new_at(host:FlowHost,family:FixtureOperatorFamily,generation:u64)->Self {
         let mut registry=neural::Registry::new();
-        for kind in ["core.number","core.text","core.image","core.variable","math.add","math.passThrough","dictionary.merge","plugin.left","plugin.right"] {
+        for kind in ["primitive.number","primitive.text","primitive.image","primitive.variable","math.add","math.passThrough","dictionary.merge","plugin.left","plugin.right"] {
             registry.register_operator(NeuronKindInfo{id:kind.into(),..Default::default()},vec![neural::OperatorImpl{schemas:vec![],operator:Box::new(FixtureOperator{kind,family})}],&[]);
         }
         let (registry,retirement)=neural::SharedRegistry::new(registry);
@@ -48,15 +48,15 @@ impl std::ops::DerefMut for FixtureRegistryHost {fn deref_mut(&mut self)->&mut F
 impl Drop for FixtureRegistryHost {fn drop(&mut self){if std::thread::panicking(){std::mem::forget(self.host.take());std::mem::forget(std::mem::replace(&mut self.observation,None));return}self.close();}}
 
 fn test_math_bridge(kind: &str, input: &Dictionary) -> Result<Dictionary, EvalError> {
-    if kind == "core.number" {
+    if kind == "primitive.number" {
         let value = input.get("value").and_then(|v| v.as_atom()).and_then(|a| a.as_f64()).unwrap_or(0.0);
         return Ok(channel_output("number", Dictionary::with_schema("number").insert("value", NeuralValue::Atom(Atom::Decimal(value)))));
     }
-    if kind == "core.text" {
+    if kind == "primitive.text" {
         let value = input.get("value").and_then(|v| v.as_atom()).and_then(|a| a.as_str()).unwrap_or_default();
         return Ok(channel_output("text", Dictionary::with_schema("text").insert("value", NeuralValue::Atom(Atom::String(value.into())))));
     }
-    if kind == "core.image" {
+    if kind == "primitive.image" {
         let value = input.get("dataUrl").and_then(|v| v.as_atom()).and_then(|a| a.as_str()).unwrap_or_default();
         return Ok(channel_output("image", Dictionary::with_schema("image").insert("dataUrl", NeuralValue::Atom(Atom::String(value.into())))));
     }
@@ -69,7 +69,7 @@ fn test_math_bridge(kind: &str, input: &Dictionary) -> Result<Dictionary, EvalEr
         let n = input.get("number").and_then(|v| v.as_dictionary()).and_then(|d| d.get("value")).and_then(|v| v.as_atom()).and_then(|a| a.as_f64()).ok_or_else(|| EvalError::MissingInput("number".into()))?;
         return Ok(channel_output("number", Dictionary::with_schema("number").insert("value", NeuralValue::Atom(Atom::Decimal(n)))));
     }
-    if kind == "core.variable" {
+    if kind == "primitive.variable" {
         let name = input.get("name").and_then(|v| v.as_atom()).and_then(|a| a.as_str()).ok_or_else(|| EvalError::MissingInput("name".into()))?;
         let payload = input.get(name).and_then(|v| v.as_dictionary()).cloned().ok_or_else(|| EvalError::MissingInput(name.into()))?;
         return Ok(channel_output(name, payload));

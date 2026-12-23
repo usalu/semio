@@ -178,5 +178,6 @@ pub enum ServerFrame {
     RebootstrapRequired {
         control: RebootstrapRequired,
     },
+    Blob(super::BlobReply),
 }
 //#endregion 🔖️ServerFrame

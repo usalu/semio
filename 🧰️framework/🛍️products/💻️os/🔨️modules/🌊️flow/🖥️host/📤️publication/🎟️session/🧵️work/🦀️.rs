@@ -18,13 +18,13 @@ impl FlowEvalSession{
  /// 🧵️ Leases the actual preborn evaluation authorities without constructing mutable host state.
  pub fn evaluation_work(&self,infos:SharedOwner<HistoryFoldIndex<String, OperatorInfo>>,revision:u64)->Result<FlowEvaluationWork,ValueError>{
   let registry=self.state.operator_registry.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original session requires its preborn registry authority"))?;
-  Ok(FlowEvaluationWork::new(infos,registry.clone(),self.state.previous_channels.clone(),revision,self.state.flow_extension_generation).with_cache(self.neural_cache()))
+  Ok(FlowEvaluationWork::new(infos,registry.clone(),self.state.previous_channels.clone(),revision,self.state.flow_extension_generation).with_baseline(self.state.previous_snapshot.as_deref()).with_cache(self.neural_cache()).for_instance(self.instance_identity()))
  }
 }
 
 impl FlowEvalSession{
  /// 🧵️ Captures the supplied current registry without granting an older baseline a newer generation.
- pub fn evaluation_work_with_registry(&self,infos:SharedOwner<HistoryFoldIndex<String, OperatorInfo>>,registry:neural::SharedRegistry,revision:u64,generation:u64)->FlowEvaluationWork{FlowEvaluationWork::new(infos,registry,if self.state.flow_extension_generation==generation{self.state.previous_channels.clone()}else{None},revision,generation).with_cache(self.neural_cache())}
+ pub fn evaluation_work_with_registry(&self,infos:SharedOwner<HistoryFoldIndex<String, OperatorInfo>>,registry:neural::SharedRegistry,revision:u64,generation:u64)->FlowEvaluationWork{FlowEvaluationWork::new(infos,registry,if self.state.flow_extension_generation==generation{self.state.previous_channels.clone()}else{None},revision,generation).with_baseline(self.state.previous_snapshot.as_deref().filter(|_|self.state.flow_extension_generation==generation)).with_cache(self.neural_cache()).for_instance(self.instance_identity())}
  /// 📥️ Moves genuine preborn baseline leases through the session's original retirement boundary.
  pub fn receive_eval_baseline_sources(&mut self,snapshot:&mut Option<SharedOwner<TreeSnapshot>>,channels:&mut Option<SharedOwner<EvalChannels>>,generation:u64,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
   self.state.scene_eval_paired=false;

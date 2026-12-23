@@ -42,7 +42,7 @@ export function tableSceneFromLanes(spine: TableScene, laneTexts: ReadonlyMap<st
 
 /** 🖌️ A 2D paint surface scene payload — mirrors the wasm `componentScene` node's `paint2d` field. */
 export type Paint2dImageGrid={readonly x:number;readonly y:number;readonly width:number;readonly height:number;readonly bilinear:boolean};
-export type Paint2dEditingOptions={readonly filterKind:"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical";readonly filterAmount:number;readonly imageGrid:Paint2dImageGrid};
+export type Paint2dEditingOptions={readonly filterKind:"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise";readonly filterAmount:number;readonly imageGrid:Paint2dImageGrid;readonly paintTools?:{readonly gradientShape:"linear"|"radial";readonly gradientDither:boolean;readonly gradientStops:readonly {readonly at:number;readonly color:string}[];readonly tonalRange:"shadows"|"midtones"|"highlights"|"all";readonly shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";readonly shapeSides:number};readonly viewAids?:{readonly rulers:boolean;readonly grid:boolean;readonly gridSpacing:number;readonly guides:boolean;readonly snapping:boolean}};
 export type Paint2dScene = {
   readonly documentSyncJson: string;
   readonly assetsJson: string;
@@ -67,6 +67,8 @@ export type Paint2dScene = {
   readonly compositeViewportJson?: string;
   readonly compositeWindowId?: string;
   readonly compositeCameraJson?: string;
+  /** 🔤️ The open on-canvas text field of a composite, read with `parseTextOverlay`. */
+  readonly textEdit?: import("../🔤️text-overlay/🟦️.ts").TextOverlay;
   /** 🚚️ The spine's lane manifest — see {@link PAINT2D_SCENE_LANES}. */
   readonly lanes?: readonly SceneLaneRef[];
 };

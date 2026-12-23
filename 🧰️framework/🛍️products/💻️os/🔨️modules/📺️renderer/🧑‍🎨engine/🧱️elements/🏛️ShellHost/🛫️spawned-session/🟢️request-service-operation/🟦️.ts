@@ -16,9 +16,13 @@ import { decodeBrowserActorHostEffectsV1 } from "@semio-tech/framework/browser-b
 import { InferencePortOpeningMailboxV1 } from "@semio-tech/framework/inference/opening";
 import { browserActorProgramIsFocusedV1, browserActorProgramIsPublishedV1, browserActorSpawnedRowV1, browserDocumentActorIdentityV1, sameBrowserActorProgramV1 } from "./🪪️owner/🟦️.ts";
 import { spawnedProgramViewStateV1 } from "../../🪟️spawned-program/🟦️.ts";
-import type { BrowserActorActionResultV1, BrowserActorMountedDownloadRequestV1, SignedOriginalMediaInput } from "@semio-tech/framework/browser-bundle/action-handoff";
+import type { BrowserActorActionResultV1, BrowserActorMountedDownloadRequestV1, SignedOriginalMediaInput, BrowserActorNaturalSourceStepV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import type { ShellCoreAfterContributionsAndRefresh } from "../../🔁️contributions-refresh/🟦️.ts";
 import type { useDocumentServicesState } from "../🔶️document-services/🟦️.ts";
+
+/** 📰️ Whether a guest result reached the shell whole: every history patch taken, every effect done and its view update
+ * scheduled. Anything deferred or dropped is `unavailable`, so nobody acknowledges it as applied. */
+export type ShellPublicationV1 = "applied" | "unavailable";
 
 /** 🔵 Builds requestServiceOperation, directBrowserActorForSession, dispatchDirectBrowserActorCommand of useSpawnedSession. */
 export function useRequestServiceOperationState({ documentServices, loadedPluginsRef, inferencePortOwnerRef, inferencePortOpeningRef, openDocumentSessionsRef, verifiedSessionAuthorityRef, identityRef, retiredSessionDocumentOwnersRef, inferencePortEpochRef, ensureBackboneWorker, inferencePortAuthorityRef, dispatch, browserActorUiByRuntimeKeyRef, shellStateRef, applyHistoryPatch, core }: Pick<ReturnType<typeof useDocumentServicesState>, "documentServices" | "loadedPluginsRef" | "inferencePortOwnerRef" | "inferencePortOpeningRef" | "openDocumentSessionsRef" | "verifiedSessionAuthorityRef" | "identityRef" | "retiredSessionDocumentOwnersRef" | "inferencePortEpochRef" | "ensureBackboneWorker" | "inferencePortAuthorityRef" | "dispatch" | "browserActorUiByRuntimeKeyRef" | "shellStateRef" | "applyHistoryPatch"> & { readonly core: ShellCoreAfterContributionsAndRefresh }) {
@@ -126,6 +130,13 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
           if (!current()) throw new Error("claimed-download-owner-retired");
           return receipt;
         },
+        crossNaturalSource: async (step: BrowserActorNaturalSourceStepV1) => {
+          const store = retained.windows.get(identity.windowKindId);
+          if (!current() || store === undefined) throw new Error("natural-source.stale-owner");
+          const result = await retained.actions.crossNaturalSource({ scope: retained.scope, verifiedSurfaceId: retained.verifiedSurfaceId, activationGeneration: retained.activationGeneration, appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, instanceId: identity.instanceId, surfaceRevision: store.getRevisionSnapshot() }, step);
+          if (!current()) throw new Error("natural-source.stale-owner");
+          return result;
+        },
         crossOriginalMedia: async (input: SignedOriginalMediaInput) => {
           const store = retained.windows.get(identity.windowKindId);
           if (!current() || store === undefined) throw new Error("signed-original-media.stale-owner");
@@ -142,20 +153,21 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
     };
   }, [core.captureEffectOwner, core.captureDialogOrigin, core.postBrowserActorViewState, ensureBackboneWorker]);
 
-  const publishBrowserActorResult = useCallback(async (actor: Actor, result: BrowserActorActionResultV1, effectOwner: ReturnType<typeof core.captureEffectOwner>, actionId?: string) => {
+  const publishBrowserActorResult = useCallback(async (actor: Actor, result: BrowserActorActionResultV1, effectOwner: ReturnType<typeof core.captureEffectOwner>, actionId?: string): Promise<ShellPublicationV1> => {
     const { entry, current } = actor;
     if (!current() || !core.isCurrentEffectOwner(effectOwner)) throw new Error("action-owner-mismatch: signed document owner retired");
     const effects = decodeBrowserActorHostEffectsV1(result.hostEffects);
+    let accepted = true;
     for (const patch of result.historyPatches) {
-      if (!core.isCurrentEffectOwner(effectOwner)) return;
-      applyHistoryPatch(decodePackWire(Uint8Array.from(patch), "$.historyPatch") as HistoryPatch, false, { pluginId: entry.session.pluginId, instanceId: entry.session.instanceId });
+      if (!core.isCurrentEffectOwner(effectOwner)) return "unavailable";
+      if (!applyHistoryPatch(decodePackWire(Uint8Array.from(patch), "$.historyPatch") as HistoryPatch, false, { pluginId: entry.session.pluginId, instanceId: entry.session.instanceId })) accepted = false;
     }
     const primary = shellStateRef.current.pluginRuntime.session;
-    if (!primary || !current()) return;
+    if (!primary || !current()) return "unavailable";
     const source = entry.session;
     const binding = parsePanelState(primary.viewState)?.spawnedApps.find(candidate => candidate.pluginId === source.pluginId && candidate.appId === source.app.id && candidate.instanceId === source.instanceId);
     const workspace = binding ? core.spawnedWorkspacesRef.current.read(binding) : undefined;
-    if (!sameBrowserActorProgramV1(primary, source) && !workspace) return;
+    if (!sameBrowserActorProgramV1(primary, source) && !workspace) return "unavailable";
     const live = sameBrowserActorProgramV1(primary, source) ? primary : { ...source, viewState: spawnedProgramViewStateV1(primary.viewState, source.app, workspace!.activeModeId) };
     actor.retained.actions.watchClaimedDownload(result, ({ started, filename, mimeType, maximumBytes }) => {
       if (!current() || !core.isCurrentEffectOwner(effectOwner)) return;
@@ -165,7 +177,9 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
       });
     });
     const dirty = browserActorWindowConfigDispatchUiScopeV1(result, actionId);
-    if (effects.length > 0 || dirty.kind !== "none") await core.applyHostEffectsRef.current(effects, live, dirty, effectOwner);
+    let publication: ShellPublicationV1 = effects.length > 0 || dirty.kind !== "none" ? "unavailable" : "applied";
+    if (publication === "unavailable") await core.applyHostEffectsRef.current(effects, live, dirty, effectOwner, undefined, (observed) => { publication = observed; });
+    return accepted ? publication : "unavailable";
   }, [applyHistoryPatch, core.isCurrentEffectOwner]);
 
   const dispatchDirectBrowserActorCommand = useCallback(async (

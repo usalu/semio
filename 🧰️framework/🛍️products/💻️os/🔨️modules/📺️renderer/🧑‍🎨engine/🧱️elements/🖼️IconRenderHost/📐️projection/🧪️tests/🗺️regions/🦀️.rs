@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use super::{Region, RegionStep, Regions};
+use super::{Backing, BackingPaint, Region, RegionStep, Regions};
 use serde_json::Value;
 
 type Triangle = [[f64; 3]; 3];
@@ -16,6 +16,7 @@ struct Scene {
     opaque: Vec<(Triangle, u32)>,
     translucent: Vec<(Triangle, u32)>,
     boundaries: Vec<[[f64; 3]; 2]>,
+    junctions: Vec<[[f64; 3]; 2]>,
 }
 
 fn number(value: &Value) -> f64 {
@@ -37,12 +38,17 @@ fn triangles(polygons: &Value) -> Vec<(Triangle, u32)> {
         .collect()
 }
 
+fn segments(lines: &Value) -> Vec<[[f64; 3]; 2]> {
+    list(lines).iter().map(|line| std::array::from_fn(|end| [number(&line[end][0]), number(&line[end][1]), 0.0])).collect()
+}
+
 fn scene(case: &Value) -> Scene {
     Scene {
         dimensions: (number(&case["width"]) as u32, number(&case["height"]) as u32),
         opaque: triangles(&case["polygons"]),
         translucent: triangles(&case["translucent"]),
-        boundaries: list(&case["boundaries"]).iter().map(|line| std::array::from_fn(|end| [number(&line[end][0]), number(&line[end][1]), 0.0])).collect(),
+        boundaries: segments(&case["boundaries"]),
+        junctions: case["junctions"].as_array().map_or_else(Vec::new, |_| segments(&case["junctions"])),
     }
 }
 
@@ -66,7 +72,10 @@ fn load(scene: &Scene) -> Regions {
         regions.add_translucent(points, paint);
     }
     for &points in &scene.boundaries {
-        regions.add_boundary(points);
+        regions.add_boundary(points, false);
+    }
+    for &points in &scene.junctions {
+        regions.add_boundary(points, true);
     }
     regions
 }
@@ -122,7 +131,7 @@ fn random_scene(seed: u64, count: u32, half: u32) -> Scene {
     opaque.push(([[-size, -size, far], [size, -size, far], [size, size, far]], 0));
     opaque.push(([[-size, -size, far], [size, size, far], [-size, size, far]], 0));
     let boundaries = opaque[..count as usize].iter().flat_map(|&(points, _)| outline(points)).collect();
-    Scene { dimensions: (half * 2, half * 2), opaque, translucent: Vec::new(), boundaries }
+    Scene { dimensions: (half * 2, half * 2), opaque, translucent: Vec::new(), boundaries, junctions: Vec::new() }
 }
 
 fn signed_area(points: &[[f64; 2]]) -> f64 {
@@ -147,6 +156,23 @@ fn assert_shared_vertices(regions: &[Region]) {
 }
 
 #[test]
+fn match_shared_fixture_backings() {
+    let cases: Vec<Value> = list(&fixture()["cases"]).iter().filter(|case| case.get("paints").is_some()).cloned().collect();
+    assert!(!cases.is_empty());
+    for case in &cases {
+        let mut regions = load(&scene(case));
+        let paints = list(&case["paints"]).iter().map(|paint| (!paint.is_null()).then(|| BackingPaint { target: number(&paint["target"]) as u32, color: number(&paint["color"]) as u32 })).collect();
+        regions.back(paints, case["acrossTargets"].as_bool().expect("flag"));
+        while matches!(regions.step(), RegionStep::Pending) {}
+        let expected: Vec<Backing> = list(&case["backings"])
+            .iter()
+            .map(|backing| Backing { target: number(&backing["target"]) as u32, color: number(&backing["color"]) as u32, loops: serde_json::from_value(backing["loops"].clone()).expect("loops") })
+            .collect();
+        assert_eq!(regions.take_backings(), expected, "{}", case["id"]);
+    }
+}
+
+#[test]
 fn match_shared_fixture_regions() {
     for case in list(&fixture()["cases"]) {
         let regions = run(&scene(case));
@@ -160,8 +186,8 @@ fn match_shared_fixture_regions() {
 }
 
 #[test]
-fn ignore_insertion_order_and_segment_direction() {
-    let mut scenes: Vec<Scene> = list(&fixture()["cases"]).iter().map(scene).collect();
+fn ignore_insertion_order_without_equal_depths_and_segment_direction() {
+    let mut scenes: Vec<Scene> = list(&fixture()["cases"]).iter().filter(|case| case["id"] != "coincident-paints" && case["id"] != "coplanar-tessellations").map(scene).collect();
     scenes.extend((0..4).map(|seed| random_scene(seed, 40, 32)));
     let mut random = Random(11);
     for mut scene in scenes {
@@ -196,7 +222,7 @@ fn survive_arbitrary_boundaries_on_a_tiny_grid() {
         let mut point = || [random.below(9) as f64 / 1024.0, random.below(9) as f64 / 1024.0, 0.0];
         let boundaries = (0..12).map(|_| [point(), point()]).collect();
         let cover = [[[-8.0, -8.0, 0.0], [24.0, -8.0, 0.0], [-8.0, 24.0, 0.0]]].map(|points| (points, 1));
-        let regions = run(&Scene { dimensions: (16, 16), opaque: cover.to_vec(), translucent: Vec::new(), boundaries });
+        let regions = run(&Scene { dimensions: (16, 16), opaque: cover.to_vec(), translucent: Vec::new(), boundaries, junctions: Vec::new() });
         let total: f64 = regions.iter().flat_map(|region| &region.loops).map(|points| signed_area(points)).sum();
         assert_eq!(total, 256.0);
     }
@@ -209,7 +235,7 @@ fn round_to_an_arrangement_without_crossings_or_touched_vertices() {
         let size = 4 + round % 40;
         let mut point = || [random.below(size) as f64 / 1024.0, random.below(size) as f64 / 1024.0, 0.0];
         let boundaries: Vec<_> = (0..10).map(|_| [point(), point()]).collect();
-        let mut regions = load(&Scene { dimensions: (2, 2), opaque: Vec::new(), translucent: Vec::new(), boundaries });
+        let mut regions = load(&Scene { dimensions: (2, 2), opaque: Vec::new(), translucent: Vec::new(), boundaries, junctions: Vec::new() });
         while regions.step() == RegionStep::Pending {}
         for &[u, v] in &regions.edges {
             let [a, b] = [u, v].map(|id| regions.vertices[id as usize]);
@@ -278,7 +304,7 @@ fn report_timings() {
             }
         }
     }
-    report("mesh", &Scene { dimensions: (1600, 1200), opaque, translucent: Vec::new(), boundaries });
+    report("mesh", &Scene { dimensions: (1600, 1200), opaque, translucent: Vec::new(), boundaries, junctions: Vec::new() });
     let mut near = |spread: u64| {
         let center = [random.coordinate(780), random.coordinate(580)];
         let depth = random.below(1000) as f64;
@@ -286,5 +312,5 @@ fn report_timings() {
     };
     let opaque: Vec<(Triangle, u32)> = (0..100_000).map(|index| (near(256), index % 9)).collect();
     let boundaries = (0..20_000).map(|_| { let points = near(512); [points[0], points[1]] }).collect();
-    report("scatter", &Scene { dimensions: (1600, 1200), opaque, translucent: Vec::new(), boundaries });
+    report("scatter", &Scene { dimensions: (1600, 1200), opaque, translucent: Vec::new(), boundaries, junctions: Vec::new() });
 }

@@ -21,10 +21,16 @@ pub struct SetResultDisplay {
     pub source_id: Option<String>,
     pub mode: String,
     pub mode_index: u32,
+    pub contour_scalar: Option<String>,
     pub field: Option<String>,
     pub value: Option<String>,
     /// 🪟️ The results window this gesture speaks for, as the panel control tagged it.
     pub window_id: Option<String>,
+}
+
+/// 🎨️ Admits one contour scalar key or refuses with the localized `fem3d.results.contour-unknown` notice.
+fn contour_scalar(value: &str) -> Result<semio_s_fem_app_surface::ContourScalar, Fault> {
+    semio_s_fem_app_surface::ContourScalar::try_from(value).map_err(|error| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("fem3d.results.contour-unknown"), error))
 }
 
 /// 👁️ Applies ONE named display field, leaving the rest of the window's state alone.
@@ -39,6 +45,7 @@ fn apply_field(config: &mut results::config::Fem3dResultsWindowConfig, field: &s
             let index = value.trim().parse::<f64>().map_err(|_| Fault::from(format!("fem3d.results.value: '{value}' is not a number")))?;
             config.result_mode_index = semio_s_fem_app_surface::mode_index_of_number(index);
         }
+        "contourScalar" => config.contour_scalar = contour_scalar(value)?,
         other => return Err(Fault::from(format!("fem3d.results.field: '{other}' is not a display field"))),
     }
     Ok(())
@@ -81,6 +88,7 @@ pub fn handle_window(payload: &SetResultDisplay, cfg: &ConfigView<'_, NoConfig>,
             next.result_source_id = payload.source_id.clone();
             next.result_mode = semio_s_fem_app_surface::ResultMode::try_from(payload.mode.as_str()).map_err(Fault::from)?;
             next.result_mode_index = payload.mode_index;
+            if let Some(scalar) = payload.contour_scalar.as_deref().filter(|scalar| !scalar.is_empty()) { next.contour_scalar = contour_scalar(scalar)?; }
         }
     }
     next.validate_result_source().map_err(|error| Fault::from(error.to_string()))?;

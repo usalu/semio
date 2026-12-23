@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/create-group/schema.json",
+  "title": "CreateGroup",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "group"
+  ],
+  "x-semio-inverse-rows": {
+    "bounded": 8191
+  },
+  "properties": {
+    "mutation": {
+      "const": "createGroup"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Group id",
+          "de": "Gruppen-Id"
+        },
+        "group": "identity",
+        "order": 10
+      }
+    },
+    "group": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Group",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Group",
+          "de": "Gruppe"
+        },
+        "group": "value",
+        "order": 20
+      }
+    }
+  }
+}

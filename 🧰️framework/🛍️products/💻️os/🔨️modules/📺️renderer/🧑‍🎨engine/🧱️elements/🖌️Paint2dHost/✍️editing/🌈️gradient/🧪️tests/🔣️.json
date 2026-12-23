@@ -1,0 +1,13 @@
+{
+  "extent": { "width": 64, "height": 64 },
+  "tools": { "gradientShape": "linear", "gradientDither": true, "gradientStops": [{ "at": 0, "color": "#000000ff" }, { "at": 65536, "color": "#ffffffff" }], "tonalRange": "midtones" },
+  "keyboard": [
+    { "name": "arrows move the start, Enter fixes it, Shift moves the end by ten, Enter commits", "keys": [["ArrowLeft", false], ["Enter", false], ["ArrowRight", true], ["ArrowDown", false], ["Enter", false]], "outcomes": ["start", "end", "end", "end", "commit"], "args": { "layerId": "p", "shape": "linear", "startX": 31, "startY": 32, "endX": 41, "endY": 33, "dither": true } },
+    { "name": "Enter without a moved end is degenerate", "keys": [["Enter", false], ["Enter", false], ["Enter", false]], "outcomes": ["start", "end", "degenerate"], "args": null },
+    { "name": "Shift clamps to the image", "keys": [["ArrowUp", true], ["ArrowUp", true], ["ArrowUp", true], ["ArrowUp", true], ["Enter", false], ["ArrowDown", true], ["Enter", false]], "outcomes": ["start", "start", "start", "start", "end", "end", "commit"], "args": { "layerId": "p", "shape": "linear", "startX": 32, "startY": 0, "endX": 32, "endY": 10, "dither": true } }
+  ],
+  "renders": [
+    { "shape": "linear", "start": [8, 0], "end": [56, 0], "samples": [{ "at": [2, 10], "grey": 0 }, { "at": [32, 40], "grey": 130 }, { "at": [62, 5], "grey": 255 }] },
+    { "shape": "radial", "start": [32, 32], "end": [56, 32], "samples": [{ "at": [32, 32], "grey": 4 }, { "at": [44, 32], "grey": 133 }, { "at": [2, 2], "grey": 255 }] }
+  ]
+}

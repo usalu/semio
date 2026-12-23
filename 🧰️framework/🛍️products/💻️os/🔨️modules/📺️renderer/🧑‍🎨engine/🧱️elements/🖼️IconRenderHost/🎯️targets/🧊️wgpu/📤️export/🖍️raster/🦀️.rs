@@ -11,33 +11,36 @@ const CLOSE_ITEMS: usize = 16 * 1024;
 const VECTOR_SCALE: u32 = 2;
 const FALLBACK_COLOR: [u8; 4] = [0x94, 0xa3, 0xb8, 255];
 
-/// 🗺️ How one raster request splits into a vector request, a GPU surface layer and a background.
+/// 🗺️ How one raster request splits into a vector request, a GPU surface layer and a background; the vector request is
+/// drawn without its background. A section has no GPU layer: its surfaces are drawn as vectors, cut like the SVG.
 pub(super) struct IconRasterPlan {
     pub(super) vector_request: String,
     pub(super) surfaces: bool,
     pub(super) surface_opacity: f32,
     pub(super) background: Option<[u8; 4]>,
     pub(super) ellipse: bool,
+    pub(super) pixels_per_metre: u32,
 }
 
 pub(super) fn raster_plan(request_json: &str) -> Result<IconRasterPlan, String> {
     let mut request: Value = serde_json::from_str(request_json).map_err(|error| format!("icon export request was invalid: {error}"))?;
     let object = request.as_object_mut().ok_or("icon export request was not an object")?;
     let mut drawing = object.get("drawing").filter(|drawing| drawing.is_object()).cloned().unwrap_or_else(|| json!({}));
+    let request_is_whole = object.get("section").is_none_or(Value::is_null);
     let fill = drawing["fill"].as_bool().unwrap_or(true);
     let opacity = drawing["fillOpacity"].as_f64().unwrap_or(1.0) as f32;
     let restyled = drawing["layerMappings"].as_array().is_some_and(|mappings| mappings.iter().any(|mapping| !mapping["fillColor"].is_null() || mapping["visible"] == Value::Bool(false)));
-    let surfaces = fill && opacity > 0.0 && drawing["fillStyle"].as_str().unwrap_or("shaded") == "shaded" && drawing["fillColor"].is_null() && !restyled;
+    let surfaces = fill && opacity > 0.0 && request_is_whole && drawing["fillStyle"].as_str().unwrap_or("shaded") == "shaded" && drawing["fillColor"].is_null() && !restyled;
     let background = object.get("background").and_then(Value::as_str).map(str::trim).filter(|color| drawing["background"].as_bool().unwrap_or(true) && !color.is_empty() && !color.eq_ignore_ascii_case("transparent")).map(hex_color);
     let ellipse = object.get("shape").and_then(Value::as_str) == Some("ellipse");
-    drawing["background"] = Value::Bool(false);
+    let pixels_per_metre = (object.get("resolution").and_then(Value::as_f64).unwrap_or(96.0) / 0.0254).round() as u32;
     if surfaces {
         drawing["fill"] = Value::Bool(false);
     }
     object.insert("drawing".into(), drawing);
     object.insert("format".into(), json!("svg"));
     object.remove("shape");
-    Ok(IconRasterPlan { vector_request: request.to_string(), surfaces, surface_opacity: opacity.clamp(0.0, 1.0), background, ellipse })
+    Ok(IconRasterPlan { vector_request: request.to_string(), surfaces, surface_opacity: opacity.clamp(0.0, 1.0), background, ellipse, pixels_per_metre })
 }
 
 /// ✂️ The GPU surface pass draws no mesh edges: every raster line comes from the vector drawing.
@@ -74,6 +77,7 @@ pub struct IconRasterComposite {
     surface_opacity: f32,
     background: Option<[u8; 4]>,
     ellipse: bool,
+    pixels_per_metre: u32,
     vector: Vec<u8>,
     tree: Option<usvg::Tree>,
     width: u32,
@@ -88,7 +92,12 @@ pub struct IconRasterComposite {
 
 impl IconRasterComposite {
     pub(super) fn new(plan: &IconRasterPlan, vector: Vec<u8>, width: u32, height: u32) -> Self {
-        Self { surfaces: plan.surfaces, surface_opacity: plan.surface_opacity, background: plan.background, ellipse: plan.ellipse, vector, tree: None, width, height, sum: Vec::new(), linear: std::array::from_fn(|channel| srgb_to_linear(channel as u8)), sample: 0, accumulated: 0, row: 0, output: Vec::new() }
+        Self { surfaces: plan.surfaces, surface_opacity: plan.surface_opacity, background: plan.background, ellipse: plan.ellipse, pixels_per_metre: plan.pixels_per_metre, vector, tree: None, width, height, sum: Vec::new(), linear: std::array::from_fn(|channel| srgb_to_linear(channel as u8)), sample: 0, accumulated: 0, row: 0, output: Vec::new() }
+    }
+
+    /// 📏️ The physical density the encoded sheet declares.
+    pub(super) fn pixels_per_metre(&self) -> u32 {
+        self.pixels_per_metre
     }
 
     fn samples(&self) -> usize {

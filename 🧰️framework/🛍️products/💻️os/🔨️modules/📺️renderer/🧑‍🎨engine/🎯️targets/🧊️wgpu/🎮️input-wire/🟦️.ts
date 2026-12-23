@@ -1,5 +1,6 @@
 import type { BrowserFrameDomEvent } from "../🚚️browser-frame-transport/🖱️dom-events/🟦️.ts";
 import { accessibilityMirrorOwnsKey, WGPU_ACCESSIBILITY_MIRROR_ID } from "../♿️accessibility-mirror/🟦️.ts";
+import { chordKeyV1 } from "../../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🔤️chord-key/🟦️.ts";
 
 export type BrowserKeyboardEvent = Extract<BrowserFrameDomEvent, { readonly type: "keydown" | "keyup" }>;
 
@@ -89,7 +90,7 @@ export function wireBrowserKeyboard(root: HTMLElement, canvas: HTMLCanvasElement
       if (!modifier) event.preventDefault();
     }
     heldModifiers = [["Shift", event.shiftKey], ["Control", event.ctrlKey], ["Alt", event.altKey], ["Meta", event.metaKey]].filter(([, held]) => held).map(([key]) => key as string);
-    const fields = { key: event.key, shift: event.shiftKey, ctrl: event.ctrlKey, alt: event.altKey, meta: event.metaKey };
+    const fields = { key: chordKeyV1(event.key, event.code, event.metaKey, event.altKey), shift: event.shiftKey, ctrl: event.ctrlKey, alt: event.altKey, meta: event.metaKey };
     admit(type === "keydown" ? { type, ...fields, repeat: event.repeat } : { type, ...fields });
   };
   const down = (event: KeyboardEvent) => key(event, "keydown");

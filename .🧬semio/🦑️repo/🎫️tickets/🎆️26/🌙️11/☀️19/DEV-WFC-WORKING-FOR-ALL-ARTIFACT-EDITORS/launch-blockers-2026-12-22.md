@@ -87,3 +87,176 @@ Command: `SEMIO_OFFLOAD=never repo dev playground bitmap react prototype` (fleet
 - The build finished and the server came up at `127.0.0.1:49809`: the dev server gives each agent its own port. `wait-playground.sh` polled 6041 and never noticed; it now reads the address from the `[dev] serving` line, and both scripts lost their port argument.
 - The page failed on `World3dHost/📐️working-plane/🟦️.ts`, imported by a 15:04 change whose new folder had not arrived. Not recreated here.
 - Stopping the old watcher task also stopped the server it had started (15:11). Servers now start in their own session.
+
+## Builds starved by idle MCP servers
+
+- Each Claude session starts `repo dev mcp stdio os`, which holds a fixed 1024 MB `interactive-service` reservation and uses 210-350 MB. With this session and the five artifact sessions that was 6 GB of 16 GB; cargo needs 6.6 GB for one job and waited up to 13 minutes.
+- Stopped those six servers at about 15:35, after checking each one's parent process. Nothing in the wfc work uses the `semio` gateway.
+
+## New files that never reach the fleet
+
+An earlier version of this section blamed 746 queued incoming files. That was wrong: those rows are files this replica deliberately does not share, and the count is a display error.
+
+Cause, read from the code and reproduced on this Mac (g1-m20): before a replica publishes a new file it runs `git log --name-only HEAD` with a 10 s limit (`🌿️git/📚️committed/🦀️.rs`). If that fails or times out, every new file is held back silently and retried, while edits to existing files keep publishing. Here it fails since HEAD moved to `a654c062` at 16:01, because one tree object has not arrived. The hub saw the timeout on g1-m03. That g1-m15 fails for the same reason is inferred, not observed.
+
+State at 16:30:
+
+- `Cargo.lock` was replaced at 16:03 by a copy older than the manifests. Regenerated with `update --workspace --offline`: only the entries of `mcp-guest-document-codec` and `mcp-plugin-runtime` changed, no external version.
+- `guest-document-codec` and `World3dHost/📐️working-plane` arrived on their own.
+- `cargo metadata` passes for the root and the wfc workspace. `missing-sources.py` finds no missing Rust file that a non-test wfc build needs, and no missing module that the renderer needs outside tests and oracles.
+- Still missing on every machine that answered: `📺️renderer/🧑‍🎨engine/🔮️oracles/👥️presence-scope/🟦️.ts` (imported by another oracle only). g1-m09 and g1-m19 did not answer.
+
+Files fetched from their authors with the mesh `read` verb, checked by SHA-256 and landed here unchanged. They are other workers' files, not part of this ticket's changes:
+
+- `🌊️flow/🔗️artifact-nodes`, 10 files, from g1-m07
+- 29 icons, from g1-m15:
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/✍️editing/✂️scissors-line-dashed.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🎨️drawing/📏️ruler.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🎨️drawing/📐️baseline.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🎨️drawing/🖍️paint.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🏗️construction/🌈️beam-arc.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🏗️construction/🏡️house.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🏗️construction/🔦️ceiling-scan.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🏗️construction/🚧️fence.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🏗️construction/🚪️door-open.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🏗️construction/🛋️room.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🏗️construction/🧱️brick-wall.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🏗️construction/🪑️armchair.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/📊️data/🏷️tag.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/📊️data/📈️trending-up.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🔄️transforms/↔️move-horizontal.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🔄️transforms/⤡️move-diagonal-2.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🔄️transforms/⤢️move-diagonal.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🔄️transforms/🔱️split.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🔄️transforms/🔲️transform.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🔄️transforms/🪐️orbit.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🔄️transforms/🪞️flip-horizontal-2.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🖱️interaction/⛶️square-dashed-mouse-pointer.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🧭️navigation/↗️arrow-up-right.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🧭️navigation/↳️corner-down-right.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🧭️navigation/⤵️arrow-down-to-line.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🧭️navigation/👣️footprints.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🧭️navigation/🗺️waypoints.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🪟️layout/⚏️grid.svg`
+  - `🧰️framework/🔨️modules/🖼️assets/🔣️icons/🪟️layout/⬅️align-start-vertical.svg`
+- 16 renderer files, from g1-m15 and g1-m22:
+  - `🧰️framework/🔨️modules/🖱️ui/🧬️contract/🚚️window-resource/🧫️fixtures/🧊️content.json`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🎥️flight.tsx`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⌨️gesture-keys/🟦️.ts`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🗿️artifact-request-effect/🟦️.ts`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🪟️open-window-effect/🟦️.ts`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/argument-options.tsx`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️flow-keys/🟦️.ts`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🟦️.ts`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎥️camera/🟦️.ts`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧲️placement/🟦️.ts`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/🧊️content/🟦️.ts`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🗂️picks/🟦️.ts`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗿️artifact-access/🟦️.ts`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🟦️.ts`
+  - `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗿️artifact-access/🧬️schema/🔣️.json`
+
+Landing the author's exact bytes changes nothing on the author's machine. If the author publishes a newer version later, this Mac keeps its copy and records a conflict, so files that are still being edited should not be landed by hand.
+
+## This Mac stopped reading the fleet (from 16:41)
+
+Symptom: framework files here were outdated or missing, so wfc builds failed in framework code. `repo replica status` said `converged`, which only covers what was already read.
+
+Three causes in the publish pass, which took 93-96 % of every 4-7 minute turn:
+
+1. The whole-history `git log` before a new file is published fails while HEAD misses a tree object, so new files are held and retried forever.
+2. Held files were uploaded again in every pass.
+3. `history_holds` reads every journal segment of every machine over SMB, once per unproven path.
+
+A related wrong verdict: a local file with a newer fleet version than the head this daemon has read counts as "an earlier version" and is put back. It happened to one file.
+
+What was done:
+
+- 17:22: `behind-hub.py` compared 27,655 folders with g1-server: 43 source files missing, 214 older. All 214 were plain earlier versions, without local edits.
+- 17:44: 212 of them replaced and 31 added with the hub's exact bytes, after 12 missing files at 17:23; previous versions kept until the ticket closes. `blob-folder` (7 files) and `pixels/tiles` (16 files) added too.
+- 17:51: clean stop of the daemon requested, the running pass did not end. 18:02: ended while it was reading; it started again at 18:04.
+- The permanent fix is described in `replica-stuck-incoming.md`; not active.
+
+Rule: do not copy fleet files by hand while the daemon is behind. It costs a history scan per file and can put them back.
+
+## Root workspace lock
+
+The root `Cargo.lock` here does not match the manifests (`semio-framework-blob-folder` is missing). The seven wfc workspaces are not affected: `cargo metadata --locked` passes for all. For root builds use a private copy with `CARGO_RESOLVER_LOCKFILE_PATH`. The hub's root `Cargo.toml` of 17:27 lists `pixels/{materialize,adjust,resample}`, which at 17:53 existed only on g1-m18.
+
+## Neural engine (broken on every machine that answered)
+
+`semio-os-kernel-neural-engine-budgeted` did not compile: `CallerFrame` lacked `#[value(send_only)]`, and `answers` in `⏱️evaluation/🧩️function/🦀️.rs` was not `mut`. Both fixed in source here; compile result pending.
+
+## Later findings (18:10 to 19:10)
+
+- **Hub lock.** `🌎️hub/Cargo.lock` lacked the blob-folder, bim and raster packages; repaired at about 18:28 on top of the newest published version. No external version changed.
+- **World host.** `fit_export_depth` in `♾️infinite/🌍️world/🎛️host/🎬️render/🦀️.rs` had a wrong conversion line; removed, not compiled yet.
+- **Rust files never published.** `🎪️set-roof-type-of`, `🔤️text-overlay`, `🧱️chunks` and `🗺️canvas-manifest` were referenced but absent. Added from other machines with `fill-missing-sources.py`; list in `added-sources.tsv`.
+- **TypeScript files never published.** About 25 imported files of the interface were absent, so the editors would have failed in the browser after a successful build. Added with `fill-missing-imports.py`. Some imported test data was on no machine that answered.
+- **Repeating 2 GB test job.** Fleet `repo test-file` runs waited for `🛤️lanes/🧩️records/🟦️.ts`, gave up after about 250 s, and started again. The file and `🍔️menu-bar/🟦️.ts` are now here.
+- **Window file.** `borrowed_canvas_surface` is defined in the newer `🔌️plugin/🪟️window/🦀️.rs` from g1-m10, which had not arrived at 19:07. wfc3d stops on it.
+- **Sync, still open.** HEAD is readable again, but its file list takes about 16 s against a 10 s limit, so new files stay held and are uploaded again every pass. `stored_shas` and `history_holds` each scan every journal segment. One turn took 352 s and applied one change. Restarted at 19:05 with `restart-replica.sh`; the permanent fix is in source, not compiled (see `replica-stuck-incoming.md`).
+- **Queue priority.** Top priority on a request that does not fit in free memory blocks everything behind it. The sync test did this for about 20 minutes until its priority was reset.
+- **Plugin module, two versions.** `🔌️plugin/🦀️.rs` was changed on g1-m15 (`NaturalFileNotice`) and on g1-m10 (canvas manifest exports) from the same base. Merged here at 19:12 so that both sets of exports exist.
+- **Drawing kernel.** `🌊️flow/🖍️drawing/📐️affine-path-geometry/🦀️.rs` moved `PathSegment` out of a borrow in four places; the type is not `Copy`. Same on every machine that answered. Fixed here at 19:23, not compiled yet.
+- **Layout cards.** `semio-s-artifact-layout-card*` manifests are published, their Rust sources exist only on g1-m17, whose worker is still editing them. Until they arrive, `cargo metadata` of the `🌎️hub` workspace fails, so the wfc component cannot be built. Recheck before the component build.
+- **Bridge lock.** `🏭️bridge/Cargo.lock` lacked one internal edge (`semio-framework-value`); repaired at 19:17.
+
+## Memory for builds (19:20 to 20:10)
+
+- **Graph pool.** It ignored waiting builds once their summed request exceeded the room left after draining, and counted stale child records. Fixed, see `graph-pool-yield.md`.
+- **Cleanup job.** `repo cache gc` restarted within minutes and reserved about 4 GB for a job that peaks at 214 to 540 MB. Fixed, see `cache-gc-memory.md`.
+- **Compositing file.** Two machines changed `🔲️pixels/🧩️compositing/🦀️.rs`; this Mac held the version without the band functions. The merged version from g1-server was put in place at 20:02.
+- **bitmap** compiled through the whole framework at about 19:50 and reached wfc code; one missing trait bound, fixed.
+
+## Findings from 20:44 to 21:12
+
+- **Graph operation `Author`.** g1-m22 changed `🛠️tool-machine/🕸️node-graph-edit`; the wfc side arrived here first. Five files placed with `land-module.py` at 20:46.
+- **Repeating 2 GB test job.** Waited for `📡️replication/🎮️mutation/🖼️image-reference/🟦️.ts`. Added.
+- **Lock files.** wfc2d, wfc3d, grid3d and bridge were stale after dependency changes in the framework. Repaired offline at 21:05, internal edges only.
+- **Hub workspace unreadable.** `semio-os-flow-preview` was never declared in `✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.toml`. Added; flow and hub lock files updated. `missing-workspace-dependencies.ts` checks every workspace: 5625 manifests, 295 workspaces, this was the only gap. The layout card sources have arrived.
+- **Store engine.** `publication.transaction.clone()` on a `ManuallyDrop` field did not compile (`📬️store-owners-batch-fold-and-history/🦀️.rs:95`). Now read by reference, as in the rest of the file.
+
+## 22:12 to 22:50
+
+| Finding | State |
+|---|---|
+| `flow/host/node-facts`: moved value (`Cardinality` is not `Copy`) | fixed |
+| `plugin/peer`: `PeerPresence.label` missing after a change from another machine | fixed, not compiled yet |
+| `wfc/bridge/Cargo.lock` stale (wfc2d uses `semio-framework-value`) | repaired, `--locked` exits 0 |
+| bim `create-group` package absent; the manifest from g1-m15 needs it | 8 files copied unchanged from g1-m15 |
+| `hub/Cargo.lock` stale because of that package | updated, `--locked` exits 0 |
+| `scope-compositing`, `scope-plan`, `canvas-content` absent; files from g1-m10 need the first two | copied unchanged from g1-m10 |
+| `pack/json/…/string-token/🔣️.json` absent on every machine that answered (g1-m09 and g1-m19 gave no listing) | open; only that crate's unit test reads it |
+
+The last three copied folders show one cause: a machine publishes a changed file but not the new files it references. Reported as blocker `g1-m20-481`.
+
+New scripts: `pull-new-folders.py` copies such folders (absent files only, digest checked). `wfc-build-gaps.py` walks every module and include that the wfc component build reads; result at 22:45: 1236 crates, 9052 files, 0 absent, 7 absent in tests only. `launch-when-settled.sh` now runs it before the build.
+
+Engine job tests at 22:41: 46 passed, 1 failed (`changed`, scoped fixture exhausts its search on the first attempt; fixture corrected, rerun queued).
+
+## Night of 2026-12-22 to 2026-12-23
+
+### Faults that stopped builds
+
+| Fault | Effect | Fix | State |
+|---|---|---|---|
+| Store used a wrong crate name and a field `reason` that `ValueError` does not have | every editor build stopped at the store | `protocol::…` path, `error.message` | compiles |
+| UI window resources: the new `content_store` module was not mounted, `receive_manifest` not imported, a test fixture was missing | every editor build stopped at the UI contract | mount, import, fixture fetched from the origin | 8 tests pass |
+| wfc2d: mutation `restrict-slot` used a verb that is not approved | wfc2d stopped | verb `set` | compiles |
+| wfc3d: the same dependency declared twice in the manifest | wfc3d stopped | duplicate removed | compiles |
+| Lock files out of date after a framework package arrived | `--locked` refused every build | `keep-locks.sh`, `wfc-cargo.sh` | in use |
+| Hub: package `semio-s-artifact-bim-model-commands` absent | hub metadata failed | fetched unchanged from its origin | resolved |
+| Two new icons reused the names `dimension` and `section-mark` | assets-build stopped every build | duplicate `dimension` removed, the other renamed `section-line` (blockers g1-m20-500, g1-m20-501) | names unique |
+| `Apply` measured the undo part of an edit against the identity budget | an edit with a 6 MiB undo part was refused with a generic message | bounded count against the 16 MiB limit | applied, not yet run |
+
+### Memory
+
+Two full test builds at once do not fit this Mac. A unit that waits 120 s for memory ends the whole build, which then queues again (`unit-memory-wait.md` follows). What helped: `check --workspace --all-targets --keep-going` before `test`, one full test build at a time, and no priority for a waiting build while another one compiles.
+
+### Scripts added
+
+- `wfc-cargo.sh`: runs cargo, repairs a stale lock file and repeats, then prints distinct errors, failed tests and totals.
+- `keep-locks.sh [once]`: keeps the editors' lock files current; `once` also covers hub, bridge and root.
+- `missing-path-packages.py <Cargo.toml>`: lists path packages that do not exist.

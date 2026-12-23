@@ -188,4 +188,5 @@ pub struct KeybindingSpec {
     pub keys: String,
     pub controller_id: String,
     pub action: String,
+    pub args: Option<semio_framework_value::DslValue>,
 }

@@ -1,0 +1,33 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-raster-raster-editor-commands-paint"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Raster editor paint and filter commands"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-dsl-record = { workspace = true }
+semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-schema = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-ui-locale = { workspace = true }
+semio-s-artifact-raster-raster-editor-controls = { workspace = true }
+semio-s-artifact-raster-raster-editor-session = { workspace = true }
+semio-s-artifact-raster-raster-model = { workspace = true }
+semio-s-artifact-raster-raster-mutations = { workspace = true }
+semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }

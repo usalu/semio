@@ -121,13 +121,19 @@ impl FlowHost {
         let count = layout_count.max(1) as f64;
         let cluster_x = sum_x / count;
         let cluster_y = sum_y / count;
-        self.next_widget_serial += 1;
-        let cluster_id = format!("cluster_{}", self.next_widget_serial);
+        let cluster_id = loop {
+            self.next_widget_serial += 1;
+            let candidate = format!("cluster_{}", self.next_widget_serial);
+            if self.host_snapshot.widgets.iter().all(|widget| widget_id_for(widget) != candidate) {
+                break candidate;
+            }
+        };
         let inner_tree = Tree { neurons: inner_neurons, synapses: inner_synapses };
         let cluster = Widget::Cluster {
             id: cluster_id.clone(),
             name: "Cluster".into(),
             tree: inner_tree,
+            params: Default::default(),
             flow: FlowGui { camera: CameraJson { x: 0.0, y: 0.0, zoom: 1.0 }, nodes: inner_layout.into_iter().map(|(id, layout)| (id, FlowNodeGui { layout, chrome: NodeChrome::Plain { preview: true } })).collect(), previews: vec![] },
         };
         self.host_snapshot.widgets.retain(|widget| !selected.contains(widget_id_for(widget)));
@@ -170,7 +176,22 @@ impl FlowHost {
         let severed: Vec<String> = self.host_snapshot.synapses.iter().filter(|synapse| synapse.from == cluster_id || synapse.to == cluster_id).map(|synapse| synapse.id.clone()).collect();
         let had_layout = self.host_snapshot.layout.contains_key(cluster_id);
         let mut boundary_channels: HashMap<String, (String, String)> = HashMap::new();
+        let mut bypassed: BTreeSet<&str> = BTreeSet::new();
         for neuron in &tree.neurons {
+            let channel = neuron.params.get("channel").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str());
+            let generated = |boundary: &str, prefix: &str| neuron.id.starts_with(boundary) && channel.and_then(|channel| channel.strip_prefix(prefix)).is_some_and(|serial| serial.parse::<usize>().is_ok());
+            let inner = if neuron.kind == INPUT_KIND && generated("__in_", "input") {
+                tree.synapses.iter().find(|synapse| synapse.from == neuron.id).map(|synapse| (format!("{cluster_id}/{}", synapse.to), synapse.to_port.clone()))
+            } else if neuron.kind == OUTPUT_KIND && generated("__out_", "output") {
+                tree.synapses.iter().find(|synapse| synapse.to == neuron.id).map(|synapse| (format!("{cluster_id}/{}", synapse.from), synapse.from_port.clone()))
+            } else {
+                None
+            };
+            if let (Some(channel), Some(inner)) = (channel, inner) {
+                boundary_channels.insert(channel.to_string(), inner);
+                bypassed.insert(neuron.id.as_str());
+                continue;
+            }
             if neuron.kind == INPUT_KIND {
                 let channel = neuron.params.get("channel").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).unwrap_or(neuron.id.as_str()).to_string();
                 boundary_channels.insert(channel.clone(), (format!("{cluster_id}/{}", neuron.id), channel));
@@ -180,7 +201,7 @@ impl FlowHost {
             }
         }
         let mut restored_widgets = Vec::new();
-        for neuron in &tree.neurons {
+        for neuron in tree.neurons.iter().filter(|neuron| !bypassed.contains(neuron.id.as_str())) {
             let namespaced_id = format!("{cluster_id}/{}", neuron.id);
             if neuron.kind == INPUT_KIND || neuron.kind == OUTPUT_KIND {
                 let widget = neuron_to_exploded_widget(neuron);

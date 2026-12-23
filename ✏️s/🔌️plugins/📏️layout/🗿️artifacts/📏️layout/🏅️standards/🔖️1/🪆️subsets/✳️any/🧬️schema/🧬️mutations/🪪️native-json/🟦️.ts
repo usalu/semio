@@ -45,6 +45,7 @@ const fields = {
   UpdateGrid: { baselineGrid: word, baselineOffset: word, snapToBaseline: boolean }, SetFrameFlags: { ...target, locked: nullable(boolean), visible: nullable(boolean) },
   UpdateParagraphStyle: { ...id, name: string, fontFamily: string, fontSize: word, fontWeight: u32, leading: word, tracking: word, alignment: string },
   UpdateTextFrame: { ...target, storyId: string, threadNext: nullable(string), insetX: word, insetY: word, insetWidth: word, insetHeight: word },
+  UpdateCardFrame: { ...target, content: nullable(string), linkId: nullable(string) },
   UpdateLayer: { pageId: string, layerId: string, name: string, visible: boolean, locked: boolean },
   CreateCharacterStyle: { ...id, name: nullable(string), index: nullable(index) }, DeleteCharacterStyle: id,
   UpdateCharacterStyle: { ...id, name: nullable(string), fontFamily: nullable(string), fontSize: nullable(word), fontWeight: nullable(u32), italic: nullable(boolean), color: nullable(rgba), tracking: nullable(word) },

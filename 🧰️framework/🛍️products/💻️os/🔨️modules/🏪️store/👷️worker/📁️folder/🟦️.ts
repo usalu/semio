@@ -1,4 +1,4 @@
-import { type FetchTimeoutResponse, fetchWithTimeout } from "@semio-tech/framework";
+import { fetchWithTimeout } from "@semio-tech/framework";
 import type { PersistenceBinding } from "../../../../🟦️";
 import type { FolderCanonicalBootstrapMirrorOwner } from "./🏷️mirror-owner/🟦️.ts";
 import type { WireArtifactBootstrap } from "@semio-tech/framework-replication";
@@ -8,16 +8,10 @@ import { FOLDER_FETCH_TIMEOUT_MS, SANITY_POLL_MAX_MS, SANITY_POLL_MIN_MS } from 
 import { type ArtifactState, emitEvent } from "../🧾️document-state/🟦️.ts";
 import { executionTargetHex, ownedArrayBuffer } from "../📥️execution-target-read/🟦️.ts";
 import { folderCanonicalBootstrapMirrorHeaders, folderCanonicalBootstrapMirrorUrl } from "../🌉️wire-bridge/🟦️.ts";
-import { setStatus } from "../🎭️actor-lifecycle/🟦️.ts";
 import { seedConfigFacet } from "../🗂️config-lane/🟦️.ts";
 import { equalByteArrays } from "../📮️hub-outbox/🟦️.ts";
-import { folderEnvelopeUrl, folderWorkUnacknowledged, resumeBlockedFolderArchive } from "./✍️write/🟦️.ts";
-
-/** 🌉️ `fetchWithTimeout` only declares the structural subset every OTHER call site in this file
- * needs (`ok`/`status`/`headers.get`/`json`/`text`) so its own module never requires the ambient
- * `Response` type — the folder/blob reads here are the only callers that also need raw bytes, so
- * that one extra method is added locally instead of widening the shared interface for everyone. */
-export type BinaryFetchTimeoutResponse = FetchTimeoutResponse & { arrayBuffer(): Promise<ArrayBuffer> };
+import { folderEnvelopeUrl, folderWorkUnacknowledged, resumeBlockedFolderArchive, type BinaryFetchTimeoutResponse } from "./✍️write/🟦️.ts";
+import { setStatus } from "../🚦️document-status/🟦️.ts";
 
 export async function reserveFolderCanonicalBootstrapMirror(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>, bootstrap: WireArtifactBootstrap): Promise<FolderCanonicalBootstrapMirrorOwner> {
   const identity = { binding, documentId: state.config.documentId };

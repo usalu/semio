@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.thickness",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Thickness",
+      "de": "Dicke"
+    },
+    "reuse": {
+      "en": "Thickness",
+      "de": "Dicke"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Thickness of the element.",
+      "de": "Dicke des Bauteils."
+    },
+    "reuse": {
+      "en": "Thickness of the element.",
+      "de": "Dicke des Bauteils."
+    }
+  },
+  "field": "thickness",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m",
+    "minimum": 0.005,
+    "maximum": 2
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

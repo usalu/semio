@@ -1,0 +1,1021 @@
+{
+ "renders": [
+  {
+   "id": "rectangle-filled",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "rectangle",
+     "x": 2,
+     "y": 3,
+     "width": 10,
+     "height": 6
+    },
+    "fill": "#ff0000ff"
+   },
+   "expected": {
+    "offset": [
+     2,
+     3
+    ],
+    "size": [
+     10,
+     6
+    ],
+    "area": 60,
+    "areaTolerance": 0.02,
+    "pixels": [
+     {
+      "at": [
+       5,
+       5
+      ],
+      "rgba": [
+       255,
+       0,
+       0,
+       255
+      ]
+     },
+     {
+      "at": [
+       2,
+       3
+      ],
+      "rgba": [
+       255,
+       0,
+       0,
+       255
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "rectangle-filled-and-stroked",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "rectangle",
+     "x": 2,
+     "y": 2,
+     "width": 12,
+     "height": 8
+    },
+    "fill": "#00ff00ff",
+    "stroke": {
+     "color": "#0000ffff",
+     "width": 2
+    }
+   },
+   "expected": {
+    "offset": [
+     1,
+     1
+    ],
+    "size": [
+     14,
+     10
+    ],
+    "area": 140,
+    "areaTolerance": 0.02,
+    "pixels": [
+     {
+      "at": [
+       1,
+       1
+      ],
+      "rgba": [
+       0,
+       0,
+       255,
+       255
+      ]
+     },
+     {
+      "at": [
+       2,
+       5
+      ],
+      "rgba": [
+       0,
+       0,
+       255,
+       255
+      ]
+     },
+     {
+      "at": [
+       8,
+       6
+      ],
+      "rgba": [
+       0,
+       255,
+       0,
+       255
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "rectangle-translucent-on-half-pixels",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "rectangle",
+     "x": 0.5,
+     "y": 0.5,
+     "width": 4,
+     "height": 4
+    },
+    "fill": "#ff000080"
+   },
+   "expected": {
+    "offset": [
+     0,
+     0
+    ],
+    "size": [
+     5,
+     5
+    ],
+    "area": 8.031372549019608,
+    "areaTolerance": 0.02,
+    "pixels": [
+     {
+      "at": [
+       2,
+       2
+      ],
+      "rgba": [
+       255,
+       0,
+       0,
+       128
+      ]
+     },
+     {
+      "at": [
+       0,
+       0
+      ],
+      "rgba": [
+       255,
+       0,
+       0,
+       32
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "rounded-rectangle",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "roundedRectangle",
+     "x": 0,
+     "y": 0,
+     "width": 20,
+     "height": 12,
+     "radius": 4
+    },
+    "fill": "#102030ff"
+   },
+   "expected": {
+    "offset": [
+     0,
+     0
+    ],
+    "size": [
+     20,
+     12
+    ],
+    "area": 226.27,
+    "areaTolerance": 0.02,
+    "pixels": [
+     {
+      "at": [
+       0,
+       0
+      ],
+      "rgba": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "at": [
+       10,
+       6
+      ],
+      "rgba": [
+       16,
+       32,
+       48,
+       255
+      ]
+     },
+     {
+      "at": [
+       19,
+       11
+      ],
+      "rgba": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "ellipse",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "ellipse",
+     "x": 1,
+     "y": 1,
+     "width": 20,
+     "height": 10
+    },
+    "fill": "#ffffffff"
+   },
+   "expected": {
+    "offset": [
+     1,
+     1
+    ],
+    "size": [
+     20,
+     10
+    ],
+    "area": 157.08,
+    "areaTolerance": 0.02,
+    "pixels": [
+     {
+      "at": [
+       11,
+       6
+      ],
+      "rgba": [
+       255,
+       255,
+       255,
+       255
+      ]
+     },
+     {
+      "at": [
+       1,
+       1
+      ],
+      "rgba": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "at": [
+       20,
+       10
+      ],
+      "rgba": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "line-horizontal",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "line",
+     "x1": 2,
+     "y1": 10,
+     "x2": 18,
+     "y2": 10
+    },
+    "stroke": {
+     "color": "#000000ff",
+     "width": 4
+    }
+   },
+   "expected": {
+    "offset": [
+     2,
+     8
+    ],
+    "size": [
+     16,
+     4
+    ],
+    "area": 64,
+    "areaTolerance": 0.02,
+    "pixels": [
+     {
+      "at": [
+       10,
+       9
+      ],
+      "rgba": [
+       0,
+       0,
+       0,
+       255
+      ]
+     },
+     {
+      "at": [
+       2,
+       8
+      ],
+      "rgba": [
+       0,
+       0,
+       0,
+       255
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "line-diagonal",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "line",
+     "x1": 0,
+     "y1": 0,
+     "x2": 12,
+     "y2": 9
+    },
+    "stroke": {
+     "color": "#123456ff",
+     "width": 5
+    }
+   },
+   "expected": {
+    "offset": [
+     -2,
+     -2
+    ],
+    "size": [
+     16,
+     13
+    ],
+    "area": 75,
+    "areaTolerance": 0.02,
+    "pixels": [
+     {
+      "at": [
+       5,
+       4
+      ],
+      "rgba": [
+       18,
+       52,
+       86,
+       255
+      ]
+     },
+     {
+      "at": [
+       11,
+       0
+      ],
+      "rgba": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "at": [
+       0,
+       8
+      ],
+      "rgba": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "polygon-triangle",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 20,
+       "y": 0
+      },
+      {
+       "x": 10,
+       "y": 15
+      }
+     ]
+    },
+    "fill": "#ff8800ff"
+   },
+   "expected": {
+    "offset": [
+     0,
+     0
+    ],
+    "size": [
+     20,
+     15
+    ],
+    "area": 150,
+    "areaTolerance": 0.02,
+    "pixels": [
+     {
+      "at": [
+       10,
+       5
+      ],
+      "rgba": [
+       255,
+       136,
+       0,
+       255
+      ]
+     },
+     {
+      "at": [
+       0,
+       14
+      ],
+      "rgba": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "at": [
+       19,
+       14
+      ],
+      "rgba": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "polygon-outlined",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 2,
+       "y": 2
+      },
+      {
+       "x": 12,
+       "y": 2
+      },
+      {
+       "x": 12,
+       "y": 12
+      },
+      {
+       "x": 2,
+       "y": 12
+      }
+     ]
+    },
+    "stroke": {
+     "color": "#ff00ffff",
+     "width": 2
+    }
+   },
+   "expected": {
+    "offset": [
+     1,
+     1
+    ],
+    "size": [
+     12,
+     12
+    ],
+    "area": 80,
+    "areaTolerance": 0.02,
+    "pixels": [
+     {
+      "at": [
+       1,
+       1
+      ],
+      "rgba": [
+       255,
+       0,
+       255,
+       255
+      ]
+     },
+     {
+      "at": [
+       7,
+       7
+      ],
+      "rgba": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "anta-left",
+   "content": {
+    "kind": "text",
+    "text": "Semio",
+    "fontFamily": "anta",
+    "size": 32,
+    "weight": 400,
+    "italic": false,
+    "alignment": "left",
+    "color": "#000000ff",
+    "lineHeight": 1.25
+   },
+   "expected": {
+    "offset": [
+     1,
+     9
+    ],
+    "size": [
+     91,
+     23
+    ],
+    "area": 744.6,
+    "areaTolerance": 0.05
+   }
+  },
+  {
+   "id": "share-tech-mono-centred-lines",
+   "content": {
+    "kind": "text",
+    "text": "Raster\neditor",
+    "fontFamily": "shareTechMono",
+    "size": 24,
+    "weight": 400,
+    "italic": false,
+    "alignment": "center",
+    "color": "#000000ff",
+    "lineHeight": 1.2
+   },
+   "expected": {
+    "offset": [
+     -38,
+     7
+    ],
+    "size": [
+     75,
+     46
+    ],
+    "area": 658.07,
+    "areaTolerance": 0.05
+   }
+  },
+  {
+   "id": "libertinus-italic-right-in-box",
+   "content": {
+    "kind": "text",
+    "text": "Italic text",
+    "fontFamily": "libertinusSerif",
+    "size": 28,
+    "weight": 400,
+    "italic": true,
+    "alignment": "right",
+    "color": "#000000ff",
+    "lineHeight": 1.2,
+    "boxWidth": 200
+   },
+   "expected": {
+    "offset": [
+     95,
+     8
+    ],
+    "size": [
+     107,
+     21
+    ],
+    "area": 463.62,
+    "areaTolerance": 0.05
+   }
+  },
+  {
+   "id": "kelly-slab-wrapped",
+   "content": {
+    "kind": "text",
+    "text": "wrap this line please",
+    "fontFamily": "kellySlab",
+    "size": 20,
+    "weight": 400,
+    "italic": false,
+    "alignment": "left",
+    "color": "#000000ff",
+    "lineHeight": 1.5,
+    "boxWidth": 90
+   },
+   "expected": {
+    "offset": [
+     0,
+     5
+    ],
+    "size": [
+     83,
+     80
+    ],
+    "area": 728.22,
+    "areaTolerance": 0.05
+   }
+  },
+  {
+   "id": "anta-bold",
+   "content": {
+    "kind": "text",
+    "text": "Bold book",
+    "fontFamily": "anta",
+    "size": 48,
+    "weight": 700,
+    "italic": false,
+    "alignment": "left",
+    "color": "#000000ff",
+    "lineHeight": 1.2
+   },
+   "expected": {
+    "offset": [
+     3,
+     13
+    ],
+    "size": [
+     239,
+     36
+    ],
+    "area": 3842.35,
+    "areaTolerance": 0.05
+   }
+  },
+  {
+   "id": "libertinus-bold-centred-lines",
+   "content": {
+    "kind": "text",
+    "text": "Bold\nrounded",
+    "fontFamily": "libertinusSerif",
+    "size": 48,
+    "weight": 700,
+    "italic": false,
+    "alignment": "center",
+    "color": "#000000ff",
+    "lineHeight": 1.2
+   },
+   "expected": {
+    "offset": [
+     -88,
+     13
+    ],
+    "size": [
+     177,
+     95
+    ],
+    "area": 3687.96,
+    "areaTolerance": 0.05
+   }
+  },
+  {
+   "id": "polygon-hexagon",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 10,
+       "y": 0
+      },
+      {
+       "x": 20,
+       "y": 5
+      },
+      {
+       "x": 20,
+       "y": 15
+      },
+      {
+       "x": 10,
+       "y": 20
+      },
+      {
+       "x": 0,
+       "y": 15
+      },
+      {
+       "x": 0,
+       "y": 5
+      }
+     ]
+    },
+    "fill": "#204060ff"
+   },
+   "expected": {
+    "offset": [
+     0,
+     0
+    ],
+    "size": [
+     20,
+     20
+    ],
+    "area": 300,
+    "areaTolerance": 0.02,
+    "pixels": [
+     {
+      "at": [
+       10,
+       10
+      ],
+      "rgba": [
+       32,
+       64,
+       96,
+       255
+      ]
+     },
+     {
+      "at": [
+       0,
+       0
+      ],
+      "rgba": [
+       0,
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "refusals": [
+  {
+   "id": "colour-without-alpha",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "rectangle",
+     "x": 0,
+     "y": 0,
+     "width": 10,
+     "height": 10
+    },
+    "fill": "#ff0000"
+   },
+   "code": "raster.content.color-invalid",
+   "schema": true
+  },
+  {
+   "id": "blank-text",
+   "content": {
+    "kind": "text",
+    "text": "  \n ",
+    "fontFamily": "anta",
+    "size": 12,
+    "weight": 400,
+    "italic": false,
+    "alignment": "left",
+    "color": "#000000ff",
+    "lineHeight": 1.2
+   },
+   "code": "raster.content.text-empty",
+   "schema": true
+  },
+  {
+   "id": "text-size-zero",
+   "content": {
+    "kind": "text",
+    "text": "a",
+    "fontFamily": "anta",
+    "size": 0,
+    "weight": 400,
+    "italic": false,
+    "alignment": "left",
+    "color": "#000000ff",
+    "lineHeight": 1.2
+   },
+   "code": "raster.content.size-invalid",
+   "schema": true
+  },
+  {
+   "id": "unsupported-weight",
+   "content": {
+    "kind": "text",
+    "text": "a",
+    "fontFamily": "anta",
+    "size": 12,
+    "weight": 500,
+    "italic": false,
+    "alignment": "left",
+    "color": "#000000ff",
+    "lineHeight": 1.2
+   },
+   "code": "raster.content.weight-unsupported",
+   "schema": true
+  },
+  {
+   "id": "italic-without-italic-face",
+   "content": {
+    "kind": "text",
+    "text": "a",
+    "fontFamily": "anta",
+    "size": 12,
+    "weight": 400,
+    "italic": true,
+    "alignment": "left",
+    "color": "#000000ff",
+    "lineHeight": 1.2
+   },
+   "code": "raster.content.italic-unsupported",
+   "schema": true
+  },
+  {
+   "id": "line-height-too-large",
+   "content": {
+    "kind": "text",
+    "text": "a",
+    "fontFamily": "anta",
+    "size": 12,
+    "weight": 400,
+    "italic": false,
+    "alignment": "left",
+    "color": "#000000ff",
+    "lineHeight": 5
+   },
+   "code": "raster.content.line-height-invalid",
+   "schema": true
+  },
+  {
+   "id": "box-width-zero",
+   "content": {
+    "kind": "text",
+    "text": "a",
+    "fontFamily": "anta",
+    "size": 12,
+    "weight": 400,
+    "italic": false,
+    "alignment": "left",
+    "color": "#000000ff",
+    "lineHeight": 1.2,
+    "boxWidth": 0
+   },
+   "code": "raster.content.box-width-invalid",
+   "schema": true
+  },
+  {
+   "id": "zero-width-rectangle",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "rectangle",
+     "x": 0,
+     "y": 0,
+     "width": 0,
+     "height": 10
+    },
+    "fill": "#000000ff"
+   },
+   "code": "raster.content.geometry-invalid",
+   "schema": true
+  },
+  {
+   "id": "two-point-polygon",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "polygon",
+     "points": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 1,
+       "y": 1
+      }
+     ]
+    },
+    "fill": "#000000ff"
+   },
+   "code": "raster.content.point-count-invalid",
+   "schema": true
+  },
+  {
+   "id": "zero-stroke-width",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "rectangle",
+     "x": 0,
+     "y": 0,
+     "width": 10,
+     "height": 10
+    },
+    "stroke": {
+     "color": "#000000ff",
+     "width": 0
+    }
+   },
+   "code": "raster.content.stroke-width-invalid",
+   "schema": true
+  },
+  {
+   "id": "shape-without-paint",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "rectangle",
+     "x": 0,
+     "y": 0,
+     "width": 10,
+     "height": 10
+    }
+   },
+   "code": "raster.content.paint-missing",
+   "schema": true
+  },
+  {
+   "id": "line-without-stroke",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "line",
+     "x1": 0,
+     "y1": 0,
+     "x2": 4,
+     "y2": 4
+    },
+    "fill": "#000000ff"
+   },
+   "code": "raster.content.paint-missing",
+   "schema": true
+  },
+  {
+   "id": "canvas-over-budget",
+   "content": {
+    "kind": "shape",
+    "shape": {
+     "kind": "rectangle",
+     "x": 0,
+     "y": 0,
+     "width": 8192,
+     "height": 4096
+    },
+    "fill": "#000000ff"
+   },
+   "code": "raster.content.canvas-too-large",
+   "schema": false
+  }
+ ]
+}

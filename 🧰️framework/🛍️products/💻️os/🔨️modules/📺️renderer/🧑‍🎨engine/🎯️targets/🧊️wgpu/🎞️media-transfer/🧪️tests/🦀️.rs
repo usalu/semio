@@ -18,7 +18,7 @@ fn invalid_preparation_never_crosses_the_actor_boundary() {
             instance_id: case["instance"].as_u64().unwrap() as u32,
             seq: case["sequence"].as_u64().unwrap(),
             extent: case["extent"].as_u64().unwrap() as u32,
-            declaration: NaturalSourceWireDeclaration { format_kind: "fixture".into(), extension: "bin".into(), media_type: "application/octet-stream".into(), binary: true },
+            declaration: NaturalSourceWireDeclaration { format_kind: "fixture".into(), extension: "bin".into(), media_type: "application/octet-stream".into(), binary: true }, action: None,
         };
         let result = block_on(stream(prepare, &[][..], |_, _| async { panic!("invalid preparation crossed actor boundary") }, || true, |_, _| {}));
         assert_eq!(result.unwrap_err(), fixture["error"].as_str().unwrap());

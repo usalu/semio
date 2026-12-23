@@ -101,6 +101,20 @@ pub fn declare_scene_mesh_source(session_state: &mut WorldSessionState, authorit
     }
 }
 
+/// 🗂️ Records or withdraws the token under which the guest asks for the source layers of mesh `id`; a withdrawn token lets a restarted guest ask again.
+pub fn declare_scene_mesh_layers(scene_state: &mut WorldSceneState, assets_state: &mut WorldAssetsState, id: &str, token: Option<&str>) {
+    let token = token.filter(|token| id.len() <= WORLD_DYNAMIC_ID_BYTE_CAPACITY && token.len() <= WORLD_DYNAMIC_ID_BYTE_CAPACITY && (scene_state.mesh_layer_tokens.len() < WORLD_DYNAMIC_MESH_CAPACITY || scene_state.mesh_layer_tokens.contains_key(id)));
+    match token {
+        Some(token) => {
+            scene_state.mesh_layer_tokens.insert(id.to_owned(), token.to_owned());
+        }
+        None => {
+            scene_state.mesh_layer_tokens.remove(id);
+            assets_state.source_layers_announced.remove(id);
+        }
+    }
+}
+
 /// 🧊️ Drains up to `budget` authority writes of the in-flight mesh publication.
 pub fn step_world_placeholder_mesh_batch(session_state: &mut WorldSessionState, interaction_state: &mut WorldInteractionState, authority_state: &mut WorldAuthorityState, scene_state: &mut WorldSceneState, budget: u32, effect:&mut semio_framework_value::RetainedAllocationEffect<'_>) {
     for _ in 0..budget {

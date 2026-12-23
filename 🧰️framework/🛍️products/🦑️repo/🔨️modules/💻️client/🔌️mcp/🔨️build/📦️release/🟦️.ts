@@ -36,7 +36,7 @@ import {homedir} from "node:os";
 import {releaseArtifactSigningV1,shareReleaseArtifactsV1,signedReleaseBinaryV1} from "./🔏️signed/🟦️.ts";
 import {nativeFallbackArgumentsV1,nativeFallbackBuildV1,nativeFallbackDecisionV1} from "./🛟️native-fallback/🟦️.ts";
 import {fallbackInputSourcesV1,provenanceInputSourcesV1,recordReleaseInputsV1} from "./🧾️native-inputs/🟦️.ts";
-import {scopedSnapshotLockSettlerV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
+import {awaitWorkspaceMembersV1,scopedSnapshotLockSettlerV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {runSealedPhaseV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🔒️sealed/🟦️.ts";
 import {observePhysicalFileV1,readPhysicalFileV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
@@ -264,6 +264,7 @@ export async function buildFrozenRepoReleaseV1(options:FrozenReleaseOptions):Pro
    },build:async()=>{
     const {adoptPromotedNativeForWorkerV1}=await import("../../📥️installation/🛬️adoption/🟦️.ts");
     if(await adoptPromotedNativeForWorkerV1({workspace,binary,scratch:machinePathV1(workspace,checkoutSnapshotProtocolV1().stateDirectory),check,say:line=>console.log(line),publish:(files,digests)=>stageVerifiedArtifactsV1(dirname(binary),owner,files,digests,{leaseDirectory:repositoryLeaseDirectoryV1(workspace),control})}))return;
+    await awaitWorkspaceMembersV1({workspace,signal:control.signal,report:line=>console.log(line)});
     await produceReleaseWithFallbackV1(options,prior);
    }});
  });

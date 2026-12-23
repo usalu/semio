@@ -1,0 +1,15 @@
+{
+  "marker": { "view": "v-a", "name": "A", "start": [0, 0], "end": [10, 0] },
+  "picks": [
+    { "at": [5, 0.1], "tolerance": 0.2, "view": "v-a" },
+    { "at": [5, 0.3], "tolerance": 0.2, "view": null },
+    { "at": [-0.1, 0], "tolerance": 0.2, "view": "v-a" }
+  ],
+  "windows": [{ "id": "w-plan", "kind": "bim-edit-plan" }, { "id": "w-section-1", "kind": "bim-edit-section" }, { "id": "w-section-2", "kind": "bim-edit-section" }],
+  "opens": [
+    { "addressed": "w-plan", "kind": "section", "window": "w-section-1" },
+    { "addressed": "w-section-2", "kind": "elevation", "window": "w-section-2" },
+    { "addressed": "w-section-1", "kind": "plan", "window": "w-plan" },
+    { "addressed": "w-plan", "kind": "perspective", "window": null }
+  ]
+}

@@ -1,4 +1,6 @@
 {
+  "exportDwg": false,
+  "exportDxf": false,
   "exportIdml": false,
   "exportPackage": false,
   "exportPdf": true,

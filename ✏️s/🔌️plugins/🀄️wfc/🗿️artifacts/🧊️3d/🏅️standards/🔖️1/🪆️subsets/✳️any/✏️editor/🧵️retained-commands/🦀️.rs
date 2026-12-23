@@ -43,6 +43,14 @@ pub const WFC_3D_RETAINED_TOOL_IDS: &[&str] = &[
     "change-orbit",
     "change-active-tile",
     "solve",
+    "pin-slots",
+    "restrict-slots",
+    "release-slots",
+    "keep-preview",
+    "collapse-selected-slots",
+    "select-neighbours",
+    "select-connected",
+    "change-view",
     fill::COMMIT_FILL_ACTION_ID,
     WFC_3D_SET_ACTIVE_EXAMPLE,
     WFC_3D_NODE_GRAPH_EDIT,
@@ -56,6 +64,7 @@ pub const WFC_3D_RETAINED_RAW_BYTES: usize = 2 * semio_framework_tool_run::TOOL_
 /// 📬️ Two complete solve records and their sparse diff fit within the admitted tick carrier.
 pub const WFC_3D_RETAINED_OUTPUT_BYTES: usize = 4 * semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX + 16_384;
 
+/// 🧮️ The work items the bounded route declares. A route answers one unit whatever the document's size, so this bounds no document.
 pub const WFC_3D_RETAINED_WORK_ITEMS: usize = 4_096;
 
 /// 📄️ One document-lane publication row.
@@ -95,6 +104,14 @@ const WFC_3D_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContr
     config_route("change-orbit"),
     config_route("change-active-tile"),
     semio_plugin::ArtifactToolPublicationContract { tool_id: "solve", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    artifact_route("pin-slots"),
+    artifact_route("restrict-slots"),
+    artifact_route("release-slots"),
+    artifact_route("keep-preview"),
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "collapse-selected-slots", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "select-neighbours", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "select-connected", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    config_route("change-view"),
     semio_plugin::ArtifactToolPublicationContract { tool_id: fill::COMMIT_FILL_ACTION_ID, lanes: &[semio_plugin::ArtifactToolPublicationLane::Transient] },
     artifact_route(WFC_3D_SET_ACTIVE_EXAMPLE),
     artifact_route(WFC_3D_NODE_GRAPH_EDIT),
@@ -105,25 +122,24 @@ fn wfc3d_retained_contract() -> semio_framework::ToolExecutionContract {
     semio_framework::ToolExecutionContract::bounded_first_step(WFC_3D_RETAINED_RAW_BYTES, WFC_3D_RETAINED_WORK_ITEMS, 1, WFC_3D_RETAINED_OUTPUT_BYTES, 7_500)
 }
 
-/// 📏️ One bounded first step per route, admitted only while the WHOLE addressable document plus this
-/// edit fit inside `WFC_3D_RETAINED_WORK_ITEMS`.
-pub(super) fn wfc3d_retained_extent(command: &Wfc3dEditorCommand, snapshot: &Wfc3dSnapshot) -> Option<usize> {
-    if !WFC_3D_RETAINED_TOOL_IDS.contains(&wfc3d_command_id(command)) {
-        return None;
-    }
-    let items = snapshot.slots.len().checked_add(snapshot.edges.len())?.checked_add(snapshot.tiles.len())?.checked_add(snapshot.rules.len())?.checked_add(1)?;
-    (items <= WFC_3D_RETAINED_WORK_ITEMS).then_some(1)
+/// 📏️ One unit of work per declared route whatever the document's size: a document the schema allows stays editable. A
+/// single edit costs one pass over the document; a multi-slot edit is planned in bounded steps.
+pub(super) fn wfc3d_retained_extent(command: &Wfc3dEditorCommand) -> Option<usize> {
+    WFC_3D_RETAINED_TOOL_IDS.contains(&wfc3d_command_id(command)).then_some(1)
 }
 
-/// 🧵️ The ONE bounded work step every wfc3d route runs — the pure `command_emit` reducer.
+/// 🧵️ The bounded work of every wfc3d route: the pure `command_emit` reducer in one step, a multi-slot edit in steps of
+/// [`WFC_3D_SLOT_EDIT_STEP`] with progress between them.
 pub(super) struct Wfc3dCommandWork {
     pub(super) tool_id: &'static str,
     completed: bool,
+    edit: Option<Wfc3dSlotEdit>,
+    closing: bool,
 }
 
 impl Wfc3dCommandWork {
     pub(super) fn new(tool_id: &'static str) -> Self {
-        Self { tool_id, completed: false }
+        Self { tool_id, completed: false, edit: None, closing: false }
     }
 }
 
@@ -139,11 +155,11 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<Wfc3dEditor>>
     fn extent(
         &self,
         command: &Wfc3dEditorCommand,
-        snapshot: &Wfc3dSnapshot,
+        _snapshot: &Wfc3dSnapshot,
         _interaction: &protocol::InteractionState,
         _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Wfc3dEditor>>>,
     ) -> Option<usize> {
-        (!self.completed && wfc3d_command_id(command) == self.tool_id).then(|| wfc3d_retained_extent(command, snapshot)).flatten()
+        (!self.completed && wfc3d_command_id(command) == self.tool_id).then(|| wfc3d_retained_extent(command)).flatten()
     }
 
     fn step(
@@ -152,18 +168,34 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<Wfc3dEditor>>
     _cx: &mut semio_framework_job::StepContext<'_>,
     ) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<Wfc3dEditor>>, semio_framework_job::OriginalTurnFailure> {
         let original: Result<_, Fault> = (|| {
-        if self.completed || wfc3d_command_id(input.command) != self.tool_id {
+        if self.closing || self.completed || wfc3d_command_id(input.command) != self.tool_id {
             return Err(Fault::new(
                 semio_plugin::FaultOrigin::App,
                 semio_plugin::FaultCode::new("wfc3d.retained.route"),
                 "the bounded WFC 3D work rejects an undeclared or completed route",
             ));
         }
-        let emit = command_emit(input.command, input.snapshot, input.config, &input.operation.authoring_seed)?;
+        let scope = || {
+            let selected = input.interaction.selection.get(WFC_3D_INTERACTION_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
+            Wfc3dCommandScope::of(input.operation.app_instance_id, &input.operation.canonical_base_revision, selected).in_window(input.context.and_then(|context| context.view_state.as_deref()))
+        };
+        if self.edit.is_none() && matches!(input.command, Wfc3dEditorCommand::PinSlots { .. } | Wfc3dEditorCommand::RestrictSlots { .. } | Wfc3dEditorCommand::ReleaseSlots { .. } | Wfc3dEditorCommand::KeepPreview { .. }) {
+            self.edit = Wfc3dSlotEdit::begin(input.command, input.snapshot, input.config, &scope())?;
+        }
+        let emit = match self.edit.take() {
+            Some(mut edit) => {
+                if !edit.step(input.snapshot, WFC_3D_SLOT_EDIT_STEP) {
+                    self.edit = Some(edit);
+                    return Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::Progress { stage: "wfc3d-slot-edit", preview: br#"{"en":"Preparing the slot edit","de":"Slot-Bearbeitung wird vorbereitet"}"# });
+                }
+                edit.finish(input.snapshot)?
+            }
+            None => command_emit_scoped(input.command, input.snapshot, input.config, &input.operation.authoring_seed, &scope())?,
+        };
         let transient = match input.command {
             Wfc3dEditorCommand::CommitFill { payload_json } => {
-                let payload = fill::decode_fill_payload(payload_json.as_bytes()).ok_or_else(|| Fault::from("wfc3d-commit-fill-payload"))?;
-                if payload.completed_for(Some(&input.operation.canonical_base_revision)) { payload.set_solve_mutations() } else { Vec::new() }
+                let solve: crate::editor::wfc3d::transient::SetSolve = semio_framework_pack_json::from_json_str(payload_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| Fault::from("wfc3d-commit-fill-payload"))?;
+                if crate::editor::wfc3d::transient::source_matches(&solve.source_revision, Some(&input.operation.canonical_base_revision)) { vec![solve.into()] } else { Vec::new() }
             }
             _ => Vec::new(),
         };
@@ -175,6 +207,23 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<Wfc3dEditor>>
     
         })();
         original.map_err(semio_framework_job::OriginalTurnFailure::from)
+    }
+
+    fn begin_close(&mut self) {
+        self.closing = true;
+    }
+
+    fn close_step(&mut self, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
+        self.edit = None;
+        Ok(semio_framework_job::InteractiveJobCloseStep::Complete { progress: Default::default() })
+    }
+
+    fn close_demand_without_owner(&self) -> Result<usize, semio_framework_value::ValueError> {
+        Ok(usize::from(self.edit.is_some()))
+    }
+
+    fn terminal_is_empty(&self) -> bool {
+        self.edit.is_none()
     }
 }
 
@@ -227,7 +276,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for Wfc3dRetainedCommandJobFactor
 mod completion_source_tests {
     use super::*;
     use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandSnapshotRead, ArtifactCommandWork, ArtifactCommandWorkStep};
-    use crate::editor::wfc3d::transient::{Wfc3dAssignment, Wfc3dTransient};
+    use crate::editor::wfc3d::transient::{packed_cells, SetSolve, Wfc3dTransient};
 
     /// 📨️ Real retained completion work preserves an existing complete cache when a late callback is stale.
     #[test]
@@ -242,12 +291,13 @@ mod completion_source_tests {
         for case in fixture["cases"].as_array().unwrap() {
             let source_revision: Vec<u8> = serde_json::from_value(case["sourceRevision"].clone()).unwrap();
             let current: Option<[u8;32]> = serde_json::from_value(case["currentRevision"].clone()).unwrap();
-            let payload = fill::Wfc3dFillTickPayload { source_revision, done: true, assignments: [(snapshot.slots[0].id.clone(), Some(snapshot.tiles.last().unwrap().id.clone()))].into_iter().collect(), ..Default::default() };
-            let Some(revision) = current else { assert!(!payload.completed_for(None)); continue; };
+            let cells = |tile: usize| packed_cells(snapshot.slots.iter().map(|slot| slot.id.as_str()), snapshot.tiles.iter().map(|tile| tile.id.as_str()), |slot| (slot == snapshot.slots[0].id).then_some(snapshot.tiles[tile].id.as_str()));
+            let solve = SetSolve { cells: cells(snapshot.tiles.len() - 1), contradiction: false, source_revision };
+            let Some(revision) = current else { assert!(!crate::editor::wfc3d::transient::source_matches(&solve.source_revision, None)); continue; };
             let operation = semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "wfc3d".into(), operation_id: 1, generation: 1, canonical_base_revision: revision, retained: grant, authoring_seed: "completion".into() };
-            let command = Wfc3dEditorCommand::CommitFill { payload_json: String::from_utf8(fill::encode_fill_payload(&payload)).unwrap() };
+            let command = Wfc3dEditorCommand::CommitFill { payload_json: semio_framework_pack_json::to_json_string(&solve) };
             let input = ArtifactCommandInputs::<semio_plugin::EditorApp<Wfc3dEditor>> { command: &command, snapshot: &snapshot, snapshot_owner: None, snapshot_read: ArtifactCommandSnapshotRead::unavailable(&operation), config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation: &operation };
-            let mut cache = Wfc3dTransient { source_revision: revision.to_vec(), assignments: vec![Wfc3dAssignment { slot_id: snapshot.slots[0].id.clone(), tile_id: snapshot.tiles[0].id.clone() }], contradiction: false };
+            let mut cache = Wfc3dTransient { source_revision: revision.to_vec(), cells: cells(0), contradiction: false };
             let before = cache.clone();
             let mut work = Wfc3dCommandWork::new(fill::COMMIT_FILL_ACTION_ID);
             let mut caller = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();

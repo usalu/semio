@@ -37,6 +37,12 @@
       "$ref": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/replace-layer-stroke/schema.json"
     },
     {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/replace-layer-compositing/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/replace-text-path/schema.json"
+    },
+    {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/transform/mutation/set-layer-boolean-operation/schema.json"
     },
     {

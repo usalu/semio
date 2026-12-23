@@ -1,0 +1,228 @@
+/** 🧪️ The durable outbox under the worker's own relay, ack and restore code, against its fixture: an in-repo IndexedDB double
+ * and lock manager, with `ajv` for the stored records. */
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import Ajv from "ajv";
+
+import { IndexedDbDouble } from "../../🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
+import { durableOutbox, OUTBOX_DATABASE_NAME as DATABASE, OUTBOX_STORE, replayOrder } from "../🗄️durable/🟦️.ts";
+import schema from "../🗄️durable/🧬️schema/🔣️.json";
+import { authorityBody, hubSubmit, openTab, signIn, type HubOperation, type Tab } from "./🧰️harness/🟦️.ts";
+import fixture from "./🧫️fixtures/🔣️.json";
+import { newArtifactState } from "../../♻️artifact-lifecycle/🟦️.ts";
+import { relayMutationsToHub } from "../../🛰️hub-relay/🟦️.ts";
+import { restoreFolderOutbox } from "../🔁️restore/🟦️.ts";
+import { releaseDocumentBackboneOwnership } from "../🟦️.ts";
+import { durableOutboxBound } from "../🗄️durable/🔗️binding/🟦️.ts";
+
+const held = new Set<string>();
+const locks = {
+  async request(name: string, body: () => Promise<unknown>) {
+    held.add(name);
+    try {
+      return await body();
+    } finally {
+      held.delete(name);
+    }
+  },
+  async query() {
+    return { held: [...held].map((name) => ({ name })) };
+  },
+};
+let double = new IndexedDbDouble();
+let user = "user-one";
+const original = { fetch: globalThis.fetch, indexedDB: globalThis.indexedDB, locks: navigator.locks };
+beforeAll(() => {
+  globalThis.indexedDB = { open: (name: string, version: number) => double.factory.open(name, version) } as IDBFactory;
+  Object.defineProperty(navigator, "locks", { configurable: true, value: locks });
+  globalThis.fetch = (async () => new Response(authorityBody(user))) as unknown as typeof fetch;
+  signIn();
+});
+afterAll(() => {
+  globalThis.fetch = original.fetch;
+  globalThis.indexedDB = original.indexedDB;
+  Object.defineProperty(navigator, "locks", { configurable: true, value: original.locks });
+});
+
+const disk = () => double.rows(DATABASE, OUTBOX_STORE).map((row) => row.id as string);
+const turn = () => new Promise((resolve) => setTimeout(resolve, 20));
+const reset = async () => {
+  await turn();
+  for (const row of double.rows(DATABASE, OUTBOX_STORE)) await durableOutbox({ factory: double.factory }).clear(row.user as string);
+};
+
+for (const scenario of fixture.scenarios)
+  test(scenario.name, async () => {
+    await reset();
+    const tabs = new Map<string, Tab>(), log: HubOperation[] = [];
+    for (const step of scenario.steps as Record<string, string & string[]>[]) {
+      const [verb, argument] = Object.entries(step)[0]!;
+      if (verb === "open") tabs.set(argument, openTab());
+      else if (verb === "edit") tabs.get(argument[0]!)!.edit(argument[1]!, argument.slice(2));
+      else if (verb === "online") await tabs.get(argument)!.online();
+      else if (verb === "offline") tabs.get(argument)!.state.socket = null;
+      else if (verb === "die") await tabs.get(argument)!.close();
+      else if (verb === "commit") expect(hubSubmit(log, tabs.get(argument)!.inFlight())).toBe(true);
+      else {
+        if (verb === "acknowledge") expect(hubSubmit(log, tabs.get(argument)!.inFlight())).toBe(true);
+        await tabs.get(argument)!.acknowledge(verb === "refuse");
+      }
+      for (const tab of tabs.values()) await tab.settled();
+      await turn();
+    }
+    expect(log.map((operation) => operation.id)).toEqual(scenario.hub);
+    expect(disk()).toEqual(scenario.disk);
+    const ajv = new Ajv();
+    for (const row of double.rows(DATABASE, OUTBOX_STORE)) expect(ajv.validate(schema, row)).toBe(true);
+    for (const tab of tabs.values()) await tab.close();
+  });
+
+test("writes are strict and records match the schema", async () => {
+  await reset();
+  const tab = openTab();
+  await tab.online();
+  tab.state.socket = null;
+  tab.edit("e1");
+  await tab.settled();
+  const ajv = new Ajv();
+  for (const row of double.rows(DATABASE, OUTBOX_STORE)) expect(ajv.validate(schema, row)).toBe(true);
+  expect(double.trace.filter((entry) => entry.mode === "readwrite" && entry.stores.includes(OUTBOX_STORE)).every((entry) => entry.durability === "strict")).toBe(true);
+  await tab.close();
+});
+
+test("two tabs reconnecting at once claim a dead tab's edits once", async () => {
+  await reset();
+  const dead = openTab();
+  await dead.online();
+  dead.state.socket = null;
+  dead.edit("e1");
+  dead.edit("e2");
+  await dead.close();
+  await turn();
+  const first = openTab(), second = openTab();
+  await Promise.all([first.online(), second.online()]);
+  expect([...first.inFlight(), ...first.state.outbox].length + [...second.inFlight(), ...second.state.outbox].length).toBe(2);
+  await first.close();
+  await second.close();
+});
+
+test("a folder document's unwritten edit returns after a reload and leaves once the folder acknowledged it", async () => {
+  await reset();
+  const open = () => {
+    const state = newArtifactState({ documentId: "local", actor: "person", schema: "fixture.schema", bindings: [{ kind: "folder", dataClass: "persistedLocalOnly", path: "/fixture" }] } as never, "local/local", { postMessage: () => undefined, close: () => undefined } as never, crypto.randomUUID());
+    state.folderBootstrapped = true;
+    return state;
+  };
+  const edit = { id: "f1", actor: "person", document: "local", schemaVersion: "fixture.schema", deps: [], payloadHash: "0", diff: { schemaId: "fixture.schema", payload: { value: 1 } }, inverse: { targetOperation: "f1", inverseDiff: { schemaId: "fixture.schema", payload: null }, baseVersion: 0, dependencies: [], undoPolicy: "exactBaseOnly" as const } };
+  const before = open();
+  await restoreFolderOutbox(before);
+  relayMutationsToHub(before, [edit]);
+  await durableOutboxBound(before)!.settled();
+  before.docAbort.abort();
+  await turn();
+  const after = open();
+  await restoreFolderOutbox(after);
+  expect(after.pendingMutations.map((envelope) => envelope.id)).toEqual(["f1"]);
+  releaseDocumentBackboneOwnership(after, after.pendingMutations);
+  await durableOutboxBound(after)!.settled();
+  expect(disk()).toEqual([]);
+  after.docAbort.abort();
+});
+
+test("an original import survives a reload as a whole or not at all, behind the edits made before it", async () => {
+  await reset();
+  const cut = openTab();
+  await cut.online();
+  cut.state.socket = null;
+  const count = await cut.importOriginal("half", 200_000, 2);
+  await cut.settled();
+  expect([count > 2, disk()]).toEqual([true, []]);
+  await cut.close();
+  const before = openTab();
+  await before.online();
+  before.state.socket = null;
+  before.edit("e1");
+  const parts = await before.importOriginal("import", 200_000);
+  await before.settled();
+  expect(disk()).toEqual(["e1", "atomic:import"]);
+  await before.close();
+  await turn();
+  const after = openTab();
+  await after.online();
+  expect([after.inFlight().map((row) => row.id), after.atomicFlight(), after.restoredAtomicParts()]).toEqual([["e1"], undefined, parts]);
+  await after.acknowledge();
+  expect(after.atomicFlight()?.parts).toBe(parts);
+  after.answerAtomic();
+  await after.settled();
+  await turn();
+  expect([disk(), after.state.pendingDocumentBackboneBytes, after.state.pendingDocumentBackboneMessages]).toEqual([[], 0, 0]);
+  await after.close();
+});
+
+test("a refused import leaves the durable outbox", async () => {
+  await reset();
+  const tab = openTab();
+  await tab.online();
+  await tab.importOriginal("refused", 1_000);
+  await tab.settled();
+  expect(disk()).toEqual(["atomic:refused"]);
+  tab.answerAtomic(true);
+  await tab.settled();
+  expect(disk()).toEqual([]);
+  await tab.close();
+});
+
+test("another user and another document see nothing, and sign-out discards", async () => {
+  await reset();
+  const mine = openTab();
+  await mine.online();
+  mine.state.socket = null;
+  mine.edit("e1");
+  await mine.close();
+  await turn();
+  const elsewhere = openTab("other");
+  await elsewhere.online();
+  expect(elsewhere.inFlight()).toEqual([]);
+  const outbox = durableOutbox({ factory: double.factory });
+  expect(await outbox.writer({ user: "user-two", document: "hub/space/document" }).adopt()).toEqual([]);
+  expect(await outbox.clear("user-two")).toBe(0);
+  expect(await outbox.clear(user)).toBe(1);
+  expect(disk()).toEqual([]);
+  await elsewhere.close();
+});
+
+test("a full quota keeps the edit, tells the user and stores it once there is room", async () => {
+  await reset();
+  const tab = openTab();
+  await tab.online();
+  tab.state.socket = null;
+  double.quota = 10;
+  tab.edit("e1");
+  await tab.settled();
+  expect(tab.notices.at(-1)).toBe("edit-not-stored");
+  expect([disk(), tab.state.outbox.length]).toEqual([[], 1]);
+  double.quota = Number.POSITIVE_INFINITY;
+  tab.edit("e2");
+  await tab.settled();
+  expect(disk()).toEqual(["e1", "e2"]);
+  expect(tab.notices.at(-1)).toBeUndefined();
+  await tab.close();
+});
+
+test("blobs are pinned before the entry is written and released after it is removed", async () => {
+  const order: string[] = [], local = new IndexedDbDouble();
+  const blobs = {
+    pin: async (holder: string) => void order.push(`pin ${holder} with ${local.rows(DATABASE, OUTBOX_STORE).length} entries`),
+    acknowledge: async (holder: string) => (order.push(`release ${holder} with ${local.rows(DATABASE, OUTBOX_STORE).length} entries`), { released: 1, retained: 0 }),
+  };
+  const writer = durableOutbox({ factory: local.factory, blobs: blobs as never }).writer({ user: "u", document: "d" });
+  writer.append([{ id: "e1", dependencies: [], payload: 1, blobs: [{ hash: "h", mediaType: "", bytes: new Uint8Array(1) }] }]);
+  await writer.settled();
+  writer.remove(["e1"]);
+  await writer.settled();
+  expect(order).toEqual(["pin u/d/e1 with 0 entries", "release u/d/e1 with 0 entries"]);
+});
+
+test("replay order keeps write order except across dependencies", () => {
+  const entry = (id: string, ...dependencies: string[]) => ({ id, dependencies });
+  expect(replayOrder([entry("c", "b"), entry("x"), entry("b", "a"), entry("a"), entry("y", "gone")]).map((row) => row.id)).toEqual(["a", "b", "c", "x", "y"]);
+});

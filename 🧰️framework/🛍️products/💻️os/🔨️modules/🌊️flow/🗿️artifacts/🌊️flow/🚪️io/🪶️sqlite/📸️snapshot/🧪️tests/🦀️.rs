@@ -70,7 +70,7 @@ fn full(word: u64) -> FlowHostSnapshot {
         Widget::OutputPreview { id: text.clone(), preview: dictionary(word), expanded: expanded() },
         Widget::OutputAction { id: text.clone(), action: String::new() },
         Widget::OutputExport { id: text.clone(), format: text.clone() },
-        Widget::Cluster { id: text.clone(), name: text.clone(), tree, flow: FlowUi { camera: camera.clone(), nodes, previews } },
+        Widget::Cluster { id: text.clone(), name: text.clone(), tree, flow: FlowUi { camera: camera.clone(), nodes, previews }, params: Default::default() },
     ];
     FlowHostSnapshot { schema: String::new(), camera, widgets, synapses: vec![SynapseSpec { id: String::new(), from: text.clone(), to: String::new(), from_port: text.clone(), to_port: String::new() }], layout }
 }
@@ -98,20 +98,9 @@ impl Drop for Owned {
         }
     }
 }
-/// 🧪️ Cold fixture controls carry explicit caller authority and retire original rejected recipients.
-fn with_native_control<T>(operation:impl FnOnce(&mut store::io::io_mechanism::IoRunControl<'_, '_>)->T)->T{
-    let mut decode_recipient=semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient::new();
-    let mut encode_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();
-    let maximum=16<<20;let mut receive=|_|true;let mut publish=|_|true;
-    let mut decode=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(maximum,&mut receive);
-    let mut encode=semio_framework_value::NativeEncodeControl::new(maximum,&mut publish);
-    let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:maximum,maximum_capacity_bytes:maximum,maximum_release_bytes:maximum,maximum_depth:512};
-    decode.install_retirement_recipient(&mut decode_recipient).expect("the run owns an explicit decode retirement slot");
-    encode.install_retirement_recipient(&mut encode_recipient).expect("the run owns an explicit encode retirement slot");
-    let result={let mut control=store::io::io_mechanism::IoRunControl::new(&mut decode,&mut encode,grant);operation(&mut control)};
-    while decode.has_retirement_owner(){authority::decode_close_installed(&mut decode,grant).0.expect("the decode recipient closes under the run grant");}
-    while encode.has_retirement_owner(){authority::encode_close(&mut encode,grant).0.expect("the encode recipient closes under the run grant");}
-    result
+/// 🎟️ Lends one controlled decode the finite caller work its ordered and neural members require.
+fn lent<R>(control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<R,semio_framework_value::ValueError>)->Result<R,semio_framework_value::ValueError>{
+    semio_framework_value_testing_admission::finite_work(u64::MAX,None).with_loan(&mut (),|loan|control.with_work_recipient(loan,operation)).unwrap()
 }
 
 fn observe(value: &DslValue) -> serde_json::Value {
@@ -215,14 +204,14 @@ fn assert_family<T: ToValue + FromValue>(expected: &T, name: &str, retire: fn(T)
     }
     let mut yes = |_| true;
     let mut decode = NativeDecodeControl::new(maximum, &mut yes);
-    let actual = semio_framework_value::DecodedValue::new(T::from_value_controlled(value.get(), &mut decode).unwrap(), retire);
+    let actual = semio_framework_value::DecodedValue::new(lent(&mut decode, |control| T::from_value_controlled(value.get(), control)).unwrap(), retire);
     let decoded = decode.owned_bytes();
     assert!(decoded > 0);
     assert_eq!(observe(&actual.get().to_value()), observe(value.get()));
     for limit in [decoded, decoded - 1, 0] {
         let mut yes = |_| true;
         let mut control = NativeDecodeControl::new(limit, &mut yes);
-        let result = T::from_value_controlled(value.get(), &mut control);
+        let result = lent(&mut control, |control| T::from_value_controlled(value.get(), control));
         if limit == decoded {
             let actual = semio_framework_value::DecodedValue::new(result.unwrap(), retire);
             assert_eq!(observe(&actual.get().to_value()), observe(value.get()));
@@ -238,7 +227,7 @@ fn assert_family<T: ToValue + FromValue>(expected: &T, name: &str, retire: fn(T)
     assert_eq!(control.owned_bytes(), 0);
     let mut no = |_| false;
     let mut control = NativeDecodeControl::new(maximum, &mut no);
-    assert_eq!(T::from_value_controlled(value.get(), &mut control).err().unwrap().kind, ValueRefusalKind::Canceled);
+    assert_eq!(lent(&mut control, |control| T::from_value_controlled(value.get(), control)).err().unwrap().kind, ValueRefusalKind::Canceled);
     assert_eq!(control.owned_bytes(), 0);
 }
 fn assert_family_interior_stop<T: ToValue + FromValue>(expected: &T) {
@@ -259,11 +248,11 @@ fn assert_family_interior_stop<T: ToValue + FromValue>(expected: &T) {
     let value = expected.to_value().guard_decoded();
     let mut seen = false;
     let mut progress = |p: semio_framework_value_native_owned::native_decoding::NativeDecodeProgress| {
-        if p.total > interior && p.completed >= interior && p.completed < p.total { seen = true; false } else { true }
+        if p.total > interior && p.completed >= interior && p.completed < p.total && p.owned_bytes >= interior { seen = true; false } else { true }
     };
     let mut control = NativeDecodeControl::new(maximum, &mut progress);
-    assert_eq!(T::from_value_controlled(value.get(), &mut control).err().unwrap().kind, ValueRefusalKind::Canceled);
-    assert!(control.owned_bytes() >= interior);
+    assert_eq!(lent(&mut control, |control| T::from_value_controlled(value.get(), control)).err().unwrap().kind, ValueRefusalKind::Canceled);
+    assert!(control.owned_bytes() >= interior, "{} canceled after owning {} bytes", std::any::type_name::<T>(), control.owned_bytes());
     drop(control);
     assert!(seen);
 }
@@ -297,7 +286,7 @@ fn sqlite_snapshot_framework_flow_controlled_value_keeps_actual_owned_state() {
         let value = <FlowHostSnapshot as ToValue>::to_value_controlled(&expected, &mut encode).unwrap().guard_decoded();
         let mut yes = |_| true;
         let mut decode = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(16 << 20, &mut yes);
-        let actual = Owned::new(<FlowHostSnapshot as FromValue>::from_value_controlled(value.get(), &mut decode).unwrap());
+        let actual = Owned::new(lent(&mut decode, |control| <FlowHostSnapshot as FromValue>::from_value_controlled(value.get(), control)).unwrap());
         assert_full(&actual, &expected);
     }
 
@@ -313,12 +302,13 @@ fn sqlite_snapshot_framework_flow_controlled_value_keeps_actual_owned_state() {
     let value = tree.get().to_value().guard_decoded();
     let mut yes = |_| true;
     let mut decode = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(16 << 20, &mut yes);
-    assert_eq!(neural::Tree::from_value_controlled(value.get(), &mut decode).err().unwrap().kind, semio_framework_value::ValueRefusalKind::DepthLimit);
+    assert_eq!(lent(&mut decode, |control| neural::Tree::from_value_controlled(value.get(), control)).err().unwrap().kind, semio_framework_value::ValueRefusalKind::DepthLimit);
 
 }
-#[test]
-fn sqlite_snapshot_framework_flow_erased_both_formats_expose_persisted_entities() {
+#[semio_framework_async_macros::async_test]
+async fn sqlite_snapshot_framework_flow_erased_both_formats_expose_persisted_entities() {
     use store::sqlite_snapshot::*;
+    use store::io::testing::{with_snapshot_file_decoding,with_snapshot_file_encoding,ORIGINAL_FILE_CALLER};
     let capability = store::bare_artifact_codec::<FlowHostSnapshot, FlowMutation>("flow.host_snapshot").snapshot_sqlite.expect("framework Flow relational owner");
     let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: laws()["documentSchema"].as_str().unwrap().into(), standard: "1".into(), subset: "*".into() };
     let expected = Owned::new(full(words()[6]));
@@ -328,7 +318,7 @@ fn sqlite_snapshot_framework_flow_erased_both_formats_expose_persisted_entities(
             SnapshotEncoding::Text => store::io_schema::IoPayload::Text(expected.print_dsl()),
         };
         let mut exported = None;
-        with_native_control(|native|(capability.export)("flow.host_snapshot", &dialect, &payload, &mut exported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()),&mut native.snapshot_decode().unwrap())).result.unwrap();
+        with_snapshot_file_decoding(ORIGINAL_FILE_CALLER,SqliteDatabaseLimits::default(),&mut |_|true,async|control,native|(capability.export)("flow.host_snapshot", &dialect, &payload, &mut exported, control, native)).await.result.unwrap();
         let database = exported.take().unwrap().unwrap().value;
         assert_eq!(database.tables.len(), 37);
         assert_eq!(database.table("flow_document").unwrap().single_row().unwrap().text(1).unwrap(), "");
@@ -337,7 +327,7 @@ fn sqlite_snapshot_framework_flow_erased_both_formats_expose_persisted_entities(
         let bytes = independent_sqlite_file(&bytes);
         let database = import_sqlite_database(&bytes, SqliteDatabaseLimits::default(), &mut |_| true).unwrap();
         let mut imported = None;
-        with_native_control(|native|(capability.import)("flow.host_snapshot", &dialect, &mut Some(database), encoding, &mut imported, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()),&mut native.snapshot_encode().unwrap())).result.unwrap();
+        with_snapshot_file_encoding(ORIGINAL_FILE_CALLER,SqliteDatabaseLimits::default(),&mut |_|true,async|control,native|(capability.import)("flow.host_snapshot", &dialect, &mut Some(database), encoding, &mut imported, control, native)).await.result.unwrap();
         let payload = imported.take().unwrap().unwrap().value;
         let actual = Owned::new(match payload {
             store::io_schema::IoPayload::Binary(bytes) => FlowHostSnapshot::decode_pack(&bytes).unwrap(),
@@ -387,7 +377,9 @@ fn sqlite_snapshot_framework_flow_native_output_cancels_inside_owned_text_copy()
 async fn sqlite_snapshot_framework_flow_public_io_reaches_actual_persisted_owner_in_both_formats() {
     use {semio_framework_artifact_reference::ArtifactDialect,store::io::io_mechanism::io_route,store::io::io_mechanism::io_run_with_snapshot_control};
     use {semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId,store::io_schema::IoPayload,store::io_schema::IoFidelity,store::io_schema::SQLITE_SNAPSHOT};
-    use store::sqlite_snapshot::{SnapshotEncoding, SqliteDatabaseLimits, SqliteSnapshotControl, SqliteSnapshotPhase};
+    use store::sqlite_snapshot::{SnapshotEncoding, SqliteDatabaseLimits, SqliteSnapshotPhase};
+    use store::io::testing::{with_snapshot_file_decoding,with_snapshot_file_encoding,ORIGINAL_FILE_CALLER};
+    use store::io::io_mechanism::IoRunControl;
     let codec = store::bare_artifact_codec::<FlowHostSnapshot, FlowMutation>(FLOW_DOCUMENT_SCHEMA);
     store::io::register_native_document_codec(Dialect { artifact_kind: "flow.host_snapshot", standard: StandardId("1"), subset: SubsetId("*") }, codec).unwrap();
     let dialect = ArtifactDialect { artifact_kind: laws()["documentSchema"].as_str().unwrap().into(), standard: "1".into(), subset: "*".into() };
@@ -402,12 +394,12 @@ async fn sqlite_snapshot_framework_flow_public_io_reaches_actual_persisted_owner
             SnapshotEncoding::Text => IoPayload::Text(expected.print_dsl()),
         };
         let mut phases = Vec::new();
-        let output = with_native_control(|native|io_run_with_snapshot_control(&export, &mut Some(payload),native,&mut SqliteSnapshotControl::new(&mut |event|{phases.push(event.phase);true},SqliteDatabaseLimits::default()))).await.expect("framework Flow native state must reach public physical SQLite").value;
+        let output = with_snapshot_file_decoding(ORIGINAL_FILE_CALLER,SqliteDatabaseLimits::default(),&mut |event|{phases.push(event.phase);true},async|snapshot,native|io_run_with_snapshot_control(&export, &mut Some(payload),&mut IoRunControl::decoding(native.native(),ORIGINAL_FILE_CALLER.grant),snapshot).await).await.expect("framework Flow native state must reach public physical SQLite").value;
         let IoPayload::Binary(bytes) = output else { panic!("SQLite endpoint must return binary"); };
         for phase in [SqliteSnapshotPhase::DecodeNative, SqliteSnapshotPhase::ProjectSnapshot, SqliteSnapshotPhase::WritePages] { assert!(phases.contains(&phase)); }
         let bytes = independent_sqlite_file_with_metadata(&bytes, Some(encoding));
         phases.clear();
-        let payload = with_native_control(|native|io_run_with_snapshot_control(&import, &mut Some(IoPayload::Binary(bytes)),native,&mut SqliteSnapshotControl::new(&mut |event|{phases.push(event.phase);true},SqliteDatabaseLimits::default()))).await.expect("independently serialized SQLite must reach framework Flow native state").value;
+        let payload = with_snapshot_file_encoding(ORIGINAL_FILE_CALLER,SqliteDatabaseLimits::default(),&mut |event|{phases.push(event.phase);true},async|snapshot,native|io_run_with_snapshot_control(&import, &mut Some(IoPayload::Binary(bytes)),&mut IoRunControl::encoding(native.native(),ORIGINAL_FILE_CALLER.grant),snapshot).await).await.expect("independently serialized SQLite must reach framework Flow native state").value;
         for phase in [SqliteSnapshotPhase::ReadPages, SqliteSnapshotPhase::ReconstructSnapshot, SqliteSnapshotPhase::EncodeNative] { assert!(phases.contains(&phase)); }
         let actual = Owned::new(match payload {
             IoPayload::Binary(bytes) => FlowHostSnapshot::decode_pack(&bytes).unwrap(),

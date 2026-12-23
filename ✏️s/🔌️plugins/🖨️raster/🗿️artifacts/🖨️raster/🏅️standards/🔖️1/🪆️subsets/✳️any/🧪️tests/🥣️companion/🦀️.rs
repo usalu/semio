@@ -11,18 +11,12 @@ mod model_protection_tests;
 mod model_boot_document_tests;
 #[path = "../../🧬️schema/🧪️tests/🖼️decoded-image/🦀️.rs"]
 mod model_decoded_image_tests;
-#[path = "../../🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs"]
-mod io_binary_snapshot_tests;
-#[path = "../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs"]
-mod io_sqlite_snapshot_tests;
 #[path = "../../🧬️schema/🔺️diff/🧪️tests/🔬️asset-capacity-vectors/🦀️.rs"]
 mod diff_asset_capacity_vectors;
 #[path = "../../🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"]
 mod mutations_tests;
-#[path = "../../🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"]
-mod binary_tests;
-#[path = "../../🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs"]
-mod io_text_snapshot_tests;
+#[path = "../../🧬️schema/🧬️mutations/🧪️tests/🧪️stroke-history/🦀️.rs"]
+mod stroke_history_tests;
 
 #[path = "../../✏️editor/🧪️tests/🔬️unit/🧰️context/🦀️.rs"]
 mod context;

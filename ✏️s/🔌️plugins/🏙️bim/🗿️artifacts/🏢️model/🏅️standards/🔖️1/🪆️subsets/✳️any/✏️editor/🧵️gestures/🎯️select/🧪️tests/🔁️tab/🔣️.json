@@ -1,0 +1,10 @@
+[
+  { "name": "nothing selected", "model": "window", "utility": "select", "selected": [], "running": false, "cycles": false },
+  { "name": "opening selected", "model": "window", "utility": "select", "selected": ["o-1"], "running": false, "cycles": true },
+  { "name": "wall selected", "model": "window", "utility": "select", "selected": ["w-south"], "running": false, "cycles": false },
+  { "name": "gesture running", "model": "window", "utility": "wall", "selected": [], "running": true, "cycles": true },
+  { "name": "door armed", "model": "window", "utility": "door", "selected": [], "running": false, "cycles": true },
+  { "name": "component with one family", "model": "oneFamily", "utility": "component", "selected": [], "running": false, "cycles": false },
+  { "name": "component with several families", "model": "families", "utility": "component", "selected": [], "running": false, "cycles": true },
+  { "name": "route armed", "model": "window", "utility": "route", "selected": [], "running": false, "cycles": true }
+]

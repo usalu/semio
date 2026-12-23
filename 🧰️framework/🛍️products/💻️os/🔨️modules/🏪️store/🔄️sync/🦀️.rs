@@ -81,11 +81,15 @@ pub use document_socket_link_and_echo_suppression::{
 mod wire_bridge_sync_session_and_presence_heartbeat;
 pub use wire_bridge_sync_session_and_presence_heartbeat::{
     actor_seed, presence_from_bytes, presence_to_bytes, presence_tool_run_clamped,
-    rollback_envelope, stamp_session, transition_refusal, PresenceHeartbeatProducer, SyncSession,
+    stamp_session, transition_refusal, withdrawal_closure, PresenceHeartbeatProducer, SyncSession,
     HISTORY_TRANSITION_REFUSED_CODE, PRESENCE_HEARTBEAT_INTERVAL_MS,
 };
 #[cfg(not(target_arch="wasm32"))]
 pub use wire_bridge_sync_session_and_presence_heartbeat::{next_timestamp, now_ms};
+
+#[path = "🫧️blob-transfer/🦀️.rs"]
+mod blob_transfer;
+pub use blob_transfer::{envelope_image_links, BlobFetch, BlobTransferFault, BlobUpload, BlobUploadStatus, BLOB_UPLOAD_WINDOW, BLOB_WALK_TURN};
 
 #[path = "🏠️artifact-host-state-and-core/🦀️.rs"]
 mod artifact_host_state_and_core;

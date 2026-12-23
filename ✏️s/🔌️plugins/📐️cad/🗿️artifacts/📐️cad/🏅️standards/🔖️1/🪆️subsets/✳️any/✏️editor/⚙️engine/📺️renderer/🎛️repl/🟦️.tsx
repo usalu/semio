@@ -22,6 +22,7 @@ import { targetStyle } from "../🧲️geometry-targets/🎨️pick-styling/🟦
 import { InteractionCanvas, InteractionSelectionInvalidateBridge, InteractionSpatialView } from "../🪩️canvas/🟦️.tsx";
 import { type InteractionReplProps, replNormalizeActionText, replPruneSelectionByPrimitive, replPruneSelectionByTypology, SpatialChromeMasterToggle, WorldOrbitProjectionSwitchPane } from "../🧾️repl-model/🟦️.tsx";
 import { SelectionAttributesPane } from "../📋️repl-panes/🟦️.tsx";
+import { InteractionReadout } from "../🖼️display/📊️readout/🟦️.tsx";
 import { useReplViewState, type ReplCoreAfter1 } from "./📺️view-state/🟦️.ts";
 import { useReplSessionLifecycle, type ReplCoreAfter2 } from "./🎬️session-lifecycle/🟦️.ts";
 import { useReplSelectionAndPointer, type ReplCoreAfter3 } from "./🎯️selection-pointer/🟦️.ts";
@@ -127,6 +128,7 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
             onProjectionSpecChange={handleProjectionSpecChange}
           />
         </InteractionCanvas>
+        <InteractionReadout model={mergedDisplay ?? snapshot.display} />
         {dragSelection && dragOverlayRect ? (
           dragSelection.method === "rectangle" ? (
             <SelectionMarquee

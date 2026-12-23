@@ -20,11 +20,13 @@ use infinite_world::world::{
     world3d_dynamic_retirement_terminal_is_empty, World3dBuildContext, World3dBuildRejected, World3dMeshAsset, World3dSceneBridgeStep, World3dSnapshotApplyStep, World3dState, WorldCursorWakeAuthority, WorldDrawRebuildStep,
 };
 
-use crate::request::{icon_render_shadow_profile, icon_render_world_component_scene, IconRenderFormat, IconRenderLayerMappingFields, IconRenderRequestFields};
+use crate::request::{icon_render_pose_json, icon_render_shadow_profile, icon_render_world_component_scene, IconRenderFormat, IconRenderLayerMappingFields, IconRenderRequestFields};
 use super::raster::{raster_plan, without_mesh_edges, IconRasterComposite, IconRasterPlan};
-use super::svg::IconSvgExport;
+use super::svg::{IconSvgExport, IconSvgParts};
 
 const PREVIEW_GENERATION: u64 = 1;
+/// 🏷️ The one model of an export scene. Its bytes are already decoded, so the scene names it by this handle instead of its url, which can be a whole embedded file.
+const ICON_EXPORT_MESH_HANDLE: &str = "asset:inline:icon-export-model";
 const DRAWING_STEPS_PER_ADVANCE: usize = 32;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -212,19 +214,18 @@ impl IconExportScenePreparation {
                 return Err(IconExportSceneRejected { fault: format!("icon export mesh bounds were unavailable: {error:?}"), asset: Some(asset) });
             }
         };
-        let asset_url = crate::mesh_assets::mesh_asset_transport_url(&request.asset_url);
-        let mesh_id = infinite_world::world::mesh_id_from_url(&asset_url);
+        let mesh_id = infinite_world::world::mesh_id_from_url(ICON_EXPORT_MESH_HANDLE);
         let surface_id = "icon-export-surface".to_string();
         let controller_id = "icon-export-controller".to_string();
         let vector = match plan.as_ref().map(|plan| IconSvgExport::new(&plan.vector_request, asset.lend())).transpose() {
-            Ok(vector) => vector,
+            Ok(vector) => vector.map(|export| export.select(IconSvgParts { background: false, ..Default::default() })),
             Err(rejected) => return Err(IconExportSceneRejected { fault: rejected.fault().to_string(), asset: Some(asset) }),
         };
         let mut state = World3dState::request_owned(surface_id.clone(), controller_id.clone(), revision);
-        if let Err(rejected) = publish_world3d_asset_mesh(&mut state.session, &mut state.interaction, &mut state.scene, &mut state.assets, &asset_url, asset) {
+        if let Err(rejected) = publish_world3d_asset_mesh(&mut state.interaction, &mut state.scene, &mut state.assets, ICON_EXPORT_MESH_HANDLE, asset) {
             return Err(IconExportSceneRejected { fault: format!("icon export mesh publication was refused: {:?}", rejected.fault), asset: Some(rejected.value) });
         }
-        let mut scene = icon_render_world_component_scene(&request, &asset_url, &mesh_id, Some(subject_bounds), 1.0, "icon-export-host".into(), surface_id, controller_id);
+        let mut scene = icon_render_world_component_scene(&request, ICON_EXPORT_MESH_HANDLE, &mesh_id, Some(subject_bounds), 1.0, "icon-export-host".into(), surface_id, controller_id);
         if let Some(world) = scene.world_3d.as_mut().filter(|_| plan.is_some()) {
             world.environment_json = world.environment_json.as_deref().map(without_mesh_edges);
         }
@@ -313,6 +314,9 @@ impl IconExportScenePreparation {
             if let Some(plan) = self.plan.as_ref() {
                 if vector.advance()? {
                     let svg = vector.take_svg().ok_or("icon export drawing had no markup")?;
+                    if let (Some(pose), Some(world)) = (vector.fitted_camera(), self.scene.world_3d.as_mut()) {
+                        world.camera_json = icon_render_pose_json(pose, 1.0);
+                    }
                     self.raster = Some(IconRasterComposite::new(plan, svg, self.dimensions.0, self.dimensions.1));
                     self.plan = None;
                 }
@@ -347,6 +351,9 @@ impl IconExportScenePreparation {
         if world3d_cursor_work_pending(state) {
             self.phase = Phase::Bridge;
             return Ok(());
+        }
+        if state.scene.draws.is_empty() || state.scene.draws.iter().any(|draw| !state.scene.meshes.contains_key(&draw.mesh_key)) {
+            return Err("icon export World scene lost its model before the paint".into());
         }
         if draw.scene_passes.is_empty() {
             return Err("icon export World scene published no 3D pass".into());
@@ -658,6 +665,10 @@ fn validate_layer_mappings(mappings: &[IconRenderLayerMappingFields]) -> Result<
     Ok(())
 }
 
+fn is_drawing_color(color: &str) -> bool {
+    color.strip_prefix('#').is_some_and(|hex| matches!(hex.len(), 3 | 6) && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
+}
+
 pub(super) fn validate_request(request_json: &str) -> Result<ValidatedIconExportRequest, String> {
     let request = serde_json::from_str::<IconRenderRequestFields>(request_json).map_err(|error| format!("icon export request was invalid: {error}"))?;
     if request.asset_url.is_empty() {
@@ -675,7 +686,25 @@ pub(super) fn validate_request(request_json: &str) -> Result<ValidatedIconExport
     if request.shape.as_deref().is_some_and(|shape| !matches!(shape, "rectangle" | "ellipse")) {
         return Err("icon export shape was invalid".into());
     }
+    if request.resolution.is_some_and(|resolution| !(1.0..=2400.0).contains(&resolution)) {
+        return Err("icon export resolution must be between one and 2400 dots per inch".into());
+    }
+    if request.scale.is_some_and(|scale| !(scale > 0.0 && scale <= 1_000_000.0)) {
+        return Err("icon export drawing scale must be more than zero and at most 1000000".into());
+    }
+    if let Some(section) = &request.section {
+        let normal = section.normal.iter().map(|value| value * value).sum::<f64>();
+        if !section.origin.iter().all(|value| value.is_finite()) || !(normal > 0.0 && normal.is_finite()) {
+            return Err("icon export section needs a finite origin and a non-zero normal".into());
+        }
+        if section.fill.as_ref().is_some_and(|color| !is_drawing_color(color)) {
+            return Err("icon drawing colors must use three- or six-digit hex notation".into());
+        }
+    }
     if let Some(drawing) = &request.drawing {
+        if drawing.section_width.is_some_and(|width| !(width > 0.0 && width <= 64.0)) {
+            return Err("icon drawing stroke widths must be between zero and 64 pixels".into());
+        }
         if [drawing.visible_width, drawing.hidden_width, drawing.outline_width].into_iter().any(|width| !(width > 0.0 && width <= 64.0)) {
             return Err("icon drawing stroke widths must be between zero and 64 pixels".into());
         }
@@ -693,9 +722,7 @@ pub(super) fn validate_request(request_json: &str) -> Result<ValidatedIconExport
         }
         validate_layer_mappings(&drawing.layer_mappings)?;
         let mapping_colors = drawing.layer_mappings.iter().flat_map(|mapping| mapping.color.iter().chain(&mapping.fill_color));
-        if drawing.fill_color.iter().chain(&drawing.visible_color).chain(&drawing.hidden_color).chain(&drawing.outline_color).chain(mapping_colors).any(|color| {
-            color.strip_prefix('#').is_none_or(|hex| !matches!(hex.len(), 3 | 6) || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
-        }) {
+        if drawing.fill_color.iter().chain(&drawing.visible_color).chain(&drawing.hidden_color).chain(&drawing.outline_color).chain(mapping_colors).any(|color| !is_drawing_color(color)) {
             return Err("icon drawing colors must use three- or six-digit hex notation".into());
         }
     }

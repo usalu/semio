@@ -14,6 +14,28 @@ export type CanvasCamera = {
   zoom: number;
 };
 
+/** 📡️ The live camera as a ref that tells its subscribers on every write, so an overlay moves with the drawing without a render. */
+export type ObservedCameraRefV1 = { current: CanvasCamera; readonly subscribe: (listener: () => void) => () => void };
+
+/** 📡️ An {@link ObservedCameraRefV1} holding `initial`. */
+export function observedCameraRefV1(initial: CanvasCamera): ObservedCameraRefV1 {
+  let camera = initial;
+  const listeners = new Set<() => void>();
+  return {
+    get current() {
+      return camera;
+    },
+    set current(next: CanvasCamera) {
+      camera = next;
+      for (const listener of listeners) listener();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+}
+
 /** 🎚️ Compares camera coordinates and zoom for scene acknowledgement and framing. */
 export function sameCanvasCamera(left: CanvasCamera, right: CanvasCamera): boolean {
   return left.x === right.x && left.y === right.y && left.zoom === right.zoom;

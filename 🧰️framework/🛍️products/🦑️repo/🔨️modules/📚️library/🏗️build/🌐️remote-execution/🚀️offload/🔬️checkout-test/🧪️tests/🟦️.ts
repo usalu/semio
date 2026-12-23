@@ -719,7 +719,7 @@ test("the action declares the need of its file: the megabytes of its budget row,
  expect(sized.log.properties).toContainEqual({name:"semio-peak-mb",value:"1400"});
  expect(sized.log.properties).toContainEqual({name:"semio-need-class",value:"test-file"});
  expect((await plain.ask("a/ok.ts")).kind).toBe("done");
- expect(plain.log.properties).toContainEqual({name:"semio-peak-mb",value:"2304"});
+ expect(plain.log.properties).toContainEqual({name:"semio-peak-mb",value:"1536"});
 });
 
 test("an outstanding replica observation respects its deadline and caller cancellation",async()=>{

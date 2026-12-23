@@ -430,7 +430,7 @@ impl OsHost {
         match presented{
             Ok(semio_renderer_wgpu_frame_presentation::AppPresentStep::Complete{generation,cursor,theme_dark,fullscreen,cursor_wake,retained_control_deadline,shell_clock_deadline,has_animated_primitives,media_slots})=>{
                 let _latency=semio_renderer_wgpu_host_base::frame_latency::FrameLatencyTimer::start(semio_renderer_wgpu_host_base::frame_latency::FrameLatencyAuthority::renderer_frame(generation.0),semio_renderer_wgpu_host_base::frame_latency::FrameLatencyStage::SnapshotPublish,1);
-                self.original_snapshot=Some(semio_renderer_wgpu_host_plumbing::render_snapshot::RenderSnapshot::new(0,semio_cursor_to_request(cursor),cursor,theme_dark,None).with_media_slots(media_slots));
+                self.original_snapshot=Some(semio_renderer_wgpu_host_plumbing::render_snapshot::RenderSnapshot::new(0,semio_cursor_to_request(cursor),cursor,theme_dark,semio_renderer_wgpu_scene_state::canvas_text_ime()).with_media_slots(media_slots));
                 cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);
                 self.animation_clock.accept(has_animated_primitives);self.animation_clock.sync(&mut self.scheduler,self.clock.now_seconds());self.runtime.publish_retained_control_deadline(retained_control_deadline);self.runtime.publish_shell_clock_deadline(shell_clock_deadline);self.platform_fullscreen=fullscreen;
                 if let Some(token)=cursor_wake{if self.runtime.acknowledge_world_cursor_wake(&token){self.retain_cursor_wake_directive(token);self.scheduler.invalidate(InvalidationReason::RESOURCE_READY)}}
@@ -461,6 +461,9 @@ impl OsHost {
             self.request_media_paint(windows);
         }
         semio_renderer_wgpu_host_plumbing::deadlines::sync_presented_deadlines(&mut self.scheduler, &mut self.animation_clock, self.runtime.retained_control_deadline(now), now, self.presenter.awaiting_runtime());
+
+        let blink = semio_renderer_wgpu_scene_state::canvas_text_wake(semio_renderer_wgpu_scene_state::canvas_text_clock_ms());
+        self.scheduler.replace_deadline(semio_renderer_wgpu_host_plumbing::deadlines::CANVAS_CARET_CLOCK, blink.map(|seconds| ui_render::Deadline { due: now + seconds, reason: InvalidationReason::INPUT_STATE }));
 
         #[cfg(not(target_os = "wasi"))]
         self.scheduler.replace_deadline(semio_renderer_wgpu_host_plumbing::deadlines::ICON_SVG_RETRY_CLOCK, self.runtime.icon_svg_retry_deadline().map(|due| ui_render::Deadline { due, reason: InvalidationReason::RESOURCE_READY }));

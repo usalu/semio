@@ -135,3 +135,18 @@ fn original_host_actor_and_wake_returns_share_one_finite_treasury_and_exact_chec
  assert!(original.operation_terminal_is_empty().unwrap());
  assert_eq!(observe(||drop(original)).1,(0,0));
 }
+
+#[test]
+fn original_host_driver_treasury_counts_only_accepted_returns_for_its_observer(){
+ let policy:GuestRelayDriverPolicy=semio_framework_pack_json::from_json_str(include_str!("../📃️policy/🧪️tests/🧫️fixtures/🔣️.json"),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+ let mut treasury=GuestRelayDriverTreasury::new(policy);
+ let settled=std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+ treasury.observe_settled(std::sync::Arc::clone(&settled));
+ for expected in 1..=3{
+  let turn=treasury.begin_turn().unwrap().unwrap();
+  assert_eq!(settled.load(std::sync::atomic::Ordering::Relaxed),expected-1);
+  treasury.return_turn(turn,RetainedCloneProgress::default()).unwrap();
+  assert!(treasury.return_turn(turn,RetainedCloneProgress::default()).is_err());
+  assert_eq!(settled.load(std::sync::atomic::Ordering::Relaxed),expected);
+ }
+}

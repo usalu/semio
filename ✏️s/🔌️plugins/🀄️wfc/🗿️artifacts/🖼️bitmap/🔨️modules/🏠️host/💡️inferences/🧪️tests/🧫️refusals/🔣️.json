@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "message": "lifetime deadline exceeded",
+      "notice": "wfc.bitmap.solve.deadline-exceeded"
+    },
+    {
+      "message": "work budget exhausted",
+      "notice": "wfc.bitmap.solve.budget-exhausted"
+    },
+    {
+      "message": "retained stock exceeded",
+      "notice": "wfc.bitmap.solve.budget-exhausted"
+    },
+    {
+      "message": "worker session was not admitted",
+      "notice": "wfc.bitmap.solve.host-refused"
+    },
+    {
+      "message": "wfc.bitmap.inference.unreachable-pin",
+      "notice": "wfc.bitmap.inference.unreachable-pin"
+    }
+  ]
+}

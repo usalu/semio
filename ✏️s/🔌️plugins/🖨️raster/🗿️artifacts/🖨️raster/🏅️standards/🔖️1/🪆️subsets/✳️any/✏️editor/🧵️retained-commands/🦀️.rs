@@ -18,47 +18,15 @@ use semio_plugin::EditorApp;
 use semio_plugin::Emit;
 use semio_plugin::Fault;
 use semio_plugin::NoDraftMutation;
+use semio_s_artifact_raster_raster_editor_view::commands::zoom::{camera_patch, ViewZoom};
 
 //#region 🧵️RetainedCommands
-/// 🧵️ Document and session command routes; PNG download has a separate resumable host-only factory.
-pub const RASTER_RETAINED_TOOL_IDS: &[&str] = &[
-    "addLayer",
-    "dropLayerKind",
-    "setLayerVisible",
-    "toggleLayerVisible",
-    "deleteLayer",
-    "duplicateLayer",
-    "patchLayer",
-    "patchLayers",
-    "moveLayer",
-    "setBrushSize",
-    "setBrushOpacity",
-    "setCompositeViewport",
-    "setCamera",
-    "setCameraZoom",
-    "setActiveExample",
-    "setBrushColor",
-    "setBrushHardness",
-    "setPaintTarget",
-    "setMaskValue",
-    "setFillTolerance",
-    "setFilterKind",
-    "setFilterAmount",
-    "setImageGrid",
-    "setSelectionMerge",
-    "setSelectionRadius",
-    "recenterComposite",
-    "importPng",
-    "deleteSelection",
-    "duplicateSelection",
-    "selectAllPixels",
-    "deselectPixels",
-    "invertPixelSelection",
-    "increaseBrushSize",
-    "decreaseBrushSize",
-    "swapColors",
-    "setSecondaryColor",
-];
+pub use semio_s_artifact_raster_raster_editor_view::contracts::RASTER_RETAINED_TOOL_IDS;
+pub(super) use semio_s_artifact_raster_raster_editor_view::contracts::RASTER_PUBLICATION_CONTRACTS;
+
+pub use semio_s_artifact_raster_raster_editor_geometry_work::{raster_geometry_contract, RASTER_GEOMETRY_TOOL_IDS};
+/// 📐️ The geometry factory of the raster editor.
+pub type RasterGeometryJobFactory = semio_s_artifact_raster_raster_editor_geometry_work::RasterGeometryJobFactory<EditorApp<RasterPlayApp>>;
 
 pub const RASTER_PIXEL_EDIT_TOOL_IDS:&[&str]=&["paintStroke","fillRegion","applyFilter","transformImage","fillSelection"];
 const PIXEL_POINTS:usize=semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RASTER_STROKE_MAXIMUM_POINTS;
@@ -81,71 +49,18 @@ pub fn raster_mask_selection_contract()->ToolExecutionContract{
     let work=1+semio_s_artifact_raster_raster_model::RasterImagePayload::owned_birth_work();
     ToolExecutionContract::resumable(RASTER_MASK_SELECTION_RAW_BYTES,4096,work,RASTER_MASK_SELECTION_OUTPUT_BYTES,7500,64,1)
 }
-pub const RASTER_LAYER_BAKE_TOOL_IDS:&[&str]=&["flattenLayers","mergeDown"];
+pub const RASTER_LAYER_BAKE_TOOL_IDS:&[&str]=&["flattenLayers","mergeDown","mergeLayers","addTextLayer","addShapeLayer","editLayerContent","rasterizeLayer","commitTextEdit"];
 pub const RASTER_LAYER_BAKE_OUTPUT_BYTES:usize=16_777_216*4*4+4096*(4096*6+512)+64*(4096*6+128)+65_536;
 pub fn raster_layer_bake_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
 
 pub(super) const RASTER_RETAINED_WORK_ITEMS: usize = 4_096;
 
-/// 🛣️ Publication lanes per route, read off each handler's own `Emit` in `🎮️commands/*/🦀️.rs` — the
-/// document verbs build `Emit { artifact_mutations, .. }`/`Emit::mutations(..)` over
-/// `RasterMutation` and never touch the config, while the session verbs build `Emit::config(..)`
-/// over `RasterConfigMutation` and never touch the document. `paintStroke` alone also writes the window-transient lane:
-/// a streamed stroke's tool state lives in the Composite window between its dispatches. No raster handler emits the
-/// document and the config lane together, a draft or a presence.
-///
-/// 🎬️ `setActiveExample` is a document verb, not a session one: raster has no whole-document replace
-/// mutation, so `🎮️commands/🎬️set-active-example` spells loading an example as an ordered batch of
-/// real `RasterMutation`s (delete every root layer, re-point the asset pool, plant the example forest)
-/// — the Artifact lane, exactly like every other layer verb.
-///
-/// `ActionKind::View` declarations in `🔖️Manifest` (ticket 26/07/31 — camera is runtime state, never a
-/// document field, and there is no `RasterOperation::SetCamera`); `Config` is precisely the lane that
-/// says "this route publishes into the config store, not into artifact history".
-pub(super) const RASTER_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
-    ArtifactToolPublicationContract { tool_id: "addLayer", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "dropLayerKind", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "setLayerVisible", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "toggleLayerVisible", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "deleteLayer", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "duplicateLayer", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "patchLayer", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "patchLayers", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "moveLayer", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "setBrushSize", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "setBrushOpacity", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "setBrushColor", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "setBrushHardness", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract {tool_id:"setPaintTarget",lanes:&[ArtifactToolPublicationLane::Config]},
-    ArtifactToolPublicationContract {tool_id:"setMaskValue",lanes:&[ArtifactToolPublicationLane::Config]},
-    ArtifactToolPublicationContract { tool_id: "setFillTolerance", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "setFilterKind", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "setFilterAmount", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "setImageGrid", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "setSelectionRadius", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "setSelectionMerge", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-    ArtifactToolPublicationContract { tool_id: "recenterComposite", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-    ArtifactToolPublicationContract { tool_id: "setCompositeViewport", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-    ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-    ArtifactToolPublicationContract { tool_id: "setCameraZoom", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-    ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "importPng", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-    ArtifactToolPublicationContract { tool_id: "deleteSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "duplicateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "selectAllPixels", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-    ArtifactToolPublicationContract { tool_id: "deselectPixels", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-    ArtifactToolPublicationContract { tool_id: "invertPixelSelection", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-    ArtifactToolPublicationContract { tool_id: "increaseBrushSize", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "decreaseBrushSize", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "swapColors", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "setSecondaryColor", lanes: &[ArtifactToolPublicationLane::Config] },
-];
 
 pub fn raster_retained_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(RASTER_RETAINED_RAW_BYTES, 4_096, 1, 262_144, 7_500)
 }
 
-pub(super) fn raster_retained_accepts(tool:&str)->bool{RASTER_RETAINED_TOOL_IDS.contains(&tool)||RASTER_LAYER_BAKE_TOOL_IDS.contains(&tool)||RASTER_PIXEL_EDIT_TOOL_IDS.contains(&tool)}
+pub(super) fn raster_retained_accepts(tool:&str)->bool{RASTER_RETAINED_TOOL_IDS.contains(&tool)||RASTER_LAYER_BAKE_TOOL_IDS.contains(&tool)||RASTER_PIXEL_EDIT_TOOL_IDS.contains(&tool)||RASTER_GEOMETRY_TOOL_IDS.contains(&tool)}
 
 /// 📏️ One bounded first step per retained route, admitted only while the WHOLE layer tree (groups and
 /// their nested children, via `flatten_raster_layers`) plus the asset pool plus this edit fit inside
@@ -207,6 +122,10 @@ pub(super) fn raster_retained_reduce(
         };
     }
 
+    if let Some((layer_ids, arrangement)) = layer_arrangement(command, interaction, context) {
+        return semio_s_artifact_raster_raster_editor_commands::commands::arrange_layers::arrange_localized(snapshot, &layer_ids, &arrangement, context.and_then(|context| context.view_state.as_deref()).map(|view| semio_plugin::resolve_labels::<semio_s_artifact_raster_raster_editor_commands::commands::arrange_layers::RasterGroupLabels>(view)));
+    }
+
     let patch = match command {
         RasterCommand::SetSelectionMerge(payload) => {
             if !semio_s_artifact_raster_raster_editor_commands::commands::set_selection_merge::valid(&payload.value) {
@@ -221,6 +140,10 @@ pub(super) fn raster_retained_reduce(
         RasterCommand::SetCameraZoom(payload) => RasterCompositeWindowConfigSet {
             zoom: Some(payload.zoom), camera_initialized: Some(true), ..Default::default()
         },
+        RasterCommand::ZoomIn(_) => zoomed_camera(ViewZoom::In, snapshot, context)?,
+        RasterCommand::ZoomOut(_) => zoomed_camera(ViewZoom::Out, snapshot, context)?,
+        RasterCommand::ZoomToActualSize(_) => zoomed_camera(ViewZoom::ActualSize, snapshot, context)?,
+        RasterCommand::ZoomToFit(_) => zoomed_camera(ViewZoom::Fit, snapshot, context)?,
         RasterCommand::SetCompositeViewport(payload) => {
             if !payload.width.is_finite() || !payload.height.is_finite() || payload.width < 0.0 || payload.height < 0.0 {
                 return Err(Fault::from("raster-viewport-invalid"));
@@ -242,6 +165,50 @@ pub(super) fn raster_retained_reduce(
     let mut emit = Emit::default();
     emit.window_config_mutations.push(mutation);
     Ok(emit)
+}
+
+/// 🔭️ The camera fields a relative zoom publishes from the addressed Composite or Navigator window.
+fn zoomed_camera(
+    zoom: ViewZoom,
+    snapshot: &RasterSnapshot,
+    context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<RasterPlayApp>>>,
+) -> Result<crate::modes::edit::windows::composite::config::RasterCompositeWindowConfigSet, Fault> {
+    use crate::modes::edit::windows::composite::config::{RasterCompositeWindowConfigOwner, RasterNavigatorWindowConfigOwner};
+    let window = context.and_then(|context| context.window_config.as_ref()).ok_or_else(|| Fault::from("raster-window-required"))?;
+    let current = window.get::<RasterCompositeWindowConfigOwner>().or_else(|| window.get::<RasterNavigatorWindowConfigOwner>()).ok_or_else(|| Fault::from("raster-window-stale"))?;
+    Ok(camera_patch(zoom, current, snapshot))
+}
+
+/// 🗂️ The arrangement a layer command asks for, on the layers it names or else on the framework selection. A dragged row of a
+/// multi-selection carries the whole selection with it.
+fn layer_arrangement(
+    command: &RasterCommand,
+    interaction: &protocol::InteractionState,
+    context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<RasterPlayApp>>>,
+) -> Option<(Vec<String>, semio_s_artifact_raster_raster_editor_commands::commands::arrange_layers::Arrangement)> {
+    use semio_s_artifact_raster_raster_editor_commands::commands::arrange_layers::{Arrangement, RasterGroupLabels};
+    let selected: Vec<String> = interaction.selection.get(crate::RASTER_INTERACTION_DOMAIN).map(|selection| selection.ids.iter().map(ToString::to_string).collect()).unwrap_or_default();
+    let (named, arrangement) = match command {
+        RasterCommand::GroupLayers(payload) => {
+            let localized = context.and_then(|context| context.view_state.as_deref()).map(|view| semio_plugin::resolve_labels::<RasterGroupLabels>(view).group_name.as_str().to_string());
+            (&payload.layer_ids, Arrangement::Group { name: payload.name.clone().or(localized) })
+        }
+        RasterCommand::UngroupLayers(payload) => (&payload.layer_ids, Arrangement::Ungroup),
+        RasterCommand::RaiseLayers(payload) => (&payload.layer_ids, Arrangement::Raise),
+        RasterCommand::LowerLayers(payload) => (&payload.layer_ids, Arrangement::Lower),
+        RasterCommand::LayersToTop(payload) => (&payload.layer_ids, Arrangement::ToTop),
+        RasterCommand::LayersToBottom(payload) => (&payload.layer_ids, Arrangement::ToBottom),
+        RasterCommand::SelectLayerAbove(payload) => (&payload.layer_ids, Arrangement::SelectAbove { extend: false }),
+        RasterCommand::SelectLayerBelow(payload) => (&payload.layer_ids, Arrangement::SelectBelow { extend: false }),
+        RasterCommand::ExtendLayersAbove(payload) => (&payload.layer_ids, Arrangement::SelectAbove { extend: true }),
+        RasterCommand::ExtendLayersBelow(payload) => (&payload.layer_ids, Arrangement::SelectBelow { extend: true }),
+        RasterCommand::MoveLayer(payload) if selected.len() > 1 && selected.contains(&payload.layer_id) => {
+            let drop = Arrangement::Drop { target_id: payload.target_row_id.clone(), position: payload.drop_position.clone() };
+            return Some((selected, drop));
+        }
+        _ => return None,
+    };
+    Some((if named.is_empty() { selected } else { named.clone() }, arrangement))
 }
 
 /// 🏭️ The app-owned retained command job factory — `factory_type:` in the proof block below binds this
@@ -300,11 +267,11 @@ impl ArtifactOwnedToolJobFactory for RasterPixelEditJobFactory{
  const TOOL_IDS:&'static[&'static str]=RASTER_PIXEL_EDIT_TOOL_IDS;
  const DOCUMENT_SCHEMA:&'static str=RASTER_DOCUMENT_SCHEMA;
  const PUBLICATION_CONTRACTS:&'static[ArtifactToolPublicationContract]=&[
-  ArtifactToolPublicationContract{tool_id:"paintStroke",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::WindowTransient]},
-  ArtifactToolPublicationContract{tool_id:"fillRegion",lanes:&[ArtifactToolPublicationLane::Artifact]},
+  ArtifactToolPublicationContract{tool_id:"paintStroke",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config,ArtifactToolPublicationLane::WindowTransient]},
+  ArtifactToolPublicationContract{tool_id:"fillRegion",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]},
   ArtifactToolPublicationContract{tool_id:"applyFilter",lanes:&[ArtifactToolPublicationLane::Artifact]},
   ArtifactToolPublicationContract{tool_id:"transformImage",lanes:&[ArtifactToolPublicationLane::Artifact]},
-  ArtifactToolPublicationContract{tool_id:"fillSelection",lanes:&[ArtifactToolPublicationLane::Artifact]},
+  ArtifactToolPublicationContract{tool_id:"fillSelection",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]},
  ];
 }
 
@@ -362,6 +329,12 @@ impl ArtifactOwnedToolJobFactory for RasterLayerBakeJobFactory {
     const PUBLICATION_CONTRACTS:&'static[ArtifactToolPublicationContract]=&[
         ArtifactToolPublicationContract{tool_id:"flattenLayers",lanes:&[ArtifactToolPublicationLane::Artifact]},
         ArtifactToolPublicationContract{tool_id:"mergeDown",lanes:&[ArtifactToolPublicationLane::Artifact]},
+        ArtifactToolPublicationContract{tool_id:"mergeLayers",lanes:&[ArtifactToolPublicationLane::Artifact]},
+        ArtifactToolPublicationContract{tool_id:"addTextLayer",lanes:&[ArtifactToolPublicationLane::Artifact]},
+        ArtifactToolPublicationContract{tool_id:"addShapeLayer",lanes:&[ArtifactToolPublicationLane::Artifact]},
+        ArtifactToolPublicationContract{tool_id:"editLayerContent",lanes:&[ArtifactToolPublicationLane::Artifact]},
+        ArtifactToolPublicationContract{tool_id:"rasterizeLayer",lanes:&[ArtifactToolPublicationLane::Artifact]},
+        ArtifactToolPublicationContract{tool_id:"commitTextEdit",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]},
     ];
 }
 

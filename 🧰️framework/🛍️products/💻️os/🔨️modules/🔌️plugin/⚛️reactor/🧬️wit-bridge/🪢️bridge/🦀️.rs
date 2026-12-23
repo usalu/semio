@@ -31,7 +31,7 @@ semio_plugin_abi::component_persistent_local! {
 
     /// 📥️ The one command-ingress page staged for the next turn, and the one cold document-pair
     /// page beside it. Staged by their own exports and TAKEN by `poll`, never left behind.
-    static STAGED_PAGES: RefCell<StagedTurnPages> = RefCell::new(StagedTurnPages { command: None, cold_pair: None });
+    static STAGED_PAGES: RefCell<StagedTurnPages> = RefCell::new(StagedTurnPages { command: None, cold_pair: None, source: Vec::new() });
 }
 
 /// 📦️ Both pages are BOXED. A staged `FixedCommandPage` is 4 KiB by value, and every `.with()`
@@ -41,6 +41,7 @@ semio_plugin_abi::component_persistent_local! {
 struct StagedTurnPages {
     pub command: Option<(semio_framework::kernel::CommandPageCursor, Box<semio_framework::kernel::FixedCommandPage>)>,
     pub cold_pair: Option<Box<semio_framework::kernel::ColdDocumentPairPage>>,
+    pub source: Vec<(semio_framework::kernel::CommandPageCursor, Vec<u8>)>,
 }
 
 fn staging_fault(reason: &'static str) -> semio_framework::Fault {
@@ -50,6 +51,9 @@ fn staging_fault(reason: &'static str) -> semio_framework::Fault {
 /// 📥️ `reactor::stage-command-page` body — see the WIT for why the page is staged instead of
 /// riding `poll`'s parameter list.
 pub async fn stage_command_page(cursor: semio_plugin_abi::wasip2::exports::semio::framework::reactor::CommandPageCursor, bytes: Vec<u8>) -> Result<(), semio_framework::Fault> {
+    if cursor.kind == semio_framework::kernel::NATURAL_SOURCE_COMMAND_KIND {
+        return stage_natural_source_page(wit_command_cursor_to_kernel(cursor), bytes);
+    }
     let staged = wit_command_page_to_kernel(cursor, bytes)?;
     let staged = (staged.0, Box::new(staged.1));
     STAGED_PAGES.with(|pages| {
@@ -58,6 +62,22 @@ pub async fn stage_command_page(cursor: semio_plugin_abi::wasip2::exports::semio
             return Err(staging_fault("a command page is already staged for the next turn"));
         }
         pages.command = Some(staged);
+        Ok(())
+    })
+}
+
+/// 📚️ Natural file pages are larger than a command page and several of them ride one turn.
+fn stage_natural_source_page(cursor: semio_framework::kernel::CommandPageCursor, bytes: Vec<u8>) -> Result<(), semio_framework::Fault> {
+    use semio_plugin_reactor_lifecycle::instance_lifetime::{NATURAL_SOURCE_PAGES_PER_TURN, NATURAL_SOURCE_PAGE_BYTES};
+    if bytes.len() > NATURAL_SOURCE_PAGE_BYTES as usize {
+        return Err(staging_fault("a natural file page exceeds its page extent"));
+    }
+    STAGED_PAGES.with(|pages| {
+        let mut pages = pages.try_borrow_mut().map_err(|_| staging_fault("turn page staging authority busy"))?;
+        if pages.source.len() >= NATURAL_SOURCE_PAGES_PER_TURN {
+            return Err(staging_fault("too many natural file pages are staged for the next turn"));
+        }
+        pages.source.push((cursor, bytes));
         Ok(())
     })
 }
@@ -108,6 +128,7 @@ pub async fn poll<PA: semio_plugin_reactor_app::PluginApp + 'static>(
         .map_err(|_| staging_fault("reactor event admission is busy or full"))?);
     let staged = STAGED_PAGES.with(|pages| pages.try_borrow_mut().map(|mut pages| std::mem::take(&mut *pages)).map_err(|_| staging_fault("turn page staging authority busy")))?;
     let mut command = staged.command.map(|(cursor, page)| (cursor, *page));
+    runtime.guest_lifetimes.try_borrow_mut().map_err(|_| staging_fault("natural source lifetime is busy"))?.stage_natural_source_pages(staged.source);
     let mut result = turn::poll_kernel_output(runtime, state, &mut crossing.0, &mut command, staged.cold_pair.as_deref(), kernel_budget, |result| kernel_turn_result_to_wit(result, budget), |_, prepared| prepared, identity,cx).await?;
     drop(crossing);
     use semio_plugin_abi::wasip2::exports::semio::framework::reactor::TurnStatus as WireStatus;
@@ -133,7 +154,7 @@ fn wit_events_payload_bytes(events: &[semio_plugin_abi::wasip2::exports::semio::
                 wit_events::ActorInstanceOpenPurpose::NaturalSource(launch) => declaration_bytes(&launch.declaration),
             }) + open.config.len() + open.quotas.len() + open.assets.iter().map(|(name, pack)| name.len() + pack.len()).sum::<usize>(),
             wit::Event::QuotaChanged(changed) => changed.quotas.len(),
-            wit::Event::NaturalSourcePrepare(event) => declaration_bytes(&event.declaration),
+            wit::Event::NaturalSourcePrepare(event) => declaration_bytes(&event.declaration) + event.action.as_ref().map_or(0, |action| action.id.len() + action.args.len()),
             wit::Event::MountedDownloadControl(event) => event.operation_id.len()+event.generation.len()+event.offset.len()+event.action.len(),
             wit::Event::WindowSelectionControl(event) => event.phase.len(),
             wit::Event::FolderArchiveLoad(event) => event.request.len(),
@@ -172,22 +193,23 @@ fn wit_command_page_to_kernel(
     let mut fixed = [0; semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES];
     fixed[..bytes.len()].copy_from_slice(&bytes);
     let bytes = semio_framework::kernel::FixedCommandPage::try_from_array(fixed, length)?;
-    Ok((
-        semio_framework::kernel::CommandPageCursor {
-            owner: cursor.owner,
-            generation: cursor.generation,
-            command_index: cursor.command_index,
-            command_count: cursor.command_count,
-            instance: cursor.instance,
-            seq: cursor.seq,
-            kind: cursor.kind,
-            page_index: cursor.page_index,
-            page_count: cursor.page_count,
-            item_count: cursor.item_count,
-            metadata: cursor.metadata,
-        },
-        bytes,
-    ))
+    Ok((wit_command_cursor_to_kernel(cursor), bytes))
+}
+
+fn wit_command_cursor_to_kernel(cursor: semio_plugin_abi::wasip2::exports::semio::framework::reactor::CommandPageCursor) -> semio_framework::kernel::CommandPageCursor {
+    semio_framework::kernel::CommandPageCursor {
+        owner: cursor.owner,
+        generation: cursor.generation,
+        command_index: cursor.command_index,
+        command_count: cursor.command_count,
+        instance: cursor.instance,
+        seq: cursor.seq,
+        kind: cursor.kind,
+        page_index: cursor.page_index,
+        page_count: cursor.page_count,
+        item_count: cursor.item_count,
+        metadata: cursor.metadata,
+    }
 }
 
 #[doc(hidden)]
@@ -239,7 +261,7 @@ fn kernel_command_ingress_to_wit(status: semio_framework::kernel::CommandIngress
         semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(_) | semio_framework::kernel::CommandIngressStatus::MountedDownloadAck(_) | semio_framework::kernel::CommandIngressStatus::WindowSelectionAck(_) => unreachable!(),
         semio_framework::kernel::CommandIngressStatus::NaturalSourceAck(ack) => return wit::CommandIngressStatus {
             kind: 0, cursor: idle_command_cursor_to_wit(), fault: Vec::new(), original_media_ack: None, window_selection_ack:None, mounted_download_ack:None,
-            natural_source_ack: Some(wit::NaturalSourceAck { loan: ack.loan.map(|loan| wit_events::NaturalSourceLoan { operation_id: loan.operation_id, generation: loan.generation, instance_id: loan.instance_id, declaration: wit_events::NaturalSourceDeclaration { format_kind: loan.declaration.format_kind, extension: loan.declaration.extension, media_type: loan.declaration.media_type, binary: loan.declaration.binary }, extent: loan.extent }), owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent, phase: match ack.phase { semio_framework::kernel::NaturalSourceWirePhase::Prepare => wit::NaturalSourcePhase::Prepare, semio_framework::kernel::NaturalSourceWirePhase::Begin => wit::NaturalSourcePhase::Begin, semio_framework::kernel::NaturalSourceWirePhase::Page => wit::NaturalSourcePhase::Page, semio_framework::kernel::NaturalSourceWirePhase::Complete => wit::NaturalSourcePhase::Complete, semio_framework::kernel::NaturalSourceWirePhase::Cancel => wit::NaturalSourcePhase::Cancel }, page_index: ack.page_index, result: match ack.result { semio_framework::kernel::NaturalSourceWireResult::Retry => wit::NaturalSourceResult::Retry, semio_framework::kernel::NaturalSourceWireResult::Pending => wit::NaturalSourceResult::Pending, semio_framework::kernel::NaturalSourceWireResult::Accepted => wit::NaturalSourceResult::Accepted, semio_framework::kernel::NaturalSourceWireResult::Stale => wit::NaturalSourceResult::Stale, semio_framework::kernel::NaturalSourceWireResult::Refused => wit::NaturalSourceResult::Refused } }),
+            natural_source_ack: Some(wit::NaturalSourceAck { notice: ack.notice, loan: ack.loan.map(|loan| wit_events::NaturalSourceLoan { operation_id: loan.operation_id, generation: loan.generation, instance_id: loan.instance_id, declaration: wit_events::NaturalSourceDeclaration { format_kind: loan.declaration.format_kind, extension: loan.declaration.extension, media_type: loan.declaration.media_type, binary: loan.declaration.binary }, extent: loan.extent }), owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent, phase: match ack.phase { semio_framework::kernel::NaturalSourceWirePhase::Prepare => wit::NaturalSourcePhase::Prepare, semio_framework::kernel::NaturalSourceWirePhase::Begin => wit::NaturalSourcePhase::Begin, semio_framework::kernel::NaturalSourceWirePhase::Page => wit::NaturalSourcePhase::Page, semio_framework::kernel::NaturalSourceWirePhase::Complete => wit::NaturalSourcePhase::Complete, semio_framework::kernel::NaturalSourceWirePhase::Cancel => wit::NaturalSourcePhase::Cancel }, page_index: ack.page_index, result: match ack.result { semio_framework::kernel::NaturalSourceWireResult::Retry => wit::NaturalSourceResult::Retry, semio_framework::kernel::NaturalSourceWireResult::Pending => wit::NaturalSourceResult::Pending, semio_framework::kernel::NaturalSourceWireResult::Accepted => wit::NaturalSourceResult::Accepted, semio_framework::kernel::NaturalSourceWireResult::Stale => wit::NaturalSourceResult::Stale, semio_framework::kernel::NaturalSourceWireResult::Refused => wit::NaturalSourceResult::Refused } }),
         },
         semio_framework::kernel::CommandIngressStatus::Idle => (0, idle_command_cursor_to_wit(), Vec::new()),
         semio_framework::kernel::CommandIngressStatus::PageAccepted(cursor) => (1, kernel_command_cursor_to_wit(&cursor), Vec::new()),
@@ -412,7 +434,7 @@ fn wit_event_to_kernel(event: semio_plugin_abi::wasip2::exports::semio::framewor
         W::WindowSelectionControl(event) => Event::WindowSelectionControl(semio_framework::kernel::WindowSelectionControlEvent{instance:event.instance,activation_generation:event.activation_generation,action_sequence:event.action_sequence,operation:event.operation,operation_generation:event.operation_generation,page_generation:event.page_generation,sequence:event.sequence,attempt:event.attempt,request_id:event.request_id,phase:event.phase}),
         W::MountedDownloadControl(event) => Event::MountedDownloadControl(semio_framework::kernel::MountedDownloadControlEvent { instance:event.instance, activation_generation:event.activation_generation, operation_id:event.operation_id, generation:event.generation, offset:event.offset, action:event.action, length:event.length }),
         W::FolderArchiveLoad(event) => Event::FolderArchiveLoad(semio_framework::kernel::FolderArchiveLoadEvent { instance: event.instance, request: event.request }),
-        W::NaturalSourcePrepare(event) => Event::NaturalSourcePrepare(semio_framework::kernel::NaturalSourcePrepare { instance_id: event.instance_id, seq: event.seq, declaration: semio_framework::kernel::NaturalSourceWireDeclaration { format_kind: event.declaration.format_kind, extension: event.declaration.extension, media_type: event.declaration.media_type, binary: event.declaration.binary }, extent: event.extent }),
+        W::NaturalSourcePrepare(event) => Event::NaturalSourcePrepare(semio_framework::kernel::NaturalSourcePrepare { instance_id: event.instance_id, seq: event.seq, declaration: semio_framework::kernel::NaturalSourceWireDeclaration { format_kind: event.declaration.format_kind, extension: event.declaration.extension, media_type: event.declaration.media_type, binary: event.declaration.binary }, extent: event.extent, action: event.action.map(|action| semio_framework::kernel::NaturalSourceWireAction { id: action.id, args: action.args }) }),
         W::NaturalSourceControl(event) => Event::NaturalSourceControl(semio_framework::kernel::NaturalSourceControlEvent { loan: semio_framework::kernel::NaturalSourceWireLoan { operation_id: event.loan.operation_id, generation: event.loan.generation, instance_id: event.loan.instance_id, declaration: semio_framework::kernel::NaturalSourceWireDeclaration { format_kind: event.loan.declaration.format_kind, extension: event.loan.declaration.extension, media_type: event.loan.declaration.media_type, binary: event.loan.declaration.binary }, extent: event.loan.extent }, owner: event.owner, seq: event.seq, kind: event.kind, extent: event.extent, control: match event.control { wit_events::NaturalSourceControl::Begin => semio_framework::kernel::NaturalSourceWireControl::Begin, wit_events::NaturalSourceControl::Complete => semio_framework::kernel::NaturalSourceWireControl::Complete, wit_events::NaturalSourceControl::Cancel => semio_framework::kernel::NaturalSourceWireControl::Cancel } }),
         W::Wake => Event::Wake,
         W::Request(payload) => Event::Request { req: semio_framework::kernel::RequestId(payload.req), from: wit_endpoint_to_kernel(payload.params.origin), capability: payload.params.capability, payload: payload.params.payload },

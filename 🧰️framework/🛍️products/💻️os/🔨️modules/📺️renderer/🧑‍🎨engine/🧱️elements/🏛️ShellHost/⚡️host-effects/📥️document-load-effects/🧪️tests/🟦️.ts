@@ -2,6 +2,7 @@ import {afterEach,expect,test,vi} from "vitest";
 import fixture from "./🔣️.json";
 import {operationTasksV1} from "../../../../🧵️TaskManager/🟦️.tsx";
 import {applyRequestFileOpenEffect} from "../🟦️.ts";
+import {droppedFileImportEffectV1} from "../../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
 import {cancelOperationTaskV1,operationTasksSnapshotV1} from "../../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 
 const mocks=vi.hoisted(()=>({response:{output:{operationId:"42",generation:"7"}},selection:vi.fn(),read:vi.fn(),dispatch:vi.fn(),gate:vi.fn(async()=>{})}));
@@ -18,7 +19,7 @@ test("bounded chooser keeps its admitted native task until its exact completion"
   const listeners=new Set<(result:{instanceId:number;operation:bigint;generation?:bigint})=>void>();
   const subscribe=vi.fn((_instance:number,listener:(result:{instanceId:number;operation:bigint;generation?:bigint})=>void)=>{listeners.add(listener);return()=>listeners.delete(listener);});
   const onAction=vi.fn(async()=>({kind:"applied"})),finish=vi.fn(),sink=vi.fn(async()=>{}),source={controllerId:"raster",windowId:fixture.windowId},effectOwner={inputSeq:3,source};
-  const session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app:{id:"raster",actions:[]},viewState:{windowId:fixture.windowId}};
+  const session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app:{id:"raster",actions:[],windowKinds:[]},viewState:{windowId:fixture.windowId}};
   let nativeTerminal: ((token:{receiver:number;operation:bigint;generation:bigint;sequence:number;attempt:number})=>void)|undefined;
   const handle={pluginId:fixture.pluginId,subscribeOperationCompletions:subscribe,subscribeOperationTerminals:vi.fn((_instance:number,listener:typeof nativeTerminal)=>{nativeTerminal=listener;return()=>{nativeTerminal=undefined;};})};
   const awaitOperationSettle=vi.fn(()=>new Promise(()=>{}));
@@ -46,7 +47,7 @@ for(const scenario of ["abort before admission","settlement before task reveal",
   if(scenario==="abort before admission")mocks.gate.mockReturnValueOnce(admission);
   const abort=new AbortController(),onAction=vi.fn(async()=>({kind:"applied"})),finish=vi.fn(),unsubscribe=vi.fn(),sink=vi.fn(async()=>{});
   const source={controllerId:"raster",windowId:fixture.windowId},effectOwner={inputSeq:3,source};
-  const session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app:{id:"raster",controllerId:"raster",actions:[]},viewState:{windowId:fixture.windowId}};
+  const session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app:{id:"raster",controllerId:"raster",actions:[],windowKinds:[]},viewState:{windowId:fixture.windowId}};
   let terminal:((result:{instanceId:number;operation:bigint})=>void)|undefined;
   let nativeTerminal: ((token:{receiver:number;operation:bigint;generation:bigint;sequence:number;attempt:number})=>void)|undefined;
   const handle={pluginId:fixture.pluginId,subscribeOperationCompletions:vi.fn((_instance:number,listener:typeof terminal)=>{terminal=listener;return unsubscribe;}),subscribeOperationTerminals:vi.fn((_instance:number,listener:typeof nativeTerminal)=>{nativeTerminal=listener;return()=>{};})};
@@ -81,7 +82,7 @@ test("signed chooser stops at its first refused import chunk", async () => {
   const notifyDocumentTransfer = vi.fn();
   const finish = vi.fn();
   const handle = { pluginId: fixture.pluginId };
-  const session = { pluginId: fixture.pluginId, instanceId: fixture.instanceId, app: { id: "raster", actions: [] }, viewState: { windowId: fixture.windowId } };
+  const session = { pluginId: fixture.pluginId, instanceId: fixture.instanceId, app: { id: "raster", actions: [], windowKinds: [] }, viewState: { windowId: fixture.windowId } };
   const effectOwner = { browserActor: {}, inputSeq: 3 };
   const core = {
     directBrowserActorForSession: () => actor,
@@ -101,5 +102,21 @@ test("signed chooser stops at its first refused import chunk", async () => {
   expect(dispatchDirectBrowserActorCommand).toHaveBeenCalledOnce();
   expect(notifyDocumentTransfer).toHaveBeenCalledOnce();
   expect(notifyDocumentTransfer).toHaveBeenCalledWith("import-failed", file.name, "error");
+  expect(finish).toHaveBeenCalledOnce();
+});
+
+test("a dropped file is read under the port's limit and imported without opening a picker", async () => {
+  mocks.read.mockResolvedValue([{ name: "chair.glb", contents: "data:model" }]);
+  const file = new File(["x"], "chair.glb"), finish = vi.fn(), effectOwner = { inputSeq: 3 };
+  const handle = { pluginId: "studio", subscribeOperationCompletions: () => () => {}, subscribeOperationTerminals: () => () => {} };
+  const session = { pluginId: "studio", instanceId: 1, app: { id: "studio", actions: [], windowKinds: [] }, viewState: { windowId: "scene" } };
+  Object.assign(effectOwner, { plugin: handle, session });
+  mocks.response = {} as never;
+  const core = { openDocumentSessionsRef: { current: new Map() }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: vi.fn(), finish }), notifyDocumentTransfer: vi.fn() } } };
+  const effect = droppedFileImportEffectV1({ action: "importModel", accept: [".glb"], maximumBytes: 1024 }, file);
+  await applyRequestFileOpenEffect({ loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner } as never);
+  expect(mocks.selection).not.toHaveBeenCalled();
+  expect(mocks.read).toHaveBeenCalledWith([file], "dataUrl", 1024, expect.anything());
+  expect(mocks.dispatch).toHaveBeenCalledWith("importModel", expect.objectContaining({ name: "chair.glb", payload: "data:model" }));
   expect(finish).toHaveBeenCalledOnce();
 });

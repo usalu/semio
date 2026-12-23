@@ -1,0 +1,13 @@
+{
+ "head": "<defs><path id=\"draw-baseline-0\" transform=\"matrix(1 0 0 1 0 0)\" d=\"",
+ "data": "M0 50L100 50",
+ "text": "\"/></defs><text xml:space=\"preserve\" x=\"10\" y=\"40\" font-family=\"Anta\" font-size=\"20\" text-anchor=\"start\" letter-spacing=\"0\"",
+ "paint": " fill=\"rgb(0,0,0)\"",
+ "tail": "><textPath href=\"#draw-baseline-0\" xlink:href=\"#draw-baseline-0\" startOffset=\"30\" side=\"left\">Hi</textPath></text></g>",
+ "content": "Hi",
+ "x": 10,
+ "y": 20,
+ "size": 20,
+ "startOffset": 30,
+ "side": "left"
+}

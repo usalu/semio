@@ -1,0 +1,9 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
+@@ -336,5 +336,5 @@
+             let authority = publication.authority.as_ref().ok_or_else(|| VcsError::ValidationFailed("batched commit preflight lost its live authority".into()))?;
+             let refusal=|error:ValueError|VcsError::ValidationFailed(error.into_message());
+-            let digest_refusal=|error:ValueError|if error.reason==protocol::io::text::canonical::CANONICAL_EDIT_TOO_LARGE{let capacity=protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES as usize;VcsError::EditTooLarge{bytes:capacity+1,capacity}}else{refusal(error)};
++            let digest_refusal=|error:ValueError|if error.message==protocol::io::text::canonical::CANONICAL_EDIT_TOO_LARGE{let capacity=protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES as usize;VcsError::EditTooLarge{bytes:capacity+1,capacity}}else{refusal(error)};
+             if let Some(owner)=stage.digest_owner.as_mut(){
+                 if owner.ready(){let Some((edit,digest,ownership))=owner.take_edit(grant.retained_grant()).map_err(refusal)?else{return Ok(blocked_here());};stage.edit=Some(edit);stage.digest=digest;return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),ownership));}

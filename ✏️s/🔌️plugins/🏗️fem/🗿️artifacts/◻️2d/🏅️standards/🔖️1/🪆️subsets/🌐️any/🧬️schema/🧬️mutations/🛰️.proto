@@ -46,6 +46,11 @@ message Fem2dMutation {
     Fem2dChangeCombinationTerm change_combination_term = 39;
     Fem2dChangeSupport change_support = 35;
     Fem2dChangeRegion change_region = 34;
+    Fem2dChangeAnalysisSettings change_analysis_settings = 40;
+    Fem2dChangeMeshSettings change_mesh_settings = 41;
+    Fem2dCreateMeshSize create_mesh_size = 42;
+    Fem2dChangeMeshSize change_mesh_size = 43;
+    Fem2dDeleteMeshSize delete_mesh_size = 44;
   }
 }
 
@@ -239,3 +244,13 @@ message Fem2dChangeCombinationName { string id = 1; string name = 2; }
 message Fem2dRemoveCombinationTerm {}
 message Fem2dCombinationFactor { oneof presence { Binary64 value = 1; Fem2dRemoveCombinationTerm null = 2; } }
 message Fem2dChangeCombinationTerm { string id = 1; string case_id = 2; Fem2dCombinationFactor factor = 3; optional uint64 index = 4; }
+
+message Fem2dChangeAnalysisSettings { semio.s.fem.fem2d.diff.Fem2dAnalysisPatch patch = 1; }
+message Fem2dMeshSingularityPatch { optional string mode = 1; optional Binary64 corner_angle = 2; optional Binary64 size_ratio = 3; optional bool point_loads = 4; optional bool point_supports = 5; optional Binary64 radius = 6; bool clear_radius = 7; }
+message Fem2dMeshAdaptivePatch { optional bool enabled = 1; optional Binary64 target_error = 2; optional uint32 max_iterations = 3; optional Binary64 singular_reach = 4; optional Binary64 pass_growth = 5; }
+message Fem2dMeshSettingsPatch { optional string order = 1; optional Binary64 min_size = 2; optional Binary64 max_size = 3; optional Binary64 growth_rate = 4; optional Binary64 min_angle = 5; optional uint64 max_elements = 6; optional uint32 smoothing_iterations = 7; optional Binary64 size = 8; bool clear_size = 9; Fem2dMeshSingularityPatch singularities = 10; Fem2dMeshAdaptivePatch adaptive = 11; }
+message Fem2dChangeMeshSettings { Fem2dMeshSettingsPatch patch = 1; }
+message Fem2dCreateMeshSize { semio.s.fem.fem2d.snapshot.FemMeshSize mesh_size = 1; optional uint64 index = 2; }
+message Fem2dMeshSizePatch { optional Binary64 size = 1; optional Binary64 radius = 2; bool clear_radius = 3; semio.s.fem.fem2d.snapshot.FemMeshTarget target = 4; optional Binary64 point_x = 5; optional Binary64 point_y = 6; }
+message Fem2dChangeMeshSize { string id = 1; Fem2dMeshSizePatch patch = 2; }
+message Fem2dDeleteMeshSize { string id = 1; }

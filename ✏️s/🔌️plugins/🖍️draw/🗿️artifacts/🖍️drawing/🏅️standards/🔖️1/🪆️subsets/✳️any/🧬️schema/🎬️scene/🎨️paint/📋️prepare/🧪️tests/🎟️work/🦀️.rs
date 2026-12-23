@@ -10,7 +10,7 @@ fn rows()->Value{serde_json::from_str(include_str!("../../🎟️work/🧫️fix
 fn grant(v:&Value)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:v["items"].as_u64().unwrap()as usize,maximum_copy_bytes:v["copy"].as_u64().unwrap()as usize,maximum_capacity_bytes:v["capacity"].as_u64().unwrap()as usize,maximum_release_bytes:v["release"].as_u64().unwrap()as usize,maximum_depth:v["depth"].as_u64().unwrap()as usize}}
 fn now()->Option<u64>{Some(0)}
 fn limits()->PaintedSceneLimits{PaintedSceneLimits{max_nodes:4,max_segments:64,max_points:128,max_contours:8,max_work:10000}}
-fn image(v:&Value)->DocumentScenePlan{let mut transform=[0.;6];for(i,n)in v["transform"].as_array().unwrap().iter().enumerate(){transform[i]=n.as_f64().unwrap();}DocumentScenePlan{assets:Vec::new(),nodes:vec![DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"image".into(),groups:Vec::new(),transform,opacity:1.,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Image{asset:"image-source".into(),width:v["width"].as_f64().unwrap(),height:v["height"].as_f64().unwrap()}}]}}
+fn image(v:&Value)->DocumentScenePlan{let mut transform=[0.;6];for(i,n)in v["transform"].as_array().unwrap().iter().enumerate(){transform[i]=n.as_f64().unwrap();}DocumentScenePlan{assets:Vec::new(),nodes:vec![DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"image".into(),groups:Vec::new(),transform,opacity:1.,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Image{asset:"image-source".into(),width:v["width"].as_f64().unwrap(),height:v["height"].as_f64().unwrap(),crop:None}}]}}
 trait CloseOwner {
  fn empty(&self) -> bool;
  fn demand(&self, body: usize) -> Result<RetirementDemand, ValueError>;

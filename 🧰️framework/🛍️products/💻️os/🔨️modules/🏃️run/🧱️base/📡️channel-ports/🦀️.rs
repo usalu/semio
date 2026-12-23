@@ -3,6 +3,7 @@
 //! Holds the `🔖️AppChannelHost`, `🔖️MediaCache`, `🔖️BlobStore` regions of the module; the root re-exports its items.
 
 use super::*;
+use semio_framework_blob_folder::{parse_address, BlobError, BlobFolder, BlobRead};
 
 //#region 🔖️AppChannelHost
 /// 🔌️ The one seam `SpaceRunner` calls through — every concrete plugin host (native wasmtime,
@@ -53,55 +54,50 @@ pub trait MediaCache {
 //#endregion 🔖️MediaCache
 
 //#region 🔖️BlobStore
-/// 💾️ Disk-backed `store::BlobStore` under `<studio>/blobs/<hash>` — backs both a `WasmPluginRuntime`'s
+/// 💾️ `store::BlobStore` over `semio_framework_blob_folder` — backs both a `WasmPluginRuntime`'s
 /// guest-side `write-blob`/`read-blob` host calls (via `WasmtimeNodeHost` registering it on every
 /// runtime it loads) and `media_to_artifact`/`media_from_document`'s own resolution of a
-/// `MediaPayload::Binary` value's bytes on the way on/off the wire.
+/// `MediaPayload::Binary` value's bytes on the way on/off the wire. `put` returns once the blob is
+/// durable; `get` of an absent blob is `None` (pending), of a damaged one an error.
 pub struct FileBlobStore {
-    pub(super) root: PathBuf,
+    pub(super) folder: BlobFolder,
 }
 
 impl FileBlobStore {
-    pub fn new(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into() }
+    pub fn new(blobs: impl Into<PathBuf>) -> Self {
+        Self { folder: BlobFolder::at(blobs) }
     }
+}
 
-    fn blob_path(&self, hash: &str) -> PathBuf {
-        self.root.join(hash)
-    }
+fn blob_failure(error: BlobError) -> store::VcsError {
+    store::VcsError::Backbone(error.to_string())
 }
 
 impl BlobStore for FileBlobStore {
     async fn put(&self, bytes: &[u8], media_type: &str) -> Result<store::BlobRef, store::VcsError> {
-        let hash = framework_hash::hash_bytes(bytes);
-        std::fs::create_dir_all(&self.root).map_err(|error| store::VcsError::Backbone(error.to_string()))?;
-        std::fs::write(self.blob_path(&hash), bytes).map_err(|error| store::VcsError::Backbone(error.to_string()))?;
-        Ok(store::BlobRef { hash, size: bytes.len() as u64, media_type: media_type.to_string() })
+        let address = *framework_hash::hash(bytes).as_bytes();
+        self.folder.store(&[(address, bytes)], &|| false, &mut |_| {}).map_err(blob_failure)?;
+        Ok(store::BlobRef { hash: framework_hash::hash_bytes(bytes), size: bytes.len() as u64, media_type: media_type.to_string() })
     }
 
     async fn get(&self, hash: &str) -> Result<Option<Vec<u8>>, store::VcsError> {
-        match std::fs::read(self.blob_path(hash)) {
-            Ok(bytes) => Ok(Some(bytes)),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(error) => Err(store::VcsError::Backbone(error.to_string())),
+        match parse_address(hash).and_then(|address| self.folder.read(&address)).map_err(blob_failure)? {
+            BlobRead::Present(bytes) => Ok(Some(bytes)),
+            BlobRead::Pending => Ok(None),
         }
     }
 
     async fn has(&self, hash: &str) -> Result<bool, store::VcsError> {
-        Ok(self.blob_path(hash).exists())
+        Ok(self.folder.contains(&parse_address(hash).map_err(blob_failure)?))
     }
 
     async fn delete(&self, hash: &str) -> Result<(), store::VcsError> {
-        match std::fs::remove_file(self.blob_path(hash)) {
-            Ok(()) => Ok(()),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(error) => Err(store::VcsError::Backbone(error.to_string())),
-        }
+        parse_address(hash).and_then(|address| self.folder.remove(&address)).map_err(blob_failure)
     }
 }
 
 /// 🧠️ Process-local `store::BlobStore` — the test-only map cache counterpart for blob bytes, used
-/// wherever a full `SpaceBundle` (and its `blobs/` dir) isn't in play, chiefly `SpaceRunner`'s own
+/// wherever a full `SpaceBundle` (and its blob folder) isn't in play, chiefly `SpaceRunner`'s own
 /// `FakeHost`-based unit tests.
 #[derive(Default)]
 pub struct InMemoryBlobStore {

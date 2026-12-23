@@ -44,6 +44,104 @@ pub struct Paint2dImageGrid {
     pub bilinear:bool,
 }
 
+/// 🧭️ The window's view switches both paint hosts draw and snap by; absent on the wire means the defaults.
+#[derive(Clone,Debug,PartialEq,Eq,Serialize,Deserialize)]
+#[serde(rename_all="camelCase",deny_unknown_fields)]
+pub struct Paint2dViewAids {
+    pub rulers:bool,
+    pub grid:bool,
+    #[serde(deserialize_with="read_grid_extent")]
+    pub grid_spacing:u32,
+    pub guides:bool,
+    pub snapping:bool,
+}
+
+impl Default for Paint2dViewAids {
+    fn default()->Self{Self{rulers:false,grid:false,grid_spacing:32,guides:true,snapping:true}}
+}
+
+impl Paint2dViewAids {
+    pub fn is_default(&self)->bool{*self==Self::default()}
+}
+
+impl ToValue for Paint2dViewAids {
+    fn to_value(&self)->DslValue{
+        let mut entries=Vec::new();value_push(&mut entries,"rulers",&self.rulers);value_push(&mut entries,"grid",&self.grid);value_push(&mut entries,"gridSpacing",&self.grid_spacing);value_push(&mut entries,"guides",&self.guides);value_push(&mut entries,"snapping",&self.snapping);DslValue::Object(entries)
+    }
+}
+impl FromValue for Paint2dViewAids {
+    fn from_value(value:DslValue)->Result<Self,ValueError>{
+        let entries=value.into_object()?;editing_fields(&entries,&["rulers","grid","gridSpacing","guides","snapping"])?;
+        let aids=Self{rulers:value_decode(&entries,"rulers")?,grid:value_decode(&entries,"grid")?,grid_spacing:value_decode(&entries,"gridSpacing")?,guides:value_decode(&entries,"guides")?,snapping:value_decode(&entries,"snapping")?};
+        if !(1..=16384).contains(&aids.grid_spacing){return Err(editing_error("grid spacing exceeds its bounds"));}
+        Ok(aids)
+    }
+}
+
+/// 🌈️ One colour stop of the gradient the next drag paints: `at` in 0..=65536 along the drag, `color` as `#rrggbbaa`.
+#[derive(Clone,Debug,PartialEq,Serialize,Deserialize)]
+#[serde(rename_all="camelCase",deny_unknown_fields)]
+pub struct Paint2dGradientStop {
+    pub at:u32,
+    pub color:String,
+}
+
+/// 🖌️ The settings of the gradient, retouch and shape tools both paint hosts read; absent on the wire means the defaults. The
+/// stops are resolved by the editor (custom ones, else foreground to background; grey levels on a mask).
+#[derive(Clone,Debug,PartialEq,Serialize,Deserialize)]
+#[serde(rename_all="camelCase",deny_unknown_fields)]
+pub struct Paint2dPaintTools {
+    pub gradient_shape:String,
+    pub gradient_dither:bool,
+    pub gradient_stops:Vec<Paint2dGradientStop>,
+    pub tonal_range:String,
+    pub shape_kind:String,
+    pub shape_sides:u32,
+}
+
+impl Default for Paint2dPaintTools {
+    fn default()->Self{Self{gradient_shape:"linear".into(),gradient_dither:false,gradient_stops:Vec::new(),tonal_range:"midtones".into(),shape_kind:"rectangle".into(),shape_sides:3}}
+}
+
+impl Paint2dPaintTools {
+    pub fn is_default(&self)->bool{*self==Self::default()}
+    /// ✅️ A known shape and range, and 2 to 16 ascending stops with `#rrggbbaa` colours, or none.
+    pub fn valid(&self)->bool{
+        matches!(self.gradient_shape.as_str(),"linear"|"radial")
+            &&matches!(self.shape_kind.as_str(),"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon")
+            &&(3..=64).contains(&self.shape_sides)
+            &&matches!(self.tonal_range.as_str(),"shadows"|"midtones"|"highlights"|"all")
+            &&(self.gradient_stops.is_empty()||(2..=16).contains(&self.gradient_stops.len()))
+            &&self.gradient_stops.windows(2).all(|pair|pair[0].at<=pair[1].at)
+            &&self.gradient_stops.iter().all(|stop|stop.at<=65536&&stop.color.len()==9&&stop.color.starts_with('#')&&stop.color.bytes().skip(1).all(|byte|byte.is_ascii_hexdigit()))
+    }
+}
+
+impl ToValue for Paint2dGradientStop {
+    fn to_value(&self)->DslValue{
+        let mut entries=Vec::new();value_push(&mut entries,"at",&self.at);value_push(&mut entries,"color",&self.color);DslValue::Object(entries)
+    }
+}
+impl FromValue for Paint2dGradientStop {
+    fn from_value(value:DslValue)->Result<Self,ValueError>{
+        let entries=value.into_object()?;editing_fields(&entries,&["at","color"])?;
+        Ok(Self{at:value_decode(&entries,"at")?,color:value_decode(&entries,"color")?})
+    }
+}
+impl ToValue for Paint2dPaintTools {
+    fn to_value(&self)->DslValue{
+        let mut entries=Vec::new();value_push(&mut entries,"gradientShape",&self.gradient_shape);value_push(&mut entries,"gradientDither",&self.gradient_dither);value_push(&mut entries,"gradientStops",&self.gradient_stops);value_push(&mut entries,"tonalRange",&self.tonal_range);value_push(&mut entries,"shapeKind",&self.shape_kind);value_push(&mut entries,"shapeSides",&self.shape_sides);DslValue::Object(entries)
+    }
+}
+impl FromValue for Paint2dPaintTools {
+    fn from_value(value:DslValue)->Result<Self,ValueError>{
+        let entries=value.into_object()?;editing_fields(&entries,&["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides"])?;
+        let tools=Self{gradient_shape:value_decode(&entries,"gradientShape")?,gradient_dither:value_decode(&entries,"gradientDither")?,gradient_stops:value_decode(&entries,"gradientStops")?,tonal_range:value_decode(&entries,"tonalRange")?,shape_kind:value_decode(&entries,"shapeKind")?,shape_sides:value_decode(&entries,"shapeSides")?};
+        if !tools.valid(){return Err(editing_error("invalid paint tool options"));}
+        Ok(tools)
+    }
+}
+
 /// 🎚️ Published local options shared by the native and React painting controls.
 #[derive(Clone,Debug,PartialEq,Serialize,Deserialize)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
@@ -52,9 +150,13 @@ pub struct Paint2dEditingOptions {
     pub filter_kind:String,
     pub filter_amount:f64,
     pub image_grid:Paint2dImageGrid,
+    #[serde(default,skip_serializing_if="Paint2dViewAids::is_default")]
+    pub view_aids:Paint2dViewAids,
+    #[serde(default,skip_serializing_if="Paint2dPaintTools::is_default")]
+    pub paint_tools:Paint2dPaintTools,
 }
 
-fn filter_supported(value:&str)->bool{matches!(value,"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical")}
+fn filter_supported(value:&str)->bool{matches!(value,"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise")}
 fn read_filter_kind<'de,D:serde::Deserializer<'de>>(input:D)->Result<String,D::Error>{let value=String::deserialize(input)?;if filter_supported(&value){Ok(value)}else{Err(serde::de::Error::custom("unsupported paint filter"))}}
 fn read_grid_number<'de,D:serde::Deserializer<'de>>(input:D,min:u32,max:u32)->Result<u32,D::Error>{let value=u32::deserialize(input)?;if(min..=max).contains(&value){Ok(value)}else{Err(serde::de::Error::custom("image grid value exceeds its bounds"))}}
 fn read_grid_coordinate<'de,D:serde::Deserializer<'de>>(input:D)->Result<u32,D::Error>{read_grid_number(input,0,16384)}
@@ -81,13 +183,13 @@ impl FromValue for Paint2dImageGrid {
 }
 impl ToValue for Paint2dEditingOptions {
     fn to_value(&self)->DslValue{
-        let mut entries=Vec::new();value_push(&mut entries,"filterKind",&self.filter_kind);value_push(&mut entries,"filterAmount",&self.filter_amount);value_push(&mut entries,"imageGrid",&self.image_grid);DslValue::Object(entries)
+        let mut entries=Vec::new();value_push(&mut entries,"filterKind",&self.filter_kind);value_push(&mut entries,"filterAmount",&self.filter_amount);value_push(&mut entries,"imageGrid",&self.image_grid);if !self.view_aids.is_default(){value_push(&mut entries,"viewAids",&self.view_aids);}if !self.paint_tools.is_default(){value_push(&mut entries,"paintTools",&self.paint_tools);}DslValue::Object(entries)
     }
 }
 impl FromValue for Paint2dEditingOptions {
     fn from_value(value:DslValue)->Result<Self,ValueError>{
-        let entries=value.into_object()?;editing_fields(&entries,&["filterKind","filterAmount","imageGrid"])?;
-        let options=Self{filter_kind:value_decode(&entries,"filterKind")?,filter_amount:value_decode(&entries,"filterAmount")?,image_grid:value_decode(&entries,"imageGrid")?};
+        let entries=value.into_object()?;editing_fields(&entries,&["filterKind","filterAmount","imageGrid","viewAids","paintTools"])?;
+        let options=Self{filter_kind:value_decode(&entries,"filterKind")?,filter_amount:value_decode(&entries,"filterAmount")?,image_grid:value_decode(&entries,"imageGrid")?,view_aids:value_decode_default(&entries,"viewAids",Paint2dViewAids::default)?,paint_tools:value_decode_default(&entries,"paintTools",Paint2dPaintTools::default)?};
         if !filter_supported(&options.filter_kind)||!options.filter_amount.is_finite(){return Err(editing_error("invalid paint filter options"));}
         Ok(options)
     }
@@ -131,6 +233,9 @@ pub struct Paint2dScene {
     /// 📷️ The linked Composite camera used to draw Navigator's viewport outline.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub composite_camera_json: Option<String>,
+    /// 🔤️ The open on-canvas text field of a composite; absent while nothing is typed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_edit: Option<TextOverlay>,
     /// 🚚️ The spine's lane manifest — see [`Paint2dSceneLane`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lanes: Vec<SceneLaneRef>,
@@ -276,6 +381,7 @@ impl ToValue for Paint2dScene {
         value_push_option(&mut entries, "compositeViewportJson", &self.composite_viewport_json);
         value_push_option(&mut entries, "compositeWindowId", &self.composite_window_id);
         value_push_option(&mut entries, "compositeCameraJson", &self.composite_camera_json);
+        value_push_option(&mut entries, "textEdit", &self.text_edit);
         value_push_if_nonempty(&mut entries, "lanes", &self.lanes);
         DslValue::Object(entries)
     }
@@ -310,6 +416,7 @@ impl FromValue for Paint2dScene {
             composite_viewport_json: value_decode_option(&entries, "compositeViewportJson")?,
             composite_window_id: value_decode_option(&entries, "compositeWindowId")?,
             composite_camera_json: value_decode_option(&entries, "compositeCameraJson")?,
+            text_edit: value_decode_option(&entries, "textEdit")?,
             lanes: value_decode_default(&entries, "lanes", Vec::new)?,
         })
     }

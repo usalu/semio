@@ -170,7 +170,8 @@ async fn resubmitting_the_same_batch_returns_the_cached_receipt_without_advancin
     let frontier_after_first = engine.frontier().await;
     let second = engine.submit(batch(), SubmitOptions::default(), 1).await.unwrap();
 
-    assert_eq!(first, second);
+    assert!(second.operations.iter().all(|operation| operation.outcome == db_artifact_contract::OperationOutcome::AlreadyApplied));
+    assert_eq!(first, CommandReceipt { operations: first.operations.clone(), ..second });
     assert_eq!(engine.frontier().await, frontier_after_first, "a deduped resubmit must not move the frontier");
 }
 
@@ -310,6 +311,7 @@ async fn undo_applies_the_recorded_inverse_and_produces_a_fresh_commit() {
         inverse: protocol::InverseMutation { schema: protocol::SchemaId(DB_PATHMAP_SCHEMA.to_string()), payload: encode_pathmap_payload(&DslValue::from(&serde_json::json!({ "x": null }))).await.unwrap() },
         timestamp: protocol::HybridLogicalTimestamp::new(0, 0),
         transaction: None, verb: None, line: None,
+        references: None,
     };
     engine.submit(CommandBatch::new(vec![original]).await.unwrap(), SubmitOptions::default(), 0).await.unwrap();
     assert!(engine.get("x").await.unwrap().is_some());

@@ -9,6 +9,8 @@ import type { WasmBindingsV1 } from "../../🪪️WasmSessionLoader/🟦️.tsx"
 import type { HubPluginSourceNoticeV1, HubPluginSourceV1 } from "@semio-tech/framework/plugin-module/hub-source/port";
 import type { DirectorySpaceRole } from "@semio-tech/framework/directory/schema";
 import type { PluginCatalog } from "@semio-tech/framework";
+import type { ArtifactAccessPortV1 } from "../../../../../🔌️plugin/🗿️artifact-access/🟦️.ts";
+import type { ShellArtifactBridgeV1 } from "../🗿️artifact-access-port/🟦️.ts";
 import type { PluginCatalogAdmissionV1, PluginCatalogRowsV1 } from "@semio-tech/framework/plugin-catalog";
 
 /** 🌎️ How plugin modules reach this page: an available local extension installation route and the hub-backed source a device with the needed browser capabilities installs from. */
@@ -33,6 +35,7 @@ export type ShellHostPortsV1 = Readonly<{
   catalogAdmission?: CatalogAdmissionPortV1;
   pluginDistribution?: PluginDistributionPortV1;
   documentAccess?: DocumentAccessPortV1;
+  artifactAccess?: (bridge: ShellArtifactBridgeV1) => ArtifactAccessPortV1;
   formatCatalog?: PickedFileFormatCatalogPortV1;
   preferenceVocabulary?: UiPreferenceVocabularyV1;
   operationRevealDelay?: OperationRevealDelayBoundsV1;

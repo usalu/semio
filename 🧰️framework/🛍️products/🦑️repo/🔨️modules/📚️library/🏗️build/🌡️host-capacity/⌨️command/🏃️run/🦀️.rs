@@ -858,7 +858,7 @@ mod retry_tests{
         let result=settle_with_retry(Ok(101),&directory,7,1000,false,|over|{
             runs.set(runs.get()+1);
             assert_eq!(over.len(),1);
-            assert_eq!(request::cargo::read_peak_hint(&directory,"semio-hub-dag-component"),Some(7112));
+            assert_eq!(request::cargo::read_peak_hint(&directory,request::cargo::UnitKind::Linked,"semio-hub-dag-component"),Some(7112));
             Ok(0)
         });
         assert_eq!((result,runs.get()),(Ok(0),1));
@@ -883,7 +883,7 @@ mod retry_tests{
         assert_eq!(settle_with_retry(Err("spawn".into()),&directory,7,1000,false,refused),Err("spawn".into()),"an execution error");
         assert_eq!(settle_with_retry(Ok(101),&directory,7,5000,false,refused),Ok(101),"a cancellation before the build began");
         assert_eq!(settle_with_retry(Ok(101),&directory,8,1000,false,refused),Ok(101),"a cancellation of another build");
-        assert_eq!(request::cargo::read_peak_hint(&directory,"semio-hub-dag-component"),None,"nothing learned");
+        assert_eq!(request::cargo::read_peak_hint(&directory,request::cargo::UnitKind::Linked,"semio-hub-dag-component"),None,"nothing learned");
         let other=self::directory("plain");
         assert_eq!(settle_with_retry(Ok(101),&other,7,1000,false,refused),Ok(101),"an ordinary failure");
         let _=fs::remove_dir_all(&directory);

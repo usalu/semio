@@ -1,4 +1,4 @@
-use super::{stored_shas, HashSet, Value, fs};
+use super::{indexed_shas, path_contents, stored_shas, HashSet, Value, fs};
 
 #[test]
 fn stored_hashes_skip_an_unreadable_segment_and_ignore_invalid_events() {
@@ -24,6 +24,12 @@ fn stored_hashes_skip_an_unreadable_segment_and_ignore_invalid_events() {
         fs::write(directory.join(segment["name"].as_str().unwrap()), bytes).unwrap();
     }
     let got = stored_shas(&store);
+    let mut index = None;
+    assert_eq!(indexed_shas(&store, &mut index), got, "the index holds what a scan finds");
+    let _ = path_contents(&store, &mut index, "a.ts").count();
+    fs::rename(store.join("v1"), store.join("gone")).unwrap();
+    assert_eq!(indexed_shas(&store, &mut index), got, "no second scan of the store");
+    fs::rename(store.join("gone"), store.join("v1")).unwrap();
     fs::remove_dir_all(&store).unwrap();
     let expected: HashSet<String> = serde_json::from_value(fixture["expected"].clone()).unwrap();
     assert_eq!(got, expected);

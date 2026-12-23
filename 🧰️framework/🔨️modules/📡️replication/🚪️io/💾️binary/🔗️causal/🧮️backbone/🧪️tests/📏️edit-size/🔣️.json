@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "name": "300 KiB edit",
+      "operations": 60,
+      "payloadBytes": 307200,
+      "accepted": true
+    },
+    {
+      "name": "largest edit the store admits",
+      "operations": 192,
+      "payloadBytes": 983040,
+      "accepted": true
+    },
+    {
+      "name": "900 KiB edit",
+      "operations": 180,
+      "payloadBytes": 921600,
+      "accepted": true
+    },
+    {
+      "name": "one operation at its limit",
+      "operations": 1,
+      "payloadBytes": 262144,
+      "accepted": true
+    },
+    {
+      "name": "one operation one byte over its limit",
+      "operations": 1,
+      "payloadBytes": 262145,
+      "accepted": false
+    },
+    {
+      "name": "an edit past one batch",
+      "operations": 256,
+      "payloadBytes": 1048576,
+      "accepted": false
+    }
+  ]
+}

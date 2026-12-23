@@ -9,6 +9,9 @@ while :; do
   [ "$(date +%s)" -ge $end ] && { echo GAVE-UP; exit 1; }
   sleep 60
 done
+python3 "$T/check-framework-fixes.py" || exit 1
+SEMIO_LANGUAGE=en SEMIO_OFFLOAD=never repo cargo --store=shared --configuration=prototype -- metadata --offline --format-version 1 --manifest-path 🌎️hub/Cargo.toml > "$L.hub.json" 2> "$L.hub.err" || { grep -aE '^error' "$L.hub.err" | cut -c1-240; exit 1; }
+python3 "$T/wfc-build-gaps.py" "$L.hub.json" || exit 1
 python3 - "$V" "$L" <<'PY'
 import os, subprocess, sys
 subprocess.Popen(["repo", "dev", "playground", sys.argv[1], "react", "prototype"], stdin=subprocess.DEVNULL, stdout=open(sys.argv[2], "wb"), stderr=subprocess.STDOUT, start_new_session=True, env={**os.environ, "SEMIO_LANGUAGE": "en", "SEMIO_OFFLOAD": "never"})

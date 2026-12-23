@@ -4,10 +4,22 @@ use super::*;
 
 impl DagGraphState {
     pub fn engine_node_id_for_index(&self, idx: usize) -> Option<NodeId> {
+        let filed = self.host_snapshot.nodes.get(idx).and_then(|node| self.scene.nodes.get(&node.id)).map(|filed| filed.nid);
+        if let Some(nid) = filed.filter(|nid| self.node_id_map.get(nid) == Some(&idx)) {
+            return Some(nid);
+        }
         self.node_id_map.iter().find(|(_, &i)| i == idx).map(|(&nid, _)| nid)
     }
 
+    /// 🔎️ [`Self::node_id_for_widget_id`] without a walk over the graph when the node's rows were filed.
+    pub fn node_id_for_widget_id_hint(&self, widget_id: &str) -> Option<NodeId> {
+        self.scene.slot_of(widget_id).filter(|&idx| self.host_snapshot.nodes.get(idx).is_some_and(|node| node.id == widget_id)).and_then(|idx| self.engine_node_id_for_index(idx))
+    }
+
     pub fn node_id_for_widget_id(&self, widget_id: &str) -> Option<NodeId> {
+        if let Some(nid) = self.node_id_for_widget_id_hint(widget_id) {
+            return Some(nid);
+        }
         let idx = self.host_snapshot.nodes.iter().position(|n| n.id == widget_id)?;
         self.engine_node_id_for_index(idx)
     }
@@ -98,7 +110,7 @@ impl DagGraphState {
 
     pub fn sync_camera_from_engine(&mut self) {
         let cam = self.engine.camera;
-        self.host_snapshot.camera = DagCamera { x: cam.x, y: cam.y, zoom: cam.zoom };
+        self.set_camera(cam.x, cam.y, cam.zoom);
     }
 
     /// 🎯️ Selected snapshot node ids from the engine selection snapshot.
@@ -151,6 +163,7 @@ impl DagGraphState {
                 node.y = delta.y;
             }
             self.sync_snapshot_node_center_to_engine(index);
+            self.reindex_node(index);
         }
         self.engine.selection = Selection::default();
         for index in 0..self.host_snapshot.nodes.len() {

@@ -385,6 +385,12 @@
       "additionalProperties": {
         "$ref": "#/$defs/ElementMembershipEntry"
       }
+    },
+    "groups": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/GroupEntry"
+      }
     }
   },
   "$defs": {
@@ -608,8 +614,8 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "storey": {
-          "type": "string"
+        "on": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/AnnotationHost"
         },
         "anchors": {
           "type": "array",
@@ -654,8 +660,8 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "storey": {
-          "type": "string"
+        "on": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/AnnotationHost"
         },
         "element": {
           "type": "string"
@@ -675,8 +681,8 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "storey": {
-          "type": "string"
+        "on": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/AnnotationHost"
         },
         "position": {
           "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point2"
@@ -696,8 +702,8 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "storey": {
-          "type": "string"
+        "on": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/AnnotationHost"
         },
         "anchor": {
           "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/AnnotationAnchor"
@@ -6984,6 +6990,85 @@
             },
             "value": {
               "$ref": "#/$defs/ElementMembershipPatch"
+            }
+          }
+        }
+      ]
+    },
+    "GroupPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "GroupEntry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entry",
+            "value"
+          ],
+          "properties": {
+            "entry": {
+              "const": "Created"
+            },
+            "value": {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Group"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entry"
+          ],
+          "properties": {
+            "entry": {
+              "const": "Deleted"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entry",
+            "value"
+          ],
+          "properties": {
+            "entry": {
+              "const": "Replaced"
+            },
+            "value": {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Group"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entry",
+            "value"
+          ],
+          "properties": {
+            "entry": {
+              "const": "Patched"
+            },
+            "value": {
+              "$ref": "#/$defs/GroupPatch"
             }
           }
         }

@@ -10,6 +10,9 @@
       "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/delete-layer/schema.json"
     },
     {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/ungroup-layer/schema.json"
+    },
+    {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/reorder-layers/schema.json"
     },
     {
@@ -71,6 +74,24 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/write-pixel-region/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/gradient-fill/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/retouch-stroke/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/change-canvas/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/change-guides/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/change-layer-clipping/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/change-layer-content/schema.json"
     }
   ]
 }

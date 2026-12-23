@@ -150,7 +150,7 @@ async fn links_create_change_path_delete_round_trip() {
     let with_link = round_trip(&doc, &create);
     assert_eq!(with_link.links.len(), 2);
 
-    let relink = LayoutMutation::ChangeLinkPath(semio_s_artifact_layout_layout_mutations_content::change_link_path::ChangeLinkPath { id: "link-1".into(), new_path: "c.png".into(), original: None });
+    let relink = LayoutMutation::ChangeLinkPath(semio_s_artifact_layout_layout_mutations_content::change_link_path::ChangeLinkPath { id: "link-1".into(), new_path: "c.png".into() });
     let relinked = round_trip(&with_link, &relink);
     assert_eq!(relinked.links.iter().find(|link| link.id == "link-1").unwrap().path, "c.png");
 
@@ -226,8 +226,8 @@ async fn frame_mutations_are_no_ops_when_target_missing() {
 
     let unmatched_layer = LayoutMutation::CreateFrame(semio_s_artifact_layout_layout_mutations_frames::create_frame::CreateFrame { page_id: "page-1".into(), frame: new_rect("frame-y"), index: Some(0), layer_id: Some("no-layer".into()) });
     let result = apply(&unmatched_layer);
-    assert!(result.pages[0].frames.iter().any(|frame| frame.id() == "frame-y"));
-    assert!(result.pages[0].layers[0].object_ids.iter().all(|id| id != "frame-y"), "unmatched layer id must not be populated");
+    assert_eq!(result, doc, "creating into a missing layer must be refused");
+    assert!(unmatched_layer.inverse(&doc).expect("valid retained mutation inverse fixture").is_empty());
 
     let missing_page_delete = LayoutMutation::DeleteFrame(semio_s_artifact_layout_layout_mutations_frames::delete_frame::DeleteFrame { page_id: "no-page".into(), frame_id: "frame-1".into() });
     assert_eq!(apply(&missing_page_delete), doc);
@@ -258,6 +258,8 @@ async fn create_page_obeys_the_inverse_and_absorb_laws() {
     let base = sample_doc();
     let mut page_2 = base.pages[0].clone();
     page_2.id = "page-9".into();
+    page_2.frames.clear();
+    for layer in &mut page_2.layers { layer.object_ids.clear(); }
     let create = LayoutMutation::CreatePage(semio_s_artifact_layout_layout_mutations_content::create_page::CreatePage { page: page_2, index: None });
     protocol::os_spr::protocol_laws::assert_mutation_inverse_law(&base, &create).await;
     let d1 = create.diff(&base).diff().clone();
@@ -289,6 +291,7 @@ async fn delete_page_obeys_the_inverse_law() {
     page_2.id = "page-2".into();
     page_2.frames.clear();
     for layer in &mut page_2.layers { layer.object_ids.clear(); }
+    base.spreads[0].page_ids.push(page_2.id.clone());
     base.pages.push(page_2);
     let delete = LayoutMutation::DeletePage(semio_s_artifact_layout_layout_mutations_content::delete_page::DeletePage { id: "page-2".into() });
     protocol::os_spr::protocol_laws::assert_mutation_inverse_law(&base, &delete).await;
@@ -347,7 +350,7 @@ async fn edit_story_and_create_link_obey_the_inverse_law() {
 #[semio_framework_async_macros::async_test]
 async fn semantic_kinds_cover_every_variant() {
     assert_eq!(LayoutMutation::kinds().len(), KINDS.len(), "one semantic descriptor per declared kind");
-    assert_eq!(KINDS.len(), 48, "the 48 leaves of the layout vocabulary");
+    assert_eq!(KINDS.len(), 59, "the 59 leaves of the layout vocabulary");
     let mutation = LayoutMutation::RenameLayout(semio_s_artifact_layout_layout_mutations_content::rename_layout::RenameLayout { new_name: "x".into() });
     assert_eq!(mutation.semantics().kind, "rename-layout");
     assert_eq!(mutation.semantics().record, "RenamedLayout");
@@ -432,6 +435,7 @@ fn committed_wire_witnesses_are_the_canonical_wire() {
         &crate::test_fixture_text("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🧲set-frame-layer/🧾️wire-witness/🦠️mutation/🔣️.json"),
         &crate::test_fixture_text("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🪜reorder-frame/🧾️wire-witness/🦠️mutation/🔣️.json"),
         &crate::test_fixture_text("../../../../🧪️tests/🧫️fixtures/🧬️mutations/📑️update-text-frame/🧾️wire-witness/🦠️mutation/🔣️.json"),
+        &crate::test_fixture_text("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🃏️update-card-frame/🧾️wire-witness/🦠️mutation/🔣️.json"),
         &crate::test_fixture_text("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🗂️update-layer/🧾️wire-witness/🦠️mutation/🔣️.json"),
         &crate::test_fixture_text("../../../../🧪️tests/🧫️fixtures/🧬️mutations/📝️update-paragraph-style/🧾️wire-witness/🦠️mutation/🔣️.json"),
     ] {
@@ -532,6 +536,8 @@ async fn a_drag_edited_in_history_replays_its_downstream() {
         assert_eq!(result.state().expect("the replay reached a state").as_ref(), &fresh, "replay {attempt} equals the fresh fold of the edited log");
         if attempt == 1 {
             store.commit_finished_replay(result, store::HistoryFinalization::Overwrite, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("overwrite commits");
+        } else {
+            store.retire_replay_result(result).expect("an uncommitted replay result retires");
         }
     }
     assert_eq!(store.snapshot_ref(), &fresh, "the overwritten history folds to the edited state");
@@ -545,7 +551,7 @@ async fn a_drag_edited_in_history_replays_its_downstream() {
 /// gesture — and a multi-frame drag, turn and scaling declare exactly the rows they restore.
 #[test]
 fn every_committed_inverse_fits_its_declared_fold_footprint() {
-    let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations"));
+    let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../🧪️tests/🧫️fixtures/🧬️mutations"));
     let mut checked = 0;
     for leaf in std::fs::read_dir(root).expect("the committed fixture tree").flatten() {
         for case in std::fs::read_dir(leaf.path()).expect("the leaf's cases").flatten() {
@@ -564,3 +570,93 @@ fn every_committed_inverse_fits_its_declared_fold_footprint() {
     }
 }
 //#endregion 🖼️FrameSelectionLaws
+
+#[test]
+fn replacing_content_of_a_shared_parent_page_declares_every_restored_page() {
+    let mut document = sample_doc();
+    let parent: semio_s_artifact_layout_layout_model::ParentPage = semio_framework_pack_json::from_json_str(r#"{"id":"parent-shared","name":"Template","width":200,"height":300,"layerIds":[],"layers":[],"frames":[]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    document.parent_pages.push(parent);
+    let mut second = document.pages[0].clone();
+    second.id = "page-shared".into();
+    second.frames.clear();
+    second.layers.iter_mut().for_each(|layer| layer.object_ids.clear());
+    document.pages.push(second);
+    document.spreads[0].page_ids.push("page-shared".into());
+    document.pages.iter_mut().for_each(|page| page.parent_page_id = Some("parent-shared".into()));
+    let layer: semio_s_artifact_layout_layout_model::Layer = semio_framework_pack_json::from_json_str(r#"{"id":"parent-layer","name":"Parent","visible":true,"locked":false,"objectIds":[]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mutation = LayoutMutation::SetParentPageContent(set_parent_page_content::SetParentPageContent { id: "parent-shared".into(), layers: vec![layer], frames: Vec::new() });
+    let rows = mutation.inverse(&document).expect("valid parent content inverse").len();
+    assert_eq!(rows, document.pages.len() + 1);
+    assert!(rows <= mutation.inverse_rows(), "inverts to {rows} rows but declares {}", mutation.inverse_rows());
+}
+
+/// 🗄️ Replacing shared parent content commits through the real store and one undo restores the document, for one inheriting page and for several.
+#[semio_framework_async_macros::async_test]
+async fn parent_content_replacement_commits_and_undoes_through_the_store() {
+    for inheriting in [1usize, 3] {
+        let mut document = sample_doc();
+        let parent: semio_s_artifact_layout_layout_model::ParentPage = semio_framework_pack_json::from_json_str(r#"{"id":"parent-shared","name":"Template","width":200,"height":300,"layerIds":[],"layers":[],"frames":[]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        document.parent_pages.push(parent);
+        for index in 1..inheriting {
+            let mut page = document.pages[0].clone();
+            page.id = format!("page-shared-{index}");
+            page.frames.clear();
+            page.layers.iter_mut().for_each(|layer| layer.object_ids.clear());
+            document.spreads[0].page_ids.push(page.id.clone());
+            document.pages.push(page);
+        }
+        document.pages.iter_mut().for_each(|page| page.parent_page_id = Some("parent-shared".into()));
+        let layer: semio_s_artifact_layout_layout_model::Layer = semio_framework_pack_json::from_json_str(r#"{"id":"parent-layer","name":"Parent","visible":true,"locked":false,"objectIds":[]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let mutation = LayoutMutation::SetParentPageContent(set_parent_page_content::SetParentPageContent { id: "parent-shared".into(), layers: vec![layer], frames: Vec::new() });
+        let replaced = applied(&document, &mutation);
+        assert_ne!(replaced, document);
+        let mut store = semio_s_artifact_layout_layout_host::new_layout_store(store::os_store::document_materialize::create_document_envelope::<LayoutSnapshot, LayoutMutation>(semio_s_artifact_layout_layout_model::LAYOUT_DOCUMENT_SCHEMA, "shared-parent-content", document.clone(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("the store opens");
+        publish_in_batch(&mut store, mutation).unwrap_or_else(|error| panic!("{inheriting} inheriting pages: the edit is refused: {error}"));
+        assert_eq!(store.snapshot_ref(), &replaced, "{inheriting} inheriting pages: the edit commits");
+        store.dispatch(store::os_store::store_schema::ArtifactCommand::Undo, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.unwrap_or_else(|error| panic!("{inheriting} inheriting pages: undo is refused: {error}"));
+        assert_eq!(store.snapshot_ref(), &document, "{inheriting} inheriting pages: undo restores the document");
+    }
+}
+
+/// 🧺️ Publishes one mutation as the editor's document lane does, in a batched publication that admits its declared inverse rows, and closes the publication whether it published or was refused.
+fn publish_in_batch(store: &mut semio_s_artifact_layout_layout_host::OwnedLayoutStore, mutation: LayoutMutation) -> Result<(), semio_os_kernel::os_vcs::VcsError> {
+    use store::os_store::one_item_publication::{ArtifactStoreOneItemAdvance, ArtifactStoreOneItemPreparationFactory};
+    let close = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+    let grant = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 262144, maximum_depth: 4096 };
+    let mut receiving = semio_os_store_testing_prelude::FixtureStoreReceiving::new(close);
+    let factory: std::sync::Arc<dyn ArtifactStoreOneItemPreparationFactory<LayoutSnapshot, LayoutMutation>> = store::os_store::cold_mutation_apply_preparation_factory::<LayoutSnapshot, LayoutMutation>();
+    let (generation, revision, actor) = (store.generation_now(), store.content_revision_now(), store.local_actor_id().0.clone());
+    let mut publication = store
+        .begin_apply_batch(semio_framework_job_context::OperationId(1), generation, revision, actor, vec![mutation], store::os_store::store_schema::HistoryLane::Document, Some(&factory), None)
+        .unwrap_or_else(|rejected| panic!("batch admission: {}", rejected.reason));
+    let mut outcome = None;
+    for _ in 0..4_194_304 {
+        match receiving.receive_with_work(|control| store.advance_apply_batch(&mut publication, close.maximum_copy_bytes, grant, control)) {
+            Ok(ArtifactStoreOneItemAdvance::Published(_, _)) => {
+                assert!(publication.acknowledge(), "a published batch acknowledges");
+                outcome = Some(Ok(()));
+                break;
+            }
+            Ok(ArtifactStoreOneItemAdvance::PreparationRefused) => panic!("batch preparation refused: {:?}", publication.fault().map(ToString::to_string)),
+            Ok(_) => {}
+            Err(error) => {
+                outcome = Some(Err(error));
+                break;
+            }
+        }
+    }
+    let outcome = outcome.expect("the batch neither published nor was refused");
+    publication.begin_close();
+    let stock = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1 << 22, maximum_copy_bytes: 1 << 29, maximum_capacity_bytes: 1 << 29, maximum_release_bytes: 1 << 29, maximum_depth: 256 };
+    let mut closer = semio_framework_job_testing_caller::OriginalJobFixtureCaller::admit(semio_framework_job_context::OperationId(2), semio_framework_job_context::Generation(1), stock, || Some(0), u64::MAX, 1 << 30);
+    for _ in 0..4_194_304 {
+        let step = closer.with_effect(close, |effect| publication.close_step(effect)).ok().and_then(Result::ok).expect("the batch publication closes");
+        if matches!(step, semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
+            assert!(publication.terminal_is_empty(), "a closed publication keeps nothing");
+            let stock = closer.stock();
+            closer.retire(stock);
+            return outcome;
+        }
+    }
+    panic!("the batch publication never closes");
+}

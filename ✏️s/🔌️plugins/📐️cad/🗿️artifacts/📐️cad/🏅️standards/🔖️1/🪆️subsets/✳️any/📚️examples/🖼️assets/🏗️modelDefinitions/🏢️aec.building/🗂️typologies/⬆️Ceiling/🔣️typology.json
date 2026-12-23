@@ -16,6 +16,6 @@
     "edgeColor": "#A8A49C",
     "opacity": 0.72
   },
-  "actions": ["building.building.placeCeilingFrom2PointsAndHeight"],
+  "actions": [],
   "interactions": ["building.building.placeCeiling"]
 }

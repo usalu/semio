@@ -77,6 +77,12 @@ message WfcPinnedCell2d {
   string tile_id = 3;
 }
 
+message WfcRestrictedCell2d {
+  uint32 x = 1;
+  uint32 y = 2;
+  repeated string tile_ids = 3;
+}
+
 message WfcCell2d {
   uint32 x = 1;
   uint32 y = 2;
@@ -122,4 +128,5 @@ message Grid2dSnapshot {
   repeated WfcPinnedCell2d pinned = 11;
   repeated WfcCell2d masked = 12;
   WfcSolver2d solver = 13;
+  repeated WfcRestrictedCell2d restricted = 14;
 }

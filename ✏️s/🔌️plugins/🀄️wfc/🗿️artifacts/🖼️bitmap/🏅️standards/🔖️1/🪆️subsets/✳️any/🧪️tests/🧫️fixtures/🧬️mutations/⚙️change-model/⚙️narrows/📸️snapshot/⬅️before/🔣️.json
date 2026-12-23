@@ -38,5 +38,6 @@
     "periodicInput": false,
     "ground": 0
   },
-  "pinned": []
+  "pinned": [],
+  "restricted": []
 }

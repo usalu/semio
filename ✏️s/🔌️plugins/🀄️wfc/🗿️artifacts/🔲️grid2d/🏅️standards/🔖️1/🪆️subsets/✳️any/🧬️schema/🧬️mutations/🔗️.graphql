@@ -52,6 +52,20 @@ type PinCell {
   tileId: String!
 }
 
+type WfcCellAssignment2d {
+  x: Int!
+  y: Int!
+  pinned: String
+  allowed: [String!]
+}
+
+type Grid2dContent { seed: Float! solver: WfcSolver2d! width: Int! height: Int! cellWidth: Float! cellHeight: Float! periodicX: Boolean! periodicY: Boolean! tiles: [WfcTile2d!]! rules: [WfcAdjacencyRule2d!]! pinned: [WfcPinnedCell2d!]! masked: [WfcCell2d!]! restricted: [WfcRestrictedCell2d!]! }
+type ReplaceContent { content: Grid2dContent! }
+
+type AssignCells {
+  cells: [WfcCellAssignment2d!]!
+}
+
 type UnpinCell {
   x: Int!
   y: Int!
@@ -105,3 +119,5 @@ union Grid2dMutation =
   | ChangeRule
   | ChangeSolver
   | ChangeTileSymmetry
+  | AssignCells
+  | ReplaceContent

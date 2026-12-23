@@ -69,7 +69,7 @@
     },
     {
       "id": "scene-content",
-      "imageDataUrl": "data:image/png;base64,AQID",
+      "imageDataUrl": "data:image/png;base64,iVBORw0KGgo=",
       "frame": {
         "x": 10,
         "y": 20,
@@ -87,11 +87,7 @@
           "w": 0.7071067811865476
         },
         "text": "Hello Layout",
-        "imageBytes": [
-          1,
-          2,
-          3
-        ]
+        "imageBytes": [137, 80, 78, 71, 13, 10, 26, 10]
       }
     },
     {

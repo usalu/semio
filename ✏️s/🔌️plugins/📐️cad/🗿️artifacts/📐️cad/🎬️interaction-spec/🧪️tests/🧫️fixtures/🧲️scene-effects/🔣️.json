@@ -1,0 +1,2091 @@
+{
+  "schema": "cad.interaction-spec.scene-effects",
+  "note": "scene.snap and scene.host against a small scene; expect.result is the value assigned to the target. What an object's origin means follows its body: a box (every typology without a round primitive) has its minimum corner there before the yaw about origin, a cylinder (column typologies, solid.cylinder) the base of its axis with radius max(width, depth) / 2, a sphere its centre.",
+  "tolerance": 1e-09,
+  "scenes": {
+    "levels": {
+      "objects": [
+        {
+          "id": "upper",
+          "typology": "building.building.slab",
+          "origin": [
+            -1,
+            -2,
+            2.8
+          ],
+          "extent": [
+            8,
+            4,
+            0.2
+          ],
+          "yaw": 0
+        },
+        {
+          "id": "ground",
+          "typology": "building.building.slab",
+          "origin": [
+            -1,
+            -2,
+            -0.2
+          ],
+          "extent": [
+            8,
+            4,
+            0.2
+          ],
+          "yaw": 0
+        },
+        {
+          "id": "aside",
+          "typology": "building.building.slab",
+          "origin": [
+            20,
+            -2,
+            1.8
+          ],
+          "extent": [
+            8,
+            4,
+            0.2
+          ],
+          "yaw": 0
+        }
+      ]
+    },
+    "walls": {
+      "grid": 0.5,
+      "objects": [
+        {
+          "id": "w1",
+          "typology": "building.building.wall",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "extent": [
+            4,
+            0.2,
+            2.7
+          ],
+          "yaw": 0
+        },
+        {
+          "id": "w2",
+          "typology": "building.building.wall",
+          "origin": [
+            10,
+            0,
+            0
+          ],
+          "extent": [
+            3,
+            0.2,
+            2.5
+          ],
+          "yaw": 1.5707963267948966
+        },
+        {
+          "id": "w3",
+          "typology": "building.building.wall",
+          "origin": [
+            20,
+            0,
+            1
+          ],
+          "extent": [
+            0.2,
+            5,
+            3
+          ],
+          "yaw": 0
+        },
+        {
+          "id": "k1",
+          "typology": "spatial.shape.curve.line",
+          "points": [
+            [
+              0,
+              5,
+              0
+            ],
+            [
+              2,
+              5,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    "joined": {
+      "objects": [
+        {
+          "id": "w1",
+          "typology": "building.building.wall",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "extent": [
+            4,
+            0.2,
+            2.7
+          ],
+          "yaw": 0
+        },
+        {
+          "id": "w4",
+          "typology": "building.building.wall",
+          "origin": [
+            4,
+            0,
+            0
+          ],
+          "extent": [
+            2,
+            0.2,
+            2.7
+          ],
+          "yaw": 0
+        }
+      ]
+    },
+    "nogrid": {
+      "objects": [
+        {
+          "id": "w1",
+          "typology": "building.building.wall",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "extent": [
+            4,
+            0.2,
+            2.7
+          ],
+          "yaw": 0
+        }
+      ]
+    },
+    "openings": {
+      "objects": [
+        {
+          "id": "w1",
+          "typology": "building.building.wall",
+          "origin": [
+            0,
+            0,
+            1
+          ],
+          "extent": [
+            4,
+            0.2,
+            3
+          ],
+          "yaw": 0,
+          "openings": [
+            {
+              "from": 0.25,
+              "to": 0.5,
+              "sill": 0,
+              "head": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    "bodies": {
+      "objects": [
+        {
+          "id": "c1",
+          "typology": "building.building.column",
+          "origin": [
+            10,
+            0,
+            0
+          ],
+          "extent": [
+            0.3,
+            0.3,
+            3
+          ]
+        },
+        {
+          "id": "s1",
+          "typology": "spatial.shape.solid.sphere",
+          "origin": [
+            12,
+            0,
+            1
+          ],
+          "extent": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "b1",
+          "typology": "spatial.shape.primitive.box",
+          "origin": [
+            14,
+            0,
+            0
+          ],
+          "extent": [
+            0.4,
+            0.4,
+            2
+          ]
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "snap: corner",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            0.05,
+            -0.03,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.2
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "kind": "endpoint",
+          "id": "w1"
+        }
+      }
+    },
+    {
+      "name": "snap: nearest endpoint wins",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            0.02,
+            0.1,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.2
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            0,
+            0.1,
+            0
+          ],
+          "kind": "endpoint",
+          "id": "w1"
+        }
+      }
+    },
+    {
+      "name": "snap: edge midpoint",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            2.05,
+            -0.02,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            2,
+            0,
+            0
+          ],
+          "kind": "midpoint",
+          "id": "w1"
+        }
+      }
+    },
+    {
+      "name": "snap: center",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            2.02,
+            0.11,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.05
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            2,
+            0.1,
+            0
+          ],
+          "kind": "center",
+          "id": "w1"
+        }
+      }
+    },
+    {
+      "name": "snap: endpoint beats a nearer edge",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            0.15,
+            0,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.2
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            0,
+            0,
+            0
+          ],
+          "kind": "endpoint",
+          "id": "w1"
+        }
+      }
+    },
+    {
+      "name": "snap: edge",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            1.2,
+            -0.05,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            1.2,
+            0,
+            0
+          ],
+          "kind": "edge",
+          "id": "w1"
+        }
+      }
+    },
+    {
+      "name": "snap: rotated box corner",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            10.02,
+            3.01,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            10,
+            3,
+            0
+          ],
+          "kind": "endpoint",
+          "id": "w2"
+        }
+      }
+    },
+    {
+      "name": "snap: curve midpoint",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            1.02,
+            5.03,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            1,
+            5,
+            0
+          ],
+          "kind": "midpoint",
+          "id": "k1"
+        }
+      }
+    },
+    {
+      "name": "snap: grid",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            1.03,
+            1.96,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            1,
+            2,
+            0
+          ],
+          "kind": "grid",
+          "id": null
+        }
+      }
+    },
+    {
+      "name": "snap: none keeps the point",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            1.2,
+            1.3,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            1.2,
+            1.3,
+            0
+          ],
+          "kind": "none",
+          "id": null
+        }
+      }
+    },
+    {
+      "name": "snap: tie takes scene order",
+      "scene": "joined",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            4,
+            0,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            4,
+            0,
+            0
+          ],
+          "kind": "endpoint",
+          "id": "w1"
+        }
+      }
+    },
+    {
+      "name": "snap: no grid",
+      "scene": "nogrid",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            1.03,
+            1.96,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            1.03,
+            1.96,
+            0
+          ],
+          "kind": "none",
+          "id": null
+        }
+      }
+    },
+    {
+      "name": "snap: height counts",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            0,
+            0,
+            5
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.2
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            0,
+            0,
+            5
+          ],
+          "kind": "grid",
+          "id": null
+        }
+      }
+    },
+    {
+      "name": "snap: null tolerance",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            0,
+            0,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": null
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "name": "snap: bad point",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            0,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "name": "host: beside the wall",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            1,
+            0.35,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.wall"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0.5
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "w1",
+          "typology": "building.building.wall",
+          "start": [
+            0,
+            0.1,
+            0
+          ],
+          "end": [
+            4,
+            0.1,
+            0
+          ],
+          "thickness": 0.2,
+          "height": 2.7,
+          "base": 0,
+          "parameter": 0.25,
+          "point": [
+            1,
+            0.1,
+            0
+          ],
+          "yaw": 0,
+          "openings": []
+        }
+      }
+    },
+    {
+      "name": "host: beyond the end clamps",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            4.3,
+            0.1,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.wall"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0.5
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "w1",
+          "typology": "building.building.wall",
+          "start": [
+            0,
+            0.1,
+            0
+          ],
+          "end": [
+            4,
+            0.1,
+            0
+          ],
+          "thickness": 0.2,
+          "height": 2.7,
+          "base": 0,
+          "parameter": 1,
+          "point": [
+            4,
+            0.1,
+            0
+          ],
+          "yaw": 0,
+          "openings": []
+        }
+      }
+    },
+    {
+      "name": "host: out of tolerance",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            2,
+            1,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.wall"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0.5
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "name": "host: other typology",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            1,
+            0.1,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.slab"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0.5
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "name": "host: rotated wall",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            10.2,
+            1.5,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.wall"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0.5
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "w2",
+          "typology": "building.building.wall",
+          "start": [
+            9.9,
+            0,
+            0
+          ],
+          "end": [
+            9.9,
+            3,
+            0
+          ],
+          "thickness": 0.2,
+          "height": 2.5,
+          "base": 0,
+          "parameter": 0.5,
+          "point": [
+            9.9,
+            1.5,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "openings": []
+        }
+      }
+    },
+    {
+      "name": "host: long local y is the axis",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            20.4,
+            2,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.wall"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0.5
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "w3",
+          "typology": "building.building.wall",
+          "start": [
+            20.1,
+            0,
+            1
+          ],
+          "end": [
+            20.1,
+            5,
+            1
+          ],
+          "thickness": 0.2,
+          "height": 3,
+          "base": 1,
+          "parameter": 0.4,
+          "point": [
+            20.1,
+            2,
+            1
+          ],
+          "yaw": 1.5707963267948966,
+          "openings": []
+        }
+      }
+    },
+    {
+      "name": "host: tie takes scene order",
+      "scene": "joined",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            4,
+            0.1,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.wall"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0.5
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "w1",
+          "typology": "building.building.wall",
+          "start": [
+            0,
+            0.1,
+            0
+          ],
+          "end": [
+            4,
+            0.1,
+            0
+          ],
+          "thickness": 0.2,
+          "height": 2.7,
+          "base": 0,
+          "parameter": 1,
+          "point": [
+            4,
+            0.1,
+            0
+          ],
+          "yaw": 0,
+          "openings": []
+        }
+      }
+    },
+    {
+      "name": "host: null tolerance",
+      "scene": "walls",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            1,
+            0,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.wall"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": null
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "name": "snap in a pointerAxis state: a wall corner gives the distance it sits at",
+      "scene": "walls",
+      "pointerAxis": {
+        "origin": [
+          0,
+          1,
+          0
+        ],
+        "direction": [
+          2,
+          0,
+          0
+        ]
+      },
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            4,
+            0,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            4,
+            1,
+            0
+          ],
+          "kind": "endpoint",
+          "id": "w1"
+        }
+      }
+    },
+    {
+      "name": "snap in a pointerAxis state: nothing near still lands on the axis",
+      "scene": "walls",
+      "pointerAxis": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "direction": [
+          1,
+          0,
+          0
+        ]
+      },
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            7.2,
+            3.3,
+            1.1
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            7.2,
+            0,
+            0
+          ],
+          "kind": "none",
+          "id": null
+        }
+      }
+    },
+    {
+      "name": "host by footprint: the highest base under the level wins",
+      "scene": "levels",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            1,
+            0,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.slab"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0
+        },
+        "by": "footprint",
+        "below": {
+          "kind": "const",
+          "value": 2.6
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "ground",
+          "typology": "building.building.slab",
+          "start": [
+            -1.0,
+            0.0,
+            -0.2
+          ],
+          "end": [
+            7.0,
+            0.0,
+            -0.2
+          ],
+          "thickness": 4.0,
+          "height": 0.2,
+          "base": -0.2,
+          "parameter": 0.25,
+          "point": [
+            1.0,
+            0.0,
+            -0.2
+          ],
+          "yaw": 0.0,
+          "openings": []
+        }
+      }
+    },
+    {
+      "name": "host by footprint: a level above every base takes the highest",
+      "scene": "levels",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            1,
+            0,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.slab"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0
+        },
+        "by": "footprint",
+        "below": {
+          "kind": "const",
+          "value": 6
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "upper",
+          "typology": "building.building.slab",
+          "start": [
+            -1.0,
+            0.0,
+            2.8
+          ],
+          "end": [
+            7.0,
+            0.0,
+            2.8
+          ],
+          "thickness": 4.0,
+          "height": 0.2,
+          "base": 2.8,
+          "parameter": 0.25,
+          "point": [
+            1.0,
+            0.0,
+            2.8
+          ],
+          "yaw": 0.0,
+          "openings": []
+        }
+      }
+    },
+    {
+      "name": "host by footprint: with nothing under the level the lowest above wins",
+      "scene": "levels",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            1,
+            0,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.slab"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0
+        },
+        "by": "footprint",
+        "below": {
+          "kind": "const",
+          "value": -1
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "ground",
+          "typology": "building.building.slab",
+          "start": [
+            -1.0,
+            0.0,
+            -0.2
+          ],
+          "end": [
+            7.0,
+            0.0,
+            -0.2
+          ],
+          "thickness": 4.0,
+          "height": 0.2,
+          "base": -0.2,
+          "parameter": 0.25,
+          "point": [
+            1.0,
+            0.0,
+            -0.2
+          ],
+          "yaw": 0.0,
+          "openings": []
+        }
+      }
+    },
+    {
+      "name": "host by footprint: far from the axis but inside the rectangle",
+      "scene": "levels",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            1,
+            1.9,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.slab"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0
+        },
+        "by": "footprint",
+        "below": {
+          "kind": "const",
+          "value": 2.6
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "ground",
+          "typology": "building.building.slab",
+          "start": [
+            -1.0,
+            0.0,
+            -0.2
+          ],
+          "end": [
+            7.0,
+            0.0,
+            -0.2
+          ],
+          "thickness": 4.0,
+          "height": 0.2,
+          "base": -0.2,
+          "parameter": 0.25,
+          "point": [
+            1.0,
+            0.0,
+            -0.2
+          ],
+          "yaw": 0.0,
+          "openings": []
+        }
+      }
+    },
+    {
+      "name": "host by footprint: beside the rectangle",
+      "scene": "levels",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            1,
+            2.5,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.slab"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0
+        },
+        "by": "footprint",
+        "below": {
+          "kind": "const",
+          "value": 2.6
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "name": "host by footprint: the tolerance reaches past the rectangle",
+      "scene": "levels",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            1,
+            2.5,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.slab"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0.6
+        },
+        "by": "footprint",
+        "below": {
+          "kind": "const",
+          "value": 2.6
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "ground",
+          "typology": "building.building.slab",
+          "start": [
+            -1.0,
+            0.0,
+            -0.2
+          ],
+          "end": [
+            7.0,
+            0.0,
+            -0.2
+          ],
+          "thickness": 4.0,
+          "height": 0.2,
+          "base": -0.2,
+          "parameter": 0.25,
+          "point": [
+            1.0,
+            0.0,
+            -0.2
+          ],
+          "yaw": 0.0,
+          "openings": []
+        }
+      }
+    },
+    {
+      "name": "host by footprint: above takes the lowest base over the height",
+      "scene": "levels",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            1,
+            0,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.slab"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0
+        },
+        "by": "footprint",
+        "above": {
+          "kind": "const",
+          "value": 0.5
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "upper",
+          "typology": "building.building.slab",
+          "start": [
+            -1.0,
+            0.0,
+            2.8
+          ],
+          "end": [
+            7.0,
+            0.0,
+            2.8
+          ],
+          "thickness": 4.0,
+          "height": 0.2,
+          "base": 2.8,
+          "parameter": 0.25,
+          "point": [
+            1.0,
+            0.0,
+            2.8
+          ],
+          "yaw": 0.0,
+          "openings": []
+        }
+      }
+    },
+    {
+      "name": "host by footprint: above includes a base at the height",
+      "scene": "levels",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            1,
+            0,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.slab"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0
+        },
+        "by": "footprint",
+        "above": {
+          "kind": "const",
+          "value": 2.8
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "upper",
+          "typology": "building.building.slab",
+          "start": [
+            -1.0,
+            0.0,
+            2.8
+          ],
+          "end": [
+            7.0,
+            0.0,
+            2.8
+          ],
+          "thickness": 4.0,
+          "height": 0.2,
+          "base": 2.8,
+          "parameter": 0.25,
+          "point": [
+            1.0,
+            0.0,
+            2.8
+          ],
+          "yaw": 0.0,
+          "openings": []
+        }
+      }
+    },
+    {
+      "name": "host by footprint: above with nothing over the height",
+      "scene": "levels",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            1,
+            0,
+            0
+          ]
+        },
+        "typologies": [
+          "building.building.slab"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0
+        },
+        "by": "footprint",
+        "above": {
+          "kind": "const",
+          "value": 3
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "name": "host: recorded openings are returned in metres along the host and above its base",
+      "scene": "openings",
+      "effect": {
+        "mutation": "scene.host",
+        "point": {
+          "kind": "const",
+          "value": [
+            3,
+            0.1,
+            1
+          ]
+        },
+        "typologies": [
+          "building.building.wall"
+        ],
+        "tolerance": {
+          "kind": "const",
+          "value": 0.2
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "w1",
+          "typology": "building.building.wall",
+          "start": [
+            0,
+            0.1,
+            1
+          ],
+          "end": [
+            4,
+            0.1,
+            1
+          ],
+          "thickness": 0.2,
+          "height": 3,
+          "base": 1,
+          "parameter": 0.75,
+          "point": [
+            3,
+            0.1,
+            1
+          ],
+          "yaw": 0,
+          "openings": [
+            {
+              "from": 1,
+              "to": 2,
+              "sill": 0,
+              "head": 2.1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "snap: a cylinder's origin is the centre of its footprint",
+      "scene": "bodies",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            10.01,
+            0.01,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            10,
+            0,
+            0
+          ],
+          "kind": "center",
+          "id": "c1"
+        }
+      }
+    },
+    {
+      "name": "snap: a cylinder's footprint corner lies a radius before its origin",
+      "scene": "bodies",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            9.86,
+            -0.14,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            9.85,
+            -0.15,
+            0
+          ],
+          "kind": "endpoint",
+          "id": "c1"
+        }
+      }
+    },
+    {
+      "name": "snap: a sphere's footprint centre lies a radius below its origin",
+      "scene": "bodies",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            12.02,
+            0,
+            0.5
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            12,
+            0,
+            0.5
+          ],
+          "kind": "center",
+          "id": "s1"
+        }
+      }
+    },
+    {
+      "name": "snap: nothing at a sphere's origin",
+      "scene": "bodies",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            12,
+            0,
+            1
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            12,
+            0,
+            1
+          ],
+          "kind": "none",
+          "id": null
+        }
+      }
+    },
+    {
+      "name": "snap: a box's origin is a corner",
+      "scene": "bodies",
+      "effect": {
+        "mutation": "scene.snap",
+        "point": {
+          "kind": "const",
+          "value": [
+            14.01,
+            0.01,
+            0
+          ]
+        },
+        "assignTo": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "result"
+            }
+          ]
+        },
+        "tolerance": {
+          "kind": "const",
+          "value": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "point": [
+            14,
+            0,
+            0
+          ],
+          "kind": "endpoint",
+          "id": "b1"
+        }
+      }
+    }
+  ]
+}

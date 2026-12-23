@@ -2,7 +2,7 @@ import {hostFloorMegabytesV1,type HostCapacityPolicyV1,type HostSampleV1} from "
 import {newHostCapacityIdV1,tryHoldHostCapacityV1,type HostRunV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
 import {readHostWardenStateV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {measuredHostPeakV1,hostEstimateLineageV1,learnableHostRunV1,readHostEstimateStoreV1,recordHostOutcomeV1,updateHostEstimateStoreV1,hostLearnCeilingV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts";
-import {remoteExecutionNeedMegabytesV1,remoteExecutionNeedSmallestV1,type RemoteExecutionNeedClassV1} from "../../🌡️load/🧮️need/🟦️.ts";
+import {remoteExecutionNeedMegabytesV1,REMOTE_EXECUTION_NEED_POLICY_V1,type RemoteExecutionLedgerRoomV1,type RemoteExecutionNeedClassV1} from "../../🌡️load/🧮️need/🟦️.ts";
 import {admitRemoteExecutionActionV1,remoteExecutionLoadSaturatedV1,remoteExecutionPressureGateV1,remoteExecutionActionMegabytesV1,type RemoteExecutionAdmissionV1,type RemoteExecutionHostViewV1} from "../../🌡️load/🟦️.ts";
 import {readReadyStageClaimV1,withReadyStageV1} from "../../🌡️load/🪑️stage-claim/🟦️.ts";
 import type {RemoteExecutionReserveV1} from "../../👷️worker/🟦️.ts";
@@ -27,9 +27,18 @@ export const remoteExecutionLeaseLearnedV1=(directory:string,policy:HostCapacity
 /** 🔌️ The refusal reason the remote execution protocol knows for a reason of the host capacity gate: everything that is a plain lack of room is `memory`. Pure. */
 export const remoteExecutionLeaseRefusalV1=(reason:string):Extract<RemoteExecutionAdmissionV1,{admit:false}>["reason"]=>reason==="fits"||reason==="reduced"||reason==="override"||reason==="shrunk"||reason==="never"||reason==="starved"||reason==="lent"||reason==="session-cap"?"memory":reason as Extract<RemoteExecutionAdmissionV1,{admit:false}>["reason"];
 
-/** 🔭️ Whether the gate of this machine would hold the grant of the smallest gate action right now, without joining its queue: the question the machine answers in its load report (`need.admits`), so a machine whose gate cannot lend even that is busy for the scheduler instead of accepting a job it must refuse. It reads the grants (the leases of the running fleet jobs among them) and the queue of local work, never a count of its own. Pure apart from the view.
+/** 📏️ The largest lent job the gate of this machine would hold right now, without joining its queue, and what limits it: the figure the machine publishes in its load report (`need.ledger`), so the scheduler places on it every job that fits and none that its lease must refuse. The answer is the lease decision itself, asked for sizes in steps of `ledger.stepMegabytes` between the declared bounds of the need policy and bisected (a job that fits stays admitted when it shrinks); 0 names the refusal of the smallest job. The leases of this worker (`owner` is its pid) count by what they hold, because the scheduler charges the part they still grow into. Pure apart from the view.
+ * @see ../../🌡️load/🧮️need/🧬️schema/🔣️.json
  * @see ../../🧪️tests/🎟️lease/🟦️.ts */
-export const remoteExecutionLeaseFitsV1=(view:RemoteExecutionHostViewV1,policy:HostCapacityPolicyV1,nowMs:number):boolean=>admitRemoteExecutionActionV1({view,running:0,concurrency:1,nowMs,policy,megabytes:remoteExecutionNeedMegabytesV1(remoteExecutionNeedSmallestV1()),held:[]}).admit;
+export function remoteExecutionLeaseRoomV1(view:RemoteExecutionHostViewV1,policy:HostCapacityPolicyV1,nowMs:number,owner?:number):RemoteExecutionLedgerRoomV1{
+ const {declared,ledger:{stepMegabytes}}=REMOTE_EXECUTION_NEED_POLICY_V1,sizeOf=(step:number):number=>Math.min(declared.maximumMegabytes,declared.minimumMegabytes+step*stepMegabytes);
+ const held={...view,grants:view.grants.map(grant=>grant.operation!=="remote-execution"||grant.pid!==owner?grant:{...grant,reservedMegabytes:grant.observedMegabytes??0,observedMegabytes:grant.observedMegabytes??0})};
+ const refusal=(step:number):string|undefined=>{const answer=admitRemoteExecutionActionV1({view:held,running:0,concurrency:1,nowMs,policy,megabytes:sizeOf(step),held:[]});return answer.admit?undefined:answer.reason;};
+ let low=-1,high=Math.ceil((declared.maximumMegabytes-declared.minimumMegabytes)/stepMegabytes),limit=refusal(high);
+ if(limit===undefined)return {roomMegabytes:declared.maximumMegabytes,limit:"none"};
+ while(high-low>1){const middle=(low+high)>>1,reason=refusal(middle);if(reason===undefined)low=middle;else{high=middle;limit=reason;}}
+ return {roomMegabytes:low<0?0:sizeOf(low),limit};
+}
 
 /** 🧰️ What the lease needs of its machine. */
 export type RemoteExecutionLeaseOptionsV1=Readonly<{

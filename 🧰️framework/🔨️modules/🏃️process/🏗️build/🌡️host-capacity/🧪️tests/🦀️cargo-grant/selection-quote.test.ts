@@ -19,7 +19,7 @@ const {quote}=fixture,now=Date.now();
 const sample=async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:quote.totalMegabytes,availableMegabytes:quote.totalMegabytes-1000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null} as HostSampleV1,swappedOutMegabytes:0});
 
 const seed=(directory:string,history:boolean)=>{
- writeCargoPeakHintV1(directory,quote.package,quote.closureHintMegabytes);
+ writeCargoPeakHintV1(directory,"metadata",quote.package,quote.closureHintMegabytes);
  if(!history)return;
  const samples=Array.from({length:quote.samples},(_,index)=>({atMs:now-index*1000,ratioBasisPoints:10000,activeMilliseconds:1000,peakAtMilliseconds:500,peakMegabytes:quote.peakMegabytes}));
  mkdirSync(directory,{recursive:true});

@@ -394,6 +394,25 @@
             "null"
           ]
         },
+        "imageCrop": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "anyOf": [
+                {
+                  "$ref": "https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingImageCrop"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
         "shapeCoordinates": {
           "type": "array",
           "items": {
@@ -443,7 +462,53 @@
             "anta",
             "kellySlab",
             "shareTechMono",
-            "notoEmoji"
+            "notoEmoji",
+            "libertinusSerif"
+          ]
+        },
+        "textTypography": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingTextTypography"
+        },
+        "textPath": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "oneOf": [
+                {
+                  "$ref": "https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingTextPath"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "compositing": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "anyOf": [
+                    {
+                      "$ref": "https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingCompositing"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       }

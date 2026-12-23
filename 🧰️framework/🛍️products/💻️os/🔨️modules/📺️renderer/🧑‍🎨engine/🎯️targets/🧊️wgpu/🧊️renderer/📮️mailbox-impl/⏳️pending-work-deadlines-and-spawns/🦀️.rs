@@ -60,7 +60,7 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
         self.try_lock()
             .ok()
             .and_then(|runtime| {
-                runtime.interaction().map(|interaction| interaction.shell.surfaces.world3d_states.values().any(|state| infinite_world::world::world3d_cursor_work_pending(state) || infinite_world::world::world3d_brush_mesh_announce_pending(&state.scene, &state.assets)))
+                runtime.interaction().map(|interaction| interaction.shell.surfaces.world3d_states.values().any(|state| infinite_world::world::world3d_cursor_work_pending(state) || infinite_world::world::world3d_brush_mesh_announce_pending(&state.scene, &state.assets) || infinite_world::world::world3d_source_layers_announce_pending(&state.scene, &state.assets)))
             })
             .unwrap_or(false)
     }

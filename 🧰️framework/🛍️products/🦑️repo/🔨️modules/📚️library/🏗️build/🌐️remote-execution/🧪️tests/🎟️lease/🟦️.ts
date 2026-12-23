@@ -6,9 +6,9 @@ import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️p
 import {readHostCapacityStatusV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
 import type {HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../🌡️host-capacity/🎛️control/🟦️.ts";
-import {createRemoteExecutionLeaseV1,remoteExecutionLeaseFitsV1,remoteExecutionLeaseLabelV1,remoteExecutionLeaseLearnedV1,remoteExecutionLeaseMegabytesV1,remoteExecutionLeaseRefusalV1} from "../../🛰️agent/🎟️lease/🟦️.ts";
-import {decideRemoteExecutionNeedV1,remoteExecutionNeedInputV1,remoteExecutionNeedReportV1,type RemoteExecutionNeedClassV1} from "../../🌡️load/🧮️need/🟦️.ts";
-import type {RemoteExecutionHostViewV1} from "../../🌡️load/🟦️.ts";
+import {createRemoteExecutionLeaseV1,remoteExecutionLeaseRoomV1,remoteExecutionLeaseLabelV1,remoteExecutionLeaseLearnedV1,remoteExecutionLeaseMegabytesV1,remoteExecutionLeaseRefusalV1} from "../../🛰️agent/🎟️lease/🟦️.ts";
+import {decideRemoteExecutionNeedV1,REMOTE_EXECUTION_NEED_POLICY_V1,remoteExecutionNeedInputV1,remoteExecutionNeedReportV1,type RemoteExecutionNeedClassV1} from "../../🌡️load/🧮️need/🟦️.ts";
+import {admitRemoteExecutionActionV1,buildRemoteExecutionLoadReportV1,type RemoteExecutionHostViewV1} from "../../🌡️load/🟦️.ts";
 import fixture from "./🔣️.json";
 
 const policy=BUILD_HOST_CAPACITY_POLICY_V1,scratch:string[]=[];
@@ -40,7 +40,7 @@ test("the megabytes, the label and the refusal of a fleet lease equal the oracle
 test("an admitted fleet job, a gate action included, holds a grant of the local gate that repo capacity status lists, and gives it back when the job ends",async()=>{
  const path=directory(),host=hostOf(12000);
  let release!:()=>void,seen:string|undefined;
- const verdict=await lease(path,host)({megabytes:2048,needClass:"test-file",observedMegabytes:()=>300},async reservation=>{seen=reservation;await new Promise<void>(resolve=>{release=resolve;});});
+ const verdict=await lease(path,host)({megabytes:2048,needClass:"test-file",observedMegabytes:()=>300},async reservation=>{seen=reservation?.id;await new Promise<void>(resolve=>{release=resolve;});});
  expect(verdict.admit).toBe(true);
  const held=(await status(path,host)).grants.filter(grant=>grant.operation==="remote-execution");
  expect(held.length).toBe(1);
@@ -50,7 +50,7 @@ test("an admitted fleet job, a gate action included, holds a grant of the local 
  expect((await status(path,host)).grants.filter(grant=>grant.operation==="remote-execution")).toEqual([]);
 });
 
-test("a job the gate cannot admit is declined with its reason, runs nothing, holds no grant, and the machine says it cannot take even the smallest gate action",async()=>{
+test("a job the gate cannot admit is declined with its reason, runs nothing, holds no grant, and the machine publishes no room for even the smallest gate action",async()=>{
  let ran=false;
  for(const [host,reason] of [[hostOf(12000,"normal",99),"load"],[hostOf(12000,"warn"),"pressure-warn"],[hostOf(12000,"critical"),"pressure-critical"]] as const){
   const path=directory(),verdict=await lease(path,host)({megabytes:2048,needClass:"typecheck",observedMegabytes:()=>0},async()=>{ran=true;});
@@ -62,9 +62,9 @@ test("a job the gate cannot admit is declined with its reason, runs nothing, hol
  const verdict=await lease(path,starved)({megabytes:2048,needClass:"test-file",observedMegabytes:()=>0},async()=>{ran=true;});
  expect(verdict).toMatchObject({admit:false,reason:"memory"});
  const view=(host:HostSampleV1):RemoteExecutionHostViewV1=>({host,grants:[],waiters:[]});
- expect(remoteExecutionLeaseFitsV1(view(starved),policy,Date.now()),"a starved machine is busy").toBe(false);
- expect(remoteExecutionLeaseFitsV1(view(hostOf(12000)),policy,Date.now()),"a machine with room is available").toBe(true);
- expect(remoteExecutionLeaseFitsV1(view(hostOf(12000,"normal",99)),policy,Date.now()),"a saturated machine is busy").toBe(false);
+ expect(remoteExecutionLeaseRoomV1(view(starved),policy,Date.now()),"a starved machine is busy").toEqual({roomMegabytes:0,limit:"memory"});
+ expect(remoteExecutionLeaseRoomV1(view(hostOf(12000)),policy,Date.now()).roomMegabytes,"a machine with room is available").toBeGreaterThan(1536);
+ expect(remoteExecutionLeaseRoomV1(view(hostOf(12000,"normal",99)),policy,Date.now()),"a saturated machine is busy").toEqual({roomMegabytes:0,limit:"load"});
  expect(ran).toBe(false);
 });
 
@@ -80,7 +80,7 @@ test("a class that finished jobs is sized from the peak it measured, never from 
  expect(learned).toBeGreaterThanOrEqual(700);
  expect(learned).toBeLessThan(1200);
  expect(remoteExecutionLeaseMegabytesV1({megabytes:0,needClass:"test-file"},fast,learned)).toBe(learned!);
- expect(remoteExecutionLeaseMegabytesV1({megabytes:0,needClass:"test-file"},fast)).toBe(2304);
+ expect(remoteExecutionLeaseMegabytesV1({megabytes:0,needClass:"test-file"},fast)).toBe(1536);
  expect(remoteExecutionLeaseLearnedV1(path,fast,"typecheck",Date.now())).toBeUndefined();
  let release!:()=>void;
  const verdict=await fleet({megabytes:0,needClass:"test-file",observedMegabytes:()=>300},async()=>{await new Promise<void>(resolve=>{release=resolve;});});
@@ -90,7 +90,7 @@ test("a class that finished jobs is sized from the peak it measured, never from 
  if(verdict.admit)await verdict.finished;
 });
 
-test("the load admission judges a job by the same learned need as its grant: the learned 700 MB admits what the 2304 MB default declines, as the oracle says",()=>{
+test("the load admission judges a job by the same learned need as its grant: the learned 700 MB admits what the 1536 MB default declines, as the oracle says",()=>{
  const total=16384,floor=2048;
  for(const row of fixture.admissions){
   const klass=row.class as RemoteExecutionNeedClassV1,report=remoteExecutionNeedReportV1({admits:true,floorMegabytes:floor,host:{availableMegabytes:floor+row.room,swapOutMegabytesPerSecond:0},warden:null,nowMs:0,staleMilliseconds:1,...row.learned===null?{}:{learned:{[klass]:row.learned}}});
@@ -101,4 +101,39 @@ test("the load admission judges a job by the same learned need as its grant: the
  }
  const learned=fixture.admissions.find(row=>row.class==="test-file"&&row.learned===700&&row.room===1500)!,flat=fixture.admissions.find(row=>row.class==="test-file"&&row.learned===null&&row.room===1500)!;
  expect([learned.verdict,flat.verdict]).toEqual(["admit","refuse"]);
+});
+
+test("the published ledger room is the largest size the lease decision itself admits, as a linear scan over every step finds it, and names what refuses the next one",()=>{
+ const nowMs=Date.now(),{declared,ledger:{stepMegabytes}}=REMOTE_EXECUTION_NEED_POLICY_V1;
+ const grant=(id:string,operation:string,priority:"interactive"|"lent",reservedMegabytes:number,observedMegabytes:number|null,pid:number)=>({id,operation,priority,jobs:1,cpu:1,reservedMegabytes,observedMegabytes,admittedAtMs:nowMs-3_600_000,pid,startMs:1,bootAtMs:0,...operation==="remote-execution"?{retainReservation:true}:{}});
+ const waiter=(id:string,fixedMegabytes:number)=>({request:{id,operation:"cargo",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:nowMs-1000,pid:1,startMs:1});
+ const worlds=[hostOf(3400),hostOf(5000),hostOf(6200),hostOf(8000),hostOf(12000),hostOf(16000),hostOf(9000,"warn"),hostOf(9000,"critical")].flatMap(host=>[
+  {host,grants:[],waiters:[]},
+  {host,grants:[grant("local","build","interactive",3000,1000,1)],waiters:[]},
+  {host,grants:[grant("lease","remote-execution","lent",2048,900,process.pid)],waiters:[]},
+  {host,grants:[],waiters:[waiter("first",6000),waiter("second",3000),waiter("third",3000)]},
+ ] as unknown as RemoteExecutionHostViewV1[]);
+ const rooms=worlds.map(view=>{
+  let expected=0,limit="none";
+  const scanned={...view,grants:view.grants.map(row=>row.pid===process.pid?{...row,reservedMegabytes:row.observedMegabytes!}:row)};
+  for(let megabytes=declared.minimumMegabytes;megabytes<=declared.maximumMegabytes;megabytes+=stepMegabytes){
+   const answer=admitRemoteExecutionActionV1({view:scanned,running:0,concurrency:1,nowMs,policy,megabytes,held:[]});
+   if(answer.admit)expected=megabytes;else{limit=answer.reason;break;}
+  }
+  expect(remoteExecutionLeaseRoomV1(view,policy,nowMs,process.pid),JSON.stringify([view.host.availableMegabytes,view.host.pressure,view.grants.length,view.waiters.length])).toEqual({roomMegabytes:expected,limit});
+  return expected;
+ });
+ expect(rooms.some(room=>room>0&&room<1536),"a machine with less room than the default of a test file still lends that room").toBe(true);
+ expect(new Set(rooms).size).toBeGreaterThan(4);
+});
+
+test("a load report carries the ledger room and the learned peak of a class through its closed schema",()=>{
+ const host=hostOf(6000),view={host,grants:[],waiters:[]} as RemoteExecutionHostViewV1,ledger=remoteExecutionLeaseRoomV1(view,policy,Date.now());
+ const need=remoteExecutionNeedReportV1({admits:true,floorMegabytes:3276,host,warden:null,nowMs:0,staleMilliseconds:1,learned:{"test-file":700},ledger});
+ const report=buildRemoteExecutionLoadReportV1({origin:"g1-m13",identity:{key:"macos-arm64-none",os:"macos",arch:"arm64",toolchain:null,target:null},view,worker:{state:"idle",concurrency:4,running:0,sandbox:"isolated-root",confinement:"none",network:"unenforced"},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}},nowMs:Date.now(),need});
+ expect(report.need).toMatchObject({learned:{"test-file":700},ledger});
+ const verdict=(declared?:number)=>decideRemoteExecutionNeedV1(remoteExecutionNeedInputV1("test-file",report.need!,{totalMegabytes:16384,pressure:"normal"},0,declared)).verdict;
+ expect(verdict()).toBe("admit");
+ expect(verdict(ledger.roomMegabytes)).toBe("admit");
+ expect(verdict(ledger.roomMegabytes+1)).toBe("refuse");
 });

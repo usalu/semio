@@ -21,6 +21,7 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
         id: `panel.${tabId}`,
         label: resolvePanelTabLabel(appLabelsOverlay, tabId, resolveManifestLabel(tab.label as LocalizedLabel | string, uiTerminology, uiLocale)),
         category: shellLabel("ui.search.category.panels"),
+        menu: { category: "panels" },
         icon: <Icon icon="panel-left" size="small" />,
         onSelect: () => onAction({ controllerId: session.app.controllerId, action: "setActivePanelTab", args: { tabId } }),
       });
@@ -31,6 +32,7 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
         id: `window.${kind.id}`,
         label: resolveAppLabel(appLabelsOverlay, "windowKind", kind.id, resolveManifestLabel(kind.label as LocalizedLabel | string, uiTerminology, uiLocale)),
         category: shellLabel("ui.search.category.windows"),
+        menu: { category: "windows" },
         icon: <Icon icon="app-window" size="small" />,
         onSelect: () => onAction({ controllerId: windowApp.controllerId, action: FOCUS_WINDOW_ACTION_ID, args: { [FOCUS_WINDOW_ARG_KIND]: kind.id } }),
       });
@@ -43,6 +45,7 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
         label: (() => { const resolved = resolveManifestLabel(definition.label as LocalizedLabel | string, uiTerminology, uiLocale); return argCarrying ? `${resolved}…` : resolved; })(),
         description: [actionDescriptionText(definition, uiTerminology, uiLocale), commandKeybindingChords(definition, detectCommandPlatform(typeof navigator !== "undefined" ? `${navigator.platform} ${navigator.userAgent}` : "")).join(",")].filter((part) => part !== undefined && part !== "").join(" · ") || undefined,
         category: commandCategoryLabel(definition.category),
+        menu: { category: definition.category, controlId: definition.id, shortcut: commandKeybindingChords(definition, detectCommandPlatform(typeof navigator !== "undefined" ? `${navigator.platform} ${navigator.userAgent}` : "")).join(",") || undefined },
         onSelect: () => {
           if (argCarrying) {
             const commandPath = [FRAMEWORK_CATEGORY_COMMAND_ID, `command.category.${definition.category}`];
@@ -76,6 +79,7 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
           label: argCarrying ? `${label}…` : label,
           description: actionDescriptionText(definition, uiTerminology, uiLocale),
           category: ribbonParentLabel(category) ?? category,
+          menu: { category, controlId: definition.id },
           onSelect: () => {
             dispatch({ type: "SET_SEARCH_OPEN", value: false });
             dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: owner.id });
@@ -107,6 +111,7 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
           id: "studio.undo",
           label: shellLabel("ui.palette.undo"),
           category: shellLabel("ui.search.category.hostApp"),
+          menu: { category: "history" },
           icon: <Icon icon="undo-2" size="small" />,
           onSelect: () => onAction({ controllerId: hostControllerId ?? "", action: "undo" }),
         },
@@ -114,6 +119,7 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
           id: "studio.redo",
           label: shellLabel("ui.palette.redo"),
           category: shellLabel("ui.search.category.hostApp"),
+          menu: { category: "history" },
           icon: <Icon icon="redo-2" size="small" />,
           onSelect: () => onAction({ controllerId: hostControllerId ?? "", action: "redo" }),
         },
@@ -121,6 +127,7 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
           id: "studio.home",
           label: shellLabel("ui.palette.goHome"),
           category: shellLabel("ui.search.category.navigation"),
+          menu: { category: "general" },
           onSelect: () => onAction({ controllerId: hostControllerId ?? "", action: "goHome" }),
         },
       );

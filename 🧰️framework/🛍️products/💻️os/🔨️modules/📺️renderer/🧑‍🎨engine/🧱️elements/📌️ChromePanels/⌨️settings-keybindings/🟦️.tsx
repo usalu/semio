@@ -1,5 +1,9 @@
 /** ⌨️ Settings chrome panel, Keybindings tab: the keybinding capture step and the keybindings settings tree. */
-import { Button, SharedBorderRow, type TreePanelConfig, formatKeybindingShortcut, humanizeControlId, parseKeybindingChords, resolveControlLabelId, uiDataLabel } from "@semio-tech/ui-react";
+import { Button, Input, SHELL_KEYBINDINGS, SharedBorderRow, type TreePanelConfig, formatKeybindingShortcut, humanizeControlId, keybindingPlatformUsesMetaV1, resolveControlLabelId, uiDataLabel } from "@semio-tech/ui-react";
+import { shortcutConflictsV1, shortcutOverviewV1, type ShortcutRowV1 } from "../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
+import { APP_YIELDING_SHELL_CONTROL_IDS, effectiveChordsV1 } from "../../🏛️ShellHost/⌨️window-scope/🟦️.ts";
+import { controlOwnsKeyboardEvent, keyboardEventMatchesChord } from "../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+import { useEffect } from "../../⚛️react-port/🟦️.ts";
 import { shellLabel, shellLabelIfDefined } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import type { SettingsHostApi } from "../⚙️settings-general/🟦️.tsx";
 
@@ -27,56 +31,101 @@ export function keybindingCaptureStepV1(event: KeybindingCaptureKeyV1): { readon
   return { kind: "chord", chord: parts.join("+") };
 }
 
+/** ⌨️ `?` (or the user's remap of `ui.shortcuts.open`) opens the overview, never while a field or control owns the key,
+ * the canvas text overlay's textarea included. */
+export function useShortcutOverviewKey(open: () => void, overrides: Readonly<Record<string, string>>): void {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const chords = effectiveChordsV1(SHELL_KEYBINDINGS["ui.shortcuts.open"]!, "ui.shortcuts.open", overrides);
+      if (event.defaultPrevented || controlOwnsKeyboardEvent(event) || !chords.some((chord) => keyboardEventMatchesChord(event, chord))) return;
+      event.preventDefault();
+      open();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, overrides]);
+}
+
+/** ⌨️ The names of shell controls the chrome bundles do not carry. */
+const SHELL_CONTROL_NAMES: Readonly<Record<string, Readonly<Record<"en" | "de", string>>>> = {
+  "ui.shortcuts.open": { en: "Keyboard shortcuts", de: "Tastenkürzel" },
+};
+
+/** ⌨️ The localized name of one shell or otherwise app-less control. */
+function controlName(host: SettingsHostApi, controlId: string): string {
+  const labelId = resolveControlLabelId(controlId);
+  const named = SHELL_CONTROL_NAMES[controlId]?.[host.shortcuts.locale] ?? host.controlKeybindingLabel(controlId);
+  return named !== null ? uiDataLabel(named) : (shellLabelIfDefined(labelId) ?? uiDataLabel(humanizeControlId(labelId)));
+}
+
+/** 📚️ Every control with the chords in force: the app's manifest rows, the shell table, and overridden controls neither declares. */
+export function settingsShortcutRowsV1(host: SettingsHostApi): readonly ShortcutRowV1[] {
+  const { appRows, overrides } = host.shortcuts;
+  const own = (controlId: string): ShortcutRowV1 => {
+    const name = controlName(host, controlId);
+    return { controlId, label: { en: name, de: name }, keys: SHELL_KEYBINDINGS[controlId] ?? "", topic: "application", scope: controlId in SHELL_KEYBINDINGS ? "shell" : "app", yields: APP_YIELDING_SHELL_CONTROL_IDS.has(controlId), contexts: [] };
+  };
+  const named = appRows.map((row) => {
+    const name = host.controlKeybindingLabel(row.controlId);
+    return name === null ? row : { ...row, label: { en: name, de: name } };
+  });
+  const rows = [...named, ...Object.keys(SHELL_KEYBINDINGS).map(own)];
+  const declared = new Set(rows.map((row) => row.controlId));
+  return [...rows, ...Object.keys(overrides).filter((controlId) => !declared.has(controlId)).map(own)].map((row) => ({ ...row, keys: overrides[row.controlId] ?? row.keys }));
+}
+
 export function buildSettingsKeybindingsTree(host: SettingsHostApi): TreePanelConfig {
-  const chordOwners = new Map<string, string>();
-  for (const [controlId, keys] of host.controlKeybindings) {
-    const chord = parseKeybindingChords(keys)[0];
-    if (chord) chordOwners.set(chord, controlId);
+  const { query, setQuery, locale } = host.shortcuts;
+  const rows = settingsShortcutRowsV1(host);
+  const names = new Map(rows.map((row) => [row.controlId, row.label[locale]]));
+  const rivals = new Map<string, Set<string>>();
+  for (const { first, second } of shortcutConflictsV1(rows, keybindingPlatformUsesMetaV1())) {
+    rivals.set(first, (rivals.get(first) ?? new Set()).add(second));
+    rivals.set(second, (rivals.get(second) ?? new Set()).add(first));
   }
-  const rows = [...host.controlKeybindings.entries()].sort(([left], [right]) => left.localeCompare(right));
+  const item = (row: ShortcutRowV1) => {
+    const { controlId, keys } = row;
+    const conflicting = [...(rivals.get(controlId) ?? [])].map((rival) => names.get(rival) ?? rival).join(", ");
+    const capturing = host.keybindingCaptureControlId === controlId;
+    return {
+      id: `framework.settings.keybindings.${controlId}`,
+      label: conflicting ? uiDataLabel(`${row.label[locale]} (${shellLabel("settings.keybindings.conflict")}: ${conflicting})`) : uiDataLabel(row.label[locale]),
+      control: (
+        <div className="flex items-stretch">
+          <span className="flex min-w-[5rem] items-center px-single font-mono text-xs text-muted-foreground">{formatKeybindingShortcut(keys)}</span>
+          <SharedBorderRow className="shrink-0">
+            <Button
+              id={`framework.settings.keybindings.capture.${controlId}`}
+              icon={{ kind: "emoji", emoji: "⌨️" }}
+              text={capturing ? shellLabel("settings.keybindings.pressKeys") : shellLabel("settings.keybindings.capture")}
+              data-keybinding-capture={controlId}
+              onClick={() => host.setKeybindingCaptureControlId(capturing ? null : controlId)}
+              onKeyDown={(event) => {
+                if (!capturing) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const step = keybindingCaptureStepV1(event.nativeEvent);
+                if (step.kind === "pending") return;
+                if (step.kind === "chord") host.setKeybindingOverride(controlId, step.chord);
+                host.setKeybindingCaptureControlId(null);
+              }}
+            />
+            <Button id={`framework.settings.keybindings.reset.${controlId}`} variant="ghost" icon="rotate-ccw" text={shellLabel("settings.keybindings.reset")} onClick={() => host.resetKeybindingOverride(controlId)} />
+          </SharedBorderRow>
+        </div>
+      ),
+    };
+  };
+  const search = locale === "de" ? "Tastenkürzel suchen" : "Search shortcuts";
   return {
     sections: [
       {
-        id: "framework.settings.keybindings.list",
+        id: "framework.settings.keybindings.search",
         label: shellLabel("ui.settings.tab.keybindings"),
         defaultOpen: true,
-        items: rows.map(([controlId, keys]) => {
-          const chord = parseKeybindingChords(keys)[0];
-          const conflict = chord ? chordOwners.get(chord) !== controlId : false;
-          const labelId = resolveControlLabelId(controlId);
-          const named = host.controlKeybindingLabel(controlId);
-          const label = named !== null ? uiDataLabel(named) : shellLabelIfDefined(labelId) ?? uiDataLabel(humanizeControlId(labelId));
-          const capturing = host.keybindingCaptureControlId === controlId;
-          return {
-            id: `framework.settings.keybindings.${controlId}`,
-            label: conflict ? `${label} (${shellLabel("settings.keybindings.conflict")})` : label,
-            control: (
-              <div className="flex items-stretch">
-                <span className="flex min-w-[5rem] items-center px-single font-mono text-xs text-muted-foreground">{formatKeybindingShortcut(keys)}</span>
-                <SharedBorderRow className="shrink-0">
-                <Button
-                  id={`framework.settings.keybindings.capture.${controlId}`}
-                  icon={{ kind: "emoji", emoji: "⌨️" }}
-                  text={capturing ? shellLabel("settings.keybindings.pressKeys") : shellLabel("settings.keybindings.capture")}
-                  data-keybinding-capture={controlId}
-                  onClick={() => host.setKeybindingCaptureControlId(capturing ? null : controlId)}
-                  onKeyDown={(event) => {
-                    if (!capturing) return;
-                    event.preventDefault();
-                    event.stopPropagation();
-                    const step = keybindingCaptureStepV1(event.nativeEvent);
-                    if (step.kind === "pending") return;
-                    if (step.kind === "chord") host.setKeybindingOverride(controlId, step.chord);
-                    host.setKeybindingCaptureControlId(null);
-                  }}
-                />
-                <Button id={`framework.settings.keybindings.reset.${controlId}`} variant="ghost" icon="rotate-ccw" text={shellLabel("settings.keybindings.reset")} onClick={() => host.resetKeybindingOverride(controlId)} />
-                </SharedBorderRow>
-              </div>
-            ),
-          };
-        }),
+        items: [{ id: "framework.settings.keybindings.query", label: uiDataLabel(search), control: <Input id="framework.settings.keybindings.query.input" type="search" aria-label={search} value={query} onChange={(event) => setQuery(event.target.value)} /> }],
       },
+      ...shortcutOverviewV1(rows, query, locale).map((group) => ({ id: `framework.settings.keybindings.${group.topic}`, label: uiDataLabel(group.label[locale]), defaultOpen: true, items: group.rows.map(item) })),
     ],
   };
 }

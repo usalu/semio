@@ -1,4 +1,4 @@
-//! 📎️ Converts a committed picked original into one Layout link and image frame.
+//! 📎️ Converts a committed picked original into one Layout link and the frame that draws it: a card that reads its media type, else an image frame.
 
 use semio_plugin::{AppOperationContext, EditorApp};
 use semio_plugin::app::{ArtifactReservedToolInput, ArtifactReservedToolJobRequest};
@@ -8,7 +8,7 @@ use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_s_artifact_layout_layout_mutations_content::create_link::CreateLink;
 use semio_s_artifact_layout_layout_mutations_frames::create_frame::CreateFrame;
 
-use crate::LayoutPlayApp;
+use crate::{cards, LayoutPlayApp};
 
 pub(super) fn committed_image_mutations(
     request: &ArtifactReservedToolJobRequest<EditorApp<LayoutPlayApp>>,
@@ -82,11 +82,19 @@ fn place_committed_image(
             artifact_kind: String::new(), artifact_ref: String::new(),
         },
     }));
+    let frame = match cards::for_media(media_type, "") {
+        Some(card) => {
+            let mut frame = cards::frame(card, frame_id, layer_id.clone(), bounds.x, bounds.y, Some(link_id));
+            if let Frame::Card { bounds: placed, .. } = &mut frame {
+                *placed = bounds;
+            }
+            frame
+        }
+        None => Frame::Image { id: frame_id, layer_id: layer_id.clone(), bounds, locked: None, visible: None, link_id },
+    };
     mutations.push(LayoutMutation::CreateFrame(CreateFrame {
         page_id: page.id.clone(),
-        frame: Frame::Image {
-            id: frame_id, layer_id: layer_id.clone(), bounds, locked: None, visible: None, link_id,
-        },
+        frame,
         index: Some(page.frames.len()),
         layer_id: Some(layer_id),
     }));
@@ -117,6 +125,7 @@ mod tests {
     #[test]
     fn picker_target_addresses_the_original_page() {
         let mut snapshot = default_document();
+        snapshot.pages.truncate(1);
         let mut second = snapshot.pages[0].clone();
         second.id = "page-picked".into();
         snapshot.pages.push(second);
@@ -156,8 +165,10 @@ mod tests {
             assert_eq!(created.link.path, format!("{expected_hash}.{}", row["extension"].as_str().unwrap()));
             assert_eq!((created.link.width, created.link.height), (width, height));
             assert_eq!(placed.page_id, page_id);
-            let Frame::Image { link_id, bounds, .. } = &placed.frame else { panic!("image frame required"); };
-            assert_eq!(link_id, &created.link.id);
+            let card = cards::for_media(row["mime"].as_str().unwrap(), "");
+            assert_eq!(placed.frame.kind_str(), if card.is_some() { "card" } else { "image" });
+            assert_eq!(placed.frame.link_id(), Some(created.link.id.as_str()));
+            let bounds = placed.frame.bounds();
             for (actual, expected) in [bounds.x, bounds.y, bounds.width, bounds.height].into_iter().zip(extent) {
                 assert!((actual - expected.as_f64().unwrap()).abs() < 1e-10);
             }

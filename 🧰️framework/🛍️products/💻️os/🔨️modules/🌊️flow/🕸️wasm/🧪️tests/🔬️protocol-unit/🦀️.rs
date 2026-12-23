@@ -110,6 +110,10 @@ fn schema_and_fixtures_publish_every_operation_and_fixed_law() {
     assert!(read_source("../../🧬️schema/📡️abi/🔣️.json").contains("\"renderDrawingScene\": 2600"));
     assert!(read_source("../../🧬️schema/📡️abi/🔣️.json").contains("\"snapshotJson\": 2609"));
     assert!(read_source("../../🧬️schema/📡️abi/🔣️.json").contains("\"synchronizeSnapshotJson\": 2610"));
+    assert!(read_source("../../🧬️schema/📡️abi/🔣️.json").contains("\"takeWireDropJson\": 2611"));
+    assert!(read_source("../../🧬️schema/📡️abi/🔣️.json").contains("\"setPresentation\": 2612"));
+    assert!(read_source("../../🧬️schema/📡️abi/🔣️.json").contains("\"reorganizeSelection\": 2613"));
+    assert!(read_source("../../🧬️schema/📡️abi/🔣️.json").contains("\"viewShiftClearingJson\": 2614"));
     for operation in (FLOW_OPERATION_FIRST..=FLOW_OPERATION_LAST).filter(|operation| !matches!(operation, 2_603 | 2_604)) {
         assert!(read_source("../../🧬️schema/📡️abi/🔣️.json").contains(&format!(": {operation}")));
     }

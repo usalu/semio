@@ -1,0 +1,791 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs	2026-12-22 11:31:56
+@@ -8,7 +8,7 @@
+ pub mod pick;
+ 
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+-use crate::editor::bim::kit::{visible_in_options, Shown, meta_record, text_record, Colour, Ink, Medium};
++use crate::editor::bim::kit::{element_extent, element_heights, element_storey, levels_of, visible_in_options, Shown, meta_record, text_record, Colour, Ink, Medium};
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+@@ -146,8 +146,7 @@
+     let drawing = active_view(snapshot, config).and_then(|view| inference.view_linework.get(&view));
+     let filtered = drawing.map(|drawing| {
+         let mut drawing = drawing.clone();
+-        let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+-        let visible = |id: &String| shown.element(id) && visible_in_options(inference, id, &config.selected_options, &config.workset_visibility);
++        let visible = lets_show(snapshot, config);
+         drawing.lines.regions.retain(|region| visible(&region.element));
+         drawing.lines.polylines.retain(|line| visible(&line.element));
+         drawing.lines.texts.retain(|text| visible(&text.element));
+@@ -181,17 +180,46 @@
+     let view = active_view(snapshot, config)?;
+     let drawing = &inference.view_linework.get(&view)?.lines;
+     let unlined = pick::unlined(snapshot, inference, &view, drawing);
+-    let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+-    let regions = unlined.holes.into_iter().map(|hole| hole.region).chain(unlined.rooms).filter(|region| shown.element(&region.element)).collect();
++    let visible = lets_show(snapshot, config);
++    let regions = unlined.holes.into_iter().map(|hole| hole.region).chain(unlined.rooms).filter(|region| visible(&region.element)).collect();
+     Some(semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanLinework { storey: String::new(), cut_height: 0.0, cut_elevation: drawing.cut_elevation, regions, polylines: Vec::new(), texts: Vec::new(), bounds: drawing.bounds })
+ }
+ 
++/// 👁️ Whether the window's hide and isolate lists, design options and worksets let element `id` be drawn.
++pub fn lets_show<'a>(snapshot: &'a ModelSnapshot, config: &'a config::BimSectionWindowConfig) -> impl Fn(&str) -> bool + 'a {
++    let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
++    move |id| shown.element(id) && visible_in_options(snapshot, id, &config.selected_options, &config.workset_visibility)
++}
++
++/// 🖍️ Whether the window shows element `id`, from the element's own data and without linework: the lists, then the categories and phase of the shown view and whether the element reaches into its building, depth and crop.
++pub fn shows<'a>(snapshot: &'a ModelSnapshot, config: &'a config::BimSectionWindowConfig) -> impl Fn(&str) -> bool + 'a {
++    let listed = lets_show(snapshot, config);
++    let view = active_view(snapshot, config).and_then(|id| snapshot.views.get(&id)).map(|view| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view));
++    let frame = view.as_ref().and_then(|view| view.plane.as_ref()).and_then(semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::view_linework::frame::Frame::of);
++    let levels = levels_of(snapshot);
++    move |id| {
++        listed(id) && view.as_ref().zip(frame.as_ref()).is_none_or(|(view, frame)| {
++            let unbuilt = snapshot.grids.contains_key(id) || view.kind != semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Section && snapshot.spaces.contains_key(id);
++            if unbuilt || !semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::filters::view_admits(snapshot, view, id, semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::filters::category_of_element(snapshot, id)) {
++                return false;
++            }
++            if element_storey(snapshot, id).and_then(|storey| snapshot.storeys.get(&storey)).is_some_and(|storey| storey.building != view.building) {
++                return false;
++            }
++            let (Some([x0, y0, x1, y1]), Some((base, top))) = (element_extent(snapshot, &levels, id), element_heights(snapshot, &levels, id)) else { return true };
++            let bounds = semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::SolidBounds { min: semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::SolidPoint { x: x0, y: y0, z: base }, max: semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::SolidPoint { x: x1, y: y1, z: top } };
++            let (u0, u1, _, _) = frame.ranges(&bounds);
++            frame.sees(&bounds, view.depth) && view.crop.is_none_or(|crop| u0 <= crop.max.x && u1 >= crop.min.x && base <= crop.max.y && top >= crop.min.y)
++        })
++    }
++}
++
+ /// 🫳️ The marks of the hovered elements that are not selected, painted with the overlay of the window.
+ pub fn hover_records(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], hover: &[String]) -> Vec<DslValue> {
+     let Some(view) = active_view(snapshot, config).filter(|_| !hover.is_empty()) else { return Vec::new() };
+     let Some(drawing) = inference.view_linework.get(&view) else { return Vec::new() };
+-    let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+-    let hover: Vec<String> = hover.iter().filter(|id| shown.element(id) && visible_in_options(inference, id, &config.selected_options, &config.workset_visibility)).cloned().collect();
++    let visible = lets_show(snapshot, config);
++    let hover: Vec<String> = hover.iter().filter(|id| visible(id)).cloned().collect();
+     let mut marks = semio_s_artifact_bim_model_plan_linework::render::plan::hover_marks(&drawing.lines, selection, &hover, Medium::Screen);
+     marks.extend(unlined_lines(snapshot, inference, config).map(|lines| semio_s_artifact_bim_model_plan_linework::render::plan::hover_marks(&lines, selection, &hover, Medium::Screen)).unwrap_or_default());
+     marks
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs	2026-12-22 11:31:56
+@@ -7,7 +7,7 @@
+ #[path = "🔖️markers/🦀️.rs"]
+ pub mod markers;
+ 
+-use crate::editor::bim::kit::{visible_in_options, Shown};
++use crate::editor::bim::kit::{element_extent, element_storey, levels_of, visible_in_options, Shown};
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+ use crate::editor::bim::kit::{meta_record, text_record, Colour, Ink, Medium};
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+@@ -166,13 +166,32 @@
+     }
+ }
+ 
++/// 👁️ Whether the window's hide and isolate lists, design options and worksets let element `id` be drawn.
++pub fn lets_show<'a>(snapshot: &'a ModelSnapshot, config: &'a config::BimPlanWindowConfig) -> impl Fn(&str) -> bool + 'a {
++    let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
++    move |id| shown.element(id) && visible_in_options(snapshot, id, &config.selected_options, &config.workset_visibility)
++}
++
++/// 🖍️ Whether the window shows element `id`, from the element's own data and without linework: the lists, then the storey, categories, phase and crop of the shown view.
++pub fn shows<'a>(snapshot: &'a ModelSnapshot, config: &'a config::BimPlanWindowConfig) -> impl Fn(&str) -> bool + 'a {
++    let listed = lets_show(snapshot, config);
++    let view = active_view(snapshot, config).and_then(|id| snapshot.views.get(&id)).map(|view| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view));
++    let levels = levels_of(snapshot);
++    move |id| {
++        listed(id) && view.as_ref().is_none_or(|view| {
++            element_storey(snapshot, id).is_none_or(|storey| view.storey.as_deref() == Some(storey.as_str()))
++                && semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::filters::view_admits(snapshot, view, id, semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::filters::category_of_element(snapshot, id))
++                && view.crop.is_none_or(|crop| element_extent(snapshot, &levels, id).is_none_or(|[x0, y0, x1, y1]| x0 <= crop.max.x && x1 >= crop.min.x && y0 <= crop.max.y && y1 >= crop.min.y))
++        })
++    }
++}
++
+ /// 🧊️ Builds the [`StaticLayer`] of a plan window: the shown view's linework filtered by the window's options and the utility meta record.
+ pub fn static_layer(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimPlanWindowConfig, utility: &str, labels: &BimLabels) -> StaticLayer {
+     let view = active_view(snapshot, config);
+     let linework = view.as_ref().and_then(|view| inference.view_linework.get(view)).map(|drawing| {
+         let mut lines = drawing.lines.clone();
+-        let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+-        let visible = |id: &String| shown.element(id) && visible_in_options(inference, id, &config.selected_options, &config.workset_visibility);
++        let visible = lets_show(snapshot, config);
+         lines.regions.retain(|region| visible(&region.element));
+         lines.polylines.retain(|line| visible(&line.element));
+         lines.texts.retain(|text| visible(&text.element));
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️world/🦀️.rs	2026-12-22 11:31:56
+@@ -15,7 +15,7 @@
+ #[path = "🌡️envelope/🦀️.rs"]
+ pub mod envelope;
+ 
+-use crate::editor::bim::kit::{visible_in_options, Shown};
++use crate::editor::bim::kit::{element_extent, element_heights, element_storey, levels_of, visible_in_options, Shown};
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Preview, Shape};
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+@@ -68,26 +68,47 @@
+     ViewPhase::parse(&config.view_phase).unwrap_or_default()
+ }
+ 
++/// 🔭️ Whether the box from `min` to `max` meets the section box of the window (six values: the corner with the smallest coordinates, then the largest; none means no box).
++fn meets_box(config: &config::BimWorldWindowConfig, min: [f64; 3], max: [f64; 3]) -> bool {
++    let [low_x, low_y, low_z, high_x, high_y, high_z] = config.section_box[..] else { return true };
++    min[0] <= high_x && max[0] >= low_x && min[1] <= high_y && max[1] >= low_y && min[2] <= high_z && max[2] >= low_z
++}
++
+ /// 🔭️ Whether the world box of the solid meets the section box of the window (six values: the corner with the smallest coordinates, then the largest; none means no box).
+ fn in_box(solid: &ElementSolid, config: &config::BimWorldWindowConfig) -> bool {
+-    let [low_x, low_y, low_z, high_x, high_y, high_z] = config.section_box[..] else { return true };
+-    world_bounds([solid]).is_none_or(|(min, max)| min[0] <= high_x && max[0] >= low_x && min[1] <= high_y && max[1] >= low_y && min[2] <= high_z && max[2] >= low_z)
++    world_bounds([solid]).is_none_or(|(min, max)| meets_box(config, min, max))
+ }
+ 
+-/// 👁️ Whether the solid of element `id` is drawn: shown under the hide and isolate lists (`shown`), not on a hidden storey, on the isolated storey when there is one, and not hidden by the phase filter (the `phase-visibility` of its storey decides).
+-pub fn visible(id: &str, solid: &ElementSolid, inference: &ModelInference, config: &config::BimWorldWindowConfig, shown: &Shown<'_>) -> bool {
++/// 👁️ Whether everything but the section box lets element `id` of `storey` be drawn: the hide and isolate lists (`shown`), design options and worksets, the hidden and isolated storeys and the phase filter.
++pub fn admits(snapshot: &ModelSnapshot, id: &str, storey: &str, config: &config::BimWorldWindowConfig, shown: &Shown<'_>) -> bool {
+     shown.element(id)
+-        && visible_in_options(inference, id, &config.selected_options, &config.workset_visibility)
+-        && in_box(solid, config)
+-        && (config.isolated_storey.is_empty() || solid.storey == config.isolated_storey)
+-        && !config.hidden_storeys.contains(&solid.storey)
+-        && !inference.phase_visibility.get(&solid.storey).is_some_and(|phases| phases.hides(view_phase(config), id))
++        && visible_in_options(snapshot, id, &config.selected_options, &config.workset_visibility)
++        && (config.isolated_storey.is_empty() || storey == config.isolated_storey)
++        && !config.hidden_storeys.iter().any(|hidden| hidden == storey)
++        && semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::filters::phase_of(snapshot, id).is_none_or(|phase| view_phase(config).shows(phase))
+ }
+ 
++/// 👁️ Whether the solid of element `id` is drawn: [`admits`] and the section box.
++pub fn visible(snapshot: &ModelSnapshot, id: &str, solid: &ElementSolid, config: &config::BimWorldWindowConfig, shown: &Shown<'_>) -> bool {
++    admits(snapshot, id, &solid.storey, config, shown) && in_box(solid, config)
++}
++
++/// 🖍️ Whether the window shows element `id`, from the element's own data and without solids: [`admits`] and the section box over its authored extent; grids and rooms have no body here.
++pub fn shows<'a>(snapshot: &'a ModelSnapshot, config: &'a config::BimWorldWindowConfig) -> impl Fn(&str) -> bool + 'a {
++    let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
++    let levels = levels_of(snapshot);
++    move |id| {
++        !snapshot.grids.contains_key(id)
++            && !snapshot.spaces.contains_key(id)
++            && admits(snapshot, id, element_storey(snapshot, id).as_deref().unwrap_or_default(), config, &shown)
++            && element_extent(snapshot, &levels, id).zip(element_heights(snapshot, &levels, id)).is_none_or(|([x0, y0, x1, y1], (base, top))| meets_box(config, [x0, y0, base], [x1, y1, top]))
++    }
++}
++
+ /// 🧊️ The solids the window draws, in element id order.
+ pub fn visible_solids<'a>(snapshot: &ModelSnapshot, inference: &'a ModelInference, config: &config::BimWorldWindowConfig) -> Vec<(&'a String, &'a ElementSolid)> {
+     let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+-    inference.element_solids.iter().filter(|(id, solid)| visible(id, solid, inference, config, &shown)).collect()
++    inference.element_solids.iter().filter(|(id, solid)| visible(snapshot, id, solid, config, &shown)).collect()
+ }
+ //#endregion 🔖️Visibility
+ 
+@@ -220,7 +241,7 @@
+     let mut overlays = envelope::Overlay::default();
+     if config.structural_overlay {
+         let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+-        let (meshes, instances) = semio_s_artifact_bim_model_modify::render::structure::overlay(inference, |id| inference.element_solids.get(id).is_some_and(|solid| visible(id, solid, inference, config, &shown)));
++        let (meshes, instances) = semio_s_artifact_bim_model_modify::render::structure::overlay(inference, |id| inference.element_solids.get(id).is_some_and(|solid| visible(snapshot, id, solid, config, &shown)));
+         overlays.meshes.extend(meshes);
+         overlays.instances.extend(instances);
+     }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-pointer-down/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-pointer-down/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-pointer-down/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-pointer-down/🦀️.rs	2026-12-22 11:31:56
+@@ -72,10 +72,10 @@
+     let tolerance = PICK_TOLERANCE_PIXELS / ctx.plan.viewport.zoom.max(0.01);
+     let instance = ctx.gestures.as_ref();
+     let hit = storey.and_then(|storey| semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_document_demand(instance, doc, &semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::Demand::default().with(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelNode::Plan(storey.clone())), |inference, _| inference.plan_linework.get(&storey).and_then(|linework| {
+-        let shown = semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(snapshot, &ctx.plan.hidden_elements, &ctx.plan.isolated_elements);
++        let sight = semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight(snapshot, ctx);
+         let mut linework = linework.clone();
+-        linework.regions.retain(|region| region.element.is_empty() || shown.element(&region.element));
+-        linework.polylines.retain(|line| line.element.is_empty() || shown.element(&line.element));
++        linework.regions.retain(|region| region.element.is_empty() || sight(&region.element));
++        linework.polylines.retain(|line| line.element.is_empty() || sight(&line.element));
+         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(&linework, at, tolerance)
+     })));
+     let merge = merge_mode(payload.shift, payload.ctrl, payload.meta);
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs	2026-12-22 11:31:56
+@@ -14,7 +14,6 @@
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Point2, TopConstraint, Vertex};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+-use semio_s_artifact_bim_model_kit::editor::bim::kit::Shown;
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, world};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{accepts_on, Pick, Step, Tool, ToolContext, ToolEvent};
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
+@@ -67,16 +66,31 @@
+ }
+ 
+ //#region 🔖️Clipping
+-/// 👁️ `ids` without the elements the addressed window hides, so an action on the selection never reaches what cannot be seen. Ids that are no placed element stay.
+-pub fn visible(snapshot: &ModelSnapshot, ctx: &BimDispatchCtx, ids: &[String]) -> Vec<String> {
+-    let (hidden, isolated) = match ctx.window_kind.as_str() {
+-        plan::WINDOW_KIND_ID => (&ctx.plan.hidden_elements, &ctx.plan.isolated_elements),
+-        section::WINDOW_KIND_ID => (&ctx.section.hidden_elements, &ctx.section.isolated_elements),
+-        world::WINDOW_KIND_ID => (&ctx.world.hidden_elements, &ctx.world.isolated_elements),
+-        _ => return ids.to_vec(),
++/// 👁️ Whether the addressed window shows an element, by the one rule of its kind of window: what a command, a copy, select all and a box selection there may reach. Ids that are no placed element pass, and a list, the outliner or a schedule hides nothing.
++pub fn sight<'a>(snapshot: &'a ModelSnapshot, ctx: &'a BimDispatchCtx) -> Box<dyn Fn(&str) -> bool + 'a> {
++    let rule: Box<dyn Fn(&str) -> bool + 'a> = match ctx.window_kind.as_str() {
++        plan::WINDOW_KIND_ID => Box::new(plan::shows(snapshot, &ctx.plan)),
++        section::WINDOW_KIND_ID => Box::new(section::shows(snapshot, &ctx.section)),
++        world::WINDOW_KIND_ID => Box::new(world::shows(snapshot, &ctx.world)),
++        _ => return Box::new(|_| true),
+     };
+-    let shown = Shown::of(snapshot, hidden, isolated);
+-    ids.iter().filter(|id| placement(snapshot, id).is_none() && !snapshot.openings.contains_key(id.as_str()) || shown.element(id)).cloned().collect()
++    Box::new(move |id: &str| placement(snapshot, id).is_none() && !snapshot.openings.contains_key(id) || rule(id))
++}
++
++/// 🗝️ What of the addressed window [`sight`] depends on besides the model and its hide and isolate lists.
++pub fn sight_key(ctx: &BimDispatchCtx) -> String {
++    match ctx.window_kind.as_str() {
++        plan::WINDOW_KIND_ID => format!("{}|{:?}|{:?}", ctx.plan.view, ctx.plan.selected_options, ctx.plan.workset_visibility),
++        section::WINDOW_KIND_ID => format!("{}|{:?}|{:?}", ctx.section.view, ctx.section.selected_options, ctx.section.workset_visibility),
++        world::WINDOW_KIND_ID => format!("{:?}|{:?}|{}|{:?}|{}|{:?}", ctx.world.selected_options, ctx.world.workset_visibility, ctx.world.isolated_storey, ctx.world.hidden_storeys, ctx.world.view_phase, ctx.world.section_box),
++        _ => String::new(),
++    }
++}
++
++/// 👁️ `ids` without the elements the addressed window does not show.
++pub fn visible(snapshot: &ModelSnapshot, ctx: &BimDispatchCtx, ids: &[String]) -> Vec<String> {
++    let sight = sight(snapshot, ctx);
++    ids.iter().filter(|id| sight(id)).cloned().collect()
+ }
+ 
+ /// 🗃️ Every element and opening that stands on `storey`, or on any storey without one, in id order.
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-22 11:31:56
+@@ -70,7 +70,7 @@
+         return Err(crate::editor::bim::hidden_elsewhere_refusal(window));
+     }
+     if ctx.selected.is_empty() && !ctx.concealed.is_empty() {
+-        return Err(semio_s_artifact_bim_model_kit::editor::bim::kit::fault("bim.selection.hidden", "everything selected is hidden in this window"));
++        return Err(semio_s_artifact_bim_model_kit::editor::bim::kit::fault("bim.selection.hidden", "nothing selected is shown in this window"));
+     }
+     Ok(ctx.selected)
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs	2026-12-22 11:31:56
+@@ -109,6 +109,7 @@
+     hint_component: "Type a point or option: z · rot · mirror · sys · fam", "Punkt oder Option eingeben: z · rot · mirror · sys · fam";
+     hint_route: "Type a point or option: z · duct · pipe · tray · sys", "Punkt oder Option eingeben: z · duct · pipe · tray · sys";
+     status_hidden: "{count} hidden", "{count} ausgeblendet";
++    selection_skipped: "Selected elements not shown in this window and left unchanged: {count}", "Ausgewählte Bauteile, die dieses Fenster nicht anzeigt und unverändert lässt: {count}";
+     option_automatic: "Automatic", "Automatisch";
+     option_height: "Height (0 = storey top)", "Höhe (0 = bis Geschossdecke)";
+     option_offset: "Base offset", "Basisversatz";
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🔍️review-and-schedule-labels/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🔍️review-and-schedule-labels/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🔍️review-and-schedule-labels/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🔍️review-and-schedule-labels/🦀️.rs	2026-12-22 11:31:56
+@@ -316,7 +316,7 @@
+     fault_clash_missing: "The model has no such clash.", "Das Modell hat keine solche Kollision.";
+     fault_clash_inference: "The clashes could not be inferred.", "Die Kollisionen konnten nicht abgeleitet werden.";
+     fault_issue_missing: "The issue does not exist.", "Den Hinweis gibt es nicht.";
+-    fault_selection_hidden: "Everything selected is hidden in this window. Show it first.", "Alles Ausgewählte ist in diesem Fenster ausgeblendet. Zuerst einblenden.";
++    fault_selection_hidden: "Nothing selected is shown in this window. Show it first.", "Nichts Ausgewähltes wird in diesem Fenster angezeigt. Zuerst einblenden.";
+     fault_issue_viewpoint_missing: "The issue has no viewpoint.", "Der Hinweis hat keinen Blickpunkt.";
+     fault_create_issue_missing: "Create an issue first.", "Legen Sie zuerst einen Hinweis an.";
+     fault_create_component_family_missing: "A component needs a family to place first.", "Eine Komponente braucht zuerst eine Familie zum Platzieren.";
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-22 11:31:56
+@@ -254,7 +254,7 @@
+ bim_command_table!(command_enum);
+ bim_command_table!(tool_roster);
+ 
+-/// 👪️ What a command or the clipboard acts on, which is what the window highlights: the selection read through its groups, without what the window hides when the model changes.
++/// 👪️ What a command or the clipboard acts on, which is what the window highlights: the selection read through its groups, without what the window does not show when the model changes.
+ pub fn resolve_selection(ctx: &mut BimDispatchCtx, snapshot: &ModelSnapshot, entered: &str, edits: bool) {
+     ctx.selected = semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::grouped(snapshot, &ctx.selected, entered);
+     if edits {
+@@ -279,7 +279,7 @@
+     semio_s_artifact_bim_model_kit::editor::bim::kit::fault("bim.selection.hidden-elsewhere", "a group in the selection has elements hidden in a view").with_param("window", window)
+ }
+ 
+-/// 👁️ Runs a command on what its window shows: a command that edits the model never sees a selected element the window hides, and refuses when only such elements were there to act on.
++/// 👁️ Runs a command on what its window shows: a command that edits the model never sees a selected element the window does not show, refuses when only such elements were there to act on and says how many it left out otherwise.
+ pub fn dispatch_on_shown(command: &BimCommand, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+     let id = command.command_id();
+     let edits = BIM_PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == id && contract.lanes.iter().any(|lane| matches!(lane, ArtifactToolPublicationLane::Artifact)));
+@@ -293,13 +293,18 @@
+     if let Some(window) = hidden_elsewhere(doc.snapshot, &cfg.snapshot.forgetting_closed(&open), &ctx.window_kind, &ctx.selected).filter(|_| id == "deleteSelection") {
+         return Err(hidden_elsewhere_refusal(window));
+     }
+-    let only_hidden = !ctx.concealed.is_empty() && ctx.selected.is_empty() && !["canvas", "world", "gesture", "cursor", "engagement"].iter().any(|prefix| id.starts_with(prefix));
++    let pointed = ["canvas", "world", "gesture", "cursor", "engagement"].iter().any(|prefix| id.starts_with(prefix));
++    let only_hidden = !ctx.concealed.is_empty() && ctx.selected.is_empty() && !pointed;
+     let outcome = match command.dispatch(doc, cfg, ctx) {
+         Ok(emit) if !only_hidden || !emit.artifact_mutations.is_empty() => Ok(emit),
+         Err(fault) if !only_hidden => Err(fault),
+-        _ => Err(semio_s_artifact_bim_model_kit::editor::bim::kit::fault("bim.selection.hidden", "everything selected is hidden in this window")),
++        _ => Err(semio_s_artifact_bim_model_kit::editor::bim::kit::fault("bim.selection.hidden", "nothing selected is shown in this window")),
+     };
+     let mut emit = outcome?;
++    let edited = !emit.artifact_mutations.is_empty() || emit.artifact_mutation_pages.is_some();
++    if let Some(labels) = ctx.labels().filter(|_| edited && !pointed && !ctx.concealed.is_empty()) {
++        emit.effects.push(semio_plugin::Effect::Notify { message: labels.selection_skipped.as_str().replace("{count}", &ctx.concealed.len().to_string()) });
++    }
+     let mut config = cfg.snapshot.clone();
+     if let Some(transient) = &ctx.transient_out {
+         config.entered_group.clone_from(&transient.entered_group);
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/👪️acting/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/👪️acting/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/👪️acting/🔣️.json	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/👪️acting/🔣️.json	2026-12-22 11:31:56
+@@ -14,5 +14,23 @@
+     { "name": "another view isolates one member of the group", "hidden": [], "isolated": ["w-south"], "selected": ["w-south"], "refused": true },
+     { "name": "another view hides only an ungrouped wall", "hidden": ["w-north"], "isolated": [], "selected": ["w-south"], "refused": false },
+     { "name": "no view hides anything", "hidden": [], "isolated": [], "selected": ["w-south"], "refused": false }
++  ],
++  "shown": [
++    { "name": "plan: everything shown", "window": "plan", "model": {}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-east", "w-north"], "skipped": 0 },
++    { "name": "3D: everything shown", "window": "world", "model": {}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-east", "w-north"], "skipped": 0 },
++    { "name": "plan: the window hides an element", "window": "plan", "model": {}, "config": {"hidden": ["w-east"]}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
++    { "name": "3D: the window hides an element", "window": "world", "model": {}, "config": {"hidden": ["w-east"]}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
++    { "name": "plan: a design option that is not selected", "window": "plan", "model": {"option": ["w-east"]}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
++    { "name": "3D: a design option that is not selected", "window": "world", "model": {"option": ["w-east"]}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
++    { "name": "plan: a workset that is not visible", "window": "plan", "model": {"workset": ["w-east"]}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
++    { "name": "3D: a workset that is not visible", "window": "world", "model": {"workset": ["w-east"]}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
++    { "name": "plan: the phase filter of the view", "window": "plan", "model": {"demolished": ["w-east"], "view": "v-plan-st-ground", "view_phase": "new"}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
++    { "name": "3D: the phase filter of the window", "window": "world", "model": {"demolished": ["w-east"]}, "config": {"view_phase": "new"}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
++    { "name": "plan: a category the view hides", "window": "plan", "model": {"view": "v-plan-st-ground", "walls_hidden": true}, "config": {}, "selected": ["w-east", "w-north"], "acts": null, "skipped": 0 },
++    { "name": "plan: outside the crop of the view", "window": "plan", "model": {"view": "v-plan-st-ground", "crop": [-1, -1, 4, 7]}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
++    { "name": "plan: an element of another storey", "window": "plan", "model": {}, "config": {"view": "v-plan-st-first"}, "selected": ["w-east", "w-north"], "acts": null, "skipped": 0 },
++    { "name": "3D: a hidden storey", "window": "world", "model": {}, "config": {"hidden_storeys": ["st-ground"]}, "selected": ["w-east", "w-north"], "acts": null, "skipped": 0 },
++    { "name": "3D: outside the section box", "window": "world", "model": {}, "config": {"section_box": [-1, -1, -1, 4, 7, 10]}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
++    { "name": "plan: nothing selected is shown", "window": "plan", "model": {}, "config": {"hidden": ["w-east", "w-north"]}, "selected": ["w-east", "w-north"], "acts": null, "skipped": 0 }
+   ]
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs	2026-12-22 11:31:56
+@@ -832,3 +832,130 @@
+         }
+     }
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn a_command_leaves_every_element_its_window_does_not_show() {
++    use semio_s_artifact_bim_model_bim::editor::bim::dispatch_on_shown;
++    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, world};
++    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Phase, ViewCategory};
++    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{DesignOption, ElementMembership, OptionGroup, ViewCrop, Workset};
++    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Point2;
++
++    let table: serde_json::Value = serde_json::from_str(include_str!("👪️acting/🔣️.json")).expect("the acting table");
++    let strings = |value: &serde_json::Value| value.as_array().map(|items| items.iter().map(|item| item.as_str().expect("text").to_string()).collect::<Vec<_>>()).unwrap_or_default();
++    let command = BimModelApp::command_from_action("deleteSelection", &mut None, &mut None).expect("a command");
++    let view = ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native);
++    for case in table["shown"].as_array().expect("shown") {
++        let (name, edit, config) = (case["name"].as_str().expect("name"), &case["model"], &case["config"]);
++        let mut model = demo();
++        for id in strings(&edit["demolished"]) {
++            let mut wall = model.walls.get(&id).expect("wall").clone();
++            wall.phase = Phase::Demolished;
++            model.walls.cold_insert(id, wall);
++        }
++        if !edit["option"].is_null() {
++            model.option_groups.cold_insert("og".into(), OptionGroup { name: "Entrance".into() });
++            model.design_options.cold_insert("do-main".into(), DesignOption { group: "og".into(), name: "Main".into(), primary: true });
++            model.design_options.cold_insert("do-other".into(), DesignOption { group: "og".into(), name: "Other".into(), primary: false });
++            for id in strings(&edit["option"]) {
++                model.element_options.cold_insert(id, ElementMembership { target: "do-other".into() });
++            }
++        }
++        if !edit["workset"].is_null() {
++            model.worksets.cold_insert("ws".into(), Workset { name: "Later".into(), default_visible: false });
++            for id in strings(&edit["workset"]) {
++                model.element_worksets.cold_insert(id, ElementMembership { target: "ws".into() });
++            }
++        }
++        if let Some(shown) = edit["view"].as_str() {
++            let mut row = model.views.get(shown).expect("view").clone();
++            row.hidden = if edit["walls_hidden"] == true { vec![ViewCategory::Walls] } else { Vec::new() };
++            row.phase = (edit["view_phase"] == "new").then_some(Phase::New);
++            row.crop = edit["crop"].as_array().map(|values| {
++                let at = |index: usize| values[index].as_f64().expect("number");
++                ViewCrop { min: Point2 { x: at(0), y: at(1) }, max: Point2 { x: at(2), y: at(3) } }
++            });
++            model.views.cold_insert(shown.to_string(), row);
++        }
++        let mut context = ctx(&[]);
++        context.view = Some(&view);
++        context.selected = strings(&case["selected"]);
++        match case["window"].as_str().expect("window") {
++            "plan" => {
++                context.window_kind = plan::WINDOW_KIND_ID.into();
++                context.plan.view = config["view"].as_str().unwrap_or("v-plan-st-ground").into();
++                context.plan.hidden_elements = strings(&config["hidden"]);
++            }
++            _ => {
++                context.window_kind = world::WINDOW_KIND_ID.into();
++                context.world.hidden_elements = strings(&config["hidden"]);
++                context.world.hidden_storeys = strings(&config["hidden_storeys"]);
++                context.world.view_phase = config["view_phase"].as_str().unwrap_or_default().into();
++                context.world.section_box = config["section_box"].as_array().map(|values| values.iter().map(|value| value.as_f64().expect("number")).collect()).unwrap_or_default();
++            }
++        }
++        let result = run(&model, |doc, cfg| dispatch_on_shown(&command, doc, cfg, &mut context));
++        if case["acts"].is_null() {
++            assert_eq!(code(result), Some("bim.selection.hidden".to_string()), "{name}");
++            continue;
++        }
++        let emit = result.unwrap_or_else(|fault| panic!("{name}: {fault:?}"));
++        let after = applied(&model, &emit);
++        let mut gone: Vec<&String> = model.walls.keys().filter(|id| !after.walls.contains_key(id.as_str())).collect();
++        gone.sort();
++        assert_eq!(gone.into_iter().cloned().collect::<Vec<_>>(), strings(&case["acts"]), "{name}");
++        let skipped = case["skipped"].as_u64().expect("skipped");
++        let notices: Vec<&String> = emit.effects.iter().filter_map(|effect| match effect { semio_plugin::Effect::Notify { message } => Some(message), _ => None }).collect();
++        assert_eq!(notices.len(), usize::from(skipped > 0), "{name}");
++        assert!(notices.iter().all(|message| message.ends_with(&format!(": {skipped}"))), "{name}");
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_box_and_select_all_reach_what_the_window_shows_and_a_thousand_are_decided_at_once() {
++    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
++    use semio_s_artifact_bim_model_move_storey::editor::bim::clipboard;
++
++    let model = demo();
++    let mut context = ctx(&[]);
++    context.window_kind = plan::WINDOW_KIND_ID.into();
++    context.plan.view = "v-plan-st-ground".into();
++    context.plan.hidden_elements = vec!["w-east".into()];
++    let everything = clipboard::placed_elements(&model, None);
++    let reached = clipboard::visible(&model, &context, &everything);
++    assert!(reached.contains(&"w-north".to_string()) && !reached.contains(&"w-east".to_string()));
++    assert!(reached.iter().all(|id| clipboard::placed_elements(&model, Some("st-ground")).contains(id)), "nothing of another storey");
++
++    let thousand: Vec<String> = everything.iter().cycle().take(1000).cloned().collect();
++    let started = std::time::Instant::now();
++    clipboard::visible(&model, &context, &thousand);
++    assert!(started.elapsed() < std::time::Duration::from_millis(100), "a thousand elements are decided without linework");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn what_a_view_draws_is_what_its_window_says_it_shows() {
++    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::try_with_inference;
++    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section};
++
++    let model = demo();
++    let placed = semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::placed_elements(&model, None);
++    try_with_inference(None, &model, |inference| {
++        for (view, drawing) in &inference.view_linework {
++            let lines = &drawing.lines;
++            let drawn: std::collections::BTreeSet<&String> = lines.regions.iter().map(|region| &region.element).chain(lines.polylines.iter().map(|line| &line.element)).filter(|id| placed.contains(id)).collect();
++            if drawing.kind.is_plan() {
++                let config = plan::config::BimPlanWindowConfig { view: view.clone(), ..Default::default() };
++                let shows = plan::shows(&model, &config);
++                assert!(drawn.iter().all(|id| shows(id)), "{view}: a drawn element is shown");
++                for wall in model.walls.keys() {
++                    assert_eq!(shows(wall), drawn.contains(wall), "{view}: {wall}");
++                }
++            } else if drawing.kind.is_vertical() {
++                let config = section::config::BimSectionWindowConfig { view: view.clone(), ..Default::default() };
++                let shows = section::shows(&model, &config);
++                assert!(drawn.iter().all(|id| shows(id)), "{view}: a drawn element is shown");
++            }
++        }
++    })
++    .expect("the demo infers");
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs	2026-12-22 11:32:17
+@@ -250,17 +250,63 @@
+     overrides.iter().find(|entry| entry.workset == workset).map(|entry| entry.visible)
+ }
+ 
+-/// 🧭️ Whether an element and its host are visible under the window's local choices.
+-pub fn visible_in_options(inference: &semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference, id: &str, selections: &[OptionSelection], overrides: &[WorksetVisibility]) -> bool {
+-    let scope = &inference.option_scope;
++/// 🧱️ The storey an element stands on: its own, its host's for what has none; none for what stands on every storey.
++pub fn element_storey(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, id: &str) -> Option<String> {
++    semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::storey_of(snapshot, id).or_else(|| element_host(snapshot, id).and_then(|host| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::storey_of(snapshot, host)))
++}
++
++/// 📏️ The extent `[x0, y0, x1, y1]` of an element from its authored geometry, its host's for an opening; a stair reaches a whole run around its start.
++pub fn element_extent(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, levels: &std::collections::BTreeMap<String, semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::StoreyLevel>, id: &str) -> Option<[f64; 4]> {
++    let authored = |id: &str| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(snapshot, id).and_then(|placement| semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::map::bounds(&placement));
++    let extent = authored(id).or_else(|| element_host(snapshot, id).and_then(authored))?;
++    let reach = snapshot.stairs.get(id).and_then(|stair| {
++        let own = levels.get(&stair.storey)?;
++        let run = semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::stair_runs::run_of(stair, own, semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::target_of(&stair.top, levels));
++        Some(run.run_length + run.width)
++    }).unwrap_or(0.0);
++    Some([extent[0] - reach, extent[1] - reach, extent[2] + reach, extent[3] + reach])
++}
++
++/// 📶️ The level of every storey from the authored stacking alone.
++pub fn levels_of(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot) -> std::collections::BTreeMap<String, semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::StoreyLevel> {
++    let mut levels = std::collections::BTreeMap::new();
++    for (id, parent) in semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::stackings(snapshot) {
++        let level = semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::resolve(snapshot, &id, parent.and_then(|parent| levels.get(&parent)));
++        levels.insert(id, level);
++    }
++    levels
++}
++
++/// 🔝️ The lowest and highest `z` of an element: what its top constraint resolves to, else the range of its storey.
++pub fn element_heights(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, levels: &std::collections::BTreeMap<String, semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::StoreyLevel>, id: &str) -> Option<(f64, f64)> {
++    let own = levels.get(&element_storey(snapshot, id)?)?;
++    Some(match semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::vertical_of(snapshot, element_host(snapshot, id).unwrap_or(id)) {
++        Some((offset, top)) => semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::vertical_of(offset, top, own, semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::target_of(top, levels)),
++        None => (own.elevation, own.top_elevation),
++    })
++}
++
++/// 🧭️ The authored design option or workset an element belongs to, its host's when it has none of its own.
++fn membership<'a>(snapshot: &'a semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, id: &str, workset: bool) -> Option<&'a str> {
++    let memberships = if workset { &snapshot.element_worksets } else { &snapshot.element_options };
++    memberships.get(id).or_else(|| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::authored::option_rules::host(snapshot, id).and_then(|parent| memberships.get(parent))).map(|record| record.target.as_str())
++}
++
++/// 🧭️ The option of `group` shown without a choice: the primary one, else the first.
++fn default_option<'a>(snapshot: &'a semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, group: &str) -> Option<&'a str> {
++    snapshot.design_options.iter().filter(|(_, option)| option.group == group).fold(None, |chosen, (id, option)| if option.primary || chosen.is_none() { Some(id) } else { chosen }).map(String::as_str)
++}
++
++/// 👁️ Whether the selected design options and visible worksets show an element and its host, from the authored memberships.
++pub fn visible_in_options(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, id: &str, selections: &[OptionSelection], overrides: &[WorksetVisibility]) -> bool {
+     let accepts = |id: &str| {
+-        scope.effective_options.get(id).is_none_or(|option| scope.groups.get(option).is_some_and(|group| {
+-            selected_option(selections, group).or_else(|| scope.defaults.get(group).map(String::as_str)) == Some(option.as_str())
+-        })) && scope.effective_worksets.get(id).is_none_or(|workset| {
+-            workset_visibility(overrides, workset).unwrap_or_else(|| !scope.hidden_worksets.contains(workset))
++        membership(snapshot, id, false).is_none_or(|option| snapshot.design_options.get(option).is_some_and(|row| {
++            selected_option(selections, &row.group).or_else(|| default_option(snapshot, &row.group)) == Some(option)
++        })) && membership(snapshot, id, true).is_none_or(|workset| {
++            workset_visibility(overrides, workset).unwrap_or_else(|| snapshot.worksets.get(workset).is_none_or(|row| row.default_visible))
+         })
+     };
+-    accepts(id) && scope.hosts.get(id).is_none_or(|parent| accepts(parent))
++    accepts(id) && semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::authored::option_rules::host(snapshot, id).is_none_or(|parent| accepts(parent))
+ }
+ 
+ pub use semio_s_artifact_bim_model_tests_5::render::{element_host, shown_under, Shown};
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs	2026-12-22 11:31:56
+@@ -379,9 +379,9 @@
+ 
+ /// 👪️ What a pick of `id` selects: the shown members of its group, the element alone inside the entered group or without one.
+ fn expanded(ctx: &ToolContext<'_>, id: &str) -> Vec<(String, String)> {
+-    let shown = ctx.shown();
++    let sees = ctx.sees();
+     match group_of(ctx.snapshot, id).filter(|group| *group != ctx.entered).and_then(|group| ctx.snapshot.groups.get(group)) {
+-        Some(group) => group.members.iter().filter(|member| shown.element(member)).filter_map(|member| target_of(ctx, member)).collect(),
++        Some(group) => group.members.iter().filter(|member| sees(member)).filter_map(|member| target_of(ctx, member)).collect(),
+         None => target_of(ctx, id).into_iter().collect(),
+     }
+ }
+@@ -496,15 +496,17 @@
+     let rect = in_marquee(start, end);
+     let crossing = end[0] < start[0];
+     let shown = ctx.shown();
++    let sees = ctx.sees();
++    let reaches = |element: &str| if matches!(ctx.surface, Surface::Section { .. }) { shown.element(element) } else { sees(element) };
+     let hits: Vec<String> = paths
+         .into_iter()
+-        .filter(|(element, _)| shown.element(element))
++        .filter(|(element, _)| reaches(element))
+         .filter(|(_, paths)| if crossing { paths.iter().any(|path| crosses(rect, path)) } else { paths.iter().all(|(points, _)| points.iter().all(|at| inside_rect(rect, *at))) })
+         .map(|(element, _)| element.to_string())
+         .collect();
+     semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::grouped(ctx.snapshot, &hits, ctx.entered)
+         .iter()
+-        .filter(|member| shown.element(member))
++        .filter(|member| reaches(member))
+         .filter_map(|member| target_of(ctx, member))
+         .map(|(kind, id)| (id, kind))
+         .collect::<BTreeMap<_, _>>()
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs	2026-12-22 11:31:56
+@@ -724,7 +724,10 @@
+         demand.add(&semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::Demand::of(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::ROOMS));
+     }
+     let ((taken, step, mut preview), stage) = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_document_demand(instance, doc, &demand, |inference, _| {
++        let (sight, sight_key) = (semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight(snapshot, ctx), semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight_key(ctx));
+         let mut tool = ToolContext::new(snapshot, inference, surface, seed);
++        tool.admits = Some(&*sight);
++        tool.admits_key = &sight_key;
+         tool.instance = instance;
+         tool.library = &ctx.tool_library;
+         tool.options = &ctx.tool_options;
+@@ -879,21 +882,18 @@
+ 
+ /// 👁️ The selected elements the addressed window shows: what it does not show is never moved, copied or deleted from it.
+ pub fn shown_selection(ctx: &BimDispatchCtx, snapshot: &ModelSnapshot) -> Vec<String> {
+-    let (hidden, isolated) = visibility_of(ctx);
+-    let shown = semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(snapshot, hidden, isolated);
+-    ctx.selected.iter().filter(|id| shown.element(id)).cloned().collect()
++    semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::visible(snapshot, ctx, &ctx.selected)
+ }
+ 
+-/// 🙈️ Moves the selected elements and openings the addressed window hides out of the selection, so that no command of that window reaches them. A list, the outliner or a schedule hides nothing.
++/// 🙈️ Moves the selected elements and openings the addressed window does not show out of the selection, so that no command of that window reaches them.
+ pub fn conceal_hidden_selection(ctx: &mut BimDispatchCtx, snapshot: &ModelSnapshot) {
+-    let (hidden, isolated) = visibility_of(ctx);
+-    let (hidden, isolated) = (hidden.to_vec(), isolated.to_vec());
+-    if hidden.is_empty() && isolated.is_empty() {
++    if ctx.selected.is_empty() {
+         return;
+     }
+-    let shown = semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(snapshot, &hidden, &isolated);
+-    let placed = |id: &str| snapshot.openings.contains_key(id) || semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(snapshot, id).is_some();
+-    let (concealed, kept): (Vec<String>, Vec<String>) = std::mem::take(&mut ctx.selected).into_iter().partition(|id| placed(id) && !shown.element(id));
++    let (kept, concealed): (Vec<String>, Vec<String>) = {
++        let sight = semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight(snapshot, ctx);
++        ctx.selected.iter().cloned().partition(|id| sight(id))
++    };
+     ctx.selected = kept;
+     ctx.concealed = concealed;
+ }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs	2026-12-22 11:31:56
+@@ -163,6 +163,9 @@
+     pub caches: std::cell::RefCell<ToolCaches>,
+     pub entry: &'a str,
+     pub snaps_off: u16,
++    /// 👁️ Whether the window shows an element besides its hide and isolate lists (view filters, storey, design options), and the key of what that depends on.
++    pub admits: Option<&'a dyn Fn(&str) -> bool>,
++    pub admits_key: &'a str,
+     pub options: &'a [(String, String)],
+     pub hidden: &'a [String],
+     pub isolated: &'a [String],
+@@ -176,7 +179,7 @@
+ 
+ impl<'a> ToolContext<'a> {
+     pub fn new(snapshot: &'a ModelSnapshot, inference: &'a ModelInference, surface: Surface, authoring_seed: &str) -> Self {
+-        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default(), entry: "", snaps_off: 0, options: &[], hidden: &[], isolated: &[], eye: None, on_view: None, section: None, entered: "" }
++        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default(), entry: "", snaps_off: 0, admits: None, admits_key: "", options: &[], hidden: &[], isolated: &[], eye: None, on_view: None, section: None, entered: "" }
+     }
+ 
+     /// 🪜️ The storey a plan or world tool draws on.
+@@ -234,12 +237,18 @@
+         semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(self.snapshot, self.hidden, self.isolated)
+     }
+ 
++    /// 🖱️ Whether a pointer or a box in the window can reach element `id`.
++    pub fn sees<'s>(&'s self) -> impl Fn(&str) -> bool + 's {
++        let shown = self.shown();
++        move |id| shown.element(id) && self.admits.is_none_or(|admits| admits(id))
++    }
++
+     /// 🗝️ The key of a memo of `storey` that depends on what the window shows.
+     pub fn view_key(&self, storey: &str) -> String {
+-        if self.hidden.is_empty() && self.isolated.is_empty() {
++        if self.hidden.is_empty() && self.isolated.is_empty() && self.admits_key.is_empty() {
+             storey.to_string()
+         } else {
+-            format!("{storey}|{:?}|{:?}", self.hidden, self.isolated)
++            format!("{storey}|{:?}|{:?}|{}", self.hidden, self.isolated, self.admits_key)
+         }
+     }
+ 
+@@ -259,12 +268,12 @@
+         let storey = self.storey()?;
+         let linework = self.inference.plan_linework.get(storey)?;
+         let filtered = || {
+-            let (mut linework, shown) = (linework.clone(), self.shown());
+-            linework.regions.retain(|region| region.element.is_empty() || shown.element(&region.element));
+-            linework.polylines.retain(|line| line.element.is_empty() || shown.element(&line.element));
++            let (mut linework, sees) = (linework.clone(), self.sees());
++            linework.regions.retain(|region| region.element.is_empty() || sees(&region.element));
++            linework.polylines.retain(|line| line.element.is_empty() || sees(&line.element));
+             linework
+         };
+-        let all = self.hidden.is_empty() && self.isolated.is_empty();
++        let all = self.hidden.is_empty() && self.isolated.is_empty() && self.admits.is_none();
+         if self.identity.is_none() {
+             let pick = |linework| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(linework, (at[0], at[1]), reach);
+             return if all { pick(linework) } else { pick(&filtered()) };
+@@ -290,7 +299,7 @@
+         let key = format!("{view}|{:?}|{:?}|{choices:?}", self.hidden, self.isolated);
+         Some(self.memo("section-pick", &key, || {
+             let shown = self.shown();
+-            let seen = |id: &str| shown.element(id) && choices.is_none_or(|(options, worksets)| semio_s_artifact_bim_model_kit::editor::bim::kit::visible_in_options(self.inference, id, options, worksets));
++            let seen = |id: &str| shown.element(id) && choices.is_none_or(|(options, worksets)| semio_s_artifact_bim_model_kit::editor::bim::kit::visible_in_options(self.snapshot, id, options, worksets));
+             let backdrop = |id: &str| self.snapshot.walls.contains_key(id) || self.snapshot.curtain_walls.contains_key(id) || self.snapshot.slabs.contains_key(id) || self.snapshot.roofs.contains_key(id) || self.snapshot.ceilings.contains_key(id);
+             SectionPick::of(drawing, &unlined(self.snapshot, self.inference, view, drawing), &backdrop, &seen)
+         }))
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🏛️vertical/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🏛️vertical/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🏛️vertical/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🏛️vertical/🦀️.rs	2026-12-22 11:31:56
+@@ -7,7 +7,7 @@
+ use crate::standards::v1::subsets::any::schema::inferences::plan_linework;
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::view_linework::clip::{clip_ring, clip_segment, Rect};
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::view_linework::cut::{cut_regions, Cut};
+-use crate::standards::v1::subsets::any::schema::inferences::view_linework::filters::{category_of_family, phase_of};
++use crate::standards::v1::subsets::any::schema::inferences::view_linework::filters::{category_of_family, view_admits};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::view_linework::frame::Frame;
+ use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::view_linework::hidden_lines::{bodies, faces, feature_edges, joined, mean_depth, pieces, silhouette_edges, Facing, Tri, MIN_STROKE};
+ use crate::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework;
+@@ -99,7 +99,7 @@
+     let shown: Vec<(&str, &ElementSolid)> = inputs
+         .solids
+         .iter()
+-        .filter(|(element, solid)| !category_of_family(solid.family).is_some_and(|category| view.hides(category)) && !(view.phase.is_some() && phase_of(snapshot, element).is_some_and(|phase| !view.shows_phase(phase))))
++        .filter(|(element, solid)| view_admits(snapshot, view, element, category_of_family(solid.family)))
+         .map(|(element, solid)| (*element, *solid))
+         .collect();
+     let seen = bodies(&frame, view.depth, shown.iter().copied());
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🔎️filters/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🔎️filters/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🔎️filters/🦀️.rs	2026-12-22 11:31:55
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖼️view-linework/🔎️filters/🦀️.rs	2026-12-22 11:31:56
+@@ -57,12 +57,34 @@
+     semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::inferences::phase_visibility::phases_in(snapshot, building)
+ }
+ 
++/// 🧮️ The category an element of the model belongs to, none for a kind no category switches off.
++pub fn category_of_element(snapshot: &ModelSnapshot, id: &str) -> Option<ViewCategory> {
++    use ViewCategory::*;
++    [
++        (snapshot.walls.contains_key(id), Walls),
++        (snapshot.curtain_walls.contains_key(id), CurtainWalls),
++        (snapshot.openings.contains_key(id), Openings),
++        (snapshot.columns.contains_key(id), Columns),
++        (snapshot.beams.contains_key(id), Beams),
++        (snapshot.slabs.contains_key(id), Slabs),
++        (snapshot.roofs.contains_key(id), Roofs),
++        (snapshot.stairs.contains_key(id), Stairs),
++        (snapshot.railings.contains_key(id), Railings),
++        (snapshot.spaces.contains_key(id), Spaces),
++        (snapshot.grids.contains_key(id), Grids),
++    ]
++    .into_iter()
++    .find_map(|(held, category)| held.then_some(category))
++}
++
++/// 👁️ Whether the view's category and phase filters let `element` of `category` through: what its drawing and every selection rule of a window ask.
++pub fn view_admits(snapshot: &ModelSnapshot, view: &View, element: &str, category: Option<ViewCategory>) -> bool {
++    !category.is_some_and(|category| view.hides(category)) && !(view.phase.is_some() && phase_of(snapshot, element).is_some_and(|phase| !view.shows_phase(phase)))
++}
++
+ /// 🔎️ Whether a plan primitive of an element survives the view's category, phase and detail filters.
+ pub fn lets_through(snapshot: &ModelSnapshot, view: &View, element: &str, kind: PlanKind, style: PlanStyle) -> bool {
+-    if category_of_kind(kind).is_some_and(|category| view.hides(category)) {
+-        return false;
+-    }
+-    if view.phase.is_some() && phase_of(snapshot, element).is_some_and(|phase| !view.shows_phase(phase)) {
++    if !view_admits(snapshot, view, element, category_of_kind(kind)) {
+         return false;
+     }
+     match view.detail {

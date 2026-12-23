@@ -39,7 +39,7 @@ pub struct LayoutDataFieldsDelta {
 /// 📍️ Positional rows of the style runs of one story: the final length (when it changes) and every position whose run differs from the base.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", default))]
+#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", default, deny_unknown_fields))]
 #[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct TextStyleRunsDelta {
     pub len: Option<usize>,
@@ -49,7 +49,7 @@ pub struct TextStyleRunsDelta {
 /// 📍️ One positional style-run row.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
+#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", deny_unknown_fields))]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TextStyleRunRow {
     pub index: usize,
@@ -59,7 +59,7 @@ pub struct TextStyleRunRow {
 /// 📍️ Positional rows of the guides of one page.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", default))]
+#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", default, deny_unknown_fields))]
 #[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct PageGuidesDelta {
     pub len: Option<usize>,
@@ -69,7 +69,7 @@ pub struct PageGuidesDelta {
 /// 📍️ One positional guide row.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
+#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", deny_unknown_fields))]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PageGuideRow {
     pub index: usize,

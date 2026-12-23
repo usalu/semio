@@ -1,6 +1,6 @@
 //! 🛠️ Layer field contracts use neutral vectors and their exact mutation inverses.
 use super::{patch_value_json, raster_patch_layer_operations};
-use protocol::{ColdMutation, Mutation};
+use protocol::{ColdMutation, Mutation, MutationDiff};
 use semio_framework_pack_json::Value;
 use semio_s_artifact_raster_raster_model::{find_layer, layer_transform, RasterLayerNode};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
@@ -10,7 +10,7 @@ use semio_s_artifact_raster_raster_mutations::RasterMutation;
 fn inspector_mask_controls_emit_semantic_changes_and_restore_history() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🔣️.json")).unwrap();
     for kind in ["pixel", "group"] {
-        let mut expected = serde_json::json!({"schema":"raster.document","id":"mask-controls","title":null,"assets":{},"layers":[{"kind":"pixel","id":"paint","name":"Paint","visible":true,"opacity":1.0,"blendMode":"normal","transform":{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":-0.0,"d":1.0},"width":32,"height":16,"imageKey":null,"mask":null}]});
+        let mut expected = serde_json::json!({"schema":"raster.document","id":"mask-controls","title":null,"assets":{},"canvas":{"x":-256.0,"y":-256.0,"width":512,"height":512},"layers":[{"kind":"pixel","id":"paint","name":"Paint","visible":true,"opacity":1.0,"blendMode":"normal","transform":{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":-0.0,"d":1.0},"width":32,"height":16,"imageKey":null,"mask":null}]});
         if kind == "group" {
             let layer = expected["layers"][0].as_object_mut().unwrap();
             for key in ["width", "height", "imageKey"] { layer.remove(key); }
@@ -104,7 +104,7 @@ fn blend_modes_form_a_closed_set_on_every_write_and_undo_exactly() {
         assert_eq!(mode.name().parse::<semio_framework_pixels::compositing::CompositeBlend>().unwrap(), mode.composite());
     }
     let layer = |mode: &str| serde_json::json!({"kind":"pixel","id":"paint","name":"Paint","visible":true,"locked":false,"opacity":1.0,"blendMode":mode,"transform":{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0},"width":2,"height":2,"imageKey":null,"mask":null});
-    let snapshot = |mode: &str| serde_json::json!({"schema":"raster.document","id":"blend","title":null,"assets":{},"layers":[layer(mode)]}).to_string();
+    let snapshot = |mode: &str| serde_json::json!({"schema":"raster.document","id":"blend","title":null,"assets":{},"canvas":{"x":-256.0,"y":-256.0,"width":512,"height":512},"layers":[layer(mode)]}).to_string();
     let document: RasterSnapshot = from_json_str(&snapshot("normal"), JsonMemberPolicy::Reject).unwrap();
     for mode in RasterBlendMode::ALL.into_iter().skip(1) {
         let operation = raster_patch_layer_operations(&document, &["paint".into()], "blendMode", &patch_value_json("blendMode", mode.name())).unwrap().remove(0);

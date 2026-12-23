@@ -203,6 +203,16 @@ pub struct Grant {
     minimum_megabytes: u64,
 }
 
+/// 📌️ Whether a locked roster row is the arrival this waiter published: the row itself, or the row under the `top` class that a live mark projects onto it on every roster read (never for a `lent` request).
+/// @see ./🧪️tests/marked-waiter.json
+fn same_waiter(original: &Value, projected: &Value) -> bool {
+    if original == projected { return true; }
+    if original["request"]["priority"] == "lent" { return false; }
+    let mut marked = original.clone();
+    marked["request"]["priority"] = "top".into();
+    &marked == projected
+}
+
 /// 🧮️ The memory the compiler broker of a cargo launch may spread over its units: the whole reservation the launch holds in the ledger, never less than the nominal plan, so a unit that the reservation already pays for never asks the host for growth again.
 pub fn compiler_grant_megabytes(plan_megabytes: u64, reserved_megabytes: u64) -> u64 { plan_megabytes.max(reserved_megabytes) }
 
@@ -359,7 +369,7 @@ impl<'a> Pending<'a> {
         semio_framework_capacity_ledger::accounting::retain_charged(&mut roster.grants, |boot, pid, start| {
             boot.abs_diff(holder.boot_at_ms) <= tolerance && *verified.entry(pid).or_insert_with(|| semio_framework_process_identity::process_start(pid)) == Some(start)
         });
-        if self.published && !roster.waiters.iter().any(|row| row == &self.waiter) { self.published = false; }
+        if self.published && !roster.waiters.iter().any(|row| same_waiter(&self.waiter, row)) { self.published = false; }
         if let Ownership::Supplemental(parent) = self.ownership {
             if !roster.grants.iter().any(|grant| parent.matches_fixed_rebuild_scope(grant)) {
                 return Err(Error::Unavailable("fixed rebuild reservation lost"));
@@ -369,7 +379,7 @@ impl<'a> Pending<'a> {
             if roster.waiters.len() >= policy.maximum_waiters { return Err(Error::Refused("capacity queue full".into())); }
             transaction.enqueue(&self.wire)?;
             self.published = true;
-            if !roster.waiters.iter().any(|row| row == &self.waiter) { roster.waiters.push(self.waiter.clone()); }
+            if !roster.waiters.iter().any(|row| same_waiter(&self.waiter, row)) { roster.waiters.push(self.waiter.clone()); }
         }
         let at = (ports.now)();
         if !self.fresh(host, at, policy) { return Ok(Err(Wait::FreshSample)); }

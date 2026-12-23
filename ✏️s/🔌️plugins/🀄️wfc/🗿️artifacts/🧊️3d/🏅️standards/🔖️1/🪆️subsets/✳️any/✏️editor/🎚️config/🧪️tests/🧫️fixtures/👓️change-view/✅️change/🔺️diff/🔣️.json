@@ -1,0 +1,14 @@
+{
+  "cameraX": 0.0,
+  "cameraY": 0.0,
+  "cameraZoom": 1.0,
+  "activeTileId": "",
+  "orbitTargetX": 0.0,
+  "orbitTargetY": 0.0,
+  "orbitTargetZ": 0.0,
+  "orbitYaw": 0.0,
+  "orbitPitch": 0.0,
+  "orbitDistance": 0.0,
+  "viewMode": "ghost",
+  "neighbourDepth": 2
+}

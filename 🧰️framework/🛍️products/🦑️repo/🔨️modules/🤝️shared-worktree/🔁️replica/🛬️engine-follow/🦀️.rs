@@ -197,6 +197,7 @@ fn keep_local(replica: &mut impl Follower, path: &str) -> Result<Step, Error> {
 }
 
 /// 🔀️ The line merge of the local edit with the inbound content over the content the replica last applied, or `None` when there is no such base or the sides clash.
+/// Known defect (blocker `g1-server-1301`): an unverified row names a head that was never applied.
 fn base_of(replica: &impl Follower, path: &str, known: Option<&Known>) -> Option<String> {
     match known { Some(Known { entry, .. }) => match &entry.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None }, None => replica.bases().get(path).cloned() }
 }
@@ -326,13 +327,13 @@ pub fn content_standing(replica: &impl Follower, path: &str, content: &str, appl
 
 /// 📣️ Records the file this replica is about to replace by the inbound head (the old copy of the path or a file older than the head): the bytes are a verified blob in the store and the record is in the ledger before anything is replaced, a ledger that cannot take it stops the replacement and the path stays queued.
 /// @see ../📣️conflicts/🦀️.rs
-fn record_replaced(replica: &impl Follower, path: &str, target: &Path, hlc: &str, sha256: &str, applied: Option<&str>) -> Result<(), Error> {
+fn record_replaced(replica: &impl Follower, path: &str, target: &Path, hlc: &str, sha256: Option<&str>, applied: Option<&str>) -> Result<(), Error> {
     let settings = replica.settings();
     let Ok(local) = hash_file(target) else { return Ok(()) };
-    if local.sha256 == sha256 { return Ok(()); }
+    if Some(local.sha256.as_str()) == sha256 { return Ok(()); }
     let home = conflicts::Home { directory: settings.worktree.join(".cache").join("f"), store: settings.store.clone(), origin: settings.origin.clone(), now: settings.now.clone() };
     let winner = hlc.rsplit('-').next().unwrap_or_default();
-    let input = conflicts::Input { path, loser_origin: &settings.origin, loser_sha256: &local.sha256, loser_bytes: local.bytes, winner_origin: winner, winner_hlc: hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(sha256), base_sha256: applied, reason: conflicts::Reason::StaleFile, losing: conflicts::Losing::File(target) };
+    let input = conflicts::Input { path, loser_origin: &settings.origin, loser_sha256: &local.sha256, loser_bytes: local.bytes, winner_origin: winner, winner_hlc: hlc, winner_operation: if sha256.is_some() { conflicts::WinnerOperation::Put } else { conflicts::WinnerOperation::Delete }, winner_sha256: sha256, base_sha256: applied, reason: conflicts::Reason::StaleFile, losing: conflicts::Losing::File(target) };
     conflicts::record_conflict(&home, &input).map(|_| ()).map_err(|error| Error::Io(io::Error::other(error.to_string())))
 }
 
@@ -452,7 +453,7 @@ pub fn put(replica: &mut impl Follower, path: &str, hlc: &str, sha256: &str, byt
         let local_bytes = fs::symlink_metadata(&target).map_or(0, |meta| meta.len());
         if (older || (!same && !is_base && !object)) && !(budget.room)(local_bytes.max(bytes)) { replica.stuck_mut().insert(path.to_owned(), (hlc.to_owned(), "no-room")); return Ok(Step::Skipped); }
         if fate == "lost-apply" || (fate == "apply" && !same && known.is_none() && is_base) { keep_lost(replica, path, &target, hlc)?; }
-        if fate == "lost-apply" || (fate == "apply" && !same && !object && is_base) { record_replaced(replica, path, &target, hlc, sha256, applied.as_deref())?; }
+        if fate == "lost-apply" || (fate == "apply" && !same && !object && is_base) { record_replaced(replica, path, &target, hlc, Some(sha256), applied.as_deref())?; }
         if fate == "merge-or-hold" {
             let echo = known.as_ref().is_some_and(|held| matches!(&held.entry.operation, Operation::Put { sha256: held_sha, .. } if held_sha == sha256));
             if echo { return keep_local(replica, path); }
@@ -626,6 +627,7 @@ pub fn remove(replica: &mut impl Follower, path: &str) -> Result<Step, Error> {
         if !is_base && differs(&target, known.as_ref()) {
             if !replica.receive_only() || replica.edited_after_rebaseline(path, &target) { return keep_local(replica, path); }
             let hlc = replica.manifest().get(path).map(|entry| entry.hlc.clone()).unwrap_or_default();
+            if hash_file(&target).is_ok_and(|hashed| !replica.event_knows(&hashed.sha256)) { record_replaced(replica, path, &target, &hlc, None, None)?; }
             keep_lost(replica, path, &target, &hlc)?;
         }
         replica.settings().mutate("remove", || Ok(fs::remove_file(&target)?))?;

@@ -21,6 +21,7 @@ import type { useOpenDocument } from "../🔸️open-document/🟦️.ts";
 
 /** 🟡 Builds closeDocument, localFolderBindings, setLocalFolderBindings, rememberLocalFolder of useShellUriAndDocuments. */
 export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, cancelSpaceArtifactCreationsForRuntime, backboneWorkerRef, backgroundSpaceIndexSessionsRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, socketActorReadyRef, inferencePortOpeningRef, inferencePortOwnerRef, inferencePortAuthorityRef, inferencePortEpochRef, dispatch, retireDocumentAttachment, localDocumentOwnerRegistry, liveDialogRef, closeOwnedDialog, core, tutorialDrivenRef, retireBrowserActorUi, rebootstrapDiscardedSessionsRef, setInferenceHistoryByRuntimeKey, setPresencePeersByRuntimeKey, setBootstrapUiByDocument, setExecutionTargetUiByDocument, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, closeDocumentRef, scope, resolveSyncTargetSession, loadedPlugins, showTransientNoticeRef, openDocument, syncBackboneUri }: { readonly shellStateRef: ShellCoreAfterApplyHostEffects["shellStateRef"] } & Pick<ReturnType<typeof useScopeState>, "openDocumentSessionsRef" | "cancelSpaceArtifactCreationsForRuntime" | "backboneWorkerRef" | "backgroundSpaceIndexSessionsRef" | "setSpaceArtifactCreationCatalog" | "setSpaceArtifactCreationCatalogUi" | "socketActorReadyRef" | "inferencePortOpeningRef" | "inferencePortOwnerRef" | "inferencePortAuthorityRef" | "inferencePortEpochRef" | "dispatch" | "retireDocumentAttachment" | "localDocumentOwnerRegistry" | "liveDialogRef" | "closeOwnedDialog" | "tutorialDrivenRef" | "retireBrowserActorUi" | "rebootstrapDiscardedSessionsRef" | "setInferenceHistoryByRuntimeKey" | "setPresencePeersByRuntimeKey" | "setBootstrapUiByDocument" | "setExecutionTargetUiByDocument" | "directoryScopedOwnersRef" | "spaceDirectoryHistoriesRef" | "closeDocumentRef" | "scope" | "resolveSyncTargetSession" | "loadedPlugins" | "showTransientNoticeRef" | "syncBackboneUri"> & { readonly core: ShellCoreAfterApplyHostEffects } & Pick<ReturnType<typeof useOpenDocument>, "openDocument">) {
+  const discardedDocumentsRef = useRef(new Set<string>());
   const closeDocument = useCallback((runtimeKey: string, clientInstanceId?: string) => {
     const entry = openDocumentSessionsRef.current.get(runtimeKey);
     if (!entry) return;
@@ -93,6 +94,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
       spaceDirectoryHistoriesRef.current.delete(runtimeKey);
       if (![...spaceDirectoryHistoriesRef.current.values()].some((history) => history.spaceId === spaceDirectory.spaceId)) backboneWorkerRef.current?.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "directory-space-close", spaceId: spaceDirectory.spaceId }) });
     }
+    if (discardedDocumentsRef.current.delete(runtimeKey)) backboneWorkerRef.current?.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "discardUnsaved" } }) });
     const request: BackboneWorkerRequest = { kind: "close", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }) };
     backboneWorkerRef.current?.postMessage({ wire: encodeBackboneWorkerRequest(request) });
   }, [localDocumentOwnerRegistry, retireBrowserActorUi]);
@@ -169,6 +171,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
       const state = deriveSavedStateV1(shellStateRef.current.sync.syncStatusByDocumentId[runtimeKey] ?? null);
       return entry !== undefined && state.kind === "unknown" ? { kind: "unsaved", pending: 0, failure: null } : state;
     };
+    let discarded = false;
     const decision = await guardDocumentCloseV1({
       saved,
       isCurrent,
@@ -178,7 +181,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
         return awaitSavedV1({ saved, signal, timeoutMs: DOCUMENT_CLOSE_FLUSH_TIMEOUT_MS_V1 });
       },
       confirmDiscard: () => new Promise<boolean>((resolve) => {
-        const finish = (discard: boolean): void => { abort.signal.removeEventListener("abort", keep); resolve(discard); };
+        const finish = (discard: boolean): void => { abort.signal.removeEventListener("abort", keep); discarded = discard; resolve(discard); };
         const keep = (): void => finish(false);
         if (abort.signal.aborted) return keep();
         abort.signal.addEventListener("abort", keep, { once: true });
@@ -193,6 +196,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
     setClosePrompt(null);
     if (!stillOwned) return "stay";
     if (decision === "close") {
+      if (discarded) discardedDocumentsRef.current.add(runtimeKey);
       closeDocument(runtimeKey, entry?.clientInstanceId);
       afterClose?.();
     }
@@ -209,7 +213,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
   const requestProgramRetirement: ProgramRetirementRequestV1 = useCallback(async (requested, held, work) => {
     const owners = requested.filter((owner, index) => requested.findIndex(candidate => candidate.handle === owner.handle && candidate.session.instanceId === owner.session.instanceId) === index);
     if (owners.some(owner => retirementReservationsRef.current.get(owner.handle)?.has(owner.session.instanceId))) return null;
-    const reservation = Symbol(), retired = new Set<typeof owners[number]>();
+    const reservation = Symbol(), retired = new Set<typeof owners[number]>(), discardedOwners = new Set<typeof owners[number]>();
     for (const owner of owners) {
       let lane = retirementReservationsRef.current.get(owner.handle);
       if (!lane) { lane = new Map(); retirementReservationsRef.current.set(owner.handle, lane); }
@@ -241,7 +245,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
           const keep = (): void => finish(false);
           if (signal.aborted || !current()) return keep();
           signal.addEventListener("abort", keep, { once: true });
-          setClosePrompt({ runtimeKey: owner.session.pluginId + "#" + owner.session.instanceId, name: owner.name, phase: "confirm", failure: { code: failure instanceof Error ? failure.message : "program-retirement.persistence-failed" }, onKeep: keep, onDiscard: () => finish(true) });
+          setClosePrompt({ runtimeKey: owner.session.pluginId + "#" + owner.session.instanceId, name: owner.name, phase: "confirm", failure: { code: failure instanceof Error ? failure.message : "program-retirement.persistence-failed" }, onKeep: keep, onDiscard: () => { discardedOwners.add(owner); finish(true); } });
         }),
       });
       if (admission === null) { releaseReservations(); clear(); return null; }
@@ -259,7 +263,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
           try {
             for (const owner of owners) {
               for (const [runtimeKey, entry] of [...openDocumentSessionsRef.current]) {
-            if (entry.plugin === owner.handle && entry.session.instanceId === owner.session.instanceId && entry.session.app.id === owner.session.app.id) closeDocument(runtimeKey, entry.clientInstanceId);
+            if (entry.plugin === owner.handle && entry.session.instanceId === owner.session.instanceId && entry.session.app.id === owner.session.app.id) { if (discardedOwners.has(owner)) discardedDocumentsRef.current.add(runtimeKey); closeDocument(runtimeKey, entry.clientInstanceId); }
           }
               await core.documentAttachmentLanesRef.current.get(owner.handle)?.get(owner.session.instanceId)?.drain();
               retired.add(owner);

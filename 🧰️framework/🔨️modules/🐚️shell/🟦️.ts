@@ -83,6 +83,11 @@ const CAPABILITY_ID_BY_COMMAND_TYPE: Record<ShellCommand["type"], string> = {
   resolveConflict: "merge.resolveConflict",
   setStorageScope: "host.setStorageScope",
   setOpeningPreference: "host.setOpeningPreference",
+  setUiLayout: "ui.layout.set",
+  setUiTerminology: "ui.terminology.set",
+  setOperationRevealDelay: "ui.revealDelay.set",
+  setKeybinding: "ui.keybinding.set",
+  resetKeybinding: "ui.keybinding.reset",
 };
 //#endregion 🛰️CapabilityIds
 
@@ -170,6 +175,12 @@ export function defaultShellState(): ShellState {
 //#endregion 🌱️default
 
 //#region 🧮️reduce
+/** 🎹️ The other control that already owns one of the chords of `keys`, comparing chords with their modifiers in any order. */
+export function keybindingOwner(bindings: readonly { readonly controlId: string; readonly keys: string }[], controlId: string, keys: string): string | null {
+  const chords = (text: string): string[] => text.split(",").map((chord) => chord.split("+").map((part) => part.trim().toLowerCase()).filter(Boolean).sort().join("+")).filter(Boolean);
+  const wanted = new Set(chords(keys));
+  return bindings.filter((binding) => binding.controlId !== controlId && chords(binding.keys).some((chord) => wanted.has(chord))).map((binding) => binding.controlId).sort()[0] ?? null;
+}
 export type ReduceOk = { readonly ok: true; readonly state: ShellState; readonly events: readonly ShellEvent[] };
 export type ReduceErr = { readonly ok: false; readonly error: ShellError };
 export type ReduceResult = ReduceOk | ReduceErr;
@@ -495,6 +506,40 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     }
     case "setUiAppearance": {
       next.uiAppearance = command.appearance;
+      break;
+    }
+    case "setUiLayout": {
+      next.uiLayout = command.layout;
+      break;
+    }
+    case "setUiTerminology": {
+      requireNonEmpty(command.terminology, "terminology");
+      next.uiTerminology = command.terminology;
+      break;
+    }
+    case "setOperationRevealDelay": {
+      if (command.delayMs === null) delete next.operationRevealDelayMs;
+      else next.operationRevealDelayMs = command.delayMs;
+      break;
+    }
+    case "setKeybinding": {
+      requireNonEmpty(command.controlId, "control_id");
+      requireNonEmpty(command.keys, "keys");
+      const overrides = original.keybindingOverrides ?? {};
+      const held = [
+        ...(original.observedKeybindings ?? []).filter((binding) => !(binding.controlId in overrides)),
+        ...Object.entries(overrides).map(([controlId, keys]) => ({ controlId, keys: keys ?? "" })),
+      ];
+      const owner = keybindingOwner(held, command.controlId, command.keys);
+      if (owner !== null) throw new Rejected({ kind: "keybindingConflict", keys: command.keys, controlId: owner });
+      next.keybindingOverrides = { ...overrides, [command.controlId]: command.keys };
+      break;
+    }
+    case "resetKeybinding": {
+      requireNonEmpty(command.controlId, "control_id");
+      const { [command.controlId]: _, ...rest } = original.keybindingOverrides ?? {};
+      if (Object.keys(rest).length > 0) next.keybindingOverrides = rest;
+      else delete next.keybindingOverrides;
       break;
     }
     case "setUiDriverDraft": {

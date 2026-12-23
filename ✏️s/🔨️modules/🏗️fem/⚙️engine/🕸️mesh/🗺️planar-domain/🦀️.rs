@@ -229,6 +229,7 @@ pub struct MeshOpts {
 pub enum MeshError {
     DegenerateDomain,
     TriangulationFailed(String),
+    InvalidControls(String),
 }
 
 impl std::fmt::Display for MeshError {
@@ -236,6 +237,7 @@ impl std::fmt::Display for MeshError {
         match self {
             Self::DegenerateDomain => formatter.write_str("domain has a degenerate outer boundary (fewer than 3 points)"),
             Self::TriangulationFailed(detail) => write!(formatter, "triangulation failed: {detail}"),
+            Self::InvalidControls(detail) => write!(formatter, "invalid mesh controls: {detail}"),
         }
     }
 }

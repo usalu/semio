@@ -137,7 +137,7 @@ impl std::task::Wake for ShellPoolFuture {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+/// 📬️ What one detached shell I/O operation answers with; the shell takes it on a later frame, so no operation ever holds the interaction while a person is still choosing.
 pub enum ShellIoCompletion {
     Actions(Vec<ActionDescriptor>),
     Import(PickedImport),
@@ -146,10 +146,51 @@ pub enum ShellIoCompletion {
     Finished,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+/// ⏳️ One detached operation the shell still awaits.
 pub struct PendingShellIo {
     pub receiver: std::sync::mpsc::Receiver<ShellIoCompletion>,
+    pub answered: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    #[cfg(not(target_arch = "wasm32"))]
     pub task: Option<std::sync::Arc<ShellPoolFuture>>,
+}
+
+impl PendingShellIo {
+    /// 🎟️ A pending operation without its task, paired with the one answer it owes.
+    pub fn channel() -> (Self, ShellIoAnswer) {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let answered = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        (
+            Self {
+                receiver,
+                answered: answered.clone(),
+                #[cfg(not(target_arch = "wasm32"))]
+                task: None,
+            },
+            ShellIoAnswer { sender, answered },
+        )
+    }
+
+    pub fn is_answered(&self) -> bool {
+        self.answered.load(std::sync::atomic::Ordering::Acquire)
+    }
+}
+
+/// ✉️ The producing half of one [`PendingShellIo`]; dropping it unanswered settles the operation as finished.
+pub struct ShellIoAnswer {
+    sender: std::sync::mpsc::Sender<ShellIoCompletion>,
+    answered: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl ShellIoAnswer {
+    pub fn send(self, completion: ShellIoCompletion) {
+        let _ = self.sender.send(completion);
+    }
+}
+
+impl Drop for ShellIoAnswer {
+    fn drop(&mut self) {
+        self.answered.store(true, std::sync::atomic::Ordering::Release);
+    }
 }
 
 //#endregion ShellTypes

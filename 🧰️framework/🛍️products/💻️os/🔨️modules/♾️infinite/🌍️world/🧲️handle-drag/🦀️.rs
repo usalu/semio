@@ -101,6 +101,13 @@ pub fn world3d_handle_drag_parameter(ray_origin: [f64; 3], ray_direction: [f64; 
     (denominator >= 1e-9).then(|| (b * dot(u, w) - dot(d, w)) / denominator)
 }
 
+/// 📍️ The point of the axis line closest to the pointer ray; `None` when the ray runs along the axis.
+pub fn world3d_axis_pointer(ray_origin: [f64; 3], ray_direction: [f64; 3], axis_origin: [f64; 3], axis: [f64; 3]) -> Option<[f64; 3]> {
+    let along = world3d_handle_drag_parameter(ray_origin, ray_direction, axis_origin, axis)?;
+    let direction = unit(axis)?;
+    Some(std::array::from_fn(|at| axis_origin[at] + direction[at] * along))
+}
+
 /// 🎯️ The index of the nearest handle within `radius_px` of the pointer, ties to the first in scene order.
 pub fn world3d_handle_pick(handles: &[WorldHandleTarget], x: f64, y: f64, radius_px: f64) -> Option<usize> {
     let mut best: Option<(usize, f64)> = None;

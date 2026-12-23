@@ -1,0 +1,1 @@
+{"grid": 0.0, "objects": [{"id": "column-a", "typology": "building.building.column", "origin": [-0.15, -0.15, 0], "extent": [0.3, 0.3, 3.0], "yaw": 0}, {"id": "column-b", "typology": "building.building.column", "origin": [5.85, -0.15, 0], "extent": [0.3, 0.3, 3.0], "yaw": 0}]}

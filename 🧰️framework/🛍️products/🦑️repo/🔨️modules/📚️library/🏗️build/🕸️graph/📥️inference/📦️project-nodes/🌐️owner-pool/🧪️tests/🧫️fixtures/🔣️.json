@@ -36,7 +36,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 0,
@@ -54,7 +54,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 0,
@@ -72,7 +72,7 @@
     "foreground": {
      "cpu": 6,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 2,
@@ -90,7 +90,20 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 3
+     "waiting": [
+      {
+       "megabytes": 512,
+       "waitedMilliseconds": 0
+      },
+      {
+       "megabytes": 512,
+       "waitedMilliseconds": 0
+      },
+      {
+       "megabytes": 512,
+       "waitedMilliseconds": 0
+      }
+     ]
     }
    },
    "children": 0,
@@ -108,7 +121,28 @@
     "foreground": {
      "cpu": 8,
      "unrealizedMegabytes": 0,
-     "waiters": 5
+     "waiting": [
+      {
+       "megabytes": 512,
+       "waitedMilliseconds": 0
+      },
+      {
+       "megabytes": 512,
+       "waitedMilliseconds": 0
+      },
+      {
+       "megabytes": 512,
+       "waitedMilliseconds": 0
+      },
+      {
+       "megabytes": 512,
+       "waitedMilliseconds": 0
+      },
+      {
+       "megabytes": 512,
+       "waitedMilliseconds": 0
+      }
+     ]
     }
    },
    "children": 0,
@@ -126,7 +160,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 0,
@@ -144,7 +178,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 3,
@@ -162,7 +196,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 5000,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 0,
@@ -180,7 +214,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 1,
@@ -198,7 +232,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 2,
@@ -216,7 +250,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 4,
@@ -234,7 +268,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 4,
@@ -252,7 +286,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 2,
@@ -270,7 +304,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 0,
@@ -288,7 +322,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 0,
@@ -306,7 +340,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 0,
@@ -324,7 +358,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 0,
@@ -342,7 +376,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 0,
@@ -360,8 +394,12 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 1,
-     "oldestWaitMilliseconds": 4999
+     "waiting": [
+      {
+       "megabytes": 1536,
+       "waitedMilliseconds": 4999
+      }
+     ]
     }
    },
    "children": 6,
@@ -379,8 +417,12 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 1,
-     "oldestWaitMilliseconds": 5000
+     "waiting": [
+      {
+       "megabytes": 1536,
+       "waitedMilliseconds": 5000
+      }
+     ]
     }
    },
    "children": 6,
@@ -398,8 +440,12 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 1,
-     "oldestWaitMilliseconds": 599999
+     "waiting": [
+      {
+       "megabytes": 1536,
+       "waitedMilliseconds": 599999
+      }
+     ]
     }
    },
    "children": 6,
@@ -417,8 +463,12 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 1,
-     "oldestWaitMilliseconds": 600000
+     "waiting": [
+      {
+       "megabytes": 1536,
+       "waitedMilliseconds": 600000
+      }
+     ]
     }
    },
    "children": 0,
@@ -436,8 +486,12 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 1,
-     "oldestWaitMilliseconds": 9000
+     "waiting": [
+      {
+       "megabytes": 1536,
+       "waitedMilliseconds": 9000
+      }
+     ]
     }
    },
    "children": 3,
@@ -456,7 +510,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 3,
@@ -475,7 +529,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 5,
@@ -493,7 +547,7 @@
     "foreground": {
      "cpu": 8,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 1,
@@ -511,7 +565,7 @@
     "foreground": {
      "cpu": 11,
      "unrealizedMegabytes": 9966,
-     "waiters": 0
+     "waiting": []
     },
     "idleCores": 0
    },
@@ -530,7 +584,7 @@
     "foreground": {
      "cpu": 8,
      "unrealizedMegabytes": 5200,
-     "waiters": 0
+     "waiting": []
     },
     "idleCores": 3
    },
@@ -549,9 +603,16 @@
     "foreground": {
      "cpu": 6,
      "unrealizedMegabytes": 5200,
-     "waiters": 2,
-     "oldestWaitMilliseconds": 1000,
-     "waitingMegabytes": 3000
+     "waiting": [
+      {
+       "megabytes": 1500,
+       "waitedMilliseconds": 1000
+      },
+      {
+       "megabytes": 1500,
+       "waitedMilliseconds": 500
+      }
+     ]
     },
     "idleCores": 3
    },
@@ -570,7 +631,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 3000,
-     "waiters": 0
+     "waiting": []
     },
     "idleCores": 6
    },
@@ -589,7 +650,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     },
     "idleCores": 8
    },
@@ -608,7 +669,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     },
     "idleCores": 8
    },
@@ -627,29 +688,12 @@
     "foreground": {
      "cpu": 9,
      "unrealizedMegabytes": 15939,
-     "waiters": 1,
-     "waitingMegabytes": 1536,
-     "oldestWaitMilliseconds": 0
-    },
-    "idleCores": 6
-   },
-   "children": 1,
-   "childMegabytes": 1064
-  },
-  {
-   "name": "a waiting request of unknown size holds the whole reservation: the pool runs no child it cannot afford",
-   "host": {
-    "cores": 10,
-    "totalMegabytes": 32768,
-    "availableMegabytes": 19038,
-    "pressure": "normal",
-    "load": 2,
-    "swapOutMegabytesPerSecond": 0,
-    "foreground": {
-     "cpu": 2,
-     "unrealizedMegabytes": 15939,
-     "waiters": 1,
-     "oldestWaitMilliseconds": 0
+     "waiting": [
+      {
+       "megabytes": 1536,
+       "waitedMilliseconds": 0
+      }
+     ]
     },
     "idleCores": 6
    },
@@ -669,7 +713,7 @@
     "foreground": {
      "cpu": 8,
      "unrealizedMegabytes": 3000,
-     "waiters": 0,
+     "waiting": [],
      "ask": {
       "megabytes": 9000,
       "alone": true
@@ -692,7 +736,7 @@
     "foreground": {
      "cpu": 1,
      "unrealizedMegabytes": 0,
-     "waiters": 0,
+     "waiting": [],
      "ask": {
       "megabytes": 4000,
       "alone": true
@@ -714,7 +758,7 @@
     "foreground": {
      "cpu": 4,
      "unrealizedMegabytes": 0,
-     "waiters": 0,
+     "waiting": [],
      "ask": {
       "megabytes": 5000,
       "alone": false
@@ -737,7 +781,7 @@
     "foreground": {
      "cpu": 4,
      "unrealizedMegabytes": 0,
-     "waiters": 0,
+     "waiting": [],
      "ask": {
       "megabytes": 9000,
       "alone": false
@@ -760,9 +804,12 @@
     "foreground": {
      "cpu": 4,
      "unrealizedMegabytes": 0,
-     "waiters": 1,
-     "waitingMegabytes": 9000,
-     "oldestWaitMilliseconds": 86400000
+     "waiting": [
+      {
+       "megabytes": 9000,
+       "waitedMilliseconds": 86400000
+      }
+     ]
     },
     "idleCores": 4
    },
@@ -781,9 +828,12 @@
     "foreground": {
      "cpu": 4,
      "unrealizedMegabytes": 0,
-     "waiters": 1,
-     "waitingMegabytes": 6000,
-     "oldestWaitMilliseconds": 86400000
+     "waiting": [
+      {
+       "megabytes": 6000,
+       "waitedMilliseconds": 86400000
+      }
+     ]
     },
     "idleCores": 4
    },
@@ -802,7 +852,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     },
     "idleCores": 8
    },
@@ -821,7 +871,7 @@
     "foreground": {
      "cpu": 0,
      "unrealizedMegabytes": 0,
-     "waiters": 0
+     "waiting": []
     },
     "idleCores": 8
    },
@@ -840,7 +890,7 @@
     "foreground": {
      "cpu": 3,
      "unrealizedMegabytes": 0,
-     "waiters": 0,
+     "waiting": [],
      "ask": {
       "megabytes": 500,
       "alone": false
@@ -862,7 +912,7 @@
     "foreground": {
      "cpu": 1,
      "unrealizedMegabytes": 3000,
-     "waiters": 0
+     "waiting": []
     }
    },
    "children": 0,
@@ -881,9 +931,32 @@
     "foreground": {
      "cpu": 3,
      "unrealizedMegabytes": 0,
-     "waiters": 6,
-     "waitingMegabytes": 19248,
-     "oldestWaitMilliseconds": 2331000,
+     "waiting": [
+      {
+       "megabytes": 3208,
+       "waitedMilliseconds": 2331000
+      },
+      {
+       "megabytes": 3208,
+       "waitedMilliseconds": 2331000
+      },
+      {
+       "megabytes": 3208,
+       "waitedMilliseconds": 2331000
+      },
+      {
+       "megabytes": 3208,
+       "waitedMilliseconds": 2331000
+      },
+      {
+       "megabytes": 3208,
+       "waitedMilliseconds": 2331000
+      },
+      {
+       "megabytes": 3208,
+       "waitedMilliseconds": 2331000
+      }
+     ],
      "retainedUnrealizedMegabytes": 6414
     }
    },
@@ -903,9 +976,32 @@
     "foreground": {
      "cpu": 3,
      "unrealizedMegabytes": 6414,
-     "waiters": 6,
-     "waitingMegabytes": 19248,
-     "oldestWaitMilliseconds": 2331000
+     "waiting": [
+      {
+       "megabytes": 6000,
+       "waitedMilliseconds": 2331000
+      },
+      {
+       "megabytes": 6000,
+       "waitedMilliseconds": 2331000
+      },
+      {
+       "megabytes": 6000,
+       "waitedMilliseconds": 2331000
+      },
+      {
+       "megabytes": 6000,
+       "waitedMilliseconds": 2331000
+      },
+      {
+       "megabytes": 6000,
+       "waitedMilliseconds": 2331000
+      },
+      {
+       "megabytes": 6000,
+       "waitedMilliseconds": 2331000
+      }
+     ]
     }
    },
    "children": 1,
@@ -924,13 +1020,408 @@
     "foreground": {
      "cpu": 3,
      "unrealizedMegabytes": 0,
-     "waiters": 6,
-     "waitingMegabytes": 1000,
-     "oldestWaitMilliseconds": 2331000
+     "waiting": [
+      {
+       "megabytes": 1000,
+       "waitedMilliseconds": 2331000
+      }
+     ]
     }
    },
    "children": 1,
    "childMegabytes": 800
+  },
+  {
+   "name": "observed on a 16 GB Mac: seven builds wait up to 55 minutes, their sum never fits but one alone fits once the four children are gone",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2900,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": 3,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 2649,
+       "waitedMilliseconds": 3278000
+      },
+      {
+       "megabytes": 6600,
+       "waitedMilliseconds": 3272000
+      },
+      {
+       "megabytes": 6600,
+       "waitedMilliseconds": 3253000
+      },
+      {
+       "megabytes": 3584,
+       "waitedMilliseconds": 1869000
+      },
+      {
+       "megabytes": 7342,
+       "waitedMilliseconds": 755000
+      },
+      {
+       "megabytes": 1472,
+       "waitedMilliseconds": 571000
+      },
+      {
+       "megabytes": 7342,
+       "waitedMilliseconds": 75000
+      }
+     ]
+    }
+   },
+   "children": 4,
+   "childMegabytes": 700
+  },
+  {
+   "name": "one waiting request that fits once the children are gone stops them",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2900,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": 3,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 1472,
+       "waitedMilliseconds": 571000
+      }
+     ]
+    }
+   },
+   "children": 4,
+   "childMegabytes": 700
+  },
+  {
+   "name": "many waiting requests that each fit once the children are gone stop them, however large their sum",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2900,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": 3,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 1500,
+       "waitedMilliseconds": 60000
+      },
+      {
+       "megabytes": 1500,
+       "waitedMilliseconds": 60000
+      },
+      {
+       "megabytes": 1500,
+       "waitedMilliseconds": 60000
+      },
+      {
+       "megabytes": 1500,
+       "waitedMilliseconds": 60000
+      },
+      {
+       "megabytes": 1500,
+       "waitedMilliseconds": 60000
+      },
+      {
+       "megabytes": 1500,
+       "waitedMilliseconds": 60000
+      }
+     ]
+    }
+   },
+   "children": 4,
+   "childMegabytes": 700
+  },
+  {
+   "name": "waiting requests that do not fit even without the children neither stop them nor hold memory",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2900,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": 3,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 6600,
+       "waitedMilliseconds": 3600000
+      },
+      {
+       "megabytes": 7342,
+       "waitedMilliseconds": 3600000
+      }
+     ]
+    }
+   },
+   "children": 4,
+   "childMegabytes": 700
+  },
+  {
+   "name": "a request below the yield time does not stop the children, the memory it can use is still kept free",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2900,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": 3,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 1472,
+       "waitedMilliseconds": 4999
+      }
+     ]
+    }
+   },
+   "children": 4,
+   "childMegabytes": 700
+  },
+  {
+   "name": "a young request that could fit does not make an old one that never fits stop the children",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2900,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": 3,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 6600,
+       "waitedMilliseconds": 3600000
+      },
+      {
+       "megabytes": 1472,
+       "waitedMilliseconds": 4999
+      }
+     ]
+    }
+   },
+   "children": 4,
+   "childMegabytes": 700
+  },
+  {
+   "name": "a top request that cannot fit keeps everything behind it out, so nothing behind it stops the children",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2900,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": 3,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 6600,
+       "waitedMilliseconds": 3600000,
+       "top": true
+      },
+      {
+       "megabytes": 1472,
+       "waitedMilliseconds": 3600000
+      }
+     ]
+    }
+   },
+   "children": 4,
+   "childMegabytes": 700
+  },
+  {
+   "name": "a top request that fits once the children are gone stops them",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2900,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": 3,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 3000,
+       "waitedMilliseconds": 3600000,
+       "top": true
+      }
+     ]
+    }
+   },
+   "children": 4,
+   "childMegabytes": 700
+  },
+  {
+   "name": "an old request behind a young top one fits beside it once the children are gone and stops them",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2900,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": 3,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 3000,
+       "waitedMilliseconds": 1000,
+       "top": true
+      },
+      {
+       "megabytes": 200,
+       "waitedMilliseconds": 3600000
+      }
+     ]
+    }
+   },
+   "children": 4,
+   "childMegabytes": 700
+  },
+  {
+   "name": "an old request behind a young top one that does not fit beside it does not stop the children",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2900,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": 3,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 3000,
+       "waitedMilliseconds": 1000,
+       "top": true
+      },
+      {
+       "megabytes": 1472,
+       "waitedMilliseconds": 3600000
+      }
+     ]
+    }
+   },
+   "children": 4,
+   "childMegabytes": 700
+  },
+  {
+   "name": "with no idle core a request that fits the room does not stop the children while the waiting requests do not all fit",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 5000,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": 0,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 6600,
+       "waitedMilliseconds": 3600000
+      },
+      {
+       "megabytes": 300,
+       "waitedMilliseconds": 3600000
+      }
+     ]
+    }
+   },
+   "children": 4,
+   "childMegabytes": 700
+  },
+  {
+   "name": "with no idle core waiting requests that all fit the room still stop the children",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 5000,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": 0,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 300,
+       "waitedMilliseconds": 3600000
+      },
+      {
+       "megabytes": 300,
+       "waitedMilliseconds": 3600000
+      }
+     ]
+    }
+   },
+   "children": 4,
+   "childMegabytes": 700
+  },
+  {
+   "name": "unmeasured idle cores and no child: one fitting request in a queue that does not all fit does not keep the pool empty",
+   "host": {
+    "cores": 10,
+    "totalMegabytes": 16384,
+    "availableMegabytes": 5000,
+    "pressure": "normal",
+    "load": 6,
+    "swapOutMegabytesPerSecond": 0,
+    "idleCores": null,
+    "foreground": {
+     "cpu": 2,
+     "unrealizedMegabytes": 400,
+     "waiting": [
+      {
+       "megabytes": 2649,
+       "waitedMilliseconds": 3600000
+      },
+      {
+       "megabytes": 6600,
+       "waitedMilliseconds": 3600000
+      }
+     ]
+    }
+   },
+   "children": 0,
+   "childMegabytes": 700
   }
  ],
  "limits": [
@@ -1230,10 +1721,6 @@
    },
    {
     "children": 0,
-    "reason": "nothing-fits"
-   },
-   {
-    "children": 0,
     "reason": "waiting"
    },
    {
@@ -1283,6 +1770,58 @@
    {
     "children": 0,
     "reason": "waiting"
+   },
+   {
+    "children": 0,
+    "reason": "waiting"
+   },
+   {
+    "children": 0,
+    "reason": "waiting"
+   },
+   {
+    "children": 0,
+    "reason": "waiting"
+   },
+   {
+    "children": 4,
+    "reason": "nothing-fits"
+   },
+   {
+    "children": 2,
+    "reason": "nothing-fits"
+   },
+   {
+    "children": 2,
+    "reason": "nothing-fits"
+   },
+   {
+    "children": 4,
+    "reason": "nothing-fits"
+   },
+   {
+    "children": 0,
+    "reason": "waiting"
+   },
+   {
+    "children": 0,
+    "reason": "waiting"
+   },
+   {
+    "children": 0,
+    "reason": "nothing-fits"
+   },
+   {
+    "children": 4,
+    "reason": "yielding"
+   },
+   {
+    "children": 0,
+    "reason": "waiting"
+   },
+   {
+    "children": 3,
+    "reason": "nothing-fits"
    }
   ],
   "limits": [
@@ -1398,15 +1937,15 @@
    {
     "limit": "cores",
     "needMegabytes": 800,
-    "freeMegabytes": 5152,
-    "heldMegabytes": 0,
+    "freeMegabytes": 3616,
+    "heldMegabytes": 1536,
     "floorMegabytes": 2048
    },
    {
     "limit": "cores",
     "needMegabytes": 800,
-    "freeMegabytes": 6152,
-    "heldMegabytes": 0,
+    "freeMegabytes": 3592,
+    "heldMegabytes": 2560,
     "floorMegabytes": 2048
    },
    {
@@ -1503,36 +2042,36 @@
    {
     "limit": "cores",
     "needMegabytes": 800,
-    "freeMegabytes": 9952,
-    "heldMegabytes": 0,
+    "freeMegabytes": 8416,
+    "heldMegabytes": 1536,
     "floorMegabytes": 2048
    },
    {
     "limit": "waiting",
     "needMegabytes": 800,
-    "freeMegabytes": 9952,
-    "heldMegabytes": 0,
+    "freeMegabytes": 8416,
+    "heldMegabytes": 1536,
     "floorMegabytes": 2048
    },
    {
     "limit": "waiting",
     "needMegabytes": 800,
-    "freeMegabytes": 9952,
-    "heldMegabytes": 0,
+    "freeMegabytes": 8416,
+    "heldMegabytes": 1536,
     "floorMegabytes": 2048
    },
    {
     "limit": "waiting",
     "needMegabytes": 800,
-    "freeMegabytes": 9952,
-    "heldMegabytes": 0,
+    "freeMegabytes": 8416,
+    "heldMegabytes": 1536,
     "floorMegabytes": 2048
    },
    {
     "limit": "pressure",
     "needMegabytes": 800,
-    "freeMegabytes": 9952,
-    "heldMegabytes": 0,
+    "freeMegabytes": 8416,
+    "heldMegabytes": 1536,
     "floorMegabytes": 2048
    },
    {
@@ -1603,13 +2142,6 @@
     "needMegabytes": 1064,
     "freeMegabytes": 5299,
     "heldMegabytes": 6451,
-    "floorMegabytes": 4096
-   },
-   {
-    "limit": "memory",
-    "needMegabytes": 1064,
-    "freeMegabytes": 0,
-    "heldMegabytes": 15939,
     "floorMegabytes": 4096
    },
    {
@@ -1702,6 +2234,97 @@
     "freeMegabytes": 6532,
     "heldMegabytes": 1000,
     "floorMegabytes": 1981
+   },
+   {
+    "limit": "waiting",
+    "needMegabytes": 700,
+    "freeMegabytes": 0,
+    "heldMegabytes": 3049,
+    "floorMegabytes": 2048
+   },
+   {
+    "limit": "waiting",
+    "needMegabytes": 700,
+    "freeMegabytes": 0,
+    "heldMegabytes": 1872,
+    "floorMegabytes": 2048
+   },
+   {
+    "limit": "waiting",
+    "needMegabytes": 700,
+    "freeMegabytes": 0,
+    "heldMegabytes": 3400,
+    "floorMegabytes": 2048
+   },
+   {
+    "limit": "memory",
+    "needMegabytes": 700,
+    "freeMegabytes": 452,
+    "heldMegabytes": 400,
+    "floorMegabytes": 2048
+   },
+   {
+    "limit": "memory",
+    "needMegabytes": 700,
+    "freeMegabytes": 0,
+    "heldMegabytes": 1872,
+    "floorMegabytes": 2048
+   },
+   {
+    "limit": "memory",
+    "needMegabytes": 700,
+    "freeMegabytes": 0,
+    "heldMegabytes": 1872,
+    "floorMegabytes": 2048
+   },
+   {
+    "limit": "memory",
+    "needMegabytes": 700,
+    "freeMegabytes": 452,
+    "heldMegabytes": 400,
+    "floorMegabytes": 2048
+   },
+   {
+    "limit": "waiting",
+    "needMegabytes": 700,
+    "freeMegabytes": 0,
+    "heldMegabytes": 3400,
+    "floorMegabytes": 2048
+   },
+   {
+    "limit": "waiting",
+    "needMegabytes": 700,
+    "freeMegabytes": 0,
+    "heldMegabytes": 3600,
+    "floorMegabytes": 2048
+   },
+   {
+    "limit": "memory",
+    "needMegabytes": 700,
+    "freeMegabytes": 0,
+    "heldMegabytes": 3400,
+    "floorMegabytes": 2048
+   },
+   {
+    "limit": "cores",
+    "needMegabytes": 700,
+    "freeMegabytes": 2252,
+    "heldMegabytes": 700,
+    "floorMegabytes": 2048
+   },
+   {
+    "limit": "waiting",
+    "needMegabytes": 700,
+    "freeMegabytes": 1952,
+    "heldMegabytes": 1000,
+    "floorMegabytes": 2048
+   },
+   {
+    "limit": "memory",
+    "needMegabytes": 700,
+    "freeMegabytes": 452,
+    "heldMegabytes": 400,
+    "floorMegabytes": 2048
    }
   ]
  },

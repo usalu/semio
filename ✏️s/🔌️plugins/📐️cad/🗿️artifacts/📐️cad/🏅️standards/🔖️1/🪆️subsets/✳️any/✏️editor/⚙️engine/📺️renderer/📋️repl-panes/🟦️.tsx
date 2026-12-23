@@ -43,6 +43,20 @@ export interface SelectionAttributesPaneProps {
   readonly onModelChange: (model: Model) => void;
 }
 
+/** 🔎️ The display-relevant part of an attribute definition's value schema. */
+function valueSchema(defn: AttributeDefinitionSpec): { readonly kind?: string; readonly unit?: string; readonly minimum?: number; readonly maximum?: number; readonly optionLabels?: Readonly<Record<string, AttributeDefinitionSpec["label"]>> } {
+  return (defn.value ?? {}) as ReturnType<typeof valueSchema>;
+}
+
+/** 🧾️ Typed JSON, or the text itself when it does not parse, so validation rejects it. */
+function parsedJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
 /** 🏷️ Edits {@link Model.metadata} fields for the primary selection using active model-definition attribute assets. */
 export function SelectionAttributesPane({ model, activeModelDefinitionId, selection, selectionCount, onModelChange }: SelectionAttributesPaneProps): ReactNode {
   const labels = useCadReplLabels();
@@ -76,7 +90,7 @@ export function SelectionAttributesPane({ model, activeModelDefinitionId, select
   };
   const fieldRow = (defn: AttributeDefinitionSpec, current: unknown, control: ReactNode, controlId: string) => (
     <SharedBorderRow key={defn.id}>
-      <SharedBorderRowLabel htmlFor={controlId}>{labelText(defn.label)}</SharedBorderRowLabel>
+      <SharedBorderRowLabel htmlFor={controlId}>{[labelText(defn.label), valueSchema(defn).unit === "1" ? "" : valueSchema(defn).unit].filter(Boolean).join(", ")}</SharedBorderRowLabel>
       {control}
       {current !== undefined ? (
         <Button id={`cad.attribute.${defn.id}.clear`} type="button" variant="outline" icon="x" className="flex-none h-auto px-half py-0 text-2xs" aria-label={labels.clearField(labelText(defn.label))} onClick={() => clearField(defn)}>
@@ -113,7 +127,7 @@ export function SelectionAttributesPane({ model, activeModelDefinitionId, select
               <SelectContent>
                 {options.map((option) => (
                   <SelectItem key={option} value={option}>
-                    {option}
+                    {valueSchema(defn).optionLabels?.[option] ? labelText(valueSchema(defn).optionLabels![option]!) : option}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -128,11 +142,14 @@ export function SelectionAttributesPane({ model, activeModelDefinitionId, select
             <Input
               id={`cad.attribute.${defn.id}`}
               type="number"
+              min={valueSchema(defn).minimum}
+              max={valueSchema(defn).maximum}
               className={cadFieldClass}
               value={typeof current === "number" ? current : ""}
-              onChange={(e) => {
-                if (e.target.value === "") clearField(defn);
-                else setField(defn, Number(e.target.value));
+              lazy
+              onLazyChange={(text) => {
+                if (text === "") clearField(defn);
+                else setField(defn, Number(text));
               }}
             />,
             `cad.attribute.${defn.id}`,
@@ -157,9 +174,10 @@ export function SelectionAttributesPane({ model, activeModelDefinitionId, select
             type="text"
             className={cadFieldClass}
             value={typeof current === "string" ? current : current === undefined || current === null ? "" : JSON.stringify(current)}
-            onChange={(e) => {
-              if (!e.target.value) clearField(defn);
-              else setField(defn, e.target.value);
+            lazy
+            onLazyChange={(text) => {
+              if (!text) clearField(defn);
+              else setField(defn, valueSchema(defn).kind === "vector" ? parsedJson(text) : text);
             }}
           />,
           `cad.attribute.${defn.id}`,

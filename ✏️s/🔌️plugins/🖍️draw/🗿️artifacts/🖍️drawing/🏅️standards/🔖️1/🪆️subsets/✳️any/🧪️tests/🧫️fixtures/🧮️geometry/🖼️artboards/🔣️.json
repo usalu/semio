@@ -1,0 +1,52 @@
+{
+  "presets": [
+    { "id": "square", "en": "Square", "de": "Quadrat", "width": 1024, "height": 1024 },
+    { "id": "a4", "en": "A4", "de": "A4", "width": 595, "height": 842 },
+    { "id": "a3", "en": "A3", "de": "A3", "width": 842, "height": 1191 },
+    { "id": "letter", "en": "Letter", "de": "US-Letter", "width": 612, "height": 792 },
+    { "id": "fullHd", "en": "Full HD screen", "de": "Full-HD-Bildschirm", "width": 1920, "height": 1080 },
+    { "id": "laptop", "en": "Laptop screen", "de": "Laptop-Bildschirm", "width": 1440, "height": 900 },
+    { "id": "hd", "en": "HD screen", "de": "HD-Bildschirm", "width": 1280, "height": 720 },
+    { "id": "tablet", "en": "Tablet screen", "de": "Tablet-Bildschirm", "width": 768, "height": 1024 },
+    { "id": "phone", "en": "Phone screen", "de": "Telefon-Bildschirm", "width": 390, "height": 844 }
+  ],
+  "drag": [
+    { "name": "down right", "start": [10, 20], "end": [110, 70], "square": false, "centred": false, "expected": [10, 20, 100, 50] },
+    { "name": "up left", "start": [110, 70], "end": [10, 20], "square": false, "centred": false, "expected": [10, 20, 100, 50] },
+    { "name": "square follows the longer edge", "start": [0, 0], "end": [-40, 10], "square": true, "centred": false, "expected": [-40, 0, 40, 40] },
+    { "name": "from the centre", "start": [50, 50], "end": [60, 80], "square": false, "centred": true, "expected": [40, 20, 20, 60] },
+    { "name": "a click creates nothing", "start": [5, 5], "end": [5.5, 90], "square": false, "centred": false, "expected": null }
+  ],
+  "transform": [
+    { "name": "scaled", "frame": [10, 10, 20, 30], "matrix": [2, 0, 0, 2, -10, -10], "expected": [10, 10, 40, 60] },
+    { "name": "mirrored is normalised", "frame": [0, 0, 20, 30], "matrix": [-1, 0, 0, 1, 0, 0], "expected": [-20, 0, 20, 30] },
+    { "name": "collapsed keeps one unit", "frame": [0, 0, 20, 30], "matrix": [0, 0, 0, 1, 7, 0], "expected": [7, 0, 1, 30] }
+  ],
+  "place": {
+    "frames": [[0, 0, 100, 100], [50, 50, 100, 100], [300, -20, 40, 40]],
+    "points": [
+      { "point": [10, 10], "expected": 0 },
+      { "point": [60, 60], "expected": 1 },
+      { "point": [320, 0], "expected": 2 },
+      { "point": [200, 200], "expected": null }
+    ],
+    "bounds": [
+      { "bounds": [10, 10, 20, 20], "owner": 0, "inside": [true, false, false] },
+      { "bounds": [60, 60, 20, 20], "owner": 1, "inside": [true, true, false] },
+      { "bounds": [140, 40, 40, 40], "owner": null, "inside": [false, false, false] },
+      { "bounds": [90, 10, 30, 20], "owner": null, "inside": [false, false, false] }
+    ],
+    "union": [0, -20, 340, 170],
+    "duplicate": [440, 50]
+  },
+  "names": [
+    { "names": [], "stem": "Artboard", "expected": "Artboard 1" },
+    { "names": ["Artboard 1", "Artboard 3"], "stem": "Artboard", "expected": "Artboard 2" },
+    { "names": ["Zeichenfläche 1"], "stem": "Zeichenfläche", "expected": "Zeichenfläche 2" }
+  ],
+  "selection": [
+    { "ids": ["a", "b", "c"], "requested": ["c", "a", "c"], "expected": [0, 2] },
+    { "ids": ["a", "b"], "requested": [], "expected": [] },
+    { "ids": ["a"], "requested": ["z"], "expected": null }
+  ]
+}

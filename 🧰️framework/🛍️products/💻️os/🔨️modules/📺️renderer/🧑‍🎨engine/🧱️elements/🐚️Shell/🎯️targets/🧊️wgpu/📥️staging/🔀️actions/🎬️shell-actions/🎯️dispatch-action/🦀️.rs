@@ -83,6 +83,11 @@ impl<'ctx> ActionsCtx<'ctx> {
                 scope_action_to_window(&mut action, &owner);
             }
             semio_renderer_wgpu_ui_engine_dump::chrome_ledger::note_dispatched_action(&action, self.chrome.dispatch_origin);
+            match action.action.as_str() {
+                "undo" => semio_renderer_wgpu_shell_chrome_state::announce_shell(semio_renderer_wgpu_shell_chrome_state::ShellAnnouncement::Undo),
+                "redo" => semio_renderer_wgpu_shell_chrome_state::announce_shell(semio_renderer_wgpu_shell_chrome_state::ShellAnnouncement::Redo),
+                _ => {}
+            }
             if action.action == semio_framework::FOCUS_WINDOW_ACTION_ID {
                 return self.framework_focus_window(&action);
             }
@@ -101,6 +106,9 @@ impl<'ctx> ActionsCtx<'ctx> {
             }
             if action.action == semio_framework::NODE_GRAPH_FIT_ACTION_ID {
                 return self.framework_fit_node_graph(&action).await;
+            }
+            if action.action == semio_renderer_wgpu_shell_vocab::NODE_GRAPH_TIDY_ACTION_ID {
+                return self.framework_tidy_node_graph(&action).await;
             }
             if action.action == semio_framework::onboarding::START_TUTORIAL_ACTION_ID {
                 if let Some(tutorial_id) = action.args.as_ref().and_then(|args| args.get("tutorialId")).and_then(|v| v.as_str()) {
@@ -193,6 +201,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     "setDriver" => return self.framework_set_driver(&action).await,
                     "setDriverField" => return self.framework_set_driver_field(&action).await,
                     "setDriverSaveLabel" => return self.framework_set_driver_save_label(&action).await,
+                    "setShortcutQuery" => return self.framework_set_shortcut_query(&action).await,
                     "saveDriver" => return self.framework_save_driver().await,
                     "deleteDriver" => return self.framework_delete_driver(&action).await,
                     "setLocale" => return self.framework_set_locale(&action).await,

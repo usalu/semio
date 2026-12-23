@@ -204,7 +204,7 @@ impl<'a, 'c, 'p> Read<'a, 'c, 'p> {
                             let mut callback=|event:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|checkpoint(event.completed,event.total);
                             let mut native=allocation.decode(remaining,&mut callback);
                             let prior=builder.dictionary().len();
-                            let result=builder.insert_controlled(key,value.into_inner(),&mut native).and_then(|_|if builder.dictionary().len()==prior{Err(ValueError::new(ValueRefusalKind::InvalidValue,"Flow dictionary key repeated"))}else{Ok(())});
+                            let result=native.charge(size_of::<String>()+size_of::<Value>()+4*size_of::<usize>()).and_then(|()|native.checkpoint()).and_then(|()|{builder.insert(key,value.into_inner());if builder.dictionary().len()==prior{Err(ValueError::new(ValueRefusalKind::InvalidValue,"Flow dictionary key repeated"))}else{Ok(())}});
                             (result,native.owned_bytes())
                         })??;
 
@@ -349,7 +349,7 @@ impl<'a, 'c, 'p> Read<'a, 'c, 'p> {
             let result=(||->Result<(),ValueError>{
                 native.charge(size_of::<String>()+size_of::<V>()+4*size_of::<usize>())?;
                 let mut cursor=map.begin_set(key,value.take());
-                let result=(||->Result<(),ValueError>{while !cursor.is_complete(){let demand=cursor.native_demands(4096)?;let quote=cursor.native_work_demand(4096)?;let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(cursor.next_depth_demand())};native.with_effect(grant,quote,|_,effect|cursor.advance_native(4096,effect))?.ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"Flow ordered update work quote was not admitted"))?.result?;}let next=cursor.take_result().ok_or_else(||ValueError::new(ValueRefusalKind::InvariantViolated,"Flow ordered result missing"))?;if next.len()<=map.len(){retire_ordered(next,retire);return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Flow ordered map key repeated"));}retire_ordered(std::mem::replace(map,next),retire);Ok(())})();
+                let result=(||->Result<(),ValueError>{while !cursor.is_complete(){native.checkpoint()?;let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:cursor.next_capacity_byte_demand()?,maximum_release_bytes:0,maximum_depth:cursor.next_depth_demand()};cursor.advance(grant,u64::MAX).result?;}let next=cursor.take_result().ok_or_else(||ValueError::new(ValueRefusalKind::InvariantViolated,"Flow ordered result missing"))?;if next.len()<=map.len(){retire_ordered(next,retire);return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Flow ordered map key repeated"));}retire_ordered(std::mem::replace(map,next),retire);Ok(())})();
                 cursor.begin_close();loop{let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:0,maximum_release_bytes:cursor.next_close_byte_demand().expect("Flow ordered close release demand"),maximum_depth:cursor.next_close_depth_demand()};match cursor.close_step(grant,u64::MAX){RetirementStep::OwnedValue(value)=>retire(value),RetirementStep::Complete=>break,RetirementStep::Failure(error)=>panic!("Flow ordered close refused: {error}"),_=>{}}}
                 assert!(cursor.terminal_is_empty());result
             })();
@@ -483,8 +483,9 @@ impl<'a, 'c, 'p> Read<'a, 'c, 'p> {
             }
             "cluster" => {
                 let body = self.child("flow_cluster_widget", row.rowid)?;
-                let mut widget = Owned::new(Widget::Cluster { id, name: self.text(body, 2)?, tree: Tree::default(), flow: FlowUi::default() }, Widget::retire_cold);
-                if let Widget::Cluster { tree, flow, .. } = &mut *widget {
+                let mut widget = Owned::new(Widget::Cluster { id, name: self.text(body, 2)?, tree: Tree::default(), flow: FlowUi::default(), params: Dictionary::new() }, Widget::retire_cold);
+                if let Widget::Cluster { tree, flow, params, .. } = &mut *widget {
+                    *params = self.dictionary(body.integer(5)?)?;
                     *tree = self.tree(body.integer(3)?)?;
                     *flow = self.gui(body.integer(4)?)?;
                 }

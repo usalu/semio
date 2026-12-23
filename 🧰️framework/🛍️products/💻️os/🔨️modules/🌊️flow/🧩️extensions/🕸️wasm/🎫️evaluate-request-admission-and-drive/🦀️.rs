@@ -7,6 +7,8 @@ use super::*;
 #[derive(FromValue,semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase")]
 pub struct EvaluateRequest {
+    #[value(default)]
+    pub session:String,
     pub neuron_id:String,
     pub operator_id: String,
     pub input_json: String,

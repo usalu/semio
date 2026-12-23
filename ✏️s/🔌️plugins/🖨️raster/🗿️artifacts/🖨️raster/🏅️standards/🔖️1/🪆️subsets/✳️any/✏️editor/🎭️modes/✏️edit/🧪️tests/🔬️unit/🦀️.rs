@@ -33,10 +33,13 @@ async fn shared_paint_settings_follow_the_app_tools() {
         for group in options {
             let semio_plugin::WindowMeasure::Group { children, active_utility_id, .. } = group else { panic!("tool group") };
             assert!(active_utility_id.is_none());
-            for child in children {
+            let mut pending = std::collections::VecDeque::from(children);
+            while let Some(child) = pending.pop_front() {
                 match child {
                     semio_plugin::WindowMeasure::Slider { on_change, .. } |
-                    semio_plugin::WindowMeasure::Select { on_change, .. } => actions.push(on_change.action),
+                    semio_plugin::WindowMeasure::Select { on_change, .. } |
+                    semio_plugin::WindowMeasure::Toggle { on_change, .. } => actions.push(on_change.action),
+                    semio_plugin::WindowMeasure::Group { children, .. } => children.into_iter().rev().for_each(|nested| pending.push_front(nested)),
                     _ => panic!("tool option"),
                 }
             }

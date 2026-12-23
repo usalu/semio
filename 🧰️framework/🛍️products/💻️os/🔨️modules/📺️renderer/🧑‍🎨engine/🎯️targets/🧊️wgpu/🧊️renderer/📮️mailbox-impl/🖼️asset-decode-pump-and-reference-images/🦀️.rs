@@ -155,22 +155,14 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
                 probe.begin_close();
                 return Ok(RendererAssetDecodeTurnKind::Cancelled);
             }
-            match publish_world3d_asset_mesh(&mut state.session, &mut state.interaction, &mut state.scene, &mut state.assets, probe.owner().url(), asset) {
+            match publish_world3d_asset_mesh(&mut state.interaction, &mut state.scene, &mut state.assets, probe.owner().url(), asset) {
                 Ok(()) => {
                     log_debug_diagnostic(&format!("[TRACE] asset mesh published url={}", probe.owner().url()));
                     probe.finish_ready_mesh();
                     return Ok(RendererAssetDecodeTurnKind::Published);
                 }
                 Err(rejected) => {
-                    let stale = rejected.fault == WorldDynamicFault::StaleToken;
                     probe.restore_ready_mesh_asset(rejected.value);
-                    if stale {
-                        probe.begin_close();
-                        drop(runtime);
-                        drop(probe_slot);
-                        self.record_frame_fault("asset mesh publication generation/revision witness was stale");
-                        return Ok(RendererAssetDecodeTurnKind::Fault);
-                    }
                     return Ok(RendererAssetDecodeTurnKind::Pending);
                 }
             }

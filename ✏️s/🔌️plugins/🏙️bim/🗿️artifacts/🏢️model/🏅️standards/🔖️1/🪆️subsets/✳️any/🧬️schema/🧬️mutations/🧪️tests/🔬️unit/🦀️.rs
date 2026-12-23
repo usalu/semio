@@ -137,7 +137,7 @@ async fn the_rise_to_another_storey_is_the_elevation_gap() {
 async fn the_inverse_of_every_committed_applied_modify_and_delete_case_fits_the_rows_its_leaf_declares() {
     use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
     let root = kit::fixture_root();
-    let kinds = ["copy-elements", "mirror-elements", "array-elements", "align-elements", "offset-wall", "trim-extend-wall", "split-slab", "split-beam", "set-wall-end-join", "delete-elements", "delete-site", "delete-building", "delete-storey", "delete-design-option", "delete-workset"];
+    let kinds = ["copy-elements", "copy-elements-to-storeys", "mirror-elements", "array-elements", "align-elements", "offset-wall", "trim-extend-wall", "split-slab", "split-beam", "set-wall-end-join", "delete-elements", "delete-site", "delete-building", "delete-storey", "delete-design-option", "delete-workset"];
     let mut checked = 0;
     for leaf in std::fs::read_dir(&root).expect("the fixture root").flatten().filter(|leaf| kinds.contains(&leaf.file_name().to_string_lossy().trim_start_matches(|character: char| !character.is_ascii())))
     {

@@ -18,6 +18,8 @@ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema:
 use semio_s_artifact_bim_model_mut_any_149::standards::v1::subsets::any::schema::mutations::delete_family;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::delete_family_solid;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::delete_grid_line;
+use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::delete_group;
+
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::delete_material;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::delete_opening;
 use semio_s_artifact_bim_model_mut_any_108::standards::v1::subsets::any::schema::mutations::delete_property_template;
@@ -100,11 +102,14 @@ pub static ENTITIES: &[EntityKind] = &[
     structure::LOAD,
     kind!("space", "room", false, kind_space, group_spaces, spaces . name, parent: |s, id| s.spaces.get(id).map(|row| row.storey.clone()),
         delete: delete!(delete_space::DeleteSpace), rename: Some(rename_element), create: Some(create_space), fields: SPACE_FIELDS, inferred: QUANTITY_INFERRED),
+kind!("group", "group", false, kind_group, group_groups, groups . name, parent: |_, _| None,
+        delete: delete!(delete_group::DeleteGroup), rename: Some(groups::rename_group), create: None, fields: groups::GROUP_FIELDS, inferred: &[]),
+    
     kind!("zone", "group", false, kind_zone, group_zones, zones . name, parent: |_, _| None,
         delete: delete!(delete_zone::DeleteZone), rename: Some(rename_element), create: Some(zoning::create_zone), fields: zoning::ZONE_FIELDS, inferred: zoning::ZONE_INFERRED),
     kind!("area-scheme", "ruler", false, kind_area_scheme, group_area_schemes, area_schemes . name, parent: |_, _| None,
         delete: delete!(delete_area_scheme::DeleteAreaScheme), rename: Some(rename_element), create: Some(zoning::create_area_scheme), fields: zoning::AREA_SCHEME_FIELDS, inferred: zoning::AREA_SCHEME_INFERRED),
-    kind!("view", "scan-eye", false, kind_view, group_views, views . name, parent: |s, id| s.views.get(id).map(|row| row.storey.clone().unwrap_or_else(|| row.building.clone())),
+    kind!("view", "scan-eye", false, kind_view, group_views, views . name, parent: |s, id| s.views.get(id).map(|row| row.detail_of.clone().or_else(|| row.storey.clone()).unwrap_or_else(|| row.building.clone())),
         delete: delete!(delete_view::DeleteView), rename: renaming!(set_view::SetView), create: Some(views::create_view), fields: views::VIEW_FIELDS, inferred: &[]),
     notations::DIMENSION,
     notations::TAG,

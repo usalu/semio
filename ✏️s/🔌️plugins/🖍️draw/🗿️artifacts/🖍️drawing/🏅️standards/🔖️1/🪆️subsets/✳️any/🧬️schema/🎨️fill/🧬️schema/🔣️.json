@@ -14,7 +14,8 @@
             "none",
             "solid",
             "linearGradient",
-            "radialGradient"
+            "radialGradient",
+            "conicGradient"
           ]
         }
       },
@@ -38,7 +39,10 @@
             "y2",
             "cx",
             "cy",
-            "r"
+            "r",
+            "angle",
+            "width",
+            "height"
           ]
         },
         "value": {
@@ -156,6 +160,33 @@
       "required": [
         "kind",
         "index"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "pattern"
+        },
+        "asset": {
+          "type": "string",
+          "minLength": 1
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "kind",
+        "asset",
+        "width",
+        "height"
       ]
     }
   ]

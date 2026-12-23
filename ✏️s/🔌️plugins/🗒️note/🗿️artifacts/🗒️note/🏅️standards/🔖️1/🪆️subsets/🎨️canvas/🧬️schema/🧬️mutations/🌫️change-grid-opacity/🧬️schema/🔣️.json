@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/canvas/mutation/change-grid-opacity/schema.json",
   "title": "ChangeGridOpacity",
+  "x-semio-ui": {
+    "label": {
+      "en": "Change grid opacity",
+      "de": "Rasterdeckkraft ändern"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

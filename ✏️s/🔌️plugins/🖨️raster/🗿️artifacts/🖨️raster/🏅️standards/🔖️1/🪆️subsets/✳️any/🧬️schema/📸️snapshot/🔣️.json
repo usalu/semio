@@ -4,11 +4,13 @@
   "title": "RasterSnapshot",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "id", "layers"],
+  "required": ["schema", "id", "canvas", "layers"],
   "properties": {
     "schema": { "type": "string", "x-semio-state": "artifact" },
     "id": { "type": "string", "x-semio-state": "artifact" },
     "title": { "type": "string", "x-semio-state": "artifact" },
+    "canvas": { "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/artifact.json#/$defs/RasterCanvas", "x-semio-state": "artifact" },
+    "guides": { "type": "array", "maxItems": 256, "items": { "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/artifact.json#/$defs/RasterGuide" }, "x-semio-state": "artifact" },
     "layers": {
       "type": "array",
       "items": { "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/artifact.json#/$defs/RasterLayerNode" },

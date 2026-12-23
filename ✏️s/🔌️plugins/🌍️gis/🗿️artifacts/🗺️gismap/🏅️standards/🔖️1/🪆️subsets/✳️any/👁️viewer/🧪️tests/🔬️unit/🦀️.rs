@@ -159,3 +159,9 @@ async fn a_dispatched_pan_is_retained_by_its_window_and_rendered_back() {
     semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
 }
 //#endregion 🧭️ViewerCamera
+
+/// 🚧️ No declared action of this viewer leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<GisMapViewer>>(create_gismap_viewer).await;
+}

@@ -1,6 +1,6 @@
 /** 🗣️ English and German wording of the CAD REPL panes, registered with the UI translation port (no default language). */
 
-import { resolveLocalizedLabel, type LocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
+import { resolveLocalizedLabel, type LabelLocale, type LabelTerminology, type LocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { reactHostPort, registerUiTranslationBundles, useLabel, useLabelFormatter, useUiTerminology, useUiTranslation } from "@semio-tech/ui-react";
 
 const row = (normal: string) => ({ label: { normal, beginner: normal } });
@@ -129,6 +129,15 @@ export function useCadLabelText(): (label: LocalizedLabel) => string {
   const locale = language === "en" || language === "de" ? language : null;
   const row = terminology === "reuse" ? "reuse" : "native";
   return reactHostPort.useCallback((label: LocalizedLabel) => (locale === null ? label.native.en : resolveLocalizedLabel(label, row, locale)), [locale, row]);
+}
+
+/** 🌐️ The viewer's terminology and language for formatting live values; without a chosen language the language-independent native English, like {@link useCadLabelText}. */
+export function useCadLabelAxes(): { readonly terminology: LabelTerminology; readonly locale: LabelLocale } {
+  const { i18n } = useUiTranslation();
+  const { terminology } = useUiTerminology();
+  const language = i18n.resolvedLanguage;
+  const chosen = language === "en" || language === "de" ? language : null;
+  return { terminology: chosen !== null && terminology === "reuse" ? "reuse" : "native", locale: chosen ?? "en" };
 }
 
 /** 🗣️ {@link CadReplEngagementText} in the viewer's terminology and language; stable until either changes. */

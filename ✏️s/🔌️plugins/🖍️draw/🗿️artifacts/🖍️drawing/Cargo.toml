@@ -3,19 +3,24 @@ cargo-features = [ "trim-paths" ]
 [workspace]
 resolver = "2"
 members = [
+    "✏️editor/🪆️1-any/🎮️commands/✋️canvas-gesture/📦️packages/🦀️rust",
     "✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/📦️packages/🦀️rust",
+    "✏️editor/🪆️1-any/🎮️commands/🖼️canvas-window/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📎️clipboard-jobs/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍰️companion-2/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️region-jobs/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🎨️paint/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust",
@@ -27,12 +32,16 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️descriptor/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️raster-blob/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️geometry/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️scene-core/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧱️shapes/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/🎨️style/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/🎨️style/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/🏷️metadata/📦️packages/🦀️rust",
@@ -225,6 +234,15 @@ path = "../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive
 
 package = "semio-framework-value-derive"
 
+[workspace.dependencies.semio-s-artifact-draw-drawing-notices]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-draw-drawing-paint]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🎨️paint/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-draw-drawing-shapes]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧱️shapes/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-draw-drawing-diff]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust"
 
@@ -273,6 +291,12 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️
 [workspace.dependencies.semio-s-artifact-draw-drawing-scene-paint]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🎨️paint/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-draw-drawing-geometry-base]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️geometry-base/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-draw-drawing-scene-core]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️scene-core/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-draw-drawing-scene-support]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🛟support/📦️packages/🦀️rust"
 
@@ -316,14 +340,26 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️c
 [workspace.dependencies.semio-s-artifact-draw-drawing-editor-commands-2]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-draw-drawing-editor-clipboard]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📎️clipboard-jobs/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-draw-drawing-editor-region-jobs]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️region-jobs/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-draw-drawing-editor-io-commands]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚪️io-commands/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-draw-drawing-editor-interaction]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/📦️packages/🦀️rust"
 
-[workspace.dependencies.semio-s-artifact-draw-drawing-editor-tool]
+[workspace.dependencies.semio-s-artifact-draw-drawing-editor-gesture]
+path = "✏️editor/🪆️1-any/🎮️commands/✋️canvas-gesture/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-draw-drawing-editor-session]
 path = "✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-draw-drawing-editor-tool]
+path = "✏️editor/🪆️1-any/🎮️commands/🖼️canvas-window/📦️packages/🦀️rust"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"

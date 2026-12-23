@@ -1,13 +1,13 @@
 //! 🧪️ Exact app_commands OpBinary witness, field ordinals, partitions, cancellation, and hostile input.
 
-use crate::editor::flow::commands::{context_menu_at, evaluate, flow_eval_resolve, flow_eval_tick, open_spotlight, replace_image};
+use crate::editor::flow::commands::{context_menu_at, evaluate, flow_eval_resolve, flow_eval_tick, flow_eval_cancel, open_spotlight, replace_image};
 use semio_framework_test_fixtures::fixture_text;
 use serde_json::Value;
 use std::sync::Arc;
 #[allow(unused_imports)]
 use semio_framework_artifact_playbook_playbook::flow_forms::PlaybookFlowFormProducer;
 #[allow(unused_imports)]
-use crate::editor::flow::commands::{add_widget, connect_media_ports, delete_selection, disconnect, duplicate_widget, focus_selection, move_media_node, node_graph_edit, node_graph_viewport, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, run_extension_action, set_active_example, set_catalogue_sections, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode, set_contributions, set_preview_off, set_proximity_distance, spotlight_commit, toggle_extension};
+use crate::editor::flow::commands::{add_widget, connect_media_ports, delete_selection, disconnect, duplicate_widget, focus_selection, move_media_node, node_graph_edit, node_graph_viewport, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, set_active_example, set_catalogue_sections, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode, set_contributions, set_preview_off, set_proximity_distance, spotlight_commit};
 #[allow(unused_imports)]
 use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfig;
 #[allow(unused_imports)]
@@ -146,6 +146,7 @@ fn command(row: &Value) -> FlowCommand {
         "evaluate" => FlowCommand::Evaluate(evaluate::Evaluate {}),
         "contextMenuAt" => FlowCommand::ContextMenuAt(context_menu_at::ContextMenuAt { id: text(&fields[0]) }),
         "openSpotlight" => FlowCommand::OpenSpotlight(open_spotlight::OpenSpotlight {}),
+        "flowEvalCancel" => FlowCommand::FlowEvalCancel(flow_eval_cancel::FlowEvalCancel {}),
         "replaceImage" => FlowCommand::ReplaceImage(replace_image::ReplaceImage { id: text(&fields[0]) }),
         "flowEvalTick" => FlowCommand::FlowEvalTick(flow_eval_tick::FlowEvalTick { window_id: text(&fields[0]), window_kind_id: text(&fields[1]) }),
         "flowEvalResolve" => FlowCommand::FlowEvalResolve(flow_eval_resolve::FlowEvalResolve { window_id: text(&fields[0]), node_hash: fields[1]["value"].as_str().unwrap().parse().unwrap(), output:fields.as_array().unwrap().get(2).map(|field|semio_framework_pack_json::from_json_str(&text(field),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()) }),

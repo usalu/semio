@@ -187,6 +187,21 @@ impl PanelTreeBuilder {
         self.section(id, label, default_open, items)
     }
 
+    /// 🔎️ Adds a search row: a text field named `label` showing `value`, whose every change dispatches `action` with `args`
+    /// and the typed text as `value`. The app filters its rows by it, so both renderers search the same way.
+    pub fn search_field(mut self, label: &str, value: &str, action: ActionId, args: UiValue) -> UiAssemblyResult<Self> {
+        let id = UiText::try_format(format_args!("{}.search", self.namespace)).ok_or_else(|| ui_assembly_error("panel-tree.search-id"))?;
+        let input = UiText::try_format(format_args!("{}.search.input", self.namespace)).ok_or_else(|| ui_assembly_error("panel-tree.search-id"))?;
+        let control = ui::input(InputKind::Text).value(ui_text(value, "panel-tree.search-value")?).try_id(input).map_err(|_| ui_assembly_error("panel-tree.search-id"))?.try_label(label).map_err(|_| ui_assembly_error("panel-tree.search-label"))?;
+        let control = control.try_on_with(Trigger::Change, action, args).map_err(|_| ui_assembly_error("panel-tree.search-binding"))?.try_build().map_err(|_| ui_assembly_error("panel-tree.search-build"))?;
+        let row = ui::tree_item(Label(ui_text(label, "panel-tree.search-label")?)).try_id(id.clone()).map_err(|_| ui_assembly_error("panel-tree.search-id"))?.try_child(control).map_err(|_| ui_assembly_error("panel-tree.search-item"))?.try_build().map_err(|_| ui_assembly_error("panel-tree.search-item"))?;
+        let mut rows = UiFixedList::default();
+        rows.try_push(row).map_err(|_| ui_assembly_error("panel-tree.search-item"))?;
+        let section = UiText::try_format(format_args!("{}.search-section", self.namespace)).ok_or_else(|| ui_assembly_error("panel-tree.search-id"))?;
+        self = self.section(section.as_str(), None, true, rows)?;
+        Ok(self)
+    }
+
     /// 🪟️ Adds a windowed section — see [`tree_window_section`]. The panel hands the same
     /// [`TreeWindows`] to every container it builds, so the shared first-paint budget is spent in
     /// document order.

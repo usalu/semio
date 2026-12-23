@@ -45,10 +45,21 @@ impl Wfc3dInferenceJob {
                     }
                 }
                 Wfc3dInferenceStage::Restore => {
+                    if let Some(refusal) = self.restore.as_ref().and_then(|restore| restore.refusal()) {
+                        self.restore_refusal = Some(refusal);
+                        if let Some(restore) = self.restore.as_mut() { restore.begin_close(); }
+                        if let Err(error) = self.start_child() {
+                            return self.stage_fault(error.into_bytes());
+                        }
+                        return self.stage_preview(context);
+                    }
                     if self.restore_done {
                         self.child = self.restore.as_mut().expect("restore job").take_job();
                         if let Some(restore) = self.restore.as_mut() { restore.begin_close(); }
                         self.restore_done = false;
+                        self.model = None;
+                        self.topology = None;
+                        self.fixed.clear();
                         self.stage = Wfc3dInferenceStage::Solve;
                         return self.stage_preview(context);
                     }

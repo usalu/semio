@@ -10,6 +10,7 @@ use semio_framework::FaultOrigin;
 use semio_framework::Media;
 use semio_framework::MediaError;
 use semio_framework::MediaPayload;
+use semio_framework::Severity;
 use semio_framework_value::RetirementDemand;
 use semio_framework_value::ValueError;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
@@ -18,8 +19,8 @@ use semio_framework_value::retained_clone::RetainedCloneStep;
 use semio_plugin_decl_app::NaturalFileDecodeCursor;
 use semio_plugin_decl_app::NaturalFileDecodeOwner;
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
-use semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource;
-use semio_plugin_decl_app::{NaturalFileDecodeFailure, NaturalFileDecodeProgress};
+use semio_plugin_decl_media::original_media::natural_source::{NaturalFileNoticeSlot, NaturalFilePagedSource};
+use semio_plugin_decl_app::{NaturalFileDecodeFailure, NaturalFileDecodeProgress, NaturalFileNotice};
 use semio_plugin_decl_app::NaturalFileDecodeStep;
 use semio_plugin_decl_app::document_reference_load_emit;
 use semio_plugin_decl_app::natural_file_input_bytes;
@@ -28,6 +29,8 @@ use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_plugin_decl_app::tool_contract::ArtifactReservedJob;
 use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
 use semio_plugin_decl_emission::ArtifactMutationOutcome;
+use semio_plugin_decl_emission::Emit;
+use semio_framework::kernel::UiDirtyScope;
 use crate::ArtifactEditor;
 use crate::EditorApp;
 use semio_framework_value::{ErasedSnapshotRetirement,OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll};
@@ -41,6 +44,65 @@ fn settled(result:Result<RetainedCloneStep,ValueError>,work:u128)->OriginalRetir
 fn admit<T:RetireOwned>(slot:&mut Option<T>,ticket:&mut Option<Box<dyn ErasedSnapshotRetirement>>,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
  let turn=admit_owned_retirement(slot,effect);
  settled(turn.result.map(|admitted|match admitted{Some((owner,progress))=>{*ticket=Some(owner);RetainedCloneStep::Progress(progress)},None=>RetainedCloneStep::Progress(Default::default())}),turn.work)
+}
+
+/// 🧩️ What a decoder of this job ends in: the document of an opened file, or the mutations of a file action.
+enum Decoded<S, M> {
+    Snapshot(S),
+    Mutations(Vec<M>),
+}
+
+fn decoded<T, U>(step: Result<NaturalFileDecodeStep<T>, NaturalFileDecodeFailure>, into: impl FnOnce(T) -> U) -> Result<NaturalFileDecodeStep<U>, NaturalFileDecodeFailure> {
+    step.map(|step| match step {
+        NaturalFileDecodeStep::Yield => NaturalFileDecodeStep::Yield,
+        NaturalFileDecodeStep::Progress(progress) => NaturalFileDecodeStep::Progress(progress),
+        NaturalFileDecodeStep::Complete { snapshot, progress } => NaturalFileDecodeStep::Complete { snapshot: into(snapshot), progress },
+    })
+}
+
+fn decoder_demands<T>(decoder: &NaturalFileDecodeOwner<T>, body: usize) -> Result<RetirementDemand, ValueError> {
+    match decoder {
+        NaturalFileDecodeOwner::Controlled(owner) if owner.terminal_is_empty() => Ok(RetirementDemand { release_bytes: size_of_val(&**owner), depth: 1, ..Default::default() }),
+        NaturalFileDecodeOwner::Controlled(owner) => owner.retirement_demands(body),
+        NaturalFileDecodeOwner::Synchronous(_) => Ok(RetirementDemand { capacity_bytes: semio_framework_value::retirement::owned_retirement_birth_bytes::<Vec<u8>>(), depth: 1, ..Default::default() }),
+    }
+}
+
+fn close_decoder<T>(slot: &mut Option<NaturalFileDecodeOwner<T>>, retirement: &mut Option<Box<dyn ErasedSnapshotRetirement>>, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
+    let grant = effect.grant();
+    let Some(decoder) = slot.as_mut() else { return settled(Ok(RetainedCloneStep::Complete(Default::default())), 0) };
+    match decoder {
+        NaturalFileDecodeOwner::Controlled(owner) => {
+            if owner.terminal_is_empty() {
+                let released_bytes = size_of_val(&**owner);
+                slot.take();
+                let work = record_retirement_work(effect, 1);
+                return settled(work.map(|_| RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes, ..Default::default() })).map_err(|(error, _)| error), effect.performed_work());
+            }
+            owner.begin_close();
+            let step = owner.close_chained(effect).map_err(|_| invariant("natural-file decoder close failed while retaining its original owner"));
+            let step = step.and_then(|step| {
+                if step.progress().is_some_and(|progress| !progress.fits(grant)) || matches!(step, PluginLifecycleStep::Complete(_)) && !owner.terminal_is_empty() {
+                    return Err(invariant("natural-file decoder violated its original retirement grant or terminal witness"));
+                }
+                Ok(match step {
+                    PluginLifecycleStep::Progress(progress) | PluginLifecycleStep::Complete(progress) => RetainedCloneStep::Progress(progress),
+                    PluginLifecycleStep::Blocked { .. } | PluginLifecycleStep::AwaitingInput { .. } => RetainedCloneStep::Progress(Default::default()),
+                })
+            });
+            let work = record_retirement_work(effect, 1);
+            settled(work.map_err(|(error, _)| error).and_then(|_| step), effect.performed_work())
+        }
+        NaturalFileDecodeOwner::Synchronous(raw) => {
+            let mut original = Some(std::mem::take(raw));
+            let poll = admit(&mut original, retirement, effect);
+            match original {
+                None => { slot.take(); }
+                Some(original) => *raw = original,
+            }
+            poll
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,6 +122,9 @@ pub(crate) struct NaturalFileImportJob<E: ArtifactEditor> {
     pub port: String,
     media: Option<Media>,
     decoder: Option<NaturalFileDecodeOwner<E::Snapshot>>,
+    action: bool,
+    action_args: Option<Vec<u8>>,
+    action_decoder: Option<NaturalFileDecodeOwner<Vec<E::Mutation>>>,
     completion: Option<ArtifactToolCompletion<EditorApp<E>>>,
     emit: Option<ArtifactMutationOutcome<E::Mutation, E::ConfigMutation, E::DraftMutation>>,
     pending_completion_rejection: Option<ArtifactToolCompletionRejection<EditorApp<E>>>,
@@ -81,6 +146,7 @@ pub(crate) struct NaturalFileImportJob<E: ArtifactEditor> {
     completed: bool,
     state: [u8; 17],
     fault: semio_plugin_decl_app::tool_contract::BoundedFaultText,
+    notice: Option<NaturalFileNoticeSlot>,
     pending: Option<semio_plugin_decl_app::tool_contract::ReservedOutcomeKind>,
     outcomes: semio_plugin_decl_app::tool_contract::ReservedJobOutcomes,
     pub closing: bool,
@@ -106,6 +172,9 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
             port,
             media: Some(media),
             decoder: Some(decoder),
+            action: false,
+            action_args: None,
+            action_decoder: None,
             completion: Some(completion),
             emit: None,
             pending_completion_rejection: None,
@@ -127,6 +196,7 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
             completed: false,
             state: [0; 17],
             fault: semio_plugin_decl_app::tool_contract::BoundedFaultText::new(),
+            notice: None,
             pending: None,
             outcomes: semio_plugin_decl_app::tool_contract::ReservedJobOutcomes::new(),
             closing: false,
@@ -134,15 +204,35 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
     }
 
     fn fail(&mut self, detail: &str) {
+        self.refuse(detail, NaturalFileNotice::of(detail));
+    }
+
+    fn refuse(&mut self, detail: &str, mut notice: NaturalFileNotice) {
+        notice.severity = notice.severity.max(Severity::Error);
+        self.state_notice(&notice);
         self.fault.set(detail);
         self.pending = Some(semio_plugin_decl_app::tool_contract::ReservedOutcomeKind::Fault);
+    }
+
+    fn state_notice(&self, notice: &NaturalFileNotice) {
+        if let Some(slot) = self.notice.as_ref() {
+            notice.state(slot);
+        }
+    }
+
+    fn take_decoder_notice(&mut self) -> Option<NaturalFileNotice> {
+        match (self.action_decoder.as_mut(), self.decoder.as_mut()) {
+            (Some(NaturalFileDecodeOwner::Controlled(cursor)), _) => cursor.take_notice(),
+            (None, Some(NaturalFileDecodeOwner::Controlled(cursor))) => cursor.take_notice(),
+            _ => None,
+        }
     }
 
     fn checkpoint(&mut self) {
         self.state[0] = self.stage as u8;
         self.state[1..9].copy_from_slice(&(self.byte_cursor as u64).to_le_bytes());
         self.state[9..17].copy_from_slice(&(self.byte_length as u64).to_le_bytes());
-        let decode_work = if matches!(self.decoder, Some(NaturalFileDecodeOwner::Controlled(_))) {
+        let decode_work = if self.action || matches!(self.decoder, Some(NaturalFileDecodeOwner::Controlled(_))) {
             self.decode_progress.completed_work_units
         } else {
             self.byte_cursor as u64
@@ -282,7 +372,7 @@ impl<E: ArtifactEditor> semio_framework_job::InteractiveJob for NaturalFileImpor
     fn next_close_capacity_byte_demand(&self,body:usize)->Result<usize,ValueError>{Ok(self.close_owned_demands(body)?.capacity_bytes)}
     fn next_close_release_byte_demand(&self)->Result<usize,ValueError>{Ok(self.close_owned_demands(0)?.release_bytes)}
     fn next_close_depth_demand(&self)->Result<usize,ValueError>{Ok(self.close_owned_demands(0)?.depth)}
-    fn terminal_is_empty(&self)->bool{self.closing&&self.port.capacity()==0&&self.media.is_none()&&self.decoder.is_none()&&self.pending_snapshot.is_none()&&self.pack_export.is_none()&&self.pending_genesis.is_none()&&self.completion.is_none()&&self.emit.is_none()&&self.pending_completion_rejection.is_none()&&self.retirement.is_none()&&self.pending_bytes.is_none()&&self.pending_paged.is_none()&&self.pending_media_value.is_none()&&self.pending_media_text.is_none()&&self.pending_port.is_none()&&self.outcomes.terminal_is_empty()}
+    fn terminal_is_empty(&self)->bool{self.closing&&self.port.capacity()==0&&self.media.is_none()&&self.decoder.is_none()&&self.action_decoder.is_none()&&self.pending_snapshot.is_none()&&self.pack_export.is_none()&&self.pending_genesis.is_none()&&self.completion.is_none()&&self.emit.is_none()&&self.pending_completion_rejection.is_none()&&self.retirement.is_none()&&self.pending_bytes.is_none()&&self.pending_paged.is_none()&&self.pending_media_value.is_none()&&self.pending_media_text.is_none()&&self.pending_port.is_none()&&self.action_args.is_none()&&self.notice.is_none()&&self.outcomes.terminal_is_empty()}
 }
 
 impl<E: ArtifactEditor> NaturalFileImportJob<E> {
@@ -323,10 +413,11 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
             }
             NaturalFileImportStage::Decode => {
                 cx.set_stage("natural-file-import-decode");
-                if matches!(self.decoder, Some(NaturalFileDecodeOwner::Controlled(_))) {
-                    let step = {
-                        let Some(NaturalFileDecodeOwner::Controlled(cursor)) = self.decoder.as_mut() else { unreachable!("controlled decoder checked above") };
-                        cursor.advance(cx)
+                if self.action || matches!(self.decoder, Some(NaturalFileDecodeOwner::Controlled(_))) {
+                    let step = match (self.action_decoder.as_mut(), self.decoder.as_mut()) {
+                        (Some(NaturalFileDecodeOwner::Controlled(cursor)), _) => decoded(cursor.advance(cx), Decoded::Mutations),
+                        (None, Some(NaturalFileDecodeOwner::Controlled(cursor))) => decoded(cursor.advance(cx), Decoded::Snapshot),
+                        _ => return Err(invariant("natural-file import lost its controlled decoder").into()),
                     };
                     match step {
                         Ok(NaturalFileDecodeStep::Yield) => return semio_framework_job::JobOutcomeBorrow::admit_yield(cx).map_err(semio_framework_job::OriginalTurnFailure::from),
@@ -339,17 +430,43 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
                                 Err(error) => self.fail(&error.message),
                             }
                         }
-                        Ok(NaturalFileDecodeStep::Complete { snapshot, progress }) => {
+                        Ok(NaturalFileDecodeStep::Complete { snapshot: Decoded::Mutations(mutations), progress }) => {
+                            let notice = self.take_decoder_notice();
+                            if mutations.is_empty() {
+                                self.refuse("the file holds nothing this action can import", notice.clone().unwrap_or_else(|| NaturalFileNotice::new("file-import.nothing", Severity::Error)));
+                            }
+                            self.emit = Some(Ok(Emit { artifact_mutations: mutations, ui_scope: UiDirtyScope::Full, ..Default::default() }));
+                            if self.pending.is_none() {
+                                match self.admit_controlled_progress(progress, true, cx) {
+                                    Ok(()) => {
+                                        if let Some(notice) = notice.as_ref() {
+                                            self.state_notice(notice);
+                                        }
+                                        self.stage = NaturalFileImportStage::Publish;
+                                        self.checkpoint();
+                                    }
+                                    Err(error) => self.fail(&error.message),
+                                }
+                            }
+                        }
+                        Ok(NaturalFileDecodeStep::Complete { snapshot: Decoded::Snapshot(snapshot), progress }) => {
                             self.pending_snapshot = Some(snapshot);
+                            let notice = self.take_decoder_notice();
                             match self.admit_controlled_progress(progress, true, cx) {
                                 Ok(()) => {
+                                    if let Some(notice) = notice.as_ref() {
+                                        self.state_notice(notice);
+                                    }
                                     self.stage = NaturalFileImportStage::Encode;
                                     self.checkpoint();
                                 }
                                 Err(error) => self.fail(&error.message),
                             }
                         }
-                        Err(NaturalFileDecodeFailure::Format(error)) => self.fail(&error.to_string()),
+                        Err(NaturalFileDecodeFailure::Format(error)) => {
+                            let notice = self.take_decoder_notice().unwrap_or_else(|| NaturalFileNotice::refusal(&error));
+                            self.refuse(&error.to_string(), notice);
+                        }
                         Err(NaturalFileDecodeFailure::Original(failure)) => return Err(failure),
                     }
                     return Ok(None);
@@ -369,7 +486,7 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
                     }
                     Err(error) => {
                         cx.consume_fuel(units as u64);
-                        self.fail(&error.to_string());
+                        self.refuse(&error.to_string(), NaturalFileNotice::refusal(&error));
                         return Ok(None);
                     }
                 }
@@ -476,23 +593,28 @@ impl<E:ArtifactEditor> NaturalFileImportWork<E>{
                 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) {
                 return Ok(None);
             }
-            let codec = E::natural_file_codec().ok_or_else(|| ValueError::literal(ValueRefusalKind::UnsupportedOwner,
-                "natural-file work lost its declared codec"))?;
+            let codec = || E::natural_file_codec().ok_or_else(|| ValueError::literal(ValueRefusalKind::UnsupportedOwner,
+                "natural-file work lost its declared codec"));
             let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue,
                 "natural-file work source does not match its declared format or byte bound");
             let byte_length = match request.input.as_ref() {
                 Some(ArtifactReservedToolInput::Media { port, media }) => {
                     let MediaPayload::Intrinsic { schema, value: DslValue::Bytes(input) } = &media.payload else { return Err(invalid().into()); };
+                    let codec = codec()?;
                     if port != semio_plugin_decl_app::NATURAL_FILE_PORT || schema != codec.format_kind
                         || input.len() > request.contract.max_raw_wire_bytes { return Err(invalid().into()); }
                     input.len()
                 }
-                Some(ArtifactReservedToolInput::NaturalPaged { port, source }) => {
+                Some(ArtifactReservedToolInput::NaturalPaged { port, source, args, .. }) => {
                     let length = source.original().ok_or_else(invalid)?.len();
                     if !semio_plugin_decl_app::tool_contract::admits_paged_natural_request(
                         &request.tool_id, &request.payload_schema_id, request.contract, request.raw_wire.len(),
                     ) { return Err(invalid().into()); }
-                    if !admits_paged_input(port, codec.binary, length, E::PAGED_NATURAL_SOURCE_MAXIMUM_BYTES, request.raw_wire.len()) {
+                    let admitted = match args {
+                        None => admits_paged_input(port, codec()?.binary, length, E::PAGED_NATURAL_SOURCE_MAXIMUM_BYTES, request.raw_wire.len()),
+                        Some(_) => length != 0 && E::FILE_ACTIONS.iter().any(|spec| spec.action == port.as_str() && length <= spec.maximum_bytes as usize),
+                    };
+                    if !admitted {
                         return Err(invalid().into());
                     }
                     length
@@ -501,28 +623,47 @@ impl<E:ArtifactEditor> NaturalFileImportWork<E>{
             };
             cx.consume_retained(progress)?;
             cx.consume_fuel(1);
-            let (port, media, pending_bytes, pending_paged) = match request.input.take().expect("verified natural source") {
+            let (port, media, pending_bytes, pending_paged, action_args, notice) = match request.input.take().expect("verified natural source") {
                 ArtifactReservedToolInput::Media { port, mut media } => {
                     let MediaPayload::Intrinsic { value: DslValue::Bytes(source), .. } = &mut media.payload else { unreachable!() };
                     let bytes = std::mem::take(source);
-                    (port, Some(media), Some(bytes), None)
+                    (port, Some(media), Some(bytes), None, None, None)
                 }
-                ArtifactReservedToolInput::NaturalPaged { port, source } => (port, None, None, Some(source)),
+                ArtifactReservedToolInput::NaturalPaged { port, source, args, notice } => (port, None, None, Some(source), args, Some(notice)),
                 _ => unreachable!("verified natural source purpose"),
             };
             self.job = Some(NaturalFileImportJob {
-                port, media, decoder: None, completion: Some(request.completion.clone()), emit: None,
+                port, media, decoder: None, action: action_args.is_some(), action_args, action_decoder: None, completion: Some(request.completion.clone()), emit: None,
                 pending_completion_rejection: None, retirement: None, pending_snapshot: None, pack_export: None,
                 pending_genesis: None, publication_work: 0, pending_bytes, pending_paged,
                 pending_media_value: None, pending_media_text: None, pending_port: None, contract: semio_plugin_decl_app::tool_contract::natural_decode_contract(request.contract),
                 byte_cursor: 0, byte_length, decode_progress: Default::default(), stage: NaturalFileImportStage::Decode,
-                completed: false, state: [0;17], fault: semio_plugin_decl_app::tool_contract::BoundedFaultText::new(),
+                completed: false, state: [0;17], fault: semio_plugin_decl_app::tool_contract::BoundedFaultText::new(), notice,
                 pending: None, outcomes: semio_plugin_decl_app::tool_contract::ReservedJobOutcomes::new(), closing: false,
             });
             return Ok(None);
         }
         let job = self.job.as_mut().unwrap();
-        if job.decoder.is_none() {
+        if job.action_args.is_some() {
+            let args = match job.action_args.as_deref() {
+                Some(bytes) if !bytes.is_empty() => store::pack_rt::decode_wire_value(bytes).map(Some)
+                    .map_err(|error| (format!("{error:?}"), NaturalFileNotice::new("file-import.arguments", Severity::Error))),
+                _ => Ok(None),
+            };
+            match args.and_then(|args| E::file_action_stream(&job.port, args.as_ref(), &request.snapshot).map_err(|error| (error.to_string(), NaturalFileNotice::refusal(&error)))) {
+                Ok(stream) => {
+                    if semio_plugin_decl_app::admit_streamed_natural_decode(&mut job.pending_bytes, &mut job.pending_paged, job.contract, move || stream, &mut job.action_decoder, cx)? {
+                        job.action_args = None;
+                    }
+                }
+                Err((detail, notice)) => {
+                    job.action_args = None;
+                    job.refuse(&detail, notice);
+                }
+            }
+            return Ok(None);
+        }
+        if !job.action && job.decoder.is_none() {
             if job.pending_paged.is_some() {
                 let admitted = E::admit_paged_natural_file_decode_owner(&mut job.pending_paged, job.contract, &mut job.decoder, cx)?;
                 if admitted != matches!(job.decoder, Some(NaturalFileDecodeOwner::Controlled(_)))
@@ -561,20 +702,19 @@ impl<E:ArtifactEditor> NaturalFileImportJob<E>{
         if self.pending_media_value.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<(String,DslValue)>(),depth:1,..Default::default()});}
         if self.pending_media_text.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<(String,String)>(),depth:1,..Default::default()});}
         if self.pending_port.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<String>(),depth:1,..Default::default()});}
-        if let Some(decoder)=self.decoder.as_ref(){return match decoder{
-            NaturalFileDecodeOwner::Controlled(owner) if owner.terminal_is_empty()=>Ok(RetirementDemand{release_bytes:size_of_val(&**owner),depth:1,..Default::default()}),
-            NaturalFileDecodeOwner::Controlled(owner)=>owner.retirement_demands(body),
-            NaturalFileDecodeOwner::Synchronous(_)=>Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<Vec<u8>>(),depth:1,..Default::default()}),
-        };}
+        if self.action_args.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<Vec<u8>>(),depth:1,..Default::default()});}
+        if let Some(decoder)=self.decoder.as_ref(){return decoder_demands(decoder,body);}
+        if let Some(decoder)=self.action_decoder.as_ref(){return decoder_demands(decoder,body);}
         if self.pending_completion_rejection.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<ArtifactToolCompletionRejection<EditorApp<E>>>(),depth:1,..Default::default()});}
         if self.emit.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<ArtifactMutationOutcome<E::Mutation,E::ConfigMutation,E::DraftMutation>>(),depth:1,..Default::default()});}
         if self.media.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<Media>(),depth:1,..Default::default()});}
         if self.port.capacity()!=0{return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<String>(),depth:1,..Default::default()});}
         if self.completion.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<ArtifactToolCompletion<EditorApp<E>>>(),depth:1,..Default::default()});}
+        if self.notice.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<NaturalFileNoticeSlot>(),depth:1,..Default::default()});}
         Ok(Default::default())
     }
     fn close_owned_turn(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
-        let grant=effect.grant();let body=grant.maximum_copy_bytes;
+        let body=effect.grant().maximum_copy_bytes;
         if !self.outcomes.terminal_is_empty(){let step=self.outcomes.close_step(effect);return settled(step,effect.performed_work())}
         if self.retirement.is_some(){return close_factory_ticket(&mut self.retirement,body,effect)}
         if self.pending_genesis.is_some() { return admit(&mut self.pending_genesis, &mut self.retirement, effect); }
@@ -591,20 +731,15 @@ impl<E:ArtifactEditor> NaturalFileImportJob<E>{
         if self.pending_media_value.is_some(){return admit(&mut self.pending_media_value,&mut self.retirement,effect)}
         if self.pending_media_text.is_some(){return admit(&mut self.pending_media_text,&mut self.retirement,effect)}
         if self.pending_port.is_some(){return admit(&mut self.pending_port,&mut self.retirement,effect)}
-        if let Some(decoder)=self.decoder.as_mut(){match decoder{
-            NaturalFileDecodeOwner::Controlled(owner)=>{
-                if owner.terminal_is_empty(){let released_bytes=size_of_val(&**owner);self.decoder.take();let work=record_retirement_work(effect,1);return settled(work.map(|_|RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes,..Default::default()})).map_err(|(error,_)|error),effect.performed_work())}
-                owner.begin_close();let step=owner.close_chained(effect).map_err(|_|invariant("natural-file decoder close failed while retaining its original owner"));
-                let step=step.and_then(|step|{if step.progress().is_some_and(|progress|!progress.fits(grant))||matches!(step,PluginLifecycleStep::Complete(_))&&!owner.terminal_is_empty(){return Err(invariant("natural-file decoder violated its original retirement grant or terminal witness"))}Ok(match step{PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)=>RetainedCloneStep::Progress(progress),PluginLifecycleStep::Blocked{..}|PluginLifecycleStep::AwaitingInput{..}=>RetainedCloneStep::Progress(Default::default())})});
-                let work=record_retirement_work(effect,1);return settled(work.map_err(|(error,_)|error).and_then(|_|step),effect.performed_work())
-            },
-            NaturalFileDecodeOwner::Synchronous(raw)=>{let mut original=Some(std::mem::take(raw));let poll=admit(&mut original,&mut self.retirement,effect);match original{None=>{self.decoder.take();}Some(original)=>*raw=original}return poll}
-        }}
+        if self.action_args.is_some(){return admit(&mut self.action_args,&mut self.retirement,effect)}
+        if self.decoder.is_some(){return close_decoder(&mut self.decoder,&mut self.retirement,effect)}
+        if self.action_decoder.is_some(){return close_decoder(&mut self.action_decoder,&mut self.retirement,effect)}
         if self.pending_completion_rejection.is_some(){return admit(&mut self.pending_completion_rejection,&mut self.retirement,effect)}
         if self.emit.is_some(){return admit(&mut self.emit,&mut self.retirement,effect)}
         if self.media.is_some(){return admit(&mut self.media,&mut self.retirement,effect)}
         if self.port.capacity()!=0{let mut original=Some(std::mem::take(&mut self.port));let poll=admit(&mut original,&mut self.retirement,effect);if let Some(original)=original{self.port=original}return poll}
         if self.completion.is_some(){return admit(&mut self.completion,&mut self.retirement,effect)}
+        if self.notice.is_some(){return admit(&mut self.notice,&mut self.retirement,effect)}
         settled(Ok(RetainedCloneStep::Complete(Default::default())),0)
     }
 }

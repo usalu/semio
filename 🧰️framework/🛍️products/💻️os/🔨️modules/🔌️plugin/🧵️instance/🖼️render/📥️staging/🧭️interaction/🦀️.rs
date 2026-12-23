@@ -476,7 +476,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 }
             }
             InteractionVerb::ClearSelection => {
-                retire_leftover_domains = self.tools.registry.interactions().await.map(|def| def.id.clone()).collect();
+                retire_leftover_domains = self.tools.registry.interactions().await.filter(|def| !(matches!(def.hierarchy, protocol::HierarchyProvider::Flat) && !def.selection.broadcast && def.selection.modes == [protocol::SelectionMode::Multiple] && def.selection.merges == [protocol::MergeMode::Replace])).map(|def| def.id.clone()).collect();
                 self.interaction.interaction_leftover_ids.clear();
                 for domain_id in &retire_leftover_domains {
                     state.selection.remove(domain_id);
@@ -489,6 +489,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     let scoped: Vec<String> = scope.iter().filter(|id| def.granularities.iter().any(|granularity| &granularity.id == *id)).cloned().collect();
                     let mode = if def.selection.modes.contains(&protocol::SelectionMode::Multiple) { protocol::SelectionMode::Multiple } else { state.active_mode.get(&def.id).copied().unwrap_or_else(|| def.selection.modes.first().copied().unwrap_or(protocol::SelectionMode::Multiple)) };
                     let current = state.selection.get(&def.id).cloned().unwrap_or_default();
+                    if let Some(ids) = A::interaction_select_all(self.stores.store.snapshot_owner().as_ref(), &def.id, &current.ids) {
+                        if ids.is_empty() || mode != protocol::SelectionMode::Multiple {
+                            state.selection.remove(&def.id);
+                        } else {
+                            state.selection.insert(def.id.clone(), protocol::DomainSelection { granularity: active, ids, anchor_id: None });
+                        }
+                        state.active_mode.insert(def.id.clone(), mode);
+                        continue;
+                    }
                     let hovered_ids = self.interaction.interaction_hover.get(&def.id).map(|hover| hover.ids.clone()).unwrap_or_default();
                     let known_ids = current.ids.iter().cloned().chain(hovered_ids);
                     let topology = self.resolve_domain_universe(&def, known_ids).await?;

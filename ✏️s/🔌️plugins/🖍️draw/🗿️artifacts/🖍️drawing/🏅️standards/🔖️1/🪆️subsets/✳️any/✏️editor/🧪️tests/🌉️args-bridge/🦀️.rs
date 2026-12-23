@@ -21,7 +21,7 @@ fn folds_camel_case_keys_and_json_values() {
 #[test]
 fn selection_action_uses_live_selection_when_ids_are_omitted() {
     let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(r#"{"operation":"group"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
-    assert_eq!(command_from_action("editSelection", Some(&args)).unwrap(), DrawingCommand::EditSelection(edit_selection::EditSelection { operation: "group".into(), ids: Vec::new() }));
+    assert_eq!(command_from_action("editSelection", Some(&args)).unwrap(), DrawingCommand::EditSelection(edit_selection::EditSelection { operation: "group".into(), ids: Vec::new(), value: String::new() }));
 }
 
 #[test]
@@ -138,5 +138,18 @@ fn host_pointer_numbers_and_nullable_export_fields_are_typed() {
             }
             command => panic!("unexpected host command {command:?}"),
         }
+    }
+}
+
+#[test]
+fn continuous_distance_presses_preview_and_their_abort_cancels() {
+    use semio_s_artifact_draw_drawing_editor_commands::preview_path_operation::PreviewPathOperation;
+    for (source, operation, distance) in [
+        (r#"{"operation":"offset","value":12.5,"gesture":"offset:1","commit":false}"#, "offset", Some(12.5)),
+        (r#"{"operation":"offset","value":3,"gesture":"offset:1","commit":true}"#, "offset", Some(3.0)),
+        (r#"{"operation":"offset","gesture":"offset:1","abort":"blur"}"#, "cancel", None),
+    ] {
+        let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(source, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+        assert_eq!(command_from_action("previewPathOperation", Some(&args)).unwrap(), DrawingCommand::PreviewPathOperation(PreviewPathOperation { operation: operation.into(), distance, join: None, ids: Vec::new() }), "{source}");
     }
 }

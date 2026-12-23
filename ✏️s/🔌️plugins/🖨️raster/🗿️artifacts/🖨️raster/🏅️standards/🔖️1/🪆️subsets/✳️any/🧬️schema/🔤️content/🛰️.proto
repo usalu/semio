@@ -1,0 +1,17 @@
+syntax = "proto3";
+package semio.s.raster.content.v1;
+
+enum RasterFontFamily { RASTER_FONT_ANTA = 0; RASTER_FONT_KELLY_SLAB = 1; RASTER_FONT_SHARE_TECH_MONO = 2; RASTER_FONT_NOTO_EMOJI = 3; RASTER_FONT_LIBERTINUS_SERIF = 4; }
+enum RasterTextAlignment { RASTER_TEXT_ALIGN_LEFT = 0; RASTER_TEXT_ALIGN_CENTER = 1; RASTER_TEXT_ALIGN_RIGHT = 2; }
+message RasterPoint { double x = 1; double y = 2; }
+message RasterStroke { string color = 1; double width = 2; }
+message RasterRectangle { double x = 1; double y = 2; double width = 3; double height = 4; }
+message RasterRoundedRectangle { double x = 1; double y = 2; double width = 3; double height = 4; double radius = 5; }
+message RasterEllipse { double x = 1; double y = 2; double width = 3; double height = 4; }
+message RasterLine { double x1 = 1; double y1 = 2; double x2 = 3; double y2 = 4; }
+message RasterPolygon { repeated RasterPoint points = 1; }
+message RasterShape { oneof value { RasterRectangle rectangle = 1; RasterRoundedRectangle rounded_rectangle = 2; RasterEllipse ellipse = 3; RasterLine line = 4; RasterPolygon polygon = 5; } }
+/* 🔤️ One text block; `weight` is 400 (regular) or 700 (synthetically emboldened). */
+message RasterTextContent { string text = 1; RasterFontFamily font_family = 2; double size = 3; uint32 weight = 4; bool italic = 5; RasterTextAlignment alignment = 6; string color = 7; double line_height = 8; optional double box_width = 9; }
+message RasterShapeContent { RasterShape shape = 1; optional string fill = 2; optional RasterStroke stroke = 3; }
+message RasterLayerContent { oneof value { RasterTextContent text = 1; RasterShapeContent shape = 2; } }

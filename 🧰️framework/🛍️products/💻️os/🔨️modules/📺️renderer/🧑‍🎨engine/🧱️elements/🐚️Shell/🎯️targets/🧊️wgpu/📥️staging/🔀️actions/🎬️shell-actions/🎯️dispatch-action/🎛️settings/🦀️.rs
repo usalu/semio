@@ -45,6 +45,17 @@ impl<'ctx> ActionsCtx<'ctx> {
         Ok(())
     }
 
+    /// 🔍️ Stores the search of the shortcut overview.
+    pub(super) async fn framework_set_shortcut_query(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+        if let Some(value) = action.args.as_ref().and_then(|args| args.get("value")).and_then(|value| value.as_str()) {
+            if self.prefs.shortcut_query != value {
+                self.prefs.shortcut_query = value.to_string();
+                self.as_session().republish_shell_panel_document(FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID)?;
+            }
+        }
+        Ok(())
+    }
+
     /// 💾 Saves the driver draft as a custom driver.
     pub(super) async fn framework_save_driver(&mut self) -> Result<(), String> {
         let label = self.prefs.driver_save_label.trim().to_string();

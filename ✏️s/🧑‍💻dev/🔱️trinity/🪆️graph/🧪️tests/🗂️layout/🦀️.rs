@@ -218,7 +218,7 @@ fn pump_until(app: &mut JackApp, what: &str, done: impl Fn(&JackApp) -> bool,cx:
         ::semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(),cx)).unwrap_or_else(|fault| panic!("{what}: driver turn faulted: {fault:?}"));
         while let Some(mut page) = take_fixture_result_page(app, meta("local").instance_id, policy.preparation).unwrap() {
             assert_ne!(page.lane, semio_plugin::app::TypedOperationResultLane::Fault, "{what}: typed operation faulted: {}", String::from_utf8_lossy(page.bytes()));
-            let token = close_fixture_result_page(&mut page, policy.close);
+            let token = close_fixture_result_page(&mut page, policy.close, cx).expect("close result page");
             assert!(app.acknowledge_typed_operation_result(token).expect("acknowledge result page"));
         }
         let _ = app.take_typed_operation_effect();

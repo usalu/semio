@@ -4,6 +4,7 @@ use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structur
 use crate::standards::v1::subsets::any::schema::structure::FemCombination;
 use crate::standards::v1::subsets::any::schema::structure::FemElement;
 use crate::standards::v1::subsets::any::schema::structure::FemLoadCase;
+use crate::standards::v1::subsets::any::schema::structure::FemMeshSettings;
 use semio_s_fem_node::volumetric::FemNodeValue;
 use crate::standards::v1::subsets::any::schema::structure::FemSection;
 use crate::standards::v1::subsets::any::schema::structure::FemSolid;
@@ -55,16 +56,20 @@ pub struct Fem3dSnapshot {
     pub combinations: Vec<FemCombination>,
     #[state(artifact)]
     pub analysis: FemAnalysisSettings,
+    #[state(artifact)]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub mesh: Option<FemMeshSettings>,
 }
 
 /// 🔏️ Digest of everything a solve depends on: every entity and the physics analysis settings; display-only settings such as the deformation scale are left out, so an equal digest means the current results still hold.
 impl Fem3dSnapshot {
     pub fn physics_fingerprint(&self) -> u64 {
-        let Self { nodes, elements, materials, sections, solids, supports, load_cases, combinations, analysis } = self;
+        let Self { nodes, elements, materials, sections, solids, supports, load_cases, combinations, analysis, mesh } = self;
         let mut hasher = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::PhysicsHasher::default();
         nodes.iter().for_each(|row| { hasher.debug(row); });
         materials.iter().for_each(|row| { hasher.debug(row); });
         hasher.debug(elements).debug(sections).debug(solids).debug(supports).debug(load_cases).debug(combinations).analysis(analysis);
+        hasher.debug(&mesh.clone().unwrap_or_default());
         hasher.finish()
     }
 }

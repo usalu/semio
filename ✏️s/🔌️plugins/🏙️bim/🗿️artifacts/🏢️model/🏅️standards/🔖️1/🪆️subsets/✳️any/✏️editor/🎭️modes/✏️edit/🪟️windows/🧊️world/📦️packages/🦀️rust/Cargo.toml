@@ -104,5 +104,6 @@ semio-s-artifact-bim-model-spaces = { path = "../../../../../../../🧬️schema
 semio-s-artifact-bim-model-storey-levels = { path = "../../../../../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-tests = { path = "../../../../../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-tests-5 = { path = "../../../../../../../🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-bim-model-kit = { path = "../../../../../../🧰️kit/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-kit-core = { path = "../../../../../../🧰️kit/🧱️core/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-utilities = { path = "../../../../../../🪛️utilities/📦️packages/🦀️rust", features = ["testkit"] }

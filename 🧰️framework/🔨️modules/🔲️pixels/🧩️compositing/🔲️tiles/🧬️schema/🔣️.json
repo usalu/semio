@@ -82,7 +82,8 @@
       "required": ["id", "kind", "transform", "opacity", "blend", "visible", "mask"],
       "properties": {
         "id": { "type": "string" },
-        "kind": { "enum": ["pixels", "group", "adjustment"] },
+        "kind": { "enum": ["pixels", "group", "adjustment", "effect"] },
+        "effect": { "$ref": "semio.pixels.adjust/v1#/$defs/effect" },
         "image": { "type": "string" },
         "children": { "type": "array", "items": { "$ref": "#/definitions/Layer" } },
         "brightness": { "type": "number" },

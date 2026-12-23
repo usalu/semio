@@ -1,0 +1,45 @@
+import * as React from "react";
+import { useUiTranslation } from "../../🏷️Label/🟦️.tsx";
+
+/** ✏️ The inline name field of a tree row: Enter or leaving it commits, Escape cancels, and no key reaches the tree. */
+export function TreeRenameInput({ value, label, onDone }: { readonly value: string; readonly label: string; readonly onDone: (name: string | null, refocus: boolean) => void }) {
+  const { t } = useUiTranslation();
+  const [draft, setDraft] = React.useState(value);
+  const done = React.useRef(false);
+  const finish = (name: string | null, refocus: boolean): void => {
+    if (done.current) return;
+    done.current = true;
+    onDone(name === value ? null : name, refocus);
+  };
+  return (
+    <input
+      autoFocus
+      data-slot="tree-rename"
+      aria-label={t("ui.host.treeRename", { name: label })}
+      placeholder={label}
+      value={draft}
+      className="w-full min-w-0 rounded border bg-transparent px-single"
+      onFocus={(event) => event.target.select()}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => finish(draft, false)}
+      onClick={(event) => event.stopPropagation()}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+      onDragStart={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === "Enter") {
+          event.preventDefault();
+          finish(draft, true);
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          finish(null, true);
+        }
+      }}
+    />
+  );
+}

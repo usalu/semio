@@ -554,6 +554,12 @@ export function incomingFateV1(differs:boolean,same:boolean,base:boolean,older:b
  return older?"lost-apply":"merge-or-hold";
 }
 
+/** 🕰️ Twin of `content_order`: `newer` when the latest put of the content comes after the folded head, `earlier` when up to the head, `unknown` when no event put it. */
+export function contentOrderV1(puts:readonly (readonly [string,string|null])[],headHlc:string,sha256:string):"newer"|"earlier"|"unknown"{
+ const latest=puts.filter(([,held])=>held===sha256).map(([hlc])=>hlc).sort().at(-1);
+ return latest===undefined?"unknown":latest>headHlc?"newer":"earlier";
+}
+
 /** ♻️ Whether a local write of known earlier content is stale (schema `UnprovenRevertCase`): the head differs, the history holds the content, and either the replica has just resumed (a restore or copy written while it was down looks like an edit by any file stamp, so none proves it) or the file is not newer than the register row proves.
  * @see ./🧬️schema/🔣️.json `UnprovenRevertCase` */
 export function unprovenRevertIsStaleV1(head:string|null,sha256:string,known:boolean,row:Readonly<{mtimeMs:number;seenMs:number|null}>|null,fileMtimeMs:number,resumed:boolean):boolean{
@@ -808,9 +814,10 @@ export function rebaselineVerdictV1(active:boolean,caughtUp:boolean,head:"none"|
  return same?"publish":"restore";
 }
 
-/** ✏️ The verdict on one local file of a receive-only restart: `kept` for an edit made on top of what was applied (written at or after the marker `markerAtMs`, or more than a millisecond after the applied row was stamped while that row is still the fleet head `headHlc`: a fast-forward), else `set-back` (its bytes go under `lost/`, the head is applied).
+/** ✏️ The verdict on one local file of a receive-only restart: `kept` for content never published that is newer than the fleet head or has none, and for an edit made on top of what was applied (written at or after the marker `markerAtMs`, or more than a millisecond after the applied row was stamped while that row is still the fleet head `headHlc`: a fast-forward), else `set-back` (its bytes go under `lost/`, the head is applied).
  * @see ./🧬️schema/🔣️.json `RebaselineEditCase` */
-export function rebaselineEditVerdictV1(markerAtMs:number|null,mtimeMs:number,applied:Readonly<{hlc:string;mtimeMs:number}>|null,headHlc:string|null):"kept"|"set-back"{
+export function rebaselineEditVerdictV1(markerAtMs:number|null,mtimeMs:number,applied:Readonly<{hlc:string;mtimeMs:number}>|null,headHlc:string|null,published:boolean):"kept"|"set-back"{
+ if(!published&&(headHlc===null||Math.floor(mtimeMs)>Number(headHlc.split("-")[0])))return "kept";
  const ahead=applied!==null&&applied.mtimeMs>0&&applied.hlc===headHlc&&mtimeMs>applied.mtimeMs+1;
  return ahead||markerAtMs!==null&&mtimeMs>=markerAtMs?"kept":"set-back";
 }

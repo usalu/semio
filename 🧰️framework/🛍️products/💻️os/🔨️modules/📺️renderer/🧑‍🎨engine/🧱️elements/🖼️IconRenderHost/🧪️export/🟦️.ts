@@ -59,6 +59,15 @@ test("render and delivery failures leave no running task and announce failure",a
   expect(notices.at(-1)).toContain("failed");expect(iconExportJobsSnapshot()).toEqual([]);
  }
 });
+test("one failed image is named and the other images are still delivered",async()=>{
+ for(const failing of [1,2]){
+  const delivered:string[]=[],notices:string[]=[];
+  const outcome=await runIconExportBatch(items,host({render:async(request:number)=>{if(request===failing)throw Error("render failure");return request},deliver:(name:string)=>delivered.push(name),announce:(text:string)=>notices.push(text)}));
+  const [failed,kept]=failing===1?["one.png","two.svg"]:["two.svg","one.png"];
+  expect(outcome).toEqual({outcome:"failed",completed:1,reason:failed+": render failure"});
+  expect(delivered).toEqual([kept!]);expect(notices.at(-1)).toContain(failed!);expect(iconExportJobsSnapshot()).toEqual([]);
+ }
+});
 test("cancellation before work starts prevents rendering",async()=>{
  let renders=0;
  const outcome=await runIconExportBatch(items,host({yieldToHost:async()=>{const row=iconExportJobsSnapshot()[0]!;cancelIconExport(iconExportTaskId(row.job));},render:async()=>{renders++;return 1}}));

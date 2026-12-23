@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.axisrotation",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Axis rotation",
+      "de": "Achsdrehung"
+    },
+    "reuse": {
+      "en": "Axis rotation",
+      "de": "Achsdrehung"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Rotation of the building axis against the X axis.",
+      "de": "Drehung der Gebäudeachse gegen die X-Achse."
+    },
+    "reuse": {
+      "en": "Rotation of the building axis against the X axis.",
+      "de": "Drehung der Gebäudeachse gegen die X-Achse."
+    }
+  },
+  "field": "axisRotation",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "rad",
+    "minimum": -6.2832,
+    "maximum": 6.2832
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

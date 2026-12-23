@@ -2,10 +2,9 @@
   "schema": "spatial.interaction",
   "id": "surface.networkSrf",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "NetworkSrf", "de": "Netzfläche" },
-    "reuse": { "en": "NetworkSrf", "de": "Netzfläche" }
-  },
+  "label": {"native": {"en": "NetworkSrf", "de": "Netzfläche"}, "reuse": {"en": "NetworkSrf", "de": "Netzfläche"}},
+  "key": "k",
+  "produces": {"typology": "spatial.shape.surface.network-srf"},
   "interaction": {
     "spatialGroundPick": false,
     "pickDisabledStates": ["idle", "committed"],
@@ -14,6 +13,168 @@
     "verticalRodStates": [],
     "heightConfirmState": null
   },
+  "definitions": [
+    {"name": "pickedCurves", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curves"}]}},
+    {
+      "name": "curveCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "curves"}]}},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curves"}]}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "pieceCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "wires"}]}},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wires"}]}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "isClosedLoop",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "pieceCount"}, "right": {"kind": "const", "value": 1}},
+          {
+            "kind": "call",
+            "function": "field",
+            "args": [
+              {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wires"}, {"kind": "index", "index": 0}]},
+              {"kind": "const", "value": "closed"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "curveIds",
+      "value": {
+        "kind": "sequence",
+        "count": {"kind": "definition", "name": "curveCount"},
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "field",
+          "args": [
+            {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "pickedCurves"}, {"kind": "var", "name": "i"}]},
+            {"kind": "const", "value": "id"}
+          ]
+        }
+      }
+    },
+    {
+      "name": "curveRecords",
+      "value": {
+        "kind": "sequence",
+        "count": {"kind": "definition", "name": "curveCount"},
+        "index": "i",
+        "item": {
+          "kind": "object",
+          "fields": {
+            "id": {
+              "kind": "call",
+              "function": "field",
+              "args": [
+                {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "pickedCurves"}, {"kind": "var", "name": "i"}]},
+                {"kind": "const", "value": "id"}
+              ]
+            },
+            "edges": {
+              "kind": "list",
+              "items": [
+                {
+                  "kind": "call",
+                  "function": "field",
+                  "args": [
+                    {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "pickedCurves"}, {"kind": "var", "name": "i"}]},
+                    {"kind": "const", "value": "id"}
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "curveNumbers",
+      "value": {
+        "kind": "sequence",
+        "count": {"kind": "definition", "name": "curveCount"},
+        "index": "i",
+        "item": {
+          "kind": "object",
+          "fields": {
+            "position": {
+              "kind": "call",
+              "function": "midpoint",
+              "args": [
+                {
+                  "kind": "call",
+                  "function": "field",
+                  "args": [
+                    {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "pickedCurves"}, {"kind": "var", "name": "i"}]},
+                    {"kind": "const", "value": "min"}
+                  ]
+                },
+                {
+                  "kind": "call",
+                  "function": "field",
+                  "args": [
+                    {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "pickedCurves"}, {"kind": "var", "name": "i"}]},
+                    {"kind": "const", "value": "max"}
+                  ]
+                }
+              ]
+            },
+            "value": {"kind": "binop", "operation": "+", "left": {"kind": "var", "name": "i"}, "right": {"kind": "const", "value": 1}}
+          }
+        }
+      }
+    },
+    {
+      "name": "enoughCurves",
+      "value": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "curveCount"}, "right": {"kind": "const", "value": 4}}
+    },
+    {
+      "name": "isOpenFour",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "curveCount"}, "right": {"kind": "const", "value": 4}},
+          {"kind": "not", "arg": {"kind": "definition", "name": "isClosedLoop"}}
+        ]
+      }
+    },
+    {
+      "name": "countHintAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "enoughCurves"},
+        "then": {"kind": "const", "value": null},
+        "else": {"kind": "const", "value": [0, 0, 0.95]}
+      }
+    },
+    {
+      "name": "openHintAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isOpenFour"},
+        "then": {"kind": "const", "value": [0, 0, 1.3]},
+        "else": {"kind": "const", "value": null}
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "canSpan",
+      "expr": {"kind": "all", "args": [{"kind": "definition", "name": "enoughCurves"}, {"kind": "not", "arg": {"kind": "definition", "name": "isOpenFour"}}]}
+    }
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -26,59 +187,25 @@
               {
                 "target": "select_curves_in_network",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": [0, 0, 0]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "const", "value": [0, 0, 0]}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "const", "value": []}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "curves"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "wires"}]}}
                 ]
               }
             ]
@@ -91,8 +218,8 @@
           "accept": ["wire", "edge"],
           "multiple": true,
           "prompt": {
-            "native": { "en": "Select curves in network", "de": "Kurven im Netz auswählen" },
-            "reuse": { "en": "Select curves in network", "de": "Kurven im Netz auswählen" }
+            "native": {"en": "Select four or more network curves, then press Enter", "de": "Vier oder mehr Netzkurven wählen, dann Enter drücken"},
+            "reuse": {"en": "Select four or more network curves, then press Enter", "de": "Vier oder mehr Netzkurven wählen, dann Enter drücken"}
           }
         },
         "on": [
@@ -102,30 +229,20 @@
               {
                 "target": "select_curves_in_network",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Select", "de": "Auswählen" },
-                  "reuse": { "en": "Select", "de": "Auswählen" }
-                },
+                "label": {"native": {"en": "Take selection", "de": "Auswahl übernehmen"}, "reuse": {"en": "Take selection", "de": "Auswahl übernehmen"}},
                 "effects": [
                   {
                     "mutation": "action",
                     "action": "command.addSelection",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "curves"
-                      },
-                      "targets": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "targets"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "curves"},
+                      "targets": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
                     }
+                  },
+                  {
+                    "mutation": "scene.wires",
+                    "selection": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curves"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "wires"}]}
                   }
                 ]
               }
@@ -136,11 +253,9 @@
             "transitions": [
               {
                 "target": "networksrf_options_dialog",
-                "key": "Enter",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "guard": "canSpan",
+                "key": "f",
+                "label": {"native": {"en": "Continue", "de": "Weiter"}, "reuse": {"en": "Continue", "de": "Weiter"}}
               }
             ]
           },
@@ -149,12 +264,26 @@
             "transitions": [
               {
                 "target": "networksrf_options_dialog",
+                "guard": "canSpan",
                 "key": "RightClick",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "label": {"native": {"en": "Continue", "de": "Weiter"}, "reuse": {"en": "Continue", "de": "Weiter"}}
               }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -164,41 +293,33 @@
         "on": [
           {
             "event": "dialog.ok",
+            "transitions": [{"target": "committed", "label": {"native": {"en": "Create", "de": "Erstellen"}, "reuse": {"en": "Create", "de": "Erstellen"}}}]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {"target": "committed", "key": "f", "label": {"native": {"en": "Create", "de": "Erstellen"}, "reuse": {"en": "Create", "de": "Erstellen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
             "transitions": [
               {
-                "target": "committed",
-                "key": "o",
-                "label": {
-                  "native": { "en": "OK", "de": "OK" },
-                  "reuse": { "en": "OK", "de": "OK" }
-                },
-                "effects": [
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "dialogAccepted"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": true
-                    }
-                  }
-                ]
+                "target": "select_curves_in_network",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
@@ -208,64 +329,77 @@
         "items": [
           {
             "kind": "label",
-            "id": "select_curves_in_network-prompt",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Select curves in network", "de": "Kurven im Netz auswählen" },
-              "reuse": { "en": "Select curves in network", "de": "Kurven im Netz auswählen" }
+              "native": {"en": "Select four or more network curves, then press Enter", "de": "Vier oder mehr Netzkurven wählen, dann Enter drücken"},
+              "reuse": {"en": "Select four or more network curves, then press Enter", "de": "Vier oder mehr Netzkurven wählen, dann Enter drücken"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0, 0.6]}
           },
           {
-            "kind": "preview",
-            "id": "select_curves_in_network-preview",
+            "kind": "entity-highlight",
+            "id": "network-curves",
             "role": "preview",
-            "previewKind": "network-curves",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
+            "geometryEntityKind": "wire",
+            "entityId": {"kind": "definition", "name": "curveIds"}
+          },
+          {"kind": "markers", "id": "curve-numbers", "role": "index", "items": {"kind": "definition", "name": "curveNumbers"}},
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "curves",
+                "label": {"native": {"en": "Network curves", "de": "Netzkurven"}, "reuse": {"en": "Network curves", "de": "Netzkurven"}},
+                "value": {"kind": "definition", "name": "curveCount"},
+                "quantity": "count",
+                "tone": {
+                  "kind": "if",
+                  "condition": {"kind": "definition", "name": "enoughCurves"},
+                  "then": {"kind": "const", "value": "good"},
+                  "else": {"kind": "const", "value": "warning"}
+                }
               },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "curves"
-                  }
-                ]
+              {
+                "id": "pieces",
+                "label": {
+                  "native": {"en": "Connected pieces", "de": "Zusammenhängende Stücke"},
+                  "reuse": {"en": "Connected pieces", "de": "Zusammenhängende Stücke"}
+                },
+                "value": {"kind": "definition", "name": "pieceCount"},
+                "quantity": "count"
               }
-            }
+            ]
+          },
+          {
+            "kind": "label",
+            "id": "missing",
+            "role": "hint",
+            "text": {
+              "native": {"en": "Select at least four curves; {n} selected", "de": "Mindestens vier Kurven wählen; {n} gewählt"},
+              "reuse": {"en": "Select at least four curves; {n} selected", "de": "Mindestens vier Kurven wählen; {n} gewählt"}
+            },
+            "position": {"kind": "definition", "name": "countHintAnchor"},
+            "tone": {"kind": "const", "value": "warning"},
+            "values": {"n": {"value": {"kind": "definition", "name": "curveCount"}, "quantity": "count"}}
+          },
+          {
+            "kind": "label",
+            "id": "open",
+            "role": "hint",
+            "text": {
+              "native": {
+                "en": "Four boundary curves must meet end to end in one closed loop",
+                "de": "Vier Randkurven müssen sich Ende an Ende zu einer geschlossenen Schleife verbinden"
+              },
+              "reuse": {
+                "en": "Four boundary curves must meet end to end in one closed loop",
+                "de": "Vier Randkurven müssen sich Ende an Ende zu einer geschlossenen Schleife verbinden"
+              }
+            },
+            "position": {"kind": "definition", "name": "openHintAnchor"},
+            "tone": {"kind": "const", "value": "warning"}
           }
         ]
       },
@@ -274,88 +408,56 @@
         "items": [
           {
             "kind": "label",
-            "id": "networksrf_options_dialog-prompt",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "NetworkSrf options", "de": "Netzflächen-Optionen" },
-              "reuse": { "en": "NetworkSrf options", "de": "Netzflächen-Optionen" }
+              "native": {"en": "Press Enter or F to create the surface", "de": "Enter oder F drücken, um die Fläche zu erzeugen"},
+              "reuse": {"en": "Press Enter or F to create the surface", "de": "Enter oder F drücken, um die Fläche zu erzeugen"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0, 0.6]}
           },
           {
-            "kind": "preview",
-            "id": "networksrf_options_dialog-preview",
+            "kind": "entity-highlight",
+            "id": "network-curves",
             "role": "preview",
-            "previewKind": "dialog",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
+            "geometryEntityKind": "wire",
+            "entityId": {"kind": "definition", "name": "curveIds"}
+          },
+          {"kind": "markers", "id": "curve-numbers", "role": "index", "items": {"kind": "definition", "name": "curveNumbers"}},
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "curves",
+                "label": {"native": {"en": "Network curves", "de": "Netzkurven"}, "reuse": {"en": "Network curves", "de": "Netzkurven"}},
+                "value": {"kind": "definition", "name": "curveCount"},
+                "quantity": "count",
+                "tone": {
+                  "kind": "if",
+                  "condition": {"kind": "definition", "name": "enoughCurves"},
+                  "then": {"kind": "const", "value": "good"},
+                  "else": {"kind": "const", "value": "warning"}
+                }
               },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
+              {
+                "id": "pieces",
+                "label": {
+                  "native": {"en": "Connected pieces", "de": "Zusammenhängende Stücke"},
+                  "reuse": {"en": "Connected pieces", "de": "Zusammenhängende Stücke"}
+                },
+                "value": {"kind": "definition", "name": "pieceCount"},
+                "quantity": "count"
               }
-            }
+            ]
           }
         ]
       }
     ]
   },
   "commit": {
-    "fromStates": ["ready"],
-    "operation": {
-      "kind": "action",
-      "action": "command.finish",
-      "params": {
-        "commandId": {
-          "kind": "const",
-          "value": "surface.networkSrf"
-        },
-        "resultKind": {
-          "kind": "const",
-          "value": "networkSurface"
-        }
-      }
-    }
-  },
-  "key": "k",
-  "produces": {
-    "typology": "spatial.shape.surface.network-srf"
+    "when": "canSpan",
+    "fromStates": ["committed"],
+    "operation": {"kind": "action", "action": "surface.network", "params": {"curves": {"kind": "definition", "name": "curveRecords"}}}
   }
 }

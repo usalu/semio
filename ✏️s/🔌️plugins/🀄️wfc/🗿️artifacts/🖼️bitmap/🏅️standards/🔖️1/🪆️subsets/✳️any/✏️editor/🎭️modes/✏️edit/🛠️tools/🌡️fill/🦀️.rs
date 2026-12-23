@@ -24,6 +24,11 @@ use std::sync::Arc;
 
 //#region 🔖️Constants
 pub const TOOL_ID: &str = "fill";
+/// 🎯️ The run that collapses only the pixels the output window's configuration names.
+pub const COLLAPSE_TOOL_ID: &str = "collapse";
+/// 🧮️ Outputs up to this size publish per-pixel candidates with every tick.
+pub const BOARD_MAXIMUM_CELLS: usize = 16_384;
+const WAVE_MAXIMUM: usize = 1_024;
 pub const RUN_JOB_KIND: &str = "s.wfc.bitmap.fill.run";
 pub const PAYLOAD_SCHEMA_ID: &str = "s.wfc.bitmap.fill.tick.payload.v1";
 pub const COMMIT_SOLVE_ACTION_ID: &str = "commit-fill-solve";
@@ -34,6 +39,12 @@ const FILL_PAYLOAD_SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 const FILL_VISIBLE_BURST: usize = 48;
 const FILL_TRACE_RETAIN: usize = 512;
 //#endregion 🔖️Constants
+
+//#region 🧩️Parts
+#[path = "🧩️parts/🦀️.rs"]
+mod parts;
+pub use parts::*;
+//#endregion 🧩️Parts
 
 //#region 🎞Payload
 /// 👁️ One cell the search tried during a burst. `discarded` marks a collapse the search undid.
@@ -54,6 +65,20 @@ pub struct BitmapFillPayload {
     pub contradiction: bool,
     pub done: bool,
     pub trace: Vec<BitmapFillTraceEvent>,
+    /// 🔢️ Base64, one byte per pixel: how many palette colours it can still take. Empty when the output is too large.
+    pub counts: String,
+    /// 🌈️ Base64, three bytes per pixel: the share-weighted blend of those colours.
+    pub blend: String,
+    pub active: Option<u32>,
+    pub wave: Vec<u32>,
+    pub conflict: Option<u32>,
+    pub backtrack: Vec<u32>,
+    /// 🧾️ Base64 packed records of the changed pixels; only on a tick (`revision` above 0).
+    pub cells: String,
+    pub revision: u64,
+    pub base: u64,
+    pub part: u32,
+    pub parts: u32,
 }
 
 impl BitmapFillPayload {
@@ -64,8 +89,8 @@ impl BitmapFillPayload {
 
     /// 📤 Encode as the normative JSON object.
     pub fn encode_json(&self) -> String {
-        format!(
-            "{{\"pixels\":{},\"decided\":{},\"width\":{},\"height\":{},\"contradiction\":{},\"done\":{},\"trace\":{}}}",
+        let mut text = format!(
+            "{{\"pixels\":{},\"decided\":{},\"width\":{},\"height\":{},\"contradiction\":{},\"done\":{},\"trace\":{},\"counts\":{},\"blend\":{},\"active\":{},\"wave\":{},\"conflict\":{},\"backtrack\":{}}}",
             crate::standards::v1::subsets::any::io::text::snapshot::bitmap_json_encode(&self.pixels),
             crate::standards::v1::subsets::any::io::text::snapshot::bitmap_json_encode(&self.decided),
             self.width,
@@ -73,7 +98,18 @@ impl BitmapFillPayload {
             if self.contradiction { "true" } else { "false" },
             if self.done { "true" } else { "false" },
             trace_json(&self.trace),
-        )
+            crate::standards::v1::subsets::any::io::text::snapshot::bitmap_json_encode(&self.counts),
+            crate::standards::v1::subsets::any::io::text::snapshot::bitmap_json_encode(&self.blend),
+            optional_json(self.active),
+            list_json(&self.wave),
+            optional_json(self.conflict),
+            list_json(&self.backtrack),
+        );
+        if self.revision != 0 {
+            text.pop();
+            text.push_str(&format!(",\"cells\":{},\"revision\":{},\"base\":{},\"part\":{},\"parts\":{}}}", crate::standards::v1::subsets::any::io::text::snapshot::bitmap_json_encode(&self.cells), self.revision, self.base, self.part, self.parts));
+        }
+        text
     }
 
     /// 📥 Decode the normative JSON object.
@@ -93,6 +129,17 @@ impl BitmapFillPayload {
             contradiction: object.get("contradiction")?.as_bool()?,
             done: object.get("done")?.as_bool()?,
             trace: decode_trace(object.get("trace")),
+            counts: object.get("counts").and_then(|value| value.as_str()).unwrap_or_default().to_owned(),
+            blend: object.get("blend").and_then(|value| value.as_str()).unwrap_or_default().to_owned(),
+            active: object.get("active").and_then(|value| value.as_u64()).map(|value| value as u32),
+            wave: decode_list(object.get("wave")),
+            conflict: object.get("conflict").and_then(|value| value.as_u64()).map(|value| value as u32),
+            backtrack: decode_list(object.get("backtrack")),
+            cells: object.get("cells").and_then(|value| value.as_str()).unwrap_or_default().to_owned(),
+            revision: object.get("revision").and_then(|value| value.as_u64()).unwrap_or_default(),
+            base: object.get("base").and_then(|value| value.as_u64()).unwrap_or_default(),
+            part: object.get("part").and_then(|value| value.as_u64()).unwrap_or_default() as u32,
+            parts: object.get("parts").and_then(|value| value.as_u64()).unwrap_or_default() as u32,
         })
     }
 
@@ -100,6 +147,7 @@ impl BitmapFillPayload {
     pub fn to_set_solve(&self) -> SetSolve {
         SetSolve {
             output_pixels: if self.contradiction || self.pixels.is_empty() { None } else { Some(self.pixels.clone()) },
+            output_decided: (!self.contradiction && self.decided_count() < (self.width as usize).saturating_mul(self.height as usize)).then(|| self.decided.clone()),
             contradiction: self.contradiction,
             output_width: self.width,
             output_height: self.height, source_revision: String::new(),
@@ -140,7 +188,19 @@ pub fn payload_from_assignment(width: u32, height: u32, cells: &[(usize, u8)], c
             decided[index] = 1;
         }
     }
-    BitmapFillPayload { pixels: encode_base64(&pixels), decided: encode_base64(&decided), width, height, contradiction, done, trace: Vec::new() }
+    BitmapFillPayload { pixels: encode_base64(&pixels), decided: encode_base64(&decided), width, height, contradiction, done, ..Default::default() }
+}
+
+fn optional_json(value: Option<u32>) -> String {
+    value.map_or_else(|| "null".to_string(), |value| value.to_string())
+}
+
+fn list_json(values: &[u32]) -> String {
+    format!("[{}]", values.iter().map(u32::to_string).collect::<Vec<_>>().join(","))
+}
+
+fn decode_list(value: Option<&semio_framework_pack_json::Value>) -> Vec<u32> {
+    value.and_then(|value| value.as_array()).map(|items| items.iter().filter_map(|item| item.as_u64().map(|value| value as u32)).collect()).unwrap_or_default()
 }
 
 fn trace_json(trace: &[BitmapFillTraceEvent]) -> String {
@@ -214,15 +274,15 @@ impl FillStage {
 
     fn label(self) -> LocalizedLabel {
         match self {
-            Self::InitializeDomains => LocalizedLabel::native("Initializing domains", "Domänen werden initialisiert"),
+            Self::InitializeDomains => LocalizedLabel::native("Preparing options", "Optionen werden vorbereitet"),
             Self::FindMinimumEntropySlot => LocalizedLabel::native("Finding minimum entropy", "Minimale Entropie wird gesucht"),
             Self::ChooseCandidate => LocalizedLabel::native("Choosing a candidate", "Kandidat wird gewählt"),
-            Self::PropagateCompatibilityEdge => LocalizedLabel::native("Propagating compatibility", "Kompatibilität wird propagiert"),
+            Self::PropagateCompatibilityEdge => LocalizedLabel::native("Propagating compatibility", "Kompatibilität wird weitergegeben"),
             Self::DetectContradiction => LocalizedLabel::native("Detecting contradiction", "Widerspruch wird erkannt"),
-            Self::BacktrackTrailEntry => LocalizedLabel::native("Backtracking", "Zurückverfolgen"),
-            Self::CommitSlot => LocalizedLabel::native("Committing a slot", "Slot wird festgelegt"),
-            Self::MaterializeCheckpoint => LocalizedLabel::native("Materializing checkpoint", "Prüfpunkt wird materialisiert"),
-            Self::MaterializeCommit => LocalizedLabel::native("Materializing commit", "Commit wird materialisiert"),
+            Self::BacktrackTrailEntry => LocalizedLabel::native("Backtracking", "Rücksprung"),
+            Self::CommitSlot => LocalizedLabel::native("Committing a pixel", "Pixel wird festgelegt"),
+            Self::MaterializeCheckpoint => LocalizedLabel::native("Saving checkpoint", "Zwischenstand wird gespeichert"),
+            Self::MaterializeCommit => LocalizedLabel::native("Materializing commit", "Ergebnis wird erstellt"),
             Self::Complete => LocalizedLabel::native("Complete", "Abgeschlossen"),
         }
     }
@@ -249,10 +309,12 @@ enum FillCounter {
     Decided,
     Backtracks,
     Total,
+    Part,
+    Parts,
 }
 
 impl FillCounter {
-    const ALL: [Self; 4] = [Self::Observations, Self::Decided, Self::Backtracks, Self::Total];
+    const ALL: [Self; 6] = [Self::Observations, Self::Decided, Self::Backtracks, Self::Total, Self::Part, Self::Parts];
 
     fn index(self) -> u16 {
         self as u16
@@ -264,6 +326,8 @@ impl FillCounter {
             Self::Decided => "decided",
             Self::Backtracks => "backtracks",
             Self::Total => "total",
+            Self::Part => "part",
+            Self::Parts => "parts",
         }
     }
 
@@ -271,8 +335,10 @@ impl FillCounter {
         match self {
             Self::Observations => LocalizedLabel::native("Observations", "Beobachtungen"),
             Self::Decided => LocalizedLabel::native("Decided cells", "Festgelegte Zellen"),
-            Self::Backtracks => LocalizedLabel::native("Backtracks", "Rückschritte"),
+            Self::Backtracks => LocalizedLabel::native("Backtracks", "Rücksprünge"),
             Self::Total => LocalizedLabel::native("Total", "Gesamt"),
+            Self::Part => LocalizedLabel::native("List part", "Listenteil"),
+            Self::Parts => LocalizedLabel::native("List parts", "Listenteile"),
         }
     }
 }
@@ -317,19 +383,19 @@ impl FillReason {
     fn verdict(self) -> ToolRunVerdict {
         match self {
             Self::Collapsed | Self::Contradiction => ToolRunVerdict::Success,
-            Self::Cancelled | Self::BacktrackBudgetExhausted | Self::AttemptsExhausted => ToolRunVerdict::Warning,
-            Self::Fault => ToolRunVerdict::Danger,
+            Self::Cancelled => ToolRunVerdict::Warning,
+            Self::Fault | Self::BacktrackBudgetExhausted | Self::AttemptsExhausted => ToolRunVerdict::Danger,
         }
     }
 
     fn template(self) -> LocalizedLabel {
         match self {
             Self::Collapsed => LocalizedLabel::native("Collapsed", "Kollabiert"),
-            Self::Contradiction => LocalizedLabel::native("Contradiction", "Widerspruch"),
+            Self::Contradiction => LocalizedLabel::native("No solution fits these rules. Relax a rule or remove a pin, then solve again.", "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine angeheftete Zelle lösen und erneut starten."),
             Self::Cancelled => LocalizedLabel::native("Cancelled", "Abgebrochen"),
-            Self::Fault => LocalizedLabel::native("Fault", "Fehler"),
-            Self::BacktrackBudgetExhausted => LocalizedLabel::native("Backtrack budget exhausted", "Rücksprungbudget erschöpft"),
-            Self::AttemptsExhausted => LocalizedLabel::native("Attempts exhausted", "Versuche erschöpft"),
+            Self::Fault => LocalizedLabel::native("The solver stopped because of an internal error. Solve again.", "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."),
+            Self::BacktrackBudgetExhausted => LocalizedLabel::native("The search gave up after too many backtracks. Raise the backtrack limit or relax the rules.", "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen. Rücksprunggrenze erhöhen oder Regeln lockern."),
+            Self::AttemptsExhausted => LocalizedLabel::native("Every attempt ran into a contradiction. Allow more attempts or relax the rules.", "Jeder Versuch endete in einem Widerspruch. Mehr Versuche erlauben oder Regeln lockern."),
         }
     }
 }
@@ -337,6 +403,11 @@ impl FillReason {
 /// 🛠️ Stitched into the editor manifest by `crate::editor::bitmap::create_bitmap_editor`.
 pub fn definition(output_window: &str) -> ToolDefinition {
     ToolDefinition { run: Some(run_definition(output_window)), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Fill", "Füllen"), "paint-bucket")) }
+}
+
+/// 🎯️ The tool that collapses the selected pixels only; the rest stays open and consistent.
+pub fn collapse_definition(output_window: &str) -> ToolDefinition {
+    ToolDefinition { run: Some(run_definition(output_window)), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(COLLAPSE_TOOL_ID, LocalizedLabel::native("Collapse Selected", "Auswahl kollabieren"), "target")) }
 }
 
 /// ⏯️ Read-only collapse: restart on base or settings change, no provisional document ops.
@@ -358,12 +429,13 @@ pub fn run_definition(output_window: &str) -> ToolRunDefinition {
     }
 }
 
-/// 🚀 Host effect that starts this fill run from the Solve action.
-pub fn start_fill_effect() -> Effect {
+/// 🚀 Host effect that starts the run `tool_id`, addressed at one window when given.
+pub fn start_effect(tool_id: &str, window_id: Option<&str>) -> Effect {
+    let args = std::iter::once((semio_framework_tool_run::TOOL_RUN_ARG_TOOL_ID.to_string(), semio_framework_pack_json::Value::from(tool_id))).chain(window_id.map(|id| (semio_framework_tool_run::TOOL_RUN_ARG_WINDOW_ID.to_string(), semio_framework_pack_json::Value::from(id))));
     Effect::DispatchAction {
         req: RequestId(COMMIT_SOLVE_REQUEST ^ 1),
         action: semio_framework_tool_run::TOOL_RUN_START_ACTION_ID.into(),
-        args: Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::object([(semio_framework_tool_run::TOOL_RUN_ARG_TOOL_ID.to_string(), TOOL_ID.into())]))),
+        args: Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::object(args.collect::<Vec<_>>()))),
         delay_ms: 0,
     }
 }
@@ -403,12 +475,27 @@ pub struct BitmapFillRunJob {
     closing: bool,
     trace: Vec<BitmapFillTraceEvent>,
     visible_turns: u64,
+    scope: Option<Vec<u32>>,
+    board: BitmapFillBoard,
+    changed: Vec<engine::ids::NodeId>,
+    fresh: std::collections::BTreeMap<u32, BitmapFillCell>,
+    scoped: Option<std::collections::BTreeSet<u32>>,
+    revision: u64,
+    outbox: std::collections::VecDeque<BitmapFillPayload>,
+    outbox_tick: Option<(FillStage, FillReason, ToolRunState)>,
+    commit_due: bool,
 }
 
 impl BitmapFillRunJob {
     /// 🏗 Build from a tool-run request.
     pub fn from_request<A: ArtifactApp<Snapshot = BitmapSnapshot>>(request: ToolRunJobRequest<'_, A>) -> Result<Self, Fault> {
         Ok(Self::new(request.identity, request.port.clone(), request.snapshot.as_ref().clone(), semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(u64::from(request.identity.generation)), request.snapshot.seed)))
+    }
+
+    /// 🎯️ Restricts the run to these row-major pixels.
+    pub fn with_scope(mut self, scope: Vec<u32>) -> Self {
+        self.scope = Some(scope);
+        self
     }
 
     /// 🏗 Build a fresh run over `snapshot`.
@@ -430,6 +517,15 @@ impl BitmapFillRunJob {
             closing: false,
             trace: Vec::new(),
             visible_turns: 0,
+            scope: None,
+            board: BitmapFillBoard::default(),
+            changed: Vec::new(),
+            fresh: Default::default(),
+            scoped: None,
+            revision: 0,
+            outbox: Default::default(),
+            outbox_tick: None,
+            commit_due: false,
         }
     }
 
@@ -451,21 +547,89 @@ impl BitmapFillRunJob {
         self.committed_solve.as_ref()
     }
 
-    fn publish_tick(&mut self, _context: &mut StepContext<'_>, payload: BitmapFillPayload, stage: FillStage, reason: FillReason, state: ToolRunState) -> FillRun {
-        let decided = payload.decided_count() as u64;
+    /// 🧮️ Adds what every pixel can still become and what the search is touching.
+    fn annotate(&mut self, payload: &mut BitmapFillPayload) {
+        let cells = (self.snapshot.output.width as usize).saturating_mul(self.snapshot.output.height as usize);
+        let Some(child) = self.child.as_ref() else { return };
+        if cells > BOARD_MAXIMUM_CELLS || payload.done {
+            return;
+        }
+        let activity = child.activity();
+        payload.active = activity.active.map(|node| node.index() as u32);
+        payload.wave = activity.wave.iter().take(WAVE_MAXIMUM).map(|node| node.index() as u32).collect();
+        payload.conflict = activity.contradiction.map(|node| node.index() as u32);
+        payload.backtrack = activity.backtrack.iter().take(WAVE_MAXIMUM).map(|node| node.index() as u32).collect();
+    }
+
+    /// 🔄️ Folds the pixels the engine reports as changed into the board and remembers them for the next tick; only pixels in the run's scope are decided.
+    fn sync_board(&mut self) {
+        let cells = (self.snapshot.output.width as usize).saturating_mul(self.snapshot.output.height as usize);
+        let (Some(child), Some(parts)) = (self.child.as_mut(), self.parts.as_ref()) else { return };
+        if self.board.cells.len() != cells {
+            self.board = BitmapFillBoard::new(cells);
+        }
+        self.changed.clear();
+        child.drain_changed(&mut self.changed);
+        for node in &self.changed {
+            let index = node.index();
+            let Some(domain) = child.domain(*node) else { continue };
+            if index >= cells {
+                continue;
+            }
+            let chosen = domain.first_set().filter(|_| domain.count_ones() == 1).map(|pattern| parts.decoder.anchor_tile(pattern).get() as u8);
+            let decided = chosen.filter(|_| self.scoped.as_ref().is_none_or(|scope| scope.contains(&(index as u32))));
+            let mut cell = BitmapFillCell { decided: decided.is_some(), color: decided.unwrap_or_default(), ..Default::default() };
+            if cells <= BOARD_MAXIMUM_CELLS {
+                let shares = crate::inferences::bitmap_color_shares(&parts.model, &parts.decoder, domain);
+                cell.count = shares.len().min(usize::from(u8::MAX)) as u8;
+                cell.blend.copy_from_slice(&crate::inferences::bitmap_blend(&self.snapshot.input.palette, &shares)[..3]);
+            }
+            if self.board.set(index as u32, cell) {
+                self.fresh.insert(index as u32, cell);
+            }
+        }
+    }
+
+    /// 🪫️ Whether the search gave up on a budget: its domains are reset then, so the board keeps what was decided.
+    fn stopped_early(&self) -> bool {
+        self.child.as_ref().and_then(|job| job.failure()).is_some_and(|failure| failure.kind != engine::job::WfcFailureKind::Unsatisfiable)
+    }
+
+    fn publish_tick(&mut self, _context: &mut StepContext<'_>, mut head: BitmapFillPayload, stage: FillStage, reason: FillReason, state: ToolRunState) -> FillRun {
+        self.annotate(&mut head);
+        head.revision = self.revision + 1;
+        head.base = self.revision;
+        let records = pack_records(std::mem::take(&mut self.fresh));
+        self.outbox = split_records(&records).into_iter().map(|(part, parts, cells)| {
+            let first = part == 0;
+            BitmapFillPayload { cells, part, parts, trace: if first { head.trace.clone() } else { Vec::new() }, wave: if first { head.wave.clone() } else { Vec::new() }, backtrack: if first { head.backtrack.clone() } else { Vec::new() }, ..head.clone() }
+        }).collect();
+        self.outbox_tick = Some((stage, reason, state));
+        self.publish_next()
+    }
+
+    /// 📨️ Publishes the next part of the pending tick; the run settles and the result is handed over only with the last one.
+    fn publish_next(&mut self) -> FillRun {
+        let (Some((stage, reason, state)), Some(payload)) = (self.outbox_tick, self.outbox.pop_front()) else { return FillRun::Yield };
+        let last = self.outbox.is_empty();
+        let decided = self.board.decided() as u64;
         let observations = self.child.as_ref().map(|job| job.preview(0).observations).unwrap_or(0);
         let backtracks = self.child.as_ref().map(|job| job.preview(0).backtracks).unwrap_or(0);
         let total = (self.snapshot.output.width as u64).saturating_mul(self.snapshot.output.height as u64);
-        let counters = vec![
+        let mut counters = vec![
             ToolRunCounter { counter: FillCounter::Observations.index(), value: observations },
             ToolRunCounter { counter: FillCounter::Decided.index(), value: decided },
             ToolRunCounter { counter: FillCounter::Backtracks.index(), value: backtracks },
             ToolRunCounter { counter: FillCounter::Total.index(), value: total },
         ];
+        if payload.parts > 1 {
+            counters.push(ToolRunCounter { counter: FillCounter::Part.index(), value: u64::from(payload.part) + 1 });
+            counters.push(ToolRunCounter { counter: FillCounter::Parts.index(), value: u64::from(payload.parts) });
+        }
         let progress = ToolRunProgress {
             identity: self.identity,
             sequence: 0,
-            state,
+            state: if last { state } else { ToolRunState::Running },
             stage: stage.index(),
             completed: self.visible_turns,
             total: None,
@@ -474,17 +638,29 @@ impl BitmapFillRunJob {
             conflicts: 0,
             steps: semio_framework_tool_run::ToolRunStepRing::new(),
         };
-        let _ = self.writer.step(ToolRunStepKind::Info, stage.index(), reason.code(), None, &[ToolRunStepArg::Unsigned(decided)]);
+        if last {
+            let kind = if matches!(reason, FillReason::BacktrackBudgetExhausted | FillReason::AttemptsExhausted) { ToolRunStepKind::Danger } else { ToolRunStepKind::Info };
+            let _ = self.writer.step(kind, stage.index(), reason.code(), None, &[ToolRunStepArg::Unsigned(decided)]);
+        }
         self.writer.progress(progress);
         self.writer.payload(payload.encode_json().into_bytes());
         let Some(tick) = self.writer.finish() else {
-            return self.fault("bitmap-fill-payload-empty");
+            return self.fault("wfc.bitmap.solve.internal-error");
         };
         let Ok(bytes) = tick.encode() else {
-            return self.fault("bitmap-fill-payload-capacity");
+            return self.fault("wfc.bitmap.solve.internal-error");
         };
-        self.last_payload = Some(payload);
+        BitmapFillFolds::take(self.identity.id, &payload);
+        if last {
+            self.revision = payload.revision;
+        }
+        if payload.part == 0 {
+            self.last_payload = Some(payload);
+        }
         self.publication = Some(engine::job::Publication::new(engine::job::PublicationKind::Preview, bytes, Vec::new()));
+        if last && std::mem::take(&mut self.commit_due) {
+            self.commit_solve();
+        }
         FillRun::Staged
     }
 
@@ -492,29 +668,13 @@ impl BitmapFillRunJob {
         if self.closing || context.is_cancelled() { return FillRun::Cancelled; }
         let width = self.snapshot.output.width;
         let height = self.snapshot.output.height;
-        let mut payload = if contradiction {
-            BitmapFillPayload {
-                pixels: String::new(),
-                decided: encode_base64(&vec![0u8; (width as usize).saturating_mul(height as usize)]),
-                width,
-                height,
-                contradiction: true,
-                done: true,
-                trace: Vec::new(),
-            }
-        } else {
-            self.payload_from_child(false, true).unwrap_or_else(|| payload_from_assignment(width, height, &[], false, true))
-        };
-        payload.trace = self.trace.clone();
+        let stopped = self.stopped_early();
+        let contradiction = contradiction && !stopped;
+        let head = BitmapFillPayload { width, height, contradiction, done: true, trace: self.trace.clone(), ..Default::default() };
         self.prep = PrepStage::Done;
-        let reason = if contradiction { self.child.as_ref().and_then(|job| job.failure()).map_or(FillReason::Contradiction, |failure| FillReason::of_failure(failure.kind)) } else { FillReason::Collapsed };
-        let result = self.publish_tick(context, payload, FillStage::Complete, reason, ToolRunState::Complete);
-        if self.publication.as_ref().is_some_and(|publication| !publication.is_fault()) {
-            let payload = self.last_payload.take().expect("admitted final payload");
-            self.commit_solve(&payload);
-            self.last_payload = Some(payload);
-        }
-        result
+        self.commit_due = true;
+        let reason = if contradiction || stopped { self.child.as_ref().and_then(|job| job.failure()).map_or(FillReason::Contradiction, |failure| FillReason::of_failure(failure.kind)) } else { FillReason::Collapsed };
+        self.publish_tick(context, head, FillStage::Complete, reason, ToolRunState::Complete)
     }
 
     fn color_of(&self, pattern: u32) -> Option<u32> {
@@ -522,50 +682,35 @@ impl BitmapFillRunJob {
         Some(parts.decoder.anchor_tile(engine::ids::PatternId(pattern)).get())
     }
 
-    /// 🖼 Cells that are singleton right now. Undone collapses are absent here and live only in the trace.
-    fn payload_from_child(&self, contradiction: bool, done: bool) -> Option<BitmapFillPayload> {
-        let child = self.child.as_ref()?;
-        let parts = self.parts.as_ref()?;
-        let width = self.snapshot.output.width;
-        let height = self.snapshot.output.height;
-        let cells = (width as usize).saturating_mul(height as usize);
-        let mut assignment = Vec::new();
-        if done && !contradiction {
-            if let Some(commit) = child.commit() {
-                for (index, pattern) in commit.assignment.iter().enumerate() {
-                    let color = parts.decoder.anchor_tile(engine::ids::PatternId(*pattern)).get() as u8;
-                    assignment.push((index, color));
-                }
-                return Some(payload_from_assignment(width, height, &assignment, false, true));
-            }
-        }
-        for (index, domain) in child.domain_masks().iter().enumerate().take(cells) {
-            if domain.count_ones() == 1 {
-                if let Some(pattern) = domain.first_set() {
-                    assignment.push((index, parts.decoder.anchor_tile(pattern).get() as u8));
-                }
-            }
-        }
-        Some(payload_from_assignment(width, height, &assignment, contradiction, done))
-    }
-
-    fn commit_solve(&mut self, payload: &BitmapFillPayload) {
-        let mut solve = payload.to_set_solve();
+    /// 📤️ Hands the finished result to the editor, in parts when one message would be too large.
+    fn commit_solve(&mut self) {
+        let Some(head) = self.last_payload.as_ref() else { return };
+        let mut solve = self.board.view(head).to_set_solve();
         solve.source_revision = crate::standards::v1::subsets::any::io::text::snapshot::encode_base64(&self.identity.base_revision);
-        self.committed_solve = Some(solve.clone());
-        let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::object([
-            ("pixels".to_string(), solve.output_pixels.clone().unwrap_or_default().into()),
-            ("contradiction".to_string(), solve.contradiction.into()),
-            ("width".to_string(), f64::from(solve.output_width).into()),
-            ("height".to_string(), f64::from(solve.output_height).into()),
-            ("sourceRevision".to_string(), solve.source_revision.clone().into()),
-        ]));
-        self.port.dispatch(Effect::DispatchAction { req: RequestId(COMMIT_SOLVE_REQUEST), action: COMMIT_SOLVE_ACTION_ID.into(), args: Some(args), delay_ms: 0 });
+        let pixels = solve.output_pixels.clone().unwrap_or_default();
+        let decided = solve.output_decided.clone().unwrap_or_default();
+        let size = if pixels.len() + decided.len() <= PART_BYTES { usize::MAX } else { PART_BYTES / 2 };
+        let parts = pixels.len().max(decided.len()).div_ceil(size).max(1);
+        let slice = |text: &str, part: usize| text.get(part.saturating_mul(size).min(text.len())..(part + 1).saturating_mul(size).min(text.len())).unwrap_or_default().to_string();
+        for part in 0..parts {
+            let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::object([
+                ("pixels".to_string(), slice(&pixels, part).into()),
+                ("decided".to_string(), slice(&decided, part).into()),
+                ("contradiction".to_string(), solve.contradiction.into()),
+                ("width".to_string(), f64::from(solve.output_width).into()),
+                ("height".to_string(), f64::from(solve.output_height).into()),
+                ("sourceRevision".to_string(), solve.source_revision.clone().into()),
+                ("part".to_string(), (part as f64).into()),
+                ("parts".to_string(), (if parts > 1 { parts as f64 } else { 0.0 }).into()),
+            ]));
+            self.port.dispatch(Effect::DispatchAction { req: RequestId(COMMIT_SOLVE_REQUEST + part as u64), action: COMMIT_SOLVE_ACTION_ID.into(), args: Some(args), delay_ms: 0 });
+        }
+        self.committed_solve = Some(solve);
     }
 
     fn drain_child(&mut self, context: &mut StepContext<'_>) -> FillRun {
         if self.child.is_none() {
-            return self.fault("bitmap-fill-child-missing");
+            return self.fault("wfc.bitmap.solve.internal-error");
         }
         let cells = (self.snapshot.output.width as usize).saturating_mul(self.snapshot.output.height as usize);
         let mut flips = Vec::new();
@@ -614,6 +759,9 @@ impl BitmapFillRunJob {
                 break;
             }
         }
+        if !self.stopped_early() && (solved || unsatisfiable || trace > 0) {
+            self.sync_board();
+        }
         if solved || unsatisfiable {
             self.child.as_mut().expect("terminal child").begin_close();
             if !discarded {
@@ -624,16 +772,13 @@ impl BitmapFillRunJob {
         if trace == 0 {
             return FillRun::Yield;
         }
-        let width = self.snapshot.output.width;
-        let height = self.snapshot.output.height;
-        let mut payload = self.payload_from_child(false, false).unwrap_or_else(|| payload_from_assignment(width, height, &[], false, false));
-        payload.trace = self.trace.clone();
+        let head = BitmapFillPayload { width: self.snapshot.output.width, height: self.snapshot.output.height, trace: self.trace.clone(), ..Default::default() };
         let stage = if self.pending_finish.is_some() {
             FillStage::BacktrackTrailEntry
         } else {
             self.child.as_ref().map(|job| FillStage::of(job.preview(0).stage)).unwrap_or(FillStage::ChooseCandidate)
         };
-        self.publish_tick(context, payload, stage, FillReason::Collapsed, ToolRunState::Running)
+        self.publish_tick(context, head, stage, FillReason::Collapsed, ToolRunState::Running)
     }
 
     fn fault(&mut self, message: &str) -> FillRun {
@@ -643,25 +788,30 @@ impl BitmapFillRunJob {
 
     /// ⏭️ Runs one bounded preparation unit or child span; payloads are staged, never lent from here.
     fn run(&mut self, context: &mut StepContext<'_>) -> FillRun {
+        if !self.outbox.is_empty() {
+            return self.publish_next();
+        }
         if let Some(contradiction) = self.pending_finish.take() {
             return self.finish_child(context, contradiction);
         }
         if self.pending_tick {
             self.pending_tick = false;
-            let payload = self.last_payload.clone().unwrap_or_else(|| payload_from_assignment(self.snapshot.output.width, self.snapshot.output.height, &[], false, false));
+            let payload = self.last_payload.clone().unwrap_or_else(|| BitmapFillPayload { width: self.snapshot.output.width, height: self.snapshot.output.height, ..Default::default() });
             let stage = self.child.as_ref().map(|job| FillStage::of(job.preview(0).stage)).unwrap_or(FillStage::CommitSlot);
             return self.publish_tick(context, payload, stage, FillReason::Collapsed, ToolRunState::Running);
         }
         match self.prep {
             PrepStage::Compile => match crate::inferences::compile_bitmap_collapse(self.snapshot.as_ref()) {
-                Ok(parts) => {
+                Ok(mut parts) => {
                     let model = parts.model.clone();
                     let topology = parts.topology.clone();
-                    let fixed = parts.fixed.clone();
+                    let domains = parts.domains.take();
+                    let scope = self.scope.as_ref().map(|cells| cells.iter().map(|cell| engine::ids::NodeId::from_index(*cell as usize)).collect());
                     self.parts = Some(parts);
+                    self.scoped = self.scope.as_ref().map(|cells| cells.iter().copied().collect());
                     let operation = semio_framework_job::Operation::new(context.operation(), semio_framework_job::RevisionId(0), context.generation(), self.snapshot.seed);
                     self.operation = operation;
-                    self.child = Some(engine::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
+                    self.child = Some(engine::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), domains, Vec::new()).with_scope(scope));
                     self.prep = PrepStage::Child;
                     FillRun::Yield
                 }
@@ -698,6 +848,7 @@ impl BitmapFillRunJob {
             self.committed_solve = None;
             self.pending_tick = false;
             self.pending_finish = None;
+            self.outbox.clear();
             let _ = self.writer.step(ToolRunStepKind::Warning, FillStage::Complete.index(), FillReason::Cancelled.code(), None, &[]);
             return Ok(JobOutcomeBorrow::admit_cancelled(context)?);
         }
@@ -726,6 +877,8 @@ impl InteractiveJob for BitmapFillRunJob {
 
     fn begin_close(&mut self) {
         self.closing = true;
+        self.outbox.clear();
+        self.commit_due = false;
         self.pending_tick = false;
         self.pending_finish = None;
         if let Some(child) = &mut self.child {

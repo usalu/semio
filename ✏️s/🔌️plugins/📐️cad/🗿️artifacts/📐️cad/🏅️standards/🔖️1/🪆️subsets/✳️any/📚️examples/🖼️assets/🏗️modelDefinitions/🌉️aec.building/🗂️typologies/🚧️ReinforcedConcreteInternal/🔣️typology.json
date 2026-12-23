@@ -6,11 +6,7 @@
     "native": { "en": "Reinforced Concrete Internal Wall", "de": "Stahlbeton-Innenwand" },
     "reuse": { "en": "Reinforced Concrete Internal Wall", "de": "Stahlbeton-Innenwand" }
   },
-  "actions": [
-    "structure.structure.constructReinforcedConcreteInternalWallFrom2PointsAndHeight",
-    "structure.structure.constructReinforcedConcreteInternalWallFromCurveAndHeight",
-    "structure.structure.constructReinforcedConcreteInternalWallFromSurface"
-  ],
+  "actions": [],
   "interactions": ["structure.structure.constructReinforcedConcreteInternalWall"],
   "primitiveKinds": ["curve"]
 }

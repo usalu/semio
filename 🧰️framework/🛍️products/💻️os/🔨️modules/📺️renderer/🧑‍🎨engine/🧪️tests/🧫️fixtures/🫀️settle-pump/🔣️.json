@@ -329,5 +329,28 @@
       "owns": "pub async fn handle_keyboard_async",
       "runs": "self.as_actions().drain_gesture_bound_work().await;"
     }
+  ],
+  "detachedIoRows": [
+    {
+      "id": "an-open-picker-owes-no-frame",
+      "why": "A person may leave a file picker open for minutes; the shell keeps presenting and never spins on it.",
+      "operations": ["waiting"],
+      "owes": false,
+      "taken": []
+    },
+    {
+      "id": "a-later-answer-passes-an-open-picker",
+      "why": "The picker holds only its own answer: a download that finished behind it still lands.",
+      "operations": ["waiting", "first", "second"],
+      "owes": true,
+      "taken": ["first", "second"]
+    },
+    {
+      "id": "a-dropped-operation-settles",
+      "why": "An operation that ends without an answer leaves no row behind.",
+      "operations": ["dropped", "first"],
+      "owes": true,
+      "taken": ["first"]
+    }
   ]
 }

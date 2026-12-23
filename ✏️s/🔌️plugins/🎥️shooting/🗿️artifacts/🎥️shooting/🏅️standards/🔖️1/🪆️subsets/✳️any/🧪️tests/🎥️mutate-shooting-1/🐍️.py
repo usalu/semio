@@ -103,6 +103,8 @@ VECTORS = {
     "set-shot-drawing": ("✒️set-shot-drawing", "🖌️assigns", "setShotDrawing"),
     "patch-shot-camera": ("🎛️patch-shot-camera", "📐️frames", "patchShotCamera"),
     "set-shot-auto-fit": ("🎯️set-shot-auto-fit", "📐️sets", "setShotAutoFit"),
+    "set-shot-sheet": ("📄️set-shot-sheet", "📄️sizes", "setShotSheet"),
+    "set-shot-section": ("🔪️set-shot-section", "🔪️cuts", "setShotSection"),
     "change-scene-material-roughness": ("🪨️change-scene-material-roughness", "✨️polishes", "changeSceneMaterialRoughness"),
 }
 
@@ -459,18 +461,45 @@ def apply_set_shot_auto_fit(base, p):
     return after
 
 
+def apply_set_shot_sheet(base, p):
+    """📄️ Assigns or clears a shot's resolution and drawing scale."""
+    doc = copy.deepcopy(base)
+    _index, shot = _find(doc["shots"], p["id"])
+    for key in ("resolution", "scale"):
+        if p[key] is None:
+            shot.pop(key, None)
+        else:
+            shot[key] = p[key]
+    return doc
+
+
+def apply_set_shot_section(base, p):
+    """🔪️ Assigns or clears a shot's cut plane."""
+    doc = copy.deepcopy(base)
+    _index, shot = _find(doc["shots"], p["id"])
+    if p["section"] is None:
+        shot.pop("section", None)
+    else:
+        shot["section"] = copy.deepcopy(p["section"])
+    return doc
+
+
+_ASSIGNED_DRAWING_FIELDS = ("fillColor", "sectionWidth")
+
+
 def apply_set_shot_drawing(base, p):
     after = copy.deepcopy(base)
     shot = next(shot for shot in after["shots"] if shot["id"] == p["id"])
     drawing = shot.get("drawing", _DRAWING_DEFAULTS).copy()
     patch = p["patch"]
-    drawing.update((key, value) for key, value in patch.items() if key not in ("fillColor", "restoreAbsent"))
-    if "fillColor" in patch:
-        color = patch["fillColor"]["value"]
-        if color is None:
-            drawing.pop("fillColor", None)
-        else:
-            drawing["fillColor"] = color
+    drawing.update((key, value) for key, value in patch.items() if key not in (*_ASSIGNED_DRAWING_FIELDS, "restoreAbsent"))
+    for key in _ASSIGNED_DRAWING_FIELDS:
+        if key in patch:
+            assigned = patch[key]["value"]
+            if assigned is None:
+                drawing.pop(key, None)
+            else:
+                drawing[key] = assigned
     if patch.get("restoreAbsent") and drawing == _DRAWING_DEFAULTS:
         shot.pop("drawing", None)
     else:
@@ -519,6 +548,8 @@ APPLIERS = {
     "set-shot-drawing": apply_set_shot_drawing,
     "patch-shot-camera": apply_patch_shot_camera,
     "set-shot-auto-fit": apply_set_shot_auto_fit,
+    "set-shot-sheet": apply_set_shot_sheet,
+    "set-shot-section": apply_set_shot_section,
 }
 # endregion 🔖️Vocabulary — forward appliers
 
@@ -615,6 +646,12 @@ def inverse_mutation(kind, base, payload):
             if "cameraId" in shot:
                 inverse["release"]["cameraId"] = shot["cameraId"]
         return "patchShotCamera", inverse
+    if kind == "set-shot-sheet":
+        _index, shot = _find(base["shots"], payload["id"])
+        return "setShotSheet", {"id": payload["id"], "resolution": shot.get("resolution"), "scale": shot.get("scale")}
+    if kind == "set-shot-section":
+        _index, shot = _find(base["shots"], payload["id"])
+        return "setShotSection", {"id": payload["id"], "section": shot.get("section")}
     if kind == "set-shot-auto-fit":
         shot = next(shot for shot in base["shots"] if shot["id"] == payload["id"])
         return "setShotAutoFit", {"id": payload["id"], "autoFit": shot.get("autoFit")}
@@ -622,7 +659,7 @@ def inverse_mutation(kind, base, payload):
         shot = next(shot for shot in base["shots"] if shot["id"] == payload["id"])
         before = shot.get("drawing", _DRAWING_DEFAULTS)
         inverse = {
-            key: {"value": before.get(key)} if key == "fillColor" else before[key]
+            key: {"value": before.get(key)} if key in _ASSIGNED_DRAWING_FIELDS else before[key]
             for key in payload["patch"] if key != "restoreAbsent"
         }
         if "drawing" not in shot:

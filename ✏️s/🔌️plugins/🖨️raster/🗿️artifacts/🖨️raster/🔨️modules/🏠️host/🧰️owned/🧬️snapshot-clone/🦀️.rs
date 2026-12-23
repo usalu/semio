@@ -28,7 +28,7 @@ pub struct RasterSnapshotCloneAuthority {
 
 impl RasterSnapshotCloneAuthority {
     pub fn new() -> Self {
-        let value = RasterSnapshot { schema: String::new(), id: String::new(), title: None, layers: Vec::new(), assets: RasterOwnedMap::new() };
+        let value = RasterSnapshot { schema: String::new(), id: String::new(), title: None, canvas: Default::default(), guides: Vec::new(), layers: Vec::new(), assets: RasterOwnedMap::new() };
         Self {
             value: std::mem::ManuallyDrop::new(Some(value)),
             retirement: RasterRetirementSlot::new(),
@@ -57,6 +57,7 @@ impl RasterSnapshotCloneAuthority {
                     return Ok(false);
                 }
                 target.schema = raster_clone_owned_string(&source.schema)?;
+                target.canvas = source.canvas;
                 record_clone(cx,size_of::<String>()+source.schema.len(),target.schema.capacity(),0)?;
             }
             2 => {
@@ -80,6 +81,14 @@ impl RasterSnapshotCloneAuthority {
                 }
             }
             4 => {
+                let bytes=source.guides.len()*size_of::<semio_s_artifact_raster_raster_model::RasterGuide>();
+                if !admit_clone(cx,size_of::<Vec<semio_s_artifact_raster_raster_model::RasterGuide>>()+bytes,bytes,0) {
+                    return Ok(false);
+                }
+                target.guides=source.guides.clone();
+                record_clone(cx,size_of::<Vec<semio_s_artifact_raster_raster_model::RasterGuide>>()+bytes,bytes,0)?;
+            }
+            5 => {
                 if self.index == 0 && target.layers.capacity() == 0 {
                     let count=source.layers.len().saturating_add(1);let capacity=count*size_of::<RasterLayerNode>();
                     if !admit_clone(cx,size_of::<Vec<RasterLayerNode>>(),capacity,0) {
@@ -113,10 +122,10 @@ impl RasterSnapshotCloneAuthority {
                 }
                 self.index = 0;
             }
-            5 => {
+            6 => {
                 if self.pending_asset.is_none() {
                     let Some((key, _)) = self.asset_key.next(&source.assets) else {
-                        self.phase = 6;
+                        self.phase = 7;
                         return Ok(false);
                     };
                     let copy=size_of::<(String,RasterAssetChild)>()+key.len();
@@ -522,37 +531,41 @@ impl RasterLayerCloneAuthority {
 
     fn skeleton(source: &RasterLayerNode) -> RasterLayerNode {
         match source {
-            RasterLayerNode::Pixel { visible, locked, opacity, transform, mask, width, height, .. } => RasterLayerNode::Pixel {
+            RasterLayerNode::Pixel { visible, locked, clipping, opacity, blend_mode, transform, mask, width, height, .. } => RasterLayerNode::Pixel {
                 id: String::new(),
                 name: String::new(),
                 visible: *visible,
                 locked: *locked,
+                clipping: *clipping,
                 opacity: *opacity,
-                blend_mode: String::new(),
+                blend_mode: *blend_mode,
                 transform: transform.clone(),
                 mask: Self::mask(mask),
                 width: *width,
                 height: *height,
                 image_key: None,
+                content: None,
             },
-            RasterLayerNode::Group { visible, locked, opacity, transform, mask, children, .. } => RasterLayerNode::Group {
+            RasterLayerNode::Group { visible, locked, clipping, opacity, blend_mode, transform, mask, children, .. } => RasterLayerNode::Group {
                 id: String::new(),
                 name: String::new(),
                 visible: *visible,
                 locked: *locked,
+                clipping: *clipping,
                 opacity: *opacity,
-                blend_mode: String::new(),
+                blend_mode: *blend_mode,
                 transform: transform.clone(),
                 mask: Self::mask(mask),
                 children: empty_vec(children.len().saturating_add(1)),
             },
-            RasterLayerNode::Adjustment { visible, locked, opacity, transform, .. } => RasterLayerNode::Adjustment {
+            RasterLayerNode::Adjustment { visible, locked, clipping, opacity, blend_mode, transform, .. } => RasterLayerNode::Adjustment {
                 id: String::new(),
                 name: String::new(),
                 visible: *visible,
                 locked: *locked,
+                clipping: *clipping,
                 opacity: *opacity,
-                blend_mode: String::new(),
+                blend_mode: *blend_mode,
                 transform: transform.clone(),
                 adjustment_kind: String::new(),
                 params: RasterOwnedMap::new(),
@@ -584,12 +597,12 @@ impl RasterLayerCloneAuthority {
         Self::target_at_mut(children.get_mut(*head)?, tail)
     }
 
-    pub(super) fn strings<'a>(source: &'a RasterLayerNode, target: &'a mut RasterLayerNode) -> [(&'a String, &'a mut String); 3] {
+    pub(super) fn strings<'a>(source: &'a RasterLayerNode, target: &'a mut RasterLayerNode) -> [(&'a String, &'a mut String); 2] {
         match (source, target) {
-            (RasterLayerNode::Pixel { id: source_id, name: source_name, blend_mode: source_blend, .. }, RasterLayerNode::Pixel { id: target_id, name: target_name, blend_mode: target_blend, .. })
-            | (RasterLayerNode::Group { id: source_id, name: source_name, blend_mode: source_blend, .. }, RasterLayerNode::Group { id: target_id, name: target_name, blend_mode: target_blend, .. })
-            | (RasterLayerNode::Adjustment { id: source_id, name: source_name, blend_mode: source_blend, .. }, RasterLayerNode::Adjustment { id: target_id, name: target_name, blend_mode: target_blend, .. }) => {
-                [(source_id, target_id), (source_name, target_name), (source_blend, target_blend)]
+            (RasterLayerNode::Pixel { id: source_id, name: source_name, .. }, RasterLayerNode::Pixel { id: target_id, name: target_name, .. })
+            | (RasterLayerNode::Group { id: source_id, name: source_name, .. }, RasterLayerNode::Group { id: target_id, name: target_name, .. })
+            | (RasterLayerNode::Adjustment { id: source_id, name: source_name, .. }, RasterLayerNode::Adjustment { id: target_id, name: target_name, .. }) => {
+                [(source_id, target_id), (source_name, target_name)]
             }
             _ => unreachable!("Raster layer clone source and target variants remain exact"),
         }
@@ -628,7 +641,7 @@ impl RasterLayerCloneAuthority {
         let target = Self::target_at_mut(self.value.as_mut().ok_or("raster-store.clone-layer-target")?, &self.path[..self.depth]).ok_or("raster-store.clone-layer-target-path")?;
         let frame = self.frames[self.depth];
         match frame.phase {
-            0..=2 => {
+            0..=1 => {
                 let (source, target) = &mut Self::strings(source, target)[frame.phase as usize];
                 if !admit_clone(cx,size_of::<String>()+source.len(),source.len(),0) {
                     return Ok(false);
@@ -637,15 +650,19 @@ impl RasterLayerCloneAuthority {
                 record_clone(cx,size_of::<String>()+source.len(),target.capacity(),0)?;
                 self.frames[self.depth].phase += 1;
             }
-            3 => {
+            2 => {
                 match (source, target) {
-                    (RasterLayerNode::Pixel { image_key: source, .. }, RasterLayerNode::Pixel { image_key: target, .. }) => {
-                        if let Some(source) = source {
-                            if !admit_clone(cx,size_of::<Option<String>>()+source.len(),source.len(),0) {
+                    (RasterLayerNode::Pixel { image_key: source, content: source_content, .. }, RasterLayerNode::Pixel { image_key: target, content: target_content, .. }) => {
+                        if source.is_some() || source_content.is_some() {
+                            let key = source.as_ref().map_or(0, String::len);
+                            let heap = source_content.as_ref().map_or(0, |content| content.heap_bytes());
+                            let copy = size_of::<Option<String>>()+key;
+                            if !admit_clone(cx,copy,key+heap,0) {
                                 return Ok(false);
                             }
-                            *target = Some(raster_clone_owned_string(source)?);
-                            record_clone(cx,size_of::<Option<String>>()+source.len(),target.as_ref().map_or(0,String::capacity),0)?;
+                            *target = source.as_ref().map(|source| raster_clone_owned_string(source)).transpose()?;
+                            target_content.clone_from(source_content);
+                            record_clone(cx,copy,target.as_ref().map_or(0,String::capacity)+heap,0)?;
                         } else if !raster_reserve_unit(cx) {
                             return Ok(false);
                         }
@@ -660,9 +677,9 @@ impl RasterLayerCloneAuthority {
                     _ if !raster_reserve_unit(cx) => return Ok(false),
                     _ => {}
                 }
-                self.frames[self.depth].phase = 4;
+                self.frames[self.depth].phase = 3;
             }
-            4 => {
+            3 => {
                 if let (RasterLayerNode::Adjustment { params: source, .. }, RasterLayerNode::Adjustment { params: target, .. }) = (source, target) {
                     if let Some(authority) = self.parameter_value.as_mut() {
                         let (_, source_value) = self.parameter_key.next(source).ok_or("raster-store.clone-parameter-source")?;
@@ -721,9 +738,9 @@ impl RasterLayerCloneAuthority {
                     }
                     self.parameter_key = RasterMapKeyCursor::new();
                 }
-                self.frames[self.depth].phase = 5;
+                self.frames[self.depth].phase = 4;
             }
-            5 => {
+            4 => {
                 if let (RasterLayerNode::Group { children: source, .. }, RasterLayerNode::Group { children: target, .. }) = (source, target) {
                     if frame.child < source.len() {
                         if self.depth + 1 >= RASTER_MAXIMUM_NESTED_DEPTH {
@@ -745,20 +762,20 @@ impl RasterLayerCloneAuthority {
                         return Ok(false);
                     }
                 }
-                self.frames[self.depth].phase = 6;
+                self.frames[self.depth].phase = 5;
             }
-            6 => {
+            5 => {
                 let pair=match (source,target) {
                     (RasterLayerNode::Pixel {mask:source,..},RasterLayerNode::Pixel {mask:target,..})|(RasterLayerNode::Group {mask:source,..},RasterLayerNode::Group {mask:target,..})=>source.as_ref().zip(target.as_mut()),
                     _=>None,
                 };
-                let key=pair.as_ref().and_then(|(source,_)|source.image_key.as_ref());if key.is_none(){if !raster_reserve_unit(cx){return Ok(false)}self.frames[self.depth].phase=7;return Ok(false)}let bytes=key.map_or(0,String::len);
+                let key=pair.as_ref().and_then(|(source,_)|source.image_key.as_ref());if key.is_none(){if !raster_reserve_unit(cx){return Ok(false)}self.frames[self.depth].phase=6;return Ok(false)}let bytes=key.map_or(0,String::len);
                 if !admit_clone(cx,size_of::<Option<String>>()+bytes,bytes,0){return Ok(false);}
                 if let Some((source,target))=pair {
                     if let Some(key)=&source.image_key {target.image_key=Some(raster_clone_owned_string(key)?);}
                 }
                 record_clone(cx,size_of::<Option<String>>()+bytes,bytes,0)?;
-                self.frames[self.depth].phase=7;
+                self.frames[self.depth].phase=6;
             }
             _ => {
                 if !raster_reserve_unit(cx) {

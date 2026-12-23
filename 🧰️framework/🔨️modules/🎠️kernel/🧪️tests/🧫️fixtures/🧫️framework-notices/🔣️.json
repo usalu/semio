@@ -562,9 +562,34 @@
       "de": "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."
     },
     {
+      "code": "file-import.size",
+      "en": "This file is larger than this import takes. Pick a smaller file, or export less into it.",
+      "de": "Diese Datei ist größer, als dieser Import annimmt. Wähle eine kleinere Datei oder exportiere weniger hinein."
+    },
+    {
       "code": "file-import.gap",
       "en": "A part of this file arrived out of order. Pick the file again.",
       "de": "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."
+    },
+    {
+      "code": "file-import.failed",
+      "en": "The file could not be imported. Check that it opens in the program that wrote it, then pick it again.",
+      "de": "Die Datei konnte nicht importiert werden. Prüfe, ob sie sich im erzeugenden Programm öffnen lässt, und wähle sie erneut aus."
+    },
+    {
+      "code": "file-import.refused",
+      "en": "The file was not imported: {detail}",
+      "de": "Die Datei wurde nicht importiert: {detail}"
+    },
+    {
+      "code": "file-import.nothing",
+      "en": "The file holds nothing to import. Pick a file with content of the expected kind.",
+      "de": "Die Datei enthält nichts zum Importieren. Wähle eine Datei mit Inhalt der erwarteten Art."
+    },
+    {
+      "code": "file-import.arguments",
+      "en": "The import was asked for with input that is not valid. Start the import again.",
+      "de": "Der Import wurde mit ungültigen Angaben angefordert. Starte den Import erneut."
     },
     {
       "code": "clipboard.copy.failed",

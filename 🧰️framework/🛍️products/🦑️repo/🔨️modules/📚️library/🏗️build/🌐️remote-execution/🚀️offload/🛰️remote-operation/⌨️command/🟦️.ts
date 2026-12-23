@@ -153,7 +153,7 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
     const message=category==="upload-timeout"?remoteOperationTextV1(language,"line.upload-timeout",{})+(uploadStage===undefined?"":" "+remoteOperationTextV1(language,"line.upload-stage."+uploadStage,{})):`${language==="de"?"abgelehnt":"declined"} (${category}${fields?`; ${fields}`:""})`;
     diagnosticLine(`${name}: ${message}`);
    },
-   onWaiting:(declines,seconds)=>{progressLine(remoteOperationTextV1(language,"line.waiting",{operation:parsed.id,reasons:declines.map(row=>declineClauseV1(language,row)??row.worker).join("; "),seconds}));states!.waiting(declines.map(row=>declineClauseV1(language,row)??row.worker),seconds);},
+   onWaiting:(declines,seconds,others)=>{progressLine(remoteOperationTextV1(language,"line.waiting",{operation:parsed.id,reasons:declines.map(row=>declineClauseV1(language,row)??row.worker).join("; "),seconds}));if(others[language]!=="")progressLine(remoteOperationTextV1(language,"line.waiting-others",{operation:parsed.id,why:others[language]}));states!.waiting(declines.map(row=>declineClauseV1(language,row)??row.worker),seconds);},
    onInfrastructureFailure:phase=>diagnosticLine(remoteOperationTextV1(language,phase==="scheduler-preparation"?"line.scheduler-preparation":"line.infrastructure",{})),
    onAccepted:worker=>{lastProgress=undefined;registry.worker(worker);progressLine(remoteOperationTextV1(language,"line.accepted",{operation:parsed.id,worker}));states!.accepted(worker);},
    onLogUploadRefused:(notice,worker)=>progressLine(`${worker}: ${notice.trimEnd()}`),

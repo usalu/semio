@@ -49,6 +49,9 @@ mod scene_table;
 #[path = "🔣️rectangle-pack/🦀️.rs"]
 mod rectangle_pack;
 
+#[path = "📐️affine-path-geometry/🦀️.rs"]
+mod affine_path_geometry;
+
 #[path = "🗄️store-and-geometry/🦀️.rs"]
 mod store_and_geometry;
 pub use store_and_geometry::{decode_rectangle_projection, encode_rectangle_projection, DrawingPackRead, DrawingReadState, DrawingReadStep, DrawingTextRead, DrawingTextSource, DrawingTextDecimal, DrawingTextTransfer, DrawingTextTransferOutput, TextSceneView, DrawingStore, RectangleStroke, RectangleView, RECTANGLE_PROJECTION_MAX_BYTES};
@@ -65,7 +68,7 @@ mod kernel_impl;
 mod json_bridge;
 pub use json_bridge::{
     boolean_segments_json, dispose_drawing, drawing_node_segments_json, export_pdf_json, export_svg_json, render_scene_json,
-    retain_drawing_handles, with_drawing_kernel, drawing_pack_quote, drawing_pack_step, drawing_text_quote, drawing_text_step, drawing_text_take,
+    retain_drawing_handles, begin_drawing_claim, claim_drawing_handles, with_drawing_kernel, drawing_pack_quote, drawing_pack_step, drawing_text_quote, drawing_text_step, drawing_text_take,
 };
 
 // #region 🔖️Engine

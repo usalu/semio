@@ -29,6 +29,8 @@ fn every_mutation() -> Vec<Grid3dMutation> {
         change_solver(crate::schema::snapshot::Grid3dSolver { heuristic: crate::schema::snapshot::Grid3dHeuristic::Mrv, ..Default::default() }),
         restrict_cell(crate::schema::snapshot::Grid3dRestrictedCell { x: 1, y: 1, z: 1, tile_ids: vec!["air".into(), "wall".into()] }),
         unrestrict_cell(0, 0, 0),
+        crate::standards::v1::subsets::any::schema::mutations::set_cell_pins::set_cell_pins("1x1x1:0".into(), 0, "AAA".into()),
+        crate::standards::v1::subsets::any::schema::mutations::replace_content::replace_content(crate::standards::v1::subsets::any::schema::mutations::replace_content::Grid3dContent::of(&crate::schema::snapshot::Grid3dSnapshot::default())),
     ]
 }
 
@@ -92,7 +94,7 @@ mod roster {
     use super::KINDS;
 
     /// 🏷️ Every kind's directory name under `🧬️schema/🧬️mutations/`, in `KINDS` order.
-    const DIRECTORIES: [&str; 20] = [
+    const DIRECTORIES: [&str; 22] = [
         "🎲️change-seed",
         "📐️resize-grid",
         "📏️change-cell-sizes",
@@ -113,11 +115,13 @@ mod roster {
         "🎛️change-solver",
         "🎚️restrict-cell",
         "🕊️unrestrict-cell",
+        "🧳️set-cell-pins",
+        "🔁️replace-content",
     ];
 
     /// 🔣️ Each kind's committed manifest, mounted by `include_str!` so a renamed directory breaks the
     /// build instead of silently dropping a row from the roster.
-    static MANIFESTS: std::sync::LazyLock<[&str; 20]> = std::sync::LazyLock::new(|| [
+    static MANIFESTS: std::sync::LazyLock<[&str; 22]> = std::sync::LazyLock::new(|| [
         super::fixture_text!("../../🎲️change-seed/🔣️.json"),
         super::fixture_text!("../../📐️resize-grid/🔣️.json"),
         super::fixture_text!("../../📏️change-cell-sizes/🔣️.json"),
@@ -138,9 +142,11 @@ mod roster {
         super::fixture_text!("../../🎛️change-solver/🔣️.json"),
         super::fixture_text!("../../🎚️restrict-cell/🔣️.json"),
         super::fixture_text!("../../🕊️unrestrict-cell/🔣️.json"),
+        super::fixture_text!("../../🧳️set-cell-pins/🔣️.json"),
+        super::fixture_text!("../../🔁️replace-content/🔣️.json"),
     ]);
 
-    static PAYLOAD_SCHEMAS: std::sync::LazyLock<[&str; 20]> = std::sync::LazyLock::new(|| [
+    static PAYLOAD_SCHEMAS: std::sync::LazyLock<[&str; 22]> = std::sync::LazyLock::new(|| [
         super::fixture_text!("../../🎲️change-seed/🧬️schema/🔣️.json"),
         super::fixture_text!("../../📐️resize-grid/🧬️schema/🔣️.json"),
         super::fixture_text!("../../📏️change-cell-sizes/🧬️schema/🔣️.json"),
@@ -161,6 +167,8 @@ mod roster {
         super::fixture_text!("../../🎛️change-solver/🧬️schema/🔣️.json"),
         super::fixture_text!("../../🎚️restrict-cell/🧬️schema/🔣️.json"),
         super::fixture_text!("../../🕊️unrestrict-cell/🧬️schema/🔣️.json"),
+        super::fixture_text!("../../🧳️set-cell-pins/🧬️schema/🔣️.json"),
+        super::fixture_text!("../../🔁️replace-content/🧬️schema/🔣️.json"),
     ]);
 
     static ORACLE_CATALOG: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../../../../🔮️oracles/🔣️.json"));

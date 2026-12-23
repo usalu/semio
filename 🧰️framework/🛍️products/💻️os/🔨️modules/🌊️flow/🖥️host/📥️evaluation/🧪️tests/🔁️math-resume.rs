@@ -36,7 +36,6 @@ fn captured_math_progress_rearms_the_edit_preview_and_dispatches_a_compact_resum
         dependency_json: text("dependencyJson"),
         operator_version: text("operatorVersion"),
         outer_node_hash: None,
-        preview_source: None,
     };
     let address = FlowEvaluationReplyAddress { node_hash: origin.node_hash, window_id: &origin.window_id, window_kind_id: &origin.window_kind_id };
     let reply = &fixture["reply"];

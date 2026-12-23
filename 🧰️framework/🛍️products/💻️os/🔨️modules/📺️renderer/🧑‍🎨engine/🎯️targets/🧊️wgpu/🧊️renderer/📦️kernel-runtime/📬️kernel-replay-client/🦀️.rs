@@ -80,6 +80,17 @@ impl KernelClient {
             .clone()
     }
 
+    /// 🧪️ A client whose requests the caller takes from `queue` and answers itself; no kernel runs.
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn scripted(queue: Arc<KernelRequestQueue>) -> KernelClient {
+        KernelClient { queue, _task: KernelPoolFuture::spawn(crate::renderer_worker_pool(), semio_framework_async::Lane::Interactive, async {}), close_submissions: Arc::new(KernelCloseSubmissionRegistry::new()) }
+    }
+
+    /// 📬️ What the background turns of `instance` published since the last take.
+    pub fn take_background_publication(&self, instance: u32) -> Option<BackgroundPublication> {
+        take_background_publication(instance)
+    }
+
     fn submit(&self, request: KernelRequest) -> KernelFuture {
         KernelFuture { slot: Arc::new(ResponseSlot::default()), request: Some(request), queue: self.queue.clone(), finished: false }
     }

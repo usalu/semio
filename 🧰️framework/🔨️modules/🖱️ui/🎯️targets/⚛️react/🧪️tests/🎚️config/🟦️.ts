@@ -25,6 +25,7 @@ export default defineConfig({
     environment: "jsdom",
     include: [
       "../../../../🧪️tests/👋️introduction/🟦️.tsx",
+      "../../🖌️render/🧪️tests/🟦️.ts",
       "../../📐️introduction-geometry/coachmark.test.ts",
       "../../../../🧪️tests/🖼️icon-render-camera/🟦️.tsx",
       "../../../../🧪️tests/🧪️owned-locale-detector-retirement/🟦️.tsx",

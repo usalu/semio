@@ -3,4 +3,6 @@ type DrawingCanvasWindowTransient {
   tracePointerGeneration: Int!
   tracePointerCompletedWork: Int!
   tracePointerPendingWork: Int!
+  styleClipboard: String!
+  textEdit: String!
 }

@@ -7,7 +7,7 @@ use super::*;
 /// 🩹 Sparse patch for a {@link ParagraphStyle}.
 #[derive(Clone, Debug, Default, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", default))]
+#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", default, deny_unknown_fields))]
 #[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct ParagraphStylePatch {
     pub name: Option<String>,
@@ -22,7 +22,7 @@ pub struct ParagraphStylePatch {
 /// 🩹 Sparse patch for a {@link CharacterStyle}.
 #[derive(Clone, Debug, Default, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", default))]
+#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", default, deny_unknown_fields))]
 #[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct CharacterStylePatch {
     #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option", deserialize_controlled_with = "crate::deserialize_double_option_controlled", default_controlled = "crate::default_double_option_controlled", retire_with = "crate::retire_double_option")]
@@ -51,7 +51,7 @@ pub struct CharacterStylePatch {
 /// 🩹 Sparse patch for a {@link ParentPage}.
 #[derive(Clone, Debug, Default, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", default))]
+#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", default, deny_unknown_fields))]
 #[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct ParentPagePatch {
     pub name: Option<String>,
@@ -62,7 +62,7 @@ pub struct ParentPagePatch {
 /// 🩹 Sparse patch for a {@link Spread}.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", default))]
+#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase", default, deny_unknown_fields))]
 #[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct SpreadPatch {
     pub name: Option<String>,
@@ -242,6 +242,8 @@ impl FramePatch {
             inset_width: self.inset_width.or(earlier.inset_width),
             inset_height: self.inset_height.or(earlier.inset_height),
             layer_id: self.layer_id.or(earlier.layer_id),
+            content: self.content.or(earlier.content),
+            link_id: self.link_id.or(earlier.link_id),
         }
     }
 
@@ -254,6 +256,10 @@ impl FramePatch {
         };
         let text = match frame {
             Frame::Text { wrap_mode, columns, story_id, thread_next, inset, .. } => Some((wrap_mode, *columns, story_id, thread_next, inset)),
+            _ => None,
+        };
+        let card = match frame {
+            Frame::Card { content, link_id, .. } => Some((content, link_id)),
             _ => None,
         };
         Self {
@@ -275,6 +281,8 @@ impl FramePatch {
             inset_width: self.inset_width.and(text.map(|text| text.4.width)),
             inset_height: self.inset_height.and(text.map(|text| text.4.height)),
             layer_id: self.layer_id.as_ref().map(|_| frame.layer_id().to_string()),
+            content: self.content.as_ref().and(card.map(|card| card.0.clone())),
+            link_id: self.link_id.as_ref().and(card.map(|card| card.1.clone())),
         }
     }
 }

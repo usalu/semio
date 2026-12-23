@@ -6,25 +6,18 @@ import { DOCUMENT_BACKBONE_RETENTION_LIMITS, decodeServerFrame, type WireAckStag
 import { hubCommandRejectionV1, hubTransientApplyRefusalV1 } from "../../../../🟦️";
 import { closeHubSocketV1 } from "@semio-tech/framework/directory/client/socket-close";
 import { artifacts, emitEvent, type ArtifactState } from "../🧾️document-state/🟦️.ts";
-import { documentAwaitsBrowserActor, retainBackboneBeforeBrowserActor } from "../🎭️actor-lifecycle/🟦️.ts";
-import { finishCatchupIfReady } from "../🚀️artifact-bootstrap/🟦️.ts";
+import type { MutationEnvelope } from "@semio-tech/framework-replication";
+import { admitAtomicEdit, atomicEditBackbone, releaseDocumentBackboneOwnership } from "../📮️hub-outbox/🟦️.ts";
+import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
 import { requestDocumentActorRecoveryV1 } from "../📥️execution-target-read/🟦️.ts";
-import { encodeClientAtomicDocumentPart, decodeServerAtomicDocumentPart } from "./📡️wire.ts";
+import { decodeServerAtomicDocumentPart } from "./📡️wire.ts";
+import { documentAwaitsBrowserActor, retainBackboneBeforeBrowserActor, setStatus } from "../🚦️document-status/🟦️.ts";
+import { type AtomicEdit, flushPendingAtomicHubGroup, outgoing, takeCommittedAtomicHubRows, type Outgoing, type Row } from "./🚿️queue/🟦️.ts";
+import { forgetHeldImages, refusedForMissingBlobs } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
+import { finishCatchupIfReady } from "../🏁️catch-up/🟦️.ts";
 
-type Row = ReturnType<typeof decodeAtomicDocumentBackboneBatch>[number];
 type HostPart = Extract<DocumentBackboneTransportMessage, { kind: "atomic-part" }>;
-type Group = Readonly<{ edit: AtomicDocumentRows<Row>; bytes: number; messages: number }>;
-type SocketFlight = Readonly<{ id: number; socket: WebSocket }>;
-type Outgoing = {
-  readonly assembly: AtomicDocumentAssembly<Row>;
-  readonly queue: Group[];
-  heldBytes: number;
-  heldMessages: number;
-  flight: SocketFlight | null;
-  retry: ReturnType<typeof setTimeout> | null;
-};
 type Incoming = { assembly: AtomicDocumentAssembly<Row>; frontier: WireFrontierSummary | null; nextOrdinal: number };
-const outgoing = new WeakMap<ArtifactState, Outgoing>();
 const incoming = new WeakMap<WebSocket, Incoming>();
 
 function assertCurrent(state: ArtifactState, socket?: WebSocket): void {
@@ -33,18 +26,25 @@ function assertCurrent(state: ArtifactState, socket?: WebSocket): void {
   }
 }
 
-export async function relayAtomicHubPart(state: ArtifactState, item: HostPart): Promise<void> {
+function outgoingSlot(state: ArtifactState): Outgoing {
+  let slot = outgoing.get(state);
+  if (!slot) {
+    slot = { assembly: null, queue: [], heldBytes: 0, heldMessages: 0, flight: null, retry: null, refused: false };
+    outgoing.set(state, slot);
+  }
+  return slot;
+}
+
+/** 📦️ Holds one part of a locally authored group; the last part seals the group, stores it durably and answers its rows. */
+export async function relayAtomicHubPart(state: ArtifactState, item: HostPart): Promise<readonly MutationEnvelope[]> {
   assertCurrent(state);
   const actor = state.actor;
   if (!state.hubActorReady || !actor || state.executionTargetLease?.fields().grant.write !== true) throw new Error("atomic Hub group: write authority");
   const scope = { documentId: state.config.documentId, actor, generation: state.openClientInstanceId };
-  let slot = outgoing.get(state);
-  if (!slot) {
-    slot = { assembly: new AtomicDocumentAssembly(scope, decodeAtomicDocumentBackboneBatch), queue: [], heldBytes: 0, heldMessages: 0, flight: null, retry: null };
-    outgoing.set(state, slot);
-  }
-  if (slot.heldMessages + 1 > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages ||
-      slot.heldBytes + item.message.length > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes) {
+  const slot = outgoingSlot(state);
+  slot.assembly ??= new AtomicDocumentAssembly(scope, decodeAtomicDocumentBackboneBatch);
+  if (state.pendingDocumentBackboneMessages + 1 > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages ||
+      state.pendingDocumentBackboneBytes + item.message.length > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes) {
     throw new Error("atomic Hub group: outbox capacity");
   }
   slot.heldBytes += item.message.length;
@@ -53,43 +53,55 @@ export async function relayAtomicHubPart(state: ArtifactState, item: HostPart): 
   state.pendingDocumentBackboneMessages += 1;
   const sealed = await slot.assembly.admit(scope, item.part);
   assertCurrent(state);
-  if (!sealed) return;
-  const messages = sealed.parts.length;
-  const bytes = sealed.parts.reduce((total, part) => total + encodeBackboneMessage({ kind: "mutations", envelopes: part }).byteLength, 0);
-  slot.queue.push({ edit: sealed, bytes, messages });
+  if (!sealed) return [];
+  if (state.pendingMutations.length + sealed.envelopes.length > PENDING_MUTATIONS_QUEUE_LIMIT) throw new Error("atomic Hub group: mutation queue capacity");
+  const edit = admitAtomicEdit(state, sealed.editId, sealed.envelopes, sealed.parts, slot.heldBytes, slot.heldMessages);
+  slot.heldBytes = 0;
+  slot.heldMessages = 0;
+  slot.queue.push(edit);
+  setStatus(state, { pendingMutations: state.pendingMutations.length });
   flushPendingAtomicHubGroup(state);
+  return edit.rows;
 }
 
-export function flushPendingAtomicHubGroup(state: ArtifactState): boolean {
-  const slot = outgoing.get(state);
-  const group = slot?.queue[0];
-  if (!slot || !group) return false;
-  const socket = state.socket;
-  if (state.hubActorReady && state.actor !== group.edit.scope.actor) {
-    retireAtomicHubDocument(state);
-    requestDocumentActorRecoveryV1(state, "inbound-frame");
-    return true;
-  }
-  if (!socket || socket.readyState !== WebSocket.OPEN || !state.hubActorReady ||
-      slot.flight || slot.retry || state.pendingBatches.size > 0 || state.requiredTailFrontier || state.artifactBootstrap || state.artifactRebootstrapRequired) return true;
-  const id = state.nextBatchId++;
-  slot.flight = { id, socket };
-  for (const part of group.edit.parts) socket.send(encodeClientAtomicDocumentPart(BigInt(id), part));
+/** 🔁️ Takes back a group an earlier page stored; `false` when it is already held. */
+export function restoreAtomicHubEdit(state: ArtifactState, edit: AtomicEdit): boolean {
+  const slot = outgoingSlot(state);
+  if (slot.queue.some(held => held.editId === edit.editId)) return false;
+  slot.queue.push(edit);
   return true;
 }
 
-export function retireAtomicHubSocket(state: ArtifactState, socket: WebSocket): void {
+export function atomicHubBackbone(state: ArtifactState): Uint8Array[] {
+  return outgoing.get(state)?.queue.flatMap(atomicEditBackbone) ?? [];
+}
+
+/** 🚮️ A person gave the unsaved groups up. */
+export function discardAtomicHubEdits(state: ArtifactState): void {
+  const slot = outgoing.get(state);
+  if (!slot) return;
+  if (slot.retry !== null) clearTimeout(slot.retry);
+  slot.retry = null;
+  slot.flight = null;
+  slot.queue.length = 0;
+}
+
+export function retireAtomicHubSocket(state: ArtifactState, socket: WebSocket, reason = ""): void {
   incoming.get(socket)?.assembly.retire();
   incoming.delete(socket);
   const slot = outgoing.get(state);
-  if (slot?.flight?.socket === socket) slot.flight = null;
+  if (slot?.flight?.socket !== socket) return;
+  slot.flight = null;
+  if (!reason.startsWith("invalid-atomic-document")) return;
+  slot.refused = true;
+  setStatus(state, { writeFailure: { code: "hub-rejected" } });
 }
 
 export function retireAtomicHubDocument(state: ArtifactState): void {
   if (state.socket) retireAtomicHubSocket(state, state.socket);
   const slot = outgoing.get(state);
   if (!slot) return;
-  slot.assembly.retire();
+  slot.assembly?.retire();
   if (slot.retry !== null) clearTimeout(slot.retry);
   outgoing.delete(state);
   state.pendingDocumentBackboneBytes -= slot.heldBytes;
@@ -110,15 +122,16 @@ export function acknowledgeAtomicHubGroup(state: ArtifactState, id: number, stag
   const report = applied.Applied.outcome;
   const rejected = typeof report === "object" && "Rejected" in report ? report.Rejected : null;
   slot.flight = null;
-  if (rejected && hubTransientApplyRefusalV1(rejected.messages)) {
+  const lacksBlobs = rejected !== null && refusedForMissingBlobs(rejected.messages);
+  if (lacksBlobs) forgetHeldImages(state, slot.queue[0]!.rows);
+  if (rejected && (lacksBlobs || hubTransientApplyRefusalV1(rejected.messages))) {
     slot.retry = setTimeout(() => { slot.retry = null; flushPendingAtomicHubGroup(state); }, 500);
     return true;
   }
-  const group = slot.queue.shift()!;
-  slot.heldBytes -= group.bytes;
-  slot.heldMessages -= group.messages;
-  state.pendingDocumentBackboneBytes -= group.bytes;
-  state.pendingDocumentBackboneMessages -= group.messages;
+  const settled = new Set(slot.queue.shift()!.rows);
+  releaseDocumentBackboneOwnership(state, [...settled]);
+  state.pendingMutations = state.pendingMutations.filter(row => !settled.has(row));
+  setStatus(state, { pendingMutations: state.pendingMutations.length });
   if (report !== "Accepted") {
     if (rejected) emitEvent(state, { kind: "commandOutcome", batchId: id, outcome: hubCommandRejectionV1(rejected) });
     requestDocumentActorRecoveryV1(state, "inbound-frame");
@@ -154,6 +167,12 @@ export async function deliverAtomicHubPacket(state: ArtifactState, socket: WebSo
     const frontier = slot.frontier;
     if (frontier?.head_edit_id !== sealed.editId) throw new Error("atomic Hub group: edit frontier");
     incoming.delete(socket);
+    const committed = takeCommittedAtomicHubRows(state, new Set(sealed.envelopes.map(row => row.mutation_id)));
+    if (committed.length > 0) {
+      releaseDocumentBackboneOwnership(state, committed);
+      state.pendingMutations = state.pendingMutations.filter(row => !committed.includes(row));
+      setStatus(state, { pendingMutations: state.pendingMutations.length });
+    }
     const reservation = state.browserActorReservation;
     for (const envelopes of sealed.parts) {
       assertCurrent(state, socket);

@@ -2729,5 +2729,550 @@
         }
       ]
     }
+  },
+  {
+    "name": "clipping mask group",
+    "document": {
+      "schema": "drawing.document",
+      "id": "document",
+      "layers": [
+        {
+          "id": "group",
+          "name": "group",
+          "kind": "group",
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "blendMode": "normal",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "scaleX": 1,
+            "scaleY": 1,
+            "shear": 0,
+            "rotation": 0
+          },
+          "attributes": {
+            "fillRule": "nonzero",
+            "fill": {
+              "kind": "solid",
+              "color": [
+                1,
+                0,
+                0,
+                1
+              ]
+            },
+            "compositing": {
+              "mask": {
+                "mode": "clip"
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "mask",
+              "name": "mask",
+              "kind": "path",
+              "visible": true,
+              "locked": false,
+              "opacity": 0.5,
+              "blendMode": "normal",
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "shear": 0,
+                "rotation": 0
+              },
+              "attributes": {
+                "fillRule": "nonzero",
+                "fill": {
+                  "kind": "solid",
+                  "color": [
+                    0,
+                    0,
+                    0,
+                    0.25
+                  ]
+                }
+              },
+              "segments": [
+                {
+                  "kind": "move",
+                  "to": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "kind": "line",
+                  "to": [
+                    1,
+                    0
+                  ]
+                },
+                {
+                  "kind": "line",
+                  "to": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "kind": "line",
+                  "to": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "kind": "close"
+                }
+              ]
+            },
+            {
+              "id": "content",
+              "name": "content",
+              "kind": "path",
+              "visible": true,
+              "locked": false,
+              "opacity": 1,
+              "blendMode": "normal",
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "shear": 0,
+                "rotation": 0
+              },
+              "attributes": {
+                "fillRule": "nonzero",
+                "fill": {
+                  "kind": "solid",
+                  "color": [
+                    1,
+                    0,
+                    0,
+                    1
+                  ]
+                }
+              },
+              "segments": [
+                {
+                  "kind": "move",
+                  "to": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "kind": "line",
+                  "to": [
+                    2,
+                    0
+                  ]
+                },
+                {
+                  "kind": "line",
+                  "to": [
+                    2,
+                    1
+                  ]
+                },
+                {
+                  "kind": "line",
+                  "to": [
+                    0,
+                    1
+                  ]
+                },
+                {
+                  "kind": "close"
+                }
+              ]
+            }
+          ],
+          "isolation": false
+        }
+      ],
+      "assets": {}
+    },
+    "limits": {
+      "maxNodes": 1024,
+      "maxDepth": 32,
+      "maxSegments": 65536,
+      "maxReferences": 32768,
+      "maxSourceBytes": 10000
+    },
+    "expected": {
+      "assets": [],
+      "nodes": [
+        {
+          "id": "group",
+          "groups": [],
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "opacity": 1,
+          "blendMode": "normal",
+          "visible": true,
+          "content": {
+            "kind": "group",
+            "children": [
+              "mask",
+              "content"
+            ],
+            "isolation": false
+          },
+          "sourcePath": [
+            0
+          ],
+          "lockedAncestors": 0
+        },
+        {
+          "id": "content",
+          "groups": [
+            {
+              "id": "group",
+              "opacity": 1,
+              "blendMode": "normal"
+            }
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "opacity": 1,
+          "blendMode": "normal",
+          "visible": true,
+          "content": {
+            "kind": "path",
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  0,
+                  0
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  2,
+                  0
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  2,
+                  1
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "kind": "close"
+              }
+            ],
+            "fillRule": "nonzero",
+            "fill": {
+              "kind": "solid",
+              "color": [
+                1,
+                0,
+                0,
+                1
+              ]
+            },
+            "stroke": null
+          },
+          "sourcePath": [
+            0,
+            1
+          ],
+          "lockedAncestors": 0
+        },
+        {
+          "id": "mask",
+          "groups": [
+            {
+              "id": "group",
+              "opacity": 1,
+              "blendMode": "normal"
+            },
+            {
+              "id": "group#mask",
+              "opacity": 1,
+              "blendMode": "maskAlpha"
+            }
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "opacity": 1,
+          "blendMode": "normal",
+          "visible": true,
+          "content": {
+            "kind": "path",
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  0,
+                  0
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  1,
+                  0
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  1,
+                  1
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "kind": "close"
+              }
+            ],
+            "fillRule": "nonzero",
+            "fill": {
+              "kind": "solid",
+              "color": [
+                1,
+                1,
+                1,
+                1
+              ]
+            },
+            "stroke": null
+          },
+          "sourcePath": [
+            0,
+            0
+          ],
+          "lockedAncestors": 0
+        }
+      ]
+    }
+  },
+  {
+    "name": "shadow and blur scopes",
+    "document": {
+      "schema": "drawing.document",
+      "id": "document",
+      "layers": [
+        {
+          "id": "a",
+          "name": "a",
+          "kind": "path",
+          "visible": true,
+          "locked": false,
+          "opacity": 0.5,
+          "blendMode": "multiply",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "scaleX": 2,
+            "scaleY": 2,
+            "shear": 0,
+            "rotation": 0
+          },
+          "attributes": {
+            "fillRule": "nonzero",
+            "fill": {
+              "kind": "solid",
+              "color": [
+                1,
+                0,
+                0,
+                1
+              ]
+            },
+            "compositing": {
+              "blur": 1,
+              "shadow": {
+                "dx": 2,
+                "dy": 1,
+                "blur": 1,
+                "color": [
+                  0,
+                  0,
+                  0,
+                  1
+                ]
+              }
+            }
+          },
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                2,
+                2
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                6,
+                2
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                6,
+                5
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                2,
+                5
+              ]
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        }
+      ],
+      "assets": {}
+    },
+    "limits": {
+      "maxNodes": 1024,
+      "maxDepth": 32,
+      "maxSegments": 65536,
+      "maxReferences": 32768,
+      "maxSourceBytes": 10000
+    },
+    "expected": {
+      "assets": [],
+      "nodes": [
+        {
+          "id": "a",
+          "groups": [
+            {
+              "id": "a#effect",
+              "opacity": 0.5,
+              "blendMode": "multiply",
+              "effect": {
+                "blur": 2,
+                "shadow": {
+                  "dx": 4,
+                  "dy": 2,
+                  "blur": 2,
+                  "color": [
+                    0,
+                    0,
+                    0,
+                    1
+                  ]
+                }
+              }
+            }
+          ],
+          "transform": [
+            2,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          "opacity": 1,
+          "blendMode": "normal",
+          "visible": true,
+          "content": {
+            "kind": "path",
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  2,
+                  2
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  6,
+                  2
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  6,
+                  5
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  2,
+                  5
+                ]
+              },
+              {
+                "kind": "close"
+              }
+            ],
+            "fillRule": "nonzero",
+            "fill": {
+              "kind": "solid",
+              "color": [
+                1,
+                0,
+                0,
+                1
+              ]
+            },
+            "stroke": null
+          },
+          "sourcePath": [
+            0
+          ],
+          "lockedAncestors": 0
+        }
+      ]
+    }
   }
 ]

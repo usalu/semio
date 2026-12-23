@@ -1,4 +1,4 @@
-//! 🖌️ Raster play app commands — `paint-stroke`: the brush and eraser TOOL, in the layer image's pixels. A stroke arrives
+//! 🖌️ Raster play app commands — `paint-stroke`: the brush, pencil and eraser TOOL, in the layer image's pixels. A stroke arrives
 //! in one dispatch (no `phase`) or streams over many (`phase: stream` ticks carrying the new samples, then `commit`);
 //! a host cancel (`phase: abort` with its `reason`) leaves zero trace. The tool is a `🔄️machine` statechart whose effects
 //! are `ToolYield`s, driven by the `🛠️tool-machine` runner: a stroke is ONE `ToolTransaction` holding ONE parametric
@@ -6,7 +6,8 @@
 //! stroke is clipped to — published as one edit, one history row, whose brush and points time travel edits. Between
 //! stream ticks the open transaction lives in the Composite window's transient (`🖼️composite/🫧️transient`) and the
 //! window paints the committed document with the provisional leaf applied by the ONE rasterizer. Tool state is never
-//! history; the yielded leaf is (design §5, §17.2, ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING). The one-shot pixel
+//! history; the yielded leaf is. A committed stroke too long for one sync message is authored as parts of that one edit
+//! (design §5, §17.2, ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING). The one-shot pixel
 //! tool, the layer refusals and the session colour and selection readers are shared with the bucket (`🪣️fill-region`).
 #![allow(unexpected_cfgs)]
 
@@ -15,10 +16,8 @@ use crate::modes::edit::windows::composite::transient;
 use crate::modes::edit::windows::composite::transient::{RasterCompositeWindowTransient, RasterStrokeToolState};
 use crate::RasterCommand;
 use crate::commands::work_app::RasterWorkApp;
-use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::{PaintStroke as PaintStrokeLeaf, RasterBrush, RasterSelectionSpan, RasterStrokePoint, RASTER_STROKE_MAXIMUM_LEAF_POINTS, RASTER_STROKE_MAXIMUM_POINTS};
-use semio_s_artifact_raster_raster_mutations::RasterMutation;
-use semio_s_artifact_raster_raster_model::{find_layer, layer_protection, layer_visible};
-use semio_s_artifact_raster_raster_model::RasterLayerNode;
+use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::{stroke_original_key, stroke_parts, PaintStroke as PaintStrokeLeaf, RasterBrush, RasterSelectionSpan, RasterStrokePoint, RASTER_STROKE_MAXIMUM_LEAF_POINTS, RASTER_STROKE_MAXIMUM_POINTS};
+use semio_s_artifact_raster_raster_mutations::{authored_parts, stroke_end, stroke_part, RasterMutation};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_framework_machine::{self as machine, Command};
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
@@ -34,7 +33,7 @@ pub const RASTER_PAINT_TOOL_ID: &str = "s.raster.raster@1/*#editor#paintStroke";
 /// 🔑️ The transaction key of a stroke's leaf — every tick upserts it, so an open stroke holds ONE net leaf.
 pub const RASTER_PAINT_TOOL_KEY: &str = "stroke:0";
 
-/// 🖌️ One stroke dispatch as both hosts send it: the layer, the tool (`brush` or `eraser`) and the samples in the target
+/// 🖌️ One stroke dispatch as both hosts send it: the layer, the tool (`brush`, `pencil` or `eraser`) and the samples in the target
 /// image's pixels, in drawing order, split into their x and y columns; `phase` places it in the streamed stroke `gesture`
 /// names (`stream`, `commit`, `abort` with a `reason`; absent: the whole stroke at once).
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
@@ -51,79 +50,24 @@ pub struct PaintStroke {
 //#endregion 🔖️Payload
 
 //#region 🎨️Leaf
-/// 🏷️ A raster tool refusal under its named code `raster.<area>.<name>`, localized through [`raster_fault_notices`].
-pub fn raster_fault(code: &'static str) -> Fault {
-    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), code)
+pub use semio_s_artifact_raster_raster_editor_commands_paint::commands::paint_refusal::{hex_color, paint_target_refusal, raster_fault, raster_fault_notices, rewrite_target_refusal, selection};
+
+/// ✏️ The leaf tool a stroke tool writes: the pencil is the brush with a hard edge.
+fn leaf_tool(tool: &str) -> String {
+    if tool == "pencil" { "brush" } else { tool }.to_string()
 }
 
-/// 📣️ The en/de notices of the raster tool refusals (design §20.12): strokes, fills, filters, transforms and the retained route.
-pub fn raster_fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
-    use semio_ui_locale::LocalizedLabel;
-    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 20]> = std::sync::LazyLock::new(|| {
-        [
-            ("raster.paint.stroke-too-long", LocalizedLabel::native("The stroke grew past 131072 points and was discarded. Draw it in shorter strokes.", "Der Strich wurde länger als 131072 Punkte und deshalb verworfen. In kürzeren Strichen zeichnen.")),
-            ("raster.stroke.phase-invalid", LocalizedLabel::native("This stroke step is not known.", "Dieser Strichschritt ist unbekannt.")),
-            ("raster.stroke.window-required", LocalizedLabel::native("A streamed stroke needs an open composite window.", "Ein gestreamter Strich braucht ein geöffnetes Kompositionsfenster.")),
-            ("raster.stroke.gesture-required", LocalizedLabel::native("A streamed stroke needs its press.", "Ein gestreamter Strich braucht seinen Tastendruck.")),
-            ("raster.paint.points-invalid", LocalizedLabel::native("The stroke has no valid points.", "Der Strich hat keine gültigen Punkte.")),
-            ("raster.paint.tool-invalid", LocalizedLabel::native("Only the brush and the eraser paint strokes.", "Nur Pinsel und Radierer malen Striche.")),
-            ("raster.paint.layer-hidden", LocalizedLabel::native("Show the layer to paint on it.", "Die Ebene einblenden, um darauf zu malen.")),
-            ("raster.paint.target-missing", LocalizedLabel::native("The selected layer has nothing to paint: no pixels, or no mask while painting the mask.", "Die gewählte Ebene hat nichts zum Malen: keine Pixel, oder keine Maske beim Malen der Maske.")),
-            ("raster.brush.color-invalid", LocalizedLabel::native("The brush colour is not a valid #rrggbb colour.", "Die Pinselfarbe ist keine gültige #rrggbb-Farbe.")),
-            ("raster.fill.seed-invalid", LocalizedLabel::native("The fill starts outside the layer's pixels.", "Die Füllung beginnt außerhalb der Pixel der Ebene.")),
-            ("raster.fill.invalid", LocalizedLabel::native("The selection cannot be filled.", "Die Auswahl lässt sich nicht füllen.")),
-            ("raster.fill.tolerance-invalid", LocalizedLabel::native("The colour tolerance must lie between 0 and 255.", "Die Farbtoleranz muss zwischen 0 und 255 liegen.")),
-            ("raster.filter.invalid", LocalizedLabel::native("This filter or its amount is not valid.", "Dieser Filter oder seine Stärke ist ungültig.")),
-            ("raster.filter.pixels-only", LocalizedLabel::native("Filters change pixels; switch from painting the mask to the pixels.", "Filter ändern Pixel; vom Malen der Maske zu den Pixeln wechseln.")),
-            ("raster.transform.invalid", LocalizedLabel::native("This rotation, size or crop is not valid for the image.", "Diese Drehung, Größe oder dieser Zuschnitt ist für das Bild ungültig.")),
-            ("raster.transform.pixels-only", LocalizedLabel::native("Transforms change pixels; switch from painting the mask to the pixels.", "Transformationen ändern Pixel; vom Malen der Maske zu den Pixeln wechseln.")),
-            ("raster.import.png-file", LocalizedLabel::native("Choose a PNG within the import size limit.", "Eine PNG-Datei innerhalb der Importgrößengrenze wählen.")),
-            ("raster.import.base64", LocalizedLabel::native("The imported file bytes are invalid.", "Die importierten Dateibytes sind ungültig.")),
-            ("raster.import.png", LocalizedLabel::native("The file is not a supported PNG.", "Die Datei ist kein unterstütztes PNG.")),
-            ("raster.document.too-large", LocalizedLabel::native("The image has too many layers and assets for this action.", "Das Bild hat zu viele Ebenen und Assets für diese Aktion.")),
-        ]
-    });
-    &*NOTICES
-}
-
-/// 🚫️ Why `layer_id` cannot take a repaint of the session's paint target on `document`: no such layer, a hidden or
-/// locked one, a layer without pixels or, painting the mask, without a mask; `None` when it can.
-pub fn paint_target_refusal(layer_id: &str, document: &RasterSnapshot, config: &RasterConfig) -> Option<Fault> {
-    let Some(layer) = find_layer(&document.layers, layer_id) else { return Some(Fault::from("raster-layer-not-found")) };
-    if !layer_visible(layer) {
-        return Some(raster_fault("raster.paint.layer-hidden"));
-    }
-    if !layer_protection(&document.layers, layer_id).is_some_and(|protection| protection.editable) {
-        return Some(Fault::from("raster-layer-locked"));
-    }
-    let paints = match (config.paint_target.as_str(), layer) {
-        ("mask", RasterLayerNode::Pixel { mask, .. } | RasterLayerNode::Group { mask, .. }) => mask.is_some(),
-        ("pixels", RasterLayerNode::Pixel { .. }) => true,
-        _ => false,
-    };
-    (!paints).then(|| raster_fault("raster.paint.target-missing"))
-}
-
-/// 🎨️ `#rrggbb` as four unit channels, opaque.
-pub fn hex_color(value: &str) -> Option<Vec<f64>> {
-    crate::config::valid_brush_color(value).then(|| {
-        let rgb = u32::from_str_radix(&value[1..], 16).unwrap_or(0);
-        vec![f64::from((rgb >> 16) & 0xff) / 255.0, f64::from((rgb >> 8) & 0xff) / 255.0, f64::from(rgb & 0xff) / 255.0, 1.0]
-    })
-}
-
-/// ✂️ The session's pixel selection as the leaf's runs, when it selects THIS layer's target.
-pub fn selection(config: &RasterConfig, layer_id: &str) -> Result<Option<semio_s_artifact_raster_raster_model::RasterSelectionSpans>, Fault> {
-    let Some(selection) = config.pixel_selection.as_ref().filter(|selection| selection.layer_id == layer_id && selection.target == config.paint_target) else { return Ok(None) };
-    selection.validate()?;
-    Ok(Some(selection.spans.clone()))
+/// ✏️ The brush hardness a stroke tool paints with. At hardness 1 the rasterizer covers a pixel fully or not at all, which is
+/// the pencil's edge without antialiasing.
+fn stroke_hardness(tool: &str, config: &RasterConfig) -> f64 {
+    if tool == "pencil" || !config.brush_hardness.is_finite() { 1.0 } else { config.brush_hardness.clamp(0.0, 1.0) }
 }
 
 /// 🧱️ The one leaf a released stroke means on `document` under the session `config`, refused (zero trace) when the
 /// stroke cannot paint: no such layer, a hidden or locked one, a layer without pixels (or, painting the mask, without a
 /// mask), or no samples.
 pub fn paint_stroke_leaf(payload: &PaintStroke, document: &RasterSnapshot, config: &RasterConfig) -> Result<RasterMutation, Fault> {
-    if !matches!(payload.tool.as_str(), "brush" | "eraser") {
+    if !matches!(payload.tool.as_str(), "brush" | "eraser" | "pencil") {
         return Err(raster_fault("raster.paint.tool-invalid"));
     }
     if payload.xs.len() != payload.ys.len() || payload.xs.is_empty() || payload.xs.len() > RASTER_STROKE_MAXIMUM_POINTS || !payload.xs.iter().chain(&payload.ys).all(|value| value.is_finite()) {
@@ -141,10 +85,11 @@ pub fn paint_stroke_leaf(payload: &PaintStroke, document: &RasterSnapshot, confi
         _ => hex_color(&config.brush_color).ok_or_else(|| raster_fault("raster.brush.color-invalid"))?,
     };
     let unit = |value: f64| if value.is_finite() { value.clamp(0.0, 1.0) } else { 1.0 };
-    let brush = RasterBrush { size: config.brush_size.clamp(0.1, 4096.0), hardness: unit(config.brush_hardness), opacity: unit(config.brush_opacity), color };
-    let points = payload.xs.iter().zip(&payload.ys).map(|(x, y)| RasterStrokePoint { x: *x, y: *y }).collect();
-    Ok(RasterMutation::PaintStroke(PaintStrokeLeaf { layer_id: payload.layer_id.clone(), target: target.to_string(), tool: payload.tool.clone(), brush, points, selection: selection(config, &payload.layer_id)? }))
+    let brush = RasterBrush { size: config.brush_size.clamp(0.1, 4096.0), hardness: stroke_hardness(&payload.tool, config), opacity: unit(config.brush_opacity), color };
+    let points = payload.xs.iter().zip(&payload.ys).map(|(x, y)| RasterStrokePoint::on_grid(*x, *y)).collect();
+    Ok(RasterMutation::PaintStroke(PaintStrokeLeaf { layer_id: payload.layer_id.clone(), target: target.to_string(), tool: leaf_tool(&payload.tool), brush, points, selection: selection(config, &payload.layer_id)?, split: None }))
 }
+
 //#endregion 🎨️Leaf
 
 //#region 🛠️PaintTool
@@ -387,13 +332,16 @@ pub fn handle_in_window(payload: &PaintStroke, doc: &ArtifactView<'_, RasterSnap
         GesturePhase::Stream | GesturePhase::Commit if payload.xs.is_empty() => None,
         _ => Some(paint_stroke_leaf(payload, doc.snapshot, cfg.snapshot)?),
     };
-    let tick = PaintToolRequest { stroke, points: payload.xs.iter().zip(&payload.ys).map(|(x, y)| RasterStrokePoint { x: *x, y: *y }).collect() };
+    let tick = PaintToolRequest { stroke, points: payload.xs.iter().zip(&payload.ys).map(|(x, y)| RasterStrokePoint::on_grid(*x, *y)).collect() };
     let seed = doc.operation_optional().map(|operation| operation.authoring_seed.as_str()).unwrap_or_default();
     let drive = drive_gesture::<RasterPaintTool>(open, press, phase, Some(tick), seed, "").map_err(|refusal| Fault::new(semio_plugin::FaultOrigin::App, refusal.code(), "the paint tool refused the stroke"))?;
     let stroke = drive.next.map_or_else(|| window.stroke.clone(), |next| next.map(Box::new));
     Ok(match drive.committed {
-        Some((transaction, mutations)) if !seed.is_empty() => (Emit::commit_transaction(transaction, mutations), RasterCompositeWindowTransient { stroke: None, closed: closing(gesture) }),
-        Some((_, mutations)) => (Emit::mutations(mutations), RasterCompositeWindowTransient { stroke: None, closed: closing(gesture) }),
+        Some((transaction, mutations)) => {
+            let mutations = authored_parts(mutations, &transaction.id);
+            let emit = if seed.is_empty() { Emit::mutations(mutations) } else { Emit::commit_transaction(transaction, mutations) };
+            (emit, RasterCompositeWindowTransient { stroke: None, closed: closing(gesture) })
+        }
         None => match phase {
             GesturePhase::Abort(_) => (Emit::default(), RasterCompositeWindowTransient { stroke: None, closed: closing(gesture.or(open.map(|state| state.gesture.as_str()))) }),
             GesturePhase::Commit => (Emit::default(), RasterCompositeWindowTransient { stroke: None, closed: closing(gesture) }),

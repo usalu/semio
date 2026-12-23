@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/world3d/engagement",
+  "title": "World3d Engagement",
+  "description": "The engagement fields of a World3d selection lane and the arguments of worldPointerDown, worldPointerMove, worldPointerUp and worldToolPick, as the React and the wgpu host send them.",
+  "type": "object",
+  "properties": {
+    "engagementSessionActive": { "type": "boolean" },
+    "engagementPlane": { "$ref": "#/$defs/plane" },
+    "engagementDrag": { "type": "boolean" },
+    "engagementOnSelection": { "type": "boolean" },
+    "engagementGesture": { "type": "boolean", "description": "A gesture is in progress: Escape, Backspace and Tab belong to it." },
+    "engagementCycle": { "type": "boolean", "description": "Tab has a target, so the focused drawing surface sends it as gestureNext." },
+    "toolPick": { "$ref": "#/$defs/toolPickRequest" }
+  },
+  "$defs": {
+    "vector": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "plane": {
+      "type": "object",
+      "properties": { "origin": { "$ref": "#/$defs/vector" }, "xAxis": { "$ref": "#/$defs/vector" }, "yAxis": { "$ref": "#/$defs/vector" } },
+      "required": ["origin", "xAxis", "yAxis"],
+      "additionalProperties": false
+    },
+    "pointer": {
+      "type": "object",
+      "properties": {
+        "surfaceId": { "type": "string" },
+        "windowId": { "type": "string" },
+        "pane": { "type": "string" },
+        "position": { "description": "Empty when the pointer ray runs along the pointer axis and so names no point.", "oneOf": [{ "$ref": "#/$defs/vector" }, { "type": "array", "maxItems": 0 }] },
+        "unitsPerPixel": { "type": "number", "minimum": 0, "description": "The world length of one pixel on the working plane; 0 when the ray misses the plane." },
+        "revision": { "type": "number", "minimum": 0, "description": "The revision of the pointer axis the point was taken on, 0 without one." },
+        "shiftKey": { "type": "boolean" },
+        "ctrlKey": { "type": "boolean" },
+        "altKey": { "type": "boolean" },
+        "metaKey": { "type": "boolean" }
+      },
+      "required": ["pane", "position", "unitsPerPixel", "revision", "shiftKey", "ctrlKey", "altKey", "metaKey"],
+      "additionalProperties": false
+    },
+    "toolPickRequest": {
+      "type": "object",
+      "description": "Present while a tool asks for operands.",
+      "properties": {
+        "accept": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 },
+        "picked": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      },
+      "required": ["accept"],
+      "additionalProperties": false
+    },
+    "toolPick": {
+      "type": "object",
+      "description": "The arguments of worldToolPick.",
+      "properties": {
+        "surfaceId": { "type": "string" },
+        "windowId": { "type": "string" },
+        "pane": { "type": "string" },
+        "id": { "type": "string", "minLength": 1 },
+        "granularity": { "enum": ["object", "vertex", "edge", "face"] },
+        "position": { "$ref": "#/$defs/vector" }
+      },
+      "required": ["pane", "id", "granularity", "position"],
+      "additionalProperties": false
+    }
+  }
+}

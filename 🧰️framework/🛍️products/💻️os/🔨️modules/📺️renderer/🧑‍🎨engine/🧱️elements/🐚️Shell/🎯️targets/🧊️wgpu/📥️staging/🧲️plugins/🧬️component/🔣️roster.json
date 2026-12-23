@@ -1,0 +1,212 @@
+{
+  "policyCases": [
+    {
+      "value": "abababababababababababababababababababababababababababababababab",
+      "valid": true
+    },
+    {
+      "value": "0000000000000000000000000000000000000000000000000000000000000000",
+      "valid": true
+    },
+    {
+      "value": "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+      "valid": false
+    },
+    {
+      "value": "ab",
+      "valid": false
+    },
+    {
+      "value": "ababababababababababababababababababababababababababababababababab",
+      "valid": false
+    },
+    {
+      "value": "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+      "valid": false
+    },
+    {
+      "value": "",
+      "valid": false
+    }
+  ],
+  "cases": [
+    {
+      "name": "pinned editor canvas",
+      "pin": "1111111111111111111111111111111111111111111111111111111111111111",
+      "plugin": "draw",
+      "package": "semio:draw",
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "manifest": "draw",
+      "version": "0.1.0",
+      "app": "s.draw.drawing@1/*#editor",
+      "kind": "drawing-composite",
+      "body": "drawing.play.composite",
+      "allowed": true
+    },
+    {
+      "name": "pinned viewer canvas",
+      "pin": "1111111111111111111111111111111111111111111111111111111111111111",
+      "plugin": "draw",
+      "package": "semio:draw",
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "manifest": "draw",
+      "version": "0.1.0",
+      "app": "s.draw.drawing@1/*#viewer",
+      "kind": "drawing-view-canvas",
+      "body": "drawing.view.canvas",
+      "allowed": true
+    },
+    {
+      "name": "no operator pin",
+      "pin": null,
+      "plugin": "draw",
+      "package": "semio:draw",
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "manifest": "draw",
+      "version": "0.1.0",
+      "app": "s.draw.drawing@1/*#editor",
+      "kind": "drawing-composite",
+      "body": "drawing.play.composite",
+      "allowed": false
+    },
+    {
+      "name": "another pin",
+      "pin": "2222222222222222222222222222222222222222222222222222222222222222",
+      "plugin": "draw",
+      "package": "semio:draw",
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "manifest": "draw",
+      "version": "0.1.0",
+      "app": "s.draw.drawing@1/*#editor",
+      "kind": "drawing-composite",
+      "body": "drawing.play.composite",
+      "allowed": false
+    },
+    {
+      "name": "another plugin",
+      "pin": "1111111111111111111111111111111111111111111111111111111111111111",
+      "plugin": "other",
+      "package": "semio:draw",
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "manifest": "draw",
+      "version": "0.1.0",
+      "app": "s.draw.drawing@1/*#editor",
+      "kind": "drawing-composite",
+      "body": "drawing.play.composite",
+      "allowed": false
+    },
+    {
+      "name": "another package",
+      "pin": "1111111111111111111111111111111111111111111111111111111111111111",
+      "plugin": "draw",
+      "package": "semio:other",
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "manifest": "draw",
+      "version": "0.1.0",
+      "app": "s.draw.drawing@1/*#editor",
+      "kind": "drawing-composite",
+      "body": "drawing.play.composite",
+      "allowed": false
+    },
+    {
+      "name": "missing package",
+      "pin": "1111111111111111111111111111111111111111111111111111111111111111",
+      "plugin": "draw",
+      "package": null,
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "manifest": "draw",
+      "version": "0.1.0",
+      "app": "s.draw.drawing@1/*#editor",
+      "kind": "drawing-composite",
+      "body": "drawing.play.composite",
+      "allowed": false
+    },
+    {
+      "name": "missing component hash",
+      "pin": "1111111111111111111111111111111111111111111111111111111111111111",
+      "plugin": "draw",
+      "package": "semio:draw",
+      "hash": null,
+      "manifest": "draw",
+      "version": "0.1.0",
+      "app": "s.draw.drawing@1/*#editor",
+      "kind": "drawing-composite",
+      "body": "drawing.play.composite",
+      "allowed": false
+    },
+    {
+      "name": "another manifest plugin",
+      "pin": "1111111111111111111111111111111111111111111111111111111111111111",
+      "plugin": "draw",
+      "package": "semio:draw",
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "manifest": "other",
+      "version": "0.1.0",
+      "app": "s.draw.drawing@1/*#editor",
+      "kind": "drawing-composite",
+      "body": "drawing.play.composite",
+      "allowed": false
+    },
+    {
+      "name": "another version",
+      "pin": "1111111111111111111111111111111111111111111111111111111111111111",
+      "plugin": "draw",
+      "package": "semio:draw",
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "manifest": "draw",
+      "version": "0.2.0",
+      "app": "s.draw.drawing@1/*#editor",
+      "kind": "drawing-composite",
+      "body": "drawing.play.composite",
+      "allowed": false
+    },
+    {
+      "name": "viewer app with editor canvas",
+      "pin": "1111111111111111111111111111111111111111111111111111111111111111",
+      "plugin": "draw",
+      "package": "semio:draw",
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "manifest": "draw",
+      "version": "0.1.0",
+      "app": "s.draw.drawing@1/*#viewer",
+      "kind": "drawing-composite",
+      "body": "drawing.play.composite",
+      "allowed": false
+    },
+    {
+      "name": "another body",
+      "pin": "1111111111111111111111111111111111111111111111111111111111111111",
+      "plugin": "draw",
+      "package": "semio:draw",
+      "hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "manifest": "draw",
+      "version": "0.1.0",
+      "app": "s.draw.drawing@1/*#editor",
+      "kind": "drawing-composite",
+      "body": "drawing.view.canvas",
+      "allowed": false
+    }
+  ],
+  "negotiationCases": [
+    {
+      "kind": "canvas",
+      "allowed": false,
+      "result": false
+    },
+    {
+      "kind": "canvas",
+      "allowed": true,
+      "result": true
+    },
+    {
+      "kind": "world",
+      "allowed": false,
+      "result": true
+    },
+    {
+      "kind": "world",
+      "allowed": true,
+      "result": true
+    }
+  ]
+}

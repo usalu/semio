@@ -1,4 +1,4 @@
-//! 📌️ The Rust evaluator keeps the memory a request marked by `repo scheduler prioritize` free for it like the shared vectors and the TypeScript evaluator: nothing else starts while it waits (but the requests that run inside the grant of a running holder), the growth bookings of running work wait too, and a marked request that can never fit the machine budget holds nothing back.
+//! 📌️ The Rust evaluator keeps the memory a request marked by `repo scheduler prioritize` free for it like the shared vectors and the TypeScript evaluator: nothing else starts while it waits (but the requests that run inside the grant of a running holder), only the growth bookings of running work still pass it (a running build gets the memory of its next unit first), and a marked request that can never fit the machine budget holds nothing back.
 //! @see ./🧫️fixtures/🔣️.json
 //! @see ./🟦️.ts
 use semio_framework_capacity_decision::{evaluate, with_unmanaged};

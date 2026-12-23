@@ -1,41 +1,4 @@
 {
-  "assignments": [
-    {
-      "x": 0,
-      "y": 0,
-      "z": 0,
-      "tileId": "air"
-    },
-    {
-      "x": 1,
-      "y": 0,
-      "z": 0
-    },
-    {
-      "x": 0,
-      "y": 1,
-      "z": 0,
-      "tileId": "wall"
-    },
-    {
-      "x": 1,
-      "y": 1,
-      "z": 0
-    },
-    {
-      "x": 0,
-      "y": 0,
-      "z": 1
-    },
-    {
-      "x": 1,
-      "y": 0,
-      "z": 1,
-      "tileId": "roof"
-    }
-  ],
-  "contradiction": false,
-  "done": false,
   "sourceRevision": [
     7,
     7,
@@ -69,5 +32,24 @@
     7,
     7,
     7
+  ],
+  "tiles": [
+    "air",
+    "wall",
+    "roof"
+  ],
+  "first": 0,
+  "count": 6,
+  "cells": "6rg",
+  "contradiction": false,
+  "done": false,
+  "decided": 3,
+  "active": 1,
+  "wave": [
+    3,
+    5
+  ],
+  "undone": [
+    1
   ]
 }

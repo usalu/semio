@@ -259,6 +259,9 @@
             "tree": {
               "$ref": "#/definitions/tree"
             },
+            "params": {
+             "type": "object"
+            },
             "flow": {
               "$ref": "#/definitions/flowUi"
             }

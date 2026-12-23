@@ -4,7 +4,7 @@ import { dagSliderOverlayFixture as graphSliderFixture, artifactsDagVcsSchema as
 import graphPickFixture from "@semio-tech/framework-os-node-graph-rs/testing/fixtures/pick-target.json";
 import { fireEvent, render } from "@semio-tech/ui-react/test";
 import { expect, it, vi } from "vitest";
-import { nodeGraphPickChannel, parseDagSliderOverlays, dagSliderValueText, GraphSliderOverlays } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { nodeGraphPickChannel, parseDagSliderOverlays, GraphSliderOverlays } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import { computeAccessibleName, rendererExport } from "../../🧰️engine-contract-helpers/🟦️.ts";
 import { peerExport } from "../🧰️node-graph-host-fixtures/🟦️.ts";
 
@@ -99,12 +99,9 @@ export function registerGraphPickAndSliderAccessibilityTests(): void {
     fireEvent.blur(slider);
     expect(aborts).toHaveBeenLastCalledWith(item.row.widgetId, "blur");
   });
-  /** ⚖️ LAW: a knob has ONE value. The readout painted beside the track and the `aria-valuenow` a
-   * screen reader announces are two renderings of the same published number, so they can never
-   * disagree — the readout used to be painted on the GPU, where it moved only when a frame was
-   * drawn, and a released knob read `10` to a screen reader while the canvas said `0.0`
-   * (`📓️slider-reevaluation-correctness-2026-09-15.md`). */
-  it("renders a graph slider's painted readout and its aria value from one published number", () => {
+  /** ⚖️ LAW: a knob has ONE value and ONE readout. The engine draws the value row, so the overlay adds no
+   * second number, and the `aria-valuenow` a screen reader announces is the published number itself. */
+  it("adds no number of its own to a graph slider and announces the published value", () => {
     const item = graphSliderFixture.cases[0]!;
     const rowAt = (value: number) => ({ ...item.row, value, fontScreenPx: 9, gapScreenPx: 4 });
     const propsAt = (value: number) => ({
@@ -119,15 +116,10 @@ export function registerGraphPickAndSliderAccessibilityTests(): void {
     for (const value of [item.row.min, (item.row.min + item.row.max) / 2, item.row.max]) {
       view.rerender(createElement(GraphSliderOverlays, propsAt(value)));
       const knob = view.getByRole("slider", { name: item.row.label });
-      const readout = view.container.querySelector(`[data-graph-slider-value="${item.row.widgetId}"]`);
-      expect(readout, "the overlay paints the value beside the track it belongs to").not.toBeNull();
-      expect(readout!.textContent).toBe(dagSliderValueText(value));
-      expect(readout!.textContent).toBe(dagSliderValueText(Number(knob.getAttribute("aria-valuenow"))));
-      expect(readout!.getAttribute("aria-hidden")).toBe("true");
+      expect(Number(knob.getAttribute("aria-valuenow"))).toBe(value);
+      expect(view.container.querySelector("[data-graph-slider-value]")).toBeNull();
+      expect(view.queryByRole("button")).toBeNull();
     }
-    const parsed = parseDagSliderOverlays(JSON.stringify({ sliders: [rowAt(item.row.max)] }))[0]!;
-    expect(parsed.value).toBe(item.row.max);
-    expect(dagSliderValueText(parsed.value)).toBe(view.container.querySelector(`[data-graph-slider-value="${item.row.widgetId}"]`)!.textContent);
   });
   //#endregion 🎚️GraphSliderAccessibility
 }

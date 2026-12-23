@@ -13,7 +13,7 @@ pub use db_policy::{DbConfig, Profile};
 pub use pack::{ContentHash};
 
 pub mod document {
-    pub use db_artifact_contract::{ArtifactDurableGroupRecoveredCheckpointV1, ArtifactDurableGroupRecoveryOwnerV1, CommandBatch, DB_PATHMAP_SCHEMA, SubmitOptions, encode_pathmap_json};
+    pub use db_artifact_contract::{ArtifactDurableGroupRecoveredCheckpointV1, ArtifactDurableGroupRecoveryOwnerV1, CommandBatch, DB_PATHMAP_SCHEMA, OperationOutcome, OperationReceipt, SubmitOptions, encode_pathmap_json};
     pub use db_artifact_engine::{ArtifactLedgerPoint, artifact_ledger_tail};
 }
 

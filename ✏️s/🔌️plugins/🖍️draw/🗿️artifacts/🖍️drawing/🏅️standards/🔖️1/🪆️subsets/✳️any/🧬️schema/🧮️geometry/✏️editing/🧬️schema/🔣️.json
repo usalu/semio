@@ -5,14 +5,20 @@
     {
       "type": "object",
       "additionalProperties": false,
+      "required": ["kind", "index", "t"],
+      "properties": {"kind": {"const": "cut"}, "index": {"type": "integer", "minimum": 0}, "t": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}}
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
       "required": ["kind", "index", "mode"],
       "properties": {"kind": {"const": "node"}, "index": {"type": "integer", "minimum": 0}, "mode": {"enum": ["corner", "smooth", "symmetric"]}}
     },
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "tolerance"],
-      "properties": {"kind": {"const": "simplify"}, "tolerance": {"type": "number", "minimum": 0.000001, "maximum": 1000000}}
+      "required": ["kind", "indices", "mode"],
+      "properties": {"kind": {"const": "nodes"}, "indices": {"type": "array", "maxItems": 4096, "items": {"type": "integer", "minimum": 0}}, "mode": {"enum": ["corner", "smooth", "symmetric"]}}
     },
     {
       "type": "object",

@@ -97,7 +97,6 @@ export function registerAdmitsInferenceOpeningOnlyTests(): void {
     const mutationId = "command-mutation-1",
       invocationId = "command:0:1",
       forward = [1, 2],
-      inverse = [3, 4],
       inverseVector = [1, 2, 3, 4],
       mutation = {
         id: mutationId,
@@ -113,7 +112,7 @@ export function registerAdmitsInferenceOpeningOnlyTests(): void {
       inverseGroup = { invocationId, mutations: [mutationId], inverseMutations: [mutation.inverse] },
       mutationFrame = encodeAppFrame({ Invocation: { in_reply_to: fixture.commandRequest.actionSequence, output: [], diagnostics: [], ui_scope: [], history_patch: [], messages: [], mutations: Array.from(encodePackValue([mutation])), inverse_group: Array.from(encodePackValue(inverseGroup)) } }),
       mutationPublication = decodeBrowserActorCommandPublicationV1(mutationFrame, fixture.commandRequest.actionSequence),
-      envelope = { mutation_id: mutationId, actor: "actor-1", dependencies: ["prior"], observed: null, target: [], diff: { schema: "demo/v1", payload: Uint8Array.from(forward) }, inverse: { schema: "demo/v1", payload: Uint8Array.from(inverse) }, timestamp: { actor: 7n, physical_ms: 8n, logical: 9n } };
+      envelope = { mutation_id: mutationId, actor: "actor-1", dependencies: ["prior"], observed: null, target: [], diff: { schema: "demo/v1", payload: Uint8Array.from(forward) }, inverse: { schema: "demo/v1", payload: new Uint8Array() }, timestamp: { actor: 7n, physical_ms: 8n, logical: 9n } };
     expect(mutationPublication.kind).toBe("invocation");
     if (mutationPublication.kind !== "invocation") throw new Error("expected mutation invocation");
     expect(() => requireBrowserActorCommandBackboneProjectionV1(mutationPublication, [envelope])).not.toThrow();

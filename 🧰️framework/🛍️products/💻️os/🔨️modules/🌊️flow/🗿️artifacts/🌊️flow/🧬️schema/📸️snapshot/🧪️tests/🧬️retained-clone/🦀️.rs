@@ -24,7 +24,7 @@ fn driven<T>(grant:RetainedCloneGrant,call:impl FnOnce(&mut RetainedAllocationEf
 fn native_flow_snapshot_clone_equals_original_model_with_exact_receipts(){
  let cases:serde_json::Value=serde_json::from_str(include_str!("📁️cases.json")).unwrap();
  for row in cases.as_array().unwrap(){
-  let expected=model(row).clone();let mut source=admitted(model(row));let mut cursor=RetainedCloneOwner::<FlowHostSnapshot>::default();let mut done=false;
+  let original=model(row);let expected=original.clone();original.retire_cold();let mut source=admitted(model(row));let mut cursor=RetainedCloneOwner::<FlowHostSnapshot>::default();let mut done=false;
   for _ in 0..100000{if matches!(advanced(&mut cursor,&source),RetainedCloneStep::Complete(_)){done=true;break}}
   assert!(done);let g=grant(cursor.take_demand().unwrap());let mut output=None;drive_reply(g,UNITS,value_progress,|effect,reply,recover|if recover{cursor.recover_take(&mut output,effect,reply)}else{cursor.take(&mut output,effect,reply)}).result.unwrap_or_else(|error|panic!("original Flow take refused: {error}"));let output=output.unwrap();
   assert_eq!(output,expected);let ids:Vec<_>=output.widgets.iter().map(widget_id_for).collect();let expected_ids:Vec<_>=row["expectedIds"].as_array().unwrap().iter().map(|id|id.as_str().unwrap()).collect();assert_eq!(ids,expected_ids);

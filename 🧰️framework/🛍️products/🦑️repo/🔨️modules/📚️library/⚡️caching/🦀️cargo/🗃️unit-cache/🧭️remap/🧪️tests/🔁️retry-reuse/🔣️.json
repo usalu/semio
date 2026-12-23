@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "workspace": "app",
+  "program": "app_unit",
+  "libraries": [
+    { "name": "base_unit", "dependencies": [] },
+    { "name": "mid_unit", "dependencies": ["base_unit"] }
+  ],
+  "broken": "fn main() { mid_unit::missing(); }\n",
+  "repaired": "fn main() { println!(\"{}\", mid_unit::value()); }\n",
+  "output": "2"
+}

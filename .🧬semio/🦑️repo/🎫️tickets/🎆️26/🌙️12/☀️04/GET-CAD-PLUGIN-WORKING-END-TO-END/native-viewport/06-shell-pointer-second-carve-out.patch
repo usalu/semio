@@ -1,0 +1,1677 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌅️shell-tests-chrome-3/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌅️shell-tests-chrome-3/🦀️.rs
+@@ -12,7 +12,7 @@
+ use semio_renderer_wgpu_shell_commands::{AppKeybindingRouteV1, keybinding_unowned_text_v1, resolve_keybinding_target_window_v1, resolve_utility_chord_v1, route_app_keybinding_v1, UtilityChordV1};
+ use semio_renderer_wgpu_shell_dock::dock_tab_icon_id_v1;
+ use semio_renderer_wgpu_shell_docs::{ShellExampleRow, chord_carries_accelerator_v1, reserved_shell_chords_v1, shell_example_rows, shell_overlay_example_rows};
+-use semio_renderer_wgpu_shell_pointer::pointer_press_belongs_to_shell_chrome;
++use semio_renderer_wgpu_shell_input::pointer_press_belongs_to_shell_chrome;
+ use semio_renderer_wgpu_shell_input::world3d_cancel_affordance;
+ use semio_renderer_wgpu_shell_session::{is_reserved_shell_chord, shell_shortcut_for};
+ use semio_renderer_wgpu_shell_prefs::ActiveSession;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌲️shell-tests-chrome-5/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌲️shell-tests-chrome-5/🦀️.rs
+@@ -33,7 +33,8 @@
+     host_storage_carries_key, host_storage_get, host_storage_remove, host_storage_set, prefs_get_from, prefs_set_in, seed_host_storage,
+ };
+ use semio_renderer_wgpu_shell_plugins::{ShellExtensionLoadStatus, ShellExtensionStoreRecord};
+-use semio_renderer_wgpu_shell_pointer::{PointerCtx, pointer_press_belongs_to_shell_chrome};
++use semio_renderer_wgpu_shell_pointer::PointerCtx;
++use semio_renderer_wgpu_shell_input::pointer_press_belongs_to_shell_chrome;
+ use semio_renderer_wgpu_shell_prefs::{
+     ActiveSession, ChromeGroupItem, DockTabNode, FRAMEWORK_SETTINGS_CONFLICTS_TAB_ID, FRAMEWORK_SETTINGS_GENERAL_TAB_ID, ShellConflictRow, UI_COMPUTE_WORKER_COUNT_STORAGE_KEY, UiPreferencesEventLog, decode_ui_preferences_event_log,
+     encode_ui_preferences_event_log, replay_ui_preferences, ui_preferences_log_write,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍰️shell-tests-input-3/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍰️shell-tests-input-3/🦀️.rs
+@@ -19,7 +19,8 @@
+ use semio_renderer_wgpu_shell_dock::ShellKeyboardStop;
+ use semio_renderer_wgpu_shell_docs::{ShellExampleRow, window_template_drag_data};
+ use semio_renderer_wgpu_shell_input::{ContextMenuItem, ContextMenuState, OverlayState, PointerCapture, PointerHitOwner, context_menu_path_for_ordinal, panel_tab_introduction_element_id};
+-use semio_renderer_wgpu_shell_pointer::{PointerCtx, UI_INTRODUCTION_BACK_CONTROL_ID, UI_INTRODUCTION_NEXT_CONTROL_ID, UI_INTRODUCTION_SKIP_CONTROL_ID, UI_INTRODUCTION_VEIL_CONTROL_ID, pointer_hit_owner, pointer_press_belongs_to_shell_chrome};
++use semio_renderer_wgpu_shell_pointer::{PointerCtx, UI_INTRODUCTION_BACK_CONTROL_ID, UI_INTRODUCTION_NEXT_CONTROL_ID, UI_INTRODUCTION_SKIP_CONTROL_ID, UI_INTRODUCTION_VEIL_CONTROL_ID};
++use semio_renderer_wgpu_shell_input::{pointer_hit_owner, pointer_press_belongs_to_shell_chrome};
+ use semio_renderer_wgpu_shell_session::{ShellEditVerb, is_reserved_shell_chord, shell_edit_verb_for, shell_shortcut_for, shell_shortcut_for_control_id};
+ use semio_renderer_wgpu_shell_prefs::{ActiveSession, CHROME_ICON_TINY, DockTabNode};
+ use semio_renderer_wgpu_shell_session::{SessionCtx, ShellShortcut};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏙️shell-tests-windows-1/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏙️shell-tests-windows-1/🦀️.rs
+@@ -30,7 +30,8 @@
+ use semio_renderer_wgpu_shell_dock::{DEFAULT_PANEL_WIDTH_PX, PanelAnchorSnapshot, ShellDock, write_os_shell_config_layer_in};
+ use semio_renderer_wgpu_shell_docs::{FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, SpacePanelState};
+ use semio_renderer_wgpu_shell_input::{OverlayState, shell_keybinding_rows};
+-use semio_renderer_wgpu_shell_pointer::{PointerCtx, pointer_press_belongs_to_shell_chrome};
++use semio_renderer_wgpu_shell_pointer::PointerCtx;
++use semio_renderer_wgpu_shell_input::pointer_press_belongs_to_shell_chrome;
+ use semio_renderer_wgpu_shell_input::WINDOW_UTILITY_RAIL_PARENT;
+ use semio_renderer_wgpu_shell_session::{is_reserved_shell_chord_in, shell_shortcut_for, shell_shortcut_for_in};
+ use semio_renderer_wgpu_shell_prefs::{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🕹️shell-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🕹️shell-input/🦀️.rs
+@@ -3,6 +3,7 @@
+ //! 🧭️ Native and wasm32: the staging modules of the Shell element tree (`🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input`) are mounted here exactly as the `shell` parent mounted them; the `shell` module re-exports this crate.
+ 
+ extern crate infinite_canvas as infinite_world;
++use semio_renderer_wgpu_shell_windows::{WINDOW_PANE_CHIP_PARENT, WORLD_PROJECTION_PANE_PARENT};
+ use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log};
+ use semio_renderer_wgpu_shell_chrome_state::{ChromeDialogFieldKind, ChromeDialogRequest, ChromeDialogStop, ChromeState, ThemeDocument, appearance_id, format_keybinding_shortcut, shell_shortcut_table, theme_geometry};
+ use semio_renderer_wgpu_shell_dock::{ShellDockState, retained_event_modifiers};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
+@@ -9,17 +9,17 @@
+ use semio_renderer_wgpu_shell_actions::{ActionsCtx, command_rejection_notice, settle_watch_verdict};
+ use semio_renderer_wgpu_shell_commands::{AppKeybindingRouteV1, keybinding_unowned_text_v1, route_app_keybinding_v1};
+ use semio_renderer_wgpu_shell_window_actions::{SHELL_OVERLAY_INPUT_IDS, context_menu_action_kind_str, fill_context_menu_shortcuts, keybinding_invokes_with_args, keybindings_in_force, scope_context_menu_items, shell_context_menu_item_from_spec};
+-use semio_renderer_wgpu_shell_input::{WINDOW_UTILITY_RAIL_PARENT, dock_tab_select_window_id, floating_panel_max_width, is_context_menu_chord, panel_resize_anchor, rename_field_event, shell_key_event, tree_row_has_chevron, ui_event_from_key_action, world3d_cancel_affordance};
+-use semio_renderer_wgpu_shell_session::{ShellEditVerb, is_reserved_shell_chord_in, shell_edit_verb_for, shell_shortcut_for_in};
++use semio_renderer_wgpu_shell_input::{dock_tab_select_window_id, is_context_menu_chord, rename_field_event, shell_key_event, tree_row_has_chevron, ui_event_from_key_action, world3d_cancel_affordance};
++use semio_renderer_wgpu_shell_session::{ActionLine, ShellEditVerb, is_reserved_shell_chord_in, shell_edit_verb_for, shell_shortcut_for_in};
+ use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log};
+ use semio_renderer_wgpu_shell_chrome_state::{ChromeState, format_keybinding_shortcut, window_actions_surface_id, window_pane_owner, window_search_surface_id};
+-use semio_renderer_wgpu_shell_commands::{CommandState, engagement_option_focuses_line, filter_search_possibles, search_activates_possible, search_inline_completion, search_space_confirms_line, window_search_line_control_id};
++use semio_renderer_wgpu_shell_commands::{CommandState, engagement_option_focuses_line, search_activates_possible, search_inline_completion, search_space_confirms_line, window_search_line_control_id};
+ use semio_renderer_wgpu_shell_directory::DirectoryState;
+ use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, OpeningState};
+ use semio_renderer_wgpu_shell_dock::{ShellDockState, ShellKeyboardStop, dock_window_order, retained_event_modifiers, retained_pointer_button};
+-use semio_renderer_wgpu_shell_docs::{DocumentState, SHELL_MENU_COMPACT_CONTROL_ID, SHELL_MENU_CONTROL_PREFIX, SHELL_MENU_CONTROLLER_ID, ShellMenuBarMenu, FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TOOL_PANEL_TAB_PREFIX, command_host_platform, key_event_matches_chord, note_shell_command_action, resolve_tool_shortcut_id_v1};
++use semio_renderer_wgpu_shell_docs::{DocumentState, SHELL_MENU_COMPACT_CONTROL_ID, SHELL_MENU_CONTROL_PREFIX, SHELL_MENU_CONTROLLER_ID, ShellMenuBarMenu, FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TOOL_PANEL_TAB_PREFIX, command_host_platform, key_event_matches_chord, resolve_tool_shortcut_id_v1};
+ use semio_renderer_wgpu_shell_history::HistoryState;
+-use semio_renderer_wgpu_shell_input::{set_submenu_children, suggestion_rows, suggestion_submenu_target, with_suggestion_submenu, suggestion_popup_owns_window, suggestion_popup_title, SuggestionHover, SuggestionKind, SuggestionSearch, SUGGESTION_SUBMENU_CLOSE_ACTION, SUGGESTION_SUBMENU_OPEN_ACTION, ContextMenuItem, ContextMenuKeyOutcome, ContextMenuState, ContextMenuSurfaceResolution, OverlayState, PointerHitOwner, RightClickState, ShellInputState, ShellPaletteKind, context_menu_item_at_path, context_menu_path_for_item_id, text_selection_menu_items, tree_drag_handle_item_id, tree_hit_item_id, CANVAS_VIEW_CONTROLLER};
++use semio_renderer_wgpu_shell_input::{set_submenu_children, suggestion_rows, suggestion_submenu_target, with_suggestion_submenu, suggestion_popup_owns_window, suggestion_popup_title, SuggestionHover, SuggestionKind, SuggestionSearch, SUGGESTION_SUBMENU_CLOSE_ACTION, SUGGESTION_SUBMENU_OPEN_ACTION, ContextMenuItem, ContextMenuKeyOutcome, ContextMenuState, ContextMenuSurfaceResolution, OverlayState, RightClickState, ShellInputState, ShellPaletteKind, context_menu_item_at_path, context_menu_path_for_item_id, text_selection_menu_items, tree_drag_handle_item_id, tree_hit_item_id, CANVAS_VIEW_CONTROLLER};
+ use semio_renderer_wgpu_shell_plugins::{PluginState, flatten_panel_tab_leaves};
+ use semio_renderer_wgpu_shell_plugins::PendingExtensionInvocation;
+ use semio_renderer_wgpu_shell_prefs::{PrefsState, dsl_value_as_json, command_address_stable_key, history_refusal_is_silent, history_refusal_notice};
+@@ -29,10 +29,9 @@
+ use semio_renderer_wgpu_shell_sync::{ShellSyncReseed, SyncState, shell_hub_document_key, shell_sync_channel_owner};
+ use semio_renderer_wgpu_shell_window_actions::{HOST_WINDOW_BLUR_PENDING, IMPORT_TRANSFER_TURN_MS, SHELL_DEFERRED_CHAIN_ROUNDS, SHELL_DISPATCH_ORIGIN_GESTURE, SHELL_SETTLE_STALL_STEPS, SYNC_COMMAND_TRANSFORMED_NOTICE_CODE, ShellSettleVerdict, WindowActionsCtx, merge_committed_args, parse_dock_tab_action_id, retained_router_owns_pointer, route_document_backbone_effects, scope_action_to_window, shell_hub_remote, shell_sync_link_after_status, shell_sync_link_terminal, shell_sync_owner_matches, window_action_definition};
+ use semio_renderer_wgpu_shell_commands::{KEYBINDING_UNOWNED_CODE, WindowScopeInstanceV1, WindowScopeTargetKindV1};
+-use semio_renderer_wgpu_shell_windows::{PanelAnchor, WINDOW_PANE_CHIP_PARENT, WORLD_PROJECTION_PANE_PARENT, WindowPaneChip, WindowState, window_host_event_action};
++use semio_renderer_wgpu_shell_windows::{PanelAnchor, WindowPaneChip, WindowState, window_host_event_action};
+ use semio_framework::ViewModel;
+ use semio_framework::kernel::{UiDirtyScope, UiDirtySection};
+-use semio_renderer_wgpu_dock::{DockDragKind, DockDragState, compute_dock_drop_zone};
+ use semio_renderer_wgpu_program_bridge::ProgramBridgeEntry;
+ use semio_renderer_wgpu_scene_state::toggle_vfs_row_expanded;
+ use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
+@@ -41,9 +40,8 @@
+ use std::collections::BTreeMap;
+ use store_sync::sync::ArtifactEvent;
+ use semio_ui_declaration::layout::ActionDescriptor;
+-use semio_ui_wgpu_input::{DragAxis, HitKind, HitTarget, InputState, PointerModifiers, TreeDragState, TreeDropPosition};
++use semio_ui_wgpu_input::{HitKind, HitTarget, InputState, PointerModifiers};
+ use semio_ui_theme::geometry::Rect;
+-use semio_ui_theme::Theme;
+ 
+ #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🦀️.rs"]
+ mod staged_pointer__keyboard_and_palette;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚶️shell-session/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚶️shell-session/🦀️.rs
+@@ -23,6 +23,11 @@
+ 
+ extern crate infinite_canvas as infinite_world;
+ extern crate semio_os_kernel as store_sync;
++use semio_renderer_wgpu_dock::{DockDragKind, DockDragState, compute_dock_drop_zone};
++use semio_ui_wgpu_input::{DragAxis, HitKind, TreeDragState, TreeDropPosition};
++use semio_renderer_wgpu_shell_commands::filter_search_possibles;
++use semio_renderer_wgpu_shell_input::{floating_panel_max_width, panel_resize_anchor, tree_hit_item_id};
++use semio_renderer_wgpu_shell_docs::note_shell_command_action;
+ use semio_renderer_wgpu_shell_doc_open::{pick_file_path, pick_folder};
+ use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log};
+ use semio_renderer_wgpu_shell_chrome_state::{ChromeState, DOCK_SKELETON_VERSION, DockSkeleton, DockTabSkeleton, DockUiState, reference_selection_ids, window_pane_owner};
+@@ -104,6 +109,7 @@
+ pub use staged_session__identity_and_types::*;
+ #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🖱️pointer-input/🦀️.rs"]
+ mod staged_session__pointer_input;
++pub use staged_session__pointer_input::ActionLine;
+ #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🖼️chrome-frame-and-main-window/🦀️.rs"]
+ mod staged_session__chrome_frame_and_main_window;
+ pub use staged_session__chrome_frame_and_main_window::*;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs
+@@ -623,7 +623,7 @@
+             self.shell.input.leave_retained_pointer_window(pointer.id, &mut self.input);
+         }
+         if target.is_none() && self.pointer_capture.holder(pointer.id) != Some(PointerHitOwner::Surface) {
+-            PointerCtx::of(&mut self.shell).handle_pointer_move_for(pointer.id, x, y, down, &mut self.input, &self.theme);
++            SessionCtx::of(&mut self.shell).handle_pointer_move_for(pointer.id, x, y, down, &mut self.input, &self.theme);
+         }
+         let world_id = target.as_ref().filter(|target| target.kind == SurfaceKind::World3d).map(|target| target.host_id.as_str());
+         let touch = pointer.kind == ui_render::PointerKind::Touch;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🍱️view-chrome/🖱️pointer-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🍱️view-chrome/🖱️pointer-input/🦀️.rs
+@@ -74,7 +74,7 @@
+                 self.finish_dock_tab_drag(&tab_id, from_anchor, x, y, theme);
+             }
+             let dock_drop_result = if self.dock.dock_drag.is_some() {
+-                self.as_pointer().finish_dock_drag(x, y, input).await
++                self.as_session().finish_dock_drag(x, y, input).await
+             } else {
+                 self.dock.pending_dock_drag = None;
+                 Ok(())
+@@ -121,7 +121,7 @@
+                     }
+                 }
+             }
+-            let canvas_drop_accepted = if self.as_pointer().canvas_edit_allowed_at(x, y, input) {
++            let canvas_drop_accepted = if self.as_session().canvas_edit_allowed_at(x, y, input) {
+                 retained_canvas_drag.as_ref().is_some_and(|drag_data| self.input.finish_canvas2d_catalogue_drop(x, y, drag_data, input))
+             } else {
+                 if retained_canvas_drag.is_some() {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/💾️save.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/💾️save.rs
+@@ -95,3 +95,31 @@
+         true
+     }
+ }
++
++//#region 📣️MediaSaveNotices
++impl OpeningState {
++    /// 📣️ Polls the running native save and tells the person how a completed one ended. Returns whether anything changed.
++    pub fn report_media_save(&mut self, docs: &DocumentState, plugins: &PluginState, frozen: bool, chrome: &mut ChromeState, prefs: &mut PrefsState) -> bool {
++        let (changed, completed) = self.poll_media_save(docs, plugins, frozen);
++        if let Some((file, outcome)) = completed {
++            let german = prefs.locale_id == "de";
++            match outcome {
++                Ok(NativeSaveOutcome::Delivered) => {
++                    let message = if german { format!("„{file}“ gespeichert.") } else { format!("Saved “{file}”.") };
++                    chrome.show_transient_notice(message, semio_framework::Severity::Info, Some("shell.documentTransfer.file-saved"));
++                }
++                Ok(NativeSaveOutcome::Cancelled) => {
++                    let message = if german { format!("Das Speichern von „{file}“ wurde abgebrochen.") } else { format!("Saving “{file}” was cancelled.") };
++                    chrome.show_transient_notice(message, semio_framework::Severity::Info, Some("shell.documentTransfer.file-save-cancelled"));
++                }
++                Err(error) if error == "timeTravel.frozen" => prefs.note_dispatch_fault(&error, chrome),
++                _ => {
++                    let message = if german { "Die Datei konnte nicht gespeichert werden." } else { "The file could not be saved." };
++                    chrome.show_transient_notice(message, semio_framework::Severity::Error, Some("shell.documentTransfer.file-save-failed"));
++                }
++            }
++        }
++        changed
++    }
++}
++//#endregion 📣️MediaSaveNotices
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🏛️space-admin-and-settle/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🏛️space-admin-and-settle/🦀️.rs
+@@ -123,3 +123,89 @@
+     pub slots: [Option<PointerCaptureSlot>; semio_renderer_wgpu_contracts::SCENE_POINTER_OWNER_CAPACITY],
+ }
+ //#endregion ShellTypes
++
++//#region 🎯️PointerHitOwnership
++/// 🛑️🖱️ Whether a PRESS at this hit belongs to the shell's own chrome rather than to the engine
++/// surface underneath it.
++///
++/// 🩸️ The World3d overlay row — the compute-status pill and the cancel control
++/// ([`surface_overlay_controls_for`]) — is painted INSIDE the surface's own rect, and the
++/// renderer's press path claimed a point for a World3d surface on `bounds.contains` alone and
++/// returned before the shell ever saw it (`🧊️renderer/🦀️.rs`, the `world_consumed` guard). The
++/// RELEASE path calls the shell first, but `handle_shell_hit` deliberately fires on the press —
++/// so the only pointer phase that reached the shell over a World3d surface was the one it
++/// ignores. Measured on 6118: the cancel control paints, hit-tests as
++/// `NavbarItem("shell.world3d.cancel::procedural-preview")`, and a click on it dispatched
++/// NOTHING, every time (ticket 26/09/09/PROCEDURAL-3D-END-TO-END,
++/// `📓️wgpu-progress-visibility-2026-09-14.md`). A cancel that cannot be pressed is not a cancel.
++///
++/// ⚖️ Chrome kinds, plus the two NAMESPACES the shell alone mints. It is still never a list of
++/// control ids — `shell.` and `ui.introduction.` are prefixes no engine surface can produce,
++/// because every surface-minted target is keyed by its own `surface_id`
++/// (`🎞️Scenes/🎯️targets/🧊️wgpu/🦀️.rs`'s `scroll_key(&scene.surface_id, …)` and siblings).
++///
++/// 🩸️ Kinds ALONE were not enough, and the gap swallowed a whole control family. A pane's
++/// overlay chips — `Actions`, `Search`, `Window Options`, `Utilities` and `Projection` — are
++/// `HitKind::Toggle` painted at React's `Pane` anchors INSIDE a world pane's rect
++/// ([`window_pane_chips`]), so a press on any of them resolved to a chrome target, failed
++/// this predicate, and was handed to `enqueue_world3d_event` instead: `handle_shell_hit` never
++/// ran, the fold never flipped, and the unfolded body therefore never painted. Measured live at
++/// 1440×900 (`🗑️generated/w9b-projection-live/console.txt`): the press on
++/// `shell.projection.fold.puzzle3d-main-perspective` produced exactly ONE
++/// `wgpu-shell pointer button` line, `down=false` — the release the shell ignores — and the hit
++/// ledger stayed at 43 rows through ten 1.5 s retries.
++///
++/// 🧯️ React has no such gap to close: a `Pane` chip is a DOM button in a layer ABOVE the
++/// `<canvas>` (`🖱️ui/🎯️targets/⚛️react/🟦️.tsx`'s `Pane`), so the canvas never sees the press at
++/// all. The `ui.introduction.` namespace is that same rule for the tour's veil and its three
++/// card controls, which own EVERY pointer in the app while they block
++/// (`📓️w5b-interaction-parity-probe.md` §4.3).
++/// 🩸️ The dock's own STRUCTURE was the second family the kind list missed. A split gutter is
++/// registered at the seam between two panes, and a pane's rect starts ON that seam
++/// (`puzzle3d-main-perspective@1063x914+534,54` against `dock.split..0@20x936+524,32`), so the
++/// press on the gutter resolved to `HitKind::DockSplit`, failed this predicate, and was enqueued
++/// into the world surface instead — `begin_drag` never ran, the split never moved and the
++/// release journalled no `shell.windowResize` where React journals one
++/// (ticket 26/09/17/WGPU-RENDERER-REACT-PARITY, `📓️w9c-behaviour-parity-run-2.md` step 15).
++/// `PanelResize`, `PanelTab` and the join corner share the geometry and therefore the rule; the
++/// `dock.` namespace is the dock's twin of `shell.`, minted by [`crate::dock`] alone.
++pub fn pointer_press_belongs_to_shell_chrome(hit: Option<&HitTarget<ActionDescriptor>>) -> bool {
++    pointer_hit_owner(hit) == PointerHitOwner::Chrome
++}
++
++/// 🎯️ WHO owns a pointer at this hit — the whole DOM stacking rule in one answer, and the single
++/// routing predicate the renderer's press, move, release and wheel ingress all ask.
++///
++/// ⚖️ The topmost hit is the owner: chrome painted over an engine surface takes the pointer from
++/// it, exactly as a DOM element above the `<canvas>` does, and a point that hits nothing is the
++/// surface's. [`pointer_press_belongs_to_shell_chrome`] is this answer read as a bool. A retained pane body's rows are
++/// keyed `<surface>/<id>` (`PanelProjection::key`), so it is their surface-local id that names them chrome.
++pub fn pointer_hit_owner(hit: Option<&HitTarget<ActionDescriptor>>) -> PointerHitOwner {
++    let chrome = hit.is_some_and(|hit| {
++        matches!(hit.kind, HitKind::NavbarItem | HitKind::DropdownItem | HitKind::ContextMenu | HitKind::Select | HitKind::DockSplit | HitKind::DockJoinCorner | HitKind::PanelResize | HitKind::PanelTab | HitKind::ScrollThumb)
++            || hit.control_id.as_deref().is_some_and(|id| {
++                id.starts_with("shell.")
++                    || id.starts_with("ui.introduction.")
++                    || id.starts_with("dock.")
++                    || id.starts_with("panel.resize.")
++                    || id.starts_with(WINDOW_PANE_CHIP_PARENT)
++                    || id.starts_with(WORLD_PROJECTION_PANE_PARENT)
++                    || id.split_once('/').is_some_and(|(_, local)| local.starts_with(WORLD_PROJECTION_PANE_PARENT))
++                    || id.starts_with(WINDOW_UTILITY_RAIL_PARENT)
++            })
++    });
++    if chrome {
++        PointerHitOwner::Chrome
++    } else {
++        PointerHitOwner::Surface
++    }
++}
++
++/// 🖱️ Whether a LIVE drag has captured the pointer for the shell's own chrome — the MOVE twin of
++/// [`pointer_press_belongs_to_shell_chrome`], and React's `setPointerCapture` on a resize
++/// handle. The dock's structural drags travel across whatever the pointer sweeps over, so the
++/// engine surfaces under it must not also receive those moves.
++pub fn drag_captures_pointer(drag: &semio_ui_wgpu_input::DragState) -> bool {
++    drag.active && matches!(drag.kind, Some(HitKind::DockSplit | HitKind::DockJoinCorner | HitKind::PanelResize | HitKind::PanelTab | HitKind::ScrollThumb))
++}
++//#endregion 🎯️PointerHitOwnership
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔎️pump-activation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔎️pump-activation/🦀️.rs
+@@ -157,7 +157,7 @@
+         let Some(drag) = self.input.tree_drag.take() else {
+             return Ok(());
+         };
+-        if self.canvas_edit_allowed_at(x, y, input) && self.input.finish_canvas2d_catalogue_drop(x, y, &drag.drag_data, input) {
++        if self.as_session().canvas_edit_allowed_at(x, y, input) && self.input.finish_canvas2d_catalogue_drop(x, y, &drag.drag_data, input) {
+             semio_renderer_wgpu_engine_graph::node_graph::node_graph_clear_all_ghost_widgets();
+             self.surfaces.clear_world3d_catalogue_drop_previews();
+             return Ok(());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎬️shell-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎬️shell-actions/🦀️.rs
+@@ -52,29 +52,7 @@
+         let directory_changed = self.as_session().poll_time_travel_progress().await || directory_changed;
+         let directory_changed = self.as_frame_pumps().drain_operation_publications().await || directory_changed;
+         #[cfg(not(target_arch = "wasm32"))]
+-        let directory_changed = {
+-            use semio_renderer_wgpu_program_bridge::NativeSaveOutcome;
+-            let (changed, completed) = self.opening.poll_media_save(&self.docs, &self.plugins, self.history.history_time_travel().is_some());
+-            if let Some((file, outcome)) = completed {
+-                let german = self.prefs.locale_id == "de";
+-                match outcome {
+-                    Ok(NativeSaveOutcome::Delivered) => {
+-                        let message = if german { format!("„{file}“ gespeichert.") } else { format!("Saved “{file}”.") };
+-                        self.chrome.show_transient_notice(message, semio_framework::Severity::Info, Some("shell.documentTransfer.file-saved"));
+-                    }
+-                    Ok(NativeSaveOutcome::Cancelled) => {
+-                        let message = if german { format!("Das Speichern von „{file}“ wurde abgebrochen.") } else { format!("Saving “{file}” was cancelled.") };
+-                        self.chrome.show_transient_notice(message, semio_framework::Severity::Info, Some("shell.documentTransfer.file-save-cancelled"));
+-                    }
+-                    Err(error) if error == "timeTravel.frozen" => self.prefs.note_dispatch_fault(&error, &mut self.chrome),
+-                    _ => {
+-                        let message = if german { "Die Datei konnte nicht gespeichert werden." } else { "The file could not be saved." };
+-                        self.chrome.show_transient_notice(message, semio_framework::Severity::Error, Some("shell.documentTransfer.file-save-failed"));
+-                    }
+-                }
+-            }
+-            directory_changed || changed
+-        };
++        let directory_changed = self.opening.report_media_save(&self.docs, &self.plugins, self.history.history_time_travel().is_some(), &mut self.chrome, &mut self.prefs) || directory_changed;
+         let directory_changed = self.directory.publish_peer_time_travel_notes(&self.chrome, &self.history, &self.prefs) || directory_changed;
+         let directory_changed = self.as_frame_pumps().reattach_remembered_local_folder().await || directory_changed;
+         #[cfg(target_arch = "wasm32")]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/♿️access-and-routing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/♿️access-and-routing/🦀️.rs
+@@ -6,13 +6,6 @@
+ /// ⏳️ How long an unfolded Search pane may take to present its line before the pending focus is given up.
+ const ACTION_LINE_FOCUS_SETTLE_MS: f64 = 1000.0;
+ 
+-/// ⌨️ A window's published action line: its accessible address, whether its retained node holds focus, and the text it shows.
+-pub struct ActionLine {
+-    pub target: ui_render::AccessibilityTarget,
+-    pub focused: bool,
+-    pub text: String,
+-}
+-
+ impl<'ctx> PointerCtx<'ctx> {
+     /// 🔎️ The action line `window_id`'s visible Search pane publishes; `None` while the pane is folded or the line is disabled.
+     pub fn action_line(&self, window_id: &str) -> Option<ActionLine> {
+@@ -100,15 +93,6 @@
+         self.settle.owe_settle();
+     }
+ 
+-    /// 💡️ A window's suggestions for `draft`: whether the list shows, which row is highlighted, and the matching rows.
+-    fn line_suggestions(&self, window_id: &str, draft: &str) -> (bool, usize, Vec<semio_ui_declaration::layout::WindowEngagementPossible>) {
+-        let possibles = self.windows.window_engagements.get(window_id).and_then(|engagement| engagement.possible_engagements.as_deref()).unwrap_or(&[]);
+-        let matches: Vec<_> = filter_search_possibles(draft, possibles).into_iter().cloned().collect();
+-        let open = !matches.is_empty() && self.commands.search_possibles_open.get(window_id).copied().unwrap_or(false);
+-        let highlighted = self.commands.search_highlight.get(window_id).copied().unwrap_or(0).min(matches.len().saturating_sub(1));
+-        (open, highlighted, matches)
+-    }
+-
+     /// ✅️ Picks the highlighted suggestion and empties the line, as React's `selectPossible`.
+     async fn activate_suggestion(&mut self, window_id: &str, line: &ActionLine, action: Option<ActionDescriptor>, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
+         self.set_action_line_text(line, String::new(), input);
+@@ -125,7 +109,7 @@
+     /// text, Tab completes, the arrows move the highlighted suggestion, Enter picks it, and every other key is the field's own.
+     pub async fn handle_action_line_key(&mut self, window_id: &str, line: &ActionLine, draft: &str, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<bool, String> {
+         use semio_ui_wgpu_input::KeyAction;
+-        let (open, highlighted, matches) = self.line_suggestions(window_id, draft);
++        let (open, highlighted, matches) = self.as_session().line_suggestions(window_id, draft);
+         match action {
+             KeyAction::Escape if open => {
+                 self.commands.search_possibles_open.remove(window_id);
+@@ -182,7 +166,7 @@
+                         let engagement = self.windows.window_engagements.get(window_id);
+                         let session = engagement.is_some_and(|engagement| engagement.session_active.unwrap_or(false));
+                         let keyed = session && engagement.is_some_and(|engagement| semio_ui_declaration::layout::engagement_keys::engagement_is_keyed(engagement.possible_engagements.as_deref().unwrap_or(&[])));
+-                        let (open, highlighted, matches) = self.line_suggestions(window_id, &line.text);
++                        let (open, highlighted, matches) = self.as_session().line_suggestions(window_id, &line.text);
+                         if (!keyed || open) && search_activates_possible(&line.text, open, matches.len()) {
+                             self.activate_suggestion(window_id, &line, matches[highlighted].action.clone(), input).await?;
+                             return Ok(true);
+@@ -216,17 +200,6 @@
+             self.settle.owe_settle();
+         }
+         Ok(false)
+-    }
+-
+-    pub fn canvas_edit_allowed(&self, window_id: &str) -> bool {
+-        let Some(session) = self.docs.session.as_ref() else { return false };
+-        let Some(kind_id) = self.dock.live_window_kind_id(session, window_id) else { return false };
+-        let Some(kind) = session.app.window_kinds.iter().find(|kind| kind.id == kind_id) else { return false };
+-        semio_framework::resolve_window_actions(&session.app, kind).iter().any(|action| action.id == "canvasPointerDown")
+-    }
+-
+-    pub fn canvas_edit_allowed_at(&self, x: f32, y: f32, input: &InputState<ActionDescriptor>) -> bool {
+-        input.hit_at(x, y).and_then(|hit| self.input.retained_canvas2d_hit_window(hit, x, y)).is_some_and(|(window_id, _)| self.canvas_edit_allowed(&window_id))
+     }
+ 
+     pub async fn handle_accessibility_event(&mut self, target: &ui_render::AccessibilityTarget, event: &ui_render::AccessibilityEvent, input: &mut InputState<ActionDescriptor>) -> Result<bool, String> {
+@@ -434,92 +407,9 @@
+         }
+         Ok(true)
+     }
+-
+-}
+-
+-/// 🛑️🖱️ Whether a PRESS at this hit belongs to the shell's own chrome rather than to the engine
+-/// surface underneath it.
+-///
+-/// 🩸️ The World3d overlay row — the compute-status pill and the cancel control
+-/// ([`surface_overlay_controls_for`]) — is painted INSIDE the surface's own rect, and the
+-/// renderer's press path claimed a point for a World3d surface on `bounds.contains` alone and
+-/// returned before the shell ever saw it (`🧊️renderer/🦀️.rs`, the `world_consumed` guard). The
+-/// RELEASE path calls the shell first, but `handle_shell_hit` deliberately fires on the press —
+-/// so the only pointer phase that reached the shell over a World3d surface was the one it
+-/// ignores. Measured on 6118: the cancel control paints, hit-tests as
+-/// `NavbarItem("shell.world3d.cancel::procedural-preview")`, and a click on it dispatched
+-/// NOTHING, every time (ticket 26/09/09/PROCEDURAL-3D-END-TO-END,
+-/// `📓️wgpu-progress-visibility-2026-09-14.md`). A cancel that cannot be pressed is not a cancel.
+-///
+-/// ⚖️ Chrome kinds, plus the two NAMESPACES the shell alone mints. It is still never a list of
+-/// control ids — `shell.` and `ui.introduction.` are prefixes no engine surface can produce,
+-/// because every surface-minted target is keyed by its own `surface_id`
+-/// (`🎞️Scenes/🎯️targets/🧊️wgpu/🦀️.rs`'s `scroll_key(&scene.surface_id, …)` and siblings).
+-///
+-/// 🩸️ Kinds ALONE were not enough, and the gap swallowed a whole control family. A pane's
+-/// overlay chips — `Actions`, `Search`, `Window Options`, `Utilities` and `Projection` — are
+-/// `HitKind::Toggle` painted at React's `Pane` anchors INSIDE a world pane's rect
+-/// ([`Self::window_pane_chips`]), so a press on any of them resolved to a chrome target, failed
+-/// this predicate, and was handed to `enqueue_world3d_event` instead: `handle_shell_hit` never
+-/// ran, the fold never flipped, and the unfolded body therefore never painted. Measured live at
+-/// 1440×900 (`🗑️generated/w9b-projection-live/console.txt`): the press on
+-/// `shell.projection.fold.puzzle3d-main-perspective` produced exactly ONE
+-/// `wgpu-shell pointer button` line, `down=false` — the release the shell ignores — and the hit
+-/// ledger stayed at 43 rows through ten 1.5 s retries.
+-///
+-/// 🧯️ React has no such gap to close: a `Pane` chip is a DOM button in a layer ABOVE the
+-/// `<canvas>` (`🖱️ui/🎯️targets/⚛️react/🟦️.tsx`'s `Pane`), so the canvas never sees the press at
+-/// all. The `ui.introduction.` namespace is that same rule for the tour's veil and its three
+-/// card controls, which own EVERY pointer in the app while they block
+-/// (`📓️w5b-interaction-parity-probe.md` §4.3).
+-/// 🩸️ The dock's own STRUCTURE was the second family the kind list missed. A split gutter is
+-/// registered at the seam between two panes, and a pane's rect starts ON that seam
+-/// (`puzzle3d-main-perspective@1063x914+534,54` against `dock.split..0@20x936+524,32`), so the
+-/// press on the gutter resolved to `HitKind::DockSplit`, failed this predicate, and was enqueued
+-/// into the world surface instead — `begin_drag` never ran, the split never moved and the
+-/// release journalled no `shell.windowResize` where React journals one
+-/// (ticket 26/09/17/WGPU-RENDERER-REACT-PARITY, `📓️w9c-behaviour-parity-run-2.md` step 15).
+-/// `PanelResize`, `PanelTab` and the join corner share the geometry and therefore the rule; the
+-/// `dock.` namespace is the dock's twin of `shell.`, minted by [`crate::dock`] alone.
+-pub fn pointer_press_belongs_to_shell_chrome(hit: Option<&HitTarget<ActionDescriptor>>) -> bool {
+-    pointer_hit_owner(hit) == PointerHitOwner::Chrome
+-}
+ 
+-/// 🎯️ WHO owns a pointer at this hit — the whole DOM stacking rule in one answer, and the single
+-/// routing predicate the renderer's press, move, release and wheel ingress all ask.
+-///
+-/// ⚖️ The topmost hit is the owner: chrome painted over an engine surface takes the pointer from
+-/// it, exactly as a DOM element above the `<canvas>` does, and a point that hits nothing is the
+-/// surface's. [`Self::pointer_press_belongs_to_shell_chrome`] is this answer read as a bool. A retained pane body's rows are
+-/// keyed `<surface>/<id>` (`PanelProjection::key`), so it is their surface-local id that names them chrome.
+-pub fn pointer_hit_owner(hit: Option<&HitTarget<ActionDescriptor>>) -> PointerHitOwner {
+-    let chrome = hit.is_some_and(|hit| {
+-        matches!(hit.kind, HitKind::NavbarItem | HitKind::DropdownItem | HitKind::ContextMenu | HitKind::Select | HitKind::DockSplit | HitKind::DockJoinCorner | HitKind::PanelResize | HitKind::PanelTab | HitKind::ScrollThumb)
+-            || hit.control_id.as_deref().is_some_and(|id| {
+-                id.starts_with("shell.")
+-                    || id.starts_with("ui.introduction.")
+-                    || id.starts_with("dock.")
+-                    || id.starts_with("panel.resize.")
+-                    || id.starts_with(WINDOW_PANE_CHIP_PARENT)
+-                    || id.starts_with(WORLD_PROJECTION_PANE_PARENT)
+-                    || id.split_once('/').is_some_and(|(_, local)| local.starts_with(WORLD_PROJECTION_PANE_PARENT))
+-                    || id.starts_with(WINDOW_UTILITY_RAIL_PARENT)
+-            })
+-    });
+-    if chrome {
+-        PointerHitOwner::Chrome
+-    } else {
+-        PointerHitOwner::Surface
+-    }
+ }
+ 
+-/// 🖱️ Whether a LIVE drag has captured the pointer for the shell's own chrome — the MOVE twin of
+-/// [`Self::pointer_press_belongs_to_shell_chrome`], and React's `setPointerCapture` on a resize
+-/// handle. The dock's structural drags travel across whatever the pointer sweeps over, so the
+-/// engine surfaces under it must not also receive those moves.
+-pub fn drag_captures_pointer(drag: &semio_ui_wgpu_input::DragState) -> bool {
+-    drag.active && matches!(drag.kind, Some(HitKind::DockSplit | HitKind::DockJoinCorner | HitKind::PanelResize | HitKind::PanelTab | HitKind::ScrollThumb))
+-}
+ //#endregion ShellInput
+ 
+ //#region ShellInput
+@@ -585,7 +475,7 @@
+         input: &mut InputState<ActionDescriptor>,
+     ) -> Result<(), String> {
+         let denied_canvas_edit = down && input.hit_at(x, y).is_some_and(|hit| self.input.retained_canvas2d_hit_window(hit, x, y).is_some_and(|(owner, _)| owner == window_id))
+-            && !self.canvas_edit_allowed(window_id)
++            && !self.as_session().canvas_edit_allowed(window_id)
+             && button != 1
+             && !(button == 0 && semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_canvas_pan_utility_at(window_id, x - body.x, y - body.y));
+         debug_log(&format!("[TRACE] wgpu-shell retained press window={window_id} kind={kind:?} down={down} action={:?}", action.as_ref().map(|descriptor| descriptor.action.clone())));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/🔑️key-and-move/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/🔑️key-and-move/🦀️.rs
+@@ -81,216 +81,5 @@
+         }
+     }
+ 
+-    pub fn handle_pointer_move(&mut self, x: f32, y: f32, down: bool, input: &mut InputState<ActionDescriptor>, theme: &Theme) {
+-        self.handle_pointer_move_for(ui_render::PointerId(1), x, y, down, input, theme);
+-    }
+-
+-    /// 🖱️ The two ghost-preview syncs take `&mut self` (`sync_world3d_catalogue_drop_preview` walks
+-    /// `world3d_states`), so the drag's own payload is snapshotted first and the `&mut self.tree_drag`
+-    /// borrow is re-taken afterwards — the previous shape held both at once and did not compile.
+-    ///
+-    /// 📱️ Below React's breakpoint a tab cannot travel at all — the dock context hands
+-    /// `startTabDrag: mobile ? noopDrag : startTabDrag` (`🖱️ui/🧱️elements/🎨️Canvas/🟦️.tsx:1852`),
+-    /// because a mobile mode is ONE flat stack with nothing to drop into.
+-    ///
+-    /// 🩸️ Promotion used to REMOVE the dragged window from the committed tree here; it is now a
+-    /// pure state transition and the removal lives in `DockState::render_view`'s derivation.
+-    ///
+-    /// ↔ `delta_factor` from React's `PanelResizeHandle`: an outer (canvas-facing) handle
+-    /// grows the panel with the pointer, an inner one against it, and a centred
+-    /// middle-column panel grows from both edges at once, hence the doubled step.
+-    pub fn handle_pointer_move_for(&mut self, pointer_id: ui_render::PointerId, x: f32, y: f32, down: bool, input: &mut InputState<ActionDescriptor>, theme: &Theme) {
+-        if self.input.chrome_pointer_owner.is_some_and(|owner| owner != pointer_id) {
+-            return;
+-        }
+-        input.pointer_x = x;
+-        input.pointer_y = y;
+-        input.pointer_down = down;
+-        self.directory.presence_pointer = Some((x, y));
+-        input.update_hover(x, y);
+-        if let Some((kind, index)) = input.hovered_id.as_deref().and_then(ShellPaletteKind::row_index) {
+-            match kind {
+-                ShellPaletteKind::Search => self.commands.search_selected = index,
+-                ShellPaletteKind::Find => self.commands.find_selected = index,
+-            }
+-        }
+-        let captured = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_pointer_capture_window(pointer_id).is_some();
+-        let canvas_hit = input.hit_at(x, y).is_some_and(|hit| self.input.retained_canvas2d_hit_window(hit, x, y).is_some());
+-        if captured || !canvas_hit || self.canvas_edit_allowed_at(x, y, input) {
+-            self.input.route_retained_pointer_move(pointer_id, x, y, input);
+-        } else {
+-            self.input.leave_retained_pointer_window(pointer_id, input);
+-        }
+-        self.input.sync_context_menu_hover(input);
+-        self.input.update_tree_hover(input, &mut self.settle);
+-        if let Some((ref item_id, ref drag_data)) = self.input.pending_tree_drag {
+-            if down {
+-                if self.input.tree_drag.is_none() && semio_renderer_wgpu_ui_engine::retained_ui_engine::drag_starts([self.input.tree_drag_origin.0, self.input.tree_drag_origin.1], [x, y]) {
+-                    self.input.tree_drag = Some(TreeDragState { source_id: item_id.clone(), drag_data: drag_data.clone(), x, y, drop_target_id: None, drop_position: TreeDropPosition::Inside });
+-                    self.input.pending_tree_drag = None;
+-                }
+-            }
+-        }
+-        let tree_drag_payload = self.input.tree_drag.as_mut().map(|drag| {
+-            drag.x = x;
+-            drag.y = y;
+-            drag.drag_data.clone()
+-        });
+-        if let Some(ref drag_data) = tree_drag_payload {
+-            let graph_surfaces = self.surfaces.node_graph_states.iter().map(|(id, surface)| (id.as_str(), surface.bounds)).collect::<Vec<_>>();
+-            semio_renderer_wgpu_engine_graph::node_graph::node_graph_sync_flow_widget_ghost(x, y, drag_data, &graph_surfaces);
+-            drop(graph_surfaces);
+-            self.surfaces.sync_world3d_catalogue_drop_preview(x, y, drag_data);
+-        } else {
+-            self.input.sync_world3d_catalogue_drop_preview_from_retained_ui(&mut self.surfaces);
+-        }
+-        let retained_drag_data = tree_drag_payload
+-            .is_none()
+-            .then(|| semio_renderer_wgpu_ui_engine::retained_ui_engine::active_retained_drag_sessions())
+-            .and_then(|sessions| sessions.into_iter().map(|(_, _, _, drag_data)| drag_data).find(|drag_data| drag_data.contains_key(semio_renderer_wgpu_scene_render::CANVAS_CATALOGUE_DRAG_MIME)));
+-        if let Some(drag_data) = tree_drag_payload.as_ref().or(retained_drag_data.as_ref()).filter(|_| self.canvas_edit_allowed_at(x, y, input)) {
+-            self.input.sync_canvas2d_catalogue_drag(x, y, drag_data, input);
+-        } else {
+-            semio_renderer_wgpu_scene_render::cancel_canvas_catalogue_drag(input);
+-        }
+-        if let Some(drag) = &mut self.input.tree_drag {
+-            if let Some(hit) = input.hit_at(x, y) {
+-                if let Some(target_id) = hit.control_id.as_deref().and_then(tree_hit_item_id) {
+-                    drag.drop_target_id = Some(target_id.to_string());
+-                    let rel = (y - hit.rect.y) / hit.rect.h.max(1.0);
+-                    drag.drop_position = if rel < 0.25 {
+-                        TreeDropPosition::Before
+-                    } else if rel > 0.75 {
+-                        TreeDropPosition::After
+-                    } else {
+-                        TreeDropPosition::Inside
+-                    };
+-                } else if hit.kind == HitKind::World3d || hit.kind == HitKind::Window {
+-                    drag.drop_target_id = hit.control_id.clone();
+-                    drag.drop_position = TreeDropPosition::Inside;
+-                } else {
+-                    drag.drop_target_id = None;
+-                }
+-            }
+-        }
+-        if let Some((payload, origin)) = &self.dock.pending_dock_drag {
+-            if down && !self.dock.dock.mobile {
+-                if self.dock.dock_drag.is_none() && semio_renderer_wgpu_ui_engine::retained_ui_engine::drag_starts([origin.0, origin.1], [x, y]) {
+-                    let payload = payload.clone();
+-                    let origin = *origin;
+-                    self.dock.pending_dock_drag = None;
+-                    self.dock.dock_drag = Some(DockDragState { payload, x: origin.0, y: origin.1, drop_zone: None });
+-                }
+-            }
+-        }
+-        if let Some(drag) = &mut self.dock.dock_drag {
+-            drag.x = x;
+-            drag.y = y;
+-            let geometry = &self.input.presented_input_geometry;
+-            drag.drop_zone = compute_dock_drop_zone(x, y, &geometry.dock_drop_tab_bars, &geometry.dock_drop_bodies, geometry.dock_canvas_bounds);
+-        }
+-        if input.drag.active && down {
+-            input.update_drag(x, y);
+-            if let Some(id) = input.drag.target_id.as_deref() {
+-                let dx = x - input.drag.start_x;
+-                let dy = y - input.drag.start_y;
+-                match id {
+-                    id if self.input.scroll_thumb_drag.as_ref().is_some_and(|(scroll_id, ..)| scroll_id == id) => {
+-                        if let Some((scroll_id, start, ratio, max, vertical)) = self.input.scroll_thumb_drag.clone() {
+-                            self.input.scroll_offsets.insert(scroll_id, (start + if vertical { dy } else { dx } * ratio).clamp(0.0, max));
+-                        }
+-                    }
+-                    id if id.starts_with("shell.measures.resize.") => {
+-                        if let Some(window_id) = self.windows.measures_resize_window_id.clone() {
+-                            let next = (self.windows.measures_resize_origin_width - dx).clamp(theme.panel_min_width, theme.panel_max_width);
+-                            self.windows.measures_width.insert(window_id, next);
+-                        }
+-                    }
+-                    id if id.starts_with("panel.resize.") => {
+-                        if let Some((anchor, inner)) = panel_resize_anchor(id) {
+-                            let body = self.as_session().body_rect(theme);
+-                            let factor = if anchor.horizontal() == "middle" { 2.0 } else { 1.0 } * if inner { -1.0 } else { 1.0 };
+-                            let next = (self.dock.panel_resize_origin_width + dx * factor).clamp(theme.panel_min_width, floating_panel_max_width(body, theme));
+-                            self.dock.anchor_state_mut(anchor).size = next;
+-                        }
+-                    }
+-                    dock_id if dock_id.starts_with("dock.corner.") => {
+-                        if let Some(path) = self.dock.split_resize_path.clone() {
+-                            self.dock.dock.apply_split_drag_with_origin(&path, self.dock.split_resize_index, dx, self.dock.split_resize_axis_total, &self.dock.split_resize_origin);
+-                        }
+-                        if let Some(path) = self.dock.split_resize_secondary_path.clone() {
+-                            self.dock.dock.apply_split_drag_with_origin(&path, self.dock.split_resize_secondary_index, dy, self.dock.split_resize_secondary_axis_total, &self.dock.split_resize_secondary_origin);
+-                        }
+-                    }
+-                    dock_id if dock_id.starts_with("dock.split.") => {
+-                        if let (Some(path), axis) = (&self.dock.split_resize_path, input.drag.axis) {
+-                            let delta = match axis {
+-                                Some(DragAxis::Horizontal) => dx,
+-                                Some(DragAxis::Vertical) => dy,
+-                                _ => dx,
+-                            };
+-                            self.dock.dock.apply_split_drag_with_origin(path, self.dock.split_resize_index, delta, self.dock.split_resize_axis_total, &self.dock.split_resize_origin);
+-                        }
+-                    }
+-                    _ => {}
+-                }
+-            }
+-        }
+-    }
+-
+-    /// 🎯️ An abandoned or refused drop is simply nothing: the committed tree was never touched, so
+-    /// there is no snapshot to re-apply and no `sync_dock` to pay for.
+-    pub async fn finish_dock_drag(&mut self, x: f32, y: f32, input: &InputState<ActionDescriptor>) -> Result<(), String> {
+-        let Some(mut drag) = self.dock.dock_drag.take() else {
+-            return Ok(());
+-        };
+-        drag.x = x;
+-        drag.y = y;
+-        if drag.drop_zone.is_none() {
+-            let geometry = &self.input.presented_input_geometry;
+-            drag.drop_zone = compute_dock_drop_zone(x, y, &geometry.dock_drop_tab_bars, &geometry.dock_drop_bodies, geometry.dock_canvas_bounds);
+-        }
+-        if let Some(zone) = drag.drop_zone {
+-            let body_key = self.docs.session.as_ref().and_then(|session| session.app.window_kinds.iter().find(|kind| kind.id == drag.payload.window_kind_id)).map(|kind| kind.body_key.clone());
+-            if body_key.is_some() && !self.windows.window_topology_publication_has_credit() {
+-                return Err("window topology publication item credits exceeded".to_string());
+-            }
+-            let controller_id = self.docs.shell_command_controller_id(&self.plugins);
+-            if controller_id.is_some() && body_key.is_none() {
+-                return Err(format!("window kind '{}' has no retained body", drag.payload.window_kind_id));
+-            }
+-            let journal_token = if let Some(controller_id) = controller_id {
+-                let (command_id, label, detail) = if drag.payload.kind == DockDragKind::NewWindow {
+-                    ("shell.windowSplit", shell_chrome_string("command.splitWindow", self.prefs.locale_id == "de"), serde_json::json!({ "windowKindId": drag.payload.window_kind_id, "instanceId": drag.payload.window_id }))
+-                } else {
+-                    ("shell.windowMove", shell_chrome_string("command.moveWindow", self.prefs.locale_id == "de"), serde_json::json!({ "windowId": drag.payload.window_id }))
+-                };
+-                let note = note_shell_command_action(&controller_id, command_id, label, Some(detail));
+-                Some(self.windows.reserve_window_topology_action(note).map_err(|error| format!("window topology journal refused admission before dock mutation: {error:?}"))?)
+-            } else {
+-                None
+-            };
+-            if !self.dock.dock.apply_drop(&drag.payload, &zone) {
+-                if let Some(token) = journal_token {
+-                    let _ = self.windows.take_window_topology_action(token);
+-                }
+-                return Ok(());
+-            }
+-            if drag.payload.kind == DockDragKind::NewWindow {
+-                self.dock.seed_new_window_projection(&drag.payload.window_id, drag.payload.template_id.as_deref(), &self.docs, &mut self.windows, self.prefs.locale_id == "de");
+-            }
+-            self.windows.active_window_id = Some(drag.payload.window_id.clone());
+-            self.dock.dock.sync_active_window(&drag.payload.window_id);
+-            self.dock.persist_dock_layout();
+-            if let Some(body_key) = body_key.as_deref() {
+-                self.windows.commit_window_topology_publication(&drag.payload.window_id, body_key, journal_token, &mut self.settle);
+-            } else {
+-                self.windows.owe_window_topology_refresh(&mut self.settle);
+-            }
+-        }
+-        let _ = input;
+-        Ok(())
+-    }
+-
+ }
+ //#endregion ShellInput
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/🦀️.rs
+@@ -13,6 +13,3 @@
+ 
+ #[path = "♿️access-and-routing/🦀️.rs"]
+ mod accessibility_and_routing;
+-pub use accessibility_and_routing::{
+-    ActionLine, drag_captures_pointer, pointer_hit_owner, pointer_press_belongs_to_shell_chrome,
+-};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🖱️pointer-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🖱️pointer-input/🦀️.rs
+@@ -58,3 +58,244 @@
+ 
+ //#endregion ShellInput
+ 
++//#region 🖱️PointerMoveAndDrag
++/// ⌨️ A window's published action line: its accessible address, whether its retained node holds focus, and the text it shows.
++pub struct ActionLine {
++    pub target: ui_render::AccessibilityTarget,
++    pub focused: bool,
++    pub text: String,
++}
++
++impl<'ctx> SessionCtx<'ctx> {
++    pub fn handle_pointer_move(&mut self, x: f32, y: f32, down: bool, input: &mut InputState<ActionDescriptor>, theme: &Theme) {
++        self.handle_pointer_move_for(ui_render::PointerId(1), x, y, down, input, theme);
++    }
++
++    /// 🖱️ The two ghost-preview syncs take `&mut self` (`sync_world3d_catalogue_drop_preview` walks
++    /// `world3d_states`), so the drag's own payload is snapshotted first and the `&mut self.tree_drag`
++    /// borrow is re-taken afterwards — the previous shape held both at once and did not compile.
++    ///
++    /// 📱️ Below React's breakpoint a tab cannot travel at all — the dock context hands
++    /// `startTabDrag: mobile ? noopDrag : startTabDrag` (`🖱️ui/🧱️elements/🎨️Canvas/🟦️.tsx:1852`),
++    /// because a mobile mode is ONE flat stack with nothing to drop into.
++    ///
++    /// 🩸️ Promotion used to REMOVE the dragged window from the committed tree here; it is now a
++    /// pure state transition and the removal lives in `DockState::render_view`'s derivation.
++    ///
++    /// ↔ `delta_factor` from React's `PanelResizeHandle`: an outer (canvas-facing) handle
++    /// grows the panel with the pointer, an inner one against it, and a centred
++    /// middle-column panel grows from both edges at once, hence the doubled step.
++    pub fn handle_pointer_move_for(&mut self, pointer_id: ui_render::PointerId, x: f32, y: f32, down: bool, input: &mut InputState<ActionDescriptor>, theme: &Theme) {
++        if self.input.chrome_pointer_owner.is_some_and(|owner| owner != pointer_id) {
++            return;
++        }
++        input.pointer_x = x;
++        input.pointer_y = y;
++        input.pointer_down = down;
++        self.directory.presence_pointer = Some((x, y));
++        input.update_hover(x, y);
++        if let Some((kind, index)) = input.hovered_id.as_deref().and_then(ShellPaletteKind::row_index) {
++            match kind {
++                ShellPaletteKind::Search => self.commands.search_selected = index,
++                ShellPaletteKind::Find => self.commands.find_selected = index,
++            }
++        }
++        let captured = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_pointer_capture_window(pointer_id).is_some();
++        let canvas_hit = input.hit_at(x, y).is_some_and(|hit| self.input.retained_canvas2d_hit_window(hit, x, y).is_some());
++        if captured || !canvas_hit || self.canvas_edit_allowed_at(x, y, input) {
++            self.input.route_retained_pointer_move(pointer_id, x, y, input);
++        } else {
++            self.input.leave_retained_pointer_window(pointer_id, input);
++        }
++        self.input.sync_context_menu_hover(input);
++        self.input.update_tree_hover(input, &mut self.settle);
++        if let Some((ref item_id, ref drag_data)) = self.input.pending_tree_drag {
++            if down {
++                if self.input.tree_drag.is_none() && semio_renderer_wgpu_ui_engine::retained_ui_engine::drag_starts([self.input.tree_drag_origin.0, self.input.tree_drag_origin.1], [x, y]) {
++                    self.input.tree_drag = Some(TreeDragState { source_id: item_id.clone(), drag_data: drag_data.clone(), x, y, drop_target_id: None, drop_position: TreeDropPosition::Inside });
++                    self.input.pending_tree_drag = None;
++                }
++            }
++        }
++        let tree_drag_payload = self.input.tree_drag.as_mut().map(|drag| {
++            drag.x = x;
++            drag.y = y;
++            drag.drag_data.clone()
++        });
++        if let Some(ref drag_data) = tree_drag_payload {
++            let graph_surfaces = self.surfaces.node_graph_states.iter().map(|(id, surface)| (id.as_str(), surface.bounds)).collect::<Vec<_>>();
++            semio_renderer_wgpu_engine_graph::node_graph::node_graph_sync_flow_widget_ghost(x, y, drag_data, &graph_surfaces);
++            drop(graph_surfaces);
++            self.surfaces.sync_world3d_catalogue_drop_preview(x, y, drag_data);
++        } else {
++            self.input.sync_world3d_catalogue_drop_preview_from_retained_ui(&mut self.surfaces);
++        }
++        let retained_drag_data = tree_drag_payload
++            .is_none()
++            .then(|| semio_renderer_wgpu_ui_engine::retained_ui_engine::active_retained_drag_sessions())
++            .and_then(|sessions| sessions.into_iter().map(|(_, _, _, drag_data)| drag_data).find(|drag_data| drag_data.contains_key(semio_renderer_wgpu_scene_render::CANVAS_CATALOGUE_DRAG_MIME)));
++        if let Some(drag_data) = tree_drag_payload.as_ref().or(retained_drag_data.as_ref()).filter(|_| self.canvas_edit_allowed_at(x, y, input)) {
++            self.input.sync_canvas2d_catalogue_drag(x, y, drag_data, input);
++        } else {
++            semio_renderer_wgpu_scene_render::cancel_canvas_catalogue_drag(input);
++        }
++        if let Some(drag) = &mut self.input.tree_drag {
++            if let Some(hit) = input.hit_at(x, y) {
++                if let Some(target_id) = hit.control_id.as_deref().and_then(tree_hit_item_id) {
++                    drag.drop_target_id = Some(target_id.to_string());
++                    let rel = (y - hit.rect.y) / hit.rect.h.max(1.0);
++                    drag.drop_position = if rel < 0.25 {
++                        TreeDropPosition::Before
++                    } else if rel > 0.75 {
++                        TreeDropPosition::After
++                    } else {
++                        TreeDropPosition::Inside
++                    };
++                } else if hit.kind == HitKind::World3d || hit.kind == HitKind::Window {
++                    drag.drop_target_id = hit.control_id.clone();
++                    drag.drop_position = TreeDropPosition::Inside;
++                } else {
++                    drag.drop_target_id = None;
++                }
++            }
++        }
++        if let Some((payload, origin)) = &self.dock.pending_dock_drag {
++            if down && !self.dock.dock.mobile {
++                if self.dock.dock_drag.is_none() && semio_renderer_wgpu_ui_engine::retained_ui_engine::drag_starts([origin.0, origin.1], [x, y]) {
++                    let payload = payload.clone();
++                    let origin = *origin;
++                    self.dock.pending_dock_drag = None;
++                    self.dock.dock_drag = Some(DockDragState { payload, x: origin.0, y: origin.1, drop_zone: None });
++                }
++            }
++        }
++        if let Some(drag) = &mut self.dock.dock_drag {
++            drag.x = x;
++            drag.y = y;
++            let geometry = &self.input.presented_input_geometry;
++            drag.drop_zone = compute_dock_drop_zone(x, y, &geometry.dock_drop_tab_bars, &geometry.dock_drop_bodies, geometry.dock_canvas_bounds);
++        }
++        if input.drag.active && down {
++            input.update_drag(x, y);
++            if let Some(id) = input.drag.target_id.as_deref() {
++                let dx = x - input.drag.start_x;
++                let dy = y - input.drag.start_y;
++                match id {
++                    id if self.input.scroll_thumb_drag.as_ref().is_some_and(|(scroll_id, ..)| scroll_id == id) => {
++                        if let Some((scroll_id, start, ratio, max, vertical)) = self.input.scroll_thumb_drag.clone() {
++                            self.input.scroll_offsets.insert(scroll_id, (start + if vertical { dy } else { dx } * ratio).clamp(0.0, max));
++                        }
++                    }
++                    id if id.starts_with("shell.measures.resize.") => {
++                        if let Some(window_id) = self.windows.measures_resize_window_id.clone() {
++                            let next = (self.windows.measures_resize_origin_width - dx).clamp(theme.panel_min_width, theme.panel_max_width);
++                            self.windows.measures_width.insert(window_id, next);
++                        }
++                    }
++                    id if id.starts_with("panel.resize.") => {
++                        if let Some((anchor, inner)) = panel_resize_anchor(id) {
++                            let body = self.body_rect(theme);
++                            let factor = if anchor.horizontal() == "middle" { 2.0 } else { 1.0 } * if inner { -1.0 } else { 1.0 };
++                            let next = (self.dock.panel_resize_origin_width + dx * factor).clamp(theme.panel_min_width, floating_panel_max_width(body, theme));
++                            self.dock.anchor_state_mut(anchor).size = next;
++                        }
++                    }
++                    dock_id if dock_id.starts_with("dock.corner.") => {
++                        if let Some(path) = self.dock.split_resize_path.clone() {
++                            self.dock.dock.apply_split_drag_with_origin(&path, self.dock.split_resize_index, dx, self.dock.split_resize_axis_total, &self.dock.split_resize_origin);
++                        }
++                        if let Some(path) = self.dock.split_resize_secondary_path.clone() {
++                            self.dock.dock.apply_split_drag_with_origin(&path, self.dock.split_resize_secondary_index, dy, self.dock.split_resize_secondary_axis_total, &self.dock.split_resize_secondary_origin);
++                        }
++                    }
++                    dock_id if dock_id.starts_with("dock.split.") => {
++                        if let (Some(path), axis) = (&self.dock.split_resize_path, input.drag.axis) {
++                            let delta = match axis {
++                                Some(DragAxis::Horizontal) => dx,
++                                Some(DragAxis::Vertical) => dy,
++                                _ => dx,
++                            };
++                            self.dock.dock.apply_split_drag_with_origin(path, self.dock.split_resize_index, delta, self.dock.split_resize_axis_total, &self.dock.split_resize_origin);
++                        }
++                    }
++                    _ => {}
++                }
++            }
++        }
++    }
++
++    /// 🎯️ An abandoned or refused drop is simply nothing: the committed tree was never touched, so
++    /// there is no snapshot to re-apply and no `sync_dock` to pay for.
++    pub async fn finish_dock_drag(&mut self, x: f32, y: f32, input: &InputState<ActionDescriptor>) -> Result<(), String> {
++        let Some(mut drag) = self.dock.dock_drag.take() else {
++            return Ok(());
++        };
++        drag.x = x;
++        drag.y = y;
++        if drag.drop_zone.is_none() {
++            let geometry = &self.input.presented_input_geometry;
++            drag.drop_zone = compute_dock_drop_zone(x, y, &geometry.dock_drop_tab_bars, &geometry.dock_drop_bodies, geometry.dock_canvas_bounds);
++        }
++        if let Some(zone) = drag.drop_zone {
++            let body_key = self.docs.session.as_ref().and_then(|session| session.app.window_kinds.iter().find(|kind| kind.id == drag.payload.window_kind_id)).map(|kind| kind.body_key.clone());
++            if body_key.is_some() && !self.windows.window_topology_publication_has_credit() {
++                return Err("window topology publication item credits exceeded".to_string());
++            }
++            let controller_id = self.docs.shell_command_controller_id(&self.plugins);
++            if controller_id.is_some() && body_key.is_none() {
++                return Err(format!("window kind '{}' has no retained body", drag.payload.window_kind_id));
++            }
++            let journal_token = if let Some(controller_id) = controller_id {
++                let (command_id, label, detail) = if drag.payload.kind == DockDragKind::NewWindow {
++                    ("shell.windowSplit", shell_chrome_string("command.splitWindow", self.prefs.locale_id == "de"), serde_json::json!({ "windowKindId": drag.payload.window_kind_id, "instanceId": drag.payload.window_id }))
++                } else {
++                    ("shell.windowMove", shell_chrome_string("command.moveWindow", self.prefs.locale_id == "de"), serde_json::json!({ "windowId": drag.payload.window_id }))
++                };
++                let note = note_shell_command_action(&controller_id, command_id, label, Some(detail));
++                Some(self.windows.reserve_window_topology_action(note).map_err(|error| format!("window topology journal refused admission before dock mutation: {error:?}"))?)
++            } else {
++                None
++            };
++            if !self.dock.dock.apply_drop(&drag.payload, &zone) {
++                if let Some(token) = journal_token {
++                    let _ = self.windows.take_window_topology_action(token);
++                }
++                return Ok(());
++            }
++            if drag.payload.kind == DockDragKind::NewWindow {
++                self.dock.seed_new_window_projection(&drag.payload.window_id, drag.payload.template_id.as_deref(), &self.docs, &mut self.windows, self.prefs.locale_id == "de");
++            }
++            self.windows.active_window_id = Some(drag.payload.window_id.clone());
++            self.dock.dock.sync_active_window(&drag.payload.window_id);
++            self.dock.persist_dock_layout();
++            if let Some(body_key) = body_key.as_deref() {
++                self.windows.commit_window_topology_publication(&drag.payload.window_id, body_key, journal_token, &mut self.settle);
++            } else {
++                self.windows.owe_window_topology_refresh(&mut self.settle);
++            }
++        }
++        let _ = input;
++        Ok(())
++    }
++
++    pub fn canvas_edit_allowed(&self, window_id: &str) -> bool {
++        let Some(session) = self.docs.session.as_ref() else { return false };
++        let Some(kind_id) = self.dock.live_window_kind_id(session, window_id) else { return false };
++        let Some(kind) = session.app.window_kinds.iter().find(|kind| kind.id == kind_id) else { return false };
++        semio_framework::resolve_window_actions(&session.app, kind).iter().any(|action| action.id == "canvasPointerDown")
++    }
++
++    pub fn canvas_edit_allowed_at(&self, x: f32, y: f32, input: &InputState<ActionDescriptor>) -> bool {
++        input.hit_at(x, y).and_then(|hit| self.input.retained_canvas2d_hit_window(hit, x, y)).is_some_and(|(window_id, _)| self.canvas_edit_allowed(&window_id))
++    }
++
++    /// 💡️ A window's suggestions for `draft`: whether the list shows, which row is highlighted, and the matching rows.
++    pub fn line_suggestions(&self, window_id: &str, draft: &str) -> (bool, usize, Vec<semio_ui_declaration::layout::WindowEngagementPossible>) {
++        let possibles = self.windows.window_engagements.get(window_id).and_then(|engagement| engagement.possible_engagements.as_deref()).unwrap_or(&[]);
++        let matches: Vec<_> = filter_search_possibles(draft, possibles).into_iter().cloned().collect();
++        let open = !matches.is_empty() && self.commands.search_possibles_open.get(window_id).copied().unwrap_or(false);
++        let highlighted = self.commands.search_highlight.get(window_id).copied().unwrap_or(0).min(matches.len().saturating_sub(1));
++        (open, highlighted, matches)
++    }
++}
++//#endregion 🖱️PointerMoveAndDrag
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⚙️settings-general-layout/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⚙️settings-general-layout/🦀️.rs
+@@ -384,7 +384,7 @@
+     assert!((trigger.rect.h - select_geometry["expectedHeightPx"].as_f64().unwrap() as f32).abs() < 0.01, "the retained Select keeps React's authored small height");
+     assert_eq!(shell.input.retained_hit_window(&trigger).map(|(owner, _)| owner), Some(SURFACE.to_string()), "the qualified Select address resolves to its General surface owner");
+     let (trigger_x, trigger_y) = (trigger.rect.x + trigger.rect.w * 0.5, trigger.rect.y + trigger.rect.h * 0.5);
+-    PointerCtx::of(&mut shell).handle_pointer_move(trigger_x, trigger_y, false, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(trigger_x, trigger_y, false, &mut input, &theme);
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(trigger_x, trigger_y, true, 0, &mut input, &theme)).expect("appearance trigger press");
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(trigger_x, trigger_y, false, 0, &mut input, &theme)).expect("appearance trigger release");
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/📐️retained-tree-reorder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/📐️retained-tree-reorder/🦀️.rs
+@@ -49,7 +49,7 @@
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(source.0, source.1, true, 0, &mut input, &theme)).expect("handle down");
+     let quarter = target.h * 0.25;
+     for (fraction, band) in [(0.1, Some(target.y)), (0.5, None), (0.9, Some(target.y + target.h - quarter))] {
+-        PointerCtx::of(&mut shell).handle_pointer_move(x, target.y + target.h * fraction, true, &mut input, &theme);
++        SessionCtx::of(&mut shell).handle_pointer_move(x, target.y + target.h * fraction, true, &mut input, &theme);
+         let places = paint(&mut shell, &mut input);
+         let place = places.first().expect("the accepting row is an available drop place");
+         assert!((place[1] - target.y).abs() < 0.01 && (place[3] - target.h).abs() < 0.01, "the place is the row: {place:?}");
+@@ -61,10 +61,10 @@
+             assert_eq!(places.len(), 1, "a row reorder has no inside band: only the available place stays");
+         }
+     }
+-    PointerCtx::of(&mut shell).handle_pointer_move(body.x + body.w + 8.0, target.y, true, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(body.x + body.w + 8.0, target.y, true, &mut input, &theme);
+     assert!(paint(&mut shell, &mut input).is_empty());
+     let y = target.y + target.h * 0.9;
+-    PointerCtx::of(&mut shell).handle_pointer_move(x, y, true, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(x, y, true, &mut input, &theme);
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(x, y, false, 0, &mut input, &theme)).expect("release accepts the lower edge");
+     let actions = semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input);
+     assert_eq!(actions.len(), 1);
+@@ -73,7 +73,7 @@
+     assert_eq!(args.get("dropPosition").and_then(DslValue::as_str), Some("after"));
+     assert!(paint(&mut shell, &mut input).is_empty());
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(source.0, source.1, true, 0, &mut input, &theme)).expect("second handle down");
+-    PointerCtx::of(&mut shell).handle_pointer_move(x, y, true, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(x, y, true, &mut input, &theme);
+     assert_eq!(paint(&mut shell, &mut input).len(), 2);
+     PointerCtx::of(&mut shell).handle_pointer_cancel(&mut input);
+     assert!(paint(&mut shell, &mut input).is_empty());
+@@ -95,7 +95,7 @@
+         shell.input.tree_drag = None;
+         shell.input.tree_drag_origin = from;
+         shell.input.pending_tree_drag = Some(("row".to_string(), std::collections::HashMap::new()));
+-        PointerCtx::of(&mut shell).handle_pointer_move(to.0, to.1, true, &mut input, &theme);
++        SessionCtx::of(&mut shell).handle_pointer_move(to.0, to.1, true, &mut input, &theme);
+         assert_eq!(shell.input.tree_drag.is_some(), case["begins"].as_bool().unwrap(), "{case}");
+     }
+ }
+@@ -117,7 +117,7 @@
+         shell.input.tree_drag_origin = (10.0, 10.0);
+         shell.input.tree_drag = None;
+         shell.input.pending_tree_drag = Some(("row".to_string(), payload(label)));
+-        PointerCtx::of(&mut shell).handle_pointer_move(40.0, 40.0, true, &mut input, &theme);
++        SessionCtx::of(&mut shell).handle_pointer_move(40.0, 40.0, true, &mut input, &theme);
+         paint(&mut shell, &mut input)
+     };
+     let short = ghost("Row");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🎯️canvas-pointer-wheel-and-catalogue-drag/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🎯️canvas-pointer-wheel-and-catalogue-drag/🦀️.rs
+@@ -413,7 +413,7 @@
+     let destination_point = (destination_body.x + point["x"].as_f64().expect("drop x") as f32, destination_body.y + point["y"].as_f64().expect("drop y") as f32);
+     let theme = Theme::default();
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(source_point.0, source_point.1, true, 0, &mut input, &theme)).expect("catalogue source down routes");
+-    PointerCtx::of(&mut shell).handle_pointer_move(destination_point.0, destination_point.1, true, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(destination_point.0, destination_point.1, true, &mut input, &theme);
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(destination_point.0, destination_point.1, false, 0, &mut input, &theme)).expect("Canvas2d drop routes");
+     let actions = semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input);
+     assert_eq!(actions.iter().map(|action| action.action.as_str()).collect::<Vec<_>>(), ["canvasDragOver", "canvasDragLeave", "canvasDrop"]);
+@@ -437,8 +437,8 @@
+     assert!(semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input).is_empty(), "a retired retained drag cannot drop twice");
+ 
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(source_point.0, source_point.1, true, 0, &mut input, &theme)).expect("a second catalogue source down routes");
+-    PointerCtx::of(&mut shell).handle_pointer_move(destination_point.0, destination_point.1, true, &mut input, &theme);
+-    PointerCtx::of(&mut shell).handle_pointer_move(destination_body.x + destination_body.w + 40.0, destination_body.y + destination_body.h + 40.0, true, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(destination_point.0, destination_point.1, true, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(destination_body.x + destination_body.w + 40.0, destination_body.y + destination_body.h + 40.0, true, &mut input, &theme);
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(destination_body.x + destination_body.w + 40.0, destination_body.y + destination_body.h + 40.0, false, 0, &mut input, &theme)).expect("outside catalogue release cancels cleanly");
+     let cancelled = semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input);
+     assert_eq!(cancelled.iter().map(|action| action.action.as_str()).collect::<Vec<_>>(), ["canvasDragOver", "canvasDragLeave"]);
+@@ -452,7 +452,7 @@
+     app.window_kinds = semio_framework::WindowKinds::try_from(vec![editor, viewer]).unwrap();
+     app.actions.push(semio_framework::ActionDefinition::new_catalog("canvasDrop", semio_ui_locale::LocalizedLabel::data("Drop"), semio_framework::ActionKind::Mutation).input_event());
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(source_point.0, source_point.1, true, 0, &mut input, &theme)).unwrap();
+-    PointerCtx::of(&mut shell).handle_pointer_move(destination_point.0, destination_point.1, true, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(destination_point.0, destination_point.1, true, &mut input, &theme);
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(destination_point.0, destination_point.1, false, 0, &mut input, &theme)).unwrap();
+     let readonly_actions = semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input);
+     assert!(readonly_actions.iter().all(|action| !matches!(action.action.as_str(), "canvasDragOver" | "canvasDrop")), "read-only canvas must not admit catalogue drag: {readonly_actions:?}");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🖥️display-and-table-transfer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🖥️display-and-table-transfer/🦀️.rs
+@@ -22,7 +22,7 @@
+     let row = input.hits().iter().find(|hit| hit.control_id.as_deref() == Some(row_id.as_str())).expect("the same published row keeps its label target").rect;
+     let (handle_x, handle_y) = (handle.x + handle.w * 0.5, handle.y + handle.h * 0.5);
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(handle_x, handle_y, true, 0, &mut input, &theme)).expect("Shell routes handle down");
+-    PointerCtx::of(&mut shell).handle_pointer_move(handle_x - 8.0, handle_y, true, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(handle_x - 8.0, handle_y, true, &mut input, &theme);
+     let sessions = semio_renderer_wgpu_ui_engine::retained_ui_engine::active_retained_drag_sessions();
+     assert_eq!(sessions.len(), 1, "the Shell move promotes the retained Tree press to one drag session");
+     assert_eq!(sessions[0].0, surface);
+@@ -91,7 +91,7 @@
+ fn perform_display_transfer(fixture: &mut DisplayTransferHostFixture, drop: (f32, f32)) -> Result<(), String> {
+     let (source_x, source_y) = fixture.source;
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut fixture.shell).handle_pointer_button(source_x, source_y, true, 0, &mut fixture.input, &fixture.theme))?;
+-    PointerCtx::of(&mut fixture.shell).handle_pointer_move(drop.0, drop.1, true, &mut fixture.input, &fixture.theme);
++    SessionCtx::of(&mut fixture.shell).handle_pointer_move(drop.0, drop.1, true, &mut fixture.input, &fixture.theme);
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut fixture.shell).handle_pointer_button(drop.0, drop.1, false, 0, &mut fixture.input, &fixture.theme))
+ }
+ 
+@@ -107,7 +107,7 @@
+     let before = fixture.shell.dock.dock.window_instances().len();
+     let (x, y) = fixture.source;
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut fixture.shell).handle_pointer_button(x, y, true, 0, &mut fixture.input, &fixture.theme)).expect("Display transfer press");
+-    PointerCtx::of(&mut fixture.shell).handle_pointer_move(800.0, 500.0, true, &mut fixture.input, &fixture.theme);
++    SessionCtx::of(&mut fixture.shell).handle_pointer_move(800.0, 500.0, true, &mut fixture.input, &fixture.theme);
+     PointerCtx::of(&mut fixture.shell).handle_pointer_cancel(&mut fixture.input);
+     assert!(semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_pointer_capture_window(ui_render::PointerId(1)).is_none());
+     assert!(fixture.shell.dock.dock_drag.is_none() && fixture.shell.dock.pending_dock_drag.is_none());
+@@ -263,7 +263,7 @@
+     assert_eq!(pending.window_kind_id, "main");
+     assert_eq!(pending.template_id, None);
+ 
+-    PointerCtx::of(&mut shell).handle_pointer_move(800.0, 500.0, true, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(800.0, 500.0, true, &mut input, &theme);
+     assert!(shell.dock.pending_dock_drag.is_none());
+     assert!(shell.dock.dock_drag.is_some(), "the captured retained move promotes the transfer into the dock authority");
+     assert!(input.hit_at(800.0, 500.0).is_none(), "the runtime failure's release point owns no current retained hit");
+@@ -281,7 +281,7 @@
+     assert_eq!(shell.dock.dock.window_instances().len(), 1, "one gesture cannot create a second window");
+ 
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(x, y, true, 0, &mut input, &theme)).expect("a second transfer can arm after capture retirement");
+-    PointerCtx::of(&mut shell).handle_pointer_move(1000.0, 700.0, true, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(1000.0, 700.0, true, &mut input, &theme);
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(1000.0, 700.0, false, 0, &mut input, &theme)).expect("an outside release cancels cleanly");
+     assert_eq!(shell.dock.dock.window_instances().len(), 1, "an outside drop does not create a window");
+     assert!(semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_pointer_capture_window(ui_render::PointerId(1)).is_none());
+@@ -366,7 +366,7 @@
+     program.install_fixture_action(refuse_window_body_fixture_action);
+     WINDOW_JOURNAL_FIXTURE_REFUSALS.with(|count| count.set(0));
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(x, y, true, 0, &mut input, &theme)).expect("the real Display producer arms a fresh transfer");
+-    PointerCtx::of(&mut shell).handle_pointer_move(800.0, 500.0, true, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(800.0, 500.0, true, &mut input, &theme);
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(800.0, 500.0, false, 0, &mut input, &theme)).expect("the real Display producer creates the fresh instance");
+     assert!(shell.windows.window_topology_refresh_owed);
+     assert!(!shell.docs.window_ui.contains_key("main-2"), "the new topology has no body before the settle lane runs");
+@@ -498,7 +498,7 @@
+     } else {
+         None
+     };
+-    PointerCtx::of(&mut shell).handle_pointer_move(destination_point.0, destination_point.1, true, &mut input, &theme);
++    SessionCtx::of(&mut shell).handle_pointer_move(destination_point.0, destination_point.1, true, &mut input, &theme);
+     semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(destination_point.0, destination_point.1, false, 0, &mut input, &theme)).expect("Shell routes Table destination up");
+     let actions = semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input);
+     assert_eq!(actions.len(), 1, "one physical transfer emits exactly one destination action");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🧭️dock-order-key-events-and-drag/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🧭️dock-order-key-events-and-drag/🦀️.rs
+@@ -162,7 +162,7 @@
+     shell.dock.dock_drag = Some(DockDragState { payload, x: 10.0, y: 10.0, drop_zone: Some(zone) });
+     assert!(shell.dock.layout_override.is_none(), "sanity: nothing persisted yet");
+     let input = InputState::<ActionDescriptor>::default();
+-    let result = semio_framework_async::block_on(PointerCtx::of(&mut shell).finish_dock_drag(10.0, 10.0, &input));
++    let result = semio_framework_async::block_on(SessionCtx::of(&mut shell).finish_dock_drag(10.0, 10.0, &input));
+     assert!(result.is_ok(), "finish_dock_drag must not error even without a host app to log a shell.windowMove against");
+     assert!(shell.dock.layout_override.is_some(), "a successful drop persists the new dock layout");
+     assert!(shell.dock.dock_drag.is_none(), "the transient drag state is always taken");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🪟️wgpu-window-pane-chrome/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🪟️wgpu-window-pane-chrome/🦀️.rs
+@@ -558,7 +558,7 @@
+             if physical {
+                 let payload = DockDragPayload { kind: DockDragKind::NewWindow, window_id: window_id.clone(), window_kind_id: "main".into(), template_id: Some(template.clone()), source_path: Vec::new(), tab_index: 0, ghost_label: String::new() };
+                 shell.dock.dock_drag = Some(DockDragState { payload, x: 10.0, y: 10.0, drop_zone: Some(DockDropZone::RootSplit { side: semio_renderer_wgpu_dock::DockSide::Right }) });
+-                semio_framework_async::block_on(PointerCtx::of(&mut shell).finish_dock_drag(10.0, 10.0, &InputState::default())).unwrap();
++                semio_framework_async::block_on(SessionCtx::of(&mut shell).finish_dock_drag(10.0, 10.0, &InputState::default())).unwrap();
+             } else {
+                 assert!(shell.dock.open_display_window("main", Some(&template), &mut shell.settle, &shell.docs, &mut shell.windows, false));
+             }
+@@ -573,7 +573,7 @@
+             let source_path = shell.dock.dock_stack_path_for(&window_id).unwrap();
+             let payload = DockDragPayload { kind: DockDragKind::Tab, window_id: window_id.clone(), window_kind_id: "main".into(), template_id: Some(template), source_path, tab_index: 0, ghost_label: "Custom view".into() };
+             shell.dock.dock_drag = Some(DockDragState { payload, x: 10.0, y: 10.0, drop_zone: Some(DockDropZone::RootSplit { side: semio_renderer_wgpu_dock::DockSide::Left }) });
+-            semio_framework_async::block_on(PointerCtx::of(&mut shell).finish_dock_drag(10.0, 10.0, &InputState::default())).unwrap();
++            semio_framework_async::block_on(SessionCtx::of(&mut shell).finish_dock_drag(10.0, 10.0, &InputState::default())).unwrap();
+             SessionCtx::of(&mut shell).sync_dock();
+             let (titles, icons) = shell.dock.dock_chrome_maps(&shell.prefs, &shell.docs, &shell.windows);
+             assert_eq!(titles[&window_id], "Custom view");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🪟️window-lifecycle-template-drag/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🪟️window-lifecycle-template-drag/🦀️.rs
+@@ -1,256 +1,256 @@
+-//! 🪟️ LAW: the Display palette is a targetable drag source and closed World3d owners retire.
+-
+-use semio_renderer_wgpu_fixtures::shell::host_test_shell;
+-use super::*;
+-use semio_renderer_wgpu_dock::DockNode;
+-use serde_json::Value;
+-
+-fn fixture() -> Value {
+-    serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🪟️window-lifecycle-template-drag/🔣️.json")).expect("window lifecycle fixture")
+-}
+-
+-#[test]
+-fn an_emptied_dock_paints_the_localized_notice_without_registering_window_hits() {
+-    let mut caller=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+-    let fixture: Value = serde_json::from_str(include_str!("../../../🛠️ShellHelpers/🧪️tests/🧫️fixtures/🪟️empty-dock-notice/🔣️.json")).unwrap();
+-    for locale in fixture["locales"].as_array().unwrap() {
+-        for viewport in fixture["viewports"].as_array().unwrap() {
+-            let mut shell = shell();
+-            shell.prefs.locale_id = locale["id"].as_str().unwrap().into();
+-            shell.dock.dock.root = DockNode::Stack { windows: vec![], active: String::new() };
+-            shell.dock.dock.active_window_id = None;
+-            shell.windows.active_window_id = None;
+-            let theme = Theme::default();
+-            let bounds = Rect::new(20.0, 40.0, viewport["width"].as_f64().unwrap() as f32, viewport["height"].as_f64().unwrap() as f32);
+-            let mut draw = DrawList::default();
+-            let mut atlas = FontAtlas::builtin();
+-            let icons = IconAtlas::default();
+-            let mut input = InputState::<ActionDescriptor>::default();
+-            let mut cursor = ShellChromeChildCursor::default();
+-            let mut overlay = None;
+-            let mut resources = infinite_world::world::World3dBuildContext::new(infinite_world::world::WorldCursorWakeAuthority::new());
+-            let mut complete = false;
+-            for _ in 0..1_024 {
+-                let before = draw.layers.iter().flat_map(|layer| &layer.ui_instances).filter(|item| item.params[2] == semio_ui_draw_contract::KIND_GLYPH).count();
+-                complete = caller.turn_funded(1 << 20, |cx|PanelsViewCtx::of(&mut shell).render_main_window_step(&mut cursor, &mut draw, &mut overlay, &mut atlas, &icons, &mut input, &theme, bounds, &mut resources, cx));
+-                let after = draw.layers.iter().flat_map(|layer| &layer.ui_instances).filter(|item| item.params[2] == semio_ui_draw_contract::KIND_GLYPH).count();
+-                assert!(after.saturating_sub(before) <= 1, "each grant paints at most one notice glyph");
+-                if complete { break; }
+-            }
+-            assert!(complete);
+-            assert!(shell.dock.dock_window_plan.is_empty());
+-            assert!(!shell.dock.dock_drop_bodies.is_empty());
+-            assert!(input.staged_hits().is_empty(), "prose adds no phantom window or scroll target");
+-            let glyphs: Vec<_> = draw.layers.iter().flat_map(|layer| &layer.ui_instances).filter(|item| item.params[2] == semio_ui_draw_contract::KIND_GLYPH).collect();
+-            assert!(!glyphs.is_empty(), "the empty dock paints its localized instruction");
+-            assert!(glyphs.iter().all(|glyph| glyph.color == [theme.text_muted.r, theme.text_muted.g, theme.text_muted.b, theme.text_muted.a]));
+-            let text = locale["text"].as_str().unwrap();
+-            let notice_bounds = bounds.inset(theme.panel_inset);
+-            assert_eq!(text, shell_chrome_string("display.emptyShell", shell.prefs.locale_id == "de"));
+-            let layout = empty_dock_notice_lines(&mut atlas, notice_bounds, &theme, shell.prefs.locale_id == "de");
+-            let tolerance = fixture["centerTolerance"].as_f64().unwrap() as f32;
+-            for (_, rect) in &layout {
+-                assert!((rect.x + rect.w * 0.5 - notice_bounds.x - notice_bounds.w * 0.5).abs() <= tolerance);
+-            }
+-            let first = layout.first().unwrap().1;
+-            let last = layout.last().unwrap().1;
+-            assert!(((first.y + last.y + last.h) * 0.5 - notice_bounds.y - notice_bounds.h * 0.5).abs() <= tolerance);
+-            let lines = atlas.wrap_lines(text, notice_bounds.w, theme.font_size_body);
+-            assert_eq!(lines.len() > 1, viewport["wraps"].as_bool().unwrap());
+-            let glyph_count: usize = lines.iter().map(|range| text[range.clone()].trim_end_matches(semio_ui_text::is_wrap_space).chars().count()).sum();
+-            assert_eq!(glyphs.len(), glyph_count);
+-            caller.retire_world(&mut resources);
+-        }
+-    }
+-    caller.finish();
+-}
+-
+-fn shell() -> ShellState {
+-    host_test_shell()
+-}
+-
+-fn find_id<'a>(value: &'a Value, id: &str) -> Option<&'a Value> {
+-    if value.get("id").and_then(Value::as_str) == Some(id) {
+-        return Some(value);
+-    }
+-    match value {
+-        Value::Array(items) => items.iter().find_map(|item| find_id(item, id)),
+-        Value::Object(fields) => fields.values().find_map(|item| find_id(item, id)),
+-        _ => None,
+-    }
+-}
+-
+-#[test]
+-fn display_window_and_projection_rows_publish_reacts_drag_payload_without_click_actions() {
+-    let mut shell = shell();
+-    shell.docs.session.as_mut().unwrap().app.window_kinds.first_mut().surface_kind = semio_ui_declaration::ui::SurfaceKind::World3d;
+-    let value = serde_json::to_value(shell.docs.build_display_windows_ui(&shell.prefs)).expect("display ui json");
+-    let fixture = fixture();
+-    let mime = fixture["mime"].as_str().unwrap();
+-    for (id, template) in [("framework.display.windows.main.kind", None), ("framework.display.windows.main.projection.parallel", Some("parallel"))] {
+-        let row = find_id(&value, id).expect("display row");
+-        assert_eq!(row["draggable"], true);
+-        assert!(row.get("action").is_none());
+-        let payload: Value = serde_json::from_str(row["dragData"][mime].as_str().expect("template payload")).unwrap();
+-        assert_eq!(payload["windowKindId"], "main");
+-        assert_eq!(payload.get("templateId").and_then(Value::as_str), template);
+-    }
+-}
+-
+-#[test]
+-fn encoded_layout_templates_resolve_the_same_initial_top_and_three_point_looks_as_react() {
+-    let top_id = r#"world-projection:{"mode":{"kind":"orthographic"},"orientation":{"type":"cardinal","view":"top"}}"#;
+-    let top = world_projection_initial_seed(top_id).expect("React's encoded Top template decodes");
+-    assert_eq!(world_projection_template(top_id).id, "orthographic");
+-    assert_eq!(semio_ui_scene_camera::projection_spec_family(top), semio_ui_scene_camera::CameraProjection3d::Orthographic);
+-    let (direction, up) = semio_ui_scene_camera::projection_spec_orientation_look(top);
+-    assert_eq!(direction.to_array(), [0.0, 0.0, 1.0]);
+-    assert_eq!(up.to_array(), [0.0, 1.0, 0.0]);
+-
+-    let perspective_id = r#"world-projection:{"mode":{"kind":"threePoint","fov":50},"orientation":{"type":"free"}}"#;
+-    let perspective = world_projection_initial_seed(perspective_id).expect("React's encoded 3-Point template decodes");
+-    assert_eq!(world_projection_template(perspective_id).id, "three-point");
+-    assert_eq!(semio_ui_scene_camera::projection_spec_family(perspective), semio_ui_scene_camera::CameraProjection3d::Perspective);
+-    let (direction, up) = semio_ui_scene_camera::projection_spec_orientation_look(perspective);
+-    assert!((direction.length() - 1.0).abs() < 1e-6);
+-    assert_eq!(up.to_array(), [0.0, 0.0, 1.0]);
+-    assert!(world_projection_initial_seed("world-projection:not-json").is_none(), "a malformed template never silently becomes a different camera");
+-}
+-
+-#[test]
+-fn final_close_then_display_open_restores_an_active_persisted_window() {
+-    let mut shell = shell();
+-    shell.dock.dock.root = DockNode::Stack { windows: vec![DockStackTab::new("main")], active: "main".into() };
+-    shell.dock.dock.active_window_id = Some("main".into());
+-    shell.windows.active_window_id = Some("main".into());
+-    assert!(SessionCtx::of(&mut shell).close_dock_window("main"));
+-    assert!(shell.dock.dock.collect_window_ids().is_empty());
+-    let theme = Theme::default();
+-    let mut atlas = FontAtlas::builtin();
+-    ChromeViewCtx::of(&mut shell).plan_dock_windows(Rect::new(0.0, 0.0, 800.0, 600.0), &theme, &mut atlas);
+-    assert_eq!(shell.dock.dock_drop_bodies.len(), 1, "an empty dock remains a full drop target");
+-    assert!(shell.dock.dock_window_plan.is_empty(), "an empty drop target never becomes an empty-id window");
+-    assert!(shell.dock.open_display_window("main", Some("top"), &mut shell.settle, &shell.docs, &mut shell.windows, false));
+-    assert_eq!(shell.windows.active_window_id.as_deref(), Some("main-2"));
+-    assert_eq!(shell.dock.dock.collect_window_ids(), vec!["main-2"]);
+-    assert_eq!(shell.windows.world_projection_template.get("main-2").map(String::as_str), Some("top"));
+-    assert!(shell.windows.window_topology_actions.is_empty(), "React's drag-only Display palette gives the direct host action no transfer journal");
+-    assert_eq!(shell.windows.window_topology_publications.len(), 1);
+-    assert_eq!(shell.windows.window_topology_publications[0].journal_token, None);
+-    ChromeViewCtx::of(&mut shell).plan_dock_windows(Rect::new(0.0, 0.0, 800.0, 600.0), &theme, &mut atlas);
+-    assert_eq!(shell.dock.dock_window_plan.len(), 1);
+-    assert!(shell.dock.dock_drop_bodies[0].1.w > 0.0 && shell.dock.dock_drop_bodies[0].1.h > 0.0);
+-    let persisted = serde_json::to_value(shell.dock.layout_override.as_ref().expect("persisted layout")).unwrap();
+-    assert!(persisted.to_string().contains("\"instanceId\":\"main-2\""));
+-    assert!(persisted.to_string().contains("\"templateId\":\"top\""));
+-}
+-
+-#[test]
+-fn template_pointer_drag_promotes_and_escape_cancels_without_mutating_the_dock() {
+-    let mut shell = shell();
+-    shell.dock.dock.root = DockNode::Stack { windows: vec![DockStackTab::new("main")], active: "main".into() };
+-    shell.dock.dock.active_window_id = Some("main".into());
+-    let before = shell.dock.dock.root.clone();
+-    let mut input = InputState::<ActionDescriptor>::default();
+-    input.register_hit(HitTarget {
+-        rect: Rect::new(0.0, 0.0, 200.0, 30.0),
+-        event: None,
+-        control_id: Some("tree.label.framework.display.windows.main.kind".into()),
+-        kind: HitKind::TreeItem,
+-        drag_axis: None,
+-        drag_data: Some(window_template_drag_data("main", None)),
+-    });
+-    input.publish_hits();
+-    semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(20.0, 15.0, true, 0, &mut input, &Theme::default())).unwrap();
+-    assert!(shell.dock.pending_dock_drag.as_ref().is_some_and(|(payload, _)| payload.kind == DockDragKind::NewWindow));
+-    PointerCtx::of(&mut shell).handle_pointer_move(40.0, 15.0, true, &mut input, &Theme::default());
+-    assert!(shell.dock.dock_drag.is_some());
+-    PointerCtx::of(&mut shell).handle_keyboard(semio_ui_wgpu_input::KeyAction::Escape, &PointerModifiers::default(), &mut input);
+-    assert!(shell.dock.pending_dock_drag.is_none() && shell.dock.dock_drag.is_none());
+-    assert_eq!(shell.dock.dock.root, before);
+-}
+-
+-#[test]
+-fn closed_world3d_retires_every_input_and_scene_owner_before_id_reuse() {
+-    let mut shell = shell();
+-    for id in ["world", "world-2"] {
+-        assert!(shell.dock.dock.split_root_with_window(id, semio_renderer_wgpu_dock::DockSide::Right), "the committed dock holds {id}");
+-    }
+-    shell.dock.dock_window_plan = vec![("world".into(), Rect::new(0.0, 0.0, 100.0, 100.0)), ("world-2".into(), Rect::new(100.0, 0.0, 100.0, 100.0))];
+-    let mut retired_token = None;
+-    for id in ["world", "world-2"] {
+-        let mut state = World3dState::new(id.into(), "controller".into());
+-        state.session.bounds = if id == "world" { Rect::new(0.0, 0.0, 100.0, 100.0) } else { Rect::new(100.0, 0.0, 100.0, 100.0) };
+-        let token = shell.surfaces.world3d_states.try_insert(id.into(), state).unwrap_or_else(|_| panic!("world admitted"));
+-        shell.surfaces.world3d_window_ids.insert(id.into(), id.into());
+-        if id == "world" {
+-            retired_token = Some(token);
+-        }
+-        shell.surfaces.world3d_status.insert(id.into(), "status".into());
+-        shell.surfaces.world3d_status_pill_trace.insert(id.into(), "pill".into());
+-        shell.windows.active_utility_by_window.insert(id.into(), "utility".into());
+-        shell.windows.action_panel_folded.insert(id.into(), false);
+-        shell.windows.utility_bar_folded.insert(id.into(), false);
+-        shell.windows.projection_pane_folded.insert(id.into(), false);
+-        shell.windows.world_projection_template.insert(id.into(), "top".into());
+-        shell.commands.search_possibles_open.insert(id.into(), true);
+-        shell.settle.settle_pump.watches.insert(id.into(), ShellSettleWatch::default());
+-    }
+-    shell.windows.active_utility_by_window.insert("world".into(), "select".into());
+-    shell.windows.active_utility_by_window.insert("world-2".into(), "transform".into());
+-    SessionCtx::of(&mut shell).sync_engine_surface_states();
+-    assert!(shell.surfaces.world3d_states.get("world").unwrap().session.select_utility_armed);
+-    assert_eq!(shell.surfaces.world3d_states.get("world-2").unwrap().session.active_utility, "transform");
+-    assert!(!shell.surfaces.world3d_states.get("world-2").unwrap().session.select_utility_armed);
+-    shell.windows.active_utility_by_window.remove("world");
+-    SessionCtx::of(&mut shell).sync_engine_surface_states();
+-    assert!(!shell.surfaces.world3d_states.get("world").unwrap().session.select_utility_armed);
+-    assert_eq!(shell.surfaces.world3d_states.get("world-2").unwrap().session.active_utility, "transform");
+-    assert!(shell.surfaces.scene_surface_contains(50.0, 50.0));
+-    assert!(shell.dock.dock.close_window("world"), "the dock — the retention authority — closes the window");
+-    shell.dock.dock_window_plan.remove(0);
+-    SessionCtx::of(&mut shell).sync_engine_surface_states();
+-    assert!(!shell.surfaces.world3d_states.contains_key("world"));
+-    assert_eq!(shell.surfaces.retired_world3d_states.len(), 1, "scene ownership drains off the input path through bounded maintenance");
+-    assert!(shell.surfaces.world3d_states.get_token(retired_token.unwrap()).is_none(), "late work cannot recover the retired generation");
+-    assert!(!shell.surfaces.scene_surface_contains(50.0, 50.0));
+-    assert!(shell.surfaces.scene_surface_contains(150.0, 50.0));
+-    for absent in [
+-        shell.surfaces.world3d_status.contains_key("world"),
+-        shell.surfaces.world3d_status_pill_trace.contains_key("world"),
+-        shell.windows.active_utility_by_window.contains_key("world"),
+-        shell.windows.action_panel_folded.contains_key("world"),
+-        shell.windows.utility_bar_folded.contains_key("world"),
+-        shell.windows.projection_pane_folded.contains_key("world"),
+-        shell.windows.world_projection_template.contains_key("world"),
+-        shell.commands.search_possibles_open.contains_key("world"),
+-        shell.settle.settle_pump.watches.contains_key("world"),
+-    ] {
+-        assert!(!absent, "retired window state survived");
+-    }
+-    let reopened = World3dState::new("world".into(), "controller-new".into());
+-    let token = shell.surfaces.world3d_states.try_insert("world".into(), reopened).unwrap_or_else(|_| panic!("reopened id is a fresh generation"));
+-    assert_ne!(token, retired_token.unwrap());
+-    assert!(shell.surfaces.world3d_states.get_token(token).is_some());
+-    for _ in 0..SHELL_WINDOW_PAINT_OPPORTUNITIES.min(1 << 20) {
+-        if shell.surfaces.retired_world3d_states.is_empty() {
+-            break;
+-        }
+-        shell.surfaces.advance_world3d_retirement_step();
+-    }
+-    assert!(shell.surfaces.retired_world3d_states.is_empty(), "the test drives the retired owner to terminal empty before teardown");
+-}
+-
+-#[test]
+-fn retired_owners_apply_fixed_pressure_to_new_scene_admission() {
+-    let fixture = fixture();
+-    let capacity = fixture["retirement"]["capacity"].as_u64().unwrap() as usize;
+-    assert_eq!(capacity, semio_renderer_wgpu_contracts::SCENE_SURFACE_CAPACITY);
+-    let mut states = AdmittedSurfaceMap::<usize>::default();
+-    assert!(states.set_external_reservations(capacity));
+-    assert!(states.get_or_insert_with("blocked".into(), || 1).is_none());
+-    assert_eq!(states.take_fault(), Some("scene surface item credits exceeded"));
+-    assert!(states.set_external_reservations(capacity - 1));
+-    assert_eq!(states.get_or_insert_with("admitted".into(), || 2).map(|value| *value), Some(2));
+-    assert!(states.get_or_insert_with("overflow".into(), || 3).is_none());
+-}
++//! 🪟️ LAW: the Display palette is a targetable drag source and closed World3d owners retire.
++
++use semio_renderer_wgpu_fixtures::shell::host_test_shell;
++use super::*;
++use semio_renderer_wgpu_dock::DockNode;
++use serde_json::Value;
++
++fn fixture() -> Value {
++    serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🪟️window-lifecycle-template-drag/🔣️.json")).expect("window lifecycle fixture")
++}
++
++#[test]
++fn an_emptied_dock_paints_the_localized_notice_without_registering_window_hits() {
++    let mut caller=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
++    let fixture: Value = serde_json::from_str(include_str!("../../../🛠️ShellHelpers/🧪️tests/🧫️fixtures/🪟️empty-dock-notice/🔣️.json")).unwrap();
++    for locale in fixture["locales"].as_array().unwrap() {
++        for viewport in fixture["viewports"].as_array().unwrap() {
++            let mut shell = shell();
++            shell.prefs.locale_id = locale["id"].as_str().unwrap().into();
++            shell.dock.dock.root = DockNode::Stack { windows: vec![], active: String::new() };
++            shell.dock.dock.active_window_id = None;
++            shell.windows.active_window_id = None;
++            let theme = Theme::default();
++            let bounds = Rect::new(20.0, 40.0, viewport["width"].as_f64().unwrap() as f32, viewport["height"].as_f64().unwrap() as f32);
++            let mut draw = DrawList::default();
++            let mut atlas = FontAtlas::builtin();
++            let icons = IconAtlas::default();
++            let mut input = InputState::<ActionDescriptor>::default();
++            let mut cursor = ShellChromeChildCursor::default();
++            let mut overlay = None;
++            let mut resources = infinite_world::world::World3dBuildContext::new(infinite_world::world::WorldCursorWakeAuthority::new());
++            let mut complete = false;
++            for _ in 0..1_024 {
++                let before = draw.layers.iter().flat_map(|layer| &layer.ui_instances).filter(|item| item.params[2] == semio_ui_draw_contract::KIND_GLYPH).count();
++                complete = caller.turn_funded(1 << 20, |cx|PanelsViewCtx::of(&mut shell).render_main_window_step(&mut cursor, &mut draw, &mut overlay, &mut atlas, &icons, &mut input, &theme, bounds, &mut resources, cx));
++                let after = draw.layers.iter().flat_map(|layer| &layer.ui_instances).filter(|item| item.params[2] == semio_ui_draw_contract::KIND_GLYPH).count();
++                assert!(after.saturating_sub(before) <= 1, "each grant paints at most one notice glyph");
++                if complete { break; }
++            }
++            assert!(complete);
++            assert!(shell.dock.dock_window_plan.is_empty());
++            assert!(!shell.dock.dock_drop_bodies.is_empty());
++            assert!(input.staged_hits().is_empty(), "prose adds no phantom window or scroll target");
++            let glyphs: Vec<_> = draw.layers.iter().flat_map(|layer| &layer.ui_instances).filter(|item| item.params[2] == semio_ui_draw_contract::KIND_GLYPH).collect();
++            assert!(!glyphs.is_empty(), "the empty dock paints its localized instruction");
++            assert!(glyphs.iter().all(|glyph| glyph.color == [theme.text_muted.r, theme.text_muted.g, theme.text_muted.b, theme.text_muted.a]));
++            let text = locale["text"].as_str().unwrap();
++            let notice_bounds = bounds.inset(theme.panel_inset);
++            assert_eq!(text, shell_chrome_string("display.emptyShell", shell.prefs.locale_id == "de"));
++            let layout = empty_dock_notice_lines(&mut atlas, notice_bounds, &theme, shell.prefs.locale_id == "de");
++            let tolerance = fixture["centerTolerance"].as_f64().unwrap() as f32;
++            for (_, rect) in &layout {
++                assert!((rect.x + rect.w * 0.5 - notice_bounds.x - notice_bounds.w * 0.5).abs() <= tolerance);
++            }
++            let first = layout.first().unwrap().1;
++            let last = layout.last().unwrap().1;
++            assert!(((first.y + last.y + last.h) * 0.5 - notice_bounds.y - notice_bounds.h * 0.5).abs() <= tolerance);
++            let lines = atlas.wrap_lines(text, notice_bounds.w, theme.font_size_body);
++            assert_eq!(lines.len() > 1, viewport["wraps"].as_bool().unwrap());
++            let glyph_count: usize = lines.iter().map(|range| text[range.clone()].trim_end_matches(semio_ui_text::is_wrap_space).chars().count()).sum();
++            assert_eq!(glyphs.len(), glyph_count);
++            caller.retire_world(&mut resources);
++        }
++    }
++    caller.finish();
++}
++
++fn shell() -> ShellState {
++    host_test_shell()
++}
++
++fn find_id<'a>(value: &'a Value, id: &str) -> Option<&'a Value> {
++    if value.get("id").and_then(Value::as_str) == Some(id) {
++        return Some(value);
++    }
++    match value {
++        Value::Array(items) => items.iter().find_map(|item| find_id(item, id)),
++        Value::Object(fields) => fields.values().find_map(|item| find_id(item, id)),
++        _ => None,
++    }
++}
++
++#[test]
++fn display_window_and_projection_rows_publish_reacts_drag_payload_without_click_actions() {
++    let mut shell = shell();
++    shell.docs.session.as_mut().unwrap().app.window_kinds.first_mut().surface_kind = semio_ui_declaration::ui::SurfaceKind::World3d;
++    let value = serde_json::to_value(shell.docs.build_display_windows_ui(&shell.prefs)).expect("display ui json");
++    let fixture = fixture();
++    let mime = fixture["mime"].as_str().unwrap();
++    for (id, template) in [("framework.display.windows.main.kind", None), ("framework.display.windows.main.projection.parallel", Some("parallel"))] {
++        let row = find_id(&value, id).expect("display row");
++        assert_eq!(row["draggable"], true);
++        assert!(row.get("action").is_none());
++        let payload: Value = serde_json::from_str(row["dragData"][mime].as_str().expect("template payload")).unwrap();
++        assert_eq!(payload["windowKindId"], "main");
++        assert_eq!(payload.get("templateId").and_then(Value::as_str), template);
++    }
++}
++
++#[test]
++fn encoded_layout_templates_resolve_the_same_initial_top_and_three_point_looks_as_react() {
++    let top_id = r#"world-projection:{"mode":{"kind":"orthographic"},"orientation":{"type":"cardinal","view":"top"}}"#;
++    let top = world_projection_initial_seed(top_id).expect("React's encoded Top template decodes");
++    assert_eq!(world_projection_template(top_id).id, "orthographic");
++    assert_eq!(semio_ui_scene_camera::projection_spec_family(top), semio_ui_scene_camera::CameraProjection3d::Orthographic);
++    let (direction, up) = semio_ui_scene_camera::projection_spec_orientation_look(top);
++    assert_eq!(direction.to_array(), [0.0, 0.0, 1.0]);
++    assert_eq!(up.to_array(), [0.0, 1.0, 0.0]);
++
++    let perspective_id = r#"world-projection:{"mode":{"kind":"threePoint","fov":50},"orientation":{"type":"free"}}"#;
++    let perspective = world_projection_initial_seed(perspective_id).expect("React's encoded 3-Point template decodes");
++    assert_eq!(world_projection_template(perspective_id).id, "three-point");
++    assert_eq!(semio_ui_scene_camera::projection_spec_family(perspective), semio_ui_scene_camera::CameraProjection3d::Perspective);
++    let (direction, up) = semio_ui_scene_camera::projection_spec_orientation_look(perspective);
++    assert!((direction.length() - 1.0).abs() < 1e-6);
++    assert_eq!(up.to_array(), [0.0, 0.0, 1.0]);
++    assert!(world_projection_initial_seed("world-projection:not-json").is_none(), "a malformed template never silently becomes a different camera");
++}
++
++#[test]
++fn final_close_then_display_open_restores_an_active_persisted_window() {
++    let mut shell = shell();
++    shell.dock.dock.root = DockNode::Stack { windows: vec![DockStackTab::new("main")], active: "main".into() };
++    shell.dock.dock.active_window_id = Some("main".into());
++    shell.windows.active_window_id = Some("main".into());
++    assert!(SessionCtx::of(&mut shell).close_dock_window("main"));
++    assert!(shell.dock.dock.collect_window_ids().is_empty());
++    let theme = Theme::default();
++    let mut atlas = FontAtlas::builtin();
++    ChromeViewCtx::of(&mut shell).plan_dock_windows(Rect::new(0.0, 0.0, 800.0, 600.0), &theme, &mut atlas);
++    assert_eq!(shell.dock.dock_drop_bodies.len(), 1, "an empty dock remains a full drop target");
++    assert!(shell.dock.dock_window_plan.is_empty(), "an empty drop target never becomes an empty-id window");
++    assert!(shell.dock.open_display_window("main", Some("top"), &mut shell.settle, &shell.docs, &mut shell.windows, false));
++    assert_eq!(shell.windows.active_window_id.as_deref(), Some("main-2"));
++    assert_eq!(shell.dock.dock.collect_window_ids(), vec!["main-2"]);
++    assert_eq!(shell.windows.world_projection_template.get("main-2").map(String::as_str), Some("top"));
++    assert!(shell.windows.window_topology_actions.is_empty(), "React's drag-only Display palette gives the direct host action no transfer journal");
++    assert_eq!(shell.windows.window_topology_publications.len(), 1);
++    assert_eq!(shell.windows.window_topology_publications[0].journal_token, None);
++    ChromeViewCtx::of(&mut shell).plan_dock_windows(Rect::new(0.0, 0.0, 800.0, 600.0), &theme, &mut atlas);
++    assert_eq!(shell.dock.dock_window_plan.len(), 1);
++    assert!(shell.dock.dock_drop_bodies[0].1.w > 0.0 && shell.dock.dock_drop_bodies[0].1.h > 0.0);
++    let persisted = serde_json::to_value(shell.dock.layout_override.as_ref().expect("persisted layout")).unwrap();
++    assert!(persisted.to_string().contains("\"instanceId\":\"main-2\""));
++    assert!(persisted.to_string().contains("\"templateId\":\"top\""));
++}
++
++#[test]
++fn template_pointer_drag_promotes_and_escape_cancels_without_mutating_the_dock() {
++    let mut shell = shell();
++    shell.dock.dock.root = DockNode::Stack { windows: vec![DockStackTab::new("main")], active: "main".into() };
++    shell.dock.dock.active_window_id = Some("main".into());
++    let before = shell.dock.dock.root.clone();
++    let mut input = InputState::<ActionDescriptor>::default();
++    input.register_hit(HitTarget {
++        rect: Rect::new(0.0, 0.0, 200.0, 30.0),
++        event: None,
++        control_id: Some("tree.label.framework.display.windows.main.kind".into()),
++        kind: HitKind::TreeItem,
++        drag_axis: None,
++        drag_data: Some(window_template_drag_data("main", None)),
++    });
++    input.publish_hits();
++    semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(20.0, 15.0, true, 0, &mut input, &Theme::default())).unwrap();
++    assert!(shell.dock.pending_dock_drag.as_ref().is_some_and(|(payload, _)| payload.kind == DockDragKind::NewWindow));
++    SessionCtx::of(&mut shell).handle_pointer_move(40.0, 15.0, true, &mut input, &Theme::default());
++    assert!(shell.dock.dock_drag.is_some());
++    PointerCtx::of(&mut shell).handle_keyboard(semio_ui_wgpu_input::KeyAction::Escape, &PointerModifiers::default(), &mut input);
++    assert!(shell.dock.pending_dock_drag.is_none() && shell.dock.dock_drag.is_none());
++    assert_eq!(shell.dock.dock.root, before);
++}
++
++#[test]
++fn closed_world3d_retires_every_input_and_scene_owner_before_id_reuse() {
++    let mut shell = shell();
++    for id in ["world", "world-2"] {
++        assert!(shell.dock.dock.split_root_with_window(id, semio_renderer_wgpu_dock::DockSide::Right), "the committed dock holds {id}");
++    }
++    shell.dock.dock_window_plan = vec![("world".into(), Rect::new(0.0, 0.0, 100.0, 100.0)), ("world-2".into(), Rect::new(100.0, 0.0, 100.0, 100.0))];
++    let mut retired_token = None;
++    for id in ["world", "world-2"] {
++        let mut state = World3dState::new(id.into(), "controller".into());
++        state.session.bounds = if id == "world" { Rect::new(0.0, 0.0, 100.0, 100.0) } else { Rect::new(100.0, 0.0, 100.0, 100.0) };
++        let token = shell.surfaces.world3d_states.try_insert(id.into(), state).unwrap_or_else(|_| panic!("world admitted"));
++        shell.surfaces.world3d_window_ids.insert(id.into(), id.into());
++        if id == "world" {
++            retired_token = Some(token);
++        }
++        shell.surfaces.world3d_status.insert(id.into(), "status".into());
++        shell.surfaces.world3d_status_pill_trace.insert(id.into(), "pill".into());
++        shell.windows.active_utility_by_window.insert(id.into(), "utility".into());
++        shell.windows.action_panel_folded.insert(id.into(), false);
++        shell.windows.utility_bar_folded.insert(id.into(), false);
++        shell.windows.projection_pane_folded.insert(id.into(), false);
++        shell.windows.world_projection_template.insert(id.into(), "top".into());
++        shell.commands.search_possibles_open.insert(id.into(), true);
++        shell.settle.settle_pump.watches.insert(id.into(), ShellSettleWatch::default());
++    }
++    shell.windows.active_utility_by_window.insert("world".into(), "select".into());
++    shell.windows.active_utility_by_window.insert("world-2".into(), "transform".into());
++    SessionCtx::of(&mut shell).sync_engine_surface_states();
++    assert!(shell.surfaces.world3d_states.get("world").unwrap().session.select_utility_armed);
++    assert_eq!(shell.surfaces.world3d_states.get("world-2").unwrap().session.active_utility, "transform");
++    assert!(!shell.surfaces.world3d_states.get("world-2").unwrap().session.select_utility_armed);
++    shell.windows.active_utility_by_window.remove("world");
++    SessionCtx::of(&mut shell).sync_engine_surface_states();
++    assert!(!shell.surfaces.world3d_states.get("world").unwrap().session.select_utility_armed);
++    assert_eq!(shell.surfaces.world3d_states.get("world-2").unwrap().session.active_utility, "transform");
++    assert!(shell.surfaces.scene_surface_contains(50.0, 50.0));
++    assert!(shell.dock.dock.close_window("world"), "the dock — the retention authority — closes the window");
++    shell.dock.dock_window_plan.remove(0);
++    SessionCtx::of(&mut shell).sync_engine_surface_states();
++    assert!(!shell.surfaces.world3d_states.contains_key("world"));
++    assert_eq!(shell.surfaces.retired_world3d_states.len(), 1, "scene ownership drains off the input path through bounded maintenance");
++    assert!(shell.surfaces.world3d_states.get_token(retired_token.unwrap()).is_none(), "late work cannot recover the retired generation");
++    assert!(!shell.surfaces.scene_surface_contains(50.0, 50.0));
++    assert!(shell.surfaces.scene_surface_contains(150.0, 50.0));
++    for absent in [
++        shell.surfaces.world3d_status.contains_key("world"),
++        shell.surfaces.world3d_status_pill_trace.contains_key("world"),
++        shell.windows.active_utility_by_window.contains_key("world"),
++        shell.windows.action_panel_folded.contains_key("world"),
++        shell.windows.utility_bar_folded.contains_key("world"),
++        shell.windows.projection_pane_folded.contains_key("world"),
++        shell.windows.world_projection_template.contains_key("world"),
++        shell.commands.search_possibles_open.contains_key("world"),
++        shell.settle.settle_pump.watches.contains_key("world"),
++    ] {
++        assert!(!absent, "retired window state survived");
++    }
++    let reopened = World3dState::new("world".into(), "controller-new".into());
++    let token = shell.surfaces.world3d_states.try_insert("world".into(), reopened).unwrap_or_else(|_| panic!("reopened id is a fresh generation"));
++    assert_ne!(token, retired_token.unwrap());
++    assert!(shell.surfaces.world3d_states.get_token(token).is_some());
++    for _ in 0..SHELL_WINDOW_PAINT_OPPORTUNITIES.min(1 << 20) {
++        if shell.surfaces.retired_world3d_states.is_empty() {
++            break;
++        }
++        shell.surfaces.advance_world3d_retirement_step();
++    }
++    assert!(shell.surfaces.retired_world3d_states.is_empty(), "the test drives the retired owner to terminal empty before teardown");
++}
++
++#[test]
++fn retired_owners_apply_fixed_pressure_to_new_scene_admission() {
++    let fixture = fixture();
++    let capacity = fixture["retirement"]["capacity"].as_u64().unwrap() as usize;
++    assert_eq!(capacity, semio_renderer_wgpu_contracts::SCENE_SURFACE_CAPACITY);
++    let mut states = AdmittedSurfaceMap::<usize>::default();
++    assert!(states.set_external_reservations(capacity));
++    assert!(states.get_or_insert_with("blocked".into(), || 1).is_none());
++    assert_eq!(states.take_fault(), Some("scene surface item credits exceeded"));
++    assert!(states.set_external_reservations(capacity - 1));
++    assert_eq!(states.get_or_insert_with("admitted".into(), || 2).map(|value| *value), Some(2));
++    assert!(states.get_or_insert_with("overflow".into(), || 3).is_none());
++}

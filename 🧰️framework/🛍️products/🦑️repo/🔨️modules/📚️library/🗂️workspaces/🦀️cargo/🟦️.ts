@@ -417,6 +417,12 @@ function retainedExclusions(root:string,owner:CargoWorkspaceScope,authored:reado
   return authored.filter(entry=>/[*?[\]{}!]/u.test(entry)||existsSync(join(base,entry,"Cargo.toml"))||entry.endsWith("Cargo.toml")&&existsSync(join(base,entry)));
 }
 type CargoMembershipTargetV1=Readonly<{path:string;source:string;document:Record<string,any>;members:string[];exclude:string[]}>;
+/** 🗂️ The nested workspaces that need an exclusion row of their own: a literal folder declared in `exclude-patterns` already covers everything beneath it, as Cargo excludes by path prefix.
+ * @see https://doc.rust-lang.org/cargo/reference/workspaces.html#the-members-and-exclude-fields */
+export function cargoUncoveredChildrenV1(children:readonly string[],declared:readonly string[]):readonly string[]{
+  const folders=declared.filter(entry=>!/[*?[{]/u.test(entry));
+  return children.filter(child=>!folders.some(folder=>child.startsWith(folder+"/")));
+}
 /** 🎯️ Derives the member and exclude arrays of one owner from the crate manifests on disk, the single projection every publication and verification shares. */
 function membershipTarget(root: string, owner: CargoWorkspaceScope, owners: readonly CargoWorkspaceScope[], retainExclusions: CargoExclusionRetentionV1, sink?: CargoMembershipFindingV1[]): CargoMembershipTargetV1 {
   const path=physical(root,owner.manifest),source=readFileSync(path,"utf8"),document=object(parsedTomlV1(source));
@@ -429,7 +435,7 @@ function membershipTarget(root: string, owner: CargoWorkspaceScope, owners: read
     if(directory===".")break;
   }
   const foreign=[...known.values()].filter(other=>other.directory!==owner.directory&&!(owner.directory==="."||other.directory.startsWith(owner.directory+"/"))&&(other.directory==="."||owner.directory.startsWith(other.directory+"/"))).flatMap(other=>cargoWorkspaceMembers(root,other,undefined,owner.directory)).map(row=>slash(relative(resolve(root,owner.directory),resolve(root,row.directory)))).filter(directory=>directory!=="."&&directory!==".."&&!directory.startsWith("../")&&!children.some(child=>directory===child||directory.startsWith(child+"/")));
-  const exclude=[...new Set([...owner.contribution.exclude,...retainedExclusions(root,owner,document.workspace.exclude??[],retainExclusions),...children,...foreign])].sort();
+  const exclude=[...new Set([...owner.contribution.exclude,...cargoUncoveredChildrenV1([...retainedExclusions(root,owner,document.workspace.exclude??[],retainExclusions),...children,...foreign],owner.contribution.exclude)])].sort();
   return {path,source,document,members,exclude};
 }
 function publishMembership(root: string, owner: CargoWorkspaceScope, mode: "check" | "write", owners: readonly CargoWorkspaceScope[], retainExclusions:CargoExclusionRetentionV1=false, canonical=false): boolean {

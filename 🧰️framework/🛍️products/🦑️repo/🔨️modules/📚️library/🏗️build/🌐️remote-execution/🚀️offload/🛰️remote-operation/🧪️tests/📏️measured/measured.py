@@ -7,6 +7,6 @@ for case in document["cases"]:
     needs = []
     for path in case["paths"]:
         peak = case["peaks"].get(path)
-        needs.append(document["default"] if peak is None else min(maximum, max(minimum, math.ceil(peak * margin / 10000))))
+        needs.append(case.get("declared", {}).get(path, min(document["default"], document["class"])) if peak is None else min(maximum, max(minimum, math.ceil(peak * margin / 10000))))
     out.append(max(needs) if needs else document["default"])
 print(json.dumps(out))

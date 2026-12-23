@@ -57,5 +57,5 @@ pub fn diff(payload: &SplitSlab, base: &ModelSnapshot) -> MutationOutcome<ModelD
     let slab = &base.slabs[&payload.id];
     let kept = SlabPatch { boundary: Some(boundary), holes: (holes != slab.holes).then_some(holes), ..Default::default() };
     let slabs = KeyedDelta(BTreeMap::from([(payload.id.clone(), Entry::Patched(kept)), (payload.new_id.clone(), Entry::Created(Slab { boundary: right, holes: right_holes, ..slab.clone() }))]));
-    MutationOutcome::new(ModelDiff { slabs: Some(slabs), ..ModelDiff::default() })
+    MutationOutcome::new(ModelDiff { slabs: Some(slabs), groups: semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::mutations::cascade::joined(base, &payload.id, &payload.new_id), ..ModelDiff::default() })
 }

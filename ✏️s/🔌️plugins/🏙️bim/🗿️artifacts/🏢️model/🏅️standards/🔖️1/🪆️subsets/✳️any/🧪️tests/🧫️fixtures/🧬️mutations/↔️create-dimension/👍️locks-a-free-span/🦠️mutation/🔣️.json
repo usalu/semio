@@ -2,7 +2,11 @@
   "mutation": "createDimension",
   "id": "dim-free",
   "dimension": {
-    "storey": "st-ground",
+    "on": {
+      "Storey": {
+        "storey": "st-ground"
+      }
+    },
     "anchors": [
       {
         "Point": {

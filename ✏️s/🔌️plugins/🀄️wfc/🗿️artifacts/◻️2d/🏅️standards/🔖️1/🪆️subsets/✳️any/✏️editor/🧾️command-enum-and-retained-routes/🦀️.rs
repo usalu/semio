@@ -61,6 +61,12 @@ pub enum Wfc2dEditorCommand {
     KeepPreview { ids: Vec<String> },
     #[dsl(key = "collapse-selected-slots")]
     CollapseSelectedSlots { ids: Vec<String> },
+    #[dsl(key = "canvasPointerDown")]
+    CanvasPointerDown {},
+    #[dsl(key = "canvasPointerMove")]
+    CanvasPointerMove {},
+    #[dsl(key = "canvasPointerUp")]
+    CanvasPointerUp { x: f64, y: f64, merge: String, cancelled: bool },
     #[dsl(key = "select-neighbours")]
     SelectNeighbours { ids: Vec<String> },
     #[dsl(key = "select-connected")]
@@ -121,6 +127,9 @@ pub fn wfc2d_command_id(command: &Wfc2dEditorCommand) -> &'static str {
         Wfc2dEditorCommand::ReleaseSlots { .. } => "release-slots",
         Wfc2dEditorCommand::KeepPreview { .. } => "keep-preview",
         Wfc2dEditorCommand::CollapseSelectedSlots { .. } => "collapse-selected-slots",
+        Wfc2dEditorCommand::CanvasPointerDown {} => "canvasPointerDown",
+        Wfc2dEditorCommand::CanvasPointerMove {} => "canvasPointerMove",
+        Wfc2dEditorCommand::CanvasPointerUp { .. } => "canvasPointerUp",
         Wfc2dEditorCommand::SelectNeighbours { .. } => "select-neighbours",
         Wfc2dEditorCommand::SelectConnected { .. } => "select-connected",
         Wfc2dEditorCommand::CommitFill { .. } => fill::COMMIT_FILL_ACTION_ID,
@@ -172,6 +181,9 @@ pub const WFC_2D_RETAINED_TOOL_IDS: &[&str] = &[
     "release-slots",
     "keep-preview",
     "collapse-selected-slots",
+    "canvasPointerDown",
+    "canvasPointerMove",
+    "canvasPointerUp",
     "select-neighbours",
     "select-connected",
     fill::COMMIT_FILL_ACTION_ID,
@@ -183,8 +195,8 @@ const WFC_2D_RETAINED_PAYLOAD_SCHEMA: &str = "wfc.wfc2d.tool-command.v1";
 
 pub const WFC_2D_RETAINED_RAW_BYTES: usize = 2 * semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX + 16_384;
 
-/// 📬️ Two complete solve records and their sparse diff fit within the admitted tick carrier.
-pub const WFC_2D_RETAINED_OUTPUT_BYTES: usize = 4 * semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX + 16_384;
+/// 📬️ A stored solve of the largest admitted result, its inverse and their diff fit the framework's output cap of 32 MiB.
+pub const WFC_2D_RETAINED_OUTPUT_BYTES: usize = 1 << 25;
 
 /// 🧮️ Decoded items one command carries — a command names one entity, never the document, so the document size is not bounded here.
 pub(super) const WFC_2D_RETAINED_WORK_ITEMS: usize = 4_096;
@@ -201,8 +213,7 @@ const fn config_route(tool_id: &'static str) -> ArtifactToolPublicationContract 
 
 /// 🛣️ One lane per route, declared by the retained command routes. `solve` is the one
 /// TRANSIENT route: the assignment is inferred, so it must never reach the document lanes. The example
-/// picker is `HostOnly` — it answers a whole-document `Effect::LoadDocument`, which is not an edit, so
-/// re-picking the boot example mints no phantom undo entry.
+/// picker replaces the document content in one artifact mutation, so loading is one undo step.
 const WFC_2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("change-seed"),
     artifact_route("change-solver"),
@@ -231,10 +242,13 @@ const WFC_2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("release-slots"),
     artifact_route("keep-preview"),
     ArtifactToolPublicationContract { tool_id: "collapse-selected-slots", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "canvasPointerDown", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "canvasPointerMove", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "canvasPointerUp", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "select-neighbours", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "select-connected", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: fill::COMMIT_FILL_ACTION_ID, lanes: &[ArtifactToolPublicationLane::Transient] },
-    ArtifactToolPublicationContract { tool_id: WFC_2D_SET_ACTIVE_EXAMPLE, lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    artifact_route(WFC_2D_SET_ACTIVE_EXAMPLE),
     artifact_route(WFC_2D_NODE_GRAPH_EDIT),
 ];
 
@@ -290,7 +304,10 @@ impl ArtifactCommandWork<EditorApp<Wfc2dEditor>> for Wfc2dCommandWork {
             Wfc2dEditorCommand::KeepPreview { .. } => fill::Wfc2dSolveSession::shown(instance, &input.operation.canonical_base_revision),
             _ => Default::default(),
         };
-        let emit = dispatch_selected(input.command, input.snapshot, input.config, &input.operation.authoring_seed, &wfc2d_selection(input.interaction, WFC_2D_SLOT_DOMAIN), &shown)?;
+        if matches!(input.command, Wfc2dEditorCommand::KeepPreview { .. }) && shown.is_empty() && fill::Wfc2dSolveSession::is_stale(instance, &input.operation.canonical_base_revision) {
+            return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.keep.stale"), "the document changed after this solve; solve again, then keep the result"));
+        }
+        let emit = dispatch_selected(input.command, input.snapshot, input.config, &input.operation.authoring_seed, &wfc2d_selection(input.interaction, WFC_2D_SLOT_DOMAIN), &shown, wfc2d_run_window(input.context.and_then(|context| context.view_state.as_deref())))?;
         match input.command {
             Wfc2dEditorCommand::Solve => fill::Wfc2dSolveSession::set_scope(instance, None),
             Wfc2dEditorCommand::CollapseSelectedSlots { ids } => fill::Wfc2dSolveSession::set_scope(instance, Some(wfc2d_targets(input.snapshot, ids, &wfc2d_selection(input.interaction, WFC_2D_SLOT_DOMAIN)))),
@@ -298,13 +315,14 @@ impl ArtifactCommandWork<EditorApp<Wfc2dEditor>> for Wfc2dCommandWork {
         }
         let transient = match input.command {
             Wfc2dEditorCommand::CommitFill { payload_json } => {
-                let payload = fill::decode_fill_payload(payload_json.as_bytes()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.fill.payload"), "the fill commit payload does not decode"))?;
-                if payload.completed_for(Some(&input.operation.canonical_base_revision)) {
-                    fill::Wfc2dSolveSession::commit(instance, payload.source_revision.clone(), payload.assignments.iter().filter_map(|(slot, tile)| Some((slot.clone(), tile.clone()?))).collect());
-                    payload.set_solve_mutations()
-                } else {
-                    Vec::new()
+                let solve: crate::editor::wfc2d::transient::SetSolve = semio_framework_pack_json::from_json_str(payload_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.fill.payload"), "the fill commit payload does not decode"))?;
+                if !crate::editor::wfc2d::transient::source_matches(&solve.source_revision, Some(&input.operation.canonical_base_revision)) {
+                    return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.solve.job-superseded"), "the document changed while solving"));
                 }
+                let stored = crate::editor::wfc2d::transient::Wfc2dTransient { cells: solve.cells.clone(), ..Default::default() };
+                let shown = crate::editor::wfc2d::transient::assignment_index(&stored, input.snapshot).into_iter().map(|(slot, tile)| (slot.to_string(), tile.to_string())).collect();
+                fill::Wfc2dSolveSession::commit(instance, solve.source_revision.clone(), shown);
+                vec![solve.into()]
             }
             _ => Vec::new(),
         };
@@ -365,7 +383,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for Wfc2dRetainedCommandJobFactor
 mod completion_source_tests {
     use super::*;
     use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandSnapshotRead, ArtifactCommandWork, ArtifactCommandWorkStep};
-    use crate::editor::wfc2d::transient::{Wfc2dAssignment, Wfc2dTransient};
+    use crate::editor::wfc2d::transient::{packed_cells, SetSolve, Wfc2dTransient};
 
     /// 📨️ Real retained completion work preserves an existing complete cache when a late callback is stale.
     #[test]
@@ -380,18 +398,20 @@ mod completion_source_tests {
         for case in fixture["cases"].as_array().unwrap() {
             let source_revision: Vec<u8> = serde_json::from_value(case["sourceRevision"].clone()).unwrap();
             let current: Option<[u8;32]> = serde_json::from_value(case["currentRevision"].clone()).unwrap();
-            let payload = fill::Wfc2dFillTickPayload { source_revision, done: true, assignments: [(snapshot.slots[0].id.clone(), Some(snapshot.tiles.last().unwrap().id.clone()))].into_iter().collect(), ..Default::default() };
-            let Some(revision) = current else { assert!(!payload.completed_for(None)); continue; };
+            let cells = |tile: usize| packed_cells(snapshot.slots.iter().map(|slot| slot.id.as_str()), snapshot.tiles.iter().map(|tile| tile.id.as_str()), |slot| (slot == snapshot.slots[0].id).then_some(snapshot.tiles[tile].id.as_str()));
+            let solve = SetSolve { cells: cells(snapshot.tiles.len() - 1), contradiction: false, source_revision };
+            let Some(revision) = current else { assert!(!crate::editor::wfc2d::transient::source_matches(&solve.source_revision, None)); continue; };
             let operation = semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "wfc2d".into(), operation_id: 1, generation: 1, canonical_base_revision: revision, retained: grant, authoring_seed: "completion".into() };
-            let command = Wfc2dEditorCommand::CommitFill { payload_json: String::from_utf8(fill::encode_fill_payload(&payload)).unwrap() };
+            let command = Wfc2dEditorCommand::CommitFill { payload_json: semio_framework_pack_json::to_json_string(&solve) };
             let input = ArtifactCommandInputs::<semio_plugin::EditorApp<Wfc2dEditor>> { command: &command, snapshot: &snapshot, snapshot_owner: None, snapshot_read: ArtifactCommandSnapshotRead::unavailable(&operation), config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation: &operation };
-            let mut cache = Wfc2dTransient { source_revision: revision.to_vec(), assignments: vec![Wfc2dAssignment { slot_id: snapshot.slots[0].id.clone(), tile_id: snapshot.tiles[0].id.clone() }], contradiction: false };
+            let mut cache = Wfc2dTransient { source_revision: revision.to_vec(), cells: cells(0), contradiction: false };
             let before = cache.clone();
             let mut work = Wfc2dCommandWork::new(fill::COMMIT_FILL_ACTION_ID);
             let mut caller = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
-            let step = caller.work_turn(grant, 1, |cx| { cx.consume_fuel(1); work.step(&input, cx) }).unwrap();
-            let rows = match step { ArtifactCommandWorkStep::CompleteWithEphemeral { ephemeral, .. } => ephemeral.transient, ArtifactCommandWorkStep::Complete(_) => Vec::new(), _ => panic!("completion must settle") };
+            let step = caller.work_turn(grant, 1, |cx| { cx.consume_fuel(1); work.step(&input, cx) });
             let visible = case["visible"].as_bool().unwrap();
+            assert_eq!(step.is_ok(), visible, "{}: a result for another revision is refused", case["id"]);
+            let rows = match step { Ok(ArtifactCommandWorkStep::CompleteWithEphemeral { ephemeral, .. }) => ephemeral.transient, Err(_) => Vec::new(), Ok(_) => panic!("completion must settle") };
             assert_eq!(rows.len(), usize::from(visible), "{}", case["id"]);
             for row in rows { cache = protocol::apply_mutation(&cache, &row).unwrap().0; }
             assert_eq!(cache != before, visible, "{}", case["id"]);

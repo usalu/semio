@@ -658,7 +658,9 @@ const OPEN_SECRET_MAGIC_V1 = new Uint8Array([...new TextEncoder().encode("%SEMIO
 
 /** 🔑️ True when an import failed because the file's secret was missing or rejected. */
 export function isOpenSecretRefusalV1(error: unknown): boolean {
-  return error instanceof Error && error.message.includes(OPEN_SECRET_REFUSED_MARKER_V1);
+  if (!(error instanceof Error)) return false;
+  const fault: unknown = (error as Error & { readonly fault?: unknown }).fault;
+  return error.message.includes(OPEN_SECRET_REFUSED_MARKER_V1) || (fault instanceof Uint8Array && new TextDecoder().decode(fault).includes(OPEN_SECRET_REFUSED_MARKER_V1));
 }
 
 /** 🔑️ The retry envelope: magic, secret byte length as u16 big-endian, secret UTF-8 bytes, then the unchanged file bytes. */

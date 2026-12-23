@@ -8,5 +8,7 @@
   "orbitTargetZ": 0.5,
   "orbitYaw": 0.6,
   "orbitPitch": 0.4,
-  "orbitDistance": 9.0
+  "orbitDistance": 9.0,
+  "viewMode": "all",
+  "neighbourDepth": 1
 }

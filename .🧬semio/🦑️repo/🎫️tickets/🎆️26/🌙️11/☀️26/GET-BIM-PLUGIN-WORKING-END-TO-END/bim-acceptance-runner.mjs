@@ -158,6 +158,7 @@ export const scenariosV1 = [
   { name: "office", example: "office", file: "Office-Building.ifc", oracle: "office" },
   { name: "demo-edited", example: "demo", edit: true, file: "Demo-Audit-42.ifc", oracle: "demoEdited", memory: 2048 },
   { name: "model-from-scratch", example: "house", script: "bim-model-from-scratch.ts", file: "Model-From-Scratch.ifc", ifcOracle: "bim-model-from-scratch-ifc.py" },
+  ...["gaps-editing", "gaps-views", "gaps-groups", "gaps-annotations", "gaps-files", "gaps-large-ifc"].map(name => ({ name, group: name, example: "house", script: "bim-acceptance-gaps.ts", ...(name === "gaps-files" ? { file: "Groups-And-Notes.ifc", ifcOracle: "bim-gaps-ifc.py" } : {}) })),
 ];
 
 export const houseExportPhasesV1 = [["ifc", "Family-House.ifc"], ["glb", "Family-House.glb"], ["gbxml", "Family-House.gbxml"], ["svg", "Family-House.svg"], ["bcf", "Family-House.bcfzip"], ["pdf", "Family-House-sheets.pdf"]].map(([format, file]) => ({ name: "house-" + format, example: "house", format, file, oracle: "house" }));
@@ -167,7 +168,7 @@ export function scenarioEnvironmentV1(env, sha, scenario, worldFormats = false, 
   const hasGbxml = scenario.format === "gbxml" || houseWorld;
   const observe = gbxmlDiagnostics === "observe" && scenario.name === "house-gbxml" && scenario.format === "gbxml" && !worldFormats;
   const clean = Object.fromEntries(Object.entries(env).filter(([key]) => !["BIM_SMOKE_GUEST_DIAGNOSTICS", "BIM_SMOKE_GUEST_CONSOLE", "BIM_SMOKE_GBXML_GUARD", "BIM_SMOKE_GBXML_PROCESS"].includes(key)));
-  return { ...clean, BIM_SMOKE_HOUSE_FORMAT: scenario.format ?? "", BIM_SMOKE_COMPONENT_SHA256: sha, BIM_SMOKE_EXAMPLE: scenario.example, BIM_SMOKE_VIEWER_ONLY: scenario.viewer ? "1" : "0", BIM_SMOKE_EDIT_DEMO: scenario.edit ? "1" : "0", BIM_SMOKE_ARCHIVE: scenario.edit ? "1" : "0", BIM_SMOKE_VERIFY_CAMERA: scenario.edit ? "1" : "0", BIM_SMOKE_TRACE: "1", ...(hasGbxml ? { BIM_SMOKE_GUEST_DIAGNOSTICS: observe ? "1" : "0", BIM_SMOKE_GBXML_GUARD: "1" } : {}), ...(observe ? { BIM_SMOKE_GUEST_CONSOLE: "observe", BIM_SMOKE_GBXML_PROCESS: "1" } : {}), BIM_SMOKE_ACTOR_RING: "0", BIM_SMOKE_REPLAY: "0", BIM_SMOKE_WORLD_FORMATS: houseWorld ? "1" : "0", BIM_SMOKE_HOUSE_SHEETS_BCF: houseSheetsBcf && scenario.name === "house" ? "1" : "0" };
+  return { ...clean, BIM_SMOKE_HOUSE_FORMAT: scenario.format ?? "", BIM_SMOKE_COMPONENT_SHA256: sha, BIM_SMOKE_EXAMPLE: scenario.example, BIM_SMOKE_VIEWER_ONLY: scenario.viewer ? "1" : "0", BIM_SMOKE_EDIT_DEMO: scenario.edit ? "1" : "0", BIM_SMOKE_ARCHIVE: scenario.edit ? "1" : "0", BIM_SMOKE_VERIFY_CAMERA: scenario.edit ? "1" : "0", BIM_SMOKE_TRACE: "1", ...(hasGbxml ? { BIM_SMOKE_GUEST_DIAGNOSTICS: observe ? "1" : "0", BIM_SMOKE_GBXML_GUARD: "1" } : {}), ...(observe ? { BIM_SMOKE_GUEST_CONSOLE: "observe", BIM_SMOKE_GBXML_PROCESS: "1" } : {}), BIM_SMOKE_ACTOR_RING: "0", BIM_SMOKE_REPLAY: "0", BIM_SMOKE_WORLD_FORMATS: houseWorld ? "1" : "0", BIM_SMOKE_HOUSE_SHEETS_BCF: houseSheetsBcf && scenario.name === "house" ? "1" : "0", ...(scenario.group ? { BIM_SMOKE_GROUP: scenario.group } : {}) };
 }
 
 export async function scenarioOutputV1(folder, scenario) {

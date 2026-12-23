@@ -1,0 +1,38 @@
+{
+  "size": { "width": 800, "height": 600 },
+  "range": { "min": 0.05, "max": 8 },
+  "gestures": [
+    { "name": "two finger scroll pans", "start": { "x": 0, "y": 0, "zoom": 2 }, "at": { "x": 400, "y": 300 },
+      "events": [
+        { "deltaX": 0, "deltaY": 4, "deltaMode": 0, "ctrlKey": false, "metaKey": false, "wheelDeltaY": -12, "timeStamp": 0 },
+        { "deltaX": 6, "deltaY": 10, "deltaMode": 0, "ctrlKey": false, "metaKey": false, "wheelDeltaY": -30, "timeStamp": 16 }
+      ], "kinds": ["pan", "pan"], "camera": { "x": 3, "y": 7, "zoom": 2 } },
+    { "name": "a scroll that started as pan stays pan", "start": { "x": 0, "y": 0, "zoom": 1 }, "at": { "x": 400, "y": 300 },
+      "events": [
+        { "deltaX": 3, "deltaY": 8, "deltaMode": 0, "ctrlKey": false, "metaKey": false, "wheelDeltaY": -24, "timeStamp": 0 },
+        { "deltaX": 0, "deltaY": 100, "deltaMode": 0, "ctrlKey": false, "metaKey": false, "wheelDeltaY": -120, "timeStamp": 20 }
+      ], "kinds": ["pan", "pan"], "camera": { "x": 3, "y": 108, "zoom": 1 } },
+    { "name": "mouse notch zooms one step", "start": { "x": 0, "y": 0, "zoom": 1 }, "at": { "x": 400, "y": 300 },
+      "events": [ { "deltaX": 0, "deltaY": -100, "deltaMode": 0, "ctrlKey": false, "metaKey": false, "wheelDeltaY": 120, "timeStamp": 0 } ],
+      "kinds": ["mouse"], "camera": { "x": 0, "y": 0, "zoom": 1.2 } },
+    { "name": "line mode wheel zooms out", "start": { "x": 0, "y": 0, "zoom": 1.2 }, "at": { "x": 400, "y": 300 },
+      "events": [ { "deltaX": 0, "deltaY": 3, "deltaMode": 1, "ctrlKey": false, "metaKey": false, "timeStamp": 0 } ],
+      "kinds": ["mouse"], "camera": { "x": 0, "y": 0, "zoom": 1 } },
+    { "name": "pinch zooms in proportion to movement about the pointer", "start": { "x": 0, "y": 0, "zoom": 1 }, "at": { "x": 600, "y": 300 },
+      "events": [
+        { "deltaX": 0, "deltaY": -5, "deltaMode": 0, "ctrlKey": true, "metaKey": false, "timeStamp": 0 },
+        { "deltaX": 0, "deltaY": -15, "deltaMode": 0, "ctrlKey": true, "metaKey": false, "timeStamp": 16 }
+      ], "kinds": ["pinch", "pinch"], "camera": { "x": 36.2538, "y": 0, "zoom": 1.2214 } },
+    { "name": "modified wheel stops at the largest zoom", "start": { "x": 0, "y": 0, "zoom": 7.9 }, "at": { "x": 400, "y": 300 },
+      "events": [ { "deltaX": 0, "deltaY": -500, "deltaMode": 0, "ctrlKey": false, "metaKey": true, "timeStamp": 0 } ],
+      "kinds": ["pinch"], "camera": { "x": 0, "y": 0, "zoom": 8 } },
+    { "name": "zooming out stops at the smallest zoom", "start": { "x": 0, "y": 0, "zoom": 0.052 }, "at": { "x": 400, "y": 300 },
+      "events": [ { "deltaX": 0, "deltaY": 25, "deltaMode": 0, "ctrlKey": true, "metaKey": false, "timeStamp": 0 } ],
+      "kinds": ["pinch"], "camera": { "x": 0, "y": 0, "zoom": 0.05 } }
+  ],
+  "reveals": [
+    { "name": "a box inside the view moves nothing", "camera": { "x": 0, "y": 0, "zoom": 1 }, "box": { "x": -50, "y": -30, "width": 100, "height": 60 }, "occluders": [], "expected": { "x": 0, "y": 0, "zoom": 1 } },
+    { "name": "a box beyond the right edge is scrolled in with a margin", "camera": { "x": 0, "y": 0, "zoom": 1 }, "box": { "x": 500, "y": 0, "width": 100, "height": 60 }, "occluders": [], "expected": { "x": 216, "y": 0, "zoom": 1 } },
+    { "name": "a box under the minimap moves out from under it", "camera": { "x": 0, "y": 0, "zoom": 1 }, "box": { "x": 250, "y": 200, "width": 100, "height": 60 }, "occluders": [ { "x": 600, "y": 450, "width": 200, "height": 150 } ], "expected": { "x": 0, "y": 126, "zoom": 1 } }
+  ]
+}

@@ -49,7 +49,37 @@
           "de": "Symmetrieklasse der Kachel (X, I, Diagonale, T, L, F); Regeln werden für die damit erlaubten Drehungen und Spiegelungen abgeleitet."
         },
         "group": "identity",
-        "order": 20
+        "order": 20,
+        "options": {
+          "none": {
+            "en": "None",
+            "de": "Keine"
+          },
+          "x": {
+            "en": "X",
+            "de": "X"
+          },
+          "i": {
+            "en": "I",
+            "de": "I"
+          },
+          "diagonal": {
+            "en": "Diagonal",
+            "de": "Diagonale"
+          },
+          "t": {
+            "en": "T",
+            "de": "T"
+          },
+          "l": {
+            "en": "L",
+            "de": "L"
+          },
+          "f": {
+            "en": "F",
+            "de": "F"
+          }
+        }
       }
     }
   }

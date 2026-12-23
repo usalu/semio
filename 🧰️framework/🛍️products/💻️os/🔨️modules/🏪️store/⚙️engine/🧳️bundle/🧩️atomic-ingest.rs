@@ -191,8 +191,11 @@ where P: semio_os_spr::StoreState, M: semio_os_spr::StoreMutationFor<P> {
 }
 
 fn same_event(old: &MutationEnvelope, next: &MutationEnvelope) -> bool {
+    if old.mutation_id == next.mutation_id && old.transaction == next.transaction && old.transaction.as_ref().and_then(|transaction| transaction.requested_edit_id()).is_some() {
+        return true;
+    }
     old.mutation_id == next.mutation_id && old.document_id == next.document_id && old.actor == next.actor &&
-        old.dependencies == next.dependencies && old.target == next.target && old.diff == next.diff && old.inverse == next.inverse &&
+        old.dependencies == next.dependencies && old.target == next.target && old.diff == next.diff &&
         old.timestamp == next.timestamp && old.transaction == next.transaction && old.verb == next.verb && old.line == next.line
 }
 

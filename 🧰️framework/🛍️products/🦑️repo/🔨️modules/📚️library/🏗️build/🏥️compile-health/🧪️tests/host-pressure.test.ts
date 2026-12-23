@@ -11,7 +11,7 @@ test.each(cases)("$name", async row => {
       WHEN json_extract(?1, '$.hold') = 1 AND ?2 - json_extract(?1, '$.atMs') <= ?3
         AND (json_extract(?1, '$.level') = 'danger'
           OR json_extract(?1, '$.host.availableMegabytes') - ?4 < json_extract(?1, '$.guardMegabytes'))
-      THEN 1 WHEN EXISTS (SELECT 1 FROM json_each(?6) WHERE json_extract(value, '$.request.priority') = 'interactive')
+      THEN 1 WHEN EXISTS (SELECT 1 FROM json_each(?6) WHERE json_extract(value, '$.request.priority') NOT IN ('background', 'speculative', 'lent', 'tooling'))
       THEN 1 ELSE EXISTS (
         SELECT 1 FROM (
           SELECT value FROM json_each(?5, '$.queued')

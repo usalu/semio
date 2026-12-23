@@ -1,0 +1,87 @@
+[
+  {
+    "code": "wfc-unsatisfiable",
+    "en": "No solution fits these rules. Relax a rule or remove a pin, then solve again.",
+    "de": "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine angeheftete Zelle lösen und erneut starten."
+  },
+  {
+    "code": "wfc-backtrack-budget-exhausted",
+    "en": "The search gave up after too many backtracks. Raise the backtrack limit or relax the rules.",
+    "de": "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen. Rücksprunggrenze erhöhen oder Regeln lockern."
+  },
+  {
+    "code": "wfc-attempts-exhausted",
+    "en": "Every attempt ran into a contradiction. Allow more attempts or relax the rules.",
+    "de": "Jeder Versuch endete in einem Widerspruch. Mehr Versuche erlauben oder Regeln lockern."
+  },
+  {
+    "code": "wfc-commit-too-large",
+    "en": "The grid is too large for one result. Reduce its size to at most 262,144 cells.",
+    "de": "Das Raster ist zu groß für ein Ergebnis. Auf höchstens 262.144 Zellen verkleinern."
+  },
+  {
+    "code": "wfc-memory-exhausted",
+    "en": "There is not enough memory to finish. Close other work or reduce the grid.",
+    "de": "Der Speicher reicht zum Abschließen nicht aus. Andere Arbeiten schließen oder das Raster verkleinern."
+  },
+  {
+    "code": "wfc-job-superseded",
+    "en": "The document changed while solving. Solve again.",
+    "de": "Das Dokument wurde während des Lösens geändert. Erneut lösen."
+  },
+  {
+    "code": "wfc-internal-error",
+    "en": "The solver stopped because of an internal error. Solve again.",
+    "de": "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."
+  },
+  {
+    "code": "wfc-checkpoint-state-absent",
+    "en": "No saved state exists for this solve, because it was too large to save. Start the solve again.",
+    "de": "Für diesen Lösevorgang gibt es keinen gespeicherten Zustand, weil er zum Speichern zu groß war. Den Lösevorgang neu starten."
+  },
+  {
+    "code": "wfc-checkpoint-input-mismatch",
+    "en": "The saved state belongs to another document or rule set. Start the solve again.",
+    "de": "Der gespeicherte Zustand gehört zu einem anderen Dokument oder Regelsatz. Den Lösevorgang neu starten."
+  },
+  {
+    "code": "wfc-checkpoint-pins-mismatch",
+    "en": "The pinned cells changed since the state was saved. Start the solve again.",
+    "de": "Die angehefteten Zellen wurden seit dem Speichern geändert. Den Lösevorgang neu starten."
+  },
+  {
+    "code": "wfc-checkpoint-restrictions-mismatch",
+    "en": "The cell restrictions changed since the state was saved. Start the solve again.",
+    "de": "Die Zelleinschränkungen wurden seit dem Speichern geändert. Den Lösevorgang neu starten."
+  },
+  {
+    "code": "wfc-checkpoint-scope-mismatch",
+    "en": "The selection changed since the state was saved. Start the solve again.",
+    "de": "Die Auswahl wurde seit dem Speichern geändert. Den Lösevorgang neu starten."
+  },
+  {
+    "code": "wfc-checkpoint-version-mismatch",
+    "en": "The saved state is from another version of the solver. Start the solve again.",
+    "de": "Der gespeicherte Zustand stammt von einer anderen Version des Lösers. Den Lösevorgang neu starten."
+  },
+  {
+    "code": "wfc-checkpoint-truncated",
+    "en": "The saved state is damaged. Start the solve again.",
+    "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  {
+    "code": "wfc-solve-budget-exhausted",
+    "en": "The solve used up its work budget. The decided cells are kept. Solve the open cells again or reduce the grid.",
+    "de": "Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern."
+  },
+  {
+    "code": "wfc-solve-deadline-exceeded",
+    "en": "The solve ran out of time. The decided cells are kept. Solve the open cells again or reduce the grid.",
+    "de": "Die Zeit für den Lösevorgang ist abgelaufen. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern."
+  },
+  {
+    "code": "wfc-solve-host-refused",
+    "en": "The solver could not start. Close other work and solve again.",
+    "de": "Der Löser konnte nicht starten. Andere Arbeiten schließen und erneut lösen."
+  }
+]

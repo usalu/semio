@@ -1,0 +1,233 @@
+{
+  "planHeight": 1,
+  "cases": [
+    {
+      "name": "plan one metre above the floor",
+      "local": [
+        -2,
+        -3,
+        0,
+        2,
+        3,
+        5
+      ],
+      "asset": {
+        "id": "a",
+        "name": "a",
+        "url": "a.glb",
+        "format": "glb",
+        "origin": [
+          0,
+          0,
+          0
+        ]
+      },
+      "preset": "horizontal",
+      "world": [
+        -2,
+        -3,
+        0,
+        2,
+        3,
+        5
+      ],
+      "origin": [
+        0,
+        0,
+        1
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "plan of a moved and scaled model",
+      "local": [
+        -2,
+        -3,
+        0,
+        2,
+        3,
+        5
+      ],
+      "asset": {
+        "id": "a",
+        "name": "a",
+        "url": "a.glb",
+        "format": "glb",
+        "origin": [
+          10,
+          20,
+          30
+        ],
+        "scale": [
+          2,
+          2,
+          2
+        ]
+      },
+      "preset": "horizontal",
+      "height": 2.5,
+      "world": [
+        6,
+        14,
+        30,
+        14,
+        26,
+        40
+      ],
+      "origin": [
+        10,
+        20,
+        32.5
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "section along x through the centre",
+      "local": [
+        -2,
+        -3,
+        0,
+        2,
+        3,
+        5
+      ],
+      "asset": {
+        "id": "a",
+        "name": "a",
+        "url": "a.glb",
+        "format": "glb",
+        "origin": [
+          10,
+          20,
+          30
+        ],
+        "scale": [
+          2,
+          2,
+          2
+        ]
+      },
+      "preset": "verticalX",
+      "world": [
+        6,
+        14,
+        30,
+        14,
+        26,
+        40
+      ],
+      "origin": [
+        10,
+        20,
+        35
+      ],
+      "normal": [
+        0,
+        -1,
+        0
+      ]
+    },
+    {
+      "name": "section along y of a model turned about z",
+      "local": [
+        0,
+        0,
+        0,
+        4,
+        2,
+        3
+      ],
+      "asset": {
+        "id": "a",
+        "name": "a",
+        "url": "a.glb",
+        "format": "glb",
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "orientation": [
+          0,
+          0,
+          0.7071067811865476,
+          0.7071067811865476
+        ]
+      },
+      "preset": "verticalY",
+      "world": [
+        -2,
+        0,
+        0,
+        0,
+        4,
+        3
+      ],
+      "origin": [
+        -1,
+        2,
+        1.5
+      ],
+      "normal": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "plan of a model tipped about x",
+      "local": [
+        0,
+        0,
+        0,
+        1,
+        4,
+        2
+      ],
+      "asset": {
+        "id": "a",
+        "name": "a",
+        "url": "a.glb",
+        "format": "glb",
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "orientation": [
+          0.7071067811865476,
+          0,
+          0,
+          0.7071067811865476
+        ]
+      },
+      "preset": "horizontal",
+      "world": [
+        0,
+        -2,
+        0,
+        1,
+        0,
+        4
+      ],
+      "origin": [
+        0.5,
+        -1,
+        1
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ]
+    }
+  ]
+}

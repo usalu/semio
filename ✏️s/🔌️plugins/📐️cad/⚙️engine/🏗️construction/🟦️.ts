@@ -33,39 +33,6 @@ export async function constructLinearPrism(kernel: SpatialKernel, params: Readon
   return kernel.extrudeWireDiff({ wireId, distance: height, direction: [0, 0, 1], model });
 }
 
-/** 📦️ Constructs a box from diagonal plan points; zero plan dimensions use the supplied thickness. */
-export async function constructBoxFromPoints(kernel: SpatialKernel, params: Readonly<Record<string, unknown>>) {
-  const a = constructionPoint(params.pointA);
-  const b = constructionPoint(params.pointB);
-  const thickness = constructionDimension(params.thickness, 0.2);
-  const cornerA: Vec3 = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2])];
-  const cornerB: Vec3 = [Math.max(a[0], b[0]) + (a[0] === b[0] ? thickness : 0), Math.max(a[1], b[1]) + (a[1] === b[1] ? thickness : 0), cornerA[2]];
-  return kernel.createBoxFromCornersDiff({ cornerA, cornerB, height: constructionDimension(params.height, 2.7) });
-}
-
-/** 🪟️ A {@link constructLinearPrism} of fixed `thickness`, for thin panels such as windows. */
-export function linearPrismOfThickness(thickness: number) {
-  return (kernel: SpatialKernel, params: Readonly<Record<string, unknown>>) => constructLinearPrism(kernel, { ...params, thickness });
-}
-
-/** 📏️ A line member from `p0` to `p1` with an `across × up` section whose lower-left edge runs along the segment (the first point is the frame origin). */
-export function barOfSection(across: number, up: number) {
-  return async (kernel: SpatialKernel, params: Readonly<Record<string, unknown>>) => {
-    const a = constructionPoint(params.p0);
-    const b = constructionPoint(params.p1);
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (length === 0 || a[2] !== b[2]) throw new Error("Bar requires distinct coplanar horizontal points");
-    const offset: Vec3 = [-(b[1] - a[1]) * across / length, (b[0] - a[0]) * across / length, 0];
-    const shifted = (source: Vec3): Vec3 => [source[0] + offset[0], source[1] + offset[1], source[2]];
-    const model = new Model();
-    const profile = await kernel.executeCommandDiff("curve.polyline", { points: [a, b, shifted(b), shifted(a), a] });
-    applyModelDiff(model, profile.diff);
-    const wireId = profile.diff.wires?.added?.[0]?.id;
-    if (!wireId) throw new Error("Kernel refused the bar footprint");
-    return kernel.extrudeWireDiff({ wireId, distance: up, direction: [0, 0, 1], model });
-  };
-}
-
 /** 🏛️ Constructs a round column of `radius` (default 0.25) standing on the first plan point, `height` tall. */
 export async function constructColumn(kernel: SpatialKernel, params: Readonly<Record<string, unknown>>) {
   const base = constructionPoint(params.pointA);

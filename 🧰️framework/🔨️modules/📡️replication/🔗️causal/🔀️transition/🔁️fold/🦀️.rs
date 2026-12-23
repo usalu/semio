@@ -881,10 +881,11 @@ pub async fn history_envelope_id_controlled(bytes: &(impl ByteReadSource+?Sized)
     control.pulse().await?;
     read_fold_hlc(bytes, &mut pos, control).await?;
     let flags = control.read_varint(bytes, &mut pos).await?;
-    if flags > 0b111 { return Err(original_fold_refusal("history transition",pos,&[FoldErrorPart::Text("invalid envelope flags")],control).await?); }
+    if flags > 0b1111 { return Err(original_fold_refusal("history transition",pos,&[FoldErrorPart::Text("invalid envelope flags")],control).await?); }
     if flags & 1 != 0 { control.track(read_fold_string(bytes, &mut pos, control).await?).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await; control.track(read_fold_string(bytes, &mut pos, control).await?).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await; }
     if flags & 2 != 0 { control.track(read_fold_string(bytes, &mut pos, control).await?).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await; }
     if flags & 4 != 0 { control.track(read_fold_string(bytes, &mut pos, control).await?).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await; }
+    if flags & 8 != 0 { control.track(read_fold_string(bytes, &mut pos, control).await?).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await; }
     if pos != bytes.byte_len() { return Err(original_fold_refusal("history transition",pos,&[FoldErrorPart::Text("quarantined envelope has trailing bytes")],control).await?); }
     Ok(identity.take())
 }
@@ -920,7 +921,7 @@ pub async fn decode_history_envelope_controlled(bytes: &(impl ByteReadSource+?Si
     control.pulse().await?;
     let timestamp = read_fold_hlc(bytes, &mut position, control).await?;
     let flags = control.read_varint(bytes, &mut position).await?;
-    if flags > 0b111 { return Err(original_fold_refusal("history transition",position,&[FoldErrorPart::Text("invalid envelope flags")],control).await?); }
+    if flags > 0b1111 { return Err(original_fold_refusal("history transition",position,&[FoldErrorPart::Text("invalid envelope flags")],control).await?); }
     let transaction = control.track(if flags & 1 != 0 {
         let id = control.track(read_fold_string(bytes, &mut position, control).await?).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
         let tool = read_fold_string(bytes, &mut position, control).await?;
@@ -928,8 +929,9 @@ pub async fn decode_history_envelope_controlled(bytes: &(impl ByteReadSource+?Si
     } else { None }).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
     let verb = control.track(if flags & 2 != 0 { Some(read_fold_string(bytes, &mut position, control).await?) } else { None }).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
     let line = control.track(if flags & 4 != 0 { Some(read_fold_string(bytes, &mut position, control).await?) } else { None }).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
+    let references = control.track(if flags & 8 != 0 { Some(read_fold_string(bytes, &mut position, control).await?) } else { None }).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
     if position != bytes.byte_len() { return Err(original_fold_refusal("history transition",position,&[FoldErrorPart::Text("quarantined envelope has trailing bytes")],control).await?); }
-    Ok(semio_framework_replication_causal::MutationEnvelope { mutation_id: mutation_id.take(), document_id: document_id.take(), actor: actor.take(), dependencies: dependencies.take(), observed: observed.take(), target: target.take(), diff: semio_framework_replication_causal::ArtifactDiff { schema: diff_schema.take(), payload: diff_payload.take() }, inverse: semio_framework_replication_causal::InverseMutation { schema: inverse_schema.take(), payload: inverse_payload.take() }, timestamp, transaction: transaction.take(), verb: verb.take(), line: line.take() })
+    Ok(semio_framework_replication_causal::MutationEnvelope { mutation_id: mutation_id.take(), document_id: document_id.take(), actor: actor.take(), dependencies: dependencies.take(), observed: observed.take(), target: target.take(), diff: semio_framework_replication_causal::ArtifactDiff { schema: diff_schema.take(), payload: diff_payload.take() }, inverse: semio_framework_replication_causal::InverseMutation { schema: inverse_schema.take(), payload: inverse_payload.take() }, timestamp, transaction: transaction.take(), verb: verb.take(), line: line.take(), references: references.take() })
 }
 
 #[cfg(feature = "testkit")]

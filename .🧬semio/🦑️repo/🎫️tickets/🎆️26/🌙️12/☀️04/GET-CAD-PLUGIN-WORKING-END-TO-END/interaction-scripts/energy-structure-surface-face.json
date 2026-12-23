@@ -1,0 +1,7 @@
+[
+ {"event": "key", "key": "a"},
+ ["selection.changed", {"targets": ["face"]}],
+ ["confirm"],
+ ["confirm"],
+ ["confirm"]
+]

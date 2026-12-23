@@ -1,8 +1,20 @@
 //! 🔍️ Flow play app panel — the active selection's inspector.
 
+use crate::editor::flow::cluster_ports::port_changes;
+use crate::editor::flow::commands::patch_flow_widgets::FUNCTION_MODE_LABELS;
+use crate::editor::flow::editor_vocabulary::{flow_action, ui_value_list, ui_value_map, ui_value_text};
+use crate::editor::flow::internal_actions_and_context_menu::function_widget_mode;
+use crate::editor::flow::modes::edit::windows::main::node_names;
 use crate::editor::flow::terminology::FlowPlayLabels;
-use semio_framework_artifact_flow_flow::{widget_display_meta, widget_id_for, FlowSnapshotSource};
-use semio_ui_contract::Label;
+use flow::artifact_nodes::{controls, ephemeral, ports};
+use flow::FlowEvalSession;
+use semio_framework_artifact_flow_flow::neural;
+use semio_framework_artifact_flow_flow::Widget;
+use semio_framework_value::{DslValue, ToValue as _};
+use semio_plugin::Locale;
+use semio_framework_artifact_flow_flow::{widget_id_for, FlowSnapshotSource};
+use semio_plugin::{Buildable, HasBase, HasChildren, Trigger};
+use semio_ui_contract::{self as ui, InputKind, Label};
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -38,9 +50,12 @@ pub fn definition() -> PanelTabDefinition {
 
 //#region 🔖️Render
 /// 🔍️ Inspects selected widgets from the live graph source.
-pub fn render(source: &dyn FlowSnapshotSource, selection: &[String], labels: &FlowPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn render(source: &dyn FlowSnapshotSource, session: &FlowEvalSession, selection: &[String], labels: &FlowPlayLabels, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    let instance = session.instance_identity();
     let widgets: Vec<_> = selection.iter().filter_map(|id| source.widgets().iter().find(|widget| widget_id_for(widget) == id.as_str())).collect();
-    PanelTreeBuilder::new("flow-play-inspector")?
+    let rows: Vec<controls::Row> = widgets.iter().flat_map(|widget| node_rows(widget, instance)).collect();
+    let names = node_names(source, locale);
+    let mut builder = PanelTreeBuilder::new("flow-play-inspector")?
         .window_section_or_placeholder(
             windows,
             "flow-play-inspector",
@@ -49,13 +64,148 @@ pub fn render(source: &dyn FlowSnapshotSource, selection: &[String], labels: &Fl
             &widgets,
             |widget| {
                 let id = widget_id_for(widget);
-                let (name, _, _) = widget_display_meta(widget, &flow::flow_neuron_kind_infos_ref());
-                let label = if name.is_empty() { id.to_string() } else { format!("{name} ({id})") };
+                let at = source.widgets().iter().position(|found| widget_id_for(found) == id);
+                let label = at.map_or_else(|| id.to_string(), |at| names[at].clone());
                 semio_plugin::tree_item(&format!("flow-play-inspector.node.{id}"), label)
             },
             ui_label(labels.no_selection.as_str())?,
-        )?
-        .build()
+        )?;
+    let runs: Vec<controls::Row> = widgets.iter().flat_map(|widget| function_rows(source, widget)).collect();
+    if !runs.is_empty() {
+        let title = semio_plugin::surface_name(locale, "Run", "Ausführung");
+        builder = builder.window_section(windows, "flow-play-inspector.run", Some(ui_label(title)?), true, &runs, |row| control_item(row, locale))?;
+    }
+    let ports: Vec<controls::Row> = widgets.iter().flat_map(|widget| cluster_port_rows(widget)).collect();
+    if !ports.is_empty() {
+        let title = semio_plugin::surface_name(locale, "Ports", "Anschlüsse");
+        builder = builder.window_section(windows, "flow-play-inspector.ports", Some(ui_label(title)?), true, &ports, |row| control_item(row, locale))?;
+    }
+    if !rows.is_empty() {
+        let title = semio_plugin::surface_name(locale, "Properties", "Eigenschaften");
+        builder = builder.window_section(windows, "flow-play-inspector.controls", Some(ui_label(title)?), true, &rows, |row| control_item(row, locale))?;
+    }
+    let (done, total) = session.evaluation_progress_for_snapshot(source);
+    if done < total {
+        let title = semio_plugin::surface_name(locale, "Evaluation", "Auswertung");
+        builder = builder.window_section(windows, "flow-play-inspector.evaluation", Some(ui_label(title)?), true, &[evaluation_row(done, total, session.evaluation_halted())], |row| control_item(row, locale))?;
+    }
+    builder.build()
+}
+
+fn fields<const COUNT: usize>(entries: [(&str, DslValue); COUNT]) -> DslValue {
+    DslValue::object(entries.into_iter().map(|(name, value)| (name.to_string(), value)))
+}
+
+fn node_rows(widget: &Widget, instance: u64) -> Vec<controls::Row> {
+    let id = widget_id_for(widget);
+    let listing = ephemeral::listing(instance);
+    let kinds = ephemeral::kinds(instance).unwrap_or_default();
+    let facts = controls::Facts { listing: &listing, kinds: &kinds, ..Default::default() };
+    let text = |value: &str| DslValue::String(value.to_string());
+    let rows = match widget {
+        Widget::Neuron { neuron_kind, params, .. } => {
+            let params = params.to_value();
+            let records = params.get("$applied").and_then(DslValue::as_str).unwrap_or_default();
+            let descriptor = ephemeral::descriptor(instance, id);
+            let writing = records.contains("\"pending\":{");
+            let progress = ephemeral::with_memory(instance, |memory| memory.progress);
+            controls::rows(id, neuron_kind, &params, controls::Facts { descriptor: descriptor.as_ref(), owns: records.contains("\"owned\":true") && records.contains("\"artifactId\":\""), writing, progress, ..facts })
+        }
+        Widget::InputSlider { label, value, min, max, step, .. } => controls::rows(id, "inputSlider", &fields([("label", text(label)), ("value", DslValue::float(*value)), ("min", DslValue::float(*min)), ("max", DslValue::float(*max)), ("step", DslValue::float(*step))]), facts),
+        Widget::InputNote { text: note, .. } => controls::rows(id, "inputNote", &fields([("text", text(note))]), facts),
+        Widget::InputImage { src, .. } => controls::rows(id, "inputImage", &fields([("src", text(src))]), facts),
+        Widget::Variable { name, schema, .. } => controls::rows(id, "variable", &fields([("name", text(name)), ("schema", text(schema))]), facts),
+        Widget::OutputExport { format, .. } => controls::rows(id, "outputExport", &fields([("format", text(format))]), facts),
+        Widget::OutputAction { action, .. } => controls::rows(id, "outputAction", &fields([("action", text(action))]), facts),
+        _ => Vec::new(),
+    };
+    rows.into_iter().map(|row| controls::Row { key: format!("{id}.{}", row.key), ..row }).collect()
+}
+
+
+
+/// 🔁️ How a cluster or a `call` node runs its body: one row per mode, the active one checked, and the round limit of `repeat`.
+fn function_rows(source: &dyn FlowSnapshotSource, widget: &Widget) -> Vec<controls::Row> {
+    let id = widget_id_for(widget);
+    let (Some(mode), Widget::Cluster { params, .. } | Widget::Neuron { params, .. }) = (function_widget_mode(source, id), widget) else {
+        return Vec::new();
+    };
+    let row = |key: String, english: &str, german: &str, field: &str, value: &str, active: bool, input: Option<String>| {
+        let args = [("widgetIds", DslValue::Array(vec![DslValue::String(id.to_string())])), ("field", DslValue::String(field.to_string())), ("value", DslValue::String(value.to_string()))];
+        controls::Row { key, label: ports::Label { en: english.to_string(), de: german.to_string() }, action: "patchFlowWidgets".to_string(), args: DslValue::object(args.into_iter().map(|(name, value)| (name.to_string(), value))), active, input }
+    };
+    let mut rows: Vec<controls::Row> = FUNCTION_MODE_LABELS.iter().map(|(value, english, german)| row(format!("{id}.mode.{value}"), english, german, "mode", value, *value == mode, None)).collect();
+    if mode == "repeat" {
+        let rounds = match params.get("maximum").and_then(|value| value.as_atom()) {
+            Some(neural::Atom::Integer(rounds)) => *rounds as usize,
+            _ => neural::DEFAULT_REPEAT_ROUNDS,
+        }
+        .to_string();
+        rows.push(row(format!("{id}.maximum"), "Times or round limit", "Anzahl oder Rundengrenze", "maximum", &rounds, false, Some(rounds.clone())));
+    }
+    rows
+}
+
+/// ⏳️ The one evaluation action that applies now, with the progress it speaks of.
+fn evaluation_row(done: usize, total: usize, halted: bool) -> controls::Row {
+    let (action, en, de) = if halted {
+        ("evaluate", format!("Evaluate again ({} not computed)", total - done), format!("Erneut auswerten ({} nicht berechnet)", total - done))
+    } else {
+        ("flowEvalCancel", format!("Cancel evaluation ({done} of {total} computed)"), format!("Auswertung abbrechen ({done} von {total} berechnet)"))
+    };
+    controls::Row { key: "evaluation".to_string(), label: ports::Label { en, de }, action: action.to_string(), args: DslValue::object(std::iter::empty::<(String, DslValue)>()), active: false, input: None }
+}
+
+/// 🔌️ The inputs and outputs of a cluster: a name field per port, and rows to add, retype, reorder and remove.
+fn cluster_port_rows(widget: &Widget) -> Vec<controls::Row> {
+    let Widget::Cluster { id, tree, .. } = widget else {
+        return Vec::new();
+    };
+    port_changes(tree)
+        .into_iter()
+        .map(|change| {
+            let args = [("widgetIds", DslValue::Array(vec![DslValue::String(id.clone())])), ("field", DslValue::String(change.field.clone())), ("value", DslValue::String(change.value.clone()))];
+            let key = format!("{id}.{}", change.field).replace(':', ".") + &if change.typed { String::new() } else { format!(".{}", change.value) };
+            controls::Row { key, label: ports::Label { en: change.english, de: change.german }, action: "patchFlowWidgets".to_string(), args: DslValue::object(args.into_iter().map(|(name, value)| (name.to_string(), value))), active: false, input: change.typed.then_some(change.value) }
+        })
+        .collect()
+}
+
+/// 🔘️ One row as a keyboard-reachable tree item that dispatches its action.
+fn control_item(row: &controls::Row, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    let mut args = Vec::new();
+    for (key, value) in row.args.as_object().unwrap_or_default() {
+        if key.as_str() == "widgetIds" {
+            let ids = value.as_array().into_iter().flatten().filter_map(DslValue::as_str).map(ui_value_text).collect::<UiAssemblyResult<Vec<_>>>()?;
+            args.push(("widgetIds", ui_value_list(ids)?));
+            continue;
+        }
+        let key = match key.as_str() {
+            "widgetId" => "widgetId",
+            "field" => "field",
+            "value" => "value",
+            "run" => "run",
+            "id" => "id",
+            _ => continue,
+        };
+        args.push((key, ui_value_text(value.as_str().map_or_else(|| semio_framework_pack_json::to_json_string(value), str::to_string))?));
+    }
+    let label = if locale == Locale::De { &row.label.de } else { &row.label.en };
+    let label = if row.active { format!("✓ {label}") } else { label.clone() };
+    let id = format!("flow-play-inspector.control.{}", row.key);
+    let (action, args) = flow_action(&row.action, Some(ui_value_map(args)?))?;
+    let Some(value) = row.input.as_deref() else { return semio_plugin::tree_item_with_action(id, label, None, (action, args)) };
+    let refused = |error: &str| PluginAssemblyError::new("ui.inspection", error);
+    let value = semio_plugin::UiText::try_from_str(value).ok_or_else(|| refused("input value"))?;
+    let blur = semio_plugin::UiText::try_from_str("blur").ok_or_else(|| refused("input commit"))?;
+    let live = row.key.contains(".live:");
+    let kind = if live || row.key.contains(".number:") { InputKind::Number } else { InputKind::Text };
+    let control = ui::input(kind).value(value);
+    let control = if live { control } else { control.commit(blur) };
+    let control = control.try_id(format!("{id}.input")).map_err(|_| refused("input id"))?.try_label(label.as_str()).map_err(|_| refused("input label"))?;
+    let trigger = if live { Trigger::Change } else { Trigger::Commit };
+    let control = control.try_on_with(trigger, action, args.ok_or_else(|| refused("input arguments"))?).map_err(|_| refused("input binding"))?.try_build().map_err(|_| refused("input build"))?;
+    ui::tree_item(ui_label(label.as_str())?).try_id(id).map_err(|_| refused("item id"))?.try_child(control).map_err(|_| refused("item control"))?.try_build().map_err(|_| refused("item build"))
 }
 //#endregion 🔖️Render
 

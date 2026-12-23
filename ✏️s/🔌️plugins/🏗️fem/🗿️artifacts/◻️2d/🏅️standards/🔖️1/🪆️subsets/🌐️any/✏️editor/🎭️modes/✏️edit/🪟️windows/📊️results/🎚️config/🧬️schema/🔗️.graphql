@@ -3,5 +3,6 @@ type Fem2dResultsWindowConfig {
   resultSourceId: String
   resultMode: FemResultMode!
   resultModeIndex: Int!
-  animation: FemResultsAnimation!
+  contourScalar: FemContourScalar!
+  animation: FemPlaybackSettings!
 }

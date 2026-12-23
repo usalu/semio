@@ -1,6 +1,8 @@
 //! 🎥️ The `view_get` and `view_apply` tools: a headless view session per artifact, held beside the gateway's guest, so selection, camera, mode, tool, utility, draft, config and every declared verb are reachable with no shell attached.
 
+#[path = "🐚️live/🦀️.rs"]
 pub mod live;
+#[path = "🪟️session/🦀️.rs"]
 pub mod session;
 
 use self::live::live_session;
@@ -13,7 +15,7 @@ use semio_os_mcp_catalog::catalog::{ALL_AUDIENCES, Catalog, CatalogSource, compi
 use semio_os_mcp_dispatch::actions::ActionAdapter;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::handles::SessionHandle;
-use semio_os_mcp_port::channel_port::{ActionTarget, ActivationScope, AppCommand, AppFrame, InvokeRequest, ViewModel, ViewReply, ViewRequest};
+use semio_os_mcp_port::channel_port::{ActionTarget, ActivationScope, AppCommand, AppFrame, InvokeRequest, OwnedViewModel, ViewReply, ViewRequest};
 use semio_os_mcp_port::policy::AgentPrincipal;
 use semio_os_mcp_schema::schema::{VIEW_FACETS, VIEW_VERB_PAGE, compile_validator, untrusted_capability_output, validate, view_apply_input_schema, view_get_input_schema};
 use semio_os_mcp_wire::notify::{active_request_cancel_requested, publish_call_progress};
@@ -47,7 +49,7 @@ fn scope() -> ActivationScope {
     ActivationScope::detached().with_cancel_check(active_request_cancel_requested)
 }
 
-fn view_model(view: &Value) -> Result<ViewModel, GatewayError> {
+fn view_model(view: &Value) -> Result<OwnedViewModel, GatewayError> {
     serde_json::from_value(view.clone()).map_err(internal)
 }
 
@@ -120,11 +122,14 @@ fn describe(workspace: &HeadlessWorkspace, plugin_id: &str, app_id: &str, argume
 
 fn open_editor(workspace: &HeadlessWorkspace, actions: &ActionAdapter, principal: &AgentPrincipal, arguments: &Value) -> Result<Editor, GatewayError> {
     let artifact_ref = arguments["artifactRef"].as_str().ok_or_else(|| invalid("artifactRef is required"))?.to_string();
-    let binding = workspace.plugin_artifact_binding(&artifact_ref).ok_or_else(|| GatewayError::new(GatewayErrorCode::PreconditionFailed, format!("`{artifact_ref}` has no open editor; call artifact_open first")))?;
+    let binding = workspace.plugin_artifact_binding(&artifact_ref).ok_or_else(|| {
+        let message = if workspace.has_open_probe(&artifact_ref) { format!("`{artifact_ref}` is a probe document, which has no editor") } else { format!("`{artifact_ref}` has no open editor; call artifact_open first") };
+        GatewayError::new(GatewayErrorCode::PreconditionFailed, message)
+    })?;
     let Described { artifact_kind, app: app_json, catalog, verbs } = describe(workspace, &binding.plugin_id, &binding.app_id, arguments)?;
     let locale = arguments["locale"].clone();
     let terminology = requested_terminology(arguments);
-    let routing = verbs.iter().find(|verb| verb["framework"] == false).and_then(|verb| verb["verbId"].as_str()).ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("app `{}` declares no action or command", app.id)))?;
+    let routing = verbs.iter().find(|verb| verb["framework"] == false).and_then(|verb| verb["verbId"].as_str()).ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, format!("app `{}` declares no action or command", binding.app_id)))?;
     let target = ActionTarget { instance_id: None, plugin_id: Some(binding.plugin_id.clone()), app_id: Some(binding.app_id.clone()), artifact_ref: Some(artifact_ref.clone()), window_id: None, mode_id: None };
     let instance = actions.target_instance(&catalog, principal, routing, &target)?;
     let mut view = match actions.view_session(instance) {
@@ -192,7 +197,7 @@ fn require_view_verb(actions: &ActionAdapter, principal: &AgentPrincipal, catalo
 }
 
 #[allow(clippy::too_many_arguments)]
-fn invoke_verb(actions: &ActionAdapter, catalog: &Catalog, principal: &AgentPrincipal, session: &SessionHandle, instance: u32, capability_id: String, input: Value, context: Option<ViewModel>, arguments: &Value) -> Result<Value, GatewayError> {
+fn invoke_verb(actions: &ActionAdapter, catalog: &Catalog, principal: &AgentPrincipal, session: &SessionHandle, instance: u32, capability_id: String, input: Value, context: Option<OwnedViewModel>, arguments: &Value) -> Result<Value, GatewayError> {
     let request = InvokeRequest {
         prepared_handle: None,
         capability_id: Some(capability_id),
@@ -288,7 +293,7 @@ fn view_apply(workspace: &HeadlessWorkspace, actions: &ActionAdapter, principal:
 }
 
 fn answer(name: &str, schema: Value, arguments: &Value, run: impl FnOnce() -> Result<Value, GatewayError>) -> CallToolResult {
-    let checked = compile_validator(&schema).map_err(internal).and_then(|validator| validate(&validator, arguments).map_err(invalid)).and_then(|()| run());
+    let checked = compile_validator(&schema).map_err(internal).and_then(|validator| validate(&validator, arguments).map_err(invalid)).and_then(|_| run());
     match checked {
         Ok(report) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("{name} of {}", report["artifactRef"].as_str().unwrap_or_default()) }], Some(report)),
         Err(error) => CallToolResult::tool_error(&error),

@@ -1,0 +1,8 @@
+{
+  "name": "semio-os-flow-host-node-facts",
+  "projectType": "library",
+  "tags": [
+    "scope:framework",
+    "language:rust"
+  ]
+}

@@ -9,6 +9,7 @@ use crate::editor::wfc3d::config::mutations::ReplaceConfig;
 use crate::editor::wfc3d::config::mutations::ChangeCamera;
 use crate::editor::wfc3d::config::mutations::ChangeActiveTile;
 use crate::editor::wfc3d::config::mutations::ChangeOrbit;
+use crate::editor::wfc3d::config::mutations::ChangeView;
 
 impl protocol::OpText for Wfc3dConfigMutation {
     fn parse_op(line: &str) -> Result<Self, semio_framework_diagnostic::TextError> {
@@ -40,6 +41,7 @@ use crate::editor::wfc3d::config::mutations::ReplaceConfig;
 use crate::editor::wfc3d::config::mutations::ChangeCamera;
 use crate::editor::wfc3d::config::mutations::ChangeActiveTile;
 use crate::editor::wfc3d::config::mutations::ChangeOrbit;
+use crate::editor::wfc3d::config::mutations::ChangeView;
 
 /// 🌉️ The committed-vector report of this state lane for the language-neutral case adapter, which links only this
 /// crate: production dispatch (`protocol::apply_diff`) and the mutation's own inverse over `Wfc3dConfig`.

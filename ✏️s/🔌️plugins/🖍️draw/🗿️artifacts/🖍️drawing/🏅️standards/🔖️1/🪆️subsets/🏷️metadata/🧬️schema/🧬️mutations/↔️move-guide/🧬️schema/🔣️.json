@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/metadata/mutation/move-guide/schema.json",
+  "title": "MoveGuide",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "guideId",
+    "position"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "moveGuide"
+    },
+    "guideId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "x-semio-ui": {
+        "role": "target",
+        "label": {
+          "en": "Guide",
+          "de": "Hilfslinie"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "position": {
+      "type": "number",
+      "minimum": -10000000,
+      "maximum": 10000000,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Position",
+          "de": "Position"
+        },
+        "group": "guide",
+        "order": 30
+      }
+    }
+  }
+}

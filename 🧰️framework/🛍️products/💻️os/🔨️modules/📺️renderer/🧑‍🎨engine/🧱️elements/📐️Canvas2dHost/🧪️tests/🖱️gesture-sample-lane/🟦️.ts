@@ -60,6 +60,29 @@ function session(dispatch: CanvasPointerDispatch): JsonLayersCanvasSession {
 }
 
 describe("🖱️ Canvas2dHost gesture sample lane", () => {
+  it("carries pen pressure on the press and one pressure per batched sample, and none for a mouse", async () => {
+    const held = { shift: false, ctrl: false, meta: false, alt: false };
+    const receiver = manualReceiver();
+    const live = session(receiver.dispatch);
+    live.pointerDown(10, 10, 0, false, { ...held, pressure: 0.25 });
+    live.pointerMove(20, 20, { ...held, pressure: 0.5 });
+    live.pointerMove(30, 30, { ...held, pressure: 0.75 });
+    await receiver.settleAll();
+    expect(receiver.sent[0]!.args.pressure).toBe(0.25);
+    expect(receiver.sent[1]!.args.pressure).toBe(0.75);
+    expect(receiver.sent[1]!.args.pressures).toEqual([0.5, 0.75]);
+
+    const mouse = manualReceiver();
+    const plain = session(mouse.dispatch);
+    plain.pointerDown(10, 10, 0, false, held);
+    plain.pointerMove(20, 20, held);
+    await mouse.settleAll();
+    for (const sent of mouse.sent) {
+      expect(sent.args).not.toHaveProperty("pressure");
+      expect(sent.args).not.toHaveProperty("pressures");
+    }
+  });
+
   it("batches 40 moves issued while the press is unresolved into ONE canvasPointerMove carrying every sample in order", async () => {
     const receiver = manualReceiver();
     const live = session(receiver.dispatch);

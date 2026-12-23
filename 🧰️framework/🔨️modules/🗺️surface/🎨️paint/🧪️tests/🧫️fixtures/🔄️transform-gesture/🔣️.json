@@ -1,0 +1,64 @@
+{
+  "frame": { "x": -50, "y": -25, "width": 100, "height": 50, "placement": [1, 0, 0, 1, 200, 100] },
+  "drags": [
+    { "name": "corner scale about the opposite corner", "handle": { "kind": "scale", "index": 4 }, "from": [250, 125], "to": [350, 175], "modifiers": {}, "delta": [2, 0, 0, 2, -150, -75] },
+    { "name": "shift keeps proportions", "handle": { "kind": "scale", "index": 4 }, "from": [250, 125], "to": [350, 125], "modifiers": { "shift": true }, "delta": [1.8, 0, 0, 1.8, -120, -60] },
+    { "name": "alt scales an edge about the pivot", "handle": { "kind": "scale", "index": 3 }, "from": [250, 100], "to": [300, 100], "modifiers": { "alt": true }, "delta": [2, 0, 0, 1, -200, 0] },
+    { "name": "ctrl drag of the top edge skews", "handle": { "kind": "skew", "index": 1 }, "from": [200, 75], "to": [250, 75], "modifiers": { "ctrl": true }, "delta": [1, 0, -1, 1, 125, 0] },
+    { "name": "shift snaps rotation to fifteen degrees", "handle": { "kind": "rotate" }, "from": [260, 100], "to": [260, 134], "modifiers": { "shift": true }, "delta": [0.8660254037844386, 0.5, -0.5, 0.8660254037844386, 76.79491924311228, -86.60254037844386] },
+    { "name": "shift move keeps the larger axis", "handle": { "kind": "move" }, "from": [200, 100], "to": [230, 110], "modifiers": { "shift": true }, "delta": [1, 0, 0, 1, 30, 0] },
+    { "name": "move snaps the box corner", "handle": { "kind": "move" }, "from": [200, 100], "to": [213, 104], "modifiers": {}, "grid": 10, "delta": [1, 0, 0, 1, 10, 5] },
+    { "name": "pivot drag leaves the box", "handle": { "kind": "pivot" }, "from": [200, 100], "to": [150, 75], "modifiers": {}, "delta": [1, 0, 0, 1, 0, 0], "pivot": [-50, -25] }
+  ],
+  "keys": [
+    { "key": "ArrowRight", "focus": 0, "modifiers": { "shift": true }, "delta": [1, 0, 0, 1, 10, 0] },
+    { "key": "ArrowRight", "focus": 0, "modifiers": { "alt": true }, "delta": [1.01, 0, 0, 1, -2, 0] },
+    { "key": "h", "focus": 0, "modifiers": {}, "delta": [-1, 0, 0, 1, 400, 0] },
+    { "key": "v", "focus": 0, "modifiers": {}, "delta": [1, 0, 0, -1, 0, 200] },
+    { "key": ".", "focus": 0, "modifiers": { "shift": true }, "delta": [0.9659258262890683, 0.25881904510252074, -0.25881904510252074, 0.9659258262890683, 32.69673925243842, -48.35639164895922] },
+    { "key": ".", "focus": 0, "modifiers": { "alt": true }, "delta": [1, 0, 0.017455064928217585, 1, -1.7455064928217585, 0] },
+    { "key": "ArrowRight", "focus": 4, "modifiers": { "shift": true }, "delta": [1.1, 0, 0, 1, -15, 0] },
+    { "key": "1", "focus": 9, "modifiers": {}, "delta": [1, 0, 0, 1, 0, 0], "pivot": [-50, -25] }
+  ],
+  "hits": [
+    { "screen": [200, 100], "ctrl": false, "handle": { "kind": "pivot" } },
+    { "screen": [250, 125], "ctrl": false, "handle": { "kind": "scale", "index": 4 } },
+    { "screen": [200, 75], "ctrl": true, "handle": { "kind": "skew", "index": 1 } },
+    { "screen": [175, 76], "ctrl": true, "handle": { "kind": "skew", "index": 1 } },
+    { "screen": [180, 90], "ctrl": false, "handle": { "kind": "move" } },
+    { "screen": [262, 137], "ctrl": false, "handle": { "kind": "rotate" } },
+    { "screen": [400, 400], "ctrl": false, "handle": null }
+  ],
+  "moves": [
+    { "from": [0, 0], "to": [10.6, 3.2], "shift": false, "delta": [11, 3] },
+    { "from": [0, 0], "to": [10.6, 3.2], "shift": true, "delta": [11, 0] },
+    { "from": [5, 5], "to": [-7.5, 9], "shift": false, "delta": [-12, 4] }
+  ],
+  "crop": {
+    "rect": { "x": 10, "y": 20, "width": 100, "height": 50 },
+    "drags": [
+      { "handle": { "kind": "resize", "index": 4 }, "from": [110, 70], "to": [130, 100], "shift": false, "rect": { "x": 10, "y": 20, "width": 120, "height": 80 } },
+      { "handle": { "kind": "resize", "index": 4 }, "from": [110, 70], "to": [130, 70], "shift": true, "rect": { "x": 10, "y": 20, "width": 120, "height": 60 } },
+      { "handle": { "kind": "resize", "index": 0 }, "from": [10, 20], "to": [-10, 20], "shift": true, "rect": { "x": -10, "y": 10, "width": 120, "height": 60 } },
+      { "handle": { "kind": "new" }, "from": [200, 200], "to": [150, 260], "shift": false, "rect": { "x": 150, "y": 200, "width": 50, "height": 60 } },
+      { "handle": { "kind": "new" }, "from": [200, 200], "to": [150, 260], "shift": true, "rect": { "x": 140, "y": 200, "width": 60, "height": 60 } },
+      { "handle": { "kind": "move" }, "from": [0, 0], "to": [15.4, -3], "shift": false, "rect": { "x": 25, "y": 17, "width": 100, "height": 50 } }
+    ],
+    "keys": [
+      { "key": "ArrowRight", "modifiers": {}, "rect": { "x": 11, "y": 20, "width": 100, "height": 50 } },
+      { "key": "ArrowUp", "modifiers": { "shift": true, "alt": true }, "rect": { "x": 10, "y": 20, "width": 100, "height": 60 } }
+    ]
+  },
+  "surrounds": [
+    { "inner": [20, 10, 60, 40], "size": [100, 80], "rects": [[0, 0, 100, 10], [0, 40, 100, 80], [0, 10, 20, 40], [60, 10, 100, 40]] },
+    { "inner": [-30, -10, 60, 200], "size": [100, 80], "rects": [[0, 0, 100, 0], [0, 80, 100, 80], [0, 0, 0, 80], [60, 0, 100, 80]] },
+    { "inner": [200, 10, 300, 40], "size": [100, 80], "rects": [[0, 0, 100, 10], [0, 40, 100, 80], [0, 10, 100, 40], [100, 10, 100, 40]] }
+  ],
+  "announcements": {
+    "focus": 4,
+    "en": "Right handle",
+    "de": "Anfasser rechts",
+    "describeEn": "Width 100, height 50, rotation 0 degrees",
+    "describeDe": "Breite 100, Höhe 50, Drehung 0 Grad"
+  }
+}

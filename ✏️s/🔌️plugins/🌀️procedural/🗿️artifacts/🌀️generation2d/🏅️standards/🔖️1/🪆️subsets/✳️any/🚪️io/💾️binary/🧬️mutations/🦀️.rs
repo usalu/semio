@@ -322,7 +322,7 @@ pub fn generation2d_all_retained_mutation_fixtures_for_test() -> Vec<Generation2
     );
     vec![
         create_widget(0, semio_framework_artifact_flow_flow::Widget::Neuron { id: "retained-a".into(), neuron_kind: "law".into(), params, input_ports: vec!["in".into()], output_ports: vec!["out".into()], preview: true }),
-        replace_widget(semio_framework_artifact_flow_flow::Widget::Cluster { id: "retained-a".into(), name: "Replaced".into(), tree: Default::default(), flow: Default::default() }),
+        replace_widget(semio_framework_artifact_flow_flow::Widget::Cluster { id: "retained-a".into(), name: "Replaced".into(), tree: Default::default(), flow: Default::default(), params: Default::default() }),
         delete_widget("retained-a".into()),
         connect_synapse(0, generation2d_copy_synapse(&synapse).expect("P2 synapse fixture copy")),
         replace_synapse(semio_framework_artifact_flow_flow::SynapseSpec { to_port: "alternate".into(), ..synapse }),

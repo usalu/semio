@@ -44,9 +44,17 @@ pub const ISSUE_TARGET_UNKNOWN: LayoutFaultNotice = LayoutFaultNotice { code: "l
 pub const TRANSFORM_PHASE_INVALID: LayoutFaultNotice = LayoutFaultNotice { code: "layout.transform.phase-invalid", token: "layout-transform-phase-invalid", en: "This transform step is not valid here.", de: "Dieser Transformationsschritt ist hier nicht gültig." };
 /// 🔒️ A page whose layers are all locked, so no frame can be added to it.
 pub const LAYER_LOCKED: LayoutFaultNotice = LayoutFaultNotice { code: "layout.layer.locked", token: "layout-layer-locked", en: "Every layer of this page is locked. Unlock one first.", de: "Alle Ebenen dieser Seite sind gesperrt. Entsperre zuerst eine." };
+/// 🧩️ A frame kind that neither the built-in tools nor the card registry offer.
+pub const KIND_UNKNOWN: LayoutFaultNotice = LayoutFaultNotice { code: "layout.frame.kind-unknown", token: "layout-frame-kind-unknown", en: "This kind of frame is not available.", de: "Diese Rahmenart ist nicht verfügbar." };
+/// 🔗️ An image frame with no linked asset to show.
+pub const LINK_REQUIRED: LayoutFaultNotice = LayoutFaultNotice { code: "layout.frame.link-required", token: "layout-frame-link-required", en: "Choose a picture first; this document has no linked asset.", de: "Wähle zuerst ein Bild; dieses Dokument hat keine verknüpfte Datei." };
+/// 🎛️ A card field that does not admit the written value.
+pub const CARD_VALUE_INVALID: LayoutFaultNotice = LayoutFaultNotice { code: "layout.card.value-invalid", token: "layout-card-value-invalid", en: "This field does not accept that value.", de: "Dieses Feld nimmt diesen Wert nicht an." };
+/// 📎️ A dropped file that no card or frame reads.
+pub const MEDIA_UNSUPPORTED: LayoutFaultNotice = LayoutFaultNotice { code: "layout.card.media-unsupported", token: "layout-card-media-unsupported", en: "Layout cannot place this file type.", de: "Layout kann diesen Dateityp nicht platzieren." };
 
 /// 🗣️ Every refusal above, for the notice registry.
-pub const NOTICES: &[LayoutFaultNotice] = &[WINDOW_REQUIRED, WINDOW_STALE, WINDOW_KIND_REQUIRED, BLUEPRINT_REQUIRED, WINDOW_OPTION_UNSUPPORTED, WINDOW_OPTION_UNKNOWN, PAGE_UNKNOWN, PAGE_REQUIRED, CAMERA_INVALID, SELECTION_REQUIRED, ISSUE_TARGET_UNKNOWN, TRANSFORM_PHASE_INVALID, LAYER_LOCKED];
+pub const NOTICES: &[LayoutFaultNotice] = &[WINDOW_REQUIRED, WINDOW_STALE, WINDOW_KIND_REQUIRED, BLUEPRINT_REQUIRED, WINDOW_OPTION_UNSUPPORTED, WINDOW_OPTION_UNKNOWN, PAGE_UNKNOWN, PAGE_REQUIRED, CAMERA_INVALID, SELECTION_REQUIRED, ISSUE_TARGET_UNKNOWN, TRANSFORM_PHASE_INVALID, LAYER_LOCKED, KIND_UNKNOWN, LINK_REQUIRED, CARD_VALUE_INVALID, MEDIA_UNSUPPORTED];
 
 /// 🚫️ Fault code of a canvas or authoring verb addressed to a window that is no mounted Blueprint.
 pub const BLUEPRINT_REQUIRED_FAULT: &str = BLUEPRINT_REQUIRED.code;

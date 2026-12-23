@@ -1,6 +1,7 @@
 //! ✅️ Canonical Layout graph invariants shared by semantic publication paths.
 
 use std::collections::{HashMap, HashSet};
+pub use semio_s_artifact_layout_card::content::CanonicalScan;
 use crate::{snapshot::LayoutSnapshot, Frame, Layer, LayoutBounds, LayoutRect, Page, ParentPage, TextStory, TextStyleRun};
 
 type Validation = Result<(), &'static str>;
@@ -26,6 +27,29 @@ fn color_valid(color: &Option<[f32; 4]>) -> bool {
     color.as_ref().is_none_or(|channels| channels.iter().all(|channel| channel.is_finite()))
 }
 
+/// 🚫️ The refusal of a card kind that is no lowercase slug.
+pub const CARD_KIND_REFUSAL: &str = "Card kinds must be lowercase letters, digits and hyphens.";
+/// 📝️ The refusal of card content that is not canonical text.
+pub const CARD_CONTENT_REFUSAL: &str = "Card content must be canonical.";
+/// 🖇️ The refusal of a card naming a link the document does not hold.
+pub const CARD_LINK_REFUSAL: &str = "Card frames must name an existing link.";
+
+/// 🔡️ Whether every byte may appear in a card kind; an incremental caller passes one bounded slice per turn.
+pub fn card_kind_bytes(bytes: &[u8]) -> bool {
+    bytes.iter().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-')
+}
+
+/// 🏷️ Admits a card kind: a lowercase slug.
+pub fn validate_card_kind(card_kind: &str) -> Validation {
+    require(!card_kind.is_empty() && card_kind_bytes(card_kind.as_bytes()), CARD_KIND_REFUSAL)
+}
+
+/// 🃏️ Admits a card's syntax: a lowercase kind slug and the canonical text of its content. Fields are checked against the registry by the editor.
+pub fn validate_card(card_kind: &str, content: &str) -> Validation {
+    validate_card_kind(card_kind)?;
+    require(CanonicalScan::default().step(content, usize::MAX) == Some(true), CARD_CONTENT_REFUSAL)
+}
+
 fn validate_content(document: &LayoutSnapshot, layers: &[Layer], frames: &[Frame]) -> Validation {
     unique_ids(layers.iter().map(|layer| layer.id.as_str()))?;
     unique_ids(frames.iter().map(Frame::id))?;
@@ -42,6 +66,10 @@ fn validate_content(document: &LayoutSnapshot, layers: &[Layer], frames: &[Frame
                 require(*columns > 0 && rect_valid(inset), "Text columns must be positive and inset sizes finite and non-negative.")?;
             }
             Frame::Image { link_id, .. } => require(links.contains(link_id.as_str()), "Image frames must name an existing link.")?,
+            Frame::Card { card_kind, content, link_id, .. } => {
+                validate_card(card_kind, content)?;
+                require(link_id.as_deref().is_none_or(|id| links.contains(id)), CARD_LINK_REFUSAL)?;
+            }
         }
     }
     Ok(())
@@ -197,14 +225,19 @@ pub fn validate_page_creation(document: &LayoutSnapshot, page: &Page) -> Validat
     validate_threads(document.pages.iter().flat_map(|held| held.frames.iter()).chain(page.frames.iter()))
 }
 
+/// 🗄️ The refusal of a parent page without an id, a name or positive finite dimensions.
+pub const PARENT_HEADER_REFUSAL: &str = "Parent pages need an id, a name, and positive finite dimensions.";
+/// 🪢️ The refusal of a parent frame whose id a page inheriting it already uses.
+pub const INHERITED_COLLISION_REFUSAL: &str = "Inherited and local frame ids must not collide on a page.";
+
 /// 🧩️ Validates parent-owned content and derives its redundant memberships for both creation and replacement.
 pub fn normalize_parent_content(document: &LayoutSnapshot, page: &mut ParentPage) -> Validation {
-    require(!page.id.trim().is_empty() && !page.name.trim().is_empty() && positive(page.width) && positive(page.height), "Parent pages need an id, a name, and positive finite dimensions.")?;
+    require(!page.id.trim().is_empty() && !page.name.trim().is_empty() && positive(page.width) && positive(page.height), PARENT_HEADER_REFUSAL)?;
     validate_content(document, &page.layers, &page.frames)?;
     validate_threads(page.frames.iter())?;
     for held in document.pages.iter().filter(|held| held.parent_page_id.as_deref() == Some(page.id.as_str())) {
         let ids: HashSet<_> = held.frames.iter().map(Frame::id).collect();
-        require(page.frames.iter().all(|frame| !ids.contains(frame.id())), "Inherited and local frame ids must not collide on a page.")?;
+        require(page.frames.iter().all(|frame| !ids.contains(frame.id())), INHERITED_COLLISION_REFUSAL)?;
     }
     page.layer_ids = page.layers.iter().map(|layer| layer.id.clone()).collect();
     for layer in &mut page.layers {

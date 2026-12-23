@@ -266,7 +266,7 @@ async fn every_modify_gesture_previews_live_in_the_plan_the_3d_window_and_the_tr
         }
         assert_eq!(rig.snapshot, before, "{utility}: the document stays untouched while the gesture shows");
         assert!(shown.iter().all(|marks| *marks > 0), "{utility}: every step of the gesture shows something, {shown:?}");
-        assert_eq!(semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview::from_text(&rig.preview.to_text()), rig.preview, "{utility}: the preview survives the window transient");
+        assert_eq!(<semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview as semio_framework_value::FromValue>::from_value(semio_framework_value::ToValue::to_value(&rig.preview)).expect("the preview decodes"), rig.preview, "{utility}: the preview survives the window transient");
         assert!(!overlay::plan_records(&rig.snapshot, &rig.selected, utility, &rig.preview, 1.0).is_empty(), "{utility}: the plan paints it");
         let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, &rig.snapshot, Clone::clone);
         assert!(!world::preview_items(&rig.snapshot, &inference, &world::config::BimWorldWindowConfig::default(), &rig.preview).is_empty(), "{utility}: the 3D window paints it");

@@ -97,15 +97,15 @@ impl TessellationInvokeCursor{
  fn fail(&mut self,original:TessellationFailure){if self.fault.is_none(){self.fault=Some(original)}else{assert!(self.close_fault.is_none(),"original cleanup failure remains retained");self.close_fault=Some(original)}self.begin_close();}
  fn decode_field(&mut self,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,TessellationFailure>{
   let Some(Value::Object(object))=self.root.as_mut()else{return Err(invalid("tessellation request must be an object").into())};
-  if object.is_empty(){if self.required!=31{return Err(invalid("tessellation request requires handle, tolerance, nodeHash, windowId and windowKindId").into())}self.decoded=true;return Ok(item())}
-  let names=["handle","tolerance","nodeHash","windowId","windowKindId"];
+  if object.is_empty(){if self.required&31!=31{return Err(invalid("tessellation request requires handle, tolerance, nodeHash, windowId and windowKindId").into())}self.decoded=true;return Ok(item())}
+  let names=["handle","tolerance","nodeHash","windowId","windowKindId","session"];
   let(name,value)=object.last_member().ok_or_else(invariant)?;let Some(expected)=names.get(self.candidate)else{return Err(invalid("tessellation request contains an undeclared member").into())};
   if name.len()!=expected.len(){self.candidate+=1;self.position=0;return Ok(item())}
   if self.position<name.len(){if grant.maximum_copy_bytes==0{return Ok(Default::default())}let equal=name.as_bytes()[self.position]==expected.as_bytes()[self.position];self.position+=1;if !equal{self.candidate+=1;self.position=0;}return Ok(RetainedCloneProgress{copied_bytes:1,..item()})}
   let bit=1u8<<self.candidate;if self.required&bit!=0{return Err(invalid("tessellation request repeats a member").into())}
-  match(self.candidate,value){(0|3|4,Value::String(value))if !value.is_empty()=>{},(1,Value::Number(value))if value.as_f64().is_finite()&&value.as_f64()>0.0=>{},(2,Value::Number(value))if value.as_u64().is_some()=>{},_=>return Err(invalid("tessellation request member has an invalid value").into())}
+  match(self.candidate,value){(0|3|4|5,Value::String(value))if !value.is_empty()=>{},(1,Value::Number(value))if value.as_f64().is_finite()&&value.as_f64()>0.0=>{},(2,Value::Number(value))if value.as_u64().is_some()=>{},_=>return Err(invalid("tessellation request member has an invalid value").into())}
   let mut member=object.pop_member().ok_or_else(invariant)?;let request=self.request.as_mut().ok_or_else(invariant)?;
-  match(self.candidate,&mut member.1){(0,Value::String(value))=>request.handle=std::mem::take(value),(1,Value::Number(value))=>request.tolerance=value.as_f64(),(2,Value::Number(value))=>request.node_hash=value.as_u64().ok_or_else(invariant)?,(3,Value::String(value))=>request.window_id=std::mem::take(value),(4,Value::String(value))=>request.window_kind_id=std::mem::take(value),_=>return Err(invariant().into())}
+  match(self.candidate,&mut member.1){(0,Value::String(value))=>request.handle=std::mem::take(value),(1,Value::Number(value))=>request.tolerance=value.as_f64(),(2,Value::Number(value))=>request.node_hash=value.as_u64().ok_or_else(invariant)?,(3,Value::String(value))=>request.window_id=std::mem::take(value),(4,Value::String(value))=>request.window_kind_id=std::mem::take(value),(5,Value::String(_))=>{},_=>return Err(invariant().into())}
   self.member=Some(member);self.required|=bit;self.candidate=0;self.position=0;Ok(item())
  }
  fn release_query(&mut self,session:&Session,cx:&mut StepContext<'_>)->Result<RetainedCloneProgress,TessellationFailure>{

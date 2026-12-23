@@ -129,7 +129,7 @@ impl LayoutExportJob {
             if !effect.performed(1)?{return Err(ValueError::invariant("Layout paired close exceeded admitted work"))}
             match self.close_stage{
                 LayoutExportCloseStage::PdfOffsets=>self.close_stage=LayoutExportCloseStage::PdfItems,
-                LayoutExportCloseStage::PdfItems=>self.close_stage=LayoutExportCloseStage::PdfPages,
+                LayoutExportCloseStage::PdfItems=>{self.cards.clear();self.close_stage=LayoutExportCloseStage::PdfPages},
                 LayoutExportCloseStage::PdfPages=>self.close_stage=LayoutExportCloseStage::Interchange,
                 LayoutExportCloseStage::Output|LayoutExportCloseStage::Encoded=>{
                     self.close_stage=if self.close_stage==LayoutExportCloseStage::Output{LayoutExportCloseStage::Encoded}else{LayoutExportCloseStage::PngRow};
@@ -289,6 +289,8 @@ fn checkpoint_kind(kind: LayoutExportKind) -> u8 {
         LayoutExportKind::Package => 3,
         LayoutExportKind::Step => 4,
         LayoutExportKind::Idml => 5,
+        LayoutExportKind::Dxf => 6,
+        LayoutExportKind::Dwg => 7,
     }
 }
 

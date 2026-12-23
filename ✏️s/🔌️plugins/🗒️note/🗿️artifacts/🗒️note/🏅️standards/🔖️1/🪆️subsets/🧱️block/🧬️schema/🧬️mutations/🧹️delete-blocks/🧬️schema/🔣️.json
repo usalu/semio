@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/block/mutation/delete-blocks/schema.json",
   "title": "DeleteBlocks",
+  "x-semio-ui": {
+    "label": {
+      "en": "Delete blocks",
+      "de": "Blöcke löschen"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

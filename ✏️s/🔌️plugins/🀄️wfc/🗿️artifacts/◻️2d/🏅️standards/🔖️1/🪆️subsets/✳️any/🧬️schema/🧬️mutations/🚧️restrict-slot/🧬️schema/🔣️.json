@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc2d/1/any/mutation/restrict-slot/schema.json",
+  "title": "RestrictSlot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "tileIds"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Slot",
+          "de": "Slot"
+        },
+        "ref": {
+          "kind": "slot",
+          "domain": "slot",
+          "granularity": "node"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "tileIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Allowed tiles",
+          "de": "Erlaubte Kacheln"
+        },
+        "ref": {
+          "kind": "tile"
+        },
+        "group": "value",
+        "order": 20
+      }
+    }
+  }
+}

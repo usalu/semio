@@ -2,10 +2,7 @@
   "schema": "spatial.interaction",
   "id": "surface.construct",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Construct Surface", "de": "Fläche konstruieren" },
-    "reuse": { "en": "Construct Surface", "de": "Fläche konstruieren" }
-  },
+  "label": {"native": {"en": "Construct Surface", "de": "Fläche konstruieren"}, "reuse": {"en": "Construct Surface", "de": "Fläche konstruieren"}},
   "key": "s",
   "invocation": "callable",
   "guards": [
@@ -14,67 +11,19 @@
       "expr": {
         "kind": "any",
         "args": [
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "faceId"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "surfaceConstructMode"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "targets"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "wireIds"
-                }
-              ]
-            }
-          }
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "faceId"}]}},
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]}},
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]}},
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]}},
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "wireIds"}]}}
         ]
+      }
+    },
+    {
+      "name": "hasFace",
+      "expr": {
+        "kind": "exists",
+        "target": {"root": "event", "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "id"}]}
       }
     }
   ],
@@ -89,178 +38,45 @@
             "transitions": [
               {
                 "target": "committed",
-                "key": "1",
-                "label": {
-                  "native": { "en": "Rectangle", "de": "Rechteck" },
-                  "reuse": { "en": "Rectangle", "de": "Rechteck" }
-                },
+                "key": "g",
+                "label": {"native": {"en": "Rectangle", "de": "Rechteck"}, "reuse": {"en": "Rectangle", "de": "Rechteck"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "surfaceConstructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "rectangle"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                    "value": {"kind": "const", "value": "rectangle"}
                   },
                   {
                     "mutation": "interaction.call",
                     "interaction": "surface.plane",
                     "outputs": [
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "faceId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "faceId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireIds"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireIds"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "curves"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curves"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]}
                       }
                     ]
                   }
@@ -273,27 +89,13 @@
             "transitions": [
               {
                 "target": "pick_face",
-                "key": "2",
-                "label": {
-                  "native": { "en": "Pick face", "de": "Seitenfläche wählen" },
-                  "reuse": { "en": "Pick face", "de": "Seitenfläche wählen" }
-                },
+                "key": "p",
+                "label": {"native": {"en": "Pick face", "de": "Seitenfläche wählen"}, "reuse": {"en": "Pick face", "de": "Seitenfläche wählen"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "surfaceConstructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "pick"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                    "value": {"kind": "const", "value": "pick"}
                   }
                 ]
               }
@@ -304,157 +106,41 @@
             "transitions": [
               {
                 "target": "extrude_after_curve",
-                "key": "3",
-                "label": {
-                  "native": { "en": "Line + extrude", "de": "Linie + Extrusion" },
-                  "reuse": { "en": "Line + extrude", "de": "Linie + Extrusion" }
-                },
+                "key": "e",
+                "label": {"native": {"en": "Line + extrude", "de": "Linie + Extrusion"}, "reuse": {"en": "Line + extrude", "de": "Linie + Extrusion"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "surfaceConstructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "lineExtrude"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                    "value": {"kind": "const", "value": "lineExtrude"}
                   },
                   {
                     "mutation": "interaction.call",
                     "interaction": "curve.line",
                     "outputs": [
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireIds"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireIds"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "curves"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curves"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curveConstructMode"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curveConstructMode"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "curveConstructMode"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curveConstructMode"}]}
                       }
                     ]
                   }
@@ -467,157 +153,41 @@
             "transitions": [
               {
                 "target": "loft_run",
-                "key": "4",
-                "label": {
-                  "native": { "en": "Tween curves (loft)", "de": "Zwischenkurven (Loft)" },
-                  "reuse": { "en": "Tween curves (loft)", "de": "Zwischenkurven (Loft)" }
-                },
+                "key": "l",
+                "label": {"native": {"en": "Loft curves", "de": "Kurven loften"}, "reuse": {"en": "Loft curves", "de": "Kurven loften"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "surfaceConstructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "loft"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                    "value": {"kind": "const", "value": "loft"}
                   },
                   {
                     "mutation": "interaction.call",
                     "interaction": "curve.construct",
                     "outputs": [
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireIds"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireIds"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "curves"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curves"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curveConstructMode"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curveConstructMode"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "curveConstructMode"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curveConstructMode"}]}
                       }
                     ]
                   }
@@ -630,178 +200,45 @@
             "transitions": [
               {
                 "target": "committed",
-                "key": "5",
-                "label": {
-                  "native": { "en": "Sweep 1", "de": "Sweep 1" },
-                  "reuse": { "en": "Sweep 1", "de": "Sweep 1" }
-                },
+                "key": "w",
+                "label": {"native": {"en": "Sweep 1", "de": "Sweep 1"}, "reuse": {"en": "Sweep 1", "de": "Sweep 1"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "surfaceConstructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "sweep1"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                    "value": {"kind": "const", "value": "sweep1"}
                   },
                   {
                     "mutation": "interaction.call",
                     "interaction": "surface.sweep1",
                     "outputs": [
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "faceId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "faceId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireIds"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireIds"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "curves"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curves"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]}
                       }
                     ]
                   }
@@ -814,178 +251,45 @@
             "transitions": [
               {
                 "target": "committed",
-                "key": "6",
-                "label": {
-                  "native": { "en": "Sweep 2", "de": "Sweep 2" },
-                  "reuse": { "en": "Sweep 2", "de": "Sweep 2" }
-                },
+                "key": "t",
+                "label": {"native": {"en": "Sweep 2", "de": "Sweep 2"}, "reuse": {"en": "Sweep 2", "de": "Sweep 2"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "surfaceConstructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "sweep2"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                    "value": {"kind": "const", "value": "sweep2"}
                   },
                   {
                     "mutation": "interaction.call",
                     "interaction": "surface.sweep2",
                     "outputs": [
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "faceId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "faceId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireIds"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireIds"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "curves"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curves"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]}
                       }
                     ]
                   }
@@ -998,183 +302,56 @@
             "transitions": [
               {
                 "target": "committed",
-                "key": "7",
-                "label": {
-                  "native": { "en": "Network surface", "de": "Netzfläche" },
-                  "reuse": { "en": "Network surface", "de": "Netzfläche" }
-                },
+                "key": "n",
+                "label": {"native": {"en": "Network surface", "de": "Netzfläche"}, "reuse": {"en": "Network surface", "de": "Netzfläche"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "surfaceConstructMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "network"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                    "value": {"kind": "const", "value": "network"}
                   },
                   {
                     "mutation": "interaction.call",
                     "interaction": "surface.networkSrf",
                     "outputs": [
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "faceId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "faceId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireIds"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireIds"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "curves"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curves"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]}
                       }
                     ]
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "choose_mode", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -1185,8 +362,8 @@
           "accept": ["face"],
           "multiple": false,
           "prompt": {
-            "native": { "en": "Pick face", "de": "Seitenfläche wählen" },
-            "reuse": { "en": "Pick face", "de": "Seitenfläche wählen" }
+            "native": {"en": "Pick an existing face", "de": "Vorhandene Fläche anklicken"},
+            "reuse": {"en": "Pick an existing face", "de": "Vorhandene Fläche anklicken"}
           }
         },
         "on": [
@@ -1198,36 +375,36 @@
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "faceId"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "faceId"}]},
                     "value": {
                       "kind": "path",
                       "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        },
-                        {
-                          "kind": "index",
-                          "index": 0
-                        },
-                        {
-                          "kind": "field",
-                          "name": "id"
-                        }
-                      ]
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "id"}]
                     }
                   }
+                ],
+                "guard": "hasFace"
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "choose_mode",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "faceId"}]}}
                 ]
               }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "choose_mode", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -1240,167 +417,65 @@
             "transitions": [
               {
                 "target": "committed",
-                "key": "e",
-                "label": {
-                  "native": { "en": "Extrude profile", "de": "Profil extrudieren" },
-                  "reuse": { "en": "Extrude profile", "de": "Profil extrudieren" }
-                },
+                "key": "f",
+                "label": {"native": {"en": "Extrude the line", "de": "Linie extrudieren"}, "reuse": {"en": "Extrude the line", "de": "Linie extrudieren"}},
                 "effects": [
                   {
                     "mutation": "interaction.call",
                     "interaction": "surface.extrudeCrv",
                     "outputs": [
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "faceId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "faceId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireIds"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireIds"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "curves"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curves"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]}
                       }
                     ]
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "choose_mode",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "faceId"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "choose_mode", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -1413,175 +488,70 @@
             "transitions": [
               {
                 "target": "committed",
-                "key": "l",
-                "label": {
-                  "native": { "en": "Loft curves", "de": "Kurven loften" },
-                  "reuse": { "en": "Loft curves", "de": "Kurven loften" }
-                },
+                "key": "f",
+                "label": {"native": {"en": "Loft the curves", "de": "Kurven loften"}, "reuse": {"en": "Loft the curves", "de": "Kurven loften"}},
                 "effects": [
                   {
                     "mutation": "interaction.call",
                     "interaction": "surface.loft",
                     "outputs": [
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "faceId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "faceId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "faceId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireId"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireId"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "wireIds"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "wireIds"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireIds"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "curves"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "curves"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "curves"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "points"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "targets"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
                       },
                       {
-                        "target": {
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        },
-                        "value": {
-                          "kind": "path",
-                          "root": "context",
-                          "segments": [
-                            {
-                              "kind": "field",
-                              "name": "surfaceConstructMode"
-                            }
-                          ]
-                        }
+                        "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]},
+                        "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]}
                       }
                     ]
                   }
                 ]
               }
             ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "choose_mode",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "surfaceConstructMode"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "faceId"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "choose_mode", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
@@ -1591,16 +561,19 @@
         "items": [
           {
             "kind": "label",
-            "id": "choose-surface",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Surface: 1=rectangle 2=pick 3=line+extrude 4=loft 5=sweep1 6=sweep2 7=network", "de": "Fläche: 1=Rechteck 2=Wählen 3=Linie+Extrusion 4=Loft 5=Sweep1 6=Sweep2 7=Netz" },
-              "reuse": { "en": "Surface: 1=rectangle 2=pick 3=line+extrude 4=loft 5=sweep1 6=sweep2 7=network", "de": "Fläche: 1=Rechteck 2=Wählen 3=Linie+Extrusion 4=Loft 5=Sweep1 6=Sweep2 7=Netz" }
+              "native": {
+                "en": "Choose how to build the surface: G rectangle, P pick face, E line and extrude, L loft, W sweep (1 rail), T sweep (2 rails), N network",
+                "de": "Fläche erstellen mit: G Rechteck, P Fläche wählen, E Linie und Extrusion, L Loft, W Sweep (1 Schiene), T Sweep (2 Schienen), N Netzfläche"
+              },
+              "reuse": {
+                "en": "Choose how to build the surface: G rectangle, P pick face, E line and extrude, L loft, W sweep (1 rail), T sweep (2 rails), N network",
+                "de": "Fläche erstellen mit: G Rechteck, P Fläche wählen, E Linie und Extrusion, L Loft, W Sweep (1 Schiene), T Sweep (2 Schienen), N Netzfläche"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0, 0.6]}
           }
         ]
       },
@@ -1609,16 +582,13 @@
         "items": [
           {
             "kind": "label",
-            "id": "pick-face-hint",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Pick a face", "de": "Eine Seitenfläche wählen" },
-              "reuse": { "en": "Pick a face", "de": "Eine Seitenfläche wählen" }
+              "native": {"en": "Pick an existing face", "de": "Vorhandene Fläche anklicken"},
+              "reuse": {"en": "Pick an existing face", "de": "Vorhandene Fläche anklicken"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0, 0.6]}
           }
         ]
       },
@@ -1627,16 +597,13 @@
         "items": [
           {
             "kind": "label",
-            "id": "extrude-hint",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Line drawn — confirm to extrude profile", "de": "Linie gezeichnet — zum Extrudieren des Profils bestätigen" },
-              "reuse": { "en": "Line drawn — confirm to extrude profile", "de": "Linie gezeichnet — zum Extrudieren des Profils bestätigen" }
+              "native": {"en": "Line placed. Press F to extrude it into a surface", "de": "Linie gesetzt. F drücken, um sie zu einer Fläche zu extrudieren"},
+              "reuse": {"en": "Line placed. Press F to extrude it into a surface", "de": "Linie gesetzt. F drücken, um sie zu einer Fläche zu extrudieren"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0, 0.6]}
           }
         ]
       },
@@ -1645,28 +612,17 @@
         "items": [
           {
             "kind": "label",
-            "id": "loft-hint",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Curves ready — confirm to loft", "de": "Kurven bereit — zum Loften bestätigen" },
-              "reuse": { "en": "Curves ready — confirm to loft", "de": "Kurven bereit — zum Loften bestätigen" }
+              "native": {"en": "Curves ready. Press F to loft them", "de": "Kurven bereit. F drücken, um sie zu loften"},
+              "reuse": {"en": "Curves ready. Press F to loft them", "de": "Kurven bereit. F drücken, um sie zu loften"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0, 0.6]}
           }
         ]
       }
     ]
   },
-  "commit": {
-    "when": "hasSurfaceResult",
-    "fromStates": ["committed"],
-    "operation": {
-      "kind": "action",
-      "action": "command.finish",
-      "params": {}
-    }
-  }
+  "commit": {"when": "hasSurfaceResult", "fromStates": ["committed"], "operation": {"kind": "action", "action": "command.finish", "params": {}}}
 }

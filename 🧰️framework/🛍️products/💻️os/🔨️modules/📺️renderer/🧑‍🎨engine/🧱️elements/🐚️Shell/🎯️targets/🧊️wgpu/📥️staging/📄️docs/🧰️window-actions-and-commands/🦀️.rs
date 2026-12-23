@@ -39,6 +39,9 @@ pub fn chord_carries_accelerator_v1(chord: &str) -> bool {
 pub fn reserved_shell_chords_v1(shell_table: &[(String, String)], overrides: &[(String, String)]) -> std::collections::BTreeSet<String> {
     let mut reserved = std::collections::BTreeSet::new();
     for (control_id, keys) in shell_table {
+        if matches!(control_id.as_str(), "ui.nav.back" | "ui.nav.forward" | "ui.nav.up" | "playground.navbar.roles.viewer") {
+            continue;
+        }
         let keys = overrides.iter().find(|(id, _)| id == control_id).map_or(keys.as_str(), |(_, keys)| keys.as_str());
         for chord in keys.split(',').map(|key| key.trim().to_ascii_lowercase()).filter(|key| !key.is_empty()) {
             if chord_carries_accelerator_v1(&chord) {
@@ -47,6 +50,15 @@ pub fn reserved_shell_chords_v1(shell_table: &[(String, String)], overrides: &[(
         }
     }
     reserved
+}
+
+/// 🔢️ What Shift types on a digit key of the US, German, Swiss and French layouts: a dispatched key carries no physical key, so a shifted digit chord matches by symbol here, by `KeyboardEvent.code` in React.
+fn shifted_digit_symbols(digit: &str) -> &'static [&'static str] {
+    match digit {
+        "1" => &["!", "+"],
+        "2" => &["@", "\""],
+        _ => &[],
+    }
 }
 
 //#endregion ⌨️WindowScope
@@ -83,7 +95,9 @@ pub fn key_event_matches_chord(action: &semio_ui_wgpu_input::KeyAction, modifier
         return false;
     }
     match action {
-        semio_ui_wgpu_input::KeyAction::Char(c) => c.eq_ignore_ascii_case(&key_token),
+        semio_ui_wgpu_input::KeyAction::Char(c) if want_shift && shifted_digit_symbols(&key_token).contains(&c.as_str()) => true,
+        semio_ui_wgpu_input::KeyAction::Char(c) if modifiers.alt && !modifiers.meta && matches!(c.as_str(), "[" | "]") => false,
+        semio_ui_wgpu_input::KeyAction::Char(c) => c.eq_ignore_ascii_case(&key_token) || (want_shift && matches!((key_token.as_str(), c.as_str()), ("[", "{") | ("]", "}"))),
         semio_ui_wgpu_input::KeyAction::Enter => key_token == "enter" || key_token == "return",
         semio_ui_wgpu_input::KeyAction::Escape => key_token == "escape" || key_token == "esc",
         semio_ui_wgpu_input::KeyAction::Backspace => key_token == "backspace",
@@ -111,6 +125,11 @@ pub fn resolve_tool_shortcut_id_v1<'a>(tools: impl IntoIterator<Item = (&'a str,
     tools.into_iter().find_map(|(id, keys)| keys?.split(',').map(|chord| chord.trim().to_ascii_lowercase()).filter(|chord| !chord.is_empty()).any(|chord| key_event_matches_chord(action, modifiers, &chord)).then_some(id))
 }
 
+/// 🎚️ The chord list one mode tool answers: the user's override for its control, else the declared keys.
+pub fn tool_shortcut_keys<'a>(overrides: &'a std::collections::HashMap<String, String>, tool_id: &str, declared: Option<&'a str>) -> Option<&'a str> {
+    semio_renderer_wgpu_shell_chrome_state::keybinding_override(overrides, &format!("{}:toolId={tool_id}", semio_framework::SET_ACTIVE_TOOL_ACTION_ID)).or(declared)
+}
+
 impl DocumentState {
     /// 🔌️ The current session's program manifest (for its `commands: Vec<CommandDefinition>` — Plugin-scope
     /// commands apply whenever any of that plugin's apps is focused, mirroring `os-shell.tsx`'s
@@ -135,6 +154,7 @@ impl DocumentState {
         let terminology_options: Vec<ActionArgOption> =
             self.active_terminologies().into_iter().map(|id| ActionArgOption { label: if id == "native" { LocalizedLabel::native("Native", "Nativ") } else { LocalizedLabel::data(id.clone()) }, value: id }).collect();
         vec![
+            CommandDefinition::new("os.toggleMenuBar", LocalizedLabel::native("Show or Hide the Menu Bar", "Menüleiste ein- oder ausblenden"), "view", "panel-left", ActionKind::Shell),
             CommandDefinition::new("os.toggleFullscreen", LocalizedLabel::native("Toggle Full Screen", "Vollbild umschalten"), "window", "code", ActionKind::Shell)
                 .with_keybinding(PlatformKeybinding::for_platform("f11", Platform::Windows))
                 .with_keybinding(PlatformKeybinding::for_platform("f11", Platform::Linux))
@@ -179,6 +199,7 @@ impl DocumentState {
                     .collect(),
             )
             .required()]),
+            CommandDefinition::new("os.showShortcuts", LocalizedLabel::native("Keyboard Shortcuts", "Tastenkürzel"), "help", "keyboard", ActionKind::Shell),
             CommandDefinition::new("os.openTaskManager", LocalizedLabel::native("Open Task Manager", "Task-Manager öffnen"), "window", "cpu", ActionKind::Shell),
             CommandDefinition::new("os.openHub", LocalizedLabel::native("Open Hub", "Hub öffnen"), "general", "users", ActionKind::Shell),
             CommandDefinition::new("os.resetDock", LocalizedLabel::native("Reset Dock Layout", "Dock-Layout zurücksetzen"), "layout", "panel-left", ActionKind::Shell),

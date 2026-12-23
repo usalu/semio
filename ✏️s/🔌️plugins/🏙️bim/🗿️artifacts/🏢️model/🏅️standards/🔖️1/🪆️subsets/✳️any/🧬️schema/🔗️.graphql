@@ -32,6 +32,7 @@ type ModelArtifact {
   ceilings: [CeilingRow!]! @state(class: ARTIFACT)
   zones: [ZoneRow!]! @state(class: ARTIFACT)
   area_schemes: [AreaSchemeRow!]! @state(class: ARTIFACT)
+  groups: [GroupRow!]! @state(class: ARTIFACT)
   space_conditions: [SpaceConditionsRow!]! @state(class: ARTIFACT)
   views: [ViewRow!]! @state(class: ARTIFACT)
   sheets: [SheetRow!]! @state(class: ARTIFACT)
@@ -395,6 +396,7 @@ enum ViewCategory {
   Railings
   Spaces
   Grids
+  Markers
 }
 
 enum HostSide {
@@ -870,8 +872,22 @@ type SpaceConditions {
   schedule: String
 }
 
-type Dimension {
+# externally tagged: exactly one member is present
+type AnnotationHost {
+  Storey: AnnotationHostStorey
+  View: AnnotationHostView
+}
+
+type AnnotationHostStorey {
   storey: String!
+}
+
+type AnnotationHostView {
+  view: String!
+}
+
+type Dimension {
+  on: AnnotationHost!
   anchors: [AnnotationAnchor!]!
   angle: Float!
   offset: Float!
@@ -881,7 +897,7 @@ type Dimension {
 }
 
 type Tag {
-  storey: String!
+  on: AnnotationHost!
   element: String!
   category: TagCategory!
   offset: Point2!
@@ -889,7 +905,7 @@ type Tag {
 }
 
 type TextNote {
-  storey: String!
+  on: AnnotationHost!
   position: Point2!
   text: String!
   rotation: Float!
@@ -897,7 +913,7 @@ type TextNote {
 }
 
 type Leader {
-  storey: String!
+  on: AnnotationHost!
   anchor: AnnotationAnchor!
   offset: Point2!
   text: String!
@@ -1424,6 +1440,16 @@ type Zone {
   occupancy_density: Float!
 }
 
+type Group {
+  name: String!
+  members: [String!]!
+}
+
+type GroupRow {
+  key: String!
+  value: Group!
+}
+
 type AreaScheme {
   name: String!
   measure: AreaMeasure!
@@ -1452,6 +1478,7 @@ type ViewCamera {
 type View {
   building: String!
   name: String!
+  detail_of: String
   kind: ViewKind!
   storey: String
   plane: ViewPlane

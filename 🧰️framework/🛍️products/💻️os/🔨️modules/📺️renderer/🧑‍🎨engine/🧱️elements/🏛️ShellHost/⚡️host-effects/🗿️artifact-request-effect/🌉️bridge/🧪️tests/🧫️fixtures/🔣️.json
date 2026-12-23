@@ -1,0 +1,38 @@
+{
+  "descriptor": {
+    "manifest": {
+      "apps": [
+        { "id": "note", "role": "editor", "dialect": { "artifactKind": "s.note.note" }, "io": { "artifactSchema": "semio.note.v1" } },
+        { "id": "note#viewer", "role": "viewer", "dialect": { "artifactKind": "s.note.note" }, "io": { "artifactSchema": "semio.note.v1" } },
+        { "id": "report#viewer", "role": "viewer", "dialect": { "artifactKind": "s.report.report" }, "io": { "artifactSchema": "semio.report.v1" } },
+        { "id": "monitor", "role": "editor", "dialect": { "artifactKind": "s.monitor.monitor" }, "io": {} }
+      ]
+    }
+  },
+  "creatable": ["s.note.note"],
+  "catalog": [
+    { "pluginId": "s.note", "activationEvents": ["on-artifact-kind:s.note.note", "on-artifact-create:s.note.note", "on-artifact-kind:s.report.report"] },
+    { "pluginId": "s.draw", "activationEvents": ["on-artifact-create:s.draw.drawing"] }
+  ],
+  "cases": [
+    { "name": "an empty space still offers every creatable kind of the unloaded plugins", "loaded": [], "offered": ["s.draw.drawing", "s.note.note"], "spawn": "s.note.note", "installed": ["s.note"], "appId": "note" },
+    { "name": "a loaded plugin is not installed again", "loaded": ["s.note"], "offered": ["s.draw.drawing", "s.note.note"], "spawn": "s.note.note", "installed": [], "appId": "note" },
+    { "name": "a kind without a way to create is neither offered nor created", "loaded": ["s.note"], "offered": ["s.draw.drawing", "s.note.note"], "spawn": "s.report.report", "installed": [], "refused": "kind" },
+    { "name": "a plugin that does not load refuses the creation", "loaded": [], "failing": true, "offered": ["s.draw.drawing", "s.note.note"], "spawn": "s.draw.drawing", "installed": ["s.draw"], "refused": "program" }
+  ],
+  "documents": [
+    { "documentId": "d1", "schema": "semio.note.v1", "name": "Plan", "surface": { "pluginId": "s.note", "appId": "s.note.note@1/*#editor" } },
+    { "documentId": "d2", "schema": "semio.report.v1", "name": "Totals", "surface": { "pluginId": "s.report", "appId": "s.report.report@1/*#viewer" } },
+    { "documentId": "d3", "schema": "semio.other.v1", "name": "Untyped", "surface": { "pluginId": "s.other", "appId": "other" } },
+    { "documentId": "d4", "schema": "semio.other.v1", "name": "Homeless" }
+  ],
+  "closed": [
+    { "documentId": "d1", "kind": "s.note.note", "name": "Plan", "spaceId": "local", "writable": true },
+    { "documentId": "d2", "kind": "s.report.report", "name": "Totals", "spaceId": "local", "writable": false }
+  ],
+  "openings": [
+    { "name": "reading a closed document loads its unloaded plugin first", "documentId": "d1", "installed": ["s.note"], "answer": "archive" },
+    { "name": "a closed document whose plugin does not load is refused", "documentId": "d1", "failing": true, "installed": ["s.note"], "answer": "program" },
+    { "name": "a document without a surface loads nothing", "documentId": "d4", "installed": [], "answer": "program" }
+  ]
+}

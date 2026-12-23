@@ -74,7 +74,8 @@
         "paint-input-stroke",
         "pin-solution",
         "restore-pins",
-        "change-solver"
+        "change-solver",
+        "restrict-pixels"
       ],
       "vectors": [
         {
@@ -248,6 +249,17 @@
             {
               "id": "restores-the-exact-prior-pin-sequence",
               "directoryName": "↩️restores"
+            }
+          ]
+        },
+        {
+          "mutationId": "restrict-pixels",
+          "sourceMutationDirectoryName": "🚧️restrict-pixels",
+          "mutationDirectoryName": "🚧️restrict-pixels",
+          "scenarios": [
+            {
+              "id": "narrows-the-addressed-cells-only",
+              "directoryName": "🚧️narrows"
             }
           ]
         }
@@ -545,6 +557,27 @@
             "operation": "restore-pins",
             "bridgeVersion": 1,
             "variant": "RestorePins"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc-bitmap-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "restrict-pixels",
+          "capability": "wfc-bitmap-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "restrict-pixels",
+            "bridgeVersion": 1,
+            "variant": "RestrictPixels"
           },
           "oracleRequirements": [
             {

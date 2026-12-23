@@ -1,11 +1,13 @@
 /** 📜️ The folder event log `.semio/events.semio` (`SEMIOEL1`), the one canonical on-disk store of folder documents shared with the native actor (`FolderEventLogStorage`). Records are `magic | length u64 | checksum u64 | payload`; an archive put carries kind 4, the document id as key and the schema as metadata. */
-import { closeSync, fsyncSync, ftruncateSync, fstatSync, mkdirSync, openSync, readSync, writeSync, existsSync } from "node:fs";
+import { closeSync, fsyncSync, ftruncateSync, fstatSync, mkdirSync, openSync, readSync, renameSync, rmSync, statSync, writeSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const MAGIC = new TextEncoder().encode("SEMIOEL1");
 const ARCHIVE_PUT_EVENT = 4;
 const CHUNK = 64 * 1024;
 const HEADER = 24;
+/** 🪙️ Superseded bytes a log always may hold, so small documents are not rewritten on every save. The TS twin of `FOLDER_EVENT_COMPACTION_FLOOR_BYTES`. */
+export const FOLDER_EVENT_COMPACTION_FLOOR_BYTES = 1_048_576;
 
 /** 📍️ The canonical event log path inside a document folder. */
 export function eventLogPath(folder: string): string {
@@ -173,6 +175,57 @@ export function readLatestArchive(path: string, documentId: string): Uint8Array 
   }
 }
 
+/** 🧹️ Rewrites the log at `path` to the newest snapshot of each document and the newest undeleted put of each blob, once the superseded bytes
+ * outweigh both those and the floor. The rewrite is staged beside the log, synced and renamed over it; it is dropped when the log grew meanwhile
+ * or the platform refuses the rename. The TS twin of the native `compaction::compact`. */
+function compactEventLog(path: string): void {
+  const descriptor = openSync(path, "r");
+  const staged = `${path}.${process.pid}.stage`;
+  let ready = false;
+  try {
+    const { records, validLength } = scan(descriptor);
+    const latest = new Map<string, Readonly<{ record: Record; deleted: boolean }>>();
+    for (const record of records) {
+      const head = new Uint8Array(13);
+      if (record.length < head.length || !readExact(descriptor, head, record.start + HEADER)) throw new Error("folder event log: truncated event");
+      const key = new Uint8Array(new DataView(head.buffer).getUint32(9, true));
+      if (head.length + key.length > record.length || !readExact(descriptor, key, record.start + HEADER + head.length)) throw new Error("folder event log: short key");
+      const blob = head[0] === 2 || head[0] === 3;
+      latest.set(`${blob ? "b" : "d"}${Buffer.from(key).toString("hex")}`, { record, deleted: head[0] === 3 });
+    }
+    const live = [...latest.values()].filter((entry) => !entry.deleted).map((entry) => entry.record).sort((left, right) => left.start - right.start);
+    const kept = live.reduce((bytes, record) => bytes + HEADER + record.length, 0);
+    if (validLength - kept <= Math.max(kept, FOLDER_EVENT_COMPACTION_FLOOR_BYTES)) return;
+    const output = openSync(staged, "w");
+    try {
+      const chunk = new Uint8Array(CHUNK);
+      let position = 0;
+      for (const record of live) {
+        for (let done = 0; done < HEADER + record.length; done += CHUNK) {
+          const part = chunk.subarray(0, Math.min(CHUNK, HEADER + record.length - done));
+          if (!readExact(descriptor, part, record.start + done)) throw new Error("folder event log: short read");
+          for (let written = 0; written < part.length; ) written += writeSync(output, part, written, part.length - written, position + written);
+          position += part.length;
+        }
+      }
+      fsyncSync(output);
+    } finally {
+      closeSync(output);
+    }
+    ready = fstatSync(descriptor).size === validLength;
+  } finally {
+    closeSync(descriptor);
+    if (!ready) rmSync(staged, { force: true });
+  }
+  if (!ready) return;
+  try {
+    renameSync(staged, path);
+    indexes.delete(path);
+  } catch {
+    rmSync(staged, { force: true });
+  }
+}
+
 /** ✍️ Appends one archive put after truncating an interrupted final record: header and key are written first, the archive is hashed and written from the caller's buffer, then the file and directory entry are flushed. */
 export function appendArchive(path: string, documentId: string, schema: string, archive: Uint8Array): void {
   const encoder = new TextEncoder();
@@ -199,6 +252,7 @@ export function appendArchive(path: string, documentId: string, schema: string, 
   const created = !existsSync(path);
   mkdirSync(dirname(path), { recursive: true });
   const descriptor = openSync(path, "a+");
+  let replaced = false;
   try {
     const index = advance(path, descriptor);
     const { validLength } = index;
@@ -217,9 +271,12 @@ export function appendArchive(path: string, documentId: string, schema: string, 
       index.latest.set(documentId, { start: validLength, dataAt: prefix.length, dataLength: archive.length });
       Object.assign(index, { validLength: position, tailStart: validLength, tail: header });
     } else indexes.delete(path);
+    replaced = statSync(path).ino !== fstatSync(descriptor).ino;
   } finally {
     closeSync(descriptor);
   }
+  if (replaced) return appendArchive(path, documentId, schema, archive);
+  compactEventLog(path);
   if (created && process.platform !== "win32") {
     const directory = openSync(dirname(path), "r");
     try {

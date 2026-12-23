@@ -4,8 +4,8 @@
     {
       "id": "exportMesh",
       "kind": "shell",
-      "destructive": false,
-      "approval": "never"
+      "destructive": true,
+      "approval": "whenDestructive"
     }
   ]
 }

@@ -1,0 +1,45 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-os-mcp-guest-document-codec"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Guest document codec routes through compiled plugin components."
+
+[package.metadata.semio]
+role = "product"
+id = "os-mcp-guest-document-codec"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+semio-framework = { workspace = true }
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-async = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-schema-registry = { path = "../../../../../../../../🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }
+semio-os-mcp-compiled-components = { path = "../../../🧊️compiled-components/📦️packages/🦀️rust" }
+semio-os-mcp-foundation = { path = "../../../../🧱️foundation/📦️packages/🦀️rust" }
+semio-os-mcp-port = { path = "../../../../🔌️channel-port/📦️packages/🦀️rust" }
+semio-plugin-guest-contract = { workspace = true }
+semio-plugin-host = { path = "../../../../../🔌️plugin/🖥️host/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+semio-framework-test-fixtures = { path = "../../../../../../../../🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+semio-framework-trace-memory-testing = { path = "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }
+semio-framework-value-testing-admission = { path = "../../../../../../../../🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../../../../../🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }

@@ -2,6 +2,7 @@
   "schema": "spatial.modelDefinition",
   "id": "aec.building.structure.fem.line",
   "version": "1.0.0",
+  "presentedBy": "aec.building.structure.classic",
   "label": {
     "native": { "en": "Building Structure FEM Line", "de": "Gebäudetragwerk FEM Linie" },
     "reuse": { "en": "Building Structure FEM Line", "de": "Gebäudetragwerk FEM Linie" }
@@ -10,5 +11,5 @@
     "native": { "en": "Line finite element structural model definition assets.", "de": "Assets der Modelldefinition für Tragwerke mit Linien-Finite-Elementen." },
     "reuse": { "en": "Line finite element structural model definition assets.", "de": "Assets der Modelldefinition für Tragwerke mit Linien-Finite-Elementen." }
   },
-  "kinds": ["transformation", "typology"]
+  "kinds": ["attribute", "transformation", "typology"]
 }

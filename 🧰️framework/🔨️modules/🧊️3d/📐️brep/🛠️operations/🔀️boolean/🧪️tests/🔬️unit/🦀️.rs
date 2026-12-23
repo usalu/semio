@@ -95,6 +95,38 @@ async fn boolean_unite_is_deterministic() {
     assert_eq!(n1, n2);
 }
 
+/// 🧪 A cutter reaching 0.01 past the host leaves frames of that width outside it, which no fixed UV grid samples.
+#[semio_framework_async_macros::async_test]
+async fn a_cutter_through_a_mitred_prism_classifies_its_sliver_faces() {
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let outline = [(0.0, 0.0), (4.0, 0.0), (3.7, 0.3), (0.3, 0.3)];
+    let corners: Vec<Pnt3> = [0.0, 3.0].into_iter().flat_map(|z| outline.map(|(x, y)| Pnt3::new(x, y, z))).collect();
+    let wall = make_convex_hull(&mut body, &corners, &mut rec).unwrap();
+    let tool = make_box(&mut body, 1.0, 0.32, 2.01, &mut rec).unwrap();
+    let tool = translate_solid(&mut body, tool, Vec3::new(1.0, -0.01, -0.01), &mut rec).unwrap();
+    let cut = boolean_solid(&mut body, wall, tool, BooleanOp::Cut, 1e-6, &mut rec).unwrap();
+    let volume = solid_volume(&body, cut, 1e-6).unwrap();
+    assert!((volume - (3.7 * 0.3 * 3.0 - 1.0 * 0.3 * 2.0)).abs() < 1e-6, "cut volume {volume}");
+}
+
+/// 🧪 A cutter face lying in the plane of a mitre's inner edge meets that one host edge through both faces sharing it.
+#[semio_framework_async_macros::async_test]
+async fn a_cutter_face_through_an_inner_mitre_edge_cuts_once() {
+    for (from, to) in [(0.3, 1.0), (3.0, 3.7)] {
+        let mut body = Body::new();
+        let mut rec = OpRecorder::new();
+        let outline = [(0.0, 0.0), (4.0, 0.0), (3.7, 0.3), (0.3, 0.3)];
+        let corners: Vec<Pnt3> = [0.0, 3.0].into_iter().flat_map(|z| outline.map(|(x, y)| Pnt3::new(x, y, z))).collect();
+        let wall = make_convex_hull(&mut body, &corners, &mut rec).unwrap();
+        let tool = make_box(&mut body, to - from, 0.32, 2.01, &mut rec).unwrap();
+        let tool = translate_solid(&mut body, tool, Vec3::new(from, -0.01, -0.01), &mut rec).unwrap();
+        let cut = boolean_solid(&mut body, wall, tool, BooleanOp::Cut, 1e-6, &mut rec).unwrap();
+        let volume = solid_volume(&body, cut, 1e-6).unwrap();
+        assert!((volume - (3.7 * 0.3 * 3.0 - (to - from) * 0.3 * 2.0)).abs() < 1e-6, "{from}..{to}: cut volume {volume}");
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn cut_disjoint_preserves_volume() {
     let mut body = Body::new();

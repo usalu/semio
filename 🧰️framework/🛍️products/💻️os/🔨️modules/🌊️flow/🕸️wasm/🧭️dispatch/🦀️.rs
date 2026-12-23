@@ -109,6 +109,10 @@ pub(super) fn flow_action(operation: u16, arguments: &FlowArguments) -> Option<B
         2_608 => Some(Box::new(FlowAction2608 { program: FlowProgramState::new(arguments) })),
         2_609 => Some(Box::new(FlowAction2609 { program: FlowProgramState::new(arguments) })),
         2_610 => Some(Box::new(FlowAction2610 { program: FlowProgramState::new(arguments) })),
+        2_611 => Some(Box::new(FlowAction2611 { program: FlowProgramState::new(arguments) })),
+        2_612 => Some(Box::new(FlowAction2612 { program: FlowProgramState::new(arguments) })),
+        2_613 => Some(Box::new(FlowAction2613 { program: FlowProgramState::new(arguments) })),
+        2_614 => Some(Box::new(FlowAction2614 { program: FlowProgramState::new(arguments) })),
         _ => None,
     }
 }

@@ -5,10 +5,15 @@ import type { RasterSceneAsset, RasterSceneGroup, RasterSceneNode, RasterSceneCo
 import type { PathRasterStroke } from "../../🧮️geometry/📷️raster/🟦️.ts";
 import type { Fill } from "../../🎨️fill/🖌️paint-model/🟦️.ts";
 import type { PathSegment } from "@semio-tech/framework/2d";
+import type {DrawingTextTypography} from "../../📝️text/📐️typography/🟦️.ts";
+import type {DrawingTextPath} from "../../📝️text/🧵️path/🟦️.ts";
 
 export type Paint={fillRule:"nonzero"|"evenodd";fill:Fill|null;stroke:PathRasterStroke|null};
 
-export type DocumentSceneContent=({kind:"path";segments:PathSegment[]}&Paint)|({kind:"glyphs";content:string;x:number;y:number;size:number;fontFamily:DrawingFontFamily;segments:PathSegment[]}&Paint)|Extract<RasterSceneContent,{kind:"image"}>|{kind:"group";children:string[];isolation:boolean}|({kind:"text";content:string;x:number;y:number;size:number;fontFamily:DrawingFontFamily}&Paint)|({kind:"boolean";operation:"union"|"difference"|"intersection"|"xor";children:string[];referenceTransform:Matrix}&Paint)|({kind:"trace";source:string;threshold:number;simplifyEpsilon:number}&Paint);
+/** 🧵️ The baseline a prepared text follows: its referenced geometry and the matrix into the text's coordinates, both empty until text resolution. */
+export type SceneTextPath=DrawingTextPath&{matrix:[number,number,number,number,number,number];segments:PathSegment[]};
+
+export type DocumentSceneContent=({kind:"path";segments:PathSegment[]}&Paint)|({kind:"glyphs";content:string;x:number;y:number;size:number;fontFamily:DrawingFontFamily;typography?:DrawingTextTypography;path?:SceneTextPath;lines?:readonly(readonly[number,number])[];segments:PathSegment[]}&Paint)|Extract<RasterSceneContent,{kind:"image"}>|{kind:"group";children:string[];isolation:boolean}|({kind:"text";content:string;x:number;y:number;size:number;fontFamily:DrawingFontFamily;typography?:DrawingTextTypography;path?:SceneTextPath}&Paint)|({kind:"boolean";operation:"union"|"difference"|"intersection"|"xor";children:string[];referenceTransform:Matrix}&Paint)|({kind:"trace";source:string;threshold:number;simplifyEpsilon:number}&Paint);
 
 export type DocumentSceneNode=Omit<RasterSceneNode,"content"|"groups">&{sourcePath:number[];lockedAncestors:number;groups:RasterSceneGroup[];content:DocumentSceneContent};
 

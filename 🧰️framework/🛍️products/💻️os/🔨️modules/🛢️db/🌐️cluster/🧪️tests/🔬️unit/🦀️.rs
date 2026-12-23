@@ -174,6 +174,7 @@ async fn sample_envelope(id: &str, seq: u64) -> protocol::MutationEnvelope {
         inverse: protocol::InverseMutation { schema: protocol::SchemaId("diff.v1".to_string()), payload: Default::default() },
         timestamp: protocol::HybridLogicalTimestamp::new(1, seq),
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 

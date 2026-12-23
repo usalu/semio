@@ -30,9 +30,11 @@ Order: clock, data-safety, structure, grid, grid-2, grid-3, find, csv, sort-filt
 |---|---|---|---|---|
 | 5 MoveWorksheet | 6 RemoveWorksheet | 7 SetWorksheetPin | 8 Recalculate | 9 ClearCells |
 | 10 SetGridView | 11 Find | 12 Delimited | 13 EditLines | 14 Data |
+| 15 FormatCells | 16 Fill | 17 Annotate | | |
 
 Mutation binary tags after `SetArrayAnchor`: 27 insert_lines, 28 delete_lines, 29 set_sheet_layout, 30 set_reference_places,
-31 reorder_rows, 32 set_row_filter, 33 create_table, 34 remove_table, 35 resize_table, 36 rename_table_column, 37 restore_data_region.
+31 reorder_rows, 32 set_row_filter, 33 create_table, 34 remove_table, 35 resize_table, 36 rename_table_column, 37 restore_data_region,
+38 set_cell_formats (integration-3), 39 set_annotation, 50 rename_table, 51 convert_table_references, 52 set_calculated_column (integration-4).
 
 ## Registrations applied
 

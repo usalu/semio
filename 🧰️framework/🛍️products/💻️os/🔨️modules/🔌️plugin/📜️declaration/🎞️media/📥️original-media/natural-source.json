@@ -1,0 +1,24 @@
+{
+  "extent": 70000,
+  "pageBytes": 65536,
+  "cases": [
+    {
+      "id": "cancel with a page only staged",
+      "pollTurns": 0,
+      "copyBytes": 1048576,
+      "acknowledged": false
+    },
+    {
+      "id": "cancel with a page partly copied",
+      "pollTurns": 1,
+      "copyBytes": 4096,
+      "acknowledged": false
+    },
+    {
+      "id": "cancel after the first page is acknowledged",
+      "pollTurns": 1,
+      "copyBytes": 1048576,
+      "acknowledged": true
+    }
+  ]
+}

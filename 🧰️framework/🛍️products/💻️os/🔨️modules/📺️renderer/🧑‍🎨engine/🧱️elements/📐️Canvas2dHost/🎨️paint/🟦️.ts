@@ -1,12 +1,15 @@
 /** 🎨️ Platform canvas painting for typed scene geometry and authored appearance. */
 import { canvasInkCss, type CanvasInk, type CanvasInkPalette } from "../🖋️ink/🟦️.ts";
+import { effectSpread, type CompositeEffect } from "@semio-tech/framework/pixels/compositing";
+import { effectFilter, filterSurface, surfaceEffect, type CanvasEffectCache, type EffectBox } from "./✨️effects/🟦️.ts";
+export { CanvasEffectCache, effectFilter, surfaceEffect, type EffectBox } from "./✨️effects/🟦️.ts";
 import { pathSegmentsToSvgD, drawingTextLines, DRAWING_TEXT_LINE_HEIGHT, constantGradientColor, type PathSegment } from "@semio-tech/framework/2d";
 
 type CanvasPoint = readonly [x: number, y: number];
 
 type CanvasGradientStop = { readonly offset?: number; readonly color?: readonly number[] };
 
-export type CanvasCompositingGroup = {readonly id:string;readonly opacity:number;readonly blendMode:string};
+export type CanvasCompositingGroup = {readonly id:string;readonly opacity:number;readonly blendMode:string;readonly effect?:CompositeEffect};
 
 export type CanvasSceneNode = {
   readonly groups?:readonly CanvasCompositingGroup[];
@@ -30,15 +33,22 @@ export type CanvasSceneNode = {
     readonly cx?: number;
     readonly cy?: number;
     readonly r?: number;
+    readonly angle?: number;
     readonly stops?: readonly CanvasGradientStop[];
+    /** 🧱️ Raster source key, tile size and tile-to-layer transform of a `pattern` fill. */
+    readonly asset?: string;
+    readonly width?: number;
+    readonly height?: number;
+    readonly transform?: readonly number[];
   };
-  readonly stroke?: { readonly color?: readonly number[]; readonly ink?: CanvasInk; readonly width?: number; readonly dash?: readonly number[]; readonly dashOffset?: number; readonly miterLimit?: number; readonly cap?: string; readonly join?: string; readonly screenSpace?: boolean };
+  readonly stroke?: { readonly paint?: CanvasSceneNode["fill"]; readonly color?: readonly number[]; readonly ink?: CanvasInk; readonly width?: number; readonly dash?: readonly number[]; readonly dashOffset?: number; readonly miterLimit?: number; readonly cap?: string; readonly join?: string; readonly screenSpace?: boolean };
   readonly opacity?: number;
   readonly blendMode?: string;
   readonly fillRule?: string;
   readonly visible?: boolean;
   readonly text?: { readonly content?: string; readonly size?: number; readonly fontFamily: "Anta"|"Kelly Slab"|"Share Tech Mono"|"Noto Emoji" };
-  readonly image?: { readonly assetId?: string; readonly src?: string; readonly width?: number; readonly height?: number };
+  /** `crop` is the shown part `[left, top, width, height]` of the image as fractions of its pixels. */
+  readonly image?: { readonly assetId?: string; readonly src?: string; readonly width?: number; readonly height?: number; readonly crop?: readonly [number, number, number, number] };
 };
 
 function rgbaToCss(color: readonly number[] | undefined, opacity = 1): string {
@@ -70,16 +80,26 @@ const BLEND_MODE_TO_COMPOSITE: Readonly<Record<string, GlobalCompositeOperation>
   saturation: "saturation",
   color: "color",
   luminosity: "luminosity",
+  maskAlpha: "destination-in",
+  maskLuminance: "destination-in",
 };
 
 function blendModeToComposite(mode: string | undefined): GlobalCompositeOperation {
   return BLEND_MODE_TO_COMPOSITE[mode ?? "normal"] ?? "source-over";
 }
 
-/** 🪣️ Resolves a fill record into a canvas paint — solid color or gradient (linear/radial, in local layer coordinates). */
-function fillStyleToPaint(ctx: CanvasRenderingContext2D, fill: CanvasSceneNode["fill"], opacity: number, inks: CanvasInkPalette | undefined): string | CanvasGradient | null {
+/** 🪣️ Resolves a fill record into a canvas paint — solid color or gradient (linear/radial/conic, in local layer coordinates). */
+function fillStyleToPaint(ctx: CanvasRenderingContext2D, fill: CanvasSceneNode["fill"], opacity: number, inks: CanvasInkPalette | undefined, tile: (asset: string) => HTMLImageElement | undefined): string | CanvasGradient | CanvasPattern | null {
   if (!fill) return null;
   if (fill.ink) return inkToCss(inks, fill.ink, opacity);
+  if (fill.kind === "pattern") {
+    const image = fill.asset === undefined ? undefined : tile(fill.asset);
+    const pattern = image && ctx.createPattern(image, "repeat");
+    if (!image || !pattern) return null;
+    const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = fill.transform ?? [];
+    pattern.setTransform(new DOMMatrix([a, b, c, d, e, f]).scaleSelf((fill.width ?? image.naturalWidth) / image.naturalWidth, (fill.height ?? image.naturalHeight) / image.naturalHeight));
+    return pattern;
+  }
   if (fill.kind === "linearGradient" || fill.kind === "radialGradient") {
     const degenerate = fill.kind === "linearGradient" ? (fill.x1 ?? 0) === (fill.x2 ?? 0) && (fill.y1 ?? 0) === (fill.y2 ?? 0) : (fill.r ?? 0) <= 0;
     const constant = constantGradientColor(fill.stops ?? [], degenerate);
@@ -92,6 +112,11 @@ function fillStyleToPaint(ctx: CanvasRenderingContext2D, fill: CanvasSceneNode["
   }
   if (fill.kind === "radialGradient" && fill.stops?.length) {
     const gradient = ctx.createRadialGradient(fill.cx ?? 0, fill.cy ?? 0, 0, fill.cx ?? 0, fill.cy ?? 0, Math.max(fill.r ?? 0, 0));
+    for (const stop of fill.stops) gradient.addColorStop(Math.min(1, Math.max(0, stop.offset ?? 0)), rgbaToCss(stop.color, opacity));
+    return gradient;
+  }
+  if (fill.kind === "conicGradient" && fill.stops?.length) {
+    const gradient = ctx.createConicGradient(fill.angle ?? 0, fill.cx ?? 0, fill.cy ?? 0);
     for (const stop of fill.stops) gradient.addColorStop(Math.min(1, Math.max(0, stop.offset ?? 0)), rgbaToCss(stop.color, opacity));
     return gradient;
   }
@@ -166,12 +191,27 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
   }
   applySceneTransform(ctx, layer.transform);
   const path = buildScenePath(layer.segments);
-  const fillPaint = fillStyleToPaint(ctx, layer.fill, opacity, inks);
+  const tile = (asset: string): HTMLImageElement | undefined => {
+    const source = rasterSources?.get(asset);
+    const image = source === undefined ? undefined : imageCache.get(source);
+    return isDecodedImage(image) ? image : undefined;
+  };
+  /** 🫧️ Colour paints carry the layer opacity themselves; a pattern takes it from the context and keeps its pixels unsmoothed. */
+  const painted = (paint: CanvasSceneNode["fill"], draw: () => void): void => {
+    if (paint?.kind !== "pattern" || paint.asset === undefined || !tile(paint.asset)) return draw();
+    const alpha = ctx.globalAlpha, smoothing = ctx.imageSmoothingEnabled;
+    ctx.globalAlpha = alpha * opacity;
+    ctx.imageSmoothingEnabled = false;
+    draw();
+    ctx.globalAlpha = alpha;
+    ctx.imageSmoothingEnabled = smoothing;
+  };
+  const fillPaint = fillStyleToPaint(ctx, layer.fill, opacity, inks, tile);
   const strokeWidth = layer.stroke?.width ?? 1;
   const hasStroke = Boolean(layer.stroke && Number.isFinite(strokeWidth) && strokeWidth > 0);
   if (fillPaint) ctx.fillStyle = fillPaint;
   if (hasStroke) {
-    ctx.strokeStyle = layer.stroke!.ink ? inkToCss(inks, layer.stroke!.ink, opacity) : rgbaToCss(layer.stroke!.color, opacity);
+    ctx.strokeStyle = layer.stroke!.ink ? inkToCss(inks, layer.stroke!.ink, opacity) : fillStyleToPaint(ctx, layer.stroke!.paint, opacity, inks, tile) ?? rgbaToCss(layer.stroke!.color, opacity);
     const unit = layer.stroke!.screenSpace === true ? 1 / screenSpaceStrokeScale(ctx, pixelRatio) : 1;
     ctx.lineWidth = strokeWidth * unit;
     ctx.lineCap = (layer.stroke!.cap as CanvasLineCap) ?? "butt";
@@ -181,8 +221,8 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
     ctx.miterLimit = layer.stroke!.miterLimit ?? 10;
   }
   if (path) {
-    if (fillPaint) ctx.fill(path, layer.fillRule === "nonzero" ? "nonzero" : "evenodd");
-    if (hasStroke) ctx.stroke(path);
+    if (fillPaint) painted(layer.fill, () => ctx.fill(path, layer.fillRule === "nonzero" ? "nonzero" : "evenodd"));
+    if (hasStroke) painted(layer.stroke!.paint, () => ctx.stroke(path));
   }
   if (layer.text?.content) {
     if (!["Anta","Kelly Slab","Share Tech Mono","Noto Emoji"].includes(layer.text.fontFamily)) throw new Error("Canvas text requires an explicit catalog family");
@@ -194,8 +234,8 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
     for (const line of drawingTextLines(layer.text.content)) {
       const baseline = (layer.y ?? 0) + size + index++ * size * DRAWING_TEXT_LINE_HEIGHT;
       if (!line) continue;
-      if (fillPaint) ctx.fillText(line, layer.x ?? 0, baseline);
-      if (hasStroke) ctx.strokeText(line, layer.x ?? 0, baseline);
+      if (fillPaint) painted(layer.fill, () => ctx.fillText(line, layer.x ?? 0, baseline));
+      if (hasStroke) painted(layer.stroke!.paint, () => ctx.strokeText(line, layer.x ?? 0, baseline));
     }
   }
   const source = canvasImageSource(layer, rasterSources);
@@ -205,7 +245,9 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
     const image = imageCache.get(source);
     if (isDecodedImage(image)) {
       ctx.globalAlpha = opacity;
-      ctx.drawImage(image, 0, 0, width, height);
+      const crop = layer.image.crop;
+      if (crop) ctx.drawImage(image, crop[0] * image.naturalWidth, crop[1] * image.naturalHeight, crop[2] * image.naturalWidth, crop[3] * image.naturalHeight, 0, 0, width, height);
+      else ctx.drawImage(image, 0, 0, width, height);
       ctx.globalAlpha = 1;
     }
   }
@@ -213,8 +255,37 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
 }
 
 
+/** 🎭️ Turns a painted matte into the coverage a luminance mask reads: alpha times the sRGB luminance of the CSS masking model. */
+function luminanceToAlpha(ctx: CanvasRenderingContext2D): void {
+  const image = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height), data = image.data;
+  for (let at = 0; at < data.length; at += 4) data[at + 3] = Math.round(data[at + 3]! * (0.2126 * data[at]! + 0.7152 * data[at + 1]! + 0.0722 * data[at + 2]!) / 255);
+  ctx.putImageData(image, 0, 0);
+}
+
+/** 📦️ The scene box records paint inside, `null` when one of them has no computable extent (text). */
+export function canvasContentBox(layers:readonly CanvasSceneNode[]):EffectBox|null{
+  let box:EffectBox=[Infinity,Infinity,-Infinity,-Infinity];
+  for(const layer of layers){
+    const image=layer.image as {width?:number;height?:number}|undefined,segments=layer.segments;
+    if(layer.text||!segments?.length&&!(image?.width&&image.height)) return null;
+    const[a,b,c,d,e,f]=(layer.transform??[1,0,0,1,0,0]) as readonly [number,number,number,number,number,number];
+    const points:(readonly[number,number])[]=image?.width&&image.height?[[0,0],[image.width,0],[0,image.height],[image.width,image.height]]:[];
+    for(const segment of segments??[]){
+      const row=segment as {to?:readonly[number,number];ctrl?:readonly[number,number];ctrl1?:readonly[number,number];ctrl2?:readonly[number,number];rx?:number;ry?:number};
+      for(const point of [row.to,row.ctrl,row.ctrl1,row.ctrl2]) if(point) points.push(point);
+      if(row.to&&row.rx!==undefined&&row.ry!==undefined){const reach=2*Math.max(Math.abs(row.rx),Math.abs(row.ry));points.push([row.to[0]-reach,row.to[1]-reach],[row.to[0]+reach,row.to[1]+reach]);}
+    }
+    const pad=((layer.stroke as {width?:number}|undefined)?.width??0)*4*Math.sqrt(a*a+b*b+c*c+d*d);
+    for(const[x,y] of points){const px=a*x+c*y+e,py=b*x+d*y+f;box=[Math.min(box[0],px-pad),Math.min(box[1],py-pad),Math.max(box[2],px+pad),Math.max(box[3],py+pad)];}
+  }
+  return box;
+}
+
+/** ✨️ What a repaint shares with the effect cache: whether a gesture is dragging, and what else changes the picture. */
+export type CanvasEffectPass={readonly cache:CanvasEffectCache;readonly draft:boolean;readonly stamp:string;readonly level?:number};
+
 /** 🧩️ Paints isolated group and leaf scopes with viewport-aligned reusable surfaces. */
-export function paintCompositedLayers<T extends CanvasSceneNode>(root:CanvasRenderingContext2D,layers:readonly T[],paint:(ctx:CanvasRenderingContext2D,layer:T,index:number)=>void,allocate:(depth:number,width:number,height:number)=>CanvasRenderingContext2D):void {
+export function paintCompositedLayers<T extends CanvasSceneNode>(root:CanvasRenderingContext2D,layers:readonly T[],paint:(ctx:CanvasRenderingContext2D,layer:T,index:number)=>void,allocate:(depth:number,width:number,height:number)=>CanvasRenderingContext2D,effects?:CanvasEffectPass):void {
   let previous:readonly CanvasCompositingGroup[]=[];
   const opened=new Set<string>();
   const commonDepth=(a:readonly CanvasCompositingGroup[],b:readonly CanvasCompositingGroup[])=>{
@@ -233,26 +304,54 @@ export function paintCompositedLayers<T extends CanvasSceneNode>(root:CanvasRend
     previous=groups;
   }
   const camera=root.getTransform(),width=root.canvas.width,height=root.canvas.height;
+  const cached=effects!==undefined&&camera.b===0&&camera.c===0&&camera.a>0&&camera.d>0;
+  const margin=cached?0:Math.min(1024,layers.reduce((most,layer)=>Math.max(most,(layer.groups??[]).reduce((total,group)=>total+(group.effect?effectSpread(surfaceEffect(group.effect,camera)):0),0)),0));
   const scopes:{group:CanvasCompositingGroup;ctx:CanvasRenderingContext2D}[]=[];
   const surface=(depth:number)=>{
-    const ctx=allocate(depth,width,height);
-    ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.clearRect(0,0,width,height);
-    ctx.setTransform(camera.a,camera.b,camera.c,camera.d,camera.e,camera.f);
+    const ctx=allocate(depth,width+2*margin,height+2*margin);
+    ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.clearRect(0,0,width+2*margin,height+2*margin);
+    ctx.setTransform(camera.a,camera.b,camera.c,camera.d,camera.e+margin,camera.f+margin);
     return ctx;
   };
-  const composite=(target:CanvasRenderingContext2D,source:CanvasRenderingContext2D,opacity:number,blendMode:string)=>{
-    target.save();target.setTransform(1,0,0,1,0,0);target.globalAlpha=Math.min(1,Math.max(0,opacity));target.globalCompositeOperation=blendModeToComposite(blendMode);target.drawImage(source.canvas,0,0);target.restore();
+  const draw=(target:CanvasRenderingContext2D,bitmap:HTMLCanvasElement,opacity:number,blendMode:string,filter?:string)=>{
+    const at=target===root&&margin?-margin:0;
+    target.save();if(filter) target.filter=filter;target.setTransform(1,0,0,1,0,0);target.globalAlpha=Math.min(1,Math.max(0,opacity));target.globalCompositeOperation=blendModeToComposite(blendMode);target.drawImage(bitmap,at,at);target.restore();
+  };
+  const composite=(target:CanvasRenderingContext2D,source:CanvasRenderingContext2D,opacity:number,blendMode:string,effect?:CompositeEffect)=>{
+    if(blendMode==="maskLuminance") luminanceToAlpha(source);
+    const scaled=effect&&surfaceEffect(effect,camera),native=!!scaled&&"filter" in target;
+    if(scaled&&!native) filterSurface(source,scaled);
+    draw(target,source.canvas,opacity,blendMode,scaled&&native?effectFilter(scaled):undefined);
   };
   const close=()=>{
     const scope=scopes.pop()!;
-    composite(scopes.at(-1)?.ctx??root,scope.ctx,scope.group.opacity,scope.group.blendMode);
+    composite(scopes.at(-1)?.ctx??root,scope.ctx,scope.group.opacity,scope.group.blendMode,scope.group.effect);
   };
   previous=[];
+  let skipped=0;
   for(const [index,layer] of layers.entries()) {
-    if(layer.visible===false) continue;
+    if(index<skipped||layer.visible===false) continue;
     const groups=layer.groups??[],common=commonDepth(previous,groups);
     while(scopes.length>common) close();
-    for(const group of groups.slice(common)) scopes.push({group,ctx:surface(scopes.length)});
+    for(let depth=common;depth<groups.length;depth++) {
+      const group=groups[depth]!;
+      if(group.effect&&cached) {
+        let end=index;
+        while(end<layers.length&&(layers[end]!.visible===false||layers[end]!.groups?.[depth]?.id===group.id)) end++;
+        const sources=layers.slice(index,end),level=(effects.level??0)+1;
+        const inner=()=>sources.map(source=>({...source,groups:source.groups?.slice(depth+1)}));
+        const shown=effects.cache.show(group.id,{sources,effect:group.effect,scaleX:camera.a,scaleY:camera.d,view:[-camera.e/camera.a,-camera.f/camera.d,(width-camera.e)/camera.a,(height-camera.f)/camera.d],content:canvasContentBox(sources),draft:effects.draft,stamp:effects.stamp},
+          surface=>paintCompositedLayers(surface,inner(),paint,(nested,columns,rows)=>allocate(level*64+nested,columns,rows),{...effects,level}));
+        if(shown) {
+          const target=scopes.at(-1)?.ctx??root,[left,top,right,bottom]=shown.region;
+          target.save();target.setTransform(1,0,0,1,0,0);target.globalAlpha=Math.min(1,Math.max(0,group.opacity));target.globalCompositeOperation=blendModeToComposite(group.blendMode);
+          target.drawImage(shown.bitmap,Math.round(left*camera.a+camera.e),Math.round(top*camera.d+camera.f),Math.round((right-left)*camera.a),Math.round((bottom-top)*camera.d));target.restore();
+        }
+        skipped=end;previous=groups.slice(0,depth);break;
+      }
+      scopes.push({group,ctx:surface(scopes.length)});
+    }
+    if(index<skipped) continue;
     const target=scopes.at(-1)?.ctx??root,opacity=layer.opacity??1,blendMode=layer.blendMode??"normal";
     if(opacity!==1 || blendMode!=="normal") {
       const ctx=surface(scopes.length);

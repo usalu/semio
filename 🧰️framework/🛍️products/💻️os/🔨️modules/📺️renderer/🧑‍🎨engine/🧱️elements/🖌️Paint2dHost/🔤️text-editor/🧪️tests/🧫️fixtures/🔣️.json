@@ -1,0 +1,8 @@
+{
+  "boxes": [
+    { "value": "", "align": "start", "expected": { "rows": 1, "columns": 8, "width": null, "shift": 0 } },
+    { "value": "Hallo\nWelt, schöne Grüße", "align": "center", "expected": { "rows": 2, "columns": 19, "width": null, "shift": 0.5 } },
+    { "value": "🙂🙂🙂🙂🙂🙂🙂🙂🙂", "align": "end", "expected": { "rows": 1, "columns": 10, "width": null, "shift": 1 } },
+    { "value": "boxed", "align": "end", "width": 200, "expected": { "rows": 1, "columns": 8, "width": 200, "shift": 0 } }
+  ]
+}

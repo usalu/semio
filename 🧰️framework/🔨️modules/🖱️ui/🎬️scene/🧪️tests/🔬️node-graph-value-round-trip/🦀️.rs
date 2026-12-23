@@ -32,7 +32,7 @@ fn node_graph_operator_catalogue_records_round_trip() {
         NodeGraphOperatorChannelRecord { code: "c".into(), abbreviation: "C".into(), name: "Chan".into(), full_name: "Channel".into(), operators: vec!["op".into()], value_types: vec!["geometry".into()], item_types: Vec::new(), default_json: Some("null".into()), label: None, cardinality: "one".into() };
     let operator = NodeGraphOperatorRecord {
         id: "op1".into(),
-        extension: "core".into(),
+        extension: "primitive".into(),
         name: "Op".into(),
         abbreviation: "O".into(),
         icon: "icon".into(),

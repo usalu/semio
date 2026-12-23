@@ -1,4 +1,5 @@
 {
+  "restrictionRowLimit": {"restrictedTiles": 64, "rows": 66},
   "schema": "s.wfc.grid2d",
   "seed": "18446744073709551615",
   "solver": {
@@ -161,6 +162,24 @@
     "largeTextBytes": 100000,
     "smallOwnedBytes": 128
   },
+  "restricted": [
+    {
+      "x": 4294967295,
+      "y": 0,
+      "tileIds": [
+        "bitmap",
+        "vector 🧬",
+        "bitmap"
+      ]
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "tileIds": [
+        "image"
+      ]
+    }
+  ],
   "literalIdentityStates": [
     {
       "tileIds": [

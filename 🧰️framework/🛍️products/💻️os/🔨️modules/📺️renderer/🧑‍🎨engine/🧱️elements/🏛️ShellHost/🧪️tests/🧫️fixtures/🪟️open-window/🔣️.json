@@ -1,0 +1,73 @@
+{
+  "description": "openWindow: the kind is opened in the current layout when closed, raised when open (never doubled), and its seeding action reaches that window. / openWindow: die Fensterart wird im aktuellen Layout geöffnet, wenn sie geschlossen ist, sonst nach vorn geholt (nie verdoppelt), und ihre Startaktion erreicht dieses Fenster.",
+  "windowKinds": ["plan", "section", "world"],
+  "cases": [
+    {
+      "name": "opens a closed kind and shows the asked view in it",
+      "open": ["plan", "world"],
+      "extra": [],
+      "active": "plan",
+      "effects": [{ "kind": "section", "params": { "action": "setView", "args": { "field": "view", "value": "v-section-a" } } }],
+      "expected": {
+        "windows": ["plan", "world", "section"],
+        "active": "section",
+        "noted": ["section"],
+        "notices": ["shell.window-focus.announced"],
+        "dispatched": [{ "action": "setView", "args": { "field": "view", "value": "v-section-a", "windowId": "section", "windowKindId": "section" } }]
+      }
+    },
+    {
+      "name": "raises the open window instead of opening a second one",
+      "open": ["plan", "section", "world"],
+      "extra": [],
+      "active": "plan",
+      "effects": [{ "kind": "section", "params": { "action": "setView", "args": { "field": "view", "value": "v-section-b" } } }],
+      "expected": {
+        "windows": ["plan", "section", "world"],
+        "active": "section",
+        "noted": [],
+        "notices": ["shell.window-focus.announced"],
+        "dispatched": [{ "action": "setView", "args": { "field": "view", "value": "v-section-b", "windowId": "section", "windowKindId": "section" } }]
+      }
+    },
+    {
+      "name": "addresses a window of the kind the person opened by hand",
+      "open": ["plan", "section-2"],
+      "extra": [{ "id": "section-2", "windowKindId": "section" }],
+      "active": "plan",
+      "effects": [{ "kind": "section", "params": { "action": "setView", "args": { "field": "view", "value": "v-section-a" } } }],
+      "expected": {
+        "windows": ["plan", "section-2"],
+        "active": "section-2",
+        "noted": [],
+        "notices": ["shell.window-focus.announced"],
+        "dispatched": [{ "action": "setView", "args": { "field": "view", "value": "v-section-a", "windowId": "section-2", "windowKindId": "section" } }]
+      }
+    },
+    {
+      "name": "opens a window without params and dispatches nothing",
+      "open": ["plan"],
+      "extra": [],
+      "active": "plan",
+      "effects": [{ "kind": "world", "params": null }],
+      "expected": { "windows": ["plan", "world"], "active": "world", "noted": ["world"], "notices": ["shell.window-focus.announced"], "dispatched": [] }
+    },
+    {
+      "name": "opens one window for two requests of one batch",
+      "open": ["plan"],
+      "extra": [],
+      "active": "plan",
+      "effects": [{ "kind": "world", "params": null }, { "kind": "world", "params": null }],
+      "expected": { "windows": ["plan", "world"], "active": "world", "noted": ["world", "world"], "notices": ["shell.window-focus.announced", "shell.window-focus.announced"], "dispatched": [] }
+    },
+    {
+      "name": "refuses a kind the app never declared",
+      "open": ["plan"],
+      "extra": [],
+      "active": "plan",
+      "effects": [{ "kind": "nowhere", "params": { "action": "setView", "args": { "field": "view", "value": "v-section-a" } } }],
+      "expected": { "windows": ["plan"], "active": "plan", "noted": [], "notices": ["shell.window-focus.refused"], "dispatched": [] }
+    }
+  ],
+  "invalidParams": [{ "args": { "value": "v" } }, { "action": "setView", "args": { "windowId": "plan" } }, { "action": "" }, { "view": "v" }, []]
+}

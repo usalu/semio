@@ -944,7 +944,7 @@ export async function verifyActiveInferenceCancellationV1(session: Pick<McpClien
   const progressRows = (job: Record<string, unknown> | undefined) => Array.isArray(job?.progress) ? job.progress.length : 0;
   let nextEvent = 0;
   const observe = async (page: typeof submitted, waiting: (job: ReturnType<typeof jobFrom>) => boolean) => {
-    const deadline = performance.now() + submit.maximumElapsedMilliseconds;
+    const deadline = performance.now() + pins.inferenceLimits.maximumElapsedMilliseconds;
     for (let poll = 0;; poll++) {
       const current = jobFrom(page);
       const cursor = current?.nextCursor;

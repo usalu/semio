@@ -39,7 +39,7 @@ pub fn definition() -> WindowKindDefinition {
 //#region 🔖️Render
 /// 🖼️ Projects a published flow evaluation without starting work during render.
 pub fn evaluated_layers(evaluation: Option<&str>) -> Vec<semio_framework_pack_json::Value> {
-    evaluation.map_or_else(Vec::new, |text| semio_s_artifact_procedural_2d_io_text::snapshot::evaluated_drawing_layers(text, WINDOW_KIND_ID))
+    evaluation.map_or_else(Vec::new, |text| semio_os_flow_preview::evaluated_drawing_layers(text, WINDOW_KIND_ID))
 }
 
 /// 👁️ Renders the canvas from the instance's most recent evaluation.

@@ -182,6 +182,7 @@ impl EventRouter {
                 true
             }
             UiNode::Input(input) if input.input_kind == "colorSwatch" => {
+                semio_ui_wgpu_layout::colour_picker::record_recent_colour(&input.value);
                 let (change, parent) = (input.on_change.clone(), node.parent);
                 if let Some(fired) = fired_action(&change, Trigger::Change, DslValue::String(input.value.clone())) {
                     self.push_app_command(tree, id, fired, out);
@@ -216,11 +217,14 @@ impl EventRouter {
 
     /// ⌨️ The keys of a focused `date` or `color` field, as the browser's own pickers answer them. Closed: Enter (unless a typed draft waits to commit), Space and ArrowDown open the popup. A date popup: arrows one day or week, Page one month (Shift: one year), Home and End the week's ends move the focused day (the shown month follows), Enter and Space pick it and close. A colour popup: arrows walk the swatches, Home and End jump, Enter and Space pick the highlighted one. Escape stays with the generic overlay close; `Tab` closes and moves on.
     pub(super) fn route_picker_key(&mut self, tree: &mut UiTree, key: &str, modifiers: EventModifiers, out: &mut Vec<UiCommand>) -> bool {
-        use semio_ui_wgpu_layout::colour_picker::{colour_value, swatch_key, COLOUR_SWATCHES};
+        use semio_ui_wgpu_layout::colour_picker::{colour_value, recent_colours, record_recent_colour, swatch_colour, swatch_key_with, COLOUR_SWATCHES};
         use semio_ui_wgpu_layout::date_picker::{date_key, focus_date, is_picker_kind, DateKey};
         let Some(id) = self.focus.focused else { return false };
         let Some(node) = tree.node(id) else { return false };
         let UiNode::Input(input) = &node.spec.0 else { return false };
+        if input.input_kind == "colorSwatch" {
+            return matches!(key, "Enter" | "NumpadEnter" | " ") && input.presence.state != UiState::Disabled && !modifiers.ctrl && !modifiers.meta && self.picker_release(tree, id, out);
+        }
         if !is_picker_kind(&input.input_kind) || input.presence.state == UiState::Disabled || modifiers.ctrl || modifiers.meta {
             return false;
         }
@@ -266,13 +270,14 @@ impl EventRouter {
         } else {
             let current = highlighted.or_else(|| colour_value(&value).and_then(|hex| COLOUR_SWATCHES.iter().position(|swatch| *swatch == hex))).unwrap_or(0);
             if matches!(key, "Enter" | " ") {
-                if let Some(hex) = highlighted.and_then(|slot| COLOUR_SWATCHES.get(slot)) {
-                    pick(self, tree, (*hex).to_string(), out);
+                if let Some(hex) = highlighted.and_then(|slot| swatch_colour(slot, &recent_colours())) {
+                    record_recent_colour(&hex);
+                    pick(self, tree, hex, out);
                     return true;
                 }
                 return false;
             }
-            let Some(next) = swatch_key(key, current) else { return false };
+            let Some(next) = swatch_key_with(key, current, recent_colours().len()) else { return false };
             if let Some(node) = tree.node_mut(id) {
                 node.state.highlighted = Some(next);
             }

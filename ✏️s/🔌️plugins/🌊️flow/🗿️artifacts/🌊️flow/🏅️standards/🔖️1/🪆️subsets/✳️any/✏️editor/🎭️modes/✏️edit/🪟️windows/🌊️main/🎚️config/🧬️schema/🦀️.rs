@@ -19,7 +19,9 @@ pub struct FlowMainWindowConfig {
     pub grid_snap_enabled: bool,
     pub grid_factor: f64,
     pub catalogue_sections_json: String,
-    pub automation_enabled_json: String,
+    pub cluster_view_json: String,
+    pub preview_display: String,
+    pub preview_quality: String,
 }
 
 impl Default for FlowMainWindowConfig {
@@ -33,7 +35,9 @@ impl Default for FlowMainWindowConfig {
             grid_snap_enabled: false,
             grid_factor: FLOW_DEFAULT_GRID_FACTOR,
             catalogue_sections_json: "[]".into(),
-            automation_enabled_json: "{}".into(),
+            cluster_view_json: String::new(),
+            preview_display: "solid".into(),
+            preview_quality: "automatic".into(),
         }
     }
 }

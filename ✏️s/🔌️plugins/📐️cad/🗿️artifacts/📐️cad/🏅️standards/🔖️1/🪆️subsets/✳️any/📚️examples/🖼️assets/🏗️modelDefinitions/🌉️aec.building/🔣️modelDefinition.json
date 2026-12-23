@@ -10,5 +10,5 @@
     "native": { "en": "Classic structural model definition assets.", "de": "Assets der klassischen Tragwerks-Modelldefinition." },
     "reuse": { "en": "Classic structural model definition assets.", "de": "Assets der klassischen Tragwerks-Modelldefinition." }
   },
-  "kinds": ["transformation", "typology"]
+  "kinds": ["attribute", "transformation", "typology"]
 }

@@ -5,7 +5,8 @@
 //! are live: dragging an end moves the wall's end (`set-wall-axis`), dragging the midpoint bends the wall through the pointer (`set-wall-axis` with a bulge). With one slab or roof selected every corner of its outline is a handle: dragging one
 //! reshapes the outline (`set-slab-boundary`, `set-roof-footprint`). Pressing an opening and
 //! dragging slides it along its host or onto another wall (`move-opening`, with the new host when it lands on another wall). A selected opening shows its distances to both ends of the
-//! host; Tab chooses one and a typed number sets it. In the section window the top line of every storey is a handle: dragging it sets the
+//! host; Tab chooses one and a typed number sets it. A section or elevation window picks, extends and boxes the selection as a plan does, on the drawing of its view ([`SectionPick`](semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::pick::SectionPick)).
+//! In the section window the top line of every storey is a handle: dragging it sets the
 //! storey height (`set-storey-height`) and every wall, opening and stair that follows the storey follows by inference. While a vertex of a railing, ramp or MEP path or a handle of a stair is
 //! dragged, its length and angle (the stair's direction: the angle) can be typed; while the base or top of a column is dragged a typed number sets the column's height. In 3D a press that
 //! the host found on the selection drags the selection by how far the pointer travels on the working plane, and the base and top of a selected column are dragged by the height the camera sees.
@@ -58,18 +59,19 @@ enum Mode {
     ColumnEnd { id: String, upper: bool, value: f64 },
     Route { id: String, index: usize, from: P, current: P, turn: bool },
     Sliding { id: String, from: (String, f64), origin: P, current: P, lift: P, reach: f64, release: Option<Pick> },
-    Height { storey: String, value: f64 },
+    Height { storey: String, value: f64, origin: f64, release: Option<Pick> },
 }
 
-/// 🎯️ The select tool: its mode, and which distance of the selected opening is typed (`true` the one to the host end).
+/// 🎯️ The select tool: its mode, which distance of the selected opening is typed (`true` the one to the host end) and the element an idle pointer is over in a plan, section or elevation.
 pub struct Select {
     mode: Mode,
     focus: Option<bool>,
+    hover: Option<String>,
 }
 
 impl Default for Select {
     fn default() -> Self {
-        Self { mode: Mode::Idle, focus: None }
+        Self { mode: Mode::Idle, focus: None, hover: None }
     }
 }
 
@@ -370,6 +372,54 @@ fn target_of(ctx: &ToolContext<'_>, id: &str) -> Option<(String, String)> {
     kind_holding(ctx.snapshot, id).map(|row| (row.kind.to_string(), id.to_string()))
 }
 
+/// 👪️ The group that holds the element.
+fn group_of<'a>(snapshot: &'a semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, id: &str) -> Option<&'a str> {
+    snapshot.groups.iter().find(|(_, group)| group.members.iter().any(|member| member == id)).map(|(group, _)| group.as_str())
+}
+
+/// 👪️ What a pick of `id` selects: the shown members of its group, the element alone inside the entered group or without one.
+fn expanded(ctx: &ToolContext<'_>, id: &str) -> Vec<(String, String)> {
+    let sees = ctx.sees();
+    match group_of(ctx.snapshot, id).filter(|group| *group != ctx.entered).and_then(|group| ctx.snapshot.groups.get(group)) {
+        Some(group) => group.members.iter().filter(|member| sees(member)).filter_map(|member| target_of(ctx, member)).collect(),
+        None => target_of(ctx, id).into_iter().collect(),
+    }
+}
+
+/// 🖱️ What a context menu opened at `pointer` selects first: the element there with its group, nothing when it is selected already or nothing lies there.
+pub fn context_pick(ctx: &ToolContext<'_>, pointer: &Pointer) -> Step {
+    let reach = pointer.tolerance * PICK_PIXELS;
+    if on_handle(ctx, pointer.at, reach * 1.5) {
+        return Step::default();
+    }
+    match ctx.pick_shown(pointer.at, reach) {
+        Some(id) if !ctx.selected.contains(&id) => {
+            let targets = expanded(ctx, &id);
+            if targets.is_empty() {
+                Step::default()
+            } else {
+                Step { enter: leaving(ctx, Some(&id)), ..Step::select(targets, "replace") }
+            }
+        }
+        _ => Step::default(),
+    }
+}
+
+/// 🔧️ Whether `at` lies on a handle of the selection, which a context menu keeps.
+fn on_handle(ctx: &ToolContext<'_>, at: P, reach: f64) -> bool {
+    if let Surface::Section { start, end } = &ctx.surface {
+        return column_ends(ctx.snapshot, ctx.inference, ctx.selected, *start, *end).is_some_and(|(_, along, base, top)| corner_at(&[[along, base], [along, top]], at, reach).is_some());
+    }
+    wall_handles(ctx.snapshot, ctx.selected).is_some_and(|(_, handles)| handle_at(&handles, at, reach).is_some())
+        || outline_handles(ctx.snapshot, ctx.selected).is_some_and(|(_, _, corners)| corner_at(&corners, at, reach).or_else(|| corner_at(&edge_midpoints(&corners), at, reach)).is_some())
+        || route_handles(ctx.snapshot, ctx.selected).is_some_and(|(_, vertices)| corner_at(&vertices, at, reach).is_some())
+}
+
+/// 🚪️ Leaving the entered group when the picked element is not one of its members.
+fn leaving(ctx: &ToolContext<'_>, id: Option<&str>) -> Option<String> {
+    (!ctx.entered.is_empty() && id.and_then(|id| group_of(ctx.snapshot, id)) != Some(ctx.entered)).then(String::new)
+}
+
 /// 🧩️ The drawn paths of every element of a plan, arcs flattened, each with whether it is closed.
 fn element_paths(linework: &PlanLinework) -> BTreeMap<&str, Vec<(Vec<P>, bool)>> {
     let path = |vertices: &[PlanVertex], closed: bool| -> Vec<P> {
@@ -389,6 +439,17 @@ fn element_paths(linework: &PlanLinework) -> BTreeMap<&str, Vec<(Vec<P>, bool)>>
         found.entry(line.element.as_str()).or_default().push((path(&line.vertices, line.closed), line.closed));
     }
     found
+}
+
+/// 🫳️ The dashed outlines of the element `id` the idle pointer is over, from paths gathered once per model and lists.
+fn hover_marks(ctx: &ToolContext<'_>, id: &str) -> Vec<Mark> {
+    let outlined = |paths: &[(Vec<P>, bool)]| -> Vec<Mark> { paths.iter().map(|(points, closed)| Mark::path(points, *closed, Style::Selection)).collect() };
+    if matches!(ctx.surface, Surface::Section { .. }) {
+        return ctx.section_pick().map(|pick| outlined(&pick.paths_of(id))).unwrap_or_default();
+    }
+    let Some((storey, linework)) = ctx.storey().zip(linework(ctx)) else { return Vec::new() };
+    let paths = ctx.memo("hover-paths", &ctx.view_key(storey), || element_paths(linework).into_iter().map(|(element, paths)| (element.to_string(), paths)).collect::<BTreeMap<_, _>>());
+    paths.get(id).map(|paths| outlined(paths)).unwrap_or_default()
 }
 
 fn in_marquee(start: P, end: P) -> [f64; 4] {
@@ -426,15 +487,31 @@ fn crosses(rect: [f64; 4], (points, closed): &(Vec<P>, bool)) -> bool {
 }
 
 fn marquee_targets(ctx: &ToolContext<'_>, start: P, end: P) -> Vec<(String, String)> {
-    let Some(linework) = linework(ctx) else { return Vec::new() };
+    let section = ctx.section_pick();
+    let paths = match &ctx.surface {
+        Surface::Section { .. } => section.as_ref().map(|pick| pick.element_paths()),
+        _ => linework(ctx).map(element_paths),
+    };
+    let Some(paths) = paths else { return Vec::new() };
     let rect = in_marquee(start, end);
     let crossing = end[0] < start[0];
     let shown = ctx.shown();
-    element_paths(linework)
+    let sees = ctx.sees();
+    let reaches = |element: &str| if matches!(ctx.surface, Surface::Section { .. }) { shown.element(element) } else { sees(element) };
+    let hits: Vec<String> = paths
         .into_iter()
-        .filter(|(element, _)| shown.element(element))
+        .filter(|(element, _)| reaches(element))
         .filter(|(_, paths)| if crossing { paths.iter().any(|path| crosses(rect, path)) } else { paths.iter().all(|(points, _)| points.iter().all(|at| inside_rect(rect, *at))) })
-        .filter_map(|(element, _)| target_of(ctx, element))
+        .map(|(element, _)| element.to_string())
+        .collect();
+    semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::grouped(ctx.snapshot, &hits, ctx.entered)
+        .iter()
+        .filter(|member| reaches(member))
+        .filter_map(|member| target_of(ctx, member))
+        .map(|(kind, id)| (id, kind))
+        .collect::<BTreeMap<_, _>>()
+        .into_iter()
+        .map(|(id, kind)| (kind, id))
         .collect()
 }
 //#endregion 🔖️Picking
@@ -452,10 +529,17 @@ impl Select {
                 }
             }
             let hit = ctx.inference.storey_levels.iter().find(|(_, level)| (v - level.top_elevation).abs() <= reach && u >= -SECTION_REACH - reach && u <= length + SECTION_REACH + reach).map(|(storey, level)| (storey.clone(), level.top_elevation));
+            let picked = ctx.pick_shown(pointer.at, reach).filter(|id| target_of(ctx, id).is_some());
+            let merge = pointer.modifiers.merge();
             if let Some((storey, value)) = hit {
-                self.mode = Mode::Height { storey, value };
+                let release = picked.map(|id| Pick { targets: expanded(ctx, &id), merge });
+                self.mode = Mode::Height { storey, value, origin: v, release };
+                return Step::default();
             }
-            return Step::default();
+            return match picked {
+                Some(id) => Step { enter: leaving(ctx, Some(&id)), ..Step::select(expanded(ctx, &id), merge) },
+                None => self.marquee(ctx, pointer),
+            };
         }
         if let Some(mode) = column_in_world(ctx, pointer.at, reach * 1.5) {
             self.mode = mode;
@@ -491,7 +575,6 @@ impl Select {
             }
         }
         let hit = ctx.pick_element(pointer.at, reach);
-        let merge = pointer.modifiers.merge();
         if matches!(ctx.surface, Surface::World { .. }) {
             return match hit.filter(|id| ctx.selected.contains(id)).and_then(|id| target_of(ctx, &id)) {
                 Some(target) => self.press(ctx, pointer, target, reach),
@@ -500,25 +583,32 @@ impl Select {
         }
         match hit.and_then(|id| target_of(ctx, &id)) {
             Some((kind, id)) => self.press(ctx, pointer, (kind, id), reach),
-            None => {
-                self.mode = Mode::Marquee { start: pointer.at, current: pointer.at, merge };
-                if merge == "replace" { Step::select(Vec::new(), "replace") } else { Step::default() }
-            }
+            None => self.marquee(ctx, pointer),
         }
+    }
+
+    /// 🔲️ A press on nothing: a selection box starts, and without a held modifier the selection is dropped.
+    fn marquee(&mut self, ctx: &ToolContext<'_>, pointer: &Pointer) -> Step {
+        let merge = pointer.modifiers.merge();
+        self.mode = Mode::Marquee { start: pointer.at, current: pointer.at, merge };
+        let step = if merge == "replace" { Step::select(Vec::new(), "replace") } else { Step::default() };
+        Step { enter: leaving(ctx, None), ..step }
     }
 
     /// 👆️ A press on an element: a selected one keeps the selection until release, another one is picked at once; what is pressed can then be dragged.
     fn press(&mut self, ctx: &mut ToolContext<'_>, pointer: &Pointer, target: (String, String), reach: f64) -> Step {
         let (merge, id) = (pointer.modifiers.merge(), target.1.clone());
         let held = ctx.selected.contains(&id);
+        let targets = expanded(ctx, &id);
+        let enter = leaving(ctx, Some(&id));
         if !held && merge == "subtractive" {
-            return Step::select(vec![target], merge);
+            return Step { enter, ..Step::select(targets, merge) };
         }
         let mut ids = if held || merge != "replace" { ctx.selected.to_vec() } else { Vec::new() };
         if !held {
-            ids.push(id.clone());
+            ids.extend(targets.iter().map(|(_, member)| member.clone()).filter(|member| !ctx.selected.contains(member) || merge == "replace"));
         }
-        let release = (held && !matches!(ctx.surface, Surface::World { .. })).then(|| Pick { targets: vec![target.clone()], merge });
+        let release = (held && !matches!(ctx.surface, Surface::World { .. })).then(|| Pick { targets: targets.clone(), merge });
         ids.retain(|id| placement(ctx.snapshot, id).is_some());
         match ctx.snapshot.openings.get(&id) {
             Some(opening) if ids.is_empty() => self.mode = Mode::Sliding { id, from: (opening.host.clone(), opening.offset), origin: pointer.at, current: pointer.at, lift: [0.0, 0.0], reach, release },
@@ -527,7 +617,8 @@ impl Select {
                 self.mode = Mode::Drag { ids, origin: pointer.at, base, current: base, copy: false, dragging: false, free: false, release };
             }
         }
-        if held { Step::default() } else { Step::select(vec![target], merge) }
+        let step = if held { Step::default() } else { Step::select(targets, merge) };
+        Step { enter, ..step }
     }
 
     /// 🫳️ A press in 3D that the host found on the selection although the point of the working plane below the pointer is off it (a tall element seen at an angle): what is selected is dragged by
@@ -586,6 +677,9 @@ impl Select {
             }
             Mode::Vertex { id, index, origin, .. } => {
                 let still = dist(origin, pointer.at) <= DRAG_PIXELS * pointer.tolerance;
+                if still && pointer.modifiers.copies() && outline_of(ctx.snapshot, &id).is_some_and(|(_, vertices)| vertices.len() <= 3) {
+                    return Step::refuse(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::CORNER_MINIMUM);
+                }
                 let boundary = match outline_of(ctx.snapshot, &id) {
                     Some((_, vertices)) if still => pointer.modifiers.copies().then(|| removed_corner(vertices, index)).flatten(),
                     Some((_, vertices)) => moved_corner(vertices, index, ctx.snapped(pointer, None, std::slice::from_ref(&id), &[]).point),
@@ -627,7 +721,11 @@ impl Select {
                     Some((_, _, _, false)) | None => Step::default(),
                 }
             }
-            Mode::Height { storey, .. } => {
+            Mode::Height { storey, origin, release, .. } => {
+                if (pointer.at[1] - origin).abs() <= DRAG_PIXELS * pointer.tolerance {
+                    let enter = release.as_ref().and_then(|pick| leaving(ctx, pick.targets.first().map(|(_, id)| id.as_str())));
+                    return Step { enter, pick: release, ..Step::default() };
+                }
                 let (Some(level), Some(row)) = (ctx.inference.storey_levels.get(&storey), ctx.snapshot.storeys.get(&storey)) else { return Step::default() };
                 let height = (((pointer.at[1] - level.elevation) / HEIGHT_STEP).round() * HEIGHT_STEP).max(HEIGHT_MINIMUM);
                 if (height - row.height).abs() < 1e-9 {
@@ -645,6 +743,7 @@ impl Tool for Select {
             ToolEvent::Down(pointer) => {
                 self.mode = Mode::Idle;
                 self.focus = None;
+                self.hover = None;
                 self.down(ctx, pointer)
             }
             ToolEvent::Move(pointer) => {
@@ -666,18 +765,40 @@ impl Tool for Select {
                     Mode::ColumnEnd { id, value, .. } => *value = level_of(ctx, id, pointer.at).unwrap_or(*value),
                     Mode::Route { current, .. } => *current = ctx.snapped(pointer, None, &[], &[]).point,
                     Mode::Height { value, .. } => *value = pointer.at[1],
-                    Mode::Idle => {}
+                    Mode::Idle => self.hover = matches!(ctx.surface, Surface::Plan { .. } | Surface::Section { .. }).then(|| ctx.pick_shown(pointer.at, pointer.tolerance * PICK_PIXELS)).flatten(),
                 }
                 Step::default()
             }
             ToolEvent::Up(pointer) => self.release(ctx, pointer),
+            ToolEvent::Escape if self.mode == Mode::Idle && ctx.snapshot.groups.contains_key(ctx.entered) => {
+                self.focus = None;
+                let shown = ctx.shown();
+                let targets = ctx.snapshot.groups.get(ctx.entered).map(|group| group.members.iter().filter(|member| shown.element(member)).filter_map(|member| target_of(ctx, member)).collect()).unwrap_or_default();
+                Step { enter: Some(String::new()), ..Step::select(targets, "replace") }
+            }
             ToolEvent::Escape | ToolEvent::Lost => {
                 let deselect = matches!(event, ToolEvent::Escape) && self.mode == Mode::Idle && !ctx.selected.is_empty();
                 self.mode = Mode::Idle;
                 self.focus = None;
+                self.hover = None;
                 if deselect { Step::select(Vec::new(), "replace") } else { Step::default() }
             }
-            ToolEvent::Double(_) | ToolEvent::Finish => Step::default(),
+            ToolEvent::Double(pointer) => {
+                if let Some((element, at)) = semio_s_artifact_bim_model_coordination::editor::bim::gestures::text::under(ctx, pointer.at, pointer.tolerance) {
+                    self.mode = Mode::Idle;
+                    return semio_s_artifact_bim_model_coordination::editor::bim::gestures::text::open(ctx, &element, at);
+                }
+                let hit = ctx.pick_shown(pointer.at, pointer.tolerance * PICK_PIXELS);
+                let inside = hit.as_deref().and_then(|id| Some((group_of(ctx.snapshot, id)?.to_string(), target_of(ctx, id)?)));
+                match inside.filter(|(group, _)| group.as_str() != ctx.entered) {
+                    Some((group, target)) => {
+                        self.mode = Mode::Idle;
+                        Step { enter: Some(group), ..Step::select(vec![target], "replace") }
+                    }
+                    None => Step::default(),
+                }
+            }
+            ToolEvent::Finish => Step::default(),
         }
     }
 
@@ -728,12 +849,27 @@ impl Tool for Select {
             self.mode = Mode::Idle;
             return Some(mutation.map_or_else(Step::default, |mutation| Step::write(ctx, mutation)));
         }
+        if let Mode::Height { storey, .. } = &self.mode {
+            if distance < HEIGHT_MINIMUM {
+                return Some(Step::refuse(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::REJECTED));
+            }
+            let (id, held) = (storey.clone(), ctx.snapshot.storeys.get(storey)?.height);
+            self.mode = Mode::Idle;
+            if (distance - held).abs() < 1e-9 {
+                return Some(Step::default());
+            }
+            return Some(Step::write(ctx, ModelMutation::SetStoreyHeight(semio_s_artifact_bim_model_mut_any_2::standards::v1::subsets::any::schema::mutations::set_storey_height::SetStoreyHeight { id, height: distance })));
+        }
+        if !matches!(self.mode, Mode::Idle | Mode::Sliding { .. }) {
+            return None;
+        }
         let (id, opening, host, width) = selected_opening(ctx.snapshot, ctx.selected)?;
         let offset = offset_at_distance(host.length, width, distance, self.focus.unwrap_or(false));
         if placement_issue(ctx.snapshot, Some(id), &opening.host, host.length, offset, width).is_some() {
             return Some(Step::refuse(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::REJECTED));
         }
         let mutation = ModelMutation::MoveOpening(semio_s_artifact_bim_model_mut_any_79::standards::v1::subsets::any::schema::mutations::move_opening::MoveOpening { id: id.clone(), offset, host: None });
+        self.mode = Mode::Idle;
         Some(Step::write(ctx, mutation))
     }
 
@@ -741,6 +877,9 @@ impl Tool for Select {
         let mut marks = Vec::new();
         match &self.mode {
             Mode::Idle => {
+                if let Some(id) = self.hover.as_deref().filter(|id| !ctx.selected.iter().any(|selected| selected == id)) {
+                    marks.extend(hover_marks(ctx, id));
+                }
                 if let Some((far, (_, opening, host, width))) = self.focus.zip(selected_opening(ctx.snapshot, ctx.selected)) {
                     let jamb = opening.offset + if far { width } else { -width } / 2.0;
                     let (at, tangent) = (axis_point_at(&host.axis, jamb), axis_tangent_at(&host.axis, jamb));
@@ -814,7 +953,7 @@ impl Tool for Select {
                     marks.push(Mark::path(&cut_outline(&host, offset, width), true, if fits { Style::Ghost } else { Style::Warning }));
                 }
             }
-            Mode::Height { storey, value } => {
+            Mode::Height { storey, value, .. } => {
                 if let (Some(level), Some(length)) = (ctx.inference.storey_levels.get(storey), section_length(ctx)) {
                     let height = (((value - level.elevation) / HEIGHT_STEP).round() * HEIGHT_STEP).max(HEIGHT_MINIMUM);
                     let top = level.elevation + height;

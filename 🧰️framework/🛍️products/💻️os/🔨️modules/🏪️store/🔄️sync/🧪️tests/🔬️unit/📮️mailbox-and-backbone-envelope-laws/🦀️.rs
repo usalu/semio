@@ -28,6 +28,7 @@ fn document_backbone_envelope(id: &str, document_id: &str) -> MutationEnvelope {
         inverse: semio_os_spr::InverseMutation { schema: semio_os_spr::SchemaId("demo/v1".into()), payload: semio_framework_value::paged::PagedBytes::try_from_slice(&vec![2]).unwrap() },
         timestamp: semio_os_spr::HybridLogicalTimestamp { actor: 3, physical_ms: 9_007_199_254_740_992, logical: 5 },
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 

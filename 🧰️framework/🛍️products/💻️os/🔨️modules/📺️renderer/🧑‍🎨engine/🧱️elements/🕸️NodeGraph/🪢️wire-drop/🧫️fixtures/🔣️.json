@@ -1,0 +1,18 @@
+{
+  "operators": [
+    { "id": "math.add", "inputs": [{ "name": "a", "valueTypes": ["number"] }, { "name": "b", "valueTypes": ["number"] }], "outputs": [{ "name": "sum", "valueTypes": ["number"] }] },
+    { "id": "text.upper", "inputs": [{ "name": "text", "valueTypes": ["text"] }], "outputs": [{ "name": "result", "valueTypes": ["text"] }] },
+    { "id": "list.make", "inputs": [{ "name": "*", "valueTypes": [] }], "variadicInput": { "slotKey": "item", "min": 2 }, "outputs": [{ "name": "list", "valueTypes": ["list"] }] },
+    { "id": "value.pi", "inputs": [], "outputs": [{ "name": "number", "valueTypes": ["number"] }] }
+  ],
+  "cases": [
+    { "id": "number-output", "direction": "output", "valueTypes": ["number"], "ports": { "math.add": "a", "list.make": "0" } },
+    { "id": "text-output", "direction": "output", "valueTypes": ["text"], "ports": { "text.upper": "text", "list.make": "0" } },
+    { "id": "untyped-output", "direction": "output", "valueTypes": [], "ports": { "math.add": "a", "text.upper": "text", "list.make": "0" } },
+    { "id": "number-input", "direction": "input", "valueTypes": ["number"], "ports": { "math.add": "sum", "list.make": "list", "value.pi": "number" } },
+    { "id": "text-input", "direction": "input", "valueTypes": ["text"], "ports": { "text.upper": "result", "list.make": "list" } }
+  ],
+  "drop": { "node": "slider", "port": "number", "direction": "output", "x": 240, "y": -12, "screenX": 1040, "screenY": 488, "valueTypes": ["number"] },
+  "row": { "operation": "insertWired", "neuronKind": "math.add", "x": 240, "y": -12, "nodeId": "slider", "portId": "number", "direction": "output", "newPortId": "a" },
+  "refusedDrops": ["null", "{}", "not json", "{\"node\":\"a\",\"port\":\"p\",\"direction\":\"sideways\",\"x\":0,\"y\":0,\"screenX\":0,\"screenY\":0}"]
+}

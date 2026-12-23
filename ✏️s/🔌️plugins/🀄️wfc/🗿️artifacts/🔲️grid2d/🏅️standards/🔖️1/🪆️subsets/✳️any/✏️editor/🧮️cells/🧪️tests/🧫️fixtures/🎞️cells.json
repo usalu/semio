@@ -1,0 +1,155 @@
+{
+  "domains": [
+    {
+      "id": "two-tiles-only-narrowed-cells",
+      "tiles": 2,
+      "cells": [
+        {
+          "index": 0,
+          "tiles": [
+            0
+          ]
+        },
+        {
+          "index": 2,
+          "tiles": [
+            1
+          ]
+        },
+        {
+          "index": 3,
+          "tiles": [
+            0,
+            1
+          ]
+        }
+      ],
+      "encoding": "mask",
+      "records": "AAABAgAC"
+    },
+    {
+      "id": "ten-tiles-two-byte-mask-and-empty-domain",
+      "tiles": 10,
+      "cells": [
+        {
+          "index": 5,
+          "tiles": [
+            0,
+            9
+          ]
+        },
+        {
+          "index": 300,
+          "tiles": []
+        }
+      ],
+      "encoding": "mask",
+      "records": "BQABAiwBAAA="
+    }
+  ],
+  "neighbours": [
+    {
+      "id": "open-boundary",
+      "width": 3,
+      "height": 2,
+      "periodicX": false,
+      "periodicY": false,
+      "cell": [
+        0,
+        0
+      ],
+      "expected": {
+        "LEFT": null,
+        "RIGHT": [
+          1,
+          0
+        ],
+        "TOP": null,
+        "BOTTOM": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "periodic-both",
+      "width": 3,
+      "height": 2,
+      "periodicX": true,
+      "periodicY": true,
+      "cell": [
+        0,
+        0
+      ],
+      "expected": {
+        "LEFT": [
+          2,
+          0
+        ],
+        "RIGHT": [
+          1,
+          0
+        ],
+        "TOP": [
+          0,
+          1
+        ],
+        "BOTTOM": [
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "rects": [
+    {
+      "id": "drag-backwards-across-four-cells",
+      "width": 4,
+      "height": 4,
+      "cellWidth": 1.0,
+      "cellHeight": 1.0,
+      "from": [
+        1.9,
+        1.9
+      ],
+      "to": [
+        0.1,
+        0.1
+      ],
+      "expected": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "outside-the-grid",
+      "width": 2,
+      "height": 2,
+      "cellWidth": 1.0,
+      "cellHeight": 1.0,
+      "from": [
+        5.0,
+        5.0
+      ],
+      "to": [
+        6.0,
+        6.0
+      ],
+      "expected": []
+    }
+  ]
+}

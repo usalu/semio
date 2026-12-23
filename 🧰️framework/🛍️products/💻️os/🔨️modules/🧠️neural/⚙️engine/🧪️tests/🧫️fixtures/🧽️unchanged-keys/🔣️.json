@@ -1,0 +1,45 @@
+{
+  "cases": [
+    {
+      "id": "nothing-changed",
+      "changed": [],
+      "dispatched": []
+    },
+    {
+      "id": "downstream-operator-changed",
+      "changed": [
+        "double"
+      ],
+      "dispatched": [
+        "double"
+      ]
+    },
+    {
+      "id": "upstream-operator-changed-with-equal-output",
+      "changed": [
+        "echo"
+      ],
+      "dispatched": [
+        "echo"
+      ]
+    },
+    {
+      "id": "both-changed",
+      "changed": [
+        "double",
+        "echo"
+      ],
+      "dispatched": [
+        "echo",
+        "double"
+      ]
+    },
+    {
+      "id": "unused-operator-changed",
+      "changed": [
+        "math.add"
+      ],
+      "dispatched": []
+    }
+  ]
+}

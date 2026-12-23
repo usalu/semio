@@ -6,13 +6,16 @@ use crate::mutations::{ordered_index, Wfc2dMutation, KINDS};
 /// what keeps the catalog, the grammar keyword list and the binary tag order honest against it.
 #[test]
 fn kinds_are_the_declared_roster() {
-    assert_eq!(KINDS.len(), 22);
+    assert_eq!(KINDS.len(), 25);
     assert_eq!(KINDS[0], "change-seed");
     assert_eq!(KINDS[14], "delete-rule");
     assert_eq!(KINDS[16], "set-slot-positions");
     assert_eq!(KINDS[19], "change-edge-relation");
     assert_eq!(KINDS[20], "change-solver");
     assert_eq!(KINDS[21], "restrict-slot");
+    assert_eq!(KINDS[22], "set-slot-pins");
+    assert_eq!(KINDS[23], "replace-content");
+    assert_eq!(KINDS[24], "set-slot-restrictions");
     let mut sorted = KINDS.to_vec();
     sorted.sort_unstable();
     sorted.dedup();
@@ -58,6 +61,9 @@ fn every_mutation_round_trips_through_both_op_codecs() {
         crate::schema::mutations::change_solver::change_solver(document.solver),
         crate::mutations::restrict_slot("room-a".into(), vec!["room".into(), "corridor".into()]),
         crate::mutations::restrict_slot("room-b".into(), Vec::new()),
+        crate::mutations::set_slot_pins(crate::schema::snapshot::slot_layout_digest(&document), crate::schema::snapshot::pack_slot_words(&[1, 0xfffe, 0xffff])),
+        crate::mutations::replace_content(crate::schema::mutations::replace_content::Wfc2dContent::of(&document)),
+        crate::mutations::set_slot_restrictions(crate::schema::snapshot::slot_layout_digest(&document), crate::schema::mutations::set_slot_restrictions::pack_tile_sets(&[vec![0], Vec::new()]), crate::schema::snapshot::pack_slot_words(&[0, 1, 0xffff])),
     ];
     assert_eq!(mutations.len(), KINDS.len() + 1);
     for mutation in &mutations {

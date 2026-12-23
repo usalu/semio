@@ -15,7 +15,9 @@
     "orbitTargetZ",
     "orbitYaw",
     "orbitPitch",
-    "orbitDistance"
+    "orbitDistance",
+    "viewMode",
+    "neighbourDepth"
   ],
   "properties": {
     "cameraX": {
@@ -65,6 +67,15 @@
     "orbitDistance": {
       "type": "number",
       "format": "double",
+      "x-semio-state": "config"
+    },
+    "viewMode": {
+      "type": "string",
+      "x-semio-state": "config"
+    },
+    "neighbourDepth": {
+      "type": "integer",
+      "minimum": 0,
       "x-semio-state": "config"
     }
   }

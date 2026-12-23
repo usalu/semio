@@ -625,6 +625,9 @@
             "tree": {
               "$ref": "#/$defs/Tree"
             },
+            "params": {
+             "type": "object"
+            },
             "flow": {
               "$ref": "#/$defs/Gui"
             }

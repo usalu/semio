@@ -1,0 +1,43 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-os-mcp-folder-pair"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Paid history ingress and applied-history reads of an archived folder document pair."
+
+[package.metadata.semio]
+role = "product"
+id = "os-mcp-folder-pair"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+framework_hash = { path = "../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust", package = "semio-framework-hash" }
+semio-framework-dsl-record = { path = "../../../../../../../../../🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true }
+semio-framework-job-native-decode = { path = "../../../../../../../../../🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust" }
+semio-framework-replication = { path = "../../../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-native-owned = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+semio-os-history = { path = "../../../../../../📡️spr/📜️history/📦️packages/🦀️rust" }
+semio-os-kernel = { path = "../../../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }
+semio-os-mcp-foundation = { path = "../../../../../🧱️foundation/📦️packages/🦀️rust" }
+semio-os-store-document = { path = "../../../../../../🏪️store/🧾️document/📦️packages/🦀️rust" }
+semio-plugin-document-media = { path = "../../../../../../🔌️plugin/🗃️document/📦️packages/🦀️rust" }
+semio-plugin-host = { path = "../../../../../../🔌️plugin/🖥️host/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+semio-framework-async = { workspace = true }
+semio-framework-job = { workspace = true, features = ["testkit"] }

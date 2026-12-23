@@ -1,0 +1,9 @@
+{
+  "view": "v-south",
+  "plane": { "start": { "x": 0.0, "y": -2.0 }, "end": { "x": 8.0, "y": -2.0 } },
+  "cases": [
+    { "utility": "dimension", "clicks": [[0.0, 0.0], [3.0, 0.0], [1.5, -1.0]], "total": 3.0 },
+    { "utility": "text-note", "clicks": [[1.0, 2.0]], "total": null },
+    { "utility": "leader", "clicks": [[1.0, 2.0], [2.0, 3.0]], "total": null }
+  ]
+}

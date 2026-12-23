@@ -18,6 +18,7 @@ pub struct DropOnLayerTree {
 /// 🧭️ Exactly one of `layer_id` (move) and `kind` (create) is non-empty; the existing handlers do the work.
 pub fn handle(payload: &DropOnLayerTree, doc: &ArtifactView<'_, DrawingSnapshot>, cfg: &ConfigView<'_, NoConfig>, session: &mut DrawingSession) -> Result<Emit<DrawingMutation, NoConfigMutation>, Fault> {
     match (payload.layer_id.is_empty(), payload.kind.is_empty()) {
+        (false, true) if session.interaction.ids.len() > 1 && session.interaction.ids.contains(&payload.layer_id) => super::move_layer::plan_many(doc.snapshot, &session.interaction.ids, &payload.target_id, &payload.drop_position).map(Emit::mutations),
         (false, true) => super::move_layer::handle(&super::move_layer::MoveLayer { layer_id: payload.layer_id.clone(), target_id: payload.target_id.clone(), drop_position: payload.drop_position.clone() }, doc, cfg, session),
         (true, false) => super::drop_layer_kind::handle(&super::drop_layer_kind::DropLayerKind { kind: payload.kind.clone(), target_id: payload.target_id.clone(), drop_position: payload.drop_position.clone() }, doc, cfg, session),
         _ => Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-args"), "A layer tree drop names exactly one of layerId and kind")),

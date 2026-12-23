@@ -32,12 +32,12 @@
         "widget": "text",
         "role": "value",
         "label": {
-          "en": "New ID",
-          "de": "Neue ID"
+          "en": "New Id",
+          "de": "Neue Id"
         },
         "description": {
           "en": "Unique new id; rules and pins that name the tile follow.",
-          "de": "Neue eindeutige ID; Regeln und Anheftungen, die die Kachel nennen, folgen."
+          "de": "Neue eindeutige Id; Regeln und Anheftungen, die die Kachel nennen, folgen."
         },
         "group": "identity",
         "order": 20

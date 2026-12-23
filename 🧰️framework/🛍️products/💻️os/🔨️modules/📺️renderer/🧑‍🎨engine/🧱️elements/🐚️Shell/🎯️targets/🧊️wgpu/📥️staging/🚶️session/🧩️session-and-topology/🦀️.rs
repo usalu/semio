@@ -6,53 +6,23 @@ use super::*;
 
 //#region ShellLifecycle
 impl<'ctx> SessionCtx<'ctx> {
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn poll_shell_io(&mut self) -> bool {
         const MAX_COMPLETIONS_PER_FRAME: usize = 8;
         let mut changed = false;
         for _ in 0..MAX_COMPLETIONS_PER_FRAME {
-            let result = match self.settle.shell_io_pending.front() {
-                Some(pending) => pending.receiver.try_recv(),
-                None => break,
-            };
-            match result {
-                Ok(ShellIoCompletion::Actions(actions)) => {
-                    if let Some(pending) = self.settle.shell_io_pending.pop_front() {
-                        if let Some(task) = pending.task {
-                            task.cancel();
-                        }
-                    }
+            match self.settle.take_shell_io_answer() {
+                Some(ShellIoCompletion::Actions(actions)) => {
                     changed |= !actions.is_empty();
                     self.settle.deferred_actions.extend(actions);
                 }
-                Ok(ShellIoCompletion::Import(picked)) => {
-                    if let Some(pending) = self.settle.shell_io_pending.pop_front() {
-                        if let Some(task) = pending.task {
-                            task.cancel();
-                        }
-                    }
-                    changed |= self.opening.begin_import_transfer(picked, &self.docs, &mut self.chrome, self.prefs.active_locale());
+                Some(ShellIoCompletion::Import(picked)) => changed |= self.opening.begin_import_transfer(picked, &self.docs, &mut self.chrome, self.prefs.active_locale()),
+                Some(ShellIoCompletion::MediaFrames { controller_id, frames }) => changed |= self.opening.begin_media_frames_transfer(controller_id, frames, &self.docs),
+                Some(ShellIoCompletion::Program(Err(refusal))) => {
+                    self.prefs.note_refused_open(refusal, &mut self.chrome);
+                    changed = true;
                 }
-                Ok(ShellIoCompletion::MediaFrames { controller_id, frames }) => {
-                    if let Some(pending) = self.settle.shell_io_pending.pop_front() {
-                        if let Some(task) = pending.task {
-                            task.cancel();
-                        }
-                    }
-                    changed |= self.opening.begin_media_frames_transfer(controller_id, frames, &self.docs);
-                }
-                Ok(ShellIoCompletion::Program(result)) => {
-                    if let Err(refusal) = result { self.prefs.note_refused_open(refusal, &mut self.chrome); changed = true; }
-                    if let Some(pending) = self.settle.shell_io_pending.pop_front() { if let Some(task) = pending.task { task.cancel(); } }
-                }
-                Ok(ShellIoCompletion::Finished) | Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    if let Some(pending) = self.settle.shell_io_pending.pop_front() {
-                        if let Some(task) = pending.task {
-                            task.cancel();
-                        }
-                    }
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                Some(ShellIoCompletion::Program(Ok(())) | ShellIoCompletion::Finished) => {}
+                None => break,
             }
         }
         changed

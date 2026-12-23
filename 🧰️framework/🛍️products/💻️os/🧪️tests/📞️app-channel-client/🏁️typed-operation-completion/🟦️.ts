@@ -86,8 +86,9 @@ export function registerTypedOperationCompletionTests(): void {
     const { dirname, join } = await import("node:path");
     const vectors = JSON.parse(readFileSync(join(dirname(fileURLToPath(source.url)), "🧪️tests/🧫️fixtures", "📡️channel", "🧲️document-archive-merge.json"), "utf8")) as { seq: number; archive: { parent_pack: number[]; parent_spr: number[]; members: [] }; LoadDocumentArchive: string; MergeDocumentArchive: string; status: { in_reply_to: number; operation: number; state: string; completed: number; total: number; ahead: number; fault: number[] }; DocumentArchiveLoad: string };
     const hex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-    const load = { LoadDocumentArchive: { seq: vectors.seq, archive: vectors.archive } };
-    const merge = { MergeDocumentArchive: { seq: vectors.seq, archive: vectors.archive } };
+    const archive = { parent_pack: Uint8Array.from(vectors.archive.parent_pack), parent_spr: Uint8Array.from(vectors.archive.parent_spr), members: vectors.archive.members };
+    const load = { LoadDocumentArchive: { seq: vectors.seq, archive } };
+    const merge = { MergeDocumentArchive: { seq: vectors.seq, archive } };
     expect(hex(encodeAppCommand(load))).toBe(vectors.LoadDocumentArchive);
     expect(hex(encodeAppCommand(merge))).toBe(vectors.MergeDocumentArchive);
     expect(decodeAppCommand(new Uint8Array(Buffer.from(vectors.LoadDocumentArchive, "hex")))).toEqual(load);

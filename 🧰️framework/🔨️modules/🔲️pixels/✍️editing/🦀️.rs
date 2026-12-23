@@ -1,5 +1,6 @@
 //! ✏️ Native RGBA8 pixel editing with owned, cancellable candidates and deterministic sampling.
 use crate::RasterImage;
+use semio_framework_pixels_adjust::{Effect,Kernel};
 use std::mem::size_of;
 
 pub use semio_framework_pixels_codecs::{MAX_IMAGE_SIDE,MAX_IMAGE_PIXELS,PixelProgress,PixelEditError,validate_extent,validate_image};
@@ -110,14 +111,36 @@ fn weighted_sample(image: &RasterImage, x: f64, y: f64) -> PixelColor {
 fn stroke_segment_coverage(points:&[[f64;2]],size:f64,hardness:f64,x:u32,y:u32,index:usize)->f64{
     let to=points[index];let from=points[index.saturating_sub(1)];let radius=size/2.0;let(px,py)=(f64::from(x)+0.5,f64::from(y)+0.5);
     if px<from[0].min(to[0])-radius||px>from[0].max(to[0])+radius||py<from[1].min(to[1])-radius||py>from[1].max(to[1])+radius{return 0.0;}
-    let(dx,dy)=(to[0]-from[0],to[1]-from[1]);let length=dx*dx+dy*dy;let t=if length==0.0{0.0}else{((px-from[0])*dx+(py-from[1])*dy)/length}.clamp(0.0,1.0);let distance=(px-from[0]-t*dx).hypot(py-from[1]-t*dy);let core=radius*hardness;
+    let(dx,dy)=(to[0]-from[0],to[1]-from[1]);let length=dx*dx+dy*dy;let t=if length==0.0{0.0}else{((px-from[0])*dx+(py-from[1])*dy)/length}.clamp(0.0,1.0);let(across,along)=(px-from[0]-t*dx,py-from[1]-t*dy);let distance=(across*across+along*along).sqrt();let core=radius*hardness;
     let amount=if distance>radius{0}else if distance<=core{255}else{byte(255.0*(radius-distance)/(radius-core))};f64::from(amount)/255.0
 }
 
-fn kernel_accumulate(alpha:&mut f64,rgb:&mut [f64;3],neighbor:PixelColor){*alpha+=f64::from(neighbor[3]);for c in 0..3{rgb[c]+=f64::from(neighbor[c])*f64::from(neighbor[3]);}}
+/// 🧮️ `2^t` from additions, multiplications and divisions only, so every platform and the TypeScript twin get the same bits.
+fn exp2(t:f64)->f64{
+    let t=t.clamp(-1022.0,1023.0);let whole=(t+0.5).floor();let part=(t-whole)*std::f64::consts::LN_2;
+    let series=(1..=13).rev().fold(1.0,|sum,term|1.0+sum*part/f64::from(term));
+    series*f64::from_bits(((1023+whole as i64)as u64)<<52)
+}
 
-fn kernel_color(operation:&PixelOperation,original:PixelColor,alpha:f64,rgb:[f64;3],radius:i64)->PixelColor{
-    let mut result=original;for c in 0..3{let average=if alpha>0.0{rgb[c]/alpha}else{0.0};result[c]=byte(if let PixelOperation::Sharpen(amount)=*operation{f64::from(original[c])+amount*(f64::from(original[c])-average)}else{average});}
+/// 🧮️ `base^exponent` for a base in `0..=1` or any other non-negative normal number and a positive exponent, by the same rule
+/// as [`exp2`]; the logarithm is the `atanh` series of the mantissa.
+fn power(base:f64,exponent:f64)->f64{
+    if base<=0.0{return 0.0;}
+    let bits=base.to_bits();let mut whole=((bits>>52)&0x7ff)as i64-1023;let mut mantissa=f64::from_bits((bits&0x000f_ffff_ffff_ffff)|(1023_u64<<52));
+    if mantissa>std::f64::consts::SQRT_2{mantissa*=0.5;whole+=1;}
+    let ratio=(mantissa-1.0)/(mantissa+1.0);let square=ratio*ratio;
+    let series=(0..12).rev().fold(0.0,|sum,term|sum*square+1.0/f64::from(2*term+1));
+    exp2(exponent*(whole as f64+2.0*ratio*series/std::f64::consts::LN_2))
+}
+
+/// 🔲️ The box radius of an operation that reads the pixels around each pixel, `None` for every other.
+fn box_radius(operation:&PixelOperation)->Option<usize>{match *operation{PixelOperation::Blur(radius)if radius>0=>Some(radius.into()),PixelOperation::Sharpen(amount)if amount>0.0=>Some(1),_=>None}}
+
+/// 🎚️ The one box law of blur and sharpen. `sums` holds the alpha-weighted colour sums and the alpha sum over the
+/// `(2r+1)²` square around the pixel, edges clamped: blur takes the weighted colour mean and the alpha mean, sharpen pushes
+/// the pixel away from the weighted colour mean and keeps its alpha.
+fn kernel_color(operation:&PixelOperation,original:PixelColor,sums:[usize;4],radius:usize)->PixelColor{
+    let alpha=sums[3]as f64;let mut result=original;for c in 0..3{let average=if sums[3]>0{sums[c]as f64/alpha}else{0.0};result[c]=byte(if let PixelOperation::Sharpen(amount)=*operation{f64::from(original[c])+amount*(f64::from(original[c])-average)}else{average});}
     if matches!(operation,PixelOperation::Blur(_)){result[3]=byte(alpha/((radius*2+1)*(radius*2+1))as f64);}result
 }
 
@@ -160,7 +183,7 @@ impl PixelOperation {
             Self::AlphaFill {opacity,..} => finite_range(opacity,0.0,1.0),
             Self::Brightness(v) | Self::Contrast(v) | Self::Saturation(v) => finite_range(v, -1.0, 1.0),
             Self::Gamma(v) => finite_range(v, 0.01, 10.0),
-            Self::Threshold(v) => finite_range(v, 0.0, 255.0),
+            Self::Threshold(v) => finite_range(v, 0.0, 255.0) && v.fract() == 0.0,
             Self::Posterize(v) => (2..=256).contains(&v),
             Self::Blur(v) => v <= 16,
             Self::Sharpen(v) => finite_range(v, 0.0, 5.0),
@@ -178,10 +201,25 @@ impl PixelOperation {
         Ok(())
     }
 
-    fn filtered(&self, image: &RasterImage, x: u32, y: u32, selection_coverage: f64, stroke_segments: &[usize]) -> PixelColor {
+    /// 🌰️ The adjust kernel a validated threshold or posterize runs.
+    fn kernel(&self) -> Option<Kernel> {
+        let effect = match *self {
+            Self::Threshold(level) => Effect::Threshold { level: level as u8 },
+            Self::Posterize(levels) => Effect::Posterize { levels: levels.into() },
+            _ => return None,
+        };
+        Kernel::new(&effect).ok()
+    }
+
+    fn filtered(&self, image: &RasterImage, x: u32, y: u32, selection_coverage: f64, stroke_segments: &[usize], kernel: Option<&Kernel>) -> PixelColor {
         let original = sample(image, x.into(), y.into());
         if self.stroke().is_some() {
             return self.stroke_pixel(original, x, y, selection_coverage, stroke_segments);
+        }
+        if let Some(kernel) = kernel {
+            let mut result = original;
+            kernel.apply(&mut result, x, y, 255);
+            return result;
         }
         self.filtered_color(image, original, x, y, selection_coverage)
     }
@@ -220,19 +258,7 @@ impl PixelOperation {
                 let sy = (f64::from(y) + 0.5) * f64::from(image.height) / f64::from(height);
                 return if bilinear { weighted_sample(image, sx - 0.5, sy - 0.5) } else { sample(image, sx.floor() as i64, sy.floor() as i64) };
             }
-            Self::Blur(0) | Self::Sharpen(0.0) => return original,
-            Self::Blur(_) | Self::Sharpen(_) => {
-                let radius = if let Self::Blur(radius) = *self { i64::from(radius) } else { 1 };
-                let mut alpha = 0.0;
-                let mut rgb = [0.0; 3];
-                for dy in -radius..=radius {
-                    for dx in -radius..=radius {
-                        let neighbor = sample(image, i64::from(x) + dx, i64::from(y) + dy);
-                        kernel_accumulate(&mut alpha,&mut rgb,neighbor);
-                    }
-                }
-                return kernel_color(self,original,alpha,rgb,radius);
-            }
+            Self::Blur(_) | Self::Sharpen(_) => return original,
             _ => {}
         }
         let luma = 0.2126 * f64::from(original[0]) + 0.7152 * f64::from(original[1]) + 0.0722 * f64::from(original[2]);
@@ -243,11 +269,9 @@ impl PixelOperation {
                 Self::Invert => 255.0 - value,
                 Self::Grayscale => luma,
                 Self::Brightness(amount) => value + amount * 255.0,
-                Self::Contrast(amount) => (value - 127.5) * 2.0_f64.powf(amount * 4.0) + 127.5,
+                Self::Contrast(amount) => (value - 127.5) * exp2(amount * 4.0) + 127.5,
                 Self::Saturation(amount) => luma + (value - luma) * (amount + 1.0),
-                Self::Gamma(amount) => 255.0 * (value / 255.0).powf(1.0 / amount),
-                Self::Threshold(amount) => if luma >= amount { 255.0 } else { 0.0 },
-                Self::Posterize(levels) => (value / 255.0 * f64::from(levels - 1)).round() * 255.0 / f64::from(levels - 1),
+                Self::Gamma(amount) => 255.0 * power(value / 255.0, 1.0 / amount),
                 _ => value,
             });
         }
@@ -630,17 +654,20 @@ pub struct PixelEditJob {
     #[doc(hidden)] pub source: RasterImage,
     #[doc(hidden)] pub output: RasterImage,
     operation: PixelOperation,
+    kernel: Option<Kernel>,
     selection: Option<Vec<u8>>,
     cursor: usize,
     cancelled: bool,
-    stroke_segments: Vec<usize>,
+    scratch: Vec<usize>,
     stroke_row: Option<usize>,
     stroke_scan: usize,
     pending_pixel:Option<usize>,
     pixel_scan:usize,
     pixel_coverage:f64,
-    kernel_alpha:f64,
-    kernel_rgb:[f64;3],
+    kernel_rows:usize,
+    kernel_column:usize,
+    kernel_filled:usize,
+    kernel_window:[usize;4],
     write_bytes: usize,
     work_units:usize,
 }
@@ -651,7 +678,7 @@ pub struct PixelEditStorage {
     pub output: RasterImage,
     pub selection: Option<Vec<u8>>,
     pub points: Vec<[f64; 2]>,
-    pub stroke_segments: Vec<usize>,
+    pub scratch: Vec<usize>,
 }
 
 impl PixelEditJob {
@@ -666,19 +693,54 @@ impl PixelEditJob {
         let (width,height) = editing.extent(image);
         let mut pixels = Vec::new();
         pixels.try_reserve_exact(width as usize*height as usize*4).map_err(|_|PixelEditError::Invalid("Pixel result reservation failed"))?;
-        Ok(Self { source:source.take().expect("pixel source was validated"),output:RasterImage {width,height,pixels},operation:operation.take().expect("pixel operation was validated"),selection:selection.take(),cursor:0,cancelled:false,stroke_segments:Vec::new(),stroke_row:None,stroke_scan:0,pending_pixel:None,pixel_scan:0,pixel_coverage:0.0,kernel_alpha:0.0,kernel_rgb:[0.0;3],write_bytes:0,work_units:0 })
+        let kernel=editing.kernel();
+        Ok(Self { kernel,source:source.take().expect("pixel source was validated"),output:RasterImage {width,height,pixels},operation:operation.take().expect("pixel operation was validated"),selection:selection.take(),cursor:0,cancelled:false,scratch:Vec::new(),stroke_row:None,stroke_scan:0,pending_pixel:None,pixel_scan:0,pixel_coverage:0.0,kernel_rows:0,kernel_column:0,kernel_filled:0,kernel_window:[0;4],write_bytes:0,work_units:0 })
     }
 
-    pub fn storage_capacity_bytes(&self) -> usize { self.source.pixels.capacity() + self.output.pixels.capacity() + self.selection.as_ref().map_or(0,Vec::capacity) + self.stroke_segments.capacity() * size_of::<usize>() + match &self.operation { PixelOperation::Stroke(brush)=>brush.points.capacity()*size_of::<[f64;2]>(),PixelOperation::AlphaStroke(brush)=>brush.points.capacity()*size_of::<[f64;2]>(),_=>0 } }
-    pub fn scratch_reservation_bytes(&self) -> usize { self.operation.stroke().map_or(0,|(points,..)|points.len() * size_of::<usize>()) }
+    pub fn storage_capacity_bytes(&self) -> usize { self.source.pixels.capacity() + self.output.pixels.capacity() + self.selection.as_ref().map_or(0,Vec::capacity) + self.scratch.capacity() * size_of::<usize>() + match &self.operation { PixelOperation::Stroke(brush)=>brush.points.capacity()*size_of::<[f64;2]>(),PixelOperation::AlphaStroke(brush)=>brush.points.capacity()*size_of::<[f64;2]>(),_=>0 } }
+    fn scratch_words(&self) -> usize { if box_radius(&self.operation).is_some() { self.source.width as usize * 4 } else { self.operation.stroke().map_or(0,|(points,..)|points.len()) } }
+    pub fn scratch_reservation_bytes(&self) -> usize { self.scratch_words() * size_of::<usize>() }
     pub fn reserve_scratch(&mut self) -> Result<usize,PixelEditError> {
-        let count = self.operation.stroke().map_or(0,|(points,..)|points.len());
-        self.stroke_segments.try_reserve_exact(count).map_err(|_|PixelEditError::Invalid("Stroke scratch reservation failed"))?;
-        Ok(self.stroke_segments.capacity() * size_of::<usize>())
+        let count = self.scratch_words();
+        self.scratch.try_reserve_exact(count.saturating_sub(self.scratch.len())).map_err(|_|PixelEditError::Invalid("Pixel scratch reservation failed"))?;
+        Ok(self.scratch.capacity() * size_of::<usize>())
+    }
+
+    /// 🪟️ Brings the column sums and the window sum to the pixel at the cursor, `false` while work is left. The column sums
+    /// hold the `2r+1` rows around the output row and move down a row by one sample in and one out; the window sum holds the
+    /// `2r+1` columns around the output pixel. A pixel so costs the same at every radius. One sample or column is one primitive.
+    fn fill_window(&mut self,y:usize,radius:usize,work_budget:usize,should_stop:&mut impl FnMut()->bool)->bool{
+        let width=self.source.width as usize;let last=self.source.height as usize-1;let side=radius*2+1;
+        while self.kernel_rows<side+y*2{
+            let(row,enters)=match self.kernel_rows.checked_sub(side){None=>(self.kernel_rows.saturating_sub(radius).min(last),true),Some(step)if step%2==0=>((step/2+1+radius).min(last),true),Some(step)=>((step/2+1).saturating_sub(radius+1).min(last),false)};
+            while self.kernel_column<width{
+                if self.work_units==work_budget||should_stop(){return false;}
+                let at=self.kernel_column*4;let pixel=&self.source.pixels[row*width*4+at..][..4];let alpha=usize::from(pixel[3]);
+                let sample=[usize::from(pixel[0])*alpha,usize::from(pixel[1])*alpha,usize::from(pixel[2])*alpha,alpha];
+                for(sum,value)in self.scratch[at..at+4].iter_mut().zip(sample){if enters{*sum+=value;}else{*sum-=value;}}
+                self.kernel_column+=1;self.work_units+=1;
+            }
+            self.kernel_column=0;self.kernel_rows+=1;
+        }
+        while self.kernel_filled<side{
+            if self.work_units==work_budget||should_stop(){return false;}
+            let at=self.kernel_filled.saturating_sub(radius).min(width-1)*4;
+            for(sum,value)in self.kernel_window.iter_mut().zip(&self.scratch[at..at+4]){*sum+=value;}
+            self.kernel_filled+=1;self.work_units+=1;
+        }
+        true
+    }
+
+    /// 👉️ Moves the window sum from the pixel at `x` to the next one, or empties it at the end of the row.
+    fn slide_window(&mut self,x:usize,radius:usize){
+        let width=self.source.width as usize;
+        if x+1==width{self.kernel_window=[0;4];self.kernel_filled=0;return;}
+        let(enter,leave)=((x+radius+1).min(width-1)*4,x.saturating_sub(radius)*4);
+        for c in 0..4{self.kernel_window[c]=self.kernel_window[c]+self.scratch[enter+c]-self.scratch[leave+c];}
     }
     pub fn into_storage(self) -> PixelEditStorage {
         let points = match self.operation { PixelOperation::Stroke(brush) => brush.points, PixelOperation::AlphaStroke(brush) => brush.points, _ => Vec::new() };
-        PixelEditStorage { source: self.source, output: self.output, selection: self.selection, points, stroke_segments: self.stroke_segments }
+        PixelEditStorage { source: self.source, output: self.output, selection: self.selection, points, scratch: self.scratch }
     }
 
     pub fn new(source: RasterImage, operation: PixelOperation, mut selection: Option<Vec<u8>>) -> Result<Self, PixelEditError> {
@@ -686,7 +748,7 @@ impl PixelEditJob {
     }
 
     pub fn recommended_grant(&self) -> usize {
-        match self.operation { PixelOperation::Blur(_) => 128, PixelOperation::Stroke(_) | PixelOperation::AlphaStroke(_) => 256, _ => 4096 }
+        match self.operation { PixelOperation::Stroke(_) | PixelOperation::AlphaStroke(_) => 256, _ => 4096 }
     }
 
     pub fn advance(&mut self, pixel_budget: usize) -> Result<PixelProgress, PixelEditError> {
@@ -716,13 +778,15 @@ impl PixelEditJob {
         let end = total.min(self.cursor + pixel_budget);
         self.write_bytes = 0;
         self.work_units=0;
+        let radius=box_radius(&self.operation);
+        if radius.is_some()&&self.scratch.len()<self.scratch_words(){self.reserve_scratch()?;self.scratch.resize(self.scratch_words(),0);}
         while self.cursor < end {
             if self.work_units==work_budget||should_stop(){break;}
             let x = self.cursor % self.output.width as usize;
             let y = self.cursor / self.output.width as usize;
             if x == 0 {
                 if let Some((points,size,..)) = self.operation.stroke() {
-                    if self.stroke_row!=Some(y){self.stroke_segments.clear();self.stroke_scan=0;self.stroke_row=Some(y);}
+                    if self.stroke_row!=Some(y){self.scratch.clear();self.stroke_scan=0;self.stroke_row=Some(y);}
                     let py = y as f64 + 0.5;
                     let end=points.len();
                     while self.stroke_scan<end {
@@ -731,7 +795,7 @@ impl PixelEditJob {
                         let from = points[index.saturating_sub(1)];
                         if py >= from[1].min(to[1]) - size / 2.0 && py <= from[1].max(to[1]) + size / 2.0 {
                             if write_budget-self.write_bytes<size_of::<usize>(){break;}
-                            self.stroke_segments.push(index);
+                            self.scratch.push(index);
                             self.write_bytes += size_of::<usize>();
                         }
                         self.stroke_scan+=1;
@@ -741,24 +805,24 @@ impl PixelEditJob {
                 }
             }
             if write_budget-self.write_bytes<4{break;}
+            if let Some(radius)=radius{if !self.fill_window(y,radius,work_budget,&mut should_stop){break;}}
             let coverage = f64::from(self.selection.as_ref().map_or(255, |mask| mask[self.cursor])) / 255.0;
             let before = sample(&self.source, x as i64, y as i64);
             let after=if coverage==0.0{before}else if let Some((points,size,_,hardness))=self.operation.stroke(){
                 if self.pending_pixel!=Some(self.cursor){self.pending_pixel=Some(self.cursor);self.pixel_scan=0;self.pixel_coverage=0.0;}
-                while self.pixel_scan<self.stroke_segments.len(){if self.work_units==work_budget||should_stop(){break;}let index=self.stroke_segments[self.pixel_scan];self.pixel_coverage=self.pixel_coverage.max(stroke_segment_coverage(points,size,hardness,x as u32,y as u32,index));self.pixel_scan+=1;self.work_units+=1;}
-                if self.pixel_scan<self.stroke_segments.len(){break;}
+                while self.pixel_scan<self.scratch.len(){if self.work_units==work_budget||should_stop(){break;}let index=self.scratch[self.pixel_scan];self.pixel_coverage=self.pixel_coverage.max(stroke_segment_coverage(points,size,hardness,x as u32,y as u32,index));self.pixel_scan+=1;self.work_units+=1;}
+                if self.pixel_scan<self.scratch.len(){break;}
                 self.operation.stroke_color(before,self.pixel_coverage,coverage)
-            }else if matches!(self.operation,PixelOperation::Blur(radius)if radius>0)||matches!(self.operation,PixelOperation::Sharpen(amount)if amount>0.0){
-                if self.pending_pixel!=Some(self.cursor){self.pending_pixel=Some(self.cursor);self.pixel_scan=0;self.kernel_alpha=0.0;self.kernel_rgb=[0.0;3];}
-                let radius=if let PixelOperation::Blur(radius)=self.operation{i64::from(radius)}else{1};let side=(radius*2+1)as usize;let count=side*side;
-                while self.pixel_scan<count{if self.work_units==work_budget||should_stop(){break;}let(dx,dy)=((self.pixel_scan%side)as i64-radius,(self.pixel_scan/side)as i64-radius);let neighbor=sample(&self.source,x as i64+dx,y as i64+dy);kernel_accumulate(&mut self.kernel_alpha,&mut self.kernel_rgb,neighbor);self.pixel_scan+=1;self.work_units+=1;}
-                if self.pixel_scan<count{break;}kernel_color(&self.operation,before,self.kernel_alpha,self.kernel_rgb,radius)
-            }else{self.operation.filtered(&self.source,x as u32,y as u32,coverage,&self.stroke_segments)};
+            }else if let Some(radius)=radius{
+                kernel_color(&self.operation,before,self.kernel_window,radius)
+            }else{self.operation.filtered(&self.source,x as u32,y as u32,coverage,&self.scratch,self.kernel.as_ref())};
             if self.work_units==work_budget||should_stop(){break;}
             let mix = if matches!(self.operation, PixelOperation::Fill(_) | PixelOperation::Stroke(_) | PixelOperation::AlphaStroke(_) | PixelOperation::AlphaFill {..}) { 1.0 } else { coverage };
-            let mut target = [0;4];
-            for c in 0..4 {
-                target[c] = byte(f64::from(before[c]) + (f64::from(after[c]) - f64::from(before[c])) * mix);
+            let mut target = after;
+            if mix != 1.0 && after != before {
+                for c in 0..4 {
+                    target[c] = byte(f64::from(before[c]) + (f64::from(after[c]) - f64::from(before[c])) * mix);
+                }
             }
             if self.operation == PixelOperation::Clear && coverage > 0.0 && coverage < 1.0 {
                 for c in 0..3 {
@@ -768,6 +832,7 @@ impl PixelEditJob {
             self.output.pixels.extend_from_slice(&target);
             self.write_bytes += 4;
             self.work_units+=1;
+            if let Some(radius)=radius{self.slide_window(x,radius);}
             self.cursor += 1;
             self.pending_pixel=None;
         }
@@ -779,7 +844,7 @@ impl PixelEditJob {
         self.source.pixels = Vec::new();
         self.output.pixels = Vec::new();
         self.selection = None;
-        self.stroke_segments = Vec::new();
+        self.scratch = Vec::new();
     }
 
     pub fn result(&self) -> Result<&RasterImage, PixelEditError> {
@@ -970,4 +1035,6 @@ impl<'a> SelectionCombineJob<'a> {
 
 #[path="🪣️flood/🦀️.rs"]
 pub mod flood;
+#[path="🪣️flood/🧱️tiled/🦀️.rs"]
+pub mod tiled;
 pub use flood::{FloodRegionCursor,FloodSource,FloodProgress,FloodMask,FLOOD_PAGE_PIXELS};

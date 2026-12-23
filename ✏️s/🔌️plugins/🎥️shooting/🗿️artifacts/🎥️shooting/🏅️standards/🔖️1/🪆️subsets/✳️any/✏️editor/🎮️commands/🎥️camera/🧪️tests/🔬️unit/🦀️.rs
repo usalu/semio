@@ -38,3 +38,50 @@ async fn set_camera_never_touches_the_document() {
     let result = dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() } })).await;
     assert!(!result.edited_document(), "the free/live camera is config-only");
 }
+
+#[test]
+fn standard_views_follow_the_shared_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧫️standard-views/🔣️.json")).unwrap();
+    let vector = |value: &serde_json::Value| -> [f64; 3] { std::array::from_fn(|axis| value[axis].as_f64().unwrap()) };
+    let views = fixture["views"].as_array().unwrap();
+    assert_eq!(views.len(), STANDARD_VIEWS.len());
+    let current = ShootingCamera { position: [5.0, 2.0, 3.0], target: [1.0, 2.0, 0.0], zoom: 7.0, ..ShootingCamera::default() };
+    for (view, (name, direction, up)) in views.iter().zip(STANDARD_VIEWS) {
+        assert_eq!(view["view"].as_str(), Some(name));
+        assert_eq!((direction, up), (vector(&view["direction"]), vector(&view["up"])), "{name}");
+        let right = vector(&view["screenRight"]);
+        let cross = [up[1] * direction[2] - up[2] * direction[1], up[2] * direction[0] - up[0] * direction[2], up[0] * direction[1] - up[1] * direction[0]];
+        let length = cross.iter().map(|value| value * value).sum::<f64>().sqrt();
+        assert!(length > 0.5 && (0..3).all(|axis| (cross[axis] / length - right[axis]).abs() < 1.0e-12), "{name}: {cross:?}");
+        let camera = standard_view_camera(name, &current).unwrap();
+        assert!((0..3).all(|axis| (camera.position[axis] - current.target[axis] - direction[axis] * 5.0).abs() < 1.0e-12), "{name}");
+        assert_eq!((camera.target, camera.up, camera.projection.as_deref(), camera.zoom), (current.target, Some(up), Some("orthographic"), 1.0));
+    }
+    assert_eq!(standard_view_camera("perspective", &current).unwrap().position, current.position);
+    assert_eq!(standard_view_camera("sideways", &current), None);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_shot_view_turns_only_the_addressed_shot_and_fits_it() {
+    let mut app = shooting_app().await;
+    let before = app.snapshot().expect("snapshot");
+    let shot = before.shots[0].id.clone();
+    dispatch(&mut app, ShootingCommand::SetShotView(set_shot_view::SetShotView { shot_ids: vec![shot.clone()], view: "top".into() })).await;
+    let after = app.snapshot().expect("snapshot");
+    let turned = after.shots.iter().find(|entry| entry.id == shot).unwrap();
+    let camera = &after.saved_cameras.iter().find(|entry| Some(&entry.id) == turned.camera_id.as_ref()).unwrap().camera;
+    assert_eq!((camera.up, camera.projection.as_deref(), turned.auto_fit), (Some([0.0, 1.0, 0.0]), Some("orthographic"), Some(true)));
+    assert_eq!(after.shots[1..], before.shots[1..]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_viewport_gesture_keeps_the_chosen_projection() {
+    let mut app = shooting_app().await;
+    dispatch(&mut app, ShootingCommand::SetStandardView(set_standard_view::SetStandardView { view: "front".into() })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() } })).await;
+    dispatch(&mut app, ShootingCommand::UseCurrentView(use_current_view::UseCurrentView { shot_ids: Vec::new() })).await;
+    let snapshot = app.snapshot().expect("snapshot");
+    let shot = crate::active_shot(&snapshot).unwrap();
+    let camera = &snapshot.saved_cameras.iter().find(|entry| Some(&entry.id) == shot.camera_id.as_ref()).unwrap().camera;
+    assert_eq!((camera.position, camera.projection.as_deref()), ([1.0, 2.0, 3.0], Some("orthographic")));
+}

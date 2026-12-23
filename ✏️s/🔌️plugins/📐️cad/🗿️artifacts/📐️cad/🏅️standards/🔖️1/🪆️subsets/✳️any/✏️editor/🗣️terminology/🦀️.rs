@@ -56,7 +56,11 @@ semio_ui_locale::app_labels! {
         step_scaled: native_en "Scaled", native_de "Skaliert", reuse_en "Scaled", reuse_de "Skaliert";
         step_nothing: native_en "Nothing to commit", native_de "Nichts zu übernehmen", reuse_en "Nothing to commit", reuse_de "Nichts zu übernehmen";
         step_committed: native_en "object(s) committed", native_de "Objekt(e) übernommen", reuse_en "object(s) committed", reuse_de "Objekt(e) übernommen";
-        step_unsupported: native_en "Unsupported", native_de "Nicht unterstützt", reuse_en "Unsupported", reuse_de "Nicht unterstützt";
+        step_done: native_en "Committed", native_de "Übernommen", reuse_en "Committed", reuse_de "Übernommen";
+        step_rejected: native_en "Rejected", native_de "Abgelehnt", reuse_en "Rejected", reuse_de "Abgelehnt";
+        step_distance: native_en "Distance", native_de "Abstand", reuse_en "Distance", reuse_de "Abstand";
+        step_area: native_en "Area", native_de "Fläche", reuse_en "Area", reuse_de "Fläche";
+        step_volume: native_en "Volume", native_de "Volumen", reuse_en "Volume", reuse_de "Volumen";
         step_unknown: native_en "Unknown", native_de "Unbekannt", reuse_en "Unknown", reuse_de "Unbekannt";
     }
 }

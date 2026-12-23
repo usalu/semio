@@ -1,18 +1,20 @@
 use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{Emit, Fault, NoConfigMutation};
+use semio_plugin::{Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
 #[allow(unused_imports)]
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::set_property::elements_of;
+use semio_s_artifact_bim_model_commands::editor::bim::commands::set_property::elements_of;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::effective_properties::target_of;
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, NoConfig};
+use semio_plugin::{ArtifactView, ConfigView};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
 #[allow(unused_imports)]
 use value_derive::{FromValue, ToValue};
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::apply_template::{handle, ApplyTemplate};
+use semio_s_artifact_bim_model_commands::editor::bim::commands::apply_template::{handle, ApplyTemplate};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{applied, ctx, demo, run};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{PropertyDef, PropertyKind, PropertyValue, TemplateTarget};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::PropertyTemplate;
@@ -28,7 +30,7 @@ fn with_template() -> ModelSnapshot {
     snapshot
 }
 
-fn apply(snapshot: &ModelSnapshot, ids: &[&str], template: &str, selected: &[&str]) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+fn apply(snapshot: &ModelSnapshot, ids: &[&str], template: &str, selected: &[&str]) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let mut ctx = ctx(selected);
     run(snapshot, |doc, cfg| handle(&ApplyTemplate { ids: ids.iter().map(|id| id.to_string()).collect(), template: template.into() }, doc, cfg, &mut ctx))
 }
@@ -58,7 +60,7 @@ async fn a_stated_value_is_kept_and_a_type_is_a_holder_the_instances_inherit_fro
 #[semio_framework_async_macros::async_test]
 async fn a_missing_template_a_missing_target_and_a_kind_the_template_does_not_cover_are_refused() {
     let snapshot = with_template();
-    let code = |result: Result<Emit<ModelMutation, NoConfigMutation>, Fault>| result.err().map(|fault| fault.code.0);
+    let code = |result: Result<Emit<ModelMutation, BimConfigMutation>, Fault>| result.err().map(|fault| fault.code.0);
     assert_eq!(code(apply(&snapshot, &["w-south"], "pt-none", &[])), Some("bim.template.target-missing".to_string()));
     assert_eq!(code(apply(&snapshot, &["nobody"], "pt-wall", &[])), Some("bim.property.target-missing".to_string()));
     assert_eq!(code(apply(&snapshot, &["st-first"], "pt-wall", &[])), Some("bim.template.not-applicable".to_string()));

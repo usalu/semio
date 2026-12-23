@@ -2618,6 +2618,759 @@
           "value": "parent-c"
         }
       ]
+    },
+    {
+      "name": "card page minimal",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "card page linked",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{}",
+            "linkId": "link-1"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "card page long content",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"caption\":\"Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card \"}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "card page every scalar",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"a\":\"x\\ny\",\"b\":-1.5,\"c\":true,\"d\":false,\"é\":0}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "card page empty kind",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "",
+            "content": "{}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card kinds must be lowercase letters, digits and hyphens."
+    },
+    {
+      "name": "card page kind with capitals and a space",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "Image Card",
+            "content": "{}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card kinds must be lowercase letters, digits and hyphens."
+    },
+    {
+      "name": "card page long kind ending badly",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_",
+            "content": "{}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card kinds must be lowercase letters, digits and hyphens."
+    },
+    {
+      "name": "card page empty content text",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card content must be canonical."
+    },
+    {
+      "name": "card page spaced content",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"a\": 1}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card content must be canonical."
+    },
+    {
+      "name": "card page unsorted keys",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"b\":1,\"a\":2}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card content must be canonical."
+    },
+    {
+      "name": "card page repeated key",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"a\":1,\"a\":1}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card content must be canonical."
+    },
+    {
+      "name": "card page padded number",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"a\":1.0}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card content must be canonical."
+    },
+    {
+      "name": "card page nested value",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"a\":{}}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card content must be canonical."
+    },
+    {
+      "name": "card page long content with a trailing space",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"caption\":\"Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card \"} ",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card content must be canonical."
+    },
+    {
+      "name": "card page missing link",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{}",
+            "linkId": "link-absent"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card frames must name an existing link."
+    },
+    {
+      "name": "card page bad kind before bad content",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "Bad",
+            "content": "x",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card kinds must be lowercase letters, digits and hyphens."
+    },
+    {
+      "name": "card page bad content before missing link",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/pages/0/frames/2",
+          "value": {
+            "kind": "card",
+            "id": "card-1",
+            "layerId": "layer-2",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "x",
+            "linkId": "link-absent"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/layers/1/objectIds/0",
+          "value": "card-1"
+        }
+      ],
+      "valid": false,
+      "error": "Card content must be canonical."
+    },
+    {
+      "name": "card parent linked",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/parentPages/0/frames/1",
+          "value": {
+            "kind": "card",
+            "id": "card-2",
+            "layerId": "parent-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{}",
+            "linkId": "link-1"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/parentPages/0/layers/0/objectIds/1",
+          "value": "card-2"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "card parent long content",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/parentPages/0/frames/1",
+          "value": {
+            "kind": "card",
+            "id": "card-2",
+            "layerId": "parent-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"caption\":\"Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card \"}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/parentPages/0/layers/0/objectIds/1",
+          "value": "card-2"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "card parent long kind ending badly",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/parentPages/0/frames/1",
+          "value": {
+            "kind": "card",
+            "id": "card-2",
+            "layerId": "parent-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_",
+            "content": "{}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/parentPages/0/layers/0/objectIds/1",
+          "value": "card-2"
+        }
+      ],
+      "valid": false,
+      "error": "Card kinds must be lowercase letters, digits and hyphens."
+    },
+    {
+      "name": "card parent spaced content",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/parentPages/0/frames/1",
+          "value": {
+            "kind": "card",
+            "id": "card-2",
+            "layerId": "parent-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"a\": 1}",
+            "linkId": null
+          }
+        },
+        {
+          "op": "add",
+          "path": "/parentPages/0/layers/0/objectIds/1",
+          "value": "card-2"
+        }
+      ],
+      "valid": false,
+      "error": "Card content must be canonical."
+    },
+    {
+      "name": "card parent missing link",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/parentPages/0/frames/1",
+          "value": {
+            "kind": "card",
+            "id": "card-2",
+            "layerId": "parent-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{}",
+            "linkId": "link-absent"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/parentPages/0/layers/0/objectIds/1",
+          "value": "card-2"
+        }
+      ],
+      "valid": false,
+      "error": "Card frames must name an existing link."
+    },
+    {
+      "name": "card parent bad content before missing link",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/parentPages/0/frames/1",
+          "value": {
+            "kind": "card",
+            "id": "card-2",
+            "layerId": "parent-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "x",
+            "linkId": "link-absent"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/parentPages/0/layers/0/objectIds/1",
+          "value": "card-2"
+        }
+      ],
+      "valid": false,
+      "error": "Card content must be canonical."
     }
   ],
   "parents": [
@@ -2750,6 +3503,7 @@
         ]
       },
       "valid": false,
+      "error": "Text frames must name an existing story.",
       "normalizedPage": null
     },
     {
@@ -2792,6 +3546,7 @@
         ]
       },
       "valid": false,
+      "error": "Image frames must name an existing link.",
       "normalizedPage": null
     },
     {
@@ -2835,6 +3590,7 @@
         ]
       },
       "valid": false,
+      "error": "Every frame must belong to an existing owning layer.",
       "normalizedPage": null
     },
     {
@@ -2894,6 +3650,7 @@
         ]
       },
       "valid": false,
+      "error": "Ids must be non-empty and unique in their collection.",
       "normalizedPage": null
     },
     {
@@ -2946,6 +3703,7 @@
         ]
       },
       "valid": false,
+      "error": "Ids must be non-empty and unique in their collection.",
       "normalizedPage": null
     },
     {
@@ -2989,6 +3747,7 @@
         ]
       },
       "valid": false,
+      "error": "Frame bounds must be finite and have a positive size.",
       "normalizedPage": null
     },
     {
@@ -3040,6 +3799,7 @@
         ]
       },
       "valid": false,
+      "error": "Text threads must not contain cycles.",
       "normalizedPage": null
     },
     {
@@ -4116,7 +4876,8 @@
           }
         ]
       },
-      "valid": false
+      "valid": false,
+      "error": "Thread edges must connect frames of the same story."
     },
     {
       "name": "parent content fork",
@@ -4214,7 +4975,8 @@
           }
         ]
       },
-      "valid": false
+      "valid": false,
+      "error": "Text frames must have at most one predecessor."
     },
     {
       "name": "independent same-story parent heads",
@@ -4360,6 +5122,1541 @@
           }
         ]
       }
+    },
+    {
+      "name": "card new parent linked",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "card-layer",
+            "name": "Cards",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "card",
+            "id": "card-3",
+            "layerId": "card-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{}",
+            "linkId": "link-1"
+          }
+        ]
+      },
+      "valid": true,
+      "normalizedPage": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "card-layer"
+        ],
+        "layers": [
+          {
+            "id": "card-layer",
+            "name": "Cards",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "card-3"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "card",
+            "id": "card-3",
+            "layerId": "card-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{}",
+            "linkId": "link-1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "card new parent long content",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "card-layer",
+            "name": "Cards",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "card",
+            "id": "card-3",
+            "layerId": "card-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"caption\":\"Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card \"}",
+            "linkId": null
+          }
+        ]
+      },
+      "valid": true,
+      "normalizedPage": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "card-layer"
+        ],
+        "layers": [
+          {
+            "id": "card-layer",
+            "name": "Cards",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "card-3"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "card",
+            "id": "card-3",
+            "layerId": "card-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"caption\":\"Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card Ω card \"}",
+            "linkId": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "card new parent long kind ending badly",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "card-layer",
+            "name": "Cards",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "card",
+            "id": "card-3",
+            "layerId": "card-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_",
+            "content": "{}",
+            "linkId": null
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Card kinds must be lowercase letters, digits and hyphens."
+    },
+    {
+      "name": "card new parent spaced content",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "card-layer",
+            "name": "Cards",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "card",
+            "id": "card-3",
+            "layerId": "card-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{\"a\": 1}",
+            "linkId": null
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Card content must be canonical."
+    },
+    {
+      "name": "card new parent missing link",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "card-layer",
+            "name": "Cards",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "card",
+            "id": "card-3",
+            "layerId": "card-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "{}",
+            "linkId": "link-absent"
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Card frames must name an existing link."
+    },
+    {
+      "name": "card new parent bad content before missing link",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "card-layer",
+            "name": "Cards",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "card",
+            "id": "card-3",
+            "layerId": "card-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "cardKind": "image",
+            "content": "x",
+            "linkId": "link-absent"
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Card content must be canonical."
+    },
+    {
+      "name": "rule valid thread and image",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "text",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": "rule-b",
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          },
+          {
+            "kind": "text",
+            "id": "rule-b",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": null,
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          },
+          {
+            "kind": "image",
+            "id": "rule-c",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "linkId": "link-1"
+          }
+        ]
+      },
+      "valid": true,
+      "normalizedPage": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "rule-layer"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "rule-a",
+              "rule-b",
+              "rule-c"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "text",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": "rule-b",
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          },
+          {
+            "kind": "text",
+            "id": "rule-b",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": null,
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          },
+          {
+            "kind": "image",
+            "id": "rule-c",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "linkId": "link-1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rule repeated layer id",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          },
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "rect",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "fill": null,
+            "stroke": null
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Ids must be non-empty and unique in their collection."
+    },
+    {
+      "name": "rule blank layer id",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": []
+      },
+      "valid": false,
+      "error": "Ids must be non-empty and unique in their collection."
+    },
+    {
+      "name": "rule repeated frame id",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "rect",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "fill": null,
+            "stroke": null
+          },
+          {
+            "kind": "rect",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "fill": null,
+            "stroke": null
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Ids must be non-empty and unique in their collection."
+    },
+    {
+      "name": "rule frame in an unknown layer",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "rect",
+            "id": "rule-a",
+            "layerId": "nowhere",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "fill": null,
+            "stroke": null
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Every frame must belong to an existing owning layer."
+    },
+    {
+      "name": "rule flat frame",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "rect",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "fill": null,
+            "stroke": null
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Frame bounds must be finite and have a positive size."
+    },
+    {
+      "name": "rule text without story",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "text",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-absent",
+            "threadNext": null,
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Text frames must name an existing story."
+    },
+    {
+      "name": "rule text without columns",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "text",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": null,
+            "columns": 0,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Text columns must be positive and inset sizes finite and non-negative."
+    },
+    {
+      "name": "rule negative inset",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "text",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": null,
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": -1,
+              "h": 0
+            },
+            "wrapMode": "none"
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Text columns must be positive and inset sizes finite and non-negative."
+    },
+    {
+      "name": "rule image without link",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "image",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "linkId": "link-absent"
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Image frames must name an existing link."
+    },
+    {
+      "name": "rule thread to nothing",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "text",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": "rule-absent",
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Thread targets must be existing text frames in the same content graph."
+    },
+    {
+      "name": "rule thread to a rectangle",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "text",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": "rule-b",
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          },
+          {
+            "kind": "rect",
+            "id": "rule-b",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "fill": null,
+            "stroke": null
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Thread targets must be existing text frames in the same content graph."
+    },
+    {
+      "name": "rule thread across stories",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "text",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": "rule-b",
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          },
+          {
+            "kind": "text",
+            "id": "rule-b",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-2",
+            "threadNext": null,
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Thread edges must connect frames of the same story."
+    },
+    {
+      "name": "rule two predecessors",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "text",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": "rule-c",
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          },
+          {
+            "kind": "text",
+            "id": "rule-b",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": "rule-c",
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          },
+          {
+            "kind": "text",
+            "id": "rule-c",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": null,
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Text frames must have at most one predecessor."
+    },
+    {
+      "name": "rule thread cycle",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "text",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": "rule-b",
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          },
+          {
+            "kind": "text",
+            "id": "rule-b",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "storyId": "story-1",
+            "threadNext": "rule-a",
+            "columns": 1,
+            "inset": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "wrapMode": "none"
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Text threads must not contain cycles."
+    }
+  ],
+  "parentHeaders": [
+    {
+      "name": "header blank name",
+      "page": {
+        "id": "new-parent",
+        "name": "  ",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": []
+      },
+      "valid": false,
+      "error": "Parent pages need an id, a name, and positive finite dimensions."
+    },
+    {
+      "name": "header blank id",
+      "page": {
+        "id": "",
+        "name": "Template",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": []
+      },
+      "valid": false,
+      "error": "Parent pages need an id, a name, and positive finite dimensions."
+    },
+    {
+      "name": "header zero width",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 0,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": []
+      },
+      "valid": false,
+      "error": "Parent pages need an id, a name, and positive finite dimensions."
+    },
+    {
+      "name": "header negative height",
+      "page": {
+        "id": "new-parent",
+        "name": "Template",
+        "width": 200,
+        "height": -1,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": []
+      },
+      "valid": false,
+      "error": "Parent pages need an id, a name, and positive finite dimensions."
+    },
+    {
+      "name": "header before repeated ids",
+      "page": {
+        "id": "new-parent",
+        "name": "",
+        "width": 200,
+        "height": 300,
+        "layerIds": [
+          "stale"
+        ],
+        "layers": [
+          {
+            "id": "rule-layer",
+            "name": "Rules",
+            "visible": true,
+            "locked": false,
+            "objectIds": [
+              "stale"
+            ]
+          }
+        ],
+        "frames": [
+          {
+            "kind": "rect",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "fill": null,
+            "stroke": null
+          },
+          {
+            "kind": "rect",
+            "id": "rule-a",
+            "layerId": "rule-layer",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "w": 20,
+              "h": 20,
+              "rotation": 0
+            },
+            "locked": null,
+            "visible": null,
+            "fill": null,
+            "stroke": null
+          }
+        ]
+      },
+      "valid": false,
+      "error": "Parent pages need an id, a name, and positive finite dimensions."
+    }
+  ],
+  "replacements": [
+    {
+      "name": "replacement beside local frames",
+      "layers": [
+        {
+          "id": "rule-layer",
+          "name": "Rules",
+          "visible": true,
+          "locked": false,
+          "objectIds": [
+            "stale"
+          ]
+        }
+      ],
+      "frames": [
+        {
+          "kind": "rect",
+          "id": "rule-a",
+          "layerId": "rule-layer",
+          "bounds": {
+            "x": 0,
+            "y": 0,
+            "w": 20,
+            "h": 20,
+            "rotation": 0
+          },
+          "locked": null,
+          "visible": null,
+          "fill": null,
+          "stroke": null
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "replacement colliding with an inheriting page",
+      "layers": [
+        {
+          "id": "rule-layer",
+          "name": "Rules",
+          "visible": true,
+          "locked": false,
+          "objectIds": [
+            "stale"
+          ]
+        }
+      ],
+      "frames": [
+        {
+          "kind": "rect",
+          "id": "text-1",
+          "layerId": "rule-layer",
+          "bounds": {
+            "x": 0,
+            "y": 0,
+            "w": 20,
+            "h": 20,
+            "rotation": 0
+          },
+          "locked": null,
+          "visible": null,
+          "fill": null,
+          "stroke": null
+        }
+      ],
+      "valid": false,
+      "error": "Inherited and local frame ids must not collide on a page."
     }
   ]
 }

@@ -1,9 +1,9 @@
-//! 📌️ `pin-solution` — commits one finished solve into the document by pinning every output cell to
+//! 📌️ `keep-preview` — commits one finished solve into the document by pinning every output cell to
 //! the colour the solve chose. The solve's pixels are inferred and never persisted on their own, so
 //! pinning them is the one document edit that makes a solution durable and shared: every collaborator
 //! sees the pins, and re-solving reproduces exactly this output.
 //!
-//! It is the commit action `s.wfc.bitmap.solve` declares (`BITMAP_INFERENCE_CONTRACT.commit`), so its
+//! Keeping a whole solve is the commit action `s.wfc.bitmap.solve` declares (`BITMAP_INFERENCE_CONTRACT.commit`), so its
 //! arguments are the solve's own output fields (`BitmapInferenceCommit`): `pixels` and
 //! `contradiction`. Destructive by declaration, because it replaces every pin the document already
 //! carries on a cell the solve coloured differently.
@@ -20,7 +20,7 @@ pub const PIN_SOLUTION_ACTION_ID: &str = crate::inferences::BITMAP_INFERENCE_COM
 
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase")]
-#[dsl(keyword = "pin-solution")]
+#[dsl(keyword = "keep-preview")]
 pub struct PinSolution {
     pub pixels: String,
     pub contradiction: bool,
@@ -28,6 +28,20 @@ pub struct PinSolution {
 //#endregion 🔖️Payload
 
 //#region 🔖️Handler
+/// 🎨️ The palette index every output pixel holds in a solved buffer, `None` where `decided` says the run left it open.
+pub fn solved_colors(snapshot: &BitmapSnapshot, pixels: &str, decided: Option<&str>) -> Result<Vec<Option<u32>>, Fault> {
+    let invalid = || Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.bitmap.solution.pixels-invalid"), "wfc.bitmap.solution.pixels-invalid");
+    let indices = decode_base64(pixels).ok_or_else(invalid)?;
+    let mask = decided.map(|decided| decode_base64(decided).ok_or_else(invalid)).transpose()?;
+    if indices.len() != (snapshot.output.width as usize) * (snapshot.output.height as usize) {
+        return Err(invalid());
+    }
+    if indices.iter().any(|color| usize::from(*color) >= snapshot.input.palette.len()) {
+        return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.bitmap.palette.unknown-color"), "wfc.bitmap.palette.unknown-color"));
+    }
+    Ok(indices.iter().enumerate().map(|(index, color)| mask.as_ref().is_none_or(|mask| mask.get(index) == Some(&1)).then_some(u32::from(*color))).collect())
+}
+
 /// 📌️ Pins the solve's pixels into the open document. A contradiction, a buffer that is not exactly
 /// one palette index per output cell, or an index the palette does not hold is REFUSED by name —
 /// pinning a partial or foreign buffer would persist an output the solve never produced.
@@ -70,17 +84,6 @@ pub fn solution_operations(snapshot: &BitmapSnapshot, payload: &PinSolution) -> 
 //#region 🧪️Tests
 
 //#endregion 🧪️Tests
-
-/// 🪟️ Keeping a preview is an action of an addressed output pane.
-pub fn require_preview_window(view: Option<&semio_plugin::ViewModel>, output_window_kind: &str) -> Result<(), Fault> {
-    let view = view.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.bitmap.output.window-required"), "wfc.bitmap.output.window-required"))?;
-    let id = view.window_id.as_deref().ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.bitmap.output.window-required"), "wfc.bitmap.output.window-required"))?;
-    let kind = view.window_instances.iter().find(|window| window.id == id).map(|window| window.window_kind_id.as_str()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.bitmap.window.stale"), "wfc.bitmap.window.stale"))?;
-    if kind != output_window_kind {
-        return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.bitmap.output.window-kind-required"), "wfc.bitmap.output.window-kind-required"));
-    }
-    Ok(())
-}
 
 /// 🩺 Localized refusals shared by preview validation and the retained command route.
 pub fn preview_fault(reason: &str) -> Fault {

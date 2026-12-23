@@ -13,6 +13,7 @@ export type WgpuPickedFiles = Readonly<{
   hold: (file: File) => BrowserFramePickedFile;
   pick: (accept: string) => Promise<BrowserFramePickedFile | null>;
   read: (token: number, start: number, end: number) => Promise<Uint8Array>;
+  take: (token: number) => File;
   release: (token: number) => void;
 }>;
 
@@ -37,6 +38,12 @@ export function createWgpuPickedFiles(): WgpuPickedFiles {
       if (file === undefined) throw new Error("wgpu-picked-files.unknown-token");
       if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || end - start > WGPU_PICKED_FILE_RANGE_MAX_BYTES) throw new Error("wgpu-picked-files.range");
       return new Uint8Array(await file.slice(start, end).arrayBuffer());
+    },
+    take: (token) => {
+      const file = held.get(token);
+      if (file === undefined) throw new Error("wgpu-picked-files.unknown-token");
+      held.delete(token);
+      return file;
     },
     release: (token) => void held.delete(token),
   };

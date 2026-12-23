@@ -309,12 +309,31 @@ export function iconRenderPerspectiveDistanceForRadius(radius: number, fovDeg: n
   return Math.max((Math.max(radius, 1e-4) / Math.sin(half)) * Math.max(padding, 1), radius + 0.1);
 }
 
+/** 🎥️ The camera a request shows: {@link iconRenderFramedPose}, at the drawing scale 1:n of a parallel projection. */
+export function iconRenderCameraPose(request: IconRenderRequest, model: THREE.Object3D, source: object = model): IconRenderCamera {
+  const pose = iconRenderFramedPose(request, model, source);
+  if (request.scale === undefined || !iconRenderCameraIsOrthographic(pose)) return pose;
+  return { ...pose, zoom: (1000 / request.scale / 25.4) * (request.resolution ?? 96) };
+}
+
+const ICON_MODEL_BOUNDS = new WeakMap<object, Map<string, THREE.Box3>>();
+
+/** 📦️ Exact vertex bounds of the placed model, cached per loaded source and request transform; the WGPU renderer frames the same box. */
+function iconModelBounds(request: IconRenderRequest, model: THREE.Object3D, source: object): THREE.Box3 {
+  const cached = ICON_MODEL_BOUNDS.get(source) ?? new Map<string, THREE.Box3>();
+  ICON_MODEL_BOUNDS.set(source, cached);
+  const key = JSON.stringify(request.transform ?? null);
+  const bounds = cached.get(key) ?? new THREE.Box3().setFromObject(model, true);
+  cached.set(key, bounds);
+  return bounds;
+}
+
 /** 🎯️ `request.camera`, or — with `request.fit` enabled — the same viewing direction re-targeted at
  * the model's bounding-sphere centre and backed off so the sphere fills the frame (`padding` ≥ 1). */
-export function iconRenderCameraPose(request: IconRenderRequest, model: THREE.Object3D): IconRenderCamera {
+function iconRenderFramedPose(request: IconRenderRequest, model: THREE.Object3D, source: object): IconRenderCamera {
   const camera = request.camera;
   if (!request.fit?.enabled) return camera;
-  const sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
+  const sphere = iconModelBounds(request, model, source).getBoundingSphere(new THREE.Sphere());
   if (!Number.isFinite(sphere.radius) || sphere.radius <= 0) return camera;
   const padding = request.fit.padding ?? 1.25;
   const direction = new THREE.Vector3(camera.position[0] - camera.target[0], camera.position[1] - camera.target[1], camera.position[2] - camera.target[2]);
@@ -371,10 +390,10 @@ async function renderIconSvg(scene: THREE.Scene, camera: THREE.Camera, request: 
 async function renderIconPng(scene: THREE.Scene, camera: THREE.Camera, request: IconRenderRequest, model: object, signal?: AbortSignal, brep?: IconBrepLinework, progress?: (completed: number) => void): Promise<IconRenderResult> {
   const plan = iconRasterPlan(request);
   const { width, height } = request;
-  const surfaces = plan.surfaces ? renderIconSurfaces(scene, camera, width, height, request.shadowEnabled === true) : null;
+  const surfaces = plan.surfaces ? renderIconSurfaces(scene, camera, width, height, request.shadowEnabled === true, request.section) : null;
   const vector = await renderIconSvg(scene, camera, request, model, signal, brep, progress, plan.sections);
   signal?.throwIfAborted();
-  return { dataUrl: await composeIconRaster(plan, surfaces, vector.svgMarkup!, width, height) };
+  return { dataUrl: await composeIconRaster(plan, surfaces, vector.svgMarkup!, width, height, request.resolution ?? 96) };
 }
 
 /** ⭕️ Clips rendered SVG markup to an axis-aligned ellipse inscribed in the shot bounds. */
@@ -422,7 +441,7 @@ export let iconRenderPort: IconRenderPort = {
     const model = cloneSkeleton(loaded) as THREE.Group;
     applyIconRenderTransform(model,request.transform);
     const scene = buildIconScene(request, model);
-    const camera = buildIconCamera(request, iconRenderCameraPose(request, model));
+    const camera = buildIconCamera(request, iconRenderCameraPose(request, model, loaded));
     const payload = ICON_RENDER_BREP.get(loaded);
     const brep = payload ? { payload, matrixWorld: () => model.children[0]!.matrixWorld.elements } : undefined;
     const result = request.format === "svg" ? await renderIconSvg(scene, camera, request, loaded, signal, brep, publish) : await renderIconPng(scene, camera, request, loaded, signal, brep, publish);
@@ -492,7 +511,7 @@ export function IconShotFrame({
             className={cn("pointer-events-none absolute bottom-0 max-w-full border-solid border-[color:var(--border-normal-color)] px-single font-mono text-tiny text-foreground", glassClass, ellipse ? "inset-x-0 flex justify-center pb-single" : "end-0")}
             style={{ borderBlockStartWidth: "var(--stroke-hairline)", borderInlineStartWidth: ellipse ? undefined : "var(--stroke-hairline)" }}
           >
-            <SurfaceScope level={chipLevel} fill="glass"><span className={cn("block truncate", ellipse && "max-w-[60%]")}>{width}×{height}</span></SurfaceScope>
+            <SurfaceScope level={chipLevel} fill="glass"><span dir="ltr" className={cn("block truncate", ellipse && "max-w-[60%]")}>{width}×{height}</span></SurfaceScope>
           </span>
         ) : null}
       </div>

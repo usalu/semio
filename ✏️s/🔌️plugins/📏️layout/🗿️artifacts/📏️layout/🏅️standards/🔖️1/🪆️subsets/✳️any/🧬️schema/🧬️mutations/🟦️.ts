@@ -169,6 +169,13 @@ export interface UpdateParagraphStyle {
   alignment: string;
 }
 
+export interface UpdateCardFrame {
+  pageId: string;
+  frameId: string;
+  content: string | null;
+  linkId: string | null;
+}
+
 export interface UpdateTextFrame {
   pageId: string;
   frameId: string;
@@ -343,6 +350,7 @@ export type LayoutMutation =
   | { SetFrameFlags: SetFrameFlags }
   | { UpdateParagraphStyle: UpdateParagraphStyle }
   | { UpdateTextFrame: UpdateTextFrame }
+  | { UpdateCardFrame: UpdateCardFrame }
   | { UpdateLayer: UpdateLayer }
   | { CreateCharacterStyle: CreateCharacterStyle }
   | { DeleteCharacterStyle: DeleteCharacterStyle }

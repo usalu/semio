@@ -1,0 +1,241 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
+index 714b28a..d801732 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
+@@ -9665,7 +9665,6 @@ dependencies = [
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-decoding",
+- "semio-framework-value-native-decoding-loan",
+  "semio-framework-value-snapshot-read",
+  "semio-os-kernel",
+  "semio-os-store-test-support",
+@@ -10190,6 +10189,7 @@ dependencies = [
+  "semio-framework-pack-json",
+  "semio-framework-value",
+  "semio-framework-value-derive",
++ "semio-framework-value-native-decoding-loan",
+  "semio-os-kernel",
+  "semio-plugin",
+  "semio-s-artifact-cad-cad-config",
+@@ -10197,6 +10197,7 @@ dependencies = [
+  "semio-s-artifact-cad-cad-interaction",
+  "semio-s-artifact-cad-cad-io",
+  "semio-s-artifact-cad-cad-model",
++ "semio-s-artifact-cad-cad-mutations",
+  "semio-s-artifact-cad-cad-play",
+  "semio-s-artifact-cad-cad-transform",
+  "semio-s-artifact-cad-cad-transformation",
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+index 3eea0f6..29224e9 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+@@ -31,7 +31,7 @@ pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 20] = [
+ 
+ static NOTICES: LazyLock<Vec<(&'static str, LocalizedLabel)>> = LazyLock::new(|| CAD_IMPORT_NOTICE_TEXTS.iter().map(|(code, en, de)| (*code, LocalizedLabel::native(*en, *de))).collect());
+ 
+-pub(crate) fn cad_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
++pub fn cad_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+     &NOTICES
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+index f174041..4913419 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+@@ -103,8 +103,6 @@ semio-s-artifact-stdio-semio = { workspace = true }
+ semio-s-artifact-stdio-semio-model = { workspace = true }
+ semio-framework-trace = { workspace = true }
+ 
+-semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+-
+ [dev-dependencies]
+ semio-framework-value-snapshot-read = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
+ semio-plugin-host-configuration = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📨️emission/🏛️host/📦️packages/🦀️rust", features = ["testkit"] }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔧️config-store-preparation/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔧️config-store-preparation/🦀️.rs
+index 7e8e5bd..2646a36 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔧️config-store-preparation/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔧️config-store-preparation/🦀️.rs
+@@ -1,11 +1,17 @@
+ //! 🔧️ Config store preparation of the CAD play app: the bounded admission of config mutations. See [`super`].
+ 
+-use super::*;
++use super::{CadConfig, CadConfigMutation, SetEdit};
++use semio_s_artifact_cad_cad_config::SetContributionsEdit;
+ 
+ //#region 🔖️PlayApp
+ //#region 📬️ConfigStorePreparation
++pub const CAD_CONFIG_STORE_MAXIMUM_BYTES: usize = 65_536;
++
++const CAD_CONFIG_STORE_MAXIMUM_ITEMS: usize = 256;
++
++/// 🏭️ Prepares one config mutation at a time for the config store.
+ #[derive(semio_framework_value::FactoryPayloadRetirement)]
+-pub(super) struct CadConfigStorePreparationFactory;
++pub struct CadConfigStorePreparationFactory;
+ 
+ struct CadConfigStorePreparation {
+     pub(super) owners: store::OneItemOwners<CadConfig, CadConfigMutation>,
+@@ -33,7 +39,7 @@ fn cad_config_retained_bytes(config: &CadConfig) -> usize {
+ }
+ 
+ /// 🧺️ Admits a CAD config against its fixed retained item and byte envelope, answering its retained bytes.
+-pub(super) fn admit_cad_config(config: &CadConfig) -> Result<usize, String> {
++pub fn admit_cad_config(config: &CadConfig) -> Result<usize, String> {
+     if config.selected_node_ids.len() > CAD_CONFIG_STORE_MAXIMUM_ITEMS {
+         return Err("CAD config exceeds its fixed retained item envelope".into());
+     }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗄️artifact-store-preparation/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗄️artifact-store-preparation/🦀️.rs
+index 6e57117..abcc7b6 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗄️artifact-store-preparation/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗄️artifact-store-preparation/🦀️.rs
+@@ -1,6 +1,8 @@
+ //! 🗄️ Artifact store preparation of the CAD play app: the bounded admission of snapshot mutations. See [`super`].
+ 
+-use super::*;
++use super::config_store_preparation::cad_refusal;
++use super::CadSnapshot;
++use semio_s_artifact_cad_cad_mutations::CadMutation;
+ 
+ //#region 🔖️PlayApp
+ //#region 📬️ArtifactStorePreparation
+@@ -8,8 +10,9 @@ const CAD_ARTIFACT_STORE_MAXIMUM_BYTES: usize = 65_536;
+ 
+ const CAD_ARTIFACT_STORE_MAXIMUM_ITEMS: usize = 512;
+ 
++/// 🏭️ Prepares one document mutation at a time for the artifact store.
+ #[derive(semio_framework_value::FactoryPayloadRetirement)]
+-pub(super) struct CadArtifactStorePreparationFactory;
++pub struct CadArtifactStorePreparationFactory;
+ 
+ struct CadArtifactStorePreparation {
+     pub(super) owners: store::OneItemOwners<CadSnapshot, CadMutation>,
+@@ -53,7 +56,7 @@ fn cad_snapshot_items(snapshot: &CadSnapshot) -> usize {
+ }
+ 
+ /// 🧺️ Admits a CAD Artifact against its fixed retained item and byte envelope, answering its retained bytes.
+-pub(super) fn admit_cad_snapshot(snapshot: &CadSnapshot) -> Result<usize, String> {
++pub fn admit_cad_snapshot(snapshot: &CadSnapshot) -> Result<usize, String> {
+     let work_items = cad_snapshot_items(snapshot);
+     let retained_bytes = cad_snapshot_retained_bytes(snapshot);
+     if work_items > CAD_ARTIFACT_STORE_MAXIMUM_ITEMS || retained_bytes > CAD_ARTIFACT_STORE_MAXIMUM_BYTES {
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index 26b8b37..6fabecd 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -21,7 +21,7 @@ use semio_s_artifact_cad_cad_commands::{reference::patch_cad_play_reference, ref
+ use semio_s_artifact_cad_cad_commands::{sun::set_sun_azimuth, sun::set_sun_elevation, sun::set_sun_intensity, sun::toggle_sun};
+ use semio_s_artifact_cad_cad_commands::{transform::apply_transformation, transform::rotate_selection, transform::scale_selection, transform::translate_selection};
+ use semio_s_artifact_cad_cad_commands::utility::set_dislocate_option;
+-use semio_s_artifact_cad_cad_config::{cad_sun_config_to_world, CadConfig, CadConfigMutation, CadDislocateOptions, SetEdit, SetContributionsEdit};
++use semio_s_artifact_cad_cad_config::{cad_sun_config_to_world, CadConfig, CadConfigMutation, CadDislocateOptions, SetContributionsEdit};
+ use semio_s_artifact_cad_cad_interaction::{self, apply_event, can_commit, keyed_transitions, resolve_interaction_key, start_session, CadEngagementScratch};
+ use semio_s_artifact_cad_cad_modes as edit;
+ use semio_s_artifact_cad_cad_transform::{cad_import_object_emit, CadPaneModels, CadToolEntry, CadToolLeaf, CadTransformRecord};
+@@ -176,22 +176,12 @@ use media_export_job::*;
+ mod picked_import_job;
+ use picked_import_job::CadPickedImportWork;
+ 
+-#[path = "🔧️config-store-preparation/🦀️.rs"]
+-mod config_store_preparation;
+-use config_store_preparation::*;
+-
+-#[path = "🗄️artifact-store-preparation/🦀️.rs"]
+-mod artifact_store_preparation;
+-use artifact_store_preparation::*;
+-
+ #[path = "⏳️operation-progress/🦀️.rs"]
+ pub mod operation_progress;
+ use operation_progress::with_operation_progress;
+ 
+-#[path = "📣️fault-notices/🦀️.rs"]
+-mod fault_notices;
+-use fault_notices::cad_fault_notices;
+-pub use fault_notices::{cad_unlink_fault, cad_unlink_faults};
++use semio_s_artifact_cad_cad_kit::{artifact_store_preparation::CadArtifactStorePreparationFactory, config_store_preparation::CadConfigStorePreparationFactory, fault_notices::cad_fault_notices};
++pub use semio_s_artifact_cad_cad_kit::fault_notices::{cad_unlink_fault, cad_unlink_faults};
+ 
+ #[path = "🪟️editor-and-interaction-scope/🦀️.rs"]
+ mod editor_and_interaction_scope;
+@@ -308,12 +298,12 @@ pub mod demo_session;
+ 
+ /// 🧪️ The narrow seam of the editor test executables (`🧪️tests/🧩️suites/*`): the few crate-private items their laws read.
+ pub mod testing {
+-    pub use crate::artifact_store_preparation::{admit_cad_artifact_mutation, prepare_cad_artifact};
++    pub use semio_s_artifact_cad_cad_kit::artifact_store_preparation::{admit_cad_artifact_mutation, prepare_cad_artifact};
+     pub use crate::command_from_action::cad_command_from_action;
+-    pub use crate::config_store_preparation::{admit_cad_config_mutation, prepare_cad_config};
++    pub use semio_s_artifact_cad_cad_kit::config_store_preparation::{admit_cad_config_mutation, prepare_cad_config, CAD_CONFIG_STORE_MAXIMUM_BYTES};
+     pub use crate::editor_and_interaction_scope::{cad_interaction_scope, CAD_WORLD_BODY_KEYS};
+     pub use crate::media_export_job::CadMediaWork;
+-    pub use crate::retained_command_tools::{CAD_PICKER_STEP_WORK, cad_child_edit_fault, CadRetainedCommandJobFactory, CAD_CHILD_EDIT_AUTHORITY_REFUSED, CAD_CHILD_EDIT_CHILD_STALE, CAD_CHILD_EDIT_PANE_UNCOMPOSED, CAD_RETAINED_CHILD_EDIT_TOOL_IDS, CAD_CONFIG_STORE_MAXIMUM_BYTES, CAD_RETAINED_COMMAND_SCHEMA, CAD_RETAINED_PUBLICATION_CONTRACTS, CAD_RETAINED_RAW_BYTES, CAD_RETAINED_TOOL_IDS};
++    pub use crate::retained_command_tools::{CAD_PICKER_STEP_WORK, cad_child_edit_fault, CadRetainedCommandJobFactory, CAD_CHILD_EDIT_AUTHORITY_REFUSED, CAD_CHILD_EDIT_CHILD_STALE, CAD_CHILD_EDIT_PANE_UNCOMPOSED, CAD_RETAINED_CHILD_EDIT_TOOL_IDS, CAD_RETAINED_COMMAND_SCHEMA, CAD_RETAINED_PUBLICATION_CONTRACTS, CAD_RETAINED_RAW_BYTES, CAD_RETAINED_TOOL_IDS};
+ 
+     /// 🗺️ The bytes the bundled forest document's own spatial export writes into a file: its whole model space, or only its first modelled object when `selected`, exactly what `saveInPlay` and `saveSelected` download.
+     pub fn cad_forest_spatial_export_bytes(selected: bool) -> Result<Vec<u8>, semio_plugin::Fault> {
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust/Cargo.toml
+index 47b3b64..ccfb6cb 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust/Cargo.toml
+@@ -27,11 +27,13 @@ semio-ui-contract = { workspace = true }
+ semio-ui-locale = { workspace = true }
+ semio-framework-value = { workspace = true }
+ semio-framework-value-derive = { workspace = true }
++semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+ semio-s-artifact-cad-cad-config = { workspace = true }
+ semio-s-artifact-cad-cad-inferences = { workspace = true }
+ semio-s-artifact-cad-cad-interaction = { workspace = true }
+ semio-s-artifact-cad-cad-io = { workspace = true }
+ semio-s-artifact-cad-cad-model = { workspace = true }
++semio-s-artifact-cad-cad-mutations = { workspace = true }
+ semio-s-artifact-cad-cad-play = { workspace = true }
+ semio-s-artifact-cad-cad-transformation = { workspace = true }
+ semio-s-artifact-cad-cad-transform = { workspace = true }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+index 42599dc..3446d7a 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🧰️ CAD editor kit: the play runtime and view, the dispatch context, the shared object/engagement helpers and the
+ //! ui-value plumbing every command, mode and panel builds on.
+ 
++extern crate semio_os_kernel as protocol;
+ extern crate semio_os_kernel as store;
+ 
+ //#region 🧩️Modules
+@@ -12,6 +13,12 @@ pub mod editor {
+         pub mod terminology;
+     }
+ }
++#[path = "../🔧️config-store-preparation/🦀️.rs"]
++pub mod config_store_preparation;
++#[path = "../🗄️artifact-store-preparation/🦀️.rs"]
++pub mod artifact_store_preparation;
++#[path = "../📣️fault-notices/🦀️.rs"]
++pub mod fault_notices;
+ //#endregion 🧩️Modules
+ 
+ use semio_s_artifact_cad_cad_model::{snapshot::CadCamera, snapshot::CadPaneId, snapshot::CadSnapshot, geometry::CAD_OBJECT_PSET, geometry::CAD_PRIMITIVE_PSET, geometry::CadObject, geometry::CadObjectName, geometry::cad_object_from_model_element, geometry::model_element_from_cad_object, geometry::objects_from_model_snapshot};
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs
+index fb42223..9b2ba84 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs
+@@ -3,6 +3,7 @@
+ use super::*;
+ use semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN;
+ use semio_s_artifact_cad_cad_kit::CadInteractionSnapshot;
++use semio_s_artifact_cad_cad_kit::{artifact_store_preparation::admit_cad_snapshot, config_store_preparation::admit_cad_config};
+ use semio_s_artifact_cad_cad_modes::windows::config::addressed;
+ 
+ #[path = "➕️add-object/🦀️.rs"]
+@@ -110,10 +111,6 @@ pub const CAD_RETAINED_RAW_BYTES: usize = 8_192;
+ 
+ pub(super) const CAD_RETAINED_WORK_ITEMS: usize = 1;
+ 
+-pub const CAD_CONFIG_STORE_MAXIMUM_BYTES: usize = 65_536;
+-
+-pub(super) const CAD_CONFIG_STORE_MAXIMUM_ITEMS: usize = 256;
+-
+ pub const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
+     ArtifactToolPublicationContract { tool_id: "addNode", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+     ArtifactToolPublicationContract { tool_id: "renameNode", lanes: &[ArtifactToolPublicationLane::Artifact] },

@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value = { workspace = true }
 protocol = { path = "../../../../../../📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }
 semio-ui-scene-doc = { path = "../../../📜️doc/📦️packages/🦀️rust" }
 semio-ui-scene-pack = { path = "../../../../📦️pack/📦️packages/🦀️rust" }

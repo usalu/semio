@@ -15,8 +15,8 @@ where
     let Some(tile) = base.tiles.iter().find(|tile| tile.id == payload.id) else { return Vec::new() };
     let mut steps = vec![create_tile(tile.clone())];
     steps.extend(base.rules.iter().filter(|rule| rule.tile_a_id == payload.id || rule.tile_b_id == payload.id).map(|rule| create_rule(rule.clone())));
-    steps.extend(base.pinned.iter().filter(|cell| cell.tile_id == payload.id).map(|cell| pin_cell(cell.clone())));
     steps.extend(base.restricted.iter().filter(|cell| cell.tile_ids.contains(&payload.id)).map(|cell| restrict_cell(cell.clone())));
+    steps.extend(base.pinned.iter().filter(|cell| cell.tile_id == payload.id).map(|cell| pin_cell(cell.clone())));
     steps.reverse();
     steps
 

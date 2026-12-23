@@ -6,7 +6,7 @@ import type { defaultModelDefinitionId } from "@semio-tech/s-spatial-kernel-ts/g
 import type { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import type { listSpatialInteractionsForModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
 import type { SelectionTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
-import type { ensureTypologyObjectFromCreateDiff, typologyConstructCommitActionForMode, typologyConstructKitByInteraction, typologyIdForInteractionCommit } from "../../🧬️typology/🟦️.ts";
+import type { ensureTypologyObjectFromCreateDiff, typologyIdForInteractionCommit } from "../../🧬️typology/🟦️.ts";
 import type { EMPTY_MODEL_DIFF, applyModelDiff, isEmptyModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import type { resolveDisplay } from "../../🎬️actions/🟦️.ts";
 import type { modelDefinitionActionRegistry, runRegisteredAction } from "../../🎬️actions/🏃️action-execution/🟦️.ts";
@@ -60,7 +60,5 @@ export type ArtifactTestDependencies = {
   readonly selectionSeedTargetsForOperation: typeof selectionSeedTargetsForOperation;
   readonly selectionTargetsFromActionResult: typeof selectionTargetsFromActionResult;
   readonly solidRef: typeof solidRef;
-  readonly typologyConstructCommitActionForMode: typeof typologyConstructCommitActionForMode;
-  readonly typologyConstructKitByInteraction: typeof typologyConstructKitByInteraction;
   readonly typologyIdForInteractionCommit: typeof typologyIdForInteractionCommit;
 };

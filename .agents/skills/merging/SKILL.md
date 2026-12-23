@@ -3,13 +3,13 @@ name: merging
 description: Importing an external git history (vendor or upstream tree) on the archivist machine. There is nothing else to merge in the fleet.
 ---
 
-> **ARCHIVIST MACHINE ONLY.** This repo is a shared worktree edited live by a fleet of machines (see the root `README.md`, "Shared worktree"). There are no branches, merges, pull requests or merge queue for daily work, and `.git` is never shared. Fleet workers must **never** run git for this; if you are not on the archivist machine, stop and do nothing.
+> **ARCHIVIST MACHINE ONLY.** This repo is a shared worktree edited live by a fleet of machines (see the root `README.md`, "Shared worktree"). There are no branches, merges, pull requests or merge queue for daily work, and commits and refs in `.git` are replicated to every machine. Fleet workers must **never** run git for this; if you are not on the archivist machine, stop and do nothing.
 
 # Merging
 
 ## What remains true
 
-- **Fleet work needs no merge.** Concurrent edits are replicated live; same-file races resolve last-writer-wins. Nothing is integrated afterwards.
+- **Fleet work needs no merge.** Concurrent edits are replicated live; normally the later write of a file wins ([hybrid model](../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📓️hybrid-model.md)). Nothing is integrated afterwards.
 - **History stays linear on `main`.** The archivist commits its replica on a timer (see `.agents/skills/commit/SKILL.md`). It never creates merge commits, feature branches or release branches (releases are tags on `main`).
 
 ## The one case: importing an external git history

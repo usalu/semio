@@ -1,0 +1,14 @@
+{
+  "$comment": "Free nodes plus one odd two-colour cycle: unsatisfiable, so every run backtracks and restarts. A consumer that copies only the drained nodes after each tick must hold the job's domains; a scoped job also reports the nodes outside its scope.",
+  "freeNodes": 5,
+  "cycleNodes": 3,
+  "seed": 5,
+  "restartAfterBacktracks": 3,
+  "maximumAttempts": 4,
+  "cases": [
+    { "name": "every-unit", "unitsPerTick": 1, "scope": null },
+    { "name": "every-seventh-unit", "unitsPerTick": 7, "scope": null },
+    { "name": "only-at-the-end", "unitsPerTick": 1000000, "scope": null },
+    { "name": "scoped", "unitsPerTick": 3, "scope": [0, 1, 2, 5, 6] }
+  ]
+}

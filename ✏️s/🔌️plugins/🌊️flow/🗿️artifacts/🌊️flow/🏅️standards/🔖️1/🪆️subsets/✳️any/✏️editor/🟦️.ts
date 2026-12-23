@@ -14,3 +14,4 @@ export * as compiledWindow from "./🎭️modes/✏️edit/🪟️windows/🗣�
 export * as generationsWindow from "./🎭️modes/🧬️generate/🪟️windows/🗂️generations/🟦️";
 export * as generateFormWindow from "./🎭️modes/🧬️generate/🪟️windows/📝️form/🟦️";
 export * as generatePreviewWindow from "./🎭️modes/🧬️generate/🪟️windows/👁️preview/🟦️";
+export * as previewWindow from "./🎭️modes/✏️edit/🪟️windows/👁️preview/🟦️";

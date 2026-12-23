@@ -1,0 +1,35 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-pixels-materialize"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Layer images as input plus intent, and the one bounded resumable job that produces their tiles"
+
+[package.metadata.semio]
+role = "framework"
+id = "pixels-materialize"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { path = "../../../../🔏️hash/📦️packages/🦀️rust" }
+semio-framework-pixels = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-pixels-adjust = { path = "../../../🎛️adjust/📦️packages/🦀️rust" }
+semio-framework-pixels-resample = { path = "../../../🔁️resample/📦️packages/🦀️rust" }
+semio-framework-pixels-tiles = { path = "../../../🧱️tiles/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+semio-framework-trace = { path = "../../../../⏱️trace/📦️packages/🦀️rust" }
+semio-framework-trace-memory-testing = { path = "../../../../⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }

@@ -6,6 +6,7 @@ pub const FLOW_PLAY_WINDOW_MAIN: &str = "flow-main";
 pub const FLOW_PLAY_WINDOW_GENERATIONS: &str = "flow-generations";
 pub const FLOW_PLAY_WINDOW_GENERATE_FORM: &str = "flow-generate-form";
 pub const FLOW_PLAY_WINDOW_GENERATE_PREVIEW: &str = "flow-generate-preview";
+pub const FLOW_PLAY_WINDOW_PREVIEW: &str = "flow-preview";
 
 /// 🎯️ An `ActionDescriptor` addressed at this app — the single factory every taxonomy node's chrome
 /// (`☑️options/*`, `📌️panels/*`) builds its `on_change`/item actions with.
@@ -99,6 +100,18 @@ pub fn flow_graph_selection_domains(selected: &[String]) -> (Vec<String>, Vec<St
     let nodes = selected.iter().filter_map(|id| id.strip_prefix(FLOW_GRAPH_NODE_TARGET_PREFIX).map(str::to_string)).collect();
     let edges = selected.iter().filter_map(|id| id.strip_prefix(FLOW_GRAPH_EDGE_TARGET_PREFIX).map(str::to_string)).collect();
     (nodes, edges)
+}
+
+/// 🪜️ Separates the clusters a selected target sits in from each other and from its own id.
+pub const FLOW_LEVEL_SEPARATOR: &str = "::";
+
+/// 🪜️ The cluster level the selected ids sit in, that of the first of them, and the node and edge ids selected there without it.
+pub fn flow_level_selection(nodes: &[String], edges: &[String]) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let split = |id: &str| id.rsplit_once(FLOW_LEVEL_SEPARATOR).map_or((String::new(), id.to_string()), |(level, own)| (level.to_string(), own.to_string()));
+    let Some((level, _)) = nodes.first().or_else(|| edges.first()).map(|id| split(id)) else { return Default::default() };
+    let local = |ids: &[String]| ids.iter().map(|id| split(id)).filter(|(held, _)| *held == level).map(|(_, own)| own).collect();
+    let path = level.split(FLOW_LEVEL_SEPARATOR).filter(|step| !step.is_empty()).map(str::to_string).collect();
+    (path, local(nodes), local(edges))
 }
 //#endregion 🔖️Interaction
 

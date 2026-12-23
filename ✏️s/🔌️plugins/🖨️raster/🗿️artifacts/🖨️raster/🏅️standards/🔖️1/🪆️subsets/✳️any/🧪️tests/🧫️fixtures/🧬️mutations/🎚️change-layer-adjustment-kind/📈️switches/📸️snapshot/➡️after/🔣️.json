@@ -2,6 +2,7 @@
   "schema": "raster.document",
   "id": "tone-study",
   "title": "Tone Study",
+  "canvas": { "x": -256.0, "y": -256.0, "width": 512, "height": 512 },
   "layers": [
     {
       "kind": "pixel",
@@ -40,7 +41,10 @@
         "d": 1.0
       },
       "adjustmentKind": "curves",
-      "params": {},
+      "params": {
+        "channel": "rgb",
+        "points": [[0, 0], [255, 255]]
+      },
       "locked": false
     }
   ]

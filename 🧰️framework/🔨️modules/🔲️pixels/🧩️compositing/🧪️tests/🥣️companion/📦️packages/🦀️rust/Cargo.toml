@@ -27,6 +27,7 @@ semio-framework-pixels = { path = "../../../../../📦️packages/🦀️rust", 
 semio-framework-test-fixtures = { path = "../../../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-pixels-adjust = { path = "../../../../../🎛️adjust/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../🌱️value/📦️packages/🦀️rust" }
 semio-framework-2d = { path = "../../../../../../◻️2d/📦️packages/🦀️rust" }
 semio-framework-trace = { path = "../../../../../../⏱️trace/📦️packages/🦀️rust" }

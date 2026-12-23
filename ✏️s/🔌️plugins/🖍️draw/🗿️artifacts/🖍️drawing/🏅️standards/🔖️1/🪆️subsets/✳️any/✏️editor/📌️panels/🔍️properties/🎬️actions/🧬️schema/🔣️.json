@@ -40,6 +40,33 @@
     },
     "arrangeable": {
       "type": "boolean"
+    },
+    "geometric": {
+      "type": "boolean"
+    },
+    "paths": {
+      "type": "boolean"
+    },
+    "outlinable": {
+      "type": "boolean"
+    },
+    "booleans": {
+      "type": "boolean"
+    },
+    "attachable": {
+      "type": "boolean"
+    },
+    "detachable": {
+      "type": "boolean"
+    },
+    "replaceableImage": {
+      "type": "boolean"
+    },
+    "maskable": {
+      "type": "boolean"
+    },
+    "masked": {
+      "type": "boolean"
     }
   },
   "$defs": {
@@ -47,6 +74,10 @@
       "enum": [
         "group",
         "ungroup",
+        "makeClippingMask",
+        "releaseClippingMask",
+        "attachTextToPath",
+        "detachTextFromPath",
         "toPath",
         "duplicate",
         "delete",
@@ -61,7 +92,24 @@
         "alignMiddle",
         "alignBottom",
         "distributeHorizontal",
-        "distributeVertical"
+        "distributeVertical",
+        "flipHorizontal",
+        "flipVertical",
+        "rotateLeft90",
+        "rotateRight90",
+        "lock",
+        "hide",
+        "invertSelection",
+        "unlockAll",
+        "showAll",
+        "joinPaths",
+        "combinePaths",
+        "releaseCompound",
+        "cutPath",
+        "outlineStroke",
+        "offsetPath",
+        "flattenBoolean",
+        "combineBoolean"
       ]
     }
   }

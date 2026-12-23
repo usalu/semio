@@ -275,6 +275,54 @@ export class GestureRecognizer {
 }
 // #endregion 🔖️Recognizer
 
+// #region 🔖️Palm
+/** ⏳️ How long after the pen was last seen a new touch still counts as a palm. */
+export const PALM_PEN_GRACE_MS = 400;
+
+export type PalmVerdict = "pass" | "reject" | "preempt";
+
+/** ✋️ Palm rejection: while a pen touches or hovers, new touch contacts are ignored, and a pen landing beside live
+ * touch contacts takes them over (`preempt`: the host cancels what the fingers started). */
+export class PalmGuard {
+  #pens = new Set<number>();
+  #touches = new Set<number>();
+  #rejected = new Set<number>();
+  #penAt = Number.NEGATIVE_INFINITY;
+
+  read(phase: "down" | "move" | "up", pointerType: string, pointerId: number, atMs: number): PalmVerdict {
+    if (pointerType === "pen") {
+      this.#penAt = atMs;
+      if (phase === "up") this.#pens.delete(pointerId);
+      if (phase !== "down") return "pass";
+      this.#pens.add(pointerId);
+      if (this.#touches.size === 0) return "pass";
+      for (const touch of this.#touches) this.#rejected.add(touch);
+      this.#touches.clear();
+      return "preempt";
+    }
+    if (pointerType !== "touch") return "pass";
+    if (phase === "down") {
+      const palm = this.#pens.size > 0 || atMs - this.#penAt < PALM_PEN_GRACE_MS;
+      (palm ? this.#rejected : this.#touches).add(pointerId);
+      return palm ? "reject" : "pass";
+    }
+    const rejected = this.#rejected.has(pointerId);
+    if (phase === "up") {
+      this.#rejected.delete(pointerId);
+      this.#touches.delete(pointerId);
+    }
+    return rejected ? "reject" : "pass";
+  }
+
+  reset(): void {
+    this.#pens.clear();
+    this.#touches.clear();
+    this.#rejected.clear();
+    this.#penAt = Number.NEGATIVE_INFINITY;
+  }
+}
+// #endregion 🔖️Palm
+
 // #region 🔖️Zoom
 /** 🔍️ Lower/upper bounds one surface clamps its zoom factor to. */
 export type ZoomBounds = {

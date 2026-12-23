@@ -1,0 +1,23 @@
+{
+  "parse": [
+    { "text": "1, 2x 3X", "scales": [1, 2, 3] },
+    { "text": "2;0.5;.25;2", "scales": [0.25, 0.5, 2] },
+    { "text": "  ", "refusal": "empty" },
+    { "text": "2, big", "refusal": "syntax" },
+    { "text": "-1", "refusal": "syntax" },
+    { "text": "1e2", "refusal": "syntax" },
+    { "text": "0", "refusal": "range" },
+    { "text": "17", "refusal": "range" },
+    { "text": "1 2 3 4 5 6 7 8 9", "refusal": "tooMany" }
+  ],
+  "names": [
+    { "stem": "drawing", "scale": 1, "extension": "png", "name": "drawing.png" },
+    { "stem": "drawing", "scale": 2, "extension": "png", "name": "drawing@2x.png" },
+    { "stem": "drawing", "scale": 0.5, "extension": "jpg", "name": "drawing@0.5x.jpg" }
+  ],
+  "sizes": [
+    { "width": 100, "height": 50, "scale": 3, "maximum": 1000000, "size": [300, 150] },
+    { "width": 101, "height": 3, "scale": 0.25, "maximum": 1000000, "size": [26, 1] },
+    { "width": 1000, "height": 1000, "scale": 16, "maximum": 16777216, "size": null }
+  ]
+}

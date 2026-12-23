@@ -28,7 +28,7 @@ export function runtimeAssetStageTrees(productsRoot: string, mode: string): read
   const root = join(productsRoot, "canvas", mode);
   const guest = new Set(GUEST_RUNTIME_ASSET_FILES.map(({ channel, file }) => `${channel}/${file}`));
   const port = RUNTIME_ASSET_CHANNELS.map(({ id, route, directory, files }): RuntimeAssetStageTree => ({ root: join(root, "port-assets", id), destination: route.slice(1), owner: RUNTIME_ASSET_STAGE_OWNER, files: files.map(file => ({ name: file, source: `${directory}/${file}` })) }));
-  const packages = RUNTIME_ASSET_CHANNELS.map(({ id, directory, files }): RuntimeAssetStageTree => ({ root: join(root, "guest-assets", id), destination: `${PACKAGE_ASSET_DESTINATION}/${directory}`, owner: PACKAGE_ASSET_STAGE_OWNER, files: files.filter(file => guest.has(`${id}/${file}`)).map(file => ({ name: file, source: `${directory}/${file}` })) }));
+  const packages = RUNTIME_ASSET_CHANNELS.filter(({ optional }) => !optional).map(({ id, directory, files }): RuntimeAssetStageTree => ({ root: join(root, "guest-assets", id), destination: `${PACKAGE_ASSET_DESTINATION}/${directory}`, owner: PACKAGE_ASSET_STAGE_OWNER, files: files.filter(file => guest.has(`${id}/${file}`)).map(file => ({ name: file, source: `${directory}/${file}` })) }));
   const trees = [...port, ...packages];
   if (trees.some(tree => tree.root.length > 224 || tree.files.some(file => join(tree.root, file.name).length > 256))) throw Error("Canvas artifact path capacity exceeded");
   return Object.freeze(trees.map(tree => Object.freeze({ ...tree, files: Object.freeze(tree.files.map(file => Object.freeze(file))) })));

@@ -24,12 +24,12 @@ export function registerArtifactExampleModelCatalogTests(): void {
     expect(result.problems).toEqual([]);
     expect(result.mappings).toEqual(projection.mappings);
     expect(result.destinationRoot).toBe(projection.destinationRoot);
-    expect(result.mappingDigest).toBe("b47425503a8ebc2a60120e91a5fd6a7e8a54411bdfc122b87a2ef7d5a7cf2d8f");
-    expect(result.destinationDirectoryCount).toBe(266);
-    expect(result.destinationNodeCount).toBe(495);
-    expect(result.maxPathUtf16Units).toBe(189);
+    expect(result.mappingDigest).toBe("a6f2ecc549700f47d2d2118582245b3bdb3799ec49bebe7fd5ae67d55f3584e4");
+    expect(result.destinationDirectoryCount).toBe(316);
+    expect(result.destinationNodeCount).toBe(595);
+    expect(result.maxPathUtf16Units).toBe(174);
     expect(projection.modelCatalog?.models).toHaveLength(9);
-    expect(projection.modelCatalog?.categoryRules.map(({ count }) => count).reduce((sum, count) => sum + count, 0)).toBe(220);
+    expect(projection.modelCatalog?.categoryRules.map(({ count }) => count).reduce((sum, count) => sum + count, 0)).toBe(270);
   });
   test("CAD plain live binding examples retain exact mapping and reject escaping carriers", () => {
     const projection = projectionGolden("artifact-example-model-catalog-v1");
@@ -46,8 +46,8 @@ export function registerArtifactExampleModelCatalogTests(): void {
       reads.push(path);
       return readFileSync(join(getWorkspaceRoot(), path), "utf8");
     }).filter(({ nodeKind }) => nodeKind === "file");
-    expect(nodes).toHaveLength(229);
-    expect(paths).toHaveLength(229);
+    expect(nodes).toHaveLength(279);
+    expect(paths).toHaveLength(279);
     expect(reads.sort(projectionByteSort)).toEqual(paths.map((path) => `${projection.sourceRoot}/${path}`).sort(projectionByteSort));
     for (const node of nodes) expect(node.content).toBe(readFileSync(join(getWorkspaceRoot(), bindings.get(node.path)!), "utf8"));
     expect(() => cadProjectionLiveSources(projection, paths.slice(1))).toThrow("Missing");

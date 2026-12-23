@@ -11,7 +11,7 @@ type Machine=(typeof fixture.scenarios)[number]["machines"][number];
 type Unit={name:string;tier:number};
 const policy={...P,sweepPollMilliseconds:5,heldRetryMilliseconds:60,faultRetryMilliseconds:60};
 const pause=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
-const hostOf=(machine:Machine)=>({cores:machine.cores,totalMegabytes:machine.totalMegabytes,availableMegabytes:machine.availableMegabytes,pressure:"normal" as const,load:null,swapOutMegabytesPerSecond:null,foreground:{cpu:machine.busy?2:0,unrealizedMegabytes:0,waiters:0}});
+const hostOf=(machine:Machine)=>({cores:machine.cores,totalMegabytes:machine.totalMegabytes,availableMegabytes:machine.availableMegabytes,pressure:"normal" as const,load:null,swapOutMegabytesPerSecond:null,foreground:{cpu:machine.busy?2:0,unrealizedMegabytes:0,waiting:[]}});
 
 const oracle=(()=>{
  const result=spawnSync("python3",["-I",join(import.meta.dir,"🐍️oracle.py"),join(import.meta.dir,"🔣️.json"),join(import.meta.dir,"..","..","🧬️schema","🔣️.json")],{encoding:"utf8"});

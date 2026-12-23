@@ -124,15 +124,15 @@ impl<M:protocol::OpBinaryReceiving+Send+Sync+'static> ArtifactOperationWire<M> w
  pub fn with_original_encoded_binary_receiving(mut self)->Self{self.source=encoded_operation_source::<M>;self.with_original_binary_receiving()}
 }
 impl<M:protocol::OpBinaryReceiving+ArtifactCanonicalJsonTree+Send+Sync+'static> ArtifactOperationWire<M> where M::Receiving:Send{
- /// 🎒️ Pairs a vocabulary's full Pack Value OpBinary decoder with its original typed comparison projection.
+ /// 🎒️ Pairs a vocabulary's full Pack Value OpBinary decoder with its binary frame, which is what is published, compared and hashed.
  pub fn with_original_pack_value_receiving(self)->Self{
-  let mut wire=self.with_original_binary_receiving();
+  let mut wire=self.with_original_encoded_binary_receiving();
   wire.original_receiving.as_mut().unwrap().pack_value=Some(pack_value::source::<M,true>);
   wire
  }
- /// 🧾️ Pairs a bare intrinsic Value body with its authored native receiver.
+ /// 🧾️ Pairs a bare intrinsic Value body with its authored native receiver; its binary frame is what is published, compared and hashed.
  pub fn with_original_wire_value_receiving(self)->Self{
-  let mut wire=self.with_original_binary_receiving();
+  let mut wire=self.with_original_encoded_binary_receiving();
   let admission=wire.original_receiving.as_mut().unwrap();
   admission.pack_value=Some(pack_value::source::<M,false>);
   admission.raw_pack_value=true;
@@ -149,16 +149,9 @@ impl<M> ArtifactOperationWire<M>{
 pub trait ArtifactPersistedOperation:Sized+Send+Sync+'static{
  fn install_persisted_receiving(wire:ArtifactOperationWire<Self>)->ArtifactOperationWire<Self>;
 }
-/// 🔢️ Declares a vocabulary whose persisted operations are the binary encoding its own `OpBinaryReceiving` cursor receives.
+/// 🔢️ Declares a vocabulary whose persisted operations are its authored `OpBinary::encode_op` bytes, received by its own `OpBinaryReceiving` cursor; those bytes are also the original encoding source, so replacement and edit comparison re-encode what was persisted.
 #[macro_export]
 macro_rules! artifact_persisted_binary_operation{
- ($operation:ty)=>{impl $crate::lifted_prepared_operation_wire::ArtifactPersistedOperation for $operation{
-  fn install_persisted_receiving(wire:$crate::lifted_prepared_operation_wire::ArtifactOperationWire<Self>)->$crate::lifted_prepared_operation_wire::ArtifactOperationWire<Self>{wire.with_original_binary_receiving()}
- }};
-}
-/// 🔢️ Declares a vocabulary whose persisted operations are exactly its authored `OpBinary::encode_op` bytes, which are also the original encoding source of replacement and edit comparison.
-#[macro_export]
-macro_rules! artifact_persisted_encoded_binary_operation{
  ($operation:ty)=>{impl $crate::lifted_prepared_operation_wire::ArtifactPersistedOperation for $operation{
   fn install_persisted_receiving(wire:$crate::lifted_prepared_operation_wire::ArtifactOperationWire<Self>)->$crate::lifted_prepared_operation_wire::ArtifactOperationWire<Self>{wire.with_original_encoded_binary_receiving()}
  }};

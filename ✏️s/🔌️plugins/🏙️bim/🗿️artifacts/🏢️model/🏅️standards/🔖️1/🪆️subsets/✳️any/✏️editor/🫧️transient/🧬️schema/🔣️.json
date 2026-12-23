@@ -7,7 +7,8 @@
     "engagementInput",
     "pointerGeneration",
     "preview",
-    "gesture"
+    "gesture",
+    "enteredGroup"
   ],
   "properties": {
     "engagementInput": {
@@ -22,7 +23,8 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "marks"
+        "marks",
+        "running"
       ],
       "properties": {
         "marks": {
@@ -69,7 +71,49 @@
               },
               "text": {
                 "type": "string"
+              },
+              "heights": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
               }
+            }
+          }
+        },
+        "running": {
+          "type": "boolean"
+        },
+        "edit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "element",
+            "at",
+            "text",
+            "multiline",
+            "name"
+          ],
+          "properties": {
+            "element": {
+              "type": "string"
+            },
+            "at": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "text": {
+              "type": "string"
+            },
+            "multiline": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
             }
           }
         }
@@ -92,6 +136,9 @@
           "maximum": 255
         }
       }
+    },
+    "enteredGroup": {
+      "type": "string"
     }
   }
 }

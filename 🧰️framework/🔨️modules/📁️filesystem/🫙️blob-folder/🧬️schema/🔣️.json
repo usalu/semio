@@ -1,0 +1,8 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/filesystem/blob-folder/component.json",
+  "title": "BlobFolderAddressV1",
+  "description": "The BLAKE3 address of a blob, lower case hex. The blob is the file <folder>/.semio/blobs/<first 2 characters>/<other 62> and the file holds exactly the hashed bytes.",
+  "type": "string",
+  "pattern": "^[0-9a-f]{64}$"
+}

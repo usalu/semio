@@ -81,7 +81,7 @@ export const fleetCollectBothV1=(key:string,values:Readonly<Record<string,string
 export const fleetCollectRefusalV1=(code:string,values:Readonly<Record<string,string|number>>={}):FleetCollectRefusalV1=>({code,en:fleetCollectTextV1("en",`refusal.${code}`,values),de:fleetCollectTextV1("de",`refusal.${code}`,values)});
 
 /** 🛂️ Validates a value against a definition of the schema and names the first problem; nothing is thrown. */
-export function fleetCollectProblemV1(definition:"PickupOwner"|"PickupOwnerEnvelope"|"Request"|"Envelope"|"Result"|"ResultEnvelope"|"Withdrawal"|"WithdrawalEnvelope",value:unknown):string|undefined{
+export function fleetCollectProblemV1(definition:"PickupOwner"|"PickupOwnerEnvelope"|"Request"|"Envelope"|"Result"|"ResultEnvelope"|"Withdrawal"|"WithdrawalEnvelope"|"PressureRun",value:unknown):string|undefined{
  const errors=validateJsonSchemaSubset({$ref:`#/definitions/${definition}`},value,schema as never);
  return errors.length===0?undefined:String(typeof errors[0]==="string"?errors[0]:(errors[0] as{message?:string}).message??JSON.stringify(errors[0]));
 }
@@ -170,9 +170,9 @@ export async function withdrawFleetCollectDryRunV1(input:Readonly<{io:FleetColle
 }
 
 /** 🧺️ What a worker needs to answer requests: its origin and the fleet store, the clock, signing, whether it is busy with something else (text, or `null`), its collectors by class and a line reporter. `cancelled` says a request was withdrawn. */
-export type FleetCollectWorkerPortsV1=Readonly<{origin:string;io:FleetCollectIoV1;signing:FleetCollectSigningV1;now():number;busy():string|null;draining?():boolean;collectors:Readonly<Partial<Record<string,FleetCollectCollectorV1>>>;report(line:string):void;signal?:AbortSignal;ownerIdentity?:()=>Readonly<{pid:number;startMs:number}>|undefined;pressure?():Readonly<{freeBytes:number;floorBytes:number}>|null}>;
-export type FleetCollectWorkerStateV1={handled:Set<string>;waiting:Map<string,number>;running:string|null;lastPickupAt:number|undefined;lastPressureAt:number|undefined};
-export const createFleetCollectWorkerStateV1=():FleetCollectWorkerStateV1=>({handled:new Set<string>(),waiting:new Map<string,number>(),running:null,lastPickupAt:undefined,lastPressureAt:undefined});
+export type FleetCollectWorkerPortsV1=Readonly<{origin:string;io:FleetCollectIoV1;signing:FleetCollectSigningV1;now():number;busy():string|null;draining?():boolean;collectors:Readonly<Partial<Record<string,FleetCollectCollectorV1>>>;report(line:string):void;signal?:AbortSignal;ownerIdentity?:()=>Readonly<{pid:number;startMs:number}>|undefined;pressure?():Readonly<{freeBytes:number;floorBytes:number;stepBytes:number}>|null;pressureRecord?:Readonly<{read():FleetCollectPressureRunV1|undefined;write(run:FleetCollectPressureRunV1):void}>}>;
+export type FleetCollectWorkerStateV1={handled:Set<string>;waiting:Map<string,number>;running:string|null;lastPickupAt:number|undefined;lastPressure:FleetCollectPressureRunV1|undefined};
+export const createFleetCollectWorkerStateV1=():FleetCollectWorkerStateV1=>({handled:new Set<string>(),waiting:new Map<string,number>(),running:null,lastPickupAt:undefined,lastPressure:undefined});
 
 const fitItem=(item:FleetCollectItemV1):FleetCollectItemV1=>({path:item.path.slice(0,300),bytes:Math.max(0,Math.floor(item.bytes)),reason:item.reason.slice(0,60)});
 
@@ -305,17 +305,44 @@ export async function pickUpFleetCollectV1(ports:FleetCollectWorkerPortsV1,state
  return answered;
 }
 
-/** 🛟️ The worker's own warden: when the host volume is below its floor (`pressure`), nothing runs, the role is not draining and the last attempt is one `pressure.cooldownMilliseconds` old, the worker issues a request to itself for the classes of `pressure.classes` and runs it like any other request (result, progress and `last` record included), without a human or a coordinator. A request it issues to itself has no file to withdraw; the signal ends it. Answers 1 when it ran.
- * @see ./🧪️tests/🟦️.ts */
+/** 🧠️ The record of one self-started collection: when it started, the free bytes and the floor it saw and, once it completed, the free bytes it left. */
+export type FleetCollectPressureRunV1=Readonly<{version:1;atMs:number;freeBytes:number;floorBytes:number;freeBytesAfter?:number}>;
+/** ⚖️ Whether the worker starts a collection of its own now and why: `above-floor`, `cooldown` and `unchanged` start nothing. */
+export type FleetCollectPressureVerdictV1="above-floor"|"cooldown"|"unchanged"|"first"|"critical"|"floor-changed"|"unfinished"|"productive"|"disk-fell"|"aged";
+
+/** ⚖️ The rule of the worker's own warden. Below the floor and one `cooldownMilliseconds` after the last start it collects again when something relevant changed: the volume holds less than one `stepBytes` (really short, never suppressed), the floor moved, the last run did not complete, it gained at least a step (there may be more), the free space fell a step below what it left, or `agedMilliseconds` passed (holds and leases expire with time). A run that found less than a step is otherwise not repeated. Pure.
+ * @see ./🧪️tests/🔁️pressure-repeat/🟦️.ts */
+export function fleetCollectPressureVerdictV1(volume:Readonly<{freeBytes:number;floorBytes:number;stepBytes:number}>,last:FleetCollectPressureRunV1|undefined,nowMs:number,rules:Readonly<{cooldownMilliseconds:number;agedMilliseconds:number}>=P.pressure):FleetCollectPressureVerdictV1{
+ if(volume.freeBytes>=volume.floorBytes)return"above-floor";
+ if(last===undefined)return"first";
+ if(nowMs-last.atMs<rules.cooldownMilliseconds)return"cooldown";
+ if(volume.freeBytes<volume.stepBytes)return"critical";
+ if(volume.floorBytes!==last.floorBytes)return"floor-changed";
+ if(last.freeBytesAfter===undefined)return"unfinished";
+ if(last.freeBytesAfter-last.freeBytes>=volume.stepBytes)return"productive";
+ if(last.freeBytesAfter-volume.freeBytes>=volume.stepBytes)return"disk-fell";
+ return nowMs-last.atMs>=rules.agedMilliseconds?"aged":"unchanged";
+}
+
+/** 🛟️ The worker's own warden: when `fleetCollectPressureVerdictV1` says so, nothing runs and the role is not draining, the worker issues a request to itself for the classes of `pressure.classes` and runs it like any other request (result, progress and `last` record included), without a human or a coordinator. It remembers the run through `pressureRecord`, so a restarted role does not repeat it. A request it issues to itself has no file to withdraw; the signal ends it. Answers 1 when it ran.
+ * @see ./🧪️tests/🔁️pressure-repeat/🟦️.ts */
 export async function relieveFleetCollectPressureV1(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerStateV1):Promise<number>{
  const at=ports.now(),volume=ports.pressure?.();
- if(volume===undefined||volume===null||volume.freeBytes>=volume.floorBytes||ports.draining?.()===true||ports.busy()!==null)return 0;
- if(state.lastPressureAt!==undefined&&at-state.lastPressureAt<P.pressure.cooldownMilliseconds)return 0;
- state.lastPressureAt=at;
+ if(volume===undefined||volume===null||ports.draining?.()===true||ports.busy()!==null)return 0;
+ const verdict=fleetCollectPressureVerdictV1(volume,ports.pressureRecord?.read()??state.lastPressure,at);
+ if(verdict==="above-floor"||verdict==="cooldown"||verdict==="unchanged")return 0;
+ const started:FleetCollectPressureRunV1={version:1,atMs:at,freeBytes:volume.freeBytes,floorBytes:volume.floorBytes},remember=(run:FleetCollectPressureRunV1):void=>{state.lastPressure=run;ports.pressureRecord?.write(run);};
+ remember(started);
  const request=createFleetCollectRequestV1({requester:ports.origin,target:ports.origin,classes:P.pressure.classes,dryRun:false,nowMs:at});
  state.running=request.id;
  ports.report(fleetCollectBothV1("worker.pressure",{id:request.id,free:formatDiskBytesV1(volume.freeBytes),floor:formatDiskBytesV1(volume.floorBytes)}));
- try{await runFleetCollectRequestV1(ports,request);}catch(error){ports.report(String((error as Error)?.message??error));}
+ try{
+  const result=await runFleetCollectRequestV1(ports,request),left=ports.pressure?.();
+  if(left!=null&&result.state==="done"&&result.classes.every(row=>row.state==="done")){
+   remember({...started,freeBytesAfter:left.freeBytes});
+   if(left.freeBytes<left.floorBytes&&left.freeBytes-volume.freeBytes<left.stepBytes)ports.report(fleetCollectBothV1("worker.pressure-settled",{free:formatDiskBytesV1(left.freeBytes),step:formatDiskBytesV1(left.stepBytes),hours:P.pressure.agedMilliseconds/3600000}));
+  }
+ }catch(error){ports.report(String((error as Error)?.message??error));}
  finally{state.running=null;}
  return 1;
 }

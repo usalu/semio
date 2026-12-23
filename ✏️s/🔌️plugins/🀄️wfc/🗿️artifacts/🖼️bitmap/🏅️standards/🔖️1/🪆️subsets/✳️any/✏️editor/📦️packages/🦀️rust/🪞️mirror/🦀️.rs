@@ -165,10 +165,18 @@ pub mod editor {
                 pub use semio_s_artifact_wfc_bitmap_pin_solution::*;
             }
         }
+        #[path = "../../../🕹️interaction/🦀️.rs"]
+        pub mod interaction;
+        #[path = "../../../✋️hand/🦀️.rs"]
+        pub mod hand;
+        #[path = "../../../🌊️propagation/🦀️.rs"]
+        pub mod propagation;
         #[path = "."]
         pub mod panels {
             #[path = "../../../📌️panels/🗿️artifact/🦀️.rs"]
             pub mod artifact;
+            #[path = "../../../📌️panels/🔍️inspection/🦀️.rs"]
+            pub mod inspection;
         }
         #[path = "."]
         pub mod modes {

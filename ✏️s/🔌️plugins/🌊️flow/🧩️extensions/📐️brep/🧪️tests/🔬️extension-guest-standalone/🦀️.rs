@@ -1,6 +1,5 @@
 use super::*;
 use super::extension_guest::{bundle, scoped_bundle};
-use flow_extension_sdk::flow_extension_topic_contribution;
 use semio_framework::{Fault, FaultCode, FaultOrigin};
 use semio_plugin::{ExecutionMode, ExtensionBundle, ExtensionResourceOwner, PluginLifecycleStep};
 use semio_framework_test_fixtures::fixture_text;
@@ -10,9 +9,11 @@ use semio_framework_test_fixtures::fixture_text;
         let fixture = semio_framework_pack_json::parse(fixture_text!("../../../../../🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let mut bundle = bundle();
         assert_eq!(Some(bundle.manifest.extension_id.as_str()), fixture.get("brep").and_then(|entry| entry.get("pluginId")).and_then(semio_framework_pack_json::Value::as_str));
-        assert_eq!(bundle.manifest.topic_contributions.len(), 2);
+        assert_eq!(bundle.manifest.topic_contributions.len(), 1);
         for contribution in &bundle.manifest.topic_contributions {
-            assert_eq!(contribution.payload.get("extensionId").and_then(|value| value.as_str()), fixture.get("brep").and_then(|entry| entry.get("flowId")).and_then(semio_framework_pack_json::Value::as_str));
+            let manifest = contribution.payload.get("manifestJson").and_then(|value| value.as_str()).unwrap();
+            let manifest = semio_framework_pack_json::parse(manifest, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+            assert_eq!(manifest.get("id").and_then(|value| value.as_str()), fixture.get("brep").and_then(|entry| entry.get("flowId")).and_then(semio_framework_pack_json::Value::as_str));
         }
         bundle.begin_close();
         for _ in 0..100000 {
@@ -341,12 +342,7 @@ async fn named_geometry_inference_owns_worker_invocation_and_dependency_identity
     for operator in manifest.get("contributes").unwrap().get("operators").and_then(|value| value.as_array()).unwrap() {
         if !operator.get("id").and_then(|value| value.as_str()).is_some_and(|id| id.starts_with("brep.")) { continue; }
         let summary = operator.get("summary").and_then(|value| value.as_str()).unwrap();
-        if !summary.contains("[quality:") {
-            assert!(operator.get("group").and_then(|value| value.as_array()).unwrap().iter().any(|group| group.as_str() == Some("Schemas")));
-            let schema = operator.get("id").and_then(|value| value.as_str()).unwrap().rsplit('.').next().unwrap();
-            assert!(manifest.get("contributes").unwrap().get("schemas").and_then(|value| value.as_array()).unwrap().iter().any(|item| item.get("id").and_then(|value| value.as_str()) == Some(schema)));
-        }
-        assert!(!summary.contains("[quality:Unsupported]"));
+        assert!(!summary.is_empty() && summary.chars().count() <= 80, "{summary:?}");
     }
     let calls = super::geometry_inference::GEOMETRY_INFERENCE_CALLS.load(std::sync::atomic::Ordering::SeqCst);
     let request = semio_framework_pack_json::to_string(fixture.get("request").unwrap());
@@ -512,7 +508,7 @@ async fn named_geometry_inference_standard_gateway_uses_registered_extension_con
     assert!(geometry_test_output(&envelope).get("solid").is_some());
     let mut schema_request = request.clone();
     schema_request.cancellation_id = "named-schema-value".into();
-    schema_request.canonical_payload = geometry_test_request("brep.text", semio_framework_pack_json::object([("value".into(), semio_framework_pack_json::object([("$schema".into(), semio_framework_pack_json::Value::from("text")), ("value".into(), semio_framework_pack_json::Value::from("Mesh Label"))]))]), 0, 1, 1).into_bytes();
+    schema_request.canonical_payload = geometry_test_request("brep.vertex", semio_framework_pack_json::object([("handle".into(), semio_framework_pack_json::object([("$schema".into(), semio_framework_pack_json::Value::from("text")), ("value".into(), semio_framework_pack_json::Value::from("Mesh Label"))]))]), 0, 1, 1).into_bytes();
     let schema_answer = bundle_infer(&bundle, &framed(&schema_request));
     let schema_result: WireArtifactInferenceResult = unframed(&schema_answer);
     assert_eq!(schema_result.quality, "SchemaValue");

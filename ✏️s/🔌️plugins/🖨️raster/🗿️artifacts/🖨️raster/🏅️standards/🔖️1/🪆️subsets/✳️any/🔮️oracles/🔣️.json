@@ -168,6 +168,61 @@
           ]
         },
         {
+          "mutationId": "change-canvas",
+          "sourceMutationDirectoryName": "🖼️change-canvas",
+          "mutationDirectoryName": "🖼️change-canvas",
+          "scenarios": [
+            {
+              "id": "resizes-the-canvas",
+              "directoryName": "🖼️resizes"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-guides",
+          "sourceMutationDirectoryName": "📏️change-guides",
+          "mutationDirectoryName": "📏️change-guides",
+          "scenarios": [
+            {
+              "id": "replaces-the-guides",
+              "directoryName": "📏️replaces"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-layer-clipping",
+          "sourceMutationDirectoryName": "✂️change-layer-clipping",
+          "mutationDirectoryName": "✂️change-layer-clipping",
+          "scenarios": [
+            {
+              "id": "clips-a-layer-to-the-one-below",
+              "directoryName": "✂️clips"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-layer-content",
+          "sourceMutationDirectoryName": "🔤️change-layer-content",
+          "mutationDirectoryName": "🔤️change-layer-content",
+          "scenarios": [
+            {
+              "id": "turns-the-caption-into-pixels",
+              "directoryName": "🧱️rasterizes"
+            }
+          ]
+        },
+        {
+          "mutationId": "ungroup-layer",
+          "sourceMutationDirectoryName": "📤️ungroup-layer",
+          "mutationDirectoryName": "📤️ungroup-layer",
+          "scenarios": [
+            {
+              "id": "releases-the-frame-group-children-into-the-root",
+              "directoryName": "📤️releases"
+            }
+          ]
+        },
+        {
           "mutationId": "reorder-layers",
           "sourceMutationDirectoryName": "🔀reorder-layers",
           "mutationDirectoryName": "🔀reorder-layers",
@@ -405,6 +460,7 @@
       "kinds": [
         "create-layer",
         "delete-layer",
+        "ungroup-layer",
         "reorder-layers",
         "rename-layer",
         "change-layer-visible",
@@ -425,7 +481,13 @@
         "apply-filter",
         "transform-image",
         "fill-selection",
-        "write-pixel-region"
+        "gradient-fill",
+        "retouch-stroke",
+        "write-pixel-region",
+        "change-canvas",
+        "change-guides",
+        "change-layer-clipping",
+        "change-layer-content"
       ]
     }
   ],
@@ -645,6 +707,110 @@
           ]
         },
         {
+          "id": "change-canvas",
+          "capability": "raster-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-canvas",
+            "bridgeVersion": 1,
+            "variant": "ChangeCanvas"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "raster-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-guides",
+          "capability": "raster-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-guides",
+            "bridgeVersion": 1,
+            "variant": "ChangeGuides"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "raster-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-layer-clipping",
+          "capability": "raster-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-layer-clipping",
+            "bridgeVersion": 1,
+            "variant": "ChangeLayerClipping"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "raster-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-layer-content",
+          "capability": "raster-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-layer-content",
+            "bridgeVersion": 1,
+            "variant": "ChangeLayerContent"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "raster-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "ungroup-layer",
+          "capability": "raster-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "ungroup-layer",
+            "bridgeVersion": 1,
+            "variant": "UngroupLayer"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "raster-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
           "id": "reorder-layers",
           "capability": "raster-1-mutate",
           "payloadSchema": "🧬️.schema.json",
@@ -824,6 +990,48 @@
             "operation": "fill-region",
             "bridgeVersion": 1,
             "variant": "FillRegion"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "raster-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "gradient-fill",
+          "capability": "raster-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "gradient-fill",
+            "bridgeVersion": 1,
+            "variant": "GradientFill"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "raster-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "retouch-stroke",
+          "capability": "raster-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "retouch-stroke",
+            "bridgeVersion": 1,
+            "variant": "RetouchStroke"
           },
           "oracleRequirements": [
             {

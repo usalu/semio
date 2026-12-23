@@ -10,6 +10,8 @@ use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structur
 use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemLoad;
 use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSection;
 use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSolid;
+use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::{FemMeshSettings, FemMeshTarget};
+use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSupport;
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemAnalysisSettings;
 
 use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot::Fem3dSnapshotValue;
@@ -50,12 +52,12 @@ pub fn node_referrers(base: &Fem3dSnapshotValue, id: &str) -> Vec<String> {
         .map(|element| element_id(element).to_string())
         .collect();
     found.extend(base.supports.iter().filter(|support| support.node_id == id).map(|support| support.id.clone()));
-    found.extend(base.load_cases.iter().flat_map(|case| case.loads.iter()).filter(|load| matches!(load, FemLoad::Nodal { node_id, .. } if node_id == id)).map(|load| load_id(load).to_string()));
+    found.extend(base.load_cases.iter().flat_map(|case| case.loads.iter()).filter(|load| matches!(load, FemLoad::Nodal { node_id, .. } | FemLoad::Prescribed { node_id, .. } if node_id == id)).map(|load| load_id(load).to_string()));
     found
 }
 /// 🔗️ Every member UDL that would dangle if `id` left `elements`.
 pub fn element_referrers(base: &Fem3dSnapshotValue, id: &str) -> Vec<String> {
-    base.load_cases.iter().flat_map(|case| case.loads.iter()).filter(|load| matches!(load, FemLoad::MemberUdl { element_id, .. } if element_id == id)).map(|load| load_id(load).to_string()).collect()
+    base.load_cases.iter().flat_map(|case| case.loads.iter()).filter(|load| matches!(load, FemLoad::MemberUdl { element_id, .. } | FemLoad::MemberThermal { element_id, .. } if element_id == id)).map(|load| load_id(load).to_string()).collect()
 }
 /// 🔗️ Every element that would dangle if `id` left `sections`.
 pub fn section_referrers(base: &Fem3dSnapshotValue, id: &str) -> Vec<String> {
@@ -69,7 +71,7 @@ pub fn section_referrers(base: &Fem3dSnapshotValue, id: &str) -> Vec<String> {
 }
 /// 🔗️ Every area load that would dangle if `id` left `solids`.
 pub fn solid_referrers(base: &Fem3dSnapshotValue, id: &str) -> Vec<String> {
-    base.load_cases.iter().flat_map(|case| case.loads.iter()).filter(|load| matches!(load, FemLoad::Area { solid_id, .. } if solid_id == id)).map(|load| load_id(load).to_string()).collect()
+    base.supports.iter().filter(|support| support.face.solid_id == id).map(|support| support.id.clone()).chain(base.load_cases.iter().flat_map(|case| case.loads.iter()).filter(|load| matches!(load, FemLoad::Area { solid_id, .. } | FemLoad::Face { solid_id, .. } | FemLoad::Point { solid_id, .. } | FemLoad::Thermal { solid_id, .. } if solid_id == id)).map(|load| load_id(load).to_string())).collect()
 }
 /// 🔗️ Every element and solid that would dangle if `id` left `materials`.
 pub fn material_referrers(base: &Fem3dSnapshotValue, id: &str) -> Vec<String> {
@@ -109,15 +111,31 @@ pub fn resolve_element(base: &Fem3dSnapshotValue, element: &FemElement) -> Optio
     }
     None
 }
+/// 🛡️ Admits a support on its own and resolves the node or solid face it holds, the SAME resolution `create-support`, `replace-support` and `change-support` run.
+pub fn resolve_support(base: &Fem3dSnapshotValue, support: &FemSupport) -> Option<protocol::MutationOutcome<Fem3dDiff>> {
+    if let Some(reason) = support.violation() { return Some(invariant(format!("Support \"{}\": {reason}.", support.id), vec![support.id.clone()])); }
+    if support.face.is_none() {
+        return (!base.nodes.iter().any(|node| node.id == support.node_id)).then(|| protocol::MutationOutcome::error("mutation.target-missing", format!("Node \"{}\" does not exist.", support.node_id), [support.node_id.clone()]));
+    }
+    let Some(solid) = base.solids.iter().find(|solid| solid.id == support.face.solid_id) else {
+        return Some(protocol::MutationOutcome::error("mutation.target-missing", format!("Solid \"{}\" does not exist.", support.face.solid_id), [support.face.solid_id.clone()]));
+    };
+    (support.face.index >= 2 + solid.footprint_edge_count()).then(|| protocol::MutationOutcome::error("mutation.target-missing", format!("Solid \"{}\" has no face {}.", solid.id, support.face.index), [solid.id.clone()]))
+}
 /// 🏋️ Resolves the node, element or solid a load hangs on, so `add-load` accepts exactly the
 /// references `create-load-case` accepts for the same payload.
 pub fn resolve_load(base: &Fem3dSnapshotValue, load: &FemLoad) -> Option<protocol::MutationOutcome<Fem3dDiff>> {
     if let Some(message) = load_breach(load) { return Some(invariant(message, vec![load_id(load).into()])); }
     let missing = match load {
-        FemLoad::Nodal { node_id, .. } => (!base.nodes.iter().any(|node| &node.id == node_id)).then(|| ("Node", node_id.clone())),
-        FemLoad::MemberUdl { element_id: id, .. } => (!base.elements.iter().any(|element| element_id(element) == id)).then(|| ("Element", id.clone())),
-        FemLoad::Area { solid_id, .. } => (!base.solids.iter().any(|solid| &solid.id == solid_id)).then(|| ("Solid", solid_id.clone())),
+        FemLoad::Nodal { node_id, .. } | FemLoad::Prescribed { node_id, .. } => (!base.nodes.iter().any(|node| &node.id == node_id)).then(|| ("Node", node_id.clone())),
+        FemLoad::MemberUdl { element_id: id, .. } | FemLoad::MemberThermal { element_id: id, .. } => (!base.elements.iter().any(|element| element_id(element) == id)).then(|| ("Element", id.clone())),
+        FemLoad::Area { solid_id, .. } | FemLoad::Face { solid_id, .. } | FemLoad::Point { solid_id, .. } | FemLoad::Thermal { solid_id, .. } => (!base.solids.iter().any(|solid| &solid.id == solid_id)).then(|| ("Solid", solid_id.clone())),
     };
+    if let FemLoad::Face { solid_id, face, .. } = load {
+        if let Some(solid) = base.solids.iter().find(|solid| &solid.id == solid_id).filter(|solid| *face >= 2 + solid.footprint_edge_count()) {
+            return Some(protocol::MutationOutcome::error("mutation.target-missing", format!("Solid \"{}\" has no face {face}.", solid.id), [solid.id.clone()]));
+        }
+    }
     missing.map(|(label, id)| protocol::MutationOutcome::error("mutation.target-missing", format!("{label} \"{id}\" does not exist."), [id]))
 }
 /// 🪪️ Every stored entity must admit a bounded nonempty framework interaction identity.
@@ -134,11 +152,14 @@ pub fn node_breach(node: &FemNodeValue) -> Option<String> {
 /// the `Tet4` constitutive matrix singular.
 pub fn material_breach(material: &FemMaterialValue) -> Option<String> {
     if let Some(message) = entity_identity_breach("material", &material.id) { return Some(message); }
-    if !(material.e.is_finite() && material.g.is_finite() && material.nu.is_finite() && material.rho.is_finite()) {
+    if !(material.e.is_finite() && material.g.is_finite() && material.nu.is_finite() && material.rho.is_finite() && material.alpha.is_finite()) {
         return Some(format!("Material \"{}\" must carry finite properties.", material.id));
     }
     if material.e <= 0.0 || material.g <= 0.0 || material.rho <= 0.0 {
         return Some(format!("Material \"{}\" must carry a positive e, g and rho, got e={}, g={}, rho={}.", material.id, material.e, material.g, material.rho));
+    }
+    if !(0.0..=semio_s_fem_material::MAXIMUM_ALPHA).contains(&material.alpha) {
+        return Some(format!("Material \"{}\" needs a thermal expansion coefficient in [0, 0.001] 1/K, got {}.", material.id, material.alpha));
     }
     (!(-1.0 < material.nu && material.nu < 0.5)).then(|| format!("Material \"{}\" must carry a Poisson ratio in (-1, 0.5), got {}.", material.id, material.nu))
 }
@@ -206,16 +227,10 @@ pub fn solid_breach(solid: &FemSolid) -> Option<String> {
     }
     None
 }
-/// 🏋️ A load must carry finite magnitudes — an infinite or undefined force would poison the whole
+/// 🏋️ A load must carry an admissible identity and admissible values — an infinite or undefined force would poison the whole
 /// right-hand side of every case it enters.
 pub fn load_breach(load: &FemLoad) -> Option<String> {
-    if let Some(message) = entity_identity_breach("load", load_id(load)) { return Some(message); }
-    let (id, finite) = match load {
-        FemLoad::Nodal { id, value, .. } => (id, value.is_finite()),
-        FemLoad::MemberUdl { id, wx, wy, wz, .. } => (id, wx.is_finite() && wy.is_finite() && wz.is_finite()),
-        FemLoad::Area { id, pressure, .. } => (id, pressure.is_finite()),
-    };
-    (!finite).then(|| format!("Load \"{id}\" must carry finite magnitudes."))
+    entity_identity_breach("load", load_id(load)).or_else(|| load.violation().map(|reason| format!("Load \"{}\": {reason}.", load_id(load))))
 }
 /// 📦️ Every term of a combination weights a load case this base carries — the SAME resolution
 /// `create-combination` and `replace-combination` run, so the twins accept exactly the same terms.
@@ -233,5 +248,23 @@ pub fn analysis_breach(settings: &FemAnalysisSettings) -> Option<String> {
     if settings.modal_count < 1 || settings.buckling_count < 1 {
         return Some(format!("Analysis settings need at least one modal and one buckling factor, got {} and {}.", settings.modal_count, settings.buckling_count));
     }
-    (!(settings.deformation_scale.is_finite() && settings.deformation_scale > 0.0)).then(|| format!("Analysis settings need a finite positive deformation scale, got {}.", settings.deformation_scale))
+    if !(settings.deformation_scale.is_finite() && settings.deformation_scale > 0.0) {
+        return Some(format!("Analysis settings need a finite positive deformation scale, got {}.", settings.deformation_scale));
+    }
+    settings.violation().map(|reason| format!("Analysis settings: {reason}."))
+}
+/// 🕸️ Meshing controls must lie in range and every local size must name an entity this base carries.
+pub fn mesh_breach(mesh: &FemMeshSettings, base: &Fem3dSnapshotValue) -> Option<String> {
+    if let Some(reason) = mesh.violation() {
+        return Some(format!("Mesh settings: {reason}."));
+    }
+    mesh.sizes.iter().find_map(|row| {
+        let missing = match row.target.as_ref() {
+            FemMeshTarget::Node { id } => (!base.nodes.iter().any(|node| &node.id == id)).then_some(("node", id)),
+            FemMeshTarget::Element { id } => (!base.elements.iter().any(|element| element_id(element) == id)).then_some(("element", id)),
+            FemMeshTarget::Solid { id } => (!base.solids.iter().any(|solid| &solid.id == id)).then_some(("solid", id)),
+            FemMeshTarget::Point { .. } => None,
+        };
+        missing.map(|(kind, id)| format!("Mesh size \"{}\" targets the {kind} \"{id}\", which does not exist.", row.id))
+    })
 }

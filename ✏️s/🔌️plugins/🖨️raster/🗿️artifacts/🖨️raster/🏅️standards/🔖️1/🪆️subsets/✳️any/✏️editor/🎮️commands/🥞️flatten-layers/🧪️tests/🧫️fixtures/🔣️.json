@@ -116,6 +116,12 @@
       "locked": false
     }
   ],
+  "canvas": {
+    "x": -4,
+    "y": 4,
+    "width": 2,
+    "height": 1
+  },
   "images": {
     "blue": {
       "width": 2,

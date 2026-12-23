@@ -1,0 +1,164 @@
+{
+  "scope": {
+    "spaceId": "space-a",
+    "documentId": "doc-1"
+  },
+  "envelopes": {
+    "first": {
+      "mutationId": "edit-a#0",
+      "documentId": "doc-1",
+      "actor": "hub.v1.author",
+      "schema": "demo/v1",
+      "diffHex": "0102",
+      "inverseHex": "03",
+      "timestamp": [
+        1,
+        1700000000000,
+        0
+      ]
+    },
+    "groupOne": {
+      "mutationId": "edit-b#0",
+      "documentId": "doc-1",
+      "actor": "hub.v1.author",
+      "schema": "demo/v1",
+      "diffHex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "inverseHex": "bb",
+      "timestamp": [
+        1,
+        1700000000000,
+        0
+      ],
+      "transaction": {
+        "id": "tx-0123456789abcdef",
+        "tool": "s.draw#move"
+      },
+      "verb": "move",
+      "dependencies": [
+        "edit-a#0"
+      ]
+    },
+    "groupTwo": {
+      "mutationId": "edit-b#1",
+      "documentId": "doc-1",
+      "actor": "hub.v1.author",
+      "schema": "demo/v1",
+      "diffHex": "cc",
+      "inverseHex": "dd",
+      "timestamp": [
+        1,
+        1700000000000,
+        0
+      ],
+      "transaction": {
+        "id": "tx-0123456789abcdef",
+        "tool": "s.draw#move"
+      },
+      "observed": "edit-a#0",
+      "target": [
+        "layers",
+        "shape-1"
+      ],
+      "line": "alternative-1"
+    },
+    "last": {
+      "mutationId": "edit-c#0",
+      "documentId": "doc-1",
+      "actor": "hub.v1.author",
+      "schema": "demo/v1",
+      "diffHex": "",
+      "inverseHex": "",
+      "timestamp": [
+        18446744073709551615,
+        0,
+        300
+      ]
+    }
+  },
+  "steps": [
+    {
+      "hold": [
+        "first"
+      ],
+      "frameHex": "5c000000245eda9f01000000010100080000000000000000003f000000656469742d6123300108656469742d61233005646f632d310d6875622e76312e617574686f720000000764656d6f2f76310201020764656d6f2f763101030180d095ffbc310000",
+      "pending": [
+        "edit-a#0"
+      ]
+    },
+    {
+      "hold": [
+        "groupOne",
+        "groupTwo"
+      ],
+      "frameHex": "ee0100009f70b432020000000101000800010000000000000034010000656469742d6223300108656469742d62233005646f632d310d6875622e76312e617574686f720108656469742d61233000000764656d6f2f7631c801aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0764656d6f2f763101bb0180d095ffbc3100031374782d303132333435363738396162636465660b732e64726177236d6f7665046d6f76650101000800020000000000000084000000656469742d6223310108656469742d62233105646f632d310d6875622e76312e617574686f72000108656469742d61233002066c61796572730773686170652d310764656d6f2f763101cc0764656d6f2f763101dd0180d095ffbc3100051374782d303132333435363738396162636465660b732e64726177236d6f76650d616c7465726e61746976652d31",
+      "pending": [
+        "edit-a#0",
+        "edit-b#0",
+        "edit-b#1"
+      ]
+    },
+    {
+      "hold": [
+        "first"
+      ],
+      "frameHex": "",
+      "pending": [
+        "edit-a#0",
+        "edit-b#0",
+        "edit-b#1"
+      ]
+    },
+    {
+      "release": [
+        "edit-a#0",
+        "edit-a#0",
+        "unknown#0"
+      ],
+      "frameHex": "1d0000005dca6549010000000501000800000000000000000000000000656469742d612330",
+      "pending": [
+        "edit-b#0",
+        "edit-b#1"
+      ]
+    },
+    {
+      "hold": [
+        "last",
+        "groupTwo"
+      ],
+      "frameHex": "5e0000009cd36b4c010000000101000800030000000000000041000000656469742d6323300108656469742d63233005646f632d310d6875622e76312e617574686f720000000764656d6f2f7631000764656d6f2f763100ffffffffffffffffff0100ac0200",
+      "pending": [
+        "edit-b#0",
+        "edit-b#1",
+        "edit-c#0"
+      ]
+    },
+    {
+      "release": [
+        "edit-b#0",
+        "edit-b#1"
+      ],
+      "frameHex": "36000000b19ef9b4020000000501000800000000000000000000000000656469742d6223300501000800000000000000000000000000656469742d622331",
+      "pending": [
+        "edit-c#0"
+      ]
+    },
+    {
+      "hold": [
+        "first"
+      ],
+      "frameHex": "5c000000dc0d258601000000010100080004000000000000003f000000656469742d6123300108656469742d61233005646f632d310d6875622e76312e617574686f720000000764656d6f2f76310201020764656d6f2f763101030180d095ffbc310000",
+      "pending": [
+        "edit-c#0",
+        "edit-a#0"
+      ]
+    },
+    {
+      "discard": true,
+      "frameHex": "3600000063ed0dc0020000000501000800000000000000000000000000656469742d6323300501000800000000000000000000000000656469742d612330",
+      "pending": []
+    }
+  ],
+  "fileName": "291feb1461fe32d2567cc1ee60ccde4f.outbox",
+  "headerHex": "53454d494f4c4f4701000000010000000000000000000000d8bd8daa00000000",
+  "openFrameHex": "2700000088384d2c01000000010000050000000000000000000d00000073636f706573706163652d6100646f632d31"
+}

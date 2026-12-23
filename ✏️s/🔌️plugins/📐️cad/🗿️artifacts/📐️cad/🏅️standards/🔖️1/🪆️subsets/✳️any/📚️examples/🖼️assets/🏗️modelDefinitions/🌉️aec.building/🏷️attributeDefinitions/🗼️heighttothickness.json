@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.heighttothickness",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Height-to-thickness ratio",
+      "de": "Verhältnis Höhe zu Dicke"
+    },
+    "reuse": {
+      "en": "Height-to-thickness ratio",
+      "de": "Verhältnis Höhe zu Dicke"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Wall height divided by thickness.",
+      "de": "Wandhöhe geteilt durch Dicke."
+    },
+    "reuse": {
+      "en": "Wall height divided by thickness.",
+      "de": "Wandhöhe geteilt durch Dicke."
+    }
+  },
+  "field": "heightToThickness",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "1",
+    "minimum": 0,
+    "maximum": 1000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

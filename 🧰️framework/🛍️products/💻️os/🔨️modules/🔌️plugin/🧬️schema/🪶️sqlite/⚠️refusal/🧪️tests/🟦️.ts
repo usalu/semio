@@ -59,8 +59,10 @@ test("guest SQLite caller native grant preserves five independent axes and rejec
   expect(native.maximum_copy_bytes).not.toBe(native.maximum_capacity_bytes);
   expect(native.maximum_release_bytes).not.toBe(native.maximum_capacity_bytes);
   const wit=readFileSync(resolve(import.meta.dir,"../../../📜️codec.wit"),"utf8");
-  expect(wit.match(/sqlite-export: async func\([^;]+;/)?.[0]).toContain("native: retained-clone-grant");
-  expect(wit.match(/sqlite-import: async func\([^;]+;/)?.[0]).toContain("native: retained-clone-grant");
+  expect(wit.match(/sqlite-export: async func\(\)[^;]+;/)?.[0]).toContain("async func()");
+  expect(wit.match(/sqlite-import: async func\(\)[^;]+;/)?.[0]).toContain("async func()");
+  const staged=readFileSync(resolve(import.meta.dir,"../../🦀️.rs"),"utf8");
+  expect(staged.match(/pub struct SnapshotInput \{[^}]*\}/)?.[0]).toContain("pub native: SnapshotGrant");
 });
 
 
@@ -148,8 +150,8 @@ test("component original input and physical frame wallet agree with independent 
  const source=readFileSync(resolve(root,"🦀️.rs"),"utf8");
  expect(source).toContain("input:&mut Option<sqlite_wire::SnapshotInput>");
  expect(source.indexOf("let mut state=Box::new(SnapshotOperation")).toBeLessThan(source.indexOf("wire:input.take()"));
- for(const debit of ["maximum_items:grant.maximum_items-1","maximum_capacity_bytes:grant.maximum_capacity_bytes-frame","maximum_depth:grant.maximum_depth-1","state.progress.checked_add(run.progress())?"])expect(source).toContain(debit);
+ for(const debit of ["maximum_items:grant.maximum_items-1","maximum_capacity_bytes:grant.maximum_capacity_bytes-frame","maximum_depth:grant.maximum_depth-1","&mut s.progress","*progress=progress.checked_add(run.progress())?","*progress=progress.checked_add(spent)?"])expect(source).toContain(debit);
  const receiver=readFileSync(resolve(root,"../../../🧬️schema/🪶️sqlite/🦀️.rs"),"utf8");
  expect(receiver).toContain("pub struct SnapshotInputOwner");
- for(const field of ["wire: Option<SnapshotInput>","payload: Option<semio_framework::io_schema::IoPayload>"])expect(receiver).toContain(field);
+ for(const field of ["wire: Option<SnapshotInput>","payload: Option<semio_framework_io_schema::IoPayload>"])expect(receiver).toContain(field);
 });

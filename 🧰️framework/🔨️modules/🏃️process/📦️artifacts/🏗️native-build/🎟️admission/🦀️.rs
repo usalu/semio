@@ -505,7 +505,7 @@ struct Broker {
 const ADMISSION_SILENCE: Duration = Duration::from_millis(180_000);
 /// 🔁️ How many times one admission request is sent in total (a broker that restarted answers the second one); equals `Policy.bounds.attempts`.
 const ADMISSION_ATTEMPTS: u32 = 5;
-/// ⏱️ How long a wrapper waits in the broker queue while its Cargo holds unit locks before it exits `EX_TEMPFAIL`; equals `Policy.bounds.tempfailMilliseconds`.
+/// ⏱️ How long a wrapper waits in the broker queue while another build can wait for the unit locks of its Cargo before it exits `EX_TEMPFAIL`; equals `Policy.bounds.tempfailMilliseconds`.
 /// @see ./🧬️schema/🔣️.json
 const ADMISSION_TEMPFAIL: Duration = Duration::from_millis(120_000);
 /// 🏷️ The mark of such an exit on standard error; equals `Policy.bounds.tempfailTag`, `repo cargo` runs the invocation again when it sees it.
@@ -843,11 +843,28 @@ fn admit_with_retries<T>(mut attempt: impl FnMut() -> std::io::Result<T>, attemp
 /// thread reads every freed token to start or park for another unit, so a unit that handed its token back could not reacquire it while the
 /// units that took it wait for admission in turn (no rustc running, fifo empty). Holding it cannot starve admission: a broker with nothing
 /// running can admit a waiter within its parent grant, or refuse the job without starting rustc.
-fn await_admission(mut verdict: impl FnMut() -> std::io::Result<bool>, bound: Duration, mut elapsed: impl FnMut() -> Duration) -> std::io::Result<()> {
+fn await_admission(mut verdict: impl FnMut() -> std::io::Result<bool>, bound: Duration, shared: bool, mut elapsed: impl FnMut() -> Duration, mut notice: impl FnMut(&str)) -> std::io::Result<()> {
+    let mut due = bound;
     while !verdict()? {
-        if elapsed() >= bound { return Err(queue_tempfail(bound, None)); }
+        let waited = elapsed();
+        if waited < due { continue; }
+        if shared { return Err(queue_tempfail(bound, None)); }
+        notice(&kept_waiting(waited.as_secs()));
+        due = waited + bound;
     }
     Ok(())
+}
+
+fn kept_waiting(seconds: u64) -> String {
+    format!("waited {seconds} s in the compiler queue; this build is alone in its lane and no other build waits for its unit locks, so it keeps waiting / {seconds} s in der Compiler-Warteschlange gewartet; dieser Build ist allein in seiner Lane und kein anderer wartet auf seine Einheiten-Sperren, er wartet weiter")
+}
+
+/// 🔐️ Whether another build can wait for the unit locks of this one: every build but one whose build directory is the pooled lane it claimed; equals `Policy.unitLocks`.
+/// @see ./🧪️tests/🔐️unit-locks/🔣️.json
+fn unit_locks_shared(variable: impl Fn(&str) -> Option<std::ffi::OsString>) -> bool {
+    let set = |name: &str| variable(name).filter(|value| !value.is_empty());
+    let (Some(root), Some(lane), Some(build)) = (set("SEMIO_UNIT_CACHE_ROOT"), set("SEMIO_UNIT_CACHE_LANE"), set("CARGO_BUILD_BUILD_DIR")) else { return true };
+    Path::new(&build) != Path::new(&root).join("l").join(lane)
 }
 
 fn queue_tempfail(bound: Duration, owned: Option<&str>) -> std::io::Error {
@@ -1166,7 +1183,7 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &Path, 
         admit_with_retries(|| {
             let broker = Arc::new(Broker::connect(endpoint, &admit_request(unit, pass, std::process::id()))?);
             let began = Instant::now();
-            await_admission(|| broker.verdict(ADMISSION_SILENCE), ADMISSION_TEMPFAIL, || began.elapsed())?;
+            await_admission(|| broker.verdict(ADMISSION_SILENCE), ADMISSION_TEMPFAIL, unit_locks_shared(|name| env::var_os(name)), || began.elapsed(), |line| eprintln!("semio-build-scheduler: {} ({}): {line}", unit.crate_name, unit.target))?;
             Ok(broker)
         }, ADMISSION_ATTEMPTS, |attempt| Duration::from_secs((1u64 << attempt).min(15)))
     }.map_err(|error| unreachable_broker(&unit.crate_name, &unit.target, endpoint, &error))?;
@@ -1545,10 +1562,10 @@ mod tests {
         assert!(schema.contains(&format!("\"tempfailMilliseconds\": {},", ADMISSION_TEMPFAIL.as_millis())));
         assert!(schema.contains(&format!("\"tempfailTag\": \"{TEMPFAIL_TAG}\"")));
         let clock = std::cell::Cell::new(0u64);
-        let inside = await_admission(|| { clock.set(clock.get() + 30_000); Ok(clock.get() >= 90_000) }, ADMISSION_TEMPFAIL, || Duration::from_millis(clock.get()));
+        let inside = await_admission(|| { clock.set(clock.get() + 30_000); Ok(clock.get() >= 90_000) }, ADMISSION_TEMPFAIL, true, || Duration::from_millis(clock.get()), |_| {});
         assert!(inside.is_ok());
         clock.set(0);
-        let error = await_admission(|| { clock.set(clock.get() + 30_000); Ok(false) }, ADMISSION_TEMPFAIL, || Duration::from_millis(clock.get())).unwrap_err();
+        let error = await_admission(|| { clock.set(clock.get() + 30_000); Ok(false) }, ADMISSION_TEMPFAIL, true, || Duration::from_millis(clock.get()), |_| {}).unwrap_err();
         assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
         assert!(error.to_string().starts_with(TEMPFAIL_TAG) && error.to_string().contains(" / "));
         assert_eq!(clock.get(), 120_000, "it stops at the first verdict past the bound");
@@ -1560,11 +1577,11 @@ mod tests {
     fn waits_through_refusals() {
         for refusals in [0usize, 1, 7] {
             let mut calls = 0;
-            let result = await_admission(|| { calls += 1; Ok(calls > refusals) }, ADMISSION_TEMPFAIL, || Duration::ZERO);
+            let result = await_admission(|| { calls += 1; Ok(calls > refusals) }, ADMISSION_TEMPFAIL, true, || Duration::ZERO, |_| {});
             assert!(result.is_ok());
             assert_eq!(calls, refusals + 1);
         }
-        assert_eq!(await_admission(|| Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "broker closed")), ADMISSION_TEMPFAIL, || Duration::ZERO).unwrap_err().to_string(), "broker closed");
+        assert_eq!(await_admission(|| Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "broker closed")), ADMISSION_TEMPFAIL, true, || Duration::ZERO, |_| {}).unwrap_err().to_string(), "broker closed");
     }
 
     /// 🔇️ A broker that never answers is reported after the silence bound, and the request is sent again until it is answered or the attempts are used up; a refusal is never repeated.
@@ -1592,7 +1609,7 @@ mod tests {
         let result = admit_with_retries(|| {
             attempts += 1;
             let broker = Broker::connect(Path::new(&endpoint), "{\"v\":1,\"op\":\"admit\"}\n")?;
-            await_admission(|| broker.verdict(Duration::from_millis(300)), ADMISSION_TEMPFAIL, || Duration::ZERO)?;
+            await_admission(|| broker.verdict(Duration::from_millis(300)), ADMISSION_TEMPFAIL, true, || Duration::ZERO, |_| {})?;
             Ok(())
         }, 5, |_| Duration::ZERO);
         assert!(result.is_ok());
@@ -1866,4 +1883,23 @@ mod tests {
         }
     }
 
+
+    /// 🔐️ Alone in its lane a wrapper keeps waiting past the bound and says so once per bound; with a build that can wait for its unit locks it gives up at the bound.
+    #[test]
+    fn only_a_shared_build_directory_gives_up_the_queue_wait() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔐️unit-locks/🔣️.json")).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let shared = unit_locks_shared(|name| row["environment"][name].as_str().map(Into::into));
+            assert_eq!(shared, row["waiterPossible"].as_bool().unwrap(), "{}", row["name"]);
+        }
+        let bound = Duration::from_secs(fixture["boundSeconds"].as_u64().unwrap());
+        assert_eq!(bound, ADMISSION_TEMPFAIL);
+        for row in fixture["waits"].as_array().unwrap() {
+            let (mut polls, mut said) = (0, Vec::new());
+            let waited = Duration::from_secs(row["waitedSeconds"].as_u64().unwrap());
+            let result = await_admission(|| { polls += 1; Ok(polls > 1) }, bound, row["waiterPossible"].as_bool().unwrap(), || waited, |line| said.push(line.to_owned()));
+            assert_eq!(result.is_err(), row["givesUp"].as_bool().unwrap(), "{row}");
+            assert_eq!(said.len(), usize::from(result.is_ok() && waited >= bound), "{row}");
+        }
+    }
 }

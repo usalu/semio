@@ -1,0 +1,885 @@
+{
+  "schema": "semio.wfc.browser-acceptance/v2",
+  "timeoutMs": 120000,
+  "pauseHoldMs": 1200,
+  "maxSteps": 16,
+  "steps": [
+    106,
+    101,
+    107,
+    102
+  ],
+  "panels": {
+    "artifact": "framework.panel.artifact",
+    "inspection": "framework.panel.inspection",
+    "toolRun": "framework.panel.toolRun"
+  },
+  "runStates": {
+    "running": {
+      "en": "Running",
+      "de": "Läuft"
+    },
+    "paused": {
+      "en": "Paused",
+      "de": "Pausiert"
+    },
+    "aborted": {
+      "en": "Aborted",
+      "de": "Abgebrochen"
+    },
+    "finalized": {
+      "en": "Finalized",
+      "de": "Abgeschlossen"
+    },
+    "ready": {
+      "en": "Complete, ready to finalize",
+      "de": "Fertig, bereit zum Abschließen"
+    },
+    "failed": {
+      "en": "Failed",
+      "de": "Fehlgeschlagen"
+    }
+  },
+  "variants": [
+    {
+      "variant": "bitmap",
+      "port": 6041,
+      "editor": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor",
+      "preview": 0,
+      "views": [
+        {
+          "window": "wfc-bitmap-output",
+          "surface": "wfc.bitmap.output",
+          "read": "canvas",
+          "id": "{key}",
+          "needsSolve": false
+        },
+        {
+          "window": "wfc-bitmap-input",
+          "surface": "wfc.bitmap.input",
+          "read": "canvas",
+          "id": "{key}",
+          "needsSolve": true
+        }
+      ],
+      "heading": {
+        "en": "^Pixel \\((\\d+), (\\d+)\\)$",
+        "de": "^Pixel \\((\\d+), (\\d+)\\)$"
+      },
+      "inspector": {
+        "root": "wfc-bitmap-inspector",
+        "keys": {
+          "state": "state",
+          "count": "count",
+          "entropy": "entropy"
+        },
+        "states": {
+          "open": {
+            "en": "Open",
+            "de": "Offen"
+          },
+          "pinned": {
+            "en": "Pinned",
+            "de": "Angeheftet"
+          },
+          "restricted": {
+            "en": "Restricted",
+            "de": "Eingeschränkt"
+          },
+          "collapsed": {
+            "en": "Collapsed",
+            "de": "Kollabiert"
+          },
+          "contradiction": {
+            "en": "Contradiction",
+            "de": "Widerspruch"
+          }
+        },
+        "pin": "candidate.{tile}.pin",
+        "toggle": "candidate.{tile}.toggle",
+        "release": "release.run",
+        "keep": "keep.run",
+        "collapse": "collapse.run",
+        "pinnedSummary": "pins",
+        "pinLabel": {
+          "en": "Pin",
+          "de": "Anheft"
+        }
+      },
+      "examples": {
+        "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+        "ids": [
+          "flowers-24",
+          "rooms-16"
+        ]
+      },
+      "handExample": "rooms-16",
+      "contradictionExample": "rooms-16",
+      "author": "wfc-bitmap-input",
+      "keep": {
+        "kind": "command",
+        "verb": "keep-preview"
+      },
+      "history": {
+        "action": "resize-input",
+        "args": {
+          "width": "13",
+          "height": "11"
+        }
+      },
+      "workload": {
+        "action": "resize-output",
+        "axes": [
+          "width",
+          "height"
+        ],
+        "floor": 4096
+      },
+      "pinnedTree": true,
+      "multi": {
+        "en": "^(\\d+) pixels$",
+        "de": "^(\\d+) Pixel$"
+      },
+      "layout": {
+        "kind": "pixels",
+        "constants": {
+          "zoom": {
+            "file": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧩️output/🎚️config/🦀️.rs",
+            "pattern": "show_pins: true, zoom: ([0-9.]+)"
+          }
+        },
+        "size": "output"
+      },
+      "marquee": "rectangle",
+      "keyboard": {
+        "family": "grid",
+        "mask": false,
+        "depth": false
+      },
+      "authorForms": [
+        {
+          "action": "change-seed",
+          "args": {
+            "seed": "4001"
+          }
+        }
+      ],
+      "graph": false,
+      "graphStatus": null,
+      "drag": null
+    },
+    {
+      "variant": "grid2d",
+      "port": 6042,
+      "editor": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor",
+      "preview": 1,
+      "views": [
+        {
+          "window": "wfc-grid2d-grid",
+          "surface": "wfc.grid2d.surface.grid",
+          "read": "canvas",
+          "id": "{key}",
+          "needsSolve": false
+        },
+        {
+          "window": "wfc-grid2d-preview",
+          "surface": "wfc.grid2d.surface.preview",
+          "read": "canvas",
+          "id": "{key}",
+          "needsSolve": false
+        }
+      ],
+      "heading": {
+        "en": "^Cell \\((\\d+), (\\d+)\\)$",
+        "de": "^Zelle \\((\\d+), (\\d+)\\)$"
+      },
+      "inspector": {
+        "root": "wfc-grid2d-inspector",
+        "keys": {
+          "state": "state",
+          "count": "count",
+          "entropy": "entropy"
+        },
+        "states": {
+          "open": {
+            "en": "Open",
+            "de": "Offen"
+          },
+          "pinned": {
+            "en": "Pinned",
+            "de": "Angeheftet"
+          },
+          "restricted": {
+            "en": "Restricted",
+            "de": "Eingeschränkt"
+          },
+          "collapsed": {
+            "en": "Collapsed",
+            "de": "Kollabiert"
+          },
+          "contradiction": {
+            "en": "Contradiction",
+            "de": "Widerspruch"
+          },
+          "decided": {
+            "en": "Decided by the rules",
+            "de": "Durch die Regeln festgelegt"
+          }
+        },
+        "pin": "candidate.{tile}.pin",
+        "toggle": "candidate.{tile}.toggle",
+        "release": "release.run",
+        "keep": "keep.run",
+        "collapse": "collapse.run",
+        "pinnedSummary": "hand",
+        "pinLabel": {
+          "en": "Pin",
+          "de": "Anheft"
+        }
+      },
+      "examples": {
+        "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+        "ids": [
+          "terrain",
+          "pipes"
+        ]
+      },
+      "handExample": "terrain",
+      "contradictionExample": "terrain",
+      "author": "wfc-grid2d-grid",
+      "keep": {
+        "kind": "row",
+        "key": "keep-all.run"
+      },
+      "history": {
+        "action": "resize-grid",
+        "args": {
+          "width": "13",
+          "height": "11"
+        }
+      },
+      "workload": {
+        "action": "resize-grid",
+        "axes": [
+          "width",
+          "height"
+        ],
+        "floor": 384
+      },
+      "pinnedTree": true,
+      "multi": {
+        "en": "^(\\d+) cells$",
+        "de": "^(\\d+) Zellen$"
+      },
+      "layout": {
+        "kind": "grid",
+        "constants": {},
+        "size": "size"
+      },
+      "marquee": "rectangle",
+      "keyboard": {
+        "family": "grid",
+        "mask": true,
+        "depth": false
+      },
+      "authorForms": [
+        {
+          "action": "change-seed",
+          "args": {
+            "seed": "4001"
+          }
+        },
+        {
+          "action": "create-tile",
+          "args": {
+            "id": "scenario-tile",
+            "label": "Scenario",
+            "weight": "2"
+          }
+        }
+      ],
+      "graph": false,
+      "graphStatus": null,
+      "drag": null
+    },
+    {
+      "variant": "wfc2d",
+      "port": 6043,
+      "editor": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor",
+      "preview": 1,
+      "views": [
+        {
+          "window": "wfc-graph",
+          "surface": "wfc.graph",
+          "read": "selection",
+          "id": "{key}",
+          "needsSolve": false
+        },
+        {
+          "window": "wfc-2d-preview",
+          "surface": "wfc.wfc2d.preview",
+          "read": "canvas",
+          "id": "{key}",
+          "needsSolve": false
+        }
+      ],
+      "heading": {
+        "en": "^Slot (\\S+)$",
+        "de": "^Slot (\\S+)$"
+      },
+      "inspector": {
+        "root": "wfc-wfc2d-inspector",
+        "keys": {
+          "state": "state",
+          "count": "count",
+          "entropy": "entropy"
+        },
+        "states": {
+          "open": {
+            "en": "Open",
+            "de": "Offen"
+          },
+          "pinned": {
+            "en": "Pinned",
+            "de": "Angeheftet"
+          },
+          "restricted": {
+            "en": "Restricted",
+            "de": "Eingeschränkt"
+          },
+          "collapsed": {
+            "en": "Collapsed",
+            "de": "Kollabiert"
+          },
+          "contradiction": {
+            "en": "Contradiction",
+            "de": "Widerspruch"
+          }
+        },
+        "pin": "tile.{tile}.pin",
+        "toggle": "tile.{tile}.toggle",
+        "release": "actions.release",
+        "keep": "actions.keep",
+        "collapse": "actions.collapse",
+        "pinnedSummary": "pinned",
+        "pinLabel": {
+          "en": "Pin",
+          "de": "Anheft"
+        }
+      },
+      "examples": {
+        "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+        "ids": [
+          "hex-ring",
+          "terrain-ring",
+          "two-room-corridor",
+          "wall-roof-facade-strip"
+        ]
+      },
+      "handExample": "terrain-ring",
+      "contradictionExample": "two-room-corridor",
+      "author": "wfc-graph",
+      "keep": {
+        "kind": "row",
+        "key": "keep-all"
+      },
+      "history": {
+        "action": "create-slot",
+        "args": {
+          "id": "history-probe",
+          "x": "0",
+          "y": "0",
+          "width": "3",
+          "height": "3"
+        }
+      },
+      "workload": {
+        "action": "create-slot",
+        "axes": [],
+        "floor": 256
+      },
+      "pinnedTree": false,
+      "multi": {
+        "en": "^(\\d+) slots$",
+        "de": "^(\\d+) Slots$"
+      },
+      "layout": {
+        "kind": "fit",
+        "constants": {
+          "extent": {
+            "file": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs",
+            "pattern": "WFC_2D_PREVIEW_EXTENT: f64 = ([0-9.]+)"
+          },
+          "zoom": {
+            "file": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs",
+            "pattern": "camera_zoom: ([0-9.]+), active_tile_id"
+          }
+        },
+        "size": "slots"
+      },
+      "marquee": null,
+      "keyboard": {
+        "family": "graph",
+        "mask": false,
+        "depth": false
+      },
+      "authorForms": [
+        {
+          "action": "change-seed",
+          "args": {
+            "seed": "4001"
+          }
+        },
+        {
+          "action": "create-tile",
+          "args": {
+            "id": "scenario-tile",
+            "label": "Scenario",
+            "weight": "2"
+          }
+        }
+      ],
+      "graph": true,
+      "graphStatus": null,
+      "drag": null
+    },
+    {
+      "variant": "grid3d",
+      "port": 6044,
+      "editor": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor",
+      "preview": 1,
+      "views": [
+        {
+          "window": "wfc-grid3d-grid",
+          "surface": "wfc.grid3d.grid",
+          "read": "selection",
+          "id": "{key}",
+          "needsSolve": false
+        },
+        {
+          "window": "wfc-grid3d-preview",
+          "surface": "wfc.grid3d.preview",
+          "read": "selection",
+          "id": "{key}",
+          "needsSolve": false
+        }
+      ],
+      "heading": {
+        "en": "^Cell (\\d+:\\d+:\\d+)$",
+        "de": "^Zelle (\\d+:\\d+:\\d+)$"
+      },
+      "inspector": {
+        "root": "wfc-grid3d-inspector",
+        "keys": {
+          "state": "state",
+          "count": "count",
+          "entropy": "entropy"
+        },
+        "states": {
+          "open": {
+            "en": "Open",
+            "de": "Offen"
+          },
+          "pinned": {
+            "en": "Pinned",
+            "de": "Angeheftet"
+          },
+          "restricted": {
+            "en": "Restricted",
+            "de": "Eingeschränkt"
+          },
+          "collapsed": {
+            "en": "Collapsed",
+            "de": "Kollabiert"
+          },
+          "contradiction": {
+            "en": "Contradiction",
+            "de": "Widerspruch"
+          }
+        },
+        "pin": "candidate.{tile}.pin",
+        "toggle": "candidate.{tile}.toggle",
+        "release": "release.run",
+        "keep": "keep.run",
+        "collapse": "collapse.run",
+        "pinnedSummary": "hand",
+        "pinLabel": {
+          "en": "Pin",
+          "de": "Anheft"
+        }
+      },
+      "examples": {
+        "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+        "ids": [
+          "blocks",
+          "pipes-3d"
+        ]
+      },
+      "handExample": "blocks",
+      "contradictionExample": "blocks",
+      "author": "wfc-grid3d-grid",
+      "keep": {
+        "kind": "row",
+        "key": "keep.run"
+      },
+      "history": {
+        "action": "resize-grid",
+        "args": {
+          "width": "5",
+          "height": "5",
+          "depth": "5"
+        }
+      },
+      "workload": {
+        "action": "resize-grid",
+        "axes": [
+          "width",
+          "height",
+          "depth"
+        ],
+        "floor": 384
+      },
+      "pinnedTree": false,
+      "multi": {
+        "en": "^(\\d+) cells$",
+        "de": "^(\\d+) Zellen$"
+      },
+      "layout": {
+        "kind": "volume",
+        "constants": {
+          "spans": {
+            "file": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🦀️.rs",
+            "pattern": "FRAMING_SPANS: f64 = ([0-9.]+)"
+          },
+          "minimum": {
+            "file": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🦀️.rs",
+            "pattern": "FRAMING_MINIMUM_DISTANCE: f64 = ([0-9.]+)"
+          },
+          "fov": {
+            "file": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️grid/🦀️.rs",
+            "pattern": "world3d_camera_json\\(position, target, ([0-9.]+)\\)"
+          }
+        },
+        "size": "size"
+      },
+      "marquee": "surface",
+      "keyboard": {
+        "family": "grid",
+        "mask": false,
+        "depth": true
+      },
+      "authorForms": [
+        {
+          "action": "change-seed",
+          "args": {
+            "seed": "4001"
+          }
+        },
+        {
+          "action": "create-tile",
+          "args": {
+            "id": "scenario-tile",
+            "label": "Scenario",
+            "weight": "2",
+            "r": "254",
+            "g": "253",
+            "b": "252",
+            "a": "255"
+          }
+        },
+        {
+          "action": "change-tile-color",
+          "args": {
+            "tileId": "scenario-tile",
+            "r": "3",
+            "g": "5",
+            "b": "7",
+            "a": "255"
+          }
+        }
+      ],
+      "graph": false,
+      "graphStatus": null,
+      "drag": {
+        "select": "select",
+        "lasso": "selectLasso"
+      }
+    },
+    {
+      "variant": "wfc3d",
+      "port": 6045,
+      "editor": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor",
+      "preview": 1,
+      "views": [
+        {
+          "window": "wfc-graph",
+          "surface": "wfc.graph",
+          "read": "selection",
+          "id": "{key}",
+          "needsSolve": false
+        },
+        {
+          "window": "wfc-3d-preview",
+          "surface": "wfc.3d.preview",
+          "read": "selection",
+          "id": "slot:{key}",
+          "needsSolve": false
+        }
+      ],
+      "heading": {
+        "en": "^Slot (\\S+)$",
+        "de": "^Slot (\\S+)$"
+      },
+      "inspector": {
+        "root": "wfc-wfc3d-inspector",
+        "keys": {
+          "state": "state",
+          "count": "count",
+          "entropy": "entropy"
+        },
+        "states": {
+          "open": {
+            "en": "Open",
+            "de": "Offen"
+          },
+          "pinned": {
+            "en": "Pinned",
+            "de": "Angeheftet"
+          },
+          "restricted": {
+            "en": "Restricted",
+            "de": "Eingeschränkt"
+          },
+          "collapsed": {
+            "en": "Collapsed",
+            "de": "Kollabiert"
+          },
+          "contradiction": {
+            "en": "Contradiction",
+            "de": "Widerspruch"
+          }
+        },
+        "pin": "candidate.{tile}.pin",
+        "toggle": "candidate.{tile}.toggle",
+        "release": "release.run",
+        "keep": "keep.run",
+        "collapse": "collapse.run",
+        "pinnedSummary": "hand",
+        "pinLabel": {
+          "en": "Pin",
+          "de": "Anheft"
+        }
+      },
+      "examples": {
+        "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+        "ids": [
+          "tower-stack",
+          "two-room-corridor",
+          "wall-roof-facade-strip"
+        ]
+      },
+      "handExample": "wall-roof-facade-strip",
+      "contradictionExample": "two-room-corridor",
+      "author": "wfc-graph",
+      "keep": {
+        "kind": "row",
+        "key": "keep.run"
+      },
+      "history": {
+        "action": "create-slot",
+        "args": {
+          "id": "history-probe",
+          "x": "0",
+          "y": "0",
+          "width": "3",
+          "height": "3"
+        }
+      },
+      "workload": {
+        "action": "create-slot",
+        "axes": [],
+        "floor": 256
+      },
+      "pinnedTree": false,
+      "multi": {
+        "en": "^(\\d+) slots$",
+        "de": "^(\\d+) Slots$"
+      },
+      "layout": {
+        "kind": "orbit",
+        "constants": {
+          "factor": {
+            "file": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🦀️.rs",
+            "pattern": "\\(span \\* ([0-9.]+)\\)\\.max"
+          },
+          "minimum": {
+            "file": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🦀️.rs",
+            "pattern": "\\(span \\* [0-9.]+\\)\\.max\\(([0-9.]+)\\)"
+          },
+          "fov": {
+            "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🌍️world3d/🦀️.rs",
+            "pattern": "fov: ([0-9.]+),"
+          },
+          "x": {
+            "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🌍️world3d/🦀️.rs",
+            "pattern": "_ => \\(\\[tx \\+ distance \\* ([0-9.]+)"
+          },
+          "y": {
+            "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🌍️world3d/🦀️.rs",
+            "pattern": "_ => \\(\\[tx \\+ distance \\* [0-9.]+, ty - distance \\* ([0-9.]+)"
+          },
+          "z": {
+            "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🌍️world3d/🦀️.rs",
+            "pattern": "ty - distance \\* [0-9.]+, tz \\+ distance \\* ([0-9.]+)\\]"
+          }
+        },
+        "size": "slots"
+      },
+      "marquee": "surface",
+      "keyboard": {
+        "family": "graph",
+        "mask": false,
+        "depth": false
+      },
+      "authorForms": [
+        {
+          "action": "change-seed",
+          "args": {
+            "seed": "4001"
+          }
+        },
+        {
+          "action": "create-tile",
+          "args": {
+            "id": "scenario-tile",
+            "label": "Scenario",
+            "weight": "2"
+          }
+        }
+      ],
+      "graph": true,
+      "graphStatus": {
+        "line": "wfc.graph.status",
+        "last": {
+          "en": "last",
+          "de": "zuletzt"
+        },
+        "phases": {
+          "idle": {
+            "en": "No run",
+            "de": "Kein Lauf"
+          },
+          "solving": {
+            "en": "Solving",
+            "de": "Löst"
+          },
+          "paused": {
+            "en": "Paused",
+            "de": "Pausiert"
+          },
+          "finished": {
+            "en": "Finished",
+            "de": "Fertig"
+          },
+          "contradiction": {
+            "en": "Contradiction",
+            "de": "Widerspruch"
+          }
+        },
+        "states": [
+          {
+            "en": "Pinned",
+            "de": "Angeheftet"
+          },
+          {
+            "en": "Collapsed",
+            "de": "Festgelegt"
+          },
+          {
+            "en": "Candidates",
+            "de": "Kandidaten"
+          },
+          {
+            "en": "Contradiction",
+            "de": "Widerspruch"
+          }
+        ],
+        "pinned": {
+          "en": "Pinned",
+          "de": "Angeheftet"
+        },
+        "collapsed": {
+          "en": "Collapsed",
+          "de": "Festgelegt"
+        },
+        "decided": {
+          "en": "just decided",
+          "de": "gerade entschieden"
+        },
+        "contradiction": {
+          "en": "Contradiction",
+          "de": "Widerspruch"
+        },
+        "slots": {
+          "en": "Slots",
+          "de": "Slots"
+        }
+      },
+      "drag": {
+        "select": "select",
+        "lasso": "selectLasso"
+      }
+    }
+  ],
+  "chords": {
+    "collapse": "shift+enter",
+    "keep": "shift+k",
+    "release": "shift+u",
+    "all": "mod+a",
+    "mask": "shift+m",
+    "deeper": "alt+arrowdown",
+    "shallower": "alt+arrowup",
+    "unboundOnGrids": [
+      "enter",
+      "p"
+    ],
+    "grid": {
+      "first": "arrowright",
+      "move": "arrowdown",
+      "extend": "shift+arrowright",
+      "pin": "1",
+      "delete": "delete",
+      "backspace": "backspace"
+    },
+    "graph": {
+      "pin": "shift+p",
+      "neighbours": "shift+n",
+      "connected": "shift+c"
+    }
+  },
+  "commands": {
+    "grid": {
+      "collapse": "collapse-selected",
+      "keep": "keep-preview",
+      "release": "release-cells",
+      "all": "select-all-cells",
+      "first": "select-right",
+      "move": "select-down",
+      "extend": "extend-right",
+      "pin": "pin-candidate-1",
+      "delete": "release-cells",
+      "backspace": "release-cells",
+      "mask": "toggle-mask-cells",
+      "deeper": "select-front",
+      "shallower": "select-back"
+    },
+    "graph": {
+      "collapse": "collapse-selected-slots",
+      "keep": "keep-preview",
+      "release": "release-slots",
+      "pin": "pin-slots",
+      "neighbours": "select-neighbours",
+      "connected": "select-connected"
+    }
+  }
+}

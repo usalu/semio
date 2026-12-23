@@ -16,7 +16,7 @@ fn widget_id_covers_every_widget_kind() {
         Widget::OutputPreview { id: "w-preview".into(), preview: Default::default(), expanded: Default::default() },
         Widget::OutputAction { id: "w-action".into(), action: String::new() },
         Widget::OutputExport { id: "w-export".into(), format: "svg".into() },
-        Widget::Cluster { id: "w-cluster".into(), name: String::new(), tree: Default::default(), flow: Default::default() },
+        Widget::Cluster { id: "w-cluster".into(), name: String::new(), tree: Default::default(), flow: Default::default(), params: Default::default() },
     ];
     for widget in &widgets {
         assert!(!widget_id(widget).is_empty());

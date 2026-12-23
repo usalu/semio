@@ -1,0 +1,22 @@
+[
+ ["pointer.move", [0, 0, 0]],
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [6, 4, 0]],
+ ["back"],
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [6, 4, 0]],
+ {"event": "type", "value": 6},
+ ["set.width", 3],
+ ["confirm"],
+ {"event": "key", "key": "]"},
+ ["set.divisions", 6],
+ {"event": "key", "key": "Tab"},
+ ["set.divisions", 3],
+ {"event": "key", "key": "o"},
+ ["back"],
+ ["confirm"],
+ {"event": "key", "key": "s"},
+ ["set.thickness", 0.18],
+ {"event": "key", "key": "e"},
+ ["confirm"]
+]

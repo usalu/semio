@@ -24,6 +24,17 @@ pub struct NaturalSourceWireDeclaration {
     pub binary: bool,
 }
 
+/// 🎬️ Names the import action a picked file belongs to, with the arguments of its file request.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize,
+    semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue,
+    semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase", deny_unknown_fields)]
+pub struct NaturalSourceWireAction {
+    pub id: String,
+    pub args: Vec<u8>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize,
     semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue,
     semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
@@ -34,6 +45,10 @@ pub struct NaturalSourcePrepare {
     pub seq: u64,
     pub declaration: NaturalSourceWireDeclaration,
     pub extent: u32,
+    /// 🎬️ Absent when the file opens a document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<NaturalSourceWireAction>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize,
@@ -77,6 +92,7 @@ pub struct NaturalSourceWireAck {
     pub phase: NaturalSourceWirePhase,
     pub page_index: Option<u32>,
     pub result: NaturalSourceWireResult,
+    pub notice: Option<Vec<u8>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize,

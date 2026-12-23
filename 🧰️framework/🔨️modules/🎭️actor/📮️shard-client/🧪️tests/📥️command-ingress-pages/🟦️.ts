@@ -60,7 +60,7 @@ export async function registerCommandIngressPageTests(
         let cut = 0;
         pages.forEach((page, index) => {
           expect(page.cursor).toMatchObject({ owner: 5n, generation: 9n, commandIndex: 0, commandCount: 1, instance: 13, seq: 21n, kind: command[0], pageIndex: index, pageCount: row.pages, itemCount: 0, metadata: 0 });
-          expect(page.bytes.length).toBe(page.page.length);
+          expect(page.bytes.length).toBe(page.page!.length);
           expect(index + 1 === pages.length || page.bytes.length === ACTOR_BYTE_PAGE_BYTES).toBe(true);
           rejoined.set(page.bytes, cut);
           cut += page.bytes.length;

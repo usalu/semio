@@ -19,12 +19,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 
 
-pub(crate) const MAX_WFC_2D_TILES: usize = 65_536;
+pub(crate) const MAX_WFC_2D_TILES: usize = 65_534;
 pub(crate) const MAX_WFC_2D_SLOTS: usize = 65_536;
 pub(crate) const MAX_WFC_2D_RULES: usize = 262_144;
 pub(crate) const MAX_WFC_2D_EDGES: usize = 262_144;
 pub(crate) const MAX_WFC_2D_ID_BYTES: usize = 1_024;
-pub(crate) const MAX_WFC_2D_OUTPUT_BYTES: usize = 1 << 20;
+pub(crate) const MAX_WFC_2D_OUTPUT_BYTES: usize = 1 << 23;
 pub(crate) const PARENT_PREVIEW_UNIT_INTERVAL: u64 = 16;
 pub(crate) const PARENT_PREVIEW_TIME_INTERVAL_MS: u64 = 16;
 

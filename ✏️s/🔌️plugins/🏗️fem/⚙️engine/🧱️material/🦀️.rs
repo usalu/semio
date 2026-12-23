@@ -3,10 +3,12 @@ extern crate protocol;
 use semio_framework_value::Number;
 use semio_framework_value::ValueError;
 use semio_framework_value::ValueRefusalKind;
+/// 🌡️ The largest admitted thermal expansion coefficient in 1/K.
+pub const MAXIMUM_ALPHA:f64=1e-3;
 pub(crate)fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"material requires an admitted identity and finite positive elastic properties")}
-pub(crate)fn validate(id:&str,e:f64,nu:f64,rho:f64,g:Option<f64>)->Result<(),ValueError>{
+pub(crate)fn validate(id:&str,e:f64,nu:f64,rho:f64,g:Option<f64>,alpha:Option<f64>)->Result<(),ValueError>{
  protocol::wire::validate_scoped_identity_segments(&["material",id]).map_err(|_|invalid())?;
- if e.is_finite()&&e>0.0&&nu.is_finite()&&nu> -1.0&&nu<0.5&&rho.is_finite()&&rho>0.0&&g.is_none_or(|g|g.is_finite()&&g>0.0){Ok(())}else{Err(invalid())}
+ if e.is_finite()&&e>0.0&&nu.is_finite()&&nu> -1.0&&nu<0.5&&rho.is_finite()&&rho>0.0&&g.is_none_or(|g|g.is_finite()&&g>0.0)&&alpha.is_none_or(|alpha|(0.0..=MAXIMUM_ALPHA).contains(&alpha)){Ok(())}else{Err(invalid())}
 }
 /// 🔎️ One original scalar query of a material source.
 pub type Query=semio_framework_value_native_owned::native_decoding::owned::tree::NativeScalarQuery;
@@ -46,7 +48,7 @@ macro_rules! native_material_row{
    fn texts(&self)->[&semio_framework_value::shared_issuance::SealedShared<String>;2]{[&self.id,&self.name]}
    fn numbers(&self)->[semio_framework_value::Number;$count]{[$(semio_framework_value::Number::Float(self.$field)),+]}
    fn validation_demand(_:[&str;2],_:[semio_framework_value::Number;$count])->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:2*std::mem::size_of::<&str>()+2*$count*std::mem::size_of::<f64>(),depth:1,..Default::default()}}
-   fn validate_parts(texts:[&str;2],numbers:[semio_framework_value::Number;$count])->Result<(),semio_framework_value::ValueError>{let property=|name:&str|[$((stringify!($field),numbers[$ordinal-2].as_f64())),+].into_iter().find(|(field,_)|*field==name).map(|(_,value)|value);$crate::validate(texts[0],property("e").ok_or_else($crate::invalid)?,property("nu").ok_or_else($crate::invalid)?,property("rho").ok_or_else($crate::invalid)?,property("g"))}
+   fn validate_parts(texts:[&str;2],numbers:[semio_framework_value::Number;$count])->Result<(),semio_framework_value::ValueError>{let property=|name:&str|[$((stringify!($field),numbers[$ordinal-2].as_f64())),+].into_iter().find(|(field,_)|*field==name).map(|(_,value)|value);$crate::validate(texts[0],property("e").ok_or_else($crate::invalid)?,property("nu").ok_or_else($crate::invalid)?,property("rho").ok_or_else($crate::invalid)?,property("g"),property("alpha"))}
    fn from_parts([id,name]:[semio_framework_value::shared_issuance::SealedShared<String>;2],numbers:[semio_framework_value::Number;$count])->Self{Self{id,name,$($field:numbers[$ordinal-2].as_f64()),+}}
   }
   impl semio_framework_value_native_owned::native_decoding::owned::tree::NativeValueSource for $value{
@@ -65,7 +67,7 @@ macro_rules! native_material_row{
   }
   impl $row{
    /// 🛡️ A received row is usable only after its scoped identity and elastic properties were validated by a separate funded turn.
-   pub fn validate(&self)->Result<(),semio_framework_value::ValueError>{let property=|name:&str|[$((stringify!($field),self.$field)),+].into_iter().find(|(field,_)|*field==name).map(|(_,value)|value);$crate::validate(self.id.as_str(),property("e").ok_or_else($crate::invalid)?,property("nu").ok_or_else($crate::invalid)?,property("rho").ok_or_else($crate::invalid)?,property("g"))}
+   pub fn validate(&self)->Result<(),semio_framework_value::ValueError>{let property=|name:&str|[$((stringify!($field),self.$field)),+].into_iter().find(|(field,_)|*field==name).map(|(_,value)|value);$crate::validate(self.id.as_str(),property("e").ok_or_else($crate::invalid)?,property("nu").ok_or_else($crate::invalid)?,property("rho").ok_or_else($crate::invalid)?,property("g"),property("alpha"))}
   }
  };
 }

@@ -1,0 +1,345 @@
+{
+  "ticks": [
+    {
+      "sourceRevision": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "contradiction": false,
+      "done": false,
+      "run": 1,
+      "revision": 1,
+      "delta": false,
+      "assignments": {},
+      "open": {
+        "a": {
+          "count": 3,
+          "tiles": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        "b": {
+          "count": 3,
+          "tiles": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        "c": {
+          "count": 3,
+          "tiles": [
+            "x",
+            "y",
+            "z"
+          ]
+        }
+      }
+    },
+    {
+      "sourceRevision": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "contradiction": false,
+      "done": false,
+      "run": 1,
+      "revision": 2,
+      "base": 1,
+      "delta": true,
+      "assignments": {
+        "a": "x"
+      },
+      "open": {
+        "b": {
+          "count": 2,
+          "tiles": [
+            "x",
+            "y"
+          ]
+        }
+      },
+      "activity": {
+        "active": "a",
+        "wave": [
+          "a",
+          "b"
+        ]
+      },
+      "decided": 1
+    },
+    {
+      "sourceRevision": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "contradiction": false,
+      "done": false,
+      "run": 1,
+      "revision": 3,
+      "base": 2,
+      "delta": true,
+      "assignments": {},
+      "open": {
+        "b": {
+          "count": 0,
+          "tiles": []
+        }
+      },
+      "activity": {
+        "conflict": "b"
+      },
+      "decided": 1
+    },
+    {
+      "sourceRevision": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "contradiction": false,
+      "done": false,
+      "run": 1,
+      "revision": 4,
+      "base": 3,
+      "delta": true,
+      "assignments": {},
+      "removed": [
+        "a"
+      ],
+      "open": {
+        "a": {
+          "count": 2,
+          "tiles": [
+            "y",
+            "z"
+          ]
+        },
+        "b": {
+          "count": 3,
+          "tiles": [
+            "x",
+            "y",
+            "z"
+          ]
+        }
+      },
+      "activity": {
+        "undone": [
+          "a"
+        ]
+      },
+      "decided": 0
+    },
+    {
+      "sourceRevision": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "contradiction": false,
+      "done": false,
+      "run": 1,
+      "revision": 9,
+      "base": 7,
+      "delta": true,
+      "assignments": {
+        "c": "z"
+      },
+      "open": {},
+      "decided": 1
+    }
+  ],
+  "admitted": [
+    true,
+    true,
+    true,
+    true,
+    false
+  ],
+  "after": {
+    "revision": 4,
+    "cells": {},
+    "open": {
+      "a": {
+        "count": 2,
+        "tiles": [
+          "y",
+          "z"
+        ]
+      },
+      "b": {
+        "count": 3,
+        "tiles": [
+          "x",
+          "y",
+          "z"
+        ]
+      },
+      "c": {
+        "count": 3,
+        "tiles": [
+          "x",
+          "y",
+          "z"
+        ]
+      }
+    },
+    "activity": {
+      "wave": [],
+      "undone": [
+        "a"
+      ]
+    }
+  }
+}

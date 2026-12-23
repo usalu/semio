@@ -29,8 +29,8 @@ use super::*;
 ///   under `artifacts/`, and nothing on the `workflow` crate side of this addressing scheme needs to
 ///   change to fit it (`artifact_pack_path`/`config_pack_path` below are thin `artifact_pack_path`
 ///   aliases kept for callers' existing names),
-/// - `blobs/` — content-addressed, space-level (backing a `MediaPayload::Binary` value's bytes — see
-///   `FileBlobStore`; unchanged from the pre-W4 layout, already canonical),
+/// - `.semio/blobs/<2 hex>/<62 hex>` — content-addressed, space-level (backing a `MediaPayload::Binary`
+///   value's bytes — see `FileBlobStore`),
 /// - `cache/media/` — cross-run shared media-fingerprint cache (renamed from `run/media/`),
 /// - `runs/<run id>.run.pack|.spr` — the `semio_framework_artifact_workflow_run::RunArtifact` VCS envelope itself (W5 Lane A);
 ///   `runs/<run id>/nodes/<node id>.document.pack|.spr`/`.config.pack|.spr` — that run's OWN mirrored
@@ -123,7 +123,7 @@ impl SpaceBundle {
     }
 
     pub fn blobs_dir(&self) -> PathBuf {
-        self.root.join("blobs")
+        self.root.join(".semio").join("blobs")
     }
 
     /// 📦️ Reads the studio's pack+spr bytes, matching `read_artifact`/`read_config`'s "empty

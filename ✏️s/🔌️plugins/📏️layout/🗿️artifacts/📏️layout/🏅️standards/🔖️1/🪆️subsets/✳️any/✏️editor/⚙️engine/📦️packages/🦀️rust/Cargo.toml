@@ -16,6 +16,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-io-base64 = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-s-artifact-layout-card-host = { path = "../../🃏️card-host/📦️packages/🦀️rust" }
 semio-s-artifact-layout-layout-text-engine = { path = "../../🎬️scene/🧵️text-engine/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 semio-framework = { workspace = true }

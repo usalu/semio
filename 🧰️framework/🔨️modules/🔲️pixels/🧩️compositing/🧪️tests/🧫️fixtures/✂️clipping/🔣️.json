@@ -1,0 +1,861 @@
+{
+  "oracleTolerance": 1,
+  "cases": [
+    {
+      "name": "a clipped layer keeps the base alpha",
+      "input": {
+        "width": 3,
+        "height": 1,
+        "origin": [
+          0,
+          0
+        ],
+        "images": {
+          "base": {
+            "width": 3,
+            "height": 1,
+            "pixels": [
+              200,
+              40,
+              40,
+              255,
+              200,
+              40,
+              40,
+              128,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "top": {
+            "width": 3,
+            "height": 1,
+            "pixels": [
+              20,
+              60,
+              220,
+              255,
+              20,
+              60,
+              220,
+              255,
+              20,
+              60,
+              220,
+              255
+            ]
+          }
+        },
+        "layers": [
+          {
+            "kind": "pixels",
+            "image": "base",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": false,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          },
+          {
+            "kind": "pixels",
+            "image": "top",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": true,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          }
+        ]
+      },
+      "expected": [
+        20,
+        60,
+        220,
+        255,
+        20,
+        60,
+        220,
+        128,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "the base opacity applies to the whole clipping group",
+      "input": {
+        "width": 1,
+        "height": 1,
+        "origin": [
+          0,
+          0
+        ],
+        "images": {
+          "back": {
+            "width": 1,
+            "height": 1,
+            "pixels": [
+              0,
+              200,
+              0,
+              255
+            ]
+          },
+          "base": {
+            "width": 1,
+            "height": 1,
+            "pixels": [
+              200,
+              40,
+              40,
+              255
+            ]
+          },
+          "top": {
+            "width": 1,
+            "height": 1,
+            "pixels": [
+              20,
+              60,
+              220,
+              255
+            ]
+          }
+        },
+        "layers": [
+          {
+            "kind": "pixels",
+            "image": "back",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": false,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          },
+          {
+            "kind": "pixels",
+            "image": "base",
+            "opacity": 0.5,
+            "blend": "normal",
+            "visible": true,
+            "clipping": false,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          },
+          {
+            "kind": "pixels",
+            "image": "top",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": true,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          }
+        ]
+      },
+      "expected": [
+        10,
+        130,
+        110,
+        255
+      ]
+    },
+    {
+      "name": "clipped layers stack inside one clipping group",
+      "input": {
+        "width": 1,
+        "height": 1,
+        "origin": [
+          0,
+          0
+        ],
+        "images": {
+          "base": {
+            "width": 1,
+            "height": 1,
+            "pixels": [
+              200,
+              40,
+              40,
+              255
+            ]
+          },
+          "first": {
+            "width": 1,
+            "height": 1,
+            "pixels": [
+              20,
+              60,
+              220,
+              128
+            ]
+          },
+          "second": {
+            "width": 1,
+            "height": 1,
+            "pixels": [
+              100,
+              200,
+              100,
+              255
+            ]
+          }
+        },
+        "layers": [
+          {
+            "kind": "pixels",
+            "image": "base",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": false,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          },
+          {
+            "kind": "pixels",
+            "image": "first",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": true,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          },
+          {
+            "kind": "pixels",
+            "image": "second",
+            "opacity": 0.5,
+            "blend": "normal",
+            "visible": true,
+            "clipping": true,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          }
+        ]
+      },
+      "expected": [
+        105,
+        125,
+        115,
+        255
+      ]
+    },
+    {
+      "name": "an invisible base hides its clipped layers",
+      "input": {
+        "width": 1,
+        "height": 1,
+        "origin": [
+          0,
+          0
+        ],
+        "images": {
+          "back": {
+            "width": 1,
+            "height": 1,
+            "pixels": [
+              0,
+              200,
+              0,
+              255
+            ]
+          },
+          "base": {
+            "width": 1,
+            "height": 1,
+            "pixels": [
+              200,
+              40,
+              40,
+              255
+            ]
+          },
+          "top": {
+            "width": 1,
+            "height": 1,
+            "pixels": [
+              20,
+              60,
+              220,
+              255
+            ]
+          }
+        },
+        "layers": [
+          {
+            "kind": "pixels",
+            "image": "back",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": false,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          },
+          {
+            "kind": "pixels",
+            "image": "base",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": false,
+            "clipping": false,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          },
+          {
+            "kind": "pixels",
+            "image": "top",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": true,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          }
+        ]
+      },
+      "expected": [
+        0,
+        200,
+        0,
+        255
+      ]
+    },
+    {
+      "name": "a clipped layer with nothing below shows as it is",
+      "input": {
+        "width": 1,
+        "height": 1,
+        "origin": [
+          0,
+          0
+        ],
+        "images": {
+          "top": {
+            "width": 1,
+            "height": 1,
+            "pixels": [
+              20,
+              60,
+              220,
+              255
+            ]
+          }
+        },
+        "layers": [
+          {
+            "kind": "pixels",
+            "image": "top",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": true,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          }
+        ]
+      },
+      "expected": [
+        20,
+        60,
+        220,
+        255
+      ]
+    },
+    {
+      "name": "an unclipped layer ends the clipping group",
+      "input": {
+        "width": 2,
+        "height": 1,
+        "origin": [
+          0,
+          0
+        ],
+        "images": {
+          "base": {
+            "width": 2,
+            "height": 1,
+            "pixels": [
+              200,
+              40,
+              40,
+              255,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "top": {
+            "width": 2,
+            "height": 1,
+            "pixels": [
+              20,
+              60,
+              220,
+              255,
+              20,
+              60,
+              220,
+              255
+            ]
+          },
+          "plain": {
+            "width": 2,
+            "height": 1,
+            "pixels": [
+              0,
+              0,
+              0,
+              0,
+              9,
+              9,
+              9,
+              255
+            ]
+          }
+        },
+        "layers": [
+          {
+            "kind": "pixels",
+            "image": "base",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": false,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          },
+          {
+            "kind": "pixels",
+            "image": "top",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": true,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          },
+          {
+            "kind": "pixels",
+            "image": "plain",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": false,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          }
+        ]
+      },
+      "expected": [
+        20,
+        60,
+        220,
+        255,
+        9,
+        9,
+        9,
+        255
+      ]
+    },
+    {
+      "name": "a group can be the clipping base",
+      "input": {
+        "width": 2,
+        "height": 1,
+        "origin": [
+          0,
+          0
+        ],
+        "images": {
+          "inner": {
+            "width": 2,
+            "height": 1,
+            "pixels": [
+              200,
+              40,
+              40,
+              255,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "top": {
+            "width": 2,
+            "height": 1,
+            "pixels": [
+              20,
+              60,
+              220,
+              255,
+              20,
+              60,
+              220,
+              255
+            ]
+          }
+        },
+        "layers": [
+          {
+            "kind": "group",
+            "children": [
+              {
+                "kind": "pixels",
+                "image": "inner",
+                "opacity": 1,
+                "blend": "normal",
+                "visible": true,
+                "clipping": false,
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "mask": null
+              }
+            ],
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": false,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          },
+          {
+            "kind": "pixels",
+            "image": "top",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": true,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          }
+        ]
+      },
+      "expected": [
+        20,
+        60,
+        220,
+        255,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "a clipped group stays inside the base alpha",
+      "input": {
+        "width": 2,
+        "height": 1,
+        "origin": [
+          0,
+          0
+        ],
+        "images": {
+          "base": {
+            "width": 2,
+            "height": 1,
+            "pixels": [
+              200,
+              40,
+              40,
+              255,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "inner": {
+            "width": 2,
+            "height": 1,
+            "pixels": [
+              20,
+              60,
+              220,
+              255,
+              20,
+              60,
+              220,
+              255
+            ]
+          }
+        },
+        "layers": [
+          {
+            "kind": "pixels",
+            "image": "base",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": false,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          },
+          {
+            "kind": "group",
+            "children": [
+              {
+                "kind": "pixels",
+                "image": "inner",
+                "opacity": 1,
+                "blend": "normal",
+                "visible": true,
+                "clipping": false,
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "mask": null
+              }
+            ],
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": true,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          }
+        ]
+      },
+      "expected": [
+        20,
+        60,
+        220,
+        255,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "a clipped blend mode mixes with the base colour and keeps its alpha",
+      "input": {
+        "width": 1,
+        "height": 1,
+        "origin": [
+          0,
+          0
+        ],
+        "images": {
+          "base": {
+            "width": 1,
+            "height": 1,
+            "pixels": [
+              200,
+              100,
+              40,
+              128
+            ]
+          },
+          "top": {
+            "width": 1,
+            "height": 1,
+            "pixels": [
+              128,
+              128,
+              128,
+              255
+            ]
+          }
+        },
+        "layers": [
+          {
+            "kind": "pixels",
+            "image": "base",
+            "opacity": 1,
+            "blend": "normal",
+            "visible": true,
+            "clipping": false,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          },
+          {
+            "kind": "pixels",
+            "image": "top",
+            "opacity": 1,
+            "blend": "multiply",
+            "visible": true,
+            "clipping": true,
+            "transform": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "mask": null
+          }
+        ]
+      },
+      "expected": [
+        100,
+        50,
+        20,
+        128
+      ]
+    }
+  ]
+}

@@ -6,7 +6,7 @@ fn pixel_route(name: &str) -> RasterMutation {
     match name {
         "paint-stroke" => paint_stroke::paint_stroke("paint", "pixels", "brush", paint_stroke::RasterBrush { size: 1.0, hardness: 1.0, opacity: 1.0, color: vec![1.0,0.0,0.0,1.0] }, vec![paint_stroke::RasterStrokePoint { x: 0.5, y: 0.5 }]),
         "fill-region" => fill_region::fill_region("paint", "pixels", fill_region::RasterSeed { x: 0, y: 0 }, 0, [1.0,0.0,0.0,1.0]),
-        "apply-filter" => apply_filter::apply_filter("paint", "invert", 0.0),
+        "apply-filter" => apply_filter::apply_filter("paint", "invert", apply_filter::no_params()),
         "transform-image" => transform_image::rotate_image("paint", true),
         "fill-selection" => fill_selection::fill_selection("paint", "pixels", [1.0,0.0,0.0,1.0]),
         "write-pixel-region" => RasterMutation::WritePixelRegion(write_pixel_region::WritePixelRegion { layer_id: "paint".into(), target: "pixels".into(), x: 0, y: 0, width: 1, height: 1, samples: vec![255,0,0,255], runs: Vec::new() }),
@@ -20,7 +20,7 @@ fn pixel_source(fixture: &serde_json::Value) -> RasterSnapshot {
     let height = fixture["source"]["height"].as_u64().unwrap() as u32;
     let image = semio_s_artifact_raster_raster_model::semio_image_from_rgba8(width,height,vec![0;width as usize*height as usize*4]);
     source.assets.insert("source".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("source",&image)).unwrap();
-    source.layers.push(RasterLayerNode::Pixel { id: "paint".into(), name: "Paint".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(width), height: Some(height), image_key: Some("source".into()) });
+    source.layers.push(RasterLayerNode::Pixel { id: "paint".into(), name: "Paint".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), mask: None, width: Some(width), height: Some(height), image_key: Some("source".into()), content: None });
     source
 }
 
@@ -64,7 +64,7 @@ fn prepared_pixel_inverses_restore_exact_roots_within_declared_row_bounds(){
         let mut source=pixel_source(&fixture);let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(1,1,vec![0;4]);
         for index in 1..row["assets"].as_u64().unwrap(){let key=format!("unused-{index}");source.assets.insert(key.clone(),semio_s_artifact_raster_raster_model::mint_raster_image_child(&key,&image)).unwrap();}
         if row["shared"].as_bool().unwrap(){let mut other=source.layers.last().unwrap().clone();let RasterLayerNode::Pixel{id,..}=&mut other else{unreachable!()};*id="other".into();source.layers.push(other);}
-        let mutation:RasterMutation=apply_filter::apply_filter("paint",row["filter"].as_str().unwrap(),0.0);assert!(mutation.inverse_rows()>=4);
+        let mutation:RasterMutation=apply_filter::apply_filter("paint",row["filter"].as_str().unwrap(),apply_filter::no_params());assert!(mutation.inverse_rows()>=4);
         let prepared=prepared_mutation(&source,&mutation);let inverse=prepared.inverse.unwrap();assert_eq!(inverse.len(),row["rows"].as_u64().unwrap() as usize);assert!(inverse.len()<=mutation.inverse_rows());let mut restored=prepared.snapshot;
         for operation in &inverse{let prepared=prepared_mutation(&restored,operation);retire_raster_value_cold(restored);if let Some(inverse)=prepared.inverse{retire_raster_value_cold(inverse);}restored=prepared.snapshot;}
         assert_eq!(restored,source,"{}",row["name"]);

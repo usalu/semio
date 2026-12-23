@@ -1,0 +1,122 @@
+{
+  "snapshot": {
+    "schema": "s.wfc.wfc2d",
+    "seed": 7,
+    "solver": {
+      "heuristic": "weighted-entropy",
+      "restart": {
+        "kind": "never"
+      },
+      "maxAttempts": 1
+    },
+    "slots": [
+      {
+        "id": "corridor",
+        "x": 2.0,
+        "y": 0.0,
+        "width": 2.0,
+        "height": 2.0
+      },
+      {
+        "id": "room-a",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 2.0,
+        "height": 2.0
+      },
+      {
+        "id": "room-b",
+        "x": 4.0,
+        "y": 0.0,
+        "width": 2.0,
+        "height": 2.0
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge-a-corridor",
+        "fromSlotId": "room-a",
+        "toSlotId": "corridor",
+        "relation": "adjacent"
+      },
+      {
+        "id": "edge-corridor-b",
+        "fromSlotId": "corridor",
+        "toSlotId": "room-b",
+        "relation": "adjacent"
+      }
+    ],
+    "tiles": [
+      {
+        "id": "corridor",
+        "weight": 1.0,
+        "media": "Empty"
+      },
+      {
+        "id": "room",
+        "weight": 2.0,
+        "media": "Empty"
+      }
+    ],
+    "rules": [
+      {
+        "id": "rule-corridor-corridor",
+        "tileAId": "corridor",
+        "tileBId": "corridor",
+        "allowed": false
+      },
+      {
+        "id": "rule-room-corridor",
+        "tileAId": "room",
+        "tileBId": "corridor",
+        "allowed": true
+      },
+      {
+        "id": "rule-room-room",
+        "tileAId": "room",
+        "tileBId": "room",
+        "allowed": false
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "one end restricted to the corridor",
+      "allowedTileIds": {
+        "room-a": [
+          "corridor"
+        ]
+      },
+      "assignments": {
+        "corridor": "room",
+        "room-a": "corridor",
+        "room-b": "corridor"
+      }
+    },
+    {
+      "name": "one end restricted to the room",
+      "allowedTileIds": {
+        "room-a": [
+          "room"
+        ]
+      },
+      "assignments": {
+        "corridor": "corridor",
+        "room-a": "room",
+        "room-b": "room"
+      }
+    },
+    {
+      "name": "both ends restricted apart",
+      "allowedTileIds": {
+        "room-a": [
+          "corridor"
+        ],
+        "room-b": [
+          "room"
+        ]
+      },
+      "assignments": null
+    }
+  ]
+}

@@ -2,25 +2,1233 @@
   "schema": "spatial.interaction",
   "id": "building.building.placeCeiling",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Place Ceiling", "de": "Decke platzieren" },
-    "reuse": { "en": "Place Ceiling", "de": "Decke platzieren" }
-  },
+  "label": {"native": {"en": "Place Ceiling", "de": "Decke platzieren"}, "reuse": {"en": "Place Ceiling", "de": "Decke platzieren"}},
   "key": "c",
   "interaction": {
     "spatialGroundPick": true,
-    "pickDisabledStates": [
-      "idle",
-      "committed"
-    ],
-    "groundPointerMoveStates": [
-      "first_point",
-      "second_point"
-    ],
+    "pickDisabledStates": ["idle", "committed"],
+    "groundPointerMoveStates": ["room_corner", "sizing"],
     "heightDragStates": [],
     "verticalRodStates": [],
-    "heightConfirmState": null
+    "heightConfirmState": null,
+    "lengthEntry": [],
+    "scalarEntry": [
+      {"state": "sizing", "event": "set.height", "field": "clear", "control": "stepper", "min": 0.1, "max": 100, "step": 0.05, "unit": "m"},
+      {"state": "sizing", "event": "set.storeyHeight", "field": "storeyLock", "control": "stepper", "min": 0.3, "max": 200, "step": 0.05, "unit": "m"},
+      {"state": "sizing", "event": "set.floorDepth", "field": "floorLock", "control": "stepper", "min": 0.01, "max": 3, "step": 0.01, "unit": "m"}
+    ]
   },
+  "definitions": [
+    {"name": "pointer", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+    {"name": "typedWidth", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "lockWidth"}]}},
+    {"name": "oppositeEast", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p1"}, {"kind": "index", "index": 0}]}},
+    {"name": "firstCornerEast", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 0}]}},
+    {"name": "typedBreadth", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "lockDepth"}]}},
+    {"name": "oppositeNorth", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p1"}, {"kind": "index", "index": 1}]}},
+    {"name": "firstCornerNorth", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 1}]}},
+    {"name": "panelModule", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "module"}]}},
+    {"name": "storeyLock", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "storeyLock"}]}},
+    {
+      "name": "storeyIsTyped",
+      "value": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "storeyLock"}, "right": {"kind": "const", "value": 0}}
+    },
+    {"name": "floorLock", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "floorLock"}]}},
+    {
+      "name": "floorLevelHeight",
+      "value": {
+        "kind": "call",
+        "function": "item",
+        "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]}, {"kind": "const", "value": 2}]
+      }
+    },
+    {
+      "name": "slabStorey",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {
+          "kind": "binop",
+          "operation": "+",
+          "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "above"}, {"kind": "field", "name": "base"}]},
+          "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "above"}, {"kind": "field", "name": "height"}]}
+        },
+        "right": {"kind": "definition", "name": "floorLevelHeight"}
+      }
+    },
+    {
+      "name": "slabIsAbove",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "above"}]}},
+          {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "slabStorey"}, "right": {"kind": "const", "value": 1.5}}
+        ]
+      }
+    },
+    {
+      "name": "wallStorey",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {
+          "kind": "binop",
+          "operation": "+",
+          "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "beside"}, {"kind": "field", "name": "base"}]},
+          "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "beside"}, {"kind": "field", "name": "height"}]}
+        },
+        "right": {"kind": "definition", "name": "floorLevelHeight"}
+      }
+    },
+    {
+      "name": "wallIsBeside",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "beside"}]}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "wallStorey"}, "right": {"kind": "const", "value": 2.4}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "wallStorey"}, "right": {"kind": "const", "value": 6}}
+        ]
+      }
+    },
+    {
+      "name": "levelSource",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "storeyIsTyped"},
+        "then": {"kind": "const", "value": "typed"},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "slabIsAbove"},
+          "then": {"kind": "const", "value": "slab"},
+          "else": {
+            "kind": "if",
+            "condition": {"kind": "definition", "name": "wallIsBeside"},
+            "then": {"kind": "const", "value": "wall"},
+            "else": {"kind": "const", "value": "default"}
+          }
+        }
+      }
+    },
+    {
+      "name": "storeyHeight",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "storeyLock"}, "right": {"kind": "const", "value": 0}},
+        "then": {"kind": "definition", "name": "storeyLock"},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "slabIsAbove"},
+          "then": {"kind": "definition", "name": "slabStorey"},
+          "else": {
+            "kind": "if",
+            "condition": {"kind": "definition", "name": "wallIsBeside"},
+            "then": {"kind": "definition", "name": "wallStorey"},
+            "else": {"kind": "const", "value": 3.0}
+          }
+        }
+      }
+    },
+    {
+      "name": "floorDepth",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "floorLock"}, "right": {"kind": "const", "value": 0}},
+        "then": {"kind": "definition", "name": "floorLock"},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "slabIsAbove"},
+          "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "above"}, {"kind": "field", "name": "height"}]},
+          "else": {"kind": "const", "value": 0.25}
+        }
+      }
+    },
+    {"name": "clearHeight", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "clear"}]}},
+    {"name": "gridAlignment", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "align"}]}},
+    {"name": "isSettingOut", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "laying"}]}},
+    {"name": "snappedPoint", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]}},
+    {
+      "name": "nextGridAlignment",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": "==",
+          "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "align"}]},
+          "right": {"kind": "const", "value": "centred"}
+        },
+        "then": {"kind": "const", "value": "corner"},
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "align"}]},
+            "right": {"kind": "const", "value": "corner"}
+          },
+          "then": {"kind": "const", "value": "picked"},
+          "else": {"kind": "const", "value": "centred"}
+        }
+      }
+    },
+    {
+      "name": "hintPlace",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+        "then": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "definition", "name": "pointer"},
+            {"kind": "list", "items": [{"kind": "const", "value": 0}, {"kind": "const", "value": 0}, {"kind": "const", "value": 0.4}]}
+          ]
+        },
+        "else": {"kind": "list", "items": [{"kind": "const", "value": 0}, {"kind": "const", "value": 0.25}, {"kind": "const", "value": 1.5}]}
+      }
+    },
+    {
+      "name": "roomLength",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "typedWidth"}, "right": {"kind": "const", "value": 0}},
+        "then": {"kind": "definition", "name": "typedWidth"},
+        "else": {
+          "kind": "abs",
+          "arg": {
+            "kind": "binop",
+            "operation": "-",
+            "left": {"kind": "definition", "name": "oppositeEast"},
+            "right": {"kind": "definition", "name": "firstCornerEast"}
+          }
+        }
+      }
+    },
+    {
+      "name": "roomWidth",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "typedBreadth"}, "right": {"kind": "const", "value": 0}},
+        "then": {"kind": "definition", "name": "typedBreadth"},
+        "else": {
+          "kind": "abs",
+          "arg": {
+            "kind": "binop",
+            "operation": "-",
+            "left": {"kind": "definition", "name": "oppositeNorth"},
+            "right": {"kind": "definition", "name": "firstCornerNorth"}
+          }
+        }
+      }
+    },
+    {
+      "name": "roomOrigin",
+      "value": {
+        "kind": "vector",
+        "x": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": "<",
+            "left": {"kind": "definition", "name": "oppositeEast"},
+            "right": {"kind": "definition", "name": "firstCornerEast"}
+          },
+          "then": {
+            "kind": "binop",
+            "operation": "-",
+            "left": {"kind": "definition", "name": "firstCornerEast"},
+            "right": {"kind": "definition", "name": "roomLength"}
+          },
+          "else": {"kind": "definition", "name": "firstCornerEast"}
+        },
+        "y": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": "<",
+            "left": {"kind": "definition", "name": "oppositeNorth"},
+            "right": {"kind": "definition", "name": "firstCornerNorth"}
+          },
+          "then": {
+            "kind": "binop",
+            "operation": "-",
+            "left": {"kind": "definition", "name": "firstCornerNorth"},
+            "right": {"kind": "definition", "name": "roomWidth"}
+          },
+          "else": {"kind": "definition", "name": "firstCornerNorth"}
+        },
+        "z": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 2}]}
+      }
+    },
+    {
+      "name": "panelLength",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "panelModule"}, "right": {"kind": "const", "value": "625"}},
+        "then": {"kind": "const", "value": 0.625},
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "definition", "name": "panelModule"},
+            "right": {"kind": "const", "value": "1200x600"}
+          },
+          "then": {"kind": "const", "value": 1.2},
+          "else": {"kind": "const", "value": 0.6}
+        }
+      }
+    },
+    {
+      "name": "panelWidth",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "panelModule"}, "right": {"kind": "const", "value": "625"}},
+        "then": {"kind": "const", "value": 0.625},
+        "else": {"kind": "const", "value": 0.6}
+      }
+    },
+    {
+      "name": "ceilingLevel",
+      "value": {
+        "kind": "binop",
+        "operation": "+",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 2}]},
+        "right": {"kind": "definition", "name": "clearHeight"}
+      }
+    },
+    {
+      "name": "ceilingOrigin",
+      "value": {
+        "kind": "vector",
+        "x": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "roomOrigin"}, {"kind": "const", "value": 0}]},
+        "y": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "roomOrigin"}, {"kind": "const", "value": 1}]},
+        "z": {"kind": "definition", "name": "ceilingLevel"}
+      }
+    },
+    {
+      "name": "roomFloorCorner",
+      "value": {
+        "kind": "vector",
+        "x": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "roomOrigin"}, {"kind": "const", "value": 0}]},
+        "y": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "roomOrigin"}, {"kind": "const", "value": 1}]},
+        "z": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 2}]}
+      }
+    },
+    {
+      "name": "ceilingParts",
+      "value": {
+        "kind": "list",
+        "items": [
+          {
+            "kind": "object",
+            "fields": {
+              "origin": {"kind": "definition", "name": "ceilingOrigin"},
+              "extent": {
+                "kind": "vector",
+                "x": {"kind": "definition", "name": "roomLength"},
+                "y": {"kind": "definition", "name": "roomWidth"},
+                "z": {"kind": "const", "value": 0.04}
+              },
+              "yaw": {"kind": "const", "value": 0}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "roomLargeEnough",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "roomLength"}, "right": {"kind": "const", "value": 0.1}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "roomWidth"}, "right": {"kind": "const", "value": 0.1}}
+        ]
+      }
+    },
+    {
+      "name": "plenumDepth",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {"kind": "definition", "name": "storeyHeight"},
+          "right": {"kind": "definition", "name": "floorDepth"}
+        },
+        "right": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "clearHeight"}, "right": {"kind": "const", "value": 0.04}}
+      }
+    },
+    {
+      "name": "ceilingOvershoot",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "clearHeight"}, "right": {"kind": "const", "value": 0.04}},
+        "right": {"kind": "definition", "name": "storeyHeight"}
+      }
+    },
+    {
+      "name": "isAboveNextFloor",
+      "value": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "ceilingOvershoot"}, "right": {"kind": "const", "value": 1e-06}}
+    },
+    {
+      "name": "overshootCentimetres",
+      "value": {
+        "kind": "call",
+        "function": "round",
+        "args": [{"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "ceilingOvershoot"}, "right": {"kind": "const", "value": 100}}]
+      }
+    },
+    {
+      "name": "ceilingBuildable",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "definition", "name": "roomLargeEnough"},
+          {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "clearHeight"}, "right": {"kind": "const", "value": 0}},
+          {
+            "kind": "any",
+            "args": [
+              {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "storeyIsTyped"}, "right": {"kind": "const", "value": false}},
+              {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "isAboveNextFloor"}, "right": {"kind": "const", "value": false}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ceilingArea",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "roomLength"}, "right": {"kind": "definition", "name": "roomWidth"}}
+    },
+    {
+      "name": "nextClearHeight",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "clearHeight"}, "right": {"kind": "const", "value": 2.45}},
+        "then": {"kind": "const", "value": 2.5},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "clearHeight"}, "right": {"kind": "const", "value": 2.6}},
+          "then": {"kind": "const", "value": 2.7},
+          "else": {
+            "kind": "if",
+            "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "clearHeight"}, "right": {"kind": "const", "value": 2.85}},
+            "then": {"kind": "const", "value": 3.0},
+            "else": {"kind": "const", "value": 2.4}
+          }
+        }
+      }
+    },
+    {
+      "name": "nextPanelModule",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "panelModule"}, "right": {"kind": "const", "value": "600"}},
+        "then": {"kind": "const", "value": "625"},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "panelModule"}, "right": {"kind": "const", "value": "625"}},
+          "then": {"kind": "const", "value": "1200x600"},
+          "else": {"kind": "const", "value": "600"}
+        }
+      }
+    },
+    {
+      "name": "lengthEnd",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "ceilingOrigin"},
+          {"kind": "vector", "x": {"kind": "definition", "name": "roomLength"}, "y": {"kind": "const", "value": 0}, "z": {"kind": "const", "value": 0}}
+        ]
+      }
+    },
+    {
+      "name": "ceilingCentre",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "ceilingOrigin"},
+          {
+            "kind": "vector",
+            "x": {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "roomLength"}, "right": {"kind": "const", "value": 2}},
+            "y": {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "roomWidth"}, "right": {"kind": "const", "value": 2}},
+            "z": {"kind": "const", "value": 0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "panelsAlongLength",
+      "value": {
+        "kind": "call",
+        "function": "floor",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "+",
+            "left": {
+              "kind": "binop",
+              "operation": "/",
+              "left": {"kind": "definition", "name": "roomLength"},
+              "right": {"kind": "definition", "name": "panelLength"}
+            },
+            "right": {"kind": "const", "value": 1e-09}
+          }
+        ]
+      }
+    },
+    {
+      "name": "leftoverLength",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "definition", "name": "roomLength"},
+        "right": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {"kind": "definition", "name": "panelsAlongLength"},
+          "right": {"kind": "definition", "name": "panelLength"}
+        }
+      }
+    },
+    {
+      "name": "borderNarrowLength",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "leftoverLength"}, "right": {"kind": "const", "value": 0.001}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "panelsAlongLength"}, "right": {"kind": "const", "value": 1}}
+        ]
+      }
+    },
+    {
+      "name": "pickedOffsetLength",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "gridAt"}, {"kind": "index", "index": 0}]},
+        "right": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "roomOrigin"}, {"kind": "const", "value": 0}]}
+      }
+    },
+    {
+      "name": "pickedBorderLength",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "definition", "name": "pickedOffsetLength"},
+        "right": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {
+            "kind": "call",
+            "function": "floor",
+            "args": [
+              {
+                "kind": "binop",
+                "operation": "/",
+                "left": {"kind": "definition", "name": "pickedOffsetLength"},
+                "right": {"kind": "definition", "name": "panelLength"}
+              }
+            ]
+          },
+          "right": {"kind": "definition", "name": "panelLength"}
+        }
+      }
+    },
+    {
+      "name": "borderPanelLength",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": "==",
+          "left": {"kind": "definition", "name": "gridAlignment"},
+          "right": {"kind": "const", "value": "centred"}
+        },
+        "then": {
+          "kind": "binop",
+          "operation": "/",
+          "left": {
+            "kind": "binop",
+            "operation": "+",
+            "left": {"kind": "definition", "name": "leftoverLength"},
+            "right": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "borderNarrowLength"},
+              "then": {"kind": "definition", "name": "panelLength"},
+              "else": {"kind": "const", "value": 0}
+            }
+          },
+          "right": {"kind": "const", "value": 2}
+        },
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "definition", "name": "gridAlignment"},
+            "right": {"kind": "const", "value": "corner"}
+          },
+          "then": {"kind": "const", "value": 0},
+          "else": {"kind": "definition", "name": "pickedBorderLength"}
+        }
+      }
+    },
+    {
+      "name": "insideLeadLength",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "definition", "name": "roomLength"},
+        "right": {"kind": "definition", "name": "borderPanelLength"}
+      }
+    },
+    {
+      "name": "wholePanelsLength",
+      "value": {
+        "kind": "call",
+        "function": "floor",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "+",
+            "left": {
+              "kind": "binop",
+              "operation": "/",
+              "left": {"kind": "definition", "name": "insideLeadLength"},
+              "right": {"kind": "definition", "name": "panelLength"}
+            },
+            "right": {"kind": "const", "value": 1e-09}
+          }
+        ]
+      }
+    },
+    {
+      "name": "farBorderLength",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "definition", "name": "insideLeadLength"},
+        "right": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {"kind": "definition", "name": "wholePanelsLength"},
+          "right": {"kind": "definition", "name": "panelLength"}
+        }
+      }
+    },
+    {
+      "name": "startBorderLength",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": ">",
+          "left": {"kind": "definition", "name": "borderPanelLength"},
+          "right": {"kind": "const", "value": 0.001}
+        },
+        "then": {"kind": "definition", "name": "borderPanelLength"},
+        "else": {"kind": "definition", "name": "panelLength"}
+      }
+    },
+    {
+      "name": "endBorderLength",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "farBorderLength"}, "right": {"kind": "const", "value": 0.001}},
+        "then": {"kind": "definition", "name": "farBorderLength"},
+        "else": {"kind": "definition", "name": "panelLength"}
+      }
+    },
+    {
+      "name": "narrowBorderLength",
+      "value": {
+        "kind": "call",
+        "function": "min",
+        "args": [{"kind": "definition", "name": "startBorderLength"}, {"kind": "definition", "name": "endBorderLength"}]
+      }
+    },
+    {
+      "name": "wideBorderLength",
+      "value": {
+        "kind": "call",
+        "function": "max",
+        "args": [{"kind": "definition", "name": "startBorderLength"}, {"kind": "definition", "name": "endBorderLength"}]
+      }
+    },
+    {
+      "name": "sliverLength",
+      "value": {
+        "kind": "binop",
+        "operation": "<",
+        "left": {"kind": "definition", "name": "narrowBorderLength"},
+        "right": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "panelLength"}, "right": {"kind": "const", "value": 2}},
+          "right": {"kind": "const", "value": 0.001}
+        }
+      }
+    },
+    {
+      "name": "columnsOfPanels",
+      "value": {
+        "kind": "binop",
+        "operation": "+",
+        "left": {
+          "kind": "call",
+          "function": "ceil",
+          "args": [
+            {
+              "kind": "binop",
+              "operation": "-",
+              "left": {
+                "kind": "binop",
+                "operation": "/",
+                "left": {"kind": "definition", "name": "insideLeadLength"},
+                "right": {"kind": "definition", "name": "panelLength"}
+              },
+              "right": {"kind": "const", "value": 1e-06}
+            }
+          ]
+        },
+        "right": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": ">",
+            "left": {"kind": "definition", "name": "borderPanelLength"},
+            "right": {"kind": "const", "value": 0.001}
+          },
+          "then": {"kind": "const", "value": 1},
+          "else": {"kind": "const", "value": 0}
+        }
+      }
+    },
+    {
+      "name": "panelsAcrossWidth",
+      "value": {
+        "kind": "call",
+        "function": "floor",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "+",
+            "left": {
+              "kind": "binop",
+              "operation": "/",
+              "left": {"kind": "definition", "name": "roomWidth"},
+              "right": {"kind": "definition", "name": "panelWidth"}
+            },
+            "right": {"kind": "const", "value": 1e-09}
+          }
+        ]
+      }
+    },
+    {
+      "name": "leftoverWidth",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "definition", "name": "roomWidth"},
+        "right": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {"kind": "definition", "name": "panelsAcrossWidth"},
+          "right": {"kind": "definition", "name": "panelWidth"}
+        }
+      }
+    },
+    {
+      "name": "borderNarrowWidth",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "leftoverWidth"}, "right": {"kind": "const", "value": 0.001}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "panelsAcrossWidth"}, "right": {"kind": "const", "value": 1}}
+        ]
+      }
+    },
+    {
+      "name": "pickedOffsetWidth",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "gridAt"}, {"kind": "index", "index": 1}]},
+        "right": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "roomOrigin"}, {"kind": "const", "value": 1}]}
+      }
+    },
+    {
+      "name": "pickedBorderWidth",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "definition", "name": "pickedOffsetWidth"},
+        "right": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {
+            "kind": "call",
+            "function": "floor",
+            "args": [
+              {
+                "kind": "binop",
+                "operation": "/",
+                "left": {"kind": "definition", "name": "pickedOffsetWidth"},
+                "right": {"kind": "definition", "name": "panelWidth"}
+              }
+            ]
+          },
+          "right": {"kind": "definition", "name": "panelWidth"}
+        }
+      }
+    },
+    {
+      "name": "borderPanelWidth",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": "==",
+          "left": {"kind": "definition", "name": "gridAlignment"},
+          "right": {"kind": "const", "value": "centred"}
+        },
+        "then": {
+          "kind": "binop",
+          "operation": "/",
+          "left": {
+            "kind": "binop",
+            "operation": "+",
+            "left": {"kind": "definition", "name": "leftoverWidth"},
+            "right": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "borderNarrowWidth"},
+              "then": {"kind": "definition", "name": "panelWidth"},
+              "else": {"kind": "const", "value": 0}
+            }
+          },
+          "right": {"kind": "const", "value": 2}
+        },
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "definition", "name": "gridAlignment"},
+            "right": {"kind": "const", "value": "corner"}
+          },
+          "then": {"kind": "const", "value": 0},
+          "else": {"kind": "definition", "name": "pickedBorderWidth"}
+        }
+      }
+    },
+    {
+      "name": "insideLeadWidth",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "definition", "name": "roomWidth"},
+        "right": {"kind": "definition", "name": "borderPanelWidth"}
+      }
+    },
+    {
+      "name": "wholePanelsWidth",
+      "value": {
+        "kind": "call",
+        "function": "floor",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "+",
+            "left": {
+              "kind": "binop",
+              "operation": "/",
+              "left": {"kind": "definition", "name": "insideLeadWidth"},
+              "right": {"kind": "definition", "name": "panelWidth"}
+            },
+            "right": {"kind": "const", "value": 1e-09}
+          }
+        ]
+      }
+    },
+    {
+      "name": "farBorderWidth",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "definition", "name": "insideLeadWidth"},
+        "right": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {"kind": "definition", "name": "wholePanelsWidth"},
+          "right": {"kind": "definition", "name": "panelWidth"}
+        }
+      }
+    },
+    {
+      "name": "startBorderWidth",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "borderPanelWidth"}, "right": {"kind": "const", "value": 0.001}},
+        "then": {"kind": "definition", "name": "borderPanelWidth"},
+        "else": {"kind": "definition", "name": "panelWidth"}
+      }
+    },
+    {
+      "name": "endBorderWidth",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "farBorderWidth"}, "right": {"kind": "const", "value": 0.001}},
+        "then": {"kind": "definition", "name": "farBorderWidth"},
+        "else": {"kind": "definition", "name": "panelWidth"}
+      }
+    },
+    {
+      "name": "narrowBorderWidth",
+      "value": {
+        "kind": "call",
+        "function": "min",
+        "args": [{"kind": "definition", "name": "startBorderWidth"}, {"kind": "definition", "name": "endBorderWidth"}]
+      }
+    },
+    {
+      "name": "wideBorderWidth",
+      "value": {
+        "kind": "call",
+        "function": "max",
+        "args": [{"kind": "definition", "name": "startBorderWidth"}, {"kind": "definition", "name": "endBorderWidth"}]
+      }
+    },
+    {
+      "name": "sliverWidth",
+      "value": {
+        "kind": "binop",
+        "operation": "<",
+        "left": {"kind": "definition", "name": "narrowBorderWidth"},
+        "right": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "panelWidth"}, "right": {"kind": "const", "value": 2}},
+          "right": {"kind": "const", "value": 0.001}
+        }
+      }
+    },
+    {"name": "hasSliver", "value": {"kind": "any", "args": [{"kind": "definition", "name": "sliverLength"}, {"kind": "definition", "name": "sliverWidth"}]}},
+    {
+      "name": "rowsOfPanels",
+      "value": {
+        "kind": "binop",
+        "operation": "+",
+        "left": {
+          "kind": "call",
+          "function": "ceil",
+          "args": [
+            {
+              "kind": "binop",
+              "operation": "-",
+              "left": {
+                "kind": "binop",
+                "operation": "/",
+                "left": {"kind": "definition", "name": "insideLeadWidth"},
+                "right": {"kind": "definition", "name": "panelWidth"}
+              },
+              "right": {"kind": "const", "value": 1e-06}
+            }
+          ]
+        },
+        "right": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": ">",
+            "left": {"kind": "definition", "name": "borderPanelWidth"},
+            "right": {"kind": "const", "value": 0.001}
+          },
+          "then": {"kind": "const", "value": 1},
+          "else": {"kind": "const", "value": 0}
+        }
+      }
+    },
+    {
+      "name": "panelCount",
+      "value": {
+        "kind": "binop",
+        "operation": "*",
+        "left": {"kind": "definition", "name": "columnsOfPanels"},
+        "right": {"kind": "definition", "name": "rowsOfPanels"}
+      }
+    },
+    {
+      "name": "wholePanelCount",
+      "value": {
+        "kind": "binop",
+        "operation": "*",
+        "left": {"kind": "definition", "name": "wholePanelsLength"},
+        "right": {"kind": "definition", "name": "wholePanelsWidth"}
+      }
+    },
+    {
+      "name": "cutPanelCount",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "definition", "name": "panelCount"},
+        "right": {"kind": "definition", "name": "wholePanelCount"}
+      }
+    },
+    {"name": "zigzagSides", "value": {"kind": "const", "value": [0, 1, 1, 0]}},
+    {
+      "name": "firstLineAlongLength",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "ceilingOrigin"},
+          {"kind": "vector", "x": {"kind": "definition", "name": "borderPanelLength"}, "y": {"kind": "const", "value": 0}, "z": {"kind": "const", "value": 0}}
+        ]
+      }
+    },
+    {
+      "name": "firstLineAcrossWidth",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "ceilingOrigin"},
+          {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "definition", "name": "borderPanelWidth"}, "z": {"kind": "const", "value": 0}}
+        ]
+      }
+    },
+    {
+      "name": "gridLinesAlongLength",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "wholePanelsLength"}, "right": {"kind": "const", "value": 1}},
+          "right": {"kind": "const", "value": 2}
+        },
+        "index": "corner",
+        "item": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "definition", "name": "firstLineAlongLength"},
+            {
+              "kind": "vector",
+              "x": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {
+                  "kind": "call",
+                  "function": "floor",
+                  "args": [{"kind": "binop", "operation": "/", "left": {"kind": "var", "name": "corner"}, "right": {"kind": "const", "value": 2}}]
+                },
+                "right": {"kind": "definition", "name": "panelLength"}
+              },
+              "y": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {"kind": "definition", "name": "roomWidth"},
+                "right": {
+                  "kind": "call",
+                  "function": "item",
+                  "args": [
+                    {"kind": "definition", "name": "zigzagSides"},
+                    {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {"kind": "var", "name": "corner"},
+                      "right": {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {
+                          "kind": "call",
+                          "function": "floor",
+                          "args": [{"kind": "binop", "operation": "/", "left": {"kind": "var", "name": "corner"}, "right": {"kind": "const", "value": 4}}]
+                        },
+                        "right": {"kind": "const", "value": 4}
+                      }
+                    }
+                  ]
+                }
+              },
+              "z": {"kind": "const", "value": 0}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "gridLinesAcrossWidth",
+      "value": {
+        "kind": "sequence",
+        "count": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "wholePanelsWidth"}, "right": {"kind": "const", "value": 1}},
+          "right": {"kind": "const", "value": 2}
+        },
+        "index": "point",
+        "item": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "definition", "name": "firstLineAcrossWidth"},
+            {
+              "kind": "vector",
+              "x": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {"kind": "definition", "name": "roomLength"},
+                "right": {
+                  "kind": "call",
+                  "function": "item",
+                  "args": [
+                    {"kind": "definition", "name": "zigzagSides"},
+                    {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {"kind": "var", "name": "point"},
+                      "right": {
+                        "kind": "binop",
+                        "operation": "*",
+                        "left": {
+                          "kind": "call",
+                          "function": "floor",
+                          "args": [{"kind": "binop", "operation": "/", "left": {"kind": "var", "name": "point"}, "right": {"kind": "const", "value": 4}}]
+                        },
+                        "right": {"kind": "const", "value": 4}
+                      }
+                    }
+                  ]
+                }
+              },
+              "y": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {
+                  "kind": "call",
+                  "function": "floor",
+                  "args": [{"kind": "binop", "operation": "/", "left": {"kind": "var", "name": "point"}, "right": {"kind": "const", "value": 2}}]
+                },
+                "right": {"kind": "definition", "name": "panelWidth"}
+              },
+              "z": {"kind": "const", "value": 0}
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "guards": [
+    {"name": "valid", "expr": {"kind": "definition", "name": "ceilingBuildable"}},
+    {
+      "name": "positive",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+        "right": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "roomValid",
+      "expr": {
+        "kind": "all",
+        "args": [{"kind": "not", "arg": {"kind": "definition", "name": "isSettingOut"}}, {"kind": "definition", "name": "roomLargeEnough"}]
+      }
+    },
+    {
+      "name": "committable",
+      "expr": {"kind": "all", "args": [{"kind": "definition", "name": "isSettingOut"}, {"kind": "definition", "name": "ceilingBuildable"}]}
+    },
+    {"name": "isLaying", "expr": {"kind": "definition", "name": "isSettingOut"}},
+    {
+      "name": "clickValid",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "isSettingOut"}, "right": {"kind": "const", "value": false}},
+          {
+            "kind": "any",
+            "args": [
+              {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedWidth"}, "right": {"kind": "const", "value": 0.1}},
+              {
+                "kind": "binop",
+                "operation": ">=",
+                "left": {
+                  "kind": "abs",
+                  "arg": {
+                    "kind": "binop",
+                    "operation": "-",
+                    "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}, {"kind": "index", "index": 0}]},
+                    "right": {"kind": "definition", "name": "firstCornerEast"}
+                  }
+                },
+                "right": {"kind": "const", "value": 0.1}
+              }
+            ]
+          },
+          {
+            "kind": "any",
+            "args": [
+              {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedBreadth"}, "right": {"kind": "const", "value": 0.1}},
+              {
+                "kind": "binop",
+                "operation": ">=",
+                "left": {
+                  "kind": "abs",
+                  "arg": {
+                    "kind": "binop",
+                    "operation": "-",
+                    "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}, {"kind": "index", "index": 1}]},
+                    "right": {"kind": "definition", "name": "firstCornerNorth"}
+                  }
+                },
+                "right": {"kind": "const", "value": 0.1}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "isFreePick",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "definition", "name": "isSettingOut"},
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "align"}]},
+            "right": {"kind": "const", "value": "picked"}
+          }
+        ]
+      }
+    },
+    {
+      "name": "isCornerGrid",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "definition", "name": "isSettingOut"},
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "align"}]},
+            "right": {"kind": "const", "value": "corner"}
+          }
+        ]
+      }
+    }
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -31,28 +1239,64 @@
             "event": "start",
             "transitions": [
               {
-                "target": "first_point",
+                "target": "room_corner",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": {}
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "clear"}]},
+                    "value": {"kind": "const", "value": 2.5}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "module"}]},
+                    "value": {"kind": "const", "value": "600"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "laying"}]},
+                    "value": {"kind": "const", "value": false}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lockWidth"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lockDepth"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "align"}]},
+                    "value": {"kind": "const", "value": "centred"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "storeyLock"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "floorLock"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "above"}]},
+                    "value": {"kind": "const", "value": null}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "beside"}]},
+                    "value": {"kind": "const", "value": null}
                   }
                 ]
               }
@@ -61,7 +1305,7 @@
         ]
       },
       {
-        "name": "first_point",
+        "name": "room_corner",
         "on": [
           {
             "event": "pointer.move",
@@ -70,26 +1314,15 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
@@ -99,44 +1332,136 @@
             "event": "pointer.down",
             "transitions": [
               {
-                "target": "second_point",
-                "label": {
-                  "native": { "en": "First Corner", "de": "Erste Ecke" },
-                  "reuse": { "en": "First Corner", "de": "Erste Ecke" }
-                },
+                "target": "sizing",
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "pointA"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "p0"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "p1"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "gridAt"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "scene.host",
+                    "point": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "typologies": ["building.building.slab"],
+                    "tolerance": {"kind": "const", "value": 0.3},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "above"}]},
+                    "by": "footprint",
+                    "above": {
+                      "kind": "binop",
+                      "operation": "+",
+                      "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 2}]},
+                      "right": {"kind": "const", "value": 1.5}
                     }
+                  },
+                  {
+                    "mutation": "scene.host",
+                    "point": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "typologies": ["building.building.wall", "building.wall"],
+                    "tolerance": {"kind": "const", "value": 0.3},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "beside"}]},
+                    "by": "footprint",
+                    "below": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 2}]}
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "set.height",
+            "transitions": [
+              {
+                "guard": "positive",
+                "label": {"native": {"en": "Set clear height", "de": "Lichte Höhe setzen"}, "reuse": {"en": "Set clear height", "de": "Lichte Höhe setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "clear"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "clear"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "height.next",
+            "transitions": [
+              {
+                "key": "h",
+                "label": {"native": {"en": "Next clear height", "de": "Nächste lichte Höhe"}, "reuse": {"en": "Next clear height", "de": "Nächste lichte Höhe"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "clear"}]},
+                    "value": {"kind": "definition", "name": "nextClearHeight"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "module.next",
+            "transitions": [
+              {
+                "key": "s",
+                "label": {
+                  "native": {"en": "Next panel module", "de": "Nächstes Plattenraster"},
+                  "reuse": {"en": "Next panel module", "de": "Nächstes Plattenraster"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "module"}]},
+                    "value": {"kind": "definition", "name": "nextPanelModule"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
       {
-        "name": "second_point",
+        "name": "sizing",
         "on": [
           {
             "event": "pointer.move",
@@ -145,25 +1470,45 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "p1"}]},
                     "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
+                      "kind": "if",
+                      "condition": {"kind": "definition", "name": "isSettingOut"},
+                      "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p1"}]},
+                      "else": {"kind": "definition", "name": "pointer"}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "gridAt"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "all",
+                        "args": [
+                          {
+                            "kind": "binop",
+                            "operation": "==",
+                            "left": {"kind": "definition", "name": "gridAlignment"},
+                            "right": {"kind": "const", "value": "picked"}
+                          },
+                          {"kind": "definition", "name": "isSettingOut"}
+                        ]
+                      },
+                      "then": {"kind": "definition", "name": "pointer"},
+                      "else": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "gridAt"}]}
                     }
                   }
                 ]
@@ -175,341 +1520,1265 @@
             "transitions": [
               {
                 "target": "committed",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                },
+                "guard": "committable",
+                "label": {"native": {"en": "Finish", "de": "Fertigstellen"}, "reuse": {"en": "Finish", "de": "Fertigstellen"}},
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "pointB"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "gridAt"}]},
                     "value": {
-                      "kind": "const",
-                      "value": 2.7
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": "==",
+                        "left": {"kind": "definition", "name": "gridAlignment"},
+                        "right": {"kind": "const", "value": "picked"}
+                      },
+                      "then": {"kind": "definition", "name": "snappedPoint"},
+                      "else": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "gridAt"}]}
+                    }
+                  }
+                ]
+              },
+              {
+                "guard": "clickValid",
+                "label": {"native": {"en": "Set out grid", "de": "Raster einteilen"}, "reuse": {"en": "Set out grid", "de": "Raster einteilen"}},
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "p1"}]},
+                    "value": {"kind": "definition", "name": "pointer"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "laying"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "committable",
+                "key": "f",
+                "label": {"native": {"en": "Finish", "de": "Fertigstellen"}, "reuse": {"en": "Finish", "de": "Fertigstellen"}}
+              },
+              {
+                "guard": "roomValid",
+                "key": "f",
+                "label": {"native": {"en": "Set out grid", "de": "Raster einteilen"}, "reuse": {"en": "Set out grid", "de": "Raster einteilen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "laying"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.width",
+            "transitions": [
+              {
+                "guard": "positive",
+                "label": {"native": {"en": "Lock width", "de": "Breite festlegen"}, "reuse": {"en": "Lock width", "de": "Breite festlegen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lockWidth"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "lockWidth"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.breadth",
+            "transitions": [
+              {
+                "guard": "positive",
+                "label": {"native": {"en": "Lock breadth", "de": "Länge Y festlegen"}, "reuse": {"en": "Lock breadth", "de": "Länge Y festlegen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lockDepth"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "lockDepth"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "grid.next",
+            "transitions": [
+              {
+                "key": "m",
+                "label": {
+                  "native": {"en": "Grid origin: centred, corner or picked", "de": "Rasterursprung: zentriert, Ecke oder gewählt"},
+                  "reuse": {"en": "Grid origin: centred, corner or picked", "de": "Rasterursprung: zentriert, Ecke oder gewählt"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "align"}]},
+                    "value": {"kind": "definition", "name": "nextGridAlignment"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.height",
+            "transitions": [
+              {
+                "guard": "positive",
+                "label": {"native": {"en": "Set clear height", "de": "Lichte Höhe setzen"}, "reuse": {"en": "Set clear height", "de": "Lichte Höhe setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "clear"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "clear"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "height.next",
+            "transitions": [
+              {
+                "key": "h",
+                "label": {"native": {"en": "Next clear height", "de": "Nächste lichte Höhe"}, "reuse": {"en": "Next clear height", "de": "Nächste lichte Höhe"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "clear"}]},
+                    "value": {"kind": "definition", "name": "nextClearHeight"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "module.next",
+            "transitions": [
+              {
+                "key": "s",
+                "label": {
+                  "native": {"en": "Next panel module", "de": "Nächstes Plattenraster"},
+                  "reuse": {"en": "Next panel module", "de": "Nächstes Plattenraster"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "module"}]},
+                    "value": {"kind": "definition", "name": "nextPanelModule"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.storeyHeight",
+            "transitions": [
+              {
+                "guard": "positive",
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "storeyLock"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "storeyHeight"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.floorDepth",
+            "transitions": [
+              {
+                "guard": "positive",
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "floorLock"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "floorDepth"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "storey.next",
+            "transitions": [
+              {
+                "key": "t",
+                "label": {
+                  "native": {"en": "Next storey height", "de": "Nächste Geschosshöhe"},
+                  "reuse": {"en": "Next storey height", "de": "Nächste Geschosshöhe"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "storeyLock"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": "<",
+                        "left": {"kind": "definition", "name": "storeyHeight"},
+                        "right": {"kind": "const", "value": 4.5}
+                      },
+                      "then": {
+                        "kind": "binop",
+                        "operation": "+",
+                        "left": {"kind": "definition", "name": "storeyHeight"},
+                        "right": {"kind": "const", "value": 0.5}
+                      },
+                      "else": {"kind": "const", "value": 2.5}
                     }
                   }
                 ]
               }
             ]
+          },
+          {
+            "event": "floor.next",
+            "transitions": [
+              {
+                "key": "d",
+                "label": {
+                  "native": {"en": "Next floor build-up", "de": "Nächster Deckenaufbau"},
+                  "reuse": {"en": "Next floor build-up", "de": "Nächster Deckenaufbau"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "floorLock"}]},
+                    "value": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "binop",
+                        "operation": "<",
+                        "left": {"kind": "definition", "name": "floorDepth"},
+                        "right": {"kind": "const", "value": 0.5}
+                      },
+                      "then": {
+                        "kind": "binop",
+                        "operation": "+",
+                        "left": {"kind": "definition", "name": "floorDepth"},
+                        "right": {"kind": "const", "value": 0.1}
+                      },
+                      "else": {"kind": "const", "value": 0.15}
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "guard": "isLaying",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "laying"}]},
+                    "value": {"kind": "const", "value": false}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "align"}]},
+                    "value": {"kind": "const", "value": "centred"}
+                  }
+                ]
+              },
+              {
+                "target": "room_corner",
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lockWidth"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lockDepth"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "align"}]},
+                    "value": {"kind": "const", "value": "centred"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
     "states": [
       {
-        "state": "first_point",
+        "state": "room_corner",
         "items": [
           {
             "kind": "label",
-            "id": "hint-first",
+            "id": "hint",
             "role": "prompt",
             "text": {
-              "native": { "en": "Place Ceiling: click first footprint corner", "de": "Decke platzieren: Ersten Grundrisseckpunkt anklicken" },
-              "reuse": { "en": "Place Ceiling: click first footprint corner", "de": "Decke platzieren: Ersten Grundrisseckpunkt anklicken" }
+              "native": {"en": "Click the first room corner · h height · s module", "de": "Erste Raumecke anklicken · h Höhe · s Raster"},
+              "reuse": {"en": "Click the first room corner · h height · s module", "de": "Erste Raumecke anklicken · h Höhe · s Raster"}
             },
-            "position": {
-              "kind": "const",
-              "value": [
-                0,
-                0.25,
-                1.55
-              ]
-            }
+            "position": {"kind": "definition", "name": "hintPlace"}
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
           },
           {
             "kind": "point",
             "id": "cursor",
             "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
           }
         ]
       },
       {
-        "state": "second_point",
+        "state": "sizing",
         "items": [
           {
             "kind": "label",
-            "id": "hint-second",
+            "id": "hint-free-pick",
             "role": "prompt",
             "text": {
-              "native": { "en": "Place Ceiling: click opposite footprint corner", "de": "Decke platzieren: Gegenüberliegenden Grundrisseckpunkt anklicken" },
-              "reuse": { "en": "Place Ceiling: click opposite footprint corner", "de": "Decke platzieren: Gegenüberliegenden Grundrisseckpunkt anklicken" }
+              "native": {
+                "en": "Click the grid origin to place the ceiling · m centred grid · s module · h height · t storey · d floor",
+                "de": "Rasterursprung anklicken, um die Decke zu platzieren · m mittiges Raster · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+              },
+              "reuse": {
+                "en": "Click the grid origin to place the ceiling · m centred grid · s module · h height · t storey · d floor",
+                "de": "Rasterursprung anklicken, um die Decke zu platzieren · m mittiges Raster · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [
-                0,
-                0.25,
-                1.55
-              ]
-            }
+            "position": {"kind": "definition", "name": "hintPlace"},
+            "when": "isFreePick"
           },
           {
-            "kind": "point",
-            "id": "anchor-a",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
+            "kind": "label",
+            "id": "hint-corner",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Grid starts at the corner: click to place · m free pick · s module · h height · t storey · d floor",
+                "de": "Raster beginnt in der Ecke: zum Platzieren klicken · m freier Ursprung · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+              },
+              "reuse": {
+                "en": "Grid starts at the corner: click to place · m free pick · s module · h height · t storey · d floor",
+                "de": "Raster beginnt in der Ecke: zum Platzieren klicken · m freier Ursprung · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+              }
+            },
+            "position": {"kind": "definition", "name": "hintPlace"},
+            "when": "isCornerGrid"
+          },
+          {
+            "kind": "label",
+            "id": "hint-centred",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Grid is centred: click to place · m corner · s module · h height · t storey · d floor",
+                "de": "Raster ist mittig: zum Platzieren klicken · m Ecke · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+              },
+              "reuse": {
+                "en": "Grid is centred: click to place · m corner · s module · h height · t storey · d floor",
+                "de": "Raster ist mittig: zum Platzieren klicken · m Ecke · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+              }
+            },
+            "position": {"kind": "definition", "name": "hintPlace"},
+            "when": "isLaying"
+          },
+          {
+            "kind": "label",
+            "id": "hint",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click the opposite room corner · s module · h height · t storey · d floor",
+                "de": "Gegenüberliegende Raumecke anklicken · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+              },
+              "reuse": {
+                "en": "Click the opposite room corner · s module · h height · t storey · d floor",
+                "de": "Gegenüberliegende Raumecke anklicken · s Raster · h Höhe · t Geschoss · d Deckenaufbau"
+              }
+            },
+            "position": {"kind": "definition", "name": "hintPlace"}
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {"kind": "point", "id": "anchor", "role": "anchor", "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]}},
+          {
+            "kind": "polyline",
+            "id": "outline",
+            "role": "guide",
+            "points": {
+              "kind": "list",
+              "items": [
+                {"kind": "definition", "name": "roomFloorCorner"},
                 {
-                  "kind": "field",
-                  "name": "points"
+                  "kind": "vector",
+                  "x": {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "roomOrigin"}, {"kind": "const", "value": 0}]},
+                      {"kind": "definition", "name": "roomLength"}
+                    ]
+                  },
+                  "y": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "roomOrigin"}, {"kind": "const", "value": 1}]},
+                  "z": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 2}]}
                 },
                 {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "point",
-            "id": "cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "segment",
-            "id": "footprint-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
+                  "kind": "vector",
+                  "x": {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "roomOrigin"}, {"kind": "const", "value": 0}]},
+                      {"kind": "definition", "name": "roomLength"}
+                    ]
+                  },
+                  "y": {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "roomOrigin"}, {"kind": "const", "value": 1}]},
+                      {"kind": "definition", "name": "roomWidth"}
+                    ]
+                  },
+                  "z": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 2}]}
                 },
                 {
-                  "kind": "field",
-                  "name": "pointA"
+                  "kind": "vector",
+                  "x": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "roomOrigin"}, {"kind": "const", "value": 0}]},
+                  "y": {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "roomOrigin"}, {"kind": "const", "value": 1}]},
+                      {"kind": "definition", "name": "roomWidth"}
+                    ]
+                  },
+                  "z": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 2}]}
                 }
               ]
             },
+            "closed": true,
+            "filled": false
+          },
+          {
+            "kind": "dimension",
+            "id": "length",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "ceilingOrigin"},
+            "to": {"kind": "definition", "name": "lengthEnd"},
+            "offset": {"kind": "const", "value": -0.35},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "lengthEnd"},
             "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
+              "kind": "call",
+              "function": "add",
+              "args": [
+                {"kind": "definition", "name": "lengthEnd"},
+                {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "definition", "name": "roomWidth"}, "z": {"kind": "const", "value": 0}}
               ]
-            }
+            },
+            "offset": {"kind": "const", "value": -0.35},
+            "quantity": "length"
           },
           {
-            "kind": "box-preview",
+            "kind": "dimension",
+            "id": "clear",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "roomFloorCorner"},
+            "to": {"kind": "definition", "name": "ceilingOrigin"},
+            "offset": {"kind": "const", "value": 0.35},
+            "quantity": "length"
+          },
+          {
+            "kind": "parts",
             "id": "preview",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            },
-            "height": {
-              "kind": "const",
-              "value": 2.7
-            }
-          }
-        ]
-      },
-      {
-        "state": "committed",
-        "items": [
-          {
-            "kind": "label",
-            "id": "hint-commit",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Place Ceiling: Accept to create", "de": "Decke platzieren: Zum Erstellen bestätigen" },
-              "reuse": { "en": "Place Ceiling: Accept to create", "de": "Decke platzieren: Zum Erstellen bestätigen" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [
-                0,
-                0.2,
-                1.55
-              ]
+            "parts": {"kind": "definition", "name": "ceilingParts"},
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "ceilingBuildable"},
+              "then": {"kind": "const", "value": "neutral"},
+              "else": {"kind": "const", "value": "error"}
             }
           },
           {
-            "kind": "box-preview",
-            "id": "preview-final",
-            "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
+            "kind": "label",
+            "id": "too-small",
+            "role": "warning",
+            "text": {
+              "native": {"en": "The room needs at least 0.10 m each way", "de": "Der Raum braucht mindestens 0,10 m je Richtung"},
+              "reuse": {"en": "The room needs at least 0.10 m each way", "de": "Der Raum braucht mindestens 0,10 m je Richtung"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointB"
-                }
-              ]
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "not", "arg": {"kind": "definition", "name": "roomLargeEnough"}},
+              "then": {"kind": "definition", "name": "ceilingCentre"},
+              "else": {"kind": "const", "value": null}
             },
-            "height": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
-                }
-              ]
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "too-low",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "Clear height under 2.10 m: too low for most rooms; minimum varies by country",
+                "de": "Lichte Höhe unter 2,10 m: für die meisten Räume zu niedrig; Mindestmaß je Land verschieden"
+              },
+              "reuse": {
+                "en": "Clear height under 2.10 m: too low for most rooms; minimum varies by country",
+                "de": "Lichte Höhe unter 2,10 m: für die meisten Räume zu niedrig; Mindestmaß je Land verschieden"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "clearHeight"}, "right": {"kind": "const", "value": 2.1}},
+              "then": {"kind": "definition", "name": "ceilingCentre"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "above-storey",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "{cm} cm above the typed next floor: lower it or raise the storey (t)",
+                "de": "{cm} cm über der eingegebenen Geschosshöhe: senken oder Geschoss erhöhen (t)"
+              },
+              "reuse": {
+                "en": "{cm} cm above the typed next floor: lower it or raise the storey (t)",
+                "de": "{cm} cm über der eingegebenen Geschosshöhe: senken oder Geschoss erhöhen (t)"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "all",
+                "args": [
+                  {"kind": "definition", "name": "isAboveNextFloor"},
+                  {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "levelSource"}, "right": {"kind": "const", "value": "typed"}}
+                ]
+              },
+              "then": {"kind": "definition", "name": "ceilingCentre"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "error"},
+            "values": {"cm": {"value": {"kind": "definition", "name": "overshootCentimetres"}, "quantity": "count", "precision": 0}}
+          },
+          {
+            "kind": "label",
+            "id": "over-slab",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "{cm} cm above the next floor level read from the highlighted slab: lower the ceiling or check that slab",
+                "de": "{cm} cm über dem nächsten Geschoss der markierten Deckenplatte: Decke senken oder Platte prüfen"
+              },
+              "reuse": {
+                "en": "{cm} cm above the next floor level read from the highlighted slab: lower the ceiling or check that slab",
+                "de": "{cm} cm über dem nächsten Geschoss der markierten Deckenplatte: Decke senken oder Platte prüfen"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "all",
+                "args": [
+                  {"kind": "definition", "name": "isAboveNextFloor"},
+                  {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "levelSource"}, "right": {"kind": "const", "value": "slab"}}
+                ]
+              },
+              "then": {"kind": "definition", "name": "ceilingCentre"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"},
+            "values": {"cm": {"value": {"kind": "definition", "name": "overshootCentimetres"}, "quantity": "count", "precision": 0}}
+          },
+          {
+            "kind": "label",
+            "id": "over-wall",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "{cm} cm above the top of the highlighted wall, read as the next floor: lower the ceiling or type the storey height (t)",
+                "de": "{cm} cm über der Oberkante der markierten Wand (als nächstes Geschoss gelesen): Decke senken oder Geschosshöhe eingeben (t)"
+              },
+              "reuse": {
+                "en": "{cm} cm above the top of the highlighted wall, read as the next floor: lower the ceiling or type the storey height (t)",
+                "de": "{cm} cm über der Oberkante der markierten Wand (als nächstes Geschoss gelesen): Decke senken oder Geschosshöhe eingeben (t)"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "all",
+                "args": [
+                  {"kind": "definition", "name": "isAboveNextFloor"},
+                  {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "levelSource"}, "right": {"kind": "const", "value": "wall"}}
+                ]
+              },
+              "then": {"kind": "definition", "name": "ceilingCentre"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"},
+            "values": {"cm": {"value": {"kind": "definition", "name": "overshootCentimetres"}, "quantity": "count", "precision": 0}}
+          },
+          {
+            "kind": "label",
+            "id": "over-default",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "{cm} cm above the assumed 3.0 m storey: type its height (t)",
+                "de": "{cm} cm über der angenommenen Geschosshöhe von 3,0 m: Höhe eingeben (t)"
+              },
+              "reuse": {
+                "en": "{cm} cm above the assumed 3.0 m storey: type its height (t)",
+                "de": "{cm} cm über der angenommenen Geschosshöhe von 3,0 m: Höhe eingeben (t)"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "all",
+                "args": [
+                  {"kind": "definition", "name": "isAboveNextFloor"},
+                  {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "levelSource"}, "right": {"kind": "const", "value": "default"}}
+                ]
+              },
+              "then": {"kind": "definition", "name": "ceilingCentre"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"},
+            "values": {"cm": {"value": {"kind": "definition", "name": "overshootCentimetres"}, "quantity": "count", "precision": 0}}
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "level-source",
+            "role": "semantic-selection",
+            "geometryEntityKind": "solid",
+            "entityId": {
+              "kind": "if",
+              "condition": {
+                "kind": "binop",
+                "operation": "==",
+                "left": {"kind": "definition", "name": "levelSource"},
+                "right": {"kind": "const", "value": "slab"}
+              },
+              "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "above"}, {"kind": "field", "name": "id"}]},
+              "else": {
+                "kind": "if",
+                "condition": {
+                  "kind": "binop",
+                  "operation": "==",
+                  "left": {"kind": "definition", "name": "levelSource"},
+                  "right": {"kind": "const", "value": "wall"}
+                },
+                "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "beside"}, {"kind": "field", "name": "id"}]},
+                "else": {"kind": "const", "value": null}
+              }
             }
+          },
+          {
+            "kind": "label",
+            "id": "low-plenum",
+            "role": "warning",
+            "text": {
+              "native": {"en": "Plenum is {cm} cm short of the 20 cm guidance", "de": "Dem Deckenhohlraum fehlen {cm} cm zum Richtwert von 20 cm"},
+              "reuse": {"en": "Plenum is {cm} cm short of the 20 cm guidance", "de": "Dem Deckenhohlraum fehlen {cm} cm zum Richtwert von 20 cm"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "all",
+                "args": [
+                  {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "plenumDepth"}, "right": {"kind": "const", "value": 0.1999}},
+                  {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "ceilingOvershoot"}, "right": {"kind": "const", "value": 1e-06}}
+                ]
+              },
+              "then": {"kind": "definition", "name": "ceilingCentre"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"},
+            "values": {
+              "cm": {
+                "value": {
+                  "kind": "call",
+                  "function": "round",
+                  "args": [
+                    {
+                      "kind": "binop",
+                      "operation": "*",
+                      "left": {
+                        "kind": "binop",
+                        "operation": "-",
+                        "left": {"kind": "const", "value": 0.2},
+                        "right": {"kind": "definition", "name": "plenumDepth"}
+                      },
+                      "right": {"kind": "const", "value": 100}
+                    }
+                  ]
+                },
+                "quantity": "count",
+                "precision": 0
+              }
+            }
+          },
+          {
+            "kind": "label",
+            "id": "sliver",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "Narrow border panel: centre the grid (m) or change the module (s)",
+                "de": "Schmale Randplatte: Raster zentrieren (m) oder Modul wechseln (s)"
+              },
+              "reuse": {
+                "en": "Narrow border panel: centre the grid (m) or change the module (s)",
+                "de": "Schmale Randplatte: Raster zentrieren (m) oder Modul wechseln (s)"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "all", "args": [{"kind": "definition", "name": "isSettingOut"}, {"kind": "definition", "name": "hasSliver"}]},
+              "then": {"kind": "definition", "name": "ceilingCentre"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "bad-value",
+            "role": "warning",
+            "text": {
+              "native": {"en": "Clear height must be positive, kept the previous one", "de": "Lichte Höhe muss positiv sein, vorheriger Wert bleibt"},
+              "reuse": {"en": "Clear height must be positive, kept the previous one", "de": "Lichte Höhe muss positiv sein, vorheriger Wert bleibt"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "binop",
+                "operation": "==",
+                "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                "right": {"kind": "const", "value": "clear"}
+              },
+              "then": {"kind": "definition", "name": "ceilingCentre"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "bad-side",
+            "role": "warning",
+            "text": {
+              "native": {"en": "Typed sides must be positive, kept the previous one", "de": "Eingegebene Seiten müssen positiv sein, vorheriger Wert bleibt"},
+              "reuse": {"en": "Typed sides must be positive, kept the previous one", "de": "Eingegebene Seiten müssen positiv sein, vorheriger Wert bleibt"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "any",
+                "args": [
+                  {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "right": {"kind": "const", "value": "lockWidth"}
+                  },
+                  {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "right": {"kind": "const", "value": "lockDepth"}
+                  }
+                ]
+              },
+              "then": {"kind": "definition", "name": "ceilingCentre"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "bad-level",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "Storey height and floor build-up must be positive, kept the previous one",
+                "de": "Geschosshöhe und Deckenaufbau müssen positiv sein, vorheriger Wert bleibt"
+              },
+              "reuse": {
+                "en": "Storey height and floor build-up must be positive, kept the previous one",
+                "de": "Geschosshöhe und Deckenaufbau müssen positiv sein, vorheriger Wert bleibt"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "any",
+                "args": [
+                  {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "right": {"kind": "const", "value": "storeyHeight"}
+                  },
+                  {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "right": {"kind": "const", "value": "floorDepth"}
+                  }
+                ]
+              },
+              "then": {"kind": "definition", "name": "ceilingCentre"},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "polyline",
+            "id": "grid-x",
+            "role": "guide",
+            "points": {
+              "kind": "if",
+              "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "laying"}]},
+              "then": {"kind": "definition", "name": "gridLinesAlongLength"},
+              "else": {"kind": "const", "value": null}
+            },
+            "closed": false,
+            "filled": false
+          },
+          {
+            "kind": "polyline",
+            "id": "grid-y",
+            "role": "guide",
+            "points": {
+              "kind": "if",
+              "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "laying"}]},
+              "then": {"kind": "definition", "name": "gridLinesAcrossWidth"},
+              "else": {"kind": "const", "value": null}
+            },
+            "closed": false,
+            "filled": false
+          },
+          {
+            "kind": "label",
+            "id": "panels",
+            "role": "value",
+            "text": {
+              "native": {"en": "{panels} panels, {cut} cut", "de": "{panels} Platten, {cut} Zuschnitte"},
+              "reuse": {"en": "{panels} panels, {cut} cut", "de": "{panels} Platten, {cut} Zuschnitte"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "laying"}]},
+              "then": {"kind": "definition", "name": "ceilingCentre"},
+              "else": {"kind": "const", "value": null}
+            },
+            "values": {
+              "panels": {"value": {"kind": "definition", "name": "panelCount"}, "quantity": "count", "precision": 0},
+              "cut": {"value": {"kind": "definition", "name": "cutPanelCount"}, "quantity": "count", "precision": 0}
+            }
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "clear",
+                "label": {
+                  "native": {"en": "Clear height (guidance ≥ 2.40 m; minimum varies by country)", "de": "Lichte Höhe (Richtwert ≥ 2,40 m; je Land verschieden)"},
+                  "reuse": {"en": "Clear height (guidance ≥ 2.40 m; minimum varies by country)", "de": "Lichte Höhe (Richtwert ≥ 2,40 m; je Land verschieden)"}
+                },
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "clear"}]},
+                "quantity": "length",
+                "precision": 2,
+                "tone": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": ">=",
+                    "left": {"kind": "definition", "name": "clearHeight"},
+                    "right": {"kind": "const", "value": 2.4}
+                  },
+                  "then": {"kind": "const", "value": "good"},
+                  "else": {"kind": "const", "value": "warning"}
+                }
+              },
+              {
+                "id": "storey",
+                "label": {
+                  "native": {"en": "Storey height, floor to floor (t)", "de": "Geschosshöhe (t)"},
+                  "reuse": {"en": "Storey height, floor to floor (t)", "de": "Geschosshöhe (t)"}
+                },
+                "value": {"kind": "definition", "name": "storeyHeight"},
+                "quantity": "length"
+              },
+              {
+                "id": "floor-depth",
+                "label": {
+                  "native": {"en": "Floor build-up above (d)", "de": "Deckenaufbau darüber (d)"},
+                  "reuse": {"en": "Floor build-up above (d)", "de": "Deckenaufbau darüber (d)"}
+                },
+                "value": {"kind": "definition", "name": "floorDepth"},
+                "quantity": "length"
+              },
+              {
+                "id": "plenum",
+                "label": {
+                  "native": {"en": "Plenum below the floor above", "de": "Deckenhohlraum unter der Geschossdecke"},
+                  "reuse": {"en": "Plenum below the floor above", "de": "Deckenhohlraum unter der Geschossdecke"}
+                },
+                "value": {"kind": "definition", "name": "plenumDepth"},
+                "quantity": "length",
+                "precision": 2,
+                "tone": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": ">=",
+                    "left": {"kind": "definition", "name": "plenumDepth"},
+                    "right": {"kind": "const", "value": 0.1999}
+                  },
+                  "then": {"kind": "const", "value": "good"},
+                  "else": {"kind": "const", "value": "warning"}
+                }
+              },
+              {
+                "id": "origin-centred",
+                "label": {
+                  "native": {"en": "Grid origin (m): centred, border", "de": "Rasterursprung (m): zentriert, Rand"},
+                  "reuse": {"en": "Grid origin (m): centred, border", "de": "Rasterursprung (m): zentriert, Rand"}
+                },
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {"kind": "definition", "name": "gridAlignment"},
+                    "right": {"kind": "const", "value": "centred"}
+                  },
+                  "then": {"kind": "definition", "name": "startBorderLength"},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "origin-corner",
+                "label": {
+                  "native": {"en": "Grid origin (m): corner, border", "de": "Rasterursprung (m): Ecke, Rand"},
+                  "reuse": {"en": "Grid origin (m): corner, border", "de": "Rasterursprung (m): Ecke, Rand"}
+                },
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {"kind": "definition", "name": "gridAlignment"},
+                    "right": {"kind": "const", "value": "corner"}
+                  },
+                  "then": {"kind": "definition", "name": "startBorderLength"},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "origin-picked",
+                "label": {
+                  "native": {"en": "Grid origin (m): free pick, border", "de": "Rasterursprung (m): frei gewählt, Rand"},
+                  "reuse": {"en": "Grid origin (m): free pick, border", "de": "Rasterursprung (m): frei gewählt, Rand"}
+                },
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {"kind": "definition", "name": "gridAlignment"},
+                    "right": {"kind": "const", "value": "picked"}
+                  },
+                  "then": {"kind": "definition", "name": "startBorderLength"},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "area",
+                "label": {"native": {"en": "Ceiling area", "de": "Deckenfläche"}, "reuse": {"en": "Ceiling area", "de": "Deckenfläche"}},
+                "value": {"kind": "definition", "name": "ceilingArea"},
+                "quantity": "area",
+                "precision": 2
+              },
+              {
+                "id": "trim",
+                "label": {"native": {"en": "Perimeter trim", "de": "Randprofil"}, "reuse": {"en": "Perimeter trim", "de": "Randprofil"}},
+                "value": {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {"kind": "const", "value": 2},
+                  "right": {
+                    "kind": "binop",
+                    "operation": "+",
+                    "left": {"kind": "definition", "name": "roomLength"},
+                    "right": {"kind": "definition", "name": "roomWidth"}
+                  }
+                },
+                "quantity": "length",
+                "precision": 2
+              },
+              {
+                "id": "module-x",
+                "label": {"native": {"en": "Module X", "de": "Raster X"}, "reuse": {"en": "Module X", "de": "Raster X"}},
+                "value": {"kind": "definition", "name": "panelLength"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "module-y",
+                "label": {"native": {"en": "Module Y", "de": "Raster Y"}, "reuse": {"en": "Module Y", "de": "Raster Y"}},
+                "value": {"kind": "definition", "name": "panelWidth"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "panels",
+                "label": {"native": {"en": "Panels needed", "de": "Benötigte Platten"}, "reuse": {"en": "Panels needed", "de": "Benötigte Platten"}},
+                "value": {"kind": "definition", "name": "panelCount"},
+                "quantity": "count",
+                "precision": 0
+              },
+              {
+                "id": "full",
+                "label": {"native": {"en": "Full panels", "de": "Ganze Platten"}, "reuse": {"en": "Full panels", "de": "Ganze Platten"}},
+                "value": {"kind": "definition", "name": "wholePanelCount"},
+                "quantity": "count",
+                "precision": 0
+              },
+              {
+                "id": "cut",
+                "label": {"native": {"en": "Cut panels", "de": "Zuschnittplatten"}, "reuse": {"en": "Cut panels", "de": "Zuschnittplatten"}},
+                "value": {"kind": "definition", "name": "cutPanelCount"},
+                "quantity": "count",
+                "precision": 0
+              },
+              {
+                "id": "border-x",
+                "label": {
+                  "native": {"en": "Narrower border panel X (guidance ≥ half module)", "de": "Schmalere Randplatte X (Richtwert ≥ halbes Raster)"},
+                  "reuse": {"en": "Narrower border panel X (guidance ≥ half module)", "de": "Schmalere Randplatte X (Richtwert ≥ halbes Raster)"}
+                },
+                "value": {"kind": "definition", "name": "narrowBorderLength"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {
+                  "kind": "if",
+                  "condition": {"kind": "definition", "name": "sliverLength"},
+                  "then": {"kind": "const", "value": "warning"},
+                  "else": {"kind": "const", "value": "good"}
+                }
+              },
+              {
+                "id": "border-x-other",
+                "label": {
+                  "native": {"en": "Other border panel X", "de": "Andere Randplatte X"},
+                  "reuse": {"en": "Other border panel X", "de": "Andere Randplatte X"}
+                },
+                "value": {"kind": "definition", "name": "wideBorderLength"},
+                "quantity": "length",
+                "precision": 3
+              },
+              {
+                "id": "border-y",
+                "label": {
+                  "native": {"en": "Narrower border panel Y (guidance ≥ half module)", "de": "Schmalere Randplatte Y (Richtwert ≥ halbes Raster)"},
+                  "reuse": {"en": "Narrower border panel Y (guidance ≥ half module)", "de": "Schmalere Randplatte Y (Richtwert ≥ halbes Raster)"}
+                },
+                "value": {"kind": "definition", "name": "narrowBorderWidth"},
+                "quantity": "length",
+                "precision": 3,
+                "tone": {
+                  "kind": "if",
+                  "condition": {"kind": "definition", "name": "sliverWidth"},
+                  "then": {"kind": "const", "value": "warning"},
+                  "else": {"kind": "const", "value": "good"}
+                }
+              },
+              {
+                "id": "border-y-other",
+                "label": {
+                  "native": {"en": "Other border panel Y", "de": "Andere Randplatte Y"},
+                  "reuse": {"en": "Other border panel Y", "de": "Andere Randplatte Y"}
+                },
+                "value": {"kind": "definition", "name": "wideBorderWidth"},
+                "quantity": "length",
+                "precision": 3
+              }
+            ]
           }
         ]
-      }
+      },
+      {"state": "committed", "items": [{"kind": "parts", "id": "result", "role": "preview", "parts": {"kind": "definition", "name": "ceilingParts"}}]}
     ]
   },
   "commit": {
-    "fromStates": [
-      "committed"
-    ],
+    "when": "valid",
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "building.building.placeCeilingFrom2PointsAndHeight",
+      "action": "construct.parts",
       "params": {
-        "typology": {
-          "kind": "const",
-          "value": "building.building.ceiling"
-        },
-        "pointA": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "points"
-            },
-            {
-              "kind": "field",
-              "name": "pointA"
-            }
-          ]
-        },
-        "pointB": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "points"
-            },
-            {
-              "kind": "field",
-              "name": "pointB"
-            }
-          ]
-        },
-        "height": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "height"
-            }
-          ]
+        "parts": {"kind": "definition", "name": "ceilingParts"},
+        "typology": {"kind": "const", "value": "building.building.ceiling"},
+        "attributes": {
+          "kind": "object",
+          "fields": {
+            "material": {"kind": "const", "value": "suspended-ceiling-panel"},
+            "clearHeight": {"kind": "definition", "name": "clearHeight"},
+            "moduleX": {"kind": "definition", "name": "panelLength"},
+            "moduleY": {"kind": "definition", "name": "panelWidth"},
+            "gridLeadX": {"kind": "definition", "name": "borderPanelLength"},
+            "gridLeadY": {"kind": "definition", "name": "borderPanelWidth"},
+            "panelCount": {"kind": "definition", "name": "panelCount"},
+            "area": {"kind": "definition", "name": "ceilingArea"}
+          }
         }
       }
     }
   },
-  "produces": {
-    "typology": "building.building.ceiling"
-  }
+  "produces": {"typology": "building.building.ceiling"}
 }

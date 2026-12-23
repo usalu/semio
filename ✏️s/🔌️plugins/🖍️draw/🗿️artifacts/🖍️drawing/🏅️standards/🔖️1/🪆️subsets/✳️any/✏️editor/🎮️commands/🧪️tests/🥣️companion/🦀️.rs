@@ -27,6 +27,16 @@ pub mod edit_selection {
     pub mod tests;
 }
 #[path = "."]
+pub mod edit_selection_panel {
+    #[path = "../../🎛️edit-selection/🎚️panel/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests;
+}
+#[path = "."]
+pub mod edit_selection_paths {
+    #[path = "../../🎛️edit-selection/🪡️paths/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests;
+}
+#[path = "."]
 pub mod import_image {
     #[path = "."]
     pub mod publication {

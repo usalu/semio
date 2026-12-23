@@ -397,7 +397,7 @@
    "class": "test-file",
    "declared": 0,
    "learned": null,
-   "megabytes": 2304,
+   "megabytes": 1536,
    "label": "fleet:test-file"
   },
   {
@@ -411,21 +411,21 @@
    "class": "test-file",
    "declared": 0,
    "learned": 1,
-   "megabytes": 2304,
+   "megabytes": 1536,
    "label": "fleet:test-file"
   },
   {
    "class": "test-file",
    "declared": 0,
    "learned": 8193,
-   "megabytes": 2304,
+   "megabytes": 1536,
    "label": "fleet:test-file"
   },
   {
    "class": "test-file",
    "declared": 1,
    "learned": null,
-   "megabytes": 2304,
+   "megabytes": 1536,
    "label": "fleet:test-file"
   },
   {
@@ -439,14 +439,14 @@
    "class": "test-file",
    "declared": 1,
    "learned": 1,
-   "megabytes": 2304,
+   "megabytes": 1536,
    "label": "fleet:test-file"
   },
   {
    "class": "test-file",
    "declared": 1,
    "learned": 8193,
-   "megabytes": 2304,
+   "megabytes": 1536,
    "label": "fleet:test-file"
   },
   {
@@ -537,7 +537,7 @@
    "class": "test-file",
    "declared": 8193,
    "learned": null,
-   "megabytes": 2304,
+   "megabytes": 1536,
    "label": "fleet:test-file"
   },
   {
@@ -551,14 +551,14 @@
    "class": "test-file",
    "declared": 8193,
    "learned": 1,
-   "megabytes": 2304,
+   "megabytes": 1536,
    "label": "fleet:test-file"
   },
   {
    "class": "test-file",
    "declared": 8193,
    "learned": 8193,
-   "megabytes": 2304,
+   "megabytes": 1536,
    "label": "fleet:test-file"
   },
   {
@@ -903,21 +903,21 @@
    "class": "test-file",
    "learned": null,
    "room": 700,
-   "need": 2304,
+   "need": 1536,
    "verdict": "refuse"
   },
   {
    "class": "test-file",
    "learned": null,
    "room": 1500,
-   "need": 2304,
+   "need": 1536,
    "verdict": "refuse"
   },
   {
    "class": "test-file",
    "learned": null,
-   "room": 2304,
-   "need": 2304,
+   "room": 1536,
+   "need": 1536,
    "verdict": "admit"
   },
   {
@@ -937,7 +937,7 @@
   {
    "class": "test-file",
    "learned": 700,
-   "room": 2304,
+   "room": 1536,
    "need": 700,
    "verdict": "admit"
   },

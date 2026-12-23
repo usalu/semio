@@ -41,6 +41,10 @@ pub struct Wfc3dConfig {
     pub orbit_pitch: f64,
     /// 📏️ The distance from the orbit target; `0` means the pane has no authored pose and frames the document.
     pub orbit_distance: f64,
+    /// 👓️ What the 3d preview shows around the selection: `all`, `ghost` or `isolate`.
+    pub view_mode: String,
+    /// 🕸️ How many edges the neighbourhood of the selection reaches while ghosting or isolating.
+    pub neighbour_depth: u32,
 }
 
 //#region 🔖️ArtifactCodec
@@ -101,7 +105,7 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Wfc3d
 
 impl Default for Wfc3dConfig {
     fn default() -> Self {
-        Self { camera_x: 0.0, camera_y: 0.0, camera_zoom: 1.0, active_tile_id: String::new(), orbit_target_x: 0.0, orbit_target_y: 0.0, orbit_target_z: 0.0, orbit_yaw: 0.0, orbit_pitch: 0.0, orbit_distance: 0.0 }
+        Self { camera_x: 0.0, camera_y: 0.0, camera_zoom: 1.0, active_tile_id: String::new(), orbit_target_x: 0.0, orbit_target_y: 0.0, orbit_target_z: 0.0, orbit_yaw: 0.0, orbit_pitch: 0.0, orbit_distance: 0.0, view_mode: "all".into(), neighbour_depth: 1 }
     }
 }
 
@@ -121,11 +125,13 @@ pub struct Wfc3dConfigDiff {
     pub orbit_yaw: Option<f64>,
     pub orbit_pitch: Option<f64>,
     pub orbit_distance: Option<f64>,
+    pub view_mode: Option<String>,
+    pub neighbour_depth: Option<u32>,
 }
 
 impl protocol::DiffAlgebra<Wfc3dConfig> for Wfc3dConfigDiff {
     fn is_empty(&self) -> bool {
-        self.camera_x.is_none() && self.camera_y.is_none() && self.camera_zoom.is_none() && self.active_tile_id.is_none() && self.orbit_target_x.is_none() && self.orbit_target_y.is_none() && self.orbit_target_z.is_none() && self.orbit_yaw.is_none() && self.orbit_pitch.is_none() && self.orbit_distance.is_none()
+        self.camera_x.is_none() && self.camera_y.is_none() && self.camera_zoom.is_none() && self.active_tile_id.is_none() && self.orbit_target_x.is_none() && self.orbit_target_y.is_none() && self.orbit_target_z.is_none() && self.orbit_yaw.is_none() && self.orbit_pitch.is_none() && self.orbit_distance.is_none() && self.view_mode.is_none() && self.neighbour_depth.is_none()
     }
 }
 
@@ -142,6 +148,8 @@ impl protocol::ColdDiffAlgebra<Wfc3dConfig> for Wfc3dConfigDiff {
             orbit_yaw: self.orbit_yaw.map(|_| base.orbit_yaw),
             orbit_pitch: self.orbit_pitch.map(|_| base.orbit_pitch),
             orbit_distance: self.orbit_distance.map(|_| base.orbit_distance),
+            view_mode: self.view_mode.as_ref().map(|_| base.view_mode.clone()),
+            neighbour_depth: self.neighbour_depth.map(|_| base.neighbour_depth),
         }
     }
 }
@@ -165,7 +173,7 @@ impl protocol::ColdMutationDiff<Wfc3dConfig> for Wfc3dConfigDiff {
         macro_rules! absorb_scalar {
             ($($field:ident),*) => { $(if later.$field.is_some() { self.$field = later.$field; })* };
         }
-        absorb_scalar!(orbit_target_x, orbit_target_y, orbit_target_z, orbit_yaw, orbit_pitch, orbit_distance);
+        absorb_scalar!(orbit_target_x, orbit_target_y, orbit_target_z, orbit_yaw, orbit_pitch, orbit_distance, view_mode, neighbour_depth);
     }
 
     fn apply(&self, unpublished: &mut Wfc3dConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -184,7 +192,10 @@ impl protocol::ColdMutationDiff<Wfc3dConfig> for Wfc3dConfigDiff {
         macro_rules! apply_scalar {
             ($($field:ident),*) => { $(if let Some(value) = self.$field { unpublished.$field = value; })* };
         }
-        apply_scalar!(orbit_target_x, orbit_target_y, orbit_target_z, orbit_yaw, orbit_pitch, orbit_distance);
+        if let Some(value) = &self.view_mode {
+            unpublished.view_mode.clone_from(value);
+        }
+        apply_scalar!(orbit_target_x, orbit_target_y, orbit_target_z, orbit_yaw, orbit_pitch, orbit_distance, neighbour_depth);
         Ok(())
     }
 }

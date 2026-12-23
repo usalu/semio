@@ -10,3 +10,5 @@ include!("🔂️replica-convergence-cancellation-and-prefix-ring-laws/🦀️.r
 include!("🪢️fold-site-hydration-and-oversize-message-laws/🦀️.rs");
 include!("🌲️trunk-history-shape-and-command-decode-laws/🦀️.rs");
 include!("↩️retraction-and-bounded-history-read-laws/🦀️.rs");
+include!("🔙️refused-withdrawal-laws/🦀️.rs");
+include!("🧺️whole-edit-laws/🦀️.rs");

@@ -200,7 +200,7 @@ it("publishes viewport dimensions once per size and recipient", async () => {
   const initial = vi.fn();
   const current = vi.fn();
   const view = render(<Paint2dHost node={node} onAction={initial} />);
-  expect(initial.mock.calls).toEqual([[{ controllerId: node.controllerId, action: "setCompositeViewport", args: argsFor(node.surfaceId) }]]);
+  expect(initial.mock.calls.map(([action]) => action)).toEqual([{ controllerId: node.controllerId, action: "setCompositeViewport", args: argsFor(node.surfaceId) }]);
   view.rerender(<Paint2dHost node={node} onAction={current} />);
   expect(current).not.toHaveBeenCalled();
   let latest = node;
@@ -213,7 +213,7 @@ it("publishes viewport dimensions once per size and recipient", async () => {
     if (sample.reported) {
       const args = argsFor(sample.window);
       expect([args.width, args.height]).toEqual(sample.expected);
-      expect(current.mock.calls).toEqual([[{ controllerId: latest.controllerId, action: "setCompositeViewport", args }]]);
+      expect(current.mock.calls.map(([action]) => action)).toEqual([{ controllerId: latest.controllerId, action: "setCompositeViewport", args }]);
     } else {
       expect(current).not.toHaveBeenCalled();
     }
@@ -222,7 +222,7 @@ it("publishes viewport dimensions once per size and recipient", async () => {
   const retired = observers.at(-1)!;
   current.mockClear();
   view.rerender(<Paint2dHost node={replacement} onAction={current} />);
-  expect(current.mock.calls).toEqual([[{ controllerId: replacement.controllerId, action: "setCompositeViewport", args: argsFor(replacement.surfaceId) }]]);
+  expect(current.mock.calls.map(([action]) => action)).toEqual([{ controllerId: replacement.controllerId, action: "setCompositeViewport", args: argsFor(replacement.surfaceId) }]);
   current.mockClear();
   size = rasterBackingStore.retired;
   act(() => retired());

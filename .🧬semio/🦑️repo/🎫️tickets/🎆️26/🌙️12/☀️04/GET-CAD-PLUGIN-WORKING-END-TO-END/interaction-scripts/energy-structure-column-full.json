@@ -1,0 +1,20 @@
+[
+ ["pointer.move", [2, 3, 0]],
+ ["pointer.down", [2, 3, 0]],
+ ["pointer.move", [2.2, 3.25, 0]],
+ ["set.width", 0.3],
+ {"event": "key", "key": "s"},
+ {"event": "key", "key": "r"},
+ ["back"],
+ ["pointer.down", [2, 3, 0]],
+ {"event": "type", "value": 0.4},
+ ["confirm"],
+ ["pointer.move", [2, 3, 4]],
+ ["set.height", 3.5],
+ ["confirm"],
+ {"event": "key", "key": "p"},
+ ["set.ratio", 2],
+ ["back"],
+ ["confirm"],
+ ["confirm"]
+]

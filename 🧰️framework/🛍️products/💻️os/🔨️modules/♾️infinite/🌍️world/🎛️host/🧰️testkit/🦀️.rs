@@ -100,8 +100,7 @@ pub fn publish_oracle_mesh(data: TerrainMeshOracleData) -> Mesh3dLease {
     publish_oracle_mesh_at_revision(data, 0)
 }
 
-/// 🧊️ An oracle mesh stamped with a chosen interaction revision — what
-/// `publish_world3d_asset_mesh_lease` witnesses before it stores a decoded GLB under its url's id.
+/// 🧊️ An oracle mesh stamped with the revision its asset request was admitted under.
 pub fn publish_oracle_mesh_at_revision(data: TerrainMeshOracleData, revision: u64) -> Mesh3dLease {
     assert!(data.positions.len().is_multiple_of(3));
     assert_eq!(data.normals.len(), data.positions.len());

@@ -62,11 +62,12 @@ fn the_definition_binds_the_framework_artifact_tab_first_in_the_workbench() {
     let editor = crate::editor::wfc3d::create_wfc3d_editor();
     let workbench: Vec<_> = editor.panel_tabs.iter().filter(|tab| tab.group == PanelGroup::Workbench).collect();
     assert_eq!(workbench.first().and_then(|tab| tab.body_key.as_deref()), Some(WFC_3D_BODY_ARTIFACT));
-    assert!(editor.interactions.iter().any(|domain| domain.id == WFC_3D_INTERACTION_ARTIFACT));
+    assert!(editor.interactions.iter().any(|domain| domain.id == WFC_3D_INTERACTION_DOMAIN));
 }
 
 #[test]
 fn the_tree_lists_every_entity_kind_under_one_select_binding() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let snapshot = sample();
     let tree = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
     assert_eq!(extent(find(&tree, WFC_3D_TREE_SLOTS)).0 as usize, snapshot.slots.len());
@@ -84,6 +85,7 @@ fn the_tree_lists_every_entity_kind_under_one_select_binding() {
 
 #[test]
 fn an_empty_first_section_shows_exactly_one_hint_and_no_other_section_does() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut snapshot = sample();
     snapshot.slots.clear();
     snapshot.edges.clear();
@@ -98,6 +100,7 @@ fn an_empty_first_section_shows_exactly_one_hint_and_no_other_section_does() {
 
 #[test]
 fn an_oversized_section_stamps_its_total_and_materialises_at_most_a_slice() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let tree = render(&oversized(OVERSIZED), &view(Vec::new())).expect("the artifact tree builds");
     let section = find(&tree, WFC_3D_TREE_SLOTS);
     assert_eq!(extent(section), (OVERSIZED as u32, 0));
@@ -106,6 +109,7 @@ fn an_oversized_section_stamps_its_total_and_materialises_at_most_a_slice() {
 
 #[test]
 fn a_closed_section_builds_no_children_and_a_window_request_materialises_its_slice() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let closed = render(&oversized(OVERSIZED), &view(vec![request(WFC_3D_TREE_SLOTS, Some(false), 0, 32)])).expect("the artifact tree builds");
     assert_eq!(extent(find(&closed, WFC_3D_TREE_SLOTS)), (OVERSIZED as u32, 0));
     assert_eq!(find(&closed, WFC_3D_TREE_SLOTS).children.len(), 0);
@@ -121,7 +125,7 @@ fn a_closed_section_builds_no_children_and_a_window_request_materialises_its_sli
 fn the_topology_addresses_exactly_the_rendered_rows() {
     let snapshot = sample();
     let topology = interaction_topology(&snapshot);
-    let ids: Vec<&str> = topology.domains[WFC_3D_INTERACTION_ARTIFACT].ordered.iter().map(|node| node.id.as_str()).collect();
+    let ids: Vec<&str> = topology.domains[WFC_3D_INTERACTION_DOMAIN].ordered.iter().map(|node| node.id.as_str()).collect();
     let mut expected: Vec<String> = Vec::new();
     expected.extend(snapshot.slots.iter().map(slot_target_id));
     expected.extend(snapshot.edges.iter().map(edge_target_id));
@@ -136,6 +140,7 @@ fn texts(node: &BuiltNode) -> Vec<String> {
 
 #[test]
 fn the_solver_section_shows_the_current_settings_read_only_in_both_languages_and_one_button_opens_the_command() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut snapshot = sample();
     snapshot.solver = Wfc3dSolver { heuristic: Wfc3dHeuristic::Mrv, max_backtracks: Some(40), restart: crate::schema::snapshot::Wfc3dRestart { kind: Wfc3dRestartKind::Fixed, base: Some(100), factor: None }, max_attempts: 3 };
     let english = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
@@ -153,6 +158,7 @@ fn the_solver_section_shows_the_current_settings_read_only_in_both_languages_and
 
 #[test]
 fn the_default_solver_reads_as_unlimited_single_attempt() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let tree = render(&sample(), &view(Vec::new())).expect("the artifact tree builds");
     let rows = texts(find(&tree, WFC_3D_TREE_SOLVER)).join("|");
     assert!(rows.contains("Weighted entropy") && rows.contains("unlimited") && rows.contains("Never") && rows.contains("Max attempts") && rows.contains(" 1"), "{rows}");

@@ -147,6 +147,8 @@ pub struct Theme {
     pub glass_saturate: f32,
     pub font_size_body: f32,
     pub font_size_small: f32,
+    /// 🔬️ React's `text-tiny` (`--text-2xs`).
+    pub font_size_tiny: f32,
     pub font_size_emphasized: f32,
     pub footer_height: f32,
     pub panel_inset: f32,
@@ -313,6 +315,7 @@ fn from_chrome(chrome: &ChromePalette, outcome: &OutcomePalette, diagram: &Diagr
         glass_saturate: levels::GLASS_SATURATE as f32,
         font_size_body: typography::TEXT_SM_PX as f32,
         font_size_small: typography::TEXT_XS_PX as f32,
+        font_size_tiny: typography::TEXT2XS_PX as f32,
         font_size_emphasized: typography::TEXT_BASE_PX as f32,
         footer_height: chrome_px(chrome_metrics::FOOTER_HEIGHT_UI_SPACING),
         panel_inset: chrome_px(chrome_metrics::PANEL_INSET_UI_SPACING),

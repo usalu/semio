@@ -24,20 +24,41 @@ pub mod import_image;
 pub mod import_svg;
 #[path = "🪂️drop-on-layer-tree/🦀️.rs"]
 pub mod drop_on_layer_tree;
-#[path = "🚚️move-layer/🦀️.rs"]
-pub mod move_layer;
+#[path = "🔁️cycle-selection/🦀️.rs"]
+pub mod cycle_selection;
 #[path = "🕹️nudge-selection/🦀️.rs"]
 pub mod nudge_selection;
 #[path = "🩹️patch-layer/🦀️.rs"]
 pub mod patch_layer;
+#[path = "🖌️style-transfer/🦀️.rs"]
+pub mod style_transfer;
+#[path = "📋️copy-style/🦀️.rs"]
+pub mod copy_style;
+#[path = "🔤️text-edit/🦀️.rs"]
+mod text_edit;
+pub use text_edit::{edit_text, text_edit_cancel, text_edit_commit, text_edit_input};
+#[path = "🖨️paste-style/🦀️.rs"]
+pub mod paste_style;
 #[path = "🧵️patch-layers/🦀️.rs"]
 pub mod patch_layers;
 #[path = "📷️set-camera/🦀️.rs"]
 pub mod set_camera;
+#[path = "🌐️set-snap-grid/🦀️.rs"]
+pub mod set_snap_grid;
+#[path = "🧲️set-snap-objects/🦀️.rs"]
+pub mod set_snap_objects;
+#[path = "🎚️set-tool-option/🦀️.rs"]
+pub mod set_tool_option;
+#[path = "📌️set-keep-tool-active/🦀️.rs"]
+pub mod set_keep_tool_active;
 #[path = "🌫️set-selected-opacity/🦀️.rs"]
 pub mod set_selected_opacity;
 #[path = "👁️toggle-layer-visible/🦀️.rs"]
 pub mod toggle_layer_visible;
+#[path = "🖼️artboard/🦀️.rs"]
+pub mod artboard;
+#[path = "🔭️view-window/🦀️.rs"]
+pub mod view_window;
 //#endregion 🪢️TaxonomyMounts
 
-pub use semio_s_artifact_draw_drawing_editor_commands_2::{combine_boolean, commit_document, delete_layer, delete_selection, duplicate_layer, edit_path, edit_selection, engagement_submit, load_document_json, set_active_example, set_camera_zoom, replace_document};
+pub use semio_s_artifact_draw_drawing_editor_commands_2::{combine_boolean, commit_document, delete_layer, delete_selection, duplicate_layer, edit_path, edit_selection, erase_paths, flatten_boolean, offset_path, outline_stroke, preview_path_operation, simplify_paths, engagement_submit, load_document_json, move_layer, set_active_example, set_camera_zoom, replace_document};

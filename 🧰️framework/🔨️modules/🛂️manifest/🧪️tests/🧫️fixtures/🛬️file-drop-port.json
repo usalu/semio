@@ -1,0 +1,17 @@
+{
+  "typesArg": "fileDrop",
+  "bytesArg": "fileDropBytes",
+  "accept": [".glb", "model/gltf-binary"],
+  "maximumBytes": 2097152,
+  "files": [
+    { "name": "chair.glb", "mime": "", "taken": true },
+    { "name": "CHAIR.GLB", "mime": "", "taken": true },
+    { "name": "chair.v2.glb", "mime": "application/octet-stream", "taken": true },
+    { "name": "chair", "mime": "model/gltf-binary", "taken": true },
+    { "name": "chair", "mime": "Model/GLTF-Binary", "taken": true },
+    { "name": "glb", "mime": "", "taken": false },
+    { "name": "chair.gltf", "mime": "model/gltf+json", "taken": false },
+    { "name": "chair.glb.txt", "mime": "text/plain", "taken": false },
+    { "name": "photo.png", "mime": "image/png", "taken": false }
+  ]
+}

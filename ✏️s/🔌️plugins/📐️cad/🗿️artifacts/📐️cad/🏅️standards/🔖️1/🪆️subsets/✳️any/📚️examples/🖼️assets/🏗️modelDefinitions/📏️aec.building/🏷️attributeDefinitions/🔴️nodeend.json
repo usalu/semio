@@ -1,0 +1,39 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.line.nodeend",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "End node",
+      "de": "Endknoten"
+    },
+    "reuse": {
+      "en": "End node",
+      "de": "Endknoten"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Position of the last node.",
+      "de": "Lage des letzten Knotens."
+    },
+    "reuse": {
+      "en": "Position of the last node.",
+      "de": "Lage des letzten Knotens."
+    }
+  },
+  "field": "nodeEnd",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "vector",
+    "length": 3,
+    "unit": "m"
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

@@ -35,6 +35,7 @@ export type WgpuHostIoRequest =
   | { readonly op: "download-media-export"; readonly filename: string; readonly mimeType: string }
   | { readonly op: "write-clipboard"; readonly text: string }
   | { readonly op: "request-file-open"; readonly accept: string; readonly readAs?: string; readonly multiple?: boolean; readonly maxFileBytes?: number }
+  | { readonly op: "import-held-file"; readonly token: number; readonly readAs?: string; readonly maxFileBytes: number }
   | { readonly op: "format-claims" }
   | { readonly op: "local-catalog-admit"; readonly document: import("@semio-tech/framework/config/mutations").LocalDocument }
   | { readonly op: "local-catalog-retire"; readonly documentId: string }
@@ -544,6 +545,15 @@ function createSocketDoor(): (request: Extract<WgpuHostIoRequest, { op: "socket"
   };
 }
 
+/** 📏️ A bounded read the page neither tracks nor cancels; the shell lists the import once the bytes arrive. */
+const UNTRACKED_READ = { signal: new AbortController().signal, progress: () => {} };
+
+/** 🚧️ The answer for a file above its limit; every other failure is thrown on. */
+function sizeRefusalJson(error: unknown): string {
+  if (error instanceof FileOpenSizeRefusalV1) return JSON.stringify({ refusal: { notice: "import-size-limit", file: error.fileName, maximumBytes: error.maximumBytes } });
+  throw error;
+}
+
 /** 🚪️ The page-owned implementation of {@link WgpuHostIo}. */
 export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPickedFiles(), formatCatalog?: PickedFileFormatCatalogPortV1, localCatalog?: WgpuLocalCatalog): WgpuHostIo {
   const socketDoor = createSocketDoor();
@@ -570,14 +580,17 @@ export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPi
       try {
         const opened = request.maxFileBytes == null
           ? await openFiles(request.accept, request.readAs, Boolean(request.multiple))
-          : await readSelectedFilesBoundedV1(await requestFileSelectionV1(request.accept, request.multiple), request.readAs, request.maxFileBytes, {
-            signal: new AbortController().signal,
-            progress: () => {},
-          });
+          : await readSelectedFilesBoundedV1(await requestFileSelectionV1(request.accept, request.multiple), request.readAs, request.maxFileBytes, UNTRACKED_READ);
         return JSON.stringify(opened);
       } catch (error) {
-        if (error instanceof FileOpenSizeRefusalV1) return JSON.stringify({ refusal: { notice: "import-size-limit", file: error.fileName } });
-        throw error;
+        return sizeRefusalJson(error);
+      }
+    }
+    if (request.op === "import-held-file") {
+      try {
+        return JSON.stringify(await readSelectedFilesBoundedV1([pickedFiles.take(request.token)], request.readAs, request.maxFileBytes, UNTRACKED_READ));
+      } catch (error) {
+        return sizeRefusalJson(error);
       }
     }
     if (request.op === "local-catalog-admit" || request.op === "local-catalog-retire") {

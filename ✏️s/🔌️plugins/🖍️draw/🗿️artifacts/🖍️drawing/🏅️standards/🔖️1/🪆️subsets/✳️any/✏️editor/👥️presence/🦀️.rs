@@ -17,11 +17,17 @@ pub struct DrawingPresence {
     pub engagement_input: String,
     #[dsl(block)]
     pub camera: store::Viewport2d,
+    /// 👻️ The gesture in flight as one polyline `[x, y, …]` in drawing coordinates, empty when there is none.
+    pub outline: Vec<f64>,
+    /// ✂️ The point index where each further contour of the outline starts.
+    pub breaks: Vec<f64>,
+    /// 🔀️ The matrix the gesture in flight applies to the selection, empty when it moves nothing.
+    pub transform: Vec<f64>,
 }
 
 impl Default for DrawingPresence {
     fn default() -> Self {
-        Self { engagement_input: String::new(), camera: store::Viewport2d { x: 512.0, y: 512.0, zoom: 0.75 } }
+        Self { engagement_input: String::new(), camera: store::Viewport2d { x: 512.0, y: 512.0, zoom: 0.75 }, outline: Vec::new(), breaks: Vec::new(), transform: Vec::new() }
     }
 }
 
@@ -34,6 +40,12 @@ pub struct DrawingPresenceDiff {
     pub engagement_input: Option<String>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub camera: Option<store::Viewport2d>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub outline: Option<Vec<f64>>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub breaks: Option<Vec<f64>>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub transform: Option<Vec<f64>>,
 }
 
 impl protocol::MutationDiff<DrawingPresence> for DrawingPresenceDiff {}
@@ -46,24 +58,33 @@ impl protocol::ColdMutationDiff<DrawingPresence> for DrawingPresenceDiff {
         if other.camera.is_some() {
             self.camera = other.camera;
         }
+        if other.outline.is_some() {
+            self.outline = other.outline;
+        }
+        if other.breaks.is_some() {
+            self.breaks = other.breaks;
+        }
+        if other.transform.is_some() {
+            self.transform = other.transform;
+        }
     }
 
     fn apply(&self, unpublished: &mut DrawingPresence, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
         let base = &*unpublished;
-        *unpublished = DrawingPresence { engagement_input: self.engagement_input.clone().unwrap_or_else(|| base.engagement_input.clone()), camera: self.camera.clone().unwrap_or_else(|| base.camera.clone()) };
+        *unpublished = DrawingPresence { engagement_input: self.engagement_input.clone().unwrap_or_else(|| base.engagement_input.clone()), camera: self.camera.clone().unwrap_or_else(|| base.camera.clone()), outline: self.outline.clone().unwrap_or_else(|| base.outline.clone()), breaks: self.breaks.clone().unwrap_or_else(|| base.breaks.clone()), transform: self.transform.clone().unwrap_or_else(|| base.transform.clone()) };
         Ok(())
     }
 }
 
 impl protocol::DiffAlgebra<DrawingPresence> for DrawingPresenceDiff {
     fn is_empty(&self) -> bool {
-        self.engagement_input.is_none() && self.camera.is_none()
+        self.engagement_input.is_none() && self.camera.is_none() && self.outline.is_none() && self.breaks.is_none() && self.transform.is_none()
     }
 }
 
 impl protocol::ColdDiffAlgebra<DrawingPresence> for DrawingPresenceDiff {
     fn inverse(&self, base: &DrawingPresence) -> Self {
-        Self { engagement_input: self.engagement_input.as_ref().map(|_| base.engagement_input.clone()), camera: self.camera.as_ref().map(|_| base.camera.clone()) }
+        Self { engagement_input: self.engagement_input.as_ref().map(|_| base.engagement_input.clone()), camera: self.camera.as_ref().map(|_| base.camera.clone()), outline: self.outline.as_ref().map(|_| base.outline.clone()), breaks: self.breaks.as_ref().map(|_| base.breaks.clone()), transform: self.transform.as_ref().map(|_| base.transform.clone()) }
     }
 }
 
@@ -136,7 +157,8 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Drawi
 //#endregion 🔖️Presence
 
 //#region 🔖️PresenceMutation
-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum)]
+#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslOwnedReceiving)]
+#[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub enum DrawingPresenceMutation {
     #[dsl(key = "set")]
@@ -144,6 +166,12 @@ pub enum DrawingPresenceMutation {
         engagement_input: String,
         #[dsl(block)]
         camera: store::Viewport2d,
+    },
+    #[dsl(key = "gesture")]
+    Gesture {
+        outline: Vec<f64>,
+        breaks: Vec<f64>,
+        transform: Vec<f64>,
     },
 }
 
@@ -168,11 +196,27 @@ impl Mutation<DrawingPresence> for DrawingPresenceMutation {
         outcome_classes: &[protocol::MutationOutcomeClass::Applied],
         composition: protocol::MutationComposition::Atomic,
         required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+    }, protocol::MutationLeafDescriptor {
+        schema_version: 1,
+        owner: "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence",
+        semantic_kind: "share-gesture",
+        display_name: "Share Gesture",
+        emoji: "👻️",
+        aggregate_variant: "Gesture",
+        payload_schema: "🧬️schema/🔣️.json",
+        text_opcode: None,
+        binary_tag: None,
+        invertibility: protocol::MutationInvertibility::ExplicitMutation,
+        diff_participation: protocol::MutationDiffParticipation::Detect,
+        outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+        composition: protocol::MutationComposition::Atomic,
+        required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
     }];
 
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
         match self {
             Self::Set { .. } => &Self::DESCRIPTORS[0],
+            Self::Gesture { .. } => &Self::DESCRIPTORS[1],
         }
     }
 }
@@ -181,11 +225,15 @@ impl protocol::ColdMutation<DrawingPresence> for DrawingPresenceMutation {
     type ReferenceDiff = DrawingPresenceDiff;
     fn diff(&self, base: &DrawingPresence) -> protocol::MutationOutcome<DrawingPresenceDiff> {
         match self {
-            Self::Set { engagement_input, camera } => protocol::MutationOutcome::new(DrawingPresenceDiff { engagement_input: (&base.engagement_input != engagement_input).then(|| engagement_input.clone()), camera: (&base.camera != camera).then(|| camera.clone()) }),
+            Self::Set { engagement_input, camera } => protocol::MutationOutcome::new(DrawingPresenceDiff { engagement_input: (&base.engagement_input != engagement_input).then(|| engagement_input.clone()), camera: (&base.camera != camera).then(|| camera.clone()), ..Default::default() }),
+            Self::Gesture { outline, breaks, transform } => protocol::MutationOutcome::new(DrawingPresenceDiff { outline: (&base.outline != outline).then(|| outline.clone()), breaks: (&base.breaks != breaks).then(|| breaks.clone()), transform: (&base.transform != transform).then(|| transform.clone()), ..Default::default() }),
         }
     }
     fn inverse(&self, base: &DrawingPresence) -> Result<Vec<Self>, semio_framework_value::ValueError> {
-        Ok(vec![Self::Set { engagement_input: base.engagement_input.clone(), camera: base.camera.clone() }])
+        Ok(vec![match self {
+            Self::Set { .. } => Self::Set { engagement_input: base.engagement_input.clone(), camera: base.camera.clone() },
+            Self::Gesture { .. } => Self::Gesture { outline: base.outline.clone(), breaks: base.breaks.clone(), transform: base.transform.clone() },
+        }])
     }
 }
 
@@ -223,6 +271,7 @@ impl protocol::OpBinary for DrawingPresenceMutation {
         dsl::variants_binary::decode_op(bytes)
     }
 }
+dsl::original_ordinal_operation_receiving!(DrawingPresenceMutation);
 //#endregion 🔖️PresenceMutation
 
 

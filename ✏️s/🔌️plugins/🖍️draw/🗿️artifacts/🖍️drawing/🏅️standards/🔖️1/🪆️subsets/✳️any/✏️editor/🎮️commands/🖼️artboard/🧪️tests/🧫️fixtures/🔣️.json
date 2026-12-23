@@ -1,0 +1,14 @@
+{
+  "size": [
+    { "dimension": "width", "value": 640, "mutations": 1 },
+    { "dimension": "height", "value": 1024, "mutations": 0 },
+    { "dimension": "width", "value": 0, "mutations": null },
+    { "dimension": "depth", "value": 10, "mutations": null }
+  ],
+  "fit": [
+    { "name": "offset artwork moves to the origin", "rectangles": [{ "x": 10, "y": 20, "width": 100, "height": 50, "visible": true, "locked": false }], "mutations": 2 },
+    { "name": "artwork at the origin only resizes", "rectangles": [{ "x": 0, "y": 0, "width": 100, "height": 50, "visible": true, "locked": false }], "mutations": 1 },
+    { "name": "locked artwork refuses a move", "rectangles": [{ "x": 10, "y": 20, "width": 100, "height": 50, "visible": true, "locked": true }], "mutations": null },
+    { "name": "hidden artwork is no artwork", "rectangles": [{ "x": 10, "y": 20, "width": 100, "height": 50, "visible": false, "locked": false }], "mutations": null }
+  ]
+}

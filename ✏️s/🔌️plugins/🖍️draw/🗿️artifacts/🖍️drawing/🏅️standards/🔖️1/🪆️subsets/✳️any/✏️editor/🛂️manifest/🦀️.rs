@@ -5,10 +5,11 @@ use semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_DOMAIN
 use semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_GRANULARITY;
 use semio_s_artifact_draw_drawing_editor_interaction::DRAWING_POINT_DOMAIN;
 use semio_s_artifact_draw_drawing_editor_interaction::drawing_manifest_action;
+use semio_s_artifact_draw_drawing_editor_commands::cycle_selection::{gesture_next, gesture_previous};
 use semio_s_artifact_draw_drawing_editor_commands::nudge_selection::{nudge_selection_left, nudge_selection_left_fast, nudge_selection_right, nudge_selection_right_fast, nudge_selection_up, nudge_selection_up_fast, nudge_selection_down, nudge_selection_down_fast};
 use semio_s_artifact_draw_drawing_editor_tool::{DrawingGesturePreview, DrawingSession};
 use semio_s_artifact_draw_drawing_editor_commands::{import_image, add_layer, combine_boolean, commit_document, delete_layer, delete_selection, drop_layer_kind, duplicate_layer, engagement_input, engagement_submit, export_document, edit_selection, edit_path, edit_fill, move_layer, patch_layer, patch_layers, set_active_example, set_camera, set_camera_zoom, load_document_json, set_selected_opacity, replace_document, toggle_layer_visible};
-use semio_s_artifact_draw_drawing_editor_tool::{canvas_commit_draft, canvas_double_click, canvas_escape, canvas_pointer_move, canvas_pointer_up};
+use semio_s_artifact_draw_drawing_editor_tool::{canvas_commit_draft, canvas_double_click, canvas_draft_backspace, canvas_escape, canvas_pointer_move, canvas_pointer_up};
 use semio_s_artifact_draw_drawing_editor_tool as canvas_pointer_down;
 use semio_s_artifact_draw_drawing_editor_tool::modes::edit;
 use semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas as canvas_window;
@@ -146,9 +147,23 @@ fn drawing_layer_field_arg() -> semio_plugin::ActionArgDef {
             semio_plugin::ActionArgOption::new("textContent", LocalizedLabel::native("Text Content", "Textinhalt")),
             semio_plugin::ActionArgOption::new("textSize", LocalizedLabel::native("Text Size", "Schriftgröße")),
             semio_plugin::ActionArgOption::new("fontFamily",LocalizedLabel::native("Font Family","Schriftfamilie")),
+            semio_plugin::ActionArgOption::new("textAlign",LocalizedLabel::native("Text Alignment","Textausrichtung")),
+            semio_plugin::ActionArgOption::new("textBoxWidth",LocalizedLabel::native("Box Width","Rahmenbreite")),
+            semio_plugin::ActionArgOption::new("textLineHeight",LocalizedLabel::native("Line Height","Zeilenhöhe")),
+            semio_plugin::ActionArgOption::new("textItalic",LocalizedLabel::native("Italic","Kursiv")),
+            semio_plugin::ActionArgOption::new("textPathStartOffset",LocalizedLabel::native("Start Offset","Startversatz")),
+            semio_plugin::ActionArgOption::new("textPathSide",LocalizedLabel::native("Side of Path","Pfadseite")),
+            semio_plugin::ActionArgOption::new("textLetterSpacing",LocalizedLabel::native("Letter Spacing","Zeichenabstand")),
             semio_plugin::ActionArgOption::new("imageKey", LocalizedLabel::native("Image Asset Key", "Bildressourcenschlüssel")),
+            semio_plugin::ActionArgOption::new("imageCropX", LocalizedLabel::native("Crop Left", "Zuschnitt links")),
+            semio_plugin::ActionArgOption::new("imageCropY", LocalizedLabel::native("Crop Top", "Zuschnitt oben")),
+            semio_plugin::ActionArgOption::new("imageCropWidth", LocalizedLabel::native("Crop Width", "Zuschnittbreite")),
+            semio_plugin::ActionArgOption::new("imageCropHeight", LocalizedLabel::native("Crop Height", "Zuschnitthöhe")),
             semio_plugin::ActionArgOption::new("imageWidth", LocalizedLabel::native("Image Width", "Bildbreite")),
             semio_plugin::ActionArgOption::new("imageHeight", LocalizedLabel::native("Image Height", "Bildhöhe")),
+            semio_plugin::ActionArgOption::new("imageFill", LocalizedLabel::native("Fill Frame", "Rahmen füllen")),
+            semio_plugin::ActionArgOption::new("imageReset", LocalizedLabel::native("Reset to Original Size", "Auf Originalgröße zurücksetzen")),
+            semio_plugin::ActionArgOption::new("imageProportions", LocalizedLabel::native("Restore Proportions", "Seitenverhältnis wiederherstellen")),
             semio_plugin::ActionArgOption::new("rectX", LocalizedLabel::native("Rectangle X", "Rechteck X")),
             semio_plugin::ActionArgOption::new("rectY", LocalizedLabel::native("Rectangle Y", "Rechteck Y")),
             semio_plugin::ActionArgOption::new("rectWidth", LocalizedLabel::native("Rectangle Width", "Rechteckbreite")),
@@ -180,6 +195,19 @@ fn drawing_layer_field_arg() -> semio_plugin::ActionArgDef {
             semio_plugin::ActionArgOption::new("strokeCap", LocalizedLabel::native("Line Caps", "Linienenden")),
             semio_plugin::ActionArgOption::new("strokeJoin", LocalizedLabel::native("Line Joins", "Linienverbindungen")),
             semio_plugin::ActionArgOption::new("strokeDash", LocalizedLabel::native("Dash Pattern", "Strichmuster")),
+            semio_plugin::ActionArgOption::new("strokeMiterLimit", LocalizedLabel::native("Miter Limit", "Gehrungsgrenze")),
+            semio_plugin::ActionArgOption::new("strokeDashOffset", LocalizedLabel::native("Dash Offset", "Strichversatz")),
+            semio_plugin::ActionArgOption::new("strokeAlign", LocalizedLabel::native("Stroke Alignment", "Konturausrichtung")),
+            semio_plugin::ActionArgOption::new("strokeStartArrow", LocalizedLabel::native("Start Arrowhead", "Pfeilspitze am Anfang")),
+            semio_plugin::ActionArgOption::new("strokeEndArrow", LocalizedLabel::native("End Arrowhead", "Pfeilspitze am Ende")),
+            semio_plugin::ActionArgOption::new("layerBlur", LocalizedLabel::native("Layer Blur", "Ebenenunschärfe")),
+            semio_plugin::ActionArgOption::new("shadowEnabled", LocalizedLabel::native("Drop Shadow", "Schlagschatten")),
+            semio_plugin::ActionArgOption::new("shadowColor", LocalizedLabel::native("Shadow Colour", "Schattenfarbe")),
+            semio_plugin::ActionArgOption::new("shadowOpacity", LocalizedLabel::native("Shadow Opacity", "Schattendeckkraft")),
+            semio_plugin::ActionArgOption::new("shadowOffsetX", LocalizedLabel::native("Shadow Offset X", "Schattenversatz X")),
+            semio_plugin::ActionArgOption::new("shadowOffsetY", LocalizedLabel::native("Shadow Offset Y", "Schattenversatz Y")),
+            semio_plugin::ActionArgOption::new("shadowBlur", LocalizedLabel::native("Shadow Blur", "Schattenunschärfe")),
+            semio_plugin::ActionArgOption::new("maskMode", LocalizedLabel::native("Group Mask", "Gruppenmaske")),
             semio_plugin::ActionArgOption::new("strokeWidth", LocalizedLabel::native("Stroke Width", "Strichstärke")),
             semio_plugin::ActionArgOption::new("transformX", LocalizedLabel::native("Transform X", "Transformation X")),
             semio_plugin::ActionArgOption::new("transformY", LocalizedLabel::native("Transform Y", "Transformation Y")),
@@ -198,6 +226,10 @@ fn drawing_layer_field_arg() -> semio_plugin::ActionArgDef {
 /// number and string properties (see `patch_layer::patch_value_json`).
 fn drawing_layer_value_arg() -> semio_plugin::ActionArgDef {
     semio_plugin::ActionArgDef::json_text("value", LocalizedLabel::native("Value", "Wert")).describe(LocalizedLabel::native("JSON text: a quoted string for name/blendMode/fillColor, a number for opacity/strokeWidth/transforms, true/false for visible/locked.", "JSON-Text: eine Zeichenkette in Anführungszeichen für name/blendMode/fillColor, eine Zahl für opacity/strokeWidth/Transformationen, true/false für visible/locked.")).required()
+}
+/// ⌨️ The arguments a chord passes to `editSelection`.
+fn drawing_operation_args(operation: &str) -> semio_framework_value::DslValue {
+    semio_framework_value::DslValue::object([("operation".to_string(), semio_framework_value::DslValue::String(operation.to_string()))])
 }
 /// 🧰️ One canvas utility declaration (id/label/icon reused verbatim from the retired `utilities()` impl).
 fn drawing_utility(id: &str, label: impl Into<LocalizedLabel>, icon: &str, group: &str, category: UtilityCategory) -> UtilityDefinition {
@@ -262,7 +294,7 @@ fn create_drawing_app_part_1(builder: semio_plugin::app::EditorBuilder, engageme
                     .use_when(["import an svg", "open an svg file", "load an svg drawing"]),
             )
             .action_interactive_job("importSvg", semio_plugin::InteractiveJobClassification::Migrated)
-            .command(semio_plugin::CommandDefinition { in_palette:false, ..semio_plugin::CommandDefinition::bounded_catalog("importImage", LocalizedLabel::native("Import PNG Image","PNG-Bild importieren"), "transfer", ActionKind::Mutation) })
+            .command(semio_plugin::CommandDefinition { in_palette:false, ..semio_plugin::CommandDefinition::bounded_catalog("importImage", LocalizedLabel::native("Import PNG Image","PNG-Bild importieren"), "transfer", ActionKind::Mutation).with_args(semio_plugin::ActionArgDef::media_clipboard(&["image/png","image/jpeg","image/svg+xml"], 67_108_864)) })
             .action_interactive_job("importImage", semio_plugin::InteractiveJobClassification::Migrated)
             .command(
                 semio_plugin::CommandDefinition::bounded_catalog("combineBoolean", LocalizedLabel::native("Combine Boolean", "Boolean kombinieren"), "document", ActionKind::Mutation)
@@ -290,15 +322,17 @@ fn create_drawing_app_part_1(builder: semio_plugin::app::EditorBuilder, engageme
             .action_interactive_job("combineBoolean", semio_plugin::InteractiveJobClassification::Migrated)
             .command(semio_plugin::CommandDefinition::bounded_catalog("editSelection", LocalizedLabel::native("Arrange Selection", "Auswahl anordnen"), "document", ActionKind::Mutation)
                 .describe(LocalizedLabel::native(
-                    "Arranges the given layers, or the current selection when none are given, in one undoable step: groups or ungroups them, duplicates or deletes them, moves them one step or all the way to the front or back, aligns their edges or centres (two or more layers), or distributes them evenly (three or more). Every layer must be unlocked; grouping, duplicating, deleting and reordering need layers of one parent group.",
-                    "Ordnet die angegebenen Ebenen, oder die aktuelle Auswahl, wenn keine angegeben sind, in einem rückgängig machbaren Schritt an: gruppiert sie oder hebt ihre Gruppierung auf, dupliziert oder löscht sie, verschiebt sie eine Ebene oder ganz nach vorne oder hinten, richtet ihre Kanten oder Mitten aus (ab zwei Ebenen) oder verteilt sie gleichmäßig (ab drei Ebenen). Jede Ebene muss entsperrt sein; Gruppieren, Duplizieren, Löschen und Umordnen verlangen Ebenen derselben Gruppe.",
+                    "Arranges the given layers, or the current selection when none are given, in one undoable step: groups or ungroups them, duplicates or deletes them, moves them one step or all the way to the front or back, aligns their edges or centres (two or more layers), or distributes them evenly (three or more), converts shapes to paths, mirrors them or turns them by a quarter, locks or hides them, unlocks or shows every layer, or inverts the selection. Every edited layer must be unlocked; grouping, duplicating, deleting and reordering need layers of one parent group.",
+                    "Ordnet die angegebenen Ebenen, oder die aktuelle Auswahl, wenn keine angegeben sind, in einem rückgängig machbaren Schritt an: gruppiert sie oder hebt ihre Gruppierung auf, dupliziert oder löscht sie, verschiebt sie eine Ebene oder ganz nach vorne oder hinten, richtet ihre Kanten oder Mitten aus (ab zwei Ebenen) oder verteilt sie gleichmäßig (ab drei Ebenen), wandelt Formen in Pfade um, spiegelt sie oder dreht sie um eine Vierteldrehung, sperrt oder blendet sie aus, entsperrt oder zeigt alle Ebenen oder kehrt die Auswahl um. Jede bearbeitete Ebene muss entsperrt sein; Gruppieren, Duplizieren, Löschen und Umordnen verlangen Ebenen derselben Gruppe.",
                 ))
-                .use_when(["group the selected shapes", "ungroup the selection", "duplicate the selection", "delete the selected layers", "bring the selection forward", "send the selection to the back", "align the selected layers", "distribute the selection evenly"])
+                .use_when(["group the selected shapes", "ungroup the selection", "duplicate the selection", "delete the selected layers", "bring the selection forward", "send the selection to the back", "align the selected layers", "distribute the selection evenly", "flip the selection", "rotate the selection by 90 degrees", "lock or hide the selection", "unlock or show all layers", "invert the selection", "convert shapes to paths"])
                 .with_args(vec![semio_plugin::ActionArgDef::select("operation", LocalizedLabel::native("Operation", "Aktion"), vec![
                     semio_plugin::ActionArgOption::new("group", LocalizedLabel::native("Group", "Gruppieren")),
                     semio_plugin::ActionArgOption::new("duplicate", LocalizedLabel::native("Duplicate", "Duplizieren")),
                     semio_plugin::ActionArgOption::new("delete", LocalizedLabel::native("Delete", "Löschen")),
                     semio_plugin::ActionArgOption::new("ungroup", LocalizedLabel::native("Ungroup", "Gruppierung aufheben")),
+                    semio_plugin::ActionArgOption::new("makeClippingMask", LocalizedLabel::native("Make Clipping Mask", "Schnittmaske erstellen")),
+                    semio_plugin::ActionArgOption::new("releaseClippingMask", LocalizedLabel::native("Release Clipping Mask", "Schnittmaske zurückwandeln")),
                     semio_plugin::ActionArgOption::new("bringForward", LocalizedLabel::native("Bring Forward", "Eine Ebene nach vorne")),
                     semio_plugin::ActionArgOption::new("sendBackward", LocalizedLabel::native("Send Backward", "Eine Ebene nach hinten")),
                     semio_plugin::ActionArgOption::new("bringToFront", LocalizedLabel::native("Bring to Front", "In den Vordergrund")),
@@ -311,8 +345,130 @@ fn create_drawing_app_part_1(builder: semio_plugin::app::EditorBuilder, engageme
                     semio_plugin::ActionArgOption::new("alignBottom", LocalizedLabel::native("Align Bottom", "Unten ausrichten")),
                     semio_plugin::ActionArgOption::new("distributeHorizontal", LocalizedLabel::native("Distribute Horizontally", "Horizontal verteilen")),
                     semio_plugin::ActionArgOption::new("distributeVertical", LocalizedLabel::native("Distribute Vertically", "Vertikal verteilen")),
-                ]).required(), semio_plugin::ActionArgDef::text_list("ids", LocalizedLabel::native("Layers", "Ebenen"))]))
+                    semio_plugin::ActionArgOption::new("toPath", LocalizedLabel::native("Convert to Path", "In Pfad umwandeln")),
+                    semio_plugin::ActionArgOption::new("flipHorizontal", LocalizedLabel::native("Flip Horizontal", "Horizontal spiegeln")),
+                    semio_plugin::ActionArgOption::new("flipVertical", LocalizedLabel::native("Flip Vertical", "Vertikal spiegeln")),
+                    semio_plugin::ActionArgOption::new("rotateLeft90", LocalizedLabel::native("Rotate 90° Left", "90° nach links drehen")),
+                    semio_plugin::ActionArgOption::new("rotateRight90", LocalizedLabel::native("Rotate 90° Right", "90° nach rechts drehen")),
+                    semio_plugin::ActionArgOption::new("lock", LocalizedLabel::native("Lock", "Sperren")),
+                    semio_plugin::ActionArgOption::new("unlockAll", LocalizedLabel::native("Unlock All", "Alle entsperren")),
+                    semio_plugin::ActionArgOption::new("hide", LocalizedLabel::native("Hide", "Ausblenden")),
+                    semio_plugin::ActionArgOption::new("showAll", LocalizedLabel::native("Show All", "Alle einblenden")),
+                    semio_plugin::ActionArgOption::new("invertSelection", LocalizedLabel::native("Invert Selection", "Auswahl umkehren")),
+                    semio_plugin::ActionArgOption::new("joinPaths", LocalizedLabel::native("Join Paths", "Pfade verbinden")),
+                    semio_plugin::ActionArgOption::new("combinePaths", LocalizedLabel::native("Make Compound Path", "Zusammengesetzten Pfad erstellen")),
+                    semio_plugin::ActionArgOption::new("releaseCompound", LocalizedLabel::native("Release Compound Path", "Zusammengesetzten Pfad lösen")),
+                    semio_plugin::ActionArgOption::new("attachTextToPath", LocalizedLabel::native("Attach Text to Path", "Text an Pfad binden")),
+                    semio_plugin::ActionArgOption::new("detachTextFromPath", LocalizedLabel::native("Detach Text from Path", "Text vom Pfad lösen")),
+                    semio_plugin::ActionArgOption::new("cutPath", LocalizedLabel::native("Cut Path at Anchors", "Pfad an Ankerpunkten schneiden")),
+                    semio_plugin::ActionArgOption::new("setX", LocalizedLabel::native("Set X", "X setzen")),
+                    semio_plugin::ActionArgOption::new("setY", LocalizedLabel::native("Set Y", "Y setzen")),
+                    semio_plugin::ActionArgOption::new("setWidth", LocalizedLabel::native("Set Width", "Breite setzen")),
+                    semio_plugin::ActionArgOption::new("setHeight", LocalizedLabel::native("Set Height", "Höhe setzen")),
+                    semio_plugin::ActionArgOption::new("setRotation", LocalizedLabel::native("Set Rotation", "Drehung setzen")),
+                    semio_plugin::ActionArgOption::new("setSkew", LocalizedLabel::native("Set Skew", "Neigung setzen")),
+                    semio_plugin::ActionArgOption::new("spaceHorizontal", LocalizedLabel::native("Space Horizontally", "Horizontal mit Abstand verteilen")),
+                    semio_plugin::ActionArgOption::new("spaceVertical", LocalizedLabel::native("Space Vertically", "Vertikal mit Abstand verteilen")),
+                    semio_plugin::ActionArgOption::new("alignLeftToArtboard", LocalizedLabel::native("Align Left to Artboard", "Links ausrichten an der Zeichenfläche")),
+                    semio_plugin::ActionArgOption::new("alignCenterToArtboard", LocalizedLabel::native("Align Center to Artboard", "Horizontal zentrieren an der Zeichenfläche")),
+                    semio_plugin::ActionArgOption::new("alignRightToArtboard", LocalizedLabel::native("Align Right to Artboard", "Rechts ausrichten an der Zeichenfläche")),
+                    semio_plugin::ActionArgOption::new("alignTopToArtboard", LocalizedLabel::native("Align Top to Artboard", "Oben ausrichten an der Zeichenfläche")),
+                    semio_plugin::ActionArgOption::new("alignMiddleToArtboard", LocalizedLabel::native("Align Middle to Artboard", "Vertikal zentrieren an der Zeichenfläche")),
+                    semio_plugin::ActionArgOption::new("alignBottomToArtboard", LocalizedLabel::native("Align Bottom to Artboard", "Unten ausrichten an der Zeichenfläche")),
+                    semio_plugin::ActionArgOption::new("distributeHorizontalToArtboard", LocalizedLabel::native("Distribute Horizontally to Artboard", "Horizontal verteilen an der Zeichenfläche")),
+                    semio_plugin::ActionArgOption::new("distributeVerticalToArtboard", LocalizedLabel::native("Distribute Vertically to Artboard", "Vertikal verteilen an der Zeichenfläche")),
+                    semio_plugin::ActionArgOption::new("alignLeftToKey", LocalizedLabel::native("Align Left to First Selected", "Links ausrichten am zuerst Gewählten")),
+                    semio_plugin::ActionArgOption::new("alignCenterToKey", LocalizedLabel::native("Align Center to First Selected", "Horizontal zentrieren am zuerst Gewählten")),
+                    semio_plugin::ActionArgOption::new("alignRightToKey", LocalizedLabel::native("Align Right to First Selected", "Rechts ausrichten am zuerst Gewählten")),
+                    semio_plugin::ActionArgOption::new("alignTopToKey", LocalizedLabel::native("Align Top to First Selected", "Oben ausrichten am zuerst Gewählten")),
+                    semio_plugin::ActionArgOption::new("alignMiddleToKey", LocalizedLabel::native("Align Middle to First Selected", "Vertikal zentrieren am zuerst Gewählten")),
+                    semio_plugin::ActionArgOption::new("alignBottomToKey", LocalizedLabel::native("Align Bottom to First Selected", "Unten ausrichten am zuerst Gewählten")),
+                    semio_plugin::ActionArgOption::new("duplicateAgain", LocalizedLabel::native("Duplicate Again", "Erneut duplizieren")),
+                    semio_plugin::ActionArgOption::new("option", LocalizedLabel::native("Change Panel Setting", "Bedienfeldeinstellung ändern")),
+                    semio_plugin::ActionArgOption::new("find", LocalizedLabel::native("Select Layers by Name", "Ebenen nach Name wählen")),
+                    semio_plugin::ActionArgOption::new("enterGroup", LocalizedLabel::native("Enter Group", "Gruppe betreten")),
+                    semio_plugin::ActionArgOption::new("leaveGroup", LocalizedLabel::native("Leave Group", "Gruppe verlassen")),
+                    semio_plugin::ActionArgOption::new("searchLayers", LocalizedLabel::native("Search Layers", "Ebenen suchen")),
+                    semio_plugin::ActionArgOption::new("renameLayer", LocalizedLabel::native("Rename Layer", "Ebene umbenennen")),
+                    semio_plugin::ActionArgOption::new("moveIntoGroup", LocalizedLabel::native("Move into Group", "In Gruppe verschieben")),
+                    semio_plugin::ActionArgOption::new("moveOutOfGroup", LocalizedLabel::native("Move out of Group", "Aus Gruppe verschieben")),
+                ]).required(), semio_plugin::ActionArgDef::text_list("ids", LocalizedLabel::native("Layers", "Ebenen")), semio_plugin::ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert"))]))
             .action_interactive_job("editSelection", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("copyStyle", LocalizedLabel::native("Copy Style", "Stil kopieren"), "document", ActionKind::Mutation)
+                .describe(LocalizedLabel::native("Remembers fill, stroke, opacity and blend mode of the first selected layer without changing the document.", "Merkt sich Füllung, Kontur, Deckkraft und Mischmodus der ersten ausgewählten Ebene, ohne das Dokument zu ändern."))
+                .use_when(["copy the style", "remember how this layer looks"]))
+            .action_interactive_job("copyStyle", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("pasteStyle", LocalizedLabel::native("Paste Style", "Stil einfügen"), "document", ActionKind::Mutation)
+                .describe(LocalizedLabel::native("Gives the selected layers the copied fill, stroke, opacity and blend mode in one undoable step.", "Gibt den ausgewählten Ebenen in einem rückgängig machbaren Schritt die kopierte Füllung, Kontur, Deckkraft und den Mischmodus."))
+                .use_when(["paste the style", "apply the copied look"]))
+            .action_interactive_job("pasteStyle", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("outlineStroke", LocalizedLabel::native("Create Outlines", "In Pfade umwandeln"), "document", ActionKind::Mutation)
+                .describe(LocalizedLabel::native(
+                    "Turns the given layers, or the current selection, into paths in one undoable step: text becomes its glyph outlines, a stroke of a path or shape becomes a filled path with the fill kept underneath.",
+                    "Wandelt die angegebenen Ebenen, oder die aktuelle Auswahl, in einem rückgängig machbaren Schritt in Pfade um: Text wird zu seinen Zeichenumrissen, die Kontur eines Pfads oder einer Form zu einem gefüllten Pfad mit erhaltener Füllung darunter.",
+                ))
+                .use_when(["outline the stroke", "convert the stroke to a path", "convert text to outlines"])
+                .with_args(vec![semio_plugin::ActionArgDef::text_list("ids", LocalizedLabel::native("Layers", "Ebenen"))]))
+            .action_interactive_job("outlineStroke", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("flattenBoolean", LocalizedLabel::native("Flatten Boolean", "Boolean reduzieren"), "document", ActionKind::Mutation)
+                .describe(LocalizedLabel::native(
+                    "Turns the given Boolean layers, or the selected ones, into ordinary paths with the resolved geometry and removes their operands, in one undoable step.",
+                    "Wandelt die angegebenen oder ausgewählten Boolean-Ebenen in einem rückgängig machbaren Schritt in gewöhnliche Pfade mit der berechneten Geometrie um und entfernt ihre Operanden.",
+                ))
+                .use_when(["flatten the boolean", "expand the boolean shape", "apply the union"])
+                .with_args(vec![semio_plugin::ActionArgDef::text_list("ids", LocalizedLabel::native("Layers", "Ebenen"))]))
+            .action_interactive_job("flattenBoolean", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("offsetPath", LocalizedLabel::native("Offset Path", "Pfad versetzen"), "document", ActionKind::Mutation)
+                .describe(LocalizedLabel::native(
+                    "Adds a path offset outward (positive distance) or inward (negative distance) from each given or selected path or shape, in one undoable step; open paths only offset outward.",
+                    "Fügt zu jedem angegebenen oder ausgewählten Pfad in einem rückgängig machbaren Schritt einen nach aussen (positiver Abstand) oder nach innen (negativer Abstand) versetzten Pfad hinzu; offene Pfade lassen sich nur nach aussen versetzen.",
+                ))
+                .use_when(["offset the path", "inset the shape", "grow the outline by a distance"])
+                .with_args(vec![
+                    semio_plugin::ActionArgDef::number("distance", LocalizedLabel::native("Distance", "Abstand")).default_value(&10.0).required(),
+                    semio_plugin::ActionArgDef::select("join", LocalizedLabel::native("Corners", "Ecken"), vec![
+                        semio_plugin::ActionArgOption::new("miter", LocalizedLabel::native("Miter", "Gehrung")),
+                        semio_plugin::ActionArgOption::new("round", LocalizedLabel::native("Round", "Rund")),
+                        semio_plugin::ActionArgOption::new("bevel", LocalizedLabel::native("Bevel", "Fase")),
+                    ]).default_value(&"miter").required(),
+                    semio_plugin::ActionArgDef::text_list("ids", LocalizedLabel::native("Layers", "Ebenen")),
+                ]))
+            .action_interactive_job("offsetPath", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("previewPathOperation", LocalizedLabel::native("Preview Path Operation", "Pfadoperation vorschauen"), "document", ActionKind::View)
+                .describe(LocalizedLabel::native(
+                    "Draws the result of an offset, a Boolean operation or a simplification (distance is its tolerance) over the canvas without editing the document; Escape drops the preview.",
+                    "Zeichnet das Ergebnis eines Versatzes, einer Boolean-Operation oder einer Vereinfachung (Abstand ist die Toleranz) über die Zeichenfläche, ohne das Dokument zu ändern; Escape verwirft die Vorschau.",
+                ))
+                .use_when(["preview the offset", "preview the boolean result", "show the union before applying"])
+                .with_args(vec![
+                    semio_plugin::ActionArgDef::select("operation", LocalizedLabel::native("Operation", "Operation"), vec![
+                        semio_plugin::ActionArgOption::new("offset", LocalizedLabel::native("Offset Path", "Pfad versetzen")),
+                        semio_plugin::ActionArgOption::new("union", LocalizedLabel::native("Union", "Vereinigung")),
+                        semio_plugin::ActionArgOption::new("difference", LocalizedLabel::native("Subtract", "Abziehen")),
+                        semio_plugin::ActionArgOption::new("intersection", LocalizedLabel::native("Intersection", "Schnittmenge")),
+                        semio_plugin::ActionArgOption::new("xor", LocalizedLabel::native("Exclude", "Ausschließen")),
+                        semio_plugin::ActionArgOption::new("simplify", LocalizedLabel::native("Simplify", "Vereinfachen")),
+                    ]).default_value(&"offset").required(),
+                    semio_plugin::ActionArgDef::number("distance", LocalizedLabel::native("Distance", "Abstand")),
+                    semio_plugin::ActionArgDef::select("join", LocalizedLabel::native("Corners", "Ecken"), vec![
+                        semio_plugin::ActionArgOption::new("miter", LocalizedLabel::native("Miter", "Gehrung")),
+                        semio_plugin::ActionArgOption::new("round", LocalizedLabel::native("Round", "Rund")),
+                        semio_plugin::ActionArgOption::new("bevel", LocalizedLabel::native("Bevel", "Fase")),
+                    ]),
+                    semio_plugin::ActionArgDef::text_list("ids", LocalizedLabel::native("Layers", "Ebenen")),
+                ]))
+            .action_interactive_job("previewPathOperation", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("simplifyPaths", LocalizedLabel::native("Simplify Paths", "Pfade vereinfachen"), "document", ActionKind::Mutation)
+                .describe(LocalizedLabel::native(
+                    "Refits each given or selected path with fewer segments within the tolerance, keeping corners, in one undoable step.",
+                    "Passt jeden angegebenen oder ausgewählten Pfad mit weniger Segmenten innerhalb der Toleranz neu an, erhält Ecken und erfolgt in einem rückgängig machbaren Schritt.",
+                ))
+                .use_when(["simplify the path", "reduce the number of nodes", "smooth out a freehand line"])
+                .with_args(vec![
+                    semio_plugin::ActionArgDef::number("tolerance", LocalizedLabel::native("Tolerance", "Toleranz")).default_value(&1.0).required(),
+                    semio_plugin::ActionArgDef::text_list("ids", LocalizedLabel::native("Layers", "Ebenen")),
+                ]))
+            .action_interactive_job("simplifyPaths", semio_plugin::InteractiveJobClassification::Migrated)
             .command(semio_plugin::CommandDefinition::bounded_catalog("editPath", LocalizedLabel::native("Edit Path", "Pfad bearbeiten"), "document", ActionKind::Mutation)
                 .describe(LocalizedLabel::native(
                     "Edits one unlocked path layer's geometry in one undoable step, given as a JSON node edit: moves or deletes chosen anchors and control handles, sets one point's position or coordinate, splits, deletes or converts a segment between line and cubic curve, opens, closes or joins the path at a node, or reverses its direction.",
@@ -366,6 +522,12 @@ fn create_drawing_app_part_2(builder: semio_plugin::app::EditorBuilder) -> semio
             .action_with(semio_plugin::ActionDefinition::bounded_catalog("nudgeSelectionDownFast", LocalizedLabel::native("Nudge Down Fast", "Auswahl schnell nach unten verschieben"), ActionKind::Mutation))
             .action_audience("nudgeSelectionDownFast", semio_plugin::CapabilityAudience::Input)
             .action_interactive_job("nudgeSelectionDownFast", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(semio_plugin::ActionDefinition::bounded_catalog("gestureNext", LocalizedLabel::native("Select Next Layer", "Nächste Ebene wählen"), ActionKind::Mutation))
+            .action_audience("gestureNext", semio_plugin::CapabilityAudience::Input)
+            .action_interactive_job("gestureNext", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(semio_plugin::ActionDefinition::bounded_catalog("gesturePrevious", LocalizedLabel::native("Select Previous Layer", "Vorherige Ebene wählen"), ActionKind::Mutation))
+            .action_audience("gesturePrevious", semio_plugin::CapabilityAudience::Input)
+            .action_interactive_job("gesturePrevious", semio_plugin::InteractiveJobClassification::Migrated)
             .command(
                 semio_plugin::CommandDefinition::bounded_catalog("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", ActionKind::Mutation)
                     .describe(LocalizedLabel::native(
@@ -399,7 +561,10 @@ fn create_drawing_app_part_2(builder: semio_plugin::app::EditorBuilder) -> semio
                     .default_value(&export_document::DEFAULT_EXPORT_FORMAT),
                     semio_plugin::ActionArgDef {schema:semio_framework::ArgSchema::number(Some(1.0),Some(16384.0),Some(1.0),true),..semio_plugin::ActionArgDef::index("width",LocalizedLabel::native("PNG Width in Pixels","PNG-Breite in Pixeln"))},
                     semio_plugin::ActionArgDef {schema:semio_framework::ArgSchema::number(Some(1.0),Some(16384.0),Some(1.0),true),..semio_plugin::ActionArgDef::index("height",LocalizedLabel::native("PNG Height in Pixels","PNG-Höhe in Pixeln"))},
-                    semio_plugin::ActionArgDef::toggle("transparent",LocalizedLabel::native("Transparent PNG Background","Transparenter PNG-Hintergrund")).default_value(&true)]),
+                    semio_plugin::ActionArgDef {schema:semio_framework::ArgSchema::number(Some(0.01),Some(64.0),None,false),..semio_plugin::ActionArgDef::index("scale",LocalizedLabel::native("PNG Scale (1, 2, 3 or custom)","PNG-Maßstab (1, 2, 3 oder eigener)"))},
+                    semio_plugin::ActionArgDef::toggle("transparent",LocalizedLabel::native("Transparent Background (PNG, SVG, PDF)","Transparenter Hintergrund (PNG, SVG, PDF)")).default_value(&true),
+                    semio_plugin::ActionArgDef::toggle("selection",LocalizedLabel::native("Selection Only (PNG, SVG, PDF)","Nur Auswahl (PNG, SVG, PDF)")).default_value(&false),
+                    semio_plugin::ActionArgDef::toggle("clipboard",LocalizedLabel::native("Copy to Clipboard (SVG, PNG)","In die Zwischenablage kopieren (SVG, PNG)")).default_value(&false)]),
             )
             .action_interactive_job("exportDocument", semio_plugin::InteractiveJobClassification::Migrated)
             .command(
@@ -500,6 +665,8 @@ fn create_drawing_app_part_3(builder: semio_plugin::app::EditorBuilder) -> semio
             .action_interactive_job("canvasDoubleClick", semio_plugin::InteractiveJobClassification::Migrated)
             .action_with(drawing_input_event("canvasCommitDraft", LocalizedLabel::native("Canvas Commit Draft", "Leinwand-Entwurf übernehmen"), ActionKind::Mutation))
             .action_interactive_job("canvasCommitDraft", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(drawing_input_event("canvasDraftBackspace", LocalizedLabel::native("Remove Last Anchor or Delete Selection", "Letzten Ankerpunkt entfernen oder Auswahl löschen"), ActionKind::Mutation))
+            .action_interactive_job("canvasDraftBackspace", semio_plugin::InteractiveJobClassification::Migrated)
             .action_with(semio_plugin::ActionDefinition::new("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand-Zeiger bewegen"), ActionKind::View, "mouse-pointer").input_event())
             .action_interactive_job("canvasPointerMove", semio_plugin::InteractiveJobClassification::Migrated)
             .action_with(drawing_input_event("canvasEscape", LocalizedLabel::native("Canvas Escape", "Leinwand abbrechen"), ActionKind::View))
@@ -515,6 +682,101 @@ fn create_drawing_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semio
             .action_interactive_job("setCamera", semio_plugin::InteractiveJobClassification::Migrated)
             .action_with(drawing_internal_action("setCameraZoom", LocalizedLabel::native("Set Camera Zoom", "Kamerazoom festlegen"), ActionKind::View))
             .action_interactive_job("setCameraZoom", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("zoomIn", LocalizedLabel::native("Zoom In", "Vergrößern"), "view", ActionKind::View)
+                .describe(LocalizedLabel::native(
+                    "Zooms this canvas window in about its centre.",
+                    "Vergrößert dieses Fenster um seine Mitte.",
+                ))
+                .use_when(["zoom in", "look closer"]))
+            .action_interactive_job("zoomIn", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("zoomOut", LocalizedLabel::native("Zoom Out", "Verkleinern"), "view", ActionKind::View)
+                .describe(LocalizedLabel::native(
+                    "Zooms this canvas window out about its centre.",
+                    "Verkleinert dieses Fenster um seine Mitte.",
+                ))
+                .use_when(["zoom out"]))
+            .action_interactive_job("zoomOut", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("zoomActual", LocalizedLabel::native("Zoom to 100 %", "Auf 100 % zoomen"), "view", ActionKind::View)
+                .describe(LocalizedLabel::native(
+                    "Shows one document unit per screen pixel.",
+                    "Zeigt eine Dokumenteinheit pro Bildschirmpixel.",
+                ))
+                .use_when(["actual size", "reset zoom"]))
+            .action_interactive_job("zoomActual", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("fitArtboard", LocalizedLabel::native("Fit Artboard", "Zeichenfläche einpassen"), "view", ActionKind::View)
+                .describe(LocalizedLabel::native(
+                    "Frames the whole artboard in this canvas window.",
+                    "Passt die ganze Zeichenfläche in dieses Fenster ein.",
+                ))
+                .use_when(["show the whole page"]))
+            .action_interactive_job("fitArtboard", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("fitDrawing", LocalizedLabel::native("Fit Drawing", "Zeichnung einpassen"), "view", ActionKind::View)
+                .describe(LocalizedLabel::native(
+                    "Frames all visible artwork in this canvas window.",
+                    "Passt alle sichtbaren Elemente in dieses Fenster ein.",
+                ))
+                .use_when(["show everything", "zoom to fit"]))
+            .action_interactive_job("fitDrawing", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("fitSelection", LocalizedLabel::native("Fit Selection", "Auswahl einpassen"), "view", ActionKind::View)
+                .describe(LocalizedLabel::native(
+                    "Frames the selected layers in this canvas window.",
+                    "Passt die ausgewählten Ebenen in dieses Fenster ein.",
+                ))
+                .use_when(["zoom to selection"]))
+            .action_interactive_job("fitSelection", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("setGridVisible", LocalizedLabel::native("Show Grid", "Raster anzeigen"), "view", ActionKind::View)
+                .describe(LocalizedLabel::native(
+                    "Shows or hides the grid in this canvas window.",
+                    "Blendet das Raster in diesem Fenster ein oder aus.",
+                ))
+                .use_when(["show the grid", "hide the grid"]))
+            .action_interactive_job("setGridVisible", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("setRulersVisible", LocalizedLabel::native("Show Rulers", "Lineale anzeigen"), "view", ActionKind::View)
+                .describe(LocalizedLabel::native(
+                    "Shows or hides the rulers in this canvas window.",
+                    "Blendet die Lineale in diesem Fenster ein oder aus.",
+                ))
+                .use_when(["show rulers", "hide rulers"]))
+            .action_interactive_job("setRulersVisible", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(drawing_internal_action("setGridSpacing", LocalizedLabel::native("Set Grid Spacing", "Rasterabstand festlegen"), ActionKind::View))
+            .action_interactive_job("setGridSpacing", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(drawing_internal_action("setArtboardSize", LocalizedLabel::native("Set Artboard Size", "Größe der Zeichenfläche festlegen"), ActionKind::Mutation))
+            .action_interactive_job("setArtboardSize", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("fitArtboardToDrawing", LocalizedLabel::native("Fit Artboard to Drawing", "Zeichenfläche an Zeichnung anpassen"), "document", ActionKind::Mutation)
+                .describe(LocalizedLabel::native(
+                    "Sizes the artboard to the visible artwork and moves the artwork to its origin.",
+                    "Bemisst die Zeichenfläche nach den sichtbaren Elementen und verschiebt diese an den Ursprung.",
+                ))
+                .use_when(["trim the artboard", "crop the page to the artwork"]))
+            .action_interactive_job("fitArtboardToDrawing", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("setSnapObjects", LocalizedLabel::native("Snap to Objects", "An Objekten ausrichten"), "view", ActionKind::View)
+                .describe(LocalizedLabel::native(
+                    "Turns snapping to object, artboard and path point positions on or off for this canvas window.",
+                    "Schaltet das Einrasten an Objekt-, Zeichenflächen- und Pfadpunktpositionen für dieses Fenster ein oder aus.",
+                ))
+                .use_when(["snap to objects", "turn smart guides off"]))
+            .action_interactive_job("setSnapObjects", semio_plugin::InteractiveJobClassification::Migrated)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("setSnapGrid", LocalizedLabel::native("Snap to Grid", "Am Raster ausrichten"), "view", ActionKind::View)
+                .describe(LocalizedLabel::native(
+                    "Turns snapping to the grid on or off for this canvas window.",
+                    "Schaltet das Einrasten am Raster für dieses Fenster ein oder aus.",
+                ))
+                .use_when(["snap to the grid"]))
+            .action_interactive_job("setSnapGrid", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(drawing_internal_action("editText", LocalizedLabel::native("Edit Text", "Text bearbeiten"), ActionKind::View))
+            .action_interactive_job("editText", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(drawing_input_event("textEditInput", LocalizedLabel::native("Text Input", "Texteingabe"), ActionKind::View))
+            .action_interactive_job("textEditInput", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(drawing_input_event("textEditCommit", LocalizedLabel::native("Commit Text", "Text übernehmen"), ActionKind::Mutation))
+            .action_interactive_job("textEditCommit", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(drawing_input_event("textEditCancel", LocalizedLabel::native("Cancel Text Editing", "Textbearbeitung abbrechen"), ActionKind::View))
+            .action_interactive_job("textEditCancel", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(drawing_internal_action("setToolOption", LocalizedLabel::native("Set Shape Option", "Formoption festlegen"), ActionKind::View))
+            .action_interactive_job("setToolOption", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(drawing_internal_action("erasePaths", LocalizedLabel::native("Erase Paths", "Pfade radieren"), ActionKind::Mutation))
+            .action_interactive_job("erasePaths", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(drawing_internal_action("setKeepToolActive", LocalizedLabel::native("Keep Tool Active", "Werkzeug beibehalten"), ActionKind::View))
+            .action_interactive_job("setKeepToolActive", semio_plugin::InteractiveJobClassification::Migrated)
             .action_audience("dropLayerKind", semio_plugin::CapabilityAudience::Agent)
             .action_destructive("deleteLayer")
             .action_destructive("replaceDocument")
@@ -523,21 +785,31 @@ fn create_drawing_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semio
             .action_destructive("commitDocument")
             .action_destructive("exportDocument")
             .action_destructive("importSvg")
-            .utility(drawing_utility("selectMarquee", LocalizedLabel::native("Marquee Select", "Rahmenauswahl"), "square-dashed", "Select", UtilityCategory::Selection))
+            .utility(UtilityDefinition { keys: Some("v".into()), ..drawing_utility("selectMarquee", LocalizedLabel::native("Marquee Select", "Rahmenauswahl"), "square-dashed", "Select", UtilityCategory::Selection) })
             .utility(drawing_utility("selectLasso", LocalizedLabel::native("Lasso Select", "Lasso-Auswahl"), "lasso", "Select", UtilityCategory::Selection))
-            .utility(drawing_utility("selectDirect", LocalizedLabel::native("Direct Select", "Direktauswahl"), "mouse-pointer-2", "Select", UtilityCategory::Selection))
-            .utility(drawing_utility("editNodes", LocalizedLabel::native("Edit Nodes", "Knoten bearbeiten"), "spline", "Select", UtilityCategory::Selection))
-            .utility(drawing_utility("pen", LocalizedLabel::native("Pen", "Stift"), "pen-tool", "Drawing", UtilityCategory::Utilities))
-            .utility(drawing_utility("shapeRect", LocalizedLabel::native("Rectangle", "Rechteck"), "rectangle-tool", "Drawing", UtilityCategory::Utilities))
-            .utility(drawing_utility("shapeEllipse", LocalizedLabel::native("Ellipse", "Ellipse"), "circle", "Drawing", UtilityCategory::Utilities))
-            .utility(drawing_utility("shapeLine", LocalizedLabel::native("Line", "Linie"), "minus", "Drawing", UtilityCategory::Utilities))
+            .utility(UtilityDefinition { keys: Some("a".into()), ..drawing_utility("selectDirect", LocalizedLabel::native("Direct Select", "Direktauswahl"), "mouse-pointer-2", "Select", UtilityCategory::Selection) })
+            .utility(UtilityDefinition { keys: Some("n".into()), ..drawing_utility("editNodes", LocalizedLabel::native("Edit Nodes", "Knoten bearbeiten"), "spline", "Select", UtilityCategory::Selection) })
+            .utility(UtilityDefinition { keys: Some("p".into()), ..drawing_utility("pen", LocalizedLabel::native("Pen", "Stift"), "pen-tool", "Drawing", UtilityCategory::Utilities) })
+            .utility(UtilityDefinition { keys: Some("b".into()), ..drawing_utility("pencil", LocalizedLabel::native("Pencil", "Bleistift"), "pencil", "Drawing", UtilityCategory::Utilities) })
+            .utility(UtilityDefinition { keys: Some("k".into()), ..drawing_utility("brush", LocalizedLabel::native("Brush", "Pinsel"), "paintbrush", "Drawing", UtilityCategory::Utilities) })
+            .utility(UtilityDefinition { keys: Some("e".into()), ..drawing_utility("eraser", LocalizedLabel::native("Eraser", "Radierer"), "eraser", "Drawing", UtilityCategory::Utilities) })
+            .utility(UtilityDefinition { keys: Some("t".into()), ..drawing_utility("text", LocalizedLabel::native("Text", "Text"), "type", "Drawing", UtilityCategory::Utilities) })
+            .utility(UtilityDefinition { keys: Some("r".into()), ..drawing_utility("shapeRect", LocalizedLabel::native("Rectangle", "Rechteck"), "rectangle-tool", "Drawing", UtilityCategory::Utilities) })
+            .utility(drawing_utility("shapeRoundedRect", LocalizedLabel::native("Rounded Rectangle", "Abgerundetes Rechteck"), "square", "Drawing", UtilityCategory::Utilities))
+            .utility(UtilityDefinition { keys: Some("o".into()), ..drawing_utility("shapeEllipse", LocalizedLabel::native("Ellipse", "Ellipse"), "circle", "Drawing", UtilityCategory::Utilities) })
+            .utility(UtilityDefinition { keys: Some("l".into()), ..drawing_utility("shapeLine", LocalizedLabel::native("Line", "Linie"), "minus", "Drawing", UtilityCategory::Utilities) })
             .utility(drawing_utility("shapePolygon", LocalizedLabel::native("Polygon", "Polygon"), "hexagon", "Drawing", UtilityCategory::Utilities))
+            .utility(drawing_utility("shapeRegularPolygon", LocalizedLabel::native("Regular Polygon", "Regelmäßiges Vieleck"), "hexagon", "Drawing", UtilityCategory::Utilities))
+            .utility(drawing_utility("shapeStar", LocalizedLabel::native("Star", "Stern"), "star", "Drawing", UtilityCategory::Utilities))
+            .utility(drawing_utility("shapeArc", LocalizedLabel::native("Arc", "Bogen"), "arc", "Drawing", UtilityCategory::Utilities))
+            .utility(drawing_utility("shapeSpiral", LocalizedLabel::native("Spiral", "Spirale"), "spiral", "Drawing", UtilityCategory::Utilities))
+            .utility(UtilityDefinition { keys: Some("i".into()), ..drawing_utility("eyedropper", LocalizedLabel::native("Eyedropper", "Pipette"), "pipette", "Drawing", UtilityCategory::Utilities) })
             .utility(drawing_utility("booleanCombine", LocalizedLabel::native("Boolean", "Boolean"), "combine", "Combine", UtilityCategory::Utilities))
             .utility(drawing_utility("trace", LocalizedLabel::native("Trace", "Nachzeichnen"), "scan-line", "Combine", UtilityCategory::Utilities))
             .utility(drawing_utility("transformMove", LocalizedLabel::native("Pan", "Verschieben"), "move", "View", UtilityCategory::Utilities))
             .window_kind_utilities(DRAWING_PLAY_WINDOW_CANVAS, vec![
                 "selectMarquee".into(), "selectLasso".into(), "selectDirect".into(), "editNodes".into(),
-                "pen".into(), "shapeRect".into(), "shapeEllipse".into(), "shapeLine".into(), "shapePolygon".into(),
+                "pen".into(), "pencil".into(), "brush".into(), "eraser".into(), "text".into(), "shapeRect".into(), "shapeRoundedRect".into(), "shapeEllipse".into(), "shapeLine".into(), "shapePolygon".into(), "shapeRegularPolygon".into(), "shapeStar".into(), "shapeArc".into(), "shapeSpiral".into(), "eyedropper".into(),
                 "booleanCombine".into(), "trace".into(), "transformMove".into(),
             ])
             .window_kind_initial_utility(DRAWING_PLAY_WINDOW_CANVAS, "selectDirect")
@@ -563,13 +835,57 @@ fn create_drawing_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semio
                 hover:HoverSpec::default(),
                 selection:SelectionSpec {modes:vec![SelectionMode::Multiple],methods:vec![SelectionMethod::Pick],merges:vec![MergeMode::Replace,MergeMode::Additive,MergeMode::Subtractive,MergeMode::Invertive],transitive:false,broadcast:true},
             })
-            .window_kind_interactions(DRAWING_PLAY_WINDOW_CANVAS, vec![InteractionRef::new(DRAWING_INTERACTION_DOMAIN),InteractionRef::new(DRAWING_POINT_DOMAIN)])
+            .interaction(InteractionDefinition {
+                id:semio_s_artifact_draw_drawing_editor_interaction::DRAWING_OPTION_DOMAIN.into(),
+                label:LocalizedLabel::native("Panel Settings","Bedienfeldeinstellungen"),
+                granularities:vec![GranularityDefinition {id:semio_s_artifact_draw_drawing_editor_interaction::DRAWING_OPTION_GRANULARITY.into(),label:LocalizedLabel::native("Setting","Einstellung"),icon_id:"settings".into()}],
+                hierarchy:HierarchyProvider::Flat,
+                hover:HoverSpec::default(),
+                selection:SelectionSpec {modes:vec![SelectionMode::Multiple],methods:vec![SelectionMethod::Pick],merges:vec![MergeMode::Replace],transitive:false,broadcast:false},
+            })
+            .window_kind_interactions(DRAWING_PLAY_WINDOW_CANVAS, vec![InteractionRef::new(DRAWING_INTERACTION_DOMAIN),InteractionRef::new(DRAWING_POINT_DOMAIN),InteractionRef::new(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_OPTION_DOMAIN)])
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
             .keybinding("escape", "canvasEscape")
+            .keybinding("mod+shift+a", "clearSelection")
+            .keybinding("mod+alt+a", "clearSelection")
+            .keybinding_with_args("mod+alt+]", "editSelection", drawing_operation_args("bringToFront"))
+            .keybinding_with_args("mod+alt+[", "editSelection", drawing_operation_args("sendToBack"))
+            .keybinding_with_args("mod+alt+shift+l", "editSelection", drawing_operation_args("unlockAll"))
+            .keybinding_with_args("mod+alt+shift+h", "editSelection", drawing_operation_args("showAll"))
+            .keybinding("mod+u", "setSnapObjects")
+            .keybinding("mod+shift+u", "setSnapGrid")
+            .keybinding_with_args("mod+g", "editSelection", drawing_operation_args("group"))
+            .keybinding_with_args("mod+shift+g", "editSelection", drawing_operation_args("ungroup"))
+            .keybinding_with_args("mod+alt+g", "editSelection", drawing_operation_args("makeClippingMask"))
+            .keybinding_with_args("mod+alt+shift+g", "editSelection", drawing_operation_args("releaseClippingMask"))
+            .keybinding_with_args("mod+d", "editSelection", drawing_operation_args("duplicate"))
+            .keybinding_with_args("mod+alt+shift+]", "editSelection", drawing_operation_args("moveIntoGroup"))
+            .keybinding_with_args("mod+alt+shift+[", "editSelection", drawing_operation_args("moveOutOfGroup"))
+            .keybinding_with_args("mod+]", "editSelection", drawing_operation_args("bringForward"))
+            .keybinding_with_args("mod+[", "editSelection", drawing_operation_args("sendBackward"))
+            .keybinding_with_args("mod+shift+]", "editSelection", drawing_operation_args("bringToFront"))
+            .keybinding_with_args("mod+shift+[", "editSelection", drawing_operation_args("sendToBack"))
+            .keybinding_with_args("shift+h", "editSelection", drawing_operation_args("flipHorizontal"))
+            .keybinding_with_args("shift+v", "editSelection", drawing_operation_args("flipVertical"))
+            .keybinding_with_args("mod+shift+l", "editSelection", drawing_operation_args("lock"))
+            .keybinding_with_args("mod+shift+h", "editSelection", drawing_operation_args("hide"))
+            .keybinding_with_args("mod+j", "editSelection", drawing_operation_args("joinPaths"))
+            .keybinding_with_args("mod+k", "editSelection", drawing_operation_args("combinePaths"))
+            .keybinding_with_args("mod+alt+shift+k", "editSelection", drawing_operation_args("releaseCompound"))
+            .keybinding_with_args("mod+shift+v", "paste", semio_framework_value::DslValue::object([("anchor".to_string(), semio_framework_value::DslValue::String("original".to_string())), ("position".to_string(), semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::float(0.0), semio_framework_value::DslValue::float(0.0), semio_framework_value::DslValue::float(0.0)]))]))
+            .keybinding("mod+shift+o", "outlineStroke")
+            .keybinding("mod+alt+c", "copyStyle")
+            .keybinding("mod+alt+v", "pasteStyle")
+            .keybinding("mod+e", "flattenBoolean")
+            .keybinding("mod+=", "zoomIn")
+            .keybinding("mod+-", "zoomOut")
+            .keybinding("mod+0", "zoomActual")
+            .keybinding("shift+1", "fitDrawing")
+            .keybinding("shift+2", "fitSelection")
             .keybinding("enter", "canvasCommitDraft")
             .keybinding("delete", "deleteSelection")
-            .keybinding("backspace", "deleteSelection")
+            .keybinding("backspace", "canvasDraftBackspace")
             .keybinding("arrowleft", "nudgeSelectionLeft")
             .keybinding("shift+arrowleft", "nudgeSelectionLeftFast")
             .keybinding("arrowright", "nudgeSelectionRight")
@@ -583,6 +899,9 @@ fn create_drawing_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semio
 fn create_drawing_app_part_5(builder: semio_plugin::app::EditorBuilder) -> semio_plugin::app::EditorBuilder {
     builder.keybinding("arrowdown", "nudgeSelectionDown")
             .keybinding("shift+arrowdown", "nudgeSelectionDownFast")
+            .keybinding("tab", "gestureNext")
+            .keybinding("shift+tab", "gesturePrevious")
+            .keybinding_with_args("mod+shift+d", "editSelection", drawing_operation_args("duplicateAgain"))
             .default_layout(edit::layout())
             .io(drawing_io())
             

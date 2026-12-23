@@ -39,15 +39,19 @@ fn layout_preflight_issue_for_row(doc: &LayoutSnapshot, labels: &LayoutLabels, r
     })
 }
 
-fn layout_frame_kind<'a>(doc: &'a LayoutSnapshot, frame_id: &str) -> Option<&'a str> {
-    doc.pages.iter().flat_map(|page| page.frames.iter()).find(|frame| frame.id() == frame_id).map(|frame| frame.kind_str())
+/// 🏷️ The `addFrame` kind that repeats the selected frame.
+fn layout_frame_kind(doc: &LayoutSnapshot, frame_id: &str) -> Option<String> {
+    doc.pages.iter().flat_map(|page| page.frames.iter()).find(|frame| frame.id() == frame_id).and_then(|frame| match frame {
+        Frame::Card { card_kind, .. } => cards::entry(card_kind).map(cards::catalogue_id),
+        _ => Some(frame.kind_str().to_string()),
+    })
 }
 
 fn layout_link_referencing_frame_ids(doc: &LayoutSnapshot, link_id: &str) -> Vec<String> {
     doc.pages
         .iter()
         .flat_map(|page| page.frames.iter())
-        .filter(|frame| matches!(frame, Frame::Image { link_id: id, .. } if id == link_id))
+        .filter(|frame| frame.link_id() == Some(link_id))
         .map(|frame| frame.id().to_string())
         .collect()
 }
@@ -74,13 +78,18 @@ pub(super) fn layout_page_target_window(view: &semio_plugin::ViewModel) -> Optio
         .map(|window| window.id.as_str())
 }
 
-fn layout_add_frame_items<'a>(menu: semio_plugin::Menu<'a>, labels: &'a LayoutLabels, page_id: &str, kind: &'a str) -> semio_plugin::Menu<'a> {
-    let (id, label, icon) = match kind {
-        "text" => ("add-text-frame", labels.kind_text.as_str(), "type"),
-        "image" => ("add-image-frame", labels.kind_image.as_str(), "image"),
-        _ => ("add-rect-frame", labels.kind_rect.as_str(), "square"),
+/// 🆕️ One `addFrame` row for a built-in tool (`rect`, `text`) or a card's catalogue id.
+fn layout_add_frame_items<'a>(menu: semio_plugin::Menu<'a>, labels: &'a LayoutLabels, page_id: &str, kind: &str) -> semio_plugin::Menu<'a> {
+    let (id, label, icon) = match cards::from_catalogue_id(kind) {
+        Some(card) => (format!("add-{kind}"), card_text(card.descriptor.label, labels), card.descriptor.icon),
+        None => (format!("add-{kind}-frame"), frame_word(kind, labels), if kind == "text" { "type" } else { "square" }),
     };
-    menu.item(layout_context_menu_item(id, label, icon, "addFrame", Some(semio_framework::dsl_value!({ "kind": kind, "pageId": page_id })), false, false))
+    menu.item(layout_context_menu_item(&id, label, icon, "addFrame", Some(semio_framework::dsl_value!({ "kind": kind.to_string(), "pageId": page_id })), false, false))
+}
+
+/// 🗂️ Every kind the create group offers, in catalogue order.
+fn layout_create_items<'a>(menu: semio_plugin::Menu<'a>, labels: &'a LayoutLabels, page_id: &str) -> semio_plugin::Menu<'a> {
+    cards::entries().iter().fold(layout_add_frame_items(layout_add_frame_items(menu, labels, page_id, "rect"), labels, page_id, "text"), |menu, card| layout_add_frame_items(menu, labels, page_id, &cards::catalogue_id(card)))
 }
 
 /// 🖱️ On-demand layout context menu — canvas, document tree, and preflight surfaces each carry
@@ -159,7 +168,7 @@ pub(super) fn layout_context_menu_items(
                 false,
             ));
         }
-        menu = menu.group("create", |group| layout_add_frame_items(layout_add_frame_items(layout_add_frame_items(group, labels, active_page_id, "rect"), labels, active_page_id, "text"), labels, active_page_id, "image"));
+        menu = menu.group("create", |group| layout_create_items(group, labels, active_page_id));
         return menu.command("pickImage").command_args("addPage", semio_framework::dsl_value!({ "afterPageId": active_page_id })).action("selectAll").command("paste").destructive("clearSelection").disabled_because(&semio_plugin::nothing_selected()).build();
     }
 
@@ -178,7 +187,7 @@ pub(super) fn layout_context_menu_items(
     }
     if selected.len() == 1 {
         if let Some(kind) = layout_frame_kind(doc, &selected[0]) {
-            menu = layout_add_frame_items(menu.group("create", |group| group), labels, active_page_id, kind);
+            menu = layout_add_frame_items(menu.group("create", |group| group), labels, active_page_id, &kind);
         }
     }
     menu = menu.command("pickImage").command("copy").command("cut").command("paste");

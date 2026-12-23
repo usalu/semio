@@ -1,10 +1,42 @@
-use semio_framework_3d_brep_engine::{Brep,BrepKernel,MeshImportCursor};
+use semio_framework_3d_brep_engine::{enclosed_area,Brep,BrepKernel,CurvePiece,MeshImportCursor};
 #[path="⏱️operation-jobs.rs"]
 mod operation_jobs;
 #[path="🚚️shape-exchange.rs"]
 mod shape_exchange;
 #[path="🔎️analysis-session.rs"]
 mod analysis_session;
+
+/// 🎛️ Degree 2 over a right-angle control polygon is the parabola with mid point `(1.5, 0.5)`; a closed spline ends where it starts.
+#[semio_framework_async_macros::async_test]
+async fn control_point_curves_are_clamped_or_periodic_b_splines() {
+    let mut kernel = Brep::new();
+    let corner = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 2.0, 0.0]];
+    let (open, breaks) = kernel.control_point_curve_sync(&corner, 2, false).expect("open spline");
+    assert_eq!(breaks, vec![0.0, 1.0]);
+    let middle = kernel.curve_point_sync(&open, 0.5).expect("mid point");
+    assert!((middle[0] - 1.5).abs() < 1e-12 && (middle[1] - 0.5).abs() < 1e-12, "{middle:?}");
+    let (ring, breaks) = kernel.control_point_curve_sync(&corner, 2, true).expect("closed spline");
+    let (start, end) = (kernel.curve_point_sync(&ring, breaks[0]).expect("start"), kernel.curve_point_sync(&ring, breaks[breaks.len() - 1]).expect("end"));
+    assert!((0..3).all(|axis| (start[axis] - end[axis]).abs() < 1e-12), "{start:?} {end:?}");
+    assert!(kernel.control_point_curve_sync(&corner, 3, false).is_err(), "degree 3 needs four points");
+}
+
+/// 🌊️ The smooth curve passes through every authored point, open and closed.
+#[semio_framework_async_macros::async_test]
+async fn smooth_curves_pass_through_every_point_open_and_closed() {
+    let mut kernel = Brep::new();
+    let points = [[0.0, 0.0, 0.0], [1.0, 2.0, 0.0], [5.0, 2.0, 0.0], [5.0, -1.0, 0.0], [1.0, -1.0, 0.0]];
+    for closed in [false, true] {
+        let (curve, breaks) = kernel.smooth_curve_sync(&points, closed).expect("smooth curve");
+        assert_eq!(breaks.len(), points.len() + usize::from(closed));
+        for (index, parameter) in breaks.iter().enumerate() {
+            let found = kernel.curve_point_sync(&curve, *parameter).expect("point");
+            let wanted = points[index % points.len()];
+            assert!((0..3).all(|axis| (found[axis] - wanted[axis]).abs() < 1e-6), "closed {closed}, point {index}: {found:?}");
+        }
+    }
+    assert!(kernel.smooth_curve_sync(&[points[0], points[0]], false).is_err(), "coincident points carry no curve");
+}
 
 /// ♻️ Disposing the only handle reaching a body's geometry must actually free it (audit §5.3:
 /// "dispose is not equivalent to deleting geometry" under the old registry-only dispose).
@@ -81,4 +113,62 @@ fn finished_mesh_import_publishes_once() {
     assert_eq!(kernel.native().pending_mutations.count(), 0);
     assert!(kernel.step_mesh_import_sync(&mut cursor, 1).is_err());
     assert_eq!(kernel.native().pending_mutations.count(), 0);
+}
+
+#[test]
+fn curve_wires_keep_exact_lines_arcs_and_splines_and_survive_merging() {
+    let mut kernel = Brep::new();
+    let pieces = [CurvePiece::Line { from: [0.0; 3], to: [2.0, 0.0, 0.0] }, CurvePiece::Arc { center: [2.0, 1.0, 0.0], normal: [0.0, 0.0, 1.0], from: [2.0, 0.0, 0.0], sweep: std::f64::consts::PI }];
+    let wire = kernel.curve_wire_sync(&pieces).expect("wire");
+    let read = kernel.wire_pieces_sync(&wire).expect("pieces");
+    let length: f64 = read.iter().map(CurvePiece::length).sum();
+    assert!((length - (2.0 + std::f64::consts::PI)).abs() < 1e-6, "{length}");
+    let (head, tail) = read[1].split(0.5);
+    assert!((head.length() + tail.length() - std::f64::consts::PI).abs() < 1e-6);
+    assert!((head.end()[0] - 3.0).abs() < 1e-9 && (head.end()[1] - 1.0).abs() < 1e-9, "{:?}", head.end());
+    let mirrored = kernel.mirror_sync(&wire, [0.0; 3], [1.0, 0.0, 0.0]).expect("mirrored");
+    let twin = kernel.wire_pieces_sync(&mirrored).expect("pieces");
+    assert!((twin[1].point(0.5)[0] + 3.0).abs() < 1e-9 && (twin[1].point(0.5)[1] - 1.0).abs() < 1e-9, "{:?}", twin[1].point(0.5));
+    let mut other = Brep::new();
+    let merged = other.merge_representation(kernel.representation().clone());
+    assert_eq!(merged.len(), 2);
+}
+
+#[test]
+fn an_extruded_wire_is_the_exact_open_sheet() {
+    let mut kernel = Brep::new();
+    let arc = CurvePiece::Arc { center: [0.0; 3], normal: [0.0, 0.0, 1.0], from: [1.0, 0.0, 0.0], sweep: std::f64::consts::PI };
+    let wire = kernel.curve_wire_sync(&[arc]).expect("wire");
+    let sheet = kernel.extrude_wire_sheet_sync(&wire, [0.0, 0.0, 2.0]).expect("sheet");
+    let area = kernel.area(&sheet).expect("area");
+    assert!((area - 2.0 * std::f64::consts::PI).abs() < 1e-2, "{area}");
+}
+
+#[test]
+fn the_area_of_a_closed_planar_curve_is_exact_over_lines_arcs_and_splines() {
+    use std::f64::consts::PI;
+    let z = [0.0, 0.0, 1.0];
+    let line = |from: [f64; 3], to: [f64; 3]| CurvePiece::Line { from, to };
+    let circle = CurvePiece::Arc { center: [5.0, -2.0, 1.0], normal: z, from: [7.0, -2.0, 1.0], sweep: 2.0 * PI };
+    assert!((enclosed_area(std::slice::from_ref(&circle)).expect("circle") - 4.0 * PI).abs() < 1e-9);
+    let half = [CurvePiece::Arc { center: [0.0; 3], normal: z, from: [3.0, 0.0, 0.0], sweep: PI }, line([-3.0, 0.0, 0.0], [3.0, 0.0, 0.0])];
+    assert!((enclosed_area(&half).expect("half disc") - 4.5 * PI).abs() < 1e-9);
+    let corner = |center: [f64; 3], from: [f64; 3]| CurvePiece::Arc { center, normal: z, from, sweep: 0.5 * PI };
+    let rounded = [line([1.0, 0.0, 0.0], [5.0, 0.0, 0.0]), corner([5.0, 1.0, 0.0], [5.0, 0.0, 0.0]), line([6.0, 1.0, 0.0], [6.0, 3.0, 0.0]), corner([5.0, 3.0, 0.0], [6.0, 3.0, 0.0]), line([5.0, 4.0, 0.0], [1.0, 4.0, 0.0]), corner([1.0, 3.0, 0.0], [1.0, 4.0, 0.0]), line([0.0, 3.0, 0.0], [0.0, 1.0, 0.0]), corner([1.0, 1.0, 0.0], [0.0, 1.0, 0.0])];
+    assert!((enclosed_area(&rounded).expect("rounded rectangle") - (24.0 - 4.0 + PI)).abs() < 1e-9);
+    let weight = std::f64::consts::FRAC_1_SQRT_2;
+    let ellipse = CurvePiece::Spline {
+        degree: 2,
+        knots: vec![0.0, 0.0, 0.0, 1.0, 1.0, 2.0, 2.0, 3.0, 3.0, 4.0, 4.0, 4.0],
+        controls: vec![[3.0, 0.0, 0.0], [3.0, 2.0, 0.0], [0.0, 2.0, 0.0], [-3.0, 2.0, 0.0], [-3.0, 0.0, 0.0], [-3.0, -2.0, 0.0], [0.0, -2.0, 0.0], [3.0, -2.0, 0.0], [3.0, 0.0, 0.0]],
+        weights: vec![1.0, weight, 1.0, weight, 1.0, weight, 1.0, weight, 1.0],
+    };
+    let found = enclosed_area(std::slice::from_ref(&ellipse)).expect("ellipse");
+    assert!((found - 6.0 * PI).abs() < 1e-7, "{found}");
+    let square = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 2.0, 0.0], [0.0, 2.0, 0.0]];
+    let periodic = CurvePiece::Spline { degree: 2, knots: (-2..=6).map(f64::from).collect(), controls: square.iter().chain(&square[..2]).copied().collect(), weights: vec![1.0; 6] };
+    let found = enclosed_area(std::slice::from_ref(&periodic)).expect("closed spline");
+    assert!((found - 10.0 / 3.0).abs() < 1e-9, "{found}");
+    assert_eq!(enclosed_area(&[line([0.0; 3], [1.0, 0.0, 0.0])]), None);
+    assert_eq!(enclosed_area(&[line([0.0; 3], [1.0, 0.0, 0.0]), line([1.0, 0.0, 0.0], [1.0, 1.0, 0.0]), line([1.0, 1.0, 0.0], [0.0, 1.0, 1.0]), line([0.0, 1.0, 1.0], [0.0; 3])]), None);
 }

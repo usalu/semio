@@ -46,7 +46,7 @@ impl BridgeHandle {
             .connections
             .lock()
             .expect("bridge connections lock poisoned")
-            .insert(id, ConnectionEntry { generation: id.0, outbox: Arc::clone(&outbox), flags: BridgeFlags::NONE, last_shell_state: None, last_instances: None, pending_shell_results: HashMap::new(), pending_app_frames: HashMap::new(), last_approval: None, agent_inbox: std::collections::VecDeque::new() });
+            .insert(id, ConnectionEntry { generation: id.0, outbox: Arc::clone(&outbox), flags: BridgeFlags::NONE, last_shell_state: None, last_instances: None, pending_shell_results: HashMap::new(), pending_app_frames: HashMap::new(), last_approval: None, agent_inbox: std::collections::VecDeque::new(), agent_notices: std::collections::VecDeque::new() });
         (id, BridgeOutboxReceiver(outbox))
     }
 
@@ -83,6 +83,7 @@ impl BridgeHandle {
             return;
         }
         let mut inbox_grew = false;
+        let chrome_changed = matches!(frame, ShellToGateway::ShellState { .. } | ShellToGateway::ShellStatePatch { .. });
         let mut connections = self.inner.connections.lock().expect("bridge connections lock poisoned");
         let Some(entry) = connections.get_mut(&id) else { return };
         match frame {
@@ -95,6 +96,17 @@ impl BridgeHandle {
                             *pending = Some((ok, fault));
                         }
                     }
+                }
+            }
+            ShellToGateway::AppFrames { in_reply_to: 0, instance_id, frames } => {
+                for (member, run) in frames.iter().filter_map(|frame| late_replacement(frame)) {
+                    if entry.agent_notices.len() == BRIDGE_AGENT_INBOX_MAX_ITEMS {
+                        entry.agent_notices.pop_front();
+                    }
+                    let mut notice = serde_json::json!({ "kind": "replacement-not-loaded", "instanceId": instance_id });
+                    notice[member] = run.into();
+                    entry.agent_notices.push_back(notice);
+                    agent_messages_changed();
                 }
             }
             ShellToGateway::AppFrames { in_reply_to, instance_id, frames } => {
@@ -119,6 +131,9 @@ impl BridgeHandle {
         drop(connections);
         if inbox_grew {
             agent_messages_changed();
+        }
+        if chrome_changed {
+            shell_state_changed();
         }
     }
 
@@ -302,6 +317,12 @@ impl BridgeHandle {
         }
     }
 
+    /// 📣️ Drains what happened after a tool answered, such as a replacement held too late for the answer. Read-once.
+    pub fn take_agent_notices(&self, id: ShellConnectionId) -> Vec<serde_json::Value> {
+        let mut connections = self.inner.connections.lock().expect("bridge connections lock poisoned");
+        connections.get_mut(&id).map_or_else(Vec::new, |entry| entry.agent_notices.drain(..).collect())
+    }
+
     /// 👀️ How many unread human turns this connection is holding — a non-destructive peek, for a
     /// resource listing or a test that must not consume the queue.
     pub fn pending_agent_message_count(&self, id: ShellConnectionId) -> usize {
@@ -385,3 +406,9 @@ fn try_send_bridge_frame(entry: &ConnectionEntry, frame: GatewayToShell) -> Resu
     entry.outbox.try_send(frame)
 }
 //#endregion 🔖️BridgeHandle
+
+/// 📣️ The run one unrequested frame says was not loaded after all: its transaction, or the verb of a run that is none.
+fn late_replacement(frame: &[u8]) -> Option<(&'static str, String)> {
+    let frame = serde_json::from_slice::<serde_json::Value>(frame).ok()?;
+    ["txnId", "verb"].into_iter().find_map(|member| Some((member, frame["state"]["lateReplacement"][member].as_str()?.to_string())))
+}

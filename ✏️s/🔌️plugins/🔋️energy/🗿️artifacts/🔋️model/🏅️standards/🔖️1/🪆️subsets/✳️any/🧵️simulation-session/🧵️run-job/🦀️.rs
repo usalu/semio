@@ -476,7 +476,7 @@ enum EnergyChildSeen {
 }
 
 /// 📮️ Retires the numerical job's retained restore checkpoint from the run's wallet: a run restarts rather than restores.
-fn acknowledge_checkpoint(job: &mut EnergyJob, checkpoint: &mut Option<sim_wire::EnergyWireLease>, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+pub(super) fn acknowledge_checkpoint(job: &mut EnergyJob, checkpoint: &mut Option<sim_wire::EnergyWireLease>, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
     let demand = checkpoint_demands(checkpoint)?;
     let generation = cx.generation();
     crate::sim_retirement::energy_effect_step(cx, demand, |effect| {
@@ -497,7 +497,7 @@ fn acknowledge_checkpoint(job: &mut EnergyJob, checkpoint: &mut Option<sim_wire:
 }
 
 /// 📏️ Quotes the exact original checkpoint body or one lease transfer before mutation.
-fn checkpoint_demands(checkpoint: &Option<sim_wire::EnergyWireLease>) -> Result<RetirementDemand, ValueError> {
+pub(super) fn checkpoint_demands(checkpoint: &Option<sim_wire::EnergyWireLease>) -> Result<RetirementDemand, ValueError> {
     if let Some(lease) = checkpoint.as_ref() { if !lease.packet().terminal_is_empty() { return lease.packet().retirement_demands(); } }
     Ok(RetirementDemand { copy_bytes: size_of::<Option<sim_wire::EnergyWireLease>>(), depth: 1, ..Default::default() })
 }

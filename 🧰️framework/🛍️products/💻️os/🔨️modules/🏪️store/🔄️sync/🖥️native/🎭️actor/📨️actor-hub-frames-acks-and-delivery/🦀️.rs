@@ -79,6 +79,7 @@ impl ArtifactActor {
                 let fresh = admit_remote_envelopes(&mut self.applied_op_ids, envelopes.into_iter().filter(|envelope| !persisted.contains(&envelope.mutation_id.0)));
                 if !fresh.is_empty() {
                     self.persist_operations(&fresh).await;
+                    self.fetch.add(envelope_image_links(&fresh));
                     if !self.deliver_remote_operations(fresh).await {
                         self.fail_artifact_bootstrap("artifact tail could not be installed").await;
                         return;
@@ -125,6 +126,7 @@ impl ArtifactActor {
             }
             ServerFrame::CreditGrant { .. } => {
             }
+            ServerFrame::Blob(reply) => self.on_blob_reply(reply).await,
             ServerFrame::Error { code, message } => {
                 self.emit(ArtifactEvent::Conflict(MutationMessage { level: semio_framework_diagnostic::Severity::Error, code: semio_framework_diagnostic::FaultCode::new(code), message, target: vec![self.hub_base_url.clone().unwrap_or_default()], op_index: None }));
             }
@@ -136,19 +138,18 @@ impl ArtifactActor {
         for stage in stages {
             let AckStage::Applied { outcome } = stage else { continue };
             let Some(sent) = self.pending_batches.remove(&batch_id) else { continue };
+            if refused_for_missing_blobs(&outcome) {
+                self.resend_after_missing_blobs(sent).await;
+                continue;
+            }
+            self.note_batch_answered();
             self.document_backbone_retention.release(&sent);
             match *outcome {
                 ApplyOutcome::Accepted => {
                     self.emit(ArtifactEvent::CommandOutcome { batch_id, outcome: CommandAckOutcome::Accepted });
                 }
                 ApplyOutcome::Transformed { envelope } => {
-                    let mut rollbacks: Vec<MutationEnvelope> = Vec::new();
-                    for envelope in sent.iter().rev() {
-                        rollbacks.extend(rollback_envelope(envelope).await);
-                    }
-                    self.persist_operations(&rollbacks).await;
-                    let _ = self.deliver_remote_operations(rollbacks).await;
-                    let refusal = self.retract_refused_transitions(&sent, "transformed").await;
+                    let refusal = self.withdraw_refused(&sent, "transformed").await;
                     let converted = *envelope;
                     self.persist_operations(std::slice::from_ref(&converted)).await;
                     let _ = self.deliver_remote_operations(vec![converted]).await;
@@ -158,13 +159,7 @@ impl ArtifactActor {
                     }
                 }
                 ApplyOutcome::Rejected { reason, messages } => {
-                    let mut rollbacks: Vec<MutationEnvelope> = Vec::new();
-                    for envelope in sent.iter().rev() {
-                        rollbacks.extend(rollback_envelope(envelope).await);
-                    }
-                    self.persist_operations(&rollbacks).await;
-                    let _ = self.deliver_remote_operations(rollbacks).await;
-                    let refusal = self.retract_refused_transitions(&sent, &reason).await;
+                    let refusal = self.withdraw_refused(&sent, &reason).await;
                     self.emit(ArtifactEvent::CommandOutcome { batch_id, outcome: CommandAckOutcome::hub_rejected(reason, &messages) });
                     if let Some(refusal) = refusal {
                         self.emit(ArtifactEvent::Conflict(refusal));
@@ -175,13 +170,22 @@ impl ArtifactActor {
         self.emit_status_if_changed().await;
     }
 
-    /// 🔙️ Retracts the history transitions of `refused`, a batch the hub did not take as sent: the persisted log and
-    /// the store drop them ([`transition_refusal`]); answers the typed refusal naming them.
-    pub async fn retract_refused_transitions(&mut self, refused: &[MutationEnvelope], reason: &str) -> Option<MutationMessage> {
-        let refusal = transition_refusal(refused, reason)?;
-        self.persist_retraction(&refusal.target).await;
-        let _ = self.deliver_retraction(refusal.target.clone()).await;
-        Some(refusal)
+    /// 🔙️ Withdraws `refused`, a batch the hub did not take as sent, by the ids of its operations: the persisted log and the
+    /// store drop them and replay what remains. Answers the typed refusal of the history transitions among them
+    /// ([`transition_refusal`]).
+    pub async fn withdraw_refused(&mut self, refused: &[MutationEnvelope], reason: &str) -> Option<MutationMessage> {
+        let refused = withdrawal_closure(refused, &self.outbox);
+        let ids: Vec<String> = refused.iter().map(|envelope| envelope.mutation_id.0.clone()).collect();
+        if ids.is_empty() {
+            return None;
+        }
+        self.persist_retraction(&ids).await;
+        for id in &ids {
+            self.applied_op_ids.remove(id);
+        }
+        self.outbox.retain(|envelope| !ids.contains(&envelope.mutation_id.0));
+        let _ = self.deliver_retraction(ids).await;
+        transition_refusal(&refused, reason)
     }
 
     pub(super) async fn relay_operations_to_hub(&mut self, envelopes: &[MutationEnvelope]) {
@@ -195,6 +199,12 @@ impl ArtifactActor {
         };
         if !self.socket_actor_confirmed || self.semio_hub.is_none() || self.artifact_bootstrap.is_some() || self.required_tail_frontier.is_some() {
             self.queue_outbox(envelopes.iter().cloned());
+            return;
+        }
+        if self.holds_back(envelopes) {
+            self.queue_outbox(envelopes.iter().cloned());
+            self.held_back = true;
+            self.emit_status_if_changed().await;
             return;
         }
         let batch_id = self.next_batch_id;
@@ -281,18 +291,19 @@ impl ArtifactActor {
     pub fn status(&self) -> ArtifactSyncStatus {
         let pending_mutations = self.pending_batches.values().map(Vec::len).sum();
         let acknowledged_head = if pending_mutations == 0 && self.outbox.is_empty() { self.server_frontier.as_ref().and_then(acknowledged_edited_head) } else { None };
-        let folder_acknowledged = self.folder.is_some() && self.folder_write_failures == 0 && self.unsaved.is_none() && self.last_written_hash.is_some();
-        let hub_acknowledged = self.server_frontier.is_some() && pending_mutations == 0 && self.outbox.is_empty() && self.folder_write_failures == 0 && self.unsaved.is_none();
+        let folder_acknowledged = self.folder.is_some() && !self.folder_overflow && self.folder_write_failures == 0 && self.unsaved.is_none() && self.last_written_hash.is_some();
+        let hub_acknowledged = self.server_frontier.is_some() && pending_mutations == 0 && self.outbox.is_empty() && !self.folder_overflow && self.folder_write_failures == 0 && self.unsaved.is_none();
         let write_failure = if self.folder_unread {
             Some(SyncWriteFailure::new("folder-unreadable"))
         } else if self.folder_diverged {
             Some(SyncWriteFailure::new("external-divergence"))
-        } else if self.folder_write_failures > 0 {
+        } else if self.folder_write_failures > 0 || self.folder_overflow {
             Some(SyncWriteFailure::new("folder-write-failed"))
         } else {
             None
         };
-        ArtifactSyncStatus { persisted: folder_acknowledged || hub_acknowledged, pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure }
+        let awaiting_hub = self.hub_base_url.is_some() && (pending_mutations > 0 || !self.outbox.is_empty());
+        ArtifactSyncStatus { persisted: !awaiting_hub && (folder_acknowledged || hub_acknowledged), pending_mutations, remote: self.remote_state.clone(), acknowledged_head, write_failure, blob_upload: self.blob_upload_status() }
     }
 
     pub async fn set_remote_state(&mut self, state: RemoteState) {

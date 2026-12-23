@@ -2,8 +2,8 @@ use super::*;
 use semio_s_fem_elements2d::BeamEb2;
 use semio_s_fem_elements2d::PlaneKind;
 use semio_s_fem_elements2d::Tri3Cst;
-use crate::elements3d::ShellFacet3;
-use crate::elements3d::Tet4;
+use semio_s_fem_elements3d::ShellFacet3;
+use semio_s_fem_elements3d::Tet4;
 
 fn model(kind: &str) -> AnalysisModel {
     let mut nodes = vec![Node { id: "a".into(), pos: [0.0, 0.0, 0.0] }, Node { id: "b".into(), pos: [1.0, 0.0, 0.0] }, Node { id: "c".into(), pos: [0.0, 1.0, 0.0] }];

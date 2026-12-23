@@ -1,6 +1,11 @@
+import {admitDrawingWords,type DrawingWords} from "../🔢️words/🟦️.ts";
 import {parseDrawingFontFamily,type DrawingFontFamily} from "../📝️text/🔤️family/🟦️.ts";
+import {parseDrawingTextTypography,type DrawingTextTypography} from "../📝️text/📐️typography/🟦️.ts";
+import {parseDrawingImageCrop,type DrawingImageCrop} from "../🖼️image/✂️crop/🟦️.ts";
 import {SHAPE_COORDINATE_FIELDS,type ShapeCoordinateField} from "../🔷️shape/✏️coordinates/🟦️.ts";
 import {parseFillRule,type FillRule} from "../🎨️fill/🌀️rule/🟦️.ts";
+import {parseDrawingTextPath,type DrawingTextPath} from "../📝️text/🧵️path/🟦️.ts";
+import {parseDrawingCompositing,type DrawingCompositing} from "../✨️compositing/🟦️.ts";
 /** 🔺️ Mirrors Rust `DrawingDiff` (sparse field delta over the drawing artifact; sibling `🦀️.rs`,
  * `#[serde(rename_all = "camelCase", default)]`). Every top-level field is an optional patch slot;
  * a Rust `Option<Option<T>>` field (touched-but-cleared vs untouched) collapses to `T | null`
@@ -105,6 +110,8 @@ export interface DrawingLayerPatch {
   transform?: DrawingTransform;
   fill?: {value:DrawingFill|null};
   stroke?: {value:DrawingStroke|null};
+  compositing?: {value:DrawingWords<DrawingCompositing>|null};
+  textPath?: {value?:DrawingWords<DrawingTextPath>};
   booleanOperation?: string;
   traceParams?: DrawingTraceParams;
   layer?: DrawingLayerNode;
@@ -112,9 +119,11 @@ export interface DrawingLayerPatch {
   textContent?: string;
   textSize?: number;
   fontFamily?: DrawingFontFamily;
+  textTypography?: DrawingTextTypography;
   imageKey?:string;
   imageWidth?:number;
   imageHeight?:number;
+  imageCrop?:{value?:DrawingWords<DrawingImageCrop>};
   shapeCoordinates?:{field:ShapeCoordinateField;index?:number|null;value:number}[];
 }
 
@@ -261,6 +270,8 @@ export function parseDrawingLayerPatch(value: unknown, at = "$"): DrawingLayerPa
     transform: row["transform"] == null ? undefined : parseDrawingTransform(row["transform"], at+".transform"),
     fill: row["fill"] == null ? undefined : {value: drawingDrawingDiffGuardObject(row["fill"],at+".fill").value == null ? null : parseDrawingFill(drawingDrawingDiffGuardObject(row["fill"],at+".fill").value,at+".fill.value")},
     stroke: row["stroke"] == null ? undefined : {value: drawingDrawingDiffGuardObject(row["stroke"],at+".stroke").value == null ? null : parseDrawingStroke(drawingDrawingDiffGuardObject(row["stroke"],at+".stroke").value,at+".stroke.value")},
+    compositing: row.compositing == null ? undefined : {value: drawingDrawingDiffGuardObject(row.compositing,at+".compositing").value == null ? null : admitDrawingWords(drawingDrawingDiffGuardObject(row.compositing,at+".compositing").value,parseDrawingCompositing)},
+    textPath: row.textPath == null ? undefined : {value: drawingDrawingDiffGuardObject(row.textPath,at+".textPath").value == null ? undefined : admitDrawingWords(drawingDrawingDiffGuardObject(row.textPath,at+".textPath").value,parseDrawingTextPath)},
     booleanOperation: text("booleanOperation"),
     traceParams: row["traceParams"] == null ? undefined : parseDrawingTraceParams(row["traceParams"], at+".traceParams"),
     layer: row["layer"] == null ? undefined : parseDrawingLayerNode(row["layer"], at+".layer"),
@@ -271,8 +282,10 @@ export function parseDrawingLayerPatch(value: unknown, at = "$"): DrawingLayerPa
     imageKey:text("imageKey"),
     imageWidth:row.imageWidth==null?undefined:drawingDrawingDiffGuardNumber(row.imageWidth,`${at}.imageWidth`),
     imageHeight:row.imageHeight==null?undefined:drawingDrawingDiffGuardNumber(row.imageHeight,`${at}.imageHeight`),
+    imageCrop:row.imageCrop==null?undefined:{value:drawingDrawingDiffGuardObject(row.imageCrop,at+".imageCrop").value==null?undefined:admitDrawingWords(drawingDrawingDiffGuardObject(row.imageCrop,at+".imageCrop").value,parseDrawingImageCrop)},
     textContent: text("textContent"),
     fontFamily:row.fontFamily===undefined?undefined:parseDrawingFontFamily(row.fontFamily),
+    textTypography:row.textTypography==null?undefined:parseDrawingTextTypography(row.textTypography),
     textSize: row["textSize"] == null ? undefined : drawingDrawingDiffGuardNumber(row["textSize"], `${at}.textSize`),
     pathSegments: row["pathSegments"] == null ? undefined : drawingDrawingDiffGuardArray(row["pathSegments"], `${at}.pathSegments`).map((item, index) => parsePathGeometrySegment(item, `${at}.pathSegments[${index}]`)),
   };

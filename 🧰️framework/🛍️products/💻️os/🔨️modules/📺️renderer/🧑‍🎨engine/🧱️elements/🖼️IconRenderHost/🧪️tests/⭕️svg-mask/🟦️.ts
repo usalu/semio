@@ -9,6 +9,7 @@ import type { IconRenderRequest } from "@semio-tech/ui-styling";
 import { clipIconSvgMarkupToEllipse } from "@semio-tech/ui-react";
 import { describe, expect, it } from "vitest";
 import { drawIconSvg } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
+import { pixelSized } from "../🧫️fixtures/📐️pixel-sized/🟦️";
 
 const host = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const fixture = JSON.parse(readFileSync(resolve(host, "🧪️tests/🧫️fixtures/⭕️svg-mask/🔣️.json"), "utf8"));
@@ -37,7 +38,7 @@ describe("⭕️ Icon SVG ellipse export", () => {
       expect(["cx", "cy", "rx", "ry"].map((key) => Number(ellipse.getAttribute(key))), row.id).toEqual(row.ellipse);
       expect(clipIconSvgMarkupToEllipse(clipped, row.width, row.height), row.id).toBe(clipped);
       expect(svg.documentElement.style.backgroundColor, row.id).toBe("");
-      const image = await sharp(Buffer.from(clipped)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const image = await sharp(Buffer.from(row.id === "three-centered" ? pixelSized(clipped) : clipped)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       expect([image.info.width, image.info.height], row.id).toEqual([row.width, row.height]);
       for (const sample of fixture.samples) expect(image.data[(sample.y * row.width + sample.x) * 4 + 3], row.id + ":" + sample.x + "," + sample.y).toBe(sample.alpha);
       expect([...image.data.subarray((40 * row.width + 50) * 4, (40 * row.width + 50) * 4 + 3)], row.id).toEqual([34, 68, 102]);

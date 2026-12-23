@@ -4,6 +4,7 @@
   "maximumBytes": 70128,
   "ordinaryBytes": 65536,
   "count": 7,
+  "refusalCode": "plugin.command-wire-exceeds-maximum",
   "invalidMaximumKinds": [
     "zero",
     "usizeMaximum"

@@ -142,6 +142,7 @@ pub(super) fn sample_envelope(id: &str, deps: Vec<&str>) -> MutationEnvelope {
         inverse: InverseMutation { schema: semio_framework_replication_ids::SchemaId("diff.v1".into()), payload: Default::default() },
         timestamp: semio_framework_replication_ids::HybridLogicalTimestamp::new(1, 0),
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 

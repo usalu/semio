@@ -234,7 +234,7 @@ impl protocol::OpBinary for BimPresenceMutation {
 }
 
 ::semio_os_kernel::original_pack_value_operation_receiving!(BimPresenceMutation);
-::semio_os_kernel::artifact_persisted_encoded_binary_operation!(BimPresenceMutation);
+::semio_os_kernel::artifact_persisted_binary_operation!(BimPresenceMutation);
 //#endregion 🔖️PresenceMutation
 
 impl BimPresence {

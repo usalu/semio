@@ -22,7 +22,7 @@
   "runtimeAssetRoutes": [
     "/renderer-modules/compiler-fonts",
     "/renderer-modules/canvas-fonts",
-    "/renderer-modules/icon-pack"
+    "/renderer-modules/icon-pack", "/renderer-modules/emoji-fallback"
   ],
   "descriptorFile": "🔣️.json",
   "descriptorProbeDirectory": "🧊️flow-extension-brep"

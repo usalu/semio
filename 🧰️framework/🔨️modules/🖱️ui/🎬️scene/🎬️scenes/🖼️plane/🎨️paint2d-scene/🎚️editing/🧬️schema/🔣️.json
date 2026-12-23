@@ -6,8 +6,23 @@
   "additionalProperties": false,
   "required": ["filterKind", "filterAmount", "imageGrid"],
   "properties": {
-    "filterKind": {"enum": ["invert", "grayscale", "brightness", "contrast", "saturation", "gamma", "threshold", "posterize", "blur", "sharpen", "clear", "flipHorizontal", "flipVertical"]},
+    "filterKind": {"enum": ["invert", "grayscale", "brightness", "contrast", "saturation", "gamma", "threshold", "posterize", "blur", "sharpen", "clear", "flipHorizontal", "flipVertical", "levels", "curves", "hueSaturation", "colorBalance", "noise"]},
     "filterAmount": {"type": "number"},
+    "paintTools": {
+      "type": "object", "additionalProperties": false,
+      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides"],
+      "properties": {
+        "gradientShape": {"enum": ["linear", "radial"]},
+        "gradientDither": {"type": "boolean"},
+        "gradientStops": {
+          "type": "array", "maxItems": 16,
+          "items": {"type": "object", "additionalProperties": false, "required": ["at", "color"], "properties": {"at": {"type": "integer", "minimum": 0, "maximum": 65536}, "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{8}$"}}}
+        },
+        "tonalRange": {"enum": ["shadows", "midtones", "highlights", "all"]},
+        "shapeKind": {"enum": ["rectangle", "roundedRectangle", "ellipse", "line", "polygon"]},
+        "shapeSides": {"type": "integer", "minimum": 3, "maximum": 64}
+      }
+    },
     "imageGrid": {
       "type": "object", "additionalProperties": false,
       "required": ["x", "y", "width", "height", "bilinear"],

@@ -1,0 +1,34 @@
+{
+  "records": [
+    {
+      "id": "a",
+      "meshId": "tile:x",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "b",
+      "meshId": "tile:x",
+      "position": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "base": 0,
+      "revision": 7,
+      "delta": false
+    },
+    {
+      "base": 7,
+      "revision": 8,
+      "delta": true
+    }
+  ]
+}

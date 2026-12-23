@@ -1,0 +1,9 @@
+{
+  "tableBirthStages": [3, 2, 38, 2, 0, 0, 5],
+  "cases": [
+    { "id": "one-unit", "stepFuel": 1, "refusal": "headless-law-step-fuel-refused" },
+    { "id": "one-below-birth", "stepFuel": 49, "refusal": "headless-law-step-fuel-refused" },
+    { "id": "exactly-birth", "stepFuel": 50, "refusal": null },
+    { "id": "above-birth", "stepFuel": 4096, "refusal": null }
+  ]
+}

@@ -106,6 +106,20 @@ pub fn retain_drawing_handles(live: &[String]) {
     }
 }
 
+/// 🚦️ Marks the start of `owner`'s evaluation in the shared kernel.
+pub fn begin_drawing_claim(owner: u64) {
+    if let Ok(mut guard) = drawing_kernel().lock() {
+        guard.begin_claim_sync(owner);
+    }
+}
+
+/// 🧽️ Claims what `owner` still shows or caches in the shared kernel.
+pub fn claim_drawing_handles(owner: u64, live: Vec<String>) {
+    if let Ok(mut guard) = drawing_kernel().lock() {
+        guard.claim_sync(owner, live);
+    }
+}
+
 /// 🎬️ Flattens a drawing handle to JSON scene payload.
 pub fn render_scene_json(handle: &str) -> String {
     drawing_kernel()

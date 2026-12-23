@@ -1,0 +1,16 @@
+{
+ "cases": [
+  {
+   "windowId": "preview-2",
+   "focusedWindowId": "graph-1",
+   "expected": "preview-2"
+  },
+  {
+   "focusedWindowId": "graph-1",
+   "expected": "graph-1"
+  },
+  {
+   "expected": null
+  }
+ ]
+}

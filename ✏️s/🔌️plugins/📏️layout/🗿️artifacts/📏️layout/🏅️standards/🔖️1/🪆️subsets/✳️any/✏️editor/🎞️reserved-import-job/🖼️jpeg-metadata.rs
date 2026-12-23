@@ -3,6 +3,7 @@
 #[derive(Clone,Copy)]
 enum Phase{Marker,Code,LengthHigh{sof:bool},LengthLow{sof:bool,high:u8},Skip{remaining:u16},Frame{index:u8,height:u16,width:u16}}
 
+#[derive(Debug,PartialEq,Eq)]
 pub(super) enum Result{More,Invalid,Image{width:u32,height:u32}}
 pub(super) struct JpegMetadata{phase:Phase}
 impl JpegMetadata{

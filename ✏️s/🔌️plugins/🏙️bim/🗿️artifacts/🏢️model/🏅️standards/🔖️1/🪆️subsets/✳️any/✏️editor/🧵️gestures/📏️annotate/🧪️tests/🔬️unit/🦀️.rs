@@ -6,6 +6,10 @@ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snap
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use protocol::Inference;
+use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Surface;
+use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::{dimensions, Inputs};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ViewKind, ViewPlane};
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::View;
 
 fn annotations(rig: &Rig) -> StoreyAnnotations {
     ModelInference::infer(&rig.snapshot).expect("infers").annotations.remove("st-ground").expect("the storey is annotated")
@@ -26,7 +30,7 @@ async fn a_dimension_is_two_anchors_and_a_place_and_the_first_one_creates_the_st
     assert!(rig.click(0.0, 0.0).mutations.is_empty() && rig.click(4.0, 0.0).mutations.is_empty(), "picking anchors writes nothing");
     let step = rig.click(4.0, -1.0);
     let [ModelMutation::CreateAnnotationStyle(style), ModelMutation::CreateDimension(create)] = step.mutations.as_slice() else { panic!("the style and the dimension: {:?}", step.mutations) };
-    assert_eq!((create.dimension.style.as_str(), create.dimension.storey.as_str(), create.dimension.anchors.len()), (style.id.as_str(), "st-ground", 2));
+    assert_eq!((create.dimension.style.as_str(), create.dimension.on.id(), create.dimension.anchors.len()), (style.id.as_str(), "st-ground", 2));
     assert!(close(create.dimension.angle, 0.0) && close(create.dimension.offset, -1.0), "the line passes the pointer, one metre below the first anchor: {:?}", create.dimension);
     assert!(matches!(create.dimension.anchors[0], AnnotationAnchor::WallEnd { end: AnchorEnd::Start, .. }), "the first click is on a wall end: {:?}", create.dimension.anchors[0]);
     let set = annotations(&rig);
@@ -113,6 +117,33 @@ async fn a_leader_points_at_a_face_and_places_its_text_beside_the_tip() {
     assert!(close(create.leader.offset.x, 1.0) && close(create.leader.offset.y, -1.0), "{:?}", create.leader.offset);
     let leader = annotations(&rig).leaders.values().next().cloned().expect("one leader");
     assert!(leader.reason.is_none() && close(leader.at.at.x, 5.0) && close(leader.at.at.y, -1.15));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn in_a_section_the_annotations_belong_to_the_view_and_anchor_at_free_points() {
+    let table: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("the section table");
+    let view = table["view"].as_str().expect("a view");
+    let point = |value: &serde_json::Value| Point2 { x: value["x"].as_f64().expect("x"), y: value["y"].as_f64().expect("y") };
+    let plane = ViewPlane { start: point(&table["plane"]["start"]), end: point(&table["plane"]["end"]) };
+    for case in table["cases"].as_array().expect("cases") {
+        let utility = case["utility"].as_str().expect("a utility");
+        let mut model = room();
+        let building = model.storeys.get("st-ground").expect("the ground storey").building.clone();
+        model.views.cold_insert(view.into(), View::through(&building, "South", ViewKind::Section, plane));
+        let mut rig = Rig::on(utility, model, Surface::Section { start: [plane.start.x, plane.start.y], end: [plane.end.x, plane.end.y] });
+        rig.on_view = Some(view.into());
+        for click in case["clicks"].as_array().expect("clicks") {
+            rig.click(click[0].as_f64().expect("u"), click[1].as_f64().expect("v"));
+        }
+        let hosts: Vec<&str> = rig.snapshot.dimensions.values().map(|row| row.on.id()).chain(rig.snapshot.text_notes.values().map(|row| row.on.id())).chain(rig.snapshot.leaders.values().map(|row| row.on.id())).collect();
+        assert_eq!(hosts, [view], "{utility}: one annotation of the view");
+        if let Some(total) = case["total"].as_f64() {
+            let row = rig.snapshot.dimensions.values().next().expect("a dimension");
+            assert!(row.anchors.iter().all(|anchor| matches!(anchor, AnnotationAnchor::Point { .. })), "{:?}", row.anchors);
+            let layout = dimensions::layout_of(&rig.snapshot, &Inputs { layouts: Default::default() }, row, 100);
+            assert!(close(layout.total, total), "{utility}: {}", layout.total);
+        }
+    }
 }
 
 fn scanned_anchor(ctx: &semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::ToolContext<'_>, at: [f64; 2], reach: f64) -> Option<(AnnotationAnchor, [f64; 2])> {

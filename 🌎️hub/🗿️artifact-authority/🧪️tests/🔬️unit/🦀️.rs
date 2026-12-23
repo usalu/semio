@@ -179,6 +179,7 @@ fn fixture_replay<'a>(_pack: &'a [u8], _spr: &'a [u8], _envelopes: &'a [u8]) -> 
 
 fn fixture_artifact_codec() -> ArtifactCodec {
     ArtifactCodec {
+        original_query: None,
         schema: "fixture.number@1".to_string(), extension: "fixture",
         native_identity: directory::os_store::serialization::ArtifactNativeSnapshotIdentity::typed::<i64>(),
         snapshot_sqlite: None, pack_schema_hash: [0x11; 32],
@@ -595,5 +596,27 @@ fn wait_checks_share_bounds_without_renewing_progress() {
             };
             assert_eq!(actual, expected, "{}: {step}", case["name"]);
         }
+    }
+}
+
+fn fixture_missing_original<'a>(_pack: &'a [u8], _spr: &'a [u8], _document_id: &'a str, _link_id: &'a str) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Option<directory::os_store::serialization::ArtifactOriginalQueryResult>, VcsError>> + Send + 'a>> {
+    Box::pin(async { Ok(Some(directory::os_store::serialization::ArtifactOriginalQueryResult::Missing)) })
+}
+
+#[tokio::test]
+async fn original_queries_answer_only_for_resolving_kinds_and_within_budget() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧷️original-query/🔣️.json")).unwrap();
+    for row in corpus["cases"].as_array().unwrap() {
+        let mut codec = fixture_artifact_codec();
+        codec.original_query = row["resolves"].as_bool().unwrap().then_some(fixture_missing_original as _);
+        let bytes = |key: &str| vec![0u8; row[key].as_u64().unwrap() as usize];
+        let answer = codec.query_original_from_pair(&bytes("packBytes"), &bytes("sprBytes"), "document", "link", row["maximumBytes"].as_u64().unwrap()).await;
+        let outcome = match answer {
+            Ok(None) => "none",
+            Ok(Some(directory::os_store::serialization::ArtifactOriginalQueryResult::Missing)) => "missing",
+            Ok(Some(_)) => "available",
+            Err(_) => "refused",
+        };
+        assert_eq!(outcome, row["outcome"].as_str().unwrap(), "{}", row["case"]);
     }
 }

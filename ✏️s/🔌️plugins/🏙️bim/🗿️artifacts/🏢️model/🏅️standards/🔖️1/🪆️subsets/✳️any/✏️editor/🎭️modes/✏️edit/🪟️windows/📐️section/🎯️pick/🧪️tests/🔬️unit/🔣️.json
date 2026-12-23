@@ -1,0 +1,30 @@
+{
+  "note": "u along the plane, z up, metres. regions are listed in the painting order of a section drawing: bodies in view farthest first, then the cut solids.",
+  "reach": 0.08,
+  "regions": [
+    { "element": "w-back", "kind": "view", "rect": [0, 0, 10, 3] },
+    { "element": "c-column", "kind": "view", "rect": [2, 0, 2.4, 3] },
+    { "element": "w-cut", "kind": "cut", "rect": [9.8, 0, 10.2, 3] },
+    { "element": "slab", "kind": "cut", "rect": [0, -0.2, 10.2, 0] }
+  ],
+  "holes": [{ "element": "o-void", "host": "w-back", "rect": [6, 0, 7, 2] }],
+  "rooms": [{ "element": "s-office", "rect": [0.2, 0, 9.8, 2.8] }],
+  "edges": [{ "element": "w-back", "from": [0, 3], "to": [10, 3] }],
+  "backdrop": ["w-back", "slab"],
+  "cases": [
+    { "name": "a cut solid", "at": [10, 1.5], "picked": "w-cut" },
+    { "name": "the cut slab", "at": [5, -0.1], "picked": "slab" },
+    { "name": "just outside a cut outline", "at": [10.25, 1.5], "picked": "w-cut" },
+    { "name": "a column in view inside the room", "at": [2.2, 1], "picked": "c-column" },
+    { "name": "the room before the wall behind it", "at": [5, 1], "picked": "s-office" },
+    { "name": "an edge of the wall behind the room", "at": [5, 2.98], "picked": "w-back" },
+    { "name": "the wall above the room", "at": [5, 2.9], "picked": "w-back" },
+    { "name": "nothing", "at": [20, 20], "picked": null },
+    { "name": "a hidden cut wall", "at": [9.9, 1.5], "hidden": ["w-cut"], "picked": "w-back" },
+    { "name": "a hidden room shows the wall behind", "at": [5, 1], "hidden": ["s-office"], "picked": "w-back" }
+  ],
+  "holed": [
+    { "name": "the unfilled opening in the hole of its host", "at": [6.5, 1], "picked": "o-void" },
+    { "name": "no opening of a host that is hidden", "at": [6.5, 1], "hidden": ["w-back", "s-office"], "picked": null }
+  ]
+}

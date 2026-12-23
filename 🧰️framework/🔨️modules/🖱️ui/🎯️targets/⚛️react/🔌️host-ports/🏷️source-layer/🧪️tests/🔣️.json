@@ -941,5 +941,58 @@
         }
       ]
     }
+  ],
+  "lists": [
+    {
+      "name": "a list keeps the first appearance of every name",
+      "names": [
+        {
+          "text": "Walls",
+          "repeat": 1,
+          "count": 1
+        },
+        {
+          "text": "",
+          "repeat": 1,
+          "count": 1
+        },
+        {
+          "text": "Roof",
+          "repeat": 1,
+          "count": 1
+        },
+        {
+          "text": "Walls",
+          "repeat": 1,
+          "count": 1
+        }
+      ],
+      "length": 3,
+      "truncated": false
+    },
+    {
+      "name": "a list stops after 256 names",
+      "names": [
+        {
+          "text": "L",
+          "repeat": 1,
+          "count": 257
+        }
+      ],
+      "length": 256,
+      "truncated": true
+    },
+    {
+      "name": "a list stops before its names exceed 32768 bytes",
+      "names": [
+        {
+          "text": "é",
+          "repeat": 256,
+          "count": 70
+        }
+      ],
+      "length": 63,
+      "truncated": true
+    }
   ]
 }

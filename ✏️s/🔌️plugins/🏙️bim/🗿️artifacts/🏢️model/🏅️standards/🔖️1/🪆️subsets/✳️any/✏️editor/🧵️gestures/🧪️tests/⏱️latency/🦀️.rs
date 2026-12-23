@@ -281,7 +281,7 @@ fn run_row(model: &str, scenario: &Scenario, run: &Run) -> Value {
 async fn run_model(name: &str, spec: &Value, document: &Value, settings: &Settings, scenarios: &[Scenario]) -> (Value, Vec<Value>) {
     let built = models::build(spec, settings.storeys);
     let mut app = bim_app().await;
-    let booted = app.0.document_text().await.expect("booted document text");
+    let booted = semio_plugin::PluginApp::document_text(&app.0).await.expect("booted document text");
     let dsl = built.snapshot.print_dsl();
     let loading = Instant::now();
     load_document_text(&mut app.0, &semio_os_kernel::os_store::text_format::ArtifactTextFiles { dsl, ops: booted.ops }, &mut fixture_identity(), app.1.cx()).await.expect("the model loads");

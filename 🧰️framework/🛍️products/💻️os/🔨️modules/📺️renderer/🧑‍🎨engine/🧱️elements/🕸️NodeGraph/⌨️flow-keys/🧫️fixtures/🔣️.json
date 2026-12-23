@@ -1,0 +1,17 @@
+{
+  "exactValues": [
+    { "text": "3.5", "min": 0, "max": 10, "value": 3.5 },
+    { "text": " 3,5 ", "min": 0, "max": 10, "value": 3.5 },
+    { "text": "12", "min": 0, "max": 10, "value": 10 },
+    { "text": "-1", "min": 0, "max": 10, "value": 0 },
+    { "text": "", "min": 0, "max": 10, "value": null },
+    { "text": "abc", "min": 0, "max": 10, "value": null }
+  ],
+  "keys": [
+    { "name": "a key intent is carried out and consumed", "press": { "key": "+" }, "focused": "n", "accepts": true, "intents": [{ "kind": "zoom", "direction": 1 }], "opened": [], "consumed": true },
+    { "name": "a declined intent is left to the shell", "press": { "key": "Delete" }, "focused": "n", "accepts": false, "intents": [{ "kind": "delete" }], "opened": [], "consumed": false },
+    { "name": "enter opens the value of the focused node", "press": { "key": "Enter" }, "focused": "n", "accepts": true, "intents": [], "opened": ["n"], "consumed": true },
+    { "name": "enter without a focused node is left alone", "press": { "key": "Enter" }, "focused": null, "accepts": true, "intents": [], "opened": [], "consumed": false },
+    { "name": "undo stays with the shell", "press": { "key": "z", "ctrlKey": true }, "focused": "n", "accepts": true, "intents": [], "opened": [], "consumed": false }
+  ]
+}

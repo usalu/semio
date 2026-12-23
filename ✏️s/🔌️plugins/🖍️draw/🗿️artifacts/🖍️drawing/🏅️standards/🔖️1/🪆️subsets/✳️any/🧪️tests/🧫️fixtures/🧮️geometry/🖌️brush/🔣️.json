@@ -1,0 +1,6 @@
+[
+  {"name": "constant-line", "size": 4, "smoothing": 0, "thinning": 0, "pixel": 1, "samples": [[0, 0], [10, 0], [20, 0]], "pressures": [null, null, null], "radii": [2, 2, 2], "bounds": [-2, -2, 22, 2], "area": 92.2459},
+  {"name": "pen-pressure", "size": 4, "smoothing": 0, "thinning": 0.65, "pixel": 1, "samples": [[0, 0], [10, 0], [20, 0]], "pressures": [0, 0.5, 1], "radii": [0.3, 1.15, 2], "bounds": [-0.3, -2, 22, 2], "area": null},
+  {"name": "mouse-speed", "size": 10, "smoothing": 0, "thinning": 0.5, "pixel": 1, "samples": [[0, 0], [12, 0], [60, 0]], "pressures": [null, null, null], "radii": [5, 3.75, 2.5], "bounds": [-5, -5, 62.5, 5], "area": null},
+  {"name": "dot", "size": 6, "smoothing": 0.5, "thinning": 0.5, "pixel": 1, "samples": [[5, 5]], "pressures": [null], "radii": [3], "bounds": [2, 2, 8, 8], "area": 27.5532}
+]

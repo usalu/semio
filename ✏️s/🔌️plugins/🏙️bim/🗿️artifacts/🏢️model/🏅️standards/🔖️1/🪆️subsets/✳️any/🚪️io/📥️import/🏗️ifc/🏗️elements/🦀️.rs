@@ -5,6 +5,7 @@ use crate::standards::v1::subsets::any::io::import::ifc::data::label;
 use crate::standards::v1::subsets::any::io::import::ifc::spatial::{authoring_of, phase_of};
 use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
 use crate::standards::v1::subsets::any::io::import::ifc::Import;
+use crate::standards::v1::subsets::any::io::import::ifc::pace;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Layer, LayerFunction, Point2, Profile, SpaceBoundary, TopConstraint, Vertex};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Beam, BeamType, Column, ColumnType, GridLine, Slab, SlabType, Space};
 use semio_s_artifact_stdio_contract::part21::Part21Value;
@@ -228,20 +229,25 @@ fn grid(i: &mut Import<'_>, ifc: u64, args: &[Part21Value]) {
 }
 
 /// 🏗️ Reads slabs, columns, beams, spaces and grids.
-pub fn read(i: &mut Import<'_>) {
-    for (instance, args) in i.doc.rows("IFCSLAB") {
+pub async fn read(i: &mut Import<'_>) {
+    for (index, (instance, args)) in i.doc.rows("IFCSLAB").into_iter().enumerate() {
+        pace(index).await;
         slab(i, instance.id, args);
     }
-    for (instance, args) in i.doc.rows("IFCCOLUMN") {
+    for (index, (instance, args)) in i.doc.rows("IFCCOLUMN").into_iter().enumerate() {
+        pace(index).await;
         column(i, instance.id, args);
     }
-    for (instance, args) in i.doc.rows("IFCBEAM") {
+    for (index, (instance, args)) in i.doc.rows("IFCBEAM").into_iter().enumerate() {
+        pace(index).await;
         beam(i, instance.id, args);
     }
-    for (instance, args) in i.doc.rows("IFCSPACE") {
+    for (index, (instance, args)) in i.doc.rows("IFCSPACE").into_iter().enumerate() {
+        pace(index).await;
         space(i, instance.id, args);
     }
-    for (instance, args) in i.doc.rows("IFCGRID") {
+    for (index, (instance, args)) in i.doc.rows("IFCGRID").into_iter().enumerate() {
+        pace(index).await;
         grid(i, instance.id, args);
     }
 }

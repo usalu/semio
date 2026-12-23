@@ -21,7 +21,7 @@ for (const { held, outcome, settled: expectedSettlement, cancellations } of case
       if (phase === "complete") commit = true;
       return { originalMediaReceipt: { phase, result: "accepted" }, commit: commit ? {} : null } as never;
     },
-    publish: async () => {},
+    publish: async () => "applied" as const,
   });
   const transfer = startSignedOriginalTextTransfer(loan, source, 10000, exchange, new AbortController().signal, () => true, () => {});
   const settled = transfer.done.then(() => "complete", () => "failed");

@@ -14,11 +14,11 @@ test("session grid settings match independent JSON Schema and preserve exact val
 });
 import filters from "../🧫️fixtures/filter-options.json";
 test("session filter choices obey the neutral ranges and independent JSON Schema",()=>{
-  for(const row of filters.cases){const value={...config("#2878dc",1),filterKind:row.filter,filterAmount:row.amount};expect(validate(value)).toBe(true);expect(parseRasterConfig(value)).toEqual(value);}
-  for(const row of filters.invalid){const value={...config("#2878dc",1),filterKind:row.filter,filterAmount:row.amount};expect(validate(value)).toBe(false);expect(()=>parseRasterConfig(value)).toThrow();}
+  for(const row of filters.cases){const value={...config("#2878dc",1),filterKind:row.filter,filterParams:row.params};expect(validate(value)).toBe(true);expect(parseRasterConfig(value)).toEqual(value);}
+  for(const row of filters.invalid){const value={...config("#2878dc",1),filterKind:row.filter,filterParams:row.params};expect(validate(value)).toBe(false);expect(()=>parseRasterConfig(value)).toThrow();}
 });
 const paintTarget=(value:string):"mask"|"pixels"=>{if(value==="mask"||value==="pixels")return value;throw new Error(`Unknown paint target ${JSON.stringify(value)}`);};
-const config=(brushColor:string,brushHardness:number)=>({brushSize:24,brushOpacity:1,brushColor,secondaryColor:"#ffffff",brushHardness,paintTarget:"pixels" as const,maskValue:255,fillTolerance:24,selectionRadius:4,filterKind:"invert" as const,filterAmount:0,imageGrid:{x:0,y:0,width:512,height:512,bilinear:false}});
+const config=(brushColor:string,brushHardness:number)=>({brushSize:24,brushOpacity:1,brushColor,secondaryColor:"#ffffff",recentColors:"#2878dc",brushHardness,paintTarget:"pixels" as const,maskValue:255,fillTolerance:24,selectionRadius:4,filterKind:"invert" as const,filterParams:{},imageGrid:{x:0,y:0,width:512,height:512,bilinear:false},viewAids:{rulers:true,grid:false,gridSpacing:32,guides:true,snapping:true},sizeOptions:{baseWidth:0,baseHeight:0,canvasWidth:0,canvasHeight:0,imageWidth:0,imageHeight:0,anchor:"center",filter:"bicubic",constrain:true,pivot:"center",constrainTransform:false},paintTools:{gradientShape:"linear" as const,gradientDither:false,gradientStops:"",tonalRange:"midtones" as const,shapeKind:"rectangle" as const,shapeSides:3,textEdit:""}});
 for(const row of fixture.cases) test(`brush style ${row.color} at hardness ${row.hardness}`,async()=>{
   const value=config(row.color,row.hardness);
   expect(validate(value)).toBe(true);

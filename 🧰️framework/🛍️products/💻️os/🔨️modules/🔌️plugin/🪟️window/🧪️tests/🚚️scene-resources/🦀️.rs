@@ -343,3 +343,32 @@ fn scene_content_is_served_on_request_and_inlined_for_other_receivers() {
     assert_eq!(entries[0]["data"], serde_json::from_str::<serde_json::Value>(text("wallA")).unwrap());
     assert!(entries[1].get("content").is_none());
 }
+
+#[test]
+fn canvas_layer_carriers_are_keyed_by_record_chunk_so_an_edit_patches_few_leaves() {
+    fn leaves(lane: &BuiltNode) -> Vec<(String, String)> {
+        lane.children.iter().map(|leaf| { let mut text = String::new(); payload(leaf, &mut text); (leaf.key.as_str().to_owned(), text) }).collect()
+    }
+    fn joined(leaves: &[(String, String)]) -> String { leaves.iter().map(|(_, text)| text.as_str()).collect() }
+    let records = |edited: usize| serde_json::Value::Array((0..400).map(|index| serde_json::json!({"id":format!("layer-{index}"),"label":"x".repeat(if index == edited { 90 } else { 60 })})).collect()).to_string();
+    let publish = |layers: &str, overlay: &str| {
+        let mut scene = semio_ui_scene::Canvas2dScene::base(0.0, 0.0, 1.0, layers.into());
+        scene.overlay_layers_json = Some(overlay.into());
+        let surface = scene_surface("scene", SurfaceKind::Canvas2d, &scene, "Drawing", None).unwrap();
+        let lane = |key: &str| leaves(surface.children.iter().find(|node| node.key.as_str() == key).unwrap());
+        (lane("framework.scene.canvas2d.layers"), lane("framework.scene.canvas2d.overlayLayers"))
+    };
+    let changed = |before: &[(String, String)], after: &[(String, String)]| after.iter().filter(|leaf| !before.contains(leaf)).count();
+    let overlay = records(usize::MAX);
+    let (still, still_overlay) = publish(&records(usize::MAX), &overlay);
+    let (edited, edited_overlay) = publish(&records(200), &records(7));
+    assert!(still.len() > 1, "a large picture is several leaves");
+    assert_eq!(joined(&still), records(usize::MAX));
+    assert_eq!(joined(&edited), records(200));
+    assert!(changed(&still, &edited) <= 2, "one record patches the leaves around it");
+    assert_eq!(joined(&still_overlay), semio_ui_scene::scene_overlay_wire(&overlay));
+    assert_eq!(still_overlay[0].0, "h");
+    assert!(changed(&still_overlay, &edited_overlay) <= 3, "the header and the leaves around one record");
+    let keys = still.iter().map(|(key, _)| key.as_str()).collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(keys.len(), still.len(), "leaf keys are unique");
+}

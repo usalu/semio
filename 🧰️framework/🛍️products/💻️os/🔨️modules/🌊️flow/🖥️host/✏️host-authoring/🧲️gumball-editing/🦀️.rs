@@ -94,7 +94,7 @@ impl FlowHost {
         self.displace_dictionary(merged?);
         let changed = self.changed_widget_leaf(widget_id);
         self.note_leaves(changed);
-        self.sync_dag_display_from_widgets();
+        self.sync_dag_display(&std::collections::BTreeSet::from([widget_id.to_string()]));
         self.checked_change()?;
         Ok(())
     }

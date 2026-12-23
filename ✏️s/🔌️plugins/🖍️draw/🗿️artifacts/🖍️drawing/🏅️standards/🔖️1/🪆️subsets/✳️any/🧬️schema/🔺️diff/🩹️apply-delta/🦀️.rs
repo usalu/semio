@@ -204,7 +204,7 @@ fn apply_layer_patch(layer: &mut DrawingLayerNode, patch: &DrawingLayerPatch) ->
         return Ok(());
     }
     if let Some(segments) = &patch.path_segments {
-        if !segments.iter().all(semio_s_artifact_draw_drawing_model::valid_path_segment) { return Err(protocol::MutationApplyError::new("mutation.apply.invalid-value", "Invalid path geometry")); }
+        if !segments.iter().all(semio_s_artifact_draw_drawing_model::valid_path_segment) { return Err(protocol::MutationApplyError::new("mutation.apply.invalid-value", "drawing.path.invalid-path-geometry")); }
         let DrawingLayerNode::Path(path) = layer else { return Err(protocol::MutationApplyError::new("mutation.apply.invalid-target", "Geometry target is not a path")); };
         path.segments = segments.clone();
     }
@@ -214,14 +214,15 @@ fn apply_layer_patch(layer: &mut DrawingLayerNode, patch: &DrawingLayerPatch) ->
             semio_s_artifact_draw_drawing_model::shape_geometry::set_shape_coordinate(shape,coordinate.field,coordinate.index,coordinate.value).map_err(|message|protocol::MutationApplyError::new("mutation.apply.invalid-value",message))?;
         }
     }
-    if patch.image_key.is_some() || patch.image_width.is_some() || patch.image_height.is_some() {
+    if patch.image_key.is_some() || patch.image_width.is_some() || patch.image_height.is_some() || patch.image_crop.is_some() {
         let DrawingLayerNode::Image(image)=layer else{return Err(protocol::MutationApplyError::new("mutation.apply.invalid-target","Image target has another kind"));};
         for dimension in [patch.image_width,patch.image_height].into_iter().flatten() {if !dimension.is_finite()||dimension<=0.0{return Err(protocol::MutationApplyError::new("mutation.apply.invalid-value","Invalid image dimension"));}}
         if let Some(key)=&patch.image_key{image.image_key=key.clone().into();}
         if let Some(width)=patch.image_width{image.width=width;}
         if let Some(height)=patch.image_height{image.height=height;}
+        if let Some(crop)=&patch.image_crop{if crop.value.is_some_and(|value|!value.valid()){return Err(protocol::MutationApplyError::new("mutation.apply.invalid-value","Invalid image crop"));}image.crop=crop.value;}
     }
-    if patch.text_content.is_some() || patch.text_size.is_some() || patch.font_family.is_some() {
+    if patch.text_content.is_some() || patch.text_size.is_some() || patch.font_family.is_some() || patch.text_typography.is_some() || patch.text_path.is_some() {
         let DrawingLayerNode::Text(text) = layer else { return Err(protocol::MutationApplyError::new("mutation.apply.invalid-target", "Text target has another kind")); };
         if let Some(size) = patch.text_size {
             if !size.is_finite() || size <= 0.0 { return Err(protocol::MutationApplyError::new("mutation.apply.invalid-value", "Invalid text size")); }
@@ -229,6 +230,8 @@ fn apply_layer_patch(layer: &mut DrawingLayerNode, patch: &DrawingLayerPatch) ->
         }
         if let Some(content) = &patch.text_content { text.content = content.clone().into(); }
         if let Some(family)=patch.font_family{text.font_family=family;}
+        if let Some(typography)=patch.text_typography{if !typography.valid(){return Err(protocol::MutationApplyError::new("mutation.apply.invalid-value","Invalid text typography"));}text.typography=typography.canonical();}
+        if let Some(path)=&patch.text_path{if path.value.as_ref().is_some_and(|value|!value.valid()){return Err(protocol::MutationApplyError::new("mutation.apply.invalid-value","Invalid text path"));}text.path=path.value.clone();}
     }
     if let Some(isolation)=patch.isolation {
         let DrawingLayerNode::Group(group)=layer else {return Err(protocol::MutationApplyError::new("mutation.apply.invalid-target","Isolation needs a group"));};
@@ -260,6 +263,10 @@ fn apply_layer_patch(layer: &mut DrawingLayerNode, patch: &DrawingLayerPatch) ->
     }
     if let Some(stroke) = &patch.stroke {
         base.attributes.stroke = stroke.value.clone();
+    }
+    if let Some(compositing) = &patch.compositing {
+        if compositing.value.as_ref().is_some_and(|value| !value.valid()) { return Err(protocol::MutationApplyError::new("mutation.apply.invalid-value", "Invalid layer compositing").at(["compositing"])); }
+        base.attributes.compositing = compositing.value.clone();
     }
     if let Some(operation) = &patch.boolean_operation {
         let DrawingLayerNode::Boolean(boolean) = layer else {
@@ -338,6 +345,9 @@ impl DrawingLayerPatch {
         if self.stroke.is_some() {
             inverse.stroke = Some(DrawingStrokePatch { value: source.attributes.stroke.clone() });
         }
+        if self.compositing.is_some() {
+            inverse.compositing = Some(DrawingCompositingPatch { value: source.attributes.compositing.clone() });
+        }
         match base {
             DrawingLayerNode::Group(group) if self.isolation.is_some() => inverse.isolation = Some(group.isolation),
             DrawingLayerNode::Boolean(boolean) if self.boolean_operation.is_some() => inverse.boolean_operation = Some(boolean.operation.to_string_owner()),
@@ -352,12 +362,15 @@ impl DrawingLayerPatch {
                 if self.image_key.is_some(){inverse.image_key=Some(image.image_key.to_string_owner());}
                 if self.image_width.is_some(){inverse.image_width=Some(image.width);}
                 if self.image_height.is_some(){inverse.image_height=Some(image.height);}
+                if self.image_crop.is_some(){inverse.image_crop=Some(DrawingImageCropPatch{value:image.crop});}
             }
             DrawingLayerNode::Text(text) => {
                 if self.text_content.is_some() {
                     inverse.text_content = Some(text.content.to_string_owner());
                 }
                 if self.font_family.is_some(){inverse.font_family=Some(text.font_family);}
+                if self.text_typography.is_some(){inverse.text_typography=Some(text.typography.unwrap_or_default());}
+                if self.text_path.is_some(){inverse.text_path=Some(DrawingTextPathPatch{value:text.path.clone()});}
                 if self.text_size.is_some() {
                     inverse.text_size = Some(text.size);
                 }
@@ -398,15 +411,19 @@ impl DrawingLayerPatch {
         take!(transform);
         take!(fill);
         take!(stroke);
+        take!(compositing);
         take!(boolean_operation);
         take!(trace_params);
         take!(path_segments);
         take!(text_content);
         take!(text_size);
         take!(font_family);
+        take!(text_typography);
+        take!(text_path);
         take!(image_key);
         take!(image_width);
         take!(image_height);
+        take!(image_crop);
         for coordinate in src.shape_coordinates {
             if let Some(current)=self.shape_coordinates.iter_mut().find(|current|current.field==coordinate.field&&current.index==coordinate.index){*current=coordinate;}else{self.shape_coordinates.push(coordinate);}
         }

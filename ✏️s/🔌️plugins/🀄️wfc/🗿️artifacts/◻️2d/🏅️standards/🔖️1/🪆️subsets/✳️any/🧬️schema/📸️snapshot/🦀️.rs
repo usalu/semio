@@ -425,6 +425,35 @@ impl semio_os_kernel::list_delta::Keyed for Wfc2dRule {
     }
 }
 
+//#region 🗜️PackedSlots
+/// 🕳️ The packed word of a slot that holds nothing.
+pub const WFC_2D_NO_TILE: u16 = u16::MAX;
+
+/// 🗜️ One little-endian u16 per slot in document order as padded base64: the words of 65536 slots are 174764 characters whatever the ids are.
+pub fn pack_slot_words(words: &[u16]) -> String {
+    base64_codec::base64_standard_encode(words.iter().flat_map(|word| word.to_le_bytes()).collect::<Vec<u8>>())
+}
+
+/// 🔓️ The words of exactly `slots` slots, else `None`.
+pub fn unpack_slot_words(cells: &str, slots: usize) -> Option<Vec<u16>> {
+    let bytes = base64_codec::base64_standard_decode(cells).ok()?;
+    (bytes.len() == slots.checked_mul(2)?).then(|| bytes.chunks_exact(2).map(|pair| u16::from_le_bytes([pair[0], pair[1]])).collect())
+}
+
+/// 🪪️ SHA-256 hex over the slot ids and then the tile ids in document order, every id after its u32 LE byte length and the two lists separated by four 0xFF bytes: what packed words are indexed against.
+pub fn slot_layout_digest(snapshot: &Wfc2dSnapshot) -> String {
+    fn push(bytes: &mut Vec<u8>, id: &str) {
+        bytes.extend_from_slice(&(id.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(id.as_bytes());
+    }
+    let mut bytes = Vec::new();
+    snapshot.slots.iter().for_each(|slot| push(&mut bytes, &slot.id));
+    bytes.extend_from_slice(&u32::MAX.to_le_bytes());
+    snapshot.tiles.iter().for_each(|tile| push(&mut bytes, &tile.id));
+    semio_framework_hash::sha256_hex(&bytes)
+}
+//#endregion 🗜️PackedSlots
+
 #[cfg(test)]
 mod solver_token_tests {
     use super::*;

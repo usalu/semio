@@ -2,6 +2,8 @@
 
 use semio_framework_artifact_flow_flow::artifact;
 
+pub use semio_os_flow_artifact_nodes as artifact_nodes;
+
 #[path = "../📔️registry/🦀️.rs"]
 pub mod registry;
 pub use registry::*;

@@ -230,13 +230,14 @@ fn admission<T:RetireOwned,O:RetireOwned>(remaining:RetainedCloneGrant,parent:Op
  if parent.is_some_and(Option::is_some){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"snapshot parent retains its original refused child").into())}
  Ok(bytes)
 }
-fn retire_inputs<T:RetireOwned,O:RetireOwned,N:SnapshotAdmission>(frame:&mut NativeSnapshotReceiving<T,O>,native:&mut N,driver:&mut NativeSnapshotBodyWallet,performed:&mut RetainedCloneProgress,work:&mut u128)->Result<(),super::NativeSnapshotFailure>{
+fn retire_inputs<T:RetireOwned,O:RetireOwned,N:SnapshotAdmission>(frame:&mut NativeSnapshotReceiving<T,O>,native:&mut N,driver:&mut NativeSnapshotBodyWallet,performed:&mut RetainedCloneProgress,work:&mut u128,resumable:bool)->Result<(),super::NativeSnapshotFailure>{
  while frame.pending.is_some()||!frame.intermediate.terminal_is_empty(){
   let mut grant=driver.remaining_grant();grant.maximum_depth-=1;
   if grant.maximum_items==0{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"snapshot retirement exhausted original item grant").into())}
   let closing_child=frame.pending.is_some();let header=if !closing_child&&frame.intermediate.original_is_untouched(){size_of::<Option<T>>()}else{0};let limit=grant.maximum_copy_bytes.saturating_sub(header);
   let demand=if let Some(child)=frame.pending.as_ref(){semio_framework_value::factory_ticket_demands(child,grant.maximum_copy_bytes)?}else{{let next=frame.intermediate.next_demand(limit)?;semio_framework_value::RetirementDemand{copy_bytes:next.copy_bytes.checked_add(header).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"snapshot retirement copy overflow"))?,capacity_bytes:next.capacity_bytes,release_bytes:next.release_bytes,depth:next.depth}}};
   if demand.depth>grant.maximum_depth{return Err(ValueError::literal(ValueRefusalKind::DepthLimit,"snapshot retirement exceeds original depth grant").into())}
+  if resumable&&!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand)&&semio_framework_value::retained_clone::retained_clone_grant_admits(driver.grant,demand){return Err(super::NativeSnapshotFailure::suspended())}
   if demand.copy_bytes>grant.maximum_copy_bytes||demand.capacity_bytes>grant.maximum_capacity_bytes||demand.release_bytes>grant.maximum_release_bytes{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"snapshot retirement exceeds original physical grant").into())}
   native.checkpoint()?;native.charge(demand.capacity_bytes)?;
   let quote=match frame.pending.as_ref(){Some(child)=>if child.terminal_is_empty(){1}else{child.next_computational_work(grant.maximum_copy_bytes)?},None=>frame.intermediate.next_computational_work(limit)?};
@@ -347,7 +348,7 @@ fn run_frame<T:RetireOwned,O:RetireOwned,N:SnapshotAdmission,E:Into<super::Nativ
   let result=report_work(result,work,turn.work);post(result,driver,performed,body.progress())?;
  }
  let spent=|driver:&NativeSnapshotBodyWallet,error:super::NativeSnapshotFailure|if resumable&&driver.remaining_grant().maximum_items==0{super::NativeSnapshotFailure::suspended()}else{error};
- if let Err(error)=retire_inputs(frame,native,driver,performed,work){return Err(spent(driver,error))}
+ if let Err(error)=retire_inputs(frame,native,driver,performed,work,resumable){return Err(spent(driver,error))}
  if let Err(error)=publish_output(frame,output,native,driver,performed,work){return Err(spent(driver,error))}
  Ok(FrameExit::Output)
 }
@@ -460,7 +461,7 @@ pub(super) fn drive_cursor<T:RetireOwned,O:RetireOwned,N:SnapshotAdmission,E:Int
      let moved=native.transitions()!=epoch;
      if progress==RetainedCloneProgress::default()&&turn.work==0&&!moved{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"snapshot cursor original grant cannot admit its frontier").into())}
     }
-    retire_inputs(&mut frame,native,&mut driver,performed,&mut work)?;
+    retire_inputs(&mut frame,native,&mut driver,performed,&mut work,false)?;
     publish_output(&mut frame,output,native,&mut driver,performed,&mut work)?;
     Ok(FrameExit::Output)
    })();

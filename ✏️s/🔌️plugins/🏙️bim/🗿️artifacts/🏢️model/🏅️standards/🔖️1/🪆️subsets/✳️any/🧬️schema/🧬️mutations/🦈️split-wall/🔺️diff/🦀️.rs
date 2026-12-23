@@ -46,7 +46,7 @@ pub fn diff(payload: &SplitWall, base: &ModelSnapshot) -> MutationOutcome<ModelD
         (payload.id.clone(), Entry::Patched(WallPatch { axis: Some(parts.first), ..Default::default() })),
         (payload.new_id.clone(), Entry::Created(Wall { axis: parts.second, ..wall.clone() })),
     ]));
-    let outcome = MutationOutcome::new(ModelDiff { walls: Some(walls), openings: (!moved.is_empty()).then_some(KeyedDelta(moved)), wall_sweeps: (!swept.is_empty()).then_some(KeyedDelta(swept)), ..ModelDiff::default() });
+    let outcome = MutationOutcome::new(ModelDiff { walls: Some(walls), openings: (!moved.is_empty()).then_some(KeyedDelta(moved)), wall_sweeps: (!swept.is_empty()).then_some(KeyedDelta(swept)), groups: semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::mutations::cascade::joined(base, &payload.id, &payload.new_id), ..ModelDiff::default() });
     if count == 0 {
         outcome
     } else {

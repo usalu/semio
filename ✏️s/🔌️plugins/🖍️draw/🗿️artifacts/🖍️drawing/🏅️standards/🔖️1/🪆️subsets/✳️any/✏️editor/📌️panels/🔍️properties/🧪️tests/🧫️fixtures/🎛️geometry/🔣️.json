@@ -45,10 +45,6 @@
     "smooth",
     "symmetric"
   ],
-  "simplify": {
-    "kind": "simplify",
-    "tolerance": 0.5
-  },
   "polygonCoordinates": [
     "polygonX",
     "polygonY"

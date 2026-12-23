@@ -6,33 +6,41 @@
 //! `placeWall`/`placeBeam`/`placeColumn`/`placeSlab` assets like every other interaction.
 
 
-use semio_s_artifact_cad_cad_model::{geometry::CadObject, geometry::CadObjectName, geometry::CadPrimitiveSlot};
-use semio_s_artifact_cad_cad_interaction_spec::{evaluate_expr, DisplayItemSpec, Effect, ExprEnv, ExprPathRoot, ExprPathSegment, ExprPathTarget, InteractionSpec};
+use semio_s_artifact_cad_cad_model::{geometry::CadObject, geometry::CadObjectName};
+use semio_s_artifact_cad_cad_interaction_spec::{as_point, evaluate_expr, truthy, DefinitionPass, DefinitionSpec, DisplayItemSpec, Effect, Expr, ExprEnv, ExprPathRoot, ExprPathSegment, ExprPathTarget, InteractionSpec, StateDefSpec, TransitionSpec};
 use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
 
 use semio_framework_value::DslValue;
 use semio_framework_value_derive::{FromValue, ToValue};
-use semio_framework_3d_brep_engine::{Brep, BrepKernel};
+use semio_framework_3d_brep_engine::Brep;
 use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
+use std::borrow::Cow;
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
-#[path = "🧲️scene/🦀️.rs"]
-pub mod scene;
-#[path = "🧱️results/🦀️.rs"]
-pub mod results;
-#[path = "〰️curves/🦀️.rs"]
-mod curves;
-#[path = "🔀️solids/🦀️.rs"]
-mod solids;
-#[path = "🌀️surfaces/🦀️.rs"]
-mod surfaces;
-#[path = "📏️measures/🦀️.rs"]
-pub mod measures;
+#[path = "⌨️line/🦀️.rs"]
+pub mod line;
+#[path = "🔎️index/🦀️.rs"]
+pub mod index;
+#[path = "🖼️display/🦀️.rs"]
+pub mod display;
+#[path = "⌨️typed/🦀️.rs"]
+mod typed;
 
-pub use measures::{Measurement, Quantity};
-pub use results::{CreatedObject, Replacement};
-pub use scene::CommitScene;
+pub use semio_s_artifact_cad_cad_interaction_commits::{measures, operands, results, scene, wires};
+use semio_s_artifact_cad_cad_interaction_commits::{hosts, parts, perform, quantities, Request, distance, parse_vec3, target_id, vec3_json};
+#[cfg(test)]
+use semio_s_artifact_cad_cad_interaction_commits::{commit_command_finish, commit_primitive_box, construct, curves, solid_object, surfaces, transforms};
+#[cfg(test)]
+use semio_framework_3d_brep_engine::{BrepKernel, CurvePiece};
+
+pub use semio_s_artifact_cad_cad_interaction_commits::{quantities::exact_measures, CommitOutcome, CommitRefusal, CommitScene, CreatedObject, Measurement, Quantity, RefusalReason, Replacement};
+pub use typed::{fold_name, mark_value, named_value, offered_values, remember_value, step_value, typed_value, value_names, value_title, NamedValue, OfferedValue, TypedValue};
+#[cfg(test)]
+use typed::offered_scalar_entries;
+use typed::{typed_entry, TypedEntry};
+pub use display::{Mark, PreviewAnnotation, ReadoutRow, Tone, ViewportPreview};
+pub use index::{scene_index, AttachedScene, SceneIndex};
 
 //#region 🔖️Types
 /// 🧮️ Arbitrary interaction-statechart scratch data — genuinely opaque JSON with no `dsl`/`value`
@@ -91,6 +99,8 @@ pub struct CadEngagementScratch {
     pub last_response: Option<String>,
     #[value(default)]
     pub frames: Vec<CadCallFrame>,
+    #[value(skip)]
+    pub scene: AttachedScene,
 }
 
 /// 📞️ A suspended caller: the interaction that fired an `interaction.call`, the state it resumes in once the callee
@@ -142,8 +152,55 @@ fn parsed_specs() -> &'static [(&'static str, InteractionSpec)] {
     })
 }
 
+/// 🗂️ One spec with its states, display blocks and guards keyed by name.
+pub(crate) struct Compiled<'s> {
+    spec: &'s InteractionSpec,
+    states: HashMap<&'s str, &'s StateDefSpec>,
+    displays: HashMap<&'s str, &'s [DisplayItemSpec]>,
+    guards: HashMap<&'s str, &'s Expr>,
+    uses_scene: bool,
+}
+
+impl<'s> Compiled<'s> {
+    pub(crate) fn new(spec: &'s InteractionSpec) -> Self {
+        let handlers = || spec.machine.states.iter().flat_map(|state| state.on.iter());
+        let uses_scene = handlers().any(|handler| handler.event == "selection.changed") || handlers().flat_map(|handler| handler.transitions.iter()).flat_map(|transition| transition.effects.iter()).any(|effect| matches!(effect, Effect::SceneSnap { .. } | Effect::SceneHost { .. } | Effect::SceneWires { .. }))
+            || spec.display.states.iter().flat_map(|state| state.items.iter()).any(|item| matches!(item, DisplayItemSpec::EntityHighlight { .. }));
+        Self {
+            spec,
+            states: spec.machine.states.iter().map(|state| (state.name.as_str(), state)).collect(),
+            displays: spec.display.states.iter().map(|state| (state.state.as_str(), state.items.as_slice())).collect(),
+            guards: spec.guards.iter().map(|guard| (guard.name.as_str(), &guard.expr)).collect(),
+            uses_scene,
+        }
+    }
+
+    fn state(&self, name: &str) -> Option<&'s StateDefSpec> {
+        self.states.get(name).copied()
+    }
+
+    pub(crate) fn definitions(&self) -> &'s [DefinitionSpec] {
+        &self.spec.definitions
+    }
+
+    pub(crate) fn display(&self, state: &str) -> &'s [DisplayItemSpec] {
+        self.displays.get(state).copied().unwrap_or_default()
+    }
+
+    fn guard(&self, name: &str, env: &ExprEnv<'_>) -> bool {
+        let pass = DefinitionPass::new(&self.spec.definitions);
+        let env = ExprEnv { context: env.context, event: env.event, definitions: Some(&pass) };
+        self.guards.get(name).is_some_and(|expr| truthy(&evaluate_expr(expr, &env, &HashMap::new())))
+    }
+}
+
+fn compiled_by_id(id: &str) -> Option<&'static Compiled<'static>> {
+    static COMPILED: OnceLock<HashMap<&'static str, Compiled<'static>>> = OnceLock::new();
+    COMPILED.get_or_init(|| parsed_specs().iter().map(|(_, spec)| (spec.id.as_str(), Compiled::new(spec))).collect()).get(id)
+}
+
 fn spec_by_id(id: &str) -> Option<&'static InteractionSpec> {
-    parsed_specs().iter().find(|(_, spec)| spec.id == id).map(|(_, spec)| spec)
+    compiled_by_id(id).map(|compiled| compiled.spec)
 }
 
 fn catalog() -> &'static [InteractionCatalogEntry] {
@@ -168,9 +225,10 @@ pub fn list_interactions_for_model_definition(model_definition_id: &str) -> Vec<
     catalog().iter().filter(|entry| entry.model_definition_id == model_definition_id).collect()
 }
 
-pub fn resolve_interaction_key(input: &str, model_definition_id: &str) -> Option<&'static InteractionCatalogEntry> {
-    let trimmed = input.trim().to_lowercase();
-    catalog().iter().find(|entry| entry.model_definition_id == model_definition_id && (entry.key == trimmed || entry.id.eq_ignore_ascii_case(&trimmed) || entry.id.to_lowercase().ends_with(&format!(".{trimmed}"))))
+/// 🧰️ The tool a typed token starts among the definitions a pane offers.
+pub fn resolve_interaction_key(input: &str, model_definition_ids: &[&str]) -> Option<&'static InteractionCatalogEntry> {
+    let entries: Vec<&'static InteractionCatalogEntry> = model_definition_ids.iter().flat_map(|id| list_interactions_for_model_definition(id)).collect();
+    line::tool(&entries, input)
 }
 
 pub fn interaction_by_id(id: &str) -> Option<&'static InteractionCatalogEntry> {
@@ -179,56 +237,56 @@ pub fn interaction_by_id(id: &str) -> Option<&'static InteractionCatalogEntry> {
 //#endregion 🔖️Catalog
 
 //#region 🔖️Statechart
-fn vec3_json(point: [f64; 3]) -> DslValue {
-    DslValue::Array(vec![DslValue::float(point[0]), DslValue::float(point[1]), DslValue::float(point[2])])
-}
-
-fn parse_vec3(value: &DslValue) -> Option<[f64; 3]> {
-    let array = value.as_array()?;
-    if array.len() < 3 {
-        return None;
-    }
-    Some([array[0].as_f64()?, array[1].as_f64()?, array[2].as_f64()?])
-}
-
 pub fn start_session(interaction_id: &str, pane: CadPaneId) -> Option<CadEngagementScratch> {
     let spec = spec_by_id(interaction_id)?;
-    Some(CadEngagementScratch { interaction_id: spec.id.clone(), state: spec.machine.initial.clone(), context: CadEngagementContext(HashMap::new()), pane, last_response: None, frames: Vec::new() })
+    Some(CadEngagementScratch { interaction_id: spec.id.clone(), state: spec.machine.initial.clone(), context: CadEngagementContext(HashMap::new()), pane, last_response: None, frames: Vec::new(), scene: AttachedScene::default() })
 }
 
 pub fn keyed_transitions(session: &CadEngagementScratch) -> Vec<KeyedTransition> {
-    let Some(spec) = spec_by_id(&session.interaction_id) else {
+    let Some(compiled) = compiled_by_id(&session.interaction_id) else {
         return Vec::new();
     };
-    let Some(state) = spec.state(&session.state) else {
+    let Some(state) = compiled.state(&session.state) else {
         return Vec::new();
     };
-    let mut out = Vec::new();
+    let env = ExprEnv { context: &session.context.0, event: None, definitions: None };
+    let mut out: Vec<KeyedTransition> = Vec::new();
     for handler in &state.on {
-        for transition in &handler.transitions {
-            if let Some(key) = &transition.key {
-                out.push(KeyedTransition { key: key.clone(), label: transition.label.clone().unwrap_or_else(|| LocalizedLabel::data(handler.event.clone())), event_kind: handler.event.clone() });
-            }
+        let needs_payload = handler.event.starts_with("set.") || handler.event.starts_with("pointer.");
+        let passes = |transition: &&TransitionSpec| needs_payload || transition.guard.as_deref().is_none_or(|guard| compiled.guard(guard, &env));
+        if !handler.transitions.iter().any(|transition| passes(&transition)) {
+            continue;
+        }
+        let Some(transition) = handler.transitions.iter().filter(passes).find(|transition| transition.key.is_some()).or_else(|| handler.transitions.iter().find(|transition| transition.key.is_some())) else {
+            continue;
+        };
+        let Some(key) = transition.key.clone() else {
+            continue;
+        };
+        if out.iter().all(|known| !known.key.eq_ignore_ascii_case(&key)) {
+            out.push(KeyedTransition { key, label: transition.label.clone().unwrap_or_else(|| LocalizedLabel::data(handler.event.clone())), event_kind: handler.event.clone() });
         }
     }
     out
 }
 
 pub fn can_commit(session: &CadEngagementScratch) -> bool {
-    let Some(spec) = spec_by_id(&session.interaction_id) else {
-        return false;
-    };
+    compiled_by_id(&session.interaction_id).is_some_and(|compiled| can_commit_compiled(compiled, session))
+}
+
+fn can_commit_compiled(compiled: &Compiled<'_>, session: &CadEngagementScratch) -> bool {
+    let spec = compiled.spec;
     let named_from_state = spec.commit.from_states.iter().any(|state| state == &session.state);
-    let dangling_from_states = spec.commit.from_states.iter().all(|state| spec.state(state).is_none());
-    let at_final = spec.state(&session.state).is_some_and(|state| state.r#final || state.on.is_empty());
+    let dangling_from_states = spec.commit.from_states.iter().all(|state| compiled.state(state).is_none());
+    let at_final = compiled.state(&session.state).is_some_and(|state| state.r#final || state.on.is_empty());
     if !named_from_state && !(dangling_from_states && at_final) {
         return false;
     }
     match &spec.commit.when {
         None => true,
         Some(guard_name) => {
-            let env = ExprEnv { context: &session.context.0, event: None };
-            spec.guard(guard_name, &env)
+            let env = ExprEnv { context: &session.context.0, event: None, definitions: None };
+            compiled.guard(guard_name, &env)
         }
     }
 }
@@ -248,27 +306,22 @@ fn context_target_field(target: &ExprPathTarget) -> Option<&str> {
     }
 }
 
-/// 🏷️ The object id a selection target names: an `{ id, kind }` record or a bare id string.
-fn target_id(target: &DslValue) -> Option<String> {
-    target.as_str().map(str::to_string).or_else(|| target.get("id").and_then(|id| id.as_str()).map(str::to_string))
-}
-
 /// 🧼️ Wraps a raw event payload into the shape the JSON specs' `event.*` path expressions expect:
 /// `pointer.down`/`pointer.move` read `event.point`, `set.*` events read `event.value`. Callers
 /// (both `lib.rs`'s command handlers and this module's own tests) pass raw values (a `[x,y,z]`
 /// array, a bare number) for brevity — already-wrapped objects pass through unchanged.
-fn normalize_event_payload(event_kind: &str, payload: Option<&DslValue>) -> Option<DslValue> {
+fn normalize_event_payload<'p>(event_kind: &str, payload: Option<&'p DslValue>) -> Option<Cow<'p, DslValue>> {
     let payload = payload?;
     if payload.as_object().is_some() {
-        return Some(payload.clone());
+        return Some(Cow::Borrowed(payload));
     }
     if event_kind == "pointer.down" || event_kind == "pointer.move" {
-        return Some(DslValue::object([("point".to_string(), payload.clone())]));
+        return Some(Cow::Owned(DslValue::object([("point".to_string(), payload.clone())])));
     }
     if event_kind.starts_with("set.") {
-        return Some(DslValue::object([("value".to_string(), payload.clone())]));
+        return Some(Cow::Owned(DslValue::object([("value".to_string(), payload.clone())])));
     }
-    Some(payload.clone())
+    Some(Cow::Borrowed(payload))
 }
 
 /// 🏃️ Executes an `action` effect by name.
@@ -284,6 +337,7 @@ fn normalize_event_payload(event_kind: &str, payload: Option<&DslValue>) -> Opti
 /// three-point footprint in the frame of the first edge (`context.yaw`, `corner` in that local frame), the vertical helpers the peak and base of a vertical-first box, `box.cornerFromLengthWidth` the
 /// footprint of a typed `{ length, width }`.
 fn run_named_action_effect(context: &mut HashMap<String, DslValue>, payload: Option<&DslValue>, action: &str, params: &HashMap<String, DslValue>) {
+    let picked = params.get("point").map_or_else(|| payload.and_then(|value| value.get("point")).and_then(parse_vec3), parse_vec3);
     match action {
         "command.addPoint" => {
             let field = params.get("field").and_then(|value| value.as_str()).unwrap_or("points").to_string();
@@ -316,25 +370,13 @@ fn run_named_action_effect(context: &mut HashMap<String, DslValue>, payload: Opt
         }
         "command.addSelection" | "command.setSelection" => {
             let field = params.get("field").and_then(|value| value.as_str()).unwrap_or("targets").to_string();
-            let targets = params.get("targets").cloned().unwrap_or_else(|| DslValue::Array(Vec::new()));
-            match params.get("key").and_then(|value| value.as_str()) {
-                Some(key) => {
-                    let known: Vec<DslValue> = context.get(&field).and_then(|value| value.as_array()).map(<[DslValue]>::to_vec).unwrap_or_default();
-                    let added: Vec<DslValue> = targets.as_array().map(<[DslValue]>::to_vec).unwrap_or_default().into_iter().filter(|target| !known.iter().any(|known| target_id(known) == target_id(target))).collect();
-                    context.insert(key.to_string(), targets);
-                    context.insert(field, DslValue::Array(known.into_iter().chain(added).collect()));
-                }
-                None => {
-                    context.insert(field, targets);
-                }
-            }
+            context.insert(field, params.get("targets").cloned().unwrap_or_else(|| DslValue::Array(Vec::new())));
         }
         "command.assignExtrusionDistance" => {
             let origin = context.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
             let direction = context.get("direction").and_then(parse_vec3).unwrap_or([0.0, 0.0, 1.0]);
             if let Some(point) = context.get("points").and_then(|points| points.get("distancePoint")).and_then(parse_vec3) {
-                let along = (0..3).map(|axis| (point[axis] - origin[axis]) * direction[axis]).sum::<f64>().abs();
-                context.insert("distance".into(), DslValue::float(if along > 1e-9 { along } else { distance(point, origin) }));
+                context.insert("distance".into(), DslValue::float(scene::dot(scene::sub(point, origin), direction)));
             }
         }
         "command.assignDirectionFromPoint" => {
@@ -382,7 +424,7 @@ fn run_named_action_effect(context: &mut HashMap<String, DslValue>, payload: Opt
         }
         "box.snapSquareFootprint" | "box.rubberSquareFromCenter" | "box.rubberCornerFromCenter" => {
             let anchor = context.get(if action == "box.snapSquareFootprint" { "origin" } else { "rectCenter" }).and_then(parse_vec3);
-            let point = payload.and_then(|value| value.get("point")).and_then(parse_vec3);
+            let point = picked;
             if let (Some(anchor), Some(point)) = (anchor, point) {
                 let (dx, dy) = (point[0] - anchor[0], point[1] - anchor[1]);
                 let square = dx.abs().max(dy.abs());
@@ -396,7 +438,7 @@ fn run_named_action_effect(context: &mut HashMap<String, DslValue>, payload: Opt
             }
         }
         "box.tripletRubber" | "box.tripletCommit" => {
-            let point = payload.and_then(|value| value.get("point")).and_then(parse_vec3);
+            let point = picked;
             if let (Some(p0), Some(p1), Some(point)) = (context.get("p0").and_then(parse_vec3), context.get("p1").and_then(parse_vec3), point) {
                 let (ex, ey) = (p1[0] - p0[0], p1[1] - p0[1]);
                 let length = ex.hypot(ey);
@@ -413,19 +455,19 @@ fn run_named_action_effect(context: &mut HashMap<String, DslValue>, payload: Opt
         }
         "box.initPeakAboveOrigin" | "box.peakFromOriginZ" => {
             if let Some(origin) = context.get("origin").and_then(parse_vec3) {
-                let z = if action == "box.peakFromOriginZ" { payload.and_then(|value| value.get("point")).and_then(parse_vec3).map(|point| point[2]) } else { Some(origin[2] + 0.25) };
+                let z = if action == "box.peakFromOriginZ" { picked.map(|point| point[2]) } else { Some(origin[2] + 0.25) };
                 if let Some(z) = z {
                     context.insert("peak".into(), vec3_json([origin[0], origin[1], z]));
                 }
             }
         }
         "box.verticalRubberCorner" | "box.verticalFinalizeFootprint" => {
-            if let (Some(origin), Some(point)) = (context.get("origin").and_then(parse_vec3), payload.and_then(|value| value.get("point")).and_then(parse_vec3)) {
+            if let (Some(origin), Some(point)) = (context.get("origin").and_then(parse_vec3), picked) {
                 context.insert("corner".into(), vec3_json([point[0], point[1], origin[2]]));
                 if action == "box.verticalFinalizeFootprint" {
                     let peak = context.get("peak").and_then(parse_vec3).map_or(origin[2], |peak| peak[2]);
                     context.insert("origin".into(), vec3_json([origin[0], origin[1], origin[2].min(peak)]));
-                    context.insert("height".into(), DslValue::float((peak - origin[2]).abs().max(0.01)));
+                    context.insert("height".into(), DslValue::float((peak - origin[2]).abs()));
                 }
             }
         }
@@ -445,7 +487,7 @@ fn run_named_action_effect(context: &mut HashMap<String, DslValue>, payload: Opt
         }
         "box.aabbFromDiagonalCorners" => {
             let diag_a = context.get("diagA").and_then(parse_vec3);
-            let second = payload.and_then(|value| value.get("point")).and_then(parse_vec3);
+            let second = picked;
             if let (Some(a), Some(b)) = (diag_a, second) {
                 let origin = [a[0].min(b[0]), a[1].min(b[1]), a[2].min(b[2])];
                 let corner = [a[0].max(b[0]), a[1].max(b[1]), a[2].max(b[2])];
@@ -457,12 +499,39 @@ fn run_named_action_effect(context: &mut HashMap<String, DslValue>, payload: Opt
     }
 }
 
-fn apply_effect(session: &mut CadEngagementScratch, payload: Option<&DslValue>, effect: &Effect, raised: &mut Vec<String>) {
+/// 📏️ The default without a `tolerance`; an authored one that is no distance yields none, so the effect assigns `null`.
+fn scene_tolerance(tolerance: Option<&Expr>, env: &ExprEnv<'_>) -> Option<f64> {
+    tolerance.map_or(Some(index::DEFAULT_TOLERANCE), |tolerance| evaluate_expr(tolerance, env, &HashMap::new()).as_f64().filter(|value| value.is_finite() && *value >= 0.0))
+}
+
+fn attached_index(session: &CadEngagementScratch) -> &SceneIndex {
+    static EMPTY: OnceLock<SceneIndex> = OnceLock::new();
+    session.scene.0.as_deref().unwrap_or_else(|| EMPTY.get_or_init(SceneIndex::default))
+}
+
+/// 🔎️ Whether the session's interaction reads the scene during events (snaps, hosts, wires or selection measures), so its caller has to attach an index.
+pub fn uses_scene(session: &CadEngagementScratch) -> bool {
+    compiled_by_id(&session.interaction_id).is_some_and(|compiled| compiled.uses_scene)
+}
+
+/// 👆️ A click: the pointer first moves there, so a tap without a preceding move still finds its snap and host.
+pub fn click(session: &mut CadEngagementScratch, point: Option<&DslValue>) -> bool {
+    let moved = apply_event(session, "pointer.move", point);
+    apply_event(session, "pointer.down", point) || moved
+}
+
+/// 🧷️ Gives `session` the index its `scene.snap` and `scene.host` effects read.
+pub fn attach_scene(session: &mut CadEngagementScratch, index: Arc<SceneIndex>) {
+    session.scene = AttachedScene(Some(index));
+}
+
+fn apply_effect(session: &mut CadEngagementScratch, definitions: &[DefinitionSpec], axis: Option<([f64; 3], [f64; 3])>, payload: Option<&DslValue>, effect: &Effect, raised: &mut Vec<String>) {
     let empty_vars = HashMap::new();
+    let pass = DefinitionPass::new(definitions);
     match effect {
         Effect::Assign { target, value } => {
             if let Some(field) = context_target_field(target) {
-                let env = ExprEnv { context: &session.context.0, event: payload };
+                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
                 let evaluated = evaluate_expr(value, &env, &empty_vars);
                 session.context.0.insert(field.to_string(), evaluated);
             }
@@ -474,7 +543,7 @@ fn apply_effect(session: &mut CadEngagementScratch, payload: Option<&DslValue>, 
         }
         Effect::Append { target, value } => {
             if let Some(field) = context_target_field(target) {
-                let env = ExprEnv { context: &session.context.0, event: payload };
+                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
                 let evaluated = evaluate_expr(value, &env, &empty_vars);
                 let entry = session.context.0.entry(field.to_string()).or_insert_with(|| DslValue::Array(Vec::new()));
                 if let DslValue::Array(array) = entry {
@@ -486,15 +555,42 @@ fn apply_effect(session: &mut CadEngagementScratch, payload: Option<&DslValue>, 
         }
         Effect::Raise { event } => raised.push(event.clone()),
         Effect::KernelQuery { query, assign_to, params } => {
-            let env = ExprEnv { context: &session.context.0, event: payload };
+            let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
             let evaluated: HashMap<String, DslValue> = params.iter().map(|(key, value)| (key.clone(), <semio_s_artifact_cad_cad_interaction_spec::Expr as semio_framework_value::FromValue>::from_value(value.clone()).map_or_else(|_| value.clone(), |expr| evaluate_expr(&expr, &env, &empty_vars)))).collect();
             if let (Some("face.resolveIds"), Some(field)) = (query.as_deref(), assign_to.as_ref().and_then(context_target_field)) {
                 let resolved: Vec<DslValue> = evaluated.get("faceId").filter(|id| !id.is_null()).map(|id| vec![DslValue::String(target_id(id).unwrap_or_default())]).unwrap_or_default();
                 session.context.0.insert(field.to_string(), DslValue::Array(resolved));
             }
         }
+        Effect::SceneSnap { point, tolerance, assign_to } => {
+            if let Some(field) = context_target_field(assign_to) {
+                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
+                let request = as_point(&evaluate_expr(point, &env, &empty_vars)).zip(scene_tolerance(tolerance.as_ref(), &env));
+                let value = request.map_or(DslValue::Null, |(point, tolerance)| along_axis(attached_index(session).snap(point, tolerance), axis));
+                session.context.0.insert(field.to_string(), value);
+            }
+        }
+        Effect::SceneHost { point, typologies, tolerance, by, below, above, assign_to } => {
+            if let Some(field) = context_target_field(assign_to) {
+                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
+                let request = as_point(&evaluate_expr(point, &env, &empty_vars)).zip(scene_tolerance(tolerance.as_ref(), &env));
+                let value = request.map_or(DslValue::Null, |(point, tolerance)| {
+                    let height = |expr: &Option<Expr>| expr.as_ref().and_then(|expr| evaluate_expr(expr, &env, &empty_vars).as_f64());
+                    let level = height(above).map(index::HostLevel::Above).or_else(|| height(below).map(index::HostLevel::Below));
+                    attached_index(session).host_ranked(point, typologies, tolerance, by.as_deref() == Some("footprint"), level)
+                });
+                session.context.0.insert(field.to_string(), value);
+            }
+        }
+        Effect::SceneWires { selection, assign_to } => {
+            if let Some(field) = context_target_field(assign_to) {
+                let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
+                let value = attached_index(session).wires(&evaluate_expr(selection, &env, &empty_vars));
+                session.context.0.insert(field.to_string(), value);
+            }
+        }
         Effect::Action { action, params, .. } => {
-            let env = ExprEnv { context: &session.context.0, event: payload };
+            let env = ExprEnv { context: &session.context.0, event: payload, definitions: Some(&pass) };
             let evaluated: HashMap<String, DslValue> = params.iter().map(|(key, value)| (key.clone(), evaluate_expr(value, &env, &empty_vars))).collect();
             run_named_action_effect(&mut session.context, payload, action, &evaluated);
         }
@@ -503,92 +599,254 @@ fn apply_effect(session: &mut CadEngagementScratch, payload: Option<&DslValue>, 
 }
 
 fn apply_event_generic(session: &mut CadEngagementScratch, event_kind: &str, raw_payload: Option<&DslValue>, depth: u8) -> bool {
+    compiled_by_id(&session.interaction_id).is_some_and(|compiled| apply_event_compiled(compiled, session, event_kind, raw_payload, depth))
+}
+
+fn apply_event_compiled(compiled: &Compiled<'_>, session: &mut CadEngagementScratch, event_kind: &str, raw_payload: Option<&DslValue>, depth: u8) -> bool {
     if depth > 8 {
         return false;
     }
-    let Some(spec) = spec_by_id(&session.interaction_id) else {
-        return false;
-    };
-    let Some(state) = spec.state(&session.state) else {
+    let Some(state) = compiled.state(&session.state) else {
         return false;
     };
     let Some(handler) = state.on.iter().find(|handler| handler.event == event_kind) else {
-        return false;
+        return event_kind == "set.length" && typed::enter_length(compiled, session, raw_payload);
     };
     let normalized = normalize_event_payload(event_kind, raw_payload);
-    let payload = normalized.as_ref();
+    let payload = normalized.as_deref();
     let chosen = handler.transitions.iter().find(|transition| match &transition.guard {
         None => true,
         Some(name) => {
-            let env = ExprEnv { context: &session.context.0, event: payload };
-            spec.guard(name, &env)
+            let env = ExprEnv { context: &session.context.0, event: payload, definitions: None };
+            compiled.guard(name, &env)
         }
     });
     let Some(transition) = chosen else {
         return false;
     };
-    let mut raised = Vec::new();
-    let call_state = session.state.clone();
-    for effect in &transition.effects {
-        apply_effect(session, payload, effect, &mut raised);
-    }
-    if let Some(target) = &transition.target {
-        session.state = target.clone();
-    }
-    for raised_event in raised {
-        apply_event_generic(session, &raised_event, None, depth + 1);
-    }
     let called = transition.effects.iter().find_map(|effect| match effect {
         Effect::InteractionCall { interaction, .. } => Some(interaction.as_str()),
         _ => None,
     });
-    if let Some(callee) = called.and_then(|interaction| start_session(interaction, session.pane)) {
+    let call_state = called.map(|_| session.state.clone());
+    let mut raised = Vec::new();
+    let axis = pointer_axis_of(compiled, session);
+    for effect in &transition.effects {
+        apply_effect(session, &compiled.spec.definitions, axis, payload, effect, &mut raised);
+    }
+    if let Some(target) = &transition.target {
+        session.state.clone_from(target);
+    }
+    for raised_event in raised {
+        apply_event_generic(session, &raised_event, None, depth + 1);
+    }
+    if let (Some(callee), Some(call_state)) = (called.and_then(|interaction| start_session(interaction, session.pane)), call_state) {
         let frame = CadCallFrame { interaction_id: session.interaction_id.clone(), resume_state: session.state.clone(), call_state, context: session.context.clone() };
         let mut frames = std::mem::take(&mut session.frames);
         frames.push(frame);
-        *session = CadEngagementScratch { frames, ..callee };
+        let scene = std::mem::take(&mut session.scene);
+        *session = CadEngagementScratch { frames, scene, ..callee };
         apply_event_generic(session, "start", None, depth + 1);
     }
     true
 }
 
 pub fn apply_event(session: &mut CadEngagementScratch, event_kind: &str, payload: Option<&DslValue>) -> bool {
+    if event_kind.starts_with("pointer.") && pointer_axis(session).is_some() {
+        if payload.is_none() {
+            session.context.0.insert(POINTER_AXIS_PARALLEL.into(), DslValue::Bool(true));
+            return false;
+        }
+        session.context.0.remove(POINTER_AXIS_PARALLEL);
+    }
     apply_event_generic(session, event_kind, payload, 0)
+}
+
+/// 🚧️ The context flag of a pointer whose ray runs along the drag axis, so it names no point on it.
+const POINTER_AXIS_PARALLEL: &str = "pointerAxisParallel";
+
+/// 🔢️ The revision a viewport names its pointer events with: 0 on the ground plane, else a stamp of the drag axis.
+pub fn pointer_revision(session: &CadEngagementScratch) -> u32 {
+    pointer_axis(session).map_or(0, |(origin, direction)| axis_revision(origin, direction))
+}
+
+fn axis_revision(origin: [f64; 3], direction: [f64; 3]) -> u32 {
+    let stamp = origin.iter().chain(&direction).fold(0xcbf2_9ce4_8422_2325_u64, |stamp, side| (stamp ^ (side + 0.0).to_bits()).wrapping_mul(0x0100_0000_01b3));
+    u32::try_from((stamp >> 32) ^ (stamp & 0xffff_ffff)).map_or(1, |folded| folded.max(1))
+}
+
+/// ⌛️ Whether a pointer event was computed from a preview that no longer holds, so that its point must not be used.
+pub fn outdated_pointer(session: &CadEngagementScratch, revision: Option<f64>) -> bool {
+    revision.is_some_and(|named| named != f64::from(pointer_revision(session)))
+}
+
+/// 📍️ The drag axis of the session's state as origin and unit direction, where the state declares one.
+pub fn pointer_axis(session: &CadEngagementScratch) -> Option<([f64; 3], [f64; 3])> {
+    pointer_axis_of(compiled_by_id(&session.interaction_id)?, session)
+}
+
+fn pointer_axis_of(compiled: &Compiled<'_>, session: &CadEngagementScratch) -> Option<([f64; 3], [f64; 3])> {
+    let axis = compiled.state(&session.state)?.pointer_axis.as_ref()?;
+    let pass = DefinitionPass::new(compiled.definitions());
+    let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass) };
+    let point = |expr: &Expr| as_point(&evaluate_expr(expr, &env, &HashMap::new()));
+    Some((point(&axis.origin)?, scene::unit(point(&axis.direction)?)?))
+}
+
+/// 🧲️ A snap result moved onto the drag axis: a snap on the side gives the height or distance it sits at.
+fn along_axis(snapped: DslValue, axis: Option<([f64; 3], [f64; 3])>) -> DslValue {
+    let (Some((origin, direction)), DslValue::Object(mut fields)) = (axis, snapped.clone()) else { return snapped };
+    for (key, value) in &mut fields {
+        if let (true, Some(point)) = (key.as_str() == "point", as_point(value)) {
+            *value = vec3_json(scene::add(origin, scene::scale(direction, scene::dot(scene::sub(point, origin), direction))));
+        }
+    }
+    DslValue::Object(fields)
 }
 
 /// ➕️ States where a numeric-only line commits the pending height (premigration `tryCommitNumericEntry`).
 const NUMERIC_ENTRY_STATES: &[&str] = &["first_corner_height", "two_points_height", "slab_height", "column_height", "radius", "curve_height"];
 
-/// 🔢️ The `set.*` event a bare number means in `session`'s current state — the spec's own
-/// `interaction.scalarEntry` row for the state first, then the state's declared `set.*` handler
-/// (`set.radius` in a `radius` state, `set.angle`, `set.factor`, …), then the legacy height states.
-pub fn numeric_entry_event(session: &CadEngagementScratch) -> Option<String> {
-    if let Some(spec) = spec_by_id(&session.interaction_id) {
-        if let Some(entry) = spec.interaction.scalar_entry.iter().find(|entry| entry.state == session.state) {
-            return Some(entry.event.clone());
-        }
-        if let Some(state) = spec.state(&session.state) {
-            if let Some(handler) = state.on.iter().find(|handler| handler.event.starts_with("set.")) {
-                return Some(handler.event.clone());
-            }
-        }
-    }
+/// 🪜️ The height states that take a number without declaring a handler.
+fn height_state_entry(session: &CadEngagementScratch) -> Option<String> {
     NUMERIC_ENTRY_STATES.contains(&session.state.as_str()).then(|| "set.height".to_string())
+}
+
+/// 🔢️ The `set.*` event a bare number means in `session`'s current state.
+pub fn numeric_entry_event(session: &CadEngagementScratch) -> Option<String> {
+    match compiled_by_id(&session.interaction_id).map_or(TypedEntry::Undeclared, |compiled| typed_entry(compiled, session)) {
+        TypedEntry::Event(event) => Some(event),
+        TypedEntry::Withheld => None,
+        TypedEntry::Undeclared => height_state_entry(session),
+    }
 }
 
 /// 🎯️ True when the current state listens for `selection.changed` — the engagement commands then
 /// feed it the live `"cad"` domain selection before their own event.
 pub fn accepts_selection(session: &CadEngagementScratch) -> bool {
-    spec_by_id(&session.interaction_id).and_then(|spec| spec.state(&session.state).map(|state| state.on.iter().any(|handler| handler.event == "selection.changed"))).unwrap_or(false)
+    compiled_by_id(&session.interaction_id).and_then(|compiled| compiled.state(&session.state)).is_some_and(|state| state.on.iter().any(|handler| handler.event == "selection.changed"))
 }
 
-/// 🏷️ One selection target as an interaction event carries it: the object's id, the kind of operand it is and its bounds.
-fn selection_record(scene: &CommitScene, id: &str) -> DslValue {
-    let mut fields = vec![("id".to_string(), DslValue::String(id.to_string())), ("kind".to_string(), DslValue::String(scene.object(id).map_or("object", |object| scene::operand_kind(object).selection_kind()).into()))];
+/// 🗃️ The context field of the operands a tool was given by picking, for the state named in it.
+const TOOL_PICKS: &str = "toolPicks";
+
+/// 🎯️ The operands picked for the current state.
+fn tool_picks(session: &CadEngagementScratch) -> Vec<String> {
+    let Some(held) = session.context.0.get(TOOL_PICKS).filter(|held| held.get("state").and_then(|state| state.as_str()) == Some(session.state.as_str())) else { return Vec::new() };
+    held.get("ids").and_then(|ids| ids.as_array()).into_iter().flatten().filter_map(|id| id.as_str().map(str::to_string)).collect()
+}
+
+/// 🖐️ Whether the session has been given operands by picking; the document selection then no longer feeds it.
+pub fn picks_operands(session: &CadEngagementScratch) -> bool {
+    session.context.0.contains_key(TOOL_PICKS)
+}
+
+/// 🎯️ What the current state asks the viewport for: the accepted kinds and the operands already picked.
+pub fn tool_pick(session: &CadEngagementScratch) -> Option<(Vec<String>, Vec<String>)> {
+    if !accepts_selection(session) {
+        return None;
+    }
+    let selection = compiled_by_id(&session.interaction_id)?.state(&session.state)?.selection.as_ref()?;
+    Some((selection.accept.clone(), tool_picks(session)))
+}
+
+/// 🖱️ Picks or unpicks one operand and feeds all operands of the state to it as one `selection.changed` event. A state that
+/// takes one operand replaces it. `point` is where the viewport was clicked.
+pub fn pick_for_tool(session: &mut CadEngagementScratch, scene: &CommitScene, id: &str, point: Option<[f64; 3]>) {
+    let Some(multiple) = compiled_by_id(&session.interaction_id).and_then(|compiled| compiled.state(&session.state)).and_then(|state| state.selection.as_ref()).map(|selection| selection.multiple) else { return };
+    if !accepts_selection(session) {
+        return;
+    }
+    let mut picks = tool_picks(session);
+    match picks.iter().position(|held| held == id) {
+        Some(at) => {
+            picks.remove(at);
+        }
+        None => {
+            if !multiple {
+                picks.clear();
+            }
+            picks.push(id.to_string());
+        }
+    }
+    session.context.0.insert(
+        TOOL_PICKS.into(),
+        DslValue::object([("state".to_string(), DslValue::String(session.state.clone())), ("ids".to_string(), DslValue::Array(picks.iter().map(|held| DslValue::String(held.clone())).collect()))]),
+    );
+    let index = session.scene.0.clone();
+    let targets = picks
+        .iter()
+        .map(|held| {
+            let record = selection_record(scene, index.as_deref(), held);
+            match (record, point.filter(|_| held == id)) {
+                (DslValue::Object(mut fields), Some(point)) if !fields.iter().any(|(name, _)| name == "point") => {
+                    fields.push(("point".into(), vec3_json(point)));
+                    DslValue::Object(fields)
+                }
+                (record, _) => record,
+            }
+        })
+        .collect();
+    apply_event(session, "selection.changed", Some(&DslValue::object([("targets".to_string(), DslValue::Array(targets))])));
+}
+
+/// 🧩️ The event record of one picked vertex, edge or face.
+fn component_record(scene: &CommitScene, id: &str) -> Option<DslValue> {
+    let component = scene.component(id)?;
+    let element = component.element.name();
+    let points = &component.points;
+    let first = *points.first()?;
+    let (low, high) = points.iter().fold((first, first), |(low, high), point| (std::array::from_fn(|axis| low[axis].min(point[axis])), std::array::from_fn(|axis| high[axis].max(point[axis]))));
+    let mut fields = vec![("id".to_string(), DslValue::String(id.to_string())), ("kind".to_string(), DslValue::String(element.to_string())), ("min".to_string(), vec3_json(low)), ("max".to_string(), vec3_json(high))];
+    match element {
+        "vertex" => fields.push(("point".to_string(), vec3_json(first))),
+        "edge" => {
+            let last = *points.last()?;
+            fields.push(("start".to_string(), vec3_json(first)));
+            fields.push(("end".to_string(), vec3_json(last)));
+            fields.extend(scene::unit(scene::sub(last, first)).map(|direction| ("direction".to_string(), vec3_json(direction))));
+        }
+        _ => fields.extend(points.chunks_exact(3).find_map(|triangle| scene::unit(scene::cross(scene::sub(triangle[1], triangle[0]), scene::sub(triangle[2], triangle[0])))).map(|normal| ("normal".to_string(), vec3_json(normal)))),
+    }
+    Some(DslValue::object(fields))
+}
+
+/// 🏷️ One selection target as an interaction event carries it: the object's id, the kind of operand it is, its bounds,
+/// its exact measures (computed once per object and scene revision) and the ends of a straight edge. A straight curve is
+/// an `edge`, a longer one a `wire`.
+fn selection_record(scene: &CommitScene, index: Option<&SceneIndex>, id: &str) -> DslValue {
+    if let Some(record) = scene.object(id).is_none().then(|| component_record(scene, id)).flatten() {
+        return record;
+    }
+    let mut kind = "object";
+    let mut facts: Vec<(&str, DslValue)> = Vec::new();
+    if let Some(object) = scene.object(id) {
+        let operand = scene::operand_kind(object);
+        kind = operand.selection_kind();
+        let measured = match index {
+            Some(index) => index.measured(id, || quantities::exact_measures(scene, id)),
+            None => quantities::exact_measures(scene, id),
+        };
+        facts.extend(measured.into_iter().map(|(name, value)| (name, DslValue::float(value))));
+        facts.extend(quantities::outline_normal(scene, id).map(|normal| ("normal", vec3_json(normal))));
+        if operand == scene::OperandKind::Curve {
+            if let Some([start, end]) = scene.wire_of(id).and_then(|wire| <[[f64; 3]; 2]>::try_from(wire.points).ok()) {
+                kind = "edge";
+                facts.push(("start", vec3_json(start)));
+                facts.push(("end", vec3_json(end)));
+                facts.extend(scene::unit(scene::sub(end, start)).map(|direction| ("direction", vec3_json(direction))));
+            }
+        }
+    } else if let Some(point) = id.contains('#').then(|| measures::vertex_position(scene, id)).flatten() {
+        kind = "vertex";
+        facts.push(("point", vec3_json(point)));
+    }
+    let mut fields = vec![("id".to_string(), DslValue::String(id.to_string())), ("kind".to_string(), DslValue::String(kind.into()))];
     if let Some((low, high)) = scene.bounds(id) {
         fields.push(("min".to_string(), vec3_json(low)));
         fields.push(("max".to_string(), vec3_json(high)));
     }
+    fields.extend(facts.into_iter().map(|(name, value)| (name.to_string(), value)));
     DslValue::object(fields)
 }
 
@@ -598,7 +856,8 @@ pub fn inject_selection(session: &mut CadEngagementScratch, scene: &CommitScene,
     if ids.is_empty() || !accepts_selection(session) {
         return false;
     }
-    let targets = DslValue::Array(ids.iter().map(|id| selection_record(scene, id)).collect());
+    let index = session.scene.0.clone();
+    let targets = DslValue::Array(ids.iter().map(|id| selection_record(scene, index.as_deref(), id)).collect());
     apply_event(session, "selection.changed", Some(&DslValue::object([("targets".to_string(), targets)])))
 }
 
@@ -607,14 +866,15 @@ pub fn inject_selection(session: &mut CadEngagementScratch, scene: &CommitScene,
 pub fn return_from_call(callee: &CadEngagementScratch, committed: &[CadObject]) -> Option<CadEngagementScratch> {
     let mut frames = callee.frames.clone();
     let frame = frames.pop()?;
-    let mut caller = CadEngagementScratch { interaction_id: frame.interaction_id.clone(), state: frame.resume_state.clone(), context: frame.context.clone(), pane: callee.pane, last_response: None, frames };
+    let mut caller = CadEngagementScratch { interaction_id: frame.interaction_id.clone(), state: frame.resume_state.clone(), context: frame.context.clone(), pane: callee.pane, last_response: None, frames, scene: callee.scene.clone() };
     let empty_vars = HashMap::new();
     if let Some(spec) = spec_by_id(&frame.interaction_id) {
         let outputs = spec.state(&frame.call_state).into_iter().flat_map(|state| state.on.iter()).flat_map(|handler| handler.transitions.iter()).flat_map(|transition| transition.effects.iter()).find_map(|effect| match effect {
             Effect::InteractionCall { interaction, outputs } if *interaction == callee.interaction_id => Some(outputs),
             _ => None,
         });
-        let env = ExprEnv { context: &callee.context.0, event: None };
+        let pass = DefinitionPass::new(&spec.definitions);
+        let env = ExprEnv { context: &callee.context.0, event: None, definitions: Some(&pass) };
         for output in outputs.into_iter().flatten() {
             let value = evaluate_expr(&output.value, &env, &empty_vars);
             if let (false, Some(field)) = (value.is_null(), context_target_field(&output.target)) {
@@ -639,13 +899,21 @@ pub fn return_from_call(callee: &CadEngagementScratch, committed: &[CadObject]) 
 /// 🪧️ The prompt the current state shows: its `selection.prompt`, else the display `label` item in
 /// the `prompt` role, else the state name spelled out.
 pub fn state_prompt(session: &CadEngagementScratch, terminology: Terminology, locale: Locale) -> String {
+    if session.context.0.get(POINTER_AXIS_PARALLEL).and_then(DslValue::as_bool) == Some(true) && pointer_axis(session).is_some() {
+        return match locale {
+            Locale::De => "Blick entlang der Zugachse: Wert eingeben",
+            _ => "Looking along the drag axis: type the value",
+        }
+        .to_string();
+    }
     if let Some(spec) = spec_by_id(&session.interaction_id) {
         if let Some(prompt) = spec.state(&session.state).and_then(|state| state.selection.as_ref()).and_then(|selection| selection.prompt.as_ref()) {
             return prompt.resolve(terminology, locale).to_string();
         }
+        let env = ExprEnv { context: &session.context.0, event: None, definitions: None };
         if let Some(text) = spec.display.states.iter().find(|state| state.state == session.state).and_then(|state| {
             state.items.iter().find_map(|item| match item {
-                DisplayItemSpec::Label { role, text, .. } if role.as_deref() == Some("prompt") => Some(text.resolve(terminology, locale).to_string()),
+                DisplayItemSpec::Label { role, text, when, .. } if role.as_deref() == Some("prompt") && when.as_ref().is_none_or(|guard| spec.guard(guard, &env)) => Some(text.resolve(terminology, locale).to_string()),
                 _ => None,
             })
         }) {
@@ -673,19 +941,19 @@ pub fn parse_repl_line(line: &str, current_state: Option<&str>) -> Option<(Strin
     if trimmed.is_empty() {
         return None;
     }
-    if let Some(rest) = trimmed.strip_prefix("set.height ") {
-        return rest.trim().parse::<f64>().ok().map(|height| ("set.height".into(), Some(DslValue::float(height))));
+    if let Some((event, number)) = trimmed.split_once(' ').filter(|(event, _)| event.starts_with("set.")) {
+        return line::parse_number(number).map(|value| (event.to_string(), Some(DslValue::float(value))));
     }
     if let Some(rest) = trimmed.strip_prefix("dist ") {
-        return rest.trim().parse::<f64>().ok().map(|distance| ("set.distance".into(), Some(DslValue::float(distance))));
+        return line::parse_number(rest).map(|distance| ("set.distance".into(), Some(DslValue::float(distance))));
     }
     if let Some(rest) = strip_prefix_ignore_case(trimmed, "SetHeight") {
-        if let Ok(height) = rest.parse::<f64>() {
+        if let Some(height) = line::parse_number(rest) {
             return Some(("set.height".into(), Some(DslValue::float(height))));
         }
     }
     if let Some(rest) = strip_prefix_ignore_case(trimmed, "Dist") {
-        if let Ok(distance) = rest.parse::<f64>() {
+        if let Some(distance) = line::parse_number(rest) {
             return Some(("set.distance".into(), Some(DslValue::float(distance))));
         }
     }
@@ -693,13 +961,13 @@ pub fn parse_repl_line(line: &str, current_state: Option<&str>) -> Option<(Strin
         let digits = rest.find(|character: char| character.is_ascii_digit() || character == '-' || character == '.').unwrap_or(rest.len());
         let (field, number) = rest.split_at(digits);
         if !field.is_empty() && field.chars().all(|character| character.is_ascii_alphabetic()) {
-            if let Ok(value) = number.parse::<f64>() {
+            if let Some(value) = line::parse_number(number) {
                 return Some((format!("set.{}", field.to_ascii_lowercase()), Some(DslValue::float(value))));
             }
         }
     }
     if current_state.is_some_and(|state| NUMERIC_ENTRY_STATES.contains(&state)) {
-        if let Ok(height) = trimmed.parse::<f64>() {
+        if let Some(height) = line::parse_number(trimmed) {
             return Some(("set.height".into(), Some(DslValue::float(height))));
         }
     }
@@ -709,9 +977,18 @@ pub fn parse_repl_line(line: &str, current_state: Option<&str>) -> Option<(Strin
 /// 🔢️ `parse_repl_line` with the session's own numeric-entry event: a bare number in a state whose
 /// spec declares a `set.*` handler becomes that event (`radius` → `set.radius`).
 pub fn parse_repl_line_for(line: &str, session: Option<&CadEngagementScratch>) -> Option<(String, Option<DslValue>)> {
-    if let (Some(session), Ok(value)) = (session, line.trim().parse::<f64>()) {
-        if let Some(event) = numeric_entry_event(session) {
-            return Some((event, Some(DslValue::float(value))));
+    if let Some(TypedValue::Set(event, value)) = session.and_then(|session| typed_value(session, line)) {
+        return Some((event, Some(DslValue::float(value))));
+    }
+    if let (Some(session), Some(value)) = (session, line::parse_number(line)) {
+        match compiled_by_id(&session.interaction_id).map_or(TypedEntry::Undeclared, |compiled| typed_entry(compiled, session)) {
+            TypedEntry::Event(event) => return Some((event, Some(DslValue::float(value)))),
+            TypedEntry::Withheld => return Some((line.trim().to_string(), None)),
+            TypedEntry::Undeclared => {
+                if let Some(event) = height_state_entry(session) {
+                    return Some((event, Some(DslValue::float(value))));
+                }
+            }
         }
     }
     parse_repl_line(line, session.map(|session| session.state.as_str()))
@@ -719,395 +996,29 @@ pub fn parse_repl_line_for(line: &str, session: Option<&CadEngagementScratch>) -
 //#endregion 🔖️Statechart
 
 //#region 🔖️CommitRunner
-fn commit_primitive_box(kernel: &mut Brep, params: &HashMap<String, DslValue>, name: CadObjectName, next_id: impl Fn(&str) -> String) -> Option<CadObject> {
-    let corner_a = params.get("cornerA").and_then(parse_vec3)?;
-    let corner_b = params.get("cornerB").and_then(parse_vec3)?;
-    let height = params.get("height").and_then(|value| value.as_f64()).unwrap_or(1.0);
-    let yaw = params.get("yaw").and_then(|value| value.as_f64()).unwrap_or(0.0);
-    let low = if yaw == 0.0 { [corner_a[0].min(corner_b[0]), corner_a[1].min(corner_b[1]), corner_a[2].min(corner_b[2])] } else { corner_a };
-    let width = (corner_b[0] - corner_a[0]).abs().max(0.05);
-    let depth = (corner_b[1] - corner_a[1]).abs().max(0.05);
-    let solid = kernel.box_prim(width, depth, height.max(0.05)).ok()?;
-    Some(CadObject {
-        id: next_id("object"),
-        label: name,
-        typology: "spatial.shape.primitive.box".into(),
-        visible: true,
-        locked: false,
-        origin: low,
-        orientation: Some([0.0, 0.0, (yaw * 0.5).sin(), (yaw * 0.5).cos()]),
-        scale: None,
-        mesh_url: None,
-        extent: Some([width, depth, height.max(0.05)]),
-        solid_handle: Some(solid.0.clone()),
-        primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: solid.0, kind: "solid".into() }],
-    })
-}
-
-/// 🌿️ Generic commit for the "2 points + height" family (a wall is a bar centered on its segment, as the TS `constructLinearPrism`) shared by every `aec.building.energy`,
-/// `aec.building.structure.classic`, and `aec.building.structure.fem.*` construction interaction
-/// (`commit.operation.action` ending in `From2PointsAndHeight`/`FromSurface`) — differentiated only
-/// by the `typology` commit param.
-fn commit_from_2_points_and_height(kernel: &mut Brep, params: &HashMap<String, DslValue>, name: &CadObjectName, next_id: impl Fn(&str) -> String) -> Option<CadObject> {
-    let typology = params.get("typology").and_then(|value| value.as_str()).unwrap_or("").to_string();
-    let lower = typology.to_lowercase();
-    let point_a = params.get("pointA").and_then(parse_vec3)?;
-    let height = params.get("height").and_then(|value| value.as_f64()).unwrap_or(3.0);
-
-    if lower.contains("column") {
-        let radius = 0.25;
-        let solid = kernel.cylinder_prim(radius, height.max(0.05)).ok()?;
-        return Some(CadObject {
-            id: next_id("object"),
-            label: name.clone(),
-            typology,
-            visible: true,
-            locked: false,
-            origin: point_a,
-            orientation: Some([0.0, 0.0, 0.0, 1.0]),
-            scale: None,
-            mesh_url: None,
-            extent: Some([radius * 2.0, radius * 2.0, height.max(0.05)]),
-            solid_handle: Some(solid.0.clone()),
-            primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: solid.0, kind: "solid".into() }],
-        });
-    }
-
-    let point_b = params.get("pointB").and_then(parse_vec3)?;
-    let span = (point_b[0] - point_a[0]).hypot(point_b[1] - point_a[1]);
-    let plan_side = |delta: f64| if delta == 0.0 { 0.2 } else { delta.abs() };
-    let bar_depth = if lower.contains("window") {
-        Some(0.05)
-    } else if lower.contains("wall") {
-        Some(0.2)
-    } else {
-        None
-    };
-    if bar_depth.is_some() && span == 0.0 {
-        return None;
-    }
-    let (width, depth, solid_height) = match bar_depth {
-        Some(depth) => (span, depth, height.max(0.05)),
-        None => (plan_side(point_b[0] - point_a[0]), plan_side(point_b[1] - point_a[1]), height.max(0.05)),
-    };
-    let solid = kernel.box_prim(width, depth, solid_height).ok()?;
-    let (origin, orientation) = match bar_depth {
-        Some(depth) => {
-            let (dx, dy) = (point_b[0] - point_a[0], point_b[1] - point_a[1]);
-            let length = dx.hypot(dy).max(f64::EPSILON);
-            ([point_a[0] + dy / length * 0.5 * depth, point_a[1] - dx / length * 0.5 * depth, point_a[2]], quaternion_from_x_to([dx, dy, 0.0]))
-        }
-        None => ([point_a[0].min(point_b[0]), point_a[1].min(point_b[1]), point_a[2]], [0.0, 0.0, 0.0, 1.0]),
-    };
-    Some(CadObject {
-        id: next_id("object"),
-        label: name.clone(),
-        typology,
-        visible: true,
-        locked: false,
-        origin,
-        orientation: Some(orientation),
-        scale: None,
-        mesh_url: None,
-        extent: Some([width, depth, solid_height]),
-        solid_handle: Some(solid.0.clone()),
-        primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: solid.0, kind: "solid".into() }],
-    })
-}
-
-/// 🧱️ One solid object sized by `extent` at `origin` — the persisted shape every committed solid takes
-/// (`CadObjectSpec` carries typology + placement + extent; `typology_brep_mesh` rebuilds the kernel
-/// primitive from those at render time, so the ephemeral handle minted here only seeds the first
-/// tessellation).
-fn solid_object(kernel: &mut Brep, typology: &str, label: CadObjectName, origin: [f64; 3], extent: [f64; 3], orientation: [f64; 4], next_id: impl Fn(&str) -> String) -> Option<CadObject> {
-    let extent = [extent[0].max(0.02), extent[1].max(0.02), extent[2].max(0.02)];
-    let solid = match semio_s_artifact_cad_cad_inferences::typology_mesh_kind(typology) {
-        "cylinder" => kernel.cylinder_prim(extent[0].max(extent[1]) * 0.5, extent[2]).ok()?,
-        "sphere" => kernel.sphere_prim(extent[0].max(extent[1]).max(extent[2]) * 0.5).ok()?,
-        _ => kernel.box_prim(extent[0], extent[1], extent[2]).ok()?,
-    };
-    Some(CadObject {
-        id: next_id("object"),
-        label,
-        typology: typology.into(),
-        visible: true,
-        locked: false,
-        origin,
-        orientation: Some(orientation),
-        scale: None,
-        mesh_url: None,
-        extent: Some(extent),
-        solid_handle: Some(solid.0.clone()),
-        primitives: vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id: solid.0, kind: "solid".into() }],
-    })
-}
-
-/// 🧭️ Unit quaternion (x, y, z, w) rotating +X onto `direction` — yaw about Z then pitch about the
-/// rotated Y, which is how a bar-shaped solid (beam, railing, line thickness) follows a segment.
-pub fn quaternion_from_x_to(direction: [f64; 3]) -> [f64; 4] {
-    let length = (direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]).sqrt();
-    if length <= f64::EPSILON {
-        return [0.0, 0.0, 0.0, 1.0];
-    }
-    let yaw = direction[1].atan2(direction[0]);
-    let pitch = -(direction[2] / length).asin();
-    let (sy, cy) = (yaw * 0.5).sin_cos();
-    let (sp, cp) = (pitch * 0.5).sin_cos();
-    [-sy * sp, cy * sp, sy * cp, cy * cp]
-}
-
-/// 📏️ A bar of `thickness × thickness` cross-section from `p0` to `p1` — the persisted shape of a
-/// line-like result (a `curve.line`, a placed beam/railing, one polyline segment).
-fn bar_object(kernel: &mut Brep, typology: &str, label: CadObjectName, p0: [f64; 3], p1: [f64; 3], thickness: [f64; 2], next_id: impl Fn(&str) -> String) -> Option<CadObject> {
-    let direction = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
-    let length = (direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]).sqrt();
-    if length <= 1e-6 {
-        return None;
-    }
-    solid_object(kernel, typology, label, p0, [length, thickness[0], thickness[1]], quaternion_from_x_to(direction), next_id)
-}
-
-fn context_points_list(context: &HashMap<String, DslValue>) -> Vec<[f64; 3]> {
-    context.get("points").and_then(|value| value.as_array()).map(|points| points.iter().filter_map(parse_vec3).collect()).unwrap_or_default()
-}
-
-fn context_named_point(context: &HashMap<String, DslValue>, key: &str) -> Option<[f64; 3]> {
-    context.get("points").and_then(|points| points.get(key)).and_then(parse_vec3)
-}
-
-fn distance(a: [f64; 3], b: [f64; 3]) -> f64 {
-    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
-}
-
-/// 📈️ One bar per consecutive point pair (closed polylines add the closing segment) — a polyline is
-/// persisted as N segment solids sharing one label prefix, the shape `CadObjectSpec` can carry today.
-fn polyline_objects(kernel: &mut Brep, typology: &str, name: &CadObjectName, points: &[[f64; 3]], closed: bool, next_id: &impl Fn(&str) -> String) -> Vec<CadObject> {
-    let mut objects = Vec::new();
-    let mut pairs: Vec<([f64; 3], [f64; 3])> = points.windows(2).map(|pair| (pair[0], pair[1])).collect();
-    if closed && points.len() > 2 {
-        pairs.push((points[points.len() - 1], points[0]));
-    }
-    for (index, (p0, p1)) in pairs.into_iter().enumerate() {
-        if let Some(object) = bar_object(kernel, typology, name.with_part(u32::try_from(index).unwrap_or(u32::MAX).saturating_add(1)), p0, p1, [0.02, 0.02], next_id) {
-            objects.push(object);
-        }
-    }
-    objects
-}
-
-/// 🎯️ What a committed session asks the document to do.
-#[derive(Clone, Debug, PartialEq)]
-pub enum CommitOutcome {
-    /// 🧱️ New parametric objects for the session's pane.
-    Objects(Vec<CadObject>),
-    /// 🚚️ Move the selected `targets` by `delta`.
-    Move { targets: Vec<String>, delta: [f64; 3] },
-    /// 📋️ Duplicate the selected `targets`, the copies offset by `delta`.
-    Copy { targets: Vec<String>, delta: [f64; 3] },
-    /// 🌀️ Rotate the selected `targets` about `axis` by `angle` (radians).
-    Rotate { targets: Vec<String>, axis: [f64; 3], angle: f64 },
-    /// ⚖️ Scale the selected `targets` by `factors`.
-    Scale { targets: Vec<String>, factors: [f64; 3] },
-    /// 🔁️ A topology edit: objects created (parametric or carrying exact owned topology) and objects consumed.
-    Replace(Replacement),
-    /// 📏️ A measure: nothing changes in the document, the HUD shows the value.
-    Measured(Measurement),
-    /// 📞️ A caller whose result is the one its callee already committed.
-    Delegated,
-    /// 🚫️ The operands cannot take this commit (a cutter that misses, a kernel refusal); the session closes and the HUD says why.
-    Rejected(String),
-}
-
-/// 🎯️ The selected object ids under context field `field`: `{ id, kind }` records or bare id strings.
-fn context_ids(context: &HashMap<String, DslValue>, field: &str) -> Vec<String> {
-    context.get(field).and_then(|value| value.as_array()).map(|targets| targets.iter().filter_map(target_id).collect()).unwrap_or_default()
-}
-
-fn context_targets(context: &HashMap<String, DslValue>) -> Vec<String> {
-    context_ids(context, "targets")
-}
-
-/// 📨️ Everything a commit family reads: the scene, the session context, the evaluated commit params, the typology
-/// and name a result takes, and the id source.
-pub(crate) struct Request<'a, F: Fn(&str) -> String> {
-    pub scene: &'a CommitScene,
-    pub context: &'a HashMap<String, DslValue>,
-    pub params: &'a HashMap<String, DslValue>,
-    pub typology: &'a str,
-    pub name: &'a CadObjectName,
-    pub next_id: &'a F,
-}
-
-fn rejected(result: Result<CommitOutcome, String>) -> CommitOutcome {
-    result.unwrap_or_else(CommitOutcome::Rejected)
-}
-
-/// 🔁️ The union of two optional edits (a curve part and a solid part of one selection).
-fn merge_edits(curves: Option<(Vec<scene::Wire>, Vec<CreatedObject>)>, solids: Option<(Vec<String>, Vec<CreatedObject>)>) -> Result<CommitOutcome, String> {
-    let (mut consumed, mut created) = (Vec::new(), Vec::new());
-    if let Some((wires, objects)) = curves {
-        consumed.extend(wires.into_iter().flat_map(|wire| wire.ids));
-        created.extend(objects);
-    }
-    if let Some((ids, objects)) = solids {
-        consumed.extend(ids);
-        created.extend(objects);
-    }
-    if created.is_empty() && consumed.is_empty() {
-        return Err("select curves or solids".into());
-    }
-    Ok(CommitOutcome::Replace(Replacement::new(created, consumed)))
-}
-
-/// 🍴️ `command.finish` dispatches by the commit's `resultKind` param, reading whatever context fields
-/// that interaction's machine populated (`points.<key>`, `radius`, `height`, `angle`, …).
-fn commit_command_finish(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String>) -> Option<CommitOutcome> {
-    let (params, context, name, next_id) = (request.params, request.context, request.name, request.next_id);
-    let Some(result_kind) = params.get("resultKind").and_then(|value| value.as_str()) else {
-        return Some(CommitOutcome::Delegated);
-    };
-    let radius_of = |center: [f64; 3]| context.get("radius").and_then(|value| value.as_f64()).or_else(|| context_named_point(context, "radiusPoint").map(|point| distance(point, center))).unwrap_or(1.0).max(0.02);
-    match result_kind {
-        "sphere" => {
-            let center = context_named_point(context, "center")?;
-            let radius = radius_of(center);
-            let object = solid_object(kernel, "spatial.shape.solid.sphere", name.clone(), center, [radius * 2.0; 3], [0.0, 0.0, 0.0, 1.0], next_id)?;
-            Some(CommitOutcome::Objects(vec![object]))
-        }
-        "cylinder" => {
-            let base = context_named_point(context, "base")?;
-            let radius = radius_of(base);
-            let height = context.get("height").and_then(|value| value.as_f64()).or_else(|| context_named_point(context, "end").map(|end| (end[2] - base[2]).abs().max(distance(end, base)))).unwrap_or(1.0).max(0.02);
-            let object = solid_object(kernel, "spatial.shape.solid.cylinder", name.clone(), base, [radius * 2.0, radius * 2.0, height], [0.0, 0.0, 0.0, 1.0], next_id)?;
-            Some(CommitOutcome::Objects(vec![object]))
-        }
-        "plane" => {
-            let a = context_named_point(context, "cornerA")?;
-            let b = context_named_point(context, "cornerB")?;
-            let origin = [a[0].min(b[0]), a[1].min(b[1]), a[2].min(b[2])];
-            let object = solid_object(kernel, "spatial.shape.surface.plane", name.clone(), origin, [(b[0] - a[0]).abs(), (b[1] - a[1]).abs(), 0.02], [0.0, 0.0, 0.0, 1.0], next_id)?;
-            Some(CommitOutcome::Objects(vec![object]))
-        }
-        "circle" | "arc" => {
-            let center = context_named_point(context, "center")?;
-            let radius = if result_kind == "arc" { context_named_point(context, "start").map(|start| distance(start, center)).unwrap_or(1.0).max(0.02) } else { radius_of(center) };
-            let sweep = if result_kind == "arc" {
-                let start = context_named_point(context, "start")?;
-                let start_angle = (start[1] - center[1]).atan2(start[0] - center[0]);
-                let end_angle = context.get("angle").and_then(|value| value.as_f64()).map(|degrees| start_angle + degrees.to_radians()).or_else(|| context_named_point(context, "end").map(|end| (end[1] - center[1]).atan2(end[0] - center[0])))?;
-                let mut sweep = end_angle - start_angle;
-                if sweep <= 0.0 {
-                    sweep += std::f64::consts::TAU;
-                }
-                (start_angle, sweep)
-            } else {
-                (0.0, std::f64::consts::TAU)
-            };
-            let segments = ((sweep.1 / std::f64::consts::TAU) * 32.0).ceil().max(2.0) as usize;
-            let points: Vec<[f64; 3]> = (0..=segments).map(|index| {
-                let angle = sweep.0 + sweep.1 * (index as f64 / segments as f64);
-                [center[0] + radius * angle.cos(), center[1] + radius * angle.sin(), center[2]]
-            }).collect();
-            let typology = if result_kind == "arc" { "spatial.shape.curve.arc" } else { "spatial.shape.curve.circle" };
-            let objects = polyline_objects(kernel, typology, name, &points, false, &next_id);
-            (!objects.is_empty()).then_some(CommitOutcome::Objects(objects))
-        }
-        "curve" | "interpolateCurve" => {
-            let points = context_points_list(context);
-            let typology = if result_kind == "curve" { "spatial.shape.curve.control-point-curve" } else { "spatial.shape.curve.interpolate-curve" };
-            let objects = polyline_objects(kernel, typology, name, &points, false, &next_id);
-            (!objects.is_empty()).then_some(CommitOutcome::Objects(objects))
-        }
-        "mirror" => {
-            let targets = context_targets(context);
-            let a = context_named_point(context, "mirrorStart")?;
-            let b = context_named_point(context, "mirrorEnd")?;
-            let normal = [-(b[1] - a[1]), b[0] - a[0], 0.0];
-            let length = (normal[0] * normal[0] + normal[1] * normal[1]).sqrt();
-            if length <= 1e-9 || targets.is_empty() {
-                return Some(CommitOutcome::Rejected("mirror needs a mirror line and a selection".into()));
-            }
-            let unit = [normal[0] / length, normal[1] / length, 0.0];
-            let anchor = context.get("cursor").and_then(parse_vec3).unwrap_or(a);
-            let signed = (anchor[0] - a[0]) * unit[0] + (anchor[1] - a[1]) * unit[1];
-            Some(CommitOutcome::Copy { targets, delta: [-2.0 * signed * unit[0], -2.0 * signed * unit[1], 0.0] })
-        }
-        "booleanUnion" => Some(rejected(solids::boolean(kernel, request, solids::Boolean::Union))),
-        "booleanIntersection" => Some(rejected(solids::boolean(kernel, request, solids::Boolean::Intersection))),
-        "booleanDifference" => Some(rejected(solids::boolean(kernel, request, solids::Boolean::Difference))),
-        "split" | "trim" => {
-            let trim = result_kind == "trim";
-            let (cutters, targets) = (context_ids(context, "cutters"), context_ids(context, if trim { "trimmedObjects" } else { "splitObjects" }));
-            Some(rejected(solids::cutting_planes(request.scene, &cutters).and_then(|planes| {
-                let typology = request.typology;
-                let on_curves = if trim { curves::trim_wires(kernel, request.scene, &targets, &planes, typology, name, next_id)?.map(|outcome| match outcome {
-                    CommitOutcome::Replace(replacement) => (replacement.consumed, replacement.created),
-                    _ => (Vec::new(), Vec::new()),
-                }) } else { curves::split_wires(kernel, request.scene, &targets, &planes, typology, name, next_id)?.map(|(wires, created)| (wires.into_iter().flat_map(|wire| wire.ids).collect(), created)) };
-                let on_solids = solids::cut_targets(kernel, request, &targets, &planes, trim)?;
-                let (consumed, created): (Vec<String>, Vec<CreatedObject>) = on_curves.into_iter().chain(on_solids).fold((Vec::new(), Vec::new()), |(mut consumed, mut created), (ids, objects)| {
-                    consumed.extend(ids);
-                    created.extend(objects);
-                    (consumed, created)
-                });
-                if consumed.is_empty() {
-                    return Err("select curves or solids to cut".into());
-                }
-                Ok(CommitOutcome::Replace(Replacement::new(created, consumed)))
-            })))
-        }
-        "fillet" | "chamfer" => {
-            let (first, second) = (context_ids(context, "firstCurve"), context_ids(context, "secondCurve"));
-            let size = |key: &str| context.get(key).and_then(|value| value.as_f64());
-            Some(rejected(curves::corner_wire(kernel, request.scene, (first.as_slice(), second.as_slice()), size("radius"), size("distance"), request.typology, name, next_id, result_kind == "fillet")))
-        }
-        "explode" => {
-            let targets = context_ids(context, "targets");
-            let curve_part = match curves::explode_wires(kernel, request.scene, &targets, request.typology, name, next_id) {
-                Ok(outcome) => outcome,
-                Err(reason) => return Some(CommitOutcome::Rejected(reason)),
-            };
-            let solid_part = match solids::explode_solids(request, &targets) {
-                Ok(outcome) => outcome,
-                Err(reason) => return Some(CommitOutcome::Rejected(reason)),
-            };
-            let (mut consumed, mut created) = (Vec::new(), Vec::new());
-            for outcome in curve_part.into_iter().chain(solid_part) {
-                if let CommitOutcome::Replace(replacement) = outcome {
-                    consumed.extend(replacement.consumed);
-                    created.extend(replacement.created);
-                }
-            }
-            Some(if created.is_empty() { CommitOutcome::Rejected("select curves or solids to explode".into()) } else { CommitOutcome::Replace(Replacement::new(created, consumed)) })
-        }
-        "join" => Some(rejected(curves::join_wires(kernel, request.scene, &context_ids(context, "targets"), request.typology, name, next_id))),
-        "loftedSurface" => Some(rejected(surfaces::loft(kernel, request))),
-        "sweptSurface" => Some(rejected(if params.get("commandId").and_then(|value| value.as_str()) == Some("surface.sweep2") { surfaces::sweep2(kernel, request) } else { surfaces::sweep1(kernel, request) })),
-        "networkSurface" => Some(rejected(surfaces::network(kernel, request))),
-        "extrusion" => Some(rejected(surfaces::extrude_curves(kernel, request))),
-        other => Some(CommitOutcome::Rejected(format!("unknown command.finish result {other}"))),
-    }
-}
-
-/// 🟫️ The base plate of a surface: a slab over the surface's rectangle, `height` thick (default 25 cm).
-fn base_plate_from_surface(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String>) -> Option<CommitOutcome> {
-    let context = request.context;
-    let corners = context.get("faceId").and_then(|value| value.as_str()).and_then(|id| request.scene.plane_corners(id)).map(|[a, _, c, _]| (a, c)).or_else(|| Some((context_named_point(context, "cornerA")?, context_named_point(context, "cornerB")?)))?;
-    let (a, b) = corners;
-    let height = context.get("height").and_then(|value| value.as_f64()).unwrap_or(0.25);
-    let origin = [a[0].min(b[0]), a[1].min(b[1]), a[2].min(b[2])];
-    let extent = [(b[0] - a[0]).abs(), (b[1] - a[1]).abs(), height];
-    let object = solid_object(kernel, request.params.get("typology").and_then(|value| value.as_str()).unwrap_or("energy.energy.baseplate"), request.name.clone(), origin, extent, [0.0, 0.0, 0.0, 1.0], request.next_id)?;
-    Some(CommitOutcome::Objects(vec![object]))
-}
-
 /// 🎯️ Runs the spec's `commit.operation` against the session context — every commit family the
-/// model-definition assets declare: `primitive.createBoxFromCorners`, the `*From2PointsAndHeight`/
-/// `*FromSurface` constructions, `curve.line`/`curve.polyline`, `command.finish` result kinds, the `transform.*`
+/// model-definition assets declare: `primitive.createBoxFromCorners`, the `construct.*` part and opening families,
+/// `curve.line`/`curve.polyline`, `command.finish` result kinds, the `transform.*`
 /// verbs on the injected selection, and the topology edits, constructions and measures over the scene's operands.
 pub fn commit_session(kernel: &mut Brep, session: &CadEngagementScratch, scene: &CommitScene, label_count: usize, next_id: impl Fn(&str) -> String) -> Option<CommitOutcome> {
-    let spec = spec_by_id(&session.interaction_id)?;
-    let env = ExprEnv { context: &session.context.0, event: None };
+    commit_compiled(kernel, compiled_by_id(&session.interaction_id)?, session, scene, label_count, next_id)
+}
+
+fn commit_compiled(kernel: &mut Brep, compiled: &Compiled<'_>, session: &CadEngagementScratch, scene: &CommitScene, label_count: usize, next_id: impl Fn(&str) -> String) -> Option<CommitOutcome> {
+    commit_operation(kernel, compiled, session, scene, label_count, next_id).map(|outcome| match outcome {
+        CommitOutcome::Replace(mut replacement) => {
+            replacement.consumed.retain(|id| scene.object(id).is_some());
+            CommitOutcome::Replace(replacement)
+        }
+        other => other,
+    })
+}
+
+/// 🎯️ The outcome of the operation as its family computes it; a consumed operand that is no object is input only.
+fn commit_operation(kernel: &mut Brep, compiled: &Compiled<'_>, session: &CadEngagementScratch, scene: &CommitScene, label_count: usize, next_id: impl Fn(&str) -> String) -> Option<CommitOutcome> {
+    let spec = compiled.spec;
+    let pass = DefinitionPass::new(&spec.definitions);
+    let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass) };
     let empty_vars = HashMap::new();
     let params: HashMap<String, DslValue> = spec.commit.operation.params.iter().map(|(key, value)| (key.clone(), evaluate_expr(value, &env, &empty_vars))).collect();
     let action = spec.commit.operation.action.as_str();
@@ -1115,69 +1026,7 @@ pub fn commit_session(kernel: &mut Brep, session: &CadEngagementScratch, scene: 
     let typology = spec.produces.typology.clone().unwrap_or_else(|| format!("spatial.shape.{}", spec.id));
     let context = &session.context.0;
     let request = Request { scene, context, params: &params, typology: &typology, name: &name, next_id: &next_id };
-    if action == "primitive.createBoxFromCorners" {
-        return commit_primitive_box(kernel, &params, name.clone(), &next_id).map(|object| CommitOutcome::Objects(vec![object]));
-    }
-    if action == "energy.energy.constructBasePlateFromSurface" {
-        return base_plate_from_surface(kernel, &request);
-    }
-    if action == "curve.line" || action == "building.building.placeBeamFrom2PointsAndHeight" || action == "building.building.placeRailingFrom2PointsAndHeight" {
-        let p0 = params.get("p0").and_then(parse_vec3).or_else(|| context_named_point(context, "start"))?;
-        let p1 = params.get("p1").and_then(parse_vec3).or_else(|| context_named_point(context, "end"))?;
-        let lower = typology.to_lowercase();
-        let thickness = if lower.contains("beam") { [0.3, 0.3] } else if lower.contains("railing") { [0.05, 1.0] } else { [0.02, 0.02] };
-        return bar_object(kernel, &typology, name.clone(), p0, p1, thickness, &next_id).map(|object| CommitOutcome::Objects(vec![object]));
-    }
-    if action.ends_with("From2PointsAndHeight") || action.ends_with("FromSurface") {
-        return commit_from_2_points_and_height(kernel, &params, &name, &next_id).map(|object| CommitOutcome::Objects(vec![object]));
-    }
-    if action == "command.finish" {
-        return commit_command_finish(kernel, &request);
-    }
-    if action == "curve.polyline" {
-        let points = context_points_list(context);
-        let closed = context.get("closed").and_then(|value| value.as_bool()).unwrap_or(false);
-        let objects = polyline_objects(kernel, &typology, &name, &points, closed, &next_id);
-        return (!objects.is_empty()).then_some(CommitOutcome::Objects(objects));
-    }
-    if action == "transform.move" || action == "transform.copy" {
-        let targets = context_targets(context);
-        let from = context_named_point(context, "from")?;
-        let to = context_named_point(context, "to")?;
-        let delta = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
-        return Some(if action == "transform.copy" { CommitOutcome::Copy { targets, delta } } else { CommitOutcome::Move { targets, delta } });
-    }
-    if action == "transform.rotate" {
-        let targets = context_targets(context);
-        let center = context_named_point(context, "center")?;
-        let angle = context.get("angle").and_then(|value| value.as_f64()).map(f64::to_radians).or_else(|| {
-            let a = context_named_point(context, "referenceA")?;
-            let b = context_named_point(context, "referenceB")?;
-            Some((b[1] - center[1]).atan2(b[0] - center[0]) - (a[1] - center[1]).atan2(a[0] - center[0]))
-        })?;
-        return Some(CommitOutcome::Rotate { targets, axis: [0.0, 0.0, 1.0], angle });
-    }
-    if action == "transform.scale3d" || action == "transform.scale1d" {
-        let targets = context_targets(context);
-        let factor = context.get("factor").and_then(|value| value.as_f64()).or_else(|| {
-            let origin = context_named_point(context, "origin")?;
-            let a = context_named_point(context, "axisPoint").or_else(|| context_named_point(context, "referenceA"))?;
-            let b = context_named_point(context, "referenceB")?;
-            let base = distance(a, origin);
-            (base > 1e-9).then(|| distance(b, origin) / base)
-        })?;
-        let factors = if action == "transform.scale1d" { [factor, 1.0, 1.0] } else { [factor; 3] };
-        return Some(CommitOutcome::Scale { targets, factors });
-    }
-    Some(match action {
-        "feature.offsetFaces" => rejected(surfaces::offset_surfaces(&request)),
-        "feature.extrudeWireToSolid" => rejected(surfaces::extrude_wire_to_solid(kernel, &request)),
-        "entity.createAnchor" => rejected(measures::create_anchor(&request)),
-        "measure.vertexDistance" => rejected(measures::vertex_distance(&request)),
-        "measure.faceArea" => rejected(measures::face_area(kernel, &request)),
-        "measure.solidVolume" => rejected(measures::solid_volume(kernel, &request)),
-        other => CommitOutcome::Rejected(format!("unknown commit action {other}")),
-    })
+    perform(kernel, action, &request)
 }
 
 /// 🏁️ What committing a session produced: every outcome in order (a delegating caller commits after its callee), and
@@ -1186,12 +1035,30 @@ pub fn commit_session(kernel: &mut Brep, session: &CadEngagementScratch, scene: 
 pub struct CommitRun {
     pub outcomes: Vec<CommitOutcome>,
     pub resumed: Option<CadEngagementScratch>,
+    /// 🔁️ `resumed` is the committed tool started again, not a caller waiting for more input.
+    pub restarted: bool,
 }
 
-fn outcome_objects(outcome: &CommitOutcome) -> Vec<CadObject> {
+/// 🔁️ A `commit.repeat` tool after its commit: the initial state's `start` runs, then the `commit.carry` fields are set.
+fn restarted(compiled: &Compiled<'_>, session: &CadEngagementScratch) -> Option<CadEngagementScratch> {
+    let commit = &compiled.spec.commit;
+    let pass = DefinitionPass::new(&compiled.spec.definitions);
+    let env = ExprEnv { context: &session.context.0, event: None, definitions: Some(&pass) };
+    if !truthy(&evaluate_expr(&commit.repeat.as_ref()?.0, &env, &HashMap::new())) {
+        return None;
+    }
+    let carried: Vec<(String, DslValue)> = commit.carry.iter().map(String::as_str).chain([typed::MARKED_VALUE]).filter_map(|field| session.context.0.get(field).filter(|value| !value.is_null()).map(|value| (field.to_string(), value.clone()))).collect();
+    let mut next = CadEngagementScratch { interaction_id: session.interaction_id.clone(), state: compiled.spec.machine.initial.clone(), context: CadEngagementContext(carried.iter().cloned().collect()), pane: session.pane, last_response: None, frames: Vec::new(), scene: AttachedScene::default() };
+    apply_event_compiled(compiled, &mut next, "start", None, 0);
+    next.context.0.extend(carried);
+    Some(next)
+}
+
+fn outcome_created(outcome: &CommitOutcome) -> Vec<CreatedObject> {
     match outcome {
-        CommitOutcome::Objects(objects) => objects.clone(),
-        CommitOutcome::Replace(replacement) => replacement.created.iter().map(|created| created.object.clone()).collect(),
+        CommitOutcome::Objects(objects) => objects.iter().map(|object| CreatedObject { object: object.clone(), geometry: None, attributes: Vec::new() }).collect(),
+        CommitOutcome::Curves(created) => created.clone(),
+        CommitOutcome::Replace(replacement) => replacement.created.clone(),
         _ => Vec::new(),
     }
 }
@@ -1199,15 +1066,20 @@ fn outcome_objects(outcome: &CommitOutcome) -> Vec<CadObject> {
 /// 🏁️ Commits `session`, then every caller it returns to while the caller is itself committable. A rejected step ends the run.
 pub fn commit_run(kernel: &mut Brep, session: &CadEngagementScratch, scene: &CommitScene, label_count: usize, next_id: impl Fn(&str) -> String) -> CommitRun {
     let (mut current, mut scene, mut produced) = (session.clone(), scene.clone(), 0usize);
-    let mut run = CommitRun { outcomes: Vec::new(), resumed: None };
+    let mut run = CommitRun { outcomes: Vec::new(), resumed: None, restarted: false };
     loop {
-        let outcome = commit_session(kernel, &current, &scene, label_count + produced, &next_id).unwrap_or_else(|| CommitOutcome::Rejected("nothing to commit".into()));
-        let created = outcome_objects(&outcome);
+        let outcome = commit_session(kernel, &current, &scene, label_count + produced, &next_id).unwrap_or_else(|| CommitOutcome::Rejected(RefusalReason::NothingToCommit.into()));
+        let made = outcome_created(&outcome);
+        let created: Vec<CadObject> = made.iter().map(|created| created.object.clone()).collect();
         let rejected = matches!(outcome, CommitOutcome::Rejected(_));
         run.outcomes.push(outcome);
-        scene = scene.with_created(&created);
+        scene = scene.with_created(&made);
         produced += created.len();
-        let Some(caller) = (!rejected).then(|| return_from_call(&current, &created)).flatten() else { break };
+        let Some(caller) = (!rejected).then(|| return_from_call(&current, &created)).flatten() else {
+            run.resumed = compiled_by_id(&current.interaction_id).filter(|_| !rejected).and_then(|compiled| restarted(compiled, &current));
+            run.restarted = run.resumed.is_some();
+            break;
+        };
         if !can_commit(&caller) {
             run.resumed = Some(caller);
             break;
@@ -1222,95 +1094,27 @@ pub fn commit_run(kernel: &mut Brep, session: &CadEngagementScratch, scene: &Com
 pub(crate) fn commit_object(kernel: &mut Brep, session: &CadEngagementScratch, label_count: usize, next_id: impl Fn(&str) -> String) -> Option<CadObject> {
     match commit_session(kernel, session, &CommitScene::default(), label_count, next_id)? {
         CommitOutcome::Objects(objects) => objects.into_iter().next(),
+        CommitOutcome::Curves(created) => created.into_iter().next().map(|created| created.object),
+        CommitOutcome::Replace(replacement) => replacement.created.into_iter().next().map(|created| created.object),
         _ => None,
     }
 }
 //#endregion 🔖️CommitRunner
 
 //#region 🔖️Preview
-fn opt_string_value(value: &Option<String>) -> DslValue {
-    value.clone().map_or(DslValue::Null, DslValue::String)
-}
-
-fn display_item_to_json(item: &DisplayItemSpec, env: &ExprEnv<'_>, vars: &HashMap<String, DslValue>, terminology: Terminology, locale: Locale) -> Option<DslValue> {
-    match item {
-        DisplayItemSpec::Point { id, role, position, .. } => {
-            let position = evaluate_expr(position, env, vars);
-            if position.is_null() {
-                return None;
-            }
-            Some(DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("kind".to_string(), DslValue::String("point".into())), ("role".to_string(), opt_string_value(role)), ("position".to_string(), position)]))
-        }
-        DisplayItemSpec::Label { id, role, text, position, .. } => {
-            let position = evaluate_expr(position, env, vars);
-            Some(DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("kind".to_string(), DslValue::String("label".into())), ("role".to_string(), opt_string_value(role)), ("text".to_string(), DslValue::String(text.resolve(terminology, locale).to_string())), ("position".to_string(), position)]))
-        }
-        DisplayItemSpec::Segment { id, role, from, to, .. } => {
-            let from = evaluate_expr(from, env, vars);
-            let to = evaluate_expr(to, env, vars);
-            if from.is_null() || to.is_null() {
-                return None;
-            }
-            Some(DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("kind".to_string(), DslValue::String("segment".into())), ("role".to_string(), opt_string_value(role)), ("from".to_string(), from), ("to".to_string(), to)]))
-        }
-        DisplayItemSpec::LinearHandle { id, role, axis, origin, .. } => {
-            let origin = evaluate_expr(origin, env, vars);
-            if origin.is_null() {
-                return None;
-            }
-            Some(DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("kind".to_string(), DslValue::String("linear-handle".into())), ("role".to_string(), opt_string_value(role)), ("axis".to_string(), vec3_json(*axis)), ("origin".to_string(), origin)]))
-        }
-        DisplayItemSpec::BoxPreview { id, role, corner_a, corner_b, height, yaw } => {
-            let corner_a = evaluate_expr(corner_a, env, vars);
-            let corner_b = evaluate_expr(corner_b, env, vars);
-            if corner_a.is_null() || corner_b.is_null() {
-                return None;
-            }
-            let height = evaluate_expr(height, env, vars);
-            let mut fields = vec![("id".to_string(), DslValue::String(id.clone())), ("kind".to_string(), DslValue::String("box-preview".into())), ("role".to_string(), opt_string_value(role)), ("cornerA".to_string(), corner_a), ("cornerB".to_string(), corner_b), ("height".to_string(), height)];
-            if let Some(yaw) = yaw.as_ref().map(|yaw| evaluate_expr(yaw, env, vars)).filter(|yaw| !yaw.is_null()) {
-                fields.push(("yaw".to_string(), yaw));
-            }
-            Some(DslValue::object(fields))
-        }
-        DisplayItemSpec::EntityHighlight { id, role, geometry_entity_kind, entity_id, .. } => {
-            let entity_id = evaluate_expr(entity_id, env, vars);
-            if entity_id.is_null() {
-                return None;
-            }
-            Some(DslValue::object([
-                ("id".to_string(), DslValue::String(id.clone())),
-                ("kind".to_string(), DslValue::String("entity-highlight".into())),
-                ("role".to_string(), opt_string_value(role)),
-                ("geometryEntityKind".to_string(), DslValue::String(geometry_entity_kind.clone())),
-                ("entityId".to_string(), entity_id),
-            ]))
-        }
-        DisplayItemSpec::Curve { id, role, .. } => Some(DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("kind".to_string(), DslValue::String("curve".into())), ("role".to_string(), opt_string_value(role))])),
-        DisplayItemSpec::Mesh { id, role, .. } => Some(DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("kind".to_string(), DslValue::String("mesh".into())), ("role".to_string(), opt_string_value(role))])),
-        DisplayItemSpec::Preview { id, role, preview_kind, params, .. } => {
-            let evaluated_params: Vec<(String, DslValue)> = params.iter().map(|(key, value)| (key.clone(), evaluate_expr(value, env, vars))).collect();
-            Some(DslValue::object([
-                ("id".to_string(), DslValue::String(id.clone())),
-                ("kind".to_string(), DslValue::String("preview".into())),
-                ("role".to_string(), opt_string_value(role)),
-                ("previewKind".to_string(), opt_string_value(preview_kind)),
-                ("params".to_string(), DslValue::Object(evaluated_params)),
-            ]))
-        }
-    }
-}
-
+/// 🖼️ The current state's display items as evaluated display values.
 pub fn preview_display_items(session: &CadEngagementScratch, terminology: Terminology, locale: Locale) -> Vec<DslValue> {
-    let Some(spec) = spec_by_id(&session.interaction_id) else {
-        return Vec::new();
-    };
-    let Some(display_state) = spec.display.states.iter().find(|state| state.state == session.state) else {
-        return Vec::new();
-    };
-    let env = ExprEnv { context: &session.context.0, event: None };
-    let empty_vars = HashMap::new();
-    display_state.items.iter().filter_map(|item| display_item_to_json(item, &env, &empty_vars, terminology, locale)).collect()
+    compiled_by_id(&session.interaction_id).map_or_else(Vec::new, |compiled| display::display_values(compiled, session, terminology, locale))
+}
+
+/// 🌍️ The current state's display as the primitives the world viewport draws.
+pub fn preview_viewport(session: &CadEngagementScratch, terminology: Terminology) -> ViewportPreview {
+    compiled_by_id(&session.interaction_id).map_or_else(ViewportPreview::default, |compiled| display::viewport(compiled, session, terminology))
+}
+
+/// 📋️ The current state's readout rows.
+pub fn readout_rows(session: &CadEngagementScratch, terminology: Terminology, locale: Locale) -> Vec<ReadoutRow> {
+    compiled_by_id(&session.interaction_id).map_or_else(Vec::new, |compiled| display::readout(compiled, session, terminology, locale))
 }
 //#endregion 🔖️Preview
 

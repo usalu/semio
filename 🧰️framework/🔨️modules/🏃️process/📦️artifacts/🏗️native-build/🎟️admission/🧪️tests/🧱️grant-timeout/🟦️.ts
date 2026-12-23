@@ -63,15 +63,15 @@ for(const row of corpus.cases)test(row.name,async()=>{
    expect(last).toMatchObject({op:"refused",reason:row.expected.reason});
    expect((last as {allowanceBytes:number}).allowanceBytes,"the refusal names the largest memory a machine holds").toBeGreaterThan(0);
    expect(client.replies.some(reply=>reply.admitted===true)).toBe(false);
-   expect(readCargoPeakHintV1(directory,"big")).toBeUndefined();
+   expect(readCargoPeakHintV1(directory,"linked","big")).toBeUndefined();
    return;
   }
   expect(last).toMatchObject({op:"verdict",admitted:true});
   expect(broker.stats().running).toBe(1);
-  expect(readCargoPeakHintV1(directory,"big"),"a forecast is never remembered as a peak").toBe(row.expected.hintBeforeDone??undefined);
+  expect(readCargoPeakHintV1(directory,"linked","big"),"a forecast is never remembered as a peak").toBe(row.expected.hintBeforeDone??undefined);
   client.socket.write(JSON.stringify({v:1,op:"done",exit:0,peakRssBytes:row.doneMegabytes!*MiB,userMs:1,sysMs:1,startMs:1,endMs:2,rmetaMs:null})+"\n");
   expect(await eventually(()=>broker.stats().running===0)).toBe(true);
-  expect(readCargoPeakHintV1(directory,"big"),"the measured peak is remembered").toBe(row.expected.hintAfterDone??undefined);
+  expect(readCargoPeakHintV1(directory,"linked","big"),"the measured peak is remembered").toBe(row.expected.hintAfterDone??undefined);
  }finally{client.socket.destroy();await broker.close();rmSync(directory,{recursive:true,force:true});}
 });
 
@@ -86,6 +86,6 @@ test("a vanished client cancels the wait of a held unit and leaves no hint",asyn
   expect(await eventually(()=>broker.stats().waiting===1)).toBe(true);
   client.socket.destroy();
   expect(await eventually(()=>broker.stats().waiting===0)).toBe(true);
-  expect(readCargoPeakHintV1(directory,"big")).toBeUndefined();
+  expect(readCargoPeakHintV1(directory,"linked","big")).toBeUndefined();
  }finally{client.socket.destroy();await broker.close();rmSync(directory,{recursive:true,force:true});}
 });

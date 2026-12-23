@@ -2,7 +2,11 @@
   "mutation": "createLeader",
   "id": "lead-1",
   "leader": {
-    "storey": "st-attic",
+    "on": {
+      "Storey": {
+        "storey": "st-attic"
+      }
+    },
     "anchor": {
       "WallFace": {
         "wall": "w-south",

@@ -2,20 +2,31 @@
 import {PathRasterJob,type PathRasterInput} from "../../🧮️geometry/📷️raster/🟦️.ts";
 import type {WorkRetirement} from "@semio-tech/framework/2d/retire";
 import {advanceCursor} from "../🎨️paint/🟦️.ts";
+import type {PaintTile} from "../../🎨️fill/🎨️sampling/🟦️.ts";
 import {OwnedPixelImage} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/✍️editing/📦️owned/🟦️.ts";
 import {RetainedWorkRetirement,type RetainedWorkDemand,type RetainedWorkLedger,type RetainedWorkRetirementCursor} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
 import {RetainedWorkProducerRuntime,type RetainedWorkProducerStep} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📈️producer/🟦️.ts";
 import {DrawingSceneWorkController,driveDrawingSceneWork} from "../🎟️work/🟦️.ts";
 import type {PixelImage} from "@semio-tech/framework/pixels/editing";
-import type {CompositeBlend,CompositeAffine} from "@semio-tech/framework/pixels/compositing";
-export type RasterSceneGroup={readonly id:string;readonly opacity:number;readonly blendMode:CompositeBlend};
+import type {CompositeBlend,CompositeAffine,CompositeEffect} from "@semio-tech/framework/pixels/compositing";
+export type RasterSceneGroup={readonly id:string;readonly opacity:number;readonly blendMode:CompositeBlend;readonly effect?:CompositeEffect};
 export type RasterSceneAsset={readonly id:string;readonly image:PixelImage};
-export type RasterSceneContent=({readonly kind:"path"}&Pick<PathRasterInput,"segments"|"fillRule"|"fill"|"stroke">)|{readonly kind:"pixels";readonly image:PixelImage}|{readonly kind:"image";readonly asset:string;readonly width:number;readonly height:number};
+/** ✂️ The whole source pixels a crop rectangle selects, at least one in each direction and inside the picture. */
+export function cropWindow(crop:readonly number[],width:number,height:number):[number,number,number,number]{
+ const axis=(start:number,length:number,size:number):[number,number]=>{const low=Math.min(size-1,Math.max(0,Math.round(start))),high=Math.min(size,Math.max(low+1,Math.round(start+length)));return[low,high-low];};
+ const[left,across]=axis(crop[0]!,crop[2]!,width),[top,down]=axis(crop[1]!,crop[3]!,height);return[left,top,across,down];
+}
+function croppedImage(image:PixelImage,crop:readonly number[]):PixelImage{
+ const[left,top,width,height]=cropWindow(crop,image.width,image.height),pixels=new Uint8Array(width*height*4);
+ for(let row=0;row<height;row++){const from=((top+row)*image.width+left)*4;pixels.set(image.pixels.subarray(from,from+width*4),row*width*4);}
+ return{width,height,pixels};
+}
+export type RasterSceneContent=({readonly kind:"path"}&Pick<PathRasterInput,"segments"|"fillRule"|"fill"|"stroke">)|{readonly kind:"pixels";readonly image:PixelImage}|{readonly kind:"image";readonly asset:string;readonly width:number;readonly height:number;readonly crop?:readonly[number,number,number,number]};
 export type RasterSceneNode={readonly id:string;readonly groups:readonly RasterSceneGroup[];readonly transform:CompositeAffine;readonly opacity:number;readonly blendMode:CompositeBlend;readonly visible:boolean;readonly content:RasterSceneContent};
 export type RasterSceneInput={width:number;height:number;origin:readonly[number,number];tolerance:number;maxPixels:number;maxSourceBytes:number;assets:readonly RasterSceneAsset[];nodes:readonly RasterSceneNode[]};
 export type RasterSceneProgress={phase:string;nodes:number;totalNodes:number;pixels:number;assets:number;totalAssets:number;sourceBytes:number;admittedImages:number;work:number;done:boolean};
 export type RasterSceneOptions={signal?:AbortSignal;workBudget?:number;onProgress?:(progress:RasterSceneProgress)=>void};
-import {CompositeJob,type CompositeLayer} from "@semio-tech/framework/pixels/compositing";
+import {CompositeJob,effectSpread,type CompositeLayer} from "@semio-tech/framework/pixels/compositing";
 import {validateExtent,validateImage} from "@semio-tech/framework/pixels/editing";
 import {arcGeometry} from "../../🧮️geometry/🟦️.ts";
 import {AffineImageJob} from "@semio-tech/framework/pixels/sampling/affine";
@@ -23,10 +34,12 @@ const identity:CompositeAffine=[1,0,0,1,0,0];
 const coordinate=(v:number)=>Number.isFinite(v)&&Math.abs(v)<=1e9;
 function fail(message:string):never{throw new RangeError(message);}
 const cancelled=():never=>{throw new DOMException("Scene raster cancelled","AbortError");};
-const blends:readonly string[]=["normal","multiply","screen","overlay","darken","lighten","colorDodge","colorBurn","hardLight","softLight","difference","exclusion","hue","saturation","color","luminosity"];
+const blends:readonly string[]=["normal","multiply","screen","overlay","darken","lighten","colorDodge","colorBurn","hardLight","softLight","difference","exclusion","hue","saturation","color","luminosity","maskAlpha","maskLuminance"];
 const validStyle=(s:{opacity:number;blendMode:string})=>Number.isFinite(s.opacity)&&s.opacity>=0&&s.opacity<=1&&blends.includes(s.blendMode);
 const validId=(id:string)=>typeof id==="string"&&id.length>0&&id.length<=4096&&new TextEncoder().encode(id).length<=4096;
 type Scope={group:RasterSceneGroup;layers:CompositeLayer[]};
+/** 🏹️ A layer's stroke decoration arrives right after it: the same identity and transform, painted as a plain outline fill. */
+const decorationPair=(previous:RasterSceneNode|undefined,next:RasterSceneNode):boolean=>previous?.id===next.id&&next.content.kind==="path"&&next.content.stroke===null&&previous.transform.every((value,at)=>value===next.transform[at]);
 /** 🧱️ Cropped path candidates and admitted assets remain private until tiled scene completion. */
 export class RasterSceneJob {
  private retiredChildren:RetainedWorkRetirementCursor[]=[];private retiredOld:WorkRetirement[]=[];private ownedImages:OwnedPixelImage[]=[];readonly #runtime=new RetainedWorkProducerRuntime();#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};
@@ -49,7 +62,9 @@ export class RasterSceneJob {
  private layers():CompositeLayer[]{return this.stack.at(-1)?.layers??this.root;}
  private active():boolean{return this.current!.visible&&this.current!.opacity>0&&this.stack.every(s=>s.group.opacity>0);}
  private entry():void{if(++this.entries>1024)fail("Scene node count exceeds compositor budget");}
- private close():void{const scope=this.stack.pop()!;this.closed.add(scope.group.id);this.layers().push({kind:"group",children:scope.layers,opacity:scope.group.opacity,blend:scope.group.blendMode,visible:true,transform:identity,mask:null});}
+ private close():void{const scope=this.stack.pop()!;this.closed.add(scope.group.id);this.layers().push({kind:"group",children:scope.layers,...(scope.group.effect?{effect:scope.group.effect}:{}),opacity:scope.group.opacity,blend:scope.group.blendMode,visible:true,transform:identity,mask:null});}
+ /** ✨️ How far outside the canvas this node's effect scopes still reach into it. */
+ private reach():number{return this.current!.groups.reduce((total,group)=>total+(group.effect?effectSpread(group.effect):0),0);}
  private reserve(count:number):void{if(this.pixels+count>this.maxPixels)fail("Scene aggregate pixel budget exceeded");this.pixels+=count;}
  private add(image:PixelImage,matrix:CompositeAffine):void{const n=this.current!,key=String(this.nodes);this.images[key]=image;this.layers().push({kind:"pixels",image:key,opacity:n.opacity,blend:n.blendMode,visible:true,transform:matrix,mask:null});this.current=null;this.nodes++;this.phase="nodes";}
  private point(p:readonly number[]):[number,number]{if(p.length!==2||!p.every(coordinate))fail("Invalid scene path coordinate");return [p[0]!,p[1]!];}
@@ -80,10 +95,14 @@ export class RasterSceneJob {
   const n=this.current!,m=n.transform;
   if(!this.active()||!c.fill&&!c.stroke||m[0]*m[3]-m[1]*m[2]===0||this.bounds[0]===Infinity){this.current=null;this.nodes++;this.phase="nodes";return;}
   const pad=(c.stroke?.width??0)*2,px=pad*Math.hypot(m[0],m[2]),py=pad*Math.hypot(m[1],m[3]);
-  const left=Math.max(0,Math.floor(this.bounds[0]-px-this.origin[0])),top=Math.max(0,Math.floor(this.bounds[1]-py-this.origin[1])),right=Math.min(this.width,Math.ceil(this.bounds[2]+px-this.origin[0])),bottom=Math.min(this.height,Math.ceil(this.bounds[3]+py-this.origin[1]));
+  const reach=this.reach(),left=Math.max(-reach,Math.floor(this.bounds[0]-px-this.origin[0])),top=Math.max(-reach,Math.floor(this.bounds[1]-py-this.origin[1])),right=Math.min(this.width+reach,Math.ceil(this.bounds[2]+px-this.origin[0])),bottom=Math.min(this.height+reach,Math.ceil(this.bounds[3]+py-this.origin[1]));
   if(right<=left||bottom<=top){this.current=null;this.nodes++;this.phase="nodes";return;}
   this.reserve((right-left)*(bottom-top));const origin:[number,number]=[this.origin[0]+left,this.origin[1]+top];this.crop=[1,0,0,1,...origin];
-  this.painter=new PathRasterJob({width:right-left,height:bottom-top,origin,transform:m,tolerance:this.tolerance,segments:c.segments,fillRule:c.fillRule,fill:c.fill,stroke:c.stroke});this.phase="path";
+  this.painter=new PathRasterJob({width:right-left,height:bottom-top,origin,transform:m,tolerance:this.tolerance,segments:c.segments,fillRule:c.fillRule,fill:c.fill,stroke:c.stroke,fillTile:this.tile(c.fill),strokeTile:this.tile(c.stroke?.paint)});this.phase="path";
+ }
+ private tile(paint:PathRasterInput["fill"]|undefined):PaintTile|null{
+  if(paint?.kind!=="pattern")return null;const image=this.admitted.get(paint.asset)??this.catalog.get(paint.asset)?.image;if(!image)fail("Missing scene pattern asset: "+paint.asset);
+  const{width,height,pixels}=image!;return{width,height,samples:{get:(at:number)=>pixels.subarray(at*4,at*4+4)}};
  }
  private skip():void{this.current=null;this.nodes++;this.phase="nodes";}
  private assetStep():void{const asset=this.assetSource[this.assetAt++];if(!asset){this.assetSource=[];this.phase="nodes";return;}if(!validId(asset.id)||this.catalog.has(asset.id))fail("Invalid scene asset catalog");validateImage(asset.image);if(asset.image.pixels.length>this.maxSourceBytes-this.sourceBytes)fail("Scene aggregate sample byte budget exceeded");this.sourceBytes+=asset.image.pixels.length;this.catalog.set(asset.id,asset);this.assets++;}
@@ -91,11 +110,11 @@ export class RasterSceneJob {
   const m=this.current!.transform;if(!this.active()||m[0]*m[3]-m[1]*m[2]===0)return null;
   const points=[[0,0],[width,0],[width,height],[0,height]].map(p=>this.map(p as [number,number]));
   if(!points.every(p=>p.every(Number.isFinite)))fail("Scene image bounds exceed numeric limits");
-  const left=Math.max(0,Math.floor(Math.min(...points.map(p=>p[0]))-this.origin[0])),right=Math.min(this.width,Math.ceil(Math.max(...points.map(p=>p[0]))-this.origin[0])),top=Math.max(0,Math.floor(Math.min(...points.map(p=>p[1]))-this.origin[1])),bottom=Math.min(this.height,Math.ceil(Math.max(...points.map(p=>p[1]))-this.origin[1]));
+  const reach=this.reach(),left=Math.max(-reach,Math.floor(Math.min(...points.map(p=>p[0]))-this.origin[0])),right=Math.min(this.width+reach,Math.ceil(Math.max(...points.map(p=>p[0]))-this.origin[0])),top=Math.max(-reach,Math.floor(Math.min(...points.map(p=>p[1]))-this.origin[1])),bottom=Math.min(this.height+reach,Math.ceil(Math.max(...points.map(p=>p[1]))-this.origin[1]));
   return right<=left||bottom<=top?null:[left,top,right,bottom];
  }
  private assetImage(c:Extract<RasterSceneContent,{kind:"image"}>,image:PixelImage):void{
-  const n=this.current!,m=n.transform,sx=c.width/image.width,sy=c.height/image.height;
+  const source=image;if(c.crop)image=croppedImage(source,c.crop);const n=this.current!,m=n.transform,sx=c.width/image.width,sy=c.height/image.height;
   this.current={...n,transform:[m[0]*sx,m[1]*sx,m[2]*sy,m[3]*sy,m[4],m[5]]};this.image(image,true);
  }
  private prepareImage(c:Extract<RasterSceneContent,{kind:"image"}>):void{
@@ -120,7 +139,7 @@ export class RasterSceneJob {
    if(!this.current){
     if(this.at===this.source.length){if(this.stack.length){this.close();return;}this.compositor=new CompositeJob({width:this.width,height:this.height,origin:this.origin,images:this.images,layers:this.root});this.phase="compositing";return;}
     const n=this.source[this.at++]!;
-    if(!validId(n.id)||this.ids.has(n.id)||!validStyle(n)||typeof n.visible!=="boolean"||n.transform.length!==6||!n.transform.every(coordinate)||n.groups.length>32||!n.content||!["path","pixels","image"].includes(n.content.kind))fail("Invalid resolved scene node");
+    if(!validId(n.id)||this.ids.has(n.id)&&!decorationPair(this.source[this.at-2],n)||!validStyle(n)||typeof n.visible!=="boolean"||n.transform.length!==6||!n.transform.every(coordinate)||n.groups.length>32||!n.content||!["path","pixels","image"].includes(n.content.kind))fail("Invalid resolved scene node");
     this.ids.add(n.id);this.entry();this.current=n;this.groupAt=0;return;
    }
    const n=this.current,g=n.groups[this.groupAt],scope=this.stack[this.groupAt];

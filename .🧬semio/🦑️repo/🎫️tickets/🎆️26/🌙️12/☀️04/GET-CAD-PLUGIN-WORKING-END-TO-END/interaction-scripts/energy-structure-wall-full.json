@@ -1,0 +1,19 @@
+[
+ ["mode.2points"],
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [5, 0, 0]],
+ ["back"],
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [5, 0, 0]],
+ {"event": "type", "value": 6},
+ ["confirm"],
+ {"event": "type", "value": 3},
+ {"event": "key", "key": "r"},
+ ["back"],
+ ["confirm"],
+ ["confirm"],
+ {"event": "key", "key": "i"},
+ {"event": "type", "value": 0.18},
+ {"event": "key", "key": "s"},
+ ["confirm"]
+]

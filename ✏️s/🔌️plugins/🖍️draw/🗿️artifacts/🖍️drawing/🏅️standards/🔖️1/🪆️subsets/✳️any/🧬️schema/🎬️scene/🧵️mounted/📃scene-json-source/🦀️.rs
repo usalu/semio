@@ -65,7 +65,11 @@ mod paint_fields;
 const FRAME_KEYS: &[&str] = &["id", "role", "transform", "segments", "fill", "stroke", "opacity", "blendMode", "visible", "fillRule"];
 const DRAW_FIELDS: &[&str] = &["id", "groups", "transform", "segments", "opacity", "blendMode", "visible"];
 const GROUP_KEYS: &[&str] = &["id", "opacity", "blendMode"];
+const EFFECT_GROUP_KEYS: &[&str] = &["id", "opacity", "blendMode", "effect"];
+const EFFECT_KEYS: &[&str] = &["blur", "shadow"];
+const SHADOW_KEYS: &[&str] = &["dx", "dy", "blur", "color"];
 const IMAGE_KEYS: &[&str] = &["assetId", "width", "height"];
+const CROPPED_IMAGE_KEYS: &[&str] = &["assetId", "width", "height", "crop"];
 const FRAME_FILL: [f64; 4] = [0.969, 0.953, 0.890, 1.0];
 const FRAME_STROKE: [f64; 4] = [0.198, 0.223, 0.205, 0.55];
 
@@ -127,19 +131,21 @@ impl<'a> SceneJsonSource<'a> {
             ("groups", [index, fields @ ..]) => {
                 let group = node.groups.get(*index).ok_or_else(source_refused)?;
                 match fields {
-                    [] => Ok(SceneJsonValue::Object(GROUP_KEYS)),
+                    [] => Ok(SceneJsonValue::Object(if group.effect.is_some() { EFFECT_GROUP_KEYS } else { GROUP_KEYS })),
                     [0] => scalar(JsonWriteNode::String(&group.id)),
                     [1] => scalar(number(group.opacity)),
                     [2] => scalar(JsonWriteNode::String(&group.blend_mode)),
+                    [3, path @ ..] => effect_field(group.effect.as_ref().ok_or_else(source_refused)?, path),
                     _ => Err(source_refused()),
                 }
             }
             ("image", path) => {
-                let DocumentSceneContent::Image { width, height, .. } = &node.content else {
+                let DocumentSceneContent::Image { width, height, crop, .. } = &node.content else {
                     return Err(source_refused());
                 };
                 let asset = self.plan.assets.get(asset.ok_or_else(source_refused)?).ok_or_else(source_refused)?;
-                image_field(&asset.id, *width, *height, path)
+                let crop = crop.map(|crop| semio_s_artifact_draw_drawing_scene::view::crop_fractions(crop, [asset.image.width, asset.image.height]));
+                image_field(&asset.id, *width, *height, crop.as_ref(), path)
             }
             (kind, path) => match &node.content {
                 DocumentSceneContent::Path { segments, fill_rule, fill, stroke } | DocumentSceneContent::Glyphs { segments, fill_rule, fill, stroke, .. } => match (kind, path) {
@@ -181,12 +187,32 @@ impl JsonWriteSource for SceneJsonSource<'_> {
     }
 }
 
-fn image_field<'a>(asset: &'a str, width: f64, height: f64, path: &[usize]) -> Result<SceneJsonValue<'a>, ValueError> {
+fn image_field<'a>(asset: &'a str, width: f64, height: f64, crop: Option<&[f64; 4]>, path: &[usize]) -> Result<SceneJsonValue<'a>, ValueError> {
     match path {
-        [] => Ok(SceneJsonValue::Object(IMAGE_KEYS)),
+        [] => Ok(SceneJsonValue::Object(if crop.is_some() { CROPPED_IMAGE_KEYS } else { IMAGE_KEYS })),
+        [3, rest @ ..] => numbers(crop.ok_or_else(source_refused)?, rest),
         [0] => scalar(JsonWriteNode::String(asset)),
         [1] => scalar(number(width)),
         [2] => scalar(number(height)),
+        _ => Err(source_refused()),
+    }
+}
+
+fn effect_field(effect: &semio_s_artifact_draw_drawing_model::DrawingSceneEffect, path: &[usize]) -> Result<SceneJsonValue<'static>, ValueError> {
+    match path {
+        [] => Ok(SceneJsonValue::Object(if effect.shadow.is_some() { EFFECT_KEYS } else { &EFFECT_KEYS[..1] })),
+        [0] => scalar(number(effect.blur)),
+        [1, path @ ..] => {
+            let shadow = effect.shadow.as_ref().ok_or_else(source_refused)?;
+            match path {
+                [] => Ok(SceneJsonValue::Object(SHADOW_KEYS)),
+                [0] => scalar(number(shadow.dx)),
+                [1] => scalar(number(shadow.dy)),
+                [2] => scalar(number(shadow.blur)),
+                [3, path @ ..] => numbers(&shadow.color, path),
+                _ => Err(source_refused()),
+            }
+        }
         _ => Err(source_refused()),
     }
 }

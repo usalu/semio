@@ -25,6 +25,8 @@ use semio_ui_contract::*;
 pub struct MediaTransfers<A: ArtifactApp> {
     pub original_picker: Option<Box<semio_plugin_instance_natural_publication::picker::PickerPublication>>,
     pub natural_source: Option<Box<semio_plugin_instance_natural_publication::NaturalFilePublication>>,
+    /// 📎️ The id and arguments of the file action the current natural source belongs to.
+    pub natural_action: Option<(String, Vec<u8>)>,
     pub pending_reserved_producer_permit:ManuallyDrop<Option<(FrameworkReservedCommitPermit,(semio_framework_job::OperationId,semio_framework_job::Generation,usize))>>,
     pub reserved_mount:ManuallyDrop<Option<Box<semio_plugin_retained_command_operation::typed_operation::original_emission::OriginalEmissionAdmission<A>>>>,
     pub reserved_mounted_construction:semio_framework::action_bus::ResidentConstruction<Box<semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation<A>>>,
@@ -62,6 +64,7 @@ impl<A: ArtifactApp> MediaTransfers<A> {
             pending_reserved_producer_permit: ManuallyDrop::new(None),
             original_picker:None,
             natural_source:None,
+            natural_action:None,
             reserved_mount:ManuallyDrop::new(None),
             reserved_mount_construction:Default::default(),
             reserved_mounted_construction:Default::default(),
@@ -89,6 +92,7 @@ impl<A: ArtifactApp> MediaTransfers<A> {
     semio_framework_value::initialization::original_empty_fields!(EMPTY_FIELDS, empty_field_demands, initialize_empty_field_at;
         original_picker = None,
         natural_source = None,
+        natural_action = None,
         pending_reserved_producer_permit = ManuallyDrop::new(None),
         reserved_mount = ManuallyDrop::new(None),
         reserved_mount_construction = Default::default(),

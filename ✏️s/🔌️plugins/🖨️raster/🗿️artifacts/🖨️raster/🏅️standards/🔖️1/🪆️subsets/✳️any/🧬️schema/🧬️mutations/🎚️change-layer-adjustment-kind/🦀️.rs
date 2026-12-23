@@ -1,6 +1,6 @@
-//! 🎚️ `change-layer-adjustment-kind` — changes an id-addressed `Adjustment` layer's
-//! `adjustment_kind` scalar. Only meaningful on the `Adjustment` variant; addressing a
-//! `Pixel`/`Group` layer is a graceful no-op.
+//! 🎚️ `change-layer-adjustment-kind` — changes the kind of an id-addressed `Adjustment` layer and resets the parameters of
+//! both kinds to the new kind's defaults. `params` overrides single defaults (`null` leaves a parameter absent), which is how
+//! undo restores the old kind with its values.
 
 pub mod mutation {
     use semio_s_artifact_raster_raster_diff::RasterDiff;
@@ -15,6 +15,8 @@ pub mod mutation {
     pub struct ChangeLayerAdjustmentKind {
         pub layer_id: String,
         pub new_adjustment_kind: String,
+        #[value(default, skip_serializing_if = "Option::is_none")]
+        pub params: Option<semio_s_artifact_raster_raster_model::RasterAdjustmentValue>,
     }
 
     impl<Op> protocol::MutationKind<RasterSnapshot, Op> for ChangeLayerAdjustmentKind

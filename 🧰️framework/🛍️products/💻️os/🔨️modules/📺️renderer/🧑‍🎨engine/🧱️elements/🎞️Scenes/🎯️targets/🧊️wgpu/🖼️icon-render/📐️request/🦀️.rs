@@ -115,6 +115,8 @@ pub struct IconRenderDrawingFields {
     pub visible_width: f32,
     pub hidden_width: f32,
     pub outline_width: f32,
+    /// ✂️ Width of cut outlines; twice the outline width when absent.
+    pub section_width: Option<f32>,
     pub line_easing: f32,
     pub crease_angle: f32,
     pub intersection_lines: bool,
@@ -139,6 +141,7 @@ impl Default for IconRenderDrawingFields {
             visible_width: 1.0,
             hidden_width: 1.0,
             outline_width: 2.0,
+            section_width: None,
             line_easing: 0.0,
             crease_angle: 30.0,
             intersection_lines: true,
@@ -147,6 +150,27 @@ impl Default for IconRenderDrawingFields {
             layer_mappings: Vec::new(),
         }
     }
+}
+
+/// ▨️ How a cut face is painted.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum IconRenderHatch {
+    None,
+    Solid,
+    Lines,
+    Cross,
+}
+
+/// 🔪️ A section cut in world space; the half space the normal points to is removed.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct IconRenderSectionFields {
+    pub origin: [f64; 3],
+    pub normal: [f64; 3],
+    pub hatch: IconRenderHatch,
+    #[serde(default)]
+    pub fill: Option<String>,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -181,7 +205,30 @@ pub struct IconRenderRequestFields {
     #[serde(default)]
     pub drawing: Option<IconRenderDrawingFields>,
     #[serde(default)]
+    pub section: Option<IconRenderSectionFields>,
+    #[serde(default)]
     pub material: Option<IconRenderMaterialFields>,
+    #[serde(default)]
+    pub resolution: Option<f64>,
+    #[serde(default)]
+    pub scale: Option<f64>,
+}
+
+impl IconRenderRequestFields {
+    /// 📏️ The sheet resolution in dots per inch.
+    pub fn dpi(&self) -> f64 {
+        self.resolution.unwrap_or(96.0)
+    }
+
+    /// 🖊️ The factor from line widths at 96 dpi to pixels of this sheet.
+    pub fn line_scale(&self) -> f32 {
+        (self.dpi() / 96.0) as f32
+    }
+
+    /// 📐️ The sheet width and height in millimetres.
+    pub fn sheet_millimetres(&self) -> (f64, f64) {
+        (self.width / self.dpi() * 25.4, self.height / self.dpi() * 25.4)
+    }
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -234,7 +281,21 @@ impl IconRenderCameraPose {
     }
 }
 
+/// 🎥️ The camera a request shows: its own, fitted to the subject when asked, at the drawing scale of a parallel projection.
 pub fn icon_render_camera_pose(request: &IconRenderRequestFields, subject_bounds: Option<([f32; 3], [f32; 3])>) -> IconRenderCameraPose {
+    icon_render_fitted_pose(request, subject_bounds.map(|bounds| icon_render_subject_bounds(request, bounds)))
+}
+
+/// 🖼️ The same camera fitted to world bounds; exact vertex bounds give the frame every renderer shares.
+pub fn icon_render_fitted_pose(request: &IconRenderRequestFields, world_bounds: Option<([f64; 3], [f64; 3])>) -> IconRenderCameraPose {
+    let mut pose = icon_render_framed_pose(request, world_bounds);
+    if let Some(scale) = request.scale.filter(|_| pose.parallel) {
+        pose.zoom = 1000.0 / scale / 25.4 * request.dpi();
+    }
+    pose
+}
+
+fn icon_render_framed_pose(request: &IconRenderRequestFields, world_bounds: Option<([f64; 3], [f64; 3])>) -> IconRenderCameraPose {
     let camera = &request.camera;
     let up = camera.up.unwrap_or([0.0, 0.0, 1.0]);
     let up_length = up.iter().map(|value| value.powi(2)).sum::<f64>().sqrt();
@@ -256,8 +317,7 @@ pub fn icon_render_camera_pose(request: &IconRenderRequestFields, subject_bounds
         fov: camera.fov.unwrap_or(50.0),
         parallel: camera.projection == IconRenderProjection::Orthographic,
     };
-    let Some((fit, subject_bounds)) = request.fit.as_ref().filter(|fit| fit.enabled).zip(subject_bounds) else { return pose };
-    let (minimum, maximum) = icon_render_subject_bounds(request, subject_bounds);
+    let Some((fit, (minimum, maximum))) = request.fit.as_ref().filter(|fit| fit.enabled).zip(world_bounds) else { return pose };
     let radius = (0..3).map(|axis| (maximum[axis] - minimum[axis]).powi(2)).sum::<f64>().sqrt() * 0.5;
     if !radius.is_finite() || radius <= 0.0 {
         return pose;
@@ -282,7 +342,11 @@ pub fn icon_render_camera_pose(request: &IconRenderRequestFields, subject_bounds
 }
 
 pub fn icon_render_camera_json(request: &IconRenderRequestFields, subject_bounds: Option<([f32; 3], [f32; 3])>, preview_scale: f64) -> String {
-    let pose = icon_render_camera_pose(request, subject_bounds);
+    icon_render_pose_json(&icon_render_camera_pose(request, subject_bounds), preview_scale)
+}
+
+/// 🧾️ The world scene camera of one pose.
+pub fn icon_render_pose_json(pose: &IconRenderCameraPose, preview_scale: f64) -> String {
     let effective_fov = if pose.parallel { pose.fov } else { pose.effective_fov() };
     let mode = if pose.parallel { json!({ "kind": "orthographic" }) } else { json!({ "kind": "threePoint", "fov": effective_fov }) };
     json!({

@@ -1,0 +1,13 @@
+{
+  "accepted": [
+    { "name": "empty", "input": {} },
+    { "name": "unordered", "input": { "z": 1, "a": 2, "界": 3, "α": 4, "": 5 } }
+  ],
+  "refused": [
+    { "name": "array", "input": [] },
+    { "name": "null", "input": null },
+    { "name": "string", "input": "a" },
+    { "name": "string member", "input": { "a": 1, "b": "x" } },
+    { "name": "negative member", "input": { "a": -1 } }
+  ]
+}

@@ -4,10 +4,10 @@
 //! ONE transform-tool transaction of child-lane leaves on the panes' composed model children (design §20.15).
 
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
-use semio_s_artifact_cad_cad_interaction::{accepts_selection, apply_event, inject_selection, CadEngagementScratch};
+use semio_s_artifact_cad_cad_interaction::{accepts_selection, apply_event, click, inject_selection, outdated_pointer, pick_for_tool, picks_operands, CadEngagementScratch};
 use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
 use semio_s_artifact_cad_cad_transform::{cad_pane_models, cad_tool_entries_emit, CadToolEntry};
-use semio_s_artifact_cad_cad_kit::{cad_commit_scene, cad_resolve_primitive_moves, engagement_submit_entries, publish_engagement, start_interaction_session, try_commit_session_entries, CadPlayRuntime};
+use semio_s_artifact_cad_cad_kit::{apply_engagement_transition, cad_attach_scene, cad_commit_scene, cad_resolve_primitive_moves, engagement_submit_entries, publish_engagement, start_interaction_session, try_commit_session_entries, CadPlayRuntime};
 use semio_s_artifact_cad_cad_modes::windows::config::{cad_pane_for_command, runtime_of};
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
@@ -30,9 +30,11 @@ fn engagement_emit(doc: &ArtifactView<'_, CadSnapshot>, runtime: &CadPlayRuntime
     Ok(emit)
 }
 
-/// 🎯️ Feeds the window's selection into the session, reading the pane's scene only when the state takes a selection.
+/// 🎯️ Readies the session for an event: its scene index and the window's selection, reading the pane's scene only when
+/// the state takes a selection.
 fn inject(session: &mut CadEngagementScratch, doc: &ArtifactView<'_, CadSnapshot>, pane: CadPaneId, ids: &[String]) {
-    if !ids.is_empty() && accepts_selection(session) {
+    cad_attach_scene(session, doc.snapshot, &doc.children);
+    if !ids.is_empty() && accepts_selection(session) && !picks_operands(session) {
         inject_selection(session, &cad_commit_scene(doc.snapshot, &doc.children, pane), ids);
     }
 }
@@ -93,13 +95,10 @@ pub mod engagement_possible_select {
     pub fn handle(payload: &EngagementPossibleSelect, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let pane_id = cad_pane_for_command(ctx, payload.pane.as_deref())?;
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
-        let step = runtime.engagement_session.as_mut().and_then(|session| {
+        if let Some(session) = runtime.engagement_session.as_mut() {
             inject(session, doc, pane_id, &ctx.interaction.ids);
-            apply_event(session, &payload.possible_id, None).then(|| (session.state.clone(), session.clone()))
-        });
-        if let Some((step, snapshot)) = step {
-            runtime.engagement_step = step;
-            let entries = try_commit_session_entries(&cad_pane_models(doc.snapshot, &doc.children), &|| cad_commit_scene(doc.snapshot, &doc.children, pane_id), &mut runtime, pane_id, &snapshot);
+        }
+        if let Some(entries) = apply_engagement_transition(&cad_pane_models(doc.snapshot, &doc.children), &|| cad_commit_scene(doc.snapshot, &doc.children, pane_id), &mut runtime, pane_id, &payload.possible_id) {
             return engagement_emit(doc, &runtime, entries, ctx);
         }
         if start_interaction_session(&mut runtime, pane_id, &payload.possible_id) {
@@ -170,6 +169,7 @@ pub mod world_pointer_down {
         pub x: Option<f64>,
         pub y: Option<f64>,
         pub z: Option<f64>,
+        pub revision: Option<f64>,
     }
 
     pub fn handle(payload: &WorldPointerDown, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
@@ -177,9 +177,9 @@ pub mod world_pointer_down {
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
         let point_value =
             (payload.x.is_some() || payload.y.is_some() || payload.z.is_some()).then(|| DslValue::Array(vec![DslValue::float(payload.x.unwrap_or(0.0)), DslValue::float(payload.y.unwrap_or(0.0)), DslValue::float(payload.z.unwrap_or(0.0))]));
-        let commit = runtime.engagement_session.as_mut().and_then(|session| {
+        let commit = runtime.engagement_session.as_mut().filter(|session| !outdated_pointer(session, payload.revision)).and_then(|session| {
             inject(session, doc, pane_id, &ctx.interaction.ids);
-            apply_event(session, "pointer.down", point_value.as_ref()).then(|| (session.state.clone(), session.clone()))
+            click(session, point_value.as_ref()).then(|| (session.state.clone(), session.clone()))
         });
         if let Some((step, snapshot)) = commit {
             runtime.engagement_step = step;
@@ -191,6 +191,35 @@ pub mod world_pointer_down {
 }
 //#endregion 🔖️WorldPointerDown
 
+//#region 🔖️WorldToolPick
+pub mod world_tool_pick {
+    use super::*;
+
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "world-tool-pick")]
+    pub struct WorldToolPick {
+        pub pane: Option<String>,
+        pub id: Option<String>,
+        pub x: Option<f64>,
+        pub y: Option<f64>,
+        pub z: Option<f64>,
+    }
+
+    pub fn handle(payload: &WorldToolPick, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+        let pane_id = cad_pane_for_command(ctx, payload.pane.as_deref())?;
+        let mut runtime = runtime_of(cfg, &ctx.window_transient);
+        let point = payload.x.zip(payload.y).zip(payload.z).map(|((x, y), z)| [x, y, z]);
+        let (Some(id), Some(session)) = (payload.id.as_deref(), runtime.engagement_session.as_mut()) else { return Ok(Emit::default()) };
+        cad_attach_scene(session, doc.snapshot, &doc.children);
+        pick_for_tool(session, &cad_commit_scene(doc.snapshot, &doc.children, pane_id), id, point);
+        let snapshot = session.clone();
+        runtime.engagement_step = snapshot.state.clone();
+        let entries = try_commit_session_entries(&cad_pane_models(doc.snapshot, &doc.children), &|| cad_commit_scene(doc.snapshot, &doc.children, pane_id), &mut runtime, pane_id, &snapshot);
+        engagement_emit(doc, &runtime, entries, ctx)
+    }
+}
+//#endregion 🔖️WorldToolPick
+
 //#region 🔖️WorldPointerMove
 pub mod world_pointer_move {
     use super::*;
@@ -201,13 +230,15 @@ pub mod world_pointer_move {
         pub x: Option<f64>,
         pub y: Option<f64>,
         pub z: Option<f64>,
+        pub revision: Option<f64>,
     }
 
     pub fn handle(payload: &WorldPointerMove, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let point_value =
             (payload.x.is_some() || payload.y.is_some() || payload.z.is_some()).then(|| DslValue::Array(vec![DslValue::float(payload.x.unwrap_or(0.0)), DslValue::float(payload.y.unwrap_or(0.0)), DslValue::float(payload.z.unwrap_or(0.0))]));
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
-        if let Some(session) = runtime.engagement_session.as_mut() {
+        if let Some(session) = runtime.engagement_session.as_mut().filter(|session| !outdated_pointer(session, payload.revision)) {
+            cad_attach_scene(session, doc.snapshot, &doc.children);
             apply_event(session, "pointer.move", point_value.as_ref());
             engagement_emit(doc, &runtime, Vec::new(), ctx)
         } else {

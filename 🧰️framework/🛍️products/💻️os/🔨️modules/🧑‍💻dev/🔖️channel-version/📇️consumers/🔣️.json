@@ -29,7 +29,7 @@
     },
     {
       "path": "🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json",
-      "occurrences": 3
+      "occurrences": 5
     },
     {
       "path": "🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧫️fixtures/🔣️.json",
@@ -40,7 +40,7 @@
       "occurrences": 3,
       "hostileValues": [
         23,
-        26
+        27
       ],
       "hostileOccurrences": 2
     },
@@ -151,6 +151,71 @@
     {
       "path": "🔨️modules/🚪️io/🪪️bindings/🏛️catalog/🧪️tests/🧫️fixtures/🔣️.json",
       "occurrences": 8
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧩️actor-wire-helpers/🧪️tests/🔣️secondary.json",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🧪️tests/🔣️.json",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🧪️tests/operation-start.test.ts",
+      "occurrences": 2,
+      "arbitrary": true
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🧪️tests/witness-route.test.ts",
+      "occurrences": 4
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/✅️ack-control/🧪️tests/🟦️.test.ts",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🛑️control/🧪️tests/🟦️.test.ts",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🛑️scheduler/🧪️tests/🟦️.test.ts",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🛑️transport/🧪️tests/🟦️.test.ts",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🧪️tests/🟦️.test.ts",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🧺️escrow/🧪️tests/🟦️.test.ts",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🧪️tests/custody.test.ts",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️window-selection/🧪️tests/🟦️.test.ts",
+      "occurrences": 2
+    },
+    {
+      "path": "🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🪟️browser-actor-messages/🧾️witness/🟦️.test.ts",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/operation-completion.test.ts",
+      "occurrences": 2
+    },
+    {
+      "path": "🔨️modules/🔌️plugin/🛂️describe/🧪️tests/🧫️fixtures/🧫️descriptor-freshness/🔣️.json",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🏗️startup/🧪️tests/🧫️fixtures/prepared.json",
+      "occurrences": 1
     }
   ]
 }

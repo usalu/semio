@@ -1,0 +1,407 @@
+{
+  "schema": "s.flow.graph-authoring.laws",
+  "content": {
+    "schema": "stdio.semio.flow",
+    "nodes": [
+      {
+        "id": "a",
+        "kind": "inputSlider",
+        "label": "Width",
+        "params": [
+          {
+            "key": "label",
+            "value": "Width"
+          },
+          {
+            "key": "value",
+            "value": "1"
+          },
+          {
+            "key": "min",
+            "value": "0"
+          },
+          {
+            "key": "max",
+            "value": "10"
+          },
+          {
+            "key": "step",
+            "value": "0.1"
+          }
+        ],
+        "position": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      {
+        "id": "m",
+        "kind": "neuron",
+        "label": "neuron",
+        "params": [
+          {
+            "key": "neuronKind",
+            "value": "math.add"
+          },
+          {
+            "key": "params",
+            "value": "{\"b\":1}"
+          },
+          {
+            "key": "inputPorts",
+            "value": "[\"0\",\"1\"]"
+          }
+        ],
+        "position": {
+          "x": 100,
+          "y": 0
+        }
+      },
+      {
+        "id": "c",
+        "kind": "outputPreview",
+        "label": "outputPreview",
+        "params": [],
+        "position": {
+          "x": 200,
+          "y": 0
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e0",
+        "from": {
+          "node": "a",
+          "port": "out"
+        },
+        "to": {
+          "node": "m",
+          "port": "0"
+        },
+        "kind": "data"
+      },
+      {
+        "id": "e1",
+        "from": {
+          "node": "a",
+          "port": "out"
+        },
+        "to": {
+          "node": "m",
+          "port": "1"
+        },
+        "kind": "data"
+      },
+      {
+        "id": "e2",
+        "from": {
+          "node": "m",
+          "port": "out"
+        },
+        "to": {
+          "node": "c",
+          "port": "in"
+        },
+        "kind": "data"
+      }
+    ]
+  },
+  "copy": [
+    {
+      "id": "two-wired-nodes",
+      "select": [
+        "m",
+        "a"
+      ],
+      "nodes": [
+        "a",
+        "m"
+      ],
+      "edges": [
+        "e0",
+        "e1"
+      ]
+    },
+    {
+      "id": "ends-only",
+      "select": [
+        "a",
+        "c"
+      ],
+      "nodes": [
+        "a",
+        "c"
+      ],
+      "edges": []
+    },
+    {
+      "id": "everything",
+      "select": [
+        "a",
+        "m",
+        "c"
+      ],
+      "nodes": [
+        "a",
+        "m",
+        "c"
+      ],
+      "edges": [
+        "e0",
+        "e1",
+        "e2"
+      ]
+    },
+    {
+      "id": "nothing",
+      "select": [
+        "absent"
+      ],
+      "nodes": [],
+      "edges": []
+    }
+  ],
+  "freeIds": [
+    {
+      "taken": [
+        "a"
+      ],
+      "id": "b",
+      "free": "b"
+    },
+    {
+      "taken": [
+        "a"
+      ],
+      "id": "a",
+      "free": "a_2"
+    },
+    {
+      "taken": [
+        "a",
+        "a_2"
+      ],
+      "id": "a_2",
+      "free": "a_3"
+    },
+    {
+      "taken": [
+        "my_node"
+      ],
+      "id": "my_node",
+      "free": "my_node_2"
+    }
+  ],
+  "paste": [
+    {
+      "id": "duplicate-steps-beside",
+      "select": [
+        "a",
+        "m"
+      ],
+      "at": null,
+      "nodes": [
+        {
+          "id": "a_2",
+          "x": 24,
+          "y": 24
+        },
+        {
+          "id": "m_2",
+          "x": 124,
+          "y": 24
+        }
+      ],
+      "edges": [
+        {
+          "id": "s1",
+          "from": [
+            "a_2",
+            "out"
+          ],
+          "to": [
+            "m_2",
+            "0"
+          ]
+        },
+        {
+          "id": "s2",
+          "from": [
+            "a_2",
+            "out"
+          ],
+          "to": [
+            "m_2",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "at-a-point",
+      "select": [
+        "m",
+        "c"
+      ],
+      "at": [
+        0,
+        200
+      ],
+      "nodes": [
+        {
+          "id": "m_2",
+          "x": 0,
+          "y": 200
+        },
+        {
+          "id": "c_2",
+          "x": 100,
+          "y": 200
+        }
+      ],
+      "edges": [
+        {
+          "id": "s1",
+          "from": [
+            "m_2",
+            "out"
+          ],
+          "to": [
+            "c_2",
+            "in"
+          ]
+        }
+      ]
+    }
+  ],
+  "refusedClipboards": [
+    "",
+    "not json",
+    "{\"schema\":\"other\",\"nodes\":[],\"edges\":[]}",
+    "{\"schema\":\"s.flow.clipboard\",\"nodes\":[],\"edges\":[]}"
+  ],
+  "values": [
+    {
+      "id": "operator-input",
+      "node": "m",
+      "key": "a",
+      "value": 2.5,
+      "params": {
+        "a": 2.5,
+        "b": 1
+      }
+    },
+    {
+      "id": "operator-reset",
+      "node": "m",
+      "key": "b",
+      "value": null,
+      "params": {}
+    },
+    {
+      "id": "operator-toggle",
+      "node": "m",
+      "key": "round",
+      "value": true,
+      "params": {
+        "b": 1,
+        "round": true
+      }
+    },
+    {
+      "id": "slider-value",
+      "node": "a",
+      "key": "value",
+      "value": 7,
+      "fields": {
+        "value": "7"
+      }
+    },
+    {
+      "id": "slider-label",
+      "node": "a",
+      "key": "label",
+      "value": "Height",
+      "fields": {
+        "label": "Height"
+      },
+      "label": "Height"
+    }
+  ],
+  "refusedValues": [
+    {
+      "node": "m",
+      "key": "$extension",
+      "value": "x"
+    },
+    {
+      "node": "a",
+      "key": "colour",
+      "value": "x"
+    },
+    {
+      "node": "a",
+      "key": "value",
+      "value": "seven"
+    },
+    {
+      "node": "c",
+      "key": "text",
+      "value": "x"
+    },
+    {
+      "node": "absent",
+      "key": "value",
+      "value": 1
+    }
+  ],
+  "reconnect": [
+    {
+      "id": "onto-an-occupied-port",
+      "edge": "e2",
+      "from": [
+        "m",
+        "out"
+      ],
+      "to": [
+        "m",
+        "0"
+      ],
+      "edges": [
+        "e1",
+        "e2"
+      ]
+    },
+    {
+      "id": "to-a-free-port",
+      "edge": "e0",
+      "from": [
+        "a",
+        "out"
+      ],
+      "to": [
+        "m",
+        "2"
+      ],
+      "edges": [
+        "e0",
+        "e1",
+        "e2"
+      ]
+    },
+    {
+      "id": "unchanged",
+      "edge": "e0",
+      "from": [
+        "a",
+        "out"
+      ],
+      "to": [
+        "m",
+        "0"
+      ],
+      "edges": null
+    }
+  ]
+}

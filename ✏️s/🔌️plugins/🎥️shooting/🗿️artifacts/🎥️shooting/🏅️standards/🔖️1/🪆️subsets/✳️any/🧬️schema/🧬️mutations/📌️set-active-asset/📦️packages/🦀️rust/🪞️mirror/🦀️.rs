@@ -114,6 +114,7 @@ pub mod editor {
         pub use semio_s_artifact_shooting_shooting_config::editor::shooting::config;
         pub use semio_s_artifact_shooting_shooting_mut_family::editor::shooting::terminology;
         pub use semio_s_artifact_shooting_shooting_tests::editor::shooting::ui_helpers_and_io;
+        pub use semio_s_artifact_shooting_shooting_tests::editor::shooting::transient;
         #[path = "."]
         pub mod modes {
             #[path = "."]

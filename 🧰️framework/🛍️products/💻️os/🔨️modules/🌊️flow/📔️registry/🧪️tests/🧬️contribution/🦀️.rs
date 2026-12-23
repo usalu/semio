@@ -303,26 +303,21 @@ fn a_contributed_manifest_is_admitted_or_faulted_per_fixture_row() {
     }
 }
 
-/// ⚖️ LAW: one contributor's unreadable manifest faults the WHOLE contributions sync, so the
-/// command that pushed it surfaces a `Fault` instead of reporting success over an empty registry.
-///
-/// `sync_host_flow_extension_contributions` is the boundary every paged `set-contributions` run
-/// ends at (`sync_host_flow_extension_contributions_page`'s last page calls it), and both the
-/// generation3d editor and viewer commands turn its `Err` straight into `Fault::from`. Also pins
-/// the blast radius: a refused payload publishes no registry and burns no generation.
+/// ⚖️ LAW: one contributor's unreadable manifest is left out with a diagnostic naming it, never silently, and the sync
+/// still installs every other contributor.
 #[test]
-fn a_malformed_contributed_manifest_faults_the_whole_contributions_sync() {
+fn a_malformed_contributed_manifest_is_left_out_of_the_contributions_sync() {
     let _serialized = lock_flow_extension_registry_for_test();
-    let queued_before = drain_flow_extension_registry_retirements();
+    drain_flow_extension_registry_retirements();
     let fixture: serde_json::Value = serde_json::from_str(MANIFEST_ADMISSION_FIXTURE).unwrap();
     let plugin = fixture["pluginId"].as_str().unwrap();
     let row = fixture["rows"].as_array().unwrap().iter().find(|row| row["id"] == "metadata-only").expect("the fixture owns the metadata-readable row");
     let contributions = serde_json::json!([{ "pluginId": plugin, "topicContribution": { "topic": "flow.extension", "payload": { "manifestJson": row["manifestJson"] } } }]).to_string();
-    let generation = flow_extension_registry_generation();
-    assert_eq!(sync_host_flow_extension_contributions(contributions), Err(FlowExtensionManifestRejection::CODE), "a manifest that reads as metadata but not as a manifest must still fault the sync");
-    assert_eq!(flow_extension_registry_generation(), generation, "a refused payload must not burn a replacement generation");
+    sync_host_flow_extension_contributions(contributions).expect("one bad manifest never refuses the sync");
     assert!(flow_extension_registry().operator_info("admission.echo").is_none());
-    assert!(!installed_flow_extensions().iter().any(|info| info.plugin_id.as_deref() == Some(plugin)), "a refused contributor must not appear installed");
+    assert!(!installed_flow_extensions().iter().any(|info| info.plugin_id.as_deref() == Some(plugin)), "a left-out contributor must not appear installed");
+    assert!(flow_extension_diagnostics().iter().any(|diagnostic| diagnostic.plugin_id == plugin), "the left-out contributor is named");
+    sync_host_flow_extension_contributions("[]".into()).unwrap();
 }
 //#endregion 🪪️ManifestAdmission
 

@@ -76,6 +76,7 @@ export function mountedHost(
   catalogueSource?: { readonly mime: string; readonly rawPayload: string; readonly types: readonly string[] },
   camera = { x: 0, y: 0, zoom: 1 },
   input: ReturnType<typeof resolveCanvas2dWindowInput> | null = null,
+  layersJson = "[]",
 ) {
   const actions: HostAction[] = [];
   const left = surface.left ?? 0;
@@ -87,7 +88,7 @@ export function mountedHost(
         surfaceId: surface.id,
         controllerId: surface.controllerId,
         componentKind: "canvas-2d",
-        canvas2d: { cameraX: camera.x, cameraY: camera.y, zoom: camera.zoom, layersJson: "[]" },
+        canvas2d: { cameraX: camera.x, cameraY: camera.y, zoom: camera.zoom, layersJson },
       },
       onAction: (action: HostAction) => {
         actions.push(action);

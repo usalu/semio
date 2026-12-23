@@ -2,6 +2,7 @@
 use super::{PaintedPathPrepareJob,PaintedPathPreparation,PaintedPathRegions,PaintedRegionLimits,PaintedPreparationRetirement};
 use semio_s_artifact_draw_drawing_scene::preparation::{advance_original_scene,SceneUnit,DocumentScenePlan,DocumentSceneNode,DocumentSceneContent,DocumentSceneError};
 use crate::picking::PaintedPathStroke;
+use semio_s_artifact_draw_drawing_scene::preparation::id_order::IdOrder;
 use semio_framework_value_persistent::work::RetainedWorkLedger;
 use semio_framework_value::{RetainedAllocationEffect, RetirementDemand};
 use semio_framework_job::StepContext;
@@ -40,12 +41,14 @@ fn same_paint(a:&DocumentSceneNode,b:&DocumentSceneNode)->bool{
   _=>false}
 }
 /// 🔎️ The first unclaimed source node of equal id and equal paint key whose geometry is a painted path; the same call decides at paint time and at adoption.
-fn reuse_lookup(plan:&DocumentScenePlan,at:usize,flatness:f64,source:&PreparedScene,taken:&Bits)->Option<usize>{
+fn reuse_lookup(plan:&DocumentScenePlan,at:usize,flatness:f64,source:&PreparedScene,taken:&Bits,order:&mut IdOrder)->Option<usize>{
  let node=plan.nodes.get(at)?;
  if source.flatness.to_bits()!=flatness.to_bits()||source.geometry.len()!=source.plan.nodes.len(){return None}
  let fits=|j:usize|j<REUSE_BITS&&!bit(taken,j)&&source.plan.nodes.get(j).is_some_and(|old|old.id==node.id&&same_paint(node,old))&&matches!(source.geometry.get(j),Some(PreparedGeometry{paint:PreparedPaint::Path(_),..}));
  if fits(at){return Some(at)}
- (0..source.plan.nodes.len().min(REUSE_BITS)).find(|j|fits(*j))
+ let count=source.plan.nodes.len().min(REUSE_BITS);let id=|j:usize|source.plan.nodes[j].id.as_str();
+ if order.len()!=count{order.fill(count,id);}
+ order.matching(&node.id,id).find(|j|fits(*j))
 }
 fn placeholder(old:&PreparedGeometry)->Option<PreparedGeometry>{let PreparedPaint::Path(r)=&old.paint else{return None};Some(PreparedGeometry{geometry_bounds:old.geometry_bounds,bounds:old.bounds,paint:PreparedPaint::Path(PaintedPathRegions{flatness:r.flatness,fill_rule:r.fill_rule.clone(),fill:Vec::new(),stroke:Vec::new(),bounds:r.bounds,points:r.points,contours:r.contours})})}
 fn same_counts(a:&PreparedGeometry,b:&PreparedGeometry)->bool{matches!((&a.paint,&b.paint),(PreparedPaint::Path(x),PreparedPaint::Path(y)) if x.points==y.points&&x.contours==y.contours)}
@@ -94,10 +97,10 @@ semio_framework_2d::physical_work_retirement!(PreparedSceneCloseJob,PreparedScen
 #[value(send_only)]
 pub struct ScenePaintJob{
  pub plan:Option<DocumentScenePlan>,limits:PaintedSceneLimits,flatness:f64,geometry:Vec<PreparedGeometry>,counts:PreparedSceneCounts,pub phase:&'static str,work:u64,validated:bool,index:usize,segment:usize,pen:Point,origin:Point,bounds:Option<Bounds>,
- reused:ReuseBits,taken:ReuseBits,no_reuse:bool,redo_scene:Option<PreparedSceneCloseJob>,retired_scenes:Vec<PreparedSceneCloseJob>,pub path:Option<PaintedPathPrepareJob>,retired_paths:Vec<PaintedPreparationRetirement>,path_retirement:Option<PaintedPreparationRetirement>,pending:Option<PreparedGeometry>,output:Option<PreparedScene>,dash:Vec<f64>,dash_at:usize,cancelled:bool,failure:Option<DocumentSceneError>,demand:RetirementDemand,last_turn_work:u64,last_turn_semantic_work:u64,step_semantic_work:u64,
+ reused:ReuseBits,taken:ReuseBits,order:IdOrder,no_reuse:bool,redo_scene:Option<PreparedSceneCloseJob>,retired_scenes:Vec<PreparedSceneCloseJob>,pub path:Option<PaintedPathPrepareJob>,retired_paths:Vec<PaintedPreparationRetirement>,path_retirement:Option<PaintedPreparationRetirement>,pending:Option<PreparedGeometry>,output:Option<PreparedScene>,dash:Vec<f64>,dash_at:usize,cancelled:bool,failure:Option<DocumentSceneError>,demand:RetirementDemand,last_turn_work:u64,last_turn_semantic_work:u64,step_semantic_work:u64,
 }
 impl ScenePaintJob{
- pub fn new(plan:DocumentScenePlan,flatness:f64,limits:PaintedSceneLimits)->Self{Self{plan:Some(plan),limits,flatness,reused:ReuseBits([0;16]),taken:ReuseBits([0;16]),no_reuse:false,redo_scene:None,retired_scenes:Vec::new(),geometry:Vec::new(),counts:Default::default(),phase:"nodes",work:0,validated:false,index:0,segment:0,pen:[0.;2],origin:[0.;2],bounds:None,path:None,retired_paths:Vec::new(),path_retirement:None,pending:None,output:None,dash:Vec::new(),dash_at:0,cancelled:false,failure:None,demand:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic_work:0}}
+ pub fn new(plan:DocumentScenePlan,flatness:f64,limits:PaintedSceneLimits)->Self{Self{plan:Some(plan),limits,flatness,reused:ReuseBits([0;16]),taken:ReuseBits([0;16]),order:IdOrder::EMPTY,no_reuse:false,redo_scene:None,retired_scenes:Vec::new(),geometry:Vec::new(),counts:Default::default(),phase:"nodes",work:0,validated:false,index:0,segment:0,pen:[0.;2],origin:[0.;2],bounds:None,path:None,retired_paths:Vec::new(),path_retirement:None,pending:None,output:None,dash:Vec::new(),dash_at:0,cancelled:false,failure:None,demand:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic_work:0}}
  fn validate(&mut self)->Result<(),DocumentSceneError>{let l=&self.limits;if !self.flatness.is_finite()||!(1e-6..=16.).contains(&self.flatness)||l.max_nodes==0||l.max_nodes>1024||l.max_segments==0||l.max_segments>65536||l.max_points==0||l.max_points>262144||l.max_contours==0||l.max_contours>65536||l.max_work==0||l.max_work>1000000000{return Err(DocumentSceneError::literal("Invalid painted scene contract"));}if self.plan.as_ref().ok_or_else(DocumentSceneError::held)?.nodes.len()>l.max_nodes{return Err(DocumentSceneError::literal("Painted scene node limit exceeded"));}self.validated=true;Ok(())}
  fn admit(&mut self,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<(),DocumentSceneError>{
   let g=self.pending.as_ref().ok_or_else(DocumentSceneError::held)?;let(points,contours)=match &g.paint{PreparedPaint::Empty=>(0,0),PreparedPaint::Path(r)=>(r.points,r.contours),_=>(4,1)};if self.counts.points+points>self.limits.max_points||self.counts.contours+contours>self.limits.max_contours{return Err(DocumentSceneError::literal("Painted scene cache count limit exceeded"));}
@@ -113,7 +116,7 @@ impl ScenePaintJob{
     let Some(node)=node else{if !work.copy_bytes(0){return Ok(());}self.output=Some(PreparedScene{plan:self.plan.take().ok_or_else(DocumentSceneError::held)?,geometry:std::mem::take(&mut self.geometry),flatness:self.flatness,counts:self.counts});self.phase="complete";return Ok(());};
     if !node.transform.into_iter().all(valid){return Err(DocumentSceneError::literal("Painted scene transform limit exceeded"));}
     if matches!(node.content,DocumentSceneContent::Boolean{..}|DocumentSceneContent::Trace{..}){return Err(DocumentSceneError::literal("Unresolved algorithm in painted scene"));}
-    let reuse=match(source,self.plan.as_ref()){(Some(source),Some(plan))=>reuse_lookup(plan,self.index,self.flatness,source,&self.taken.0).map(|from|(source,from)),_=>None};
+    let reuse=match(source,self.plan.as_ref()){(Some(source),Some(plan))=>reuse_lookup(plan,self.index,self.flatness,source,&self.taken.0,&mut self.order).map(|from|(source,from)),_=>None};
     if (reuse.is_some()||!node.visible||matches!(node.content,DocumentSceneContent::Group{..}|DocumentSceneContent::Image{..}))&&!work.copy_bytes(std::mem::size_of::<PreparedGeometry>()){return Ok(());}
     if let DocumentSceneContent::Path{segments,..}|DocumentSceneContent::Glyphs{segments,..}=&node.content{if self.counts.segments+segments.len()>self.limits.max_segments{return Err(DocumentSceneError::literal("Painted scene segment limit exceeded"));}self.counts.segments+=segments.len();}
     self.bounds=None;self.segment=0;self.dash_at=0;self.pen=[0.;2];self.origin=self.pen;
@@ -136,7 +139,7 @@ impl ScenePaintJob{
     let node=node.ok_or_else(DocumentSceneError::held)?;let(DocumentSceneContent::Path{fill,fill_rule,stroke,..}|DocumentSceneContent::Glyphs{fill,fill_rule,stroke,..})=&node.content else{unreachable!()};
     if let Some(dash)=stroke.as_ref().and_then(|s|s.dash.as_ref()){if self.dash_at<dash.len(){if !work.reserve_vec(&mut self.dash,dash.len(),effect.actual()).map_err(DocumentSceneError::literal)?||!work.vec_slot(&mut self.dash).map_err(DocumentSceneError::literal)?{return Ok(());}work.vec_push(&mut self.dash,dash[self.dash_at]).map_err(|_|DocumentSceneError::literal("Painted scene stroke copy authority lost"))?;self.dash_at+=1;return Ok(());}}
     let bytes=std::mem::size_of::<[f64;6]>()+std::mem::size_of::<bool>()+std::mem::size_of::<semio_s_artifact_draw_drawing_model::fill_rule::FillRule>()+stroke.as_ref().map_or(0,|s|std::mem::size_of_val(&s.width)+std::mem::size_of_val(&s.cap)+std::mem::size_of_val(&s.join));if !work.copy_bytes(bytes){return Ok(());}
-    let stroke=stroke.as_ref().map(|s|PaintedPathStroke{width:s.width,cap:s.cap.clone(),join:s.join.clone(),dash:std::mem::take(&mut self.dash)});
+    let stroke=stroke.as_ref().map(|s|PaintedPathStroke{miter_limit:s.miter_limit,dash_offset:s.dash_offset,width:s.width,cap:s.cap.clone(),join:s.join.clone(),dash:std::mem::take(&mut self.dash)});
     self.path=Some(PaintedPathPrepareJob::new(PaintedPathPreparation{transform:node.transform,flatness:self.flatness,fill:fill.is_some(),fill_rule:fill_rule.clone(),stroke,limits:PaintedRegionLimits{max_segments:65536,max_points:262144,max_contours:65536,max_work:self.limits.max_work-self.work}}));self.phase="path";
    }
    "path"=>{
@@ -193,7 +196,7 @@ impl ScenePaintJob{
   if self.reused.0==[0;16]{return true}
   let Some(scene)=self.output.as_mut()else{return false};
   for swap in [false,true]{let mut taken=[0;16];for at in 0..scene.geometry.len().min(REUSE_BITS){if !bit(&self.reused.0,at){continue}
-   let Some(from)=reuse_lookup(&scene.plan,at,scene.flatness,source,&taken)else{return false};claim(&mut taken,from);
+   let Some(from)=reuse_lookup(&scene.plan,at,scene.flatness,source,&taken,&mut self.order)else{return false};claim(&mut taken,from);
    if swap{std::mem::swap(&mut scene.geometry[at],&mut source.geometry[from]);}else if !same_counts(&scene.geometry[at],&source.geometry[from]){return false}}}
   self.reused=ReuseBits([0;16]);true
  }

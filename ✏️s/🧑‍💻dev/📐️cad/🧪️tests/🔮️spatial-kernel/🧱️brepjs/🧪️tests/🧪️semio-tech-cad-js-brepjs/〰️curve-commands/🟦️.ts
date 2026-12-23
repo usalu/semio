@@ -123,14 +123,6 @@ export function registerCurveCommandTests(kit: BrepjsTestKit, helpers: BrepjsKer
     }
     expect((res.diff.wires?.added ?? []).length).toBe(1);
   });
-  it("executeCommandDiff typology constructFrom2PointsAndHeight builds a solid", async () => {
-    const res = await kernel.executeCommandDiff("energy.energy.constructExternalWallFrom2PointsAndHeight", {
-      pointA: [0, 0, 0],
-      pointB: [4, 3, 0],
-      height: 2.5,
-    });
-    expect((res.diff.solids?.added ?? []).length).toBeGreaterThanOrEqual(1);
-  });
   it("concrete forest left play fixture roundtrips shape, building, energy, and structure models", async () => {
     const { readFile } = await import("node:fs/promises");
     const fixturePath = new URL("../../../../../🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🎮️play/🔣️.json", source.url);

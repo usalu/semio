@@ -4,7 +4,7 @@ name = "semio-s-plugin-flow-list"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Flow List extension — contributes list operators to flow-play and procedural3d-play"
+description = "Flow List extension — contributes list operators"
 
 [lints]
 workspace = true

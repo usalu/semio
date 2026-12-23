@@ -2,25 +2,690 @@
   "schema": "spatial.interaction",
   "id": "building.mushroomcolumn.placeMushroomColumn",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Place Mushroom Column", "de": "Pilzstütze platzieren" },
-    "reuse": { "en": "Place Mushroom Column", "de": "Pilzstütze platzieren" }
-  },
-  "key": "m",
+  "label": {"native": {"en": "Place Mushroom Column", "de": "Pilzstütze platzieren"}, "reuse": {"en": "Place Mushroom Column", "de": "Pilzstütze platzieren"}},
+  "key": "p",
   "interaction": {
     "spatialGroundPick": true,
-    "pickDisabledStates": [
-      "idle",
-      "committed"
-    ],
-    "groundPointerMoveStates": [
-      "first_point",
-      "second_point"
-    ],
+    "pickDisabledStates": ["idle", "committed"],
+    "groundPointerMoveStates": ["axis", "capital"],
     "heightDragStates": [],
     "verticalRodStates": [],
-    "heightConfirmState": null
+    "heightConfirmState": null,
+    "lengthEntry": [],
+    "scalarEntry": [
+      {"state": "capital", "event": "set.ratio", "field": "ratio", "control": "stepper", "min": 1.5, "max": 20, "step": 0.25, "unit": ""},
+      {"state": "axis", "event": "set.height", "field": "height", "control": "stepper", "min": 0.3, "max": 100, "step": 0.05, "unit": "m"}
+    ]
   },
+  "definitions": [
+    {"name": "shaftSide", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "shaft"}]}},
+    {"name": "capitalRatio", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "ratio"}]}},
+    {"name": "columnHeight", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+    {"name": "capitalDepth", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "capDepth"}]}},
+    {"name": "capitalSteps", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "stepCount"}]}},
+    {"name": "floorLevel", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 2}]}},
+    {"name": "axisEast", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 0}]}},
+    {"name": "axisNorth", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}, {"kind": "index", "index": 1}]}},
+    {"name": "snappedPoint", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]}},
+    {
+      "name": "moreCapitalSteps",
+      "value": {
+        "kind": "call",
+        "function": "min",
+        "args": [
+          {"kind": "const", "value": 3},
+          {
+            "kind": "binop",
+            "operation": "+",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "stepCount"}]},
+            "right": {"kind": "const", "value": 1}
+          }
+        ]
+      }
+    },
+    {
+      "name": "fewerCapitalSteps",
+      "value": {
+        "kind": "call",
+        "function": "max",
+        "args": [
+          {"kind": "const", "value": 1},
+          {
+            "kind": "binop",
+            "operation": "-",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "stepCount"}]},
+            "right": {"kind": "const", "value": 1}
+          }
+        ]
+      }
+    },
+    {
+      "name": "hintPlace",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+        "then": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+            {"kind": "list", "items": [{"kind": "const", "value": 0}, {"kind": "const", "value": 0}, {"kind": "const", "value": 0.4}]}
+          ]
+        },
+        "else": {"kind": "list", "items": [{"kind": "const", "value": 0}, {"kind": "const", "value": 0.25}, {"kind": "const", "value": 1.5}]}
+      }
+    },
+    {
+      "name": "capitalSide",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "shaftSide"}, "right": {"kind": "definition", "name": "capitalRatio"}}
+    },
+    {
+      "name": "shaftHeight",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "definition", "name": "columnHeight"},
+        "right": {"kind": "definition", "name": "capitalDepth"}
+      }
+    },
+    {
+      "name": "shaftHalfSide",
+      "value": {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "shaftSide"}, "right": {"kind": "const", "value": 2}}
+    },
+    {
+      "name": "capitalStepHeight",
+      "value": {
+        "kind": "binop",
+        "operation": "/",
+        "left": {"kind": "definition", "name": "capitalDepth"},
+        "right": {"kind": "definition", "name": "capitalSteps"}
+      }
+    },
+    {
+      "name": "columnParts",
+      "value": {
+        "kind": "sequence",
+        "count": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "capitalSteps"}, "right": {"kind": "const", "value": 1}},
+        "index": "i",
+        "item": {
+          "kind": "let",
+          "bindings": [
+            {
+              "name": "side",
+              "value": {
+                "kind": "if",
+                "condition": {"kind": "binop", "operation": "<", "left": {"kind": "var", "name": "i"}, "right": {"kind": "const", "value": 0.5}},
+                "then": {"kind": "definition", "name": "shaftSide"},
+                "else": {
+                  "kind": "binop",
+                  "operation": "+",
+                  "left": {"kind": "definition", "name": "shaftSide"},
+                  "right": {
+                    "kind": "binop",
+                    "operation": "/",
+                    "left": {
+                      "kind": "binop",
+                      "operation": "*",
+                      "left": {
+                        "kind": "binop",
+                        "operation": "-",
+                        "left": {"kind": "definition", "name": "capitalSide"},
+                        "right": {"kind": "definition", "name": "shaftSide"}
+                      },
+                      "right": {"kind": "var", "name": "i"}
+                    },
+                    "right": {"kind": "definition", "name": "capitalSteps"}
+                  }
+                }
+              }
+            },
+            {
+              "name": "low",
+              "value": {
+                "kind": "if",
+                "condition": {"kind": "binop", "operation": "<", "left": {"kind": "var", "name": "i"}, "right": {"kind": "const", "value": 0.5}},
+                "then": {"kind": "definition", "name": "floorLevel"},
+                "else": {
+                  "kind": "binop",
+                  "operation": "+",
+                  "left": {
+                    "kind": "binop",
+                    "operation": "+",
+                    "left": {"kind": "definition", "name": "floorLevel"},
+                    "right": {"kind": "definition", "name": "shaftHeight"}
+                  },
+                  "right": {
+                    "kind": "binop",
+                    "operation": "*",
+                    "left": {"kind": "binop", "operation": "-", "left": {"kind": "var", "name": "i"}, "right": {"kind": "const", "value": 1}},
+                    "right": {"kind": "definition", "name": "capitalStepHeight"}
+                  }
+                }
+              }
+            },
+            {
+              "name": "extent",
+              "value": {
+                "kind": "if",
+                "condition": {"kind": "binop", "operation": "<", "left": {"kind": "var", "name": "i"}, "right": {"kind": "const", "value": 0.5}},
+                "then": {"kind": "definition", "name": "shaftHeight"},
+                "else": {"kind": "definition", "name": "capitalStepHeight"}
+              }
+            }
+          ],
+          "in": {
+            "kind": "object",
+            "fields": {
+              "origin": {
+                "kind": "vector",
+                "x": {
+                  "kind": "binop",
+                  "operation": "-",
+                  "left": {"kind": "definition", "name": "axisEast"},
+                  "right": {"kind": "binop", "operation": "/", "left": {"kind": "var", "name": "side"}, "right": {"kind": "const", "value": 2}}
+                },
+                "y": {
+                  "kind": "binop",
+                  "operation": "-",
+                  "left": {"kind": "definition", "name": "axisNorth"},
+                  "right": {"kind": "binop", "operation": "/", "left": {"kind": "var", "name": "side"}, "right": {"kind": "const", "value": 2}}
+                },
+                "z": {"kind": "var", "name": "low"}
+              },
+              "extent": {"kind": "vector", "x": {"kind": "var", "name": "side"}, "y": {"kind": "var", "name": "side"}, "z": {"kind": "var", "name": "extent"}},
+              "yaw": {"kind": "const", "value": 0}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "stepSpreadRatio",
+      "value": {
+        "kind": "binop",
+        "operation": "/",
+        "left": {
+          "kind": "binop",
+          "operation": "/",
+          "left": {
+            "kind": "binop",
+            "operation": "-",
+            "left": {"kind": "definition", "name": "capitalSide"},
+            "right": {"kind": "definition", "name": "shaftSide"}
+          },
+          "right": {"kind": "binop", "operation": "*", "left": {"kind": "const", "value": 2}, "right": {"kind": "definition", "name": "capitalSteps"}}
+        },
+        "right": {"kind": "definition", "name": "capitalStepHeight"}
+      }
+    },
+    {
+      "name": "concreteVolume",
+      "value": {
+        "kind": "binop",
+        "operation": "+",
+        "left": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "shaftSide"}, "right": {"kind": "definition", "name": "shaftSide"}},
+          "right": {"kind": "definition", "name": "shaftHeight"}
+        },
+        "right": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {"kind": "definition", "name": "capitalStepHeight"},
+          "right": {
+            "kind": "binop",
+            "operation": "+",
+            "left": {
+              "kind": "binop",
+              "operation": "+",
+              "left": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {"kind": "definition", "name": "shaftSide"},
+                  "right": {"kind": "definition", "name": "shaftSide"}
+                },
+                "right": {"kind": "definition", "name": "capitalSteps"}
+              },
+              "right": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {"kind": "definition", "name": "shaftSide"},
+                  "right": {
+                    "kind": "binop",
+                    "operation": "-",
+                    "left": {"kind": "definition", "name": "capitalSide"},
+                    "right": {"kind": "definition", "name": "shaftSide"}
+                  }
+                },
+                "right": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "capitalSteps"}, "right": {"kind": "const", "value": 1}}
+              }
+            },
+            "right": {
+              "kind": "binop",
+              "operation": "/",
+              "left": {
+                "kind": "binop",
+                "operation": "*",
+                "left": {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {
+                    "kind": "binop",
+                    "operation": "*",
+                    "left": {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {"kind": "definition", "name": "capitalSide"},
+                      "right": {"kind": "definition", "name": "shaftSide"}
+                    },
+                    "right": {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {"kind": "definition", "name": "capitalSide"},
+                      "right": {"kind": "definition", "name": "shaftSide"}
+                    }
+                  },
+                  "right": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "capitalSteps"}, "right": {"kind": "const", "value": 1}}
+                },
+                "right": {
+                  "kind": "binop",
+                  "operation": "+",
+                  "left": {"kind": "binop", "operation": "*", "left": {"kind": "const", "value": 2}, "right": {"kind": "definition", "name": "capitalSteps"}},
+                  "right": {"kind": "const", "value": 1}
+                }
+              },
+              "right": {"kind": "binop", "operation": "*", "left": {"kind": "const", "value": 6}, "right": {"kind": "definition", "name": "capitalSteps"}}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "slenderness",
+      "value": {
+        "kind": "binop",
+        "operation": "/",
+        "left": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {"kind": "definition", "name": "shaftHeight"},
+          "right": {"kind": "call", "function": "sqrt", "args": [{"kind": "const", "value": 12}]}
+        },
+        "right": {"kind": "definition", "name": "shaftSide"}
+      }
+    },
+    {
+      "name": "punchingPerimeter",
+      "value": {
+        "kind": "binop",
+        "operation": "+",
+        "left": {"kind": "binop", "operation": "*", "left": {"kind": "const", "value": 4}, "right": {"kind": "definition", "name": "capitalSide"}},
+        "right": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {
+            "kind": "binop",
+            "operation": "*",
+            "left": {"kind": "binop", "operation": "*", "left": {"kind": "const", "value": 2}, "right": {"kind": "const", "value": 3.141592653589793}},
+            "right": {"kind": "const", "value": 2}
+          },
+          "right": {
+            "kind": "binop",
+            "operation": "-",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "slab"}]},
+            "right": {"kind": "const", "value": 0.04}
+          }
+        }
+      }
+    },
+    {
+      "name": "columnBuildable",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "shaftSide"}, "right": {"kind": "const", "value": 0.05}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "shaftSide"}, "right": {"kind": "const", "value": 5}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "capitalRatio"}, "right": {"kind": "const", "value": 0.2}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "capitalRatio"}, "right": {"kind": "const", "value": 20}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "capitalDepth"}, "right": {"kind": "const", "value": 0.05}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "capitalDepth"}, "right": {"kind": "const", "value": 3}},
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "shaftHeight"}, "right": {"kind": "const", "value": 0.2}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "slenderness"}, "right": {"kind": "const", "value": 140}}
+        ]
+      }
+    },
+    {
+      "name": "columnHead",
+      "value": {
+        "kind": "vector",
+        "x": {"kind": "definition", "name": "axisEast"},
+        "y": {"kind": "definition", "name": "axisNorth"},
+        "z": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "floorLevel"}, "right": {"kind": "definition", "name": "columnHeight"}}
+      }
+    },
+    {
+      "name": "capitalEdgeStart",
+      "value": {
+        "kind": "vector",
+        "x": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {"kind": "definition", "name": "axisEast"},
+          "right": {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "capitalSide"}, "right": {"kind": "const", "value": 2}}
+        },
+        "y": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {"kind": "definition", "name": "axisNorth"},
+          "right": {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "capitalSide"}, "right": {"kind": "const", "value": 2}}
+        },
+        "z": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "floorLevel"}, "right": {"kind": "definition", "name": "columnHeight"}}
+      }
+    },
+    {
+      "name": "capitalEdgeEnd",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "capitalEdgeStart"},
+          {"kind": "vector", "x": {"kind": "definition", "name": "capitalSide"}, "y": {"kind": "const", "value": 0}, "z": {"kind": "const", "value": 0}}
+        ]
+      }
+    },
+    {
+      "name": "draggedCapitalReach",
+      "value": {
+        "kind": "call",
+        "function": "max",
+        "args": [
+          {
+            "kind": "call",
+            "function": "max",
+            "args": [
+              {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 0}]},
+                "right": {"kind": "definition", "name": "axisEast"}
+              },
+              {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "definition", "name": "axisEast"},
+                "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 0}]}
+              }
+            ]
+          },
+          {
+            "kind": "call",
+            "function": "max",
+            "args": [
+              {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 1}]},
+                "right": {"kind": "definition", "name": "axisNorth"}
+              },
+              {
+                "kind": "binop",
+                "operation": "-",
+                "left": {"kind": "definition", "name": "axisNorth"},
+                "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 1}]}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "draggedRatio",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": ">",
+          "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "ratioLock"}]},
+          "right": {"kind": "const", "value": 0}
+        },
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "ratioLock"}]},
+        "else": {
+          "kind": "if",
+          "condition": {
+            "kind": "binop",
+            "operation": ">",
+            "left": {"kind": "definition", "name": "draggedCapitalReach"},
+            "right": {"kind": "definition", "name": "shaftHalfSide"}
+          },
+          "then": {
+            "kind": "call",
+            "function": "clamp",
+            "args": [
+              {
+                "kind": "call",
+                "function": "snapTo",
+                "args": [
+                  {
+                    "kind": "binop",
+                    "operation": "/",
+                    "left": {
+                      "kind": "binop",
+                      "operation": "*",
+                      "left": {"kind": "const", "value": 2},
+                      "right": {"kind": "definition", "name": "draggedCapitalReach"}
+                    },
+                    "right": {"kind": "definition", "name": "shaftSide"}
+                  },
+                  {"kind": "const", "value": 0.25}
+                ]
+              },
+              {"kind": "const", "value": 1.5},
+              {"kind": "const", "value": 6}
+            ]
+          },
+          "else": {"kind": "definition", "name": "capitalRatio"}
+        }
+      }
+    },
+    {
+      "name": "nextShaftSide",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "shaftSide"}, "right": {"kind": "const", "value": 0.35}},
+        "then": {"kind": "const", "value": 0.4},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "shaftSide"}, "right": {"kind": "const", "value": 0.45}},
+          "then": {"kind": "const", "value": 0.5},
+          "else": {
+            "kind": "if",
+            "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "shaftSide"}, "right": {"kind": "const", "value": 0.55}},
+            "then": {"kind": "const", "value": 0.6},
+            "else": {"kind": "const", "value": 0.3}
+          }
+        }
+      }
+    },
+    {
+      "name": "shortShaftNotePlace",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "shaftHeight"}, "right": {"kind": "const", "value": 0.2}},
+        "then": {"kind": "definition", "name": "columnHead"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "tooSlenderNotePlace",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "slenderness"}, "right": {"kind": "const", "value": 140}},
+        "then": {"kind": "definition", "name": "columnHead"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "flatCapitalNotePlace",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "stepSpreadRatio"}, "right": {"kind": "const", "value": 1.001}},
+        "then": {"kind": "definition", "name": "columnHead"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "badValueNotePlace",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "binop",
+          "operation": "!=",
+          "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+          "right": {"kind": "const", "value": ""}
+        },
+        "then": {"kind": "definition", "name": "columnHead"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "spreadRating",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "stepSpreadRatio"}, "right": {"kind": "const", "value": 1.001}},
+        "then": {"kind": "const", "value": "good"},
+        "else": {"kind": "const", "value": "warning"}
+      }
+    },
+    {
+      "name": "slendernessRating",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "slenderness"}, "right": {"kind": "const", "value": 25}},
+        "then": {"kind": "const", "value": "good"},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "slenderness"}, "right": {"kind": "const", "value": 70}},
+          "then": {"kind": "const", "value": "neutral"},
+          "else": {
+            "kind": "if",
+            "condition": {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "slenderness"}, "right": {"kind": "const", "value": 140}},
+            "then": {"kind": "const", "value": "warning"},
+            "else": {"kind": "const", "value": "error"}
+          }
+        }
+      }
+    }
+  ],
+  "guards": [
+    {"name": "valid", "expr": {"kind": "definition", "name": "columnBuildable"}},
+    {
+      "name": "shaftRange",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 0.05}
+          },
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 5}
+          }
+        ]
+      }
+    },
+    {
+      "name": "heightRange",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 0.3}
+          },
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 100}
+          }
+        ]
+      }
+    },
+    {
+      "name": "capitalRange",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 0.05}
+          },
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 3}
+          }
+        ]
+      }
+    },
+    {
+      "name": "slabRange",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 0.05}
+          },
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 2}
+          }
+        ]
+      }
+    },
+    {
+      "name": "ratioRange",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 1.5}
+          },
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 20}
+          }
+        ]
+      }
+    }
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -31,28 +696,49 @@
             "event": "start",
             "transitions": [
               {
-                "target": "first_point",
+                "target": "axis",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": {}
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "shaft"}]},
+                    "value": {"kind": "const", "value": 0.4}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "const", "value": 3.0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "capDepth"}]},
+                    "value": {"kind": "const", "value": 0.45}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "stepCount"}]},
+                    "value": {"kind": "const", "value": 2}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "ratio"}]},
+                    "value": {"kind": "const", "value": 3.0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "ratioLock"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "slab"}]},
+                    "value": {"kind": "const", "value": 0.26}
                   }
                 ]
               }
@@ -61,7 +747,7 @@
         ]
       },
       {
-        "name": "first_point",
+        "name": "axis",
         "on": [
           {
             "event": "pointer.move",
@@ -70,26 +756,20 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "p0"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
                   }
                 ]
               }
@@ -99,44 +779,230 @@
             "event": "pointer.down",
             "transitions": [
               {
-                "target": "second_point",
+                "target": "capital",
                 "label": {
-                  "native": { "en": "First Corner", "de": "Erste Ecke" },
-                  "reuse": { "en": "First Corner", "de": "Erste Ecke" }
+                  "native": {"en": "Fix column axis", "de": "Stützenachse festlegen"},
+                  "reuse": {"en": "Fix column axis", "de": "Stützenachse festlegen"}
                 },
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "pointA"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "p0"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "section.next",
+            "transitions": [
+              {
+                "key": "s",
+                "label": {
+                  "native": {"en": "Next shaft section", "de": "Nächster Schaftquerschnitt"},
+                  "reuse": {"en": "Next shaft section", "de": "Nächster Schaftquerschnitt"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "shaft"}]},
+                    "value": {"kind": "definition", "name": "nextShaftSide"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "capital.less",
+            "transitions": [
+              {
+                "key": "[",
+                "label": {
+                  "native": {"en": "One capital step less", "de": "Eine Kopfstufe weniger"},
+                  "reuse": {"en": "One capital step less", "de": "Eine Kopfstufe weniger"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "stepCount"}]},
+                    "value": {"kind": "definition", "name": "fewerCapitalSteps"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "capital.more",
+            "transitions": [
+              {
+                "key": "]",
+                "label": {
+                  "native": {"en": "One capital step more", "de": "Eine Kopfstufe mehr"},
+                  "reuse": {"en": "One capital step more", "de": "Eine Kopfstufe mehr"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "stepCount"}]},
+                    "value": {"kind": "definition", "name": "moreCapitalSteps"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.width",
+            "transitions": [
+              {
+                "guard": "shaftRange",
+                "label": {"native": {"en": "Set shaft side", "de": "Schaftseite setzen"}, "reuse": {"en": "Set shaft side", "de": "Schaftseite setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "shaft"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "shaft"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.height",
+            "transitions": [
+              {
+                "guard": "heightRange",
+                "label": {
+                  "native": {"en": "Set height to slab underside", "de": "Höhe bis Deckenunterkante setzen"},
+                  "reuse": {"en": "Set height to slab underside", "de": "Höhe bis Deckenunterkante setzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "height"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.capital",
+            "transitions": [
+              {
+                "guard": "capitalRange",
+                "label": {"native": {"en": "Set capital depth", "de": "Kopfhöhe setzen"}, "reuse": {"en": "Set capital depth", "de": "Kopfhöhe setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "capDepth"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "capDepth"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.slab",
+            "transitions": [
+              {
+                "guard": "slabRange",
+                "label": {
+                  "native": {"en": "Set slab thickness for punching guidance", "de": "Deckendicke für Durchstanzhinweis setzen"},
+                  "reuse": {"en": "Set slab thickness for punching guidance", "de": "Deckendicke für Durchstanzhinweis setzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "slab"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "slab"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
       {
-        "name": "second_point",
+        "name": "capital",
         "on": [
           {
             "event": "pointer.move",
@@ -145,26 +1011,20 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "ratio"}]},
+                    "value": {"kind": "definition", "name": "draggedRatio"}
                   }
                 ]
               }
@@ -175,341 +1035,740 @@
             "transitions": [
               {
                 "target": "committed",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                },
+                "guard": "valid",
+                "label": {"native": {"en": "Finish", "de": "Fertigstellen"}, "reuse": {"en": "Finish", "de": "Fertigstellen"}},
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "pointB"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": 2.7
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "ratio"}]},
+                    "value": {"kind": "definition", "name": "draggedRatio"}
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "valid",
+                "key": "f",
+                "label": {"native": {"en": "Finish", "de": "Fertigstellen"}, "reuse": {"en": "Finish", "de": "Fertigstellen"}}
+              }
+            ]
+          },
+          {
+            "event": "set.ratio",
+            "transitions": [
+              {
+                "guard": "ratioRange",
+                "label": {
+                  "native": {"en": "Set capital ratio", "de": "Kopfverhältnis setzen"},
+                  "reuse": {"en": "Set capital ratio", "de": "Kopfverhältnis setzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "ratio"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "ratioLock"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "ratio"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "section.next",
+            "transitions": [
+              {
+                "key": "s",
+                "label": {
+                  "native": {"en": "Next shaft section", "de": "Nächster Schaftquerschnitt"},
+                  "reuse": {"en": "Next shaft section", "de": "Nächster Schaftquerschnitt"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "shaft"}]},
+                    "value": {"kind": "definition", "name": "nextShaftSide"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "capital.less",
+            "transitions": [
+              {
+                "key": "[",
+                "label": {
+                  "native": {"en": "One capital step less", "de": "Eine Kopfstufe weniger"},
+                  "reuse": {"en": "One capital step less", "de": "Eine Kopfstufe weniger"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "stepCount"}]},
+                    "value": {"kind": "definition", "name": "fewerCapitalSteps"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "capital.more",
+            "transitions": [
+              {
+                "key": "]",
+                "label": {
+                  "native": {"en": "One capital step more", "de": "Eine Kopfstufe mehr"},
+                  "reuse": {"en": "One capital step more", "de": "Eine Kopfstufe mehr"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "stepCount"}]},
+                    "value": {"kind": "definition", "name": "moreCapitalSteps"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.width",
+            "transitions": [
+              {
+                "guard": "shaftRange",
+                "label": {"native": {"en": "Set shaft side", "de": "Schaftseite setzen"}, "reuse": {"en": "Set shaft side", "de": "Schaftseite setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "shaft"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "shaft"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.height",
+            "transitions": [
+              {
+                "guard": "heightRange",
+                "label": {
+                  "native": {"en": "Set height to slab underside", "de": "Höhe bis Deckenunterkante setzen"},
+                  "reuse": {"en": "Set height to slab underside", "de": "Höhe bis Deckenunterkante setzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "height"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.capital",
+            "transitions": [
+              {
+                "guard": "capitalRange",
+                "label": {"native": {"en": "Set capital depth", "de": "Kopfhöhe setzen"}, "reuse": {"en": "Set capital depth", "de": "Kopfhöhe setzen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "capDepth"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "capDepth"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.slab",
+            "transitions": [
+              {
+                "guard": "slabRange",
+                "label": {
+                  "native": {"en": "Set slab thickness for punching guidance", "de": "Deckendicke für Durchstanzhinweis setzen"},
+                  "reuse": {"en": "Set slab thickness for punching guidance", "de": "Deckendicke für Durchstanzhinweis setzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "slab"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": ""}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rejected"}]},
+                    "value": {"kind": "const", "value": "slab"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "axis",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "ratioLock"}]},
+                    "value": {"kind": "const", "value": 0}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          }
+        ]
+      },
+      {"name": "committed", "final": true}
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "axis",
+        "items": [
+          {
+            "kind": "label",
+            "id": "hint",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click the column axis · s shaft · [ ] capital steps", "de": "Stützenachse anklicken · s Schaft · [ ] Kopfstufen"},
+              "reuse": {"en": "Click the column axis · s shaft · [ ] capital steps", "de": "Stützenachse anklicken · s Schaft · [ ] Kopfstufen"}
+            },
+            "position": {"kind": "definition", "name": "hintPlace"}
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "parts",
+            "id": "preview",
+            "role": "preview",
+            "parts": {"kind": "definition", "name": "columnParts"},
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "columnBuildable"},
+              "then": {"kind": "const", "value": "neutral"},
+              "else": {"kind": "const", "value": "error"}
+            }
+          },
+          {
+            "kind": "dimension",
+            "id": "height",
+            "role": "dimension",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]},
+            "to": {"kind": "definition", "name": "columnHead"},
+            "offset": {"kind": "const", "value": 0.8},
+            "quantity": "length",
+            "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "height"}]}
+          },
+          {
+            "kind": "label",
+            "id": "values",
+            "role": "value",
+            "text": {
+              "native": {"en": "a = {shaft} → {capital} ({ratio})", "de": "a = {shaft} → {capital} ({ratio})"},
+              "reuse": {"en": "a = {shaft} → {capital} ({ratio})", "de": "a = {shaft} → {capital} ({ratio})"}
+            },
+            "position": {
+              "kind": "call",
+              "function": "add",
+              "args": [
+                {"kind": "definition", "name": "columnHead"},
+                {"kind": "list", "items": [{"kind": "const", "value": 0}, {"kind": "const", "value": 0}, {"kind": "const", "value": 0.3}]}
+              ]
+            },
+            "values": {
+              "shaft": {"value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "shaft"}]}, "quantity": "length", "precision": 2},
+              "capital": {"value": {"kind": "definition", "name": "capitalSide"}, "quantity": "length", "precision": 2},
+              "ratio": {"value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "ratio"}]}, "quantity": "ratio", "precision": 2}
+            },
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "columnBuildable"},
+              "then": {"kind": "const", "value": "neutral"},
+              "else": {"kind": "const", "value": "error"}
+            }
+          },
+          {
+            "kind": "label",
+            "id": "short-shaft",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "Shaft under 0.20 m: raise the height or thin the capital",
+                "de": "Schaft unter 0,20 m: Höhe vergrößern oder Kopf flacher wählen"
+              },
+              "reuse": {"en": "Shaft under 0.20 m: raise the height or thin the capital", "de": "Schaft unter 0,20 m: Höhe vergrößern oder Kopf flacher wählen"}
+            },
+            "position": {"kind": "definition", "name": "shortShaftNotePlace"},
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "too-slender",
+            "role": "warning",
+            "text": {
+              "native": {"en": "Shaft too slender to place", "de": "Schaft zu schlank zum Platzieren"},
+              "reuse": {"en": "Shaft too slender to place", "de": "Schaft zu schlank zum Platzieren"}
+            },
+            "position": {"kind": "definition", "name": "tooSlenderNotePlace"},
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "flat-capital",
+            "role": "warning",
+            "text": {
+              "native": {"en": "Capital spreads flatter than 45°: check punching", "de": "Kopf flacher als 45°: Durchstanzen prüfen"},
+              "reuse": {"en": "Capital spreads flatter than 45°: check punching", "de": "Kopf flacher als 45°: Durchstanzen prüfen"}
+            },
+            "position": {"kind": "definition", "name": "flatCapitalNotePlace"},
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "bad-value",
+            "role": "warning",
+            "text": {
+              "native": {"en": "Value out of range, kept the previous one", "de": "Wert außerhalb des Bereichs, bisheriger Wert bleibt"},
+              "reuse": {"en": "Value out of range, kept the previous one", "de": "Wert außerhalb des Bereichs, bisheriger Wert bleibt"}
+            },
+            "position": {"kind": "definition", "name": "badValueNotePlace"},
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "shaft",
+                "label": {"native": {"en": "Shaft side", "de": "Schaftseite"}, "reuse": {"en": "Shaft side", "de": "Schaftseite"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "shaft"}]},
+                "quantity": "length",
+                "precision": 2
+              },
+              {
+                "id": "capital",
+                "label": {"native": {"en": "Capital side", "de": "Kopfseite"}, "reuse": {"en": "Capital side", "de": "Kopfseite"}},
+                "value": {"kind": "definition", "name": "capitalSide"},
+                "quantity": "length",
+                "precision": 2
+              },
+              {
+                "id": "ratio",
+                "label": {"native": {"en": "Capital ratio", "de": "Kopfverhältnis"}, "reuse": {"en": "Capital ratio", "de": "Kopfverhältnis"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "ratio"}]},
+                "quantity": "ratio",
+                "precision": 2
+              },
+              {
+                "id": "cap-depth",
+                "label": {"native": {"en": "Capital depth", "de": "Kopfhöhe"}, "reuse": {"en": "Capital depth", "de": "Kopfhöhe"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "capDepth"}]},
+                "quantity": "length",
+                "precision": 2
+              },
+              {
+                "id": "steps",
+                "label": {"native": {"en": "Capital steps", "de": "Kopfstufen"}, "reuse": {"en": "Capital steps", "de": "Kopfstufen"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "stepCount"}]},
+                "quantity": "count",
+                "precision": 0
+              },
+              {
+                "id": "spread",
+                "label": {
+                  "native": {"en": "Step projection / rise (guidance ≤ 1)", "de": "Stufenauskragung / Stufenhöhe (Richtwert ≤ 1)"},
+                  "reuse": {"en": "Step projection / rise (guidance ≤ 1)", "de": "Stufenauskragung / Stufenhöhe (Richtwert ≤ 1)"}
+                },
+                "value": {"kind": "definition", "name": "stepSpreadRatio"},
+                "quantity": "ratio",
+                "precision": 2,
+                "tone": {"kind": "definition", "name": "spreadRating"}
+              },
+              {
+                "id": "volume",
+                "label": {"native": {"en": "Concrete volume", "de": "Betonvolumen"}, "reuse": {"en": "Concrete volume", "de": "Betonvolumen"}},
+                "value": {"kind": "definition", "name": "concreteVolume"},
+                "quantity": "volume",
+                "precision": 3
+              },
+              {
+                "id": "slenderness",
+                "label": {
+                  "native": {
+                    "en": "Shaft slenderness λ, pinned ends (guidance, not a design check: ≤ 25 stocky, EC2 5.8.3.1)",
+                    "de": "Schaftschlankheit λ, gelenkig (Richtwert, kein Nachweis: ≤ 25 gedrungen, EC2 5.8.3.1)"
+                  },
+                  "reuse": {
+                    "en": "Shaft slenderness λ, pinned ends (guidance, not a design check: ≤ 25 stocky, EC2 5.8.3.1)",
+                    "de": "Schaftschlankheit λ, gelenkig (Richtwert, kein Nachweis: ≤ 25 gedrungen, EC2 5.8.3.1)"
+                  }
+                },
+                "value": {"kind": "definition", "name": "slenderness"},
+                "quantity": "plain",
+                "precision": 0,
+                "tone": {"kind": "definition", "name": "slendernessRating"}
+              },
+              {
+                "id": "control",
+                "label": {
+                  "native": {"en": "Punching control perimeter at 2d (guidance)", "de": "Rundschnitt bei 2d (Richtwert)"},
+                  "reuse": {"en": "Punching control perimeter at 2d (guidance)", "de": "Rundschnitt bei 2d (Richtwert)"}
+                },
+                "value": {"kind": "definition", "name": "punchingPerimeter"},
+                "quantity": "length",
+                "precision": 2
               }
             ]
           }
         ]
       },
       {
-        "name": "committed",
-        "final": true
-      }
-    ]
-  },
-  "display": {
-    "states": [
-      {
-        "state": "first_point",
+        "state": "capital",
         "items": [
           {
             "kind": "label",
-            "id": "hint-first",
+            "id": "hint",
             "role": "prompt",
             "text": {
-              "native": { "en": "Place Mushroom Column: click first footprint corner", "de": "Pilzstütze platzieren: Ersten Grundrisseckpunkt anklicken" },
-              "reuse": { "en": "Place Mushroom Column: click first footprint corner", "de": "Pilzstütze platzieren: Ersten Grundrisseckpunkt anklicken" }
+              "native": {"en": "Drag the capital edge or type a ratio, then click", "de": "Kopfrand ziehen oder Verhältnis eingeben, dann klicken"},
+              "reuse": {"en": "Drag the capital edge or type a ratio, then click", "de": "Kopfrand ziehen oder Verhältnis eingeben, dann klicken"}
             },
-            "position": {
-              "kind": "const",
-              "value": [
-                0,
-                0.25,
-                1.55
-              ]
-            }
+            "position": {"kind": "definition", "name": "hintPlace"}
           },
           {
-            "kind": "point",
-            "id": "cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "state": "second_point",
-        "items": [
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {"kind": "point", "id": "axis", "role": "anchor", "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]}},
           {
-            "kind": "label",
-            "id": "hint-second",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Place Mushroom Column: click opposite footprint corner", "de": "Pilzstütze platzieren: Gegenüberliegenden Grundrisseckpunkt anklicken" },
-              "reuse": { "en": "Place Mushroom Column: click opposite footprint corner", "de": "Pilzstütze platzieren: Gegenüberliegenden Grundrisseckpunkt anklicken" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [
-                0,
-                0.25,
-                1.55
-              ]
-            }
+            "kind": "dimension",
+            "id": "capital",
+            "role": "dimension",
+            "from": {"kind": "definition", "name": "capitalEdgeStart"},
+            "to": {"kind": "definition", "name": "capitalEdgeEnd"},
+            "offset": {"kind": "const", "value": -0.3},
+            "quantity": "length"
           },
           {
-            "kind": "point",
-            "id": "anchor-a",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "point",
-            "id": "cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "segment",
-            "id": "footprint-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "box-preview",
+            "kind": "parts",
             "id": "preview",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
-              ]
-            },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            },
-            "height": {
-              "kind": "const",
-              "value": 2.7
-            }
-          }
-        ]
-      },
-      {
-        "state": "committed",
-        "items": [
-          {
-            "kind": "label",
-            "id": "hint-commit",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Place Mushroom Column: Accept to create", "de": "Pilzstütze platzieren: Zum Erstellen bestätigen" },
-              "reuse": { "en": "Place Mushroom Column: Accept to create", "de": "Pilzstütze platzieren: Zum Erstellen bestätigen" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [
-                0,
-                0.2,
-                1.55
-              ]
+            "parts": {"kind": "definition", "name": "columnParts"},
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "columnBuildable"},
+              "then": {"kind": "const", "value": "neutral"},
+              "else": {"kind": "const", "value": "error"}
             }
           },
           {
-            "kind": "box-preview",
-            "id": "preview-final",
-            "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointA"
-                }
+            "kind": "dimension",
+            "id": "height",
+            "role": "dimension",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]},
+            "to": {"kind": "definition", "name": "columnHead"},
+            "offset": {"kind": "const", "value": 0.8},
+            "quantity": "length",
+            "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "height"}]}
+          },
+          {
+            "kind": "label",
+            "id": "values",
+            "role": "value",
+            "text": {
+              "native": {"en": "a = {shaft} → {capital} ({ratio})", "de": "a = {shaft} → {capital} ({ratio})"},
+              "reuse": {"en": "a = {shaft} → {capital} ({ratio})", "de": "a = {shaft} → {capital} ({ratio})"}
+            },
+            "position": {
+              "kind": "call",
+              "function": "add",
+              "args": [
+                {"kind": "definition", "name": "columnHead"},
+                {"kind": "list", "items": [{"kind": "const", "value": 0}, {"kind": "const", "value": 0}, {"kind": "const", "value": 0.3}]}
               ]
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "points"
-                },
-                {
-                  "kind": "field",
-                  "name": "pointB"
-                }
-              ]
+            "values": {
+              "shaft": {"value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "shaft"}]}, "quantity": "length", "precision": 2},
+              "capital": {"value": {"kind": "definition", "name": "capitalSide"}, "quantity": "length", "precision": 2},
+              "ratio": {"value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "ratio"}]}, "quantity": "ratio", "precision": 2}
             },
-            "height": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
-                }
-              ]
+            "tone": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "columnBuildable"},
+              "then": {"kind": "const", "value": "neutral"},
+              "else": {"kind": "const", "value": "error"}
             }
+          },
+          {
+            "kind": "label",
+            "id": "short-shaft",
+            "role": "warning",
+            "text": {
+              "native": {
+                "en": "Shaft under 0.20 m: raise the height or thin the capital",
+                "de": "Schaft unter 0,20 m: Höhe vergrößern oder Kopf flacher wählen"
+              },
+              "reuse": {"en": "Shaft under 0.20 m: raise the height or thin the capital", "de": "Schaft unter 0,20 m: Höhe vergrößern oder Kopf flacher wählen"}
+            },
+            "position": {"kind": "definition", "name": "shortShaftNotePlace"},
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "too-slender",
+            "role": "warning",
+            "text": {
+              "native": {"en": "Shaft too slender to place", "de": "Schaft zu schlank zum Platzieren"},
+              "reuse": {"en": "Shaft too slender to place", "de": "Schaft zu schlank zum Platzieren"}
+            },
+            "position": {"kind": "definition", "name": "tooSlenderNotePlace"},
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "flat-capital",
+            "role": "warning",
+            "text": {
+              "native": {"en": "Capital spreads flatter than 45°: check punching", "de": "Kopf flacher als 45°: Durchstanzen prüfen"},
+              "reuse": {"en": "Capital spreads flatter than 45°: check punching", "de": "Kopf flacher als 45°: Durchstanzen prüfen"}
+            },
+            "position": {"kind": "definition", "name": "flatCapitalNotePlace"},
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "bad-value",
+            "role": "warning",
+            "text": {
+              "native": {"en": "Value out of range, kept the previous one", "de": "Wert außerhalb des Bereichs, bisheriger Wert bleibt"},
+              "reuse": {"en": "Value out of range, kept the previous one", "de": "Wert außerhalb des Bereichs, bisheriger Wert bleibt"}
+            },
+            "position": {"kind": "definition", "name": "badValueNotePlace"},
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "shaft",
+                "label": {"native": {"en": "Shaft side", "de": "Schaftseite"}, "reuse": {"en": "Shaft side", "de": "Schaftseite"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "shaft"}]},
+                "quantity": "length",
+                "precision": 2
+              },
+              {
+                "id": "capital",
+                "label": {"native": {"en": "Capital side", "de": "Kopfseite"}, "reuse": {"en": "Capital side", "de": "Kopfseite"}},
+                "value": {"kind": "definition", "name": "capitalSide"},
+                "quantity": "length",
+                "precision": 2
+              },
+              {
+                "id": "ratio",
+                "label": {"native": {"en": "Capital ratio", "de": "Kopfverhältnis"}, "reuse": {"en": "Capital ratio", "de": "Kopfverhältnis"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "ratio"}]},
+                "quantity": "ratio",
+                "precision": 2
+              },
+              {
+                "id": "cap-depth",
+                "label": {"native": {"en": "Capital depth", "de": "Kopfhöhe"}, "reuse": {"en": "Capital depth", "de": "Kopfhöhe"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "capDepth"}]},
+                "quantity": "length",
+                "precision": 2
+              },
+              {
+                "id": "steps",
+                "label": {"native": {"en": "Capital steps", "de": "Kopfstufen"}, "reuse": {"en": "Capital steps", "de": "Kopfstufen"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "stepCount"}]},
+                "quantity": "count",
+                "precision": 0
+              },
+              {
+                "id": "spread",
+                "label": {
+                  "native": {"en": "Step projection / rise (guidance ≤ 1)", "de": "Stufenauskragung / Stufenhöhe (Richtwert ≤ 1)"},
+                  "reuse": {"en": "Step projection / rise (guidance ≤ 1)", "de": "Stufenauskragung / Stufenhöhe (Richtwert ≤ 1)"}
+                },
+                "value": {"kind": "definition", "name": "stepSpreadRatio"},
+                "quantity": "ratio",
+                "precision": 2,
+                "tone": {"kind": "definition", "name": "spreadRating"}
+              },
+              {
+                "id": "volume",
+                "label": {"native": {"en": "Concrete volume", "de": "Betonvolumen"}, "reuse": {"en": "Concrete volume", "de": "Betonvolumen"}},
+                "value": {"kind": "definition", "name": "concreteVolume"},
+                "quantity": "volume",
+                "precision": 3
+              },
+              {
+                "id": "slenderness",
+                "label": {
+                  "native": {
+                    "en": "Shaft slenderness λ, pinned ends (guidance, not a design check: ≤ 25 stocky, EC2 5.8.3.1)",
+                    "de": "Schaftschlankheit λ, gelenkig (Richtwert, kein Nachweis: ≤ 25 gedrungen, EC2 5.8.3.1)"
+                  },
+                  "reuse": {
+                    "en": "Shaft slenderness λ, pinned ends (guidance, not a design check: ≤ 25 stocky, EC2 5.8.3.1)",
+                    "de": "Schaftschlankheit λ, gelenkig (Richtwert, kein Nachweis: ≤ 25 gedrungen, EC2 5.8.3.1)"
+                  }
+                },
+                "value": {"kind": "definition", "name": "slenderness"},
+                "quantity": "plain",
+                "precision": 0,
+                "tone": {"kind": "definition", "name": "slendernessRating"}
+              },
+              {
+                "id": "control",
+                "label": {
+                  "native": {"en": "Punching control perimeter at 2d (guidance)", "de": "Rundschnitt bei 2d (Richtwert)"},
+                  "reuse": {"en": "Punching control perimeter at 2d (guidance)", "de": "Rundschnitt bei 2d (Richtwert)"}
+                },
+                "value": {"kind": "definition", "name": "punchingPerimeter"},
+                "quantity": "length",
+                "precision": 2
+              }
+            ]
           }
         ]
-      }
+      },
+      {"state": "committed", "items": [{"kind": "parts", "id": "result", "role": "preview", "parts": {"kind": "definition", "name": "columnParts"}}]}
     ]
   },
   "commit": {
-    "fromStates": [
-      "committed"
-    ],
+    "when": "valid",
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
-      "action": "building.mushroomcolumn.placeMushroomColumnFrom2PointsAndHeight",
+      "action": "construct.parts",
       "params": {
-        "typology": {
-          "kind": "const",
-          "value": "building.mushroomcolumn"
-        },
-        "pointA": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "points"
-            },
-            {
-              "kind": "field",
-              "name": "pointA"
-            }
-          ]
-        },
-        "pointB": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "points"
-            },
-            {
-              "kind": "field",
-              "name": "pointB"
-            }
-          ]
-        },
-        "height": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "height"
-            }
-          ]
+        "parts": {"kind": "definition", "name": "columnParts"},
+        "typology": {"kind": "const", "value": "building.mushroomcolumn"},
+        "attributes": {
+          "kind": "object",
+          "fields": {
+            "material": {"kind": "const", "value": "reinforced-concrete"},
+            "shaftSide": {"kind": "definition", "name": "shaftSide"},
+            "capitalRatio": {"kind": "definition", "name": "capitalRatio"},
+            "capitalDepth": {"kind": "definition", "name": "capitalDepth"},
+            "capitalSteps": {"kind": "definition", "name": "capitalSteps"},
+            "height": {"kind": "definition", "name": "columnHeight"},
+            "volume": {"kind": "definition", "name": "concreteVolume"}
+          }
         }
       }
     }
   },
-  "produces": {
-    "typology": "building.mushroomcolumn"
-  }
+  "produces": {"typology": "building.mushroomcolumn"}
 }

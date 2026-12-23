@@ -2,8 +2,10 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/apply-filter/schema.json",
   "title": "ApplyFilter",
-  "x-semio-inverse-rows": { "bounded": 4 },
-  "description": "One image filter on a layer's pixels, stated as its intent: the layer, the filter, its amount and the selection it is clipped to. Every application runs the filter on the layer image through the shared pixel engine and files the filtered image as a new content-addressed asset; a filter that changes no pixel is `mutation.no-op`, a missing layer or image is `mutation.target-missing`, a locked layer, a layer without pixels or a selection past the image is `mutation.target-mismatch`.",
+  "x-semio-inverse-rows": {
+    "bounded": 4
+  },
+  "description": "One image filter on a layer's pixels, stated as its intent: the layer, the filter, its parameters and the selection it is clipped to. Every application runs the filter on the layer image through the shared pixel engine and files the filtered image as a new content-addressed asset; a filter that changes no pixel is `mutation.no-op`, a missing layer or image is `mutation.target-missing`, a locked layer, a layer without pixels or a selection past the image is `mutation.target-mismatch`.",
   "x-semio-invariant": [
     {
       "id": "ordered-selection-runs",
@@ -19,7 +21,7 @@
     "mutation",
     "layerId",
     "filter",
-    "amount",
+    "params",
     "selection"
   ],
   "allOf": [
@@ -33,8 +35,9 @@
       },
       "then": {
         "properties": {
-          "amount": {
-            "const": 0
+          "params": {
+            "type": "object",
+            "maxProperties": 0
           }
         }
       }
@@ -49,8 +52,9 @@
       },
       "then": {
         "properties": {
-          "amount": {
-            "const": 0
+          "params": {
+            "type": "object",
+            "maxProperties": 0
           }
         }
       }
@@ -65,8 +69,9 @@
       },
       "then": {
         "properties": {
-          "amount": {
-            "const": 0
+          "params": {
+            "type": "object",
+            "maxProperties": 0
           }
         }
       }
@@ -81,8 +86,9 @@
       },
       "then": {
         "properties": {
-          "amount": {
-            "const": 0
+          "params": {
+            "type": "object",
+            "maxProperties": 0
           }
         }
       }
@@ -97,8 +103,9 @@
       },
       "then": {
         "properties": {
-          "amount": {
-            "const": 0
+          "params": {
+            "type": "object",
+            "maxProperties": 0
           }
         }
       }
@@ -113,10 +120,19 @@
       },
       "then": {
         "properties": {
-          "amount": {
-            "type": "number",
-            "minimum": -1,
-            "maximum": 1
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              }
+            }
           }
         }
       }
@@ -131,10 +147,19 @@
       },
       "then": {
         "properties": {
-          "amount": {
-            "type": "number",
-            "minimum": -1,
-            "maximum": 1
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              }
+            }
           }
         }
       }
@@ -149,10 +174,19 @@
       },
       "then": {
         "properties": {
-          "amount": {
-            "type": "number",
-            "minimum": -1,
-            "maximum": 1
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              }
+            }
           }
         }
       }
@@ -167,66 +201,19 @@
       },
       "then": {
         "properties": {
-          "amount": {
-            "type": "number",
-            "minimum": 0.01,
-            "maximum": 10
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "filter": {
-            "const": "threshold"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "amount": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 255
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "filter": {
-            "const": "posterize"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "amount": {
-            "type": "number",
-            "minimum": 2,
-            "maximum": 256,
-            "multipleOf": 1
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "filter": {
-            "const": "blur"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "amount": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 16,
-            "multipleOf": 1
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0.01,
+                "maximum": 10
+              }
+            }
           }
         }
       }
@@ -241,10 +228,312 @@
       },
       "then": {
         "properties": {
-          "amount": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 5
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 5
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filter": {
+            "const": "blur"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "amount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 16
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filter": {
+            "const": "levels"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "channel": {
+                "enum": [
+                  "rgb",
+                  "red",
+                  "green",
+                  "blue"
+                ]
+              },
+              "inputBlack": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 254
+              },
+              "inputWhite": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255
+              },
+              "gamma": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 999
+              },
+              "outputBlack": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              },
+              "outputWhite": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filter": {
+            "const": "curves"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "channel": {
+                "enum": [
+                  "rgb",
+                  "red",
+                  "green",
+                  "blue"
+                ]
+              },
+              "points": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 16,
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filter": {
+            "const": "hueSaturation"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "hue": {
+                "type": "integer",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "saturation": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100
+              },
+              "lightness": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filter": {
+            "const": "colorBalance"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "shadows": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              },
+              "midtones": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              },
+              "highlights": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              },
+              "preserveLuminosity": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filter": {
+            "const": "threshold"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "level": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filter": {
+            "const": "posterize"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "levels": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 256
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "filter": {
+            "const": "noise"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "amount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              },
+              "distribution": {
+                "enum": [
+                  "uniform",
+                  "gaussian"
+                ]
+              },
+              "monochrome": {
+                "type": "boolean"
+              }
+            }
           }
         }
       }
@@ -321,10 +610,15 @@
         "contrast",
         "saturation",
         "gamma",
+        "sharpen",
+        "blur",
+        "levels",
+        "curves",
+        "hueSaturation",
+        "colorBalance",
         "threshold",
         "posterize",
-        "blur",
-        "sharpen"
+        "noise"
       ],
       "x-semio-ui": {
         "widget": "select",
@@ -389,29 +683,45 @@
           "sharpen": {
             "en": "Sharpen",
             "de": "Schärfen"
+          },
+          "levels": {
+            "en": "Levels",
+            "de": "Tonwertkorrektur"
+          },
+          "curves": {
+            "en": "Curves",
+            "de": "Gradationskurven"
+          },
+          "hueSaturation": {
+            "en": "Hue/Saturation",
+            "de": "Farbton/Sättigung"
+          },
+          "colorBalance": {
+            "en": "Colour balance",
+            "de": "Farbbalance"
+          },
+          "noise": {
+            "en": "Noise",
+            "de": "Rauschen"
           }
         },
         "group": "filter",
         "order": 10
       }
     },
-    "amount": {
-      "type": "number",
-      "minimum": -1,
-      "maximum": 256,
+    "params": {
+      "type": "object",
+      "description": "The parameters of the filter: {\"amount\": n} for an amount filter, the named integer parameters of its adjustment kind for an effect filter (an absent one takes its identity default), empty otherwise.",
       "x-semio-ui": {
-        "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Amount",
-          "de": "Stärke"
+          "en": "Parameters",
+          "de": "Parameter"
         },
         "description": {
-          "en": "How strongly the filter acts: brightness, contrast and saturation −1…1, gamma 0.01…10, threshold 0…255, posterize 2…256 levels, blur 0…16 px radius, sharpen 0…5; invert, grayscale, clear and the flips take 0.",
-          "de": "Wie stark der Filter wirkt: Helligkeit, Kontrast und Sättigung −1…1, Gamma 0,01…10, Schwellenwert 0…255, Tontrennung 2…256 Stufen, Weichzeichnen 0…16 px Radius, Schärfen 0…5; Invertieren, Graustufen, Leeren und Spiegeln nehmen 0."
+          "en": "The parameters the chosen filter takes.",
+          "de": "Die Parameter des gewählten Filters."
         },
-        "step": 0.01,
-        "precision": 2,
         "group": "filter",
         "order": 20
       }

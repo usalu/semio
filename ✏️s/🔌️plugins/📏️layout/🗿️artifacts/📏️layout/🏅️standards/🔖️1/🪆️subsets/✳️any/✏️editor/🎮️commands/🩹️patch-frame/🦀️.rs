@@ -1,8 +1,10 @@
 //! ✏️ ✏️ Layout play app commands command — `patch-frame`.
 
 
+use crate::cards;
 use crate::config::{LayoutConfigMutation, LayoutConfig};
-use crate::faults::{PAGE_REQUIRED, PAGE_UNKNOWN};
+use crate::faults::{CARD_VALUE_INVALID, PAGE_REQUIRED, PAGE_UNKNOWN};
+use semio_s_artifact_layout_layout_mutations_frames::update_card_frame::UpdateCardFrame;
 use semio_s_artifact_layout_layout_mutations_frames::change_frame_columns::ChangeFrameColumns;
 use semio_s_artifact_layout_layout_mutations_frames::change_frame_fill::ChangeFrameFill;
 use semio_s_artifact_layout_layout_mutations_frames::change_frame_stroke::ChangeFrameStroke;
@@ -219,9 +221,24 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
             let mutation = if is_fill { LayoutMutation::ChangeFrameFill(ChangeFrameFill { page_id, frame_id, new_fill: color }) } else { LayoutMutation::ChangeFrameStroke(ChangeFrameStroke { page_id, frame_id, new_stroke: color }) };
             Ok(Emit::mutations(vec![mutation]))
         }
+        field if field.starts_with("card.") => {
+            let Frame::Card { card_kind, content, .. } = frame else { return Err(CARD_VALUE_INVALID.fault()) };
+            let next = cards::edit(card_kind, content, &field["card.".len()..], &payload.value)?;
+            Ok(Emit::mutations(next.map(|content| LayoutMutation::UpdateCardFrame(UpdateCardFrame { page_id, frame_id, content: Some(content), link_id: None })).into_iter().collect()))
+        }
+        "linkId" => {
+            let Frame::Card { link_id, .. } = frame else { return Err(CARD_VALUE_INVALID.fault()) };
+            if !payload.value.is_empty() && document.links.iter().all(|link| link.id != payload.value) {
+                return Err(CARD_VALUE_INVALID.fault());
+            }
+            if link_id.as_deref().unwrap_or_default() == payload.value {
+                return Ok(Emit::default());
+            }
+            Ok(Emit::mutations(vec![LayoutMutation::UpdateCardFrame(UpdateCardFrame { page_id, frame_id, content: None, link_id: Some(payload.value.clone()) })]))
+        }
         "linkWidth" | "linkHeight" | "dpi" | "colorProfile" => {
-            let Frame::Image { link_id, .. } = frame else { return Ok(Emit::default()) };
-            let Some(link) = document.links.iter().find(|link| link.id == *link_id) else { return Ok(Emit::default()) };
+            let Some(link_id) = frame.link_id() else { return Ok(Emit::default()) };
+            let Some(link) = document.links.iter().find(|link| link.id == link_id) else { return Ok(Emit::default()) };
             let mut next = UpdateLink { id: link.id.clone(), width: link.width, height: link.height, dpi: link.dpi, color_profile: link.color_profile.clone() };
             match payload.field.as_str() {
                 "colorProfile" => {
@@ -242,16 +259,10 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
             }
             Ok(Emit::mutations(vec![LayoutMutation::UpdateLink(next)]))
         }
-        "linkPath" => {
-            let link_id = match frame {
-                Frame::Image { link_id, .. } => Some(link_id.clone()),
-                _ => None,
-            };
-            match link_id {
-                Some(id) if document.links.iter().any(|link| link.id == id) => Ok(Emit::mutations(vec![LayoutMutation::ChangeLinkPath(ChangeLinkPath { id, new_path: payload.value.clone() })])),
-                _ => Ok(Emit::default()),
-            }
-        }
+        "linkPath" => match frame.link_id() {
+            Some(id) if document.links.iter().any(|link| link.id == id) => Ok(Emit::mutations(vec![LayoutMutation::ChangeLinkPath(ChangeLinkPath { id: id.to_string(), new_path: payload.value.clone() })])),
+            _ => Ok(Emit::default()),
+        },
         "insetX" | "insetY" | "insetWidth" | "insetHeight" | "storyId" | "threadNext" => {
             let Frame::Text { story_id, thread_next, inset, .. } = frame else {
                 return Ok(Emit::default());
@@ -284,8 +295,8 @@ pub fn handle(payload: &PatchFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg
             Ok(Emit::mutations(vec![LayoutMutation::SetFrameLayer(SetFrameLayer { page_id, frame_id, layer_id: payload.value.clone() })]))
         }
         "open" => {
-            let Frame::Image { link_id, .. } = frame else { return Ok(Emit::default()) };
-            let Some(link) = document.links.iter().find(|link| link.id == *link_id) else { return Ok(Emit::default()) };
+            let Some(link_id) = frame.link_id() else { return Ok(Emit::default()) };
+            let Some(link) = document.links.iter().find(|link| link.id == link_id) else { return Ok(Emit::default()) };
             let Some((standard, subset, schema)) = crate::native_open(&link.artifact_kind) else { return Ok(Emit::default()) };
             if link.artifact_ref.trim().is_empty() {
                 return Ok(Emit::default());

@@ -45,6 +45,9 @@ pub struct World3dSceneMeshEntry {
     pub url:Option<String>,
     #[value(default)]
     pub kind:Option<String>,
+    /// 🗂️ Present while the guest does not know the source layers of `url`; see [`step_world3d_source_layers_announce`].
+    #[value(default)]
+    pub layers_token:Option<String>,
 }
 
 impl World3dSceneMeshEntry {
@@ -319,12 +322,18 @@ fn valid_world3d_camera_bounds(minimum: [f32; 3], maximum: [f32; 3]) -> bool {
         && ((maximum[0] - minimum[0]).powi(2) + (maximum[1] - minimum[1]).powi(2) + (maximum[2] - minimum[2]).powi(2)).sqrt() > 0.0
 }
 
+/// 📐️ Applies one fit. A parallel camera that no projection pane may reframe is also zoomed to the viewport, like
+/// React's `fitCameraFromBounds`.
 pub fn apply_world3d_camera_fit(session_state: &mut WorldSessionState, camera_state: &mut WorldCameraState, scene_state: &mut WorldSceneState, key: u64, request: World3dCameraFitRequest, minimum: [f32; 3], maximum: [f32; 3]) -> World3dCameraFitStep {
     if !valid_world3d_camera_bounds(minimum, maximum) {
         camera_state.fit_bounds_cursor = None;
         return World3dCameraFitStep::Idle;
     }
     camera_state.orbit = ui_scene::math::frame_orbit_to_bounds(&camera_state.orbit, minimum, maximum, session_state.bounds.w, session_state.bounds.h, request.padding);
+    if camera_state.projection_frame_policy == Viewport3dProjectionFramePolicy::PreserveCamera && camera_state.orbit.projection.is_parallel() {
+        let radius = (0..3).map(|axis| (maximum[axis] - minimum[axis]).powi(2)).sum::<f32>().sqrt() * 0.5;
+        camera_state.orbit.zoom = ui_scene::math::world_projection_ortho_zoom(radius, radius, session_state.bounds.w, session_state.bounds.h, request.padding);
+    }
     camera_state.fit_applied_key = Some(key);
     camera_state.fit_bounds_cursor = None;
     advance_world3d_view_revision(session_state, scene_state);
@@ -998,12 +1007,9 @@ fn reconcile_world3d_reference_urls(scene_state: &mut WorldSceneState, assets_st
 /// twin of the guest's `world3d_mesh_id_from_url`, which is what makes a `{"id": "mesh:x", "url":
 /// "/mesh/x.glb"}` entry's draw start painting the moment its bytes land. Clears the url's pending
 /// mark on success so the lane stops offering it (see [`reserve_world3d_mesh_fetch`]).
-pub fn publish_world3d_asset_mesh_lease(session_state: &mut WorldSessionState, interaction_state: &mut WorldInteractionState, scene_state: &mut WorldSceneState, assets_state: &mut WorldAssetsState, url: &str, mesh: Mesh3dLease) -> Result<(), WorldDynamicRejected<Mesh3dLease>> {
-    if mesh.revision() != session_state.interaction_revision {
-        return Err(WorldDynamicRejected { fault: WorldDynamicFault::StaleToken, id: mesh_id_from_url(url), value: mesh });
-    }
+pub fn publish_world3d_asset_mesh_lease(interaction_state: &mut WorldInteractionState, scene_state: &mut WorldSceneState, assets_state: &mut WorldAssetsState, url: &str, mesh: Mesh3dLease) -> Result<(), WorldDynamicRejected<Mesh3dLease>> {
     publish_world3d_mesh_lease(interaction_state, scene_state, mesh_id_from_url(url), mesh)?;
-    assets_state.pending_glb_urls.remove(url);
+    settle_world3d_mesh_source(scene_state, assets_state, url);
     Ok(())
 }
 

@@ -4,7 +4,7 @@ use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app, dis
 use semio_s_artifact_bim_model_bim::editor::bim::{BimCommand, BimModelApp};
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::create_entity::CreateEntity;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::place_elements;
+use semio_s_artifact_bim_model_commands::editor::bim::commands::place_elements;
 use semio_ui_locale::Locale;
 
 #[semio_framework_async_macros::async_test]

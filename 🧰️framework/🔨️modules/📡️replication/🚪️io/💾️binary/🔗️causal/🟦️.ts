@@ -1,4 +1,5 @@
 //! 🔗️ Causal binary representation implements the original replication domain contracts.
+import { parseImageReferenceLine } from "../../../🎮️mutation/🖼️image-reference/🟦️.ts";
 import type { MutationEnvelope, WireMutationEnvelope, ExactWireMutationEnvelope, WireFrontierSummary } from "../../../🔖️sync-protocol/🟦️.ts";
 import { writeVarintU64, readVarintU64, writeVarintU64Exact, writeStr, readStr, writeBytes, readBytes, writeHash32, readHash32, writeBool, readBool } from "../🟦️.ts";
 
@@ -23,6 +24,7 @@ export function mutationEnvelopeToWire(envelope: MutationEnvelope, timestamp: Wi
     timestamp,
     transaction: envelope.transaction ?? null,
     verb: envelope.verb ?? null,
+    ...(envelope.references === undefined ? {} : { references: envelope.references }),
     line: null,
   };
 }
@@ -49,6 +51,7 @@ export function mutationEnvelopeFromWire(envelope: WireMutationEnvelope, codec: 
     },
     ...(envelope.transaction === null ? {} : { transaction: envelope.transaction }),
     ...(envelope.verb === null ? {} : { verb: envelope.verb }),
+    ...(envelope.references == null ? {} : { references: envelope.references }),
   };
 }
 
@@ -113,7 +116,7 @@ export function decodeHlc(bytes: Uint8Array, pos: [number]): { readonly actor: n
 
 /** 🎯️ `mutation_id str | document_id str | actor str | dependencies vec<str> | observed (0 | 1 str) |
  * target vec<str> | diff.schema str | diff.payload bytes | inverse.schema str | inverse.payload bytes | hlc |
- * trailing flags varint (bit 0 transaction, bit 1 verb, bit 2 line) | [transaction id str tool str] | [verb str] | [line str]` — the TS twin of
+ * trailing flags varint (bit 0 transaction, bit 1 verb, bit 2 line, bit 3 references) | [transaction id str tool str] | [verb str] | [line str] | [references str]` — the TS twin of
  * Rust `protocol_causal::encode_envelope`. */
 export function encodeEnvelope(out: number[], envelope: WireMutationEnvelope): void {
   encodeEnvelopeFields(out, envelope, () => encodeHlc(out, envelope.timestamp));
@@ -146,13 +149,14 @@ export function encodeEnvelopeFields(out: number[], envelope: Omit<WireMutationE
   writeStr(out, envelope.inverse.schema);
   writeBytes(out, envelope.inverse.payload);
   hlc();
-  writeVarintU64(out, (envelope.transaction === null ? 0 : 1) | (envelope.verb === null ? 0 : 2) | (envelope.line === null ? 0 : 4));
+  writeVarintU64(out, (envelope.transaction === null ? 0 : 1) | (envelope.verb === null ? 0 : 2) | (envelope.line === null ? 0 : 4) | (envelope.references == null ? 0 : 8));
   if (envelope.transaction !== null) {
     writeStr(out, envelope.transaction.id);
     writeStr(out, envelope.transaction.tool);
   }
   if (envelope.verb !== null) writeStr(out, envelope.verb);
   if (envelope.line !== null) writeStr(out, envelope.line);
+  if (envelope.references != null) writeStr(out, envelope.references);
 }
 
 /** 📨️ Inverse of {@link encodeEnvelope} — the TS twin of Rust `protocol_causal::decode_envelope`. */
@@ -171,11 +175,13 @@ export function decodeEnvelope(bytes: Uint8Array, pos: [number]): WireMutationEn
   const inversePayload = readBytes(bytes, pos);
   const timestamp = decodeHlc(bytes, pos);
   const flags = readVarintU64(bytes, pos);
-  if (flags > 0b111) throw new Error(`mutation envelope: trailing flags ${flags}`);
+  if (flags > 0b1111) throw new Error(`mutation envelope: trailing flags ${flags}`);
   const transaction = (flags & 0b01) !== 0 ? { id: readStr(bytes, pos), tool: readStr(bytes, pos) } : null;
   const verb = (flags & 0b10) !== 0 ? readStr(bytes, pos) : null;
   const line = (flags & 0b100) !== 0 ? readStr(bytes, pos) : null;
-  return { mutation_id, document_id, actor, dependencies, observed, target, diff: { schema: diffSchema, payload: diffPayload }, inverse: { schema: inverseSchema, payload: inversePayload }, timestamp, transaction, verb, line };
+  const references = (flags & 0b1000) !== 0 ? readStr(bytes, pos) : null;
+  if (references !== null && parseImageReferenceLine(references) === null) throw new Error("mutation envelope: image references are not canonical");
+  return { mutation_id, document_id, actor, dependencies, observed, target, diff: { schema: diffSchema, payload: diffPayload }, inverse: { schema: inverseSchema, payload: inversePayload }, timestamp, transaction, verb, line, ...(references === null ? {} : { references }) };
 }
 
 /** 📄️ `document_id str | head_edit_ordinal varint | head_edit_id str | last_commit_seq varint |

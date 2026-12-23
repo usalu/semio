@@ -3,6 +3,7 @@
   "schema": "paint-2d@1",
   "laneKeyPrefix": "framework.scene.paint2d.",
   "spineFields": [
+    "textEdit",
     "documentSyncJson",
     "assetsJson",
     "cameraJson",

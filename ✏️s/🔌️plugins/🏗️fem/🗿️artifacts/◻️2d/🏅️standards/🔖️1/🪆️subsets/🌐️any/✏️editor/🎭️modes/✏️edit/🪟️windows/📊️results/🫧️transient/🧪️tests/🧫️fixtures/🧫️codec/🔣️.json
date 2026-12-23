@@ -2,14 +2,14 @@
   "cases": [
     {
       "before": { "clock": null },
-      "after": { "clock": { "phase": 0.25, "reverse": false } }
+      "after": { "clock": { "phase": 0.25, "playing": true, "reverse": false } }
     },
     {
-      "before": { "clock": { "phase": 0.75, "reverse": true } },
-      "after": { "clock": { "phase": 0.5, "reverse": false } }
+      "before": { "clock": { "phase": 0.75, "playing": true, "reverse": true } },
+      "after": { "clock": { "phase": 0.5, "playing": true, "reverse": false } }
     },
     {
-      "before": { "clock": { "phase": 1.0, "reverse": false } },
+      "before": { "clock": { "phase": 1.0, "playing": false, "reverse": false } },
       "after": { "clock": null }
     }
   ]

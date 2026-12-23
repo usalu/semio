@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.roofarea",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Roof area",
+      "de": "Dachfläche"
+    },
+    "reuse": {
+      "en": "Roof area",
+      "de": "Dachfläche"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Sloped area of the roof.",
+      "de": "Geneigte Fläche des Dachs."
+    },
+    "reuse": {
+      "en": "Sloped area of the roof.",
+      "de": "Geneigte Fläche des Dachs."
+    }
+  },
+  "field": "roofArea",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m²",
+    "minimum": 0,
+    "maximum": 10000000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/block/mutation/drag-blocks/schema.json",
   "title": "DragBlocks",
+  "x-semio-ui": {
+    "label": {
+      "en": "Drag blocks",
+      "de": "Blöcke ziehen"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

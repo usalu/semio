@@ -33,6 +33,7 @@ line = rename-layout
      / set-frame-flags
      / update-paragraph-style
      / update-text-frame
+     / update-card-frame
      / update-layer
      / create-character-style
      / delete-character-style
@@ -92,6 +93,7 @@ update-grid = "update-grid" SP number SP number SP boolean
 set-frame-flags = "set-frame-flags" SP id SP id SP boolean? SP boolean?
 update-paragraph-style = "update-paragraph-style" SP id SP text SP text SP number SP number SP number SP number SP text
 update-text-frame = "update-text-frame" SP id SP id SP text SP text SP number SP number SP number SP number
+update-card-frame = "update-card-frame" SP id SP id SP text? SP id?
 update-layer = "update-layer" SP id SP id SP text SP boolean SP boolean
 create-character-style = "create-character-style" SP id SP text? SP number?
 delete-character-style = "delete-character-style" SP id

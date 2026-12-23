@@ -17,7 +17,8 @@ import { EXECUTION_TARGET_MANIFEST_MAX_BYTES, SOCKET_GRANT_REQUEST_TIMEOUT_MS, d
 import type { DocumentBrowserActorChild, DocumentBrowserActorGrant, DocumentBrowserActorOpen } from "../🧩️actor-wire-helpers/🟦️.ts";
 import { type DocumentExecutionTargetAssetV1, type DocumentRenderSurfacesV1, type ExecutionTargetReadControl, assertExecutionTargetRead, emitExecutionTargetStatus, executionTargetAssetPath, executionTargetSha256Hex, parseVerifiedPackageDescriptorV1, readExecutionTargetBody, readExecutionTargetJson, receiptFreeFields } from "../📥️execution-target-read/🟦️.ts";
 import { hubSessionFetch } from "../🔐️hub-session/🟦️.ts";
-import type { ArtifactState } from "../🧾️document-state/🟦️.ts";
+import { type ArtifactState, artifacts } from "../🧾️document-state/🟦️.ts";
+import { documentRuntimeKeyForConfig, hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 
 type WindowSelectionCapability = Readonly<{version:1;appId:string;windowKindId:string;actionId:string}>;
 /** 📃️ Parses only capability rows bound by the already verified semantic descriptor. */
@@ -330,4 +331,23 @@ export async function installDocumentExecutionTargetLease(state: ArtifactState, 
     component?.fill(0);
     descriptorBytes?.fill(0);
   }
+}
+
+/** 🔐️ Resolves authority only from the current document owner, never caller-supplied actor metadata. */
+export function documentBrowserActorLease(state: ArtifactState): DocumentExecutionTargetLease {
+  const lease = state.executionTargetLease,
+    binding = hubBinding(state.config);
+  if (state.closed || state.docAbort.signal.aborted || artifacts.get(state.runtimeKey) !== state || !binding || !lease?.live) throw new Error("document browser actor: unavailable");
+  const fields = lease.fields();
+  if (
+    state.runtimeKey !== documentRuntimeKeyForConfig(state.config) ||
+    fields.scope.spaceId !== binding.spaceId ||
+    fields.scope.documentId !== state.config.documentId ||
+    fields.artifact.schema !== state.config.schema ||
+    lease.hubOrigin !== binding.baseUrl.replace(/\/+$/u, "")
+  )
+    throw new Error("document browser actor: scope mismatch");
+  if ((binding.requestedSurfaceId !== undefined && binding.requestedSurfaceId !== fields.surface.surfaceId) || (binding.installedTarget !== undefined && !sameLeaseFieldsV1(binding.installedTarget, fields)))
+    throw new Error("document browser actor: selection mismatch");
+  return lease;
 }

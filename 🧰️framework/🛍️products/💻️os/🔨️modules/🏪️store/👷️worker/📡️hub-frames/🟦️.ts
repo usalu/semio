@@ -6,15 +6,18 @@ import { encodeDocumentBackboneEnvelopeBatchExact, decodeDocumentBackboneEnvelop
 import { closeHubSocketV1 } from "@semio-tech/framework/directory/client/socket-close";
 import { type ArtifactState, artifactScope, emitEvent, post } from "../🧾️document-state/🟦️.ts";
 import { flushMutationsToHubIfReady, requeuePendingBatches } from "../📮️hub-outbox/🟦️.ts";
-import { documentAwaitsBrowserActor, retainBackboneBeforeBrowserActor, setRemote } from "../🎭️actor-lifecycle/🟦️.ts";
+import { restoreHubOutbox } from "../📮️hub-outbox/🔁️restore/🟦️.ts";
 import { abortArtifactBootstrap, abortArtifactRebootstrap, clearArtifactRebootstrapDeadline } from "../🛑️session-teardown/🟦️.ts";
-import { bootstrapControl, finishCatchupIfReady, installArtifactBootstrap, rejectArtifactBootstrap, requireArtifactRebootstrap, startArtifactBootstrap } from "../🚀️artifact-bootstrap/🟦️.ts";
+import { bootstrapControl, installArtifactBootstrap, rejectArtifactBootstrap, requireArtifactRebootstrap, startArtifactBootstrap } from "../🚀️artifact-bootstrap/🟦️.ts";
 import { retireCurrentFolderCanonicalBootstrapMirror } from "../📁️folder/✍️write/🟦️.ts";
 import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 import { handleAck, settleCommittedEnvelopes } from "../🧮️hub-ack/🟦️.ts";
 import { wireEnvelopeId } from "../🌉️wire-bridge/🟦️.ts";
 import { dropDocumentExecutionTargetLease, requestDocumentActorRecoveryV1 } from "../📥️execution-target-read/🟦️.ts";
 import { activateDocumentBrowserActorAfterSession } from "../🎬️actor-activation/🟦️.ts";
+import { documentAwaitsBrowserActor, retainBackboneBeforeBrowserActor, setRemote } from "../🚦️document-status/🟦️.ts";
+import { finishCatchupIfReady } from "../🏁️catch-up/🟦️.ts";
+import { fetchRemoteImages, receiveBlobReply, resumeBlobTransfers } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
 
 export async function handleHubFrame(
   state: ArtifactState,
@@ -27,7 +30,13 @@ export async function handleHubFrame(
   if (typeof frame === "string") return;
   if ("Welcome" in frame) {
     requeuePendingBatches(state);
+    resumeBlobTransfers(state);
     const bootstrap = frame.Welcome.bootstrap;
+    const restoring = restoreHubOutbox(state, bootstrap !== "None" && bootstrap !== "Tail");
+    if (restoring) {
+      await restoring;
+      if (sourceSocket !== null && state.socket !== sourceSocket) return;
+    }
     if ((bootstrap === "None" || bootstrap === "Tail") && state.artifactRebootstrapRequired && documentAwaitsBrowserActor(state)) abortArtifactRebootstrap(state);
     if (bootstrap === "None") {
       if (state.artifactRebootstrapRequired) {
@@ -122,6 +131,7 @@ export async function handleHubFrame(
     const fresh = admitRemoteEnvelopes(state.ingestedMutationIds, frame.Commands.envelopes, wireEnvelopeId);
     if (fresh.length > 0 && commandBatch === null) throw new Error("document backbone: exact server command batch missing");
     if (fresh.length > 0 && commandBatch !== null) {
+      fetchRemoteImages(state, fresh.map((envelope) => envelope.references));
       if (state.pendingMutations.length > 0) state.remoteFoldedOverLocal = true;
       const admitted = new Set(fresh.map(wireEnvelopeId)),
         batch = fresh.length === frame.Commands.envelopes.length ? commandBatch : encodeDocumentBackboneEnvelopeBatchExact(decodeDocumentBackboneEnvelopeBatchExact(commandBatch).filter((envelope) => admitted.has(envelope.mutation_id))),
@@ -176,6 +186,10 @@ export async function handleHubFrame(
     return;
   }
   if ("CreditGrant" in frame) {
+    return;
+  }
+  if ("Blob" in frame) {
+    receiveBlobReply(state, frame.Blob);
     return;
   }
   if ("Session" in frame) {

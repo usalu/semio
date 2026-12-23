@@ -1,23 +1,23 @@
 {
   "annotation_styles": {
     "as-large": {
-      "gap": 0.1,
-      "mark_size": 0.15,
+      "gap": 1,
+      "mark_size": 1.5,
       "name": "Plan 1:100",
-      "overshoot": 0.2,
+      "overshoot": 2,
       "precision": 2,
       "terminator": "Tick",
-      "text_height": 0.4,
+      "text_height": 4,
       "unit": "Metre"
     },
     "as-plan": {
-      "gap": 0.1,
-      "mark_size": 0.15,
+      "gap": 1,
+      "mark_size": 1.5,
       "name": "Plan 1:50",
-      "overshoot": 0.2,
+      "overshoot": 2,
       "precision": 2,
       "terminator": "Tick",
-      "text_height": 0.25,
+      "text_height": 2.5,
       "unit": "Metre"
     }
   },
@@ -129,7 +129,11 @@
         "y": 1.0
       },
       "rotation": 0.5,
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "style": "as-plan",
       "text": "Verify on site"
     }

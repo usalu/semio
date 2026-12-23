@@ -36,7 +36,7 @@ use semio_plugin_decl_app::tool_contract::ArtifactOwnedToolJobFactory;
 use pack::snapshot::ArtifactPack;
 use std::collections::BTreeMap;
 use semio_plugin_window_config::WindowConfigSnapshot;
-use semio_plugin_decl_emission::{ChildEmit, Emit, HostEvent};
+use semio_plugin_decl_emission::{ChildEmit, Emit, HostEvent, ProvisionalChildLeaf};
 use semio_framework_value::{DslValue, ValueError};
 use semio_framework::{Fault, FaultFrom};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -167,6 +167,13 @@ impl<M, CM> PressLeaf<M, CM> {
     pub fn config(&self) -> Option<&CM> {
         match self {
             Self::Config(leaf) => Some(leaf),
+            _ => None,
+        }
+    }
+
+    pub fn child(&self) -> Option<&ChildEmit> {
+        match self {
+            Self::Child(share) => Some(share),
             _ => None,
         }
     }
@@ -323,10 +330,12 @@ impl<P, M: RetireOwned + protocol::StoreMutationFor<P>, C, CM: Mutation<C> + Col
     }
 
     /// 🧾️ Every open press's and run's provisional leaves in the overlay's fold order, in value form — what a derived view
-    /// (a preview evaluated by a retained job) folds onto the committed document it reads; empty while nothing is open.
+    /// (a preview evaluated by a retained job) folds onto the committed document it reads; empty while nothing is open. The
+    /// shares of owned children follow as [`ProvisionalChildLeaf`] values.
     pub fn provisional_values(&self) -> Vec<DslValue> {
         let typing = self.typing.windows().filter_map(|window| self.typing.open(window)).flat_map(|state| state.net.iter());
-        self.presses.provisional().filter_map(PressLeaf::member).chain(self.gestures.provisional()).chain(typing).map(semio_framework_value::ToValue::to_value).collect()
+        let children = self.presses.provisional().filter_map(PressLeaf::child).map(|share| semio_framework_value::ToValue::to_value(&ProvisionalChildLeaf { child_slot: share.slot.clone(), child_id: share.child_id.clone(), child_ops: share.ops.clone() }));
+        self.presses.provisional().filter_map(PressLeaf::member).chain(self.gestures.provisional()).chain(typing).map(semio_framework_value::ToValue::to_value).chain(children).collect()
     }
 
     /// 🔢️ Bumped whenever the overlay is refolded or dropped (a tick, a release, a host abort, a moved base), so a derived

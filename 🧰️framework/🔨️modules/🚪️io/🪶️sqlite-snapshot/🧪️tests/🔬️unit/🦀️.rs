@@ -154,6 +154,7 @@ fn artifact_schema_validation_preserves_quoted_constraint_meanings() {
     assert!(validate_sqlite_database_schema(&weakened, expected, SqliteDatabaseLimits::default()).is_err());
     let mut wrong = quoted.clone(); wrong.tables[0].name = "other".into(); assert!(validate_sqlite_database_schema(&wrong, expected, SqliteDatabaseLimits::default()).is_err());
     let mut wrong = quoted.clone(); wrong.tables.push(wrong.tables[0].clone()); assert!(validate_sqlite_database_schema(&wrong, expected, SqliteDatabaseLimits::default()).is_err());
+    for (width, accepted) in [(1, false), (2, true), (3, false)] { let mut rows = quoted.clone(); rows.tables[0].rows.push(SqliteRow { rowid: 1, values: vec![SqliteValue::Integer(1); width] }); assert_eq!(validate_sqlite_database_schema(&rows, expected, SqliteDatabaseLimits::default()).is_ok(), accepted, "{width}"); }
     sqlite_oracle(&export_sqlite_database(&weakened, SqliteDatabaseLimits::default(), &mut |_| true).unwrap(), "if (db.query('PRAGMA table_info(entity)').all()[1].notnull !== 0) throw new Error('quoted NOT NULL unexpectedly enforced');");
 }
 

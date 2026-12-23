@@ -1,5 +1,6 @@
 //! 📥️ Budgeted PNG reconstruction with private RGBA publication.
 use super::{RasterImage,Ihdr,parse_ihdr,samples_per_pixel,packed_row_bytes,bpp_bytes,ADAM7,adam7_pass_dims,pixel_to_rgba,paeth,crc32_update};
+use semio_framework_deflate::{checksum::adler32_update,InflateRunBudget};
 use semio_framework_deflate::{Inflater,InflateOutcome};
 use semio_framework_value::{ByteReadSource, RetireOwned, RetainedAllocationEffect, RetirementDemand};
 use semio_framework_value::paged::PagedBytes;
@@ -37,6 +38,10 @@ fn reserve_staged<T,const N:usize>(list:&mut PagedList<T,N>,selected:&mut Option
  if let Some(selection)=selected.take(){let turn=list.reserve_selected(&selection,effect.grant(),effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?,effect.actual());return match turn{Ok(p)=>{if !effect.performed(p.work).map_err(|_|PngDecodeError::WorkLimit)?{return Err(PngDecodeError::WorkLimit)}Ok((RetainedCloneProgress{copied_items:usize::from(p.progressed),copied_bytes:p.placed_bytes,retained_capacity_bytes:p.allocated_bytes,released_bytes:p.released_allocation_bytes},p.work))},Err(error)=>{let _=effect.performed(error.work);Err(PngDecodeError::AllocationFailed)}}}
  let turn=list.select_reservation(N,effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?);let work=u64::try_from(turn.work).map_err(|_|PngDecodeError::WorkLimit)?;if !effect.performed(work).map_err(|_|PngDecodeError::WorkLimit)?{return Err(PngDecodeError::WorkLimit)}*selected=turn.result.map_err(|_|invalid("PNG reservation selection refused"))?;if selected.is_none(){return Err(invalid("PNG reservation selection missing"))}Ok((RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<semio_framework_value_persistent::list::PagedListReservationSelection>>(),..Default::default()},work))
 }
+/// 📐️ Most pixels one PNG may hold: 256 MiB of decoded RGBA beside at most 64 MiB of source.
+pub const MAXIMUM_PNG_PIXELS:usize=64*1024*1024;
+#[path="🏃️batch/🦀️.rs"]
+mod batch;
 fn invalid(v:&'static str)->PngDecodeError{PngDecodeError::Invalid(v)}
 fn be(data:&[u8],at:usize)->u32{u32::from_be_bytes(data[at..at+4].try_into().unwrap())}
 fn read_array<const N: usize>(source: &impl ByteReadSource, offset: usize) -> Result<[u8; N], PngDecodeError> {
@@ -90,7 +95,7 @@ impl PngDecodeJob{
 
 impl PngDecodeLimits {
     fn validate(self, source: &impl ByteReadSource) -> Result<(), PngDecodeError> {
-        let valid = (1..=16777216).contains(&self.max_pixels)
+        let valid = (1..=MAXIMUM_PNG_PIXELS).contains(&self.max_pixels)
             && (8..=67108864).contains(&self.max_bytes)
             && (1..=65536).contains(&self.max_chunks)
             && (8..=self.max_bytes).contains(&source.byte_len())
@@ -119,7 +124,7 @@ impl<const N: usize> PngDecodeJob<PagedBytes<N>> {
         if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?<decoder_state_work{return Ok(None)}
         if !source.original_is_untouched(){return Err(invalid("PNG source is no longer available for transfer"))}
         let original=source.original().ok_or(PngDecodeError::Incomplete)?;
-        if !(1..=16777216).contains(&limits.max_pixels)||!(8..=67108864).contains(&limits.max_bytes)||!(1..=65536).contains(&limits.max_chunks)||!(8..=limits.max_bytes).contains(&original.len()){return Err(invalid("Invalid PNG input contract"))}
+        if !(1..=MAXIMUM_PNG_PIXELS).contains(&limits.max_pixels)||!(8..=67108864).contains(&limits.max_bytes)||!(1..=65536).contains(&limits.max_chunks)||!(8..=limits.max_bytes).contains(&original.len()){return Err(invalid("Invalid PNG input contract"))}
         let depth=original.byte_read_depth(0).map_err(|_|invalid("PNG source depth refused"))?;let work=original.retained_bytes().get_source_work_demand(original.len()-1).map_err(|_|invalid("PNG source work refused"))?;if effect.grant().maximum_depth<depth{return Ok(None)}
         let expected=[137,80,78,71,13,10,26,10];let mut at=0;while at<expected.len(){let path=original.retained_bytes().get_source_work_demand(at).map_err(|_|invalid("PNG signature lookup refused"))?;if effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?<decoder_state_work.saturating_add(path){return Ok(None)}if !effect.performed(path).map_err(|_|PngDecodeError::WorkLimit)?{return Ok(None)}let fragment=original.contiguous_at(at).ok_or_else(||invalid("Truncated PNG signature"))?;let count=fragment.len().min(expected.len()-at);if effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?<decoder_state_work.saturating_add(count as u64){return Ok(None)}if !effect.performed(count as u64).map_err(|_|PngDecodeError::WorkLimit)?{return Ok(None)}if fragment[..count]!=expected[at..at+count]{return Err(invalid("Invalid PNG input contract"))}at+=count;}
         if !effect.performed(decoder_state_work).map_err(|_|PngDecodeError::WorkLimit)?{return Ok(None)}
@@ -154,8 +159,7 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
     if length!=13{return Err(invalid("Invalid PNG header size"));}let data=c.parse;let width=be(&data,0);let height=be(&data,4);let depth=data[8];let color=data[9];let valid=match color{0=>matches!(depth,1|2|4|8|16),2|4|6=>matches!(depth,8|16),3=>matches!(depth,1|2|4|8),_=>false};
     if width==0||height==0||width>16384||height>16384||!valid||data[10]!=0||data[11]!=0||data[12]>1{return Err(invalid("Invalid PNG header"));}
     if width as usize*height as usize>self.max_pixels{return Err(invalid("PNG pixel limit exceeded"));}
-    let header=parse_ihdr(&data).map_err(|_|invalid("Invalid PNG header"))?;self.total_pixels=crate::validate_extent(header.width,header.height).map_err(|_|invalid("Invalid PNG dimensions"))?;
-    if self.total_pixels>self.max_pixels{return Err(invalid("PNG pixel limit exceeded"));}self.header=Some(header);
+    let header=parse_ihdr(&data).map_err(|_|invalid("Invalid PNG header"))?;self.total_pixels=width as usize*height as usize;self.header=Some(header);
    }
    b"PLTE"=>{
     let color=h.unwrap().3;let depth=h.unwrap().2;
@@ -220,22 +224,27 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
   debug_assert!(self.range_at>=start);let value=self.source.byte_at(self.range_at)?;self.range_at+=1;self.z_at+=1;Some(value)
  }
  fn raw(&mut self,value:u8)->Result<(),PngDecodeError>{
-  self.raw_bytes+=1;if self.raw_bytes>self.expected_bytes||self.pass_width==0{return Err(invalid("Excess PNG scanline data"));}
-  self.adler_a=(self.adler_a+u32::from(value))%65521;self.adler_b=(self.adler_b+self.adler_a)%65521;
-  let Some(i)=self.row_at else{if value>4{return Err(invalid("Invalid PNG filter"));}self.filter=value;self.row_at=Some(0);return Ok(());};
-  let left=if i>=self.bpp{self.current[i-self.bpp]}else{0};let up=if self.row!=0{self.previous[i]}else{0};let corner=if self.row!=0&&i>=self.bpp{self.previous[i-self.bpp]}else{0};
-  let prediction=match self.filter{0=>0,1=>left,2=>up,3=>((u16::from(left)+u16::from(up))/2)as u8,_=>paeth(left,up,corner)};
-  self.current[i]=value.wrapping_add(prediction);self.row_at=Some(i+1);if i+1==self.row_bytes{self.phase="pixels";self.column=0;}Ok(())
+  if self.raw_bytes>=self.expected_bytes||self.pass_width==0{return Err(invalid("Excess PNG scanline data"));}
+  let Some(i)=self.row_at else{self.raw_bytes+=1;self.checksum(&[value],0..0);if value>4{return Err(invalid("Invalid PNG filter"));}self.filter=value;self.row_at=Some(0);return Ok(());};
+  self.current[i]=value;self.row_arrived(1);Ok(())
+ }
+ fn pixel_at(&self,column:usize)->Result<[u8;4],PngDecodeError>{
+  let h=self.header.as_ref().unwrap();let spp=samples_per_pixel(h.color_type);let mut samples=[0u32;4];
+  for(c,v)in samples[..spp].iter_mut().enumerate(){let sample=column*spp+c;let bit=sample*h.bit_depth as usize;let at=bit/8;*v=match h.bit_depth{16=>u32::from(u16::from_be_bytes([self.current[at],self.current[at+1]])),8=>u32::from(self.current[at]),_=>u32::from(self.current[at]>>(8-h.bit_depth-bit as u8%8))&((1u32<<h.bit_depth)-1)};}
+  if h.color_type==3&&samples[0]as usize>=self.palette_length{return Err(invalid("PNG palette sample is out of range"));}
+  pixel_to_rgba(&samples,h,&self.palette[..self.palette_length],&self.alpha[..self.alpha_length],self.gray_trans,self.rgb_trans).map_err(|_|invalid("PNG palette sample is out of range"))
  }
  fn pixel_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(),PngDecodeError>{
-  let h=self.header.as_ref().unwrap();let spp=samples_per_pixel(h.color_type);let mut samples=[0u32;4];
-  for(c,v)in samples[..spp].iter_mut().enumerate(){let sample=self.column*spp+c;let bit=sample*h.bit_depth as usize;let at=bit/8;*v=match h.bit_depth{16=>u32::from(u16::from_be_bytes([self.current[at],self.current[at+1]])),8=>u32::from(self.current[at]),_=>u32::from(self.current[at]>>(8-h.bit_depth-bit as u8%8))&((1u32<<h.bit_depth)-1)};}
-  if h.color_type==3&&samples[0]as usize>=self.palette_length{return Err(invalid("PNG palette sample is out of range"));}
-  let rgba=pixel_to_rgba(&samples,h,&self.palette[..self.palette_length],&self.alpha[..self.alpha_length],self.gray_trans,self.rgb_trans).map_err(|_|invalid("PNG palette sample is out of range"))?;
+  let rgba=self.pixel_at(self.column)?;let h=self.header.as_ref().unwrap();
   let at=((self.sy as usize+self.row*self.dy as usize)*h.width as usize+self.sx as usize+self.column*self.dx as usize)*4;
-  if let Some(output)=self.paged_output.as_mut(){let work=output.samples.get_source_work_demand(at/4).map_err(|_|invalid("PNG paged pixel was not initialized"))?;if !effect.performed(work).map_err(|_|PngDecodeError::WorkLimit)?{return Err(PngDecodeError::WorkLimit)}*output.samples.get_mut(at/4).ok_or_else(||invalid("PNG paged pixel was not initialized"))?=rgba;}else{self.output.pixels[at..at+4].copy_from_slice(&rgba);}self.pixels+=1;self.column+=1;
+  if let Some(output)=self.paged_output.as_mut(){let work=output.samples.get_source_work_demand(at/4).map_err(|_|invalid("PNG paged pixel was not initialized"))?;if !effect.performed(work).map_err(|_|PngDecodeError::WorkLimit)?{return Err(PngDecodeError::WorkLimit)}*output.samples.get_mut(at/4).ok_or_else(||invalid("PNG paged pixel was not initialized"))?=rgba;}else{self.output.pixels[at..at+4].copy_from_slice(&rgba);}self.pixels+=1;self.finish_pixels(1);Ok(())
+ }
+ fn finish_pixels(&mut self,count:usize){
+  self.column+=count;
   if self.column==self.pass_width{std::mem::swap(&mut self.current,&mut self.previous);self.row_at=None;self.row+=1;if self.row==self.pass_height{self.next_pass();}self.phase="inflating";}
-  Ok(())
+ }
+ fn finish_stream(&mut self)->Result<(),PngDecodeError>{
+  if self.pending.is_some()||self.z_at!=self.z_length-4||self.inflater.as_ref().unwrap().terminal_unused_bytes()!=Some(0){return Err(invalid("Trailing DEFLATE data"));}self.stream_done=true;Ok(())
  }
  fn inflate_step(&mut self,maximum_capacity_bytes:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<usize,PngDecodeError>{
   if let Some(output)=self.paged_output.as_mut(){
@@ -261,7 +270,7 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
   let result=self.inflater.as_mut().unwrap().advance(&mut self.pending,self.z_at==self.z_length-4).map_err(|_|invalid("Invalid PNG DEFLATE stream"))?;
   match result{
    InflateOutcome::Wrote(value)=>self.raw(value)?,
-   InflateOutcome::Done=>{if self.pending.is_some()||self.z_at!=self.z_length-4||self.inflater.as_ref().unwrap().terminal_unused_bytes()!=Some(0){return Err(invalid("Trailing DEFLATE data"));}self.stream_done=true;}
+   InflateOutcome::Done=>self.finish_stream()?,
    InflateOutcome::NeedInput=>{},
   }
   Ok(0)
@@ -348,7 +357,10 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
  /// 🪜️ Advance only while the caller permits the next funded transition.
  pub fn advance_while(&mut self,effect:&mut RetainedAllocationEffect<'_>,continue_work:&mut dyn FnMut()->bool)->Result<(PngDecodeProgress,RetainedCloneProgress),PngDecodeError>{
   let grant=effect.grant();self.last_progress=Default::default();self.last_work=0;self.check()?;let mut receipt=RetainedCloneProgress::default();
-  for _ in 0..grant.maximum_items{if self.phase=="complete"||!continue_work()||effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?==0||self.defers_range_reservation(effect){break;}let copy=self.next_copy_byte_demand()?;let capacity=self.next_capacity_byte_demand()?;if self.next_depth_demand()?>grant.maximum_depth||copy>grant.maximum_copy_bytes.saturating_sub(receipt.copied_bytes)||capacity>grant.maximum_capacity_bytes.saturating_sub(receipt.retained_capacity_bytes){break;}
+  while receipt.copied_items<grant.maximum_items{if self.phase=="complete"{break;}
+   let left=InflateRunBudget{actions:grant.maximum_items-receipt.copied_items,copy_bytes:grant.maximum_copy_bytes.saturating_sub(receipt.copied_bytes),copy_overhead:32,work:effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?,read_work:0};
+   if let Some(batch)=self.batch(left,grant.maximum_depth,continue_work)?{if !effect.performed(batch.work).map_err(|_|PngDecodeError::WorkLimit)?{return Err(PngDecodeError::WorkLimit)}self.work=self.work.saturating_add(batch.work);self.last_work+=batch.work;receipt.copied_items+=batch.items;receipt.copied_bytes+=batch.copy_bytes;self.last_progress=receipt;if let Some(error)=batch.failure{self.failed=Some(error.clone());return Err(error);}continue;}
+   if !continue_work()||effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?==0||self.defers_range_reservation(effect){break;}let copy=self.next_copy_byte_demand()?;let capacity=self.next_capacity_byte_demand()?;if self.next_depth_demand()?>grant.maximum_depth||copy>grant.maximum_copy_bytes.saturating_sub(receipt.copied_bytes)||capacity>grant.maximum_capacity_bytes.saturating_sub(receipt.retained_capacity_bytes){break;}
    let work=self.next_work_unit_demand()?;if effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?<work{break;}if self.pending_range_allocation()||self.pending_paged_output_allocation(){let turn=if self.pending_range_allocation(){reserve_staged(&mut self.ranges,&mut self.range_selection,effect)}else{reserve_staged(&mut self.paged_output.as_mut().unwrap().samples,&mut self.raster_selection,effect)};match turn{Ok((step,work))=>{self.work=self.work.saturating_add(work);self.last_work=work;self.last_progress=step;return Ok((self.progress(),step))},Err(error)=>{self.last_progress.retained_capacity_bytes=effect.actual().unwrap_or(0);self.failed=Some(error.clone());return Err(error)}}}let recorded=effect.performed_work();if !effect.performed(1).map_err(|_|PngDecodeError::WorkLimit)?{break;}let source_work=self.source_action_work();if source_work>0&&!effect.performed(source_work).map_err(|_|PngDecodeError::WorkLimit)?{break;}self.partial_allocated=0;let result=match self.phase{"birth"=>self.birth_step(effect),"chunks"=>self.chunk_step(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:grant.maximum_capacity_bytes-receipt.retained_capacity_bytes,maximum_release_bytes:0,maximum_depth:grant.maximum_depth},effect),"allocation"=>self.allocation_step(effect),"pixels"=>self.pixel_step(effect).map(|_|0),_=>self.inflate_step(grant.maximum_capacity_bytes-receipt.retained_capacity_bytes,effect)};let allocated=match result{Ok(value)=>value,Err(error)=>{self.last_work+=(effect.performed_work()-recorded)as u64;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=self.partial_allocated;self.last_progress=receipt;self.failed=Some(error.clone());return Err(error);}};let actual_work=(effect.performed_work()-recorded)as u64;self.work=self.work.saturating_add(actual_work);self.last_work+=actual_work;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=allocated;self.last_progress=receipt;
   }
   Ok((self.progress(),receipt))

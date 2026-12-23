@@ -1,0 +1,14 @@
+{
+  "tolerance": 1,
+  "layers": [
+    { "id": "back", "segments": [{ "kind": "move", "to": [0, 0] }, { "kind": "line", "to": [20, 0] }, { "kind": "line", "to": [20, 20] }, { "kind": "line", "to": [0, 20] }, { "kind": "close" }], "fill": [1, 0, 0, 1] },
+    { "id": "front", "segments": [{ "kind": "move", "to": [5, 5] }, { "kind": "line", "to": [25, 5] }, { "kind": "line", "to": [25, 25] }, { "kind": "line", "to": [5, 25] }, { "kind": "close" }], "fill": [0, 1, 0, 1] },
+    { "id": "rule", "kind": "line", "x0": 0, "y0": 10, "x1": 30, "y1": 10 }
+  ],
+  "probes": [
+    { "at": [10, 10], "hits": ["rule", "front", "back"] },
+    { "at": [10, 15], "hits": ["front", "back"] },
+    { "at": [2, 2], "hits": ["back"] },
+    { "at": [40, 40], "hits": [] }
+  ]
+}

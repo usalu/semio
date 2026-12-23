@@ -1,0 +1,64 @@
+[
+  {
+    "tiles": 3,
+    "count": 12,
+    "initial": 6,
+    "changes": [
+      [
+        0,
+        2
+      ],
+      [
+        5,
+        5
+      ],
+      [
+        11,
+        1
+      ],
+      [
+        5,
+        4
+      ]
+    ],
+    "first": 0,
+    "length": 12,
+    "cells": "y2m22O"
+  },
+  {
+    "tiles": 40,
+    "count": 9,
+    "initial": 80,
+    "changes": [
+      [
+        2,
+        7
+      ],
+      [
+        3,
+        80
+      ],
+      [
+        8,
+        2
+      ]
+    ],
+    "first": 1,
+    "length": 7,
+    "cells": "QPAFKUoQB"
+  },
+  {
+    "tiles": 5,
+    "count": 10,
+    "initial": 10,
+    "changes": [
+      [
+        4,
+        6
+      ]
+    ],
+    "first": 0,
+    "length": 5,
+    "cells": "qqqB"
+  }
+]

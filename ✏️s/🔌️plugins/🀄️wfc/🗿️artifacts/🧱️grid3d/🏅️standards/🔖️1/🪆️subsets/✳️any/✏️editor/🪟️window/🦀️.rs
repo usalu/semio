@@ -4,6 +4,7 @@
 //! (`Puzzle2dWindowConfig`'s precedent).
 
 use crate::editor::grid3d::modes::edit::windows::{grid, preview};
+use crate::schema::scene_internals::volume::Layers;
 
 //#region 🎚️Config
 /// 🎚️ ONE exact pane's persisted-local options: its orbit pose, the tile its pin utility is armed
@@ -24,11 +25,16 @@ pub struct Grid3dWindowConfig {
     pub camera_zoom: f64,
     pub active_tile_id: String,
     pub show_masked: bool,
+    pub layer_x: u32,
+    pub layer_y: u32,
+    pub layer_z: u32,
+    pub ghost: bool,
+    pub collapse_cells: Vec<String>,
 }
 
 impl Default for Grid3dWindowConfig {
     fn default() -> Self {
-        Self { camera_x: 0.0, camera_y: 0.0, camera_z: 0.0, target_x: 0.0, target_y: 0.0, target_z: 0.0, camera_zoom: 1.0, active_tile_id: String::new(), show_masked: true }
+        Self { camera_x: 0.0, camera_y: 0.0, camera_z: 0.0, target_x: 0.0, target_y: 0.0, target_z: 0.0, camera_zoom: 1.0, active_tile_id: String::new(), show_masked: true, layer_x: 0, layer_y: 0, layer_z: 0, ghost: false, collapse_cells: Vec::new() }
     }
 }
 
@@ -46,6 +52,11 @@ impl Grid3dWindowConfig {
     pub fn target(&self) -> [f64; 3] {
         [self.target_x, self.target_y, self.target_z]
     }
+
+    /// 🥞️ The layers this pane shows.
+    pub fn layers(&self) -> Layers {
+        Layers { x: self.layer_x, y: self.layer_y, z: self.layer_z, ghost: self.ghost }
+    }
 }
 
 /// 🔺️ Field-sparse diff of [`Grid3dWindowConfig`]: each field is an optional absolute value.
@@ -61,11 +72,16 @@ pub struct Grid3dWindowConfigDiff {
     pub camera_zoom: Option<f64>,
     pub active_tile_id: Option<String>,
     pub show_masked: Option<bool>,
+    pub layer_x: Option<u32>,
+    pub layer_y: Option<u32>,
+    pub layer_z: Option<u32>,
+    pub ghost: Option<bool>,
+    pub collapse_cells: Option<Vec<String>>,
 }
 
 impl protocol::DiffAlgebra<Grid3dWindowConfig> for Grid3dWindowConfigDiff {
     fn is_empty(&self) -> bool {
-        self.camera_x.is_none() && self.camera_y.is_none() && self.camera_z.is_none() && self.target_x.is_none() && self.target_y.is_none() && self.target_z.is_none() && self.camera_zoom.is_none() && self.active_tile_id.is_none() && self.show_masked.is_none()
+        self.camera_x.is_none() && self.camera_y.is_none() && self.camera_z.is_none() && self.target_x.is_none() && self.target_y.is_none() && self.target_z.is_none() && self.camera_zoom.is_none() && self.active_tile_id.is_none() && self.show_masked.is_none() && self.layer_x.is_none() && self.layer_y.is_none() && self.layer_z.is_none() && self.ghost.is_none() && self.collapse_cells.is_none()
     }
 }
 
@@ -81,6 +97,11 @@ impl protocol::ColdDiffAlgebra<Grid3dWindowConfig> for Grid3dWindowConfigDiff {
             camera_zoom: self.camera_zoom.as_ref().map(|_| base.camera_zoom.clone()),
             active_tile_id: self.active_tile_id.as_ref().map(|_| base.active_tile_id.clone()),
             show_masked: self.show_masked.as_ref().map(|_| base.show_masked.clone()),
+            layer_x: self.layer_x.as_ref().map(|_| base.layer_x.clone()),
+            layer_y: self.layer_y.as_ref().map(|_| base.layer_y.clone()),
+            layer_z: self.layer_z.as_ref().map(|_| base.layer_z.clone()),
+            ghost: self.ghost.as_ref().map(|_| base.ghost.clone()),
+            collapse_cells: self.collapse_cells.as_ref().map(|_| base.collapse_cells.clone()),
         }
     }
 }
@@ -116,6 +137,21 @@ impl protocol::ColdMutationDiff<Grid3dWindowConfig> for Grid3dWindowConfigDiff {
         if later.show_masked.is_some() {
             self.show_masked = later.show_masked;
         }
+        if later.layer_x.is_some() {
+            self.layer_x = later.layer_x;
+        }
+        if later.layer_y.is_some() {
+            self.layer_y = later.layer_y;
+        }
+        if later.layer_z.is_some() {
+            self.layer_z = later.layer_z;
+        }
+        if later.ghost.is_some() {
+            self.ghost = later.ghost;
+        }
+        if later.collapse_cells.is_some() {
+            self.collapse_cells = later.collapse_cells;
+        }
     }
 
     fn apply(&self, unpublished: &mut Grid3dWindowConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -147,6 +183,21 @@ impl protocol::ColdMutationDiff<Grid3dWindowConfig> for Grid3dWindowConfigDiff {
         }
         if let Some(value) = &self.show_masked {
             next.show_masked.clone_from(value);
+        }
+        if let Some(value) = &self.layer_x {
+            next.layer_x.clone_from(value);
+        }
+        if let Some(value) = &self.layer_y {
+            next.layer_y.clone_from(value);
+        }
+        if let Some(value) = &self.layer_z {
+            next.layer_z.clone_from(value);
+        }
+        if let Some(value) = &self.ghost {
+            next.ghost.clone_from(value);
+        }
+        if let Some(value) = &self.collapse_cells {
+            next.collapse_cells.clone_from(value);
         }
         *unpublished = next;
         Ok(())
@@ -180,6 +231,23 @@ pub struct Grid3dWindowConfigSetShowMasked {
     pub show_masked: bool,
 }
 
+/// 🧩️ Payload of [`Grid3dWindowConfigMutation::SetLayers`]: the shown layer per axis and the ghost toggle.
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub struct Grid3dWindowConfigSetLayers {
+    pub layer_x: u32,
+    pub layer_y: u32,
+    pub layer_z: u32,
+    pub ghost: bool,
+}
+
+/// 🧩️ Payload of [`Grid3dWindowConfigMutation::SetCollapseCells`]: the cells the next partial collapse of this window solves.
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub struct Grid3dWindowConfigSetCollapseCells {
+    pub collapse_cells: Vec<String>,
+}
+
 /// 🪟️ The 3D grid window configuration's mutation vocabulary: one absolute setter per field group.
 #[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -187,6 +255,8 @@ pub enum Grid3dWindowConfigMutation {
     SetActiveTile(Grid3dWindowConfigSetActiveTile),
     SetCamera(Grid3dWindowConfigSetCamera),
     SetShowMasked(Grid3dWindowConfigSetShowMasked),
+    SetLayers(Grid3dWindowConfigSetLayers),
+    SetCollapseCells(Grid3dWindowConfigSetCollapseCells),
 }
 semio_os_kernel::original_pack_value_operation_receiving!(Grid3dWindowConfigMutation);
 
@@ -211,11 +281,23 @@ impl semio_plugin::WindowConfigApplyMutation<Grid3dWindowConfig> for Grid3dWindo
                 std::mem::swap(&mut show_masked, &mut post.show_masked);
                 Self::SetShowMasked(Grid3dWindowConfigSetShowMasked { show_masked })
             }
+            Self::SetLayers(Grid3dWindowConfigSetLayers { mut layer_x, mut layer_y, mut layer_z, mut ghost }) => {
+                std::mem::swap(&mut layer_x, &mut post.layer_x);
+                std::mem::swap(&mut layer_y, &mut post.layer_y);
+                std::mem::swap(&mut layer_z, &mut post.layer_z);
+                std::mem::swap(&mut ghost, &mut post.ghost);
+                Self::SetLayers(Grid3dWindowConfigSetLayers { layer_x, layer_y, layer_z, ghost })
+            }
+            Self::SetCollapseCells(Grid3dWindowConfigSetCollapseCells { mut collapse_cells }) => {
+                std::mem::swap(&mut collapse_cells, &mut post.collapse_cells);
+                Self::SetCollapseCells(Grid3dWindowConfigSetCollapseCells { collapse_cells })
+            }
         })
     }
     fn payload_bytes(&self) -> usize {
         match self {
             Self::SetActiveTile(Grid3dWindowConfigSetActiveTile { tile_id }) => tile_id.len(),
+            Self::SetCollapseCells(Grid3dWindowConfigSetCollapseCells { collapse_cells }) => collapse_cells.iter().map(String::len).sum(),
             _ => 0,
         }
     }
@@ -272,12 +354,46 @@ impl protocol::Mutation<Grid3dWindowConfig> for Grid3dWindowConfigMutation {
             composition: protocol::MutationComposition::Atomic,
             required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
         },
+        protocol::MutationLeafDescriptor {
+            schema_version: 1,
+            owner: "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️window",
+            semantic_kind: "set-layers",
+            display_name: "Set Layers",
+            emoji: "🪟️",
+            aggregate_variant: "SetLayers",
+            payload_schema: "wfc.grid3dwindowconfig",
+            text_opcode: None,
+            binary_tag: None,
+            invertibility: protocol::MutationInvertibility::ExplicitMutation,
+            diff_participation: protocol::MutationDiffParticipation::Detect,
+            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+            composition: protocol::MutationComposition::Atomic,
+            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+        },
+        protocol::MutationLeafDescriptor {
+            schema_version: 1,
+            owner: "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️window",
+            semantic_kind: "set-collapse-cells",
+            display_name: "Set Collapse Cells",
+            emoji: "🪟️",
+            aggregate_variant: "SetCollapseCells",
+            payload_schema: "wfc.grid3dwindowconfig",
+            text_opcode: None,
+            binary_tag: None,
+            invertibility: protocol::MutationInvertibility::ExplicitMutation,
+            diff_participation: protocol::MutationDiffParticipation::Detect,
+            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+            composition: protocol::MutationComposition::Atomic,
+            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+        },
     ];
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
         match self {
             Self::SetActiveTile(_) => &Self::DESCRIPTORS[0],
             Self::SetCamera(_) => &Self::DESCRIPTORS[1],
             Self::SetShowMasked(_) => &Self::DESCRIPTORS[2],
+            Self::SetLayers(_) => &Self::DESCRIPTORS[3],
+            Self::SetCollapseCells(_) => &Self::DESCRIPTORS[4],
         }
     }
 }
@@ -289,6 +405,8 @@ impl protocol::ColdMutation<Grid3dWindowConfig> for Grid3dWindowConfigMutation {
             Self::SetActiveTile(Grid3dWindowConfigSetActiveTile { tile_id }) => Grid3dWindowConfigDiff { active_tile_id: (base.active_tile_id != *tile_id).then(|| tile_id.clone()), ..Default::default() },
             Self::SetCamera(Grid3dWindowConfigSetCamera { camera_x, camera_y, camera_z, target_x, target_y, target_z, zoom }) => Grid3dWindowConfigDiff { camera_x: (base.camera_x != *camera_x).then(|| camera_x.clone()), camera_y: (base.camera_y != *camera_y).then(|| camera_y.clone()), camera_z: (base.camera_z != *camera_z).then(|| camera_z.clone()), target_x: (base.target_x != *target_x).then(|| target_x.clone()), target_y: (base.target_y != *target_y).then(|| target_y.clone()), target_z: (base.target_z != *target_z).then(|| target_z.clone()), camera_zoom: (base.camera_zoom != *zoom).then(|| zoom.clone()), ..Default::default() },
             Self::SetShowMasked(Grid3dWindowConfigSetShowMasked { show_masked }) => Grid3dWindowConfigDiff { show_masked: (base.show_masked != *show_masked).then(|| show_masked.clone()), ..Default::default() },
+            Self::SetLayers(Grid3dWindowConfigSetLayers { layer_x, layer_y, layer_z, ghost }) => Grid3dWindowConfigDiff { layer_x: (base.layer_x != *layer_x).then_some(*layer_x), layer_y: (base.layer_y != *layer_y).then_some(*layer_y), layer_z: (base.layer_z != *layer_z).then_some(*layer_z), ghost: (base.ghost != *ghost).then_some(*ghost), ..Default::default() },
+            Self::SetCollapseCells(Grid3dWindowConfigSetCollapseCells { collapse_cells }) => Grid3dWindowConfigDiff { collapse_cells: (base.collapse_cells != *collapse_cells).then(|| collapse_cells.clone()), ..Default::default() },
         };
         if protocol::DiffAlgebra::<Grid3dWindowConfig>::is_empty(&diff) {
             return protocol::MutationOutcome::empty().warning("mutation.no-op", "The window configuration already holds that value.");
@@ -300,6 +418,8 @@ impl protocol::ColdMutation<Grid3dWindowConfig> for Grid3dWindowConfigMutation {
             Self::SetActiveTile(_) => Self::SetActiveTile(Grid3dWindowConfigSetActiveTile { tile_id: base.active_tile_id.clone() }),
             Self::SetCamera(_) => Self::SetCamera(Grid3dWindowConfigSetCamera { camera_x: base.camera_x.clone(), camera_y: base.camera_y.clone(), camera_z: base.camera_z.clone(), target_x: base.target_x.clone(), target_y: base.target_y.clone(), target_z: base.target_z.clone(), zoom: base.camera_zoom.clone() }),
             Self::SetShowMasked(_) => Self::SetShowMasked(Grid3dWindowConfigSetShowMasked { show_masked: base.show_masked.clone() }),
+            Self::SetLayers(_) => Self::SetLayers(Grid3dWindowConfigSetLayers { layer_x: base.layer_x, layer_y: base.layer_y, layer_z: base.layer_z, ghost: base.ghost }),
+            Self::SetCollapseCells(_) => Self::SetCollapseCells(Grid3dWindowConfigSetCollapseCells { collapse_cells: base.collapse_cells.clone() }),
         }])
     }
 }
@@ -427,6 +547,10 @@ pub fn register_config(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -
 /// then to the default — the same "read the current window first" chain every multi-pane editor uses.
 pub fn config_from_view(view: &semio_plugin::ConfigView<'_, semio_plugin::NoConfig>) -> Grid3dWindowConfig {
     view.window::<Grid3dGridWindowConfigOwner>().or_else(|| view.window::<Grid3dPreviewWindowConfigOwner>()).cloned().unwrap_or_default()
+}
+
+pub fn config_from_snapshot(snapshot: Option<&semio_plugin::WindowConfigSnapshot>) -> Grid3dWindowConfig {
+    snapshot.and_then(|snapshot| snapshot.get::<Grid3dGridWindowConfigOwner>().or_else(|| snapshot.get::<Grid3dPreviewWindowConfigOwner>())).cloned().unwrap_or_default()
 }
 
 /// 🪟️ The `(instance id, kind id)` of the window a dispatch is addressed to.

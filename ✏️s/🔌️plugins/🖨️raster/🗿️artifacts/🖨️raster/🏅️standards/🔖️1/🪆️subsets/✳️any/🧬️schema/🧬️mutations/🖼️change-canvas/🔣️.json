@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️change-canvas",
+  "semanticKind": "change-canvas",
+  "displayName": "Change Canvas",
+  "emoji": "🖼️",
+  "aggregateVariant": "ChangeCanvas",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "change-canvas",
+  "binaryTag": 26,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "typescript",
+    "graphql",
+    "protobuf",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

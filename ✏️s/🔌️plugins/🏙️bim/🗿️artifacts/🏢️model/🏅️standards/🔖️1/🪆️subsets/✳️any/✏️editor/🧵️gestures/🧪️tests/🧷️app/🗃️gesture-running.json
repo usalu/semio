@@ -1,0 +1,6 @@
+[
+  { "name": "armed and idle", "steps": [], "running": false },
+  { "name": "running", "steps": ["press 10 10"], "running": true },
+  { "name": "finished", "steps": ["press 10 10", "press 14 10", "finish 14 10"], "running": false },
+  { "name": "cancelled", "steps": ["press 10 10", "escape"], "running": false }
+]

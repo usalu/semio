@@ -20,7 +20,7 @@ use protocol::{ColdMutation, Mutation};
 fn base(locked: bool) -> RasterSnapshot {
     let identity = r#"{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0}"#;
     semio_framework_pack_json::from_json_str(&format!(
-        r#"{{"schema":"s.raster.raster","id":"fill","title":"Fill","layers":[{{"kind":"pixel","id":"paint","name":"Paint","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":{{"enabled":true,"linked":true,"invert":false,"width":null,"height":null,"imageKey":null,"transform":{identity}}},"width":6,"height":4,"imageKey":null,"locked":{locked}}}]}}"#
+        r#"{{"schema":"s.raster.raster","id":"fill","title":"Fill","canvas":{{"x":-256.0,"y":-256.0,"width":512,"height":512}},"layers":[{{"kind":"pixel","id":"paint","name":"Paint","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":{{"enabled":true,"linked":true,"invert":false,"width":null,"height":null,"imageKey":null,"transform":{identity}}},"width":6,"height":4,"imageKey":null,"locked":{locked}}}]}}"#
     ), semio_framework_pack_json::JsonMemberPolicy::Reject)
     .expect("the fill base decodes")
 }
@@ -221,6 +221,7 @@ fn a_payload_outside_its_bounds_is_an_invariant_breach() {
         ("tolerance", fill_region("paint", "pixels", seed(1, 1), 256, [0.0, 0.0, 0.0, 1.0])),
         ("color", fill_region("paint", "pixels", seed(1, 1), 0, [0.0, 0.0, 2.0, 1.0])),
     ] {
+        let fill: RasterMutation = fill;
         let outcome = fill.diff(&document);
         assert_eq!(outcome.diff(), &RasterDiff::default());
         let message = outcome.messages().first().expect("a breach raises");
@@ -236,7 +237,7 @@ fn a_payload_outside_its_bounds_is_an_invariant_breach() {
 /// 🏪️ The store folds a fill through the artifact's own retained owners exactly like the leaf's diff.
 #[semio_framework_async_macros::async_test]
 async fn the_store_folds_a_fill_like_the_leaf() {
-    let fill = fill_region("paint", "pixels", seed(2, 2), 16, [0.1, 0.9, 0.3, 1.0]);
+    let fill: RasterMutation = fill_region("paint", "pixels", seed(2, 2), 16, [0.1, 0.9, 0.3, 1.0]);
     let mut store = semio_s_artifact_raster_raster_mutations::RasterStore::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(store::os_store::document_materialize::create_document_envelope(RASTER_DOCUMENT_SCHEMA, "fill-region", base(false), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("the store opens");
     store.install_document_store_owners_exact(semio_s_artifact_raster_raster_host::raster_document_store_owners().expect("the Raster owner catalog funds")).map_err(|(error, _)| error).expect("the Raster owner catalog installs on a fresh store");
     store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply { mutations: vec![fill.clone()], transaction: None }, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("the fill applies");

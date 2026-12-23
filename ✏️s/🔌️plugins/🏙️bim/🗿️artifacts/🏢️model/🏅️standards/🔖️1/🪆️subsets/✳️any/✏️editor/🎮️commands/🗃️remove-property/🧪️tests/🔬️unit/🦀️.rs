@@ -1,16 +1,18 @@
 use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{Emit, Fault, NoConfigMutation};
+use semio_plugin::{Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
 #[allow(unused_imports)]
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::set_property::elements_of;
+use semio_s_artifact_bim_model_commands::editor::bim::commands::set_property::elements_of;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, NoConfig};
+use semio_plugin::{ArtifactView, ConfigView};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
 #[allow(unused_imports)]
 use value_derive::{FromValue, ToValue};
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::remove_property::{handle, RemoveProperty};
+use semio_s_artifact_bim_model_commands::editor::bim::commands::remove_property::{handle, RemoveProperty};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{applied, ctx, demo, run};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::PropertyValue;
 
@@ -20,7 +22,7 @@ fn described() -> ModelSnapshot {
     snapshot
 }
 
-fn remove(snapshot: &ModelSnapshot, ids: &[&str], pset: &str, property: &str, selected: &[&str]) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+fn remove(snapshot: &ModelSnapshot, ids: &[&str], pset: &str, property: &str, selected: &[&str]) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let mut ctx = ctx(selected);
     run(snapshot, |doc, cfg| handle(&RemoveProperty { ids: ids.iter().map(|id| id.to_string()).collect(), pset: pset.into(), property: property.into() }, doc, cfg, &mut ctx))
 }

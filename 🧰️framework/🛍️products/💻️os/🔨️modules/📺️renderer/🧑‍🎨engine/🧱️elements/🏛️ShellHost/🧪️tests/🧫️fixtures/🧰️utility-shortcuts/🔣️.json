@@ -1,0 +1,41 @@
+{
+  "bindings": [
+    { "keys": "mod+a", "action": { "action": "selectAll" } },
+    { "keys": "v", "action": { "action": "setActiveUtility", "args": { "utilityId": "selectMarquee" } } },
+    { "keys": "r", "action": { "action": "setActiveUtility", "args": { "utilityId": "shapeRect" } } }
+  ],
+  "windows": {
+    "kinds": [
+      { "id": "tree", "utilities": [] },
+      { "id": "canvas", "utilities": ["selectMarquee", "shapeRect"] },
+      { "id": "preview", "utilities": ["selectMarquee"] }
+    ],
+    "mounted": [
+      { "id": "tree-1", "windowKindId": "tree" },
+      { "id": "canvas-1", "windowKindId": "canvas" },
+      { "id": "preview-1", "windowKindId": "preview" }
+    ],
+    "cases": [
+      { "name": "the focused canvas arms", "focused": "canvas-1", "armed": [], "utility": "shapeRect", "expected": { "kind": "arm", "windowId": "canvas-1" } },
+      { "name": "the armed tool's own letter keeps it", "focused": "canvas-1", "armed": ["canvas-1"], "utility": "shapeRect", "expected": { "kind": "keep", "windowId": "canvas-1" } },
+      { "name": "the focused window wins over mount order", "focused": "preview-1", "armed": ["canvas-1"], "utility": "selectMarquee", "expected": { "kind": "arm", "windowId": "preview-1" } },
+      { "name": "a window without the utility passes it on", "focused": "tree-1", "armed": [], "utility": "selectMarquee", "expected": { "kind": "arm", "windowId": "canvas-1" } },
+      { "name": "no focus takes the first offering window", "focused": null, "armed": [], "utility": "shapeRect", "expected": { "kind": "arm", "windowId": "canvas-1" } },
+      { "name": "nobody offers it", "focused": "canvas-1", "armed": [], "utility": "lasso", "expected": { "kind": "unowned" } }
+    ]
+  },
+  "cases": [
+    { "name": "bare letter on the page", "focus": "page", "event": { "key": "v" }, "expected": "selectMarquee" },
+    { "name": "a focused button keeps no letters", "focus": "button", "event": { "key": "r" }, "expected": "shapeRect" },
+    { "name": "a focused grid cell keeps no letters", "focus": "gridcell", "event": { "key": "r" }, "expected": "shapeRect" },
+    { "name": "a text input keeps the letter", "focus": "input", "event": { "key": "r" }, "expected": null },
+    { "name": "a textarea keeps the letter", "focus": "textarea", "event": { "key": "v" }, "expected": null },
+    { "name": "an editable surface keeps the letter", "focus": "contenteditable", "event": { "key": "v" }, "expected": null },
+    { "name": "a text box keeps the letter", "focus": "textbox", "event": { "key": "r" }, "expected": null },
+    { "name": "typeahead keeps the letter", "focus": "combobox", "event": { "key": "r" }, "expected": null },
+    { "name": "a composition keeps the letter", "focus": "page", "event": { "key": "r", "isComposing": true }, "expected": null },
+    { "name": "a modified letter is another chord", "focus": "page", "event": { "key": "r", "ctrlKey": true }, "expected": null },
+    { "name": "a shifted letter is another chord", "focus": "page", "event": { "key": "V", "shiftKey": true }, "expected": null },
+    { "name": "an unbound letter", "focus": "page", "event": { "key": "q" }, "expected": null }
+  ]
+}

@@ -4,6 +4,7 @@ export interface SemioImageFrame { delayMs: number; rgba8: Uint8Array }
 export interface SemioImageMetadataEntry { key: string; value: string }
 /** 🖼️ Decoded raster asset: the shape parsed below; its conformance to the stored Semio image schema is checked where plugins may meet. */
 export interface SemioImageSnapshot { schema: string; width: number; height: number; colorspace: SemioColorspace; bitDepth: number; frames: SemioImageFrame[]; icc: Uint8Array | null; metadata: SemioImageMetadataEntry[] }
+import { parseRasterLayerContent, type RasterLayerContent } from "./🔤️content/🟦️.ts";
 import { base64StandardDecode } from "@semio-tech/framework/io/base64";
 import { parseIntrinsicValue, type IntrinsicValue } from "@semio-tech/framework/value/schema";
 import { parseArtifactChild, type ArtifactChild } from "@semio-tech/framework/schema/artifact-reference";
@@ -15,6 +16,8 @@ export interface RasterArtifact {
   schema: string;
   id: string;
   title?: string;
+  canvas: RasterCanvas;
+  guides?: RasterGuide[];
   layers: RasterLayerNode[];
   assets: Record<string, ArtifactChild>;
 }
@@ -25,6 +28,23 @@ export const RASTER_BLEND_MODES = ["normal", "multiply", "screen", "overlay", "d
 /** 🌓️ One of {@link RASTER_BLEND_MODES}. */
 export type RasterBlendMode = (typeof RASTER_BLEND_MODES)[number];
 
+/** 🖼️ The rectangle of document space that export and composite cover. */
+export interface RasterCanvas {
+  x: Binary64;
+  y: Binary64;
+  width: number;
+  height: number;
+}
+
+export const RASTER_GUIDE_AXES = ["horizontal", "vertical"] as const;
+export type RasterGuideAxis = (typeof RASTER_GUIDE_AXES)[number];
+
+/** 📐️ One guide line: a horizontal guide lies at `y = position`, a vertical one at `x = position`. */
+export interface RasterGuide {
+  axis: RasterGuideAxis;
+  position: Binary64;
+}
+
 export type RasterLayerNode = RasterLayerPixel | RasterLayerGroup | RasterLayerAdjustment;
 
 export interface RasterLayerPixel {
@@ -33,6 +53,7 @@ export interface RasterLayerPixel {
   name: string;
   visible: boolean;
   locked: boolean;
+  clipping?: boolean;
   opacity: Binary32;
   blendMode: RasterBlendMode;
   transform: RasterTransform;
@@ -40,6 +61,7 @@ export interface RasterLayerPixel {
   width?: number;
   height?: number;
   imageKey?: string;
+  content?: RasterLayerContent;
 }
 
 export interface RasterLayerGroup {
@@ -48,6 +70,7 @@ export interface RasterLayerGroup {
   name: string;
   visible: boolean;
   locked: boolean;
+  clipping?: boolean;
   opacity: Binary32;
   blendMode: RasterBlendMode;
   transform: RasterTransform;
@@ -61,6 +84,7 @@ export interface RasterLayerAdjustment {
   name: string;
   visible: boolean;
   locked: boolean;
+  clipping?: boolean;
   opacity: Binary32;
   blendMode: RasterBlendMode;
   transform: RasterTransform;
@@ -163,6 +187,8 @@ export function parseRasterArtifact(value: unknown, at = "$"): RasterArtifact {
     schema: rasterRasterArtifactGuardString(row["schema"], `${at}.schema`),
     id: rasterRasterArtifactGuardString(row["id"], `${at}.id`),
     title: row["title"] === undefined ? undefined : rasterRasterArtifactGuardString(row["title"], `${at}.title`),
+    canvas: parseRasterCanvas(row["canvas"], `${at}.canvas`),
+    ...(row["guides"] === undefined ? {} : { guides: rasterRasterArtifactGuardArray(row["guides"], `${at}.guides`).map((item, index) => parseRasterGuide(item, `${at}.guides[${index}]`)) }),
     layers: rasterRasterArtifactGuardArray(row["layers"], `${at}.layers`).map((item, index) => parseRasterLayerNode(item, `${at}.layers[${index}]`)),
     assets: Object.fromEntries(
       Object.entries(rasterRasterArtifactGuardObject(row["assets"], `${at}.assets`))
@@ -192,6 +218,21 @@ export function parseSemioImageSnapshot(value: unknown, at = "$"): SemioImageSna
   };
 }
 
+export function parseRasterCanvas(value: unknown, at = "$"): RasterCanvas {
+  const row = rasterRasterArtifactGuardObject(value, at);
+  return {
+    x: parseBinary64(row["x"]),
+    y: parseBinary64(row["y"]),
+    width: rasterRasterArtifactGuardInteger(row["width"], `${at}.width`, { minimum: 1, maximum: 16384 }),
+    height: rasterRasterArtifactGuardInteger(row["height"], `${at}.height`, { minimum: 1, maximum: 16384 }),
+  };
+}
+
+export function parseRasterGuide(value: unknown, at = "$"): RasterGuide {
+  const row = rasterRasterArtifactGuardObject(value, at);
+  return { axis: rasterRasterArtifactGuardMember(row["axis"], `${at}.axis`, RASTER_GUIDE_AXES), position: parseBinary64(row["position"]) };
+}
+
 export function parseRasterLayerNode(value: unknown, at = "$"): RasterLayerNode {
   const row = rasterRasterArtifactGuardObject(value, at);
   const kind = rasterRasterArtifactGuardMember(row["kind"], `${at}.kind`, ["pixel", "group", "adjustment"] as const);
@@ -200,6 +241,7 @@ export function parseRasterLayerNode(value: unknown, at = "$"): RasterLayerNode 
     name: rasterRasterArtifactGuardString(row["name"], `${at}.name`),
     visible: rasterRasterArtifactGuardBoolean(row["visible"], `${at}.visible`),
     locked: rasterRasterArtifactGuardBoolean(row["locked"], `${at}.locked`),
+    ...(row["clipping"] === undefined ? {} : { clipping: rasterRasterArtifactGuardBoolean(row["clipping"], `${at}.clipping`) }),
     opacity: parseBinary32(row["opacity"]),
     blendMode: rasterRasterArtifactGuardMember(row["blendMode"], `${at}.blendMode`, RASTER_BLEND_MODES),
     transform: parseRasterTransform(row["transform"], `${at}.transform`),
@@ -212,6 +254,7 @@ export function parseRasterLayerNode(value: unknown, at = "$"): RasterLayerNode 
       width: row["width"] == null ? undefined : rasterRasterArtifactGuardInteger(row["width"], `${at}.width`, { minimum: 0, maximum: 4294967295 }),
       height: row["height"] == null ? undefined : rasterRasterArtifactGuardInteger(row["height"], `${at}.height`, { minimum: 0, maximum: 4294967295 }),
       imageKey: row["imageKey"] == null ? undefined : rasterRasterArtifactGuardString(row["imageKey"], `${at}.imageKey`),
+      ...(row["content"] == null ? {} : { content: parseRasterLayerContent(row["content"], `${at}.content`) }),
     };
   }
   if (kind === "group") {

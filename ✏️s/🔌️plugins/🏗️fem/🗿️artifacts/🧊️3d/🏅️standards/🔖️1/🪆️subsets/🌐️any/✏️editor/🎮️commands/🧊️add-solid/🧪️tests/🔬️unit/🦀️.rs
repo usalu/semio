@@ -7,7 +7,7 @@ use crate::context::dispatch;
 use crate::context::fem3d_demo_app;
 
 fn payload(material: &str, width: f64) -> AddSolid {
-    AddSolid { x: 0.0, y: 0.0, width, depth: 2.0, height: 0.5, material_id: material.into(), base_z: None, layers: None, mesh_size: None, axis: None }
+    AddSolid { name: None, outline: None, holes: None, x: 0.0, y: 0.0, width, depth: 2.0, height: 0.5, material_id: material.into(), base_z: None, layers: None, mesh_size: None, axis: None }
 }
 
 fn refusal(payload: &AddSolid) -> String {

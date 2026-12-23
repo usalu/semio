@@ -9,6 +9,8 @@ pub struct OperatorFinishCursor{slot:usize,record:Option<usize>,channel:usize,ra
 semio_framework_value::artifact_retire_leaf!(OperatorFinishCursor);
 impl OperatorFinishCursor{
  pub fn new()->Self{Self::default()}
+ /// 📍️ A cursor whose operator record is already selected.
+ pub(crate) fn at(slot:usize)->Self{Self{record:Some(slot),phase:1,..Default::default()}}
  pub fn step_progress(&self)->RetainedCloneProgress{self.progress}
  fn value<'a>(&self,output:&'a Dictionary)->Option<&'a Value>{output.entry_at_rank(self.value_rank?).map(|(_,value)|value)}
  fn list<'a>(&self,output:&'a Dictionary)->Option<&'a Dictionary>{self.value(output)?.as_dictionary()}

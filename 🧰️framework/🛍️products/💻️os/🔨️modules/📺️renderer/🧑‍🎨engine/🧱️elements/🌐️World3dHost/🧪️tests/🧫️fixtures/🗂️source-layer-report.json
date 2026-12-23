@@ -1,0 +1,17 @@
+{
+  "action": "registerSourceLayers",
+  "origin": "gesture",
+  "note": "A scene host answers a mesh entry carrying `layersToken` once it decoded the GLB: it names the source layers and the box of the mesh in the world frame under that token and never repeats the URL, which may be a megabyte data URL.",
+  "entryKey": "layersToken",
+  "argKeys": [
+    "surfaceId",
+    "windowId",
+    "token",
+    "layers",
+    "truncated",
+    "bounds"
+  ],
+  "maximumLayers": 256,
+  "maximumEncodedBytes": 32768,
+  "commandRawBytes": 65536
+}

@@ -1,0 +1,24 @@
+{
+  "picked": [
+    { "chain": ["group", "inner", "leaf"], "context": null, "deep": false, "id": "group" },
+    { "chain": ["group", "inner", "leaf"], "context": "group", "deep": false, "id": "inner" },
+    { "chain": ["group", "inner", "leaf"], "context": "inner", "deep": false, "id": "leaf" },
+    { "chain": ["group", "inner", "leaf"], "context": "other", "deep": false, "id": "group" },
+    { "chain": ["group", "inner", "leaf"], "context": null, "deep": true, "id": "leaf" },
+    { "chain": [], "context": null, "deep": false, "id": null }
+  ],
+  "below": [
+    { "candidates": ["top", "middle", "middle", "bottom"], "current": null, "id": "top" },
+    { "candidates": ["top", "middle", "middle", "bottom"], "current": "top", "id": "middle" },
+    { "candidates": ["top", "middle", "bottom"], "current": "bottom", "id": "top" },
+    { "candidates": ["top"], "current": "elsewhere", "id": "top" },
+    { "candidates": [], "current": "top", "id": null }
+  ],
+  "step": [
+    { "siblings": ["a", "b", "c"], "current": "a", "backwards": false, "id": "b" },
+    { "siblings": ["a", "b", "c"], "current": "c", "backwards": false, "id": "a" },
+    { "siblings": ["a", "b", "c"], "current": "a", "backwards": true, "id": "c" },
+    { "siblings": ["a", "b", "c"], "current": null, "backwards": true, "id": "c" },
+    { "siblings": [], "current": null, "backwards": false, "id": null }
+  ]
+}

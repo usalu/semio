@@ -62,7 +62,7 @@ pub fn handle(payload: &PlaceGridColumns, doc: &ArtifactView<'_, ModelSnapshot>,
     let storey = storey_of(snapshot, payload, ctx).ok_or_else(|| fault("bim.grid-columns.storey-missing", "the model has no storey to place columns on"))?;
     let building = snapshot.storeys.get(&storey).map(|row| row.building.clone()).unwrap_or_default();
     let column_type = ctx.library_selected.iter().find(|id| snapshot.column_types.contains_key(*id)).or_else(|| snapshot.column_types.keys().next()).cloned().ok_or_else(|| fault("bim.grid-columns.type-missing", "the library holds no column type"))?;
-    let listed = ctx.named(&payload.ids);
+    let listed = ctx.named(&payload.ids)?;
     let wanted = if listed.is_empty() { &ctx.selected } else { &listed };
     let chosen: Vec<&GridLine> = snapshot.grids.iter().filter(|(id, grid)| grid.building == building && (wanted.iter().all(|id| !snapshot.grids.contains_key(id)) || wanted.contains(id))).map(|(_, grid)| grid).collect();
     let free: Vec<(Point2, String)> = crossings(&chosen).into_iter().filter(|(at, _)| !snapshot.columns.values().any(|column| column.storey == storey && (column.position.x - at.x).hypot(column.position.y - at.y) < TAKEN_REACH)).collect();

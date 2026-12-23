@@ -1,0 +1,103 @@
+{
+  "committed": {
+    "area/old.ts": "an old committed version\n",
+    "area/kept.ts": "committed and unchanged\n"
+  },
+  "later": {
+    "area/later.ts": "a later commit\n"
+  },
+  "fleet": "newer work\n",
+  "lost": "area",
+  "cases": [
+    {
+      "name": "a really new file is published while the history is complete",
+      "path": "area/fresh.ts",
+      "content": "genuinely new work\n",
+      "fleet": "none",
+      "complete": true,
+      "sent": true,
+      "held": false
+    },
+    {
+      "name": "a really new file is published while the newest tree has not arrived",
+      "path": "area/fresh.ts",
+      "content": "genuinely new work\n",
+      "fleet": "none",
+      "complete": false,
+      "sent": true,
+      "held": false
+    },
+    {
+      "name": "committed and unchanged but never published is published while the history is complete",
+      "path": "area/kept.ts",
+      "content": "committed and unchanged\n",
+      "fleet": "none",
+      "complete": true,
+      "sent": true,
+      "held": false
+    },
+    {
+      "name": "committed and unchanged but never published is held while the newest tree has not arrived",
+      "path": "area/kept.ts",
+      "content": "committed and unchanged\n",
+      "fleet": "none",
+      "complete": false,
+      "sent": false,
+      "held": true
+    },
+    {
+      "name": "deleted with a tombstone in the journal is published again while the history is complete",
+      "path": "area/kept.ts",
+      "content": "committed and unchanged\n",
+      "fleet": "tombstone",
+      "complete": true,
+      "sent": true,
+      "held": false
+    },
+    {
+      "name": "deleted with a tombstone in the journal is held while the newest tree has not arrived",
+      "path": "area/kept.ts",
+      "content": "committed and unchanged\n",
+      "fleet": "tombstone",
+      "complete": false,
+      "sent": false,
+      "held": true
+    },
+    {
+      "name": "deleted with an expired tombstone is published while the history is complete, as git alone cannot tell it from a checkout",
+      "path": "area/kept.ts",
+      "content": "committed and unchanged\n",
+      "fleet": "expired",
+      "complete": true,
+      "sent": true,
+      "held": false
+    },
+    {
+      "name": "deleted with an expired tombstone is held while the newest tree has not arrived",
+      "path": "area/kept.ts",
+      "content": "committed and unchanged\n",
+      "fleet": "expired",
+      "complete": false,
+      "sent": false,
+      "held": true
+    },
+    {
+      "name": "committed bytes are never sent over a fleet head",
+      "path": "area/old.ts",
+      "content": "an old committed version\n",
+      "fleet": "put",
+      "complete": true,
+      "sent": false,
+      "held": false
+    },
+    {
+      "name": "bytes over a fleet head are held while the history cannot say whether they are committed",
+      "path": "area/old.ts",
+      "content": "an old committed version\n",
+      "fleet": "put",
+      "complete": false,
+      "sent": false,
+      "held": true
+    }
+  ]
+}

@@ -33,7 +33,13 @@ mod add_layer_asset_tests_declines_to_reattach_an_asset_already_on_the_document;
 mod remove_layer_asset_tests_rejects_removing_an_asset_the_document_never_attached;
 #[path = "../../🎛️change-layer-adjustment-parameter/🧪️tests/🦀️.rs"]
 mod change_layer_adjustment_parameter_tests;
+#[path = "../../../🎛️adjustment-params/🧪️tests/🦀️.rs"]
+mod adjustment_kind_tests;
 #[path = "../../📐️change-layer-transform/🧪️tests/🦀️.rs"]
 mod change_layer_transform_tests;
 #[path = "../../🔲write-pixel-region/🧪️tests/🦀️.rs"]
 mod write_pixel_region_tests;
+#[path = "../../📤️ungroup-layer/🧪️tests/🦀️.rs"]
+mod ungroup_layer_tests;
+#[path = "../../🔤️change-layer-content/🧪️tests/🦀️.rs"]
+mod change_layer_content_tests;

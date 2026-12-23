@@ -1,0 +1,25 @@
+{
+  "attach": {
+    "ids": [
+      "p",
+      "t"
+    ],
+    "path": {
+      "layerId": "p",
+      "startOffset": 0,
+      "side": "left"
+    }
+  },
+  "rejected": [
+    [
+      "t"
+    ],
+    [
+      "p"
+    ],
+    [
+      "t",
+      "u"
+    ]
+  ]
+}

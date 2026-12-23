@@ -70,6 +70,11 @@ pub fn mutation_grammar_recognizer()->Result<semio_framework_dsl::Recognizer,sem
         semio_framework_dsl_record::record_fields_matcher::<semio_s_artifact_fem_2d_load::standards::v1::subsets::any::schema::mutations::change_load_case_name::ChangeLoadCaseName>("change-load-case-name-fields"),
         semio_framework_dsl_record::record_fields_matcher::<semio_s_artifact_fem_2d_load::standards::v1::subsets::any::schema::mutations::replace_combination::ReplaceCombination>("replace-combination-fields"),
         semio_framework_dsl_record::record_fields_matcher::<semio_s_artifact_fem_2d_mesh::standards::v1::subsets::any::schema::mutations::move_selection::MoveSelection>("move-selection-fields"),
+        semio_framework_dsl_record::record_fields_matcher::<semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_analysis_settings::ChangeAnalysisSettings>("change-analysis-settings-fields"),
+        semio_framework_dsl_record::record_fields_matcher::<semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_settings::ChangeMeshSettings>("change-mesh-settings-fields"),
+        semio_framework_dsl_record::record_fields_matcher::<semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::create_mesh_size::CreateMeshSize>("create-mesh-size-fields"),
+        semio_framework_dsl_record::record_fields_matcher::<semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_size::ChangeMeshSize>("change-mesh-size-fields"),
+        semio_framework_dsl_record::record_fields_matcher::<semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::delete_mesh_size::DeleteMeshSize>("delete-mesh-size-fields"),
     ])
 }
 

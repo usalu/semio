@@ -21,6 +21,7 @@
       "enum": [
         "brush",
         "eraser",
+        "pencil",
         ""
       ]
     },

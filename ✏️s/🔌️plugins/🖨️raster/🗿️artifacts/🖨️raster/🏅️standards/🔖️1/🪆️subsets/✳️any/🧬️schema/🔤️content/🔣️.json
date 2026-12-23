@@ -1,0 +1,366 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/content.json",
+  "title": "RasterLayerContent",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "text",
+        "fontFamily",
+        "size",
+        "weight",
+        "italic",
+        "alignment",
+        "color",
+        "lineHeight"
+      ],
+      "properties": {
+        "kind": {
+          "const": "text"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "\\S"
+        },
+        "fontFamily": {
+          "enum": [
+            "anta",
+            "kellySlab",
+            "shareTechMono",
+            "notoEmoji",
+            "libertinusSerif"
+          ]
+        },
+        "size": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "weight": {
+          "enum": [
+            400,
+            700
+          ]
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "alignment": {
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{8}$"
+        },
+        "lineHeight": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 4
+        },
+        "boxWidth": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384
+        }
+      },
+      "if": {
+        "type": "object",
+        "properties": {
+          "italic": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "fontFamily": {
+            "const": "libertinusSerif"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "shape"
+      ],
+      "properties": {
+        "kind": {
+          "const": "shape"
+        },
+        "shape": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "x",
+                "y",
+                "width",
+                "height"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "rectangle"
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -16384,
+                  "maximum": 16384
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -16384,
+                  "maximum": 16384
+                },
+                "width": {
+                  "type": "number",
+                  "maximum": 16384,
+                  "exclusiveMinimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "maximum": 16384,
+                  "exclusiveMinimum": 0
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "x",
+                "y",
+                "width",
+                "height",
+                "radius"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "roundedRectangle"
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -16384,
+                  "maximum": 16384
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -16384,
+                  "maximum": 16384
+                },
+                "width": {
+                  "type": "number",
+                  "maximum": 16384,
+                  "exclusiveMinimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "maximum": 16384,
+                  "exclusiveMinimum": 0
+                },
+                "radius": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 16384
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "x",
+                "y",
+                "width",
+                "height"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "ellipse"
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -16384,
+                  "maximum": 16384
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -16384,
+                  "maximum": 16384
+                },
+                "width": {
+                  "type": "number",
+                  "maximum": 16384,
+                  "exclusiveMinimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "maximum": 16384,
+                  "exclusiveMinimum": 0
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "x1",
+                "y1",
+                "x2",
+                "y2"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "line"
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": -16384,
+                  "maximum": 16384
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": -16384,
+                  "maximum": 16384
+                },
+                "x2": {
+                  "type": "number",
+                  "minimum": -16384,
+                  "maximum": 16384
+                },
+                "y2": {
+                  "type": "number",
+                  "minimum": -16384,
+                  "maximum": 16384
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "points"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "polygon"
+                },
+                "points": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 1024,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "x",
+                      "y"
+                    ],
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                        "minimum": -16384,
+                        "maximum": 16384
+                      },
+                      "y": {
+                        "type": "number",
+                        "minimum": -16384,
+                        "maximum": 16384
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "fill": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{8}$"
+        },
+        "stroke": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "color",
+            "width"
+          ],
+          "properties": {
+            "color": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{8}$"
+            },
+            "width": {
+              "type": "number",
+              "maximum": 1024,
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      },
+      "if": {
+        "type": "object",
+        "properties": {
+          "shape": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "line"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "required": [
+          "stroke"
+        ],
+        "properties": {
+          "stroke": true
+        }
+      },
+      "else": {
+        "type": "object",
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "fill"
+            ],
+            "properties": {
+              "fill": true
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "stroke"
+            ],
+            "properties": {
+              "stroke": true
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

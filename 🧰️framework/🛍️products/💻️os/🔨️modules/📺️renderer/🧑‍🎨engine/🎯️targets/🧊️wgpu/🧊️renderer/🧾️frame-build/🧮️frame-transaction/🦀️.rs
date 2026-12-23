@@ -384,7 +384,8 @@ impl FrameTransaction {
                     return AppFrameTransactionStep::Fault;
                 };
                 self.brush_mesh_cursor = next;
-                let action = infinite_world::world::step_world3d_brush_mesh_announce(&mut world.session, &mut world.scene, &mut world.assets);
+                let action = infinite_world::world::step_world3d_brush_mesh_announce(&mut world.session, &mut world.scene, &mut world.assets)
+                    .or_else(|| infinite_world::world::step_world3d_source_layers_announce(&mut world.session, &world.scene, &mut world.assets));
                 if let Some(action) = action {
                     if let Err(_action) = app.frame_actions.try_push(action) {
                         runtime.record_frame_fault("frame brush mesh action credits exceeded");

@@ -18,6 +18,14 @@
       "maxStepMicros": 7500,
       "maxCheckpointBytes": 512,
       "maxInFlightPages": 1
+    },
+    "fileImport": {
+      "maxFileBytes": 2097152,
+      "maxRawBytes": 4198400,
+      "maxDecodedItems": 64,
+      "maxWorkUnitsPerStep": 1,
+      "maxOutputBytes": 33554432,
+      "maxStepMicros": 7500
     }
   },
   "publicationContracts": [
@@ -238,12 +246,117 @@
       "lanes": [
         "HostOnly"
       ]
+    },
+    {
+      "toolId": "registerSourceLayers",
+      "lanes": [
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "setStandardView",
+      "lanes": [
+        "Config",
+        "Presence"
+      ]
+    },
+    {
+      "toolId": "setShotView",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "useCurrentView",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "viewThroughShot",
+      "lanes": [
+        "Config",
+        "Presence"
+      ]
+    },
+    {
+      "toolId": "replaceAssetRequest",
+      "lanes": [
+        "HostOnly"
+      ]
+    },
+    {
+      "toolId": "replaceAsset",
+      "lanes": [
+        "Artifact",
+        "Config"
+      ]
+    },
+    {
+      "toolId": "deleteAsset",
+      "lanes": [
+        "Artifact",
+        "Config"
+      ]
+    },
+    {
+      "toolId": "duplicateShots",
+      "lanes": [
+        "Artifact",
+        "Config",
+        "Presence"
+      ]
+    },
+    {
+      "toolId": "deleteShots",
+      "lanes": [
+        "Artifact",
+        "Config",
+        "Presence"
+      ]
+    },
+    {
+      "toolId": "moveShots",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "toggleShotSelection",
+      "lanes": [
+        "Config",
+        "Presence"
+      ]
+    },
+    {
+      "toolId": "applyShotStyle",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "copyShotStyle",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "setShotSection",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "clearShotSection",
+      "lanes": [
+        "Artifact"
+      ]
     }
   ],
   "routes": [
     {
       "id": "importSnapshotJson",
-      "execution": "bounded",
+      "execution": "fileImport",
       "admission": "Migrated",
       "feature": "decode and replace a complete document through a retained byte cursor"
     },
@@ -363,7 +476,7 @@
     },
     {
       "id": "importAsset",
-      "execution": "bounded",
+      "execution": "fileImport",
       "admission": "Migrated",
       "feature": "decode and publish an unbounded asset payload through retained byte pages"
     },
@@ -456,6 +569,102 @@
       "execution": "bounded",
       "admission": "Migrated",
       "feature": "advance a persistent shot render and export cursor"
+    },
+    {
+      "id": "registerSourceLayers",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "replace the local transient with one bounded source layer report of a scene host"
+    },
+    {
+      "id": "setStandardView",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "turn the scene camera to one standard view"
+    },
+    {
+      "id": "setShotView",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "turn the cameras of the addressed shots to one standard view"
+    },
+    {
+      "id": "useCurrentView",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "write the scene camera to the addressed shots"
+    },
+    {
+      "id": "viewThroughShot",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "put the scene camera on a shot camera"
+    },
+    {
+      "id": "replaceAssetRequest",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "emit exactly one fixed host asset file-open request for a replacement"
+    },
+    {
+      "id": "replaceAsset",
+      "execution": "fileImport",
+      "admission": "Migrated",
+      "feature": "decode and publish a replacement asset payload through retained byte pages"
+    },
+    {
+      "id": "deleteAsset",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "remove one asset and hand activity to its neighbour"
+    },
+    {
+      "id": "duplicateShots",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "copy the addressed shots behind their sources with cameras of their own"
+    },
+    {
+      "id": "deleteShots",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "delete the addressed shots and hand activity to a surviving neighbour"
+    },
+    {
+      "id": "moveShots",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "move the addressed shots one place up or down"
+    },
+    {
+      "id": "toggleShotSelection",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "add shots to the selection or remove them"
+    },
+    {
+      "id": "applyShotStyle",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "apply one drawing style preset to the addressed shots"
+    },
+    {
+      "id": "copyShotStyle",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "give the addressed shots the drawing settings of one shot"
+    },
+    {
+      "id": "setShotSection",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "cut the addressed shots with a preset plane through the model"
+    },
+    {
+      "id": "clearShotSection",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "draw the addressed shots uncut again"
     }
   ],
   "oracle": {
@@ -464,12 +673,13 @@
     "ownedInterface": "ShootingRetainedCatalogOracle",
     "runtimeDependency": false,
     "expected": {
-      "routes": 36,
-      "bounded": 35,
+      "routes": 52,
+      "bounded": 48,
       "resumable": 1,
-      "migrated": 35,
+      "migrated": 51,
       "failClosed": 1,
-      "unique": true
+      "unique": true,
+      "fileImport": 3
     }
   }
 }

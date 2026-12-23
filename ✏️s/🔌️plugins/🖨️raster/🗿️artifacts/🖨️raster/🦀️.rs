@@ -26,7 +26,7 @@ extern crate semio_framework_schema as schema;
 /// `🚪️io`'s SVG export/DWG import bridge) was checked and found to be ALREADY a pure, non-persisted IO
 /// conversion — raster never owns/duplicates a `drawing` field, it only ever calls stdio's real
 /// `SemioDrawingSnapshot`/`DrawNode` types directly at conversion time (`drawing_snapshot_from_raster`/
-/// `page_drawing_from_world`, `🚪️io/🦀️.rs`). That already satisfies "consumes/reads drawing
+/// `page_drawing_cropped`, `🚪️io/🦀️.rs`). That already satisfies "consumes/reads drawing
 /// content but doesn't own it" — no `ArtifactLink` was needed because there was no persisted/duplicated
 /// drawing field to convert.
 

@@ -31,10 +31,10 @@
             "const": "shell"
           },
           "destructive": {
-            "const": false
+            "const": true
           },
           "approval": {
-            "const": "never"
+            "const": "whenDestructive"
           }
         }
       }

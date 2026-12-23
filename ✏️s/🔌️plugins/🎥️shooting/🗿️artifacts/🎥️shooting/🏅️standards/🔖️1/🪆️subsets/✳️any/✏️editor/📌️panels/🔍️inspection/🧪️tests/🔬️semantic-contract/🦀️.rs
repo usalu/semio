@@ -32,6 +32,7 @@ use semio_plugin::FRAMEWORK_PANEL_TAB_INSPECTION_LABEL;
 #[allow(unused_imports)]
 use semio_ui_contract::input;
 use crate::editor::shooting::panels::inspection::*;
+use crate::editor::shooting::transient::ShootingTransient;
 
 fn project(node: BuiltNode) -> serde_json::Value {
     let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("retire inspected semantic tree");
@@ -49,15 +50,16 @@ fn view_state(locale: &str) -> semio_plugin::ViewModel {
 
 #[test]
 fn shooting_semantic_panels_match_the_json_oracle() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let vectors: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🔣️panels.json")).expect("neutral UI vectors");
     let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
     let cfg = ShootingConfig::default();
     for row in vectors["cases"].as_array().expect("locales") {
         let labels = crate::editor::shooting::terminology::shooting_play_labels(&view_state(row["locale"].as_str().expect("locale")));
-        let node = render(&snapshot, &cfg, labels, &semio_plugin::TreeWindows::unhosted()).expect("shot inspector");
+        let node = render(&snapshot, &cfg, labels, &semio_plugin::TreeWindows::unhosted(), &ShootingTransient::default()).expect("shot inspector");
         let fields = &node.children[0].children;
         let bindings: Vec<serde_json::Value> = [0, 3, 4].into_iter().map(|i| serde_json::to_value(&fields[i].children[0].bindings[0]).expect("independent binding oracle")).collect();
-        for (section, key) in [(1, "projectionFields"), (2, "drawingFields")] {
+        for (section, key) in [(1, "projectionFields"), (4, "drawingFields")] {
             let actual: Vec<_> = node.children[section].children.iter().map(|row| {
                 let binding = serde_json::to_value(&row.children[0].bindings[0]).expect("field action");
                 assert_eq!(binding["args"]["shotIds"][0], snapshot.active_shot_id);
@@ -86,7 +88,7 @@ fn shooting_semantic_panels_match_the_json_oracle() {
             assert_eq!(binding["trigger"], "commit");
         }
     }
-    for node in [crate::editor::shooting::modes::edit::windows::scene::render(&snapshot, &cfg, "select", semio_ui_locale::Locale::En).expect("editor scene"), crate::viewer::shooting::modes::view::windows::scene::render(&snapshot, semio_ui_locale::Locale::En).expect("viewer scene")] {
+    for node in [crate::editor::shooting::modes::edit::windows::scene::render(&snapshot, &cfg, "select", semio_ui_locale::Locale::En, &ShootingTransient::default()).expect("editor scene"), crate::viewer::shooting::modes::view::windows::scene::render(&snapshot, semio_ui_locale::Locale::En).expect("viewer scene")] {
         let scene: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).expect("assembled scene");
         let frame: serde_json::Value = serde_json::from_str(scene.frame_json.as_deref().expect("active frame")).expect("independent frame oracle");
         assert_eq!(frame, vectors["frame"]);
@@ -98,27 +100,69 @@ fn shooting_semantic_panels_match_the_json_oracle() {
     let request: serde_json::Value = serde_json::from_str(&scene.request_json).expect("independent icon request oracle");
     assert_eq!(request["assetUrl"], vectors["iconAssetUrl"]);
     project(node);
-    let sources: Vec<&str> = vectors["layerMappingSources"].as_array().expect("sources").iter().map(|source| source.as_str().expect("source")).collect();
+    let layers = &vectors["layers"];
+    let text = |value: &serde_json::Value| value.as_str().expect("text").to_owned();
+    let mappings = layers["mappings"].as_array().expect("mappings").iter().map(|row| crate::ShootingLayerMapping {
+        target: row["target"].as_str().map(str::to_owned),
+        visible: row["visible"].as_bool().unwrap_or(true),
+        ..crate::ShootingLayerMapping::new(text(&row["source"]))
+    }).collect();
     let active = snapshot.active_shot_id.clone();
     let shot = snapshot.shots.iter_mut().find(|shot| shot.id == active).expect("active shot");
     shot.format = "svg".into();
-    shot.drawing = Some(crate::ShootingDrawing { fill_style: "tones".into(), layer_mappings: sources.iter().map(|source| crate::ShootingLayerMapping::new(*source)).collect(), ..Default::default() });
+    shot.drawing = Some(crate::ShootingDrawing { fill_style: "tones".into(), layer_mappings: mappings, ..Default::default() });
+    let url = crate::active_asset(&snapshot).expect("active asset").url.clone();
+    let report: Vec<String> = layers["report"].as_array().expect("report").iter().map(&text).collect();
+    let read = ShootingTransient::default().with_report(&crate::editor::shooting::transient::layers_token(&url), &report, false, &[]);
     for row in vectors["cases"].as_array().expect("locales") {
         let labels = crate::editor::shooting::terminology::shooting_play_labels(&view_state(row["locale"].as_str().expect("locale")));
-        let node = render(&snapshot, &cfg, labels, &semio_plugin::TreeWindows::unhosted()).expect("mapped inspector");
-        let drawing = &node.children[2].children;
-        let tail: Vec<_> = (drawing.len() - 3..drawing.len()).map(|index| serde_json::to_value(&drawing[index].children[0].bindings[0]).expect("field action")["args"]["field"].clone()).collect();
-        assert_eq!(serde_json::Value::Array(tail), vectors["toneDrawingFields"]);
-        let tree = project(node);
-        assert_eq!(tree["children"][3]["component"]["label"], row["mappings"]);
-        let entries: Vec<_> = tree["children"][3]["children"].as_array().expect("mapping rows").iter().map(|entry| entry["component"]["label"].clone()).collect();
-        assert_eq!(serde_json::json!(entries), serde_json::json!(sources));
+        for (key, transient) in [("unread", ShootingTransient::default()), ("read", read.clone())] {
+            let node = render(&snapshot, &cfg, labels, &semio_plugin::TreeWindows::unhosted(), &transient).expect("layer inspector");
+            let drawing = &node.children[4].children;
+            let tail: Vec<_> = (drawing.len() - 2..drawing.len()).map(|index| serde_json::to_value(&drawing[index].children[0].bindings[0]).expect("field action")["args"]["field"].clone()).collect();
+            assert_eq!(serde_json::Value::Array(tail), vectors["toneDrawingFields"]);
+            let tree = project(node);
+            let section = |index: usize| tree["children"][index]["children"].as_array().expect("section rows").clone();
+            assert_eq!(tree["children"][6]["component"]["label"], row["sections"]["layers"]);
+            assert_eq!(tree["children"][7]["component"]["label"], row["sections"]["styles"]);
+            let mut switches = section(6);
+            if key == "unread" {
+                assert_eq!(switches.remove(0)["component"]["label"], row["reading"]);
+            }
+            let expected = layers[key]["switches"].as_array().expect("switches");
+            assert_eq!(switches.len(), expected.len());
+            for (actual, expected) in switches.iter().zip(expected) {
+                assert_eq!(actual["component"]["label"], expected["label"]);
+                assert_eq!(actual["children"][0]["component"]["on"], expected["on"]);
+                assert_eq!(actual["children"][0]["bindings"][0]["args"]["field"], expected["field"]);
+            }
+            let styles: Vec<_> = section(7).iter().map(|entry| entry["component"]["label"].clone()).collect();
+            assert_eq!(serde_json::Value::Array(styles), layers[key]["styles"]);
+            let orphans = layers[key]["orphans"].as_array().cloned().unwrap_or_default();
+            assert_eq!(tree["children"][8].is_null(), orphans.is_empty());
+            for (index, orphan) in orphans.iter().enumerate() {
+                assert_eq!(tree["children"][8]["component"]["label"], row["sections"]["orphans"]);
+                let entry = section(8)[index].clone();
+                assert_eq!(entry["component"]["label"], orphan["label"]);
+                assert_eq!(entry["children"][0]["component"]["label"], row["remove"]);
+                assert_eq!(entry["children"][0]["bindings"][0]["args"]["field"], orphan["field"]);
+            }
+        }
+    }
+    let token = crate::editor::shooting::transient::layers_token(&url);
+    for (transient, asked) in [(ShootingTransient::default(), true), (read, false)] {
+        let node = crate::editor::shooting::modes::edit::windows::scene::render(&snapshot, &cfg, "select", semio_ui_locale::Locale::En, &transient).expect("editor scene");
+        let scene: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).expect("assembled scene");
+        let meshes: serde_json::Value = serde_json::from_str(&scene.meshes_json).expect("independent mesh oracle");
+        let asks: Vec<_> = meshes.as_array().expect("meshes").iter().filter(|mesh| mesh["url"] == url.as_str()).map(|mesh| mesh["layersToken"].clone()).collect();
+        assert_eq!(asks, [if asked { serde_json::Value::String(token.clone()) } else { serde_json::Value::Null }]);
+        project(node);
     }
     snapshot.shots.clear();
     snapshot.active_shot_id.clear();
     for row in vectors["cases"].as_array().expect("locales") {
         let labels = crate::editor::shooting::terminology::shooting_play_labels(&view_state(row["locale"].as_str().expect("locale")));
-        let tree = project(render(&snapshot, &cfg, labels, &semio_plugin::TreeWindows::unhosted()).expect("empty inspector"));
+        let tree = project(render(&snapshot, &cfg, labels, &semio_plugin::TreeWindows::unhosted(), &ShootingTransient::default()).expect("empty inspector"));
         assert_eq!(tree["children"][0]["component"]["label"], row["summary"]);
     }
 }

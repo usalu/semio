@@ -17,7 +17,7 @@ const INPUT_TEXT_PAGE_BYTES: usize = 16 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ClipboardIntentSource { pub operation: semio_framework_job::OperationId, pub generation: semio_framework_job::Generation, pub epoch: u64 }
-pub enum ClipboardIntentRecipient { Write(String), Window(String), Text { slot: u8, generation: u64 }, Ink { slot: u8, generation: u64 }, Workspace(WorkspaceClipboardToken) }
+pub enum ClipboardIntentRecipient { Write(String), Window(String), Text { slot: u8, generation: u64 }, Ink { slot: u8, generation: u64 }, Canvas, Workspace(WorkspaceClipboardToken) }
 pub struct OriginalClipboardIntent { pub source: ClipboardIntentSource, pub recipient: ClipboardIntentRecipient, pub text: Option<String> }
 
 #[path = "📋️workspace-read/🦀️.rs"]

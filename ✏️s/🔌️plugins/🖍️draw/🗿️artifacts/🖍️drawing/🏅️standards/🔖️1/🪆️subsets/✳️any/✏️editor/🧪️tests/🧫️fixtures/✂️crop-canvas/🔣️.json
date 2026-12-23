@@ -1,0 +1,10 @@
+{
+  "asset": [200, 100],
+  "frame": { "x": 10, "y": 20, "width": 100, "height": 50 },
+  "drags": [
+    { "name": "right handle", "from": [110, 45], "to": [85, 45], "crop": [0, 0, 150, 100], "size": [75, 50] },
+    { "name": "pan", "from": [47.5, 45], "to": [37.5, 45], "crop": [20, 0, 150, 100], "size": [75, 50] },
+    { "name": "left handle", "from": [10, 45], "to": [20, 45], "crop": [40, 0, 130, 100], "size": [65, 50] }
+  ],
+  "committed": { "crop": [40, 0, 130, 100], "width": 65, "height": 50, "x": 20, "y": 20 }
+}

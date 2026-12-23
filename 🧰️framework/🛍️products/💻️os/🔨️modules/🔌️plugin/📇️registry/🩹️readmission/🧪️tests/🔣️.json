@@ -1,0 +1,19 @@
+{
+  "sources": [
+    {"pluginId": "cad", "cratePath": "hub/cad/component/packages/rust", "consumes": ["cad.computer"], "dependsOn": []},
+    {"pluginId": "cad-extension", "cratePath": "plugins/cad/extension/component/packages/rust", "consumes": [], "dependsOn": ["cad"], "extends": "cad"},
+    {"pluginId": "draw", "cratePath": "hub/draw/component/packages/rust", "consumes": [], "dependsOn": []}
+  ],
+  "descriptors": {
+    "hub/cad/component": {},
+    "plugins/cad/extension/component": {"contributions": {"topicContributions": [{"topic": "cad.computer"}]}},
+    "hub/draw/component": {}
+  },
+  "playgrounds": [{"variant": "cad", "pluginId": "cad", "app": "cad.editor"}, {"variant": "draw", "pluginId": "draw"}],
+  "diagnostics": [
+    {"code": "stale-channel", "pluginId": "cad"},
+    {"code": "stale-channel-dependency", "pluginId": "cad-extension"},
+    {"code": "stale-channel", "pluginId": "draw"}
+  ],
+  "expected": ["cad", "cad-extension"]
+}

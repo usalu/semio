@@ -1,0 +1,14 @@
+{
+  "RestrictCell": {
+    "restricted": {
+      "x": 1,
+      "y": 0,
+      "z": 0,
+      "tileIds": [
+        "wall",
+        "floor",
+        "wall"
+      ]
+    }
+  }
+}

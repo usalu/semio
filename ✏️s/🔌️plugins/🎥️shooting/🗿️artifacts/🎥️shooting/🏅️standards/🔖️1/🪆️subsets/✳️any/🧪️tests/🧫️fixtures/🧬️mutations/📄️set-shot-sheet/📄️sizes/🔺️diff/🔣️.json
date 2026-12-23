@@ -1,0 +1,32 @@
+{
+  "schema": null,
+  "assets": null,
+  "savedCameras": null,
+  "scene": null,
+  "shots": {
+    "edits": [],
+    "patched": [
+      {
+        "id": "shot-close",
+        "patch": {
+          "label": null,
+          "width": null,
+          "height": null,
+          "format": null,
+          "shape": null,
+          "background": null,
+          "cameraId": null,
+          "resolution": {
+            "value": 300.0
+          },
+          "scale": {
+            "value": 50.0
+          }
+        }
+      }
+    ]
+  },
+  "activeShotId": null,
+  "activeAssetId": null,
+  "emblem": null
+}

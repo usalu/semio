@@ -27,9 +27,8 @@ impl FlowExtensionExecutableIdentity {
 pub enum FlowExtensionContributionKind {
     Schema,
     Operator,
-    Widget,
-    Command,
-    Setting,
+    Conversion,
+    Template,
 }
 
 /// 🧾️ One externally addressable contribution declared by a flow extension.

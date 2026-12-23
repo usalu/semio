@@ -1,4 +1,5 @@
 /** 🔒️ Persisted layer protection and inherited command capabilities. */
+import contentSchema from "../../🔤️content/🔣️.json";
 import {expect,test} from "bun:test";
 
 import {semioSchemaAjvV1} from "@semio-tech/framework/schema/oracles/validator";
@@ -13,7 +14,7 @@ import {rasterLayerNodeFromJson as parseRasterLayerNode} from "./../../../🚪�
 import {printRasterLayerNode} from "./../../../🚪️io/📝️text/📸️snapshot/🟦️.ts";
 type LayerTree={readonly id:string;readonly locked:boolean;readonly children?:readonly LayerTree[]};
 for(const row of fixture.cases)test("Protection for "+row.id,()=>{
-  const validate=semioSchemaAjvV1({allErrors:true}).addSchema(valueSchema).addSchema({$id:schema.$id,$defs:schema.$defs}).compile({$ref:schema.$id+"#/$defs/RasterLayerNode"});
+  const validate=semioSchemaAjvV1({allErrors:true}).addSchema(contentSchema).addSchema(valueSchema).addSchema({$id:schema.$id,$defs:schema.$defs}).compile({$ref:schema.$id+"#/$defs/RasterLayerNode"});
   for(const layer of fixture.layers)expect(validate(layer)).toBe(true);
   const layers=fixture.layers.map(layer=>parseRasterLayerNode(layer));
   expect(layerProtection(layers,row.id)).toEqual(row.expected);
@@ -26,7 +27,7 @@ test("Unknown protection targets refuse",()=>{expect(layerProtection(fixture.lay
 
 test("Lock mutation schema requires the expected state and a boolean replacement",async()=>{
   const schema=(await import("../../🧬️mutations/🔒️change-layer-locked/🧬️schema/🔣️.json")).default;
-  const validate=semioSchemaAjvV1({allErrors:true}).compile(schema);
+  const validate=semioSchemaAjvV1({allErrors:true}).addSchema(contentSchema).compile(schema);
   for(const row of fixture.changes){expect(validate({mutation:"changeLayerLocked",layerId:row.id,expected:row.expected,locked:row.locked})).toBe(true);expect(validate({layerId:row.id,expected:row.expected,locked:row.locked})).toBe(false);}
   for(const payload of [{layerId:"x",locked:true},{layerId:"x",expected:false,locked:"true"},{layerId:"x",expected:false,locked:true,extra:0}])expect(validate({mutation:"changeLayerLocked",...payload})).toBe(false);
 });
@@ -34,7 +35,7 @@ test("Lock mutation schema requires the expected state and a boolean replacement
 test("Native lock fixture layers validate through the shared JSON schema",async()=>{
   const before=(await import("../../../🧪️tests/🧫️fixtures/🧬️mutations/🔒️change-layer-locked/🔒️protects/📸️snapshot/⬅️before/🔣️.json")).default;
   const after=(await import("../../../🧪️tests/🧫️fixtures/🧬️mutations/🔒️change-layer-locked/🔒️protects/📸️snapshot/➡️after/🔣️.json")).default;
-  const validate=semioSchemaAjvV1({allErrors:true}).addSchema(valueSchema).addSchema({$id:schema.$id,$defs:schema.$defs}).compile({$ref:schema.$id+"#/$defs/RasterLayerNode"});
+  const validate=semioSchemaAjvV1({allErrors:true}).addSchema(contentSchema).addSchema(valueSchema).addSchema({$id:schema.$id,$defs:schema.$defs}).compile({$ref:schema.$id+"#/$defs/RasterLayerNode"});
   for(const document of [before,after])for(const layer of document.layers){expect(validate(layer)).toBe(true);expect(parseRasterLayerNode(layer).locked).toBe(layer.locked);}
   expect({...before.layers[0],locked:true}).toEqual(after.layers[0]);
 });

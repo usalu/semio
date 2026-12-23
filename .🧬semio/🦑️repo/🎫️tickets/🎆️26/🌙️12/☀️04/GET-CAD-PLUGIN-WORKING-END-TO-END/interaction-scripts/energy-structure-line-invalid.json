@@ -1,0 +1,17 @@
+[
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.down", [0, 0, 0]],
+ ["confirm"],
+ ["pointer.down", [4, 0, 0]],
+ ["set.divisions", 0],
+ ["confirm"],
+ ["set.divisions", 2.5],
+ ["confirm"],
+ ["set.divisions", 4],
+ ["confirm"],
+ ["set.width", 9],
+ ["confirm"],
+ ["set.width", 0.2],
+ ["confirm"],
+ ["confirm"]
+]

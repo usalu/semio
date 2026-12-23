@@ -3,15 +3,17 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
-import type { World3dWorkingPlane } from "../📐️working-plane/🟦️.ts";
 import { sunPositionFromAzimuthElevation, type GumballConfig, type SelectionMarqueeMethod } from "@semio-tech/ui-react";
-import { parseViewport3dProjectionFramePolicy, type ContextMenuItemSpec, type MergeMode, type Viewport3dProjectionFramePolicy } from "@semio-tech/framework";
+import { parseViewport3dProjectionFramePolicy, type ContextMenuItemSpec, type MergeMode, type Viewport3dProjectionFramePolicy, type World3dTone } from "@semio-tech/framework";
+import type { World3dWorkingPlane } from "../📐️working-plane/🟦️.ts";
+import type { World3dToolPickRequest } from "../🎯️tool-pick/🟦️.ts";
 // #region 🔌️Adapters
 import {
   computeWorldProjectionPose,
   frameWorldProjectionPose,
   worldProjectionFamily,
   worldProjectionModeFov,
+  worldProjectionOrthoZoom,
   worldSceneContentBounds,
   type WorldCameraState,
   type WorldProjectionSpec
@@ -60,6 +62,8 @@ export type WorldMeshRecord = {
   /** 🔑️ Content reference of the `data` a paged scene carries out of line (`framework.scene.content`). */
   readonly content?: string;
   readonly url?: string;
+  /** 🗂️ Present while the guest does not know the source layers of `url` yet: the host reports them back under this token. */
+  readonly layersToken?: string;
   /** 🥽️ Built-in procedural mesh kind (`box`, `vortex-marker`, `torus`, …) — a REFERENCE this host resolves
    * itself through {@link meshDataFromKind}. Scene payloads never carry a built-in kind's tessellation:
    * `vortex-marker` alone cost ~26 KiB of the 32 KiB fixed surface payload on every refresh. */
@@ -96,6 +100,8 @@ export type WorldInstanceRecord = {
   /** 🎯️ Authored aliases published together when the pointer hits this instance. */
   readonly hoverTargets?: readonly { readonly granularity: string; readonly id: string }[];
   readonly componentSource?: { readonly handle: string; readonly revision: string };
+  /** 🎯️ The operand kind the whole instance is to a tool (`wire`, `face`, `shell`, `solid`). */
+  readonly pickKind?: string;
   /** 🎯️ Whether rays and marquee can target this instance’s sub-elements. */
   readonly componentPickable?: boolean;
   /** 🎯️ The granularity the instance's interaction target lives under, when it differs from the
@@ -167,6 +173,8 @@ export type WorldSelectionRecord = {
   readonly engagementGesture?: boolean;
   /** 🔁️ Tab has a target, so the focused drawing surface sends it as `gestureNext`. */
   readonly engagementCycle?: boolean;
+  /** 🎯️ Set while a tool asks for operands: the host picks only these kinds and reports each click as `worldToolPick`. */
+  readonly toolPick?: World3dToolPickRequest;
   /** 🖱️➡️ When true and `targets.face` is set, dragging an already-selected face starts a push/pull gesture (`worldFaceDragEnd` on release) instead of the default marquee/orbit. */
   readonly faceDragActive?: boolean;
   readonly hoveredKindId?: string;
@@ -275,12 +283,14 @@ export type WorldPointCloudLayerRecord = {
 type WorldEngagementPreviewPoint = {
   readonly kind: "point";
   readonly role?: string;
+  readonly tone?: World3dTone;
   readonly position: readonly [number, number, number];
 };
 
 type WorldEngagementPreviewSegment = {
   readonly kind: "segment";
   readonly role?: string;
+  readonly tone?: World3dTone;
   readonly from: readonly [number, number, number];
   readonly to: readonly [number, number, number];
 };
@@ -288,6 +298,7 @@ type WorldEngagementPreviewSegment = {
 type WorldEngagementPreviewBox = {
   readonly kind: "box-preview";
   readonly role?: string;
+  readonly tone?: World3dTone;
   readonly cornerA?: readonly [number, number, number];
   readonly cornerB?: readonly [number, number, number];
   readonly height?: number;
@@ -297,11 +308,20 @@ type WorldEngagementPreviewBox = {
 type WorldEngagementPreviewLinearHandle = {
   readonly kind: "linear-handle";
   readonly role?: string;
+  readonly tone?: World3dTone;
   readonly axis: readonly [number, number, number];
   readonly origin: readonly [number, number, number];
 };
 
-export type WorldEngagementPreviewItem = WorldEngagementPreviewPoint | WorldEngagementPreviewSegment | WorldEngagementPreviewBox | WorldEngagementPreviewLinearHandle;
+/** 📍️ The axis the pointer of a height or distance drag moves on; never drawn. */
+type WorldEngagementPreviewPointerAxis = {
+  readonly kind: "pointer-axis";
+  readonly origin: readonly [number, number, number];
+  readonly axis: readonly [number, number, number];
+  readonly revision?: number;
+};
+
+export type WorldEngagementPreviewItem = WorldEngagementPreviewPoint | WorldEngagementPreviewSegment | WorldEngagementPreviewBox | WorldEngagementPreviewLinearHandle | WorldEngagementPreviewPointerAxis;
 
 export type WorldParsedCameraState = WorldCameraState & { readonly fov: number; readonly explicitProjection: boolean; readonly projectionFrame: Viewport3dProjectionFramePolicy };
 
@@ -577,7 +597,9 @@ export function world3dBoundsRadius(minimum: readonly number[], maximum: readonl
   return Math.hypot((maximum[0] ?? 0) - (minimum[0] ?? 0), (maximum[1] ?? 0) - (minimum[1] ?? 0), (maximum[2] ?? 0) - (minimum[2] ?? 0)) * 0.5;
 }
 
-export function fitCameraFromBounds(center: readonly [number, number, number], radius: number, camera: WorldParsedCameraState, padding: number, aspect = 1): { position: [number, number, number]; target: [number, number, number]; zoom: number } {
+/** 📐️ The fit pose of a bounding sphere. A parallel camera that no projection pane may reframe (`preserveCamera`)
+ * is also zoomed to the viewport; every other parallel camera keeps the zoom its pane owns. */
+export function fitCameraFromBounds(center: readonly [number, number, number], radius: number, camera: WorldParsedCameraState, padding: number, aspect = 1, viewport?: { readonly width: number; readonly height: number }): { position: [number, number, number]; target: [number, number, number]; zoom: number } {
   const distance = world3dFrameDistanceForRadius(radius, camera.fov ?? 45, aspect, padding);
   const dx = camera.position[0] - camera.target[0];
   const dy = camera.position[1] - camera.target[1];
@@ -590,7 +612,7 @@ export function fitCameraFromBounds(center: readonly [number, number, number], r
   return {
     position: [center[0] + (nx / norm) * distance, center[1] + (ny / norm) * distance, center[2] + (nz / norm) * distance],
     target: [center[0], center[1], center[2]],
-    zoom: camera.zoom,
+    zoom: viewport && camera.projection === "orthographic" && camera.projectionFrame === "preserveCamera" ? worldProjectionOrthoZoom(radius, radius, viewport.width, viewport.height, padding) : camera.zoom,
   };
 }
 

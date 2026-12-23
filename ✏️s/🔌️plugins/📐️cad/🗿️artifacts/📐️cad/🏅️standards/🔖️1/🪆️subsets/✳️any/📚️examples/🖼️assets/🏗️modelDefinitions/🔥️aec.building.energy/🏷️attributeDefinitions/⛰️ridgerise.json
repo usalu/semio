@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.ridgerise",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Ridge rise",
+      "de": "Firstüberhöhung"
+    },
+    "reuse": {
+      "en": "Ridge rise",
+      "de": "Firstüberhöhung"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Height of the ridge above the eaves.",
+      "de": "Höhe des Firsts über der Traufe."
+    },
+    "reuse": {
+      "en": "Height of the ridge above the eaves.",
+      "de": "Höhe des Firsts über der Traufe."
+    }
+  },
+  "field": "ridgeRise",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m",
+    "minimum": 0,
+    "maximum": 1000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

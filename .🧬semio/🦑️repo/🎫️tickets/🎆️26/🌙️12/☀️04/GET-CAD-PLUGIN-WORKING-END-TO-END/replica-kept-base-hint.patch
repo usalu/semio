@@ -1,0 +1,138 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+@@ -184,9 +184,10 @@
+ fn keep_local(replica: &mut impl Follower, path: &str) -> Result<Step, Error> {
+     let kept = fs::symlink_metadata(absolute(&replica.settings().worktree, path)).ok().filter(|meta| meta.is_file()).map(|meta| mtime_of(&meta) as u64);
+     let head = replica.manifest().get(path).and_then(|entry| match &entry.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None });
++    let remembered = replica.kept_marks_mut().get(path).map(|(_, base)| base.clone());
+     let applied: Option<Option<String>> = match replica.files().get(path) {
+         None => Some(None),
+-        Some(known) => match &known.entry.operation { Operation::Delete => Some(None), Operation::Put { sha256, .. } if !known.unverified => Some(Some(sha256.clone())), _ => None },
++        Some(known) => match &known.entry.operation { Operation::Delete => Some(None), Operation::Put { sha256, .. } if !known.unverified => Some(Some(sha256.clone())), _ => remembered },
+     };
+     if let Some(mtime) = kept {
+         replica.kept_edits_mut().insert(path.to_owned(), mtime);
+@@ -196,12 +197,13 @@
+     Ok(Step::Kept)
+ }
+ 
+-/// 🔀️ The line merge of the local edit with the inbound content over the content the replica last applied, or `None` when there is no such base or the sides clash.
+-fn base_of(replica: &impl Follower, path: &str, known: Option<&Known>) -> Option<String> {
+-    match known { Some(Known { entry, .. }) => match &entry.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None }, None => replica.bases().get(path).cloned() }
+-}
+-
+-fn merge_local(replica: &impl Follower, path: &str, target: &Path, known: Option<&Known>, sha256: &str, bytes: u64) -> Result<Option<Vec<u8>>, Error> {
++/// 🧬️ The content the local file of a path was written on: the applied row, or the base remembered by the keep when the row only names a head this replica never applied.
++fn base_of(replica: &mut impl Follower, path: &str, known: Option<&Known>) -> Option<String> {
++    match known { Some(Known { unverified: true, .. }) => replica.kept_marks_mut().get(path).and_then(|(_, base)| base.clone()), Some(Known { entry, .. }) => match &entry.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None }, None => replica.bases().get(path).cloned() }
++}
++
++/// 🔀️ The line merge of the local edit with the inbound content over `base_of`, or `None` when there is no such base or the sides clash.
++fn merge_local(replica: &mut impl Follower, path: &str, target: &Path, known: Option<&Known>, sha256: &str, bytes: u64) -> Result<Option<Vec<u8>>, Error> {
+     let Some(base_sha) = base_of(replica, path, known) else { return Ok(None) };
+     let base_sha = &base_sha;
+     let cap = replica.apply_state().limits.merge_bytes;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
+@@ -223,7 +223,8 @@
+   const prior=replica.files.get(path),table=keptTable(replica);
+   if(prior===undefined||prior.operation==="delete")table.set(path,{mtimeMs:here.mtimeMs,base:null});
+   else if(prior.operation==="put"&&prior.unverified!==true&&prior.sha256!==undefined&&prior.sha256!==entry.sha256)table.set(path,{mtimeMs:here.mtimeMs,base:prior.sha256});
+-  else table.delete(path);
++  else if(prior.unverified!==true)table.delete(path);
++  else{const held=table.get(path);if(held!==undefined)table.set(path,{mtimeMs:here.mtimeMs,base:held.base});}
+   keptSave(replica,table);
+  }
+  setFile(replica,path,entry.operation==="delete"?{hlc:entry.hlc,operation:"delete",mtimeMs:0,unverified:true as const}:{...plain(entry),mtimeMs:0,unverified:true as const});
+@@ -267,11 +268,13 @@
+ }
+ 
+ /** 🔀️ The three-way merge (`mergeTextV1`) of the unpublished local edit at `target` with the verified inbound bytes in `inbound`, over the content the replica last applied at the path as their common base, or `undefined` when there is no applied base, its blob is gone or corrupt, a side cannot be read, the sides conflict, or the merge is the inbound content itself. */
+-async function mergeLocal(replica:ReplicaV1,target:string,here:Stats,known:StateEntry|undefined,inbound:string):Promise<Uint8Array|undefined>{
+- if(!here.isFile()||known?.operation!=="put"||known.sha256===undefined||here.size>mergeBytesLimitV1||(known.bytes??0)>mergeBytesLimitV1)return undefined;
+- try{
+-  const [base,ours,theirs]=await Promise.all([readFile(blobPathV1(replica.settings.storeRoot,known.sha256)),readFile(target),readFile(inbound)]);
+-  if(createHash("sha256").update(base).digest("hex")!==known.sha256)return undefined;
++async function mergeLocal(replica:ReplicaV1,path:string,target:string,here:Stats,known:StateEntry|undefined,inbound:string):Promise<Uint8Array|undefined>{
++ if(!here.isFile()||known?.operation!=="put"||here.size>mergeBytesLimitV1||(known.bytes??0)>mergeBytesLimitV1)return undefined;
++ const applied=known.unverified===true?keptTable(replica).get(path)?.base??undefined:known.sha256;
++ if(applied===undefined)return undefined;
++ try{
++  const [base,ours,theirs]=await Promise.all([readFile(blobPathV1(replica.settings.storeRoot,applied)),readFile(target),readFile(inbound)]);
++  if(createHash("sha256").update(base).digest("hex")!==applied)return undefined;
+   const outcome=mergeTextV1(base,ours,theirs);
+   const merged=outcome.clean?outcome.merged:undefined;
+   return merged&&Buffer.compare(merged,theirs)!==0?merged:undefined;
+@@ -355,7 +358,7 @@
+   setFile(replica,path,{...plain(entry),mtimeMs:(await lstat(target)).mtimeMs,seenMs:replica.settings.now()});
+  }else{
+   if(here===undefined)return false;
+-  const merged=await mergeLocal(replica,target,here,known,blob);
++  const merged=await mergeLocal(replica,path,target,here,known,blob);
+   if(merged===undefined)return false;
+   await keepLost(replica,path,target,here,entry.hlc,entry);
+   if(!await install(merged))return false;
+@@ -638,7 +641,7 @@
+   stamp=(await lstat(temporary)).mtimeMs;
+   if(older)await keepLost(replica,path,target,here!,entry.hlc,entry);
+   if(lose){
+-   merged=await mergeLocal(replica,target,here!,known,temporary);
++   merged=await mergeLocal(replica,path,target,here!,known,temporary);
+    if(merged===undefined)return await holdBack(replica,path,entry,here!,known);
+    await keepLost(replica,path,target,here!,entry.hlc,entry);
+   }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -6616,3 +6616,39 @@
+         assert_eq!(read(&sb), "good", "split {split}");
+     }
+ }
++
++#[test]
++fn a_second_apply_over_a_kept_edit_keeps_its_base_and_records_the_head_it_replaces() {
++    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔁️kept-base.json")).unwrap();
++    let text = |value: &Value| value.as_str().unwrap().to_owned();
++    let path = text(&fixture["path"]);
++    for case in fixture["cases"].as_array().unwrap() {
++        let (store, time) = faulty_world();
++        let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
++        let seconds = time.get() / 1_000;
++        put(&sa.worktree, &path, &text(&fixture["base"]), seconds);
++        let mut a = Replica::open(sa.clone()).unwrap();
++        a.publish_all().unwrap();
++        let mut b = Replica::open(sb.clone()).unwrap();
++        b.follow_once().unwrap();
++        time.set(time.get() + 1_000);
++        put(&sb.worktree, &path, &text(&fixture["local"]), seconds + 1);
++        for (step, head) in [&fixture["peer"], &case["later"]].into_iter().enumerate() {
++            time.set(time.get() + 1_000);
++            put(&sa.worktree, &path, &text(head), seconds + 2 + step as u64);
++            a.publish_all().unwrap();
++            b.follow_once().unwrap();
++            assert_eq!(fs::read_to_string(sb.worktree.join(&path)).unwrap(), text(&fixture["local"]), "{}: apply {step}", case["name"]);
++        }
++        b.publish_all().unwrap();
++        b.follow_once().unwrap();
++        assert_eq!(fs::read_to_string(sb.worktree.join(&path)).unwrap(), text(&fixture["local"]), "{}: publish", case["name"]);
++        let replaced = semio_framework_hash::sha256_hex(text(&case["later"]).as_bytes());
++        assert!(ledger_rows(&sb.worktree).iter().any(|row| row["path"] == path.as_str() && row["loserSha256"] == replaced.as_str() && row["retrievable"] == true), "{}: the replaced head is retrievable", case["name"]);
++        let scratch = temp("kept-base-oracle");
++        fs::create_dir_all(&scratch).unwrap();
++        for (name, content) in [("base", &fixture["base"]), ("local", &fixture["local"]), ("later", &case["later"])] { fs::write(scratch.join(name), text(content)).unwrap(); }
++        let oracle = std::process::Command::new("git").args(["merge-file", "-p", "local", "base", "later"]).current_dir(&scratch).output().unwrap();
++        assert!(oracle.status.code().is_some_and(|code| code > 0), "{}: git reports the same clash over the applied base", case["name"]);
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔁️kept-base.json
+@@ -0,0 +1,10 @@
++{
++ "path": "kept.txt",
++ "base": "l1\nl2\nl3\nl4\nl5\nl6\nl7\n",
++ "peer": "l1\nl2\nl3\nl4 by a\nl5\nl6\nl7\n",
++ "local": "l1\nl2\nl3\nl4 by b\nl5\nl6\nl7\n",
++ "cases": [
++  { "name": "a later head that leaves the clashing line never reverts it silently", "later": "l1 by a\nl2\nl3\nl4 by a\nl5\nl6\nl7\n" },
++  { "name": "a later head that clashes again never replaces the local edit", "later": "l1\nl2\nl3\nl4 by a again\nl5\nl6\nl7\n" }
++ ]
++}

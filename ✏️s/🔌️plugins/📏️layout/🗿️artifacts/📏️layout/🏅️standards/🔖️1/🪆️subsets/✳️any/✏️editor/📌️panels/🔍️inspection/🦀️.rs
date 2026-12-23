@@ -2,8 +2,8 @@
 //! a page Drawing is a child artifact whose artboard is edited in its own Drawing source, so the inspector runs no render work.
 
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::config::LayoutWindowConfig;
-use crate::terminology::LayoutLabels;
-use semio_s_artifact_layout_layout_editor_commands::{layout_action, ui_label, ui_value_map, ui_value_text, LayoutInteractionSnapshot};
+use crate::terminology::{card_name, card_text, frame_word, LayoutLabels};
+use semio_s_artifact_layout_layout_editor_commands::{cards, layout_action, ui_label, ui_value_map, ui_value_text, LayoutInteractionSnapshot};
 use semio_s_artifact_layout_layout_model::rgba_to_hex;
 use semio_s_artifact_layout_layout_editor_commands::patch_document::text_chunks;
 use semio_s_artifact_layout_layout_model::{Frame, Page, LAYOUT_DOCUMENT_SCHEMA};
@@ -87,12 +87,10 @@ fn selection_frame(document: &LayoutSnapshot, page_id: &str, frame: &Frame) -> F
     resolved
 }
 
-fn frame_kind_label<'a>(frame: &Frame, labels: &'a LayoutLabels) -> &'a str {
-    match frame.kind_str() {
-        "rect" => labels.kind_rect.as_str(),
-        "text" => labels.kind_text.as_str(),
-        "image" => labels.kind_image.as_str(),
-        _ => labels.kind.as_str(),
+fn frame_kind_label(frame: &Frame, labels: &LayoutLabels) -> String {
+    match frame {
+        Frame::Card { card_kind, .. } => card_name(card_kind, labels),
+        _ => frame_word(frame.kind_str(), labels).to_string(),
     }
 }
 
@@ -162,10 +160,109 @@ fn frame_fields(frame: &Frame, document: &LayoutSnapshot, labels: &LayoutLabels)
             rows.push(Field { key: "dpi".into(), label: labels.dpi, value: dpi, kind: InputKind::Number });
             rows.push(Field { key: "colorProfile".into(), label: labels.color_profile, value: profile, kind: InputKind::Text });
         }
+        Frame::Card { .. } => {}
     }
     rows
 }
 
+
+/// 📏️ The longest card text one input holds; longer text is edited span by span.
+const CARD_INLINE_TEXT_BYTES: usize = 252;
+
+fn card_action(field: &str, frame_id: &str, page_id: &str) -> UiAssemblyResult<(semio_plugin::ActionId, semio_plugin::UiValue)> {
+    let (action, args) = layout_action("patchFrame", Some(ui_value_map([("field", ui_value_text(field)?), ("frameId", ui_value_text(frame_id)?), ("pageId", ui_value_text(page_id)?)])?))?;
+    Ok((action, args.ok_or_else(admit)?))
+}
+
+fn card_item(field: &str, label: &str, control: BuiltNode) -> UiAssemblyResult<BuiltNode> {
+    ui::tree_item(ui::Label(text(label)?)).try_id(format!("layout-play-inspector.patchFrame.{field}")).map_err(|_| admit())?.try_child(control).map_err(|_| admit())?.try_build().map_err(|_| admit())
+}
+
+/// 🫧️ Numbers and colours stream as one press of the framework scrub tool; text holds its draft until Enter or blur.
+fn card_input(field: &str, label: &str, value: &str, kind: InputKind, range: Option<[f64; 3]>, frame_id: &str, page_id: &str) -> UiAssemblyResult<BuiltNode> {
+    let (action, args) = card_action(field, frame_id, page_id)?;
+    let mut input = ui::input(kind).value(text(value)?).try_id(format!("layout-play-inspector.patchFrame.{field}.input")).map_err(|_| admit())?.try_label(label).map_err(|_| admit())?;
+    if let Some([minimum, maximum, step]) = range {
+        input = input.min(minimum).max(maximum).step(step);
+    }
+    let continuous = matches!(kind, InputKind::Color | InputKind::Number);
+    let trigger = if continuous { Trigger::Change } else { Trigger::Commit };
+    if !continuous {
+        input = input.commit(text("blur")?);
+    }
+    card_item(field, label, input.try_on_with(trigger, action, args).map_err(|_| admit())?.try_build().map_err(|_| admit())?)
+}
+
+fn card_toggle(field: &str, label: &str, on: bool, frame_id: &str, page_id: &str) -> UiAssemblyResult<BuiltNode> {
+    let (action, args) = card_action(field, frame_id, page_id)?;
+    let control = ui::toggle(on).try_id(format!("layout-play-inspector.patchFrame.{field}.input")).map_err(|_| admit())?.try_label(label).map_err(|_| admit())?.try_on_with(Trigger::Change, action, args).map_err(|_| admit())?.try_build().map_err(|_| admit())?;
+    card_item(field, label, control)
+}
+
+fn card_long_text(windows: &semio_plugin::TreeWindows<'_>, field: &str, label: &str, content: &str, frame_id: &str, page_id: &str) -> UiAssemblyResult<BuiltNode> {
+    let location = format!("layout-play-inspector.patchFrame.{field}");
+    let stamp = text_chunks::fingerprint(content.as_bytes());
+    let ranges = text_chunks::ranges(content);
+    let item = ui::tree_item(ui::Label(text(label)?)).try_id(&location).map_err(|_| admit())?;
+    semio_plugin::tree_window_indexed_item(windows, item, &location, true, ranges.len(), |index| {
+        let range = ranges.get(index).ok_or_else(admit)?;
+        card_input(&format!("{field}.chunk.{}.{}.{stamp}", range.start, range.end), label, &content[range.bytes.clone()], InputKind::LongText, None, frame_id, page_id)
+    })
+}
+
+/// 🃏️ One control per descriptor field, then the linked file of cards that read one. `prefix` is `parent.` for shared parent frames.
+fn card_rows<'a>(windows: &'a semio_plugin::TreeWindows<'_>, prefix: &'a str, frame: &'a Frame, page_id: &'a str, document: &'a LayoutSnapshot, labels: &'a LayoutLabels) -> Vec<Row<'a>> {
+    let Frame::Card { id, card_kind, content, link_id, .. } = frame else { return Vec::new() };
+    let Some(card) = cards::entry(card_kind) else {
+        return vec![lazy(move || tree_item_desc("layout-play-inspector.frame.card-unknown", ui_label(labels.card_kind_unknown.as_str())?, Some(card_kind.clone())))];
+    };
+    let descriptor = card.descriptor;
+    let record = cards::CardContent::parse(content).unwrap_or_default();
+    let mut rows: Vec<Row<'a>> = Vec::new();
+    for field in descriptor.fields {
+        let name = card_text(field.label, labels);
+        let key = format!("{prefix}card.{}", field.key);
+        match field.kind {
+            cards::CardFieldKind::Text { multiline, .. } => {
+                let value = record.text(descriptor, field.key);
+                rows.push(lazy(move || {
+                    if value.len() > CARD_INLINE_TEXT_BYTES {
+                        card_long_text(windows, &key, name, &value, id, page_id)
+                    } else {
+                        card_input(&key, name, &value, if multiline { InputKind::LongText } else { InputKind::Text }, None, id, page_id)
+                    }
+                }));
+            }
+            cards::CardFieldKind::Number { minimum, maximum, step } => {
+                let value = number(record.number(descriptor, field.key));
+                rows.push(lazy(move || card_input(&key, name, &value, InputKind::Number, Some([minimum, maximum, step]), id, page_id)));
+            }
+            cards::CardFieldKind::Flag => {
+                let on = record.flag(descriptor, field.key);
+                rows.push(lazy(move || card_toggle(&key, name, on, id, page_id)));
+            }
+            cards::CardFieldKind::Color => {
+                let color = record.color(descriptor, field.key);
+                let hex = cards::format_color(color)[..7].to_string();
+                let alpha_key = format!("{key}.alpha");
+                rows.push(lazy(move || card_input(&key, name, &hex, InputKind::Color, None, id, page_id)));
+                rows.push(lazy(move || card_input(&alpha_key, &format!("{name} \u{b7} {}", labels.opacity.as_str()), &number(color[3]), InputKind::Number, Some([0.0, 1.0, 0.01]), id, page_id)));
+            }
+            cards::CardFieldKind::Choice { options } => {
+                let value = record.text(descriptor, field.key);
+                rows.push(lazy(move || select_row_at(&format!("layout-play-inspector.patchFrame.{key}"), "patchFrame", &key, name, &value, options.iter().map(|option| (option.value, card_text(option.label, labels))), Some(id), Some(page_id))));
+            }
+        }
+    }
+    if !descriptor.media.is_empty() {
+        let key = format!("{prefix}linkId");
+        rows.push(lazy(move || {
+            let links = document.links.iter().map(|link| (link.id.as_str(), if link.path.is_empty() { link.id.as_str() } else { link.path.as_str() }));
+            choice_row(windows, "patchFrame", &key, labels.asset, link_id.as_deref().unwrap_or(""), std::iter::once(("", labels.thread_none.as_str())).chain(links), Some(id), Some(page_id))
+        }));
+    }
+    rows
+}
 
 fn byte_chars(content: &str, byte: u64) -> usize {
     let byte=usize::try_from(byte).unwrap_or(content.len());
@@ -292,7 +389,7 @@ fn style_run(windows: &semio_plugin::TreeWindows<'_>, frame_id: &str, page_id: &
 }
 
 fn select_row<'a>(command: &str, field: &str, label: LabelText, value: &str, choices: impl IntoIterator<Item = (&'a str, &'a str)>, frame_id: Option<&str>, page_id: Option<&str>) -> UiAssemblyResult<BuiltNode> {
-    select_row_at(&format!("layout-play-inspector.{command}.{field}"), command, field, label, value, choices, frame_id, page_id)
+    select_row_at(&format!("layout-play-inspector.{command}.{field}"), command, field, label.as_str(), value, choices, frame_id, page_id)
 }
 
 
@@ -306,13 +403,13 @@ fn choice_arguments(field: &str, value: Option<&str>, frame_id: Option<&str>, pa
     Ok(semio_plugin::UiValue::Map(builder.finish()))
 }
 
-fn select_row_at<'a>(location: &str, command: &str, field: &str, label: LabelText, value: &str, choices: impl IntoIterator<Item = (&'a str, &'a str)>, frame_id: Option<&str>, page_id: Option<&str>) -> UiAssemblyResult<BuiltNode> {
+fn select_row_at<'a>(location: &str, command: &str, field: &str, label: &str, value: &str, choices: impl IntoIterator<Item = (&'a str, &'a str)>, frame_id: Option<&str>, page_id: Option<&str>) -> UiAssemblyResult<BuiltNode> {
     let (action, args) = layout_action(command, Some(choice_arguments(field, None, frame_id, page_id)?))?;
     let id = location;
-    let mut input = ui::select(text(value)?).try_id(format!("{id}.input")).map_err(|_| admit())?.try_label(label.as_str()).map_err(|_| admit())?;
+    let mut input = ui::select(text(value)?).try_id(format!("{id}.input")).map_err(|_| admit())?.try_label(label).map_err(|_| admit())?;
     for (value, label) in choices { input = input.try_item(text(value)?, ui::Label(text(label)?)).map_err(|_| admit())?; }
     let control = input.try_on_with(Trigger::Change, action, args.ok_or_else(admit)?).map_err(|_| admit())?.try_build().map_err(|_| admit())?;
-    ui::tree_item(ui::Label(text(label.as_str())?)).try_id(id).map_err(|_| admit())?.try_child(control).map_err(|_| admit())?.try_build().map_err(|_| admit())
+    ui::tree_item(ui::Label(text(label)?)).try_id(id).map_err(|_| admit())?.try_child(control).map_err(|_| admit())?.try_build().map_err(|_| admit())
 }
 
 fn choice_row<'a>(windows: &semio_plugin::TreeWindows<'_>, command: &str, field: &str, label: LabelText, current: &str, choices: impl Iterator<Item = (&'a str, &'a str)>+Clone, frame_id: Option<&str>, page_id: Option<&str>) -> UiAssemblyResult<BuiltNode> {
@@ -401,6 +498,7 @@ fn parent_frame_fields(windows: &semio_plugin::TreeWindows<'_>, document: &Layou
     fields.retain(|field| !matches!(field.key.as_str(), "linkPath" | "linkWidth" | "linkHeight" | "dpi" | "colorProfile") && !field.key.starts_with("drawingText"));
     for field in &mut fields { field.key = format!("parent.{}", field.key); }
     let mut nodes: Vec<_> = fields.iter().map(|field| field_row("patchFrame", field, Some(frame.id()), Some(page_id))).collect::<UiAssemblyResult<_>>()?;
+    for row in card_rows(windows, "parent.", frame, page_id, document, labels) { nodes.push(row()?); }
     nodes.push(choice_row(windows, "patchFrame", "parent.layerId", labels.group_layer, frame.layer_id(), parent.layers.iter().map(|layer| (layer.id.as_str(), layer.name.as_str())), Some(frame.id()), Some(page_id))?);
     if let Frame::Text { story_id, thread_next, wrap_mode, .. } = frame {
         nodes.push(select_row("patchFrame", "parent.wrapMode", labels.wrap_mode, wrap_mode, [("none", labels.wrap_none.as_str()), ("box", labels.wrap_box.as_str()), ("contour", labels.wrap_contour.as_str())], Some(frame.id()), Some(page_id))?);
@@ -558,7 +656,7 @@ pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interactio
         frame_rows.push(lazy(|| frame_button(frame_id, page_id, "forward", labels.bring_forward)));
         frame_rows.push(lazy(|| frame_button(frame_id, page_id, "backward", labels.send_backward)));
     }
-    frame_rows.push(lazy(|| tree_item_desc("layout-play-inspector.frame.kind", ui_label(labels.kind.as_str())?, Some(frame_kind_label(&frame, labels).to_string()))));
+    frame_rows.push(lazy(|| tree_item_desc("layout-play-inspector.frame.kind", ui_label(labels.kind.as_str())?, Some(frame_kind_label(&frame, labels)))));
     if let Frame::Text { wrap_mode, story_id, thread_next, .. } = &frame {
         if let Some(story) = document.stories.iter().find(|story| story.id == *story_id) {
             frame_rows.push(lazy(|| chunked_text(windows, &format!("layout-play-inspector.selected.story.{}.content", story.id), &format!("story.{}.content", story.id), &story.content, labels.story, &text_chunks::fingerprint(story.content.as_bytes()))));
@@ -571,8 +669,12 @@ pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interactio
         frame_rows.push(lazy(|| frame_button(frame_id, page_id, "clearStyleRuns", labels.clear_style_runs)));
         if local { frame_rows.push(lazy(|| thread_select(windows, frame_id, page_id, thread_next, document, labels))); }
     }
-    if let Frame::Image { link_id, .. } = &frame {
-        if let Some(link) = document.links.iter().find(|link| link.id == *link_id) {
+    if local { frame_rows.extend(card_rows(windows, "", &frame, page_id, document, labels)); }
+    if let Some(link_id) = frame.link_id() {
+        if let Some(link) = document.links.iter().find(|link| link.id == link_id) {
+            if matches!(frame, Frame::Card { .. }) {
+                frame_rows.push(lazy(|| field_row("patchFrame", &Field { key: "linkPath".into(), label: labels.link_path, value: link.path.clone(), kind: InputKind::Text }, Some(frame_id), Some(page_id))));
+            }
             if !link.artifact_kind.is_empty() {
                 frame_rows.push(lazy(|| tree_item_desc("layout-play-inspector.frame.artifact", ui_label(labels.artifact.as_str())?, Some(format!("{} {}", link.artifact_kind, link.artifact_ref)))));
             }

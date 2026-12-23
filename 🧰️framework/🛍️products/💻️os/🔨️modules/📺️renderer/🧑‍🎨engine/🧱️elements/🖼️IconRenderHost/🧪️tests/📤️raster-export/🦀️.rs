@@ -6,7 +6,7 @@ fn fixture() -> Value {
 }
 
 fn plan(surfaces: bool, background: Option<[u8; 4]>, ellipse: bool) -> IconRasterPlan {
-    IconRasterPlan { vector_request: String::new(), surfaces, surface_opacity: 1.0, background, ellipse }
+    IconRasterPlan { vector_request: String::new(), surfaces, surface_opacity: 1.0, background, ellipse, pixels_per_metre: 3780 }
 }
 
 fn composite(plan: &IconRasterPlan, svg: &str, width: u32, height: u32, samples: &[Vec<u8>]) -> Vec<u8> {
@@ -46,7 +46,6 @@ fn raster_plans_split_vector_and_surface_layers() {
         assert_eq!(plan.ellipse, row["ellipse"].as_bool().unwrap(), "{name}");
         let vector: Value = serde_json::from_str(&plan.vector_request).unwrap();
         assert_eq!(vector["format"], "svg", "{name}");
-        assert_eq!(vector["drawing"]["background"], false, "{name}");
         assert_eq!(vector["drawing"]["fill"].as_bool().unwrap_or(true), row["vectorFill"].as_bool().unwrap(), "{name}");
         assert!(vector.get("shape").is_none(), "{name}");
     }

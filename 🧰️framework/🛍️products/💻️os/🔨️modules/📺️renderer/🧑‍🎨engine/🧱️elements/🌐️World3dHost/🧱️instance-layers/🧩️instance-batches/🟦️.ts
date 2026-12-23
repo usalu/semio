@@ -1,0 +1,169 @@
+/** 🧩️ Batched drawing of large world-3d documents, renderer free: which instances share one instanced draw, the buffers' bounded growth, the instance and outline matrices, the frame-sliced fill and the EN/DE progress and outline notices.
+ *
+ * 🧫️ Pinned by `🧪️tests/🧫️fixtures/🧩️instance-batches.json`.
+ */
+
+/** 📏️ Above this many instances a pane draws them batched; at or below it every instance keeps its own node. */
+export const WORLD_INSTANCE_BATCH_THRESHOLD = 512;
+/** 📦️ Instances one instanced draw holds; a larger group continues in further draws, so there is no upper count. */
+export const WORLD_INSTANCE_BATCH_CHUNK = 4096;
+const WORLD_INSTANCE_BATCH_MIN_CAPACITY = 64;
+/** ⏱️ Milliseconds of buffer writing per frame. */
+export const WORLD_INSTANCE_BATCH_SLICE_MS = 6;
+const WORLD_INSTANCE_BATCH_CLOCK_STRIDE = 128;
+/** 🧵️ Outline vertices one pane keeps in graphics memory (12 bytes each, 48 MiB in all). */
+export const WORLD_INSTANCE_OUTLINE_VERTEX_BUDGET = 4_194_304;
+
+export type WorldBatchSource = {
+  readonly id: string;
+  readonly meshId?: string;
+  readonly disabled?: boolean;
+  readonly smoothShading?: boolean;
+};
+
+export type WorldInstanceBatch = {
+  readonly key: string;
+  readonly meshId: string;
+  readonly disabled: boolean;
+  readonly flatShading: boolean;
+  readonly indexes: readonly number[];
+};
+
+export type WorldInstancePartition = {
+  readonly batches: readonly WorldInstanceBatch[];
+  readonly detailed: readonly number[];
+};
+
+/** 🗂️ Groups instances by mesh, lock state and shading into draws of at most {@link WORLD_INSTANCE_BATCH_CHUNK}. An appended instance never moves an earlier one to another slot. */
+export function partitionWorldInstances<T extends WorldBatchSource>(instances: readonly T[], isDetailed: (instance: T) => boolean, threshold: number = WORLD_INSTANCE_BATCH_THRESHOLD, chunk: number = WORLD_INSTANCE_BATCH_CHUNK): WorldInstancePartition {
+  const detailed: number[] = [];
+  if (instances.length <= threshold) {
+    for (let index = 0; index < instances.length; index += 1) detailed.push(index);
+    return { batches: [], detailed };
+  }
+  const groups = new Map<string, { meshId: string; disabled: boolean; flatShading: boolean; indexes: number[] }>();
+  for (let index = 0; index < instances.length; index += 1) {
+    const instance = instances[index]!;
+    if (isDetailed(instance)) {
+      detailed.push(index);
+      continue;
+    }
+    const meshId = instance.meshId ?? instance.id;
+    const disabled = instance.disabled === true;
+    const flatShading = instance.smoothShading === false;
+    const group = `${disabled ? 1 : 0}${flatShading ? 1 : 0}:${meshId}`;
+    let entry = groups.get(group);
+    if (!entry) groups.set(group, entry = { meshId, disabled, flatShading, indexes: [] });
+    entry.indexes.push(index);
+  }
+  const batches: WorldInstanceBatch[] = [];
+  for (const [group, entry] of groups) {
+    for (let start = 0; start < entry.indexes.length; start += chunk) {
+      batches.push({ key: `${start / chunk}/${group}`, meshId: entry.meshId, disabled: entry.disabled, flatShading: entry.flatShading, indexes: entry.indexes.slice(start, start + chunk) });
+    }
+  }
+  return { batches, detailed };
+}
+
+/** 🪜️ The buffer capacity for `count` instances: the next power of two, within one chunk. */
+export function worldBatchCapacity(count: number, chunk: number = WORLD_INSTANCE_BATCH_CHUNK): number {
+  let capacity = WORLD_INSTANCE_BATCH_MIN_CAPACITY;
+  while (capacity < count && capacity < chunk) capacity *= 2;
+  return Math.min(capacity, chunk);
+}
+
+/** 📐️ Writes the column-major model matrix of a position, unit quaternion and scale at `offset`. */
+export function writeWorldInstanceMatrix(target: Float32Array, offset: number, position: readonly number[], rotation: readonly number[] | undefined, scale: readonly number[]): void {
+  const [x = 0, y = 0, z = 0, w = 1] = rotation ?? [];
+  const [sx = 1, sy = 1, sz = 1] = scale;
+  const x2 = x + x, y2 = y + y, z2 = z + z;
+  const xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, wx = w * x2, wy = w * y2, wz = w * z2;
+  target[offset] = (1 - (yy + zz)) * sx;
+  target[offset + 1] = (xy + wz) * sx;
+  target[offset + 2] = (xz - wy) * sx;
+  target[offset + 3] = 0;
+  target[offset + 4] = (xy - wz) * sy;
+  target[offset + 5] = (1 - (xx + zz)) * sy;
+  target[offset + 6] = (yz + wx) * sy;
+  target[offset + 7] = 0;
+  target[offset + 8] = (xz + wy) * sz;
+  target[offset + 9] = (yz - wx) * sz;
+  target[offset + 10] = (1 - (xx + yy)) * sz;
+  target[offset + 11] = 0;
+  target[offset + 12] = position[0] ?? 0;
+  target[offset + 13] = position[1] ?? 0;
+  target[offset + 14] = position[2] ?? 0;
+  target[offset + 15] = 1;
+}
+
+/** 🧵️ Writes one instance's outline: the mesh's line vertices carried by the model matrix at `matrixOffset`, into slot `slot`. */
+export function writeWorldInstanceOutline(target: Float32Array, slot: number, source: ArrayLike<number>, matrix: ArrayLike<number>, matrixOffset: number): void {
+  const base = slot * source.length;
+  for (let vertex = 0; vertex + 2 < source.length; vertex += 3) {
+    const x = source[vertex]!, y = source[vertex + 1]!, z = source[vertex + 2]!;
+    for (let row = 0; row < 3; row += 1) {
+      target[base + vertex + row] = matrix[matrixOffset + row]! * x + matrix[matrixOffset + 4 + row]! * y + matrix[matrixOffset + 8 + row]! * z + matrix[matrixOffset + 12 + row]!;
+    }
+  }
+}
+
+/** ⏳️ Runs `write` from `start` until `total` or until the frame's slice is spent and returns the next index; at least one stride is always written. */
+export function advanceWorldBatchFill(start: number, total: number, write: (index: number) => void, now: () => number, sliceMs: number = WORLD_INSTANCE_BATCH_SLICE_MS, stride: number = WORLD_INSTANCE_BATCH_CLOCK_STRIDE): number {
+  const deadline = now() + sliceMs;
+  let index = start;
+  while (index < total) {
+    const end = Math.min(total, index + stride);
+    for (; index < end; index += 1) write(index);
+    if (now() >= deadline) break;
+  }
+  return index;
+}
+
+/** 🧮️ How many of each batch's instances get an outline within the vertex budget, first batch first. */
+export function worldOutlineAllowance(batches: readonly { readonly count: number; readonly verticesPerInstance: number }[], budget: number = WORLD_INSTANCE_OUTLINE_VERTEX_BUDGET): { readonly allowed: readonly number[]; readonly shown: number; readonly total: number } {
+  let left = budget, shown = 0, total = 0;
+  const allowed = batches.map(({ count, verticesPerInstance }) => {
+    if (verticesPerInstance <= 0) return 0;
+    const fits = Math.min(count, Math.floor(left / verticesPerInstance));
+    left -= fits * verticesPerInstance;
+    shown += fits;
+    total += count;
+    return fits;
+  });
+  return { allowed, shown, total };
+}
+
+export type WorldBatchStatus = {
+  readonly drawn: number;
+  readonly total: number;
+  readonly outlined: number;
+  readonly outlinable: number;
+};
+
+/** 🗃️ Holds one pane's latest status outside React state, so a filling document re-renders its status line only. */
+export function createWorldBatchStatusStore() {
+  let status: WorldBatchStatus | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: (): WorldBatchStatus | null => status,
+    subscribe: (listener: () => void): (() => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    publish: (next: WorldBatchStatus | null): void => {
+      if (status?.drawn === next?.drawn && status?.total === next?.total && status?.outlined === next?.outlined && status?.outlinable === next?.outlinable) return;
+      status = next;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+/** 💬️ The line a pane shows while it draws and where graphics memory bounds the outlines; `null` once nothing needs saying. */
+export function worldBatchStatusText(status: WorldBatchStatus, locale: string): string | null {
+  const german = locale.toLowerCase().startsWith("de");
+  const number = new Intl.NumberFormat(german ? "de-DE" : "en-US");
+  const lines: string[] = [];
+  if (status.drawn < status.total) lines.push(german ? `${number.format(status.drawn)} von ${number.format(status.total)} Objekten gezeichnet …` : `Drawing ${number.format(status.drawn)} of ${number.format(status.total)} objects …`);
+  if (status.outlined < status.outlinable) lines.push(german ? `Umrisse für ${number.format(status.outlined)} von ${number.format(status.outlinable)} Objekten (Grafikspeichergrenze).` : `Outlines for ${number.format(status.outlined)} of ${number.format(status.outlinable)} objects (graphics memory limit).`);
+  return lines.length > 0 ? lines.join(" ") : null;
+}

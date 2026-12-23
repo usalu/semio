@@ -16,6 +16,14 @@ pub const ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES: usize = 1_048_576;
 pub const ARTIFACT_STORE_ONE_ITEM_MAXIMUM_RETRIES: u8 = 2;
 pub const ARTIFACT_STORE_ONE_ITEM_ID_BYTES: usize = 256;
 
+/// 📡️ The most bytes one operation may encode to and still sync: one document backbone message, less 4 KiB kept
+/// for its envelope headers.
+pub const ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES: usize = semio_os_spr::DOCUMENT_BACKBONE_CUT_BYTES - 4_096;
+/// 📡️ The most bytes all operations of one edit may encode to together, headers included: the edit travels in one batch.
+pub const ARTIFACT_STORE_EDIT_MAXIMUM_BYTES: usize = semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES - 65_536;
+/// 📨️ The bytes one operation's envelope is charged for beside its payload.
+const ARTIFACT_STORE_ENVELOPE_HEADER_BYTES: usize = 512;
+
 /// 🧮 Exact capacity declaration checked before a retained one-item preparation receives
 /// the immutable base root or mutation owner.
 ///
@@ -55,12 +63,32 @@ impl ArtifactStoreOneItemFootprint {
     /// [`VcsError::TooLarge`] (`mutation.too-large`, a framework notice) above [`ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS`],
     /// before any preparation, so the runtime tells the person instead of the batch admission failing closed.
     pub fn for_gesture<P, M: Mutation<P>>(mutations: &[M]) -> Result<Self, VcsError> {
-        Self::for_gesture_iter::<P, M>(mutations)
+        Self::for_rows(mutations.iter().fold(0usize, |rows, mutation| rows.saturating_add(Self::for_leaf::<P, M>(mutation, 0).work_items)))
     }
 
-    /// 📚️ Checks the same declared row bounds for separately retained mutation pages.
-    pub fn for_gesture_iter<'a, P, M: Mutation<P> + 'a>(mutations: impl IntoIterator<Item = &'a M>) -> Result<Self, VcsError> {
-        let rows = mutations.into_iter().fold(0usize, |rows, mutation| rows.saturating_add(Self::for_leaf::<P, M>(mutation, 0).work_items));
+    /// 📚️ The admission of a gesture about to be recorded: every [`Mutation::sync_bounded`] operation must fit one sync
+    /// message, else [`VcsError::EditTooLarge`] (`sync.edit-too-large`), and the same declared row bounds as
+    /// [`Self::for_gesture`] hold.
+    pub fn for_gesture_iter<'a, P, M: Mutation<P> + protocol::OpBinary + 'a>(mutations: impl IntoIterator<Item = &'a M>) -> Result<Self, VcsError> {
+        let mut rows = 0usize;
+        let mut edit_bytes = 0usize;
+        for mutation in mutations {
+            if mutation.sync_bounded() {
+                let bytes = mutation.encode_op().map_err(|error| VcsError::Serialize(error.to_string()))?.len();
+                if bytes > ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES {
+                    return Err(VcsError::EditTooLarge { bytes, capacity: ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES });
+                }
+                edit_bytes = edit_bytes.saturating_add(bytes + ARTIFACT_STORE_ENVELOPE_HEADER_BYTES);
+                if edit_bytes > ARTIFACT_STORE_EDIT_MAXIMUM_BYTES {
+                    return Err(VcsError::EditTooLarge { bytes: edit_bytes, capacity: ARTIFACT_STORE_EDIT_MAXIMUM_BYTES });
+                }
+            }
+            rows = rows.saturating_add(Self::for_leaf::<P, M>(mutation, 0).work_items);
+        }
+        Self::for_rows(rows)
+    }
+
+    fn for_rows(rows: usize) -> Result<Self, VcsError> {
         if rows > ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS {
             return Err(VcsError::TooLarge { rows, capacity: ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS });
         }

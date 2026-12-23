@@ -7,11 +7,17 @@
         "Label",
         "Format",
         "Shape",
-        "Width",
-        "Height"
+        "Width (px)",
+        "Height (px)",
+        "Width (mm)",
+        "Height (mm)",
+        "Resolution (dpi)",
+        "Scale 1 : n (no effect in perspective)"
       ],
       "summary": "Inspection",
-      "mappings": "Layer mappings"
+      "sections": { "layers": "Layers", "styles": "Layer styles", "orphans": "Not in this model" },
+      "reading": "Reading layers from the scene view…",
+      "remove": "Remove mapping"
     },
     {
       "locale": "de",
@@ -20,11 +26,17 @@
         "Bezeichnung",
         "Format",
         "Form",
-        "Breite",
-        "Höhe"
+        "Breite (px)",
+        "Höhe (px)",
+        "Breite (mm)",
+        "Höhe (mm)",
+        "Auflösung (dpi)",
+        "Maßstab 1 : n (in Perspektive ohne Wirkung)"
       ],
       "summary": "Inspektion",
-      "mappings": "Ebenenzuordnungen"
+      "sections": { "layers": "Ebenen", "styles": "Ebenenstile", "orphans": "Nicht in diesem Modell" },
+      "reading": "Ebenen werden aus der Szenenansicht gelesen…",
+      "remove": "Zuordnung entfernen"
     }
   ],
   "editableFields": [
@@ -70,22 +82,87 @@
     "visibleWidth",
     "hiddenWidth",
     "outlineWidth",
+    "sectionWidth",
     "lineEasing",
     "creaseAngle",
     "intersectionLines",
-    "fillStyle",
-    "addLayerMapping"
+    "fillStyle"
   ],
   "toneDrawingFields": [
     "fillStyle",
-    "fillTones",
-    "addLayerMapping"
+    "fillTones"
   ],
-  "layerMappingSources": [
-    "Walls",
-    "Roof"
-  ],
+  "layers": {
+    "report": [
+      "Walls",
+      "",
+      "Glass",
+      "Walls"
+    ],
+    "mappings": [
+      {
+        "source": "Walls",
+        "target": "Structure"
+      },
+      {
+        "source": "Glass",
+        "visible": false
+      },
+      {
+        "source": "Roof"
+      }
+    ],
+    "unread": {
+      "styles": [
+        "Walls → Structure",
+        "Glass",
+        "Roof"
+      ],
+      "switches": [
+        {
+          "label": "Walls → Structure",
+          "field": "layerMapping:visible:Walls",
+          "on": true
+        },
+        {
+          "label": "Glass",
+          "field": "layerMapping:visible:Glass",
+          "on": false
+        },
+        {
+          "label": "Roof",
+          "field": "layerMapping:visible:Roof",
+          "on": true
+        }
+      ]
+    },
+    "read": {
+      "styles": [
+        "Glass",
+        "Walls → Structure"
+      ],
+      "switches": [
+        {
+          "label": "Glass",
+          "field": "layerMapping:visible:Glass",
+          "on": false
+        },
+        {
+          "label": "Walls → Structure",
+          "field": "layerMapping:visible:Walls",
+          "on": true
+        }
+      ],
+      "orphans": [
+        {
+          "label": "Roof",
+          "field": "removeLayerMapping:Roof"
+        }
+      ]
+    }
+  },
   "numericLimits": {
+    "sectionWidth": {"allow": [0.1, 3, 64], "refuse": [0, 65]},
     "zoom": {
       "allow": [
         0.1,

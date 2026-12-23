@@ -17,7 +17,7 @@ import { runtimeExecutableV1 } from "../../../⚙️runtime/🏷️identity/🟦
 import { runtimeTestArgumentsV1 } from "../../../⚙️runtime/🚀️process/🟦️.ts";
 
 /** 🗺️ Every surface producer crate, bottom up; the facade last. */
-const SURFACE_PACKAGES = ["semio-framework-surface-terrain", "semio-framework-surface-paint", "semio-framework-surface-node-graph", "semio-framework-surface"];
+const SURFACE_PACKAGES = ["semio-framework-surface-terrain", "semio-framework-surface-paint-snapping", "semio-framework-surface-paint-rulers", "semio-framework-surface-paint-transform-gesture", "semio-framework-surface-paint-pixel-keys", "semio-framework-surface-paint", "semio-framework-surface-node-graph", "semio-framework-surface"];
 
 export class WasmScript extends BundleScript {
   async run(): Promise<void> {

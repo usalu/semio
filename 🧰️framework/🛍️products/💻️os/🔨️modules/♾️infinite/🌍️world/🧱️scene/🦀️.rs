@@ -135,6 +135,9 @@ pub struct WorldAssetsState {
     /// [`step_world3d_brush_mesh_announce`].
     pub brush_mesh_announced: HashMap<String, u64>,
 
+    /// 🗂️ Mesh id → the layer token THIS surface last answered.
+    pub source_layers_announced: HashMap<String, String>,
+
     /// 🥽️ The ONE `registerBrushMesh` page run this surface has in flight. One page leaves per
     /// frame, so a user action never queues behind more than a single page — React's
     /// `drainPuzzle3dBrushMeshQueue` back pressure, expressed as a frame cursor.
@@ -323,6 +326,7 @@ impl WorldAssetsState {
             pending_glb_urls: HashSet::new(),
             pending_image_urls: HashSet::new(),
             brush_mesh_announced: HashMap::new(),
+            source_layers_announced: HashMap::new(),
             brush_mesh_run: None,
             brush_mesh_feedback_digest: None,
             brush_mesh_enabled: false,

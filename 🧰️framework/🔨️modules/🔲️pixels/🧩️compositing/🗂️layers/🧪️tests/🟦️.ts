@@ -4,11 +4,15 @@ import Ajv from "ajv";
 import sharp from "sharp";
 import fixture from "./🧫️fixtures/🔣️.json";
 import bands from "./🧫️fixtures/🎞️bands.json";
+import canvases from "./🧫️fixtures/🖼️canvas.json";
 import schema from "../🧬️schema/🔣️.json";
+import adjust from "../../../🎛️adjust/🧬️schema/🔣️.json";
 import {CompositeJob} from "../../🟦️.ts";
+import effects from "../../🧪️tests/🎛️effect-content/🔣️.json";
+import type {Effect} from "../../../🎛️adjust/🟦️.ts";
 import {RasterStackJob,type RasterStackLayer} from "../🟦️.ts";
 const images=()=>Object.fromEntries(Object.entries(fixture.images).map(([key,image])=>[key,{...image,pixels:Uint8Array.from(image.pixels)}]));
-const validate=new Ajv({strict:false}).compile<{layers:RasterStackLayer[]}>(schema);
+const validate=new Ajv({strict:false,validateSchema:false}).addSchema({...adjust,$id:new URL(adjust.$id,schema.$id).href}).compile<{layers:RasterStackLayer[]}>(schema);
 /** 🔏️ Admits one fixture layer list through the shared schema, so the job receives exactly the validated stack. */
 const admitted=(layers:unknown):RasterStackLayer[]=>{const input={layers,images:fixture.images};if(!validate(input))throw new Error(JSON.stringify(validate.errors));return input.layers;};
 for(const row of fixture.cases)test(row.name,async()=>{
@@ -110,4 +114,39 @@ test("the odd-sized band canvas matches libvips at every probe",async()=>{
     expect([...image.pixels.subarray(at,at+4)]).toEqual(probe.rgba);
     probe.rgba.forEach((value,channel)=>expect(Math.abs(reference[at+channel]!-value)).toBeLessThanOrEqual(1));
   }
+});
+
+test("effect layers of a stack give the bytes of the compositor cases",()=>{
+  const transform={x:0,y:0,a:1,b:0,c:0,d:1},common={visible:true,blendMode:"normal" as const,transform};
+  for(const row of effects.cases){
+    const image=effects.images[row.image as keyof typeof effects.images];
+    const stack:RasterStackLayer[]=[{...common,id:"base",opacity:1,kind:"pixel",imageKey:"base"},{...common,id:"effect",opacity:row.opacity,kind:"effect",effect:row.effect as Effect}];
+    expect(validate({layers:stack,images:fixture.images})).toBe(true);
+    expect([...finish(new RasterStackJob({layers:stack,images:{base:{width:image.width,height:image.height,pixels:Uint8Array.from(image.pixels)}}})).image.pixels]).toEqual(row.expected);
+  }
+});
+
+/** 🖼️ Cuts the canvas out of the first image placed on a transparent sheet by libvips; a clipping layer above restricts it with `dest-in`. */
+async function canvasOracle(row:(typeof canvases.cases)[number]):Promise<Buffer> {
+  const {x,width,height}=row.canvas,margin=8,raw={width:2,height:1,channels:4 as const};
+  if(!row.layers.length)return Buffer.alloc(width*height*4);
+  const bytes=(key:string)=>Buffer.from(canvases.images[key as keyof typeof canvases.images].pixels);
+  const [base,clipped]=row.layers;
+  let pixels=bytes(base!.imageKey);
+  if(clipped)pixels=await sharp(bytes(clipped.imageKey),{raw}).composite([{input:pixels,raw,blend:"dest-in"}]).raw().toBuffer();
+  const sheet=await sharp(pixels,{raw}).extend({left:margin,right:margin,background:{r:0,g:0,b:0,alpha:0}}).raw().toBuffer();
+  return sharp(sheet,{raw:{width:2+2*margin,height,channels:4}}).extract({left:margin+x+1,top:0,width,height}).raw().toBuffer();
+}
+for(const row of canvases.cases)test(row.name,async()=>{
+  const layers=row.layers as unknown as RasterStackLayer[];
+  expect(validate({layers,images:canvases.images,canvas:row.canvas})).toBe(true);
+  const pixels=Object.fromEntries(Object.entries(canvases.images).map(([key,image])=>[key,{...image,pixels:Uint8Array.from(image.pixels)}]));
+  const job=new RasterStackJob({layers,images:pixels,canvas:row.canvas});
+  while(!job.advance(16).done){}
+  const result=job.result();
+  expect([result.image.width,result.image.height,result.empty]).toEqual([row.canvas.width,row.canvas.height,row.empty]);
+  expect(result.origin).toEqual<readonly number[]>([row.canvas.x,row.canvas.y]);
+  expect([...result.image.pixels]).toEqual(row.expected);
+  const oracle=await canvasOracle(row);
+  for(let at=0;at<oracle.length;at+=4){expect(Math.abs(row.expected[at+3]!-oracle[at+3]!)).toBeLessThanOrEqual(1);if(row.expected[at+3]!==0)for(let c=0;c<3;c++)expect(Math.abs(row.expected[at+c]!-oracle[at+c]!)).toBeLessThanOrEqual(1);}
 });

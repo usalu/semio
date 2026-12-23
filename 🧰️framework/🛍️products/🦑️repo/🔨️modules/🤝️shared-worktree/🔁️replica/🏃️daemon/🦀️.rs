@@ -331,20 +331,23 @@ fn walk_follow_delay(verifying: bool, idle: bool, cost: u64, poll: u64, cap: u64
     (verifying && idle).then_some(poll.max(cost.min(cap)))
 }
 
-fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, failures: &mut Failures, tree: &mut epoch::Epoch, due: &mut u64, now: u64, draining: bool, verifying: bool, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<bool, EngineError> {
+fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, failures: &mut Failures, tree: &mut epoch::Epoch, due: &mut u64, now: u64, draining: bool, published: u64, verifying: bool, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<bool, EngineError> {
     let (sliced, mut changed) = (Instant::now(), false);
-    while now >= *due {
+    if now < *due { return Ok(false); }
+    loop {
         *due = now + pace("pollMilliseconds");
         let queued = replica.queue.len();
         far_jump(replica, now, emit);
         let room = |bytes: u64| !disk.borrow_mut().check(bytes as f64).short;
+        let budget = follow_budget(follow_slice_milliseconds(queued, draining), published, pace("drainFollowSliceMilliseconds"));
         let started = Instant::now();
-        let followed = replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(follow_slice_milliseconds(queued, draining))), stop: cancelled, room: &room })?;
+        let followed = replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(budget)), stop: cancelled, room: &room })?;
         let idle = verifying && walk_follow_ready(draining, replica.open_queue(), followed.more, followed.kept > 0 || followed.held > 0, !replica.capped.is_empty(), !replica.pending_is_empty(), !replica.read_faults_empty()) && replica.sync_complete();
         if let Some(delay) = walk_follow_delay(verifying, idle, started.elapsed().as_millis() as u64, pace("pollMilliseconds"), pace("walkFollowIdleMaximumMilliseconds")) { *due = wall_ms().saturating_add(delay); }
         if followed.held > 0 { failures.note("disk-short", now); }
         if followed.applied + followed.dropped + followed.kept > 0 { changed = true; tree.bump(); emit(notice("applied", "daemon.applied", &[("applied", followed.applied.to_string()), ("dropped", followed.dropped.to_string())])); }
-        if followed.applied == 0 || followed.held > 0 || queued == 0 || replica.queue.is_empty() || sliced.elapsed() >= Duration::from_millis(follow_slice_milliseconds(queued, draining)) || cancelled() { break; }
+        let idle_read = replica.pending_is_empty() && (followed.applied == 0 || queued == 0 || replica.queue.is_empty());
+        if idle_read || followed.held > 0 || sliced.elapsed() >= Duration::from_millis(budget) || cancelled() { break; }
     }
     Ok(changed)
 }
@@ -354,6 +357,17 @@ struct Clock { drift: u64, git: u64, follow: u64, health: u64, status: u64, atte
 fn flush_deadline(queued: usize, added: usize, now: u64, deadline: u64, delay: u64) -> u64 {
     if queued == 0 && added > 0 { now.saturating_add(delay) } else { deadline }
 }
+
+/// 🪟️ The next `limit` outstanding paths after `after`, wrapping around, so that paths which are held and come back never starve the others and one turn publishes a bounded step.
+fn publish_window(pending: &BTreeSet<String>, after: &mut String, limit: usize) -> Vec<String> {
+    let past = pending.range::<str, _>((std::ops::Bound::Excluded(after.as_str()), std::ops::Bound::Unbounded));
+    let list: Vec<String> = past.chain(pending.range::<str, _>((std::ops::Bound::Unbounded, std::ops::Bound::Included(after.as_str())))).take(limit).cloned().collect();
+    if let Some(last) = list.last() { after.clone_from(last); }
+    list
+}
+
+/// ⚖️ The follow time of one turn: its configured slice, and as long as the last publish step took up to `cap`, so that reading and applying never starve behind publishing.
+fn follow_budget(base: u64, published: u64, cap: u64) -> u64 { base.max(published.min(cap)) }
 
 /// 📬️ Retains each outstanding path once while counting repeated events for the tree epoch.
 fn record_pending_paths(paths: impl IntoIterator<Item = String>, pending: &mut BTreeSet<String>, hot: &mut BTreeMap<String, u64>, now: u64) -> usize {
@@ -375,6 +389,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     let mut retirement_latched = false;
     let (mut was_working, mut last_turn) = (true, wall_ms());
     let (mut touched, mut hot) = (BTreeSet::<String>::new(), BTreeMap::<String, u64>::new());
+    let (mut published_to, mut published_for) = (String::new(), 0u64);
     let mut walk_deferrals = 0u32;
     let mut peak = 0u64;
     let mut persist_gap = pace("persistMilliseconds");
@@ -395,6 +410,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     let mut seal = SealRecheck::new(wall_ms(), pace("sealRecheckMilliseconds"), { let store = replica.settings.store.clone(); Arc::new(move || semio_framework_replica_native::sealed(&store, &report::code_digest())) });
     for line in opened { emit(line); }
     while !cancelled() && !supervision.restarting() {
+        published_for = 0;
         let now = wall_ms();
         TURNS.fetch_add(1, Ordering::Relaxed);
         let mut laps = Laps::new(phase);
@@ -424,7 +440,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         replica.apply_state.limits.stage_workers = if draining { base_workers.max(pace("drainStageWorkers") as usize) } else { base_workers };
         let mut busy = false;
         if store_ok && synced && retired == Some(true) {
-            match follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, false, cancelled, &mut *emit) {
+            match follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, published_for, false, cancelled, &mut *emit) {
                 Ok(changed) => { failures.streak = 0; if changed { dirty = true; busy = true; } }
                 Err(error) => { failures.note(kind_of(&error), now); emit(notice("error", "daemon.error", &[("reason", text_of(&error))])); }
             }
@@ -479,10 +495,14 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 } else { laps.mark("watch"); }
                 replica.stop_checks = cancelled();
                 if !holding && !touched.is_empty() && now >= clock.flush {
-                    let list: Vec<_> = std::mem::take(&mut touched).into_iter().collect();
+                    let list = publish_window(&touched, &mut published_to, pace("publishTurnPaths") as usize);
+                    for path in &list { touched.remove(path); }
+                    let waiting = !touched.is_empty();
+                    let spent = Instant::now();
                     let done = replica.publish_paths(&list)?;
-                    touched = done.retry.into_iter().collect();
-                    clock.flush = now + pace("debounceMilliseconds");
+                    published_for = spent.elapsed().as_millis() as u64;
+                    touched.extend(done.retry);
+                    clock.flush = if waiting { now } else { now + pace("debounceMilliseconds") };
                     if done.published + done.deleted > 0 { dirty = true; busy = true; emit(notice("published", "daemon.published", &[("published", done.published.to_string()), ("deleted", done.deleted.to_string()), ("waited", wall_ms().saturating_sub(noted).to_string())])); }
                     if replica.paused { emit(notice("blocked", "daemon.delete-breaker", &[])); }
                 }
@@ -506,6 +526,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                     let spent = Instant::now();
                     let done = replica.publish_paths(&list)?;
                     let cost = spent.elapsed().as_secs_f64() * 1000.0;
+                    published_for = published_for.saturating_add(cost as u64);
                     tiers::record(replica, Tier::Hot, cost, pace("hotMilliseconds"), pace("hotDutyPercent"));
                     clock.hot = wall_ms() + pace("hotMilliseconds").max((cost * (100.0 / pace("hotDutyPercent") as f64 - 1.0)) as u64);
                     if done.published + done.deleted > 0 { dirty = true; busy = true; }
@@ -523,7 +544,9 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                     } else if run.cursor < run.paths.len() {
                         let end = (run.cursor + pace("walkChunk") as usize).min(run.paths.len());
                         replica.sampling = false;
+                        let spent = Instant::now();
                         let done = replica.publish_paths(&run.paths[run.cursor..end]);
+                        published_for = published_for.saturating_add(spent.elapsed().as_millis() as u64);
                         replica.sampling = true;
                         let done = done?;
                         touched.extend(done.retry.iter().cloned());
@@ -549,7 +572,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 }
                 if let Some((path, done, total)) = replica.check_progress.clone() { phase.mark("pack-check"); phase.progress(done, total); emit(notice("progress", "daemon.pack-check.progress", &[("path", path), ("done", done.to_string()), ("total", total.to_string())])); }
                 laps.mark("walk");
-                if follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, walk.as_ref().is_some_and(|run| run.uninterrupted), cancelled, &mut *emit)? { dirty = true; busy = true; }
+                if follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, published_for, walk.as_ref().is_some_and(|run| run.uninterrupted), cancelled, &mut *emit)? { dirty = true; busy = true; }
                 laps.mark("follow");
                 if watching && now >= clock.git {
                     let spent = Instant::now();

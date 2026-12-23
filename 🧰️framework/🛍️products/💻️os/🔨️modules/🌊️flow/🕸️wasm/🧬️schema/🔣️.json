@@ -11,7 +11,7 @@
     "FlowOperationCode": {
       "type": "integer",
       "minimum": 2500,
-      "maximum": 2610
+      "maximum": 2614
     },
     "FlowPackageExportEntry": {
       "oneOf": [
@@ -58,12 +58,12 @@
         },
         "operations": {
           "type": "object",
-          "minProperties": 109,
-          "maxProperties": 109,
+          "minProperties": 113,
+          "maxProperties": 113,
           "additionalProperties": {
             "type": "integer",
             "minimum": 2500,
-            "maximum": 2610
+            "maximum": 2614
           }
         },
         "events": {
@@ -90,8 +90,8 @@
         },
         "arguments": {
           "type": "object",
-          "minProperties": 109,
-          "maxProperties": 109,
+          "minProperties": 113,
+          "maxProperties": 113,
           "additionalProperties": {
             "type": "array",
             "maxItems": 8,

@@ -31,8 +31,8 @@ impl FlowHost {
                 let accepted=value.as_object().is_some_and(|object|object.len()==4)&&value.get("version")==Some(&semio_framework_pack_json::Value::Number(1.into()))&&value.get("generation").and_then(|row|row.as_str()).is_some_and(|generation|generation.parse::<u64>().is_ok_and(|number|number.to_string()==generation))&&value.get("source").is_some_and(|source|semio_framework_pack_json::value_eq_ignoring_object_order(source,&Self::scene_evaluation_source(&self.host_snapshot,&self.kind_infos)));
                 if !accepted{return Ok(false)}
                 if matches!(value.get("channels"),Some(semio_framework_pack_json::Value::Null)){
-                    for widget in &mut self.host_snapshot.widgets{if let Widget::OutputPreview{preview,..}=widget{std::mem::replace(preview,Dictionary::new()).retire_cold();}}
-                    self.sync_dag_display_from_widgets();self.dag.graph.fit_preview_sizes();return Ok(true)
+                    let mut cleared=std::collections::BTreeSet::new();for widget in &mut self.host_snapshot.widgets{if let Widget::OutputPreview{id,preview,..}=widget{if *preview!=Dictionary::new(){std::mem::replace(preview,Dictionary::new()).retire_cold();cleared.insert(id.clone());}}}
+                    self.sync_dag_display(&cleared);return Ok(true)
                 }
                 let Some(channels)=value.get("channels").and_then(|row|row.as_object())else{return Ok(false)};
                 let valid=channels.iter().all(|(_,row)|{
@@ -43,8 +43,13 @@ impl FlowHost {
                     })))
                 });
                 if !valid{return Ok(false)}
-                let outputs=outputs_from_channel_eval_json(&semio_framework_pack_json::to_string(value.get("channels").unwrap()));
+                let rows=semio_framework_pack_json::to_string(value.get("channels").unwrap());
+                let outputs=outputs_from_channel_eval_json(&rows);
+                let inputs=inputs_from_channel_eval_json(&rows);
+                let errors=channels.iter().filter_map(|(id,row)|row.as_object()?.get("error")?.as_str().map(|message|(id.to_string(),message.to_string()))).collect();
                 self.apply_preview_outputs(&outputs);
+                self.publish_node_outcomes(&inputs,&outputs,&errors);
+                inputs.retire_cold();
                 outputs.retire_cold();
                 return Ok(true)
             }
@@ -103,6 +108,7 @@ impl FlowHost {
         let original=FlowBaselineLeases{snapshot:self.previous_snapshot.take(),channels:self.previous_channels.take(),current:self.current_channels.take()};
         if original.snapshot.is_some()||original.channels.is_some()||original.current.is_some(){self.baseline_retirement=Some(ControlledRetirement::new(FlowPublicationDisplaced{publication:None,text:None,display:None,exports:None,pending:Vec::new(),remaining:Vec::new(),snapshot:None,leases:original}).unwrap_or_else(|_|unreachable!("original baseline leases are supported")));}
         self.previous_snapshot=snapshot;self.current_channels=channels.clone();self.previous_channels=channels;self.baseline_registry_generation=registry_generation;
+        self.publish_current_outcomes();
         Ok(RetainedCloneProgress{copied_items:1,..Default::default()})
     }
 
@@ -203,6 +209,7 @@ impl FlowHost {
         self.current_channels=owner.shared_channels.take();
         if owner.converged{self.previous_snapshot=owner.shared_snapshot.take();self.previous_channels=self.current_channels.clone();self.baseline_registry_generation=owner.generation;}
         self.pending_baseline_publication=None;
+        self.publish_current_outcomes();
         let progress=RetainedCloneProgress{copied_items:1,..empty};self.baseline_publication_progress=progress;
         Ok(if self.baseline_publication_terminal_is_empty(){RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})
     }
@@ -260,7 +267,7 @@ impl FlowHost {
     }
 
     /// ⚙️ Marks one actively computing widget and downstream widgets as stale.
-    pub fn set_node_statuses(&mut self,statuses:&DagNodeStatuses){set_node_statuses(&mut self.dag.graph, &mut self.dag.paint, statuses);}
+    pub fn set_node_statuses(&mut self,statuses:&DagNodeStatuses){set_node_statuses(&mut self.dag.graph, &mut self.dag.paint, statuses);self.publish_node_errors(statuses);}
 
     pub fn set_computing_progress(&mut self, active_widget_id: Option<&str>, stale_widget_ids: &[String]) {
         set_computing_progress(&mut self.dag.graph, &mut self.dag.paint, active_widget_id, stale_widget_ids);

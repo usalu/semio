@@ -236,6 +236,124 @@ impl FsArtifactChunkCasStorage {
     }
 }
 
+impl FsArtifactChunkCasStorage {
+    async fn stage_object(&self, parent: &Path, bytes: &[u8]) -> Result<PathBuf, AuthorityError> {
+        use tokio::io::AsyncWriteExt as _;
+        let nonce = self.nonce.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let temporary = parent.join(format!(".{}.{}.tmp", std::process::id(), nonce));
+        let mut options = tokio::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        let mut file = options.open(&temporary).await.map_err(|_| AuthorityError::Store("artifact CAS filesystem temporary create failed".to_string()))?;
+        file.write_all(bytes).await.map_err(|_| AuthorityError::Store("artifact CAS filesystem object write failed".to_string()))?;
+        file.sync_all().await.map_err(|_| AuthorityError::Store("artifact CAS filesystem object sync failed".to_string()))?;
+        Ok(temporary)
+    }
+
+    async fn install_object(temporary: &Path, target: &Path) -> Result<bool, AuthorityError> {
+        let inserted = match tokio::fs::hard_link(temporary, target).await {
+            Ok(()) => true,
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => false,
+            Err(_) => {
+                let _ = tokio::fs::remove_file(temporary).await;
+                return Err(AuthorityError::Store("artifact CAS filesystem atomic install failed".to_string()));
+            }
+        };
+        let _ = tokio::fs::remove_file(temporary).await;
+        Ok(inserted)
+    }
+
+    fn space_root(&self, space_id: &str) -> Result<PathBuf, AuthorityError> {
+        Ok(self.root.join(hex_lower(&space_digest(space_id)?.0)))
+    }
+
+    fn entry_exists(path: &Path) -> Result<bool, AuthorityError> {
+        Self::reject_symlink(path)?;
+        match std::fs::symlink_metadata(path) {
+            Ok(_) => Ok(true),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(_) => Err(AuthorityError::Store("artifact CAS filesystem leaf metadata failed".into())),
+        }
+    }
+
+    pub(super) fn write_blob_usage(&self, space_id: &str, charged: u64, pending: ArtifactHash, pending_bytes: u64) -> Result<(), AuthorityError> {
+        let mut record = Vec::with_capacity(ARTIFACT_CAS_BLOB_USAGE_DOMAIN_V1.len() + 80);
+        record.extend_from_slice(ARTIFACT_CAS_BLOB_USAGE_DOMAIN_V1);
+        record.extend_from_slice(&charged.to_be_bytes());
+        record.extend_from_slice(&pending.0);
+        record.extend_from_slice(&pending_bytes.to_be_bytes());
+        let checksum = Sha256::digest(&record);
+        record.extend_from_slice(&checksum);
+        Self::write_fence(&self.space_root(space_id)?.join("blob-usage-v1"), &record)
+    }
+
+    fn read_blob_usage(&self, space_id: &str) -> Result<u64, AuthorityError> {
+        let path = self.space_root(space_id)?.join("blob-usage-v1");
+        if !Self::entry_exists(&path)? {
+            return Ok(0);
+        }
+        let record = Self::read_fence(&path)?;
+        let invalid = || AuthorityError::Store("artifact CAS filesystem blob usage is invalid".into());
+        let start = ARTIFACT_CAS_BLOB_USAGE_DOMAIN_V1.len();
+        if record.len() != start + 80 || !record.starts_with(ARTIFACT_CAS_BLOB_USAGE_DOMAIN_V1) || Sha256::digest(&record[..start + 48]) != record[start + 48..] {
+            return Err(invalid());
+        }
+        let charged = u64::from_be_bytes(record[start..start + 8].try_into().map_err(|_| invalid())?);
+        let pending = ArtifactHash(record[start + 8..start + 40].try_into().map_err(|_| invalid())?);
+        let pending_bytes = u64::from_be_bytes(record[start + 40..start + 48].try_into().map_err(|_| invalid())?);
+        let key = ArtifactCasObjectKey { space_id: space_id.to_string(), kind: ArtifactCasObjectKind::Blob, digest: pending };
+        let installed = pending_bytes > 0 && Self::entry_exists(&self.object_path(&key)?)?;
+        Ok(charged.saturating_add(if installed { pending_bytes } else { 0 }))
+    }
+}
+
+impl ArtifactBlobCasStorage for FsArtifactChunkCasStorage {
+    async fn put_blob_within_quota(&self, key: &ArtifactCasObjectKey, bytes: &[u8], quota_bytes: u64, context: &OperationContext<'_>) -> Result<ArtifactCasBlobPutOutcome, AuthorityError> {
+        context.checkpoint()?;
+        require_blob_key(key)?;
+        validate_object(key, bytes)?;
+        let space_root = self.space_root(&key.space_id)?;
+        let target = self.object_path(key)?;
+        let parent = target.parent().ok_or_else(|| AuthorityError::Store("artifact CAS filesystem object parent missing".to_string()))?;
+        tokio::fs::create_dir_all(parent).await.map_err(|_| AuthorityError::Store("artifact CAS filesystem object directory create failed".to_string()))?;
+        self.validate_object_parents(key)?;
+        let _fence = self.acquire_file_fence(&space_root.join("blob.lock"), context).await?;
+        if Self::entry_exists(&target)? {
+            return if self.read_path(key, &target, context).await? == bytes { Ok(ArtifactCasBlobPutOutcome::AlreadyPresent) } else { Err(AuthorityError::Store("artifact CAS immutable key collision".to_string())) };
+        }
+        let charged = self.read_blob_usage(&key.space_id)?;
+        let total = charged.saturating_add(bytes.len() as u64);
+        if total > quota_bytes {
+            return Ok(ArtifactCasBlobPutOutcome::OverQuota);
+        }
+        context.checkpoint()?;
+        let temporary = self.stage_object(parent, bytes).await?;
+        self.write_blob_usage(&key.space_id, charged, key.digest, bytes.len() as u64)?;
+        Self::install_object(&temporary, &target).await?;
+        for directory in [parent, space_root.as_path(), self.root.as_path()] {
+            Self::sync_fence_parent(directory).map_err(|_| AuthorityError::Store("artifact CAS filesystem blob directory sync failed".into()))?;
+        }
+        self.write_blob_usage(&key.space_id, total, key.digest, 0)?;
+        Ok(ArtifactCasBlobPutOutcome::Inserted)
+    }
+
+    async fn blob_present(&self, key: &ArtifactCasObjectKey, context: &OperationContext<'_>) -> Result<bool, AuthorityError> {
+        context.checkpoint()?;
+        require_blob_key(key)?;
+        Self::entry_exists(&self.object_path(key)?)
+    }
+
+    async fn blob_usage_bytes(&self, space_id: &str, context: &OperationContext<'_>) -> Result<u64, AuthorityError> {
+        context.checkpoint()?;
+        let space_root = self.space_root(space_id)?;
+        if !Self::entry_exists(&space_root)? {
+            return Ok(0);
+        }
+        Self::validate_directory(&space_root)?;
+        let _fence = self.acquire_file_fence(&space_root.join("blob.lock"), context).await?;
+        self.read_blob_usage(space_id)
+    }
+}
+
 impl ArtifactChunkCasStorage for FsArtifactChunkCasStorage {
     async fn configure_coordinator(&self, coordinator_id: [u8; 32], context: &OperationContext<'_>) -> Result<(), AuthorityError> {
         context.checkpoint()?;
@@ -288,32 +406,17 @@ impl ArtifactChunkCasStorage for FsArtifactChunkCasStorage {
     }
 
     async fn put_if_absent(&self, key: &ArtifactCasObjectKey, bytes: &[u8], context: &OperationContext<'_>) -> Result<ArtifactCasPutOutcome, AuthorityError> {
-        use tokio::io::AsyncWriteExt as _;
         context.checkpoint()?;
+        refuse_unmetered_blob(key)?;
         validate_object(key, bytes)?;
         let target = self.object_path(key)?;
         let parent = target.parent().ok_or_else(|| AuthorityError::Store("artifact CAS filesystem object parent missing".to_string()))?;
         tokio::fs::create_dir_all(parent).await.map_err(|_| AuthorityError::Store("artifact CAS filesystem object directory create failed".to_string()))?;
         self.validate_object_parents(key)?;
         Self::reject_symlink(&target)?;
-        let nonce = self.nonce.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let temporary = parent.join(format!(".{}.{}.tmp", std::process::id(), nonce));
-        let mut options = tokio::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        let mut file = options.open(&temporary).await.map_err(|_| AuthorityError::Store("artifact CAS filesystem temporary create failed".to_string()))?;
-        file.write_all(bytes).await.map_err(|_| AuthorityError::Store("artifact CAS filesystem object write failed".to_string()))?;
-        file.sync_all().await.map_err(|_| AuthorityError::Store("artifact CAS filesystem object sync failed".to_string()))?;
-        drop(file);
+        let temporary = self.stage_object(parent, bytes).await?;
         context.checkpoint()?;
-        let inserted = match tokio::fs::hard_link(&temporary, &target).await {
-            Ok(()) => true,
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => false,
-            Err(_) => {
-                let _ = tokio::fs::remove_file(&temporary).await;
-                return Err(AuthorityError::Store("artifact CAS filesystem atomic install failed".to_string()));
-            }
-        };
-        let _ = tokio::fs::remove_file(&temporary).await;
+        let inserted = Self::install_object(&temporary, &target).await?;
         let exact = self.read_path(key, &target, context).await?;
         if exact != bytes {
             return Err(AuthorityError::Store("artifact CAS immutable key collision".to_string()));

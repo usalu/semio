@@ -42,6 +42,8 @@ pub struct KernelPoolState {
     pub command_document_closes: CommandDocumentRetirementRegistry,
     pub rejected_command_builds: semio_framework::kernel::RejectedCommandBuildRegistry<1>,
     pub rejected_events: Option<RejectedKernelEvents>,
+    /// 🛰️ Operations whose request already returned, in the order they next take a turn.
+    pub background: std::collections::VecDeque<(u32, BackgroundSettle)>,
     pub job_progress: JobProgressOverlayStore,
     pub replay_routes: Box<[Option<MountedReplayRouteSeed>]>,
     pub job_replays: Box<[Option<MountedJobReplay>]>,

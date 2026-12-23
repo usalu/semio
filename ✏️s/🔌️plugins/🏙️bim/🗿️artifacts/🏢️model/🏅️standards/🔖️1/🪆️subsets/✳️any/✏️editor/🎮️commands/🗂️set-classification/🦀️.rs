@@ -20,7 +20,7 @@ pub struct SetClassification {
 
 pub fn handle(payload: &SetClassification, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
-    let listed = ctx.named(&payload.ids);
+    let listed = ctx.named(&payload.ids)?;
     let ids = elements_of(snapshot, &listed, &ctx.selected);
     if ids.is_empty() {
         return Err(fault("bim.classification.target-missing", "no element to classify among the targets"));

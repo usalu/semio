@@ -257,6 +257,286 @@
           "value": 3.5
         }
       }
+    },
+    {
+      "id": "default-port-empty",
+      "widgets": [
+        {
+          "id": "a",
+          "kind": "neuron",
+          "neuronKind": "multi",
+          "params": {}
+        },
+        {
+          "id": "b",
+          "kind": "neuron",
+          "neuronKind": "multi",
+          "params": {}
+        }
+      ],
+      "synapses": [
+        {
+          "id": "edge",
+          "from": "a",
+          "to": "b",
+          "fromPort": "",
+          "toPort": ""
+        }
+      ],
+      "kindInfos": {
+        "multi": {
+          "inputs": [
+            "value",
+            "extra"
+          ],
+          "outputs": [
+            "result",
+            "other"
+          ]
+        }
+      },
+      "expectedIds": [
+        "a",
+        "b"
+      ],
+      "expectedPorts": [
+        [
+          "a",
+          "result",
+          "b",
+          "value"
+        ]
+      ],
+      "expectedClusters": {},
+      "minimumCopyBytes": 1,
+      "expectedParams": {
+        "a": {},
+        "b": {}
+      }
+    },
+    {
+      "id": "default-port-alias",
+      "widgets": [
+        {
+          "id": "a",
+          "kind": "neuron",
+          "neuronKind": "multi",
+          "params": {}
+        },
+        {
+          "id": "b",
+          "kind": "neuron",
+          "neuronKind": "multi",
+          "params": {}
+        }
+      ],
+      "synapses": [
+        {
+          "id": "edge",
+          "from": "a",
+          "to": "b",
+          "fromPort": "out",
+          "toPort": "in"
+        }
+      ],
+      "kindInfos": {
+        "multi": {
+          "inputs": [
+            "value",
+            "extra"
+          ],
+          "outputs": [
+            "result",
+            "other"
+          ]
+        }
+      },
+      "expectedIds": [
+        "a",
+        "b"
+      ],
+      "expectedPorts": [
+        [
+          "a",
+          "result",
+          "b",
+          "value"
+        ]
+      ],
+      "expectedClusters": {},
+      "minimumCopyBytes": 1,
+      "expectedParams": {
+        "a": {},
+        "b": {}
+      }
+    },
+    {
+      "id": "default-port-declared-not-first",
+      "widgets": [
+        {
+          "id": "a",
+          "kind": "neuron",
+          "neuronKind": "multi",
+          "params": {}
+        },
+        {
+          "id": "b",
+          "kind": "neuron",
+          "neuronKind": "multi",
+          "params": {}
+        }
+      ],
+      "synapses": [
+        {
+          "id": "edge",
+          "from": "a",
+          "to": "b",
+          "fromPort": "out",
+          "toPort": "in"
+        }
+      ],
+      "kindInfos": {
+        "multi": {
+          "inputs": [
+            "value",
+            "in"
+          ],
+          "outputs": [
+            "result",
+            "out"
+          ]
+        }
+      },
+      "expectedIds": [
+        "a",
+        "b"
+      ],
+      "expectedPorts": [
+        [
+          "a",
+          "out",
+          "b",
+          "in"
+        ]
+      ],
+      "expectedClusters": {},
+      "minimumCopyBytes": 1,
+      "expectedParams": {
+        "a": {},
+        "b": {}
+      }
+    },
+    {
+      "id": "default-port-unknown",
+      "widgets": [
+        {
+          "id": "a",
+          "kind": "neuron",
+          "neuronKind": "multi",
+          "params": {}
+        },
+        {
+          "id": "b",
+          "kind": "neuron",
+          "neuronKind": "multi",
+          "params": {}
+        }
+      ],
+      "synapses": [
+        {
+          "id": "edge",
+          "from": "a",
+          "to": "b",
+          "fromPort": "nope",
+          "toPort": "missing"
+        }
+      ],
+      "kindInfos": {
+        "multi": {
+          "inputs": [
+            "value",
+            "extra"
+          ],
+          "outputs": [
+            "result",
+            "other"
+          ]
+        }
+      },
+      "expectedIds": [
+        "a",
+        "b"
+      ],
+      "expectedPorts": [
+        [
+          "a",
+          "nope",
+          "b",
+          "missing"
+        ]
+      ],
+      "expectedClusters": {},
+      "minimumCopyBytes": 1,
+      "expectedParams": {
+        "a": {},
+        "b": {}
+      }
+    },
+    {
+      "id": "default-port-alias-of-other-side",
+      "widgets": [
+        {
+          "id": "a",
+          "kind": "neuron",
+          "neuronKind": "multi",
+          "params": {}
+        },
+        {
+          "id": "b",
+          "kind": "neuron",
+          "neuronKind": "multi",
+          "params": {}
+        }
+      ],
+      "synapses": [
+        {
+          "id": "edge",
+          "from": "a",
+          "to": "b",
+          "fromPort": "in",
+          "toPort": "out"
+        }
+      ],
+      "kindInfos": {
+        "multi": {
+          "inputs": [
+            "value",
+            "extra"
+          ],
+          "outputs": [
+            "result",
+            "other"
+          ]
+        }
+      },
+      "expectedIds": [
+        "a",
+        "b"
+      ],
+      "expectedPorts": [
+        [
+          "a",
+          "in",
+          "b",
+          "out"
+        ]
+      ],
+      "expectedClusters": {},
+      "minimumCopyBytes": 1,
+      "expectedParams": {
+        "a": {},
+        "b": {}
+      }
     }
   ]
 }

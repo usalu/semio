@@ -19,7 +19,7 @@
   "instances": [
     {
       "id": "0:0:0",
-      "meshId": "cell",
+      "meshId": "open:0",
       "position": [
         0.0,
         0.0,
@@ -36,11 +36,11 @@
         3.0,
         4.0
       ],
-      "label": "0:0:0"
+      "label": "0:0:0 ? 0"
     },
     {
       "id": "1:0:0",
-      "meshId": "cell",
+      "meshId": "open:0",
       "position": [
         1.0,
         0.0,
@@ -57,7 +57,7 @@
         3.0,
         4.0
       ],
-      "label": "1:0:0"
+      "label": "1:0:0 ? 0"
     }
   ]
 }

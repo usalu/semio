@@ -1,0 +1,12 @@
+{
+  "camera": { "position": [8, -9, 12], "target": [1, 2, 3], "up": [0, 0, 1], "fov": 50, "halfHeight": 6 },
+  "viewport": { "width": 640, "height": 400 },
+  "cases": [
+    { "id": "ground", "plane": { "origin": [0, 0, 0], "xAxis": [1, 0, 0], "yAxis": [0, 1, 0] }, "pointer": [320, 200], "hit": true },
+    { "id": "upper storey", "plane": { "origin": [0, 0, 6.4], "xAxis": [1, 0, 0], "yAxis": [0, 1, 0] }, "pointer": [100, 300], "hit": true },
+    { "id": "vertical face", "plane": { "origin": [0, 4, 0], "xAxis": [1, 0, 0], "yAxis": [0, 0, 1] }, "pointer": [400, 150], "hit": true },
+    { "id": "tilted", "plane": { "origin": [1, 1, 2], "xAxis": [0.8, 0, 0.6], "yAxis": [0, 1, 0] }, "pointer": [250, 250], "hit": true },
+    { "id": "behind the camera", "plane": { "origin": [0, 0, 40], "xAxis": [1, 0, 0], "yAxis": [0, 1, 0] }, "pointer": [320, 200], "hit": false },
+    { "id": "grazing", "plane": { "origin": [1, 2, 3], "xAxis": [-7, 11, -9], "yAxis": [11, 7, 0] }, "pointer": [320, 200], "hit": false }
+  ]
+}

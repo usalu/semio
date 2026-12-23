@@ -53,6 +53,7 @@
     "os/store/native-publication-producer/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/📣️publication/🧬️schema/🔣️.json",
     "os/store/original-genesis-factory/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🌱️genesis/🏭️factory/🧬️schema/🔣️.json",
     "os/store/snapshot-capabilities/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️schema/📥️snapshot-capabilities/🔣️.json",
+    "schema://framework.os.store.sync/HubOutboxV1": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/📤️hub-outbox/🧬️schema/🔣️.json",
     "semio.store.original-artifact-pair": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📜️pair/🧬️schema/🔣️.json",
     "semio.store.original-paged-source.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/♻️retirement/📦️backing/📦️paged/🧬️schema/🔣️.json",
     "semio/store/prepared-retirement": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️prepared/♻️retirement/🧬️schema/🔣️.json",

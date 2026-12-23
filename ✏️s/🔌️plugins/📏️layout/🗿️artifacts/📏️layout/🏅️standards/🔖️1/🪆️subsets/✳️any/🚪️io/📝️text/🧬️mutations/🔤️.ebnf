@@ -82,6 +82,7 @@ change frame columns = 'change-frame-columns', space, id, space, id, space, numb
 update grid = 'update-grid', space, number, space, number, space, boolean ;
 update paragraph style = 'update-paragraph-style', space, id, space, text, space, text, space, number, space, number, space, number, space, number, space, text ;
 update text frame = 'update-text-frame', space, id, space, id, space, text, space, text, space, number, space, number, space, number, space, number ;
+update card frame = 'update-card-frame', space, id, space, id, space, [ text ], space, [ id ] ;
 update layer = 'update-layer', space, id, space, id, space, text, space, boolean, space, boolean ;
 create character style = 'create-character-style', space, id, space, [ text ], space, [ number ] ;
 delete character style = 'delete-character-style', space, id ;

@@ -218,3 +218,19 @@ test("ungroup retains world transforms, stack order, visibility and child select
     if(row.name==="reflected-sheared-group") expect(result.layers.find(layer=>layer.id==="a")!.locked).toBe(true);
   }
 });
+
+import shortcuts from "../🧫️fixtures/⌨️shortcuts/🔣️.json";
+test("arrangement and tool shortcuts are declared once each with operations the schema accepts",async()=>{
+  const validate=new Ajv({strict:true}).compile(schema);
+  const source=await Bun.file(new URL("../../../../🛂️manifest/🦀️.rs",import.meta.url)).text();
+  for(const row of shortcuts.operations) {
+    expect(validate({operation:row.operation,ids:[]})).toBe(true);
+    expect(source.includes(`.keybinding_with_args("${row.keys}", "editSelection", drawing_operation_args("${row.operation}"))`)).toBe(true);
+  }
+  for(const row of shortcuts.utilities) expect(source.includes(`keys: Some("${row.keys}".into()), ..drawing_utility("${row.utility}"`)).toBe(true);
+  for(const keys of shortcuts.deselect) expect(source.includes(`.keybinding("${keys}", "clearSelection")`)).toBe(true);
+  for(const row of shortcuts.views) expect(source.includes(`.keybinding("${row.keys}", "${row.action}")`)).toBe(true);
+  for(const keys of shortcuts.unbound) expect(source).not.toMatch(new RegExp(`\\.keybinding(_with_args)?\\("${keys.replaceAll("+","\\+")}",`));
+  const chords=[...shortcuts.operations,...shortcuts.utilities,...shortcuts.views].map(row=>row.keys).concat(shortcuts.deselect);
+  expect(new Set(chords).size).toBe(chords.length);
+});

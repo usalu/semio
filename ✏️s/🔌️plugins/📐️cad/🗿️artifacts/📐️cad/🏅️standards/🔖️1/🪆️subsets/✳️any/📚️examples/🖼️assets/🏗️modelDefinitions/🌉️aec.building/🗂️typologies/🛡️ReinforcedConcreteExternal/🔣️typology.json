@@ -6,11 +6,7 @@
     "native": { "en": "Reinforced Concrete External Wall", "de": "Stahlbeton-Außenwand" },
     "reuse": { "en": "Reinforced Concrete External Wall", "de": "Stahlbeton-Außenwand" }
   },
-  "actions": [
-    "structure.structure.constructReinforcedConcreteExternalWallFrom2PointsAndHeight",
-    "structure.structure.constructReinforcedConcreteExternalWallFromCurveAndHeight",
-    "structure.structure.constructReinforcedConcreteExternalWallFromSurface"
-  ],
+  "actions": [],
   "interactions": ["structure.structure.constructReinforcedConcreteExternalWall"],
   "primitiveKinds": ["surface"],
   "style": {

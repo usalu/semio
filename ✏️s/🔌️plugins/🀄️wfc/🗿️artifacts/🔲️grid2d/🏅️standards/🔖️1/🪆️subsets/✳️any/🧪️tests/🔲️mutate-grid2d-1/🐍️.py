@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """🐍️ `s.wfc.grid2d` reference — an INDEPENDENT second implementation of the document model and of all
-sixteen mutations' diff/apply/inverse semantics, and the replay the `🥒️.feature` scenarios are
+nineteen mutations' diff/apply/inverse semantics, and the replay the `🥒️.feature` scenarios are
 measured against.
 
 Nothing here reads the Rust crate: the shapes are transcribed from the normative JSON Schema leaves
@@ -154,6 +154,10 @@ def cell_id(x: int, y: int) -> str:
     return f"{x},{y}"
 
 
+def restricted(x: int, y: int, tile_ids: list[str]) -> dict:
+    return {"x": x, "y": y, "tileIds": tile_ids}
+
+
 def rows(removed=None, inserted=None, moved=None, modified=None) -> dict:
     """📂 One list's positional delta: removed ids at their base index, inserted rows at their after index, moved ids, and id-keyed patches."""
     return {"removed": removed or [], "inserted": inserted or [], "moved": moved or [], "modified": modified or []}
@@ -173,6 +177,7 @@ EMPTY_DIFF = {
     "rules": rows(),
     "pinned": rows(),
     "masked": rows(),
+    "restricted": rows(),
 }
 
 
@@ -248,6 +253,45 @@ def no_op(code: str = "mutation.no-op") -> Outcome:
     return Outcome("no-op", [{"level": "warning", "code": code}], diff())
 
 
+def hand_state(base: dict, x: int, y: int) -> dict:
+    """🧾 The assignment that reproduces what cell `(x, y)` holds: its pin and its allowed tiles."""
+    out: dict[str, Any] = {"x": x, "y": y}
+    pin = _find_cell(base["pinned"], x, y)
+    if pin:
+        out["pinned"] = pin["tileId"]
+    held = _find_cell(base.get("restricted", []), x, y)
+    if held:
+        out["allowed"] = list(held["tileIds"])
+    return out
+
+
+def normalized(assignment: dict) -> dict:
+    """🧹 Allowed tiles are ascending and duplicate free."""
+    out: dict[str, Any] = {"x": assignment["x"], "y": assignment["y"]}
+    if assignment.get("pinned") is not None:
+        out["pinned"] = assignment["pinned"]
+    if assignment.get("allowed"):
+        out["allowed"] = sorted(set(assignment["allowed"]))
+    return out
+
+
+def held_states(base: dict, wanted) -> list[dict]:
+    """🧾 The hand states of the pinned or restricted cells `wanted` picks, row-major."""
+    keys = {(row["x"], row["y"]) for row in [*base["pinned"], *base.get("restricted", [])]}
+    states = [hand_state(base, x, y) for x, y in sorted(keys, key=lambda key: (key[1], key[0]))]
+    return [state for state in states if wanted(state)]
+
+
+def _cell_lane(before: list[dict], after: dict, field: str) -> dict:
+    """📂 The canonical positional delta between a row-major cell list and the rows `after` (keyed by `(x, y)`) holds."""
+    ordered = [after[key] for key in sorted(after, key=lambda key: (key[1], key[0]))]
+    held = {(row["x"], row["y"]): row for row in before}
+    removed = [{"id": cell_id(row["x"], row["y"]), "index": at} for at, row in enumerate(before) if (row["x"], row["y"]) not in after]
+    inserted = [{"index": at, "row": row} for at, row in enumerate(ordered) if (row["x"], row["y"]) not in held]
+    modified = [{"id": cell_id(*key), "patch": {field: after[key][field]}} for key in after if key in held and held[key] != after[key]]
+    return rows(removed=removed, inserted=inserted, modified=sorted(modified, key=lambda entry: entry["id"]))
+
+
 def _find(items: list[dict], key: str, value: str) -> dict | None:
     return next((item for item in items if item[key] == value), None)
 
@@ -263,6 +307,8 @@ def build(base: dict, mutation: dict) -> Outcome:
         if base["seed"] == payload["seed"]:
             return no_op()
         return applied(diff(seed=payload["seed"]))
+    if variant == "ReplaceContent":
+        return diff_replace_content(base, payload)
     if variant == "ChangeSolver":
         restart = payload["restart"]
         kind, base_budget, factor = restart["kind"], restart.get("base"), restart.get("factor")
@@ -277,6 +323,28 @@ def build(base: dict, mutation: dict) -> Outcome:
         if found.get("symmetry", "none") == payload["symmetry"]:
             return no_op()
         return applied(diff(tiles=rows(modified=[{"id": found["id"], "patch": tile_patch(symmetry=payload["symmetry"])}])))
+    if variant == "AssignCells":
+        cells = payload["cells"]
+        tiles = {row["id"] for row in base["tiles"]}
+        masked = {(row["x"], row["y"]) for row in base["masked"]}
+        pins = {(row["x"], row["y"]): row for row in base["pinned"]}
+        narrowed = {(row["x"], row["y"]): row for row in base.get("restricted", [])}
+        named: set[tuple[int, int]] = set()
+        for entry in cells:
+            at = (entry["x"], entry["y"])
+            chosen = ([entry["pinned"]] if entry.get("pinned") is not None else []) + entry.get("allowed", [])
+            if entry["x"] >= base["width"] or entry["y"] >= base["height"] or at in named or any(tile_id not in tiles for tile_id in chosen) or (entry.get("pinned") is not None and at in masked) or (entry.get("pinned") is not None and entry.get("allowed") and entry["pinned"] not in entry["allowed"]):
+                return fatal("mutation.invariant")
+            named.add(at)
+            state = normalized(entry)
+            pins.pop(at, None)
+            narrowed.pop(at, None)
+            if "pinned" in state:
+                pins[at] = pinned(entry["x"], entry["y"], state["pinned"])
+            if "allowed" in state:
+                narrowed[at] = restricted(entry["x"], entry["y"], state["allowed"])
+        delta = diff(pinned=_cell_lane(base["pinned"], pins, "tileId"), restricted=_cell_lane(base.get("restricted", []), narrowed, "tileIds"))
+        return no_op() if delta == diff() else applied(delta)
     if variant == "ResizeGrid":
         if payload["width"] == 0 or payload["height"] == 0 or payload["width"] > 128 or payload["height"] > 128:
             return fatal("mutation.invariant")
@@ -285,8 +353,9 @@ def build(base: dict, mutation: dict) -> Outcome:
         outside = lambda row: row["x"] >= payload["width"] or row["y"] >= payload["height"]
         pins = [cell_id(row["x"], row["y"]) for row in base["pinned"] if outside(row)]
         masks = [cell_id(row["x"], row["y"]) for row in base["masked"] if outside(row)]
-        messages = [{"level": "info", "code": "mutation.cascade"}] if pins or masks else []
-        return applied(diff(width=payload["width"], height=payload["height"], pinned=removals(base["pinned"], lambda row: cell_id(row["x"], row["y"]), pins), masked=removals(base["masked"], lambda row: cell_id(row["x"], row["y"]), masks)), messages)
+        narrowed = [cell_id(row["x"], row["y"]) for row in base.get("restricted", []) if outside(row)]
+        messages = [{"level": "info", "code": "mutation.cascade"}] if pins or masks or narrowed else []
+        return applied(diff(width=payload["width"], height=payload["height"], pinned=removals(base["pinned"], lambda row: cell_id(row["x"], row["y"]), pins), masked=removals(base["masked"], lambda row: cell_id(row["x"], row["y"]), masks), restricted=removals(base.get("restricted", []), lambda row: cell_id(row["x"], row["y"]), narrowed)), messages)
     if variant == "ChangeCellSize":
         if payload["cellWidth"] <= 0 or payload["cellHeight"] <= 0:
             return fatal("mutation.invariant")
@@ -312,8 +381,10 @@ def build(base: dict, mutation: dict) -> Outcome:
             return rejected("mutation.target-missing")
         rules = [row["id"] for row in base["rules"] if payload["id"] in (row["tileAId"], row["tileBId"])]
         pins = [cell_id(row["x"], row["y"]) for row in base["pinned"] if row["tileId"] == payload["id"]]
-        messages = [{"level": "info", "code": "mutation.cascade"}] if rules or pins else []
-        return applied(diff(tiles=removals(base["tiles"], lambda row: row["id"], [payload["id"]]), rules=removals(base["rules"], lambda row: row["id"], rules), pinned=removals(base["pinned"], lambda row: cell_id(row["x"], row["y"]), pins)), messages)
+        kept = {(row["x"], row["y"]): restricted(row["x"], row["y"], [tile_id for tile_id in row["tileIds"] if tile_id != payload["id"]]) for row in base.get("restricted", [])}
+        narrowed = _cell_lane(base.get("restricted", []), {key: row for key, row in kept.items() if row["tileIds"]}, "tileIds")
+        messages = [{"level": "info", "code": "mutation.cascade"}] if rules or pins or narrowed != rows() else []
+        return applied(diff(tiles=removals(base["tiles"], lambda row: row["id"], [payload["id"]]), rules=removals(base["rules"], lambda row: row["id"], rules), pinned=removals(base["pinned"], lambda row: cell_id(row["x"], row["y"]), pins), restricted=narrowed), messages)
     if variant == "ChangeTileWeight":
         found = _find(base["tiles"], "id", payload["id"])
         if not found:
@@ -355,13 +426,15 @@ def build(base: dict, mutation: dict) -> Outcome:
             return fatal("mutation.invariant")
         if _find_cell(base["masked"], x, y):
             return fatal("mutation.invariant")
+        held = _find_cell(base.get("restricted", []), x, y)
+        if held and payload["tileId"] not in held["tileIds"]:
+            return fatal("mutation.invariant")
         row = pinned(x, y, payload["tileId"])
         existing = _find_cell(base["pinned"], x, y)
         if existing == row:
             return no_op()
-        if existing:
-            return applied(diff(pinned=rows(modified=[{"id": cell_id(x, y), "patch": {"tileId": payload["tileId"]}}])))
-        return applied(diff(pinned=insertion(ordered_cell_index(base["pinned"], x, y), row)))
+        lane = rows(modified=[{"id": cell_id(x, y), "patch": {"tileId": payload["tileId"]}}]) if existing else insertion(ordered_cell_index(base["pinned"], x, y), row)
+        return applied(diff(pinned=lane))
     if variant == "UnpinCell":
         x, y = payload["x"], payload["y"]
         if not _find_cell(base["pinned"], x, y):
@@ -450,7 +523,61 @@ def apply(base: dict, delta: dict) -> dict:
     out["rules"] = _apply_collection(out["rules"], delta["rules"], lambda row: row["id"], ("tileAId", "tileBId", "direction", "allowed"), ())
     out["pinned"] = _apply_collection(out["pinned"], delta["pinned"], lambda row: cell_id(row["x"], row["y"]), ("tileId",), ())
     out["masked"] = _apply_collection(out["masked"], delta["masked"], lambda row: cell_id(row["x"], row["y"]), (), ())
+    narrowed = _apply_collection(out.pop("restricted", []), delta["restricted"], lambda row: cell_id(row["x"], row["y"]), ("tileIds",), ())
+    if narrowed:
+        out["restricted"] = narrowed
     return out
+
+
+CONTENT_FIELDS = ("seed", "solver", "width", "height", "cellWidth", "cellHeight", "periodicX", "periodicY", "tiles", "rules", "pinned", "masked", "restricted")
+CONTENT_LISTS = ("tiles", "rules", "pinned", "masked", "restricted")
+MAX_EXTENT = 128
+
+
+def content_of(document: dict) -> dict:
+    """📦️ Everything a document holds besides its schema."""
+    return {field: copy.deepcopy(document.get(field, []) if field in CONTENT_LISTS else document[field]) for field in CONTENT_FIELDS}
+
+
+def _repeats(keys: list) -> bool:
+    return len(keys) != len(set(keys))
+
+
+def content_broken(content: dict) -> bool:
+    """🚧️ Whether replacement content breaks an invariant of the document."""
+    cells = {name: [(row["x"], row["y"]) for row in content[name]] for name in ("pinned", "masked", "restricted")}
+    tiles = [tile["id"] for tile in content["tiles"]]
+    if not (1 <= content["width"] <= MAX_EXTENT and 1 <= content["height"] <= MAX_EXTENT) or content["solver"]["maxAttempts"] < 1:
+        return True
+    if any(_repeats(keys) for keys in [tiles, [rule["id"] for rule in content["rules"]], *cells.values(), [(rule["tileAId"], rule["tileBId"], rule["direction"]) for rule in content["rules"]]]):
+        return True
+    inside = all(x < content["width"] and y < content["height"] for keys in cells.values() for x, y in keys)
+    return (
+        not inside
+        or any(tile["weight"] <= 0 or not tile["id"] for tile in content["tiles"])
+        or any(not {rule["tileAId"], rule["tileBId"]} <= set(tiles) for rule in content["rules"])
+        or any(row["tileId"] not in tiles or (row["x"], row["y"]) in cells["masked"] for row in content["pinned"])
+        or any(not row["tileIds"] or row["tileIds"] != sorted(set(row["tileIds"])) or not set(row["tileIds"]) <= set(tiles) for row in content["restricted"])
+        or any((pin["x"], pin["y"]) == (row["x"], row["y"]) and pin["tileId"] not in row["tileIds"] for pin in content["pinned"] for row in content["restricted"])
+    )
+
+
+def diff_replace_content(document: dict, payload: dict) -> Outcome:
+    """🔁️ Every held row is removed and every carried row is inserted."""
+    content = payload["content"]
+    if content_broken(content):
+        return rejected("mutation.invariant")
+    held = content_of(document)
+    if held == content:
+        return no_op()
+    lanes: dict[str, Any] = {}
+    for field in CONTENT_FIELDS:
+        if field not in CONTENT_LISTS and held[field] != content[field]:
+            lanes[field] = content[field]
+    for field in CONTENT_LISTS:
+        keys = [row["id"] if field in ("tiles", "rules") else f'{row["x"]},{row["y"]}' for row in held[field]]
+        lanes[field] = rows(removed=[{"id": key, "index": at} for at, key in enumerate(keys)], inserted=[{"index": at, "row": row} for at, row in enumerate(content[field])])
+    return applied(diff(**lanes))
 
 
 def inverse(base: dict, mutation: dict) -> list[dict]:
@@ -463,13 +590,21 @@ def inverse(base: dict, mutation: dict) -> list[dict]:
     if variant == "ChangeTileSymmetry":
         found = _find(base["tiles"], "id", payload["id"])
         return [{"ChangeTileSymmetry": {"id": payload["id"], "symmetry": found.get("symmetry", "none")}}] if found else []
+    if variant == "ReplaceContent":
+        return [] if content_of(base) == payload["content"] else [{"ReplaceContent": {"content": content_of(base)}}]
+    if variant == "AssignCells":
+        previous = [(hand_state(base, entry["x"], entry["y"]), normalized(entry)) for entry in payload["cells"]]
+        changed = [held for held, wanted in previous if held != wanted]
+        return [{"AssignCells": {"cells": changed}}] if changed else []
     if variant == "ResizeGrid":
         if base["width"] == payload["width"] and base["height"] == payload["height"]:
             return []
         outside = lambda row: row["x"] >= payload["width"] or row["y"] >= payload["height"]
         steps: list[dict] = [{"ResizeGrid": {"width": base["width"], "height": base["height"]}}]
         steps += [{"MaskCell": {"x": row["x"], "y": row["y"]}} for row in base["masked"] if outside(row)]
-        steps += [{"PinCell": {"x": row["x"], "y": row["y"], "tileId": row["tileId"]}} for row in base["pinned"] if outside(row)]
+        held = held_states(base, outside)
+        if held:
+            steps.append({"AssignCells": {"cells": held}})
         return steps
     if variant == "ChangeCellSize":
         return [{"ChangeCellSize": {"cellWidth": base["cellWidth"], "cellHeight": base["cellHeight"]}}]
@@ -485,7 +620,9 @@ def inverse(base: dict, mutation: dict) -> list[dict]:
             return []
         steps: list[dict] = [{"CreateTile": {"tile": copy.deepcopy(found)}}]
         steps += [{"CreateRule": {"rule": copy.deepcopy(row)}} for row in base["rules"] if payload["id"] in (row["tileAId"], row["tileBId"])]
-        steps += [{"PinCell": {"x": row["x"], "y": row["y"], "tileId": row["tileId"]}} for row in base["pinned"] if row["tileId"] == payload["id"]]
+        held = held_states(base, lambda state: state.get("pinned") == payload["id"] or payload["id"] in state.get("allowed", []))
+        if held:
+            steps.append({"AssignCells": {"cells": held}})
         return steps
     if variant == "ChangeTileWeight":
         found = _find(base["tiles"], "id", payload["id"])
@@ -594,6 +731,8 @@ FIXTURES = pathlib.Path(__file__).resolve().parents[2] / "🧪️tests/🧫️fi
 
 VECTORS = [
     ("change-seed", "🎲️change-seed", "🎲️reseeds"),
+    ("assign-cells", "🖐️assign-cells", "🖐️assigns"),
+    ("replace-content", "🔁️replace-content", "🔁️loads-another-document"),
     ("resize-grid", "📐️resize-grid", "📐️shrinks"),
     ("change-cell-size", "📏️change-cell-size", "📏️widens-every-cell"),
     ("change-periodicity", "🔁️change-periodicity", "🔁️wraps-the-x-axis"),

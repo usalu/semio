@@ -59,6 +59,11 @@ type BitmapPinnedPixel {
   color: Int!
 }
 
+type BitmapPixel {
+  x: Int!
+  y: Int!
+}
+
 type BitmapRestrictedPixel {
   x: Int!
   y: Int!

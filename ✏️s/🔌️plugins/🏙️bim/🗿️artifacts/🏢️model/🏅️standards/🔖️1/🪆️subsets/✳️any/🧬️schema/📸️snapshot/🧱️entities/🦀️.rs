@@ -126,8 +126,8 @@ impl SpaceConditions {
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub struct Dimension {
-    /// The storey plan the dimension is drawn on.
-    pub storey: String,
+    /// The storey or view it is drawn on.
+    #[dsl(statements, block)] pub on: AnnotationHost,
     /// At least two anchors, in measuring order; each consecutive pair gives one segment.
     #[dsl(statements, block)] #[value(default)] pub anchors: Vec<AnnotationAnchor>,
     /// Direction in radians, counter-clockwise from the x axis, along which distances are measured.
@@ -151,7 +151,8 @@ impl Dimension {
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub struct Tag {
-    pub storey: String,
+    /// The storey or view it is drawn on.
+    #[dsl(statements, block)] pub on: AnnotationHost,
     pub element: String,
     pub category: TagCategory,
     /// Offset in metres of the tag text from the reference point of the element.
@@ -159,11 +160,12 @@ pub struct Tag {
     pub style: String,
 }
 
-/// 🗒️ A free text on a storey plan.
+/// 🗒️ A free text on a storey plan or in a view.
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub struct TextNote {
-    pub storey: String,
+    /// The storey or view it is drawn on.
+    #[dsl(statements, block)] pub on: AnnotationHost,
     #[dsl(block)] pub position: Point2,
     pub text: String,
     /// Rotation of the text in radians, counter-clockwise.
@@ -175,7 +177,8 @@ pub struct TextNote {
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub struct Leader {
-    pub storey: String,
+    /// The storey or view it is drawn on.
+    #[dsl(statements, block)] pub on: AnnotationHost,
     #[dsl(statements, block)] pub anchor: AnnotationAnchor,
     /// Offset in metres of the text from the anchor point.
     #[dsl(block)] pub offset: Point2,
@@ -195,17 +198,17 @@ impl Leader {
 #[canonical_json(owner = semio_framework_pack_json)]
 pub struct AnnotationStyle {
     pub name: String,
-    /// Height of the text in metres of model space.
+    /// Height of the text in millimetres on the paper; a drawing multiplies it by its scale.
     pub text_height: f64,
     pub terminator: Terminator,
     pub unit: DimensionUnit,
     /// Digits after the decimal point of a printed dimension value.
     pub precision: u32,
-    /// Size in metres of the end marks of dimension lines and leaders.
+    /// Size in millimetres on the paper of the end marks of dimension lines and leaders.
     pub mark_size: f64,
-    /// Gap in metres between an anchor and the start of its extension line.
+    /// Gap in millimetres on the paper between an anchor and the start of its extension line.
     pub gap: f64,
-    /// Length in metres by which an extension line passes the dimension line.
+    /// Length in millimetres on the paper by which an extension line passes the dimension line.
     pub overshoot: f64,
 }
 
@@ -514,6 +517,8 @@ pub struct View {
     /// The building the view belongs to; a plan view's storey is one of its storeys.
     pub building: String,
     pub name: String,
+    /// Set, the view is a detail of that view: it takes the parent's kind, storey and plane and shows the part inside its own crop.
+    #[value(default, skip_serializing_if = "Option::is_none")] pub detail_of: Option<String>,
     pub kind: ViewKind,
     /// The storey a plan or ceiling plan cuts; absent for every other kind.
     #[value(default, skip_serializing_if = "Option::is_none")] pub storey: Option<String>,
@@ -548,6 +553,7 @@ impl View {
         Self {
             building: building.into(),
             name: name.into(),
+            detail_of: None,
             kind,
             storey: None,
             plane: None,
@@ -620,6 +626,15 @@ pub struct DesignOption {
     pub group: String,
     pub name: String,
     pub primary: bool,
+}
+
+/// 👪️ A named group of elements: its members are selected, copied and deleted together. An element is in at most one group.
+#[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub struct Group {
+    pub name: String,
+    /// Ids of the member elements, sorted and unique, never empty.
+    pub members: Vec<String>,
 }
 
 /// 🧭️ Authored Workset record.

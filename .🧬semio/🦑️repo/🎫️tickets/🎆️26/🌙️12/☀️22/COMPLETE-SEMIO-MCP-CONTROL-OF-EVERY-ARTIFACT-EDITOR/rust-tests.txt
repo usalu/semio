@@ -1,0 +1,34 @@
+root|semio-os-channel|
+root|semio-os-channel-tests|
+root|semio-framework-manifest-contribution|
+root|semio-plugin-runtime-instances|--lib pump_cycle
+root|semio-plugin-decl-registry|--lib snapshot_service
+root|semio-plugin-tests-12|agent_lane
+root|semio-plugin-tests-12-2|draft_read_and_view_lane
+root|semio-os-mcp-schema|
+root|semio-os-mcp-capabilities|
+root|semio-os-mcp-catalog|
+root|semio-os-mcp-dispatch|
+root|semio-os-mcp-port|
+root|semio-os-mcp-shell-channel|
+root|semio-os-mcp-workspace|
+root|semio-os-mcp-tools-gateway|
+root|semio-os-mcp-tools-inference|
+root|semio-os-mcp|--lib
+root|semio-os-inference|
+root|semio-os-run|
+root|semio-os-shell|
+root|semio-renderer-wgpu-agent-elements|
+root|semio-renderer-wgpu-shell-tests-docs-3|agent_commands
+root|semio-os-store-tests-03|quarantine_
+root|semio-os-store-tests-04|
+root|semio-os-store-durable-group-tests|--features durable-group-testing
+hub|semio-hub-inference-laws|
+hub|semio-hub-gis|
+hub|semio-hub|--bin os-hub
+s|semio-s-declared-inference|
+s|semio-s-artifact-fem-2d-engine|self_weight_statics
+s|semio-s-artifact-norm-din4108|python_oracle
+s|semio-s-artifact-architect-program-inferences|analysis
+s|semio-s-artifact-process-process3d-inferences|
+s|semio-s-plugin-flow-brep|

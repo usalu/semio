@@ -506,7 +506,7 @@ impl AppRuntime {
                 cursor.flush_tutorial = !self.shell.tutorial.tutorial_pending_document_ops.is_empty();
                 cursor.shell_maintenance = self.shell.surfaces.chrome_maintenance_pending(&self.shell.chrome);
                 cursor.settle = semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut self.shell).settle_pump_pending();
-                cursor.pump_sync = app_now_ms() - self.last_sync_pump_ms >= SHELL_SYNC_PUMP_INTERVAL_MS;
+                cursor.pump_sync = semio_renderer_wgpu_host_base::take_host_pump_request() || app_now_ms() - self.last_sync_pump_ms >= SHELL_SYNC_PUMP_INTERVAL_MS;
                 if cursor.pump_sync {
                     self.last_sync_pump_ms = app_now_ms();
                 }

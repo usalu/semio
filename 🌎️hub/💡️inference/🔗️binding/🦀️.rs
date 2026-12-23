@@ -65,6 +65,9 @@ pub trait MapInferenceProposalBindingV1: Send + Sync {
     fn inference_service(&self) -> ArtifactInferenceService;
     /// 🧾️ The exact member ids a fixed-three commit requires, in stable-member order.
     fn commit_members(&self) -> [&'static str; 2];
+    /// 📸️ The parent pack at the head of one checkpoint pair. The pair's `pack` is the genesis snapshot and every edit
+    /// lives in `spr`, so nothing may compute over `pack` alone.
+    fn current_parent(&self, pack: &[u8], spr: &[u8]) -> Result<Vec<u8>, MapBindingRefusalV1>;
     /// 🕸️ The composed child members one canonical parent pack owns, in stable-member order.
     fn composed_children(&self, pack: &[u8]) -> Result<Vec<String>, MapBindingRefusalV1>;
     /// ⚙️ Runs the native executable under `checkpoint` and derives its sole canonical proposal.
@@ -98,8 +101,10 @@ pub trait ComposedMapCommitBindingV1: Sized + Send + Sync + 'static {
     fn decode_parent(pack: &[u8]) -> Result<Self::ParentSnapshot, MapBindingRefusalV1>;
     /// 🧬️ Derives the drawing and value members the parent determines.
     fn derived_members(parent: &Self::ParentSnapshot) -> (Self::DrawingSnapshot, Self::ValueSnapshot);
-    /// 🏗️ Materializes the three member Stores of one parent under the exact actor.
-    fn member_stores(parent_id: &str, parent: Self::ParentSnapshot, actor: &str) -> Result<ComposedMapMemberStoresV1<Self>, MapBindingRefusalV1>;
+    /// 🏗️ Materializes the three member Stores of one parent under the exact actor. `history` is the checkpoint pair the
+    /// parent was read from; the parent Store then extends that log, so publishing it keeps every earlier edit. Replaying it
+    /// blocks, so call it off the async runtime; `cancelled` stops it between stages.
+    fn member_stores(parent_id: &str, parent: Self::ParentSnapshot, history: Option<(&[u8], &[u8])>, actor: &str, cancelled: &dyn Fn() -> bool) -> Result<ComposedMapMemberStoresV1<Self>, MapBindingRefusalV1>;
     /// 🏃️ Runs the native executable once and builds the approval work from its canonical result.
     fn executed_approval_work(pack: &[u8], job_id: &str, budget: &WireArtifactInferenceBudget) -> Result<(Self::ParentSnapshot, ComposedMapWorkV1<Self>), MapBindingRefusalV1>;
     /// 🧱️ Builds the approval work of one decoded parent directly.

@@ -61,11 +61,12 @@ pub fn artifact_actor_message_bytes(message: &ArtifactActorMsg) -> Option<usize>
             }
             add(&mut bytes, field(message.len())?)?;
         }
-        ArtifactActorMsg::LocalDocumentArchive { archive } => {
+        ArtifactActorMsg::LocalDocumentArchive { archive, references } => {
             if archive.is_empty() || archive.len() > semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES || archive[0] != 1 {
                 return None;
             }
             add(&mut bytes, field(archive.len())?)?;
+            optional_text(&mut bytes, references.as_ref())?;
         }
         ArtifactActorMsg::PresenceHeartbeat { peer } => {
             text(&mut bytes, &peer.actor)?;
@@ -139,6 +140,7 @@ pub fn artifact_actor_message_bytes(message: &ArtifactActorMsg) -> Option<usize>
             text(&mut bytes, &baseline.head_edit_id)?;
             add(&mut bytes, 48)?;
         }
+        ArtifactActorMsg::BlobUploadPaused { .. } => add(&mut bytes, 1)?,
         ArtifactActorMsg::ExternalChanged | ArtifactActorMsg::Detach => {}
     }
     (bytes <= ARTIFACT_MAILBOX_BYTES).then_some(bytes)
@@ -180,11 +182,14 @@ pub struct ArtifactSyncStatus {
     pub acknowledged_head: Option<semio_os_directory::EditedArtifactFrontierV1>,
     /// 🧯️ The reason the document is unsaved, `None` while nothing failed.
     pub write_failure: Option<SyncWriteFailure>,
+    /// 🫧️ The upload that waiting edits need before the hub can take them.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub blob_upload: Option<BlobUploadStatus>,
 }
 
 impl Default for ArtifactSyncStatus {
     fn default() -> Self {
-        Self { persisted: false, pending_mutations: 0, remote: RemoteState::Detached, acknowledged_head: None, write_failure: None }
+        Self { persisted: false, pending_mutations: 0, remote: RemoteState::Detached, acknowledged_head: None, write_failure: None, blob_upload: None }
     }
 }
 
@@ -228,7 +233,7 @@ pub enum ArtifactEvent {
     /// (`crate::os_spr::wire::ServerFrame::Ack`'s `Applied` stage) — accepted as-is, transformed against
     /// concurrent history (the transformed envelope is already delivered as a
     /// {@link ArtifactEvent::RemoteMutations} replacing the speculative local one), or rejected
-    /// (the speculative local head is rolled back via {@link rollback_envelope} before this fires).
+    /// (the batch is withdrawn from the local history before this fires).
     CommandOutcome {
         #[value(rename = "batchId")]
         batch_id: u64,

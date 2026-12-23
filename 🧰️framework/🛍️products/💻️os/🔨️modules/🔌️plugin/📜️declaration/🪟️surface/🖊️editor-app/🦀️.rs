@@ -125,7 +125,7 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
         if request.as_ref().is_some_and(|request| matches!(request.input.as_ref(), Some(ArtifactReservedToolInput::NaturalPaged { .. }))) {
             use semio_plugin_decl_app::tool_contract::admits_paged_natural_request;
             let original = request.as_ref().expect("paged request was observed");
-            if E::PAGED_NATURAL_SOURCE_MAXIMUM_BYTES == 0 || !admits_paged_natural_request(
+            if (E::PAGED_NATURAL_SOURCE_MAXIMUM_BYTES == 0 && E::FILE_ACTIONS.is_empty()) || !admits_paged_natural_request(
                 &original.tool_id, &original.payload_schema_id, original.contract, original.raw_wire.len(),
             ) {
                 return Err(semio_framework_value::ValueError::invariant("paged natural input requires its exact reserved factory contract").into());
@@ -297,6 +297,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     async fn config_spec() -> ConfigSpec {
         E::config_spec()
     }
+    fn import_maximum_bytes(action: &str) -> usize {
+        E::import_maximum_bytes(action)
+    }
     async fn clipboard_media_type() -> Option<MediaType> {
         E::clipboard_media_type()
     }
@@ -312,6 +315,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     async fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         E::interaction_topology(doc, cfg)
     }
+    fn interaction_select_all(snapshot: &Self::Snapshot, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+        E::interaction_select_all(snapshot, domain_id, selected)
+    }
     /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
     fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {
         E::snapshot_interaction_topology()
@@ -325,6 +331,10 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     async fn pending_effects(owner: &ArtifactInstanceOperationOwnerHandle, doc: &crate::ArtifactPendingView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view: Option<&ViewModel>) -> Vec<Effect> {
         E::pending_effects(owner, doc, cfg, view)
     }
+    fn peer_overlay_fingerprint(peers: &PresencePeersView<'_, Self::Presence>) -> u64 {
+        E::peer_overlay_fingerprint(peers)
+    }
+
     fn linked_render_window<'a>(body_key: &str, view_state: &'a ViewModel) -> Option<&'a str> {
         E::linked_render_window(body_key, view_state)
     }
@@ -433,6 +443,7 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
         E::natural_file_codec()
     }
     fn natural_file_paged_maximum_bytes() -> u32 { E::PAGED_NATURAL_SOURCE_MAXIMUM_BYTES }
+    fn file_actions() -> &'static [semio_plugin_decl_app::FileActionSpec] { E::FILE_ACTIONS }
 
     async fn encode_natural_file(snapshot: &Self::Snapshot) -> Result<Vec<u8>, MediaError> {
         E::encode_natural_file(snapshot)

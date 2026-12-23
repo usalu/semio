@@ -261,6 +261,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     match pending_lane {
                         TypedOperationResultLane::Artifact => {
                             mounted.published_artifact = true;
+                            if let Some(owner) = self.media.natural_source.as_mut().filter(|owner|
+                                owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx)) {
+                                owner.committed = true;
+                            }
                             if let Some(owner) = self.media.original_picker.as_mut().filter(|owner|
                                 owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx)) {
                                 owner.mark_committed(mounted.operation.operation.0, u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().expect("revision lane width")));

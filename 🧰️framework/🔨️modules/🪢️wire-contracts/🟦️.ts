@@ -20,7 +20,7 @@ import { isPackInteger, packUIntSafeOrNull, type PackValue } from "../🎁️pac
 
 //#region 🔖️Backbone
 //#region 🔀️BackboneMessage
-export const BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES = 262_144;
+export const BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES = 1_048_576;
 export const BACKBONE_GENESIS_MAXIMUM_BYTES = 4 * 1024 * 1024;
 export const DOCUMENT_ARCHIVE_MAXIMUM_BYTES = 16 * 1024 * 1024;
 //#endregion 🔀️BackboneMessage

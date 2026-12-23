@@ -209,6 +209,7 @@ impl HistoryTransitionRecord {
             inverse: protocol::InverseMutation { schema, payload: Default::default() },
             timestamp: protocol::HybridLogicalTimestamp { actor: self.hlt.0, physical_ms: self.hlt.1, logical: self.hlt.2 },
             transaction: None, verb: None, line: None,
+            references: None,
         }
     }
 }

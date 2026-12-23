@@ -1,9 +1,5 @@
 {
-  "size": [
-    16,
-    16,
-    16
-  ],
+  "count": 131072,
   "sourceRevision": [
     7,
     7,
@@ -38,9 +34,11 @@
     7,
     7
   ],
-  "tileId": "air",
+  "tiles": [
+    "air",
+    "wall"
+  ],
   "maximumRawBytes": 540672,
   "maximumOutputBytes": 1064960,
-  "expectedPayloadBytes": 148113,
-  "expectedAssignmentsCount": 4096
+  "expectedPayloadBytes": 65792
 }

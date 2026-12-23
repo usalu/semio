@@ -6,4 +6,4 @@ use crate::editing::PixelEditError;
 use std::sync::Arc;
 
 #[path = "../../../🧩️compositing/🧪️tests/🦀️.rs"]
-mod tests;
+pub(crate) mod tests;

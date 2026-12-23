@@ -306,7 +306,7 @@ fn empty_widget(source: &Widget) -> Widget {
         Widget::OutputPreview { .. } => Widget::OutputPreview { id: String::new(), preview: neural::Dictionary::new(), expanded: crate::OrderedSet::new() },
         Widget::OutputAction { .. } => Widget::OutputAction { id: String::new(), action: String::new() },
         Widget::OutputExport { .. } => Widget::OutputExport { id: String::new(), format: String::new() },
-        Widget::Cluster { .. } => Widget::Cluster { id: String::new(), name: String::new(), tree: neural::Tree::default(), flow: FlowGui::default() },
+        Widget::Cluster { .. } => Widget::Cluster { id: String::new(), name: String::new(), tree: neural::Tree::default(), flow: FlowGui::default(), params: neural::Dictionary::new() },
     }
 }
 variants!(Widget,|source:&Widget|match source{Widget::Neuron{..}=>size_of::<bool>(),Widget::InputSlider{..}=>size_of::<[f64;4]>(),_=>0}, empty_widget, {
@@ -318,7 +318,7 @@ variants!(Widget,|source:&Widget|match source{Widget::Neuron{..}=>size_of::<bool
     Widget::OutputPreview => { 0 => id: String, 1 => preview: neural::Dictionary, 2 => expanded: crate::OrderedSet },
     Widget::OutputAction => { 0 => id: String, 1 => action: String },
     Widget::OutputExport => { 0 => id: String, 1 => format: String },
-    Widget::Cluster => { 0 => id: String, 1 => name: String, 2 => tree: neural::Tree, 3 => flow: FlowGui },
+    Widget::Cluster => { 0 => id: String, 1 => name: String, 2 => tree: neural::Tree, 3 => flow: FlowGui, 4 => params: neural::Dictionary },
 });
 
 fn empty_chrome(source: &NodeChrome) -> NodeChrome {

@@ -1,0 +1,43 @@
+{
+ "operators": {
+  "test.add": {"inputs": [{"name": "a", "types": ["number"]}, {"name": "b", "types": ["number"]}], "outputs": [{"name": "sum", "types": ["number"]}]},
+  "test.split": {"inputs": [{"name": "value", "types": ["number"]}], "outputs": [{"name": "parts", "types": ["list"], "collection": true}]},
+  "test.sum": {"inputs": [{"name": "items", "types": ["list"], "collection": true}, {"name": "weight", "types": ["number"]}], "outputs": [{"name": "total", "types": ["number"]}]},
+  "test.check": {"inputs": [{"name": "value", "types": ["number"]}], "outputs": [{"name": "checked", "types": ["number"]}]},
+  "test.kind": {"inputs": [{"name": "value", "types": []}], "outputs": [{"name": "kind", "types": ["text"]}]},
+  "test.forward": {"whole": true, "inputs": [{"name": "a", "types": ["number"]}], "outputs": [{"name": "echo", "types": ["list"], "collection": true}]}
+ },
+ "cases": [
+  {"name": "single values run once", "operator": "test.add", "input": {"a": 1, "b": 2}, "expected": {"sum": 3}, "runs": 0},
+  {"name": "one list runs once per item", "operator": "test.add", "input": {"a": [1, 2, 3]}, "expected": {"sum": [11, 12, 13]}, "runs": 3},
+  {"name": "a shorter list repeats its last item", "operator": "test.add", "input": {"a": [1, 2, 3], "b": [100, 200]}, "expected": {"sum": [101, 202, 203]}, "runs": 3},
+  {"name": "an empty list empties every output", "operator": "test.add", "input": {"a": [], "b": [1, 2]}, "expected": {"sum": []}, "runs": 0},
+  {"name": "an output that is a list becomes a list of lists", "operator": "test.split", "input": {"value": [1, 5]}, "expected": {"parts": [[1, 2], [5, 6]]}, "runs": 2},
+  {"name": "nested lists map again", "operator": "test.add", "input": {"a": [[1, 2], [3]], "b": 100}, "expected": {"sum": [[101, 102], [103]]}, "runs": 3},
+  {"name": "nested lists broadcast at each level", "operator": "test.add", "input": {"a": [[1, 2, 3], [4]], "b": [10, 20]}, "expected": {"sum": [[11, 12, 13], [24]]}, "runs": 4},
+  {"name": "an empty inner list stays empty", "operator": "test.add", "input": {"a": [[], [1]]}, "expected": {"sum": [[], [11]]}, "runs": 1},
+  {"name": "eight levels of lists are mapped", "operator": "test.add", "input": {"a": [[[[[[[[1]]]]]]]]}, "expected": {"sum": [[[[[[[[11]]]]]]]]}, "runs": 1},
+  {"name": "a list input takes the list whole", "operator": "test.sum", "input": {"items": [1, 2, 3], "weight": 2}, "expected": {"total": 12}, "runs": 0},
+  {"name": "a mapped input runs beside a whole list", "operator": "test.sum", "input": {"items": [1, 2], "weight": [2, 3]}, "expected": {"total": [6, 9]}, "runs": 2},
+  {"name": "an untyped input takes the list whole", "operator": "test.kind", "input": {"value": [1, 2]}, "expected": {"kind": {"$schema": "text", "value": "list"}}, "runs": 0},
+  {"name": "a forwarding operator takes the list whole", "operator": "test.forward", "input": {"a": [1, 2]}, "expected": {"echo": [1, 2]}, "runs": 0},
+  {"name": "a list of more than ten items keeps its order", "operator": "test.add", "input": {"a": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}, "expected": {"sum": [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]}, "runs": 12},
+  {"name": "a schema component maps with a retained job", "operator": "math.vector", "input": {"x": [1, 2], "y": 5}, "expected": {"vectorOut": [{"$schema": "vector", "x": 1, "y": 5, "z": 0}, {"$schema": "vector", "x": 2, "y": 5, "z": 0}], "xOut": [1, 2], "yOut": [5, 5], "zOut": [0, 0], "errors": [[], []]}, "runs": 2},
+  {"name": "a schema component over an empty list", "operator": "math.vector", "input": {"x": []}, "expected": {"vectorOut": [], "xOut": [], "yOut": [], "zOut": [], "errors": []}, "runs": 0},
+  {"name": "a failing item names itself", "operator": "test.check", "input": {"value": [1, 2, -3, 4]}, "refusal": "invalid input: item 2: negative value"},
+  {"name": "a failing inner item names every level", "operator": "test.check", "input": {"value": [[1], [-1]]}, "refusal": "invalid input: item 1: item 0: negative value"},
+  {"name": "a list with a gap is refused", "operator": "test.add", "input": {"a": {"$schema": "list", "0": 1, "2": 3}}, "refusal": "invalid input: item 1: the list on a has no item 1"},
+  {"name": "nine levels of lists are refused", "operator": "test.add", "input": {"a": [[[[[[[[[1]]]]]]]]]}, "refusal": "invalid input: item 0: item 0: item 0: item 0: item 0: item 0: item 0: item 0: lists are mapped at most 8 levels deep"},
+  {"name": "more items than a node maps are refused", "operator": "test.add", "input": {"a": {"$range": 65537}}, "refusal": "invalid input: a node maps at most 65536 items"}
+ ],
+ "wires": [
+  {"name": "a list output fills a single input", "output": {"types": ["list"], "items": []}, "input": {"types": ["number"]}, "compatible": true},
+  {"name": "matching item types fill a single input", "output": {"types": ["list"], "items": ["number"]}, "input": {"types": ["number"]}, "compatible": true},
+  {"name": "lists of lists fill a single input", "output": {"types": ["list"], "items": ["list"]}, "input": {"types": ["number"]}, "compatible": true},
+  {"name": "other item types are refused", "output": {"types": ["list"], "items": ["geometry"]}, "input": {"types": ["number"]}, "compatible": false},
+  {"name": "a list output fills a list input", "output": {"types": ["list"], "items": ["geometry"]}, "input": {"types": ["list"], "collection": true}, "compatible": true},
+  {"name": "a single value does not fill a list input", "output": {"types": ["number"], "items": []}, "input": {"types": ["list"], "collection": true}, "compatible": false},
+  {"name": "different single types are refused", "output": {"types": ["text"], "items": []}, "input": {"types": ["number"]}, "compatible": false}
+ ],
+ "broadcast": {"rows": [{"lengths": [], "rows": 0}, {"lengths": [3], "rows": 3}, {"lengths": [3, 1, 2], "rows": 3}, {"lengths": [4, 0], "rows": 0}, {"lengths": [0], "rows": 0}], "items": [{"length": 3, "row": 0, "item": 0}, {"length": 3, "row": 2, "item": 2}, {"length": 3, "row": 7, "item": 2}, {"length": 1, "row": 5, "item": 0}]}
+}

@@ -75,13 +75,13 @@ export function flowExtensionManifestAdmissionSelfTests(): number {
   const loud = (value: string) =>
     value.includes("fn register_contributed_manifest(registry: &mut neural::Registry, plugin_id: &str, manifest_json: &str) -> Result<(), FlowExtensionManifestRejection>")
     && value.includes(`pub const CODE: &'static str = "${fixture.faultCode}";`)
-    && value.includes("fn build_flow_extension_registry(contributed: &BTreeMap<String, ContributedFlowExtension>) -> Result<neural::Registry, FlowExtensionManifestRejection>")
-    && value.includes("register_contributed_manifest(&mut registry, &entry.plugin_id, &entry.manifest_json)?;")
+    && value.includes("fn build_flow_extension_registry(contributed: &BTreeMap<String, ContributedFlowExtension>) -> FlowComposedRegistry")
+    && value.includes("Err(rejection) => ledger.refuse(id, &entry.plugin_id, FlowDiagnosticCode::Unreadable,")
     && value.includes("Flow-Erweiterungsmanifest")
     && !/^\s*let Ok\(manifest\) = .*else \{ return \}/m.test(value);
   assert.ok(loud(source), "the flow extension registry must fault a manifest it cannot read");
   for (const mutant of [
-    source.replace("register_contributed_manifest(&mut registry, &entry.plugin_id, &entry.manifest_json)?;", "let _ = register_contributed_manifest(&mut registry, &entry.plugin_id, &entry.manifest_json);"),
+    source.replace("Err(rejection) => ledger.refuse(id, &entry.plugin_id, FlowDiagnosticCode::Unreadable,", "Err(rejection) => drop((id, &entry.plugin_id,"),
     source.replace(`pub const CODE: &'static str = "${fixture.faultCode}";`, 'pub const CODE: &\'static str = "flow.whatever";'),
     source.replace("Flow-Erweiterungsmanifest", "flow extension manifest"),
     `${source}\n    let Ok(manifest) = decode(manifest_json) else { return };\n`,

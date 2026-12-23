@@ -6,8 +6,8 @@
     7,
     4096
   ],
-  "expectedByteLength": 4925,
-  "expectedJsonSha256": "ded598386f2cb6eb5b1af1fbcf5bc69ad2cc84b92661bc5fad1a16095f4fc610",
+  "expectedByteLength": 4887,
+  "expectedJsonSha256": "79393f9fc0529de7831b1a5ff78ea04ee28d1c1469bdebbd3b059579944b9a55",
   "lifecycle": [
     "zero-grant",
     "before-poll-cancel",

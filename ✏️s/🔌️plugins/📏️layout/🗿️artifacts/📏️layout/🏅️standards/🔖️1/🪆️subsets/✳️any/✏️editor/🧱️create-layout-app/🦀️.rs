@@ -3,7 +3,7 @@
 use semio_framework::InteractiveJobClassification;
 use semio_plugin::{ActionArgDef,ActionArgOption,ActionDefinition,ActionKind,ArtifactKindSpec,Editor,GranularityDefinition,HierarchyProvider,HoverSpec,InteractionDefinition,InteractionRef,MediaClass,MediaForm,MediaType,MergeMode,OsMediaCapability,SelectionMethod,SelectionMode,SelectionSpec};
 use semio_ui_locale::LocalizedLabel;
-use semio_s_artifact_layout_layout_editor_commands::{LAYOUT_GRANULARITY_ELEMENT,LAYOUT_INTERACTION_ELEMENTS};
+use semio_s_artifact_layout_layout_editor_commands::{cards,import_file,LAYOUT_GRANULARITY_ELEMENT,LAYOUT_INTERACTION_ELEMENTS};
 use semio_s_artifact_layout_layout_editor_commands::modes::edit;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{blueprint,preview};
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::LAYOUT_PLAY_WINDOW_BLUEPRINT;
@@ -15,6 +15,24 @@ fn layout_internal_action(id:&str,label:impl Into<LocalizedLabel>,kind:ActionKin
 
 fn layout_internal_command(id:&str,label:impl Into<LocalizedLabel>,category:&str,kind:ActionKind)->semio_plugin::CommandDefinition {
     semio_plugin::CommandDefinition { in_palette:false, ..semio_plugin::CommandDefinition::bounded_catalog(id,label,category,kind) }
+}
+
+/// 🗂️ The kinds `addFrame` offers: the built-in tools, then one per registered card.
+fn frame_kind_options() -> Vec<ActionArgOption> {
+    [("rect", "Rectangle", "Rechteck"), ("text", "Text Frame", "Textrahmen")]
+        .into_iter()
+        .map(|(value, en, de)| ActionArgOption::new(value, LocalizedLabel::native(en, de)))
+        .chain(cards::entries().iter().map(|card| ActionArgOption::new(cards::catalogue_id(card), LocalizedLabel::native(card.descriptor.label.en, card.descriptor.label.de))))
+        .collect()
+}
+
+/// 🔎️ What a person would type to find `addFrame`, including every card's name in both languages.
+fn frame_search_phrases() -> Vec<String> {
+    ["add a frame", "add a text frame", "Rahmen hinzufügen"]
+        .into_iter()
+        .map(str::to_string)
+        .chain(cards::entries().iter().flat_map(|card| [format!("add {}", card.descriptor.label.en), format!("{} hinzufügen", card.descriptor.label.de)]))
+        .collect()
 }
 
 //#region 🔖️Manifest
@@ -55,11 +73,7 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .command(semio_plugin::CommandDefinition::bounded_catalog("addPage", LocalizedLabel::native("Add Page", "Seite hinzufügen"), "document", ActionKind::Mutation).with_keys("mod+alt+n"))
             .command_args("addPage", vec![ActionArgDef::text("afterPageId", LocalizedLabel::native("After Page", "Nach Seite"))])
             .command_args("addFrame", vec![
-                ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
-                    ActionArgOption::new("rect", LocalizedLabel::native("Rectangle", "Rechteck")),
-                    ActionArgOption::new("text", LocalizedLabel::native("Text Frame", "Textrahmen")),
-                    ActionArgOption::new("image", LocalizedLabel::native("Image Frame", "Bildrahmen")),
-                ]).default_value(&"rect"),
+                ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), frame_kind_options()).default_value(&"rect"),
                 ActionArgDef::number("x", LocalizedLabel::native("X", "X")),
                 ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")),
                 ActionArgDef::text("pageId", LocalizedLabel::native("Page", "Seite")),
@@ -70,12 +84,16 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .shell_command("exportPdf", LocalizedLabel::native("Export Pdf", "Pdf exportieren"), "transfer")
             .shell_command("exportStep", LocalizedLabel::native("Export STEP", "STEP exportieren"), "transfer")
             .shell_command("exportIdml", LocalizedLabel::native("Export IDML", "IDML exportieren"), "transfer")
+            .shell_command("exportDxf", LocalizedLabel::native("Export DXF", "DXF exportieren"), "transfer")
+            .shell_command("exportDwg", LocalizedLabel::native("Export DWG", "DWG exportieren"), "transfer")
             .shell_command("exportPackage", LocalizedLabel::native("Export Package", "Paket exportieren"), "transfer")
             .command(layout_internal_command("patchPage", LocalizedLabel::native("Patch Page", "Seite aktualisieren"), "document", ActionKind::Mutation))
             .command(layout_internal_command("patchFrame", LocalizedLabel::native("Patch Frame", "Rahmen aktualisieren"), "document", ActionKind::Mutation))
             .command(layout_internal_command("patchDocument", LocalizedLabel::native("Patch Document", "Dokument aktualisieren"), "document", ActionKind::Mutation))
             .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "selection", ActionKind::Mutation) }.destructive().with_keys("delete").with_keys("backspace"))
             .action_with(layout_internal_action("canvasDrop", LocalizedLabel::native("Canvas Drop", "Ablegen auf Leinwand"), ActionKind::Mutation))
+            .command(layout_internal_command("importFile", LocalizedLabel::native("Import File", "Datei importieren"), "document", ActionKind::Mutation))
+            .command_args("importFile", [ActionArgDef::media_clipboard(&import_file::media_types(), import_file::MAX_FILE_BYTES), ActionArgDef::file_drop(&import_file::drop_types().iter().map(String::as_str).collect::<Vec<_>>(), import_file::MAX_FILE_BYTES)].concat())
             .action_with(layout_internal_action("setActivePage", LocalizedLabel::native("Set Active Page", "Aktive Seite festlegen"), ActionKind::View))
             .command(layout_internal_command("focusPreflightIssue", LocalizedLabel::native("Focus Preflight Issue", "Preflight-Problem fokussieren"), "document", ActionKind::View))
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand-Zeiger gedrückt"), ActionKind::View, "mouse-pointer") })
@@ -87,11 +105,12 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_describe("addPage", LocalizedLabel::native("Appends a new page to the layout document.", "Fügt dem Layoutdokument eine neue Seite hinzu."))
             .action_use_when("addPage", vec!["add a page".into(), "new page in the layout".into()])
             .action_describe("addFrame", LocalizedLabel::native("Places a new frame on a page — the box that holds an image, a text block or a nested artifact.", "Platziert einen neuen Rahmen auf einer Seite — den Kasten für Bild, Textblock oder eingebettetes Artefakt."))
-            .action_use_when("addFrame", vec!["add a frame".into(), "place an image box".into(), "add a text frame".into()])
+            .action_use_when("addFrame", frame_search_phrases())
             .action_describe("patchPage", LocalizedLabel::native("Sets one named property of one page — its size, orientation, margins or name.", "Setzt eine benannte Eigenschaft einer Seite — Größe, Ausrichtung, Ränder oder Name."))
             .action_use_when("patchPage", vec!["make the page A4".into(), "change the page margins".into()])
             .action_describe("patchFrame", LocalizedLabel::native("Sets one named property of one frame — its position, size, content binding or style.", "Setzt eine benannte Eigenschaft eines Rahmens — Position, Größe, Inhaltsbindung oder Stil."))
             .action_use_when("patchFrame", vec!["move a frame".into(), "resize this frame".into()])
+            .action_describe("importFile", LocalizedLabel::native("Places a dropped or pasted file on the active page as the card that reads it.", "Platziert eine abgelegte oder eingefügte Datei auf der aktiven Seite als die Karte, die sie liest."))
             .action_describe("patchDocument", LocalizedLabel::native("Sets one named property of the layout document — its name, print target, or data fields.", "Setzt eine benannte Eigenschaft des Layoutdokuments — Name, Druckziel oder Datenfelder."))
             .action_use_when("patchDocument", vec!["rename the layout".into(), "set the print target".into()])
             .action_describe("deleteSelection", LocalizedLabel::native("Removes the selected frames from the layout.", "Entfernt die ausgewählten Rahmen aus dem Layout."))
@@ -101,6 +120,8 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_describe("exportSvg", LocalizedLabel::native("Renders the layout to a downloadable SVG vector document.", "Rendert das Layout in ein herunterladbares SVG-Vektordokument."))
             .action_describe("exportStep", LocalizedLabel::native("Exports the active page geometry and text annotations as STEP.", "Exportiert Geometrie und Textanmerkungen der aktiven Seite als STEP."))
             .action_describe("exportIdml", LocalizedLabel::native("Exports editable pages, text and supported assets as an IDML package.", "Exportiert bearbeitbare Seiten, Text und unterstützte Assets als IDML-Paket."))
+            .action_describe("exportDxf", LocalizedLabel::native("Exports the page geometry as DXF; fills, colours and images are not carried.", "Exportiert die Seitengeometrie als DXF; Füllungen, Farben und Bilder entfallen."))
+            .action_describe("exportDwg", LocalizedLabel::native("Exports the page geometry as DWG; fills, colours and images are not carried.", "Exportiert die Seitengeometrie als DWG; Füllungen, Farben und Bilder entfallen."))
             .action_describe("exportPackage", LocalizedLabel::native("Bundles the layout and every asset it references into one downloadable package.", "Bündelt das Layout und alle referenzierten Assets in ein herunterladbares Paket."))
             .action_describe("setActivePage", LocalizedLabel::native("Brings one page of the layout into view.", "Holt eine Seite des Layouts in die Ansicht."))
             .action_describe("focusPreflightIssue", LocalizedLabel::native("Selects the frame of one reported preflight issue and frames it in every Blueprint window.", "Wählt den Rahmen eines gemeldeten Preflight-Problems aus und zeigt ihn in jedem Blueprint-Fenster."))
@@ -121,6 +142,8 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("exportPdf", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportStep", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportIdml", InteractiveJobClassification::Migrated)
+            .action_interactive_job("exportDxf", InteractiveJobClassification::Migrated)
+            .action_interactive_job("exportDwg", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportPackage", InteractiveJobClassification::Migrated)
             .action_interactive_job("pickImage", InteractiveJobClassification::Migrated)
             .action_interactive_job("addFrame", InteractiveJobClassification::Migrated)
@@ -129,6 +152,7 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("patchFrame", InteractiveJobClassification::Migrated)
             .action_interactive_job("patchDocument", InteractiveJobClassification::Migrated)
             .action_interactive_job("deleteSelection", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importFile", InteractiveJobClassification::Migrated)
             .action_interactive_job("canvasDrop", InteractiveJobClassification::Migrated)
             .action_interactive_job("canvasPointerDown", InteractiveJobClassification::Migrated)
             .action_interactive_job("canvasPointerMove", InteractiveJobClassification::Migrated)

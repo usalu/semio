@@ -211,7 +211,7 @@ pub fn text_record(id: &str, at: (f64, f64), content: &str, size: f64, colour: C
 
 /// 🧰️ The leading meta record that tells the host which utility is armed.
 pub fn meta_record(utility: &str) -> DslValue {
-    DslValue::object([("id".to_string(), text("meta:utility")), ("role".to_string(), text("meta")), ("utility".to_string(), text(utility))])
+    DslValue::object([("id".to_string(), text("meta:utility")), ("role".to_string(), text("meta")), ("utility".to_string(), text(utility)), ("contextPick".to_string(), DslValue::Bool(true))])
 }
 
 /// ✏️ The overlay lane record of the key flags, carrying only those that hold: `gesture` (a gesture runs, so the canvas keeps Escape, Backspace and Space for it) and `gestureCycle` (Tab has a target now, so the canvas keeps Tab for it).
@@ -250,17 +250,63 @@ pub fn workset_visibility(overrides: &[WorksetVisibility], workset: &str) -> Opt
     overrides.iter().find(|entry| entry.workset == workset).map(|entry| entry.visible)
 }
 
-/// 🧭️ Whether an element and its host are visible under the window's local choices.
-pub fn visible_in_options(inference: &semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference, id: &str, selections: &[OptionSelection], overrides: &[WorksetVisibility]) -> bool {
-    let scope = &inference.option_scope;
+/// 🧱️ The storey an element stands on: its own, its host's for what has none; none for what stands on every storey.
+pub fn element_storey(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, id: &str) -> Option<String> {
+    semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::storey_of(snapshot, id).or_else(|| element_host(snapshot, id).and_then(|host| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::storey_of(snapshot, host)))
+}
+
+/// 📏️ The extent `[x0, y0, x1, y1]` of an element from its authored geometry, its host's for an opening; a stair reaches a whole run around its start.
+pub fn element_extent(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, levels: &std::collections::BTreeMap<String, semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::StoreyLevel>, id: &str) -> Option<[f64; 4]> {
+    let authored = |id: &str| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(snapshot, id).and_then(|placement| semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::map::bounds(&placement));
+    let extent = authored(id).or_else(|| element_host(snapshot, id).and_then(authored))?;
+    let reach = snapshot.stairs.get(id).and_then(|stair| {
+        let own = levels.get(&stair.storey)?;
+        let run = semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::stair_runs::run_of(stair, own, semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::target_of(&stair.top, levels));
+        Some(run.run_length + run.width)
+    }).unwrap_or(0.0);
+    Some([extent[0] - reach, extent[1] - reach, extent[2] + reach, extent[3] + reach])
+}
+
+/// 📶️ The level of every storey from the authored stacking alone.
+pub fn levels_of(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot) -> std::collections::BTreeMap<String, semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::StoreyLevel> {
+    let mut levels = std::collections::BTreeMap::new();
+    for (id, parent) in semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::stackings(snapshot) {
+        let level = semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::resolve(snapshot, &id, parent.and_then(|parent| levels.get(&parent)));
+        levels.insert(id, level);
+    }
+    levels
+}
+
+/// 🔝️ The lowest and highest `z` of an element: what its top constraint resolves to, else the range of its storey.
+pub fn element_heights(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, levels: &std::collections::BTreeMap<String, semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::StoreyLevel>, id: &str) -> Option<(f64, f64)> {
+    let own = levels.get(&element_storey(snapshot, id)?)?;
+    Some(match semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::vertical_of(snapshot, element_host(snapshot, id).unwrap_or(id)) {
+        Some((offset, top)) => semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::vertical_of(offset, top, own, semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::target_of(top, levels)),
+        None => (own.elevation, own.top_elevation),
+    })
+}
+
+/// 🧭️ The authored design option or workset an element belongs to, its host's when it has none of its own.
+fn membership<'a>(snapshot: &'a semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, id: &str, workset: bool) -> Option<&'a str> {
+    let memberships = if workset { &snapshot.element_worksets } else { &snapshot.element_options };
+    memberships.get(id).or_else(|| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::authored::option_rules::host(snapshot, id).and_then(|parent| memberships.get(parent))).map(|record| record.target.as_str())
+}
+
+/// 🧭️ The option of `group` shown without a choice: the primary one, else the first.
+fn default_option<'a>(snapshot: &'a semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, group: &str) -> Option<&'a str> {
+    snapshot.design_options.iter().filter(|(_, option)| option.group == group).fold(None, |chosen, (id, option)| if option.primary || chosen.is_none() { Some(id) } else { chosen }).map(String::as_str)
+}
+
+/// 👁️ Whether the selected design options and visible worksets show an element and its host, from the authored memberships.
+pub fn visible_in_options(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, id: &str, selections: &[OptionSelection], overrides: &[WorksetVisibility]) -> bool {
     let accepts = |id: &str| {
-        scope.effective_options.get(id).is_none_or(|option| scope.groups.get(option).is_some_and(|group| {
-            selected_option(selections, group).or_else(|| scope.defaults.get(group).map(String::as_str)) == Some(option.as_str())
-        })) && scope.effective_worksets.get(id).is_none_or(|workset| {
-            workset_visibility(overrides, workset).unwrap_or_else(|| !scope.hidden_worksets.contains(workset))
+        membership(snapshot, id, false).is_none_or(|option| snapshot.design_options.get(option).is_some_and(|row| {
+            selected_option(selections, &row.group).or_else(|| default_option(snapshot, &row.group)) == Some(option)
+        })) && membership(snapshot, id, true).is_none_or(|workset| {
+            workset_visibility(overrides, workset).unwrap_or_else(|| snapshot.worksets.get(workset).is_none_or(|row| row.default_visible))
         })
     };
-    accepts(id) && scope.hosts.get(id).is_none_or(|parent| accepts(parent))
+    accepts(id) && semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::authored::option_rules::host(snapshot, id).is_none_or(|parent| accepts(parent))
 }
 
 pub use semio_s_artifact_bim_model_tests_5::render::{element_host, shown_under, Shown};

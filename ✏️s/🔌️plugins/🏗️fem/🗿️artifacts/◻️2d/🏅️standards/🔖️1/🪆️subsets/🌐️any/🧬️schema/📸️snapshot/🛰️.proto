@@ -21,24 +21,29 @@ message Fem2dSnapshot {
   repeated FemCombination combinations = 8;
   // @state artifact
   FemAnalysisSettings analysis = 9;
+  // @state artifact
+  optional FemMeshSettings mesh = 10;
 }
 
-message FemAnalysisSettings {
-  uint64 modal_count = 1;
-  uint64 buckling_count = 2;
-  double deformation_scale = 3;
-}
+message FemAnalysisSettings { uint64 modal_count = 1; uint64 buckling_count = 2; double deformation_scale = 3; optional string solver = 4; optional double tolerance = 5; optional uint64 max_iterations = 6; optional string preconditioner = 7; optional double residual_limit = 8; optional double eigen_tolerance = 9; optional uint64 eigen_max_iterations = 10; optional string formulation = 11; }
 
 // 🧱️ Complete domain records referenced by snapshots, mutations and diffs.
 enum FemDof { Tx = 0; Ty = 1; Tz = 2; Rx = 3; Ry = 4; Rz = 5; }
-message FemMaterial { string id = 1; string name = 2; double e = 3; double nu = 4; double rho = 5;  }
+message FemMaterial { string id = 1; string name = 2; double e = 3; double nu = 4; double rho = 5; double alpha = 6; }
 message FemSection { string id = 1; string name = 2; double area = 3; double iy = 4;  }
-message FemSupport { string id = 1; string node_id = 2; repeated FemDof fixed = 3; }
+message FemSupportSpring { double tx = 1; double ty = 2; double rz = 3; }
+message FemSupportEdge { string region_id = 1; uint64 index = 2; string end_node_id = 3; }
+message FemSupport { string id = 1; string node_id = 2; repeated FemDof fixed = 3; FemSupportSpring spring = 4; FemSupportEdge edge = 5; }
 message FemLoadCase { string id = 1; string name = 2; repeated FemLoad loads = 3; bool self_weight = 4; }
 message FemNodalLoad { string id = 1; string node_id = 2; FemDof dof = 3; double value = 4; }
 message FemMemberLoad { string id = 1; string element_id = 2; double wx = 3; double wy = 4;  }
 message FemAreaLoad { string id = 1; string region_id = 2; double pressure = 3; }
-message FemLoad { oneof kind { FemNodalLoad nodal = 1; FemMemberLoad member_udl = 2; FemAreaLoad area = 3; } }
+message FemEdgeLoad { string id = 1; string region_id = 2; uint64 edge = 3; double fx0 = 4; double fy0 = 5; double fx1 = 6; double fy1 = 7; }
+message FemPointLoad { string id = 1; string region_id = 2; double x = 3; double y = 4; double fx = 5; double fy = 6; }
+message FemThermalLoad { string id = 1; string region_id = 2; double delta_t = 3; }
+message FemMemberThermalLoad { string id = 1; string element_id = 2; double delta_t = 3; }
+message FemPrescribedLoad { string id = 1; string node_id = 2; FemDof dof = 3; double value = 4; }
+message FemLoad { oneof kind { FemNodalLoad nodal = 1; FemMemberLoad member_udl = 2; FemAreaLoad area = 3; FemEdgeLoad edge = 4; FemPointLoad point = 5; FemThermalLoad thermal = 6; FemMemberThermalLoad member_thermal = 7; FemPrescribedLoad prescribed = 8; } }
 message FemPoint2 { double x = 1; double y = 2; }
 message FemRing { repeated FemPoint2 points = 1; }
 message FemBar { string id = 1; string start = 2; string end = 3; string material_id = 4; string section_id = 5; }
@@ -47,3 +52,12 @@ message FemElement { oneof kind { FemBar bar = 1; FemBar beam = 2; } }
 message FemRegion { string id = 1; string name = 2; repeated FemPoint2 outline = 3; repeated FemRing holes = 4; double thickness = 5; string material_id = 6; double mesh_size = 7; }
 message FemCombinationTerm { string case_id = 1; double factor = 2; }
 message FemCombination { string id = 1; string name = 2; repeated FemCombinationTerm terms = 3; }
+message FemSingularitySettings { string mode = 1; double corner_angle = 2; double size_ratio = 3; optional double radius = 4; bool point_loads = 5; bool point_supports = 6; }
+message FemAdaptiveSettings { bool enabled = 1; double target_error = 2; uint32 max_iterations = 3; double singular_reach = 4; double pass_growth = 5; }
+message FemNodeMeshTarget { string id = 1; }
+message FemElementMeshTarget { string id = 1; }
+message FemRegionMeshTarget { string id = 1; }
+message FemPointMeshTarget { repeated double at = 1; }
+message FemMeshTarget { oneof kind { FemNodeMeshTarget node = 1; FemElementMeshTarget element = 2; FemRegionMeshTarget region = 3; FemPointMeshTarget point = 4; } }
+message FemMeshSize { string id = 1; FemMeshTarget target = 2; double size = 3; optional double radius = 4; }
+message FemMeshSettings { string order = 1; optional double size = 2; double min_size = 3; double max_size = 4; double growth_rate = 5; double min_angle = 6; uint64 max_elements = 7; uint32 smoothing_iterations = 8; FemSingularitySettings singularities = 9; FemAdaptiveSettings adaptive = 10; repeated FemMeshSize sizes = 11; }

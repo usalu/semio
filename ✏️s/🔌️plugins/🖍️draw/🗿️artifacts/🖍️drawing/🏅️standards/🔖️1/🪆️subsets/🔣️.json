@@ -12,7 +12,7 @@
     },
     "style": {
       "name": "Layer style",
-      "note": "Paint appearance: replace-layer-stroke, replace-layer-fill, set-layer-blend-mode, set-layer-opacity."
+      "note": "Paint appearance: replace-layer-stroke, replace-layer-fill, replace-layer-compositing, replace-text-path, set-layer-blend-mode, set-layer-opacity."
     },
     "transform": {
       "name": "Layer transform",

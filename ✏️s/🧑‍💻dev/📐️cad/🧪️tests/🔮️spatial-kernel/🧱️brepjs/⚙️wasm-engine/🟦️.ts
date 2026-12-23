@@ -299,14 +299,6 @@ export class BrepjsWasmEngine {
       const v0 = createVertex([0, 0, 0]);
       return { diff: { vertices: { added: [v0] } } };
     }
-    if (commandId.endsWith("From2PointsAndHeight")) {
-      const p0 = asVec3(params.pointA, asVec3(params.p0, [0, 0, 0]));
-      const p1 = asVec3(params.pointB, asVec3(params.p1, [1, 1, 0]));
-      const height = typeof params.height === "number" && Number.isFinite(params.height) ? params.height : 2.7;
-      const cornerA: Vec3 = [Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.min(p0[2], p1[2])];
-      const cornerB: Vec3 = [Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), Math.max(p0[2], p1[2])];
-      return this.createBoxFromCornersDiff({ cornerA, cornerB, height });
-    }
     if (commandId.endsWith("FromCurveAndHeight")) {
       const wireId = String(params.wireId ?? "");
       const distance = typeof params.height === "number" && Number.isFinite(params.height) ? params.height : 2.7;
@@ -355,11 +347,11 @@ export class BrepjsWasmEngine {
     if (commandId === "edit.chamfer" || commandId === "edit.fillet") {
       const model = params.model instanceof Model ? params.model : null;
       if (!model) return { diff: {} };
-      const keyed = params.targets as { readonly firstCurve?: unknown; readonly secondCurve?: unknown } | undefined;
-      const idA = edgeIdsFromPicks(model, picksFromValue(keyed?.firstCurve))[0] ?? null;
-      const idB = edgeIdsFromPicks(model, picksFromValue(keyed?.secondCurve))[0] ?? null;
-      if (!idA || !idB) return { diff: {} };
-      return { diff: cornerConnectorDiff(model, idA, idB, commandId === "edit.chamfer" ? "chamfer" : "fillet") };
+      const idA = edgeIdsFromPicks(model, picksFromValue(params.firstCurve))[0] ?? null;
+      const idB = edgeIdsFromPicks(model, picksFromValue(params.secondCurve))[0] ?? null;
+      const size = commandId === "edit.chamfer" ? params.distance : params.radius;
+      if (!idA || !idB || typeof size !== "number") return { diff: {} };
+      return { diff: cornerConnectorDiff(model, idA, idB, commandId === "edit.chamfer" ? "chamfer" : "fillet", size) };
     }
 
     return { diff: {} };
@@ -405,11 +397,11 @@ export class BrepjsWasmEngine {
     const poles = poleList(params.points);
     if (poles.length < 2) return { diff: {} };
     const through = commandId === "curve.interpolateCurve";
-    const fitPoints = through ? [...nurbsDisplaySamplePoints(poles, 16)] : poles;
+    const curve = nurbsCurveFromPoles(poles, through, typeof params.degree === "number" ? params.degree : undefined);
+    if (curve?.kind !== "nurbs") return { diff: {} };
+    const fitPoints = [...nurbsDisplaySamplePoints(poles, 16, through, curve.degree)];
     const brepResult = bsplineApprox(fitPoints);
     if (!isOk(brepResult)) return { diff: {} };
-    const curve = nurbsCurveFromPoles(poles, through);
-    if (!curve) return { diff: {} };
     const vStart = createVertex(curveStartPoint(brepResult.value));
     const vEnd = createVertex(curveEndPoint(brepResult.value));
     const e = { id: nextId("e") as EdgeRef, vertexIds: [vStart.id, vEnd.id], curve };

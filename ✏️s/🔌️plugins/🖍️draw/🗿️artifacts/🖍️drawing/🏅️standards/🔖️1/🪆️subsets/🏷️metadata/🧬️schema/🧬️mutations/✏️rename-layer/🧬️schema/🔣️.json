@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/metadata/mutation/rename-layer/schema.json",
   "title": "RenameLayer",
+  "x-semio-ui": {
+    "label": {
+      "en": "Rename layer",
+      "de": "Ebene umbenennen"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

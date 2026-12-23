@@ -1,0 +1,6 @@
+[
+  ["mode.lineExtrude"],
+  ["pointer.down", [0, 0, 0]],
+  ["pointer.down", [3, 0, 0]],
+  ["confirm"]
+]

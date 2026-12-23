@@ -1,4 +1,5 @@
 {
+  "restrictionRowLimit": {"restrictedTiles": 64, "rows": 66},
   "schema": "s.wfc.wfc2d",
   "seed": "18446744073709551615",
   "solver": "scanline;18446744073709551615;geometric;3;1.5;4294967295",
@@ -153,7 +154,11 @@
       "yBits": "7ff0000000000001",
       "widthBits": "7ff8000000004321",
       "heightBits": "0000000000000001",
-      "pinnedTileId": ""
+      "pinnedTileId": "",
+      "allowedTileIds": [
+        "",
+        "bitmap"
+      ]
     },
     {
       "id": "other",

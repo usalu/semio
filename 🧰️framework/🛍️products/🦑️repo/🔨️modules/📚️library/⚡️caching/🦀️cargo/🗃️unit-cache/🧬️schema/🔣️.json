@@ -561,6 +561,10 @@
           "en": "[unit-cache] {crate}: waited {seconds} s (limit {bound} s) for a build script slot; ending with a temporary failure so Cargo frees its unit locks and repo cargo runs the build again",
           "de": "[unit-cache] {crate}: {seconds} s (Grenze {bound} s) auf einen Platz für das Build-Skript gewartet; Ende mit vorübergehendem Fehler, damit Cargo seine Einheiten-Sperren freigibt und repo cargo den Build erneut startet"
         },
+        "keptWaiting": {
+          "en": "[unit-cache] {crate}: waited {seconds} s for local admission; this build is alone in its lane and no other build waits for its unit locks, so it keeps waiting",
+          "de": "[unit-cache] {crate}: {seconds} s auf die lokale Zulassung gewartet; dieser Build ist allein in seiner Lane und kein anderer wartet auf seine Einheiten-Sperren, er wartet weiter"
+        },
         "tempfail": {
           "en": "[admission-tempfail] [unit-cache] {crate}: waited {seconds} s (limit {bound} s) for local admission while Cargo holds its unit locks; ending with a temporary failure so Cargo frees them and repo cargo runs the build again",
           "de": "[admission-tempfail] [unit-cache] {crate}: {seconds} s (Grenze {bound} s) auf die lokale Zulassung gewartet, während Cargo seine Einheiten-Sperren hält; Ende mit vorübergehendem Fehler, damit Cargo sie freigibt und repo cargo den Build erneut startet"

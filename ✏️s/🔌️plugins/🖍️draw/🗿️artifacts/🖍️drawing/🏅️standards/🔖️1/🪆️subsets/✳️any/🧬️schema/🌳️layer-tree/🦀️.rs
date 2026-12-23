@@ -16,6 +16,26 @@ pub fn layer_id(layer: &DrawingLayerNode) -> &semio_framework_value::paged::Page
     }
 }
 
+/// 🖼️ Slots of one layer's image asset references: own raster source, pattern fill and pattern stroke.
+pub const LAYER_ASSET_SLOTS: usize = 3;
+
+/// 🖼️ Returns the image asset identity a layer references in one slot.
+pub fn layer_asset(layer: &DrawingLayerNode, slot: usize) -> Option<&semio_framework_value::paged::PagedUtf8<{usize::MAX}>> {
+    let attributes = &layer_base(layer).attributes;
+    let paint = match slot {
+        0 => return match layer { DrawingLayerNode::Image(image) => Some(&image.image_key), DrawingLayerNode::Trace(trace) => Some(&trace.source_key), _ => None },
+        1 => attributes.fill.as_ref(),
+        2 => attributes.stroke.as_ref().and_then(|stroke| stroke.paint.as_ref()),
+        _ => None,
+    };
+    match paint { Some(FillStyle::Pattern { asset, .. }) => Some(asset), _ => None }
+}
+
+/// 🖼️ Iterates every image asset identity a layer references.
+pub fn layer_assets(layer: &DrawingLayerNode) -> impl Iterator<Item = &semio_framework_value::paged::PagedUtf8<{usize::MAX}>> {
+    (0..LAYER_ASSET_SLOTS).filter_map(move |slot| layer_asset(layer, slot))
+}
+
 pub fn layer_base(layer: &DrawingLayerNode) -> &DrawingLayerBase {
     match layer {
         DrawingLayerNode::Shape(shape) => &shape.base,
@@ -111,7 +131,8 @@ pub fn clone_drawing_layer_node(node: &DrawingLayerNode, name_suffix: &str, iden
         if let DrawingLayerNode::Group(group)=node{for child in &mut group.children{identify(child,identities,ids)?;}}Ok(())
     }
     fn references(node:&mut DrawingLayerNode,ids:&BTreeMap<semio_framework_value::paged::PagedUtf8<{usize::MAX}>,semio_framework_value::paged::PagedUtf8<{usize::MAX}>>){
-        match node{DrawingLayerNode::Boolean(boolean)=>{for child in &mut boolean.children{if let Some(id)=ids.get(child){*child=id.clone();}}},DrawingLayerNode::Group(group)=>{for child in &mut group.children{references(child,ids);}},_=>{}}
+        if let Some(source)=layer_base_mut(node).attributes.compositing.as_mut().and_then(|compositing|compositing.mask.as_mut()).and_then(|mask|mask.source.as_mut()){if let Some(id)=ids.get(source){*source=id.clone();}}
+        match node{DrawingLayerNode::Text(text)=>{if let Some(path)=&mut text.path{if let Some(id)=ids.get(&path.layer_id){path.layer_id=id.clone();}}},DrawingLayerNode::Boolean(boolean)=>{for child in &mut boolean.children{if let Some(id)=ids.get(child){*child=id.clone();}}},DrawingLayerNode::Group(group)=>{for child in &mut group.children{references(child,ids);}},_=>{}}
     }
     let mut cloned=node.clone();let mut ids=BTreeMap::new();identify(&mut cloned,identities,&mut ids)?;
     if identities.len()!=ids.len()||ids.values().any(|target|ids.contains_key(target)){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"Drawing clone identity census differs"));}

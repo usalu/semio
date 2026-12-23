@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "id": "closed-before-the-first-step",
+      "closeAt": "beforeFirstStep",
+      "dispatched": 0
+    },
+    {
+      "id": "closed-while-a-partial-result-is-shown",
+      "closeAt": "afterFirstPartial",
+      "dispatched": 0
+    }
+  ]
+}

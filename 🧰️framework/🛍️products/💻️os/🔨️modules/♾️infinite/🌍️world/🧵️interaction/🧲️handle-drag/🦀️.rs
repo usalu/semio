@@ -1,7 +1,7 @@
 //! 🧲️ World3d handle drag arm: the authority arm that drives the handle gesture of `semio-os-infinite-world-handle-drag` from the pointer intents of a wgpu surface.
 
 use super::*;
-use semio_os_infinite_world_handle_drag::{publish_world3d_handle_action, world3d_handle_drag_descriptor, world3d_handle_drag_parameter, world3d_handle_drag_step, world3d_handle_pick, world3d_handle_targets, WorldHandleBindings, WorldHandleDragEvent, WorldHandleDragState, WorldHandleModifiers, WorldHandleTarget, WORLD_HANDLE_PICK_RADIUS_PX};
+use semio_os_infinite_world_handle_drag::{publish_world3d_handle_action, world3d_axis_pointer, world3d_handle_drag_descriptor, world3d_handle_drag_parameter, world3d_handle_drag_step, world3d_handle_pick, world3d_handle_targets, WorldHandleBindings, WorldHandleDragEvent, WorldHandleDragState, WorldHandleModifiers, WorldHandleTarget, WORLD_HANDLE_PICK_RADIUS_PX};
 
 struct WorldHandleSession {
     state: WorldHandleDragState,
@@ -38,6 +38,15 @@ impl WorldHandleDrag {
     fn ground_point(session_state: &WorldSessionState, camera_state: &WorldCameraState, x: f32, y: f32) -> [f64; 3] {
         world3d_ground_plane_pick(session_state, camera_state, x, y, 0.0).map_or([0.0; 3], |point| [f64::from(point[0]), f64::from(point[1]), f64::from(point[2])])
     }
+}
+
+/// 📍️ The point of the engagement's drag axis (a `pointer-axis` preview record) under the pointer: `None` without such
+/// an axis, `Some(None)` when the ray runs along it.
+pub fn world3d_drag_axis_point(session_state: &WorldSessionState, camera_state: &WorldCameraState, scene_state: &WorldSceneState, x: f32, y: f32) -> Option<(Option<[f64; 3]>, f64)> {
+    let item = scene_state.engagement_preview.iter().find(|item| item.kind.as_deref() == Some("pointer-axis"))?;
+    let (origin, axis) = item.origin.zip(item.axis)?;
+    let (ray_origin, ray_direction) = WorldHandleDrag::ray(session_state, camera_state, x, y);
+    Some((world3d_axis_pointer(ray_origin, ray_direction, origin, axis), item.revision.unwrap_or_default()))
 }
 
 impl WorldAuthorityState {

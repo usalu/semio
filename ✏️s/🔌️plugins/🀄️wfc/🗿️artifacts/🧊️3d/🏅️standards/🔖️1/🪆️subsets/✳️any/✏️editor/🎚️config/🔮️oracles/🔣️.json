@@ -48,6 +48,7 @@
         "change-active-tile",
         "change-camera",
         "change-orbit",
+        "change-view",
         "replace-config"
       ],
       "vectors": []
@@ -119,6 +120,25 @@
           ]
         },
         {
+          "id": "change-view",
+          "capability": "wfc-wfc3d-1-any-editor-config-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied"
+          ],
+          "productionDispatch": {
+            "operation": "change-view",
+            "bridgeVersion": 1,
+            "variant": "ChangeView"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc-wfc3d-1-any-editor-config-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ]
+        },
+        {
           "id": "replace-config",
           "capability": "wfc-wfc3d-1-any-editor-config-mutate",
           "payloadSchema": "🧬️schema/🔣️.json",
@@ -161,8 +181,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🀄️change-active-tile/✅️change/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:f8740fd62a19f0e66b646572a1a554a570462b6869e35a5f503b3c900f81c6fa",
-          "bytes": 215
+          "sha256": "sha256:55d1e44361303febbef1e5b34f2ff88ad297fae567ae898b69a343ac24cee99a",
+          "bytes": 259
         },
         {
           "role": "mutation",
@@ -175,15 +195,15 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🀄️change-active-tile/✅️change/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:ede7acb2769d3ffd09cec117d1509c6650290de9a5fbbb433797f61abd00d6b8",
-          "bytes": 220
+          "sha256": "sha256:34a1768951923ffe61188afe84770b0bf0a3b1707e23bc944c2a1e448e966dea",
+          "bytes": 264
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/🀄️change-active-tile/✅️change/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:ede7acb2769d3ffd09cec117d1509c6650290de9a5fbbb433797f61abd00d6b8",
-          "bytes": 220
+          "sha256": "sha256:34a1768951923ffe61188afe84770b0bf0a3b1707e23bc944c2a1e448e966dea",
+          "bytes": 264
         },
         {
           "role": "declared-outcome",
@@ -225,8 +245,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🎥️change-camera/✅️change/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:f8740fd62a19f0e66b646572a1a554a570462b6869e35a5f503b3c900f81c6fa",
-          "bytes": 215
+          "sha256": "sha256:55d1e44361303febbef1e5b34f2ff88ad297fae567ae898b69a343ac24cee99a",
+          "bytes": 259
         },
         {
           "role": "mutation",
@@ -239,15 +259,15 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🎥️change-camera/✅️change/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:2dfc68ee48392f6ab75c61c54d054944372b44e426e51e4b44d71e6383b9d58f",
-          "bytes": 217
+          "sha256": "sha256:8d8d578a88eb52426365dcd937df9eb56eeb2dc51a975de71874e2cac5515b6a",
+          "bytes": 261
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/🎥️change-camera/✅️change/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:2dfc68ee48392f6ab75c61c54d054944372b44e426e51e4b44d71e6383b9d58f",
-          "bytes": 217
+          "sha256": "sha256:8d8d578a88eb52426365dcd937df9eb56eeb2dc51a975de71874e2cac5515b6a",
+          "bytes": 261
         },
         {
           "role": "declared-outcome",
@@ -289,29 +309,29 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🔄️replace-config/✅️replace/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:f8740fd62a19f0e66b646572a1a554a570462b6869e35a5f503b3c900f81c6fa",
-          "bytes": 215
+          "sha256": "sha256:55d1e44361303febbef1e5b34f2ff88ad297fae567ae898b69a343ac24cee99a",
+          "bytes": 259
         },
         {
           "role": "mutation",
           "path": "../🧪️tests/🧫️fixtures/🔄️replace-config/✅️replace/🦠️mutation/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:dde4fe923523174439e54e1fdc29292879baa0d63a3ab4d34f1c7f23001285e1",
-          "bytes": 334
+          "sha256": "sha256:fb1c949a192eda3e49af1400bb92846dc02dacbf66352dbd3fa268b4ba32ba3b",
+          "bytes": 386
         },
         {
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🔄️replace-config/✅️replace/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:0b35717247f726934c65365ca2afce738461ddb8b02aa1136889131f6b322472",
-          "bytes": 222
+          "sha256": "sha256:5895506f00f44dbf74ccc5fe85ab1521e5ba51588d167f8ce87dca3810f1d66a",
+          "bytes": 266
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/🔄️replace-config/✅️replace/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:0b35717247f726934c65365ca2afce738461ddb8b02aa1136889131f6b322472",
-          "bytes": 222
+          "sha256": "sha256:5895506f00f44dbf74ccc5fe85ab1521e5ba51588d167f8ce87dca3810f1d66a",
+          "bytes": 266
         },
         {
           "role": "declared-outcome",
@@ -353,8 +373,8 @@
           "role": "expected-before",
           "path": "../🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/📸️snapshot/⬅️before/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:f8740fd62a19f0e66b646572a1a554a570462b6869e35a5f503b3c900f81c6fa",
-          "bytes": 215
+          "sha256": "sha256:55d1e44361303febbef1e5b34f2ff88ad297fae567ae898b69a343ac24cee99a",
+          "bytes": 259
         },
         {
           "role": "mutation",
@@ -367,15 +387,15 @@
           "role": "expected-after",
           "path": "../🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/📸️snapshot/➡️after/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:5d68ec872ac6344299de2700f379f60d23baeea835a6981e14ebcafddfc00cc5",
-          "bytes": 216
+          "sha256": "sha256:0084a0e8c38dbbeb1a29e9a9f1a57acbb4ddc48aff7f291eff68e96f5fb37669",
+          "bytes": 260
         },
         {
           "role": "expected-diff",
           "path": "../🧪️tests/🧫️fixtures/🧭️change-orbit/✅️change/🔺️diff/🔣️.json",
           "mediaType": "application/json",
-          "sha256": "sha256:5d68ec872ac6344299de2700f379f60d23baeea835a6981e14ebcafddfc00cc5",
-          "bytes": 216
+          "sha256": "sha256:0084a0e8c38dbbeb1a29e9a9f1a57acbb4ddc48aff7f291eff68e96f5fb37669",
+          "bytes": 260
         },
         {
           "role": "declared-outcome",
@@ -396,6 +416,70 @@
       "reproducible": true,
       "family": "config-state-lane",
       "notes": "Orbiting the 3d preview moves its camera pose and leaves the graph viewport and the active tile alone."
+    },
+    {
+      "id": "change-view-applied",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.wfc.wfc3d",
+        "standard": "1",
+        "subset": "any",
+        "surface": "✏️editor/🎚️config"
+      },
+      "mutation": "change-view",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "unitless"
+      },
+      "files": [
+        {
+          "role": "expected-before",
+          "path": "../🧪️tests/🧫️fixtures/👓️change-view/✅️change/📸️snapshot/⬅️before/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:55d1e44361303febbef1e5b34f2ff88ad297fae567ae898b69a343ac24cee99a",
+          "bytes": 259
+        },
+        {
+          "role": "mutation",
+          "path": "../🧪️tests/🧫️fixtures/👓️change-view/✅️change/🦠️mutation/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:da7a93cb27f98ba28c4cc56f3408a8b9c24616e46afe37437d46332fca62d06e",
+          "bytes": 100
+        },
+        {
+          "role": "expected-after",
+          "path": "../🧪️tests/🧫️fixtures/👓️change-view/✅️change/📸️snapshot/➡️after/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:da2b5f0e5d360d121d15fd4d21ac6e42a284275784ab97234bbca33f7528a7a4",
+          "bytes": 261
+        },
+        {
+          "role": "expected-diff",
+          "path": "../🧪️tests/🧫️fixtures/👓️change-view/✅️change/🔺️diff/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:da2b5f0e5d360d121d15fd4d21ac6e42a284275784ab97234bbca33f7528a7a4",
+          "bytes": 261
+        },
+        {
+          "role": "declared-outcome",
+          "path": "../🧪️tests/🧫️fixtures/👓️change-view/✅️change/🎯️outcome/🔣️.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
+          "bytes": 44
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "public-domain (handcrafted by this repository)",
+        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema; the diff and diagnostics are the production dispatch's, reviewed against the after-snapshot.",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "ordered-json-v1",
+      "reproducible": true,
+      "family": "config-state-lane",
+      "notes": "Ghosting the neighbourhood of the selection changes only what the 3d preview shows around it."
     }
   ]
 }

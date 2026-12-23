@@ -1,4 +1,15 @@
 {
+  "named": [
+    { "asset": "house", "from": "st-ground", "storeys": ["st-upper"], "range": "" },
+    { "asset": "house", "from": "st-ground", "storeys": [], "range": "duplicate" },
+    { "asset": "office", "from": "st-1", "storeys": [], "range": "all" }
+  ],
+  "oversize": [
+    { "walls": 2500 }
+  ],
+  "deletions": [
+    { "walls": 2500, "sentBelow": 131072, "keptAbove": 262144 }
+  ],
   "placements": [
     { "name": "a wall copied to the storey above keeps its plan position", "select": ["w-south"], "vector": [0, 0], "storeys": ["st-first"], "walls": [{ "storey": "st-first", "start": [0, 0], "end": [8, 0] }] },
     { "name": "a wall duplicated aside stays on its storey", "select": ["w-south"], "vector": [0.5, -0.5], "storeys": [], "walls": [{ "storey": "st-ground", "start": [0.5, -0.5], "end": [8.5, -0.5] }] },

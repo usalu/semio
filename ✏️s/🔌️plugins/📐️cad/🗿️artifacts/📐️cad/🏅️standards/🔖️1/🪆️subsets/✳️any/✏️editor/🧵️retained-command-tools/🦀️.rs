@@ -28,7 +28,7 @@ pub use import_picker_work::CAD_PICKER_STEP_WORK;
 // 🤝️ `engagementSubmit`/`engagementPossibleSelect`/`worldPointerDown` are admitted against the document like every object
 // gesture: an interaction step that reaches its commit state lands child leaves on the panes' model children (Child)
 // besides the addressed window's engagement transient (WindowTransient, design §17.4, §20.15).
-const CAD_RETAINED_ARTIFACT_TOOL_IDS: &[&str] = &["addNode", "renameNode", "patchCadPlayReference", "setReferenceHidden", "setReferenceLocked", "addObject", "patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "applyTransformation"];
+const CAD_RETAINED_ARTIFACT_TOOL_IDS: &[&str] = &["addNode", "renameNode", "patchCadPlayReference", "setReferenceHidden", "setReferenceLocked", "addObject", "patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldToolPick", "applyTransformation"];
 
 const CAD_RETAINED_CONFIG_TOOL_IDS: &[&str] = &[
     "setCamera",
@@ -48,7 +48,7 @@ const CAD_RETAINED_CONFIG_TOOL_IDS: &[&str] = &[
 ];
 
 /// 🪆️ The tools whose emit edits existing composed pane children: each runs the ONE retained child-edit work (`importCadFile` runs it after its own file admission).
-pub const CAD_RETAINED_CHILD_EDIT_TOOL_IDS: &[&str] = &["patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "applyTransformation"];
+pub const CAD_RETAINED_CHILD_EDIT_TOOL_IDS: &[&str] = &["patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldToolPick", "applyTransformation"];
 
 /// 🫧️ The engagement steps that commit nothing: they publish only the addressed window's transient (design §17.4).
 const CAD_RETAINED_ENGAGEMENT_TOOL_IDS: &[&str] = &["engagementInput", "engagementRepeatLast", "engagementAbort", "worldPointerMove"];
@@ -72,6 +72,7 @@ pub const CAD_RETAINED_TOOL_IDS: &[&str] = &[
     "scaleSelection",
     "engagementSubmit",
     "worldPointerDown",
+    "worldToolPick",
     "setCamera",
     "setProjection",
     "setProjectionParam",
@@ -124,6 +125,7 @@ pub const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract]
     ArtifactToolPublicationContract { tool_id: "scaleSelection", lanes: &[ArtifactToolPublicationLane::Child] },
     ArtifactToolPublicationContract { tool_id: "engagementSubmit", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::WindowTransient] },
     ArtifactToolPublicationContract { tool_id: "worldPointerDown", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::WindowTransient] },
+    ArtifactToolPublicationContract { tool_id: "worldToolPick", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::WindowTransient] },
     ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setProjection", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setProjectionParam", lanes: &[ArtifactToolPublicationLane::WindowConfig] },

@@ -79,7 +79,7 @@ fn flow_physical_retirement_multi_root_ingress_records_fault_without_admission_t
     let mut held=Some(FlowOwner::Bytes(second));let admission=owner.admission_demand(held.as_ref().unwrap()).unwrap();let bytes=admission.capacity_bytes;
     let admit=|owner:&mut FlowRetirement,held:&mut Option<FlowOwner>,capacity:usize|{let progress=outcome_progress(RetainedCloneGrant {maximum_capacity_bytes:capacity,..quoted(admission)},|effect|owner.admit_owner(held,effect)).unwrap_or(None).unwrap_or_default();(progress,progress.retained_capacity_bytes,progress.released_bytes)};
     let (_,a,r)=admit(&mut owner,&mut held,bytes-1);assert_eq!((a,r),(0,0));let Some(FlowOwner::Bytes(second))=held.as_ref()else{panic!("a refused Flow admission keeps the displaced owner")};assert_eq!(second.as_ptr(),pointer);
-    let (frame,a,r)=admit(&mut owner,&mut held,bytes);assert!(held.is_none(),"the funded Flow admission consumed the displaced owner");assert_eq!((frame.retained_capacity_bytes,frame.released_bytes),(a,r));let receipt=drain(owner,1);assert_eq!(receipt.copied,2);assert_eq!(receipt.released,original+admitted+a+receipt.born);
+    let (frame,a,r)=admit(&mut owner,&mut held,bytes);assert!(held.is_none(),"the funded Flow admission consumed the displaced owner");assert_eq!((frame.retained_capacity_bytes,frame.released_bytes),(a,r));let receipt=drain(owner,1);assert_eq!(receipt.copied,0,"cold original backings are released whole, never copied byte by byte");assert_eq!(receipt.released,original+admitted+a+receipt.born);
 }
 #[test]
 fn flow_physical_retirement_charges_payload_bytes_not_machine_width_capacity() {

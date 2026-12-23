@@ -3,7 +3,7 @@ use super::*;
 use semio_framework::{Fault, FaultCode, FaultOrigin};
 use semio_framework_job::{OriginalDomainReservation, OriginalTurnFailure, StepContext};
 use semio_framework_value::{ErasedSnapshotRetirement, OriginalRetirementFailure, RetainedCloneGrant, RetainedCloneStep, RetainedWorkPoll};
-use semio_plugin::{ExtensionInvokeStep, ExtensionResourceOwner, PluginLifecycleStep};
+use semio_plugin::{ExtensionClaim, ExtensionInvokeStep, ExtensionResourceOwner, ExtensionSessionTickets, PluginLifecycleStep};
 
 type Wire = semio_framework_value::paged::PagedBytes<{isize::MAX as usize}>;
 type Failure = flow_extension_sdk::EvaluationFailure;
@@ -51,6 +51,7 @@ fn cancelled() -> ValueError { ValueError::literal(ValueRefusalKind::Canceled, "
 /// 🪢️ One evaluation owner and two independently bound scene request lanes.
 pub struct TextExtensionResources {
     evaluation: flow_extension_sdk::ExtensionEvaluationResources,
+    sessions: ExtensionSessionTickets,
     active: Option<TextInvocation>, active_id: Option<TextInvocationIdentity>, active_wire: Option<Wire>, active_materialize: Option<WireMaterialize>, active_payload: Option<Vec<u8>>, active_disposal: Option<Box<dyn ErasedSnapshotRetirement>>, active_canceled: bool,
     active_failure: Option<Failure>, active_failure_place: Option<OriginalDomainReservation<Failure>>, active_close_failure: Option<Failure>, active_close_place: Option<OriginalDomainReservation<Failure>>,
     cancel: Option<TextCancellation>, cancel_id: Option<TextInvocationIdentity>, cancel_wire: Option<Wire>, cancel_materialize: Option<WireMaterialize>, cancel_payload: Option<Vec<u8>>, cancel_disposal: Option<Box<dyn ErasedSnapshotRetirement>>, cancel_canceled: bool,
@@ -58,7 +59,7 @@ pub struct TextExtensionResources {
     closing: bool,
 }
 impl TextExtensionResources {
-    pub fn new(registry: neural_engine::Registry) -> Self { Self { evaluation: flow_extension_sdk::ExtensionEvaluationResources::new(registry), active: None, active_id: None, active_wire: None, active_materialize: None, active_payload: None, active_disposal: None, active_canceled: false, active_failure: None, active_failure_place: None, active_close_failure: None, active_close_place: None, cancel: None, cancel_id: None, cancel_wire: None, cancel_materialize: None, cancel_payload: None, cancel_disposal: None, cancel_canceled: false, cancel_failure: None, cancel_failure_place: None, cancel_close_failure: None, cancel_close_place: None, closing: false } }
+    pub fn new(registry: neural_engine::Registry) -> Self { Self { evaluation: flow_extension_sdk::ExtensionEvaluationResources::new(registry), sessions: ExtensionSessionTickets::default(), active: None, active_id: None, active_wire: None, active_materialize: None, active_payload: None, active_disposal: None, active_canceled: false, active_failure: None, active_failure_place: None, active_close_failure: None, active_close_place: None, cancel: None, cancel_id: None, cancel_wire: None, cancel_materialize: None, cancel_payload: None, cancel_disposal: None, cancel_canceled: false, cancel_failure: None, cancel_failure_place: None, cancel_close_failure: None, cancel_close_place: None, closing: false } }
     fn read(&mut self, source: &[u8], cx: &mut StepContext<'_>) -> Result<ExtensionInvokeStep, Fault> {
         if self.active.is_none() && (self.active_failure.is_some() || self.active_failure_place.is_some()) { return match flow_extension_sdk::admit_evaluation_failure(&mut self.active_failure, &mut self.active_failure_place, cx) { Ok(Some(error)) | Err(error) => Ok(refusal(error)), Ok(None) => Ok(pending()) }; }
         if self.active.is_none() {
@@ -289,6 +290,16 @@ impl TextExtensionResources {
 
 fn quote_error(value: TextInvocationFailure) -> ValueError { match value { TextInvocationFailure::Native(error) | TextInvocationFailure::Request(TextRequestFailure::Native(error)) => error, TextInvocationFailure::Request(TextRequestFailure::Json(error)) => error.into_value_error(), TextInvocationFailure::Source(_) | TextInvocationFailure::Wire(_) => invalid() } }
 impl ExtensionResourceOwner for TextExtensionResources {
+    fn begin_claim(&mut self, session: &str) {
+        flow_extension_sdk::begin_drawing_claim(self.sessions.ticket(session));
+    }
+    fn claim(&mut self, claim: &ExtensionClaim) -> Result<(), Fault> {
+        flow_extension_sdk::claim_drawing_handles(self.sessions.ticket(&claim.session), claim.handles.clone());
+        if claim.handles.is_empty() {
+            self.sessions.forget(&claim.session);
+        }
+        Ok(())
+    }
     fn invoke(&mut self, capability: &str, request: &[u8], cx: &mut StepContext<'_>) -> Result<ExtensionInvokeStep, Fault> {
         match capability {
             "evaluate" | "evaluateCancel" => self.evaluation.invoke(capability, request, cx),

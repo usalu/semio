@@ -74,7 +74,7 @@ export async function reapOwnerPoolOrphansV1(input:Readonly<{kept:string;registr
  return ended.filter(pid=>!alive(pid));
 }
 
-/** 🧹️ Whether any file of the registry or the wave records still names a living process that is none of `own`: the machine's other children, which `ownerPoolTargetV1` must count as processes of the pool (their load is not "its own work") and never as capacity the pool already uses. */
-export function ownerPoolSurvivorsV1(kept:string,registry:string,own:ReadonlySet<number>,alive:(pid:number)=>boolean=ownerPoolAliveV1):number{
- return existsSync(registry)||existsSync(kept)?ownerPoolOrphanRecordsV1(kept,registry).filter(row=>!own.has(row.pid)&&alive(row.pid)).length:0;
+/** 🧹️ Whether any file of the registry or the wave records still names a living process that is none of `own` and started when its record says (a system gives the pid of an ended child to another process, which is no child): the machine's other children, which `ownerPoolTargetV1` must count as processes of the pool (their load is not "its own work") and never as capacity the pool already uses. */
+export function ownerPoolSurvivorsV1(kept:string,registry:string,own:ReadonlySet<number>,alive:(pid:number)=>boolean=ownerPoolAliveV1,startOf:(pid:number)=>string|undefined=ownerPoolProcessStartV1):number{
+ return existsSync(registry)||existsSync(kept)?ownerPoolOrphanRecordsV1(kept,registry).filter(row=>!own.has(row.pid)&&alive(row.pid)&&startOf(row.pid)===row.startTime).length:0;
 }

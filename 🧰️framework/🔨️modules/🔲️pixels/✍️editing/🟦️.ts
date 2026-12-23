@@ -1,4 +1,7 @@
 /** 🎨️ Deterministic RGBA8 editing shared by browser tools and language-neutral conformance cases. */
+import { segmentCoverage, type StrokePen } from "../🖊️pressure/🟦️.ts";
+import { effectWriter } from "../🎛️adjust/🟦️.ts";
+
 export type PixelImage = { width: number; height: number; pixels: Uint8Array };
 export type PixelColor = readonly [number, number, number, number];
 export type PixelPoint = readonly [number, number];
@@ -17,10 +20,19 @@ export type SelectionShape =
 export type SelectionMerge = "replace" | "add" | "subtract" | "intersect";
 export type PixelProgress = { completed: number; total: number; done: boolean };
 export type PixelEditOptions = { selection?: Uint8Array; signal?: AbortSignal; chunkPixels?: number; onProgress?: (progress: PixelProgress) => void };
-export type PixelBrush = { size: number; opacity: number; hardness: number; color: PixelColor; erase?: boolean };
-export type PixelAlphaBrush = { size: number; opacity: number; hardness: number; alpha: number };
+export type PixelBrush = { size: number; opacity: number; hardness: number; color: PixelColor; erase?: boolean; pen?: StrokePen };
+export type PixelAlphaBrush = { size: number; opacity: number; hardness: number; alpha: number; pen?: StrokePen };
 export const MAX_IMAGE_SIDE = 16384;
 export const MAX_IMAGE_PIXELS = 16 * 1024 * 1024;
+
+const kernels = new WeakMap<object, ReturnType<typeof effectWriter>>();
+function kernelPixel(operation: PixelOperation & { value: number }, original: PixelColor): PixelColor {
+  let kernel = kernels.get(operation);
+  if (!kernel) kernels.set(operation, kernel = effectWriter(operation.kind === "threshold" ? { kind: "threshold", level: operation.value } : { kind: "posterize", levels: operation.value }));
+  const pixel = Uint8Array.from(original);
+  kernel(pixel, 0, 0, 0, 255);
+  return [pixel[0]!, pixel[1]!, pixel[2]!, pixel[3]!];
+}
 
 const byte = (value: number) => Math.round(Math.max(0, Math.min(255, value)));
 const bounded = (value: number, min: number, max: number) => Number.isFinite(value) && value >= min && value <= max;
@@ -82,7 +94,7 @@ function validateOperation(image: PixelImage, operation: PixelOperation, selecte
   if ("value" in operation) {
     const range = numeric[operation.kind];
     if (!range || !bounded(operation.value,range[0],range[1])) invalid("Invalid filter parameter");
-    if (["blur","posterize"].includes(operation.kind) && !Number.isInteger(operation.value)) invalid("Filter parameter must be an integer");
+    if (["blur","threshold","posterize"].includes(operation.kind) && !Number.isInteger(operation.value)) invalid("Filter parameter must be an integer");
   } else if (operation.kind === "stroke" || operation.kind === "alphaStroke") {
     validateBrush(operation.points,operation);
   } else if (operation.kind === "alphaFill") {
@@ -104,13 +116,8 @@ function filtered(image: PixelImage, x: number, y: number, operation: PixelOpera
   if (operation.kind === "clear") return [0,0,0,0];
   if (operation.kind === "fill") return sourceOver(original,operation.color,coverage);
   if (operation.kind === "stroke" || operation.kind === "alphaStroke") {
-    const radius=operation.size/2,core=radius*operation.hardness;
     let amount=0;
-    for(let i=0;i<operation.points.length;i++) {
-      const from=operation.points[Math.max(0,i-1)]!,to=operation.points[i]!;
-      const distance=segmentDistance(x+0.5,y+0.5,from,to);
-      amount=Math.max(amount,distance>radius?0:distance<=core?255:byte(255*(radius-distance)/(radius-core)));
-    }
+    for(let i=0;i<operation.points.length;i++) amount=Math.max(amount,segmentCoverage(operation.points,operation.pen,operation.size,operation.hardness,x+0.5,y+0.5,i));
     const opacity=amount/255*operation.opacity*coverage;
     return brushPixel(original,operation,opacity);
   }
@@ -123,37 +130,104 @@ function filtered(image: PixelImage, x: number, y: number, operation: PixelOpera
     if (operation.sampling === "nearest") return sample(image,Math.floor((x+0.5)*image.width/operation.width),Math.floor((y+0.5)*image.height/operation.height));
     return weightedSample(image,(x+0.5)*image.width/operation.width-0.5,(y+0.5)*image.height/operation.height-0.5);
   }
-  if (operation.kind === "blur" || operation.kind === "sharpen") {
-    if (operation.value === 0) return original;
-    const radius = operation.kind === "blur" ? operation.value : 1;
-    const rgb = [0,0,0];
-    let alpha = 0, count = 0;
-    for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
-      const neighbor = sample(image,x+dx,y+dy);
-      alpha += neighbor[3];
-      for (let c = 0; c < 3; c++) rgb[c]! += neighbor[c]! * neighbor[3];
-      count++;
-    }
-    const blur = alpha > 0 ? rgb.map(v => v/alpha) : [0,0,0];
-    return operation.kind === "blur"
-      ? [byte(blur[0]!),byte(blur[1]!),byte(blur[2]!),byte(alpha/count)]
-      : [byte(original[0]+operation.value*(original[0]-blur[0]!)),byte(original[1]+operation.value*(original[1]-blur[1]!)),byte(original[2]+operation.value*(original[2]-blur[2]!)),original[3]];
-  }
+  if (operation.kind === "blur" || operation.kind === "sharpen") return original;
+  if (operation.kind === "threshold" || operation.kind === "posterize") return kernelPixel(operation as PixelOperation & { value: number }, original);
   const luma = 0.2126*original[0]+0.7152*original[1]+0.0722*original[2];
   const map = (v: number): number => {
     switch (operation.kind) {
       case "invert": return 255-v;
       case "grayscale": return luma;
       case "brightness": return v+operation.value*255;
-      case "contrast": return (v-127.5)*Math.pow(2,operation.value*4)+127.5;
+      case "contrast": return (v-127.5)*exp2(operation.value*4)+127.5;
       case "saturation": return luma+(v-luma)*(operation.value+1);
-      case "gamma": return 255*Math.pow(v/255,1/operation.value);
-      case "threshold": return luma >= operation.value ? 255 : 0;
-      case "posterize": return Math.round(v/255*(operation.value-1))*255/(operation.value-1);
+      case "gamma": return 255*power(v/255,1/operation.value);
     }
     return invalid("Unknown color operation");
   };
   return [byte(map(original[0])),byte(map(original[1])),byte(map(original[2])),original[3]];
+}
+
+const bits = new DataView(new ArrayBuffer(8));
+/** 🧮️ `2^t` from additions, multiplications and divisions only, with the bits of the Rust twin on every platform. */
+export function exp2(t: number): number {
+  const clamped = Math.max(-1022,Math.min(1023,t)), whole = Math.floor(clamped+0.5), part = (clamped-whole)*Math.LN2;
+  let series = 1;
+  for (let term = 13; term >= 1; term--) series = 1+series*part/term;
+  bits.setBigUint64(0,BigInt(1023+whole)<<52n);
+  return series*bits.getFloat64(0);
+}
+
+/** 🧮️ `base^exponent` for a non-negative normal base and a positive exponent, by the same rule as `exp2`. */
+export function power(base: number, exponent: number): number {
+  if (base <= 0) return 0;
+  bits.setFloat64(0,base);
+  const raw = bits.getBigUint64(0);
+  let whole = Number((raw>>52n)&0x7ffn)-1023;
+  bits.setBigUint64(0,(raw&0x000fffffffffffffn)|(1023n<<52n));
+  let mantissa = bits.getFloat64(0);
+  if (mantissa > Math.SQRT2) { mantissa *= 0.5; whole += 1; }
+  const ratio = (mantissa-1)/(mantissa+1), square = ratio*ratio;
+  let series = 0;
+  for (let term = 11; term >= 0; term--) series = series*square+1/(2*term+1);
+  return exp2(exponent*(whole+2*ratio*series/Math.LN2));
+}
+
+/** 🔲️ The box radius of an operation that reads the pixels around each pixel, zero for every other. */
+function boxRadius(operation: PixelOperation): number {
+  if (operation.kind === "blur") return operation.value;
+  return operation.kind === "sharpen" && operation.value > 0 ? 1 : 0;
+}
+
+/** 🪟️ The alpha-weighted colour sums and the alpha sum of the square around a pixel, edges clamped: one sum per column over
+ * the rows around the row, and one window over the columns around the pixel, so a pixel costs the same at every radius.
+ * Pixels are visited row by row, left to right. */
+class BoxSums {
+  private columns: Uint32Array;
+  private window = [0, 0, 0, 0];
+  private image: PixelImage;
+  private radius: number;
+  constructor(image: PixelImage, radius: number) {
+    this.image = image;
+    this.radius = radius;
+    this.columns = new Uint32Array(image.width * 4);
+  }
+  private addRow(y: number, sign: number): void {
+    const {width, height, pixels} = this.image;
+    const row = Math.max(0, Math.min(height - 1, y)) * width * 4;
+    for (let at = 0; at < width * 4; at += 4) {
+      const alpha = pixels[row + at + 3]!;
+      for (let c = 0; c < 3; c++) this.columns[at + c]! += sign * pixels[row + at + c]! * alpha;
+      this.columns[at + 3]! += sign * alpha;
+    }
+  }
+  private column(x: number): number {
+    return Math.max(0, Math.min(this.image.width - 1, x)) * 4;
+  }
+  at(x: number, y: number): readonly number[] {
+    const radius = this.radius;
+    if (x > 0) {
+      const enter = this.column(x + radius), leave = this.column(x - radius - 1);
+      for (let c = 0; c < 4; c++) this.window[c]! += this.columns[enter + c]! - this.columns[leave + c]!;
+      return this.window;
+    }
+    if (y === 0) for (let dy = -radius; dy <= radius; dy++) this.addRow(dy, 1);
+    else {
+      this.addRow(y + radius, 1);
+      this.addRow(y - radius - 1, -1);
+    }
+    this.window = [0, 0, 0, 0];
+    for (let dx = -radius; dx <= radius; dx++) for (let c = 0; c < 4; c++) this.window[c]! += this.columns[this.column(dx) + c]!;
+    return this.window;
+  }
+}
+
+/** 🎚️ The one box law of blur and sharpen: blur takes the alpha-weighted colour mean and the alpha mean of the square,
+ * sharpen pushes the pixel away from that colour mean and keeps its alpha. */
+function kernelColor(operation: PixelOperation & { value: number }, original: PixelColor, sums: readonly number[]): PixelColor {
+  const mean = [0, 1, 2].map(c => sums[3]! > 0 ? sums[c]! / sums[3]! : 0);
+  if (operation.kind === "blur") return [byte(mean[0]!), byte(mean[1]!), byte(mean[2]!), byte(sums[3]! / (operation.value * 2 + 1) ** 2)];
+  const sharpened = (c: number) => byte(original[c]! + operation.value * (original[c]! - mean[c]!));
+  return [sharpened(0), sharpened(1), sharpened(2), original[3]];
 }
 
 /** 🧵️ An owned unpublished candidate; callers retain the source until completion. */
@@ -164,6 +238,7 @@ export class PixelEditJob {
   private selection?: Uint8Array;
   private cursor = 0;
   private cancelled = false;
+  private sums?: BoxSums;
   constructor(image: PixelImage, operation: PixelOperation, selection?: Uint8Array) {
     validateImage(image);
     validateMask(selection,image.width*image.height);
@@ -173,6 +248,7 @@ export class PixelEditJob {
     this.selection = selection?.slice();
     const [width,height] = dimensions(image,operation);
     this.output = {width,height,pixels:new Uint8Array(width*height*4)};
+    if (boxRadius(this.operation) > 0) this.sums = new BoxSums(this.source,boxRadius(this.operation));
   }
   advance(pixelBudget = 4096): PixelProgress {
     if (this.cancelled) aborted();
@@ -183,7 +259,8 @@ export class PixelEditJob {
       const x = this.cursor%this.output.width, y = Math.floor(this.cursor/this.output.width);
       const coverage = (this.selection?.[this.cursor] ?? 255)/255;
       const before = sample(this.source,x,y);
-      const after = coverage === 0 ? before : filtered(this.source,x,y,this.operation,coverage);
+      const sums = this.sums?.at(x,y);
+      const after = coverage === 0 ? before : sums ? kernelColor(this.operation as PixelOperation & { value: number },before,sums) : filtered(this.source,x,y,this.operation,coverage);
       const mix = this.operation.kind === "fill" || this.operation.kind === "stroke" || this.operation.kind === "alphaStroke" || this.operation.kind === "alphaFill" ? 1 : coverage;
       for (let c = 0; c < 4; c++) this.output.pixels[this.cursor*4+c] = byte(before[c]!+(after[c]!-before[c]!)*mix);
       if (this.operation.kind === "clear" && coverage > 0 && coverage < 1) {
@@ -197,6 +274,7 @@ export class PixelEditJob {
     this.output.pixels = new Uint8Array();
     this.source.pixels = new Uint8Array();
     this.selection = undefined;
+    this.sums = undefined;
   }
   result(): PixelImage {
     if (this.cancelled) aborted();
@@ -385,12 +463,6 @@ export async function floodSelection(image: PixelImage, x: number, y: number, to
   return mask;
 }
 
-function segmentDistance(x: number, y: number, from: PixelPoint, to: PixelPoint): number {
-  const dx = to[0]-from[0], dy = to[1]-from[1], length = dx*dx+dy*dy;
-  const t = length === 0 ? 0 : Math.max(0,Math.min(1,((x-from[0])*dx+(y-from[1])*dy)/length));
-  return Math.hypot(x-from[0]-t*dx,y-from[1]-t*dy);
-}
-
 function validateBrush(points:readonly PixelPoint[],brush:PixelBrush|PixelAlphaBrush):void {
   if("alpha" in brush) {if(!Number.isInteger(brush.alpha)||!bounded(brush.alpha,0,255))invalid("Alpha must be a byte");}
   else validateColor(brush.color);
@@ -449,8 +521,7 @@ async function paintBrush(image:PixelImage,points:readonly PixelPoint[],brush:Pi
     const minY = Math.max(0,Math.floor(Math.min(from[1],to[1])-radius)), maxY = Math.min(image.height-1,Math.ceil(Math.max(from[1],to[1])+radius));
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) {
-        const d = segmentDistance(x+0.5,y+0.5,from,to), core = radius*brush.hardness;
-        const amount = d > radius ? 0 : d <= core ? 255 : byte(255*(radius-d)/(radius-core));
+        const amount = segmentCoverage(points,brush.pen,brush.size,brush.hardness,x+0.5,y+0.5,segment);
         const index = y*image.width+x;
         coverage[index] = Math.max(coverage[index]!,amount);
       }

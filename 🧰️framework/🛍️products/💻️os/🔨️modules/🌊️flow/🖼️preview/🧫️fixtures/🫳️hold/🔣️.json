@@ -1,0 +1,17 @@
+{
+  "graph": { "sliders": { "a": 1, "b": 10 }, "sums": { "sum": ["a", "b"], "twice": ["sum", "sum"], "aside": ["b", "b"] }, "writers": { "document": "twice" } },
+  "cases": [
+    { "name": "a burst of values is evaluated once, with the newest", "events": [["hold", "a", 2], ["hold", "a", 3], ["hold", "a", 4], ["run"]], "computed": ["sum", "twice"], "shown": { "a": 4, "sum": 14, "twice": 28 }, "commits": 0, "written": [] },
+    { "name": "a value during a running pass cancels it at the next slice", "events": [["hold", "a", 2], ["slice"], ["hold", "a", 5], ["run"]], "computed": ["sum", "sum", "twice"], "shown": { "a": 5, "sum": 15, "twice": 30 }, "commits": 0, "written": [] },
+    { "name": "releasing the last value commits once and reuses the result", "events": [["hold", "a", 4], ["run"], ["release", 4], ["run"]], "computed": ["sum", "twice"], "shown": { "a": 4, "sum": 14, "twice": 28 }, "commits": 1, "written": [28] },
+    { "name": "releasing another value evaluates it", "events": [["hold", "a", 4], ["run"], ["release", 6], ["run"]], "computed": ["sum", "twice", "sum", "twice"], "shown": { "a": 6, "sum": 16, "twice": 32 }, "commits": 1, "written": [32] },
+    { "name": "escape restores the committed values", "events": [["hold", "a", 4], ["run"], ["escape"], ["run"]], "computed": ["sum", "twice", "sum", "twice"], "shown": { "a": 1, "sum": 11, "twice": 22 }, "commits": 0, "written": [] }
+  ],
+  "peers": [
+    { "name": "another person's held value is evaluated and marked", "events": [["peer", "ada", "a", 3], ["run"]], "shown": { "a": 3, "sum": 13, "twice": 26 }, "provisional": ["a", "sum", "twice"], "published": [], "commits": 0 },
+    { "name": "my own held value wins on the same field", "events": [["peer", "ada", "a", 3], ["hold", "a", 7], ["run"]], "shown": { "a": 7, "sum": 17, "twice": 34 }, "provisional": ["a", "sum", "twice"], "published": [["a", 7]], "commits": 0 },
+    { "name": "after both release the commit order decides", "events": [["hold", "a", 7], ["peer", "ada", "a", 3], ["run"], ["release", 7], ["committed", "a", 3], ["gone", "ada"], ["run"]], "shown": { "a": 3, "sum": 13, "twice": 26 }, "provisional": [], "published": [], "commits": 1 },
+    { "name": "a disconnect during a hold restores the committed value", "events": [["peer", "ada", "b", 2], ["run"], ["gone", "ada"], ["run"]], "shown": { "b": 10, "sum": 11, "aside": 20 }, "provisional": [], "published": [], "commits": 0 },
+    { "name": "escape publishes nothing held any more", "events": [["hold", "a", 4], ["run"], ["escape"], ["run"]], "shown": { "a": 1, "sum": 11 }, "provisional": [], "published": [], "commits": 0 }
+  ]
+}

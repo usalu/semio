@@ -24,7 +24,7 @@
     "maxPixels": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 16777216
+      "maximum": 67108864
     },
     "maxBytes": {
       "type": "integer",

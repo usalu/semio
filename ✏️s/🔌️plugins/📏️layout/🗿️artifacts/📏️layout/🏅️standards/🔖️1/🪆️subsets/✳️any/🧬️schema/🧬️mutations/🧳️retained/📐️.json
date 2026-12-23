@@ -58,6 +58,7 @@
     "ChangeDataFields",
     "SetPageParent",
     "UpdateTextFrame",
+    "UpdateCardFrame",
     "DeleteParentPage",
     "SetPageBackgroundDrawing",
     "CreateParentPage",

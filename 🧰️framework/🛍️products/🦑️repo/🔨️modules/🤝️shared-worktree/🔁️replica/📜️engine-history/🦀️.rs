@@ -3,7 +3,7 @@
 
 use semio_framework_replica_journal::event::{Event, Operation};
 use serde_json::Value;
-use std::{collections::{HashMap, HashSet}, fs, path::Path};
+use std::{collections::{BTreeMap, HashMap, HashSet}, fs, path::Path};
 
 /// 📣️ Takes the republish intents of `.cache/f/reassert-queue.jsonl` for the scanned `paths` (rows `{path,sha256,base}` queued by the quarantine for a replica that held a stale put back and still holds the correct bytes): rows of other paths go back into the queue at once, the rows of the scanned paths are the answer and return through `keep_reassertions` unless they were published.
 pub fn take_reassertions(worktree: &Path, paths: &[String]) -> HashMap<String, (String, String)> {
@@ -29,6 +29,15 @@ pub fn keep_reassertions(worktree: &Path, rows: &HashMap<String, (String, String
     append_reassertions(worktree, &text);
 }
 
+/// 🧱️ Writes `.cache/f/held-puts.json`, what `repo replica status` shows of the files without a base that are not published: their count, the count per reason (`limit`, `history`, `journal`) and up to five paths; the file is removed when nothing is held.
+pub fn keep_held_puts(worktree: &Path, held: &BTreeMap<String, &'static str>) {
+    let file = worktree.join(".cache").join("f").join("held-puts.json");
+    if held.is_empty() { let _ = fs::remove_file(file); return; }
+    let mut reasons: BTreeMap<&str, u64> = BTreeMap::new();
+    for reason in held.values() { *reasons.entry(reason).or_default() += 1; }
+    let _ = fs::write(file, serde_json::json!({"version": 1, "count": held.len(), "reasons": reasons, "paths": held.keys().take(5).collect::<Vec<_>>()}).to_string());
+}
+
 fn append_reassertions(worktree: &Path, text: &str) {
     if text.is_empty() { return; }
     use std::io::Write;
@@ -44,30 +53,40 @@ pub struct BlindHead { pub hlc: String, pub sha256: String, pub bytes: u64, pub 
 /// 🕳️ Whether the origins folder of the store can be listed: when it cannot, the head of a path is unknown and a put that depends on it is held.
 pub fn journal_readable(store: &Path) -> bool { fs::read_dir(store.join("v1").join("origins")).is_ok() }
 
-/// 🕳️ The journal of every origin for `path` as `(hlc, content of a put or None for a delete, mode of a put)` rows, with the newest put of the path: what `blind_put_verdict` (schema `BlindPutCase`) judges a put against, whatever the register and manifest of this machine hold. The history of the store is read once per publish turn, into `index`.
-pub fn path_journal(store: &Path, index: &mut Option<PathHistory>, path: &str) -> (Vec<(String, Option<String>, Option<bool>)>, Option<BlindHead>) {
-    let history = index.get_or_insert_with(|| {
+/// 🗃️ The journal index of a pass: every event of every origin by path, read once when the first path asks for it.
+fn indexed<'a>(store: &Path, index: &'a mut Option<PathHistory>) -> &'a PathHistory {
+    index.get_or_insert_with(|| {
         let mut found: PathHistory = HashMap::new();
         let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return found };
         for segment in origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten()) {
             let Ok(text) = fs::read_to_string(segment.path()) else { continue };
-            for line in text.lines().filter(|line| !line.contains("\"path\":\".git/") && !line.contains("\"path\":\".cache/")) {
+            for line in text.lines() {
                 let Some(event) = serde_json::from_str::<Value>(line).ok().and_then(|value| Event::from_value(&value).ok()) else { continue };
                 match event.operation { Operation::Put { sha256, bytes, executable } => found.entry(event.path).or_default().push((event.hlc, Some(sha256), Some(executable), bytes)), Operation::Delete => found.entry(event.path).or_default().push((event.hlc, None, None, 0)), Operation::Link { .. } => {} }
             }
         }
         found
-    });
+    })
+}
+
+/// 🕳️ The journal of every origin for `path` as `(hlc, content of a put or None for a delete, mode of a put)` rows, with the newest put of the path: what `blind_put_verdict` (schema `BlindPutCase`) judges a put against, whatever the register and manifest of this machine hold. The history of the store is read once per publish turn, into `index`.
+pub fn path_journal(store: &Path, index: &mut Option<PathHistory>, path: &str) -> (Vec<(String, Option<String>, Option<bool>)>, Option<BlindHead>) {
+    if path.starts_with(".git/") || path.starts_with(".cache/") { return (vec![], None); }
+    let history = indexed(store, index);
     let Some(events) = history.get(path) else { return (vec![], None) };
     let journal = events.iter().map(|(hlc, held, mode, _)| (hlc.clone(), held.clone(), *mode)).collect();
     let head = events.iter().max_by(|left, right| left.0.cmp(&right.0)).and_then(|(hlc, held, mode, bytes)| held.as_ref().map(|sha256| BlindHead { hlc: hlc.clone(), sha256: sha256.clone(), bytes: *bytes, executable: mode.unwrap_or(false) }));
     (journal, head)
 }
 
-/// 📜️ Whether an event of any origin in the store put exactly these bytes at `path`: a blob alone proves nothing, because a daemon killed between staging and publishing leaves its own unpublished bytes there.
-pub fn history_holds(store: &Path, path: &str, sha256: &str) -> bool {
-    let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return false };
-    origins.flatten().any(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten().any(|segment| fs::read_to_string(segment.path()).is_ok_and(|text| text.lines().filter(|line| line.contains(sha256)).filter_map(|line| Event::from_value(&serde_json::from_str(line).ok()?).ok()).any(|event| event.path == path && matches!(&event.operation, Operation::Put { sha256: held, .. } if held == sha256)))))
+/// 📜️ The `(hlc, content of a put or None for a delete)` of every event of `path` of every origin, the dot realms included, read from the one journal index of the pass: never a scan of the store per path. A blob alone proves nothing, because a daemon killed between staging and publishing leaves its own unpublished bytes there.
+pub fn path_contents<'a>(store: &Path, index: &'a mut Option<PathHistory>, path: &str) -> impl Iterator<Item = (&'a str, Option<&'a str>)> {
+    indexed(store, index).get(path).into_iter().flatten().map(|event| (event.0.as_str(), event.1.as_deref()))
+}
+
+/// 🧬️ `stored_shas` read from the journal index of the pass, so that asking for it never scans the store a second time.
+pub fn indexed_shas(store: &Path, index: &mut Option<PathHistory>) -> HashSet<String> {
+    indexed(store, index).values().flatten().filter_map(|event| event.1.clone()).collect()
 }
 
 /// 🗂️ Every path some event of any origin in the store put or linked: a restart keeps only the manifest rows that still wait to be applied, so a row the replica applied or published before is told from a phantom by the store, not by the manifest.

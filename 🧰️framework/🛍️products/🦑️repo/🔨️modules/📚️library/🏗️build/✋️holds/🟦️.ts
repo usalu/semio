@@ -9,6 +9,12 @@ import reinstall from "../⌨️command/🛂️admission/🧬️schema/🔁️re
 export const BUILD_HOLDS_PROTOCOL_V1=schema.definitions.Protocol.const;
 const P=BUILD_HOLDS_PROTOCOL_V1;
 
+/** 🗂️ The closed hold names. @see ./🧬️schema/🔣️.json `HoldName` */
+export const BUILD_HOLD_NAMES_V1=schema.definitions.HoldName.enum as readonly BuildHoldNameV1[];
+
+/** 🗣️ The reasons and file problems of a hold in English and German. @see ./🧬️schema/🔣️.json `Texts` */
+export const BUILD_HOLD_TEXTS_V1=schema.definitions.Texts.const;
+
 /** 🏷️ What a hold stops. @see ./🧬️schema/🔣️.json `HoldName` */
 export type BuildHoldNameV1="self-reinstall"|"fleet-host"|"worker-status"|"native";
 
@@ -73,6 +79,16 @@ export function buildHoldVerdictForRootV1(root:string,name:BuildHoldNameV1,expli
  const machine=buildHoldMachineOfV1(readBounded(machinePathV1(root,...P.machineFile),P.machineMaximumBytes));
  if(explicit||machine.kind==="absent")return buildHoldVerdictV1({name,explicit,machine,file:{kind:"missing"}});
  return buildHoldVerdictV1({name,explicit,machine,file:buildHoldFileOfV1(readBounded(join(root,P.file),P.maximumBytes))});
+}
+
+/** 🧷️ One hold as read now: its verdict, the declared reason and, for an invalid file, the first problem. */
+export type BuildHoldRowV1=BuildHoldVerdictV1&Readonly<{name:BuildHoldNameV1;reason:keyof typeof BUILD_HOLD_TEXTS_V1.en.reasons|null;detail:string|null}>;
+
+/** 📚️ Reads `machine.json` and the hold file of the checkout at `root` once and decides every named hold from that one snapshot, for an automatic action (never a person's command). */
+export function buildHoldRowsForRootV1(root:string,names:readonly BuildHoldNameV1[]):readonly BuildHoldRowV1[]{
+ const machine=buildHoldMachineOfV1(readBounded(machinePathV1(root,...P.machineFile),P.machineMaximumBytes));
+ const file=machine.kind==="absent"?{kind:"missing"} as const:buildHoldFileOfV1(readBounded(join(root,P.file),P.maximumBytes));
+ return names.map(name=>({name,...buildHoldVerdictV1({name,explicit:false,machine,file}),reason:(file.kind==="ok"?file.holds[name]?.reason??null:null) as BuildHoldRowV1["reason"],detail:file.kind==="invalid"?file.detail:null}));
 }
 
 /** 🧯️ The environment of a child after the self-reinstall brake: a held machine sets the opt-out of the stale-binary heal (`optOut`=`optOutValue` of the reinstall policy, the one switch every installed `repo` honours) with the marker `brakeMarker`, unless the opt-out is already set without the marker (then it is the operator's and stays as it is); a free machine removes the opt-out only when the marker says the brake set it. Every other variable is kept. Oracle `./🧪️tests/🐍️.py`. */

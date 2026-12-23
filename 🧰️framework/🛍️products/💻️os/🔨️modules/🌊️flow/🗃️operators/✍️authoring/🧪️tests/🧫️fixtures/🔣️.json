@@ -1,0 +1,14 @@
+[
+  { "reader": "number", "input": { "x": { "$schema": "number", "value": 2.5 } }, "output": 2.5 },
+  { "reader": "number", "input": { "x": 3 }, "output": 3 },
+  { "reader": "number", "input": { "x": { "$schema": "text", "value": "3" } }, "refusal": "invalid input: x expects a finite number" },
+  { "reader": "number", "input": {}, "refusal": "missing input: x" },
+  { "reader": "integer", "input": { "x": { "$schema": "number", "value": -4.0 } }, "output": -4 },
+  { "reader": "integer", "input": { "x": { "$schema": "number", "value": 1.5 } }, "refusal": "invalid input: x expects a whole number" },
+  { "reader": "text", "input": { "x": { "$schema": "text", "value": "größer" } }, "output": "größer" },
+  { "reader": "text", "input": { "x": { "$schema": "number", "value": 1.5 } }, "refusal": "invalid input: x expects a text" },
+  { "reader": "boolean", "input": { "x": { "$schema": "boolean", "value": true } }, "output": true },
+  { "reader": "boolean", "input": { "x": null }, "refusal": "missing input: x" },
+  { "reader": "items", "input": { "x": { "$schema": "list", "10": "k", "2": "c", "0": "a" } }, "output": ["a", "c", "k"] },
+  { "reader": "items", "input": { "x": { "$schema": "text", "value": "a" } }, "refusal": "invalid input: x expects a list" }
+]

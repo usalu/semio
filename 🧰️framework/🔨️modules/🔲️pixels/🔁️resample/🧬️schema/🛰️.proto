@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package semio.framework.pixels.resample.v1;
+
+enum Filter { FILTER_NEAREST = 0; FILTER_BILINEAR = 1; FILTER_BICUBIC = 2; FILTER_LANCZOS3 = 3; }
+enum SampleKind { SAMPLE_KIND_PIXELS = 0; SAMPLE_KIND_MASK = 1; }
+enum Anchor { ANCHOR_TOP_LEFT = 0; ANCHOR_TOP = 1; ANCHOR_TOP_RIGHT = 2; ANCHOR_LEFT = 3; ANCHOR_CENTER = 4; ANCHOR_RIGHT = 5; ANCHOR_BOTTOM_LEFT = 6; ANCHOR_BOTTOM = 7; ANCHOR_BOTTOM_RIGHT = 8; }
+message Rect { sint32 x = 1; sint32 y = 2; uint32 width = 3; uint32 height = 4; }
+message Matrix { double a = 1; double b = 2; double c = 3; double d = 4; double e = 5; double f = 6; }
+message TransformControls {
+  double pivot_x = 1; double pivot_y = 2; double translate_x = 3; double translate_y = 4;
+  double scale_x = 5; double scale_y = 6; double rotation_degrees = 7; double skew_x_degrees = 8; double skew_y_degrees = 9;
+  bool flip_horizontal = 10; bool flip_vertical = 11; bool constrain_proportions = 12;
+}
+message Resize { uint32 width = 1; uint32 height = 2; Filter filter = 3; }
+message Transform { Matrix matrix = 1; Filter filter = 2; }
+message Canvas { uint32 width = 1; uint32 height = 2; Anchor anchor = 3; }
+message ResampleRequest { oneof operation { Resize resize = 1; Transform transform = 2; Canvas canvas = 3; } }

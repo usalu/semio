@@ -1,7 +1,12 @@
-//! 🪞️ Element measures and the area-weighted nodal recovery of in-plane stress for triangles.
+//! 🪞️ Element measures, rebuilt continuum elements and the measure-weighted nodal recovery of stress for triangles and tetrahedra.
 
 use super::*;
 use semio_s_fem_elements2d::PlaneKind;
+use semio_s_fem_elements2d::Tri3Cst;
+use semio_s_fem_elements2d::Tri6Lst;
+use semio_s_fem_elements3d::Tet10;
+use semio_s_fem_elements3d::Tet4;
+use semio_s_fem_formulation::gauss_tet;
 use semio_s_fem_formulation::gauss_tri;
 
 // #region 🔖️Measure
@@ -29,7 +34,7 @@ pub(super) fn element_measure(element: &Elements, positions: &[[f64; 3]]) -> Opt
     match element {
         Elements::Tri3Cst(_) | Elements::Tri6Lst(_) | Elements::ShellFacet3(_) | Elements::PlateDkt(_) => Some(triangle_area(positions)),
         Elements::Quad4(_) | Elements::Quad8(_) => Some(triangle_area(&[positions[0], positions[1], positions[2]]) + triangle_area(&[positions[0], positions[2], positions[3]])),
-        Elements::Tet4(_) => Some(tetrahedron_volume([positions[0], positions[1], positions[2], positions[3]])),
+        Elements::Tet4(_) | Elements::Tet10(_) => Some(tetrahedron_volume([positions[0], positions[1], positions[2], positions[3]])),
         Elements::Hex8(_) => Some([[0, 1, 2, 6], [0, 2, 3, 6], [0, 3, 7, 6], [0, 7, 4, 6], [0, 4, 5, 6], [0, 5, 1, 6]].iter().map(|t| tetrahedron_volume([positions[t[0]], positions[t[1]], positions[t[2]], positions[t[3]]])).sum()),
         _ => None,
     }
@@ -98,25 +103,67 @@ pub(super) fn triangle_corner_stress(gauss: &[PlaneStress], order: usize) -> [[f
 
 /// 🧲️ Area-weighted nodal recovery of the in-plane stress `[σxx, σyy, σxy]` of the triangular continuum elements: every element contributes its corner stresses (a Tri3 its constant, a Tri6 its linear field extrapolated to the corners) to its three corner nodes weighted by its area, so the recovered field is continuous and a Tri6 mesh keeps the second-order accuracy of its stress; midside nodes are not recovered.
 pub fn recover_triangle_nodal_stress(model: &AnalysisModel, result: &StaticResult) -> HashMap<String, [f64; 3]> {
-    let node_slot = node_index_of(&model.nodes);
-    let element_slot: HashMap<&str, usize> = model.elements.iter().enumerate().map(|(slot, element)| (element.id(), slot)).collect();
-    let mut sums: HashMap<String, ([f64; 3], f64)> = HashMap::new();
-    for (element_id, element_result) in &result.elements {
-        let ElementResult::Plane { gauss } = element_result else { continue };
-        let Some(&slot) = element_slot.get(element_id.as_str()) else { continue };
-        let element = &model.elements[slot];
-        let Some(view) = triangle_view(element) else { continue };
-        let node_ids = element.node_ids();
-        let area = triangle_area(&positions_of(&node_slot, &model.nodes, &node_ids[..3]));
-        let corners = triangle_corner_stress(gauss, view.order);
-        for (node_id, stress) in node_ids.iter().take(3).zip(corners) {
-            let entry = sums.entry(node_id.clone()).or_insert(([0.0; 3], 0.0));
-            for component in 0..3 {
-                entry.0[component] += area * stress[component];
-            }
-            entry.1 += area;
-        }
-    }
-    sums.into_iter().map(|(node_id, (sum, weight))| (node_id, [sum[0] / weight, sum[1] / weight, sum[2] / weight])).collect()
+    nodal_stress(model, result, false).into_iter().map(|(node_id, stress)| (node_id, [stress[0], stress[1], stress[2]])).collect()
 }
 // #endregion 🔖️Triangles
+
+// #region 🔖️Tetrahedra
+/// 🧊️ The material and interpolation order of a tetrahedral continuum element.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct TetrahedronView {
+    pub e: f64,
+    pub nu: f64,
+    pub order: usize,
+}
+
+pub(super) fn tetrahedron_view(element: &Elements) -> Option<TetrahedronView> {
+    match element {
+        Elements::Tet4(t) => Some(TetrahedronView { e: t.e, nu: t.nu, order: 1 }),
+        Elements::Tet10(t) => Some(TetrahedronView { e: t.e, nu: t.nu, order: 2 }),
+        _ => None,
+    }
+}
+
+/// 🧱️ The barycentric rows `[L1, L2, L3, L4]` and volume fractions of the 4-point rule a Tet10 reports its stresses at, exact for quadratics.
+pub(super) fn tetrahedron_rule() -> Vec<([f64; 4], f64)> {
+    gauss_tet(4).into_iter().map(|(x, y, z, w)| ([1.0 - x - y - z, x, y, z], 6.0 * w)).collect()
+}
+
+/// 📐️ The stress `[σxx, σyy, σzz, σxy, σyz, σxz]` at the four corners: the constant of a Tet4, and for a Tet10 the linear field its four Gauss stresses determine, extrapolated to the corners.
+pub(super) fn tetrahedron_corner_stress(gauss: &[SolidStress], order: usize) -> [[f64; 6]; 4] {
+    let stress = |g: &SolidStress| [g.sxx, g.syy, g.szz, g.sxy, g.syz, g.sxz];
+    let sum = gauss.iter().fold([0.0; 6], |acc, g| { let s = stress(g); std::array::from_fn(|c| acc[c] + s[c]) });
+    if order == 1 || gauss.len() != 4 {
+        let n = gauss.len().max(1) as f64;
+        return [sum.map(|value| value / n); 4];
+    }
+    let rule = tetrahedron_rule();
+    let (near, far) = (rule[1].0[1], rule[1].0[0]);
+    std::array::from_fn(|corner| { let s = stress(&gauss[corner]); std::array::from_fn(|c| (s[c] - far * sum[c]) / (near - far)) })
+}
+
+/// 🧲️ Volume-weighted nodal recovery of the stress `[σxx, σyy, σzz, σxy, σyz, σxz]` at the corner nodes of the tetrahedral continuum elements.
+pub fn recover_tetrahedron_nodal_stress(model: &AnalysisModel, result: &StaticResult) -> HashMap<String, [f64; 6]> {
+    nodal_stress(model, result, true)
+}
+// #endregion 🔖️Tetrahedra
+
+// #region 🔖️Rebuild
+/// 🧩️ A copy of a triangular continuum element rebuilt from its public fields, `None` for every other kind.
+pub fn rebuilt_triangle(element: &Elements) -> Option<Elements> {
+    match element {
+        Elements::Tri3Cst(t) => Some(Tri3Cst { id: t.id.clone(), nodes: t.nodes.clone(), e: t.e, nu: t.nu, thickness: t.thickness, kind: t.kind, density: t.density }.into()),
+        Elements::Tri6Lst(t) => Some(Tri6Lst { id: t.id.clone(), nodes: t.nodes.clone(), e: t.e, nu: t.nu, thickness: t.thickness, kind: t.kind, density: t.density }.into()),
+        _ => None,
+    }
+}
+
+/// 🧩️ A copy of a tetrahedral continuum element rebuilt from its public fields, `None` for every other kind.
+pub fn rebuilt_tetrahedron(element: &Elements) -> Option<Elements> {
+    match element {
+        Elements::Tet4(t) => Some(Tet4 { id: t.id.clone(), nodes: t.nodes.clone(), e: t.e, nu: t.nu, density: t.density }.into()),
+        Elements::Tet10(t) => Some(Tet10 { id: t.id.clone(), nodes: t.nodes.clone(), e: t.e, nu: t.nu, density: t.density }.into()),
+        _ => None,
+    }
+}
+// #endregion 🔖️Rebuild

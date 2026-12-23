@@ -52,6 +52,10 @@ fn show(context: &mut Context<'_>, voice: &Voice, report: &Value, now: u64) -> R
     let disk = &report["disk"];
     if disk.is_object() { voice.say(context, if disk["short"] == true { "status.disk.short" } else { "status.disk.ok" }, &[("free", gib(&disk["freeBytes"])), ("reserve", gib(&disk["reserveBytes"])), ("waiting", number(&report["queue"]["incoming"]))])?; }
     voice.say(context, "status.queue", &[("files", number(&report["files"])), ("incoming", number(&report["queue"]["incoming"])), ("outgoing", report["queue"]["outgoing"].as_u64().map_or("?".to_owned(), |count| count.to_string())), ("lost", number(&report["lost"]))])?;
+    for (reason, count) in report["held"]["reasons"].as_object().into_iter().flatten() {
+        let paths = report["held"]["paths"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join(", ");
+        voice.say(context, &format!("status.held.{reason}"), &[("count", number(count)), ("paths", paths)])?;
+    }
     if report["refused"].as_u64().is_some_and(|count| count > 0) { voice.say(context, "status.refused", &[("refused", number(&report["refused"]))])?; }
     let recent = report["refusedPaths"]["recent"].as_array().cloned().unwrap_or_default();
     if !recent.is_empty() {
@@ -135,6 +139,7 @@ fn full(context: &mut Context<'_>, parsed: super::Arguments, voice: Voice, workt
         "files": found.files, "queue": {"incoming": found.incoming, "outgoing": outgoing}, "disk": found.disk, "lost": found.lost, "refused": null, "refusedPaths": found.refused_paths, "git": found.git, "origins": found.origins, "latency": found.latency, "retired": found.retired, "store": found.store,
         "health": health::read(&local).map(|mut record| { if let Some(object) = record.as_object_mut() { object.remove("version"); object.remove("pid"); } record }), "converge": json_of(&local.converge), "record": json_of(&local.directory.join("replica-status.json"))});
     if let Some(code) = code { report["code"] = code; }
+    if let Some(held) = found.held { report["held"] = held; }
     if parsed.flags.contains("--json") { (context.write)(&report.to_string()); } else { show(context, &voice, &report, now)?; }
     Ok(0)
 }

@@ -27,7 +27,7 @@ export class LayerTable {
   private readonly placements = new Map<string, SourcePlacement | undefined>();
   private readonly mappings: ReadonlyMap<string, IconRenderLayerMapping>;
 
-  constructor(sources: Iterable<string>, mappings: readonly IconRenderLayerMapping[] = []) {
+  constructor(sources: Iterable<string>, mappings: readonly IconRenderLayerMapping[] = [], private readonly lineScale = 1) {
     this.mappings = new Map(mappings.map((mapping) => [mapping.source, mapping]));
     for (const source of sources) this.place(source);
   }
@@ -43,7 +43,7 @@ export class LayerTable {
       if (target < 0) target = this.targets.push({ name }) - 1;
       const layer = this.targets[target]!;
       layer.color ??= mapping?.color;
-      layer.width ??= mapping?.width;
+      if (mapping?.width !== undefined) layer.width ??= Number((mapping.width * this.lineScale).toFixed(6));
       placement = { target, fillColor: mapping?.fillColor };
     }
     this.placements.set(source, placement);

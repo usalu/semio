@@ -1,0 +1,2070 @@
+{
+ "bim.element.material": {
+  "name": {
+   "en": "Material",
+   "de": "Material"
+  },
+  "summary": {
+   "en": "Defines a building material",
+   "de": "Legt einen Baustoff fest"
+  },
+  "channels": {
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "density": {
+    "en": "Density",
+    "de": "Rohdichte"
+   },
+   "conductivity": {
+    "en": "Conductivity",
+    "de": "Wärmeleitfähigkeit"
+   },
+   "strength": {
+    "en": "Strength",
+    "de": "Festigkeit"
+   },
+   "specificHeat": {
+    "en": "Specific heat",
+    "de": "Spezifische Wärme"
+   },
+   "category": {
+    "en": "Category",
+    "de": "Kategorie"
+   },
+   "material": {
+    "en": "Material",
+    "de": "Material"
+   }
+  }
+ },
+ "bim.element.space": {
+  "name": {
+   "en": "Space",
+   "de": "Raum"
+  },
+  "summary": {
+   "en": "Defines an occupiable space; width 0 leaves it unplaced",
+   "de": "Legt einen Raum fest; Breite 0 lässt ihn unverortet"
+  },
+  "channels": {
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "area": {
+    "en": "Area",
+    "de": "Fläche"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "x": {
+    "en": "X",
+    "de": "X"
+   },
+   "y": {
+    "en": "Y",
+    "de": "Y"
+   },
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "number": {
+    "en": "Number",
+    "de": "Nummer"
+   },
+   "usage": {
+    "en": "Usage",
+    "de": "Nutzung"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "space": {
+    "en": "Space",
+    "de": "Raum"
+   }
+  }
+ },
+ "bim.element.wall": {
+  "name": {
+   "en": "Wall",
+   "de": "Wand"
+  },
+  "summary": {
+   "en": "Defines a wall from its start point, direction and size",
+   "de": "Legt eine Wand aus Startpunkt, Richtung und Maßen fest"
+  },
+  "channels": {
+   "length": {
+    "en": "Length",
+    "de": "Länge"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "thickness": {
+    "en": "Thickness",
+    "de": "Dicke"
+   },
+   "x": {
+    "en": "X",
+    "de": "X"
+   },
+   "y": {
+    "en": "Y",
+    "de": "Y"
+   },
+   "angle": {
+    "en": "Angle",
+    "de": "Winkel"
+   },
+   "material": {
+    "en": "Material",
+    "de": "Material"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "wall": {
+    "en": "Wall",
+    "de": "Wand"
+   }
+  }
+ },
+ "bim.element.slab": {
+  "name": {
+   "en": "Slab",
+   "de": "Decke"
+  },
+  "summary": {
+   "en": "Defines a rectangular slab from its corner and size",
+   "de": "Legt eine rechteckige Decke aus Ecke und Maßen fest"
+  },
+  "channels": {
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "depth": {
+    "en": "Depth",
+    "de": "Tiefe"
+   },
+   "thickness": {
+    "en": "Thickness",
+    "de": "Dicke"
+   },
+   "x": {
+    "en": "X",
+    "de": "X"
+   },
+   "y": {
+    "en": "Y",
+    "de": "Y"
+   },
+   "angle": {
+    "en": "Angle",
+    "de": "Winkel"
+   },
+   "material": {
+    "en": "Material",
+    "de": "Material"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "slab": {
+    "en": "Slab",
+    "de": "Decke"
+   }
+  }
+ },
+ "bim.element.column": {
+  "name": {
+   "en": "Column",
+   "de": "Stütze"
+  },
+  "summary": {
+   "en": "Defines a rectangular column at a point",
+   "de": "Legt eine rechteckige Stütze an einem Punkt fest"
+  },
+  "channels": {
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "depth": {
+    "en": "Depth",
+    "de": "Tiefe"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "x": {
+    "en": "X",
+    "de": "X"
+   },
+   "y": {
+    "en": "Y",
+    "de": "Y"
+   },
+   "angle": {
+    "en": "Angle",
+    "de": "Winkel"
+   },
+   "material": {
+    "en": "Material",
+    "de": "Material"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "column": {
+    "en": "Column",
+    "de": "Stütze"
+   }
+  }
+ },
+ "bim.element.window": {
+  "name": {
+   "en": "Window",
+   "de": "Fenster"
+  },
+  "summary": {
+   "en": "Defines a window by size, sill and offset in its host",
+   "de": "Legt ein Fenster mit Maßen, Brüstung und Abstand fest"
+  },
+  "channels": {
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "sill": {
+    "en": "Sill",
+    "de": "Brüstungshöhe"
+   },
+   "offset": {
+    "en": "Offset",
+    "de": "Abstand vom Anfang"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "window": {
+    "en": "Window",
+    "de": "Fenster"
+   }
+  }
+ },
+ "bim.element.beam": {
+  "name": {
+   "en": "Beam",
+   "de": "Träger"
+  },
+  "summary": {
+   "en": "Defines a rectangular beam along an axis",
+   "de": "Legt einen rechteckigen Träger entlang einer Achse fest"
+  },
+  "channels": {
+   "length": {
+    "en": "Length",
+    "de": "Länge"
+   },
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "depth": {
+    "en": "Depth",
+    "de": "Tiefe"
+   },
+   "x": {
+    "en": "X",
+    "de": "X"
+   },
+   "y": {
+    "en": "Y",
+    "de": "Y"
+   },
+   "z": {
+    "en": "Z",
+    "de": "Z"
+   },
+   "angle": {
+    "en": "Angle",
+    "de": "Winkel"
+   },
+   "material": {
+    "en": "Material",
+    "de": "Material"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "beam": {
+    "en": "Beam",
+    "de": "Träger"
+   }
+  }
+ },
+ "bim.element.door": {
+  "name": {
+   "en": "Door",
+   "de": "Tür"
+  },
+  "summary": {
+   "en": "Defines a door by size and offset in its host",
+   "de": "Legt eine Tür mit Maßen und Abstand im Bauteil fest"
+  },
+  "channels": {
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "offset": {
+    "en": "Offset",
+    "de": "Abstand vom Anfang"
+   },
+   "leaves": {
+    "en": "Leaves",
+    "de": "Türflügel"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "door": {
+    "en": "Door",
+    "de": "Tür"
+   }
+  }
+ },
+ "bim.element.opening": {
+  "name": {
+   "en": "Opening",
+   "de": "Aussparung"
+  },
+  "summary": {
+   "en": "Defines a void in a wall, slab or roof",
+   "de": "Legt eine Aussparung in Wand, Decke oder Dach fest"
+  },
+  "channels": {
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "sill": {
+    "en": "Sill",
+    "de": "Brüstungshöhe"
+   },
+   "offset": {
+    "en": "Offset",
+    "de": "Abstand vom Anfang"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "opening": {
+    "en": "Opening",
+    "de": "Aussparung"
+   }
+  }
+ },
+ "bim.element.roof": {
+  "name": {
+   "en": "Roof",
+   "de": "Dach"
+  },
+  "summary": {
+   "en": "Defines a flat, gable or hip roof over a rectangle",
+   "de": "Legt ein Flach-, Sattel- oder Walmdach über Rechteck fest"
+  },
+  "channels": {
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "depth": {
+    "en": "Depth",
+    "de": "Tiefe"
+   },
+   "thickness": {
+    "en": "Thickness",
+    "de": "Dicke"
+   },
+   "shape": {
+    "en": "Shape",
+    "de": "Form"
+   },
+   "pitch": {
+    "en": "Pitch",
+    "de": "Dachneigung"
+   },
+   "overhang": {
+    "en": "Overhang",
+    "de": "Dachüberstand"
+   },
+   "x": {
+    "en": "X",
+    "de": "X"
+   },
+   "y": {
+    "en": "Y",
+    "de": "Y"
+   },
+   "z": {
+    "en": "Z",
+    "de": "Z"
+   },
+   "angle": {
+    "en": "Angle",
+    "de": "Winkel"
+   },
+   "material": {
+    "en": "Material",
+    "de": "Material"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "roof": {
+    "en": "Roof",
+    "de": "Dach"
+   }
+  }
+ },
+ "bim.element.stair": {
+  "name": {
+   "en": "Stair",
+   "de": "Treppe"
+  },
+  "summary": {
+   "en": "Defines a straight stair with risers below the maximum",
+   "de": "Legt eine gerade Treppe mit begrenzter Steigung fest"
+  },
+  "channels": {
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "rise": {
+    "en": "Rise",
+    "de": "Geschosssteigung"
+   },
+   "maxRiser": {
+    "en": "Maximum riser",
+    "de": "Höchste Steigung"
+   },
+   "tread": {
+    "en": "Tread",
+    "de": "Auftritt"
+   },
+   "x": {
+    "en": "X",
+    "de": "X"
+   },
+   "y": {
+    "en": "Y",
+    "de": "Y"
+   },
+   "angle": {
+    "en": "Angle",
+    "de": "Winkel"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "stair": {
+    "en": "Stair",
+    "de": "Treppe"
+   }
+  }
+ },
+ "bim.element.railing": {
+  "name": {
+   "en": "Railing",
+   "de": "Geländer"
+  },
+  "summary": {
+   "en": "Defines a railing with posts at most one spacing apart",
+   "de": "Legt ein Geländer mit Pfosten im Höchstabstand fest"
+  },
+  "channels": {
+   "length": {
+    "en": "Length",
+    "de": "Länge"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "postSpacing": {
+    "en": "Post spacing",
+    "de": "Pfostenabstand"
+   },
+   "x": {
+    "en": "X",
+    "de": "X"
+   },
+   "y": {
+    "en": "Y",
+    "de": "Y"
+   },
+   "angle": {
+    "en": "Angle",
+    "de": "Winkel"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "railing": {
+    "en": "Railing",
+    "de": "Geländer"
+   }
+  }
+ },
+ "bim.element.curtainWall": {
+  "name": {
+   "en": "Curtain Wall",
+   "de": "Vorhangfassade"
+  },
+  "summary": {
+   "en": "Defines a glazed curtain wall with a panel grid",
+   "de": "Legt eine verglaste Vorhangfassade mit Raster fest"
+  },
+  "channels": {
+   "length": {
+    "en": "Length",
+    "de": "Länge"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "thickness": {
+    "en": "Thickness",
+    "de": "Dicke"
+   },
+   "uSpacing": {
+    "en": "Horizontal spacing",
+    "de": "Horizontaler Rasterabstand"
+   },
+   "vSpacing": {
+    "en": "Vertical spacing",
+    "de": "Vertikaler Rasterabstand"
+   },
+   "x": {
+    "en": "X",
+    "de": "X"
+   },
+   "y": {
+    "en": "Y",
+    "de": "Y"
+   },
+   "angle": {
+    "en": "Angle",
+    "de": "Winkel"
+   },
+   "material": {
+    "en": "Material",
+    "de": "Material"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "curtainWall": {
+    "en": "Curtain wall",
+    "de": "Vorhangfassade"
+   }
+  }
+ },
+ "bim.element.foundation": {
+  "name": {
+   "en": "Foundation",
+   "de": "Fundament"
+  },
+  "summary": {
+   "en": "Defines a rectangular foundation pad",
+   "de": "Legt ein rechteckiges Einzelfundament fest"
+  },
+  "channels": {
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "depth": {
+    "en": "Depth",
+    "de": "Tiefe"
+   },
+   "thickness": {
+    "en": "Thickness",
+    "de": "Dicke"
+   },
+   "x": {
+    "en": "X",
+    "de": "X"
+   },
+   "y": {
+    "en": "Y",
+    "de": "Y"
+   },
+   "z": {
+    "en": "Z",
+    "de": "Z"
+   },
+   "angle": {
+    "en": "Angle",
+    "de": "Winkel"
+   },
+   "material": {
+    "en": "Material",
+    "de": "Material"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "foundation": {
+    "en": "Foundation",
+    "de": "Fundament"
+   }
+  }
+ },
+ "bim.element.furniture": {
+  "name": {
+   "en": "Furniture",
+   "de": "Möbel"
+  },
+  "summary": {
+   "en": "Defines a piece of furniture of a named type",
+   "de": "Legt ein Möbelstück eines benannten Typs fest"
+  },
+  "channels": {
+   "typeName": {
+    "en": "Type name",
+    "de": "Typbezeichnung"
+   },
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "depth": {
+    "en": "Depth",
+    "de": "Tiefe"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "x": {
+    "en": "X",
+    "de": "X"
+   },
+   "y": {
+    "en": "Y",
+    "de": "Y"
+   },
+   "angle": {
+    "en": "Angle",
+    "de": "Winkel"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "furniture": {
+    "en": "Furniture",
+    "de": "Möbel"
+   }
+  }
+ },
+ "bim.assemble.story": {
+  "name": {
+   "en": "Assemble Story",
+   "de": "Geschoss zusammensetzen"
+  },
+  "summary": {
+   "en": "Assembles a story from elements, spaces and an optional slab",
+   "de": "Setzt ein Geschoss aus Bauteilen, Räumen und Decke zusammen"
+  },
+  "channels": {
+   "elevation": {
+    "en": "Elevation",
+    "de": "Höhenlage"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "slab": {
+    "en": "Slab",
+    "de": "Decke"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "elements": {
+    "en": "Elements",
+    "de": "Bauteile"
+   },
+   "story": {
+    "en": "Storey",
+    "de": "Geschoss"
+   }
+  }
+ },
+ "bim.assemble.building": {
+  "name": {
+   "en": "Assemble Building",
+   "de": "Gebäude zusammensetzen"
+  },
+  "summary": {
+   "en": "Assembles a building from stories",
+   "de": "Setzt ein Gebäude aus Geschossen zusammen"
+  },
+  "channels": {
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "stories": {
+    "en": "Storeys",
+    "de": "Geschosse"
+   },
+   "building": {
+    "en": "Building",
+    "de": "Gebäude"
+   }
+  }
+ },
+ "bim.structure.site": {
+  "name": {
+   "en": "Site",
+   "de": "Grundstück"
+  },
+  "summary": {
+   "en": "Places buildings on a site with its geographic position",
+   "de": "Stellt Gebäude auf ein Grundstück mit geografischer Lage"
+  },
+  "channels": {
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "latitude": {
+    "en": "Latitude",
+    "de": "Breitengrad"
+   },
+   "longitude": {
+    "en": "Longitude",
+    "de": "Längengrad"
+   },
+   "elevation": {
+    "en": "Elevation",
+    "de": "Höhenlage"
+   },
+   "trueNorth": {
+    "en": "True north",
+    "de": "Geografisch Nord"
+   },
+   "buildings": {
+    "en": "Buildings",
+    "de": "Gebäude"
+   },
+   "site": {
+    "en": "Site",
+    "de": "Grundstück"
+   }
+  }
+ },
+ "bim.structure.grid": {
+  "name": {
+   "en": "Grid",
+   "de": "Achsraster"
+  },
+  "summary": {
+   "en": "Builds axes from spacings and lists their crossings",
+   "de": "Baut Achsen aus Abständen und listet ihre Schnittpunkte"
+  },
+  "channels": {
+   "xSpacings": {
+    "en": "Spacings in x",
+    "de": "Achsabstände in x"
+   },
+   "ySpacings": {
+    "en": "Spacings in y",
+    "de": "Achsabstände in y"
+   },
+   "extension": {
+    "en": "Extension",
+    "de": "Überstand"
+   },
+   "grid": {
+    "en": "Grid",
+    "de": "Achsraster"
+   },
+   "points": {
+    "en": "Points",
+    "de": "Punkte"
+   },
+   "labels": {
+    "en": "Labels",
+    "de": "Beschriftungen"
+   }
+  }
+ },
+ "bim.structure.storeys": {
+  "name": {
+   "en": "Storeys",
+   "de": "Geschossstapel"
+  },
+  "summary": {
+   "en": "Stacks empty stories from a list of heights",
+   "de": "Stapelt leere Geschosse aus einer Liste von Höhen"
+  },
+  "channels": {
+   "heights": {
+    "en": "Heights",
+    "de": "Höhen"
+   },
+   "base": {
+    "en": "Base",
+    "de": "Basis"
+   },
+   "prefix": {
+    "en": "Prefix",
+    "de": "Namensvorsatz"
+   },
+   "stories": {
+    "en": "Storeys",
+    "de": "Geschosse"
+   },
+   "elevations": {
+    "en": "Elevations",
+    "de": "Höhenlagen"
+   }
+  }
+ },
+ "bim.structure.populate": {
+  "name": {
+   "en": "Populate Story",
+   "de": "Geschoss füllen"
+  },
+  "summary": {
+   "en": "Adds elements and spaces to an existing story",
+   "de": "Fügt Bauteile und Räume in ein Geschoss ein"
+  },
+  "channels": {
+   "story": {
+    "en": "Storey",
+    "de": "Geschoss"
+   },
+   "elements": {
+    "en": "Elements",
+    "de": "Bauteile"
+   },
+   "populated": {
+    "en": "Filled storey",
+    "de": "Gefülltes Geschoss"
+   }
+  }
+ },
+ "bim.structure.zone": {
+  "name": {
+   "en": "Zone",
+   "de": "Zone"
+  },
+  "summary": {
+   "en": "Groups spaces into a zone and sums their area",
+   "de": "Fasst Räume zu einer Zone zusammen und summiert Flächen"
+  },
+  "channels": {
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "category": {
+    "en": "Category",
+    "de": "Kategorie"
+   },
+   "spaces": {
+    "en": "Spaces",
+    "de": "Räume"
+   },
+   "zone": {
+    "en": "Zone",
+    "de": "Zone"
+   }
+  }
+ },
+ "bim.structure.group": {
+  "name": {
+   "en": "Group",
+   "de": "Gruppe"
+  },
+  "summary": {
+   "en": "Names a set of elements by their ids",
+   "de": "Benennt eine Menge von Bauteilen über ihre Kennungen"
+  },
+  "channels": {
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "elements": {
+    "en": "Elements",
+    "de": "Bauteile"
+   },
+   "group": {
+    "en": "Group",
+    "de": "Gruppe"
+   }
+  }
+ },
+ "bim.structure.place": {
+  "name": {
+   "en": "Place In Host",
+   "de": "In Bauteil platzieren"
+  },
+  "summary": {
+   "en": "Places an element relative to a host; openings must fit",
+   "de": "Platziert ein Element relativ; Öffnungen müssen passen"
+  },
+  "channels": {
+   "host": {
+    "en": "Host",
+    "de": "Trägerbauteil"
+   },
+   "element": {
+    "en": "Element",
+    "de": "Bauteil"
+   },
+   "along": {
+    "en": "Along",
+    "de": "Längs"
+   },
+   "across": {
+    "en": "Across",
+    "de": "Quer"
+   },
+   "up": {
+    "en": "Up",
+    "de": "Hoch"
+   },
+   "hosted": {
+    "en": "Host with element",
+    "de": "Trägerbauteil mit Element"
+   },
+   "placed": {
+    "en": "Placed element",
+    "de": "Platziertes Element"
+   }
+  }
+ },
+ "bim.data.setProperty": {
+  "name": {
+   "en": "Set Property",
+   "de": "Merkmal setzen"
+  },
+  "summary": {
+   "en": "Writes one value into a property set of an element",
+   "de": "Schreibt einen Wert in einen Merkmalsatz eines Bauteils"
+  },
+  "channels": {
+   "element": {
+    "en": "Element",
+    "de": "Bauteil"
+   },
+   "set": {
+    "en": "Property set",
+    "de": "Merkmalsatz"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "value": {
+    "en": "Value",
+    "de": "Wert"
+   },
+   "updated": {
+    "en": "Updated element",
+    "de": "Geändertes Element"
+   }
+  }
+ },
+ "bim.data.getProperty": {
+  "name": {
+   "en": "Get Property",
+   "de": "Merkmal lesen"
+  },
+  "summary": {
+   "en": "Reads one property; an empty set searches all sets",
+   "de": "Liest ein Merkmal; leerer Satz durchsucht alle Sätze"
+  },
+  "channels": {
+   "element": {
+    "en": "Element",
+    "de": "Bauteil"
+   },
+   "set": {
+    "en": "Property set",
+    "de": "Merkmalsatz"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "value": {
+    "en": "Value",
+    "de": "Wert"
+   }
+  }
+ },
+ "bim.data.properties": {
+  "name": {
+   "en": "Properties",
+   "de": "Merkmale"
+  },
+  "summary": {
+   "en": "Lists every property of an element as set.name",
+   "de": "Listet alle Merkmale eines Bauteils als Satz.Name"
+  },
+  "channels": {
+   "element": {
+    "en": "Element",
+    "de": "Bauteil"
+   },
+   "names": {
+    "en": "Names",
+    "de": "Namen"
+   },
+   "values": {
+    "en": "Values",
+    "de": "Werte"
+   }
+  }
+ },
+ "bim.data.classify": {
+  "name": {
+   "en": "Classify",
+   "de": "Klassifizieren"
+  },
+  "summary": {
+   "en": "Assigns a classification code of one system",
+   "de": "Weist eine Kennziffer eines Klassifikationssystems zu"
+  },
+  "channels": {
+   "element": {
+    "en": "Element",
+    "de": "Bauteil"
+   },
+   "system": {
+    "en": "System",
+    "de": "System"
+   },
+   "code": {
+    "en": "Code",
+    "de": "Kennziffer"
+   },
+   "updated": {
+    "en": "Updated element",
+    "de": "Geändertes Element"
+   }
+  }
+ },
+ "bim.data.layer": {
+  "name": {
+   "en": "Layer",
+   "de": "Schicht"
+  },
+  "summary": {
+   "en": "Defines a material layer with thickness and function",
+   "de": "Legt eine Materialschicht mit Dicke und Funktion fest"
+  },
+  "channels": {
+   "material": {
+    "en": "Material",
+    "de": "Material"
+   },
+   "thickness": {
+    "en": "Thickness",
+    "de": "Dicke"
+   },
+   "function": {
+    "en": "Function",
+    "de": "Funktion"
+   },
+   "layer": {
+    "en": "Layer",
+    "de": "Schicht"
+   }
+  }
+ },
+ "bim.data.setLayers": {
+  "name": {
+   "en": "Set Layers",
+   "de": "Schichtaufbau setzen"
+  },
+  "summary": {
+   "en": "Builds up a wall, slab or roof; thickness is the sum",
+   "de": "Baut Wand, Decke oder Dach auf; Dicke ist die Summe"
+  },
+  "channels": {
+   "element": {
+    "en": "Element",
+    "de": "Bauteil"
+   },
+   "layers": {
+    "en": "Layers",
+    "de": "Schichten"
+   },
+   "updated": {
+    "en": "Updated element",
+    "de": "Geändertes Element"
+   }
+  }
+ },
+ "bim.data.layers": {
+  "name": {
+   "en": "Layers",
+   "de": "Schichtaufbau lesen"
+  },
+  "summary": {
+   "en": "Reads the layers and total thickness of an element",
+   "de": "Liest Schichten und Gesamtdicke eines Bauteils"
+  },
+  "channels": {
+   "element": {
+    "en": "Element",
+    "de": "Bauteil"
+   },
+   "layers": {
+    "en": "Layers",
+    "de": "Schichten"
+   },
+   "thickness": {
+    "en": "Thickness",
+    "de": "Dicke"
+   }
+  }
+ },
+ "bim.query.byType": {
+  "name": {
+   "en": "Elements By Type",
+   "de": "Bauteile nach Typ"
+  },
+  "summary": {
+   "en": "Lists the elements of one type",
+   "de": "Listet die Bauteile eines Typs"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "type": {
+    "en": "Type",
+    "de": "Typ"
+   },
+   "elements": {
+    "en": "Elements",
+    "de": "Bauteile"
+   },
+   "count": {
+    "en": "Count",
+    "de": "Anzahl"
+   }
+  }
+ },
+ "bim.query.byStory": {
+  "name": {
+   "en": "Elements By Story",
+   "de": "Bauteile nach Geschoss"
+  },
+  "summary": {
+   "en": "Lists the elements of a story given by name or index",
+   "de": "Listet die Bauteile eines Geschosses nach Name oder Index"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "story": {
+    "en": "Storey",
+    "de": "Geschoss"
+   },
+   "elements": {
+    "en": "Elements",
+    "de": "Bauteile"
+   },
+   "count": {
+    "en": "Count",
+    "de": "Anzahl"
+   }
+  }
+ },
+ "bim.query.byProperty": {
+  "name": {
+   "en": "Elements By Property",
+   "de": "Bauteile nach Merkmal"
+  },
+  "summary": {
+   "en": "Lists the elements with a property of a given value",
+   "de": "Listet Bauteile mit einem Merkmal eines Werts"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "set": {
+    "en": "Property set",
+    "de": "Merkmalsatz"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "value": {
+    "en": "Value",
+    "de": "Wert"
+   },
+   "elements": {
+    "en": "Elements",
+    "de": "Bauteile"
+   },
+   "count": {
+    "en": "Count",
+    "de": "Anzahl"
+   }
+  }
+ },
+ "bim.query.count": {
+  "name": {
+   "en": "Count Elements",
+   "de": "Bauteile zählen"
+  },
+  "summary": {
+   "en": "Counts the parts of a model in total and per type",
+   "de": "Zählt die Teile eines Modells gesamt und je Typ"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "count": {
+    "en": "Count",
+    "de": "Anzahl"
+   },
+   "types": {
+    "en": "Types",
+    "de": "Typen"
+   },
+   "counts": {
+    "en": "Counts",
+    "de": "Anzahlen"
+   }
+  }
+ },
+ "bim.query.tree": {
+  "name": {
+   "en": "Element Tree",
+   "de": "Bauteilbaum"
+  },
+  "summary": {
+   "en": "Lists a model as nodes and as an indented text",
+   "de": "Listet ein Modell als Knoten und eingerückten Text"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "nodes": {
+    "en": "Nodes",
+    "de": "Knoten"
+   },
+   "text": {
+    "en": "Text",
+    "de": "Text"
+   }
+  }
+ },
+ "bim.query.parents": {
+  "name": {
+   "en": "Parents",
+   "de": "Übergeordnete"
+  },
+  "summary": {
+   "en": "Lists the ancestors of an element, nearest first",
+   "de": "Listet die Vorfahren eines Elements, nächste zuerst"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "ancestors": {
+    "en": "Ancestors",
+    "de": "Vorfahren"
+   }
+  }
+ },
+ "bim.query.children": {
+  "name": {
+   "en": "Children",
+   "de": "Untergeordnete"
+  },
+  "summary": {
+   "en": "Lists the direct parts of an element or of the model",
+   "de": "Listet die direkten Teile eines Elements oder Modells"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "id": {
+    "en": "Id",
+    "de": "Kennung"
+   },
+   "children": {
+    "en": "Children",
+    "de": "Unterelemente"
+   }
+  }
+ },
+ "bim.measure.floorArea": {
+  "name": {
+   "en": "Floor Area",
+   "de": "Geschossfläche"
+  },
+  "summary": {
+   "en": "Slab area per story, or space areas without a slab, summed",
+   "de": "Deckenfläche je Geschoss, sonst Raumflächen, summiert"
+  },
+  "channels": {
+   "building": {
+    "en": "Building",
+    "de": "Gebäude"
+   },
+   "floorArea": {
+    "en": "Floor area",
+    "de": "Geschossfläche"
+   }
+  }
+ },
+ "bim.measure.grossVolume": {
+  "name": {
+   "en": "Gross Volume",
+   "de": "Bruttorauminhalt"
+  },
+  "summary": {
+   "en": "Floor area times story height, summed over stories",
+   "de": "Geschossfläche mal Höhe, über Geschosse summiert"
+  },
+  "channels": {
+   "building": {
+    "en": "Building",
+    "de": "Gebäude"
+   },
+   "grossVolume": {
+    "en": "Gross volume",
+    "de": "Bruttorauminhalt"
+   }
+  }
+ },
+ "bim.measure.area": {
+  "name": {
+   "en": "Element Area",
+   "de": "Bauteilfläche"
+  },
+  "summary": {
+   "en": "Gross face area; net deducts the openings placed in it",
+   "de": "Bruttoansicht; netto ohne die eingesetzten Öffnungen"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "type": {
+    "en": "Type",
+    "de": "Typ"
+   },
+   "gross": {
+    "en": "Gross",
+    "de": "Brutto"
+   },
+   "net": {
+    "en": "Net",
+    "de": "Netto"
+   },
+   "count": {
+    "en": "Count",
+    "de": "Anzahl"
+   }
+  }
+ },
+ "bim.measure.volume": {
+  "name": {
+   "en": "Element Volume",
+   "de": "Bauteilvolumen"
+  },
+  "summary": {
+   "en": "Gross solid volume; net deducts openings times thickness",
+   "de": "Bruttovolumen; netto ohne Öffnungen mal Dicke"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "type": {
+    "en": "Type",
+    "de": "Typ"
+   },
+   "gross": {
+    "en": "Gross",
+    "de": "Brutto"
+   },
+   "net": {
+    "en": "Net",
+    "de": "Netto"
+   },
+   "count": {
+    "en": "Count",
+    "de": "Anzahl"
+   }
+  }
+ },
+ "bim.measure.wallLength": {
+  "name": {
+   "en": "Wall Length",
+   "de": "Wandlänge"
+  },
+  "summary": {
+   "en": "Sum of the axis lengths of all walls",
+   "de": "Summe der Achslängen aller Wände"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "length": {
+    "en": "Length",
+    "de": "Länge"
+   },
+   "count": {
+    "en": "Count",
+    "de": "Anzahl"
+   }
+  }
+ },
+ "bim.measure.windowToFloor": {
+  "name": {
+   "en": "Window To Floor",
+   "de": "Fensterflächenanteil"
+  },
+  "summary": {
+   "en": "Window area divided by gross floor area",
+   "de": "Fensterfläche geteilt durch Bruttogeschossfläche"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "ratio": {
+    "en": "Ratio",
+    "de": "Verhältnis"
+   },
+   "windowArea": {
+    "en": "Window area",
+    "de": "Fensterfläche"
+   },
+   "floorArea": {
+    "en": "Floor area",
+    "de": "Geschossfläche"
+   }
+  }
+ },
+ "bim.measure.materials": {
+  "name": {
+   "en": "Material Quantities",
+   "de": "Materialmengen"
+  },
+  "summary": {
+   "en": "Net volume and mass per material from layers or material",
+   "de": "Nettovolumen und Masse je Material aus Schichten"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "materials": {
+    "en": "Materials",
+    "de": "Materialien"
+   },
+   "volumes": {
+    "en": "Volumes",
+    "de": "Volumina"
+   },
+   "masses": {
+    "en": "Masses",
+    "de": "Massen"
+   }
+  }
+ },
+ "bim.measure.storyAreas": {
+  "name": {
+   "en": "Story Areas",
+   "de": "Geschossflächen"
+  },
+  "summary": {
+   "en": "Gross: slab area; net: spaces, else gross minus walls, columns",
+   "de": "Brutto: Decke; netto: Räume, sonst ohne Wände und Stützen"
+  },
+  "channels": {
+   "building": {
+    "en": "Building",
+    "de": "Gebäude"
+   },
+   "names": {
+    "en": "Names",
+    "de": "Namen"
+   },
+   "gross": {
+    "en": "Gross",
+    "de": "Brutto"
+   },
+   "net": {
+    "en": "Net",
+    "de": "Netto"
+   },
+   "grossTotal": {
+    "en": "Gross total",
+    "de": "Brutto gesamt"
+   },
+   "netTotal": {
+    "en": "Net total",
+    "de": "Netto gesamt"
+   }
+  }
+ },
+ "bim.check.model": {
+  "name": {
+   "en": "Check Model",
+   "de": "Modell prüfen"
+  },
+  "summary": {
+   "en": "Finds duplicate ids, bad openings, overlaps and gaps in data",
+   "de": "Findet Doppelungen, falsche Öffnungen und Lücken"
+  },
+  "channels": {
+   "model": {
+    "en": "Model",
+    "de": "Modell"
+   },
+   "language": {
+    "en": "Language",
+    "de": "Sprache"
+   },
+   "findings": {
+    "en": "Findings",
+    "de": "Befunde"
+   },
+   "count": {
+    "en": "Count",
+    "de": "Anzahl"
+   },
+   "passed": {
+    "en": "Passed",
+    "de": "Bestanden"
+   }
+  }
+ },
+ "bim.material": {
+  "name": {
+   "en": "Material schema",
+   "de": "Material-Schema"
+  },
+  "summary": {
+   "en": "Constructs, takes apart or changes a material",
+   "de": "Baut, zerlegt oder ändert: Material"
+  },
+  "channels": {
+   "material": {
+    "en": "Material",
+    "de": "Material"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "density": {
+    "en": "Density",
+    "de": "Rohdichte"
+   },
+   "conductivity": {
+    "en": "Conductivity",
+    "de": "Wärmeleitfähigkeit"
+   },
+   "strength": {
+    "en": "Strength",
+    "de": "Festigkeit"
+   },
+   "materialOut": {
+    "en": "Material result",
+    "de": "Material (Ergebnis)"
+   },
+   "nameOut": {
+    "en": "Name result",
+    "de": "Name (Ergebnis)"
+   },
+   "densityOut": {
+    "en": "Density result",
+    "de": "Rohdichte (Ergebnis)"
+   },
+   "conductivityOut": {
+    "en": "Conductivity result",
+    "de": "Wärmeleitfähigkeit (Ergebnis)"
+   },
+   "strengthOut": {
+    "en": "Strength result",
+    "de": "Festigkeit (Ergebnis)"
+   },
+   "errors": {
+    "en": "Errors",
+    "de": "Fehler"
+   }
+  }
+ },
+ "bim.space": {
+  "name": {
+   "en": "Space schema",
+   "de": "Raum-Schema"
+  },
+  "summary": {
+   "en": "Constructs, takes apart or changes a space",
+   "de": "Baut, zerlegt oder ändert: Raum"
+  },
+  "channels": {
+   "space": {
+    "en": "Space",
+    "de": "Raum"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "area": {
+    "en": "Area",
+    "de": "Fläche"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "spaceOut": {
+    "en": "Space result",
+    "de": "Raum (Ergebnis)"
+   },
+   "nameOut": {
+    "en": "Name result",
+    "de": "Name (Ergebnis)"
+   },
+   "areaOut": {
+    "en": "Area result",
+    "de": "Fläche (Ergebnis)"
+   },
+   "heightOut": {
+    "en": "Height result",
+    "de": "Höhe (Ergebnis)"
+   },
+   "errors": {
+    "en": "Errors",
+    "de": "Fehler"
+   }
+  }
+ },
+ "bim.wall": {
+  "name": {
+   "en": "Wall schema",
+   "de": "Wand-Schema"
+  },
+  "summary": {
+   "en": "Constructs, takes apart or changes a wall",
+   "de": "Baut, zerlegt oder ändert: Wand"
+  },
+  "channels": {
+   "wall": {
+    "en": "Wall",
+    "de": "Wand"
+   },
+   "length": {
+    "en": "Length",
+    "de": "Länge"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "thickness": {
+    "en": "Thickness",
+    "de": "Dicke"
+   },
+   "wallOut": {
+    "en": "Wall result",
+    "de": "Wand (Ergebnis)"
+   },
+   "lengthOut": {
+    "en": "Length result",
+    "de": "Länge (Ergebnis)"
+   },
+   "heightOut": {
+    "en": "Height result",
+    "de": "Höhe (Ergebnis)"
+   },
+   "thicknessOut": {
+    "en": "Thickness result",
+    "de": "Dicke (Ergebnis)"
+   },
+   "errors": {
+    "en": "Errors",
+    "de": "Fehler"
+   }
+  }
+ },
+ "bim.slab": {
+  "name": {
+   "en": "Slab schema",
+   "de": "Decke-Schema"
+  },
+  "summary": {
+   "en": "Constructs, takes apart or changes a slab",
+   "de": "Baut, zerlegt oder ändert: Decke"
+  },
+  "channels": {
+   "slab": {
+    "en": "Slab",
+    "de": "Decke"
+   },
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "depth": {
+    "en": "Depth",
+    "de": "Tiefe"
+   },
+   "thickness": {
+    "en": "Thickness",
+    "de": "Dicke"
+   },
+   "slabOut": {
+    "en": "Slab result",
+    "de": "Decke (Ergebnis)"
+   },
+   "widthOut": {
+    "en": "Width result",
+    "de": "Breite (Ergebnis)"
+   },
+   "depthOut": {
+    "en": "Depth result",
+    "de": "Tiefe (Ergebnis)"
+   },
+   "thicknessOut": {
+    "en": "Thickness result",
+    "de": "Dicke (Ergebnis)"
+   },
+   "errors": {
+    "en": "Errors",
+    "de": "Fehler"
+   }
+  }
+ },
+ "bim.column": {
+  "name": {
+   "en": "Column schema",
+   "de": "Stütze-Schema"
+  },
+  "summary": {
+   "en": "Constructs, takes apart or changes a column",
+   "de": "Baut, zerlegt oder ändert: Stütze"
+  },
+  "channels": {
+   "column": {
+    "en": "Column",
+    "de": "Stütze"
+   },
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "depth": {
+    "en": "Depth",
+    "de": "Tiefe"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "columnOut": {
+    "en": "Column result",
+    "de": "Stütze (Ergebnis)"
+   },
+   "widthOut": {
+    "en": "Width result",
+    "de": "Breite (Ergebnis)"
+   },
+   "depthOut": {
+    "en": "Depth result",
+    "de": "Tiefe (Ergebnis)"
+   },
+   "heightOut": {
+    "en": "Height result",
+    "de": "Höhe (Ergebnis)"
+   },
+   "errors": {
+    "en": "Errors",
+    "de": "Fehler"
+   }
+  }
+ },
+ "bim.window": {
+  "name": {
+   "en": "Window schema",
+   "de": "Fenster-Schema"
+  },
+  "summary": {
+   "en": "Constructs, takes apart or changes a window",
+   "de": "Baut, zerlegt oder ändert: Fenster"
+  },
+  "channels": {
+   "window": {
+    "en": "Window",
+    "de": "Fenster"
+   },
+   "width": {
+    "en": "Width",
+    "de": "Breite"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "sill": {
+    "en": "Sill",
+    "de": "Brüstungshöhe"
+   },
+   "windowOut": {
+    "en": "Window result",
+    "de": "Fenster (Ergebnis)"
+   },
+   "widthOut": {
+    "en": "Width result",
+    "de": "Breite (Ergebnis)"
+   },
+   "heightOut": {
+    "en": "Height result",
+    "de": "Höhe (Ergebnis)"
+   },
+   "sillOut": {
+    "en": "Sill result",
+    "de": "Brüstungshöhe (Ergebnis)"
+   },
+   "errors": {
+    "en": "Errors",
+    "de": "Fehler"
+   }
+  }
+ },
+ "bim.story": {
+  "name": {
+   "en": "Storey schema",
+   "de": "Geschoss-Schema"
+  },
+  "summary": {
+   "en": "Constructs, takes apart or changes a storey",
+   "de": "Baut, zerlegt oder ändert: Geschoss"
+  },
+  "channels": {
+   "story": {
+    "en": "Storey",
+    "de": "Geschoss"
+   },
+   "elevation": {
+    "en": "Elevation",
+    "de": "Höhenlage"
+   },
+   "height": {
+    "en": "Height",
+    "de": "Höhe"
+   },
+   "elements": {
+    "en": "Elements",
+    "de": "Bauteile"
+   },
+   "spaces": {
+    "en": "Spaces",
+    "de": "Räume"
+   },
+   "storyOut": {
+    "en": "Storey result",
+    "de": "Geschoss (Ergebnis)"
+   },
+   "elevationOut": {
+    "en": "Elevation result",
+    "de": "Höhenlage (Ergebnis)"
+   },
+   "heightOut": {
+    "en": "Height result",
+    "de": "Höhe (Ergebnis)"
+   },
+   "elementsOut": {
+    "en": "Elements result",
+    "de": "Bauteile (Ergebnis)"
+   },
+   "spacesOut": {
+    "en": "Spaces result",
+    "de": "Räume (Ergebnis)"
+   },
+   "errors": {
+    "en": "Errors",
+    "de": "Fehler"
+   }
+  }
+ },
+ "bim.building": {
+  "name": {
+   "en": "Building schema",
+   "de": "Gebäude-Schema"
+  },
+  "summary": {
+   "en": "Constructs, takes apart or changes a building",
+   "de": "Baut, zerlegt oder ändert: Gebäude"
+  },
+  "channels": {
+   "building": {
+    "en": "Building",
+    "de": "Gebäude"
+   },
+   "name": {
+    "en": "Name",
+    "de": "Name"
+   },
+   "stories": {
+    "en": "Storeys",
+    "de": "Geschosse"
+   },
+   "buildingOut": {
+    "en": "Building result",
+    "de": "Gebäude (Ergebnis)"
+   },
+   "nameOut": {
+    "en": "Name result",
+    "de": "Name (Ergebnis)"
+   },
+   "storiesOut": {
+    "en": "Storeys result",
+    "de": "Geschosse (Ergebnis)"
+   },
+   "errors": {
+    "en": "Errors",
+    "de": "Fehler"
+   }
+  }
+ }
+}

@@ -89,6 +89,9 @@
     "payload": {
       "oneOf": [
         {
+          "$ref": "#/definitions/naturalSourceStep"
+        },
+        {
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -501,6 +504,9 @@
             },
             "mountedDownloadReceipt": {
               "$ref": "#/definitions/mountedDownloadReceipt"
+            },
+            "naturalSourceReceipt": {
+              "$ref": "#/definitions/naturalSourceReceipt"
             },
             "originalMediaReceipt": {
               "$ref": "#/definitions/signedMediaReceipt"
@@ -1833,6 +1839,89 @@
           }
         }
       ]
+    },
+    "naturalSourceStep": {
+      "description": "One crossing of a picked file into the actor: one natural source event or up to 16 staged pages. It crosses by structured clone, so seq, owner and loan integers are bigints and page bytes a Uint8Array of 1 to 65536 bytes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "seq",
+        "events",
+        "pages"
+      ],
+      "properties": {
+        "kind": {
+          "const": "natural-source"
+        },
+        "seq": {
+          "$ref": "#/definitions/u64Decimal"
+        },
+        "events": {
+          "type": "array",
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "payload"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "natural-source-prepare",
+                  "natural-source-control",
+                  "wake"
+                ]
+              },
+              "payload": {}
+            }
+          }
+        },
+        "pages": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cursor",
+              "bytes"
+            ],
+            "properties": {
+              "cursor": {
+                "type": "object"
+              },
+              "bytes": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "naturalSourceReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ingress": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tag"
+          ],
+          "properties": {
+            "tag": {
+              "enum": [
+                "natural-source-ack",
+                "backpressure"
+              ]
+            },
+            "val": {}
+          }
+        }
+      }
     }
   }
 }

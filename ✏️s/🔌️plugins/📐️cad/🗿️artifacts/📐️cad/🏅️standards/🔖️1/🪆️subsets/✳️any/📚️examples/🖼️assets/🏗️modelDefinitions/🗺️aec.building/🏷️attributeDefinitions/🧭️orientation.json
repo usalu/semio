@@ -1,0 +1,63 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.surface.orientation",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Element orientation",
+      "de": "Elementlage"
+    },
+    "reuse": {
+      "en": "Element orientation",
+      "de": "Elementlage"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Whether the surface acts as wall or plate.",
+      "de": "Ob die Fläche als Scheibe (Wand) oder Platte wirkt."
+    },
+    "reuse": {
+      "en": "Whether the surface acts as wall or plate.",
+      "de": "Ob die Fläche als Scheibe (Wand) oder Platte wirkt."
+    }
+  },
+  "field": "orientation",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "string",
+    "options": [
+      "wall",
+      "plate"
+    ],
+    "optionLabels": {
+      "wall": {
+        "native": {
+          "en": "Wall",
+          "de": "Wand"
+        },
+        "reuse": {
+          "en": "Wall",
+          "de": "Wand"
+        }
+      },
+      "plate": {
+        "native": {
+          "en": "Plate",
+          "de": "Platte"
+        },
+        "reuse": {
+          "en": "Plate",
+          "de": "Platte"
+        }
+      }
+    }
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

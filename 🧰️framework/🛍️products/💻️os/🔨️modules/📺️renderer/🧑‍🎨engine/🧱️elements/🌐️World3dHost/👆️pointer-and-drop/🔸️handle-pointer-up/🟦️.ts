@@ -98,11 +98,11 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
 
   const handleInstanceClick = useCallback(
     (id: string, index: number, event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; nativeEvent?: { readonly timeStamp: number } }) => {
-      if (engagementDragged.current) return;
+      if (engagementDragged.current || selection.toolPick) return;
       if (event.nativeEvent && world3dClickRepeatsPaddedPick(paddedPickRef.current, id, event.nativeEvent.timeStamp)) return;
       handleInstancePointerDown(id, index, event);
     },
-    [handleInstancePointerDown],
+    [handleInstancePointerDown, selection.toolPick],
   );
 
   const handleEmptyClick = useCallback(

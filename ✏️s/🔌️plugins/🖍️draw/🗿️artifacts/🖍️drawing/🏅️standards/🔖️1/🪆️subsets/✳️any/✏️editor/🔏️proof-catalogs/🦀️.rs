@@ -1,6 +1,6 @@
-//! 🔏️ Drawing proof catalogs: the gesture, path, image, export and bounded command proof records.
+//! 🔏️ Drawing proof catalogs: the gesture, region, image, export and bounded command proof records.
 
-use super::{DrawingAddLayerCommandJobFactory, DrawingBoundedCommandJobFactory, DrawingExportCommandJobFactory, DrawingGestureOperationJobFactory, DrawingImageCommandJobFactory, DrawingPathCommandJobFactory, DrawingPlayApp, DrawingSvgCommandJobFactory};
+use super::{DrawingAddLayerCommandJobFactory, DrawingBoundedCommandJobFactory, DrawingExportCommandJobFactory, DrawingGestureOperationJobFactory, DrawingImageCommandJobFactory, DrawingRegionCommandJobFactory,DrawingPlayApp, DrawingSvgCommandJobFactory};
 
 //#region 🧾️ProofCatalogs
 /// 🧾️ One `bounded_first_step_tool_proofs!` invocation per owned factory — the macro emits the whole
@@ -17,22 +17,22 @@ impl DrawingGestureProofs {
         factory: "DrawingGestureOperationJobFactory",
         factory_type: DrawingGestureOperationJobFactory,
         contract: super::gesture_jobs::DRAWING_GESTURE_CONTRACT,
-        tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasCommitDraft", "canvasEscape"]
+        tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasCommitDraft", "canvasDraftBackspace", "canvasEscape"]
     }
 }
 
-struct DrawingPathProofs;
+struct DrawingRegionProofs;
 
-impl DrawingPathProofs {
+impl DrawingRegionProofs {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: semio_plugin::EditorApp<DrawingPlayApp>,
         owner_file: "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
         controller: "s.draw.drawing@1/*#editor",
         artifact_schema: "drawing.document",
-        factory: "DrawingPathCommandJobFactory",
-        factory_type: DrawingPathCommandJobFactory,
+        factory: "DrawingRegionCommandJobFactory",
+        factory_type: DrawingRegionCommandJobFactory,
         contract: semio_framework::ToolExecutionContract::resumable(65_536, 4_096, 1, 262_144, 7_500, 1, 1),
-        tools: ["editPath"]
+        tools: ["outlineStroke", "flattenBoolean", "offsetPath", "erasePaths", "simplifyPaths", "previewPathOperation", "editSelection", "fitArtboardToDrawing", "setArtboardSize"]
     }
 }
 
@@ -106,9 +106,9 @@ impl DrawingBoundedProofs {
         tools: [
             "replaceDocument", "commitDocument", "loadDocumentJson", "setActiveExample", "setSelectedOpacity", "engagementSubmit",
             "dropLayerKind", "moveLayer", "dropOnLayerTree", "deleteLayer", "duplicateLayer", "toggleLayerVisible", "combineBoolean",
-            "patchLayer", "patchLayers", "setCamera", "setCameraZoom", "engagementInput", "editSelection", "editFill",
+            "patchLayer", "patchLayers", "setCamera", "setCameraZoom", "engagementInput", "editFill", "editPath", "copyStyle", "pasteStyle", "setSnapObjects", "setSnapGrid", "zoomIn", "zoomOut", "zoomActual", "fitArtboard", "fitDrawing", "fitSelection", "setGridVisible", "setRulersVisible", "setGridSpacing", "setToolOption", "setKeepToolActive", "editText", "textEditInput", "textEditCommit", "textEditCancel",
             "deleteSelection",
-    "nudgeSelectionLeft", "nudgeSelectionLeftFast", "nudgeSelectionRight", "nudgeSelectionRightFast", "nudgeSelectionUp", "nudgeSelectionUpFast", "nudgeSelectionDown", "nudgeSelectionDownFast",
+    "nudgeSelectionLeft", "nudgeSelectionLeftFast", "nudgeSelectionRight", "nudgeSelectionRightFast", "nudgeSelectionUp", "nudgeSelectionUpFast", "nudgeSelectionDown", "nudgeSelectionDownFast", "gestureNext", "gesturePrevious",
         ]
     }
 }
@@ -117,7 +117,7 @@ pub(super) fn drawing_bounded_proofs() -> Vec<semio_plugin::ArtifactBoundedFirst
         .into_iter()
         .chain(DrawingBoundedProofs::bounded_first_step_tool_proofs())
         .chain(DrawingAddLayerProofs::bounded_first_step_tool_proofs())
-        .chain(DrawingPathProofs::bounded_first_step_tool_proofs())
+        .chain(DrawingRegionProofs::bounded_first_step_tool_proofs())
         .chain(DrawingImageProofs::bounded_first_step_tool_proofs())
         .chain(DrawingSvgProofs::bounded_first_step_tool_proofs())
         .chain(DrawingExportProofs::bounded_first_step_tool_proofs())

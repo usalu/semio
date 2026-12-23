@@ -6,7 +6,7 @@
     "native": { "en": "Reinforced Concrete Column", "de": "Stahlbetonstütze" },
     "reuse": { "en": "Reinforced Concrete Column", "de": "Stahlbetonstütze" }
   },
-  "actions": ["structure.structure.constructReinforcedConcreteColumnFrom2PointsAndHeight", "structure.structure.constructReinforcedConcreteColumnFromCurveAndHeight", "structure.structure.constructReinforcedConcreteColumnFromSurface"],
+  "actions": [],
   "interactions": ["structure.structure.constructReinforcedConcreteColumn"],
   "primitiveKinds": ["curve"]
 }

@@ -6,6 +6,8 @@ pub const RETAINED_CONTROL_CLOCK: ui_render::DeadlineKey = ui_render::DeadlineKe
 
 const UI_ANIMATION_CLOCK: ui_render::DeadlineKey = ui_render::DeadlineKey(2);
 pub const ICON_SVG_RETRY_CLOCK: ui_render::DeadlineKey = ui_render::DeadlineKey(3);
+/// ✍️ The next blink change of an open canvas text field.
+pub const CANVAS_CARET_CLOCK: ui_render::DeadlineKey = ui_render::DeadlineKey(4);
 
 /// 🖼️ Retains only the last accepted packet's animation demand across candidate work and discard.
 #[derive(Default)]

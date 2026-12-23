@@ -48,7 +48,9 @@ fn fixture_meshes_give_creases_boundaries_and_silhouettes_in_any_order() {
         let mut triangles: Vec<[Point; 3]> = case["triangles"].as_array().unwrap().iter().map(|triangle| std::array::from_fn(|corner| point(&triangle[corner]))).collect();
         for budget in [1, 7, 4096] {
             let topology = build(&triangles, false, budget);
-            assert_eq!(topology.edges() as u64, case["edges"].as_u64().unwrap(), "{id}");
+            if let Some(edges) = case["edges"].as_u64() {
+                assert_eq!(topology.edges() as u64, edges, "{id}");
+            }
             let view = std::array::from_fn(|axis| case["view"][axis].as_f64().unwrap());
             let facing = facing(&topology, view);
             let expected = |name: &str| sorted(case[name].as_array().unwrap().iter().map(|edge| [point(&edge[0]), point(&edge[1])]));

@@ -18,9 +18,10 @@
     "FemPlaybackClock": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["phase", "reverse"],
+      "required": ["phase", "playing", "reverse"],
       "properties": {
         "phase": { "type": "number", "minimum": 0, "maximum": 1, "x-semio-ui": { "widget": "slider", "role": "value", "label": { "en": "Phase", "de": "Phase" }, "description": { "en": "Position within one animation cycle, 0 to 1.", "de": "Position innerhalb eines Animationszyklus, 0 bis 1." }, "step": 0.01, "precision": 2, "group": "playback", "order": 10 } },
+        "playing": { "type": "boolean", "x-semio-ui": { "widget": "toggle", "role": "value", "label": { "en": "Playing", "de": "Läuft" }, "group": "playback", "order": 15 } },
         "reverse": { "type": "boolean", "x-semio-ui": { "widget": "toggle", "role": "value", "label": { "en": "Reverse", "de": "Rückwärts" }, "group": "playback", "order": 20 } }
       }
     }

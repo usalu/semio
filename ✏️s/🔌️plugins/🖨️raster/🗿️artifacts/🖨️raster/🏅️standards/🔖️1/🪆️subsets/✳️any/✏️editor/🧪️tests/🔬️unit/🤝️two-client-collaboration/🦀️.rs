@@ -14,7 +14,7 @@ fn collab_fixture() -> serde_json::Value {
 async fn collab_base(fixture: &serde_json::Value) -> store::os_store::serialization::ArtifactPackFiles {
     let size = fixture["layerSize"].as_u64().expect("layer size") as u32;
     let mut base = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
-    base.layers = fixture["layers"].as_array().expect("layers").iter().map(|id| RasterLayerNode::Pixel { id: id.as_str().expect("layer id").into(), name: id.as_str().expect("layer id").into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: semio_s_artifact_raster_raster_model::RasterTransform::default(), mask: None, width: Some(size), height: Some(size), image_key: None }).collect();
+    base.layers = fixture["layers"].as_array().expect("layers").iter().map(|id| RasterLayerNode::Pixel { id: id.as_str().expect("layer id").into(), name: id.as_str().expect("layer id").into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: semio_s_artifact_raster_raster_model::RasterTransform::default(), mask: None, width: Some(size), height: Some(size), image_key: None, content: None }).collect();
     let envelope = store::os_store::document_materialize::create_document_envelope::<RasterSnapshot, RasterMutation>(RASTER_DOCUMENT_SCHEMA, "raster", base, None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     let files = store::os_store::text_format::print_document_pack(&envelope).await.expect("print document pack");
     context::retire_raster_envelope(envelope);

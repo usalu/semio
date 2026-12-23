@@ -26,6 +26,10 @@ impl<'ctx> SessionCtx<'ctx> {
                 semio_renderer_wgpu_engine_graph::node_graph::node_graph_set_catalogue_json(&surface_id, &self.plugins.app_catalogue_json);
             }
         }
+        let reduced_motion = semio_renderer_wgpu_host_base::host_platform_prefs().prefers_reduced_motion;
+        for (surface_id, _) in self.surfaces.node_graph_states.iter() {
+            semio_renderer_wgpu_engine_graph::node_graph::node_graph_set_presentation(surface_id, &self.prefs.locale_id, reduced_motion);
+        }
         self.retire_closed_world3d_windows(&live_windows);
         for (host_id, window_id) in &self.surfaces.world3d_window_ids {
             if let Some(state) = self.surfaces.world3d_states.get_mut(host_id) {

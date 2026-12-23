@@ -1,15 +1,17 @@
 /** 🔑️ The hub sign out, agent client configuration and delegation callbacks of the hub connection hook. */
-import { useCallback, useMemo } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useMemo, useState } from "../../⚛️react-port/🟦️.ts";
 import type { DirectoryCommand, DirectorySpaceKind, DirectorySpaceRole, DirectorySpaceVisibility } from "@semio-tech/framework/directory/schema";
 import { runHubSignOutV1 } from "@semio-tech/framework/directory/sign-in";
 import { archiveSpaceCommandV1, createInviteCommandV1, createSpaceCommandV1, filterSpaceRowsV1, inviteRedemptionErrorFromStatusV1, parseInviteTokenV1, spaceMemberPresenceV1 } from "@semio-tech/framework/directory/spaces";
 import { agentCredentialCommandV1, agentCredentialFileV1, agentDelegationRevokePathV1, agentDelegationRowsV1, createAgentDelegationBodyV1, agentCredentialInstallRequestV1, agentMcpClientConfigJsonV1, agentMcpClientConfigV1, AgentCredentialInstallUnavailableV1, type AgentAudienceV1 } from "@semio-tech/framework/directory/delegations";
 import { AgentDelegationRefusalV1, type HubAgentCredentialV1, type HubAgentMcpClientV1 } from "../🔌️connection-contract/🟦️.ts";
 import type { useHubCommandCallbacks, useHubConnectionBook } from "../📒️connection-book-and-commands/🟦️.tsx";
+import { discardUnacknowledgedEdits, unacknowledgedEditCount } from "../../../../../🏪️store/👷️worker/📮️hub-outbox/📄️page/🟦️.ts";
 
 /** 🚪 Builds the sign out, agent client configuration and clipboard callbacks. */
 export function useHubSignInAndAgentCallbacks({ captureOperationOwner, signOutAbort, authorityAbort, membersAbort, setAuthority, setMemberRows, dispatchSession, portRef, operationOwnerCurrent, setRows, setInvite, setRedemption, setSpacesPhase, setAgentCredential, setDelegationSummaries, setDelegationPhase, setDelegationError, runCommand, setSearch, connectionRef, invite, redemptionAbort, loadSpaces, loadDelegations, watchedSpaceIdRef, delegationAbort, agentCredential }: Pick<ReturnType<typeof useHubConnectionBook>, "captureOperationOwner" | "signOutAbort" | "authorityAbort" | "membersAbort" | "setAuthority" | "setMemberRows" | "dispatchSession" | "portRef" | "operationOwnerCurrent" | "setRows" | "setInvite" | "setRedemption" | "setSpacesPhase" | "setAgentCredential" | "setDelegationSummaries" | "setDelegationPhase" | "setDelegationError" | "setSearch" | "connectionRef" | "invite" | "redemptionAbort" | "loadSpaces" | "loadDelegations" | "watchedSpaceIdRef" | "delegationAbort" | "agentCredential"> & Pick<ReturnType<typeof useHubCommandCallbacks>, "runCommand">) {
-  const signOut = useCallback(() => {
+  const [signOutPrompt, setSignOutPrompt] = useState<Readonly<{ userId: string | undefined; edits: number }> | null>(null);
+  const endSession = useCallback(() => {
     const owner = captureOperationOwner();
     signOutAbort.current?.abort();
     authorityAbort.current?.abort();
@@ -32,6 +34,18 @@ export function useHubSignInAndAgentCallbacks({ captureOperationOwner, signOutAb
       setDelegationError(null);
     });
   }, [captureOperationOwner, operationOwnerCurrent, portRef]);
+
+  /** 🚪️ Signs out at once when nothing awaits the hub, else asks first. */
+  const signOut = useCallback(() => {
+    const userId = portRef.current.heldCapability?.()?.userId;
+    void unacknowledgedEditCount(userId).then((edits) => (edits === 0 ? endSession() : setSignOutPrompt({ userId, edits })));
+  }, [endSession, portRef]);
+  const staySignedIn = useCallback(() => setSignOutPrompt(null), []);
+  const discardAndSignOut = useCallback(() => {
+    if (signOutPrompt === null) return;
+    setSignOutPrompt(null);
+    void discardUnacknowledgedEdits(signOutPrompt.userId).finally(endSession);
+  }, [endSession, signOutPrompt]);
 
   const createSpace = useCallback((name: string, kind: DirectorySpaceKind, visibility: DirectorySpaceVisibility) => {
     let command: DirectoryCommand;
@@ -195,7 +209,7 @@ export function useHubSignInAndAgentCallbacks({ captureOperationOwner, signOutAb
     const delegationId = agentCredential?.receipt.delegationId;
     void write(config).then(() => setAgentCredential((value) => (value === null || value.receipt.delegationId !== delegationId ? value : { ...value, mcpClient: { phase: "copied", config } })));
   }, [agentCredential, portRef]);
-  return { signOut, refreshSpaces, createSpace, archiveSpace, createInvite, copyInvite, dismissInvite, redeemInvite, refreshDelegations, createDelegation, downloadAgentCredential, dismissAgentCredential, installAgentMcpClient, copyAgentMcpClientConfig };
+  return { signOut, signOutPrompt, staySignedIn, discardAndSignOut, refreshSpaces, createSpace, archiveSpace, createInvite, copyInvite, dismissInvite, redeemInvite, refreshDelegations, createDelegation, downloadAgentCredential, dismissAgentCredential, installAgentMcpClient, copyAgentMcpClientConfig };
 }
 
 /** 🤝 Builds the delegation revocation callback and the delegation rows. */

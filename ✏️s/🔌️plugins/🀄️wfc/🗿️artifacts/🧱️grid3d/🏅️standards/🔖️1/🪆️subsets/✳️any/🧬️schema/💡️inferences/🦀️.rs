@@ -20,7 +20,7 @@ use semio_s_plugin_wfc_engine as engine;
 
 pub(crate) use crate::schema::snapshot::{MAX_GRID3D_CELLS, MAX_GRID3D_RULES, MAX_GRID3D_TILES};
 pub(crate) const MAX_GRID3D_ID_BYTES: usize = 1_024;
-pub(crate) const MAX_GRID3D_OUTPUT_BYTES: usize = 1 << 20;
+pub(crate) const MAX_GRID3D_OUTPUT_BYTES: usize = MAX_GRID3D_CELLS * 64;
 /// ⛽️ The headless adapter is a BLOCKING call (a render or an `InferredField::compute`), not an
 /// interactive turn, so it buys whole solve phases per session step instead of single units. At one
 /// unit per step a 48-cell grid spends minutes in session bookkeeping rather than in the solver —

@@ -1,0 +1,9 @@
+{
+  "outputs": {
+    "solid": { "kind": "solid", "handle": "solid-1" },
+    "list": { "0": { "handle": "drawing-2" }, "1": { "inner": { "0": { "handle": "drawing-3" } } } },
+    "text": "handle",
+    "number": { "handle": 4 }
+  },
+  "held": ["drawing-2", "drawing-3", "solid-1"]
+}

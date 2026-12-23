@@ -168,7 +168,7 @@ pub fn push_radial_gradient_fill(draw: &mut semio_ui_draw_contract::DrawList, vi
 
 #[allow(clippy::too_many_arguments, reason = "one arg per resolved paint/geometry input; grouping into a struct is a T2 restructure, out of scope")]
 pub fn render_canvas_shape_fill(draw: &mut semio_ui_draw_contract::DrawList, viewport: &Viewport, inner: Rect, shape_rect: Rect, layer: &CanvasLayer, opacity: f32, fallback_fill: Rgba, fallback_stroke: Rgba, backdrop: Rgba, is_circle: bool) {
-    let blend = layer.blend_mode.as_deref();
+    let blend: Option<&str> = None;
     match &layer.fill {
         Some(fill) if fill.kind.as_deref() == Some("linearGradient") && !fill.stops.is_empty() => {
             push_linear_gradient_fill(draw, viewport, inner, shape_rect, layer.x, layer.y, fill, opacity, blend, backdrop);
@@ -239,6 +239,13 @@ pub fn apply_canvas_framing(scene: &UiComponentSceneNode, bounds: Rect) -> bool 
     true
 }
 
+/// 🔤️ Hands the published edit to the canvas text field, which owns keyboard and pointer while it is open.
+fn sync_text_overlay(controller_id: &str, surface_id: &str, layers: &[CanvasLayer], viewport: &Viewport, inner: Rect, ctx: &mut FrameworkWidgetContext<'_>) {
+    let published = layers.iter().find(|layer| layer.role.as_deref() == Some("meta")).and_then(|layer| layer.text_edit.as_ref());
+    let camera = [f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)];
+    semio_renderer_wgpu_scene_state::canvas_text_sync(controller_id, surface_id, published, camera, [inner.x, inner.y, inner.w, inner.h].map(f64::from), ctx.input);
+}
+
 /// 🗒️ `role === "meta"` (activeUtility bookkeeping) and `visible === false` records are
 /// non-visual — skip rendering entirely, matches `layers.filter(role !== "meta")` in
 /// `canvas-2d-host.tsx`'s `JsonLayersCanvasSession.renderFrame`.
@@ -285,10 +292,14 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
         ctx.input.register_hit(HitTarget { rect: inner, event: None, control_id: Some(scene.host_id.clone()), kind: HitKind::Generic, drag_axis: Some(DragAxis::Both), drag_data: None });
         return;
     }
-    let layers: Vec<CanvasLayer> = serde_json::from_str(&canvas.folded_layers_json()).unwrap_or_default();
+    let mut layers = semio_renderer_wgpu_scene_state::canvas_layers::<CanvasLayer>(canvas);
+    if CANVAS_SYSTEM_COLORS.with(std::cell::Cell::get) {
+        paint_chrome_in_system_colors(std::rc::Rc::make_mut(&mut layers).as_mut_slice(), theme);
+    }
+    sync_text_overlay(&scene.controller_id, &scene.surface_id, &layers, &viewport, inner, ctx);
     let raster_lane = canvas.raster_sources_json.as_ref();
     let has_raster_assets = layers.iter().any(|layer| {
-        canvas_layer_should_render(layer) && layer.image.as_ref().and_then(|image| image.asset_id.as_ref()).is_some()
+        canvas_layer_should_render(layer) && (layer.image.as_ref().and_then(|image| image.asset_id.as_ref()).is_some() || [layer.fill.as_ref(), layer.stroke.as_ref().and_then(|stroke| stroke.paint.as_ref())].into_iter().flatten().any(|paint| paint.asset.is_some()))
     });
     let mut sources = raster_lane.filter(|_| prepared_rasters.is_none() && has_raster_assets).and_then(|lane| canvas_raster_sources(lane.as_str()));
     if layers.iter().any(|layer| layer.kind == "polyline") {
@@ -296,13 +307,62 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
     }
     draw_canvas_infinite_grid(ctx.draw, &viewport, inner, theme);
     order.vector();
-    for (index, layer) in layers.iter().enumerate() {
-        if !canvas_layer_should_render(layer) {
-            continue;
-        }
+    let camera = crate::canvas2d_paint::Affine::camera(f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom), f64::from(inner.x), f64::from(inner.y), f64::from(inner.w), f64::from(inner.h));
+    let plan = super::scopes::plan_canvas_scopes(&layers, &camera, f64::from(viewport.zoom), inner, super::scopes::canvas_paint_seed(theme));
+    let mut masks = canvas_mask_coverage(&layers, &camera, (0.0, f64::from(ctx.draw.screen_height().max(inner.y + inner.h) * 2.0)));
+    masks.retain(|id, _| plan.hard_masks.contains(id));
+    let settling = super::scopes::canvas_zoom_settling(&scene.host_id, viewport.zoom, ctx.draw.clock_seconds());
+    let mut scopes: Vec<(semio_ui_draw_contract::ScopeMark, CanvasPaintOrder)> = Vec::new();
+    let mut refused = 0_usize;
+    for step in &plan.steps {
+        let (index, opacity) = match *step {
+            super::scopes::CanvasScopeStep::Begin { .. } if refused > 0 => {
+                refused += 1;
+                continue;
+            }
+            super::scopes::CanvasScopeStep::End if refused > 0 => {
+                refused -= 1;
+                continue;
+            }
+            super::scopes::CanvasScopeStep::Begin { opacity, blend, effect, bounds, region, revision } => {
+                if effect.is_some() && settling {
+                    ctx.draw.note_motion_pending();
+                }
+                let mark = ctx.draw.begin_scope(bounds, opacity, semio_ui_draw_contract::CompositeScope { region: [region.x, region.y, region.w, region.h], blend, effect, revision, settling });
+                if !mark.opened() && blend.masks() {
+                    refused = 1;
+                    continue;
+                }
+                let window = CanvasPaintOrder::open(ctx.draw, region);
+                scopes.push((mark, window));
+                continue;
+            }
+            super::scopes::CanvasScopeStep::End => {
+                if let Some((mark, window)) = scopes.pop() {
+                    window.close(ctx.draw);
+                    ctx.draw.end_scope(mark);
+                    scopes.last_mut().map_or(&mut order, |scope| &mut scope.1).reopened();
+                }
+                continue;
+            }
+            super::scopes::CanvasScopeStep::Layer { .. } if refused > 0 => continue,
+            super::scopes::CanvasScopeStep::Layer { index, opacity } => (index, opacity),
+        };
+        let layer = &layers[index];
+        let order = scopes.last_mut().map_or(&mut order, |scope| &mut scope.1);
+        let window = order.inner;
         if canvas_layer_is_scene_node(layer) {
             let sources = &mut sources;
-            render_canvas_scene_node(layer, move || {
+            let mut tile = |paint: Option<&CanvasFillJson>, slot: &str| -> Option<String> {
+                let asset = paint.filter(|paint| paint.kind.as_deref() == Some("pattern"))?.asset.as_deref()?;
+                let offer = |uri: &str| queue_canvas_image_upload(&scene.host_id, &format!("{}#{slot}", layer.id), uri);
+                match prepared_rasters {
+                    Some(keys) => keys(asset).map(str::to_owned),
+                    None => sources.as_mut()?.get_mut(asset)?.texture_key(raster_lane?, offer).map(str::to_owned),
+                }
+            };
+            let tiles = [tile(layer.fill.as_ref(), "fill"), tile(layer.stroke.as_ref().and_then(|stroke| stroke.paint.as_ref()), "stroke")];
+            render_canvas_scene_node(layer, &masks, move || {
                 let image = layer.image.as_ref()?;
                 let offer = |uri: &str| queue_canvas_image_upload(&scene.host_id, &layer.id, uri);
                 if let Some(asset) = image.asset_id.as_deref() {
@@ -313,11 +373,9 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
                 }
                 if prepared_rasters.is_some() { return None; }
                 image.src.as_deref().filter(|uri| uri.starts_with("data:")).and_then(offer).map(Cow::Owned)
-            }, &viewport, inner, &mut order, ctx);
+            }, tiles, opacity, &viewport, inner, window, order, ctx);
             continue;
         }
-        let opacity = layer.opacity.unwrap_or(1.0).clamp(0.0, 1.0);
-        let blend = layer.blend_mode.as_deref();
         if layer.kind == "image" && layer.data_url.is_some() {
             if prepared_rasters.is_some() { continue; }
             if let Some(data_url) = layer.data_url.as_deref().filter(|src| src.starts_with("data:")) {
@@ -364,8 +422,7 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
                 .and_then(|stroke| stroke.color.as_deref())
                 .map(|c| canvas_color_channels(c, opacity))
                 .unwrap_or_else(|| Rgba::new(theme.diagram_accent.r + hue / 720.0, theme.diagram_accent.g, theme.diagram_accent.b, theme.diagram_accent.a * opacity));
-            let stroke = canvas_apply_blend_mode(blend, theme.canvas_clear, base_stroke);
-            ctx.draw.push_line(sx0, sy0, sx1, sy1, stroke, (2.0 * viewport.zoom).max(1.0));
+            ctx.draw.push_line(sx0, sy0, sx1, sy1, base_stroke, (2.0 * viewport.zoom).max(1.0));
             order.vector();
             continue;
         }
@@ -400,7 +457,15 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
         order.quad(ctx.draw);
         draw_text(ctx, CANVAS_2D_EMPTY_LABEL, inner.x + inner.w * 0.5 - 36.0, inner.y + inner.h * 0.5, theme.font_size_small, theme.text_muted);
     }
-    semio_renderer_wgpu_canvas2d_host::paint(scene, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)), ctx.theme, ctx.draw);
+    let typing = semio_renderer_wgpu_scene_state::canvas_text_over(&scene.surface_id);
+    if !typing {
+        semio_renderer_wgpu_canvas2d_host::paint(scene, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)), ctx.theme, ctx.draw);
+    }
+    for (corners, [r, g, b, a], caret) in semio_renderer_wgpu_scene_state::canvas_text_quads(&scene.surface_id, semio_renderer_wgpu_scene_state::canvas_text_clock_ms(), ctx.draw.reduced_motion()) {
+        let color = if caret { canvas_color_channels(&[r, g, b, a], 1.0) } else { Rgba::new(theme.diagram_accent.r, theme.diagram_accent.g, theme.diagram_accent.b, theme.diagram_accent.a * 0.35) };
+        ctx.draw.push_triangle_fan(&corners, color);
+        order.vector();
+    }
     order.close(ctx.draw);
     ctx.input.register_hit(HitTarget { rect: inner, event: None, control_id: Some(scene.host_id.clone()), kind: HitKind::Generic, drag_axis: Some(DragAxis::Both), drag_data: None });
 }
@@ -455,6 +520,38 @@ mod tests {
                 None => ("missing", "-"),
             };
             assert_eq!((kind, uri), (expected_kind, expected_uri), "{case}");
+        }
+    }
+}
+
+thread_local! {
+    static CANVAS_SYSTEM_COLORS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// 🌓️ Whether the platform asks for forced colours or more contrast; the next canvas paint then draws its chrome in theme colours.
+pub fn set_canvas_system_colors(wanted: bool) {
+    CANVAS_SYSTEM_COLORS.with(|cell| cell.set(wanted));
+}
+
+/// 🎨️ The wgpu twin of React's `canvasForcedRecordV1`: a `chrome` record strokes in the focus ring colour, a light handle fill takes
+/// the canvas colour, a solid fill the focus ring colour and a translucent wash is not painted.
+pub fn paint_chrome_in_system_colors(layers: &mut [CanvasLayer], theme: &Theme) {
+    let channels = |color: semio_ui_theme::Rgba| {
+        let [r, g, b] = color.to_srgb8().map(|channel| f64::from(channel) / 255.0);
+        vec![r, g, b, f64::from(color.a)]
+    };
+    for layer in layers.iter_mut().filter(|layer| layer.chrome == Some(true)) {
+        if let Some(stroke) = layer.stroke.as_mut() {
+            stroke.color = Some(channels(theme.focus_ring));
+        }
+        if let Some(color) = layer.fill.as_ref().and_then(|fill| fill.color.clone()) {
+            let channel = |at: usize| color.get(at).copied().unwrap_or(if at == 3 { 1.0 } else { 0.0 });
+            if channel(3) < 0.5 {
+                layer.fill = None;
+            } else if let Some(fill) = layer.fill.as_mut() {
+                let light = 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2) > 0.9;
+                fill.color = Some(channels(if light { theme.canvas_clear } else { theme.focus_ring }));
+            }
         }
     }
 }

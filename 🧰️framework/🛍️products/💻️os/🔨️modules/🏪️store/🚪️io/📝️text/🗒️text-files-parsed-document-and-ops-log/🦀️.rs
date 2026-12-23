@@ -48,7 +48,7 @@ impl<P, Mutation: super::Mutation<P>> ParsedDocumentText<P, Mutation> {
 }
 
 /// 📤️ Prints one edit as the complete hot-path append unit: `edit ...` header, one
-/// two-space-indented `print_op` line per forward operation, then the matching inverse record and
+/// two-space-indented `print_op` line per forward operation, then the edit's empty inverse record and
 /// one authoritative metadata record per forward — what `append_ops` / `replay_ops` require. The
 /// metadata records carry only persisted facts, like `.spr`: the semantic kind and label every load
 /// re-derives from the operation stay out of the text mirror.
@@ -76,15 +76,7 @@ pub async fn print_edit_lines<Mutation: OpText>(edit: &Edit<Mutation>) -> Result
         out.push_str(&printed);
         out.push('\n');
     }
-    let mut inverse: Vec<String> = Vec::with_capacity(edit.inverse.len());
-    for operation in &edit.inverse {
-        let text = operation.print_op();
-        if text.contains('\n') {
-            return Err(VcsError::Serialize("op-text print_op must not contain a newline".into()));
-        }
-        inverse.push(text);
-    }
-    out.push_str(&OpsHeaderLine::Inverse { edit: edit.id.clone(), ops: inverse }.print_op());
+    out.push_str(&OpsHeaderLine::Inverse { edit: edit.id.clone(), ops: Vec::new() }.print_op());
     out.push('\n');
     for (index, meta) in edit.mutation_meta.iter().enumerate() {
         let data = semio_framework_pack_json::to_json_string(&MutationMeta { semantic_kind: None, label: None, ..meta.clone() });

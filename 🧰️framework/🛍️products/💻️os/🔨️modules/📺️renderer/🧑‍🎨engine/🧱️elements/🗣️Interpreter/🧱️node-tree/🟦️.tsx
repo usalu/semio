@@ -31,6 +31,7 @@ import {
   treeWindowPathOf,
   treeWindowSpacerRows,
   interactionMergeFromModifiers,
+  treeRowAcceptsDrop,
   useLabel,
   type TreeDataActivationContext,
   type TreeDataItem,
@@ -87,6 +88,7 @@ import {
 } from "../🪟️tree-windows/🟦️.ts";
 import { type RowActionAdmissionControllerV1, rowTreeActions, TableRowActionButton, useRowActionAdmissionV1 } from "../🧾️row-actions/🟦️.tsx";
 import { SurfaceView } from "../🖼️surface-views/🟦️.tsx";
+import { useTreeRowContextMenu } from "../🖱️tree-menu/🟦️.tsx";
 import {
   tableWindowColumnTemplate,
   tableWindowNextColumnV1,
@@ -183,6 +185,8 @@ function renderTreeItemControls(store: UiDocumentStore, controls: readonly UiNod
   return controls.map((child, index) => <UiNodeView key={keys[index]} store={store} id={child.id} context={context} />);
 }
 
+const treeRowRecords = new WeakMap<object, Map<string, UiNodeRecord>>();
+
 const NO_TREE_PRESENCE: NonNullable<ReturnType<UiPresenceOverlayValue["byKey"]["get"]>> = {};
 
 export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentState, node: TreeWalkNode, context: UiInterpreterContext, overlay: UiPresenceOverlayValue, leftoverIds?: readonly string[], walk?: TreeWalkContextV1, parentWindowPath?: string, rowAdmission?: RowActionAdmissionControllerV1, blockContent = false): TreeDataItem {
@@ -190,6 +194,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
   const windowPath = props.window ? treeWindowPathOf(parentWindowPath, record.key) : undefined;
   const domId = uiNodeDomId(state.surface, windowPath ?? record.key, record.id);
   registerTreeWalkRow(walk, windowPath ?? record.key, domId);
+  if (walk?.keysByDomId) (treeRowRecords.get(walk.keysByDomId) ?? treeRowRecords.set(walk.keysByDomId, new Map()).get(walk.keysByDomId)!).set(domId, record);
   const presenceEntry = overlay.byKey.get(record.key);
   const presence = presenceEntry ?? NO_TREE_PRESENCE;
   const activateBinding = rowActivationBinding(record);
@@ -232,6 +237,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
       isHidden: props.dimmed ?? undefined,
       disabled: record.disabled || undefined,
       draggable: props.draggable ?? undefined,
+      rename: treeRowRenameV1(context, record),
       onDropData: record.bindings?.some(binding => binding.trigger === "drop") && !record.disabled ? data => { void dispatchTrigger(context, record, "drop", data); } : undefined,
       dragData: props.dragData ? (Object.fromEntries(Object.entries(props.dragData).filter((entry): entry is [string, string] => entry[1] !== undefined)) as Record<string, string>) : undefined,
       control: controlRecords.length > 0 && controlRecords.length !== (activatableControl ? 1 : 0) ? <>{renderTreeItemControls(store, controlRecords.filter((child) => child !== activatableControl), childContext)}</> : undefined,
@@ -247,6 +253,14 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
   if (!reuse) return build();
   const controlGrandchildren = controlRecords.flatMap((child) => child.component.type === "container" ? (child.children ?? []).map((id) => state.nodes.get(id)) : []);
   return reuseTreeRowV1(reuse, domId, [record, props, presenceEntry, selected, parentWindowPath, blockContent, controlRecords.length, ...controlRecords, contentRecords.length, ...contentRecords, ...controlGrandchildren, items?.length ?? 0, ...(items ?? [])], build);
+}
+
+/** ✏️ A row with a `commit` binding renames inline: the binding's `value` argument is the stored name, the typed one replaces it. */
+function treeRowRenameV1(context: UiInterpreterContext, record: UiNodeRecord): TreeDataItem["rename"] {
+  const binding = record.bindings?.find((candidate) => candidate.trigger === "commit");
+  if (!binding || record.disabled) return undefined;
+  const stored = (binding.args as { readonly value?: unknown } | null | undefined)?.value;
+  return { value: typeof stored === "string" ? stored : "", commit: (name) => void dispatchTrigger(context, record, "commit", name) };
 }
 
 const noSubscription = () => () => undefined;
@@ -331,7 +345,7 @@ function TreeView({ store, record, context, detached = false }: { readonly store
       return {
         rowReorderMime,
         handleDrop: async ({ data, target, targetKind, dropPosition }) => {
-          if (targetKind !== "item" || !("dragData" in target && target.dragData?.[rowReorderMime]) || !target.windowKey || (dropPosition !== "before" && dropPosition !== "after")) return;
+          if (targetKind !== "item" || !("dragData" in target && target.dragData?.[rowReorderMime]) || !target.windowKey || !treeRowAcceptsDrop(target.dragData, rowReorderMime, dropPosition)) return;
           const encoded = data[rowReorderMime] ?? data[Object.keys(data).find((kind) => kind.startsWith("application/x-semio-") && kind !== CATALOGUE_DRAG_MIME && kind !== "application/x-semio-tree-section-reorder") ?? ""];
           if (!encoded) return;
           let payload: UiValue;
@@ -353,8 +367,9 @@ function TreeView({ store, record, context, detached = false }: { readonly store
     };
   }, [record, context, dropBinding, rowReorderMime, catalogueMime]);
   const ownsScroll = record.layout.kind === "scroll";
+  const rowMenu = useTreeRowContextMenu(context, () => (keysByDomId ? treeRowRecords.get(keysByDomId) : undefined), pickDomain, domainIds ?? []);
   return (
-    <div ref={rootRef} data-ui-node-id={record.id} data-ui-node-key={record.key} className={ownsScroll ? "min-h-0 min-w-0 flex-1" : "contents"} style={ownsScroll ? layoutSpecStyle(record.layout) : undefined}>
+    <div onContextMenu={rowMenu.onContextMenu} onKeyDown={rowMenu.onKeyDown} ref={rootRef} data-ui-node-id={record.id} data-ui-node-key={record.key} className={ownsScroll ? "min-h-0 min-w-0 flex-1" : "contents"} style={ownsScroll ? layoutSpecStyle(record.layout) : undefined}>
       {sections.length > 0 ? null : <TreeStatusAnnouncement text={treeStatusSection(store, record).label} busy={record.activity === "loading" || record.activity === "waiting"} />}
       <StableTree
         className={ownsScroll ? "min-h-0 min-w-0" : "min-h-0 min-w-0 flex-1 overflow-auto"}
@@ -367,6 +382,7 @@ function TreeView({ store, record, context, detached = false }: { readonly store
         sortableSections={false}
         {...(windows ? { openStates: walked.walk.domOpenStates, onOpenStateChange: handleOpenStateChange } : {})}
       />
+      {rowMenu.menu}
     </div>
   );
 }

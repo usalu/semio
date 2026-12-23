@@ -1,9 +1,12 @@
-//! 🧩 Bitmap editor — the OUTPUT window: the INFERRED bitmap, read-only. While a fill tool run is
-//! live its tick payload is painted (with an explicit decided mask). Otherwise the pane reads the
-//! SetSolve transient. A contradiction paints a labelled empty canvas rather than a silent black square.
+//! 🧩 Bitmap editor — the OUTPUT window: the INFERRED bitmap, where pixels are selected by click and marquee. While a
+//! fill or collapse run is live its tick payload is painted. Otherwise the pane reads the solve cache and shows for
+//! every other pixel what it can still become.
 
 use crate::editor::bitmap::modes::edit::tools::fill::{self as fill_tool, BitmapFillPayload};
+use crate::editor::bitmap::modes::edit::windows::output::board::{append_layers, board_layers, Board, BoardCell};
 use crate::editor::bitmap::modes::edit::windows::output::config::BitmapOutputWindowConfig;
+use crate::editor::bitmap::{interaction, propagation};
+use crate::protocol::DomainSelection;
 use crate::editor::bitmap::transient::BitmapTransient;
 use crate::schema::snapshot::{BitmapColor};
 use crate::standards::v1::subsets::any::io::text::snapshot::{decode_base64, encode_base64};
@@ -34,6 +37,50 @@ pub fn owns_surface(surface_id: &str) -> bool {
     surface_id == SURFACE_ID || surface_id.ends_with(WFC_BITMAP_WINDOW_OUTPUT)
 }
 
+#[path = "🧮️board/🦀️.rs"]
+pub mod board;
+
+/// 🔢️ The digit-key actions: the n-th one pins the selected pixels to palette colour n − 1, the n-th candidate row of the inspector.
+pub const CANDIDATE_IDS: [&str; 9] = ["pin-candidate-1", "pin-candidate-2", "pin-candidate-3", "pin-candidate-4", "pin-candidate-5", "pin-candidate-6", "pin-candidate-7", "pin-candidate-8", "pin-candidate-9"];
+
+/// ⌨️ The arrow-key selection actions as `(action id, dx, dy, extends)`.
+pub const STEP_ACTIONS: [(&str, i64, i64, bool); 8] = [
+    ("select-left", -1, 0, false),
+    ("select-right", 1, 0, false),
+    ("select-up", 0, -1, false),
+    ("select-down", 0, 1, false),
+    ("extend-left", -1, 0, true),
+    ("extend-right", 1, 0, true),
+    ("extend-up", 0, -1, true),
+    ("extend-down", 0, 1, true),
+];
+
+fn step_label(id: &str) -> LocalizedLabel {
+    match id {
+        "select-left" => LocalizedLabel::native("Select Pixel Left", "Pixel links auswählen"),
+        "select-right" => LocalizedLabel::native("Select Pixel Right", "Pixel rechts auswählen"),
+        "select-up" => LocalizedLabel::native("Select Pixel Above", "Pixel darüber auswählen"),
+        "select-down" => LocalizedLabel::native("Select Pixel Below", "Pixel darunter auswählen"),
+        "extend-left" => LocalizedLabel::native("Extend Selection Left", "Auswahl nach links erweitern"),
+        "extend-right" => LocalizedLabel::native("Extend Selection Right", "Auswahl nach rechts erweitern"),
+        "extend-up" => LocalizedLabel::native("Extend Selection Up", "Auswahl nach oben erweitern"),
+        _ => LocalizedLabel::native("Extend Selection Down", "Auswahl nach unten erweitern"),
+    }
+}
+
+/// 🎯️ The optional `cell` ids a hand-collapse action addresses; absent means the selection.
+pub fn cells_arg() -> ActionArgDef {
+    let mut cells = ActionArgDef::text("cells", LocalizedLabel::native("Pixels (empty = selection)", "Pixel (leer = Auswahl)"));
+    cells.schema = semio_plugin::ArgSchema::Array { items: Box::new(cells.schema), min_items: None, max_items: None };
+    cells
+}
+
+fn colors_arg() -> ActionArgDef {
+    let mut colors = ActionArgDef::text("colors", LocalizedLabel::native("Allowed Colours", "Erlaubte Farben")).required();
+    colors.schema = semio_plugin::ArgSchema::Array { items: Box::new(ActionArgDef::index("color", LocalizedLabel::native("Colour", "Farbe")).schema), min_items: Some(1), max_items: Some(256) };
+    colors
+}
+
 //#region 🔖️Definition
 /// 🧩 Stitched into the editor manifest by `crate::editor::bitmap::create_bitmap_editor`.
 pub fn definition() -> WindowKindDefinition {
@@ -55,10 +102,11 @@ pub fn definition() -> WindowKindDefinition {
         capabilities: Vec::new(),
     };
     definition.actions.extend([
-        ActionDefinition::bounded_catalog("pin-preview", LocalizedLabel::native("Pin Solution", "Lösung anheften"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("solve", LocalizedLabel::native("Solve", "Berechnen"), ActionKind::Mutation),
-        ActionDefinition::bounded_catalog("clear-pins", LocalizedLabel::native("Clear Pins", "Anheftungen entfernen"), ActionKind::Mutation),
+        ActionDefinition::bounded_catalog("solve", LocalizedLabel::native("Solve", "Lösen"), ActionKind::Mutation),
     ]);
+    definition.actions.extend(STEP_ACTIONS.iter().map(|(id, ..)| ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(*id, step_label(id), ActionKind::View) }));
+    definition.actions.extend(CANDIDATE_IDS.iter().zip(1..).map(|(id, slot): (&&str, u32)| ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(*id, LocalizedLabel::native(&format!("Pin Colour {slot}"), &format!("Farbe {slot} anheften")), ActionKind::Mutation) }));
+    definition.actions.push(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("select-all-cells", LocalizedLabel::native("Select All Pixels", "Alle Pixel auswählen"), ActionKind::View) });
     definition.actions.extend(crate::editor::bitmap::modes::edit::windows::input::canvas_actions());
     for action in &mut definition.actions {
         action.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
@@ -68,6 +116,7 @@ pub fn definition() -> WindowKindDefinition {
 
 /// 🧱️ The whole-artifact verbs of this window: commands every window of the artifact resolves, every one `Migrated`.
 pub fn commands() -> Vec<CommandDefinition> {
+    let hand_command = |id: &str, en: &'static str, de: &'static str, args: Vec<ActionArgDef>| CommandDefinition { args, ..CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation) };
     let mut commands = vec![
         CommandDefinition {
             args: vec![
@@ -77,21 +126,11 @@ pub fn commands() -> Vec<CommandDefinition> {
             ],
             ..CommandDefinition::bounded_catalog("resize-output", LocalizedLabel::native("Resize Output", "Ausgabe skalieren"), "document", ActionKind::Mutation)
         },
-        CommandDefinition {
-            args: vec![
-                ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required().default_value(&0.0),
-                ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required().default_value(&0.0),
-                ActionArgDef::number("color", LocalizedLabel::native("Colour", "Farbe")).required().default_value(&0.0),
-            ],
-            ..CommandDefinition::bounded_catalog("pin-pixel", LocalizedLabel::native("Pin Pixel", "Pixel anheften"), "document", ActionKind::Mutation)
-        },
-        CommandDefinition {
-            args: vec![
-                ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required().default_value(&0.0),
-                ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required().default_value(&0.0),
-            ],
-            ..CommandDefinition::bounded_catalog("unpin-pixel", LocalizedLabel::native("Unpin Pixel", "Pixel lösen"), "document", ActionKind::Mutation)
-        }
+        hand_command("collapse-selected", "Collapse Selected", "Auswahl kollabieren", vec![cells_arg()]),
+        hand_command("pin-cells", "Pin Pixels", "Pixel anheften", vec![cells_arg(), ActionArgDef::index("color", LocalizedLabel::native("Colour", "Farbe")).required()]),
+        hand_command("restrict-cells", "Restrict Pixels", "Pixel einschränken", vec![cells_arg(), colors_arg()]),
+        hand_command("release-cells", "Release Pixels", "Pixel freigeben", vec![cells_arg()]),
+        hand_command("keep-preview", "Keep Result", "Ergebnis übernehmen", vec![cells_arg(), ActionArgDef::text("pixels", LocalizedLabel::native("Solved Pixels", "Gelöste Pixel")), ActionArgDef::toggle("contradiction", LocalizedLabel::native("Contradiction", "Widerspruch")).default_value(&false)]),
     ];
     for command in &mut commands {
         command.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
@@ -101,20 +140,25 @@ pub fn commands() -> Vec<CommandDefinition> {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
+fn scene(document: &BitmapSnapshot, config: &BitmapOutputWindowConfig, layers: String) -> Canvas2dScene {
+    let centre = |held: Option<f64>, extent: u32| held.unwrap_or(f64::from(extent) * 0.5);
+    Canvas2dScene::base(centre(config.camera_x, document.output.width), centre(config.camera_y, document.output.height), config.zoom, layers)
+}
+
 /// 🎬️ Encodes the inferred bitmap behind the semantic surface contract. A live fill payload wins over
 /// the finished SetSolve cache. A cached solve whose extent no longer matches the document's own
 /// output spec is DISCARDED rather than reshaped.
-pub fn render(document: &BitmapSnapshot, transient: &BitmapTransient, config: &BitmapOutputWindowConfig, tool_run: Option<OriginalToolRunView<'_>>, current_revision: Option<[u8; 32]>, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+pub fn render(document: &BitmapSnapshot, transient: &BitmapTransient, config: &BitmapOutputWindowConfig, tool_run: Option<OriginalToolRunView<'_>>, current_revision: Option<[u8; 32]>, locale: semio_ui_locale::Locale, selection: Option<&DomainSelection>) -> UiAssemblyResult<BuiltNode> {
     let payload=live_fill_payload(tool_run.filter(|run|current_revision==Some(run.identity.base_revision)));
-    let scene = Canvas2dScene::base(0.0, 0.0, config.zoom, render_layers_fingerprint(document, transient, config, payload.as_ref().map(|(payload,revision)|(payload,*revision)), current_revision));
-    scene_surface(SURFACE_ID, ContractSurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Output", "Ausgabe"), None)
+    let layers = render_layers(document, transient, config, payload.as_ref().map(|(payload,revision)|(payload,*revision)), current_revision, selection);
+    scene_surface(SURFACE_ID, ContractSurfaceKind::Canvas2d, &scene(document, config, layers), semio_plugin::surface_name(locale, "Output", "Ausgabe"), None)
 }
-
 
 struct PagedOutputMemo {
     revision: [u8; 32],
     transient: u64,
     config: BitmapOutputWindowConfig,
+    selection: Option<DomainSelection>,
     pages: std::rc::Rc<semio_plugin::PreparedScenePages<Canvas2dScene>>,
 }
 
@@ -126,22 +170,23 @@ thread_local! {
 fn transient_digest(transient: &BitmapTransient) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    (&transient.output_pixels, transient.contradiction, transient.output_width, transient.output_height, &transient.source_revision).hash(&mut hasher);
+    (&transient.output_pixels, &transient.output_decided, transient.contradiction, transient.output_width, transient.output_height, &transient.source_revision).hash(&mut hasher);
     hasher.finish()
 }
 
 /// 🚚️ Publishes the exact output scene through the addressed window resource lane. The memo is keyed by the document's
 /// canonical revision plus a hash of the solve cache, so a miss clones nothing; a live fill payload is never memoised.
-pub fn render_with_resources(document: &BitmapSnapshot, transient: &BitmapTransient, config: &BitmapOutputWindowConfig, tool_run: Option<OriginalToolRunView<'_>>, current_revision: Option<[u8; 32]>, locale: semio_ui_locale::Locale, requests: &semio_plugin::WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn render_with_resources(document: &BitmapSnapshot, transient: &BitmapTransient, config: &BitmapOutputWindowConfig, tool_run: Option<OriginalToolRunView<'_>>, current_revision: Option<[u8; 32]>, locale: semio_ui_locale::Locale, selection: Option<&DomainSelection>, requests: &semio_plugin::WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
     let payload = live_fill_payload(tool_run.filter(|run| current_revision == Some(run.identity.base_revision)));
     let key = current_revision.filter(|_| payload.is_none()).map(|revision| (revision, transient_digest(transient)));
-    let cached = key.and_then(|(revision, digest)| PAGED_OUTPUT.with(|slot| slot.borrow().as_ref().filter(|memo| memo.pages.window_id() == requests.window_id && memo.revision == revision && memo.transient == digest && memo.config == *config).map(|memo| memo.pages.clone())));
+    let cached = key.and_then(|(revision, digest)| PAGED_OUTPUT.with(|slot| slot.borrow().as_ref().filter(|memo| memo.pages.window_id() == requests.window_id && memo.revision == revision && memo.transient == digest && memo.config == *config && memo.selection.as_ref() == selection).map(|memo| memo.pages.clone())));
     let pages = match cached {
         Some(pages) => pages,
         None => {
-            let scene = Canvas2dScene::base(0.0, 0.0, config.zoom, render_layers_fingerprint(document, transient, config, payload.as_ref().map(|(payload, revision)| (payload, *revision)), current_revision));
+            let layers = render_layers(document, transient, config, payload.as_ref().map(|(payload, revision)| (payload, *revision)), current_revision, selection);
+            let scene = scene(document, config, layers);
             let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(SURFACE_ID, scene, requests.window_id)?);
-            let memo = key.filter(|_| pages.payload_bytes() >= 512 * 1024).map(|(revision, digest)| PagedOutputMemo { revision, transient: digest, config: config.clone(), pages: pages.clone() });
+            let memo = key.filter(|_| pages.payload_bytes() >= 512 * 1024).map(|(revision, digest)| PagedOutputMemo { revision, transient: digest, config: config.clone(), selection: selection.cloned(), pages: pages.clone() });
             PAGED_OUTPUT.with(|slot| *slot.borrow_mut() = memo);
             pages
         }
@@ -182,9 +227,11 @@ fn decode_fill_source<S:semio_framework_pack_json::JsonReadSource+?Sized>(source
 
 /// 🏃️ Reads a complete non-terminal original fill payload without flattening its pages.
 pub fn live_fill_payload(tool_run: Option<OriginalToolRunView<'_>>) -> Option<(BitmapFillPayload,[u8;32])> {
-    let run=tool_run.filter(|run|run.tool_id==fill_tool::TOOL_ID&&!run.state.is_terminal())?;
+    let run=tool_run.filter(|run|(run.tool_id==fill_tool::TOOL_ID||run.tool_id==fill_tool::COLLAPSE_TOOL_ID)&&!run.state.is_terminal())?;
     let payload=run.payload?;if !payload.complete(){return None;}
-    Some((decode_fill_source(&PayloadSource{view:payload,cache:std::cell::Cell::new((0,[0;64],0))})?,run.identity.base_revision))
+    let mut payload=decode_fill_source(&PayloadSource{view:payload,cache:std::cell::Cell::new((0,[0;64],0))})?;
+    if payload.revision!=0{payload=fill_tool::BitmapFillFolds::view(run.identity.id)?;}
+    Some((payload,run.identity.base_revision))
 }
 
 /// 🎨 Paint decided cells, then the burst. A collapse paints its colour even before the cell is
@@ -267,18 +314,73 @@ fn complete_pinned_indices(document: &BitmapSnapshot) -> Option<Vec<u8>> {
     Some(indices)
 }
 
-/// 🧪 Layer JSON fingerprint used by tests to tell empty, partial and finished paints apart.
+/// 🧮️ What lies over the painted pixels: candidates of every open pixel, the search's activity and the selection.
+fn board_of(document: &BitmapSnapshot, transient: &BitmapTransient, payload: Option<&BitmapFillPayload>, current_revision: Option<[u8; 32]>, selection: Option<&DomainSelection>) -> Board {
+    let (width, height) = (document.output.width, document.output.height);
+    let cells = (width as usize).saturating_mul(height as usize);
+    let mut board = Board { width, height, cells: vec![None; cells], ..Default::default() };
+    board.restricted = document.restricted.iter().map(|row| row.y * width + row.x).collect();
+    board.restricted.dedup();
+    board.selected = interaction::selected_pixels(document, selection).iter().map(|cell| cell.y * width + cell.x).collect();
+    let (samples, colors) = (interaction::selected_samples(selection), interaction::selected_colors(selection));
+    if let Some(payload) = payload {
+        let counts = decode_base64(&payload.counts).unwrap_or_default();
+        let blend = decode_base64(&payload.blend).unwrap_or_default();
+        let decided = decode_base64(&payload.decided).unwrap_or_default();
+        if counts.len() == cells && blend.len() == cells * 3 {
+            for (index, cell) in board.cells.iter_mut().enumerate() {
+                if counts[index] == 0 {
+                    board.contradiction.push(index as u32);
+                } else if decided.get(index) != Some(&1) {
+                    *cell = Some(BoardCell { colors: counts[index], rgb: [blend[index * 3], blend[index * 3 + 1], blend[index * 3 + 2]] });
+                }
+            }
+        }
+        board.active = payload.active;
+        board.wave = payload.wave.clone();
+        board.backtrack = payload.backtrack.clone();
+        board.contradiction.extend(payload.conflict.filter(|cell| !board.contradiction.contains(cell)));
+        return board;
+    }
+    let assigned = propagation::shown_assignment(document, transient, current_revision);
+    let Some(found) = propagation::candidates(document, assigned.as_deref(), current_revision) else { return board };
+    for (index, (cell, domain)) in board.cells.iter_mut().zip(&found.domains).enumerate() {
+        if assigned.as_ref().is_some_and(|assigned| assigned[index].is_some()) {
+            continue;
+        }
+        let shares = crate::inferences::bitmap_color_shares(&found.model, &found.decoder, domain);
+        if !shares.is_empty() {
+            let rgb = crate::inferences::bitmap_blend(&document.input.palette, &shares);
+            *cell = Some(BoardCell { colors: shares.len().min(usize::from(u8::MAX)) as u8, rgb: [rgb[0], rgb[1], rgb[2]] });
+        }
+    }
+    board.contradiction = found.contradiction.map(|cell| cell as u32).into_iter().collect();
+    board.linked = propagation::linked_pixels(document, &found, &samples, &colors);
+    board
+}
+
+/// 🧪 The layers without any selection, which tests read to tell empty, partial and finished paints apart.
 pub fn render_layers_fingerprint(document: &BitmapSnapshot, transient: &BitmapTransient, config: &BitmapOutputWindowConfig, tool_run: Option<(&BitmapFillPayload,[u8;32])>, current_revision: Option<[u8; 32]>) -> String {
+    render_layers(document, transient, config, tool_run, current_revision, None)
+}
+
+/// 🖼️ The complete layer list of the pane: painted pixels, the board over them and the marquee the host draws itself.
+pub fn render_layers(document: &BitmapSnapshot, transient: &BitmapTransient, config: &BitmapOutputWindowConfig, tool_run: Option<(&BitmapFillPayload,[u8;32])>, current_revision: Option<[u8; 32]>, selection: Option<&DomainSelection>) -> String {
     let pins: &[crate::schema::snapshot::BitmapPinnedPixel] = if config.show_pins { &document.pinned } else { &[] };
-    if let Some((payload,_)) = tool_run.filter(|(_,revision)| current_revision == Some(*revision)) {
-        return layers_from_fill_payload(document, payload, pins);
-    }
+    let live = tool_run.filter(|(_,revision)| current_revision == Some(*revision)).map(|(payload, _)| payload);
     let fresh = current_revision.is_some_and(|revision| transient.source_revision == encode_base64(&revision)) && transient.output_width == document.output.width && transient.output_height == document.output.height;
-    if fresh && transient.contradiction && transient.output_pixels.is_none() {
-        return contradiction_layers(document, pins);
-    }
-    let indices = if fresh { transient.output_pixels.as_deref().and_then(decode_base64) } else { None }.or_else(|| complete_pinned_indices(document)).unwrap_or_default();
-    crate::bitmap_layers_json("out", document.output.width, document.output.height, &document.input.palette, &indices, pins)
+    let painted = if let Some(payload) = live {
+        layers_from_fill_payload(document, payload, pins)
+    } else if fresh && transient.contradiction && transient.output_pixels.is_none() {
+        contradiction_layers(document, pins)
+    } else {
+        let assigned = propagation::shown_assignment(document, transient, current_revision).map(|assigned| assigned.iter().map(|color| color.map_or(u8::MAX, |color| color as u8)).collect::<Vec<u8>>());
+        let indices = assigned.or_else(|| complete_pinned_indices(document)).unwrap_or_default();
+        crate::bitmap_layers_json("out", document.output.width, document.output.height, &document.input.palette, &indices, pins)
+    };
+    let mut over = board_layers(&board_of(document, transient, live, current_revision, selection), config.zoom);
+    over.push(semio_framework_pack_json::object([("id".to_string(), "out-marquee".into()), ("role".to_string(), "meta".into()), ("localDrag".to_string(), "rectangle".into())]));
+    append_layers(painted, over)
 }
 //#endregion 🔖️Render
 

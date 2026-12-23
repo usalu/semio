@@ -16,7 +16,7 @@ pub enum SceneIntentEvent {
     PointerDown { x: f32, y: f32, button: i16, modifiers: semio_ui_wgpu_events::EventModifiers },
     PointerUp { x: f32, y: f32, button: i16, modifiers: semio_ui_wgpu_events::EventModifiers, click_count: u32 },
     PointerMove { x: f32, y: f32, modifiers: semio_ui_wgpu_events::EventModifiers },
-    Scroll { x: f32, y: f32, delta_y: f32, modifiers: semio_ui_wgpu_events::EventModifiers },
+    Scroll { x: f32, y: f32, delta_x: f32, delta_y: f32, modifiers: semio_ui_wgpu_events::EventModifiers },
 }
 
 pub struct SceneInteractionIntent {
@@ -310,6 +310,7 @@ pub fn deliver_clipboard_recipient(recipient:&semio_ui_wgpu_input::ClipboardInte
         semio_ui_wgpu_input::ClipboardIntentRecipient::Window(window)=>match result{Ok(Some(semio_ui_wgpu_hosting::host::ClipboardContent::Text(text)))=>UI_ENGINE.with(|cell|{let mut engine=cell.borrow_mut();let commands=engine.dispatch_event(window,semio_ui_wgpu_events::UiEvent::Paste{text});engine.enqueue_async_commands(commands)}),Err(fault)=>input.record_action_fault(fault),_=>{}},
         semio_ui_wgpu_input::ClipboardIntentRecipient::Text{slot,generation}=>complete_pending_native_text_editor_clipboard(PendingNativeTextEditorClipboardToken{slot:*slot,generation:*generation},result),
         semio_ui_wgpu_input::ClipboardIntentRecipient::Ink{slot,generation}=>complete_pending_native_ink_clipboard(PendingNativeInkClipboardToken{slot:*slot,generation:*generation},result),
+        semio_ui_wgpu_input::ClipboardIntentRecipient::Canvas=>match result{Ok(Some(semio_ui_wgpu_hosting::host::ClipboardContent::Text(text)))=>{semio_renderer_wgpu_scene_state::canvas_text_insert(&text,input);},Err(fault)=>input.record_action_fault(fault),_=>{}},
         semio_ui_wgpu_input::ClipboardIntentRecipient::Workspace(token)=>{
             let result = match result { Ok(Some(semio_ui_wgpu_hosting::host::ClipboardContent::Text(text))) => Ok(Some(text)), Ok(None) => Ok(None), Ok(Some(_)) => Err(semio_ui_action::BoundedActionFault::Structure), Err(fault) => Err(fault) };
             input.record_workspace_clipboard_result(*token, result).expect("validated workspace clipboard recipient");

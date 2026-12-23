@@ -5,6 +5,11 @@
     { "id": "compiler-fonts", "route": "/renderer-modules/compiler-fonts", "directory": "🧰️framework/🔨️modules/📚️compiler/🌍️world/🔤️fonts" },
     { "id": "canvas-fonts", "route": "/renderer-modules/canvas-fonts", "directory": "🧰️framework/🔨️modules/🖼️canvas/🖼️assets" },
     { "id": "icon-pack", "route": "/renderer-modules/icon-pack", "directory": "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🔤️shortcodes" }
+,
+    { "id": "emoji-fallback", "route": "/renderer-modules/emoji-fallback", "directory": "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🌐️complete/📖️regular" }
+  ],
+  "optionalAssets": [
+    { "channel": "emoji-fallback", "file": "🔤️outline.ttf", "bytes": 888960, "sfntTag": "00010000" }
   ],
   "assets": [
     { "role": "math", "channel": "compiler-fonts", "file": "🧮️LibertinusMath-Regular.otf", "bytes": 588848, "sha256": "ded714b0d3808af527438ed7a85f16933133f66a12104c4a83db4cc248888011", "sfntTag": "4f54544f" },

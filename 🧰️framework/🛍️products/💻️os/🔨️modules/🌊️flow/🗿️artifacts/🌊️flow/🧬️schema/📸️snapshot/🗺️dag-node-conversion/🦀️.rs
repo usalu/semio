@@ -27,10 +27,10 @@ fn property_bag_from_dictionary(dict: &Dictionary) -> PropertyBag {
 fn widget_operator_kind(widget: &Widget) -> Option<String> {
     match widget {
         Widget::Neuron { neuron_kind, .. } => Some(neuron_kind.clone()),
-        Widget::InputSlider { .. } => Some("core.number".into()),
-        Widget::InputNote { .. } => Some("core.text".into()),
-        Widget::InputImage { .. } => Some("core.image".into()),
-        Widget::Variable { .. } => Some("core.variable".into()),
+        Widget::InputSlider { .. } => Some("primitive.number".into()),
+        Widget::InputNote { .. } => Some("primitive.text".into()),
+        Widget::InputImage { .. } => Some("primitive.image".into()),
+        Widget::Variable { .. } => Some("primitive.variable".into()),
         Widget::Cluster { .. } => Some(CLUSTER_KIND.into()),
         _ => None,
     }
@@ -40,6 +40,7 @@ fn widget_properties(widget: &Widget, kind_infos: &HistoryFoldIndex<String, Oper
     match widget {
         Widget::Neuron { neuron_kind, params, output_ports, .. } => {
             let mut bag = property_bag_from_dictionary(params);
+            bag.remove(NODE_EXTENSION_PARAM);
             if !output_ports.is_empty() {
                 bag.insert("count".into(), PropertyValue::Number(output_ports.len() as f64));
             } else if let Some(spec) = kind_infos.get(neuron_kind).and_then(|info| info.variadic_output.as_ref()) {
@@ -68,8 +69,8 @@ fn widget_properties(widget: &Widget, kind_infos: &HistoryFoldIndex<String, Oper
             bag.insert("schema".into(), PropertyValue::String(schema.clone()));
             bag
         }
-        Widget::Cluster { name, tree, .. } => {
-            let mut bag = PropertyBag::new();
+        Widget::Cluster { name, tree, params, .. } => {
+            let mut bag = property_bag_from_dictionary(params);
             bag.insert("name".into(), PropertyValue::String(name.clone()));
             bag.insert("clusterTree".into(), cluster_tree_property(tree));
             bag
@@ -153,8 +154,8 @@ pub fn widget_to_dag_node(widget: &Widget, index: usize, layout: &OrderedMap<Wid
             let (inputs, outputs) = variable_io_ports(name, schema);
             DagNodeSpec::computation(id, name, &abbreviation, icon, inputs, outputs, false, false, x, y, width, height)
         }
-        Widget::Cluster { id: cluster_id, name: cluster_name, tree, .. } => {
-            let (inputs, outputs) = cluster_io_layout(cluster_id, cluster_name, tree, synapses);
+        Widget::Cluster { id: cluster_id, name: cluster_name, tree, params, .. } => {
+            let (inputs, outputs) = cluster_io_layout(cluster_id, cluster_name, tree, params, synapses);
             DagNodeSpec::cluster(id, &name, &abbreviation, icon, inputs, outputs, x, y, width, height)
         }
     };

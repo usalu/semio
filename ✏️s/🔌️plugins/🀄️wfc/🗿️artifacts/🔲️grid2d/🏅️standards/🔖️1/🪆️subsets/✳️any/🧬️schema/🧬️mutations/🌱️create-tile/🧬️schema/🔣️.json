@@ -29,7 +29,7 @@
             },
             "description": {
               "en": "Unique id of the record.",
-              "de": "Eindeutige ID des Eintrags."
+              "de": "Eindeutige Id des Eintrags."
             },
             "group": "identity",
             "order": 10
@@ -90,7 +90,37 @@
               "de": "Symmetrieklasse der Kachel; Regeln werden für die damit erlaubten Drehungen und Spiegelungen abgeleitet."
             },
             "group": "solver",
-            "order": 35
+            "order": 35,
+            "options": {
+              "none": {
+                "en": "None",
+                "de": "Keine"
+              },
+              "x": {
+                "en": "X",
+                "de": "X"
+              },
+              "i": {
+                "en": "I",
+                "de": "I"
+              },
+              "diagonal": {
+                "en": "Diagonal",
+                "de": "Diagonale"
+              },
+              "t": {
+                "en": "T",
+                "de": "T"
+              },
+              "l": {
+                "en": "L",
+                "de": "L"
+              },
+              "f": {
+                "en": "F",
+                "de": "F"
+              }
+            }
           }
         },
         "media": {

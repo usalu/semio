@@ -14,7 +14,7 @@ pub mod editor {
 }
 //#endregion 🧩️Modules
 
-use semio_s_artifact_cad_cad_model::{snapshot::CadCamera, snapshot::CadPaneId, snapshot::CadSnapshot, geometry::CAD_OBJECT_PSET, geometry::CadObject, geometry::CadObjectName, geometry::cad_object_from_model_element, geometry::model_element_from_cad_object, geometry::objects_from_model_snapshot};
+use semio_s_artifact_cad_cad_model::{snapshot::CadCamera, snapshot::CadPaneId, snapshot::CadSnapshot, geometry::CAD_OBJECT_PSET, geometry::CAD_PRIMITIVE_PSET, geometry::CadObject, geometry::CadObjectName, geometry::cad_object_from_model_element, geometry::model_element_from_cad_object, geometry::objects_from_model_snapshot};
 use semio_s_artifact_cad_cad_play::CadComposedPanes;
 pub use semio_s_artifact_cad_cad_play::world_scene;
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation, CadDislocateOptions, SetEdit, cad_sun_config_to_world};
@@ -23,7 +23,7 @@ use semio_s_artifact_cad_cad_transform::{CadPaneModels, CadToolEntry, CadToolLea
 use semio_s_artifact_cad_cad_transient::CadWorldWindowTransient;
 use semio_s_artifact_cad_cad_io::{CadSolidExport, export_solids_as};
 use semio_s_artifact_cad_cad_inferences::{CAD_MODEL_DEFINITION_BUILDING, CAD_MODEL_DEFINITION_ENERGY, CAD_MODEL_DEFINITION_SHAPE, CAD_MODEL_DEFINITION_STRUCTURE_CLASSIC, cad_brep_kernel, cad_camera_projection_config, ensure_object_solid_handle, next_cad_id};
-use semio_s_artifact_stdio_semio_model::{schema::mutations::SemioModelMutation, schema::mutations::remove_element::RemoveElement, schema::mutations::set_element::SetElement, schema::snapshot::{SemioModelElement, SemioModelSnapshot}};
+use semio_s_artifact_stdio_semio_model::{schema::mutations::SemioModelMutation, schema::mutations::remove_element::RemoveElement, schema::mutations::set_element::SetElement, schema::snapshot::{Property, PropertySet, PsetValue, SemioModelElement, SemioModelSnapshot}};
 use semio_framework::kernel::Effect;
 use semio_plugin::{ActionArgDef, CommandDefinition, ActionDescriptor, ActionKind, ChildContentView, ConfigView, Fault, MediaClass, MediaForm, MediaType, PluginAssemblyError, UiText, UiValue, ViewModel, WorldSunConfig, tree_item as framework_tree_item, tree_item_with_action, world3d_camera_projection_json};
 use semio_ui_locale::{Label, Locale, LocalizedLabel, Terminology};
@@ -31,6 +31,7 @@ use semio_framework_3d_brep_engine::{Brep, GeometryHandle};
 use semio_framework_value_derive::{FromValue, ToValue};
 use std::collections::HashMap;
 use semio_s_artifact_cad_cad_interaction as interaction;
+use semio_s_artifact_cad_cad_typology::presented_model_definition_ids;
 
 //#region 🔖️Constants
 pub const CAD_PLAY_APP_ID: &str = "cad-play";
@@ -400,7 +401,7 @@ pub fn duplicate_object_entries(models: &CadPaneModels, object_id: &str) -> Vec<
     let Some(pane) = models.pane_of(object_id) else {
         return Vec::new();
     };
-    cad_model_objects(models, pane).iter().find(|object| object.id == object_id).map_or_else(Vec::new, |source| vec![create_object_entry(pane, &cad_object_copy(source, [CAD_DUPLICATE_OFFSET, 0.0, 0.0]))])
+    cad_model_objects(models, pane).iter().find(|object| object.id == object_id).map_or_else(Vec::new, |source| vec![copy_entry(models, pane, source, [CAD_DUPLICATE_OFFSET, 0.0, 0.0])])
 }
 /// 📄️ World-space offset a duplicate is placed at so it never hides inside its source.
 pub const CAD_DUPLICATE_OFFSET: f64 = 1.0;
@@ -596,7 +597,6 @@ fn remove_kernel_local_spatial_primitive(
     object: &CadObject,
     geometry: Option<&semio_s_artifact_cad_cad_model::geometry::CadGeometry>,
 ) -> bool {
-    use semio_s_artifact_cad_cad_model::geometry::CAD_PRIMITIVE_PSET;
     use semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef;
     let (GeometryRef::Brep { brep_id }, [primitive], Some(_)) = (&element.geometry, object.primitives.as_slice(), object.extent) else { return false; };
     if primitive.kind != "solid" || primitive.slot != "solid" || primitive.primitive_id != *brep_id
@@ -801,44 +801,128 @@ pub fn make_object_for_typology(typology: &str, label_count: usize, pane: CadPan
 pub fn cad_commit_scene(snapshot: &CadSnapshot, children: &ChildContentView, pane: CadPaneId) -> interaction::CommitScene {
     let composed = CadComposedPanes::compose(snapshot, children);
     let state = composed.pane(pane);
-    interaction::CommitScene::new(state.objects.clone(), state.geometry(pane).cloned())
+    let models = semio_s_artifact_cad_cad_transform::cad_pane_models(snapshot, children);
+    let openings = models.model(pane).map(|model| model.elements.iter().filter_map(|element| Some((element.id.clone(), element_openings(element)?))).collect()).unwrap_or_default();
+    interaction::CommitScene::new(state.objects.clone(), state.geometry(pane).cloned()).with_openings(openings)
+}
+/// 🕳️ The openings `element` records among its domain attributes.
+fn element_openings(element: &SemioModelElement) -> Option<Vec<interaction::scene::Opening>> {
+    let set = element.psets.iter().find(|set| set.name == CAD_ATTRIBUTE_PSET)?;
+    set.properties.iter().find_map(|property| match &property.value {
+        PsetValue::Text { value } if property.key == interaction::scene::OPENINGS_ATTRIBUTE => Some(interaction::scene::openings_from_text(value)),
+        _ => None,
+    })
+}
+/// 📄️ The copy of `source` offset by `offset`, keeping the domain attributes its element in `pane` records.
+fn copy_entry(models: &CadPaneModels, pane: CadPaneId, source: &CadObject, offset: [f64; 3]) -> CadToolEntry {
+    let mut element = model_element_from_cad_object(&cad_object_copy(source, offset));
+    if let Some(set) = models.model(pane).and_then(|model| model.elements.iter().find(|known| known.id == source.id)).and_then(|known| known.psets.iter().find(|set| set.name == CAD_ATTRIBUTE_PSET)) {
+        element.psets.retain(|existing| existing.name != set.name);
+        element.psets.push(set.clone());
+    }
+    CadToolEntry::Create { pane, element }
+}
+/// 🔎️ Attaches the scene index of the session's pane to a session that snaps or finds hosts. The index is built once per
+/// composed model revision, so a pointer move neither composes nor scans the scene.
+pub fn cad_attach_scene(session: &mut CadEngagementScratch, snapshot: &CadSnapshot, children: &ChildContentView) {
+    use std::hash::{Hash, Hasher};
+    if !interaction::uses_scene(session) {
+        return;
+    }
+    let pane = session.pane;
+    let Some(child) = semio_s_artifact_cad_cad_model::snapshot::cad_pane_model(snapshot, pane) else { return };
+    let index = match children.revision(semio_s_artifact_cad_cad_model::snapshot::cad_pane_model_slot(pane), &child.child_id) {
+        Ok(revision) => {
+            let mut key = std::collections::hash_map::DefaultHasher::new();
+            (&snapshot.id, pane.model_definition_id(), &child.child_id, revision).hash(&mut key);
+            interaction::scene_index(key.finish(), || cad_commit_scene(snapshot, children, pane))
+        }
+        Err(_) => std::sync::Arc::new(interaction::SceneIndex::build(&cad_commit_scene(snapshot, children, pane))),
+    };
+    interaction::attach_scene(session, index);
 }
 /// 🧱️ The tool entries a replacement lands as: its consumed objects removed, then its created ones inserted (a derived
-/// solid or sheet with the exact topology it was computed as).
-fn replacement_entries(pane: CadPaneId, replacement: &interaction::Replacement) -> Vec<CadToolEntry> {
-    let removals = replacement.consumed.iter().map(|id| CadToolEntry::Remove { id: id.clone() });
-    let creations = replacement.created.iter().map(|created| match &created.geometry {
-        Some(geometry) => CadToolEntry::CreateDerived { pane, element: model_element_from_cad_object(&created.object), geometry: geometry.clone() },
-        None => create_object_entry(pane, &created.object),
+/// ♻️ The tool entries of one replacement: consumed elements are removed and created ones inserted, while an element
+/// created under a consumed id is reshaped where it stands, keeping its class, spatial containment, place in the model,
+/// relations and every foreign property set.
+pub fn replacement_entries(models: &CadPaneModels, pane: CadPaneId, replacement: &interaction::Replacement) -> Vec<CadToolEntry> {
+    let kept = |id: &str| replacement.created.iter().any(|created| created.object.id == id);
+    let removals = replacement.consumed.iter().filter(|id| !kept(id)).map(|id| CadToolEntry::Remove { id: id.clone() });
+    let creations = replacement.created.iter().map(|created| {
+        let mut element = model_element_from_cad_object(&created.object);
+        if let Some(set) = attribute_property_set(&created.attributes) {
+            element.psets.retain(|existing| existing.name != set.name);
+            element.psets.push(set);
+        }
+        let geometry = created.geometry.clone();
+        if replacement.consumed.contains(&created.object.id) {
+            let pane = models.pane_of(&element.id).unwrap_or(pane);
+            keep_foreign_property_sets(models, pane, &mut element);
+            return CadToolEntry::Reshape { pane, element, geometry };
+        }
+        match geometry {
+            Some(geometry) => CadToolEntry::CreateDerived { pane, element, geometry },
+            None => CadToolEntry::Create { pane, element },
+        }
     });
     removals.chain(creations).collect()
 }
-/// 🏷️ The HUD line a commit run leaves: what landed, what was measured or why nothing did.
-fn commit_step(outcomes: &[interaction::CommitOutcome], entries: &[CadToolEntry]) -> String {
+/// 🪪️ Adds to `element` the property sets its standing element in `pane` holds and `element` does not rewrite.
+fn keep_foreign_property_sets(models: &CadPaneModels, pane: CadPaneId, element: &mut SemioModelElement) {
+    let Some(previous) = models.model(pane).and_then(|model| model.elements.iter().find(|previous| previous.id == element.id)) else { return };
+    let foreign: Vec<PropertySet> = previous.psets.iter().filter(|set| set.name != CAD_OBJECT_PSET && set.name != CAD_PRIMITIVE_PSET && element.psets.iter().all(|own| own.name != set.name)).cloned().collect();
+    element.psets.extend(foreign);
+    if let Some(known) = previous.psets.iter().find(|set| set.name == CAD_ATTRIBUTE_PSET) {
+        if let Some(own) = element.psets.iter_mut().find(|set| set.name == CAD_ATTRIBUTE_PSET) {
+            let kept: Vec<Property> = known.properties.iter().filter(|property| own.properties.iter().all(|written| written.key != property.key)).cloned().collect();
+            own.properties.extend(kept);
+        }
+    }
+}
+/// 🏷️ The property set a construction's domain attributes persist in.
+pub const CAD_ATTRIBUTE_PSET: &str = "cad.attributes";
+fn attribute_property_set(attributes: &[(String, semio_framework_value::DslValue)]) -> Option<PropertySet> {
+    let properties: Vec<Property> = attributes
+        .iter()
+        .filter_map(|(key, value)| {
+            let value = match value {
+                semio_framework_value::DslValue::Null => return None,
+                semio_framework_value::DslValue::Bool(value) => PsetValue::Boolean { value: *value },
+                semio_framework_value::DslValue::Number(_) => PsetValue::Number { value: value.as_f64()? },
+                semio_framework_value::DslValue::String(value) => PsetValue::Text { value: value.clone() },
+                other => PsetValue::Text { value: semio_framework_pack_json::to_json_string(other) },
+            };
+            Some(Property { key: key.clone(), value })
+        })
+        .collect();
+    (!properties.is_empty()).then(|| PropertySet { name: CAD_ATTRIBUTE_PSET.into(), properties })
+}
+/// 🏷️ The HUD step a commit run leaves: what landed, what was measured or why nothing did.
+fn commit_step(outcomes: &[interaction::CommitOutcome], entries: &[CadToolEntry]) -> CadStep {
     use interaction::CommitOutcome;
-    if let Some(reason) = outcomes.iter().find_map(|outcome| if let CommitOutcome::Rejected(reason) = outcome { Some(reason) } else { None }) {
-        return format!("Rejected: {reason}");
+    if let Some(refusal) = outcomes.iter().find_map(|outcome| if let CommitOutcome::Rejected(refusal) = outcome { Some(refusal) } else { None }) {
+        return CadStep::Refused(refusal.clone());
     }
     if let Some(measure) = outcomes.iter().find_map(|outcome| if let CommitOutcome::Measured(measure) = outcome { Some(measure) } else { None }) {
-        return format!("{}: {:.4}", match measure.quantity { interaction::Quantity::Area => "Area", interaction::Quantity::Volume => "Volume", interaction::Quantity::Distance => "Distance" }, measure.value);
+        return CadStep::Measured(measure.quantity, measure.value);
     }
     let created: usize = outcomes.iter().map(|outcome| match outcome {
         CommitOutcome::Objects(objects) => objects.len(),
         CommitOutcome::Replace(replacement) => replacement.created.len(),
+        CommitOutcome::Curves(created) => created.len(),
         _ => 0,
     }).sum();
     let verb = outcomes.iter().rev().find_map(|outcome| match outcome {
-        CommitOutcome::Move { .. } => Some("Moved"),
-        CommitOutcome::Copy { .. } => Some("Copied"),
-        CommitOutcome::Rotate { .. } => Some("Rotated"),
-        CommitOutcome::Scale { .. } => Some("Scaled"),
+        CommitOutcome::Move { .. } => Some(CadStep::Moved),
+        CommitOutcome::Copy { .. } => Some(CadStep::Copied),
+        CommitOutcome::Rotate { .. } => Some(CadStep::Rotated),
+        CommitOutcome::Scale { .. } => Some(CadStep::Scaled),
         _ => None,
     });
     match (created, verb, entries.is_empty()) {
-        (0, Some(verb), false) => verb.to_string(),
-        (count, _, false) if count > 0 => format!("Committed {count} object(s)"),
-        (0, None, false) => "Committed".to_string(),
-        _ => "Nothing to commit".to_string(),
+        (0, Some(verb), false) => verb,
+        (count, _, false) => CadStep::Committed(count),
+        _ => CadStep::Nothing,
     }
 }
 /// 🧭️ Commits `session` if it satisfies `can_commit`: clears the session runtime state and answers what the
@@ -865,7 +949,8 @@ pub fn try_commit_session_entries(models: &CadPaneModels, scene: &dyn Fn() -> in
     for outcome in &run.outcomes {
         match outcome {
             CommitOutcome::Objects(objects) => entries.extend(objects.iter().map(|object| create_object_entry(pane, object))),
-            CommitOutcome::Replace(replacement) => entries.extend(replacement_entries(pane, replacement)),
+            CommitOutcome::Replace(replacement) => entries.extend(replacement_entries(models, pane, replacement)),
+            CommitOutcome::Curves(created) => entries.extend(replacement_entries(models, pane, &interaction::Replacement::new(created.clone(), Vec::new()))),
             CommitOutcome::Move { targets, delta } => {
                 let (objects, primitives): (Vec<String>, Vec<String>) = targets.iter().cloned().partition(|target| models.pane_of(target).is_some());
                 if !objects.is_empty() {
@@ -875,13 +960,24 @@ pub fn try_commit_session_entries(models: &CadPaneModels, scene: &dyn Fn() -> in
                     entries.push(CadToolEntry::MovePrimitives { pane, moves: primitives.into_iter().map(|id| (id, *delta)).collect() });
                 }
             }
-            CommitOutcome::Copy { targets, delta } => entries.extend(targets.iter().filter_map(|target| {
-                let source_pane = models.pane_of(target)?;
-                let source = cad_model_objects(models, source_pane).into_iter().find(|object| &object.id == target)?;
-                Some(create_object_entry(source_pane, &cad_object_copy(&source, *delta)))
-            })),
-            CommitOutcome::Rotate { targets, axis, angle } => entries.push(CadToolEntry::Transform(CadTransformRecord::rotate(targets.clone(), *axis, *angle))),
-            CommitOutcome::Scale { targets, factors } => entries.push(CadToolEntry::Transform(CadTransformRecord::scale(targets.clone(), *factors))),
+            CommitOutcome::Copy { targets, delta, count } => {
+                for step in 1..=*count {
+                    let offset = delta.map(|component| component * f64::from(step));
+                    entries.extend(targets.iter().filter_map(|target| {
+                        let source_pane = models.pane_of(target)?;
+                        let source = cad_model_objects(models, source_pane).into_iter().find(|object| &object.id == target)?;
+                        Some(copy_entry(models, source_pane, &source, offset))
+                    }));
+                }
+            }
+            CommitOutcome::Rotate { targets, axis, angle, offsets } => {
+                entries.push(CadToolEntry::Transform(CadTransformRecord::rotate(targets.clone(), *axis, *angle)));
+                entries.extend(offsets.iter().map(|(target, offset)| CadToolEntry::Transform(CadTransformRecord::drag([target.clone()], *offset))));
+            }
+            CommitOutcome::Scale { targets, factors, offsets } => {
+                entries.push(CadToolEntry::Transform(CadTransformRecord::scale(targets.clone(), *factors)));
+                entries.extend(offsets.iter().map(|(target, offset)| CadToolEntry::Transform(CadTransformRecord::drag([target.clone()], *offset))));
+            }
             CommitOutcome::Measured(_) | CommitOutcome::Delegated | CommitOutcome::Rejected(_) => {}
         }
     }
@@ -889,57 +985,92 @@ pub fn try_commit_session_entries(models: &CadPaneModels, scene: &dyn Fn() -> in
         entries.clear();
     }
     runtime.engagement_step = match &run.resumed {
-        Some(resumed) if entries.is_empty() => resumed.state.clone(),
-        _ => commit_step(&run.outcomes, &entries),
+        Some(resumed) if entries.is_empty() && !run.restarted => resumed.state.clone(),
+        _ => commit_step(&run.outcomes, &entries).key(),
     };
     entries
 }
 /// ⌨️ Advances the engagement REPL for the current `engagement_input`, mutating runtime
 /// session state and returning the transform-tool entries its commit yields on `models` (empty without one).
+/// An empty line confirms through the state's `f` transition; a number is always a value; any other line is
+/// first a transition key, then an event id, then a command line.
 pub fn engagement_submit_entries(models: &CadPaneModels, scene: &dyn Fn() -> interaction::CommitScene, runtime: &mut CadPlayRuntime, pane: CadPaneId) -> Vec<CadToolEntry> {
     let input = runtime.engagement_input.trim().to_string();
-    if input.is_empty() {
-        if let Some(session) = runtime.engagement_session.as_mut() {
-            if apply_event(session, "confirm", None) {
-                runtime.engagement_step = session.state.clone();
-                let session_snapshot = session.clone();
-                return try_commit_session_entries(models, scene, runtime, pane, &session_snapshot);
-            }
-            runtime.engagement_step = session.state.clone();
-            return Vec::new();
+    if let Some(session) = runtime.engagement_session.as_ref() {
+        let transitions = keyed_transitions(session);
+        let keyed = if input.is_empty() {
+            transitions.iter().find(|transition| transition.key.eq_ignore_ascii_case("f"))
+        } else if interaction::line::parse_number(&input).is_some() {
+            None
+        } else {
+            interaction::line::keyed(&transitions, &input)
+        };
+        if let Some(event_kind) = keyed.map(|transition| transition.event_kind.clone()) {
+            return apply_engagement_transition(models, scene, runtime, pane, &event_kind).unwrap_or_default();
         }
-        runtime.engagement_step = "Idle".into();
+    }
+    if input.is_empty() {
+        runtime.engagement_step = runtime.engagement_session.as_ref().map_or_else(|| "Idle".into(), |session| session.state.clone());
         return Vec::new();
     }
-    let model_definition_id = pane.model_definition_id();
+    if let Some(interaction::TypedValue::Ambiguous(events)) = runtime.engagement_session.as_ref().and_then(|session| interaction::typed_value(session, &input)) {
+        runtime.engagement_step = CadStep::Ambiguous(events).key();
+        return Vec::new();
+    }
     if let Some((event_kind, payload)) = interaction::parse_repl_line_for(&input, runtime.engagement_session.as_ref()) {
         if let Some(session) = runtime.engagement_session.as_mut() {
             if apply_event(session, &event_kind, payload.as_ref()) {
+                if event_kind.starts_with("set.") {
+                    interaction::remember_value(session, &event_kind);
+                }
                 runtime.engagement_step = session.state.clone();
                 runtime.engagement_input.clear();
                 let session_snapshot = session.clone();
                 return try_commit_session_entries(models, scene, runtime, pane, &session_snapshot);
             }
-            for transition in keyed_transitions(session) {
-                if (transition.key.eq_ignore_ascii_case(&input) || transition.event_kind.eq_ignore_ascii_case(&input)) && apply_event(session, &transition.event_kind, None) {
-                    runtime.engagement_step = session.state.clone();
-                    runtime.engagement_input.clear();
-                    let session_snapshot = session.clone();
-                    return try_commit_session_entries(models, scene, runtime, pane, &session_snapshot);
-                }
-            }
-        } else if let Some(entry) = resolve_interaction_key(&event_kind, model_definition_id) {
-            runtime.engagement_session = start_session(&entry.id, pane);
-            if let Some(session) = runtime.engagement_session.as_mut() {
-                let _ = apply_event(session, "start", None);
-            }
-            runtime.engagement_step = runtime.engagement_session.as_ref().map_or_else(|| "Idle".into(), |session| session.state.clone());
+        } else if let Some(entry) = resolve_interaction_key(&event_kind, &presented_model_definition_ids(pane.model_definition_id())) {
+            start_interaction_session(runtime, pane, &entry.id);
             runtime.engagement_input.clear();
             return Vec::new();
         }
     }
-    runtime.engagement_step = format!("Unknown: {input}");
+    runtime.engagement_step = CadStep::Unknown(input).key();
     Vec::new()
+}
+/// 🔑️ Runs the session's keyed transition `event_kind`, or `None` without a session or when it does not apply.
+/// A `set.*` key and `value.*` move the mark to the value a typed number sets; a cancel that changes nothing ends the tool.
+pub fn apply_engagement_transition(models: &CadPaneModels, scene: &dyn Fn() -> interaction::CommitScene, runtime: &mut CadPlayRuntime, pane: CadPaneId, event_kind: &str) -> Option<Vec<CadToolEntry>> {
+    let session = runtime.engagement_session.as_mut()?;
+    if let Some(step) = match event_kind {
+        "value.previous" => Some(-1),
+        "value.next" => Some(1),
+        _ => None,
+    } {
+        interaction::step_value(session, step);
+        return Some(Vec::new());
+    }
+    if let Some(event) = event_kind.strip_prefix("value.mark:") {
+        interaction::mark_value(session, event);
+        return Some(Vec::new());
+    }
+    if event_kind.starts_with("set.") {
+        interaction::mark_value(session, event_kind);
+        runtime.engagement_input.clear();
+        return Some(Vec::new());
+    }
+    let before = (session.state.clone(), session.context.clone());
+    if !apply_event(session, event_kind, None) {
+        return None;
+    }
+    runtime.engagement_input.clear();
+    if event_kind == "cancel" && before.0 == session.state && before.1 == session.context {
+        runtime.engagement_session = None;
+        runtime.engagement_step = "Idle".into();
+        return Some(Vec::new());
+    }
+    runtime.engagement_step = session.state.clone();
+    let session_snapshot = session.clone();
+    Some(try_commit_session_entries(models, scene, runtime, pane, &session_snapshot))
 }
 /// 🏁️ Starts a fresh engagement session for `interaction_id` in `pane` (used by
 /// `engagementPossibleSelect`'s start-by-id path and `engagementRepeatLast`).
@@ -1049,6 +1180,10 @@ impl Drop for CadDispatchCtx {
     }
 }
 //#endregion 🔖️Commands
+
+#[path = "🪧️step/🦀️.rs"]
+pub mod step;
+pub use step::CadStep;
 
 #[cfg(test)]
 include!("🧪️tests/🔬️notice-unit/🦀️.rs");

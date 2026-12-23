@@ -1,0 +1,22 @@
+{
+  "pageBytes": 65536,
+  "pagesPerTurn": 16,
+  "readChunkBytes": 1048576,
+  "roundTrips": [
+    { "name": "every page taken", "bytes": 104857600, "takes": 16, "pending": false, "pages": 1600, "turns": 104, "offered": 1600 },
+    { "name": "eight pages taken", "bytes": 104857600, "takes": 8, "pending": false, "pages": 1600, "turns": 204, "offered": 1806 },
+    { "name": "copy finishing on the next poll", "bytes": 104857600, "takes": 16, "pending": true, "pages": 1600, "turns": 204, "offered": 1600 },
+    { "name": "four pages taken", "bytes": 104857600, "takes": 4, "pending": false, "pages": 1600, "turns": 404, "offered": 2010 }
+  ],
+  "text": [
+    { "name": "two-byte character across a page boundary", "lead": 65535, "character": "é", "trail": 100 },
+    { "name": "three-byte character across a read boundary", "lead": 1048575, "character": "€", "trail": 5000 },
+    { "name": "four-byte character across a page boundary", "lead": 131070, "character": "🏠", "trail": 1 }
+  ],
+  "actions": [
+    { "name": "declared", "defaults": { "fileAccept": ".DXF, .pdf", "fileMediaType": "application/octet-stream", "fileMaximumBytes": 1000 }, "expected": { "accept": [".dxf", ".pdf"], "mediaType": "application/octet-stream", "maximumBytes": 1000 } },
+    { "name": "no maximum", "defaults": { "fileAccept": ".dxf", "fileMediaType": "image/vnd.dxf" }, "expected": null },
+    { "name": "no extension", "defaults": { "fileAccept": "image/*", "fileMediaType": "image/png", "fileMaximumBytes": 5 }, "expected": null },
+    { "name": "today's guest", "defaults": {}, "expected": null }
+  ]
+}

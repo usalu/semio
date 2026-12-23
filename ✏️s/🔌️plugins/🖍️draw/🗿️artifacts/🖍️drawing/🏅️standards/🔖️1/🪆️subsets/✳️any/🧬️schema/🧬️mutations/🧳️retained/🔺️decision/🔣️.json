@@ -33,7 +33,9 @@
       "SetLayerFillRule",
       "SetGroupIsolation",
       "UpdateImage",
-      "SetShapeCoordinate"
+      "SetShapeCoordinate",
+      "ReplaceLayerCompositing",
+      "ReplaceTextPath"
     ],
     "forbidden": [
       "cold-inverse",

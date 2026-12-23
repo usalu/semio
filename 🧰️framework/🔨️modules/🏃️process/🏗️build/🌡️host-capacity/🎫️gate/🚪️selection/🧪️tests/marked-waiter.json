@@ -167,5 +167,29 @@
       }
     },
     "same": false
+  },
+  {
+    "name": "a lent request never takes the top class",
+    "original": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "lent",
+        "minimumJobs": 1
+      }
+    },
+    "projected": {
+      "pid": 42,
+      "startMs": 1000,
+      "arrivedAtMs": 2000,
+      "request": {
+        "id": "request-123",
+        "priority": "top",
+        "minimumJobs": 1
+      }
+    },
+    "same": false
   }
 ]

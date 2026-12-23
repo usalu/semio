@@ -53,7 +53,7 @@ pub fn lag(store: &Path, origin: &str, cursor: Option<(u64, u64)>, head_segment:
 }
 
 /// 🗃️ The facts the local state and the store give.
-pub struct Facts { pub files: u64, pub incoming: u64, pub lost: u64, pub refused_paths: Value, pub git: Value, pub origins: Vec<Value>, pub store: Value, pub latency: Value, pub retired: Value, pub disk: Value, pub state: Option<Loaded> }
+pub struct Facts { pub files: u64, pub incoming: u64, pub lost: u64, pub held: Option<Value>, pub refused_paths: Value, pub git: Value, pub origins: Vec<Value>, pub store: Value, pub latency: Value, pub retired: Value, pub disk: Value, pub state: Option<Loaded> }
 
 fn disk_of(worktree: &Path, incoming: f64) -> Value {
     let verdict = judge_apply(read_apply_space(worktree), incoming);
@@ -86,9 +86,17 @@ fn store_of(store: &Path, reachable: bool, now: u64) -> Value {
     json!({"journal": {"origins": origins, "segments": segments, "bytes": bytes}, "snapshot": snapshot, "last": Value::Null})
 }
 
+fn ignore_of(worktree: &Path) -> Ignore { Ignore::compile(&fs::read_to_string(worktree.join(".gitignore")).unwrap_or_default(), false) }
+
+/// 🚚️ Whether the follow pass of this machine applies a head row: the rows of paths it does not share stay recorded on purpose and are no backlog.
+fn applies(path: &str, operation: &Operation, ignore: &Ignore) -> bool { matches!(operation, Operation::Delete) || shared(path, false, ignore) }
+
+/// 🧱️ The files without a base that the publish pass holds back (`.cache/f/held-puts.json`), `None` when it holds none.
+fn held_of(local: &Path) -> Option<Value> { json_of(&local.join("held-puts.json")).filter(|value| value["version"] == 1) }
+
 /// 🔍️ Counts the paths whose file differs from what this replica holds or that were never published (`--deep`); stops with `None` when cancelled.
 pub fn outgoing(worktree: &Path, state: &Loaded, cancelled: &dyn Fn() -> bool) -> Option<u64> {
-    let ignore = Ignore::compile(&fs::read_to_string(worktree.join(".gitignore")).unwrap_or_default(), false);
+    let ignore = ignore_of(worktree);
     let (mut count, mut seen) = (0u64, std::collections::HashSet::new());
     fn walk(root: &Path, directory: &Path, out: &mut Vec<String>, cancelled: &dyn Fn() -> bool) -> bool {
         for item in fs::read_dir(directory).into_iter().flatten().flatten() {
@@ -123,8 +131,10 @@ pub fn outgoing(worktree: &Path, state: &Loaded, cancelled: &dyn Fn() -> bool) -
 pub fn gather(worktree: &Path, store: &Path, origin: &str, reachable: bool, now: u64) -> Facts {
     let state = load_state(worktree).ok().flatten();
     let local = worktree.join(".cache").join("f");
-    let incoming = state.as_ref().map_or(0, |loaded| loaded.manifest.iter().filter(|(path, entry)| loaded.files.get(*path).is_none_or(|known| known.entry.hlc != entry.hlc)).count() as u64);
-    let incoming_bytes: f64 = state.as_ref().map_or(0.0, |loaded| loaded.manifest.iter().filter(|(path, entry)| loaded.files.get(*path).is_none_or(|known| known.entry.hlc != entry.hlc)).filter_map(|(_, entry)| match &entry.operation { Operation::Put { bytes, .. } => Some(*bytes as f64), _ => None }).sum());
+    let ignore = ignore_of(worktree);
+    let waiting = || state.iter().flat_map(|loaded| loaded.manifest.iter().filter(|(path, entry)| loaded.files.get(*path).is_none_or(|known| known.entry.hlc != entry.hlc))).filter(|(path, entry)| applies(path, &entry.operation, &ignore));
+    let incoming = waiting().count() as u64;
+    let incoming_bytes: f64 = waiting().filter_map(|(_, entry)| match &entry.operation { Operation::Put { bytes, .. } => Some(*bytes as f64), _ => None }).sum();
     let attested = if reachable { json_of(&store_paths(store).origins.join(origin).join("attest.json")).unwrap_or(Value::Null) } else { Value::Null };
     let refused = json_of(&local.join("refused-paths.json")).filter(|value| value["version"] == 1).unwrap_or_else(|| json!({"version": 1, "total": 0, "recent": []}));
     let mut origins = Vec::new();
@@ -140,5 +150,9 @@ pub fn gather(worktree: &Path, store: &Path, origin: &str, reachable: bool, now:
             origins.push(json!({"origin": name, "behindEvents": events, "behindBytes": bytes, "lastHlc": head.hlc, "ageSeconds": parse_hlc(&head.hlc).ok().map(|parsed| now.saturating_sub(parsed.ms) / 1000), "rejoinRequired": rejoin, "retired": is_retired}));
         }
     }
-    Facts { files: state.as_ref().map_or(0, |loaded| loaded.files.len() as u64), incoming, lost: files_below(&local.join("lost")), refused_paths: refused, git: git_of(worktree, state.as_ref(), &attested), origins, store: store_of(store, reachable, now), latency: attested.get("latency").cloned().unwrap_or(Value::Null), retired, disk: disk_of(worktree, incoming_bytes), state }
+    Facts { files: state.as_ref().map_or(0, |loaded| loaded.files.len() as u64), incoming, lost: files_below(&local.join("lost")), held: held_of(&local), refused_paths: refused, git: git_of(worktree, state.as_ref(), &attested), origins, store: store_of(store, reachable, now), latency: attested.get("latency").cloned().unwrap_or(Value::Null), retired, disk: disk_of(worktree, incoming_bytes), state }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

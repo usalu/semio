@@ -58,6 +58,8 @@ include!("🔁️supersession-laws/🦀️.rs");
 
 include!("🔌️socket-grant-laws/🦀️.rs");
 
+include!("🛰️offline-peer-laws/🦀️.rs");
+
 include!("📐️cad-convergence-laws/🦀️.rs");
 
 include!("🗂️scoped-directory-socket-laws/🦀️.rs");

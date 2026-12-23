@@ -148,6 +148,7 @@ impl GpuContext {
                 self.pipelines.blit_prepared_scene(&self.roots.device, &mut encoder, composite.view(), scene);
                 self.roots.queue.submit(encoder.finish()).expect("same-session recorded command");
                 self.group_open.clear();
+                self.scopes.recycle();
                 cursor.phase = PreparedGpuPresentPhase::Commands;
             }
             PreparedGpuPresentPhase::Commands => {
@@ -269,6 +270,7 @@ impl GpuContext {
                 cursor.clip_piece = cursor.clip_piece.checked_add(1).ok_or_else(|| "prepared glass clip-piece cursor exhausted".to_string())?;
             }
             PreparedGpuPresentPhase::Present => {
+                self.scopes.end_frame();
                 let Some(composite) = self.composite_color.as_ref() else { return Err("prepared composite target was missing".to_string()) };
                 let Some(surface) = self.surface.as_ref() else {
                     cursor.phase = PreparedGpuPresentPhase::Complete;

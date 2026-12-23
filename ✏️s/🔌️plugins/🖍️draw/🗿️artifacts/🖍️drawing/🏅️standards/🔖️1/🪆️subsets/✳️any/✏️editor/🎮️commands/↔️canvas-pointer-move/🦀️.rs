@@ -1,6 +1,7 @@
 //! 🖱️ 🖱️ Drawing play app commands command — `canvas-pointer-move`.
 //!
 //! 🎯️ Pointer batches retain every sample. Lasso routes consume one sample per retained turn;
+//! a freehand stroke consumes every sample of its batch at once;
 //! hover, shape and draft cursor projections consume the newest position.
 
 use crate::{canvas_point_to_world, DrawingSession};
@@ -16,6 +17,14 @@ pub struct CanvasPointerMove {
     pub shift: bool,
     #[value(default)]
     pub alt: bool,
+    /// 🧲️ `ctrl` or `meta` held: the platform modifier that suspends snapping.
+    #[value(default)]
+    pub ctrl: bool,
+    #[value(default)]
+    pub meta: bool,
+    /// ✋️ Space held during the drag: a shape moves instead of resizing.
+    #[value(default)]
+    pub space: bool,
     pub x: f64,
     pub y: f64,
     pub width: f64,
@@ -23,6 +32,12 @@ pub struct CanvasPointerMove {
     /// 🧵️ Every pointer sample of this batch, oldest first; an empty batch uses the current x/y.
     #[value(default)]
     pub samples: Vec<[f64; 2]>,
+    /// 🖊️ Pen pressure of the newest sample; absent for every other pointer.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub pressure: Option<f64>,
+    /// 🖊️ Pen pressure per sample, oldest first.
+    #[value(default)]
+    pub pressures: Vec<f64>,
 }
 
 impl CanvasPointerMove {
@@ -48,6 +63,20 @@ pub fn handle(payload: &CanvasPointerMove, _doc: &ArtifactView<'_, DrawingSnapsh
     let (world_x, world_y) = canvas_point_to_world(&session.window_config.viewport, x, y, payload.width, payload.height);
     if session.tool.at_rest() {
         return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.gesture.retained-route"), "idle hover requires the retained Drawing tree-query owner"));
+    }
+    session.snapping.suspended = payload.ctrl || payload.meta;
+    session.snapping.view = Some([payload.width, payload.height]);
+    session.translating = payload.space;
+    if session.tool.matches("sketching") {
+        let samples = payload.samples_or_last().into_iter().map(|[x, y]| canvas_point_to_world(&session.window_config.viewport, x, y, payload.width, payload.height).into()).collect();
+        return session.sketch(samples);
+    }
+    if session.tool.matches("painting") {
+        let samples = payload.samples_or_last().into_iter().enumerate().map(|(index, [x, y])| {
+            let (world_x, world_y) = canvas_point_to_world(&session.window_config.viewport, x, y, payload.width, payload.height);
+            ([world_x, world_y], payload.pressures.get(index).copied().or(payload.pressure))
+        }).collect();
+        return session.paint(samples);
     }
     session.sample([world_x, world_y], payload.shift, payload.alt)
 }

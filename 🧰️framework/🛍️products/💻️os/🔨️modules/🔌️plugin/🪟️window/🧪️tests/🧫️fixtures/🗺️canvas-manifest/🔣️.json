@@ -1,0 +1,8 @@
+{
+  "comment": "Manifest pictures of N one-record layers. Moving one layer takes in 1 group, joins and hashes 1 chunk (2 when it outgrows the bound) and changes as many manifest entries.",
+  "recordBytes": 240,
+  "chunkTarget": 8192,
+  "chunkBytes": 32768,
+  "layers": [1024, 10000, 50000],
+  "moved": 3
+}

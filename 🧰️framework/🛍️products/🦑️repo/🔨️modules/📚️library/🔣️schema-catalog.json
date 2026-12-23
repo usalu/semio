@@ -13013,6 +13013,14 @@
         "🔣️jsonschema": "🔣️.json"
       },
       "exports": {
+        "ArtifactCasBlobContractV1": {
+          "file": "🔣️.json",
+          "facet": "schema"
+        },
+        "ArtifactCasBlobNoticeV1": {
+          "file": "🔣️.json",
+          "facet": "schema"
+        },
         "ArtifactCasManifestPlanV1": {
           "file": "🔣️.json",
           "facet": "schema"
@@ -13032,7 +13040,7 @@
       },
       "dependsOn": [],
       "hashes": {
-        "🔣️.json": "afad2ecfa60889b58b806927727c38f476a7c2b614b75698df635ed264f46243"
+        "🔣️.json": "bd87a6ddde5d9c00181a9d4c6fefac83b6ee025c0aec791b965091c7cbb02e7e"
       }
     },
     "hub.artifact-authority.creation": {

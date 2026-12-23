@@ -60,11 +60,34 @@ pub fn layer_row_id(layer: &RasterLayerNode) -> String {
     semio_s_artifact_raster_raster_model::layer_node_id(layer).to_string()
 }
 
+/// 🕳️ The drop row an empty group shows; the tree contract drops only before or after a row, so this row stands for "inside".
+pub const RASTER_EMPTY_GROUP_ROW_SUFFIX: &str = ":empty";
+
+pub fn empty_group_row_id(group_id: &str) -> String {
+    format!("{group_id}{RASTER_EMPTY_GROUP_ROW_SUFFIX}")
+}
+
 pub fn mask_row_id(target_id: &str) -> String {
     format!("{RASTER_TREE_PREFIX}.mask.{target_id}")
 }
 
 pub use semio_s_artifact_raster_raster_io::{document_sync_json, assets_json_from_document};
+
+/// 🖌️ The gradient and retouch settings both paint hosts read, the stops already resolved against the session colours.
+fn paint_tools(runtime: &RasterConfig) -> semio_plugin::Paint2dPaintTools {
+    semio_plugin::Paint2dPaintTools {
+        gradient_shape: runtime.paint_tools.gradient_shape.clone(),
+        gradient_dither: runtime.paint_tools.gradient_dither,
+        gradient_stops: crate::config::resolved_gradient_stops(runtime).into_iter().map(|(at, color)| semio_plugin::Paint2dGradientStop { at, color: format!("#{:08x}", u32::from_be_bytes(color)) }).collect(),
+        tonal_range: runtime.paint_tools.tonal_range.clone(),
+        shape_kind: runtime.paint_tools.shape_kind.clone(),
+        shape_sides: runtime.paint_tools.shape_sides,
+    }
+}
+
+#[path = "🔤️text-edit/🦀️.rs"]
+mod text_edit;
+pub use text_edit::text_overlay;
 
 /// 🎞️ The composite and navigator read the same document, session style and framework selection.
 pub fn raster_scene(document: &RasterSnapshot, runtime: &RasterConfig, active_utility: &str, view_mode: &str, selected_ids: &[String], hovered_id: Option<&str>) -> semio_plugin::Paint2dScene {
@@ -83,10 +106,11 @@ pub fn raster_scene(document: &RasterSnapshot, runtime: &RasterConfig, active_ut
         paint_target:runtime.paint_target.clone(),
         mask_value:runtime.mask_value,
         fill_tolerance:runtime.fill_tolerance,
-        editing_options:semio_plugin::Paint2dEditingOptions {filter_kind:runtime.filter_kind.clone(),filter_amount:runtime.filter_amount,image_grid:semio_plugin::Paint2dImageGrid {x:runtime.image_grid.x,y:runtime.image_grid.y,width:runtime.image_grid.width,height:runtime.image_grid.height,bilinear:runtime.image_grid.bilinear}},
+        editing_options:semio_plugin::Paint2dEditingOptions {filter_kind:runtime.filter_kind.clone(),filter_amount:runtime.filter_params().get("amount").and_then(semio_framework_value::DslValue::as_f64).unwrap_or(0.0),image_grid:semio_plugin::Paint2dImageGrid {x:runtime.image_grid.x,y:runtime.image_grid.y,width:runtime.image_grid.width,height:runtime.image_grid.height,bilinear:runtime.image_grid.bilinear},view_aids:semio_plugin::Paint2dViewAids {rulers:runtime.view_aids.rulers,grid:runtime.view_aids.grid,grid_spacing:runtime.view_aids.grid_spacing,guides:runtime.view_aids.guides,snapping:runtime.view_aids.snapping},paint_tools:paint_tools(runtime)},
         pixel_selection_json:runtime.pixel_selection.as_ref().map(semio_framework_pack_json::to_json_string),
         view_mode: view_mode.into(),
         composite_viewport_json: None,
+        text_edit: None,
         lanes: Vec::new(),
     }
 }

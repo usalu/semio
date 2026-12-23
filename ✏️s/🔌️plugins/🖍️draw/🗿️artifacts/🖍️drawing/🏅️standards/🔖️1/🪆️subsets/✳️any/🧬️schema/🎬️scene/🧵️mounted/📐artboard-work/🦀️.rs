@@ -11,7 +11,6 @@ pub(super) struct ArtboardWork {
     positions: [usize; DEPTH], depth: usize, done: bool, failed: bool,
     segment: usize, pen: [f64;2], origin: [f64;2], has_bounds: bool,
     max_x: f64, max_y: f64,
-    chunk: usize, offset: usize, columns: usize, current: usize, lines: usize, carriage: bool,
 }
 
 #[cfg(test)]
@@ -32,13 +31,15 @@ mod tests {
         let mut group = create_drawing_group_layer(identity("group"),"group");
         if let DrawingLayerNode::Group(body) = &mut group { body.children.push(rect); body.children.push(text); }
         document.layers.push(group);
-        let expected = semio_s_artifact_draw_drawing_geometry::resolve_drawing_artboard(&document).unwrap();
+        let texts = std::collections::BTreeMap::from([("text".to_string(), [2.0, 3.0, 40.0, 50.0])]);
+        let expected = semio_s_artifact_draw_drawing_geometry::resolve_drawing_artboard_measured(&document, &texts).unwrap();
+        let corner = |_: &dyn Utf8Text| Some([42.0, 53.0]);
         let mut work = ArtboardWork::new();
-        assert_eq!(work.step(&document,RetainedCloneGrant::default()),RetainedCloneProgress::default());
+        assert_eq!(work.step(&document,corner,RetainedCloneGrant::default()),RetainedCloneProgress::default());
         assert!(!work.done());
         let grant = RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:std::mem::size_of::<ArtboardWork>(), maximum_depth:1, ..Default::default() };
         let mut turns = 0;
-        while !work.done() { let progress = work.step(&document,grant); assert_eq!(progress.copied_items,1); turns += 1; assert!(turns < 1000); }
+        while !work.done() { let progress = work.step(&document,corner,grant); assert_eq!(progress.copied_items,1); turns += 1; assert!(turns < 1000); }
         assert_eq!(work.dimensions(),Some([expected.width,expected.height]));
     }
 
@@ -47,7 +48,7 @@ mod tests {
         let mut document = DrawingSnapshot::default(); document.artboard = None;
         let mut work = ArtboardWork::new();
         let grant = RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:std::mem::size_of::<ArtboardWork>(), maximum_depth:1, ..Default::default() };
-        work.step(&document,grant);
+        work.step(&document,|_| None,grant);
         assert_eq!(work.dimensions(),Some([1024.0,1024.0]));
     }
 
@@ -62,14 +63,14 @@ mod tests {
         let mut document = DrawingSnapshot::default(); document.artboard = None; document.layers.push(layer);
         let mut work = ArtboardWork::new();
         let grant = RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:std::mem::size_of::<ArtboardWork>(), maximum_depth:1, ..Default::default() };
-        while !work.done() { work.step(&document,grant); }
+        while !work.done() { work.step(&document,|_| None,grant); }
         assert_eq!(work.dimensions(),None);
     }
 }
 
 impl ArtboardWork {
     pub(super) fn new() -> Self {
-        Self { positions: [0; DEPTH], depth: 1, done: false, failed: false, segment: 0, pen: [0.0;2], origin: [0.0;2], has_bounds: false, max_x: 0.0, max_y: 0.0, chunk: 0, offset: 0, columns: 0, current: 0, lines: 1, carriage: false }
+        Self { positions: [0; DEPTH], depth: 1, done: false, failed: false, segment: 0, pen: [0.0;2], origin: [0.0;2], has_bounds: false, max_x: 0.0, max_y: 0.0 }
     }
 
     pub(super) fn done(&self) -> bool { self.done }
@@ -93,7 +94,6 @@ impl ArtboardWork {
     fn next_layer(&mut self) {
         self.positions[self.depth-1] += 1;
         self.segment = 0; self.pen = [0.0;2]; self.origin = [0.0;2]; self.has_bounds = false;
-        self.chunk = 0; self.offset = 0; self.columns = 0; self.current = 0; self.lines = 1; self.carriage = false;
     }
 
     fn rectangle(&mut self, x:f64, y:f64, width:f64, height:f64, matrix:[f64;6]) {
@@ -118,7 +118,7 @@ impl ArtboardWork {
         self.segment += 1;
     }
 
-    pub(super) fn step(&mut self, document:&DrawingSnapshot, grant:RetainedCloneGrant) -> RetainedCloneProgress {
+    pub(super) fn step(&mut self, document:&DrawingSnapshot, text_corner:impl Fn(&dyn Utf8Text) -> Option<[f64;2]>, grant:RetainedCloneGrant) -> RetainedCloneProgress {
         let bytes = std::mem::size_of::<Self>();
         if self.done || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < bytes { return RetainedCloneProgress::default(); }
         match self.current_layer(document) {
@@ -137,25 +137,8 @@ impl ArtboardWork {
             }
             Some(DrawingLayerNode::Image(image)) => { self.rectangle(0.0,0.0,image.width,image.height,drawing_transform_to_matrix(&image.base.transform)); self.next_layer(); }
             Some(DrawingLayerNode::Text(text)) => {
-                for _ in 0..64 {
-                    if self.chunk >= text.content.text_chunk_count() { break; }
-                    let chunk = text.content.text_chunk(self.chunk).unwrap_or("").as_bytes();
-                    if let Some(&byte) = chunk.get(self.offset) {
-                        self.offset += 1;
-                        if byte == b'\n' && self.carriage { self.carriage = false; }
-                        else {
-                            if byte == b'\n' || byte == b'\r' { self.columns = self.columns.max(self.current); self.current = 0; self.lines += 1; }
-                            else if byte & 0xc0 != 0x80 { self.current += 1; }
-                            self.carriage = byte == b'\r';
-                        }
-                    } else { self.chunk += 1; self.offset = 0; }
-                }
-                if self.chunk >= text.content.text_chunk_count() {
-                    let width = (self.columns.max(self.current) as f64 * text.size * 0.6).max(8.0);
-                    let height = (self.lines as f64 * text.size * semio_framework_2d::text::DRAWING_TEXT_LINE_HEIGHT).max(8.0);
-                    self.rectangle(text.x,text.y,width,height,drawing_transform_to_matrix(&text.base.transform));
-                    self.next_layer();
-                }
+                if let Some([x,y]) = text_corner(&text.base.id) { self.max_x = self.max_x.max(x); self.max_y = self.max_y.max(y); }
+                self.next_layer();
             }
             Some(DrawingLayerNode::Boolean(_) | DrawingLayerNode::Trace(_)) => self.next_layer(),
         }

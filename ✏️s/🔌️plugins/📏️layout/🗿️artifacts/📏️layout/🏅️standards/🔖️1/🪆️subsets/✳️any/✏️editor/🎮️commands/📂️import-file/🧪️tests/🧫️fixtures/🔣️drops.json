@@ -1,0 +1,15 @@
+{
+  "placements": [
+    { "name": "photo.png", "payload": "data:image/png;base64,iVBORw0KGgo=", "x": 300, "y": 200, "card": "image" },
+    { "name": "part.stl", "payload": "data:application/octet-stream;base64,c29saWQ=", "x": 300, "y": 200, "card": "model" },
+    { "name": "mark.svg", "payload": "data:image/svg+xml;base64,PHN2Zy8+", "x": 120, "y": 80, "card": "vector" }
+  ],
+  "together": [
+    { "x": 300, "y": 200, "names": ["part.obj", "scan.ply", "mesh.glb"] },
+    { "x": null, "y": null, "names": ["a.stl", "b.stl", "c.stl", "d.stl"] }
+  ],
+  "refusals": [
+    { "name": "notes.zip", "payload": "data:application/zip;base64,UEs=" },
+    { "name": "photo.png", "payload": "https://example.invalid/photo.png" }
+  ]
+}

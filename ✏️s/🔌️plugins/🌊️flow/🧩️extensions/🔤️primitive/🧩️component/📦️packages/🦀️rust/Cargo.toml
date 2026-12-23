@@ -18,7 +18,7 @@ deployment-directory = "🔤️flow-extension-primitive"
 component-kind = "extension"
 extends = "flow"
 contributes = ["flow.extension"]
-activates-on = ["on-node-kind:core"]
+activates-on = ["on-node-kind:primitive"]
 
 [lib]
 crate-type = ["cdylib"]

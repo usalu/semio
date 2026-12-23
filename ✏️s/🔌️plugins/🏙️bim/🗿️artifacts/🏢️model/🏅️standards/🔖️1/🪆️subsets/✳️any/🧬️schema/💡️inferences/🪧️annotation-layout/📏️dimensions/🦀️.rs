@@ -57,8 +57,8 @@ fn extension(foot: Point2, mark: Point2, gap: f64, overshoot: f64) -> Option<Lin
 }
 
 /// 📏️ The layout of one dimension. Anchors that cannot be resolved leave the layout incomplete: it then carries no segment and no total, and the reasons say why.
-pub fn layout_of(snapshot: &ModelSnapshot, inputs: &Inputs<'_>, dimension: &Dimension) -> DimensionLayout {
-    let style = marks_of(snapshot, &dimension.style);
+pub fn layout_of(snapshot: &ModelSnapshot, inputs: &Inputs<'_>, dimension: &Dimension, scale: u32) -> DimensionLayout {
+    let style = marks_of(snapshot, &dimension.style, scale);
     let resolved: Vec<Result<Reference, Reason>> = dimension.anchors.iter().map(|anchor| resolve(snapshot, inputs, anchor)).collect();
     let mut layout = DimensionLayout { style, angle: dimension.angle, anchors: Vec::new(), segments: Vec::new(), total: 0.0, total_text: String::new(), lock_difference: None, complete: false };
     let direction = (dimension.angle.cos(), dimension.angle.sin());

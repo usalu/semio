@@ -266,6 +266,14 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 semio_framework::kernel::Effect::IconRenderExport { items } => {
                     self.opening.enqueue_icon_export(items);
                 }
+                semio_framework::kernel::Effect::PublishEvent { topic, payload } if topic == crate::artifact_access::ARTIFACT_REQUEST_TOPIC_V1 => {
+                    let (owner, instance) = action_owner.clone().or_else(|| self.document_effect_session()).unwrap_or_else(|| (controller_id.to_string(), 0));
+                    let capabilities = semio_renderer_wgpu_host_base::plugin_catalog::plugin_catalog_v1().plugins.iter().find(|row| row.plugin_id == owner).map(|row| row.capabilities.clone()).unwrap_or_default();
+                    for reply in crate::artifact_access::answer_artifact_request_v1(&payload, &format!("{owner}:{instance}"), &capabilities, None) {
+                        let action = ActionDescriptor { controller_id: controller_id.to_string(), action: reply.action, args: Some(reply.args) };
+                        if let Some(owner) = action_owner.clone() { self.settle.deferred_actions.push_owned(action, owner); } else { self.settle.deferred_actions.push(action); }
+                    }
+                }
                 semio_framework::kernel::Effect::VideoRenderExport { filename, program } => {
                     let owner = self.docs.session.as_ref().map_or_else(|| controller_id.to_string(), |session| session.plugin_id.clone());
                     let capabilities = semio_renderer_wgpu_host_base::plugin_catalog::plugin_catalog_v1().plugins.iter().find(|row| row.plugin_id == owner).map(|row| row.capabilities.clone()).unwrap_or_default();
@@ -295,6 +303,22 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                             self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), action_owner, controller_id: controller_id.into(), effects });
                             return;
                         }
+                    }
+                }
+                semio_framework::kernel::Effect::OpenWindow { kind, params, .. } => {
+                    use semio_framework_value::DslValue;
+                    let text = |key: &str| params.get(key).and_then(DslValue::as_str).map(str::to_string);
+                    let mut focus = vec![(semio_framework::FOCUS_WINDOW_ARG_KIND.to_string(), DslValue::String(kind.0.clone()))];
+                    if let Some(fallback) = text(semio_framework::FOCUS_WINDOW_ARG_FALLBACK) {
+                        focus.push((semio_framework::FOCUS_WINDOW_ARG_FALLBACK.to_string(), DslValue::String(fallback)));
+                    }
+                    self.settle.deferred_actions.push(ActionDescriptor { controller_id: "framework".into(), action: semio_framework::FOCUS_WINDOW_ACTION_ID.into(), args: Some(DslValue::object(focus)) });
+                    if let Some(seed) = text("action") {
+                        let mut args: Vec<(String, DslValue)> = params.get("args").and_then(DslValue::as_object).map(|entries| entries.iter().cloned().collect()).unwrap_or_default();
+                        args.retain(|(key, _)| key != "windowId" && key != "windowKindId");
+                        args.push(("windowKindId".to_string(), DslValue::String(kind.0)));
+                        let action = ActionDescriptor { controller_id: controller_id.to_string(), action: seed, args: Some(DslValue::object(args)) };
+                        if let Some(owner) = action_owner.clone() { self.settle.deferred_actions.push_owned(action, owner); } else { self.settle.deferred_actions.push(action); }
                     }
                 }
                 #[cfg(target_arch = "wasm32")]

@@ -22,7 +22,7 @@ pub fn walls_of<'a>(snapshot: &ModelSnapshot, ids: &'a [String], selected: &'a [
 }
 
 pub fn handle(payload: &FlipWalls, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
-    let listed = ctx.named(&payload.ids);
+    let listed = ctx.named(&payload.ids)?;
     let walls = walls_of(doc.snapshot, &listed, &ctx.selected);
     if walls.is_empty() {
         return Err(fault("bim.flip.wall-missing", "no wall to flip among the targets"));

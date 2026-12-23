@@ -2,9 +2,1599 @@
   "schema": "spatial.interaction",
   "id": "transform.rotate",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Rotate", "de": "Drehen" },
-    "reuse": { "en": "Rotate", "de": "Drehen" }
+  "label": {"native": {"en": "Rotate", "de": "Drehen"}, "reuse": {"en": "Rotate", "de": "Drehen"}},
+  "key": "z",
+  "produces": {"typology": "spatial.shape.transform.rotate"},
+  "definitions": [
+    {
+      "name": "pointerX",
+      "value": {
+        "kind": "call",
+        "function": "component",
+        "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}, {"kind": "const", "value": 0}]
+      }
+    },
+    {
+      "name": "pointerY",
+      "value": {
+        "kind": "call",
+        "function": "component",
+        "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}, {"kind": "const", "value": 1}]
+      }
+    },
+    {
+      "name": "angleSnapOn",
+      "value": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+        "right": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "pointerArmX",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "definition", "name": "pointerX"},
+        "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}, {"kind": "index", "index": 0}]}
+      }
+    },
+    {
+      "name": "pointerArmY",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "definition", "name": "pointerY"},
+        "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}, {"kind": "index", "index": 1}]}
+      }
+    },
+    {
+      "name": "referenceArm",
+      "value": {
+        "kind": "call",
+        "function": "sub",
+        "args": [
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "referenceA"}]},
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]}
+        ]
+      }
+    },
+    {
+      "name": "turnedArmVector",
+      "value": {
+        "kind": "call",
+        "function": "rotateZ",
+        "args": [
+          {"kind": "definition", "name": "referenceArm"},
+          {"kind": "call", "function": "radians", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angle"}]}]}
+        ]
+      }
+    },
+    {
+      "name": "turnedPosition",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]}, {"kind": "definition", "name": "turnedArmVector"}]
+      }
+    },
+    {
+      "name": "turnedReference",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]}},
+        "then": {"kind": "definition", "name": "turnedPosition"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "angleSnapStep",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "angleSnapOn"},
+        "then": {"kind": "call", "function": "radians", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angleStep"}]}]},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "referenceArmX",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "referenceA"}, {"kind": "index", "index": 0}]},
+        "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}, {"kind": "index", "index": 0}]}
+      }
+    },
+    {
+      "name": "referenceArmY",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "referenceA"}, {"kind": "index", "index": 1}]},
+        "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}, {"kind": "index", "index": 1}]}
+      }
+    },
+    {
+      "name": "selectedCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "rawTurnRadians",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "call", "function": "atan2", "args": [{"kind": "definition", "name": "pointerArmY"}, {"kind": "definition", "name": "pointerArmX"}]},
+        "right": {
+          "kind": "call",
+          "function": "atan2",
+          "args": [{"kind": "definition", "name": "referenceArmY"}, {"kind": "definition", "name": "referenceArmX"}]
+        }
+      }
+    },
+    {
+      "name": "snappedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "else": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
+      }
+    },
+    {
+      "name": "turnAngle",
+      "value": {
+        "kind": "let",
+        "bindings": [{"name": "raw", "value": {"kind": "call", "function": "degrees", "args": [{"kind": "definition", "name": "rawTurnRadians"}]}}],
+        "in": {
+          "kind": "let",
+          "bindings": [
+            {
+              "name": "turn",
+              "value": {
+                "kind": "if",
+                "condition": {"kind": "binop", "operation": ">", "left": {"kind": "var", "name": "raw"}, "right": {"kind": "const", "value": 180}},
+                "then": {"kind": "binop", "operation": "-", "left": {"kind": "var", "name": "raw"}, "right": {"kind": "const", "value": 360}},
+                "else": {
+                  "kind": "if",
+                  "condition": {"kind": "binop", "operation": "<=", "left": {"kind": "var", "name": "raw"}, "right": {"kind": "const", "value": -180}},
+                  "then": {"kind": "binop", "operation": "+", "left": {"kind": "var", "name": "raw"}, "right": {"kind": "const", "value": 360}},
+                  "else": {"kind": "var", "name": "raw"}
+                }
+              }
+            }
+          ],
+          "in": {
+            "kind": "if",
+            "condition": {"kind": "definition", "name": "angleSnapOn"},
+            "then": {
+              "kind": "call",
+              "function": "snapTo",
+              "args": [{"kind": "var", "name": "turn"}, {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angleStep"}]}]
+            },
+            "else": {"kind": "var", "name": "turn"}
+          }
+        }
+      }
+    },
+    {
+      "name": "previewAngle",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+        "then": {"kind": "definition", "name": "turnAngle"},
+        "else": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angle"}]}
+      }
+    },
+    {
+      "name": "turnRadians",
+      "value": {"kind": "call", "function": "radians", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angle"}]}]}
+    },
+    {
+      "name": "turnedBoxes",
+      "value": {
+        "kind": "sequence",
+        "count": {"kind": "definition", "name": "selectedCount"},
+        "index": "j",
+        "item": {
+          "kind": "let",
+          "bindings": [
+            {
+              "name": "low",
+              "value": {
+                "kind": "call",
+                "function": "field",
+                "args": [
+                  {
+                    "kind": "call",
+                    "function": "item",
+                    "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}, {"kind": "var", "name": "j"}]
+                  },
+                  {"kind": "const", "value": "min"}
+                ]
+              }
+            },
+            {
+              "name": "high",
+              "value": {
+                "kind": "call",
+                "function": "field",
+                "args": [
+                  {
+                    "kind": "call",
+                    "function": "item",
+                    "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}, {"kind": "var", "name": "j"}]
+                  },
+                  {"kind": "const", "value": "max"}
+                ]
+              }
+            }
+          ],
+          "in": {
+            "kind": "object",
+            "fields": {
+              "origin": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]},
+                  {
+                    "kind": "call",
+                    "function": "rotateZ",
+                    "args": [
+                      {
+                        "kind": "call",
+                        "function": "sub",
+                        "args": [{"kind": "var", "name": "low"}, {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]}]
+                      },
+                      {"kind": "definition", "name": "turnRadians"}
+                    ]
+                  }
+                ]
+              },
+              "extent": {
+                "kind": "vector",
+                "x": {
+                  "kind": "call",
+                  "function": "max",
+                  "args": [
+                    {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "high"}, {"kind": "const", "value": 0}]},
+                      "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "low"}, {"kind": "const", "value": 0}]}
+                    },
+                    {"kind": "const", "value": 0.01}
+                  ]
+                },
+                "y": {
+                  "kind": "call",
+                  "function": "max",
+                  "args": [
+                    {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "high"}, {"kind": "const", "value": 1}]},
+                      "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "low"}, {"kind": "const", "value": 1}]}
+                    },
+                    {"kind": "const", "value": 0.01}
+                  ]
+                },
+                "z": {
+                  "kind": "call",
+                  "function": "max",
+                  "args": [
+                    {
+                      "kind": "binop",
+                      "operation": "-",
+                      "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "high"}, {"kind": "const", "value": 2}]},
+                      "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "low"}, {"kind": "const", "value": 2}]}
+                    },
+                    {"kind": "const", "value": 0.01}
+                  ]
+                }
+              },
+              "yaw": {"kind": "definition", "name": "turnRadians"}
+            }
+          }
+        }
+      }
+    }
+  ],
+  "guards": [
+    {"name": "hasSelectionTargets", "expr": {"kind": "notEmpty", "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]}}},
+    {
+      "name": "offCenter",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "distance",
+          "a": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]},
+          "b": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
+        },
+        "right": {"kind": "const", "value": 1e-09}
+      }
+    },
+    {
+      "name": "typedAngle",
+      "expr": {
+        "kind": "binop",
+        "operation": "!=",
+        "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+        "right": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "hasAngle",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]}},
+          {
+            "kind": "binop",
+            "operation": "!=",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angle"}]},
+            "right": {"kind": "const", "value": 0}
+          }
+        ]
+      }
+    },
+    {
+      "name": "stepOff",
+      "expr": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+        "right": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "stepFifteen",
+      "expr": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+        "right": {"kind": "const", "value": 15}
+      }
+    },
+    {
+      "name": "stepFortyFive",
+      "expr": {
+        "kind": "binop",
+        "operation": "==",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+        "right": {"kind": "const", "value": 45}
+      }
+    },
+    {"name": "replacesOriginal", "expr": {"kind": "not", "arg": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]}}}
+  ],
+  "machine": {
+    "initial": "idle",
+    "states": [
+      {
+        "name": "idle",
+        "on": [
+          {
+            "event": "start",
+            "transitions": [
+              {
+                "target": "select_objects_to_rotate",
+                "key": "s",
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "const", "value": [0, 0, 0]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "const", "value": {}}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+                    "value": {"kind": "const", "value": false}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "center"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "referenceA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "referenceB"}]}}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "select_objects_to_rotate",
+        "selection": {
+          "accept": ["vertex", "edge", "wire", "face", "shell", "solid"],
+          "multiple": true,
+          "prompt": {
+            "native": {"en": "Select the objects to rotate", "de": "Objekte zum Drehen auswählen"},
+            "reuse": {"en": "Select the objects to rotate", "de": "Objekte zum Drehen auswählen"}
+          }
+        },
+        "on": [
+          {
+            "event": "selection.changed",
+            "transitions": [
+              {
+                "target": "select_objects_to_rotate",
+                "key": "s",
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.addSelection",
+                    "params": {
+                      "field": {"kind": "const", "value": "targets"},
+                      "targets": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "center_of_rotation",
+                "guard": "hasSelectionTargets",
+                "key": "f",
+                "label": {"native": {"en": "Finish selection", "de": "Auswahl beenden"}, "reuse": {"en": "Finish selection", "de": "Auswahl beenden"}}
+              }
+            ]
+          },
+          {
+            "event": "contextmenu",
+            "transitions": [
+              {
+                "target": "center_of_rotation",
+                "guard": "hasSelectionTargets",
+                "key": "RightClick",
+                "label": {"native": {"en": "Finish selection", "de": "Auswahl beenden"}, "reuse": {"en": "Finish selection", "de": "Auswahl beenden"}}
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_objects_to_rotate",
+                "key": "u",
+                "label": {"native": {"en": "Clear selection", "de": "Auswahl leeren"}, "reuse": {"en": "Clear selection", "de": "Auswahl leeren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          }
+        ]
+      },
+      {
+        "name": "center_of_rotation",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "angle_or_first_reference_point",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "center"},
+                      "point": {"kind": "definition", "name": "snappedPoint"}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "center"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "angle_or_first_reference_point",
+                "key": "f",
+                "label": {
+                  "native": {"en": "Use selection centre", "de": "Auswahlmitte verwenden"},
+                  "reuse": {"en": "Use selection centre", "de": "Auswahlmitte verwenden"}
+                },
+                "effects": [
+                  {"mutation": "action", "action": "command.selectionBboxCenter", "params": {"field": {"kind": "const", "value": "center"}}},
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.angleStep",
+            "transitions": [
+              {
+                "guard": "stepOff",
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"},
+                  "reuse": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 15}
+                  }
+                ]
+              },
+              {
+                "guard": "stepFifteen",
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"},
+                  "reuse": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 45}
+                  }
+                ]
+              },
+              {
+                "guard": "stepFortyFive",
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"},
+                  "reuse": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 90}
+                  }
+                ]
+              },
+              {
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"},
+                  "reuse": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 0}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.keepOriginal",
+            "transitions": [
+              {
+                "guard": "replacesOriginal",
+                "key": "k",
+                "label": {"native": {"en": "Keep the original", "de": "Original behalten"}, "reuse": {"en": "Keep the original", "de": "Original behalten"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              },
+              {
+                "key": "k",
+                "label": {
+                  "native": {"en": "Replace the original", "de": "Original ersetzen"},
+                  "reuse": {"en": "Replace the original", "de": "Original ersetzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+                    "value": {"kind": "const", "value": false}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_objects_to_rotate",
+                "key": "u",
+                "label": {"native": {"en": "Back to selection", "de": "Zurück zur Auswahl"}, "reuse": {"en": "Back to selection", "de": "Zurück zur Auswahl"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "center"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          }
+        ]
+      },
+      {
+        "name": "angle_or_first_reference_point",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "second_reference_point",
+                "guard": "offCenter",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "referenceA"},
+                      "point": {"kind": "definition", "name": "snappedPoint"}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "referenceA"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.angle",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "typedAngle",
+                "key": "n",
+                "label": {"native": {"en": "Typed angle", "de": "Winkel eingeben"}, "reuse": {"en": "Typed angle", "de": "Winkel eingeben"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "hasAngle",
+                "key": "f",
+                "label": {"native": {"en": "Apply angle", "de": "Winkel anwenden"}, "reuse": {"en": "Apply angle", "de": "Winkel anwenden"}}
+              }
+            ]
+          },
+          {
+            "event": "mode.angleStep",
+            "transitions": [
+              {
+                "guard": "stepOff",
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"},
+                  "reuse": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 15}
+                  }
+                ]
+              },
+              {
+                "guard": "stepFifteen",
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"},
+                  "reuse": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 45}
+                  }
+                ]
+              },
+              {
+                "guard": "stepFortyFive",
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"},
+                  "reuse": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 90}
+                  }
+                ]
+              },
+              {
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"},
+                  "reuse": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 0}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.keepOriginal",
+            "transitions": [
+              {
+                "guard": "replacesOriginal",
+                "key": "k",
+                "label": {"native": {"en": "Keep the original", "de": "Original behalten"}, "reuse": {"en": "Keep the original", "de": "Original behalten"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              },
+              {
+                "key": "k",
+                "label": {
+                  "native": {"en": "Replace the original", "de": "Original ersetzen"},
+                  "reuse": {"en": "Replace the original", "de": "Original ersetzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+                    "value": {"kind": "const", "value": false}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "center_of_rotation",
+                "key": "u",
+                "label": {
+                  "native": {"en": "Pick the centre again", "de": "Zentrum neu wählen"},
+                  "reuse": {"en": "Pick the centre again", "de": "Zentrum neu wählen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.undoPick",
+                    "params": {"field": {"kind": "const", "value": "points"}, "clearKeys": {"kind": "const", "value": ["center"]}}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "center"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          }
+        ]
+      },
+      {
+        "name": "second_reference_point",
+        "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]},
+                    "value": {"kind": "definition", "name": "turnAngle"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "offCenter",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "referenceB"},
+                      "point": {"kind": "definition", "name": "snappedPoint"}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "referenceB"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]},
+                    "value": {"kind": "definition", "name": "turnAngle"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.angle",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "typedAngle",
+                "key": "n",
+                "label": {"native": {"en": "Typed angle", "de": "Winkel eingeben"}, "reuse": {"en": "Typed angle", "de": "Winkel eingeben"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "hasAngle",
+                "key": "f",
+                "label": {"native": {"en": "Apply angle", "de": "Winkel anwenden"}, "reuse": {"en": "Apply angle", "de": "Winkel anwenden"}}
+              }
+            ]
+          },
+          {
+            "event": "mode.angleStep",
+            "transitions": [
+              {
+                "guard": "stepOff",
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"},
+                  "reuse": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 15}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]},
+                    "value": {"kind": "definition", "name": "previewAngle"}
+                  }
+                ]
+              },
+              {
+                "guard": "stepFifteen",
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"},
+                  "reuse": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 45}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]},
+                    "value": {"kind": "definition", "name": "previewAngle"}
+                  }
+                ]
+              },
+              {
+                "guard": "stepFortyFive",
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"},
+                  "reuse": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 90}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]},
+                    "value": {"kind": "definition", "name": "previewAngle"}
+                  }
+                ]
+              },
+              {
+                "key": "a",
+                "label": {
+                  "native": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"},
+                  "reuse": {"en": "Cycle angle snap", "de": "Winkelraster wechseln"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angleStep"}]},
+                    "value": {"kind": "const", "value": 0}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]},
+                    "value": {"kind": "definition", "name": "previewAngle"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.keepOriginal",
+            "transitions": [
+              {
+                "guard": "replacesOriginal",
+                "key": "k",
+                "label": {"native": {"en": "Keep the original", "de": "Original behalten"}, "reuse": {"en": "Keep the original", "de": "Original behalten"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              },
+              {
+                "key": "k",
+                "label": {
+                  "native": {"en": "Replace the original", "de": "Original ersetzen"},
+                  "reuse": {"en": "Replace the original", "de": "Original ersetzen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+                    "value": {"kind": "const", "value": false}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "angle_or_first_reference_point",
+                "key": "u",
+                "label": {
+                  "native": {"en": "Pick the reference again", "de": "Bezugspunkt neu wählen"},
+                  "reuse": {"en": "Pick the reference again", "de": "Bezugspunkt neu wählen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.undoPick",
+                    "params": {"field": {"kind": "const", "value": "points"}, "clearKeys": {"kind": "const", "value": ["referenceA", "referenceB"]}}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "referenceA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          }
+        ]
+      },
+      {"name": "committed", "final": true}
+    ]
+  },
+  "display": {
+    "states": [
+      {
+        "state": "select_objects_to_rotate",
+        "items": [
+          {
+            "kind": "label",
+            "id": "select_objects_to_rotate-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Select the objects to rotate, then press Enter or right-click",
+                "de": "Objekte zum Drehen auswählen, dann Enter oder Rechtsklick"
+              },
+              "reuse": {
+                "en": "Select the objects to rotate, then press Enter or right-click",
+                "de": "Objekte zum Drehen auswählen, dann Enter oder Rechtsklick"
+              }
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "preview",
+            "id": "select_objects_to_rotate-preview",
+            "role": "preview",
+            "previewKind": "selected-objects",
+            "params": {
+              "cursor": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
+            }
+          },
+          {
+            "kind": "label",
+            "id": "nothing-selected",
+            "role": "info",
+            "text": {
+              "native": {"en": "Select at least one object", "de": "Mindestens ein Objekt auswählen"},
+              "reuse": {"en": "Select at least one object", "de": "Mindestens ein Objekt auswählen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "selectedCount"}, "right": {"kind": "const", "value": 0}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "objects",
+                "label": {"native": {"en": "Selected objects", "de": "Ausgewählte Objekte"}, "reuse": {"en": "Selected objects", "de": "Ausgewählte Objekte"}},
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "state": "center_of_rotation",
+        "items": [
+          {
+            "kind": "label",
+            "id": "center_of_rotation-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click the centre of rotation, or press Enter for the selection centre",
+                "de": "Drehzentrum anklicken oder Enter für die Auswahlmitte"
+              },
+              "reuse": {
+                "en": "Click the centre of rotation, or press Enter for the selection centre",
+                "de": "Drehzentrum anklicken oder Enter für die Auswahlmitte"
+              }
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "preview",
+            "id": "center_of_rotation-preview",
+            "role": "preview",
+            "previewKind": "point",
+            "params": {
+              "cursor": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
+            }
+          },
+          {
+            "kind": "point",
+            "id": "center_of_rotation-cursor",
+            "role": "cursor",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "label",
+            "id": "step",
+            "role": "info",
+            "text": {"native": {"en": "Angle snap {step}", "de": "Winkelraster {step}"}, "reuse": {"en": "Angle snap {step}", "de": "Winkelraster {step}"}},
+            "position": {"kind": "const", "value": [0, 0.25, 1.3]},
+            "values": {"step": {"value": {"kind": "definition", "name": "angleSnapStep"}, "quantity": "angle"}},
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "kept",
+            "role": "info",
+            "text": {
+              "native": {"en": "The original is kept (k)", "de": "Das Original bleibt (k)"},
+              "reuse": {"en": "The original is kept (k)", "de": "Das Original bleibt (k)"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+              "then": {"kind": "const", "value": [0, 0.25, 1.0]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "objects",
+                "label": {"native": {"en": "Objects to rotate", "de": "Zu drehende Objekte"}, "reuse": {"en": "Objects to rotate", "de": "Zu drehende Objekte"}},
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count"
+              },
+              {
+                "id": "x",
+                "label": {"native": {"en": "Centre X", "de": "Zentrum X"}, "reuse": {"en": "Centre X", "de": "Zentrum X"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 0}]},
+                "quantity": "length"
+              },
+              {
+                "id": "y",
+                "label": {"native": {"en": "Centre Y", "de": "Zentrum Y"}, "reuse": {"en": "Centre Y", "de": "Zentrum Y"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 1}]},
+                "quantity": "length"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "state": "angle_or_first_reference_point",
+        "items": [
+          {
+            "kind": "label",
+            "id": "angle_or_first_reference_point-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click the reference direction or type the angle in degrees. a angle snap, u back",
+                "de": "Bezugsrichtung anklicken oder Winkel in Grad eingeben. a Winkelraster, u zurück"
+              },
+              "reuse": {
+                "en": "Click the reference direction or type the angle in degrees. a angle snap, u back",
+                "de": "Bezugsrichtung anklicken oder Winkel in Grad eingeben. a Winkelraster, u zurück"
+              }
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "preview",
+            "id": "angle_or_first_reference_point-preview",
+            "role": "preview",
+            "previewKind": "angle-reference",
+            "params": {
+              "cursor": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
+            }
+          },
+          {
+            "kind": "segment",
+            "id": "angle_or_first_reference_point-rubber",
+            "role": "preview",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]},
+            "to": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+          },
+          {
+            "kind": "point",
+            "id": "angle_or_first_reference_point-cursor",
+            "role": "cursor",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "label",
+            "id": "step",
+            "role": "info",
+            "text": {"native": {"en": "Angle snap {step}", "de": "Winkelraster {step}"}, "reuse": {"en": "Angle snap {step}", "de": "Winkelraster {step}"}},
+            "position": {"kind": "const", "value": [0, 0.25, 1.3]},
+            "values": {"step": {"value": {"kind": "definition", "name": "angleSnapStep"}, "quantity": "angle"}},
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "kept",
+            "role": "info",
+            "text": {
+              "native": {"en": "The original is kept (k)", "de": "Das Original bleibt (k)"},
+              "reuse": {"en": "The original is kept (k)", "de": "Das Original bleibt (k)"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+              "then": {"kind": "const", "value": [0, 0.25, 1.0]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "radius",
+                "label": {"native": {"en": "Reference radius", "de": "Bezugsradius"}, "reuse": {"en": "Reference radius", "de": "Bezugsradius"}},
+                "value": {
+                  "kind": "distance",
+                  "a": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]},
+                  "b": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "angle",
+                "label": {"native": {"en": "Typed angle", "de": "Eingegebener Winkel"}, "reuse": {"en": "Typed angle", "de": "Eingegebener Winkel"}},
+                "value": {
+                  "kind": "call",
+                  "function": "radians",
+                  "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angle"}]}]
+                },
+                "quantity": "angle"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "state": "second_reference_point",
+        "items": [
+          {
+            "kind": "label",
+            "id": "second_reference_point-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click the new direction or type the angle in degrees. a angle snap, u back",
+                "de": "Neue Richtung anklicken oder Winkel in Grad eingeben. a Winkelraster, u zurück"
+              },
+              "reuse": {
+                "en": "Click the new direction or type the angle in degrees. a angle snap, u back",
+                "de": "Neue Richtung anklicken oder Winkel in Grad eingeben. a Winkelraster, u zurück"
+              }
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "preview",
+            "id": "second_reference_point-preview",
+            "role": "preview",
+            "previewKind": "rotate-preview",
+            "params": {
+              "cursor": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+              "angle": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angle"}]}
+            }
+          },
+          {
+            "kind": "segment",
+            "id": "reference-arm",
+            "role": "info",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]},
+            "to": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "referenceA"}]}
+          },
+          {
+            "kind": "segment",
+            "id": "turned-arm",
+            "role": "preview",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]},
+            "to": {"kind": "definition", "name": "turnedReference"}
+          },
+          {
+            "kind": "segment",
+            "id": "second_reference_point-rubber",
+            "role": "preview",
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]},
+            "to": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+          },
+          {
+            "kind": "angle",
+            "id": "sweep",
+            "role": "info",
+            "center": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]},
+            "from": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "referenceA"}]},
+            "to": {"kind": "definition", "name": "turnedReference"}
+          },
+          {
+            "kind": "point",
+            "id": "second_reference_point-cursor",
+            "role": "cursor",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "label",
+            "id": "step",
+            "role": "info",
+            "text": {"native": {"en": "Angle snap {step}", "de": "Winkelraster {step}"}, "reuse": {"en": "Angle snap {step}", "de": "Winkelraster {step}"}},
+            "position": {"kind": "const", "value": [0, 0.25, 1.3]},
+            "values": {"step": {"value": {"kind": "definition", "name": "angleSnapStep"}, "quantity": "angle"}},
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "angle-value",
+            "role": "info",
+            "text": {"native": {"en": "Angle {a}", "de": "Winkel {a}"}, "reuse": {"en": "Angle {a}", "de": "Winkel {a}"}},
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]}},
+              "then": {"kind": "definition", "name": "turnedReference"},
+              "else": {"kind": "const", "value": null}
+            },
+            "values": {
+              "a": {
+                "value": {
+                  "kind": "call",
+                  "function": "radians",
+                  "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angle"}]}]
+                },
+                "quantity": "angle"
+              }
+            }
+          },
+          {
+            "kind": "label",
+            "id": "no-turn",
+            "role": "info",
+            "text": {
+              "native": {"en": "The angle is zero; nothing would change", "de": "Der Winkel ist null; es ändert sich nichts"},
+              "reuse": {"en": "The angle is zero; nothing would change", "de": "Der Winkel ist null; es ändert sich nichts"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "all",
+                "args": [
+                  {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "angle"}]}},
+                  {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angle"}]},
+                    "right": {"kind": "const", "value": 0}
+                  }
+                ]
+              },
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "kept",
+            "role": "info",
+            "text": {
+              "native": {"en": "The original is kept (k)", "de": "Das Original bleibt (k)"},
+              "reuse": {"en": "The original is kept (k)", "de": "Das Original bleibt (k)"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]},
+              "then": {"kind": "const", "value": [0, 0.25, 1.0]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {"kind": "parts", "id": "ghosts", "role": "preview", "parts": {"kind": "definition", "name": "turnedBoxes"}},
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "angle",
+                "label": {
+                  "native": {"en": "Angle (counter-clockwise positive)", "de": "Winkel (gegen den Uhrzeigersinn positiv)"},
+                  "reuse": {"en": "Angle (counter-clockwise positive)", "de": "Winkel (gegen den Uhrzeigersinn positiv)"}
+                },
+                "value": {
+                  "kind": "call",
+                  "function": "radians",
+                  "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "angle"}]}]
+                },
+                "quantity": "angle"
+              },
+              {
+                "id": "step",
+                "label": {"native": {"en": "Angle snap", "de": "Winkelraster"}, "reuse": {"en": "Angle snap", "de": "Winkelraster"}},
+                "value": {"kind": "definition", "name": "angleSnapStep"},
+                "quantity": "angle"
+              },
+              {
+                "id": "objects",
+                "label": {"native": {"en": "Objects to rotate", "de": "Zu drehende Objekte"}, "reuse": {"en": "Objects to rotate", "de": "Zu drehende Objekte"}},
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count"
+              }
+            ]
+          }
+        ]
+      }
+    ]
   },
   "interaction": {
     "spatialGroundPick": true,
@@ -27,856 +1617,17 @@
       }
     ]
   },
-  "machine": {
-    "initial": "idle",
-    "states": [
-      {
-        "name": "idle",
-        "on": [
-          {
-            "event": "start",
-            "transitions": [
-              {
-                "target": "select_objects_to_rotate",
-                "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
-                "effects": [
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": [0, 0, 0]
-                    }
-                  },
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
-                  },
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "name": "select_objects_to_rotate",
-        "selection": {
-          "accept": ["vertex", "edge", "wire", "face", "shell", "solid"],
-          "multiple": true,
-          "prompt": {
-            "native": { "en": "Select objects to rotate", "de": "Zu drehende Objekte auswählen" },
-            "reuse": { "en": "Select objects to rotate", "de": "Zu drehende Objekte auswählen" }
-          }
-        },
-        "on": [
-          {
-            "event": "selection.changed",
-            "transitions": [
-              {
-                "target": "select_objects_to_rotate",
-                "key": "s",
-                "label": {
-                  "native": { "en": "Select", "de": "Auswählen" },
-                  "reuse": { "en": "Select", "de": "Auswählen" }
-                },
-                "effects": [
-                  {
-                    "mutation": "action",
-                    "action": "command.addSelection",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "targets"
-                      },
-                      "targets": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "targets"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "event": "confirm",
-            "transitions": [
-              {
-                "target": "center_of_rotation",
-                "key": "Enter",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
-              }
-            ]
-          },
-          {
-            "event": "contextmenu",
-            "transitions": [
-              {
-                "target": "center_of_rotation",
-                "key": "RightClick",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "name": "center_of_rotation",
-        "on": [
-          {
-            "event": "pointer.move",
-            "transitions": [
-              {
-                "transient": true,
-                "effects": [
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "event": "pointer.down",
-            "transitions": [
-              {
-                "target": "angle_or_first_reference_point",
-                "effects": [
-                  {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "center"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "name": "angle_or_first_reference_point",
-        "on": [
-          {
-            "event": "pointer.move",
-            "transitions": [
-              {
-                "transient": true,
-                "effects": [
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "event": "pointer.down",
-            "transitions": [
-              {
-                "target": "second_reference_point",
-                "effects": [
-                  {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "referenceA"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "event": "set.angle",
-            "transitions": [
-              {
-                "target": "second_reference_point",
-                "key": "n",
-                "label": {
-                  "native": { "en": "Apply Number", "de": "Zahl anwenden" },
-                  "reuse": { "en": "Apply Number", "de": "Zahl anwenden" }
-                },
-                "effects": [
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "angle"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "value"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "name": "second_reference_point",
-        "on": [
-          {
-            "event": "pointer.move",
-            "transitions": [
-              {
-                "transient": true,
-                "effects": [
-                  {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "event": "pointer.down",
-            "transitions": [
-              {
-                "target": "committed",
-                "effects": [
-                  {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "referenceB"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "name": "committed",
-        "final": true
-      }
-    ]
-  },
-  "display": {
-    "states": [
-      {
-        "state": "select_objects_to_rotate",
-        "items": [
-          {
-            "kind": "label",
-            "id": "select_objects_to_rotate-prompt",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Select objects to rotate", "de": "Zu drehende Objekte auswählen" },
-              "reuse": { "en": "Select objects to rotate", "de": "Zu drehende Objekte auswählen" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          },
-          {
-            "kind": "preview",
-            "id": "select_objects_to_rotate-preview",
-            "role": "preview",
-            "previewKind": "selected-objects",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
-            }
-          }
-        ]
-      },
-      {
-        "state": "center_of_rotation",
-        "items": [
-          {
-            "kind": "label",
-            "id": "center_of_rotation-prompt",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Center of rotation", "de": "Drehzentrum" },
-              "reuse": { "en": "Center of rotation", "de": "Drehzentrum" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          },
-          {
-            "kind": "preview",
-            "id": "center_of_rotation-preview",
-            "role": "preview",
-            "previewKind": "point",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "kind": "point",
-            "id": "center_of_rotation-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "segment",
-            "id": "center_of_rotation-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
-            },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "state": "angle_or_first_reference_point",
-        "items": [
-          {
-            "kind": "label",
-            "id": "angle_or_first_reference_point-prompt",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Angle or first reference point", "de": "Winkel oder erster Referenzpunkt" },
-              "reuse": { "en": "Angle or first reference point", "de": "Winkel oder erster Referenzpunkt" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          },
-          {
-            "kind": "preview",
-            "id": "angle_or_first_reference_point-preview",
-            "role": "preview",
-            "previewKind": "angle-reference",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "kind": "point",
-            "id": "angle_or_first_reference_point-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "segment",
-            "id": "angle_or_first_reference_point-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
-            },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "state": "second_reference_point",
-        "items": [
-          {
-            "kind": "label",
-            "id": "second_reference_point-prompt",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Second reference point", "de": "Zweiter Referenzpunkt" },
-              "reuse": { "en": "Second reference point", "de": "Zweiter Referenzpunkt" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          },
-          {
-            "kind": "preview",
-            "id": "second_reference_point-preview",
-            "role": "preview",
-            "previewKind": "rotate-preview",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "kind": "point",
-            "id": "second_reference_point-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "segment",
-            "id": "second_reference_point-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
-            },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          }
-        ]
-      }
-    ]
-  },
   "commit": {
-    "fromStates": ["ready"],
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
       "action": "transform.rotate",
       "params": {
-        "center": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "center"
-            }
-          ]
-        },
-        "referenceA": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "referenceA"
-            }
-          ]
-        },
-        "referenceB": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "referenceB"
-            }
-          ]
-        },
-        "angle": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "angle"
-            }
-          ]
-        },
-        "targets": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "targets"
-            }
-          ]
-        }
+        "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+        "center": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "center"}]},
+        "angle": {"kind": "definition", "name": "turnRadians"},
+        "keepOriginal": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "keepOriginal"}]}
       }
     }
-  },
-  "key": "z",
-  "produces": {
-    "typology": "spatial.shape.transform.rotate"
   }
 }

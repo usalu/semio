@@ -5,7 +5,7 @@ use crate::schema::mutations::{
     change_tile_weight::ChangeTileWeight, connect_slots::ConnectSlots, create_rule::CreateRule,
     create_slot::CreateSlot, create_tile::CreateTile, delete_rule::DeleteRule, delete_slot::DeleteSlot,
     delete_tile::DeleteTile, disconnect_slots::DisconnectSlots, drag_slots::DragSlots,
-    move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot, restrict_slot::RestrictSlot,
+    move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot, restrict_slot::RestrictSlot, set_slot_pins::SetSlotPins, set_slot_restrictions::SetSlotRestrictions, replace_content::{ReplaceContent, Wfc2dContent},
     set_slot_positions::{SetSlotPositions, Wfc2dSlotPosition}, unpin_slot::UnpinSlot,
 };
 use crate::schema::snapshot::{Wfc2dTile, Wfc2dTileMedia};
@@ -75,6 +75,57 @@ impl DslField for WireMedia {
     }
 }
 
+#[derive(RetireOwned)]
+pub struct WireContent(Option<Wfc2dContent>);
+
+impl NativeReceiveMap<Option<Wfc2dContent>> for WireContent {
+    fn from_native(media: Option<Wfc2dContent>) -> Self { Self(media) }
+}
+
+impl NativeReceive<DslValue> for WireContent {
+    type Receiver = NativeMappedReceiver<DslValue, Option<Wfc2dContent>, Self>;
+    fn receiver() -> Self::Receiver { NativeMappedReceiver::new() }
+}
+
+pub struct WireContentOrigin;
+
+impl NativeSourceOrigin<DslValue> for WireContentOrigin {
+    const RECORD_FIELD: Option<u16> = None;
+
+    fn check(field: &Option<FieldValue>) -> Result<(), ValueError> {
+        match field {
+            Some(FieldValue::Value(_)) => Ok(()),
+            _ => Err(invalid()),
+        }
+    }
+
+    fn extract(field: &mut Option<FieldValue>) -> Result<DslValue, ValueError> {
+        Self::check(field)?;
+        let Some(FieldValue::Value(value)) = field.take() else { unreachable!() };
+        Ok(value)
+    }
+}
+
+impl DslOwnedReceivingField for WireContent {
+    type Cursor = NativeSourceReceiving<DslValue, Self, WireContentOrigin>;
+    fn receiving_cursor() -> Self::Cursor { Self::Cursor::default() }
+}
+
+impl BorrowedDslField for WireContent {
+    const SHAPE: BorrowedShape = BorrowedShape::Value;
+}
+
+impl DslField for WireContent {
+    fn shape() -> Shape { Shape::Value }
+
+    fn to_value(&self) -> FieldValue { FieldValue::Value(self.0.to_value()) }
+
+    fn from_value(field: &FieldValue) -> Result<Self, String> {
+        let FieldValue::Value(value) = field else { return Err("expected WFC2D document content".into()); };
+        Option::<Wfc2dContent>::from_value(value.clone()).map(Self).map_err(ValueError::into_message)
+    }
+}
+
 #[derive(DslRecord, DslOwnedReceiving, RetireOwned)]
 pub struct WireTile {
     id: String,
@@ -108,6 +159,9 @@ pub enum Wfc2dWireOperation {
     ChangeEdgeRelation { id: String, relation: String },
     ChangeSolver { heuristic: String, max_backtracks: Option<u64>, restart_kind: String, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
     RestrictSlot { id: String, tile_ids: Vec<String> },
+    SetSlotPins { layout: String, pins: String },
+    ReplaceContent { content: WireContent },
+    SetSlotRestrictions { layout: String, tile_sets: String, slots: String },
 }
 
 impl protocol::OpBinary for Wfc2dWireOperation {
@@ -148,6 +202,9 @@ fn move_operation(operation: Wfc2dWireOperation) -> Result<Wfc2dMutation, ValueE
         Wire::ChangeRule { id, tile_a_id, tile_b_id, relation, allowed } => Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }),
         Wire::ChangeEdgeRelation { id, relation } => Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }),
         Wire::RestrictSlot { id, tile_ids } => Wfc2dMutation::RestrictSlot(RestrictSlot { id, tile_ids }),
+        Wire::SetSlotPins { layout, pins } => Wfc2dMutation::SetSlotPins(SetSlotPins { layout, pins }),
+        Wire::ReplaceContent { content } => Wfc2dMutation::ReplaceContent(ReplaceContent { content: content.0.unwrap_or_default() }),
+        Wire::SetSlotRestrictions { layout, tile_sets, slots } => Wfc2dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }),
         Wire::SetSlotPositions { .. } => unreachable!("grouped positions use the retained row converter"),
     })
 }

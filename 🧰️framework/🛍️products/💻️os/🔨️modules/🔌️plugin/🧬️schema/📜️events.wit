@@ -168,11 +168,16 @@ interface events {
     media-type: string,
     binary: bool,
   }
+  record natural-source-action {
+    id: string,
+    args: list<u8>,
+  }
   record natural-source-prepare {
     instance-id: instance-id,
     seq: u64,
     declaration: natural-source-declaration,
     extent: u32,
+    action: option<natural-source-action>,
   }
   record natural-source-loan {
     operation-id: string,

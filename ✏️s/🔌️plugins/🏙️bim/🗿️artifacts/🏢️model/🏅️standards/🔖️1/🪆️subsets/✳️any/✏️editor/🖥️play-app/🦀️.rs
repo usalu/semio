@@ -15,7 +15,11 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, ModelNode};
 use semio_plugin::app::InteractionView;
 use semio_plugin::retained_command::{ArtifactCommandWork, ArtifactRetainedCommandInputs, ArtifactRetainedCommandPayload};
+use semio_plugin::AppActionRegistry;
 use semio_plugin::AppIo;
+use semio_plugin::ContextMenuItemSpec;
+use semio_plugin::ContextMenuRequest;
+use semio_plugin::Menu;
 use semio_plugin::AppOperationContext;
 use semio_plugin::ArtifactEditor;
 use semio_plugin::ArtifactOwnedToolJobRequest;
@@ -57,6 +61,37 @@ fn selection_ids(interaction: &InteractionView<'_>, domain: &str) -> Vec<String>
     interaction.selection(domain).ids.clone()
 }
 
+/// 📋️ What copy and cut act on: the hidden elements are those of the window whose configuration came with the request. A cut that names no window is refused when it would remove grouped elements some window hides.
+fn clipboard_selection(doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, interaction: &InteractionView<'_>, cut: bool) -> Result<Vec<String>, Fault> {
+    let mut ctx = BimDispatchCtx::new(selection_ids(interaction, interaction::BIM_ELEMENT_DOMAIN), Vec::new(), None, cfg.window, None);
+    ctx.window_kind = cfg.window.map(|window| window.window_kind_id).unwrap_or_default().to_string();
+    crate::editor::bim::resolve_selection(&mut ctx, doc.snapshot, &cfg.snapshot.entered_group, true);
+    if let Some(window) = crate::editor::bim::hidden_elsewhere(doc.snapshot, cfg.snapshot, &ctx.window_kind, &ctx.selected).filter(|_| cut) {
+        return Err(crate::editor::bim::hidden_elsewhere_refusal(window));
+    }
+    if ctx.selected.is_empty() && !ctx.concealed.is_empty() {
+        return Err(semio_s_artifact_bim_model_kit::editor::bim::kit::fault("bim.selection.hidden", "nothing selected is shown in this window"));
+    }
+    Ok(ctx.selected)
+}
+
+/// 📜️ The context menu of the window `request` names: what acts on the selection, and in a sheet window what its pointer picks. Panels offer nothing of their own.
+pub fn window_menu(request: &ContextMenuRequest, view_state: &ViewModel, registry: &AppActionRegistry, selected: bool) -> Vec<ContextMenuItemSpec> {
+    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet, world};
+    let window = request.window_instance_id.as_ref().or(view_state.window_id.as_ref());
+    let kind = window.and_then(|id| view_state.window_instances.iter().find(|held| &held.id == id)).map(|held| held.window_kind_id.as_str());
+    let menu = Menu::of(registry, view_state);
+    match kind {
+        Some(sheet::WINDOW_KIND_ID) => {
+            let labels = bim_labels(view_state);
+            let note = ContextMenuItemSpec { id: "bim.sheet.pick-only".to_string(), label: Some(labels.sheet_pick_only.as_str().to_string()), disabled: Some(true), reason: Some(labels.sheet_pick_reason.as_str().to_string()), ..Default::default() };
+            menu.item(note).when(selected, |menu| menu.destructive("deleteSelection")).build()
+        }
+        Some(plan::WINDOW_KIND_ID | section::WINDOW_KIND_ID | world::WINDOW_KIND_ID) => menu.when(selected, |menu| menu.action("duplicateSelection")).action("pasteInPlace").when(selected, |menu| menu.destructive("deleteSelection")).build(),
+        _ => Vec::new(),
+    }
+}
+
 fn hover_ids(interaction: &InteractionView<'_>, domain: &str) -> Vec<String> {
     interaction.hover(domain, "pointer").ids.clone()
 }
@@ -79,7 +114,11 @@ fn demand_of(body_key: &str, snapshot: &ModelSnapshot, cfg: &ConfigView<'_, BimC
             let config = world::config::current(cfg);
             Demand::world(config.structural_overlay, config.energy_overlay)
         }
-        section::BODY_KEY => Demand::section(&section::active_view(snapshot, &section::config::current(cfg)).unwrap_or_default()),
+        section::BODY_KEY => {
+            let mut demand = Demand::section(&section::active_view(snapshot, &section::config::current(cfg)).unwrap_or_default());
+            demand.add(&Demand::of(kinds::FRAMES | kinds::ROOMS));
+            demand
+        }
         sheet::BODY_KEY => Demand::sheet(&sheet::active_sheet(snapshot, &sheet::config::current(cfg)).unwrap_or_default()),
         semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family::BODY_KEY | semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family::VIEW_BODY_KEY | semio_s_artifact_bim_model_gestures::editor::bim::panels::families::BODY_KEY => Demand::of(kinds::FAMILIES),
         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::BODY_KEY => Demand::of(kinds::OPTIONS),
@@ -136,6 +175,7 @@ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v
             let per_pixel = 1.0 / config.viewport.zoom.max(0.01);
             let mut overlay = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::section_records(inference, start, end, utility, preview, per_pixel);
             overlay.extend(semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::section_column_records(snapshot, inference, elements, start, end, utility, per_pixel));
+            overlay.extend(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::hover_records(snapshot, inference, &config, elements, hover));
             let revision = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::active_view(snapshot, &config).unwrap_or_default());
             use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section;
             match semio_plugin::WindowResourceRequests::scene(view_state, body_key) {
@@ -242,6 +282,16 @@ impl ArtifactEditor for BimModelApp {
     const DIALECT: Dialect = BIM_MODEL_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = BIM_MODEL_DOCUMENT_SCHEMA;
 
+    const FILE_ACTIONS: &'static [semio_plugin::FileActionSpec] = &[semio_s_artifact_bim_model_commands::editor::bim::commands::import_issues::FILE_ACTION];
+
+    fn file_action_stream(action: &str, _args: Option<&DslValue>, snapshot: &Self::Snapshot) -> Result<Box<dyn semio_plugin::NaturalFileStream<Vec<Self::Mutation>>>, semio_plugin::MediaError> {
+        use semio_s_artifact_bim_model_commands::editor::bim::commands::import_issues;
+        match action {
+            import_issues::ACTION => Ok(import_issues::stream(snapshot)),
+            _ => Err(semio_plugin::MediaError::NotImplemented),
+        }
+    }
+
     fn natural_file_codec() -> Option<semio_plugin::NaturalFileCodec> {
         Some(semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::CODEC)
     }
@@ -255,11 +305,17 @@ impl ArtifactEditor for BimModelApp {
     }
 
     fn build_natural_file_decode_owner(bytes: Vec<u8>, contract: semio_plugin::ToolExecutionContract) -> Result<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>, semio_plugin::MediaError> {
-        Ok(semio_plugin::build_buffered_natural_decode(bytes, contract, <Self as ArtifactEditor>::decode_natural_file))
+        Ok(semio_plugin::build_streamed_natural_decode(bytes, contract, semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::stream()))
     }
 
     fn admit_natural_file_decode_owner(bytes: &mut Option<Vec<u8>>, contract: semio_plugin::ToolExecutionContract, receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
-        semio_plugin::admit_buffered_natural_decode(bytes, contract, <Self as ArtifactEditor>::decode_natural_file, receiving, cx)
+        semio_plugin::admit_streamed_natural_decode(bytes, &mut None, contract, semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::stream, receiving, cx)
+    }
+
+    const PAGED_NATURAL_SOURCE_MAXIMUM_BYTES: u32 = semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::PAGED_MAXIMUM_BYTES;
+
+    fn admit_paged_natural_file_decode_owner(source: &mut Option<semio_plugin::NaturalFilePagedSource>, contract: semio_plugin::ToolExecutionContract, receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+        semio_plugin::admit_streamed_natural_decode(&mut None, source, contract, semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::natural::stream, receiving, cx)
     }
 
     fn document_store_owners_source_demands() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
@@ -404,12 +460,19 @@ impl ArtifactEditor for BimModelApp {
         Some(semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::media_type())
     }
 
-    fn copy_fragment(doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, interaction: &InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
-        semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::fragment(doc.snapshot, &selection_ids(interaction, interaction::BIM_ELEMENT_DOMAIN))
+    fn copy_fragment(doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, interaction: &InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+        let acted = clipboard_selection(doc, cfg, interaction, false).map_err(semio_plugin::kernel::ClipboardError::Refused)?;
+        semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::fragment(doc.snapshot, &acted)
     }
 
-    fn cut_operations(doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, interaction: &InteractionView<'_>) -> Vec<ModelMutation> {
-        semio_s_artifact_bim_model_gestures::editor::bim::commands::delete_selection::plan(doc.snapshot, &semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::placeable(doc.snapshot, &selection_ids(interaction, interaction::BIM_ELEMENT_DOMAIN)).unwrap_or_default()).mutations
+    fn cut_fragment(doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, interaction: &InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+        let acted = clipboard_selection(doc, cfg, interaction, true).map_err(semio_plugin::kernel::ClipboardError::Refused)?;
+        semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::fragment(doc.snapshot, &acted)
+    }
+
+    fn cut_operations(doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, interaction: &InteractionView<'_>) -> Vec<ModelMutation> {
+        let acted = clipboard_selection(doc, cfg, interaction, true).unwrap_or_default();
+        semio_s_artifact_bim_model_gestures::editor::bim::commands::delete_selection::plan(doc.snapshot, &semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::placeable(doc.snapshot, &acted).unwrap_or_default()).mutations
     }
 
     fn paste_emit(doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Emit<ModelMutation, BimConfigMutation, Self::DraftMutation>, semio_plugin::kernel::ClipboardError> {
@@ -465,11 +528,27 @@ impl ArtifactEditor for BimModelApp {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
         use semio_s_artifact_bim_model_interaction::editor::bim::interaction::{BIM_ELEMENT_DOMAIN, BIM_LIBRARY_DOMAIN};
         let preview = semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::current(transient).preview;
-        render_body(Some(owner), body_key, doc, cfg, view_state, &selection_ids(interaction, BIM_ELEMENT_DOMAIN), &selection_ids(interaction, BIM_LIBRARY_DOMAIN), &hover_ids(interaction, BIM_ELEMENT_DOMAIN), &preview)
+        use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, schedule, section, sheet, world};
+        let selected = selection_ids(interaction, BIM_ELEMENT_DOMAIN);
+        let windows = [plan::BODY_KEY, world::BODY_KEY, section::BODY_KEY, sheet::BODY_KEY, schedule::BODY_KEY];
+        let elements = if windows.contains(&body_key) { semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::grouped(doc.snapshot, &selected, &cfg.snapshot.entered_group) } else { selected };
+        render_body(Some(owner), body_key, doc, cfg, view_state, &elements, &selection_ids(interaction, BIM_LIBRARY_DOMAIN), &hover_ids(interaction, BIM_ELEMENT_DOMAIN), &preview)
 
         })();
         rendered.map(Some).map_err(Into::into)
         }
+
+    fn context_menu_with_request_context(
+        request: &ContextMenuRequest,
+        _doc: &ArtifactView<'_, ModelSnapshot>,
+        _cfg: &ConfigView<'_, BimConfig>,
+        view_state: &ViewModel,
+        interaction: &InteractionView<'_>,
+        registry: &AppActionRegistry,
+    ) -> Vec<ContextMenuItemSpec> {
+        let selected = !selection_ids(interaction, interaction::BIM_ELEMENT_DOMAIN).is_empty();
+        window_menu(request, view_state, registry, selected)
+    }
 
     fn window_engagements(doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel) -> HashMap<String, WindowEngagement> {
         use semio_s_artifact_bim_model_dispatch_context::editor::bim::chrome;
@@ -491,7 +570,7 @@ impl ArtifactEditor for BimModelApp {
         let (found, checking) = problems_of(doc);
         let facts = chrome::Facts {
             checking,
-            selected: selection_ids(interaction, BIM_ELEMENT_DOMAIN).len(),
+            selected: semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::grouped(doc.snapshot, &selection_ids(interaction, BIM_ELEMENT_DOMAIN), &cfg.snapshot.entered_group).len(),
             library: selection_ids(interaction, BIM_LIBRARY_DOMAIN),
             stage: semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::current(transient).gesture.of(utility),
             ..chrome::facts(doc.snapshot, cfg, view_state)

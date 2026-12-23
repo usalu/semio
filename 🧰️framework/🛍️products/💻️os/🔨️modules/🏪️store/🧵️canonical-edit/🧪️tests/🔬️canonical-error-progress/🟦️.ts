@@ -109,7 +109,7 @@ test("original graph intent uses indexed immutable fields without eager iterator
 
 test("original Edit metadata uses its exact indexed domain and preserves canonical JSON order",()=>{
  const base=join(WORKSPACE_ROOT,"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit");const fixture=JSON.parse(readFileSync(join(base,"🧪️tests/🧫️fixtures/🔏️canonical-edit-sealer.json"),"utf8"));const expected=JSON.parse(fixture.expectedJson);
- expect(JSON.parse(JSON.stringify(expected))).toEqual(expected);expect([...Buffer.from(fixture.expectedJson)]).toEqual([...new TextEncoder().encode(fixture.expectedJson)]);expect(expected.sequenceNumber).toBeUndefined();expect(expected.forwards).toEqual(fixture.edit.forwards);expect(expected.inverse).toEqual(fixture.edit.inverse);
+ expect(JSON.parse(JSON.stringify(expected))).toEqual(expected);expect([...Buffer.from(fixture.expectedJson)]).toEqual([...new TextEncoder().encode(fixture.expectedJson)]);expect(expected.sequenceNumber).toBeUndefined();expect(expected.forwards).toEqual(fixture.edit.forwards);expect(expected.inverse).toBeUndefined();
  const source=readFileSync(join(base,"🦀️.rs"),"utf8");const [,region]=source.split("//#region 🧬️TypedCanonicalSource");if(region===undefined)throw Error("Actual 🧬️TypedCanonicalSource region required");const [section]=region.split("//#endregion 🧬️TypedCanonicalSource");if(section===undefined)throw Error("Actual 🧬️TypedCanonicalSource source required");
  expect(section.includes("fn canonical_json_node")).toBe(true);expect(section.includes("fn canonical_json_key")).toBe(true);expect(section.includes("fn borrowed_value")).toBe(false);expect(section.includes("ArtifactCanonicalJsonObject::new")).toBe(false);
 });

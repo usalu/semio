@@ -1,0 +1,81 @@
+{
+  "font": "shareTechMono",
+  "text": {
+    "id": "t",
+    "kind": "text",
+    "name": "t",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+      "x": 0,
+      "y": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "rotation": 0,
+      "shear": 0
+    },
+    "attributes": {
+      "fillRule": "nonzero",
+      "fill": {
+        "kind": "solid",
+        "color": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "content": "Hg",
+    "x": 100,
+    "y": 80,
+    "size": 100,
+    "fontFamily": "shareTechMono"
+  },
+  "rectangle": {
+    "id": "r",
+    "kind": "shape",
+    "name": "r",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": {
+      "x": 0,
+      "y": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "rotation": 0,
+      "shear": 0
+    },
+    "attributes": {
+      "fillRule": "nonzero",
+      "fill": {
+        "kind": "solid",
+        "color": [
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "shapeKind": "rect",
+    "rect": {
+      "x": 10,
+      "y": 200,
+      "width": 20,
+      "height": 20
+    }
+  },
+  "bounds": [
+    108,
+    110,
+    92.7,
+    87
+  ],
+  "tolerance": 1,
+  "alignLeftTextX": -98
+}

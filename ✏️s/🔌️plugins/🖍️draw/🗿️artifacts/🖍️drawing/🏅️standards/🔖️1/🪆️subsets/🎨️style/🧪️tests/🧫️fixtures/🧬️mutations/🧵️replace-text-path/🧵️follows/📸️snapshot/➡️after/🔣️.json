@@ -1,0 +1,86 @@
+{
+  "schema": "drawing.document",
+  "id": "drawing-fixture",
+  "title": "Fixture Base",
+  "layers": [
+    {
+      "kind": "shape",
+      "id": "shape-a",
+      "name": "Alpha",
+      "visible": true,
+      "locked": false,
+      "opacity": 1.0,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0.0,
+        "y": 0.0,
+        "scaleX": 1.0,
+        "scaleY": 1.0,
+        "rotation": 0.0,
+        "shear": 0.0
+      },
+      "attributes": {
+        "fillRule": "evenodd",
+        "fill": {
+          "kind": "solid",
+          "color": [
+            0.2,
+            0.4,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "shapeKind": "rect",
+      "rect": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 120.0,
+        "height": 60.0
+      }
+    },
+    {
+      "id": "text-a",
+      "name": "Caption",
+      "visible": true,
+      "locked": false,
+      "opacity": 1.0,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0.0,
+        "y": 0.0,
+        "scaleX": 1.0,
+        "scaleY": 1.0,
+        "rotation": 0.0,
+        "shear": 0.0
+      },
+      "attributes": {
+        "fillRule": "evenodd",
+        "fill": {
+          "kind": "solid",
+          "color": [
+            0.2,
+            0.4,
+            0.8,
+            1.0
+          ]
+        }
+      },
+      "kind": "text",
+      "x": 0.0,
+      "y": 0.0,
+      "content": "Along the edge",
+      "size": 12.0,
+      "fontFamily": "anta",
+      "path": {
+        "layerId": "shape-a",
+        "startOffset": 8.0,
+        "side": "right"
+      }
+    }
+  ],
+  "artboard": {
+    "width": 640.0,
+    "height": 480.0
+  }
+}

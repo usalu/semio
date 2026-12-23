@@ -1,0 +1,92 @@
+{
+  "cases": [
+    {
+      "name": "a wheel notch zooms",
+      "deltaX": 0,
+      "deltaY": -120,
+      "command": false,
+      "shift": false,
+      "scrolling": false,
+      "expected": {
+        "kind": "notch",
+        "deltaY": -120
+      }
+    },
+    {
+      "name": "a two-finger scroll pans",
+      "deltaX": 3,
+      "deltaY": 12,
+      "command": false,
+      "shift": false,
+      "scrolling": false,
+      "expected": {
+        "kind": "pan",
+        "dx": 3,
+        "dy": 12
+      }
+    },
+    {
+      "name": "a fine vertical scroll pans",
+      "deltaX": 0,
+      "deltaY": 8,
+      "command": false,
+      "shift": false,
+      "scrolling": false,
+      "expected": {
+        "kind": "pan",
+        "dx": 0,
+        "dy": 8
+      }
+    },
+    {
+      "name": "a fast swipe stays a pan",
+      "deltaX": 0,
+      "deltaY": 90,
+      "command": false,
+      "shift": false,
+      "scrolling": true,
+      "expected": {
+        "kind": "pan",
+        "dx": 0,
+        "dy": 90
+      }
+    },
+    {
+      "name": "a trackpad pinch zooms smoothly",
+      "deltaX": 0,
+      "deltaY": -10,
+      "command": true,
+      "shift": false,
+      "scrolling": false,
+      "expected": {
+        "kind": "pinch",
+        "factor": 1.1051709180756477
+      }
+    },
+    {
+      "name": "ctrl with a wheel zooms one step",
+      "deltaX": 0,
+      "deltaY": 120,
+      "command": true,
+      "shift": false,
+      "scrolling": false,
+      "expected": {
+        "kind": "notch",
+        "deltaY": 120
+      }
+    },
+    {
+      "name": "shift turns a wheel sideways",
+      "deltaX": 0,
+      "deltaY": 120,
+      "command": false,
+      "shift": true,
+      "scrolling": false,
+      "expected": {
+        "kind": "pan",
+        "dx": 120,
+        "dy": 0
+      }
+    }
+  ]
+}

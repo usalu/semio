@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/ink/mutation/change-block-ink-width/schema.json",
   "title": "ChangeBlockInkWidth",
+  "x-semio-ui": {
+    "label": {
+      "en": "Change ink width",
+      "de": "Strichstärke ändern"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

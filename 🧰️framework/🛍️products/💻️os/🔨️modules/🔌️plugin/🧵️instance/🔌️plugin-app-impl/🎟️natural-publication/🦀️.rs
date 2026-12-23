@@ -2,7 +2,7 @@
 
 use super::*;
 use semio_framework_job::Operation;
-use semio_plugin_decl_media::original_media::natural_source::{NaturalFilePagedSource, NaturalFileSourceGuest};
+use semio_plugin_decl_media::original_media::natural_source::{NaturalFileNoticeSlot, NaturalFilePagedSource, NaturalFileSourceGuest};
 use semio_plugin_instance_natural_publication::{NaturalFilePublication, NaturalMount, NaturalPublicationHost};
 
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> NaturalPublicationHost for VcsArtifactApp<A, M> {
@@ -25,9 +25,12 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> N
     }
     fn natural_dispatch<'a>(
         &'a mut self, input: &'a mut Option<NaturalFilePagedSource>, meta: &'a ActionMeta, operation: &'a mut Option<Operation>,
-        cx: &'a mut StepContext<'_>,
+        notice: &'a NaturalFileNoticeSlot, cx: &'a mut StepContext<'_>,
     ) -> impl Future<Output = Result<(), OriginalTurnFailure>> + 'a {
-        async move { self.dispatch_ctx().advance_original_reserved_natural_source(input, meta, operation, cx).await.map(drop) }
+        async move {
+            let action = self.media.natural_action.clone();
+            self.dispatch_ctx().advance_original_reserved_natural_source(input, &action, notice, meta, operation, cx).await.map(drop)
+        }
     }
 }
 

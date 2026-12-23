@@ -25,6 +25,9 @@ use semio_ui_theme::{Rgba, Theme};
 use semio_ui_declaration::ui::{UiButtonNode, UiControlNode, UiInputNode, UiNode, UiPresence, UiSelectItem, UiSelectNode, UiStackNode, UiTreeItemNode, UiTreeNode, UiTreeSectionNode, UiTreeWindow, UiTreeWindowRowExtent};
 use semio_ui_wgpu_widget_kit::WidgetInteractionMaps;
 
+/// 🔍️ The controller id of the context-menu rows the shell answers on a canvas itself.
+pub const CANVAS_VIEW_CONTROLLER: &str = "shell.canvas";
+
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🧬️component/🦀️.rs"]
 mod staged_input__component;
 pub use staged_input__component::*;

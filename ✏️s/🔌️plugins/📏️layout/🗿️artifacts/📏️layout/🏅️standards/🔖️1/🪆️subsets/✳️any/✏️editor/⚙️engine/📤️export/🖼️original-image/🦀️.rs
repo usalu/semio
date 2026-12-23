@@ -12,6 +12,11 @@ type OriginalDonor = ControlledRetirement<OriginalPages>;
 const MIME_SIGNATURE_BYTES: usize = 12;
 const SVG_SOURCE_BYTES_PER_TURN: usize = 15;
 
+/// 🧮️ The largest card asset original an export reads. One asset is held at a time: its pages, the copy the card job
+/// opens with and the job's own buffer stay below three times this bound.
+pub const MAX_LAYOUT_EXPORT_ORIGINAL_ASSET_BYTES: usize = 64 << 20;
+const CARD_SOURCE_BYTES_PER_TURN: usize = 65_536;
+
 #[derive(Clone, Copy)]
 enum SvgImageMime { Png, Jpeg, Gif, WebP }
 semio_framework_value::artifact_retire_leaf!(SvgImageMime);
@@ -96,7 +101,9 @@ impl LayoutExportJob {
 
     /// 🧭 Returns the active plan item’s snapshot link address to the owning export command.
     pub fn required_original_image(&self) -> Option<usize> {
-        if self.closing || self.stage != ExportStage::Encode || !self.original_images { return None; }
+        if self.closing || !self.original_images { return None; }
+        if let Some(index) = self.cards.wanted_original() { return Some(index); }
+        if self.stage != ExportStage::Encode { return None; }
         let state = self.fidelity.as_ref()?;
         if state.prepared || state.owners.pending_svg.is_some() || state.owners.pending_raster.is_some() || state.original_decoder.is_some() { return None; }
         let PdfItem::Image { link: Some(index), proxy: None, placeholder: false, raster: None, .. } = self.pdf_items.get(state.item)? else { return None; };
@@ -113,6 +120,48 @@ impl LayoutExportJob {
             depth: read_depth(bytes, 0, count - 1)?,
             ..Default::default()
         })
+    }
+
+    /// 🃏️ Whether the link the export waits for is the original asset of a card.
+    pub fn wants_card_original(&self, index: usize) -> bool {
+        !self.closing && self.cards.wanted_original() == Some(index)
+    }
+
+    /// 📏️ Quotes the next chunk of a card original under the caller's copy grant.
+    pub fn card_original_demand(&self, donor: &OriginalDonor, maximum_copy_bytes: usize) -> Result<RetirementDemand, ValueError> {
+        let bytes = donor.original().filter(|bytes| !bytes.is_empty()).ok_or_else(|| ValueError::invariant("Card original donor has no readable bytes"))?;
+        if bytes.len() > MAX_LAYOUT_EXPORT_ORIGINAL_ASSET_BYTES {
+            return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "Card original exceeds the export asset bound"));
+        }
+        let offset = self.cards.original_length();
+        let count = bytes.len().saturating_sub(offset).min(CARD_SOURCE_BYTES_PER_TURN).min(maximum_copy_bytes);
+        let depth = if count == 0 { 1 } else { read_depth(bytes, offset, offset + count - 1)? };
+        Ok(RetirementDemand { copy_bytes: count, depth, ..Default::default() })
+    }
+
+    /// 📥️ Copies one chunk of a card original into its card; `true` once the donor may be retired.
+    pub fn admit_original_card_asset(&mut self, index: usize, donor: &OriginalDonor, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if (cx.operation(), cx.generation()) != self.source_identity || !self.wants_card_original(index) {
+            return Err(ValueError::invariant("Layout card original owner or active link changed").into());
+        }
+        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 { return Ok(false); }
+        let demand = self.card_original_demand(donor, cx.retained_grant().maximum_copy_bytes)?;
+        if demand.copy_bytes == 0 || !cx.admit_work_step(demand)? { return Ok(false); }
+        let bytes = donor.original().ok_or_else(|| ValueError::invariant("Card original donor disappeared"))?;
+        let done = self.cards.copy_original(bytes.len(), demand.copy_bytes, |offset, target| bytes.read_bytes(offset, target)).map_err(ValueError::invariant)?;
+        cx.consume_fuel(1);
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
+        Ok(done)
+    }
+
+    /// 🩹️ Gives up on the original of the card waiting for link `index`; it is drawn from its preview asset.
+    pub fn reject_original_card_asset(&mut self, index: usize) {
+        if self.wants_card_original(index) { self.cards.reject_original(); }
+    }
+
+    /// ⚠️ The links whose cards were exported from the preview asset because the original was unavailable.
+    pub fn original_fallbacks(&self) -> &[String] {
+        self.cards.fallbacks()
     }
 
     fn admit_image_owner(&self, index: usize, kind: LayoutExportKind, cx: &StepContext<'_>) -> Result<(), ValueError> {

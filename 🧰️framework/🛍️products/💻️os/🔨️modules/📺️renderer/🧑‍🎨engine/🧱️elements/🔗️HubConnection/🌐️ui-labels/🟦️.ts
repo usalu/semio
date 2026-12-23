@@ -32,6 +32,12 @@ export const hubUiLabel = registerUiTranslationBundles({
             localOnly: { label: { normal: "Working on this device only", beginner: "Working on this device only" } },
             errorRegion: { label: { normal: "Sign-in problem", beginner: "Problem" } },
           },
+          signOutGuard: {
+              title: { label: { normal: "Changes not sent yet", beginner: "Not everything is saved" } },
+              body: { label: { normal: "The hub has not confirmed {{edits}} of your changes. Stay signed in and they are sent when their documents are open and the hub is reachable. Signing out now deletes them for good.", beginner: "{{edits}} of your changes are only on this device. Stay signed in to send them. If you sign out now, they are deleted." } },
+              stay: { label: { normal: "Stay signed in and sync", beginner: "Stay signed in" } },
+              discard: { label: { normal: "Discard changes and sign out", beginner: "Delete changes and sign out" } },
+          },
           firstRun: {
             replay: { label: { normal: "How this works", beginner: "Show me how this works" } },
           },
@@ -181,6 +187,12 @@ export const hubUiLabel = registerUiTranslationBundles({
             offline: { label: { normal: "Keine Verbindung zu diesem Hub. Du kannst lokal weiterarbeiten.", beginner: "Keine Verbindung. Du kannst weiterarbeiten." } },
             localOnly: { label: { normal: "Nur auf diesem Gerät", beginner: "Nur auf diesem Gerät" } },
             errorRegion: { label: { normal: "Problem bei der Anmeldung", beginner: "Problem" } },
+          },
+          signOutGuard: {
+              title: { label: { normal: "Änderungen noch nicht gesendet", beginner: "Noch nicht alles gespeichert" } },
+              body: { label: { normal: "Der Hub hat {{edits}} Ihrer Änderungen noch nicht bestätigt. Bleiben Sie angemeldet, dann werden sie gesendet, sobald ihre Dokumente geöffnet sind und der Hub erreichbar ist. Wenn Sie sich jetzt abmelden, werden sie endgültig gelöscht.", beginner: "{{edits}} Ihrer Änderungen sind nur auf diesem Gerät. Bleiben Sie angemeldet, um sie zu senden. Wenn Sie sich jetzt abmelden, werden sie gelöscht." } },
+              stay: { label: { normal: "Angemeldet bleiben und synchronisieren", beginner: "Angemeldet bleiben" } },
+              discard: { label: { normal: "Änderungen verwerfen und abmelden", beginner: "Änderungen löschen und abmelden" } },
           },
           firstRun: {
             replay: { label: { normal: "So funktioniert das", beginner: "Zeig mir, wie das geht" } },

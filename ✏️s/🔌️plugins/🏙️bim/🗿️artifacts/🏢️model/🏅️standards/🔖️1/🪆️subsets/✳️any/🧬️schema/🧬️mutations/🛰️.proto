@@ -547,6 +547,13 @@ message CopyElements {
   string prefix = 3;
 }
 
+message CopyElementsToStoreys {
+  repeated string ids = 1;
+  repeated string storeys = 2;
+  Point2 vector = 3;
+  string prefix = 4;
+}
+
 message MirrorElements {
   repeated string ids = 1;
   Point2 line_start = 2;
@@ -643,6 +650,22 @@ message SetZone {
 }
 
 message DeleteZone {
+  string id = 1;
+}
+
+message CreateGroup {
+  string id = 1;
+  Group group = 2;
+}
+
+message SetGroup {
+  string id = 1;
+  optional string name = 2;
+  repeated string add = 3;
+  repeated string remove = 4;
+}
+
+message DeleteGroup {
   string id = 1;
 }
 
@@ -1298,6 +1321,7 @@ message ModelMutation {
     SetElementPhase set_element_phase = 4002;
     SetWallEndJoin set_wall_end_join = 5001;
     CopyElements copy_elements = 5002;
+    CopyElementsToStoreys copy_elements_to_storeys = 25012;
     MirrorElements mirror_elements = 5003;
     ArrayElements array_elements = 5004;
     AlignElements align_elements = 5005;
@@ -1318,6 +1342,9 @@ message ModelMutation {
     CreateAreaScheme create_area_scheme = 7004;
     SetAreaScheme set_area_scheme = 7005;
     DeleteAreaScheme delete_area_scheme = 7006;
+    CreateGroup create_group = 25009;
+    SetGroup set_group = 25010;
+    DeleteGroup delete_group = 25011;
     CreateWallSweep create_wall_sweep = 8001;
     SetWallSweep set_wall_sweep = 8002;
     DeleteWallSweep delete_wall_sweep = 8003;

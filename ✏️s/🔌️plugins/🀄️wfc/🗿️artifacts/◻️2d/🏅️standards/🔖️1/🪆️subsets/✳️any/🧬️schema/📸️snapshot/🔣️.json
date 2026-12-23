@@ -196,6 +196,7 @@
     },
     "tiles": {
       "type": "array",
+      "maxItems": 65534,
       "items": {
         "type": "object",
         "additionalProperties": false,

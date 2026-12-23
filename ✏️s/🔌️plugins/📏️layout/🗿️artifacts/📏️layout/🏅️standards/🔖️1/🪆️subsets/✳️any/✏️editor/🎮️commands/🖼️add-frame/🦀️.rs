@@ -1,7 +1,8 @@
 //! ✏️ ✏️ Layout play app commands command — `add-frame`.
 
 use crate::config::{LayoutConfigMutation, LayoutConfig};
-use crate::faults::{LAYER_LOCKED, PAGE_UNKNOWN};
+use crate::cards;
+use crate::faults::{KIND_UNKNOWN, LAYER_LOCKED, LINK_REQUIRED, PAGE_UNKNOWN};
 
 use semio_s_artifact_layout_layout_mutations_frames::create_frame::CreateFrame;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
@@ -49,9 +50,9 @@ pub fn handle(payload: &AddFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: 
             bounds: semio_s_artifact_layout_layout_model::LayoutBounds { x: payload.x.unwrap_or(48.0), y: payload.y.unwrap_or(280.0), width: 160.0, height: 120.0, rotation: 0.0 },
             locked: None,
             visible: None,
-            link_id: document.links.first().map_or_else(|| "link-missing".into(), |link| link.id.clone()),
+            link_id: document.links.first().ok_or_else(|| LINK_REQUIRED.fault())?.id.clone(),
         },
-        _ => Frame::Rect {
+        "rect" => Frame::Rect {
             id: frame_id.clone(),
             layer_id: layer_id.clone(),
             bounds: semio_s_artifact_layout_layout_model::LayoutBounds { x: payload.x.unwrap_or(48.0), y: payload.y.unwrap_or(48.0), width: 120.0, height: 64.0, rotation: 0.0 },
@@ -60,6 +61,7 @@ pub fn handle(payload: &AddFrame, doc: &ArtifactView<'_, LayoutSnapshot>, _cfg: 
             fill: Some([0.2, 0.24, 0.3, 1.0]),
             stroke: None,
         },
+        id => cards::frame(cards::from_catalogue_id(id).ok_or_else(|| KIND_UNKNOWN.fault())?, frame_id.clone(), layer_id.clone(), payload.x.unwrap_or(48.0), payload.y.unwrap_or(48.0), None),
     };
     artifact_mutations.push(LayoutMutation::CreateFrame(CreateFrame { page_id, frame, index: Some(index), layer_id: Some(layer_id) }));
     Ok(Emit {

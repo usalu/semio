@@ -91,19 +91,76 @@ pub fn dag_host_snapshot_to_workflow(host_snapshot: &DagHostSnapshot) -> (Vec<No
 //#region 🔖️Render
 pub fn render(snapshot: &FlowSnapshot, config: &FlowMainWindowConfig, session: &FlowEvalSession, selection: &[String], locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let live=snapshot.read_source().map_err(|error|semio_plugin::PluginAssemblyError::new("flow.source",error.into_message()))?;
-    render_source(&live,config,session,selection,locale)
+    render_source(&live,"[]",config,session,selection,locale)
+}
+
+/// 💬️ The comments and frames of the composed content as the JSON array the canvas draws; none while the content is not composed.
+pub fn annotations_of(snapshot: &FlowSnapshot, children: &semio_plugin::ChildContentView) -> String {
+    children.typed_read::<semio_s_artifact_stdio_semio_flow::schema::snapshot::SemioFlowSnapshot>("content",&snapshot.content.child_id).map_or_else(|_|"[]".into(),|content|semio_s_artifact_flow_flow_schema::annotations_json(&content))
+}
+
+/// 📎️ `capabilities` also carrying the document's comments and frames.
+fn with_annotations(capabilities:String,annotations:&str)->String{
+    match capabilities.strip_suffix('}'){
+        Some(open) if annotations!="[]"=>format!(r#"{open},"annotations":{annotations}}}"#),
+        _=>capabilities,
+    }
+}
+
+/// 🪪️ The distinct name of every widget of `live`, in widget order: the canvas, its outline and the inspector say the same.
+pub fn node_names(live:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,locale:semio_plugin::Locale)->Vec<String>{
+    let infos=flow::flow_neuron_kind_infos_ref();
+    let shown=|widget:&semio_framework_artifact_flow_flow::Widget|{
+        let (name,_,_)=semio_framework_artifact_flow_flow::widget_display_meta(widget,&infos);
+        if name.is_empty(){semio_framework_artifact_flow_flow::widget_id_for(widget).to_string()}else{name}
+    };
+    flow::flow_node_names(live.widgets(),live.synapses(),&flow::catalogue::flow_text_surfaces(),Some(if locale==semio_plugin::Locale::De{"de"}else{"en"}),&shown)
+}
+
+/// 🫳️ The nodes whose shown value rests on a held one: every held node and all it feeds.
+fn provisional_nodes(live:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,session:&FlowEvalSession)->Vec<String>{
+    let held:Vec<String>=flow::artifact_nodes::ephemeral::with_memory(session.instance_identity(),|memory|if memory.holding{memory.held_nodes.clone()}else{Vec::new()});
+    if held.is_empty(){return held}
+    semio_framework_artifact_flow_flow::FlowGraphIndex::new(live.widgets(),live.synapses()).reach(held)
+}
+
+/// ⏳️ `capabilities` also offering this editor's evaluation actions: cancel while nodes compute, evaluate again after a cancellation.
+fn with_evaluation(capabilities:&str,halted:bool,provisional:&[String])->String{
+    let provisional=serde_json::json!(provisional);
+    format!(r#"{},"evaluation":{{"cancel":"flowEvalCancel","run":"evaluate","halted":{halted},"provisional":{provisional}}}}}"#,capabilities.trim_end_matches('}'))
+}
+
+/// ⚠️ Why an output node cannot run, said beside its name on the canvas.
+fn output_problem(widget:&semio_framework_artifact_flow_flow::Widget,locale:semio_plugin::Locale)->Option<String>{
+    use flow::artifact_nodes::outputs::{catalogue,Refusal};
+    use semio_framework_artifact_flow_flow::Widget;
+    let refusal=match widget{
+        Widget::OutputAction{action,..} if action.is_empty()=>Refusal::NoAction,
+        Widget::OutputAction{action,..} if !catalogue().actions.iter().any(|known|known.id==*action)=>Refusal::UnknownAction,
+        Widget::OutputExport{format,..} if !catalogue().formats.iter().any(|known|known.id==*format)=>Refusal::UnsupportedFormat,
+        _=>return None,
+    };
+    let text=refusal.label("");
+    Some(if locale==semio_plugin::Locale::De{text.de}else{text.en})
 }
 
 /// 🏞️ Renders the already retained execution source.
-pub fn render_source(live:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,config:&FlowMainWindowConfig,session:&FlowEvalSession,selection:&[String],locale:semio_plugin::Locale)->UiAssemblyResult<BuiltNode>{
+pub fn render_source(live:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,annotations:&str,config:&FlowMainWindowConfig,session:&FlowEvalSession,selection:&[String],locale:semio_plugin::Locale)->UiAssemblyResult<BuiltNode>{
     let generation=flow::flow_extension_registry_generation();
     let infos=flow::flow_neuron_kind_infos_ref();
-    let (nodes,edges)=dag_host_snapshot_to_workflow(&flow::FlowHost::project_dag_snapshot(live,&infos));
+    let (mut nodes,edges)=dag_host_snapshot_to_workflow(&flow::FlowHost::project_dag_snapshot(live,&infos));
+    let names=node_names(live,locale);
+    let mut named=std::collections::BTreeMap::new();
+    for(widget,name)in live.widgets().iter().zip(names){named.entry(semio_framework_artifact_flow_flow::widget_id_for(widget)).or_insert(name);}
+    for node in &mut nodes{if let Some(name)=named.get(node.id.as_str()){node.label=Some(name.clone());}}
+    for widget in live.widgets(){if let Some(problem)=output_problem(widget,locale){let id=semio_framework_artifact_flow_flow::widget_id_for(widget);for node in nodes.iter_mut().filter(|node|node.id==id){node.label=Some(format!("{} — {problem}",node.label.take().unwrap_or_default()));}}}
     let viewport = Viewport2d { x: config.camera.x, y: config.camera.y, zoom: config.camera.zoom };
     let mut flow_extras=flow_backed_node_graph_extras(live,&config.lod_mode,config.proximity_distance,config.grid_visible,config.grid_snap_enabled,config.grid_factor,None);
     flow_extras.status_json=Some(session.status_json_for_snapshot(live));
     let current_infos=flow::flow_neuron_kind_infos_ref();
-    flow_extras.eval_json=if generation==flow::flow_extension_registry_generation()&&infos.same_original(&current_infos){session.scene_eval_json_for_snapshot(live,&infos)}else{None};
+    let view = config.cluster_view();
+    let picks = view.level_picks();
+    flow_extras.eval_json=if generation==flow::flow_extension_registry_generation()&&infos.same_original(&current_infos){session.scene_eval_json_for_level(live,&infos,&picks,view.count)}else{None};
     let preview_off_json = if config.preview_off_node_ids.is_empty() { None } else { serde_json::to_string(&config.preview_off_node_ids).ok() };
     let scene = NodeGraphScene {
         editable: Some(true),
@@ -113,7 +170,7 @@ pub fn render_source(live:&dyn semio_framework_artifact_flow_flow::FlowSnapshotS
             edge_target_prefix: FLOW_GRAPH_EDGE_TARGET_PREFIX.into(),
             handle_target_prefix: FLOW_GRAPH_HANDLE_TARGET_PREFIX.into(),
         }),
-        capabilities_json: flow_extras.capabilities_json,
+        capabilities_json: flow_extras.capabilities_json.map(|capabilities|with_annotations(with_evaluation(&capabilities,session.evaluation_halted(),&provisional_nodes(live,session)),annotations)),
         lod_json: flow_extras.lod_json,
         host_snapshot_json: flow_extras.host_snapshot_json,
         eval_json: flow_extras.eval_json,

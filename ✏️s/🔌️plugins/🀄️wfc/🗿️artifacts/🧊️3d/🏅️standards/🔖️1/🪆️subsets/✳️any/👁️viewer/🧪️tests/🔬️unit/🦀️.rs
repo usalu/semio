@@ -37,15 +37,17 @@ fn the_viewer_boots_on_a_real_document() {
 
 #[test]
 fn an_unknown_body_key_renders_a_label_instead_of_failing() {
-    assert!(render_body("nope", &crate::examples::two_room_corridor::snapshot(), &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native).is_ok());
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    assert!(render_body("nope", &crate::examples::two_room_corridor::snapshot(), &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native, None).is_ok());
 }
 
 /// 👁️ The read-only body renders for every bundled example — the same statement the editor makes for
 /// its own two windows.
 #[test]
 fn the_view_body_renders_for_every_example() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for document in [crate::examples::two_room_corridor::snapshot(), crate::examples::wall_roof_facade_strip::snapshot(), crate::examples::tower_stack::snapshot()] {
-        let tree = render_body(preview::WFC_3D_VIEW_BODY, &document, &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native).expect("the viewer body renders");
+        let tree = render_body(preview::WFC_3D_VIEW_BODY, &document, &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native, None).expect("the viewer body renders");
         assert!(!format!("{tree:?}").is_empty());
     }
 }
@@ -53,7 +55,7 @@ fn the_view_body_renders_for_every_example() {
 /// 🪪️ The mounted viewer only projects canonical current cache and authored pins, with explicit language axes.
 #[semio_framework_async_macros::async_test]
 async fn mounted_viewer_uses_current_cache_and_authored_pins() {
-    use crate::editor::wfc3d::transient::{Wfc3dAssignment, Wfc3dTransient};
+    use crate::editor::wfc3d::transient::{packed_cells, Wfc3dTransient};
     use semio_ui_locale::{Locale, Terminology};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️preview-revisions/🔣️.json")).unwrap();
     let mut document = crate::examples::two_room_corridor::snapshot();
@@ -61,7 +63,7 @@ async fn mounted_viewer_uses_current_cache_and_authored_pins() {
     let history = semio_plugin::HistoryView::empty();
     let context = semio_plugin::AppRenderOperationContext { app_instance_id: 1, base_revision: semio_framework_job::RevisionId(1), generation: semio_framework_job::Generation(1), canonical_base_revision: [7;32], mounted_policy: semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT };
     let project = |doc: &semio_plugin::ArtifactView<'_, crate::Wfc3dSnapshot>, cache: &Wfc3dTransient, locale| {
-        let tree = crate::viewer::wfc3d::render_with_transient(preview::WFC_3D_VIEW_BODY, doc, cache, locale, Terminology::Native).unwrap();
+        let tree = crate::viewer::wfc3d::render_with_transient(preview::WFC_3D_VIEW_BODY, doc, cache, locale, Terminology::Native, None).unwrap();
         tree_json(tree)
     };
     for case in fixture["cases"].as_array().unwrap() {
@@ -69,7 +71,7 @@ async fn mounted_viewer_uses_current_cache_and_authored_pins() {
         let doc = if let Some(revision) = current {
             semio_plugin::ArtifactView::with_render_context(&document, &history, semio_plugin::ChildContentView::EMPTY, semio_plugin::AppRenderOperationContext { canonical_base_revision: revision, ..context }, "wfc3d-viewer", None).await
         } else { semio_plugin::ArtifactView::new(&document, &history) };
-        let cache = Wfc3dTransient { source_revision: serde_json::from_value(case["sourceRevision"].clone()).unwrap(), assignments: vec![Wfc3dAssignment { slot_id: document.slots[0].id.clone(), tile_id: document.tiles[0].id.clone() }], contradiction: false };
+        let cache = Wfc3dTransient { source_revision: serde_json::from_value(case["sourceRevision"].clone()).unwrap(), cells: packed_cells(document.slots.iter().map(|slot| slot.id.as_str()), document.tiles.iter().map(|tile| tile.id.as_str()), |slot| (slot == document.slots[0].id).then_some(document.tiles[0].id.as_str())), contradiction: false };
         let empty = project(&doc, &Wfc3dTransient::default(), Locale::En);
         assert_eq!(project(&doc, &cache, Locale::En) != empty, case["visible"].as_bool().unwrap(), "{}", case["id"]);
     }

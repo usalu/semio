@@ -1,0 +1,17 @@
+{
+  "steps": [
+    { "verb": "commitCheckpoint", "args": { "message": "one" }, "rememberCheckpoint": "one", "n": 1 },
+    { "edit": 2, "n": 2 },
+    { "verb": "commitCheckpoint", "args": { "message": "two" }, "rememberCheckpoint": "two", "n": 2 },
+    { "verb": "checkoutCheckpoint", "checkpoint": "one", "n": 1 },
+    { "verb": "checkoutCheckpoint", "checkpoint": "two", "n": 2 },
+    { "verb": "createAlternative", "args": { "name": "Zweig" }, "n": 2 },
+    { "edit": 3, "n": 3 },
+    { "verb": "commitCheckpoint", "args": { "message": "three" }, "n": 3 },
+    { "verb": "switchAlternative", "alternative": "trunk", "n": 2 },
+    { "verb": "switchAlternative", "alternative": "Zweig", "n": 3 },
+    { "verb": "setHistoryCommandFilter", "args": { "value": "onlyMutations" }, "reason": "probe-without-command-log", "n": 3 },
+    { "verb": "switchAlternative", "args": { "alternativeId": "alternative-unknown" }, "refused": "NOT_FOUND", "n": 3 },
+    { "verb": "checkoutCheckpoint", "args": { "checkpointId": "ck-unknown" }, "refused": "NOT_FOUND", "n": 3 }
+  ]
+}

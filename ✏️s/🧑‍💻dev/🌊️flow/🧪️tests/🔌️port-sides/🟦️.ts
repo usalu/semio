@@ -42,7 +42,7 @@ describe("🔌️ operator port sides", () => {
 
   it("keeps the wildcard marker and the corrected inputs the fixture names", () => {
     expect(fixture.wildcardMarker).toBe("*");
-    const variable = fixture.rows.find((row) => row.operator === "core.variable")!;
+    const variable = fixture.rows.find((row) => row.operator === "primitive.variable")!;
     expect(variable.inputs).toEqual([fixture.wildcardMarker]);
     expect(variable.outputs).toEqual([fixture.wildcardMarker]);
     const move = fixture.rows.find((row) => row.operator === "math.move")!;

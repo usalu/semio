@@ -26,7 +26,7 @@ async fn the_windows_accept_their_tools_and_the_schedule_none() {
     assert_eq!(for_window(plan::WINDOW_KIND_ID).len(), UTILITIES.len() - sheet_only, "the plan accepts every tool but the ones of the sheet");
     let mut in_section: Vec<String> = for_window(section::WINDOW_KIND_ID).iter().map(|utility| utility.as_str().to_string()).collect();
     in_section.sort();
-    assert_eq!(in_section, ["curtain-cell", "curtain-grid", DEFAULT_UTILITY], "the section accepts the select tool with its storey height handle and the two curtain wall tools");
+    assert_eq!(in_section, ["curtain-cell", "curtain-grid", "dimension", "leader", DEFAULT_UTILITY, "text-note"], "the section accepts the select tool with its storey height handle, the two curtain wall tools and the annotations that need no element");
     assert!(for_window(world::WINDOW_KIND_ID).iter().any(|utility| utility.as_str() == "wall"));
     assert!(for_window("bim-edit-schedule").is_empty());
     assert_eq!(definitions().len(), UTILITIES.len());

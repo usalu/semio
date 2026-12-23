@@ -8,7 +8,7 @@ pub(super) struct OriginalQueryEvidence {
     state: HubState,
     actor: String,
     expected: os_directory::ArtifactFrontier,
-    guard: member_query::MemberQueryFrontierGuard,
+    guard: member_query::OwnedMemberQueryFrontierGuard,
     pair: VerifiedActiveCheckpointPair,
     link: String,
 }
@@ -22,13 +22,13 @@ fn matches_selection(expected:&os_directory::ArtifactFrontier, selected:&semio_h
 
 impl OriginalQueryEvidence {
     /// 📥️ Rechecks socket authority after reading the canonical pair and admits only its exact baseline.
-    pub(super) async fn acquire(state:&HubState, live:&SocketLiveLeaseV1, handle:&db::ArtifactHandle, expected:&os_directory::ArtifactFrontier, link:String, context:&RebootstrapContext<'_>, deadline:tokio::time::Instant)->Option<Self> {
+    pub(super) async fn acquire(state:&HubState, live:&std::sync::Arc<SocketLiveLeaseV1>, handle:&db::ArtifactHandle, expected:&os_directory::ArtifactFrontier, link:String, context:&RebootstrapContext<'_>, deadline:tokio::time::Instant)->Option<Self> {
         let first=member_query::MemberQueryFrontierGuard::acquire_capture(state,live,handle,expected,deadline).await?;
         let snapshot=first.snapshot().clone();
         let scope=first.scope().clone();
         drop(first);
         let pair=tokio::time::timeout_at(deadline,state.rebootstrap.active_pair(&scope,context)).await.ok()?.ok()?;
-        let guard=member_query::MemberQueryFrontierGuard::acquire_capture(state,live,handle,expected,deadline).await?;
+        let guard=member_query::OwnedMemberQueryFrontierGuard::acquire_capture(state,std::sync::Arc::downgrade(live),handle,expected,deadline).await?;
         if *guard.snapshot()!=snapshot || guard.scope()!=&scope {return None}
         let current=tokio::time::timeout_at(deadline,state.directory.get_active_artifact_checkpoint(&scope)).await.ok()?.ok()??;
         if !matches_selection(expected,&pair.selection,&current) || !guard.is_current(deadline).await {return None}

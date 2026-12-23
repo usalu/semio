@@ -100,10 +100,60 @@ fn number_input(action: &str, args: Option<&semio_framework_value::DslValue>) ->
     Ok(folded)
 }
 
+/// 🎛️ A filter dispatch that states no parameters means none.
+fn filter_args(mut folded: semio_framework_value::DslValue) -> semio_framework_value::DslValue {
+    if let semio_framework_value::DslValue::Object(entries) = &mut folded {
+        if entries.iter().all(|(key, _)| key != "params") { entries.push(("params".to_string(), semio_framework_value::DslValue::Object(Vec::new()))); }
+    }
+    folded
+}
+
+/// 🔢️ A parameter typed into an input arrives as text: a number is read as one, a choice stays text.
+fn parameter_input(args: Option<&semio_framework_value::DslValue>) -> semio_framework_value::DslValue {
+    let mut folded = fold(args, &[]);
+    if let semio_framework_value::DslValue::Object(entries) = &mut folded {
+        for (key, value) in entries {
+            if key != "value" { continue; }
+            if let semio_framework_value::DslValue::String(text) = value {
+                if let Some(number) = text.parse::<f64>().ok().filter(|number| number.is_finite()) { *value = integral(semio_framework_value::ToValue::to_value(&number)); }
+            }
+        }
+    }
+    folded
+}
+
 fn mask_selection_args(args:Option<&semio_framework_value::DslValue>)->Result<semio_framework_value::DslValue,Fault> {
     let Some(semio_framework_value::DslValue::Object(entries))=args else{return Err(Fault::from("raster.mask-intent-invalid"));};
     if entries.len()!=2||!entries.iter().any(|(key,_)|matches!(key.as_str(),"layerId"|"layer_id"))||!entries.iter().any(|(key,_)|matches!(key.as_str(),"expectedImageKey"|"expected_image_key")){return Err(Fault::from("raster.mask-intent-invalid"));}
     Ok(fold(args,&[]))
+}
+
+/// 🔤️ A content edit from a form control arrives as `{layerId, field, value}` with the value typed as text.
+fn content_field(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<semio_framework_value::DslValue, Fault> {
+    const NUMBERS: [&str; 12] = ["size", "weight", "lineHeight", "boxWidth", "x", "y", "width", "height", "radius", "x2", "y2", "sides"];
+    let refused = || Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-args"), format!("raster action '{action}' requires a valid value"));
+    let mut folded = fold(args, &[("id", "layer_id")]);
+    let semio_framework_value::DslValue::Object(entries) = &mut folded else { return Ok(folded) };
+    let text = |key: &str| entries.iter().find_map(|(existing, value)| match value { semio_framework_value::DslValue::String(value) if existing == key => Some(value.clone()), _ => None });
+    let (Some(field), Some(value)) = (text("field"), entries.iter().find(|(key, _)| key == "value").map(|(_, value)| value.clone())) else { return Ok(folded) };
+    let value = match value {
+        semio_framework_value::DslValue::String(typed) if NUMBERS.contains(&field.as_str()) || field == "strokeWidth" => integral(semio_framework_value::ToValue::to_value(&typed.trim().parse::<f64>().ok().filter(|number| number.is_finite()).ok_or_else(refused)?)),
+        semio_framework_value::DslValue::String(typed) if field == "italic" => semio_framework_value::ToValue::to_value(&typed.parse::<bool>().map_err(|_| refused())?),
+        value => value,
+    };
+    put(entries, &snake(&field), value.clone());
+    put(entries, &field, value);
+    Ok(folded)
+}
+
+/// 📍️ A shape placed by a drag or a click states no polygon points.
+fn shape_points(mut folded: semio_framework_value::DslValue) -> semio_framework_value::DslValue {
+    if let semio_framework_value::DslValue::Object(entries) = &mut folded {
+        for name in ["xs", "ys"] {
+            if entries.iter().all(|(key, _)| key != name) { entries.push((name.to_string(), semio_framework_value::DslValue::Array(Vec::new()))); }
+        }
+    }
+    folded
 }
 
 pub fn command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<RasterCommand, Fault> {
@@ -112,13 +162,33 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
     let layer = || fold(args, LAYER);
     Ok(match action {
         "exportPng" => RasterCommand::ExportPng(decode(action, plain())?),
+        "exportJpeg" => RasterCommand::ExportJpeg(decode(action, plain())?),
+        "exportBmp" => RasterCommand::ExportBmp(decode(action, plain())?),
+        "exportTiff" => RasterCommand::ExportTiff(decode(action, plain())?),
+        "exportGif" => RasterCommand::ExportGif(decode(action, plain())?),
+        "exportWebp" => RasterCommand::ExportWebp(decode(action, plain())?),
         "importPng" => RasterCommand::ImportPng(decode(action, plain())?),
         "addLayer" => RasterCommand::AddLayer(decode(action, plain())?),
         "flattenLayers" => RasterCommand::FlattenLayers(decode(action, plain())?),
         "mergeDown" => RasterCommand::MergeDown(decode(action, plain())?),
         "paintStroke" => RasterCommand::PaintStroke(decode(action, layer())?),
         "fillRegion" => RasterCommand::FillRegion(decode(action, layer())?),
-        "applyFilter" => RasterCommand::ApplyFilter(decode(action, layer())?),
+        "applyFilter" => RasterCommand::ApplyFilter(decode(action, filter_args(layer()))?),
+        "paintGradient" => RasterCommand::PaintGradient(decode(action, layer())?),
+        "retouchStroke" => RasterCommand::RetouchStroke(decode(action, layer())?),
+        "transformLayer" => RasterCommand::TransformLayer(decode(action, layer())?),
+        "transformSelection" => RasterCommand::TransformSelection(decode(action, layer())?),
+        "nudgeLayer" => RasterCommand::NudgeLayer(decode(action, plain())?),
+        "resizeImage" => RasterCommand::ResizeImage(decode(action, plain())?),
+        "changeCanvasSize" => RasterCommand::ChangeCanvasSize(decode(action, plain())?),
+        "cropCanvas" => RasterCommand::CropCanvas(decode(action, plain())?),
+        "setSizeOption" => RasterCommand::SetSizeOption(decode(action, patch_args(args, &[]))?),
+        "setViewAid" => RasterCommand::SetViewAid(decode(action, patch_args(args, &[]))?),
+        "addGuide" => RasterCommand::AddGuide(decode(action, number_input(action, args)?)?),
+        "moveGuide" => RasterCommand::MoveGuide(decode(action, number_input(action, args)?)?),
+        "removeGuide" => RasterCommand::RemoveGuide(decode(action, plain())?),
+        "clearGuides" => RasterCommand::ClearGuides(decode(action, plain())?),
+        "setPaintTool" => RasterCommand::SetPaintTool(decode(action, parameter_input(Some(&fold(args, &[("pressed", "value")]))))?),
         "transformImage" => RasterCommand::TransformImage(decode(action, layer())?),
         "fillSelection" => RasterCommand::FillSelection(decode(action, layer())?),
         "maskFromSelection" => RasterCommand::MaskFromSelection(decode(action, mask_selection_args(args)?)?),
@@ -130,6 +200,25 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         "patchLayer" => RasterCommand::PatchLayer(decode(action, patch_args(args, LAYER))?),
         "patchLayers" => RasterCommand::PatchLayers(decode(action, patch_args(args, &[("ids", "layer_ids")]))?),
         "moveLayer" => RasterCommand::MoveLayer(decode(action, fold(args, &[("id", "layer_id"), ("target_id", "target_row_id"), ("position", "drop_position")]))?),
+        "groupLayers" => RasterCommand::GroupLayers(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "ungroupLayers" => RasterCommand::UngroupLayers(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "raiseLayers" => RasterCommand::RaiseLayers(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "lowerLayers" => RasterCommand::LowerLayers(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "layersToTop" => RasterCommand::LayersToTop(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "layersToBottom" => RasterCommand::LayersToBottom(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "selectLayerAbove" => RasterCommand::SelectLayerAbove(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "selectLayerBelow" => RasterCommand::SelectLayerBelow(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "extendLayersAbove" => RasterCommand::ExtendLayersAbove(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "extendLayersBelow" => RasterCommand::ExtendLayersBelow(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "mergeLayers" => RasterCommand::MergeLayers(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+        "addTextLayer" => RasterCommand::AddTextLayer(decode(action, plain())?),
+        "addShapeLayer" => RasterCommand::AddShapeLayer(decode(action, shape_points(plain()))?),
+        "editLayerContent" => RasterCommand::EditLayerContent(decode(action, content_field(action, args)?)?),
+        "rasterizeLayer" => RasterCommand::RasterizeLayer(decode(action, layer())?),
+        "commitTextEdit" => RasterCommand::CommitTextEdit(decode(action, plain())?),
+        "setShapeKind" => RasterCommand::SetShapeKind(decode(action, plain())?),
+        "beginTextEdit" => RasterCommand::BeginTextEdit(decode(action, plain())?),
+        "cancelTextEdit" => RasterCommand::CancelTextEdit(decode(action, plain())?),
         "setBrushSize" => RasterCommand::SetBrushSize(decode(action, fold(args, &[("size", "value")]))?),
         "setBrushColor" => RasterCommand::SetBrushColor(decode(action, plain())?),
         "setBrushHardness" => RasterCommand::SetBrushHardness(decode(action, plain())?),
@@ -144,13 +233,20 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         "decreaseBrushSize" => RasterCommand::DecreaseBrushSize(decode(action, plain())?),
         "swapColors" => RasterCommand::SwapColors(decode(action, plain())?),
         "setSecondaryColor" => RasterCommand::SetSecondaryColor(decode(action, plain())?),
+        "increaseBrushHardness" => RasterCommand::IncreaseBrushHardness(decode(action, plain())?),
+        "decreaseBrushHardness" => RasterCommand::DecreaseBrushHardness(decode(action, plain())?),
+        "resetColors" => RasterCommand::ResetColors(decode(action, plain())?),
+        "zoomIn" => RasterCommand::ZoomIn(decode(action, plain())?),
+        "zoomOut" => RasterCommand::ZoomOut(decode(action, plain())?),
+        "zoomToActualSize" => RasterCommand::ZoomToActualSize(decode(action, plain())?),
+        "zoomToFit" => RasterCommand::ZoomToFit(decode(action, plain())?),
         "setSelectionMerge"=>RasterCommand::SetSelectionMerge(decode(action,plain())?),
         "selectPixels"=>return Err(Fault::from("selection intent requires original owned action arguments")),
         "setMaskValue"=>RasterCommand::SetMaskValue(decode(action,plain())?),
         "setFillTolerance" => RasterCommand::SetFillTolerance(decode(action, number_input(action, args)?)?),
         "setSelectionRadius" => RasterCommand::SetSelectionRadius(decode(action, number_input(action, args)?)?),
         "setFilterKind" => RasterCommand::SetFilterKind(decode(action, plain())?),
-        "setFilterAmount" => RasterCommand::SetFilterAmount(decode(action, number_input(action, args)?)?),
+        "setFilterParameter" => RasterCommand::SetFilterParameter(decode(action, parameter_input(args))?),
         "setImageGrid" => RasterCommand::SetImageGrid(decode(action, patch_args(args, &[]))?),
         "setBrushOpacity" => RasterCommand::SetBrushOpacity(decode(action, fold(args, &[("opacity", "value")]))?),
         "setCompositeViewport" => RasterCommand::SetCompositeViewport(decode(action, plain())?),

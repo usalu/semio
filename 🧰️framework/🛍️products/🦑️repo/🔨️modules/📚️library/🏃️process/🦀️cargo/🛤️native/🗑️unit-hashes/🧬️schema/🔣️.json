@@ -356,6 +356,7 @@
           "graceMilliseconds": 600000,
           "unreachedGraceMilliseconds": 86400000,
           "pinsDirectory": "i",
+          "lanesDirectory": "l",
           "pinTtlMilliseconds": 21600000,
           "pinMaximumFileBytes": 1048576,
           "pinKeyCharacters": 64,
@@ -677,12 +678,12 @@
           "de": "[repo cache] {area}: würde {files} Compiler-Temporärdatei(en) in {lanes} Lane(s) entfernen, {freed}; {live} Lane(s) mit laufenden Compilern"
         },
         "runs": {
-          "en": "[repo cache] component runs: removed {count} ({bytes}), a newer run materialized all their components; {held} held by a running build, {kept} kept",
-          "de": "[repo cache] Komponentenläufe: {count} entfernt ({bytes}), ein neuerer Lauf hat alle ihre Komponenten erzeugt; {held} von einem laufenden Build gehalten, {kept} behalten"
+          "en": "[repo cache] component runs: removed {count} ({bytes}), superseded by a newer run or failed; {held} held by a running build, {kept} kept",
+          "de": "[repo cache] Komponentenläufe: {count} entfernt ({bytes}), von einem neueren Lauf abgelöst oder gescheitert; {held} von einem laufenden Build gehalten, {kept} behalten"
         },
         "runsPlanned": {
-          "en": "[repo cache] component runs: would remove {count} ({bytes}), a newer run materialized all their components; {held} held by a running build, {kept} kept",
-          "de": "[repo cache] Komponentenläufe: würde {count} entfernen ({bytes}), ein neuerer Lauf hat alle ihre Komponenten erzeugt; {held} von einem laufenden Build gehalten, {kept} behalten"
+          "en": "[repo cache] component runs: would remove {count} ({bytes}), superseded by a newer run or failed; {held} held by a running build, {kept} kept",
+          "de": "[repo cache] Komponentenläufe: würde {count} entfernen ({bytes}), von einem neueren Lauf abgelöst oder gescheitert; {held} von einem laufenden Build gehalten, {kept} behalten"
         },
         "targets": {
           "en": "[repo cache] stale target directories of tickets: removed {count} ({bytes}); {held} held, {kept} kept",

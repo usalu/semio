@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/grid3d/1/any/mutation/unrestrict-cell/schema.json",
+  "title": "UnrestrictCell",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x",
+    "y",
+    "z"
+  ],
+  "properties": {
+    "x": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Column",
+          "de": "Spalte"
+        },
+        "step": 1,
+        "precision": 0,
+        "group": "cell",
+        "order": 10
+      }
+    },
+    "y": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Row",
+          "de": "Zeile"
+        },
+        "step": 1,
+        "precision": 0,
+        "group": "cell",
+        "order": 20
+      }
+    },
+    "z": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Layer",
+          "de": "Lage"
+        },
+        "step": 1,
+        "precision": 0,
+        "group": "cell",
+        "order": 30
+      }
+    }
+  }
+}

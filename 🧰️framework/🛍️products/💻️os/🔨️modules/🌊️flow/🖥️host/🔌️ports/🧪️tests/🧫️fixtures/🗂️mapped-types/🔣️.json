@@ -1,0 +1,218 @@
+{
+  "kindInfos": {
+    "range": {
+      "inputs": [
+        {
+          "name": "count",
+          "valueTypes": [
+            "number"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "list",
+          "valueTypes": [
+            "list"
+          ]
+        }
+      ]
+    },
+    "multiply": {
+      "inputs": [
+        {
+          "name": "a",
+          "valueTypes": [
+            "number"
+          ]
+        },
+        {
+          "name": "b",
+          "valueTypes": [
+            "number"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "product",
+          "valueTypes": [
+            "number"
+          ]
+        }
+      ]
+    },
+    "sum": {
+      "inputs": [
+        {
+          "name": "list",
+          "valueTypes": [
+            "list"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "sum",
+          "valueTypes": [
+            "number"
+          ]
+        }
+      ]
+    },
+    "add": {
+      "inputs": [
+        {
+          "name": "a",
+          "valueTypes": [
+            "number"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "sum",
+          "valueTypes": [
+            "number"
+          ]
+        }
+      ]
+    },
+    "text": {
+      "inputs": [
+        {
+          "name": "text",
+          "valueTypes": [
+            "text"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "text",
+          "valueTypes": [
+            "text"
+          ]
+        }
+      ]
+    }
+  },
+  "widgets": [
+    {
+      "id": "r",
+      "kind": "neuron",
+      "neuronKind": "range",
+      "params": {}
+    },
+    {
+      "id": "m",
+      "kind": "neuron",
+      "neuronKind": "multiply",
+      "params": {}
+    },
+    {
+      "id": "n",
+      "kind": "neuron",
+      "neuronKind": "add",
+      "params": {}
+    },
+    {
+      "id": "s",
+      "kind": "neuron",
+      "neuronKind": "sum",
+      "params": {}
+    },
+    {
+      "id": "t",
+      "kind": "neuron",
+      "neuronKind": "text",
+      "params": {}
+    }
+  ],
+  "synapses": [
+    {
+      "id": "1",
+      "from": "r",
+      "to": "m",
+      "fromPort": "list",
+      "toPort": "a"
+    },
+    {
+      "id": "2",
+      "from": "m",
+      "to": "n",
+      "fromPort": "",
+      "toPort": ""
+    },
+    {
+      "id": "3",
+      "from": "r",
+      "to": "s",
+      "fromPort": "list",
+      "toPort": "list"
+    }
+  ],
+  "outputs": [
+    {
+      "node": "r",
+      "port": "list",
+      "types": [
+        "list"
+      ]
+    },
+    {
+      "node": "m",
+      "port": "product",
+      "types": [
+        "number",
+        "list"
+      ]
+    },
+    {
+      "node": "n",
+      "port": "sum",
+      "types": [
+        "number",
+        "list"
+      ]
+    },
+    {
+      "node": "s",
+      "port": "sum",
+      "types": [
+        "number"
+      ]
+    },
+    {
+      "node": "t",
+      "port": "text",
+      "types": [
+        "text"
+      ]
+    }
+  ],
+  "wires": [
+    {
+      "from": [
+        "m",
+        "product"
+      ],
+      "to": [
+        "s",
+        "list"
+      ],
+      "accepted": true
+    },
+    {
+      "from": [
+        "s",
+        "sum"
+      ],
+      "to": [
+        "t",
+        "text"
+      ],
+      "accepted": false
+    }
+  ]
+}

@@ -62,11 +62,17 @@ fn drive_once(job: &mut BitmapFillRunJob, driver: &mut TestJobDriver, fuel: u64)
     })
 }
 
+thread_local! {
+    static FOLD: std::cell::RefCell<BitmapFillFold> = Default::default();
+}
+
+/// 🧩️ Folds one published tick; answers the full view once the tick is complete.
 fn tick_payload(outcome: Stepped) -> Option<BitmapFillPayload> {
     match outcome {
         Stepped::Tick(bytes) => {
             let tick = ToolRunTick::decode(&bytes).ok()?;
-            tick.payload.as_ref().and_then(|raw| std::str::from_utf8(raw).ok()).and_then(BitmapFillPayload::decode_json)
+            let part = tick.payload.as_ref().and_then(|raw| std::str::from_utf8(raw).ok()).and_then(BitmapFillPayload::decode_json)?;
+            FOLD.with_borrow_mut(|fold| fold.take(&part).then(|| fold.view()))
         }
         _ => None,
     }
@@ -112,7 +118,7 @@ fn every_visible_solver_unit_reaches_the_bitmap_preview_in_order() {
     let parts = crate::inferences::compile_bitmap_collapse(&snapshot).expect("reference solver input");
     let mut reference = WfcJob::new(
         semio_framework_job::Operation::new(operation_id, semio_framework_job::RevisionId(0), generation, snapshot.seed),
-        parts.model, parts.topology, snapshot.solver.job_config(), None, parts.fixed,
+        parts.model, parts.topology, snapshot.solver.job_config(), parts.domains, Vec::new(),
     );
     let mut expected = Vec::new();
     let mut visible = Vec::new();
@@ -247,6 +253,26 @@ fn aborting_mid_run_does_not_publish_set_solve() {
     assert!(job.committed_solve().is_none());
 }
 
+/// 🚪️ A tab closed during a solve closes the running job without a cancel turn: at every point of the portable cases it releases its owners and dispatches nothing.
+#[test]
+fn closing_mid_run_releases_the_job_and_dispatches_nothing() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️close-mid-run/🔣️.json")).expect("portable close cases");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let snapshot = stripes();
+        let port = ToolRunJobPort::default();
+        let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), Generation(0), snapshot.seed);
+        let (operation_id, generation) = (operation.operation, operation.generation);
+        let mut job = BitmapFillRunJob::new(identity(), port.clone(), snapshot, operation);
+        let mut driver = TestJobDriver::new(operation_id, generation);
+        if case["closeAt"] == "afterFirstPartial" {
+            let saw_partial = (0..20000).any(|_| tick_payload(drive_once(&mut job, &mut driver, 1)).is_some_and(|payload| payload.decided_count() > 0 && !payload.done));
+            assert!(saw_partial, "need a live partial before closing");
+        }
+        driver.close(&mut job);
+        assert!(!port.has_effects(), "a closed run must not dispatch: {}", case["id"]);
+    }
+}
+
 #[test]
 fn a_full_lane_step_publishes_a_burst_of_collapses_and_keeps_discards() {
     let snapshot = stripes();
@@ -363,4 +389,66 @@ fn one_semantic_step_publishes_one_visible_turn() {
     }
     driver.close(&mut job);
     panic!("semantic step never published visible work");
+}
+
+/// 📏️ The largest tick the schema permits, every pixel decided with a full trace and full activity lists, fits one tool-run tick.
+#[test]
+fn the_largest_tick_fits_one_tool_run_tick() {
+    let cells = 256 * 256;
+    let assigned: Vec<(usize, u8)> = (0..cells).map(|index| (index, u8::MAX)).collect();
+    let mut payload = payload_from_assignment(256, 256, &assigned, false, false);
+    payload.trace = vec![BitmapFillTraceEvent { index: u32::MAX, color: u32::MAX, discarded: false }; 512];
+    payload.wave = vec![u32::MAX; 1_024];
+    payload.backtrack = vec![u32::MAX; 1_024];
+    assert!(payload.encode_json().len() < semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX * 7 / 8, "{}", payload.encode_json().len());
+}
+
+/// 🧩️ A tick larger than one part joins in order, shows nothing before its last part and is dropped when a part is missing.
+#[test]
+fn tick_parts_join_in_order_and_later_ticks_touch_only_their_pixels() {
+    let cell = BitmapFillCell { decided: true, color: 3, ..Default::default() };
+    let side = 512u32;
+    let records = pack_records((0..side * side).map(|index| (index, cell)));
+    let chunks = split_records(&records);
+    assert!(chunks.len() > 1 && chunks.iter().all(|(_, _, cells)| cells.len() <= PART_BYTES));
+    let ticks: Vec<BitmapFillPayload> = chunks.into_iter().map(|(part, parts, cells)| BitmapFillPayload { width: side, height: side, revision: 1, part, parts, cells, ..Default::default() }).collect();
+    let mut fold = BitmapFillFold::default();
+    assert!(!fold.take(&ticks[0]) && !fold.take(&ticks[2]) && !fold.take(&ticks[1]), "a gap drops everything held");
+    for (index, tick) in ticks.iter().enumerate() {
+        assert_eq!(fold.take(tick), index + 1 == ticks.len(), "part {index}");
+    }
+    assert_eq!(fold.board.decided(), (side * side) as usize);
+    let cleared = pack_records([(7, BitmapFillCell::default())]);
+    assert_eq!(cleared.len(), RECORD_BYTES);
+    let delta = BitmapFillPayload { width: side, height: side, revision: 2, base: 1, cells: split_records(&cleared).remove(0).2, ..Default::default() };
+    assert!(fold.take(&delta));
+    assert_eq!(fold.board.decided(), (side * side) as usize - 1);
+    assert_eq!(decode_base64(&fold.view().decided).map(|mask| (mask[6], mask[7])), Some((1, 0)));
+}
+
+/// 🧺️ The parts of a finished result join to the whole once, and only in order.
+#[test]
+fn result_parts_join_to_the_whole_result() {
+    assert_eq!(BitmapCommitJoin::take(901, "r", 0, 0, "ab", "cd"), Some(("ab".into(), "cd".into())));
+    assert_eq!(BitmapCommitJoin::take(901, "r", 0, 2, "ab", "cd"), None);
+    assert_eq!(BitmapCommitJoin::take(901, "r", 1, 2, "ef", ""), Some(("abef".into(), "cd".into())));
+    assert_eq!(BitmapCommitJoin::take(901, "r", 1, 2, "ef", ""), None);
+}
+
+/// 🧫️ The records and part counts match the portable cases.
+#[test]
+fn tick_records_match_the_portable_cases() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧩️ticks/🔣️.json")).expect("tick cases");
+    assert_eq!((fixture["partBytes"].as_u64(), fixture["recordBytes"].as_u64()), (Some(PART_BYTES as u64), Some(RECORD_BYTES as u64)));
+    let byte = |value: &serde_json::Value| value.as_u64().expect("byte") as u8;
+    let cells: Vec<(u32, BitmapFillCell)> = fixture["records"].as_array().expect("records").iter().map(|row| {
+        (row["index"].as_u64().expect("index") as u32, BitmapFillCell { decided: row["decided"] == true, color: byte(&row["color"]), count: byte(&row["count"]), blend: [byte(&row["blend"][0]), byte(&row["blend"][1]), byte(&row["blend"][2])] })
+    }).collect();
+    let encoded = split_records(&pack_records(cells.clone())).remove(0).2;
+    assert_eq!(Some(encoded.as_str()), fixture["encoded"].as_str());
+    assert_eq!(unpack_records(&decode_base64(&encoded).expect("base64")).collect::<Vec<_>>(), cells);
+    for row in fixture["splits"].as_array().expect("splits") {
+        let changed = row["changed"].as_u64().expect("changed") as usize;
+        assert_eq!(u64::from(split_records(&vec![0; changed * RECORD_BYTES])[0].1), row["parts"].as_u64().expect("parts"), "{changed}");
+    }
 }

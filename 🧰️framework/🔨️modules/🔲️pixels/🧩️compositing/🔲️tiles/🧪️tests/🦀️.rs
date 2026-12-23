@@ -44,7 +44,7 @@ fn scene(value:&Value)->Scene{
 }
 fn layer(node:&Node)->CompositeLayer{
     let content=match &node.content{Content::Pixels(key)=>CompositeContent::Pixels(key.clone()),Content::Group(children)=>CompositeContent::Group(children.iter().map(layer).collect()),Content::Adjustment(brightness,contrast)=>CompositeContent::Adjustment{brightness:*brightness,contrast:*contrast}};
-    CompositeLayer{opacity:node.opacity,blend:node.blend,visible:node.visible,transform:node.transform,mask:node.mask.clone(),content}
+    CompositeLayer{clipping:false,opacity:node.opacity,blend:node.blend,visible:node.visible,transform:node.transform,mask:node.mask.clone(),content}
 }
 fn job(scene:&Scene)->CompositeJob{
     CompositeJob::new(CompositeInput{width:scene.width,height:scene.height,origin:scene.origin,images:scene.images.iter().map(|(key,image)|(key.clone(),RasterSourceLease::Contiguous(RasterLease(Arc::clone(image))))).collect(),layers:scene.layers.iter().map(layer).collect()})

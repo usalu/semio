@@ -34,6 +34,7 @@ const captureSourceSchema=structuredClone(captureSourceSchemaDocument);
 import {readCompletedCargoCaptureMetadataV1} from "./📥️capture/📋️contract/🟦️.ts";
 import {publishedCargoArtifactDirectoryV1} from "./📤️published/🟦️.ts";
 import { withCompilerCapacityScopeV1, compileUnitsForHostV1, describeCompileUnitsV1, compilerAdmissionBudgetV1, requestedCompilerAdmissionControlV1, renewableCompilerAdmissionControlV1, type CompilerAdmissionControl } from "../../🏗️build/🎟️capacity/🟦️.ts";
+import {announcedSnapshotRebaseV1} from "./🔀️snapshot-rebase/🟦️.ts";
 import { checkResourceLeaseControl, watchResourceLeaseControlDeadlineV1, requireMaterializedPathV1 } from "../../🔒️leases/🟦️.ts";
 import {requireCargoCompilerOutputPathsV1} from "./📏️paths/🟦️.ts";
 import { validateJsonSchemaSubset } from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -67,6 +68,7 @@ import {
   CargoProvenanceStreamV1,
   cargoCompilerDepInfoV1,
   cargoDepInfoChecksumsV1,
+  authoredCargoSourceV1,
   cargoDepInfoSourcesV1,
   cargoLiveRecordSourcesV1,
   cargoProvenancePhysicalControlV1,
@@ -856,7 +858,7 @@ export class CargoProvenanceSessionV1 {
       let result: "file" | "directory" | null = null;
       try {
         const stat = await lstat(file);
-        if (stat.isSymbolicLink()) throw Error("Physical provenance input cannot be a symbolic link");
+        if (stat.isSymbolicLink()) throw Error(`Physical provenance input cannot be a symbolic link: ${file}`);
         result = stat.isFile() ? "file" : stat.isDirectory() ? "directory" : null;
       } catch (error) {
         if (!["ENOENT", "ENOTDIR"].includes((error as { code?: string }).code ?? "")) throw error;
@@ -973,8 +975,8 @@ export class CargoProvenanceSessionV1 {
       const text = await observe.text(dep);
       if (text === null) continue;
       const base = dirname(dep);
-      const checksums = new Map(cargoDepInfoChecksumsV1(text).filter(row=>isAbsolute(row.path)).map(row=>[resolve(row.path),row]));
-      await mapBoundedV1(cargoDepInfoSourcesV1(text).filter(isAbsolute).map(source=>resolve(base,source)), CURRENT_PHYSICAL_CONCURRENCY_V1, async source => {
+      const checksums = new Map(cargoDepInfoChecksumsV1(text).filter(row=>isAbsolute(row.path)).map(row=>[resolve(authoredCargoSourceV1(row.path)),row]));
+      await mapBoundedV1(cargoDepInfoSourcesV1(text).filter(isAbsolute).map(source=>resolve(base,authoredCargoSourceV1(source))), CURRENT_PHYSICAL_CONCURRENCY_V1, async source => {
         const expected=checksums.get(source);
         if(!expected||!this.sourceWitness?.canTransfer(source,expected))await observe.digest(source);
       });
@@ -1078,8 +1080,8 @@ export class CargoProvenanceSessionV1 {
                     const internal = join(output, candidate);
                     const dep = internal.replace(compilerArtifactExtension, "") + ".d";
                     const depText = await observe.text(dep);
-                    if (!depText?.includes("# checksum:") || !(await matchesTarget(cargoDepInfoSourcesV1(depText)))) continue;
-                    if (candidate !== name && !(await matchesTarget(cargoDepInfoChecksumsV1(depText).map(checksum => checksum.path)))) continue;
+                    if (!depText?.includes("# checksum:") || !(await matchesTarget(cargoDepInfoSourcesV1(depText).map(authoredCargoSourceV1)))) continue;
+                    if (candidate !== name && !(await matchesTarget(cargoDepInfoChecksumsV1(depText).map(checksum => authoredCargoSourceV1(checksum.path))))) continue;
                     const selected = await observe.artifact(file);
                     if (selected === null || (await observe.artifact(internal)) !== selected) continue;
                     candidates.push(dep);
@@ -1098,7 +1100,7 @@ export class CargoProvenanceSessionV1 {
           }
           const depSha256 = observe.fileDigest(file)!;
           if (evidence.kind === "received" && producerUnit!.depInfo.find((row) => row.path === file)?.sha256 !== depSha256) throw refuseNativeBuildV1("invalid","native-build.compiler-received-candidate-bytes-differ");
-          const sources = cargoDepInfoSourcesV1(depText), checksums = cargoDepInfoChecksumsV1(depText);
+          const sources = cargoDepInfoSourcesV1(depText).map(authoredCargoSourceV1), checksums = cargoDepInfoChecksumsV1(depText).map((row) => ({ ...row, path: authoredCargoSourceV1(row.path) }));
           const relativeSources = sources.filter((source) => !isAbsolute(source)).map((source) => normalize(source));
           const bases: string[] = [];
           for (const base of sourceOwners) {
@@ -1451,6 +1453,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
   checkResourceLeaseControl(control);
   const pool=jobserver?undefined:await openCargoJobPoolV1({environment:options.environment??process.env,granted:facts.parallelism,report:line=>{try{process.stderr.write(line+"\n");}catch{}}});
   const releaseCompilerProgress=createReleaseCompilerProgressV1(options.compilerRecordOutput);
+  await announcedSnapshotRebaseV1({buildDirectory:policy.buildDirectory,root:policy.cwd,check:()=>checkResourceLeaseControl(control),languages:nativeProgressLanguagesV1(environment),say:line=>{process.stderr.write(line+"\n");}});
   const endCargo=phaseLedgerV1().begin("cargo"),cargoStartedMs=Date.now();const closedArguments=closing?.arguments([options.command ?? "build","--locked","--manifest-path",path,...cargoArgs,...cargoTimingsArgumentsV1(options.command,environment),"--message-format=json-render-diagnostics",...compilerArgs]);const child = spawn(commandPort.command, closedArguments?[...commandPort.args,...closedArguments]:[...commandPort.args, options.command ?? "build", "--locked", "--manifest-path", path, ...cargoArgs, ...cargoTimingsArgumentsV1(options.command,environment), "--message-format=json-render-diagnostics", ...compilerArgs], {windowsHide:true,
     cwd: policy.cwd,
     env: { ...(pool?.environment ?? options.environment ?? process.env), SEMIO_COMPILER_RESOURCE_ROOT: join(policy.buildDirectory, COMPILER_RESOURCE_DIRECTORY_V1), CARGO_TARGET_DIR:targetDirectory, CARGO_BUILD_BUILD_DIR: policy.buildDirectory },

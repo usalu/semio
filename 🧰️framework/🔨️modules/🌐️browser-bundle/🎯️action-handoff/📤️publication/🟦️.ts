@@ -289,6 +289,7 @@ function decodeBrowserActorInvocationPublication(frame: Extract<ReturnType<typeo
 }
 
 /** 🪢️ Proves a redundant Invocation projection names the exact same operations already sent by the bound native backbone.
+ * The invocation keeps its local inverses; the envelopes carry none, because inverses are derived by replay.
  * A zero-mutation invocation still names itself (`{verb}:{instance}`), so only its member lists must be empty. */
 export function requireBrowserActorCommandBackboneProjectionV1(publication: Readonly<{ projection: BrowserActorCommandMutationProjectionV1 }>, envelopes: readonly BrowserActorCommandBackboneEnvelopeV1[]): void {
   const { mutations, inverseGroup } = publication.projection;
@@ -325,7 +326,7 @@ export function requireBrowserActorCommandBackboneProjectionV1(publication: Read
       inverse.undoPolicy !== mutation.inverse.undoPolicy ||
       !equalStrings(inverse.dependencies, mutation.inverse.dependencies ?? []) ||
       !equalBytes(mutation.diff.payload, envelope.diff.payload) ||
-      !equalBytes(inverseOperations[index]!, envelope.inverse.payload) ||
+      envelope.inverse.payload.length !== 0 ||
       !equalBytes(mutation.inverse.inverseDiff.payload, mutations[0]!.inverse.inverseDiff.payload) ||
       !equalBytes(inverse.inverseDiff.payload, mutation.inverse.inverseDiff.payload) ||
       BigInt(mutation.timestamp.actor) !== envelope.timestamp.actor ||

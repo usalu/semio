@@ -32,7 +32,7 @@ const SECTION: &str = "bim-outliner.model";
 /// 📂️ A group of at most this many elements opens on first paint; a larger one waits for the host to open it and then streams its slice.
 const OPEN_GROUP_LIMIT: usize = 12;
 /// 🏘️ The kinds that belong to the project, not to a storey: they are one group each under the sites.
-const PROJECT_KINDS: [&str; 3] = ["zone", "area-scheme", "sheet"];
+const PROJECT_KINDS: [&str; 4] = ["group", "zone", "area-scheme", "sheet"];
 /// 🖐️ The drag-data key of a movable element row; the storey row it is dropped on answers with a `setField` that carries it as the entity to move.
 pub const DRAG_ELEMENT_MIME: &str = "application/x-semio-bim-element";
 //#endregion 🔖️Constants

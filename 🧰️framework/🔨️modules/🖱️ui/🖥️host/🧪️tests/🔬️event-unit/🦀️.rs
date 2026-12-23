@@ -238,3 +238,16 @@ fn buttons_outside_the_closed_set_map_to_none() {
 }
 
 //#endregion 🖱️Button tests
+
+#[test]
+fn chord_keys_follow_the_shared_layout_rows() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️chord-key/🔣️.json")).unwrap();
+    for row in fixture["rows"].as_array().unwrap() {
+        let event = &row["event"];
+        let flag = |name: &str| event[name].as_bool().unwrap_or(false);
+        let (key, code) = (event["key"].as_str().unwrap(), event["code"].as_str().unwrap());
+        for unmodified in [row["unmodified"].as_str(), None] {
+            assert_eq!(chord_key_v1(key, unmodified, code, flag("metaKey"), flag("altKey")), row["chordKey"].as_str().unwrap(), "{row}");
+        }
+    }
+}

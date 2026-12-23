@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.insulationthickness",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Insulation thickness",
+      "de": "Dämmstärke"
+    },
+    "reuse": {
+      "en": "Insulation thickness",
+      "de": "Dämmstärke"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Thickness of the thermal insulation.",
+      "de": "Dicke der Wärmedämmung."
+    },
+    "reuse": {
+      "en": "Thickness of the thermal insulation.",
+      "de": "Dicke der Wärmedämmung."
+    }
+  },
+  "field": "insulationThickness",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m",
+    "minimum": 0,
+    "maximum": 0.6
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

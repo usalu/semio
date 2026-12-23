@@ -33,18 +33,21 @@ test("a batch lists the charge of every keyed unit it counts, so a witness can c
   expect(vector.graph.units.map((unit: any) => unitGraphHistoryKeyV1(unit, vector.pass.profile))).toEqual(vector.keys);
   const [whole] = componentBatchesV1(vector.pass, vector.graph, new Map(Object.entries(vector.histories.warm)) as any, 1_000_000, vector.footprints);
   expect([...whole!.charges].sort((a, b) => a.key.localeCompare(b.key))).toEqual([
-    { key: "base@base|wasm32-wasip2|release|lib", bytes: 100 },
-    { key: "comp-a@comp_a|wasm32-wasip2|release|cdylib", bytes: 50 },
-    { key: "comp-b@comp_b|wasm32-wasip2|release|cdylib", bytes: 70 },
+    { key: "base@base|wasm32-wasip2|release+cgu-16|lib", bytes: 100 },
+    { key: "comp-a@comp_a|wasm32-wasip2|release+cgu-16|cdylib", bytes: 50 },
+    { key: "comp-b@comp_b|wasm32-wasip2|release+cgu-16|cdylib", bytes: 70 },
     { key: "extra@extra|wasm32-wasip2|release|lib", bytes: 95 },
   ]);
   expect(whole!.bytes).toBe(615);
 });
 
-test("the driver credits proven present units before it admits and records every finished unit for the next attempt", () => {
+test("the driver credits proven present units before it admits and records every finished unit before each admission and for the next attempt", () => {
   const driver = readFileSync(new URL("../../🟦️.ts", import.meta.url), "utf8");
   expect(driver).toContain("retainedBatchBytesV1(row, retainedContext, retained.ledger.attempt, observeRetainedFileV1)");
-  expect(driver).toContain("mergeRetainedAttemptV1(options.retained.ledger.attempt");
+  expect(driver).toContain("retainRunUnitsV1(options.retained.ledger, retainedWitness, broker.units(), supersededUnits)");
+  expect(driver.indexOf("retainRunUnits();")).toBeGreaterThan(-1);
+  expect(driver.indexOf("retainRunUnits();")).toBeLessThan(driver.indexOf("const predicted = netBatch(planned)"));
+  expect(driver.lastIndexOf("retainRunUnits();")).toBeGreaterThan(driver.indexOf("await admitPassStorageV1({"));
   expect(driver.indexOf("retainedBatchBytesV1(row")).toBeLessThan(driver.indexOf("admitNativeBuildUpfrontV1({"));
   expect(driver.indexOf("const predicted = netBatch(planned)")).toBeGreaterThan(-1);
   expect(driver.indexOf("const predicted = netBatch(planned)")).toBeLessThan(driver.indexOf("await admitPassStorageV1({"));

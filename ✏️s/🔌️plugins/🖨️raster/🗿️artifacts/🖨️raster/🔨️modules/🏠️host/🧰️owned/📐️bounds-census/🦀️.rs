@@ -185,9 +185,9 @@ impl RasterLayerBoundsAuthority {
         Some(value)
     }
 
-    pub fn strings(layer: &RasterLayerNode) -> [&String; 3] {
+    pub fn strings(layer: &RasterLayerNode) -> [&String; 2] {
         match layer {
-            RasterLayerNode::Pixel { id, name, blend_mode, .. } | RasterLayerNode::Group { id, name, blend_mode, .. } | RasterLayerNode::Adjustment { id, name, blend_mode, .. } => [id, name, blend_mode],
+            RasterLayerNode::Pixel { id, name, .. } | RasterLayerNode::Group { id, name, .. } | RasterLayerNode::Adjustment { id, name, .. } => [id, name],
         }
     }
 
@@ -205,7 +205,7 @@ impl RasterLayerBoundsAuthority {
                 totals.add(1, size_of::<RasterLayerNode>(), 1, size_of::<RasterLayerNode>())?;
                 self.frames[self.depth].phase = 1;
             }
-            1..=3 => {
+            1..=2 => {
                 let value = Self::strings(layer)[(frame.phase - 1) as usize];
                 if !raster_reserve_unit(cx) {
                     return Ok(false);
@@ -213,7 +213,7 @@ impl RasterLayerBoundsAuthority {
                 totals.string(value)?;
                 self.frames[self.depth].phase += 1;
             }
-            4 => {
+            3 => {
                 let value = match layer {
                     RasterLayerNode::Pixel { image_key, .. } => image_key.as_ref(),
                     RasterLayerNode::Adjustment { adjustment_kind, .. } => Some(adjustment_kind),
@@ -227,9 +227,18 @@ impl RasterLayerBoundsAuthority {
                 } else if !raster_reserve_unit(cx) {
                     return Ok(false);
                 }
-                self.frames[self.depth].phase = 5;
+                if let RasterLayerNode::Pixel { content: Some(content), .. } = layer {
+                    for text in content.texts() {
+                        totals.string(text)?;
+                    }
+                    let (points, bytes) = (content.point_count(), content.point_count() * 2 * size_of::<f64>());
+                    if points > 0 {
+                        totals.add(points, bytes, points, bytes)?;
+                    }
+                }
+                self.frames[self.depth].phase = 4;
             }
-            5 => {
+            4 => {
                 if !raster_reserve_unit(cx) {
                     return Ok(false);
                 }
@@ -238,9 +247,9 @@ impl RasterLayerBoundsAuthority {
                     RasterLayerNode::Adjustment { params, .. } => totals.map(params, 0)?,
                     RasterLayerNode::Pixel { .. } => {}
                 }
-                self.frames[self.depth].phase = 6;
+                self.frames[self.depth].phase = 5;
             }
-            6 => {
+            5 => {
                 if let RasterLayerNode::Adjustment { params, .. } = layer {
                     if let Some(value) = self.parameter_value.as_mut() {
                         let (_, source) = self.parameter_key.next(params).ok_or("raster-store.preflight-parameter-source")?;
@@ -264,9 +273,9 @@ impl RasterLayerBoundsAuthority {
                     }
                     self.parameter_key = RasterMapKeyCursor::new();
                 }
-                self.frames[self.depth].phase = 7;
+                self.frames[self.depth].phase = 6;
             }
-            7 => {
+            6 => {
                 if let RasterLayerNode::Group { children, .. } = layer {
                     if frame.child < children.len() {
                         if self.depth + 1 >= RASTER_MAXIMUM_NESTED_DEPTH || !raster_reserve_unit(cx) {
@@ -282,14 +291,14 @@ impl RasterLayerBoundsAuthority {
                         return Ok(false);
                     }
                 }
-                self.frames[self.depth].phase = 8;
+                self.frames[self.depth].phase = 7;
             }
-            8 => {
+            7 => {
                 if !raster_reserve_unit(cx) {return Ok(false);}
                 if let RasterLayerNode::Pixel {mask:Some(mask),..}|RasterLayerNode::Group {mask:Some(mask),..}=layer {
                     if let Some(key)=&mask.image_key {totals.string(key)?;}
                 }
-                self.frames[self.depth].phase=9;
+                self.frames[self.depth].phase=8;
             }
             _ => {
                 if !raster_reserve_unit(cx) {
@@ -362,6 +371,8 @@ impl RasterSnapshotBoundsAuthority {
                 if !raster_reserve_unit(cx) {
                     return Ok(false);
                 }
+                let guides=size_of::<semio_s_artifact_raster_raster_model::RasterGuide>();
+                self.totals.add(1, source.guides.capacity()*guides, 1, source.guides.len()*guides)?;
                 self.totals.layer_vector(&source.layers)?;
                 self.phase = 5;
             }

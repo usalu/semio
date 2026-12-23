@@ -4,8 +4,8 @@ import type { ActorInstanceLifetime, ActorInstanceOpenRequest } from "../../../.
 import { type BrowserActorChildValue, reserveBrowserActorChild } from "@semio-tech/framework-plugin/browser-bundle/child";
 import type { DocumentExecutionTargetProgressV1 } from "@semio-tech/framework/directory/schema";
 import { type DocumentBrowserActorChild, browserActorCapturedReceipt, browserActorColdStatus, hubBinding, wipeBrowserActorValue } from "../../🧩️actor-wire-helpers/🟦️.ts";
-import { documentBrowserActorLease } from "../../🎭️actor-lifecycle/🟦️.ts";
 import { emitExecutionTargetStatus } from "../../📥️execution-target-read/🟦️.ts";
+import { documentBrowserActorLease } from "../../🪪️execution-lease/🟦️.ts";
 
 declare module "../🧩️hub/🟦️.ts" {
   interface ReservationCollaborators { activation: ReservationGuestActivation }

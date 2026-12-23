@@ -94,6 +94,11 @@ impl<'ctx> PointerCtx<'ctx> {
                 self.apply_pending_shell_uri().await?;
                 return Ok(true);
             }
+            id if menu_bar_control(id).is_some_and(|name| name == "compact" || semio_framework::manifest::menu_bar::MENU_BAR_LAYOUT.iter().any(|menu| menu.id == name)) => {
+                let name = menu_bar_control(id).unwrap_or_default().to_string();
+                self.open_menu_bar(&name, hit.rect).await;
+                return Ok(true);
+            }
             "ui.nav.up" => {
                 let uri = self.opening.shell_uri(&self.docs);
                 if let Some(parent) = uri.rsplit_once('/').map(|(p, _)| p.to_string()) {
@@ -121,6 +126,15 @@ impl<'ctx> PointerCtx<'ctx> {
             id if id.starts_with("playground.navbar.modes.") => {
                 let mode_id = id.trim_start_matches("playground.navbar.modes.").to_string();
                 self.as_window_actions().apply_navbar_mode(&mode_id).await?;
+                return Ok(true);
+            }
+            id if id.starts_with("shell.graph.evaluation::") => {
+                let host_id = id.trim_start_matches("shell.graph.evaluation::");
+                let evaluation = semio_renderer_wgpu_engine_graph::node_graph::node_graph_evaluation(host_id);
+                let owner = self.surfaces.node_graph_states.get(host_id).map(|surface| (surface.controller_id.clone(), surface.surface_id.clone()));
+                if let (Some(action), Some((controller_id, surface_id))) = (evaluation.as_ref().and_then(|evaluation| evaluation.action()), owner) {
+                    self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: action.into(), args: Some(semio_framework::dsl_value!({ "surfaceId": surface_id })) }).await?;
+                }
                 return Ok(true);
             }
             id if id.starts_with("shell.world3d.cancel::") => {
@@ -348,9 +362,13 @@ impl<'ctx> PointerCtx<'ctx> {
                     self.input.context_menu = None;
                 }
                 if let Some(action) = action {
-                    let claimed = self.input.claim_text_selection_action(&action) || origin.is_some_and(|(x, y)| self.input.claim_text_editor_menu_action(&action, x, y));
+                    let claimed = self.input.claim_text_selection_action(&action) || self.input.claim_canvas_view_action(&action) || origin.is_some_and(|(x, y)| self.input.claim_text_editor_menu_action(&action, x, y));
                     if !claimed {
-                        self.as_actions().dispatch_action(action).await?;
+                        if action.controller_id == SHELL_MENU_CONTROLLER_ID {
+                            self.activate_palette_action(&action.action).await?;
+                        } else {
+                            self.as_actions().dispatch_action(action).await?;
+                        }
                     }
                 }
                 return Ok(true);

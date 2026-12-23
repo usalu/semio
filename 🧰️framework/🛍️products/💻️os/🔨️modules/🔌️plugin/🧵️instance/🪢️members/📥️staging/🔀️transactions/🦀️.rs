@@ -2,10 +2,19 @@
 
 use super::*;
 
+/// 🔤️ The owner-form `mutation_id` of a payload that is the typed mutation's JSON value instead of its binary op.
+pub const TRANSACTION_VALUE_PAYLOAD: &str = "application/json";
+
+/// 🪪️ The owner-form `mutation_id` whose UTF-8 payload names a pristine document; it stages nothing to commit.
+pub const TRANSACTION_DOCUMENT_IDENTITY: &str = "application/vnd.semio.document-identity";
+
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> MembersCtx<'ctx, A, M, X> {
     /// 🔀️ Decodes EITHER wire form (contract §2/§5.3): pre-planned (`prepared_ops`
     /// non-empty) carries its own `origin`; owner-mutation (`prepared_ops` empty)
     /// decodes the single `payload` op and has no origin on the wire — see the 🚧️ note below.
+    ///
+    /// An owner-mutation payload under `TRANSACTION_VALUE_PAYLOAD` is decoded from JSON, and its `txn_id` is
+    /// applied at most once: a log that already holds it refuses with `transaction.already-applied`.
     ///
     /// 🚧️ The owner-mutation form carries no `origin` on the wire (contract §2/§5.3)
     /// — this member is by construction a foreign target of someone else's
@@ -13,12 +22,21 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
     /// initiator identity the wire does not convey. Flagged in `📓️w1-b-report.md`
     /// as a contract gap for the coordinator/host lanes to close (e.g. by always
     /// preferring the pre-planned form, which does carry `origin`).
-    pub async fn transaction_prepare(&mut self, txn_id: &str, _mutation_id: &str, payload: &[u8], prepared_ops: &[Vec<u8>], prepared_child_ops: &[u8], origin: Option<protocol::MutationOrigin>) -> TransactionPrepareOutcome {
+    pub async fn transaction_prepare(&mut self, txn_id: &str, mutation_id: &str, payload: &[u8], prepared_ops: &[Vec<u8>], prepared_child_ops: &[u8], origin: Option<protocol::MutationOrigin>) -> TransactionPrepareOutcome {
         if let Some(rejection) = X::transaction_refusal(&self.time_travel, &self.tool_runs, txn_id) {
             return TransactionPrepareOutcome { foreign: Vec::new(), rejection: Some(rejection) };
         }
         if self.txn.pending_transaction.is_some() {
             return TransactionPrepareOutcome { foreign: Vec::new(), rejection: Some(MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.instance-busy", "a transaction is already pending on this instance")) };
+        }
+        if prepared_ops.is_empty() && mutation_id == TRANSACTION_DOCUMENT_IDENTITY {
+            let claimed = std::str::from_utf8(payload).is_ok_and(|id| !id.is_empty() && self.stores.store.claim_document_identity(id));
+            let rejection = (!claimed).then(|| MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.identity-claimed", "only a pristine document takes a new identity"));
+            return TransactionPrepareOutcome { foreign: Vec::new(), rejection };
+        }
+        let value_form = prepared_ops.is_empty() && mutation_id == TRANSACTION_VALUE_PAYLOAD;
+        if value_form && self.stores.store.envelope().vcs.edits.iter().any(|edit| edit.mutation_meta.iter().any(|meta| meta.transaction.as_ref().is_some_and(|transaction| transaction.id == txn_id))) {
+            return TransactionPrepareOutcome { foreign: Vec::new(), rejection: Some(MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.already-applied", format!("transaction {txn_id:?} is already in this document's history"))) };
         }
         let children = match ChildEmit::decode_groups(prepared_child_ops) {
             Ok(children) => children,
@@ -44,6 +62,20 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
                 }
             }
             (decoded, origin.unwrap_or_default())
+        } else if value_form {
+            let decoded = std::str::from_utf8(payload)
+                .map_err(|error| error.to_string())
+                .and_then(|text| semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string()))
+                .and_then(|value| requested_mutation::<A::Snapshot, A::Mutation>(value).map_err(|error| error.to_string()));
+            match decoded {
+                Ok(op) => (vec![op], protocol::MutationOrigin::Transaction { initiator: protocol::ForeignTarget { artifact_id: String::new(), artifact_kind: String::new(), dialect: None } }),
+                Err(error) => {
+                    return TransactionPrepareOutcome {
+                        foreign: Vec::new(),
+                        rejection: Some(MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.unknown-mutation", format!("value payload did not decode as a {} mutation: {error}", A::DOCUMENT_SCHEMA))),
+                    };
+                }
+            }
         } else {
             match <A::Mutation as ::protocol::OpBinary>::decode_op(payload) {
                 Ok(op) => (vec![op], protocol::MutationOrigin::Transaction { initiator: protocol::ForeignTarget { artifact_id: String::new(), artifact_kind: String::new(), dialect: None } }),
@@ -72,7 +104,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             };
         }
         let base_generation = self.stores.store.generation();
-        self.txn.pending_transaction = Some(PendingTransaction { txn_id: txn_id.to_string(), ops, children, origin: resolved_origin, base_generation });
+        self.txn.pending_transaction = Some(PendingTransaction { txn_id: txn_id.to_string(), ops, children, origin: resolved_origin, transaction: value_form.then(|| protocol::TransactionRef { id: txn_id.to_string(), tool: protocol::TransactionRef::REQUESTED_TOOL.to_string() }), base_generation });
         TransactionPrepareOutcome { foreign, rejection: None }
     }
 
@@ -98,17 +130,27 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             self.txn.pending_transaction = Some(pending);
             return Err(MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.generation-mismatch", message));
         }
-        let PendingTransaction { txn_id, ops, children, origin, .. } = pending;
+        let PendingTransaction { txn_id, ops, children, origin, transaction, .. } = pending;
         if !children.is_empty() {
             return self.as_dispatch().commit_transaction_group(&txn_id, ops, children, origin, meta, identity).await;
         }
         let label = ops.first().map(|op| protocol::SemanticMutation::<A::Snapshot>::label(op));
-        self.stores.store.dispatch(ArtifactCommand::Apply { mutations: ops, transaction: None }, identity).await.map_err(|error| MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.commit-failed", format!("{error:?}")))?;
+        self.stores.store.dispatch(ArtifactCommand::Apply { mutations: ops, transaction }, identity).await.map_err(|error| MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.commit-failed", format!("{error:?}")))?;
         self.history.invalidate_cache();
         self.stores.store.stamp_tail_group_id(&txn_id).await.map_err(|error| MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.commit-failed", format!("{error:?}")))?;
         self.stores.store.stamp_tail_origin(origin).await.map_err(|error| MediaTransfers::<A>::transaction_fault(FaultOrigin::Plugin, "transaction.commit-failed", format!("{error:?}")))?;
         let edit_id = self.stores.store.envelope().vcs.edits.last().map(|edit| edit.id.clone()).unwrap_or_default();
         self.tools.record_command(&mut self.history, &format!("transaction:{txn_id}"), ActionKind::Mutation, label, Some(edit_id.clone()), Vec::new(), None);
         Ok(edit_id)
+    }
+}
+
+/// 🔎️ The mutation a value payload names: by semantic kind with its arguments beside `mutation`, else the mutation's own
+/// JSON form.
+fn requested_mutation<P, Mu: protocol::SemanticMutation<P>>(value: semio_framework_value::DslValue) -> Result<Mu, semio_framework_value::ValueError> {
+    let named = value.get("mutation").and_then(semio_framework_value::DslValue::as_str).and_then(|name| Mu::kinds().iter().find(|kind| kind.kind == name));
+    match (named, value.as_object()) {
+        (Some(kind), Some(entries)) => Mu::from_payload_value(kind.kind, semio_framework_value::DslValue::Object(entries.iter().filter(|(key, _)| key.as_str() != "mutation").map(|(key, value)| (key.to_string(), value.clone())).collect())),
+        _ => <Mu as semio_framework_value::FromValue>::from_value(value),
     }
 }

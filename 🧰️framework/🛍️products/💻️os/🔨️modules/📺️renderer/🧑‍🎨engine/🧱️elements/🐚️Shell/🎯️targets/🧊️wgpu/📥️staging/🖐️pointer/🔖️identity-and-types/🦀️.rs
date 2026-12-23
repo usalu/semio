@@ -18,6 +18,51 @@ pub fn context_menu_action_kind_str(kind: semio_framework::ActionKind) -> String
     .to_string()
 }
 
+/// 🎚️ The app's keybindings with the user's overrides applied per control, so menu hints name the chords that fire.
+pub fn keybindings_in_force(bindings: &[semio_framework::Keybinding], overrides: &std::collections::HashMap<String, String>) -> Vec<semio_framework::Keybinding> {
+    bindings
+        .iter()
+        .map(|binding| {
+            let control_id = semio_framework::manifest::shortcuts::keybinding_control_id(&binding.action.action, binding.action.args.as_ref());
+            let keys = semio_renderer_wgpu_shell_chrome_state::keybinding_override(overrides, &control_id).map_or_else(|| binding.keys.clone(), str::to_string);
+            semio_framework::Keybinding { keys, ..binding.clone() }
+        })
+        .collect()
+}
+
+/// ⌨️ The keys of the binding whose arguments a row's arguments all carry, the most specific one first; `None` shows no shortcut (React's `argumentShortcutKeysV1`).
+pub fn argument_shortcut_keys<'a>(bindings: &'a [semio_framework::Keybinding], action: &str, args: &semio_framework::DslValue) -> Option<&'a str> {
+    bindings
+        .iter()
+        .filter(|binding| binding.action.action == action)
+        .filter_map(|binding| match &binding.action.args {
+            Some(semio_framework::DslValue::Object(fields)) if !fields.is_empty() && fields.iter().all(|(name, value)| args.get(name) == Some(value)) => Some((fields.len(), binding.keys.as_str())),
+            _ => None,
+        })
+        .reduce(|best, next| if next.0 > best.0 { next } else { best })
+        .map(|(_, keys)| keys)
+}
+
+/// ⌨️ Fills the shortcut hint of every row and submenu row from the bindings in force, as React's `mapContextMenuSpecs` does.
+pub fn fill_context_menu_shortcuts(items: &mut [ContextMenuItem], bindings: &[semio_framework::Keybinding]) {
+    for item in items {
+        let bound = item.action.as_ref().and_then(|action| match &action.args {
+            Some(args) => argument_shortcut_keys(bindings, &action.action, args).map(str::to_string),
+            None => {
+                let keys: Vec<&str> = bindings.iter().filter(|binding| binding.action.args.is_none() && binding.action.action == action.action).map(|binding| binding.keys.as_str()).collect();
+                (!keys.is_empty()).then(|| keys.join(","))
+            }
+        });
+        item.shortcut = item.shortcut.take().or(bound).map(|keys| format_keybinding_shortcut(&keys));
+        fill_context_menu_shortcuts(&mut item.children, bindings);
+    }
+}
+
+/// ▶️ Whether a binding's own arguments complete the action, so its key runs it without the staged form (React's `keybindingInvokesWithArgs`).
+pub fn keybinding_invokes_with_args(defs: &[semio_framework::ActionArgDef], args: Option<&semio_framework::DslValue>) -> bool {
+    args.filter(|args| matches!(args, semio_framework::DslValue::Object(_))).is_some_and(|args| semio_framework::unresolved_action_args(defs, &semio_framework::effective_action_args(defs, args, None)).is_empty())
+}
+
 /// 🖱️ Maps an on-demand plugin context-menu spec into the wgpu shell menu row — `menu.group.<category>`
 /// rows (D5's `organize_context_menu` folds, see `ui_wgpu::wgpu::ContextMenuOrganizer`) resolve their label via
 /// `context_menu_group_label` (falling back to the spec's own label if the category is unrecognized) and get

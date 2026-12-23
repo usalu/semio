@@ -1,9 +1,20 @@
 //! 🕹️ Play app of the shooting editor: the `ShootingPlayApp` and its `ArtifactEditor` implementation. See [`super`].
 
 use super::*;
+use crate::editor::shooting::transient::{ShootingTransient, ShootingTransientMutation};
 use semio_framework_2d_compute::EngineHandles;
 
 type ShootingDocumentPreparation = store::ColdMutationApplyFactory<ShootingSnapshot, ShootingMutation>;
+
+fn shooting_transient_footprint(_: &ShootingTransientMutation) -> Result<store::os_store::one_item::ArtifactStoreOneItemFootprint, String> {
+    Ok(store::os_store::one_item::ArtifactStoreOneItemFootprint::for_ephemeral_item(size_of::<ShootingTransientMutation>()))
+}
+
+/// 🫧️ The one transient mutation replaces the whole transient, so its admitted payload moves into the new root.
+fn shooting_transient_transfer(mutation: ShootingTransientMutation) -> ShootingTransient {
+    let ShootingTransientMutation::Snapshot { transient } = mutation;
+    transient
+}
 
 //#region 🔖️ShootingPlayApp
 /// 🧪️ B1: unit struct — every former runtime field now lives in `ShootingConfig`, written through
@@ -14,8 +25,12 @@ pub struct ShootingPlayApp;
 impl ArtifactEditor for ShootingPlayApp {
     /// 📢️ The localized notices of the refusals a shooting command raises.
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 1]> = std::sync::LazyLock::new(|| {
-            [("shooting.shot.value-invalid", LocalizedLabel::native("\"{value}\" is not a valid value for this shot setting.", "„{value}“ ist kein gültiger Wert für diese Aufnahme-Einstellung."))]
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 3]> = std::sync::LazyLock::new(|| {
+            [
+                ("shooting.shot.value-invalid", LocalizedLabel::native("\"{value}\" is not a valid value for this shot setting.", "„{value}“ ist kein gültiger Wert für diese Aufnahme-Einstellung.")),
+                ("shooting.export.nothing-to-export", LocalizedLabel::native("There is nothing to export. Import an asset and add a shot first.", "Es gibt nichts zu exportieren. Importiere zuerst ein Asset und füge eine Aufnahme hinzu.")),
+                ("shooting.view.unknown", LocalizedLabel::native("\"{view}\" is not a standard view.", "„{view}“ ist keine Standardansicht.")),
+            ]
         });
         NOTICES.as_slice()
     }
@@ -35,70 +50,41 @@ impl ArtifactEditor for ShootingPlayApp {
     type DraftMutation = NoDraftMutation;
     type Presence = ShootingPresence;
     type PresenceMutation = ShootingPresenceMutation;
-    type Transient = semio_plugin::NoTransient;
-    type TransientMutation = semio_plugin::NoTransientMutation;
+    type Transient = ShootingTransient;
+    type TransientMutation = ShootingTransientMutation;
 
     type Command = ShootingCommand;
 
     const DIALECT: Dialect = crate::SHOOTING_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = SHOOTING_DOCUMENT_SCHEMA;
 
-    semio_plugin::bounded_first_step_tool_proofs! {
-        owner: EditorApp<ShootingPlayApp>,
-        owner_file: "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.shooting.shooting@1/*#editor",
-        artifact_schema: "shooting.shooting",
-        factory: "ShootingCommandJobFactory",
-        factory_type: ShootingCommandJobFactory,
-        tools: {
-            "importSnapshotJson" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setActiveExample" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setActiveShot" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setActiveAsset" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setShotCamera" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "saveCamera" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setSunAzimuth" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setSunElevation" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setSunIntensity" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setAmbientIntensity" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setMaterialRoughness" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setShadowEnabled" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "toggleSun" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setActiveShotLabel" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setActiveShotFormat" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setActiveShotShape" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "patchShots" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "patchAssets" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "addShot" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "addAsset" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "importAsset" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "resetSnapshot" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "translateSelection" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "rotateSelection" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "scaleSelection" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setCamera" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "loadSavedCamera" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setCenterModel" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "setShotSelection" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "worldPointerDown" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "worldPointerMove" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "saveDownload" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "importAssetRequest" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "exportActiveShot" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-            "exportAllShots" => ToolExecutionContract::bounded_first_step(65_536, 64, 1, 262_144, 7_500),
-        }
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof> {
+        let proof = |factory, tool, contract| {
+            semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof::new::<EditorApp<ShootingPlayApp>>(
+                "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+                "s.shooting.shooting@1/*#editor",
+                factory,
+                tool,
+                SHOOTING_DOCUMENT_SCHEMA,
+                contract,
+            )
+        };
+        let mut proofs: Vec<_> = SHOOTING_BOUNDED_TOOL_IDS.iter().map(|tool| proof("ShootingCommandJobFactory", *tool, shooting_bounded_contract()).with_factory_type::<EditorApp<ShootingPlayApp>, ShootingCommandJobFactory>()).collect();
+        proofs.extend(SHOOTING_FILE_IMPORT_TOOL_IDS.iter().map(|tool| proof("ShootingFileImportJobFactory", *tool, shooting_file_import_contract()).with_factory_type::<EditorApp<ShootingPlayApp>, ShootingFileImportJobFactory>()));
+        proofs
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
-        registry.register(ShootingCommandJobFactory::new(&controller))
+        registry.register(ShootingCommandJobFactory::new(&controller))?;
+        registry.register(ShootingFileImportJobFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
-        if !SHOOTING_BOUNDED_TOOL_IDS.contains(&original.tool_id.as_str()) {
+        let Some(maximum_raw_bytes) = shooting_tool_raw_bytes(&original.tool_id) else {
             return Ok(false);
-        }
+        };
         if original.command.command_id() != original.tool_id {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "Shooting command does not match its exact registered tool").into());
         }
@@ -106,7 +92,7 @@ impl ArtifactEditor for ShootingPlayApp {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "Shooting bounded route exceeded its declared work extent").into());
         }
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, ShootingCommand::command_id, SHOOTING_BOUNDED_RAW_BYTES, SHOOTING_BOUNDED_WORK_ITEMS, false, |_request| ShootingCommandWork::new(tool_id))
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, ShootingCommand::command_id, maximum_raw_bytes, SHOOTING_BOUNDED_WORK_ITEMS, false, |_request| ShootingCommandWork::new(tool_id))
     }
 
     fn app_schema() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
@@ -178,11 +164,20 @@ impl ArtifactEditor for ShootingPlayApp {
     }
 
     fn build_transient_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::TransientStore<Self::Transient, Self::TransientMutation>>>> {
-        Some(semio_plugin::no_transient_store_disposer())
+        Some(semio_plugin::bounded_transient_store_disposer::<Self::Transient, Self::TransientMutation>())
     }
 
     fn build_transient_local_root_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Transient>>> {
-        Some(semio_plugin::no_transient_local_root_retirement_factory())
+        Some(semio_plugin::bounded_transient_root_retirement_factory::<Self::Transient>())
+    }
+
+    fn build_transient_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::ArtifactEphemeralOneItemPreparationFactory<Self::Transient, Self::TransientMutation>>> {
+        Some(std::sync::Arc::new(store::ArtifactEphemeralTransferPreparationFactory::new(
+            shooting_transient_footprint,
+            shooting_transient_transfer,
+            std::sync::Arc::new(semio_framework_value::factory::OwnedValueRetirementFactory::<Self::Transient>::default()),
+            std::sync::Arc::new(semio_framework_value::factory::OwnedValueRetirementFactory::<Self::TransientMutation>::default()),
+        )))
     }
 
     /// 🎞️ `photos:out` (see `shooting_photo_media`) plus the
@@ -243,11 +238,11 @@ impl ArtifactEditor for ShootingPlayApp {
         doc: &ArtifactView<'_, ShootingSnapshot>,
         cfg: &ConfigView<'_, ShootingConfig>,
         interaction: &InteractionView<'_>,
-        _view_state: Option<&semio_plugin::ViewModel>,
+        view_state: Option<&semio_plugin::ViewModel>,
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<ShootingMutation, ShootingConfigMutation, Self::DraftMutation>, Fault> {
-        let mut ctx = ShootingDispatchCtx { selected_asset_ids: interaction.selection(SHOOTING_INTERACTION_DOMAIN).ids.clone() };
+        let mut ctx = ShootingDispatchCtx { selected_asset_ids: interaction.selection(SHOOTING_INTERACTION_DOMAIN).ids.clone(), view: view_state.cloned().map(std::sync::Arc::new), ..Default::default() };
         command.dispatch(doc, cfg, &mut ctx)
     }
 
@@ -261,7 +256,7 @@ impl ArtifactEditor for ShootingPlayApp {
                     LocalizedLabel::native("Default Shot Format", "Standard-Aufnahmeformat"),
                     vec![ActionArgOption::new("svg", LocalizedLabel::native("SVG", "SVG")), ActionArgOption::new("png", LocalizedLabel::native("PNG", "PNG"))],
                 )
-                .default_value(&"png"),
+                .default_value(&"svg"),
                 ActionArgDef::select(
                     "defaultShotShape",
                     LocalizedLabel::native("Default Shot Shape", "Standard-Aufnahmeform"),
@@ -274,17 +269,20 @@ impl ArtifactEditor for ShootingPlayApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        let snapshot = doc.snapshot;
-        let labels = shooting_play_labels(view_state);
-        match body_key {
-            SHOOTING_PLAY_BODY_SCENE => scene_window::render(snapshot, cfg.snapshot, view_state.active_utility_id.as_deref().unwrap_or("move"), view_state.locale),
-            SHOOTING_PLAY_BODY_ICON => icon_window::render(snapshot, cfg.snapshot, view_state.locale),
-            SHOOTING_PLAY_BODY_ARTIFACT => document_panel::render(snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, SHOOTING_PLAY_BODY_ARTIFACT)),
-            SHOOTING_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, SHOOTING_PLAY_BODY_CATALOGUE)),
-            SHOOTING_PLAY_BODY_INSPECTION => inspection_panel::render(snapshot, cfg.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, SHOOTING_PLAY_BODY_INSPECTION)),
-            _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| ui_capacity_error()),
-        }
-        .map(semio_plugin::built_to_component_tree)
+        Self::render_body(body_key, doc, cfg, view_state, &ShootingTransient::default())
+    }
+
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, ShootingSnapshot>,
+        cfg: &ConfigView<'_, ShootingConfig>,
+        view_state: &semio_plugin::ViewModel,
+        transient: &semio_plugin::TransientView<'_, ShootingTransient>,
+        _interaction: &InteractionView<'_>,
+        _cx: &mut semio_plugin::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        Self::render_body(body_key, doc, cfg, view_state, transient.snapshot).map(Some).map_err(Into::into)
     }
 
     fn window_engagements(doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, WindowEngagement> {
@@ -292,9 +290,32 @@ impl ArtifactEditor for ShootingPlayApp {
         HashMap::from([(SHOOTING_PLAY_WINDOW_SCENE.into(), scene_window::engagement(doc.snapshot, labels)), (SHOOTING_PLAY_WINDOW_ICON.into(), icon_window::engagement(doc.snapshot, labels))])
     }
 
+    fn context_menu(request: &ContextMenuRequest, doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, view_state: &semio_plugin::ViewModel, registry: &AppActionRegistry) -> Vec<ContextMenuItemSpec> {
+        if request.surface.as_ref().is_none_or(|surface| surface.kind != "world3d") {
+            return Vec::new();
+        }
+        scene_window::context_menu(doc.snapshot, shooting_play_labels(view_state), Menu::of(registry, view_state))
+    }
+
     fn window_measures(doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
         let labels = shooting_play_labels(view_state);
         HashMap::from([(SHOOTING_PLAY_WINDOW_SCENE.into(), scene_window::window_measures(doc.snapshot, cfg.snapshot.center_model, labels)), (SHOOTING_PLAY_WINDOW_ICON.into(), icon_window::window_measures(doc.snapshot, labels))])
+    }
+}
+impl ShootingPlayApp {
+    /// 🖼️ One body of the editor, from the document, the config and the source layers the scene hosts reported.
+    fn render_body(body_key: &str, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, view_state: &semio_plugin::ViewModel, transient: &ShootingTransient) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+        let snapshot = doc.snapshot;
+        let labels = shooting_play_labels(view_state);
+        match body_key {
+            SHOOTING_PLAY_BODY_SCENE => scene_window::render(snapshot, cfg.snapshot, view_state.active_utility_id.as_deref().unwrap_or("move"), view_state.locale, transient),
+            SHOOTING_PLAY_BODY_ICON => icon_window::render(snapshot, cfg.snapshot, view_state.locale),
+            SHOOTING_PLAY_BODY_ARTIFACT => document_panel::render(snapshot, &cfg.snapshot.selected_shot_ids, labels, &semio_plugin::TreeWindows::for_body(view_state, SHOOTING_PLAY_BODY_ARTIFACT)),
+            SHOOTING_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, SHOOTING_PLAY_BODY_CATALOGUE)),
+            SHOOTING_PLAY_BODY_INSPECTION => inspection_panel::render(snapshot, cfg.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, SHOOTING_PLAY_BODY_INSPECTION), transient),
+            _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| ui_capacity_error()),
+        }
+        .map(semio_plugin::built_to_component_tree)
     }
 }
 //#endregion 🔖️ShootingPlayApp

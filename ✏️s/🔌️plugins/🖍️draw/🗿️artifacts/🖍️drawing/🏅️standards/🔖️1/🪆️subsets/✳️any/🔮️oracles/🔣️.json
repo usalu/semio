@@ -154,6 +154,8 @@
       "kinds": [
         "replace-layer-fill",
         "replace-layer-stroke",
+        "replace-layer-compositing",
+        "replace-text-path",
         "set-layer-blend-mode",
         "set-layer-opacity"
       ],

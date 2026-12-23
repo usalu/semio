@@ -131,8 +131,15 @@ pub fn register(registry: &mut Registry) {
 // #region 🔖️Manifest
 /// 📦️ Flow extension manifest JSON contributed to host catalogues.
 pub fn extension_manifest_json() -> String {
-    use flow_extension_sdk::build_manifest_json;
-    build_manifest_json("bim", "Bim", env!("CARGO_PKG_VERSION"), &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![])
+    flow_extension_sdk::extension_manifest(flow_extension_sdk::FlowExtensionDefinition {
+        id: "bim",
+        name: "Bim",
+        version: env!("CARGO_PKG_VERSION"),
+        registry: &neural_engine::ColdOwner::new(module_registry()),
+        translations_json: include_str!("🌐️translations/🔣️.json"),
+        members: Default::default(),
+    })
+    .expect("the extension's own translations file reads")
 }
 
 /// 🌊️ Builds an in-process operator registry for this extension.
@@ -152,14 +159,8 @@ mod tests;
 // #region 🔖️ExtensionGuest
 pub mod extension_guest {
     use super::module_registry;
-    use flow_extension_sdk::{build_manifest_json, flow_extension_topic_contribution};
     use semio_framework::{Fault, FaultCode, FaultOrigin};
     use semio_plugin::{ExecutionMode, ExtensionBundle};
-
-    const FLOW_APP_ID: &str = "flow-play";
-    const PROCEDURAL3D_APP_ID: &str = "procedural3d-play";
-    const EXTENSION_ID: &str = "bim";
-    const EXTENSION_LABEL: &str = "Bim";
 
     // 🚫️async: E1 pure — `extension_exports!` calls `bundle` outside an async context (macro requires
     // a plain sync fn). `.mode`/`.contributes_topic`/`.handler` are still `async fn` in
@@ -167,13 +168,11 @@ pub mod extension_guest {
     // path_scope); bridged via `semio_os_kernel::io::resolve_ready` — see this packet's lease-request.
     // See R9.
     pub fn bundle() -> ExtensionBundle {
-        let manifest_json = build_manifest_json("bim", "Bim", env!("CARGO_PKG_VERSION"), &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
-        let flow_topic = flow_extension_topic_contribution(FLOW_APP_ID, EXTENSION_ID, EXTENSION_LABEL, "bim", &manifest_json);
-        let procedural3d_topic = flow_extension_topic_contribution(PROCEDURAL3D_APP_ID, EXTENSION_ID, EXTENSION_LABEL, "bim", &manifest_json);
+        let manifest_json = super::extension_manifest_json();
+        let topic = flow_extension_sdk::flow_extension_topic(&manifest_json);
         let bundle = ExtensionBundle::new("flow-extension-bim", semio_plugin::LocalizedLabel::native("Bim", "BIM"), env!("CARGO_PKG_VERSION")).extends("flow").depends_on("flow", semio_framework::tree_pin!());
         let bundle = bundle.mode(ExecutionMode::Linked);
-        let bundle = bundle.contributes_topic(flow_topic.topic, flow_topic.payload);
-        let bundle = bundle.contributes_topic(procedural3d_topic.topic, procedural3d_topic.payload);
+        let bundle = bundle.contributes_topic(topic.topic, topic.payload);
         bundle.resource_owner(flow_extension_sdk::ExtensionEvaluationResources::new(module_registry())).owned_handler("evaluate")
     }
 

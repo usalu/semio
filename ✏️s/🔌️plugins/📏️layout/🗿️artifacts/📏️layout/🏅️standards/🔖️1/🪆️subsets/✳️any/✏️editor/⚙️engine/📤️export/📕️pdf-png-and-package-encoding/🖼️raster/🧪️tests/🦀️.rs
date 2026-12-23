@@ -30,16 +30,16 @@ fn original_paged_raster_planes_cross_the_source_page_with_paid_depth() {
         std::array::from_fn(|channel| pixel[channel].as_u64().unwrap() as u8)
     }).collect();
     let pixel_count = width as usize * height as usize;
-    let samples: semio_framework_pixels::PagedRaster = semio_framework_pixels::PagedRaster {
+    let source = semio_framework_pixels::PagedRaster {
         width, height, samples: pattern.iter().copied().cycle().take(pixel_count).collect(),
     };
-    let seam = samples.samples.contiguous_at(0).unwrap().len();
+    let seam = source.samples.contiguous_at(0).unwrap().len();
     assert!(seam > 2 && seam + 2 < pixel_count);
-    let source = crate::RasterStorage::Paged(samples);
+    let read_depth = |index: usize| source.samples.next_get_depth_demand(index / 4).unwrap();
     for (plane, channels) in [(RasterPlane::Rgb, &[0, 1, 2][..]), (RasterPlane::Alpha, &[3][..])] {
         let start = (seam - 2) * channels.len();
         let length = channels.len() * 4;
-        let depth = source.read_depth(plane.rgba_offset(start), plane.rgba_offset(start + length - 1)).unwrap();
+        let depth = read_depth(plane.rgba_offset(start)).max(read_depth(plane.rgba_offset(start + length - 1)));
         let mut target = [77; 12];
         let mut denied = OutputWork::new(semio_framework_value::RetainedCloneGrant { maximum_depth: depth - 1, ..LAYOUT_EXPORT_FIXTURE_TURN });
         assert!(raster_chunk(width, height, &source, plane, start, &mut target[..length], depth, &mut denied).is_err());
@@ -49,5 +49,5 @@ fn original_paged_raster_planes_cross_the_source_page_with_paid_depth() {
         let expected: Vec<u8> = (seam - 2..seam + 2).flat_map(|pixel| { let sample = pattern[pixel % pattern.len()]; channels.iter().map(move |&channel| sample[channel]) }).collect();
         assert_eq!(&target[..length], expected.as_slice());
     }
-    crate::close_original_fixture(source);
+    crate::test_oracle::close_original_fixture(source);
 }

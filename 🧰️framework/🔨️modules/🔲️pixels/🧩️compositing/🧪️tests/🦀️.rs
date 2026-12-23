@@ -9,6 +9,15 @@ fn completed(job:&mut CompositeJob,bank:&mut Wallet,target:usize){for _ in 0..20
 fn fixture() -> Value { serde_json::from_str(crate::text("🧩️compositing/🧪️tests/🧫️fixtures/🔣️.json")).unwrap() }
 fn bytes(value: &Value) -> Vec<u8> { value.as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as u8).collect() }
 fn affine(value: &Value) -> CompositeAffine { std::array::from_fn(|i| value[i].as_f64().unwrap()) }
+pub(crate) fn effect(value: &Value) -> Effect {
+    let int = |key: &str| value[key].as_u64().unwrap();
+    match value["kind"].as_str().unwrap() {
+        "levels" => Effect::Levels {channel:Channel::Rgb,input_black:int("inputBlack") as u8,input_white:int("inputWhite") as u8,gamma:int("gamma") as u32,output_black:int("outputBlack") as u8,output_white:int("outputWhite") as u8},
+        "threshold" => Effect::Threshold {level:int("level") as u8},
+        "noise" => Effect::Noise {seed:int("seed") as u32,amount:int("amount") as u8,distribution:if value["distribution"]=="gaussian"{Distribution::Gaussian}else{Distribution::Uniform},monochrome:value["monochrome"].as_bool().unwrap()},
+        other => panic!("unknown effect {other}"),
+    }
+}
 fn layer(value: &Value) -> CompositeLayer {
     let mask = (!value["mask"].is_null()).then(|| {
         let m = &value["mask"];
@@ -18,9 +27,10 @@ fn layer(value: &Value) -> CompositeLayer {
         "pixels" => CompositeContent::Pixels(value["image"].as_str().unwrap().to_owned()),
         "group" => CompositeContent::Group(value["children"].as_array().unwrap().iter().map(layer).collect()),
         "adjustment" => CompositeContent::Adjustment {brightness:value["brightness"].as_f64().unwrap(),contrast:value["contrast"].as_f64().unwrap()},
+        "effect" => CompositeContent::Effect(effect(&value["effect"])),
         _ => unreachable!(),
     };
-    CompositeLayer {opacity:value["opacity"].as_f64().unwrap(),blend:value["blend"].as_str().unwrap().parse().unwrap(),visible:value["visible"].as_bool().unwrap(),transform:affine(&value["transform"]),mask,content}
+    CompositeLayer {clipping:value["clipping"].as_bool().unwrap_or(false),opacity:value["opacity"].as_f64().unwrap(),blend:value["blend"].as_str().unwrap().parse().unwrap(),visible:value["visible"].as_bool().unwrap(),transform:affine(&value["transform"]),mask,content}
 }
 fn input(value: &Value) -> CompositeInput {
     CompositeInput {
@@ -32,8 +42,28 @@ fn input(value: &Value) -> CompositeInput {
 }
 fn complete(input:CompositeInput,grant:usize)->RasterImage{let mut job=CompositeJob::new(input);let mut bank=physical_wallet();while !turn(&mut job,&mut bank,grant).unwrap().done{}let output=job.result().unwrap().clone();funded_close_owned(job.into_retirement(),&mut bank);output}
 #[test]
+fn compositor_mask_blends_keep_the_covered_backdrop() {
+    let law:Value=serde_json::from_str(crate::text("🧩️compositing/🧪️tests/🎭️mask-blend/🔣️.json")).unwrap();
+    let leaf=|image:&str|serde_json::json!({"kind":"pixels","image":image,"opacity":1,"blend":"normal","visible":true,"transform":[1,0,0,1,0,0],"mask":null});
+    let group=|blend:&Value,children:Vec<Value>|serde_json::json!({"kind":"group","children":children,"opacity":1,"blend":blend,"visible":true,"transform":[1,0,0,1,0,0],"mask":null});
+    let image=|pixels:&Value|serde_json::json!({"width":law["width"],"height":law["height"],"pixels":pixels});
+    for case in law["cases"].as_array().unwrap() {
+        let tree=group(&Value::from("normal"),vec![leaf("content"),group(&case["blend"],vec![leaf("matte")])]);
+        let source=serde_json::json!({"width":law["width"],"height":law["height"],"origin":[0,0],"images":{"content":image(&law["content"]),"matte":image(&law["matte"])},"layers":[tree]});
+        let alphas:Vec<u8>=complete(input(&source),1).pixels.chunks_exact(4).map(|pixel|pixel[3]).collect();
+        assert_eq!(alphas,bytes(&case["alpha"]),"{}",case["blend"]);
+    }
+}
+#[test]
 fn compositor_language_neutral_cases() {
     for case in fixture()["cases"].as_array().unwrap() {
+        assert_eq!(complete(input(&case["input"]),1).pixels,bytes(&case["expected"]),"{}",case["name"]);
+    }
+}
+#[test]
+fn compositor_clipping_cases() {
+    let law:Value=serde_json::from_str(crate::text("🧩️compositing/🧪️tests/🧫️fixtures/✂️clipping/🔣️.json")).unwrap();
+    for case in law["cases"].as_array().unwrap() {
         assert_eq!(complete(input(&case["input"]),1).pixels,bytes(&case["expected"]),"{}",case["name"]);
     }
 }
@@ -93,3 +123,33 @@ fn compositor_actual_owner_retirement_neutral_interruptions(){
 }
 
 #[test]fn compositor_real_backing_and_fixed_traversal_obey_same_stock(){let law:Value=serde_json::from_str(include_str!("../🎟️work/📐️.json")).unwrap();assert_eq!(law["tile"],256);let cases=fixture();let row=&cases["cases"][0];let mut job=CompositeJob::new(input(&row["input"]));let mut bank=crate::retirement::tests::physical_wallet();let mut denied=[false;4];loop{let mut d=job.next_work_demand();if !denied[2]&&d.capacity_bytes==0{let before=job.completed;let mut grant=bank.remaining();grant.maximum_capacity_bytes=0;let((p,receipt),heap)=crate::retirement::tests::observed(||{let mut work=semio_framework_value::work::RetainedWorkLedger::new(grant);let p=job.advance(1,&mut work,&mut None).unwrap();(p,work.receipt())});if receipt==Default::default(){assert!(!p.done);assert_eq!(heap,(0,0));assert_eq!(job.completed,before);assert_eq!(job.last_turn_work(),0);}}d=job.next_work_demand();for axis in 0..4{let n=match axis{0=>1,1=>d.copy_bytes,2=>d.capacity_bytes,_=>d.depth};if n==0||denied[axis]{continue;}let mut grant=bank.remaining();*match axis{0=>&mut grant.maximum_items,1=>&mut grant.maximum_copy_bytes,2=>&mut grant.maximum_capacity_bytes,_=>&mut grant.maximum_depth}=n-1;let before=job.completed;let((p,receipt),heap)=crate::retirement::tests::observed(||{let mut work=semio_framework_value::work::RetainedWorkLedger::new(grant);let p=job.advance(1,&mut work,&mut None).unwrap();(p,work.receipt())});assert!(!p.done);assert_eq!(heap,(0,0));assert_eq!(receipt,Default::default());assert_eq!(job.completed,before);assert_eq!(job.last_turn_work(),0);denied[axis]=true;}if crate::retirement::tests::funded_turn(&mut bank,1,|work,alloc|job.advance(1,work,alloc)).unwrap().done{break;}}assert!(denied.into_iter().all(|v|v));assert_eq!(job.result().unwrap().pixels,bytes(&row["expected"]));crate::retirement::tests::funded_close_owned(job.into_retirement(),&mut bank);}
+
+fn effected(width:u32,height:u32,pixels:Vec<u8>,effect:Effect,opacity:f64)->CompositeInput{
+    let plain=|opacity,content|CompositeLayer {clipping:false,opacity,blend:CompositeBlend::Normal,visible:true,transform:[1.0,0.0,0.0,1.0,0.0,0.0],mask:None,content};
+    CompositeInput {width,height,origin:[0.0,0.0],images:[("base".to_owned(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(RasterLease(Arc::new(RasterImage {width,height,pixels}))))].into_iter().collect(),layers:vec![plain(1.0,CompositeContent::Pixels("base".to_owned())),plain(opacity,CompositeContent::Effect(effect))]}
+}
+fn funded_full(input:CompositeInput,grant:usize)->Vec<u8>{
+    let stock=semio_framework_value::RetainedCloneGrant {maximum_items:1<<22,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:256};
+    let mut job=CompositeJob::new(input);
+    while !job.advance(grant,&mut semio_framework_value::work::RetainedWorkLedger::new(stock),&mut None).unwrap().done{}
+    job.result().unwrap().pixels.clone()
+}
+#[test]
+fn compositor_effect_layers_match_the_shared_cases_and_the_whole_image_effect(){
+    let law:Value=serde_json::from_str(crate::text("🧩️compositing/🧪️tests/🎛️effect-content/🔣️.json")).unwrap();
+    for row in law["cases"].as_array().unwrap(){
+        let image=&law["images"][row["image"].as_str().unwrap()];
+        let source=effected(image["width"].as_u64().unwrap() as u32,image["height"].as_u64().unwrap() as u32,bytes(&image["pixels"]),effect(&row["effect"]),row["opacity"].as_f64().unwrap());
+        assert_eq!(funded_full(source,4096),bytes(&row["expected"]),"{}",row["name"]);
+    }
+    let windowed=&law["windowed"];
+    let(width,height)=(windowed["width"].as_u64().unwrap() as u32,windowed["height"].as_u64().unwrap() as u32);
+    let pixels:Vec<u8>=(0..height).flat_map(|y|(0..width).flat_map(move|x|[x as u8,y as u8,(x+y) as u8,255])).collect();
+    for row in windowed["effects"].as_array().unwrap(){
+        let law_effect=effect(row);
+        let whole=semio_framework_pixels_adjust::apply_effect(&law_effect,semio_framework_pixels_adjust::Rect {x:0,y:0,width,height},pixels.clone(),None).unwrap();
+        for grant in windowed["grants"].as_array().unwrap(){
+            assert_eq!(funded_full(effected(width,height,pixels.clone(),law_effect.clone(),1.0),grant.as_u64().unwrap() as usize),whole);
+        }
+    }
+}

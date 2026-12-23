@@ -10,12 +10,12 @@ import type {ModelSnapshot} from "../../../../../🧬️schema/📸️snapshot/�
 import {bimModelSnapshotToSqliteDatabase,bimModelSnapshotFromSqliteDatabase} from "../../🟦️.ts";
 import {validateJsonSchemaSubset} from "@semio-tech/framework/schema";
 import {semioSchemaAjvV1} from "@semio-tech/framework/schema/oracles/validator";
-const missing=["supports","load_cases","loads","option_groups","design_options","worksets","element_options","element_worksets","space_conditions","clash_sets","rules","issues","issue_comments","components","component_overrides","mep_elements"] as const;
-const tables=["bim_support","bim_load_case","bim_structural_load","bim_option_group","bim_design_option","bim_workset","bim_element_option","bim_element_workset","bim_space_conditions","bim_clash_set","bim_rule","bim_issue","bim_issue_comment","bim_component","bim_component_override","bim_mep_element"];
+const missing=["supports","load_cases","loads","option_groups","design_options","worksets","element_options","element_worksets","space_conditions","clash_sets","rules","issues","issue_comments","components","component_overrides","mep_elements","groups"] as const;
+const tables=["bim_support","bim_load_case","bim_structural_load","bim_option_group","bim_design_option","bim_workset","bim_element_option","bim_element_workset","bim_space_conditions","bim_clash_set","bim_rule","bim_issue","bim_issue_comment","bim_component","bim_component_override","bim_mep_element","bim_group"];
 const snapshot=input as unknown as ModelSnapshot;
 
-test("BIM complete original input uses the genuine sixty-five-field schema",()=>{
- expect(Object.keys(input).sort()).toEqual(Object.keys(snapshotSchema.properties).sort());expect(Object.keys(input).length).toBe(65);
+test("BIM complete original input uses the genuine sixty-six-field schema",()=>{
+ expect(Object.keys(input).sort()).toEqual(Object.keys(snapshotSchema.properties).sort());expect(Object.keys(input).length).toBe(66);
  expect(validateJsonSchemaSubset(snapshotSchema,input,snapshotSchema,[documentSchema])).toEqual([]);
  const oracle=semioSchemaAjvV1({strict:true,allErrors:true}).addSchema(documentSchema).compile(snapshotSchema);expect(oracle(input)).toBe(true);
  for(const field of missing)expect(Object.keys(input[field]).length,field).toBeGreaterThan(0);

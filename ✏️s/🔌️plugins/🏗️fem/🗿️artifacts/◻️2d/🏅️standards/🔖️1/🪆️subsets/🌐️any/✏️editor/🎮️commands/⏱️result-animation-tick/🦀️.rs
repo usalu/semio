@@ -14,11 +14,9 @@
 //! clears the transient — and re-arms nothing. That is how a pause, a closed window or a second
 //! chain that raced the first dies out instead of spinning the guest forever.
 
-use semio_s_fem_app_surface::FemResultsAnimation;
 
 use semio_s_fem_app_surface::ANIMATION_TICK_SECONDS;
 use crate::editor::fem2d::commands::set_result_animation::rearm_effect;
-use crate::editor::fem2d::commands::set_result_animation::resting_step;
 use crate::editor::fem2d::commands::set_result_animation::FemPlaybackStep;
 use crate::editor::fem2d::commands::set_result_animation::FemPlaybackTransport;
 use semio_s_artifact_fem_2d_results_state::transient::addressed_to;
@@ -46,19 +44,16 @@ pub struct ResultAnimationTick {
     pub window_id: String,
 }
 
-/// 🎞️ One frame under the captured window's transport settings and running clock.
+/// 🎞️ One frame of the captured window's running clock under its durable settings; a stopped or absent
+/// clock ends the chain and no frame ever writes a persisted store.
 pub fn result_animation_tick_step<T: FemPlaybackTransport>(payload: &ResultAnimationTick, cfg: &ConfigView<'_, NoConfig>, view: &ViewModel, clock: Option<FemPlaybackClock>) -> Result<FemPlaybackStep<T::Mutation>, Fault> {
     let window_id = T::addressed_window_id(cfg, view, Some(&payload.window_id))?;
-    let current = T::current(cfg);
-    let settings = T::animation(&current);
-    if !settings.playing {
-        return Ok(clock.map_or_else(FemPlaybackStep::default, |clock| resting_step::<T>(&window_id, clock.parked_into(&settings))));
-    }
-    let (next, running) = clock.unwrap_or_else(|| FemPlaybackClock::from_settings(&settings)).advanced(&settings, ANIMATION_TICK_SECONDS);
-    if !running {
-        return Ok(resting_step::<T>(&window_id, FemResultsAnimation { playing: false, ..next.parked_into(&settings) }));
-    }
-    Ok(FemPlaybackStep { emit: Emit { effects: vec![rearm_effect::<T>(&window_id)], ui_scope: T::dirty_scope(), ..Default::default() }, window_transient: vec![addressed_to::<T::Owner>(&window_id, Some(next))] })
+    let Some(clock) = clock.filter(|clock| clock.playing) else {
+        return Ok(FemPlaybackStep::default());
+    };
+    let (next, running) = clock.advanced(&T::settings(&T::current(cfg)), ANIMATION_TICK_SECONDS);
+    let effects = if running { vec![rearm_effect::<T>(&window_id)] } else { Vec::new() };
+    Ok(FemPlaybackStep { emit: Emit { effects, ui_scope: T::dirty_scope(), ..Default::default() }, window_transient: vec![addressed_to::<T::Owner>(&window_id, Some(next))] })
 }
 
 pub fn handle(_payload: &ResultAnimationTick, _doc: &ArtifactView<'_, Fem2dSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {

@@ -26,6 +26,7 @@ use semio_s_artifact_raster_raster_mutations_pixels::remove_layer_asset;
 use semio_s_artifact_raster_raster_mutations_layers::rename_layer;
 use semio_s_artifact_raster_raster_mutations_layers::reorder_layers;
 use semio_s_artifact_raster_raster_mutations_layers::resize_layer;
+use semio_s_artifact_raster_raster_mutations_layers::ungroup_layer;
 use semio_s_artifact_raster_raster_mutations_pixels::change_layer_pixels;
 use semio_s_artifact_raster_raster_mutations_pixels::change_layer_mask;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_transform;
@@ -36,6 +37,12 @@ use semio_s_artifact_raster_raster_mutations_pixels::apply_filter;
 use semio_s_artifact_raster_raster_mutations_pixels::transform_image;
 use semio_s_artifact_raster_raster_mutations_pixels::fill_selection;
 use semio_s_artifact_raster_raster_mutations_pixels::write_pixel_region;
+use semio_s_artifact_raster_raster_mutations_pixels::gradient_fill;
+use semio_s_artifact_raster_raster_mutations_pixels::retouch_stroke;
+use semio_s_artifact_raster_raster_mutations_pixels::change_layer_content;
+use semio_s_artifact_raster_raster_mutations_layer_props::change_canvas;
+use semio_s_artifact_raster_raster_mutations_layer_props::change_guides;
+use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_clipping;
 //#endregion 🔖️Leaves
 
 //#region 🔖️Mutations
@@ -45,7 +52,7 @@ use semio_s_artifact_raster_raster_mutations_pixels::write_pixel_region;
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "mutation", rename_all = "camelCase")]
-#[mutations(snapshot = RasterSnapshot, diff = RasterDiff, schema = "raster.raster", retire_cold = retire_raster_mutation, reference = RasterSnapshot, reference_diff = RasterDiff)]
+#[mutations(snapshot = RasterSnapshot, diff = RasterDiff, schema = "raster.raster", retire_cold = retire_raster_mutation, reference = RasterSnapshot, reference_diff = RasterDiff, sync_bounded(PaintStroke, FillRegion, ApplyFilter, FillSelection, GradientFill, RetouchStroke))]
 pub enum RasterMutation {
     CreateLayer(create_layer::CreateLayer),
     DeleteLayer(delete_layer::DeleteLayer),
@@ -70,6 +77,13 @@ pub enum RasterMutation {
     TransformImage(transform_image::TransformImage),
     FillSelection(fill_selection::FillSelection),
     WritePixelRegion(write_pixel_region::WritePixelRegion),
+    UngroupLayer(ungroup_layer::UngroupLayer),
+    GradientFill(gradient_fill::GradientFill),
+    RetouchStroke(retouch_stroke::RetouchStroke),
+    ChangeCanvas(change_canvas::ChangeCanvas),
+    ChangeGuides(change_guides::ChangeGuides),
+    ChangeLayerClipping(change_layer_clipping::ChangeLayerClipping),
+    ChangeLayerContent(change_layer_content::ChangeLayerContent),
 }
 
 /// 🧯️ Closes scratch mutation owners at a synchronous store boundary.
@@ -77,7 +91,8 @@ pub fn retire_raster_mutation(mutation: RasterMutation) {
     match mutation {
         RasterMutation::CreateLayer(value) => semio_s_artifact_raster_raster_model::retire_raster_layer(*value.layer),
         mutation @ (RasterMutation::AddLayerAsset(_) | RasterMutation::ApplyFilter(_) |
-            RasterMutation::FillRegion(_) | RasterMutation::FillSelection(_) | RasterMutation::PaintStroke(_)) => {
+            RasterMutation::FillRegion(_) | RasterMutation::FillSelection(_) | RasterMutation::PaintStroke(_) |
+            RasterMutation::GradientFill(_) | RasterMutation::RetouchStroke(_) | RasterMutation::ChangeLayerContent(_)) => {
             semio_s_artifact_raster_raster_model::retire_raster_value_cold(mutation)
                 .expect("retire original Raster mutation payload");
         }
@@ -96,12 +111,40 @@ pub fn inverse_raster_mutation(snapshot: &RasterSnapshot, mutation: &RasterMutat
 
 pub type RasterEnvelope = store::os_store::store_schema::ArtifactEnvelope<RasterSnapshot, RasterMutation>;
 pub type RasterStore = store::ArtifactStore<RasterSnapshot, RasterMutation>;
+/// ✂️ Part `index` of `stroke` in the edit `edit`: the leaf painting `points`, one of the stroke's [`stroke_parts`].
+pub fn stroke_part(stroke: &paint_stroke::PaintStroke, points: Vec<paint_stroke::RasterStrokePoint>, index: usize, edit: &str) -> RasterMutation {
+    let split = Some(paint_stroke::RasterStrokeSplit { original: paint_stroke::stroke_original_key(edit), opens: index == 0 });
+    RasterMutation::PaintStroke(paint_stroke::PaintStroke { layer_id: stroke.layer_id.clone(), target: stroke.target.clone(), tool: stroke.tool.clone(), brush: stroke.brush.clone(), points, selection: stroke.selection.clone(), split })
+}
+
+/// 🧹️ What ends the edit `edit` of a stroke authored in parts: the kept original leaves the document.
+pub fn stroke_end(edit: &str) -> RasterMutation {
+    RasterMutation::RemoveLayerAsset(remove_layer_asset::mutation::RemoveLayerAsset { asset_id: paint_stroke::stroke_original_key(edit) })
+}
+
+/// ✂️ The mutations of the committed edit `edit`, every stroke too long for one of them authored in parts.
+pub fn authored_parts(mutations: Vec<RasterMutation>, edit: &str) -> Vec<RasterMutation> {
+    let mut authored = Vec::with_capacity(mutations.len());
+    for mutation in mutations {
+        match mutation {
+            RasterMutation::PaintStroke(stroke) if paint_stroke::stroke_parts(stroke.points.len()).len() > 1 => {
+                authored.extend(paint_stroke::stroke_parts(stroke.points.len()).enumerate().map(|(index, range)| stroke_part(&stroke, stroke.points[range].to_vec(), index, edit)));
+                authored.push(stroke_end(edit));
+            }
+            other => authored.push(other),
+        }
+    }
+    authored
+}
 //#endregion 🔖️Mutations
 
 //#region 🧪️Tests
 #[cfg(test)]
 #[path = "🎭️change-layer-mask/🧪️tests/🦀️.rs"]
 mod mask_tests;
+#[cfg(test)]
+#[path = "🖼️change-canvas/🧪️tests/🦀️.rs"]
+mod document_field_tests;
 //#endregion 🧪️Tests
 
 //#region 🌉️ExternalCodecBridge

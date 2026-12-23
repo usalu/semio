@@ -169,6 +169,7 @@ interface reactor {
     phase: natural-source-phase,
     page-index: option<u32>,
     %result: natural-source-result,
+    notice: option<list<u8>>,
   }
 
   record mounted-download-chunk { offset: string, bytes: option<list<u8>>, output-closed: bool }

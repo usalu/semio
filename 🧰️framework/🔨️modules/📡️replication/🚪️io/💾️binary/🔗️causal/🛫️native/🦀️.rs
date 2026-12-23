@@ -5,11 +5,11 @@ use semio_framework_replication_ids::HybridLogicalTimestamp;
 
 /// 🏷️ Original envelope fields retain their protocol declaration order.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub enum CausalEnvelopeField{MutationId,DocumentId,Actor,Dependency(usize),Observed,Target(usize),DiffSchema,DiffPayload,InverseSchema,InversePayload,TransactionId,TransactionTool,Verb,Line}
+pub enum CausalEnvelopeField{MutationId,DocumentId,Actor,Dependency(usize),Observed,Target(usize),DiffSchema,DiffPayload,InverseSchema,InversePayload,TransactionId,TransactionTool,Verb,Line,References}
 
 /// 📋️ Constant-size original row metadata selects each variable field independently.
 #[derive(Clone,Copy)]
-pub struct CausalEnvelopeShape{pub dependencies:usize,pub targets:usize,pub observed:bool,pub transaction:bool,pub verb:bool,pub line:bool,pub timestamp:HybridLogicalTimestamp}
+pub struct CausalEnvelopeShape{pub dependencies:usize,pub targets:usize,pub observed:bool,pub transaction:bool,pub verb:bool,pub line:bool,pub references:bool,pub timestamp:HybridLogicalTimestamp}
 
 /// 👁️ The embedding owner retains its actual source while the byte cursor reborrows bounded fields.
 pub trait CausalEnvelopeWireSource{
@@ -49,10 +49,11 @@ impl CausalEnvelopeWireCursor{
             8 if self.index<s.targets=>Selected::Bytes(F::Target(self.index)),8=>Selected::Skip,
             9=>Selected::Bytes(F::DiffSchema),10=>Selected::Bytes(F::DiffPayload),11=>Selected::Bytes(F::InverseSchema),12=>Selected::Bytes(F::InversePayload),
             13=>Selected::Number(s.timestamp.actor),14=>Selected::Number(s.timestamp.physical_ms),15=>Selected::Number(s.timestamp.logical),
-            16=>Selected::Number(u64::from(s.transaction)|u64::from(s.verb)<<1|u64::from(s.line)<<2),
+            16=>Selected::Number(u64::from(s.transaction)|u64::from(s.verb)<<1|u64::from(s.line)<<2|u64::from(s.references)<<3),
             17 if s.transaction=>Selected::Bytes(F::TransactionId),18 if s.transaction=>Selected::Bytes(F::TransactionTool),17|18=>Selected::Skip,
             19 if s.verb=>Selected::Bytes(F::Verb),19=>Selected::Skip,20 if s.line=>Selected::Bytes(F::Line),20=>Selected::Skip,
-            21=>Selected::Next,_=>return Err(invalid()),
+            21 if s.references=>Selected::Bytes(F::References),21=>Selected::Skip,
+            22=>Selected::Next,_=>return Err(invalid()),
         })
     }
 
@@ -92,7 +93,7 @@ impl CausalEnvelopeWireCursor{
 
 impl CausalEnvelopeWireSource for Vec<crate::MutationEnvelope>{
     fn envelope_count(&self)->usize{self.len()}
-    fn shape(&self,row:usize)->Result<CausalEnvelopeShape,ValueError>{let row=self.get(row).ok_or_else(invalid)?;Ok(CausalEnvelopeShape{dependencies:row.dependencies.len(),targets:row.target.len(),observed:row.observed.is_some(),transaction:row.transaction.is_some(),verb:row.verb.is_some(),line:row.line.is_some(),timestamp:row.timestamp})}
+    fn shape(&self,row:usize)->Result<CausalEnvelopeShape,ValueError>{let row=self.get(row).ok_or_else(invalid)?;Ok(CausalEnvelopeShape{dependencies:row.dependencies.len(),targets:row.target.len(),observed:row.observed.is_some(),transaction:row.transaction.is_some(),verb:row.verb.is_some(),line:row.line.is_some(),references:row.references.is_some(),timestamp:row.timestamp})}
     fn byte_len(&self,row:usize,field:CausalEnvelopeField)->Result<usize,ValueError>{Ok(self.original_field(row,field)?.byte_len())}
     fn read_bytes(&self,row:usize,field:CausalEnvelopeField,offset:usize,output:&mut[u8])->Result<usize,ValueError>{let bytes=self.original_field(row,field)?;if offset>bytes.byte_len(){return Err(invalid())}Ok(bytes.read_bytes(offset,output))}
 }
@@ -103,7 +104,7 @@ impl ByteReadSource for OriginalFieldBytes<'_>{fn byte_len(&self)->usize{match s
 trait OriginalFields{fn original_field(&self,row:usize,field:CausalEnvelopeField)->Result<OriginalFieldBytes<'_>,ValueError>;}
 impl OriginalFields for [crate::MutationEnvelope]{
     fn original_field(&self,row:usize,field:CausalEnvelopeField)->Result<OriginalFieldBytes<'_>,ValueError>{let row=self.get(row).ok_or_else(invalid)?;use CausalEnvelopeField as F;Ok(OriginalFieldBytes::Contiguous(match field{
-        F::MutationId=>row.mutation_id.0.as_bytes(),F::DocumentId=>row.document_id.0.as_bytes(),F::Actor=>row.actor.0.as_str().as_bytes(),F::Dependency(index)=>row.dependencies.get(index).ok_or_else(invalid)?.0.as_bytes(),F::Observed=>row.observed.as_ref().ok_or_else(invalid)?.0.as_bytes(),F::Target(index)=>row.target.get(index).ok_or_else(invalid)?.as_bytes(),F::DiffSchema=>row.diff.schema.0.as_bytes(),F::DiffPayload=>return Ok(OriginalFieldBytes::Paged(&row.diff.payload)),F::InverseSchema=>row.inverse.schema.0.as_bytes(),F::InversePayload=>return Ok(OriginalFieldBytes::Paged(&row.inverse.payload)),F::TransactionId=>row.transaction.as_ref().ok_or_else(invalid)?.id.as_bytes(),F::TransactionTool=>row.transaction.as_ref().ok_or_else(invalid)?.tool.as_bytes(),F::Verb=>row.verb.as_ref().ok_or_else(invalid)?.as_bytes(),F::Line=>row.line.as_ref().ok_or_else(invalid)?.as_bytes(),
+        F::MutationId=>row.mutation_id.0.as_bytes(),F::DocumentId=>row.document_id.0.as_bytes(),F::Actor=>row.actor.0.as_str().as_bytes(),F::Dependency(index)=>row.dependencies.get(index).ok_or_else(invalid)?.0.as_bytes(),F::Observed=>row.observed.as_ref().ok_or_else(invalid)?.0.as_bytes(),F::Target(index)=>row.target.get(index).ok_or_else(invalid)?.as_bytes(),F::DiffSchema=>row.diff.schema.0.as_bytes(),F::DiffPayload=>return Ok(OriginalFieldBytes::Paged(&row.diff.payload)),F::InverseSchema=>row.inverse.schema.0.as_bytes(),F::InversePayload=>return Ok(OriginalFieldBytes::Paged(&row.inverse.payload)),F::TransactionId=>row.transaction.as_ref().ok_or_else(invalid)?.id.as_bytes(),F::TransactionTool=>row.transaction.as_ref().ok_or_else(invalid)?.tool.as_bytes(),F::Verb=>row.verb.as_ref().ok_or_else(invalid)?.as_bytes(),F::Line=>row.line.as_ref().ok_or_else(invalid)?.as_bytes(),F::References=>row.references.as_ref().ok_or_else(invalid)?.as_bytes(),
     }))}
 }
 

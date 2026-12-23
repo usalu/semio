@@ -4,9 +4,13 @@ import Ajv from "ajv";
 import sharp from "sharp";
 import fixture from "./🧫️fixtures/🔣️.json";
 import schema from "../🧬️schema/🔣️.json";
+import adjust from "../../🎛️adjust/🧬️schema/🔣️.json";
+import effects from "./🎛️effect-content/🔣️.json";
+import clipping from "./🧫️fixtures/✂️clipping/🔣️.json";
+import {applyEffect,type Effect} from "../../🎛️adjust/🟦️.ts";
 import {CompositeJob,compositeImage,type CompositeInput,type CompositeLayer} from "../🟦️.ts";
 
-const validate=new Ajv({strict:false}).compile(schema);
+const validate=new Ajv({strict:false,validateSchema:false}).addSchema({...adjust,$id:new URL(adjust.$id,schema.$id).href}).compile(schema);
 function input(value:unknown):CompositeInput {
   const result=structuredClone(value) as CompositeInput;
   for(const image of Object.values(result.images))image.pixels=new Uint8Array(image.pixels);
@@ -28,10 +32,10 @@ function oracleTree(value:CompositeInput):Buffer {
         const p=value.images[layer.image]!.pixels;
         body=`<rect width="1" height="1" fill="rgb(${p[0]},${p[1]},${p[2]})" fill-opacity="${p[3]!/255}"/>`;
       }else if(layer.kind==="group")body=walk(layer.children);
-      else {
+      else if(layer.kind==="adjustment"){
         const key=`adjust${id++}`,slope=2**(layer.contrast*4),intercept=(layer.brightness-0.5)*slope+0.5;
         result=`<defs><filter id="${key}" color-interpolation-filters="sRGB"><feComponentTransfer>${["R","G","B"].map(c=>`<feFunc${c} type="linear" slope="${slope}" intercept="${intercept}"/>`).join("")}</feComponentTransfer></filter></defs><g filter="url(#${key})">${result}</g>`;continue;
-      }
+      }else throw new Error("The SVG oracle has no effect layer");
       if(layer.mask){const key=`mask${id++}`,coverage=layer.mask.invert?255-layer.mask.coverage[0]!:layer.mask.coverage[0]!;body=`<defs><mask id="${key}"><rect width="1" height="1" fill="rgb(${coverage},${coverage},${coverage})"/></mask></defs><g mask="url(#${key})">${body}</g>`;}
       result+=`<g opacity="${layer.opacity}">${body}</g>`;
     }
@@ -133,4 +137,55 @@ for(const [index,name] of fixture.blendModes.entries())test(`${name} matches sha
     if(endpoint!==null&&i%4!==3&&opaque.back[i]===endpoint&&opaque.front[i]===255-endpoint)expect([result[i],composed[i]]).toEqual([endpoint,255-endpoint]);
     else expect(Math.abs(result[i]!-composed[i]!)).toBeLessThanOrEqual(fixture.oracleTolerance);
   }
+});
+
+const layerDefaults={blend:"normal" as const,mask:null as unknown as undefined,visible:true,transform:[1,0,0,1,0,0] as CompositeLayer["transform"]};
+const effected=(width:number,height:number,pixels:Uint8Array,effect:Effect,opacity:number):CompositeInput=>({width,height,origin:[0,0],images:{base:{width,height,pixels}},layers:[{...layerDefaults,opacity:1,kind:"pixels",image:"base"},{...layerDefaults,opacity,kind:"effect",effect}]});
+for(const row of effects.cases)test(row.name,async()=>{
+  const image=effects.images[row.image as keyof typeof effects.images],effect=row.effect as Effect;
+  const source=effected(image.width,image.height,Uint8Array.from(image.pixels),effect,row.opacity);
+  expect(validate({...source,images:{base:image}})).toBe(true);
+  expect([...complete(source).pixels]).toEqual(row.expected);
+  const base=sharp(Uint8Array.from(image.pixels),{raw:{width:image.width,height:image.height,channels:4}});
+  const oracle=effect.kind==="threshold"?await base.threshold(effect.level,{greyscale:false}).raw().toBuffer():await base.negate({alpha:false}).raw().toBuffer();
+  for(let i=0;i<oracle.length;i++){const before=image.pixels[i]!;expect(Math.abs(row.expected[i]!-(i%4===3?before:before+(oracle[i]!-before)*row.opacity))).toBeLessThanOrEqual(0.5);}
+});
+test("tiled effect composites equal the effect applied to the whole image",()=>{
+  const {width,height,grants}=effects.windowed,pixels=Uint8Array.from({length:width*height*4},(_,i)=>{const x=(i>>2)%width,y=Math.floor((i>>2)/width);return [x%256,y%256,(x+y)%256,255][i%4]!;});
+  for(const effect of effects.windowed.effects as Effect[]){
+    const whole=applyEffect(effect,{x:0,y:0,width,height},pixels);
+    for(const budget of grants)expect(Buffer.from(complete(effected(width,height,pixels,effect,1),budget).pixels).equals(Buffer.from(whole))).toBe(true);
+  }
+});
+
+/** ✂️ Clipping groups rebuilt with libvips: the clipped layers paint over the opaque base colour, then `dest-in` restores the base alpha. */
+async function clippingOracle(value:CompositeInput,layers:CompositeLayer[]):Promise<Buffer> {
+  const raw={width:value.width,height:value.height,channels:4 as const};
+  const paint=async(back:Buffer,front:Buffer,blend:string)=>sharp(back,{raw}).composite([{input:front,raw,blend:(blend==="normal"?"over":blend) as "over"}]).raw().toBuffer();
+  const faded=(pixels:Buffer,opacity:number)=>Buffer.from(pixels.map((byte,at)=>at%4===3?Math.round(byte*opacity):byte));
+  const image=async(layer:CompositeLayer):Promise<Buffer>=>{
+    if(layer.kind==="pixels")return Buffer.from(value.images[layer.image]!.pixels);
+    if(layer.kind==="group")return clippingOracle(value,layer.children);
+    throw new Error("The clipping oracle paints pixel and group layers");
+  };
+  let result:Buffer=Buffer.alloc(value.width*value.height*4);
+  for(let at=0;at<layers.length;){
+    const base=layers[at]!;let end=at+1;
+    if(!base.clipping)while(layers[end]?.clipping)end++;
+    if(base.visible){
+      const own=await image(base);let colour:Buffer=Buffer.from(own.map((byte,index)=>index%4===3?255:byte));
+      for(const layer of layers.slice(at+1,end))if(layer.visible)colour=await paint(colour,faded(await image(layer),layer.opacity),layer.blend);
+      const group=end>at+1?await sharp(colour,{raw}).composite([{input:own,raw,blend:"dest-in"}]).raw().toBuffer():own;
+      result=await paint(result,faded(group,base.opacity),base.blend);
+    }
+    at=end;
+  }
+  return result;
+}
+for(const row of clipping.cases)test(row.name,async()=>{
+  expect(validate(row.input)).toBe(true);
+  const source=input(row.input);
+  for(const budget of [1,256])expect([...complete(structuredClone(source),budget).pixels]).toEqual(row.expected);
+  const oracle=await clippingOracle(source,source.layers);
+  for(let at=0;at<oracle.length;at+=4)for(let c=0;c<4;c++)if(row.expected[at+3]!==0)expect(Math.abs(row.expected[at+c]!-oracle[at+c]!)).toBeLessThanOrEqual(clipping.oracleTolerance);else if(c===3)expect(oracle[at+c]).toBe(0);
 });

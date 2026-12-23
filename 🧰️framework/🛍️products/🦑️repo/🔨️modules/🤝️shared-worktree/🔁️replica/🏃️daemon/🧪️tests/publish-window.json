@@ -1,0 +1,80 @@
+{
+  "windows": [
+    {
+      "name": "a short list is published whole",
+      "pending": [
+        "a",
+        "b"
+      ],
+      "after": "",
+      "limit": 3,
+      "window": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "a long list is published one step at a time",
+      "pending": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "after": "b",
+      "limit": 2,
+      "window": [
+        "c",
+        "d"
+      ]
+    },
+    {
+      "name": "the step wraps around, so held paths at the front never starve the rest",
+      "pending": [
+        "a",
+        "b",
+        "c"
+      ],
+      "after": "b",
+      "limit": 2,
+      "window": [
+        "c",
+        "a"
+      ]
+    },
+    {
+      "name": "nothing pending",
+      "pending": [],
+      "after": "c",
+      "limit": 2,
+      "window": []
+    }
+  ],
+  "budgets": [
+    {
+      "base": 500,
+      "published": 0,
+      "cap": 20000,
+      "budget": 500
+    },
+    {
+      "base": 500,
+      "published": 6000,
+      "cap": 20000,
+      "budget": 6000
+    },
+    {
+      "base": 500,
+      "published": 300000,
+      "cap": 20000,
+      "budget": 20000
+    },
+    {
+      "base": 4000,
+      "published": 900,
+      "cap": 20000,
+      "budget": 4000
+    }
+  ]
+}

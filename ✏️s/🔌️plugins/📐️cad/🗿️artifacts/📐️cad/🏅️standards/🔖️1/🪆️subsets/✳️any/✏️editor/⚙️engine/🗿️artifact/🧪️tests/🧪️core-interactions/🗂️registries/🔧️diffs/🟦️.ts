@@ -1,9 +1,8 @@
 /** 🔧️ The nurbs pole model diffs, box commit and typology mode action tests. */
-import { localizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { ObjectRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import { loadTypology } from "@semio-tech/s-spatial-kernel-ts/geometry/typology";
 import { listModelObjectsForModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
-import { typologyConstructAssetIds, typologyConstructModeActionIds, typologyHasNativeConstructKit } from "../../../../../🧬️typology/🟦️.ts";
+import { typologyConstructInteractionId, typologyHasNativeConstructKit } from "../../../../../🧬️typology/🟦️.ts";
 import { selectionTargetsPointTransformDiff } from "../../../../../🎬️actions/🧲️selection-targets/🟦️.ts";
 import type { SpatialKernel } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import type { Vec3 } from "@semio-tech/framework/3d";
@@ -11,7 +10,7 @@ import type { RegistriesTestKit } from "../🧰️kit/🟦️.ts";
 
 /** 📐 Registers the nurbs pole sync, selection target transforms, box commit binding and typology mode action tests. */
 export function registerModelDiffAndTypologyModeTests(kit: RegistriesTestKit): void {
-  const { BrepjsKernel, Model, applyModelDiff, createInteractionRuntime, defaultModelDefinitionId, expect, it, loadSpatialInteraction, typologyConstructCommitActionForMode, typologyConstructKitByInteraction } = kit;
+  const { BrepjsKernel, Model, applyModelDiff, createInteractionRuntime, defaultModelDefinitionId, expect, it, loadSpatialInteraction } = kit;
   it("applyModelDiff syncs nurbs through-curve poles when endpoint vertices move", async () => {
     const model = new Model();
     const kernel = new BrepjsKernel() as unknown as SpatialKernel;
@@ -113,17 +112,10 @@ export function registerModelDiffAndTypologyModeTests(kit: RegistriesTestKit): v
     expect(rt2.getSnapshot().lastResponse?.ok).toBe(true);
     expect(listModelObjectsForModelDefinition(model, defaultModelDefinitionId())).toHaveLength(2);
   });
-  it("typologyConstructCommitActionForMode resolves exactly one mode construct action", () => {
-    const ids = typologyConstructAssetIds("energy.energy.hull", localizedLabel("Hull", "Hülle"));
-    const kit = typologyConstructKitByInteraction().get(ids.interaction)!;
-    expect(typologyConstructCommitActionForMode(kit, "2PointsAndHeight")).toBe(ids.constructFrom2PointsAndHeight);
-    expect(typologyConstructCommitActionForMode(kit, "curveAndHeight")).toBe(ids.constructFromCurveAndHeight);
-    expect(typologyConstructCommitActionForMode(kit, "surface")).toBe(ids.constructFromSurface);
-  });
-  it("base plate typology lists only constructFromSurface among mode actions", () => {
+  it("base plate typology ships its construct interaction and no mode actions", () => {
     const typology = loadTypology("energy.energy.baseplate")!;
-    const ids = typologyConstructAssetIds(typology.id, typology.label);
-    expect(typologyConstructModeActionIds(typology.id, typology.label)).toEqual([ids.constructFromSurface]);
+    expect(typology.interactions).toEqual([typologyConstructInteractionId(typology.id, typology.label)]);
+    expect(typology.actions).toEqual([]);
     expect(typologyHasNativeConstructKit(typology)).toBe(true);
   });
 }

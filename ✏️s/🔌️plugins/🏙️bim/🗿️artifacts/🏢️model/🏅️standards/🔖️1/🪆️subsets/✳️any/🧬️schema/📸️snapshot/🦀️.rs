@@ -269,6 +269,9 @@ pub struct ModelSnapshot {
     #[state(artifact)]
     #[value(default)]
     pub classifications: RetainedOrderedMap<String, ClassificationSet>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "RetainedOrderedMap::is_empty")]
+    pub groups: RetainedOrderedMap<String, Group>,
 }
 
 impl Default for ModelSnapshot {
@@ -339,6 +342,7 @@ impl Default for ModelSnapshot {
             classification_systems: RetainedOrderedMap::new(),
             properties: RetainedOrderedMap::new(),
             classifications: RetainedOrderedMap::new(),
+            groups: RetainedOrderedMap::new(),
         }
     }
 }

@@ -6,7 +6,10 @@
   "format":{"enum":["png","pdf","svg","dxf","dwg","txt","json"]},
   "width":{"type":["integer","null"],"minimum":1,"maximum":16384},
   "height":{"type":["integer","null"],"minimum":1,"maximum":16384},
-  "transparent":{"type":["boolean","null"]}
+  "transparent":{"type":["boolean","null"]},
+  "scale":{"type":["number","null"],"minimum":0.01,"maximum":64},
+  "selection":{"type":["boolean","null"]},
+  "clipboard":{"type":["boolean","null"]}
  },
  "definitions":{
   "pngLimits":{"type":"object","additionalProperties":false,"required":["maxPixels","maxSourceBytes","maxWork","maxEncodedBytes"],"properties":{"maxPixels":{"type":"integer","minimum":1,"maximum":67108864},"maxSourceBytes":{"type":"integer","minimum":1,"maximum":268439552},"maxWork":{"type":"integer","minimum":1,"maximum":1000000000},"maxEncodedBytes":{"type":"integer","minimum":8,"maximum":67108864}}}

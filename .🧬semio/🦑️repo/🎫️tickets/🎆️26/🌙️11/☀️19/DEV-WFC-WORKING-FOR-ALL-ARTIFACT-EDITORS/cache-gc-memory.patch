@@ -1,0 +1,190 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🎯️planned-commands/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🎯️planned-commands/🟦️.ts
+@@ -6,3 +6,13 @@
+ 
+ /** 🦀️ The commands that run an external tool and never plan a graph: their capacity estimate is that of the tool alone (its jobs times the learned footprint of one job), never the constant planning or assembly floor that graph runs learned, which would make a cargo run need more memory than the host can spare at any job count. */
+ export const PHASELESS_COMMANDS_V1:readonly string[]=Object.freeze(["cargo","command"]);
++
++/** 🧹️ The capacity operations that only prepare themselves and never read or plan a graph (cache collection, deduplication, clearing): the `assembly` and `plan` sizes learned from graph runs say nothing about them, so their reservation is the one their own class measured; a graph build still asks for its memory when it starts. */
++export const UNPLANNED_OPERATIONS_V1:readonly string[]=Object.freeze(["maintenance"]);
++
++/** 🪜️ The learned global phase classes that the estimate of one run leaves out: all of them for a run planned by the host service or a command that never plans a graph, the preparing ones for an operation of `UNPLANNED_OPERATIONS_V1`, none otherwise. Pure.
++ * @see ../🧪️tests/🧹️maintenance-phases/🟦️.ts */
++export function excludedPhaseClassesV1(operation:string,planned:boolean):readonly string[]{
++ if(planned||PHASELESS_COMMANDS_V1.includes(operation))return PLANNER_PHASE_CLASSES_V1;
++ return UNPLANNED_OPERATIONS_V1.includes(operation)?PLANNER_PHASE_CLASSES_V1.filter(name=>name!=="phase:rebuild"):[];
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
+@@ -27,7 +27,7 @@
+ import {grantJobLimitV1,learnedRunAfterOutcomeV1} from "../🧱️job-limits/🎫️admission/🟦️.ts";
+ import type {JobLimitPolicyV1,JobOutcomeV1} from "../🧱️job-limits/🟦️.ts";
+ import {NESTED_EXTENSION_POLICY_V1,nestedExtensionPlanV1} from "./🪆️nested-extension/🟦️.ts";
+-import {PHASELESS_COMMANDS_V1,PLANNED_COMMANDS_V1,PLANNER_PHASE_CLASSES_V1} from "./🎯️planned-commands/🟦️.ts";
++import {excludedPhaseClassesV1,PLANNED_COMMANDS_V1} from "./🎯️planned-commands/🟦️.ts";
+ import {buildCommandAdmissionV1} from "./🛂️admission/🟦️.ts";
+ import recoverySchema from "./🧹️disk-recovery/🧬️schema/🔣️.json" with {type:"json"};
+ import {residentServerNoticeV1} from "./🛰️resident-servers/🟦️.ts";
+@@ -486,7 +486,7 @@
+   const inherited=environment.SEMIO_OFFLOAD_PRESSURE==="door"&&environment.SEMIO_HOST_CAPACITY_GRANT!==undefined&&readLiveHostCapacityReservationV1({...environment,SEMIO_HOST_CAPACITY_DIRECTORY:directory},policy)?.id===environment.SEMIO_HOST_CAPACITY_GRANT;
+   if(inherited||await fleetAdmission(fleetEnvironment,{...ports.offloadAdmission,...ports.control===undefined?{}:{signal:ports.control.signal}})!==undefined)return await runWithFleet();
+  }
+- const stored=readHostEstimateStoreV1(directory),client=ports.plannedByService===true,phaseless=client||ports.verifiedTaskExecution===true||nativeFrontendRecovery||nativeMaintenanceRecovery||PHASELESS_COMMANDS_V1.includes(ask.operation),learned=phaseless?Object.freeze({...stored,classes:Object.fromEntries(Object.entries(stored.classes).filter(([name])=>!PLANNER_PHASE_CLASSES_V1.includes(name)))}) as typeof stored:stored,estimate=estimateHostPhasesV1(policy,learned,ask.lineage,base,now());
++ const stored=readHostEstimateStoreV1(directory),client=ports.plannedByService===true,excluded=excludedPhaseClassesV1(ask.operation,client||ports.verifiedTaskExecution===true||nativeFrontendRecovery||nativeMaintenanceRecovery),learned=excluded.length>0?Object.freeze({...stored,classes:Object.fromEntries(Object.entries(stored.classes).filter(([name])=>!excluded.includes(name)))}) as typeof stored:stored,estimate=estimateHostPhasesV1(policy,learned,ask.lineage,base,now());
+  const total=hostProfileV1(environment).totalMegabytes,capacity=Math.max(0,total-hostFloorMegabytesV1(policy,{totalMegabytes:total})),priority=base.priority!=="lent"&&hostEnvironmentPriorityV1(environment)==="speculative"?"speculative":ports.background===true&&base.priority!=="lent"?"batch":hostRequestPriorityV1(base.priority,leasePriorityClassV1(environment,{agentSession:session.agent.client!=="human",interactiveTerminal:session.agent.client==="human"}),estimate),prioritized={...base,priority};
+  const planFloor=Math.max(policy.operations.find(row=>row.name===ask.operation)?.shape==="tasks"?policy.estimates.nestedPlanFloorMegabytes??0:0,installFlight?policy.estimates.installFloorMegabytes??0:0),floor=estimate.floorMegabytes,sized=(ratioBasisPoints:number)=>sizeHostNeedV1(policy,learned,prioritized,ask.lineage,capacity,now(),{estimate,ratioBasisPoints,floorMegabytes:floor,planFloorMegabytes:planFloor,rampFrom:base}),bound=<R extends HostRequestV1>(row:R):R=>ask.operation==="cargo"?boundCargoRequestV1(row,Math.floor(capacity*policy.estimates.maximumShareBasisPoints/10000),cargoSelectionPeakHintV1(cargoPeakHintOfLineageV1(directory,ask.lineage),measuredHostPeakV1(policy,learned,ask.lineage,now())),ask.lineage[1]?.split(":")[1]):row;
+  const taught=fixed&&!light&&observed===undefined?hostTaughtFixedMegabytesV1(policy,learned,ask.lineage,prioritized.fixedMegabytes,now()):prioritized.fixedMegabytes,request=fixed?taught>prioritized.fixedMegabytes?{...prioritized,fixedMegabytes:taught,minimumMegabytes:taught}:prioritized:bound(sized(estimate.ratioBasisPoints)),growth=!fixed&&estimate.growRatioBasisPoints<estimate.ratioBasisPoints?bound(sized(estimate.growRatioBasisPoints)):request;
+@@ -505,7 +505,7 @@
+   const forecasted=run.executed===undefined?undefined:{executed:run.executed||!client&&forecast!==undefined&&run.peakMegabytes>forecast.megabytes,peakMegabytes:run.peakMegabytes,activeMilliseconds:run.activeMilliseconds,peakAtMilliseconds:run.peakAtMilliseconds,endedAtMs:run.endedAtMs};
+   if(forecasted!==undefined&&!forecasted.executed){if(status==="ok")await updateHostEstimateStoreV1(directory,policy,store=>recordHostForecastV1(policy,store,leaf,forecasted),{now});return;}
+   if(!learnableHostRunV1(status,{limited:run.limited===true,pressured:run.pressured===true,overran:run.peakMegabytes>defaultMegabytes}))return;
+-  await updateHostEstimateStoreV1(directory,policy,store=>{const next=recordHostPhasesV1(policy,store,ask.lineage,ask.operation,defaultMegabytes,{...run,...phaseless&&run.phases?{phases:run.phases.filter(row=>!PLANNER_PHASE_CLASSES_V1.includes("phase:"+row.phase))}:{},keepPeak:true,ceilingMegabytes:hostLearnCeilingV1(policy,capacity,hostClassCeilingV1(policy,leaf)),rebuildCeilingMegabytes:Math.floor(capacity*policy.estimates.rebuildShareBasisPoints/10000)});return forecasted!==undefined&&status==="ok"?recordHostForecastV1(policy,next,leaf,forecasted):next;},{now});
++  await updateHostEstimateStoreV1(directory,policy,store=>{const next=recordHostPhasesV1(policy,store,ask.lineage,ask.operation,defaultMegabytes,{...run,...excluded.length>0&&run.phases?{phases:run.phases.filter(row=>!excluded.includes("phase:"+row.phase))}:{},keepPeak:true,ceilingMegabytes:hostLearnCeilingV1(policy,capacity,hostClassCeilingV1(policy,leaf)),rebuildCeilingMegabytes:Math.floor(capacity*policy.estimates.rebuildShareBasisPoints/10000)});return forecasted!==undefined&&status==="ok"?recordHostForecastV1(policy,next,leaf,forecasted):next;},{now});
+  };
+  const waiting=ports.control?undefined:createCapacityControlV1(),tasks=request.perJobMegabytes>0,deferring=quiet&&client;
+  try{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts
+@@ -2,14 +2,15 @@
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ import{execFile,spawnSync}from"node:child_process";
+ import{detachDiskImageAsyncV1}from"../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
+-import{existsSync,lstatSync,readFileSync,readdirSync,statSync}from"node:fs";
++import{existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,statSync,writeFileSync}from"node:fs";
++import{casPartitionBudgetV1}from"../../🗄️cas/🌡️partition/🟦️.ts";
+ import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import{rm}from"node:fs/promises";
+ import{homedir,tmpdir}from"node:os";
+ import{dirname,join}from"node:path";
+ import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+ import{createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleetDocumentV1,type FleetRegistryV1,type FleetRoleV1}from"../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
+-import{FLEET_COLLECT_POLICY_V1 as P,FleetCollectCasBusyV1,fleetCollectRefusalV1,type FleetCollectClassOutcomeV1,type FleetCollectPickupV1,createFleetCollectPickupV1,fleetCollectFilesV1,type FleetCollectCollectorV1,type FleetCollectItemV1,type FleetCollectKeptV1,type FleetCollectSigningV1}from"../🟦️.ts";
++import{FLEET_COLLECT_POLICY_V1 as P,FleetCollectCasBusyV1,fleetCollectRefusalV1,type FleetCollectClassOutcomeV1,type FleetCollectPickupV1,createFleetCollectPickupV1,fleetCollectFilesV1,fleetCollectProblemV1,type FleetCollectPressureRunV1,type FleetCollectCollectorV1,type FleetCollectItemV1,type FleetCollectKeptV1,type FleetCollectSigningV1}from"../🟦️.ts";
+ import{collectImplementationV1,realImplementationPortsV1}from"../🚀️implementation/🟦️.ts";
+ import{collectImplementationRefreshV1}from"../🔁️implementation-refresh/🟦️.ts";
+ import{collectLeakedImagesV1,type LeakedImagePortsV1}from"../🧹️leaked-images/🟦️.ts";
+@@ -335,9 +336,17 @@
+  return Object.freeze(Object.fromEntries(Object.keys(classes).map(name=>[name,isolatedFleetCollectorV1({spec:{class:name,root:context.root,...context.cacheHostCasRoot===undefined?{}:{cacheHostCasRoot:context.cacheHostCasRoot},...context.home===undefined?{}:{home:context.home}},entry,environment:context.environment})])));
+ }
+ 
++/** 🧠️ The machine-local file of the last self-started collection: an absent, torn or foreign file reads as none, the write is atomic. */
++export function fleetCollectPressureFileV1(file:string):NonNullable<Parameters<typeof createFleetCollectPickupV1>[0]["pressureRecord"]>{
++ return Object.freeze({
++  read:()=>{try{const value=JSON.parse(readFileSync(file,"utf8")) as unknown;return fleetCollectProblemV1("PressureRun",value)===undefined?value as FleetCollectPressureRunV1:undefined;}catch{return undefined;}},
++  write:(run:FleetCollectPressureRunV1)=>{mkdirSync(dirname(file),{recursive:true});writeFileSync(file+"."+process.pid,JSON.stringify(run));renameSync(file+"."+process.pid,file);},
++ });
++}
++
+ /** 🛎️ The pickup of this worker's own role: the requests of the fleet store addressed to `origin`, verified with the fleet identity, run with the real collectors of this machine; `undefined` for a machine without a fleet store. `busy` names a reason to refuse; `draining` says the role is restarting, so a request is left for the pickup of the next process instead of being refused for good. */
+ export function createRealFleetCollectPickupV1(input:Readonly<{root:string;environment:NodeJS.ProcessEnv;origin:string;say(line:string):void;signal:AbortSignal;busy?():string|null;draining?():boolean;cacheHostCasRoot?:string}>):FleetCollectPickupV1|undefined{
+  const store=input.environment.SEMIO_FLEET_STORE_ROOT;
+  if(store===undefined||store==="")return undefined;
+- return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),...input.draining===undefined?{}:{draining:input.draining},collectors:isolatedFleetCollectorsV1({root:input.root,environment:input.environment,...input.cacheHostCasRoot===undefined?{}:{cacheHostCasRoot:input.cacheHostCasRoot,...input.environment.HOME===undefined?{}:{home:input.environment.HOME}}}),report:input.say,signal:input.signal,pressure:()=>{try{const row=nativeStatfsSyncV1(machinePathV1(input.root,".cache")),total=Number(row.blocks)*row.bsize;return{freeBytes:Number(row.bavail)*row.bsize,floorBytes:cacheImageReserveBytesV1(total)};}catch{return null;}}});
++ return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),...input.draining===undefined?{}:{draining:input.draining},collectors:isolatedFleetCollectorsV1({root:input.root,environment:input.environment,...input.cacheHostCasRoot===undefined?{}:{cacheHostCasRoot:input.cacheHostCasRoot,...input.environment.HOME===undefined?{}:{home:input.environment.HOME}}}),report:input.say,signal:input.signal,pressure:()=>{try{const row=nativeStatfsSyncV1(machinePathV1(input.root,".cache")),total=Number(row.blocks)*row.bsize;return{freeBytes:Number(row.bavail)*row.bsize,floorBytes:cacheImageReserveBytesV1(total),stepBytes:casPartitionBudgetV1(total).cushionBytes};}catch{return null;}},pressureRecord:fleetCollectPressureFileV1(machinePathV1(input.root,".cache","f","fleet-collect-pressure.json"))});
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🟦️.ts
+@@ -81,7 +81,7 @@
+ export const fleetCollectRefusalV1=(code:string,values:Readonly<Record<string,string|number>>={}):FleetCollectRefusalV1=>({code,en:fleetCollectTextV1("en",`refusal.${code}`,values),de:fleetCollectTextV1("de",`refusal.${code}`,values)});
+ 
+ /** 🛂️ Validates a value against a definition of the schema and names the first problem; nothing is thrown. */
+-export function fleetCollectProblemV1(definition:"PickupOwner"|"PickupOwnerEnvelope"|"Request"|"Envelope"|"Result"|"ResultEnvelope"|"Withdrawal"|"WithdrawalEnvelope",value:unknown):string|undefined{
++export function fleetCollectProblemV1(definition:"PickupOwner"|"PickupOwnerEnvelope"|"Request"|"Envelope"|"Result"|"ResultEnvelope"|"Withdrawal"|"WithdrawalEnvelope"|"PressureRun",value:unknown):string|undefined{
+  const errors=validateJsonSchemaSubset({$ref:`#/definitions/${definition}`},value,schema as never);
+  return errors.length===0?undefined:String(typeof errors[0]==="string"?errors[0]:(errors[0] as{message?:string}).message??JSON.stringify(errors[0]));
+ }
+@@ -170,9 +170,9 @@
+ }
+ 
+ /** 🧺️ What a worker needs to answer requests: its origin and the fleet store, the clock, signing, whether it is busy with something else (text, or `null`), its collectors by class and a line reporter. `cancelled` says a request was withdrawn. */
+-export type FleetCollectWorkerPortsV1=Readonly<{origin:string;io:FleetCollectIoV1;signing:FleetCollectSigningV1;now():number;busy():string|null;draining?():boolean;collectors:Readonly<Partial<Record<string,FleetCollectCollectorV1>>>;report(line:string):void;signal?:AbortSignal;ownerIdentity?:()=>Readonly<{pid:number;startMs:number}>|undefined;pressure?():Readonly<{freeBytes:number;floorBytes:number}>|null}>;
+-export type FleetCollectWorkerStateV1={handled:Set<string>;waiting:Map<string,number>;running:string|null;lastPickupAt:number|undefined;lastPressureAt:number|undefined};
+-export const createFleetCollectWorkerStateV1=():FleetCollectWorkerStateV1=>({handled:new Set<string>(),waiting:new Map<string,number>(),running:null,lastPickupAt:undefined,lastPressureAt:undefined});
++export type FleetCollectWorkerPortsV1=Readonly<{origin:string;io:FleetCollectIoV1;signing:FleetCollectSigningV1;now():number;busy():string|null;draining?():boolean;collectors:Readonly<Partial<Record<string,FleetCollectCollectorV1>>>;report(line:string):void;signal?:AbortSignal;ownerIdentity?:()=>Readonly<{pid:number;startMs:number}>|undefined;pressure?():Readonly<{freeBytes:number;floorBytes:number;stepBytes:number}>|null;pressureRecord?:Readonly<{read():FleetCollectPressureRunV1|undefined;write(run:FleetCollectPressureRunV1):void}>}>;
++export type FleetCollectWorkerStateV1={handled:Set<string>;waiting:Map<string,number>;running:string|null;lastPickupAt:number|undefined;lastPressure:FleetCollectPressureRunV1|undefined};
++export const createFleetCollectWorkerStateV1=():FleetCollectWorkerStateV1=>({handled:new Set<string>(),waiting:new Map<string,number>(),running:null,lastPickupAt:undefined,lastPressure:undefined});
+ 
+ const fitItem=(item:FleetCollectItemV1):FleetCollectItemV1=>({path:item.path.slice(0,300),bytes:Math.max(0,Math.floor(item.bytes)),reason:item.reason.slice(0,60)});
+ 
+@@ -305,17 +305,44 @@
+  return answered;
+ }
+ 
+-/** 🛟️ The worker's own warden: when the host volume is below its floor (`pressure`), nothing runs, the role is not draining and the last attempt is one `pressure.cooldownMilliseconds` old, the worker issues a request to itself for the classes of `pressure.classes` and runs it like any other request (result, progress and `last` record included), without a human or a coordinator. A request it issues to itself has no file to withdraw; the signal ends it. Answers 1 when it ran.
+- * @see ./🧪️tests/🟦️.ts */
++/** 🧠️ The record of one self-started collection: when it started, the free bytes and the floor it saw and, once it completed, the free bytes it left. */
++export type FleetCollectPressureRunV1=Readonly<{version:1;atMs:number;freeBytes:number;floorBytes:number;freeBytesAfter?:number}>;
++/** ⚖️ Whether the worker starts a collection of its own now and why: `above-floor`, `cooldown` and `unchanged` start nothing. */
++export type FleetCollectPressureVerdictV1="above-floor"|"cooldown"|"unchanged"|"first"|"critical"|"floor-changed"|"unfinished"|"productive"|"disk-fell"|"aged";
++
++/** ⚖️ The rule of the worker's own warden. Below the floor and one `cooldownMilliseconds` after the last start it collects again when something relevant changed: the volume holds less than one `stepBytes` (really short, never suppressed), the floor moved, the last run did not complete, it gained at least a step (there may be more), the free space fell a step below what it left, or `agedMilliseconds` passed (holds and leases expire with time). A run that found less than a step is otherwise not repeated. Pure.
++ * @see ./🧪️tests/🔁️pressure-repeat/🟦️.ts */
++export function fleetCollectPressureVerdictV1(volume:Readonly<{freeBytes:number;floorBytes:number;stepBytes:number}>,last:FleetCollectPressureRunV1|undefined,nowMs:number,rules:Readonly<{cooldownMilliseconds:number;agedMilliseconds:number}>=P.pressure):FleetCollectPressureVerdictV1{
++ if(volume.freeBytes>=volume.floorBytes)return"above-floor";
++ if(last===undefined)return"first";
++ if(nowMs-last.atMs<rules.cooldownMilliseconds)return"cooldown";
++ if(volume.freeBytes<volume.stepBytes)return"critical";
++ if(volume.floorBytes!==last.floorBytes)return"floor-changed";
++ if(last.freeBytesAfter===undefined)return"unfinished";
++ if(last.freeBytesAfter-last.freeBytes>=volume.stepBytes)return"productive";
++ if(last.freeBytesAfter-volume.freeBytes>=volume.stepBytes)return"disk-fell";
++ return nowMs-last.atMs>=rules.agedMilliseconds?"aged":"unchanged";
++}
++
++/** 🛟️ The worker's own warden: when `fleetCollectPressureVerdictV1` says so, nothing runs and the role is not draining, the worker issues a request to itself for the classes of `pressure.classes` and runs it like any other request (result, progress and `last` record included), without a human or a coordinator. It remembers the run through `pressureRecord`, so a restarted role does not repeat it. A request it issues to itself has no file to withdraw; the signal ends it. Answers 1 when it ran.
++ * @see ./🧪️tests/🔁️pressure-repeat/🟦️.ts */
+ export async function relieveFleetCollectPressureV1(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerStateV1):Promise<number>{
+  const at=ports.now(),volume=ports.pressure?.();
+- if(volume===undefined||volume===null||volume.freeBytes>=volume.floorBytes||ports.draining?.()===true||ports.busy()!==null)return 0;
+- if(state.lastPressureAt!==undefined&&at-state.lastPressureAt<P.pressure.cooldownMilliseconds)return 0;
+- state.lastPressureAt=at;
++ if(volume===undefined||volume===null||ports.draining?.()===true||ports.busy()!==null)return 0;
++ const verdict=fleetCollectPressureVerdictV1(volume,ports.pressureRecord?.read()??state.lastPressure,at);
++ if(verdict==="above-floor"||verdict==="cooldown"||verdict==="unchanged")return 0;
++ const started:FleetCollectPressureRunV1={version:1,atMs:at,freeBytes:volume.freeBytes,floorBytes:volume.floorBytes},remember=(run:FleetCollectPressureRunV1):void=>{state.lastPressure=run;ports.pressureRecord?.write(run);};
++ remember(started);
+  const request=createFleetCollectRequestV1({requester:ports.origin,target:ports.origin,classes:P.pressure.classes,dryRun:false,nowMs:at});
+  state.running=request.id;
+  ports.report(fleetCollectBothV1("worker.pressure",{id:request.id,free:formatDiskBytesV1(volume.freeBytes),floor:formatDiskBytesV1(volume.floorBytes)}));
+- try{await runFleetCollectRequestV1(ports,request);}catch(error){ports.report(String((error as Error)?.message??error));}
++ try{
++  const result=await runFleetCollectRequestV1(ports,request),left=ports.pressure?.();
++  if(left!=null&&result.state==="done"&&result.classes.every(row=>row.state==="done")){
++   remember({...started,freeBytesAfter:left.freeBytes});
++   if(left.freeBytes<left.floorBytes&&left.freeBytes-volume.freeBytes<left.stepBytes)ports.report(fleetCollectBothV1("worker.pressure-settled",{free:formatDiskBytesV1(left.freeBytes),step:formatDiskBytesV1(left.stepBytes),hours:P.pressure.agedMilliseconds/3600000}));
++  }
++ }catch(error){ports.report(String((error as Error)?.message??error));}
+  finally{state.running=null;}
+  return 1;
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧬️schema/🔣️.json
+@@ -7,6 +7,7 @@
+   "PickupOwnerEnvelope": {"type":"object","additionalProperties":false,"required":["owner","signature"],"properties":{"owner":{"$ref":"#/definitions/PickupOwner"},"signature":{"type":"string","minLength":1}}},
+   "Withdrawal": {"type":"object","additionalProperties":false,"required":["version","kind","id","requester","target","resultSha256","atMs"],"properties":{"version":{"const":1},"kind":{"const":"collect-withdrawal"},"id":{"type":"string","pattern":"^[a-z0-9]{12}$"},"requester":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"},"target":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"},"resultSha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"atMs":{"type":"integer","minimum":0}}},
+   "WithdrawalEnvelope": {"type":"object","additionalProperties":false,"required":["withdrawal","request","signature"],"properties":{"withdrawal":{"$ref":"#/definitions/Withdrawal"},"request":{"$ref":"#/definitions/Envelope"},"signature":{"type":"string","minLength":1}}},
++  "PressureRun": {"type":"object","additionalProperties":false,"description":"What the worker remembers of its last self-started collection, kept on the machine across restarts of the role / Was der Worker von seiner letzten selbst gestarteten Sammlung behält, auf der Maschine über Neustarts der Rolle hinweg.","required":["version","atMs","freeBytes","floorBytes"],"properties":{"version":{"const":1},"atMs":{"type":"integer","minimum":0},"freeBytes":{"type":"integer","minimum":0},"floorBytes":{"type":"integer","minimum":0},"freeBytesAfter":{"type":"integer","minimum":0,"description":"Set once the collection completed / Gesetzt, sobald die Sammlung abgeschlossen ist."}}},
+   "Policy": {
+    "const": {
+     "version": 1,
+@@ -178,7 +179,8 @@
+     },
+     "pressure": {
+      "classes": ["cache-images"],
+-     "cooldownMilliseconds": 1200000
++     "cooldownMilliseconds": 1200000,
++     "agedMilliseconds": 21600000
+     },
+     "maximumKeptItems": 200
+    }
+@@ -711,6 +713,10 @@
+      "worker.pressure": {
+       "en": "Disk pressure on this worker ({free} free, floor {floor}): the cache collection starts on its own as request {id}.",
+       "de": "Platzdruck auf diesem Worker ({free} frei, Untergrenze {floor}): die Cache-Sammlung startet selbstständig als Anfrage {id}."
++     },
++     "worker.pressure-settled": {
++      "en": "The cache collection left {free} free and found less than {step}: it starts again when free space falls by {step} or below {step}, the floor changes, or after {hours} h.",
++      "de": "Die Cache-Sammlung ließ {free} frei und fand weniger als {step}: sie startet erneut, wenn der freie Platz um {step} oder unter {step} fällt, die Untergrenze sich ändert oder nach {hours} h."
+      },
+      "item.cache-images-done": {
+       "en": "The cache collection of the images ended; the host volume gained {bytes}.",

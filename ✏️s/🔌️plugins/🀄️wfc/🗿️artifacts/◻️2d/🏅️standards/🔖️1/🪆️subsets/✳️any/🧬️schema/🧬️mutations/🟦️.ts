@@ -1,4 +1,6 @@
 import {binary64,binary64Value,type Binary64} from "@semio-tech/framework/value/ieee754";
+import {createHash} from "node:crypto";
+import {isDeepStrictEqual} from "node:util";
 import {wfc2dMediaEqual,wfc2dSolverRefusal} from "../📸️snapshot/🟦️.ts";
 // 🧬️ WFC 2D mutations — the TypeScript twin of `🦀️.rs` and its seventeen triad leaves, ported branch
 // by branch from the Rust diff builders (never generated). This is the SECOND implementation the
@@ -32,6 +34,9 @@ export const WFC_2D_MUTATION_KINDS = [
   "change-edge-relation",
   "change-solver",
   "restrict-slot",
+  "set-slot-pins",
+  "replace-content",
+  "set-slot-restrictions",
 ] as const;
 
 /** 🧬️ Externally tagged, exactly as the Rust enum encodes: one variant key per object. */
@@ -57,7 +62,110 @@ export type Wfc2dMutation =
   | { readonly ChangeTileLabel: { readonly tileId: string; readonly label?: string } }
   | { readonly ChangeRule: { readonly id: string; readonly tileAId: string; readonly tileBId: string; readonly relation?: string; readonly allowed: boolean } }
   | { readonly ChangeEdgeRelation: { readonly id: string; readonly relation: string } }
-  | { readonly RestrictSlot: { readonly id: string; readonly tileIds: readonly string[] } };
+  | { readonly RestrictSlot: { readonly id: string; readonly tileIds: readonly string[] } }
+  | { readonly SetSlotPins: { readonly layout: string; readonly pins: string } }
+  | { readonly ReplaceContent: { readonly content: Wfc2dContent } }
+  | { readonly SetSlotRestrictions: { readonly layout: string; readonly tileSets: string; readonly slots: string } };
+
+/** 📦️ Everything a document holds besides its schema, every list in ascending id order. */
+export type Wfc2dContent = Pick<Wfc2dSnapshot, "seed" | "solver" | "slots" | "edges" | "tiles" | "rules">;
+
+/** 📸️ The content `base` holds. */
+export function wfc2dContent(base: Wfc2dSnapshot): Wfc2dContent {
+  return { seed: base.seed, solver: base.solver, slots: base.slots, edges: base.edges, tiles: base.tiles, rules: base.rules };
+}
+
+/** 🚧️ Whether replacement content breaks an invariant of the document. */
+function contentBroken(content: Wfc2dContent): boolean {
+  const ascending = (rows: readonly { readonly id: string }[]) => rows.every((row, index) => index === 0 || rows[index - 1]!.id < row.id);
+  if (wfc2dSolverRefusal(content.solver) !== null || ![content.slots, content.edges, content.tiles, content.rules].every(ascending)) return true;
+  const tiles = new Set(content.tiles.map((tile) => tile.id));
+  const slots = new Set(content.slots.map((slot) => slot.id));
+  const slotBroken = (slot: Wfc2dSlot) => {
+    const allowed = slot.allowedTileIds ?? [];
+    const named = slot.pinnedTileId === undefined ? allowed : [...allowed, slot.pinnedTileId];
+    return !(binary64Value(slot.width) > 0 && binary64Value(slot.height) > 0) || !named.every((id) => tiles.has(id)) || !allowed.every((id, index) => index === 0 || allowed[index - 1]! < id);
+  };
+  return (
+    content.tiles.length > UNPIN ||
+    content.tiles.some((tile) => !(binary64Value(tile.weight) >= 0)) ||
+    content.slots.some(slotBroken) ||
+    content.edges.some((edge) => edge.relation.length === 0 || !slots.has(edge.fromSlotId) || !slots.has(edge.toSlotId)) ||
+    content.rules.some((rule) => !tiles.has(rule.tileAId) || !tiles.has(rule.tileBId))
+  );
+}
+
+/** 🤚️ The word of a slot whose pin stays. */
+const KEEP_PIN = 0xffff;
+/** 📍️ The word of a slot that loses its pin. */
+const UNPIN = 0xfffe;
+
+/** 🪪️ SHA-256 over the length-prefixed slot ids, four 0xFF bytes and the length-prefixed tile ids. */
+export function slotLayoutDigest(base: Wfc2dSnapshot): string {
+  const hash = createHash("sha256");
+  const list = (rows: readonly { readonly id: string }[]) =>
+    rows.forEach(({ id }) => {
+      const length = Buffer.alloc(4);
+      length.writeUInt32LE(Buffer.byteLength(id));
+      hash.update(length).update(id);
+    });
+  list(base.slots);
+  hash.update(Buffer.alloc(4, 0xff));
+  list(base.tiles);
+  return hash.digest("hex");
+}
+
+/** 🗜️ One little-endian 16-bit word per slot, or nothing when the length is wrong. */
+function slotWords(base: Wfc2dSnapshot, pins: string): number[] | undefined {
+  const bytes = Buffer.from(pins, "base64");
+  return bytes.length === base.slots.length * 2 ? base.slots.map((_, index) => bytes.readUInt16LE(index * 2)) : undefined;
+}
+
+/** 🤚️ The word of a slot whose restriction stays. */
+const KEEP_RESTRICTION = 0xffff;
+/** 🍃️ The most slot changes a multi-slot edit writes as single-slot operations. */
+const SLOT_EDIT_LEAVES = 16;
+
+/** 🔢️ The little-endian 16-bit words of a packed string. */
+function packedWords(packed: string): number[] {
+  const bytes = Buffer.from(packed, "base64");
+  return Array.from({ length: bytes.length >> 1 }, (_, index) => bytes.readUInt16LE(index * 2));
+}
+
+/** 🗜️ The packed form of 16-bit words. */
+function packWords(words: readonly number[]): string {
+  const bytes = Buffer.alloc(words.length * 2);
+  words.forEach((word, index) => bytes.writeUInt16LE(word, index * 2));
+  return bytes.toString("base64");
+}
+
+/** 🔓️ The canonical tile id sets of their packed form, or nothing when a set is cut short or names an unknown tile. */
+function tileSetsOf(base: Wfc2dSnapshot, packed: string): (readonly string[])[] | undefined {
+  const words = packedWords(packed);
+  const sets: (readonly string[])[] = [];
+  for (let at = 0; at < words.length; at += 1 + words[at]!) {
+    const set = words.slice(at + 1, at + 1 + words[at]!);
+    if (set.length !== words[at] || set.some((word) => word >= base.tiles.length)) return undefined;
+    sets.push(canonicalTileIds(set.map((word) => base.tiles[word]!.id)));
+  }
+  return sets;
+}
+
+/** 🧾️ The prior restrictions of the slots `held` accepts, as one operation. */
+function restoringRestrictions(base: Wfc2dSnapshot, held: (slot: Wfc2dSlot, index: number) => boolean): Wfc2dMutation[] {
+  const palette: string[] = [];
+  const words = base.slots.map((slot, index) => {
+    if (!held(slot, index)) return KEEP_RESTRICTION;
+    const key = JSON.stringify(slot.allowedTileIds ?? []);
+    const known = palette.indexOf(key);
+    return known === -1 ? palette.push(key) - 1 : known;
+  });
+  const sets = palette.flatMap((key) => {
+    const ids = JSON.parse(key) as string[];
+    return [ids.length, ...ids.map((id) => base.tiles.findIndex((tile) => tile.id === id))];
+  });
+  return palette.length === 0 ? [] : [{ SetSlotRestrictions: { layout: slotLayoutDigest(base), tileSets: packWords(sets), slots: packWords(words) } }];
+}
 
 /** 🧮️ The canonical form of an allowed tile list: ascending and unique. */
 export function canonicalTileIds(tileIds: readonly string[]): readonly string[] {
@@ -265,6 +373,45 @@ export function wfc2dDiff(mutation: Wfc2dMutation, base: Wfc2dSnapshot): Wfc2dOu
     if (held.length === allowed.length && held.every((tileId, index) => tileId === allowed[index])) return noop();
     return ok({ slots: wfc2dRows(base.slots, { patched: [slotPatch(slot.id, { allowedTileIds: allowed })] }) });
   }
+  if ("ReplaceContent" in mutation) {
+    const { content } = mutation.ReplaceContent;
+    if (contentBroken(content)) return refuse("error", "mutation.invariant");
+    const held = wfc2dContent(base);
+    if (isDeepStrictEqual(held, content)) return noop();
+    const all = <T extends { readonly id: string }, P>(rows: readonly T[], next: readonly T[]) => wfc2dRows<T, P>(rows, { removed: rows.map((row) => row.id), added: next });
+    return ok({
+      ...(isDeepStrictEqual(held.seed, content.seed) ? {} : { seed: content.seed }),
+      ...(isDeepStrictEqual(held.solver, content.solver) ? {} : { solver: content.solver }),
+      slots: all(base.slots, content.slots),
+      edges: all(base.edges, content.edges),
+      tiles: all(base.tiles, content.tiles),
+      rules: all(base.rules, content.rules),
+    });
+  }
+  if ("SetSlotRestrictions" in mutation) {
+    const { layout, tileSets, slots } = mutation.SetSlotRestrictions;
+    if (layout !== slotLayoutDigest(base)) return refuse("error", "mutation.target-missing");
+    const words = slotWords(base, slots);
+    const sets = tileSetsOf(base, tileSets);
+    if (!words || !sets || words.some((word) => word !== KEEP_RESTRICTION && word >= sets.length)) return refuse("error", "mutation.invariant");
+    const patched = base.slots.flatMap((slot, index) => {
+      const ids = words[index] === KEEP_RESTRICTION ? undefined : sets[words[index]!]!;
+      return ids === undefined || isDeepStrictEqual(slot.allowedTileIds ?? [], ids) ? [] : [slotPatch(slot.id, { allowedTileIds: ids })];
+    });
+    return patched.length === 0 ? noop() : ok({ slots: wfc2dRows(base.slots, { patched }) });
+  }
+  if ("SetSlotPins" in mutation) {
+    const { layout, pins } = mutation.SetSlotPins;
+    if (layout !== slotLayoutDigest(base)) return refuse("error", "mutation.target-missing");
+    const words = slotWords(base, pins);
+    if (!words || words.some((word) => word < UNPIN && word >= base.tiles.length)) return refuse("error", "mutation.invariant");
+    const patched = base.slots.flatMap((slot, index) => {
+      const word = words[index]!;
+      const tileId = word === UNPIN ? undefined : base.tiles[word]?.id;
+      return word === KEEP_PIN || slot.pinnedTileId === tileId ? [] : [slotPatch(slot.id, { pinnedTileId: tileId ?? null })];
+    });
+    return patched.length === 0 ? noop() : ok({ slots: wfc2dRows(base.slots, { patched }) });
+  }
   if ("UnpinSlot" in mutation) {
     const id = mutation.UnpinSlot.id;
     const index = base.slots.findIndex((row) => row.id === id);
@@ -388,6 +535,33 @@ export function wfc2dInverse(mutation: Wfc2dMutation, base: Wfc2dSnapshot): read
     const slot = base.slots.find((row) => row.id === mutation.RestrictSlot.id);
     return slot ? [{ RestrictSlot: { id: slot.id, tileIds: slot.allowedTileIds ?? [] } }] : [];
   }
+  if ("ReplaceContent" in mutation) {
+    const held = wfc2dContent(base);
+    return isDeepStrictEqual(held, mutation.ReplaceContent.content) ? [] : [{ ReplaceContent: { content: held } }];
+  }
+  if ("SetSlotRestrictions" in mutation) {
+    const { layout, tileSets, slots } = mutation.SetSlotRestrictions;
+    const words = slotWords(base, slots);
+    const sets = tileSetsOf(base, tileSets);
+    if (layout !== slotLayoutDigest(base) || !words || !sets) return [];
+    return restoringRestrictions(base, (slot, index) => words[index]! < sets.length && !isDeepStrictEqual(slot.allowedTileIds ?? [], sets[words[index]!]));
+  }
+  if ("SetSlotPins" in mutation) {
+    const { layout, pins } = mutation.SetSlotPins;
+    const words = slotWords(base, pins);
+    if (layout !== slotLayoutDigest(base) || !words) return [];
+    const prior = Buffer.alloc(words.length * 2, 0xff);
+    let moves = false;
+    for (const [index, slot] of base.slots.entries()) {
+      const word = words[index]!;
+      if (word === KEEP_PIN || (word < UNPIN && word >= base.tiles.length)) continue;
+      const tileId = word === UNPIN ? undefined : base.tiles[word]!.id;
+      if (slot.pinnedTileId === tileId) continue;
+      prior.writeUInt16LE(slot.pinnedTileId === undefined ? UNPIN : base.tiles.findIndex((tile) => tile.id === slot.pinnedTileId), index * 2);
+      moves = true;
+    }
+    return moves ? [{ SetSlotPins: { layout, pins: prior.toString("base64") } }] : [];
+  }
   if ("UnpinSlot" in mutation) {
     const slot = base.slots.find((row) => row.id === mutation.UnpinSlot.id);
     return slot?.pinnedTileId === undefined ? [] : [{ PinSlot: { id: slot!.id, tileId: slot!.pinnedTileId! } }];
@@ -401,11 +575,14 @@ export function wfc2dInverse(mutation: Wfc2dMutation, base: Wfc2dSnapshot): read
     for (const rule of base.rules) {
       if (rule.tileAId === id || rule.tileBId === id) restore.push({ CreateRule: { rule } });
     }
-    for (const slot of base.slots) {
-      if (slot.pinnedTileId === id) restore.push({ PinSlot: { id: slot.id, tileId: id } });
-    }
-    for (const slot of base.slots) {
-      if (slot.allowedTileIds?.includes(id)) restore.push({ RestrictSlot: { id: slot.id, tileIds: slot.allowedTileIds } });
+    const pinned = base.slots.filter((slot) => slot.pinnedTileId === id);
+    const narrowed = base.slots.filter((slot) => slot.allowedTileIds?.includes(id));
+    if (pinned.length + narrowed.length <= SLOT_EDIT_LEAVES) {
+      restore.push(...pinned.map((slot) => ({ PinSlot: { id: slot.id, tileId: id } })), ...narrowed.map((slot) => ({ RestrictSlot: { id: slot.id, tileIds: slot.allowedTileIds! } })));
+    } else {
+      const word = base.tiles.indexOf(tile);
+      if (pinned.length > 0) restore.push({ SetSlotPins: { layout: slotLayoutDigest(base), pins: packWords(base.slots.map((slot) => (slot.pinnedTileId === id ? word : KEEP_PIN))) } });
+      restore.push(...restoringRestrictions(base, (slot) => slot.allowedTileIds?.includes(id) === true));
     }
     return restore;
   }

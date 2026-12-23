@@ -1,0 +1,10 @@
+{
+  "note": { "position": [20.0, 20.0], "text": "Roof light", "new": "Roof light above" },
+  "cases": [
+    { "name": "a double click on the text opens it", "at": [20.0, 20.0], "typed": null, "open": true, "text": "Roof light" },
+    { "name": "a double click beside the text does not", "at": [24.0, 20.0], "typed": null, "open": false, "text": "Roof light" },
+    { "name": "enter writes the new text", "at": [20.0, 20.0], "typed": "Roof light above", "open": true, "text": "Roof light above" },
+    { "name": "an empty line keeps the text", "at": [20.0, 20.0], "typed": "", "open": true, "text": "Roof light" },
+    { "name": "a second line stays in a note", "at": [20.0, 20.0], "typed": "Roof\nlight", "open": true, "text": "Roof\nlight" }
+  ]
+}

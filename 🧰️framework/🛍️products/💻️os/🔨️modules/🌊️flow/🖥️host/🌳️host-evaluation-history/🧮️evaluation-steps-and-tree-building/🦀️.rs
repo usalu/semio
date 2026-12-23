@@ -2,6 +2,48 @@
 
 use super::*;
 
+/// 🚧️ The blocked ports of any widget of one borrowed graph: the graph is indexed once and compiled at most once.
+pub struct FlowBlockedPorts<'a>{
+    host_snapshot:&'a dyn FlowSnapshotSource,
+    kind_infos:&'a HistoryFoldIndex<String,OperatorInfo>,
+    channels:Option<&'a EvalChannels>,
+    graph:semio_framework_artifact_flow_flow::FlowGraphIndex<'a>,
+    compiled:Option<(Tree,BTreeMap<String,Vec<usize>>)>,
+}
+
+impl FlowBlockedPorts<'_>{
+    /// 🔎️ The required inputs of `widget_id` that are wired to a source without a value yet.
+    pub fn of(&mut self,widget_id:&str)->Vec<String>{
+        let Some(info)=self.graph.widget(widget_id).and_then(|widget|widget_operator_info(widget,self.kind_infos))else{return Vec::new()};
+        let mut missing=Vec::new();
+        if info.variadic_input.is_none(){
+            let(host_snapshot,kind_infos)=(self.host_snapshot,self.kind_infos);
+            let(tree,inbound)=self.compiled.get_or_insert_with(||{
+                let tree=FlowHost::project_tree(host_snapshot,kind_infos);
+                let mut inbound=BTreeMap::<String,Vec<usize>>::new();
+                for(at,syn)in tree.synapses.iter().enumerate(){inbound.entry(syn.to.clone()).or_default().push(at);}
+                (tree,inbound)
+            });
+            let wires=inbound.get(widget_id).map(Vec::as_slice).unwrap_or_default();
+            for channel in &info.inputs{
+                if channel.name=="*"||channel.cardinality!=neural::Cardinality::ExactlyOne||channel.default.is_some(){continue;}
+                let mut wired=wires.iter().map(|&at|&tree.synapses[at]).filter(|syn|syn.to_port==channel.name).peekable();
+                if wired.peek().is_none(){continue;}
+                let ready=wired.all(|syn|self.channels.is_some_and(|channels|channels.outputs.contains_key(&syn.from))||matches!(self.graph.widget(&syn.from),Some(Widget::InputSlider{..}|Widget::InputNote{..}|Widget::InputImage{..})));
+                if !ready{missing.push(channel.name.clone());}
+            }
+        }
+        info.retire_cold();
+        missing
+    }
+}
+
+impl Drop for FlowBlockedPorts<'_>{
+    fn drop(&mut self){
+        if let Some((tree,_))=self.compiled.take(){tree.retire_cold();}
+    }
+}
+
 impl FlowHost {
     pub fn evaluate_internal(&mut self) {
         self.evaluate_cold_step(EvalStepBudget::UNBOUNDED,&|_|true);
@@ -20,7 +62,7 @@ impl FlowHost {
             return Ok(FlowEvaluationStep::Working)
         }
         let registry=self.operator_registry.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original normal Host requires its preborn registry authority"))?.clone();
-        self.pending_evaluation=Some(FlowEvaluationWork::new(self.kind_infos.clone(),registry,self.previous_channels.clone(),self.evaluation_revision,generation));self.evaluation_progress=RetainedCloneProgress{copied_items:1,..Default::default()};cx.consume_fuel(1);cx.consume_retained(self.evaluation_progress).map_err(semio_framework_job::OriginalTurnFailure::from)?;Ok(FlowEvaluationStep::Working)
+        self.pending_evaluation=Some(FlowEvaluationWork::new(self.kind_infos.clone(),registry,self.previous_channels.clone(),self.evaluation_revision,generation).with_baseline(self.current_baseline_snapshot()));self.evaluation_progress=RetainedCloneProgress{copied_items:1,..Default::default()};cx.consume_fuel(1);cx.consume_retained(self.evaluation_progress).map_err(semio_framework_job::OriginalTurnFailure::from)?;Ok(FlowEvaluationStep::Working)
     }
     pub fn evaluation_step_progress(&self)->RetainedCloneProgress{self.evaluation_progress}
     pub fn has_pending_evaluation(&self)->bool{self.pending_evaluation.is_some()||!self.baseline_publication_terminal_is_empty()}
@@ -111,18 +153,11 @@ tree.retire_cold();
         self.previous_snapshot.as_deref()
     }
 
-    pub fn widget_blocked_ports(&self,widget_id:&str)->Vec<String>{Self::project_widget_blocked_ports(&self.host_snapshot,&self.kind_infos,self.current_channels.as_deref().or(self.previous_channels.as_deref()),widget_id)}
+    pub fn widget_blocked_ports(&self,widget_id:&str)->Vec<String>{Self::project_blocked_ports(&self.host_snapshot,&self.kind_infos,self.current_channels.as_deref().or(self.previous_channels.as_deref())).of(widget_id)}
 
     /// 🚧️ Resolves blocked ports from the same borrowed graph, seeded inputs and published channels.
-    pub fn project_widget_blocked_ports(host_snapshot:&dyn FlowSnapshotSource,kind_infos:&HistoryFoldIndex<String,OperatorInfo>,channels:Option<&EvalChannels>,widget_id:&str)->Vec<String>{
-        let Some(info)=host_snapshot.widgets().iter().find(|widget|widget_id_for(widget)==widget_id).and_then(|widget|widget_operator_info(widget,kind_infos))else{return Vec::new()};
-        let mut missing=Vec::new();if info.variadic_input.is_none(){let tree=Self::project_tree(host_snapshot,kind_infos);
-            for channel in &info.inputs{if channel.name=="*"||channel.cardinality!=neural::Cardinality::ExactlyOne||channel.default.is_some(){continue;}
-                let wired=tree.synapses.iter().any(|syn|syn.to==widget_id&&syn.to_port==channel.name);
-                let ready=tree.synapses.iter().filter(|syn|syn.to==widget_id&&syn.to_port==channel.name).all(|syn|channels.is_some_and(|channels|channels.outputs.contains_key(&syn.from))||host_snapshot.widgets().iter().any(|widget|widget_id_for(widget)==syn.from&&matches!(widget,Widget::InputSlider{..}|Widget::InputNote{..}|Widget::InputImage{..})));
-                if wired&&!ready{missing.push(channel.name.clone());}
-            }tree.retire_cold();
-        }info.retire_cold();missing
+    pub fn project_blocked_ports<'a>(host_snapshot:&'a dyn FlowSnapshotSource,kind_infos:&'a HistoryFoldIndex<String,OperatorInfo>,channels:Option<&'a EvalChannels>)->FlowBlockedPorts<'a>{
+        FlowBlockedPorts{host_snapshot,kind_infos,channels,graph:semio_framework_artifact_flow_flow::FlowGraphIndex::new(host_snapshot.widgets(),host_snapshot.synapses()),compiled:None}
     }
 
     /// 🧭️ Which widgets an edit from `previous` to this document leaves DIRTY, in declaration order —
@@ -175,7 +210,9 @@ tree.retire_cold();
     pub fn project_tree(host_snapshot:&dyn FlowSnapshotSource,kind_infos:&HistoryFoldIndex<String,OperatorInfo>)->Tree{
         let fixture = Self::raw_dag_snapshot(host_snapshot,kind_infos);
         let (nodes, edges) = dag_host_snapshot_execution_rows(&fixture);
-        Self::tree_from_dag(&nodes, &edges)
+        let mut tree = Self::tree_from_dag(&nodes, &edges);
+        neural::insert_conversions(&mut tree, &|kind| kind_infos.get(kind), &semio_os_flow_operators::flow_conversion_between);
+        tree
     }
 
     // #region 🔗️DagTreeConversion

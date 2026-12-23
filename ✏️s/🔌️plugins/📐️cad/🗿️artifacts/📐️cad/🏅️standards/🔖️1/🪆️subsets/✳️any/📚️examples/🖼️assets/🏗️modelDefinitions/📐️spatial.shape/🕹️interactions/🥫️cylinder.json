@@ -2,38 +2,246 @@
   "schema": "spatial.interaction",
   "id": "solid.cylinder",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Cylinder", "de": "Zylinder" },
-    "reuse": { "en": "Cylinder", "de": "Zylinder" }
-  },
+  "label": {"native": {"en": "Cylinder", "de": "Zylinder"}, "reuse": {"en": "Cylinder", "de": "Zylinder"}},
+  "key": "y",
+  "produces": {"typology": "spatial.shape.solid.cylinder"},
   "interaction": {
     "spatialGroundPick": true,
     "pickDisabledStates": ["idle", "committed"],
     "groundPointerMoveStates": ["base_of_cylinder", "radius", "end_of_cylinder"],
     "heightDragStates": [],
-    "verticalRodStates": [],
+    "verticalRodStates": ["end_of_cylinder"],
     "heightConfirmState": null,
-    "lengthEntry": [
-      {
-        "state": "radius",
-        "anchor": "points.base",
-        "field": "cursor",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
-      },
-      {
-        "state": "end_of_cylinder",
-        "anchor": "points.base",
-        "field": "cursor",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
-      }
-    ]
+    "lengthEntry": [{"state": "radius", "anchor": "points.base", "field": "cursor", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"}]
   },
+  "definitions": [
+    {"name": "pointerPosition", "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}},
+    {
+      "name": "snappedPosition",
+      "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]}
+    },
+    {
+      "name": "pickedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]}},
+        "then": {"kind": "definition", "name": "snappedPosition"},
+        "else": {"kind": "definition", "name": "pointerPosition"}
+      }
+    },
+    {"name": "typedValue", "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}},
+    {"name": "cursor", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+    {"name": "basePoint", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}, {"kind": "field", "name": "base"}]}},
+    {
+      "name": "baseElevation",
+      "value": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "basePoint"}, {"kind": "const", "value": 2}]}
+    },
+    {"name": "radius", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "radius"}]}},
+    {"name": "height", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+    {
+      "name": "pointerRadius",
+      "value": {
+        "kind": "call",
+        "function": "distance",
+        "args": [{"kind": "definition", "name": "basePoint"}, {"kind": "definition", "name": "pointerPosition"}]
+      }
+    },
+    {
+      "name": "pickedRadius",
+      "value": {"kind": "call", "function": "distance", "args": [{"kind": "definition", "name": "basePoint"}, {"kind": "definition", "name": "pickedPoint"}]}
+    },
+    {
+      "name": "pointedHeight",
+      "value": {
+        "kind": "abs",
+        "arg": {
+          "kind": "binop",
+          "operation": "-",
+          "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerPosition"}, {"kind": "const", "value": 2}]},
+          "right": {"kind": "definition", "name": "baseElevation"}
+        }
+      }
+    },
+    {
+      "name": "isTallEnough",
+      "value": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "height"}, "right": {"kind": "const", "value": 0.02}}
+    },
+    {"name": "isBelow", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "below"}]}},
+    {
+      "name": "rise",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isBelow"},
+        "then": {"kind": "binop", "operation": "-", "left": {"kind": "const", "value": 0}, "right": {"kind": "definition", "name": "height"}},
+        "else": {"kind": "definition", "name": "height"}
+      }
+    },
+    {
+      "name": "pointsBelow",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "pointedHeight"}, "right": {"kind": "const", "value": 1e-06}},
+          {
+            "kind": "binop",
+            "operation": "<",
+            "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "pointerPosition"}, {"kind": "const", "value": 2}]},
+            "right": {"kind": "definition", "name": "baseElevation"}
+          }
+        ]
+      }
+    },
+    {
+      "name": "lowestCentre",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isBelow"},
+        "then": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "definition", "name": "basePoint"},
+            {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "const", "value": 0}, "z": {"kind": "definition", "name": "rise"}}
+          ]
+        },
+        "else": {"kind": "definition", "name": "basePoint"}
+      }
+    },
+    {
+      "name": "topCentre",
+      "value": {
+        "kind": "vector",
+        "x": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "basePoint"}, {"kind": "const", "value": 0}]},
+        "y": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "basePoint"}, {"kind": "const", "value": 1}]},
+        "z": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "baseElevation"}, "right": {"kind": "definition", "name": "rise"}}
+      }
+    },
+    {
+      "name": "visibleTop",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isTallEnough"},
+        "then": {"kind": "definition", "name": "topCentre"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "radiusArm",
+      "value": {"kind": "vector", "x": {"kind": "definition", "name": "radius"}, "y": {"kind": "const", "value": 0}, "z": {"kind": "const", "value": 0}}
+    },
+    {
+      "name": "ringOffsets",
+      "value": {
+        "kind": "sequence",
+        "count": {"kind": "binop", "operation": "+", "left": {"kind": "const", "value": 32}, "right": {"kind": "const", "value": 1}},
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "rotateZ",
+          "args": [
+            {"kind": "definition", "name": "radiusArm"},
+            {
+              "kind": "binop",
+              "operation": "*",
+              "left": {"kind": "const", "value": 6.283185307179586},
+              "right": {"kind": "binop", "operation": "/", "left": {"kind": "var", "name": "i"}, "right": {"kind": "const", "value": 32}}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "baseRing",
+      "value": {
+        "kind": "sequence",
+        "count": {"kind": "binop", "operation": "+", "left": {"kind": "const", "value": 32}, "right": {"kind": "const", "value": 1}},
+        "index": "i",
+        "item": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "definition", "name": "basePoint"},
+            {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "ringOffsets"}, {"kind": "var", "name": "i"}]}
+          ]
+        }
+      }
+    },
+    {
+      "name": "eastOffset",
+      "value": {"kind": "call", "function": "scale", "args": [{"kind": "const", "value": [1, 0, 0]}, {"kind": "definition", "name": "radius"}]}
+    },
+    {
+      "name": "northOffset",
+      "value": {"kind": "call", "function": "scale", "args": [{"kind": "const", "value": [0, 1, 0]}, {"kind": "definition", "name": "radius"}]}
+    },
+    {
+      "name": "westOffset",
+      "value": {"kind": "call", "function": "scale", "args": [{"kind": "const", "value": [-1, 0, 0]}, {"kind": "definition", "name": "radius"}]}
+    },
+    {
+      "name": "southOffset",
+      "value": {"kind": "call", "function": "scale", "args": [{"kind": "const", "value": [0, -1, 0]}, {"kind": "definition", "name": "radius"}]}
+    },
+    {"name": "diameter", "value": {"kind": "binop", "operation": "*", "left": {"kind": "const", "value": 2}, "right": {"kind": "definition", "name": "radius"}}},
+    {
+      "name": "baseArea",
+      "value": {
+        "kind": "binop",
+        "operation": "*",
+        "left": {"kind": "const", "value": 3.141592653589793},
+        "right": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "radius"}, "right": {"kind": "definition", "name": "radius"}}
+      }
+    },
+    {
+      "name": "radiusTimesHeight",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "radius"}, "right": {"kind": "definition", "name": "height"}}
+    },
+    {
+      "name": "promptAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "cursor"},
+        "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": [0, 0, 0.6]}]},
+        "else": {"kind": "const", "value": [0, 0, 0.6]}
+      }
+    },
+    {
+      "name": "warningAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "warn"}]},
+        "then": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "basePoint"},
+          "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "basePoint"}, {"kind": "const", "value": [0, 0, 0.95]}]},
+          "else": {"kind": "const", "value": [0, 0, 0.95]}
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "radiusValid",
+      "expr": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "pointerRadius"}, "right": {"kind": "const", "value": 0.02}}
+    },
+    {
+      "name": "typedRadiusValid",
+      "expr": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedValue"}, "right": {"kind": "const", "value": 0.02}}
+    },
+    {
+      "name": "typedHeightValid",
+      "expr": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedValue"}, "right": {"kind": "const", "value": 0.02}}
+    },
+    {
+      "name": "typedDiameterValid",
+      "expr": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "typedValue"}, "right": {"kind": "const", "value": 0.04}}
+    },
+    {
+      "name": "heightValid",
+      "expr": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "pointedHeight"}, "right": {"kind": "const", "value": 0.02}}
+    }
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -46,59 +254,33 @@
               {
                 "target": "base_of_cylinder",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": [0, 0, 0]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "const", "value": [0, 0, 0]}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "const", "value": []}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]},
+                    "value": {"kind": "const", "value": false}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "radius"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
                 ]
               }
             ]
@@ -112,29 +294,18 @@
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}},
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
                   }
                 ]
               }
@@ -147,31 +318,49 @@
                 "target": "radius",
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "action",
                     "action": "command.addPoint",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "base"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "base"},
+                      "point": {"kind": "definition", "name": "pickedPoint"}
                     }
-                  }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}}
                 ]
               }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "idle",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -183,29 +372,23 @@
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}},
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "radius"}]},
+                    "value": {"kind": "definition", "name": "pickedRadius"}
                   }
                 ]
               }
@@ -216,30 +399,42 @@
             "transitions": [
               {
                 "target": "end_of_cylinder",
+                "guard": "radiusValid",
                 "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
                   {
                     "mutation": "action",
                     "action": "command.addPoint",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "radiusPoint"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "radiusPoint"},
+                      "point": {"kind": "definition", "name": "pickedPoint"}
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "radius"}]},
+                    "value": {"kind": "definition", "name": "pickedRadius"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "basePoint"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}}
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]},
+                    "value": {"kind": "const", "value": true}
                   }
                 ]
               }
@@ -250,36 +445,91 @@
             "transitions": [
               {
                 "target": "end_of_cylinder",
+                "guard": "typedRadiusValid",
                 "key": "n",
-                "label": {
-                  "native": { "en": "Apply Number", "de": "Zahl anwenden" },
-                  "reuse": { "en": "Apply Number", "de": "Zahl anwenden" }
-                },
+                "label": {"native": {"en": "Radius", "de": "Radius"}, "reuse": {"en": "Radius", "de": "Radius"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "radius"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "value"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "radius"}]},
+                    "value": {"kind": "definition", "name": "typedValue"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}},
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "basePoint"}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]},
+                    "value": {"kind": "const", "value": true}
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "set.diameter",
+            "transitions": [
+              {
+                "target": "end_of_cylinder",
+                "guard": "typedDiameterValid",
+                "key": "d",
+                "label": {"native": {"en": "Diameter", "de": "Durchmesser"}, "reuse": {"en": "Diameter", "de": "Durchmesser"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "radius"}]},
+                    "value": {"kind": "binop", "operation": "/", "left": {"kind": "definition", "name": "typedValue"}, "right": {"kind": "const", "value": 2}}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}},
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "basePoint"}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "base_of_cylinder",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "radius"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -291,29 +541,22 @@
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}},
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pointerPosition"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "definition", "name": "pointedHeight"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]},
+                    "value": {"kind": "definition", "name": "pointsBelow"}
                   }
                 ]
               }
@@ -324,30 +567,51 @@
             "transitions": [
               {
                 "target": "committed",
+                "guard": "heightValid",
                 "effects": [
                   {
                     "mutation": "action",
                     "action": "command.addPoint",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "end"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "end"},
+                      "point": {"kind": "definition", "name": "pointerPosition"}
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "definition", "name": "pointedHeight"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]},
+                    "value": {"kind": "definition", "name": "pointsBelow"}
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "base"},
+                      "point": {"kind": "definition", "name": "lowestCentre"}
+                    }
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}},
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pointerPosition"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}}
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]},
+                    "value": {"kind": "const", "value": true}
                   }
                 ]
               }
@@ -358,44 +622,66 @@
             "transitions": [
               {
                 "target": "committed",
-                "key": "n",
-                "label": {
-                  "native": { "en": "Apply Number", "de": "Zahl anwenden" },
-                  "reuse": { "en": "Apply Number", "de": "Zahl anwenden" }
-                },
+                "guard": "typedHeightValid",
+                "key": "h",
+                "label": {"native": {"en": "Height", "de": "Höhe"}, "reuse": {"en": "Height", "de": "Höhe"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "value"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "definition", "name": "typedValue"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]},
+                    "value": {"kind": "const", "value": true}
                   }
                 ]
               }
             ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "radius",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.undoPick",
+                    "params": {"field": {"kind": "const", "value": "points"}, "clearKeys": {"kind": "const", "value": ["radiusPoint", "end"]}}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "radius"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "basePoint"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "warn"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
           }
-        ]
+        ],
+        "pointerAxis": {"origin": {"kind": "definition", "name": "basePoint"}, "direction": {"kind": "const", "value": [0, 0, 1]}}
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
@@ -405,104 +691,20 @@
         "items": [
           {
             "kind": "label",
-            "id": "base_of_cylinder-prompt",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Base of cylinder", "de": "Grundpunkt des Zylinders" },
-              "reuse": { "en": "Base of cylinder", "de": "Grundpunkt des Zylinders" }
+              "native": {"en": "Click the center of the base", "de": "Mittelpunkt der Grundfläche anklicken"},
+              "reuse": {"en": "Click the center of the base", "de": "Mittelpunkt der Grundfläche anklicken"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "definition", "name": "promptAnchor"}
           },
+          {"kind": "point", "id": "cursor", "role": "cursor", "position": {"kind": "definition", "name": "cursor"}},
           {
-            "kind": "preview",
-            "id": "base_of_cylinder-preview",
-            "role": "preview",
-            "previewKind": "point",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "kind": "point",
-            "id": "base_of_cylinder-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "segment",
-            "id": "base_of_cylinder-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
-            },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "definition", "name": "snappedPosition"},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
           }
         ]
       },
@@ -511,104 +713,79 @@
         "items": [
           {
             "kind": "label",
-            "id": "radius-prompt",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Radius", "de": "Radius" },
-              "reuse": { "en": "Radius", "de": "Radius" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          },
-          {
-            "kind": "preview",
-            "id": "radius-preview",
-            "role": "preview",
-            "previewKind": "circle",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
+              "native": {
+                "en": "Click a point on the base circle, or type radius (N) or diameter (D)",
+                "de": "Punkt auf dem Grundkreis anklicken oder Radius (N) bzw. Durchmesser (D) eingeben"
               },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
+              "reuse": {
+                "en": "Click a point on the base circle, or type radius (N) or diameter (D)",
+                "de": "Punkt auf dem Grundkreis anklicken oder Radius (N) bzw. Durchmesser (D) eingeben"
               }
-            }
+            },
+            "position": {"kind": "definition", "name": "promptAnchor"}
           },
-          {
-            "kind": "point",
-            "id": "radius-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          },
+          {"kind": "point", "id": "base", "role": "anchor", "position": {"kind": "definition", "name": "basePoint"}},
+          {"kind": "polyline", "id": "base-circle", "role": "preview", "points": {"kind": "definition", "name": "baseRing"}, "closed": false, "filled": false},
           {
             "kind": "segment",
-            "id": "radius-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
+            "id": "radius-line",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "basePoint"},
+            "to": {"kind": "definition", "name": "cursor"}
+          },
+          {
+            "kind": "dimension",
+            "id": "radius",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "basePoint"},
+            "to": {"kind": "definition", "name": "cursor"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {"kind": "point", "id": "cursor", "role": "cursor", "position": {"kind": "definition", "name": "cursor"}},
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "definition", "name": "snappedPosition"},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "radius",
+                "label": {"native": {"en": "Radius", "de": "Radius"}, "reuse": {"en": "Radius", "de": "Radius"}},
+                "value": {"kind": "definition", "name": "radius"},
+                "quantity": "length"
+              },
+              {
+                "id": "diameter",
+                "label": {"native": {"en": "Diameter", "de": "Durchmesser"}, "reuse": {"en": "Diameter", "de": "Durchmesser"}},
+                "value": {"kind": "definition", "name": "diameter"},
+                "quantity": "length"
+              },
+              {
+                "id": "base",
+                "label": {"native": {"en": "Base area", "de": "Grundfläche"}, "reuse": {"en": "Base area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "baseArea"},
+                "quantity": "area"
+              }
+            ]
+          },
+          {
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {"en": "The radius must be at least 2 cm", "de": "Der Radius muss mindestens 2 cm sein"},
+              "reuse": {"en": "The radius must be at least 2 cm", "de": "Der Radius muss mindestens 2 cm sein"}
             },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "position": {"kind": "definition", "name": "warningAnchor"},
+            "tone": {"kind": "const", "value": "warning"}
           }
         ]
       },
@@ -617,104 +794,198 @@
         "items": [
           {
             "kind": "label",
-            "id": "end_of_cylinder-prompt",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "End of cylinder", "de": "Ende des Zylinders" },
-              "reuse": { "en": "End of cylinder", "de": "Ende des Zylinders" }
+              "native": {"en": "Move up and click to set the height, or type it (H)", "de": "Nach oben ziehen und Höhe anklicken oder eingeben (H)"},
+              "reuse": {"en": "Move up and click to set the height, or type it (H)", "de": "Nach oben ziehen und Höhe anklicken oder eingeben (H)"}
             },
             "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "topCentre"},
+              "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "topCentre"}, {"kind": "const", "value": [0, 0, 0.6]}]},
+              "else": {"kind": "const", "value": [0, 0, 0.6]}
             }
           },
+          {"kind": "point", "id": "base", "role": "anchor", "position": {"kind": "definition", "name": "basePoint"}},
+          {"kind": "polyline", "id": "base-circle", "role": "preview", "points": {"kind": "definition", "name": "baseRing"}, "closed": false, "filled": false},
           {
-            "kind": "preview",
-            "id": "end_of_cylinder-preview",
+            "kind": "polyline",
+            "id": "top-circle",
             "role": "preview",
-            "previewKind": "cylinder",
-            "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
+            "points": {
+              "kind": "sequence",
+              "count": {"kind": "binop", "operation": "+", "left": {"kind": "const", "value": 32}, "right": {"kind": "const", "value": 1}},
+              "index": "i",
+              "item": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "visibleTop"},
+                  {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "ringOffsets"}, {"kind": "var", "name": "i"}]}
                 ]
               }
-            }
-          },
-          {
-            "kind": "point",
-            "id": "end_of_cylinder-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            },
+            "closed": false,
+            "filled": false
           },
           {
             "kind": "segment",
-            "id": "end_of_cylinder-rubber",
+            "id": "side-1",
             "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
-            },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+            "from": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "basePoint"}, {"kind": "definition", "name": "eastOffset"}]},
+            "to": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "visibleTop"}, {"kind": "definition", "name": "eastOffset"}]}
+          },
+          {
+            "kind": "segment",
+            "id": "side-2",
+            "role": "preview",
+            "from": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "basePoint"}, {"kind": "definition", "name": "northOffset"}]},
+            "to": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "visibleTop"}, {"kind": "definition", "name": "northOffset"}]}
+          },
+          {
+            "kind": "segment",
+            "id": "side-3",
+            "role": "preview",
+            "from": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "basePoint"}, {"kind": "definition", "name": "westOffset"}]},
+            "to": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "visibleTop"}, {"kind": "definition", "name": "westOffset"}]}
+          },
+          {
+            "kind": "segment",
+            "id": "side-4",
+            "role": "preview",
+            "from": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "basePoint"}, {"kind": "definition", "name": "southOffset"}]},
+            "to": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "visibleTop"}, {"kind": "definition", "name": "southOffset"}]}
+          },
+          {
+            "kind": "linear-handle",
+            "id": "height-handle",
+            "role": "handle",
+            "axis": [0, 0, 1],
+            "origin": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "isTallEnough"},
+              "then": {"kind": "definition", "name": "topCentre"},
+              "else": {"kind": "definition", "name": "basePoint"}
             }
+          },
+          {
+            "kind": "dimension",
+            "id": "height",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "basePoint"},
+            "to": {"kind": "definition", "name": "visibleTop"},
+            "offset": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "radius"}, "right": {"kind": "const", "value": 0.3}},
+            "quantity": "length"
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "radius",
+                "label": {"native": {"en": "Radius", "de": "Radius"}, "reuse": {"en": "Radius", "de": "Radius"}},
+                "value": {"kind": "definition", "name": "radius"},
+                "quantity": "length"
+              },
+              {
+                "id": "diameter",
+                "label": {"native": {"en": "Diameter", "de": "Durchmesser"}, "reuse": {"en": "Diameter", "de": "Durchmesser"}},
+                "value": {"kind": "definition", "name": "diameter"},
+                "quantity": "length"
+              },
+              {
+                "id": "height",
+                "label": {"native": {"en": "Height", "de": "Höhe"}, "reuse": {"en": "Height", "de": "Höhe"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {"kind": "definition", "name": "isTallEnough"},
+                  "then": {"kind": "definition", "name": "height"},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "base",
+                "label": {"native": {"en": "Base area", "de": "Grundfläche"}, "reuse": {"en": "Base area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "baseArea"},
+                "quantity": "area"
+              },
+              {
+                "id": "volume",
+                "label": {"native": {"en": "Volume", "de": "Volumen"}, "reuse": {"en": "Volume", "de": "Volumen"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {"kind": "definition", "name": "isTallEnough"},
+                  "then": {
+                    "kind": "binop",
+                    "operation": "*",
+                    "left": {"kind": "const", "value": 3.141592653589793},
+                    "right": {
+                      "kind": "binop",
+                      "operation": "*",
+                      "left": {"kind": "definition", "name": "radius"},
+                      "right": {"kind": "definition", "name": "radiusTimesHeight"}
+                    }
+                  },
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "volume"
+              },
+              {
+                "id": "lateral",
+                "label": {"native": {"en": "Side area", "de": "Mantelfläche"}, "reuse": {"en": "Side area", "de": "Mantelfläche"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {"kind": "definition", "name": "isTallEnough"},
+                  "then": {
+                    "kind": "binop",
+                    "operation": "*",
+                    "left": {"kind": "const", "value": 6.283185307179586},
+                    "right": {"kind": "definition", "name": "radiusTimesHeight"}
+                  },
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "area"
+              },
+              {
+                "id": "total",
+                "label": {"native": {"en": "Total surface", "de": "Gesamtoberfläche"}, "reuse": {"en": "Total surface", "de": "Gesamtoberfläche"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {"kind": "definition", "name": "isTallEnough"},
+                  "then": {
+                    "kind": "binop",
+                    "operation": "*",
+                    "left": {"kind": "const", "value": 6.283185307179586},
+                    "right": {
+                      "kind": "binop",
+                      "operation": "*",
+                      "left": {"kind": "definition", "name": "radius"},
+                      "right": {
+                        "kind": "binop",
+                        "operation": "+",
+                        "left": {"kind": "definition", "name": "radius"},
+                        "right": {"kind": "definition", "name": "height"}
+                      }
+                    }
+                  },
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "area"
+              }
+            ]
+          },
+          {
+            "kind": "label",
+            "id": "invalid",
+            "role": "hint",
+            "text": {
+              "native": {"en": "The height must be at least 2 cm", "de": "Die Höhe muss mindestens 2 cm sein"},
+              "reuse": {"en": "The height must be at least 2 cm", "de": "Die Höhe muss mindestens 2 cm sein"}
+            },
+            "position": {"kind": "definition", "name": "warningAnchor"},
+            "tone": {"kind": "const", "value": "warning"}
           }
         ]
       }
@@ -725,20 +996,7 @@
     "operation": {
       "kind": "action",
       "action": "command.finish",
-      "params": {
-        "commandId": {
-          "kind": "const",
-          "value": "solid.cylinder"
-        },
-        "resultKind": {
-          "kind": "const",
-          "value": "cylinder"
-        }
-      }
+      "params": {"commandId": {"kind": "const", "value": "solid.cylinder"}, "resultKind": {"kind": "const", "value": "cylinder"}}
     }
-  },
-  "key": "y",
-  "produces": {
-    "typology": "spatial.shape.solid.cylinder"
   }
 }

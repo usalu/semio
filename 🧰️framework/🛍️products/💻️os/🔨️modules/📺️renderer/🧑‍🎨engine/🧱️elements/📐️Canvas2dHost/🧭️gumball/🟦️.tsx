@@ -4,6 +4,7 @@
  * (`🎯️targets/🧊️wgpu`) through the corpus `🧫️fixtures/🧫️gumball-dispatch`: a live gumball streams its gesture
  * (`phase` stream/commit/abort) into the app's ONE open tool transaction, a non-live one previews locally and dispatches
  * ONE one-shot pose delta on release (design §5, decision 2026-09-30 21:36). */
+import { canvas2dLayerRecords } from "@semio-tech/framework";
 import type { Canvas2dGumballGhostShape } from "../🖍️layer-paint/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "../../⚛️react-port/🟦️.ts";
 import { SPATIAL_AXIS_COLOR_REFS } from "@semio-tech/ui-styling";
@@ -87,7 +88,7 @@ const IDENTITY_MAP: Canvas2dGumballModelToLayer = { scale: [1, 1], offset: [0, 0
 export function parseCanvas2dGumballMeta(layersJson: string | undefined): Canvas2dGumballMeta | null {
   if (!layersJson) return null;
   try {
-    const layers = JSON.parse(layersJson) as readonly { readonly role?: string; readonly gumball?: Canvas2dGumballMeta }[];
+    const layers = canvas2dLayerRecords(layersJson) as readonly { readonly role?: string; readonly gumball?: Canvas2dGumballMeta }[];
     if (!Array.isArray(layers)) return null;
     return layers.find((layer) => layer.role === "meta" && layer.gumball?.active)?.gumball ?? null;
   } catch {

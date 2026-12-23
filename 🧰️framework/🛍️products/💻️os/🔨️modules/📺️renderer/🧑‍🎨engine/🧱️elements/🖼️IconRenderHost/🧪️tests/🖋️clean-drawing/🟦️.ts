@@ -8,6 +8,7 @@ import { BoxGeometry, BufferGeometry, Color, DoubleSide, Float32BufferAttribute,
 import type { IconRenderRequest } from "@semio-tech/ui-styling";
 import { buildIconCamera, clipIconSvgMarkupToEllipse, iconRenderPort } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx";
 import { drawIconSvg, ICON_SOURCE_LAYER, ICON_SOURCE_NODE, type IconDrawingOptions } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
+import { pixelSized } from "../🧫️fixtures/📐️pixel-sized/🟦️";
 
 interface Primitive { layer: string; color: string; opacity: number; doubleSided: boolean; positions: number[][]; indices: number[] }
 interface Entry { layer: string; color?: string; stroke?: string; opacity?: number; area?: number; loops?: number; length?: number; width?: number; dashed?: boolean; polylines?: number; closed?: number }
@@ -15,7 +16,7 @@ interface Case {
   name: string;
   mesh: string;
   request: Omit<IconRenderRequest, "assetUrl" | "format">;
-  expected: { groups: string[]; lines?: Record<string, Entry[]>; fills?: Entry[]; fillOrder?: string[]; layers?: string[]; clip?: boolean };
+  expected: { groups: string[]; lines?: Record<string, Entry[]>; fills?: Entry[]; fillOrder?: string[]; layers?: string[]; clip?: boolean; backings?: number };
 }
 
 const fixture: { meshes: Record<string, { primitives?: Primitive[]; generator?: string; segments: number; rings: number; radius: number; color: string }>; cases: Case[] } =
@@ -87,7 +88,7 @@ function area(data: string): number {
   }, 0), 0);
 }
 
-const children = (element: Element, selector: string) => [...element.querySelectorAll(selector)];
+const children = (element: Element, selector: string) => [...element.querySelectorAll(selector)].filter((found) => found.getAttribute("data-role") !== "backing");
 const layerOf = (path: Element) => path.parentElement!.getAttribute("data-layer") ?? "";
 const near = (actual: number, expected: number, label: string) => expect(Math.abs(actual - expected), `${label}: ${actual} against ${expected}`).toBeLessThanOrEqual(Math.max(1, expected * 0.01));
 
@@ -124,6 +125,7 @@ for (const entry of fixture.cases) {
         if (line.polylines !== undefined) expect([found.polylines, found.closed], `${lineClass} chains`).toEqual([line.polylines, line.closed]);
       }
     }
+    if (entry.expected.backings !== undefined) expect(svg.querySelectorAll('#fills path[data-role="backing"]')).toHaveLength(entry.expected.backings);
     if (entry.expected.fills) {
       const actual = fills(svg);
       const key = (fill: { layer: string; color?: string }) => `${fill.layer}|${rgb(fill.color!)}`;
@@ -243,7 +245,7 @@ for (const name of ["box", "intersecting-boxes", "layers", "cylinder"]) {
     camera.updateMatrixWorld(true);
     scene.updateMatrixWorld(true);
     const markup = await draw(scene, request);
-    const pixels = await sharp(Buffer.from(markup)).ensureAlpha().raw().toBuffer();
+    const pixels = await sharp(Buffer.from(pixelSized(markup))).ensureAlpha().raw().toBuffer();
     const at = reference(scene, camera, request.width, request.height);
     let inner = 0, seams = 0, wrong = 0;
     for (let y = 1; y < request.height - 1; y++) for (let x = 1; x < request.width - 1; x++) {
@@ -302,3 +304,44 @@ test("analytic edges coincide with the mesh edges of the same glTF coordinates",
     else Reflect.deleteProperty(globalThis, "document");
   }
 });
+
+/** 🔬️ Pixels of the fills whose colour leaves the range of the facet colours around them, and the pixels looked at. */
+async function strayPixels(markup: string, scale: number) {
+  const sharp2d = async (text: string, factor: number) => sharp(Buffer.from(pixelSized(text)), { density: 72 * factor }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const samples = 8;
+  const { data: facets, info: fine } = await sharp2d(markup.replace(/<path [^>]*data-role="backing"[^>]*\/>/g, "").replace("<svg ", '<svg shape-rendering="crispEdges" '), scale * samples);
+  const { data, info } = await sharp2d(markup, scale);
+  expect([fine.width, fine.height]).toEqual([info.width * samples, info.height * samples]);
+  let inside = 0, stray = 0;
+  for (let y = 1; y + 1 < info.height; y++) for (let x = 1; x + 1 < info.width; x++) {
+    const low = [255, 255, 255], high = [0, 0, 0];
+    let painted = true;
+    for (let row = (y - 1) * samples; painted && row < (y + 2) * samples; row++) for (let column = (x - 1) * samples; column < (x + 2) * samples; column++) {
+      const offset = (row * fine.width + column) * 4;
+      if (facets[offset + 3]! < 255) {
+        painted = false;
+        break;
+      }
+      for (let channel = 0; channel < 3; channel++) {
+        low[channel] = Math.min(low[channel]!, facets[offset + channel]!);
+        high[channel] = Math.max(high[channel]!, facets[offset + channel]!);
+      }
+    }
+    if (!painted) continue;
+    inside++;
+    const offset = (y * info.width + x) * 4;
+    if (data[offset + 3]! < 253 || low.some((value, channel) => data[offset + channel]! < value - 2 || data[offset + channel]! > high[channel]! + 2)) stray++;
+  }
+  return { inside, stray };
+}
+
+test("sharp pixels of shaded touching fills stay between their facet colours at 1x and 2x", async () => {
+  const markup = await draw(sceneOf(primitivesOf("cylinder")), requestOf({ drawing: { visibleLines: false, background: false } }));
+  const bare = markup.replace(/<path [^>]*data-role="backing"[^>]*\/>/g, "");
+  for (const scale of [1, 2]) {
+    const backed = await strayPixels(markup, scale);
+    expect(backed.inside).toBeGreaterThan(5000 * scale * scale);
+    expect(backed.stray).toBe(0);
+    expect((await strayPixels(bare, scale)).stray).toBeGreaterThan(50);
+  }
+}, 60_000);

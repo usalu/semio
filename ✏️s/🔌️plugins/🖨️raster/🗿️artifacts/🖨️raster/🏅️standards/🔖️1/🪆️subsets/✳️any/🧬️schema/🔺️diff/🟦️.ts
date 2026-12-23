@@ -1,8 +1,13 @@
 /** 🧬️ Raster diff schema — sparse field delta over the artifact. */
+import {parseRasterLayerContent, type RasterLayerContent} from "../🔤️content/🟦️.ts";
 import {inverse} from "@semio-tech/framework/pixels/compositing";
 import {base64StandardDecode} from "@semio-tech/framework/io/base64";
 import {
   parseRasterArtifact,
+  parseRasterCanvas,
+  parseRasterGuide,
+  type RasterCanvas,
+  type RasterGuide,
   parseSemioImageSnapshot,
   parseRasterLayerNode,
   parseRasterLayerMask,
@@ -26,6 +31,10 @@ export interface RasterDiff {
   id?: string;
   /** 📛️ @state artifact */
   title?: string | null;
+  /** 🧱️ @state artifact */
+  canvas?: RasterCanvas;
+  /** 📏️ @state artifact */
+  guides?: RasterGuide[];
   /** 🥞️ @state artifact */
   layers?: RasterLayersDelta;
   /** 🎞️ @state artifact */
@@ -87,16 +96,22 @@ export interface RasterPixelContent { imageKey: string | null; width: number | n
 
 export interface RasterMaskContent { mask: RasterLayerMask | null }
 
-export interface RasterAdjustmentParameter {parameter: "brightness" | "contrast"; value: number | null}
+export interface RasterLayerContentChange { content: RasterLayerContent | null }
+
+export type RasterAdjustmentParameterName = "brightness" | "contrast" | "channel" | "inputBlack" | "inputWhite" | "gamma" | "outputBlack" | "outputWhite" | "points" | "hue" | "saturation" | "lightness" | "shadows" | "midtones" | "highlights" | "preserveLuminosity" | "level" | "levels" | "seed" | "amount" | "distribution" | "monochrome";
+export type RasterAdjustmentParameterValue = number | string | boolean | number[] | [number, number][];
+export interface RasterAdjustmentParameter {parameter: RasterAdjustmentParameterName; value: RasterAdjustmentParameterValue | null}
 
 export interface RasterLayerPatch {
   adjustmentParameters?: RasterAdjustmentParameter[];
   maskContent?: RasterMaskContent;
   pixelContent?: RasterPixelContent;
+  layerContent?: RasterLayerContentChange;
   transform?: RasterTransform;
   name?: string;
   visible?: boolean;
   locked?: boolean;
+  clipping?: boolean;
   opacity?: number;
   blendMode?: RasterBlendMode;
   transformX?: number;
@@ -177,6 +192,8 @@ export function parseRasterDiff(value: unknown, at = "$"): RasterDiff {
     ...(Object.hasOwn(row, "schema") ? { schema: row["schema"] == null ? undefined : rasterRasterDiffGuardString(row["schema"], `${at}.schema`) } : {}),
     ...(Object.hasOwn(row, "id") ? { id: row["id"] == null ? undefined : rasterRasterDiffGuardString(row["id"], `${at}.id`) } : {}),
     ...(Object.hasOwn(row, "title") ? { title: row["title"] == null ? null : rasterRasterDiffGuardString(row["title"], `${at}.title`) } : {}),
+    ...(row["canvas"] == null ? {} : { canvas: parseRasterCanvas(row["canvas"], `${at}.canvas`) }),
+    ...(row["guides"] == null ? {} : { guides: rasterRasterDiffGuardArray(row["guides"], `${at}.guides`).map((item, index) => parseRasterGuide(item, `${at}.guides[${index}]`)) }),
     ...(Object.hasOwn(row, "layers") ? { layers: row["layers"] == null ? undefined : parseRasterLayersDelta(row["layers"], `${at}.layers`) } : {}),
     ...(Object.hasOwn(row, "assets") ? { assets: row["assets"] == null ? undefined : parseRasterAssetsDelta(row["assets"], `${at}.assets`) } : {}),
     ...(Object.hasOwn(row, "pixels") ? { pixels: rasterRasterDiffGuardArray(row["pixels"], `${at}.pixels`).map((item, index) => parseRasterPixelRegion(item, `${at}.pixels[${index}]`)) } : {}),
@@ -268,27 +285,37 @@ export function parseRasterPixelContent(value: unknown, at = "$"): RasterPixelCo
   };
 }
 
+export function parseRasterLayerContentChange(value: unknown, at = "$"): RasterLayerContentChange {
+  const row = rasterRasterDiffGuardObject(value, at);
+  return {content: row.content == null ? null : parseRasterLayerContent(row.content, `${at}.content`)};
+}
+
 export function parseRasterMaskContent(value: unknown, at = "$"): RasterMaskContent {
   const row = rasterRasterDiffGuardObject(value, at);
   if (!Object.hasOwn(row, "mask")) return rasterRasterDiffGuardReject(`${at}.mask`, "mask replacement is missing");
   return {mask: row.mask === null ? null : parseRasterLayerMask(row.mask, `${at}.mask`)};
 }
 
-/** 🎚️ Parse a bounded tone parameter with an explicit nullable reset. */
+const RASTER_ADJUSTMENT_PARAMETER_NAMES: readonly string[] = ["brightness", "contrast", "channel", "inputBlack", "inputWhite", "gamma", "outputBlack", "outputWhite", "points", "hue", "saturation", "lightness", "shadows", "midtones", "highlights", "preserveLuminosity", "level", "levels", "seed", "amount", "distribution", "monochrome"] satisfies RasterAdjustmentParameterName[];
+
+/** 🎚️ Parse one adjustment parameter replacement with an explicit nullable reset. */
 export function parseRasterAdjustmentParameter(value: unknown, at = "$"): RasterAdjustmentParameter {
   const row = rasterRasterDiffGuardObject(value, at);
-  if (row.parameter !== "brightness" && row.parameter !== "contrast") return rasterRasterDiffGuardReject(at, "unsupported adjustment parameter");
-  if (!Object.hasOwn(row,"value")) return rasterRasterDiffGuardReject(at, "parameter value is missing");
-  const number = row.value === null ? null : rasterRasterDiffGuardNumber(row.value, at);
-  if (number !== null && (!Number.isFinite(number) || number < -1 || number > 1)) return rasterRasterDiffGuardReject(at, "adjustment is outside its range");
-  return {parameter:row.parameter,value:number};
+  if (typeof row.parameter !== "string" || !RASTER_ADJUSTMENT_PARAMETER_NAMES.includes(row.parameter)) return rasterRasterDiffGuardReject(at, "unsupported adjustment parameter");
+  if (!Object.hasOwn(row, "value")) return rasterRasterDiffGuardReject(at, "parameter value is missing");
+  const next = row.value;
+  const finite = (item: unknown): boolean => typeof item === "number" && Number.isFinite(item);
+  const list = Array.isArray(next) && next.length <= 16 && next.every(item => finite(item) || (Array.isArray(item) && item.length === 2 && item.every(finite)));
+  if (next !== null && !finite(next) && typeof next !== "string" && typeof next !== "boolean" && !list) return rasterRasterDiffGuardReject(at, "unsupported adjustment value");
+  if ((row.parameter === "brightness" || row.parameter === "contrast") && next !== null && !(typeof next === "number" && next >= -1 && next <= 1)) return rasterRasterDiffGuardReject(at, "adjustment is outside its range");
+  return {parameter: row.parameter as RasterAdjustmentParameterName, value: next as RasterAdjustmentParameterValue | null};
 }
 
-/** 🎛️ Compose at most two distinct tone parameters. */
+/** 🎛️ Compose distinct adjustment parameter replacements. */
 export function parseRasterAdjustmentParameters(value: unknown, at = "$"): RasterAdjustmentParameter[] {
-  if (!Array.isArray(value) || value.length > 2) return rasterRasterDiffGuardReject(at,"invalid adjustment parameter list");
-  const result=value.map((row,index)=>parseRasterAdjustmentParameter(row,at+"["+index+"]"));
-  if (new Set(result.map(row=>row.parameter)).size !== result.length) return rasterRasterDiffGuardReject(at,"duplicate adjustment parameter");
+  if (!Array.isArray(value) || value.length > RASTER_ADJUSTMENT_PARAMETER_NAMES.length) return rasterRasterDiffGuardReject(at, "invalid adjustment parameter list");
+  const result = value.map((row, index) => parseRasterAdjustmentParameter(row, at + "[" + index + "]"));
+  if (new Set(result.map(row => row.parameter)).size !== result.length) return rasterRasterDiffGuardReject(at, "duplicate adjustment parameter");
   return result;
 }
 
@@ -301,6 +328,7 @@ export function parseRasterLayerPatch(value: unknown, at = "$"): RasterLayerPatc
     name: row["name"] == null ? undefined : rasterRasterDiffGuardString(row["name"], `${at}.name`),
     visible: row["visible"] == null ? undefined : rasterRasterDiffGuardBoolean(row["visible"], `${at}.visible`),
     locked: row["locked"] == null ? undefined : rasterRasterDiffGuardBoolean(row["locked"], `${at}.locked`),
+    ...(row["clipping"] == null ? {} : { clipping: rasterRasterDiffGuardBoolean(row["clipping"], `${at}.clipping`) }),
     opacity: row["opacity"] == null ? undefined : rasterRasterDiffGuardNumber(row["opacity"], `${at}.opacity`),
     blendMode: row["blendMode"] == null ? undefined : rasterRasterDiffGuardMember(row["blendMode"], `${at}.blendMode`, RASTER_BLEND_MODES),
     transformX: row["transformX"] == null ? undefined : rasterRasterDiffGuardNumber(row["transformX"], `${at}.transformX`),
@@ -308,6 +336,7 @@ export function parseRasterLayerPatch(value: unknown, at = "$"): RasterLayerPatc
     width: row["width"] == null ? undefined : rasterRasterDiffGuardInteger(row["width"], `${at}.width`, { minimum: 0 }),
     height: row["height"] == null ? undefined : rasterRasterDiffGuardInteger(row["height"], `${at}.height`, { minimum: 0 }),
     ...(row.pixelContent == null ? {} : {pixelContent: parseRasterPixelContent(row.pixelContent, `${at}.pixelContent`)}),
+    ...(row.layerContent == null ? {} : {layerContent: parseRasterLayerContentChange(row.layerContent, `${at}.layerContent`)}),
     ...(transform === undefined ? {} : {transform}),
     ...(row.adjustmentParameters == null ? {} : {adjustmentParameters: parseRasterAdjustmentParameters(row.adjustmentParameters, `${at}.adjustmentParameters`)}),
     ...(row.maskContent == null ? {} : {maskContent: parseRasterMaskContent(row.maskContent, `${at}.maskContent`)}),

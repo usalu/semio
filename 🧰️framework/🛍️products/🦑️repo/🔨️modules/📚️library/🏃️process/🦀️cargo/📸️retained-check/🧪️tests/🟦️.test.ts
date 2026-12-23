@@ -16,7 +16,7 @@ test("the held cut selects one immutable Cargo library and binary check",()=>{
   const physical=join(row.physical?other:root,claim.manifest);
   expect(new Ajv().validate(schema,claim),row.id).toBe(row.schema);
   const select=()=>retainedCargoCheckSelectionV1(readRetainedCargoCheckRequestV1(claim),held,physical);
-  if(row.accepted)expect(select(),row.id).toEqual({cwd:root,manifest:physical,arguments:["check","--locked","--release","--lib","--bins","--message-format=json-render-diagnostics","--manifest-path",physical]});
+  if(row.accepted)expect(select(),row.id).toEqual({cwd:root,manifest:physical,arguments:["check","--locked","--release","--keep-going","--lib","--bins","--message-format=json-render-diagnostics","--manifest-path",physical]});
   else expect(select,row.id).toThrow();
  }
 });

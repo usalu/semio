@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.solid.aspectratio",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Element aspect ratio",
+      "de": "Seitenverhältnis der Elemente"
+    },
+    "reuse": {
+      "en": "Element aspect ratio",
+      "de": "Seitenverhältnis der Elemente"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Longest divided by shortest element edge.",
+      "de": "Längste geteilt durch kürzeste Elementkante."
+    },
+    "reuse": {
+      "en": "Longest divided by shortest element edge.",
+      "de": "Längste geteilt durch kürzeste Elementkante."
+    }
+  },
+  "field": "aspectRatio",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "1",
+    "minimum": 1,
+    "maximum": 1000000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

@@ -44,7 +44,7 @@ pub const BREP_EXTENSION_PLUGIN_ID: &str = "flow-extension-brep";
 pub const MATH_EXTENSION_PLUGIN_ID: &str = "flow-extension-math";
 
 /// 🌊️ The two extensions' own flow-domain ids — the key the composed registry installs a linked
-/// operator pack under, and the id `GENERATION_3D_GEOMETRY_EXTENSION_ID` translates to a plugin id.
+/// operator pack under, and the id `PREVIEW_GEOMETRY_EXTENSION_ID` translates to a plugin id.
 pub const BREP_EXTENSION_FLOW_ID: &str = "brep";
 pub const MATH_EXTENSION_FLOW_ID: &str = "math";
 

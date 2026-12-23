@@ -120,7 +120,7 @@ async fn the_finish_schedule_shows_the_surface_and_the_material_name_of_every_fi
 #[semio_framework_async_macros::async_test]
 async fn the_window_renders_the_list_the_table_and_the_editor_in_both_languages() {
     let (snapshot, inference) = house();
-    for (labels, locale) in [(&BimLabels::NATIVE_EN, semio_plugin::Locale::En, false), (&BimLabels::NATIVE_DE, semio_plugin::Locale::De)] {
+    for (labels, locale) in [(&BimLabels::NATIVE_EN, semio_plugin::Locale::En), (&BimLabels::NATIVE_DE, semio_plugin::Locale::De)] {
         assert!(render(&snapshot, &inference, &config("", false), labels, locale, false).is_ok(), "the list");
         assert!(render(&snapshot, &inference, &config("sch-room", false), labels, locale, false).is_ok(), "the table");
         assert!(render(&snapshot, &inference, &config("sch-finish", true), labels, locale, false).is_ok(), "the definition editor");

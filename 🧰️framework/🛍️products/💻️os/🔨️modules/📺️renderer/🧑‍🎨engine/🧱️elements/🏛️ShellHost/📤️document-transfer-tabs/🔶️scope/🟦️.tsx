@@ -6,8 +6,10 @@ import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocum
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
 import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
-import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
-import { naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { isOpenSecretRefusalV1, naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, readBlobBytesBoundedV1, requestFileSelectionV1, downloadMediaExportBytes, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { liveChromeTargetV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
 import { buildSpacePanelState, parsePanelState, studioPanelFocusingSpawned } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
@@ -86,8 +88,9 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     documentTransferTasksRef.current = documentTransferTasksV1([...documentTransfersRef.current.values()].map((entry) => entry.transfer));
     for (const listener of [...taskManagerListenersRef.current]) listener();
   };
-  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity): void => {
-    showTransientNoticeRef.current(documentTransferNoticeTextV1(notice, file, uiLocaleRef.current), kind, documentTransferNoticeCodeV1(notice));
+  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity, { detail, maximumBytes }: DocumentTransferDetailV1 = {}): void => {
+    const text = documentTransferNoticeTextV1(notice, file, uiLocaleRef.current, maximumBytes);
+    showTransientNoticeRef.current(detail ? `${text} ${detail}` : text, kind, documentTransferNoticeCodeV1(notice));
   };
   /** 🧵️ One file moving into a program as a cancellable Tasks-window task (`documentTransfer` lane): `progress` states
    * `completed` of `total` units (`null` = open-ended), Cancel aborts `signal`, `finish` removes the row. */
@@ -598,9 +601,21 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
         if (picked.size > input.maximumBytes) {
           window.addEventListener("pagehide", task.cancel, { once: true });
           try {
-            const opened = await owner.handle.openNaturalSource!(owner.app.id, format, picked, { signal: task.signal, progress: task.progress });
+            const tell = (packed: unknown): void => {
+              const told = naturalFileToldV1(packed);
+              if (told === null) return;
+              const words = settledFaultNoticeV1(told, owner.app, core.uiTerminologyRef.current);
+              showTransientNoticeRef.current(words.text, words.kind, words.code);
+            };
+            const opened = await owner.handle.openNaturalSource!(owner.app.id, format, picked, { signal: task.signal, progress: task.progress, notice: tell }).catch((error: unknown) => {
+              if (!isOpenSecretRefusalV1(error)) tell((error as { fault?: unknown } | null)?.fault);
+              throw error;
+            });
             if (opened === null) throw new PickedFileRefusedV1("file-too-large");
             return opened;
+          } catch (error) {
+            if (isOpenSecretRefusalV1(error)) throw new PickedFileRefusedV1("password-file-too-large");
+            throw error;
           } finally {
             window.removeEventListener("pagehide", task.cancel);
           }

@@ -1,0 +1,124 @@
+{
+  "description": "A page with a moved line, a filled rectangle on the layer A-WALL, a curve, a clipping path that must not be drawn and a form object. `layers` and `segments` were computed by walking the content stream as pypdf reads it. `scanned` holds only an image and is refused.",
+  "cases": [
+    {
+      "rotate": 0,
+      "pdf": "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [6 0 R] /D << >> >> >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 300] /Rotate 0 /Contents 4 0 R /Resources << /Properties << /L1 6 0 R >> /XObject << /Fm0 5 0 R >> >> >>\nendobj\n4 0 obj\n<< /Length 136 >>\nstream\nq 1 0 0 1 10 20 cm\n0 0 m 100 0 l S\nQ\n/OC /L1 BDC\n10 10 80 40 re f\nEMC\n0 0 m 0 55.2285 44.7715 100 100 100 c S\n0 0 500 500 re W n\n/Fm0 Do\nendstream\nendobj\n5 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [2 0 0 2 50 60] /Length 22 >>\nstream\n0 0 m 10 0 l 10 10 l s\nendstream\nendobj\n6 0 obj\n<< /Type /OCG /Name (A-WALL) >>\nendobj\nxref\n0 7\n0000000000 65535 f \n0000000009 00000 n \n0000000101 00000 n \n0000000158 00000 n \n0000000326 00000 n \n0000000513 00000 n \n0000000657 00000 n \ntrailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n704\n%%EOF\n",
+      "layers": {
+        "0": [
+          {
+            "closed": false,
+            "count": 2,
+            "first": [
+              10.0,
+              20.0
+            ],
+            "last": [
+              110.0,
+              20.0
+            ]
+          },
+          {
+            "closed": false,
+            "count": 17,
+            "first": [
+              0.0,
+              0.0
+            ],
+            "last": [
+              100.0,
+              100.0
+            ]
+          },
+          {
+            "closed": true,
+            "count": 3,
+            "first": [
+              50.0,
+              60.0
+            ],
+            "last": [
+              70.0,
+              80.0
+            ]
+          }
+        ],
+        "A-WALL": [
+          {
+            "closed": true,
+            "count": 4,
+            "first": [
+              10.0,
+              10.0
+            ],
+            "last": [
+              10.0,
+              50.0
+            ]
+          }
+        ]
+      },
+      "segments": 24
+    },
+    {
+      "rotate": 90,
+      "pdf": "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [6 0 R] /D << >> >> >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 300] /Rotate 90 /Contents 4 0 R /Resources << /Properties << /L1 6 0 R >> /XObject << /Fm0 5 0 R >> >> >>\nendobj\n4 0 obj\n<< /Length 136 >>\nstream\nq 1 0 0 1 10 20 cm\n0 0 m 100 0 l S\nQ\n/OC /L1 BDC\n10 10 80 40 re f\nEMC\n0 0 m 0 55.2285 44.7715 100 100 100 c S\n0 0 500 500 re W n\n/Fm0 Do\nendstream\nendobj\n5 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [2 0 0 2 50 60] /Length 22 >>\nstream\n0 0 m 10 0 l 10 10 l s\nendstream\nendobj\n6 0 obj\n<< /Type /OCG /Name (A-WALL) >>\nendobj\nxref\n0 7\n0000000000 65535 f \n0000000009 00000 n \n0000000101 00000 n \n0000000158 00000 n \n0000000327 00000 n \n0000000514 00000 n \n0000000658 00000 n \ntrailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n705\n%%EOF\n",
+      "layers": {
+        "0": [
+          {
+            "closed": false,
+            "count": 2,
+            "first": [
+              20.0,
+              190.0
+            ],
+            "last": [
+              20.0,
+              90.0
+            ]
+          },
+          {
+            "closed": false,
+            "count": 17,
+            "first": [
+              0.0,
+              200.0
+            ],
+            "last": [
+              100.0,
+              100.0
+            ]
+          },
+          {
+            "closed": true,
+            "count": 3,
+            "first": [
+              60.0,
+              150.0
+            ],
+            "last": [
+              80.0,
+              130.0
+            ]
+          }
+        ],
+        "A-WALL": [
+          {
+            "closed": true,
+            "count": 4,
+            "first": [
+              10.0,
+              190.0
+            ],
+            "last": [
+              50.0,
+              190.0
+            ]
+          }
+        ]
+      },
+      "segments": 24
+    }
+  ],
+  "scanned": "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [6 0 R] /D << >> >> >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 300] /Rotate 0 /Contents 4 0 R /Resources << /Properties << /L1 6 0 R >> /XObject << /Fm0 5 0 R >> >> >>\nendobj\n4 0 obj\n<< /Length 57 >>\nstream\nq 200 0 0 300 0 0 cm BI /W 1 /H 1 /BPC 8 /CS /G ID a EI Q\nendstream\nendobj\n5 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Matrix [2 0 0 2 50 60] /Length 22 >>\nstream\n0 0 m 10 0 l 10 10 l s\nendstream\nendobj\n6 0 obj\n<< /Type /OCG /Name (A-WALL) >>\nendobj\nxref\n0 7\n0000000000 65535 f \n0000000009 00000 n \n0000000101 00000 n \n0000000158 00000 n \n0000000326 00000 n \n0000000433 00000 n \n0000000577 00000 n \ntrailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n624\n%%EOF\n"
+}

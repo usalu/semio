@@ -5,7 +5,26 @@
   "additionalProperties": false,
   "required": [
     "viewport",
-    "framed"
+    "framed",
+    "snapToObjects",
+    "snapToGrid",
+    "cornerRadius",
+    "polygonSides",
+    "starPoints",
+    "starInnerRatio",
+    "arcSweep",
+    "spiralTurns",
+    "brushSize",
+    "brushSmoothing",
+    "brushThinning",
+    "brushThinningRestore",
+    "eraserSize",
+    "keepToolActive",
+    "gridVisible",
+    "gridSpacing",
+    "rulersVisible",
+    "fitScope",
+    "fitSequence"
   ],
   "properties": {
     "viewport": {
@@ -13,6 +32,82 @@
     },
     "framed": {
       "type": "boolean"
+    },
+    "snapToObjects": {
+      "type": "boolean"
+    },
+    "snapToGrid": {
+      "type": "boolean"
+    },
+    "cornerRadius": {
+      "type": "number"
+    },
+    "polygonSides": {
+      "type": "number"
+    },
+    "starPoints": {
+      "type": "number"
+    },
+    "starInnerRatio": {
+      "type": "number"
+    },
+    "arcSweep": {
+      "type": "number"
+    },
+    "spiralTurns": {
+      "type": "number"
+    },
+    "brushSize": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 500
+    },
+    "brushSmoothing": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "brushThinning": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "brushThinningRestore": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "eraserSize": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 500
+    },
+    "keepToolActive": {
+      "type": "boolean"
+    },
+    "gridVisible": {
+      "type": "boolean"
+    },
+    "gridSpacing": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "rulersVisible": {
+      "type": "boolean"
+    },
+    "fitScope": {
+      "type": "string",
+      "enum": [
+        "scene",
+        "artboard",
+        "drawing",
+        "selection"
+      ]
+    },
+    "fitSequence": {
+      "type": "integer",
+      "minimum": 0
     }
   }
 }

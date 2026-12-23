@@ -5,6 +5,8 @@ import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browse
 import { admitSegmentedDownloadChunk, admitSegmentedDownloadOperationId, type ShardCommandIngressPage } from "@semio-tech/framework-actor/shard-client";
 import { childRecord } from "@semio-tech/framework/browser-bundle/child/schema";
 import { driveSpawnedJob, spawnedJobCompletedEvent } from "@semio-tech/framework-actor/wire-turn";
+import { naturalSourceReceiptV1 } from "../📥️natural-source/🟦️.ts";
+import { browserActorTurnResult } from "../../🧩️actor-wire-helpers/🟦️.ts";
 import { type BrowserActorSpawnedJob, type DocumentBrowserActorChild, browserActorTurnShape } from "../../🧩️actor-wire-helpers/🟦️.ts";
 
 declare module "../🧩️hub/🟦️.ts" {
@@ -21,9 +23,10 @@ export class ReservationPollLanes {
       if ((!allowClosing && this.session.closed) || this.session.child !== child) throw new Error("document browser actor: closed poll lane");
       if (events.length > 1) throw new Error("document browser actor: a reactor turn admits at most one event");
       assertCurrent();
-      if (commandPage) await child.invoke(["reactor", "stageCommandPage"], [commandPage.cursor as unknown as BrowserActorChildValue, commandPage.bytes as unknown as BrowserActorChildValue]);
+      if (commandPage) for (const staged of [commandPage, ...(commandPage.following ?? [])]) await child.invoke(["reactor", "stageCommandPage"], [staged.cursor as unknown as BrowserActorChildValue, staged.bytes as unknown as BrowserActorChildValue]);
       if (coldPairPage) await child.invoke(["reactor", "stageColdPairPage"], [coldPairPage]);
       const value = await child.invoke(["reactor", "poll"], [events, browserActorTurnShape()]);
+      this.session.naturalSourceReceipts?.keep(naturalSourceReceiptV1(browserActorTurnResult(value).commandIngress, false).ingress);
       assertCurrent();
       return value;
     });

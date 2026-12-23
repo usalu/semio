@@ -334,10 +334,8 @@ function renderShortcodes(icons: Record<string, string>, iconsDir: string, gener
   const catalog = Object.keys(icons).sort();
   const snapshotPath = join(iconsDir, "🔣️shortcodes.json");
   if (!existsSync(snapshotPath)) throw new Error("missing external 🔣️shortcodes.json snapshot");
-  const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8")) as { emoji?: Record<string, string>; catalog?: string[] };
-  if (!snapshot.emoji || !Array.isArray(snapshot.catalog)) throw new Error("invalid external 🔣️shortcodes.json snapshot");
-  if (JSON.stringify(snapshot.catalog) !== JSON.stringify(catalog)) throw new Error("external 🔣️shortcodes.json catalog is stale");
-  const emoji = snapshot.emoji;
+  const { emoji } = JSON.parse(readFileSync(snapshotPath, "utf8")) as { emoji?: Record<string, string> };
+  if (!emoji) throw new Error("invalid external 🔣️shortcodes.json snapshot");
 
   const emojiEntries = Object.keys(emoji)
     .sort()

@@ -43,6 +43,7 @@ thread_local! { static SURFACE_MOUNTED_REFRESH: std::cell::Cell<bool> = const { 
 include!("🪟️editor-and-viewer-fixtures/🦀️.rs");
 include!("👁️viewer-and-editor-lifecycle-laws/🦀️.rs");
 include!("📄️natural-file-reserved-job-laws/🦀️.rs");
+include!("🫴️file-action-laws/🦀️.rs");
 include!("🎫️controller-and-envelope-laws/🦀️.rs");
 include!("🧵️retained-work-and-child-emission-laws/🦀️.rs");
 

@@ -38,6 +38,13 @@ type ShootingAsset {
   scale: [Float!]
 }
 
+type ShootingSection {
+  origin: [Float!]!
+  normal: [Float!]!
+  hatch: String!
+  fill: String
+}
+
 type ShootingShot {
   id: String!
   label: String!
@@ -49,6 +56,9 @@ type ShootingShot {
   cameraId: String
   drawing: ShootingDrawing
   autoFit: Boolean
+  resolution: Float
+  scale: Float
+  section: ShootingSection
 }
 
 type ShootingSun {
@@ -102,6 +112,7 @@ type ShootingDrawing {
   visibleWidth: Float!
   hiddenWidth: Float!
   outlineWidth: Float!
+  sectionWidth: Float
   lineEasing: Float!
   creaseAngle: Float!
   intersectionLines: Boolean!

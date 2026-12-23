@@ -1,0 +1,153 @@
+{
+  "schema": "s.flow.functions.laws",
+  "widgets": [
+    {
+      "id": "cluster_1",
+      "kind": "cluster",
+      "name": "Sum",
+      "tree": {
+        "neurons": [
+          {
+            "id": "__in_1",
+            "kind": "input",
+            "params": {
+              "channel": "input1",
+              "label": "Zahl"
+            }
+          },
+          {
+            "id": "inner",
+            "kind": "cluster",
+            "params": {
+              "name": "Double"
+            },
+            "tree": {
+              "neurons": [
+                {
+                  "id": "__in_1",
+                  "kind": "input",
+                  "params": {
+                    "channel": "x"
+                  }
+                },
+                {
+                  "id": "again",
+                  "kind": "call",
+                  "params": {
+                    "function": "outer"
+                  }
+                },
+                {
+                  "id": "__out_1",
+                  "kind": "output",
+                  "params": {
+                    "channel": "y"
+                  }
+                }
+              ],
+              "synapses": []
+            }
+          },
+          {
+            "id": "self",
+            "kind": "call",
+            "params": {
+              "function": "outer"
+            }
+          },
+          {
+            "id": "__out_1",
+            "kind": "output",
+            "params": {
+              "channel": "output1",
+              "label": "Summe"
+            }
+          }
+        ],
+        "synapses": []
+      }
+    },
+    {
+      "id": "call_1",
+      "kind": "neuron",
+      "neuronKind": "call",
+      "params": {
+        "function": "inner"
+      }
+    },
+    {
+      "id": "note",
+      "kind": "inputNote",
+      "text": ""
+    }
+  ],
+  "functions": [
+    {
+      "id": "cluster_1",
+      "name": "Sum",
+      "path": [
+        "cluster_1"
+      ],
+      "inputs": [
+        "input1:Zahl"
+      ],
+      "outputs": [
+        "output1:Summe"
+      ]
+    },
+    {
+      "id": "inner",
+      "name": "Double",
+      "path": [
+        "cluster_1",
+        "inner"
+      ],
+      "inputs": [
+        "x:x"
+      ],
+      "outputs": [
+        "y:y"
+      ]
+    }
+  ],
+  "opened": [
+    {
+      "name": "a call opens its function",
+      "path": [],
+      "node": "call_1",
+      "to": [
+        "cluster_1",
+        "inner"
+      ]
+    },
+    {
+      "name": "a cluster opens one level in",
+      "path": [],
+      "node": "cluster_1",
+      "to": [
+        "cluster_1"
+      ]
+    },
+    {
+      "name": "a call of a function that is gone stays",
+      "path": [
+        "x"
+      ],
+      "node": "missing",
+      "to": [
+        "x",
+        "missing"
+      ]
+    }
+  ],
+  "sections": {
+    "en": {
+      "title": "Functions",
+      "summary": "Calls the function Sum"
+    },
+    "de": {
+      "title": "Funktionen",
+      "summary": "Ruft die Funktion Sum auf"
+    }
+  }
+}

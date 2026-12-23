@@ -1,0 +1,109 @@
+type TiledImageRef {
+  width: Int!
+  height: Int!
+  root: String!
+}
+
+type Flood {
+  x: Int!
+  y: Int!
+  tolerance: Int!
+}
+
+type Span {
+  start: Int!
+  length: Int!
+  coverage: Int!
+}
+
+type Spans {
+  spans: [Span!]!
+}
+
+union Selection = Spans | TiledImageRef
+
+type Resize {
+  width: Int!
+  height: Int!
+  filter: String!
+}
+
+type Transform {
+  width: Int!
+  height: Int!
+  matrix: [Float!]!
+  filter: String!
+}
+
+type TransformSelection {
+  x: Int!
+  y: Int!
+  width: Int!
+  height: Int!
+  matrix: [Float!]!
+  filter: String!
+}
+
+type Effect {
+  effect: String!
+}
+
+type Retouch {
+  retouch: String!
+  stroke: String!
+}
+
+type Operation {
+  operation: String!
+  flood: Flood
+}
+
+type StrokePart {
+  operation: String!
+  original: LayerImage!
+}
+
+type NormaliseMask {
+  normaliseMask: Boolean!
+}
+
+type MaskGradient {
+  maskGradient: String!
+}
+
+type Run {
+  start: Int!
+  length: Int!
+}
+
+type PixelWrite {
+  x: Int!
+  y: Int!
+  width: Int!
+  height: Int!
+  runs: [Run!]!
+  samples: [Int!]!
+}
+
+union Action = Operation | Resize | Transform | TransformSelection | Effect | Retouch | StrokePart | NormaliseMask | MaskGradient | PixelWrite
+
+type Intent {
+  action: Action!
+  selection: Selection
+}
+
+type Witness {
+  input: String!
+  result: TiledImageRef!
+}
+
+type Derived {
+  id: String!
+  width: Int!
+  height: Int!
+  input: LayerImage!
+  intent: Intent!
+  witness: Witness
+}
+
+union LayerImage = TiledImageRef | Derived

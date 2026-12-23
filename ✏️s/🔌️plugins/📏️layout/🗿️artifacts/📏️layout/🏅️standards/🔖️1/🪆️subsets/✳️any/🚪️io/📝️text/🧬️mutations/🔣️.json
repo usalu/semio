@@ -692,6 +692,38 @@
     },
     {
       "type": "object",
+      "title": "UpdateCardFrame",
+      "properties": {
+        "kind": {
+          "const": "update-card-frame"
+        },
+        "pageId": {
+          "type": "string"
+        },
+        "frameId": {
+          "type": "string"
+        },
+        "content": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "linkId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "pageId",
+        "frameId"
+      ]
+    },
+    {
+      "type": "object",
       "title": "UpdateTextFrame",
       "properties": {
         "kind": {

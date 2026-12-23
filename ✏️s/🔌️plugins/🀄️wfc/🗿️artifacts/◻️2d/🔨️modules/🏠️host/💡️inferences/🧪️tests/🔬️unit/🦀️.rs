@@ -170,3 +170,88 @@ fn a_restricted_slot_only_receives_an_allowed_tile() {
         assert_eq!(assignments, expected, "{}", case["name"]);
     }
 }
+
+fn search_ends() -> serde_json::Value {
+    serde_json::from_str(include_str!("../🧫️fixtures/🔁️search-ends.json")).expect("fixture")
+}
+
+fn stated(value: &serde_json::Value) -> Wfc2dSnapshot {
+    semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture document")
+}
+
+fn admitted(operation: semio_framework_job::Operation, snapshot: &Wfc2dSnapshot, checkpoint: Option<Vec<u8>>) -> (Wfc2dInferenceJob, semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver) {
+    let job = Wfc2dInferenceJob::new(operation, Wfc2dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint }).expect("the job builds");
+    (job, semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation))
+}
+
+fn operation_of(snapshot: &Wfc2dSnapshot) -> semio_framework_job::Operation {
+    semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed)
+}
+
+/// 🏁️ The fault detail a job ends with, `None` when it completes.
+fn fault_of(job: &mut Wfc2dInferenceJob, driver: &mut semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver) -> Option<String> {
+    use semio_framework_job::JobOutcomeBorrow;
+    (0..100_000)
+        .find_map(|_| {
+            driver.step(job, 1, |outcome| match outcome {
+                Some(JobOutcomeBorrow::Fault { detail, .. }) => Some(Some(String::from_utf8_lossy(&(0..detail.page_count()).flat_map(|index| detail.page(index).expect("page").to_vec()).collect::<Vec<u8>>()).into_owned())),
+                Some(JobOutcomeBorrow::Complete { .. }) => Some(None),
+                _ => None,
+            })
+        })
+        .expect("the job ends")
+}
+
+/// 🧱️ The first checkpoint a run publishes, after narrowing it to `scope` when one is given.
+fn checkpoint_of(operation: semio_framework_job::Operation, snapshot: &Wfc2dSnapshot, scope: Option<Vec<semio_s_plugin_wfc_engine::ids::NodeId>>) -> Vec<u8> {
+    use semio_framework_job::JobOutcomeBorrow;
+    let (mut job, mut driver) = admitted(operation, snapshot, None);
+    let mut narrowed = scope.is_none();
+    let checkpoint = (0..100_000).find_map(|_| {
+        let checkpoint = driver.step(&mut job, 1, |outcome| match outcome {
+            Some(JobOutcomeBorrow::CheckpointReady { state, .. }) => Some((0..state.page_count()).flat_map(|index| state.page(index).expect("page").to_vec()).collect::<Vec<u8>>()),
+            _ => None,
+        });
+        narrowed = narrowed || job.narrow_for_laws(scope.clone().unwrap_or_default());
+        checkpoint
+    });
+    driver.close(&mut job);
+    checkpoint.expect("the run publishes a checkpoint")
+}
+
+#[test]
+fn every_way_a_search_ends_follows_the_portable_cases() {
+    for case in search_ends()["cases"].as_array().expect("cases") {
+        let document = stated(&case["document"]);
+        let (mut job, mut driver) = admitted(operation_of(&document), &document, None);
+        let fault = fault_of(&mut job, &mut driver);
+        driver.close(&mut job);
+        let end = fault.unwrap_or_else(|| if solve_with_clock(&document, semio_framework_job::logical_now_us).expect("completes").contradiction { "contradiction".into() } else { "solved".into() });
+        assert_eq!(end, case["end"].as_str().expect("end"), "{}", case["id"]);
+    }
+}
+
+#[test]
+fn a_resumed_run_with_the_same_operation_commits_what_an_uninterrupted_one_does() {
+    let document = stated(&search_ends()["resume"]["document"]);
+    let operation = operation_of(&document);
+    let checkpoint = checkpoint_of(operation, &document, None);
+    let (mut resumed, mut driver) = admitted(operation, &document, Some(checkpoint));
+    let bytes = driver.completed_output(&mut resumed, 64, 2_000_000).expect("the resumed run completes");
+    driver.close(&mut resumed);
+    let commit = crate::standards::v1::subsets::any::io::text::inferences::decode_inference_value::<Wfc2dInferenceCommit>(std::str::from_utf8(&bytes).expect("utf8")).expect("commit");
+    assert_eq!(commit, resumable_result(&document).expect("uninterrupted run"));
+}
+
+#[test]
+fn a_checkpoint_of_another_scope_is_refused() {
+    let resume = &search_ends()["resume"];
+    let document = stated(&resume["document"]);
+    let operation = operation_of(&document);
+    let scope = resume["foreignScope"].as_array().expect("scope").iter().map(|node| semio_s_plugin_wfc_engine::ids::NodeId::from_index(node.as_u64().expect("node") as usize)).collect();
+    let checkpoint = checkpoint_of(operation, &document, Some(scope));
+    let (mut resumed, mut driver) = admitted(operation, &document, Some(checkpoint));
+    let fault = fault_of(&mut resumed, &mut driver);
+    driver.close(&mut resumed);
+    assert_eq!(fault.as_deref(), resume["refusal"].as_str());
+}

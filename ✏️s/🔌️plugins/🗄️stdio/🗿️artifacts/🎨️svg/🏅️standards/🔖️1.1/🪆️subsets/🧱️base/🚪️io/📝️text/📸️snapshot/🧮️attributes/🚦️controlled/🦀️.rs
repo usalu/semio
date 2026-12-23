@@ -66,6 +66,7 @@ pub fn bind_svg_attribute_controlled<C:NativeSchemaControl>(name:&str,text:&str,
     use crate::schema::snapshot::{SvgPoint,SvgLength,ViewBox};
     let invalid=|detail:String|ValueError::new(ValueRefusalKind::InvalidValue,detail);
     control.scoped_stage(|control|{control.begin_stage(0)?;Ok(match name{
+        _ if super::stays_text(name,text)=>V::Text(control.copy_text(text)?),
         "transform"=>{let mut values=Vec::new();let mut failure=None;let result=super::read_transform_list(text,|value|{let admitted=(||{control.checkpoint()?;grow(&mut values,1,control)?;values.push(value);control.step()})();admitted.map_err(|error|{failure=Some(error);String::new()})});if let Err(error)=result{return Err(failure.unwrap_or_else(||invalid(error)))}V::Transform(values)},
         "d"=>{let mut values=Vec::new();let mut failure=None;let result=super::read_path_data(text,|value|{let admitted=(||{control.checkpoint()?;grow(&mut values,1,control)?;values.push(value);control.step()})();admitted.map_err(|error|{failure=Some(error);String::new()})});if let Err(error)=result{return Err(failure.unwrap_or_else(||invalid(error)))}V::PathData(values)},
         "points"=>{let mut cursor=super::NumCursor::new(text);let mut values=Vec::new();loop{control.checkpoint()?;cursor.skip_wsp_comma();if cursor.is_eof(){break}let x=cursor.parse_number().map_err(&invalid)?;let y=cursor.parse_number().map_err(&invalid)?;grow(&mut values,1,control)?;values.push(SvgPoint{x,y});control.step()?;}V::Points(values)},

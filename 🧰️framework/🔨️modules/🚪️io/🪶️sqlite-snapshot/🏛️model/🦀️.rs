@@ -87,12 +87,13 @@ impl SqliteTable {
 #[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
 pub struct SqliteDatabase { pub tables: Vec<SqliteTable> }
 
-/// ✅️ Validates one declared table without cloning its rows or requiring a single-table database.
+/// ✅️ Validates one declared table and the width of every row without cloning its rows or requiring a single-table database.
 pub fn validate_sqlite_table_schema(table: &SqliteTable, sql: &str, limits: SqliteDatabaseLimits) -> Result<()> {
     limit(sql.len(), limits.max_schema_bytes, ValueRefusalKind::OwnershipLimit, "relational SQLite resource limit: schema bytes")?;
     limit(table.sql.len().checked_add(table.name.len()).ok_or(ownership_limit("relational SQLite resource limit: schema bytes"))?, limits.max_schema_bytes, ValueRefusalKind::OwnershipLimit, "relational SQLite resource limit: schema bytes")?;
     let actual = parse_table(&table.sql)?; let expected = parse_table(sql)?; limit(actual.columns.len(), limits.max_columns, ValueRefusalKind::WorkLimit, "relational SQLite resource limit: columns")?;
     if !table.name.eq_ignore_ascii_case(&actual.name) || !table.name.eq_ignore_ascii_case(&expected.name) || !schema_matches(&table.sql, sql)? { return Err(invalid("artifact table schema")); }
+    if table.rows.iter().any(|row| row.values.len() != expected.columns.len()) { return Err(invalid("artifact table column count")); }
     Ok(())
 }
 

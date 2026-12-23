@@ -2,38 +2,405 @@
   "schema": "spatial.interaction",
   "id": "transform.scale1d",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Scale1D", "de": "Skalieren 1D" },
-    "reuse": { "en": "Scale1D", "de": "Skalieren 1D" }
-  },
-  "interaction": {
-    "spatialGroundPick": true,
-    "pickDisabledStates": ["idle", "committed"],
-    "groundPointerMoveStates": ["origin_point", "scale_factor_or_first_reference_point", "second_reference_point"],
-    "heightDragStates": [],
-    "verticalRodStates": [],
-    "heightConfirmState": null,
-    "lengthEntry": [
-      {
-        "state": "scale_factor_or_first_reference_point",
-        "anchor": "points.origin",
-        "field": "cursor",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
-      },
-      {
-        "state": "second_reference_point",
-        "anchor": "points.axisPoint",
-        "field": "cursor",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
+  "label": {"native": {"en": "Scale1D", "de": "Skalieren 1D"}, "reuse": {"en": "Scale1D", "de": "Skalieren 1D"}},
+  "key": "1",
+  "produces": {"typology": "spatial.shape.transform.scale1d"},
+  "definitions": [
+    {"name": "selectedObjects", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}},
+    {"name": "scaleFactor", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "factor"}]}},
+    {"name": "scaleAxis", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "axis"}]}},
+    {"name": "scaleOrigin", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "origin"}]}},
+    {"name": "pointer", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+    {
+      "name": "snappedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "else": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
       }
-    ]
-  },
+    },
+    {
+      "name": "snappedAxisEnd",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "axisLock"}]},
+        "then": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "definition", "name": "scaleOrigin"},
+            {
+              "kind": "call",
+              "function": "scale",
+              "args": [
+                {"kind": "definition", "name": "scaleAxis"},
+                {
+                  "kind": "call",
+                  "function": "dot",
+                  "args": [
+                    {"kind": "call", "function": "sub", "args": [{"kind": "definition", "name": "snappedPoint"}, {"kind": "definition", "name": "scaleOrigin"}]},
+                    {"kind": "definition", "name": "scaleAxis"}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "else": {"kind": "definition", "name": "snappedPoint"}
+      }
+    },
+    {
+      "name": "axisLineAhead",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "scaleOrigin"},
+          {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "scaleAxis"}, {"kind": "const", "value": 10}]}
+        ]
+      }
+    },
+    {
+      "name": "axisLinePast",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "scaleOrigin"},
+          {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "scaleAxis"}, {"kind": "const", "value": -10}]}
+        ]
+      }
+    },
+    {
+      "name": "pointerAlongAxis",
+      "value": {
+        "kind": "call",
+        "function": "dot",
+        "args": [
+          {"kind": "call", "function": "sub", "args": [{"kind": "definition", "name": "pointer"}, {"kind": "definition", "name": "scaleOrigin"}]},
+          {"kind": "definition", "name": "scaleAxis"}
+        ]
+      }
+    },
+    {
+      "name": "lockedPointer",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "scaleOrigin"},
+          {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "scaleAxis"}, {"kind": "definition", "name": "pointerAlongAxis"}]}
+        ]
+      }
+    },
+    {
+      "name": "hoverEnd",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "axisLock"}]},
+        "then": {"kind": "definition", "name": "lockedPointer"},
+        "else": {"kind": "definition", "name": "pointer"}
+      }
+    },
+    {
+      "name": "factorIsPositive",
+      "value": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "scaleFactor"}, "right": {"kind": "const", "value": 0}}
+    },
+    {
+      "name": "selectedCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "selectedObjects"},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "definition", "name": "selectedObjects"}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "referenceReach",
+      "value": {
+        "kind": "distance",
+        "a": {"kind": "definition", "name": "scaleOrigin"},
+        "b": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "axisPoint"}]}
+      }
+    },
+    {
+      "name": "scaledReferenceEnd",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "scaleOrigin"},
+          {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "scaleAxis"}, {"kind": "definition", "name": "referenceReach"}]}
+        ]
+      }
+    },
+    {
+      "name": "scaledTargetEnd",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "scaleFactor"}, "right": {"kind": "const", "value": 0}},
+        "then": {
+          "kind": "call",
+          "function": "add",
+          "args": [
+            {"kind": "definition", "name": "scaleOrigin"},
+            {
+              "kind": "call",
+              "function": "scale",
+              "args": [
+                {"kind": "definition", "name": "scaleAxis"},
+                {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {"kind": "definition", "name": "referenceReach"},
+                  "right": {"kind": "definition", "name": "scaleFactor"}
+                }
+              ]
+            }
+          ]
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "axisIsAligned",
+      "value": {
+        "kind": "any",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "<",
+            "left": {
+              "kind": "abs",
+              "arg": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "scaleAxis"}, {"kind": "const", "value": 0}]}
+            },
+            "right": {"kind": "const", "value": 1e-09}
+          },
+          {
+            "kind": "binop",
+            "operation": "<",
+            "left": {
+              "kind": "abs",
+              "arg": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "scaleAxis"}, {"kind": "const", "value": 1}]}
+            },
+            "right": {"kind": "const", "value": 1e-09}
+          }
+        ]
+      }
+    },
+    {
+      "name": "stretchedBoxes",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [
+            {"kind": "definition", "name": "axisIsAligned"},
+            {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "scaleFactor"}, "right": {"kind": "const", "value": 0}}
+          ]
+        },
+        "then": {
+          "kind": "sequence",
+          "count": {"kind": "definition", "name": "selectedCount"},
+          "index": "j",
+          "item": {
+            "kind": "let",
+            "bindings": [
+              {
+                "name": "low",
+                "value": {
+                  "kind": "call",
+                  "function": "field",
+                  "args": [
+                    {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "selectedObjects"}, {"kind": "var", "name": "j"}]},
+                    {"kind": "const", "value": "min"}
+                  ]
+                }
+              },
+              {
+                "name": "high",
+                "value": {
+                  "kind": "call",
+                  "function": "field",
+                  "args": [
+                    {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "selectedObjects"}, {"kind": "var", "name": "j"}]},
+                    {"kind": "const", "value": "max"}
+                  ]
+                }
+              },
+              {
+                "name": "near",
+                "value": {
+                  "kind": "call",
+                  "function": "add",
+                  "args": [
+                    {"kind": "var", "name": "low"},
+                    {
+                      "kind": "call",
+                      "function": "scale",
+                      "args": [
+                        {"kind": "definition", "name": "scaleAxis"},
+                        {
+                          "kind": "binop",
+                          "operation": "*",
+                          "left": {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {"kind": "definition", "name": "scaleFactor"},
+                            "right": {"kind": "const", "value": 1}
+                          },
+                          "right": {
+                            "kind": "call",
+                            "function": "dot",
+                            "args": [
+                              {"kind": "call", "function": "sub", "args": [{"kind": "var", "name": "low"}, {"kind": "definition", "name": "scaleOrigin"}]},
+                              {"kind": "definition", "name": "scaleAxis"}
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "far",
+                "value": {
+                  "kind": "call",
+                  "function": "add",
+                  "args": [
+                    {"kind": "var", "name": "high"},
+                    {
+                      "kind": "call",
+                      "function": "scale",
+                      "args": [
+                        {"kind": "definition", "name": "scaleAxis"},
+                        {
+                          "kind": "binop",
+                          "operation": "*",
+                          "left": {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {"kind": "definition", "name": "scaleFactor"},
+                            "right": {"kind": "const", "value": 1}
+                          },
+                          "right": {
+                            "kind": "call",
+                            "function": "dot",
+                            "args": [
+                              {"kind": "call", "function": "sub", "args": [{"kind": "var", "name": "high"}, {"kind": "definition", "name": "scaleOrigin"}]},
+                              {"kind": "definition", "name": "scaleAxis"}
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "in": {
+              "kind": "object",
+              "fields": {
+                "origin": {"kind": "var", "name": "near"},
+                "extent": {
+                  "kind": "vector",
+                  "x": {
+                    "kind": "call",
+                    "function": "max",
+                    "args": [
+                      {
+                        "kind": "binop",
+                        "operation": "-",
+                        "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "far"}, {"kind": "const", "value": 0}]},
+                        "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "near"}, {"kind": "const", "value": 0}]}
+                      },
+                      {"kind": "const", "value": 0.01}
+                    ]
+                  },
+                  "y": {
+                    "kind": "call",
+                    "function": "max",
+                    "args": [
+                      {
+                        "kind": "binop",
+                        "operation": "-",
+                        "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "far"}, {"kind": "const", "value": 1}]},
+                        "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "near"}, {"kind": "const", "value": 1}]}
+                      },
+                      {"kind": "const", "value": 0.01}
+                    ]
+                  },
+                  "z": {
+                    "kind": "call",
+                    "function": "max",
+                    "args": [
+                      {
+                        "kind": "binop",
+                        "operation": "-",
+                        "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "far"}, {"kind": "const", "value": 2}]},
+                        "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "near"}, {"kind": "const", "value": 2}]}
+                      },
+                      {"kind": "const", "value": 0.01}
+                    ]
+                  }
+                },
+                "yaw": {"kind": "const", "value": 0}
+              }
+            }
+          }
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    }
+  ],
+  "guards": [
+    {"name": "hasSelectionTargets", "expr": {"kind": "notEmpty", "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]}}},
+    {
+      "name": "usableReference",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "distance",
+          "a": {"kind": "definition", "name": "scaleOrigin"},
+          "b": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
+        },
+        "right": {"kind": "const", "value": 1e-09}
+      }
+    },
+    {
+      "name": "typedFactor",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+        "right": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "pickedFactor",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "call",
+          "function": "dot",
+          "args": [
+            {
+              "kind": "call",
+              "function": "sub",
+              "args": [{"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}, {"kind": "definition", "name": "scaleOrigin"}]
+            },
+            {"kind": "definition", "name": "scaleAxis"}
+          ]
+        },
+        "right": {"kind": "const", "value": 0}
+      }
+    },
+    {"name": "hasFactor", "expr": {"kind": "definition", "name": "factorIsPositive"}}
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -46,59 +413,34 @@
               {
                 "target": "select_objects_to_scale",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": [0, 0, 0]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "const", "value": [0, 0, 0]}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "const", "value": {}}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "axis"}]},
+                    "value": {"kind": "const", "value": [1, 0, 0]}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "axisPoint"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "factor"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "referenceB"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "axisLock"}]}}
                 ]
               }
             ]
@@ -111,8 +453,8 @@
           "accept": ["vertex", "edge", "wire", "face", "shell", "solid"],
           "multiple": true,
           "prompt": {
-            "native": { "en": "Select objects to scale", "de": "Zu skalierende Objekte auswählen" },
-            "reuse": { "en": "Select objects to scale", "de": "Zu skalierende Objekte auswählen" }
+            "native": {"en": "Select the objects to scale", "de": "Objekte zum Skalieren auswählen"},
+            "reuse": {"en": "Select the objects to scale", "de": "Objekte zum Skalieren auswählen"}
           }
         },
         "on": [
@@ -122,29 +464,14 @@
               {
                 "target": "select_objects_to_scale",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Select", "de": "Auswählen" },
-                  "reuse": { "en": "Select", "de": "Auswählen" }
-                },
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
                 "effects": [
                   {
                     "mutation": "action",
                     "action": "command.addSelection",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "targets"
-                      },
-                      "targets": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "targets"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "targets"},
+                      "targets": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
                     }
                   }
                 ]
@@ -156,11 +483,9 @@
             "transitions": [
               {
                 "target": "origin_point",
-                "key": "Enter",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "guard": "hasSelectionTargets",
+                "key": "f",
+                "label": {"native": {"en": "Finish selection", "de": "Auswahl beenden"}, "reuse": {"en": "Finish selection", "de": "Auswahl beenden"}}
               }
             ]
           },
@@ -169,12 +494,33 @@
             "transitions": [
               {
                 "target": "origin_point",
+                "guard": "hasSelectionTargets",
                 "key": "RightClick",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "label": {"native": {"en": "Finish selection", "de": "Auswahl beenden"}, "reuse": {"en": "Finish selection", "de": "Auswahl beenden"}}
               }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_objects_to_scale",
+                "key": "u",
+                "label": {"native": {"en": "Clear selection", "de": "Auswahl leeren"}, "reuse": {"en": "Clear selection", "de": "Auswahl leeren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -186,29 +532,17 @@
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
@@ -218,68 +552,107 @@
             "event": "pointer.down",
             "transitions": [
               {
-                "target": "scale_factor_or_first_reference_point",
+                "target": "axis_reference_point",
                 "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
                   {
                     "mutation": "action",
                     "action": "command.addPoint",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "origin"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "origin"},
+                      "point": {"kind": "definition", "name": "snappedPoint"}
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "axis_reference_point",
+                "key": "f",
+                "label": {
+                  "native": {"en": "Use selection centre", "de": "Auswahlmitte verwenden"},
+                  "reuse": {"en": "Use selection centre", "de": "Auswahlmitte verwenden"}
+                },
+                "effects": [
+                  {"mutation": "action", "action": "command.selectionBboxCenter", "params": {"field": {"kind": "const", "value": "origin"}}},
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "scaleOrigin"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_objects_to_scale",
+                "key": "u",
+                "label": {"native": {"en": "Back to selection", "de": "Zurück zur Auswahl"}, "reuse": {"en": "Back to selection", "de": "Zurück zur Auswahl"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
       {
-        "name": "scale_factor_or_first_reference_point",
+        "name": "axis_reference_point",
+        "pointerAxis": {
+          "origin": {"kind": "definition", "name": "scaleOrigin"},
+          "direction": {
+            "kind": "if",
+            "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "axisLock"}]},
+            "then": {"kind": "definition", "name": "scaleAxis"},
+            "else": {"kind": "const", "value": null}
+          }
+        },
         "on": [
           {
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
@@ -289,31 +662,44 @@
             "event": "pointer.down",
             "transitions": [
               {
-                "target": "second_reference_point",
+                "target": "axis_target_point",
+                "guard": "usableReference",
                 "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedAxisEnd"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "axis"}]},
+                    "value": {
+                      "kind": "call",
+                      "function": "normalize",
+                      "args": [
+                        {"kind": "call", "function": "sub", "args": [{"kind": "definition", "name": "pointer"}, {"kind": "definition", "name": "scaleOrigin"}]}
+                      ]
+                    }
+                  },
                   {
                     "mutation": "action",
                     "action": "command.addPoint",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "axisPoint"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "axisPoint"},
+                      "point": {"kind": "definition", "name": "pointer"}
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "axisPoint"}]},
+                    "value": {"kind": "definition", "name": "pointer"}
                   }
                 ]
               }
@@ -323,70 +709,141 @@
             "event": "set.factor",
             "transitions": [
               {
-                "target": "second_reference_point",
+                "target": "committed",
+                "guard": "typedFactor",
                 "key": "n",
-                "label": {
-                  "native": { "en": "Apply Number", "de": "Zahl anwenden" },
-                  "reuse": { "en": "Apply Number", "de": "Zahl anwenden" }
-                },
+                "label": {"native": {"en": "Typed factor", "de": "Faktor eingeben"}, "reuse": {"en": "Typed factor", "de": "Faktor eingeben"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "factor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "value"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "factor"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
                   }
                 ]
               }
+            ]
+          },
+          {
+            "event": "mode.x",
+            "transitions": [
+              {
+                "key": "q",
+                "label": {"native": {"en": "Lock the X axis", "de": "X-Achse sperren"}, "reuse": {"en": "Lock the X axis", "de": "X-Achse sperren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "axis"}]},
+                    "value": {"kind": "const", "value": [1, 0, 0]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "axisLock"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.y",
+            "transitions": [
+              {
+                "key": "w",
+                "label": {"native": {"en": "Lock the Y axis", "de": "Y-Achse sperren"}, "reuse": {"en": "Lock the Y axis", "de": "Y-Achse sperren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "axis"}]},
+                    "value": {"kind": "const", "value": [0, 1, 0]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "axisLock"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.free",
+            "transitions": [
+              {
+                "key": "o",
+                "label": {"native": {"en": "Free axis", "de": "Freie Achse"}, "reuse": {"en": "Free axis", "de": "Freie Achse"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "axis"}]},
+                    "value": {"kind": "const", "value": [1, 0, 0]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "axisLock"}]},
+                    "value": {"kind": "const", "value": false}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "origin_point",
+                "key": "u",
+                "label": {
+                  "native": {"en": "Pick the origin again", "de": "Ursprung neu wählen"},
+                  "reuse": {"en": "Pick the origin again", "de": "Ursprung neu wählen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.undoPick",
+                    "params": {"field": {"kind": "const", "value": "points"}, "clearKeys": {"kind": "const", "value": ["origin"]}}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "factor"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
       {
-        "name": "second_reference_point",
+        "name": "axis_target_point",
+        "pointerAxis": {"origin": {"kind": "definition", "name": "scaleOrigin"}, "direction": {"kind": "definition", "name": "scaleAxis"}},
         "on": [
           {
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "factor"}]},
                     "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
+                      "kind": "binop",
+                      "operation": "/",
+                      "left": {"kind": "definition", "name": "pointerAlongAxis"},
+                      "right": {"kind": "definition", "name": "referenceReach"}
                     }
                   }
                 ]
@@ -398,41 +855,133 @@
             "transitions": [
               {
                 "target": "committed",
+                "guard": "pickedFactor",
                 "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
                   {
                     "mutation": "action",
                     "action": "command.addPoint",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "referenceB"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "referenceB"},
+                      "point": {"kind": "definition", "name": "snappedPoint"}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "referenceB"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "factor"}]},
+                    "value": {
+                      "kind": "binop",
+                      "operation": "/",
+                      "left": {"kind": "definition", "name": "pointerAlongAxis"},
+                      "right": {"kind": "definition", "name": "referenceReach"}
                     }
                   }
                 ]
               }
             ]
+          },
+          {
+            "event": "set.factor",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "typedFactor",
+                "key": "n",
+                "label": {"native": {"en": "Typed factor", "de": "Faktor eingeben"}, "reuse": {"en": "Typed factor", "de": "Faktor eingeben"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "factor"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.distance",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "typedFactor",
+                "key": "d",
+                "label": {
+                  "native": {"en": "Typed target length", "de": "Ziellänge eingeben"},
+                  "reuse": {"en": "Typed target length", "de": "Ziellänge eingeben"}
+                },
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "factor"}]},
+                    "value": {
+                      "kind": "binop",
+                      "operation": "/",
+                      "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+                      "right": {"kind": "definition", "name": "referenceReach"}
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "hasFactor",
+                "key": "f",
+                "label": {"native": {"en": "Apply factor", "de": "Faktor anwenden"}, "reuse": {"en": "Apply factor", "de": "Faktor anwenden"}}
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "axis_reference_point",
+                "key": "u",
+                "label": {
+                  "native": {"en": "Pick the reference again", "de": "Bezugspunkt neu wählen"},
+                  "reuse": {"en": "Pick the reference again", "de": "Bezugspunkt neu wählen"}
+                },
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.undoPick",
+                    "params": {"field": {"kind": "const", "value": "points"}, "clearKeys": {"kind": "const", "value": ["axisPoint", "referenceB"]}}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "axisPoint"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "factor"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
@@ -445,13 +994,16 @@
             "id": "select_objects_to_scale-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Select objects to scale", "de": "Zu skalierende Objekte auswählen" },
-              "reuse": { "en": "Select objects to scale", "de": "Zu skalierende Objekte auswählen" }
+              "native": {
+                "en": "Select the objects to scale, then press Enter or right-click",
+                "de": "Objekte zum Skalieren auswählen, dann Enter oder Rechtsklick"
+              },
+              "reuse": {
+                "en": "Select the objects to scale, then press Enter or right-click",
+                "de": "Objekte zum Skalieren auswählen, dann Enter oder Rechtsklick"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
             "kind": "preview",
@@ -459,47 +1011,38 @@
             "role": "preview",
             "previewKind": "selected-objects",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
+              "cursor": {"kind": "definition", "name": "pointer"},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "definition", "name": "selectedObjects"}
             }
+          },
+          {
+            "kind": "label",
+            "id": "nothing-selected",
+            "role": "info",
+            "text": {
+              "native": {"en": "Select at least one object", "de": "Mindestens ein Objekt auswählen"},
+              "reuse": {"en": "Select at least one object", "de": "Mindestens ein Objekt auswählen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "selectedCount"}, "right": {"kind": "const", "value": 0}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "objects",
+                "label": {"native": {"en": "Selected objects", "de": "Ausgewählte Objekte"}, "reuse": {"en": "Selected objects", "de": "Ausgewählte Objekte"}},
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count"
+              }
+            ]
           }
         ]
       },
@@ -511,13 +1054,16 @@
             "id": "origin_point-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Origin point", "de": "Ursprungspunkt" },
-              "reuse": { "en": "Origin point", "de": "Ursprungspunkt" }
+              "native": {
+                "en": "Click the point that stays fixed, or press Enter for the selection centre",
+                "de": "Fixpunkt anklicken oder Enter für die Auswahlmitte"
+              },
+              "reuse": {
+                "en": "Click the point that stays fixed, or press Enter for the selection centre",
+                "de": "Fixpunkt anklicken oder Enter für die Auswahlmitte"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
             "kind": "preview",
@@ -525,355 +1071,497 @@
             "role": "preview",
             "previewKind": "point",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
+              "cursor": {"kind": "definition", "name": "pointer"},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "definition", "name": "selectedObjects"}
+            }
+          },
+          {"kind": "point", "id": "origin_point-cursor", "role": "cursor", "position": {"kind": "definition", "name": "pointer"}},
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "objects",
+                "label": {
+                  "native": {"en": "Objects to scale", "de": "Zu skalierende Objekte"},
+                  "reuse": {"en": "Objects to scale", "de": "Zu skalierende Objekte"}
+                },
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count"
               }
-            }
-          },
-          {
-            "kind": "point",
-            "id": "origin_point-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "segment",
-            "id": "origin_point-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
-            },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            ]
           }
         ]
       },
       {
-        "state": "scale_factor_or_first_reference_point",
+        "state": "axis_reference_point",
         "items": [
           {
             "kind": "label",
-            "id": "scale_factor_or_first_reference_point-prompt",
+            "id": "axis_reference_point-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Scale factor or first reference point", "de": "Skalierfaktor oder erster Referenzpunkt" },
-              "reuse": { "en": "Scale factor or first reference point", "de": "Skalierfaktor oder erster Referenzpunkt" }
+              "native": {
+                "en": "Click the end of the reference length (its direction is the axis) or type the factor. u back",
+                "de": "Ende der Bezugslänge anklicken (ihre Richtung ist die Achse) oder Faktor eingeben. u zurück"
+              },
+              "reuse": {
+                "en": "Click the end of the reference length (its direction is the axis) or type the factor. u back",
+                "de": "Ende der Bezugslänge anklicken (ihre Richtung ist die Achse) oder Faktor eingeben. u zurück"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
             "kind": "preview",
-            "id": "scale_factor_or_first_reference_point-preview",
+            "id": "axis_reference_point-preview",
             "role": "preview",
             "previewKind": "scale-axis",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "kind": "point",
-            "id": "scale_factor_or_first_reference_point-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+              "cursor": {"kind": "definition", "name": "pointer"},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "definition", "name": "selectedObjects"}
             }
           },
           {
             "kind": "segment",
-            "id": "scale_factor_or_first_reference_point-rubber",
-            "role": "preview",
+            "id": "axis",
+            "role": "info",
             "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
+              "kind": "if",
+              "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "axisLock"}]},
+              "then": {"kind": "definition", "name": "axisLinePast"},
+              "else": {"kind": "const", "value": null}
             },
             "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+              "kind": "if",
+              "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "axisLock"}]},
+              "then": {"kind": "definition", "name": "axisLineAhead"},
+              "else": {"kind": "const", "value": null}
             }
+          },
+          {
+            "kind": "segment",
+            "id": "axis_reference_point-rubber",
+            "role": "preview",
+            "from": {"kind": "definition", "name": "scaleOrigin"},
+            "to": {"kind": "definition", "name": "hoverEnd"}
+          },
+          {"kind": "point", "id": "axis_reference_point-cursor", "role": "cursor", "position": {"kind": "definition", "name": "pointer"}},
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "dimension",
+            "id": "reference-length",
+            "role": "info",
+            "from": {"kind": "definition", "name": "scaleOrigin"},
+            "to": {"kind": "definition", "name": "hoverEnd"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "flat-reference",
+            "role": "info",
+            "text": {
+              "native": {"en": "The reference must differ from the origin", "de": "Der Bezugspunkt muss vom Ursprung abweichen"},
+              "reuse": {"en": "The reference must differ from the origin", "de": "Der Bezugspunkt muss vom Ursprung abweichen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "binop",
+                "operation": "==",
+                "left": {"kind": "distance", "a": {"kind": "definition", "name": "scaleOrigin"}, "b": {"kind": "definition", "name": "pointer"}},
+                "right": {"kind": "const", "value": 0}
+              },
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "axis-name",
+            "role": "info",
+            "text": {
+              "native": {
+                "en": "The picked direction is the scale axis: q locks X, w locks Y, o free",
+                "de": "Die gewählte Richtung ist die Skalierachse: q sperrt X, w sperrt Y, o frei"
+              },
+              "reuse": {
+                "en": "The picked direction is the scale axis: q locks X, w locks Y, o free",
+                "de": "Die gewählte Richtung ist die Skalierachse: q sperrt X, w sperrt Y, o frei"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "const", "value": true},
+              "then": {"kind": "const", "value": [0, 0.25, 1.0]},
+              "else": {"kind": "const", "value": null}
+            }
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "reference",
+                "label": {"native": {"en": "Reference length", "de": "Bezugslänge"}, "reuse": {"en": "Reference length", "de": "Bezugslänge"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "axisLock"}]},
+                  "then": {"kind": "abs", "arg": {"kind": "definition", "name": "pointerAlongAxis"}},
+                  "else": {"kind": "distance", "a": {"kind": "definition", "name": "scaleOrigin"}, "b": {"kind": "definition", "name": "pointer"}}
+                },
+                "quantity": "length"
+              }
+            ]
           }
         ]
       },
       {
-        "state": "second_reference_point",
+        "state": "axis_target_point",
         "items": [
           {
             "kind": "label",
-            "id": "second_reference_point-prompt",
+            "id": "axis_target_point-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Second reference point", "de": "Zweiter Referenzpunkt" },
-              "reuse": { "en": "Second reference point", "de": "Zweiter Referenzpunkt" }
+              "native": {
+                "en": "Click the target length, or type the factor (n) or the target length (d). u back",
+                "de": "Zielpunkt anklicken oder Faktor (n) bzw. Ziellänge (d) eingeben. u zurück"
+              },
+              "reuse": {
+                "en": "Click the target length, or type the factor (n) or the target length (d). u back",
+                "de": "Zielpunkt anklicken oder Faktor (n) bzw. Ziellänge (d) eingeben. u zurück"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
             "kind": "preview",
-            "id": "second_reference_point-preview",
+            "id": "axis_target_point-preview",
             "role": "preview",
             "previewKind": "scale1d-preview",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "kind": "point",
-            "id": "second_reference_point-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+              "cursor": {"kind": "definition", "name": "pointer"},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "definition", "name": "selectedObjects"},
+              "factor": {"kind": "definition", "name": "scaleFactor"}
             }
           },
           {
             "kind": "segment",
-            "id": "second_reference_point-rubber",
+            "id": "axis",
+            "role": "info",
+            "from": {"kind": "definition", "name": "axisLinePast"},
+            "to": {"kind": "definition", "name": "axisLineAhead"}
+          },
+          {
+            "kind": "segment",
+            "id": "axis_target_point-rubber",
             "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
+            "from": {"kind": "definition", "name": "scaleOrigin"},
+            "to": {"kind": "definition", "name": "lockedPointer"}
+          },
+          {"kind": "point", "id": "axis_target_point-cursor", "role": "cursor", "position": {"kind": "definition", "name": "pointer"}},
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "dimension",
+            "id": "reference-length",
+            "role": "info",
+            "from": {"kind": "definition", "name": "scaleOrigin"},
+            "to": {"kind": "definition", "name": "scaledReferenceEnd"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "target-length",
+            "role": "info",
+            "from": {"kind": "definition", "name": "scaleOrigin"},
+            "to": {"kind": "definition", "name": "scaledTargetEnd"},
+            "offset": {"kind": "const", "value": 0.6},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "factor-value",
+            "role": "info",
+            "text": {"native": {"en": "Factor {f}", "de": "Faktor {f}"}, "reuse": {"en": "Factor {f}", "de": "Faktor {f}"}},
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "factor"}]}},
+              "then": {"kind": "definition", "name": "pointer"},
+              "else": {"kind": "const", "value": null}
             },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
+            "values": {"f": {"value": {"kind": "definition", "name": "scaleFactor"}, "quantity": "ratio"}}
+          },
+          {
+            "kind": "label",
+            "id": "bad-factor",
+            "role": "info",
+            "text": {
+              "native": {"en": "The factor must be positive; use Mirror to flip", "de": "Der Faktor muss positiv sein; zum Umklappen Spiegeln verwenden"},
+              "reuse": {"en": "The factor must be positive; use Mirror to flip", "de": "Der Faktor muss positiv sein; zum Umklappen Spiegeln verwenden"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "all",
+                "args": [
+                  {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "factor"}]}},
+                  {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "scaleFactor"}, "right": {"kind": "const", "value": 0}}
+                ]
+              },
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {"kind": "parts", "id": "ghosts", "role": "preview", "parts": {"kind": "definition", "name": "stretchedBoxes"}},
+          {
+            "kind": "polyline",
+            "id": "footprint",
+            "role": "preview",
+            "points": {
+              "kind": "if",
+              "condition": {
+                "kind": "all",
+                "args": [
+                  {"kind": "not", "arg": {"kind": "definition", "name": "axisIsAligned"}},
+                  {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "scaleFactor"}, "right": {"kind": "const", "value": 0}},
+                  {
+                    "kind": "path",
+                    "root": "context",
+                    "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "max"}]
+                  }
+                ]
+              },
+              "then": {
+                "kind": "sequence",
+                "count": {"kind": "const", "value": 4},
+                "index": "k",
+                "item": {
+                  "kind": "let",
+                  "bindings": [
+                    {
+                      "name": "corner",
+                      "value": {
+                        "kind": "vector",
+                        "x": {
+                          "kind": "if",
+                          "condition": {
+                            "kind": "any",
+                            "args": [
+                              {"kind": "binop", "operation": "==", "left": {"kind": "var", "name": "k"}, "right": {"kind": "const", "value": 1}},
+                              {"kind": "binop", "operation": "==", "left": {"kind": "var", "name": "k"}, "right": {"kind": "const", "value": 2}}
+                            ]
+                          },
+                          "then": {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [
+                              {"kind": "field", "name": "targets"},
+                              {"kind": "index", "index": 0},
+                              {"kind": "field", "name": "max"},
+                              {"kind": "index", "index": 0}
+                            ]
+                          },
+                          "else": {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [
+                              {"kind": "field", "name": "targets"},
+                              {"kind": "index", "index": 0},
+                              {"kind": "field", "name": "min"},
+                              {"kind": "index", "index": 0}
+                            ]
+                          }
+                        },
+                        "y": {
+                          "kind": "if",
+                          "condition": {"kind": "binop", "operation": ">=", "left": {"kind": "var", "name": "k"}, "right": {"kind": "const", "value": 2}},
+                          "then": {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [
+                              {"kind": "field", "name": "targets"},
+                              {"kind": "index", "index": 0},
+                              {"kind": "field", "name": "max"},
+                              {"kind": "index", "index": 1}
+                            ]
+                          },
+                          "else": {
+                            "kind": "path",
+                            "root": "context",
+                            "segments": [
+                              {"kind": "field", "name": "targets"},
+                              {"kind": "index", "index": 0},
+                              {"kind": "field", "name": "min"},
+                              {"kind": "index", "index": 1}
+                            ]
+                          }
+                        },
+                        "z": {
+                          "kind": "path",
+                          "root": "context",
+                          "segments": [
+                            {"kind": "field", "name": "targets"},
+                            {"kind": "index", "index": 0},
+                            {"kind": "field", "name": "min"},
+                            {"kind": "index", "index": 2}
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "in": {
+                    "kind": "call",
+                    "function": "add",
+                    "args": [
+                      {"kind": "var", "name": "corner"},
+                      {
+                        "kind": "call",
+                        "function": "scale",
+                        "args": [
+                          {"kind": "definition", "name": "scaleAxis"},
+                          {
+                            "kind": "binop",
+                            "operation": "*",
+                            "left": {
+                              "kind": "binop",
+                              "operation": "-",
+                              "left": {"kind": "definition", "name": "scaleFactor"},
+                              "right": {"kind": "const", "value": 1}
+                            },
+                            "right": {
+                              "kind": "call",
+                              "function": "dot",
+                              "args": [
+                                {"kind": "call", "function": "sub", "args": [{"kind": "var", "name": "corner"}, {"kind": "definition", "name": "scaleOrigin"}]},
+                                {"kind": "definition", "name": "scaleAxis"}
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
                 }
-              ]
+              },
+              "else": {"kind": "const", "value": null}
+            },
+            "closed": true,
+            "filled": false
+          },
+          {
+            "kind": "label",
+            "id": "footprint-note",
+            "role": "info",
+            "text": {
+              "native": {"en": "Slanted axis: the outline shows the first object", "de": "Schräge Achse: Der Umriss zeigt das erste Objekt"},
+              "reuse": {"en": "Slanted axis: the outline shows the first object", "de": "Schräge Achse: Der Umriss zeigt das erste Objekt"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "not", "arg": {"kind": "definition", "name": "axisIsAligned"}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.0]},
+              "else": {"kind": "const", "value": null}
             }
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "factor",
+                "label": {"native": {"en": "Factor", "de": "Faktor"}, "reuse": {"en": "Factor", "de": "Faktor"}},
+                "value": {"kind": "definition", "name": "scaleFactor"},
+                "quantity": "ratio"
+              },
+              {
+                "id": "reference",
+                "label": {"native": {"en": "Reference length", "de": "Bezugslänge"}, "reuse": {"en": "Reference length", "de": "Bezugslänge"}},
+                "value": {"kind": "definition", "name": "referenceReach"},
+                "quantity": "length"
+              },
+              {
+                "id": "target",
+                "label": {"native": {"en": "Target length", "de": "Ziellänge"}, "reuse": {"en": "Target length", "de": "Ziellänge"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": ">",
+                    "left": {"kind": "definition", "name": "scaleFactor"},
+                    "right": {"kind": "const", "value": 0}
+                  },
+                  "then": {
+                    "kind": "binop",
+                    "operation": "*",
+                    "left": {"kind": "definition", "name": "referenceReach"},
+                    "right": {"kind": "definition", "name": "scaleFactor"}
+                  },
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "length"
+              },
+              {
+                "id": "objects",
+                "label": {
+                  "native": {"en": "Objects to scale", "de": "Zu skalierende Objekte"},
+                  "reuse": {"en": "Objects to scale", "de": "Zu skalierende Objekte"}
+                },
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count"
+              }
+            ]
           }
         ]
       }
     ]
   },
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": ["idle", "committed"],
+    "groundPointerMoveStates": ["origin_point", "axis_reference_point", "axis_target_point"],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null,
+    "lengthEntry": [
+      {"state": "axis_reference_point", "anchor": "points.origin", "field": "cursor", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"},
+      {"state": "axis_target_point", "anchor": "points.axisPoint", "field": "cursor", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"}
+    ]
+  },
   "commit": {
-    "fromStates": ["ready"],
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
       "action": "transform.scale1d",
       "params": {
-        "center": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "origin"
-            }
-          ]
-        },
-        "referenceA": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "axisPoint"
-            }
-          ]
-        },
-        "referenceB": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "referenceB"
-            }
-          ]
-        },
-        "targets": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "targets"
-            }
-          ]
-        }
+        "targets": {"kind": "definition", "name": "selectedObjects"},
+        "origin": {"kind": "definition", "name": "scaleOrigin"},
+        "axis": {"kind": "definition", "name": "scaleAxis"},
+        "factor": {"kind": "definition", "name": "scaleFactor"}
       }
     }
-  },
-  "key": "1",
-  "produces": {
-    "typology": "spatial.shape.transform.scale1d"
   }
 }

@@ -10,6 +10,7 @@ import { admitSpawnedJob, loadedWgpuHandles, pendingTurnEffects, shellFrameAnswe
 import { actorTurnChains, extensionRequestActivationReason, getShardClient, serializeWgpuActorCall, submitTurn } from "../../🧵️shard-and-actor-calls/🟦️.ts";
 import { yieldWgpuUi } from "../../🍽️ui-intake-and-route/🟦️.ts";
 import { wgpuDocumentEffectHandoffs } from "../../📥️operation-document-load/🟦️.ts";
+import { EXTENSION_NOTIFICATION_REQUEST, EXTENSION_SESSION_CAPABILITIES, extensionSession, hostExtensionSessions, stampExtensionSession } from "../../../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
 import { createRetiredRequests, retiredResponsesOnly } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/retired.ts";
 import { driveInboundRequest, INBOUND_REQUEST_TURN_BUDGET } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/🟦️.ts";
 import { shellFrameBytes, wireTurnStatusTag, type WireVariant } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
@@ -186,6 +187,11 @@ export function createRequestActor({ state, pluginId, registry, captureExtension
     return answer.result.ok;
   };
   const dispatchInvokeExtension = async (instanceId: number, extensionId: string, capability: string, requestJson: string, req: bigint): Promise<InvocationResponse> => {
+    const session = extensionSession(pluginId, instanceId);
+    if (req === EXTENSION_NOTIFICATION_REQUEST) {
+      await hostExtensionSessions.notify(session, extensionId, capability, requestJson);
+      return { output: null, mutations: [], inverseGroup: { invocationId: "", mutations: [], inverseMutations: [] }, diagnostics: [], requestedEffects: [], events: [] };
+    }
     const completion = captureExtensionCompletion(instanceId, req);
     let outcome: { readonly ok: Uint8Array } | { readonly fault: Uint8Array };
     try {
@@ -195,7 +201,11 @@ export function createRequestActor({ state, pluginId, registry, captureExtension
         message: "extension.invoke-unavailable",
         scope: { pluginId: extensionId, instanceId: String(instanceId) }, retryable: false,
       });
-      const raw = await extension.invoke(capability, requestJson, { originInstanceId: instanceId });
+      const deliver = extension.invoke;
+      if (EXTENSION_SESSION_CAPABILITIES.includes(capability)) {
+        hostExtensionSessions.note(session, extensionId, (name, request) => deliver.call(extension, name, request, { originInstanceId: instanceId }));
+      }
+      const raw = await extension.invoke(capability, stampExtensionSession(capability, requestJson, session), { originInstanceId: instanceId });
       completion.assertActive();
       outcome = { ok: raw };
     } catch (error) {

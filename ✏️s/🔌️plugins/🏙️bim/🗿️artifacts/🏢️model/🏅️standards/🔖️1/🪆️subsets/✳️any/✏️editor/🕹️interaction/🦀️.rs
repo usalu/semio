@@ -99,6 +99,7 @@ pub fn element_topology(snapshot: &ModelSnapshot) -> DomainTopology {
             }
         }
     }
+    ordered.extend(snapshot.groups.keys().map(|id| node("group", id, None)));
     DomainTopology { ordered }
 }
 

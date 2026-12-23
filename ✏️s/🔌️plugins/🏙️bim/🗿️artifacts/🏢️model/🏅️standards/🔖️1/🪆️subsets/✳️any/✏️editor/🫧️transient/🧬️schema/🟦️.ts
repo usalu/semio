@@ -1,7 +1,7 @@
-const exact = (value: unknown, at: string, keys: readonly string[]): Record<string, unknown> => {
+const exact = (value: unknown, at: string, keys: readonly string[], optional: readonly string[] = []): Record<string, unknown> => {
   if (value === null || typeof value !== "object" || Array.isArray(value)) throw new TypeError(`${at} must be an object`);
   const row = value as Record<string, unknown>;
-  for (const key of Object.keys(row)) if (!keys.includes(key)) throw new TypeError(`${at}.${key} is unknown`);
+  for (const key of Object.keys(row)) if (!keys.includes(key) && !optional.includes(key)) throw new TypeError(`${at}.${key} is unknown`);
   for (const key of keys) if (!(key in row)) throw new TypeError(`${at}.${key} is required`);
   return row;
 };
@@ -21,19 +21,36 @@ export interface BimMark {
   closed: boolean;
   points: number[];
   text: string;
+  heights?: number[];
 }
-/** 🫧️ The marks a tool shows over its window. */
+/** 🔤️ A text being edited where it stands. */
+export interface BimTextEdit {
+  element: string;
+  at: number[];
+  text: string;
+  multiline: boolean;
+  name: string;
+}
+/** 🫧️ The marks a tool shows over its window, whether a gesture runs and the text being edited. */
 export interface BimPreview {
   marks: BimMark[];
+  running: boolean;
+  edit?: BimTextEdit;
 }
 const member = <T extends string>(value: unknown, at: string, allowed: readonly T[]): T => { if (typeof value !== "string" || !(allowed as readonly string[]).includes(value)) throw new TypeError(`${at} must be one of ${allowed.join(", ")}`); return value as T; };
 const parseMark = (value: unknown, at: string): BimMark => {
-  const row = exact(value, at, ["shape", "style", "closed", "points", "text"]);
-  return { shape: member(row.shape, `${at}.shape`, SHAPES), style: member(row.style, `${at}.style`, STYLES), closed: flag(row.closed, `${at}.closed`), points: list(row.points, `${at}.points`, num), text: text(row.text, `${at}.text`) };
+  const row = exact(value, at, ["shape", "style", "closed", "points", "text"], ["heights"]);
+  return { ...("heights" in row ? { heights: list(row.heights, `${at}.heights`, num) } : {}), shape: member(row.shape, `${at}.shape`, SHAPES), style: member(row.style, `${at}.style`, STYLES), closed: flag(row.closed, `${at}.closed`), points: list(row.points, `${at}.points`, num), text: text(row.text, `${at}.text`) };
+};
+const parseEdit = (value: unknown, at: string): BimTextEdit => {
+  const row = exact(value, at, ["element", "at", "text", "multiline", "name"]);
+  const place = list(row.at, `${at}.at`, num);
+  if (place.length !== 2) throw new TypeError(`${at}.at must hold two numbers`);
+  return { element: text(row.element, `${at}.element`), at: place, text: text(row.text, `${at}.text`), multiline: flag(row.multiline, `${at}.multiline`), name: text(row.name, `${at}.name`) };
 };
 const parsePreview = (value: unknown, at: string): BimPreview => {
-  const row = exact(value, at, ["marks"]);
-  return { marks: list(row.marks, `${at}.marks`, parseMark) };
+  const row = exact(value, at, ["marks", "running"], ["edit"]);
+  return { marks: list(row.marks, `${at}.marks`, parseMark), running: flag(row.running, `${at}.running`), ...("edit" in row ? { edit: parseEdit(row.edit, `${at}.edit`) } : {}) };
 };
 /** 🪜️ The step the gesture of one tool has reached. */
 export interface BimGestureStage {
@@ -50,17 +67,19 @@ export interface BimWindowTransient {
   pointerGeneration: number;
   preview: BimPreview;
   gesture: BimGestureStage;
+  enteredGroup: string;
 }
 /** 🧬️ The one `set` mutation of BimWindowTransient: every field. */
 export type BimWindowTransientMutation = { kind: "set" } & BimWindowTransient;
 /** 🚪️ Parses one exact BimWindowTransient. */
 export function parseBimWindowTransient(value: unknown): BimWindowTransient {
-  const row = exact(value, "$", ["engagementInput", "pointerGeneration", "preview", "gesture"]);
+  const row = exact(value, "$", ["engagementInput", "pointerGeneration", "preview", "gesture", "enteredGroup"]);
   return {
     engagementInput: text(row.engagementInput, "$.engagementInput"),
     pointerGeneration: count(row.pointerGeneration, "$.pointerGeneration"),
     preview: parsePreview(row.preview, "$.preview"),
     gesture: parseGesture(row.gesture, "$.gesture"),
+    enteredGroup: text(row.enteredGroup, "$.enteredGroup"),
   };
 }
 /** 🔁️ Applies one exact BimWindowTransient mutation. */

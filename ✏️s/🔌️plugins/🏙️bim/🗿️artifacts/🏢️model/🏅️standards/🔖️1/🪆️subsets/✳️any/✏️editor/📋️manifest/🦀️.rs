@@ -70,6 +70,18 @@ fn bim_action_args(id: &str) -> Vec<ActionArgDef> {
         "editClassification" => vec![one("id", |labels| labels.arg_entity, "classification-system").required(), text("op", |labels| labels.arg_operation).required(), text("code", |labels| labels.arg_classification_code), text("title", |labels| labels.arg_classification_title), one("parent", |labels| labels.arg_parent, picks::CLASSIFICATION_CODE)],
         "searchClassification" => vec![one("system", |labels| labels.arg_classification_system, "classification-system").required(), text("query", |labels| labels.arg_query)],
         "placeElements" => vec![ids(), text("at", |labels| labels.arg_position).required()],
+        "importIssues" => {
+            use semio_s_artifact_bim_model_commands::editor::bim::commands::import_issues::{ACCEPT, MAXIMUM_BYTES, MEDIA_TYPE};
+            let hidden = |mut declared: ActionArgDef| {
+                declared.presentation = Some(semio_framework::ArgPresentation::Hidden);
+                declared
+            };
+            vec![
+                hidden(ActionArgDef::text("fileAccept", LocalizedLabel::native("Accepted files", "Angenommene Dateien")).default_value(&ACCEPT.to_string())),
+                hidden(ActionArgDef::text("fileMediaType", LocalizedLabel::native("Media type", "Medientyp")).default_value(&MEDIA_TYPE.to_string())),
+                hidden(ActionArgDef::number("fileMaximumBytes", LocalizedLabel::native("Largest file in bytes", "Größte Datei in Byte")).default_value(&MAXIMUM_BYTES)),
+            ]
+        }
         "exportModel" => vec![formats(crate::editor::bim::commands::export_model::FORMATS)],
         "exportSheets" => vec![formats(&["pdf", "svg"]), one("sheet", |labels| labels.arg_sheet, "sheet")],
         "exportScheduleCsv" => vec![one("id", |labels| labels.arg_entity, "schedule")],
@@ -81,13 +93,13 @@ fn bim_action_args(id: &str) -> Vec<ActionArgDef> {
 /// 🗂️ The whole-artifact verbs, each with its footer category: they need no window, so they are declared as commands, not as window actions.
 pub const ARTIFACT_COMMAND_CATEGORIES: &[(&str, &str)] = &[
     ("createEntity", "document"), ("deleteSelection", "document"), ("renameEntity", "document"), ("setField", "document"), ("editFamily", "document"), ("editSchedule", "document"), ("setOverride", "document"),
-    ("flipWalls", "document"), ("pasteInPlace", "document"), ("duplicateSelection", "document"), ("copyToStoreys", "document"), ("flipOpenings", "document"), ("attachWalls", "document"), ("joinWalls", "document"), ("unjoinWalls", "document"), ("attachWallBases", "document"), ("detachWalls", "document"), ("storeyUp", "document"), ("storeyDown", "document"), ("splitWall", "document"), ("setProperty", "document"), ("removeProperty", "document"),
+    ("flipWalls", "document"), ("pasteInPlace", "document"), ("duplicateSelection", "document"), ("groupSelection", "document"), ("ungroupSelection", "document"), ("removeFromGroup", "document"), ("copyToStoreys", "document"), ("flipOpenings", "document"), ("attachWalls", "document"), ("joinWalls", "document"), ("unjoinWalls", "document"), ("attachWallBases", "document"), ("detachWalls", "document"), ("storeyUp", "document"), ("storeyDown", "document"), ("splitWall", "document"), ("setProperty", "document"), ("removeProperty", "document"),
     ("setClassification", "document"), ("removeClassification", "document"), ("applyTemplate", "document"), ("editTemplate", "document"), ("editClassification", "document"), ("placeElements", "document"),
     ("raiseIssue", "document"), ("importIssues", "transfer"), ("applyConditions", "document"), ("clearConditions", "document"), ("analyseModel", "document"), ("exportModel", "transfer"), ("exportSheets", "transfer"),
 ];
 
 /// ⌨️ The keys of the commands that are no utility: history, the delete keys and the wall flip.
-pub const COMMAND_KEYBINDINGS: &[(&str, &str)] = &[("mod+z", "undo"), ("mod+shift+z", "redo"), ("delete", "deleteSelection"), ("backspace", "deleteSelection"), ("shift+f", "flipWalls"), ("mod+shift+v", "pasteInPlace"), ("mod+d", "duplicateSelection"), ("mod+a", "selectPlaced"), ("shift+a", "selectSimilar"), ("h", "hideElements"), ("j", "isolateElements"), ("shift+j", "showAllElements"), ("pageup", "viewStoreyUp"), ("pagedown", "viewStoreyDown"), ("shift+r", "attachWalls"), ("shift+o", "joinWalls"), ("alt+o", "unjoinWalls"), ("alt+arrowup", "storeyUp"), ("alt+arrowdown", "storeyDown"), ("shift+h", "applyConditions"), ("alt+h", "clearConditions")];
+pub const COMMAND_KEYBINDINGS: &[(&str, &str)] = &[("mod+z", "undo"), ("mod+shift+z", "redo"), ("delete", "deleteSelection"), ("backspace", "deleteSelection"), ("shift+f", "flipWalls"), ("mod+shift+v", "pasteInPlace"), ("mod+d", "duplicateSelection"), ("mod+g", "groupSelection"), ("mod+shift+g", "ungroupSelection"), ("mod+a", "selectPlaced"), ("shift+a", "selectSimilar"), ("h", "hideElements"), ("j", "isolateElements"), ("shift+j", "showAllElements"), ("pageup", "viewStoreyUp"), ("pagedown", "viewStoreyDown"), ("shift+r", "attachWalls"), ("shift+o", "joinWalls"), ("alt+o", "unjoinWalls"), ("alt+arrowup", "storeyUp"), ("alt+arrowdown", "storeyDown"), ("shift+h", "applyConditions"), ("alt+h", "clearConditions")];
 
 /// ⌨️ Every keybinding of the editor in registration order: the commands, the utilities and the keys of a gesture in progress. No key is bound twice.
 pub fn all_keybindings() -> Vec<(&'static str, &'static str)> {

@@ -266,6 +266,7 @@ fn hub_tail_envelope(value: &serde_json::Value) -> protocol::MutationEnvelope {
         inverse: protocol::InverseMutation { schema: protocol::SchemaId(text(&value["inverse"]["schema"])), payload: paged(&value["inverse"]) },
         timestamp: protocol::HybridLogicalTimestamp { actor: number(&value["timestamp"]["actor"]), physical_ms: number(&value["timestamp"]["physical_ms"]), logical: number(&value["timestamp"]["logical"]) },
         transaction: None, verb: None, line: value["line"].as_str().map(str::to_owned),
+        references: None,
     }
 }
 

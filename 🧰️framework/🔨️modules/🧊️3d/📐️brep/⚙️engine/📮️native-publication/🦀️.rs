@@ -78,6 +78,25 @@ impl Brep {
         self.native.merge_representation(imported)
     }
 
+    /// 🎯️ A live handle on the face `face` of `source`, exactly as it is: its surface and trim loops are merged into
+    /// the session, so area and offset answer for curved faces too.
+    pub fn adopt_face_sync(&mut self, source: &Body, face: semio_framework_3d_brep_representation::arena::FaceId) -> Result<GeometryHandle, BrepError> {
+        if source.faces.get(face).is_none() {
+            return Err(BrepError::InvalidInput("the body has no such face".into()));
+        }
+        let map = self.native.body.merge(source);
+        Ok(self.native.register_face(map.faces[&face]))
+    }
+
+    /// 🎯️ A live handle on the edge `edge` of `source`, exactly as it is.
+    pub fn adopt_edge_sync(&mut self, source: &Body, edge: semio_framework_3d_brep_representation::arena::EdgeId) -> Result<GeometryHandle, BrepError> {
+        if source.edges.get(edge).is_none() {
+            return Err(BrepError::InvalidInput("the body has no such edge".into()));
+        }
+        let map = self.native.body.merge(source);
+        Ok(self.native.mint(GeometryKind::Edge, Entity::Edge(map.edges[&edge])))
+    }
+
     /// 🪪️ Enumerates registered handles for explicit session operation claims.
     pub fn live_handles(&self) -> std::collections::HashSet<String> {
         self.native.live_handles()

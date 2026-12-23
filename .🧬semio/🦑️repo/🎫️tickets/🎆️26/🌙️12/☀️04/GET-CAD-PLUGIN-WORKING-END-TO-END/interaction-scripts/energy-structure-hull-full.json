@@ -1,0 +1,22 @@
+[
+ ["pointer.move", [0, 0, 0]],
+ ["mode.2points"],
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [8, 6, 0]],
+ ["back"],
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [8, 6, 0]],
+ {"event": "type", "value": 10},
+ ["set.width", 8],
+ ["confirm"],
+ {"event": "type", "value": 2.8},
+ ["set.storeys", 3],
+ {"event": "key", "key": "]"},
+ {"event": "key", "key": "["},
+ ["back"],
+ ["confirm"],
+ ["pointer.move", [0, 0, 9]],
+ {"event": "key", "key": "s"},
+ ["set.height", 3],
+ ["confirm"]
+]

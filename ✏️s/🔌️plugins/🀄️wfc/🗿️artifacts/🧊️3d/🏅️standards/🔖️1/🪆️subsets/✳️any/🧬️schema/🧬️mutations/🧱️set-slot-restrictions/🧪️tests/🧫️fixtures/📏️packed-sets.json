@@ -1,0 +1,34 @@
+{
+  "slots": [
+    "a",
+    "bé",
+    "c"
+  ],
+  "tiles": [
+    "x",
+    "y"
+  ],
+  "layout": "b79d75596353905eba5955efc1e0624c38f22db390fbd8825d33f1ec48fb5b63",
+  "sets": [
+    [],
+    [
+      1
+    ],
+    [
+      0,
+      1
+    ]
+  ],
+  "packedSets": "AAABAAEAAgAAAAEA",
+  "words": [
+    2,
+    65535,
+    0
+  ],
+  "packed": "AgD//wAA",
+  "largeSlots": 65536,
+  "largeCharacters": 174764,
+  "largeSha256": "5355d0a66b3d1a686d4a5f04c1421ab69353a7319a906394a56f1fa3eef4c45a",
+  "largestOperationBytes": 258048,
+  "truncatedSets": "AgAAAA=="
+}

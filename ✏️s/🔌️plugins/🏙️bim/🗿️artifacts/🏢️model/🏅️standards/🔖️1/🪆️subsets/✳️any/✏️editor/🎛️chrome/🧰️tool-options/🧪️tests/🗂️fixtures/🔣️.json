@@ -1,0 +1,11 @@
+{
+  "types": [["t-a", "A"], ["t-b", "B"], ["t-c", "C"]],
+  "cases": [
+    { "why": "nothing chosen or selected takes the first", "entries": [], "selected": [], "inUse": "t-a" },
+    { "why": "a selected library entry beats the first", "entries": [], "selected": ["x", "t-c"], "inUse": "t-c" },
+    { "why": "a chosen type beats the selection", "entries": [["wall.type", "t-b"]], "selected": ["t-c"], "inUse": "t-b" },
+    { "why": "a chosen type that is gone counts as not chosen", "entries": [["wall.type", "gone"]], "selected": ["t-c"], "inUse": "t-c" },
+    { "why": "an empty choice counts as not chosen", "entries": [["wall.type", ""]], "selected": [], "inUse": "t-a" },
+    { "why": "another tool's choice does not apply", "entries": [["slab.type", "t-b"]], "selected": [], "inUse": "t-a" }
+  ]
+}

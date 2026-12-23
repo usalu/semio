@@ -1,0 +1,14 @@
+{
+  "$comment": "Reproducible solver benchmark. `chain` models allow two patterns to touch when their ids differ by at most `band`; `distinct` models allow any two different patterns. `pinEvery` pins every n-th node to pattern 0. `step` also runs the case through job turns of `turnFuel` units (4096 when absent); its `units` column counts turns.",
+  "seed": 1,
+  "repeats": 5,
+  "cases": [
+    { "id": "grid64-p4", "width": 64, "height": 64, "patterns": 4, "model": "chain", "band": 1, "step": true },
+    { "id": "grid48-p64", "width": 48, "height": 48, "patterns": 64, "model": "chain", "band": 2, "step": false },
+    { "id": "grid24-p256", "width": 24, "height": 24, "patterns": 256, "model": "chain", "band": 8, "step": false },
+    { "id": "grid64-p4-pinned", "width": 64, "height": 64, "patterns": 4, "model": "chain", "band": 3, "pinEvery": 4, "step": false },
+    { "id": "clique10-p9-backtracking", "width": 10, "height": 0, "patterns": 9, "model": "distinct", "maxBacktracks": 20000, "step": false },
+    { "id": "grid16-p8-interactive", "width": 16, "height": 16, "patterns": 8, "model": "chain", "band": 2, "step": true },
+    { "id": "grid16-p8-short-turns", "width": 16, "height": 16, "patterns": 8, "model": "chain", "band": 2, "step": true, "turnFuel": 64 }
+  ]
+}

@@ -138,6 +138,12 @@ message UpdateParagraphStyle {
   double tracking = 7;
   string alignment = 8;
 }
+message UpdateCardFrame {
+  string page_id = 1;
+  string frame_id = 2;
+  optional string content = 3;
+  optional string link_id = 4;
+}
 message UpdateTextFrame {
   string page_id = 1;
   string frame_id = 2;
@@ -294,5 +300,6 @@ message LayoutMutation {
     DragFrames drag_frames = 46;
     RotateFrames rotate_frames = 47;
     ScaleFrames scale_frames = 48;
+    UpdateCardFrame update_card_frame = 60;
   }
 }

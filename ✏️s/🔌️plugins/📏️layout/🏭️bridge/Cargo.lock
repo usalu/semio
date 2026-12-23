@@ -9781,6 +9781,7 @@ dependencies = [
  "semio-s-artifact-draw-drawing-scene-mounted",
  "semio-s-artifact-draw-drawing-scene-paint",
  "semio-s-artifact-draw-drawing-structure",
+ "semio-s-artifact-draw-drawing-style",
  "semio-s-artifact-draw-drawing-transform",
  "semio-ui-contract",
  "semio-ui-locale",

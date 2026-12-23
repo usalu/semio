@@ -1,0 +1,235 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Core value",
+  "oneOf": [
+    {
+      "$ref": "#/definitions/number"
+    },
+    {
+      "$ref": "#/definitions/text"
+    },
+    {
+      "$ref": "#/definitions/boolean"
+    },
+    {
+      "$ref": "#/definitions/image"
+    },
+    {
+      "$ref": "#/definitions/empty"
+    },
+    {
+      "$ref": "#/definitions/color"
+    },
+    {
+      "$ref": "#/definitions/date"
+    },
+    {
+      "$ref": "#/definitions/dateTime"
+    },
+    {
+      "$ref": "#/definitions/duration"
+    },
+    {
+      "$ref": "#/definitions/quantity"
+    },
+    {
+      "$ref": "#/definitions/dictionary"
+    }
+  ],
+  "definitions": {
+    "number": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "const": "number"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "$schema",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "text": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "const": "text"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "$schema",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "boolean": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "const": "boolean"
+        },
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "$schema",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "const": "image"
+        },
+        "dataUrl": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "$schema",
+        "dataUrl"
+      ],
+      "additionalProperties": false
+    },
+    "empty": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "const": "empty"
+        }
+      },
+      "required": [
+        "$schema"
+      ],
+      "additionalProperties": false
+    },
+    "color": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "const": "color"
+        },
+        "red": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "green": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "blue": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "$schema",
+        "red",
+        "green",
+        "blue",
+        "alpha"
+      ],
+      "additionalProperties": false
+    },
+    "date": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "const": "date"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "$schema",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "dateTime": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "const": "dateTime"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?(Z|[+-]\\d{2}:\\d{2})?$"
+        }
+      },
+      "required": [
+        "$schema",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "duration": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "const": "duration"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^(PT0S|-?P(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+(\\.\\d{1,3})?S)?)?)$"
+        }
+      },
+      "required": [
+        "$schema",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "quantity": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "const": "quantity"
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "$schema",
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "dictionary": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "const": "dictionary"
+        }
+      },
+      "required": [
+        "$schema"
+      ]
+    }
+  }
+}

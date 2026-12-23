@@ -1,0 +1,124 @@
+/** 🧪️ The media clipboard port against real PNG bytes: publication, paste capture, routing, the import path and its limit, with `sharp` as the independent decoder. */
+import sharp from "sharp";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { AppDefinition } from "@semio-tech/framework";
+import {
+  fragmentPngBytesV1, MEDIA_CLIPBOARD_BYTES_ARG, MEDIA_CLIPBOARD_TYPES_ARG, mediaClipboardNoticeTextV1, mediaClipboardPortsV1,
+  pastedMediaImportEffectV1, preselectedFilesV1, readClipboardMediaV1, routeMediaFilesV1, systemPasteArgsV1, takePastedMediaV1,
+} from "../🟦️.ts";
+import { captureSystemMediaPaste, writeSystemClipboardText } from "../../🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import { documentTransferNoticeTextV1 } from "../../🧾️transfer-checkin-tutorial/🟦️.ts";
+import declaration from "../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/📋️media-clipboard-port.json";
+
+const PIXELS = Buffer.from([255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 0, 9, 8, 7, 255]);
+const png = async (): Promise<Uint8Array<ArrayBuffer>> => new Uint8Array(await sharp(PIXELS, { raw: { width: 2, height: 2, channels: 4 } }).png().toBuffer());
+const decoded = async (bytes: ArrayBuffer | Uint8Array): Promise<number[]> => Array.from(await sharp(Buffer.from(bytes as ArrayBuffer)).ensureAlpha().raw().toBuffer());
+const bytesOf = (blob: Blob): Promise<ArrayBuffer> => new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result as ArrayBuffer); reader.readAsArrayBuffer(blob); });
+const app = {
+  commands: [{ id: "importImage", args: [
+    { id: declaration.typesArg, schema: { kind: "string", options: declaration.mimeTypes.map((value) => ({ value })) } },
+    { id: declaration.bytesArg, schema: { kind: "number", max: declaration.maximumBytes } },
+  ] }],
+  modes: [],
+} as unknown as AppDefinition;
+const ports = mediaClipboardPortsV1(app);
+const port = ports[0]!;
+const fragment = async () => ({ schema: "s.raster.clipboard.v1", mediaType: { class: "twoD", form: "raster" }, dslText: "{\"version\":1}", packBytes: Array.from(await png()) });
+
+class FakeClipboardItem {
+  constructor(readonly items: Record<string, Blob>) {}
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("🖼️ media clipboard port", () => {
+  it("reads the declaration the manifest publishes and leaves other apps without a port", () => {
+    expect([MEDIA_CLIPBOARD_TYPES_ARG, MEDIA_CLIPBOARD_BYTES_ARG]).toEqual([declaration.typesArg, declaration.bytesArg]);
+    expect(port).toEqual({ action: "importImage", mimeTypes: declaration.mimeTypes, maximumBytes: declaration.maximumBytes });
+    expect(mediaClipboardPortsV1({ commands: [{ id: "paste", args: [] }], modes: [] } as unknown as AppDefinition)).toEqual([]);
+  });
+
+  it("publishes a raster fragment as a PNG other applications decode, with its text lane beside it", async () => {
+    const written: FakeClipboardItem[] = [];
+    vi.stubGlobal("ClipboardItem", FakeClipboardItem);
+    vi.stubGlobal("navigator", { clipboard: { write: async (items: FakeClipboardItem[]) => void written.push(...items), writeText: vi.fn() } });
+    expect(await writeSystemClipboardText(await fragment())).toBe(true);
+    expect(await decoded(await bytesOf(written[0]!.items["image/png"]!))).toEqual(Array.from(PIXELS));
+    expect(new TextDecoder().decode(await bytesOf(written[0]!.items["text/plain"]!))).toBe("{\"version\":1}");
+    expect(fragmentPngBytesV1({ mediaType: { class: "text", form: "document" }, packBytes: Array.from(await png()) })).toBeUndefined();
+  });
+
+  it("says why an image stayed off the system clipboard and still writes the text", async () => {
+    const writeText = vi.fn(async () => {});
+    const refused: string[] = [];
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await writeSystemClipboardText(await fragment(), (notice) => refused.push(notice));
+    vi.stubGlobal("ClipboardItem", FakeClipboardItem);
+    vi.stubGlobal("navigator", { clipboard: { writeText, write: async () => { throw new DOMException("no", "NotAllowedError"); } } });
+    await writeSystemClipboardText(await fragment(), (notice) => refused.push(notice));
+    expect(refused).toEqual(["copy-unsupported", "copy-denied"]);
+    expect(writeText).toHaveBeenCalledTimes(2);
+    for (const notice of ["copy-unsupported", "copy-denied", "paste-unsupported", "paste-denied", "paste-type"] as const) {
+      expect(mediaClipboardNoticeTextV1(notice, "de-CH")).not.toBe(mediaClipboardNoticeTextV1(notice, "en-GB"));
+    }
+  });
+
+  it("captures the images of a native paste and offers them exactly once", async () => {
+    const target = new EventTarget();
+    const read = captureSystemMediaPaste(target);
+    const file = new File([await png()], "shot.png", { type: "image/png" });
+    target.dispatchEvent(Object.assign(new Event("paste"), { clipboardData: { items: [{ kind: "file", type: "image/png", getAsFile: () => file }], getData: () => "" } }));
+    const pasted = await read();
+    expect(pasted).toEqual({ text: undefined, files: [file], captured: true });
+    expect(systemPasteArgsV1([], { ...pasted, files: [] })).toEqual({});
+    const token = systemPasteArgsV1(ports, pasted).systemMedia;
+    expect(takePastedMediaV1(token)).toEqual([file]);
+    expect(takePastedMediaV1(token)).toBeUndefined();
+  });
+
+  it("places a file under the type of its content and leaves what no port lists", async () => {
+    const shot = new File([await png()], "shot.bin", { type: "" });
+    const other = new File(["{}"], "a.semio", { type: "" });
+    const large = new File([await png(), new Uint8Array(port.maximumBytes)], "large.png", { type: "image/png" });
+    const routed = await routeMediaFilesV1(ports, [shot, other, large]);
+    expect(routed.groups.map((group) => [group.port.action, group.files.map((file) => [file.name, file.type])])).toEqual([["importImage", [["shot.bin", "image/png"]]]]);
+    expect(await decoded(await bytesOf(routed.groups[0]!.files[0]!))).toEqual(Array.from(PIXELS));
+    expect(routed.unrouted).toEqual([other]);
+    expect(routed.refused).toEqual([{ file: large, maximumBytes: port.maximumBytes }]);
+  });
+
+  it("imports a pasted PNG through the bounded file path without losing a pixel", async () => {
+    const file = new File([await png()], "shot.png", { type: "image/png" });
+    const effect = pastedMediaImportEffectV1(port, [file]);
+    expect(effect).toMatchObject({ requestFileOpen: { importAction: "importImage", readAs: "dataUrl", maxFileBytes: declaration.maximumBytes, multiple: false } });
+    const [opened] = await readSelectedFilesBoundedV1(preselectedFilesV1(effect as object)!, "dataUrl", port.maximumBytes, { signal: new AbortController().signal, progress: () => {} });
+    expect(await decoded(Buffer.from(opened!.contents.split(",")[1]!, "base64"))).toEqual(Array.from(PIXELS));
+  });
+
+  it("labels a bounded file with its own media type, or as unspecified bytes when it has none that is valid", async () => {
+    for (const [type, label] of [["image/png", "image/png"], ["image/jpeg", "image/jpeg"], ["", "application/octet-stream"], ["png", "application/octet-stream"]] as const) {
+      const [opened] = await readSelectedFilesBoundedV1([new File([new Uint8Array([1, 2, 3])], "a", { type })], "dataUrl", port.maximumBytes, { signal: new AbortController().signal, progress: () => {} });
+      expect(opened!.contents).toBe(`data:${label};base64,AQID`);
+    }
+  });
+
+  it("refuses a pasted image above the limit with that number in English and German", async () => {
+    const file = new File([new Uint8Array(port.maximumBytes + 1)], "large.png", { type: "image/png" });
+    const refusal = await readSelectedFilesBoundedV1([file], "dataUrl", port.maximumBytes, { signal: new AbortController().signal, progress: () => {} }).catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(FileOpenSizeRefusalV1);
+    expect(documentTransferNoticeTextV1("import-size-limit", file.name, "en", port.maximumBytes)).toContain("16.0 MiB");
+    expect(documentTransferNoticeTextV1("import-size-limit", file.name, "de", port.maximumBytes)).toContain("16,0 MiB");
+  });
+
+  it("reads the clipboard for a menu paste and names a refusal", async () => {
+    const blob = new Blob([await png()], { type: "image/png" });
+    vi.stubGlobal("navigator", { clipboard: { read: async () => [{ types: ["image/png"], getType: async () => blob }] } });
+    const read = await readClipboardMediaV1();
+    expect(read.kind === "read" && await decoded(await bytesOf(read.files[0]!))).toEqual(Array.from(PIXELS));
+    vi.stubGlobal("navigator", { clipboard: { read: async () => { throw new DOMException("no", "NotAllowedError"); } } });
+    expect(await readClipboardMediaV1()).toEqual({ kind: "refused", reason: "paste-denied" });
+    vi.stubGlobal("navigator", { clipboard: {} });
+    expect(await readClipboardMediaV1()).toEqual({ kind: "refused", reason: "paste-unsupported" });
+  });
+});

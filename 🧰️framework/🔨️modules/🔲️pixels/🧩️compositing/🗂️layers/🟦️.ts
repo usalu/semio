@@ -1,7 +1,7 @@
 /** 🗂️ Retained preparation of centered raster layers for the shared compositor. */
 import type {WorkRetirement} from "@semio-tech/framework-2d-js/retire";
 import {validateExtent,validateImage,type PixelImage,type PixelProgress} from "../../✍️editing/🟦️.ts";
-import {CompositeJob,inverse,multiply,type CompositeAffine,type CompositeBlend,type CompositeLayer,type CompositeMask} from "../🟦️.ts";
+import {CompositeJob,inverse,multiply,type Effect,type CompositeAffine,type CompositeBlend,type CompositeLayer,type CompositeMask} from "../🟦️.ts";
 
 /** 🎭️ Effective coverage of imported RGBA masks, shared by compositing and mask authoring. */
 export function maskCoverage(red:number,green:number,blue:number,alpha:number):number {
@@ -10,9 +10,10 @@ export function maskCoverage(red:number,green:number,blue:number,alpha:number):n
 
 export type RasterStackTransform={x:number;y:number;a:number;b:number;c:number;d:number};
 export type RasterStackMask={enabled:boolean;linked:boolean;invert:boolean;transform:RasterStackTransform;width?:number|null;height?:number|null;imageKey?:string|null};
-type Properties={id:string;visible:boolean;opacity:number;blendMode:CompositeBlend;transform:RasterStackTransform};
-export type RasterStackLayer=Properties&({kind:"pixel";width?:number|null;height?:number|null;imageKey?:string|null;mask?:RasterStackMask|null}|{kind:"group";children:RasterStackLayer[];mask?:RasterStackMask|null}|{kind:"adjustment";adjustmentKind:"brightnessContrast";params:{brightness?:number;contrast?:number}});
-export type RasterStackInput={layers:RasterStackLayer[];images:Record<string,PixelImage>};
+export type RasterStackCanvas={x:number;y:number;width:number;height:number};
+type Properties={id:string;visible:boolean;clipping?:boolean;opacity:number;blendMode:CompositeBlend;transform:RasterStackTransform};
+export type RasterStackLayer=Properties&({kind:"pixel";width?:number|null;height?:number|null;imageKey?:string|null;mask?:RasterStackMask|null}|{kind:"group";children:RasterStackLayer[];mask?:RasterStackMask|null}|{kind:"adjustment";adjustmentKind:"brightnessContrast";params:{brightness?:number;contrast?:number}}|{kind:"effect";effect:Effect;mask?:RasterStackMask|null});
+export type RasterStackInput={layers:RasterStackLayer[];images:Record<string,PixelImage>;canvas?:RasterStackCanvas};
 export type RasterStackResult={image:PixelImage;origin:readonly[number,number];empty:boolean};
 type Preparation={image:PixelImage;coverage:Uint8Array;offset:number};
 const identity:CompositeAffine=[1,0,0,1,0,0];
@@ -86,9 +87,9 @@ export class RasterStackJob {
             minX=Math.min(minX,px);maxX=Math.max(maxX,px);minY=Math.min(minY,py);maxY=Math.max(maxY,py);
           }
         }
-        if(layer.kind==="adjustment"&&"mask" in layer&&layer.mask!=null)invalid("Adjustment layers cannot own masks");
-        const mask=layer.kind==="adjustment"?null:layer.mask;
-        const properties={visible:layer.visible,opacity:mask?.enabled&&mask.imageKey==null&&mask.invert?0:layer.opacity,blend:layer.blendMode,transform:local,mask:maskFor(mask,local,matrix)};
+        if((layer.kind==="adjustment"||layer.kind==="effect")&&"mask" in layer&&layer.mask!=null)invalid("Adjustment layers cannot own masks");
+        const mask=layer.kind==="adjustment"||layer.kind==="effect"?null:layer.mask;
+        const properties={visible:layer.visible,clipping:layer.clipping??false,opacity:mask?.enabled&&mask.imageKey==null&&mask.invert?0:layer.opacity,blend:layer.blendMode,transform:local,mask:maskFor(mask,local,matrix)};
         if(!Number.isFinite(layer.opacity)||layer.opacity<0||layer.opacity>1)invalid("Invalid layer opacity");
         if(layer.kind==="pixel"){
           const key=String(nodes);images[key]={...image!};output.push({...properties,kind:"pixels",image:key});
@@ -96,13 +97,14 @@ export class RasterStackJob {
         else if(layer.kind==="adjustment"){
           if(layer.adjustmentKind!=="brightnessContrast"||!layer.params)invalid("Unsupported layer adjustment");
           output.push({...properties,kind:"adjustment",brightness:layer.params.brightness??0,contrast:layer.params.contrast??0});
-        }else invalid("Unknown layer kind");
+        }else if(layer.kind==="effect")output.push({...properties,kind:"effect",effect:layer.effect});
+        else invalid("Unknown layer kind");
       }
       return output;
     };
     const layers=compile(input.layers,identity,0,true);
-    this.empty=minX===Infinity;this.origin=this.empty?[0,0]:[minX,minY];
-    this.composite=new CompositeJob({width:this.empty?1:Math.max(1,Math.ceil(maxX-minX)),height:this.empty?1:Math.max(1,Math.ceil(maxY-minY)),origin:this.origin,layers,images});this.compositeTotal=this.composite.progress().total;
+    this.empty=minX===Infinity;const canvas=input.canvas;this.origin=canvas?[canvas.x,canvas.y]:this.empty?[0,0]:[minX,minY];
+    this.composite=new CompositeJob({width:canvas?canvas.width:this.empty?1:Math.max(1,Math.ceil(maxX-minX)),height:canvas?canvas.height:this.empty?1:Math.max(1,Math.ceil(maxY-minY)),origin:this.origin,layers,images});this.compositeTotal=this.composite.progress().total;
   }
 
   advance(budget=65536):PixelProgress {

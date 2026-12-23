@@ -31,6 +31,6 @@ export function useArtifactOpening(core: ShellCoreAfterDirectoryLaneAndLayout) {
   return {
     openingPreferences, appRouter, routerFaultByPluginId, dispatchSetDefaultApp, dispatchClearDefaultApp, dispatchSetMergePolicy,
     openArtifactWithAppRef, openReadySpaceArtifactCreation, defaultAppsHost, defaultAppsHostRef, conflictsHost,
-    conflictsHostRef, openWithEntries, hasOpenArtifactSurfaces
+    conflictsHostRef, openWithEntries, hasOpenArtifactSurfaces, dispatchResolveConflict
   };
 }

@@ -155,7 +155,7 @@ pub fn retained_canvas_pan_utility_at(window_id: &str, x: f32, y: f32) -> bool {
         let Some(retained) = engine.tree(window_id).and_then(|tree| tree.node(node)) else { return false };
         let UiNode::ComponentScene(scene) = &retained.spec.0 else { return false };
         scene.component_kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d
-            && semio_renderer_wgpu_scene_state::canvas_active_utility(scene).as_deref() == Some("transformMove")
+            && (semio_renderer_wgpu_scene_state::canvas_space_held() || semio_renderer_wgpu_scene_state::canvas_active_utility(scene).as_deref() == Some("transformMove"))
     })
 }
 

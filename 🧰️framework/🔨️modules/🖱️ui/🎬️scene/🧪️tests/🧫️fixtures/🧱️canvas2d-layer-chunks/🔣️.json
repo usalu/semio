@@ -1,0 +1,8 @@
+{
+  "$comment": "🧱️ Random edit sequences over a canvas-2d picture. A generator word is state = state * 48271 mod 2147483647 starting at each seed. Rust (🔬️plane-unit) holds what a host keeps by chunk key and patches only changed chunks; TypeScript (🧱️canvas2d-layer-chunks) holds the base picture and applies replacing overlay records. Both must equal the full picture after every step.",
+  "capacity": 2048,
+  "records": 160,
+  "steps": 120,
+  "seeds": [1, 7, 4242],
+  "maximumMeanResentShare": 0.3
+}

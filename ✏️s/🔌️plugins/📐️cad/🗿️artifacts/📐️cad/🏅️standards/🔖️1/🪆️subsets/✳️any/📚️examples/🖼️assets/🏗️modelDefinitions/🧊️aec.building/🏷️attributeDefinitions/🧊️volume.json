@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.solid.volume",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Volume",
+      "de": "Volumen"
+    },
+    "reuse": {
+      "en": "Volume",
+      "de": "Volumen"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Volume of the solid.",
+      "de": "Volumen des Körpers."
+    },
+    "reuse": {
+      "en": "Volume of the solid.",
+      "de": "Volumen des Körpers."
+    }
+  },
+  "field": "volume",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m³",
+    "minimum": 0,
+    "maximum": 1000000000000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

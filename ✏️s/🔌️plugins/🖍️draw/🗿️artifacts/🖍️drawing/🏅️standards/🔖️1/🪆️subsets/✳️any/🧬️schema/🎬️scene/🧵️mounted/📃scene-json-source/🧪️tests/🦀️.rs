@@ -35,6 +35,7 @@ fn viewer_projection_preserves_frame_groups_and_vector_path() {
                 id: node["group"].as_str().unwrap().into(),
                 opacity: node["groupOpacity"].as_f64().unwrap(),
                 blend_mode: "normal".into(),
+                effect: None,
             }],
             transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
             opacity: node["opacity"].as_f64().unwrap(),
@@ -134,15 +135,15 @@ fn normalize_numbers(value: Value) -> Value {
 fn viewer_images_share_asset_id_without_repeating_uri() {
     let fixture: Value = serde_json::from_str(include_str!("image-references.json")).unwrap();
     let asset = fixture["assetId"].as_str().unwrap();
-    let SceneJsonValue::Object(keys) = image_field(asset, 1.0, 1.0, &[]).unwrap() else { panic!("expected image object") };
+    let SceneJsonValue::Object(keys) = image_field(asset, 1.0, 1.0, None, &[]).unwrap() else { panic!("expected image object") };
     assert_eq!(keys, &["assetId", "width", "height"]);
     for image in fixture["images"].as_array().unwrap() {
         let width = image["width"].as_f64().unwrap();
         let height = image["height"].as_f64().unwrap();
-        let SceneJsonValue::Node(JsonWriteNode::String(id)) = image_field(asset, width, height, &[0]).unwrap() else { panic!("expected asset ID") };
+        let SceneJsonValue::Node(JsonWriteNode::String(id)) = image_field(asset, width, height, None, &[0]).unwrap() else { panic!("expected asset ID") };
         assert_eq!(id, image["assetId"].as_str().unwrap());
         assert_ne!(id, fixture["uri"].as_str().unwrap());
-        assert!(matches!(image_field(asset, width, height, &[1]).unwrap(), SceneJsonValue::Node(JsonWriteNode::Number(Number::Float(value))) if value == width));
-        assert!(matches!(image_field(asset, width, height, &[2]).unwrap(), SceneJsonValue::Node(JsonWriteNode::Number(Number::Float(value))) if value == height));
+        assert!(matches!(image_field(asset, width, height, None, &[1]).unwrap(), SceneJsonValue::Node(JsonWriteNode::Number(Number::Float(value))) if value == width));
+        assert!(matches!(image_field(asset, width, height, None, &[2]).unwrap(), SceneJsonValue::Node(JsonWriteNode::Number(Number::Float(value))) if value == height));
     }
 }

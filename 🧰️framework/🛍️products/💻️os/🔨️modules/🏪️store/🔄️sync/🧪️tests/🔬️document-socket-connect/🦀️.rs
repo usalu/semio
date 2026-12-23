@@ -234,6 +234,7 @@ fn sized_envelope(index: usize, payload_bytes: usize) -> semio_os_spr::MutationE
         inverse: semio_os_spr::InverseMutation { schema: semio_os_spr::SchemaId("block.2d".into()), payload: semio_os_spr::CausalPayload::try_from_slice(&[]).unwrap() },
         timestamp: semio_os_spr::HybridLogicalTimestamp::new(1, 1),
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 

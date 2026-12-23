@@ -23,6 +23,7 @@
     "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutations.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/infinite/directed/presentation/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🧬️schema/🖼️presentation/🔣️.json",
+    "semio.dag.node-rows/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧬️schema/🏷️node-rows/🔣️.json",
     "semio://board/dag-input/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🧬️schema/🎯️dag-input/🔣️.json"
   }
 }

@@ -294,5 +294,5 @@ async fn moving_the_cursor_shows_the_rubber_band_and_writes_nothing() {
     rig.typed("0, 0");
     let moved = rig.nudge(step_delta("right_far"), [0.0, 0.0]);
     assert!(moved.mutations.is_empty() && walls_of(&rig).is_empty());
-    assert!(!rig.preview.to_text().is_empty(), "the tool shows its marks at the cursor");
+    assert!(!rig.preview.is_empty(), "the tool shows its marks at the cursor");
 }

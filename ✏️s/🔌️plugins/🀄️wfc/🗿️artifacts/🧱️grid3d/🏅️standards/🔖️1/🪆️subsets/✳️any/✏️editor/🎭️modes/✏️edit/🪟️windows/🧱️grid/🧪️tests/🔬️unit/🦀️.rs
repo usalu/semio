@@ -4,7 +4,6 @@
 use crate::editor::grid3d::window::Grid3dWindowConfig;
 use semio_plugin::plugin_app_close_prelude::SurfaceKind;
 use crate::editor::grid3d::modes::edit::windows::grid::*;
-use crate::standards::v1::subsets::any::io::text::inferences::scene_projection::grid_instances_json;
 
 #[test]
 fn the_window_kind_is_a_world3d_surface_bound_to_its_own_interaction_domain() {
@@ -16,12 +15,13 @@ fn the_window_kind_is_a_world3d_surface_bound_to_its_own_interaction_domain() {
 
 #[test]
 fn every_example_renders_a_non_empty_grid_scene() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for document in [crate::examples::blocks::snapshot(), crate::examples::pipes_3d::snapshot()] {
         let config = Grid3dWindowConfig::default();
-        let node = render(&document, &config, &[], None, UTILITY_SELECT, semio_ui_locale::Locale::En).expect("grid window renders");
+        let node = render(&document, &config, &[], None, UTILITY_SELECT, semio_ui_locale::Locale::En, None).expect("grid window renders");
         assert!(!format!("{node:?}").is_empty());
         let cells = (document.width * document.height * document.depth) as usize;
-        assert_eq!(grid_instances_json(&document).matches("\"meshId\"").count(), cells);
+        assert_eq!(scene(&document, &config, &[], None, UTILITY_SELECT).instances_json.matches("\"meshId\"").count(), cells);
     }
 }
 
@@ -30,16 +30,17 @@ fn every_example_renders_a_non_empty_grid_scene() {
 /// `interactionSelect` and the app never hears about the click at all.
 #[test]
 fn a_writing_utility_hands_the_pick_to_the_app_instead_of_the_framework_selection() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = crate::examples::blocks::snapshot();
     let config = Grid3dWindowConfig::default();
-    for (utility, expects_domain) in [(UTILITY_SELECT, true), (UTILITY_PIN, false), (UTILITY_MASK, false)] {
+    for (utility, expects_domain) in [(UTILITY_SELECT, true), (UTILITY_LASSO, true), (UTILITY_PIN, false), (UTILITY_MASK, false)] {
         let painted = scene(&document, &config, &[], None, utility);
         assert_eq!(painted.domain_id.as_deref(), expects_domain.then_some(INTERACTION_DOMAIN), "utility '{utility}' bound the wrong pick lane");
         assert_eq!(painted.domain_granularity_id.as_deref(), expects_domain.then_some(INTERACTION_GRANULARITY_CELL), "a domain-bound pick must spell the granularity, or the host prunes it as `handle`");
         let method = if expects_domain { "interactionSelect" } else { ACTION_WORLD_SELECT };
         assert!(painted.selection_json.contains(method), "utility '{utility}' must report through {method}: {}", painted.selection_json);
         assert!(painted.selection_json.contains(INTERACTION_GRANULARITY_CELL), "the selection lane must carry the cell granularity");
-        assert!(render(&document, &config, &[], None, utility, semio_ui_locale::Locale::En).is_ok(), "utility '{utility}' must still render");
+        assert!(render(&document, &config, &[], None, utility, semio_ui_locale::Locale::En, None).is_ok(), "utility '{utility}' must still render");
     }
 }
 

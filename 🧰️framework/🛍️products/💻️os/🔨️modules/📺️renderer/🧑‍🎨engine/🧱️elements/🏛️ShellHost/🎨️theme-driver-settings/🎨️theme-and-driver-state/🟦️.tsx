@@ -3,14 +3,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛�
 import { type LocalizedLabel } from "@semio-tech/framework";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { type UiPreferencesConfigMutation, setCustomDriver, setCustomTheme, setDriver, setKeybindingOverride as setKeybindingOverrideMutation, setTheme } from "@semio-tech/framework/config/mutations";
-import { buildKeysByActionId, builtinUiDrivers, builtinUiThemes, composeControlKeybindings, DEFAULT_UI_DRIVER, patchUiThemeGeometry, parseUiTheme, serializeUiTheme, type ThemeAppearanceName, type ThemePaletteGroup, UI_TERMINOLOGY_NATIVE, type UiDriver, type UiTheme } from "@semio-tech/ui-react";
+import { buildKeysByActionId, builtinUiDrivers, builtinUiThemes, composeControlKeybindings, SHELL_KEYBINDINGS, DEFAULT_UI_DRIVER, patchUiThemeGeometry, parseUiTheme, serializeUiTheme, type ThemeAppearanceName, type ThemePaletteGroup, UI_TERMINOLOGY_NATIVE, type UiDriver, type UiTheme } from "@semio-tech/ui-react";
 import { canonicalUiDriver, canonicalUiTheme, commitUiPreferenceOnLaneV1, foldUiPreferenceLanePageV1, LOCAL_ONLY_UI_PREFERENCE_VOCABULARY_V1, readUiPreferenceLane, UI_PREFERENCE_UNSHARED_TEXT_V1, UI_PREFERENCES_LANE_SCHEMA_V1, uiPreferenceEnvelopeTextV1, uiPreferenceLaneKeyV1 } from "../../../🎚️UiPreferences/🟦️.ts";
-import { buildOsCommands } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+import { buildOsCommands, showShortcutOverview } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { downloadMediaExport, requestFileOpen } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { manifestLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { resolveAppLabel, resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { type SettingsHostApi } from "../../../📌️ChromePanels/⚙️settings-general/🟦️.tsx";
+import { appShortcutRowsV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
+import { useShortcutOverviewKey } from "../../../📌️ChromePanels/⌨️settings-keybindings/🟦️.tsx";
 import { mintPreferenceLaneIdV1 } from "../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterArtifactOpening } from "../../📬️artifact-opening/🟦️.ts";
 
@@ -46,6 +48,20 @@ export function useThemeAndDriverState({ core }: { readonly core: ShellCoreAfter
     if (command !== undefined) return resolveManifestLabel(command.label as LocalizedLabel | string, uiTerminology, uiLocale);
     return null;
   }, [appLabelsOverlay, session?.app.actions, session?.app.commands, uiLocale, uiTerminology]);
+  const [shortcutQuery, setShortcutQuery] = useState("");
+  const shortcutLocale = uiLocale === "de" ? "de" : "en";
+  const shortcuts = useMemo(
+    () => ({
+      appRows: session ? appShortcutRowsV1(session.app, (label, locale) => resolveManifestLabel(label as LocalizedLabel | string, uiTerminology, locale)) : [],
+      overrides: uiKeybindingOverrides,
+      locale: shortcutLocale,
+      query: shortcutQuery,
+      setQuery: setShortcutQuery,
+    } as const),
+    [session?.app, uiKeybindingOverrides, shortcutLocale, shortcutQuery, uiTerminology],
+  );
+  const openShortcutOverview = useCallback(() => showShortcutOverview(dispatch), [dispatch]);
+  useShortcutOverviewKey(openShortcutOverview, uiKeybindingOverrides);
   const osCommands = useMemo(
     () => buildOsCommands(uiThemeList, [UI_TERMINOLOGY_NATIVE, ...(session?.app.terminologies ?? [])], activeIntroduction != null, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, uiTerminology, uiLocale, hasOpenArtifactSurfaces),
     [uiThemeList, session?.app.terminologies, activeIntroduction, uiLocale, uiTerminology, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, hasOpenArtifactSurfaces],
@@ -202,7 +218,7 @@ export function useThemeAndDriverState({ core }: { readonly core: ShellCoreAfter
     dispatch({ type: "SET_UI_THEME_DRAFT", value: null });
     commitUiPreference(setTheme("semio"));
   }, [commitUiPreference]);
-  return { operationRevealDelay, operationRevealDelayBounds, uiThemeBase, commitUiPreference, dispatch, uiThemeId, uiDriverDraft, uiDriver, noteOsCommand, uiDriverId, session, uiTerminology, uiDriverList, uiAppearance, uiLayout, mobile, dockLayoutStore, dockUiStateStore, uiLocale, uiThemeDirty, uiThemeList, setThemeId, setThemeColor, setThemeSpacing, setThemeFontStack, setThemeStroke, setThemeRadius, setThemeOpacity, setThemeMetric, setThemeAppearancePaint, resetTheme, controlKeybindings, controlKeybindingLabel, locks, mergePolicy, dispatchSetMergePolicy, displayHostRef, displayHost, defaultAppsHostRef, conflictsHostRef, defaultAppsHost, conflictsHost, hubPluginSource, registry, extensionRegistry, extensionIdSet, pluginSource, loadedPlugins, pluginStatusById, primaryPluginId, catalog, extensionLedger, installPlugin, uninstallPlugin, reloadPlugin, installExtension, installExtensionFromFile, uninstallExtension, setExtensionEnabled, agentBridge, onActionStable, pluginInstallAbortsRef, uiLocaleRef, installingPluginIds, toolRunPanelNode, focusedProgram, keysByActionId, osCommands };
+  return { shortcuts, operationRevealDelay, operationRevealDelayBounds, uiThemeBase, commitUiPreference, dispatch, uiThemeId, uiDriverDraft, uiDriver, noteOsCommand, uiDriverId, session, uiTerminology, uiDriverList, uiAppearance, uiLayout, mobile, dockLayoutStore, dockUiStateStore, uiLocale, uiThemeDirty, uiThemeList, setThemeId, setThemeColor, setThemeSpacing, setThemeFontStack, setThemeStroke, setThemeRadius, setThemeOpacity, setThemeMetric, setThemeAppearancePaint, resetTheme, controlKeybindings, controlKeybindingLabel, locks, mergePolicy, dispatchSetMergePolicy, displayHostRef, displayHost, defaultAppsHostRef, conflictsHostRef, defaultAppsHost, conflictsHost, hubPluginSource, registry, extensionRegistry, extensionIdSet, pluginSource, loadedPlugins, pluginStatusById, primaryPluginId, catalog, extensionLedger, installPlugin, uninstallPlugin, reloadPlugin, installExtension, installExtensionFromFile, uninstallExtension, setExtensionEnabled, agentBridge, onActionStable, pluginInstallAbortsRef, uiLocaleRef, installingPluginIds, toolRunPanelNode, focusedProgram, keysByActionId, osCommands };
 }
 
 /** 💾 Builds the theme save callbacks and the settings host ref. */

@@ -1,8 +1,8 @@
 /** 🔺️ BIM model diff schema — a sparse per-collection keyed delta; absent collections are untouched. */
-import { parseDesignOption, parseElementMembership, parseOptionGroup, parseWorkset } from "../🟦️.ts";
-import { parseAnnotationAnchor, parseAnnotationStyle, parseAreaMeasure, parseAreaScheme, parseAxis, parseBaluster, parseBeam, parseBeamType, parseBuilding, parseCeiling, parseCeilingType, parseClashRef, parseClashSet, parseClassificationItem, parseClassificationSet, parseClassificationSystem, parseColumn, parseColumnType, parseComponent, parseComponentOverride, parseCurtainGrid, parseCurtainPanel, parseCurtainPanelOverride, parseCurtainWall, parseCurtainWallType, parseDetailLevel, parseDimension, parseDimensionUnit, parseDoorLeaves, parseDoorType, parseElementSelector, parseEndJoin, parseExprPoint3, parseFamily, parseFamilyCategory, parseFamilyParameter, parseFamilySolid, parseGridLine, parseInfill, parseIssue, parseIssueComment, parseIssuePriority, parseIssueStatus, parseIssueViewpoint, parseLayer, parseLeader, parseLocationLine, parseMaterial, parseMaterialCategory, parseMepElement, parseMepShape, parseMepSystem, parseOpening, parseOpeningKind, parseOrientation, parsePaper, parseParameterKind, parsePhase, parsePoint2, parsePoint3, parseProfile, parsePropertyDef, parsePropertySet, parsePropertyTemplate, parsePropertyValue, parseRailing, parseRailingHost, parseRamp, parseRestraints, parseRgb, parseRiserKind, parseRoof, parseRoofShape, parseRoofType, parseRule, parseRuleKind, parseRuleScope, parseRuleSeverity, parseSchedule, parseScheduleCategory, parseScheduleColumn, parseScheduleFilter, parseScheduleGroup, parseScheduleSort, parseSheet, parseSheetRevision, parseSite, parseSlab, parseSlabType, parseSlope, parseSolidShape, parseSpace, parseSpaceBoundary, parseSpaceConditions, parseStair, parseStairFlight, parseStairStringer, parseStorey, parseStructuralLocation, parseSwing, parseTag, parseTagCategory, parseTemplateTarget, parseTerminator, parseTextNote, parseTopConstraint, parseVertex, parseView, parseViewCamera, parseViewCategory, parseViewCrop, parseViewKind, parseViewPlane, parseViewport, parseWall, parseWallSide, parseWallSweep, parseWallType, parseWindowType, parseZone } from "../🟦️.ts";
+import { parseDesignOption, parseElementMembership, parseGroup, parseOptionGroup, parseWorkset } from "../🟦️.ts";
+import { parseAnnotationAnchor, parseAnnotationHost, parseAnnotationStyle, parseAreaMeasure, parseAreaScheme, parseAxis, parseBaluster, parseBeam, parseBeamType, parseBuilding, parseCeiling, parseCeilingType, parseClashRef, parseClashSet, parseClassificationItem, parseClassificationSet, parseClassificationSystem, parseColumn, parseColumnType, parseComponent, parseComponentOverride, parseCurtainGrid, parseCurtainPanel, parseCurtainPanelOverride, parseCurtainWall, parseCurtainWallType, parseDetailLevel, parseDimension, parseDimensionUnit, parseDoorLeaves, parseDoorType, parseElementSelector, parseEndJoin, parseExprPoint3, parseFamily, parseFamilyCategory, parseFamilyParameter, parseFamilySolid, parseGridLine, parseInfill, parseIssue, parseIssueComment, parseIssuePriority, parseIssueStatus, parseIssueViewpoint, parseLayer, parseLeader, parseLocationLine, parseMaterial, parseMaterialCategory, parseMepElement, parseMepShape, parseMepSystem, parseOpening, parseOpeningKind, parseOrientation, parsePaper, parseParameterKind, parsePhase, parsePoint2, parsePoint3, parseProfile, parsePropertyDef, parsePropertySet, parsePropertyTemplate, parsePropertyValue, parseRailing, parseRailingHost, parseRamp, parseRestraints, parseRgb, parseRiserKind, parseRoof, parseRoofShape, parseRoofType, parseRule, parseRuleKind, parseRuleScope, parseRuleSeverity, parseSchedule, parseScheduleCategory, parseScheduleColumn, parseScheduleFilter, parseScheduleGroup, parseScheduleSort, parseSheet, parseSheetRevision, parseSite, parseSlab, parseSlabType, parseSlope, parseSolidShape, parseSpace, parseSpaceBoundary, parseSpaceConditions, parseStair, parseStairFlight, parseStairStringer, parseStorey, parseStructuralLocation, parseSwing, parseTag, parseTagCategory, parseTemplateTarget, parseTerminator, parseTextNote, parseTopConstraint, parseVertex, parseView, parseViewCamera, parseViewCategory, parseViewCrop, parseViewKind, parseViewPlane, parseViewport, parseWall, parseWallSide, parseWallSweep, parseWallType, parseWindowType, parseZone } from "../🟦️.ts";
 
-import type { OptionGroup, DesignOption, Workset, ElementMembership, PropertyDef, ClassificationItem, ExprPoint, ExprPoint3, Point3, ElementSelector, RuleScope, ClashRef, SectionBox, IssueViewpoint, Point2, Rgb, Vertex, Slope, StairStringer, Baluster, RailingHost, Layer, ViewPlane, ViewCrop, ViewCamera, ScheduleColumn, ScheduleSort, ScheduleFilter, ScheduleGroup, AnnotationAnchor, ParametricProfile, SolidShape, MepShape, Paper, CurtainGrid, CurtainPanel, Axis, TopConstraint, Profile, RoofShape, OpeningKind, StairFlight, PropertyValue, Infill, SpaceBoundary, ScheduleKey, PropertyKind, TemplateTarget, AnchorEnd, WallSide, TagCategory, Terminator, DimensionUnit, FamilyCategory, ParameterKind, SolidAxis, MepSystem, ElementClass, RuleKind, RuleSeverity, IssueStatus, IssuePriority, IsoSize, Orientation, MaterialCategory, LayerFunction, LocationLine, Phase, DoorLeaves, Swing, Turn, StringerKind, RiserKind, ScheduleCategory, ScheduleField, ScheduleOp, EndJoin, ViewKind, DetailLevel, ViewCategory, HostSide, AreaMeasure, PropertyTemplate, ClassificationSystem, SpaceConditions, Dimension, Tag, TextNote, Leader, AnnotationStyle, Family, FamilyParameter, FamilySolid, Component, ComponentOverride, MepElement, ClashSet, Rule, Issue, IssueComment, Sheet, Viewport, SheetRevision, WallSweep, Material, WallType, SlabType, CeilingType, RoofType, ColumnType, BeamType, WindowType, DoorType, Site, Building, Storey, GridLine, Wall, CurtainWallType, CurtainPanelOverride, CurtainWall, Column, Beam, Slab, Ceiling, Roof, Opening, Stair, Railing, Ramp, Space, Zone, AreaScheme, View, Schedule, Project, PropertySet, ClassificationSet } from "../🟦️.ts";
+import type { OptionGroup, DesignOption, Workset, ElementMembership, Group, PropertyDef, ClassificationItem, ExprPoint, ExprPoint3, Point3, ElementSelector, RuleScope, ClashRef, SectionBox, IssueViewpoint, Point2, Rgb, Vertex, Slope, StairStringer, Baluster, RailingHost, Layer, ViewPlane, ViewCrop, ViewCamera, ScheduleColumn, ScheduleSort, ScheduleFilter, ScheduleGroup, AnnotationAnchor, AnnotationHost, ParametricProfile, SolidShape, MepShape, Paper, CurtainGrid, CurtainPanel, Axis, TopConstraint, Profile, RoofShape, OpeningKind, StairFlight, PropertyValue, Infill, SpaceBoundary, ScheduleKey, PropertyKind, TemplateTarget, AnchorEnd, WallSide, TagCategory, Terminator, DimensionUnit, FamilyCategory, ParameterKind, SolidAxis, MepSystem, ElementClass, RuleKind, RuleSeverity, IssueStatus, IssuePriority, IsoSize, Orientation, MaterialCategory, LayerFunction, LocationLine, Phase, DoorLeaves, Swing, Turn, StringerKind, RiserKind, ScheduleCategory, ScheduleField, ScheduleOp, EndJoin, ViewKind, DetailLevel, ViewCategory, HostSide, AreaMeasure, PropertyTemplate, ClassificationSystem, SpaceConditions, Dimension, Tag, TextNote, Leader, AnnotationStyle, Family, FamilyParameter, FamilySolid, Component, ComponentOverride, MepElement, ClashSet, Rule, Issue, IssueComment, Sheet, Viewport, SheetRevision, WallSweep, Material, WallType, SlabType, CeilingType, RoofType, ColumnType, BeamType, WindowType, DoorType, Site, Building, Storey, GridLine, Wall, CurtainWallType, CurtainPanelOverride, CurtainWall, Column, Beam, Slab, Ceiling, Roof, Opening, Stair, Railing, Ramp, Space, Zone, AreaScheme, View, Schedule, Project, PropertySet, ClassificationSet } from "../🟦️.ts";
 
 export interface Assigned<T> {
   value: T;
@@ -33,7 +33,7 @@ export interface SpaceConditionsPatch {
 }
 
 export interface DimensionPatch {
-  storey?: string;
+  on?: AnnotationHost;
   anchors?: AnnotationAnchor[];
   angle?: number;
   offset?: number;
@@ -43,7 +43,7 @@ export interface DimensionPatch {
 }
 
 export interface TagPatch {
-  storey?: string;
+  on?: AnnotationHost;
   element?: string;
   category?: TagCategory;
   offset?: Point2;
@@ -51,7 +51,7 @@ export interface TagPatch {
 }
 
 export interface TextNotePatch {
-  storey?: string;
+  on?: AnnotationHost;
   position?: Point2;
   text?: string;
   rotation?: number;
@@ -59,7 +59,7 @@ export interface TextNotePatch {
 }
 
 export interface LeaderPatch {
-  storey?: string;
+  on?: AnnotationHost;
   anchor?: AnnotationAnchor;
   offset?: Point2;
   text?: string;
@@ -600,6 +600,8 @@ export interface WorksetPatch { name?: string; default_visible?: boolean; }
 export type WorksetEntry = { entry: "Created"; value: Workset } | { entry: "Deleted" } | { entry: "Replaced"; value: Workset } | { entry: "Patched"; value: WorksetPatch };
 export interface ElementMembershipPatch { target?: string; }
 export type ElementMembershipEntry = { entry: "Created"; value: ElementMembership } | { entry: "Deleted" } | { entry: "Replaced"; value: ElementMembership } | { entry: "Patched"; value: ElementMembershipPatch };
+export interface GroupPatch { name?: string; members?: string[]; }
+export type GroupEntry = { entry: "Created"; value: Group } | { entry: "Deleted" } | { entry: "Replaced"; value: Group } | { entry: "Patched"; value: GroupPatch };
 
 export interface ModelDiff {
   option_groups?: Record<string, OptionGroupEntry>;
@@ -607,6 +609,7 @@ export interface ModelDiff {
   worksets?: Record<string, WorksetEntry>;
   element_options?: Record<string, ElementMembershipEntry>;
   element_worksets?: Record<string, ElementMembershipEntry>;
+  groups?: Record<string, GroupEntry>;
   project?: ProjectPatch;
   materials?: Record<string, MaterialEntry>;
   wall_types?: Record<string, WallTypeEntry>;
@@ -1004,9 +1007,9 @@ export function parseDimensionEntry(value: unknown, at = "$"): DimensionEntry {
 }
 
 export function parseDimensionPatch(value: unknown, at = "$"): DimensionPatch {
-  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["storey", "anchors", "angle", "offset", "style", "lock", "name"]);
+  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["on", "anchors", "angle", "offset", "style", "lock", "name"]);
   return {
-    storey: row["storey"] === undefined ? undefined : bimModelDiffGuardString(row["storey"], `${at}.storey`),
+    on: row["on"] === undefined ? undefined : parseAnnotationHost(row["on"], `${at}.on`),
     anchors: row["anchors"] === undefined ? undefined : bimModelDiffGuardArray(row["anchors"], `${at}.anchors`).map((item, index) => parseAnnotationAnchor(item, `${at}.anchors[${index}]`)),
     angle: row["angle"] === undefined ? undefined : bimModelDiffGuardNumber(row["angle"], `${at}.angle`),
     offset: row["offset"] === undefined ? undefined : bimModelDiffGuardNumber(row["offset"], `${at}.offset`),
@@ -1131,9 +1134,9 @@ export function parseLeaderEntry(value: unknown, at = "$"): LeaderEntry {
 }
 
 export function parseLeaderPatch(value: unknown, at = "$"): LeaderPatch {
-  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["storey", "anchor", "offset", "text", "style"]);
+  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["on", "anchor", "offset", "text", "style"]);
   return {
-    storey: row["storey"] === undefined ? undefined : bimModelDiffGuardString(row["storey"], `${at}.storey`),
+    on: row["on"] === undefined ? undefined : parseAnnotationHost(row["on"], `${at}.on`),
     anchor: row["anchor"] === undefined ? undefined : parseAnnotationAnchor(row["anchor"], `${at}.anchor`),
     offset: row["offset"] === undefined ? undefined : parsePoint2(row["offset"], `${at}.offset`),
     text: row["text"] === undefined ? undefined : bimModelDiffGuardString(row["text"], `${at}.text`),
@@ -1186,7 +1189,7 @@ export function parseMepElementPatch(value: unknown, at = "$"): MepElementPatch 
 }
 
 export function parseModelDiff(value: unknown, at = "$"): ModelDiff {
-  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["project", "materials", "wall_types", "slab_types", "roof_types", "column_types", "beam_types", "window_types", "door_types", "curtain_wall_types", "sites", "buildings", "storeys", "grids", "walls", "curtain_walls", "curtain_panel_overrides", "columns", "beams", "slabs", "roofs", "openings", "stairs", "railings", "ramps", "spaces", "ceiling_types", "ceilings", "zones", "area_schemes", "space_conditions", "views", "sheets", "viewports", "sheet_revisions", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "families", "family_parameters", "family_solids", "components", "component_overrides", "mep_elements", "clash_sets", "rules", "issues", "issue_comments", "wall_sweeps", "schedules", "property_templates", "classification_systems", "properties", "classifications", "supports", "load_cases", "loads", "option_groups", "design_options", "worksets", "element_options", "element_worksets"]);
+  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["project", "materials", "wall_types", "slab_types", "roof_types", "column_types", "beam_types", "window_types", "door_types", "curtain_wall_types", "sites", "buildings", "storeys", "grids", "walls", "curtain_walls", "curtain_panel_overrides", "columns", "beams", "slabs", "roofs", "openings", "stairs", "railings", "ramps", "spaces", "ceiling_types", "ceilings", "zones", "area_schemes", "space_conditions", "views", "sheets", "viewports", "sheet_revisions", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "families", "family_parameters", "family_solids", "components", "component_overrides", "mep_elements", "clash_sets", "rules", "issues", "issue_comments", "wall_sweeps", "schedules", "property_templates", "classification_systems", "properties", "classifications", "supports", "load_cases", "loads", "option_groups", "design_options", "worksets", "element_options", "element_worksets", "groups"]);
   return {
     project: row["project"] === undefined ? undefined : parseProjectPatch(row["project"], `${at}.project`),
     materials: row["materials"] === undefined ? undefined : Object.fromEntries(Object.entries(bimModelDiffGuardObject(row["materials"], `${at}.materials`)).map(([key0, value0]) => [key0, parseMaterialEntry(value0, `${at}.materials.${key0}`)])),
@@ -1252,6 +1255,7 @@ export function parseModelDiff(value: unknown, at = "$"): ModelDiff {
     worksets: row["worksets"] === undefined ? undefined : Object.fromEntries(Object.entries(bimModelDiffGuardObject(row["worksets"], `${at}.worksets`)).map(([key0, value0]) => [key0, parseWorksetEntry(value0, `${at}.worksets.${key0}`)])),
     element_options: row["element_options"] === undefined ? undefined : Object.fromEntries(Object.entries(bimModelDiffGuardObject(row["element_options"], `${at}.element_options`)).map(([key0, value0]) => [key0, parseElementMembershipEntry(value0, `${at}.element_options.${key0}`)])),
     element_worksets: row["element_worksets"] === undefined ? undefined : Object.fromEntries(Object.entries(bimModelDiffGuardObject(row["element_worksets"], `${at}.element_worksets`)).map(([key0, value0]) => [key0, parseElementMembershipEntry(value0, `${at}.element_worksets.${key0}`)])),
+    groups: row["groups"] === undefined ? undefined : Object.fromEntries(Object.entries(bimModelDiffGuardObject(row["groups"], `${at}.groups`)).map(([key0, value0]) => [key0, parseGroupEntry(value0, `${at}.groups.${key0}`)])),
   };
 }
 
@@ -1617,9 +1621,9 @@ export function parseTagEntry(value: unknown, at = "$"): TagEntry {
 }
 
 export function parseTagPatch(value: unknown, at = "$"): TagPatch {
-  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["storey", "element", "category", "offset", "style"]);
+  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["on", "element", "category", "offset", "style"]);
   return {
-    storey: row["storey"] === undefined ? undefined : bimModelDiffGuardString(row["storey"], `${at}.storey`),
+    on: row["on"] === undefined ? undefined : parseAnnotationHost(row["on"], `${at}.on`),
     element: row["element"] === undefined ? undefined : bimModelDiffGuardString(row["element"], `${at}.element`),
     category: row["category"] === undefined ? undefined : parseTagCategory(row["category"], `${at}.category`),
     offset: row["offset"] === undefined ? undefined : parsePoint2(row["offset"], `${at}.offset`),
@@ -1632,9 +1636,9 @@ export function parseTextNoteEntry(value: unknown, at = "$"): TextNoteEntry {
 }
 
 export function parseTextNotePatch(value: unknown, at = "$"): TextNotePatch {
-  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["storey", "position", "text", "rotation", "style"]);
+  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["on", "position", "text", "rotation", "style"]);
   return {
-    storey: row["storey"] === undefined ? undefined : bimModelDiffGuardString(row["storey"], `${at}.storey`),
+    on: row["on"] === undefined ? undefined : parseAnnotationHost(row["on"], `${at}.on`),
     position: row["position"] === undefined ? undefined : parsePoint2(row["position"], `${at}.position`),
     text: row["text"] === undefined ? undefined : bimModelDiffGuardString(row["text"], `${at}.text`),
     rotation: row["rotation"] === undefined ? undefined : bimModelDiffGuardNumber(row["rotation"], `${at}.rotation`),
@@ -1786,6 +1790,18 @@ export function parseElementMembershipPatch(value: unknown, at = "$"): ElementMe
   const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["target"]);
   return {
     target: row["target"] === undefined ? undefined : bimModelDiffGuardString(row["target"], `${at}.target`),
+  };
+}
+
+export function parseGroupEntry(value: unknown, at = "$"): GroupEntry {
+  return ((row0) => { switch (bimModelDiffGuardMember(row0["entry"], `${at}.entry`, ["Created", "Deleted", "Replaced", "Patched"] as const)) { case "Created": bimModelDiffGuardClosed(row0, `${at}`, ["entry", "value"]); return { entry: "Created", value: parseGroup(row0["value"], `${at}.value`) }; case "Deleted": bimModelDiffGuardClosed(row0, `${at}`, ["entry"]); return { entry: "Deleted" }; case "Replaced": bimModelDiffGuardClosed(row0, `${at}`, ["entry", "value"]); return { entry: "Replaced", value: parseGroup(row0["value"], `${at}.value`) }; case "Patched": bimModelDiffGuardClosed(row0, `${at}`, ["entry", "value"]); return { entry: "Patched", value: parseGroupPatch(row0["value"], `${at}.value`) }; } })(bimModelDiffGuardObject(value, `${at}`));
+}
+
+export function parseGroupPatch(value: unknown, at = "$"): GroupPatch {
+  const row = bimModelDiffGuardClosed(bimModelDiffGuardObject(value, at), at, ["name", "members"]);
+  return {
+    name: row["name"] === undefined ? undefined : bimModelDiffGuardString(row["name"], `${at}.name`),
+    members: row["members"] === undefined ? undefined : bimModelDiffGuardArray(row["members"], `${at}.members`).map((item, index) => bimModelDiffGuardString(item, `${at}.members[${index}]`)),
   };
 }
 

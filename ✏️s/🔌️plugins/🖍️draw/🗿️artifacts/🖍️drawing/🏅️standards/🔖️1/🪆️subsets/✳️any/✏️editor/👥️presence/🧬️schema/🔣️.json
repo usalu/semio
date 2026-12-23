@@ -3,11 +3,14 @@
   "$id": "https://json.schemas.assets.semio-tech.com/app/drawing/drawing/presence/schema.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["engagementInput", "camera"],
+  "required": ["engagementInput", "camera", "outline", "breaks", "transform"],
   "properties": {
     "engagementInput": { "type": "string" },
     "camera": {
       "$ref": "https://json.schemas.assets.semio-tech.com/framework/ui/viewport/2d"
-    }
+    },
+    "outline": { "type": "array", "items": { "type": "number" }, "maxItems": 512 },
+    "breaks": { "type": "array", "items": { "type": "number" }, "maxItems": 31 },
+    "transform": { "type": "array", "items": { "type": "number" }, "maxItems": 6 }
   }
 }

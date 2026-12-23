@@ -23,7 +23,7 @@ fn widget_encode(v:&Widget,c:&mut NativeEncodeControl<'_>)->Result<WidgetDsl,Val
  Widget::OutputPreview{id,preview,expanded}=>WidgetDsl::OutputPreview{id:c.copy_text(id)?,preview:dictionary_encode(preview,c)?,expanded:strings(expanded.iter(),c)?},
  Widget::OutputAction{id,action}=>WidgetDsl::OutputAction{id:c.copy_text(id)?,action:c.copy_text(action)?},
  Widget::OutputExport{id,format}=>WidgetDsl::OutputExport{id:c.copy_text(id)?,format:c.copy_text(format)?},
- Widget::Cluster{id,name,tree,flow}=>{let id=c.copy_text(id)?;let name=c.copy_text(name)?;let tree=<semio_framework_value::DslValue as FromValue>::guard_decoded(values::tree_encode(tree,c)?);let flow=values::gui_encode(flow,c)?;WidgetDsl::Cluster{id,name,tree:tree.take(),flow}}
+ Widget::Cluster{id,name,tree,flow,params}=>{let id=c.copy_text(id)?;let name=c.copy_text(name)?;let params=dictionary_encode(params,c)?;let tree=<semio_framework_value::DslValue as FromValue>::guard_decoded(values::tree_encode(tree,c)?);let flow=values::gui_encode(flow,c)?;WidgetDsl::Cluster{id,name,tree:tree.take(),flow,params}}
 })}
 fn widget_decode(v:WidgetDsl,c:&mut NativeDecodeControl<'_>)->Result<Widget,ValueError>{Ok(match v{
  WidgetDsl::Neuron{id,neuron_kind,preview,input_ports,output_ports,params}=>Widget::Neuron{id,neuron_kind,preview,input_ports,output_ports,params:dictionary_decode(params,c)?},
@@ -31,7 +31,7 @@ fn widget_decode(v:WidgetDsl,c:&mut NativeDecodeControl<'_>)->Result<Widget,Valu
  WidgetDsl::InputNote{id,text}=>Widget::InputNote{id,text},WidgetDsl::InputImage{id,src}=>Widget::InputImage{id,src},WidgetDsl::Variable{id,name,schema}=>Widget::Variable{id,name,schema},
  WidgetDsl::OutputPreview{id,preview,expanded}=>{let preview=ColdOwner::new(dictionary_decode(preview,c)?);let expanded=values::set_decode(&expanded,c)?;Widget::OutputPreview{id,preview:preview.into_inner(),expanded}},
  WidgetDsl::OutputAction{id,action}=>Widget::OutputAction{id,action},WidgetDsl::OutputExport{id,format}=>Widget::OutputExport{id,format},
- WidgetDsl::Cluster{id,name,tree,flow}=>{let tree=<semio_framework_value::DslValue as FromValue>::guard_decoded(tree);let flow=<semio_framework_value::DslValue as FromValue>::guard_decoded(flow);let tree=ColdOwner::new(values::tree_decode(tree.get(),c)?);let flow=values::gui_decode(flow.get(),c)?;Widget::Cluster{id,name,tree:tree.into_inner(),flow}}
+ WidgetDsl::Cluster{id,name,tree,flow,params}=>{let tree=<semio_framework_value::DslValue as FromValue>::guard_decoded(tree);let flow=<semio_framework_value::DslValue as FromValue>::guard_decoded(flow);let tree=ColdOwner::new(values::tree_decode(tree.get(),c)?);let flow=values::gui_decode(flow.get(),c)?;Widget::Cluster{id,name,tree:tree.into_inner(),flow,params:dictionary_decode(params,c)?}}
 })}
 type Output<T>=store::os_store::serialization::SnapshotReceivingOutput<T>;
 type Outcome=store::os_store::serialization::SnapshotReceivingOutcome;

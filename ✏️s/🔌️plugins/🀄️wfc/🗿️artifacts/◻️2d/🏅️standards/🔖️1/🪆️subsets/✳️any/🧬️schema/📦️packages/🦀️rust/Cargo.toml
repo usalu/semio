@@ -29,6 +29,7 @@ semio-framework-dsl = { path = "../../../../../../../../../../../../🧰️frame
 semio-framework-dsl-record = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
 semio-framework-geometry = { workspace = true }
+semio-framework-hash = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-os-flow = { workspace = true }
 semio-os-infinite = { workspace = true }

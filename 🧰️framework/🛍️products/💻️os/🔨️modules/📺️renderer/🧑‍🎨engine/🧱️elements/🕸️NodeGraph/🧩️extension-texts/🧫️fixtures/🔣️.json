@@ -1,0 +1,143 @@
+{
+  "catalogue": {
+    "extensions": [
+      {
+        "id": "flow",
+        "name": "Flow",
+        "translations": {
+          "section:outputs": {
+            "name": {
+              "en": "Outputs",
+              "de": "Ausgaben"
+            }
+          },
+          "outputExport:svg": {
+            "name": {
+              "en": "Export SVG",
+              "de": "SVG exportieren"
+            },
+            "summary": {
+              "en": "Vector file",
+              "de": "Vektordatei"
+            }
+          },
+          "variable": {
+            "name": {
+              "en": "Variable",
+              "de": "Variable"
+            },
+            "summary": {
+              "en": "Named value",
+              "de": "Benannter Wert"
+            }
+          }
+        }
+      },
+      {
+        "id": "math",
+        "name": "Math",
+        "translations": {
+          "math.add": {
+            "name": {
+              "en": "Add",
+              "de": "Addieren"
+            },
+            "summary": {
+              "en": "Sum",
+              "de": "Summe"
+            },
+            "channels": {
+              "a": {
+                "en": "first",
+                "de": "erste"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "diagnostics": [
+      {
+        "extensionId": "brep",
+        "code": "duplicateSchema",
+        "member": "schema",
+        "subject": "text",
+        "message": {
+          "en": "Schema text is declared twice",
+          "de": "Schema text ist doppelt deklariert"
+        }
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "math",
+      "title": "Math",
+      "items": [
+        {
+          "kind": "neuron",
+          "neuronKind": "math.add",
+          "name": "add",
+          "abbreviation": "Add",
+          "icon": "",
+          "summary": ""
+        }
+      ]
+    },
+    {
+      "id": "outputs",
+      "title": "Outputs",
+      "items": [
+        {
+          "kind": "outputExport",
+          "format": "svg",
+          "name": "svg",
+          "abbreviation": "SVG",
+          "icon": "",
+          "summary": ""
+        },
+        {
+          "kind": "variable",
+          "name": "var",
+          "abbreviation": "Var",
+          "icon": "",
+          "summary": ""
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "de": {
+      "name": "Addieren",
+      "summary": "Summe",
+      "problem": {
+        "sectionId": "brep",
+        "title": "brep",
+        "message": "Schema text ist doppelt deklariert"
+      },
+      "builtin": [
+        "Ausgaben",
+        "SVG exportieren",
+        "Vektordatei",
+        "Variable",
+        "Benannter Wert"
+      ]
+    },
+    "en-GB": {
+      "name": "Add",
+      "summary": "Sum",
+      "problem": {
+        "sectionId": "brep",
+        "title": "brep",
+        "message": "Schema text is declared twice"
+      },
+      "builtin": [
+        "Outputs",
+        "Export SVG",
+        "Vector file",
+        "Variable",
+        "Named value"
+      ]
+    }
+  }
+}

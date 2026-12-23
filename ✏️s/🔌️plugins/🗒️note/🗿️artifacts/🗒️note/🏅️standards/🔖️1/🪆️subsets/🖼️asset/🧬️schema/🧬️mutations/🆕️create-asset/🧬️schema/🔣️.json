@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/asset/mutation/create-asset/schema.json",
   "title": "CreateAsset",
+  "x-semio-ui": {
+    "label": {
+      "en": "Create asset",
+      "de": "Ressource anlegen"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -43,9 +43,9 @@ pub struct DrawingImageEmissionProgress{pub phase:&'static str,pub samples:usize
 pub struct DrawingImageEmissionJob<'a>{asset:&'a DrawingImageAsset,maximum_encoded_bytes:usize,pixels:Vec<u8>,samples:usize,encoder:Option<semio_framework_pixels::png_encoding::PngEncodeJob>,bytes:Option<Vec<u8>>,phase:&'static str,work:u64,cancelled:bool,failure:Option<String>}
 impl<'a> DrawingImageEmissionJob<'a>{
  pub fn new(asset:&'a DrawingImageAsset,maximum_pixels:usize,maximum_encoded_bytes:usize)->Result<Self,String>{
-  let count=(asset.width as usize).checked_mul(asset.height as usize).ok_or("Drawing sample extent overflow")?;
+  let count=(asset.width as usize).checked_mul(asset.height as usize).ok_or("drawing.import.sample-extent-overflow")?;
   if count==0||count>maximum_pixels||maximum_pixels>16_777_216||count!=asset.samples.len()||!(8..=67_108_864).contains(&maximum_encoded_bytes){return Err("Invalid drawing image emission contract".into());}
-  let raw=count.checked_mul(4).and_then(|value|value.checked_add(asset.height as usize)).ok_or("Drawing image emission capacity overflow")?;let capacity=(raw*9).div_ceil(8)+raw.div_ceil(4096)*32+64;if capacity>maximum_encoded_bytes{return Err("Drawing image emission candidate byte limit exceeded".into());}
+  let raw=count.checked_mul(4).and_then(|value|value.checked_add(asset.height as usize)).ok_or("drawing.import.image-emission-capacity-overflow")?;let capacity=(raw*9).div_ceil(8)+raw.div_ceil(4096)*32+64;if capacity>maximum_encoded_bytes{return Err("drawing.import.image-emission-candidate-byte-limit-exceeded".into());}
   Ok(Self{asset,maximum_encoded_bytes,pixels:Vec::new(),samples:0,encoder:None,bytes:None,phase:"samples",work:0,cancelled:false,failure:None})
  }
  fn check(&self)->Result<(),String>{if self.cancelled{return Err("Drawing image emission cancelled".into());}if let Some(error)=&self.failure{return Err(error.clone());}Ok(())}
@@ -53,7 +53,7 @@ impl<'a> DrawingImageEmissionJob<'a>{
   if self.phase=="samples"{if let Some(sample)=self.asset.samples.get(self.samples){self.pixels.try_reserve(4).map_err(|_|"Drawing image emission sample allocation refused")?;self.pixels.extend_from_slice(sample);self.samples+=1;return Ok(());}
    self.encoder=Some(semio_framework_pixels::png_encoding::PngEncodeJob::new(RasterImage{width:self.asset.width,height:self.asset.height,pixels:std::mem::take(&mut self.pixels)}).map_err(|error|error.to_string())?);self.phase="encoding";return Ok(());}
   let progress=self.encoder.as_mut().unwrap().advance().map_err(|error|error.to_string())?;
-  if progress.done{let bytes=self.encoder.take().unwrap().into_result().map_err(|error|error.to_string())?.data;if bytes.len()>self.maximum_encoded_bytes{return Err("Drawing image emission byte limit exceeded".into());}self.bytes=Some(bytes);self.phase="complete";}Ok(())
+  if progress.done{let bytes=self.encoder.take().unwrap().into_result().map_err(|error|error.to_string())?.data;if bytes.len()>self.maximum_encoded_bytes{return Err("drawing.import.image-emission-byte-limit-exceeded".into());}self.bytes=Some(bytes);self.phase="complete";}Ok(())
  }
  pub fn advance(&mut self,grant:usize)->Result<DrawingImageEmissionProgress,String>{
   if grant==0||grant as u128>9_007_199_254_740_991{return Err("Invalid drawing image emission work grant".into());}self.check()?;
@@ -89,8 +89,8 @@ mod tests;
 pub fn prepared_scene_node_value(node:&semio_s_artifact_draw_drawing_scene::view::PreparedSceneNode<'_>,document:&semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot)->Result<semio_framework_value::DslValue,String>{
  use semio_framework_value::ToValue;
  let mut value=node.to_value();
- if let Some((asset,width,height))=node.image{let source=document.assets.get(&asset.id).ok_or("Missing authored image identity")?;let src=drawing_image_data_uri(source)?;
-  let semio_framework_value::DslValue::Object(members)=&mut value else{unreachable!()};let image=members.iter_mut().find(|(key,_)|key=="image").ok_or("Missing semantic image projection")?;image.1=semio_framework_value::DslValue::object([("src".into(),src.to_value()),("width".into(),width.to_value()),("height".into(),height.to_value())]);
+ if let Some((asset,width,height))=node.image{let source=document.assets.get(&asset.id).ok_or("drawing.export.missing-authored-image-identity")?;let src=drawing_image_data_uri(source)?;
+  let semio_framework_value::DslValue::Object(members)=&mut value else{unreachable!()};let image=members.iter_mut().find(|(key,_)|key=="image").ok_or("drawing.export.missing-semantic-image-projection")?;image.1=semio_framework_value::DslValue::object([("src".into(),src.to_value()),("width".into(),width.to_value()),("height".into(),height.to_value())]);
  }
  Ok(value)
 }

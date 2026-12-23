@@ -1,7 +1,7 @@
 // #region 🧲️Header
 // 🎨️ framework/products/os/modules/renderer/engine/elements/IconRenderHost/component.tsx
 /** 🖼️ `IconRenderHost` — renders an icon-render scene: offscreen GLB shot preview inside a shot
- * frame, see https://threejs.org/docs/#examples/en/renderers/SVGRenderer. */
+ * frame, see https://developer.mozilla.org/en-US/docs/Web/SVG. */
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters

@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.characteristicdimension",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Characteristic dimension B'",
+      "de": "Charakteristisches Maß B'"
+    },
+    "reuse": {
+      "en": "Characteristic dimension B'",
+      "de": "Charakteristisches Maß B'"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Area divided by half the exposed perimeter.",
+      "de": "Fläche geteilt durch den halben freiliegenden Umfang."
+    },
+    "reuse": {
+      "en": "Area divided by half the exposed perimeter.",
+      "de": "Fläche geteilt durch den halben freiliegenden Umfang."
+    }
+  },
+  "field": "characteristicDimension",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m",
+    "minimum": 0,
+    "maximum": 1000000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

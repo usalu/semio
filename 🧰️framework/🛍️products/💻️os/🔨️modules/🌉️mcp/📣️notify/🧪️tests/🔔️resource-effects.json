@@ -1,0 +1,30 @@
+{
+  "schema": "semio.os.mcp.resource-effects.corpus/1",
+  "rule": "Each case is one completed tools/call. subscribed lists the URIs the client subscribed to; notified lists, sorted, the URIs it gets notifications/resources/updated for; listChanged says whether notifications/resources/list_changed follows.",
+  "subscribed": [
+    "semio://artifact/a",
+    "semio://artifact/a/history",
+    "semio://artifact/a/inference/mass",
+    "semio://artifact/b",
+    "semio://ui/active-context",
+    "semio://ui/selection/w1",
+    "semio://window",
+    "semio://window/w1",
+    "semio://workspace/artifacts"
+  ],
+  "cases": [
+    { "name": "history-verb-that-changed", "tool": "history_apply", "structured": { "artifactRef": "a", "changed": true }, "notified": ["semio://artifact/a", "semio://artifact/a/history", "semio://artifact/a/inference/mass"], "listChanged": false },
+    { "name": "history-verb-that-changed-nothing", "tool": "history_apply", "structured": { "artifactRef": "a", "changed": false }, "notified": [], "listChanged": false },
+    { "name": "conflict-resolution", "tool": "conflict_resolve", "structured": { "artifactRef": "b" }, "notified": ["semio://artifact/b"], "listChanged": false },
+    { "name": "action", "tool": "action_invoke", "structured": { "revisionAfter": { "artifactId": "b" } }, "notified": ["semio://artifact/b"], "listChanged": false },
+    { "name": "view-verb-that-wrote-the-document", "tool": "view_apply", "structured": { "artifactRef": "b", "invocation": { "revisionAfter": { "artifactId": "b" } } }, "notified": ["semio://artifact/b"], "listChanged": false },
+    { "name": "view-only-change", "tool": "view_apply", "structured": { "artifactRef": "b", "invocation": null }, "notified": [], "listChanged": false },
+    { "name": "saga-over-two-artifacts", "tool": "transaction_commit", "structured": { "artifactIds": ["a", "b"] }, "notified": ["semio://artifact/a", "semio://artifact/a/history", "semio://artifact/a/inference/mass", "semio://artifact/b"], "listChanged": false },
+    { "name": "undo", "tool": "history_undo", "structured": { "artifactIds": ["b"] }, "notified": ["semio://artifact/b"], "listChanged": false },
+    { "name": "redo", "tool": "history_redo", "structured": { "artifactIds": ["b"] }, "notified": ["semio://artifact/b"], "listChanged": false },
+    { "name": "creation", "tool": "artifact_create", "structured": { "artifactId": "c" }, "notified": ["semio://workspace/artifacts"], "listChanged": true },
+    { "name": "shell-command", "tool": "ui_command", "structured": { "ok": true }, "notified": ["semio://ui/active-context", "semio://ui/selection/w1", "semio://window", "semio://window/w1"], "listChanged": false },
+    { "name": "focus", "tool": "ui_focus", "structured": { "ok": true }, "notified": ["semio://ui/active-context", "semio://ui/selection/w1", "semio://window", "semio://window/w1"], "listChanged": false },
+    { "name": "read", "tool": "history_get", "structured": { "artifactRef": "a" }, "notified": [], "listChanged": false }
+  ]
+}

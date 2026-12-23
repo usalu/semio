@@ -27,15 +27,15 @@ use crate::topology::Topology;
 #[path = "🧭️protocol-and-determinism/🦀️.rs"]
 mod protocol_and_determinism;
 use protocol_and_determinism::{
-    empty_job_fault, JobRng, CHECKPOINT_DECISION_ENTRY_BYTES, CHECKPOINT_FIXED_HEADER_BYTES,
+    empty_job_fault, fold_input_digest, full_domain_word, pins_digest, JobRng, INPUT_DIGEST_SEED, CHECKPOINT_DECISION_ENTRY_BYTES, CHECKPOINT_FIXED_HEADER_BYTES,
     CHECKPOINT_HEADER_U64_FIELDS, CHECKPOINT_INTERVAL, CHECKPOINT_MAGIC,
     CHECKPOINT_OBSERVED_ENTRY_BYTES, CHECKPOINT_SCOPE_ENTRY_BYTES, CHECKPOINT_TRAIL_ENTRY_BYTES, COMMIT_FIXED_MAX_BYTES,
     COMMIT_ITEM_MAX_BYTES, MAX_COMMIT_BYTES, MAX_COMMIT_ITEMS, PREVIEW_ITEM_LIMIT,
-    PREVIEW_TIME_INTERVAL_MS, PREVIEW_UNIT_INTERVAL,
+    PREVIEW_TIME_INTERVAL_MS, PREVIEW_UNIT_INTERVAL, WFC_CHECKPOINT_STATE_ABSENT, WFC_COMMIT_TOO_LARGE, WFC_INTERNAL_ERROR, WFC_JOB_SUPERSEDED, WFC_MEMORY_EXHAUSTED,
 };
 pub use protocol_and_determinism::{
-    SearchPulse, VisibleCell, WfcActivity, WfcCommit, WfcPartialCommit, WfcFailure, WfcFailureKind, WfcFault, WfcJobConfig, WfcPreview, WfcStage,
-    MAX_CHECKPOINT_BYTES,
+    SearchPulse, VisibleCell, WfcActivity, WfcCommit, WfcPartialCommit, WfcFailure, WfcFailureKind, WfcFault, WfcJobConfig, WfcPreview, WfcRestoreRefusal, WfcStage,
+    headless_refusal, MAX_CHECKPOINT_BYTES,
 };
 
 #[path = "📚️persistent-state-and-materialization/🦀️.rs"]

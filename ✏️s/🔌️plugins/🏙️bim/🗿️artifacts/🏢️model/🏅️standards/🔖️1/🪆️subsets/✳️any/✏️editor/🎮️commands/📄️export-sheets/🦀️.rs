@@ -19,7 +19,8 @@ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema:
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_plugin::kernel::MEDIA_EXPORT_BASE64_ENCODING;
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
-use semio_plugin::{ArtifactView, ConfigView, Effect, EditorApp, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Effect, EditorApp, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetirementDemand, ValueError};
@@ -63,7 +64,7 @@ pub fn labels_of(locale: Option<&str>) -> &'static BimLabels {
     if locale == Some("de") { &BimLabels::NATIVE_DE } else { &BimLabels::NATIVE_EN }
 }
 
-fn download(output: Output) -> Emit<ModelMutation, NoConfigMutation> {
+fn download(output: Output) -> Emit<ModelMutation, BimConfigMutation> {
     crate::editor::bim::refresh_scope::download(Effect::DownloadMediaExport { filename: output.filename, mime_type: output.mime_type.into(), data: output.data, encoding: output.encoding.map(str::to_string) })
 }
 
@@ -270,7 +271,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for SheetsExportWork {
 //#endregion 🔖️Work
 
 /// 📄️ The synchronous path: the file of the instance's inference session as one download.
-pub fn handle(payload: &ExportSheets, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &ExportSheets, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let instance = ctx.gestures.as_ref();
     let locale = payload.locale.clone().or_else(|| ctx.labels().map(|labels| labels.locale().as_str().to_string()));
     let mut job=SheetsJob::new(ExportSheets{format:payload.format.clone(),sheet:payload.sheet.clone(),locale,pressed:payload.pressed},instance);

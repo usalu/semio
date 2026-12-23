@@ -8,6 +8,8 @@ type FlowMainWindowConfig {
   gridSnapEnabled: Boolean!
   gridFactor: Float!
   catalogueSectionsJson: String!
-  automationEnabledJson: String!
+  clusterViewJson: String!
+  previewDisplay: String!
+  previewQuality: String!
 }
 type FlowMainWindowCamera { x: Float! y: Float! zoom: Float! }

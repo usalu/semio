@@ -1,0 +1,14 @@
+{
+  "description": "One file action per case, each followed by a successful one on the same instance. A file is big-endian words: finishing steps, value count, values (each one mutation, the last one is what the document shows), then `paddingBytes` zeros. `status` is the terminal receipt; only an accepted, uncancelled case publishes, and it publishes one batch. A value of -1 makes the reader fail, `refuse` makes file_action_stream refuse, `argsBytes` are arguments no decoder reads. `notice` is what the terminal receipt says, absent after a cancel; a value of -2 makes the reader refuse with a code of its own.",
+  "cases": [
+    {"id": "several pages and a stepped finish", "values": [3, 5, 11], "paddingBytes": 200000, "finishSteps": 9000, "status": "accepted", "notice": {"code": "surface.counts-imported", "severity": "info", "params": {"count": "3"}}},
+    {"id": "cancel during transfer", "values": [2], "paddingBytes": 200000, "cancel": "transfer", "status": "cancelled"},
+    {"id": "cancel during decoding", "values": [2], "paddingBytes": 17825792, "cancel": "decoding", "status": "cancelled"},
+    {"id": "cancel during finishing", "values": [2], "finishSteps": 20000, "cancel": "finishing", "status": "cancelled"},
+    {"id": "decoder failure", "values": [-1], "status": "refused", "notice": {"code": "file-import.refused", "severity": "error", "params": {"detail": "a count of -1 cannot be read"}}},
+    {"id": "file_action_stream refuses", "values": [2], "refuse": true, "status": "refused", "notice": {"code": "file-import.refused", "severity": "error", "params": {"detail": "the arguments are refused"}}},
+    {"id": "undecodable arguments", "values": [2], "argsBytes": [255, 255, 255], "status": "refused", "notice": {"code": "file-import.arguments", "severity": "error", "params": {}}},
+    {"id": "a code of the reader passes through", "values": [-2], "status": "refused", "notice": {"code": "natural-file.secret-rejected", "severity": "error", "params": {}}},
+    {"id": "nothing to import", "values": [], "status": "refused", "notice": {"code": "file-import.nothing", "severity": "error", "params": {}}}
+  ]
+}

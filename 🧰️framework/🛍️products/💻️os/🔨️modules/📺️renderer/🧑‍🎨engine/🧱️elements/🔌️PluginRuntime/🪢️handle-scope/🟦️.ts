@@ -52,6 +52,8 @@ export type PluginHandleScope = Readonly<{
   shardClient: ShardClient;
   turnOutcomes: ReturnType<typeof createTurnOutcomeBroadcast<TurnOutcome>>;
   unsolicitedHostEffects: ReturnType<typeof createUnsolicitedHostEffectsV1>;
+  /** 🫙️ Serves a guest's `blob-write` or `blob-load`; set once the completion door of the handle exists. */
+  guestBlobs: { serve?: (instanceId: number, effect: { readonly tag?: string; readonly val?: unknown }) => void };
   state: { disposing: boolean; disposal: Promise<void> | null; eventSeq: number; requestActor: Promise<string> | null; extensionRequestSeq: bigint };
   actorIdByInstance: Map<number, string>;
   appIdByInstance: Map<number,string>;
@@ -100,6 +102,7 @@ export function createPluginHandleScope(pluginId: string, manifest: KernelPlugin
     shardClient,
     turnOutcomes,
     unsolicitedHostEffects: createUnsolicitedHostEffectsV1(),
+    guestBlobs: {},
     state,
     actorIdByInstance,
     appIdByInstance,

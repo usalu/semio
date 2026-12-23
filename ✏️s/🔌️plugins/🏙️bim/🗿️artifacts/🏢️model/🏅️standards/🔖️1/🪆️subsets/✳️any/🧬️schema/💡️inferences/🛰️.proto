@@ -581,6 +581,7 @@ enum PlanKind {
   PLAN_KIND_MEP_AXIS = 41;
   PLAN_KIND_MEP_BAND = 42;
   PLAN_KIND_MEP_DROP = 43;
+  PLAN_KIND_VIEW_MARKER = 44;
 }
 
 message PlanVertex {

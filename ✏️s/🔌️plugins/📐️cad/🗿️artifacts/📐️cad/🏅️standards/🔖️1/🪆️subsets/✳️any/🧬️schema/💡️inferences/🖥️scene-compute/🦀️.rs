@@ -91,8 +91,7 @@ fn typology_brep_mesh(typology: &str, extent: Option<[f64; 3]>, solid_handle: Op
 /// 🧊️ A typology's primitive as a local kernel solid, sized from authored geometry (or the universal fallback
 /// extent) — the one size rule [`typology_brep_mesh`] tessellates and [`pane_world_solids`] exports.
 fn typology_local_solid(kernel: &mut Brep, typology: &str, extent: Option<[f64; 3]>) -> Option<GeometryHandle> {
-    let [ex, ey, ez] = extent.unwrap_or(CAD_DEFAULT_TYPOLOGY_EXTENT);
-    let (width, depth, height) = (ex.max(0.05), ey.max(0.05), ez.max(0.05));
+    let [width, depth, height] = extent.unwrap_or(CAD_DEFAULT_TYPOLOGY_EXTENT);
     match typology_mesh_kind(typology) {
         "cylinder" => kernel.cylinder_prim(width.max(depth) * 0.5, height),
         "sphere" => kernel.sphere_prim(width.max(depth).max(height) * 0.5),

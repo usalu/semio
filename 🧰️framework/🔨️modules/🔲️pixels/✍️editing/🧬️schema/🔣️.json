@@ -209,6 +209,7 @@
               "then": {
                 "properties": {
                   "value": {
+                    "type": "integer",
                     "minimum": 0,
                     "maximum": 255
                   }

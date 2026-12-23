@@ -1,5 +1,5 @@
 /** 🌐️ BIM model direct mutations for the spatial structure: site, building, storeys, project info, grid lines, zones, area schemes and spaces. */
-import type { AreaMeasure, AreaScheme, Building, GridLine, Point2, Site, Space, SpaceBoundary, Storey, Zone } from "../../🟦️.ts";
+import type { AreaMeasure, AreaScheme, Building, GridLine, Group, Point2, Site, Space, SpaceBoundary, Storey, Zone } from "../../🟦️.ts";
 
 export interface CreateSite {
   mutation: "createSite";
@@ -128,6 +128,25 @@ export interface SetSpace {
   floor_finish?: Record<string, unknown>;
   wall_finish?: Record<string, unknown>;
   ceiling_finish?: Record<string, unknown>;
+}
+
+export interface CreateGroup {
+  mutation: "createGroup";
+  id: string;
+  group: Group;
+}
+
+export interface SetGroup {
+  mutation: "setGroup";
+  id: string;
+  name?: string;
+  add?: string[];
+  remove?: string[];
+}
+
+export interface DeleteGroup {
+  mutation: "deleteGroup";
+  id: string;
 }
 
 export interface CreateZone {

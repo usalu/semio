@@ -1,0 +1,5 @@
+{
+  "rows": ["row-1", "row-2", "row-3"],
+  "payloadBytes": 30000,
+  "closeReasons": ["invalid-atomic-document-packet", "invalid-atomic-document-group"]
+}

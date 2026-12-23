@@ -1,0 +1,18 @@
+{
+  "tolerances": { "coarse": 0.15, "fine": 0.02 },
+  "displays": [
+    { "setting": "solid", "showMode": "solid" },
+    { "setting": "wireframe", "showMode": "wireframe" },
+    { "setting": "both", "showMode": "shaded+edges" },
+    { "setting": "", "showMode": "solid" }
+  ],
+  "qualities": [
+    { "setting": "automatic", "moving": true, "detail": "coarse" },
+    { "setting": "automatic", "moving": false, "detail": "fine" },
+    { "setting": "coarse", "moving": false, "detail": "coarse" },
+    { "setting": "coarse", "moving": true, "detail": "coarse" },
+    { "setting": "fine", "moving": true, "detail": "fine" },
+    { "setting": "fine", "moving": false, "detail": "fine" },
+    { "setting": "", "moving": false, "detail": "fine" }
+  ]
+}

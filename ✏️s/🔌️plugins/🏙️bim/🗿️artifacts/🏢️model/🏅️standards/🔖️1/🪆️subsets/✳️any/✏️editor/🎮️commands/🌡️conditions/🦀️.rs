@@ -85,11 +85,15 @@ fn clear(payload: &ClearConditions, snapshot: &ModelSnapshot, selected: &[String
 
 pub fn handle<P: Conditions>(payload: &P, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let mut emit = payload.emit(doc.snapshot, &ctx.selected)?;
+    let written = emit.artifact_mutations.len();
     emit.artifact_mutations.retain(|mutation| match mutation {
         ModelMutation::SetSpaceConditions(stated) => !ctx.concealed.contains(&stated.id),
         ModelMutation::RemoveSpaceConditions(removed) => !ctx.concealed.contains(&removed.id),
         _ => true,
     });
+    if written > 0 && emit.artifact_mutations.is_empty() {
+        return Err(fault("bim.selection.hidden", "every space to change is hidden in this window"));
+    }
     Ok(emit)
 }
 

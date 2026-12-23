@@ -65,3 +65,34 @@ No third-party oracle covers the new behaviour; the numpy/shapely table of the s
 
 Host Tab rule: Shift+Tab leaves the canvas, so `gesturePrevious` moved to Alt+Shift+N. Escape under an idle Select deselects, which clears the Tab target.
 gestureNext and gesturePrevious empty the kept entry line even when they lock nothing (both now write the Presence lane).
+Hidden-selection refusal: cursor* and engagement* are exempt (review finding).
+
+## Merge read with groups and views
+
+Read, not compiled. One order per key (table `G/🎯️select/🧪️tests/🎚️keys/🔣️.json` for Escape, `👪️groups` for double click):
+
+- Escape: typed lock, then the gesture in progress, then (Select: leave group, then deselect; other tools: arm Select).
+- Double click, plan with Select: section or elevation marker or detail frame, then enter the group of the element under it, else finish the gesture. No "edit note" double click exists.
+- Typed line: the running gesture's own value (column end, storey height in a section), then the selected opening's distance (idle or sliding only), then the anchor point or length.
+
+Fixed: a number typed while a storey top was dragged in a section could move a selected opening; marquee group expansion now uses `grouped` (indexed) instead of a member scan per hit. Pointer moves do no group scan; `resolve_selection` builds the member index once per command when groups exist. Nothing timed.
+
+## Edit text in place (`edit-text-1222.patch`, not applied)
+
+Apply from the repo root with the first compile fixes (`git apply --check` passed when written; nothing compiled). Double click order with Select: marker or detail, text, enter group, finish. Sheet windows too (viewport drawings). Enter or a press elsewhere writes one row, Escape or an empty or unchanged line writes nothing. Dimensions: only a locked one opens (its lock value, check only; no dimension drives geometry today), else `bim.tool.dimension-measures`. Tags: Name and Number edit the element, Type and Size refuse (`bim.tool.text-derived`).
+
+Host contract (needed, not in the patch): the canvas meta layer carries `{"id":"meta:text-edit","role":"meta","textEdit":{"x","y","text","multiline","name"}}` (canvas coordinates) while editing. The shell shows the window's existing entry field there, with `text` as value and selected, `name` as its accessible name, focused; Shift+Enter breaks the line when `multiline`; Enter sends `engagementSubmit`, Escape `canvasEscape`, typing `engagementInput`; the field is restored when the record is gone. A double tap must send `canvasDoubleClick`.
+
+## Picking in section and elevation windows: `section-pick-1222.patch`
+
+Not applied, not compiled, not run. `git apply --check` passes on the live tree (which already holds `context-pick-1222.patch`).
+
+- Click, shift/ctrl click, selection box (both directions), groups, double click and context menu work on the drawing of the view. The 2D host sends no hover for BIM windows, so the select tool draws a dashed outline itself from idle pointer moves, in plan and section; hover set in panels or 3D also lights the section. Delete, duplicate, paste and properties act on that selection.
+- Order under the pointer: cut solid, then nearest visible edge or cut outline within reach, then filled body in view (nearest first). Inside a cut room the room wins over walls, slabs, roofs and ceilings behind it; these are picked at their edges.
+- Spaces (sections only) and unfilled openings have no linework; they are pickable and highlighted from the model.
+- Index: one spatial grid per model revision, view, hide/isolate list, design options and worksets.
+- A storey top line still drags the storey height; a click on it without a drag picks what lies there.
+- Context menu (new, the BIM editor had none): duplicate, paste in place, delete in plan, section and 3D windows; sheet windows say that they select viewports and notes only (EN, DE).
+- There is no locked state for elements in the BIM model, so there is nothing to respect beyond hidden (window lists, view filters, design options, worksets).
+- Tests: `📐️section/🎯️pick/🧪️tests/🔬️unit` (table), three cases in the select tool tests.
+- Open (not new, affects plan and 3D too): delete and duplicate drop only what the window's hide and isolate lists hide. Elements selected elsewhere that a design option, workset or view category hides in the window are still acted on.

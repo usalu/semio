@@ -1,0 +1,3172 @@
+{
+ "cases": [
+  {
+   "id": "once-wired-and-literal",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "v": 2
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "b": 5
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "a",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "b",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "sum",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "a",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "b",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "sum",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "v",
+     "a"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "sum": 7
+    }
+   }
+  },
+  {
+   "id": "once-definition-not-run",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {},
+     "tree": {
+      "nodes": [
+       {
+        "id": "a",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "b",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "sum",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "a",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "b",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "sum",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {}
+   }
+  },
+  {
+   "id": "once-missing-input",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "v": 2
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {},
+     "tree": {
+      "nodes": [
+       {
+        "id": "a",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "b",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "sum",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "a",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "b",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "sum",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "v",
+     "a"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "error": "node `b` failed: missing input `b`",
+     "source": "b"
+    }
+   }
+  },
+  {
+   "id": "each-longest-repeats-last",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "a": [
+       1,
+       2,
+       3
+      ],
+      "b": [
+       10,
+       20
+      ]
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "each"
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "a",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "b",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "sum",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "a",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "b",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "sum",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "a",
+     "a"
+    ],
+    [
+     "p",
+     "f",
+     "b",
+     "b"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "sum": [
+      11,
+      22,
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "each-scalar-is-constant",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "a": [
+       1,
+       2
+      ],
+      "b": 100
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "each"
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "a",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "b",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "sum",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "a",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "b",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "sum",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "a",
+     "a"
+    ],
+    [
+     "p",
+     "f",
+     "b",
+     "b"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "sum": [
+      101,
+      102
+     ]
+    }
+   }
+  },
+  {
+   "id": "each-empty-list",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "a": [],
+      "b": [
+       1
+      ]
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "each"
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "a",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "b",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "sum",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "a",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "b",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "sum",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "a",
+     "a"
+    ],
+    [
+     "p",
+     "f",
+     "b",
+     "b"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "sum": []
+    }
+   }
+  },
+  {
+   "id": "each-without-lists",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "each",
+      "a": 1,
+      "b": 2
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "a",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "b",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "sum",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "a",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "b",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "sum",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "sum": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "each-nested-lists",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "x": [
+       [
+        1,
+        2
+       ],
+       3
+      ]
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "each"
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "x",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "y",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "x",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "x",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "y",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "x",
+     "x"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "y": [
+      [
+       2,
+       4
+      ],
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "each-declared-list-stays-whole",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "items": [
+       1,
+       2
+      ],
+      "x": [
+       5,
+       6
+      ]
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "each"
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "items",
+        "kind": "input",
+        "params": {
+         "operators": "list"
+        }
+       },
+       {
+        "id": "x",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "y",
+        "kind": "output",
+        "params": {}
+       },
+       {
+        "id": "z",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "items",
+        "y",
+        "out",
+        "v"
+       ],
+       [
+        "x",
+        "z",
+        "out",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "items",
+     "items"
+    ],
+    [
+     "p",
+     "f",
+     "x",
+     "x"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "y": [
+      [
+       1,
+       2
+      ],
+      [
+       1,
+       2
+      ]
+     ],
+     "z": [
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "each-two-outputs",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "x": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "each"
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "x",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {
+         "b": 1
+        }
+       },
+       {
+        "id": "t",
+        "kind": "math.add",
+        "params": {
+         "b": 10
+        }
+       },
+       {
+        "id": "y",
+        "kind": "output",
+        "params": {}
+       },
+       {
+        "id": "z",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "x",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "x",
+        "t",
+        "out",
+        "a"
+       ],
+       [
+        "s",
+        "y",
+        "sum",
+        "v"
+       ],
+       [
+        "t",
+        "z",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "x",
+     "x"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "y": [
+      2,
+      3
+     ],
+     "z": [
+      11,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "faults": {"f": {"code": "item", "index": "0", "cause": {"code": "sourceFailed", "node": "f", "cause": {"text": "invalid input: boom"}}}}, "id": "each-failing-item",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "x": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "each"
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "x",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "f",
+        "kind": "test.fail",
+        "params": {}
+       },
+       {
+        "id": "y",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "x",
+        "f",
+        "out",
+        "a"
+       ],
+       [
+        "f",
+        "y",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "x",
+     "x"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "error": "item 0: node `f` failed: invalid input: boom"
+    }
+   }
+  },
+  {
+   "id": "filter-splits",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "items": [
+       1,
+       5,
+       2,
+       7
+      ]
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "filter",
+      "limit": 4
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "item",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "limit",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "t",
+        "kind": "math.less",
+        "params": {}
+       },
+       {
+        "id": "keep",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "item",
+        "t",
+        "out",
+        "a"
+       ],
+       [
+        "limit",
+        "t",
+        "out",
+        "b"
+       ],
+       [
+        "t",
+        "keep",
+        "less",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "items",
+     "items"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "kept": [
+      1,
+      2
+     ],
+     "rejected": [
+      5,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "filter-empty",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "filter",
+      "limit": 4,
+      "items": []
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "item",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "limit",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "t",
+        "kind": "math.less",
+        "params": {}
+       },
+       {
+        "id": "keep",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "item",
+        "t",
+        "out",
+        "a"
+       ],
+       [
+        "limit",
+        "t",
+        "out",
+        "b"
+       ],
+       [
+        "t",
+        "keep",
+        "less",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "kept": [],
+     "rejected": []
+    }
+   }
+  },
+  {
+   "id": "filter-items-not-a-list",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "filter",
+      "limit": 4,
+      "items": 3
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "item",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "limit",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "t",
+        "kind": "math.less",
+        "params": {}
+       },
+       {
+        "id": "keep",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "item",
+        "t",
+        "out",
+        "a"
+       ],
+       [
+        "limit",
+        "t",
+        "out",
+        "b"
+       ],
+       [
+        "t",
+        "keep",
+        "less",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "error": "`items` expects a list"
+    }
+   }
+  },
+  {
+   "id": "filter-keep-not-boolean",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "filter",
+      "items": [
+       1
+      ]
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "item",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "keep",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "item",
+        "keep",
+        "out",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "error": "item 0: `keep` expects a boolean"
+    }
+   }
+  },
+  {
+   "id": "fold-sums-and-records",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "items": [
+       1,
+       2,
+       3
+      ]
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "fold",
+      "state": 0
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "state",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "item",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "state_out",
+        "kind": "output",
+        "params": {
+         "channel": "state"
+        }
+       }
+      ],
+      "edges": [
+       [
+        "state",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "item",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "state_out",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "items",
+     "items"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "state": 6,
+     "history": [
+      1,
+      3,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "fold-empty-keeps-state",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "fold",
+      "state": 9,
+      "items": []
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "state",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "item",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "state_out",
+        "kind": "output",
+        "params": {
+         "channel": "state"
+        }
+       }
+      ],
+      "edges": [
+       [
+        "state",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "item",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "state_out",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "state": 9,
+     "history": []
+    }
+   }
+  },
+  {
+   "id": "fold-missing-state",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "fold",
+      "items": [
+       1
+      ]
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "state",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "item",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "state_out",
+        "kind": "output",
+        "params": {
+         "channel": "state"
+        }
+       }
+      ],
+      "edges": [
+       [
+        "state",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "item",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "state_out",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "error": "missing input `state`"
+    }
+   }
+  },
+  {
+   "id": "repeat-counts",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "repeat",
+      "n": 0,
+      "to": 5
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "n",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "to",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {
+         "b": 1
+        }
+       },
+       {
+        "id": "t",
+        "kind": "math.less",
+        "params": {}
+       },
+       {
+        "id": "n_out",
+        "kind": "output",
+        "params": {
+         "channel": "n"
+        }
+       },
+       {
+        "id": "again",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "n",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "s",
+        "n_out",
+        "sum",
+        "v"
+       ],
+       [
+        "s",
+        "t",
+        "sum",
+        "a"
+       ],
+       [
+        "to",
+        "t",
+        "out",
+        "b"
+       ],
+       [
+        "t",
+        "again",
+        "less",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "n": 5
+    }
+   }
+  },
+  {
+   "id": "repeat-over-maximum",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "repeat",
+      "n": 0,
+      "to": 50,
+      "maximum": 3
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "n",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "to",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {
+         "b": 1
+        }
+       },
+       {
+        "id": "t",
+        "kind": "math.less",
+        "params": {}
+       },
+       {
+        "id": "n_out",
+        "kind": "output",
+        "params": {
+         "channel": "n"
+        }
+       },
+       {
+        "id": "again",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "n",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "s",
+        "n_out",
+        "sum",
+        "v"
+       ],
+       [
+        "s",
+        "t",
+        "sum",
+        "a"
+       ],
+       [
+        "to",
+        "t",
+        "out",
+        "b"
+       ],
+       [
+        "t",
+        "again",
+        "less",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "error": "repeat did not finish within 3 rounds"
+    }
+   }
+  },
+  {
+   "id": "repeat-exactly-maximum",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "repeat",
+      "n": 0,
+      "to": 3,
+      "maximum": 3
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "n",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "to",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {
+         "b": 1
+        }
+       },
+       {
+        "id": "t",
+        "kind": "math.less",
+        "params": {}
+       },
+       {
+        "id": "n_out",
+        "kind": "output",
+        "params": {
+         "channel": "n"
+        }
+       },
+       {
+        "id": "again",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "n",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "s",
+        "n_out",
+        "sum",
+        "v"
+       ],
+       [
+        "s",
+        "t",
+        "sum",
+        "a"
+       ],
+       [
+        "to",
+        "t",
+        "out",
+        "b"
+       ],
+       [
+        "t",
+        "again",
+        "less",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "n": 3
+    }
+   }
+  },
+  {
+   "id": "repeat-bad-maximum",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "repeat",
+      "n": 0,
+      "to": 3,
+      "maximum": 0
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "n",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "to",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {
+         "b": 1
+        }
+       },
+       {
+        "id": "t",
+        "kind": "math.less",
+        "params": {}
+       },
+       {
+        "id": "n_out",
+        "kind": "output",
+        "params": {
+         "channel": "n"
+        }
+       },
+       {
+        "id": "again",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "n",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "s",
+        "n_out",
+        "sum",
+        "v"
+       ],
+       [
+        "s",
+        "t",
+        "sum",
+        "a"
+       ],
+       [
+        "to",
+        "t",
+        "out",
+        "b"
+       ],
+       [
+        "t",
+        "again",
+        "less",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "error": "`maximum` expects a whole number from 1 to 1000000"
+    }
+   }
+  },
+  {
+    "id": "repeat-n-times",
+    "nodes": [
+      {
+        "id": "f",
+        "kind": "cluster",
+        "params": {
+          "mode": "repeat",
+          "n": 0,
+          "maximum": 4
+        },
+        "tree": {
+          "nodes": [
+            {
+              "id": "n",
+              "kind": "input",
+              "params": {}
+            },
+            {
+              "id": "s",
+              "kind": "math.add",
+              "params": {
+                "b": 1
+              }
+            },
+            {
+              "id": "n_out",
+              "kind": "output",
+              "params": {
+                "channel": "n"
+              }
+            }
+          ],
+          "edges": [
+            [
+              "n",
+              "s",
+              "out",
+              "a"
+            ],
+            [
+              "s",
+              "n_out",
+              "sum",
+              "v"
+            ]
+          ]
+        }
+      }
+    ],
+    "edges": [],
+    "expect": {
+      "f": {
+        "n": 4
+      }
+    }
+  },
+  {
+    "id": "repeat-once-when-maximum-is-one",
+    "nodes": [
+      {
+        "id": "f",
+        "kind": "cluster",
+        "params": {
+          "mode": "repeat",
+          "n": 0,
+          "maximum": 1
+        },
+        "tree": {
+          "nodes": [
+            {
+              "id": "n",
+              "kind": "input",
+              "params": {}
+            },
+            {
+              "id": "s",
+              "kind": "math.add",
+              "params": {
+                "b": 1
+              }
+            },
+            {
+              "id": "n_out",
+              "kind": "output",
+              "params": {
+                "channel": "n"
+              }
+            }
+          ],
+          "edges": [
+            [
+              "n",
+              "s",
+              "out",
+              "a"
+            ],
+            [
+              "s",
+              "n_out",
+              "sum",
+              "v"
+            ]
+          ]
+        }
+      }
+    ],
+    "edges": [],
+    "expect": {
+      "f": {
+        "n": 1
+      }
+    }
+  },
+  {
+   "id": "each-of-fold",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "x": [
+       10,
+       20
+      ]
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "each"
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "x",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "g",
+        "kind": "cluster",
+        "params": {
+         "mode": "fold",
+         "items": [
+          1,
+          2
+         ]
+        },
+        "tree": {
+         "nodes": [
+          {
+           "id": "state",
+           "kind": "input",
+           "params": {}
+          },
+          {
+           "id": "item",
+           "kind": "input",
+           "params": {}
+          },
+          {
+           "id": "s",
+           "kind": "math.add",
+           "params": {}
+          },
+          {
+           "id": "state_out",
+           "kind": "output",
+           "params": {
+            "channel": "state"
+           }
+          }
+         ],
+         "edges": [
+          [
+           "state",
+           "s",
+           "out",
+           "a"
+          ],
+          [
+           "item",
+           "s",
+           "out",
+           "b"
+          ],
+          [
+           "s",
+           "state_out",
+           "sum",
+           "v"
+          ]
+         ]
+        }
+       },
+       {
+        "id": "y",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "x",
+        "g",
+        "out",
+        "state"
+       ],
+       [
+        "g",
+        "y",
+        "state",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "x",
+     "x"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "y": [
+      13,
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "fold-calls-nested-function",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "fold",
+      "state": 0,
+      "items": [
+       1,
+       2
+      ]
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "item",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "index",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "g",
+        "kind": "cluster",
+        "params": {},
+        "tree": {
+         "nodes": [
+          {
+           "id": "x",
+           "kind": "input",
+           "params": {}
+          },
+          {
+           "id": "s",
+           "kind": "math.add",
+           "params": {}
+          },
+          {
+           "id": "y",
+           "kind": "output",
+           "params": {}
+          }
+         ],
+         "edges": [
+          [
+           "x",
+           "s",
+           "out",
+           "a"
+          ],
+          [
+           "x",
+           "s",
+           "out",
+           "b"
+          ],
+          [
+           "s",
+           "y",
+           "sum",
+           "v"
+          ]
+         ]
+        }
+       },
+       {
+        "id": "state_out",
+        "kind": "output",
+        "params": {
+         "channel": "state"
+        }
+       },
+       {
+        "id": "state",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "item",
+        "g",
+        "out",
+        "x"
+       ],
+       [
+        "g",
+        "s",
+        "y",
+        "a"
+       ],
+       [
+        "state",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "state_out",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "state": 6,
+     "history": [
+      2,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "call-each",
+   "nodes": [
+    {
+     "id": "d",
+     "kind": "cluster",
+     "params": {},
+     "tree": {
+      "nodes": [
+       {
+        "id": "x",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "y",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "x",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "x",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "y",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "x": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "id": "c",
+     "kind": "call",
+     "params": {
+      "function": "d",
+      "mode": "each"
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "c",
+     "x",
+     "x"
+    ]
+   ],
+   "expect": {
+    "d": {},
+    "c": {
+     "y": [
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "call-unknown-function",
+   "nodes": [
+    {
+     "id": "c",
+     "kind": "call",
+     "params": {
+      "function": "nope"
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "c": {
+     "error": "unknown function `nope`"
+    }
+   }
+  },
+  {
+   "id": "call-unknown-mode",
+   "nodes": [
+    {
+     "id": "d",
+     "kind": "cluster",
+     "params": {},
+     "tree": {
+      "nodes": [
+       {
+        "id": "x",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "y",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "x",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "x",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "y",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "c",
+     "kind": "call",
+     "params": {
+      "function": "d",
+      "mode": "sideways",
+      "x": 1
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "c": {
+     "error": "unknown mode `sideways`"
+    }
+   }
+  },
+  {
+   "id": "recursion-ends",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {},
+     "tree": {
+      "nodes": [
+       {
+        "id": "n",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "lt",
+        "kind": "math.less",
+        "params": {
+         "a": 0
+        }
+       },
+       {
+        "id": "dec",
+        "kind": "math.add",
+        "params": {
+         "b": -1
+        }
+       },
+       {
+        "id": "rec",
+        "kind": "call",
+        "params": {
+         "function": "f",
+         "otherwise": 0
+        }
+       },
+       {
+        "id": "total",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "out",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "n",
+        "lt",
+        "out",
+        "b"
+       ],
+       [
+        "n",
+        "dec",
+        "out",
+        "a"
+       ],
+       [
+        "lt",
+        "rec",
+        "less",
+        "when"
+       ],
+       [
+        "dec",
+        "rec",
+        "sum",
+        "n"
+       ],
+       [
+        "n",
+        "total",
+        "out",
+        "a"
+       ],
+       [
+        "rec",
+        "total",
+        "out",
+        "b"
+       ],
+       [
+        "total",
+        "out",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "c",
+     "kind": "call",
+     "params": {
+      "function": "f",
+      "n": 4
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "c": {
+     "out": 10
+    }
+   }
+  },
+  {
+   "faults": {"c": {"code": "sourceFailed", "node": "rec", "cause": {"code": "recursionLimit", "limit": "256"}}}, "id": "recursion-hits-limit",
+   "nodes": [
+    {
+     "id": "g",
+     "kind": "cluster",
+     "params": {},
+     "tree": {
+      "nodes": [
+       {
+        "id": "n",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "rec",
+        "kind": "call",
+        "params": {
+         "function": "g"
+        }
+       },
+       {
+        "id": "out",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "n",
+        "rec",
+        "out",
+        "n"
+       ],
+       [
+        "rec",
+        "out",
+        "out",
+        "v"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "c",
+     "kind": "call",
+     "params": {
+      "function": "g",
+      "n": 1
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "c": {
+     "error": "node `rec` failed: recursion is deeper than 256",
+     "source": "rec"
+    }
+   }
+  },
+  {
+   "id": "when-false-never-runs-body",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "x": 1,
+      "when": false,
+      "otherwise": 7
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "x",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "f",
+        "kind": "test.fail",
+        "params": {}
+       },
+       {
+        "id": "y",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "x",
+        "f",
+        "out",
+        "a"
+       ],
+       [
+        "f",
+        "y",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "y": 7
+    }
+   },
+   "forbidFail": true
+  },
+  {
+   "id": "when-false-without-otherwise",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "x": 1,
+      "when": false
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "x",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "f",
+        "kind": "test.fail",
+        "params": {}
+       },
+       {
+        "id": "y",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "x",
+        "f",
+        "out",
+        "a"
+       ],
+       [
+        "f",
+        "y",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {}
+   },
+   "forbidFail": true
+  },
+  {
+   "id": "when-false-ignores-mode",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "fold",
+      "when": false,
+      "otherwise": 0
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "state",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "item",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "state_out",
+        "kind": "output",
+        "params": {
+         "channel": "state"
+        }
+       }
+      ],
+      "edges": [
+       [
+        "state",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "item",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "state_out",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "state": 0,
+     "history": 0
+    }
+   }
+  },
+  {
+   "id": "when-true-runs",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "a": 1,
+      "b": 2,
+      "when": true,
+      "otherwise": 7
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "a",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "b",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "sum",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "a",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "b",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "sum",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "sum": 3
+    }
+   }
+  },
+  {
+   "id": "when-not-boolean",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "a": 1,
+      "b": 2,
+      "when": 3
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "a",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "b",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "sum",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "a",
+        "s",
+        "out",
+        "a"
+       ],
+       [
+        "b",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "sum",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "error": "`when` expects a boolean"
+    }
+   }
+  },
+  {
+   "faults": {"b": {"code": "sourceFailed", "node": "a", "cause": {"text": "invalid input: boom"}}}, "id": "errors-stay-at-their-node",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "x": 1
+     }
+    },
+    {
+     "id": "a",
+     "kind": "test.fail",
+     "params": {}
+    },
+    {
+     "id": "b",
+     "kind": "math.add",
+     "params": {
+      "b": 1
+     }
+    },
+    {
+     "id": "c",
+     "kind": "math.add",
+     "params": {
+      "b": 1
+     }
+    },
+    {
+     "id": "d",
+     "kind": "math.add",
+     "params": {
+      "b": 1
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "a",
+     "x",
+     "a"
+    ],
+    [
+     "a",
+     "b",
+     "sum",
+     "a"
+    ],
+    [
+     "p",
+     "c",
+     "x",
+     "a"
+    ],
+    [
+     "b",
+     "d",
+     "sum",
+     "a"
+    ]
+   ],
+   "expect": {
+    "a": {
+     "error": "invalid input: boom"
+    },
+    "b": {
+     "error": "node `a` failed: invalid input: boom",
+     "source": "a"
+    },
+    "c": {
+     "sum": 2
+    },
+    "d": {
+     "error": "node `a` failed: invalid input: boom",
+     "source": "a"
+    }
+   }
+  },
+  {
+   "id": "missing-channel-blocks-only-reader",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "x": 1
+     }
+    },
+    {
+     "id": "b",
+     "kind": "math.add",
+     "params": {
+      "b": 1
+     }
+    },
+    {
+     "id": "o",
+     "kind": "output",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "b",
+     "nope",
+     "a"
+    ],
+    [
+     "p",
+     "o",
+     "x",
+     "v"
+    ]
+   ],
+   "expect": {
+    "b": {
+     "error": "node `p` has no channel `nope`",
+     "source": "p"
+    },
+    "o": {
+     "v": 1
+    }
+   }
+  },
+  {
+   "id": "unused-failing-body-node",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "x": 4
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "x",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "z",
+        "kind": "test.fail",
+        "params": {}
+       },
+       {
+        "id": "y",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "x",
+        "z",
+        "out",
+        "a"
+       ],
+       [
+        "x",
+        "y",
+        "out",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "y": 4
+    }
+   }
+  },
+  {
+   "id": "metadata-params-stay-out",
+   "nodes": [
+    {
+     "id": "k",
+     "kind": "test.keys",
+     "params": {
+      "a": 1,
+      "$extension": {
+       "id": "x"
+      }
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "k": {
+     "sum": 1
+    }
+   }
+  },
+  {
+   "id": "refused-unknown-wire-end",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "x": 1
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "ghost",
+     "x",
+     "a"
+    ]
+   ],
+   "expect": {},
+   "refused": "wire connects unknown node `ghost`"
+  },
+  {
+   "id": "refused-cycle",
+   "nodes": [
+    {
+     "id": "a",
+     "kind": "math.add",
+     "params": {}
+    },
+    {
+     "id": "b",
+     "kind": "math.add",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "a",
+     "b",
+     "sum",
+     "a"
+    ],
+    [
+     "b",
+     "a",
+     "sum",
+     "a"
+    ]
+   ],
+   "expect": {},
+   "refused": "cycle among nodes a, b"
+  },
+  {
+   "id": "waves-each",
+   "nodes": [
+    {
+     "id": "p",
+     "kind": "input",
+     "params": {
+      "x": [
+       1,
+       2,
+       3
+      ]
+     }
+    },
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "each"
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "x",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "e",
+        "kind": "ext.double",
+        "params": {}
+       },
+       {
+        "id": "y",
+        "kind": "output",
+        "params": {}
+       }
+      ],
+      "edges": [
+       [
+        "x",
+        "e",
+        "out",
+        "a"
+       ],
+       [
+        "e",
+        "y",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "p",
+     "f",
+     "x",
+     "x"
+    ]
+   ],
+   "expect": {
+    "f": {
+     "y": [
+      2,
+      4,
+      6
+     ]
+    }
+   },
+   "waves": [
+    3,
+    0
+   ]
+  },
+  {
+   "id": "waves-fold",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "cluster",
+     "params": {
+      "mode": "fold",
+      "state": 0,
+      "items": [
+       1,
+       2,
+       3
+      ]
+     },
+     "tree": {
+      "nodes": [
+       {
+        "id": "state",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "item",
+        "kind": "input",
+        "params": {}
+       },
+       {
+        "id": "e",
+        "kind": "ext.double",
+        "params": {}
+       },
+       {
+        "id": "s",
+        "kind": "math.add",
+        "params": {}
+       },
+       {
+        "id": "state_out",
+        "kind": "output",
+        "params": {
+         "channel": "state"
+        }
+       }
+      ],
+      "edges": [
+       [
+        "item",
+        "e",
+        "out",
+        "a"
+       ],
+       [
+        "e",
+        "s",
+        "sum",
+        "a"
+       ],
+       [
+        "state",
+        "s",
+        "out",
+        "b"
+       ],
+       [
+        "s",
+        "state_out",
+        "sum",
+        "v"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "f": {
+     "state": 12,
+     "history": [
+      2,
+      6,
+      12
+     ]
+    }
+   },
+   "waves": [
+    1,
+    1,
+    1,
+    0
+   ]
+  },
+    {"id": "caught-failure", "nodes": [{"id": "p", "kind": "input", "params": {"x": 1}}, {"id": "a", "kind": "test.fail", "params": {}}, {"id": "t", "kind": "test.try", "params": {"fallback": 7}}, {"id": "e", "kind": "test.isError", "params": {}}, {"id": "m", "kind": "test.message", "params": {}}, {"id": "after", "kind": "math.add", "params": {"b": 1}}], "edges": [["p", "a", "x", "a"], ["a", "t", "sum", "value"], ["a", "e", "sum", "value"], ["a", "m", "sum", "value"], ["t", "after", "sum", "a"]], "expect": {"t": {"sum": 7}, "e": {"sum": true}, "m": {"sum": "invalid input: boom"}, "after": {"sum": 8}}},
+    {"id": "caught-failure-through-nodes", "nodes": [{"id": "p", "kind": "input", "params": {"x": 1}}, {"id": "a", "kind": "test.fail", "params": {}}, {"id": "b", "kind": "math.add", "params": {"b": 1}}, {"id": "c", "kind": "math.add", "params": {"b": 1}}, {"id": "m", "kind": "test.message", "params": {}}], "edges": [["p", "a", "x", "a"], ["a", "b", "sum", "a"], ["b", "c", "sum", "a"], ["c", "m", "sum", "value"]], "expect": {"c": {"error": "node `a` failed: invalid input: boom", "source": "a"}, "m": {"sum": "invalid input: boom"}}},
+    {"id": "nothing-to-catch", "nodes": [{"id": "p", "kind": "input", "params": {"x": 3}}, {"id": "t", "kind": "test.try", "params": {"fallback": 7}}, {"id": "e", "kind": "test.isError", "params": {}}, {"id": "m", "kind": "test.message", "params": {}}], "edges": [["p", "t", "x", "value"], ["p", "e", "x", "value"], ["p", "m", "x", "value"]], "expect": {"t": {"sum": 3}, "e": {"sum": false}, "m": {"sum": ""}}},
+    {"id": "failed-fallback-still-refuses", "nodes": [{"id": "p", "kind": "input", "params": {"x": 1}}, {"id": "a", "kind": "test.fail", "params": {}}, {"id": "t", "kind": "test.try", "params": {}}], "edges": [["p", "a", "x", "a"], ["p", "t", "x", "value"], ["a", "t", "sum", "fallback"]], "expect": {"t": {"error": "node `a` failed: invalid input: boom", "source": "a"}}},
+    {"id": "caught-inside-a-function", "nodes": [{"id": "f", "kind": "cluster", "params": {"x": 2}, "tree": {"nodes": [{"id": "x", "kind": "input", "params": {}}, {"id": "a", "kind": "test.fail", "params": {}}, {"id": "t", "kind": "test.try", "params": {}}, {"id": "y", "kind": "output", "params": {}}], "edges": [["x", "a", "out", "a"], ["a", "t", "sum", "value"], ["x", "t", "out", "fallback"], ["t", "y", "sum", "v"]]}}], "edges": [], "expect": {"f": {"y": 2}}},
+    {"id": "caught-recursion-limit", "nodes": [{"id": "g", "kind": "cluster", "params": {}, "tree": {"nodes": [{"id": "n", "kind": "input", "params": {}}, {"id": "rec", "kind": "call", "params": {"function": "g"}}, {"id": "out", "kind": "output", "params": {}}], "edges": [["n", "rec", "out", "n"], ["rec", "out", "out", "v"]]}}, {"id": "c", "kind": "call", "params": {"function": "g", "n": 1}}, {"id": "m", "kind": "test.message", "params": {}}], "edges": [["c", "m", "v", "value"]], "expect": {"m": {"sum": "recursion is deeper than 256"}}},
+    {"id": "caught-after-a-wave", "nodes": [{"id": "p", "kind": "input", "params": {"x": 4}}, {"id": "d", "kind": "ext.double", "params": {}}, {"id": "t", "kind": "test.try", "params": {"fallback": 0}}], "edges": [["p", "d", "x", "a"], ["d", "t", "sum", "value"]], "expect": {"t": {"sum": 8}}}
+  ]
+}

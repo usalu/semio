@@ -1234,7 +1234,7 @@
       }
     },
     "RebaselineEditCase": {
-      "description": "EN: the verdict on one local file of a replica that is restarted receive-only (`RebaselineCase` says `restore`): is it an edit made on top of what the replica applied (`kept`: kept and published) or the stale tree the restart replaces (`set-back`: its bytes go under `lost/` and the head is applied)? `markerAtMs` is the time the marker was written (null for none), `mtimeMs` the modification time of the file, `applied` the applied row of the path (null for none: its `hlc` and the `mtimeMs` it was stamped with, 0 for unstamped) and `headHlc` the hlc of the fleet head of the path (null for none). An edit is `kept` when it was written at or after the marker, or more than one millisecond after the applied row was stamped while that row is still the fleet head (a fast-forward, same as `base` equal to the head in `ProbationPutCase`). Once the head moved past the applied row, an unstamped row, no applied row or a file that predates the marker, its bytes are `set-back`. DE: das Urteil über eine lokale Datei einer Replik im Empfangsmodus-Neustart: eine Änderung auf dem Angewendeten (`kept`: bleibt und wird veröffentlicht) oder der veraltete Baum, den der Neustart ersetzt (`set-back`: Bytes unter `lost/`, der Kopf wird angewendet)? Eine Änderung bleibt, wenn sie ab dem Marker geschrieben wurde oder mehr als eine Millisekunde nach dem Stempel der angewendeten Zeile, solange diese Zeile noch der Kopf des Netzes ist (Fortschreibung); ist der Kopf über die angewendete Zeile hinaus gewandert, die Zeile ungestempelt, keine vorhanden oder die Datei älter als der Marker, wird sie zurückgesetzt.",
+      "description": "EN: the verdict on one local file of a replica that is restarted receive-only (`RebaselineCase` says `restore`): is it an edit made on top of what the replica applied (`kept`: kept and published) or the stale tree the restart replaces (`set-back`: its bytes go under `lost/` and the head is applied)? `markerAtMs` is the time the marker was written (null for none), `mtimeMs` the modification time of the file, `applied` the applied row of the path (null for none: its `hlc` and the `mtimeMs` it was stamped with, 0 for unstamped) `headHlc` the hlc of the fleet head of the path (null for none) and `published` whether some journal ever recorded the content of the file. Content that was never published is `kept` when it is newer than the fleet head or the path has none: an older fleet version never replaces it. Any other edit is `kept` when it was written at or after the marker, or more than one millisecond after the applied row was stamped while that row is still the fleet head (a fast-forward, same as `base` equal to the head in `ProbationPutCase`). Once the head moved past the applied row, an unstamped row, no applied row or a file that predates the marker, its bytes are `set-back`. DE: das Urteil über eine lokale Datei einer Replik im Empfangsmodus-Neustart: eine Änderung auf dem Angewendeten (`kept`: bleibt und wird veröffentlicht) oder der veraltete Baum, den der Neustart ersetzt (`set-back`: Bytes unter `lost/`, der Kopf wird angewendet)? Nie veröffentlichter Inhalt bleibt, wenn er jünger als der Kopf des Netzes ist oder der Pfad keinen hat: eine ältere Fassung des Netzes ersetzt ihn nie. Sonst bleibt eine Änderung, wenn sie ab dem Marker geschrieben wurde oder mehr als eine Millisekunde nach dem Stempel der angewendeten Zeile, solange diese Zeile noch der Kopf des Netzes ist (Fortschreibung); ist der Kopf über die angewendete Zeile hinaus gewandert, die Zeile ungestempelt, keine vorhanden oder die Datei älter als der Marker, wird sie zurückgesetzt.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1243,9 +1243,13 @@
         "markerAtMs",
         "mtimeMs",
         "name",
+        "published",
         "verdict"
       ],
       "properties": {
+        "published": {
+          "type": "boolean"
+        },
         "name": {
           "type": "string"
         },

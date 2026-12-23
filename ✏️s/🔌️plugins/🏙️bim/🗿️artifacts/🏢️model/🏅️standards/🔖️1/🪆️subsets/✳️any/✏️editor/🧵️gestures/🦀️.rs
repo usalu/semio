@@ -550,6 +550,15 @@ pub fn surface_of(ctx: &BimDispatchCtx, snapshot: &ModelSnapshot) -> Option<(Sur
     }
 }
 
+/// 🔍️ The view what is annotated in the addressed window belongs to: the view a section window shows, or the detail view a plan window shows. A plan window of a storey annotates the storey.
+fn annotated_view(ctx: &BimDispatchCtx, snapshot: &ModelSnapshot) -> Option<String> {
+    match ctx.window_kind.as_str() {
+        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::active_view(snapshot, &ctx.section),
+        semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::active_view(snapshot, &ctx.plan).filter(|id| snapshot.views.get(id).is_some_and(|view| view.detail_of.is_some())),
+        _ => None,
+    }
+}
+
 /// 🖱️ The pointer in the surface's own coordinates: plan metres, section `(u, v)` or the world ground point.
 pub fn pointer_of(ctx: &BimDispatchCtx, surface: &Surface, reach: f64, raw: &Raw) -> Pointer {
     let at = match surface {
@@ -582,7 +591,7 @@ pub const RETAINED_ROUTE: &str = "bim.gesture.retained-route";
 /// 🧱️ The emit of a step: its mutations as one history row, its selection request and the utility it arms; a refused step is the command's fault.
 pub fn emit_of(step: Step, ctx: &BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     if let Some(code) = step.refused {
-        return Err(fault(code, "the authoring tool could not write what the pointer meant"));
+        return Err(step.params.into_iter().fold(fault(code, "the authoring tool could not write what the pointer meant"), |fault, (name, value)| fault.with_param(name, value)));
     }
     let opened: Vec<Effect> = step
         .mutations
@@ -610,6 +619,7 @@ enum Feed<'a> {
     Line(&'a str),
     Cursor { delta: Option<P>, start: P },
     Key(GestureKey),
+    Context(Pointer),
 }
 
 /// ➡️ Advances the addressed window's gesture by `event` and answers the emit; the new preview is left in `ctx.transient_out` when it differs from the window's current one.
@@ -620,6 +630,19 @@ pub fn run(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>, even
     let Some((surface, reach)) = surface_of(ctx, doc.snapshot) else { return Ok(Emit::default()) };
     let pointer = pointer_of(ctx, &surface, reach, raw);
     settle(ctx, doc, surface, Feed::Event(event(&pointer)))
+}
+
+/// 🖱️ Selects what the context menu opened at `raw` is about to act on; no tool sees the press, and a running gesture keeps the selection as it is.
+pub fn run_context(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>, raw: &Raw) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+    if ctx.gestures.is_none() {
+        return Err(fault(RETAINED_ROUTE, "gesture commands are reachable only through their retained route"));
+    }
+    let Some((surface, reach)) = surface_of(ctx, doc.snapshot) else { return Ok(Emit::default()) };
+    if ctx.window_transient.preview.running {
+        return Ok(Emit::default());
+    }
+    let pointer = pointer_of(ctx, &surface, reach, raw);
+    settle(ctx, doc, surface, Feed::Context(pointer))
 }
 
 /// 🧵️ The newest coalesced samples one pointer move batch feeds its tool besides the move itself; older ones are stale and dropped (latest wins), so one batch costs a bounded number of tool events.
@@ -680,18 +703,43 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
     let labels = ctx.labels();
     let seen = shown_selection(ctx, snapshot);
     let instance = Some(&owner);
-    let demand = demand_of(&surface, &ctx.utility, seen.as_slice(), snapshot);
-    let ((taken, step, preview), stage) = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_document_demand(instance, doc, &demand, |inference, _| {
+    let held = ctx.window_transient.preview.edit.clone();
+    let mut committed = Vec::new();
+    if let Some(edit) = &held {
+        match &feed {
+            Feed::Line(line) => return close_text_edit(ctx, snapshot, edit, line).map(|emit| (emit, true)),
+            Feed::Event(ToolEvent::Escape) => return close_text_edit(ctx, snapshot, edit, "").map(|emit| (emit, true)),
+            Feed::Key(_) => return Ok((Emit::default(), true)),
+            Feed::Event(ToolEvent::Down(_)) => committed.extend(text_mutation(snapshot, edit, &ctx.window_transient.engagement_input)?),
+            _ => {}
+        }
+    }
+    let pressed = matches!(feed, Feed::Event(ToolEvent::Down(_)));
+    let mut demand = demand_of(&surface, &ctx.utility, seen.as_slice(), snapshot);
+    let sectioned = matches!(surface, Surface::Section { .. });
+    if let Some(view) = annotated_view(ctx, snapshot).filter(|_| sectioned || matches!(feed, Feed::Event(ToolEvent::Double(_)))) {
+        demand = demand.with(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelNode::View(view));
+    }
+    if sectioned {
+        demand.add(&semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::Demand::of(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::ROOMS));
+    }
+    let ((taken, step, mut preview), stage) = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_document_demand(instance, doc, &demand, |inference, _| {
+        let (sight, sight_key) = (semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight(snapshot, ctx), semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight_key(ctx));
         let mut tool = ToolContext::new(snapshot, inference, surface, seed);
+        tool.admits = Some(&*sight);
+        tool.admits_key = &sight_key;
         tool.instance = instance;
         tool.library = &ctx.tool_library;
         tool.options = &ctx.tool_options;
         tool.snaps_off = snaps_off(&ctx.tool_options);
         (tool.hidden, tool.isolated) = visibility_of(ctx);
         tool.eye = eye_of(ctx, snapshot, inference, &seen);
+        tool.on_view = annotated_view(ctx, snapshot);
+        tool.section = sectioned.then_some(&ctx.section);
         tool.selected = &seen;
         tool.labels = labels;
         tool.entry = &ctx.window_transient.engagement_input;
+        tool.entered = &ctx.window_transient.entered_group;
         tool.identity = operation.map(|operation| semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::identity_of(&operation.canonical_base_revision));
         owner.with_mut::<GestureOwner, _>(|owner| {
             let advanced = match &feed {
@@ -700,23 +748,63 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
                 Feed::Line(line) => with_taken(owner.enter(&window, &ctx.window_kind, &ctx.utility, &mut tool, line)),
                 Feed::Cursor { delta, start } => with_taken(owner.cursor(&window, &ctx.window_kind, &ctx.utility, &mut tool, *delta, *start)),
                 Feed::Key(key) => owner.key(&window, &ctx.window_kind, &ctx.utility, &mut tool, *key),
+                Feed::Context(pointer) => {
+                    let picked = if matches!(tool.surface, Surface::Sheet { .. }) {
+                        semio_s_artifact_bim_model_coordination::editor::bim::gestures::viewports::context_pick(&tool, pointer)
+                    } else {
+                        semio_s_artifact_bim_model_move_storey::editor::bim::gestures::select::context_pick(&tool, pointer)
+                    };
+                    (true, picked, ctx.window_transient.preview.clone())
+                }
             };
             Ok((advanced, owner.sessions.get(&window).map_or(0, ToolSession::stage)))
         })
     })?;
     let addressed = ctx.view.as_ref().is_some_and(|view| view.window_id.is_some());
     let gesture = match &feed {
-        Feed::Path(_) | Feed::Cursor { .. } | Feed::Event(ToolEvent::Move(_)) => ctx.window_transient.gesture.clone(),
+        Feed::Path(_) | Feed::Cursor { .. } | Feed::Context(_) | Feed::Event(ToolEvent::Move(_)) => ctx.window_transient.gesture.clone(),
         _ => GestureStage { utility: ctx.utility.clone(), stage },
     };
-    if taken && addressed && (preview != ctx.window_transient.preview || gesture != ctx.window_transient.gesture) {
-        ctx.transient_out = Some(BimWindowTransient { preview, pointer_generation: ctx.window_transient.pointer_generation + 1, engagement_input: ctx.window_transient.engagement_input.clone(), gesture });
+    let mut step = step;
+    let opened = step.edit.take();
+    let closed = pressed && held.is_some();
+    let fresh = opened.is_some();
+    preview.edit = opened.or_else(|| held.filter(|_| !pressed));
+    let entered_group = step.enter.take().unwrap_or_else(|| ctx.window_transient.entered_group.clone());
+    step.mutations.extend(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::joining(snapshot, &ctx.window_transient.entered_group, &step.mutations));
+    if taken && addressed && (preview != ctx.window_transient.preview || gesture != ctx.window_transient.gesture || entered_group != ctx.window_transient.entered_group) {
+        ctx.transient_out = Some(BimWindowTransient { preview, pointer_generation: ctx.window_transient.pointer_generation + 1, engagement_input: ctx.window_transient.engagement_input.clone(), gesture, entered_group });
     }
-    let consumed = matches!(feed, Feed::Key(GestureKey::Next | GestureKey::Previous)) && !ctx.window_transient.engagement_input.is_empty();
+    if !committed.is_empty() {
+        committed.append(&mut step.mutations);
+        step.mutations = committed;
+    }
+    let consumed = fresh || closed || (matches!(feed, Feed::Key(GestureKey::Next | GestureKey::Previous)) && !ctx.window_transient.engagement_input.is_empty());
     if consumed {
         keep_entry(ctx, "");
     }
     emit_of(step, ctx).map(|emit| (emit, taken))
+}
+
+/// ✍️ What `line` writes as the edited text: nothing for an empty or unchanged one, else one mutation the model accepts.
+fn text_mutation(snapshot: &ModelSnapshot, edit: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit, line: &str) -> Result<Option<ModelMutation>, Fault> {
+    let refused = |code: &'static str| fault(code, "the text could not be written");
+    let mutation = semio_s_artifact_bim_model_coordination::editor::bim::gestures::text::commit(snapshot, &edit.element, line).map_err(refused)?;
+    match mutation {
+        Some(mutation) if !semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::accepts_on(snapshot, &mutation) => Err(refused(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::REJECTED)),
+        mutation => Ok(mutation),
+    }
+}
+
+/// 🚪️ Ends the text edit of the addressed window with `line` (empty: unchanged): one history row at most, the field closed and emptied.
+fn close_text_edit(ctx: &mut BimDispatchCtx, snapshot: &ModelSnapshot, edit: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit, line: &str) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+    let mutations = text_mutation(snapshot, edit, line)?.into_iter().collect();
+    let mut transient = ctx.window_transient.clone();
+    transient.preview.edit = None;
+    transient.pointer_generation += 1;
+    ctx.transient_out = Some(transient);
+    keep_entry(ctx, "");
+    emit_of(Step { mutations, ..Step::default() }, ctx)
 }
 
 fn with_taken((step, preview): (Step, Preview)) -> (bool, Step, Preview) {
@@ -783,7 +871,7 @@ pub fn snaps_off(options: &[(String, String)]) -> u16 {
 }
 
 /// 🙈️ The hide and isolate lists of the addressed window; a window without them shows everything.
-pub fn visibility_of(ctx: &BimDispatchCtx) -> (&[String], &[String]) {
+pub fn visibility_of<'a>(ctx: &'a BimDispatchCtx<'_>) -> (&'a [String], &'a [String]) {
     match ctx.window_kind.as_str() {
         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::WINDOW_KIND_ID => (&ctx.plan.hidden_elements, &ctx.plan.isolated_elements),
         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID => (&ctx.world.hidden_elements, &ctx.world.isolated_elements),
@@ -794,20 +882,18 @@ pub fn visibility_of(ctx: &BimDispatchCtx) -> (&[String], &[String]) {
 
 /// 👁️ The selected elements the addressed window shows: what it does not show is never moved, copied or deleted from it.
 pub fn shown_selection(ctx: &BimDispatchCtx, snapshot: &ModelSnapshot) -> Vec<String> {
-    let (hidden, isolated) = visibility_of(ctx);
-    let shown = semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(snapshot, hidden, isolated);
-    ctx.selected.iter().filter(|id| shown.element(id)).cloned().collect()
+    semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::visible(snapshot, ctx, &ctx.selected)
 }
 
-/// 🙈️ Moves the selected elements and openings the addressed window hides out of the selection, so that no command of that window reaches them. A list, the outliner or a schedule hides nothing.
+/// 🙈️ Moves the selected elements and openings the addressed window does not show out of the selection, so that no command of that window reaches them.
 pub fn conceal_hidden_selection(ctx: &mut BimDispatchCtx, snapshot: &ModelSnapshot) {
-    let (hidden, isolated) = visibility_of(ctx);
-    if hidden.is_empty() && isolated.is_empty() {
+    if ctx.selected.is_empty() {
         return;
     }
-    let shown = semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(snapshot, hidden, isolated);
-    let placed = |id: &str| snapshot.openings.contains_key(id) || semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(snapshot, id).is_some();
-    let (concealed, kept): (Vec<String>, Vec<String>) = std::mem::take(&mut ctx.selected).into_iter().partition(|id| placed(id) && !shown.element(id));
+    let (kept, concealed): (Vec<String>, Vec<String>) = {
+        let sight = semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight(snapshot, ctx);
+        ctx.selected.iter().cloned().partition(|id| sight(id))
+    };
     ctx.selected = kept;
     ctx.concealed = concealed;
 }

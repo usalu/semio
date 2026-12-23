@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semio-tech.com/schemas/os/shell/open-window-params.json",
+  "title": "🪟️ params of the openWindow effect",
+  "description": "What the host does with the window it opens or raises. The host adds windowId and windowKindId to args. / Was der Host mit dem geöffneten oder nach vorn geholten Fenster tut. Der Host ergänzt windowId und windowKindId in args.",
+  "oneOf": [
+    { "type": "null" },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fallbackWindowKindId": { "type": "string", "minLength": 1 },
+        "action": { "type": "string", "minLength": 1 },
+        "args": { "type": "object", "not": { "anyOf": [{ "required": ["windowId"] }, { "required": ["windowKindId"] }] } }
+      },
+      "dependentRequired": { "args": ["action"] }
+    }
+  ]
+}

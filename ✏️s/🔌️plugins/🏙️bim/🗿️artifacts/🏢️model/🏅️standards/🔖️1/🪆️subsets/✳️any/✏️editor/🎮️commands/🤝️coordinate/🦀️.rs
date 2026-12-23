@@ -14,7 +14,8 @@ use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::di
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ClashRef, IssuePriority, IssueStatus, IssueViewpoint, Point2, Point3, SectionBox, ViewCamera};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Issue, ModelSnapshot};
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 /// 🔭️ How far around the clash box the section box of a raised issue reaches, in metres.
@@ -110,17 +111,17 @@ pub fn box_of(config: &semio_s_artifact_bim_model_kit::editor::bim::modes::edit:
 //#region 🔖️Handlers
 /// 🤝️ What a coordination command does against the document and the dispatch context of the addressed window.
 pub trait Coordinate {
-    fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault>;
+    fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault>;
 }
 
 /// 🤝️ The one handler of the coordination commands.
-pub fn handle<P: Coordinate>(payload: &P, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle<P: Coordinate>(payload: &P, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     payload.run(doc, ctx)
 }
 
 /// 🔭️ `viewClash`: frames and isolates the pair of a clash in the addressed 3D window.
 impl Coordinate for ViewClash {
-    fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+    fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
         let payload = self;
         let view = world_window(ctx)?;
         let mut config = ctx.world.clone();
@@ -150,7 +151,7 @@ impl Coordinate for ViewClash {
 
 /// 🚩️ `raiseIssue`: writes the issue of a clash.
 impl Coordinate for RaiseIssue {
-    fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+    fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
         let payload = self;
         let snapshot = doc.snapshot;
         let clash = find_clash(ctx.gestures.as_ref(), doc, &payload.set, &payload.first, &payload.second)?;
@@ -176,7 +177,7 @@ impl Coordinate for RaiseIssue {
 
 /// 📷️ `captureViewpoint`: stores the camera, the section box and the isolated elements of the addressed 3D window in an issue.
 impl Coordinate for CaptureViewpoint {
-    fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+    fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
         let payload = self;
         world_window(ctx)?;
         let issue = doc.snapshot.issues.get(&payload.issue).ok_or_else(|| fault("bim.issue.missing", format!("no issue '{}'", payload.issue)))?;
@@ -192,7 +193,7 @@ impl Coordinate for CaptureViewpoint {
 
 /// 📷️ `restoreViewpoint`: puts the stored viewpoint of an issue into the addressed 3D window.
 impl Coordinate for RestoreViewpoint {
-    fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+    fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
         let payload = self;
         let view = world_window(ctx)?;
         let issue = doc.snapshot.issues.get(&payload.issue).ok_or_else(|| fault("bim.issue.missing", format!("no issue '{}'", payload.issue)))?;

@@ -8,7 +8,11 @@
           "y": 3
         },
         "rotation": 1.5707963267948966,
-        "storey": "st-ground",
+        "on": {
+          "Storey": {
+            "storey": "st-ground"
+          }
+        },
         "style": "as-plan",
         "text": "Fire wall"
       }

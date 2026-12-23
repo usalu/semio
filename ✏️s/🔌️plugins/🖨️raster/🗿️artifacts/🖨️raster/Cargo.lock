@@ -597,6 +597,86 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-font-anta-latin-ext-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-anta-latin-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-anta-math-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-anta-symbols-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-kelly-slab-cyrillic-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-kelly-slab-latin-ext-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-kelly-slab-latin-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-activities-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-faces-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-flags-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-food-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-joined-forms-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-nature-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-objects-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-people-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-regions-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-supplement-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-symbols-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-noto-emoji-travel-regular"
+version = "0.1.0"
+
+[[package]]
+name = "semio-font-share-tech-mono-latin-regular"
+version = "0.1.0"
+
+[[package]]
 name = "semio-framework"
 version = "0.1.0"
 dependencies = [
@@ -720,6 +800,77 @@ dependencies = [
  "semio-framework-dsl-record-derive",
  "semio-framework-pack-json",
  "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-2d-text-font"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-engine",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-2d-text-font-catalog"
+version = "0.1.0"
+dependencies = [
+ "semio-font-anta-latin-ext-regular",
+ "semio-font-anta-latin-regular",
+ "semio-font-anta-math-regular",
+ "semio-font-anta-symbols-regular",
+ "semio-font-kelly-slab-cyrillic-regular",
+ "semio-font-kelly-slab-latin-ext-regular",
+ "semio-font-kelly-slab-latin-regular",
+ "semio-font-noto-emoji-activities-regular",
+ "semio-font-noto-emoji-faces-regular",
+ "semio-font-noto-emoji-flags-regular",
+ "semio-font-noto-emoji-food-regular",
+ "semio-font-noto-emoji-joined-forms-regular",
+ "semio-font-noto-emoji-nature-regular",
+ "semio-font-noto-emoji-objects-regular",
+ "semio-font-noto-emoji-people-regular",
+ "semio-font-noto-emoji-regions-regular",
+ "semio-font-noto-emoji-supplement-regular",
+ "semio-font-noto-emoji-symbols-regular",
+ "semio-font-noto-emoji-travel-regular",
+ "semio-font-share-tech-mono-latin-regular",
+ "semio-framework-2d-text-font",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-2d-text-font-run"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-engine",
+ "semio-framework-2d-text-font",
+ "semio-framework-2d-text-font-shape",
+ "semio-framework-2d-text-font-shape-unicode",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-2d-text-font-shape"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-text-font",
+ "semio-framework-2d-text-font-shape-unicode",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-2d-text-font-shape-unicode"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-text-font",
+ "semio-framework-unicode-mappings",
+ "semio-framework-unicode-properties",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]
@@ -2510,9 +2661,27 @@ name = "semio-framework-pixels"
 version = "0.1.0"
 dependencies = [
  "semio-framework-2d",
+ "semio-framework-pixels-adjust",
  "semio-framework-pixels-codecs",
  "semio-framework-value",
  "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-adjust"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-tiles",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-bmp"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-decode-turn",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
 ]
 
 [[package]]
@@ -2524,6 +2693,21 @@ dependencies = [
  "semio-framework-pixels-jpeg",
  "semio-framework-pixels-png",
  "semio-framework-pixels-raster",
+]
+
+[[package]]
+name = "semio-framework-pixels-decode-turn"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-export"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels",
 ]
 
 [[package]]
@@ -2573,6 +2757,39 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value",
  "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-pixels-resample"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels",
+]
+
+[[package]]
+name = "semio-framework-pixels-tiff"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-decode-turn",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-pixels-tiles"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-hash",
+]
+
+[[package]]
+name = "semio-framework-pixels-webp"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels-decode-turn",
+ "semio-framework-pixels-raster",
+ "semio-framework-value",
 ]
 
 [[package]]
@@ -3102,6 +3319,14 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-trace",
 ]
+
+[[package]]
+name = "semio-framework-unicode-mappings"
+version = "0.1.0"
+
+[[package]]
+name = "semio-framework-unicode-properties"
+version = "0.1.0"
 
 [[package]]
 name = "semio-framework-value"
@@ -6219,6 +6444,7 @@ dependencies = [
  "semio-framework-io-sqlite-snapshot",
  "semio-framework-job",
  "semio-framework-job-native-decode",
+ "semio-framework-job-receiving",
  "semio-framework-kernel",
  "semio-framework-kernel-identity",
  "semio-framework-pack",
@@ -9302,9 +9528,40 @@ dependencies = [
  "semio-s-artifact-raster-raster-editor-session",
  "semio-s-artifact-raster-raster-host",
  "semio-s-artifact-raster-raster-host-pixel-pipeline",
+ "semio-s-artifact-raster-raster-import-ingress",
  "semio-s-artifact-raster-raster-model",
  "semio-s-artifact-raster-raster-mutations",
  "semio-s-artifact-raster-raster-mutations-pixels",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-content"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-content-render"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-engine",
+ "semio-framework-2d-path-flatten",
+ "semio-framework-2d-path-stroke",
+ "semio-framework-2d-text-font",
+ "semio-framework-2d-text-font-catalog",
+ "semio-framework-2d-text-font-run",
+ "semio-framework-2d-text-font-shape-unicode",
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
+ "semio-framework-value",
+ "semio-s-artifact-raster-raster-content",
  "serde_json",
 ]
 
@@ -9362,6 +9619,7 @@ dependencies = [
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-pixels",
+ "semio-framework-pixels-export",
  "semio-framework-schema",
  "semio-framework-schema-registry",
  "semio-framework-tool-machine",
@@ -9377,11 +9635,17 @@ dependencies = [
  "semio-os-store-test-support",
  "semio-plugin",
  "semio-plugin-store-lifecycle",
+ "semio-s-artifact-raster-raster-editor-assembly",
  "semio-s-artifact-raster-raster-editor-clipboard",
  "semio-s-artifact-raster-raster-editor-commands",
+ "semio-s-artifact-raster-raster-editor-content-work",
+ "semio-s-artifact-raster-raster-editor-draft-preview",
+ "semio-s-artifact-raster-raster-editor-geometry-work",
+ "semio-s-artifact-raster-raster-editor-merge",
  "semio-s-artifact-raster-raster-editor-modes",
  "semio-s-artifact-raster-raster-editor-panels",
  "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-editor-view",
  "semio-s-artifact-raster-raster-examples",
  "semio-s-artifact-raster-raster-fault-notices",
  "semio-s-artifact-raster-raster-host",
@@ -9393,6 +9657,28 @@ dependencies = [
  "semio-s-artifact-raster-raster-mutations-pixels",
  "semio-s-artifact-stdio-semio",
  "semio-ui-contract",
+ "semio-ui-locale",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-assembly"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-io-base64",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-editor-commands",
+ "semio-s-artifact-raster-raster-editor-commands-2",
+ "semio-s-artifact-raster-raster-editor-geometry",
+ "semio-s-artifact-raster-raster-editor-modes",
+ "semio-s-artifact-raster-raster-editor-panels",
+ "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-editor-view",
+ "semio-s-artifact-raster-raster-editor-view-aids",
+ "semio-s-artifact-raster-raster-io",
+ "semio-s-artifact-raster-raster-model",
  "semio-ui-locale",
  "serde_json",
 ]
@@ -9443,11 +9729,17 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-raster-raster-editor-commands-2",
+ "semio-s-artifact-raster-raster-editor-commands-paint",
+ "semio-s-artifact-raster-raster-editor-content",
+ "semio-s-artifact-raster-raster-editor-geometry",
  "semio-s-artifact-raster-raster-editor-modes",
  "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-editor-view",
+ "semio-s-artifact-raster-raster-editor-view-aids",
  "semio-s-artifact-raster-raster-examples",
  "semio-s-artifact-raster-raster-host",
  "semio-s-artifact-raster-raster-host-pixel-pipeline",
+ "semio-s-artifact-raster-raster-import-ingress",
  "semio-s-artifact-raster-raster-io",
  "semio-s-artifact-raster-raster-model",
  "semio-s-artifact-raster-raster-mutations",
@@ -9476,9 +9768,11 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-raster-raster-editor-controls",
  "semio-s-artifact-raster-raster-editor-modes",
  "semio-s-artifact-raster-raster-editor-session",
  "semio-s-artifact-raster-raster-examples",
+ "semio-s-artifact-raster-raster-import-ingress",
  "semio-s-artifact-raster-raster-io",
  "semio-s-artifact-raster-raster-model",
  "semio-s-artifact-raster-raster-mutations",
@@ -9488,6 +9782,157 @@ dependencies = [
  "semio-s-artifact-stdio-semio-image",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-commands-2-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-editor-commands-2",
+ "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-examples",
+ "semio-s-artifact-raster-raster-io",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "semio-s-artifact-raster-raster-mutations-pixels",
+ "semio-s-artifact-stdio-semio-image",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-commands-paint"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-editor-controls",
+ "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "semio-s-artifact-raster-raster-mutations-pixels",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-content"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-content",
+ "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-content-work"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-content",
+ "semio-s-artifact-raster-raster-content-render",
+ "semio-s-artifact-raster-raster-editor-commands",
+ "semio-s-artifact-raster-raster-editor-content",
+ "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-import-ingress",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "semio-s-artifact-raster-raster-mutations-layers",
+ "semio-s-artifact-raster-raster-mutations-pixels",
+ "semio-s-artifact-stdio-semio-image",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-controls"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-s-artifact-raster-raster-model",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-draft-preview"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pixels",
+ "semio-os-kernel",
+ "semio-s-artifact-raster-raster-diff",
+ "semio-s-artifact-raster-raster-editor-commands",
+ "semio-s-artifact-raster-raster-editor-controls",
+ "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "semio-s-artifact-raster-raster-mutations-pixels",
+ "semio-s-artifact-stdio-semio-image",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-geometry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
+ "semio-framework-pixels-resample",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-diff",
+ "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "semio-s-artifact-raster-raster-mutations-layer-props",
+ "semio-s-artifact-raster-raster-mutations-pixels",
+ "semio-s-artifact-stdio-semio-image",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-geometry-work"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-editor-commands",
+ "semio-s-artifact-raster-raster-editor-geometry",
+ "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-import-ingress",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
 ]
 
 [[package]]
@@ -9519,6 +9964,20 @@ dependencies = [
  "semio-s-artifact-stdio-semio-image",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-merge"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-editor-commands",
+ "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
 ]
 
 [[package]]
@@ -9587,6 +10046,8 @@ dependencies = [
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-raster-raster-content",
+ "semio-s-artifact-raster-raster-editor-controls",
  "semio-s-artifact-raster-raster-editor-session",
  "semio-s-artifact-raster-raster-io",
  "semio-s-artifact-raster-raster-model",
@@ -9685,6 +10146,7 @@ dependencies = [
  "semio-os-store-test-support",
  "semio-plugin",
  "semio-s-artifact-raster-raster-editor",
+ "semio-s-artifact-raster-raster-editor-merge",
  "semio-s-artifact-raster-raster-examples",
  "semio-s-artifact-raster-raster-host",
  "semio-s-artifact-raster-raster-io",
@@ -9693,6 +10155,41 @@ dependencies = [
  "semio-s-artifact-raster-raster-mutations-pixels",
  "semio-s-artifact-stdio-semio-image",
  "semio-ui-locale",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-view"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-editor-modes",
+ "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-editor-view-aids"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-editor-session",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "semio-s-artifact-raster-raster-mutations-layer-props",
  "serde_json",
 ]
 
@@ -9743,6 +10240,23 @@ name = "semio-s-artifact-raster-raster-fault-notices"
 version = "0.1.0"
 dependencies = [
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-flatten-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster-editor-commands",
+ "semio-s-artifact-raster-raster-io",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "semio-s-artifact-stdio-semio-image",
+ "serde_json",
 ]
 
 [[package]]
@@ -9831,14 +10345,21 @@ dependencies = [
 name = "semio-s-artifact-raster-raster-import-ingress"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-diagnostic",
  "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-pixels",
+ "semio-framework-pixels-bmp",
+ "semio-framework-pixels-decode-turn",
  "semio-framework-pixels-gif",
+ "semio-framework-pixels-tiff",
+ "semio-framework-pixels-webp",
  "semio-framework-value",
+ "semio-os-spr",
  "semio-plugin",
  "semio-s-artifact-raster-raster-io",
  "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
  "serde_json",
 ]
 
@@ -9931,6 +10452,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-raster-raster-io-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-async-macros",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
+ "semio-framework-value",
+ "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-loan",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-testing-admission",
+ "semio-os-kernel",
+ "semio-os-store-test-support",
+ "semio-plugin",
+ "semio-s-artifact-raster-raster",
+ "semio-s-artifact-raster-raster-diff",
+ "semio-s-artifact-raster-raster-examples",
+ "semio-s-artifact-raster-raster-host",
+ "semio-s-artifact-raster-raster-host-retirement-bounds",
+ "semio-s-artifact-raster-raster-io",
+ "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations",
+ "semio-s-artifact-raster-raster-mutations-layer-props",
+ "semio-s-artifact-raster-raster-mutations-layers",
+ "semio-s-artifact-raster-raster-mutations-pixels",
+ "semio-s-artifact-stdio-semio-image",
+ "semio-ui-locale",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-s-artifact-raster-raster-model"
 version = "0.1.0"
 dependencies = [
@@ -9944,6 +10503,7 @@ dependencies = [
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-pixels",
+ "semio-framework-pixels-adjust",
  "semio-framework-schema",
  "semio-framework-schema-composition",
  "semio-framework-schema-registry",
@@ -9956,6 +10516,8 @@ dependencies = [
  "semio-framework-value-native-receiving-original",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-raster-raster-content",
+ "semio-s-artifact-raster-raster-owned-map",
  "semio-s-artifact-raster-raster-selection",
  "semio-s-artifact-stdio-semio-image",
  "serde_json",
@@ -9983,6 +10545,7 @@ dependencies = [
 name = "semio-s-artifact-raster-raster-mutations"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-async-macros",
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
@@ -9992,11 +10555,13 @@ dependencies = [
  "semio-framework-schema-state",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
  "semio-os-command",
  "semio-os-kernel",
  "semio-os-store-one-item",
  "semio-os-store-operation-wire",
  "semio-os-store-test-support",
+ "semio-s-artifact-raster-raster-content",
  "semio-s-artifact-raster-raster-diff",
  "semio-s-artifact-raster-raster-model",
  "semio-s-artifact-raster-raster-mutations-layer-props",
@@ -10031,12 +10596,14 @@ dependencies = [
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
  "semio-framework-pack-json",
+ "semio-framework-pixels",
  "semio-framework-schema",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-raster-raster-diff",
  "semio-s-artifact-raster-raster-model",
+ "semio-s-artifact-raster-raster-mutations-layer-props",
  "semio-s-artifact-raster-raster-mutations-pixels",
  "semio-ui-locale",
 ]
@@ -10049,6 +10616,7 @@ dependencies = [
  "semio-framework-dsl-record-derive",
  "semio-framework-pack-json",
  "semio-framework-pixels",
+ "semio-framework-pixels-adjust",
  "semio-framework-schema",
  "semio-framework-schema-composition",
  "semio-framework-schema-state",
@@ -10056,6 +10624,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
  "semio-os-kernel",
+ "semio-s-artifact-raster-raster-content",
  "semio-s-artifact-raster-raster-diff",
  "semio-s-artifact-raster-raster-model",
  "semio-s-artifact-stdio-semio-image",
@@ -10070,6 +10639,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-pack-json",
  "semio-framework-pixels",
+ "semio-framework-pixels-adjust",
  "semio-framework-test-fixtures",
  "semio-framework-value",
  "semio-os-kernel",
@@ -10096,6 +10666,7 @@ dependencies = [
  "semio-framework-mutation-diff",
  "semio-framework-pack-json",
  "semio-framework-value",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-os-store-test-support",
  "semio-s-artifact-raster-raster-diff",
@@ -10107,6 +10678,15 @@ dependencies = [
  "semio-s-artifact-raster-raster-mutations-pixels",
  "semio-s-artifact-stdio-semio-image",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-raster-raster-owned-map"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-pack-json",
+ "semio-framework-value",
 ]
 
 [[package]]
@@ -10123,6 +10703,7 @@ dependencies = [
  "semio-framework-schema-state",
  "semio-framework-value",
  "semio-framework-value-native-owned",
+ "serde_json",
 ]
 
 [[package]]
@@ -14190,6 +14771,8 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-stdio-dwg-geometry",
  "semio-s-artifact-stdio-dwg-snapshot",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
  "semio-s-artifact-stdio-dwg-write",
  "semio-s-artifact-stdio-dxf",
  "semio-s-artifact-stdio-png",
@@ -18472,6 +19055,7 @@ name = "semio-ui-scene-plane"
 version = "0.1.0"
 dependencies = [
  "semio-framework-replication",
+ "semio-framework-value",
  "semio-ui-scene-doc",
  "semio-ui-scene-pack",
  "serde",

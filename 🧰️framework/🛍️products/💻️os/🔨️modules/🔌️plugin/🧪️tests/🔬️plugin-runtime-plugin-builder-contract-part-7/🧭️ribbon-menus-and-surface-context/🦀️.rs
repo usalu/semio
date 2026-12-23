@@ -39,6 +39,45 @@
         assert!(semio_plugin_runtime_ops::ops_surface_render::with_context_menu_view(&request, &view_state, |_| ()).is_err());
     }
 
+    /// 🧹️ Retires the cold ordered maps of one host view a surface law owns.
+    fn retired_view(mut view: ViewModel) {
+        std::mem::take(&mut view.active_utility_by_window_id).retire_cold();
+        std::mem::take(&mut view.tool_run_trace_cursor_by_window_id).retire_cold();
+    }
+
+    /// 🖼️ Renders one mounted surface to its ready turn and retires the render request it opened.
+    async fn rendered_surface(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<VcsArtifactApp<TestApp>>, surface: &str, cx: &mut semio_framework_job::StepContext<'_>) -> Vec<semio_ui_contract::PresenceUpdate> {
+        let mut presence = None;
+        for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns() {
+            cx.settle_receiving_scope().expect("previous render turn settles");
+            presence = semio_plugin_runtime_ops::ops_surface_render::plugin_render_surface(runtime, 7, surface, &mut |source, _| Ok(source.is_some()), cx).await.expect("mounted surface renders");
+            if presence.is_some() || cx.should_yield() { break; }
+        }
+        released_render(runtime, cx);
+        presence.expect("the funded mounted render reaches its ready turn")
+    }
+
+    /// ♻️ Retires the render work request the live surface fixture still holds.
+    fn released_render(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<VcsArtifactApp<TestApp>>, cx: &mut semio_framework_job::StepContext<'_>) {
+        cx.settle_receiving_scope().expect("render turn settles");
+        let cell = runtime.instances.borrow().get(7).expect("live surface fixture").clone();
+        let mut instance = cell.host_instance().expect("render owner is available");
+        assert!((0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns()).any(|_| instance.app.close_render_work_request(cx).expect("bounded fixture render retirement") == Some(true)), "the fixture render tree retires");
+    }
+
+    /// 🚪️ Retires every mounted surface projection and then the app of the live surface fixture.
+    fn closed_surface_fixture(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<VcsArtifactApp<TestApp>>, cx: &mut semio_framework_job::StepContext<'_>) {
+        cx.settle_receiving_scope().expect("the last render turn settles");
+        let cell = runtime.instances.borrow_mut().take(7).expect("live surface fixture");
+        let mut instance = cell.host_instance().expect("the surface fixture instance is retired by its owner");
+        let retired = (0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns()).any(|_| {
+            semio_plugin_testing_laws::artifact_app_laws::fixture_next_host_turn(cx).expect("the surface retirement turn renews its host turn");
+            instance.surface_contexts.close_original_step(cx).expect("bounded surface projection retirement")
+        });
+        assert!(retired && instance.surface_contexts.original_terminal_is_empty(), "every mounted surface projection retires within its turn bound");
+        semio_plugin_testing_laws::artifact_app_laws::close_registered_fixture_app(&mut instance.app, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), cx).expect("original surface fixture paid terminal close");
+    }
+
     #[semio_framework_async_macros::async_test]
     async fn surface_context_reaches_real_app_render_and_rejects_hidden_surfaces() {
         let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
@@ -51,7 +90,10 @@
 
         let fixture: Value = serde_json::from_str(include_str!("../../../⚛️reactor/🪟️surfaces/🧪️tests/🧫️fixtures/🪟️surface-context-lifecycle/🔣️.json")).unwrap();
         let host_view: ViewModel = serde_json::from_value(fixture["view"].clone()).unwrap();
-        let mut cx = semio_plugin_testing_laws::artifact_app_laws::fixture_step_context();
+        let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
+        let mut caller = semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original surface caller");
+        let mut context = caller.context();
+        let cx = &mut context;
         let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
         let app = contract_app_raw(mounted_policy, &mut identity).await;
         let cell = std::sync::Arc::new(semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell::new(AppInstance { id: 7, app, surface_contexts: Default::default() }, runtime.mounted_policy));
@@ -59,22 +101,30 @@
         for surface in fixture["surfaces"].as_array().unwrap() {
             let view = surface["windowId"].as_str().map(|window| host_view.for_window_instance(window).unwrap()).unwrap_or_else(|| host_view.clone());
             semio_plugin_runtime_ops::ops_surface_render::plugin_mount_surface(&runtime, 7, surface["id"].as_str().unwrap().into(), surface["bodyKey"].as_str().unwrap().into(), &semio_plugin_plugin_program::encode_wire_serialized(&view)).await.unwrap();
+            retired_view(view);
         }
         for surface in fixture["surfaces"].as_array().unwrap() {
-            semio_plugin_runtime_ops::ops_surface_render::plugin_render_surface(&runtime, 7, surface["id"].as_str().unwrap(), &mut |source, _| Ok(source.take().is_some()), &mut cx).await.unwrap();
+            rendered_surface(&runtime, surface["id"].as_str().unwrap(), cx).await;
             let (body, actual) = RENDER_CONTEXT_PROBE.with(|probe| probe.take().unwrap());
             assert_eq!(body, surface["bodyKey"].as_str().unwrap());
             assert_eq!(actual.window_id.as_deref(), surface["windowId"].as_str());
             assert_eq!(actual.active_utility_id.as_deref(), surface["activeUtilityId"].as_str());
             assert_eq!(actual.locale, host_view.locale);
             assert_eq!(actual.terminology, host_view.terminology);
+            retired_view(actual);
         }
         let hidden = fixture["hidden"].as_str().unwrap();
         semio_plugin_runtime_ops::ops_surface_render::plugin_hide_surface(&runtime, 7, hidden).await.unwrap();
         assert!(!semio_plugin_runtime_ops::ops_surface_render::plugin_surface_is_mounted(&runtime, 7, hidden).await.unwrap());
         assert!(semio_plugin_runtime_ops::ops_surface_render::plugin_surface_is_mounted(&runtime, 7, fixture["survivor"].as_str().unwrap()).await.unwrap());
-        assert!(semio_plugin_runtime_ops::ops_surface_render::plugin_render_surface(&runtime, 7, hidden, &mut |source, _| Ok(source.take().is_some()), &mut cx).await.is_err());
-        assert!(semio_plugin_runtime_ops::ops_surface_render::plugin_render_surface(&runtime, 7, fixture["survivor"].as_str().unwrap(), &mut |source, _| Ok(source.take().is_some()), &mut cx).await.is_ok());
+        assert!(semio_plugin_runtime_ops::ops_surface_render::plugin_render_surface(&runtime, 7, hidden, &mut |source, _| Ok(source.is_some()), cx).await.is_err());
+        rendered_surface(&runtime, fixture["survivor"].as_str().unwrap(), cx).await;
+        if let Some((_, actual)) = RENDER_CONTEXT_PROBE.with(|probe| probe.take()) { retired_view(actual); }
+        closed_surface_fixture(&runtime, cx);
+        retired_view(host_view);
+        let fuel = cx.fuel_remaining();
+        drop(context);
+        caller.retire(fuel).expect("original surface caller paid terminal retirement");
     }
     //#endregion 🗂️GroupedContextMenu
 
@@ -94,14 +144,29 @@
         let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
         let app = contract_app_raw(mounted_policy, &mut identity).await;
         runtime.instances.borrow_mut().insert_admitted(7, std::sync::Arc::new(semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell::new(AppInstance { id: 7, app, surface_contexts: Default::default() }, runtime.mounted_policy)));
-        let mut sequence = 0;
-        let mut cx = semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(4_096, u64::MAX, mounted_policy.preparation), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, semio_plugin_testing_laws::artifact_app_laws::fixture_progress());
-        let response = semio_plugin_runtime_ops::ops_surface_render::plugin_refresh_ui(&runtime, 7, &serde_json::to_string(&json!({"viewState":focused,"panels":[{"key":"properties","bodyKey":"properties"}]})).unwrap(), &mut cx).await.unwrap();
+        let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
+        let mut caller = semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original surface caller");
+        let mut context = caller.context();
+        let cx = &mut context;
+        let request = serde_json::to_string(&json!({"viewState":focused,"panels":[{"key":"properties","bodyKey":"properties"}]})).unwrap();
+        let mut response = None;
+        for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns() {
+            cx.settle_receiving_scope().expect("previous refresh turn settles");
+            response = semio_plugin_runtime_ops::ops_surface_render::plugin_refresh_ui(&runtime, 7, &request, cx).await.unwrap();
+            if response.is_some() || cx.should_yield() { break; }
+        }
+        released_render(&runtime, cx);
         let response: Value = serde_json::from_str(response.as_deref().expect("refresh response")).unwrap();
         assert_eq!(response["panels"][0]["key"], "properties");
         let (body, actual) = RENDER_CONTEXT_PROBE.with(|probe| probe.take().unwrap());
         assert_eq!(body, "properties");
-        assert_eq!(serde_json::to_value(actual).unwrap(), serde_json::to_value(host_view.for_panel()).unwrap());
+        let panel = host_view.for_panel();
+        assert_eq!(serde_json::to_value(&actual).unwrap(), serde_json::to_value(&panel).unwrap());
+        closed_surface_fixture(&runtime, cx);
+        [actual, panel, focused, host_view].into_iter().for_each(retired_view);
+        let fuel = cx.fuel_remaining();
+        drop(context);
+        caller.retire(fuel).expect("original surface caller paid terminal retirement");
     }
 
 
@@ -133,10 +198,13 @@
 
         let fixture: Value = serde_json::from_str(include_str!("../../../⚛️reactor/🪟️surfaces/🧪️tests/🧫️fixtures/🪟️surface-context-lifecycle/🔣️.json")).unwrap();
         let host_view: ViewModel = serde_json::from_value(fixture["view"].clone()).unwrap();
-        let mut cx = semio_plugin_testing_laws::artifact_app_laws::fixture_step_context();
+        let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
+        let mut caller = semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original surface caller");
+        let mut context = caller.context();
+        let cx = &mut context;
         let mut app = interaction_app_raw(mounted_policy, &mut identity).await;
         let mut peers = PeerPresenceRoot::empty();
-        peers.insert(fixture["presence"]["actor"].as_str().unwrap().into(), PeerPresence {
+        peers.insert(fixture["presence"]["actor"].as_str().unwrap().into(), PeerPresence { label: None,
             color: Some(3), surface: None,
             interaction: Some(PresenceInteraction {
                 app_id: "s.test.synthetic@1/*#editor".into(),
@@ -150,12 +218,19 @@
             let id = surface["id"].as_str().unwrap();
             let view = surface["windowId"].as_str().map(|window| host_view.for_window_instance(window).unwrap()).unwrap_or_else(|| host_view.for_panel());
             semio_plugin_runtime_ops::ops_surface_render::plugin_mount_surface(&runtime, 7, id.into(), surface["bodyKey"].as_str().unwrap().into(), &semio_plugin_plugin_program::encode_wire_serialized(&view)).await.unwrap();
-            let presence = semio_plugin_runtime_ops::ops_surface_render::plugin_render_surface(&runtime, 7, id, &mut |source, _| Ok(source.take().is_some()), &mut cx).await.unwrap().expect("surface presence");
+            let presence = rendered_surface(&runtime, id, cx).await;
+            retired_view(view);
+            if let Some((_, actual)) = RENDER_CONTEXT_PROBE.with(|probe| probe.take()) { retired_view(actual); }
             assert_eq!(presence.len(), 1);
             let mut expected = fixture["presence"]["expected"].clone();
             expected["surface"] = surface["id"].clone();
             assert_eq!(serde_json::to_value(&presence[0]).unwrap(), expected);
         }
+        closed_surface_fixture(&runtime, cx);
+        retired_view(host_view);
+        let fuel = cx.fuel_remaining();
+        drop(context);
+        caller.retire(fuel).expect("original surface caller paid terminal retirement");
     }
 
     /// 🎯️ M1 decision: an `ActionId.version` beyond one addresses the versioned verb `name@version`, never the bare
@@ -196,6 +271,7 @@
             action_registry.test_set_action_classification("badView", classification);
             let mut action_app = VcsArtifactApp::<TestApp<false, TEST_APP_TOOLS_NONE>>::with_registry(TestApp::<false, TEST_APP_TOOLS_NONE>::default(), action_registry, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, &mut identity).await.expect("the reference snapshot births");
             semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut action_app, mounted_policy);
+            semio_plugin_reactor_app::PluginApp::bind_instance_id(&mut action_app, meta().instance_id).await;
             assert!(!action_app.tools.test_registered_tool_keys().iter().any(|key| key.1 == "badView"));
             let action_error = semio_plugin_testing_laws::artifact_app_laws::dispatch_original_fixture_command(&mut action_app, &TestCommand::BadView, &meta(), semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut identity, cx).await.expect_err("non-migrated action must be rejected before its handler runs");
             assert!(action_error.diagnostic().starts_with("interactive-job.not-ui-safe"),"{}",action_error.diagnostic());
@@ -205,6 +281,7 @@
             command_registry.test_set_app_command_classification("incrementViaCommand", classification);
             let mut command_app = VcsArtifactApp::<TestApp<false, TEST_APP_TOOLS_NONE>>::with_registry(TestApp::<false, TEST_APP_TOOLS_NONE>::default(), command_registry, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, &mut identity).await.expect("the reference snapshot births");
             semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut command_app, mounted_policy);
+            semio_plugin_reactor_app::PluginApp::bind_instance_id(&mut command_app, meta().instance_id).await;
             assert!(!command_app.tools.test_registered_tool_keys().iter().any(|key| key.1 == "incrementViaCommand"));
             let address = CommandAddress { owner: CommandOwnerAddress::App { plugin_id: "test".into(), app_id: TestApp::<false>::APP_ID.into() }, command_id: "incrementViaCommand".into() };
             let (mut args, mut original_fault, mut command_meta) = (None, None, Some(meta()));

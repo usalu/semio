@@ -35,7 +35,7 @@ pub fn fraction(text: &str) -> Option<f64> {
 pub fn handle(payload: &SplitWallAt, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
     let t = fraction(&payload.at).ok_or_else(|| fault("bim.split.fraction-invalid", format!("'{}' is not a fraction strictly between 0 and 1", payload.at)))?;
-    let listed = ctx.named(&payload.ids);
+    let listed = ctx.named(&payload.ids)?;
     let walls = semio_s_artifact_bim_model_coordination::editor::bim::commands::flip_walls::walls_of(snapshot, &listed, &ctx.selected);
     if walls.is_empty() {
         return Err(fault("bim.split.target-missing", "no wall to split among the targets"));

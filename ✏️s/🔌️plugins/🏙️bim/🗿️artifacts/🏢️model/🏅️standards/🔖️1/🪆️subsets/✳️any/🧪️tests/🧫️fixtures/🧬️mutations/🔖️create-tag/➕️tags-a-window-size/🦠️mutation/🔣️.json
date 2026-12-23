@@ -2,7 +2,11 @@
   "mutation": "createTag",
   "id": "tag-win",
   "tag": {
-    "storey": "st-ground",
+    "on": {
+      "Storey": {
+        "storey": "st-ground"
+      }
+    },
     "element": "o-win",
     "category": "Size",
     "offset": {

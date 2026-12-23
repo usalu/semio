@@ -1,0 +1,229 @@
+[
+  {
+    "name": "two shapes become a clipping group",
+    "operation": "makeClippingMask",
+    "before": [
+      {
+        "id": "a",
+        "kind": "shape",
+        "locked": false,
+        "attributes": {}
+      },
+      {
+        "id": "b",
+        "kind": "shape",
+        "locked": false,
+        "attributes": {}
+      },
+      {
+        "id": "c",
+        "kind": "shape",
+        "locked": false,
+        "attributes": {}
+      }
+    ],
+    "ids": [
+      "a",
+      "b"
+    ],
+    "after": [
+      {
+        "id": "group",
+        "kind": "group",
+        "locked": false,
+        "attributes": {
+          "compositing": {
+            "mask": {
+              "mode": "clip"
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "a",
+            "kind": "shape",
+            "locked": false,
+            "attributes": {}
+          },
+          {
+            "id": "b",
+            "kind": "shape",
+            "locked": false,
+            "attributes": {}
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "kind": "shape",
+        "locked": false,
+        "attributes": {}
+      }
+    ]
+  },
+  {
+    "name": "a selected group clips itself",
+    "operation": "makeClippingMask",
+    "before": [
+      {
+        "id": "g",
+        "kind": "group",
+        "locked": false,
+        "attributes": {},
+        "children": [
+          {
+            "id": "a",
+            "kind": "shape",
+            "locked": false,
+            "attributes": {}
+          },
+          {
+            "id": "b",
+            "kind": "shape",
+            "locked": false,
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "ids": [
+      "g"
+    ],
+    "after": [
+      {
+        "id": "g",
+        "kind": "group",
+        "locked": false,
+        "attributes": {
+          "compositing": {
+            "mask": {
+              "mode": "clip"
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "a",
+            "kind": "shape",
+            "locked": false,
+            "attributes": {}
+          },
+          {
+            "id": "b",
+            "kind": "shape",
+            "locked": false,
+            "attributes": {}
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "release restores an unmasked group",
+    "operation": "releaseClippingMask",
+    "before": [
+      {
+        "id": "g",
+        "kind": "group",
+        "locked": false,
+        "attributes": {
+          "compositing": {
+            "mask": {
+              "mode": "clip"
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "a",
+            "kind": "shape",
+            "locked": false,
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "ids": [
+      "g"
+    ],
+    "after": [
+      {
+        "id": "g",
+        "kind": "group",
+        "locked": false,
+        "attributes": {},
+        "children": [
+          {
+            "id": "a",
+            "kind": "shape",
+            "locked": false,
+            "attributes": {}
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "one shape cannot clip",
+    "operation": "makeClippingMask",
+    "before": [
+      {
+        "id": "a",
+        "kind": "shape",
+        "locked": false,
+        "attributes": {}
+      }
+    ],
+    "ids": [
+      "a"
+    ],
+    "error": true
+  },
+  {
+    "name": "a locked layer is refused",
+    "operation": "makeClippingMask",
+    "before": [
+      {
+        "id": "a",
+        "kind": "shape",
+        "locked": true,
+        "attributes": {}
+      },
+      {
+        "id": "b",
+        "kind": "shape",
+        "locked": false,
+        "attributes": {}
+      }
+    ],
+    "ids": [
+      "a",
+      "b"
+    ],
+    "error": true
+  },
+  {
+    "name": "release needs a mask",
+    "operation": "releaseClippingMask",
+    "before": [
+      {
+        "id": "g",
+        "kind": "group",
+        "locked": false,
+        "attributes": {},
+        "children": [
+          {
+            "id": "a",
+            "kind": "shape",
+            "locked": false,
+            "attributes": {}
+          }
+        ]
+      }
+    ],
+    "ids": [
+      "g"
+    ],
+    "error": true
+  }
+]

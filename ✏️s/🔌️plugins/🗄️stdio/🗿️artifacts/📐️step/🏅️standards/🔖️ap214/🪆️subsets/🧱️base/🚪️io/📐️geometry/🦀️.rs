@@ -43,12 +43,13 @@ use semio_framework_3d_brep_vector::{Pnt3, Vec3};
 /// 📄 Serializes one or more manifold solids from `body` to STEP Part 21 (AP203 subset).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn write_step(body: &Body, solids: &[SolidId]) -> Result<String, StepError> {
-    write_step_with_length_prefix(body, solids, ".MILLI.")
+    write_step_with_length_prefix(body, solids, &[], ".MILLI.")
 }
 
-fn write_step_with_length_prefix(body: &Body, solids: &[SolidId], length_prefix: &str) -> Result<String, StepError> {
-    if solids.is_empty() {
-        return Err(StepError::Syntax("no solids to export".to_string()));
+/// 🕸️ Solids are written as advanced B-rep, wires beside them as an edge-based wireframe.
+fn write_step_with_length_prefix(body: &Body, solids: &[SolidId], wires: &[Vec<EdgeId>], length_prefix: &str) -> Result<String, StepError> {
+    if solids.is_empty() && wires.is_empty() {
+        return Err(StepError::Syntax("no shapes to export".to_string()));
     }
     let mut ctx = StepWriteContext::new();
     let repr_context_id = ctx.write_geometric_context(length_prefix);
@@ -57,13 +58,23 @@ fn write_step_with_length_prefix(body: &Body, solids: &[SolidId], length_prefix:
     for &solid_id in solids {
         brep_ids.push(ctx.write_solid(body, solid_id)?);
     }
-    let items: Vec<String> = brep_ids.iter().map(|id| format!("#{id}")).collect();
-    let shape_repr_id = ctx.next_id();
-    ctx.write_entity(shape_repr_id, "ADVANCED_BREP_SHAPE_REPRESENTATION", &format!("'semio export', ({}), #{repr_context_id})", items.join(", ")));
+    let mut representations = Vec::new();
+    if !brep_ids.is_empty() {
+        representations.push(("ADVANCED_BREP_SHAPE_REPRESENTATION", brep_ids));
+    }
+    if !wires.is_empty() {
+        let wireframe = ctx.write_wireframe(body, wires)?;
+        representations.push(("EDGE_BASED_WIREFRAME_SHAPE_REPRESENTATION", vec![wireframe]));
+    }
     let prod_def_shape_id = ctx.next_id();
     ctx.write_entity(prod_def_shape_id, "PRODUCT_DEFINITION_SHAPE", &format!("'','',#{})", product_ids.definition));
-    let shape_def_repr_id = ctx.next_id();
-    ctx.write_entity(shape_def_repr_id, "SHAPE_DEFINITION_REPRESENTATION", &format!("#{prod_def_shape_id}, #{shape_repr_id})"));
+    for (entity, ids) in representations {
+        let items: Vec<String> = ids.iter().map(|id| format!("#{id}")).collect();
+        let shape_repr_id = ctx.next_id();
+        ctx.write_entity(shape_repr_id, entity, &format!("'semio export', ({}), #{repr_context_id})", items.join(", ")));
+        let shape_def_repr_id = ctx.next_id();
+        ctx.write_entity(shape_def_repr_id, "SHAPE_DEFINITION_REPRESENTATION", &format!("#{prod_def_shape_id}, #{shape_repr_id})"));
+    }
     Ok(ctx.finish())
 }
 
@@ -118,8 +129,14 @@ pub fn export_step(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semi
 }
 
 fn export_step_with_length_prefix(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semio_framework_3d_brep_engine::GeometryHandle], length_prefix: &str) -> Result<String,semio_framework_3d_brep_engine::BrepError> {
-    let solids = shapes.iter().map(|shape| kernel.geometry_solid(shape)).collect::<Result<Vec<_>,_>>()?;
-    write_step_with_length_prefix(kernel.representation(),&solids,length_prefix).map_err(|error| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string()))
+    let (mut solids, mut wires) = (Vec::new(), Vec::new());
+    for shape in shapes {
+        match kernel.geometry_solid(shape) {
+            Ok(solid) => solids.push(solid),
+            Err(refused) => wires.push(kernel.wire_edge_ids(shape).map_err(|_| refused)?),
+        }
+    }
+    write_step_with_length_prefix(kernel.representation(),&solids,&wires,length_prefix).map_err(|error| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string()))
 }
 /// 📥️ STEP format-owned reader preserves previously issued geometry handles.
 pub fn import_step(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<Vec<semio_framework_3d_brep_engine::GeometryHandle>,semio_framework_3d_brep_engine::BrepError> {

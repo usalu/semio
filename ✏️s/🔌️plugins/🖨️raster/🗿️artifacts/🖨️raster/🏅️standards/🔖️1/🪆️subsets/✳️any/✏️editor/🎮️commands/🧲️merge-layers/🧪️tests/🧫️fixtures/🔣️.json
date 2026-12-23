@@ -1,0 +1,28 @@
+{
+  "pixels": {
+    "size": 2,
+    "layers": [
+      { "id": "a", "rgba": [255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255] },
+      { "id": "b", "rgba": [0, 255, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 255] },
+      { "id": "c", "rgba": [0, 0, 0, 0, 0, 0, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0] }
+    ],
+    "selection": ["c", "b"],
+    "merged": [0, 255, 0, 255, 0, 0, 255, 255, 0, 0, 0, 0, 0, 255, 0, 255],
+    "composite": [0, 255, 0, 255, 0, 0, 255, 255, 255, 0, 0, 255, 0, 255, 0, 255]
+  },
+  "admitted": [
+    { "name": "two neighbours", "outline": "a b c", "selection": ["c", "b"], "start": 1, "count": 2 },
+    { "name": "one group", "outline": "a g[c1 c2]", "selection": ["g"], "start": 1, "count": 1 },
+    { "name": "neighbours inside a group", "outline": "a g[c1 c2 c3]", "selection": ["c2", "c3"], "parent": "g", "start": 1, "count": 2 },
+    { "name": "a selected descendant counts with its group", "outline": "a g[c1]", "selection": ["a", "g", "c1"], "start": 0, "count": 2 }
+  ],
+  "refused": [
+    { "name": "one pixel layer", "outline": "a b", "selection": ["a"], "code": "raster.merge-needs-two" },
+    { "name": "nothing", "outline": "a b", "selection": [], "code": "raster.merge-needs-two" },
+    { "name": "a gap", "outline": "a b c", "selection": ["a", "c"], "code": "raster.merge-not-adjacent" },
+    { "name": "different parents", "outline": "a g[c1]", "selection": ["a", "c1"], "code": "raster.merge-not-adjacent" },
+    { "name": "a vanished layer", "outline": "a b", "selection": ["a", "gone"], "code": "raster.merge-target-missing" },
+    { "name": "a locked layer", "outline": "a !b", "selection": ["a", "b"], "code": "raster-layer-locked" },
+    { "name": "a hidden layer", "outline": "a ~b", "selection": ["a", "b"], "code": "raster.merge-backdrop-dependent" }
+  ]
+}

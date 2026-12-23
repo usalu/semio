@@ -95,7 +95,7 @@ mod tests{
   for _ in 0..10{if binding.ready(id,9,&plan,&[]){break}caller.turn(grant(),|cx|binding.advance(id,9,&plan,&[],cx)).unwrap()}
   assert!(binding.ready(id,9,&plan,&[]));assert_eq!(binding.row_count(),1);assert_eq!(binding.row(0),Some((1,None)));assert!(!binding.matches(SceneIdentity{generation:4,..id},9,&plan,&[]));
   let mut close=ControlledRetirement::retain(binding);for _ in 0..10000{if close.terminal_is_empty(){break}caller.turn(grant(),|cx|{let demand=close.next_demand(4096)?;let _=semio_framework_job::close_original_source_effect_step(cx,demand,|effect|close.step(4096,effect))?;Ok(())}).unwrap()}assert!(close.terminal_is_empty());
-  let image_plan=DocumentScenePlan{assets:Vec::new(),nodes:vec![node(DocumentSceneContent::Image{asset:"missing".into(),width:1.0,height:1.0})]};
+  let image_plan=DocumentScenePlan{assets:Vec::new(),nodes:vec![node(DocumentSceneContent::Image{asset:"missing".into(),width:1.0,height:1.0,crop:None})]};
   let mut assets_only=SceneBindings::new(id,9,&image_plan,&[],true);caller.turn(grant(),|cx|assets_only.advance(id,9,&image_plan,&[],cx)).unwrap();
   assert!(assets_only.ready(id,9,&image_plan,&[]));assert_eq!(assets_only.row_count(),0);assert_eq!(assets_only.rows.capacity(),0);
   let mut close=ControlledRetirement::retain(assets_only);for _ in 0..10000{if close.terminal_is_empty(){break}caller.turn(grant(),|cx|{let demand=close.next_demand(4096)?;let _=semio_framework_job::close_original_source_effect_step(cx,demand,|effect|close.step(4096,effect))?;Ok(())}).unwrap()}assert!(close.terminal_is_empty());

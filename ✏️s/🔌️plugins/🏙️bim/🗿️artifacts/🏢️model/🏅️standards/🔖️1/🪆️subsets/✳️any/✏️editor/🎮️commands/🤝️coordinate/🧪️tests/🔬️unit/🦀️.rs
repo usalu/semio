@@ -23,10 +23,11 @@ use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::di
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IssueViewpoint, Point2, ViewCamera};
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, Emit, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 #[allow(unused_imports)]
 use value_derive::{FromValue, ToValue};
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::coordinate::{framing, MIN_DISTANCE, section_around, SECTION_MARGIN, ViewClash, handle, RaiseIssue, CaptureViewpoint, RestoreViewpoint};
+use semio_s_artifact_bim_model_commands::editor::bim::commands::coordinate::{framing, MIN_DISTANCE, section_around, SECTION_MARGIN, ViewClash, handle, RaiseIssue, CaptureViewpoint, RestoreViewpoint};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::view;
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::run;
 use protocol::Inference;
@@ -70,7 +71,7 @@ async fn viewing_a_clash_writes_only_the_window_config_of_the_world_window() {
     let snapshot = frame();
     let (_, clash) = first_clash(&snapshot);
     let mut ctx_view = window(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID);
-    ctx_view.active_utility_by_window_id.cold_insert("window".into(), Some("utility".into()));
+    ctx_view.active_utility_by_window_id.insert("window".into(), Some("utility".into()));
     let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&ctx_view), None, None);
     let payload = ViewClash { first: clash.first.clone(), second: clash.second.clone(), mode: "both".into() };
     let emit = run(&snapshot, |doc, cfg| handle(&payload, doc, cfg, &mut ctx)).expect("frames and isolates");

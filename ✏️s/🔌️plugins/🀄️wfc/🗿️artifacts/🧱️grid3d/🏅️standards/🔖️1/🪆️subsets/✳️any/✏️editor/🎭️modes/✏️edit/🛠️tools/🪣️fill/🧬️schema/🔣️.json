@@ -5,83 +5,16 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "assignments",
+    "sourceRevision",
+    "tiles",
+    "first",
+    "count",
+    "cells",
     "contradiction",
     "done",
-    "sourceRevision"
+    "decided"
   ],
   "properties": {
-    "assignments": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "x",
-          "y",
-          "z"
-        ],
-        "properties": {
-          "x": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "y": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "z": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "tileId": {
-            "type": "string",
-            "minLength": 1
-          }
-        }
-      }
-    },
-    "contradiction": {
-      "type": "boolean"
-    },
-    "done": {
-      "type": "boolean"
-    },
-    "trace": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "x",
-          "y",
-          "z",
-          "tileId",
-          "discarded"
-        ],
-        "properties": {
-          "x": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "y": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "z": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "tileId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "discarded": {
-            "type": "boolean"
-          }
-        }
-      }
-    },
     "sourceRevision": {
       "type": "array",
       "minItems": 32,
@@ -92,49 +25,84 @@
         "maximum": 255
       }
     },
-    "delta": {
-      "type": "boolean",
-      "description": "False: a keyframe listing every decided cell and the whole trace ring. True: only the cells decided (assignments) or reopened (removed) since the tick numbered base, and the trace events since then."
+    "tiles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "The tile ids cell codes index into."
     },
-    "run": {
+    "first": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The linear index (z, y, x order) of the first carried cell."
+    },
+    "count": {
       "type": "integer",
       "minimum": 0
+    },
+    "cells": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]*$",
+      "maxLength": 180000,
+      "description": "One code per carried cell, bit-packed least significant bit first at the width of 2 * tiles, base64 without padding. 0 masked, 1 contradiction, 2 + tile decided, tiles + n open with n candidates."
+    },
+    "contradiction": {
+      "type": "boolean"
+    },
+    "done": {
+      "type": "boolean"
+    },
+    "decided": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "active": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "conflict": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "wave": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "undone": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
     },
     "revision": {
       "type": "integer",
       "minimum": 0
     },
-    "base": {
+    "changed": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "maxItems": 4096
+    },
+    "run": {
       "type": "integer",
       "minimum": 0
     },
-    "removed": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "x",
-          "y",
-          "z"
-        ],
-        "properties": {
-          "x": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "y": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "z": {
-            "type": "integer",
-            "minimum": 0
-          }
-        }
-      }
+    "part": {
+      "type": "integer",
+      "minimum": 0
     },
-    "decided": {
+    "parts": {
       "type": "integer",
       "minimum": 0
     }

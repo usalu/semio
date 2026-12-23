@@ -16,6 +16,31 @@ pub mod native_selection;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::prelude::*;
 
+//#region 🔖️HostWake
+type HostWake = Arc<dyn Fn() + Send + Sync>;
+static HOST_WAKE: std::sync::Mutex<Option<HostWake>> = std::sync::Mutex::new(None);
+static HOST_PUMP_REQUESTED: AtomicBool = AtomicBool::new(false);
+
+/// 🔌️ Installs how an idle host event loop is woken for a frame.
+pub fn set_host_wake(wake: HostWake) {
+    *HOST_WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(wake);
+}
+
+/// 🔔️ Asks the host for a frame that runs the shell's sync pump, whatever its cadence says.
+pub fn wake_host() {
+    HOST_PUMP_REQUESTED.store(true, Ordering::Release);
+    let wake = HOST_WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+    if let Some(wake) = wake {
+        wake();
+    }
+}
+
+/// 📬️ Consumes the pump request of [`wake_host`].
+pub fn take_host_pump_request() -> bool {
+    HOST_PUMP_REQUESTED.swap(false, Ordering::AcqRel)
+}
+//#endregion 🔖️HostWake
+
 //#region 🔖️ActorBudgetBridge
 /// ⚖️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (terra-kernel-loop, unblocking terra-shard-grants'
 /// `ShardFrame::Grant` wire change): `semio_framework::kernel::Budget` (what this crate's own
@@ -631,6 +656,9 @@ pub fn boot_app_role() -> semio_ui_declaration::role_chrome::ChromeRole {
 
 #[path = "../⏱️frame-latency/🦀️.rs"]
 pub mod frame_latency;
+
+#[path = "👕️canvas-surfaces/🦀️.rs"]
+pub mod canvas_surfaces;
 
 #[path = "🎛️actor-observation-port/🦀️.rs"]
 mod actor_observation_port;

@@ -81,6 +81,15 @@ fn sync_raster_engine(host: &mut RasterHost, cache: &mut RasterSyncCache, paint:
         cache.hovered_id = paint.hovered_id.clone();
         changed = true;
     }
+    changed |= host.set_pixel_selection(paint.pixel_selection_json.as_deref());
+    let tools = &paint.editing_options.paint_tools;
+    let stops: Vec<(u32, [u8; 4])> = tools.gradient_stops.iter().filter_map(|stop| u32::from_str_radix(stop.color.trim_start_matches('#'), 16).ok().map(|rgba| (stop.at, rgba.to_be_bytes()))).collect();
+    changed |= host.set_paint_tool_options(tools.gradient_shape == "radial", tools.gradient_dither, &stops, &tools.tonal_range);
+    changed |= host.set_shape_kind(&tools.shape_kind);
+    changed |= host.set_shape_sides(tools.shape_sides);
+    let aids = &paint.editing_options.view_aids;
+    let chrome = paint.view_mode != "navigator" && paint.view_mode != "viewer";
+    changed |= host.set_view_aids(semio_framework_surface::paint::RasterViewAids { rulers: chrome && aids.rulers, grid: chrome && aids.grid, grid_spacing: aids.grid_spacing, guides: chrome && aids.guides, snapping: aids.snapping });
     let navigator = paint.view_mode == "navigator";
     if cache.view_mode.as_deref() != Some(paint.view_mode.as_str()) {
         host.set_show_selection_chrome(paint.view_mode != "navigator" && paint.view_mode != "viewer");

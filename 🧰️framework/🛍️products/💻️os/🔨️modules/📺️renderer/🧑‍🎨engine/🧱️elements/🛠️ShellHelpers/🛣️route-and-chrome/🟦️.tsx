@@ -39,6 +39,7 @@ import {
   type Anchor,
   type EngagementControl,
   type EngagementSpec,
+  revealActiveSearchInput,
   Icon,
   type IconName,
   type PanelTabNode,
@@ -234,18 +235,19 @@ export function retitleWindowLayoutNode(
   terminology: string,
   locale: string,
   titleOverrides: Readonly<Record<string, string>>,
+  appLabelsOverlay: PluginAppLabelsOverlay,
 ): WindowLayoutNode {
   if (node.kind === "window") {
     const id = windowIdOf(node);
     const extra = extraInstances.find((entry) => entry.id === id);
     const kind = windowKinds.find((entry) => entry.id === id);
     const override = titleOverrides[id];
-    const title = override !== undefined ? override : extra ? extra.title : kind ? resolveManifestLabel(kind.label, terminology, locale) : (node.title ?? id);
+    const title = override !== undefined ? override : extra ? extra.title : kind ? resolveAppLabel(appLabelsOverlay, "windowKind", id, resolveManifestLabel(kind.label, terminology, locale)) : (node.title ?? id);
     return { ...node, title };
   }
   return {
     ...node,
-    children: node.children.map((child) => retitleWindowLayoutNode(child, windowKinds, extraInstances, terminology, locale, titleOverrides)),
+    children: node.children.map((child) => retitleWindowLayoutNode(child, windowKinds, extraInstances, terminology, locale, titleOverrides, appLabelsOverlay)),
   } as WindowLayoutPanel;
 }
 
@@ -555,13 +557,19 @@ export function resolveWindowEngagement(kind: Pick<AppDefinition["windowKinds"][
 
 export function windowEngagementToSpec(engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void): EngagementSpec | undefined {
   if (!engagement) return undefined;
+  const keyed = engagement.possibleEngagements?.some((possible) => Boolean(possible.shortcut));
   const options = engagement.options?.map((option) => ({
     id: option.id,
     label: option.label === undefined ? undefined : uiDataLabel(option.label),
     icon: option.iconId ? <Icon icon={option.iconId} size="small" /> : { kind: "text" as const, text: option.label ?? option.id },
     pressed: option.pressed,
     disabled: option.disabled,
-    onPress: option.action ? () => onAction(option.action!) : undefined,
+    onPress: option.action
+      ? () => {
+          onAction(option.action!);
+          if (keyed) queueMicrotask(revealActiveSearchInput);
+        }
+      : undefined,
   }));
   const status = engagement.status?.map((row) => ({ id: row.id, content: row.text }));
   const control = windowEngagementControlToSpec(engagement.control, onAction);
@@ -590,6 +598,7 @@ export function windowEngagementToSearchSpec(engagement: WindowEngagement | unde
     id: row.id,
     label: row.label,
     detail: row.detail,
+    shortcut: row.shortcut,
     onSelect: row.action ? () => onAction(row.action!) : undefined,
   }));
   const hasContent = Boolean(input) || (possibles?.length ?? 0) > 0;
@@ -837,6 +846,7 @@ export const LOCAL_COMMAND_REJECTION_NOTICES_V1 = {
   "local.backbone-scope-mismatch": { key: "ui.conflict.local.foreignDocument", kind: "error" },
   "local.backbone-malformed": { key: "ui.conflict.local.unreadable", kind: "error" },
   "local.socket-frame-ceiling": { key: "ui.conflict.local.tooLarge", kind: "error" },
+  "local.blob-unsupported": { key: "ui.conflict.local.imagesUnsupported", kind: "error" },
 } as const satisfies Readonly<Record<Exclude<CommandRejectionCodeV1, `hub.${string}`>, { readonly key: UiTranslationKey; readonly kind: Severity }>>;
 
 /** ⚔️ The notice for one refused command batch, read from the one typed rejection contract — total, whatever the producer.

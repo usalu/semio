@@ -288,10 +288,13 @@ export function createGreenHealV1(ports:GreenHealPortsV1):Readonly<{tick(force?:
   const set=greenHealSetV1(observation.contracts),directory=greenHealDirectoryV1(store,observation.triple,set);
   if(!resumed){resume(set,directory,now);if(flight!==undefined)return{action:"held",waitMs:0,number:flight.number};}
   if(observation.compatible){reset();return{action:"none",waitMs:0};}
-  const key=`${set}|${await ports.tree()??""}`;
   waitingSince=ports.needSince?.(observation.contracts)??waitingSince??now;
-  if(key!==seenKey){seenKey=key;changedMs=now;}
-  const settleWaitMs=greenHealSettleV1({changedMs,nowMs:now,waitingSinceMs:waitingSince},policy),eligible=ports.eligible();
+  let eligible=ports.eligible(),settleWaitMs=0;
+  if(eligible.ok){
+   const key=`${set}|${await ports.tree()??""}`;
+   if(key!==seenKey){seenKey=key;changedMs=now;}
+   settleWaitMs=greenHealSettleV1({changedMs,nowMs:now,waitingSinceMs:waitingSince},policy);eligible=ports.eligible();
+  }
   if(!eligible.ok||settleWaitMs>0)readySince=null;else readySince??=now;
   const view=greenHealViewV1(readGreenHealV1(directory,now)),rank=greenHealRankV1(set,ports.origin);
   const decision=greenHealDecideV1({nowMs:now,fleet:true,compatible:false,settleWaitMs,eligible:eligible.ok,rank,readySinceMs:readySince,view},policy);

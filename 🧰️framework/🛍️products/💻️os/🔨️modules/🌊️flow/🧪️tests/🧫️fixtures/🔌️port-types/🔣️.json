@@ -2,7 +2,7 @@
   "provenance": {
     "what": "The port-type law of the flow graph: a wire may only carry a value the target port accepts.",
     "law": "A drag from `extrusion-axis@vectorOut` (a math.vector output) released on `extrude@wire` (a brep.solid.extrude wire input) was ACCEPTED: the graph disconnected the valid `profile@wire->extrude@wire` and re-solved the model with a vector where a geometry handle belongs. `board::is_valid_connection` checked handle role, self-node, duplicate edge and acyclicity, never the port's declared type, and `IoPortSpec.value_type` carried the OPERATOR-ID list a channel was declared under, not a value type, so no surface could tell the pair apart.",
-    "rule": "Every channel declares the VALUE SCHEMAS it carries — the `Dictionary::schema()` a value on that wire actually has. An output lists what it may produce, an input every schema it accepts. A pair is refused when both sides declare and the declared sets are DISJOINT; an undeclared channel stays connectable, so no shipped graph is retro-refused. The declarations come from the contributions themselves (`ChannelSpec::with_value_types` in the registered operators and the schema-component derivation), never from a table keyed by operator id.",
+    "rule": "Every channel declares the VALUE SCHEMAS it carries — the `Dictionary::schema()` a value on that wire actually has. An output lists what it may produce, an input every schema it accepts. A pair is refused when both sides declare and the declared sets are DISJOINT; a list output is always accepted, because a single input runs once per item of it; an undeclared channel stays connectable, so no shipped graph is retro-refused. The declarations come from the contributions themselves (`ChannelSpec::with_value_types` in the registered operators and the schema-component derivation), never from a table keyed by operator id.",
     "implementations": [
       "🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs — ChannelSpec::value_types, field_channel_value_types, Registry::channel_compatible",
       "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📐️brep-geometry/🦀️.rs — the brep catalogue's own channel declarations",
@@ -16,6 +16,7 @@
   "channels": [
     { "ref": "widget.inputSlider@number", "side": "out", "valueTypes": ["number"], "why": "The slider widget's own output port — a `number` dictionary, not a registered operator channel." },
     { "ref": "math.vector@vectorOut", "side": "out", "valueTypes": ["vector"], "why": "The schema component's instance output, derived from the declared `vector` schema." },
+    { "ref": "math.vector@errors", "side": "out", "valueTypes": ["list"], "why": "The schema component's list of error texts." },
     { "ref": "math.vector@z", "side": "in", "valueTypes": ["number"], "why": "A declared decimal field of the `vector` schema." },
     { "ref": "brep.curve.polygon@radius", "side": "in", "valueTypes": ["number"] },
     { "ref": "brep.curve.polygon@sides", "side": "in", "valueTypes": ["number"] },
@@ -75,6 +76,9 @@
     { "source": "brep.bool.cut@solid", "target": "brep.measure.volume@geometry", "compatible": true, "examples": ["sphere-cut-with-torus"] },
     { "source": "brep.prim3d.sphere@solid", "target": "brep.bool.fuse@a", "compatible": true, "examples": ["sphere-box-fuse"] },
     { "source": "brep.prim3d.box@solid", "target": "brep.bool.fuse@b", "compatible": true, "examples": ["sphere-box-fuse"] },
+
+    { "source": "math.vector@errors", "target": "math.vector@z", "compatible": true, "examples": [], "why": "A list into a single input runs the node once per item." },
+    { "source": "math.vector@errors", "target": "brep.solid.extrude@wire", "compatible": true, "examples": [], "why": "The wire carries no item types, so the items are checked when the node runs." },
 
     { "source": "math.vector@vectorOut", "target": "brep.solid.extrude@wire", "compatible": false, "examples": ["hexagonal-mushroom-column"], "why": "THE DEFECT — a vector dropped on the wire input, accepted, the valid wire removed, the model re-solved into a fault." },
     { "source": "math.vector@vectorOut", "target": "brep.surf.planarFaceWire@wire", "compatible": false, "examples": ["face-sweep-extrude"] },

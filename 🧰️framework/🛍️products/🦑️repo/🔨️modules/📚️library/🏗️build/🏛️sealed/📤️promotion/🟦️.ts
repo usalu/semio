@@ -3,12 +3,13 @@ import{dependencyHealChildEnvironmentV1}from"../../🚪️door/🧯️dependency
 import{missingLockedBootstrapV1}from"../../🚪️door/🧯️dependency-heal/🟨️.mjs";
 import{SqliteDatabaseV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import{partitionDigestVariableV1,partitionRootVariableV1,withPartitionRootsV1}from"../🔀️partition/📌️retention/🟦️.ts";
-import{sealedEntryOfV1}from"../🟦️.ts";
+import{sealedStoreDirectoryV1,sealedEntryOfV1}from"../🟦️.ts";
 import contentStoreSchemaV1 from"../🌳️state/🧬️schema/🔣️.json"with{type:"json"};
 import{byteOrderV1,collectContentsV1,ContentStoreV1,leasedContentsV1,pinnedContentsV1,manifestTextV1,stateLineV1,type HeldV1,type ManifestV1}from"../🌳️state/🟦️.ts";
 import{closureAbsentVersionV1,closureTargetSchemesV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts";
 import{lastProvenFallbackV1}from"./🛟️last-proven/🟦️.ts";
 import{strictParseProgressTextV1,strictParseRowsV1}from"../../📥️source/🔏️closure/🟢️node/🔬️strict-parse/🟦️.ts";
+import{sealedProofsV1}from"../🧾️proofs/🟦️.ts";
 import tornContract from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🩹️torn-import/🔣️.json"with{type:"json"};
 import type{TornHoleV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🩹️torn-import/🟦️.ts";
 import{TranspilerV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🔬️source/🟦️.ts";
@@ -257,6 +258,12 @@ function runSelfCheckV1(workspace:string,text:string,digest:string,loader:string
  });
 }
 const lastJsonV1=(output:string):unknown=>{for(const line of output.trim().split("\n").reverse()){try{return JSON.parse(line);}catch{}}return undefined;};
+/** 🔄️ Whether another entry of the store was promoted after the moment: a self-check starts the kernel the store holds, so its refusal says nothing about the candidate once that kernel was replaced, and the candidate is tried once more.
+ * @see ../🚪️entry/🚀️kernel/🟦️.ts `checkDoorKernelV1` */
+export function storeRenewedSinceV1(entry:SealedEntryV1,atMs:number):boolean{
+ const store=dirname(entry.directory);
+ try{return readdirSync(store).some(name=>{const directory=join(store,name);if(directory===entry.directory)return false;try{return(sealedPointerOfV1(JSON.parse(readFileSync(join(directory,"current.json"),"utf8")))?.promotedAtMs??0)>atMs;}catch{return false;}});}catch{return false;}
+}
 /** 🔁️ Whether a failed candidate boot may heal by itself, so its refusal is retried and never remembered against the tree: the child was killed or said nothing, or it refused because a package the capture recorded as absent is installed (the capture resolved it wrongly once, the next capture sees it).
  * @see ../../../📥️source/🔏️closure/🍞️bun/🟦️.ts the drift guard that prints `... -> installed` */
 export function sealedCanaryTransientV1(code:number|null,signal:string|null,printed:string):boolean{return code!==0&&(signal!==null||printed===""||printed.includes("@absent -> installed)")||printed.includes('"why":"vanished"'));}
@@ -419,7 +426,7 @@ export function collectSealedStoreV1(workspace:string,entry:SealedEntryV1,pointe
  {const gone=collectAbandonedSealedSnapshotsV1(entry.directory,now,policy.quietMilliseconds);removed+=gone.removed;bytes+=gone.bytes;}
  const loaders=new Set([...leased.loaders,...[...keep].flatMap(digest=>{const receipt=readSealedReceiptV1(entry,digest);return receipt?[receipt.loader]:[];}),...roots.filter(row=>row.entry===entry.entry).map(row=>row.loader)]);
  try{for(const name of readdirSync(entry.directory)){const match=/^([0-9a-f]{64})\.loader\.js$/u.exec(name);if(!match||loaders.has(match[1]!))continue;const file=join(entry.directory,name);try{if(now-statSync(file).mtimeMs>=policy.quietMilliseconds){rmSync(file,{force:true});removed++;}}catch{}}}catch{}
- const store=join(resolve(workspace),...policy.cacheDirectory.split("/"));let total=0;const owners:{directory:string;keep:Set<string>}[]=[];
+ const store=sealedStoreDirectoryV1(workspace,policy);let total=0;const owners:{directory:string;keep:Set<string>}[]=[];
  try{for(const name of readdirSync(store)){const directory=join(store,name);let current:SealedPointerV1|undefined;try{current=sealedPointerOfV1(JSON.parse(readFileSync(join(directory,"current.json"),"utf8")));}catch{}try{for(const file of readdirSync(directory))total+=statSync(join(directory,file)).size;}catch{continue;}if(directory!==entry.directory&&(current===undefined||promotionLockHeldV1(join(directory,"lock.sqlite"))))continue;const protectedRoots=roots.filter(row=>sealedEntryOfV1(workspace,row.entry,policy).directory===directory).map(row=>row.digest);owners.push({directory,keep:new Set([...(current?[current.digest,...current.previous]:[]),...liveStageLeasesV1(directory,now,policy).digests,...protectedRoots])});}}catch{}
  if(total>policy.maximumBytes){const budget={over:total-policy.maximumBytes};for(const owner of owners)if(budget.over>0)sweep(owner.directory,owner.keep,0,budget);}
  const swept=collectNamedContentsV1(store,now,policy);removed+=swept.removed;bytes+=swept.bytes;
@@ -507,6 +514,7 @@ export function writeHeldV1(entry:SealedEntryV1,digest:string,rows:readonly Held
 /** 📥️ Stores the contents of a candidate that the store does not hold, each once and read-only, before the manifest that names them is published; answers what was written. A content written within the last minute by this process is not looked at again, so ten entries of one start share one pass.
  * @see ../🌳️state/🟦️.ts */
 const storedRecentlyV1=new Map<string,number>();
+const parsedV1=sealedProofsV1();
 export function storeCandidateContentsV1(contents:ContentStoreV1,files:readonly SealedImageV1[],now:number,signal:AbortSignal,progress?:(done:number,total:number)=>void):Readonly<{written:number;stored:number}>{
  let written=0,stored=0,done=0;const fresh=files.filter(file=>(storedRecentlyV1.get(contents.directory+"\0"+file.sha256)??0)<now-60000);
  const seen=new Set<string>();
@@ -541,7 +549,7 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
  await step("read-current");let current=usable();
  await step("drift-check");let drift=fresh(current);
  if(current&&drift?.fresh&&(!dependencies.current||sealedExactSourceV1(workspace,current.receipt,policy,environment)))return result("fresh",current);
- const holds=(record:SealedBlockedV1)=>record.transient||record.rows.some(row=>(row.path==="(load)"||row.path==="(self-check)")&&missingLockedBootstrapV1(workspace,row.message))?false:record.tree?sealedTreeDriftV1(workspace,record.tree).fresh:now()-record.atMs<policy.blockedRetryMilliseconds,known=readSealedBlockedV1(entry);
+ const holds=(record:SealedBlockedV1)=>record.transient||record.rows.some(row=>(row.path==="(load)"||row.path==="(self-check)")&&(missingLockedBootstrapV1(workspace,row.message)||storeRenewedSinceV1(entry,record.atMs)))?false:record.tree?sealedTreeDriftV1(workspace,record.tree).fresh:now()-record.atMs<policy.blockedRetryMilliseconds,known=readSealedBlockedV1(entry);
  if(known&&holds(known))return refusedOrBehind(known.rows,0,"blocked",current);
  let captures=0;
  const commandStartedMs=dependencies.commandStartedMs??now(),demanding=dependencies.current===true||dependencies.stage===true,bound=demanding?policy.lock.currentMaximumMilliseconds:policy.lock.followerMaximumMilliseconds;
@@ -593,7 +601,7 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
   }
   if(!same&&!stored){
    await step("validate");signal.throwIfAborted();
-   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),strict=await strictParseRowsV1(candidate.snapshot.root,fresher,{languages,signal,progress:(done,total)=>dependencies.write?.(strictParseProgressTextV1(languages,done,total)+"\n")}),admission=(files:readonly SealedImageV1[])=>{const loader=strict.rows.filter(row=>files.some(file=>file.path===row.path&&fresher.some(fresh=>fresh.path===file.path&&fresh.sha256===file.sha256)));return[...loader,...syntaxRowsOfSnapshotV1(files,policy).filter(row=>!loader.some(item=>item.path===row.path))];},rows=admission(fresher);syntaxMilliseconds=now()-parsed;if(strict.failure)return block([strict.failure],tree,true);syntaxFiles=candidate.snapshot.files.length;
+   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),unparsed=parsedV1.unproven(fresher),strict=await strictParseRowsV1(candidate.snapshot.root,unparsed,{languages,signal,progress:(done,total)=>dependencies.write?.(strictParseProgressTextV1(languages,done,total)+"\n")}),admission=(files:readonly SealedImageV1[])=>{const loader=strict.rows.filter(row=>files.some(file=>file.path===row.path&&fresher.some(fresh=>fresh.path===file.path&&fresh.sha256===file.sha256)));return[...loader,...syntaxRowsOfSnapshotV1(files,policy).filter(row=>!loader.some(item=>item.path===row.path))];},rows=admission(unparsed);syntaxMilliseconds=now()-parsed;if(strict.failure)return block([strict.failure],tree,true);if(rows.length===0)parsedV1.prove(unparsed);syntaxFiles=candidate.snapshot.files.length;
    const refused=rows.length>0?rows:[...unresolvedImportRowsOfSnapshotV1(workspace,candidate.snapshot.files,policy,nothingRemoved?fresher:candidate.snapshot.files),...schemaRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files),...missingExportRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files)];
    const holesOfCapture=candidate.holes??[];
    if(holesOfCapture.length>0){const shown=holesOfCapture.slice(0,policy.shownBlockedRows).map(hole=>hole.path+(hole.importer===null?"":" <- "+hole.importer)+" ["+hole.reason+"]").join(", ")+(holesOfCapture.length>policy.shownBlockedRows?" +"+(holesOfCapture.length-policy.shownBlockedRows):"");say("holes",{count:holesOfCapture.length,holes:shown});}

@@ -24,6 +24,11 @@ pub struct RasterArtifact {
     #[state(artifact)]
     pub title: Option<String>,
     #[state(artifact)]
+    pub canvas: RasterCanvas,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub guides: Vec<RasterGuide>,
+    #[state(artifact)]
     pub layers: Vec<RasterLayerNode>,
     #[state(artifact)]
     pub assets: RasterOwnedMap<RasterAssetChild>,
@@ -33,19 +38,19 @@ pub struct RasterArtifact {
 //#region 🔖️Conversions
 impl Default for RasterArtifact {
     fn default() -> Self {
-        Self { schema: RASTER_DOCUMENT_SCHEMA.into(), id: String::new(), title: None, layers: Vec::new(), assets: RasterOwnedMap::new() }
+        Self { schema: RASTER_DOCUMENT_SCHEMA.into(), id: String::new(), title: None, canvas: RasterCanvas::default(), guides: Vec::new(), layers: Vec::new(), assets: RasterOwnedMap::new() }
     }
 }
 
 impl RasterArtifact {
     /// 📸️ Persisted subset.
     pub fn to_snapshot(&self) -> RasterSnapshot {
-        RasterSnapshot { schema: self.schema.clone(), id: self.id.clone(), title: self.title.clone(), layers: self.layers.clone(), assets: self.assets.clone() }
+        RasterSnapshot { schema: self.schema.clone(), id: self.id.clone(), title: self.title.clone(), canvas: self.canvas, guides: self.guides.clone(), layers: self.layers.clone(), assets: self.assets.clone() }
     }
 
     /// 🧬️ Builds the document artifact from its snapshot.
     pub fn from_snapshot(snapshot: RasterSnapshot) -> Self {
-        Self { schema: snapshot.schema, id: snapshot.id, title: snapshot.title, layers: snapshot.layers, assets: snapshot.assets }
+        Self { schema: snapshot.schema, id: snapshot.id, title: snapshot.title, canvas: snapshot.canvas, guides: snapshot.guides, layers: snapshot.layers, assets: snapshot.assets }
     }
 
     /// 🔄 Writes persistent fields from a snapshot into this artifact.
@@ -53,6 +58,8 @@ impl RasterArtifact {
         self.schema = snapshot.schema;
         self.id = snapshot.id;
         self.title = snapshot.title;
+        self.canvas = snapshot.canvas;
+        self.guides = snapshot.guides;
         self.layers = snapshot.layers;
         self.assets = snapshot.assets;
     }
@@ -102,9 +109,11 @@ pub fn semio_image_from_rgba8(width: u32, height: u32, rgba8: Vec<u8>) -> SemioI
 
 pub const RASTER_DOCUMENT_SCHEMA: &str = "raster.document";
 
-#[path = "🗺️owned-map/🦀️.rs"]
-mod owned_map;
-pub use owned_map::*;
+pub use semio_s_artifact_raster_raster_owned_map::*;
+
+#[path = "🎛️adjustment-params/🦀️.rs"]
+mod adjustment_params;
+pub use adjustment_params::*;
 
 #[path = "📐️layer-model/🦀️.rs"]
 mod layer_model;

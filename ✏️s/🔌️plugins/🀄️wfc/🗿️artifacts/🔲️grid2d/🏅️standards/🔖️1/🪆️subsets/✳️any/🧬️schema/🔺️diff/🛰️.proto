@@ -107,6 +107,38 @@ message Grid2dPinnedDelta {
   repeated Grid2dPinnedModification modified = 4;
 }
 
+message Grid2dRestrictedPatch {
+  repeated string tile_ids = 1;
+}
+
+message Grid2dRestrictedRemoval {
+  string id = 1;
+  uint32 index = 2;
+}
+
+message Grid2dRestrictedInsertion {
+  uint32 index = 1;
+  WfcRestrictedCell2d row = 2;
+}
+
+message Grid2dRestrictedRelocation {
+  string id = 1;
+  uint32 from = 2;
+  uint32 to = 3;
+}
+
+message Grid2dRestrictedModification {
+  string id = 1;
+  Grid2dRestrictedPatch patch = 2;
+}
+
+message Grid2dRestrictedDelta {
+  repeated Grid2dRestrictedRemoval removed = 1;
+  repeated Grid2dRestrictedInsertion inserted = 2;
+  repeated Grid2dRestrictedRelocation moved = 3;
+  repeated Grid2dRestrictedModification modified = 4;
+}
+
 message Grid2dMaskedPatch {
 }
 
@@ -152,4 +184,5 @@ message Grid2dDiff {
   Grid2dRulesDelta rules = 10;
   Grid2dPinnedDelta pinned = 11;
   Grid2dMaskedDelta masked = 12;
+  Grid2dRestrictedDelta restricted = 13;
 }

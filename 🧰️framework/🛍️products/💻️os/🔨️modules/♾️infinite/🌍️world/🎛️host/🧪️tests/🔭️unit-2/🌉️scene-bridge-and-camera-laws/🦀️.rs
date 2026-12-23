@@ -215,7 +215,7 @@ fn initial_projection_seed_preserves_the_delivered_url_draw_asset_request_and_lo
     assert_eq!((owner.kind(), owner.url()), (WorldAssetRequestKind::Glb, URL_MESH_URL));
     assert!(take_next_world3d_asset(&mut state.assets).is_none(), "the delivered url is admitted exactly once");
     let mesh = publish_oracle_mesh_at_revision(mesh_oracle_from_buffers(vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0], vec![0, 1, 2]), state.session.interaction_revision);
-    publish_world3d_asset_mesh_lease(&mut state.session, &mut state.interaction, &mut state.scene, &mut state.assets, URL_MESH_URL, mesh).expect("the requested GLB publishes into the delivered draw");
+    publish_world3d_asset_mesh_lease(&mut state.interaction, &mut state.scene, &mut state.assets, URL_MESH_URL, mesh).expect("the requested GLB publishes into the delivered draw");
     drive_camera_fit(&mut state);
     assert!(state.camera.fit_applied_key.is_some(), "the loaded mesh generation completes the retained auto-fit");
     assert!(state.camera.orbit.target.x > 2.0 && state.camera.orbit.target.y > 0.0, "the fit measures the translated loaded mesh rather than a placeholder origin");

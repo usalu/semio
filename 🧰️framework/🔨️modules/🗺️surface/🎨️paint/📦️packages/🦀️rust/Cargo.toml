@@ -27,7 +27,12 @@ semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀�
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.140"
 semio-framework-pixels = { path = "../../../../🔲️pixels/📦️packages/🦀️rust" }
+semio-framework-pixels-resample = { path = "../../../../🔲️pixels/🔁️resample/📦️packages/🦀️rust" }
 ui_styling = { path = "../../../../🖱️ui/🎨️styling/📦️packages/🦀️rust", package = "semio-ui-styling" }
+semio-framework-surface-paint-transform-gesture = { path = "../../🔄️transform-gesture/📦️packages/🦀️rust" }
+semio-framework-surface-paint-snapping = { path = "../../🧲️snapping/📦️packages/🦀️rust" }
+semio-framework-surface-paint-rulers = { path = "../../📏️rulers/📦️packages/🦀️rust" }
+semio-framework-surface-paint-pixel-keys = { path = "../../🎹️pixel-keys/📦️packages/🦀️rust" }
 
 [target.'cfg(all(target_arch = "wasm32", not(target_env = "p2")))'.dependencies]
 semio-framework-async = { workspace = true }

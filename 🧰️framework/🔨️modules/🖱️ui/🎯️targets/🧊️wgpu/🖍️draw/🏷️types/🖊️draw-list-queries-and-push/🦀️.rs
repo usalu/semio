@@ -416,6 +416,17 @@ impl DrawList {
         }
     }
 
+    /// 🧱️ Emits one quad that repeats an image: `uv_rect` counts whole images, texels are read unfiltered.
+    pub fn push_raster_pattern_affine(&mut self,key:&str,rect:[f32;4],uv_rect:[f32;4],alpha:f32,matrix:[f32;6]) {
+        let Some(bytes)=key.len().checked_add(size_of::<UiInstance>()) else {
+            let _=self.claim_retained_output(usize::MAX,usize::MAX);
+            return;
+        };
+        if self.claim_retained_output(1,bytes) {
+            self.active_raster_instances().push((key.to_owned(),UiInstance::pattern_affine(rect,uv_rect,alpha,matrix)));
+        }
+    }
+
     /// 📻️ An image quad whose sampled pixels are clipped to its rounded CSS-style boundary.
     pub fn push_rounded_raster_quad(&mut self, key: &str, rect: [f32; 4], uv_rect: [f32; 4], alpha: f32, radius: f32) {
         let Some(bytes) = key.len().checked_add(size_of::<UiInstance>()) else {

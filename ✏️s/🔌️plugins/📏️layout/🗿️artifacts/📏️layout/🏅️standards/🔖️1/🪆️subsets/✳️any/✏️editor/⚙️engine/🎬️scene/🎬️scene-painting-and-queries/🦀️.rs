@@ -78,6 +78,11 @@ pub fn display_list_to_scene(list: &DisplayList, chrome_blueprint: bool, camera:
                 }
                 paint_preview_mark(&mut scene, transform, image);
             }
+            StackPiece::Card(card) => {
+                let [x, y, width, height, rotation] = card.bounds;
+                let placed = transform * Affine::IDENTITY.translate(Vec2::new(x + width * 0.5, y + height * 0.5)).rotate(rotation);
+                scene.fill(FillRule::NonZero, placed, Color::new([0.85, 0.85, 0.85, 1.0]), None, &Rect::new(-width * 0.5, -height * 0.5, width * 0.5, height * 0.5));
+            }
             StackPiece::Text(run) => {
                 for glyph in &run.glyphs {
                     let skew = if glyph.italic { Affine::new([1.0, 0.0, 0.25, 1.0, 0.0, 0.0]) } else { Affine::IDENTITY };

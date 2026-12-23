@@ -77,9 +77,11 @@ fn install_catalogue_fixture_extension() {
             contributes: semio_os_flow::FlowExtensionContributes {
                 schemas: vec![],
                 operators: vec![semio_os_flow::neural::OperatorInfo { id: "math.add".into(), extension: "math".into(), name: "Add".into(), abbreviation: "Add".into(), ..Default::default() }],
-                widgets: vec![],
-                commands: vec![],
-                settings: vec![],
+                conversions: vec![],
+                controls: vec![],
+                displays: vec![],
+                templates: vec![],
+                translations: Default::default(),
             },
         };
         let manifest_json = semio_framework_pack_json::to_json_string(&manifest);

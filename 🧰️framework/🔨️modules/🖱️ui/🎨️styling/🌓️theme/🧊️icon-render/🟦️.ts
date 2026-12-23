@@ -81,6 +81,21 @@ export interface IconRenderDrawing {
   readonly fillStyle?: IconRenderFillStyle;
   readonly fillTones?: number;
   readonly layerMappings?: readonly IconRenderLayerMapping[];
+  /** 🪓️ Stroke width of cut outlines, twice the outline width when absent. */
+  readonly sectionWidth?: number;
+}
+
+export type IconRenderHatch = "none" | "solid" | "lines" | "cross";
+
+/**
+ * 🔪️ A section cut in world space: the half space the normal points to is removed. Caps are painted `fill`, or half
+ * the surface colour, solid or as hatch ink over a blank face.
+ */
+export interface IconRenderSection {
+  readonly origin: readonly [number, number, number];
+  readonly normal: readonly [number, number, number];
+  readonly hatch: IconRenderHatch;
+  readonly fill?: string;
 }
 
 export interface IconRenderRequest {
@@ -91,11 +106,16 @@ export interface IconRenderRequest {
   readonly lights: IconRenderLights;
   readonly width: number;
   readonly height: number;
+  /** 📏️ Dots per inch of the sheet, 96 when absent: it sets the millimetre size, the PNG density and the line scale. */
+  readonly resolution?: number;
+  /** 🗺️ Denominator of the drawing scale 1:n of a parallel projection; model units are metres. */
+  readonly scale?: number;
   readonly format: IconRenderFormat;
   readonly shape?: IconRenderShape;
   readonly background?: string;
   readonly shadowEnabled?: boolean;
   readonly drawing?: IconRenderDrawing;
+  readonly section?: IconRenderSection;
   readonly material?: IconRenderMaterial;
 }
 

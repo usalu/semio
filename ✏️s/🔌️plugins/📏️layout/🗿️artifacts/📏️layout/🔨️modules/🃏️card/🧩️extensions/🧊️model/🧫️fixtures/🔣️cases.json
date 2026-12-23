@@ -1,0 +1,15 @@
+{
+  "default": "{}",
+  "cube lines": "{\"style\":\"lines\"}",
+  "cube perspective shaded": "{\"projection\":\"perspective\",\"style\":\"shaded\",\"yaw\":30}",
+  "torus": "{\"pitch\":40}",
+  "torus lines": "{\"pitch\":40,\"style\":\"lines\"}",
+  "bracket perspective": "{\"projection\":\"perspective\",\"style\":\"lines\",\"yaw\":-40}",
+  "stairs": "{\"background\":\"#f1f5f9ff\",\"yaw\":-30}",
+  "portal perspective": "{\"color\":\"#fbbf24ff\",\"lineColor\":\"#7c2d12ff\",\"lineWidth\":2,\"projection\":\"perspective\",\"yaw\":20,\"pitch\":15}",
+  "sphere shaded": "{\"color\":\"#60a5faff\",\"style\":\"shaded\"}",
+  "pyramid little endian": "{\"roll\":15,\"style\":\"lines\"}",
+  "pyramid big endian zoomed": "{\"zoom\":1.8}",
+  "blocks glb": "{\"pitch\":20,\"yaw\":25}",
+  "slab gltf lines": "{\"creaseAngle\":10,\"style\":\"lines\"}"
+}

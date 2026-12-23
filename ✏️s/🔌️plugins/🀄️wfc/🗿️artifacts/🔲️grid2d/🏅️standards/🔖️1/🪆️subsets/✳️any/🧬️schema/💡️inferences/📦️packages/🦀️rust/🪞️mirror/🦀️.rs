@@ -138,6 +138,12 @@ pub mod standards {
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::assign_cells::inverse;
                         }
                         #[path = "."]
+                        pub mod replace_content {
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::*;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::diff;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::inverse;
+                        }
+                        #[path = "."]
                         pub mod pin_cell {
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::pin_cell::*;
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::pin_cell::diff;

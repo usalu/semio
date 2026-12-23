@@ -51,73 +51,13 @@ fn rotate_mark_points(mark: &mut Value, cx: f64, cy: f64, rotation: f64) {
 }
 
 
-fn rotated_proxy_layer(image: &super::display_list_and_hit_testing::DisplayImage) -> Option<Value> {
-    let data_url = image.proxy_data_url.as_deref()?;
-    let payload = data_url.strip_prefix("data:image/png;base64,")?;
-    let bytes = decode_base64(payload).ok()?;
-    let source = semio_framework_pixels::decode_png(&bytes).ok()?;
-    let expected = (source.width as usize).checked_mul(source.height as usize)?.checked_mul(4)?;
-    if source.width == 0 || source.height == 0 || source.pixels.len() != expected {
-        return None;
-    }
-    let x = image.x as f64;
-    let y = image.y as f64;
-    let width = image.width as f64;
-    let height = image.height as f64;
-    if width < 1.0e-6 || height < 1.0e-6 {
-        return None;
-    }
-    let rotation = image.rotation as f64;
-    let (sin, cos) = rotation.sin_cos();
-    let cx = x + width * 0.5;
-    let cy = y + height * 0.5;
-    let corners = [(x, y), (x + width, y), (x + width, y + height), (x, y + height)];
-    let mapped: Vec<(f64, f64)> = corners.iter().map(|(px, py)| {
-        let dx = px - cx;
-        let dy = py - cy;
-        (cx + dx * cos - dy * sin, cy + dx * sin + dy * cos)
-    }).collect();
-    let min_x = mapped.iter().map(|point| point.0).fold(f64::INFINITY, f64::min);
-    let min_y = mapped.iter().map(|point| point.1).fold(f64::INFINITY, f64::min);
-    let max_x = mapped.iter().map(|point| point.0).fold(f64::NEG_INFINITY, f64::max);
-    let max_y = mapped.iter().map(|point| point.1).fold(f64::NEG_INFINITY, f64::max);
-    let box_width = (max_x - min_x).max(1.0e-6);
-    let box_height = (max_y - min_y).max(1.0e-6);
-    let density_x = source.width as f64 / width;
-    let density_y = source.height as f64 / height;
-    let rotated_density_x = (density_x * cos).hypot(density_y * sin);
-    let rotated_density_y = (density_x * sin).hypot(density_y * cos);
-    let out_width = (box_width * rotated_density_x).round().clamp(1.0, 128.0) as u32;
-    let out_height = (box_height * rotated_density_y).round().clamp(1.0, 128.0) as u32;
-    let mut pixels = vec![0u8; (out_width as usize) * (out_height as usize) * 4];
-    for row in 0..out_height {
-        for column in 0..out_width {
-            let sample_x = min_x + (column as f64 + 0.5) / out_width as f64 * box_width;
-            let sample_y = min_y + (row as f64 + 0.5) / out_height as f64 * box_height;
-            let local_x = (sample_x - cx) * cos + (sample_y - cy) * sin;
-            let local_y = -(sample_x - cx) * sin + (sample_y - cy) * cos;
-            let u = (local_x + width * 0.5) / width;
-            let v = (local_y + height * 0.5) / height;
-            if !(0.0..1.0).contains(&u) || !(0.0..1.0).contains(&v) {
-                continue;
-            }
-            let source_x = (u * source.width as f64).min(source.width as f64 - 1.0) as u32;
-            let source_y = (v * source.height as f64).min(source.height as f64 - 1.0) as u32;
-            let from = ((source_y * source.width + source_x) * 4) as usize;
-            let to = ((row * out_width + column) * 4) as usize;
-            pixels[to..to + 4].copy_from_slice(&source.pixels[from..from + 4]);
-        }
-    }
-    let png = semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage { width: out_width, height: out_height, pixels }).ok()?;
-    Some(json!({
-        "id": format!("{}.image", image.object_id),
-        "kind": "image",
-        "x": min_x,
-        "y": min_y,
-        "width": box_width,
-        "height": box_height,
-        "dataUrl": format!("data:image/png;base64,{}", base64_encode(&png)),
-    }))
+/// 🔄️ A turned image as a scene node: the original bitmap at local origin, placed by the node `transform`.
+fn rotated_image_layer(image: &super::display_list_and_hit_testing::DisplayImage, data_url: &str) -> Value {
+    let (width, height) = (f64::from(image.width), f64::from(image.height));
+    let (sin, cos) = f64::from(image.rotation).sin_cos();
+    let center = [f64::from(image.x) + width * 0.5, f64::from(image.y) + height * 0.5];
+    let origin = [center[0] - (cos * width - sin * height) * 0.5, center[1] - (sin * width + cos * height) * 0.5];
+    json!({ "id": format!("{}.image", image.object_id), "transform": [cos, sin, -sin, cos, origin[0], origin[1]], "image": { "src": data_url, "width": width, "height": height } })
 }
 
 pub fn decode_base64(value: &str) -> Result<Vec<u8>, ()> {
@@ -278,10 +218,8 @@ pub(crate) fn append_piece_layers(layers:&mut Vec<Value>,piece:super::display_li
                         layers.push(json!({ "id": format!("{}.image", image.object_id), "kind": "image", "x": image.x, "y": image.y, "width": image.width, "height": image.height, "dataUrl": data_url }));
                         return;
                     }
-                    if let Some(layer) = rotated_proxy_layer(image) {
-                        layers.push(layer);
-                        return;
-                    }
+                    layers.push(rotated_image_layer(image, data_url));
+                    return;
                 }
                 let color = if image.placeholder { [0.92, 0.88, 0.84, 1.0] } else { [0.85, 0.85, 0.85, 1.0] };
                 let segments = rotated_rect_segments(image.x as f64, image.y as f64, image.width as f64, image.height as f64, rotation);
@@ -306,6 +244,9 @@ pub(crate) fn append_piece_layers(layers:&mut Vec<Value>,piece:super::display_li
                     }
                     layers.push(host_layer(format!("{}.preview", image.object_id), &mark, None, Some(([0.25, 0.25, 0.28, 0.9], 1.0, None))));
                 }
+            }
+            super::display_list_and_hit_testing::StackPiece::Card(card) => {
+                layers.extend(super::cards::layers(card).iter().filter_map(|node| serde_json::from_str::<Value>(node).ok()));
             }
             super::display_list_and_hit_testing::StackPiece::Text(run) => {
                 if run.content.is_empty() {

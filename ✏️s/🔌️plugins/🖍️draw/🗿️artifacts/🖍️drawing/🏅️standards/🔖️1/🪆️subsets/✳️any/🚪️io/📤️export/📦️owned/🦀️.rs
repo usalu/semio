@@ -1,6 +1,6 @@
 //! 📤️ One genuine captured document producer supplies original PNG, SVG, PDF, DXF, DWG, TXT and JSON bytes.
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
-use semio_s_artifact_draw_drawing_scene::preparation::{DocumentRasterJob, DocumentRasterRetirement, DocumentSceneViewport, DocumentVectorJob, DocumentVectorRetirement, DocumentScenePlan, DocumentSceneLimits, DocumentAlgorithmLimits};
+use semio_s_artifact_draw_drawing_scene::preparation::{DocumentRasterJob, DocumentRasterRetirement, DocumentSceneViewport, DocumentVectorJob, DocumentVectorRetirement, DocumentScenePlan, DocumentSceneLimits, DocumentAlgorithmLimits, DocumentSceneNode, DocumentSceneContent, RasterSelection};
 use semio_plugin::Fault;
 use semio_framework_job::OriginalDomainFailure;
 use semio_framework_pixels::{RasterImage, png_encoding::PngEncodeJob};
@@ -11,17 +11,24 @@ use crate::serializers::artifacts::svg::v1_1::any::write::{SvgWriteJob, SvgWrite
 use crate::serializers::artifacts::pdf::v1_4::any::write::{PdfWriteJob, PdfWriteRetirement, PdfWriteLimits};
 use semio_s_artifact_draw_drawing_scene_paint::scene::{ScenePaintJob, ScenePaintRetirement, PreparedScene, PaintedSceneLimits};
 pub const RAW_OUTPUT_LIMIT:usize=25_165_824;
-#[derive(Clone,Copy)]
-pub struct ExportOptions{pub format:&'static str,pub width:Option<u32>,pub height:Option<u32>,pub transparent:bool}
+/// 📤️ One export request; a non-empty `selection` restricts PNG, SVG and PDF to those layers, and `transparent: false` paints a white background.
+#[derive(Clone)]
+pub struct ExportOptions{pub format:&'static str,pub width:Option<u32>,pub height:Option<u32>,pub transparent:bool,pub scale:Option<f64>,pub selection:Vec<String>}
+pub const SELECTION_LIMIT:usize=1024;
+fn backdrop(plan:&mut DocumentScenePlan,[x,y,width,height]:[f64;4]){
+ use semio_s_artifact_draw_drawing_model::{FillStyle,PathSegment,fill_rule::FillRule};
+ let segments=vec![PathSegment::Move{to:[x,y]},PathSegment::Line{to:[x+width,y]},PathSegment::Line{to:[x+width,y+height]},PathSegment::Line{to:[x,y+height]},PathSegment::Close];
+ plan.nodes.insert(0,DocumentSceneNode{source_path:Vec::new(),locked_ancestors:0,id:"export-background".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Path{segments,fill_rule:FillRule::Nonzero,fill:Some(FillStyle::Solid{color:[1.0;4]}),stroke:None}});
+}
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
-struct OutputOwners{title:Option<String>,semio_styles:Vec<semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawStyle>,semio_nodes:Vec<semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawNode>,semio_drawing:Option<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot>,pdf:Option<PdfWriteJob>,pdf_close:Option<PdfWriteRetirement>,svg:Option<SvgWriteJob>,svg_close:Option<SvgWriteRetirement>,paint:Option<ScenePaintJob>,paint_close:Option<ScenePaintRetirement>,painted:Option<PreparedScene>,plan:Option<DocumentScenePlan>,image:Option<RasterImage>,encoder:Option<PngEncodeJob>,raw:Option<OwnedSerializerOutput>,failure:Option<String>}
+struct OutputOwners{selection:Vec<String>,title:Option<String>,semio_styles:Vec<semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawStyle>,semio_nodes:Vec<semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawNode>,semio_drawing:Option<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot>,pdf:Option<PdfWriteJob>,pdf_close:Option<PdfWriteRetirement>,svg:Option<SvgWriteJob>,svg_close:Option<SvgWriteRetirement>,paint:Option<ScenePaintJob>,paint_close:Option<ScenePaintRetirement>,painted:Option<PreparedScene>,plan:Option<DocumentScenePlan>,image:Option<RasterImage>,encoder:Option<PngEncodeJob>,raw:Option<OwnedSerializerOutput>,failure:Option<String>}
 pub struct ExportProducer{canvas:(u32,u32),title_chunk:usize,title_offset:usize,project_at:usize,vector:Option<DocumentVectorJob<'static>>,vector_close:Option<DocumentVectorRetirement<'static>>,view_box:Option<[f64;4]>,bounds:Option<[f64;4]>,bound_at:usize,raster:Option<DocumentRasterJob<'static>>,raster_close:Option<DocumentRasterRetirement<'static>>,read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,read_close:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,output:ControlledRetirement<OutputOwners>,pub phase:&'static str,pixel:usize,options:ExportOptions,transparent:bool,complete:bool,closing:bool}
-fn held()->Fault{Fault::from("Drawing export lost its working state")}
+fn held()->Fault{Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Drawing export lost its working state")}
 fn admit_png_encoder(cx: &mut StepContext<'_>, image: &mut Option<RasterImage>, encoder: &mut Option<PngEncodeJob>) -> Result<bool, Fault> {
     let demand = PngEncodeJob::<RasterImage>::birth_demand(image.as_ref().ok_or_else(held)?, RAW_OUTPUT_LIMIT)
-        .map_err(|error| Fault::from(error.to_string()))?;
-    if !cx.admit_work_step(demand).map_err(|error| Fault::from(error.to_string()))? {
+        .map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
+    if !cx.admit_work_step(demand).map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))? {
         cx.note_silent_gate("draw:png-encoder-birth", None);
         return Ok(false);
     }
@@ -29,7 +36,7 @@ fn admit_png_encoder(cx: &mut StepContext<'_>, image: &mut Option<RasterImage>, 
         Ok(candidate) => candidate,
         Err((error, source)) => {
             *image = Some(source);
-            return Err(Fault::from(error.to_string()));
+            return Err(semio_s_artifact_draw_drawing_model::drawing_fault(error));
         }
     };
     let progress = RetainedCloneProgress {
@@ -40,34 +47,36 @@ fn admit_png_encoder(cx: &mut StepContext<'_>, image: &mut Option<RasterImage>, 
     };
     *encoder = Some(candidate);
     cx.consume_fuel(1);
-    cx.consume_retained(progress).map_err(|error| Fault::from(error.to_string()))?;
+    cx.consume_retained(progress).map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
     Ok(true)
 }
 fn advance_png_encoder(cx: &mut StepContext<'_>, encoder: &mut PngEncodeJob) -> Result<Option<bool>, Fault> {
     let demand = RetirementDemand { copy_bytes: encoder.next_copy_byte_demand(), depth: 1, ..Default::default() };
-    if !cx.admit_work_step(demand).map_err(|error| Fault::from(error.to_string()))? {
+    if !cx.admit_work_step(demand).map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))? {
         cx.note_silent_gate("draw:png-encode-copy", None);
         return Ok(None);
     }
     let input_at = encoder.progress().completed;
     let output_at = encoder.bytes.len();
-    let progress = encoder.advance().map_err(|error| Fault::from(error.to_string()))?;
+    let progress = encoder.advance().map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
     cx.consume_fuel(1);
     cx.consume_retained(RetainedCloneProgress {
         copied_items: 1,
         copied_bytes: progress.completed - input_at + encoder.bytes.len() - output_at,
         ..Default::default()
-    }).map_err(|error| Fault::from(error.to_string()))?;
+    }).map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
     Ok(Some(progress.done))
 }
-fn extent(document:&DrawingSnapshot,options:ExportOptions)->Result<(u32,u32,f64,f64),Fault>{let(world_width,world_height)=document.artboard.as_ref().map_or((1024.0,1024.0),|board|(board.width,board.height));if ![world_width,world_height].into_iter().all(|n|n.is_finite()&&n>0.0&&n<=1e9){return Err(Fault::from("Invalid PNG artboard extent"));}let width=options.width.unwrap_or(world_width.ceil()as u32);let height=options.height.unwrap_or(world_height.ceil()as u32);if !(1..=16384).contains(&width)||!(1..=16384).contains(&height)||u64::from(width)*u64::from(height)>67108864{return Err(Fault::from("PNG requested pixel extent exceeds capacity"));}Ok((width,height,f64::from(width)/world_width,f64::from(height)/world_height))}
+/// 🌍️ Grows the canvas of a drawing without an artboard to a resolved node's exact far corner.
+fn grow_canvas(canvas:&mut(u32,u32),plan:&semio_s_artifact_draw_drawing_scene::preparation::DocumentScenePlan,node:&semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneNode){if let Ok(Some(view))=semio_s_artifact_draw_drawing_scene::view::view(plan,node){if let Some([_,_,right,bottom])=view.bounds(){*canvas=(canvas.0.max(right.round().max(1.0) as u32),canvas.1.max(bottom.round().max(1.0) as u32));}}}
+fn extent(document:&DrawingSnapshot,options:&ExportOptions)->Result<(u32,u32,f64,f64),Fault>{let world=document.artboard.as_ref().map_or([1024.0,1024.0],|board|[board.width,board.height]);RasterSelection::extent(world,options.width,options.height,options.scale.unwrap_or(1.0)).ok_or_else(||Fault::from("drawing.export.png-size"))}
 impl ExportProducer{
- pub fn new(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,options:ExportOptions)->Self{let output=ControlledRetirement::new(OutputOwners{title:None,semio_styles:Vec::new(),semio_nodes:Vec::new(),semio_drawing:None,pdf:None,pdf_close:None,svg:None,svg_close:None,paint:None,paint_close:None,painted:None,plan:None,image:None,encoder:None,raw:Some(OwnedSerializerOutput::empty()),failure:None}).unwrap_or_else(|_|unreachable!());Self{canvas:(1,1),title_chunk:0,title_offset:0,project_at:0,vector:None,vector_close:None,view_box:None,bounds:None,bound_at:0,raster:None,raster_close:None,read:Some(read),read_close:None,output,phase:"prepare",pixel:0,options,transparent:options.transparent,complete:false,closing:false}}
+ pub fn new(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,mut options:ExportOptions)->Self{let output=ControlledRetirement::new(OutputOwners{selection:std::mem::take(&mut options.selection),title:None,semio_styles:Vec::new(),semio_nodes:Vec::new(),semio_drawing:None,pdf:None,pdf_close:None,svg:None,svg_close:None,paint:None,paint_close:None,painted:None,plan:None,image:None,encoder:None,raw:Some(OwnedSerializerOutput::empty()),failure:None}).unwrap_or_else(|_|unreachable!());Self{canvas:(1,1),title_chunk:0,title_offset:0,project_at:0,vector:None,vector_close:None,view_box:None,bounds:None,bound_at:0,raster:None,raster_close:None,read:Some(read),read_close:None,output,phase:"prepare",pixel:0,transparent:options.transparent,options,complete:false,closing:false}}
  pub fn pending_source(&self)->Option<&store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>{self.read.as_ref()}
  pub fn source_authority_matches(&self,generation:u64,revision:[u8;32])->bool{if let Some(job)=&self.vector{job.snapshot_authority_matches(generation,revision)}else if let Some(close)=&self.vector_close{close.snapshot_authority_matches(generation,revision)}else if let Some(job)=&self.raster{job.snapshot_authority_matches(generation,revision)}else if let Some(close)=&self.raster_close{close.snapshot_authority_matches(generation,revision)}else{self.read.as_ref().is_some_and(|read|read.commit_authority_matches(generation,revision))}}
  pub fn output(&self)->Option<&OwnedSerializerOutput>{self.complete.then(||self.output.original()?.raw.as_ref()).flatten()}
  pub fn take_output(&mut self)->Option<OwnedSerializerOutput>{if self.complete{self.output.original_mut()?.raw.take()}else{None}}
- fn initialize(&mut self)->Result<(),Fault>{if !["png","svg","pdf","dxf","dwg","txt","json"].contains(&self.options.format){return Err(Fault::from("Drawing exports to png, pdf, svg, dxf, dwg, txt or json"));}{let document=self.read.as_ref().ok_or_else(held)?.get();self.canvas=crate::resolve_drawing_document_artboard(document);}self.view_box=self.read.as_ref().unwrap().get().artboard.as_ref().map(|board|[0.0,0.0,board.width,board.height]);if self.options.format=="json"{let text=crate::serializers::artifacts::json::v_rfc8259::any::drawing_snapshot_json_text(self.read.as_ref().unwrap().get());if text.len()>RAW_OUTPUT_LIMIT{return Err(Fault::from("Drawing JSON export exceeds the output limit"));}self.output.original_mut().ok_or_else(held)?.raw.as_mut().ok_or_else(held)?.contiguous=text.into_bytes();self.phase="output";}else if self.options.format=="png"{let(width,height,x,y)=extent(self.read.as_ref().unwrap().get(),self.options)?;let mut producer=DocumentRasterJob::from_snapshot_read(self.read.take().unwrap(),DocumentSceneLimits::default(),DocumentSceneViewport{width,height,origin:[0.0;2],tolerance:0.01,max_pixels:67108864,max_source_bytes:268439552},DocumentAlgorithmLimits::default());if let Err(error)=producer.set_pixel_scale(x,y){self.raster=Some(producer);return Err(Fault::from(error.to_string()));}self.raster=Some(producer);self.phase="raster";}else{self.vector=Some(DocumentVectorJob::from_snapshot_read(self.read.take().unwrap(),DocumentSceneLimits::default(),DocumentAlgorithmLimits::default()));self.phase="vector-prepare";}Ok(())}
+ fn initialize(&mut self)->Result<(),Fault>{let selected=!self.output.original().ok_or_else(held)?.selection.is_empty();if selected&&!["png","svg","pdf"].contains(&self.options.format){return Err(Fault::from("drawing.export.selection-formats"));}if !["png","svg","pdf","dxf","dwg","txt","json"].contains(&self.options.format){return Err(Fault::from("drawing.export.format"));}{let document=self.read.as_ref().ok_or_else(held)?.get();self.canvas=document.artboard.as_ref().map_or((1024,1024),|board|(board.width.max(1.0).round() as u32,board.height.max(1.0).round() as u32));}self.view_box=self.read.as_ref().unwrap().get().artboard.as_ref().map(|board|[0.0,0.0,board.width,board.height]);if self.options.format=="json"{let text=crate::serializers::artifacts::json::v_rfc8259::any::drawing_snapshot_json_text(self.read.as_ref().unwrap().get());if text.len()>RAW_OUTPUT_LIMIT{return Err(Fault::from("drawing.export.json-export-exceeds-the-output-limit"));}self.output.original_mut().ok_or_else(held)?.raw.as_mut().ok_or_else(held)?.contiguous=text.into_bytes();self.phase="output";}else if self.options.format=="png"{let(width,height,x,y)=if selected{(1,1,1.0,1.0)}else{extent(self.read.as_ref().unwrap().get(),&self.options)?};let mut producer=DocumentRasterJob::from_snapshot_read(self.read.take().unwrap(),DocumentSceneLimits::default(),DocumentSceneViewport{width,height,origin:[0.0;2],tolerance:0.01,max_pixels:67108864,max_source_bytes:268439552},DocumentAlgorithmLimits::default());if let Err(error)=producer.set_pixel_scale(x,y){self.raster=Some(producer);return Err(semio_s_artifact_draw_drawing_model::drawing_fault(error));}if selected{let ids=std::mem::take(&mut self.output.original_mut().ok_or_else(held)?.selection);producer.set_selection(RasterSelection{ids,width:self.options.width,height:self.options.height,scale:self.options.scale.unwrap_or(1.0)});}self.raster=Some(producer);self.phase="raster";}else{self.vector=Some(DocumentVectorJob::from_snapshot_read(self.read.take().unwrap(),DocumentSceneLimits::default(),DocumentAlgorithmLimits::default()));self.phase="vector-prepare";}Ok(())}
  pub fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{
   if !self.output.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{copy_bytes:self.output.next_copy_byte_demand()?,capacity_bytes:self.output.next_capacity_byte_demand(body)?,release_bytes:self.output.next_release_byte_demand()?,depth:self.output.next_depth_demand()?});}
   if let Some(read)=&self.read_close{return store::os_store::snapshot_read::artifact_retirement_box_demands(read,body);}
@@ -77,22 +86,22 @@ impl ExportProducer{
   Ok(Default::default())
  }
  pub fn advance(&mut self,generation:u64,revision:[u8;32],cx:&mut StepContext<'_>)->Result<bool,Fault>{
-  if self.closing||cx.is_cancelled(){return Err(Fault::from("Drawing export cancelled or terminal"));}
-  if !self.source_authority_matches(generation,revision){return Err(Fault::from("Drawing export source authority changed"));}
+  if self.closing||cx.is_cancelled(){return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Drawing export cancelled or terminal"));}
+  if !self.source_authority_matches(generation,revision){return Err(Fault::from("drawing.export.export-source-authority-changed"));}
   if self.complete{return Ok(true);}if cx.should_yield(){return Ok(false);}
   if self.phase=="prepare" {
    if matches!(self.options.format,"dxf"|"dwg") {
     if let Some(title)=self.read.as_ref().ok_or_else(held)?.get().title.as_ref() {
      if self.output.original().ok_or_else(held)?.title.is_none() {
       let bytes=title.len();
-      if bytes>RAW_OUTPUT_LIMIT { return Err(Fault::from("Drawing export title exceeds the output limit")); }
+      if bytes>RAW_OUTPUT_LIMIT { return Err(Fault::from("drawing.export.export-title-exceeds-the-output-limit")); }
       let demand=RetirementDemand{capacity_bytes:bytes,depth:1,..Default::default()};
-      if !cx.admit_work_step(demand).map_err(|error|Fault::from(error.to_string()))? { return Ok(false); }
+      if !cx.admit_work_step(demand).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))? { return Ok(false); }
       let mut owned=String::new();
-      owned.try_reserve_exact(bytes).map_err(|_|Fault::from("Drawing export title allocation failed"))?;
+      owned.try_reserve_exact(bytes).map_err(|_|Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Drawing export title allocation failed"))?;
       let progress=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:owned.capacity(),..Default::default()};
       self.output.original_mut().ok_or_else(held)?.title=Some(owned);
-      cx.consume_retained(progress).map_err(|error|Fault::from(error.to_string()))?;
+      cx.consume_retained(progress).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
       cx.consume_fuel(1);
       return Ok(false);
      }
@@ -102,10 +111,10 @@ impl ExportProducer{
       if end==self.title_offset && end<chunk.len() { return Ok(false); }
       let bytes=end-self.title_offset;
       let demand=RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
-      if !cx.admit_work_step(demand).map_err(|error|Fault::from(error.to_string()))? { return Ok(false); }
+      if !cx.admit_work_step(demand).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))? { return Ok(false); }
       self.output.original_mut().ok_or_else(held)?.title.as_mut().ok_or_else(held)?.push_str(&chunk[self.title_offset..end]);
       if end==chunk.len() { self.title_chunk+=1;self.title_offset=0; } else { self.title_offset=end; }
-      cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}).map_err(|error|Fault::from(error.to_string()))?;
+      cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
       cx.consume_fuel(1);
       return Ok(false);
      }
@@ -115,22 +124,22 @@ impl ExportProducer{
    cx.consume_fuel(1);
    return Ok(false);
   }
-  let owners=self.output.original_mut().ok_or_else(||Fault::from("Drawing export retirement started"))?;
+  let owners=self.output.original_mut().ok_or_else(||Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Drawing export retirement started"))?;
   if let Some(error)=&owners.failure{return Err(Fault::from(error.as_str()));}
   while !cx.should_yield(){
-   if cx.is_cancelled(){return Err(Fault::from("Drawing export cancelled"));}cx.set_stage(self.phase);
+   if cx.is_cancelled(){return Err(Fault::from("drawing.export.cancelled"));}cx.set_stage(self.phase);
    match self.phase {
-    "vector-prepare"=>{let progress=self.vector.as_mut().ok_or_else(held)?.advance_original(cx).map_err(|error|Fault::from(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,plan)=self.vector.take().ok_or_else(held)?.into_retirement();self.vector_close=Some(close);let plan=plan.ok_or_else(held)?;if self.options.format=="txt"{owners.plan=Some(plan);self.phase="txt-write";}else if matches!(self.options.format,"dxf"|"dwg"){owners.plan=Some(plan);self.phase="semio-project";}else if let Some(view_box)=self.view_box{if self.options.format=="pdf"{owners.pdf=Some(PdfWriteJob::new(plan,PdfWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000}));self.phase="pdf-write";}else{owners.svg=Some(SvgWriteJob::new(plan,SvgWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000}));self.phase="svg-write";}}else{owners.paint=Some(ScenePaintJob::new(plan,0.005,PaintedSceneLimits{max_nodes:1024,max_segments:65536,max_points:262144,max_contours:65536,max_work:1000000000}));self.phase="vector-paint";}},
-    "vector-paint"=>{let progress=owners.paint.as_mut().ok_or_else(held)?.advance_original(cx).map_err(|error|Fault::from(error.domain_message()))?;if !progress.done{return Ok(false);}if progress.done{let(close,painted)=owners.paint.take().ok_or_else(held)?.into_retirement();owners.paint_close=Some(close);owners.painted=painted;self.phase="vector-bounds";}},
-    "vector-bounds"=>{let painted=owners.painted.as_mut().unwrap();if self.bound_at<painted.geometry.len(){if painted.plan.nodes[self.bound_at].visible{if let Some(b)=painted.geometry[self.bound_at].bounds.or(painted.geometry[self.bound_at].geometry_bounds){self.bounds=Some(self.bounds.map_or(b,|a|[a[0].min(b[0]),a[1].min(b[1]),a[2].max(b[2]),a[3].max(b[3])]));}}self.bound_at+=1;cx.consume_fuel(1);continue;}let[x1,y1,x2,y2]=self.bounds.unwrap_or([0.0,0.0,1024.0,768.0]);let plan=std::mem::take(&mut painted.plan);let view_box=[x1,y1,(x2-x1).max(1.0),(y2-y1).max(1.0)];if self.options.format=="pdf"{owners.pdf=Some(PdfWriteJob::new(plan,PdfWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000}));self.phase="pdf-write";}else{owners.svg=Some(SvgWriteJob::new(plan,SvgWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000}));self.phase="svg-write";}cx.consume_fuel(1);},
-    "txt-write"=>{let plan=owners.plan.as_ref().ok_or_else(held)?;if let Some(node)=plan.nodes.get(self.project_at){if node.visible{if let semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent::Glyphs{content,..}=&node.content{let raw=&mut owners.raw.as_mut().ok_or_else(held)?.contiguous;for line in semio_framework_2d::text::drawing_text_lines(content).filter(|line|!line.is_empty()){raw.extend_from_slice(line.as_bytes());raw.push(b'\n');}if raw.len()>RAW_OUTPUT_LIMIT{return Err(Fault::from("Drawing TXT export exceeds the output limit"));}}}self.project_at+=1;cx.consume_fuel(1);continue;}let raw=&mut owners.raw.as_mut().ok_or_else(held)?.contiguous;if raw.is_empty(){raw.push(b'\n');}self.phase="output";cx.consume_fuel(1);},
-    "semio-project"=>{let plan=owners.plan.as_ref().ok_or_else(held)?;if let Some(node)=plan.nodes.get(self.project_at){if let Some(child)=crate::semio_drawing_node_from_plan_node(node,&mut owners.semio_styles){owners.semio_nodes.push(child);}self.project_at+=1;cx.consume_fuel(1);continue;}owners.semio_drawing=Some(crate::semio_drawing_snapshot(self.canvas,owners.title.take(),std::mem::take(&mut owners.semio_styles),std::mem::take(&mut owners.semio_nodes)));self.phase="semio-encode";cx.consume_fuel(1);},
+    "vector-prepare"=>{let progress=self.vector.as_mut().ok_or_else(held)?.advance_original(cx).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,plan)=self.vector.take().ok_or_else(held)?.into_retirement();self.vector_close=Some(close);let mut plan=plan.ok_or_else(held)?;if !owners.selection.is_empty(){let[x1,y1,x2,y2]=semio_s_artifact_draw_drawing_scene::view::isolate(&mut plan,&owners.selection).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.domain_message()))?.ok_or_else(||Fault::from("drawing.export.nothing-visible"))?;self.view_box=Some([x1,y1,(x2-x1).max(1.0),(y2-y1).max(1.0)]);}if self.options.format=="txt"{owners.plan=Some(plan);self.phase="txt-write";}else if matches!(self.options.format,"dxf"|"dwg"){owners.plan=Some(plan);self.phase="semio-project";}else if let Some(view_box)=self.view_box{if !self.transparent{backdrop(&mut plan,view_box);}if self.options.format=="pdf"{owners.pdf=Some(PdfWriteJob::new(plan,PdfWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000}));self.phase="pdf-write";}else{owners.svg=Some(SvgWriteJob::new(plan,SvgWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000}));self.phase="svg-write";}}else{owners.paint=Some(ScenePaintJob::new(plan,0.005,PaintedSceneLimits{max_nodes:1024,max_segments:65536,max_points:262144,max_contours:65536,max_work:1000000000}));self.phase="vector-paint";}},
+    "vector-paint"=>{let progress=owners.paint.as_mut().ok_or_else(held)?.advance_original(cx).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.domain_message()))?;if !progress.done{return Ok(false);}if progress.done{let(close,painted)=owners.paint.take().ok_or_else(held)?.into_retirement();owners.paint_close=Some(close);owners.painted=painted;self.phase="vector-bounds";}},
+    "vector-bounds"=>{let painted=owners.painted.as_mut().unwrap();if self.bound_at<painted.geometry.len(){if painted.plan.nodes[self.bound_at].visible{if let Some(b)=painted.geometry[self.bound_at].bounds.or(painted.geometry[self.bound_at].geometry_bounds){self.bounds=Some(self.bounds.map_or(b,|a|[a[0].min(b[0]),a[1].min(b[1]),a[2].max(b[2]),a[3].max(b[3])]));}}self.bound_at+=1;cx.consume_fuel(1);continue;}let[x1,y1,x2,y2]=self.bounds.unwrap_or([0.0,0.0,1024.0,768.0]);let mut plan=std::mem::take(&mut painted.plan);let view_box=[x1,y1,(x2-x1).max(1.0),(y2-y1).max(1.0)];if !self.transparent{backdrop(&mut plan,view_box);}if self.options.format=="pdf"{owners.pdf=Some(PdfWriteJob::new(plan,PdfWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000}));self.phase="pdf-write";}else{owners.svg=Some(SvgWriteJob::new(plan,SvgWriteLimits{view_box,max_output_bytes:RAW_OUTPUT_LIMIT,max_work:1000000000}));self.phase="svg-write";}cx.consume_fuel(1);},
+    "txt-write"=>{let plan=owners.plan.as_ref().ok_or_else(held)?;if let Some(node)=plan.nodes.get(self.project_at){if node.visible{if let semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent::Glyphs{content,..}=&node.content{let raw=&mut owners.raw.as_mut().ok_or_else(held)?.contiguous;for line in semio_framework_2d::text::drawing_text_lines(content).filter(|line|!line.is_empty()){raw.extend_from_slice(line.as_bytes());raw.push(b'\n');}if raw.len()>RAW_OUTPUT_LIMIT{return Err(Fault::from("drawing.export.txt-export-exceeds-the-output-limit"));}}}self.project_at+=1;cx.consume_fuel(1);continue;}let raw=&mut owners.raw.as_mut().ok_or_else(held)?.contiguous;if raw.is_empty(){raw.push(b'\n');}self.phase="output";cx.consume_fuel(1);},
+    "semio-project"=>{let plan=owners.plan.as_ref().ok_or_else(held)?;if let Some(node)=plan.nodes.get(self.project_at){if let Some(child)=crate::semio_drawing_node_from_plan_node(node,&mut owners.semio_styles){owners.semio_nodes.push(child);}if self.view_box.is_none(){grow_canvas(&mut self.canvas,plan,node);}self.project_at+=1;cx.consume_fuel(1);continue;}owners.semio_drawing=Some(crate::semio_drawing_snapshot(self.canvas,owners.title.take(),std::mem::take(&mut owners.semio_styles),std::mem::take(&mut owners.semio_nodes)));self.phase="semio-encode";cx.consume_fuel(1);},
     "semio-encode"=>{let drawing=owners.semio_drawing.as_ref().ok_or_else(held)?;let format=if self.options.format=="dxf"{semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dxf}else{semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dwg};owners.raw.as_mut().ok_or_else(held)?.contiguous=semio_s_artifact_stdio_semio_drawing_export::encode_drawing(drawing,format).map_err(Fault::from)?;cx.consume_fuel(1);self.phase="output";},
-    "pdf-write"=>{let progress=owners.pdf.as_mut().unwrap().advance_original(cx).map_err(|error|Fault::from(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.pdf.take().unwrap().into_retirement();owners.pdf_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase="output";},
-    "svg-write"=>{let progress=owners.svg.as_mut().unwrap().advance_original(cx).map_err(|error|Fault::from(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.svg.take().unwrap().into_retirement();owners.svg_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase="output";},
+    "pdf-write"=>{let progress=owners.pdf.as_mut().unwrap().advance_original(cx).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.pdf.take().unwrap().into_retirement();owners.pdf_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase="output";},
+    "svg-write"=>{let progress=owners.svg.as_mut().unwrap().advance_original(cx).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.svg.take().unwrap().into_retirement();owners.svg_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase="output";},
     "raster" => {
         let before = (cx.fuel_remaining(), cx.retained_progress());
-        let progress = self.raster.as_mut().ok_or_else(held)?.advance_original(cx).map_err(|error| Fault::from(error.domain_message()))?;
+        let progress = self.raster.as_mut().ok_or_else(held)?.advance_original(cx).map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error.domain_message()))?;
         if progress.done {
             let (close, image) = self.raster.take().ok_or_else(held)?.into_retirement();
             self.raster_close = Some(close);
@@ -142,9 +151,9 @@ impl ExportProducer{
         }
     },
     "background"=>{if !self.transparent&&self.pixel<owners.image.as_ref().unwrap().pixels.len(){let image=owners.image.as_mut().unwrap();let at=self.pixel;let alpha=f64::from(image.pixels[at+3]);for channel in 0..3{image.pixels[at+channel]=(f64::from(image.pixels[at+channel])*alpha/255.0+255.0-alpha).round()as u8;}image.pixels[at+3]=255;self.pixel+=4;cx.consume_fuel(1);continue;}if !admit_png_encoder(cx,&mut owners.image,&mut owners.encoder)?{return Ok(false);}self.phase="encode";},
-    "encode"=>{let encoder=owners.encoder.as_mut().unwrap();let Some(done)=advance_png_encoder(cx,encoder)? else{return Ok(false);};if done{owners.raw.as_mut().unwrap().contiguous=encoder.take_result().map_err(|error|Fault::from(error.to_string()))?.data;self.phase="output";}},
+    "encode"=>{let encoder=owners.encoder.as_mut().unwrap();let Some(done)=advance_png_encoder(cx,encoder)? else{return Ok(false);};if done{owners.raw.as_mut().unwrap().contiguous=encoder.take_result().map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))?.data;self.phase="output";}},
     "output"=>{self.complete=true;cx.consume_fuel(1);return Ok(true);},
-    _=>return Err(Fault::from("Drawing export stage is invalid")),
+    _=>return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Drawing export stage is invalid")),
    }
   }
   Ok(false)
@@ -224,7 +233,7 @@ impl DrawingOwnedSerializerJob{
    Ok(false)=>DrawingJobTurn::Yield,
    Ok(true)=>{
     self.finished=true;
-    if !self.producer.source_authority_matches(self.generation,self.revision){self.metadata.original_mut().unwrap().failure=Some(Fault::from("Drawing serializer source authority changed before publication"));self.failed=true;return self.outcomes.fault("drawing.serializer-source-authority-changed");}
+    if !self.producer.source_authority_matches(self.generation,self.revision){self.metadata.original_mut().unwrap().failure=Some(Fault::from("drawing.export.serializer-source-authority-changed-before-publication"));self.failed=true;return self.outcomes.fault("drawing.serializer-source-authority-changed");}
     DrawingJobTurn::Complete
    }
    Err(fault)=>{self.metadata.original_mut().unwrap().failure=Some(fault);self.finished=true;self.failed=true;self.outcomes.fault("drawing.serializer-fault")}
@@ -276,7 +285,7 @@ impl OwnedSerializerJob for DrawingOwnedSerializerJob {
  fn take_fault(&mut self,grant:RetainedCloneGrant)->Result<Option<OwnedSerializerFaultHandoff>,ValueError>{if !self.finished||self.closing||self.cancelled||!self.failed{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"captured serializer has no completed diagnostic authority"));}if self.fault().is_none(){return Ok(None);}let progress=RetainedCloneBirthDemand{capacity_bytes:0,depth:1}.admit(grant)?;Ok(self.metadata.original_mut().unwrap().failure.take().map(|fault|OwnedSerializerFaultHandoff{fault,progress}))}
  fn terminal_frame_release_bytes(&self)->Option<usize>{self.terminal_is_empty().then_some(size_of::<Self>())}
 }
-fn serializer_options(request:&OwnedSerializerRequest,format:&'static str)->Result<ExportOptions,ValueError>{let invalid=||ValueError::literal(ValueRefusalKind::InvalidValue,"Drawing serializer options must be bounded width, height and transparency");let mut result=ExportOptions{format,width:None,height:None,transparent:true};if matches!(request.options,DslValue::Null){return Ok(result);}let entries=request.options.as_object().filter(|entries|entries.len()<=3).ok_or_else(invalid)?;let mut seen=0u8;for(key,value)in entries{let mask=match key.as_str(){"width"=>1,"height"=>2,"transparent"=>4,_=>return Err(invalid())};if seen&mask!=0{return Err(invalid());}seen|=mask;match key.as_str(){"width"|"height"=>{let n=value.as_u64().filter(|n|(1..=16384).contains(n)).ok_or_else(invalid)?as u32;if mask==1{result.width=Some(n);}else{result.height=Some(n);}},_=>result.transparent=value.as_bool().ok_or_else(invalid)?}}Ok(result)}
+fn serializer_options(request:&OwnedSerializerRequest,format:&'static str)->Result<ExportOptions,ValueError>{let invalid=||ValueError::literal(ValueRefusalKind::InvalidValue,"Drawing serializer options must be bounded width, height, transparency, scale and selection");let mut result=ExportOptions{format,width:None,height:None,transparent:true,scale:None,selection:Vec::new()};if matches!(request.options,DslValue::Null){return Ok(result);}let entries=request.options.as_object().filter(|entries|entries.len()<=5).ok_or_else(invalid)?;let mut seen=0u8;for(key,value)in entries{let mask=match key.as_str(){"width"=>1,"height"=>2,"transparent"=>4,"scale"=>8,"selection"=>16,_=>return Err(invalid())};if seen&mask!=0{return Err(invalid());}seen|=mask;match key.as_str(){"width"|"height"=>{let n=value.as_u64().filter(|n|(1..=16384).contains(n)).ok_or_else(invalid)?as u32;if mask==1{result.width=Some(n);}else{result.height=Some(n);}},"scale"=>result.scale=Some(value.as_f64().filter(|n|(0.01..=64.0).contains(n)).ok_or_else(invalid)?),"selection"=>{let DslValue::Array(ids)=value else{return Err(invalid())};if ids.is_empty()||ids.len()>SELECTION_LIMIT{return Err(invalid());}for id in ids{let DslValue::String(id)=id else{return Err(invalid())};result.selection.push(id.clone());}},_=>result.transparent=value.as_bool().ok_or_else(invalid)?}}Ok(result)}
 fn serializer_demand(request:&OwnedSerializerRequest,format:&'static str)->Result<RetainedCloneBirthDemand,ValueError>{let expected=match format{"png"=>("s.stdio.png","1.2"),"svg"=>("s.stdio.svg","1.1"),"dxf"=>("s.stdio.dxf","r12"),"dwg"=>("s.stdio.dwg","ac1018"),"txt"=>("s.stdio.txt","utf-8"),"json"=>("s.stdio.json","rfc8259"),_=>("s.stdio.pdf","1.4")};let(from,into)=&request.route;if (from.artifact_kind.as_str(),from.standard.as_str(),from.subset.as_str())!=(semio_s_artifact_draw_drawing_model::DRAWING_DIALECT.artifact_kind,semio_s_artifact_draw_drawing_model::DRAWING_DIALECT.standard.0,semio_s_artifact_draw_drawing_model::DRAWING_DIALECT.subset.0)||(into.artifact_kind.as_str(),into.standard.as_str(),into.subset.as_str())!=(expected.0,expected.1,"*"){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"Drawing serializer has different exact dialect coordinates"));}if request.children.is_some(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"Drawing serializer requires its original embedded asset authority"));}if request.source.get::<DrawingSnapshot>().is_none()||!request.source.commit_authority_matches(request.generation,request.revision){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"Drawing serializer requires its exact captured drawing read"));}serializer_options(request,format)?;Ok(RetainedCloneBirthDemand{capacity_bytes:size_of::<DrawingOwnedSerializerJob>(),depth:1})}
 fn serializer_admit(request:OwnedSerializerRequest,grant:RetainedCloneGrant,format:&'static str)->Result<OwnedSerializerAdmission,OwnedSerializerRefusal>{let refusal=|error,request|OwnedSerializerRefusal{error,request,progress:Default::default()};let demand=match serializer_demand(&request,format){Ok(demand)=>demand,Err(error)=>return Err(refusal(error,request))};let progress=match demand.admit(grant){Ok(progress)=>progress,Err(error)=>return Err(refusal(error,request))};let options=serializer_options(&request,format).unwrap_or_else(|_|unreachable!());let OwnedSerializerRequest{source,route,generation,revision,options:original_options,children}=request;let read=match source.try_into_typed::<DrawingSnapshot>(){Ok(read)=>read,Err(source)=>return Err(refusal(ValueError::literal(ValueRefusalKind::InvariantViolated,"Drawing serializer read type changed"),OwnedSerializerRequest{source,route,generation,revision,options:original_options,children}))};let layout=std::alloc::Layout::new::<DrawingOwnedSerializerJob>();let pointer=unsafe{std::alloc::alloc(layout)}.cast::<DrawingOwnedSerializerJob>();if pointer.is_null(){return Err(refusal(ValueError::literal(ValueRefusalKind::OwnershipLimit,"Drawing serializer frame allocation refused"),OwnedSerializerRequest{source:read.into_erased(),route,generation,revision,options:original_options,children}));}let metadata=ControlledRetirement::new(SerializerMetadata{route,options:original_options,failure:None}).unwrap_or_else(|_|unreachable!());let job=DrawingOwnedSerializerJob{producer:ExportProducer::new(read,options),metadata,generation,revision,finished:false,closing:false,cancelled:false,failed:false,outcomes:DrawingJobOutcomes::new()};unsafe{pointer.write(job);}Ok(OwnedSerializerAdmission{job:unsafe{Box::from_raw(pointer)},progress})}
 fn png_demand(request:&OwnedSerializerRequest)->Result<RetainedCloneBirthDemand,ValueError>{serializer_demand(request,"png")}

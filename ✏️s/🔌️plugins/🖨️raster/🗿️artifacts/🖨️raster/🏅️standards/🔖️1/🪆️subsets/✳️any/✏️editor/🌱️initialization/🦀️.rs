@@ -3,7 +3,7 @@
 pub mod registration;
 pub use registration::{RasterNativeRegistration,RasterInstanceDeclarations};
 use crate::{RasterPlayApp,config::initialization::RasterConfigGenesis,store_preparation::RasterStorePreparationFactory};
-use semio_s_artifact_raster_raster_model::{snapshot::RasterSnapshot as State,RASTER_DOCUMENT_SCHEMA,RASTER_DIALECT};
+use semio_s_artifact_raster_raster_model::{snapshot::RasterSnapshot as State,RasterCanvas,RASTER_DOCUMENT_SCHEMA,RASTER_DIALECT};
 use semio_s_artifact_raster_raster_mutations::RasterMutation as Mutation;
 use semio_s_artifact_raster_raster_host::{RasterSnapshotRetirementFactory,RasterMutationRetirementFactory};
 use semio_plugin_store_lifecycle::original_store_genesis::{OriginalStoreGenesisOwner,OriginalFixedStoreInitial,FixedStoreInitial};
@@ -15,11 +15,12 @@ use store::os_store::document_store_owners::{DocumentStoreOwnerProducer,Document
 type Owners=DocumentStoreOwners<State,Mutation>;
 type Disposer=store::ArtifactStoreCursorDisposer<State,Mutation>;
 type NativeRecord=semio_s_artifact_raster_raster_model::io::text::snapshot::record::RasterNativeDocument;
-const IDS:[u16;8]=[NativeRecord::RECORD.fields[0].id,NativeRecord::RECORD.fields[1].id,NativeRecord::RECORD.fields[2].id,NativeRecord::RECORD.fields[3].id,NativeRecord::RECORD.fields[4].id,NativeRecord::RECORD.fields[5].id,NativeRecord::RECORD.fields[6].id,NativeRecord::RECORD.fields[7].id];
+const IDS:[u16;10]=[NativeRecord::RECORD.fields[0].id,NativeRecord::RECORD.fields[1].id,NativeRecord::RECORD.fields[2].id,NativeRecord::RECORD.fields[3].id,NativeRecord::RECORD.fields[4].id,NativeRecord::RECORD.fields[5].id,NativeRecord::RECORD.fields[6].id,NativeRecord::RECORD.fields[7].id,NativeRecord::RECORD.fields[8].id,NativeRecord::RECORD.fields[9].id];
+static INITIAL_CANVAS:RasterCanvas=RasterCanvas{x:-256.0,y:-256.0,width:512,height:512};
 struct InitialRecord;
 static INITIAL_RECORD:InitialRecord=InitialRecord;
 impl FieldProjectionSource for InitialRecord{
- fn projection_view(&self,path:&[usize])->Result<FieldProjectionView<'_>,ValueError>{Ok(match path{[]=>FieldProjectionView::Record(&IDS),[0]=>FieldProjectionView::Text(RASTER_DOCUMENT_SCHEMA),[1]=>FieldProjectionView::Text("raster"),[2]=>FieldProjectionView::Text("Untitled"),[3..=7]=>FieldProjectionView::List(0),_=>return Err(semio_framework_dsl_record::native_encoding::projection_path_error())})}
+ fn projection_view(&self,path:&[usize])->Result<FieldProjectionView<'_>,ValueError>{Ok(match path{[]=>FieldProjectionView::Record(&IDS),[0]=>FieldProjectionView::Text(RASTER_DOCUMENT_SCHEMA),[1]=>FieldProjectionView::Text("raster"),[2]=>FieldProjectionView::Text("Untitled"),[3]=>FieldProjectionView::Block,[3,0,rest@..]=>semio_framework_dsl_record::DslField::projection_view(&INITIAL_CANVAS,rest)?,[4..=9]=>FieldProjectionView::List(0),_=>return Err(semio_framework_dsl_record::native_encoding::projection_path_error())})}
 }
 
 pub struct RasterDocumentCatalog;
@@ -36,7 +37,7 @@ impl OriginalStoreGenesisOwner for RasterDocumentGenesis{
  fn pack_envelope_id()->Option<&'static str>{Some(<State as store::snapshot::ArtifactDsl>::envelope_id())}
  fn artifact_dialect()->Option<semio_framework_artifact_reference::Dialect>{Some(RASTER_DIALECT)}
  fn identity_parts<'a>(label:&'a str)->[&'a str;4]{[RASTER_DIALECT.artifact_kind,RASTER_DIALECT.standard.0,RASTER_DIALECT.subset.0,label]}
- fn initial_state_pack_source(state:&State)->Result<(&dyn FieldProjectionSource,BorrowedRecordSpec),ValueError>{if state.schema!=RASTER_DOCUMENT_SCHEMA||state.id!="raster"||state.title.as_deref()!=Some("Untitled")||!state.layers.is_empty()||!state.assets.is_empty(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"Raster original genesis differs from its authored empty Pack source"))}Ok((&INITIAL_RECORD,NativeRecord::RECORD))}
+ fn initial_state_pack_source(state:&State)->Result<(&dyn FieldProjectionSource,BorrowedRecordSpec),ValueError>{if state.schema!=RASTER_DOCUMENT_SCHEMA||state.id!="raster"||state.title.as_deref()!=Some("Untitled")||state.canvas!=INITIAL_CANVAS||!state.guides.is_empty()||!state.layers.is_empty()||!state.assets.is_empty(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"Raster original genesis differs from its authored empty Pack source"))}Ok((&INITIAL_RECORD,NativeRecord::RECORD))}
 }
 impl OriginalFixedStoreInitial for RasterDocumentGenesis{
  type State=State;

@@ -116,6 +116,7 @@
         assert_eq!(app.app_id().await, TestApp::<false>::APP_ID);
         let TestRuntimeApps::Test(owner) = &mut app;
         semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(owner, mounted_policy);
+        semio_plugin_reactor_app::PluginApp::bind_instance_id(owner, meta().instance_id).await;
         assert_eq!(owner.stores.store.local_actor_id(), &actor);
         assert_eq!(owner.stores.config_store.local_actor_id(), &actor);
         assert_eq!(owner.stores.draft_store.local_actor_id(), &actor);

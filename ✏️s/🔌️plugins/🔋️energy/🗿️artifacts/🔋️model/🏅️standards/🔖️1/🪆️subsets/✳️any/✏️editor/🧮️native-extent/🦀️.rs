@@ -3,7 +3,7 @@ pub(super) fn native_tree_extent(tree: &dyn semio_framework_pack_json::ArtifactC
     use semio_framework_pack_json::{ArtifactCanonicalJsonNode as Node, ArtifactCanonicalJsonText as Text};
     if depth > 64 { return None; }
     *remaining = remaining.checked_sub(1)?;
-    let text_bytes = |text: Text<'_>| match text { Text::Contiguous(text) => text.len(), Text::Native(text) => text.text_bytes() };
+    let text_bytes = |text: Text<'_>| match text { Text::Contiguous(text) => text.len(), Text::Native(text) => text.text_bytes(), Text::Octets(source) => source.byte_len().div_ceil(3) * 4 };
     let children = match tree.canonical_tree_node().ok()? {
         Node::String(text) => { *remaining = remaining.checked_sub(text.len())?; return Some(()); }
         Node::Text(text) => { *remaining = remaining.checked_sub(text_bytes(text))?; return Some(()); }

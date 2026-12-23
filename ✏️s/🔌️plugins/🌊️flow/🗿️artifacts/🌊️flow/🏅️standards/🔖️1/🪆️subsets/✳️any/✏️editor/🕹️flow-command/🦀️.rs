@@ -4,9 +4,9 @@ use crate::{FlowMutation, FlowSnapshot};
 use flow::FlowEvalSession;
 use semio_plugin::{NoConfig, NoConfigMutation};
 use crate::editor::flow::commands::{
-    add_widget, connect_media_ports, context_menu_at, delete_selection, disconnect, duplicate_widget, evaluate, flow_eval_resolve, flow_eval_tick, focus_selection, move_media_node, node_graph_edit, node_graph_viewport,
-    open_spotlight, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, replace_image, run_extension_action, set_active_example, set_catalogue_sections, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode,
-    set_contributions, set_preview_off, set_proximity_distance, spotlight_commit, toggle_extension,
+    add_widget, artifact_access, connect_media_ports, context_menu_at, delete_selection, disconnect, duplicate_widget, evaluate, flow_eval_cancel, flow_eval_resolve, flow_eval_tick, flow_tessellate_resolve, focus_selection, move_media_node, node_graph_edit, node_graph_viewport,
+    open_spotlight, patch_flow_widgets, remove_widget, rename_flow_widget, reorganize, replace_image, set_active_example, set_catalogue_sections, set_cluster_view, set_grid_factor, set_grid_snap_enabled, set_grid_visible, set_lod_mode,
+    set_contributions, set_preview_mesh, set_preview_off, set_proximity_distance, spotlight_commit
 };
 use crate::editor::flow::modes::generate::commands::{add_generation, remove_generation, rename_generation, select_generation, update_generation_values};
 
@@ -37,7 +37,6 @@ semio_plugin::app_commands! {
         "renameFlowWidget" as "rename-flow-widget" => rename_flow_widget::RenameFlowWidget,
         "nodeGraphEdit" as "node-graph-edit" => node_graph_edit::NodeGraphEdit,
         "spotlightCommit" as "spotlight-commit" => spotlight_commit::SpotlightCommit,
-        "runExtensionAction" as "run-extension-action" => run_extension_action::RunExtensionAction,
         "setActiveExample" as "set-active-example" => set_active_example::SetActiveExample,
         "evaluate" as "evaluate" => evaluate::Evaluate,
         "focusSelection" as "focus-selection" => focus_selection::FocusSelection,
@@ -52,7 +51,6 @@ semio_plugin::app_commands! {
         "openSpotlight" as "open-spotlight" => open_spotlight::OpenSpotlight,
         "replaceImage" as "replace-image" => replace_image::ReplaceImage,
         "setCatalogueSections" as "set-catalogue-sections" => set_catalogue_sections::SetCatalogueSections,
-        "toggleExtension" as "toggle-extension" => toggle_extension::ToggleExtension,
         "addGeneration" as "add-generation" => add_generation::AddGeneration,
         "removeGeneration" as "remove-generation" => remove_generation::RemoveGeneration,
         "selectGeneration" as "select-generation" => select_generation::SelectGeneration,
@@ -61,5 +59,14 @@ semio_plugin::app_commands! {
         "flowEvalTick" as "flow-eval-tick" => flow_eval_tick::FlowEvalTick,
         "flowEvalResolve" as "flow-eval-resolve" => flow_eval_resolve::FlowEvalResolve,
         "setContributions" as "set-contributions" => set_contributions::SetContributions,
+        "flowArtifactSync" as "flow-artifact-sync" => artifact_access::FlowArtifactSync,
+        "flowArtifactAnswer" as "flow-artifact-answer" => artifact_access::FlowArtifactAnswer,
+        "flowRunOutput" as "flow-run-output" => artifact_access::FlowRunOutput,
+        "flowArtifactChoose" as "flow-artifact-choose" => artifact_access::FlowArtifactChoose,
+        "flowArtifactRelease" as "flow-artifact-release" => artifact_access::FlowArtifactRelease,
+        "flowEvalCancel" as "flow-eval-cancel" => flow_eval_cancel::FlowEvalCancel,
+        "setClusterView" as "set-cluster-view" => set_cluster_view::SetClusterView,
+        "flowTessellateResolve" as "flow-tessellate-resolve" => flow_tessellate_resolve::FlowTessellateResolve,
+        "setPreviewMesh" as "set-preview-mesh" => set_preview_mesh::SetPreviewMesh,
     }
 }

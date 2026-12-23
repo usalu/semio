@@ -1,0 +1,6 @@
+{
+  "typesArg": "clipboardMedia",
+  "bytesArg": "clipboardMediaBytes",
+  "mimeTypes": ["image/png", "image/jpeg", "image/gif"],
+  "maximumBytes": 16777216
+}

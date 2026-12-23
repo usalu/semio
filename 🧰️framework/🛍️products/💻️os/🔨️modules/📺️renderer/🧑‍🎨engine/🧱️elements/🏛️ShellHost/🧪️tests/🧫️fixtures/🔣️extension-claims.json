@@ -1,0 +1,18 @@
+{
+  "capability": "extension.claims",
+  "stamps": [
+    { "plugin": "flow", "instance": 7, "capability": "evaluate", "request": "{\"neuronId\":\"a\"}", "stamped": "{\"session\":\"flow#7\",\"neuronId\":\"a\"}" },
+    { "plugin": "flow", "instance": 8, "capability": "tessellate", "request": "{\"handle\":\"h\"}", "stamped": "{\"session\":\"flow#8\",\"handle\":\"h\"}" },
+    { "plugin": "procedural", "instance": 1, "capability": "extension.claims", "request": "{\"handles\":[\"h\"]}", "stamped": "{\"session\":\"procedural#1\",\"handles\":[\"h\"]}" },
+    { "plugin": "flow", "instance": 7, "capability": "extension.claims", "request": "{}", "stamped": "{\"session\":\"flow#7\"}" },
+    { "plugin": "flow", "instance": 7, "capability": "readText", "request": "{\"handle\":\"h\"}", "stamped": "{\"handle\":\"h\"}" }
+  ],
+  "release": "{\"session\":\"flow#7\",\"handles\":[]}",
+  "reached": [["flow#7", "flow-extension-draw"], ["flow#7", "flow-extension-brep"], ["flow#7", "flow-extension-draw"], ["flow#8", "flow-extension-draw"]],
+  "targets": ["flow-extension-brep", "flow-extension-draw"],
+  "ledger": {
+    "changes": 40,
+    "maximumKept": 4,
+    "sessions": ["flow#1", "flow#2"]
+  }
+}

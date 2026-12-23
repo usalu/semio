@@ -58,6 +58,7 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | id                           | mutation                                                                                                                                                                                                                                                                                    |
       | create-layer                 | {"mutation":"createLayer","parentId":"artwork","index":0,"layer":{"kind":"pixel","id":"ink","name":"Ink","visible":true,"opacity":1.0,"blendMode":"normal","transform":{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0},"mask":null,"width":1024,"height":1024,"imageKey":null,"locked":false}}    |
       | delete-layer                 | {"mutation":"deleteLayer","layerId":"artwork"}                                                                                                                                                                                                                                              |
+      | ungroup-layer                | {"mutation":"ungroupLayer","layerId":"artwork"} |
       | reorder-layers               | {"mutation":"reorderLayers","layerId":"sketch","parentId":null,"index":0}                                                                                                                                                                                                                   |
       | rename-layer                 | {"mutation":"renameLayer","layerId":"backdrop","newName":"Emblem Backdrop"}                                                                                                                                                                                                                 |
       | change-layer-visible         | {"mutation":"changeLayerVisible","layerId":"brighten","newVisible":false}                                                                                                                                                                                                                   |
@@ -74,10 +75,14 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | change-layer-adjustment-parameter | {"mutation":"changeLayerAdjustmentParameter","layerId":"brighten","parameter":"brightness","expected":0.12,"value":0.375} |
       | change-layer-mask | {"mutation":"changeLayerMask","layerId":"sketch","expected":null,"mask":{"enabled":true,"linked":true,"invert":false,"width":32,"height":16,"imageKey":null,"transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}}} |
       | change-layer-transform | {"mutation":"changeLayerTransform","layerId":"artwork","expected":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1},"transform":{"x":-2,"y":4,"a":1,"b":0,"c":0.25,"d":1}} |
+      | change-canvas | {"mutation":"changeCanvas","expected":{"x":-256,"y":-256,"width":512,"height":512},"canvas":{"x":-320,"y":-200,"width":640,"height":400}} |
+      | change-guides | {"mutation":"changeGuides","expected":[],"guides":[{"axis":"horizontal","position":0},{"axis":"vertical","position":-128.5}]} |
+      | change-layer-clipping | {"mutation":"changeLayerClipping","layerId":"brighten","clipping":true} |
+      | change-layer-content | {"mutation":"changeLayerContent","layerId":"backdrop","expectedImageKey":"semio-emblem","content":{"kind":"text","text":"Semio","fontFamily":"libertinusSerif","size":48,"weight":400,"italic":false,"alignment":"left","color":"#000000ff","lineHeight":1.25},"pixels":{"imageKey":"semio-emblem","width":2048,"height":512},"transform":null} |
 
-      | paint-stroke | {"mutation":"paintStroke","layerId":"paint","target":"pixels","tool":"brush","brush":{"size":1,"hardness":1,"opacity":1,"color":[0,0,1,1]},"points":[{"x":2.5,"y":2.5}],"selection":null} |
+      | paint-stroke | {"mutation":"paintStroke","layerId":"paint","target":"pixels","tool":"brush","brush":{"size":1,"hardness":1,"opacity":1,"color":[0,0,1,1]},"points":[{"x":2.5,"y":2.5}],"selection":null,"split":null} |
       | fill-region | {"mutation":"fillRegion","layerId":"paint","target":"pixels","seed":{"x":1,"y":0},"tolerance":0,"color":[0,0,1,1],"selection":null} |
-      | apply-filter | {"mutation":"applyFilter","layerId":"paint","filter":"flipHorizontal","amount":0,"selection":null} |
+      | apply-filter | {"mutation":"applyFilter","layerId":"paint","filter":"flipHorizontal","params":{},"selection":null} |
       | transform-image | {"mutation":"transformImage","layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false} |
       | fill-selection | {"mutation":"fillSelection","layerId":"paint","target":"pixels","color":[0,0,1,1],"selection":[{"start":6,"length":3,"coverage":255}]} |
       | write-pixel-region | {"mutation":"writePixelRegion","layerId":"paint","target":"pixels","x":3,"y":1,"width":1,"height":1,"samples":"AAD//w==","runs":""} |
@@ -98,6 +103,7 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | id                           | mutation                                                                                                                                                                                                                                                                                    |
       | create-layer                 | {"mutation":"createLayer","parentId":"artwork","index":0,"layer":{"kind":"pixel","id":"ink","name":"Ink","visible":true,"opacity":1.0,"blendMode":"normal","transform":{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0},"mask":null,"width":1024,"height":1024,"imageKey":null,"locked":false}}    |
       | delete-layer                 | {"mutation":"deleteLayer","layerId":"artwork"}                                                                                                                                                                                                                                              |
+      | ungroup-layer                | {"mutation":"ungroupLayer","layerId":"artwork"} |
       | reorder-layers               | {"mutation":"reorderLayers","layerId":"sketch","parentId":null,"index":0}                                                                                                                                                                                                                   |
       | rename-layer                 | {"mutation":"renameLayer","layerId":"backdrop","newName":"Emblem Backdrop"}                                                                                                                                                                                                                 |
       | change-layer-visible         | {"mutation":"changeLayerVisible","layerId":"brighten","newVisible":false}                                                                                                                                                                                                                   |
@@ -114,9 +120,13 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | change-layer-adjustment-parameter | {"mutation":"changeLayerAdjustmentParameter","layerId":"brighten","parameter":"brightness","expected":0.12,"value":0.375} |
       | change-layer-mask | {"mutation":"changeLayerMask","layerId":"sketch","expected":null,"mask":{"enabled":true,"linked":true,"invert":false,"width":32,"height":16,"imageKey":null,"transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}}} |
       | change-layer-transform | {"mutation":"changeLayerTransform","layerId":"artwork","expected":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1},"transform":{"x":-2,"y":4,"a":1,"b":0,"c":0.25,"d":1}} |
-      | paint-stroke | {"mutation":"paintStroke","layerId":"paint","target":"pixels","tool":"brush","brush":{"size":1,"hardness":1,"opacity":1,"color":[0,0,1,1]},"points":[{"x":2.5,"y":2.5}],"selection":null} |
+      | change-canvas | {"mutation":"changeCanvas","expected":{"x":-256,"y":-256,"width":512,"height":512},"canvas":{"x":-320,"y":-200,"width":640,"height":400}} |
+      | change-guides | {"mutation":"changeGuides","expected":[],"guides":[{"axis":"horizontal","position":0},{"axis":"vertical","position":-128.5}]} |
+      | change-layer-clipping | {"mutation":"changeLayerClipping","layerId":"brighten","clipping":true} |
+      | change-layer-content | {"mutation":"changeLayerContent","layerId":"backdrop","expectedImageKey":"semio-emblem","content":{"kind":"text","text":"Semio","fontFamily":"libertinusSerif","size":48,"weight":400,"italic":false,"alignment":"left","color":"#000000ff","lineHeight":1.25},"pixels":{"imageKey":"semio-emblem","width":2048,"height":512},"transform":null} |
+      | paint-stroke | {"mutation":"paintStroke","layerId":"paint","target":"pixels","tool":"brush","brush":{"size":1,"hardness":1,"opacity":1,"color":[0,0,1,1]},"points":[{"x":2.5,"y":2.5}],"selection":null,"split":null} |
       | fill-region | {"mutation":"fillRegion","layerId":"paint","target":"pixels","seed":{"x":1,"y":0},"tolerance":0,"color":[0,0,1,1],"selection":null} |
-      | apply-filter | {"mutation":"applyFilter","layerId":"paint","filter":"flipHorizontal","amount":0,"selection":null} |
+      | apply-filter | {"mutation":"applyFilter","layerId":"paint","filter":"flipHorizontal","params":{},"selection":null} |
       | transform-image | {"mutation":"transformImage","layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false} |
       | fill-selection | {"mutation":"fillSelection","layerId":"paint","target":"pixels","color":[0,0,1,1],"selection":[{"start":6,"length":3,"coverage":255}]} |
       | write-pixel-region | {"mutation":"writePixelRegion","layerId":"paint","target":"pixels","x":3,"y":1,"width":1,"height":1,"samples":"AAD//w==","runs":""} |
@@ -137,6 +147,7 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | id                           | verdict | dir                             | fixture                     |
       | create-layer                 | applied | 🌱create-layer                   | 🖋️creates-an-ink-8a1bf9     |
       | delete-layer                 | applied | 🗑️delete-layer                   | 🚫️deletes  |
+      | ungroup-layer                | applied | 📤️ungroup-layer                | 📤️releases |
       | reorder-layers               | applied | 🔀reorder-layers                 | ⤴️lifts   |
       | rename-layer                 | applied | ✏️rename-layer                   | ✏️renames  |
       | change-layer-visible         | applied | 👁️change-layer-visible           | 🙈️hides          |
@@ -148,6 +159,10 @@ Feature: Apply every typed raster-document mutation twice — once in Rust, once
       | change-layer-adjustment-kind | applied | 🎚️change-layer-adjustment-kind   | 📈️switches  |
       | add-layer-asset              | noop    | 🖇️add-layer-asset                | 🖼️declines        |
       | remove-layer-asset           | refused | 🗂️remove-layer-asset             | 🖼️rejects   |
+      | change-canvas | applied | 🖼️change-canvas | 🖼️resizes |
+      | change-guides | applied | 📏️change-guides | 📏️replaces |
+      | change-layer-clipping | applied | ✂️change-layer-clipping | ✂️clips |
+      | change-layer-content | applied | 🔤️change-layer-content | 🧱️rasterizes |
 
   @id-identity-round-trip
   @level-long

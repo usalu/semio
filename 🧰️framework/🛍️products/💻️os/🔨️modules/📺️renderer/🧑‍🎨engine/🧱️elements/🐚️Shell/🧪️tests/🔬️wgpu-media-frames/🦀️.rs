@@ -19,6 +19,30 @@ fn stalled_shell_io_keeps_mailbox_poll_p99_below_two_ms() {
     assert!(p99 < std::time::Duration::from_millis(2), "shell I/O callback p99 was {p99:?}");
 }
 
+/// ⏳️ Every row of the language-neutral settle-pump fixture: waiting operations never owe a frame and never block an answered one.
+#[test]
+fn a_waiting_shell_operation_neither_owes_a_frame_nor_blocks_a_later_answer() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🫀️settle-pump/🔣️.json")).expect("settle-pump fixture");
+    for row in fixture["detachedIoRows"].as_array().expect("detached rows") {
+        let mut state = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        let mut waiting = Vec::new();
+        for operation in row["operations"].as_array().expect("operations") {
+            let (pending, answer) = PendingShellIo::channel();
+            state.settle.shell_io_pending.push_back(pending);
+            match operation.as_str().expect("operation") {
+                "waiting" => waiting.push(answer),
+                "dropped" => drop(answer),
+                action => answer.send(ShellIoCompletion::Actions(vec![ActionDescriptor { controller_id: "fixture".into(), action: action.into(), args: None }])),
+            }
+        }
+        assert_eq!(state.settle.shell_io_answered(), row["owes"].as_bool().expect("owes"), "{}", row["id"]);
+        SessionCtx::of(&mut state).poll_shell_io();
+        let taken: Vec<_> = state.settle.deferred_actions.iter().map(|entry| entry.action.as_str()).collect();
+        assert_eq!(serde_json::json!(taken), row["taken"], "{}", row["id"]);
+        assert_eq!(state.settle.shell_io_pending.len(), waiting.len(), "{}", row["id"]);
+    }
+}
+
 #[test]
 fn ffmpeg_args_apply_stride_scale_and_frame_cap() {
     let input = std::path::Path::new("/tmp/in.mp4");

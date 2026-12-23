@@ -1,14 +1,5 @@
 {
-  "assignments": [
-    {
-      "slotId": "r0c0",
-      "tileId": "grass"
-    },
-    {
-      "slotId": "r0c1",
-      "tileId": "water"
-    }
-  ],
+  "cells": "AAABAA==",
   "contradiction": false,
   "sourceRevision": [
     0,

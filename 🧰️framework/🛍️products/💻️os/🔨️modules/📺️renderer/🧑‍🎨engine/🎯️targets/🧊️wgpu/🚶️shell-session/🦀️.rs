@@ -37,8 +37,9 @@ use semio_renderer_wgpu_shell_plugins::{PluginState, ShellExtensionLoadStatus, S
 use semio_renderer_wgpu_shell_prefs::{ActiveSession, DockTabNode, FRAMEWORK_SETTINGS_CONFLICTS_TAB_ID, FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_GENERAL_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_THEME_TAB_ID, PrefsState, ResolvedCommand, TimeTravelVerb, command_address_stable_key, display_panel_body, dsl_value_as_json, program_fault_text};
 use semio_renderer_wgpu_shell_state::ShellState;
 use semio_renderer_wgpu_shell_surfaces::{SettleState, ShellDetached, SurfaceState, TutorialState};
+use semio_renderer_wgpu_shell_surfaces::ShellIoCompletion;
 #[cfg(not(target_arch = "wasm32"))]
-use semio_renderer_wgpu_shell_surfaces::{ShellIoCompletion, ShellPoolFuture};
+use semio_renderer_wgpu_shell_surfaces::ShellPoolFuture;
 use semio_renderer_wgpu_shell_sync::{SyncState, shell_sync_channel_owner};
 use semio_renderer_wgpu_shell_windows::{PanelAnchor, PanelProjection, WindowPaneChip, WindowState, panel_ui_scroll_records};
 use infinite_world::world::begin_world3d_dynamic_retirement;

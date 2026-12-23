@@ -131,7 +131,8 @@ fn prepared_command_color_layer(draw: &semio_ui_draw_contract::DrawList, cursor:
 pub(super) fn prepared_command_clip_piece(draw: &semio_ui_draw_contract::DrawList, cursor: DrawMeasureCursor, piece: usize, width: f32, height: f32) -> Result<PreparedCommandClipPiece, String> {
     let Some((layer, viewport)) = prepared_command_color_layer(draw, cursor)? else { return Ok(PreparedCommandClipPiece::Unclipped) };
     let layer = draw.layers.get(layer).ok_or_else(|| "prepared command clip layer was stale".to_string())?;
-    let surface = semio_ui_draw_contract::ScissorRect { x: 0, y: 0, w: width.max(0.0) as u32, h: height.max(0.0) as u32 };
+    let scoped = layer.group.is_some_and(|group| group.scope.is_some());
+    let surface = semio_ui_draw_contract::ScissorRect { x: 0, y: 0, w: if scoped { u32::MAX >> 2 } else { width.max(0.0) as u32 }, h: if scoped { u32::MAX >> 2 } else { height.max(0.0) as u32 } };
     let mut resolved = match layer.clip.as_ref() {
         Some(clip) => match clip.scissors.get(piece).copied() {
             Some(piece) => piece.intersect(&surface),

@@ -1,0 +1,11 @@
+{
+  "tolerance": 1e-9,
+  "cases": [
+    { "direction": [1, 0, 0] },
+    { "direction": [0, 1, 0] },
+    { "direction": [0, 0, 1] },
+    { "direction": [-1, 0, 0] },
+    { "direction": [0.6, 0.8, 0] },
+    { "direction": [-0.36, 0.48, 0.8] }
+  ]
+}

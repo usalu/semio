@@ -105,6 +105,7 @@ impl FlowHost {
         let changed = self.changed_widget_leaf(widget_id);
         self.note_leaves(renumbered.into_iter().map(|synapse| FlowMutation::ChangeSynapse(ChangeSynapse { id: synapse.id.clone(), synapse })).chain(changed));
         self.rebuild_dag();
+        self.settle_widgets(&[widget_id])?;
         self.checked_change()?;
         Ok(())
     }
@@ -196,6 +197,7 @@ impl FlowHost {
         let changed = self.changed_widget_leaf(widget_id);
         self.note_leaves(renumbered.into_iter().map(|synapse| FlowMutation::ChangeSynapse(ChangeSynapse { id: synapse.id.clone(), synapse })).chain(changed));
         self.rebuild_dag();
+        self.settle_widgets(&[widget_id])?;
         self.checked_change()?;
         Ok(())
     }

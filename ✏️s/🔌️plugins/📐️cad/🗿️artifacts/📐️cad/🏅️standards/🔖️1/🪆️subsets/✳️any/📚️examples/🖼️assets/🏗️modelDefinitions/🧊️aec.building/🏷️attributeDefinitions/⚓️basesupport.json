@@ -1,0 +1,74 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.solid.basesupport",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Base support",
+      "de": "Fußlagerung"
+    },
+    "reuse": {
+      "en": "Base support",
+      "de": "Fußlagerung"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Support condition of the bottom face.",
+      "de": "Lagerung der Unterseite."
+    },
+    "reuse": {
+      "en": "Support condition of the bottom face.",
+      "de": "Lagerung der Unterseite."
+    }
+  },
+  "field": "baseSupport",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "string",
+    "options": [
+      "free",
+      "pinned",
+      "fixed"
+    ],
+    "optionLabels": {
+      "free": {
+        "native": {
+          "en": "Free",
+          "de": "Frei"
+        },
+        "reuse": {
+          "en": "Free",
+          "de": "Frei"
+        }
+      },
+      "pinned": {
+        "native": {
+          "en": "Pinned",
+          "de": "Gelenkig"
+        },
+        "reuse": {
+          "en": "Pinned",
+          "de": "Gelenkig"
+        }
+      },
+      "fixed": {
+        "native": {
+          "en": "Fixed",
+          "de": "Eingespannt"
+        },
+        "reuse": {
+          "en": "Fixed",
+          "de": "Eingespannt"
+        }
+      }
+    }
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

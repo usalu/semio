@@ -9,9 +9,9 @@ use crate::{snapshot::LayoutSnapshot,LayoutBounds,LayoutRect,TextStyleRun,Drawin
 #[derive(Clone,Copy)]pub struct SpreadRead<'a>{pub id:&'a str,pub name:&'a str}
 #[derive(Clone,Copy)]pub struct PageRead<'a>{pub id:&'a str,pub spread_id:&'a str,pub parent_page_id:Option<&'a str>,pub width:f64,pub height:f64,pub margins:[f64;4],pub columns:u32,pub gutter:f64}
 #[derive(Clone,Copy)]pub struct OverrideRead<'a>{pub object_id:&'a str,pub bounds:Option<&'a LayoutBounds>}
-#[derive(Clone,Copy)]pub enum FrameContentRead<'a>{Rect{fill:Option<[f32;4]>,stroke:Option<[f32;4]>},Text{story_id:&'a str,thread_next:Option<&'a str>,columns:u32,inset:&'a LayoutRect},Image{link_id:&'a str}}
+#[derive(Clone,Copy)]pub enum FrameContentRead<'a>{Rect{fill:Option<[f32;4]>,stroke:Option<[f32;4]>},Text{story_id:&'a str,thread_next:Option<&'a str>,columns:u32,inset:&'a LayoutRect},Image{link_id:&'a str},Card{card_kind:&'a str,content:&'a str,link_id:Option<&'a str>}}
 #[derive(Clone,Copy)]pub struct FrameRead<'a>{pub id:&'a str,pub layer_id:&'a str,pub bounds:&'a LayoutBounds,pub content:FrameContentRead<'a>}
-impl<'a> From<&'a Frame> for FrameRead<'a>{fn from(frame:&'a Frame)->Self{let content=match frame{Frame::Rect{fill,stroke,..}=>FrameContentRead::Rect{fill:*fill,stroke:*stroke},Frame::Text{story_id,thread_next,columns,inset,..}=>FrameContentRead::Text{story_id,thread_next:thread_next.as_deref(),columns:*columns,inset},Frame::Image{link_id,..}=>FrameContentRead::Image{link_id}};Self{id:frame.id(),layer_id:frame.layer_id(),bounds:frame.bounds(),content}}}
+impl<'a> From<&'a Frame> for FrameRead<'a>{fn from(frame:&'a Frame)->Self{let content=match frame{Frame::Rect{fill,stroke,..}=>FrameContentRead::Rect{fill:*fill,stroke:*stroke},Frame::Text{story_id,thread_next,columns,inset,..}=>FrameContentRead::Text{story_id,thread_next:thread_next.as_deref(),columns:*columns,inset},Frame::Image{link_id,..}=>FrameContentRead::Image{link_id},Frame::Card{card_kind,content,link_id,..}=>FrameContentRead::Card{card_kind,content,link_id:link_id.as_deref()}};Self{id:frame.id(),layer_id:frame.layer_id(),bounds:frame.bounds(),content}}}
 /// 🛂️ Reborrow-only reads confer no original authority; the cursor separately retains both genuine original sources and fixed reader storage.
 pub trait LayoutGraphRead:Sync{
  fn schema(&self)->&str;fn grid(&self)->GridRead;

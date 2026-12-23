@@ -1,0 +1,10 @@
+{
+  "description": "Grids of the two tiles a and b. A right rule allows only unlike neighbours along x, a top rule allows every pair along y. An odd ring along x has no solution, yet every cell starts with support, so only the search finds that out.",
+  "tiles": ["a", "b"],
+  "cases": [
+    { "id": "default-solver-proves-an-odd-ring-unsatisfiable", "width": 3, "height": 1, "masked": [], "solver": { "heuristic": "weighted-entropy", "maxBacktracks": null, "restart": "never", "restartBase": null, "maxAttempts": 1 }, "satisfiable": false, "failure": "wfc-unsatisfiable" },
+    { "id": "zero-backtrack-budget-is-exhausted", "width": 3, "height": 1, "masked": [], "solver": { "heuristic": "weighted-entropy", "maxBacktracks": 0, "restart": "never", "restartBase": null, "maxAttempts": 1 }, "satisfiable": false, "failure": "wfc-backtrack-budget-exhausted" },
+    { "id": "two-restarting-attempts-are-exhausted", "width": 3, "height": 2, "masked": [[2, 0]], "solver": { "heuristic": "scanline", "maxBacktracks": null, "restart": "fixed", "restartBase": 1, "maxAttempts": 2 }, "satisfiable": false, "failure": "wfc-attempts-exhausted" },
+    { "id": "an-even-ring-solves-without-a-failure", "width": 4, "height": 1, "masked": [], "solver": { "heuristic": "scanline", "maxBacktracks": 0, "restart": "never", "restartBase": null, "maxAttempts": 1 }, "satisfiable": true, "failure": null }
+  ]
+}

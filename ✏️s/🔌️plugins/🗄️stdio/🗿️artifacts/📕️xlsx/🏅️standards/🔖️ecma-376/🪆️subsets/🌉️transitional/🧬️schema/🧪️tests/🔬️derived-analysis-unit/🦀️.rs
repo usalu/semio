@@ -15,7 +15,7 @@ mod tests {
     /// declares exactly the given namespaces and `conformance` attribute.
     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
     fn snapshot_with_workbook(xmlns: &str, xmlns_r: &str, conformance: Option<&str>) -> XlsxSnapshot {
-        let mut snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() });
+        let mut snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() });
         let part = snapshot.xml_part_mut(WORKBOOK_PART).expect("the minimal package carries its workbook part");
         let Some(XmlNode::Element { attrs, .. }) = &mut part.document.root else { panic!("the workbook part has a root element") };
         attrs.retain(|a| !matches!(a.name.as_str(), "xmlns" | "xmlns:r" | "conformance"));

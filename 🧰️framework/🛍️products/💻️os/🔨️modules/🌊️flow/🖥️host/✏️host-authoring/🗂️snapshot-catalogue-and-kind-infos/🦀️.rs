@@ -40,7 +40,11 @@ impl FlowHost {
         }
         self.pan_anchor = None;
         self.ghost_node = None;
-        self.rebuild_dag();
+        if force_reset {
+            self.rebuild_dag_anew();
+        } else {
+            self.rebuild_dag();
+        }
         self.refresh_interaction_projection();
         if load {
             self.reset_history_store();

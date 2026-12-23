@@ -10,9 +10,10 @@ type PlanShapeV1=Readonly<{passes:readonly Readonly<{manifest:string}>[];jobs?:r
 const independentV1=(plan:PlanShapeV1)=>(plan.jobs?.length??0)===0&&Object.values(plan.stageAfter??{}).every(rows=>rows.length===0);
 
 export type ComponentSnapshotLockScopeV1=Readonly<{kind:"unscoped"}>|Readonly<{kind:"scoped";manifests:readonly string[]}>;
-/** 🔒️ Limits snapshot lock reconciliation to the workspaces in the live and captured component plans; `stagedPlan` is `undefined` when the captured source names no plan. */
-export function componentSnapshotLockScopeV1(input:Readonly<{repoRoot:string;pluginIds:ReadonlySet<string>;livePlan:PlanShapeV1;stagedPlan:PlanShapeV1|undefined;extraManifests:readonly string[];onFallback?:(code:"stage-plan-missing"|"plan-empty"|"plan-dependent")=>void}>):ComponentSnapshotLockScopeV1{
+/** 🔒️ Limits snapshot lock reconciliation to the workspaces in the live and captured component plans; a plan is `undefined` when its source names none. */
+export function componentSnapshotLockScopeV1(input:Readonly<{repoRoot:string;pluginIds:ReadonlySet<string>;livePlan:PlanShapeV1|undefined;stagedPlan:PlanShapeV1|undefined;extraManifests:readonly string[];onFallback?:(code:"live-plan-missing"|"stage-plan-missing"|"plan-empty"|"plan-dependent")=>void}>):ComponentSnapshotLockScopeV1{
  if(!input.pluginIds.size)return Object.freeze({kind:"scoped",manifests:input.extraManifests});
+ if(input.livePlan===undefined){input.onFallback?.("live-plan-missing");return Object.freeze({kind:"unscoped"});}
  if(input.stagedPlan===undefined){input.onFallback?.("stage-plan-missing");return Object.freeze({kind:"unscoped"});}
  const plans=[input.livePlan,input.stagedPlan];
  if(plans.some(plan=>!plan.passes.length)){input.onFallback?.("plan-empty");return Object.freeze({kind:"unscoped"});}
@@ -22,7 +23,7 @@ export function componentSnapshotLockScopeV1(input:Readonly<{repoRoot:string;plu
 
 /** ✍️ Plans `components describe`: the admitted selection, its Cargo pass plan and the build options the driver run takes. */
 export function componentsDescribePlanV1(input:Readonly<{repoRoot:string;mode:BuildMode;sameCheckout:boolean;platform:string;segments:readonly string[]}>){
- const {all,pluginIds,profile,facet,snapshotRoot,snapshotSources,minimumLaneFreeBytes,publishedEmitter}=componentsDescribeArgumentsV1(input.segments);
+ const {all,pluginIds,profile,facet,snapshotRoot,snapshotSources,minimumLaneFreeBytes,publishedEmitter}=componentsDescribeArgumentsV1(input.segments,input.mode);
  if(!input.sameCheckout||profile!==componentProfileV1(buildModePolicy(input.mode).cargoProfile))throw Error("Describe selection must match its actual Original workspace and mode");
  const emitterPin:DescriptorEmitterPinV1|undefined=publishedEmitter===undefined?undefined:descriptorEmitterPinArgumentsV1(publishedEmitter,input.mode,input.platform);
  const selected=all?undefined:new Set(pluginIds),plan=componentPassPlanV1(input.repoRoot,selected,input.mode);

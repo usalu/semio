@@ -74,10 +74,31 @@ Paths are under `✏️s/🔌️plugins/`; `…` stands for `🏅️standards/<s
 | architect program analyses (20 kinds) | `🏛️architect/🗿️artifacts/🏛️program/…/✏️editor/🎮️commands/🔬️analysis/🦀️.rs:45` | built: `s.architect.program.analysis` |
 | generation2d drawing | `🌀️procedural/🗿️artifacts/🌀️generation2d/…/✏️editor/🕹️play-app-editor/🦀️.rs:458` | built: `s.procedural.generation2d.evaluation` |
 | imperative procedure run output | `📜️imperative` run command | built: `s.imperative.procedure.run` |
-| energy simulation | `🔋️energy/…/✏️editor/🖥️editor-impl/🦀️.rs:151` (`EnergySimulationRunJob`) | **NOT DONE**, see below |
+| energy simulation | `🔋️energy/…/✏️editor/🖥️editor-impl/🦀️.rs:151` (`EnergySimulationRunJob`) | written, not compiled (see "Energy simulation") |
 | process3d placement preview | preview panel | built: `s.process.process3d.preview` (input `machineId`, `capabilityId`, optional `position`, published request and result schema). Generic rules only: the per-machine placement planners of the workpiece window, which also read the selection, are **not** included |
 | bim diagnostics, wfc, generation3d, gltf, jack topology, media durations | - | already returned by an inference |
 | sequence, dag, equation | no further computed result found by search of the editor code | topology only; see the child finding |
+
+## Latest round (NOT COMPILED, NOT RUN; static checks only)
+
+**Custom child handles.** `infer_composed` of raster and remodeling refuses content that is neither inline / locally owned nor carried (`child-missing`). Remodeling takes its bounds from a carried mesh child. Raster's value (layer topology) does not depend on image content, so only the refusal and success can be told apart there. Fixture `✏️s/🧪️tests/💡️declared-inference/🧫️fixtures/🪝️custom-children/`, test `custom_child_handles_are_never_read_as_empty`.
+
+**Snapshot retirement.** The generic snapshot service now holds the decoded snapshot in `guard_decoded`; `S: FromValue` is a new bound on `snapshot_inference_service` and the two builders. `RasterOwnedMap` got `retire_decoded`.
+
+**FEM 3d.** `cases3d` in `🧫️fixtures/📐️closed-form/`: cantilever (tip deflection, root moment and shear, first four frequencies) and axial bar; test `fem3d_results_match_the_closed_forms`.
+
+**Norm reports.** 14 families get one filled example document with expected `computed`/`limit` values per named check (`🧫️fixtures/📑️norm-reports/`, `norm_case`); en1990 had its filled row already. Values were derived from the example DSL with `python3 -I` from the formulas (oracle numbers where one covers the clause); check ids were read from the evaluators, never from a run, so first-run mismatches may be fixture errors.
+
+Findings from that derivation, not acted on, to be confirmed by someone with the standards at hand:
+- en1997 oracle: DE partial factors for UPL (0.9/1.0) and EQU (0.95/1.05) look swapped against DIN 1054.
+- en1992: under `annex=de` the code uses the EN recommended As,min / As,max and takes the document's Δc_dev = 10 mm for XC3.
+- din4108: Table 3 check reports R including surface resistances; the summer check applies orientation/inclination factors not found in §8.
+- en1999 ULS uses 6.10a/b where DIN EN 1990/NA prescribes 6.10.
+- en1993 example: HEB 240 shear area 2400 mm², below the 3324 mm² of 6.2.6(3).
+- Unit kinds: iso16757 clearance volume is typed `Length`, vdi3805 kvs flow is typed `Volume`.
+
+**process3d preview.** The request takes `measure` (with authored fixtures), `inputs` and `resolvedUpTo`; at a position it runs the machine's planner or validator (`👁️preview/📐️placement/`), its rule context and removed-volume duration. The folder was then handed to owner E (artifact-pack-member encoding).
+Not covered: plunge groove and routed pass (two-point gestures); the countersink proof that removes `countersinkBoreProof`; the palletizer's authored-fixture equality check. The editor window still has its own dispatch, so rule ids and messages exist twice; the editor should be moved onto the preview.
 
 ## Composed children (fixed generically, NOT COMPILED, NOT RUN)
 
@@ -97,9 +118,17 @@ Paths are under `✏️s/🔌️plugins/`; `…` stands for `🏅️standards/<s
 | wfc 3d, stdio semio object/kit | no declared snapshot inference reads them | none |
 | raster, remodeling | custom child handles, not visited by the derived walk: **not covered** | none |
 
-## Energy simulation: not done
+## Energy simulation `s.energy.model.simulation` (written, NOT COMPILED, NOT RUN)
 
-No service and no code. `EnergyJob`/`EnergyBatchRun` work under an original-owner contract (grants, paid close, abandonment registry, `Drop` checks). A multi-step inference needs a `RetainedArtifactInference` of the size of the wfc `BitmapRoute` with exact retirement accounting; written without a compiler it would most likely break the energy crate for everyone. Design for the next pass, in the simulation-session crate: stages capture (`CaptureCensus`/`ModelCapture`) → `EnergyJob::new` → `EnergyBatchRun::admit` → `step` per turn, progress and partials from `cursor()`, then `take_results` and `close_step`. The template comes from the request, because an inference has no config store.
+Retained inference in `🧵️simulation-session/💡️inference/🦀️.rs`, registered by the energy model declaration (new capability row `s.energy.model.inference.simulation` and `.inference_services`).
+
+- Stages: decode the artifact pack → census and bounded capture (the editor run's `CaptureCensus`/`ModelCapture`) → `model.validate()` → `EnergyJob::new` → `EnergyJob::step_owned` per turn with checkpoint acknowledgement → paid close. `EnergyBatchRun` is not used: it binds the deadline of its first call, and the host gives every turn a new one.
+- Request (`🧬️schema/📥️request.json`): `environment`, `weatherEpw`, `zoneTimestepMinutes` (default 60), `warmupDays` (default 7), `startMonth`, `endMonth`. There is no seed: the simulation is deterministic. A linked weather artifact is not resolved; the run is refused with that reason unless `weatherEpw` is passed or a design day is chosen.
+- Result (`🧬️schema/📤️result.json`): heating, cooling, zone peaks, facility electricity, `completedTimesteps` of `totalTimesteps`. Partial results have the same shape.
+- Progress: the timestep counters of the partial result. Cancellation: checked every turn; the capture loops stop on the step budget (`should_yield`) and charge fuel, and the simulation loop is bounded the same way. No type named `ComputeControl` exists in the Rust sources, so the step budget of `StepContext` is what these loops use.
+- No checkpoint: a cancelled run starts again.
+- Reference: EnergyPlus 25.2.0 on ANSI/ASHRAE 140 case 600 over the Denver TMY year (`🏛️bestest-600/🔮️energyplus.json`, January = hours 1–744), tolerance 20 % on heating and cooling (`💡️inference/🧪️tests/`). The tolerance for January is an assumption that has not been checked against a run.
+- Risks for the first compile: `EnergyJob` must be `Send`; `step_owned` became `pub`; `acknowledge_checkpoint` and `checkpoint_demands` became `pub(super)`; the session crate gained `semio-plugin`, `pack`, `semio-framework-pack-json`, `semio-framework-value-derive`, and the model artifact crate depends on the session crate.
 
 ## Oracles added (NOT RUN)
 
@@ -365,3 +394,255 @@ Declaration sites:
 - `✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/🦀️.rs`
 - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🌐️html/📜️artifact-definition.json`
 - `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📑️tsv/📜️artifact-definition.json`
+
+## WFC solves: registered executors (latest round)
+
+`s.wfc.{wfc2d,grid2d,grid3d,wfc3d}.solve` were declared, but only tests registered their executor (the `ActionBus` `ToolJobFactory`), so `inference_run` could not run them. Each subset declaration now carries `inference_services` (`wfc2d_inference_service`, `grid2d_inference_service`, `grid3d_inference_service`, `wfc3d_inference_service`), as `bitmap` does. **Nothing of this round is compiled or run in Rust.**
+
+- Generic mechanism: `retained_job_inference_service::<J>` (`🧰️framework/.../💡️inference/🧵️job-service/🦀️.rs`). One job turn per callback, cancellation, admission from the bound artifact pack.
+- Request: `{seed?, checkpoint?}`; the published request schemas no longer offer `snapshot`. `seed` replaces the artifact's seed.
+- Progress and partial results: a partial result (the commit shape with only the decided cells, plus `solved` and `total`) at most every 250 ms when the decided count or the checkpoint changes. The envelope has no progress field, so the numbers are part of the partial result; the final result does not carry them.
+- Checkpoint: the latest engine checkpoint travels as the optional `checkpoint` member of the partial result (left out when the partial would exceed 1 MiB); passing it back resumes. The engine decides the checkpoint cadence; it is not one per solver step, and the host does not persist it, the caller passes it back (said in the request and result schema descriptions, bitmap request included).
+- Determinism: same artifact and seed give the same bytes (test below, not yet run).
+- Output schemas gained the optional `checkpoint`, `solved` and `total`. `grid3d`'s published output schema described `{request, commit}` although the result is the commit alone; it now describes the commit.
+
+## Declared against runnable, all plugins
+
+`✏️s/🧪️tests/💡️declared-inference/🧪️tests/🪢️runnable/🟦️.ts` compares, per plugin, every declared inference (descriptors and capability rows of kind `inference`) with the services production code builds. It is a source scan, not a runtime registry check, so it proves that a service is constructed from production code, not that it executes. Known differences go in `🧫️fixtures/🪢️runnable/🔣️.json`.
+
+**Remaining differences: none.** The same logic with the five wfc service calls removed reports exactly the five wfc solves, so it detects this mistake. The logic was run with `node` through `🗑️generated/D/node-shim.py`; the test itself has not run under `bun` (one earlier `repo test-file` run used a first, cruder version and reported false positives).
+
+## Tests to run
+
+1. `✏️s/🧪️tests/💡️declared-inference/🧪️tests/🪢️runnable/🟦️.ts`
+2. `declared-inference` Rust crate: `every_declared_inference_satisfies_its_schema` (now with the four wfc solves and one January of the energy simulation), `seeded_searches_publish_partial_results_and_resume_from_their_checkpoint` (advancing clock; a checkpoint is required from grid2d `pipes`, the others resume when they publish one) and `seeded_searches_repeat_and_obey_their_rules` (fixture `🧫️fixtures/🎲️seeded-searches/🔣️.json`, ajv for the schemas)
+3. The four wfc inference unit test suites and crates (`semio-s-artifact-wfc-{2d,grid2d,grid3d,3d}`), `semio-plugin-decl-registry`, `semio-s-artifact-energy-model-session` (`january_of_bestest_600_matches_energyplus`, `weather_runs_without_weather_and_cancelled_runs_are_refused`) and `semio-s-artifact-energy-model`
+
+Open: whether the grid2d `pipes` example really yields a checkpoint before it is solved is unverified until the test runs.
+
+## Files changed for the energy simulation and the wfc progress
+
+- `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/💡️inference/🦀️.rs (new)`
+- `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/💡️inference/🧬️schema/📥️request.json (new)`
+- `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/💡️inference/🧬️schema/📤️result.json (new)`
+- `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/💡️inference/🧪️tests/🦀️.rs (new)`
+- `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/💡️inference/🧪️tests/🧫️fixtures/🔣️.json (new)`
+- `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🦀️.rs`
+- `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🧵️run-job/🦀️.rs`
+- `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/📦️packages/🦀️rust/Cargo.toml`
+- `✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🔚️close/🦀️.rs`
+- `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🦀️.rs`
+- `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/📦️packages/🦀️rust/Cargo.toml`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🛬️lifted/💡️inference/🧵️job-service/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs`
+- `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/{◻️2d,🔲️grid2d,🧱️grid3d,🧊️3d}: host inferences and result schemas; 🖼️bitmap and 3d contract: checkpoint description`
+- `✏️s/🧪️tests/💡️declared-inference: unit tests, seeded-searches fixture, Cargo.toml`
+
+## Build status (2026-12-22, handed to the central build round)
+
+Verified: `semio-s-artifact-wfc-2d` lib check exit 0 with 0 errors (includes the framework job service). Nothing else of the
+energy and WFC work is verified by a build; no test of this report has run under Cargo. The 20 % tolerance of the energy test
+and the grid2d checkpoint in the resume test are therefore still open.
+
+- Energy session: the last compiling run stopped on unresolved `semio_plugin`, `semio_framework_pack_json`,
+  `semio_framework_value_derive` (manifest reset by the replica; declared again, and `keep-dependencies.py` now restores it) and
+  `cannot find pack in semio_os_kernel` (crate not identified; to be re-read from the next run).
+- Lockfile `✏️s/Cargo.lock` pinned to cached versions for offline builds: `ar_archive_writer` 0.5.3, `kamadak-exif` 0.6.1,
+  `plist` 1.10.1.
+- Edits for others' unfinished `ArtifactCanonicalJsonText::Octets` variant in the energy snapshot pack and native-extent files.
+- One-pass check: `python3 aggregate-check.py --editors <G's crate names>` writes `🗑️generated/G/aggregate` (239 crates,
+  lockfile from the hub); it covers the dependencies of the 48 editor plugin components. It checks the native target, not
+  `wasm32-wasip2`, and not the three-line cdylib entry files of the components.
+- Tests in one go: `sh inference-tests.sh`.
+
+## LoadDocument as a history event: design (not implemented, no store file changed)
+1. Event: 8th `HistoryTransition` kind `Load { packDigest, lineId }`; the pack is one content-addressed `.spr` snapshot record per digest, and travels with the envelope on the wire.
+2. Fold: a `Load` enters the `(hlt, id)` order as an entry without mutations (id = transition id), so applied line, changes, checkpoints, alternatives, checkout, revert and reinstate work unchanged.
+3. Replay: the base is the last applied `Load` (else genesis); only edits after it replay. One `effective_base(applied) -> (snapshot, start)` serves every engine.
+4. Undo/redo: no inverse operations; reverting the `Load` replays from the earlier base. Restore of an older edit is unchanged.
+5. Compaction: a snapshot record stays while any applied, redo or checkpoint line names its digest.
+6. Supersede: an input before an applied `Load` no longer reaches the head; history preview says so.
+7. Hub merge: peers' edits ordered after the `Load` apply to the loaded snapshot (failures become today's conflicts); edits ordered before it but unseen by its author open a `Degraded` conflict.
+8. Codecs: transition codec (+ controlled decoder) and `.spr` record set, version raised once; `.ops` text; TypeScript fold twin; fixtures by hand.
+9. Tests: fixture edits → load → edits → undo past load → checkout before → redo; Rust + TS fold against an independent replay; codec round trip.
+10. Cost measured in the code: genesis is read at about 25 places across cold, paged hydration, initialization, reprojection, checkout, checkpoint-read and config replay;
+11. and `edit_ids_for_changes` and the retained readers assume every applied id has a ledger edit. Missing one gives a wrong document silently, so it needs compile and test turns of its own.
+12. Order: (a) replication transition + fold + TS twin + fixtures; (b) `.spr`/wire record; (c) store replay engines; (d) guest `LoadDocument`, shell and gateway routes (tell A, E, B first).
+
+## LoadDocument step 1: landed (unbuilt)
+
+- Rust `🔨️modules/📡️replication/🔗️causal/🔀️transition/📥️load/🦀️.rs`: `HistoryLoad { pack_digest, line_id }`, `HISTORY_LOAD_TAG = 7`, `history_load_digest`, `encode/decode_history_load`, `history_replay_base`. TypeScript twin in `📡️replication/🟦️.ts`. Fixture `🔗️causal/🧪️tests/🧫️fixtures/🧫️history-load/🔣️.json`; tests in the companion unit test and `🧪️tests/🧪️history-load/🟦️.ts` (oracle `@noble/hashes`).
+- Deliberately not a `HistoryTransition` variant yet (replaces item 1 of the design for this step): `decode_history_transition` still refuses tag 7, so no store can silently accept a load it does not replay. The variant joins in the step that changes replay.
+- Checks: parse check of the 3 Rust files passed; TypeScript 22/22 passed with Bun (3 new), via a ticket-local vitest config because the module config needs a repo-supplied Vitest policy. Rust test not compiled or run.
+
+## Places that read the initial snapshot
+
+Paths under `🛍️products/💻️os/🔨️modules/` unless stated. "Base" means one new accessor `replay_base(applied) -> (snapshot, start)` built on `history_replay_base`; it becomes the only way to obtain a replay start. The genesis **digest** stays the document identity everywhere.
+
+| # | Place (file:line, function) | Change |
+|---|---|---|
+| 1 | store/🧾️document/…/📦️pack-scan-and-fold:179 `step_bind_genesis` | current = base plus replayed suffix, not genesis |
+| 2 | same:156 | none (identity digest); decode load packs before this phase |
+| 3 | store/🧾️document/…/🔁️replay-and-targets:24 `EditReplay::new_counted` | start from base/start |
+| 4 | store/🧩️composition/👥️space-member/…/🧾️document:48 `advance_document_snapshot` | `from` default = base of the requested prefix; `edit_ids_for_changes` (:8) and 🪪️member-facets/🧊️reference:276 skip load ids |
+| 5 | store/🚪️io/📝️text/🗒️text-files…:226 `loaded_history_replay` | base/suffix |
+| 6 | same:376 `print_document_text_with` | keeps printing genesis; ops text gains the load line, the file set gains the load packs |
+| 7 | store/🚪️io/📝️text/📦️document-spr-pack…:294 `print_document_pack` | genesis stays; the .spr must carry every referenced load pack |
+| 8 | store/🚪️io/📝️text/🔁️replay-ops…:329 `discard_parsed_envelope` | also retire load-pack owners |
+| 9 | store/📦️codec/🏭️factory:105 `compile_dsl_impl` | none if the mirror means "initial"; otherwise mirror the base |
+| 10 | same:350 `store_from_pair` (agent E) | decode load records before the first replay |
+| 11 | store/✉️envelope:262 `try_into_fresh_snapshot` | also require no transitions/loads |
+| 12 | store/🏗️initialization/🔁️replay:527 `bind_genesis` | runtime current = base plus suffix |
+| 13 | store/⚙️engine/🗄️stage/…/🗄️durable-group:288, 327, 334 | pointer test "is this the genesis Arc" becomes "is envelope-owned" (genesis or a load snapshot), otherwise a load snapshot is retired twice |
+| 14 | store/⚙️engine/🧯️close:165 | same ownership helper |
+| 15 | …/🎞️live/…/📸️snapshot-reads…:97, 120, 153, 162, 259, 301 | same ownership helper |
+| 16 | store/⚙️engine/🔭️derived-replay/📸️checkpoint-read:29 | preview state = base of the checkpoint's prefix |
+| 17 | …/🎞️event-sourced-history-reprojection:93 `live_prefix_state` | start = max(ring entry, base); ring entries below the base are unusable |
+| 18 | same:295 `prefix_state_recorded` | same rule for every candidate, including live and tail-undo |
+| 19 | same:491 `live_base` | same rule |
+| 20 | …/🛰️history-lane-commands…:247 `accept_quarantined_events` | suffix replay from base |
+| 21 | …/🧮️time-travel-reads…:176 `refuse_blocking_history` | report replay from base |
+| 22 | store/⚙️engine/📥️lifted/…/🌱️runtime-seed…:104, 119 | current and report replay from base (:105, :245 are identity) |
+| 23 | …/🗑️store-wire-scratch-owner-and-fold-history:244 `fold_history` and 🚦️cursor-admission…:62 | cold projection from base; every caller is covered by this |
+| 24 | …/📒️store-log-operations:611 `verify_genesis`, backbone relay and bootstrap (`persist_genesis`, `install_artifact_bootstrap`) | genesis messages unchanged; load packs need their own delivery (backbone, folder actor, bootstrap) |
+| 25 | `🌎️hub/🧩️compositions/🌍️gis/💡️inference`:135, 144, 209 `current_parent` (agent A) | current parent = base plus suffix |
+| 26 | `🌎️hub/…/📜️space-manifest`:246, `📂️open-space`:55 | already read genesis while ignoring edits; should read the current document |
+| 27 | Undo/revert users of `edit.inverse` (store engine: 🧳️bundle, 📬️store-owners-batch…, 📒️store-log-operations:79, 🖱️store-cursor-operations:584, 📣️replay-invalidation…:243, 🛰️history-lane…:276) | a load has no inverse: reverting it replays from the earlier base |
+
+No change: composition genesis builders (`🌱️local-genesis`, `🌱️genesis`), plugin ingress `A::genesis()` (ordinary edits).
+
+## Property test: every fast path equals full replay
+
+- **Oracle:** a test-only pure fold: genesis, then every applied id in order (edit applies, load replaces). No cache, ring, inverse or base helper.
+- **Generator:** fixed list of seeds plus one env-overridable seed; steps drawn from apply, undo, redo, checkpoint, branch, checkout, repin, supersede, load, concurrent peer merge (both delivery orders), compaction, close and reopen. A failing run prints the seed and the shortest failing step prefix.
+- **Sentinel:** genesis holds a marker entity that no loaded pack contains, and each load pack holds its own marker. A path that starts in the wrong place shows a wrong marker even when the later edits coincide.
+- **After every step compare with the oracle:** live `current`; tail-undo cache; every prefix-ring entry; `live_base` and `prefix_state_recorded` for every length; `replay_suffix_partitioned` from every k; `fold_history`; cold reopen from the pair (`store_from_pair`, hydration runtime, initialization runtime); `.ops` text round trip; checkpoint-read and member-store projection of every checkpoint; hub `current_parent`; forward prefix digests against a freshly computed chain; the TypeScript fold on the same trace.
+- **So a place cannot be missed:**
+  1. Make `genesis.facts().snapshot()/share_snapshot()` crate-private behind `replay_base` and `identity_snapshot`; a source-scan test holds the callers of `identity_snapshot` to a neutral JSON allow-list, so a new reader fails the test until someone classifies it.
+  2. Each fast path counts "served after a load"; the test fails when any counter is zero at the end, so an unexercised path cannot pass by default.
+  3. Retirement is closed at the end of every run, which catches a load snapshot freed twice or leaked (rows 13 to 15).
+
+## Action audit of editors a–l
+
+Script: `T/action-audit.py` (`python3 <T>/action-audit.py --plugins <regex> [--editor <regex>] [--summary|--json]`). It reads the sources; ids come from the 12-20 composed descriptors plus sources, so it is heuristic. Verified only by `rustc -Zparse-crate-root-only`; no Cargo build, no tests.
+
+| Editor | Fixed | Left, and why |
+| --- | --- | --- |
+| cad | approval `loadRawRequest`; arguments of 18 actions | — |
+| fem 2d, 3d | solver settings of `setAnalysisSettings`; 3d `addMaterial` `nu`, `rho` | `field`/`value` (the single-control form of the same settings); 2d `rotate`/`scale`/`translate` out-of-plane axes |
+| flow | arguments of `addWidget`, `runExtensionAction`, `removeGeneration`, `renameGeneration`, `updateGenerationValues` | script still lists the three generate-mode commands: it does not read `.with_args` on `mode_command` |
+| gis | approval `importElevationGrid`, `importGeoJson`; arguments of `openSource`, `patchPositions`, `patchRoute`, `patchRoutes` | `positions` is the object form of `positionsJson` |
+| architect | approval `importProgramRequest` | — |
+| lowpoly | approval `loadMeshRequest`; `setActiveObject`, `setActivePaintLayer` | script still lists aliases the bridge folds (`id`, `index`) |
+| animate | `addTile`, `deleteTile`, `patchTileCrops`, `renameTiles` | — |
+| demonstrator | `changeSchema`, `setActiveExample` | — |
+| forms | `discardResponse` | — |
+| imperative | `addStep` position, `addStepAt`, `moveStep`, `moveStepAt`, `removeStepAt`, `setStepParams`, `setStepParamsAt` | — |
+| layout | description of `pickImage` | — |
+| block 2d, 3d, 5d | arguments of every finding | — |
+| dag | `addNode` position, `moveMediaNode`, `renameDagNode`, `patchDagNodes` | — |
+| draw | no findings | — |
+| energy | no change | 10 listed descriptions come from the stale descriptor; sources generate description and approval per mutation |
+| bim | not changed (edited by others) | 8 listed descriptions come from the stale descriptor; sources generate them |
+
+Judgement calls: an action that opens a file picker whose file replaces content needs approval; additive imports and asset swaps do not (undo reverts them); values the host injects (`phase`, `reason`, `windowId`, `sourceRevision`) are not arguments; alternative spellings of one argument are declared once.
+
+Edited in G's range before the split was applied: approval lines in procedural `generation3d` (`importDocumentRequest`) and process `process3d` (`loadModelRequest`); `seed` argument of mathematical `setAlgorithm`.
+
+## LoadDocument step 2: the load in the fold (landed); steps 3+ not written
+
+- Landed: `history_load_fold_edit(load, actor, timestamp)` in `📡️replication/🔗️causal/🔀️transition/📥️load/🦀️.rs` presents a load to the existing fold as an edit whose one operation is the load's transition id. The fold itself is unchanged.
+- Fixture: `history` in `🧫️history-load/🔣️.json` (edit, commit, load, edit, undo, undo of the load, redo, and the checkpoint before the load). Rust test `a_load_is_an_undoable_entry_and_keeps_earlier_checkpoints` runs it through the real fold; TypeScript replays every listed state (history load 4/4 passed with Node and Vitest).
+- Unverified: the Rust code and test are only parse-checked.
+- Not written: the store replay, the `.spr`/wire record, the guest `LoadDocument` path and the MCP `history_get`/`history_apply` rows. Loading still discards earlier checkpoints.
+- Reason: the replay base has to replace genesis at the 27 places above, inside retained-ownership and retirement code that several owners are editing. A missed place gives a wrong document without an error, and an unbuilt mistake there stops every plugin build. It needs compile and test turns on the store.
+- Consequence: the store is part of every plugin component, so a plugin baseline built before step 3 has to be rebuilt after it.
+- Next, in order: (3) `.spr` load record and transition variant, refused by stores until (4); (4) `replay_base(applied)` in the store with the full-replay property test above; (5) guest, shell, gateway and MCP rows. Step 3 is where channel version 26 changes.
+
+## LoadDocument store step: not written (answer to the decision to stage it)
+
+- Nothing was staged under `T/🗑️generated/D/load-document/`. Store replay, `.spr` record, guest load path and MCP rows are not written: it is a change through about 50 store and plugin files that read `edit.forwards` or genesis, and I could not do it completely and correctly in this turn. A partial merge would give wrong documents without an error.
+- The plugin baseline should not wait for it.
+- Choice A: an owner with a fresh context does the designed store replay with compile turns; plugins are rebuilt once more afterwards.
+- Choice B (much smaller, changes the approved design): the load record keeps the previous document archive (`pack`, `spr`); undo of the load loads that archive back. No replay change. Earlier checkpoints are kept, but reachable only after undoing the load, and concurrent peer edits across a load need their own rule.
+- Test lines for what exists (unbuilt):
+  - `cargo test -p semio-framework-replication-history-tests history_load`
+  - `cargo test -p semio-framework-replication-history-tests a_load_is_an_undoable_entry`
+  - TypeScript: Vitest over `📡️replication/🟦️.ts`, name filter `history load`.
+- No package named `semio-os-store` was found in the manifests under `🧰️framework/🛍️products/💻️os`.
+
+## Norm crates (round 44)
+
+Cause: machines with an older state republished over newer norm publications (g1-m07 at ~1797506630 over g1-m08; g1-m02/m04 at ~1797682560 over g1-m16). Restored the newer published versions; all touched paths are in `kept-files.txt`. Scripts and evidence: `🗑️generated/D/` (`reverts.py`, `scan2.py`, `restore.py`, `put.py`, `sym.py`, `scan.py`, `lost2.json`).
+
+Written by hand, because no published version contains it:
+
+- en1993: `thermal_plate_case`, `restrained_fire_bar_case`, `transient_restrained_bar_case`, the two module mounts and 30 input rows (`📚️inputs/🦀️.rs` and `🔣️.json`). The catalogue, solvers and tests had arrived without them.
+- `NativeRetirementDecodeControl::receive_settled_receipt_effect_preserving` (value, `🛬️decode/♻️retirement/🦀️.rs`), which din4108 `zones-none.rs` calls; no published version has it. Test added later, see below.
+- din4108 `maximum_bytes: SOURCE.len() as u64`; en1997 `pub mod eccentricity`; din18599 and din16798 module mounts; en1998 `-catalogue-inputs` dependency and `-pipe`/`-tank` crate names.
+
+Open:
+
+- Nothing was compiled or tested; parse checks only.
+- The en1993 C93-36 expectation is settled, see below.
+- Not restored (the newer side looks deliberate, from g1-m14/m17): compliance incremental units, `⚖️compliance/🦀️.rs`, din4108 evaluation-work and zones-none-admission, en1998 subset `Cargo.toml`.
+- en1998 and other fixture JSON that went back and forth was left as it is.
+
+## Norm crates that round 44 never reached (static check, nothing compiled or run)
+
+Method: `🗑️generated/D/check.cjs` (tree-sitter: paths and names, call arity, struct fields, variants, trait members and arity, include targets, crate dependencies) over the dependents of the 17 failed crates and what they depend on (145 crates, now 0 findings), a key comparison of every norm app-surface macro call (`macro-keys.py`, 0 mismatches), and `batches.py`/`remaining.py` for publications lost by overwrite. The checker does not infer types: type, borrow and trait-bound errors can only show in a build.
+
+Fixed:
+- din18599: the photovoltaic operating mode (grid export) was in the editor, tests and fixtures, but a later publication of the same machine (g1-m08) had dropped it from the model, checks, SQLite io and schemas. Merged back into the current files: model enum and field, `din18599.9.photovoltaic.full-grid-export` check, SQLite column (Rust, SQL, TS), GraphQL, Proto, TS and JSON schemas, compliance test, four fixtures; `potsdam_pv_irradiation_kwh_m2` re-exported. If the removal was intended, this merge is the thing to undo.
+- stdio step geometry: `📤️session-delivery` existed but was not mounted (ISO 16757 editor and the brep test import `StepSessionDelivery`); mounted, `semio-framework-job` added.
+- iso16757 editor `Cargo.toml`: added the field-meta, handcrafted and spec-trace dependencies.
+- C93-36: `en1993-c93-36/derive.py` (standard library only, from EN 1993-1-2 §3.2.1, Table 3.1, §3.4.1.1, §4.2.5.1) gives an end temperature of 445.44501420550273 °C for 10 kW/m², 100 1/m, 1800 s; +273.15 is exactly the expected 718.5950142055027. The expectation was right and the evaluator wrong: it emitted °C where a `Quantity` is SI (kelvin). Fixed in the evaluator; test and inputs unchanged. No third-party solver is installed (no scipy); the script cross-checks the temperature with an enthalpy integral (445.266 °C).
+- Test for `receive_settled_receipt_effect_preserving` on the retirement loan: `retirement_loan_preserves_its_own_post_after_the_settled_one` in `🏭️construction/📦️effect/🧪️tests/retained-outcome.rs`.
+
+Not changed:
+- The older °C temperature quantities are fixed; see the next section.
+- `semio-framework-3d-brep-engine` mounted `wire_topology` before its file existed (another worker was writing it); the file is there now.
+
+## °C in temperature quantities (static only, nothing compiled or run)
+
+Unit: `Quantity` is documented "SI units", `UnitId::Celsius.to_si` adds 273.15 and `format_quantity` prints temperature quantities with "K". The report quantities are therefore kelvin. The fields `fireExposures[].designTemperature` (en1993) and `thetaA` (en1999) stay °C (field-meta `UnitId::Celsius`).
+
+No comparison mixed °C with K: both sides were °C everywhere, so no pass/fail changes. Wrong were the unit of the values (500 °C shown as "500.00 K") and, once corrected, the utilisation, which is now the ratio of absolute temperatures.
+
+Changed results (every value +273.15; utilisation = (θ+273.15)/(θcr+273.15)):
+
+| Row | Utilisation before → after |
+|---|---|
+| en1993 `1-2.theta`, showcase fire-ss | 0.8286 → 0.8786 |
+| en1993 `1-2.theta`, families-fail fire-1 | 1.8700 → 1.5610 |
+| en1999 `1-2.fire.theta-cr`, two feature rows | 2.0923 → 1.5556, 0.2047 → 0.5447 |
+| en1999 golden scene (check marker, 7 strips) | 0.48 → 0.73, 2.77/2.78 → 1.92/1.93 |
+| en1994 `1-2.4.3.theta`, golden scene | 0.31 → 0.54 |
+| catalogue C93-13, C94-12 | same rule |
+
+A failing check stays failing, but the utilisation is now closer to 1, and a passing one can cross a near-limit warning threshold.
+
+Remedy write-back: `applyRemedy` wrote `required` unchanged into the field, which would have put kelvin into the °C fields. `remedy_value` (app-surface edit commands) converts when `current` is the field's value in kelvin. The en1993 design-temperature remedy now takes `current` from the field, not from the computed steel temperature.
+
+Consumers converted: en1999 strip bindings and fire diagrams, en1993/en1999 diagram marker utilisations, the en1993 and en1999 Python oracles, two feature files, two golden scenes (edited by hand, byte comparison not run).
+
+Fixtures: `🧪️tests/🧫️fixtures/🌡️temperature-remedy/🔣️.json` (write-back) and en1993 `📇️catalogue/🧪️tests/critical-temperature.json` (row and check, with the °C ratio beside it). Independent numbers: `en1993-c93-36/derive.py`.
+
+Other norms: en1991 and din4108 already emit kelvin; en1992, en1995 and din18599 have no temperature quantity rows. Still °C and outside this request: din16798 (`🏠️zone-evaluation`) and vdi3805 (`🔥️heat-generator-and-operative-sheet-checks`). Their temperature differences (night setback) are correct.
+
+## Round 53 norm errors (nothing compiled by this owner; parse and static checks only)
+
+- en1998: `KINDS` lacked the six tank-shell kinds (368 against 374 group leaves); appended. All five `order = KINDS` norms now have one kind per leaf, none unknown or repeated; the other norms' catalogues match their leaf folders.
+- din16798: the live schema, SQLite, wire, spec-trace and mutation files were a later partial redo (VE-31..33 only) on top of the g1-m07 rollback, so VE-28..30 and VE-34..54 (ventilation effectiveness, inspection evidence) were gone while leaves, checks, oracles and fixtures still used them. Restored the pre-rollback publication of 234 files, keeping the one later change (`artifact_persisted_binary_operation`). `check.cjs`: 0 din16798 findings.
+- iso16757: the binary mutation codec now writes and reads `remove-selection-constraint.expectedId`.
+- stdio step geometry: a later write had dropped the `📤️session-delivery` mount again; re-added.
+- Open, iso16757 editor: `ArtifactCommandWork::uses_claimed_completion` / `step_with_completion` are not in the live trait (g1-m08 versions had them, later g1-server/g1-m14 versions do not) and `ArtifactOutputChunks::original_next_push_demands` is in no stored version of the media declaration.
+- Open, din4108 editor: the job package compiles `⏱️context/🪟️facade/🦀️.rs`, which does not export `OriginalNativeFrameStatus`/`Source`/`Outcome`, `OriginalObservedReceivingPoll`, `OriginalObservedReceivingOutcomeExt`, `NativeRetirementDecodeControl` or the two decoder-failure projections; the publisher added them to the unmounted `⏱️context/🦀️.rs`, and `🛬️observed` is mounted only there. `ZoneRecoveryPostOwner::drive_after_retirement`, `drive_owned_take_retirement`, `drive_owned_clear_retirement` are in no version of `zones-none-admission.rs`, and `sliced_receiving_quote` is private.
+
+## iso16757 and din4108 editors in the build copy (live untouched; files in `overlay-by-hand/`)
+
+No older coherent state fits: the stored and git-base versions are the same rework, so the features were ported.
+
+- iso16757 `exportStepGeometry` / `exportIfcGeometry`: `step_with_completion` + `uses_claimed_completion` → `step()` returning `CompleteDownload`; `next_original_push_demands`; `📤️step-output/📬️publication.rs` (claimed-completion publication) is no longer included. Both actions work; nothing refused.
+- din4108 `evaluateUnits`: the `build_selected_evaluation_job` override and `🎯️evaluation-work` modules are removed from the copy, so it runs through the same retained command as the other norm editors. Nothing refused. Lost until the framework side is published: the sliced zones-none evaluation with its own progress and cancellation (needs OriginalNativeFrame*, OriginalObservedReceiving*, NativeRetirementDecodeControl, `ZoneRecoveryPostOwner::drive_*retirement`).
+- Checked with plain `rustc --emit=metadata` against the existing round metadata (no Cargo): both editors and both hub norm editor apps type- and borrow-check with 0 errors. Not run: tests, the whole `semio-hub-norm` composition. `🏭️bridge` depends only on mutations/models (unaffected).

@@ -85,6 +85,19 @@ enum Drag {
     Scale { id: String, window: PaperRect, pad: f64, scale: u32, to: u32 },
 }
 
+/// 🖱️ What a context menu opened at `pointer` selects first on a sheet: the viewport a left click picks there, nothing on a selected one, on its scale handle or on the bare paper.
+pub fn context_pick(ctx: &ToolContext<'_>, pointer: &Pointer) -> Step {
+    let Some(layout) = layout(ctx) else { return Step::default() };
+    let reach = pointer.tolerance * PICK_PIXELS;
+    if layout.viewports.iter().any(|placed| ctx.selected.contains(&placed.viewport) && dist(sheet::handle_of(&placed.window), pointer.at) <= reach) {
+        return Step::default();
+    }
+    match sheet::pick(layout, pointer.at, 0.0) {
+        Some(placed) if !ctx.selected.contains(&placed.viewport) => Step::select(vec![("viewport".to_string(), placed.viewport.clone())], "replace"),
+        _ => Step::default(),
+    }
+}
+
 /// 🖱️ The select tool of the sheet window: pick, move and scale viewports.
 #[derive(Default)]
 pub struct Arrange {
@@ -152,7 +165,8 @@ impl Tool for Arrange {
                 self.drag = Drag::Idle;
                 Step::default()
             }
-            ToolEvent::Double(_) | ToolEvent::Finish => Step::default(),
+            ToolEvent::Double(pointer) => super::text::under(ctx, pointer.at, pointer.tolerance).map_or_else(Step::default, |(element, at)| super::text::open(ctx, &element, at)),
+            ToolEvent::Finish => Step::default(),
         }
     }
 

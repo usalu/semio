@@ -1,0 +1,136 @@
+{
+  "cases": [
+    {
+      "id": "complete",
+      "args": [
+        {
+          "id": "view",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "options": [
+              "top",
+              "front"
+            ]
+          }
+        }
+      ],
+      "binding": {
+        "view": "top"
+      },
+      "runs": true
+    },
+    {
+      "id": "unknown choice",
+      "args": [
+        {
+          "id": "view",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "options": [
+              "top",
+              "front"
+            ]
+          }
+        }
+      ],
+      "binding": {
+        "view": "sideways"
+      },
+      "runs": false
+    },
+    {
+      "id": "missing required",
+      "args": [
+        {
+          "id": "view",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "options": [
+              "top",
+              "front"
+            ]
+          }
+        }
+      ],
+      "binding": {
+        "other": "top"
+      },
+      "runs": false
+    },
+    {
+      "id": "no arguments",
+      "args": [
+        {
+          "id": "view",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "options": [
+              "top",
+              "front"
+            ]
+          }
+        }
+      ],
+      "binding": null,
+      "runs": false
+    },
+    {
+      "id": "optional left out",
+      "args": [
+        {
+          "id": "view",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "options": [
+              "top",
+              "front"
+            ]
+          }
+        },
+        {
+          "id": "height",
+          "required": false,
+          "schema": {
+            "type": "number"
+          }
+        }
+      ],
+      "binding": {
+        "view": "front"
+      },
+      "runs": true
+    },
+    {
+      "id": "second required missing",
+      "args": [
+        {
+          "id": "view",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "options": [
+              "top",
+              "front"
+            ]
+          }
+        },
+        {
+          "id": "height",
+          "required": true,
+          "schema": {
+            "type": "number"
+          }
+        }
+      ],
+      "binding": {
+        "view": "front"
+      },
+      "runs": false
+    }
+  ]
+}

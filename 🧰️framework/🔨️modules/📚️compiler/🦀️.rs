@@ -23,6 +23,7 @@ pub struct CompilerFonts<'a> {
     serif: Font<'a>,
     mono: Font<'a>,
     emoji: Font<'a>,
+    emoji_outline: std::sync::OnceLock<Font<'a>>,
 }
 
 /// 🔨️ `wasm32-wasip2` arm: no glyph engine is linked on this target, so there is nothing to
@@ -52,7 +53,31 @@ impl<'a> CompilerFonts<'a> {
     /// 📖️ Parses the Math, Serif, Mono and Emoji faces out of `set`; the host keeps the bytes alive.
     pub fn parse(set: &FontSet<'a>) -> Result<Self, FontParseError> {
         let face = |role: FontRole| Font::from_bytes(set.get(role), 0).ok_or(FontParseError { role });
-        Ok(Self { math: face(FontRole::Math)?, serif: face(FontRole::Serif)?, mono: face(FontRole::Mono)?, emoji: face(FontRole::Emoji)? })
+        Ok(Self { math: face(FontRole::Math)?, serif: face(FontRole::Serif)?, mono: face(FontRole::Mono)?, emoji: face(FontRole::Emoji)?, emoji_outline: std::sync::OnceLock::new() })
+    }
+
+    /// 🔌️ Adds the monochrome outline face behind the colour emoji face; the first face that parses stays. Answers whether one is attached.
+    pub fn attach_emoji_outline(&self, bytes: &'a [u8]) -> bool {
+        if self.emoji_outline.get().is_none() {
+            if let Some(face) = Font::from_bytes(bytes, 0) {
+                let _ = self.emoji_outline.set(face);
+            }
+        }
+        self.has_emoji_outline()
+    }
+
+    pub fn has_emoji_outline(&self) -> bool {
+        self.emoji_outline.get().is_some()
+    }
+
+    /// 🎨️ Whether the colour emoji face covers every cluster of `text`.
+    pub fn colour_emoji_covers(&self, text: &str) -> bool {
+        crate::emoji::colour_covers(&self.emoji, text)
+    }
+
+    /// 🖼️ The colour bitmap (PNG) of `text` when it is one cluster the colour face covers.
+    pub fn colour_emoji_png(&self, text: &str) -> Option<Vec<u8>> {
+        crate::emoji::colour_emoji_png(&self.emoji, text)
     }
 
     fn layout_context(&self) -> FontContext<'_> {
@@ -69,6 +94,22 @@ impl<'a> CompilerFonts<'a> {
 
     pub const fn estimate_only() -> Self {
         Self { bytes: std::marker::PhantomData }
+    }
+
+    pub fn attach_emoji_outline(&self, _bytes: &'a [u8]) -> bool {
+        false
+    }
+
+    pub fn has_emoji_outline(&self) -> bool {
+        false
+    }
+
+    pub fn colour_emoji_covers(&self, _text: &str) -> bool {
+        true
+    }
+
+    pub fn colour_emoji_png(&self, _text: &str) -> Option<Vec<u8>> {
+        None
     }
 }
 //#endregion 🔖️Fonts
@@ -132,12 +173,12 @@ pub fn compile_text_to_svg(fonts: &CompilerFonts<'_>, text: &str, options: Snipp
     render_to_svg(fonts, &box_, options)
 }
 
-/// 😀️ Renders arbitrary emoji `text` (see [`crate::math::layout_raw_emoji`]) to a
-/// standalone SVG string.
+/// 😀️ Renders arbitrary emoji `text` to a standalone SVG string, each cluster by the face that covers it (see
+/// [`crate::emoji`]); monochrome glyphs are `currentColor`.
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
 pub fn compile_emoji_to_svg(fonts: &CompilerFonts<'_>, text: &str, options: SnippetOptions) -> SvgSnippet {
-    let box_ = crate::math::layout_raw_emoji(&fonts.layout_context(), text);
-    render_to_svg(fonts, &box_, options)
+    let faces = crate::emoji::EmojiFaces { colour: &fonts.emoji, outline: fonts.emoji_outline.get(), label: &fonts.mono };
+    SvgSnippet { svg: crate::emoji::emoji_svg(&faces, text, options.font_size_pt, options.margin_pt) }
 }
 
 /// 💻️ Renders arbitrary `code` (not parsed — see [`crate::math::layout_raw_code`]) via the

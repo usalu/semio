@@ -1,0 +1,72 @@
+{
+  "budget": 1000,
+  "bytes": "byte i = (seed * 31 + i * 7 + (i >> 8)) mod 256",
+  "blobs": {
+    "a": { "seed": 1, "length": 400, "hash": "a178c3ec188cc8bfd7c3d308bb3464fe9df25c4ef8f4ca25a7968773d49b0b39" },
+    "b": { "seed": 2, "length": 400, "hash": "080d645f29322d7ec6a3d8f31fe4434e5c55d01dda06d29ecf6252f428e80f5c" },
+    "c": { "seed": 3, "length": 400, "hash": "c9fcf575117e60ccd1a32337b1b103ef4440bd612c57521ff1873a704f73c4a6" },
+    "d": { "seed": 4, "length": 400, "hash": "781e3f7e1a15801a2bf75315e364031ad75fafc8038acf1b463fbf5abfdbbfbc" },
+    "e": { "seed": 5, "length": 400, "hash": "9244102eeaacf377b53994822bec1441fa272b69e4a8c488e11cc1c24520b14f" },
+    "tile": { "seed": 9, "length": 65536, "hash": "d7b2e3df1d777a7d2982e6656cc5918b95c5cc6fb33c58d064898e5ac085152e" }
+  },
+  "scenarios": [
+    {
+      "name": "eviction never takes a pinned blob",
+      "steps": [
+        { "pin": "edit-1", "blobs": ["a", "b", "c"] },
+        { "cache": ["d"] },
+        { "cache": ["e"] },
+        { "cache": ["tile"] }
+      ],
+      "pinned": { "a": ["edit-1"], "b": ["edit-1"], "c": ["edit-1"] },
+      "cache": ["d", "e"]
+    },
+    {
+      "name": "the cache gives up its least recently used blob",
+      "steps": [{ "cache": ["a"] }, { "cache": ["b"] }, { "read": "a" }, { "cache": ["c"] }],
+      "pinned": {},
+      "cache": ["a", "c"]
+    },
+    {
+      "name": "a blob moves to the cache once every holder is acknowledged",
+      "steps": [{ "pin": "edit-1", "blobs": ["a", "b"] }, { "pin": "edit-2", "blobs": ["b", "c"] }, { "acknowledge": "edit-1" }],
+      "pinned": { "b": ["edit-2"], "c": ["edit-2"] },
+      "cache": ["a"]
+    },
+    {
+      "name": "acknowledged blobs become evictable",
+      "steps": [{ "pin": "edit-1", "blobs": ["a", "b", "c"] }, { "acknowledge": "edit-1" }],
+      "pinned": {},
+      "cache": ["a", "c"]
+    },
+    {
+      "name": "a crash between blob and log keeps the blob pinned",
+      "steps": [{ "pin": "edit-1", "blobs": ["a"] }, { "reopen": true }, { "read": "a" }],
+      "pinned": { "a": ["edit-1"] },
+      "cache": []
+    },
+    {
+      "name": "a cached blob that is named again is pinned again",
+      "steps": [{ "cache": ["a"] }, { "hold": "edit-1", "blobs": ["a"], "missing": [] }, { "hold": "edit-2", "blobs": ["a", "d"], "missing": ["d"] }, { "cache": ["a"] }],
+      "pinned": { "a": ["edit-1"] },
+      "cache": []
+    },
+    {
+      "name": "a full quota refuses the write and keeps pinned blobs",
+      "steps": [{ "quota": 900 }, { "pin": "edit-1", "blobs": ["a", "b"] }, { "pin": "edit-2", "blobs": ["c"], "refused": "storage.full" }],
+      "pinned": { "a": ["edit-1"], "b": ["edit-1"] },
+      "cache": []
+    },
+    {
+      "name": "a full quota gives up cache entries before refusing",
+      "steps": [{ "quota": 1300 }, { "cache": ["d"] }, { "cache": ["e"] }, { "pin": "edit-1", "blobs": ["a", "b"] }],
+      "pinned": { "a": ["edit-1"], "b": ["edit-1"] },
+      "cache": []
+    }
+  ],
+  "faults": {
+    "storage.full": { "en": "Not enough storage for this change. Free space and try again.", "de": "Nicht genug Speicherplatz für diese Änderung. Speicherplatz freigeben und erneut versuchen." },
+    "storage.failed": { "en": "Local storage is not available.", "de": "Der lokale Speicher ist nicht verfügbar." },
+    "blob.hash-mismatch": { "en": "This data is damaged and was refused.", "de": "Diese Daten sind beschädigt und wurden abgelehnt." }
+  }
+}

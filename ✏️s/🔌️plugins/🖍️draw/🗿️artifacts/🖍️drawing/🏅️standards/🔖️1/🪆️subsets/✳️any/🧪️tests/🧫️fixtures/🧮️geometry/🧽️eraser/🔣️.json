@@ -1,0 +1,7 @@
+[
+  {"name": "line-split", "radius": 2, "trail": [[10, -5], [10, 5]], "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [20, 0]}], "expected": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [8, 0]}, {"kind": "move", "to": [12, 0]}, {"kind": "line", "to": [20, 0]}]},
+  {"name": "end-trimmed", "radius": 4, "trail": [[20, 0]], "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [20, 0]}], "expected": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [16, 0]}]},
+  {"name": "all-erased", "radius": 30, "trail": [[10, 0]], "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [20, 0]}], "expected": []},
+  {"name": "closed-square-opened", "radius": 1, "trail": [[5, -3], [5, 3]], "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [10, 0]}, {"kind": "line", "to": [10, 10]}, {"kind": "line", "to": [0, 10]}, {"kind": "close"}], "expected": [{"kind": "move", "to": [6, 0]}, {"kind": "line", "to": [10, 0]}, {"kind": "line", "to": [10, 10]}, {"kind": "line", "to": [0, 10]}, {"kind": "line", "to": [0, 0]}, {"kind": "line", "to": [4, 0]}]},
+  {"name": "missed", "radius": 2, "trail": [[0, 50], [20, 50]], "segments": [{"kind": "move", "to": [0, 0]}, {"kind": "line", "to": [20, 0]}], "expected": null}
+]

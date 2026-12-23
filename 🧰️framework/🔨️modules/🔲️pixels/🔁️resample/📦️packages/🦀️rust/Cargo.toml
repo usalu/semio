@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-pixels-resample"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Windowed, resumable resize, free transform and canvas placement of RGBA8 pixels with identical bytes on every platform"
+
+[package.metadata.semio]
+role = "framework"
+id = "pixels-resample"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pixels = { path = "../../../📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-hash = { path = "../../../../🔏️hash/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

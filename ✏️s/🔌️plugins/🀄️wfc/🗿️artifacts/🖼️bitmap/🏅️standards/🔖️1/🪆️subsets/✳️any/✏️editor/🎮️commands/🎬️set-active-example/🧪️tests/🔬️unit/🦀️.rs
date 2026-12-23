@@ -1,4 +1,4 @@
-//! 🧪️ `setActiveExample` — an example switch is one undoable mutation batch (a load only for a pristine placeholder), and nothing at all
+//! 🧪️ `setActiveExample` — an example switch is one undoable mutation batch from any document, and nothing at all
 //! when the document already IS the requested example.
 
 use crate::schema::snapshot::BitmapSnapshot;
@@ -23,7 +23,7 @@ fn re_selecting_the_document_s_own_example_answers_nothing() {
 }
 
 #[test]
-fn switching_between_the_two_examples_is_one_undoable_mutation_batch_and_never_a_load() {
+fn switching_between_the_two_examples_is_one_undoable_mutation_batch() {
     let rooms = crate::examples::rooms_16::snapshot();
     let flowers = crate::examples::flowers_24::snapshot();
     for (current, target, id) in [(&rooms, &flowers, crate::examples::flowers_24::ID), (&flowers, &rooms, crate::examples::rooms_16::ID)] {
@@ -42,6 +42,7 @@ fn switching_between_the_two_examples_is_one_undoable_mutation_batch_and_never_a
 fn a_switch_keeps_authored_pins_and_pixels_recoverable_through_the_inverse() {
     let mut authored = crate::examples::rooms_16::snapshot();
     authored.pinned = vec![crate::schema::snapshot::BitmapPinnedPixel { x: 1, y: 1, color: 0 }];
+    authored.restricted = vec![crate::schema::snapshot::BitmapRestrictedPixel { x: 2, y: 2, color: 0 }, crate::schema::snapshot::BitmapRestrictedPixel { x: 2, y: 2, color: 1 }];
     authored.input.pixels[0] = ((usize::from(authored.input.pixels[0]) + 1) % authored.input.palette.len()) as u8;
     let emit = answer(&authored, crate::examples::flowers_24::ID);
     let mut state = authored.clone();
@@ -60,10 +61,22 @@ fn a_switch_keeps_authored_pins_and_pixels_recoverable_through_the_inverse() {
 }
 
 #[test]
-fn a_pristine_placeholder_is_replaced_by_one_load_document_effect() {
-    let emit = answer(&BitmapSnapshot::default(), crate::examples::rooms_16::ID);
-    assert!(emit.artifact_mutations.is_empty());
-    assert!(matches!(emit.effects.as_slice(), [semio_framework::kernel::Effect::LoadDocument { .. }]));
+fn loading_over_the_default_document_is_one_batch_whose_inverse_brings_the_default_back() {
+    for id in [crate::examples::rooms_16::ID, crate::examples::flowers_24::ID] {
+        let emit = answer(&BitmapSnapshot::default(), id);
+        assert!(emit.effects.is_empty() && !emit.artifact_mutations.is_empty(), "{id}");
+        let mut state = BitmapSnapshot::default();
+        let mut inverses = Vec::new();
+        for mutation in &emit.artifact_mutations {
+            inverses.push(inverse_bitmap_mutation(&state, mutation).expect("every step has an inverse"));
+            state = vcs::apply_mutation(&state, mutation).expect("the step applies").0;
+        }
+        assert_eq!(state, example_snapshot(id).expect("a bundled example"), "{id}");
+        for mutation in inverses.into_iter().rev().flatten() {
+            state = vcs::apply_mutation(&state, &mutation).expect("the inverse applies").0;
+        }
+        assert_eq!(state, BitmapSnapshot::default(), "{id}");
+    }
 }
 
 #[test]

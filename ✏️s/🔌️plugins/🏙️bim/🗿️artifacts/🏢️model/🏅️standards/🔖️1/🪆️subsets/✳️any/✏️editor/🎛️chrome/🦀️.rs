@@ -48,6 +48,8 @@ pub struct Facts {
     pub checking: Option<u8>,
     pub library: Vec<String>,
     pub options: Vec<(String, String)>,
+    /// 👪️ The name of the group whose members are being edited.
+    pub group: Option<String>,
 }
 
 /// 🧾️ The facts of the addressed window that its own config and the app config hold; the caller adds the selection, the step and the library.
@@ -68,7 +70,7 @@ pub fn facts(snapshot: &ModelSnapshot, cfg: &ConfigView<'_, BimConfig>, view_sta
         }
         _ => 0,
     };
-    Facts { plan_storey: plan_storey(snapshot, cfg, view_state), hidden, options: cfg.snapshot.entries(), ..Facts::default() }
+    Facts { plan_storey: plan_storey(snapshot, cfg, view_state), hidden, options: cfg.snapshot.entries(), group: snapshot.groups.get(&cfg.snapshot.entered_group).map(|group| group.name.clone()), ..Facts::default() }
 }
 
 /// 🪛️ The armed tool of the addressed window: its row, when the window is one the tool works in.
@@ -164,6 +166,10 @@ pub fn engagements<'a>(snapshot: &ModelSnapshot, view_state: &ViewModel, facts: 
         if let Some(group) = tool_options::group_of(row.id) {
             lines.push(line(&format!("{window}.type"), type_in_use(snapshot, labels, group, facts)));
         }
+    }
+    if let Some(group) = &facts.group {
+        let id = if armed.is_some() { format!("{window}.group") } else { "engagement-step".to_string() };
+        lines.push(line(&id, BimLabels::named(labels.status_group, group)));
     }
     lines.push(line(&format!("{window}.status"), status(snapshot, view_state, facts.plan_storey.as_deref(), facts.selected, facts.hidden)));
     lines.push(match found.into() {

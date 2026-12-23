@@ -167,7 +167,7 @@ struct NestedOwners{first:Vec<u8>,second:Vec<Vec<u8>>,third:(Vec<u8>,Vec<u8>)}
 fn stalled_close_of_nested_record_owners_releases_every_level_without_panicking(){
  for healthy in [0usize,1,2,3,5]{
   let turns=std::cell::Cell::new(0usize);
-  let(result,(requested,released))=observed(||retire_funded(NestedOwners{first:vec![1;64],second:vec![vec![2;32],vec![3;16]],third:(vec![4;8],vec![5;8])},|grant|{let turn=turns.get();turns.set(turn+1);if turn<healthy{grant}else{RetainedCloneGrant{maximum_items:0,..grant}}},&mut semio_framework_pixels::BlockingTurns::new(1<<40)));
+  let(result,(requested,released))=observed(||retire_funded(NestedOwners{first:vec![1;70_000],second:vec![vec![2;40_000],vec![3;40_000]],third:(vec![4;70_000],vec![5;70_000])},|grant|{let turn=turns.get();turns.set(turn+1);if turn<healthy{grant}else{RetainedCloneGrant{maximum_items:0,..grant}}},&mut semio_framework_pixels::BlockingTurns::new(1<<40)));
   assert_eq!(result,Err(ImageDecodeError::Invalid("Decode job close stalled")),"healthy turns {healthy}");assert_eq!(requested,released,"healthy turns {healthy} leaked");
  }
 }

@@ -114,3 +114,9 @@ async fn create_flow_viewer_builds_a_definition_for_the_viewer_role() {
 async fn viewer_dialect_matches_the_artifact_coordinate() {
     assert_eq!(<FlowViewer as ArtifactViewer>::DIALECT, FLOW_DIALECT);
 }
+
+/// 🚧️ No declared action of this viewer leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<FlowViewer>>(create_flow_viewer).await;
+}

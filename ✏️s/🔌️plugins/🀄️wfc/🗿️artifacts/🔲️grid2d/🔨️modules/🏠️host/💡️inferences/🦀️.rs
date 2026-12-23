@@ -260,6 +260,19 @@ impl Grid2dInferenceJob {
         Grid2dInferenceJobRun::Staged
     }
 
+    /// 🧯️ Why the last solve failed, `None` for a solved or unfinished one.
+    pub fn failure(&self) -> Option<wfc::job::WfcFailureKind> {
+        self.failure
+    }
+
+    /// 🧪️ Narrows the freshly compiled child to `scope` and reports whether there was one; a test-law hook, not part of the job surface.
+    #[doc(hidden)]
+    pub fn narrow_for_laws(&mut self, scope: Vec<wfc::ids::NodeId>) -> bool {
+        let narrowed = self.child.take().map(|child| child.with_scope(Some(scope)));
+        self.child = narrowed;
+        self.child.is_some()
+    }
+
     pub(crate) fn preview_due(&self, now_ms: u64) -> bool {
         self.last_preview_ms.is_none() || self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL || self.last_preview_ms.is_some_and(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS)
     }
@@ -339,7 +352,7 @@ impl Grid2dInferenceJob {
                     let fixed = std::mem::take(&mut self.fixed);
                     let initial = problem::initial_domains(&self.snapshot, &self.tile_of);
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(wfc::job::WfcRestore::new(self.operation, model, topology, self.snapshot.solver.job_config(), initial, fixed, checkpoint)?);
+                        self.restore = Some(wfc::job::WfcRestore::new(self.operation, model, topology, self.snapshot.solver.job_config(), initial, fixed, checkpoint)?.with_scope(None));
                         self.stage = Grid2dInferenceStage::Restore;
                     } else {
                         self.child = Some(wfc::job::WfcJob::new(self.operation, model, topology, self.snapshot.solver.job_config(), initial, fixed));
@@ -646,14 +659,10 @@ impl Grid2dInferenceJob {
                     Some(InferenceChildEnd::Complete)
                 } else {
                     if let Some(JobOutcomeBorrow::Fault { detail, .. }) = &result {
-            if wfc::job::payload_equals(detail,b"wfc-unsatisfiable") {
-                Some(InferenceChildEnd::Failed(wfc::job::WfcFailureKind::Unsatisfiable))
-            } else {
-                None
-            }
-        } else {
-            None
-        }
+                        [wfc::job::WfcFailureKind::Unsatisfiable, wfc::job::WfcFailureKind::BacktrackBudgetExhausted, wfc::job::WfcFailureKind::AttemptsExhausted].into_iter().find(|kind| wfc::job::payload_equals(detail, kind.code().as_bytes())).map(InferenceChildEnd::Failed)
+                    } else {
+                        None
+                    }
                 };
                 if let Some(end) = end {
                     self.child_end = Some(end);
@@ -839,19 +848,27 @@ pub fn solve_with_job(snapshot: &Grid2dSnapshot) -> Result<Grid2dInferenceCommit
     solve_with_clock(snapshot, semio_framework_job::default_now_us)
 }
 
+/// 🏋️ Lifetime fuel, retained items and wall time of one headless solve: cells times patterns with a margin, never below the small-document floor.
+pub fn headless_budget(cells: u64, patterns: u64) -> (u64, usize, u64) {
+    let work = cells.saturating_mul(patterns.max(1));
+    let fuel = work.saturating_mul(16).max(100_000_000);
+    (fuel, usize::try_from(work.saturating_mul(8)).unwrap_or(usize::MAX).max(16_000_000), fuel / 100_000_000 * 60_000_000)
+}
+
 /// 🧮️ The same headless adapter driven by an injected clock, so correctness laws run on
 /// [`semio_framework_job::logical_now_us`] and never on a descheduled thread's wall clock.
 #[cfg(any(test, feature = "testkit"))]
 pub fn solve_with_clock(snapshot: &Grid2dSnapshot, now_us: fn() -> Option<u64>) -> Result<Grid2dInferenceCommit, semio_s_plugin_wfc_engine::job::HeadlessFailure<Grid2dInferenceJob, Grid2dInferenceCommit>> {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
     let job = Grid2dInferenceJob::new(operation, Grid2dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
+    let (lifetime_fuel, maximum_items, lifetime_budget_us) = headless_budget(u64::from(snapshot.width) * u64::from(snapshot.height), snapshot.tiles.len() as u64);
     wfc::job::run_headless_supervised(
         job,
         operation,
         now_us,
         wfc::job::HeadlessSite { site: "wfc.grid2d.inference.headless", label: "grid2d-inference-headless", stage: semio_framework_job::InteractiveStage::UserVisibleSimStep, fuel_per_step: HEADLESS_FUEL_PER_STEP, step_budget_us: HEADLESS_STEP_BUDGET_US,
-            retained_stock: semio_framework_job::RetainedCloneGrant { maximum_items: 16_000_000, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 256 },
-            lifetime_fuel: 100_000_000, lifetime_budget_us: 60_000_000,
+            retained_stock: semio_framework_job::RetainedCloneGrant { maximum_items, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 256 },
+            lifetime_fuel, lifetime_budget_us,
         },
         |_job| None,
         |_job, outcome| {

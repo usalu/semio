@@ -1,0 +1,325 @@
+{
+  "shots": [
+    "a",
+    "b",
+    "c"
+  ],
+  "delete": [
+    {
+      "name": "the active middle shot hands activity to the next one",
+      "active": "b",
+      "shotIds": [
+        "b"
+      ],
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/1"
+        }
+      ],
+      "order": [
+        "a",
+        "c"
+      ],
+      "expectActive": "c"
+    },
+    {
+      "name": "the active last shot hands activity to the one before",
+      "active": "c",
+      "shotIds": [
+        "c"
+      ],
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/2"
+        }
+      ],
+      "order": [
+        "a",
+        "b"
+      ],
+      "expectActive": "b"
+    },
+    {
+      "name": "another shot leaves the active one",
+      "active": "a",
+      "shotIds": [
+        "b",
+        "c"
+      ],
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/2"
+        },
+        {
+          "op": "remove",
+          "path": "/1"
+        }
+      ],
+      "order": [
+        "a"
+      ],
+      "expectActive": "a"
+    },
+    {
+      "name": "no shot left means no active shot",
+      "active": "a",
+      "shotIds": [
+        "a",
+        "b",
+        "c"
+      ],
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/2"
+        },
+        {
+          "op": "remove",
+          "path": "/1"
+        },
+        {
+          "op": "remove",
+          "path": "/0"
+        }
+      ],
+      "order": [],
+      "expectActive": ""
+    }
+  ],
+  "move": [
+    {
+      "name": "one shot up",
+      "shotIds": [
+        "c"
+      ],
+      "direction": "up",
+      "patch": [
+        {
+          "op": "move",
+          "from": "/2",
+          "path": "/1"
+        }
+      ],
+      "order": [
+        "a",
+        "c",
+        "b"
+      ]
+    },
+    {
+      "name": "the first shot stays at the top",
+      "shotIds": [
+        "a"
+      ],
+      "direction": "up",
+      "patch": [],
+      "order": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "name": "two neighbours move down together",
+      "shotIds": [
+        "a",
+        "b"
+      ],
+      "direction": "down",
+      "patch": [
+        {
+          "op": "move",
+          "from": "/2",
+          "path": "/0"
+        }
+      ],
+      "order": [
+        "c",
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "a block at the bottom stays",
+      "shotIds": [
+        "b",
+        "c"
+      ],
+      "direction": "down",
+      "patch": [],
+      "order": [
+        "a",
+        "b",
+        "c"
+      ]
+    }
+  ],
+  "duplicate": [
+    {
+      "name": "a copy follows its source",
+      "shotIds": [
+        "a"
+      ],
+      "patch": [
+        {
+          "op": "add",
+          "path": "/1",
+          "value": "a2"
+        }
+      ],
+      "order": [
+        "a",
+        "a2",
+        "b",
+        "c"
+      ],
+      "selected": [
+        "a2"
+      ]
+    },
+    {
+      "name": "several copies follow their sources",
+      "shotIds": [
+        "a",
+        "c"
+      ],
+      "patch": [
+        {
+          "op": "add",
+          "path": "/1",
+          "value": "a2"
+        },
+        {
+          "op": "add",
+          "path": "/4",
+          "value": "c2"
+        }
+      ],
+      "order": [
+        "a",
+        "a2",
+        "b",
+        "c",
+        "c2"
+      ],
+      "selected": [
+        "a2",
+        "c2"
+      ]
+    }
+  ],
+  "sheet": {
+    "start": {
+      "width": 1200,
+      "height": 900
+    },
+    "cases": [
+      {
+        "name": "millimetres become pixels at 96 dpi",
+        "field": "widthMm",
+        "value": "210",
+        "width": 794,
+        "height": 900
+      },
+      {
+        "name": "height in millimetres",
+        "field": "heightMm",
+        "value": "297",
+        "width": 1200,
+        "height": 1123
+      },
+      {
+        "name": "a finer resolution keeps the millimetres",
+        "field": "resolution",
+        "value": "300",
+        "width": 3750,
+        "height": 2813,
+        "resolution": 300
+      },
+      {
+        "name": "a scale keeps the pixels",
+        "field": "scale",
+        "value": "50",
+        "width": 1200,
+        "height": 900,
+        "scale": 50
+      }
+    ],
+    "refused": [
+      {
+        "field": "resolution",
+        "value": "0"
+      },
+      {
+        "field": "resolution",
+        "value": "2401"
+      },
+      {
+        "field": "scale",
+        "value": "0"
+      },
+      {
+        "field": "widthMm",
+        "value": "-1"
+      },
+      {
+        "field": "widthMm",
+        "value": ""
+      }
+    ]
+  },
+  "styles": [
+    {
+      "preset": "lineDrawing",
+      "sets": {
+        "fill": false,
+        "visibleLines": true,
+        "hiddenLines": false
+      },
+      "fillStyle": "shaded"
+    },
+    {
+      "preset": "hiddenLine",
+      "sets": {
+        "fill": true,
+        "fillStyle": "flat",
+        "fillColor": "#ffffff",
+        "fillOpacity": 1,
+        "visibleLines": true,
+        "hiddenLines": false
+      },
+      "fillStyle": "flat"
+    },
+    {
+      "preset": "tones",
+      "sets": {
+        "fill": true,
+        "fillStyle": "tones",
+        "fillOpacity": 1,
+        "visibleLines": true,
+        "hiddenLines": false
+      },
+      "fillStyle": "tones"
+    },
+    {
+      "preset": "shaded",
+      "sets": {
+        "fill": true,
+        "fillStyle": "shaded",
+        "fillOpacity": 1,
+        "visibleLines": true,
+        "hiddenLines": false
+      },
+      "fillStyle": "shaded"
+    }
+  ],
+  "newShot": {
+    "format": "svg",
+    "width": 1200,
+    "height": 900,
+    "autoFit": true
+  }
+}

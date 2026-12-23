@@ -134,6 +134,10 @@ export interface HubConnectionValueV1 {
   signIn(credential: Readonly<{ email: string; password: string }>): void;
   cancelSignIn(): void;
   signOut(): void;
+  /** ✋️ Set while sign-out waits for the person: how many edits the hub has not acknowledged. */
+  readonly unsentEditsAtSignOut: number | null;
+  staySignedIn(): void;
+  discardAndSignOut(): void;
   refreshSpaces(): void;
   /** 👥️ Re-reads the roster for one space; `null` clears it. */
   watchSpaceMembers(spaceId: string | null): void;

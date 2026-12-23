@@ -232,6 +232,9 @@ fn the_shells_own_accelerator_chords_are_reserved_from_the_app_keybinding_loop()
     let reserved = reserved_shell_chords_v1(&pairs(&block["shellTable"]), &pairs(&block["overrides"]));
     let expected: std::collections::BTreeSet<String> = block["expected"].as_array().expect("⌨️ fixture expected").iter().map(|chord| chord.as_str().expect("⌨️ fixture chord").to_string()).collect();
     assert_eq!(reserved, expected, "🛡️ the reserved set agrees with the React twin");
+    let yielding: std::collections::BTreeSet<&str> = block["yielding"].as_array().expect("⌨️ fixture yielding").iter().map(|id| id.as_str().expect("⌨️ fixture control")).collect();
+    let live: std::collections::BTreeSet<&str> = semio_renderer_wgpu_shell_chrome_state::SHELL_SHORTCUT_ROWS.iter().filter(|(id, _)| semio_renderer_wgpu_shell_pointer::shell_shortcut_for_control_id(id).is_some_and(|shortcut| shortcut.yields_to_app())).map(|(id, _)| *id).collect();
+    assert_eq!(live, yielding, "🔙️ the shortcuts that yield are the fixture's controls");
     for case in block["cases"].as_array().expect("⌨️ fixture reserved-chord rows") {
         let chord = case["chord"].as_str().expect("⌨️ fixture chord");
         assert_eq!(chord_carries_accelerator_v1(chord), case["accelerator"].as_bool().expect("⌨️ fixture accelerator"), "{chord}: accelerator");

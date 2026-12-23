@@ -1,0 +1,111 @@
+{
+  "description": "A small DXF with every entity kind the drawing reads. Expected values are worked out by hand: an arc is split every 5 degrees; a bulge of 1 is a counter-clockwise half circle; the DOOR block line is scaled 2, turned 90 degrees and set at (10, 0); layer 0 inside a block takes the insert's layer.",
+  "text": "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nBLOCKS\n0\nBLOCK\n2\nDOOR\n10\n0\n20\n0\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n1\n21\n0\n0\nENDBLK\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nA-WALL\n10\n0\n20\n0\n11\n4000\n21\n0\n0\nLWPOLYLINE\n8\nA-WALL\n90\n4\n70\n1\n10\n0\n20\n0\n10\n10\n20\n0\n10\n10\n20\n5\n10\n0\n20\n5\n0\nLWPOLYLINE\n8\nBULGE\n90\n2\n70\n0\n10\n0\n20\n0\n42\n1\n10\n2\n20\n0\n0\nARC\n8\nARC\n10\n0\n20\n0\n40\n1\n50\n0\n51\n90\n0\nARC\n8\nMIRROR\n10\n0\n20\n0\n40\n1\n50\n0\n51\n90\n230\n-1\n0\nPOLYLINE\n8\nOLD\n66\n1\n70\n0\n0\nVERTEX\n8\nOLD\n10\n1\n20\n1\n0\nVERTEX\n8\nOLD\n10\n2\n20\n3\n0\nSEQEND\n0\nINSERT\n8\nA-DOOR\n2\nDOOR\n10\n10\n20\n0\n41\n2\n42\n2\n50\n90\n0\nMTEXT\n8\nNOTES\n1\nhello\n0\nENDSEC\n0\nEOF\n",
+  "unitMetres": 0.001,
+  "segments": 79,
+  "skipped": {
+    "MTEXT": 1
+  },
+  "layers": {
+    "A-DOOR": [
+      {
+        "closed": false,
+        "count": 2,
+        "first": [
+          10,
+          0
+        ],
+        "last": [
+          10,
+          2
+        ]
+      }
+    ],
+    "A-WALL": [
+      {
+        "closed": false,
+        "count": 2,
+        "first": [
+          0,
+          0
+        ],
+        "last": [
+          4000,
+          0
+        ]
+      },
+      {
+        "closed": true,
+        "count": 4,
+        "first": [
+          0,
+          0
+        ],
+        "last": [
+          0,
+          5
+        ]
+      }
+    ],
+    "ARC": [
+      {
+        "closed": false,
+        "count": 19,
+        "first": [
+          1,
+          0
+        ],
+        "last": [
+          0,
+          1
+        ]
+      }
+    ],
+    "BULGE": [
+      {
+        "closed": false,
+        "count": 37,
+        "first": [
+          0,
+          0
+        ],
+        "last": [
+          2,
+          0
+        ],
+        "through": [
+          1,
+          -1
+        ]
+      }
+    ],
+    "MIRROR": [
+      {
+        "closed": false,
+        "count": 19,
+        "first": [
+          -1,
+          0
+        ],
+        "last": [
+          0,
+          1
+        ]
+      }
+    ],
+    "OLD": [
+      {
+        "closed": false,
+        "count": 2,
+        "first": [
+          1,
+          1
+        ],
+        "last": [
+          2,
+          3
+        ]
+      }
+    ]
+  }
+}

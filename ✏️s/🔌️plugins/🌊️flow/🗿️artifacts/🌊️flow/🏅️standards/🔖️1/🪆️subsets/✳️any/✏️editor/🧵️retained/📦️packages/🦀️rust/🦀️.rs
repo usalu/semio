@@ -13,7 +13,7 @@ pub mod schema {
 pub use semio_s_artifact_flow_flow_schema::{FLOW_DOCUMENT_SCHEMA, FlowWorkingScene};
 pub use semio_s_artifact_flow_flow_inferences::editor::flow::editor_vocabulary::{FLOW_STORE_MAX_SCENE_ITEMS, FLOW_STORE_MAX_TEXT_BYTES};
 pub use semio_s_artifact_flow_flow_editor_publication as child_publication;
-pub use editor::flow::commands::{add_widget, connect_media_ports, disconnect, evaluate, flow_eval_resolve, flow_eval_tick, node_graph_edit, remove_widget, reorganize};
+pub use editor::flow::commands::{add_widget, connect_media_ports, disconnect, evaluate, flow_eval_cancel, flow_eval_resolve, flow_eval_tick, flow_tessellate_resolve, node_graph_edit, remove_widget, reorganize};
 
 #[path = "."]
 pub mod standards {
@@ -50,7 +50,9 @@ pub mod editor {
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::disconnect;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::duplicate_widget;
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::evaluate;
+            pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::flow_eval_cancel;
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::flow_eval_resolve;
+            pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::flow_tessellate_resolve;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::flow_eval_tick;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::focus_selection;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::move_media_node;
@@ -62,17 +64,18 @@ pub mod editor {
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::rename_flow_widget;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::reorganize;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::replace_image;
-            pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::run_extension_action;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_active_example;
+            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::artifact_access;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_catalogue_sections;
+            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_cluster_view;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_factor;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_snap_enabled;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_grid_visible;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_lod_mode;
+            pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_preview_mesh;
             pub use semio_s_artifact_flow_flow_mutations::editor::flow::commands::set_preview_off;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::set_proximity_distance;
             pub use semio_s_artifact_flow_flow_viewer::editor::flow::commands::spotlight_commit;
-            pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::toggle_extension;
             pub use semio_s_artifact_flow_flow_editor_leaves::editor::flow::commands::set_contributions;
         }
         #[path = "."]
@@ -93,8 +96,8 @@ pub mod editor {
 }
 
 /// 🧩️ The editor application shape every Flow retained command is generic over: the aggregated command, snapshot and mutation of the Flow document.
-pub trait FlowApp: semio_plugin::ArtifactEditor<Snapshot = FlowSnapshot, Mutation = FlowMutation, Command = FlowCommand, ConfigMutation = semio_plugin::NoConfigMutation, DraftMutation = semio_plugin::NoConfigMutation> {}
-impl<A> FlowApp for A where A: semio_plugin::ArtifactEditor<Snapshot = FlowSnapshot, Mutation = FlowMutation, Command = FlowCommand, ConfigMutation = semio_plugin::NoConfigMutation, DraftMutation = semio_plugin::NoConfigMutation> {}
+pub trait FlowApp: semio_plugin::ArtifactEditor<Snapshot = FlowSnapshot, Mutation = FlowMutation, Command = FlowCommand, ConfigMutation = semio_plugin::NoConfigMutation, DraftMutation = semio_plugin::NoConfigMutation, Presence = semio_s_artifact_flow_flow_inferences::editor::flow::presence::FlowPresence, PresenceMutation = semio_s_artifact_flow_flow_inferences::editor::flow::presence::FlowPresenceMutation> {}
+impl<A> FlowApp for A where A: semio_plugin::ArtifactEditor<Snapshot = FlowSnapshot, Mutation = FlowMutation, Command = FlowCommand, ConfigMutation = semio_plugin::NoConfigMutation, DraftMutation = semio_plugin::NoConfigMutation, Presence = semio_s_artifact_flow_flow_inferences::editor::flow::presence::FlowPresence, PresenceMutation = semio_s_artifact_flow_flow_inferences::editor::flow::presence::FlowPresenceMutation> {}
 
 #[path = "../../../🕹️flow-command/🦀️.rs"]
 mod flow_command;

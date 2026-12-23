@@ -4,12 +4,35 @@
 mod schema;
 pub use schema::*;
 
-use std::collections::HashMap;
 use semio_framework_artifact_flow_flow::CameraJson;
 
+/// 🪆️ The cluster level a window shows: the clusters stepped into, each with the item and round chosen there.
+#[derive(Default, serde::Deserialize)]
+pub struct FlowClusterView {
+    pub path: Vec<String>,
+    #[serde(default)]
+    pub picks: Vec<FlowClusterPick>,
+    #[serde(default)]
+    pub count: usize,
+}
+
+impl FlowClusterView {
+    /// 👣️ One `(cluster, item, round)` per step down.
+    pub fn level_picks(&self) -> Vec<(String, usize, usize)> {
+        self.path.iter().enumerate().map(|(depth, id)| { let pick = self.picks.get(depth).copied().unwrap_or_default(); (id.clone(), pick.item, pick.round) }).collect()
+    }
+}
+
+/// 🔢️ The instance of one cluster level a window shows.
+#[derive(Clone, Copy, Default, serde::Deserialize)]
+pub struct FlowClusterPick {
+    pub item: usize,
+    pub round: usize,
+}
+
 impl FlowMainWindowConfig {
-    pub fn automation_enabled(&self) -> HashMap<String, bool> {
-        serde_json::from_str(&self.automation_enabled_json).unwrap_or_default()
+    pub fn cluster_view(&self) -> FlowClusterView {
+        serde_json::from_str(&self.cluster_view_json).unwrap_or_default()
     }
 }
 
@@ -42,7 +65,9 @@ semio_os_kernel::config_record! {
         grid_snap_enabled: bool => SetGridSnapEnabled "set-grid-snap-enabled",
         grid_factor: f64 => SetGridFactor "set-grid-factor",
         catalogue_sections_json: String => SetCatalogueSectionsJson "set-catalogue-sections-json",
-        automation_enabled_json: String => SetAutomationEnabledJson "set-automation-enabled-json",
+        cluster_view_json: String => SetClusterViewJson "set-cluster-view-json",
+        preview_display: String => SetPreviewDisplay "set-preview-display",
+        preview_quality: String => SetPreviewQuality "set-preview-quality",
     },
 }
 

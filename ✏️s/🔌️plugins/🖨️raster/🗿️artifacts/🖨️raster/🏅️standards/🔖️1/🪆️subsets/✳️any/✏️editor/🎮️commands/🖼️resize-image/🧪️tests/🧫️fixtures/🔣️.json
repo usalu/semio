@@ -1,0 +1,18 @@
+{
+  "sides": [
+    { "side": 4, "ratio": 2, "expected": 8 },
+    { "side": 5, "ratio": 0.5, "expected": 3 },
+    { "side": 3, "ratio": 0.01, "expected": 1 }
+  ],
+  "placements": [
+    { "ratio": [2, 2], "placement": { "x": 10, "y": -6, "a": 1, "b": 0, "c": 0, "d": 1 }, "expected": { "x": 20, "y": -12, "a": 1, "b": 0, "c": 0, "d": 1 } },
+    { "ratio": [2, 0.5], "placement": { "x": 10, "y": -6, "a": 0, "b": 1, "c": -1, "d": 0 }, "expected": { "x": 20, "y": -3, "a": 0, "b": 0.25, "c": -4, "d": 0 } },
+    { "ratio": [3, 1], "placement": { "x": 1, "y": 1, "a": 2, "b": 0.5, "c": 0.25, "d": 1 }, "expected": { "x": 3, "y": 1, "a": 2, "b": 0.16666666666666666, "c": 0.75, "d": 1 } }
+  ],
+  "guides": {
+    "ratio": [2, 0.5],
+    "before": [{ "axis": "vertical", "position": 12.5 }, { "axis": "horizontal", "position": -8 }, { "axis": "vertical", "position": 900000 }],
+    "after": [{ "axis": "vertical", "position": 25 }, { "axis": "horizontal", "position": -4 }, { "axis": "vertical", "position": 1000000 }]
+  },
+  "upscale": { "width": 4, "height": 3, "factor": 3 }
+}

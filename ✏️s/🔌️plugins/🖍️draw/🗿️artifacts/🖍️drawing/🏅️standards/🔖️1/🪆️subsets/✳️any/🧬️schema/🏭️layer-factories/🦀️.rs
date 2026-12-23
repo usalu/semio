@@ -95,18 +95,21 @@ pub fn create_drawing_text_layer(identity: DrawingIdentity, name: &str) -> Drawi
             opacity: 1.0,
             blend_mode: "normal".into(),
             transform: default_drawing_transform(),
-            attributes: DrawingAttributes { fill_rule: crate::fill_rule::FillRule::Evenodd, fill: Some(FillStyle::Solid { color: [0.0, 0.0, 0.0, 1.0] }), stroke: None },
+            attributes: DrawingAttributes { fill_rule: crate::fill_rule::FillRule::Evenodd, fill: Some(FillStyle::Solid { color: [0.0, 0.0, 0.0, 1.0] }), stroke: None, compositing: None },
         },
         x: 0.0,
         y: 0.0,
         content: "Text".into(),
         size: 24.0,
         font_family:crate::DrawingFontFamily::Anta,
+        typography: None,
+        path: None,
     })
 }
 
 pub fn create_drawing_image_layer(identity: DrawingIdentity, name: &str, image_key: &str) -> DrawingLayerNode {
     DrawingLayerNode::Image(DrawingImageBody {
+        crop: None,
         base: DrawingLayerBase {
             id: identity.into_key(),
             name: name.into(),
@@ -126,9 +129,9 @@ pub fn create_drawing_image_layer(identity: DrawingIdentity, name: &str, image_k
 pub fn create_layer_by_kind(identity: DrawingIdentity, kind: &str) -> DrawingLayerNode {
     if let Some(shape_kind) = kind.strip_prefix("shape:") {
         return match shape_kind {
-            "rect" => create_drawing_shape_layer_rect(identity, "Rectangle"),
+            "rect" => create_drawing_shape_layer_rect(identity, ""),
             "ellipse" => DrawingLayerNode::Shape(DrawingShapeBody {
-                base: default_layer_base(identity, "Ellipse"),
+                base: default_layer_base(identity, ""),
                 shape_kind: "ellipse".into(),
                 rect: None,
                 ellipse: Some(DrawingEllipse { cx: 0.0, cy: 0.0, rx: 64.0, ry: 48.0 }),
@@ -136,9 +139,9 @@ pub fn create_layer_by_kind(identity: DrawingIdentity, kind: &str) -> DrawingLay
                 line: None,
                 polygon: None,
             }),
-            "line" => DrawingLayerNode::Shape(DrawingShapeBody { base: default_layer_base(identity, "Line"), shape_kind: "line".into(), rect: None, ellipse: None, circle: None, line: Some(DrawingLine { x1: 0.0, y1: 0.0, x2: 128.0, y2: 0.0 }), polygon: None }),
+            "line" => DrawingLayerNode::Shape(DrawingShapeBody { base: default_layer_base(identity, ""), shape_kind: "line".into(), rect: None, ellipse: None, circle: None, line: Some(DrawingLine { x1: 0.0, y1: 0.0, x2: 128.0, y2: 0.0 }), polygon: None }),
             "polygon" => DrawingLayerNode::Shape(DrawingShapeBody {
-                base: default_layer_base(identity, "Polygon"),
+                base: default_layer_base(identity, ""),
                 shape_kind: "polygon".into(),
                 rect: None,
                 ellipse: None,
@@ -150,13 +153,13 @@ pub fn create_layer_by_kind(identity: DrawingIdentity, kind: &str) -> DrawingLay
         };
     }
     match kind {
-        "path" => create_drawing_path_layer(identity, "Path", Vec::new().into()),
-        "text" => create_drawing_text_layer(identity, "Text"),
-        "image" => create_drawing_image_layer(identity, "Image", "image-source"),
-        "group" => create_drawing_group_layer(identity, "Group"),
-        "boolean" => create_drawing_boolean_layer(identity, "Boolean", "union", Vec::new().into()),
-        "trace" => create_drawing_trace_layer(identity, "Trace", "trace-source"),
-        _ => create_drawing_path_layer(identity, "Path", Vec::new().into()),
+        "path" => create_drawing_path_layer(identity, "", Vec::new().into()),
+        "text" => create_drawing_text_layer(identity, ""),
+        "image" => create_drawing_image_layer(identity, "", "image-source"),
+        "group" => create_drawing_group_layer(identity, ""),
+        "boolean" => create_drawing_boolean_layer(identity, "", "union", Vec::new().into()),
+        "trace" => create_drawing_trace_layer(identity, "", "trace-source"),
+        _ => create_drawing_path_layer(identity, "", Vec::new().into()),
     }
 }
 //#endregion 🔖️Tree

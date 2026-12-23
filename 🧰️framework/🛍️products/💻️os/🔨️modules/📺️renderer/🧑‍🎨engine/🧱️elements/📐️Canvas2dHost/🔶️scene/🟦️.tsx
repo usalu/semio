@@ -1,4 +1,5 @@
 /** 🔶️ The scene phase of Canvas2dHost. */
+import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "../../⚛️react-port/🟦️.ts";
 import { measureWindowChromeInsets, useCanvasAppearanceSync, useLabel, useShellScopeOptional } from "@semio-tech/ui-react";
 import type { WasmCanvasSession } from "@semio-tech/framework/canvas/react-renderer";
@@ -6,12 +7,14 @@ import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-h
 import { useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { useLocalPresenceActorIdV1, usePresenceRuntimeKeyV1 } from "../../👕️canvas-presence/🟦️.tsx";
 import { PRESENCE_VIEW_PUBLISH_MIN_INTERVAL_MS, clearLocalPresenceWindowViewV1, publishLocalPresenceWindowViewV1 } from "../../👕️canvas-presence/🟦️.ts";
-import { type CanvasCamera, sameCanvasCamera, screenToWorldLogical } from "../📷️camera-math/🟦️.ts";
+import { type CanvasCamera, sameCanvasCamera, screenToWorldLogical, observedCameraRefV1 } from "../📷️camera-math/🟦️.ts";
 import type { CanvasLayerRecord } from "../🖍️layer-paint/🟦️.ts";
 import { JsonLayersCanvasSession } from "../🗂️layers-session/🟦️.ts";
+import { touchAddsToSelectionV1 } from "../../🎛️gesture-bar/🟦️.tsx";
 import { canvasFitKeyScopeV1, trackCanvasSpaceV1 } from "../🧭️navigation/🟦️.ts";
+import { isEditableEventTarget } from "../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { registerGestureProbeV1 } from "../../🏛️ShellHost/⌨️gesture-keys/🟦️.ts";
-import { CAMERA_SYNC_DEBOUNCE_MS } from "../🟢️shared/🟦️.tsx";
+import { createCameraCommitV1 } from "../🟢️shared/🟦️.tsx";
 import { CameraPublicationScopeContext, Canvas2dCameraSyncContext, Canvas2dWindowInputContext, registerCameraPublication } from "../📷️camera-owner/🟦️.ts";
 
 const MAXIMUM_PENDING_CAMERA_PUBLICATIONS = 32;
@@ -42,7 +45,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   const emptySceneLabel = useLabel("ui.host.emptyScene");
   const sceneCamera = useMemo(() => ({ x: scene?.cameraX ?? 0, y: scene?.cameraY ?? 0, zoom: scene?.zoom ?? 1 }), [scene?.cameraX, scene?.cameraY, scene?.zoom]);
   const hasScene = Boolean(scene);
-  const cameraRef = useRef<CanvasCamera>(sceneCamera);
+  const [cameraRef] = useState(() => observedCameraRefV1(sceneCamera));
   const lastSceneCamera = useRef<CanvasCamera>(sceneCamera);
   const lastFraming = useRef(scene?.framing);
   const dispatchedCameras = useRef<CameraPublication[]>([]);
@@ -54,7 +57,8 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
     if (session instanceof JsonLayersCanvasSession) demandingSessionRef.current = session;
   }, []);
   const containerRef = useRef<HTMLDivElement>(null);
-  const cameraSyncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cameraCommit = useMemo(() => createCameraCommitV1(() => publishDueCameraRef.current()), []);
+  useEffect(() => cameraCommit.watch(() => containerRef.current), [cameraCommit]);
   const dragOverStateRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const [contextMenu, setContextMenu] = useState<(SurfaceContextMenuResult & { readonly x: number; readonly y: number }) | null>(null);
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
@@ -110,7 +114,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   }, [publishCanvasPresenceView]);
   const activeUtility = useMemo(() => {
     try {
-      const layers = JSON.parse(scene?.layersJson ?? "[]") as readonly { readonly role?: string; readonly utility?: string }[];
+      const layers = canvas2dLayerRecords(scene?.layersJson ?? "[]") as readonly { readonly role?: string; readonly utility?: string }[];
       return layers.find((layer) => layer.role === "meta")?.utility;
     } catch {
       return undefined;
@@ -119,6 +123,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   const contextMenuTitleLabel = useLabel(contextMenu?.titleKey ?? "ui.surfaceContextMenu.canvas");
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>, origin?: "tick" | "gesture"): void | Promise<unknown> => {
+      if (action !== "setCamera") cameraCommit.flush();
       const ownedArgs = { surfaceId: node.surfaceId, ...args };
       return onAction({ controllerId: node.controllerId, action, args: ownedArgs, ...(origin ? { provenance: { windowId: null, causedBy: null, origin } } : {}) });
     },
@@ -138,35 +143,32 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
           schedulePresenceCamera();
           publishCanvasPresenceView(false);
           if (!cameraSyncRef.current) return;
-          if (cameraSyncTimeoutRef.current) clearTimeout(cameraSyncTimeoutRef.current);
           dueCameraRef.current = { camera: next, origin };
-          cameraSyncTimeoutRef.current = setTimeout(() => publishDueCameraRef.current(), CAMERA_SYNC_DEBOUNCE_MS);
+          cameraCommit.due();
         },
         hasPointerActions ? (action, args) => {
           const allowed = pointerActionsRef.current;
           if (allowed === null || allowed.has(action)) return dispatch(action, args);
         } : undefined,
         () => framingRef.current,
-        () => shellScope?.selection.get(),
+        () => touchAddsToSelectionV1(windowInstanceId) ? "additive" : shellScope?.selection.get(),
         () => measureWindowChromeInsets(containerRef.current),
         () => rasterSourcesRef.current,
+        (args) => dispatch("interactionSelect", args),
       );
       sessionRef.current = session;
       demandingSessionRef.current = null;
       return session;
     };
-  }, [dispatch, hasPointerActions, publishCanvasPresenceView, schedulePresenceCamera, shellScope]);
+  }, [dispatch, hasPointerActions, publishCanvasPresenceView, schedulePresenceCamera, shellScope, windowInstanceId]);
 
   const abandonPublications = useCallback(() => {
-    if (cameraSyncTimeoutRef.current) clearTimeout(cameraSyncTimeoutRef.current);
-    cameraSyncTimeoutRef.current = null;
+    cameraCommit.abandon();
     dueCameraRef.current = null;
     for (const publication of dispatchedCameras.current.splice(0)) publication.settle();
   }, []);
   publishDueCameraRef.current = () => {
     const due = dueCameraRef.current;
-    if (cameraSyncTimeoutRef.current) clearTimeout(cameraSyncTimeoutRef.current);
-    cameraSyncTimeoutRef.current = null;
     dueCameraRef.current = null;
     if (!due || !cameraSyncRef.current) return;
     const pending = dispatchedCameras.current;
@@ -184,7 +186,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   useEffect(() => {
     if (publicationScope === null) return;
     const unregister = registerCameraPublication(publicationScope, () => {
-      if (cameraSyncTimeoutRef.current) publishDueCameraRef.current();
+      cameraCommit.flush();
       return Promise.all(dispatchedCameras.current.map((publication) => publication.settled));
     });
     return () => {
@@ -198,7 +200,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
     const framingEnded = Boolean(lastFraming.current && !scene?.framing);
     lastFraming.current = scene?.framing;
     if (!cameraSync) {
-      const needsAdoption = framingEnded || dispatchedCameras.current.length > 0 || cameraSyncTimeoutRef.current !== null || !sameCanvasCamera(sceneCamera, lastSceneCamera.current);
+      const needsAdoption = framingEnded || dispatchedCameras.current.length > 0 || cameraCommit.pending() || !sameCanvasCamera(sceneCamera, lastSceneCamera.current);
       abandonPublications();
       lastSceneCamera.current = sceneCamera;
       if (needsAdoption && !sameCanvasCamera(sceneCamera, cameraRef.current)) {
@@ -216,7 +218,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
       for (const publication of pending.splice(0, acknowledged + 1)) publication.settle();
       return;
     }
-    if (pending.length > 0 || cameraSyncTimeoutRef.current) return;
+    if (pending.length > 0 || cameraCommit.pending()) return;
     if (sameCanvasCamera(sceneCamera, cameraRef.current)) return;
     cameraRef.current = sceneCamera;
     (demandingSessionRef.current ?? sessionRef.current)?.updateCamera(sceneCamera);
@@ -248,7 +250,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   escapeToDraftRef.current = !(windowInput?.escape ?? false);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || isEditableEventTarget(event.target)) return;
       const session = demandingSessionRef.current ?? sessionRef.current;
       if (session?.cancelGesture()) {
         event.preventDefault();
@@ -259,6 +261,22 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, []);
+
+  useEffect(() => {
+    const onModifierKey = (event: KeyboardEvent) => {
+      if (event.repeat || !["Alt", "Shift", "Control", "Meta"].includes(event.key)) return;
+      const session = demandingSessionRef.current ?? sessionRef.current;
+      if (!session?.holdsGesture()) return;
+      if (event.key === "Alt") event.preventDefault();
+      session.modifiersChanged({ shift: event.shiftKey, ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey });
+    };
+    window.addEventListener("keydown", onModifierKey, true);
+    window.addEventListener("keyup", onModifierKey, true);
+    return () => {
+      window.removeEventListener("keydown", onModifierKey, true);
+      window.removeEventListener("keyup", onModifierKey, true);
+    };
   }, []);
 
   useEffect(() => {
@@ -280,13 +298,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
     const json = layersJsonRef.current ?? "[]";
     const cached = layersCacheRef.current;
     if (cached && cached.json === json) return cached.layers;
-    let layers: readonly CanvasLayerRecord[] = [];
-    try {
-      const parsed = JSON.parse(json) as unknown;
-      layers = Array.isArray(parsed) ? (parsed as CanvasLayerRecord[]) : [];
-    } catch {
-      layers = [];
-    }
+    const layers = canvas2dLayerRecords(json) as readonly CanvasLayerRecord[];
     layersCacheRef.current = { json, layers };
     return layers;
   }, []);

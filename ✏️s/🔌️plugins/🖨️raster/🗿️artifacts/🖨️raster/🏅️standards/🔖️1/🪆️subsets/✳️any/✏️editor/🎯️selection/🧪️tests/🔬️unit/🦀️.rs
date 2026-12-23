@@ -1,6 +1,6 @@
 use super::*;
 use semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
-use semio_s_artifact_raster_raster_model::create_pixel_layer;
+use semio_s_artifact_raster_raster_model::{create_pixel_layer,layer_node_id};
 #[semio_framework_async_macros::async_test]
 async fn completed_selection_checks_revision_extent_and_visibility_without_requiring_an_unlocked_layer(){
     let mut doc=semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot::default();doc.layers.push(create_pixel_layer("Paint",3,2));

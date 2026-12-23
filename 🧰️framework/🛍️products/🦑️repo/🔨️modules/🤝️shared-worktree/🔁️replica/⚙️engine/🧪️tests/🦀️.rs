@@ -4927,6 +4927,7 @@ fn bases_of(store: &Path, origin: &str, path: &str) -> Vec<Option<String>> {
     rows.into_iter().map(|row| row.1).collect()
 }
 
+/// 🏳️ Whether the row this replica holds of a path is unverified, `None` without a row.
 fn flag_of(replica: &Replica, path: &str) -> Option<bool> { replica.files.get(path).map(|known| known.unverified) }
 
 fn scan_until_done(replica: &mut Replica) {
@@ -5499,6 +5500,108 @@ fn case_e_a_round_checks_at_most_the_limit_and_holds_the_rest_visibly_so_no_repl
 }
 
 #[test]
+fn a_newer_fleet_version_than_the_journal_read_so_far_is_held_and_never_put_back_to_the_older_head() {
+    let (store, time) = faulty_world();
+    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+    let (mut a, mut c) = (Replica::open(sa.clone()).unwrap(), Replica::open(sc.clone()).unwrap());
+    put(&sa.worktree, "x.ts", "first\n", time.get() / 1_000);
+    time.set(time.get() + 1_000);
+    a.publish_all().unwrap();
+    time.set(time.get() + 1_000);
+    c.follow_once().unwrap();
+    assert_eq!(fs::read_to_string(sc.worktree.join("x.ts")).unwrap(), "first\n");
+    put(&sa.worktree, "x.ts", "second\n", time.get() / 1_000 + 1);
+    time.set(time.get() + 2_000);
+    a.publish_all().unwrap();
+    put(&sc.worktree, "x.ts", "second\n", 1_600_000_000);
+    time.set(time.get() + 1_000);
+    c.publish_paths(&["x.ts".to_owned()]).unwrap();
+    assert_eq!(fs::read_to_string(sc.worktree.join("x.ts")).unwrap(), "second\n", "the newer content stays");
+    assert!(sent_of(&store, "c", "x.ts").is_empty(), "nothing is sent while the backlog is unread");
+    assert_eq!(held_report(&sc.worktree)["reasons"]["unread"].as_u64(), Some(1));
+}
+
+fn lose_tree(root: &Path, directory: &str) {
+    let run = std::process::Command::new("git").args(["rev-parse", &format!("HEAD:{directory}")]).current_dir(root).output().unwrap();
+    let id = String::from_utf8(run.stdout).unwrap().trim().to_owned();
+    fs::remove_file(root.join(".git").join("objects").join(&id[..2]).join(&id[2..])).unwrap();
+}
+
+fn git_reads(root: &Path, path: &str) -> bool { std::process::Command::new("git").args(["log", "--format=%H", "--name-only", "HEAD", "--", path]).current_dir(root).output().unwrap().status.success() }
+
+fn held_report(worktree: &Path) -> Value { fs::read_to_string(worktree.join(".cache").join("f").join("held-puts.json")).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or(Value::Null) }
+
+#[test]
+fn a_put_without_a_base_never_waits_for_the_whole_history_and_what_is_held_is_counted() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/📭️baseless-put.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let (name, path, content) = (case["name"].as_str().unwrap(), case["path"].as_str().unwrap(), case["content"].as_str().unwrap());
+        let (store, time) = faulty_world();
+        let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+        let mut a = Replica::open(sa.clone()).unwrap();
+        let fleet = case["fleet"].as_str().unwrap();
+        if fleet != "none" {
+            put(&sa.worktree, path, fixture["fleet"].as_str().unwrap(), time.get() / 1_000);
+            time.set(time.get() + 1_000);
+            a.publish_all().unwrap();
+        }
+        if fleet == "tombstone" || fleet == "expired" {
+            time.set(time.get() + 1_000);
+            fs::remove_file(sa.worktree.join(path)).unwrap();
+            a.publish_paths(&[path.to_owned()]).unwrap();
+        }
+        time.set(time.get() + 5_000);
+        git_in(&sc.worktree, &["init", "-q"]);
+        for step in ["committed", "later"] {
+            for (old, text) in fixture[step].as_object().unwrap() { put(&sc.worktree, old, text.as_str().unwrap(), 1_600_000_000); }
+            git_in(&sc.worktree, &["add", "-A"]);
+            git_in(&sc.worktree, &["commit", "-q", "-m", step]);
+        }
+        if !case["complete"].as_bool().unwrap() {
+            lose_tree(&sc.worktree, fixture["lost"].as_str().unwrap());
+            assert!(!git_reads(&sc.worktree, path), "git itself: {name}");
+        }
+        for (old, _) in fixture["committed"].as_object().unwrap() { fs::remove_file(sc.worktree.join(old)).unwrap(); }
+        let mut c = Replica::open(sc.clone()).unwrap();
+        if fleet == "expired" { fs::remove_dir_all(store.join("v1").join("origins").join("a")).unwrap(); }
+        put(&sc.worktree, path, content, time.get() / 1_000 + 1);
+        for _ in 0..3 {
+            c.publish_paths(&[path.to_owned()]).unwrap();
+            time.set(time.get() + 1_000);
+        }
+        assert_eq!(!sent_of(&store, "c", path).is_empty(), case["sent"].as_bool().unwrap(), "{name}");
+        let blob = semio_framework_replica_journal::blob::blob_path(&store, &semio_framework_hash::sha256_hex(content.as_bytes())).unwrap();
+        if case["held"].as_bool().unwrap() && content != fixture["fleet"].as_str().unwrap() { assert!(!blob.exists(), "{name}: a held file is not uploaded"); }
+        let report = held_report(&sc.worktree);
+        if case["held"].as_bool().unwrap() {
+            assert_eq!((report["count"].as_u64(), report["reasons"]["history"].as_u64(), report["paths"][0].as_str()), (Some(1), Some(1), Some(path)), "{name}: {report}");
+        } else {
+            assert_eq!(report, Value::Null, "{name}");
+        }
+    }
+}
+
+#[test]
+fn more_new_files_than_one_round_checks_are_all_published_over_an_incomplete_history() {
+    let (store, time) = faulty_world();
+    let sc = timed("c", &store, &time);
+    git_in(&sc.worktree, &["init", "-q"]);
+    put(&sc.worktree, "area/old.ts", "old\n", 1_600_000_000);
+    git_in(&sc.worktree, &["add", "-A"]);
+    git_in(&sc.worktree, &["commit", "-q", "-m", "old"]);
+    put(&sc.worktree, "area/later.ts", "later\n", 1_600_000_000);
+    git_in(&sc.worktree, &["add", "-A"]);
+    git_in(&sc.worktree, &["commit", "-q", "-m", "later"]);
+    lose_tree(&sc.worktree, "area");
+    let mut c = Replica::open(sc.clone()).unwrap();
+    let names: Vec<String> = (0..150).map(|index| format!("area/new{index}.ts")).collect();
+    for name in &names { put(&sc.worktree, name, &format!("new {name}\n"), time.get() / 1_000); }
+    time.set(time.get() + 1_000);
+    let report = c.publish_paths(&names).unwrap();
+    assert_eq!((report.published, report.retry.len()), (150, 0));
+}
+
+#[test]
 fn case_d_a_local_file_saved_after_a_foreign_head_it_never_applied_is_held_and_not_published() {
     let (_store, time, _sc, mut c) = queued_local_file(|now| (now / 1_000) as i64 + 10);
     let mut sent = 0;
@@ -5992,6 +6095,89 @@ fn case_k_burst_three_files_put_back_to_known_older_content_within_two_seconds_a
     let kept = row.rows.iter().filter(|each| each["reason"] == "replayed-history" && each["retrievable"] == true && each["loserSha256"] == semio_framework_hash::sha256_hex(b"w1\nOLD\nw3\nw4\n").as_str()).count();
     assert_eq!(kept, 3, "one ledger record per file: {:?}", row.rows);
     assert!(row.finding.contains("3 files") && row.finding.contains("Konflikt"), "one conflict in EN and DE: {}", row.finding);
+}
+
+#[test]
+fn a_burst_published_in_slices_across_a_restart_and_an_edit_stays_held_as_a_whole() {
+    let (store, time) = faulty_world();
+    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+    let mut a = Replica::open(sa.clone()).unwrap();
+    let mut c = Replica::open(sc.clone()).unwrap();
+    let now_s = |time: &Rc<std::cell::Cell<u64>>| time.get() / 1_000;
+    let names: Vec<String> = (0..4).map(|index| format!("burst/f{index}.ts")).collect();
+    for (text, age) in [("w1\nOLD\nw3\nw4\n", 9_000), (WORLD_BASE, 0)] {
+        for name in &names { put(&sa.worktree, name, text, now_s(&time) - age); }
+        a.publish_all().unwrap();
+        time.set(time.get() + 1_000);
+    }
+    c.follow_once().unwrap();
+    time.set(time.get() + 10_000);
+    for name in &names { put(&sa.worktree, name, WORLD_HEAD, now_s(&time)); }
+    a.publish_all().unwrap();
+    time.set(time.get() + 1_000);
+    let base = now_s(&time) - 3_456_000;
+    for (index, name) in names.iter().enumerate() { put(&sc.worktree, name, "w1\nOLD\nw3\nw4\n", base + index as u64); }
+    c.follow_once().unwrap();
+    c.follow_once().unwrap();
+    c.save_state(&|| false).unwrap();
+    let mut round = c.judge_round(names.clone()).unwrap();
+    c.publish_slice(&mut round, Some(std::time::Duration::ZERO)).unwrap();
+    assert_eq!(round.left(), &names[1..]);
+    assert_eq!(fs::read_to_string(sc.worktree.join(&names[0])).unwrap(), WORLD_HEAD);
+    c.publish_slice(&mut round, Some(std::time::Duration::ZERO)).unwrap();
+    drop((round, c));
+    let mut c = Replica::open(sc.clone()).unwrap();
+    let mut round = c.judge_round(names[2..].to_vec()).unwrap();
+    put(&sc.worktree, &names[3], "w1\nedited during the round\n", now_s(&time));
+    let mut deferred = Vec::new();
+    while !round.left().is_empty() { deferred.extend(c.publish_slice(&mut round, Some(std::time::Duration::ZERO)).unwrap().retry); }
+    assert!(deferred.contains(&names[3]), "a file that changed after the judgement waits for the next round: {deferred:?}");
+    assert!(names[..3].iter().all(|name| sent_of(&store, "c", name).is_empty()), "nothing of the burst is published");
+    assert!(names[..3].iter().all(|name| fs::read_to_string(sc.worktree.join(name)).unwrap() == WORLD_HEAD), "the head replaces every file of the burst");
+    assert!(sent_of(&store, "c", &names[3]).is_empty());
+}
+
+#[test]
+fn a_path_the_kept_git_question_did_not_name_is_asked_again() {
+    use semio_framework_replica_engine_refresh::publish::{asked_history, Committed};
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🙋️asked-history.json")).unwrap();
+    let names = |value: &Value| value.as_array().unwrap().iter().map(|name| name.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    let (batch, mut kept) = (names(&fixture["batch"]), None);
+    for step in fixture["steps"].as_array().unwrap() {
+        let mut asks = None;
+        let _ = asked_history(&mut kept, step["path"].as_str().unwrap(), &batch, |asked| { asks = Some(asked.to_vec()); Err(Committed::Error) });
+        assert_eq!(asks, step["asks"].as_array().map(|_| names(&step["asks"])), "{step}");
+    }
+}
+
+#[test]
+fn newer_local_work_over_a_later_minted_own_head_is_published_and_an_old_checkout_is_not() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🪜️own-successor.json")).unwrap();
+    let (store, time) = faulty_world();
+    let settings = timed("a", &store, &time);
+    let mut a = Replica::open(settings.clone()).unwrap();
+    let (mut sent, mut head) = (0, String::new());
+    for step in fixture["steps"].as_array().unwrap() {
+        time.set(time.get() + 1_000);
+        if step["restart"].as_bool() == Some(true) {
+            a.save_state(&|| false).unwrap();
+            drop(a);
+            a = Replica::open(settings.clone()).unwrap();
+        }
+        a.mark_resumed();
+        let text = step["write"].as_str().unwrap();
+        put(&settings.worktree, "work.ts", text, time.get() / 1_000 - step["secondsAgo"].as_u64().unwrap());
+        let report = a.publish_paths(&["work.ts".to_owned()]).unwrap();
+        if step["published"].as_bool() == Some(true) {
+            (sent, head) = (sent + 1, text.to_owned());
+            assert!(report.stale.is_empty(), "{step}: {:?}", report.stale);
+        } else {
+            assert_eq!(report.stale.len(), 1, "{step}");
+            a.follow_once().unwrap();
+        }
+        assert_eq!(sent_of(&store, "a", "work.ts").len(), sent, "{step}");
+        assert_eq!(fs::read_to_string(settings.worktree.join("work.ts")).unwrap(), head, "{step}");
+    }
 }
 
 #[test]

@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc2d/1/any/mutation/set-slot-pins/schema.json",
+  "title": "SetSlotPins",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "layout",
+    "pins"
+  ],
+  "properties": {
+    "layout": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Slot and tile layout",
+          "de": "Slot- und Kachelanordnung"
+        },
+        "group": "record",
+        "order": 10
+      }
+    },
+    "pins": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+      "maxLength": 174764,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Pins",
+          "de": "Anheftungen"
+        },
+        "description": {
+          "en": "One little-endian 16-bit word per slot in document order: a tile index, 0xFFFE to unpin, 0xFFFF to leave.",
+          "de": "Ein 16-Bit-Wort (Little Endian) je Slot in Dokumentreihenfolge: ein Kachelindex, 0xFFFE zum Freigeben, 0xFFFF zum Belassen."
+        },
+        "group": "record",
+        "order": 20
+      }
+    }
+  }
+}

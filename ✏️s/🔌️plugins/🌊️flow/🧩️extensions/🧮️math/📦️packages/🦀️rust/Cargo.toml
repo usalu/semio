@@ -4,7 +4,7 @@ name = "semio-s-plugin-flow-math"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Flow Math extension — contributes math operators to flow-play and procedural3d-play"
+description = "Flow Math extension — contributes math operators"
 
 [lints]
 workspace = true

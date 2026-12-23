@@ -80,7 +80,9 @@
         "change-tile-label",
         "change-rule",
         "change-solver",
-        "change-tile-symmetry"
+        "change-tile-symmetry",
+        "assign-cells",
+        "replace-content"
       ],
       "vectors": [
         {
@@ -201,6 +203,32 @@
             {
               "id": "fixes-the-right-cell-to-the-straight-tile",
               "directoryName": "📌️fixes"
+            }
+          ]
+        },
+        {
+          "mutationId": "assign-cells",
+          "sourceMutationDirectoryName": "🖐️assign-cells",
+          "mutationDirectoryName": "🖐️assign-cells",
+          "scenarios": [
+            {
+              "id": "assigns-a-pin-a-restriction-and-a-release",
+              "directoryName": "🖐️assigns"
+            }
+          ]
+        },
+        {
+          "mutationId": "replace-content",
+          "sourceMutationDirectoryName": "🔁️replace-content",
+          "mutationDirectoryName": "🔁️replace-content",
+          "scenarios": [
+            {
+              "id": "loads-another-document",
+              "directoryName": "🔁️loads-another-document"
+            },
+            {
+              "id": "refuses-a-repeated-tile",
+              "directoryName": "⛔️refuses-a-repeated-tile"
             }
           ]
         },
@@ -504,6 +532,48 @@
             "operation": "pin-cell",
             "bridgeVersion": 1,
             "variant": "PinCell"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc-grid2d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "assign-cells",
+          "capability": "wfc-grid2d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "assign-cells",
+            "bridgeVersion": 1,
+            "variant": "AssignCells"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "wfc-grid2d-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "replace-content",
+          "capability": "wfc-grid2d-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "replace-content",
+            "bridgeVersion": 1,
+            "variant": "ReplaceContent"
           },
           "oracleRequirements": [
             {

@@ -31,6 +31,12 @@ pub use tessellation::{PreviewDiagnostic, TessellationStepOutcome};
 #[path="🏗️construction/🦀️.rs"]
 mod construction;
 pub use construction::{SessionConstructionCursor,SessionConstructionStep};
+#[path="🏗️box-session/🦀️.rs"]
+mod box_session;
+pub use box_session::{BoxSessionSource,BoxSessionTopology};
+#[path="🏗️box-publication/🦀️.rs"]
+mod box_publication;
+pub use box_publication::BoxSessionPublication;
 #[path="♻️retention/🦀️.rs"]
 mod retained_membership;
 use retained_membership::SessionRetention;

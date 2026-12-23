@@ -60,6 +60,10 @@ pub use plan_storage::PlanOffsets;
 mod job_admission_and_close;
 pub use job_admission_and_close::LayoutExportJob;
 
+#[path = "🃏️cards/🦀️.rs"]
+mod cards;
+use cards::ExportCards;
+
 #[path = "✅️validate-plan-and-svg/🦀️.rs"]
 mod validate_plan_and_svg;
 pub use validate_plan_and_svg::bounded_id;
@@ -98,6 +102,7 @@ mod large_sheet_tests;
 mod faithful_primitives;
 #[path = "🖼️original-image/🦀️.rs"]
 mod original_image;
+pub use original_image::MAX_LAYOUT_EXPORT_ORIGINAL_ASSET_BYTES;
 pub use semio_framework_pixels::image_decoding::PagedRasterFormat;
 use faithful_primitives::{FidelityState, PaintShape};
 

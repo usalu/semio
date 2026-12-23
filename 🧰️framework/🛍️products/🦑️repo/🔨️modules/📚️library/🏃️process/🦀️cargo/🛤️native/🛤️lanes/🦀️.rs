@@ -394,6 +394,15 @@ pub fn lane_recent(flavour: Option<&str>, last_used_ms: u64, now: u64) -> bool {
     flavour.is_some() && now.saturating_sub(last_used_ms) < rule("recentMilliseconds")
 }
 
+/// 📌️ Releases the unit pins of a lane that are older than its previous build, after a build of it ended successfully (pin files `<lane>.<build>.jsonl`).
+/// @see ../../../../🏗️build/🗄️cas/🫂️holders/eviction.ts reads the pins
+pub fn release_superseded_pins(root: &Path, id: &str) {
+    let Ok(entries) = std::fs::read_dir(root.join(layout("pins"))) else { return };
+    let mut pins: Vec<(u64, PathBuf)> = entries.filter_map(Result::ok).filter_map(|entry| Some((entry.file_name().to_str()?.strip_suffix(".jsonl")?.strip_prefix(id)?.strip_prefix('.')?.parse().ok()?, entry.path()))).collect();
+    pins.sort_unstable_by(|left, right| right.0.cmp(&left.0));
+    for (_, path) in pins.into_iter().skip(2) { let _ = std::fs::remove_file(path); }
+}
+
 /// 🧾️ The starts of the last builds of a lane, newest first, and those among them that did not end on their own (`lane.builds`, schema `LaneBuilds`).
 fn builds_row(root: &Path, id: &str) -> (Vec<u64>, Vec<u64>) {
     let Some(paths) = lane_paths(root, id) else { return (Vec::new(), Vec::new()) };

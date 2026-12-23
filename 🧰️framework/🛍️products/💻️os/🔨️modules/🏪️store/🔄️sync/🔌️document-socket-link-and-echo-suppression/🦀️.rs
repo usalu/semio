@@ -95,7 +95,8 @@ pub struct CommandsFramePlan {
 }
 
 /// ✂️ Splits one relay into `Commands` frames no larger than `max_frame_bytes`, halving a batch
-/// until it fits and keeping envelope order; batch ids run consecutively from `first_batch_id`. `local`
+/// until it fits and keeping envelope order; batch ids run consecutively from `first_batch_id`. A frame never
+/// cuts through the envelopes of one transaction ref: an edit larger than a frame is oversized as a whole. `local`
 /// and `wire` are the same envelopes before and after socket stamping.
 pub async fn commands_frames_within(max_frame_bytes: usize, first_batch_id: u64, local: Vec<MutationEnvelope>, wire: Vec<MutationEnvelope>) -> CommandsFramePlan {
     let mut plan = CommandsFramePlan::default();
@@ -106,8 +107,7 @@ pub async fn commands_frames_within(max_frame_bytes: usize, first_batch_id: u64,
         if bytes.len() <= max_frame_bytes {
             plan.frames.push(CommandsFrame { batch_id, local, bytes });
             batch_id = batch_id.wrapping_add(1);
-        } else if local.len() > 1 {
-            let middle = local.len() / 2;
+        } else if let Some(middle) = edit_boundary_near_middle(&local) {
             let (local_head, local_tail) = local.split_at(middle);
             let (wire_head, wire_tail) = wire.split_at(middle);
             pending.push_front((local_tail.to_vec(), wire_tail.to_vec()));
@@ -117,6 +117,14 @@ pub async fn commands_frames_within(max_frame_bytes: usize, first_batch_id: u64,
         }
     }
     plan
+}
+
+/// 🧺️ The position closest to the middle of `envelopes` where one edit ends and the next begins, if they hold two.
+fn edit_boundary_near_middle(envelopes: &[MutationEnvelope]) -> Option<usize> {
+    let middle = envelopes.len() / 2;
+    (1..envelopes.len())
+        .filter(|&at| envelopes[at].transaction.as_ref().is_none_or(|transaction| envelopes[at - 1].transaction.as_ref().is_none_or(|previous| previous.id != transaction.id)))
+        .min_by_key(|&at| at.abs_diff(middle))
 }
 
 /// 🎲️ One document actor's hybrid-logical-clock replica seed: platform entropy, so two replicas

@@ -1,0 +1,30 @@
+{
+  "budget": 4096,
+  "leaves": 16,
+  "cases": [
+    {
+      "slots": 8,
+      "changesPerSlot": 2,
+      "mutations": 16,
+      "steps": 1
+    },
+    {
+      "slots": 9,
+      "changesPerSlot": 2,
+      "mutations": 2,
+      "steps": 1
+    },
+    {
+      "slots": 17,
+      "changesPerSlot": 1,
+      "mutations": 1,
+      "steps": 1
+    },
+    {
+      "slots": 65536,
+      "changesPerSlot": 2,
+      "mutations": 2,
+      "steps": 32
+    }
+  ]
+}

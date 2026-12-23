@@ -1,0 +1,5 @@
+{
+  "mutation": "changeLayerClipping",
+  "layerId": "sketch",
+  "clipping": true
+}

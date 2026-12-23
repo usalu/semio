@@ -801,6 +801,7 @@ impl HttpTransportState {
         let Some(outbox) = connection.bridge.outbox.as_mut() else { return ConnectionTurn::Keep(HttpConnectionPhase::ReadWebSocket) };
         match outbox.try_recv_encoded() {
             Some(frame) => self.queue_encoded_websocket_payload(connection, 0x2, frame, HttpAfterWrite::WebSocket),
+            None if !connection.ingress.is_empty() && !matches!(decode_client_websocket_frame(&connection.ingress), Ok(None)) => ConnectionTurn::Keep(HttpConnectionPhase::ParseWebSocket),
             None => ConnectionTurn::Keep(HttpConnectionPhase::ReadWebSocket),
         }
     }

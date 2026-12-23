@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/replace-layer-stroke/schema.json",
   "title": "ReplaceLayerStroke",
+  "x-semio-ui": {
+    "label": {
+      "en": "Replace stroke",
+      "de": "Kontur ersetzen"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -166,6 +172,160 @@
             },
             "group": "style",
             "order": 50
+          }
+        },
+        "miterLimit": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Miter limit",
+              "de": "Gehrungsgrenze"
+            },
+            "description": {
+              "en": "Longest miter as a multiple of the stroke width; 4 when empty.",
+              "de": "Längste Gehrung als Vielfaches der Konturstärke; leer bedeutet 4."
+            },
+            "group": "style",
+            "order": 60
+          }
+        },
+        "dashOffset": {
+          "type": "number",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Dash offset",
+              "de": "Strichversatz"
+            },
+            "description": {
+              "en": "Distance into the dash pattern at which the contour starts.",
+              "de": "Abstand im Strichmuster, an dem die Kontur beginnt."
+            },
+            "group": "style",
+            "order": 70
+          }
+        },
+        "align": {
+          "enum": [
+            "inside",
+            "outside"
+          ],
+          "x-semio-ui": {
+            "widget": "segmented",
+            "role": "value",
+            "label": {
+              "en": "Stroke alignment",
+              "de": "Konturausrichtung"
+            },
+            "description": {
+              "en": "Side of a closed contour carrying the stroke; empty is centred, open contours are always centred.",
+              "de": "Seite einer geschlossenen Kontur, auf der die Kontur liegt; leer ist zentriert, offene Konturen sind immer zentriert."
+            },
+            "options": {
+              "inside": {
+                "en": "Inside",
+                "de": "Innen"
+              },
+              "outside": {
+                "en": "Outside",
+                "de": "Außen"
+              }
+            },
+            "group": "style",
+            "order": 80
+          }
+        },
+        "startArrow": {
+          "enum": [
+            "arrow",
+            "triangle",
+            "circle",
+            "square",
+            "bar"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Start arrowhead",
+              "de": "Pfeilspitze am Anfang"
+            },
+            "description": {
+              "en": "Decoration where an open contour starts.",
+              "de": "Verzierung am Anfang einer offenen Kontur."
+            },
+            "options": {
+              "arrow": {
+                "en": "Arrow",
+                "de": "Pfeil"
+              },
+              "triangle": {
+                "en": "Triangle",
+                "de": "Dreieck"
+              },
+              "circle": {
+                "en": "Circle",
+                "de": "Kreis"
+              },
+              "square": {
+                "en": "Square",
+                "de": "Quadrat"
+              },
+              "bar": {
+                "en": "Bar",
+                "de": "Balken"
+              }
+            },
+            "group": "style",
+            "order": 90
+          }
+        },
+        "endArrow": {
+          "enum": [
+            "arrow",
+            "triangle",
+            "circle",
+            "square",
+            "bar"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "End arrowhead",
+              "de": "Pfeilspitze am Ende"
+            },
+            "description": {
+              "en": "Decoration where an open contour ends.",
+              "de": "Verzierung am Ende einer offenen Kontur."
+            },
+            "options": {
+              "arrow": {
+                "en": "Arrow",
+                "de": "Pfeil"
+              },
+              "triangle": {
+                "en": "Triangle",
+                "de": "Dreieck"
+              },
+              "circle": {
+                "en": "Circle",
+                "de": "Kreis"
+              },
+              "square": {
+                "en": "Square",
+                "de": "Quadrat"
+              },
+              "bar": {
+                "en": "Bar",
+                "de": "Balken"
+              }
+            },
+            "group": "style",
+            "order": 100
           }
         }
       },

@@ -56,7 +56,7 @@ fn canvas2d_packet_text_size() -> f64 {
 }
 
 pub fn canvas_layer_should_render(layer: &CanvasLayer) -> bool {
-    layer.role.as_deref() != Some("meta") && layer.visible.unwrap_or(true)
+    layer.role.as_deref() != Some("meta") && layer.matte != Some(true) && layer.visible.unwrap_or(true)
 }
 
 fn decode_canvas_image_source(data_url: &str) -> Option<Vec<u8>> {
@@ -199,40 +199,34 @@ pub(super) fn draw_dashed_line(draw: &mut semio_ui_draw_contract::DrawList, x0: 
     }
 }
 
-pub(super) fn canvas_color_channels(v: &[f64], opacity: f32) -> Rgba {
-    let r = v.first().copied().unwrap_or(0.58) as f32;
-    let g = v.get(1).copied().unwrap_or(0.64) as f32;
-    let b = v.get(2).copied().unwrap_or(0.72) as f32;
-    let a = v.get(3).copied().unwrap_or(1.0) as f32;
-    Rgba::new(r, g, b, (a * opacity).clamp(0.0, 1.0))
+/// 🎨️ Document channels are sRGB, as on the web canvas, and the draw list is linear: every document colour passes here, once.
+fn canvas_document_color([r, g, b, a]: [f32; 4]) -> Rgba {
+    let byte = |channel: f32| (channel.clamp(0.0, 1.0) * 255.0).round() as u8;
+    Rgba::from_srgb8(byte(r), byte(g), byte(b), 255).with_alpha(a.clamp(0.0, 1.0))
 }
 
-fn canvas_mix_rgba(a: Rgba, b: Rgba, t: f32) -> Rgba {
-    let t = t.clamp(0.0, 1.0);
-    Rgba::new(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t)
+fn canvas_document_channels(v: &[f64], opacity: f32) -> [f32; 4] {
+    let channel = |at: usize, fallback: f64| v.get(at).copied().unwrap_or(fallback) as f32;
+    [channel(0, 0.58), channel(1, 0.64), channel(2, 0.72), channel(3, 1.0) * opacity]
+}
+
+pub(super) fn canvas_color_channels(v: &[f64], opacity: f32) -> Rgba {
+    canvas_document_color(canvas_document_channels(v, opacity))
 }
 
 pub fn canvas_gradient_color_at(stops: &[CanvasGradientStopJson], t: f32, opacity: f32) -> Rgba {
-    if stops.is_empty() {
-        return Rgba::new(0.58, 0.64, 0.72, 0.95 * opacity);
-    }
+    let channels = |stop: &CanvasGradientStopJson| canvas_document_channels(stop.color.as_deref().unwrap_or(&[]), opacity);
+    let (Some(first), Some(last)) = (stops.first(), stops.last()) else {
+        return canvas_document_color([0.58, 0.64, 0.72, 0.95 * opacity]);
+    };
     let t = t.clamp(0.0, 1.0);
-    if stops.len() == 1 {
-        return canvas_color_channels(stops[0].color.as_deref().unwrap_or(&[]), opacity);
-    }
-    let last = stops.len() - 1;
-    for i in 0..last {
-        let a_off = stops[i].offset.clamp(0.0, 1.0) as f32;
-        let b_off = stops[i + 1].offset.clamp(0.0, 1.0) as f32;
-        if t <= b_off || i == last - 1 {
-            let span = (b_off - a_off).max(0.0001);
-            let local = ((t - a_off) / span).clamp(0.0, 1.0);
-            let ca = canvas_color_channels(stops[i].color.as_deref().unwrap_or(&[]), opacity);
-            let cb = canvas_color_channels(stops[i + 1].color.as_deref().unwrap_or(&[]), opacity);
-            return canvas_mix_rgba(ca, cb, local);
-        }
-    }
-    canvas_color_channels(stops[last].color.as_deref().unwrap_or(&[]), opacity)
+    let offset = |stop: &CanvasGradientStopJson| stop.offset.clamp(0.0, 1.0) as f32;
+    let Some(pair) = stops.windows(2).find(|pair| t <= offset(&pair[1])) else {
+        return canvas_document_color(channels(if stops.len() == 1 { first } else { last }));
+    };
+    let local = ((t - offset(&pair[0])) / (offset(&pair[1]) - offset(&pair[0])).max(0.0001)).clamp(0.0, 1.0);
+    let (from, to) = (channels(&pair[0]), channels(&pair[1]));
+    canvas_document_color(std::array::from_fn(|channel| from[channel] + (to[channel] - from[channel]) * local))
 }
 
 fn canvas_blend_channel(mode: &str, cb: f32, cs: f32) -> f32 {
@@ -286,8 +280,8 @@ pub fn canvas_apply_blend_mode(mode: Option<&str>, backdrop: Rgba, source: Rgba)
         None | Some("") | Some("normal") => return source,
         Some(m) => m,
     };
-    let cb = [backdrop.r, backdrop.g, backdrop.b];
-    let cs = [source.r, source.g, source.b];
+    let encoded = |color: Rgba| color.to_srgb8().map(|channel| f32::from(channel) / 255.0);
+    let (cb, cs) = (encoded(backdrop), encoded(source));
     let blended = match mode {
         "hue" => canvas_set_lum(canvas_set_sat(cs, canvas_sat(cb)), canvas_lum(cb)),
         "saturation" => canvas_set_lum(canvas_set_sat(cb, canvas_sat(cs)), canvas_lum(cb)),
@@ -295,7 +289,7 @@ pub fn canvas_apply_blend_mode(mode: Option<&str>, backdrop: Rgba, source: Rgba)
         "luminosity" => canvas_set_lum(cb, canvas_lum(cs)),
         _ => [canvas_blend_channel(mode, cb[0], cs[0]), canvas_blend_channel(mode, cb[1], cs[1]), canvas_blend_channel(mode, cb[2], cs[2])],
     };
-    Rgba::new(blended[0].clamp(0.0, 1.0), blended[1].clamp(0.0, 1.0), blended[2].clamp(0.0, 1.0), source.a)
+    canvas_document_color([blended[0], blended[1], blended[2], source.a])
 }
 
 //#region Canvas2dFillBlend

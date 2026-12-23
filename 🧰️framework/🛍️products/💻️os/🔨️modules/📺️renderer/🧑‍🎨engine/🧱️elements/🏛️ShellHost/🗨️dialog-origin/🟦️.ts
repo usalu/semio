@@ -100,6 +100,14 @@ export function shellEffectOwnerIsCurrentV1(
   return shellDialogOriginIsCurrentV1(owner.presentation, current.presentation) && shellEffectSourceIsCurrentV1(owner.source, current.mounted, current.primary, current.spawned);
 }
 
+/** 📬️ The owner a late answer or watch update of a guest request is delivered under: the SAME requester (program,
+ * instance and mount) presented by the shell as it is NOW, so an answer outlives a re-render and a change of what the
+ * primary session shows, and still dies with its requester. A requester that had no document when it asked takes the one
+ * it has mounted since. */
+export function shellRequesterOwnerV1<Owner extends Readonly<{ presentation: ShellDialogOriginV1 | null; source: ShellDialogOriginV1 | null; inputSeq: number | null }>>(requested: Owner, now: Owner): Owner {
+  return { ...requested, presentation: now.presentation, source: requested.source?.document === null ? now.source : requested.source, inputSeq: null };
+}
+
 /** 🚪️ Creation is admitted before its await and before publication; an expired result is retired exactly once. */
 export async function createAdmittedShellInstanceV1<T>(admit: () => boolean, create: () => Promise<T>, retire: (instance: T) => Promise<void>): Promise<T | null> {
   if (!admit()) return null;

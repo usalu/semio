@@ -444,3 +444,11 @@ record set-load tag=25007
 field payload bytes
 record delete-load tag=25008
 field payload bytes
+record create-group tag=25009
+field payload bytes
+record set-group tag=25010
+field payload bytes
+record delete-group tag=25011
+field payload bytes
+record copy-elements-to-storeys tag=25012
+field payload bytes

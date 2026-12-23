@@ -11,8 +11,12 @@ impl ArtifactEditor for BitmapEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 27]> = std::sync::LazyLock::new(|| {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 37]> = std::sync::LazyLock::new(|| {
             [
+            ("wfc.bitmap.solve.internal-error", LocalizedLabel::native("The solver stopped because of an internal error. Solve again.", "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen.")),
+            ("wfc.bitmap.solve.budget-exhausted", LocalizedLabel::native("The solve used up its work budget. The decided cells are kept. Solve the open cells again or reduce the grid.", "Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern.")),
+            ("wfc.bitmap.solve.deadline-exceeded", LocalizedLabel::native("The solve ran out of time. The decided cells are kept. Solve the open cells again or reduce the grid.", "Die Zeit für den Lösevorgang ist abgelaufen. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern.")),
+            ("wfc.bitmap.solve.host-refused", LocalizedLabel::native("The solver could not start. Close other work and solve again.", "Der Löser konnte nicht starten. Andere Arbeiten schließen und erneut lösen.")),
             ("wfc.bitmap.stroke.phase-invalid", LocalizedLabel::native("This stroke step is not known.", "Dieser Strichschritt ist unbekannt.")),
             ("wfc.bitmap.stroke.points-invalid", LocalizedLabel::native("The stroke's cells are not valid.", "Die Zellen des Strichs sind ungültig.")),
             ("wfc.bitmap.stroke.points-required", LocalizedLabel::native("A stroke needs at least one cell.", "Ein Strich braucht mindestens eine Zelle.")),
@@ -24,7 +28,7 @@ impl ArtifactEditor for BitmapEditor {
             ("wfc.bitmap.input.window-kind-required", LocalizedLabel::native("This action belongs to the input window.", "Diese Aktion gehört zum Eingabefenster.")),
             ("wfc.bitmap.output.window-required", LocalizedLabel::native("Focus the output window for this action.", "Für diese Aktion das Ausgabefenster fokussieren.")),
             ("wfc.bitmap.output.window-kind-required", LocalizedLabel::native("This action belongs to the output window.", "Diese Aktion gehört zum Ausgabefenster.")),
-            ("wfc.bitmap.solution.contradiction", LocalizedLabel::native("A contradicting solve cannot be pinned.", "Eine widersprüchliche Lösung lässt sich nicht fixieren.")),
+            ("wfc.bitmap.solution.contradiction", LocalizedLabel::native("A contradicting solve cannot be pinned.", "Eine widersprüchliche Lösung lässt sich nicht anheften.")),
             ("wfc.bitmap.preview.unavailable", LocalizedLabel::native("Solve the output before pinning its preview.", "Vor dem Anheften der Vorschau die Ausgabe lösen.")),
             ("wfc.bitmap.preview.stale", LocalizedLabel::native("The document changed after this preview. Solve it again before pinning.", "Das Dokument hat sich nach dieser Vorschau geändert. Vor dem Anheften erneut lösen.")),
             ("wfc.bitmap.preview.extent", LocalizedLabel::native("The preview has a different output size. Solve it again before pinning.", "Die Vorschau hat eine andere Ausgabegröße. Vor dem Anheften erneut lösen.")),
@@ -32,14 +36,20 @@ impl ArtifactEditor for BitmapEditor {
             ("wfc.bitmap.arg.missing", LocalizedLabel::native("This action needs the argument {arg}.", "Diese Aktion braucht das Argument {arg}.")),
             ("wfc.bitmap.arg.invalid", LocalizedLabel::native("The argument {arg} is not a valid whole number or value.", "Das Argument {arg} ist keine gültige ganze Zahl oder kein gültiger Wert.")),
             ("wfc.bitmap.input.cell-outside", LocalizedLabel::native("This cell lies outside the input bitmap.", "Diese Zelle liegt außerhalb der Eingabe.")),
-            ("wfc.bitmap.inference.admission-exceeded", LocalizedLabel::native("The input, output or pins are too large or empty to solve.", "Eingabe, Ausgabe oder Anheftungen sind zu groß oder leer für die Berechnung.")),
+            ("wfc.bitmap.inference.checkpoint-input-mismatch", LocalizedLabel::native("The saved solve belongs to another sample or model. A fresh solve started.", "Der gespeicherte Zustand gehört zu einer anderen Vorlage oder einem anderen Modell. Ein neuer Lösevorgang wurde gestartet.")),
+            ("wfc.bitmap.inference.checkpoint-pins-mismatch", LocalizedLabel::native("The pinned pixels changed since the saved solve. A fresh solve started.", "Die angehefteten Pixel haben sich seit dem gespeicherten Zustand geändert. Ein neuer Lösevorgang wurde gestartet.")),
+            ("wfc.bitmap.inference.checkpoint-restrictions-mismatch", LocalizedLabel::native("The colour restrictions changed since the saved solve. A fresh solve started.", "Die Farbeinschränkungen haben sich seit dem gespeicherten Zustand geändert. Ein neuer Lösevorgang wurde gestartet.")),
+            ("wfc.bitmap.inference.checkpoint-scope-mismatch", LocalizedLabel::native("The saved solve covered another selection. A fresh solve started.", "Der gespeicherte Zustand galt für eine andere Auswahl. Ein neuer Lösevorgang wurde gestartet.")),
+            ("wfc.bitmap.inference.admission-exceeded", LocalizedLabel::native("The input, output or pins are too large or empty to solve.", "Eingabe, Ausgabe oder Anheftungen sind zu groß oder leer zum Lösen.")),
             ("wfc.bitmap.inference.malformed-input", LocalizedLabel::native("The input pixels do not match the input size.", "Die Eingabepixel passen nicht zur Eingabegröße.")),
             ("wfc.bitmap.inference.unknown-palette-index", LocalizedLabel::native("The input uses a colour that is not in the palette.", "Die Eingabe verwendet eine Farbe, die nicht in der Palette ist.")),
             ("wfc.bitmap.inference.pattern-universe-exceeded", LocalizedLabel::native("The input yields too many patterns. Use a smaller pattern size or less symmetry.", "Die Eingabe ergibt zu viele Muster. Eine kleinere Mustergröße oder weniger Symmetrie wählen.")),
             ("wfc.bitmap.inference.pin-outside-output", LocalizedLabel::native("A pinned pixel lies outside the output.", "Ein angehefteter Pixel liegt außerhalb der Ausgabe.")),
             ("wfc.bitmap.inference.unreachable-pin", LocalizedLabel::native("A pinned colour is not the anchor of any learned pattern, so it cannot be produced.", "Eine angeheftete Farbe ist der Anker keines gelernten Musters und lässt sich nicht erzeugen.")),
             ("wfc.bitmap.inference.unreachable-ground", LocalizedLabel::native("The ground colour is not the anchor of any learned pattern, so the ground cannot be applied.", "Die Bodenfarbe ist der Anker keines gelernten Musters, der Boden lässt sich nicht anwenden.")),
-            ("wfc.bitmap.inference.cancelled", LocalizedLabel::native("The solve was cancelled.", "Die Berechnung wurde abgebrochen.")),
+            ("wfc.bitmap.cells.required", LocalizedLabel::native("Select at least one output pixel first.", "Zuerst mindestens ein Ausgabepixel wählen.")),
+            ("wfc.bitmap.restrict.colors-required", LocalizedLabel::native("Keep at least one colour allowed.", "Mindestens eine Farbe erlaubt lassen.")),
+            ("wfc.bitmap.inference.cancelled", LocalizedLabel::native("The solve was cancelled.", "Der Lösevorgang wurde abgebrochen.")),
             ]
         });
         &*NOTICES
@@ -153,21 +163,39 @@ impl ArtifactEditor for BitmapEditor {
             "remove-palette-color",
             "resize-output",
             "change-model",
-            "pin-pixel",
-            "unpin-pixel",
+            "pin-cells",
+            "pin-candidate-1",
+            "pin-candidate-2",
+            "pin-candidate-3",
+            "pin-candidate-4",
+            "pin-candidate-5",
+            "pin-candidate-6",
+            "pin-candidate-7",
+            "pin-candidate-8",
+            "pin-candidate-9",
+            "restrict-cells",
+            "release-cells",
+            "keep-preview",
+            "collapse-selected",
+            "select-left",
+            "select-right",
+            "select-up",
+            "select-down",
+            "extend-left",
+            "extend-right",
+            "extend-up",
+            "extend-down",
+            "select-all-cells",
             "set-active-color",
             "paint-stroke",
             "solve",
             "commit-fill-solve",
             "setActiveExample",
-            "pin-solution",
-            "pin-preview",
             "canvasPointerDown",
             "canvasPointerMove",
             "canvasPointerUp",
             "canvasDoubleClick",
             "setCamera",
-            "clear-pins",
             "pick-color",
             "fill-region"
         ]
@@ -208,9 +236,9 @@ impl ArtifactEditor for BitmapEditor {
         bitmap_command_id(command)
     }
 
-    /// 🕹️ The `artifact` domain's addressable ids — the very row ids the artifact panel renders.
+    /// 🕹️ The `cell` domain's addressable ids — output pixels, sample pixels and palette colours.
     fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> {
-        Ok(artifact_panel::interaction_topology(doc.snapshot))
+        Ok(interaction::topology(doc.snapshot))
     }
 
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
@@ -225,16 +253,16 @@ impl ArtifactEditor for BitmapEditor {
         command: &Self::Command,
         doc: &ArtifactView<'_, Self::Snapshot>,
         cfg: &ConfigView<'_, Self::Config>,
-        _interaction: &semio_plugin::app::InteractionView<'_>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
         view_state: Option<&semio_plugin::ViewModel>,
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<Self::Mutation>, Fault> {
-        Self::dispatch(command, doc, cfg, view_state)
+        Self::dispatch(command, doc, cfg, view_state, interaction.state.selection.get(interaction::DOMAIN))
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        Self::render_bodies(body_key, doc, cfg, &BitmapTransient::default(), None, view_state)
+        Self::render_bodies(body_key, doc, cfg, &BitmapTransient::default(), None, view_state, None)
     }
 
     /// 🧮️ The real render path: the same bodies, but reading the solve cache the `Solve` command published on the
@@ -246,21 +274,29 @@ impl ArtifactEditor for BitmapEditor {
         cfg: &ConfigView<'_, Self::Config>,
         view_state: &semio_plugin::ViewModel,
         transient: &TransientView<'_, Self::Transient>,
-        _interaction: &semio_plugin::app::InteractionView<'_>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
-        Self::render_bodies(body_key, doc, cfg, transient.snapshot, doc.original_tool_run(), view_state)
+        Self::render_bodies(body_key, doc, cfg, transient.snapshot, doc.original_tool_run(), view_state, interaction.state.selection.get(interaction::DOMAIN))
 
         })();
         rendered.map(Some).map_err(Into::into)
         }
 
     fn build_tool_run_job(request: semio_plugin::ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<semio_plugin::ToolRunJob>, Fault> {
-        if request.tool_id != fill_tool::TOOL_ID || request.purpose != semio_plugin::ToolRunJobPurpose::Run {
+        if (request.tool_id != fill_tool::TOOL_ID && request.tool_id != fill_tool::COLLAPSE_TOOL_ID) || request.purpose != semio_plugin::ToolRunJobPurpose::Run {
             return Ok(None);
         }
-        Ok(Some(Box::new(fill_tool::BitmapFillRunJob::from_request(request)?)))
+        let scope = (request.tool_id == fill_tool::COLLAPSE_TOOL_ID).then(|| {
+            let held = output::config::from_snapshot(request.window_config.as_ref()).collapse_cells;
+            interaction::addressed_cells(&request.snapshot, &held, None).into_iter().map(|cell| cell.y * request.snapshot.output.width + cell.x).collect::<Vec<_>>()
+        });
+        let job = fill_tool::BitmapFillRunJob::from_request(request)?;
+        Ok(Some(Box::new(match scope {
+            Some(scope) => job.with_scope(scope),
+            None => job,
+        })))
     }
 
     /// 🫧️ Retained through the tool factory instead: `ArtifactApp::ephemeral` is never called by the
@@ -283,30 +319,100 @@ impl BitmapEditor {
     /// lane, and a transient publication carries no document revision for the shell to notice,
     /// so with the default scope the collapse landed in the store and the output window kept
     /// rendering the buffer it already had (measured: a black square after a successful solve).
-    pub fn dispatch(command: &BitmapEditorCommand, doc: &ArtifactView<'_, BitmapSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: Option<&semio_plugin::ViewModel>) -> Result<Emit<BitmapMutation>, Fault> {
+    pub fn dispatch(command: &BitmapEditorCommand, doc: &ArtifactView<'_, BitmapSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: Option<&semio_plugin::ViewModel>, selection: Option<&protocol::DomainSelection>) -> Result<Emit<BitmapMutation>, Fault> {
+        if let Some(emit) = Self::surface_click(command, doc, cfg, view_state, selection)? {
+            return Ok(emit);
+        }
         let Some(mutation) = Self::command_mutation(command) else {
             return match command {
                 BitmapEditorCommand::SetActiveColor { index } => Self::set_active_color(doc, cfg, view_state, *index),
                 BitmapEditorCommand::PaintStroke { .. } => Self::paint_stroke(command, doc, cfg, &semio_plugin::app::GestureSlot::detached(), false),
                 BitmapEditorCommand::SetActiveExample { example_id } => set_active_example::handle(&set_active_example::SetActiveExample { example_id: example_id.clone() }, doc),
-                BitmapEditorCommand::ClearPins => Ok(match doc.snapshot.pinned.is_empty() {
-                    true => Emit::default(),
-                    false => Emit::mutations(vec![crate::mutations::restore_pins(Vec::new())]),
-                }),
                 BitmapEditorCommand::PickColor { x, y } => Self::pick_color(doc, cfg, view_state, *x, *y),
                 BitmapEditorCommand::FillRegion { x, y, color } => Self::fill_region(doc, cfg, *x, *y, *color),
-                BitmapEditorCommand::PinPreview => Err(pin_solution::preview_fault("unavailable")),
-                BitmapEditorCommand::PinSolution { pixels, contradiction } => pin_solution::handle(&pin_solution::PinSolution { pixels: pixels.clone(), contradiction: *contradiction }, doc),
-                BitmapEditorCommand::Solve => Ok(Emit { effects: vec![fill_tool::start_fill_effect()], ui_scope: semio_framework::kernel::UiDirtyScope::Full, ..Default::default() }),
+                BitmapEditorCommand::PinCells { cells, color } => {
+                    let color = Self::palette_color(doc, *color)?;
+                    Ok(Emit::mutations(hand::pin(doc.snapshot, &Self::required_cells(doc, cells, selection)?, color)))
+                }
+                BitmapEditorCommand::PinCandidate { slot } => {
+                    let color = Self::palette_color(doc, slot.saturating_sub(1))?;
+                    Ok(Emit::mutations(hand::pin(doc.snapshot, &Self::required_cells(doc, &[], selection)?, color)))
+                }
+                BitmapEditorCommand::RestrictCells { cells, colors } => {
+                    if colors.is_empty() {
+                        return Err(refusal("wfc.bitmap.restrict.colors-required"));
+                    }
+                    let colors = colors.iter().map(|color| Self::palette_color(doc, *color)).collect::<Result<Vec<_>, _>>()?;
+                    Ok(Emit::mutations(hand::restrict(doc.snapshot, &Self::required_cells(doc, cells, selection)?, &colors)))
+                }
+                BitmapEditorCommand::ReleaseCells { cells } => {
+                    let mut addressed = interaction::addressed_cells(doc.snapshot, cells, selection);
+                    if addressed.is_empty() {
+                        let held = doc.snapshot.pinned.iter().map(|pin| BitmapPixel { x: pin.x, y: pin.y }).chain(doc.snapshot.restricted.iter().map(|row| BitmapPixel { x: row.x, y: row.y }));
+                        addressed = interaction::output_cells(doc.snapshot, held);
+                    }
+                    Ok(Emit::mutations(hand::release(doc.snapshot, &addressed)))
+                }
+                BitmapEditorCommand::KeepPreview { cells, pixels, contradiction } => {
+                    if *contradiction {
+                        return Err(refusal("wfc.bitmap.solution.contradiction"));
+                    }
+                    let pixels = pixels.as_deref().ok_or_else(|| pin_solution::preview_fault("unavailable"))?;
+                    let shown = pin_solution::solved_colors(doc.snapshot, pixels, None)?;
+                    let cells = (!cells.is_empty()).then(|| interaction::addressed_cells(doc.snapshot, cells, None));
+                    Ok(Emit::mutations(hand::keep(doc.snapshot, cells.as_deref(), &shown)))
+                }
+                BitmapEditorCommand::CollapseSelected { cells } => Self::collapse(doc, view_state, &Self::required_cells(doc, cells, selection)?),
+                BitmapEditorCommand::SelectStep { action } => {
+                    let (_, dx, dy, extend) = output::STEP_ACTIONS.into_iter().find(|(id, ..)| id == action).ok_or_else(|| Fault::from("wfc-bitmap-command-unmapped"))?;
+                    Ok(Self::select(interaction::GRANULARITY_PIXEL, interaction::step(doc.snapshot, selection, dx, dy, extend), protocol::MergeMode::Replace))
+                }
+                BitmapEditorCommand::SelectAllCells => {
+                    let (width, height) = (doc.snapshot.output.width, doc.snapshot.output.height);
+                    let ids = (0..height).flat_map(|y| (0..width).map(move |x| interaction::pixel_id(x, y)));
+                    Ok(Self::select(interaction::GRANULARITY_PIXEL, ids.collect(), protocol::MergeMode::Replace))
+                }
+                BitmapEditorCommand::SyncCamera { surface_id, x: Some(x), y: Some(y), zoom: Some(zoom) } if output::owns_surface(surface_id) && x.is_finite() && y.is_finite() && *zoom > 0.0 => {
+                    let Some(view) = view_state else { return Ok(Emit::default()) };
+                    let mutation = output::config::addressed(view, output::config::BitmapOutputWindowConfigMutation::SetCamera { x: Some(*x), y: Some(*y), zoom: *zoom });
+                    Ok(Emit { window_config_mutations: mutation.into_iter().collect(), ..Default::default() })
+                }
+                BitmapEditorCommand::Solve => Ok(Emit { effects: vec![fill_tool::start_effect(fill_tool::TOOL_ID, view_state.and_then(Self::output_window))], ui_scope: semio_framework::kernel::UiDirtyScope::Full, ..Default::default() }),
                 BitmapEditorCommand::CommitFillSolve { .. } => Ok(Emit { ui_scope: semio_framework::kernel::UiDirtyScope::Full, ..Default::default() }),
-                BitmapEditorCommand::CanvasPointerDown { .. } | BitmapEditorCommand::CanvasPointerMove { .. } | BitmapEditorCommand::CanvasPointerUp { .. } | BitmapEditorCommand::CanvasDoubleClick | BitmapEditorCommand::SyncCamera => Ok(Emit::default()),
+                BitmapEditorCommand::CanvasPointerDown { .. } | BitmapEditorCommand::CanvasPointerMove { .. } | BitmapEditorCommand::CanvasPointerUp { .. } | BitmapEditorCommand::CanvasDoubleClick | BitmapEditorCommand::SyncCamera { .. } => Ok(Emit::default()),
                 _ => Err(Fault::from("wfc-bitmap-command-unmapped")),
             };
         };
         Ok(Emit::mutations(vec![mutation]))
     }
 
+    fn select(granularity: &str, ids: Vec<String>, merge: protocol::MergeMode) -> Emit<BitmapMutation> {
+        Emit { interaction_writes: vec![interaction::write(granularity, ids, merge)], ..Default::default() }
+    }
 
+    fn palette_color(doc: &ArtifactView<'_, BitmapSnapshot>, color: u32) -> Result<u32, Fault> {
+        ((color as usize) < doc.snapshot.input.palette.len()).then_some(color).ok_or_else(|| refusal("wfc.bitmap.palette.unknown-color"))
+    }
+
+    fn required_cells(doc: &ArtifactView<'_, BitmapSnapshot>, ids: &[String], selection: Option<&protocol::DomainSelection>) -> Result<Vec<BitmapPixel>, Fault> {
+        let cells = interaction::addressed_cells(doc.snapshot, ids, selection);
+        (!cells.is_empty()).then_some(cells).ok_or_else(|| refusal("wfc.bitmap.cells.required"))
+    }
+
+    /// 🪟️ The output window a run belongs to: the dispatching one when it is an output, else the first output.
+    fn output_window(view: &semio_plugin::ViewModel) -> Option<&str> {
+        let outputs = || view.window_instances.iter().filter(|window| window.window_kind_id == output::WFC_BITMAP_WINDOW_OUTPUT);
+        outputs().find(|window| Some(window.id.as_str()) == view.window_id.as_deref()).or_else(|| outputs().next()).map(|window| window.id.as_str())
+    }
+
+    /// 🎯️ Remembers the addressed pixels on an output window and starts the collapse run there.
+    fn collapse(_doc: &ArtifactView<'_, BitmapSnapshot>, view_state: Option<&semio_plugin::ViewModel>, cells: &[BitmapPixel]) -> Result<Emit<BitmapMutation>, Fault> {
+        let view = view_state.ok_or_else(|| refusal("wfc.bitmap.output.window-required"))?;
+        let window = Self::output_window(view).ok_or_else(|| refusal("wfc.bitmap.output.window-required"))?;
+        let ids = cells.iter().map(|cell| interaction::pixel_id(cell.x, cell.y)).collect();
+        let mutation = WindowConfigMutation::of::<output::config::BitmapOutputWindowConfigOwner>(window, output::config::BitmapOutputWindowConfigMutation::SetCollapseCells { cells: ids });
+        Ok(Emit { window_config_mutations: vec![mutation], effects: vec![fill_tool::start_effect(fill_tool::COLLAPSE_TOOL_ID, Some(window))], ui_scope: semio_framework::kernel::UiDirtyScope::Full, ..Default::default() })
+    }
 
     /// 🗺️ The command→mutation map, lifted out of `dispatch` so it is a pure, testable function: a
     /// command that answers `None` is one of the non-document verbs this file's own doc comment
@@ -322,34 +428,39 @@ impl BitmapEditor {
             BitmapEditorCommand::RemovePaletteColor { index } => remove_palette_color(*index),
             BitmapEditorCommand::ResizeOutput { width, height, periodic } => resize_output(*width, *height, *periodic),
             BitmapEditorCommand::ChangeModel { pattern_size, symmetry, periodic_input, ground } => change_model(*pattern_size, *symmetry, *periodic_input, *ground),
-            BitmapEditorCommand::PinPixel { x, y, color } => pin_pixel(*x, *y, *color),
-            BitmapEditorCommand::UnpinPixel { x, y } => unpin_pixel(*x, *y),
             BitmapEditorCommand::SetActiveColor { .. }
             | BitmapEditorCommand::PaintStroke { .. }
             | BitmapEditorCommand::Solve
             | BitmapEditorCommand::CommitFillSolve { .. }
             | BitmapEditorCommand::SetActiveExample { .. }
-            | BitmapEditorCommand::PinSolution { .. }
-            | BitmapEditorCommand::PinPreview
+            | BitmapEditorCommand::PinCells { .. }
+            | BitmapEditorCommand::PinCandidate { .. }
+            | BitmapEditorCommand::RestrictCells { .. }
+            | BitmapEditorCommand::ReleaseCells { .. }
+            | BitmapEditorCommand::KeepPreview { .. }
+            | BitmapEditorCommand::CollapseSelected { .. }
+            | BitmapEditorCommand::SelectStep { .. }
+            | BitmapEditorCommand::SelectAllCells
             | BitmapEditorCommand::CanvasPointerDown { .. }
             | BitmapEditorCommand::CanvasPointerMove { .. }
             | BitmapEditorCommand::CanvasPointerUp { .. }
             | BitmapEditorCommand::CanvasDoubleClick
-            | BitmapEditorCommand::SyncCamera
-            | BitmapEditorCommand::ClearPins
+            | BitmapEditorCommand::SyncCamera { .. }
             | BitmapEditorCommand::PickColor { .. }
             | BitmapEditorCommand::FillRegion { .. } => return None,
         })
     }
 
-    fn render_bodies(body_key: &str, doc: &ArtifactView<'_, BitmapSnapshot>, cfg: &ConfigView<'_, NoConfig>, transient: &BitmapTransient, tool_run: Option<semio_plugin::OriginalToolRunView<'_>>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    fn render_bodies(body_key: &str, doc: &ArtifactView<'_, BitmapSnapshot>, cfg: &ConfigView<'_, NoConfig>, transient: &BitmapTransient, tool_run: Option<semio_plugin::OriginalToolRunView<'_>>, view_state: &semio_plugin::ViewModel, selection: Option<&protocol::DomainSelection>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let locale = view_state.locale;
+        let revision = doc.render_operation_ref().map(|operation| operation.canonical_base_revision);
         match body_key {
+            inspection_panel::WFC_BITMAP_BODY_INSPECTION => inspection_panel::render(doc.snapshot, transient, revision, selection, view_state).map(semio_plugin::built_to_component_tree),
             artifact_panel::WFC_BITMAP_BODY_ARTIFACT => artifact_panel::render(doc.snapshot, view_state).map(semio_plugin::built_to_component_tree),
-            input::BODY_KEY => input::render(doc.snapshot, &input::config::current(cfg), locale).map(semio_plugin::built_to_component_tree),
+            input::BODY_KEY => input::render(doc.snapshot, &input::config::current(cfg), locale, transient, revision, selection).map(semio_plugin::built_to_component_tree),
             output::BODY_KEY => match semio_plugin::WindowResourceRequests::scene(view_state, body_key) {
-                Some(requests) => output::render_with_resources(doc.snapshot, transient, &output::config::current(cfg), tool_run, doc.render_operation_ref().map(|operation| operation.canonical_base_revision), locale, &requests),
-                None => output::render(doc.snapshot, transient, &output::config::current(cfg), tool_run, doc.render_operation_ref().map(|operation| operation.canonical_base_revision), locale),
+                Some(requests) => output::render_with_resources(doc.snapshot, transient, &output::config::current(cfg), tool_run, revision, locale, selection, &requests),
+                None => output::render(doc.snapshot, transient, &output::config::current(cfg), tool_run, revision, locale, selection),
             }.map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
@@ -402,37 +513,44 @@ impl BitmapEditor {
         Some((BitmapEditorCommand::PaintStroke { xs, ys, color: None, phase: phase.map(str::to_string), reason: reason.map(str::to_string) }, stroke.interrupt))
     }
 
-    /// 🖱️ The press of a non-brush button or an output press. On the input surface the secondary button picks the colour under the pointer and the
-    /// middle button floods the region; on the output surface the primary press unpins a pinned cell or pins the finished preview's colour there.
-    /// `None` for every other event, so the brush keeps its primary press.
-    pub fn surface_click(command: &BitmapEditorCommand, doc: &ArtifactView<'_, BitmapSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: Option<&semio_plugin::ViewModel>, preview: Option<(&BitmapTransient, &[u8; 32])>) -> Result<Option<Emit<BitmapMutation>>, Fault> {
-        let BitmapEditorCommand::CanvasPointerDown { surface_id, world_x: Some(world_x), world_y: Some(world_y), button } = command else { return Ok(None) };
-        if !world_x.is_finite() || !world_y.is_finite() || *world_x < 0.0 || *world_y < 0.0 {
-            return Ok(None);
-        }
-        let (x, y) = (world_x.floor() as u32, world_y.floor() as u32);
-        if input::owns_surface(surface_id) && matches!(button, 1 | 2) {
-            if x >= doc.snapshot.input.width || y >= doc.snapshot.input.height {
-                return Ok(None);
+    /// 🖱️ The pointer events that are not brush strokes. On the sample the secondary button picks the colour under the pointer, the
+    /// middle button floods the region and an alt press selects sample pixels (with shift the rectangle from the anchor). On the
+    /// output a release selects the clicked pixel or the dragged rectangle. `None` for every other event, so the brush keeps its press.
+    pub fn surface_click(command: &BitmapEditorCommand, doc: &ArtifactView<'_, BitmapSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: Option<&semio_plugin::ViewModel>, selection: Option<&protocol::DomainSelection>) -> Result<Option<Emit<BitmapMutation>>, Fault> {
+        match command {
+            BitmapEditorCommand::CanvasPointerDown { surface_id, world_x: Some(world_x), world_y: Some(world_y), button, shift, toggle, alt } if input::owns_surface(surface_id) && world_x.is_finite() && world_y.is_finite() => {
+                let (width, height) = (doc.snapshot.input.width, doc.snapshot.input.height);
+                if *world_x < 0.0 || *world_y < 0.0 || *world_x >= f64::from(width) || *world_y >= f64::from(height) {
+                    return Ok(None);
+                }
+                let (x, y) = (world_x.floor() as u32, world_y.floor() as u32);
+                if *alt && *button == 0 {
+                    let anchor = selection.and_then(|selection| selection.anchor_id.as_deref().or_else(|| selection.ids.first().map(String::as_str))).and_then(interaction::parse_sample);
+                    let (cells, merge) = match anchor.filter(|_| *shift) {
+                        Some(anchor) => (std::iter::once(anchor).chain(interaction::rectangle((i64::from(anchor.0), i64::from(anchor.1)), (i64::from(x), i64::from(y)), width, height).into_iter().filter(|cell| *cell != anchor)).collect(), protocol::MergeMode::Replace),
+                        None => (vec![(x, y)], if *toggle { protocol::MergeMode::Invertive } else { protocol::MergeMode::Replace }),
+                    };
+                    return Ok(Some(Self::select(interaction::GRANULARITY_SAMPLE, cells.into_iter().map(|(x, y)| interaction::sample_id(x, y)).collect(), merge)));
+                }
+                match button {
+                    2 => Self::pick_color(doc, cfg, view_state, x, y).map(Some),
+                    1 => Self::fill_region(doc, cfg, x, y, None).map(Some),
+                    _ => Ok(None),
+                }
             }
-            return match button {
-                2 => Self::pick_color(doc, cfg, view_state, x, y),
-                _ => Self::fill_region(doc, cfg, x, y, None),
-            }.map(Some);
-        }
-        if output::owns_surface(surface_id) && *button == 0 {
-            if x >= doc.snapshot.output.width || y >= doc.snapshot.output.height {
-                return Ok(None);
+            BitmapEditorCommand::CanvasPointerUp { surface_id, world_x: Some(world_x), world_y: Some(world_y), cancelled: false, shift, toggle, press_dx, press_dy } if output::owns_surface(surface_id) && world_x.is_finite() && world_y.is_finite() => {
+                let zoom = output::config::current(cfg).zoom.max(f64::MIN_POSITIVE);
+                let press = (*world_x + press_dx.unwrap_or(0.0) / zoom, *world_y + press_dy.unwrap_or(0.0) / zoom);
+                let cell = |value: f64| value.floor() as i64;
+                let cells = interaction::rectangle((cell(press.0), cell(press.1)), (cell(*world_x), cell(*world_y)), doc.snapshot.output.width, doc.snapshot.output.height);
+                let merge = interaction::merge_of(*shift, *toggle);
+                if cells.is_empty() && merge != protocol::MergeMode::Replace {
+                    return Ok(Some(Emit::default()));
+                }
+                Ok(Some(Self::select(interaction::GRANULARITY_PIXEL, cells.into_iter().map(|(x, y)| interaction::pixel_id(x, y)).collect(), merge)))
             }
-            if crate::schema::snapshot::pin_index(doc.snapshot, x, y).is_some() {
-                return Ok(Some(Emit::mutations(vec![unpin_pixel(x, y)])));
-            }
-            let (transient, revision) = preview.ok_or_else(|| pin_solution::preview_fault("unavailable"))?;
-            let pixels = crate::standards::v1::subsets::any::io::text::snapshot::decode_base64(pin_solution::preview_pixels(doc.snapshot, transient, revision)?).ok_or_else(|| pin_solution::preview_fault("unavailable"))?;
-            let color = pixels.get(y as usize * doc.snapshot.output.width as usize + x as usize).copied().ok_or_else(|| pin_solution::preview_fault("extent"))?;
-            return Ok(Some(Emit::mutations(vec![pin_pixel(x, y, u32::from(color))])));
+            _ => Ok(None),
         }
-        Ok(None)
     }
 
     /// 💧️ Arms the colour of input cell `(x, y)`; a cell outside the sample is refused by name.
@@ -466,6 +584,10 @@ impl BitmapEditor {
     }
 }
 //#endregion 🔖️Editor
+
+fn refusal(code: &'static str) -> Fault {
+    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), code)
+}
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️render-source/🦀️.rs"]

@@ -37,3 +37,4 @@ Tools kept here: `manifest-edge-audit.py` (source imports without a declared edg
 - `restore-layout-manifests.py` restores every edge the component needs. A second run changes nothing. Run it right before each build until the cause is gone.
 - The resets can repeat because this machine publishes nothing: `attest.json` of `g1-m17` reads `publishGround: "basis"`, so the coordinator never sees these edits. See `HELD-BACK-EDITS-20261222.md` and blocker `g1-m17-315`.
 - Two things end it: the fixed disk sweep running on `g1-server`, and a proven manifest basis on `g1-m17`. The second needs a replica daemon restart, which would publish every held path (381 at the last count) without a gate. That was not done here.
+- Update: `g1-m17` has published again since 06:44 on 22 December, so the coordinator now sees these edits.

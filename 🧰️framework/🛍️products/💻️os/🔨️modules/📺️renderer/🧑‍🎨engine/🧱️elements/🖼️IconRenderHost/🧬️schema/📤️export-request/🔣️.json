@@ -63,6 +63,17 @@
       "minimum": 1,
       "maximum": 16384
     },
+    "resolution": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 2400,
+      "default": 96
+    },
+    "scale": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000
+    },
     "shape": {
       "enum": [
         "rectangle",
@@ -136,6 +147,11 @@
           "exclusiveMinimum": 0,
           "maximum": 64
         },
+        "sectionWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 64
+        },
         "lineEasing": {
           "type": "number",
           "default": 0,
@@ -176,6 +192,35 @@
           "items": {
             "$ref": "#/$defs/layerMapping"
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "section": {
+      "type": "object",
+      "required": [
+        "origin",
+        "normal",
+        "hatch"
+      ],
+      "properties": {
+        "origin": {
+          "$ref": "#/$defs/vector"
+        },
+        "normal": {
+          "$ref": "#/$defs/vector"
+        },
+        "hatch": {
+          "enum": [
+            "none",
+            "solid",
+            "lines",
+            "cross"
+          ]
+        },
+        "fill": {
+          "type": "string",
+          "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
         }
       },
       "additionalProperties": false

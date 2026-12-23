@@ -7,12 +7,15 @@ impl RasterPixelMutationWork{
  pub fn demands(&self,base:&RasterSnapshot,candidate:&RasterSnapshot,operation:&RasterMutation,address:RasterLayerAddress,body:usize)->Result<Demand,&'static str>{
   Ok(match self.phase{
    Phase::Compute=>return self.result.as_ref().ok_or("raster-store.pixel-demand-result")?.demands(base,operation,body).map_err(|_|"raster-store.pixel-demand-compute"),
+   Phase::Keep=>{let bytes=kept_bytes(opened(operation).ok_or("raster-store.pixel-demand-original")?);quote(bytes,bytes)},
+   Phase::KeepMap=>{let key=&self.data()?.pending.as_ref().ok_or("raster-store.pixel-demand-original")?.0;if candidate.assets.page_required_for_insert(key){quote(0,RasterOwnedMap::<RasterAssetChild>::conservative_page_credit_bytes())}else{quote(0,0)}},
+   Phase::KeepInsert=>quote(size_of::<(String,RasterAssetChild)>(),if self.inverse{5*size_of::<RasterMutation>()+opened(operation).ok_or("raster-store.pixel-demand-original")?.len()}else{0}),
    Phase::Capture=>{if !self.ready()?.changed{return Ok(quote(0,0))}let(id,target)=pixel_target(operation).ok_or("raster-store.pixel-demand-operation")?;let layer=RasterLayerLocator::node_at(base,address).ok_or("raster-store.pixel-demand-layer")?;let(mask,prior)=match(target,layer){("mask",RasterLayerNode::Pixel{mask:Some(mask),..}|RasterLayerNode::Group{mask:Some(mask),..})=>(mask.image_key.as_ref().map_or(0,String::len),mask.image_key.as_ref().map_or(0,String::len)),("pixels",RasterLayerNode::Pixel{image_key,..})=>(0,image_key.as_ref().map_or(0,String::len)),_=>return Err("raster-store.pixel-demand-target")};let bytes=id.len()+prior+mask;quote(bytes+size_of::<RasterTransform>(),bytes)},
    Phase::Root=>if self.ready()?.reuse_destination{quote(0,0)}else{RasterImagePayload::owned_birth_demands()},
-   Phase::ReserveInverse=>if self.inverse{quote(0,4*size_of::<RasterMutation>())}else{quote(0,0)},
+   Phase::ReserveInverse=>if self.inverse&&opened(operation).is_none(){quote(0,5*size_of::<RasterMutation>())}else{quote(0,0)},
    Phase::Scan=>quote(self.scan_pixels(body)*4,0),
    Phase::ReserveSamples=>quote(0,self.sample_bytes()),
-   Phase::Samples=>quote(self.sample_chunk(body)?,0),
+   Phase::Samples=>quote(self.sample_pixels(body)*4,0),
    Phase::Region=>{let(layer_id,target)=pixel_target(operation).ok_or("raster-store.pixel-demand-operation")?;let text=layer_id.len()+target.len();quote(text+size_of::<RasterMutation>(),text)},
    Phase::Detach=>if self.detach{self.attachment_demand(false,false)?}else{quote(0,0)},
    Phase::Remove=>if self.detach{let bytes=self.ready()?.key.as_ref().ok_or("raster-store.pixel-demand-key")?.len();quote(bytes,bytes)}else{quote(0,0)},

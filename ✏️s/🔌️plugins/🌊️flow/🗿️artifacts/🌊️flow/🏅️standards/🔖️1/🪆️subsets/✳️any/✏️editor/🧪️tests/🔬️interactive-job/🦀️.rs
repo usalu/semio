@@ -4,7 +4,7 @@
 //! `interactive-job.catalog-authority`/`interactive-job.catalog-incomplete`
 //! (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
 
-use crate::editor::flow::commands::{connect_media_ports, evaluate, flow_eval_tick, rename_flow_widget, reorganize, run_extension_action, set_active_example, toggle_extension};
+use crate::editor::flow::commands::{artifact_access, connect_media_ports, evaluate, rename_flow_widget, reorganize, set_active_example};
 use crate::editor::flow::modes::edit::windows::main::config::FlowMainWindowConfig;
 use crate::editor::flow::modes::edit::windows::{compiled, main};
 use crate::editor::flow::panels::{catalogue as catalogue_panel, document as document_panel};
@@ -139,7 +139,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 #[allow(unused_imports)]
 use semio_framework_2d_compute::EngineHandles;
-use crate::editor::flow::{FLOW_DIRECT_STORE_TOOL_IDS, FlowDirectStoreJobFactory, FLOW_CHILD_GROUP_TOOL_IDS, FlowChildGroupJobFactory, FLOW_HOST_ONLY_TOOL_IDS, FlowHostEffectJobFactory, FLOW_EVALUATION_TOOL_IDS, FlowEvaluationJobFactory, FLOW_GRAPH_OPERATION_TOOL_IDS, FLOW_GRAPH_OPERATION_CAPACITY, FlowGraphOperationJobFactory, flow_graph_operation_contract, FLOW_CONTRIBUTIONS_TOOL_IDS, FlowContributionsJobFactory};
+use crate::editor::flow::{FLOW_DIRECT_STORE_TOOL_IDS, FlowDirectStoreJobFactory, FLOW_CHILD_GROUP_TOOL_IDS, FlowChildGroupJobFactory, FLOW_HOST_ONLY_TOOL_IDS, FlowHostEffectJobFactory, FLOW_EVALUATION_TOOL_IDS, FlowEvaluationJobFactory, FLOW_GRAPH_OPERATION_TOOL_IDS, FLOW_GRAPH_OPERATION_CAPACITY, FlowGraphOperationJobFactory, flow_graph_operation_contract, FLOW_CONTRIBUTIONS_TOOL_IDS, FlowContributionsJobFactory, FLOW_TESSELLATE_TOOL_IDS, FlowTessellateJobFactory};
 use crate::editor::flow::*;
 use crate::editor::flow::unit_tests::context::flow_app_closing;
 use semio_plugin::ArtifactOwnedToolJobFactory;
@@ -195,19 +195,20 @@ fn declared_classifications() -> BTreeMap<String, String> {
     out
 }
 
-/// ⚖️ LAW: the six app-owned factories partition every declared `FlowCommand` tool id exactly —
+/// ⚖️ LAW: the seven app-owned factories partition every declared `FlowCommand` tool id exactly —
 /// no id owned twice, none left to the batch `handle` fallback — and each declares an exact,
 /// nonempty publication-lane contract for every id it owns. Mirrors generation3d's
 /// `retained_route_dispositions_are_exact_and_exhaustive`.
 #[test]
 fn retained_route_dispositions_are_exact_and_exhaustive() {
-    let routes: [(&str, &[&str], &[semio_plugin::ArtifactToolPublicationContract]); 6] = [
+    let routes: [(&str, &[&str], &[semio_plugin::ArtifactToolPublicationContract]); 7] = [
         ("FlowDirectStoreJobFactory", FLOW_DIRECT_STORE_TOOL_IDS, FlowDirectStoreJobFactory::PUBLICATION_CONTRACTS),
         ("FlowChildGroupJobFactory", FLOW_CHILD_GROUP_TOOL_IDS, FlowChildGroupJobFactory::PUBLICATION_CONTRACTS),
         ("FlowHostEffectJobFactory", FLOW_HOST_ONLY_TOOL_IDS, FlowHostEffectJobFactory::PUBLICATION_CONTRACTS),
         ("FlowEvaluationJobFactory", FLOW_EVALUATION_TOOL_IDS, FlowEvaluationJobFactory::PUBLICATION_CONTRACTS),
         ("FlowGraphOperationJobFactory", FLOW_GRAPH_OPERATION_TOOL_IDS, FlowGraphOperationJobFactory::PUBLICATION_CONTRACTS),
         ("FlowContributionsJobFactory", FLOW_CONTRIBUTIONS_TOOL_IDS, FlowContributionsJobFactory::PUBLICATION_CONTRACTS),
+        ("FlowTessellateJobFactory", FLOW_TESSELLATE_TOOL_IDS, FlowTessellateJobFactory::PUBLICATION_CONTRACTS),
     ];
     let mut owned: BTreeMap<&str, &str> = BTreeMap::new();
     for (factory, tool_ids, publication) in routes {
@@ -293,14 +294,16 @@ async fn flow_play_app_boots_through_the_real_registry_without_a_catalog_authori
 async fn every_graph_operation_route_is_admitted_by_its_own_retained_factory() {
     use crate::editor::flow::unit_tests::context::{dispatch, settle};
     let mut app = flow_app_closing().await;
-    dispatch(&mut app, FlowCommand::ToggleExtension(toggle_extension::ToggleExtension { id: "auto-layout".into(), enabled: true })).await;
-    settle(&mut app).await;
     let commands = [
         FlowCommand::Reorganize(reorganize::Reorganize {}),
         FlowCommand::ConnectMediaPorts(connect_media_ports::ConnectMediaPorts { source_node_id: "slider".into(), source_port_id: "number".into(), target_node_id: "add".into(), target_port_id: "b".into() }),
         FlowCommand::RenameFlowWidget(rename_flow_widget::RenameFlowWidget { old_id: "preview".into(), value: "graph-operation-probe".into() }),
-        FlowCommand::RunExtensionAction(run_extension_action::RunExtensionAction { action_id: "flow.extension.reorganize".into() }),
         FlowCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: crate::examples::demo::ID.into() }),
+        FlowCommand::FlowArtifactSync(artifact_access::FlowArtifactSync { run: String::new() }),
+        FlowCommand::FlowArtifactAnswer(artifact_access::FlowArtifactAnswer { request_id: "unknown".into(), ok: true, value: String::new(), code: String::new(), progress: String::new() }),
+        FlowCommand::FlowRunOutput(artifact_access::FlowRunOutput { widget_id: "absent".into() }),
+        FlowCommand::FlowArtifactChoose(artifact_access::FlowArtifactChoose { widget_id: "absent".into(), field: "list".into(), value: String::new() }),
+        FlowCommand::FlowArtifactRelease(artifact_access::FlowArtifactRelease { widget_id: "absent".into() }),
     ];
     assert_eq!(commands.len(), FLOW_GRAPH_OPERATION_TOOL_IDS.len(), "one probe per graph-operation route");
     for command in commands {
@@ -310,7 +313,11 @@ async fn every_graph_operation_route_is_admitted_by_its_own_retained_factory() {
         assert!(!format!("{result:?}").contains("legacy-dispatch"), "{tool_id} must not fall back to the batch handle: {result:?}");
         assert!(!format!("{result:?}").contains("catalog-authority"), "{tool_id} must not fault the catalog: {result:?}");
         assert!(result.output.as_object().is_some_and(|fields| fields.iter().any(|(key, _)| key == "operationId")), "{tool_id} must return a retained admission receipt, not a batch emit: {result:?}");
-        settle(&mut app).await;
+        if tool_id == "flowRunOutput" {
+            crate::editor::flow::unit_tests::context::settle_refusal(&mut app).await;
+        } else {
+            settle(&mut app).await;
+        }
     }
 }
 
@@ -344,7 +351,7 @@ fn booting_renders_and_evaluates_without_dropping_a_live_flow_owner() {
     let bodies = [
         main::render(&snapshot, &config, &session, &[], view_state.locale),
         compiled::render(&snapshot, &config, &session, view_state.locale),
-        catalogue_panel::render(&config, labels, &semio_plugin::TreeWindows::for_body(&view_state, FLOW_PLAY_BODY_CATALOGUE)),
+        catalogue_panel::render(&config, labels, view_state.locale, &semio_plugin::TreeWindows::for_body(&view_state, FLOW_PLAY_BODY_CATALOGUE), &[]),
         document_panel::render(&snapshot, labels, &semio_plugin::TreeWindows::for_body(&view_state, FLOW_PLAY_BODY_ARTIFACT)),
     ];
     for body in bodies {
@@ -355,6 +362,5 @@ fn booting_renders_and_evaluates_without_dropping_a_live_flow_owner() {
     assert!(armed.effects.len() <= 1, "one probe arms at most this window's single flowEvalTick continuation");
     let rearmed = evaluate::evaluate_result(&snapshot, &config, &mut session, FLOW_PLAY_WINDOW_MAIN, FLOW_PLAY_WINDOW_MAIN).unwrap();
     assert!(rearmed.effects.is_empty(), "a second probe of the same unchanged snapshot must not arm a second tick");
-    let _ = flow_eval_tick::tick_result(&snapshot, &config, &mut session, FLOW_PLAY_WINDOW_MAIN, FLOW_PLAY_WINDOW_MAIN).unwrap();
     session.retire_cold();
 }

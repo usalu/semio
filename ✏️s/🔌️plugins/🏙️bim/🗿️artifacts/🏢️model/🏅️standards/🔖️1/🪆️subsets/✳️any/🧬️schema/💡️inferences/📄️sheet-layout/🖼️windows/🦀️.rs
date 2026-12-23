@@ -33,7 +33,7 @@ pub fn frame_of(width: f64, height: f64) -> PaperRect {
 /// [`WINDOW_PADDING`] around it) at the scale of the viewport, at least [`MIN_WINDOW`] on each side.
 pub fn place(id: &str, viewport: &Viewport, view: &View, drawing: Option<&ViewLinework>) -> PlacedViewport {
     let mm = mm_per_metre(viewport.scale);
-    let (x0, y0, x1, y1, cropped) = match (&viewport.crop, drawing.map(|drawing| drawing.lines.bounds)) {
+    let (x0, y0, x1, y1, cropped) = match (&viewport.crop, drawing.map(|drawing| drawing.at(viewport.scale).bounds)) {
         (Some(crop), _) => (crop.min.x, crop.min.y, crop.max.x, crop.max.y, true),
         (None, Some(bounds)) => {
             let air = WINDOW_PADDING / mm;
@@ -42,7 +42,7 @@ pub fn place(id: &str, viewport: &Viewport, view: &View, drawing: Option<&ViewLi
         (None, None) => (0.0, 0.0, MIN_WINDOW / mm, MIN_WINDOW / mm, false),
     };
     let window = PaperRect { x: viewport.position.x, y: viewport.position.y, width: ((x1 - x0) * mm).max(MIN_WINDOW), height: ((y1 - y0) * mm).max(MIN_WINDOW) };
-    let empty = drawing.is_none_or(|drawing| drawing.lines.regions.is_empty() && drawing.lines.polylines.is_empty() && drawing.lines.texts.is_empty());
+    let empty = drawing.map(|drawing| drawing.at(viewport.scale)).is_none_or(|lines| lines.regions.is_empty() && lines.polylines.is_empty() && lines.texts.is_empty());
     PlacedViewport {
         viewport: id.to_string(),
         view: viewport.view.clone(),

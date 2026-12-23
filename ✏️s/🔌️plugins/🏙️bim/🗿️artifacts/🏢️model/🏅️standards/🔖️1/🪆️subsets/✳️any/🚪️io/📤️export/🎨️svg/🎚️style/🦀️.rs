@@ -83,6 +83,7 @@ pub fn kind_class(kind: PlanKind) -> &'static str {
         PlanKind::LeaderLine => "leader-line",
         PlanKind::LeaderMark => "leader-mark",
         PlanKind::LeaderText => "leader-text",
+        PlanKind::ViewMarker => "view-marker",
         PlanKind::SectionCut => "section-cut",
         PlanKind::Silhouette => "silhouette",
         PlanKind::Edge => "edge",

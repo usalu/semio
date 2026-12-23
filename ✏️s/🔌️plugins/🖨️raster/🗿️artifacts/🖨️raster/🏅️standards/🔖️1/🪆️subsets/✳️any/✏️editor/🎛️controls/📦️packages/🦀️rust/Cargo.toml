@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-raster-raster-editor-controls"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Raster editor controls: parameter ranges, list editing, curve points and the layer histogram"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value = { workspace = true }
+semio-s-artifact-raster-raster-model = { workspace = true }
+
+[dev-dependencies]
+semio-framework-pack-json = { workspace = true }
+serde_json = { workspace = true }

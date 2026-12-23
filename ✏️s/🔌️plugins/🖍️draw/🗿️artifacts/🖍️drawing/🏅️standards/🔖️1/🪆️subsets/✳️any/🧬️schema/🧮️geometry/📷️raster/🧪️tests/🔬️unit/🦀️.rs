@@ -24,8 +24,7 @@ fn painted_paths_consume_real_flattened_contours_before_conversion(){
  }}
 }
 fn input(value:&serde_json::Value)->PathRasterInput {
- PathRasterInput {width:value["width"].as_u64().unwrap() as u32,height:value["height"].as_u64().unwrap() as u32,origin:serde_json::from_value(value["origin"].clone()).unwrap(),segments:serde_json::from_value(value["segments"].clone()).unwrap(),transform:serde_json::from_value(value["transform"].clone()).unwrap(),tolerance:value["tolerance"].as_f64().unwrap(),fill_rule:serde_json::from_value(value["fillRule"].clone()).unwrap(),fill:serde_json::from_value(value["fill"].clone()).unwrap(),stroke:serde_json::from_value(value["stroke"].clone()).unwrap()}
-}
+ PathRasterInput {width:value["width"].as_u64().unwrap() as u32,height:value["height"].as_u64().unwrap() as u32,origin:serde_json::from_value(value["origin"].clone()).unwrap(),segments:serde_json::from_value(value["segments"].clone()).unwrap(),transform:serde_json::from_value(value["transform"].clone()).unwrap(),tolerance:value["tolerance"].as_f64().unwrap(),fill_rule:serde_json::from_value(value["fillRule"].clone()).unwrap(),fill:serde_json::from_value(value["fill"].clone()).unwrap(),stroke:serde_json::from_value(value["stroke"].clone()).unwrap(),fill_tile:None,stroke_tile:None},fill_tile:None,stroke_tile:None}
 #[test]
 fn painted_paths_match_every_shared_rgba_fixture_under_bounded_grants() {
  let cases:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🧮️geometry/📷️raster/🔣️.json")).unwrap();
@@ -136,7 +135,7 @@ fn painted_paths_consume_actual_coverage_masks_before_downstream_work() {
 #[path="../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🛤️path/🎟️work/🧪️tests/🦀️.rs"] mod raster_wallet;
 fn raster_funding_fixture()->serde_json::Value{serde_json::from_str(include_str!("../../🎟️work/🧫️fixtures/🔣️.json")).unwrap()}
 fn finite_raster_wallet()->raster_wallet::Wallet{let v=raster_funding_fixture();let s=&v["stock"];let n=|key|s[key].as_u64().unwrap()as usize;raster_wallet::Wallet::from_grant(semio_framework_value::RetainedCloneGrant{maximum_items:n("items"),maximum_copy_bytes:n("copy"),maximum_capacity_bytes:n("capacity"),maximum_release_bytes:n("release"),maximum_depth:n("depth")},v["maxTurns"].as_u64().unwrap()as usize)}
-fn funded_rectangle()->PathRasterInput{let v=raster_funding_fixture();let w=v["width"].as_u64().unwrap()as u32;let h=v["height"].as_u64().unwrap()as u32;PathRasterInput{width:w,height:h,origin:[0.;2],segments:vec![PathSegment::Move{to:[0.;2]},PathSegment::Line{to:[w as f64,0.]},PathSegment::Line{to:[w as f64,h as f64]},PathSegment::Line{to:[0.,h as f64]},PathSegment::Close],transform:[1.,0.,0.,1.,0.,0.],tolerance:0.1,fill_rule:FillRule::Nonzero,fill:Some(FillStyle::Solid{color:serde_json::from_value(v["color"].clone()).unwrap()}),stroke:None}}
+fn funded_rectangle()->PathRasterInput{let v=raster_funding_fixture();let w=v["width"].as_u64().unwrap()as u32;let h=v["height"].as_u64().unwrap()as u32;PathRasterInput{width:w,height:h,origin:[0.;2],segments:vec![PathSegment::Move{to:[0.;2]},PathSegment::Line{to:[w as f64,0.]},PathSegment::Line{to:[w as f64,h as f64]},PathSegment::Line{to:[0.,h as f64]},PathSegment::Close],transform:[1.,0.,0.,1.,0.,0.],tolerance:0.1,fill_rule:FillRule::Nonzero,fill:Some(FillStyle::Solid{color:serde_json::from_value(v["color"].clone()).unwrap()}),stroke:None,fill_tile:None,stroke_tile:None}}
 #[test]
 fn path_raster_original_storage_and_lower_jobs_share_one_finite_stock(){
  use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;use semio_framework_value::work::RetainedWorkLedger;

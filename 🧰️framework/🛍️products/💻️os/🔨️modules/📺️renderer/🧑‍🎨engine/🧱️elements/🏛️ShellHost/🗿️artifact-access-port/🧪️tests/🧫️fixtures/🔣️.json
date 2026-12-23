@@ -1,0 +1,494 @@
+{
+ "instances": [
+  {
+   "pluginId": "a",
+   "instanceId": 1,
+   "kind": "note",
+   "name": "Note",
+   "spaceId": "s",
+   "writable": true,
+   "documentId": "x"
+  },
+  {
+   "pluginId": "b",
+   "instanceId": 2,
+   "kind": "table",
+   "name": "Table",
+   "spaceId": "t",
+   "writable": false,
+   "documentId": "y"
+  }
+ ],
+ "list": [
+  {
+   "spaceId": "s",
+   "artifactIds": [
+    "x"
+   ]
+  },
+  {
+   "spaceId": "local",
+   "artifactIds": [
+    "k"
+   ]
+  },
+  {
+   "artifactIds": [
+    "x",
+    "y",
+    "k"
+   ]
+  }
+ ],
+ "writes": [
+  {
+   "name": "an update is committed under its mutation id",
+   "write": {
+    "op": "update",
+    "mutationId": "m1",
+    "artifactId": "x",
+    "mutation": "set",
+    "inputs": {
+     "n": 2
+    }
+   },
+   "answer": {
+    "mutationId": "m1",
+    "artifactId": "x",
+    "revision": "1",
+    "duplicate": false
+   },
+   "applied": [
+    [
+     "m1",
+     {
+      "mutation": "set",
+      "n": 2
+     }
+    ]
+   ]
+  },
+  {
+   "name": "the same id again changes nothing",
+   "repeat": true,
+   "write": {
+    "op": "update",
+    "mutationId": "m1",
+    "artifactId": "x",
+    "mutation": "set",
+    "inputs": {
+     "n": 2
+    }
+   },
+   "answer": {
+    "mutationId": "m1",
+    "artifactId": "x",
+    "revision": "1",
+    "duplicate": true
+   },
+   "applied": [
+    [
+     "m1",
+     {
+      "mutation": "set",
+      "n": 2
+     }
+    ]
+   ]
+  },
+  {
+   "name": "a viewer may not write",
+   "write": {
+    "op": "update",
+    "mutationId": "m2",
+    "artifactId": "y",
+    "mutation": "set",
+    "inputs": {}
+   },
+   "answer": {
+    "mutationId": "m2",
+    "artifactId": "y",
+    "code": "missing-right"
+   },
+   "applied": []
+  },
+  {
+   "name": "a closed artifact is unavailable",
+   "write": {
+    "op": "update",
+    "mutationId": "m3",
+    "artifactId": "z",
+    "mutation": "set",
+    "inputs": {}
+   },
+   "answer": {
+    "mutationId": "m3",
+    "artifactId": "z",
+    "code": "unavailable",
+    "reason": "closed"
+   },
+   "applied": []
+  },
+  {
+   "name": "the program's own validation refuses",
+   "fault": "transaction.member-rejected",
+   "write": {
+    "op": "update",
+    "mutationId": "m5",
+    "artifactId": "x",
+    "mutation": "set",
+    "inputs": {}
+   },
+   "answer": {
+    "mutationId": "m5",
+    "artifactId": "x",
+    "code": "invalid",
+    "reason": "transaction.member-rejected"
+   },
+   "applied": []
+  },
+  {
+   "name": "a closed kept artifact is opened and written",
+   "write": {
+    "op": "update",
+    "mutationId": "m6",
+    "artifactId": "k",
+    "mutation": "set",
+    "inputs": {
+     "n": 3
+    }
+   },
+   "answer": {
+    "mutationId": "m6",
+    "artifactId": "k",
+    "revision": "1",
+    "duplicate": false
+   },
+   "applied": [
+    [
+     "m6",
+     {
+      "mutation": "set",
+      "n": 3
+     }
+    ]
+   ]
+  },
+  {
+   "name": "a create keeps a new artifact with its content",
+   "write": {
+    "op": "create",
+    "mutationId": "m4",
+    "kind": "note",
+    "name": "New",
+    "mutation": "set",
+    "inputs": {
+     "n": 1
+    }
+   },
+   "answer": {
+    "mutationId": "m4",
+    "artifactId": "artifact-7c6bc947179dabf6bc4873a61cdfa09d",
+    "revision": "1",
+    "duplicate": false
+   },
+   "applied": [
+    [
+     "m4",
+     {
+      "mutation": "set",
+      "n": 1
+     }
+    ]
+   ],
+   "kept": [
+    "artifact-7c6bc947179dabf6bc4873a61cdfa09d"
+   ]
+  },
+  {
+   "name": "the same create again makes nothing",
+   "repeat": true,
+   "write": {
+    "op": "create",
+    "mutationId": "m7",
+    "kind": "note",
+    "inputs": {}
+   },
+   "answer": {
+    "mutationId": "m7",
+    "artifactId": "artifact-3e59e1b36f68ac35978c8899ef308f04",
+    "duplicate": true
+   },
+   "applied": [],
+   "kept": [
+    "artifact-3e59e1b36f68ac35978c8899ef308f04"
+   ]
+  },
+  {
+   "name": "a kind no program authors cannot be created",
+   "write": {
+    "op": "create",
+    "mutationId": "m8",
+    "kind": "unknown",
+    "inputs": {}
+   },
+   "answer": {
+    "mutationId": "m8",
+    "code": "unavailable",
+    "reason": "kind"
+   },
+   "applied": [],
+   "kept": []
+  },
+  {
+   "name": "an input the kind does not declare creatable is refused",
+   "write": {
+    "op": "create",
+    "mutationId": "m9",
+    "kind": "note",
+    "inputs": {
+     "n": 1
+    }
+   },
+   "answer": {
+    "mutationId": "m9",
+    "code": "invalid",
+    "reason": "unknown-input:n"
+   },
+   "applied": [],
+   "kept": []
+  },
+  {
+   "name": "refused content keeps no artifact",
+   "fault": "transaction.member-rejected",
+   "write": {
+    "op": "create",
+    "mutationId": "m10",
+    "kind": "note",
+    "mutation": "set",
+    "inputs": {}
+   },
+   "answer": {
+    "mutationId": "m10",
+    "code": "invalid",
+    "reason": "transaction.member-rejected"
+   },
+   "applied": [],
+   "kept": []
+  },
+  {
+   "name": "plain initial inputs become the declared mutations",
+   "write": {
+    "op": "create",
+    "mutationId": "m11",
+    "kind": "note",
+    "inputs": {
+     "title": "Plan"
+    }
+   },
+   "answer": {
+    "mutationId": "m11",
+    "artifactId": "artifact-8b63b2b48ea3d0c4c04cc495367b05ac",
+    "revision": "1",
+    "duplicate": false
+   },
+   "applied": [
+    [
+     "m11/title",
+     {
+      "mutation": "rename-note",
+      "newTitle": "Plan"
+     }
+    ]
+   ],
+   "kept": [
+    "artifact-8b63b2b48ea3d0c4c04cc495367b05ac"
+   ]
+  }
+ ],
+ "closed": [
+  {
+   "documentId": "k",
+   "kind": "note",
+   "name": "Kept",
+   "spaceId": "local",
+   "writable": true
+  }
+ ],
+ "describe": [
+  {
+   "name": "describe an open artifact",
+   "target": {
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "local",
+     "artifactId": "x",
+     "kind": "note",
+     "pin": "live"
+    }
+   },
+   "value": {
+    "kind": "note",
+    "title": "Note",
+    "members": [],
+    "initial": [
+     {
+      "name": "title",
+      "type": "string",
+      "mutation": "rename-note",
+      "argument": "newTitle"
+     }
+    ],
+    "mutations": [
+     {
+      "id": "set-note"
+     }
+    ]
+   }
+  },
+  {
+   "name": "describe a closed artifact",
+   "target": {
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "local",
+     "artifactId": "k",
+     "kind": "note",
+     "pin": "live"
+    }
+   },
+   "value": {
+    "kind": "note",
+    "title": "Kept",
+    "members": [],
+    "initial": [
+     {
+      "name": "title",
+      "type": "string",
+      "mutation": "rename-note",
+      "argument": "newTitle"
+     }
+    ],
+    "mutations": [
+     {
+      "id": "set-note"
+     }
+    ]
+   }
+  },
+  {
+   "name": "describe a kind from an open program",
+   "target": {
+    "kind": "note"
+   },
+   "value": {
+    "kind": "note",
+    "title": "Title of note",
+    "members": [],
+    "initial": [
+     {
+      "name": "title",
+      "type": "string",
+      "mutation": "rename-note",
+      "argument": "newTitle"
+     }
+    ],
+    "mutations": [
+     {
+      "id": "set-note"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a kind no program authors has no description",
+   "target": {
+    "kind": "unknown"
+   },
+   "refused": "unavailable: kind"
+  },
+  {
+   "name": "an unknown artifact has no description",
+   "target": {
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "local",
+     "artifactId": "zz",
+     "kind": "note",
+     "pin": "live"
+    }
+   },
+   "refused": "unavailable: closed"
+  }
+ ],
+ "initial": [
+  {
+   "name": "title",
+   "type": "string",
+   "mutation": "rename-note",
+   "argument": "newTitle"
+  }
+ ],
+ "replicas": {
+  "write": {
+   "op": "create",
+   "mutationId": "m12",
+   "kind": "note",
+   "inputs": {
+    "title": "Shared"
+   }
+  },
+  "artifactId": "artifact-e4f0b46543c91412b44135ac21eb49ad",
+  "transactionIds": [
+   "m12/title"
+  ]
+ },
+ "residency": [
+  {
+   "name": "the least recently used background program leaves first",
+   "steps": [
+    "k1",
+    "k2",
+    "k3",
+    "k4",
+    "k1",
+    "k5"
+   ],
+   "released": [
+    "k2"
+   ]
+  },
+  {
+   "name": "a watched artifact stays",
+   "watch": [
+    "k1"
+   ],
+   "steps": [
+    "k2",
+    "k3",
+    "k4",
+    "k5",
+    "k6"
+   ],
+   "released": [
+    "k2",
+    "k3"
+   ]
+  },
+  {
+   "name": "an artifact whose change could not be stored stays",
+   "unsaved": "k1",
+   "steps": [
+    "k2",
+    "k3",
+    "k4",
+    "k5",
+    "k6"
+   ],
+   "released": [
+    "k2",
+    "k3"
+   ]
+  }
+ ]
+}

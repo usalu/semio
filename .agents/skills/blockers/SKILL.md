@@ -10,7 +10,7 @@ description: >-
 # Blockers
 
 The fleet improves itself through one event-sourced log: every machine appends only to its own
-`.🧬semio/🦑️repo/🚧️blockers/<origin>.jsonl`, the replica copies it everywhere within a second, and
+`.🧬semio/🦑️repo/🚧️blockers/<origin>.jsonl`, the replica copies it to every machine (as fast as their backlog allows), and
 the coordinator reads the ranked projection. Design and schema:
 `🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/` (`🧬️schema/🔣️.json`).
 

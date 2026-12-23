@@ -2568,6 +2568,7 @@
     "mtimeMs": 4000
    },
    "headHlc": "h1",
+   "published": true,
    "verdict": "kept"
   },
   {
@@ -2579,6 +2580,7 @@
     "mtimeMs": 4000
    },
    "headHlc": "h2",
+   "published": true,
    "verdict": "set-back"
   },
   {
@@ -2590,6 +2592,7 @@
     "mtimeMs": 4000
    },
    "headHlc": "h1",
+   "published": true,
    "verdict": "set-back"
   },
   {
@@ -2601,6 +2604,7 @@
     "mtimeMs": 4000
    },
    "headHlc": "h1",
+   "published": true,
    "verdict": "set-back"
   },
   {
@@ -2609,6 +2613,7 @@
    "mtimeMs": 3500,
    "applied": null,
    "headHlc": "h1",
+   "published": true,
    "verdict": "kept"
   },
   {
@@ -2617,6 +2622,7 @@
    "mtimeMs": 3000,
    "applied": null,
    "headHlc": null,
+   "published": true,
    "verdict": "kept"
   },
   {
@@ -2628,6 +2634,7 @@
     "mtimeMs": 4000
    },
    "headHlc": "h2",
+   "published": true,
    "verdict": "kept"
   },
   {
@@ -2636,6 +2643,7 @@
    "mtimeMs": 2999,
    "applied": null,
    "headHlc": "h1",
+   "published": true,
    "verdict": "set-back"
   },
   {
@@ -2644,6 +2652,7 @@
    "mtimeMs": 5000,
    "applied": null,
    "headHlc": "h1",
+   "published": true,
    "verdict": "set-back"
   },
   {
@@ -2655,8 +2664,14 @@
     "mtimeMs": 0
    },
    "headHlc": "h1",
+   "published": true,
    "verdict": "set-back"
-  }
+  },
+  {"name": "never published content newer than the head is kept", "markerAtMs": 9000, "mtimeMs": 5000, "applied": null, "headHlc": "0000000004000-000000-g1-a", "published": false, "verdict": "kept"},
+  {"name": "never published content that moved past its applied row and is newer than the head is kept", "markerAtMs": 9000, "mtimeMs": 6000, "applied": {"hlc": "0000000003000-000000-g1-a", "mtimeMs": 3000}, "headHlc": "0000000004000-000000-g1-a", "published": false, "verdict": "kept"},
+  {"name": "never published content on a path the fleet never had is kept", "markerAtMs": 9000, "mtimeMs": 100, "applied": null, "headHlc": null, "published": false, "verdict": "kept"},
+  {"name": "never published content older than the head is set back", "markerAtMs": 9000, "mtimeMs": 3999, "applied": null, "headHlc": "0000000004000-000000-g1-a", "published": false, "verdict": "set-back"},
+  {"name": "published content newer than the head is set back", "markerAtMs": 9000, "mtimeMs": 5000, "applied": null, "headHlc": "0000000004000-000000-g1-a", "published": true, "verdict": "set-back"}
  ],
  "rebaselineVerdicts": [
   {
@@ -5795,6 +5810,7 @@
    "fate": "apply"
   }
  ],
+ "contentOrders": [{"name": "content put before the head", "puts": [["0000000000100-000000-a", "old"], ["0000000000200-000000-b", "head"]], "headHlc": "0000000000200-000000-b", "sha256": "old", "order": "earlier"}, {"name": "content put after the head is newer, not earlier", "puts": [["0000000000100-000000-a", "head"], ["0000000000300-000000-b", "newer"]], "headHlc": "0000000000100-000000-a", "sha256": "newer", "order": "newer"}, {"name": "content put before and again after the head is newer", "puts": [["0000000000100-000000-a", "back"], ["0000000000200-000000-b", "head"], ["0000000000300-000000-b", "back"]], "headHlc": "0000000000200-000000-b", "sha256": "back", "order": "newer"}, {"name": "content of the head itself", "puts": [["0000000000100-000000-a", "head"]], "headHlc": "0000000000100-000000-a", "sha256": "head", "order": "earlier"}, {"name": "content no event put", "puts": [["0000000000100-000000-a", "head"], ["0000000000200-000000-b", null]], "headHlc": "0000000000100-000000-a", "sha256": "local", "order": "unknown"}],
  "unprovenReverts": [
   {
    "name": "known earlier content with no write after the last sync is stale",

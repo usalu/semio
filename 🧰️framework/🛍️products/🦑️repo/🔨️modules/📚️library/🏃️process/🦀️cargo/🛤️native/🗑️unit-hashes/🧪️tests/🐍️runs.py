@@ -30,6 +30,13 @@ def plan(state):
         if superseded:
             removed.append({"path": run["path"], "bytes": run["bytes"]})
             freed += run["bytes"]
+    gone = {entry["path"] for entry in removed}
+    for run in settled:
+        if freed >= state["needBytes"]:
+            break
+        if not run["components"] and run["path"] not in gone:
+            removed.append({"path": run["path"], "bytes": run["bytes"]})
+            freed += run["bytes"]
     return removed
 
 

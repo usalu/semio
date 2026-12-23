@@ -1,6 +1,6 @@
 //! 🧪️ Exact borrowed-key collisions and all retained currencies share the neutral metadata corpus.
-use crate::*;
-use semio_framework_value::retained_clone::RetainedCloneGrant;
+use super::*;
+use semio_framework_value::{retained_clone::RetainedCloneGrant,RetainedAllocationEffect,RetainedCloneProgress,RetirementDemand,ValueError};
 use semio_framework_value_clone_source_testing::drive::drive_reply;
 fn effect_turn<R:'static>(grant:RetainedCloneGrant,mut step:impl FnMut(&mut RetainedAllocationEffect<'_>)->(R,RetainedCloneProgress))->R{
     drive_reply(grant,1024,|answer|answer.as_ref().map_or_else(ValueError::retained_progress,|(_,receipt)|*receipt),|effect,reply,recover|{

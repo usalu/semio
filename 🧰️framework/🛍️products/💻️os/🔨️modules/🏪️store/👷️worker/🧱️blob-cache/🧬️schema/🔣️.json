@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BrowserBlobStoreV1",
+  "definitions": {
+    "record": {
+      "type": "object",
+      "required": ["hash", "mediaType", "encoding", "size"],
+      "properties": {
+        "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "mediaType": { "type": "string" },
+        "encoding": { "enum": ["raw", "deflate"] },
+        "size": { "type": "integer", "minimum": 0 },
+        "bytes": {}
+      }
+    },
+    "pinned": {
+      "allOf": [{ "$ref": "#/definitions/record" }],
+      "required": ["holders"],
+      "properties": { "holders": { "type": "array", "items": { "type": "string" }, "minItems": 1, "uniqueItems": true } }
+    },
+    "cached": {
+      "allOf": [{ "$ref": "#/definitions/record" }],
+      "required": ["lastAccessedAt"],
+      "properties": { "lastAccessedAt": { "type": "number" } }
+    },
+    "faultCode": { "enum": ["storage.full", "storage.failed", "blob.hash-mismatch"] }
+  }
+}

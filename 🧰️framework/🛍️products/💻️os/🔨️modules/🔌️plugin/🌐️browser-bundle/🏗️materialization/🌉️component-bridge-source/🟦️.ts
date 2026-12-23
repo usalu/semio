@@ -306,7 +306,7 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
       hostShim.__checkoutOriginal(turn);
       let result;
       try {
-        if (commandPage) await reactor.stageCommandPage(commandPage.cursor, commandPage.bytes);
+        if (commandPage) for (const staged of [commandPage, ...(commandPage.following ?? [])]) await reactor.stageCommandPage(staged.cursor, staged.bytes);
         if (coldPairPage) await reactor.stageColdPairPage(coldPairPage);
         const slice = originalContextBudgetWit(turn);
         if (typeof budget.fuel === "number" && budget.fuel > 0 && BigInt(budget.fuel) < slice.fuel) slice.fuel = BigInt(budget.fuel);
@@ -343,7 +343,7 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
     }),
     startJob: async (job, kind, input) => fundedJob(undefined, async (funds) => { jobsStarted = true; await funds.start({ reactor, jobs }, job, kind, input); succession.started(job); }),
     stepJob: async (job, budget, control = {}) => fundedJob(budget, async (funds) => { const step = await funds.step(jobs, job, { ...control, held: heldOutput }); if (step.status !== "running") succession.settled(job); return step; }),
-    cancelJob: async (job) => fundedJob(undefined, async (funds) => { await funds.cancel(jobs, job, { held: heldOutput }); succession.settled(job); }, true),
+    cancelJob: async (job) => fundedJob(undefined, async (funds) => { const cancelled = await funds.cancel(jobs, job, { held: heldOutput }); succession.settled(job); return cancelled; }, true),
     takeSegmentedDownloadChunk: async (instanceId, operationId) => optionValue(await jobs.takeSegmentedDownloadChunk(instanceId, operationId)),
     checkpoint: () => unreceipted(undefined, (budget) => checkpoint.checkpoint(budget)),
     restore: (state) => unreceipted({ operation: "restore", state }, (budget) => checkpoint.restore(budget)),

@@ -289,7 +289,17 @@ pub struct CanvasFillJson {
     #[serde(default)]
     pub r: f64,
     #[serde(default)]
+    pub angle: f64,
+    #[serde(default)]
     pub stops: Vec<CanvasGradientStopJson>,
+    #[serde(default)]
+    pub asset: Option<String>,
+    #[serde(default)]
+    pub width: f64,
+    #[serde(default)]
+    pub height: f64,
+    #[serde(default)]
+    pub transform: Option<Vec<f64>>,
 }
 
 #[derive(Deserialize, Clone, Default)]
@@ -304,6 +314,8 @@ pub struct CanvasGradientStopJson {
 #[derive(Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CanvasStrokeJson {
+    #[serde(default)]
+    pub paint: Option<CanvasFillJson>,
     #[serde(default)]
     pub ink: Option<CanvasInkJson>,
     #[serde(default)]
@@ -335,6 +347,8 @@ pub struct CanvasImageFieldJson {
     pub width: Option<f64>,
     #[serde(default)]
     pub height: Option<f64>,
+    #[serde(default)]
+    pub crop: Option<[f64; 4]>,
 }
 
 #[derive(Deserialize, Clone, Default)]
@@ -355,8 +369,53 @@ pub struct CanvasClipPathJson {
     pub fill_rule: Option<String>,
 }
 
-#[derive(Deserialize)]
+/// 🌒️ A drop shadow in document units: offset, Gaussian standard deviation and sRGB colour.
+#[derive(Clone, Debug, Deserialize)]
+pub struct CanvasShadowJson {
+    #[serde(default)]
+    pub dx: f64,
+    #[serde(default)]
+    pub dy: f64,
+    #[serde(default)]
+    pub blur: f64,
+    pub color: [f64; 4],
+}
+
+/// 🌫️ The filters of a compositing scope in document units: a Gaussian blur, then a shadow cast from its result.
+#[derive(Clone, Debug, Deserialize)]
+pub struct CanvasEffectJson {
+    #[serde(default)]
+    pub blur: f64,
+    #[serde(default)]
+    pub shadow: Option<CanvasShadowJson>,
+}
+
+/// 🧩️ One compositing scope around a layer, outermost first.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CanvasLayerGroup {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub blend_mode: String,
+    #[serde(default)]
+    pub opacity: Option<f32>,
+    #[serde(default)]
+    pub effect: Option<CanvasEffectJson>,
+}
+
+#[derive(Deserialize, Clone)]
 pub struct CanvasLayer {
+    /// 🎭️ A mask matte, painted only through its mask scope or as a clip outline.
+    #[serde(default)]
+    pub matte: Option<bool>,
+    #[serde(default)]
+    pub groups: Option<Vec<CanvasLayerGroup>>,
+    /// ✋️ On the meta record: a gesture is in progress.
+    #[serde(default)]
+    pub gesture: Option<bool>,
+    #[serde(default, rename = "textEdit")]
+    pub text_edit: Option<serde_json::Value>,
     #[serde(default)]
     pub kind: String,
     #[serde(default)]
@@ -388,6 +447,8 @@ pub struct CanvasLayer {
     /** 🗒️ `role === "meta"` marks a non-visual bookkeeping record (e.g. carries the host's active
      * pointer-tool id) — filtered from rendering, matches `JsonLayersCanvasSession.renderFrame`'s
      * `records.find(role === "meta")` / `layers.filter(role !== "meta")` split. */
+    #[serde(default)]
+    pub chrome: Option<bool>,
     #[serde(default)]
     pub role: Option<String>,
     #[serde(default)]

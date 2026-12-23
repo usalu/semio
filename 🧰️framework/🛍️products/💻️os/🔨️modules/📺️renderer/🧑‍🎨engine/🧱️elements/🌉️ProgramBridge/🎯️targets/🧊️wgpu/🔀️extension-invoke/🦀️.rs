@@ -3,6 +3,53 @@
 use super::*;
 use semio_framework::kernel::Fault;
 
+use semio_framework::kernel::extension_routing::{extension_session, stamp_extension_session, ExtensionSessions, EXTENSION_NOTIFICATION_REQUEST, EXTENSION_SESSION_CAPABILITIES};
+#[cfg(not(target_arch = "wasm32"))]
+use semio_framework::kernel::extension_routing::{extension_release_request, EXTENSION_CLAIMS_CAPABILITY};
+
+/// 🗺️ The extensions each requester session reached, and the closed sessions still owed to them.
+#[cfg(not(target_arch = "wasm32"))]
+static SESSIONS: std::sync::LazyLock<std::sync::Mutex<(ExtensionSessions, Vec<(u32, String, String)>)>> = std::sync::LazyLock::new(Default::default);
+
+#[cfg(not(target_arch = "wasm32"))]
+fn sessions() -> std::sync::MutexGuard<'static, (ExtensionSessions, Vec<(u32, String, String)>)> {
+    SESSIONS.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// 👋️ Owes every extension the closed instance reached its release; the next dispatch delivers it without the requester.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn close_session(plugin_id: &str, instance_id: u32) {
+    let session = extension_session(plugin_id, instance_id);
+    let mut owner = sessions();
+    let targets = owner.0.close(&session);
+    owner.1.extend(targets.into_iter().map(|target| (instance_id, session.clone(), target)));
+}
+
+/// 🚚️ Delivers owed releases to the extension instances still alive.
+#[cfg(not(target_arch = "wasm32"))]
+async fn flush_releases() {
+    let owed = std::mem::take(&mut sessions().1);
+    for (origin, session, extension_id) in owed {
+        let Some(target) = extension_splice::extension_invoke_target(&extension_id) else { continue };
+        let Some(live) = target.instance else { continue };
+        let sequence = semio_framework::kernel::RequestId(INBOUND_REQUEST_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+        target.entry.answer_extension_request(live, origin, sequence, EXTENSION_CLAIMS_CAPABILITY, extension_release_request(&session).into_bytes()).await;
+    }
+}
+
+/// 🔕️ A fire-and-forget request: an empty `extension_id` reaches every extension the session used; answers are dropped.
+#[cfg(not(target_arch = "wasm32"))]
+async fn notify(requester: &ProgramBridgeEntry, instance_id: u32, extension_id: &str, capability: &str, request_json: &str) {
+    let session = extension_session(&requester.plugin_id, instance_id);
+    let targets = if extension_id.is_empty() { sessions().0.targets(&session) } else { vec![extension_id.to_string()] };
+    let request = stamp_extension_session(capability, request_json, &session);
+    for target in targets {
+        if let Err(fault) = invoke_answer(requester, instance_id, &target, capability, &request).await {
+            eprintln!("extension notification {capability} for {target} refused: {}", fault.message);
+        }
+    }
+}
+
 pub use semio_framework::kernel::extension_routing::{extension_fault, route_extension_invoke, settle_extension_answer, ExtensionAnswer, ExtensionRoute, ExtensionTarget, EXTENSION_ANSWER_CEILING_BYTES, EXTENSION_REQUEST_CEILING_BYTES};
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -11,7 +58,17 @@ static INBOUND_REQUEST_SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomi
 /// 🔀️ One invoke, end to end: route, activate beside the requester when needed, exchange, settle, and complete the requester once. Every refusal reaches the requester as a fault completion (never an `Err`), like the browser; only a failed completion is an `Err`.
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) async fn dispatch_native(requester: &ProgramBridgeEntry, instance_id: u32, extension_id: &str, capability: &str, request_json: &str, req: u64) -> Result<semio_framework::kernel::InvocationResult, ProgramFault> {
-    let result = match invoke_answer(requester, instance_id, extension_id, capability, request_json).await {
+    flush_releases().await;
+    if req == EXTENSION_NOTIFICATION_REQUEST {
+        notify(requester, instance_id, extension_id, capability, request_json).await;
+        return Ok(semio_framework::kernel::InvocationResult { output: semio_framework_value::DslValue::Null, mutations: Vec::new(), inverse_group: semio_framework::kernel::UndoGroup { invocation_id: semio_framework::kernel::InvocationId(String::new()), mutations: Vec::new(), inverse_mutations: Vec::new(), member_edits: Vec::new() }, diagnostics: Vec::new(), requested_effects: Vec::new(), events: Vec::new(), ui_scope: Default::default(), history_patch: None });
+    }
+    let session = extension_session(&requester.plugin_id, instance_id);
+    if EXTENSION_SESSION_CAPABILITIES.contains(&capability) {
+        sessions().0.note(&session, extension_id);
+    }
+    let request = stamp_extension_session(capability, request_json, &session);
+    let result = match invoke_answer(requester, instance_id, extension_id, capability, &request).await {
         Ok(json) => match wasm_program_exchange::json_to_pack(&json) {
             Ok(pack) => semio_framework::kernel::RequestOutcome::Ok(pack),
             Err(message) => semio_framework::kernel::RequestOutcome::Err(wasm_program_exchange::fault_to_pack(&extension_fault("extension.invoke-failed", message, extension_id, Some(instance_id)))),

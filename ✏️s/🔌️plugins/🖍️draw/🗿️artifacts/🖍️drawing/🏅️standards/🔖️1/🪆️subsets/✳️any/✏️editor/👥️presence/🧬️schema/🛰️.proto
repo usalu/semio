@@ -4,4 +4,7 @@ import "🧰️framework/🔨️modules/🖱️ui/🪟️viewport/◻️2d/🧬�
 message DrawingPresence {
   string engagement_input = 1;
   semio.framework.ui.viewport.Viewport2d camera = 2;
+  repeated double outline = 3;
+  repeated double transform = 4;
+  repeated double breaks = 5;
 }

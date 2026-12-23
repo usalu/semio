@@ -8,7 +8,7 @@ use semio_s_artifact_cad_cad_kit::{cad_runtime_from, CadDispatchCtx, CadInteract
 use semio_s_artifact_cad_cad_model::snapshot::CAD_DIALECT;
 use semio_s_artifact_cad_cad_commands::{camera::set_camera, camera::set_projection, camera::set_projection_param};
 use semio_s_artifact_cad_cad_commands::contribution::set_contributions;
-use semio_s_artifact_cad_cad_commands::{engagement::engagement_abort, engagement::engagement_input, engagement::engagement_possible_select, engagement::engagement_repeat_last, engagement::engagement_submit, engagement::world_pointer_down, engagement::world_pointer_move};
+use semio_s_artifact_cad_cad_commands::{engagement::engagement_abort, engagement::engagement_input, engagement::engagement_possible_select, engagement::engagement_repeat_last, engagement::engagement_submit, engagement::world_pointer_down, engagement::world_pointer_move, engagement::world_tool_pick};
 use semio_s_artifact_cad_cad_commands::{io::import_cad_file, io::load_raw_request, io::save_current, io::save_in_play, io::save_selected};
 use semio_s_artifact_cad_cad_commands::model_definition::set_active_example;
 use semio_s_artifact_cad_cad_commands::{node::add_node, node::rename_node, node::set_node_selection};
@@ -458,8 +458,8 @@ pub fn every_command() -> Vec<CadCommand> {
         CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: Some("shape".into()) }),
         CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: None }),
         CadCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "hexagonal-cut-concrete-forest-left".into() }),
-        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: Some("shape".into()), surface_id: Some("cad.play.scene3d/shape".into()), x: Some(1.0), y: Some(2.0), z: Some(3.0) }),
-        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: None, surface_id: None, x: None, y: None, z: None }),
+        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: Some("shape".into()), surface_id: Some("cad.play.scene3d/shape".into()), x: Some(1.0), y: Some(2.0), z: Some(3.0), revision: None }),
+        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: None, surface_id: None, x: None, y: None, z: None, revision: None }),
         CadCommand::SetCamera(set_camera::SetCamera { pane: Some("cad.play.scene3d/building".into()), camera: CadCamera::default() }),
         CadCommand::SetCamera(set_camera::SetCamera { pane: None, camera: CadCamera { position: [1.0, 2.0, 3.0], target: [4.0, 5.0, 6.0], zoom: 2.0, fov: 60.0, ..CadCamera::default() } }),
         CadCommand::SetProjection(set_projection::SetProjection { pane: Some("cad.play.scene3d/shape".into()), field: Some("orthographicView".into()), value_str: Some("top".into()), value_num: Some(12.5), param: Some("fov".into()) }),
@@ -480,8 +480,8 @@ pub fn every_command() -> Vec<CadCommand> {
         CadCommand::EngagementRepeatLast(engagement_repeat_last::EngagementRepeatLast { pane: Some("shape".into()) }),
         CadCommand::EngagementRepeatLast(engagement_repeat_last::EngagementRepeatLast { pane: None }),
         CadCommand::EngagementAbort(engagement_abort::EngagementAbort {}),
-        CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: Some(3.0), y: Some(4.0), z: Some(0.0) }),
-        CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: None, y: None, z: None }),
+        CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: Some(3.0), y: Some(4.0), z: Some(0.0), revision: None }),
+        CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: None, y: None, z: None, revision: None }),
         CadCommand::ToggleSun(toggle_sun::ToggleSun { pane: None }),
         CadCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { pane: None, value: 45.0 }),
         CadCommand::SetSunElevation(set_sun_elevation::SetSunElevation { pane: None, value: 35.0 }),
@@ -492,6 +492,8 @@ pub fn every_command() -> Vec<CadCommand> {
         CadCommand::SaveCurrent(save_current::SaveCurrent { format: Some("step".into()) }),
         CadCommand::SaveCurrent(save_current::SaveCurrent { format: None }),
         CadCommand::LoadRawRequest(load_raw_request::LoadRawRequest {}),
+        CadCommand::WorldToolPick(world_tool_pick::WorldToolPick { pane: Some("shape".into()), id: Some("object-1".into()), x: Some(1.0), y: Some(2.0), z: Some(3.0) }),
+        CadCommand::WorldToolPick(world_tool_pick::WorldToolPick { pane: None, id: None, x: None, y: None, z: None }),
     ]
 }
 

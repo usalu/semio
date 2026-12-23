@@ -26,7 +26,7 @@ import type { ShardClientHubPort } from "./🧩️hub/🟦️.ts";
 import { bindUiResidentComposition } from "../../🖱️ui/🧬️contract/🧵️retained/🔌️host/🏦️composition/🟦️.ts";
 import { SHARD_JSPI_FAULT_CODE, ShardJspiUnavailableError, assertShardJspiAvailable, describeShardMessageError, describeShardSilence, describeShardWorkerError, evaluateShardLiveness, isShardLostError, settleFailedInstanceOpen, shardJspiAvailable } from "./💓️heartbeat/🟦️.ts";
 import type { OutboundMessage } from "./📨️messages/🟦️.ts";
-import { MAINTENANCE_LANE_DEFAULT_BUDGET, SHARD_COMMAND_MAXIMUM_PAGES, SHARD_FRAME_VARIANT_FIELDS, type ShardAsset, type ShardBudget, type ShardCapabilityGrant, type ShardCommandIngressPage, type ShardEnvelope, type ShardEventEnvelope, type ShardJobBudget, type ShardJobStep, type ShardMetricsSample, createGrantedBudgetTracker, createShardCommandIngressPages, interpretShardFrame, orderEnvelopesByLane } from "./📜️wire/🟦️.ts";
+import { MAINTENANCE_LANE_DEFAULT_BUDGET, SHARD_COMMAND_MAXIMUM_PAGES, SHARD_FRAME_VARIANT_FIELDS, type ShardAsset, type ShardBudget, type ShardCapabilityGrant, type ShardCommandIngressPage, type ShardEnvelope, type ShardEventEnvelope, type ShardJobBudget, type ShardJobCancel, type ShardJobStep, type ShardMetricsSample, createGrantedBudgetTracker, createShardCommandIngressPages, interpretShardFrame, orderEnvelopesByLane } from "./📜️wire/🟦️.ts";
 
 export { ACTOR_RETURN_RESULT_MAXIMUM_BYTES, decodeActorReturnDrive, decodeActorReturnResult, encodeActorReturnDrive, encodeActorReturnResult, type ActorReturnControl, type ActorReturnDrive, type ActorReturnFault, type ActorReturnIdentity, type ActorReturnOrigin, type ActorReturnPageReceipt, type ActorReturnResult } from "../📤️return/🟦️.ts";
 export { admitSegmentedDownloadChunk, admitSegmentedDownloadOperationId, SEGMENTED_DOWNLOAD_CONTRACT, SEGMENTED_DOWNLOAD_REFUSAL } from "./📤️segmented-download/🟦️.ts";
@@ -76,6 +76,13 @@ export class ShardClientHub implements ShardClientHubPort<ShardClient> {
 }
 
 //#region 🧵️ShardClient
+/** 🧾️ Refuses a cancel answer that claims a terminal step without its bytes. */
+function admitShardJobCancel(value: ShardJobCancel): ShardJobCancel {
+  const status = value?.status;
+  if (status === "admitted" || status === "unavailable" || status === "running" || ((status === "done" || status === "failed") && value.value instanceof Uint8Array)) return value;
+  throw new Error("shard-job.cancel-result-invalid");
+}
+
 /** 🪣️ One `ShardClient` instance owns the WHOLE bounded pool (design: "ShardClient... replaces both
  * `PluginWorkerClient`s [both former per-plugin copies] and `pluginHandleForBridge`") — internally one
  * `ShardWorkerLike` ("MessagePort") per shard, `actorId`-tagged request/reply multiplexing so several
@@ -184,12 +191,21 @@ export class ShardClient {
     return result;
   }
 
-  async cancelJob(activation: ShardActorActivationLease, job: bigint): Promise<void> {
+  /** ⏰️ Makes the drive in flight return at its next paid boundary, so a call admitted beside it runs; it cancels nothing. */
+  wakeTurn(activation: ShardActorActivationLease): void {
+    if (!capturedActivationMatches(activation, this)) throw new Error("actor-lifecycle.activation-mismatch");
+    activation.assertActive();
+    const actorId = activation.actorId;
+    void this.send<void>(this.requireShard(actorId), { kind: "wakeTurn", actorId, activationGeneration: activation.activationGeneration }, null);
+  }
+
+  async cancelJob(activation: ShardActorActivationLease, job: bigint): Promise<ShardJobCancel> {
     if (!capturedActivationMatches(activation, this)) throw new Error("actor-lifecycle.activation-mismatch");
     activation.assertActive();
     const actorId = activation.actorId, slot = this.requireShard(actorId), requestId = this.nextRequestId();
-    await this.send<void>(slot, { kind: "cancelJob", requestId, actorId, activationGeneration: activation.activationGeneration, job }, requestId);
+    const result = await this.send<ShardJobCancel>(slot, { kind: "cancelJob", requestId, actorId, activationGeneration: activation.activationGeneration, job }, requestId);
     activation.assertActive();
+    return admitShardJobCancel(result);
   }
 
   /** ⬇️ Requests exactly one operation-owned item and admits it against {@link SEGMENTED_DOWNLOAD_CONTRACT}. */

@@ -39,18 +39,19 @@ pub fn layout_entity_label(document: &LayoutSnapshot, kinds: &[String], id: &str
         Frame::Text { story_id, .. } => document.stories.iter().find(|story| &story.id == story_id).and_then(|story| layout_label_excerpt(&story.content)),
         Frame::Image { link_id, .. } => document.links.iter().find(|link| &link.id == link_id).and_then(|link| link.path.rsplit(['/', '\\']).next().and_then(layout_label_excerpt)),
         Frame::Rect { .. } => None,
+        Frame::Card { link_id, .. } => link_id.as_ref().and_then(|id| document.links.iter().find(|link| &link.id == id)).and_then(|link| link.path.rsplit(['/', '\\']).next().and_then(layout_label_excerpt)),
     };
-    let siblings: Vec<&Frame> = frames.iter().filter(|other| other.kind_str() == frame.kind_str()).collect();
+    let group = |frame: &Frame| match frame {
+        Frame::Card { card_kind, .. } => format!("card-{card_kind}"),
+        _ => frame.kind_str().to_string(),
+    };
+    let siblings: Vec<&Frame> = frames.iter().filter(|other| group(other) == group(frame)).collect();
     let ordinal = (siblings.len() > 1).then(|| siblings.iter().position(|other| other.id() == id).map_or(1, |index| index + 1));
     let (kind, page) = (frame.kind_str().to_string(), page.to_string());
+    let card = match frame { Frame::Card { card_kind, .. } => Some(card_kind.clone()), _ => None };
     Some(LocalizedLabel::from_fn(move |terminology, locale| {
         let labels = <LayoutLabels as semio_ui_locale::AppLabels>::labels(locale, terminology);
-        let word = match kind.as_str() {
-            "text" => labels.kind_text,
-            "image" => labels.kind_image,
-            _ => labels.kind_rect,
-        }
-        .as_str();
+        let word = card.as_deref().map_or_else(|| frame_word(&kind, labels).to_string(), |card| card_name(card, labels));
         let (open, close) = match locale {
             semio_ui_locale::Locale::De => ("\u{201e}", "\u{201c}"),
             semio_ui_locale::Locale::En => ("\u{201c}", "\u{201d}"),

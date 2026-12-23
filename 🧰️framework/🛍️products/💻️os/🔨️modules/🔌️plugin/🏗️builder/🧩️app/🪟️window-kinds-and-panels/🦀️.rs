@@ -158,7 +158,13 @@ impl AppBuilder {
     }
 
     pub async fn keybinding(mut self, keys: impl Into<String>, action: impl Into<String>) -> Self {
-        self.keybindings.push(KeybindingSpec { keys: keys.into(), controller_id: self.controller_id.clone(), action: action.into() });
+        self.keybindings.push(KeybindingSpec { keys: keys.into(), controller_id: self.controller_id.clone(), action: action.into(), args: None });
+        self
+    }
+
+    /// 🎛️ Binds a chord to one action with the arguments that pick its variant.
+    pub async fn keybinding_with_args(mut self, keys: impl Into<String>, action: impl Into<String>, args: semio_framework_value::DslValue) -> Self {
+        self.keybindings.push(KeybindingSpec { keys: keys.into(), controller_id: self.controller_id.clone(), action: action.into(), args: Some(args) });
         self
     }
 

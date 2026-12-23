@@ -186,7 +186,7 @@ fn a_transiently_refused_batch_names_the_declared_resend_code_and_a_permanent_on
 /// ⚖️ C12 P1 (ticket 26/09/23 session 14): a document socket's gate admits, on a full budget, the largest batch the
 /// document backbone declares legal (`DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES` — a link cut's whole outbox arrives as
 /// one); an emptied budget refuses transiently (`hub.unavailable`, the client resends); a batch that was admitted but not
-/// committed is admitted again once the budget refilled — never a replay — while a committed operation is.
+/// committed is admitted again once the budget refilled, never refused as a replay: the engine judges each operation by id.
 #[test]
 fn a_document_socket_admits_a_declared_maximal_batch_and_readmits_an_uncommitted_one() {
     run_socket_test(|| async {
@@ -202,8 +202,5 @@ fn a_document_socket_admits_a_declared_maximal_batch_and_readmits_an_uncommitted
         assert_eq!(messages[0]["code"], semio_hub_refusal::HUB_TRANSIENT_APPLY_REFUSAL_CODE, "an emptied budget is a transient refusal: {refused}");
         let refilled_ms = (protocol::DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES as u64 * 1_000).div_ceil(DOCUMENT_SOCKET_COMMAND_REFILL_PER_SECOND as u64) + 1;
         assert!(admit_writes(&gate, &principal, &tenant, &document, &envelopes, refilled_ms).await.is_ok(), "an admitted but uncommitted batch is readmitted, never a replay");
-        gate.record_committed(&db::security::DocumentLane::Root { parent: document.clone() }, None, &[(&envelopes[0].actor, &envelopes[0].mutation_id)], refilled_ms);
-        let replayed = admit_writes(&gate, &principal, &tenant, &document, &envelopes[..1], refilled_ms + 1_000).await.expect_err("a committed operation is a replay within the window");
-        assert!(matches!(replayed, db::DbError::Conflict(_)) && messages_for_error(&replayed).is_empty(), "a replay is permanent: {replayed}");
     });
 }

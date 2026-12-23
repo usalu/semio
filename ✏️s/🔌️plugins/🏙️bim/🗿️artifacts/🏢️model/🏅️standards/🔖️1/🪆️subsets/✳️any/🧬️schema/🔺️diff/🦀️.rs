@@ -13,7 +13,7 @@ pub mod patches;
 
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::{PropertySetPatch, ClassificationSetPatch, KeyedDelta, combine_patch, combine, Patch, non_empty, Entry};
 pub use patches::*;
-use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::diff::patches::hand_written::{OptionGroupPatch, DesignOptionPatch, WorksetPatch, ElementMembershipPatch, StructuralSupportPatch, LoadCasePatch, StructuralLoadPatch};
+use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::diff::patches::hand_written::{OptionGroupPatch, DesignOptionPatch, WorksetPatch, ElementMembershipPatch, GroupPatch, StructuralSupportPatch, LoadCasePatch, StructuralLoadPatch};
 use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::library::{MaterialPatch, WallTypePatch, SlabTypePatch, RoofTypePatch, ColumnTypePatch, BeamTypePatch, WindowTypePatch, DoorTypePatch, CurtainWallTypePatch, CeilingTypePatch, SpaceConditionsPatch, FamilyPatch, FamilyParameterPatch, FamilySolidPatch, ComponentPatch, ComponentOverridePatch, MepElementPatch, PropertyTemplatePatch, ClassificationSystemPatch};
 use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::site_and_spaces::{SitePatch, BuildingPatch, StoreyPatch, GridLinePatch, SpacePatch, ZonePatch, AreaSchemePatch, WallSweepPatch, ProjectPatch};
 use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::building_elements::walls_and_curtain_walls::{WallPatch, CurtainWallPatch, CurtainPanelOverridePatch};
@@ -90,6 +90,7 @@ macro_rules! collections {
             classification_systems: ClassificationSystem, ClassificationSystemPatch;
             properties: PropertySet, PropertySetPatch;
             classifications: ClassificationSet, ClassificationSetPatch;
+            groups: Group, GroupPatch;
         }
     };
 }

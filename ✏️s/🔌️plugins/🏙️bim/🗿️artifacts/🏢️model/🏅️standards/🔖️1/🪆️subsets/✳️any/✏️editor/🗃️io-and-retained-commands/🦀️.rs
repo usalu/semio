@@ -90,6 +90,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for BimCommandWork {
         let mut ctx = BimDispatchCtx::new(selection(semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN), selection(semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_LIBRARY_DOMAIN), view, window_config, presence.as_ref()).configured(input.config);
         ctx.gestures = Some(self.owner.clone());
         ctx.window_transient = semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::from_snapshot(input.context.and_then(|context| context.window_transient.as_ref()));
+        ctx.window_transient.entered_group.clone_from(&input.config.entered_group);
         let before = ctx.window_transient.clone();
         let emit = crate::editor::bim::dispatch_on_shown(input.command, &doc, &cfg, &mut ctx)?;
         let emit = crate::editor::bim::refresh_scope::scoped(input.command, &ctx.window_kind, &before, ctx.transient_out.as_ref(), emit);

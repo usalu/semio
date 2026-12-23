@@ -9,7 +9,9 @@
 
 use semio_s_artifact_raster_raster_diff::Painted;
 use semio_s_artifact_raster_raster_diff::Refusal;
+use semio_s_artifact_raster_raster_diff::RasterAssetsDelta;
 use semio_s_artifact_raster_raster_diff::Reshape;
+use semio_s_artifact_raster_raster_diff::asset_shared;
 use semio_s_artifact_raster_raster_diff::canvas;
 use semio_s_artifact_raster_raster_diff::canvas_view;
 use semio_s_artifact_raster_raster_diff::inverse_pixel_region;
@@ -20,17 +22,24 @@ use semio_s_artifact_raster_raster_diff::released;
 use semio_s_artifact_raster_raster_diff::{RasterDiff, RasterPixelRegion};
 
 #[cfg(test)] use semio_s_artifact_raster_raster_model::find_layer;
-use semio_s_artifact_raster_raster_model::{RasterLayerMask, RasterPixelContent};
+use semio_s_artifact_raster_raster_model::{semio_image_from_rgba8, RasterLayerMask, RasterPixelContent};
 #[cfg(test)] use semio_s_artifact_raster_raster_model::RasterLayerNode;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
-use semio_framework_pixels::editing::{paint_stroke_region, stroke_bounds, validate_extent, PixelAlphaBrush, PixelBrush, PixelEditError, PixelOperation, PixelRect, StrokeRegion};
+use semio_framework_pixels::editing::{paint_stroke_region, stroke_bounds, PixelAlphaBrush, PixelBrush, PixelEditError, PixelOperation, PixelRect, StrokeRegion};
 use semio_framework_pixels::RasterImage;
 
 //#region 🔖️Payload
 /// 🧮️ The most points one dispatch carries and one rasterization walks at once: it bounds a pointer event's wire size and
 /// one chunk's segment scratch.
 pub const RASTER_STROKE_MAXIMUM_POINTS: usize = 2_048;
+/// ✂️ The most points one authored leaf holds, so that it fits one sync message even at the eight bytes a point costs at
+/// worst: a longer stroke is authored as several leaves ([`stroke_parts`]) of one edit.
+pub const RASTER_STROKE_PART_POINTS: usize = 12 * (RASTER_STROKE_MAXIMUM_POINTS - 1) + 1;
+/// 📐️ The steps per pixel of the grid every stroke point lies on: a point is at most 1/128 px from where it was drawn.
+pub const RASTER_STROKE_POINT_STEPS: f64 = 64.0;
+/// 🧱️ The farthest from the image's origin a stroke point lies, in pixels.
+pub const RASTER_STROKE_MAXIMUM_COORDINATE: f64 = 262_144.0;
 /// 📚️ The most points one leaf holds: about 18 minutes of continuous drawing at 120 samples a second, 2 MiB of points
 /// in memory. A longer stroke is refused, never shortened.
 pub const RASTER_STROKE_MAXIMUM_LEAF_POINTS: usize = 131_072;
@@ -47,6 +56,51 @@ pub const RASTER_PAINT_TOOLS: [&str; 2] = ["brush", "eraser"];
 pub struct RasterStrokePoint {
     pub x: f64,
     pub y: f64,
+}
+
+impl RasterStrokePoint {
+    /// 📐️ The grid point nearest `x`, `y`: the one place a drawn position is rounded, by the author, before any pixel is
+    /// computed. A position outside [`RASTER_STROKE_MAXIMUM_COORDINATE`] is clamped to it, one that is no number stays.
+    pub fn on_grid(x: f64, y: f64) -> Self {
+        let near = |value: f64| (value.clamp(-RASTER_STROKE_MAXIMUM_COORDINATE, RASTER_STROKE_MAXIMUM_COORDINATE) * RASTER_STROKE_POINT_STEPS).round() / RASTER_STROKE_POINT_STEPS;
+        Self { x: near(x), y: near(y) }
+    }
+
+    /// 🔢️ The point in grid steps, its exact wire form.
+    pub fn steps(&self) -> [i64; 2] {
+        [(self.x * RASTER_STROKE_POINT_STEPS) as i64, (self.y * RASTER_STROKE_POINT_STEPS) as i64]
+    }
+
+    /// 🔢️ The point `x`, `y` grid steps from the origin.
+    pub fn from_steps(x: i64, y: i64) -> Self {
+        Self { x: x as f64 / RASTER_STROKE_POINT_STEPS, y: y as f64 / RASTER_STROKE_POINT_STEPS }
+    }
+}
+
+/// 🧵️ What makes a leaf one of the parts of a longer stroke: its paint is measured against the image the target showed
+/// before the first part, kept in the document under `original` for as long as the edit that paints the parts needs it,
+/// so the parts together paint exactly what the one unsplit stroke paints. The part that `opens` the stroke keeps that
+/// image; the edit ends by removing it (`remove-layer-asset`).
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+#[derive(semio_framework_value::NativeReceive)]
+pub struct RasterStrokeSplit {
+    pub original: String,
+    pub opens: bool,
+}
+
+/// 🔑️ The asset key the stroke of edit `edit` keeps its original image under.
+pub fn stroke_original_key(edit: &str) -> String {
+    format!("stroke-original-{edit}")
+}
+
+/// ✂️ The point ranges a `count`-point stroke is authored in: at most [`RASTER_STROKE_PART_POINTS`] points each,
+/// consecutive ranges sharing one point so no segment is lost.
+pub fn stroke_parts(count: usize) -> impl ExactSizeIterator<Item = std::ops::Range<usize>> {
+    let step = RASTER_STROKE_PART_POINTS - 1;
+    let parts = count.saturating_sub(1).div_ceil(step).max(usize::from(count > 0));
+    (0..parts).map(move |index| index * step..count.min(index * step + RASTER_STROKE_PART_POINTS))
 }
 
 /// 🖌️ The brush a stroke paints with: its diameter in pixels, the fraction of the radius painted at full strength, its
@@ -77,11 +131,12 @@ pub struct PaintStroke {
     pub brush: RasterBrush,
     pub points: Vec<RasterStrokePoint>,
     pub selection: Option<RasterSelectionSpans>,
+    pub split: Option<RasterStrokeSplit>,
 }
 
 /// 🏗️ Builder — wraps an unclipped stroke in its dispatch variant.
 pub fn paint_stroke<Op: From<crate::add_layer_asset::mutation::AddLayerAsset> + From<crate::change_layer_mask::ChangeLayerMask> + From<crate::change_layer_pixels::ChangeLayerPixels> + From<crate::paint_stroke::PaintStroke> + From<crate::remove_layer_asset::mutation::RemoveLayerAsset> + From<crate::write_pixel_region::WritePixelRegion>>(layer_id: impl Into<String>, target: &str, tool: &str, brush: RasterBrush, points: Vec<RasterStrokePoint>) -> Op {
-    Op::from(PaintStroke { layer_id: layer_id.into(), target: target.to_string(), tool: tool.to_string(), brush, points, selection: None })
+    Op::from(PaintStroke { layer_id: layer_id.into(), target: target.to_string(), tool: tool.to_string(), brush, points, selection: None, split: None })
 }
 /// ✂️ The point ranges a `count`-point stroke is rasterized in: at most [`RASTER_STROKE_MAXIMUM_POINTS`] points each,
 /// consecutive ranges sharing one point so no segment is lost.
@@ -108,6 +163,7 @@ pub fn fingerprint(stroke: &PaintStroke, base_key: Option<&str>) -> u64 {
     for value in [stroke.brush.size, stroke.brush.hardness, stroke.brush.opacity].iter().chain(stroke.brush.color.iter()) { put(&value.to_bits().to_le_bytes()); }
     put(&stroke.selection.as_ref().map_or(0, |spans| spans.len()).to_le_bytes());
     put(&stroke.selection.as_ref().map_or(0, |spans| spans.maximum_end()).to_le_bytes());
+    if let Some(split) = &stroke.split { put(split.original.as_bytes()); put(&[u8::from(split.opens)]); }
     for point in &stroke.points { put(&point.x.to_bits().to_le_bytes()); put(&point.y.to_bits().to_le_bytes()); }
     hash
 }
@@ -182,8 +238,14 @@ pub fn invariant_fields(payload: &PaintStroke) -> Result<(), (&'static str, Stri
     if !RASTER_PAINT_TOOLS.contains(&payload.tool.as_str()) {
         return Err(("tool", format!("Paint tool \"{}\" is neither brush nor eraser.", payload.tool)));
     }
-    if payload.points.is_empty() || payload.points.len() > RASTER_STROKE_MAXIMUM_LEAF_POINTS || !payload.points.iter().all(|point| point.x.is_finite() && point.y.is_finite()) {
-        return Err(("points", format!("A stroke carries 1 to {RASTER_STROKE_MAXIMUM_LEAF_POINTS} finite points, not {}.", payload.points.len())));
+    if payload.points.is_empty() || payload.points.len() > RASTER_STROKE_MAXIMUM_LEAF_POINTS {
+        return Err(("points", format!("A stroke carries 1 to {RASTER_STROKE_MAXIMUM_LEAF_POINTS} points, not {}.", payload.points.len())));
+    }
+    if !payload.points.iter().all(|point| *point == RasterStrokePoint::on_grid(point.x, point.y)) {
+        return Err(("points", "raster.paint.points-off-grid".to_string()));
+    }
+    if payload.split.as_ref().is_some_and(|split| split.original.is_empty()) {
+        return Err(("split", "A part of a longer stroke names the asset that keeps the original image.".to_string()));
     }
     let brush = &payload.brush;
     if !(brush.size.is_finite() && (0.1..=4096.0).contains(&brush.size)) || !unit(brush.hardness) || !unit(brush.opacity) || brush.color.len() != 4 || !brush.color.iter().all(|channel| unit(*channel)) {
@@ -233,35 +295,65 @@ pub fn operation_with_points(payload:&PaintStroke,points:Vec<[f64;2]>)->PixelOpe
 
 
 /// 🧱️ What `payload` changes of the `width × height` image `pixel` reads: its [`stroke_chunks`] painted one by one over
-/// those same original pixels and merged by [`keep_strongest`].
-fn stroke_region(width: u32, height: u32, pixel: &dyn Fn(usize) -> [u8; 4], payload: &PaintStroke, coverage: &dyn Fn(usize) -> u8) -> Result<Option<StrokeRegion>, PixelEditError> {
-    if payload.points.len() <= RASTER_STROKE_MAXIMUM_POINTS {
+/// those same original pixels and merged by [`keep_strongest`]. `pixel` reads what the target shows now and `original` what
+/// the paint is measured against: the same image, except for a later part of a split stroke.
+fn stroke_region(width: u32, height: u32, pixel: &dyn Fn(usize) -> [u8; 4], original: Option<&dyn Fn(usize) -> [u8; 4]>, payload: &PaintStroke, coverage: &dyn Fn(usize) -> u8) -> Result<Option<StrokeRegion>, PixelEditError> {
+    if original.is_none() && payload.points.len() <= RASTER_STROKE_MAXIMUM_POINTS {
         return paint_stroke_region(width, height, pixel, &operation(payload), coverage);
     }
     let path: Vec<[f64; 2]> = payload.points.iter().map(|point| [point.x, point.y]).collect();
     let Some(rect) = stroke_bounds(&path, payload.brush.size, width, height) else { return Ok(None) };
     let columns = rect.width as usize;
-    let mut before = Vec::with_capacity(columns * rect.height as usize * 4);
-    for y in rect.y..rect.y + rect.height {
-        for x in rect.x..rect.x + rect.width {
-            before.extend_from_slice(&pixel(y as usize * width as usize + x as usize));
+    let read = |source: &dyn Fn(usize) -> [u8; 4]| -> Vec<u8> {
+        let mut samples = Vec::with_capacity(columns * rect.height as usize * 4);
+        for y in rect.y..rect.y + rect.height {
+            for x in rect.x..rect.x + rect.width {
+                samples.extend_from_slice(&source(y as usize * width as usize + x as usize));
+            }
         }
-    }
+        samples
+    };
+    let before = read(pixel);
+    let measured = original.map(&read);
+    let original = original.unwrap_or(pixel);
     let mut after = before.clone();
     for chunk in stroke_chunks(path.len()) {
-        let Some(region) = paint_stroke_region(width, height, pixel, &operation_with_points(payload, path[chunk].to_vec()), coverage)? else { continue };
+        let Some(region) = paint_stroke_region(width, height, original, &operation_with_points(payload, path[chunk].to_vec()), coverage)? else { continue };
         for (row, painted) in region.after.chunks_exact(region.rect.width as usize * 4).enumerate() {
             let at = (region.rect.y - rect.y) as usize + row;
             for (column, candidate) in painted.chunks_exact(4).enumerate() {
                 let offset = (at * columns + (region.rect.x - rect.x) as usize + column) * 4;
-                let original = [before[offset], before[offset + 1], before[offset + 2], before[offset + 3]];
-                keep_strongest(original, &mut after[offset..offset + 4], candidate);
+                let base = measured.as_deref().unwrap_or(&before);
+                keep_strongest([base[offset], base[offset + 1], base[offset + 2], base[offset + 3]], &mut after[offset..offset + 4], candidate);
             }
         }
     }
     let Some(changed) = changed_region(rect.width, &before, &after, &payload.layer_id, &payload.target) else { return Ok(None) };
     let Some(before) = rect_samples(&before, rect.width, changed.x, changed.y, changed.width, changed.height) else { return Ok(None) };
     Ok(Some(StrokeRegion { rect: PixelRect { x: rect.x + changed.x, y: rect.y + changed.y, width: changed.width, height: changed.height }, before, after: changed.samples }))
+}
+
+/// 🧷️ What a later part of a split stroke measures its paint against: the image kept under its key, or `Some(None)` for
+/// the one blank pixel kept for a target that showed no image when the stroke began. `None` for every other stroke.
+fn kept(payload: &PaintStroke, base: &RasterSnapshot, width: u32, height: u32) -> Result<Option<Option<std::sync::Arc<SemioImageSnapshot>>>, Refusal> {
+    let Some(split) = payload.split.as_ref().filter(|split| !split.opens) else { return Ok(None) };
+    let image = asset_shared(base, &split.original)?;
+    if image.width == width && image.height == height && !image.frames.is_empty() { return Ok(Some(Some(image))); }
+    if image.width == 1 && image.height == 1 { return Ok(Some(None)); }
+    Err(Refusal::Error("mutation.target-mismatch", format!("The original image of the stroke is not {width}×{height}.")))
+}
+
+/// 🧼️ Pixel `index` of a kept original as the stroke found it: a mask read as its coverage, a missing image blank.
+fn kept_pixel(image: Option<&SemioImageSnapshot>, mask: bool, index: usize) -> [u8; 4] {
+    let Some(frame) = image.and_then(|image| image.frames.first()) else { return blank_pixel(mask) };
+    let at = index * 4;
+    let pixel = [frame.rgba8[at], frame.rgba8[at + 1], frame.rgba8[at + 2], frame.rgba8[at + 3]];
+    if mask { [255, 255, 255, semio_framework_pixels::compositing::layers::mask_coverage(pixel)] } else { pixel }
+}
+
+/// ⬜️ The pixel of a target that shows no image: transparent, or a mask that covers everything.
+fn blank_pixel(mask: bool) -> [u8; 4] {
+    if mask { [255; 4] } else { [0; 4] }
 }
 
 /// 🖌️ Rasterizes `payload` on `base`; `Ok(None)` when no pixel changes (out of reach, or already painted).
@@ -275,7 +367,9 @@ fn paint(payload: &PaintStroke, base: &RasterSnapshot) -> Result<Option<Painted>
     };
     let pixel = |index: usize| -> [u8; 4] { let at = index * 4; [frame.rgba8[at], frame.rgba8[at + 1], frame.rgba8[at + 2], frame.rgba8[at + 3]] };
     let coverage = |index: usize| selection.as_deref().map_or(255, |mask| mask[index]);
-    let Some(region) = stroke_region(image.width, image.height, &pixel, payload, &coverage).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))? else { return Ok(None) };
+    let measured = kept(payload, base, image.width, image.height)?;
+    let original = measured.as_ref().map(|image| move |index: usize| kept_pixel(image.as_deref(), payload.target == "mask", index));
+    let Some(region) = stroke_region(image.width, image.height, &pixel, original.as_ref().map(|read| read as &dyn Fn(usize) -> [u8; 4]), payload, &coverage).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))? else { return Ok(None) };
     let row_bytes = region.rect.width as usize * 4;
     for (row, painted) in region.after.chunks_exact(row_bytes).enumerate() {
         let at = ((region.rect.y as usize + row) * image.width as usize + region.rect.x as usize) * 4;
@@ -316,7 +410,9 @@ fn bounded(payload: &PaintStroke, base: &RasterSnapshot) -> Result<Option<Bounde
         let at = index * 4;
         if view.mask { [255, 255, 255, semio_framework_pixels::compositing::layers::mask_coverage([pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]])] } else { [pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]] }
     };
-    let region = stroke_region(image.width, image.height, &pixel, payload, &coverage).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
+    let measured = kept(payload, base, image.width, image.height)?;
+    let original = measured.as_ref().map(|image| move |index: usize| kept_pixel(image.as_deref(), view.mask, index));
+    let region = stroke_region(image.width, image.height, &pixel, original.as_ref().map(|read| read as &dyn Fn(usize) -> [u8; 4]), payload, &coverage).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
     let Some(region) = region else { return Ok(Some(Bounded::Unchanged)) };
     let make = |samples: Vec<u8>| RasterPixelRegion { layer_id: payload.layer_id.clone(), target: payload.target.clone(), x: region.rect.x, y: region.rect.y, width: region.rect.width, height: region.rect.height, samples };
     Ok(Some(Bounded::Region(make(region.after.clone()), make(region.before))))
@@ -380,22 +476,48 @@ pub fn repainted_inverse<Op: From<crate::add_layer_asset::mutation::AddLayerAsse
 
 //#region 🔖️Diff
 /// 🔺️ The stroke's diff on `base`: the painted image filed under its content key, the layer (or its mask) pointed at
-/// it, the replaced image released when nothing else shows it.
+/// it, the replaced image released when nothing else shows it. The part that opens a split stroke also keeps the image it
+/// found under the split's key.
 pub fn diff(payload: &PaintStroke, base: &RasterSnapshot) -> protocol::MutationOutcome<RasterDiff> {
     if let Err((field, message)) = invariant(payload) {
         return protocol::MutationOutcome::fatal("mutation.invariant", message, [field.to_string()]);
     }
-    match bounded(payload, base) {
-        Ok(Some(Bounded::Region(after, _))) => return protocol::MutationOutcome::new(RasterDiff { pixels: vec![after], ..Default::default() }),
-        Ok(Some(Bounded::Unchanged)) => return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("The stroke changes no pixel of layer \"{}\".", payload.layer_id)),
-        Ok(None) => {}
+    let painted = match painted_change(payload, base) {
+        Ok(painted) => painted,
+        Err(outcome) => return outcome,
+    };
+    let Some(split) = payload.split.as_ref().filter(|split| split.opens) else {
+        return match painted {
+            Some(diff) => protocol::MutationOutcome::new(diff),
+            None => protocol::MutationOutcome::empty().warning("mutation.no-op", format!("The stroke changes no pixel of layer \"{}\".", payload.layer_id)),
+        };
+    };
+    if base.assets.len() + 2 > semio_s_artifact_raster_raster_model::RASTER_OWNED_MAP_CAPACITY {
+        return protocol::MutationOutcome::fatal("mutation.apply.capacity", format!("The asset pool already holds {} images.", base.assets.len()), [payload.layer_id.clone()]);
+    }
+    let found = match canvas_view(&payload.layer_id, &payload.target, base) {
+        Ok(view) => view.image.map_or_else(|| semio_image_from_rgba8(1, 1, blank_pixel(view.mask).to_vec()), |image| image.as_ref().clone()),
         Err(refusal) => return refused(refusal, &payload.layer_id),
+    };
+    let mut diff = painted.unwrap_or_default();
+    diff.assets.get_or_insert_with(|| RasterAssetsDelta { entries: Default::default() }).entries.insert(split.original.clone(), Some(found));
+    protocol::MutationOutcome::new(diff)
+}
+
+/// 🎨️ What the stroke's paint changes on `base`: `Ok(None)` when no pixel, `Err` with the outcome that refuses it.
+fn painted_change(payload: &PaintStroke, base: &RasterSnapshot) -> Result<Option<RasterDiff>, protocol::MutationOutcome<RasterDiff>> {
+    let refuse = |refusal| refused(refusal, &payload.layer_id);
+    match bounded(payload, base).map_err(refuse)? {
+        Some(Bounded::Region(after, _)) => return Ok(Some(RasterDiff { pixels: vec![after], ..Default::default() })),
+        Some(Bounded::Unchanged) => return Ok(None),
+        None => {}
     }
-    match paint(payload, base) {
-        Ok(Some(painted)) => repainted_diff(painted, base, &payload.layer_id, &payload.target),
-        Ok(None) => protocol::MutationOutcome::empty().warning("mutation.no-op", format!("The stroke changes no pixel of layer \"{}\".", payload.layer_id)),
-        Err(refusal) => refused(refusal, &payload.layer_id),
+    let Some(painted) = paint(payload, base).map_err(refuse)? else { return Ok(None) };
+    let outcome = repainted_diff(painted, base, &payload.layer_id, &payload.target);
+    if !outcome.messages().is_empty() {
+        return Err(outcome);
     }
+    Ok(Some(outcome.into_parts().0))
 }
 
 /// ⚠️ The outcome a refused repaint of `layer_id` raises.
@@ -411,8 +533,18 @@ pub fn refused(refusal: Refusal, layer_id: &str) -> protocol::MutationOutcome<Ra
 //#region 🔖️Inverse
 /// ↩️ The steps that undo the stroke on `base`: the image it released back into the pool (in the lossless carrier, so
 /// the restored child is the exact one), the layer (or its mask) pointed back at it, and the painted image released
-/// when the stroke brought it in. Nothing when the stroke changed nothing.
+/// when the stroke brought it in, and for the part that opens a split stroke the kept original removed. Nothing when the
+/// stroke changed nothing and kept nothing.
 pub fn inverse<Op: From<crate::add_layer_asset::mutation::AddLayerAsset> + From<crate::change_layer_mask::ChangeLayerMask> + From<crate::change_layer_pixels::ChangeLayerPixels> + From<crate::paint_stroke::PaintStroke> + From<crate::remove_layer_asset::mutation::RemoveLayerAsset> + From<crate::write_pixel_region::WritePixelRegion>>(payload: &PaintStroke, base: &RasterSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+    let mut steps = paint_inverse(payload, base)?;
+    if let Some(split) = payload.split.as_ref().filter(|split| split.opens && invariant(payload).is_ok() && canvas_view(&payload.layer_id, &payload.target, base).is_ok()) {
+        steps.insert(0, Op::from(crate::remove_layer_asset::mutation::RemoveLayerAsset { asset_id: split.original.clone() }));
+    }
+    Ok(steps)
+}
+
+/// ↩️ The steps that give back the pixels the stroke painted over.
+fn paint_inverse<Op: From<crate::add_layer_asset::mutation::AddLayerAsset> + From<crate::change_layer_mask::ChangeLayerMask> + From<crate::change_layer_pixels::ChangeLayerPixels> + From<crate::paint_stroke::PaintStroke> + From<crate::remove_layer_asset::mutation::RemoveLayerAsset> + From<crate::write_pixel_region::WritePixelRegion>>(payload: &PaintStroke, base: &RasterSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
     if invariant(payload).is_err() {
         return Ok(Vec::new());
@@ -481,6 +613,9 @@ impl<Op> protocol::MutationKind<RasterSnapshot, Op> for PaintStroke where Op: pr
             (_, "eraser") => ("Eraser stroke", "Radierstrich"),
             _ => ("Brush stroke", "Pinselstrich"),
         };
+        if self.split.is_some() {
+            return semio_ui_locale::LocalizedLabel::native(&format!("Long {} on layer {}", en.to_lowercase(), self.layer_id), &format!("Langer {de} auf Ebene {}", self.layer_id));
+        }
         semio_ui_locale::LocalizedLabel::native(&format!("{en} of {en_points} on layer {}", self.layer_id), &format!("{de} mit {de_points} auf Ebene {}", self.layer_id))
     }
 

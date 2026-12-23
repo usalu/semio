@@ -283,6 +283,9 @@
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/copy-elements/schema.json"
     },
     {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/copy-elements-to-storeys/schema.json"
+    },
+    {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/mirror-elements/schema.json"
     },
     {
@@ -653,6 +656,15 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/set-element-workset/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/create-group/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/set-group/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/mutation/delete-group/schema.json"
     }
   ]
 }

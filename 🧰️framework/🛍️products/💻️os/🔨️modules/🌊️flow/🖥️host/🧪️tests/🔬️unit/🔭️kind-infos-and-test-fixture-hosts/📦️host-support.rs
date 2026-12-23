@@ -1,4 +1,4 @@
-const NUMBER_OPS: &[&str] = &["core.number"];
+const NUMBER_OPS: &[&str] = &["primitive.number"];
 
 /// 🧹️ Encodes one law-local operator catalogue and RETIRES it.
 ///

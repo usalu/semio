@@ -458,6 +458,12 @@ pub fn unproven_revert_is_stale(head: Option<&str>, sha256: &str, known: bool, r
     register.is_none_or(|(_, seen)| seen.is_none_or(|seen| file_mtime_ms <= seen))
 }
 
+/// 🕰️ Where the content of a local file stands in the events of its path against the head this replica has folded: `newer` when its latest put comes after the head (an unread backlog: nothing is decided, the file is held), `earlier` when the path held it up to the head, `unknown` when no event put it.
+/// @see ./🧪️tests/🧫️fixtures/🔣️.json `contentOrders`
+pub fn content_order<'a>(puts: impl IntoIterator<Item = (&'a str, Option<&'a str>)>, head_hlc: &str, sha256: &str) -> &'static str {
+    match puts.into_iter().filter(|(_, held)| *held == Some(sha256)).map(|(hlc, _)| hlc).max() { None => "unknown", Some(latest) if latest > head_hlc => "newer", Some(_) => "earlier" }
+}
+
 /// ⏳️ The self-check policy of the publish path: `(boundMilliseconds, repeatMilliseconds, maximumWatched, maximumLogBytes, logPath)` of the schema.
 ///
 /// See `🧬️schema/🔣️.json` `UnpublishedEditPolicy`.
@@ -672,8 +678,9 @@ pub fn rebaseline_verdict(active: bool, caught_up: bool, head: &str, same: bool)
     if !active { "publish" } else if !caught_up { "hold" } else if same { "publish" } else { "restore" }
 }
 
-/// ✏️ The verdict on one local file of a receive-only restart (schema `RebaselineEditCase`, twin of `rebaselineEditVerdictV1`): `"kept"` for an edit made on top of what was applied (written at or after the marker, or after the applied row `(hlc, mtime_ms)` was stamped while it is still the head `head_hlc`), else `"set-back"`.
-pub fn rebaseline_edit_verdict(marker_at_ms: Option<u64>, mtime_ms: f64, applied: Option<(&str, f64)>, head_hlc: Option<&str>) -> &'static str {
+/// ✏️ The verdict on one local file of a receive-only restart (schema `RebaselineEditCase`, twin of `rebaselineEditVerdictV1`): `"kept"` for content never `published` that is newer than the fleet head or has none, and for an edit made on top of what was applied (written at or after the marker, or after the applied row `(hlc, mtime_ms)` was stamped while it is still the head `head_hlc`), else `"set-back"`.
+pub fn rebaseline_edit_verdict(marker_at_ms: Option<u64>, mtime_ms: f64, applied: Option<(&str, f64)>, head_hlc: Option<&str>, published: bool) -> &'static str {
+    if !published && head_hlc.is_none_or(|head| head.split('-').next().and_then(|ms| ms.parse::<u64>().ok()).is_some_and(|ms| mtime_ms as u64 > ms)) { return "kept"; }
     let ahead = applied.is_some_and(|(hlc, stamp)| stamp > 0.0 && head_hlc == Some(hlc) && mtime_ms > stamp + 1.0);
     if ahead || marker_at_ms.is_some_and(|at| mtime_ms as u64 >= at) { "kept" } else { "set-back" }
 }

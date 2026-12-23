@@ -1,0 +1,253 @@
+{
+  "scene": {
+    "nodes": [
+      {
+        "id": "n",
+        "label": "Radius",
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 60,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "n@value",
+            "label": "value"
+          }
+        ]
+      },
+      {
+        "id": "m",
+        "label": "Double",
+        "x": 200,
+        "y": 0,
+        "width": 100,
+        "height": 60,
+        "inputs": [
+          {
+            "id": "m@a",
+            "label": "a"
+          },
+          {
+            "id": "m@b",
+            "label": "b"
+          }
+        ],
+        "outputs": []
+      }
+    ],
+    "edges": [
+      {
+        "id": "w",
+        "sourceNodeId": "n",
+        "sourcePortId": "value",
+        "targetNodeId": "m",
+        "targetPortId": "a"
+      }
+    ],
+    "selection": [
+      "m"
+    ],
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 1
+    },
+    "hostSnapshotJson": "{\"widgets\":[{\"id\":\"n\",\"kind\":\"inputSlider\",\"value\":3},{\"id\":\"m\",\"kind\":\"neuron\"}]}",
+    "statusJson": "{\"n\":{\"status\":\"ok\"},\"m\":{\"status\":\"error\",\"message\":\"b is missing\"}}",
+    "evalJson": "{\"version\":1,\"channels\":{\"n\":{\"out\":{\"value\":{\"$schema\":\"number\",\"value\":3,\"unit\":\"mm\"}}},\"m\":{\"out\":{}}}}"
+  },
+  "outline": {
+    "nodes": [
+      {
+        "id": "n",
+        "name": "Radius",
+        "kind": "inputSlider",
+        "value": "3",
+        "state": "ok",
+        "message": null,
+        "selected": false,
+        "ports": [
+          {
+            "name": "value",
+            "direction": "out",
+            "peers": [
+              "Double · a"
+            ]
+          }
+        ],
+        "operator": null,
+        "results": [
+          {
+            "port": "value",
+            "shown": [
+              "3 mm"
+            ],
+            "items": null,
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "id": "m",
+        "name": "Double",
+        "kind": "neuron",
+        "value": null,
+        "state": "error",
+        "message": "b is missing",
+        "selected": true,
+        "ports": [
+          {
+            "name": "a",
+            "direction": "in",
+            "peers": [
+              "Radius · value"
+            ]
+          },
+          {
+            "name": "b",
+            "direction": "in",
+            "peers": []
+          }
+        ],
+        "operator": null,
+        "results": []
+      }
+    ],
+    "wires": [
+      "Radius · value → Double · a"
+    ]
+  },
+  "accessibleNames": [
+    "Radius, slider, value 3, result value 3 mm (number), ready",
+    "Double, operator, error, b is missing"
+  ],
+  "results": [
+    {
+      "port": "sum",
+      "value": 5,
+      "expected": "sum 5"
+    },
+    {
+      "port": "length",
+      "value": {
+        "$schema": "number",
+        "value": 2.5,
+        "unit": "m"
+      },
+      "expected": "length 2.5 m (number)"
+    },
+    {
+      "port": "values",
+      "value": {
+        "$schema": "list",
+        "0": {
+          "$schema": "number",
+          "value": 1
+        },
+        "1": {
+          "$schema": "number",
+          "value": 2
+        },
+        "10": {
+          "$schema": "number",
+          "value": 11
+        },
+        "2": {
+          "$schema": "number",
+          "value": 3
+        }
+      },
+      "expected": "values 4 items: 1, 2, 3, … (number)"
+    },
+    {
+      "port": "empty",
+      "value": {
+        "$schema": "list"
+      },
+      "expected": "empty 0 items"
+    },
+    {
+      "port": "shape",
+      "value": {
+        "$schema": "geometry",
+        "handle": "g1"
+      },
+      "expected": "shape (geometry)"
+    }
+  ],
+  "announcements": [
+    {
+      "name": "first change",
+      "said": {},
+      "nodes": [
+        [
+          "a",
+          "Add",
+          "ok",
+          "5",
+          null
+        ]
+      ],
+      "expected": "Add, sum 5"
+    },
+    {
+      "name": "unchanged is silent",
+      "said": {
+        "a": "Add, sum 5"
+      },
+      "nodes": [
+        [
+          "a",
+          "Add",
+          "ok",
+          "5",
+          null
+        ]
+      ],
+      "expected": ""
+    },
+    {
+      "name": "errors and a long batch",
+      "said": {},
+      "nodes": [
+        [
+          "a",
+          "A",
+          "error",
+          null,
+          "broken"
+        ],
+        [
+          "b",
+          "B",
+          "ok",
+          "1",
+          null
+        ],
+        [
+          "c",
+          "C",
+          "ok",
+          "2",
+          null
+        ],
+        [
+          "d",
+          "D",
+          "ok",
+          "3",
+          null
+        ],
+        [
+          "e",
+          "E",
+          "skipped",
+          null,
+          null
+        ]
+      ],
+      "expected": "A, error, broken; B, sum 1; C, sum 2; 2 more"
+    }
+  ]
+}

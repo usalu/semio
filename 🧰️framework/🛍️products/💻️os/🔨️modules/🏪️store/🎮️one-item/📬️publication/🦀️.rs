@@ -15,7 +15,7 @@ pub use semio_os_store_canonical_json::batch_digest;
 pub mod native_source;
 #[path = "📥️lifted/🧵️canonical-edit/🦀️.rs"]
 pub mod lifted_canonical_edit;
-pub use semio_os_store_one_item_operation_wire::{lifted_text,lifted_member_owned_batch,lifted_prepared_operation_wire,artifact_persisted_binary_operation,artifact_persisted_encoded_binary_operation,artifact_persisted_pack_value_operation};
+pub use semio_os_store_one_item_operation_wire::{lifted_text,lifted_member_owned_batch,lifted_prepared_operation_wire,artifact_persisted_binary_operation,artifact_persisted_pack_value_operation};
 #[path = "../📨️diagnostics/🦀️.rs"]
 pub mod diagnostics;
 #[cfg(test)]

@@ -12,7 +12,7 @@ type Vitest = NonNullable<ImportMeta["vitest"]>;
 export async function registerWireBridgeTests(vitest: Vitest, dependencies: BackboneWorkerTestDependencies, source: TestSource): Promise<void> {
   const { beforeEach, describe, expect, it } = vitest;
   const { resetWorkerLaw } = workerLawFakesV1(vitest, dependencies, source);
-  const { testSeams, toWireEnvelope, decodePackPayload, fromWireEnvelope, rollbackEnvelope, decodeClientFrame, decodeServerFrame, extractServerCommandsDocumentBackboneBatchExact, newArtifactState, documentRuntimeKeyForConfig, handleHubFrame, encodeBackboneMessage, parseDocumentBackboneMessage, parseDocumentExecutionTargetLeaseFieldsV1, DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1, stampSession } = dependencies;
+  const { testSeams, toWireEnvelope, decodePackPayload, fromWireEnvelope, decodeClientFrame, decodeServerFrame, extractServerCommandsDocumentBackboneBatchExact, newArtifactState, documentRuntimeKeyForConfig, handleHubFrame, encodeBackboneMessage, parseDocumentBackboneMessage, parseDocumentExecutionTargetLeaseFieldsV1, DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1, stampSession } = dependencies;
   describe("backbone-worker wire bridge", () => {
     beforeEach(resetWorkerLaw);
     it("round-trips an MutationEnvelope through toWireEnvelope/fromWireEnvelope", () => {
@@ -28,14 +28,6 @@ export async function registerWireBridgeTests(vitest: Vitest, dependencies: Back
       expect(recovered.document).toBe(envelope.document);
       expect(recovered.diff.payload).toEqual(envelope.diff.payload);
       expect(recovered.inverse.inverseDiff.payload).toEqual(envelope.inverse.inverseDiff.payload);
-    });
-
-    it("rollbackEnvelope synthesizes an undo from the original inverse", () => {
-      const envelope = sampleEnvelope();
-      const rollback = rollbackEnvelope(envelope);
-      expect(rollback.deps).toEqual([envelope.id]);
-      expect(rollback.diff.payload).toEqual(envelope.inverse.inverseDiff.payload);
-      expect(rollback.id).not.toBe(envelope.id);
     });
 
     it("decodeClientFrame terminally rejects the removed tag-zero Hello carrier", () => {

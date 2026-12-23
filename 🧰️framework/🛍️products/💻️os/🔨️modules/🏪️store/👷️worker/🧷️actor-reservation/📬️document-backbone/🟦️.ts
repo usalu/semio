@@ -6,9 +6,9 @@ import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browse
 import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, parseInboundDocumentBackboneMessage, decodeBackboneMessage } from "../../../../../🟦️";
 import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
 import { type DocumentBrowserActorChild, browserActorColdStatus, browserActorRecord, browserActorTurnResult, DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT, hubBinding, wipeBrowserActorValue } from "../../🧩️actor-wire-helpers/🟦️.ts";
-import { documentBrowserActorLease } from "../../🎭️actor-lifecycle/🟦️.ts";
 import { emitExecutionTargetStatus } from "../../📥️execution-target-read/🟦️.ts";
 import { handleLocalMsg } from "../../♻️artifact-lifecycle/🟦️.ts";
+import { documentBrowserActorLease } from "../../🪪️execution-lease/🟦️.ts";
 
 declare module "../🧩️hub/🟦️.ts" {
   interface ReservationCollaborators { backbone: ReservationDocumentBackbone }

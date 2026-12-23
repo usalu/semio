@@ -100,7 +100,7 @@ test("an ineligible host does not build, an eligible one does, and a host takes 
  w.clock.now+=P.settleMilliseconds+30_000;await gone.tick(true);
  expect(w.builds).toEqual(["g1-gone"]);
  const directory=greenHealDirectoryV1(w.store,"darwin-arm64",greenHealSetV1(w.contracts.value));
- soundOk=true;await quietly(w,[sound],P.leaseMilliseconds-60_000);expect(w.builds,"the live claim of g1-gone holds").toEqual(["g1-gone"]);expect(w.said.some(row=>row.startsWith("g1-sound")&&row.includes("is built by g1-gone"))).toBe(true);
+ soundOk=true;await quietly(w,[sound],P.leaseMilliseconds-30_000);expect(w.builds,"the live claim of g1-gone holds").toEqual(["g1-gone"]);expect(w.said.some(row=>row.startsWith("g1-sound")&&row.includes("is built by g1-gone"))).toBe(true);
  await quietly(w,[sound],120_000);await sound.idle();
  expect(w.builds,"no beat for the lease: abandoned and taken over").toEqual(["g1-gone","g1-sound"]);expect(readGreenHealV1(directory).claims.map(row=>row.number)).toEqual([1,2]);
  await gone.stop();

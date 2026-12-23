@@ -1,0 +1,18 @@
+{
+  "schema": "semio.store.published-reload/v1",
+  "gestures": [2, 1],
+  "reloaded": 3,
+  "artifacts": [
+    { "artifact": "s.process.process3d", "codec": "packDocument", "operation": { "mutation": "deleteStep", "id": "obsolete-step" } },
+    { "artifact": "s.stdio.pdf.1.7", "codec": "packDocument", "operation": { "mutation": "removePage", "index": 0 } },
+    { "artifact": "s.energy.model", "codec": "wireValue", "operation": { "mutation": "setRoomName", "name": "Büro" } },
+    { "artifact": "s.remodel.remodeling", "codec": "wireValue", "operation": { "mutation": "updateFeatureParams", "targetCount": 12345 } }
+  ],
+  "history": {
+    "replacement": "y",
+    "held": [1048576, 6291456, 16773120],
+    "refused": 16781312,
+    "limit": 16777216,
+    "refusalCode": "sync.edit-too-large"
+  }
+}

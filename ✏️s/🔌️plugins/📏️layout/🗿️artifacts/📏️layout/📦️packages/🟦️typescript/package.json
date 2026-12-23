@@ -13,6 +13,7 @@
   },
   "exports": {
     ".": "./🟦️.ts",
+    "./card": "./🔨️modules/🃏️card/🟦️.ts",
     "./composition/drawing": "./🔨️modules/🧩️drawing-composition/🟦️.ts",
     "./standards/1/subsets/any/io/sqlite/snapshot": "./🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
     "./standards/1/subsets/any/io/text/diff/native-json": "./🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🔺️diff/🪪️native-json/🟦️.ts",

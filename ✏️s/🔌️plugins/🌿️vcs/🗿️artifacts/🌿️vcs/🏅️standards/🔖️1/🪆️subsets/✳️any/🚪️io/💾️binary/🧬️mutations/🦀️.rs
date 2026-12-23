@@ -41,5 +41,5 @@ impl protocol::OpBinary for VcsDemoMutation {
     }
 }
 dsl::original_decoded_operation_receiving!(VcsDemoMutation);
-dsl::artifact_persisted_encoded_binary_operation!(VcsDemoMutation);
+dsl::artifact_persisted_binary_operation!(VcsDemoMutation);
 }

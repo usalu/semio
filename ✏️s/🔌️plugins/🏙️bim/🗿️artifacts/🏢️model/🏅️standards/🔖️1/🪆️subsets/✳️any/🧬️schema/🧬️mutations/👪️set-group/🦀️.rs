@@ -1,0 +1,11 @@
+//! 👪️ `set-group` mutation leaf: mounts the payload and its behavior facets under one module.
+
+//#region 🔖️Leaves
+#[path = "🦠️mutation/🦀️.rs"]
+mod component;
+#[path = "🔺️diff/🦀️.rs"]
+pub mod diff;
+#[path = "↩️inverse/🦀️.rs"]
+pub mod inverse;
+pub use component::*;
+//#endregion 🔖️Leaves

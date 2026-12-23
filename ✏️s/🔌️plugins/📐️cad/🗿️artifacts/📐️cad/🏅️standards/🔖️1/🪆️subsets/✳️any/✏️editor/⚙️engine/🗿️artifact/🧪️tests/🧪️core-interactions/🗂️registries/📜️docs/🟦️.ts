@@ -3,16 +3,17 @@ import { localizedLabel, parseLocalizedLabel } from "@semio-tech/s-spatial-kerne
 import { listModelDefinitionStatDefinitions } from "@semio-tech/s-spatial-kernel-ts/geometry/stats";
 import { listModelDefinitionTransformations } from "@semio-tech/s-spatial-kernel-ts/geometry/transformation-spec";
 import { listModelDefinitionAttributeDefinitions, listModelDefinitionPropertyDefinitions, listModelDefinitionTypologies } from "@semio-tech/s-spatial-kernel-ts/geometry/typology";
-import { isShapeModelDefinition, listModelDefinitionManifests } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-catalog";
-import { actionOwnedByModelDefinition, listTypologiesForModelDefinition, modelDefinitionIdForInteraction } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
-import { listConstructableTypologiesForModelDefinition, typologyConstructAssetIds, typologyConstructModeActionIds, typologyHasNativeConstructKit } from "../../../../../🧬️typology/🟦️.ts";
+import { isShapeModelDefinition, listModelDefinitionManifests, presentedModelDefinitionIds } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-catalog";
+import { listTypologiesForModelDefinition, modelDefinitionIdForInteraction, validateAttributeValue } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
+import { listConstructableTypologiesForModelDefinition, typologyConstructInteractionId, typologyHasNativeConstructKit } from "../../../../../🧬️typology/🟦️.ts";
 import { listModelDefinitionActionSpecs, parseActionSpec } from "../../../../../🎬️actions/🧬️action-contract/🟦️.ts";
 import type { SpatialKernel, SpatialPreviewKernel } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import type { RegistriesTestKit } from "../🧰️kit/🟦️.ts";
+import attributeValues from "../../../../../../../../../../../🏷️attribute-spec/🧪️tests/🧫️fixtures/🔣️.json";
 
 /** 🧱 Registers the executable field rejection, model-definition action loading, typology construct kits and the interpolate curve rollback tests. */
 export function registerActionDocumentAndTypologyKitTests(kit: RegistriesTestKit): void {
-  const { BrepjsKernel, Model, createInteractionRuntime, defaultModelDefinitionId, expect, it, listInteractionSpecs, loadSpatialInteraction, modelDefinitionActionRegistry, modelDefinitionInteractionRegistry, runRegisteredAction } = kit;
+  const { BrepjsKernel, M, Model, createInteractionRuntime, defaultModelDefinitionId, expect, it, listInteractionSpecs, loadSpatialInteraction, modelDefinitionActionRegistry, modelDefinitionInteractionRegistry, runRegisteredAction } = kit;
   it("rejects executable action document fields", () => {
     const base = {
       schema: "spatial.action",
@@ -59,6 +60,12 @@ export function registerActionDocumentAndTypologyKitTests(kit: RegistriesTestKit
       expect(label.reuse.de.trim(), where).not.toBe("");
     }
   });
+  it("accepts exactly the attribute values its definition allows", () => {
+    const base = listModelDefinitionAttributeDefinitions()[0]!;
+    for (const { spec, value, valid } of attributeValues.cases) {
+      expect(validateAttributeValue({ ...base, value: spec }, value), `${JSON.stringify(spec)} ${JSON.stringify(value)}`).toBe(valid);
+    }
+  });
   it("typology actions reference shipped declarative action specs", () => {
     const actionIds = new Set(listModelDefinitionActionSpecs().map((row) => row.id));
     for (const typology of listModelDefinitionTypologies()) {
@@ -67,31 +74,19 @@ export function registerActionDocumentAndTypologyKitTests(kit: RegistriesTestKit
       }
     }
   });
-  it("every typology ships construct kit or legacy create interactions", () => {
-    const actionIds = new Set(listModelDefinitionActionSpecs().map((row) => row.id));
-    const interactionIds = new Set(
-      listInteractionSpecs(modelDefinitionInteractionRegistry())
-        .map((row) => row.id),
-    );
+  it("every typology ships a construct kit or native placement interactions", () => {
+    const interactionIds = new Set(listInteractionSpecs(modelDefinitionInteractionRegistry()).map((row) => row.id));
     for (const typology of listModelDefinitionTypologies()) {
       if (typology.id.includes(".kernel.")) continue;
-      const ids = typologyConstructAssetIds(typology.id, typology.label);
-      if (!typology.interactions.includes(ids.construct)) {
-        expect(typology.actions.length, typology.id).toBeGreaterThan(0);
+      const construct = typologyConstructInteractionId(typology.id, typology.label);
+      if (!typology.interactions.includes(construct)) {
         expect(typology.interactions.length, typology.id).toBeGreaterThan(0);
+        for (const id of typology.interactions) expect(interactionIds.has(id), `${typology.id} → ${id}`).toBe(true);
         continue;
       }
       expect(typologyHasNativeConstructKit(typology)).toBe(true);
-      expect(typology.interactions).toEqual([ids.interaction]);
-      expect(typology.actions).not.toContain(ids.interaction);
-      for (const actionId of typologyConstructModeActionIds(typology.id, typology.label)) {
-        expect(typology.actions).toContain(actionId);
-        expect(actionIds.has(actionId)).toBe(true);
-      }
-      expect(interactionIds.has(ids.interaction)).toBe(true);
-      const commitAction = loadSpatialInteraction(ids.interaction)?.commit.operation.action;
-      expect(typologyConstructModeActionIds(typology.id, typology.label)).toContain(commitAction);
-      expect(commitAction).not.toBe(ids.interaction);
+      expect(interactionIds.has(construct)).toBe(true);
+      expect(loadSpatialInteraction(construct)?.commit.operation.action).toMatch(/^construct\.(parts|hosted)$/);
     }
   });
   it("every model-definition typology is constructable with native assets in its folder", () => {
@@ -100,30 +95,11 @@ export function registerActionDocumentAndTypologyKitTests(kit: RegistriesTestKit
       if (isShapeModelDefinition(mdId)) continue;
       for (const typology of listTypologiesForModelDefinition(mdId)) {
         if (!typologyHasNativeConstructKit(typology)) continue;
-        const ids = typologyConstructAssetIds(typology.id, typology.label);
-        expect(modelDefinitionIdForInteraction(ids.interaction), `${mdId} → ${ids.interaction}`).toBe(mdId);
-        for (const actionId of typologyConstructModeActionIds(typology.id, typology.label)) {
-          expect(actionOwnedByModelDefinition(actionId, mdId), `${mdId} → ${typology.id} → ${actionId}`).toBe(true);
-        }
-        for (const actionId of typology.actions) {
-          expect(actionOwnedByModelDefinition(actionId, mdId), `${mdId} → ${typology.id} → ${actionId}`).toBe(true);
-        }
+        const construct = typologyConstructInteractionId(typology.id, typology.label);
+        expect(presentedModelDefinitionIds(mdId), `${mdId} → ${construct}`).toContain(modelDefinitionIdForInteraction(construct));
       }
       expect(listConstructableTypologiesForModelDefinition(mdId).length).toBe(listTypologiesForModelDefinition(mdId).filter(typologyHasNativeConstructKit).length);
     }
-  });
-  it("typology constructFrom2PointsAndHeight adds an object row for the typology", async () => {
-    const model = new Model();
-    const kernel = new BrepjsKernel() as unknown as SpatialKernel;
-    const typology = "energy.energy.hull";
-    const ids = typologyConstructAssetIds(typology, localizedLabel("Hull", "Hülle"));
-    await runRegisteredAction(modelDefinitionActionRegistry(),
-      ids.constructFrom2PointsAndHeight,
-      { typology, constructMode: "2PointsAndHeight", pointA: [0, 0, 0], pointB: [3, 2, 0], height: 2.5 },
-      { kernel, preview: kernel as unknown as SpatialPreviewKernel, model, activeModelDefinitionId: "aec.building.energy" },
-    );
-    expect(model.objects[typology]?.typology).toBe(typology);
-    expect(model.objects[typology]?.primitives.solid).toBeTruthy();
   });
   it("curve.interpolateCurve rolls back from committed when kernel returns empty commit diff", async () => {
     const spec = loadSpatialInteraction("curve.interpolateCurve")!;
@@ -133,7 +109,8 @@ export function registerActionDocumentAndTypologyKitTests(kit: RegistriesTestKit
     } as unknown as SpatialKernel;
     const rt = createInteractionRuntime(spec, {
       kernel,
-      previewKernel: kernel as unknown as SpatialPreviewKernel,
+      previewKernel: Object.assign(Object.create(M), { nurbsCurveFromPoles: () => null }) as SpatialPreviewKernel,
+      mode: "fast",
       document: { model, nodes: [] },
       activeModelDefinitionId: defaultModelDefinitionId(),
     });
@@ -142,6 +119,6 @@ export function registerActionDocumentAndTypologyKitTests(kit: RegistriesTestKit
     await rt.send({ kind: "confirm", modifiers: {} });
     expect(rt.getSnapshot().state).toBe("next_point");
     expect(rt.getSnapshot().lastResponse?.ok).toBe(false);
-    expect(rt.getSnapshot().lastResponse?.errors?.[0]?.code).toBe("interaction.emptyCommit");
+    expect(rt.getSnapshot().lastResponse?.errors?.[0]?.code, JSON.stringify(rt.getSnapshot().lastResponse?.errors)).toBe("interaction.emptyCommit");
   });
 }

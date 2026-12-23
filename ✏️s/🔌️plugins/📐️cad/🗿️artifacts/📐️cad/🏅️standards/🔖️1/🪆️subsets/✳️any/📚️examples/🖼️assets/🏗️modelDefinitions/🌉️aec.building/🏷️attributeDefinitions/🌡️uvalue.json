@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.uvalue",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "U-Value",
+      "de": "U-Wert"
+    },
+    "reuse": {
+      "en": "U-Value",
+      "de": "U-Wert"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Thermal transmittance of the element (guidance value).",
+      "de": "Wärmedurchgangskoeffizient des Bauteils (Richtwert)."
+    },
+    "reuse": {
+      "en": "Thermal transmittance of the element (guidance value).",
+      "de": "Wärmedurchgangskoeffizient des Bauteils (Richtwert)."
+    }
+  },
+  "field": "uValue",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "W/(m²·K)",
+    "minimum": 0.05,
+    "maximum": 6
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

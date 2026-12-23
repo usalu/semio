@@ -20,7 +20,7 @@ import { getElementById, queryElement, type ContextMenuItem } from "@semio-tech/
 import { contextMenuOrdinals, contextMenuItemsAtLevel, contextMenuItemAtPath, findContextMenuCheckedPath, contextMenuNavigationFromKey, moveContextMenuActivePath, contextMenuPathForOrdinal, contextMenuOpenSubmenuPath, type ContextMenuNavDirection } from "@semio-tech/ui/elements/ContextMenu/navigation";
 import { readDomTextSelection, isPointerEventOnDomTextSelection, isDomTextEditableTarget, buildTextSelectionContextMenuItems, copyDomTextSelection, cutDomTextSelection, pasteDomTextSelection, selectAllDomText, type TextSelectionContextMenuLabels, type TextSelectionContextMenuActions } from "@semio-tech/ui/elements/ContextMenu/text-selection";
 import { type UiDriverLabels, type UiDriverLabelTier, type UiDriverDrag, type UiDriverReveal, type UiDriverTooltips, type UiDriverHotkeys, type UiDriver, DEFAULT_UI_DRIVER, COMPACT_UI_DRIVER, builtinUiDrivers, parseUiDriver, serializeUiDriver, resolveUiDriver, UI_CHROME_DRIVER_STORAGE_KEY, readStoredUiDriverId, writeStoredUiDriverId, UI_CUSTOM_DRIVERS_STORAGE_KEY, readStoredUiCustomDrivers, writeStoredUiCustomDrivers, readStoredUiDriver, setUiDriverProvider, activeUiDriver, useUiDriver, UiDriverProvider, useUiDriverDragSurface, useNativeDragArm, useUiDriverTooltips, setControlLabelIdResolver, resolveControlLabelId, panelKindFromPanelToggleControlId, isInternalChromeControlId, humanizeControlSegment, humanizeControlId, humanizeEngagementStepId } from "@semio-tech/ui/elements/UiDriver";
-import { parseKeybindingChords, formatKeybindingShortcut, ariaKeyshortcutsText } from "@semio-tech/ui/modules/keybinding-text-interpretation";
+import { keybindingPlatformUsesMetaV1, parseKeybindingChords, formatKeybindingShortcut, ariaKeyshortcutsText } from "@semio-tech/ui/modules/keybinding-text-interpretation";
 import { formatControlTooltipText } from "@semio-tech/ui/modules/control-tooltip-presentation";
 import { buildKeysByActionId, SHELL_KEYBINDINGS, composeControlKeybindings, UiKeybindingsProvider, useUiKeybindingsByControlId, resolveControlKeybindingRaw, useControlHotkey, useControlKeybinding, type ControlKeybindingAction, type ControlKeybindingDefinition, type ControlKeybindingCallback, type ControlKeybindingOptions, type ControlKeybindingDependencies } from "@semio-tech/ui/modules/control-keybinding-context";
 import { ControlHotkeyBadge, type ControlHotkeyBadgeProps } from "@semio-tech/ui/modules/control-hotkey-presentation";
@@ -292,6 +292,7 @@ export {
   humanizeEngagementStepId,
 };
 export {
+  keybindingPlatformUsesMetaV1,
   parseKeybindingChords,
   formatKeybindingShortcut,
   ariaKeyshortcutsText,

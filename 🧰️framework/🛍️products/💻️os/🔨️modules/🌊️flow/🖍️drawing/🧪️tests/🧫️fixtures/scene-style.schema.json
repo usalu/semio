@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["tolerance", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "tolerance": { "type": "integer", "minimum": 0 },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "steps", "root", "nodes", "probes", "svg", "pdf"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "root": { "type": "string" },
+          "nodes": { "type": "integer", "minimum": 0 },
+          "text": { "type": "string" },
+          "svg": { "type": "string", "minLength": 1 },
+          "pdf": { "type": "string", "minLength": 1 },
+          "probes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["at", "rgba"],
+              "additionalProperties": false,
+              "properties": {
+                "at": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+                "rgba": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 }, "minItems": 4, "maxItems": 4 }
+              }
+            }
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["op"],
+              "properties": {
+                "op": { "enum": ["rect", "circle", "line", "path", "text", "setFill", "setStroke", "setOpacity", "transform", "group", "applyClip", "boolean", "retain"] },
+                "id": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

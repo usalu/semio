@@ -38,6 +38,13 @@ type ShootingAsset {
   scale: [Float!]
 }
 
+type ShootingSection {
+  origin: [Float!]!
+  normal: [Float!]!
+  hatch: String!
+  fill: String
+}
+
 type ShootingShot {
   id: String!
   label: String!
@@ -49,6 +56,9 @@ type ShootingShot {
   cameraId: String
   drawing: ShootingDrawing
   autoFit: Boolean
+  resolution: Float
+  scale: Float
+  section: ShootingSection
 }
 
 type ShootingSun {
@@ -102,6 +112,7 @@ type ShootingDrawing {
   visibleWidth: Float!
   hiddenWidth: Float!
   outlineWidth: Float!
+  sectionWidth: Float
   lineEasing: Float!
   creaseAngle: Float!
   intersectionLines: Boolean!
@@ -127,6 +138,10 @@ type ShootingAssignedString {
   value: String
 }
 
+type ShootingAssignedNumber {
+  value: Float
+}
+
 type ShootingDrawingPatch {
   background: Boolean
   fill: Boolean
@@ -148,6 +163,7 @@ type ShootingDrawingPatch {
   fillTones: Int
   layerMappings: [ShootingLayerMapping!]
   restoreAbsent: Boolean
+  sectionWidth: ShootingAssignedNumber
 }
 
 type PatchShotCamera {
@@ -166,4 +182,15 @@ type ShotCameraSlot {
 type SetShotAutoFit {
   id: String!
   autoFit: Boolean
+}
+
+type SetShotSheet {
+  id: String!
+  resolution: Float
+  scale: Float
+}
+
+type SetShotSection {
+  id: String!
+  section: ShootingSection
 }

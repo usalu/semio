@@ -4,6 +4,9 @@
   "title": "CreateLayer",
   "type": "object",
   "additionalProperties": false,
+  "x-semio-inverse-rows": {
+    "fixed": 2
+  },
   "required": [
     "pageId",
     "id",

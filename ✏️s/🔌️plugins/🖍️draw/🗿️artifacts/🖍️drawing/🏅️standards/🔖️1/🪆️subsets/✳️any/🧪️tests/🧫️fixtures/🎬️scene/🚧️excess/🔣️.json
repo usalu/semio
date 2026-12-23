@@ -1,0 +1,9 @@
+[
+  { "name": "at the layer limit", "layers": 1024, "children": 0, "segments": 2, "excess": null },
+  { "name": "one root above the limit", "layers": 1025, "children": 0, "segments": 2, "excess": "layers" },
+  { "name": "ten thousand layers", "layers": 10000, "children": 0, "segments": 2, "excess": "layers" },
+  { "name": "nested layers count", "layers": 1, "children": 1024, "segments": 2, "excess": "layers" },
+  { "name": "nested layers at the limit", "layers": 1, "children": 1023, "segments": 2, "excess": null },
+  { "name": "at the segment limit", "layers": 64, "children": 0, "segments": 1024, "excess": null },
+  { "name": "above the segment limit", "layers": 65, "children": 0, "segments": 1024, "excess": "segments" }
+]

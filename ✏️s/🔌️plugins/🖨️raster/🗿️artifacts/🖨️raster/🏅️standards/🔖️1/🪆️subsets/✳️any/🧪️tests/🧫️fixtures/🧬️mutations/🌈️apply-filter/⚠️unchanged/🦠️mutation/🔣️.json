@@ -1,5 +1,5 @@
 {
-  "amount": 0.0,
+  "params": {},
   "filter": "grayscale",
   "layerId": "paint",
   "mutation": "applyFilter",

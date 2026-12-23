@@ -15,6 +15,9 @@ use semio_ui_declaration::layout::ActionDescriptor;
 use semio_ui_theme::geometry::Rect;
 use semio_ui_declaration::ui::UiComponentSceneNode;
 
+#[path = "🎛️chips/🦀️.rs"]
+pub mod chips;
+
 //#region Paint2d
 /** 🕹️ Raster's framework-owned layer interaction domain and its one granularity — the same pair
  * `✏️editor/🦀️.rs`'s `.interaction(InteractionDefinition { id: "layers", granularities: [layer] })`
@@ -424,6 +427,19 @@ fn publish_sample_color(scene: &UiComponentSceneNode, window_id: &str, color: [u
     Ok(true)
 }
 
+fn publish_mask_value(scene: &UiComponentSceneNode, window_id: &str, value: u8, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setMaskValue", "windowId", window_id, "value"])?;
+    let mut batch = input.reserve_actions(1, bytes)?;
+    batch.action(&scene.controller_id, "setMaskValue", bytes, |builder| {
+        builder.begin_object(None)?;
+        builder.string(Some("windowId"), window_id)?;
+        builder.number(Some("value"), f64::from(value))?;
+        builder.end_container()
+    })?;
+    batch.publish()?;
+    Ok(true)
+}
+
 fn publish_recenter_composite(scene: &UiComponentSceneNode, origin_window_id: &str, target_window_id: &str, x: f64, y: f64, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
     let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "recenterComposite", "targetWindowId", target_window_id, "windowId", origin_window_id, "x", "y"])?;
     let mut batch = input.reserve_actions(1, bytes)?;
@@ -476,7 +492,7 @@ pub fn paint2d_pointer_button_into(
     };
     if paint.view_mode == "navigator" || paint.view_mode == "viewer" {
         let pan = if down {
-            button == 1 || (button == 0 && paint.active_utility == "panCanvas")
+            button == 1 || (button == 0 && (paint.active_utility == "panCanvas" || semio_renderer_wgpu_contracts::canvas_space_held()))
         } else {
             matches!(button, 0 | 1) && with_paint2d_marquee(&scene.host_id, |gesture| gesture.pan_last.is_some())
         };
@@ -515,9 +531,27 @@ pub fn paint2d_pointer_button_into(
         }
         return Ok(false);
     }
+    if button == 0 {
+        if let Some(handled) = chips::chip_pointer(scene, x, y, down, input)? {
+            return Ok(handled);
+        }
+    }
     let sx = f64::from(x - inner.x);
     let sy = f64::from(y - inner.y);
+    let space_pan = button == 0 && if down { semio_renderer_wgpu_contracts::canvas_space_held() } else { with_paint2d_marquee(&scene.host_id, |marquee| marquee.pan_last.is_some()) };
+    let button = if space_pan { 1 } else { button };
+    if button == 0 && down && with_raster_host_mut(&scene.host_id, |host| host.guide_pointer_down(sx, sy)).unwrap_or(false) {
+        return Ok(true);
+    }
+    if button == 0 && !down && with_raster_host_mut(&scene.host_id, |host| host.guide_pointer_up(sx, sy)).unwrap_or(false) {
+        flush_paint2d_guide(scene, input)?;
+        return Ok(true);
+    }
     if button == 0 && down && paint.active_utility == "sampleColor" {
+        if paint.paint_target == "mask" {
+            let Some(value)=with_raster_host_mut(&scene.host_id,|host|host.sample_mask_screen(sx,sy)).flatten() else{return Ok(false);};
+            return publish_mask_value(scene, window_id, value, input);
+        }
         let Some(color)=with_raster_host_mut(&scene.host_id,|host|host.sample_color_screen(sx,sy)).flatten() else{return Ok(false);};
         return publish_sample_color(scene, window_id, color, input);
     }
@@ -613,44 +647,217 @@ pub fn paint2d_pointer_button_into(
  *
  * @see [`write_paint2d_edit`] */
 fn flush_paint2d_edit(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let transformed = flush_paint2d_transform(scene, input)? | flush_paint2d_content(scene, input)?;
     let Some(edit) = with_raster_host_mut(&scene.host_id, |host| host.paint_edit().cloned()).flatten() else {
-        return Ok(false);
+        return Ok(transformed);
     };
     write_paint2d_edit(scene, &edit, input)?;
     with_raster_host_mut(&scene.host_id, |host| host.take_paint_edit());
     Ok(true)
 }
 
-/** 🖌️ Publishes one paint-2d edit intent exactly as React's `Paint2dHost` dispatches it: a stroke as `paintStroke`
- * `{ surfaceId, layerId, tool, xs, ys }` — with `phase` (`stream` | `commit` | `abort` and its `reason`) and `gesture` when
- * it streams — and a bucket click as `fillRegion` `{ surfaceId, layerId, x, y }`, in the layer image's pixels; the editor
- * reads brush, colour, tolerance, target and selection from its session.
- *
- * @see `🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx` — `pick`/`up`/`move` */
-fn write_paint2d_edit(scene: &UiComponentSceneNode, edit: &semio_framework_surface::paint::PaintEditCommand, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
-    let fill = edit.action() == "fillRegion";
-    let (click, stroke) = (["x", "y"], ["tool", edit.tool, "xs", "ys"]);
-    let mut fields = vec![scene.controller_id.as_str(), edit.action(), "surfaceId", scene.surface_id.as_str(), "layerId", edit.layer_id.as_str()];
-    fields.extend(if fill { click.as_slice() } else { stroke.as_slice() });
-    fields.extend(edit.phase.into_iter().flat_map(|phase| ["phase", phase]));
-    fields.extend(edit.reason.into_iter().flat_map(|reason| ["reason", reason]));
-    fields.extend(edit.gesture.iter().flat_map(|gesture| ["gesture", gesture.as_str()]));
+/** 🔤️ Publishes what the text or shape tool asked for, and takes it: `beginTextEdit{id}` or
+ * `addShapeLayer{shape,x1,y1,x2,y2,xs,ys}` in canvas coordinates. */
+fn flush_paint2d_content(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    use semio_framework_surface::paint::ContentEdit;
+    let Some(edit) = with_raster_host_mut(&scene.host_id, |host| host.content_edit().cloned()).flatten() else {
+        return Ok(false);
+    };
+    let (action, mut fields) = match &edit {
+        ContentEdit::BeginText { id } => ("beginTextEdit", vec!["id", id.as_str()]),
+        ContentEdit::AddShape { shape, .. } => ("addShapeLayer", vec!["shape", *shape, "x1", "y1", "x2", "y2", "xs", "ys"]),
+    };
+    fields.extend([scene.controller_id.as_str(), action, "surfaceId", scene.surface_id.as_str()]);
+    let bytes = semio_ui_action::checked_action_string_bytes(&fields)?;
+    let mut batch = input.reserve_actions(1, bytes)?;
+    batch.action(&scene.controller_id, action, bytes, |builder| {
+        builder.begin_object(None)?;
+        builder.string(Some("surfaceId"), &scene.surface_id)?;
+        match &edit {
+            ContentEdit::BeginText { id } => builder.string(Some("id"), id)?,
+            ContentEdit::AddShape { shape, start, end } => {
+                builder.string(Some("shape"), shape)?;
+                for (key, value) in [("x1", start[0]), ("y1", start[1]), ("x2", end[0]), ("y2", end[1])] {
+                    builder.number(Some(key), value)?;
+                }
+                for key in ["xs", "ys"] {
+                    builder.begin_array(Some(key))?;
+                    builder.end_container()?;
+                }
+            }
+        }
+        builder.end_container()
+    })?;
+    batch.publish()?;
+    with_raster_host_mut(&scene.host_id, |host| host.take_content_edit());
+    Ok(true)
+}
+
+/** 📏️ Publishes the guide a ruler drag created, moved or removed, and takes it: `addGuide{axis,value}`,
+ * `moveGuide{index,value}` or `removeGuide{index}`. */
+fn flush_paint2d_guide(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
+    use semio_framework_surface::paint::GuideEdit;
+    let Some(edit) = with_raster_host_mut(&scene.host_id, |host| host.take_guide_edit()).flatten() else {
+        return Ok(());
+    };
+    let (action, axis, index, position) = match edit {
+        GuideEdit::Add { axis, position } => ("addGuide", Some(axis.name()), None, Some(position)),
+        GuideEdit::Move { index, position } => ("moveGuide", None, Some(index), Some(position)),
+        GuideEdit::Remove { index } => ("removeGuide", None, Some(index), None),
+    };
+    let mut fields = vec![scene.controller_id.as_str(), action, "surfaceId", scene.surface_id.as_str()];
+    fields.extend(axis.into_iter().flat_map(|axis| ["axis", axis]));
+    fields.extend(index.map(|_| "index"));
+    fields.extend(position.map(|_| "value"));
+    let bytes = semio_ui_action::checked_action_string_bytes(&fields)?;
+    let mut batch = input.reserve_actions(1, bytes)?;
+    batch.action(&scene.controller_id, action, bytes, |builder| {
+        builder.begin_object(None)?;
+        builder.string(Some("surfaceId"), &scene.surface_id)?;
+        if let Some(axis) = axis {
+            builder.string(Some("axis"), axis)?;
+        }
+        if let Some(index) = index {
+            builder.number(Some("index"), index as f64)?;
+        }
+        if let Some(position) = position {
+            builder.number(Some("value"), position)?;
+        }
+        builder.end_container()
+    })?;
+    batch.publish()?;
+    Ok(())
+}
+
+/** 🕹️ The modifier keys the move, free transform and crop tools read during a pointer gesture. */
+pub fn paint2d_pointer_modifiers(surface_id: &str, shift: bool, ctrl: bool, alt: bool) {
+    with_raster_host_mut(surface_id, |host| host.set_pointer_modifiers(shift, ctrl, alt));
+}
+
+/** 🕹️ Publishes the committed transform, nudge or crop, if any, and takes it. */
+fn flush_paint2d_transform(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let Some(edit) = with_raster_host_mut(&scene.host_id, |host| host.transform_edit().cloned()).flatten() else {
+        return Ok(false);
+    };
+    write_paint2d_transform(scene, &edit, input)?;
+    with_raster_host_mut(&scene.host_id, |host| host.take_transform_edit());
+    Ok(true)
+}
+
+/** 🕹️ `transformLayer{layerId,controls}`, `transformSelection{layerId,target,controls,filter}`, `nudgeLayer{dx,dy}` or `cropCanvas{x,y,width,height}`. */
+fn write_paint2d_transform(scene: &UiComponentSceneNode, edit: &semio_framework_surface::paint::TransformEdit, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
+    use semio_framework_surface::paint::TransformEdit;
+    const CONTROL_KEYS: [&str; 13] = ["controls", "pivotX", "pivotY", "translateX", "translateY", "scaleX", "scaleY", "rotationDegrees", "skewXDegrees", "skewYDegrees", "flipHorizontal", "flipVertical", "constrainProportions"];
+    let mut fields = vec![scene.controller_id.as_str(), edit.action(), "surfaceId", scene.surface_id.as_str()];
+    match edit {
+        TransformEdit::Layer { layer_id, .. } => {
+            fields.extend(["layerId", layer_id.as_str()]);
+            fields.extend(CONTROL_KEYS);
+        }
+        TransformEdit::Selection { layer_id, target, filter, .. } => {
+            fields.extend(["layerId", layer_id.as_str(), "target", target.name(), "filter", filter]);
+            fields.extend(CONTROL_KEYS);
+        }
+        TransformEdit::Nudge { .. } => fields.extend(["dx", "dy"]),
+        TransformEdit::Crop { .. } => fields.extend(["x", "y", "width", "height"]),
+    }
     let bytes = semio_ui_action::checked_action_string_bytes(&fields)?;
     let mut batch = input.reserve_actions(1, bytes)?;
     batch.action(&scene.controller_id, edit.action(), bytes, |builder| {
         builder.begin_object(None)?;
         builder.string(Some("surfaceId"), &scene.surface_id)?;
+        let controls = match edit {
+            TransformEdit::Layer { layer_id, controls } => {
+                builder.string(Some("layerId"), layer_id)?;
+                Some(controls)
+            }
+            TransformEdit::Selection { layer_id, target, controls, filter } => {
+                builder.string(Some("layerId"), layer_id)?;
+                builder.string(Some("target"), target.name())?;
+                builder.string(Some("filter"), filter)?;
+                Some(controls)
+            }
+            TransformEdit::Nudge { dx, dy } => {
+                builder.number(Some("dx"), *dx)?;
+                builder.number(Some("dy"), *dy)?;
+                None
+            }
+            TransformEdit::Crop { x, y, width, height } => {
+                for (key, value) in [("x", x), ("y", y), ("width", width), ("height", height)] {
+                    builder.number(Some(key), *value)?;
+                }
+                None
+            }
+        };
+        if let Some(c) = controls {
+            builder.begin_object(Some("controls"))?;
+            for (key, value) in [("pivotX", c.pivot_x), ("pivotY", c.pivot_y), ("translateX", c.translate_x), ("translateY", c.translate_y), ("scaleX", c.scale_x), ("scaleY", c.scale_y), ("rotationDegrees", c.rotation_degrees), ("skewXDegrees", c.skew_x_degrees), ("skewYDegrees", c.skew_y_degrees)] {
+                builder.number(Some(key), value)?;
+            }
+            for (key, value) in [("flipHorizontal", c.flip_horizontal), ("flipVertical", c.flip_vertical), ("constrainProportions", c.constrain_proportions)] {
+                builder.boolean(Some(key), value)?;
+            }
+            builder.end_container()?;
+        }
+        builder.end_container()
+    })?;
+    batch.publish()?;
+    Ok(())
+}
+
+/** 🖌️ Publishes one paint-2d edit intent exactly as React's `Paint2dHost` dispatches it: a stroke as `paintStroke`
+ * `{ surfaceId, layerId, tool, xs, ys }` — with `phase` (`stream` | `commit` | `abort` and its `reason`) and `gesture` when
+ * it streams — a bucket click as `fillRegion` `{ surfaceId, layerId, x, y }`, a clone, heal, smudge, dodge or burn stroke as
+ * `retouchStroke` `{ surfaceId, layerId, kind, offsetX, offsetY, range, xs, ys }` and a gradient drag as `paintGradient`
+ * `{ surfaceId, layerId, shape, startX, startY, endX, endY, dither }`, all in the layer image's pixels; the editor reads
+ * brush, colour, tolerance, target and selection from its session.
+ *
+ * @see `🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx` — `pick`/`up`/`move` */
+fn write_paint2d_edit(scene: &UiComponentSceneNode, edit: &semio_framework_surface::paint::PaintEditCommand, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
+    use semio_framework_surface::paint::EditParams;
+    let action = edit.action();
+    let fill = action == "fillRegion";
+    let mut fields = vec![scene.controller_id.as_str(), action, "surfaceId", scene.surface_id.as_str(), "layerId", edit.layer_id.as_str()];
+    match edit.params {
+        EditParams::Gradient { radial, .. } => fields.extend(["shape", if radial { "radial" } else { "linear" }, "startX", "startY", "endX", "endY", "dither"]),
+        EditParams::Retouch { range, .. } => fields.extend(["kind", edit.tool, "offsetX", "offsetY", "range", range, "xs", "ys"]),
+        EditParams::None if fill => fields.extend(["x", "y"]),
+        EditParams::None => fields.extend(["tool", edit.tool, "xs", "ys"]),
+    }
+    fields.extend(edit.phase.into_iter().flat_map(|phase| ["phase", phase]));
+    fields.extend(edit.reason.into_iter().flat_map(|reason| ["reason", reason]));
+    fields.extend(edit.gesture.iter().flat_map(|gesture| ["gesture", gesture.as_str()]));
+    let bytes = semio_ui_action::checked_action_string_bytes(&fields)?;
+    let mut batch = input.reserve_actions(1, bytes)?;
+    batch.action(&scene.controller_id, action, bytes, |builder| {
+        builder.begin_object(None)?;
+        builder.string(Some("surfaceId"), &scene.surface_id)?;
         builder.string(Some("layerId"), &edit.layer_id)?;
-        match edit.points.first() {
-            Some(point) if fill => {
+        match (edit.params, edit.points.as_slice()) {
+            (EditParams::Gradient { radial, dither }, [start, end, ..]) => {
+                builder.string(Some("shape"), if radial { "radial" } else { "linear" })?;
+                for (key, value) in [("startX", start[0]), ("startY", start[1]), ("endX", end[0]), ("endY", end[1])] {
+                    builder.number(Some(key), value)?;
+                }
+                builder.boolean(Some("dither"), dither)?;
+            }
+            (EditParams::Gradient { .. }, _) => {}
+            (EditParams::None, [point, ..]) if fill => {
                 builder.number(Some("x"), point[0])?;
                 builder.number(Some("y"), point[1])?;
             }
-            _ => {
-                builder.string(Some("tool"), edit.tool)?;
+            (params, points) => {
+                if let EditParams::Retouch { offset, range } = params {
+                    builder.string(Some("kind"), edit.tool)?;
+                    builder.number(Some("offsetX"), f64::from(offset[0]))?;
+                    builder.number(Some("offsetY"), f64::from(offset[1]))?;
+                    builder.string(Some("range"), range)?;
+                } else {
+                    builder.string(Some("tool"), edit.tool)?;
+                }
                 for (key, axis) in [("xs", 0), ("ys", 1)] {
                     builder.begin_array(Some(key))?;
-                    for point in &edit.points {
+                    for point in points {
                         builder.number(None, point[axis])?;
                     }
                     builder.end_container()?;
@@ -687,6 +894,9 @@ pub fn paint2d_pointer_move_into(scene: &UiComponentSceneNode, window_id: &str, 
     }
     let sx = f64::from(x - inner.x);
     let sy = f64::from(y - inner.y);
+    if with_raster_host_mut(&scene.host_id, |host| host.guide_pointer_move(sx, sy)).unwrap_or(false) {
+        return Ok(true);
+    }
     let panning = with_paint2d_marquee(&scene.host_id, |marquee| marquee.pan_last.is_some());
     if !panning && paint2d_selection_utility(&paint.active_utility) {
         if let Some(method) = paint2d_selection_method(&paint.active_utility) {
@@ -735,7 +945,11 @@ pub fn paint2d_pointer_move_into(scene: &UiComponentSceneNode, window_id: &str, 
 pub fn paint2d_pointer_cancel_into(surface_id: &str) -> bool {
     with_paint2d_marquee(surface_id, |marquee| *marquee = Paint2dMarquee::default());
     cancel_paint2d_pixel_selection(surface_id);
-    with_raster_host_mut(surface_id, |host| host.pointer_cancel_screen()).is_some()
+    with_raster_host_mut(surface_id, |host| {
+        host.guide_pointer_cancel();
+        host.pointer_cancel_screen()
+    })
+    .is_some()
 }
 
 /** 🎡️ One paint-2d wheel notch — the host owns the zoom-at-cursor math and the resulting camera is
@@ -780,6 +994,9 @@ pub fn paint2d_key_into(scene: &UiComponentSceneNode, window_id: &str, key: Pixe
         batch.publish()?;
         return Ok(true);
     }
+    if let Some(handled) = chips::chip_key(scene, &key, locale, input)? {
+        return Ok(handled);
+    }
     let ready = !PAINT2D_PIXEL_CANDIDATES.with(|cell| cell.borrow().contains_key(&scene.host_id));
     let Some(outcome) = with_raster_host_mut(&scene.host_id, |host| host.pixel_key_down(&key, locale, ready)) else { return Ok(false) };
     use semio_framework_surface::paint::PixelKeyOutcome;
@@ -795,6 +1012,7 @@ pub fn paint2d_key_into(scene: &UiComponentSceneNode, window_id: &str, key: Pixe
         }
         PixelKeyOutcome::Edit => flush_paint2d_edit(scene, input).map(|_| true),
         PixelKeyOutcome::Sample(color) => publish_sample_color(scene, window_id, color, input),
+        PixelKeyOutcome::SampleMask(value) => publish_mask_value(scene, window_id, value, input),
         PixelKeyOutcome::Select { method, path } => {
             let intent = with_raster_host_mut(&scene.host_id, |host| host.pixel_selection_intent_local(&path)).flatten();
             if let (Some(intent), Some(paint)) = (intent, scene.paint_2d.as_ref()) {

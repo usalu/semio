@@ -119,16 +119,17 @@ impl Publication {
         }
     }
 
-    /// 📏️ Quotes the next close frontier: pages and headers first, then the source bytes.
+    /// 📏️ Quotes the next close frontier: pages and headers first, then the source bytes. A child frontier is quoted one level deeper, because [`Publication::close_step`] lends the child one level less.
     pub fn retirement_demands(&self) -> Result<RetirementDemand, ValueError> {
+        let nested = |demand: RetirementDemand| Ok(RetirementDemand { depth: demand.depth.checked_add(1).ok_or_else(|| ValueError::literal(ValueRefusalKind::DepthLimit, "wfc publication child close depth overflow"))?, ..demand });
         if !self.single.terminal_is_empty() {
-            return self.single.retirement_demands();
+            return nested(self.single.retirement_demands()?);
         }
         if !self.state.terminal_is_empty() {
-            return self.state.retirement_demands();
+            return nested(self.state.retirement_demands()?);
         }
         if !self.output.terminal_is_empty() {
-            return self.output.retirement_demands();
+            return nested(self.output.retirement_demands()?);
         }
         if self.primary.capacity() != 0 {
             return Ok(RetirementDemand { release_bytes: self.primary.capacity(), depth: 1, ..Default::default() });

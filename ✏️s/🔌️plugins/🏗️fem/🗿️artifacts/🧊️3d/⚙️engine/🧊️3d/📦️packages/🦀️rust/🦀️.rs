@@ -12,6 +12,12 @@ pub mod fem3d_engine {
     #[path = "../../🦀️.rs"]
     mod component;
     pub use component::*;
+    #[path = "../../🪜️adaptive/🦀️.rs"]
+    pub mod adaptive;
+    #[path = "../../🎛️mesh-controls/🦀️.rs"]
+    pub mod mesh_controls;
+    #[path = "../../⚙️solver-settings/🦀️.rs"]
+    pub mod solver_settings;
     #[path = "../../🗺️mesh-preview/🦀️.rs"]
     pub mod mesh_preview;
     #[path = "../../🕸️meshing/🦀️.rs"]

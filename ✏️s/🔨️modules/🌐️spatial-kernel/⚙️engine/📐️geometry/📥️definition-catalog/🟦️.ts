@@ -13,6 +13,8 @@ export interface ModelDefinitionManifest {
   readonly kinds: readonly string[];
   readonly default?: boolean;
   readonly baseObjectTypology?: string;
+  /** 🪟️ The pane model definition whose discipline offers this definition's tools and objects; absent for a pane's own. */
+  readonly presentedBy?: string;
   readonly kernelTypologies?: Readonly<Partial<Record<KernelTopologyKind, string>>>;
 }
 
@@ -90,7 +92,6 @@ function refreshModelDefinitionAssets(): void {
   statOwnerByIdCache.current = null;
   defaultModelDefinitionIdCache.current = null;
   typologyStyleCache.current = null;
-  typologyConstructKitByInteractionCache.current = null;
   for (const listener of [...modelDefinitionAssetListeners.values()]) listener();
 }
 
@@ -162,6 +163,15 @@ export function kernelTypologyIds(modelDefinitionId: string): Readonly<Partial<R
   return map;
 }
 
+/** 🪟️ The definitions a pane showing `modelDefinitionId` offers: itself, then every one it presents. */
+export function presentedModelDefinitionIds(modelDefinitionId: string): readonly string[] {
+  const presented = listModelDefinitionManifests()
+    .filter((row) => row.presentedBy === modelDefinitionId)
+    .map((row) => row.id)
+    .sort();
+  return [modelDefinitionId, ...presented];
+}
+
 /** 🧾️ Parses a model-definition manifest JSON or returns `null`. */
 export function parseModelDefinitionManifest(raw: unknown): ModelDefinitionManifest | null {
   if (!raw || typeof raw !== "object") return null;
@@ -181,6 +191,7 @@ export function parseModelDefinitionManifest(raw: unknown): ModelDefinitionManif
     kinds: r.kinds as string[],
     ...(r.default === true ? { default: true } : {}),
     ...(typeof r.baseObjectTypology === "string" && r.baseObjectTypology.length > 0 ? { baseObjectTypology: r.baseObjectTypology } : {}),
+    ...(typeof r.presentedBy === "string" && r.presentedBy.length > 0 ? { presentedBy: r.presentedBy } : {}),
     ...(kernelTypologies ? { kernelTypologies } : {}),
   };
 }
@@ -222,17 +233,6 @@ export interface ResolvedTypologyStyle {
   readonly opacity: number;
   readonly pattern: Required<Pick<TypologyStylePatternSpec, "kind" | "direction" | "spacing" | "lineWidth" | "color">>;
 }
-
-/** 🧭️ Per-typology construct kit: three mode actions + one interaction id. */
-export interface TypologyConstructKit {
-  readonly typology: string;
-  readonly interaction: string;
-  readonly constructFrom2PointsAndHeight: string;
-  readonly constructFromCurveAndHeight: string;
-  readonly constructFromSurface: string;
-}
-
-export const typologyConstructKitByInteractionCache = ephemeralBox<ReadonlyMap<string, TypologyConstructKit> | null>("s.spatial-kernel.geometry.typologyConstructKitByInteractionCache", null);
 
 // #region 🧭️ModelDefinitionScope
 function modelDefinitionAssetPathRest(assetPath: string): string | null {

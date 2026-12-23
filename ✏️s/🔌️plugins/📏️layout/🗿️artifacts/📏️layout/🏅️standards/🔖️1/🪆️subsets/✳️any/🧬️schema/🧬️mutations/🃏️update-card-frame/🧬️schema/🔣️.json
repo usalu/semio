@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/layout/layout/mutation/update-card-frame/schema.json",
+  "title": "UpdateCardFrame",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pageId", "frameId"],
+  "properties": {
+    "pageId": { "type": "string", "x-semio-ui": { "widget": "reference", "role": "target", "label": { "en": "Page", "de": "Seite" }, "ref": { "kind": "page" }, "group": "target", "order": 10 } },
+    "frameId": { "type": "string", "x-semio-ui": { "widget": "reference", "role": "target", "label": { "en": "Frame", "de": "Rahmen" }, "ref": { "kind": "frame", "domain": "elements", "granularity": "element" }, "group": "target", "order": 20 } },
+    "content": { "type": ["string", "null"], "x-semio-ui": { "widget": "multiline", "role": "value", "label": { "en": "Content", "de": "Inhalt" }, "description": { "en": "The card's canonical content record; absent keeps it.", "de": "Der kanonische Inhaltsdatensatz der Karte; ohne Angabe bleibt er." }, "group": "card", "order": 30 } },
+    "linkId": { "type": ["string", "null"], "x-semio-ui": { "widget": "reference", "role": "target", "label": { "en": "Asset", "de": "Datei" }, "description": { "en": "The linked asset; empty removes the link, absent keeps it.", "de": "Die verknüpfte Datei; leer entfernt die Verknüpfung, ohne Angabe bleibt sie." }, "ref": { "kind": "link" }, "group": "card", "order": 40 } }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "formats": [
+    {"id": "json", "mimeType": "application/json", "label": {"en": "Export JSON", "de": "JSON exportieren"}, "summary": {"en": "Saves the value as a JSON file.", "de": "Speichert den Wert als JSON-Datei."}, "needs": {"en": "Connect a value.", "de": "Verbinde einen Wert."}},
+    {"id": "csv", "mimeType": "text/csv", "label": {"en": "Export CSV", "de": "CSV exportieren"}, "summary": {"en": "Saves rows or records as a CSV table.", "de": "Speichert Zeilen oder Datensätze als CSV-Tabelle."}, "needs": {"en": "Connect a value.", "de": "Verbinde einen Wert."}},
+    {"id": "txt", "mimeType": "text/plain", "label": {"en": "Export text", "de": "Text exportieren"}, "summary": {"en": "Saves the value as a text file.", "de": "Speichert den Wert als Textdatei."}, "needs": {"en": "Connect a value.", "de": "Verbinde einen Wert."}},
+    {"id": "svg", "mimeType": "image/svg+xml", "label": {"en": "Export SVG", "de": "SVG exportieren"}, "summary": {"en": "Saves SVG text as a drawing file.", "de": "Speichert SVG-Text als Zeichnungsdatei."}, "needs": {"en": "Connect SVG text, for example from the SVG output of Draw Export SVG.", "de": "Verbinde SVG-Text, zum Beispiel aus dem SVG-Ausgang von Draw Export SVG."}},
+    {"id": "png", "mimeType": "image/png", "label": {"en": "Export PNG", "de": "PNG exportieren"}, "summary": {"en": "Saves a PNG image.", "de": "Speichert ein PNG-Bild."}, "needs": {"en": "Connect a PNG image, for example from an image input.", "de": "Verbinde ein PNG-Bild, zum Beispiel aus einer Bildeingabe."}},
+    {"id": "obj", "mimeType": "model/obj", "label": {"en": "Export OBJ", "de": "OBJ exportieren"}, "summary": {"en": "Saves a mesh as a Wavefront OBJ file.", "de": "Speichert ein Netz als Wavefront-OBJ-Datei."}, "needs": {"en": "Connect a mesh or OBJ text.", "de": "Verbinde ein Netz oder OBJ-Text."}},
+    {"id": "glb", "mimeType": "model/gltf-binary", "label": {"en": "Export GLB", "de": "GLB exportieren"}, "summary": {"en": "Saves a mesh as a binary glTF file.", "de": "Speichert ein Netz als binäre glTF-Datei."}, "needs": {"en": "Connect a mesh or GLB data.", "de": "Verbinde ein Netz oder GLB-Daten."}}
+  ],
+  "actions": [
+    {"id": "evaluate", "label": {"en": "Evaluate", "de": "Auswerten"}, "args": []},
+    {"id": "flowEvalCancel", "label": {"en": "Cancel evaluation", "de": "Auswertung abbrechen"}, "args": []},
+    {"id": "reorganize", "label": {"en": "Arrange nodes", "de": "Knoten anordnen"}, "args": []},
+    {"id": "focusSelection", "label": {"en": "Focus selection", "de": "Auswahl fokussieren"}, "args": []},
+    {"id": "addWidget", "label": {"en": "Add node", "de": "Knoten hinzufügen"}, "args": [{"name": "kind", "type": "text", "required": true, "label": {"en": "Kind", "de": "Art"}}, {"name": "neuronKind", "type": "text", "required": false, "label": {"en": "Operator", "de": "Operator"}}]},
+    {"id": "removeWidget", "label": {"en": "Remove node", "de": "Knoten entfernen"}, "args": [{"name": "widgetId", "type": "text", "required": true, "label": {"en": "Node", "de": "Knoten"}}]},
+    {"id": "duplicateWidget", "label": {"en": "Duplicate node", "de": "Knoten duplizieren"}, "args": [{"name": "widgetId", "type": "text", "required": true, "label": {"en": "Node", "de": "Knoten"}}]},
+    {"id": "renameFlowWidget", "label": {"en": "Rename node", "de": "Knoten umbenennen"}, "args": [{"name": "oldId", "type": "text", "required": true, "label": {"en": "Node", "de": "Knoten"}}, {"name": "value", "type": "text", "required": true, "label": {"en": "New name", "de": "Neuer Name"}}]},
+    {"id": "patchFlowWidgets", "label": {"en": "Change node values", "de": "Knotenwerte ändern"}, "args": [{"name": "widgetIds", "type": "list", "required": true, "label": {"en": "Nodes", "de": "Knoten"}}, {"name": "field", "type": "text", "required": true, "label": {"en": "Field", "de": "Feld"}}, {"name": "value", "type": "text", "required": true, "label": {"en": "Value", "de": "Wert"}}]},
+    {"id": "setGridVisible", "label": {"en": "Show grid", "de": "Raster anzeigen"}, "args": [{"name": "pressed", "type": "boolean", "required": true, "label": {"en": "Visible", "de": "Sichtbar"}}]},
+    {"id": "setPreviewOff", "label": {"en": "Hide previews", "de": "Vorschauen ausblenden"}, "args": [{"name": "ids", "type": "list", "required": true, "label": {"en": "Nodes", "de": "Knoten"}}, {"name": "value", "type": "boolean", "required": true, "label": {"en": "Hidden", "de": "Ausgeblendet"}}]}
+  ],
+  "refusals": [
+    {"code": "unsupported-format", "label": {"en": "This export format does not exist.", "de": "Dieses Exportformat gibt es nicht."}},
+    {"code": "unfit-value", "label": {"en": "The connected value does not fit this format.", "de": "Der verbundene Wert passt nicht zu diesem Format."}},
+    {"code": "no-action", "label": {"en": "Choose an action first.", "de": "Wähle zuerst eine Aktion."}},
+    {"code": "unknown-action", "label": {"en": "This action does not exist.", "de": "Diese Aktion gibt es nicht."}},
+    {"code": "missing-argument", "label": {"en": "A required argument is missing.", "de": "Ein erforderliches Argument fehlt."}}
+  ]
+}

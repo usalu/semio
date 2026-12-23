@@ -2,7 +2,7 @@
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 use semio_s_artifact_raster_raster_model::layer_transform;
 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_transform::*;
-use protocol::{ColdMutation, Mutation};
+use protocol::{ColdMutation, Mutation, MutationDiff};
 use semio_s_artifact_raster_raster_model::RasterTransform;
 #[semio_framework_async_macros::async_test]
 async fn layer_transforms_preserve_exact_inverse_and_sequential_moves(){

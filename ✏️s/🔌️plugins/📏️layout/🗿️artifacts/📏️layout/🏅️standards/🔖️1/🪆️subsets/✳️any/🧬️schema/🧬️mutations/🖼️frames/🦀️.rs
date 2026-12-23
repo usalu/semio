@@ -26,4 +26,4 @@ pub mod update_grid;
 pub mod update_layer;
 //#endregion 🪢️TaxonomyMounts
 
-pub use semio_s_artifact_layout_layout_mutations_frames_2::{change_frame_fill, change_frame_wrap_mode, drag_frames, move_frame, reorder_frame, resize_frame, rotate_frame, rotate_frames, scale_frames, set_frame_flags, update_text_frame};
+pub use semio_s_artifact_layout_layout_mutations_frames_2::{change_frame_fill, change_frame_wrap_mode, drag_frames, move_frame, reorder_frame, resize_frame, rotate_frame, rotate_frames, scale_frames, set_frame_flags, update_card_frame, update_text_frame};

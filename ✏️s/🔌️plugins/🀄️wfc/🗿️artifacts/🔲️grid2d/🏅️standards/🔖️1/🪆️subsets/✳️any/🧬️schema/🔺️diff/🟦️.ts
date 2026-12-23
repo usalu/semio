@@ -1,7 +1,7 @@
 import type {Binary64} from "@semio-tech/framework/value/ieee754";
 /** 🔺️ Grid2dDiff schema — real facet mirror of the Rust `🦀️.rs` sibling: scalars are optional absolute values, every list carries removed keys,
  * added rows (landing at their canonical position) and per-row field patches — never a whole row or list copy. Cell rows are keyed `"<x>,<y>"`. */
-import type { Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcPinnedCell2d, WfcSolver2d, WfcTile2d } from "../📸️snapshot/🟦️.ts";
+import type { Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcPinnedCell2d, WfcRestrictedCell2d, WfcSolver2d, WfcTile2d } from "../📸️snapshot/🟦️.ts";
 
 /** 🎚️ An optional field set to a value or cleared — the wire shape `{ "value": … }`. */
 export interface Grid2dOptional<T> {
@@ -69,6 +69,10 @@ export interface Grid2dPinnedPatch {
   tileId: string | null;
 }
 
+export interface Grid2dRestrictedPatch {
+  tileIds: string[] | null;
+}
+
 export type Grid2dMaskedPatch = Record<string, never>;
 
 export interface Grid2dDiff {
@@ -85,6 +89,7 @@ export interface Grid2dDiff {
   /** 📜️ @state artifact */ rules: Grid2dRows<WfcAdjacencyRule2d, Grid2dRulePatch>;
   /** 📌️ @state artifact */ pinned: Grid2dRows<WfcPinnedCell2d, Grid2dPinnedPatch>;
   /** ✏️ @state artifact */ masked: Grid2dRows<WfcCell2d, Grid2dMaskedPatch>;
+  /** 🧺️ @state artifact */ restricted: Grid2dRows<WfcRestrictedCell2d, Grid2dRestrictedPatch>;
 }
 
 /** 🔑️ The removal key of a grid cell — the same `"<x>,<y>"` spelling both cell lanes use. */
@@ -103,8 +108,11 @@ function patchedTile(row: WfcTile2d, patch: Grid2dTilePatch): WfcTile2d {
 /** 🩹 Applies a committed `Grid2dDiff` to a snapshot — the cross-language half of the fixture oracle: Rust computes the diff, TypeScript replays it, and the
  * committed `after` is what both must reach. */
 export function applyGrid2dDiff(base: Grid2dSnapshot, diff: Grid2dDiff): Grid2dSnapshot {
+  const { restricted: held = [], ...rest } = base;
+  const restricted = applyRows(held, diff.restricted, (cell) => cellId(cell.x, cell.y), (row, patch) => ({ ...row, tileIds: patch.tileIds ?? row.tileIds }));
   return {
-    ...base,
+    ...rest,
+    ...(restricted.length === 0 ? {} : { restricted }),
     schema: diff.schema ?? base.schema,
     seed: diff.seed ?? base.seed,
     solver: diff.solver ?? base.solver,

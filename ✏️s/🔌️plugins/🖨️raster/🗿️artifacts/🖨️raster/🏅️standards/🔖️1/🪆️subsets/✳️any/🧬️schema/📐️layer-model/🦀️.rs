@@ -1,5 +1,6 @@
 //! 📐️ Viewport, camera, transform, mask and the layer node tree of the raster document.
 
+pub use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerContent, RasterShape, RasterStroke, RasterTextAlignment};
 use super::*;
 
 pub fn default_one() -> f64 {
@@ -8,6 +9,10 @@ pub fn default_one() -> f64 {
 
 pub fn default_true() -> bool {
     true
+}
+
+pub fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 /// 🎞️ Non-destructive raster document: a nested layer tree (pixel/group/adjustment) plus embedded
@@ -21,6 +26,74 @@ pub fn default_true() -> bool {
 pub struct RasterViewportSize {
     pub width: f64,
     pub height: f64,
+}
+
+/// 🖼️ The rectangle of document space that export and composite cover, in document pixels.
+#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+#[derive(semio_framework_value::NativeReceive,semio_framework_dsl_record_derive::DslOwnedReceiving)]
+pub struct RasterCanvas {
+    pub x: f64,
+    pub y: f64,
+    pub width: u32,
+    pub height: u32,
+}
+
+impl Default for RasterCanvas {
+    fn default() -> Self {
+        Self::centered(512, 512)
+    }
+}
+
+impl RasterCanvas {
+    /// 🎯️ A canvas of the given size around the document origin, where a new layer is centred.
+    pub fn centered(width: u32, height: u32) -> Self {
+        Self { x: -f64::from(width) / 2.0, y: -f64::from(height) / 2.0, width, height }
+    }
+
+    /// 🚧️ Refuses an origin or extent no compositor can cover.
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if !self.x.is_finite() || !self.y.is_finite() || self.x.abs() > RASTER_MAXIMUM_COORDINATE || self.y.abs() > RASTER_MAXIMUM_COORDINATE {
+            return Err("raster.canvas.origin");
+        }
+        semio_framework_pixels::compositing::validate_canvas(self.width, self.height).map(|_| ()).map_err(|_| "raster.canvas.extent")
+    }
+}
+
+/// 📏️ The direction of a guide line.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub enum RasterGuideAxis {
+    #[default]
+    #[dsl(key = "horizontal")]
+    Horizontal,
+    #[dsl(key = "vertical")]
+    Vertical,
+}
+
+/// 📐️ One guide line: a horizontal guide lies at `y = position`, a vertical one at `x = position`.
+#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+#[derive(semio_framework_value::NativeReceive,semio_framework_dsl_record_derive::DslOwnedReceiving)]
+pub struct RasterGuide {
+    pub axis: RasterGuideAxis,
+    pub position: f64,
+}
+
+/// 🧮️ The most guides one document holds.
+pub const RASTER_MAXIMUM_GUIDES: usize = 256;
+/// 🧭️ The farthest a canvas origin or a guide lies from the document origin.
+pub const RASTER_MAXIMUM_COORDINATE: f64 = 1_000_000.0;
+
+/// 🚧️ Refuses a guide list that is too long or holds a position out of range.
+pub fn validate_raster_guides(guides: &[RasterGuide]) -> Result<(), &'static str> {
+    if guides.len() > RASTER_MAXIMUM_GUIDES {
+        return Err("raster.guide.count");
+    }
+    if guides.iter().all(|guide| guide.position.is_finite() && guide.position.abs() <= RASTER_MAXIMUM_COORDINATE) { Ok(()) } else { Err("raster.guide.position") }
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
@@ -234,6 +307,8 @@ pub enum RasterLayerNode {
         visible: bool,
         #[value(default)]
         locked: bool,
+        #[value(default, skip_serializing_if = "is_false")]
+        clipping: bool,
         #[value(default = "one_f32")]
         opacity: f32,
         #[dsl(key = "blend")]
@@ -248,6 +323,9 @@ pub enum RasterLayerNode {
         height: Option<u32>,
         #[dsl(key = "image")]
         image_key: Option<String>,
+        #[value(default, skip_serializing_if = "Option::is_none")]
+        #[dsl(statements, block)]
+        content: Option<semio_s_artifact_raster_raster_content::RasterLayerContent>,
     },
     #[value(rename = "group", rename_all = "camelCase")]
     Group {
@@ -257,6 +335,8 @@ pub enum RasterLayerNode {
         visible: bool,
         #[value(default)]
         locked: bool,
+        #[value(default, skip_serializing_if = "is_false")]
+        clipping: bool,
         #[value(default = "one_f32")]
         opacity: f32,
         #[dsl(key = "blend")]
@@ -278,6 +358,8 @@ pub enum RasterLayerNode {
         visible: bool,
         #[value(default)]
         locked: bool,
+        #[value(default, skip_serializing_if = "is_false")]
+        clipping: bool,
         #[value(default = "one_f32")]
         opacity: f32,
         #[dsl(key = "blend")]

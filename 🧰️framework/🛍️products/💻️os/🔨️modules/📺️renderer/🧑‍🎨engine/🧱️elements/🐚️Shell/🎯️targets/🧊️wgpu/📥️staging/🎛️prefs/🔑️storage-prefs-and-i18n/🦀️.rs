@@ -9,6 +9,9 @@ use super::*;
 /// 🔑️ Byte-identical to `UI_COMPUTE_WORKER_COUNT_STORAGE_KEY` (`ui/js/react/index.tsx:2267`).
 pub const UI_COMPUTE_WORKER_COUNT_STORAGE_KEY: &str = "ui.compute.workerCount";
 
+/// 🍔️ The stored field of the menu bar's visibility, React's `MENU_BAR_VISIBILITY_KEY`.
+pub const MENU_BAR_VISIBILITY_KEY: &str = "os.shell.menu-bar";
+
 //#endregion 🔑️StorageKeys
 //#region 🗄️PrefsStore
 /// 🗝️ One bounded top-level key, the shape every per-frame chrome reader uses. It is deliberately NOT

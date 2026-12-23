@@ -456,7 +456,7 @@ fn create_generation3d_app_part_4(builder: semio_plugin::app::EditorBuilder) -> 
                 .window_kind_interactions(flow_window::GENERATION_3D_PLAY_WINDOW_MAIN, vec![InteractionRef::new("graph")])
                 .window_kind_interactions(edit_preview::GENERATION_3D_PLAY_WINDOW_PREVIEW, vec![InteractionRef::new("graph"), InteractionRef::new(selection::DOMAIN)])
                 .window_kind_interactions(generate_preview::GENERATION_3D_PLAY_WINDOW_GENERATE_PREVIEW, vec![InteractionRef::new("graph")])
-                .keybinding("mod+shift+m", "editMeshSelection")
+                .keybinding("shift+m", "editMeshSelection")
                 .keybinding("mod+shift+k", "knifeMeshSelection")
                 .keybinding("mod+z", "undo")
                 .keybinding("mod+shift+z", "redo")

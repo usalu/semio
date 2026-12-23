@@ -1,0 +1,195 @@
+{
+ "schema": "semio.filesystem.blob-folder-fixture/v1",
+ "noise": "state = seed; per byte state = (state * 1664525 + 1013904223) mod 2^32, byte = state >> 24",
+ "blobs": [
+  {
+   "seed": 0,
+   "length": 0,
+   "address": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+   "path": ".semio/blobs/af/1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+  },
+  {
+   "seed": 1,
+   "length": 1,
+   "address": "68a4bd2fafb95914128d5a5b89c268c9993f498fd04748cdb453dcaf8670a995",
+   "path": ".semio/blobs/68/a4bd2fafb95914128d5a5b89c268c9993f498fd04748cdb453dcaf8670a995"
+  },
+  {
+   "seed": 2,
+   "length": 5,
+   "address": "6dea7109458d14605969b8d37d03b309acc9b4c3e21f2fc9926d283f7aa4eb77",
+   "path": ".semio/blobs/6d/ea7109458d14605969b8d37d03b309acc9b4c3e21f2fc9926d283f7aa4eb77"
+  },
+  {
+   "seed": 3,
+   "length": 8448,
+   "address": "e11085553c89af417c96f4a61d5be5183af72f252145efaf1c0677c27e2e0afb",
+   "path": ".semio/blobs/e1/1085553c89af417c96f4a61d5be5183af72f252145efaf1c0677c27e2e0afb"
+  },
+  {
+   "seed": 4,
+   "length": 65536,
+   "address": "f63a7e22d5e8af8e49d0ef7853a2a6b4f8d026a968c6c84272539040d46e45d4",
+   "path": ".semio/blobs/f6/3a7e22d5e8af8e49d0ef7853a2a6b4f8d026a968c6c84272539040d46e45d4"
+  },
+  {
+   "seed": 5,
+   "length": 200000,
+   "address": "a67a7df86291c0a56311fa36b15204413ab8469c8129b12c20724dde328a2617",
+   "path": ".semio/blobs/a6/7a7df86291c0a56311fa36b15204413ab8469c8129b12c20724dde328a2617"
+  }
+ ],
+ "nodeFormat": "'N', then per child one byte (1 node, 0 leaf) and its 32-byte address; a child written !name is named as a node",
+ "tree": {
+  "a": {
+   "seed": 7,
+   "length": 64
+  },
+  "b": {
+   "seed": 8,
+   "length": 65536
+  },
+  "c": {
+   "seed": 9,
+   "length": 1
+  },
+  "junk": {
+   "seed": 10,
+   "length": 40
+  },
+  "inner": {
+   "children": [
+    "a",
+    "b"
+   ]
+  },
+  "root": {
+   "children": [
+    "inner",
+    "c"
+   ]
+  },
+  "broken": {
+   "children": [
+    "a",
+    "!junk"
+   ]
+  }
+ },
+ "addresses": {
+  "a": "0767d66d7bdf2866fa9c150ff2491cd19ac1b4cdc7f5f7ac826cc7228dd7868f",
+  "b": "cb3b96c8f0cb57ad51109fa08313098c47a4ae480dee089a0667497372d3a6b9",
+  "c": "12414ed4100d1cf184b2002a5084c3e8762688b62e2393a33739a3c26261b84e",
+  "junk": "adec4d7a590ae84c53b9fade56142a898daeb199990c5d2cf911cf550a720c56",
+  "inner": "6cfb8acdd837bb8724764d488fd06ea034edb89c8f0e0efbd6f69a37439ac79d",
+  "root": "20b4998840bf1d00575957faa22ad2015eda4d3452474ff633110ff9a05f1bd5",
+  "broken": "998ca8c01c102120f629a427d50c50f3e866ba875304c4a593b22ec713142944"
+ },
+ "walks": [
+  {
+   "name": "a whole tree is copied from the staging folder",
+   "root": "root",
+   "staged": [
+    "a",
+    "b",
+    "c",
+    "inner",
+    "root"
+   ],
+   "held": [],
+   "damaged": [],
+   "outcome": "secured"
+  },
+  {
+   "name": "what the folder already holds needs no source",
+   "root": "root",
+   "staged": [
+    "b",
+    "c",
+    "root"
+   ],
+   "held": [
+    "a",
+    "inner"
+   ],
+   "damaged": [],
+   "outcome": "secured"
+  },
+  {
+   "name": "a damaged copy in the folder is replaced from staging",
+   "root": "root",
+   "staged": [
+    "a",
+    "b",
+    "c",
+    "inner",
+    "root"
+   ],
+   "held": [
+    "b"
+   ],
+   "damaged": [
+    "held:b"
+   ],
+   "outcome": "secured"
+  },
+  {
+   "name": "a missing tile refuses the log",
+   "root": "root",
+   "staged": [
+    "a",
+    "c",
+    "inner",
+    "root"
+   ],
+   "held": [],
+   "damaged": [],
+   "outcome": "missing",
+   "blob": "b"
+  },
+  {
+   "name": "a missing root refuses the log",
+   "root": "root",
+   "staged": [
+    "a",
+    "b",
+    "c",
+    "inner"
+   ],
+   "held": [],
+   "damaged": [],
+   "outcome": "missing",
+   "blob": "root"
+  },
+  {
+   "name": "bytes under the wrong address refuse the log",
+   "root": "root",
+   "staged": [
+    "a",
+    "b",
+    "c",
+    "inner",
+    "root"
+   ],
+   "held": [],
+   "damaged": [
+    "staged:a"
+   ],
+   "outcome": "corrupt",
+   "blob": "a"
+  },
+  {
+   "name": "a blob that is not a node where one is named refuses the log",
+   "root": "broken",
+   "staged": [
+    "a",
+    "junk",
+    "broken"
+   ],
+   "held": [],
+   "damaged": [],
+   "outcome": "malformed",
+   "blob": "junk"
+  }
+ ]
+}

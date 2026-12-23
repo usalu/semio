@@ -2,6 +2,8 @@
 //! marker a pick on a host leaves. A measure changes nothing in the document — it answers a [`Measurement`].
 //! @see [`super::commit_session`]
 
+use super::{CommitRefusal, RefusalReason};
+use super::operands::Element;
 use super::results::CreatedObject;
 use super::scene::{add, norm, operand_kind, rotate, sub, CommitScene, OperandKind, Point};
 use super::{parse_vec3, CommitOutcome, Request};
@@ -54,8 +56,8 @@ pub fn vertex_position(scene: &CommitScene, id: &str) -> Option<Point> {
 }
 
 /// 📏️ The straight distance between the two picked vertices.
-pub fn vertex_distance(request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOutcome, String> {
-    let position = |key: &str| request.params.get(key).and_then(|value| value.as_str()).and_then(|id| vertex_position(request.scene, id)).ok_or_else(|| format!("vertex {key} is not in the document"));
+pub fn vertex_distance(request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOutcome, CommitRefusal> {
+    let position = |key: &str| request.params.get(key).and_then(|value| value.as_str()).and_then(|id| vertex_position(request.scene, id)).ok_or_else(|| RefusalReason::VertexNotInDocument.of(key));
     let (a, b) = (position("a")?, position("b")?);
     Ok(CommitOutcome::Measured(Measurement { quantity: Quantity::Distance, value: norm(sub(a, b)) }))
 }
@@ -69,36 +71,44 @@ fn triangle_area(positions: &[f32], indices: &[u32]) -> f64 {
 }
 
 /// 🟨️ The area of the picked face: a plane's rectangle, a sheet's tessellated surface or a solid's boundary.
-pub fn face_area(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOutcome, String> {
-    let id = request.params.get("faceId").and_then(|value| value.as_str()).ok_or("select a face")?;
+pub fn face_area(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOutcome, CommitRefusal> {
+    let id = request.params.get("faceId").and_then(|value| value.as_str()).ok_or(RefusalReason::SelectFace)?;
     let scene = request.scene;
-    let object = scene.object(id).ok_or_else(|| format!("{id} is not in the document"))?;
+    if let Some(face) = scene.component(id).filter(|component| component.element == Element::Face) {
+        let value = match scene.exact_face(kernel, &face) {
+            Some(exact) => kernel.area(&exact?).map_err(CommitRefusal::from)?,
+            None if face.flat() => face.area(),
+            None => return Err(RefusalReason::NotPlaneSurface.of(id)),
+        };
+        return Ok(CommitOutcome::Measured(Measurement { quantity: Quantity::Area, value }));
+    }
+    let object = scene.object(id).ok_or_else(|| RefusalReason::NotInDocument.of(id))?;
     let value = if let Some([a, b, _, d]) = scene.plane_corners(id) {
         norm(super::scene::cross(sub(b, a), sub(d, a)))
     } else if let Some(mesh) = object.solid_handle.as_ref().and_then(|handle| scene.geometry.as_ref()?.owned_meshes.get(handle)?.0.as_deref()) {
         triangle_area(&mesh.positions, &mesh.indices)
     } else {
-        let solid = scene.solids(kernel, id).into_iter().next().ok_or_else(|| format!("{id} has no surface"))?;
-        kernel.area(&solid).map_err(|error| error.to_string())?
+        let solid = scene.solids(kernel, id).into_iter().next().ok_or_else(|| RefusalReason::NoKernelSolid.of(id))?;
+        kernel.area(&solid).map_err(CommitRefusal::from)?
     };
     Ok(CommitOutcome::Measured(Measurement { quantity: Quantity::Area, value }))
 }
 
 /// 🧴️ The volume of the picked solid object: the kernel solids of the object, fused when it holds several.
-pub fn solid_volume(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOutcome, String> {
-    let id = request.params.get("solidId").and_then(|value| value.as_str()).ok_or("select a solid")?;
-    let solid = request.scene.solid_operands(kernel, &[id.to_string()])?.into_iter().next().ok_or_else(|| format!("{id} has no kernel solid"))?;
-    let value = kernel.volume(&solid).map_err(|error| error.to_string())?;
+pub fn solid_volume(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOutcome, CommitRefusal> {
+    let id = request.params.get("solidId").and_then(|value| value.as_str()).ok_or(RefusalReason::SelectSolid)?;
+    let solid = request.scene.solid_operands(kernel, &[id.to_string()])?.into_iter().next().ok_or_else(|| RefusalReason::NoKernelSolid.of(id))?;
+    let value = kernel.volume(&solid).map_err(CommitRefusal::from)?;
     Ok(CommitOutcome::Measured(Measurement { quantity: Quantity::Volume, value }))
 }
 
 /// ⚓️ The anchor marker for a pick on a host: a small sphere at the hit point that names its host in a `host.<kind>` slot.
-pub fn create_anchor(request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOutcome, String> {
-    let host_kind = request.params.get("hostKind").and_then(|value| value.as_str()).ok_or("pick a host")?;
-    let host_id = request.params.get("hostId").and_then(|value| value.as_str()).ok_or("pick a host")?;
-    let hit = request.params.get("hitPoint").and_then(parse_vec3).ok_or("pick a point on the host")?;
+pub fn create_anchor(request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOutcome, CommitRefusal> {
+    let host_kind = request.params.get("hostKind").and_then(|value| value.as_str()).ok_or(RefusalReason::PickHost)?;
+    let host_id = request.params.get("hostId").and_then(|value| value.as_str()).ok_or(RefusalReason::PickHost)?;
+    let hit = request.params.get("hitPoint").and_then(parse_vec3).ok_or(RefusalReason::PickHostPoint)?;
     if request.scene.object(host_id).is_none() {
-        return Err(format!("host {host_id} is not in the document"));
+        return Err(RefusalReason::NotInDocument.of(host_id));
     }
     let object = CadObject {
         id: (request.next_id)("object"),
@@ -114,7 +124,7 @@ pub fn create_anchor(request: &Request<'_, impl Fn(&str) -> String>) -> Result<C
         solid_handle: None,
         primitives: vec![CadPrimitiveSlot { slot: format!("host.{host_kind}"), primitive_id: host_id.into(), kind: "host".into() }],
     };
-    Ok(CommitOutcome::Replace(super::results::Replacement::new(vec![CreatedObject { object, geometry: None }], Vec::new())))
+    Ok(CommitOutcome::Replace(super::results::Replacement::new(vec![CreatedObject { object, geometry: None, attributes: Vec::new() }], Vec::new())))
 }
 
 /// ⚓️ The typology of an anchor marker.

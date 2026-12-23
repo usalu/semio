@@ -1,5 +1,5 @@
 //! 📚️ Canonical IDML package identity and strict ZIP/XML container admission.
-use semio_s_artifact_stdio_zip::{ZipSnapshot,schema::snapshot::ZipEntry,standards::v2_0::subsets::base::io::{decode_zip,encode_zip}};
+use semio_s_artifact_stdio_zip::{ZipSnapshot,schema::snapshot::ZipEntry,standards::v2_0::subsets::base::io::{decode_zip,encode_zip,ZipError}};
 use semio_s_artifact_stdio_xml::{schema::snapshot::XmlDocument,standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text};
 pub const ARTIFACT_KIND:&str="s.stdio.idml";
 pub const STANDARD:&str="8.0";
@@ -38,7 +38,7 @@ impl IdmlPackage{
     pub fn part(&self,name:&str)->Option<&[u8]>{self.archive.entries.iter().find(|entry|entry.name==name).map(|entry|entry.data.as_slice())}
     pub fn xml_part(&self,name:&str)->Result<XmlDocument,String>{path(name)?;document(self.part(name).ok_or("stdio.idml.missing-member")?)}
     pub fn from_parts(parts:Vec<(String,Vec<u8>)>)->Result<Self,String>{let mut archive=ZipSnapshot::default();archive.entries=parts.into_iter().map(|(name,data)|{let mut entry=ZipEntry{name,data,..ZipEntry::default()};if entry.name=="mimetype"{entry.metadata.compression_method=0;}entry}).collect();validate(archive)}
-    pub fn decode(bytes:&[u8])->Result<Self,String>{if bytes.len()>MAX_PACKAGE_BYTES{return Err("stdio.idml.byte-limit".into());}validate(decode_zip(bytes).map_err(|error|error.to_string())?)}
+    pub fn decode(bytes:&[u8])->Result<Self,String>{if bytes.len()>MAX_PACKAGE_BYTES{return Err("stdio.idml.byte-limit".into());}validate(decode_zip(bytes).map_err(|error|match error{ZipError::UnsafeEntryName{..}=>"stdio.idml.member-path".to_string(),error=>error.to_string()})?)}
     pub fn encode(&self)->Result<Vec<u8>,String>{let bytes=encode_zip(&self.archive).map_err(|error|error.to_string())?;if bytes.len()>MAX_PACKAGE_BYTES{return Err("stdio.idml.byte-limit".into());}Ok(bytes)}
 }
 

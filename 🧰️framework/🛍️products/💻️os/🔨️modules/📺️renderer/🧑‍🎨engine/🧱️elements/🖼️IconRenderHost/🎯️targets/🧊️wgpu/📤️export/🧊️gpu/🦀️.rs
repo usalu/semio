@@ -197,7 +197,8 @@ impl IconGpuPngExport {
                 if raster.composite()? {
                     let rgba = raster.take_rgba().ok_or("icon export composite was missing")?;
                     let (width, height) = self.gpu.extent();
-                    self.encoder = Some(IconPngExport::straight(width, height, rgba)?);
+                    let pixels_per_metre = raster.pixels_per_metre();
+                    self.encoder = Some(IconPngExport::straight(width, height, rgba)?.at_density(pixels_per_metre));
                     self.phase = Phase::Encode;
                 }
             }

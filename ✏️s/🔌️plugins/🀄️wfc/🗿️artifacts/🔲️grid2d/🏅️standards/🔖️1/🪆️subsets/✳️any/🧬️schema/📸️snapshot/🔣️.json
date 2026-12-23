@@ -398,6 +398,32 @@
         }
       }
     },
+    "WfcRestrictedCell2d": {
+      "title": "WfcRestrictedCell2d",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "tileIds"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tileIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "WfcCell2d": {
       "title": "WfcCell2d",
       "type": "object",
@@ -486,6 +512,13 @@
       },
       "x-semio-state": "artifact"
     },
+    "restricted": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/WfcRestrictedCell2d"
+      },
+      "x-semio-state": "artifact"
+    },
     "solver": {
       "title": "ChangeSolver",
       "type": "object",
@@ -528,11 +561,11 @@
             "role": "value",
             "label": {
               "en": "Max Backtracks",
-              "de": "Maximale Rückschritte"
+              "de": "Maximale Rücksprünge"
             },
             "description": {
               "en": "Backtrack budget of the solve; empty means unlimited.",
-              "de": "Rückschritt-Budget der Lösung; leer bedeutet unbegrenzt."
+              "de": "Rücksprungbudget der Lösung; leer bedeutet unbegrenzt."
             },
             "group": "solver",
             "order": 30,
@@ -564,7 +597,7 @@
                 },
                 "description": {
                   "en": "Restart schedule once an attempt spends its backtrack budget.",
-                  "de": "Neustart-Plan, sobald ein Versuch sein Rückschritt-Budget aufbraucht."
+                  "de": "Neustart-Plan, sobald ein Versuch sein Rücksprungbudget aufbraucht."
                 },
                 "group": "solver",
                 "order": 40
@@ -582,7 +615,7 @@
                 },
                 "description": {
                   "en": "Backtrack budget of the first restart attempt (at least 1).",
-                  "de": "Rückschritt-Budget des ersten Neustart-Versuchs (mindestens 1)."
+                  "de": "Rücksprungbudget des ersten Neustart-Versuchs (mindestens 1)."
                 },
                 "group": "solver",
                 "order": 50,

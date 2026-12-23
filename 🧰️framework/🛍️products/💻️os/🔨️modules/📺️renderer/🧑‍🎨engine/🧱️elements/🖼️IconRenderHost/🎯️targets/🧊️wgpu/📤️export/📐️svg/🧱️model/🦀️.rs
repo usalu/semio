@@ -1,20 +1,25 @@
 //! 🧱️ Everything of a drawing that no camera changes, owned by itself so that the next export of the same asset can reuse it.
 
+use std::collections::BTreeMap;
+
 use infinite_world::world::World3dMeshAsset;
-use ui_scene::math::{Mesh3dField, Mesh3dLease};
+use ui_scene::math::{Mesh3dField, Mesh3dLease, Mesh3dPageCursor};
 
 use semio_renderer_projected_linework::{
     brep::{decode_payload, Edge},
     intersections::{IntersectionStep, Intersections},
+    section::{Body, Frame as PlaneFrame, Plane, SectionCut},
     topology::{MeshTopology, MeshTopologyBuilder},
+    union::Area,
 };
 
 use super::paint::Surface;
 
-/// 🧩️ One primitive range: its material and source layer.
+/// 🧩️ One primitive range: its material, source layer and node instance.
 pub(super) struct Primitive {
     pub surface: Surface,
     pub layer: u16,
+    pub node: u16,
 }
 
 pub(super) struct Triangle {
@@ -29,12 +34,33 @@ pub(super) struct Crossing {
     pub triangles: [u32; 2],
 }
 
-/// 🧭️ Geometry under one rotation and scale of the subject, with its welded topology and surface intersections.
+/// 🪢️ The welded surface of one node instance; its faces start at `first` in the model.
+pub(super) struct Part {
+    pub first: usize,
+    pub topology: MeshTopology,
+}
+
+/// 🧭️ Geometry under one rotation and scale of the subject, with the welded topology of each node instance and the surface intersections.
 pub(super) struct Frame {
+    /// 📦️ Exact vertex bounds under the linear part of the pose.
+    pub(super) bounds: Option<([f64; 3], [f64; 3])>,
     key: [u64; 9],
     pub points: Vec<[[f32; 3]; 3]>,
-    pub topology: MeshTopology,
+    pub parts: Vec<Part>,
     pub intersections: Option<Vec<Crossing>>,
+    pub cut: Option<Box<FrameCut>>,
+}
+
+/// 🔪️ What a section added to a frame: the source triangle of every face, the faces the plane crossed and the cut faces.
+/// The plane and all points are in the posed subject frame.
+pub(super) struct FrameCut {
+    pub plane: PlaneFrame,
+    pub tolerance: f64,
+    pub sources: Vec<u32>,
+    pub crossed: Vec<bool>,
+    pub bodies: Vec<Body>,
+    /// 🧩️ United areas by the bodies that share them.
+    pub united: BTreeMap<Vec<u32>, Vec<Area>>,
 }
 
 /// 🗿️ Decoded geometry, layers and authored curves of one asset, detached from every asset lease.
@@ -47,23 +73,71 @@ pub struct IconSvgModel {
     pub(super) curves: Vec<(Edge, u16)>,
     pub(super) bounds: ([f32; 3], [f32; 3]),
     pub(super) frame: Option<Box<Frame>>,
+    /// ✂️ The last sectioned frame, keyed by its plane in the posed subject frame.
+    pub(super) section: Option<([u64; 6], Box<Frame>)>,
 }
 
 const RELEASE: usize = 4096;
 
+impl Frame {
+    /// 🧭️ The unit normal of one face of the model.
+    pub(super) fn normal(&self, face: usize) -> [f64; 3] {
+        let part = &self.parts[self.parts.partition_point(|part| part.first <= face) - 1];
+        part.topology.normal(face - part.first)
+    }
+
+    /// 🧬️ The model triangle a face came from.
+    pub(super) fn source(&self, face: usize) -> usize {
+        self.cut.as_ref().map_or(face, |cut| cut.sources[face] as usize)
+    }
+
+    /// 🧹️ Releases one bounded part of the frame; true once empty.
+    fn close_step(&mut self) -> bool {
+        if !self.points.is_empty() {
+            self.points.truncate(self.points.len().saturating_sub(RELEASE));
+            return false;
+        }
+        if let Some(crossings) = self.intersections.as_mut().filter(|crossings| !crossings.is_empty()) {
+            crossings.truncate(crossings.len().saturating_sub(RELEASE));
+            return false;
+        }
+        if let Some(cut) = self.cut.as_mut() {
+            if !cut.sources.is_empty() {
+                cut.sources.truncate(cut.sources.len().saturating_sub(RELEASE));
+                cut.crossed.truncate(cut.sources.len());
+                return false;
+            }
+            if cut.united.pop_first().is_some() || cut.bodies.pop().is_some() {
+                return false;
+            }
+            self.cut = None;
+        }
+        self.parts.pop().is_none()
+    }
+}
+
 impl IconSvgModel {
+    /// 🪟️ The frame a drawing sees, sectioned or whole.
+    pub(super) fn drawn(&self, sectioned: bool) -> Option<&Frame> {
+        if sectioned { self.section.as_ref().map(|(_, frame)| &**frame) } else { self.frame.as_deref() }
+    }
+
+    pub(super) fn drawn_mut(&mut self, sectioned: bool) -> Option<&mut Frame> {
+        if sectioned { self.section.as_mut().map(|(_, frame)| &mut **frame) } else { self.frame.as_deref_mut() }
+    }
+
     /// 🧹️ Releases one bounded part of the model; true once empty.
     pub fn close_step(&mut self) -> bool {
+        if let Some((_, frame)) = self.section.as_mut() {
+            if frame.close_step() {
+                self.section = None;
+            }
+            return false;
+        }
         if let Some(frame) = self.frame.as_mut() {
-            if !frame.points.is_empty() {
-                frame.points.truncate(frame.points.len().saturating_sub(RELEASE));
-                return false;
+            if frame.close_step() {
+                self.frame = None;
             }
-            if let Some(crossings) = frame.intersections.as_mut().filter(|crossings| !crossings.is_empty()) {
-                crossings.truncate(crossings.len().saturating_sub(RELEASE));
-                return false;
-            }
-            self.frame = None;
             return false;
         }
         macro_rules! release {
@@ -79,7 +153,7 @@ impl IconSvgModel {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.frame.is_none() && self.triangles.is_empty() && self.authored.is_empty() && self.curves.is_empty() && self.primitives.is_empty() && self.layers.is_empty()
+        self.frame.is_none() && self.section.is_none() && self.triangles.is_empty() && self.authored.is_empty() && self.curves.is_empty() && self.primitives.is_empty() && self.layers.is_empty()
     }
 
     pub fn triangle_count(&self) -> usize {
@@ -102,6 +176,15 @@ pub(super) struct Extraction {
     primitive: usize,
     index: u32,
     edge: u32,
+    lanes: Vec<(Mesh3dPageCursor, Vec<u8>)>,
+    loaded: usize,
+}
+
+/// 🔢️ The little-endian scalars of one mesh item inside a copied lane.
+fn item<const N: usize>(bytes: &[u8], index: u32) -> Option<[[u8; 4]; N]> {
+    let start = index as usize * N * 4;
+    let item = bytes.get(start..start + N * 4)?;
+    Some(std::array::from_fn(|lane| item[lane * 4..lane * 4 + 4].try_into().expect("fixed mesh scalar")))
 }
 
 impl Extraction {
@@ -119,7 +202,7 @@ impl Extraction {
         let layers = asset.appearance.source_layers();
         for (index, primitive) in asset.appearance.primitives().iter().enumerate() {
             let layer = model.layer(layers.primitive_layer(index));
-            model.primitives.push(Primitive { surface: Surface::authored(&primitive.material), layer });
+            model.primitives.push(Primitive { surface: Surface::authored(&primitive.material), layer, node: layers.primitive_node(index) });
         }
         if let Some(source) = asset.appearance.projected_curve_source() {
             for edge in decode_payload(source)?.edges {
@@ -127,11 +210,21 @@ impl Extraction {
                 model.curves.push((edge, layer));
             }
         }
-        Ok(Self { model, mesh, primitive: 0, index: 0, edge: 0 })
+        let mut lanes = Vec::new();
+        for field in [Mesh3dField::Indices, Mesh3dField::Positions].into_iter().chain((schema.colors == schema.vertices).then_some(Mesh3dField::Colors)) {
+            lanes.push((mesh.page_cursor(field).map_err(|fault| format!("icon SVG mesh pages were unavailable: {fault:?}"))?, Vec::new()));
+        }
+        Ok(Self { model, mesh, primitive: 0, index: 0, edge: 0, lanes, loaded: 0 })
     }
 
     /// 🪜️ Copies one triangle or authored edge; true once nothing is left.
     pub(super) fn step(&mut self, asset: &World3dMeshAsset) -> Result<bool, String> {
+        if let Some((cursor, bytes)) = self.lanes.get_mut(self.loaded) {
+            if cursor.next(|page| bytes.extend_from_slice(page)).map_err(|fault| format!("icon SVG mesh page read failed: {fault:?}"))?.is_none() {
+                self.loaded += 1;
+            }
+            return Ok(false);
+        }
         let schema = self.mesh.schema().map_err(|fault| format!("icon SVG mesh schema became unavailable: {fault:?}"))?;
         if let Some(range) = asset.appearance.primitives().get(self.primitive) {
             if self.index + 2 >= range.index_count {
@@ -143,7 +236,7 @@ impl Extraction {
             self.index += 3;
             let mut indices = [0u32; 3];
             for (lane, index) in indices.iter_mut().enumerate() {
-                *index = self.mesh.u32(Mesh3dField::Indices, offset + lane as u32).map_err(|fault| format!("icon SVG index read failed: {fault:?}"))?;
+                *index = item::<1>(&self.lanes[0].1, offset + lane as u32).map(|[value]| u32::from_le_bytes(value)).ok_or("icon SVG index read failed")?;
                 if *index >= schema.vertices {
                     return Err("icon SVG triangle referenced a missing vertex".into());
                 }
@@ -151,12 +244,12 @@ impl Extraction {
             let mut points = [[0.0; 3]; 3];
             let mut tint = [1.0; 4];
             for (point, index) in points.iter_mut().zip(indices) {
-                *point = self.mesh.vec3(Mesh3dField::Positions, index).map_err(|fault| format!("icon SVG position read failed: {fault:?}"))?;
+                *point = item::<3>(&self.lanes[1].1, index).ok_or("icon SVG position read failed")?.map(f32::from_le_bytes);
             }
-            if schema.colors == schema.vertices {
+            if let Some((_, colors)) = self.lanes.get(2) {
                 tint = [0.0; 4];
                 for index in indices {
-                    let color = self.mesh.vec4(Mesh3dField::Colors, index).map_err(|fault| format!("icon SVG vertex color read failed: {fault:?}"))?;
+                    let color = item::<4>(colors, index).ok_or("icon SVG vertex color read failed")?.map(f32::from_le_bytes);
                     tint = std::array::from_fn(|channel| tint[channel] + color[channel] / 3.0);
                 }
             }
@@ -193,6 +286,15 @@ impl Pose {
         Self { linear, reflected: determinant < 0.0 }
     }
 
+    /// 🔺️ One triangle under the pose with its front face kept.
+    pub(super) fn triangle(self, points: [[f32; 3]; 3]) -> [[f32; 3]; 3] {
+        let mut points = points.map(|point| self.apply(point));
+        if self.reflected {
+            points.swap(1, 2);
+        }
+        points
+    }
+
     fn key(self) -> [u64; 9] {
         std::array::from_fn(|index| self.linear[index / 3][index % 3].to_bits())
     }
@@ -207,31 +309,119 @@ impl Pose {
     }
 }
 
-/// 🕸️ Welds a posed model in bounded steps.
+/// 🕸️ Welds a posed model in bounded steps, one node instance after the other.
 pub(super) struct FrameBuilder {
     pose: Pose,
-    builder: MeshTopologyBuilder,
+    builder: Option<MeshTopologyBuilder>,
+    first: usize,
+    parts: Vec<Part>,
     points: Vec<[[f32; 3]; 3]>,
+    bounds: Option<([f64; 3], [f64; 3])>,
 }
 
 impl FrameBuilder {
     pub(super) fn new(pose: Pose, triangles: usize) -> Self {
-        Self { pose, builder: MeshTopologyBuilder::with_capacity(triangles), points: Vec::with_capacity(triangles) }
+        Self { pose, builder: None, first: 0, parts: Vec::new(), points: Vec::with_capacity(triangles), bounds: None }
+    }
+
+    /// 🔗️ Whether the next step links adjacency instead of adding a triangle.
+    pub(super) fn linking(&self, count: usize, node: impl Fn(usize) -> u16) -> bool {
+        self.builder.is_some() && (self.points.len() == count || self.points.len() != self.first && node(self.points.len()) != node(self.first))
     }
 
     /// 🪜️ Adds one triangle or links adjacency; the frame once complete.
-    pub(super) fn step(&mut self, model: &IconSvgModel, budget: usize) -> Option<Frame> {
-        if let Some(triangle) = model.triangles.get(self.points.len()) {
-            let mut points = triangle.points.map(|point| self.pose.apply(point));
-            if self.pose.reflected {
-                points.swap(1, 2);
-            }
-            self.builder.add(points, None);
+    pub(super) fn step(&mut self, count: usize, node: impl Fn(usize) -> u16, triangle: impl Fn(usize) -> [[f32; 3]; 3], budget: usize) -> Option<Frame> {
+        let next = self.points.len();
+        if next < count && (next == self.first || node(next) == node(self.first)) {
+            let points = triangle(next);
+            let first = self.first;
+            self.builder.get_or_insert_with(|| {
+                let members = (first..count).take_while(|&index| node(index) == node(first)).count();
+                MeshTopologyBuilder::with_capacity(members)
+            })
+            .add(points, None);
             self.points.push(points);
+            let (mut low, mut high) = self.bounds.unwrap_or(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]));
+            for point in points {
+                for axis in 0..3 {
+                    low[axis] = low[axis].min(f64::from(point[axis]));
+                    high[axis] = high[axis].max(f64::from(point[axis]));
+                }
+            }
+            self.bounds = Some((low, high));
             return None;
         }
-        let topology = self.builder.step(budget)?;
-        Some(Frame { key: self.pose.key(), points: std::mem::take(&mut self.points), topology, intersections: None })
+        if let Some(builder) = self.builder.as_mut() {
+            let topology = builder.step(budget)?;
+            self.builder = None;
+            self.parts.push(Part { first: self.first, topology });
+            self.first = next;
+            return None;
+        }
+        Some(Frame { key: self.pose.key(), bounds: self.bounds, points: std::mem::take(&mut self.points), parts: std::mem::take(&mut self.parts), intersections: None, cut: None })
+    }
+}
+
+impl IconSvgModel {
+    /// 🧿️ The node instance of a model triangle.
+    pub(super) fn node(&self, triangle: usize) -> u16 {
+        self.primitives[self.triangles[triangle].primitive as usize].node
+    }
+}
+
+/// 🔪️ Cuts the welded frame with a plane and welds what is kept, in bounded steps; one body per node instance.
+pub(super) struct SectionBuilder {
+    pub key: [u64; 6],
+    plane: Plane,
+    pose: Pose,
+    triangles: Vec<[[f64; 3]; 3]>,
+    bodies: Vec<u32>,
+    cut: Option<SectionCut>,
+    kept: Option<(Vec<[[f32; 3]; 3]>, FrameCut)>,
+    welding: Option<FrameBuilder>,
+}
+
+impl SectionBuilder {
+    /// 🗝️ The cache key of a plane given in the posed subject frame.
+    pub(super) fn key(plane: Plane) -> [u64; 6] {
+        std::array::from_fn(|index| if index < 3 { plane.origin[index] } else { plane.normal[index - 3] }.to_bits())
+    }
+
+    pub(super) fn new(plane: Plane, pose: Pose) -> Self {
+        Self { key: Self::key(plane), plane, pose, triangles: Vec::new(), bodies: Vec::new(), cut: None, kept: None, welding: None }
+    }
+
+    /// 🪜️ One bounded part of the work; the sectioned frame once complete.
+    pub(super) fn step(&mut self, model: &IconSvgModel, budget: usize) -> Result<Option<Frame>, String> {
+        let frame = model.frame.as_ref().ok_or("icon SVG frame was missing")?;
+        if let Some((corners, cut)) = self.kept.as_ref() {
+            let welding = self.welding.get_or_insert_with(|| FrameBuilder::new(self.pose, corners.len()));
+            let node = |face: usize| model.node(cut.sources[face] as usize);
+            let Some(mut sectioned) = welding.step(corners.len(), node, |face| corners[face], budget) else { return Ok(None) };
+            sectioned.cut = self.kept.take().map(|(_, cut)| Box::new(cut));
+            return Ok(Some(sectioned));
+        }
+        if let Some(cut) = self.cut.as_mut() {
+            if cut.step() {
+                let section = self.cut.take().expect("running cut").finish();
+                let sources = section.sources.iter().map(|&source| source as u32).collect();
+                let corners = section.corners.iter().map(|corners| corners.map(|point| point.map(|value| value as f32))).collect();
+                let plane = PlaneFrame::new(self.plane).ok_or("icon SVG section plane was unusable")?;
+                self.kept = Some((corners, FrameCut { plane, tolerance: section.tolerance, sources, crossed: section.crossed, bodies: section.bodies, united: BTreeMap::new() }));
+            }
+            return Ok(None);
+        }
+        let start = self.triangles.len();
+        let end = frame.points.len().min(start + RELEASE);
+        for face in start..end {
+            let body = frame.parts.partition_point(|part| part.first <= face) - 1;
+            self.triangles.push(frame.points[face].map(|point| point.map(f64::from)));
+            self.bodies.push(body as u32);
+        }
+        if end == frame.points.len() {
+            self.cut = Some(SectionCut::new(self.plane, std::mem::take(&mut self.triangles), std::mem::take(&mut self.bodies)).ok_or("icon SVG section plane was unusable")?);
+        }
+        Ok(None)
     }
 }
 
@@ -251,7 +441,7 @@ impl CrossingSearch {
     /// 🪜️ Inserts one triangle or searches; the segments once complete.
     pub(super) fn step(&mut self, model: &IconSvgModel, frame: &Frame) -> Result<Option<Vec<Crossing>>, String> {
         if let Some(points) = frame.points.get(self.inserted) {
-            let body = model.triangles[self.inserted].primitive;
+            let body = model.triangles[frame.source(self.inserted)].primitive;
             self.kernel.insert(points.map(|point| point.map(f64::from)), body).map_err(|fault| format!("icon SVG intersections: {fault}"))?;
             self.inserted += 1;
             return Ok(None);

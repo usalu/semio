@@ -9,7 +9,7 @@ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../�
 import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from "../../💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import type {CargoSourceDriftV1} from "../../📥️source/👁️drift/🟦️.ts";
-import {cargoDepInfoChecksumsV1,type CargoDepInfoChecksumV1,type CargoInputObservationV1} from "../🟦️.ts";
+import {authoredCargoSourceV1,cargoDepInfoChecksumsV1,type CargoDepInfoChecksumV1,type CargoInputObservationV1} from "../🟦️.ts";
 import schema from "../../../📤️publication/📥️sources/🧬️schema/🔣️.json" with {type:"json"};
 import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
 
@@ -60,7 +60,7 @@ export async function* announcedCargoSourceChecksumsV1(filenames:readonly string
     const info=await readAnnouncedFile(candidate,physical,announcement?.sinceMs);
     checkResourceLeaseControl(control);
     if(info===undefined)continue;
-    const text=new TextDecoder().decode(info),claims=cargoDepInfoChecksumsV1(text);
+    const text=new TextDecoder().decode(info),claims=cargoDepInfoChecksumsV1(text).map(claim=>({...claim,path:authoredCargoSourceV1(claim.path)}));
     if(announcement){
       const {cargoWorkspace,targetSource}=announcement;
       const rule=text.split(/\r?\n/u,1)[0]!,delimiter=rule.indexOf(": ");

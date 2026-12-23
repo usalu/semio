@@ -2,6 +2,9 @@
   "$schema": "./🧬️schema/🔣️.json",
   "version": 1,
   "holds": {
-    "self-reinstall": {"reason": "daemon-freeze", "released": []}
+    "self-reinstall": {"reason": "daemon-freeze", "released": []},
+    "fleet-host": {"reason": "grant", "released": []},
+    "worker-status": {"reason": "grant", "released": []},
+    "native": {"reason": "grant", "released": []}
   }
 }

@@ -1,0 +1,345 @@
+[
+ {
+  "name": "visible first, then by distance, members in paint order",
+  "size": 100,
+  "viewport": [
+   0,
+   0,
+   100,
+   100
+  ],
+  "budget": 1,
+  "previous": [],
+  "items": [
+   {
+    "bounds": [
+     10,
+     10,
+     20,
+     20
+    ],
+    "key": 1
+   },
+   {
+    "bounds": [
+     310,
+     10,
+     320,
+     20
+    ],
+    "key": 2
+   },
+   {
+    "bounds": [
+     110,
+     10,
+     120,
+     20
+    ],
+    "key": 3
+   },
+   {
+    "bounds": [
+     90,
+     10,
+     110,
+     20
+    ],
+    "key": 4
+   }
+  ],
+  "tiles": [
+   {
+    "at": [
+     0,
+     0
+    ],
+    "members": [
+     0,
+     3
+    ],
+    "visible": true,
+    "reused": false
+   },
+   {
+    "at": [
+     1,
+     0
+    ],
+    "members": [
+     2,
+     3
+    ],
+    "visible": false,
+    "reused": false
+   },
+   {
+    "at": [
+     3,
+     0
+    ],
+    "members": [
+     1
+    ],
+    "visible": false,
+    "reused": false
+   }
+  ],
+  "dropped": []
+ },
+ {
+  "name": "only the changed tile is painted again",
+  "size": 100,
+  "viewport": [
+   0,
+   0,
+   100,
+   100
+  ],
+  "budget": 3,
+  "previous": [
+   {
+    "bounds": [
+     10,
+     10,
+     20,
+     20
+    ],
+    "key": 1
+   },
+   {
+    "bounds": [
+     310,
+     10,
+     320,
+     20
+    ],
+    "key": 2
+   },
+   {
+    "bounds": [
+     110,
+     10,
+     120,
+     20
+    ],
+    "key": 3
+   },
+   {
+    "bounds": [
+     90,
+     10,
+     110,
+     20
+    ],
+    "key": 4
+   }
+  ],
+  "items": [
+   {
+    "bounds": [
+     10,
+     10,
+     20,
+     20
+    ],
+    "key": 1
+   },
+   {
+    "bounds": [
+     310,
+     10,
+     320,
+     20
+    ],
+    "key": 9
+   },
+   {
+    "bounds": [
+     110,
+     10,
+     120,
+     20
+    ],
+    "key": 3
+   },
+   {
+    "bounds": [
+     90,
+     10,
+     110,
+     20
+    ],
+    "key": 4
+   }
+  ],
+  "tiles": [
+   {
+    "at": [
+     0,
+     0
+    ],
+    "members": [
+     0,
+     3
+    ],
+    "visible": true,
+    "reused": true
+   },
+   {
+    "at": [
+     1,
+     0
+    ],
+    "members": [
+     2,
+     3
+    ],
+    "visible": false,
+    "reused": true
+   },
+   {
+    "at": [
+     3,
+     0
+    ],
+    "members": [
+     1
+    ],
+    "visible": false,
+    "reused": false
+   }
+  ],
+  "dropped": []
+ },
+ {
+  "name": "a tile that lost its node is dropped",
+  "size": 100,
+  "viewport": [
+   0,
+   0,
+   100,
+   100
+  ],
+  "budget": 100,
+  "previous": [
+   {
+    "bounds": [
+     10,
+     10,
+     20,
+     20
+    ],
+    "key": 1
+   },
+   {
+    "bounds": [
+     310,
+     10,
+     320,
+     20
+    ],
+    "key": 2
+   },
+   {
+    "bounds": [
+     110,
+     10,
+     120,
+     20
+    ],
+    "key": 3
+   },
+   {
+    "bounds": [
+     90,
+     10,
+     110,
+     20
+    ],
+    "key": 4
+   }
+  ],
+  "items": [
+   {
+    "bounds": [
+     10,
+     10,
+     20,
+     20
+    ],
+    "key": 1
+   }
+  ],
+  "tiles": [
+   {
+    "at": [
+     0,
+     0
+    ],
+    "members": [
+     0
+    ],
+    "visible": true,
+    "reused": false
+   }
+  ],
+  "dropped": [
+   [
+    1,
+    0
+   ],
+   [
+    3,
+    0
+   ]
+  ]
+ },
+ {
+  "name": "a wide node joins the tiles without being binned",
+  "size": 100,
+  "viewport": [
+   0,
+   0,
+   100,
+   100
+  ],
+  "budget": 1,
+  "previous": [],
+  "items": [
+   {
+    "bounds": [
+     -10000,
+     0,
+     10000,
+     10
+    ],
+    "key": 5
+   },
+   {
+    "bounds": [
+     10,
+     10,
+     20,
+     20
+    ],
+    "key": 1
+   }
+  ],
+  "tiles": [
+   {
+    "at": [
+     0,
+     0
+    ],
+    "members": [
+     0,
+     1
+    ],
+    "visible": true,
+    "reused": false
+   }
+  ],
+  "dropped": []
+ }
+]

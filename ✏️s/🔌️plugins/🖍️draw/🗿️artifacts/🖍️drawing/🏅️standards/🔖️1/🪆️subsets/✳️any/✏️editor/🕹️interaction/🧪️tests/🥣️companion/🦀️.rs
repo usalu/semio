@@ -39,3 +39,5 @@ pub mod presence {
 }
 #[path = "../🔬️unit/🦀️.rs"]
 pub mod tests;
+#[path = "../⏱️latency-bench/🦀️.rs"]
+pub mod latency_bench;

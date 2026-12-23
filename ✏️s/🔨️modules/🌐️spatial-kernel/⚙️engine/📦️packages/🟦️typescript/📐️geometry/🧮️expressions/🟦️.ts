@@ -1,3 +1,4 @@
 /** 🧮️ Public entry `@semio-tech/s-spatial-kernel-ts/geometry/expressions`: the explicit surface that importers outside the module use. */
-export { clearPathTarget, evalExpr, evalGuard, readModelEntityProperty, readPathTarget, writePathTarget } from "../../../../📐️geometry/🧮️expressions/🟦️.ts";
-export type { Expr, ExprAbs, ExprAll, ExprAny, ExprBinop, ExprConst, ExprDistance, ExprEnv, ExprExists, ExprField, ExprFold, ExprKernelCall, ExprLet, ExprNot, ExprNotEmpty, ExprPath, ExprVar } from "../../../../📐️geometry/🧮️expressions/🟦️.ts";
+export { openingsOverlap, planarArea, polygonDefect, EXPR_FUNCTION_NAMES, EXPR_SEQUENCE_LIMIT, callExprFunction, clearPathTarget, evalExpr, evalGuard, finiteOrNull, isExpr, pointListOrNull, polygonMeasures, readModelEntityProperty, readPathTarget, segmentParameter, truthy, vec3OrNull, writePathTarget } from "../../../../📐️geometry/🧮️expressions/🟦️.ts";
+export type { Expr, ExprAbs, ExprAll, ExprAny, ExprBinop, ExprCall, ExprConst, ExprDefinition, ExprDefinitionReference, ExprDistance, ExprEnv, ExprExists, ExprField, ExprFold, ExprFunctionName, ExprIf, ExprKernelCall, ExprLet, ExprList, ExprNot, ExprNotEmpty, ExprObject, ExprPath, ExprSequence, ExprVar, ExprVector } from "../../../../📐️geometry/🧮️expressions/🟦️.ts";
+export type { Opening } from "../../../../📐️geometry/🧮️expressions/🟦️.ts";

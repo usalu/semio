@@ -1,5 +1,5 @@
 {
-  "amount": 0.0,
+  "params": {},
   "filter": "invert",
   "layerId": "paint",
   "mutation": "applyFilter",

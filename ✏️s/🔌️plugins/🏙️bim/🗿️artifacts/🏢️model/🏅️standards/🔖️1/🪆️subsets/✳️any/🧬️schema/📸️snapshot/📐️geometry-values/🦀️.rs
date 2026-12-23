@@ -65,6 +65,47 @@ pub enum AnnotationAnchor {
     },
 }
 
+/// 📌️ Where a dimension, tag, text note or leader is drawn: on a storey, so every plan of it shows it, or in one view only, in that view's drawing coordinates.
+#[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub enum AnnotationHost {
+    Storey {
+        storey: String,
+    },
+    View {
+        view: String,
+    },
+}
+
+impl AnnotationHost {
+    pub fn on_storey(storey: impl Into<String>) -> Self {
+        Self::Storey { storey: storey.into() }
+    }
+
+    /// 🪜️ The storey of a storey-hosted annotation.
+    pub fn storey(&self) -> Option<&str> {
+        match self {
+            Self::Storey { storey } => Some(storey),
+            Self::View { .. } => None,
+        }
+    }
+
+    /// 🖼️ The view of a view-hosted annotation.
+    pub fn view(&self) -> Option<&str> {
+        match self {
+            Self::View { view } => Some(view),
+            Self::Storey { .. } => None,
+        }
+    }
+
+    pub fn id(&self) -> &str {
+        match self {
+            Self::Storey { storey } => storey,
+            Self::View { view } => view,
+        }
+    }
+}
+
 /// ▭ A closed cross-section whose dimensions are formulas: a rectangle, a circle, an I-shape or a polygon of formula points (counter-clockwise, in the local `u` right and `v` up plane).
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]

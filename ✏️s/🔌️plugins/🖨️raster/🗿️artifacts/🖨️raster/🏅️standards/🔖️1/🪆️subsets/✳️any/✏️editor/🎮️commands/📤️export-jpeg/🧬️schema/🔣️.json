@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Export JPEG",
+  "description": "Downloads the visible image as a JPEG. Quality defaults to 90; transparent pixels are composited over the background colour, white by default.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "quality": { "type": "integer", "minimum": 1, "maximum": 100 },
+    "background": { "type": "string", "pattern": "^(#[0-9a-fA-F]{6})?$" }
+  }
+}

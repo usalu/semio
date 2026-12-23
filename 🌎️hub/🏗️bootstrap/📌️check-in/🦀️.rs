@@ -394,7 +394,7 @@ struct SessionOriginalQuerySource<'a> {
 }
 
 impl SessionOriginalQueryAuthority {
-    fn admit_host_lease(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Box<dyn semio_plugin_host::OriginalHostLease>>, semio_framework_job::OriginalTurnFailure> {
+    fn admit_host_lease(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Box<dyn semio_plugin_interpreter_imports::OriginalHostLease>>, semio_framework_job::OriginalTurnFailure> {
         use semio_framework_value::RetainedCloneProgress;
         cx.original_source_parent()?.validate_borrowed_context(cx)?;
         if self.gates.is_none() { return Err(original_query_source_refusal().into()); }
@@ -402,7 +402,7 @@ impl SessionOriginalQueryAuthority {
         let source = semio_framework_job::OriginalSourceBinding::borrow(cx);
         if let Some((bound, epoch)) = self.source {
             let authority = SessionOriginalQuerySource { authority: self, source: bound, epoch };
-            let output = semio_plugin_host::OriginalQueryHostLease::admit(&authority, cx)?;
+            let output = semio_plugin_interpreter_imports::OriginalQueryHostLease::admit(&authority, cx)?;
             if output.is_some() { self.gates.take(); }
             return Ok(output);
         }
@@ -420,7 +420,7 @@ impl SessionOriginalQueryAuthority {
     }
 }
 
-impl semio_plugin_host::OriginalQueryActorAuthority for SessionOriginalQuerySource<'_> {
+impl semio_plugin_interpreter_imports::OriginalQueryActorAuthority for SessionOriginalQuerySource<'_> {
     fn actor<'a>(&'a self, cx: &semio_framework_job::StepContext<'_>) -> Result<&'a str, semio_framework_job::OriginalTurnFailure> {
         let live = self.authority.live.upgrade().ok_or_else(original_query_source_refusal)?;
         if !original_query_source_matches(self.source, self.epoch, cx, &self.authority.actor, &live.record.actor_id, &self.authority.link, self.source.operation().0)
@@ -488,7 +488,7 @@ impl SessionOriginalBinding {
     }
 
     /// 🔒️ Rechecks this binding under the exact already-held parent writer; it never reacquires the mutex.
-    pub(crate) async fn check_with_member_guard(&self, state: &HubState, guard: &crate::document_socket::member_query::MemberQueryFrontierGuard, context: &OperationContext<'_>) -> Result<(), AuthorityError> {
+    pub(crate) async fn check_with_member_guard(&self, state: &HubState, guard: &crate::document_socket::member_query::MemberQueryFrontierGuard<'_>, context: &OperationContext<'_>) -> Result<(), AuthorityError> {
         if self.capture || self.operation != context.serial() || !guard.owns_state(state) || guard.scope() != &self.scope { return Err(original_authority_changed()); }
         let live = self.live.upgrade().ok_or_else(original_authority_changed)?;
         if !guard.owns_live(&live) { return Err(original_authority_changed()); }
@@ -679,14 +679,14 @@ async fn bound_committed_pair(state: &HubState, binding: &SessionOriginalBinding
 }
 
 /// 🔒️ A server-materialized committed baseline retained with the exact live parent writer.
-pub(crate) struct GuardedParentBase {
-    guard: crate::document_socket::member_query::MemberQueryFrontierGuard,
+pub(crate) struct GuardedParentBase<'a> {
+    guard: crate::document_socket::member_query::MemberQueryFrontierGuard<'a>,
     binding: SessionOriginalBinding,
     pair: Option<semio_hub_artifact_authority::ArtifactPair>,
 }
-impl GuardedParentBase {
+impl<'a> GuardedParentBase<'a> {
     /// 📍️ Borrows the retained parent writer and actor frontier.
-    pub(crate) fn guard(&self) -> &crate::document_socket::member_query::MemberQueryFrontierGuard { &self.guard }
+    pub(crate) fn guard(&self) -> &crate::document_socket::member_query::MemberQueryFrontierGuard<'a> { &self.guard }
     /// 📦️ Moves the exact committed baseline once while this owner keeps the writer.
     pub(crate) fn take_pair(&mut self) -> Option<semio_hub_artifact_authority::ArtifactPair> { self.pair.take() }
     /// 🔄️ Rechecks the same binding and parent writer before a later handoff.
@@ -694,7 +694,7 @@ impl GuardedParentBase {
 }
 
 /// 📥️ Captures a server-owned baseline, then acquires and rechecks the exact parent writer before lending it.
-pub(crate) async fn prepare_guarded_parent_base(state: &HubState, live: &Arc<semio_hub_ledgers::socket_grants::SocketLiveLeaseV1>, handle: &db::ArtifactHandle, expected: &ArtifactFrontier, cancellation: Arc<AtomicBool>, context: &OperationContext<'_>) -> Result<GuardedParentBase, AuthorityError> {
+pub(crate) async fn prepare_guarded_parent_base<'a>(state: &'a HubState, live: &'a Arc<semio_hub_ledgers::socket_grants::SocketLiveLeaseV1>, handle: &'a db::ArtifactHandle, expected: &ArtifactFrontier, cancellation: Arc<AtomicBool>, context: &OperationContext<'_>) -> Result<GuardedParentBase<'a>, AuthorityError> {
     let (binding, current, _) = bind_session_original(state, Arc::downgrade(live), expected, false, None, context).await?;
     let pair = bound_committed_pair(state, &binding, &current, cancellation, context).await?;
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(2);

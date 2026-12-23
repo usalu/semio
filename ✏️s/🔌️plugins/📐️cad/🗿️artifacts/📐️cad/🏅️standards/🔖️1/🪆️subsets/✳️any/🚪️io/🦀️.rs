@@ -316,6 +316,15 @@ pub fn export_solids_as(kernel: &mut Brep, solids: &[GeometryHandle], format: &s
     let extension = cad_solid_export_extension(format)?;
     let filename = format!("{stem}.{extension}");
     let mime_type = cad_solid_export_mime_type(format)?.to_string();
+    let (curves, surfaced): (Vec<GeometryHandle>, Vec<GeometryHandle>) = solids.iter().cloned().partition(|shape| kernel.wire_edge_ids(shape).is_ok());
+    if format == CAD_SOLID_EXPORT_DIALECT_STEP && !curves.is_empty() {
+        let text = semio_s_artifact_stdio_step::geometry::export_step(kernel, solids).ok()?;
+        return Some(CadSolidExport { filename, data: DslValue::String(text), mime_type, encoding: None });
+    }
+    let solids = surfaced.as_slice();
+    if solids.is_empty() {
+        return None;
+    }
     match format {
         CAD_SOLID_EXPORT_DIALECT_OBJ => {
             let mesh_snapshot = semio_mesh_snapshot_from_solids(kernel, solids, 0.1)?;

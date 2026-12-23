@@ -16,7 +16,7 @@ export function readRetainedCargoCheckRequestV1(value:unknown):RetainedCargoChec
 export function retainedCargoCheckSelectionV1(request:RetainedCargoCheckRequestV1,held:Readonly<{root:string;digest:string}>,physicalManifest:string){
  const manifest=join(request.root,request.manifest);
  if(held.root!==request.root||held.digest!==request.digest||physicalManifest!==manifest)throw Error("Exact held Cargo check source and manifest required");
- return Object.freeze({cwd:held.root,manifest,arguments:Object.freeze(["check","--locked","--release","--lib","--bins","--message-format=json-render-diagnostics","--manifest-path",manifest])});
+ return Object.freeze({cwd:held.root,manifest,arguments:Object.freeze(["check","--locked","--release","--keep-going","--lib","--bins","--message-format=json-render-diagnostics","--manifest-path",manifest])});
 }
 
 /** 🔒️ Requires the admitted invocation to retain the selected locked release check and physical source. */

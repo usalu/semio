@@ -8,6 +8,7 @@ mod component;
 #[doc(hidden)]
 pub use component::testkit;
 pub use component::progress_clone;
+pub use component::shared_work;
 pub use component::step_ring_insert;
 pub use component::payload_stream;
 pub use component::payload_stream::ToolRunPayloadUpdate;

@@ -256,8 +256,17 @@ impl KernelPoolState {
     async fn settle_turn(&mut self, actor: ActorId, instance: u32, (mut outcome, continuation): (ExchangeOutcome, Option<Vec<Event>>), deadline: std::time::Instant) -> Result<ExchangeOutcome, ProgramFault> {
         let mut owed = run_turn_continuation_turns(continuation);
         let mut quiet = 0usize;
+        let started = std::time::Instant::now();
         while let Some(events) = owed.pop_front() {
             if std::time::Instant::now() >= deadline || quiet >= run_turn_quiescent_continuations() {
+                break;
+            }
+            if waits_on_host_blob(&events, &outcome.effects) {
+                continue;
+            }
+            if hands_over(started.elapsed(), &outcome.frames, self.settles_in_background(instance)) {
+                owed.push_front(events);
+                self.hand_over(instance, std::mem::take(&mut owed));
                 break;
             }
             let (later, next) = Box::pin(self.run_turn_once(actor, instance, events)).await?;
@@ -265,6 +274,7 @@ impl KernelPoolState {
             outcome.absorb(later)?;
             owed.extend(run_turn_continuation_turns(next));
         }
+        publish_completions(instance, &mut outcome.frames);
         Ok(outcome)
     }
 
@@ -280,6 +290,7 @@ impl KernelPoolState {
     ///   for it and settles it like any turn, so the guest commits the job one unit per `MoreWork`
     ///   continuation and answers the verb (`Invocation { in_reply_to: 0 }`, `OperationCompleted`).
     async fn settle_reserved_jobs(&mut self, actor: ActorId, instance: u32, outcome: &mut ExchangeOutcome, one_step: bool) -> Result<(), ProgramFault> {
+        let started = std::time::Instant::now();
         while self.reserved_jobs.iter().flatten().any(|job| job.actor == actor) {
             if self.turn_cancelled() {
                 return Err((self.retire_cancelled_turn(actor).await).into());
@@ -288,6 +299,10 @@ impl KernelPoolState {
             let later = self.settle_turn(actor, instance, first, std::time::Instant::now() + RUN_TURN_SETTLE_BUDGET).await?;
             outcome.absorb(later)?;
             if one_step { return Ok(()); }
+            if hands_over(started.elapsed(), &outcome.frames, self.settles_in_background(instance)) && self.reserved_jobs.iter().flatten().any(|job| job.actor == actor) {
+                self.hand_over(instance, std::collections::VecDeque::new());
+                return Ok(());
+            }
             if !self.reserved_jobs.iter().flatten().any(|job| job.actor == actor && job.step.is_none()) {
                 self.yield_slice(actor, instance).await;
             }
@@ -388,3 +403,22 @@ impl KernelPoolState {
 }
 //#endregion
 //#endregion 🎠️KernelRuntime
+
+/// 🫙️ Whether a continuation of `events` would only spin: it carries nothing while the guest waits for the host to answer a
+/// `blob-write` or `blob-load`, which the requester does once this settle returned.
+fn waits_on_host_blob(events: &[Event], effects: &[Effect]) -> bool {
+    events.is_empty() && effects.iter().any(|effect| matches!(effect, Effect::BlobWrite { .. } | Effect::BlobLoad { .. }))
+}
+
+#[cfg(test)]
+mod blob_settle_tests {
+    use super::*;
+
+    #[test]
+    fn only_an_empty_continuation_waits_for_an_owed_blob() {
+        let owed = [Effect::BlobLoad { req: semio_framework::kernel::RequestId(1), hash: "0".repeat(64) }];
+        assert!(waits_on_host_blob(&[], &owed));
+        assert!(!waits_on_host_blob(&[Event::Wake], &owed));
+        assert!(!waits_on_host_blob(&[], &[Effect::RequestSync]));
+    }
+}

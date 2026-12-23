@@ -48,7 +48,7 @@
             "ref": {
               "kind": "slot",
               "domain": "slot",
-              "granularity": "slot"
+              "granularity": "node"
             },
             "group": "target",
             "order": 20
@@ -66,7 +66,7 @@
             "ref": {
               "kind": "slot",
               "domain": "slot",
-              "granularity": "slot"
+              "granularity": "node"
             },
             "group": "target",
             "order": 30

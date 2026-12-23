@@ -3,6 +3,19 @@
 export interface BimConfig {
   /** @state config */
   toolOptions: ToolOption[];
+  /** @state config */
+  enteredGroup: string;
+  /** @state config */
+  concealing: WindowConcealment[];
+}
+
+export interface WindowConcealment {
+  /** @state config */
+  window: string;
+  /** @state config */
+  hidden: string[];
+  /** @state config */
+  isolated: string[];
 }
 
 export interface ToolOption {

@@ -15,7 +15,7 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
     (value: number) => {
       setCmdLine(String(value));
       const state = rt.getSnapshot().state;
-      const applyEv = interactionNumericEntryApplyEvent(spec, state, value);
+      const applyEv = interactionNumericEntryApplyEvent(spec, state, value, rt.getSnapshot().context);
       if (applyEv) void rt.send(applyEv);
     },
     [spec, rt, setCmdLine],
@@ -25,7 +25,7 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
     (value: number) => {
       applyEngagementNumericValue(value);
       void (async () => {
-        if (interactionInNumericEntryState(spec, rt.getSnapshot().state)) {
+        if (interactionInNumericEntryState(spec, rt.getSnapshot().state, rt.getSnapshot().context)) {
           await tryCommitNumericEntry();
         }
       })();
@@ -34,7 +34,7 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
   );
 
   const engagementControl = reactHostPort.useMemo((): EngagementControl | undefined => {
-    if (!showEngagement || !boundInteractionSession || !interactionInNumericEntryState(spec, snapshot.state)) return undefined;
+    if (!showEngagement || !boundInteractionSession || !interactionInNumericEntryState(spec, snapshot.state, snapshot.context)) return undefined;
     const resolved = interactionControlForState(spec, snapshot.state, rt.getSnapshot().context as Record<string, unknown>);
     if (!resolved) return undefined;
     return buildEngagementControlFromResolved(resolved, { resolve: labelText }, {
@@ -106,8 +106,8 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
 
   reactHostPort.useEffect(() => {
     const state = snapshot.state;
-    const lengthEntry = interactionLengthEntryForState(spec, state);
-    const scalarEntry = interactionScalarEntryForState(spec, state);
+    const lengthEntry = interactionLengthEntryForState(spec, state, snapshot.context);
+    const scalarEntry = interactionScalarEntryForState(spec, state, snapshot.context);
     const prevLength = interactionLengthEntryForState(spec, numericEntryPrevStateRef.current);
     const prevScalar = interactionScalarEntryForState(spec, numericEntryPrevStateRef.current);
     const leftNumeric = (prevLength && (!lengthEntry || prevLength.state !== lengthEntry.state)) || (prevScalar && (!scalarEntry || prevScalar.state !== scalarEntry.state));
@@ -116,7 +116,7 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
     const live = parseNumericCommandLine(cmdLine);
     if (live === undefined) return;
     if (live === null) return;
-    const applyEv = interactionNumericEntryApplyEvent(spec, state, live);
+    const applyEv = interactionNumericEntryApplyEvent(spec, state, live, snapshot.context);
     if (applyEv) void rt.send(applyEv);
   }, [cmdLine, snapshot.state, spec, rt, setCmdLine]);
 
@@ -178,7 +178,7 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
         e.preventDefault();
         e.stopPropagation();
         const snap = rt.getSnapshot();
-        if (interactionInNumericEntryState(spec, snap.state)) {
+        if (interactionInNumericEntryState(spec, snap.state, snap.context)) {
           void tryConfirmOrNumericCommit();
           return;
         }
@@ -219,13 +219,13 @@ export function useReplEngagementAndKeys(core: ReplCoreAfter4) {
         const snap = rt.getSnapshot();
         if (!cmdLine.trim()) {
           void (async () => {
-            if (interactionInNumericEntryState(spec, snap.state) && (await tryConfirmOrNumericCommit())) return;
+            if (interactionInNumericEntryState(spec, snap.state, snap.context) && (await tryConfirmOrNumericCommit())) return;
             if (await tryFinalizeInteractionStep()) return;
             if (confirmInteractionSelection()) return;
           })();
           return;
         }
-        if (interactionInNumericEntryState(spec, snap.state)) {
+        if (interactionInNumericEntryState(spec, snap.state, snap.context)) {
           void tryCommitNumericEntry();
           return;
         }

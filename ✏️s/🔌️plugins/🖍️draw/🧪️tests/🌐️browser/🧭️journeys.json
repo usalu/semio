@@ -1,0 +1,391 @@
+{
+  "locales": [
+    "en",
+    "de"
+  ],
+  "colour": "#1f77e0",
+  "colourRgb": [
+    31,
+    119,
+    224
+  ],
+  "labels": {
+    "en": {
+      "pasteInPlace": "Paste in Place",
+      "zoomFit": "Zoom to fit",
+      "format": "PNG",
+      "documentFormat": "JSON",
+      "alignLeft": "Align Left",
+      "outline": "Layers on the canvas",
+      "rectangle": "Rectangle",
+      "ellipse": "Ellipse",
+      "nothingSelected": "Nothing selected",
+      "undo": "Undo"
+    },
+    "de": {
+      "pasteInPlace": "An Originalposition einfügen",
+      "zoomFit": "Auf Inhalt zoomen",
+      "format": "PNG",
+      "documentFormat": "JSON",
+      "alignLeft": "Links ausrichten",
+      "outline": "Ebenen auf der Zeichenfläche",
+      "rectangle": "Rechteck",
+      "ellipse": "Ellipse",
+      "nothingSelected": "Nichts ausgewählt",
+      "undo": "Rückgängig"
+    }
+  },
+  "shapes": {
+    "first": [
+      [
+        0.3,
+        0.3
+      ],
+      [
+        0.45,
+        0.5
+      ]
+    ],
+    "second": [
+      [
+        0.55,
+        0.3
+      ],
+      [
+        0.7,
+        0.5
+      ]
+    ]
+  },
+  "pen": {
+    "anchors": [
+      [
+        0.3,
+        0.65
+      ],
+      [
+        0.45,
+        0.6
+      ],
+      [
+        0.4,
+        0.8
+      ]
+    ],
+    "pull": [
+      0.05,
+      -0.04
+    ],
+    "nodeDrag": [
+      0.05,
+      0.05
+    ]
+  },
+  "pencil": [
+    [
+      0.6,
+      0.65
+    ],
+    [
+      0.64,
+      0.7
+    ],
+    [
+      0.68,
+      0.66
+    ],
+    [
+      0.72,
+      0.74
+    ],
+    [
+      0.76,
+      0.7
+    ]
+  ],
+  "snap": {
+    "exact": 0.1,
+    "nearPixels": 3
+  },
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\"><rect x=\"40\" y=\"40\" width=\"120\" height=\"120\" fill=\"#1f77e0\"/></svg>",
+  "typed": "Grüße 1234",
+  "overlap": [
+    [
+      [
+        0.3,
+        0.3
+      ],
+      [
+        0.5,
+        0.55
+      ]
+    ],
+    [
+      [
+        0.4,
+        0.4
+      ],
+      [
+        0.62,
+        0.68
+      ]
+    ]
+  ],
+  "toolNames": {
+    "selectLasso": {
+      "en": "Lasso Select",
+      "de": "Lasso-Auswahl"
+    },
+    "transformMove": {
+      "en": "Pan",
+      "de": "Verschieben"
+    }
+  },
+  "drawingTools": [
+    {
+      "tool": "shapeEllipse",
+      "key": "o",
+      "name": {
+        "en": "Ellipse",
+        "de": "Ellipse"
+      },
+      "keys": [
+        "ArrowLeft",
+        "Shift+ArrowLeft",
+        "Shift+ArrowUp",
+        "Enter",
+        "Shift+ArrowRight",
+        "Shift+ArrowRight",
+        "Shift+ArrowDown",
+        "Shift+ArrowDown",
+        "Enter",
+        "Escape"
+      ]
+    },
+    {
+      "tool": "pencil",
+      "key": "b",
+      "name": {
+        "en": "Pencil",
+        "de": "Bleistift"
+      },
+      "keys": [
+        "ArrowLeft",
+        "Shift+ArrowLeft",
+        "Shift+ArrowUp",
+        "Enter",
+        "Shift+ArrowRight",
+        "Shift+ArrowRight",
+        "Shift+ArrowDown",
+        "Shift+ArrowDown",
+        "Enter",
+        "Escape"
+      ]
+    },
+    {
+      "tool": "pen",
+      "key": "p",
+      "name": {
+        "en": "Pen",
+        "de": "Stift"
+      },
+      "keys": [
+        "ArrowUp",
+        "Enter",
+        "Shift+ArrowRight",
+        "Shift+ArrowRight",
+        "Enter",
+        "Shift+ArrowDown",
+        "Shift+ArrowDown",
+        "Enter",
+        "Escape",
+        "Escape"
+      ]
+    },
+    {
+      "tool": "brush",
+      "key": "k",
+      "name": {
+        "en": "Brush",
+        "de": "Pinsel"
+      },
+      "keys": [
+        "ArrowLeft",
+        "Shift+ArrowLeft",
+        "Shift+ArrowUp",
+        "Enter",
+        "Shift+ArrowRight",
+        "Shift+ArrowRight",
+        "Shift+ArrowDown",
+        "Shift+ArrowDown",
+        "Enter",
+        "Escape"
+      ]
+    },
+    {
+      "tool": "shapeRect",
+      "key": "r",
+      "name": {
+        "en": "Rectangle",
+        "de": "Rechteck"
+      },
+      "keys": [
+        "ArrowLeft",
+        "Shift+ArrowLeft",
+        "Shift+ArrowUp",
+        "Enter",
+        "Shift+ArrowRight",
+        "Shift+ArrowRight",
+        "Shift+ArrowDown",
+        "Shift+ArrowDown",
+        "Enter",
+        "Escape"
+      ]
+    },
+    {
+      "tool": "shapeRoundedRect",
+      "key": null,
+      "name": {
+        "en": "Rounded Rectangle",
+        "de": "Abgerundetes Rechteck"
+      },
+      "keys": [
+        "ArrowLeft",
+        "Shift+ArrowLeft",
+        "Shift+ArrowUp",
+        "Enter",
+        "Shift+ArrowRight",
+        "Shift+ArrowRight",
+        "Shift+ArrowDown",
+        "Shift+ArrowDown",
+        "Enter",
+        "Escape"
+      ]
+    },
+    {
+      "tool": "shapeLine",
+      "key": "l",
+      "name": {
+        "en": "Line",
+        "de": "Linie"
+      },
+      "keys": [
+        "ArrowLeft",
+        "Shift+ArrowLeft",
+        "Shift+ArrowUp",
+        "Enter",
+        "Shift+ArrowRight",
+        "Shift+ArrowRight",
+        "Shift+ArrowDown",
+        "Shift+ArrowDown",
+        "Enter",
+        "Escape"
+      ]
+    },
+    {
+      "tool": "shapePolygon",
+      "key": null,
+      "name": {
+        "en": "Polygon",
+        "de": "Polygon"
+      },
+      "keys": [
+        "ArrowUp",
+        "Enter",
+        "Shift+ArrowRight",
+        "Shift+ArrowRight",
+        "Enter",
+        "Shift+ArrowDown",
+        "Shift+ArrowDown",
+        "Enter",
+        "Escape",
+        "Escape"
+      ]
+    },
+    {
+      "tool": "shapeRegularPolygon",
+      "key": null,
+      "name": {
+        "en": "Regular Polygon",
+        "de": "Regelmäßiges Vieleck"
+      },
+      "keys": [
+        "ArrowLeft",
+        "Shift+ArrowLeft",
+        "Shift+ArrowUp",
+        "Enter",
+        "Shift+ArrowRight",
+        "Shift+ArrowRight",
+        "Shift+ArrowDown",
+        "Shift+ArrowDown",
+        "Enter",
+        "Escape"
+      ]
+    },
+    {
+      "tool": "shapeStar",
+      "key": null,
+      "name": {
+        "en": "Star",
+        "de": "Stern"
+      },
+      "keys": [
+        "ArrowLeft",
+        "Shift+ArrowLeft",
+        "Shift+ArrowUp",
+        "Enter",
+        "Shift+ArrowRight",
+        "Shift+ArrowRight",
+        "Shift+ArrowDown",
+        "Shift+ArrowDown",
+        "Enter",
+        "Escape"
+      ]
+    },
+    {
+      "tool": "shapeArc",
+      "key": null,
+      "name": {
+        "en": "Arc",
+        "de": "Bogen"
+      },
+      "keys": [
+        "ArrowLeft",
+        "Shift+ArrowLeft",
+        "Shift+ArrowUp",
+        "Enter",
+        "Shift+ArrowRight",
+        "Shift+ArrowRight",
+        "Shift+ArrowDown",
+        "Shift+ArrowDown",
+        "Enter",
+        "Escape"
+      ]
+    },
+    {
+      "tool": "shapeSpiral",
+      "key": null,
+      "name": {
+        "en": "Spiral",
+        "de": "Spirale"
+      },
+      "keys": [
+        "ArrowLeft",
+        "Shift+ArrowLeft",
+        "Shift+ArrowUp",
+        "Enter",
+        "Shift+ArrowRight",
+        "Shift+ArrowRight",
+        "Shift+ArrowDown",
+        "Shift+ArrowDown",
+        "Enter",
+        "Escape"
+      ]
+    }
+  ],
+  "large": {
+    "columns": 40,
+    "rows": 25,
+    "cell": 24
+  }
+}

@@ -9,6 +9,22 @@ const HEADLESS_FUEL_PER_STEP: u64 = 4_096;
 /// ⏱️ Wall budget of one headless step, strictly below the interactive step ceiling (8 000 µs).
 const HEADLESS_STEP_BUDGET_US: u64 = 4_000;
 
+/// 📏️ The lifetime a headless solve of one document may spend, from its slots times its tiles.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Wfc2dHeadlessBudget {
+    pub fuel: u64,
+    pub items: usize,
+    pub bytes: usize,
+    pub microseconds: u64,
+}
+
+impl Wfc2dHeadlessBudget {
+    pub fn of(slots: usize, tiles: usize) -> Self {
+        let cells = slots.max(1).saturating_mul(tiles.max(1));
+        Self { fuel: 100_000_000 + 256 * cells as u64, items: 16_000_000 + 64 * cells, bytes: (1usize << 30).max(cells.saturating_mul(256)), microseconds: 60_000_000 + 16 * cells as u64 }
+    }
+}
+
 pub const WFC_2D_INFERENCE_JOB_KIND: &str = "semio.infer";
 
 pub const WFC_2D_INFERENCE_TOOL_ID: &str = "s.wfc.wfc2d.solve";
@@ -245,6 +261,14 @@ impl Wfc2dInferenceJob {
         })
     }
 
+    /// 🧪️ Narrows the compiled child to `scope` and reports whether there was one; a test-law hook, not part of the job surface.
+    #[cfg(any(test, feature = "testkit"))]
+    #[doc(hidden)]
+    pub fn narrow_for_laws(&mut self, scope: Vec<semio_s_plugin_wfc_engine::ids::NodeId>) -> bool {
+        self.child = self.child.take().map(|child| child.with_scope(Some(scope)));
+        self.child.is_some()
+    }
+
     pub fn operation(&self) -> semio_framework_job::Operation {
         self.operation
     }
@@ -447,7 +471,7 @@ impl Wfc2dInferenceJob {
                     let config = solver_job_config(&self.snapshot.solver)?;
                     let domains = self.restricted.then(|| std::mem::take(&mut self.domains));
                     if let Some(checkpoint) = self.checkpoint.take() {
-                        self.restore = Some(semio_s_plugin_wfc_engine::job::WfcRestore::new(self.operation, model, topology, config, domains, fixed, checkpoint)?);
+                        self.restore = Some(semio_s_plugin_wfc_engine::job::WfcRestore::new(self.operation, model, topology, config, domains, fixed, checkpoint)?.with_scope(None));
                         self.stage = Wfc2dInferenceStage::Restore;
                     } else {
                         self.child = Some(semio_s_plugin_wfc_engine::job::WfcJob::new(self.operation, model, topology, config, domains, fixed));
@@ -520,6 +544,7 @@ pub(crate) enum Wfc2dInferenceJobLent {
 pub(crate) enum InferenceChildEnd {
     Complete,
     Unsatisfiable,
+    Failed(semio_s_plugin_wfc_engine::job::WfcFailureKind),
 }
 
 impl Wfc2dInferenceJob {
@@ -531,6 +556,9 @@ impl Wfc2dInferenceJob {
             self.child_commit = None;
         }
         self.cursor = 0;
+        if let InferenceChildEnd::Failed(kind) = end {
+            return self.stage_fault(kind.code().as_bytes().to_vec());
+        }
         if self.child_commit.is_none() {
             self.enter_contradiction();
         } else {
@@ -705,14 +733,16 @@ impl Wfc2dInferenceJob {
                     Some(InferenceChildEnd::Complete)
                 } else {
                     if let Some(JobOutcomeBorrow::Fault { detail, .. }) = &result {
-            if semio_s_plugin_wfc_engine::job::payload_equals(detail, b"wfc-unsatisfiable") {
-                Some(InferenceChildEnd::Unsatisfiable)
-            } else {
-                None
-            }
-        } else {
-            None
-        }
+                        {
+                            use semio_s_plugin_wfc_engine::job::WfcFailureKind::{AttemptsExhausted, BacktrackBudgetExhausted, Unsatisfiable};
+                            [Unsatisfiable, BacktrackBudgetExhausted, AttemptsExhausted]
+                                .into_iter()
+                                .find(|kind| semio_s_plugin_wfc_engine::job::payload_equals(detail, kind.code().as_bytes()))
+                                .map(|kind| if kind == Unsatisfiable { InferenceChildEnd::Unsatisfiable } else { InferenceChildEnd::Failed(kind) })
+                        }
+                    } else {
+                        None
+                    }
                 };
                 if let Some(end) = end {
                     self.child_end = Some(end);
@@ -898,14 +928,15 @@ pub fn solve_with_job(snapshot: &Wfc2dSnapshot) -> Result<Wfc2dInferenceCommit, 
 #[cfg(any(test, feature = "testkit"))]
 pub fn solve_with_clock(snapshot: &Wfc2dSnapshot, now_us: fn() -> Option<u64>) -> Result<Wfc2dInferenceCommit, semio_s_plugin_wfc_engine::job::HeadlessFailure<Wfc2dInferenceJob, Wfc2dInferenceCommit>> {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
+    let budget = Wfc2dHeadlessBudget::of(snapshot.slots.len(), snapshot.tiles.len());
     let job = Wfc2dInferenceJob::new(operation, Wfc2dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
     semio_s_plugin_wfc_engine::job::run_headless_supervised(
         job,
         operation,
         now_us,
         semio_s_plugin_wfc_engine::job::HeadlessSite { site: "wfc2d.wfc.inference.headless", label: "wfc2d-inference-headless", stage: semio_framework_job::InteractiveStage::UserVisibleSimStep, fuel_per_step: HEADLESS_FUEL_PER_STEP, step_budget_us: HEADLESS_STEP_BUDGET_US,
-            retained_stock: semio_framework_job::RetainedCloneGrant { maximum_items: 16_000_000, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 256 },
-            lifetime_fuel: 100_000_000, lifetime_budget_us: 60_000_000,
+            retained_stock: semio_framework_job::RetainedCloneGrant { maximum_items: budget.items, maximum_copy_bytes: budget.bytes, maximum_capacity_bytes: budget.bytes, maximum_release_bytes: budget.bytes, maximum_depth: 256 },
+            lifetime_fuel: budget.fuel, lifetime_budget_us: budget.microseconds,
         },
         |_job| None,
         |_job, outcome| {

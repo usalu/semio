@@ -48,6 +48,14 @@ fn extrude_face(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
     })
 }
 
+/// 🕳️ The one refusal of a revolution without volume.
+fn revolve_degenerate() -> WidgetFault {
+    refusal("revolve-degenerate", "The profile touches or crosses the axis and sweeps no volume.", "Das Profil berührt oder schneidet die Achse und überstreicht kein Volumen.").at("face")
+}
+
+/// 🌀️ The kernel's refusals of a profile whose revolution encloses no volume of its own.
+const NO_VOLUME: [&str; 3] = ["revolve: the axis does not lie in the profile plane", "revolve: the profile crosses the axis", "revolve: the axis passes through the circle of a profile arc"];
+
 fn revolve(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
     guarded(kind, || {
         let face = inputs.shape("face")?.clone();
@@ -57,12 +65,20 @@ fn revolve(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
         if !angle.is_finite() || angle <= 0.0 || angle > TAU + 1e-9 {
             return Err(refusal("revolve-angle", "The revolution angle must be greater than zero and at most one full turn.", "Der Rotationswinkel muss größer als null und höchstens eine volle Drehung sein.").at("angle"));
         }
-        Ok(Pipeline::new(kind).import(&face).operation(move |work| Ok(BrepOperation::Revolve { face: work.handle(0)?, axis_origin, axis_direction, angle: angle.min(TAU) }))
+        Ok(Pipeline::new(kind)
+            .import(&face)
+            .operation(move |work| {
+                let operation = BrepOperation::Revolve { face: work.handle(0)?, axis_origin, axis_direction, angle: angle.min(TAU) };
+                match work.session.brep().operation_job_sync(operation.clone()) {
+                    Err(error) if NO_VOLUME.iter().any(|reason| error.to_string().contains(reason)) => Err(revolve_degenerate()),
+                    _ => Ok(operation),
+                }
+            })
             .finish(|work| {
                 let solid = work.result(0)?;
                 let volume = work.session.brep().volume_sync(&solid).map_err(|error| kernel_fault(&error))?;
                 if volume.abs() <= 1e-9 {
-                    return Err(refusal("revolve-degenerate", "The profile touches or crosses the axis and sweeps no volume.", "Das Profil berührt oder schneidet die Achse und überstreicht kein Volumen.").at("face"));
+                    return Err(revolve_degenerate());
                 }
                 Ok(outputs([("shape", work.export(&solid)?)]))
             }))

@@ -64,14 +64,15 @@ pub fn solve_with_job(snapshot: &Wfc3dSnapshot) -> Result<Wfc3dInferenceCommit, 
 #[cfg(any(test, feature = "testkit"))]
 pub fn solve_with_clock(snapshot: &Wfc3dSnapshot, now_us: fn() -> Option<u64>) -> Result<Wfc3dInferenceCommit, semio_s_plugin_wfc_engine::job::HeadlessFailure<Wfc3dInferenceJob, Wfc3dInferenceCommit>> {
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
+    let budget = Wfc3dHeadlessBudget::of(snapshot.slots.len(), snapshot.tiles.len());
     let job = Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
     engine::job::run_headless_supervised(
         job,
         operation,
         now_us,
         engine::job::HeadlessSite { site: "wfc3d.inference.headless", label: "wfc3d-inference-headless", stage: semio_framework_job::InteractiveStage::UserVisibleSimStep, fuel_per_step: HEADLESS_FUEL_PER_STEP, step_budget_us: HEADLESS_STEP_BUDGET_US,
-            retained_stock: semio_framework_job::RetainedCloneGrant { maximum_items: 16_000_000, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 256 },
-            lifetime_fuel: 100_000_000, lifetime_budget_us: 60_000_000,
+            retained_stock: semio_framework_job::RetainedCloneGrant { maximum_items: budget.items, maximum_copy_bytes: budget.bytes, maximum_capacity_bytes: budget.bytes, maximum_release_bytes: budget.bytes, maximum_depth: 256 },
+            lifetime_fuel: budget.fuel, lifetime_budget_us: budget.microseconds,
         },
         |_job| None,
         |_job, outcome| {
@@ -107,8 +108,13 @@ impl store::InferredField<Wfc3dSnapshot> for Wfc3dEntropy {
     }
     fn dep_input(snapshot: &Wfc3dSnapshot, key: &Self::Key, _parents: &[Self::Key]) -> Vec<u8> {
         let mut bytes = Vec::new();
-        let pinned = snapshot.slots.iter().find(|slot| &slot.id == key).and_then(|slot| slot.pinned_tile_id.clone());
-        bytes.extend_from_slice(pinned.unwrap_or_default().as_bytes());
+        let slot = snapshot.slots.iter().find(|slot| &slot.id == key);
+        bytes.extend_from_slice(slot.and_then(|slot| slot.pinned_tile_id.as_deref()).unwrap_or_default().as_bytes());
+        bytes.push(0);
+        for restricted in slot.into_iter().flat_map(|slot| &slot.restricted_tile_ids) {
+            bytes.extend_from_slice(restricted.as_bytes());
+            bytes.push(1);
+        }
         bytes.push(0);
         for tile in &snapshot.tiles {
             bytes.extend_from_slice(tile.id.as_bytes());
@@ -118,10 +124,10 @@ impl store::InferredField<Wfc3dSnapshot> for Wfc3dEntropy {
         bytes
     }
     fn compute(snapshot: &Wfc3dSnapshot, key: &Self::Key, _parents: &[Self::Value]) -> Self::Value {
-        let pinned = snapshot.slots.iter().find(|slot| &slot.id == key).and_then(|slot| slot.pinned_tile_id.as_ref());
-        if pinned.is_some() {
+        let slot = snapshot.slots.iter().find(|slot| &slot.id == key);
+        if slot.is_some_and(|slot| slot.pinned_tile_id.is_some()) {
             return 0.0;
         }
-        shannon_entropy_over_tiles(snapshot)
+        shannon_entropy_over_tiles(snapshot, slot.map(|slot| slot.restricted_tile_ids.as_slice()).unwrap_or_default())
     }
 }

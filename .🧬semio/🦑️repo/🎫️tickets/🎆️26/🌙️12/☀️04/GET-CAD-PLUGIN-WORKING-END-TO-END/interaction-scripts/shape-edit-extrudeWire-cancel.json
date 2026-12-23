@@ -1,0 +1,1 @@
+[["selection.changed", {"targets": [{"id": "w-rect", "kind": "wire", "area": 6, "min": [0, 0, 0], "max": [3, 2, 0]}]}], ["set.distance", 4], {"event": "key", "key": "x"}]

@@ -54,6 +54,12 @@ fn cut(host: &mut FlowHost, host_snapshot: &FlowHostSnapshot, synapse_id: &str) 
 /// - `connect`, `disconnect`, `insertPort`, `delete {nodeIds, synapseIds}` — structural edits by the ids they name, authored
 ///   as the id-keyed leaves of the graph they leave behind; a refused host edit refuses the batch.
 fn apply_rows(doc: &ArtifactView<'_, Generation2dSnapshot>, rows: &[NodeGraphEditRow]) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
+    if let Some(row) = rows.iter().find_map(|row| match row {
+        NodeGraphEditRow::Author(row) => Some(row),
+        _ => None,
+    }) {
+        return Err(Fault::from(format!("nodeGraphEdit refusal: the graph has no operation {:?}", row.operation())));
+    }
     let host_snapshot = &doc.snapshot.host_snapshot;
     let structural = rows.iter().any(|row| matches!(row, NodeGraphEditRow::Connect { .. } | NodeGraphEditRow::Disconnect { .. } | NodeGraphEditRow::InsertPort { .. } | NodeGraphEditRow::Delete { .. }));
     let mut refusal = None;
@@ -88,7 +94,7 @@ fn apply_rows(doc: &ArtifactView<'_, Generation2dSnapshot>, rows: &[NodeGraphEdi
                         }
                         failed.map_or(Ok(cuts), Err)
                     }
-                    NodeGraphEditRow::Move(_) | NodeGraphEditRow::SetSlider { .. } => Ok(Vec::new()),
+                    NodeGraphEditRow::Move(_) | NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::Author(_) => Ok(Vec::new()),
                 };
                 match produced {
                     Ok(mut produced) => leaves.append(&mut produced),

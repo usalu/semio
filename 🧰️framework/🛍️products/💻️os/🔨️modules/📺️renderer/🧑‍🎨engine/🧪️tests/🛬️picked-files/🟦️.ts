@@ -44,6 +44,29 @@ describe("the page's table of picked OS files", () => {
   });
 });
 
+describe("a dropped file the shell imports", () => {
+  const read = async (held: File, maxFileBytes: number) => {
+    const files = createWgpuPickedFiles();
+    const { token } = files.hold(held);
+    const io = createWgpuPageHostIo(files);
+    const request = JSON.stringify({ op: "import-held-file", token, readAs: "dataUrl", maxFileBytes });
+    return { answer: JSON.parse(await io(request, null)), again: io(request, null) };
+  };
+
+  it("answers the bytes a picker would, once", async () => {
+    const { answer, again } = await read(file("chair.glb", "glTF\u0002"), 16);
+    expect(answer).toEqual([{ name: "chair.glb", contents: expect.stringMatching(/^data:[^,]*;base64,/) }]);
+    expect(Buffer.from(answer[0].contents.split(",")[1], "base64").toString()).toBe("glTF\u0002");
+    await expect(again).rejects.toThrow("unknown-token");
+  });
+
+  it("refuses a file above the limit like the picker", async () => {
+    const { answer, again } = await read(file("large.glb", "0123456789"), 4);
+    expect(answer).toEqual({ refusal: { notice: "import-size-limit", file: "large.glb", maximumBytes: 4 } });
+    await expect(again).rejects.toThrow("unknown-token");
+  });
+});
+
 describe("the Open file catalog the Worker routes by", () => {
   it("flattens claims, owners, revision sniffs and package claims into one document", async () => {
     const claim = { kindId: "s.doc@1", shortId: "doc", aliases: [], mimes: ["application/x-doc"], extensions: [".doc"] };

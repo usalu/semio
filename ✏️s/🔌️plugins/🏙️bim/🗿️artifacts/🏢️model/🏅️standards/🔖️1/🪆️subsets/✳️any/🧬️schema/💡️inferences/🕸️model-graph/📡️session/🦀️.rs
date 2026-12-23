@@ -120,10 +120,11 @@ impl Demand {
     /// 🔍️ What the fields of the one element `id` show without the checks of the whole model: its own layouts, quantities and properties, and those of what it is drawn or placed on.
     pub fn element(snapshot: &ModelSnapshot, id: &str) -> Self {
         let own: [fn(String) -> ModelNode; 12] = [ModelNode::Storey, ModelNode::WallLayout, ModelNode::CurtainLayout, ModelNode::OpeningFrame, ModelNode::StairRun, ModelNode::RampRun, ModelNode::Quantity, ModelNode::Properties, ModelNode::Zone, ModelNode::Scheme, ModelNode::Sheet, ModelNode::Family];
-        let drawn_on = snapshot.dimensions.get(id).map(|row| &row.storey).or_else(|| snapshot.tags.get(id).map(|row| &row.storey)).map(|storey| ModelNode::Annotation(storey.clone()));
+        let drawn_on = snapshot.dimensions.get(id).map(|row| &row.on).or_else(|| snapshot.tags.get(id).map(|row| &row.on)).and_then(|on| on.storey()).map(|storey| ModelNode::Annotation(storey.to_string()));
         let placed_on = snapshot.viewports.get(id).map(|row| ModelNode::Sheet(row.sheet.clone()));
         let family = snapshot.components.get(id).map(|row| &row.family).or_else(|| snapshot.family_solids.get(id).map(|row| &row.family)).map(|family| ModelNode::Family(family.clone()));
-        own.into_iter().map(|node| node(id.to_string())).chain(drawn_on).chain(placed_on).chain(family).fold(Self::default(), Self::with)
+        let anchored = snapshot.dimensions.get(id).filter(|row| row.on.view().is_some()).into_iter().flat_map(|row| row.anchors.iter().filter_map(|anchor| anchor.element()).map(|wall| ModelNode::WallLayout(wall.to_string())));
+        own.into_iter().map(|node| node(id.to_string())).chain(drawn_on).chain(placed_on).chain(family).chain(anchored).fold(Self::default(), Self::with)
     }
 
     /// ➕️ The same plus the one node `node`.

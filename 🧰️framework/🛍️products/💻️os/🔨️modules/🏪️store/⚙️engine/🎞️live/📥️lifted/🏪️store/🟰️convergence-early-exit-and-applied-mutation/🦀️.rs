@@ -84,14 +84,15 @@ pub struct AppliedMutation<'a, Mutation> {
 /// 🧊️ Cold-retires a scratch edit copy — a decoded arrival that history already holds, a replay
 /// lookup clone, a conflict listing — through its operations' [`Mutation::retire_cold`].
 /// 🕸️ Every transition among `transitions` that `refused` names or that causally depends — through `dependencies`,
-/// transitively — on one that does, as ids in log order: what one refusal retracts. One law for a store's event log and a
-/// persisted `.spr` log ([`retract_history_transitions_from_spr`]), so both retract exactly the same transitions.
-pub fn transition_retraction_closure<'a, T>(transitions: &'a [T], identity: impl Fn(&'a T) -> &'a str, dependencies: impl Fn(&'a T) -> Vec<&'a str>, refused: &[String]) -> Vec<String> {
+/// transitively — on one that does or on one of the `withdrawn` operations, as ids in log order: what one refusal retracts.
+/// One law for a store's event log and a persisted `.spr` log ([`withdraw_history_from_spr`]), so both retract exactly the
+/// same transitions.
+pub fn transition_retraction_closure<'a, T>(transitions: &'a [T], identity: impl Fn(&'a T) -> &'a str, dependencies: impl Fn(&'a T) -> Vec<&'a str>, refused: &[String], withdrawn: &[String]) -> Vec<String> {
     let mut retracted: HashSet<&'a str> = transitions.iter().map(&identity).filter(|id| refused.iter().any(|name| name == id)).collect();
     loop {
         let before = retracted.len();
         for transition in transitions {
-            if dependencies(transition).into_iter().any(|dependency| retracted.contains(dependency)) {
+            if dependencies(transition).into_iter().any(|dependency| retracted.contains(dependency) || withdrawn.iter().any(|operation| operation == dependency)) {
                 retracted.insert(identity(transition));
             }
         }
@@ -120,35 +121,6 @@ pub fn transition_retraction_closure<'a, T>(transitions: &'a [T], identity: impl
 //#region 🔖️History
 //#region 🔖️ArtifactStore
 //#region 🔖️ArtifactStore
-/// 📦️ `envelopes`, in authoring order, as the fewest document-backbone batches its declaration admits
-/// (`crate::os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_*`): a committed tool transaction of many operations leaves as several
-/// batches the hub takes one by one, never as one batch it refuses as undeclared.
-pub fn document_backbone_batches(envelopes: Vec<semio_os_spr::MutationEnvelope>) -> Vec<Vec<semio_os_spr::MutationEnvelope>> {
-    const FRAMING_BYTES: usize = 16;
-    let mut batches = Vec::new();
-    let mut batch: Vec<semio_os_spr::MutationEnvelope> = Vec::new();
-    let (mut bytes, mut dependencies, mut segments) = (FRAMING_BYTES, 0usize, 0usize);
-    for envelope in envelopes {
-        let mut encoded = Vec::new();
-        semio_os_spr::encode_envelope(&envelope, &mut encoded);
-        let full = bytes + encoded.len() > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES
-            || batch.len() == semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES
-            || dependencies + envelope.dependencies.len() > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES
-            || segments + envelope.target.len() > semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS;
-        if full && !batch.is_empty() {
-            batches.push(std::mem::take(&mut batch));
-            (bytes, dependencies, segments) = (FRAMING_BYTES, 0, 0);
-        }
-        bytes += encoded.len();
-        dependencies += envelope.dependencies.len();
-        segments += envelope.target.len();
-        batch.push(envelope);
-    }
-    if !batch.is_empty() {
-        batches.push(batch);
-    }
-    batches
-}
 //#endregion 🔖️ArtifactStore
 //#endregion 🔖️ArtifactStore
 //#endregion 🔖️History

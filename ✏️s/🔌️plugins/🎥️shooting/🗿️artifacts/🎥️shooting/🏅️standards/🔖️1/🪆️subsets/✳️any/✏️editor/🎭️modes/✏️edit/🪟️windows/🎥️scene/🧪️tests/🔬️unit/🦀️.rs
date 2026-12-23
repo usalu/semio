@@ -57,7 +57,8 @@ async fn renders_world_model_scene() {
     assert_eq!(fit["enabled"], json!(true));
     let camera: Value = parse(&scene.camera_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     assert_eq!(camera["zoom"], json!(1.0));
-    assert_eq!(camera["projection"], json!("perspective"));
+    assert_eq!(camera["projection"], json!({ "mode": { "kind": "threePoint", "fov": camera["fov"] }, "orientation": { "type": "free" } }));
+    assert_eq!(camera["projectionFrame"], json!("preserveCamera"));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -69,10 +70,10 @@ async fn model_scene_uses_asset_mesh_urls() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn window_measures_surface_eight_scene_measures() {
+async fn window_measures_surface_the_scene_options_and_camera_views() {
     let mut app = shooting_app().await;
     let measures = scene_window_measures(&mut app).await;
-    assert_eq!(measures.len(), 8);
+    assert_eq!(measures.len(), 9);
 }
 
 #[semio_framework_async_macros::async_test]

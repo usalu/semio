@@ -1,4 +1,8 @@
 //! 🎛️ Absolute world-space transforms for eight resize handles and one rotation handle.
+#[path="🌈️gradient/🦀️.rs"]
+pub mod gradient;
+#[path="🧵️text-path/🦀️.rs"]
+pub mod text_path;
 const ANCHORS: [[f64;2];8]=[[0.0,0.0],[0.5,0.0],[1.0,0.0],[1.0,0.5],[1.0,1.0],[0.5,1.0],[0.0,1.0],[0.0,0.5]];
 
 pub fn handle_points([x,y,w,h]: [f64;4],zoom: f64) -> [[f64;2];9] {
@@ -21,6 +25,7 @@ pub fn hit_handle(bounds: [f64;4],point: [f64;2],zoom: f64) -> Option<usize> {
 pub enum HandleMotion {
     Rotate { pivot: [f64;2], angle: f64 },
     Scale { pivot: [f64;2], scale: [f64;2] },
+    Skew { pivot: [f64;2], skew: [f64;2] },
 }
 
 impl HandleMotion {
@@ -29,6 +34,7 @@ impl HandleMotion {
         match self {
             Self::Rotate { pivot:[x,y],angle }=>crate::drawing_rotation_matrix(x,y,angle),
             Self::Scale { pivot:[x,y],scale:[scale_x,scale_y] }=>crate::drawing_scaling_matrix(x,y,scale_x,scale_y),
+            Self::Skew { pivot:[x,y],skew:[skew_x,skew_y] }=>[1.0,skew_y,skew_x,1.0,-skew_x*y,-skew_y*x],
         }
     }
 }
@@ -52,6 +58,27 @@ pub fn handle_motion(handle: usize,bounds: [f64;4],start: [f64;2],end: [f64;2],c
         HandleMotion::Scale { pivot:[ax,ay],scale:[sx,sy] }
     };
     motion.matrix().iter().all(|value|value.is_finite()).then_some(motion)
+}
+
+/// 📐️ The shear of a side handle (1, 3, 5, 7): the dragged edge slides along itself while the opposite edge (or the
+/// centre line when `centered`) stays; `constrained` steps the shear angle by 15°. Every other handle has none.
+pub fn skew_motion(handle: usize,bounds: [f64;4],start: [f64;2],end: [f64;2],constrained: bool,centered: bool) -> Option<HandleMotion> {
+    if !bounds.iter().chain(start.iter()).chain(end.iter()).all(|value|value.is_finite()) || !matches!(handle,1|3|5|7) {return None;}
+    let [x,y,w,h]=bounds;
+    let [u,v]=ANCHORS[handle];
+    let pivot=[x+if centered {0.5*w} else {(1.0-u)*w},y+if centered {0.5*h} else {(1.0-v)*h}];
+    let horizontal=u==0.5;
+    let (arm,travel)=if horizontal {(y+v*h-pivot[1],end[0]-start[0])} else {(x+u*w-pivot[0],end[1]-start[1])};
+    if arm==0.0 {return None;}
+    let mut factor=travel/arm;
+    if constrained {let step=std::f64::consts::PI/12.0;let angle=factor.atan();factor=(angle.signum()*(angle.abs()/step).round().min(5.0)*step).tan();}
+    let motion=HandleMotion::Skew { pivot,skew:if horizontal {[factor,0.0]} else {[0.0,factor]} };
+    motion.matrix().iter().all(|value|value.is_finite()).then_some(motion)
+}
+
+/// 🎚️ The motion of one handle drag: a side handle shears while `skewed`, every other drag resizes or rotates.
+pub fn transform_motion(handle: usize,bounds: [f64;4],start: [f64;2],end: [f64;2],constrained: bool,centered: bool,skewed: bool) -> Option<HandleMotion> {
+    if skewed && matches!(handle,1|3|5|7) {skew_motion(handle,bounds,start,end,constrained,centered)} else {handle_motion(handle,bounds,start,end,constrained,centered)}
 }
 
 pub fn handle_matrix(handle: usize,bounds: [f64;4],start: [f64;2],end: [f64;2],constrained: bool,centered: bool) -> Option<[f64;6]> {

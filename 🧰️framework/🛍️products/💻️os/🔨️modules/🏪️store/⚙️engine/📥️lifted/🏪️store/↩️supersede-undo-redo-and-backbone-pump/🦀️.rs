@@ -388,7 +388,7 @@ where
                 member @ BackboneMessage::Member { .. } => self.wire.member_inbox.push_back(member),
                 BackboneMessage::Ack { .. } => {}
                 BackboneMessage::Retract { mutation_ids } => {
-                    self.retract_transitions(&mutation_ids).await?;
+                    reports.extend(self.withdraw(&mutation_ids).await?);
                 }
             }
         }

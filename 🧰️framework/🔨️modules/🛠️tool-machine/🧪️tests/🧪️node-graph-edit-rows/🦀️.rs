@@ -105,3 +105,19 @@ fn rejected_root_reports_bounded_names_without_values() {
     for value in law["included"].as_array().unwrap() { assert!(error.contains(value.as_str().unwrap()), "{error}"); }
     for value in law["excluded"].as_array().unwrap() { assert!(!error.contains(value.as_str().unwrap()), "{error}"); }
 }
+
+/// ✍️ Every authoring row of its committed corpus decodes to the family's record under its own operation name, and every
+/// refused one is refused.
+#[test]
+fn the_authoring_rows_decode_or_refuse() {
+    let fixture: Value = serde_json::from_str(crate::fixture_text("🧪️tests/🧫️fixtures/🧫️node-graph-authoring-rows/🔣️.json")).expect("the authoring fixture parses");
+    for case in fixture["accepted"].as_array().expect("a case group") {
+        match NodeGraphEditRow::from_row(&dsl(&case["row"])) {
+            Ok(NodeGraphEditRow::Author(row)) => assert_eq!(row.operation(), case["row"]["operation"].as_str().expect("operation"), "{}", case["id"]),
+            other => panic!("accepted row {} decoded as {other:?}", case["id"]),
+        }
+    }
+    for case in fixture["refused"].as_array().expect("a case group") {
+        assert!(NodeGraphEditRow::from_row(&dsl(&case["row"])).is_err(), "refused row {} decoded", case["id"]);
+    }
+}

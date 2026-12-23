@@ -1,17 +1,26 @@
 //! 📐️ Projected depth planes and bounded line classification for SVG export.
 
-use std::{cmp::Ordering, collections::{BTreeMap, VecDeque}};
+use std::{cell::{Cell, OnceCell}, collections::VecDeque};
 
 type Point = [f32; 3];
 type Line = [Point; 2];
 
-const DEPTH_TOLERANCE: f64 = 64.0 * f64::EPSILON;
+/// 📏️ Relative depth gap below which a line lies on a face: model vertices carry `f32` precision, so coplanar sources differ by that much.
+const DEPTH_TOLERANCE: f64 = 1.0 / 268_435_456.0;
 const PARAMETER_TOLERANCE: f64 = 1e-12;
 const FINEST_LEVEL: u32 = 9;
 const FINEST_CELL: f64 = 2.0;
 const CELL_PADDING: f64 = 1e-7;
-const STEP_TRIANGLES: usize = 32;
+const STEP_TRIANGLES: usize = 64;
 const NONE: u32 = u32::MAX;
+/// 🧮️ Cells a face may take at its level: long thin faces then lie in small cells along their length instead of a few large ones.
+const FACE_CELLS: f64 = 16.0;
+/// 🛟️ References kept free so that the cells of one more face always fit.
+const REFERENCE_ROOM: usize = 1024;
+/// 🎭️ Faces remembered from the last hidden line.
+const VEIL_FACES: usize = 8;
+/// 🪜️ Share by which a stored depth bound stays below the computed one, above the rounding of single precision.
+const DEPTH_SLACK: f64 = 1.0 / 4_194_304.0;
 const OUTLINE_OFFSET: f64 = 0.25;
 const OUTLINE_MINIMUM: f64 = 2.0;
 const FAR_DEPTH: f64 = 1.0;
@@ -59,12 +68,13 @@ impl Occluder {
         if !self.bounds.overlaps(line.bounds) {
             return None;
         }
-        let weights = line.points.map(|point| {
-            [0, 1, 2].map(|index| cross(self.points[(index + 1) % 3], self.points[(index + 2) % 3], point) / self.area)
-        });
+        let mut weights = [[0.0; 3]; 2];
         let mut interval = [0.0, 1.0];
         for index in 0..3 {
-            intersect_positive(&mut interval, [weights[0][index], weights[1][index]])?;
+            let values = line.points.map(|point| cross(self.points[(index + 1) % 3], self.points[(index + 2) % 3], point) / self.area);
+            intersect_positive(&mut interval, values)?;
+            weights[0][index] = values[0];
+            weights[1][index] = values[1];
         }
         let mut magnitude = 1.0_f64;
         let nearer_than_edge = [0, 1].map(|endpoint| {
@@ -95,20 +105,34 @@ fn intersect_positive(interval: &mut [f64; 2], values: [f64; 2]) -> Option<()> {
     (interval[1] - interval[0] > PARAMETER_TOLERANCE).then_some(())
 }
 
+/// 📎️ A face inside one cell with the depth it does not undercut there.
+#[derive(Clone, Copy)]
+struct Held {
+    near: f32,
+    face: u32,
+}
+
 /// 🗂️ One resolution of the screen grid: per cell a chain of occluder references and the nearest depth among them.
 struct Level {
     head: Vec<u32>,
-    near: Vec<f64>,
+    near: Vec<f32>,
+    sorted: Vec<OnceCell<Box<[Held]>>>,
 }
 
-/// 🗺️ Occluding faces in a hierarchy of screen grids; a face is referenced from at most four cells of the finest level that holds it so.
+/// 🗺️ Occluding faces in a hierarchy of screen grids; a face is referenced from the few cells its outline covers on the
+/// finest level that holds it so.
 pub struct Occluders {
     minimum: [f64; 2],
     scale: [f64; 2],
     finest: u32,
     triangles: Vec<Occluder>,
-    references: Vec<[u32; 2]>,
+    references: Vec<(Held, u32)>,
     levels: Vec<Option<Level>>,
+    /// 🖃️ The last line that tested each face.
+    stamps: Vec<Cell<u32>>,
+    stamp: Cell<u32>,
+    /// 🫥️ Faces that together hid the last hidden line; its neighbours mostly hide behind the same ones.
+    veil: Cell<[u32; VEIL_FACES]>,
 }
 
 impl Occluders {
@@ -122,6 +146,9 @@ impl Occluders {
             triangles: Vec::new(),
             references: Vec::new(),
             levels: (0..=finest).map(|_| None).collect(),
+            stamps: Vec::new(),
+            stamp: Cell::new(0),
+            veil: Cell::new([NONE; VEIL_FACES]),
         }
     }
 
@@ -132,35 +159,64 @@ impl Occluders {
     /// 🎯️ Adds an occluding face without reducing projected depth precision.
     pub fn insert_precise(&mut self, points: [[f64; 3]; 3]) {
         let Some(triangle) = Occluder::new(points) else { return };
-        let Some(index) = u32::try_from(self.triangles.len()).ok().filter(|_| self.references.len() < NONE as usize - 4) else { return };
-        let columns = self.cells(triangle.bounds, 0, self.finest);
-        let rows = self.cells(triangle.bounds, 1, self.finest);
+        let Some(face) = u32::try_from(self.triangles.len()).ok().filter(|_| self.references.len() < NONE as usize - REFERENCE_ROOM) else { return };
+        let spread = (triangle.bounds.max[0] - triangle.bounds.min[0]) * self.scale[0] + (triangle.bounds.max[1] - triangle.bounds.min[1]) * self.scale[1];
+        let covered = triangle.area.abs() * 0.5 * self.scale[0] * self.scale[1];
         let mut shift = 0;
-        while shift < self.finest && ((columns[1] >> shift) - (columns[0] >> shift) > 1 || (rows[1] >> shift) - (rows[0] >> shift) > 1) {
+        while shift < self.finest && (covered / f64::from(1u32 << shift) + spread) / f64::from(1u32 << shift) + 1.0 > FACE_CELLS {
             shift += 1;
         }
+        self.lay(&triangle, face, shift);
+        self.triangles.push(triangle);
+        self.stamps.push(Cell::new(0));
+    }
+
+    /// 🧇️ References a face from every cell it covers on the level `shift` above the finest, column by column.
+    fn lay(&mut self, triangle: &Occluder, face: u32, shift: u32) {
         let level = self.finest - shift;
+        let shrink = f64::from(1u32 << shift);
         let side = 1usize << level;
-        let grid = self.levels[level as usize].get_or_insert_with(|| Level { head: vec![NONE; side * side], near: vec![f64::INFINITY; side * side] });
-        for row in rows[0] >> shift..=rows[1] >> shift {
-            for column in columns[0] >> shift..=columns[1] >> shift {
-                let cell = row * side + column;
-                self.references.push([index, grid.head[cell]]);
-                grid.head[cell] = self.references.len() as u32 - 1;
-                grid.near[cell] = grid.near[cell].min(triangle.near);
+        let last = side - 1;
+        let corners = triangle.points.map(|point| [0, 1].map(|axis| self.unit(point[axis], axis) / shrink));
+        let [[ax, ay], [bx, by], [cx, cy]] = corners;
+        let [az, bz, cz] = triangle.points.map(|point| point[2]);
+        let slack = DEPTH_SLACK * (1.0 + triangle.conditioning);
+        let turn = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        let slope = [((bz - az) * (cy - ay) - (cz - az) * (by - ay)) / turn, ((cz - az) * (bx - ax) - (bz - az) * (cx - ax)) / turn];
+        let offset = slope.map(|value| if value < 0.0 { 1.0 + CELL_PADDING } else { -CELL_PADDING });
+        let grid = self.levels[level as usize].get_or_insert_with(|| Level { head: vec![NONE; side * side], near: vec![f32::INFINITY; side * side], sorted: std::iter::repeat_with(OnceCell::new).take(side * side).collect() });
+        for column in cell(ax.min(bx).min(cx) - CELL_PADDING, level)..=cell(ax.max(bx).max(cx) + CELL_PADDING, level) {
+            let low = if column == 0 { f64::NEG_INFINITY } else { column as f64 - CELL_PADDING };
+            let high = if column == last { f64::INFINITY } else { (column + 1) as f64 + CELL_PADDING };
+            let [mut from, mut to] = [f64::INFINITY, f64::NEG_INFINITY];
+            for corner in 0..3 {
+                let [p, q] = [corners[corner], corners[(corner + 1) % 3]];
+                if p[0].max(q[0]) < low || p[0].min(q[0]) > high {
+                    continue;
+                }
+                for value in within(p, q, [low, high]) {
+                    from = from.min(value);
+                    to = to.max(value);
+                }
+            }
+            if from > to {
+                continue;
+            }
+            for row in cell(from - CELL_PADDING, level)..=cell(to + CELL_PADDING, level) {
+                let inner = column > 0 && column < last && row > 0 && row < last;
+                let bound = if inner { az + slope[0] * (column as f64 + offset[0] - ax) + slope[1] * (row as f64 + offset[1] - ay) } else { triangle.near };
+                let near = (bound.max(triangle.near) - slack) as f32;
+                let place = row * side + column;
+                self.references.push((Held { near, face }, grid.head[place]));
+                grid.head[place] = self.references.len() as u32 - 1;
+                grid.near[place] = grid.near[place].min(near);
+                grid.sorted[place].take();
             }
         }
-        self.triangles.push(triangle);
     }
 
     fn unit(&self, value: f64, axis: usize) -> f64 {
         (value - self.minimum[axis]) * self.scale[axis]
-    }
-
-    fn cells(&self, bounds: Bounds, axis: usize, level: u32) -> [usize; 2] {
-        let shrink = f64::from(1u32 << (self.finest - level));
-        let last = (1i64 << level) - 1;
-        [self.unit(bounds.min[axis], axis) - CELL_PADDING, self.unit(bounds.max[axis], axis) + CELL_PADDING].map(|value| ((value / shrink).floor() as i64).clamp(0, last) as usize)
     }
 
     pub fn line(&self, points: Line) -> ProjectedLine {
@@ -173,83 +229,100 @@ impl Occluders {
             points,
             bounds: Bounds::points(&points),
             far: points[0][2].max(points[1][2]),
-            walk: Some(Walk { reference: NONE, ..Walk::default() }),
-            events: BTreeMap::from([(Parameter(1.0), 0)]),
+            walk: Some(Walk::default()),
+            covered: Vec::new(),
+            found: [NONE; VEIL_FACES],
             start: 0.0,
-            covering: 0,
+            span: 0,
         }
-    }
-
-    fn column_rows(&self, line: &ProjectedLine, level: u32, column: usize) -> [usize; 2] {
-        let shrink = f64::from(1u32 << (self.finest - level));
-        let [from, to] = line.points.map(|point| [0, 1].map(|axis| self.unit(point[axis], axis) / shrink));
-        let last = (1i64 << level) - 1;
-        let (left, right) = (from[0].min(to[0]), from[0].max(to[0]));
-        let low = if column == 0 { left } else { left.max(column as f64 - CELL_PADDING) };
-        let high = if column as i64 == last { right } else { right.min((column + 1) as f64 + CELL_PADDING) };
-        let run = to[0] - from[0];
-        let ends = if run.abs() > CELL_PADDING {
-            [low, high].map(|x| from[1] + ((x - from[0]) / run).clamp(0.0, 1.0) * (to[1] - from[1]))
-        } else {
-            [from[1], to[1]]
-        };
-        [ends[0].min(ends[1]) - CELL_PADDING, ends[0].max(ends[1]) + CELL_PADDING].map(|value| (value.floor() as i64).clamp(0, last) as usize)
     }
 
     /// 👣️ Moves the walk to its next cell and returns false after the last cell of the last level.
     fn advance(&self, line: &ProjectedLine, walk: &mut Walk) -> bool {
         if walk.entered && walk.row < walk.rows[1] {
             walk.row += 1;
-        } else if walk.entered && walk.column < walk.columns[1] {
-            walk.previous = Some(walk.rows);
-            walk.column += 1;
-            walk.rows = self.column_rows(line, walk.level, walk.column);
-            walk.row = walk.rows[0];
         } else {
-            let from = if walk.entered { walk.level + 1 } else { 0 };
-            let Some(level) = (from..=self.finest).find(|level| self.levels.get(*level as usize).is_some_and(Option::is_some)) else { return false };
-            walk.entered = true;
-            walk.level = level;
-            walk.columns = self.cells(line.bounds, 0, level);
-            walk.column = walk.columns[0];
-            walk.previous = None;
-            walk.rows = self.column_rows(line, level, walk.column);
+            if walk.entered && walk.column < walk.columns[1] {
+                walk.column += 1;
+            } else {
+                let from = if walk.entered { walk.level + 1 } else { 0 };
+                let Some(level) = (from..=self.finest).find(|level| self.levels.get(*level as usize).is_some_and(Option::is_some)) else { return false };
+                walk.enter(line.points.map(|point| [0, 1].map(|axis| self.unit(point[axis], axis) / f64::from(1u32 << (self.finest - level)))), level);
+            }
+            let last = (1usize << walk.level) - 1;
+            let [from, to] = walk.ends;
+            let low = if walk.column == 0 { f64::NEG_INFINITY } else { walk.column as f64 - CELL_PADDING };
+            let high = if walk.column == last { f64::INFINITY } else { (walk.column + 1) as f64 + CELL_PADDING };
+            let [a, b] = within(from, to, [low, high]);
+            walk.rows = [cell(a.min(b) - CELL_PADDING, walk.level), cell(a.max(b) + CELL_PADDING, walk.level)];
             walk.row = walk.rows[0];
         }
-        let cell = (walk.row << walk.level) + walk.column;
-        walk.reference = match self.levels.get(walk.level as usize).and_then(Option::as_ref) {
-            Some(grid) if grid.near[cell] < line.far => grid.head[cell],
-            _ => NONE,
-        };
+        walk.position = 0;
+        walk.range = walk.stretch();
+        let fall = line.points[1][2] - line.points[0][2];
+        walk.far = line.far.min(line.points[0][2] + walk.range[usize::from(fall > 0.0)] * fall);
         true
     }
 
-    /// 🔎️ Tests the referenced face unless an earlier cell of this walk already held it.
-    fn visit(&self, line: &ProjectedLine, walk: &Walk, triangle: &Occluder) -> Option<[f64; 2]> {
+    /// 🗂️ Faces of the cell under the walk, nearest first; empty when even the nearest lies behind the line there, or when
+    /// the line is already hidden inside the cell.
+    fn faces(&self, line: &ProjectedLine, walk: &Walk) -> &[Held] {
+        let place = (walk.row << walk.level) + walk.column;
+        let Some(grid) = self.levels.get(walk.level as usize).and_then(Option::as_ref).filter(|grid| walk.entered && f64::from(grid.near[place]) < walk.far && !line.hides(walk.range)) else { return &[] };
+        grid.sorted[place].get_or_init(|| {
+            let mut faces = Vec::new();
+            let mut reference = grid.head[place];
+            while let Some(&(held, next)) = self.references.get(reference as usize) {
+                faces.push(held);
+                reference = next;
+            }
+            faces.sort_unstable_by(|a, b| a.near.total_cmp(&b.near).then(a.face.cmp(&b.face)));
+            faces.into_boxed_slice()
+        })
+    }
+
+    /// 🔎️ Tests a face unless this line met it before; true once the whole line is hidden.
+    fn visit(&self, line: &mut ProjectedLine, stamp: u32, face: u32) -> bool {
+        if self.stamps[face as usize].replace(stamp) == stamp {
+            return false;
+        }
+        let triangle = &self.triangles[face as usize];
         if triangle.near >= line.far {
-            return None;
+            return false;
         }
-        let rows = self.cells(triangle.bounds, 1, walk.level);
-        if walk.row > walk.rows[0] && walk.row > rows[0] {
-            return None;
+        let Some(interval) = triangle.hidden_interval(line) else { return false };
+        if let Some(free) = line.found.iter_mut().find(|found| **found == NONE) {
+            *free = face;
         }
-        if walk.previous.is_some_and(|previous| previous[0] <= rows[1] && rows[0] <= previous[1]) && walk.column > self.cells(triangle.bounds, 0, walk.level)[0] {
-            return None;
-        }
-        triangle.hidden_interval(line)
+        line.cover(interval)
+    }
+
+    /// 🙈️ Tries the faces that hid the last hidden line.
+    fn unveil(&self, line: &mut ProjectedLine, walk: &mut Walk) -> bool {
+        self.stamp.set(self.stamp.get() + 1);
+        walk.stamp = self.stamp.get();
+        self.veil.get().into_iter().take_while(|&face| face != NONE).any(|face| self.visit(line, walk.stamp, face))
     }
 
     pub fn scan_step(&self, line: &mut ProjectedLine) -> bool {
         let Some(mut walk) = line.walk.take() else { return true };
+        if !walk.entered && self.unveil(line, &mut walk) {
+            return true;
+        }
+        let mut faces = self.faces(line, &walk);
         for _ in 0..STEP_TRIANGLES {
-            if let Some(&[index, next]) = self.references.get(walk.reference as usize) {
-                walk.reference = next;
-                let Some(triangle) = self.triangles.get(index as usize) else { continue };
-                if let Some([start, end]) = self.visit(line, &walk, triangle) {
-                    *line.events.entry(Parameter(start)).or_default() += 1;
-                    *line.events.entry(Parameter(end)).or_default() -= 1;
+            if let Some(held) = faces.get(walk.position).filter(|held| f64::from(held.near) < walk.far) {
+                walk.position += 1;
+                if self.visit(line, walk.stamp, held.face) {
+                    self.veil.set(line.found);
+                    return true;
                 }
-            } else if !self.advance(line, &mut walk) {
+                if line.hides(walk.range) {
+                    faces = &[];
+                }
+            } else if self.advance(line, &mut walk) {
+                faces = self.faces(line, &walk);
+            } else {
                 return true;
             }
         }
@@ -268,13 +341,16 @@ impl Occluders {
         } else {
             VecDeque::new()
         };
-        OutlineScan { points, length, sides, events: BTreeMap::new(), covering: 0, open: None, cursor: 0.0, ready: VecDeque::new(), complete: false }
+        OutlineScan { points, length, sides, uncovered: Vec::new(), ready: VecDeque::new(), complete: false }
     }
 
+    /// 🧹️ Releases the faces, then one level at a time.
     pub fn close_step(&mut self) -> bool {
         if !self.triangles.is_empty() || !self.references.is_empty() {
-            self.triangles.truncate(self.triangles.len().saturating_sub(STEP_TRIANGLES));
-            self.references.truncate(self.references.len().saturating_sub(STEP_TRIANGLES));
+            self.triangles = Vec::new();
+            self.references = Vec::new();
+            self.stamps = Vec::new();
+            self.veil.set([NONE; VEIL_FACES]);
         } else if let Some(level) = self.levels.iter_mut().find(|level| level.is_some()) {
             *level = None;
         }
@@ -286,33 +362,62 @@ impl Occluders {
     }
 }
 
+fn cell(value: f64, level: u32) -> usize {
+    (value.floor() as i64).clamp(0, (1 << level) - 1) as usize
+}
+
+/// 📏️ The heights at which a segment enters and leaves the vertical strip between two abscissae.
+fn within(p: [f64; 2], q: [f64; 2], [low, high]: [f64; 2]) -> [f64; 2] {
+    let run = q[0] - p[0];
+    if run.abs() <= CELL_PADDING {
+        return [p[1], q[1]];
+    }
+    let (left, right) = (p[0].min(q[0]), p[0].max(q[0]));
+    [low.max(left), high.min(right)].map(|x| p[1] + ((x - p[0]) / run).clamp(0.0, 1.0) * (q[1] - p[1]))
+}
+
 /// 👣️ Position of one line in the screen grids: columns ascend, rows ascend inside a column.
 #[derive(Default)]
 struct Walk {
     entered: bool,
     level: u32,
+    ends: [[f64; 2]; 2],
+    steep: usize,
     column: usize,
     columns: [usize; 2],
     row: usize,
     rows: [usize; 2],
-    previous: Option<[usize; 2]>,
-    reference: u32,
+    position: usize,
+    stamp: u32,
+    /// 🩹️ The share of the line inside the cell and the farthest depth it reaches there.
+    range: [f64; 2],
+    far: f64,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-struct Parameter(f64);
-
-impl Eq for Parameter {}
-
-impl Ord for Parameter {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.0.partial_cmp(&other.0).expect("finite clipping parameter")
+impl Walk {
+    fn enter(&mut self, ends: [[f64; 2]; 2], level: u32) {
+        let [from, to] = ends;
+        self.entered = true;
+        self.level = level;
+        self.ends = ends;
+        self.steep = usize::from((to[1] - from[1]).abs() > (to[0] - from[0]).abs());
+        self.columns = [cell(from[0].min(to[0]) - CELL_PADDING, level), cell(from[0].max(to[0]) + CELL_PADDING, level)];
+        self.column = self.columns[0];
     }
-}
 
-impl PartialOrd for Parameter {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
+    /// ✂️ The parameters at which the line crosses the cell along its longer axis.
+    fn stretch(&self) -> [f64; 2] {
+        let origin = self.ends[0][self.steep];
+        let along = self.ends[1][self.steep] - origin;
+        if along.abs() <= 1.0 {
+            return [0.0, 1.0];
+        }
+        let place = [self.column, self.row][self.steep];
+        let last = (1usize << self.level) - 1;
+        let first = if place == 0 { None } else { Some((place as f64 - CELL_PADDING - origin) / along) };
+        let second = if place == last { None } else { Some(((place + 1) as f64 + CELL_PADDING - origin) / along) };
+        let [enter, leave] = if along > 0.0 { [first, second] } else { [second, first] };
+        [enter.unwrap_or(0.0).max(0.0), leave.unwrap_or(1.0).min(1.0)]
     }
 }
 
@@ -321,9 +426,10 @@ pub struct ProjectedLine {
     bounds: Bounds,
     far: f64,
     walk: Option<Walk>,
-    events: BTreeMap<Parameter, i64>,
+    covered: Vec<[f64; 2]>,
+    found: [u32; VEIL_FACES],
     start: f64,
-    covering: i64,
+    span: usize,
 }
 
 pub enum LineStep {
@@ -333,42 +439,50 @@ pub enum LineStep {
 }
 
 impl ProjectedLine {
-    fn interval_step(&mut self) -> Option<([f64; 2], bool)> {
-        let (Parameter(end), delta) = self.events.pop_first()?;
-        let hidden = self.covering > 0;
-        self.covering += delta;
-        if end != 1.0 && hidden == (self.covering > 0) {
-            return None;
+    /// 🌑️ Merges one hidden interval into the disjoint covered runs and tells whether the whole line is hidden, after which no further face matters.
+    fn cover(&mut self, [mut start, mut end]: [f64; 2]) -> bool {
+        let from = self.covered.partition_point(|run| run[1] < start - PARAMETER_TOLERANCE);
+        let to = from + self.covered[from..].partition_point(|run| run[0] <= end + PARAMETER_TOLERANCE);
+        if to > from {
+            start = start.min(self.covered[from][0]);
+            end = end.max(self.covered[to - 1][1]);
         }
-        let start = std::mem::replace(&mut self.start, end);
-        (end - start > PARAMETER_TOLERANCE).then_some(([start, end], hidden))
+        self.covered.splice(from..to, [[start, end]]);
+        start == 0.0 && end == 1.0
+    }
+
+    /// 🙈️ Whether one hidden run holds the whole range.
+    fn hides(&self, [enter, leave]: [f64; 2]) -> bool {
+        self.covered.iter().take_while(|run| run[0] <= enter).any(|run| run[1] >= leave)
+    }
+
+    /// 🎞️ The next span of the scanned line; visible and hidden spans alternate.
+    fn next_span(&mut self) -> Option<([f64; 2], bool)> {
+        while self.start < 1.0 {
+            let hidden = self.span % 2 == 1;
+            let end = self.covered.get(self.span / 2).map_or(1.0, |run| run[usize::from(hidden)]);
+            let start = std::mem::replace(&mut self.start, end);
+            self.span += 1;
+            if end - start > PARAMETER_TOLERANCE {
+                return Some(([start, end], hidden));
+            }
+        }
+        None
     }
 
     pub fn next(&mut self, occluders: &Occluders) -> LineStep {
         if !occluders.scan_step(self) {
             return LineStep::Pending;
         }
-        for _ in 0..STEP_TRIANGLES {
-            if self.events.is_empty() {
-                return LineStep::Complete;
-            }
-            if let Some((interval, hidden)) = self.interval_step() {
-                let points = interval.map(|t| {
-                    std::array::from_fn(|axis| (self.points[0][axis] + t * (self.points[1][axis] - self.points[0][axis])) as f32)
-                });
-                return LineStep::Segment { points, hidden };
-            }
-        }
-        LineStep::Pending
+        let Some((interval, hidden)) = self.next_span() else { return LineStep::Complete };
+        let points = interval.map(|t| std::array::from_fn(|axis| (self.points[0][axis] + t * (self.points[1][axis] - self.points[0][axis])) as f32));
+        LineStep::Segment { points, hidden }
     }
 
     pub fn close_step(&mut self) -> bool {
-        for _ in 0..STEP_TRIANGLES {
-            if self.events.pop_first().is_none() {
-                return true;
-            }
-        }
-        false
+        self.covered = Vec::new();
+        self.walk = None;
+        true
     }
 }
 
@@ -377,10 +491,7 @@ pub struct OutlineScan {
     points: Line,
     length: f64,
     sides: VecDeque<ProjectedLine>,
-    events: BTreeMap<Parameter, i64>,
-    covering: i64,
-    open: Option<[f64; 2]>,
-    cursor: f64,
+    uncovered: Vec<[f64; 2]>,
     ready: VecDeque<([f64; 2], bool)>,
     complete: bool,
 }
@@ -401,65 +512,45 @@ impl OutlineScan {
         }
         if let Some(side) = self.sides.front_mut() {
             if occluders.scan_step(side) {
-                for _ in 0..STEP_TRIANGLES {
-                    if side.events.is_empty() {
-                        self.sides.pop_front();
-                        break;
-                    }
-                    if let Some(([start, end], false)) = side.interval_step() {
-                        *self.events.entry(Parameter(start)).or_default() += 1;
-                        *self.events.entry(Parameter(end)).or_default() -= 1;
+                while let Some((interval, hidden)) = side.next_span() {
+                    if !hidden {
+                        self.uncovered.push(interval);
                     }
                 }
+                self.sides.pop_front();
             }
-            return OutlineStep::Pending;
-        }
-        for _ in 0..STEP_TRIANGLES {
-            let Some((Parameter(at), delta)) = self.events.pop_first() else { break };
-            let before = self.covering;
-            self.covering += delta;
-            if before == 0 && self.covering > 0 {
-                match self.open {
-                    Some([_, end]) if at - end <= PARAMETER_TOLERANCE => {}
-                    _ => {
-                        self.publish_open();
-                        self.open = Some([at, at]);
-                    }
-                }
-            } else if self.covering == 0 {
-                if let Some(open) = self.open.as_mut() {
-                    open[1] = at;
-                }
-            }
-            if !self.ready.is_empty() {
-                return OutlineStep::Pending;
-            }
-        }
-        if !self.events.is_empty() {
             return OutlineStep::Pending;
         }
         if !self.complete {
             self.complete = true;
-            self.publish_open();
-            if 1.0 - self.cursor > PARAMETER_TOLERANCE {
-                self.ready.push_back(([self.cursor, 1.0], false));
-            }
+            self.publish();
             return OutlineStep::Pending;
         }
         OutlineStep::Complete
     }
 
-    fn publish_open(&mut self) {
-        let Some([start, end]) = self.open.take() else { return };
-        let whole = start <= PARAMETER_TOLERANCE && end >= 1.0 - PARAMETER_TOLERANCE;
-        if !whole && (end - start) * self.length < OUTLINE_MINIMUM {
-            return;
+    /// 🪢️ Unites the parts that border the background on either side; what is too short to stand out joins the rest.
+    fn publish(&mut self) {
+        self.uncovered.sort_unstable_by(|a, b| a[0].total_cmp(&b[0]));
+        let mut outline: Vec<[f64; 2]> = Vec::new();
+        for &[start, end] in &self.uncovered {
+            match outline.last_mut() {
+                Some(last) if start - last[1] <= PARAMETER_TOLERANCE => last[1] = last[1].max(end),
+                _ => outline.push([start, end]),
+            }
         }
-        if start - self.cursor > PARAMETER_TOLERANCE {
-            self.ready.push_back(([self.cursor, start], false));
+        outline.retain(|&[start, end]| start <= PARAMETER_TOLERANCE && end >= 1.0 - PARAMETER_TOLERANCE || (end - start) * self.length >= OUTLINE_MINIMUM);
+        let mut cursor = 0.0;
+        for [start, end] in outline {
+            if start - cursor > PARAMETER_TOLERANCE {
+                self.ready.push_back(([cursor, start], false));
+            }
+            self.ready.push_back(([start, end], true));
+            cursor = end;
         }
-        self.ready.push_back(([start, end], true));
-        self.cursor = end;
+        if 1.0 - cursor > PARAMETER_TOLERANCE {
+            self.ready.push_back(([cursor, 1.0], false));
+        }
     }
 
     pub fn close_step(&mut self) -> bool {
@@ -469,12 +560,8 @@ impl OutlineScan {
             }
             return false;
         }
-        for _ in 0..STEP_TRIANGLES {
-            if self.events.pop_first().is_none() {
-                self.ready.clear();
-                return true;
-            }
-        }
-        false
+        self.uncovered = Vec::new();
+        self.ready.clear();
+        true
     }
 }

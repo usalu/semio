@@ -104,6 +104,16 @@ pub mod standards {
                             pub mod inverse;
                         }
                         #[path = "."]
+                        pub mod replace_content {
+                            #[path = "../../../../🔁️replace-content/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../../🔁️replace-content/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../../🔁️replace-content/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod pin_cell {
                             #[path = "../../../../📌️pin-cell/🦀️.rs"]
                             mod component;

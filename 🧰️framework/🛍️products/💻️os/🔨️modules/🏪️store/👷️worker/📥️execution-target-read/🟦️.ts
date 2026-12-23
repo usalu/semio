@@ -15,6 +15,7 @@ import { type ArtifactState, artifactScope, dropVerifiedColdDocumentPair, post }
 import { EXECUTION_TARGET_DIAGNOSTIC_MAX_BYTES, EXECUTION_TARGET_PROGRESS_UNIT_BYTES } from "../⚙️constants/🟦️.ts";
 import { retireFolderCanonicalBootstrapMirror } from "../🌉️wire-bridge/🟦️.ts";
 import { requeuePendingBatches } from "../📮️hub-outbox/🟦️.ts";
+import { atomicHubRows } from "../📦️atomic-hub-group/🚿️queue/🟦️.ts";
 
 /** 🧾️ Receipt-free lease projection of one parsed plan, at the byte lengths under comparison. */
 export function receiptFreeFields(plan: DocumentOpenPlanV1, byteLengths: { readonly component: number; readonly descriptor: number; readonly browserActor?: number }): DocumentExecutionTargetLeaseFieldsV1 {
@@ -325,7 +326,7 @@ export function forgetMountedDocument(state: ArtifactState): void {
   state.resumeToken = null;
   state.artifactBootstrapProgress = [];
   state.ingestedMutationIds.clear();
-  const unacknowledged = [...[...state.pendingBatches.values()].flat(), ...state.outbox];
+  const unacknowledged = [...[...state.pendingBatches.values()].flat(), ...state.outbox, ...atomicHubRows(state)];
   noteAuthoredEnvelopeIds(state.ingestedMutationIds, unacknowledged.map((envelope) => state.exactLocalEnvelopes.get(envelope)?.envelope.mutation_id ?? envelope.id));
 }
 

@@ -1,6 +1,7 @@
 type FlowPresence {
   previewOffNodeIds: [String!]! @state(class: PRESENCE)
   camera: CameraJson! @state(class: PRESENCE)
+  heldRows: [String!]! @state(class: PRESENCE)
 }
 
 type CameraJson {

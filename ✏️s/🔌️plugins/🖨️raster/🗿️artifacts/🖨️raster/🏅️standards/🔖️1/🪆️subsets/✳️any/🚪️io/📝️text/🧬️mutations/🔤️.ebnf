@@ -8,6 +8,7 @@ header = 'schema', space, 'raster.raster.mutations', newline ;
 
 mutation = create layer
      | delete layer
+     | ungroup layer
      | reorder layers
      | rename layer
      | change layer visible
@@ -20,6 +21,7 @@ mutation = create layer
      | remove layer asset ;
 create layer = 'create-layer', space, index, space, layer, space, [ 'parent=', id ] ;
 delete layer = 'delete-layer', space, 'id=', id ;
+ungroup layer = 'ungroup-layer', space, 'id=', id ;
 reorder layers = 'reorder-layers', space, 'id=', id, space, index, space, [ 'parent=', id ] ;
 rename layer = 'rename-layer', space, 'id=', id, space, text ;
 change layer visible = 'change-layer-visible', space, 'id=', id, space, bool ;
@@ -27,7 +29,8 @@ change layer opacity = 'change-layer-opacity', space, 'id=', id, space, number ;
 change layer blend mode = 'change-layer-blend-mode', space, 'id=', id, space, blend ;
 move layer = 'move-layer', space, 'id=', id, space, number, space, number ;
 resize layer = 'resize-layer', space, 'id=', id, space, number, space, number ;
-change layer adjustment kind = 'change-layer-adjustment-kind', space, 'id=', id, space, text ;
+change layer adjustment kind = 'change-layer-adjustment-kind', space, 'id=', id, space, text, [ space, 'params=', literal ] ;
+literal = number | bool | text terminal | '[', [ literal, { ',', literal } ], ']' | '{', { ident, '=', literal }, '}' | 'null' ;
 add layer asset = 'add-layer-asset', space, 'id=', id, space, asset ;
 remove layer asset = 'remove-layer-asset', space, 'id=', id ;
 layer = pixel layer

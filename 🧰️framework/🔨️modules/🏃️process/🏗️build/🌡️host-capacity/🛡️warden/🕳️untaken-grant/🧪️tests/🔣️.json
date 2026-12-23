@@ -1,0 +1,12 @@
+[
+  {"name": "a Rust launcher frozen after admission holds its grant", "grant": {"operation": "cargo", "observedMegabytes": null, "revision": 1}, "silentMs": 960000, "released": true},
+  {"name": "a TypeScript holder that never beat", "grant": {"operation": "test", "observedMegabytes": null}, "silentMs": 300000, "released": true},
+  {"name": "an owner just admitted", "grant": {"operation": "cargo", "observedMegabytes": null, "revision": 1}, "silentMs": 20000, "released": false},
+  {"name": "an owner that beat once", "grant": {"operation": "cargo", "observedMegabytes": null, "revision": 2}, "silentMs": 960000, "released": false},
+  {"name": "an owner whose tree was measured", "grant": {"operation": "cargo", "observedMegabytes": 40, "revision": 1}, "silentMs": 960000, "released": false},
+  {"name": "an owner with a child", "grant": {"operation": "cargo", "observedMegabytes": null, "revision": 1}, "silentMs": 960000, "children": 1, "released": false},
+  {"name": "an owner the warden paused", "grant": {"operation": "cargo", "observedMegabytes": null, "revision": 1}, "silentMs": 960000, "stopped": true, "released": false},
+  {"name": "a grant with an attached process", "grant": {"operation": "cargo", "observedMegabytes": null, "revision": 1}, "silentMs": 960000, "attached": true, "released": false},
+  {"name": "a graph plan", "grant": {"operation": "graph-plan", "observedMegabytes": null, "revision": 1}, "silentMs": 960000, "released": false},
+  {"name": "a retained reservation", "grant": {"operation": "cargo", "observedMegabytes": null, "revision": 1, "retainReservation": true}, "silentMs": 960000, "released": false}
+]

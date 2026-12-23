@@ -87,6 +87,52 @@
         "type": "string",
         "minLength": 1
       }
+    },
+    "counts": {
+      "type": "object",
+      "description": "Slot id to remaining candidates, for slots not at exactly one. A keyframe lists all of them, a delta the changed ones, where 1 says the slot closed.",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "active": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The slot the search is choosing for."
+    },
+    "wave": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Slots the propagation of the last choice passed over."
+    },
+    "conflict": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The slot whose candidates ran out."
+    },
+    "undone": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Slots whose choice was taken back."
+    },
+    "part": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "parts": {
+      "type": "integer",
+      "minimum": 0
     }
   }
 }

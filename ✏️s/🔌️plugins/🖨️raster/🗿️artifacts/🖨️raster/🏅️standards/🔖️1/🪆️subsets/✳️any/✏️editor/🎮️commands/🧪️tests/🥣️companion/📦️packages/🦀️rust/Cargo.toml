@@ -32,6 +32,7 @@ semio-s-artifact-raster-raster-editor-commands = { workspace = true }
 semio-s-artifact-raster-raster-editor-session = { workspace = true }
 semio-s-artifact-raster-raster-host = { workspace = true }
 semio-s-artifact-raster-raster-host-pixel-pipeline = { workspace = true }
+semio-s-artifact-raster-raster-import-ingress = { workspace = true }
 semio-s-artifact-raster-raster-model = { workspace = true }
 semio-s-artifact-raster-raster-mutations = { workspace = true }
 semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }

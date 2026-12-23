@@ -387,8 +387,8 @@ pub fn generation2d_copy_widget(source: &semio_framework_artifact_flow_flow::Wid
         }
         semio_framework_artifact_flow_flow::Widget::OutputAction { id, action } => semio_framework_artifact_flow_flow::Widget::OutputAction { id: generation2d_copy_string(id)?, action: generation2d_copy_string(action)? },
         semio_framework_artifact_flow_flow::Widget::OutputExport { id, format } => semio_framework_artifact_flow_flow::Widget::OutputExport { id: generation2d_copy_string(id)?, format: generation2d_copy_string(format)? },
-        semio_framework_artifact_flow_flow::Widget::Cluster { id, name, tree, flow } => {
-            semio_framework_artifact_flow_flow::Widget::Cluster { id: generation2d_copy_string(id)?, name: generation2d_copy_string(name)?, tree: generation2d_copy_tree(tree, 0)?, flow: generation2d_copy_flow_ui(flow)? }
+        semio_framework_artifact_flow_flow::Widget::Cluster { id, name, tree, flow, params } => {
+            semio_framework_artifact_flow_flow::Widget::Cluster { id: generation2d_copy_string(id)?, name: generation2d_copy_string(name)?, tree: generation2d_copy_tree(tree, 0)?, flow: generation2d_copy_flow_ui(flow)?, params: generation2d_copy_dictionary(params, 0)? }
         }
     })
 }

@@ -11,6 +11,9 @@
 #[path = "🗂️map/🦀️.rs"]
 pub mod map;
 pub use map::{MapDelta, MapDeltaTarget, MapEntryDelta, MapEntryOperation, MapPresence};
+#[path = "🖼️image-reference/🦀️.rs"]
+mod image_reference;
+pub use image_reference::{ImageReference, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
 
 #[path="❄️reference/🦀️.rs"]
 mod cold_reference;
@@ -55,6 +58,12 @@ pub trait Mutation<P>: Sized + Sync + semio_framework_value::ToValue + semio_fra
     fn conflict_target(&self) -> Vec<String> {
         Vec::new()
     }
+    /// 🖼️ The stored images this operation names, carried on its envelope so the blobs reach a replica's peers: every image
+    /// its payload addresses, none for an operation that holds its bytes itself. `#[derive(Mutations)]` forwards each
+    /// leaf's declared `MutationKind::references`.
+    fn references(&self) -> Vec<ImageReference> {
+        Vec::new()
+    }
     fn base_version(&self) -> Option<semio_framework_replication_ids::ArtifactVersion> {
         None
     }
@@ -82,6 +91,12 @@ pub trait Mutation<P>: Sized + Sync + semio_framework_value::ToValue + semio_fra
     /// point-invertible.
     fn inverse_rows(&self) -> usize {
         1
+    }
+    /// 📡️ Whether this operation grows with the gesture that authored it and therefore must fit one sync message: the runtime
+    /// refuses a larger one before recording it (`sync.edit-too-large`). `#[mutations(sync_bounded(Variant, …))]` names
+    /// such variants; a whole asset is not one.
+    fn sync_bounded(&self) -> bool {
+        false
     }
     /// 🪜️ Borrows one original foreign output; discovery never constructs a plan or payload.
     fn foreign_step_source<'a>(&'a self, _base: &'a P, _index: usize) -> Result<Option<ForeignStepSource<'a>>, semio_framework_value::ValueError> {

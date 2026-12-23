@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-surface-paint-transform-gesture"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Surface paint: pointer and keyboard math of the move, free transform and crop tools"
+
+[package.metadata.semio]
+role = "framework"
+id = "surface-paint-transform-gesture"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pixels-resample = { path = "../../../../../🔲️pixels/🔁️resample/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+kurbo = "0.13.1"
+serde_json = { workspace = true }

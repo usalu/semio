@@ -137,8 +137,13 @@ where
     Ok(ArtifactStore::from_initialized_runtime_with_owners(envelope, runtime, 0, owners))
 }
 
-fn parent_store(id: &str, snapshot: GisMapSnapshot, actor: protocol::ActorId) -> Result<ArtifactStore<GisMapSnapshot, GisMapMutation>, MapBindingRefusalV1> {
+fn parent_store(id: &str, snapshot: GisMapSnapshot, history: Option<(&[u8], &[u8])>, actor: protocol::ActorId, cancelled: &dyn Fn() -> bool) -> Result<ArtifactStore<GisMapSnapshot, GisMapMutation>, MapBindingRefusalV1> {
     let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.gis.gismap".into(), standard: "1".into(), subset: "*".into() };
+    if let Some((pack, spr)) = history.filter(|(_, spr)| !spr.is_empty()) {
+        let owners = semio_os_kernel::os_store::document_store_owners::funded_bounded_artifact_store_owners::<GisMapSnapshot, GisMapMutation>;
+        let store = ::semio_framework_async::block_on(semio_os_kernel::os_store::store_from_pair(pack, spr, actor, owners, Some(dialect), &mut |_| if cancelled() { std::ops::ControlFlow::Break(()) } else { std::ops::ControlFlow::Continue(()) })).map_err(|_| MapBindingRefusalV1::Undecodable)?;
+        return if store.snapshot_ref() == &snapshot { Ok(store) } else { Err(MapBindingRefusalV1::Composition) };
+    }
     member_store(semio_s_artifact_gis_gismap::GIS_MAP_SCHEMA, id, snapshot, dialect, None, actor)
 }
 
@@ -199,6 +204,13 @@ impl MapInferenceProposalBindingV1 for GisMapInferenceBindingV1 {
 
     fn commit_members(&self) -> [&'static str; 2] {
         GIS_MAP_COMMIT_MEMBERS
+    }
+
+    fn current_parent(&self, pack: &[u8], spr: &[u8]) -> Result<Vec<u8>, MapBindingRefusalV1> {
+        let producer = semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer;
+        let parsed: semio_os_kernel::os_store::text_format::ParsedDocumentText<GisMapSnapshot, GisMapMutation> =
+            semio_framework_async::block_on(semio_os_kernel::os_store::text_format::parse_document_pack(pack, spr, &producer)).map_err(|_| MapBindingRefusalV1::Undecodable)?;
+        Ok(parsed.into_snapshot().encode_pack())
     }
 
     fn composed_children(&self, pack: &[u8]) -> Result<Vec<String>, MapBindingRefusalV1> {
@@ -264,12 +276,15 @@ impl ComposedMapCommitBindingV1 for GisMapInferenceBindingV1 {
         (gis_map_snapshot_to_drawing(parent), semio_s_artifact_gis_gismap::gis_map_value_from_descriptor_json(&gis_map_descriptor_json(parent)))
     }
 
-    fn member_stores(parent_id: &str, snapshot: GisMapSnapshot, actor: &str) -> Result<ComposedMapMemberStoresV1<Self>, MapBindingRefusalV1> {
+    fn member_stores(parent_id: &str, snapshot: GisMapSnapshot, history: Option<(&[u8], &[u8])>, actor: &str, cancelled: &dyn Fn() -> bool) -> Result<ComposedMapMemberStoresV1<Self>, MapBindingRefusalV1> {
         let (drawing, value) = Self::derived_members(&snapshot);
         let drawing_id = snapshot.drawing.child_id.clone();
         let value_id = snapshot.value.child_id.clone();
         let actor = protocol::ActorId(actor.into());
-        let parent = parent_store(parent_id, snapshot, actor.clone())?;
+        let parent = parent_store(parent_id, snapshot, history, actor.clone(), cancelled)?;
+        if cancelled() {
+            return Err(MapBindingRefusalV1::Execution);
+        }
         let parent_reference = semio_framework_artifact_reference::ArtifactRef { artifact_id: parent_id.to_owned(), dialect: semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.gis.gismap".into(), standard: "1".into(), subset: "*".into() } };
         Ok(ComposedMapMemberStoresV1 { parent, drawing: drawing_store(&drawing_id, parent_reference.clone(), drawing, actor.clone())?, value: value_store(&value_id, parent_reference, value, actor)? })
     }

@@ -204,6 +204,18 @@ export function formatActivationEvent(raw: unknown): string | undefined {
 export const ON_ARTIFACT_KIND_PREFIX = "on-artifact-kind:";
 
 
+/** 🆕️ The catalog's twin of the kernel's `ON_ARTIFACT_CREATE_ACTIVATION_PREFIX`. */
+export const ON_ARTIFACT_CREATE_PREFIX = "on-artifact-create:";
+
+
+/** 🧺️ The surface kinds a descriptor can create: those of an app that is not a viewer and persists an artifact schema. */
+export function descriptorCreatableArtifactKinds(descriptor: Record<string, unknown> | undefined): string[] {
+  const manifest = descriptor?.manifest as Record<string, unknown> | undefined;
+  const apps = Array.isArray(manifest?.apps) ? (manifest!.apps as { role?: unknown; io?: { artifactSchema?: unknown }; dialect?: unknown }[]) : [];
+  return descriptorSurfaceArtifactKinds({ manifest: { apps: apps.filter((app) => app.role !== "viewer" && typeof app.io?.artifactSchema === "string" && app.io.artifactSchema !== "") } });
+}
+
+
 /** 🗂️ The artifact kinds a descriptor's own app surfaces declare — `manifest.apps[].dialect.artifactKind`,
  * deduped, first-seen order. This is the namespace an opening request speaks (`s.cad.cad@1/*` parses
  * to `s.cad.cad`), which is NOT the namespace a crate's hand-declared `ActivationEvent::OnArtifactKind`
@@ -347,7 +359,7 @@ export function compiledComponentFromDescriptorV1(source: ComponentSourceOwnerV1
   const topics = Array.isArray(contributions?.topicContributions) ? contributions.topicContributions : [];
   const contributes = uniqueStrings(topics.map((row) => row.topic).filter((topic): topic is string => typeof topic === "string"));
   const events = Array.isArray(descriptor.activationEvents) ? descriptor.activationEvents : [];
-  const activationEvents = uniqueStrings([...events.map(formatActivationEvent).filter((event): event is string => event !== undefined), ...descriptorSurfaceArtifactKinds(descriptor).map(kind => ON_ARTIFACT_KIND_PREFIX + kind), ...authoredEvents]);
+  const activationEvents = uniqueStrings([...events.map(formatActivationEvent).filter((event): event is string => event !== undefined), ...descriptorSurfaceArtifactKinds(descriptor).map(kind => ON_ARTIFACT_KIND_PREFIX + kind), ...descriptorCreatableArtifactKinds(descriptor).map(kind => ON_ARTIFACT_CREATE_PREFIX + kind), ...authoredEvents]);
   const points = Array.isArray(descriptor.extensionPoints) ? descriptor.extensionPoints : [];
   const extensionPoints = uniqueStrings(points.map((row) => row.id).filter((id): id is string => typeof id === "string"));
   const executionMode = typeof descriptor.execution === "string" ? descriptor.execution : undefined;

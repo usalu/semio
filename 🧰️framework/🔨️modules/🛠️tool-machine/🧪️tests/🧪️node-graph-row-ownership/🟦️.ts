@@ -34,3 +34,15 @@ test("the closed schema agrees with the original decoder row and batch laws", ()
   expect(validate({ operations: Array.from({ length: 256 }, () => accepted[1]) })).toBe(true);
   expect(validate({ operations: Array.from({ length: 257 }, () => accepted[1]) })).toBe(false);
 });
+
+test("the closed schema agrees with the authoring row corpus", () => {
+  const fixture = read("🧪️tests/🧫️fixtures/🧫️node-graph-authoring-rows/🔣️.json") as Cases, validate = validator();
+  for (const { id, row } of fixture.accepted) expect(validate({ operations: [row] }), `${id}: ${JSON.stringify(validate.errors)}`).toBe(true);
+  for (const { id, row } of fixture.refused) expect(validate({ operations: [row] }), id).toBe(false);
+});
+
+test("a batch names the nested groups it acts inside by one to thirty-two ids", () => {
+  const validate = validator();
+  for (const path of [["cluster_1"], ["cluster_1", "cluster_2"], Array.from({ length: 32 }, () => "c")]) expect(validate({ path, operations: [] }), String(path)).toBe(true);
+  for (const path of [[], [""], "cluster_1", [1], Array.from({ length: 33 }, () => "c")]) expect(validate({ path, operations: [] }), JSON.stringify(path)).toBe(false);
+});

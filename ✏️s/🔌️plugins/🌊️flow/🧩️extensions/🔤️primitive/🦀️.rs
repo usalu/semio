@@ -49,8 +49,15 @@ pub fn register(registry: &mut Registry) {
 // #region 🔖️Manifest
 /// 📦️ Flow extension manifest JSON contributed to host catalogues.
 pub fn extension_manifest_json() -> String {
-    use flow_extension_sdk::build_manifest_json;
-    build_manifest_json("core", "Core", env!("CARGO_PKG_VERSION"), &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![])
+    flow_extension_sdk::extension_manifest(flow_extension_sdk::FlowExtensionDefinition {
+        id: "primitive",
+        name: "Primitive",
+        version: env!("CARGO_PKG_VERSION"),
+        registry: &neural_engine::ColdOwner::new(module_registry()),
+        translations_json: include_str!("🌐️translations/🔣️.json"),
+        members: Default::default(),
+    })
+    .expect("the extension's own translations file reads")
 }
 
 /// 🌊️ Builds an in-process operator registry for this extension.
@@ -68,17 +75,10 @@ mod tests;
 // #endregion 🔖️Tests
 
 // #region 🔖️ExtensionGuest
-/// 🧩️ Runtime-installable flow extension bundle for `core`.
+/// 🧩️ Runtime-installable flow extension bundle for `primitive`.
 pub mod extension_guest {
     use super::{extension_manifest_json, module_registry};
-    use flow_extension_sdk::{flow_extension_topic_contribution};
-    use semio_framework::{Fault, FaultCode, FaultOrigin};
     use semio_plugin::{ExecutionMode, ExtensionBundle};
-
-    const FLOW_APP_ID: &str = "flow-play";
-    const PROCEDURAL3D_APP_ID: &str = "procedural3d-play";
-    const EXTENSION_ID: &str = "core";
-    const EXTENSION_LABEL: &str = "Core";
 
     // 🚫️async: E1 pure — `extension_exports!` calls `bundle` outside an async context (macro requires
     // a plain sync fn). `.mode`/`.contributes_topic`/`.handler` are still `async fn` in
@@ -87,17 +87,14 @@ pub mod extension_guest {
     // See R9.
     pub fn bundle() -> ExtensionBundle {
         let manifest_json = extension_manifest_json();
-        let flow_topic = flow_extension_topic_contribution(FLOW_APP_ID, EXTENSION_ID, EXTENSION_LABEL, "core", &manifest_json);
-        let procedural3d_topic = flow_extension_topic_contribution(PROCEDURAL3D_APP_ID, EXTENSION_ID, EXTENSION_LABEL, "core", &manifest_json);
-        let bundle = ExtensionBundle::new("flow-extension-primitive", semio_plugin::LocalizedLabel::native(EXTENSION_LABEL, "Kern"), env!("CARGO_PKG_VERSION")).extends("flow").depends_on("flow", semio_framework::tree_pin!());
+        let topic = flow_extension_sdk::flow_extension_topic(&manifest_json);
+        let bundle = ExtensionBundle::new("flow-extension-primitive", semio_plugin::LocalizedLabel::native("Primitive", "Grundwerte"), env!("CARGO_PKG_VERSION")).extends("flow").depends_on("flow", semio_framework::tree_pin!());
         let bundle = bundle.mode(ExecutionMode::Linked);
-        let bundle = bundle.contributes_topic(flow_topic.topic, flow_topic.payload);
-        let bundle = bundle.contributes_topic(procedural3d_topic.topic, procedural3d_topic.payload);
+        let bundle = bundle.contributes_topic(topic.topic, topic.payload);
         bundle.resource_owner(flow_extension_sdk::ExtensionEvaluationResources::new(module_registry())).owned_handler("evaluate")
     }
 
     #[cfg(test)]
     include!("🧪️tests/🔬️extension-guest-standalone/🦀️.rs");
-
 }
 // #endregion 🔖️ExtensionGuest

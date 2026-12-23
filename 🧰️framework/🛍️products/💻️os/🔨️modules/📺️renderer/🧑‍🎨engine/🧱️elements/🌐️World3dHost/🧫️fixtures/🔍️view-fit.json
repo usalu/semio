@@ -1,0 +1,98 @@
+{
+  "meshes": [
+    {
+      "id": "box",
+      "data": {
+        "positions": [
+          -1,
+          -1,
+          0,
+          1,
+          -1,
+          0,
+          1,
+          1,
+          0,
+          -1,
+          1,
+          2
+        ],
+        "normals": [],
+        "indices": []
+      }
+    }
+  ],
+  "instances": [
+    {
+      "id": "a",
+      "meshId": "box",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "b",
+      "meshId": "box",
+      "position": [
+        10,
+        0,
+        3
+      ],
+      "rotation": [
+        0,
+        0,
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "scale": [
+        2,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "c",
+      "position": [
+        0,
+        20,
+        0
+      ],
+      "interactionId": "wall"
+    },
+    {
+      "id": "p",
+      "position": [
+        99,
+        99,
+        99
+      ],
+      "provisional": true
+    }
+  ],
+  "cases": [
+    {
+      "name": "everything",
+      "ids": null
+    },
+    {
+      "name": "one rotated and scaled",
+      "ids": [
+        "b"
+      ]
+    },
+    {
+      "name": "by interaction id",
+      "ids": [
+        "wall"
+      ]
+    },
+    {
+      "name": "nothing",
+      "ids": [
+        "zzz"
+      ]
+    }
+  ]
+}

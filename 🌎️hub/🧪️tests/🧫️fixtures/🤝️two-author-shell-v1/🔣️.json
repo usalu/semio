@@ -17,7 +17,7 @@
       "stdio",
       "gis"
     ],
-    "executionProtocol": 25,
+    "executionProtocol": 26,
     "receiptIdentity": [
       "generationId",
       "bundleSha256",

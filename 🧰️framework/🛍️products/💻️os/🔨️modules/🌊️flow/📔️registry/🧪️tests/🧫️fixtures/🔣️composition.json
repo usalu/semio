@@ -1,0 +1,2048 @@
+{
+  "schema": "flow.extension-composition",
+  "cases": [
+    {
+      "id": "two-extensions-load",
+      "contributions": [
+        {
+          "pluginId": "flow-extension-beta",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "beta",
+            "name": "Beta",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [],
+              "operators": [
+                {
+                  "id": "beta.copy",
+                  "extension": "beta",
+                  "name": "Copy",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "V",
+                      "abbreviation": "val",
+                      "name": "value",
+                      "fullName": "Value",
+                      "cardinality": "!"
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cop",
+                      "name": "copy",
+                      "fullName": "Copy",
+                      "cardinality": "!"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "pluginId": "flow-extension-alpha",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "alpha",
+            "name": "Alpha",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [
+                {
+                  "id": "colour",
+                  "module": "shared",
+                  "name": "Colour",
+                  "icon": "emoji:🧱️",
+                  "summary": "Shared schema",
+                  "fields": []
+                }
+              ],
+              "operators": [
+                {
+                  "id": "alpha.parse",
+                  "extension": "alpha",
+                  "name": "Parse",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "T",
+                      "abbreviation": "tex",
+                      "name": "text",
+                      "fullName": "Text",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "N",
+                      "abbreviation": "num",
+                      "name": "number",
+                      "fullName": "Number",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "alpha.pick",
+                  "extension": "alpha",
+                  "name": "Pick",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "M",
+                      "abbreviation": "mod",
+                      "name": "mode",
+                      "fullName": "Mode",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    },
+                    {
+                      "code": "L",
+                      "abbreviation": "lev",
+                      "name": "level",
+                      "fullName": "Level",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cho",
+                      "name": "chosen",
+                      "fullName": "Chosen",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "conversions": [
+                {
+                  "from": "text",
+                  "to": "number",
+                  "operator": "alpha.parse"
+                }
+              ],
+              "controls": [
+                {
+                  "operator": "alpha.pick",
+                  "channel": "mode",
+                  "kind": "choice",
+                  "choices": [
+                    "low",
+                    "high"
+                  ]
+                },
+                {
+                  "operator": "alpha.pick",
+                  "channel": "level",
+                  "kind": "slider",
+                  "min": 0,
+                  "max": 10,
+                  "step": 1
+                }
+              ],
+              "displays": [
+                {
+                  "kind": "text",
+                  "operator": "alpha.pick",
+                  "channel": "chosen"
+                },
+                {
+                  "kind": "color",
+                  "valueType": "colour"
+                }
+              ],
+              "templates": [
+                {
+                  "id": "alpha.twice",
+                  "tree": {
+                    "neurons": [
+                      {
+                        "id": "n",
+                        "kind": "alpha.parse",
+                        "params": {}
+                      }
+                    ],
+                    "synapses": []
+                  }
+                }
+              ],
+              "translations": {
+                "alpha.parse": {
+                  "name": {
+                    "en": "Parse",
+                    "de": "Lesen"
+                  }
+                },
+                "alpha.twice": {
+                  "name": {
+                    "en": "Twice",
+                    "de": "Zweimal"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expected": {
+        "loaded": [
+          "alpha",
+          "beta"
+        ],
+        "operators": {
+          "alpha.parse": "alpha",
+          "alpha.pick": "alpha",
+          "beta.copy": "beta"
+        },
+        "conversions": {
+          "text>number": "alpha.parse"
+        },
+        "controls": [
+          "alpha.pick.mode",
+          "alpha.pick.level"
+        ],
+        "displays": [
+          "alpha.pick.chosen",
+          "colour"
+        ],
+        "templates": [
+          "alpha.twice"
+        ],
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "a-bad-manifest-is-left-out-alone",
+      "contributions": [
+        {
+          "pluginId": "flow-extension-broken",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "broken",
+            "name": "Broken",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ]
+          }
+        },
+        {
+          "pluginId": "flow-extension-beta",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "beta",
+            "name": "Beta",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [],
+              "operators": [
+                {
+                  "id": "beta.copy",
+                  "extension": "beta",
+                  "name": "Copy",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "V",
+                      "abbreviation": "val",
+                      "name": "value",
+                      "fullName": "Value",
+                      "cardinality": "!"
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cop",
+                      "name": "copy",
+                      "fullName": "Copy",
+                      "cardinality": "!"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "loaded": [
+          "beta"
+        ],
+        "operators": {
+          "beta.copy": "beta"
+        },
+        "conversions": {},
+        "controls": [],
+        "displays": [],
+        "templates": [],
+        "diagnostics": [
+          {
+            "extensionId": "broken",
+            "pluginId": "flow-extension-broken",
+            "code": "unreadable",
+            "member": "manifest"
+          }
+        ]
+      }
+    },
+    {
+      "id": "the-extension-that-sorts-first-keeps-a-shared-identity",
+      "contributions": [
+        {
+          "pluginId": "flow-extension-beta",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "beta",
+            "name": "Beta",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [
+                {
+                  "id": "colour",
+                  "module": "shared",
+                  "name": "Another colour",
+                  "icon": "emoji:🧱️",
+                  "summary": "Shared schema",
+                  "fields": []
+                }
+              ],
+              "operators": [
+                {
+                  "id": "beta.copy",
+                  "extension": "beta",
+                  "name": "Copy",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "V",
+                      "abbreviation": "val",
+                      "name": "value",
+                      "fullName": "Value",
+                      "cardinality": "!"
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cop",
+                      "name": "copy",
+                      "fullName": "Copy",
+                      "cardinality": "!"
+                    }
+                  ]
+                },
+                {
+                  "id": "alpha.parse",
+                  "extension": "alpha",
+                  "name": "Parse",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "T",
+                      "abbreviation": "tex",
+                      "name": "text",
+                      "fullName": "Text",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "N",
+                      "abbreviation": "num",
+                      "name": "number",
+                      "fullName": "Number",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "conversions": [
+                {
+                  "from": "text",
+                  "to": "number",
+                  "operator": "beta.copy"
+                }
+              ],
+              "templates": [
+                {
+                  "id": "alpha.twice",
+                  "tree": {
+                    "neurons": [
+                      {
+                        "id": "n",
+                        "kind": "alpha.parse",
+                        "params": {}
+                      }
+                    ],
+                    "synapses": []
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "pluginId": "flow-extension-alpha",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "alpha",
+            "name": "Alpha",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [
+                {
+                  "id": "colour",
+                  "module": "shared",
+                  "name": "Colour",
+                  "icon": "emoji:🧱️",
+                  "summary": "Shared schema",
+                  "fields": []
+                }
+              ],
+              "operators": [
+                {
+                  "id": "alpha.parse",
+                  "extension": "alpha",
+                  "name": "Parse",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "T",
+                      "abbreviation": "tex",
+                      "name": "text",
+                      "fullName": "Text",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "N",
+                      "abbreviation": "num",
+                      "name": "number",
+                      "fullName": "Number",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "alpha.pick",
+                  "extension": "alpha",
+                  "name": "Pick",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "M",
+                      "abbreviation": "mod",
+                      "name": "mode",
+                      "fullName": "Mode",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    },
+                    {
+                      "code": "L",
+                      "abbreviation": "lev",
+                      "name": "level",
+                      "fullName": "Level",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cho",
+                      "name": "chosen",
+                      "fullName": "Chosen",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "conversions": [
+                {
+                  "from": "text",
+                  "to": "number",
+                  "operator": "alpha.parse"
+                }
+              ],
+              "controls": [
+                {
+                  "operator": "alpha.pick",
+                  "channel": "mode",
+                  "kind": "choice",
+                  "choices": [
+                    "low",
+                    "high"
+                  ]
+                },
+                {
+                  "operator": "alpha.pick",
+                  "channel": "level",
+                  "kind": "slider",
+                  "min": 0,
+                  "max": 10,
+                  "step": 1
+                }
+              ],
+              "displays": [
+                {
+                  "kind": "text",
+                  "operator": "alpha.pick",
+                  "channel": "chosen"
+                },
+                {
+                  "kind": "color",
+                  "valueType": "colour"
+                }
+              ],
+              "templates": [
+                {
+                  "id": "alpha.twice",
+                  "tree": {
+                    "neurons": [
+                      {
+                        "id": "n",
+                        "kind": "alpha.parse",
+                        "params": {}
+                      }
+                    ],
+                    "synapses": []
+                  }
+                }
+              ],
+              "translations": {
+                "alpha.parse": {
+                  "name": {
+                    "en": "Parse",
+                    "de": "Lesen"
+                  }
+                },
+                "alpha.twice": {
+                  "name": {
+                    "en": "Twice",
+                    "de": "Zweimal"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expected": {
+        "loaded": [
+          "alpha",
+          "beta"
+        ],
+        "operators": {
+          "alpha.parse": "alpha",
+          "alpha.pick": "alpha",
+          "beta.copy": "beta"
+        },
+        "conversions": {
+          "text>number": "alpha.parse"
+        },
+        "controls": [
+          "alpha.pick.mode",
+          "alpha.pick.level"
+        ],
+        "displays": [
+          "alpha.pick.chosen",
+          "colour"
+        ],
+        "templates": [
+          "alpha.twice"
+        ],
+        "diagnostics": [
+          {
+            "extensionId": "beta",
+            "pluginId": "flow-extension-beta",
+            "code": "duplicateOperator",
+            "member": "operators",
+            "subject": "alpha.parse",
+            "other": "alpha"
+          },
+          {
+            "extensionId": "beta",
+            "pluginId": "flow-extension-beta",
+            "code": "duplicateSchema",
+            "member": "schemas",
+            "subject": "colour",
+            "other": "alpha"
+          },
+          {
+            "extensionId": "beta",
+            "pluginId": "flow-extension-beta",
+            "code": "duplicateConversion",
+            "member": "conversions",
+            "subject": "text → number",
+            "other": "alpha"
+          },
+          {
+            "extensionId": "beta",
+            "pluginId": "flow-extension-beta",
+            "code": "duplicateTemplate",
+            "member": "templates",
+            "subject": "alpha.twice",
+            "other": "alpha"
+          }
+        ]
+      }
+    },
+    {
+      "id": "two-plugins-with-one-extension-id",
+      "contributions": [
+        {
+          "pluginId": "flow-extension-zeta",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "beta",
+            "name": "Beta",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [],
+              "operators": [
+                {
+                  "id": "beta.copy",
+                  "extension": "beta",
+                  "name": "Copy",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "V",
+                      "abbreviation": "val",
+                      "name": "value",
+                      "fullName": "Value",
+                      "cardinality": "!"
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cop",
+                      "name": "copy",
+                      "fullName": "Copy",
+                      "cardinality": "!"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "pluginId": "flow-extension-beta",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "beta",
+            "name": "Beta",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [],
+              "operators": [
+                {
+                  "id": "beta.copy",
+                  "extension": "beta",
+                  "name": "Copy",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "V",
+                      "abbreviation": "val",
+                      "name": "value",
+                      "fullName": "Value",
+                      "cardinality": "!"
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cop",
+                      "name": "copy",
+                      "fullName": "Copy",
+                      "cardinality": "!"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "loaded": [
+          "beta"
+        ],
+        "operators": {
+          "beta.copy": "beta"
+        },
+        "conversions": {},
+        "controls": [],
+        "displays": [],
+        "templates": [],
+        "diagnostics": [
+          {
+            "extensionId": "beta",
+            "pluginId": "flow-extension-zeta",
+            "code": "duplicateExtension",
+            "member": "id",
+            "subject": "beta",
+            "other": "flow-extension-beta"
+          }
+        ]
+      }
+    },
+    {
+      "id": "invalid-members-are-left-out-alone",
+      "contributions": [
+        {
+          "pluginId": "flow-extension-gamma",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "gamma",
+            "name": "Gamma",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [],
+              "operators": [
+                {
+                  "id": "gamma.show",
+                  "extension": "gamma",
+                  "name": "Show",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "L",
+                      "abbreviation": "lev",
+                      "name": "level",
+                      "fullName": "Level",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "S",
+                      "abbreviation": "sho",
+                      "name": "shown",
+                      "fullName": "Shown",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "conversions": [
+                {
+                  "from": "a",
+                  "to": "b",
+                  "operator": "gamma.missing"
+                }
+              ],
+              "controls": [
+                {
+                  "operator": "gamma.missing",
+                  "channel": "level",
+                  "kind": "number"
+                },
+                {
+                  "operator": "gamma.show",
+                  "channel": "depth",
+                  "kind": "number"
+                },
+                {
+                  "operator": "gamma.show",
+                  "channel": "level",
+                  "kind": "slider",
+                  "min": 1
+                },
+                {
+                  "operator": "gamma.show",
+                  "channel": "level",
+                  "kind": "number",
+                  "min": 2,
+                  "max": 1
+                },
+                {
+                  "operator": "gamma.show",
+                  "channel": "level",
+                  "kind": "number"
+                }
+              ],
+              "displays": [
+                {
+                  "kind": "text",
+                  "operator": "gamma.show",
+                  "channel": "level"
+                },
+                {
+                  "kind": "table"
+                },
+                {
+                  "kind": "text",
+                  "operator": "gamma.show",
+                  "channel": "shown"
+                }
+              ],
+              "templates": [
+                {
+                  "id": "gamma.empty",
+                  "tree": {
+                    "neurons": [],
+                    "synapses": []
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "loaded": [
+          "gamma"
+        ],
+        "operators": {
+          "gamma.show": "gamma"
+        },
+        "conversions": {},
+        "controls": [
+          "gamma.show.level"
+        ],
+        "displays": [
+          "gamma.show.shown"
+        ],
+        "templates": [],
+        "diagnostics": [
+          {
+            "extensionId": "gamma",
+            "pluginId": "flow-extension-gamma",
+            "code": "unknownOperator",
+            "member": "conversions",
+            "subject": "gamma.missing"
+          },
+          {
+            "extensionId": "gamma",
+            "pluginId": "flow-extension-gamma",
+            "code": "unknownOperator",
+            "member": "controls",
+            "subject": "gamma.missing"
+          },
+          {
+            "extensionId": "gamma",
+            "pluginId": "flow-extension-gamma",
+            "code": "unknownChannel",
+            "member": "controls",
+            "subject": "gamma.show.depth"
+          },
+          {
+            "extensionId": "gamma",
+            "pluginId": "flow-extension-gamma",
+            "code": "invalidControl",
+            "member": "controls",
+            "subject": "gamma.show.level"
+          },
+          {
+            "extensionId": "gamma",
+            "pluginId": "flow-extension-gamma",
+            "code": "invalidControl",
+            "member": "controls",
+            "subject": "gamma.show.level"
+          },
+          {
+            "extensionId": "gamma",
+            "pluginId": "flow-extension-gamma",
+            "code": "unknownChannel",
+            "member": "displays",
+            "subject": "gamma.show.level"
+          },
+          {
+            "extensionId": "gamma",
+            "pluginId": "flow-extension-gamma",
+            "code": "invalidDisplay",
+            "member": "displays",
+            "subject": "Table"
+          },
+          {
+            "extensionId": "gamma",
+            "pluginId": "flow-extension-gamma",
+            "code": "invalidTemplate",
+            "member": "templates",
+            "subject": "gamma.empty"
+          }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "load",
+      "contributions": [
+        {
+          "pluginId": "flow-extension-alpha",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "alpha",
+            "name": "Alpha",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [
+                {
+                  "id": "colour",
+                  "module": "shared",
+                  "name": "Colour",
+                  "icon": "emoji:🧱️",
+                  "summary": "Shared schema",
+                  "fields": []
+                }
+              ],
+              "operators": [
+                {
+                  "id": "alpha.parse",
+                  "extension": "alpha",
+                  "name": "Parse",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "T",
+                      "abbreviation": "tex",
+                      "name": "text",
+                      "fullName": "Text",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "N",
+                      "abbreviation": "num",
+                      "name": "number",
+                      "fullName": "Number",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "alpha.pick",
+                  "extension": "alpha",
+                  "name": "Pick",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "M",
+                      "abbreviation": "mod",
+                      "name": "mode",
+                      "fullName": "Mode",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    },
+                    {
+                      "code": "L",
+                      "abbreviation": "lev",
+                      "name": "level",
+                      "fullName": "Level",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cho",
+                      "name": "chosen",
+                      "fullName": "Chosen",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "conversions": [
+                {
+                  "from": "text",
+                  "to": "number",
+                  "operator": "alpha.parse"
+                }
+              ],
+              "controls": [
+                {
+                  "operator": "alpha.pick",
+                  "channel": "mode",
+                  "kind": "choice",
+                  "choices": [
+                    "low",
+                    "high"
+                  ]
+                },
+                {
+                  "operator": "alpha.pick",
+                  "channel": "level",
+                  "kind": "slider",
+                  "min": 0,
+                  "max": 10,
+                  "step": 1
+                }
+              ],
+              "displays": [
+                {
+                  "kind": "text",
+                  "operator": "alpha.pick",
+                  "channel": "chosen"
+                },
+                {
+                  "kind": "color",
+                  "valueType": "colour"
+                }
+              ],
+              "templates": [
+                {
+                  "id": "alpha.twice",
+                  "tree": {
+                    "neurons": [
+                      {
+                        "id": "n",
+                        "kind": "alpha.parse",
+                        "params": {}
+                      }
+                    ],
+                    "synapses": []
+                  }
+                }
+              ],
+              "translations": {
+                "alpha.parse": {
+                  "name": {
+                    "en": "Parse",
+                    "de": "Lesen"
+                  }
+                },
+                "alpha.twice": {
+                  "name": {
+                    "en": "Twice",
+                    "de": "Zweimal"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "changed": [
+        "alpha.parse",
+        "alpha.pick"
+      ]
+    },
+    {
+      "id": "a-second-extension-arrives",
+      "contributions": [
+        {
+          "pluginId": "flow-extension-alpha",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "alpha",
+            "name": "Alpha",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [
+                {
+                  "id": "colour",
+                  "module": "shared",
+                  "name": "Colour",
+                  "icon": "emoji:🧱️",
+                  "summary": "Shared schema",
+                  "fields": []
+                }
+              ],
+              "operators": [
+                {
+                  "id": "alpha.parse",
+                  "extension": "alpha",
+                  "name": "Parse",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "T",
+                      "abbreviation": "tex",
+                      "name": "text",
+                      "fullName": "Text",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "N",
+                      "abbreviation": "num",
+                      "name": "number",
+                      "fullName": "Number",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "alpha.pick",
+                  "extension": "alpha",
+                  "name": "Pick",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "M",
+                      "abbreviation": "mod",
+                      "name": "mode",
+                      "fullName": "Mode",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    },
+                    {
+                      "code": "L",
+                      "abbreviation": "lev",
+                      "name": "level",
+                      "fullName": "Level",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cho",
+                      "name": "chosen",
+                      "fullName": "Chosen",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "conversions": [
+                {
+                  "from": "text",
+                  "to": "number",
+                  "operator": "alpha.parse"
+                }
+              ],
+              "controls": [
+                {
+                  "operator": "alpha.pick",
+                  "channel": "mode",
+                  "kind": "choice",
+                  "choices": [
+                    "low",
+                    "high"
+                  ]
+                },
+                {
+                  "operator": "alpha.pick",
+                  "channel": "level",
+                  "kind": "slider",
+                  "min": 0,
+                  "max": 10,
+                  "step": 1
+                }
+              ],
+              "displays": [
+                {
+                  "kind": "text",
+                  "operator": "alpha.pick",
+                  "channel": "chosen"
+                },
+                {
+                  "kind": "color",
+                  "valueType": "colour"
+                }
+              ],
+              "templates": [
+                {
+                  "id": "alpha.twice",
+                  "tree": {
+                    "neurons": [
+                      {
+                        "id": "n",
+                        "kind": "alpha.parse",
+                        "params": {}
+                      }
+                    ],
+                    "synapses": []
+                  }
+                }
+              ],
+              "translations": {
+                "alpha.parse": {
+                  "name": {
+                    "en": "Parse",
+                    "de": "Lesen"
+                  }
+                },
+                "alpha.twice": {
+                  "name": {
+                    "en": "Twice",
+                    "de": "Zweimal"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "pluginId": "flow-extension-beta",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "beta",
+            "name": "Beta",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [],
+              "operators": [
+                {
+                  "id": "beta.copy",
+                  "extension": "beta",
+                  "name": "Copy",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "V",
+                      "abbreviation": "val",
+                      "name": "value",
+                      "fullName": "Value",
+                      "cardinality": "!"
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cop",
+                      "name": "copy",
+                      "fullName": "Copy",
+                      "cardinality": "!"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "changed": [
+        "beta.copy"
+      ]
+    },
+    {
+      "id": "update",
+      "contributions": [
+        {
+          "pluginId": "flow-extension-alpha",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "alpha",
+            "name": "Alpha",
+            "version": "2",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [
+                {
+                  "id": "colour",
+                  "module": "shared",
+                  "name": "Colour",
+                  "icon": "emoji:🧱️",
+                  "summary": "Shared schema",
+                  "fields": []
+                }
+              ],
+              "operators": [
+                {
+                  "id": "alpha.parse",
+                  "extension": "alpha",
+                  "name": "Parse",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "T",
+                      "abbreviation": "tex",
+                      "name": "text",
+                      "fullName": "Text",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "N",
+                      "abbreviation": "num",
+                      "name": "number",
+                      "fullName": "Number",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "alpha.pick",
+                  "extension": "alpha",
+                  "name": "Pick",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "M",
+                      "abbreviation": "mod",
+                      "name": "mode",
+                      "fullName": "Mode",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    },
+                    {
+                      "code": "L",
+                      "abbreviation": "lev",
+                      "name": "level",
+                      "fullName": "Level",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cho",
+                      "name": "chosen",
+                      "fullName": "Chosen",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "conversions": [
+                {
+                  "from": "text",
+                  "to": "number",
+                  "operator": "alpha.parse"
+                }
+              ],
+              "controls": [
+                {
+                  "operator": "alpha.pick",
+                  "channel": "mode",
+                  "kind": "choice",
+                  "choices": [
+                    "low",
+                    "high"
+                  ]
+                },
+                {
+                  "operator": "alpha.pick",
+                  "channel": "level",
+                  "kind": "slider",
+                  "min": 0,
+                  "max": 10,
+                  "step": 1
+                }
+              ],
+              "displays": [
+                {
+                  "kind": "text",
+                  "operator": "alpha.pick",
+                  "channel": "chosen"
+                },
+                {
+                  "kind": "color",
+                  "valueType": "colour"
+                }
+              ],
+              "templates": [
+                {
+                  "id": "alpha.twice",
+                  "tree": {
+                    "neurons": [
+                      {
+                        "id": "n",
+                        "kind": "alpha.parse",
+                        "params": {}
+                      }
+                    ],
+                    "synapses": []
+                  }
+                }
+              ],
+              "translations": {
+                "alpha.parse": {
+                  "name": {
+                    "en": "Parse",
+                    "de": "Lesen"
+                  }
+                },
+                "alpha.twice": {
+                  "name": {
+                    "en": "Twice",
+                    "de": "Zweimal"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "pluginId": "flow-extension-beta",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "beta",
+            "name": "Beta",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [],
+              "operators": [
+                {
+                  "id": "beta.copy",
+                  "extension": "beta",
+                  "name": "Copy",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "V",
+                      "abbreviation": "val",
+                      "name": "value",
+                      "fullName": "Value",
+                      "cardinality": "!"
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cop",
+                      "name": "copy",
+                      "fullName": "Copy",
+                      "cardinality": "!"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "changed": [
+        "alpha.parse",
+        "alpha.pick"
+      ]
+    },
+    {
+      "id": "removal",
+      "contributions": [
+        {
+          "pluginId": "flow-extension-alpha",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "alpha",
+            "name": "Alpha",
+            "version": "2",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [
+                {
+                  "id": "colour",
+                  "module": "shared",
+                  "name": "Colour",
+                  "icon": "emoji:🧱️",
+                  "summary": "Shared schema",
+                  "fields": []
+                }
+              ],
+              "operators": [
+                {
+                  "id": "alpha.parse",
+                  "extension": "alpha",
+                  "name": "Parse",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "T",
+                      "abbreviation": "tex",
+                      "name": "text",
+                      "fullName": "Text",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "N",
+                      "abbreviation": "num",
+                      "name": "number",
+                      "fullName": "Number",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "alpha.pick",
+                  "extension": "alpha",
+                  "name": "Pick",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "M",
+                      "abbreviation": "mod",
+                      "name": "mode",
+                      "fullName": "Mode",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    },
+                    {
+                      "code": "L",
+                      "abbreviation": "lev",
+                      "name": "level",
+                      "fullName": "Level",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cho",
+                      "name": "chosen",
+                      "fullName": "Chosen",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "conversions": [
+                {
+                  "from": "text",
+                  "to": "number",
+                  "operator": "alpha.parse"
+                }
+              ],
+              "controls": [
+                {
+                  "operator": "alpha.pick",
+                  "channel": "mode",
+                  "kind": "choice",
+                  "choices": [
+                    "low",
+                    "high"
+                  ]
+                },
+                {
+                  "operator": "alpha.pick",
+                  "channel": "level",
+                  "kind": "slider",
+                  "min": 0,
+                  "max": 10,
+                  "step": 1
+                }
+              ],
+              "displays": [
+                {
+                  "kind": "text",
+                  "operator": "alpha.pick",
+                  "channel": "chosen"
+                },
+                {
+                  "kind": "color",
+                  "valueType": "colour"
+                }
+              ],
+              "templates": [
+                {
+                  "id": "alpha.twice",
+                  "tree": {
+                    "neurons": [
+                      {
+                        "id": "n",
+                        "kind": "alpha.parse",
+                        "params": {}
+                      }
+                    ],
+                    "synapses": []
+                  }
+                }
+              ],
+              "translations": {
+                "alpha.parse": {
+                  "name": {
+                    "en": "Parse",
+                    "de": "Lesen"
+                  }
+                },
+                "alpha.twice": {
+                  "name": {
+                    "en": "Twice",
+                    "de": "Zweimal"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "changed": [
+        "beta.copy"
+      ]
+    },
+    {
+      "id": "returning",
+      "contributions": [
+        {
+          "pluginId": "flow-extension-alpha",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "alpha",
+            "name": "Alpha",
+            "version": "2",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [
+                {
+                  "id": "colour",
+                  "module": "shared",
+                  "name": "Colour",
+                  "icon": "emoji:🧱️",
+                  "summary": "Shared schema",
+                  "fields": []
+                }
+              ],
+              "operators": [
+                {
+                  "id": "alpha.parse",
+                  "extension": "alpha",
+                  "name": "Parse",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "T",
+                      "abbreviation": "tex",
+                      "name": "text",
+                      "fullName": "Text",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "N",
+                      "abbreviation": "num",
+                      "name": "number",
+                      "fullName": "Number",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "alpha.pick",
+                  "extension": "alpha",
+                  "name": "Pick",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "M",
+                      "abbreviation": "mod",
+                      "name": "mode",
+                      "fullName": "Mode",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    },
+                    {
+                      "code": "L",
+                      "abbreviation": "lev",
+                      "name": "level",
+                      "fullName": "Level",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "number"
+                      ]
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cho",
+                      "name": "chosen",
+                      "fullName": "Chosen",
+                      "cardinality": "!",
+                      "valueTypes": [
+                        "text"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "conversions": [
+                {
+                  "from": "text",
+                  "to": "number",
+                  "operator": "alpha.parse"
+                }
+              ],
+              "controls": [
+                {
+                  "operator": "alpha.pick",
+                  "channel": "mode",
+                  "kind": "choice",
+                  "choices": [
+                    "low",
+                    "high"
+                  ]
+                },
+                {
+                  "operator": "alpha.pick",
+                  "channel": "level",
+                  "kind": "slider",
+                  "min": 0,
+                  "max": 10,
+                  "step": 1
+                }
+              ],
+              "displays": [
+                {
+                  "kind": "text",
+                  "operator": "alpha.pick",
+                  "channel": "chosen"
+                },
+                {
+                  "kind": "color",
+                  "valueType": "colour"
+                }
+              ],
+              "templates": [
+                {
+                  "id": "alpha.twice",
+                  "tree": {
+                    "neurons": [
+                      {
+                        "id": "n",
+                        "kind": "alpha.parse",
+                        "params": {}
+                      }
+                    ],
+                    "synapses": []
+                  }
+                }
+              ],
+              "translations": {
+                "alpha.parse": {
+                  "name": {
+                    "en": "Parse",
+                    "de": "Lesen"
+                  }
+                },
+                "alpha.twice": {
+                  "name": {
+                    "en": "Twice",
+                    "de": "Zweimal"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "pluginId": "flow-extension-beta",
+          "manifest": {
+            "schema": "flow.extension",
+            "id": "beta",
+            "name": "Beta",
+            "version": "1",
+            "activationEvents": [
+              "onStartup"
+            ],
+            "contributes": {
+              "schemas": [],
+              "operators": [
+                {
+                  "id": "beta.copy",
+                  "extension": "beta",
+                  "name": "Copy",
+                  "abbreviation": "Op",
+                  "icon": "emoji:🧪️",
+                  "summary": "Contributed operator",
+                  "inputs": [
+                    {
+                      "code": "V",
+                      "abbreviation": "val",
+                      "name": "value",
+                      "fullName": "Value",
+                      "cardinality": "!"
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "code": "C",
+                      "abbreviation": "cop",
+                      "name": "copy",
+                      "fullName": "Copy",
+                      "cardinality": "!"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "changed": [
+        "beta.copy"
+      ]
+    }
+  ],
+  "missing": {
+    "label": "Pick",
+    "node": {
+      "neuronKind": "alpha.pick",
+      "neuronId": "node",
+      "params": {
+        "$extension": {
+          "id": "alpha",
+          "version": "1",
+          "label": "Pick"
+        }
+      },
+      "wires": [
+        {
+          "into": "mode"
+        },
+        {
+          "into": "gone"
+        },
+        {
+          "outOf": "chosen"
+        },
+        {
+          "outOf": "removed"
+        }
+      ]
+    },
+    "cases": [
+      {
+        "id": "the-extension-is-present",
+        "loaded": true,
+        "inputs": [
+          [
+            "mode",
+            true
+          ],
+          [
+            "level",
+            true
+          ],
+          [
+            "gone",
+            false
+          ]
+        ],
+        "outputs": [
+          [
+            "chosen",
+            true
+          ],
+          [
+            "removed",
+            false
+          ]
+        ]
+      },
+      {
+        "id": "the-extension-is-missing",
+        "loaded": false,
+        "inputs": [
+          [
+            "mode",
+            false
+          ],
+          [
+            "gone",
+            false
+          ]
+        ],
+        "outputs": [
+          [
+            "chosen",
+            false
+          ],
+          [
+            "removed",
+            false
+          ]
+        ]
+      }
+    ]
+  }
+}

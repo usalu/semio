@@ -40,7 +40,7 @@ type Layer {
   objectIds: [String!]!
 }
 
-union Frame = FrameRect | FrameText | FrameImage
+union Frame = FrameRect | FrameText | FrameImage | FrameCard
 
 type FrameRect {
   kind: String!
@@ -75,6 +75,18 @@ type FrameImage {
   locked: Boolean
   visible: Boolean
   linkId: String!
+}
+
+type FrameCard {
+  kind: String!
+  id: String!
+  layerId: String!
+  bounds: LayoutBounds!
+  locked: Boolean
+  visible: Boolean
+  cardKind: String!
+  content: String!
+  linkId: String
 }
 
 type PageOverride {
@@ -290,6 +302,13 @@ type UpdateParagraphStyle {
   alignment: String!
 }
 
+type UpdateCardFrame {
+  pageId: String!
+  frameId: String!
+  content: String
+  linkId: String
+}
+
 type UpdateTextFrame {
   pageId: String!
   frameId: String!
@@ -461,6 +480,7 @@ union LayoutMutation =
   | SetFrameFlags
   | UpdateParagraphStyle
   | UpdateTextFrame
+  | UpdateCardFrame
   | UpdateLayer
   | CreateCharacterStyle
   | DeleteCharacterStyle

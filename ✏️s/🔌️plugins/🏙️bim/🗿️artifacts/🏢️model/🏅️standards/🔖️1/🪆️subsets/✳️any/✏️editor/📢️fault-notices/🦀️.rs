@@ -18,6 +18,15 @@ macro_rules! fault_notices {
 }
 
 fault_notices! {
+    "bim.selection.hidden-elsewhere" => fault_selection_hidden_elsewhere;
+    "bim.bcf.imported" => fault_bcf_imported;
+    "bim.bcf.unreadable" => fault_bcf_unreadable;
+    "bim.bcf.no-issues" => fault_bcf_no_issues;
+    "bim.bcf.no-elements" => fault_bcf_no_elements;
+    "bim.bcf.nothing-new" => fault_bcf_nothing_new;
+    "bim.bcf.too-large" => fault_bcf_too_large;
+    "bim.bcf.edit-too-large" => fault_bcf_edit_too_large;
+    "bim.edit.too-large" => fault_edit_too_large;
     "bim.create.kind-unknown" => fault_create_kind_unknown;
     "bim.create.unsupported" => fault_create_unsupported;
     "bim.create.site-missing" => fault_create_site_missing;
@@ -52,7 +61,6 @@ fault_notices! {
     "bim.clash.inference" => fault_clash_inference;
     "bim.selection.hidden" => fault_selection_hidden;
     "bim.issue.missing" => fault_issue_missing;
-    "bim.issue.import-unreadable" => fault_issue_import;
     "bim.issue.viewpoint-missing" => fault_issue_viewpoint_missing;
     "bim.create.issue-missing" => fault_create_issue_missing;
     "bim.delete.unsupported" => fault_delete_unsupported;
@@ -78,6 +86,8 @@ fault_notices! {
     "bim.tool.type-missing" => fault_tool_type_missing;
     "bim.tool.rejected" => fault_tool_rejected;
     "bim.tool.corner-minimum" => fault_tool_corner_minimum;
+    "bim.tool.dimension-measures" => fault_tool_dimension_measures;
+    "bim.tool.text-derived" => fault_tool_text_derived;
     "bim.tool.option-invalid" => fault_tool_option_invalid;
     "bim.tool.input-invalid" => fault_tool_input_invalid;
     "bim.gesture.retained-route" => fault_gesture_retained_route;
@@ -92,6 +102,11 @@ fault_notices! {
     "bim.clipboard.rejected" => fault_clipboard_rejected;
     "bim.clipboard.host-left" => fault_clipboard_host_left;
     "bim.clipboard.too-large" => fault_clipboard_too_large;
+    "bim.group.none-selected" => fault_group_none_selected;
+    "bim.group.not-groupable" => fault_group_not_groupable;
+    "bim.group.too-few" => fault_group_too_few;
+    "bim.group.missing" => fault_group_missing;
+
     "bim.corner.none" => fault_corner_none;
     "bim.match.kind" => fault_match_kind;
     "bim.match.same" => fault_match_same;

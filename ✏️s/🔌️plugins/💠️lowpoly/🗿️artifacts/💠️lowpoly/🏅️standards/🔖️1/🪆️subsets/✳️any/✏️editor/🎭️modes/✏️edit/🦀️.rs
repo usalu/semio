@@ -171,8 +171,8 @@ pub fn lowpoly_window_engagement_with_selection(view: LowpolyView<'_>, active_ut
         controls: None,
         status: Some(vec![WindowEngagementStatus { id: "lowpoly-status".into(), text: status }]),
         possible_engagements: Some(vec![
-            WindowEngagementPossible { id: "lowpoly.eng.extrude".into(), label: labels.extrude.into(), detail: None, action: Some(lowpoly_window_action("extrude", None)) },
-            WindowEngagementPossible { id: "lowpoly.eng.triangulate".into(), label: labels.triangulate.into(), detail: None, action: Some(lowpoly_window_action("triangulate", None)) },
+            WindowEngagementPossible { id: "lowpoly.eng.extrude".into(), label: labels.extrude.into(), detail: None, shortcut: None, action: Some(lowpoly_window_action("extrude", None)) },
+            WindowEngagementPossible { id: "lowpoly.eng.triangulate".into(), label: labels.triangulate.into(), detail: None, shortcut: None, action: Some(lowpoly_window_action("triangulate", None)) },
         ]),
         requested_utility: None,
     }

@@ -1565,30 +1565,45 @@ issue-comments={
   ic-1={ issue=is-1 author=structure date="2026-10-09T09:30:00Z" text="Will check with the next design iteration." } ic-2={ issue=is-1 author=semio date="2026-10-09T10:15:00Z" text="Thanks. Section box and isolation are saved with the viewpoint." }
 }
 dimensions={
-  dim-g-grids={ storey=st-ground angle=0 offset=6 style=as-plan name="Axis spacing"
+  dim-g-grids={ angle=0 offset=6 style=as-plan name="Axis spacing"
+  on {
+    storey storey=st-ground
+  }
   anchors {
     grid grid=g-a
     grid grid=g-b
     grid grid=g-c
   }
-  } dim-g-south={ storey=st-ground angle=0 offset=-1.6 style=as-plan name="South length"
+  } dim-g-south={ angle=0 offset=-1.6 style=as-plan name="South length"
+  on {
+    storey storey=st-ground
+  }
   anchors {
     wall-end wall=w-g-south end=start
     wall-end wall=w-g-south end=end
   }
-  } dim-g-south-chain={ storey=st-ground angle=0 offset=-0.9 style=as-plan name="Entry and living window"
+  } dim-g-south-chain={ angle=0 offset=-0.9 style=as-plan name="Entry and living window"
+  on {
+    storey storey=st-ground
+  }
   anchors {
     wall-end wall=w-g-south end=start
     opening-centre opening=o-g-entry
     opening-centre opening=o-g-living
     wall-end wall=w-g-south end=end
   }
-  } dim-g-thickness={ storey=st-ground angle=1.5707963267948966 offset=-6.5 style=as-detail name="South wall thickness"
+  } dim-g-thickness={ angle=1.5707963267948966 offset=-6.5 style=as-detail name="South wall thickness"
+  on {
+    storey storey=st-ground
+  }
   anchors {
     wall-face wall=w-g-south side=left
     wall-face wall=w-g-south side=right
   }
-  } dim-g-west={ storey=st-ground angle=1.5707963267948966 offset=1.6 style=as-plan name="West length"
+  } dim-g-west={ angle=1.5707963267948966 offset=1.6 style=as-plan name="West length"
+  on {
+    storey storey=st-ground
+  }
   anchors {
     wall-end wall=w-g-west end=end
     wall-end wall=w-g-west end=start
@@ -1596,33 +1611,51 @@ dimensions={
   }
 }
 tags={
-  tag-g-entry-size={ storey=st-ground element=o-g-entry category=size style=as-plan
+  tag-g-entry-size={ element=o-g-entry category=size style=as-plan
+  on {
+    storey storey=st-ground
+  }
   offset {
     x=0 y=-0.7
   }
-  } tag-g-hall={ storey=st-ground element=sp-g1 category=number style=as-plan
+  } tag-g-hall={ element=sp-g1 category=number style=as-plan
+  on {
+    storey storey=st-ground
+  }
   offset {
     x=0 y=0
   }
-  } tag-g-south-name={ storey=st-ground element=w-g-south category=name style=as-plan
+  } tag-g-south-name={ element=w-g-south category=name style=as-plan
+  on {
+    storey storey=st-ground
+  }
   offset {
     x=0 y=0.5
   }
-  } tag-g-south-type={ storey=st-ground element=w-g-south category=type style=as-plan
+  } tag-g-south-type={ element=w-g-south category=type style=as-plan
+  on {
+    storey storey=st-ground
+  }
   offset {
     x=0 y=1
   }
   }
 }
 text-notes={
-  note-g-site={ storey=st-ground text="Check the plinth level on site" rotation=0 style=as-plan
+  note-g-site={ text="Check the plinth level on site" rotation=0 style=as-plan
+  on {
+    storey storey=st-ground
+  }
   position {
     x=5 y=-3.2
   }
   }
 }
 leaders={
-  lead-g-north={ storey=st-ground text="Clay block cavity wall" style=as-plan
+  lead-g-north={ text="Clay block cavity wall" style=as-plan
+  on {
+    storey storey=st-ground
+  }
   anchor {
     wall-face wall=w-g-north side=right
   }
@@ -1632,7 +1665,7 @@ leaders={
   }
 }
 annotation-styles={
-  as-detail={ name="Detail 1:20" text-height=0.2 terminator=arrow unit=millimetre precision=0 mark-size=0.15 gap=0.1 overshoot=0.2 } as-plan={ name="Plan 1:50" text-height=0.25 terminator=tick unit=metre precision=2 mark-size=0.15 gap=0.1 overshoot=0.2 }
+  as-detail={ name="Detail 1:20" text-height=2 terminator=arrow unit=millimetre precision=0 mark-size=1.5 gap=1 overshoot=2 } as-plan={ name="Plan 1:50" text-height=2.5 terminator=tick unit=metre precision=2 mark-size=1.5 gap=1 overshoot=2 }
 }
 wall-sweeps={
   ws-cross-wall={ host=w-g-cross side=left height=0 inset=0 material=m-timber name="Baseboard Cross Wall"

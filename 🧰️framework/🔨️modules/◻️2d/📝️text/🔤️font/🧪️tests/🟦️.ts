@@ -2,6 +2,7 @@ import {fontTestWork} from "../🧪️testing/🟦️.ts";
 /** 🧫️ Existing authored fonts and independent OpenType mapping establish real source authority. */
 import {test,expect} from "bun:test";
 import "../🧵️run/🧪️tests/🟦️.ts";
+import "../🔡️cff/🧪️tests/🟦️.ts";
 import {FontKerningJob} from "../🤝️kerning/🟦️.ts";
 import {UnicodeDataAdmissionJob,loadBuiltinUnicodeSource} from "../🧵️shape/🌐️unicode/🟦️.ts";
 import {FontOutlineRunJob} from "../🧵️run/🟦️.ts";

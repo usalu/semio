@@ -14,9 +14,10 @@ fn layer(value:&Value)->RasterStackLayer {
         "pixel"=>RasterStackContent::Pixel {width:extent(&value["width"]),height:extent(&value["height"]),image_key:value["imageKey"].as_str().map(str::to_owned)},
         "group"=>RasterStackContent::Group(value["children"].as_array().unwrap().iter().map(layer).collect()),
         "adjustment"=>RasterStackContent::BrightnessContrast {brightness:value["params"]["brightness"].as_f64().unwrap_or(0.0),contrast:value["params"]["contrast"].as_f64().unwrap_or(0.0)},
+        "effect"=>RasterStackContent::Effect(crate::compositing::tests::effect(&value["effect"])),
         _=>panic!("Unknown fixture layer"),
     };
-    RasterStackLayer {id:value["id"].as_str().unwrap().into(),visible:value["visible"].as_bool().unwrap(),opacity:value["opacity"].as_f64().unwrap(),blend_mode:value["blendMode"].as_str().unwrap().parse().unwrap(),transform:transform(&value["transform"]),mask,content}
+    RasterStackLayer {clipping:value["clipping"].as_bool().unwrap_or(false),id:value["id"].as_str().unwrap().into(),visible:value["visible"].as_bool().unwrap(),opacity:value["opacity"].as_f64().unwrap(),blend_mode:value["blendMode"].as_str().unwrap().parse().unwrap(),transform:transform(&value["transform"]),mask,content}
 }
 fn input(case:&Value)->RasterStackInput {
     let data=fixture();
@@ -48,7 +49,7 @@ fn raster_stack_shares_mask_leases_and_preserves_transparent_bounds(){
     let mut source=input(&fixture()["cases"][0]);let mut blank=source.layers.pop().unwrap();blank.mask=None;
     if let RasterStackContent::Pixel {image_key,..}=&mut blank.content{*image_key=None;}
     let transform=RasterStackTransform {x:0.0,y:0.0,a:1.0,b:0.0,c:0.0,d:1.0};
-    for depth in 0..32 {blank=RasterStackLayer {id:format!("group-{depth}"),visible:true,opacity:if depth==0{0.0}else{1.0},blend_mode:CompositeBlend::Normal,transform,mask:None,content:RasterStackContent::Group(vec![blank])};}
+    for depth in 0..32 {blank=RasterStackLayer {clipping:false,id:format!("group-{depth}"),visible:true,opacity:if depth==0{0.0}else{1.0},blend_mode:CompositeBlend::Normal,transform,mask:None,content:RasterStackContent::Group(vec![blank])};}
     let mut job=RasterStackJob::new(RasterStackInput {layers:vec![blank],images:vec![]});
     let p=drive(&mut job,1);assert_eq!(p.completed,p.total);
     let result=job.into_result(&mut crate::BlockingTurns::new(65536)).unwrap();assert!(!result.empty);assert_eq!([result.image.width,result.image.height],[3,1]);assert_eq!(result.image.pixels,vec![0;12]);
@@ -70,7 +71,7 @@ fn solid_stack(data:&Value)->RasterStackInput{
     let layers=rows.iter().map(|row|{
         let key=row["key"].as_str().unwrap().to_owned();
         let transform=RasterStackTransform {x:f64::from(number(row,"left"))+f64::from(number(row,"width"))/2.0-width/2.0,y:f64::from(number(row,"top"))+f64::from(number(row,"height"))/2.0-height/2.0,a:1.0,b:0.0,c:0.0,d:1.0};
-        RasterStackLayer {id:key.clone(),visible:true,opacity:1.0,blend_mode:CompositeBlend::Normal,transform,mask:None,content:RasterStackContent::Pixel {width:None,height:None,image_key:Some(key)}}
+        RasterStackLayer {clipping:false,id:key.clone(),visible:true,opacity:1.0,blend_mode:CompositeBlend::Normal,transform,mask:None,content:RasterStackContent::Pixel {width:None,height:None,image_key:Some(key)}}
     }).collect();
     let images=rows.iter().map(|row|{
         let color:Vec<u8>=row["rgba"].as_array().unwrap().iter().map(|n|n.as_u64().unwrap() as u8).collect();
@@ -99,5 +100,37 @@ fn raster_stack_bands_equal_the_whole_canvas_bytes(){
             step(&mut job,grant).unwrap();
         }
         assert_eq!(bands,height.div_ceil(256));assert_eq!(joined,whole.image.pixels);
+    }
+}
+
+#[test]
+fn raster_stack_canvas_cases_crop_pad_and_clip(){
+    let law:Value=serde_json::from_str(crate::text("🧩️compositing/🗂️layers/🧪️tests/🧫️fixtures/🖼️canvas.json")).unwrap();
+    let bytes=|value:&Value|value.as_array().unwrap().iter().map(|n|n.as_u64().unwrap() as u8).collect::<Vec<_>>();
+    for case in law["cases"].as_array().unwrap(){
+        let images=law["images"].as_object().unwrap().iter().map(|(key,v)|(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(RasterLease(Arc::new(RasterImage {width:v["width"].as_u64().unwrap() as u32,height:v["height"].as_u64().unwrap() as u32,pixels:bytes(&v["pixels"])}))))).collect();
+        let mut job=RasterStackJob::new(RasterStackInput {layers:case["layers"].as_array().unwrap().iter().map(layer).collect(),images});
+        let size=[case["canvas"]["width"].as_u64().unwrap() as u32,case["canvas"]["height"].as_u64().unwrap() as u32];
+        job.frame([case["canvas"]["x"].as_f64().unwrap(),case["canvas"]["y"].as_f64().unwrap()],size);
+        drive(&mut job,4096);
+        let result=job.into_result(&mut crate::BlockingTurns::new(65536)).unwrap();
+        assert_eq!(([result.image.width,result.image.height],result.empty),(size,case["empty"].as_bool().unwrap()),"{}",case["name"]);
+        assert_eq!(result.image.pixels,bytes(&case["expected"]),"{}",case["name"]);
+    }
+}
+#[test]
+fn raster_stack_effect_layers_give_the_bytes_of_the_compositor_cases(){
+    let law:Value=serde_json::from_str(crate::text("🧩️compositing/🧪️tests/🎛️effect-content/🔣️.json")).unwrap();
+    let transform=RasterStackTransform {x:0.0,y:0.0,a:1.0,b:0.0,c:0.0,d:1.0};
+    let plain=|id:&str,opacity,content|RasterStackLayer {clipping:false,id:id.into(),visible:true,opacity,blend_mode:CompositeBlend::Normal,transform,mask:None,content};
+    for row in law["cases"].as_array().unwrap(){
+        let image=&law["images"][row["image"].as_str().unwrap()];
+        let(width,height)=(image["width"].as_u64().unwrap() as u32,image["height"].as_u64().unwrap() as u32);
+        let bytes=|value:&Value|value.as_array().unwrap().iter().map(|n|n.as_u64().unwrap() as u8).collect::<Vec<_>>();
+        let source=semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(std::sync::Arc::new(crate::RasterImage {width,height,pixels:bytes(&image["pixels"])})));
+        let layers=vec![plain("base",1.0,RasterStackContent::Pixel {width:None,height:None,image_key:Some("base".into())}),plain("effect",row["opacity"].as_f64().unwrap(),RasterStackContent::Effect(crate::compositing::tests::effect(&row["effect"])))];
+        let mut job=RasterStackJob::new(RasterStackInput {layers,images:vec![("base".into(),source)]});
+        drive(&mut job,4096);
+        assert_eq!(job.into_result(&mut crate::BlockingTurns::new(65536)).unwrap().image.pixels,bytes(&row["expected"]),"{}",row["name"]);
     }
 }

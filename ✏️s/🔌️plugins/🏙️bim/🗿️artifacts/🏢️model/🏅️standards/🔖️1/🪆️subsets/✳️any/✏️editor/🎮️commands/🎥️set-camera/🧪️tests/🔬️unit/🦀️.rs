@@ -2,11 +2,13 @@ use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, world};
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
-use semio_plugin::{Emit, Fault, NoConfigMutation};
+use semio_plugin::{Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, NoConfig};
+use semio_plugin::{ArtifactView, ConfigView};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
 #[allow(unused_imports)]
 use value_derive::{FromValue, ToValue};
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::set_camera::{SetCamera, handle};
@@ -22,7 +24,7 @@ fn pose3d() -> SetCamera {
     SetCamera { camera2d: None, camera3d: Some(store::Viewport3dOrbit { position: [5.0, -5.0, 4.0], target: [0.0, 0.0, 0.0], zoom: 1.0, up: None }) }
 }
 
-fn set(kind: &str, payload: &SetCamera) -> (Result<Emit<ModelMutation, NoConfigMutation>, Fault>, usize) {
+fn set(kind: &str, payload: &SetCamera) -> (Result<Emit<ModelMutation, BimConfigMutation>, Fault>, usize) {
     let snapshot = demo();
     let view = view(Locale::En, &[("window", kind)], Some("window"));
     let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&view), None, None);
@@ -30,7 +32,7 @@ fn set(kind: &str, payload: &SetCamera) -> (Result<Emit<ModelMutation, NoConfigM
     (result, ctx.presence_out.len())
 }
 
-fn code(result: Result<Emit<ModelMutation, NoConfigMutation>, Fault>) -> Option<String> {
+fn code(result: Result<Emit<ModelMutation, BimConfigMutation>, Fault>) -> Option<String> {
     result.err().map(|fault| fault.code.0)
 }
 

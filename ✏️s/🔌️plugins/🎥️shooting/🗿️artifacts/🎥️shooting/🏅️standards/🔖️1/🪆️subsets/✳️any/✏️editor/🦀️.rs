@@ -26,6 +26,7 @@ use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
 use semio_plugin::ActionDefinition;
 use semio_plugin::ActionKind;
+use semio_plugin::AppActionRegistry;
 use semio_plugin::AppIo;
 use semio_plugin::AppOperationContext;
 use semio_plugin::ArtifactEditor;
@@ -35,6 +36,8 @@ use semio_plugin::ArtifactToolPublicationContract;
 use semio_plugin::ArtifactToolPublicationLane;
 use semio_plugin::ArtifactView;
 use semio_plugin::ConfigView;
+use semio_plugin::ContextMenuItemSpec;
+use semio_plugin::ContextMenuRequest;
 use {semio_framework_artifact_reference::Dialect};
 use semio_plugin::DraftView;
 use semio_plugin::DslValue;
@@ -58,6 +61,7 @@ use semio_plugin::MediaError;
 use semio_plugin::MediaForm;
 use semio_plugin::MediaPayload;
 use semio_plugin::MediaType;
+use semio_plugin::Menu;
 use semio_plugin::MergeMode;
 use semio_plugin::NoDraft;
 use semio_plugin::NoDraftMutation;
@@ -126,22 +130,40 @@ semio_plugin::app_commands! {
         "importAssetRequest" as "import-asset-request" => import_asset_request::ImportAssetRequest,
         "exportActiveShot" as "export-active-shot" => export_active_shot::ExportActiveShot,
         "exportAllShots" as "export-all-shots" => export_all_shots::ExportAllShots,
+        "registerSourceLayers" as "register-source-layers" => register_source_layers::RegisterSourceLayers,
+        "setStandardView" as "standard-view" => set_standard_view::SetStandardView,
+        "setShotView" as "shot-view" => set_shot_view::SetShotView,
+        "useCurrentView" as "use-current-view" => use_current_view::UseCurrentView,
+        "viewThroughShot" as "view-through-shot" => view_through_shot::ViewThroughShot,
+        "replaceAssetRequest" as "replace-asset-request" => replace_asset_request::ReplaceAssetRequest,
+        "replaceAsset" as "replace-asset" => replace_asset::ReplaceAsset,
+        "deleteAsset" as "delete-asset" => delete_asset::DeleteAsset,
+        "duplicateShots" as "duplicate-shots" => duplicate_shots::DuplicateShots,
+        "deleteShots" as "delete-shots" => delete_shots::DeleteShots,
+        "moveShots" as "move-shots" => move_shots::MoveShots,
+        "toggleShotSelection" as "toggle-shot-selection" => toggle_shot_selection::ToggleShotSelection,
+        "applyShotStyle" as "apply-shot-style" => apply_shot_style::ApplyShotStyle,
+        "copyShotStyle" as "copy-shot-style" => copy_shot_style::CopyShotStyle,
+        "setShotSection" as "set-shot-section" => set_shot_section::SetShotSection,
+        "clearShotSection" as "clear-shot-section" => clear_shot_section::ClearShotSection,
     }
 }
 
 // 🧷️ `app_commands!` addresses each payload module by a single identifier, so every `🎮️commands/*`
 // payload module is imported here under its own flat name.
-use crate::editor::shooting::commands::asset::{add_asset, import_asset, import_asset_request, patch_assets, set_active_asset};
-use crate::editor::shooting::commands::camera::{load_saved_camera, save_camera, set_camera, set_shot_camera};
+use crate::editor::shooting::commands::asset::{add_asset, import_asset, import_asset_request, patch_assets, register_source_layers, set_active_asset, delete_asset, replace_asset, replace_asset_request};
+use crate::editor::shooting::commands::camera::{load_saved_camera, save_camera, set_camera, set_shot_camera, set_shot_view, set_standard_view, use_current_view, view_through_shot};
 use crate::editor::shooting::commands::export::{export_active_shot, export_all_shots};
 use crate::editor::shooting::commands::document::{import_snapshot_json, reset_snapshot, save_download, set_active_example};
 use crate::editor::shooting::commands::gumball::{rotate_selection, scale_selection, translate_selection};
 use crate::editor::shooting::commands::scene::{set_ambient_intensity, set_material_roughness, set_shadow_enabled, set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
 use crate::editor::shooting::commands::selection::{set_center_model, set_shot_selection, world_pointer_down, world_pointer_move};
-use crate::editor::shooting::commands::shot::{add_shot, patch_shots, set_active_shot, set_active_shot_format, set_active_shot_label, set_active_shot_shape};
+use crate::editor::shooting::commands::shot::{add_shot, apply_shot_style, clear_shot_section, copy_shot_style, set_shot_section, delete_shots, duplicate_shots, move_shots, toggle_shot_selection, patch_shots, set_active_shot, set_active_shot_format, set_active_shot_label, set_active_shot_shape};
 //#endregion 🔖️Commands
 
 //#region 🔖️ActionBridge
+
+pub use semio_s_artifact_shooting_shooting_tests::editor::shooting::transient;
 
 /// 🎯️ Host-action bridge into the closed `ShootingCommand` enum (ticket
 /// 26/09/16/SHOOTING-PLUGIN-END-TO-END). The React/wgpu shells still speak `{action, args}` with

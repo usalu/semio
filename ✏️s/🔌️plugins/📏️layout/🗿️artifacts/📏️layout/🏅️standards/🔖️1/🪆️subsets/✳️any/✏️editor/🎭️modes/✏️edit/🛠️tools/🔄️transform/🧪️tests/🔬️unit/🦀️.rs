@@ -219,7 +219,7 @@ fn sparse_transform_preview_matches_committed_bounds_and_preserves_live_inputs()
         match first {
             semio_s_artifact_layout_layout_model::Frame::Rect{bounds,locked,..}
             |semio_s_artifact_layout_layout_model::Frame::Text{bounds,locked,..}
-            |semio_s_artifact_layout_layout_model::Frame::Image{bounds,locked,..}=>{
+            |semio_s_artifact_layout_layout_model::Frame::Image{bounds,locked,..}|semio_s_artifact_layout_layout_model::Frame::Card{bounds,locked,..}=>{
                 *bounds=original.clone();
                 *locked=case["locked"].as_bool();
             }

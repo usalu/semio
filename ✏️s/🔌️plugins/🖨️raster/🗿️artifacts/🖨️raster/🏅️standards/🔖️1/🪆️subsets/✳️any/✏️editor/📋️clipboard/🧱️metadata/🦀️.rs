@@ -1,13 +1,26 @@
 //! 🧱️ Builds a small versioned geometry record under original construction authority.
+use crate::geometry::{ClipboardLayerStyle, GEOMETRY_MAXIMUM_BYTES};
 use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext, close_original_effect_step, receive_original_retained_work};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, retained_clone::{RetainedCloneClose, retained_clone_grant_admits}};
 use semio_framework_value_control_contract::allocation::backing::allocate_exact_vector;
 use std::fmt::Write;
 
-const TEXT_CAPACITY: usize = 512;
+const TEXT_CAPACITY: usize = GEOMETRY_MAXIMUM_BYTES;
+const HEX_CHUNK: usize = 16;
+const HEX_PHASES: u8 = (semio_s_artifact_raster_raster_import_ingress::InlineText::CAPACITY / HEX_CHUNK) as u8;
+const NAME_PHASE: u8 = 12;
+const MASK_PHASE: u8 = NAME_PHASE + HEX_PHASES + 1;
+const MASK_TRANSFORM_PHASE: u8 = MASK_PHASE + 2;
+const MASK_KEY_PHASE: u8 = MASK_TRANSFORM_PHASE + 7;
+const END_PHASE: u8 = MASK_KEY_PHASE + HEX_PHASES + 3;
 const FRAGMENT_WORK: u64 = 64;
 
 struct Fragment { bytes: [u8; 64], len: usize }
+
+/// 🔢️ Writes one chunk of a text's hexadecimal form, nothing once the text is exhausted.
+fn hex_chunk(fragment: &mut Fragment, text: &str, chunk: u8) -> std::fmt::Result {
+    text.bytes().skip(usize::from(chunk) * HEX_CHUNK).take(HEX_CHUNK).try_for_each(|byte| write!(fragment, "{byte:02x}"))
+}
 
 impl Write for Fragment {
     fn write_str(&mut self, value: &str) -> std::fmt::Result {
@@ -24,6 +37,7 @@ pub struct ClipboardGeometryText {
     height: u32,
     origin: [u32; 2],
     transform: [f64; 6],
+    style: ClipboardLayerStyle,
     text: Option<String>,
     retirement: RetainedCloneClose,
     phase: u8,
@@ -32,11 +46,11 @@ pub struct ClipboardGeometryText {
 }
 
 impl ClipboardGeometryText {
-    pub fn new(width: u32, height: u32, origin: [u32; 2], transform: [f64; 6]) -> Result<Self, ValueError> {
-        if width == 0 || height == 0 || transform.iter().any(|value| !value.is_finite()) {
+    pub fn new(width: u32, height: u32, origin: [u32; 2], transform: [f64; 6], style: ClipboardLayerStyle) -> Result<Self, ValueError> {
+        if width == 0 || height == 0 || !(0.0..=1.0).contains(&style.opacity) || transform.iter().chain(style.mask.iter().flat_map(|mask| mask.transform.iter())).any(|value| !value.is_finite()) {
             return Err(ValueError::invariant("clipboard geometry is invalid"));
         }
-        Ok(Self { width, height, origin, transform, text: None, retirement: RetainedCloneClose::default(), phase: 0, taken: false, closing: false })
+        Ok(Self { width, height, origin, transform, style, text: None, retirement: RetainedCloneClose::default(), phase: 0, taken: false, closing: false })
     }
 
     pub fn advance(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
@@ -51,16 +65,21 @@ impl ClipboardGeometryText {
             }
             return Ok(false);
         }
-        if self.phase == 11 { return Ok(true); }
+        if self.phase == END_PHASE { return Ok(true); }
         if cx.should_yield() || cx.fuel_remaining() < FRAGMENT_WORK + 1 { return Ok(false); }
         let fragment = self.fragment()?;
+        if fragment.len == 0 {
+            cx.consume_fuel(1);
+            self.phase += 1;
+            return Ok(self.phase == END_PHASE);
+        }
         if !cx.charge_retained_item(fragment.len, 0, 0)? { return Ok(false); }
         cx.consume_fuel(FRAGMENT_WORK);
         let text = self.text.as_mut().expect("clipboard geometry allocation was admitted");
         if text.len() + fragment.len > TEXT_CAPACITY { return Err(ValueError::invariant("clipboard geometry exceeds its bound").into()); }
         text.push_str(std::str::from_utf8(&fragment.bytes[..fragment.len]).expect("geometry formatter writes UTF-8"));
         self.phase += 1;
-        Ok(self.phase == 11)
+        Ok(self.phase == END_PHASE)
     }
 
     fn allocate(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ValueError> {
@@ -77,13 +96,29 @@ impl ClipboardGeometryText {
 
     fn fragment(&self) -> Result<Fragment, ValueError> {
         let mut fragment = Fragment { bytes: [0; 64], len: 0 };
+        let mask = self.style.mask.as_ref();
+        let key = mask.and_then(|mask| mask.image_key.as_ref());
         match self.phase {
             0 => write!(&mut fragment, "{{\"version\":1,\"width\":{}", self.width),
             1 => write!(&mut fragment, ",\"height\":{}", self.height),
             2 => write!(&mut fragment, ",\"origin\":[{}", self.origin[0]),
             3 => write!(&mut fragment, ",{}],\"transform\":[", self.origin[1]),
-            4..=9 => write!(&mut fragment, "{}{:.17e}", if self.phase == 4 { "" } else { "," }, self.transform[(self.phase - 4) as usize]),
-            10 => write!(&mut fragment, "]}}"),
+            4..=9 => write!(&mut fragment, "{}{:.17e}", if self.phase == 4 { "" } else { "," }, self.transform[usize::from(self.phase - 4)]),
+            10 => write!(&mut fragment, "],\"opacity\":{:.9e},\"blendMode\":\"{}\"", self.style.opacity, self.style.blend_mode.name()),
+            11 => write!(&mut fragment, ",\"name\":\""),
+            phase if phase >= NAME_PHASE && phase < NAME_PHASE + HEX_PHASES => hex_chunk(&mut fragment, self.style.name.as_str(), phase - NAME_PHASE),
+            phase if phase == NAME_PHASE + HEX_PHASES => write!(&mut fragment, "\""),
+            MASK_PHASE => mask.map_or(Ok(()), |mask| write!(&mut fragment, ",\"mask\":[{},{},{},{},{}]", u8::from(mask.enabled), u8::from(mask.linked), u8::from(mask.invert), mask.width.unwrap_or(0), mask.height.unwrap_or(0))),
+            phase if phase == MASK_PHASE + 1 => mask.map_or(Ok(()), |_| write!(&mut fragment, ",\"maskTransform\":[")),
+            phase if phase >= MASK_TRANSFORM_PHASE && phase < MASK_TRANSFORM_PHASE + 6 => mask.map_or(Ok(()), |mask| {
+                let index = usize::from(phase - MASK_TRANSFORM_PHASE);
+                write!(&mut fragment, "{}{:.17e}", if index == 0 { "" } else { "," }, mask.transform[index])
+            }),
+            phase if phase == MASK_TRANSFORM_PHASE + 6 => mask.map_or(Ok(()), |_| write!(&mut fragment, "]")),
+            MASK_KEY_PHASE => key.map_or(Ok(()), |_| write!(&mut fragment, ",\"maskKey\":\"")),
+            phase if phase > MASK_KEY_PHASE && phase <= MASK_KEY_PHASE + HEX_PHASES => key.map_or(Ok(()), |key| hex_chunk(&mut fragment, key.as_str(), phase - MASK_KEY_PHASE - 1)),
+            phase if phase == MASK_KEY_PHASE + HEX_PHASES + 1 => key.map_or(Ok(()), |_| write!(&mut fragment, "\"")),
+            phase if phase == MASK_KEY_PHASE + HEX_PHASES + 2 => write!(&mut fragment, "}}"),
             _ => return Err(ValueError::invariant("clipboard geometry phase is invalid")),
         }.map_err(|_| ValueError::invariant("clipboard geometry fragment exceeds its bound"))?;
         Ok(fragment)
@@ -139,10 +174,16 @@ mod tests {
     use super::*;
     use semio_framework_pixels::{BlockingTurns, EffectTurns};
     use semio_framework_value::RetainedCloneGrant;
+    use crate::geometry::{ClipboardGeometry, ClipboardMask};
+    use semio_s_artifact_raster_raster_import_ingress::InlineText;
+
+    fn style(mask: Option<ClipboardMask>) -> ClipboardLayerStyle {
+        ClipboardLayerStyle { name: InlineText::truncated(&"\"ü\n".repeat(64)), opacity: 0.3, blend_mode: semio_s_artifact_raster_raster_model::RasterBlendMode::ColorDodge, mask }
+    }
 
     #[test]
     fn geometry_birth_is_single_and_respects_grant() {
-        let mut geometry = ClipboardGeometryText::new(7, 5, [0, 0], [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]).unwrap();
+        let mut geometry = ClipboardGeometryText::new(7, 5, [0, 0], [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], style(None)).unwrap();
         let mut turns = BlockingTurns::new(254);
         let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 64, maximum_capacity_bytes: TEXT_CAPACITY, maximum_release_bytes: TEXT_CAPACITY, maximum_depth: 1 };
         let denied = turns.turn(RetainedCloneGrant { maximum_capacity_bytes: 0, ..grant }, |effect| geometry.allocate(effect)).unwrap().unwrap();
@@ -158,18 +199,22 @@ mod tests {
     }
 
     #[test]
-    fn bounded_fragments_preserve_extreme_geometry() {
+    fn bounded_fragments_preserve_extreme_geometry_and_the_whole_layer_style() {
         let values = [f64::MAX, f64::MIN, f64::MIN_POSITIVE, -0.0, 1.25, -42.0];
-        let mut geometry = ClipboardGeometryText::new(u32::MAX, 7, [3, u32::MAX], values).unwrap();
-        let mut output = String::new();
-        for phase in 0..11 {
-            geometry.phase = phase;
-            let fragment = geometry.fragment().unwrap();
-            assert!(fragment.len <= 64);
-            output.push_str(std::str::from_utf8(&fragment.bytes[..fragment.len]).unwrap());
+        let key = InlineText::exact(&"k".repeat(InlineText::CAPACITY));
+        for mask in [None, Some(ClipboardMask { enabled: true, linked: false, invert: true, width: Some(u32::MAX), height: None, transform: values, image_key: key })] {
+            let style = style(mask);
+            let mut geometry = ClipboardGeometryText::new(u32::MAX, 7, [3, u32::MAX], values, style).unwrap();
+            let mut output = String::new();
+            for phase in 0..END_PHASE {
+                geometry.phase = phase;
+                let fragment = geometry.fragment().unwrap();
+                assert!(fragment.len <= 64);
+                output.push_str(std::str::from_utf8(&fragment.bytes[..fragment.len]).unwrap());
+            }
+            assert!(output.len() <= TEXT_CAPACITY);
+            assert_eq!(ClipboardGeometry::parse(&output).unwrap(), ClipboardGeometry { dimensions: [u32::MAX, 7], origin: [3, u32::MAX], transform: values, style });
+            geometry.begin_close();
         }
-        assert!(output.len() <= TEXT_CAPACITY);
-        assert_eq!(output, format!("{{\"version\":1,\"width\":{},\"height\":7,\"origin\":[3,{}],\"transform\":[{:.17e},{:.17e},{:.17e},{:.17e},{:.17e},{:.17e}]}}", u32::MAX, u32::MAX, values[0], values[1], values[2], values[3], values[4], values[5]));
-        geometry.begin_close();
     }
 }

@@ -6,7 +6,7 @@ use semio_framework_2d_text_font::work::slot;
 use semio_framework_value_persistent::list::PagedList;
 pub const DEFAULT_FAMILY:&str="Anta";
 pub struct FontSourceLocation{pub family:&'static str,pub id:&'static str,pub bytes:StaticFontBytes}
-pub static FONT_SOURCES:[FontSourceLocation;20]=[
+pub static FONT_SOURCES:[FontSourceLocation;22]=[
  FontSourceLocation{family:"Anta",id:"latin",bytes:StaticFontBytes(semio_font_anta_latin_regular::OUTLINE)},
  FontSourceLocation{family:"Anta",id:"latin-ext",bytes:StaticFontBytes(semio_font_anta_latin_ext_regular::OUTLINE)},
  FontSourceLocation{family:"Anta",id:"math",bytes:StaticFontBytes(semio_font_anta_math_regular::OUTLINE)},
@@ -15,6 +15,8 @@ pub static FONT_SOURCES:[FontSourceLocation;20]=[
  FontSourceLocation{family:"Kelly Slab",id:"latin-ext",bytes:StaticFontBytes(semio_font_kelly_slab_latin_ext_regular::OUTLINE)},
  FontSourceLocation{family:"Kelly Slab",id:"cyrillic",bytes:StaticFontBytes(semio_font_kelly_slab_cyrillic_regular::OUTLINE)},
  FontSourceLocation{family:"Share Tech Mono",id:"latin",bytes:StaticFontBytes(semio_font_share_tech_mono_latin_regular::OUTLINE)},
+ FontSourceLocation{family:"Libertinus Serif",id:"regular",bytes:StaticFontBytes(include_bytes!("../../../../📚️compiler/🌍️world/🔤️fonts/📖️LibertinusSerif-Regular.otf"))},
+ FontSourceLocation{family:"Libertinus Serif Italic",id:"italic",bytes:StaticFontBytes(include_bytes!("../../../../📚️compiler/🌍️world/🔤️fonts/🖋️LibertinusSerif-Italic.otf"))},
  FontSourceLocation{family:"Noto Emoji",id:"regions",bytes:StaticFontBytes(semio_font_noto_emoji_regions_regular::OUTLINE)},
  FontSourceLocation{family:"Noto Emoji",id:"flags",bytes:StaticFontBytes(semio_font_noto_emoji_flags_regular::OUTLINE)},
  FontSourceLocation{family:"Noto Emoji",id:"symbols",bytes:StaticFontBytes(semio_font_noto_emoji_symbols_regular::OUTLINE)},

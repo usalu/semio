@@ -544,6 +544,13 @@ type CopyElements {
   prefix: String!
 }
 
+type CopyElementsToStoreys {
+  ids: [String!]!
+  storeys: [String!]!
+  vector: Point2!
+  prefix: String!
+}
+
 type MirrorElements {
   ids: [String!]!
   line_start: Point2!
@@ -640,6 +647,22 @@ type SetZone {
 }
 
 type DeleteZone {
+  id: String!
+}
+
+type CreateGroup {
+  id: String!
+  group: Group!
+}
+
+type SetGroup {
+  id: String!
+  name: String
+  add: [String!]
+  remove: [String!]
+}
+
+type DeleteGroup {
   id: String!
 }
 
@@ -1191,7 +1214,7 @@ type SetFamilySolid {
   offset: ExprPoint3
 }
 
-union ModelMutation = CreateSupport | SetSupport | DeleteSupport | CreateLoadCase | SetLoadCase | DeleteLoadCase | CreateLoad | SetLoad | DeleteLoad |  CreateSite | DeleteSite | CreateBuilding | DeleteBuilding | CreateStorey | RenameStorey | SetStoreyHeight | SetStoreyLevel | DeleteStorey | CreateWall | DeleteWall | SetWallTop | SetStoreyCutHeight | CreateMaterial | DeleteMaterial | SetMaterial | CreateWallType | DeleteWallType | SetWallType | CreateSlabType | DeleteSlabType | SetSlabType | CreateRoofType | DeleteRoofType | SetRoofType | CreateColumnType | DeleteColumnType | SetColumnType | CreateBeamType | DeleteBeamType | SetBeamType | CreateWindowType | DeleteWindowType | SetWindowType | CreateDoorType | DeleteDoorType | SetDoorType | SetProjectInfo | SetSite | SetBuilding | CreateGridLine | DeleteGridLine | SetGridLine | SetWallAxis | SetWallBaseOffset | SetWallTypeOf | SetWallLocation | FlipWall | SplitWall | CreateCurtainWall | DeleteCurtainWall | SetCurtainWall | CreateColumn | DeleteColumn | SetColumn | CreateBeam | DeleteBeam | SetBeam | CreateSlab | DeleteSlab | SetSlabBoundary | SetSlab | CreateRoof | DeleteRoof | SetRoofFootprint | SetRoofShape | SetRoofTypeOf | CreateOpening | DeleteOpening | MoveOpening | SetOpening | CreateStair | DeleteStair | SetStair | CreateRailing | DeleteRailing | SetRailing | CreateSpace | DeleteSpace | SetSpace | MoveElements | RotateElements | DeleteElements | RenameElement | SetElementProperty | RemoveElementProperty | SetElementClassification | RemoveElementClassification | PlaceElements | SetElementStorey | SetElementPhase | SetWallEndJoin | CopyElements | MirrorElements | ArrayElements | AlignElements | OffsetWall | TrimExtendWall | SplitSlab | SplitBeam | CreateCeilingType | DeleteCeilingType | SetCeilingType | CreateCeiling | DeleteCeiling | SetCeilingBoundary | SetCeiling | CreateZone | SetZone | DeleteZone | CreateAreaScheme | SetAreaScheme | DeleteAreaScheme | CreateWallSweep | SetWallSweep | DeleteWallSweep | SetWallBaseSlab | CreateRamp | SetRamp | DeleteRamp | CreateComponent | SetComponent | DeleteComponent | SetComponentOverride | RemoveComponentOverride | CreateMepElement | SetMepElement | DeleteMepElement | CreateDimension | DeleteDimension | SetDimension | CreateTag | DeleteTag | SetTag | CreateTextNote | DeleteTextNote | SetTextNote | CreateLeader | DeleteLeader | SetLeader | CreateAnnotationStyle | DeleteAnnotationStyle | SetAnnotationStyle | CreateView | SetView | DeleteView | CreateSchedule | SetSchedule | DeleteSchedule | CreateSheet | SetSheet | DeleteSheet | CreateViewport | SetViewport | DeleteViewport | CreateSheetRevision | SetSheetRevision | DeleteSheetRevision | CreateClashSet | SetClashSet | DeleteClashSet | CreateRule | SetRule | DeleteRule | CreateIssue | SetIssue | DeleteIssue | CreateIssueComment | SetIssueComment | DeleteIssueComment | CreatePropertyTemplate | SetPropertyTemplate | DeletePropertyTemplate | CreateClassificationSystem | SetClassificationSystem | DeleteClassificationSystem | SetBeamAxis | SetColumnTilt | CreateCurtainWallType | SetCurtainWallType | DeleteCurtainWallType | SetCurtainWallTypeOf | SetCurtainWallGrid | CreateCurtainPanelOverride | SetCurtainPanelOverride | DeleteCurtainPanelOverride | SetSpaceConditions | RemoveSpaceConditions | SetTypeThermalData | CreateFamily | DeleteFamily | SetFamily | SetFamilyParameter | RemoveFamilyParameter | CreateFamilySolid | DeleteFamilySolid | SetFamilySolid
+union ModelMutation = CreateSupport | SetSupport | DeleteSupport | CreateLoadCase | SetLoadCase | DeleteLoadCase | CreateLoad | SetLoad | DeleteLoad |  CreateSite | DeleteSite | CreateBuilding | DeleteBuilding | CreateStorey | RenameStorey | SetStoreyHeight | SetStoreyLevel | DeleteStorey | CreateWall | DeleteWall | SetWallTop | SetStoreyCutHeight | CreateMaterial | DeleteMaterial | SetMaterial | CreateWallType | DeleteWallType | SetWallType | CreateSlabType | DeleteSlabType | SetSlabType | CreateRoofType | DeleteRoofType | SetRoofType | CreateColumnType | DeleteColumnType | SetColumnType | CreateBeamType | DeleteBeamType | SetBeamType | CreateWindowType | DeleteWindowType | SetWindowType | CreateDoorType | DeleteDoorType | SetDoorType | SetProjectInfo | SetSite | SetBuilding | CreateGridLine | DeleteGridLine | SetGridLine | SetWallAxis | SetWallBaseOffset | SetWallTypeOf | SetWallLocation | FlipWall | SplitWall | CreateCurtainWall | DeleteCurtainWall | SetCurtainWall | CreateColumn | DeleteColumn | SetColumn | CreateBeam | DeleteBeam | SetBeam | CreateSlab | DeleteSlab | SetSlabBoundary | SetSlab | CreateRoof | DeleteRoof | SetRoofFootprint | SetRoofShape | SetRoofTypeOf | CreateOpening | DeleteOpening | MoveOpening | SetOpening | CreateStair | DeleteStair | SetStair | CreateRailing | DeleteRailing | SetRailing | CreateSpace | DeleteSpace | SetSpace | MoveElements | RotateElements | DeleteElements | RenameElement | SetElementProperty | RemoveElementProperty | SetElementClassification | RemoveElementClassification | PlaceElements | SetElementStorey | SetElementPhase | SetWallEndJoin | CopyElements | CopyElementsToStoreys | MirrorElements | ArrayElements | AlignElements | OffsetWall | TrimExtendWall | SplitSlab | SplitBeam | CreateCeilingType | DeleteCeilingType | SetCeilingType | CreateCeiling | DeleteCeiling | SetCeilingBoundary | SetCeiling | CreateZone | SetZone | DeleteZone | CreateAreaScheme | SetAreaScheme | DeleteAreaScheme | CreateGroup | SetGroup | DeleteGroup | CreateWallSweep | SetWallSweep | DeleteWallSweep | SetWallBaseSlab | CreateRamp | SetRamp | DeleteRamp | CreateComponent | SetComponent | DeleteComponent | SetComponentOverride | RemoveComponentOverride | CreateMepElement | SetMepElement | DeleteMepElement | CreateDimension | DeleteDimension | SetDimension | CreateTag | DeleteTag | SetTag | CreateTextNote | DeleteTextNote | SetTextNote | CreateLeader | DeleteLeader | SetLeader | CreateAnnotationStyle | DeleteAnnotationStyle | SetAnnotationStyle | CreateView | SetView | DeleteView | CreateSchedule | SetSchedule | DeleteSchedule | CreateSheet | SetSheet | DeleteSheet | CreateViewport | SetViewport | DeleteViewport | CreateSheetRevision | SetSheetRevision | DeleteSheetRevision | CreateClashSet | SetClashSet | DeleteClashSet | CreateRule | SetRule | DeleteRule | CreateIssue | SetIssue | DeleteIssue | CreateIssueComment | SetIssueComment | DeleteIssueComment | CreatePropertyTemplate | SetPropertyTemplate | DeletePropertyTemplate | CreateClassificationSystem | SetClassificationSystem | DeleteClassificationSystem | SetBeamAxis | SetColumnTilt | CreateCurtainWallType | SetCurtainWallType | DeleteCurtainWallType | SetCurtainWallTypeOf | SetCurtainWallGrid | CreateCurtainPanelOverride | SetCurtainPanelOverride | DeleteCurtainPanelOverride | SetSpaceConditions | RemoveSpaceConditions | SetTypeThermalData | CreateFamily | DeleteFamily | SetFamily | SetFamilyParameter | RemoveFamilyParameter | CreateFamilySolid | DeleteFamilySolid | SetFamilySolid
 
 # 🦴️ Authored structural analysis schema
 type StructuralLocation { Point: PointLocation, Line: LineLocation, Area: Boolean }

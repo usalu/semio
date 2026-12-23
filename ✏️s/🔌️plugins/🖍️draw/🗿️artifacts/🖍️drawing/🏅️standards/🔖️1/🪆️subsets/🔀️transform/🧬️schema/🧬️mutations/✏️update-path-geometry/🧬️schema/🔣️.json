@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/transform/mutation/update-path-geometry/schema.json",
   "title": "UpdatePathGeometry",
+  "x-semio-ui": {
+    "label": {
+      "en": "Update path geometry",
+      "de": "Pfadgeometrie ändern"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

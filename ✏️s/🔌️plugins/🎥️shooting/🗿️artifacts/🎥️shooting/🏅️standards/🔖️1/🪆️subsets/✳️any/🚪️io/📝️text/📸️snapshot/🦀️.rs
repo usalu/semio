@@ -344,32 +344,46 @@ pub fn shooting_icon_render_request_json(snapshot: &ShootingSnapshot, shot: &Sho
         },
     });
     if let Some(object) = value.as_object_mut() {
-        if shot.format == "svg" {
-            let drawing = shot.drawing.clone().unwrap_or_default();
-            let mut style = json!({
-                "background": drawing.background,
-                "fill": drawing.fill,
-                "fillOpacity": drawing.fill_opacity,
-                "visibleLines": drawing.visible_lines,
-                "hiddenLines": drawing.hidden_lines,
-                "outlineLines": drawing.outline_lines,
-                "visibleColor": drawing.visible_color.as_str(),
-                "hiddenColor": drawing.hidden_color.as_str(),
-                "outlineColor": drawing.outline_color.as_str(),
-                "visibleWidth": drawing.visible_width,
-                "hiddenWidth": drawing.hidden_width,
-                "outlineWidth": drawing.outline_width,
-                "lineEasing": drawing.line_easing,
-                "creaseAngle": drawing.crease_angle,
-                "intersectionLines": drawing.intersection_lines,
-                "fillStyle": drawing.fill_style.as_str(),
-                "fillTones": drawing.fill_tones,
-                "layerMappings": drawing.layer_mappings.iter().map(layer_mapping_request_value).collect::<Vec<Value>>(),
-            });
-            if let (Some(fields), Some(color)) = (style.as_object_mut(), drawing.fill_color.as_deref()) {
-                fields.insert("fillColor", json!(color));
+        let drawing = shot.drawing.clone().unwrap_or_default();
+        let mut style = json!({
+            "background": drawing.background,
+            "fill": drawing.fill,
+            "fillOpacity": drawing.fill_opacity,
+            "visibleLines": drawing.visible_lines,
+            "hiddenLines": drawing.hidden_lines,
+            "outlineLines": drawing.outline_lines,
+            "visibleColor": drawing.visible_color.as_str(),
+            "hiddenColor": drawing.hidden_color.as_str(),
+            "outlineColor": drawing.outline_color.as_str(),
+            "visibleWidth": drawing.visible_width,
+            "hiddenWidth": drawing.hidden_width,
+            "outlineWidth": drawing.outline_width,
+            "lineEasing": drawing.line_easing,
+            "creaseAngle": drawing.crease_angle,
+            "intersectionLines": drawing.intersection_lines,
+            "fillStyle": drawing.fill_style.as_str(),
+            "fillTones": drawing.fill_tones,
+            "layerMappings": drawing.layer_mappings.iter().map(layer_mapping_request_value).collect::<Vec<Value>>(),
+        });
+        if let (Some(fields), Some(color)) = (style.as_object_mut(), drawing.fill_color.as_deref()) {
+            fields.insert("fillColor", json!(color));
+        }
+        if let (Some(fields), Some(width)) = (style.as_object_mut(), drawing.section_width) {
+            fields.insert("sectionWidth", json!(width));
+        }
+        object.insert("drawing", style);
+        if let Some(section) = &shot.section {
+            let mut cut = json!({ "origin": vec3(section.origin), "normal": vec3(section.normal), "hatch": section.hatch.as_str() });
+            if let (Some(fields), Some(fill)) = (cut.as_object_mut(), section.fill.as_deref()) {
+                fields.insert("fill", json!(fill));
             }
-            object.insert("drawing", style);
+            object.insert("section", cut);
+        }
+        if let Some(resolution) = shot.resolution {
+            object.insert("resolution", json!(resolution));
+        }
+        if let Some(scale) = shot.scale {
+            object.insert("scale", json!(scale));
         }
         let background = shot.background.clone().unwrap_or_else(|| scene.background.clone());
         if !is_transparent_shooting_background(&background) {

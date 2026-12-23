@@ -120,19 +120,19 @@ impl ArtifactViewer for Wfc3dViewer {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_with_transient(body_key, doc, &Self::Transient::default(), view_state.locale, view_state.terminology)
+        render_with_transient(body_key, doc, &Self::Transient::default(), view_state.locale, view_state.terminology, semio_plugin::WindowResourceRequests::scene(view_state, body_key))
     }
     fn render_with_request_context(_owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel, transient: &semio_plugin::TransientView<'_, Self::Transient>, _interaction: &semio_plugin::app::InteractionView<'_>, _cx: &mut semio_framework_job::StepContext<'_>) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        render_with_transient(body_key, doc, transient.snapshot, view_state.locale, view_state.terminology).map(Some).map_err(Into::into)
+        render_with_transient(body_key, doc, transient.snapshot, view_state.locale, view_state.terminology, semio_plugin::WindowResourceRequests::scene(view_state, body_key)).map(Some).map_err(Into::into)
     }
 
 }
 
 /// 🖼️ The read-only render, as a PURE function of the document — `render`'s `ArtifactView` adapter
 /// cannot be built outside the framework, so the body lives here where a test can reach it.
-pub fn render_body(body_key: &str, document: &Wfc3dSnapshot, transient: &crate::editor::wfc3d::transient::Wfc3dTransient, revision: Option<&[u8;32]>, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+pub fn render_body(body_key: &str, document: &Wfc3dSnapshot, transient: &crate::editor::wfc3d::transient::Wfc3dTransient, revision: Option<&[u8;32]>, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology, requests: Option<semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     match body_key {
-        preview::WFC_3D_VIEW_BODY => preview::render(document, transient, revision, locale, terminology).map(semio_plugin::built_to_component_tree),
+        preview::WFC_3D_VIEW_BODY => preview::render(document, transient, revision, locale, terminology, requests).map(semio_plugin::built_to_component_tree),
         _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
     }
 }
@@ -158,4 +158,4 @@ mod tests;
 //#endregion 🧪️Tests
 
 /// 🪪️ The mounted read-only adapter binds cached output to its actual render authority.
-pub fn render_with_transient(body_key: &str, doc: &ArtifactView<'_, Wfc3dSnapshot>, transient: &crate::editor::wfc3d::transient::Wfc3dTransient, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> { render_body(body_key, doc.snapshot, transient, doc.render_operation_ref().map(|operation| &operation.canonical_base_revision), locale, terminology) }
+pub fn render_with_transient(body_key: &str, doc: &ArtifactView<'_, Wfc3dSnapshot>, transient: &crate::editor::wfc3d::transient::Wfc3dTransient, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology, requests: Option<semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> { render_body(body_key, doc.snapshot, transient, doc.render_operation_ref().map(|operation| &operation.canonical_base_revision), locale, terminology, requests) }

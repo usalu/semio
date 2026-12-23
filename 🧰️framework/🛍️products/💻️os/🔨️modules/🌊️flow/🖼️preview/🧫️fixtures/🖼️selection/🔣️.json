@@ -1,0 +1,549 @@
+{
+ "cases": [
+  {
+   "name": "nothing selected shows every node with preview on in widget order",
+   "widgets": [
+    "circle",
+    "numbers",
+    "box",
+    "relay",
+    "sink"
+   ],
+   "previewOff": [],
+   "selected": [],
+   "eval": {
+    "circle": {
+     "out": {
+      "drawing": {
+       "$schema": "draw.drawing",
+       "handle": "drawing-1",
+       "kind": "path"
+      }
+     }
+    },
+    "numbers": {
+     "out": {
+      "value": {
+       "$schema": "number",
+       "value": 3
+      }
+     }
+    },
+    "box": {
+     "out": {
+      "solid": {
+       "$schema": "face",
+       "handle": "solid-1"
+      },
+      "anchor": {
+       "$schema": "point",
+       "x": 1,
+       "y": 2,
+       "z": 3
+      }
+     }
+    },
+    "relay": {
+     "out": {
+      "value": {
+       "$schema": "face",
+       "handle": "solid-1"
+      }
+     }
+    },
+    "sink": {
+     "in": {
+      "shape": {
+       "$schema": "draw.drawing",
+       "handle": "drawing-2",
+       "kind": "path"
+      }
+     },
+     "out": {}
+    }
+   },
+   "expected": {
+    "mode": "geometry",
+    "items": [
+     "circle@drawing#0:drawing",
+     "box@anchor#0:point",
+     "box@solid#0:handle",
+     "sink@shape#0:drawing"
+    ]
+   }
+  },
+  {
+   "name": "preview off hides a node",
+   "widgets": [
+    "circle",
+    "numbers",
+    "box",
+    "relay",
+    "sink"
+   ],
+   "previewOff": [
+    "box",
+    "relay"
+   ],
+   "selected": [],
+   "eval": {
+    "circle": {
+     "out": {
+      "drawing": {
+       "$schema": "draw.drawing",
+       "handle": "drawing-1",
+       "kind": "path"
+      }
+     }
+    },
+    "numbers": {
+     "out": {
+      "value": {
+       "$schema": "number",
+       "value": 3
+      }
+     }
+    },
+    "box": {
+     "out": {
+      "solid": {
+       "$schema": "face",
+       "handle": "solid-1"
+      },
+      "anchor": {
+       "$schema": "point",
+       "x": 1,
+       "y": 2,
+       "z": 3
+      }
+     }
+    },
+    "relay": {
+     "out": {
+      "value": {
+       "$schema": "face",
+       "handle": "solid-1"
+      }
+     }
+    },
+    "sink": {
+     "in": {
+      "shape": {
+       "$schema": "draw.drawing",
+       "handle": "drawing-2",
+       "kind": "path"
+      }
+     },
+     "out": {}
+    }
+   },
+   "expected": {
+    "mode": "drawing",
+    "items": [
+     "circle@drawing#0:drawing",
+     "sink@shape#0:drawing"
+    ]
+   }
+  },
+  {
+   "name": "a selection wins over preview off and keeps widget order",
+   "widgets": [
+    "circle",
+    "numbers",
+    "box",
+    "relay",
+    "sink"
+   ],
+   "previewOff": [
+    "relay"
+   ],
+   "selected": [
+    "relay",
+    "circle"
+   ],
+   "eval": {
+    "circle": {
+     "out": {
+      "drawing": {
+       "$schema": "draw.drawing",
+       "handle": "drawing-1",
+       "kind": "path"
+      }
+     }
+    },
+    "numbers": {
+     "out": {
+      "value": {
+       "$schema": "number",
+       "value": 3
+      }
+     }
+    },
+    "box": {
+     "out": {
+      "solid": {
+       "$schema": "face",
+       "handle": "solid-1"
+      },
+      "anchor": {
+       "$schema": "point",
+       "x": 1,
+       "y": 2,
+       "z": 3
+      }
+     }
+    },
+    "relay": {
+     "out": {
+      "value": {
+       "$schema": "face",
+       "handle": "solid-1"
+      }
+     }
+    },
+    "sink": {
+     "in": {
+      "shape": {
+       "$schema": "draw.drawing",
+       "handle": "drawing-2",
+       "kind": "path"
+      }
+     },
+     "out": {}
+    }
+   },
+   "expected": {
+    "mode": "geometry",
+    "items": [
+     "circle@drawing#0:drawing",
+     "relay@value#0:handle"
+    ]
+   }
+  },
+  {
+   "name": "a selection of ids that are not widgets falls back to preview on",
+   "widgets": [
+    "circle",
+    "numbers",
+    "box",
+    "relay",
+    "sink"
+   ],
+   "previewOff": [
+    "box",
+    "relay",
+    "sink"
+   ],
+   "selected": [
+    "gone"
+   ],
+   "eval": {
+    "circle": {
+     "out": {
+      "drawing": {
+       "$schema": "draw.drawing",
+       "handle": "drawing-1",
+       "kind": "path"
+      }
+     }
+    },
+    "numbers": {
+     "out": {
+      "value": {
+       "$schema": "number",
+       "value": 3
+      }
+     }
+    },
+    "box": {
+     "out": {
+      "solid": {
+       "$schema": "face",
+       "handle": "solid-1"
+      },
+      "anchor": {
+       "$schema": "point",
+       "x": 1,
+       "y": 2,
+       "z": 3
+      }
+     }
+    },
+    "relay": {
+     "out": {
+      "value": {
+       "$schema": "face",
+       "handle": "solid-1"
+      }
+     }
+    },
+    "sink": {
+     "in": {
+      "shape": {
+       "$schema": "draw.drawing",
+       "handle": "drawing-2",
+       "kind": "path"
+      }
+     },
+     "out": {}
+    }
+   },
+   "expected": {
+    "mode": "drawing",
+    "items": [
+     "circle@drawing#0:drawing"
+    ]
+   }
+  },
+  {
+   "name": "nodes without shapes give an empty preview",
+   "widgets": [
+    "circle",
+    "numbers",
+    "box",
+    "relay",
+    "sink"
+   ],
+   "previewOff": [],
+   "selected": [
+    "numbers"
+   ],
+   "eval": {
+    "circle": {
+     "out": {
+      "drawing": {
+       "$schema": "draw.drawing",
+       "handle": "drawing-1",
+       "kind": "path"
+      }
+     }
+    },
+    "numbers": {
+     "out": {
+      "value": {
+       "$schema": "number",
+       "value": 3
+      }
+     }
+    },
+    "box": {
+     "out": {
+      "solid": {
+       "$schema": "face",
+       "handle": "solid-1"
+      },
+      "anchor": {
+       "$schema": "point",
+       "x": 1,
+       "y": 2,
+       "z": 3
+      }
+     }
+    },
+    "relay": {
+     "out": {
+      "value": {
+       "$schema": "face",
+       "handle": "solid-1"
+      }
+     }
+    },
+    "sink": {
+     "in": {
+      "shape": {
+       "$schema": "draw.drawing",
+       "handle": "drawing-2",
+       "kind": "path"
+      }
+     },
+     "out": {}
+    }
+   },
+   "expected": {
+    "mode": "empty",
+    "items": []
+   }
+  },
+  {
+   "name": "lists keep numeric order and nested lists item by item",
+   "widgets": [
+    "many"
+   ],
+   "previewOff": [],
+   "selected": [],
+   "eval": {
+    "many": {
+     "out": {
+      "items": {
+       "$schema": "list",
+       "0": {
+        "$schema": "draw.drawing",
+        "handle": "d-0",
+        "kind": "path"
+       },
+       "1": {
+        "$schema": "draw.drawing",
+        "handle": "d-1",
+        "kind": "path"
+       },
+       "2": {
+        "$schema": "draw.drawing",
+        "handle": "d-2",
+        "kind": "path"
+       },
+       "3": {
+        "$schema": "draw.drawing",
+        "handle": "d-3",
+        "kind": "path"
+       },
+       "4": {
+        "$schema": "draw.drawing",
+        "handle": "d-4",
+        "kind": "path"
+       },
+       "5": {
+        "$schema": "draw.drawing",
+        "handle": "d-5",
+        "kind": "path"
+       },
+       "6": {
+        "$schema": "draw.drawing",
+        "handle": "d-6",
+        "kind": "path"
+       },
+       "7": {
+        "$schema": "draw.drawing",
+        "handle": "d-7",
+        "kind": "path"
+       },
+       "8": {
+        "$schema": "draw.drawing",
+        "handle": "d-8",
+        "kind": "path"
+       },
+       "9": {
+        "$schema": "draw.drawing",
+        "handle": "d-9",
+        "kind": "path"
+       },
+       "10": {
+        "$schema": "draw.drawing",
+        "handle": "d-10",
+        "kind": "path"
+       }
+      },
+      "nested": {
+       "$schema": "list",
+       "0": {
+        "$schema": "list",
+        "0": {
+         "$schema": "point",
+         "x": 0,
+         "y": 0,
+         "z": 0
+        },
+        "1": {
+         "$schema": "point",
+         "x": 1,
+         "y": 0,
+         "z": 0
+        }
+       },
+       "1": {
+        "$schema": "list"
+       },
+       "2": {
+        "$schema": "list",
+        "0": {
+         "$schema": "point",
+         "x": 2,
+         "y": 0,
+         "z": 0
+        }
+       }
+      }
+     }
+    }
+   },
+   "expected": {
+    "mode": "geometry",
+    "items": [
+     "many@items#0:drawing",
+     "many@items#1:drawing",
+     "many@items#2:drawing",
+     "many@items#3:drawing",
+     "many@items#4:drawing",
+     "many@items#5:drawing",
+     "many@items#6:drawing",
+     "many@items#7:drawing",
+     "many@items#8:drawing",
+     "many@items#9:drawing",
+     "many@items#10:drawing",
+     "many@nested#0:point",
+     "many@nested#1:point",
+     "many@nested#2:point"
+    ]
+   }
+  },
+  {
+   "name": "records and arrays are walked in name and position order, invalid leaves are skipped",
+   "widgets": [
+    "mix"
+   ],
+   "previewOff": [],
+   "selected": [],
+   "eval": {
+    "mix": {
+     "out": {
+      "record": {
+       "b": [
+        {
+         "$schema": "draw.drawing",
+         "handle": "d-b0",
+         "kind": "path"
+        },
+        {
+         "$schema": "draw.drawing",
+         "handle": "d-b1",
+         "kind": "path"
+        }
+       ],
+       "a": {
+        "$schema": "vector",
+        "x": 1,
+        "y": 0,
+        "z": 0
+       }
+      },
+      "tail": {
+       "$schema": "plane",
+       "origin": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+       }
+      },
+      "z": {
+       "$schema": "mesh",
+       "preview": "AA==",
+       "data": "BB=="
+      },
+      "zz": {
+       "$schema": "edge",
+       "handle": "not-a-handle"
+      }
+     }
+    }
+   },
+   "expected": {
+    "mode": "geometry",
+    "items": [
+     "mix@record#0:vector",
+     "mix@record#1:drawing",
+     "mix@record#2:drawing",
+     "mix@z#0:mesh"
+    ]
+   }
+  }
+ ]
+}

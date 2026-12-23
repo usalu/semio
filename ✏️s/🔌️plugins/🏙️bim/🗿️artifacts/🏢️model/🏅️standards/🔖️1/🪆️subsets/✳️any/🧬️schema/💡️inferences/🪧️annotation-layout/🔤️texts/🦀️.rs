@@ -85,8 +85,8 @@ fn anchored(at: Point2, rotation: f64, text: &str, height: f64) -> TextAnchor {
 }
 
 /// 🏷️ The layout of one tag: its text from the element and its position at the offset from the reference point of the element.
-pub fn tag_layout(snapshot: &ModelSnapshot, tag: &Tag) -> TagLayout {
-    let style = marks_of(snapshot, &tag.style);
+pub fn tag_layout(snapshot: &ModelSnapshot, tag: &Tag, scale: u32) -> TagLayout {
+    let style = marks_of(snapshot, &tag.style, scale);
     let reference = reference_point(snapshot, &tag.element);
     let origin = reference.unwrap_or(Point2 { x: 0.0, y: 0.0 });
     let text = tag_text(snapshot, tag, &style);
@@ -95,15 +95,15 @@ pub fn tag_layout(snapshot: &ModelSnapshot, tag: &Tag) -> TagLayout {
 }
 
 /// 🗒️ The layout of one text note.
-pub fn note_layout(snapshot: &ModelSnapshot, note: &TextNote) -> NoteLayout {
-    let style = marks_of(snapshot, &note.style);
+pub fn note_layout(snapshot: &ModelSnapshot, note: &TextNote, scale: u32) -> NoteLayout {
+    let style = marks_of(snapshot, &note.style, scale);
     let at = anchored(note.position, note.rotation, &note.text, style.text_height);
     NoteLayout { style, at, text: note.text.clone() }
 }
 
 /// ↗️ The layout of one leader: the tip on its anchor and the text at the offset from the tip.
-pub fn leader_layout(snapshot: &ModelSnapshot, inputs: &Inputs<'_>, leader: &Leader) -> LeaderLayout {
-    let style = marks_of(snapshot, &leader.style);
+pub fn leader_layout(snapshot: &ModelSnapshot, inputs: &Inputs<'_>, leader: &Leader, scale: u32) -> LeaderLayout {
+    let style = marks_of(snapshot, &leader.style, scale);
     let resolved = resolve(snapshot, inputs, &leader.anchor);
     let tip = resolved.as_ref().map(|reference| reference.pick()).unwrap_or(Point2 { x: 0.0, y: 0.0 });
     let at = anchored(Point2 { x: tip.x + leader.offset.x, y: tip.y + leader.offset.y }, 0.0, &leader.text, style.text_height);

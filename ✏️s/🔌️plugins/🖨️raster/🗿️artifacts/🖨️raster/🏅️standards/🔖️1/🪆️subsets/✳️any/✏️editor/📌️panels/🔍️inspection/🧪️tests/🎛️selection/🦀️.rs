@@ -9,7 +9,7 @@ fn inspector_stages_every_filter_with_its_authoritative_amount_bounds() {
     let id = layer_node_id(&document.layers[0]).to_owned();
     for labels in [&RasterPlayLabels::NATIVE_EN, &RasterPlayLabels::NATIVE_DE] {
         for row in fixture["cases"].as_array().unwrap() {
-            let config = RasterConfig { filter_kind: row["filter"].as_str().unwrap().into(), filter_amount: row["amount"].as_f64().unwrap(), ..Default::default() };
+            let config = RasterConfig { filter_kind: row["filter"].as_str().unwrap().into(), filter_params: Some(semio_framework_value::DslValue::from(row["params"].clone())), ..Default::default() };
             let tree = render(&document, &config, &[id.clone()], labels).unwrap();
             let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
             let projection: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -27,14 +27,14 @@ fn inspector_stages_every_filter_with_its_authoritative_amount_bounds() {
                         amount_found = true;
                         assert_eq!(node["component"]["min"], row["min"]);
                         assert_eq!(node["component"]["max"], row["max"]);
-                        assert_eq!(node["bindings"][0]["action"]["name"], "setFilterAmount");
+                        assert_eq!(node["bindings"][0]["action"]["name"], "setFilterParameter");
                         assert_eq!(node["bindings"][0]["trigger"], "commit");
                     }
                     "raster-inspector.apply-filter" => {
                         apply_found = true;
                         assert_eq!(node["component"]["target"]["activation"], "applyFilter");
-                        assert_eq!(node["component"]["target"]["args"]["filter"], row["filter"]);
-                        assert_eq!(node["component"]["target"]["args"]["amount"], row["amount"]);
+                        assert_eq!(node["component"]["target"]["args"]["filter"], "currentFilterConfiguration");
+                        assert_eq!(node["component"]["target"]["args"]["params"], serde_json::json!({}));
                     }
                     _ => {}
                 }
@@ -85,29 +85,28 @@ fn inspector_pixel_actions_match_the_neutral_semantic_contract() {
 #[test]
 fn inspector_projects_selected_properties_and_foreground_in_both_languages() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/🔣️.json")).unwrap();
-    let mut document: RasterDocument = semio_framework_pack_json::from_json_str(r#"{"schema":"raster.document","id":"inspection","title":"Inspection","layers":[{"kind":"pixel","id":"paint.foreground","name":"123","mask":null,"width":32,"height":32,"imageKey":null},{"kind":"pixel","id":"paint.background","name":"Background","mask":null,"width":64,"height":64,"imageKey":null}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut document: RasterDocument = semio_framework_pack_json::from_json_str(r#"{"schema":"raster.document","id":"inspection","title":"Inspection","canvas":{"x":-256.0,"y":-256.0,"width":512,"height":512},"layers":[{"kind":"pixel","id":"paint.foreground","name":"123","mask":null,"width":32,"height":32,"imageKey":null},{"kind":"pixel","id":"paint.background","name":"Background","mask":null,"width":64,"height":64,"imageKey":null}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     for (locale,labels) in [("en",&RasterPlayLabels::NATIVE_EN),("de",&RasterPlayLabels::NATIVE_DE)] {
         for case in fixture["cases"].as_array().unwrap() {
             let ids: Vec<String> = serde_json::from_value(case["selection"].clone()).unwrap();
             if let semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { mask, .. } = &mut document.layers[0] {
                 *mask = case.get("mask").map(|value| semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
             }
-            let node = render(&document, &RasterConfig::default(), &ids, labels).unwrap();
+            let expected = &fixture["singlePixelSections"][if case.get("mask").is_some() { "masked" } else { "unmasked" }];
+            let config = RasterConfig { paint_target: expected["paintTarget"].as_str().unwrap().into(), ..Default::default() };
+            let node = render(&document, &config, &ids, labels).unwrap();
             if ids.len() == 1 {
-                let expected = &fixture["singlePixelSections"][if case.get("mask").is_some() { "masked" } else { "unmasked" }];
                 let mut pending = vec![&node];
                 let mut found = 0;
                 while let Some(item) = pending.pop() {
-                    for section in ["properties", "operations"] {
-                        if item.key.as_str() == format!("{ROOT}.{section}") {
-                            assert_eq!(item.children.len(), expected[section].as_u64().unwrap() as usize);
-                            assert!(item.children.len() <= semio_ui_contract::UI_FIXED_LIST_ITEMS);
-                            found += 1;
-                        }
+                    if let Some(section) = item.key.as_str().strip_prefix(&format!("{ROOT}.")).and_then(|key| expected["sections"].get(key)) {
+                        assert_eq!(item.children.len(), section.as_u64().unwrap() as usize, "{}", item.key.as_str());
+                        assert!(item.children.len() <= semio_ui_contract::UI_FIXED_LIST_ITEMS);
+                        found += 1;
                     }
                     pending.extend(item.children.iter());
                 }
-                assert_eq!(found, 2);
+                assert_eq!(found, expected["sections"].as_object().unwrap().len());
             }
             let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
             let projection: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -130,8 +129,9 @@ fn inspector_projects_selected_properties_and_foreground_in_both_languages() {
                 }
                 pending.extend(node["children"].as_array().unwrap());
             }
-            assert!(text.contains("setBrushColor"));
-            assert!(text.contains(labels.foreground.as_str()));
+            let colored = ids.is_empty() || config.paint_target == "pixels";
+            assert_eq!(text.contains("setBrushColor"), colored);
+            assert_eq!(text.contains(labels.foreground.as_str()), colored);
             assert_eq!(text.contains("patchLayers"), !ids.is_empty());
             for field in case["fields"].as_array().unwrap() {
                 assert!(text.contains(&format!("raster-inspector.{}.input", field.as_str().unwrap())), "{text}");
@@ -162,7 +162,8 @@ async fn inspector_mask_dimensions_resolve_the_attached_image() {
 }
 
 #[test]
-fn inspector_adjustment_parameters_are_localized_bounded_commit_controls() {
+fn inspector_adjustment_parameters_are_localized_bounded_live_controls() {
+    let editing:serde_json::Value=serde_json::from_str(include_str!("../../../../🎛️controls/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../🧬️schema/🧬️mutations/🎛️change-layer-adjustment-parameter/🧪️tests/🔣️.json")).unwrap();
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
     let layer=semio_s_artifact_raster_raster_model::create_layer_of_kind("adjustment");
@@ -173,7 +174,7 @@ fn inspector_adjustment_parameters_are_localized_bounded_commit_controls() {
         let projection:serde_json::Value=serde_json::from_str(&text).unwrap();let mut pending=vec![&projection];let mut controls=0;
         while let Some(node)=pending.pop() {
             if ["raster-inspector.brightness.input","raster-inspector.contrast.input"].contains(&node["key"].as_str().unwrap_or("")) {
-                assert_eq!(node["component"]["min"],-1.0);assert_eq!(node["component"]["max"],1.0);assert_eq!(node["component"]["step"],0.01);assert_eq!(node["component"]["value"],"0");assert_eq!(node["bindings"][0]["trigger"],"commit");controls+=1;
+                assert_eq!(node["component"]["min"],-1.0);assert_eq!(node["component"]["max"],1.0);assert_eq!(node["component"]["step"],0.01);assert_eq!(node["component"]["value"],"0");assert_eq!(node["bindings"][0]["trigger"],editing["adjustmentField"]["trigger"]);assert_eq!(node["component"]["commit"],editing["adjustmentField"]["commit"]);controls+=1;
             }
             pending.extend(node["children"].as_array().unwrap());
         }
@@ -204,6 +205,20 @@ fn inspector_offers_localized_merge_only_for_supported_sibling_selection() {
 }
 
 #[test]
+fn inspector_offers_every_other_group_as_a_keyboard_drop_target() {
+    let group=|id:&str,children:serde_json::Value|serde_json::json!({"kind":"group","id":id,"name":id,"visible":true,"locked":false,"opacity":1,"blendMode":"normal","transform":{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0},"mask":null,"children":children});
+    let layers=serde_json::json!([group("home",serde_json::json!([group("moved",serde_json::json!([group("inner",serde_json::json!([]))]))])),group("away",serde_json::json!([]))]);
+    let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&layers.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for (labels,title) in [(&RasterPlayLabels::NATIVE_EN,"Move into away"),(&RasterPlayLabels::NATIVE_DE,"In away verschieben")] {
+        let tree=render(&document,&RasterConfig::default(),&["moved".to_owned()],labels).unwrap();
+        let text=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+        assert!(text.contains(title),"{text}");
+        for absent in ["move-into.home","move-into.moved","move-into.inner"] {assert!(!text.contains(absent),"{absent}: {text}");}
+    }
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
+}
+
+#[test]
 fn inspector_protection_controls_follow_the_neutral_capabilities() {
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
@@ -217,7 +232,7 @@ fn inspector_protection_controls_follow_the_neutral_capabilities() {
                     "raster-inspector.locked.input"=>{lock_found=true;Some(case["expected"]["canChangeLock"].as_bool().unwrap())},
                     "raster-inspector.visible.input"=>Some(true),
                     "raster-inspector.name.input"|"raster-inspector.opacity.input"|"raster-inspector.maskPresent.input"=>Some(case["expected"]["editable"].as_bool().unwrap()),
-                    "raster-inspector.transformX.input"|"raster-inspector.transformScaleX.input"|"raster-inspector.transformScaleY.input"|"raster-inspector.transformRotation.input"|"raster-inspector.transformShearX.input"|"raster-inspector.width.input"=>Some(case["expected"]["structural"].as_bool().unwrap()),
+                    "raster-inspector.transformX.input"|"raster-inspector.transformScaleX.input"|"raster-inspector.transformScaleY.input"|"raster-inspector.transformRotation.input"|"raster-inspector.transformShearX.input"|"raster-inspector.transformSkewY.input"|"raster-inspector.width.input"=>Some(case["expected"]["structural"].as_bool().unwrap()),
                     _=>None,
                 };
                 if let Some(enabled)=enabled {assert_eq!(node.disabled,!enabled,"{} {key}",case["id"]);}
@@ -306,6 +321,63 @@ fn inspector_exposes_semantic_selection_actions() {
                 pending.extend(node["children"].as_array().unwrap());
             }
             assert!(found, "{key}");
+        }
+    }
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
+}
+
+#[test]
+fn inspector_offers_document_sections_only_without_a_selection() {
+    let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+    document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel"));
+    let id = layer_node_id(&document.layers[0]).to_owned();
+    for labels in [&RasterPlayLabels::NATIVE_EN, &RasterPlayLabels::NATIVE_DE] {
+        for (ids, offered) in [(vec![], true), (vec![id.clone()], false)] {
+            let tree = render(&document, &RasterConfig::default(), &ids, labels).unwrap();
+            let mut pending = vec![&tree];
+            let (mut nodes, mut sections) = (0, 0);
+            while let Some(node) = pending.pop() {
+                nodes += 1;
+                sections += ["view", "canvas-size", "image-size"].iter().filter(|section| node.key.as_str() == format!("{ROOT}.{section}")).count();
+                pending.extend(node.children.iter());
+            }
+            assert_eq!(sections, if offered { 3 } else { 0 });
+            assert!(nodes <= semio_ui_contract::UI_DOCUMENT_NODES, "{nodes}");
+            let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+            for command in ["setViewAid", "setSizeOption", "changeCanvasSize", "resizeImage"] { assert_eq!(text.contains(command), offered, "{command}"); }
+        }
+    }
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
+}
+
+#[test]
+fn inspector_renders_a_masked_pixel_layer_within_the_list_and_document_capacities() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🎚️config/🧪️tests/🧫️fixtures/filter-options.json")).unwrap();
+    let selection: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/🔣️.json")).unwrap();
+    let mask = selection["cases"].as_array().unwrap().iter().find_map(|case| case.get("mask")).unwrap();
+    let group = |index: usize| serde_json::json!({"kind":"group","id":format!("group-{index}"),"name":format!("group-{index}"),"visible":true,"locked":false,"opacity":1,"blendMode":"normal","transform":{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0},"mask":null,"children":[]});
+    let mut layers: Vec<serde_json::Value> = (0..MOVE_INTO_ROWS).map(group).collect();
+    layers.push(serde_json::json!({"kind":"pixel","id":"masked","name":"Masked","mask":mask,"width":32,"height":32,"imageKey":null}));
+    let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+    document.layers = semio_framework_pack_json::from_json_str(&serde_json::Value::from(layers).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let recent = "#000001 #000002 #000003 #000004 #000005 #000006 #000007 #000008";
+    for labels in [&RasterPlayLabels::NATIVE_EN, &RasterPlayLabels::NATIVE_DE] {
+        for target in ["pixels", "mask"] {
+            for row in fixture["cases"].as_array().unwrap() {
+                let config = RasterConfig { paint_target: target.into(), recent_colors: recent.into(), filter_kind: row["filter"].as_str().unwrap().into(), filter_params: Some(semio_s_artifact_raster_raster_editor_session::config::initial_filter_params(row["filter"].as_str().unwrap())), ..Default::default() };
+                let tree = render(&document, &config, &["masked".to_owned()], labels).unwrap();
+                let mut pending = vec![&tree];
+                let mut nodes = 0;
+                while let Some(node) = pending.pop() {
+                    nodes += 1;
+                    assert!(node.children.len() <= semio_ui_contract::UI_FIXED_LIST_ITEMS, "{}", node.key.as_str());
+                    pending.extend(node.children.iter());
+                }
+                assert!(nodes <= semio_ui_contract::UI_DOCUMENT_NODES, "{target} {}: {nodes}", row["filter"]);
+                let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+                assert!(text.contains("raster-inspector.maskEnabled.input"));
+                assert_eq!(text.contains("raster-inspector.maskX.input"), target == "mask");
+            }
         }
     }
     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);

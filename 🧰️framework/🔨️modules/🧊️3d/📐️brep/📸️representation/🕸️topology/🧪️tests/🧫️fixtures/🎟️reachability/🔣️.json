@@ -29,6 +29,7 @@
   "staleGenerationProtected": true,
   "physical": "sourcePlusAdmittedFrames",
   "compaction": {
+    "nurbs": { "controlRows": 40, "turnLimit": 1000, "extraCopyBytes": 4096 },
     "itemsPerTurn": 1,
     "constructorBirthBytes": 0,
     "constructorReleaseBytes": 0,

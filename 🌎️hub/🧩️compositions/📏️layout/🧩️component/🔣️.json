@@ -4133,15 +4133,67 @@
                       }
                     },
                     {
-                      "value": "image",
+                      "value": "card-shape",
                       "label": {
                         "native": {
-                          "en": "Image Frame",
-                          "de": "Bildrahmen"
+                          "en": "Shape",
+                          "de": "Form"
                         },
                         "reuse": {
-                          "en": "Image Frame",
-                          "de": "Bildrahmen"
+                          "en": "Shape",
+                          "de": "Form"
+                        }
+                      }
+                    },
+                    {
+                      "value": "card-image",
+                      "label": {
+                        "native": {
+                          "en": "Image",
+                          "de": "Bild"
+                        },
+                        "reuse": {
+                          "en": "Image",
+                          "de": "Bild"
+                        }
+                      }
+                    },
+                    {
+                      "value": "card-text",
+                      "label": {
+                        "native": {
+                          "en": "Text",
+                          "de": "Text"
+                        },
+                        "reuse": {
+                          "en": "Text",
+                          "de": "Text"
+                        }
+                      }
+                    },
+                    {
+                      "value": "card-model",
+                      "label": {
+                        "native": {
+                          "en": "3D model",
+                          "de": "3D-Modell"
+                        },
+                        "reuse": {
+                          "en": "3D model",
+                          "de": "3D-Modell"
+                        }
+                      }
+                    },
+                    {
+                      "value": "card-vector",
+                      "label": {
+                        "native": {
+                          "en": "Vector",
+                          "de": "Vektorgrafik"
+                        },
+                        "reuse": {
+                          "en": "Vector",
+                          "de": "Vektorgrafik"
                         }
                       }
                     }
@@ -4244,8 +4296,18 @@
               },
               "useWhen": [
                 "add a frame",
-                "place an image box",
-                "add a text frame"
+                "add a text frame",
+                "Rahmen hinzufügen",
+                "add Shape",
+                "Form hinzufügen",
+                "add Image",
+                "Bild hinzufügen",
+                "add Text",
+                "Text hinzufügen",
+                "add 3D model",
+                "3D-Modell hinzufügen",
+                "add Vector",
+                "Vektorgrafik hinzufügen"
               ]
             }
           },
@@ -4892,6 +4954,515 @@
                 "reuse": {
                   "en": "Removes the selected frames from the layout.",
                   "de": "Entfernt die ausgewählten Rahmen aus dem Layout."
+                }
+              }
+            }
+          },
+          {
+            "id": "importFile",
+            "label": {
+              "native": {
+                "en": "Import File",
+                "de": "Datei importieren"
+              },
+              "reuse": {
+                "en": "Import File",
+                "de": "Datei importieren"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "clipboardMedia",
+                "label": {
+                  "native": {
+                    "en": "Pasted media type",
+                    "de": "Typ des eingefügten Mediums"
+                  },
+                  "reuse": {
+                    "en": "Pasted media type",
+                    "de": "Typ des eingefügten Mediums"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "image/png",
+                      "label": {
+                        "native": {
+                          "en": "image/png",
+                          "de": "image/png"
+                        },
+                        "reuse": {
+                          "en": "image/png",
+                          "de": "image/png"
+                        }
+                      }
+                    },
+                    {
+                      "value": "image/jpeg",
+                      "label": {
+                        "native": {
+                          "en": "image/jpeg",
+                          "de": "image/jpeg"
+                        },
+                        "reuse": {
+                          "en": "image/jpeg",
+                          "de": "image/jpeg"
+                        }
+                      }
+                    },
+                    {
+                      "value": "image/gif",
+                      "label": {
+                        "native": {
+                          "en": "image/gif",
+                          "de": "image/gif"
+                        },
+                        "reuse": {
+                          "en": "image/gif",
+                          "de": "image/gif"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/gltf-binary",
+                      "label": {
+                        "native": {
+                          "en": "model/gltf-binary",
+                          "de": "model/gltf-binary"
+                        },
+                        "reuse": {
+                          "en": "model/gltf-binary",
+                          "de": "model/gltf-binary"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/gltf+json",
+                      "label": {
+                        "native": {
+                          "en": "model/gltf+json",
+                          "de": "model/gltf+json"
+                        },
+                        "reuse": {
+                          "en": "model/gltf+json",
+                          "de": "model/gltf+json"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/obj",
+                      "label": {
+                        "native": {
+                          "en": "model/obj",
+                          "de": "model/obj"
+                        },
+                        "reuse": {
+                          "en": "model/obj",
+                          "de": "model/obj"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/stl",
+                      "label": {
+                        "native": {
+                          "en": "model/stl",
+                          "de": "model/stl"
+                        },
+                        "reuse": {
+                          "en": "model/stl",
+                          "de": "model/stl"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/ply",
+                      "label": {
+                        "native": {
+                          "en": "model/ply",
+                          "de": "model/ply"
+                        },
+                        "reuse": {
+                          "en": "model/ply",
+                          "de": "model/ply"
+                        }
+                      }
+                    },
+                    {
+                      "value": "image/svg+xml",
+                      "label": {
+                        "native": {
+                          "en": "image/svg+xml",
+                          "de": "image/svg+xml"
+                        },
+                        "reuse": {
+                          "en": "image/svg+xml",
+                          "de": "image/svg+xml"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
+              },
+              {
+                "id": "clipboardMediaBytes",
+                "label": {
+                  "native": {
+                    "en": "Pasted media byte limit",
+                    "de": "Größengrenze eingefügter Medien"
+                  },
+                  "reuse": {
+                    "en": "Pasted media byte limit",
+                    "de": "Größengrenze eingefügter Medien"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "max": 8388608.0,
+                  "integer": true
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
+              },
+              {
+                "id": "fileDrop",
+                "label": {
+                  "native": {
+                    "en": "Dropped file type",
+                    "de": "Typ der abgelegten Datei"
+                  },
+                  "reuse": {
+                    "en": "Dropped file type",
+                    "de": "Typ der abgelegten Datei"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": ".png",
+                      "label": {
+                        "native": {
+                          "en": ".png",
+                          "de": ".png"
+                        },
+                        "reuse": {
+                          "en": ".png",
+                          "de": ".png"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".jpg",
+                      "label": {
+                        "native": {
+                          "en": ".jpg",
+                          "de": ".jpg"
+                        },
+                        "reuse": {
+                          "en": ".jpg",
+                          "de": ".jpg"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".jpeg",
+                      "label": {
+                        "native": {
+                          "en": ".jpeg",
+                          "de": ".jpeg"
+                        },
+                        "reuse": {
+                          "en": ".jpeg",
+                          "de": ".jpeg"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".gif",
+                      "label": {
+                        "native": {
+                          "en": ".gif",
+                          "de": ".gif"
+                        },
+                        "reuse": {
+                          "en": ".gif",
+                          "de": ".gif"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".glb",
+                      "label": {
+                        "native": {
+                          "en": ".glb",
+                          "de": ".glb"
+                        },
+                        "reuse": {
+                          "en": ".glb",
+                          "de": ".glb"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".gltf",
+                      "label": {
+                        "native": {
+                          "en": ".gltf",
+                          "de": ".gltf"
+                        },
+                        "reuse": {
+                          "en": ".gltf",
+                          "de": ".gltf"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".obj",
+                      "label": {
+                        "native": {
+                          "en": ".obj",
+                          "de": ".obj"
+                        },
+                        "reuse": {
+                          "en": ".obj",
+                          "de": ".obj"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".stl",
+                      "label": {
+                        "native": {
+                          "en": ".stl",
+                          "de": ".stl"
+                        },
+                        "reuse": {
+                          "en": ".stl",
+                          "de": ".stl"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".ply",
+                      "label": {
+                        "native": {
+                          "en": ".ply",
+                          "de": ".ply"
+                        },
+                        "reuse": {
+                          "en": ".ply",
+                          "de": ".ply"
+                        }
+                      }
+                    },
+                    {
+                      "value": ".svg",
+                      "label": {
+                        "native": {
+                          "en": ".svg",
+                          "de": ".svg"
+                        },
+                        "reuse": {
+                          "en": ".svg",
+                          "de": ".svg"
+                        }
+                      }
+                    },
+                    {
+                      "value": "image/png",
+                      "label": {
+                        "native": {
+                          "en": "image/png",
+                          "de": "image/png"
+                        },
+                        "reuse": {
+                          "en": "image/png",
+                          "de": "image/png"
+                        }
+                      }
+                    },
+                    {
+                      "value": "image/jpeg",
+                      "label": {
+                        "native": {
+                          "en": "image/jpeg",
+                          "de": "image/jpeg"
+                        },
+                        "reuse": {
+                          "en": "image/jpeg",
+                          "de": "image/jpeg"
+                        }
+                      }
+                    },
+                    {
+                      "value": "image/gif",
+                      "label": {
+                        "native": {
+                          "en": "image/gif",
+                          "de": "image/gif"
+                        },
+                        "reuse": {
+                          "en": "image/gif",
+                          "de": "image/gif"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/gltf-binary",
+                      "label": {
+                        "native": {
+                          "en": "model/gltf-binary",
+                          "de": "model/gltf-binary"
+                        },
+                        "reuse": {
+                          "en": "model/gltf-binary",
+                          "de": "model/gltf-binary"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/gltf+json",
+                      "label": {
+                        "native": {
+                          "en": "model/gltf+json",
+                          "de": "model/gltf+json"
+                        },
+                        "reuse": {
+                          "en": "model/gltf+json",
+                          "de": "model/gltf+json"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/obj",
+                      "label": {
+                        "native": {
+                          "en": "model/obj",
+                          "de": "model/obj"
+                        },
+                        "reuse": {
+                          "en": "model/obj",
+                          "de": "model/obj"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/stl",
+                      "label": {
+                        "native": {
+                          "en": "model/stl",
+                          "de": "model/stl"
+                        },
+                        "reuse": {
+                          "en": "model/stl",
+                          "de": "model/stl"
+                        }
+                      }
+                    },
+                    {
+                      "value": "model/ply",
+                      "label": {
+                        "native": {
+                          "en": "model/ply",
+                          "de": "model/ply"
+                        },
+                        "reuse": {
+                          "en": "model/ply",
+                          "de": "model/ply"
+                        }
+                      }
+                    },
+                    {
+                      "value": "image/svg+xml",
+                      "label": {
+                        "native": {
+                          "en": "image/svg+xml",
+                          "de": "image/svg+xml"
+                        },
+                        "reuse": {
+                          "en": "image/svg+xml",
+                          "de": "image/svg+xml"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
+              },
+              {
+                "id": "fileDropBytes",
+                "label": {
+                  "native": {
+                    "en": "Dropped file byte limit",
+                    "de": "Größengrenze abgelegter Dateien"
+                  },
+                  "reuse": {
+                    "en": "Dropped file byte limit",
+                    "de": "Größengrenze abgelegter Dateien"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "max": 8388608.0,
+                  "integer": true
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
+              }
+            ],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Places a dropped or pasted file on the active page as the card that reads it.",
+                  "de": "Platziert eine abgelegte oder eingefügte Datei auf der aktiven Seite als die Karte, die sie liest."
+                },
+                "reuse": {
+                  "en": "Places a dropped or pasted file on the active page as the card that reads it.",
+                  "de": "Platziert eine abgelegte oder eingefügte Datei auf der aktiven Seite als die Karte, die sie liest."
                 }
               }
             }
@@ -7165,7 +7736,7 @@
           }
         },
         "iconId": "image",
-        "artifactJson": "semio layout.layout.dsl v1\nschema=layout.layout name=\"Linked Asset\" grid=baseline-grid=12 baseline-offset=0 snap-to-baseline=false paragraph-styles=[ ] character-styles=[ ] stories=[ ] links=[\n  { id=chart-preview path=chart-preview.png hash=\"\" width=16 height=16 dpi=72 state=ready proxy-data-url=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAEG0lEQVR4AQEQBO/7APb18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f8A9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx/wD29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/APb18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx/+eKSP/nikj/54pI/+eKSP/nikj/9vXx//b18f8A9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/54pI/+eKSP/nikj/54pI/+eKSP/29fH/9vXx/wD29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/nikj/54pI/+eKSP/nikj/54pI//b18f/29fH/APb18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx/+eKSP/nikj/54pI/+eKSP/nikj/9vXx//b18f8A9vXx//b18f8aXZf/Gl2X/xpdl/8aXZf/Gl2X//b18f/29fH/54pI/+eKSP/nikj/54pI/+eKSP/29fH/9vXx/wD29fH/9vXx/xpdl/8aXZf/Gl2X/xpdl/8aXZf/9vXx//b18f/nikj/54pI/+eKSP/nikj/54pI//b18f/29fH/APb18f/29fH/Gl2X/xpdl/8aXZf/Gl2X/xpdl//29fH/9vXx/+eKSP/nikj/54pI/+eKSP/nikj/9vXx//b18f8A9vXx//b18f8aXZf/Gl2X/xpdl/8aXZf/Gl2X//b18f/29fH/54pI/+eKSP/nikj/54pI/+eKSP/29fH/9vXx/wD29fH/9vXx/xpdl/8aXZf/Gl2X/xpdl/8aXZf/9vXx//b18f/nikj/54pI/+eKSP/nikj/54pI//b18f/29fH/APb18f/29fH/Gl2X/xpdl/8aXZf/Gl2X/xpdl//29fH/9vXx/+eKSP/nikj/54pI/+eKSP/nikj/9vXx//b18f8A9vXx//b18f8aXZf/Gl2X/xpdl/8aXZf/Gl2X//b18f/29fH/54pI/+eKSP/nikj/54pI/+eKSP/29fH/9vXx/wD29fH/9vXx/xpdl/8aXZf/Gl2X/xpdl/8aXZf/9vXx//b18f/nikj/54pI/+eKSP/nikj/54pI//b18f/29fH/APb18f/29fH/Gl2X/xpdl/8aXZf/Gl2X/xpdl//29fH/9vXx/+eKSP/nikj/54pI/+eKSP/nikj/9vXx//b18f/aNkAVAtQijwAAAABJRU5ErkJggg==\" artifact-kind=s.stdio.png artifact-ref=\"\" }\n] parent-pages=[ ] spreads=[ { id=spread-1 name=\"Spread 1\" page-ids=[ page-1 ] } ] pages=[\n  { id=page-1 name=\"Page 1\" spread-id=spread-1 width=400 height=500\n    margins {\n      top=0 right=0 bottom=0 left=0\n    }\n    columns {\n      count=1 gutter=0\n    }\n    layer-ids=[ layer-1 ]\n    frames {\n      image id=frame-chart layer-id=layer-1 link-id=chart-preview\n      bounds {\n        x=48 y=48 width=144 height=144 rotation=0\n      }\n    }\n    guides [x:NUM y:NUM width:NUM height:NUM] {\n    }\n    layers [id:TEXT name:TEXT visible:BOOL locked:BOOL object-ids:LIST] {\n      layer-1 Content true false [ frame-chart ]\n    }\n    overrides [object-id:REF bounds:BLOCK visible:BOOL locked:BOOL] {\n    }\n  }\n]\n",
+        "artifactJson": "semio layout.layout.dsl v1\nschema=layout.layout name=\"Linked Asset\" grid=baseline-grid=12 baseline-offset=0 snap-to-baseline=false paragraph-styles=[ ] character-styles=[ ] stories=[ ] links=[\n  { id=chart-preview path=chart-preview.png hash=\"\" width=16 height=16 dpi=72 state=ready proxy-data-url=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAEG0lEQVR4AQEQBO/7APb18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f8A9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx/wD29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/APb18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx/+eKSP/nikj/54pI/+eKSP/nikj/9vXx//b18f8A9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/54pI/+eKSP/nikj/54pI/+eKSP/29fH/9vXx/wD29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx//b18f/nikj/54pI/+eKSP/nikj/54pI//b18f/29fH/APb18f/29fH/9vXx//b18f/29fH/9vXx//b18f/29fH/9vXx/+eKSP/nikj/54pI/+eKSP/nikj/9vXx//b18f8A9vXx//b18f8aXZf/Gl2X/xpdl/8aXZf/Gl2X//b18f/29fH/54pI/+eKSP/nikj/54pI/+eKSP/29fH/9vXx/wD29fH/9vXx/xpdl/8aXZf/Gl2X/xpdl/8aXZf/9vXx//b18f/nikj/54pI/+eKSP/nikj/54pI//b18f/29fH/APb18f/29fH/Gl2X/xpdl/8aXZf/Gl2X/xpdl//29fH/9vXx/+eKSP/nikj/54pI/+eKSP/nikj/9vXx//b18f8A9vXx//b18f8aXZf/Gl2X/xpdl/8aXZf/Gl2X//b18f/29fH/54pI/+eKSP/nikj/54pI/+eKSP/29fH/9vXx/wD29fH/9vXx/xpdl/8aXZf/Gl2X/xpdl/8aXZf/9vXx//b18f/nikj/54pI/+eKSP/nikj/54pI//b18f/29fH/APb18f/29fH/Gl2X/xpdl/8aXZf/Gl2X/xpdl//29fH/9vXx/+eKSP/nikj/54pI/+eKSP/nikj/9vXx//b18f8A9vXx//b18f8aXZf/Gl2X/xpdl/8aXZf/Gl2X//b18f/29fH/54pI/+eKSP/nikj/54pI/+eKSP/29fH/9vXx/wD29fH/9vXx/xpdl/8aXZf/Gl2X/xpdl/8aXZf/9vXx//b18f/nikj/54pI/+eKSP/nikj/54pI//b18f/29fH/APb18f/29fH/Gl2X/xpdl/8aXZf/Gl2X/xpdl//29fH/9vXx/+eKSP/nikj/54pI/+eKSP/nikj/9vXx//b18f/aNkAVAtQijwAAAABJRU5ErkJggg==\" artifact-kind=s.stdio.png artifact-ref=\"\" }\n  { id=mark-drawing path=mark.svg hash=\"\" width=24 height=24 dpi=72 state=ready proxy-data-url=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyIDIgMjIgMjBIMloiIGZpbGw9IiMzYjgyZjYiLz48L3N2Zz4=\" artifact-kind=s.stdio.svg artifact-ref=\"\" }\n  { id=tetrahedron path=tetrahedron.obj hash=\"\" width=24 height=24 dpi=72 state=ready proxy-data-url=\"data:model/obj;base64,diAxIDEgMQp2IC0xIC0xIDEKdiAtMSAxIC0xCnYgMSAtMSAtMQpmIDEgMiAzCmYgMSA0IDIKZiAxIDMgNApmIDIgNCAzCg==\" artifact-kind=s.stdio.obj artifact-ref=\"\" }\n] parent-pages=[ ] spreads=[ { id=spread-1 name=\"Spread 1\" page-ids=[ page-1 page-2 ] } ] pages=[\n  { id=page-1 name=\"Page 1\" spread-id=spread-1 width=400 height=500\n    margins {\n      top=0 right=0 bottom=0 left=0\n    }\n    columns {\n      count=1 gutter=0\n    }\n    layer-ids=[ layer-1 ]\n    frames {\n      image id=frame-chart layer-id=layer-1 link-id=chart-preview\n      bounds {\n        x=48 y=48 width=144 height=144 rotation=0\n      }\n    }\n    guides [x:NUM y:NUM width:NUM height:NUM] {\n    }\n    layers [id:TEXT name:TEXT visible:BOOL locked:BOOL object-ids:LIST] {\n      layer-1 Content true false [ frame-chart ]\n    }\n    overrides [object-id:REF bounds:BLOCK visible:BOOL locked:BOOL] {\n    }\n  }\n  { id=page-2 name=\"Cards\" spread-id=spread-1 width=400 height=500\n    margins {\n      top=0 right=0 bottom=0 left=0\n    }\n    columns {\n      count=1 gutter=0\n    }\n    layer-ids=[ layer-2 ]\n    frames {\n      card id=card-shape-star layer-id=layer-2 card-kind=shape content=\"{}\"\n      bounds {\n        x=32 y=32 width=160 height=140 rotation=0\n      }\n      card id=card-image-chart layer-id=layer-2 card-kind=image content=\"{}\" link-id=chart-preview\n      bounds {\n        x=208 y=32 width=160 height=140 rotation=0\n      }\n      card id=card-text-note layer-id=layer-2 card-kind=text content=\"{\\\"markdown\\\":\\\"# Cards\\\\n\\\\nOne card of every kind.\\\"}\"\n      bounds {\n        x=32 y=188 width=336 height=90 rotation=0\n      }\n      card id=card-model-tetrahedron layer-id=layer-2 card-kind=model content=\"{}\" link-id=tetrahedron\n      bounds {\n        x=32 y=294 width=160 height=174 rotation=0\n      }\n      card id=card-vector-mark layer-id=layer-2 card-kind=vector content=\"{}\" link-id=mark-drawing\n      bounds {\n        x=208 y=294 width=160 height=174 rotation=0\n      }\n    }\n    guides [x:NUM y:NUM width:NUM height:NUM] {\n    }\n    layers [id:TEXT name:TEXT visible:BOOL locked:BOOL object-ids:LIST] {\n      layer-2 Content true false [ card-shape-star card-image-chart card-text-note card-model-tetrahedron card-vector-mark ]\n    }\n    overrides [object-id:REF bounds:BLOCK visible:BOOL locked:BOOL] {\n    }\n  }\n]\n",
         "dialect": {
           "artifactKind": "s.layout.layout",
           "standard": "1",

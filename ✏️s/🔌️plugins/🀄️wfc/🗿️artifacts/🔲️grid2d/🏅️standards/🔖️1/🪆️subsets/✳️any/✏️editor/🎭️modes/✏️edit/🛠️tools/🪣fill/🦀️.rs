@@ -4,11 +4,11 @@
 //! on completion dispatches `commit-fill` so `the app transient state` receives the finished
 //! cache. Abort never writes that cache.
 
+use crate::editor::grid2d::cells;
 use crate::editor::grid2d::modes::edit::windows::preview;
-use crate::schema::inferences::{Grid2dInferenceCommit};
-
-
+use crate::schema::inferences::Grid2dInferenceCommit;
 use crate::schema::snapshot::Grid2dSnapshot;
+use crate::standards::v1::subsets::any::io::binary::snapshot::{decode_palette_indices, encode_palette_indices};
 use semio_framework_job::{InteractiveJob, InteractiveJobCloseStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, Operation, RetainedCloneGrant, RetainedCloneProgress, StepContext};
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::ToolDefinition;
@@ -30,7 +30,70 @@ pub const COMMIT_FILL_ACTION_ID: &str = "commit-fill";
 pub const PAYLOAD_SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 /// 📏️ The fault code a solve too large for one tick or commit publishes; the editor maps it to a localized notice.
 pub const TOOL_TOO_LARGE_FAULT: &str = "wfc.grid2d.solve.too-large";
+/// 🌊️ The most propagation-wave cells and undone choices one tick carries.
+pub const MAXIMUM_WAVE: usize = 256;
+pub const MAXIMUM_UNDONE: usize = 128;
 //#endregion 🔖️Constants
+
+//#region 🚫️Refusals
+/// 🚫️ One named stop: the engine or job code, the notice code the editor publishes and what to do next.
+pub struct Grid2dRefusal {
+    pub code: &'static str,
+    pub notice: &'static str,
+    pub en: &'static str,
+    pub de: &'static str,
+}
+
+impl Grid2dRefusal {
+    /// 🔎️ The refusal `code` names; an unknown code reads as an internal error.
+    pub fn of(code: &str) -> &'static Self {
+        WFC_GRID2D_REFUSALS.iter().find(|refusal| refusal.code == code).unwrap_or_else(|| Self::of("wfc-internal-error"))
+    }
+
+    pub fn label(&self) -> LocalizedLabel {
+        LocalizedLabel::native(self.en, self.de)
+    }
+
+    pub fn fault(&self) -> semio_plugin::Fault {
+        semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(self.notice), self.notice)
+    }
+}
+
+pub static WFC_GRID2D_REFUSALS: &[Grid2dRefusal] = &[
+    Grid2dRefusal { code: "wfc-unsatisfiable", notice: "wfc.grid2d.refusal.unsatisfiable", en: "No solution fits these rules. Relax a rule or remove a pin, then solve again.", de: "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine Anheftung entfernen und erneut lösen." },
+    Grid2dRefusal { code: "wfc-backtrack-budget-exhausted", notice: "wfc.grid2d.refusal.backtrack-budget-exhausted", en: "The search gave up after too many backtracks. Raise the backtrack limit or relax the rules.", de: "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen. Rücksprunggrenze erhöhen oder Regeln lockern." },
+    Grid2dRefusal { code: "wfc-attempts-exhausted", notice: "wfc.grid2d.refusal.attempts-exhausted", en: "Every attempt ran into a contradiction. Allow more attempts or relax the rules.", de: "Jeder Versuch endete in einem Widerspruch. Mehr Versuche erlauben oder Regeln lockern." },
+    Grid2dRefusal { code: "wfc-commit-too-large", notice: "wfc.grid2d.refusal.commit-too-large", en: "The grid is too large for one result. Reduce its size to at most 262,144 cells.", de: "Das Raster ist zu groß für ein Ergebnis. Auf höchstens 262.144 Zellen verkleinern." },
+    Grid2dRefusal { code: "wfc-memory-exhausted", notice: "wfc.grid2d.refusal.memory-exhausted", en: "There is not enough memory to finish. Close other work or reduce the grid.", de: "Der Speicher reicht zum Abschließen nicht aus. Andere Arbeiten schließen oder das Raster verkleinern." },
+    Grid2dRefusal { code: "wfc-job-superseded", notice: "wfc.grid2d.refusal.job-superseded", en: "The document changed while solving. Solve again.", de: "Das Dokument wurde während des Lösens geändert. Erneut lösen." },
+    Grid2dRefusal { code: "wfc-internal-error", notice: "wfc.grid2d.refusal.internal-error", en: "The solver stopped because of an internal error. Solve again.", de: "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen." },
+    Grid2dRefusal { code: "wfc-checkpoint-state-absent", notice: "wfc.grid2d.refusal.checkpoint-state-absent", en: "No saved state exists for this solve, because it was too large to save. Start the solve again.", de: "Für diesen Lösevorgang gibt es keinen gespeicherten Zustand, weil er zum Speichern zu groß war. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-input-mismatch", notice: "wfc.grid2d.refusal.checkpoint-input-mismatch", en: "The saved state belongs to another document or rule set. Start the solve again.", de: "Der gespeicherte Zustand gehört zu einem anderen Dokument oder Regelsatz. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-pins-mismatch", notice: "wfc.grid2d.refusal.checkpoint-pins-mismatch", en: "The pinned cells changed since the state was saved. Start the solve again.", de: "Die angehefteten Zellen wurden seit dem Speichern geändert. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-restrictions-mismatch", notice: "wfc.grid2d.refusal.checkpoint-restrictions-mismatch", en: "The cell restrictions changed since the state was saved. Start the solve again.", de: "Die Zelleinschränkungen wurden seit dem Speichern geändert. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-scope-mismatch", notice: "wfc.grid2d.refusal.checkpoint-scope-mismatch", en: "The selection changed since the state was saved. Start the solve again.", de: "Die Auswahl wurde seit dem Speichern geändert. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-version-mismatch", notice: "wfc.grid2d.refusal.checkpoint-version-mismatch", en: "The saved state is from another version of the solver. Start the solve again.", de: "Der gespeicherte Zustand stammt von einer anderen Version des Lösers. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-admission-exceeded", notice: "wfc.grid2d.refusal.checkpoint-admission-exceeded", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-truncated", notice: "wfc.grid2d.refusal.checkpoint-truncated", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-trailing-bytes", notice: "wfc.grid2d.refusal.checkpoint-trailing-bytes", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-header-missing", notice: "wfc.grid2d.refusal.checkpoint-header-missing", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-header-size-mismatch", notice: "wfc.grid2d.refusal.checkpoint-header-size-mismatch", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-terminal-invalid", notice: "wfc.grid2d.refusal.checkpoint-terminal-invalid", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-terminal-incomplete", notice: "wfc.grid2d.refusal.checkpoint-terminal-incomplete", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-attempt-out-of-range", notice: "wfc.grid2d.refusal.checkpoint-attempt-out-of-range", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-capacity", notice: "wfc.grid2d.refusal.checkpoint-capacity", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-overflow", notice: "wfc.grid2d.refusal.checkpoint-overflow", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-domain-invalid", notice: "wfc.grid2d.refusal.checkpoint-domain-invalid", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-trail-out-of-range", notice: "wfc.grid2d.refusal.checkpoint-trail-out-of-range", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-decision-out-of-range", notice: "wfc.grid2d.refusal.checkpoint-decision-out-of-range", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-observation-out-of-range", notice: "wfc.grid2d.refusal.checkpoint-observation-out-of-range", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-scope-invalid", notice: "wfc.grid2d.refusal.checkpoint-scope-invalid", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-checkpoint-restore-consumed", notice: "wfc.grid2d.refusal.checkpoint-restore-consumed", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
+    Grid2dRefusal { code: "wfc-solve-budget-exhausted", notice: "wfc.grid2d.refusal.solve-budget-exhausted", en: "The solve used up its work budget. The decided cells are kept. Solve the open cells again or reduce the grid.", de: "Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern." },
+    Grid2dRefusal { code: "wfc-solve-deadline-exceeded", notice: "wfc.grid2d.refusal.solve-deadline-exceeded", en: "The solve ran out of time. The decided cells are kept. Solve the open cells again or reduce the grid.", de: "Die Zeit für den Lösevorgang ist abgelaufen. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern." },
+    Grid2dRefusal { code: "wfc-solve-host-refused", notice: "wfc.grid2d.refusal.solve-host-refused", en: "The solver could not start. Close other work and solve again.", de: "Der Löser konnte nicht starten. Andere Arbeiten schließen und erneut lösen." },
+];
+//#endregion 🚫️Refusals
 
 //#region 🔖️Payload
 /// 🧩 One collapse or discard the preview keeps on screen after the search moves on.
@@ -44,52 +107,123 @@ pub struct Grid2dFillTraceEvent {
     pub discarded: bool,
 }
 
-/// 🧩 One cell in a fill tick: `tile_id` is absent while the cell is still open.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
-#[serde(rename_all = "camelCase")]
-#[value(rename_all = "camelCase")]
-pub struct Grid2dFillCell {
-    pub x: u32,
-    pub y: u32,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub tile_id: Option<String>,
+/// ↩️ One choice the search has since taken back: a row-major cell and a tile index.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
+pub struct Grid2dFillUndone {
+    pub cell: u32,
+    pub tile: u32,
 }
 
-/// 📦 The preview payload every fill tick publishes — partial cell assignments plus terminal flags.
+/// 📦 The preview payload every fill tick publishes: the narrowed cell domains in the compact [`cells`] codec and what the search is touching.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase")]
 pub struct Grid2dFillPayload {
-    pub assignments: Vec<Grid2dFillCell>,
-    pub contradiction: bool,
-    pub done: bool,
+    pub width: u32,
+    pub height: u32,
+    pub tiles: Vec<String>,
+    pub encoding: String,
+    pub cells: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub active: Option<u32>,
     #[serde(default)]
     #[value(default)]
-    pub trace: Vec<Grid2dFillTraceEvent>,
+    pub wave: Vec<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub contradiction_cell: Option<u32>,
+    #[serde(default)]
+    #[value(default)]
+    pub backtracking: bool,
+    #[serde(default)]
+    #[value(default)]
+    pub undone: Vec<Grid2dFillUndone>,
+    pub contradiction: bool,
+    pub done: bool,
 }
 
-/// 🔗️ A completed solve bound to the canonical document revision it read.
+/// 🕳️ The cached tile index of a cell the solve left open or masked.
+const OPEN_CELL: u16 = u16::MAX;
+const _: () = assert!(crate::schema::inferences::MAX_GRID2D_TILES < OPEN_CELL as usize);
+
+/// 🔗️ A completed solve bound to the canonical document revision it read. `cells` holds one little-endian `u16` tile index per cell of that
+/// revision in row-major order as base64, so the whole result of the largest grid is one message whatever the tile ids are.
 #[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
 #[value(rename_all = "camelCase")]
 pub struct Grid2dCachedSolve {
     pub source_revision: Vec<u8>,
-    pub commit: Grid2dInferenceCommit,
+    pub contradiction: bool,
+    pub cells: String,
+}
+
+impl Grid2dCachedSolve {
+    pub fn pack(document: &Grid2dSnapshot, commit: &Grid2dInferenceCommit, source_revision: [u8; 32]) -> Self {
+        let tiles: std::collections::HashMap<&str, u16> = document.tiles.iter().zip(0..OPEN_CELL).map(|(tile, index)| (tile.id.as_str(), index)).collect();
+        let mut indices = vec![OPEN_CELL; if commit.assignments.is_empty() { 0 } else { document.width as usize * document.height as usize }];
+        for (x, y, tile_id) in &commit.assignments {
+            if let (true, Some(slot), Some(&tile)) = (*x < document.width, indices.get_mut((y * document.width + x) as usize), tiles.get(tile_id.as_str())) {
+                *slot = tile;
+            }
+        }
+        let bytes: Vec<u8> = indices.iter().flat_map(|index| index.to_le_bytes()).collect();
+        Self { source_revision: source_revision.to_vec(), contradiction: commit.contradiction, cells: encode_palette_indices(&bytes) }
+    }
+
+    /// 🔓️ The assignments over `document`, or `None` when the cells do not fit its grid and tiles.
+    pub fn unpack(&self, document: &Grid2dSnapshot) -> Option<Grid2dInferenceCommit> {
+        let bytes = decode_palette_indices(&self.cells);
+        if !bytes.is_empty() && bytes.len() != document.width as usize * document.height as usize * 2 {
+            return None;
+        }
+        let width = document.width.max(1);
+        let assignments = bytes
+            .chunks_exact(2)
+            .zip(0u32..)
+            .map(|(pair, cell)| (u16::from_le_bytes([pair[0], pair[1]]), cell))
+            .filter(|(tile, _)| *tile != OPEN_CELL)
+            .map(|(tile, cell)| Some((cell % width, cell / width, document.tiles.get(usize::from(tile))?.id.clone())))
+            .collect::<Option<Vec<_>>>()?;
+        Some(Grid2dInferenceCommit { assignments, contradiction: self.contradiction, entropy: Vec::new() })
+    }
 }
 
 impl Grid2dFillPayload {
-    /// 🔢 How many cells already carry a tile.
-    pub fn decided_count(&self) -> usize {
-        self.assignments.iter().filter(|cell| cell.tile_id.is_some()).count()
+    /// 🎭️ Every cell's candidates in row-major order; a cell without a record still allows every tile.
+    pub fn domains(&self) -> Vec<cells::CellDomain> {
+        let narrowed = cells::decode_domains(&self.encoding, self.tiles.len(), &self.cells);
+        let full = cells::CellDomain::full(self.tiles.len());
+        (0..self.width.saturating_mul(self.height)).map(|index| narrowed.get(&index).unwrap_or(&full).clone()).collect()
     }
 
-    /// 🏁 The finished cache shape the preview pane already paints from `solve_json`.
+    /// 🧩️ The decided cells as `(x, y, tile id)`, in row-major order.
+    pub fn assignments(&self) -> Vec<(u32, u32, String)> {
+        let width = self.width.max(1);
+        self.domains().iter().enumerate().filter_map(|(index, domain)| Some((index as u32 % width, index as u32 / width, self.tiles.get(domain.decided()? as usize)?.clone()))).collect()
+    }
+
+    /// 🔢 How many cells already carry a tile.
+    pub fn decided_count(&self) -> usize {
+        self.domains().iter().filter(|domain| domain.decided().is_some()).count()
+    }
+
+    /// 🏁 The finished cache shape the preview pane paints; an unsatisfiable run assigns nothing.
     pub fn as_commit(&self) -> Grid2dInferenceCommit {
-        Grid2dInferenceCommit {
-            assignments: self.assignments.iter().filter_map(|cell| cell.tile_id.as_ref().map(|tile| (cell.x, cell.y, tile.clone()))).collect(),
-            contradiction: self.contradiction,
-            entropy: Vec::new(),
-        }
+        Grid2dInferenceCommit { assignments: if self.contradiction { Vec::new() } else { self.assignments() }, contradiction: self.contradiction, entropy: Vec::new() }
+    }
+
+    /// 🧩️ The payload of a board on which exactly these `(x, y, tile id)` cells are decided and every other one is open.
+    pub fn decided(document: &Grid2dSnapshot, assignments: &[(u32, u32, String)], done: bool) -> Self {
+        let sets: Vec<(u32, wfc::bitset::PatternSet)> = assignments
+            .iter()
+            .filter_map(|(x, y, id)| {
+                let mut set = wfc::bitset::PatternSet::new_empty(document.tiles.len());
+                set.set(wfc::ids::PatternId::from_index(document.tiles.iter().position(|tile| tile.id == *id)?), true);
+                Some((y * document.width + x, set))
+            })
+            .collect();
+        let (encoding, cells) = cells::encode_domains(document.tiles.len(), sets.iter().map(|(index, set)| (*index, set)));
+        Self { width: document.width, height: document.height, tiles: document.tiles.iter().map(|tile| tile.id.clone()).collect(), encoding: encoding.to_string(), cells, done, ..Default::default() }
     }
 
     pub fn encode(&self) -> Vec<u8> {
@@ -142,7 +276,7 @@ pub fn run_definition() -> ToolRunDefinition {
 
 /// 🎬 `toolRunStart` effect that arms this fill tool.
 pub fn start_effect(window_id: &str) -> semio_framework::kernel::Effect {
-    let args = semio_framework::dsl_value!({ TOOL_RUN_ARG_TOOL_ID: TOOL_ID,  });
+    let args = semio_framework::dsl_value!({ TOOL_RUN_ARG_TOOL_ID: TOOL_ID, TOOL_RUN_ARG_WINDOW_ID: window_id });
     semio_framework::kernel::Effect::DispatchAction {
         req: semio_plugin::RequestId(semio_framework_job::allocate_operation_id().0),
         action: TOOL_RUN_START_ACTION_ID.into(),
@@ -152,8 +286,8 @@ pub fn start_effect(window_id: &str) -> semio_framework::kernel::Effect {
 }
 
 /// 💾 `commit-fill` effect that lands the finished cache in `solve_json`.
-pub fn commit_effect(commit: Grid2dInferenceCommit, source_revision: [u8; 32]) -> semio_framework::kernel::Effect {
-    let cache = Grid2dCachedSolve { source_revision: source_revision.to_vec(), commit };
+pub fn commit_effect(document: &Grid2dSnapshot, commit: &Grid2dInferenceCommit, source_revision: [u8; 32]) -> semio_framework::kernel::Effect {
+    let cache = Grid2dCachedSolve::pack(document, commit, source_revision);
     let args = semio_framework::dsl_value!({ "solveJson": semio_framework_pack_json::to_json_string(&cache) });
     semio_framework::kernel::Effect::DispatchAction {
         req: semio_plugin::RequestId(semio_framework_job::allocate_operation_id().0),
@@ -214,16 +348,16 @@ impl FillStage {
 
     pub fn label(self) -> LocalizedLabel {
         match self {
-            Self::InitializeDomains => LocalizedLabel::native("Initialize domains", "Domänen initialisieren"),
+            Self::InitializeDomains => LocalizedLabel::native("Prepare options", "Optionen vorbereiten"),
             Self::FindMinimumEntropySlot => LocalizedLabel::native("Find minimum entropy", "Minimale Entropie finden"),
             Self::ChooseCandidate => LocalizedLabel::native("Choose candidate", "Kandidat wählen"),
-            Self::PropagateCompatibilityEdge => LocalizedLabel::native("Propagate compatibility", "Kompatibilität propagieren"),
+            Self::PropagateCompatibilityEdge => LocalizedLabel::native("Propagate compatibility", "Kompatibilität weitergeben"),
             Self::DetectContradiction => LocalizedLabel::native("Detect contradiction", "Widerspruch erkennen"),
-            Self::BacktrackTrailEntry => LocalizedLabel::native("Backtrack", "Zurückverfolgen"),
+            Self::BacktrackTrailEntry => LocalizedLabel::native("Backtrack", "Rücksprung"),
             Self::CommitSlot => LocalizedLabel::native("Commit slot", "Zelle festlegen"),
-            Self::MaterializeCheckpoint => LocalizedLabel::native("Materialize checkpoint", "Checkpoint materialisieren"),
-            Self::MaterializeCommit => LocalizedLabel::native("Materialize commit", "Ergebnis materialisieren"),
-            Self::Complete => LocalizedLabel::native("Complete", "Abschließen"),
+            Self::MaterializeCheckpoint => LocalizedLabel::native("Save checkpoint", "Zwischenstand speichern"),
+            Self::MaterializeCommit => LocalizedLabel::native("Materialize commit", "Ergebnis erstellen"),
+            Self::Complete => LocalizedLabel::native("Complete", "Abgeschlossen"),
         }
     }
 
@@ -271,7 +405,7 @@ impl FillCounter {
         match self {
             Self::Observations => LocalizedLabel::native("Observations", "Beobachtungen"),
             Self::Decided => LocalizedLabel::native("Decided", "Festgelegt"),
-            Self::Backtracks => LocalizedLabel::native("Backtracks", "Rückschritte"),
+            Self::Backtracks => LocalizedLabel::native("Backtracks", "Rücksprünge"),
             Self::Total => LocalizedLabel::native("Total", "Gesamt"),
         }
     }
@@ -283,13 +417,24 @@ pub enum FillReason {
     Contradiction,
     Cancelled,
     Fault,
+    BacktrackBudget,
+    Attempts,
 }
 
 impl FillReason {
-    pub const ALL: [Self; 4] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault];
+    pub const ALL: [Self; 6] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault, Self::BacktrackBudget, Self::Attempts];
 
     pub fn code(self) -> u16 {
         self as u16
+    }
+
+    /// 🛑️ The reason of a solve that gave up and keeps its decided cells; `None` for a real contradiction.
+    pub fn stopped_early(kind: wfc::job::WfcFailureKind) -> Option<Self> {
+        match kind {
+            wfc::job::WfcFailureKind::Unsatisfiable => None,
+            wfc::job::WfcFailureKind::BacktrackBudgetExhausted => Some(Self::BacktrackBudget),
+            wfc::job::WfcFailureKind::AttemptsExhausted => Some(Self::Attempts),
+        }
     }
 
     pub fn id(self) -> &'static str {
@@ -298,13 +443,15 @@ impl FillReason {
             Self::Contradiction => "contradiction",
             Self::Cancelled => "cancelled",
             Self::Fault => "fault",
+            Self::BacktrackBudget => "backtrack-budget-exhausted",
+            Self::Attempts => "attempts-exhausted",
         }
     }
 
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
             Self::Collapsed | Self::Contradiction => ToolRunVerdict::Success,
-            Self::Cancelled => ToolRunVerdict::Warning,
+            Self::Cancelled | Self::BacktrackBudget | Self::Attempts => ToolRunVerdict::Warning,
             Self::Fault => ToolRunVerdict::Danger,
         }
     }
@@ -314,7 +461,9 @@ impl FillReason {
             Self::Collapsed => LocalizedLabel::native("Collapsed with {0} decided cells", "Kollabiert mit {0} festgelegten Zellen"),
             Self::Contradiction => LocalizedLabel::native("Contradiction: the grid is unsatisfiable", "Widerspruch: das Raster ist unerfüllbar"),
             Self::Cancelled => LocalizedLabel::native("Cancelled", "Abgebrochen"),
-            Self::Fault => LocalizedLabel::native("Fault: {0}", "Fehler: {0}"),
+            Self::Fault => LocalizedLabel::native("The solver stopped because of an internal error. Solve again.", "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."),
+            Self::BacktrackBudget => LocalizedLabel::native("The search gave up after too many backtracks; {0} decided cells are kept. Raise the backtrack limit or relax the rules.", "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen; {0} festgelegte Zellen bleiben erhalten. Rücksprunggrenze erhöhen oder Regeln lockern."),
+            Self::Attempts => LocalizedLabel::native("Every attempt ran into a contradiction; {0} decided cells are kept. Allow more attempts or relax the rules.", "Jeder Versuch endete in einem Widerspruch; {0} festgelegte Zellen bleiben erhalten. Mehr Versuche erlauben oder Regeln lockern."),
         }
     }
 }
@@ -370,6 +519,9 @@ pub struct Grid2dFillRunJob {
     backtracks: u64,
     visible_turns: u64,
     last_payload: Grid2dFillPayload,
+    records: cells::DomainRecords,
+    total: u64,
+    changed: Vec<wfc::ids::NodeId>,
     pending_tick: bool,
     pending_finish: Option<(bool, Grid2dFillPayload)>,
     settled: Option<FillSettled>,
@@ -377,6 +529,8 @@ pub struct Grid2dFillRunJob {
     closing: bool,
     committed: bool,
     trace: VecDeque<Grid2dFillTraceEvent>,
+    scope: Option<Vec<u32>>,
+    stopped: Option<FillReason>,
 }
 
 impl Grid2dFillRunJob {
@@ -385,7 +539,15 @@ impl Grid2dFillRunJob {
         self.trace.iter()
     }
 
-    pub fn new(identity: ToolRunIdentity, window_id: &str, snapshot: Arc<Grid2dSnapshot>, port: ToolRunJobPort) -> Self {
+    /// 🎯️ `scope` lists the row-major cells to collapse; `None` collapses the whole grid.
+    pub fn new(identity: ToolRunIdentity, window_id: &str, snapshot: Arc<Grid2dSnapshot>, scope: Option<Vec<u32>>, port: ToolRunJobPort) -> Self {
+        let inside: Vec<u32> = snapshot.masked.iter().filter(|cell| cell.x < snapshot.width && cell.y < snapshot.height).map(|cell| cell.y * snapshot.width + cell.x).collect();
+        let total = (u64::from(snapshot.width) * u64::from(snapshot.height)).saturating_sub(inside.len() as u64);
+        let mut records = cells::DomainRecords::new(snapshot.tiles.len());
+        let none = wfc::bitset::PatternSet::new_empty(snapshot.tiles.len());
+        for index in inside {
+            records.set(index, &none);
+        }
         Self {
             identity,
             window_id: window_id.into(),
@@ -411,6 +573,9 @@ impl Grid2dFillRunJob {
             backtracks: 0,
             visible_turns: 0,
             last_payload: Grid2dFillPayload::default(),
+            records,
+            total,
+            changed: Vec::new(),
             pending_tick: false,
             pending_finish: None,
             settled: None,
@@ -418,6 +583,8 @@ impl Grid2dFillRunJob {
             closing: false,
             committed: false,
             trace: VecDeque::new(),
+            scope,
+            stopped: None,
         }
     }
 
@@ -435,55 +602,47 @@ impl Grid2dFillRunJob {
         self.masked.contains(&(x, y))
     }
 
-    fn empty_payload(&self, contradiction: bool, done: bool) -> Grid2dFillPayload {
-        let mut assignments = Vec::with_capacity((self.snapshot.width as usize).saturating_mul(self.snapshot.height as usize));
-        for y in 0..self.snapshot.height {
-            for x in 0..self.snapshot.width {
-                if self.is_masked(x, y) {
-                    continue;
-                }
-                assignments.push(Grid2dFillCell { x, y, tile_id: None });
-            }
-        }
-        Grid2dFillPayload { assignments, contradiction, done, trace: Vec::new() }
+    /// 📮️ The payload of the recorded candidate sets; a cell without a record still allows every tile.
+    fn payload(&self, contradiction: bool, done: bool) -> Grid2dFillPayload {
+        let (encoding, encoded) = self.records.encode();
+        Grid2dFillPayload { width: self.snapshot.width, height: self.snapshot.height, tiles: self.tile_ids.clone(), encoding: encoding.into(), cells: encoded, contradiction, done, ..Grid2dFillPayload::default() }
     }
 
-    /// 🏁 Builds the finished payload from the child's dense assignment vector.
-    fn payload_from_commit(&self, commit: &wfc::job::WfcCommit, done: bool) -> Grid2dFillPayload {
-        let width = self.snapshot.width as usize;
-        let mut assignments = Vec::new();
-        for (index, pattern) in commit.assignment.iter().enumerate() {
-            let x = (index % width) as u32;
-            let y = (index / width) as u32;
-            if self.is_masked(x, y) {
+    /// 🔄️ Brings the records of the cells the child changed since the last tick up to date.
+    fn refresh(&mut self) {
+        let Some(child) = self.child.as_mut() else {
+            return;
+        };
+        child.drain_changed(&mut self.changed);
+        for node in self.changed.drain(..) {
+            let index = node.get();
+            let width = self.snapshot.width.max(1);
+            if self.masked.contains(&(index % width, index / width)) {
                 continue;
             }
-            let tile_id = self.tile_ids.get(*pattern as usize).cloned();
-            assignments.push(Grid2dFillCell { x, y, tile_id });
-        }
-        Grid2dFillPayload { assignments, contradiction: false, done, trace: Vec::new() }
-    }
-
-    /// 👁️ Live singletons. Cells the search has since undone are absent here and stay visible through `trace`.
-    fn payload_from_child(&self, contradiction: bool, done: bool) -> Grid2dFillPayload {
-        let Some(child) = self.child.as_ref() else {
-            return self.empty_payload(contradiction, done);
-        };
-        let width = self.snapshot.width as usize;
-        let mut patterns = Vec::new();
-        child.write_singleton_patterns(&mut patterns);
-        let mut assignments = Vec::with_capacity(patterns.len());
-        for y in 0..self.snapshot.height {
-            for x in 0..self.snapshot.width {
-                if self.is_masked(x, y) {
-                    continue;
-                }
-                let index = (y as usize).saturating_mul(width).saturating_add(x as usize);
-                let tile_id = patterns.get(index).copied().filter(|pattern| *pattern != u32::MAX).and_then(|pattern| self.tile_ids.get(pattern as usize).cloned());
-                assignments.push(Grid2dFillCell { x, y, tile_id });
+            if let Some(domain) = child.domain(node) {
+                self.records.set(index, domain);
             }
         }
-        Grid2dFillPayload { assignments, contradiction, done, trace: Vec::new() }
+    }
+
+    /// 👁️ The child's live domains with the cells its search is touching.
+    fn payload_from_child(&mut self, contradiction: bool, done: bool) -> Grid2dFillPayload {
+        self.refresh();
+        let mut payload = self.payload(contradiction, done);
+        let Some(child) = self.child.as_ref() else {
+            return payload;
+        };
+        let activity = child.activity();
+        payload.active = activity.active.filter(|_| !done).map(wfc::ids::NodeId::get);
+        payload.wave = if done { Vec::new() } else { activity.wave.iter().take(MAXIMUM_WAVE).copied().map(wfc::ids::NodeId::get).collect() };
+        payload.contradiction_cell = activity.contradiction.map(wfc::ids::NodeId::get);
+        payload.backtracking = !done && !activity.backtrack.is_empty();
+        let width = self.snapshot.width;
+        let mut undone: Vec<Grid2dFillUndone> = self.trace.iter().rev().filter(|event| event.discarded).take(MAXIMUM_UNDONE).filter_map(|event| Some(Grid2dFillUndone { cell: event.y * width + event.x, tile: *self.tile_of.get(&event.tile_id)? as u32 })).collect();
+        undone.reverse();
+        payload.undone = undone;
+        payload
     }
 
     fn remember(&mut self, event: Grid2dFillTraceEvent) {
@@ -557,23 +716,14 @@ impl Grid2dFillRunJob {
                 break;
             }
         }
-        if solved {
-            let commit = self.child.as_ref().and_then(|child| child.commit());
+        if solved || unsatisfiable {
+            self.stopped = self.child.as_ref().and_then(|child| child.failure()).and_then(|failure| FillReason::stopped_early(failure.kind));
+            let unsatisfiable = unsatisfiable && self.stopped.is_none();
+            let payload = self.payload_from_child(unsatisfiable, true);
             if let Some(child) = self.child.as_mut() {
                 child.begin_close();
             }
-            let contradiction = commit.is_none();
-            let payload = match commit {
-                Some(commit) => self.payload_from_commit(&commit, true),
-                None => self.empty_payload(true, true),
-            };
-            return self.finish_success(contradiction, Some(payload));
-        }
-        if unsatisfiable {
-            if let Some(child) = self.child.as_mut() {
-                child.begin_close();
-            }
-            return self.finish_success(true, Some(self.empty_payload(true, true)));
+            return self.finish_success(unsatisfiable, Some(payload));
         }
         if fresh == 0 {
             return FillRun::Yield;
@@ -589,7 +739,7 @@ impl Grid2dFillRunJob {
         if let Some((reason, args)) = reason {
             let _ = self.writer.step(ToolRunStepKind::Info, self.stage.index(), reason.code(), None, args);
         }
-        let decided = self.last_payload.decided_count() as u64;
+        let decided = self.records.decided() as u64;
         self.writer.progress(ToolRunProgress {
             identity: self.identity,
             sequence: 0,
@@ -601,14 +751,12 @@ impl Grid2dFillRunJob {
                 ToolRunCounter { counter: FillCounter::Observations.index(), value: self.observations },
                 ToolRunCounter { counter: FillCounter::Decided.index(), value: decided },
                 ToolRunCounter { counter: FillCounter::Backtracks.index(), value: self.backtracks },
-                ToolRunCounter { counter: FillCounter::Total.index(), value: self.last_payload.assignments.len() as u64 },
+                ToolRunCounter { counter: FillCounter::Total.index(), value: self.total },
             ],
             units_per_second: 0.0,
             conflicts: 0,
             steps: semio_framework_tool_run::ToolRunStepRing::new(),
         });
-        self.last_payload.trace.clear();
-        self.last_payload.trace.extend(self.trace.iter().cloned());
         self.writer.payload(self.last_payload.encode());
         match self.writer.finish().and_then(|tick| tick.encode().ok()) {
             Some(bytes) => {
@@ -623,10 +771,11 @@ impl Grid2dFillRunJob {
         FillRun::Staged
     }
 
-    fn fault(&mut self, message: &str) -> FillRun {
+    fn fault(&mut self, code: &str) -> FillRun {
+        let notice = if code == TOOL_TOO_LARGE_FAULT { TOOL_TOO_LARGE_FAULT } else { Grid2dRefusal::of(code).notice };
         let _ = self.writer.step(ToolRunStepKind::Danger, self.stage.index(), FillReason::Fault.code(), None, &[]);
-        self.last_payload = self.empty_payload(false, true);
-        self.publish_tick(ToolRunState::Faulted, Some((FillReason::Fault, &[])), Some(FillSettled::Fault(message.as_bytes().to_vec())))
+        self.last_payload = self.payload(false, true);
+        self.publish_tick(ToolRunState::Faulted, Some((FillReason::Fault, &[])), Some(FillSettled::Fault(notice.as_bytes().to_vec())))
     }
 
     /// 🧪️ Settles the run with a final payload and reports whether it completed and committed; a test-law hook, not part of the tool surface.
@@ -639,17 +788,17 @@ impl Grid2dFillRunJob {
     fn finish_success(&mut self, contradiction: bool, payload: Option<Grid2dFillPayload>) -> FillRun {
         self.last_payload = payload.unwrap_or_else(|| {
             if contradiction {
-                self.empty_payload(true, true)
+                self.payload(true, true)
             } else {
                 self.payload_from_child(false, true)
             }
         });
-        let reason = if contradiction { FillReason::Contradiction } else { FillReason::Collapsed };
+        let reason = self.stopped.unwrap_or(if contradiction { FillReason::Contradiction } else { FillReason::Collapsed });
         let decided = ToolRunStepArg::Unsigned(self.last_payload.decided_count() as u64);
         self.stage = FillStage::Complete;
         let run = self.publish_tick(ToolRunState::Complete, Some((reason, &[decided])), Some(FillSettled::Complete));
         if matches!(self.settled, Some(FillSettled::Complete)) && !self.committed {
-            self.port.dispatch(commit_effect(self.last_payload.as_commit(), self.identity.base_revision));
+            self.port.dispatch(commit_effect(&self.snapshot, &self.last_payload.as_commit(), self.identity.base_revision));
             self.committed = true;
         }
         run
@@ -712,7 +861,9 @@ impl Grid2dFillRunJob {
                     let model = self.model.take().expect("compiled model");
                     let topology = self.topology.take().expect("compiled topology");
                     let fixed = std::mem::take(&mut self.fixed);
-                    self.child = Some(wfc::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
+                    let domains = problem::initial_domains(&self.snapshot, &self.tile_of);
+                    let scope = self.scope.as_ref().map(|cells| cells.iter().map(|cell| wfc::ids::NodeId::from_index(*cell as usize)).collect());
+                    self.child = Some(wfc::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), domains, fixed).with_scope(scope));
                     self.prep = PrepStage::Solve;
                 }
             }
@@ -735,6 +886,9 @@ impl Grid2dFillRunJob {
         if self.snapshot.tiles.is_empty() || self.snapshot.width == 0 || self.snapshot.height == 0 {
             return self.finish_success(true, None);
         }
+        if self.snapshot.tiles.len() > crate::schema::inferences::MAX_GRID2D_TILES {
+            return self.fault(TOOL_TOO_LARGE_FAULT);
+        }
         let operation = self.bind_operation(context);
         if self.prep != PrepStage::Solve {
             if let Err(error) = self.advance_prep(operation) {
@@ -742,7 +896,7 @@ impl Grid2dFillRunJob {
             }
             context.consume_fuel(1);
             if self.prep == PrepStage::Solve {
-                self.last_payload = self.empty_payload(false, false);
+                self.last_payload = self.payload(false, false);
                 return self.publish_tick(ToolRunState::Running, None, None);
             }
             return FillRun::Yield;

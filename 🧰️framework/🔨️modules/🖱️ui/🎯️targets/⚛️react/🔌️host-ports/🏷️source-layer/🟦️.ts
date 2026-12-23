@@ -1,6 +1,27 @@
 // 🏷️ The source layer of a drawn glTF object, resolved from the parser JSON so it equals the native decoder's.
 /** 🔤️ Longest layer name in characters; longer names are cut on a character boundary. */
 export const SOURCE_LAYER_NAME_CHARACTERS = 256;
+/** 🗂️ Most layers one scene reports to its guest. */
+export const SOURCE_LAYER_LIST_MAXIMUM = 256;
+/** 📏️ Most bytes the names of one reported list take as a JSON array without its brackets, so the report fits a retained command. */
+export const SOURCE_LAYER_LIST_BYTES = 32_768;
+
+/** 🧾️ The bounded layer list of one decoded scene, in order of first appearance. */
+export type SourceLayerList = { layers: string[]; truncated: boolean };
+
+/** 🗂️ The distinct names of `names` up to the first one that exceeds the count or byte bound. */
+export function sourceLayerList(names: Iterable<string>): SourceLayerList {
+  const layers = new Set<string>();
+  const encoder = new TextEncoder();
+  let bytes = 0;
+  for (const name of names) {
+    if (layers.has(name)) continue;
+    bytes += encoder.encode(JSON.stringify(name)).length + 1;
+    if (layers.size === SOURCE_LAYER_LIST_MAXIMUM || bytes > SOURCE_LAYER_LIST_BYTES) return { layers: [...layers], truncated: true };
+    layers.add(name);
+  }
+  return { layers: [...layers], truncated: false };
+}
 
 type Named = { name?: unknown; extras?: unknown };
 
@@ -67,4 +88,16 @@ export function sourceLayer(parser: SourceLayerParser, object: SourceLayerObject
   }
   const mesh = json.meshes?.[nodes[node]!.mesh ?? -1];
   return layerName(mesh?.name) || layerName(json.materials?.[mesh?.primitives[primitive ?? 0]?.material ?? -1]?.name);
+}
+
+/** 🧩️ The part of a loaded scene the layer list walks; `gltf.scene` satisfies it. */
+export type SourceLayerScene = { traverse(visit: (object: SourceLayerObject & { isMesh?: boolean; isLine?: boolean }) => void): void };
+
+/** 🏷️ The layer list of every surface and line `scene` draws. */
+export function sourceLayerNames(parser: SourceLayerParser, scene: SourceLayerScene): SourceLayerList {
+  const names: string[] = [];
+  scene.traverse((object) => {
+    if (object.isMesh || object.isLine) names.push(sourceLayer(parser, object));
+  });
+  return sourceLayerList(names);
 }

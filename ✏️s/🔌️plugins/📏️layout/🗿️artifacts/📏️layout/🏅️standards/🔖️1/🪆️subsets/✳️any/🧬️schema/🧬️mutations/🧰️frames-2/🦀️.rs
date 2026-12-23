@@ -30,4 +30,6 @@ pub mod scale_frames;
 pub mod set_frame_flags;
 #[path = "../📑️update-text-frame/🦀️.rs"]
 pub mod update_text_frame;
+#[path = "../🃏️update-card-frame/🦀️.rs"]
+pub mod update_card_frame;
 //#endregion 🪢️TaxonomyMounts

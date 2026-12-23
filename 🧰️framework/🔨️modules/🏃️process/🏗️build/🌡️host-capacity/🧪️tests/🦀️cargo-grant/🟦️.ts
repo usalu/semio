@@ -6,12 +6,12 @@ import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {chmodSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {dirname,join} from "node:path";
+import {dirname,join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {setTimeout as sleep} from "node:timers/promises";
 import {estimateHostRatioV1,evaluateHostCapacityV1,readHostCapacityPolicyV1,readHostEstimateStoreV1,type HostSampleV1} from "../../🟦️.ts";
 import {createToolAdmissionV1} from "../../../../🧰️tools/🏃️run/🟦️.ts";
-import {CARGO_GRANT_POLICY_V1,boundCargoRequestV1,cargoUnitMegabytesV1,cargoPeakHintOfLineageV1,cargoLargestPeakHintV1,cargoRecordedPeakMegabytesV1,cargoReducedStartMegabytesV1,readCargoPeakHintV1,writeCargoPeakHintV1,capCargoGrantJobsV1,cargoMemoryJobsV1,cargoUnitsFittingV1,cargoGrantEnvironmentV1,cargoGrantJobsV1,cargoGrantLineageV1,cargoHostTripleV1,cargoPinnedToolchainV1,readCargoPinnedToolchainV1}from"../../🦀️cargo-grant/🟦️.ts";
+import {CARGO_GRANT_POLICY_V1,boundCargoRequestV1,cargoUnitMegabytesV1,cargoPeakHintOfLineageV1,cargoManifestDirectoryV1,cargoLargestPeakHintV1,cargoRecordedPeakMegabytesV1,cargoReducedStartMegabytesV1,readCargoPeakHintV1,writeCargoPeakHintV1,capCargoGrantJobsV1,cargoMemoryJobsV1,cargoUnitsFittingV1,cargoGrantEnvironmentV1,cargoGrantJobsV1,cargoGrantLineageV1,cargoHostTripleV1,cargoPinnedToolchainV1,readCargoPinnedToolchainV1}from"../../🦀️cargo-grant/🟦️.ts";
 import {requirePinnedTestToolV1}from"../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from"../../🦀️cargo-grant/🧬️schema/🔣️.json";
 import decision from"../🧫️fixtures/🔣️.json";
@@ -69,12 +69,10 @@ test("a peak hint is remembered per package, the largest wins, and prices the jo
  const directory=mkdtempSync(join(tmpdir(),"peak-hints-"));
  try{
   for(const row of cases.peakHints){
-   for(const megabytes of row.writes)writeCargoPeakHintV1(directory,row.package,megabytes);
-   expect(readCargoPeakHintV1(directory,row.package),row.name).toBe(row.read??undefined);
+   for(const megabytes of row.writes)writeCargoPeakHintV1(directory,"linked",row.package,megabytes);
+   expect(readCargoPeakHintV1(directory,"linked",row.package),row.name).toBe(row.read??undefined);
   }
   expect(cargoPeakHintOfLineageV1(directory,["cargo","cargo:test","cargo:test:semio-largest"],"")).toBe(4096);
-  expect(cargoPeakHintOfLineageV1(directory,["cargo","cargo:test","cargo:test:workspace"]),"a workspace is priced at the largest record").toBe(cargoLargestPeakHintV1(directory));
-  expect(cargoPeakHintOfLineageV1(directory,["cargo"])).toBe(cargoLargestPeakHintV1(directory));
   const request={fixedMegabytes:1536,perJobMegabytes:300,preferredJobs:4,minimumJobs:1};
   expect(boundCargoRequestV1(request,20000,4096).perJobMegabytes).toBe(4096);
   expect(boundCargoRequestV1(request,20000,4096).minimumMegabytes).toBe(1536+4096);
@@ -82,21 +80,22 @@ test("a peak hint is remembered per package, the largest wins, and prices the jo
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
-/** 🏔️ A unit larger than the initial parent grant: the class names no package, so the grant is sized from the largest measured peak, equal to the independent oracle and the Rust twin.
+/** 🏔️ Peak hints stay inside the workspace of the manifest and inside one unit kind, a unit larger than the initial parent grant still sizes the grant, equal to the independent oracle and the Rust twin.
  * @see ./🐍️oracle/peak-hint.py */
-test("a class naming no single package is priced at the largest measured unit, which may exceed the initial parent grant",()=>{
+test("a class is priced at the largest measured unit of its own workspace and unit kind",()=>{
  const fixture=JSON.parse(readFileSync(fileURLToPath(new URL("./🧫️fixtures/peak-hint-lineage.json",import.meta.url)),"utf8"));
  const directory=mkdtempSync(join(tmpdir(),"lineage-hint-"));
  try{
-  for(const row of fixture.records)writeCargoPeakHintV1(directory,row.package,row.megabytes);
+  for(const row of fixture.records)writeCargoPeakHintV1(directory,row.kind,row.package,row.megabytes);
   const oracle=spawnSync(requirePinnedTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️oracle/peak-hint.py",import.meta.url))],{encoding:"utf8"});
   expect(oracle.status,oracle.stdout+oracle.stderr).toBe(0);
   const expected=JSON.parse(oracle.stdout);
   fixture.cases.forEach((row:any,index:number)=>{
-   const hint=cargoPeakHintOfLineageV1(directory,row.lineage,fixture.lock),bounded=boundCargoRequestV1({fixedMegabytes:row.fixedMegabytes,perJobMegabytes:row.declaredPerJobMegabytes,preferredJobs:4,minimumJobs:1},20000,hint,row.subcommand??undefined);
+   const hint=cargoPeakHintOfLineageV1(directory,row.lineage,row.locked===false?"":fixture.lock),bounded=boundCargoRequestV1({fixedMegabytes:row.fixedMegabytes,perJobMegabytes:row.declaredPerJobMegabytes,preferredJobs:4,minimumJobs:1},20000,hint,row.subcommand??undefined);
    expect({hintMegabytes:hint??null,perJobMegabytes:bounded.perJobMegabytes,minimumMegabytes:row.fixedMegabytes+bounded.perJobMegabytes},row.name).toEqual(row.expected);
    expect(expected[index],row.name).toEqual(row.expected);
   });
+  for(const row of fixture.manifests)expect(cargoManifestDirectoryV1(row.arguments,row.cwd),row.name).toBe(resolve(row.directory));
   const workspace=fixture.cases.find((row:any)=>row.lineage[2]==="cargo:test:workspace").expected;
   expect(workspace.hintMegabytes,"the unit is larger than the initial grant").toBeGreaterThan(fixture.initialGrantMegabytes);
  }finally{rmSync(directory,{recursive:true,force:true});}
@@ -106,7 +105,7 @@ test("the largest peak hint of a directory is the biggest record any broker left
  const directory=mkdtempSync(join(tmpdir(),"largest-hint-"));
  try{
   expect(cargoLargestPeakHintV1(directory)).toBeUndefined();
-  for(const row of cases.largestPeakHint.writes)writeCargoPeakHintV1(directory,row.package,row.megabytes);
+  for(const row of cases.largestPeakHint.writes)writeCargoPeakHintV1(directory,"linked",row.package,row.megabytes);
   expect(cargoLargestPeakHintV1(directory)).toBe(cases.largestPeakHint.largest);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

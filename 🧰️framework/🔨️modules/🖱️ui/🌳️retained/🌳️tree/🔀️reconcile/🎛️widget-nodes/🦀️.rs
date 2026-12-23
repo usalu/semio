@@ -10,6 +10,15 @@ fn input_commit_action(record: &UiNodeRecord, props: &ui_contract::InputProps, c
     record_action_or_inert(record, trigger, controller)
 }
 
+/// 🎨️ The retained kind of a field: a colour input that commits as `swatch` is one click, not a picker.
+fn retained_input_kind(kind: ui_contract::InputKind, commit: Option<&str>) -> String {
+    if kind == ui_contract::InputKind::Color && commit == Some("swatch") {
+        "colorSwatch".to_string()
+    } else {
+        input_kind(kind)
+    }
+}
+
 pub(super) fn input_node(document: &UiDocumentTree, record: &UiNodeRecord, controller: &str) -> UiNode {
     let ui_contract::Component::Input(props) = &record.component else { return UiNode::Separator(UiSeparatorNode { presence: record_presence(record), menu: menu_ref(record) }) };
     let published = if props.commit.as_ref().is_none_or(|commit| commit.as_str() != "blurRetainedBody") { Some(props.value.as_str().to_owned()) } else {
@@ -24,7 +33,7 @@ pub(super) fn input_node(document: &UiDocumentTree, record: &UiNodeRecord, contr
     if published.is_none() { presence.state = UiState::Disabled; }
     UiNode::Input(UiInputNode {
         id: record.key.as_str().to_string(),
-        input_kind: input_kind(props.kind),
+        input_kind: retained_input_kind(props.kind, props.commit.as_ref().map(|commit| commit.as_str())),
         value: published.unwrap_or_default(),
         placeholder: optional_contract_label(props.placeholder.as_ref()),
         accessibility_label: optional_contract_label(record.accessibility.label.as_ref()),
@@ -169,3 +178,16 @@ pub(super) fn progress_node(record: &UiNodeRecord, props: &ui_contract::Progress
 }
 //#endregion 🌳️DocumentTreeReconcile
 // #endregion reconcile
+
+#[cfg(test)]
+mod swatch_tests {
+    use super::retained_input_kind;
+
+    #[test]
+    fn only_a_colour_input_that_commits_as_swatch_becomes_a_swatch() {
+        assert_eq!(retained_input_kind(ui_contract::InputKind::Color, Some("swatch")), "colorSwatch");
+        assert_eq!(retained_input_kind(ui_contract::InputKind::Color, None), "color");
+        assert_eq!(retained_input_kind(ui_contract::InputKind::Color, Some("blur")), "color");
+        assert_eq!(retained_input_kind(ui_contract::InputKind::Text, Some("swatch")), "text");
+    }
+}

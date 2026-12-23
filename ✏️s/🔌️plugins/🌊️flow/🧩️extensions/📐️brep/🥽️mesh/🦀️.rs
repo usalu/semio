@@ -13,6 +13,9 @@ macro_rules! retire_geometry_capture {
     };
 }
 
+#[path = "🏷️catalogue/🦀️.rs"]
+mod catalogue;
+pub use catalogue::*;
 #[path = "🧰️mesh-operator-io/🦀️.rs"]
 mod mesh_operator_io;
 pub use mesh_operator_io::*;

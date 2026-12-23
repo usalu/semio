@@ -6,7 +6,7 @@ use semio_hub_ledgers::pair_blobs::BlobUpload;
 struct Capture { request_id:u64, expected:os_directory::ArtifactFrontier, length:u64, upload:BlobUpload, touched:tokio::time::Instant }
 #[derive(Default)]
 pub(super) struct OriginalUpload { capture:Option<Capture> }
-fn expected(frontier:Frontier)->os_directory::ArtifactFrontier { os_directory::ArtifactFrontier {document_id:frontier.document_id,head_edit_ordinal:frontier.head_edit_ordinal,head_edit_id:frontier.head_edit_id,last_commit_seq:frontier.last_commit_seq,chain_hash:os_directory::ArtifactHash(frontier.chain_hash)} }
+pub(super) fn expected(frontier:Frontier)->os_directory::ArtifactFrontier { os_directory::ArtifactFrontier {document_id:frontier.document_id,head_edit_ordinal:frontier.head_edit_ordinal,head_edit_id:frontier.head_edit_id,last_commit_seq:frontier.last_commit_seq,chain_hash:os_directory::ArtifactHash(frontier.chain_hash)} }
 fn error(request_id:u64,code:ErrorCode)->UploadServer {UploadServer::Error{request_id,code}}
 fn deadline()->tokio::time::Instant {tokio::time::Instant::now()+std::time::Duration::from_secs(2)}
 impl OriginalUpload {

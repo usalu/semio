@@ -140,6 +140,7 @@ fn artifact_creation_stage(stage: semio_hub_artifact_authority::AuthorityProgres
         | AuthorityProgressStage::ApplyingOperations
         | AuthorityProgressStage::OutputValidated
         | AuthorityProgressStage::Derived
+        | AuthorityProgressStage::CasBlobExamined
         | AuthorityProgressStage::CasSweep => None,
     }
 }

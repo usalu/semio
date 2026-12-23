@@ -3,8 +3,9 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}, which re-exports its public names; `ShellHost` re-exports the keybinding hooks and `World3dHost` re-exports `mapContextMenuSpecs`, so import specifiers stay unchanged while `NodeGraph` reads them here.
  */
 
-import { createContext, useCallback, useContext } from "../../⚛️react-port/🟦️.ts";
-import { formatKeybindingShortcut, type ContextMenuItem, type UiTranslationKey } from "@semio-tech/ui-react";
+import { createContext, useCallback, useContext, useMemo } from "../../⚛️react-port/🟦️.ts";
+import { keybindingControlIdV1 } from "../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
+import { formatKeybindingShortcut, useUiKeybindingsByControlId, type ContextMenuItem, type UiTranslationKey } from "@semio-tech/ui-react";
 import { isIconName } from "@semio-tech/framework/assets";
 import type { ContextMenuItemSpec, PluginContextMenuRequest } from "@semio-tech/framework";
 import { contextMenuGroupLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
@@ -69,6 +70,15 @@ export function surfaceContextMenuTitleKey(request: PluginContextMenuRequest): U
   return "ui.surfaceContextMenu.workspace";
 }
 
+/** 🎯️ Where a surface's picks go: the interaction domain and granularity its items select under. */
+export type ContextPickTargetV1 = { readonly domainId: string; readonly granularity: string };
+
+/** 👆️ The selection a right-click or menu key makes before its menu opens: the pointed item alone when it is not selected yet, none when it already is (a multi-selection stays). */
+export function contextPickV1(pick: ContextPickTargetV1 | null | undefined, hitId: string | null | undefined, selected: readonly string[]): { readonly action: "interactionSelect"; readonly args: { readonly domainId: string; readonly targets: string; readonly merge: "replace"; readonly method: "pick" } } | null {
+  if (!pick || !hitId || selected.includes(hitId)) return null;
+  return { action: "interactionSelect", args: { domainId: pick.domainId, targets: JSON.stringify([{ granularity: pick.granularity, id: hitId }]), merge: "replace", method: "pick" } };
+}
+
 export async function openSurfaceContextMenu(
   requestContextMenu: ((request: PluginContextMenuRequest) => Promise<readonly ContextMenuItemSpec[]>) | undefined,
   request: PluginContextMenuRequest,
@@ -94,10 +104,38 @@ export function useAppKeybindingsByActionId(): ReadonlyMap<string, string> {
   return useContext(AppKeybindingsContext);
 }
 
+/** ⌨️ One app keybinding as the manifest declares it: its chord and the action it dispatches, with the arguments it passes. */
+export type AppArgumentKeybindingV1 = { readonly keys: string; readonly action: { readonly action: string; readonly args?: unknown } };
+
+/** ⌨️ The app's keybindings, for menu rows that carry arguments. */
+export const AppArgumentKeybindingsContext = createContext<readonly AppArgumentKeybindingV1[]>([]);
+
+/** ⌨️ The chord of a menu row that dispatches `action` with `args`: the binding of that action whose arguments the row all carries with equal values, the most specific one winning; none otherwise. */
+export function argumentShortcutKeysV1(bindings: readonly AppArgumentKeybindingV1[], action: string, args: unknown): string | undefined {
+  const row = args !== null && typeof args === "object" ? (args as Readonly<Record<string, unknown>>) : {};
+  let best: { readonly keys: string; readonly size: number } | undefined;
+  for (const binding of bindings) {
+    if (binding.action.action !== action || binding.action.args === null || typeof binding.action.args !== "object") continue;
+    const entries = Object.entries(binding.action.args as Readonly<Record<string, unknown>>);
+    if (entries.length > (best?.size ?? 0) && entries.every(([name, value]) => JSON.stringify(row[name]) === JSON.stringify(value))) best = { keys: binding.keys, size: entries.length };
+  }
+  return best?.keys;
+}
+
 /** 🖱️ Maps program context-menu specs with app keybinding shortcut enrichment. */
 export function useMapContextMenuSpecs(dispatch: (action: string, args?: Record<string, unknown>) => void) {
   const keysByActionId = useAppKeybindingsByActionId();
-  return useCallback((specs: readonly ContextMenuItemSpec[]) => mapContextMenuSpecs(specs, dispatch, keysByActionId), [dispatch, keysByActionId]);
+  const declaredBindings = useContext(AppArgumentKeybindingsContext);
+  const controlBindings = useUiKeybindingsByControlId();
+  const argumentBindings = useMemo(
+    () =>
+      declaredBindings.map((binding) => {
+        const controlId = keybindingControlIdV1(binding.action.action, binding.action.args);
+        return controlId === binding.action.action ? binding : { ...binding, keys: controlBindings.get(controlId) ?? binding.keys };
+      }),
+    [declaredBindings, controlBindings],
+  );
+  return useCallback((specs: readonly ContextMenuItemSpec[]) => mapContextMenuSpecs(specs, dispatch, keysByActionId, argumentBindings), [dispatch, keysByActionId, argumentBindings]);
 }
 
 /** 🖱️ Maps plugin-authored {@link ContextMenuItemSpec} rows onto UI {@link ContextMenuItem} rows, binding select/hover to host `dispatch`.
@@ -113,9 +151,10 @@ export function mapContextMenuSpecs(
   specs: readonly ContextMenuItemSpec[] | null | undefined,
   dispatch: (action: string, args?: Record<string, unknown>) => void,
   keysByActionId?: ReadonlyMap<string, string>,
+  argumentBindings: readonly AppArgumentKeybindingV1[] = [],
 ): ContextMenuItem[] {
   return (specs ?? []).map((spec) => {
-    const boundKeys = spec.action ? keysByActionId?.get(spec.action) : undefined;
+    const boundKeys = !spec.action ? undefined : spec.args ? argumentShortcutKeysV1(argumentBindings, spec.action, spec.args) : keysByActionId?.get(spec.action);
     const shortcut = spec.shortcut ?? (boundKeys ? formatKeybindingShortcut(boundKeys) : undefined);
     const groupLabel = spec.label === undefined ? contextMenuGroupLabel(spec.id) : undefined;
     return {
@@ -139,7 +178,7 @@ export function mapContextMenuSpecs(
           }
         : undefined,
       onHover: spec.hoverAction ? () => dispatch(spec.hoverAction!, spec.hoverArgs) : undefined,
-      children: spec.children?.length ? mapContextMenuSpecs(spec.children, dispatch, keysByActionId) : undefined,
+      children: spec.children?.length ? mapContextMenuSpecs(spec.children, dispatch, keysByActionId, argumentBindings) : undefined,
     };
   });
 }

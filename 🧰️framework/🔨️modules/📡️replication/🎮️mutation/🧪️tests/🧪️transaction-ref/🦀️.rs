@@ -104,3 +104,13 @@ fn replication_value_refusals_keep_kind_through_owned_paths_and_terminal_message
     let error = control.charge(1).unwrap_err().under("snapshot");
     assert_eq!(error.kind, ValueRefusalKind::OwnershipLimit);
 }
+
+/// 🔁️ Only a requested transaction names its edit, and the same request names it alike on every replica.
+#[test]
+fn a_requested_transaction_names_its_edit() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔁️requested-transaction/🔣️.json")).expect("requested transaction fixture parses");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let transaction = TransactionRef { id: case["id"].as_str().expect("id").into(), tool: case["tool"].as_str().expect("tool").into() };
+        assert_eq!(transaction.requested_edit_id().as_deref(), case["editId"].as_str(), "{}", case["name"]);
+    }
+}

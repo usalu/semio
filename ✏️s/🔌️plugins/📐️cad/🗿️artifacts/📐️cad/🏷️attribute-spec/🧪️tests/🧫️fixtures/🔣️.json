@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {"spec": {"kind": "number", "unit": "m", "minimum": 0.1, "maximum": 3}, "value": 0.1, "valid": true},
+    {"spec": {"kind": "number", "unit": "m", "minimum": 0.1, "maximum": 3}, "value": 3, "valid": true},
+    {"spec": {"kind": "number", "unit": "m", "minimum": 0.1, "maximum": 3}, "value": 0.05, "valid": false},
+    {"spec": {"kind": "number", "unit": "m", "minimum": 0.1, "maximum": 3}, "value": 4, "valid": false},
+    {"spec": {"kind": "number", "unit": "m", "minimum": 0.1, "maximum": 3}, "value": "1", "valid": false},
+    {"spec": {"kind": "number", "unit": "1", "minimum": 1, "maximum": 64, "integer": true}, "value": 4, "valid": true},
+    {"spec": {"kind": "number", "unit": "1", "minimum": 1, "maximum": 64, "integer": true}, "value": 4.5, "valid": false},
+    {"spec": {"kind": "number", "unit": "1", "minimum": 1, "maximum": 64, "integer": true}, "value": 65, "valid": false},
+    {"spec": {"kind": "string", "options": ["free", "fixed"]}, "value": "fixed", "valid": true},
+    {"spec": {"kind": "string", "options": ["free", "fixed"]}, "value": "pinned", "valid": false},
+    {"spec": {"kind": "string", "options": ["free", "fixed"]}, "value": 1, "valid": false},
+    {"spec": {"kind": "boolean"}, "value": false, "valid": true},
+    {"spec": {"kind": "boolean"}, "value": 0, "valid": false},
+    {"spec": {"kind": "vector", "length": 3, "unit": "m"}, "value": [0, 1, 2.5], "valid": true},
+    {"spec": {"kind": "vector", "length": 3, "unit": "m"}, "value": [0, 1], "valid": false},
+    {"spec": {"kind": "vector", "length": 3, "unit": "m"}, "value": "0,1,2", "valid": false}
+  ]
+}

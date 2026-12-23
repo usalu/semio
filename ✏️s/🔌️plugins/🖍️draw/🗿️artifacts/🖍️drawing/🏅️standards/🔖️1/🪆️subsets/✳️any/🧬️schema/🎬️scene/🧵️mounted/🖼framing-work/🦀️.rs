@@ -51,7 +51,7 @@ mod tests {
         let segments = vec![PathSegment::Move { to:[-5.0,2.0] }, PathSegment::Line { to:[15.0,22.0] }];
         let transform = [1.0,0.0,0.0,1.0,3.0,4.0];
         let node = DocumentSceneNode { source_path:vec![0],locked_ancestors:0,id:"path".into(),groups:Vec::new(),transform,opacity:1.0,blend_mode:"normal".into(),visible:true,content:DocumentSceneContent::Path { segments:segments.clone(),fill_rule:FillRule::Evenodd,fill:None,stroke:None } };
-        let view = semio_s_artifact_draw_drawing_scene::view::PreparedSceneNode { id:"path",groups:&[],transform,segments:std::borrow::Cow::Borrowed(&segments),fill:None,stroke:None,opacity:1.0,blend_mode:"normal",visible:true,fill_rule:Some("evenodd"),image:None };
+        let view = semio_s_artifact_draw_drawing_scene::view::PreparedSceneNode { id:"path",groups:&[],transform,segments:std::borrow::Cow::Borrowed(&segments),fill:None,stroke:None,opacity:1.0,blend_mode:"normal",visible:true,fill_rule:Some("evenodd"),image:None,crop:None };
         let mut document = DrawingSnapshot::default(); document.artboard = None;
         let expected = semio_s_artifact_draw_drawing_scene::view::bounds(None,&[view]);
         let scene = PreparedScene { plan:DocumentScenePlan { assets:Vec::new(),nodes:vec![node] }, geometry:vec![PreparedGeometry { geometry_bounds:Some([-2.0,6.0,18.0,26.0]),bounds:None,paint:PreparedPaint::Empty }],flatness:0.1,counts:PreparedSceneCounts::default() };

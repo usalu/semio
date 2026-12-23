@@ -2,6 +2,15 @@
 
 use super::*;
 
+/// 📥️ The first wire into every widget that has one.
+fn first_wires_into(synapses: &[SynapseSpec]) -> BTreeMap<&str, &SynapseSpec> {
+    let mut first = BTreeMap::new();
+    for synapse in synapses {
+        first.entry(synapse.to.as_str()).or_insert(synapse);
+    }
+    first
+}
+
 impl FlowHost {
     /// 📝️ Renders the compiled DAG fixture as wire-literal text.
     pub fn compiled_wire_literal(&self) -> String {
@@ -31,27 +40,37 @@ impl FlowHost {
     }
 
     pub(in super::super) fn apply_preview_outputs(&mut self, outputs: &HistoryFoldIndex<String, Dictionary>) {
+        let feeding = first_wires_into(&self.host_snapshot.synapses);
+        let mut touched = BTreeSet::new();
         for widget in &mut self.host_snapshot.widgets {
             if let Widget::OutputPreview { id, preview, .. } = widget {
-                if let Some(out) = outputs.get(id) {
-                    std::mem::replace(preview, out.clone()).retire_cold();
-                } else if let Some(syn) = self.host_snapshot.synapses.iter().find(|s| s.to == *id) {
-                    if let Some(src) = outputs.get(&syn.from) {
-                        std::mem::replace(preview, preview_dict_from_connection(src, &syn.from_port, &syn.to_port)).retire_cold();
-                    }
+                let next = match (outputs.get(id), feeding.get(id.as_str())) {
+                    (Some(out), _) if preview != out => out.clone(),
+                    (Some(_), _) => continue,
+                    (None, Some(syn)) => match outputs.get(&syn.from) {
+                        Some(src) => preview_dict_from_connection(src, &syn.from_port, &syn.to_port),
+                        None => continue,
+                    },
+                    (None, None) => continue,
+                };
+                if *preview == next {
+                    next.retire_cold();
+                } else {
+                    std::mem::replace(preview, next).retire_cold();
+                    touched.insert(id.clone());
                 }
             }
         }
-        self.sync_dag_display_from_widgets();
-        self.dag.graph.fit_preview_sizes();
+        self.sync_dag_display(&touched);
     }
 
     pub(in super::super) fn apply_export_outputs(&mut self, outputs: &HistoryFoldIndex<String, Dictionary>) {
         let mut current = HistoryFoldIndex::new();
+        let feeding = first_wires_into(&self.host_snapshot.synapses);
         for widget in &self.host_snapshot.widgets {
             let Widget::OutputExport { id, .. } = widget else { continue };
             let payload = outputs.get(id).cloned().or_else(|| {
-                let connection = self.host_snapshot.synapses.iter().find(|synapse| synapse.to == *id)?;
+                let connection = feeding.get(id.as_str())?;
                 let source = outputs.get(&connection.from)?;
                 Some(preview_dict_from_connection(source, &connection.from_port, &connection.to_port))
             });
@@ -76,12 +95,21 @@ impl FlowHost {
         self.dag.pointer.take_pending_export_click()
     }
 
-    pub(in super::super) fn sync_dag_display_from_widgets(&mut self) {
+    /// 🩹️ Re-projects only the touched widgets onto their canvas nodes and returns how many were written; every other node stays as it is.
+    pub(in super::super) fn sync_dag_display(&mut self, touched: &BTreeSet<String>) -> usize {
+        if touched.is_empty() {
+            return 0;
+        }
+        let mut written = 0;
         for widget in &self.host_snapshot.widgets {
             let id = widget_id_for(widget);
-            let Some(node) = self.dag.graph.host_snapshot.nodes.iter_mut().find(|n| n.id == *id) else {
+            if !touched.contains(id) {
+                continue;
+            }
+            let Some(slot) = self.dag.graph.node_index(id) else {
                 continue;
             };
+            let node = &mut self.dag.graph.host_snapshot.nodes[slot];
             match (widget, &mut node.kind) {
                 (Widget::InputSlider { value, .. }, DagNodeKind::Slider { value: dag_value, .. }) => {
                     *dag_value = *value;
@@ -103,9 +131,12 @@ impl FlowHost {
                     *label = format.to_uppercase();
                     *dag_format = format.clone();
                 }
-                _ => {}
+                _ => continue,
             }
+            self.dag.graph.fit_content_size(slot);
+            written += 1;
         }
+        written
     }
 
     #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
@@ -113,26 +144,50 @@ impl FlowHost {
         self.dag.pointer.set_ghost_node(self.ghost_node.clone());
     }
 
+    /// 🔁️ Brings the canvas up to the document after an edit, writing only the nodes and wires that differ.
     pub fn rebuild_dag(&mut self) {
-        let fixture = self.build_dag_host_snapshot_v1();
-        if self.pending_change || self.gesture_active {
-            let kept: BTreeSet<&str> = fixture.edges.iter().map(|edge| edge.id.as_str()).collect();
-            let dropped: Vec<FlowMutation> = self.host_snapshot.synapses.iter().filter(|synapse| !kept.contains(synapse.id.as_str())).map(|synapse| FlowMutation::RemoveSynapse(RemoveSynapse { id: synapse.id.clone() })).collect();
-            self.pending_leaves.extend(dropped);
-        }
+        let fixture = self.project_edited_dag();
+        self.dag.sync_host_snapshot(fixture);
+        self.dag.viewport.set_viewport(self.viewport_w, self.viewport_h, self.viewport_dpr);
+        self.settle_dag();
+    }
+
+    /// 🏗️ Builds the canvas anew for a document that was just opened.
+    pub fn rebuild_dag_anew(&mut self) {
+        let fixture = self.project_edited_dag();
         let theme = self.dag.viewport.canvas_theme;
         let automatic_lod = self.dag.viewport.automatic_lod();
         let forced_draw_lod = self.dag.viewport.forced_draw_lod_label().map(str::to_string);
-        let ghost = self.ghost_node.clone();
+        let (locale, reduced_motion) = (self.dag.graph.scene.locale.take(), self.dag.viewport.reduced_motion);
+        let facts = std::mem::take(&mut self.dag.graph.scene.facts);
         self.dag.replace_host_snapshot_without_layout(fixture);
+        self.dag.graph.scene.locale = locale;
+        self.dag.graph.scene.facts = facts;
+        self.dag.viewport.reduced_motion = reduced_motion;
         self.dag.viewport.canvas_theme = theme;
         self.dag.viewport.set_viewport(self.viewport_w, self.viewport_h, self.viewport_dpr);
         self.dag.viewport.set_automatic_lod(automatic_lod);
         if let Some(label) = forced_draw_lod {
             self.dag.viewport.set_forced_draw_lod_label(&label);
         }
-        self.dag.pointer.set_ghost_node(ghost);
+        self.settle_dag();
+    }
+
+    fn project_edited_dag(&mut self) -> DagHostSnapshot {
+        let fixture = self.build_dag_host_snapshot_v1();
+        if self.pending_change || self.gesture_active {
+            let kept: BTreeSet<&str> = fixture.edges.iter().map(|edge| edge.id.as_str()).collect();
+            let dropped: Vec<FlowMutation> = self.host_snapshot.synapses.iter().filter(|synapse| !kept.contains(synapse.id.as_str())).map(|synapse| FlowMutation::RemoveSynapse(RemoveSynapse { id: synapse.id.clone() })).collect();
+            self.pending_leaves.extend(dropped);
+        }
+        fixture
+    }
+
+    fn settle_dag(&mut self) {
+        self.dag.pointer.set_ghost_node(self.ghost_node.clone());
         self.dag.minimap.set_minimap_widget_visible(true);
+        self.dag.graph.fit_preview_sizes();
+        self.refresh_node_facts();
         self.sync_preview_dimmed();
         self.sync_from_dag();
     }

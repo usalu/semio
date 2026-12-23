@@ -8,14 +8,14 @@ import openWithFixture from "../🧫️fixtures/📂️open-with-sections/🔣�
 import { fallbackArtifactPanelTab } from "../../../🏛️ShellHost/📤️document-transfer-tabs/🟠️workbench-left-tabs/🟦️.tsx";
 import selectorNames from "../🧫️fixtures/🔽️selector-names/🔣️.json";
 import { themeAlphaInput, themeContrastBadgeText, themeContrastRatioFormatter, themeNumberInputRow, themeTextInputRow } from "../../🎨️settings-theme/🟦️.tsx";
-import { keybindingCaptureStepV1, type KeybindingCaptureKeyV1 } from "../../⌨️settings-keybindings/🟦️.tsx";
+import { buildSettingsKeybindingsTree, keybindingCaptureStepV1, settingsShortcutRowsV1, useShortcutOverviewKey, type KeybindingCaptureKeyV1 } from "../../⌨️settings-keybindings/🟦️.tsx";
 import { buildSettingsDefaultAppsTree, type ConflictsHostApi, type DefaultAppsHostApi } from "../../📱️settings-defaults-and-conflicts/🟦️.tsx";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import userEvent from "@testing-library/user-event";
-import { Tree, isElementId, type PanelTabLeaf } from "@semio-tech/ui-react";
+import { Tree, buildKeysByActionId, isElementId, type PanelTabLeaf } from "@semio-tech/ui-react";
 import type { Rgba8 } from "@semio-tech/ui-styling";
 import type { ReactElement } from "react";
 import { inlineTreeControlsFixtureUrl } from "@semio-tech/ui/testing/fixtures";
@@ -223,9 +223,9 @@ describe("keybinding capture", () => {
 describe("keybinding row names", () => {
   it("names app actions through the host, shell controls through the chrome bundles, and humanizes only the rest", () => {
     const host = {
-      controlKeybindings: new Map([["undo", "mod+z"], ["ui.fullscreen.toggle", "mod+ctrl+f"], ["plugin.frobnicateWidget", "mod+alt+w"]]),
       controlKeybindingLabel: (controlId: string) => (controlId === "undo" ? "Rückgängig" : null),
       keybindingCaptureControlId: null,
+      shortcuts: { appRows: [{ controlId: "undo", label: { en: "Undo", de: "Undo" }, keys: "mod+z", topic: "edit", scope: "app", yields: false, contexts: [] }], overrides: { "ui.fullscreen.toggle": "mod+ctrl+f", "plugin.frobnicateWidget": "mod+alt+w" }, locale: "en", query: "", setQuery: () => {} },
       setKeybindingCaptureControlId: vi.fn(),
       setKeybindingOverride: vi.fn(),
       resetKeybindingOverride: vi.fn(),
@@ -235,12 +235,77 @@ describe("keybinding row names", () => {
     const leaf = panel.children.find((child): child is PanelTabLeaf => child.kind === "leaf" && child.id === "framework.settings.keybindings")!;
     const source = leaf.trees[0]!.tree;
     if (!("resolveTree" in source)) throw new Error("the keybindings tab must carry a lazily resolved tree");
-    const rows = (source.resolveTree() as { sections: { items: { id: string; label: string }[] }[] }).sections[0]!.items;
+    const rows = (source.resolveTree() as { sections: { items: { id: string; label: string }[] }[] }).sections.slice(1).flatMap((section) => section.items);
     const labels = Object.fromEntries(rows.map((row) => [row.id.slice("framework.settings.keybindings.".length), String(row.label)]));
     expect(labels.undo).toBe("Rückgängig");
     expect(labels["ui.fullscreen.toggle"]).not.toBe("Toggle");
     expect(labels["ui.fullscreen.toggle"]?.length).toBeGreaterThan(0);
     expect(labels["plugin.frobnicateWidget"]).toBe("Frobnicate Widget");
+  });
+});
+
+const shortcutHost = (query: string, overrides: Record<string, string>, setQuery = vi.fn()) =>
+  ({
+    controlKeybindingLabel: () => null,
+    keybindingCaptureControlId: null,
+    shortcuts: {
+      appRows: ["group", "ungroup"].map((operation) => ({ controlId: `editSelection:operation=${operation}`, label: { en: `Arrange: ${operation}`, de: `Anordnen: ${operation}` }, keys: operation === "group" ? "mod+g" : "mod+shift+g", topic: "edit" as const, scope: "app" as const, yields: false, contexts: [] })),
+      overrides,
+      locale: "en",
+      query,
+      setQuery,
+    },
+    setKeybindingCaptureControlId: vi.fn(),
+    setKeybindingOverride: vi.fn(),
+    resetKeybindingOverride: vi.fn(),
+    locks: {},
+  }) as unknown as SettingsHostApi;
+
+describe("shortcut overview", () => {
+  it("lists only what the search matches, under its topic", () => {
+    const sections = buildSettingsKeybindingsTree(shortcutHost("ungroup", {})).sections;
+    expect(sections.map((section) => section.id)).toEqual(["framework.settings.keybindings.search", "framework.settings.keybindings.edit"]);
+    expect(sections[1]!.items!.map((item) => item.id)).toEqual(["framework.settings.keybindings.editSelection:operation=ungroup"]);
+  });
+
+  it("reports every keystroke of the search box", () => {
+    const setQuery = vi.fn();
+    const control = buildSettingsKeybindingsTree(shortcutHost("", {}, setQuery)).sections[0]!.items![0]!.control as ReactElement;
+    const { container } = render(control);
+    fireEvent.change(container.querySelector("input")!, { target: { value: "gro" } });
+    expect(setQuery).toHaveBeenCalledWith("gro");
+  });
+
+  it("remaps one argument binding without touching its sibling, and hints follow each binding", () => {
+    const rows = settingsShortcutRowsV1(shortcutHost("", { "editSelection:operation=group": "mod+alt+g" }));
+    expect(rows.filter((row) => row.scope === "app").map((row) => row.keys)).toEqual(["mod+alt+g", "mod+shift+g"]);
+    const hints = buildKeysByActionId([
+      { keys: "escape", action: { action: "clearSelection" } },
+      { keys: "mod+shift+a", action: { action: "clearSelection" } },
+      { keys: "mod+g", action: { action: "editSelection", args: { operation: "group" } } },
+    ]);
+    expect([hints.get("clearSelection"), hints.get("editSelection:operation=group"), hints.get("editSelection")]).toEqual(["escape,mod+shift+a", "mod+g", undefined]);
+  });
+
+  it("opens on ? and stays shut while a text field, the canvas text overlay or an editable element has the key", () => {
+    const open = vi.fn();
+    const Harness = () => {
+      useShortcutOverviewKey(open, {});
+      return (
+        <>
+          <input aria-label="field" />
+          <textarea aria-label="overlay" />
+          <div role="textbox" aria-label="editable" contentEditable suppressContentEditableWarning tabIndex={0} />
+          <div role="application" aria-label="canvas" tabIndex={0} />
+        </>
+      );
+    };
+    const { getByRole } = render(<Harness />);
+    const press = (name: string, role = "textbox") => fireEvent.keyDown(getByRole(role, { name }), { key: "?", code: "Slash", shiftKey: true });
+    for (const name of ["field", "overlay", "editable"]) press(name);
+    expect(open).not.toHaveBeenCalled();
+    press("canvas", "application");
+    expect(open).toHaveBeenCalledTimes(1);
   });
 });
 

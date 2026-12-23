@@ -1,0 +1,19 @@
+{
+  "rows": [
+    { "layout": "us", "platform": "mac", "chord": "mod+alt+a", "event": { "key": "å", "code": "KeyA", "metaKey": true, "altKey": true }, "unmodified": "a", "chordKey": "a", "matches": true },
+    { "layout": "us", "platform": "mac", "chord": "mod+alt+]", "event": { "key": "‘", "code": "BracketRight", "metaKey": true, "altKey": true }, "unmodified": "]", "chordKey": "]", "matches": true },
+    { "layout": "us", "platform": "mac", "chord": "mod+alt+[", "event": { "key": "“", "code": "BracketLeft", "metaKey": true, "altKey": true }, "unmodified": "[", "chordKey": "[", "matches": true },
+    { "layout": "us", "platform": "mac", "chord": "mod+alt+8", "event": { "key": "•", "code": "Digit8", "metaKey": true, "altKey": true }, "unmodified": "8", "chordKey": "8", "matches": true },
+    { "layout": "us", "platform": "mac", "chord": "mod+alt+shift+l", "event": { "key": "Ò", "code": "KeyL", "metaKey": true, "altKey": true, "shiftKey": true }, "unmodified": "l", "chordKey": "l", "matches": true },
+    { "layout": "us", "platform": "windows", "chord": "mod+alt+a", "event": { "key": "a", "code": "KeyA", "ctrlKey": true, "altKey": true }, "unmodified": "a", "chordKey": "a", "matches": true },
+    { "layout": "de", "platform": "mac", "chord": "mod+alt+[", "event": { "key": "[", "code": "Digit5", "metaKey": true, "altKey": true }, "unmodified": "5", "chordKey": "[", "matches": true },
+    { "layout": "de", "platform": "mac", "chord": "mod+alt+[", "event": { "key": "•", "code": "BracketLeft", "metaKey": true, "altKey": true }, "unmodified": "ü", "chordKey": "[", "matches": true },
+    { "layout": "de", "platform": "mac", "chord": "mod+alt+l", "event": { "key": "@", "code": "KeyL", "metaKey": true, "altKey": true }, "unmodified": "l", "chordKey": "l", "matches": true },
+    { "layout": "de", "platform": "mac", "chord": "mod+alt+[", "event": { "key": "[", "code": "Digit5", "altKey": true }, "unmodified": "5", "chordKey": "[", "matches": false },
+    { "layout": "de", "platform": "mac", "chord": "alt+]", "event": { "key": "]", "code": "Digit6", "altKey": true }, "unmodified": "6", "chordKey": "]", "matches": false },
+    { "layout": "de", "platform": "windows", "chord": "mod+alt+[", "event": { "key": "[", "code": "Digit8", "ctrlKey": true, "altKey": true }, "unmodified": "8", "chordKey": "[", "matches": false },
+    { "layout": "de", "platform": "windows", "chord": "mod+alt+]", "event": { "key": "]", "code": "Digit9", "ctrlKey": true, "altKey": true }, "unmodified": "9", "chordKey": "]", "matches": false },
+    { "layout": "de-CH", "platform": "windows", "chord": "mod+alt+[", "event": { "key": "[", "code": "BracketLeft", "ctrlKey": true, "altKey": true }, "unmodified": "ü", "chordKey": "[", "matches": false },
+    { "layout": "de", "platform": "windows", "chord": "mod+alt+q", "event": { "key": "@", "code": "KeyQ", "ctrlKey": true, "altKey": true }, "unmodified": "q", "chordKey": "@", "matches": false }
+  ]
+}

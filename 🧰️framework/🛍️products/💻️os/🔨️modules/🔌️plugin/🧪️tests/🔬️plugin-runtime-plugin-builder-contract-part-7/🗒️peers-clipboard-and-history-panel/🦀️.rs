@@ -9,9 +9,9 @@
                 domains: vec![PresenceDomain { domain: "items".to_string(), granularity: "item".to_string(), selected: selected.iter().map(|id| id.to_string()).collect(), hovered: hovered.iter().map(|id| id.to_string()).collect() }],
             })
         };
-        peers.insert("user:zed#s1".to_string(), PeerPresence { color: Some(7), surface: None, interaction: mark_interaction(&["item-1"], &[]) }).expect("zed peer");
-        peers.insert("user:alice#s1".to_string(), PeerPresence { color: Some(2), surface: None, interaction: mark_interaction(&["item-1"], &[]) }).expect("alice peer");
-        peers.insert("user:bob#s1".to_string(), PeerPresence { color: Some(4), surface: None, interaction: mark_interaction(&[], &["item-1"]) }).expect("bob peer");
+        peers.insert("user:zed#s1".to_string(), PeerPresence { label: None, color: Some(7), surface: None, interaction: mark_interaction(&["item-1"], &[]) }).expect("zed peer");
+        peers.insert("user:alice#s1".to_string(), PeerPresence { label: None, color: Some(2), surface: None, interaction: mark_interaction(&["item-1"], &[]) }).expect("alice peer");
+        peers.insert("user:bob#s1".to_string(), PeerPresence { label: None, color: Some(4), surface: None, interaction: mark_interaction(&[], &["item-1"]) }).expect("bob peer");
 
         let state = InteractionState::default();
         let hover = InteractionHoverState::new();
@@ -63,6 +63,7 @@
     /// `framework.history.checkin`) between Commit Checkpoint and Create Alternative.
     #[semio_framework_async_macros::async_test]
     async fn ui_history_panel_filters_rows_and_gates_the_backwards_action() {
+        let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
         let history = HistoryView {
             columns: Vec::new(),
             can_undo: true,
@@ -142,6 +143,7 @@
 
     #[semio_framework_async_macros::async_test]
     async fn ui_history_panel_clips_an_oversized_operation_description() {
+        let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
         let history = HistoryView {
             columns: Vec::new(),
             can_undo: true,
@@ -182,6 +184,7 @@
     /// window failed `refreshUi` with `history-panel.command-label`).
     #[semio_framework_async_macros::async_test]
     async fn ui_history_panel_clips_an_oversized_command_label_and_its_folded_count() {
+        let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
         let long_label = format!("Duplicate {}", "seed-left-001 ".repeat(64));
         let entry = |seq: u64, count: u32| CommandView {
             seq,
@@ -266,6 +269,7 @@
     /// continuation row exists at any point.
     #[semio_framework_async_macros::async_test]
     async fn ui_history_panel_windows_command_rows_over_the_live_count() {
+        let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
         let fixture = history_window_fixture();
         let rows = fixture["commandRowCount"].as_u64().unwrap() as usize;
         let default_rows = fixture["defaultWindowRows"].as_u64().unwrap() as usize;
@@ -310,6 +314,7 @@
     /// pressure shortens the window — it never faults the render and never drops a row's revert.
     #[semio_framework_async_macros::async_test]
     async fn ui_history_panel_keeps_every_materialised_revert_inside_the_arena_page() {
+        let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
         let entries = 20usize;
         let history = history_window_log(entries, true);
         let panel = ui_history_panel(&history, None, None, &Default::default(), "ctrl", Locale::En, false, false, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).await.expect("revertible entries must assemble without an alias refusal");

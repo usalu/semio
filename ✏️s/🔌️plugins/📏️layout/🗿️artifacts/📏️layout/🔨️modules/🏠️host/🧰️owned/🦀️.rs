@@ -30,12 +30,17 @@ pub async fn new_layout_store(envelope: LayoutEnvelope, actor: protocol::ActorId
 pub struct OwnedLayoutStore(LayoutStore);
 
 impl OwnedLayoutStore {
-    /// 🔚 Walks the exact bounded owner close loop to the terminal-empty witness.
+    /// 🔚 Walks the bounded owner close loop to the terminal-empty witness. Every turn is funded to a fixed floor above its quote, because returned snapshot reads need more than their frontier quotes; a loop that stops progressing panics instead of spinning.
     pub fn close(&mut self) {
+        const BODY: usize = 4096;
+        const BACKING: usize = 1 << 20;
+        let mut stalled = 0usize;
         while !self.0.close_owned_terminal_is_empty() {
-            let demand = self.0.close_owned_demands(0).expect("layout document store quotes its next close turn");
-            let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
-            self.0.close_owned_step_cold(grant).expect("layout document store closes through its exact bounded owners");
+            let demand = self.0.close_owned_demands(BODY).expect("layout document store quotes its next close turn");
+            let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(BODY), maximum_capacity_bytes: demand.capacity_bytes.max(BACKING), maximum_release_bytes: demand.release_bytes.max(BACKING), maximum_depth: demand.depth.max(64) };
+            let step = self.0.close_owned_step_cold(grant).expect("layout document store closes through its exact bounded owners");
+            stalled = if step.progress() == Default::default() { stalled + 1 } else { 0 };
+            assert!(stalled < 4096, "layout document store close stalled at {}", self.0.close_owned_phase_witness());
         }
     }
 }

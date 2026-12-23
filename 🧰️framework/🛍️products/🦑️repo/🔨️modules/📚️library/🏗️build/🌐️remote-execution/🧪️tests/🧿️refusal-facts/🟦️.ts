@@ -17,12 +17,14 @@ test("The refusing flag is read from a fresh admission at every report: a worker
  expect(report(calm,disk).worker).toMatchObject({state:"refusing",why:{code:"disk-full"}});
 });
 
-test("A refusal for memory says the free memory above the floor and the unit, in English and German",()=>{
+test("A refusal for memory says what a lent unit may take, the unit, and where the available memory went: the floor and what the machine keeps for itself, in English and German",()=>{
  const row=report({host:host(3428),grants:[],waiters:[]},worker("idle"));
  expect(row.headroom).toBe(false);
  expect(row.worker.state).toBe("refusing");
- expect(row.worker.why?.en).toBe("152 MB are free above the floor of 3276 MB, the unit needs 256 MB");
- expect(row.worker.why?.de).toBe("152 MB sind über der Untergrenze von 3276 MB frei, die Einheit braucht 256 MB");
+ expect(row.worker.why?.en).toBe("152 MB are free for lent work, the unit needs 256 MB: of 3428 MB available the machine keeps the floor of 3276 MB and 0 MB for its running work, its light lane and its memory pressure");
+ expect(row.worker.why?.de).toBe("152 MB sind für geliehene Arbeit frei, die Einheit braucht 256 MB: von 3428 verfügbaren MB behält die Maschine die Untergrenze von 3276 MB und 0 MB für ihre laufende Arbeit, ihre leichte Spur und ihren Speicherdruck");
+ const reserved=report({host:host(6000),grants:[{...grant(3000),admittedAtMs:NOW-1000,observedMegabytes:300,retainReservation:true}],waiters:[]},worker("idle"));
+ expect(reserved.worker.why?.en,"a reservation that is not held yet is named, not hidden behind the floor").toBe("24 MB are free for lent work, the unit needs 256 MB: of 6000 MB available the machine keeps the floor of 3276 MB and 2700 MB for its running work, its light lane and its memory pressure");
 });
 
 test("A lent unit that fits now is refused only for the local request it would delay, and the status names that request and its megabytes; a local request that cannot fit even drained does not block",()=>{

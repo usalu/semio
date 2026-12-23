@@ -99,7 +99,8 @@ pub(super) fn forecast(snapshot: &FlowHostSnapshot, control: &mut SqliteSnapshot
                 count.add(expanded.len())?;
                 count.dictionary(preview)?;
             }
-            Widget::Cluster { tree, flow, .. } => {
+            Widget::Cluster { tree, flow, params, .. } => {
+                count.dictionary(params)?;
                 count.tree(tree)?;
                 count.gui(flow)?;
             }
@@ -270,10 +271,11 @@ pub(super) fn project(snapshot: &FlowHostSnapshot, control: &mut SqliteSnapshotC
             Widget::OutputExport { format, .. } => {
                 p.insert("flow_export_widget", &[Cell::Integer(id), Cell::Text(format)])?;
             }
-            Widget::Cluster { name, tree: cluster, flow, .. } => {
+            Widget::Cluster { name, tree: cluster, flow, params, .. } => {
+                let params = dictionary(params, &mut p)?;
                 let tree = tree(cluster, &mut p)?;
                 let gui = gui(flow, &mut p)?;
-                p.insert("flow_cluster_widget", &[Cell::Integer(id), Cell::Text(name), Cell::Integer(tree), Cell::Integer(gui)])?;
+                p.insert("flow_cluster_widget", &[Cell::Integer(id), Cell::Text(name), Cell::Integer(tree), Cell::Integer(gui), Cell::Integer(params)])?;
             }
         }
         p.checkpoint_total(total)?;

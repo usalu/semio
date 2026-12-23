@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.heatlosscoefficient",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Transmission heat loss H_T",
+      "de": "Transmissionswärmeverlust H_T"
+    },
+    "reuse": {
+      "en": "Transmission heat loss H_T",
+      "de": "Transmissionswärmeverlust H_T"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "U times area, without thermal bridges; the ground slab uses the ground-reduced U (EN ISO 13370, simplified).",
+      "de": "U mal Fläche, ohne Wärmebrücken; die Bodenplatte nutzt den erdreichreduzierten U-Wert (EN ISO 13370, vereinfacht)."
+    },
+    "reuse": {
+      "en": "U times area, without thermal bridges; the ground slab uses the ground-reduced U (EN ISO 13370, simplified).",
+      "de": "U mal Fläche, ohne Wärmebrücken; die Bodenplatte nutzt den erdreichreduzierten U-Wert (EN ISO 13370, vereinfacht)."
+    }
+  },
+  "field": "heatLossCoefficient",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "W/K",
+    "minimum": 0,
+    "maximum": 10000000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

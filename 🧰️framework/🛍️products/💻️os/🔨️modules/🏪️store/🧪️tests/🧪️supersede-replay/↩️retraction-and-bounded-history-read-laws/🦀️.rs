@@ -50,7 +50,7 @@ async fn a_refused_local_transition_retracts_and_the_author_converges_with_the_h
     remote.push(BackboneMessage::Retract { mutation_ids: [refused.clone(), vec!["unknown".into(), foreign.mutation_id.0.clone()]].concat() }).await.expect("push again");
     author.tick().await.expect("tick");
     assert_eq!((author.generation(), author.0.content_revision(), log_ids(&author)), (generation, accepted.0, log_ids(&hub)), "a known, unknown or foreign name retracts nothing");
-    let (spr, retracted) = retract_history_transitions_from_spr(&refused_log.spr, &refused).await.expect("the persisted log retracts");
+    let (spr, retracted) = withdraw_history_from_spr(&refused_log.spr, &refused).await.expect("the persisted log retracts");
     assert_eq!(retracted, authored, "the persisted log retracts the same closure");
     let persisted = |bytes: Vec<u8>| async move { semio_os_spr::decode_history(&bytes, &semio_os_spr::DecodeOptions::default()).await.expect("log decodes").transitions.into_iter().map(|record| record.id).collect::<Vec<_>>() };
     assert_eq!(persisted(spr).await, persisted(before_refusal.spr).await);

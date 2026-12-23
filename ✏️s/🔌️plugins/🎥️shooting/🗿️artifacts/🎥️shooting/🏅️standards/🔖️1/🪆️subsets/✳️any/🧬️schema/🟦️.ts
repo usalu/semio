@@ -57,6 +57,17 @@ export interface ShootingShot {
   cameraId?: string;
   drawing?: ShootingDrawing;
   autoFit?: boolean;
+  resolution?: number;
+  scale?: number;
+  section?: ShootingSection;
+}
+
+/** ✂️ The cut plane of a shot's plan or section drawing; the half space `normal` points to is removed. */
+export interface ShootingSection {
+  origin: [number, number, number];
+  normal: [number, number, number];
+  hatch: "none" | "solid" | "lines" | "cross";
+  fill?: string;
 }
 
 export interface ShootingDrawing {
@@ -73,6 +84,7 @@ export interface ShootingDrawing {
   visibleWidth: number;
   hiddenWidth: number;
   outlineWidth: number;
+  sectionWidth?: number;
   lineEasing: number;
   creaseAngle: number;
   intersectionLines: boolean;
@@ -92,7 +104,8 @@ export interface ShootingLayerMapping {
   visible: boolean;
 }
 
-export type ShootingDrawingPatch = Partial<Omit<ShootingDrawing, "fillColor">> & {
+export type ShootingDrawingPatch = Partial<Omit<ShootingDrawing, "fillColor" | "sectionWidth">> & {
+  sectionWidth?: { value: number | null };
   fillColor?: { value: string | null };
   restoreAbsent?: boolean;
 };
@@ -248,7 +261,7 @@ export function parseShootingAsset(value: unknown, at = "$"): ShootingAsset {
 }
 
 export function parseShootingShot(value: unknown, at = "$"): ShootingShot {
-  const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, ["id", "label", "width", "height", "format", "shape", "background", "cameraId", "drawing", "autoFit"]);
+  const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, ["id", "label", "width", "height", "format", "shape", "background", "cameraId", "drawing", "autoFit", "resolution", "scale", "section"]);
   return {
     id: shootingShootingArtifactGuardString(row["id"], `${at}.id`),
     label: shootingShootingArtifactGuardString(row["label"], `${at}.label`),
@@ -260,6 +273,25 @@ export function parseShootingShot(value: unknown, at = "$"): ShootingShot {
     cameraId: row["cameraId"] === undefined ? undefined : shootingShootingArtifactGuardString(row["cameraId"], `${at}.cameraId`),
     ...(row.drawing === undefined ? {} : { drawing: parseShootingDrawing(row.drawing, `${at}.drawing`) }),
     ...(row.autoFit === undefined ? {} : { autoFit: shootingShootingArtifactGuardBoolean(row.autoFit, `${at}.autoFit`) }),
+    ...(row.resolution === undefined ? {} : { resolution: shootingShootingArtifactGuardNumber(row.resolution, `${at}.resolution`, {"minimum": 1, "maximum": 2400}) }),
+    ...(row.scale === undefined ? {} : { scale: shootingShootingArtifactGuardNumber(row.scale, `${at}.scale`, {"minimum": Number.MIN_VALUE, "maximum": 1000000}) }),
+    ...(row.section === undefined ? {} : { section: parseShootingSection(row.section, `${at}.section`) }),
+  };
+}
+
+/** ✂️ Parses the cut plane of a shot and checks that its normal has a length. */
+export function parseShootingSection(value: unknown, at = "$"): ShootingSection {
+  const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, ["origin", "normal", "hatch", "fill"]);
+  const vector = (key: string): [number, number, number] => {
+    const items = shootingShootingArtifactGuardArray(row[key], `${at}.${key}`, { minItems: 3, maxItems: 3 });
+    return [shootingShootingArtifactGuardNumber(items[0], `${at}.${key}[0]`), shootingShootingArtifactGuardNumber(items[1], `${at}.${key}[1]`), shootingShootingArtifactGuardNumber(items[2], `${at}.${key}[2]`)];
+  };
+  const normal = vector("normal");
+  return {
+    origin: vector("origin"),
+    normal: normal.some((component) => component !== 0) ? normal : shootingShootingArtifactGuardReject(`${at}.normal`, "normal must have a length"),
+    hatch: shootingShootingArtifactGuardMember<ShootingSection["hatch"]>(row.hatch, `${at}.hatch`, ["none", "solid", "lines", "cross"]),
+    ...(row.fill === undefined ? {} : { fill: shootingShootingArtifactGuardString(row.fill, `${at}.fill`, { pattern: "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$" }) }),
   };
 }
 
@@ -267,7 +299,7 @@ export function parseShootingShot(value: unknown, at = "$"): ShootingShot {
 export function parseShootingDrawing(value: unknown, at = "$"): ShootingDrawing {
   const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, [
     "background", "fill", "fillColor", "fillOpacity", "visibleLines", "hiddenLines", "outlineLines",
-    "visibleColor", "hiddenColor", "outlineColor", "visibleWidth", "hiddenWidth", "outlineWidth", "lineEasing", "creaseAngle", "intersectionLines",
+    "visibleColor", "hiddenColor", "outlineColor", "visibleWidth", "hiddenWidth", "outlineWidth", "sectionWidth", "lineEasing", "creaseAngle", "intersectionLines",
     "fillStyle", "fillTones", "layerMappings",
   ]);
   const flag = (key: string) => shootingShootingArtifactGuardBoolean(row[key], `${at}.${key}`);
@@ -291,6 +323,7 @@ export function parseShootingDrawing(value: unknown, at = "$"): ShootingDrawing 
     visibleWidth: width("visibleWidth"),
     hiddenWidth: width("hiddenWidth"),
     outlineWidth: width("outlineWidth"),
+    ...(row.sectionWidth === undefined ? {} : { sectionWidth: width("sectionWidth") }),
     lineEasing: number("lineEasing", 10),
     creaseAngle: number("creaseAngle", 180),
     intersectionLines: flag("intersectionLines"),
@@ -340,7 +373,7 @@ export function parseShootingLayerMapping(value: unknown, at = "$"): ShootingLay
 export function parseShootingDrawingPatch(value: unknown, at = "$"): ShootingDrawingPatch {
   const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, [
     "background", "fill", "fillColor", "fillOpacity", "visibleLines", "hiddenLines", "outlineLines", "visibleColor",
-    "hiddenColor", "outlineColor", "visibleWidth", "hiddenWidth", "outlineWidth", "lineEasing", "creaseAngle", "intersectionLines",
+    "hiddenColor", "outlineColor", "visibleWidth", "hiddenWidth", "outlineWidth", "sectionWidth", "lineEasing", "creaseAngle", "intersectionLines",
     "fillStyle", "fillTones", "layerMappings", "restoreAbsent",
   ]);
   const flag = (key: string) => row[key] === undefined ? undefined : shootingShootingArtifactGuardBoolean(row[key], `${at}.${key}`);
@@ -352,9 +385,11 @@ export function parseShootingDrawingPatch(value: unknown, at = "$"): ShootingDra
     return result === 0 ? shootingShootingArtifactGuardReject(`${at}.${key}`, "width must be positive") : result;
   };
   const fill = row.fillColor === undefined ? undefined : shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(row.fillColor, `${at}.fillColor`), `${at}.fillColor`, ["value"]);
+  const sectionWidth = row.sectionWidth === undefined ? undefined : shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(row.sectionWidth, `${at}.sectionWidth`), `${at}.sectionWidth`, ["value"]);
   return {
     background: flag("background"),
     fill: flag("fill"),
+    sectionWidth: sectionWidth === undefined ? undefined : { value: sectionWidth.value === null ? null : shootingShootingArtifactGuardNumber(sectionWidth.value, `${at}.sectionWidth.value`, { minimum: Number.MIN_VALUE, maximum: 64 }) },
     fillColor: fill === undefined ? undefined : { value: fill.value === null ? null : color(fill.value, `${at}.fillColor.value`) },
     fillOpacity: number("fillOpacity", 1),
     visibleLines: flag("visibleLines"),

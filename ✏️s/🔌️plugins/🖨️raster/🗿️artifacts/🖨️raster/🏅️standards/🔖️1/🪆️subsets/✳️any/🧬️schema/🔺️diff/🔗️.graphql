@@ -1,14 +1,20 @@
+scalar JSON
+
 # import SemioImageSnapshot from "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🧬️schema/📸️snapshot/🔗️.graphql"
 # 🧬️ Raster diff schema — sparse field delta over the artifact.
 # import RasterArtifact from "../🔗️.graphql"
 # import RasterLayerNode from "../🔗️.graphql"
 # import RasterBlendMode from "../🔗️.graphql"
+# import RasterCanvas from "../🔗️.graphql"
+# import RasterGuide from "../🔗️.graphql"
 
 type RasterDiff {
   artifact: RasterArtifact @state(class: ARTIFACT)
   schema: String @state(class: ARTIFACT)
   id: String @state(class: ARTIFACT)
   title: String @state(class: ARTIFACT)
+  canvas: RasterCanvas @state(class: ARTIFACT)
+  guides: [RasterGuide!] @state(class: ARTIFACT)
   layers: RasterLayersDelta @state(class: ARTIFACT)
   assets: RasterAssetsDelta @state(class: ARTIFACT)
   pixels: [RasterPixelRegion!] @state(class: ARTIFACT)
@@ -78,15 +84,21 @@ type RasterMaskContent {
   mask: RasterLayerMask
 }
 
-type RasterAdjustmentParameter {parameter: String! value: Float}
+type RasterLayerContentChange {
+  content: RasterLayerContent
+}
+
+type RasterAdjustmentParameter {parameter: String! value: JSON}
 
 type RasterLayerPatch {
   adjustmentParameters: [RasterAdjustmentParameter!]
   maskContent: RasterMaskContent
   pixelContent: RasterPixelContent
+  layerContent: RasterLayerContentChange
   transform: RasterTransform
   name: String
   locked: Boolean
+  clipping: Boolean
   visible: Boolean
   opacity: Float
   blendMode: RasterBlendMode

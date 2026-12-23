@@ -39,6 +39,7 @@
         "slot",
         "startedAtMs",
         "actorId",
+        "activationGeneration",
         "kind",
         "firstTurn",
         "output"
@@ -144,7 +145,7 @@
       "owners": 1
     },
     "pending": {
-      "bytes": 640,
+      "bytes": 656,
       "slots": 4,
       "owners": 4
     },

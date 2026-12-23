@@ -29,12 +29,17 @@ pub struct BimDispatchCtx<'a> {
     pub window_transient: crate::editor::bim::transient::BimWindowTransient,
     pub transient_out: Option<crate::editor::bim::transient::BimWindowTransient>,
     pub concealed: Vec<String>,
+    pub visibility_out: Option<(String, Vec<String>, Vec<String>)>,
 }
 
 impl<'a> BimDispatchCtx<'a> {
-    /// 🙈️ The ids a command names, without the selected ones its window hides.
-    pub fn named(&self, ids: &[String]) -> Vec<String> {
-        ids.iter().filter(|id| !self.concealed.contains(id)).cloned().collect()
+    /// 🙈️ The ids a command names, without the selected ones its window hides. A list that names only hidden elements is refused, so that an empty answer always means that the command named none.
+    pub fn named(&self, ids: &[String]) -> Result<Vec<String>, semio_plugin::Fault> {
+        let shown: Vec<String> = ids.iter().filter(|id| !self.concealed.contains(id)).cloned().collect();
+        if shown.is_empty() && !ids.is_empty() {
+            return Err(semio_s_artifact_bim_model_kit::editor::bim::kit::fault("bim.selection.hidden", "everything named is hidden in this window"));
+        }
+        Ok(shown)
     }
 
     /// 🕹️ The context of a command addressed at `view` with the config snapshot of its window.
@@ -58,6 +63,7 @@ impl<'a> BimDispatchCtx<'a> {
             window_transient: Default::default(),
             transient_out: None,
             concealed: Vec::new(),
+            visibility_out: None,
         };
         ctx.tool_library = crate::editor::bim::tool_options::library(&ctx);
         ctx
@@ -75,4 +81,22 @@ impl<'a> BimDispatchCtx<'a> {
         self.view.map(bim_labels)
     }
 }
+
+/// 👪️ What a selection means to every window and command: a group record stands for its members and a member for its whole group, except inside the entered group.
+pub fn grouped(snapshot: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, ids: &[String], entered: &str) -> Vec<String> {
+    if snapshot.groups.is_empty() {
+        return ids.to_vec();
+    }
+    let holding: std::collections::BTreeMap<&str, &[String]> = snapshot.groups.iter().filter(|(group, _)| group.as_str() != entered).flat_map(|(_, record)| record.members.iter().map(move |member| (member.as_str(), record.members.as_slice()))).collect();
+    let (mut seen, mut found) = (std::collections::BTreeSet::new(), Vec::new());
+    for id in ids {
+        let members = match snapshot.groups.get(id) {
+            Some(record) => record.members.as_slice(),
+            None => holding.get(id.as_str()).copied().unwrap_or_else(|| std::slice::from_ref(id)),
+        };
+        found.extend(members.iter().filter(|member| seen.insert((*member).clone())).cloned());
+    }
+    found
+}
+
 //#endregion 🔖️Dispatch

@@ -3,6 +3,9 @@ import { admitSegmentedDownloadOperationId, SEGMENTED_DOWNLOAD_CONTRACT } from "
 import { decodePackValue } from "../../🎁️packs/🟦️.ts";
 import { parseSignedOriginalMediaInput, parseSignedOriginalMediaReceipt, type SignedOriginalMediaInput, type SignedOriginalMediaReceipt } from "./original-media.ts";
 export { parseSignedOriginalMediaInput, parseSignedOriginalMediaLoan, parseSignedOriginalMediaReceipt } from "./original-media.ts";
+import { parseBrowserActorNaturalSourceReceiptV1, parseBrowserActorNaturalSourceStepV1, type BrowserActorNaturalSourceReceiptV1, type BrowserActorNaturalSourceStepV1 } from "./natural-source.ts";
+export { createNaturalSourceReceiptsV1, BROWSER_ACTOR_NATURAL_SOURCE_PAGE_BYTES, BROWSER_ACTOR_NATURAL_SOURCE_PAGES, parseBrowserActorNaturalSourceReceiptV1, parseBrowserActorNaturalSourceStepV1 } from "./natural-source.ts";
+export type { NaturalSourceReceiptsV1, BrowserActorNaturalSourcePageV1, BrowserActorNaturalSourceReceiptV1, BrowserActorNaturalSourceStepV1 } from "./natural-source.ts";
 export type { SignedOriginalMediaInput, SignedOriginalMediaLoan, SignedOriginalMediaReceipt, SignedOriginalMediaFrame } from "./original-media.ts";
 
 export const BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES = 256 * 1024;
@@ -42,7 +45,8 @@ export type BrowserActorActionPayloadV1 =
   | { readonly kind: "app-command"; readonly bytes: readonly number[] }
   | { readonly kind: "segmented-download"; readonly operationId: string }
   | ({ readonly kind: "mounted-download" } & BrowserActorMountedDownloadRequestV1)
-  | SignedOriginalMediaInput;
+  | SignedOriginalMediaInput
+  | BrowserActorNaturalSourceStepV1;
 
 export type BrowserActorActionRequestV1 = BrowserActorActionOwnerV1 & {
   readonly kind: "browser-actor-action";
@@ -82,6 +86,7 @@ export type BrowserActorActionResultV1 = BrowserActorActionOwnerV1 & {
   readonly historyPatches: readonly (readonly number[])[];
   readonly downloadChunk?: { readonly operationId: string; readonly bytes: readonly number[] | null };
   readonly originalMediaReceipt?: SignedOriginalMediaReceipt;
+  readonly naturalSourceReceipt?: BrowserActorNaturalSourceReceiptV1;
   readonly windowSelectionReceipt?: readonly number[];
   readonly mountedDownloadReceipt?: BrowserActorMountedDownloadReceiptV1;
   readonly reason?: string;
@@ -204,6 +209,7 @@ export function parseBrowserActorMountedDownloadReceiptV1(value: unknown): Brows
 
 function payload(value: unknown, documentId:string): BrowserActorActionPayloadV1 {
   if (value !== null && typeof value === "object" && "kind" in value && value.kind === "original-media") return parseSignedOriginalMediaInput(value,documentId);
+  if (value !== null && typeof value === "object" && "kind" in value && value.kind === "natural-source") return parseBrowserActorNaturalSourceStepV1(value);
   if (value !== null && typeof value === "object" && "kind" in value && value.kind === "mounted-download") {
     const record = object(value, "mounted-download", ["kind", "operationId", "generation", "offset", "action", "length"]);
     return { kind: "mounted-download", ...mountedDownloadIdentity(record) };
@@ -274,8 +280,10 @@ export function parseBrowserActorClaimedDownloadOfferV1(value: unknown): Browser
 export function parseBrowserActorOperationCompletionV1(value: unknown): BrowserActorOperationCompletionV1 {
   const row = object(value, "browserActorOperationCompletion", ["kind", "scope", "verifiedSurfaceId", "appChannelVersion", "activationGeneration", "instanceId", "surfaceRevision", "actionSequence", "started"], ["fault"]);
   if (row.kind !== "browser-actor-operation-completion") throw new Error("browserActorOperationCompletion.kind: invalid");
-  if (row.fault !== undefined && (typeof row.fault !== "string" || new TextEncoder().encode(row.fault).length > BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES)) throw new Error("browserActorOperationCompletion.fault: invalid");
-  return { kind: row.kind, ...owner(row), started: parseBrowserActorOperationStartV1(row.started), ...(row.fault === undefined ? {} : { fault: row.fault as string }) };
+  if (row.fault !== undefined && (typeof row.fault !== "string" || [...row.fault].length > 4096)) throw new Error("browserActorOperationCompletion.fault: invalid");
+  const started = parseBrowserActorOperationStartV1(row.started);
+  downloadOperationId(started.operationId, "browserActorOperationCompletion.started.operationId");
+  return { kind: row.kind, ...owner(row), started, ...(row.fault === undefined ? {} : { fault: row.fault as string }) };
 }
 
 /** 📥️ Decodes one exact, bounded action request without accepting actor or document authority bytes. */
@@ -293,7 +301,7 @@ export function parseBrowserActorActionRequestV1(value: unknown): BrowserActorAc
 
 /** 📤️ Decodes the worker's exact action disposition; mutation bodies remain on the ordinary Commands lane. */
 export function parseBrowserActorActionResultV1(value: unknown): BrowserActorActionResultV1 {
-  const source = object(value, "browserActorActionResult", ["actionSequence", "activationGeneration", "appChannelVersion", "commit", "historyPatches", "hostEffects", "instanceId", "kind", "mutationCount", "outcome", "scope", "surfaceRevision", "verifiedSurfaceId"], ["reason", "downloadChunk", "started", "originalMediaReceipt", "mountedDownloadReceipt", "windowSelectionReceipt"]);
+  const source = object(value, "browserActorActionResult", ["actionSequence", "activationGeneration", "appChannelVersion", "commit", "historyPatches", "hostEffects", "instanceId", "kind", "mutationCount", "outcome", "scope", "surfaceRevision", "verifiedSurfaceId"], ["reason", "downloadChunk", "started", "originalMediaReceipt", "mountedDownloadReceipt", "windowSelectionReceipt", "naturalSourceReceipt"]);
   if (source.kind !== "browser-actor-action-result" || (source.outcome !== "guest-applied" && source.outcome !== "rejected")) throw new Error("browserActorActionResult.outcome: invalid");
   if ((source.outcome === "rejected") !== (source.reason !== undefined)) throw new Error("browserActorActionResult.reason: invalid pairing");
   const commit = commitReceipt(source.commit);
@@ -308,6 +316,8 @@ export function parseBrowserActorActionResultV1(value: unknown): BrowserActorAct
   const originalMediaReceipt=source.originalMediaReceipt===undefined?undefined:parseSignedOriginalMediaReceipt(source.originalMediaReceipt);
   if(originalMediaReceipt!==undefined&&source.outcome!=="guest-applied")throw new Error("browserActorActionResult.originalMediaReceipt: rejected publication");
   const mountedDownloadReceipt = source.mountedDownloadReceipt === undefined ? undefined : parseBrowserActorMountedDownloadReceiptV1(source.mountedDownloadReceipt);
+  const naturalSourceReceipt = source.naturalSourceReceipt === undefined ? undefined : parseBrowserActorNaturalSourceReceiptV1(source.naturalSourceReceipt);
+  if (naturalSourceReceipt !== undefined && source.outcome !== "guest-applied") throw new Error("browserActorActionResult.naturalSourceReceipt: rejected publication");
   const windowSelectionReceipt = source.windowSelectionReceipt === undefined ? undefined : bytes(source.windowSelectionReceipt, "browserActorActionResult.windowSelectionReceipt", 4096);
   if(windowSelectionReceipt!==undefined&&(windowSelectionReceipt.length===0||source.outcome!=="guest-applied"||started===undefined||originalMediaReceipt!==undefined||source.downloadChunk!==undefined||source.mountedDownloadReceipt!==undefined))throw new Error("browserActorActionResult.windowSelectionReceipt: invalid publication");
   if (mountedDownloadReceipt !== undefined && (source.outcome !== "guest-applied" || mutationCount !== 0 || commit !== null || started !== undefined || originalMediaReceipt !== undefined || source.downloadChunk !== undefined || hostEffects.length !== 0 || historyPatches.length !== 0)) throw new Error("browserActorActionResult.mountedDownloadReceipt: invalid publication");
@@ -332,6 +342,7 @@ export function parseBrowserActorActionResultV1(value: unknown): BrowserActorAct
     ...(downloadChunk === undefined ? {} : { downloadChunk }),
     ...(mountedDownloadReceipt === undefined ? {} : { mountedDownloadReceipt }),
     ...(originalMediaReceipt === undefined ? {} : { originalMediaReceipt }),
+    ...(naturalSourceReceipt === undefined ? {} : { naturalSourceReceipt }),
     ...(windowSelectionReceipt === undefined ? {} : { windowSelectionReceipt }),
     ...(source.reason === undefined ? {} : { reason: text(source.reason, "browserActorActionResult.reason") }),
   };

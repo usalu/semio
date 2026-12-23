@@ -106,16 +106,15 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
             } else {
                 (candidate, anchor_handle)
             };
-            if !self.is_structurally_valid_connection(source_hid, target_hid, reconnecting, true) || self.handles_type_compatible(source_hid, target_hid) {
-                continue;
-            }
             let Some(node) = self.nodes.get(&handle.node_id) else {
                 continue;
             };
-            let pos = handle_position(node, handle);
-            let d = distance(cursor, pos);
+            let d = distance(cursor, handle_position(node, handle));
             let tol = self.active_proximity_distance_world().max(DRAW_EDGE_TYPE_REFUSAL_WORLD_TOLERANCE) + handle.radius;
-            if d <= tol && best.as_ref().is_none_or(|(best_d, _, _)| d < *best_d) {
+            if d > tol || best.as_ref().is_some_and(|(best_d, _, _)| d >= *best_d) {
+                continue;
+            }
+            if self.is_structurally_valid_connection(source_hid, target_hid, reconnecting, true) && !self.handles_type_compatible(source_hid, target_hid) {
                 best = Some((d, source_hid, target_hid));
             }
         }
@@ -171,34 +170,23 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
         }
         let dragged: BTreeSet<NodeId> = dragged_ids.iter().copied().collect();
         let mut best: Option<(f64, ProximityConnection)> = None;
-        for dragged_handle in self.handles.values().filter(|h| dragged.contains(&h.node_id)) {
-            if self.handle_has_incident_edge(dragged_handle.id) {
+        let connected: BTreeSet<HandleId> = self.edges.values().flat_map(|edge| [P::endpoint_as_u64(edge.source), P::endpoint_as_u64(edge.target)]).collect();
+        let reach = self.active_proximity_distance_world();
+        for dragged_handle in self.handles.values().filter(|h| dragged.contains(&h.node_id) && !connected.contains(&h.id)) {
+            let Some(dragged_node) = self.nodes.get(&dragged_handle.node_id) else {
                 continue;
-            }
+            };
+            let at = handle_position(dragged_node, dragged_handle);
             for other_handle in self.handles.values().filter(|h| !dragged.contains(&h.node_id)) {
-                for (source_hid, target_hid) in self.connection_pairs_for_handles(dragged_handle, other_handle) {
-                    if !self.is_valid_connection(source_hid, target_hid, None, false) {
-                        continue;
-                    }
-                    let Some(source_handle) = self.handles.get(&source_hid) else {
-                        continue;
-                    };
-                    let Some(target_handle) = self.handles.get(&target_hid) else {
-                        continue;
-                    };
-                    let Some(source_node) = self.nodes.get(&source_handle.node_id) else {
-                        continue;
-                    };
-                    let Some(target_node) = self.nodes.get(&target_handle.node_id) else {
-                        continue;
-                    };
-                    let src_pos = handle_position(source_node, source_handle);
-                    let tgt_pos = handle_position(target_node, target_handle);
-                    let d = distance(src_pos, tgt_pos);
-                    let tol = self.active_proximity_distance_world() + source_handle.radius + target_handle.radius;
-                    if d <= tol && best.as_ref().is_none_or(|(best_d, _)| d < *best_d) {
-                        best = Some((d, ProximityConnection { source: source_hid, target: target_hid }));
-                    }
+                let Some(other_node) = self.nodes.get(&other_handle.node_id) else {
+                    continue;
+                };
+                let d = distance(at, handle_position(other_node, other_handle));
+                if d > reach + dragged_handle.radius + other_handle.radius || best.as_ref().is_some_and(|(best_d, _)| d >= *best_d) {
+                    continue;
+                }
+                if let Some((source, target)) = self.connection_pairs_for_handles(dragged_handle, other_handle).into_iter().find(|&(source, target)| self.is_valid_connection(source, target, None, false)) {
+                    best = Some((d, ProximityConnection { source, target }));
                 }
             }
         }
@@ -259,7 +247,7 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
 
     pub(super) fn hit_test(&self, point: Point) -> Option<HitObject<P::Endpoint>> {
         if P::HAS_PORTS && self.handle_pointer_picking {
-            for handle in self.handles.values().rev() {
+            for handle in self.handles_in_scope() {
                 let node = self.nodes.get(&handle.node_id)?;
                 if distance(point, handle_position(node, handle)) <= handle.radius + 6.0 {
                     if let Some(ep) = P::try_handle_endpoint(handle.id) {
@@ -268,12 +256,12 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
                 }
             }
         }
-        for node in self.nodes.values().rev() {
+        for node in self.nodes_in_scope() {
             if node_contains_point(node, point) {
                 return Some(HitObject::Node(node.id));
             }
         }
-        for edge in self.edges.values().rev() {
+        for edge in self.edges_in_scope() {
             if let Some(curve) = self.edge_curve(edge.id) {
                 if distance_point_to_cubic_bezier(point, curve, 18) <= 8.0 {
                     return Some(HitObject::Edge(edge.id));
@@ -286,12 +274,12 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
     /// 🎯️ Returns every graph entity under a world point for pick disambiguation menus.
     pub fn hit_test_pick_targets(&self, point: Point) -> Vec<GraphPickTarget> {
         let mut out = Vec::new();
-        for node in self.nodes.values().rev() {
+        for node in self.nodes_in_scope() {
             if node_contains_point(node, point) {
                 out.push(GraphPickTarget { domain: "node".into(), id: node.id, generality: 0 });
             }
         }
-        for edge in self.edges.values().rev() {
+        for edge in self.edges_in_scope() {
             if let Some(curve) = self.edge_curve(edge.id) {
                 if distance_point_to_cubic_bezier(point, curve, 18) <= 8.0 {
                     out.push(GraphPickTarget { domain: "edge".into(), id: edge.id, generality: 1 });
@@ -299,7 +287,7 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
             }
         }
         if P::HAS_PORTS && self.handle_pointer_picking {
-            for handle in self.handles.values().rev() {
+            for handle in self.handles_in_scope() {
                 let node = match self.nodes.get(&handle.node_id) {
                     Some(node) => node,
                     None => continue,
@@ -312,6 +300,33 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
             }
         }
         out
+    }
+
+    /// 🗂️ Handles a pointer hit test looks at, topmost first.
+    pub(super) fn handles_in_scope(&self) -> Box<dyn Iterator<Item = &Handle> + '_> {
+        if self.hit_scoped {
+            Box::new(self.hit_handles.iter().rev().filter_map(|id| self.handles.get(id)))
+        } else {
+            Box::new(self.handles.values().rev())
+        }
+    }
+
+    /// 🗂️ Nodes a pointer hit test looks at, topmost first.
+    pub(super) fn nodes_in_scope(&self) -> Box<dyn Iterator<Item = &Node> + '_> {
+        if self.hit_scoped {
+            Box::new(self.hit_nodes.iter().rev().filter_map(|id| self.nodes.get(id)))
+        } else {
+            Box::new(self.nodes.values().rev())
+        }
+    }
+
+    /// 🗂️ Wires a pointer hit test looks at, topmost first.
+    pub(super) fn edges_in_scope(&self) -> Box<dyn Iterator<Item = &GraphEdge<P::Endpoint>> + '_> {
+        if self.hit_scoped {
+            Box::new(self.hit_edges.iter().rev().filter_map(|id| self.edges.get(id)))
+        } else {
+            Box::new(self.edges.values().rev())
+        }
     }
 }
 // #endregion 🔖️Engine

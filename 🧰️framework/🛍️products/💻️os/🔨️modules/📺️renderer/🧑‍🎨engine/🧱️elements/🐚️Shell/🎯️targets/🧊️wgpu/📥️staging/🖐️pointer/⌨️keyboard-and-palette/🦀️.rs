@@ -9,7 +9,8 @@ mod deferred_and_menus;
 
 #[path = "⌨️keyboard/🦀️.rs"]
 mod keyboard_handling;
-pub use keyboard_handling::is_context_menu_chord;
+pub use keyboard_handling::{is_context_menu_chord, node_graph_chord_action, rename_field_event};
+pub use deferred_and_menus::node_graph_tidy_menu_item;
 
 #[path = "🔎️pump-activation/🦀️.rs"]
 mod pump_cross_and_activation;

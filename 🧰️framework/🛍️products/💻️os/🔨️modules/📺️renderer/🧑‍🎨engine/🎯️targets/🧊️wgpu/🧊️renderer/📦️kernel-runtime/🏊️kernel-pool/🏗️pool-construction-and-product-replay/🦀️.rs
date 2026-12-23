@@ -39,6 +39,7 @@ impl KernelPoolState {
             command_document_closes: CommandDocumentRetirementRegistry::new(),
             rejected_command_builds: semio_framework::kernel::RejectedCommandBuildRegistry::new(),
             rejected_events: None,
+            background: std::collections::VecDeque::new(),
             job_progress: JobProgressOverlayStore::new(),
             replay_routes: empty_slots(JOB_PROGRESS_ACTIVE_CAPACITY),
             job_replays: empty_slots(JOB_PROGRESS_ACTIVE_CAPACITY),

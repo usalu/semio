@@ -245,6 +245,7 @@ export type WorldSelectionPreview = {
   readonly sourceId: string;
   readonly mergedComponentIds: readonly number[] | null;
   readonly mergedInstanceIds: readonly string[] | null;
+  readonly mergedComponentTargets?: readonly string[] | null;
 };
 
 /** 🎯️ Live selection previews keyed by controller so every sibling World3d pane paints the same in-progress marquee selection before the plugin round-trip commits it. */
@@ -255,7 +256,7 @@ function worldSelectionPreviewsEqual(a: WorldSelectionPreview | null | undefined
   if (a === b) return true;
   if (!a || !b || a.sourceId !== b.sourceId) return false;
   const idsEqual = <T,>(left: readonly T[] | null, right: readonly T[] | null) => left === right || (left !== null && right !== null && left.length === right.length && left.every((id, index) => id === right[index]));
-  return idsEqual(a.mergedComponentIds, b.mergedComponentIds) && idsEqual(a.mergedInstanceIds, b.mergedInstanceIds);
+  return idsEqual(a.mergedComponentIds, b.mergedComponentIds) && idsEqual(a.mergedInstanceIds, b.mergedInstanceIds) && idsEqual(a.mergedComponentTargets ?? null, b.mergedComponentTargets ?? null);
 }
 
 function notifyWorldSelectionPreviewListeners(): void {

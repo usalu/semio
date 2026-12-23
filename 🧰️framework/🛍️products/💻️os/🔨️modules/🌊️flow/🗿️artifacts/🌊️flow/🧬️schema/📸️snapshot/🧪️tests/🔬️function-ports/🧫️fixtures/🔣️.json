@@ -1,0 +1,264 @@
+{
+ "cases": [
+  {
+   "name": "absent mode runs once",
+   "params": {},
+   "tree": {
+    "neurons": [
+     {
+      "id": "in-a",
+      "kind": "input",
+      "params": {
+       "channel": "a"
+      }
+     },
+     {
+      "id": "in-b",
+      "kind": "input",
+      "params": {
+       "channel": "b"
+      }
+     },
+     {
+      "id": "out-sum",
+      "kind": "output",
+      "params": {
+       "channel": "sum"
+      }
+     }
+    ],
+    "synapses": []
+   },
+   "inputs": [
+    "a",
+    "b",
+    "when",
+    "otherwise"
+   ],
+   "outputs": [
+    "sum"
+   ]
+  },
+  {
+   "name": "once",
+   "params": {
+    "mode": "once"
+   },
+   "tree": {
+    "neurons": [
+     {
+      "id": "in-a",
+      "kind": "input",
+      "params": {
+       "channel": "a"
+      }
+     },
+     {
+      "id": "out-sum",
+      "kind": "output",
+      "params": {
+       "channel": "sum"
+      }
+     }
+    ],
+    "synapses": []
+   },
+   "inputs": [
+    "a",
+    "when",
+    "otherwise"
+   ],
+   "outputs": [
+    "sum"
+   ]
+  },
+  {
+   "name": "each keeps the body ports",
+   "params": {
+    "mode": "each"
+   },
+   "tree": {
+    "neurons": [
+     {
+      "id": "in-a",
+      "kind": "input",
+      "params": {
+       "channel": "a"
+      }
+     },
+     {
+      "id": "in-b",
+      "kind": "input",
+      "params": {
+       "channel": "b"
+      }
+     },
+     {
+      "id": "out-sum",
+      "kind": "output",
+      "params": {
+       "channel": "sum"
+      }
+     }
+    ],
+    "synapses": []
+   },
+   "inputs": [
+    "a",
+    "b",
+    "when",
+    "otherwise"
+   ],
+   "outputs": [
+    "sum"
+   ]
+  },
+  {
+   "name": "filter takes items and answers kept and rejected",
+   "params": {
+    "mode": "filter"
+   },
+   "tree": {
+    "neurons": [
+     {
+      "id": "in-item",
+      "kind": "input",
+      "params": {
+       "channel": "item"
+      }
+     },
+     {
+      "id": "in-index",
+      "kind": "input",
+      "params": {
+       "channel": "index"
+      }
+     },
+     {
+      "id": "in-limit",
+      "kind": "input",
+      "params": {
+       "channel": "limit"
+      }
+     },
+     {
+      "id": "out-keep",
+      "kind": "output",
+      "params": {
+       "channel": "keep"
+      }
+     }
+    ],
+    "synapses": []
+   },
+   "inputs": [
+    "items",
+    "limit",
+    "when",
+    "otherwise"
+   ],
+   "outputs": [
+    "kept",
+    "rejected"
+   ]
+  },
+  {
+   "name": "fold takes state and items and answers state and history",
+   "params": {
+    "mode": "fold"
+   },
+   "tree": {
+    "neurons": [
+     {
+      "id": "in-state",
+      "kind": "input",
+      "params": {
+       "channel": "state"
+      }
+     },
+     {
+      "id": "in-item",
+      "kind": "input",
+      "params": {
+       "channel": "item"
+      }
+     },
+     {
+      "id": "in-index",
+      "kind": "input",
+      "params": {
+       "channel": "index"
+      }
+     },
+     {
+      "id": "in-factor",
+      "kind": "input",
+      "params": {
+       "channel": "factor"
+      }
+     },
+     {
+      "id": "out-state",
+      "kind": "output",
+      "params": {
+       "channel": "state"
+      }
+     }
+    ],
+    "synapses": []
+   },
+   "inputs": [
+    "state",
+    "items",
+    "factor",
+    "when",
+    "otherwise"
+   ],
+   "outputs": [
+    "state",
+    "history"
+   ]
+  },
+  {
+   "name": "repeat hides again and carries its maximum",
+   "params": {
+    "mode": "repeat",
+    "maximum": 10
+   },
+   "tree": {
+    "neurons": [
+     {
+      "id": "in-x",
+      "kind": "input",
+      "params": {
+       "channel": "x"
+      }
+     },
+     {
+      "id": "out-x",
+      "kind": "output",
+      "params": {
+       "channel": "x"
+      }
+     },
+     {
+      "id": "out-again",
+      "kind": "output",
+      "params": {
+       "channel": "again"
+      }
+     }
+    ],
+    "synapses": []
+   },
+   "inputs": [
+    "x",
+    "when",
+    "otherwise"
+   ],
+   "outputs": [
+    "x"
+   ]
+  }
+ ]
+}

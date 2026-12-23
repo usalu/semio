@@ -31,7 +31,7 @@ pub struct HistoryCaller<'a> {
 
 /// 🗿️ Who owns an artifact's history: the host's probe store, or the plugin's own guest.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Subject {
+pub(crate) enum Subject {
     Probe,
     Guest,
 }
@@ -70,6 +70,10 @@ pub fn typed_reason(code: &str, en: &str, de: &str) -> Value {
 
 fn unavailable(code: &str, en: &str, de: &str) -> Value {
     json!({ "available": false, "reason": typed_reason(code, en, de) })
+}
+
+fn without_dsl() -> Value {
+    typed_reason("kind-without-dsl", "This kind of artifact has no text form.", "Diese Art von Artefakt hat keine Textform.")
 }
 
 fn available(value: Value) -> Value {
@@ -134,7 +138,7 @@ impl HeadlessWorkspace {
     }
 
     /// 🔎️ Finds who owns `artifact_id`'s history, binding or opening it as needed.
-    fn history_subject(&self, artifact_id: &str) -> Result<Subject, GatewayError> {
+    pub(crate) fn history_subject(&self, artifact_id: &str) -> Result<Subject, GatewayError> {
         if !semio_os_mcp_schema::schema::is_artifact_id(artifact_id) {
             return Err(semio_os_mcp_schema::schema::invalid_artifact_id(artifact_id));
         }
@@ -229,7 +233,7 @@ impl HeadlessWorkspace {
             Some(patch) => {
                 let entries = patch.get("upserts").and_then(Value::as_array).cloned().unwrap_or_default();
                 let cursor = patch.get("cursor").and_then(Value::as_u64).unwrap_or_default();
-                let head = entries.iter().find(|entry| entry["applied"] == true).and_then(|entry| entry["actionId"].as_str()).unwrap_or_default().to_string();
+                let head = stamped_head(&entries);
                 (
                     entries,
                     RevisionStamp { artifact_id: artifact_id.to_string(), head_edit_id: head, cursor: cursor.to_string() },
@@ -307,6 +311,7 @@ impl HeadlessWorkspace {
         if expected.is_some_and(|expected| *expected != before.revision) {
             return Err(GatewayError::new(GatewayErrorCode::RevisionConflict, "the artifact's head moved; read history_get and retry").with_details(json!({ "expected": expected, "actual": before.revision })));
         }
+        known_history_target(verb, &args, &before)?;
         caller.scope.checkpoint().map_err(|_| cancelled())?;
         let refused = match subject {
             _ if verb == "restore" => self.restore_entry(caller, artifact_id, subject, &before, args.get("editId").and_then(Value::as_str).unwrap_or_default())?,
@@ -427,7 +432,7 @@ impl HeadlessWorkspace {
         if matches!(subject, Subject::Probe) {
             caller.scope.checkpoint().map_err(|_| cancelled())?;
             let value = self.probe_document_at(artifact_id, at, |done, total| step(done as u64, total as u64))?;
-            return Ok(available(json!({ "schema": PROBE_SCHEMA, "at": at, "json": value })));
+            return Ok(available(json!({ "schema": PROBE_SCHEMA, "at": at, "json": value, "dslReason": without_dsl() })));
         }
         let checkpoint = at.get("checkpointId").is_some();
         let total = match at.get("editOrdinal").and_then(Value::as_u64) {
@@ -445,10 +450,30 @@ impl HeadlessWorkspace {
             }
         }
         caller.scope.checkpoint().map_err(|_| cancelled())?;
-        Ok(match self.decoded_part(caller, artifact_id, json!({ "part": "document", "at": at }))? {
+        let mut document = match self.decoded_part(caller, artifact_id, json!({ "part": "document", "at": at }))? {
             Ok(value) => available(json!({ "at": at, "json": value })),
             Err(reason) => json!({ "available": false, "reason": reason }),
-        })
+        };
+        caller.scope.checkpoint().map_err(|_| cancelled())?;
+        self.describe_dsl(caller, artifact_id, Some(at), &mut document)?;
+        Ok(document)
+    }
+
+    /// 📝️ Adds the guest's DSL text of the state it answered (the head, or `at`) as `dsl`, or why there is none as `dslReason`.
+    fn describe_dsl(&self, caller: &HistoryCaller<'_>, artifact_id: &str, at: Option<&Value>, document: &mut Value) -> Result<(), GatewayError> {
+        if document["available"] != true {
+            return Ok(());
+        }
+        let query = match at {
+            Some(at) => json!({ "part": "dsl", "at": at }),
+            None => json!({ "part": "dsl" }),
+        };
+        match self.decoded_part(caller, artifact_id, query)? {
+            Ok(Value::String(text)) => document["value"]["dsl"] = Value::String(text),
+            Ok(_) => document["value"]["dslReason"] = without_dsl(),
+            Err(reason) => document["value"]["dslReason"] = reason,
+        }
+        Ok(())
     }
 
     fn state_facet(&self, caller: &HistoryCaller<'_>, artifact_id: &str, subject: Subject, read: &HistoryRead, facet: &str) -> Result<Value, GatewayError> {
@@ -459,9 +484,10 @@ impl HeadlessWorkspace {
             })
         };
         Ok(match (facet, subject) {
+            ("notices", _) => available(json!(self.history_adapter()?.notices_of(artifact_id))),
             ("document", Subject::Probe) => {
                 let value = self.probe_document_value(artifact_id)?;
-                available(json!({ "schema": PROBE_SCHEMA, "json": value }))
+                available(json!({ "schema": PROBE_SCHEMA, "json": value, "dslReason": without_dsl() }))
             }
             ("document", Subject::Guest) => {
                 let mut document = self.guest_document_facet(artifact_id, read, caller.scope)?;
@@ -471,12 +497,13 @@ impl HeadlessWorkspace {
                     Err(reason) if document["available"] == true => document["value"]["jsonReason"] = reason,
                     Err(_) => {}
                 }
+                self.describe_dsl(caller, artifact_id, None, &mut document)?;
                 document
             }
-            ("config" | "windowConfigs" | "children", Subject::Guest) => decoded()?,
+            ("config" | "draft" | "windowConfigs" | "children", Subject::Guest) => decoded()?,
             ("conflicts", Subject::Guest) => available(self.history_frame(caller, artifact_id, AppCommand::ReadConflictState)?),
             ("conflicts", Subject::Probe) => available(json!(read.conflicts)),
-            ("config" | "windowConfigs" | "children", Subject::Probe) => unavailable("probe-without-facet", "A probe document has no such state.", "Ein Prüfdokument hat keinen solchen Zustand."),
+            ("config" | "draft" | "windowConfigs" | "children", Subject::Probe) => unavailable("probe-without-facet", "A probe document has no such state.", "Ein Prüfdokument hat keinen solchen Zustand."),
             ("interaction", _) => unavailable("selection-in-view-session", "Selection belongs to the view session; read it with view_get (facet selection).", "Die Auswahl gehört zur Ansichtssitzung; mit view_get (Facette selection) lesen."),
             _ => self.presence_facet(artifact_id),
         })
@@ -501,9 +528,9 @@ impl HeadlessWorkspace {
     #[cfg(not(target_arch = "wasm32"))]
     fn guest_document_facet(&self, artifact_id: &str, read: &HistoryRead, scope: &ActivationScope) -> Result<Value, GatewayError> {
         let binding = self.plugin_artifact_binding(artifact_id).ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("`{artifact_id}` is not bound")))?;
-        let channel = semio_os_mcp_plugin_runtime::plugin_binding_and_activation::open_plugin_artifact_channel_scoped(self.plugin_components().as_ref(), &binding.plugin_id, Some(&binding.app_id), &self.actor_label(), scope, self.host_driver_policy, self.operation_policy)?;
+        let channel = semio_os_mcp_routing::routing_and_shell_routed::open_plugin_artifact_channel_scoped(self.plugin_components().as_ref(), &binding.plugin_id, Some(&binding.app_id), &self.actor_label(), scope, self.host_driver_policy, self.operation_policy)?;
         Ok(match semio_os_mcp_plugin_runtime::guest_document_codec::print_mirror_text(channel.runtime.as_ref(), &channel.compiled, &binding.schema, &read.pack, &read.spr, scope)? {
-            Ok((dsl, ops)) => available(json!({ "schema": binding.schema, "dsl": dsl, "ops": ops })),
+            Ok((_, ops)) => available(json!({ "schema": binding.schema, "ops": ops })),
             Err(refusal) => unavailable("owner-codec-refused", &refusal, &refusal),
         })
     }
@@ -524,6 +551,8 @@ impl HeadlessWorkspace {
         let mut conflicts = Value::Null;
         if let Some(policy) = policy {
             conflicts = self.history_frame(caller, artifact_id, AppCommand::SetMergePolicy { policy })?;
+            #[cfg(not(target_arch = "wasm32"))]
+            self.persist_merge_policy(artifact_id, policy)?;
         }
         if let Some((conflict_id, resolution)) = resolution {
             conflicts = self.history_frame(caller, artifact_id, AppCommand::ResolveConflict { conflict_id: conflict_id.to_string(), resolution })?;
@@ -543,6 +572,20 @@ pub fn presence_value(peers: Option<Vec<store::os_spr::PresencePeer>>, own_actor
     }
 }
 
+/// 🔭️ Refuses a checkpoint or alternative the history does not hold, before anything runs.
+fn known_history_target(verb: &str, args: &Value, before: &HistoryRead) -> Result<(), GatewayError> {
+    let (argument, known) = match verb {
+        "switchAlternative" => ("alternativeId", &before.alternatives),
+        "checkoutCheckpoint" => ("checkpointId", &before.checkpoints),
+        _ => return Ok(()),
+    };
+    let id = args.get(argument).and_then(Value::as_str).unwrap_or_default();
+    if known.iter().any(|row| row["id"] == id) {
+        return Ok(());
+    }
+    Err(GatewayError::new(GatewayErrorCode::NotFound, format!("this history holds no {argument} `{id}`; read history_get for the ids it holds")).with_details(json!({ argument: id })))
+}
+
 type ProbeHistoryCommand = store::os_store::store_schema::ArtifactCommand<ProbeMutation>;
 
 /// 🚫️ Why a verb left the history as it was.
@@ -559,5 +602,24 @@ fn unchanged_reason(verb: &str, before: &HistoryRead) -> Value {
 fn merge(base: &mut Value, extra: &Value) {
     if let (Some(base), Some(extra)) = (base.as_object_mut(), extra.as_object()) {
         base.extend(extra.iter().map(|(key, value)| (key.clone(), value.clone())));
+    }
+}
+
+/// 🧷️ The head of the guest's history rows, by the one definition every host stamps.
+fn stamped_head(entries: &[Value]) -> String {
+    semio_framework::kernel::history_head_edit_id(entries.iter().map(|entry| (entry["seq"].as_u64().unwrap_or_default(), entry["editId"].as_str(), entry["applied"] == true)))
+}
+
+#[cfg(test)]
+mod head_tests {
+    use super::*;
+
+    /// 🧷️ The head corpus shared with both shells.
+    #[test]
+    fn history_heads_match_the_shared_corpus() {
+        let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/📖️shell-reads/🔣️.json")).unwrap();
+        for case in fixture["heads"].as_array().unwrap() {
+            assert_eq!(stamped_head(case["upserts"].as_array().unwrap()), case["head"].as_str().unwrap(), "{}", case["name"]);
+        }
     }
 }

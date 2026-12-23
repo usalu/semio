@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "id": "small",
+      "inputWidth": 16,
+      "inputHeight": 16,
+      "symmetry": 1,
+      "outputWidth": 48,
+      "outputHeight": 48,
+      "budget": 100000000
+    },
+    {
+      "id": "largest-output",
+      "inputWidth": 32,
+      "inputHeight": 32,
+      "symmetry": 8,
+      "outputWidth": 256,
+      "outputHeight": 256,
+      "budget": 1073741824
+    },
+    {
+      "id": "floor",
+      "inputWidth": 4,
+      "inputHeight": 3,
+      "symmetry": 1,
+      "outputWidth": 6,
+      "outputHeight": 4,
+      "budget": 100000000
+    }
+  ]
+}

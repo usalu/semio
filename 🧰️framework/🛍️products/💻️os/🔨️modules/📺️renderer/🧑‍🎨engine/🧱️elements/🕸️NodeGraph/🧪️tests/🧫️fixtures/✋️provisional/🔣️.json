@@ -1,0 +1,16 @@
+{
+  "capabilities": { "evaluation": { "provisional": ["near", "middle", "far", "unplaced"] } },
+  "size": { "w": 200, "h": 100 },
+  "camera": { "x": 0, "y": 0, "zoom": 2 },
+  "labels": [
+    { "key": "near/title", "id": "near", "role": "title", "text": "Near", "x": 0, "y": -10, "w": 30, "h": 10, "align": "center", "opacity": 1, "ghost": false },
+    { "key": "near/value", "id": "near", "role": "value", "text": "3", "x": 0, "y": 5, "w": 20, "h": 10, "align": "center", "opacity": 1, "ghost": false },
+    { "key": "middle/title", "id": "middle", "role": "title", "text": "Middle", "x": 10, "y": 0, "w": 40, "h": 10, "align": "left", "opacity": 1, "ghost": false }
+  ],
+  "layout": { "far": { "x": -20, "y": 10 } },
+  "marks": [
+    { "key": "near/value", "shape": "frame", "left": 88, "top": 53, "width": 24, "height": 14 },
+    { "key": "middle/title", "shape": "rule", "left": 120, "top": 55, "width": 40, "height": 0 },
+    { "key": "far", "shape": "dot", "left": 56, "top": 66, "width": 8, "height": 8 }
+  ]
+}

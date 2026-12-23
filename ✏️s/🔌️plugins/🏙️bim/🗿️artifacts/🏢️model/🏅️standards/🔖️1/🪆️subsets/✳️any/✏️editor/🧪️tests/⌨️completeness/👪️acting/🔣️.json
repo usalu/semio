@@ -1,0 +1,36 @@
+{
+  "group": { "id": "g-corner", "name": "Corner", "members": ["w-east", "w-south"] },
+  "cases": [
+    {"name": "outside a group a picked member means the group", "entered": "", "hidden": [], "selected": ["w-south"], "acts": ["w-east", "w-south"]},
+    {"name": "a hidden member of the group is left alone", "entered": "", "hidden": ["w-east"], "selected": ["w-south"], "acts": ["w-south"]},
+    {"name": "inside the group only the picked member", "entered": "g-corner", "hidden": [], "selected": ["w-south"], "acts": ["w-south"]},
+    {"name": "inside the group a hidden member stays out of it", "entered": "g-corner", "hidden": ["w-east"], "selected": ["w-south"], "acts": ["w-south"]},
+    {"name": "a group that is hidden altogether is refused", "entered": "", "hidden": ["w-east", "w-south"], "selected": ["w-south"], "acts": null},
+    {"name": "a picked member that is hidden inside the group is refused", "entered": "g-corner", "hidden": ["w-south"], "selected": ["w-south"], "acts": null}
+  ],
+  "windowless": [
+    { "name": "another view hides a member of the group", "hidden": ["w-east"], "isolated": [], "selected": ["w-south"], "refused": true },
+    { "name": "the view that hid the member was closed", "hidden": ["w-east"], "isolated": [], "open": ["plan-2"], "selected": ["w-south"], "refused": false },
+    { "name": "another view isolates one member of the group", "hidden": [], "isolated": ["w-south"], "selected": ["w-south"], "refused": true },
+    { "name": "another view hides only an ungrouped wall", "hidden": ["w-north"], "isolated": [], "selected": ["w-south"], "refused": false },
+    { "name": "no view hides anything", "hidden": [], "isolated": [], "selected": ["w-south"], "refused": false }
+  ],
+  "shown": [
+    { "name": "plan: everything shown", "window": "plan", "model": {}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-east", "w-north"], "skipped": 0 },
+    { "name": "3D: everything shown", "window": "world", "model": {}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-east", "w-north"], "skipped": 0 },
+    { "name": "plan: the window hides an element", "window": "plan", "model": {}, "config": {"hidden": ["w-east"]}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
+    { "name": "3D: the window hides an element", "window": "world", "model": {}, "config": {"hidden": ["w-east"]}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
+    { "name": "plan: a design option that is not selected", "window": "plan", "model": {"option": ["w-east"]}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
+    { "name": "3D: a design option that is not selected", "window": "world", "model": {"option": ["w-east"]}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
+    { "name": "plan: a workset that is not visible", "window": "plan", "model": {"workset": ["w-east"]}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
+    { "name": "3D: a workset that is not visible", "window": "world", "model": {"workset": ["w-east"]}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
+    { "name": "plan: the phase filter of the view", "window": "plan", "model": {"demolished": ["w-east"], "view": "v-plan-st-ground", "view_phase": "new"}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
+    { "name": "3D: the phase filter of the window", "window": "world", "model": {"demolished": ["w-east"]}, "config": {"view_phase": "new"}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
+    { "name": "plan: a category the view hides", "window": "plan", "model": {"view": "v-plan-st-ground", "walls_hidden": true}, "config": {}, "selected": ["w-east", "w-north"], "acts": null, "skipped": 0 },
+    { "name": "plan: outside the crop of the view", "window": "plan", "model": {"view": "v-plan-st-ground", "crop": [-1, -1, 4, 7]}, "config": {}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
+    { "name": "plan: an element of another storey", "window": "plan", "model": {}, "config": {"view": "v-plan-st-first"}, "selected": ["w-east", "w-north"], "acts": null, "skipped": 0 },
+    { "name": "3D: a hidden storey", "window": "world", "model": {}, "config": {"hidden_storeys": ["st-ground"]}, "selected": ["w-east", "w-north"], "acts": null, "skipped": 0 },
+    { "name": "3D: outside the section box", "window": "world", "model": {}, "config": {"section_box": [-1, -1, -1, 4, 7, 10]}, "selected": ["w-east", "w-north"], "acts": ["w-north"], "skipped": 1 },
+    { "name": "plan: nothing selected is shown", "window": "plan", "model": {}, "config": {"hidden": ["w-east", "w-north"]}, "selected": ["w-east", "w-north"], "acts": null, "skipped": 0 }
+  ]
+}

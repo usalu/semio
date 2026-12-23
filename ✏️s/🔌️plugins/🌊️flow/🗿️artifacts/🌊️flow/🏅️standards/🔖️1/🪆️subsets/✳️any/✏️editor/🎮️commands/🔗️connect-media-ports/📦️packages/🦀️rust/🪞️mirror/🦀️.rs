@@ -25,6 +25,8 @@ pub mod editor {
         pub use semio_s_artifact_flow_flow_inferences::editor::flow::editor_vocabulary;
         pub use semio_s_artifact_flow_flow_mutations::editor::flow::host;
         pub use semio_s_artifact_flow_flow_inferences::editor::flow::edit_rules;
+        pub use semio_s_artifact_flow_flow_inferences::editor::flow::calls;
+        pub use semio_s_artifact_flow_flow_inferences::editor::flow::cluster_ports;
         pub use semio_s_artifact_flow_flow_inferences::editor::flow::terminology;
         #[path = "."]
         pub mod commands {
@@ -49,8 +51,6 @@ pub mod editor {
             pub mod reorganize;
             #[path = "../../../../↔️set-proximity-distance/🦀️.rs"]
             pub mod set_proximity_distance;
-            #[path = "../../../../🔌️toggle-extension/🦀️.rs"]
-            pub mod toggle_extension;
             #[path = "../../../../🧩️set-contributions/🦀️.rs"]
             pub mod set_contributions;
         }
@@ -91,6 +91,8 @@ pub mod editor {
                             pub mod tests;
                         }
                     }
+                    #[path = "../../../../../🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs"]
+                    pub mod preview;
                     #[path = "../../../../../🎭️modes/✏️edit/🪟️windows/🗣️compiled/🦀️.rs"]
                     pub mod compiled;
                 }

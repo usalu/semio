@@ -34,3 +34,5 @@ test("complete SQL semantic cells match both independently owned native families
   }finally{oracle.close()}
  }
 });
+
+test("a cluster's loop parameters are relational rows an independent SQLite reads and the snapshot reads back",async()=>{const s=proceduralSnapshotFixture(corpus),db=Database.deserialize(await exportSqliteDatabase(await generation3dSnapshotToSqliteDatabase(s)));try{expect(db.query("SELECT e.key AS key,v.string_value AS string,v.integer_value AS integer FROM generation_cluster_widget c JOIN generation_neural_entry e ON e.dictionary_id=c.parameters_id JOIN generation_neural_value v ON v.id=e.value_id ORDER BY e.key").all()).toEqual([{key:"maximum",string:null,integer:4},{key:"mode",string:"repeat",integer:null}]);const back=await generation3dSnapshotFromSqliteDatabase(await importSqliteDatabase(db.serialize()));expect(back.hostSnapshot.widgets.find(w=>w.kind==="cluster")).toEqual(s.hostSnapshot.widgets.find(w=>w.kind==="cluster"));}finally{db.close();}});

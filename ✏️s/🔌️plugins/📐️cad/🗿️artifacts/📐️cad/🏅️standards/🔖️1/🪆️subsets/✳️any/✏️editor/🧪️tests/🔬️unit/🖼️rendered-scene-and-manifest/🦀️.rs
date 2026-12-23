@@ -45,7 +45,7 @@ async fn forest_example_world_scene_has_non_empty_instances_for_every_pane() {
         let composed = envelope.panes.pane(pane);
         let (objects, geometry) = (composed.objects.as_slice(), composed.geometry(pane));
         assert!(!objects.is_empty(), "pane {pane:?} must have real objects, not the empty-defect slice");
-        let instances_json = edit::world_instances_json(objects, &envelope);
+        let instances_json = edit::world_instances_json(objects, geometry, &envelope);
         assert_ne!(instances_json, "[]", "pane {pane:?} instances_json must not be empty");
         let meshes_json = edit::world_meshes_json(objects, geometry);
         assert!(meshes_json.contains("\"data\""), "pane {pane:?} must inline its solids' tessellation into meshesJson");

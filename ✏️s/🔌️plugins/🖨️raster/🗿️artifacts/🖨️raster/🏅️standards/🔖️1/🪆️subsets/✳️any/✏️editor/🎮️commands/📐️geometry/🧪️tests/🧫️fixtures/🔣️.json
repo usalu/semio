@@ -1,0 +1,32 @@
+{
+  "source": { "width": 4, "height": 4 },
+  "document": {
+    "schema": "raster.document",
+    "id": "geometry",
+    "canvas": { "x": -4, "y": -4, "width": 8, "height": 8 },
+    "guides": [{ "axis": "vertical", "position": 2 }, { "axis": "horizontal", "position": -3 }],
+    "layers": [
+      { "kind": "pixel", "id": "paint", "name": "Paint", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": { "x": 1, "y": -1, "a": 1, "b": 0, "c": 0, "d": 1 }, "mask": null, "width": 4, "height": 4, "imageKey": "source" },
+      { "kind": "group", "id": "set", "name": "Set", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": { "x": 2, "y": 2, "a": 1, "b": 0, "c": 0, "d": 1 }, "mask": null, "children": [
+        { "kind": "pixel", "id": "blank", "name": "Blank", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": { "x": 0, "y": 0, "a": 1, "b": 0, "c": 0, "d": 1 }, "mask": null, "width": 2, "height": 2, "imageKey": null }
+      ] }
+    ]
+  },
+  "selection": { "layerId": "paint", "target": "pixels", "width": 4, "height": 4, "spans": [{ "start": 0, "length": 2, "coverage": 255 }, { "start": 4, "length": 2, "coverage": 255 }] },
+  "commands": {
+    "transformLayer": { "layerId": "paint", "controls": { "pivotX": 1, "pivotY": -1, "rotationDegrees": 90 } },
+    "transformSelection": { "layerId": "paint", "target": "pixels", "controls": { "translateX": 3, "translateY": 1 }, "filter": "nearest" },
+    "nudgeLayer": { "dx": 1, "dy": 0 },
+    "resizeImage": { "width": 16, "height": 16, "filter": "nearest", "constrain": false },
+    "changeCanvasSize": { "width": 12, "height": 10, "anchor": "topLeft", "constrain": false },
+    "cropCanvas": { "x": -2, "y": -1, "width": 3, "height": 2 }
+  },
+  "resized": {
+    "canvas": { "x": -8, "y": -8, "width": 16, "height": 16 },
+    "guides": [{ "axis": "vertical", "position": 4 }, { "axis": "horizontal", "position": -6 }],
+    "paint": { "width": 8, "height": 8, "x": 2, "y": -2 },
+    "set": { "x": 4, "y": 4 },
+    "blank": { "width": 4, "height": 4 }
+  },
+  "selectionMoved": { "width": 5, "height": 4, "spans": [{ "start": 8, "length": 2, "coverage": 255 }, { "start": 13, "length": 2, "coverage": 255 }] }
+}

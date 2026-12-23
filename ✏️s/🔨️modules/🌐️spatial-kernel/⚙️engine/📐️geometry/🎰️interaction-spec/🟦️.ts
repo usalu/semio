@@ -4,7 +4,7 @@ import type { Vec3 } from "@semio-tech/framework-3d-js";
 import type { SpatialPreviewKernel } from "../../🗺️spatial/🟦️.ts";
 import { MODEL_ENTITY_KINDS, type SelectionSpec } from "../🪪️selection/🟦️.ts";
 import type { PathTarget } from "../🗺️paths/🟦️.ts";
-import { readPathTarget, writePathTarget, clearPathTarget, type Expr, type ExprEnv, evalExpr, evalGuard } from "../🧮️expressions/🟦️.ts";
+import { readPathTarget, writePathTarget, clearPathTarget, type Expr, type ExprEnv, evalExpr, evalGuard, isExpr, truthy, type ExprDefinition } from "../🧮️expressions/🟦️.ts";
 import type { ModelEntityKind } from "../🟦️.ts";
 import { type LocalizedLabel, parseLocalizedLabel } from "../🏷️localized-label/🟦️.ts";
 
@@ -32,7 +32,7 @@ export function interactionCanConfirmSelection(spec: InteractionSpec, state: str
     if (typeof tr.key !== "string" || tr.key.length === 0) continue;
     if (tr.guard) {
       const g = lookupGuard(spec, tr.guard);
-      if (!g || !evalGuard(g, { context: ctx, preview })) continue;
+      if (!g || !evalGuard(g, { context: ctx, preview, definitions: interactionDefinitions(spec) })) continue;
     }
     return true;
   }
@@ -41,6 +41,80 @@ export function interactionCanConfirmSelection(spec: InteractionSpec, state: str
 // #endregion 🪪️Selection
 
 // #region 📜️Spec
+const DEFINITION_NAME_LIMIT = 28;
+/** 🔁️ Whether a commit restarts its tool, judged against the context of that commit. */
+export function commitRepeats(repeat: InteractionSpec["commit"]["repeat"], env: ExprEnv): boolean {
+  return typeof repeat === "boolean" || repeat === undefined ? repeat === true : truthy(evalExpr(repeat, env));
+}
+
+/** 🕹️ A drag axis: where it starts and its unit direction. */
+export interface PointerAxis {
+  readonly origin: Vec3;
+  readonly axis: Vec3;
+}
+
+/** 🕹️ The drag axis of `state`, or null where the state declares none or an operand is missing. */
+export function statePointerAxis(spec: InteractionSpec, state: string, env: ExprEnv): PointerAxis | null {
+  const declared = spec.machine.states.find((row) => row.name === state)?.pointerAxis;
+  if (!declared) return null;
+  const vector = (expr: Expr): Vec3 | null => {
+    const value = evalExpr(expr, env);
+    return Array.isArray(value) && value.length === 3 && value.every((part) => typeof part === "number" && Number.isFinite(part)) ? (value as unknown as Vec3) : null;
+  };
+  const [origin, direction] = [vector(declared.origin), vector(declared.direction)];
+  const length = direction ? Math.hypot(...direction) : 0;
+  return origin && direction && length > 0 ? { origin, axis: [direction[0] / length, direction[1] / length, direction[2] / length] } : null;
+}
+
+/** 🔢️ A positive 32-bit number naming one drag axis, stable while the axis stays the same; pointer events carry it. */
+export function pointerAxisRevision(drag: PointerAxis | null): number {
+  if (!drag) return 0;
+  let hash = 0x811c9dc5;
+  for (const char of JSON.stringify([drag.origin, drag.axis])) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193);
+  return hash >>> 0 || 1;
+}
+
+/** 🧲️ The point of the drag axis level with `point`: the origin plus the point's signed share along the axis. */
+export function alongAxis(point: Vec3, drag: PointerAxis): Vec3 {
+  const share = [0, 1, 2].reduce((sum, at) => sum + (point[at]! - drag.origin[at]!) * drag.axis[at]!, 0);
+  return [drag.origin[0] + drag.axis[0] * share, drag.origin[1] + drag.axis[1] * share, drag.origin[2] + drag.axis[2] * share];
+}
+
+/** 🔤️ The definition names that are too long, or number a name that exists bare or with a smaller number. */
+export function brokenDefinitionNames(names: ReadonlySet<string>): readonly string[] {
+  return [...names].filter((name) => {
+    const numbered = /^(.*?\D)(\d+)$/.exec(name);
+    if (name.length > DEFINITION_NAME_LIMIT) return true;
+    if (!numbered || Number(numbered[2]) < 2) return false;
+    return names.has(numbered[1]!) || Array.from({ length: Number(numbered[2]) }, (_, n) => `${numbered[1]}${n}`).some((other) => names.has(other));
+  });
+}
+
+/** ⌨️ The states whose transition keys would start a typed value or stand for two events. */
+export function brokenKeyStates(states: readonly { readonly name: string; readonly on?: readonly { readonly event: string; readonly transitions: readonly { readonly key?: string }[] }[] }[]): readonly string[] {
+  return states.flatMap((state) => {
+    const events = new Map<string, string>();
+    const broken = (state.on ?? []).some((handler) => (handler.transitions ?? []).some(({ key }) => {
+      if (!key) return false;
+      const taken = events.get(key);
+      events.set(key, handler.event);
+      return /^[-.,0-9]$/.test(key) || (taken !== undefined && taken !== handler.event);
+    }));
+    return broken ? [state.name] : [];
+  });
+}
+
+const NO_DEFINITION_VALUES: ReadonlyMap<string, Expr> = new Map();
+const DEFINITION_MAPS = ephemeralWeakMap<readonly ExprDefinition[], ReadonlyMap<string, Expr>>("s.spatial-kernel.geometry.DEFINITION_MAPS");
+
+/** 📎️ The named definitions of a document, for the environment of every pass over its expressions. */
+export function interactionDefinitions(spec: InteractionSpec): ReadonlyMap<string, Expr> {
+  if (!spec.definitions) return NO_DEFINITION_VALUES;
+  let map = DEFINITION_MAPS.get(spec.definitions);
+  if (!map) DEFINITION_MAPS.set(spec.definitions, (map = new Map(spec.definitions.map((entry) => [entry.name, entry.value]))));
+  return map;
+}
+
 /** 📜️ Declared interaction-local context slots (`spatial.interaction/v1` `context`). */
 export interface ContextFieldDecl {
   readonly name: string;
@@ -65,6 +139,7 @@ export interface TransitionSpec {
 
 export type EffectSpec =
   | { readonly mutation: "assign"; readonly target: PathTarget; readonly value: Expr }
+  | { readonly mutation: "scene.wires"; readonly selection: Expr; readonly assignTo: PathTarget }
   | { readonly mutation: "clear"; readonly target: PathTarget }
   | { readonly mutation: "append"; readonly target: PathTarget; readonly value: Expr }
   | { readonly mutation: "emit"; readonly event: { readonly kind: string } }
@@ -78,6 +153,8 @@ export type EffectSpec =
   | { readonly mutation: "setDiagnostic"; readonly severity: "info" | "warning" | "error"; readonly code: string; readonly message: string }
   | { readonly mutation: "clearDiagnostic"; readonly code: string }
   | { readonly mutation: "action"; readonly action: string; readonly params?: Record<string, Expr> }
+  | { readonly mutation: "scene.snap"; readonly point: Expr; readonly assignTo: PathTarget; readonly tolerance: Expr }
+  | { readonly mutation: "scene.host"; readonly point: Expr; readonly typologies: readonly string[]; readonly tolerance: Expr; readonly by?: "footprint"; readonly below?: Expr; readonly above?: Expr; readonly assignTo: PathTarget }
   | {
       readonly mutation: "interaction.call";
       readonly interaction: string;
@@ -109,12 +186,36 @@ export interface StateDefSpec {
   readonly name: string;
   readonly final?: boolean;
   readonly selection?: SelectionSpec;
+  /** 🕹️ The line the pointer of a height or distance drag moves on in this state. */
+  readonly pointerAxis?: { readonly origin: Expr; readonly direction: Expr };
   readonly on?: readonly EventHandlerSpec[];
+}
+
+/** 📏️ The physical quantity that decides how a live value is formatted. */
+export const DISPLAY_QUANTITIES = ["length", "angle", "area", "volume", "count", "slope", "ratio", "energy", "plain"] as const;
+export type DisplayQuantity = (typeof DISPLAY_QUANTITIES)[number];
+
+/** 🚦️ The meaning a live value carries; renderers convey it with words as well as colour. */
+export const DISPLAY_TONES = ["neutral", "good", "warning", "error"] as const;
+export type DisplayTone = (typeof DISPLAY_TONES)[number];
+
+/** 🔣️ One `{name}` placeholder of a label. */
+export interface DisplayValueSpec {
+  readonly value: Expr;
+  readonly quantity: DisplayQuantity;
+  readonly precision?: number;
+}
+
+/** 🧾️ One row of the live information panel. */
+export interface DisplayReadoutRowSpec extends DisplayValueSpec {
+  readonly id: string;
+  readonly label: LocalizedLabel;
+  readonly tone?: Expr;
 }
 
 export type DisplayItemSpec =
   | { readonly kind: "point"; readonly id: string; readonly role?: string; readonly position: Expr }
-  | { readonly kind: "label"; readonly id: string; readonly role?: string; readonly text: LocalizedLabel; readonly position: Expr }
+  | { readonly kind: "label"; readonly id: string; readonly role?: string; readonly text: LocalizedLabel; readonly position: Expr; readonly values?: Readonly<Record<string, DisplayValueSpec>>; readonly tone?: Expr; readonly when?: string }
   | { readonly kind: "segment"; readonly id: string; readonly role?: string; readonly from: Expr; readonly to: Expr }
   | { readonly kind: "linear-handle"; readonly id: string; readonly role?: string; readonly axis: Vec3; readonly origin: Expr }
   | { readonly kind: "box-preview"; readonly id: string; readonly role?: string; readonly cornerA: Expr; readonly cornerB: Expr; readonly height: Expr; readonly yaw?: Expr }
@@ -133,7 +234,14 @@ export type DisplayItemSpec =
       readonly entityId: Expr;
     }
   | { readonly kind: "curve"; readonly id: string; readonly role?: string }
-  | { readonly kind: "mesh"; readonly id: string; readonly role?: string };
+  | { readonly kind: "mesh"; readonly id: string; readonly role?: string }
+  | { readonly kind: "dimension"; readonly id: string; readonly role?: string; readonly from: Expr; readonly to: Expr; readonly offset: Expr; readonly value?: Expr; readonly quantity: DisplayQuantity; readonly precision?: number; readonly tone?: Expr }
+  | { readonly kind: "angle"; readonly id: string; readonly role?: string; readonly center: Expr; readonly from: Expr; readonly to: Expr; readonly sweep?: Expr; readonly tone?: Expr }
+  | { readonly kind: "markers"; readonly id: string; readonly role?: string; readonly items: Expr }
+  | { readonly kind: "polyline"; readonly id: string; readonly role?: string; readonly points: Expr; readonly closed: boolean; readonly filled: boolean; readonly tone?: Expr }
+  | { readonly kind: "parts"; readonly id: string; readonly role?: string; readonly parts: Expr; readonly height?: Expr; readonly tone?: Expr }
+  | { readonly kind: "readout"; readonly id: string; readonly role?: string; readonly rows: readonly DisplayReadoutRowSpec[] }
+  | { readonly kind: "snap"; readonly id: string; readonly role?: string; readonly position: Expr; readonly snapKind: Expr };
 
 export type CommitOperationSpec = {
   readonly kind: "action";
@@ -150,6 +258,7 @@ export interface InteractionSpec {
   readonly context?: { readonly fields: readonly ContextFieldDecl[] };
   readonly requires?: Record<string, unknown>;
   readonly guards?: readonly NamedGuard[];
+  readonly definitions?: readonly ExprDefinition[];
   readonly machine: {
     readonly initial: string;
     readonly states: readonly StateDefSpec[];
@@ -161,7 +270,10 @@ export interface InteractionSpec {
   readonly commit: {
     readonly when?: string;
     readonly fromStates?: readonly string[];
-    readonly outputDataPath?: PathTarget;
+    /** 🔁️ Restart the same tool after a commit while true or while the expression holds; each commit stays its own undo step. */
+    readonly repeat?: boolean | Expr;
+    /** 🧳️ The context fields a repeated tool keeps. */
+    readonly carry?: readonly string[];
     readonly operation: CommitOperationSpec;
   };
   /** 📞️ `standalone` (default) for hosts; `callable` only via `interaction.call`. */
@@ -189,6 +301,8 @@ export interface InteractionEngagementEntryControl {
 /** 📏️ One rubber-band state where REPL digits clamp distance along the cursor ray. */
 export interface InteractionLengthEntrySpec extends InteractionEngagementEntryControl {
   readonly state: string;
+  /** 🚦️ Guard name; the row is offered only while it holds. */
+  readonly when?: string;
   readonly anchor: string;
   readonly field: string;
   /** ✅️ Host commit on Enter/Space (`pointer.down` default, `confirm` for scalar-like steps). */
@@ -198,6 +312,8 @@ export interface InteractionLengthEntrySpec extends InteractionEngagementEntryCo
 /** 🔢️ One state where REPL digits set a scalar context field live (`set.height`, `set.radius`, …). */
 export interface InteractionScalarEntrySpec extends InteractionEngagementEntryControl {
   readonly state: string;
+  /** 🚦️ Guard name; the row is offered only while it holds. */
+  readonly when?: string;
   readonly event: string;
   readonly field: string;
   /** ✅️ Host commit on Enter/Space (defaults to `confirm`). */
@@ -255,6 +371,73 @@ export function interactionInvocation(spec: InteractionSpec): InteractionInvocat
 /** 📞️ True when an interaction must not be started standalone by hosts. */
 export function isCallableOnlyInteraction(spec: InteractionSpec): boolean {
   return interactionInvocation(spec) === "callable";
+}
+
+const isRecordValue = (raw: unknown): raw is Record<string, unknown> => Boolean(raw) && typeof raw === "object" && !Array.isArray(raw);
+const isQuantity = (raw: unknown): boolean => (DISPLAY_QUANTITIES as readonly unknown[]).includes(raw);
+type AdmitExpr = (raw: unknown) => boolean;
+const optionalExpr = (raw: unknown, isExpr: AdmitExpr): boolean => raw === undefined || isExpr(raw);
+const exprRecord = (raw: unknown, isExpr: AdmitExpr): boolean => raw === undefined || (isRecordValue(raw) && Object.values(raw).every(isExpr));
+const isPathTargetRaw = (raw: unknown): boolean => isRecordValue(raw) && typeof raw.root === "string" && Array.isArray(raw.segments);
+const isPrecision = (raw: unknown): boolean => raw === undefined || (Number.isInteger(raw) && (raw as number) >= 0 && (raw as number) <= 12);
+const isValueSpec = (raw: unknown, isExpr: AdmitExpr): boolean => isRecordValue(raw) && isExpr(raw.value) && isQuantity(raw.quantity) && isPrecision(raw.precision);
+
+const DISPLAY_ITEM_CHECKS: Readonly<Record<DisplayItemSpec["kind"], (item: Record<string, unknown>, isExpr: AdmitExpr) => boolean>> = {
+  point: (it, isExpr) => isExpr(it.position),
+  label: (it, isExpr) => parseLocalizedLabel(it.text) !== null && isExpr(it.position) && optionalExpr(it.tone, isExpr) && (it.values === undefined || (isRecordValue(it.values) && Object.values(it.values).every((value) => isValueSpec(value, isExpr)))),
+  segment: (it, isExpr) => isExpr(it.from) && isExpr(it.to),
+  "linear-handle": (it, isExpr) => Array.isArray(it.axis) && isExpr(it.origin),
+  "box-preview": (it, isExpr) => isExpr(it.cornerA) && isExpr(it.cornerB) && isExpr(it.height) && optionalExpr(it.yaw, isExpr),
+  preview: (it, isExpr) => exprRecord(it.params, isExpr),
+  "entity-highlight": (it, isExpr) => typeof it.geometryEntityKind === "string" && isExpr(it.entityId),
+  curve: () => true,
+  mesh: () => true,
+  dimension: (it, isExpr) => isExpr(it.from) && isExpr(it.to) && isExpr(it.offset) && optionalExpr(it.value, isExpr) && isQuantity(it.quantity) && isPrecision(it.precision) && optionalExpr(it.tone, isExpr),
+  angle: (it, isExpr) => isExpr(it.center) && isExpr(it.from) && isExpr(it.to) && optionalExpr(it.sweep, isExpr) && optionalExpr(it.tone, isExpr),
+  markers: (it, isExpr) => isExpr(it.items),
+  polyline: (it, isExpr) => isExpr(it.points) && typeof it.closed === "boolean" && typeof it.filled === "boolean" && optionalExpr(it.tone, isExpr),
+  parts: (it, isExpr) => isExpr(it.parts) && optionalExpr(it.height, isExpr) && optionalExpr(it.tone, isExpr),
+  readout: (it, isExpr) => Array.isArray(it.rows) && it.rows.every((row) => isValueSpec(row, isExpr) && typeof row.id === "string" && parseLocalizedLabel(row.label) !== null && optionalExpr(row.tone, isExpr)),
+  snap: (it, isExpr) => isExpr(it.position) && isExpr(it.snapKind),
+};
+
+function isDisplayItemRaw(raw: unknown, isExpr: AdmitExpr): boolean {
+  if (!isRecordValue(raw) || typeof raw.id !== "string" || typeof raw.kind !== "string") return false;
+  return Object.prototype.hasOwnProperty.call(DISPLAY_ITEM_CHECKS, raw.kind) && DISPLAY_ITEM_CHECKS[raw.kind as DisplayItemSpec["kind"]](raw, isExpr);
+}
+
+function isEffectRaw(raw: unknown, isExpr: AdmitExpr): boolean {
+  if (!isRecordValue(raw)) return false;
+  switch (raw.mutation) {
+    case "assign":
+    case "append":
+      return isPathTargetRaw(raw.target) && isExpr(raw.value);
+    case "clear":
+      return isPathTargetRaw(raw.target);
+    case "scene.wires":
+      return isExpr(raw.selection) && isPathTargetRaw(raw.assignTo);
+    case "action":
+      return typeof raw.action === "string" && exprRecord(raw.params, isExpr);
+    case "scene.snap":
+      return isExpr(raw.point) && isExpr(raw.tolerance) && isPathTargetRaw(raw.assignTo);
+    case "scene.host":
+      return isExpr(raw.point) && isExpr(raw.tolerance) && isPathTargetRaw(raw.assignTo) && Array.isArray(raw.typologies) && raw.typologies.length > 0 && raw.typologies.every((t) => typeof t === "string") && (raw.by === undefined || raw.by === "footprint") && (raw.below === undefined || isExpr(raw.below)) && (raw.above === undefined || (raw.below === undefined && isExpr(raw.above)));
+    case "interaction.call":
+      return typeof raw.interaction === "string" && exprRecord(raw.inputs, isExpr) && (!Array.isArray(raw.outputs) || raw.outputs.every((row) => isRecordValue(row) && isExpr(row.value)));
+    case "emit":
+    case "raise":
+    case "openTransaction":
+    case "commitTransaction":
+    case "rollbackTransaction":
+    case "requestPreview":
+    case "kernel.query":
+    case "resolveEditable":
+    case "setDiagnostic":
+    case "clearDiagnostic":
+      return true;
+    default:
+      return false;
+  }
 }
 
 function guardNames(spec: InteractionSpec): Set<string> {
@@ -326,13 +509,12 @@ function normalizeInteractionDocumentRaw(r: Record<string, unknown>): void {
 }
 
 /** 📞️ Writes child session values onto host context using declarative output bindings. */
-export function mergeInteractionCallOutputs(hostContext: Record<string, unknown>, childContext: Record<string, unknown>, outputs: readonly InteractionOutputBinding[] | Record<string, unknown> | undefined): void {
+export function mergeInteractionCallOutputs(hostContext: Record<string, unknown>, childContext: Record<string, unknown>, outputs: readonly InteractionOutputBinding[] | Record<string, unknown> | undefined, definitions?: ReadonlyMap<string, Expr>): void {
   const bindings = interactionOutputBindings(outputs);
   if (!bindings?.length) return;
-  const childEnv: ExprEnv = { context: childContext, event: { kind: "interaction.return" } };
-  const hostEnv: ExprEnv = { ...childEnv, context: hostContext };
   for (const row of bindings) {
-    writePathTarget(row.target, hostEnv, evalExpr(row.value, childEnv));
+    const childEnv: ExprEnv = { context: childContext, event: { kind: "interaction.return" }, definitions };
+    writePathTarget(row.target, { ...childEnv, context: hostContext }, evalExpr(row.value, childEnv));
   }
 }
 
@@ -348,6 +530,16 @@ export function parseInteractionSpec(raw: unknown): InteractionSpec | null {
   const m = machine as Record<string, unknown>;
   if (typeof m.initial !== "string" || !Array.isArray(m.states)) return null;
   const states = m.states as unknown[];
+  const definitionNames = new Set<string>();
+  const admit: AdmitExpr = (node) => isExpr(node, definitionNames);
+  if (r.definitions !== undefined) {
+    if (!Array.isArray(r.definitions)) return null;
+    for (const entry of r.definitions as unknown[]) {
+      if (!isRecordValue(entry) || typeof entry.name !== "string" || entry.name.length === 0 || definitionNames.has(entry.name) || !admit(entry.value)) return null;
+      definitionNames.add(entry.name);
+    }
+  }
+  if (brokenDefinitionNames(definitionNames).length > 0) return null;
   const names = new Set<string>();
   for (const st of states) {
     if (!st || typeof st !== "object") return null;
@@ -355,6 +547,8 @@ export function parseInteractionSpec(raw: unknown): InteractionSpec | null {
     if (typeof s.name !== "string" || s.name.length === 0) return null;
     if (names.has(s.name)) return null;
     names.add(s.name);
+    const drag = s.pointerAxis;
+    if (drag !== undefined && !(isRecordValue(drag) && drag.origin !== undefined && drag.direction !== undefined && admit(drag.origin) && admit(drag.direction))) return null;
     const sel = s.selection;
     if (sel) {
       if (typeof sel !== "object") return null;
@@ -374,7 +568,7 @@ export function parseInteractionSpec(raw: unknown): InteractionSpec | null {
         for (const tr of he.transitions as unknown[]) {
           if (!tr || typeof tr !== "object") return null;
           const t = tr as Record<string, unknown>;
-          if (t.effects !== undefined && !Array.isArray(t.effects)) return null;
+          if (t.effects !== undefined && !(Array.isArray(t.effects) && t.effects.every((effect) => isEffectRaw(effect, admit)))) return null;
           if (t.actions !== undefined) return null;
         }
       }
@@ -389,10 +583,22 @@ export function parseInteractionSpec(raw: unknown): InteractionSpec | null {
   const o = operation as Record<string, unknown>;
   if (o.kind !== "action" || typeof o.action !== "string") return null;
   if (r.invocation !== undefined && r.invocation !== "standalone" && r.invocation !== "callable") return null;
+  if (!exprRecord(o.params, admit)) return null;
+  if (c.outputDataPath !== undefined) return null;
+  if (c.repeat !== undefined && typeof c.repeat !== "boolean" && !admit(c.repeat)) return null;
+  if (c.carry !== undefined && !(c.repeat !== undefined && c.repeat !== false && Array.isArray(c.carry) && c.carry.every((field) => typeof field === "string" && field.length > 0))) return null;
+  if (r.guards !== undefined && !(Array.isArray(r.guards) && r.guards.every((g) => isRecordValue(g) && typeof g.name === "string" && admit(g.expr)))) return null;
+  const display = r.display as { readonly states?: unknown } | undefined;
+  if (display?.states !== undefined && !(Array.isArray(display.states) && display.states.every((row) => isRecordValue(row) && Array.isArray(row.items) && row.items.every((item) => isDisplayItemRaw(item, admit))))) return null;
   normalizeInteractionDocumentRaw(r);
   const spec = r as unknown as InteractionSpec;
   const gn = guardNames(spec);
   if (c.when !== undefined && typeof c.when === "string" && !gn.has(c.when)) return null;
+  if (spec.display?.states?.some((row) => row.items.some((item) => item.kind === "label" && item.when !== undefined && item.role !== "prompt"))) return null;
+  if (brokenKeyStates(spec.machine.states).length > 0) return null;
+  for (const row of [...(spec.interaction?.lengthEntry ?? []), ...(spec.interaction?.scalarEntry ?? [])]) {
+    if (row.when !== undefined && !gn.has(row.when)) return null;
+  }
   for (const st of spec.machine.states) {
     for (const h of st.on ?? []) {
       for (const tr of h.transitions) {
@@ -415,9 +621,9 @@ function initialStartTransition(spec: InteractionSpec): TransitionSpec | null {
 function staticInitialContext(spec: InteractionSpec, transition: TransitionSpec | null): Record<string, unknown> {
   const context: Record<string, unknown> = {};
   if (!transition?.effects) return context;
-  const env: ExprEnv = { context, event: { kind: "start" } };
   for (const effect of transition.effects) {
     if (effect.mutation === "interaction.call") continue;
+    const env: ExprEnv = { context, event: { kind: "start" }, definitions: interactionDefinitions(spec) };
     if (effect.mutation === "assign") writePathTarget(effect.target, env, evalExpr(effect.value, env));
     else if (effect.mutation === "clear") clearPathTarget(effect.target, env);
     else if (effect.mutation === "append") {

@@ -77,6 +77,7 @@ export function toWireEnvelope(envelope: MutationEnvelope, timestamp: WireMutati
     timestamp,
     transaction: envelope.transaction ?? null,
     verb: envelope.verb ?? null,
+    ...(envelope.references === undefined ? {} : { references: envelope.references }),
     line: null,
   };
 }
@@ -105,6 +106,7 @@ export function fromWireEnvelope(envelope: WireMutationEnvelope | ExactWireMutat
     },
     ...(envelope.transaction === null ? {} : { transaction: envelope.transaction }),
     ...(envelope.verb === null ? {} : { verb: envelope.verb }),
+    ...(envelope.references === undefined ? {} : { references: envelope.references }),
   };
 }
 
@@ -124,6 +126,7 @@ export function opaqueEnvelopeFromWire(envelope: ExactWireMutationEnvelope): Mut
     inverse: { targetOperation: envelope.mutation_id, inverseDiff: { schemaId: envelope.inverse.schema, payload: envelope.inverse.payload.slice() }, baseVersion: 0, dependencies: [], undoPolicy: "exactBaseOnly" },
     ...(envelope.transaction === null ? {} : { transaction: envelope.transaction }),
     ...(envelope.verb === null ? {} : { verb: envelope.verb }),
+    ...(envelope.references === undefined ? {} : { references: envelope.references }),
   };
 }
 
@@ -149,6 +152,7 @@ export function exactWireEnvelope(envelope: WireMutationEnvelope): ExactWireMuta
     transaction: envelope.transaction,
     verb: envelope.verb,
     line: envelope.line,
+    ...(envelope.references === undefined ? {} : { references: envelope.references }),
   };
 }
 
@@ -187,24 +191,6 @@ export function stampSession(peer: ArtifactPresencePeer, state: ArtifactState): 
     ...(ephemeral !== null && ephemeral.interaction.length > 0 ? { interaction: decodePresenceInteraction(Uint8Array.from(ephemeral.interaction), [0]) } : {}),
     ...(ephemeral !== null && ephemeral.toolRun.length > 0 ? { toolRun: decodePresenceToolRun(Uint8Array.from(ephemeral.toolRun)) } : {}),
     ...(ephemeral !== null && ephemeral.historyEdit.length > 0 ? { historyEdit: decodePresenceHistoryEdit(Uint8Array.from(ephemeral.historyEdit)) } : {}),
-  };
-}
-
-/** ↩️ Synthesizes a local "undo" envelope from a speculative envelope's own precomputed `inverse` —
- * the TS twin of the Rust actor's `rollback_envelope` (see that function's doc comment for why
- * replaying the envelope's own inverse, rather than calling into typed operation-inverse machinery,
- * is the right move for this schema-agnostic relay). */
-export function rollbackEnvelope(envelope: MutationEnvelope): MutationEnvelope {
-  const undoId = `${envelope.id}~undo`;
-  return {
-    id: undoId,
-    actor: envelope.actor,
-    document: envelope.document,
-    schemaVersion: envelope.schemaVersion,
-    deps: [envelope.id],
-    payloadHash: placeholderPayloadHash(envelope.inverse.inverseDiff.payload),
-    diff: { schemaId: envelope.inverse.inverseDiff.schemaId, payload: envelope.inverse.inverseDiff.payload },
-    inverse: { targetOperation: undoId, inverseDiff: { schemaId: envelope.diff.schemaId, payload: envelope.diff.payload }, baseVersion: envelope.inverse.baseVersion, dependencies: [], undoPolicy: envelope.inverse.undoPolicy },
   };
 }
 

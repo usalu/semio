@@ -58,7 +58,7 @@ fn openable(builder: semio_ui_contract::TreeItemBuilder, view: &ViewModel, snaps
     };
     builder
         .target(row_target(BIM_EDITOR_CONTROLLER_ID, Some(args), None)?)
-        .try_row_action(row_action("external-link", semio_plugin::surface_name(view.locale, "Open view", "Ansicht öffnen"), "setView", RowActionPlacement::Inline)?)
+        .try_row_action(row_action("external-link", semio_plugin::surface_name(view.locale, "Open view", "Ansicht öffnen"), "setView", RowActionPlacement::Row)?)
         .map_err(|_| ui_capacity_error())
 }
 

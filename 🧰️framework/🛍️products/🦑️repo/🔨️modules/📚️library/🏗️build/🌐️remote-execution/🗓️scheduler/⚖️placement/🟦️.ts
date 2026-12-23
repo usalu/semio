@@ -153,12 +153,12 @@ export function planDispatchV1(queue:readonly PlacementOperationV1[],workers:rea
  return plan;
 }
 
-/** 🧮️ How many actions of `peakMegabytes` a worker with headroom can take at once: its free action slots, and for a sized action also the whole multiples of the peak its machine's reported free memory, less what the scheduler already placed on it, still covers (for a gate action the memory its machine reports available above its floor against the need of its class; at least one: headroom already said one fits). A machine that has not reported counts its free action slots. */
+/** 🧮️ How many actions of `peakMegabytes` a worker with headroom can take at once: its free action slots, and for a sized action also the whole multiples of the peak its machine's reported free memory, less what the scheduler already placed on it, still covers (for a gate action the smaller of the memory its machine reports available above its floor and the room of its host capacity ledger, against the need of the action; at least one: headroom already said one fits). A machine that has not reported counts its free action slots. */
 export function placementSlotsV1(worker:PlacementWorkerV1,entry:RemoteExecutionLoadEntryV1|undefined,peakMegabytes:number=0,needClass?:RemoteExecutionNeedClassV1,platform:readonly RemoteExecutionPropertyV1[]=[]):number{
  const actions=Math.max(1,worker.concurrency-worker.running);
  if(needClass!==undefined){
   const need=entry?.report.need;
-  return need===undefined?1:Math.max(1,Math.min(actions,Math.floor((need.availableMegabytes-need.floorMegabytes-(worker.committedMegabytes??0))/remoteExecutionNeedMegabytesV1(needClass,peakMegabytes>0?peakMegabytes:undefined))));
+  return need===undefined?1:Math.max(1,Math.min(actions,Math.floor((Math.min(need.availableMegabytes-need.floorMegabytes,need.ledger?.roomMegabytes??Infinity)-(worker.committedMegabytes??0))/remoteExecutionNeedMegabytesV1(needClass,peakMegabytes>0?peakMegabytes:undefined,undefined,need.learned?.[needClass]))));
  }
  if(peakMegabytes<=0||entry===undefined)return actions;
  return Math.max(1,Math.min(actions,Math.floor(placementOperationRoomV1(worker,entry,platform)/peakMegabytes)));

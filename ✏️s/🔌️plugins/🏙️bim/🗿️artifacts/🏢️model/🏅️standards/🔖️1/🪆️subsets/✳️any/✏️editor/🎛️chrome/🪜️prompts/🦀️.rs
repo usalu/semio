@@ -65,6 +65,7 @@ prompts! {
     "text-note" => [step!(step_note)];
     "leader" => [step!(step_leader), step!(step_leader_text)];
     "viewport" => [step!(step_viewport)];
+    "draw-section" | "draw-elevation" => [step!(step_view_start), step!(step_view_end), step!(step_view_depth)];
     "paste" => [step!(step_paste)];
 }
 
@@ -83,10 +84,11 @@ pub fn keys_of(utility: &str, stage: u8) -> Vec<Label> {
         "route" => vec![|labels| labels.key_tab_option.as_str()],
         "window" | "door" | "opening" => vec![|labels| labels.key_tab_end.as_str(), |labels| labels.key_space_flip.as_str()],
         "wall" | "wall-arc" => vec![|labels| labels.key_space_location.as_str()],
+        "draw-section" | "draw-elevation" if running => vec![|labels| labels.key_space_direction.as_str()],
         _ => Vec::new(),
     };
     if running {
-        if !matches!(utility, "component" | "route" | "window" | "door" | "opening" | "select" | "rotate" | "copy" | "mirror" | "array" | "array-radial") {
+        if !matches!(utility, "component" | "route" | "window" | "door" | "opening" | "select" | "draw-section" | "draw-elevation" | "rotate" | "copy" | "mirror" | "array" | "array-radial") {
             keys.insert(0, |labels| labels.key_tab_value.as_str());
         }
         keys.push(|labels| labels.key_back.as_str());

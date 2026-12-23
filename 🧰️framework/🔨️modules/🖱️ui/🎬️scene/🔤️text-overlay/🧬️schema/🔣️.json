@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.canvas2d.text-overlay",
+  "title": "Canvas Text Overlay",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "value", "transform", "style", "label", "actions"],
+  "properties": {
+    "id": { "type": "string" },
+    "value": { "type": "string" },
+    "transform": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "number" } },
+    "width": { "type": "number", "exclusiveMinimum": 0 },
+    "label": { "type": "string" },
+    "escape": { "enum": ["commit", "cancel"] },
+    "closing": { "type": "boolean" },
+    "limit": { "type": "integer", "minimum": 1 },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["top", "height", "stops"],
+        "properties": {
+          "top": { "type": "number" },
+          "height": { "type": "number", "exclusiveMinimum": 0 },
+          "stops": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["offset", "x"], "properties": { "offset": { "type": "integer", "minimum": 0 }, "x": { "type": "number" }, "frame": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } } } } }
+        }
+      }
+    },
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fontFamily", "fontSize", "lineHeight", "letterSpacing", "color", "align"],
+      "properties": {
+        "fontFamily": { "type": "string" },
+        "fontSize": { "type": "number", "exclusiveMinimum": 0 },
+        "lineHeight": { "type": "number", "exclusiveMinimum": 0 },
+        "letterSpacing": { "type": "number" },
+        "color": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number", "minimum": 0, "maximum": 1 } },
+        "align": { "enum": ["start", "center", "end"] },
+        "italic": { "type": "boolean" }
+      }
+    },
+    "actions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "commit", "cancel"],
+      "properties": { "input": { "type": "string" }, "commit": { "type": "string" }, "cancel": { "type": "string" } }
+    }
+  }
+}

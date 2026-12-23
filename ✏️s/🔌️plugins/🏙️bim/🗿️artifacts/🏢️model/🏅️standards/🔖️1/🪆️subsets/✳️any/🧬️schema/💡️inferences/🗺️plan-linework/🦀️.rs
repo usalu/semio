@@ -120,6 +120,7 @@ pub enum PlanKind {
     MepAxis,
     MepBand,
     MepDrop,
+    ViewMarker,
 }
 
 impl PlanKind {

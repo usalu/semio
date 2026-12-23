@@ -18,7 +18,7 @@ const key = (pixels: Buffer) => {
 const write = (base: Buffer, input: Buffer, left: number, top: number, width: number, height: number) => sharp(base, { raw }).composite([{ input, raw: { width, height, channels: 4 }, left, top }]).raw().toBuffer();
 const read = (base: Buffer, [left, top, width, height]: number[]) => sharp(base, { raw }).extract({ left: left!, top: top!, width: width!, height: height! }).raw().toBuffer();
 
-test("sparse undo rectangles restore the exact bytes Sharp sees", async () => {
+test("sparse undo entries restore the exact bytes Sharp sees", async () => {
   let pixels = Buffer.from(Array.from({ length: side * side }, () => fixture.background).flat());
   expect(key(pixels)).toBe(fixture.initialKey);
   for (const edit of fixture.edits) {

@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/grid3d/1/any/mutation/set-cell-pins/schema.json",
+  "title": "SetCellPins",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "layout",
+    "first",
+    "pins"
+  ],
+  "properties": {
+    "layout": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Grid and tiles",
+          "de": "Raster und Kacheln"
+        },
+        "group": "record",
+        "order": 10
+      }
+    },
+    "first": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "First cell",
+          "de": "Erste Zelle"
+        },
+        "group": "record",
+        "order": 20,
+        "step": 1,
+        "precision": 0
+      }
+    },
+    "pins": {
+      "type": "string",
+      "maxLength": 87382,
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Packed pins",
+          "de": "Gepackte Anheftungen"
+        },
+        "group": "record",
+        "order": 30
+      }
+    }
+  }
+}

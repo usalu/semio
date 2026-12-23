@@ -1,13 +1,18 @@
 /** 🪝️ Binds the live React chrome to the agent bridge: fills the shell port the bridge observes and drives, and publishes the state whenever the chrome changes, whoever changed it. */
+import { builtinUiThemes } from "@semio-tech/ui-react";
 import { flushSync, useEffect } from "../../../⚛️react-port/🟦️.ts";
-import { setAppearance, setLocale, setTheme } from "@semio-tech/framework/config/mutations";
+import { setAppearance, setKeybindingOverride, setLayout, setLocale, setOperationRevealDelay, setTerminology, setTheme } from "@semio-tech/framework/config/mutations";
 import { dialectCoordinate, type AppRole } from "@semio-tech/framework";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
+import { agentDispatchAnswerV1, declareAgentDispatchV1 } from "../../🚧️agent-replacement-guard/🟦️.ts";
+import type { AgentShellNoticeV1 } from "../../../🔗️AgentBridge/🟢️shared/🟦️.tsx";
 import { buildActiveExampleAction } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { planAgentOpenDialogV1 } from "../../🗨️agent-dialog-open/🟦️.ts";
 import { focusWindowBodyV1 } from "../../🎯️focus-window/🟦️.ts";
 import type { ShellCoreAfterPanelHosting } from "../../📋️panel-hosting/🟦️.tsx";
-import { executeAgentShellCommandV1, focusAgentWindowV1, projectShellStateV1, setAgentPanelPathV1, type AgentChromeV1, type AgentShellHostV1 } from "../🟦️.ts";
+import { executeAgentShellCommandV1, focusAgentWindowV1, projectShellStateV1, setAgentPanelPathV1, type AgentChromeV1, type AgentShellHostV1, type AgentShellViewV1 } from "../🟦️.ts";
+import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 
 export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
   const view: AgentShellHostV1["view"] = () => ({
@@ -15,7 +20,18 @@ export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
     layout: core.effectiveModeLayoutRef.current,
     openingPreferences: Object.fromEntries(core.openingPreferences.defaults.map((entry) => [`${dialectCoordinate(entry.dialect)}/${entry.role}`, `${entry.app.pluginId} ${entry.app.appId}`])),
     storageScope: "localStorage",
+    operationRevealDelayMs: core.operationRevealDelayBounds === undefined ? undefined : core.operationRevealDelay,
+    keybindings: [...core.controlKeybindings].map(([controlId, keys]) => ({ controlId, keys })),
+    windows: windows(),
   });
+  const windows = (): AgentShellViewV1["windows"] => {
+    const session = core.sessionRef.current;
+    const own = session ? sessionWindowInstances(session.app, core.extraWindowInstancesRef.current).map((instance) => ({ windowId: instance.id, kind: instance.windowKindId, instanceId: String(session.instanceId), ownerPluginId: session.pluginId })) : [];
+    const spawned = (core.spawnedAppsRef.current ?? []).flatMap((entry) =>
+      (core.spawnedWorkspacesRef.current.read(entry)?.windows ?? []).map((instance) => ({ windowId: spawnedWindowInstanceIdV1(entry.id, instance.id), kind: instance.windowKindId, instanceId: String(entry.instanceId), ownerPluginId: entry.pluginId })),
+    );
+    return [...own, ...spawned];
+  };
   const hasWindow = (windowId: string): boolean => core.mountedWindowIdsRef.current.has(windowId) || core.extraWindowInstancesRef.current.some((instance) => instance.id === windowId);
   const chrome: AgentChromeV1 = {
     dispatch: core.dispatch,
@@ -28,6 +44,9 @@ export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
     mobilePanelTabs: core.mobilePanelTabs,
     focusBody: (windowId) => void focusWindowBodyV1(windowId),
   };
+  let sendLate: AgentShellNoticeV1 | undefined;
+  let humanApproved = false;
+  let answer: Promise<string | null> | undefined;
   const host: AgentShellHostV1 = {
     view,
     dispatch: core.dispatch,
@@ -48,8 +67,16 @@ export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
       return null;
     },
     setExample: (exampleId) => {
-      if (!core.focusedApp) return false;
-      void core.onAction(buildActiveExampleAction(core.focusedApp.controllerId, exampleId));
+      const windowId = core.activeWindowIdRef.current;
+      if (!core.focusedApp || !windowId) return false;
+      const action = buildActiveExampleAction(core.focusedApp.controllerId, exampleId);
+      const run = declareAgentDispatchV1(action.args as object, humanApproved);
+      const instanceId = core.sessionRef.current?.instanceId;
+      const notice = sendLate;
+      answer = agentDispatchAnswerV1(run, core.onAction({ ...action, provenance: { origin: "agent", windowId, causedBy: null } })).then((fault) => {
+        if (fault === null && notice && instanceId !== undefined) run.reportedFinal(() => notice(String(instanceId), { kind: "state", state: { lateReplacement: { verb: "setActiveExample" } } }));
+        return fault;
+      });
       return true;
     },
     switchApp: (pluginId, appId) => {
@@ -116,8 +143,24 @@ export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
         core.commitUiPreference(setLocale(preference.value));
         core.dispatch({ type: "SET_UI_LOCALE", value: preference.value });
       } else if (preference.kind === "theme") {
+        if (![...builtinUiThemes(), ...Object.values(core.shellStateRef.current.uiPrefs.uiCustomThemes)].some((theme) => theme.id === preference.value)) return false;
         core.commitUiPreference(setTheme(preference.value));
         core.dispatch({ type: "SET_UI_THEME_ID", value: preference.value });
+      } else if (preference.kind === "layout") {
+        if (preference.value !== "desktop" && preference.value !== "tablet") return false;
+        core.commitUiPreference(setLayout(preference.value));
+        core.dispatch({ type: "SET_UI_LAYOUT", value: preference.value });
+      } else if (preference.kind === "terminology") {
+        if (core.locks.terminology) return false;
+        core.commitUiPreference(setTerminology(preference.value));
+        core.dispatch({ type: "SET_UI_TERMINOLOGY", value: preference.value });
+      } else if (preference.kind === "revealDelay") {
+        if (core.operationRevealDelayBounds === undefined) return false;
+        core.commitUiPreference(setOperationRevealDelay(preference.value));
+      } else if (preference.kind === "keybinding") {
+        core.commitUiPreference(setKeybindingOverride(preference.controlId, preference.keys));
+        const { [preference.controlId]: _, ...others } = core.shellStateRef.current.uiPrefs.uiKeybindingOverrides;
+        core.dispatch({ type: "SET_UI_KEYBINDING_OVERRIDES", value: preference.keys === null ? others : { ...others, [preference.controlId]: preference.keys } });
       } else {
         if (preference.value !== "system" && preference.value !== "light" && preference.value !== "dark") return false;
         core.commitUiPreference(setAppearance(preference.value));
@@ -141,20 +184,23 @@ export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
       }
       return true;
     },
-    notice: (message, kind) => core.showTransientNoticeRef.current(message, kind),
+    notice: (message, kind) => core.showTransientNoticeRef.current(message, kind === "success" ? "info" : kind),
   };
   core.applyAgentShellCommandRef.current = {
     observe: () => projectShellStateV1(view()),
-    execute: (command) => {
+    execute: (command, notice, approved) => {
+      sendLate = notice;
+      humanApproved = approved === true;
+      answer = undefined;
       let fault: string | null = null;
       flushSync(() => {
         fault = executeAgentShellCommandV1(command, host);
       });
-      return fault;
+      return fault ?? answer ?? null;
     },
   };
   const { layout, actionPane, commandPanel, overlays, tutorial, uiPrefs, sync, inference, merge, pluginRuntime } = core.shellState;
   useEffect(() => {
     core.agentBridge.publishShellState();
-  }, [layout, actionPane, commandPanel, overlays, tutorial, uiPrefs, sync, inference, merge, pluginRuntime, core.effectiveModeLayout, core.openingPreferences]);
+  }, [layout, actionPane, commandPanel, overlays, tutorial, uiPrefs, sync, inference, merge, pluginRuntime, core.effectiveModeLayout, core.openingPreferences, core.operationRevealDelay, core.controlKeybindings]);
 }

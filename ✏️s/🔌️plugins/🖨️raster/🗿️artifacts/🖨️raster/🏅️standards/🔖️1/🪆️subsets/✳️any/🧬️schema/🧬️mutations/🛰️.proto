@@ -1,5 +1,7 @@
 syntax = "proto3";
 package semio.s.raster.raster.mutation;
+import "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🛰️.proto";
+import "google/protobuf/struct.proto";
 import "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🧬️schema/📸️snapshot/🛰️.proto";
 import "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto";
 
@@ -10,6 +12,10 @@ message CreateLayer {
 }
 
 message DeleteLayer {
+  string layer_id = 1;
+}
+
+message UngroupLayer {
   string layer_id = 1;
 }
 
@@ -56,6 +62,7 @@ message ResizeLayer {
 message ChangeLayerAdjustmentKind {
   string layer_id = 1;
   string new_adjustment_kind = 2;
+  optional google.protobuf.Struct params = 3;
 }
 
 message AddLayerAsset {
@@ -83,19 +90,31 @@ message ChangeLayerMask {
   optional semio.s.raster.raster.artifact.RasterLayerMask expected = 2;
   optional semio.s.raster.raster.artifact.RasterLayerMask mask = 3;
 }
-message ChangeLayerAdjustmentParameter { string layer_id = 1; string parameter = 2; optional double expected = 3; optional double value = 4; }
+message ChangeLayerAdjustmentParameter { string layer_id = 1; string parameter = 2; optional google.protobuf.Value expected = 3; optional google.protobuf.Value value = 4; }
 message ChangeLayerTransform {string layer_id = 1; semio.s.raster.raster.artifact.RasterTransform expected = 2; semio.s.raster.raster.artifact.RasterTransform transform = 3;}
 message RasterStrokePoint { double x = 1; double y = 2; }
 message RasterBrush { double size = 1; double hardness = 2; double opacity = 3; repeated double color = 4; }
 message RasterSelectionSpan { uint32 start = 1; uint32 length = 2; uint32 coverage = 3; }
 message RasterSelection { repeated RasterSelectionSpan spans = 1; }
-message PaintStroke { string layer_id = 1; string target = 2; string tool = 3; RasterBrush brush = 4; repeated RasterStrokePoint points = 5; optional RasterSelection selection = 6; }
+message PaintStroke { string layer_id = 1; string target = 2; string tool = 3; RasterBrush brush = 4; repeated RasterStrokePoint points = 5; optional RasterSelection selection = 6; optional RasterStrokeSplit split = 7; }
+message RasterStrokeSplit { string original = 1; bool opens = 2; }
 message RasterSeed { uint32 x = 1; uint32 y = 2; }
 message FillRegion { string layer_id = 1; string target = 2; RasterSeed seed = 3; uint32 tolerance = 4; repeated double color = 5; optional RasterSelection selection = 6; }
-message ApplyFilter { string layer_id = 1; string filter = 2; double amount = 3; optional RasterSelection selection = 4; }
+message ApplyFilter { string layer_id = 1; string filter = 2; repeated RasterParamEntry params = 3; optional RasterSelection selection = 4; }
+message RasterGradientStop { uint32 at = 1; repeated uint32 color = 2; }
+message RasterGradient { string shape = 1; repeated sint32 start = 2; repeated sint32 end = 3; repeated RasterGradientStop stops = 4; bool dither = 5; uint32 opacity = 6; }
+message GradientFill { string layer_id = 1; string target = 2; RasterGradient gradient = 3; optional RasterSelection selection = 4; }
+message RasterRetouch { string kind = 1; repeated sint32 offset = 2; string range = 3; }
+message RasterRetouchPoint { sint32 x = 1; sint32 y = 2; }
+message RasterRetouchPath { repeated RasterRetouchPoint points = 1; uint32 size = 2; uint32 hardness = 3; uint32 strength = 4; }
+message RetouchStroke { string layer_id = 1; RasterRetouch retouch = 2; RasterRetouchPath stroke = 3; optional RasterSelection selection = 4; }
 message TransformImage { string layer_id = 1; string operation = 2; uint32 x = 3; uint32 y = 4; uint32 width = 5; uint32 height = 6; bool bilinear = 7; }
 message FillSelection { string layer_id = 1; string target = 2; repeated double color = 3; optional RasterSelection selection = 4; }
 message WritePixelRegion { string layer_id = 1; string target = 2; uint32 x = 3; uint32 y = 4; uint32 width = 5; uint32 height = 6; bytes samples = 7; bytes runs = 8; }
+message ChangeCanvas { semio.s.raster.raster.artifact.RasterCanvas expected = 1; semio.s.raster.raster.artifact.RasterCanvas canvas = 2; }
+message ChangeGuides { repeated semio.s.raster.raster.artifact.RasterGuide expected = 1; repeated semio.s.raster.raster.artifact.RasterGuide guides = 2; }
+message ChangeLayerClipping { string layer_id = 1; bool clipping = 2; }
+message ChangeLayerContent { string layer_id = 1; optional string expected_image_key = 2; optional semio.s.raster.content.v1.RasterLayerContent content = 3; RasterPixelContent pixels = 4; optional semio.s.raster.raster.artifact.RasterTransform transform = 5; }
 message RasterMutation {
   oneof mutation {
     CreateLayer create_layer = 1;
@@ -121,5 +140,12 @@ message RasterMutation {
     TransformImage transform_image = 21;
     FillSelection fill_selection = 22;
     WritePixelRegion write_pixel_region = 23;
+    UngroupLayer ungroup_layer = 24;
+    GradientFill gradient_fill = 25;
+    RetouchStroke retouch_stroke = 26;
+    ChangeCanvas change_canvas = 27;
+    ChangeGuides change_guides = 28;
+    ChangeLayerClipping change_layer_clipping = 29;
+    ChangeLayerContent change_layer_content = 30;
   }
 }

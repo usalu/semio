@@ -1,12 +1,12 @@
 import type { PixelSelectionSpanV1 } from "@semio-tech/framework/pixels/selection";
 /** 🧭️ Paint surface coordinates and compact selection transport. */
-export type PixelLayer = { id: string; name: string; visible: boolean; locked:boolean; width: number; height: number; imageKey: string | null; matrix: readonly number[]; target:"pixels"|"mask"; maskRevision?:string };
+export type PixelLayer = { id: string; name: string; visible: boolean; locked:boolean; width: number; height: number; imageKey: string | null; matrix: readonly number[]; target:"pixels"|"mask"; maskRevision?:string; content?:boolean; alphaLocked?:boolean };
 /** 🖌️ Captures only the target properties that keep an in-flight gesture valid. */
 export function pixelGestureRevision(layer:PixelLayer|undefined):string|null {
   return !layer||!layer.visible||layer.locked?null:JSON.stringify([layer.id,layer.target,layer.width,layer.height,layer.matrix]);
 }
 type TransformInput={x:number;y:number;a:number;b:number;c:number;d:number};
-type LayerInput = { kind?: string; id?: string; name?: string; visible?: boolean; locked?:boolean; width?: number; height?: number; imageKey?: string; transform?: TransformInput; mask?:{linked?:boolean;width?:number;height?:number;imageKey?:string;transform?:TransformInput}|null; children?: LayerInput[] };
+type LayerInput = { kind?: string; id?: string; name?: string; visible?: boolean; locked?:boolean; width?: number; height?: number; imageKey?: string; transform?: TransformInput; content?:object|null; alphaLocked?:boolean; mask?:{linked?:boolean;width?:number;height?:number;imageKey?:string;transform?:TransformInput}|null; children?: LayerInput[] };
 const identity = [1,0,0,1,0,0];
 function multiply(a: readonly number[], b: readonly number[]): number[] {
   return [a[0]!*b[0]!+a[2]!*b[1]!,a[1]!*b[0]!+a[3]!*b[1]!,a[0]!*b[2]!+a[2]!*b[3]!,a[1]!*b[2]!+a[3]!*b[3]!,a[0]!*b[4]!+a[2]!*b[5]!+a[4]!,a[1]!*b[4]!+a[3]!*b[5]!+a[5]!];
@@ -34,7 +34,7 @@ function editableLayers(json:string,assetExtentsJson:string,target:"pixels"|"mas
         const extent=layer.imageKey?assets[layer.imageKey]:undefined;
         const displayWidth=layer.width ?? extent?.width ?? 512,displayHeight=layer.height ?? extent?.height ?? 512;
         const width=extent?.width ?? displayWidth,height=extent?.height ?? displayHeight;
-        result.push({id:layer.id,name:layer.name ?? layer.id,visible:shown,locked:protectedLayer,width,height,imageKey:layer.imageKey ?? null,matrix:multiply(matrix,[displayWidth/width,0,0,displayHeight/height,-displayWidth/2,-displayHeight/2]),target});
+        result.push({id:layer.id,name:layer.name ?? layer.id,visible:shown,locked:protectedLayer,width,height,imageKey:layer.imageKey ?? null,matrix:multiply(matrix,[displayWidth/width,0,0,displayHeight/height,-displayWidth/2,-displayHeight/2]),target,...(layer.content?{content:true}:{}),...(layer.alphaLocked?{alphaLocked:true}:{})});
       }
       if(target==="mask"&&layer.id&&layer.mask&&(layer.kind==="pixel"||layer.kind==="group")) {
         const mask=layer.mask,extent=mask.imageKey?assets[mask.imageKey]:undefined;

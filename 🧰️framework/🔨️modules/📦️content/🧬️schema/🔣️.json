@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/content/component.json",
+  "title": "ContentReference",
+  "description": "Everything an edit says about a file. The bytes never enter the edit; they travel as chunks of 262144 bytes addressed by this digest and are verified against it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["digest", "byteSize", "mediaType"],
+  "properties": {
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "BLAKE3 of the original file bytes, lower case hex." },
+    "byteSize": { "type": "integer", "minimum": 1, "maximum": 67108864 },
+    "mediaType": { "enum": ["image/png", "image/jpeg", "image/webp", "font/ttf", "font/otf"] }
+  },
+  "allOf": [{ "if": { "properties": { "mediaType": { "enum": ["font/ttf", "font/otf"] } }, "required": ["mediaType"] }, "then": { "properties": { "byteSize": { "maximum": 33554432 } } } }]
+}

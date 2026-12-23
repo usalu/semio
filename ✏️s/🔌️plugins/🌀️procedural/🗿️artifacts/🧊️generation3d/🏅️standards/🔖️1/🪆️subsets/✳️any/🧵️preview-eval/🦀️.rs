@@ -46,7 +46,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 use std::collections::{BTreeMap, HashSet};
 #[path="📥️tessellation/🦀️.rs"]
 mod tessellation_receiving;
-pub use tessellation_receiving::{PreviewTessellateReceive,PreviewEvalReceive};
+pub use tessellation_receiving::PreviewEvalReceive;
 
 #[path = "🪟️window-addressing/🦀️.rs"]
 mod window_addressing;
@@ -90,22 +90,6 @@ pub use tool_run::*;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
-
-/// 🧭️ Which evaluation a window can publish and use to resolve preview geometry.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum PreviewEvaluationSource {
-    WithFallback,
-    Current,
-}
-
-impl PreviewEvaluationSource {
-    fn text(self, session: &FlowEvalSession) -> &str {
-        match self {
-            Self::WithFallback => session.painted_eval_json(),
-            Self::Current => session.eval_json(),
-        }
-    }
-}
 
 /// 📃️ One parsed evaluation shared by the geometry, status and value projections of a preview.
 pub struct PreviewEvaluation<'a> {

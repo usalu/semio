@@ -18,6 +18,7 @@ pub struct RasterHostRetirement {
     pub(super) selected_ids: Vec<String>,
     pub(super) paint_gesture: Option<gesture::PaintGesture>,
     pub(super) paint_edit: Option<PaintEditCommand>,
+    pub(super) content: content_tool::ContentToolState,
     released: bool,
 }
 
@@ -45,13 +46,17 @@ impl RasterHostRetirement {
             paint_gesture,
             paint_edit,
             keyboard: _,
+            pixel_tools: _,
+            transform: _,
             pan_last: _,
             show_selection_chrome: _,
             theme_clear: _,
             checkerboard_light_cell: _,
             checkerboard_dark_cell: _,
+            view_aids: _,
+            content,
         } = host;
-        Self { layers,stack,composite,uploads,paint,active_utility,hovered_id,selected_ids,paint_gesture,paint_edit,released:false }
+        Self { layers,stack,composite,uploads,paint,active_utility,hovered_id,selected_ids,paint_gesture,paint_edit,content,released:false }
     }
 
     fn close_layer_step(&mut self) -> bool {
@@ -78,6 +83,7 @@ impl RasterHostRetirement {
         if !self.close_layer_step() || !Self::close_map_step(&mut self.paint) || self.selected_ids.pop().is_some() {
             return false;
         }
+        if !self.content.close_step() { return false; }
         if self.paint_gesture.as_mut().is_some_and(|gesture| !gesture.close_step()) || self.paint_edit.as_mut().is_some_and(|command| !command.close_step()) { return false; }
         self.paint_gesture = None;
         self.paint_edit = None;
@@ -88,7 +94,7 @@ impl RasterHostRetirement {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.released && self.uploads.is_empty() && self.layers.is_empty() && self.stack.is_empty() && self.paint.is_empty() && self.selected_ids.is_empty() && self.active_utility.is_empty() && self.hovered_id.is_none() && self.paint_gesture.is_none() && self.paint_edit.is_none()
+        self.released && self.content.is_empty() && self.uploads.is_empty() && self.layers.is_empty() && self.stack.is_empty() && self.paint.is_empty() && self.selected_ids.is_empty() && self.active_utility.is_empty() && self.hovered_id.is_none() && self.paint_gesture.is_none() && self.paint_edit.is_none()
     }
 }
 

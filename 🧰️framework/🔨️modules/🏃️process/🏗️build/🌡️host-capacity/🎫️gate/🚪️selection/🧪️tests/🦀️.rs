@@ -22,6 +22,12 @@ fn prepare(policy: &Policy, cwd: &Path, memory:u64, priority:&str, argv:&[OsStri
 fn clock() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 }
 
 #[test]
+fn a_top_marked_row_stays_the_published_waiter_in_the_neutral_cases() {
+    let cases:Vec<Value>=serde_json::from_str(include_str!("marked-waiter.json")).unwrap();
+    for row in cases { assert_eq!(same_waiter(&row["original"],&row["projected"]), row["same"] == true, "{}", row["name"]); }
+}
+
+#[test]
 fn warden_predicate_matches_the_neutral_cases() {
     let cases:Vec<Value>=serde_json::from_str(include_str!("🔣️.json")).unwrap();
     for row in cases {

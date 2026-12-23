@@ -1,15 +1,15 @@
-/** 🖼️ The canvas overlays shared by both engines: overlay row and camera types, world and screen geometry, content framing, label and slider parsing, label painting, marquee, slider lanes and align chrome.
+/** 🖼️ The canvas overlays shared by both engines: overlay row and camera types, world and screen geometry, content framing, slider parsing, label painting, marquee, slider lanes and align chrome.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { resizeCanvasBackingStore } from "../../📐️Canvas2dHost/📏️backing-store/🟦️.ts";
-import { useCallback, useEffect, useRef } from "../../⚛️react-port/🟦️.ts";
-import { currentStylingAppearanceName, resolveColorHex } from "@semio-tech/ui-styling";
+import { useCallback, useEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import {
   SharedBorderRow,
   Slider,
+  useLabel,
   type IntroductionResolvedGeometry,
   type IntroductionSurfaceResolver
 } from "@semio-tech/ui-react";
@@ -24,42 +24,16 @@ import {
 } from "@semio-tech/framework";
 import { encodePackValue } from "@semio-tech/framework/packs";
 import { type FlowTask } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
+import { NODE_GRAPH_ZOOM_MAX, NODE_GRAPH_ZOOM_MIN } from "../🎥️camera/🟦️.ts";
+import { paintCanvasLabels, parseCanvasLabelFrame } from "../🔤️canvas-labels/🟦️.ts";
 import { flowJsonText } from "../🧰️graph-core/🟦️.ts";
 
 //#region 🔖️NodeGraphHost
 //#region 🔖️graph-canvas-overlays
 //#region DagOverlayTypes
-export type DagLabelOverlayRow = {
-  readonly id: string;
-  readonly kind?: "port" | "node" | string;
-  readonly text: string;
-  readonly layout: "horizontal" | "vertical";
-  readonly align?: "left" | "center" | "right";
-  readonly x: number;
-  readonly y: number;
-  readonly nodeW: number;
-  readonly nodeH: number;
-  readonly fontScreenPx?: number;
-  /** 📐️ The caption's own screen-width budget, published by the host: only it knows whether a
-   * caption sits inside the node body or above it. */
-  readonly maxScreenW?: number;
-  readonly maxScreenH?: number;
-  readonly ghost?: boolean;
-};
-
 export type DagPreselectSnapshot = {
   readonly ids: readonly string[];
   readonly removedIds: readonly string[];
-};
-
-export type DagLabelOverlayInteraction = {
-  readonly hoveredId: string | null;
-  readonly selectedIds: readonly string[];
-  readonly preselect: DagPreselectSnapshot;
-  readonly dimmedIds?: readonly string[];
-  /** ✨️ Extra ids — nodes, edges, or `"{nodeId}@{portId}"` ports — painted highlighted regardless
-   * of preselection, e.g. `NodeGraphScene.highlighted` pushed in by a plugin. */
-  readonly highlightIds?: readonly string[];
 };
 
 export type DagMarqueeOverlay = {
@@ -90,12 +64,6 @@ export type DagSliderOverlayRow = {
   readonly fontScreenPx?: number;
   readonly gapScreenPx?: number;
 };
-
-/** 🔢 The ONE text a published slider value is read as — the readout beside the track and the
- * `aria-valuenow` a screen reader announces are this same number, never two. */
-export function dagSliderValueText(value: number): string {
-  return value.toFixed(1);
-}
 
 /** 📐️ A screen-pixel metric the board published, or the overlay's own floor when the board is older
  * than the field — never `NaN`, which would silently drop the style it lands in. */
@@ -146,8 +114,8 @@ export const DAG_CONTENT_FRAMED_MIN_COVERAGE = 0.85;
  * camera (an example switch) is re-fitted. Far below {@link DAG_CONTENT_FRAMED_MIN_COVERAGE}: a
  * camera the viewer set is never yanked back for an ordinary edit. */
 export const DAG_CONTENT_REFIT_MAX_COVERAGE = 0.05;
-const DAG_CAMERA_ZOOM_MIN = 0.05;
-const DAG_CAMERA_ZOOM_MAX = 32;
+const DAG_CAMERA_ZOOM_MIN = NODE_GRAPH_ZOOM_MIN;
+const DAG_CAMERA_ZOOM_MAX = NODE_GRAPH_ZOOM_MAX;
 
 export type DagContentBounds = { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number };
 
@@ -230,9 +198,6 @@ export function dagStartupCamera(
 //#endregion 📷️ContentFraming
 
 //#region DagOverlayPaint
-const DAG_LABEL_SCREEN_PX = 11;
-const DAG_LABEL_FONT_FAMILY = "ui-sans-serif, system-ui, sans-serif";
-
 export function parseDagNodeIdArray(json: string): string[] {
   try {
     const parsed = JSON.parse(json) as unknown;
@@ -263,98 +228,6 @@ export function dagElementInteractionChrome(
     : { selectedIds: new Set(preselection.ids), highlightedIds: new Set(preselection.removedIds) };
   for (const id of extraHighlightIds) base.highlightedIds.add(id);
   return base;
-}
-
-export function parseDagLabelRows(stateJson: string): DagLabelOverlayRow[] {
-  try {
-    const parsed = JSON.parse(stateJson) as {
-      readonly labels?: readonly Record<string, unknown>[];
-      readonly rows?: readonly Record<string, unknown>[];
-    };
-    const raw = parsed.labels ?? parsed.rows ?? [];
-    return raw
-      .map((row): DagLabelOverlayRow | null => {
-        const text = typeof row.text === "string" ? row.text.trim() : "";
-        if (!text) return null;
-        const align = row.align === "left" || row.align === "right" || row.align === "center" ? row.align : undefined;
-        return {
-          id: String(row.id ?? ""),
-          kind: typeof row.kind === "string" ? row.kind : undefined,
-          text,
-          layout: row.layout === "vertical" ? "vertical" : "horizontal",
-          align,
-          x: Number(row.x ?? 0),
-          y: Number(row.y ?? 0),
-          nodeW: Number(row.nodeW ?? row.width ?? 0),
-          nodeH: Number(row.nodeH ?? row.height ?? 0),
-          fontScreenPx: typeof row.fontScreenPx === "number" ? row.fontScreenPx : undefined,
-          maxScreenH: typeof row.maxScreenH === "number" ? row.maxScreenH : undefined,
-          ghost: row.ghost === true,
-        } satisfies DagLabelOverlayRow;
-      })
-      .filter((row): row is DagLabelOverlayRow => row !== null);
-  } catch {
-    return [];
-  }
-}
-
-/** ✂️ The one glyph a clipped caption ends on — the same character every presentation of this repo
- * appends (`canvas::text::LABEL_ELLIPSIS`). */
-export const DAG_LABEL_ELLIPSIS = "…";
-/** 🔠️ Smallest font an overlay caption may shrink to. Below this a caption is a smudge, not a word,
- * which is why width is answered by {@link dagEllipsizeByMeasure} and never by shrinking further. */
-const DAG_LABEL_LEGIBLE_MIN_PX = 8;
-
-/** ✂️ Longest prefix of `text` that still fits `maxWidth` once {@link DAG_LABEL_ELLIPSIS} is
- * appended, measured by the CALLER's own measure. The JavaScript twin of
- * `canvas::text::ellipsize_by_measure`; both are pinned to the rows of
- * `🧰️framework/🔨️modules/🖼️canvas/🧫️fixtures/🏷️label-fit/🔣️.json`.
- *
- * Empty text and a non-positive budget draw nothing; a budget too narrow for even one glyph plus
- * the ellipsis draws the bare ellipsis, so a clipped caption is always visibly clipped. */
-export function dagEllipsizeByMeasure(text: string, maxWidth: number, measure: (candidate: string) => number): string {
-  const trimmed = text.trim();
-  if (!trimmed || maxWidth <= 0) return "";
-  if (measure(trimmed) <= maxWidth) return trimmed;
-  const glyphs = [...trimmed];
-  let best = "";
-  for (let index = 1; index <= glyphs.length; index += 1) {
-    const candidate = glyphs.slice(0, index).join("") + DAG_LABEL_ELLIPSIS;
-    if (measure(candidate) > maxWidth) break;
-    best = candidate;
-  }
-  return best || DAG_LABEL_ELLIPSIS;
-}
-
-/** ✂️ {@link dagEllipsizeByMeasure} driven by the overlay canvas's own `measureText` at `fontPx`. */
-function dagEllipsizeOverlayLabel(ctx: CanvasRenderingContext2D, text: string, fontPx: number, maxW: number): string {
-  ctx.font = `${fontPx}px ${DAG_LABEL_FONT_FAMILY}`;
-  return dagEllipsizeByMeasure(text, maxW, (candidate) => ctx.measureText(candidate).width);
-}
-
-/** 📐️ Overlay caption font size: the row's own target, shrunk ONLY to fit the row's height, never
- * below {@link DAG_LABEL_LEGIBLE_MIN_PX}. Width is not a font decision — see
- * {@link dagEllipsizeOverlayLabel}. This used to binary-search the font down to 4px on width too,
- * which is how a caption wider than its node body became an unreadable smear. */
-function dagClampLabelFontPx(ctx: CanvasRenderingContext2D, text: string, targetPx: number, maxH: number): number {
-  const px = Math.max(DAG_LABEL_LEGIBLE_MIN_PX, Math.round(targetPx));
-  ctx.font = `${px}px ${DAG_LABEL_FONT_FAMILY}`;
-  if (px * 1.2 <= maxH) {
-    return px;
-  }
-  let low = DAG_LABEL_LEGIBLE_MIN_PX;
-  let high = px;
-  let best = DAG_LABEL_LEGIBLE_MIN_PX;
-  while (low <= high) {
-    const mid = Math.floor((low + high) / 2);
-    if (mid * 1.2 <= maxH) {
-      best = mid;
-      low = mid + 1;
-    } else {
-      high = mid - 1;
-    }
-  }
-  return best;
 }
 
 export function parseDagSliderOverlays(stateJson: string): readonly DagSliderOverlayRow[] {
@@ -489,24 +362,6 @@ export function parseDagOverlayCamera(stateJson: string): DagCameraState {
     return { x: 0, y: 0, zoom: 1 };
   }
 }
-export function dagOverlayLabelFill(nodeId: string, ghost: boolean, hoveredId: string | null, chrome: { readonly selectedIds: Set<string>; readonly highlightedIds: Set<string> }, dimmedIds: readonly string[] = []): string {
-  if (ghost) return "var(--color-secondary)";
-  if (dimmedIds.includes(nodeId)) return "var(--color-border)";
-  if (chrome.selectedIds.has(nodeId)) return "var(--color-foreground)";
-  if (chrome.highlightedIds.has(nodeId)) return "var(--color-secondary)";
-  if (hoveredId === nodeId) return "var(--color-foreground)";
-  return "var(--color-muted-foreground)";
-}
-
-/** 🎨️ Resolves {@link dagOverlayLabelFill} to a Canvas2D-safe `#rrggbb` — CSS `var()` strings are not valid `fillStyle` values and silently paint as black. */
-export function dagOverlayLabelFillHex(nodeId: string, ghost: boolean, hoveredId: string | null, chrome: { readonly selectedIds: Set<string>; readonly highlightedIds: Set<string> }, dimmedIds: readonly string[] = []): string {
-  const expression = dagOverlayLabelFill(nodeId, ghost, hoveredId, chrome, dimmedIds);
-  const appearanceFallback = currentStylingAppearanceName() === "dark" ? "light" : "dark";
-  if (expression === "var(--color-secondary)") return resolveColorHex(expression, "secondary");
-  if (expression === "var(--color-border)" || expression === "var(--color-muted-foreground)") return resolveColorHex(expression, "gray");
-  return resolveColorHex(expression, appearanceFallback);
-}
-
 export function parseDagMinimapWidgetOccluder(stateJson: string): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null {
   try {
     const parsed = JSON.parse(stateJson) as { readonly minimapWidget?: { readonly x?: number; readonly y?: number; readonly width?: number; readonly height?: number } };
@@ -528,70 +383,19 @@ export function parseDagMinimapWidgetCursor(stateJson: string): string | undefin
   }
 }
 
-/** 🏷️ Paints the node captions over the engine canvas. Captions are centred on the MEASURED overlay
- * size, never on the session's reported `width`/`height`: the overlay is painted when the session is handed
- * over — before the engine canvas is attached and sized — and on later scene or interaction changes only,
- * so a static graph kept the 1×1 size the session reported at hand-over and drew every caption half a
- * canvas away from its node (dag, trinity-jack and mathematical play panes, 2026-09-23). */
-export function paintDagLabelOverlays(stateJson: string, canvas: HTMLCanvasElement, logicalW: number, logicalH: number, dpr: number, interaction: DagLabelOverlayInteraction): void {
-  let state: { readonly camera?: DagCameraState; readonly width?: number; readonly height?: number; readonly labels?: readonly DagLabelOverlayRow[] };
-  try {
-    state = JSON.parse(stateJson) as typeof state;
-  } catch {
-    return;
-  }
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+/** 🏷️ Paints the engine's label rows over its canvas. Rows are placed about the MEASURED overlay size, never the session's reported `width`/`height`: the overlay is painted when the session is handed over, before the engine canvas is attached and sized. */
+export function paintDagLabelOverlays(stateJson: string, canvas: HTMLCanvasElement, logicalW: number, logicalH: number, dpr: number): void {
+  const context = canvas.getContext("2d");
+  if (!context) return;
   resizeCanvasBackingStore(canvas, logicalW, logicalH, dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, logicalW, logicalH);
-  const zoom = Math.max(0.05, Number(state.camera?.zoom) || 1);
-  const camera = {
-    x: Number(state.camera?.x) || 0,
-    y: Number(state.camera?.y) || 0,
-    zoom,
-  };
-  const viewportW = logicalW;
-  const viewportH = logicalH;
-  const chrome = dagElementInteractionChrome(interaction.selectedIds, interaction.preselect, interaction.highlightIds ?? []);
-  const dimmedIds = interaction.dimmedIds ?? [];
-  const rows = state.labels ?? parseDagLabelRows(stateJson);
-  const occluder = parseDagMinimapWidgetOccluder(stateJson);
-  const inset = 0.88;
-  for (const row of rows) {
-    const anchor = dagWorldToScreen(camera, viewportW, viewportH, row.x, row.y);
-    if (occluder && anchor.x >= occluder.x && anchor.x <= occluder.x + occluder.width && anchor.y >= occluder.y && anchor.y <= occluder.y + occluder.height) {
-      continue;
-    }
-    const isPort = row.kind === "port" || row.align === "left" || row.align === "right";
-    const publishedW = Number(row.maxScreenW);
-    const maxW = Number.isFinite(publishedW) && publishedW > 0 ? publishedW : Math.max(4, Number(row.nodeW) * zoom * inset);
-    const maxH = Math.max(4, isPort && Number.isFinite(Number(row.maxScreenH)) && Number(row.maxScreenH) > 0 ? Number(row.maxScreenH) : Number(row.nodeH) * zoom * inset);
-    const fontScreenPx = Number(row.fontScreenPx);
-    const targetPx = Number.isFinite(fontScreenPx) && fontScreenPx > 0 ? fontScreenPx : DAG_LABEL_SCREEN_PX;
-    const fontPx = dagClampLabelFontPx(ctx, row.text, targetPx, maxH);
-    const textBudget = Number.isFinite(publishedW) && publishedW > 0 ? publishedW : row.layout === "vertical" ? Math.max(4, Number(row.nodeH) * zoom * inset) : maxW;
-    const text = dagEllipsizeOverlayLabel(ctx, row.text, fontPx, textBudget);
-    if (!text) continue;
-    ctx.font = `${fontPx}px ${DAG_LABEL_FONT_FAMILY}`;
-    ctx.fillStyle = dagOverlayLabelFillHex(row.id, row.ghost === true, interaction.hoveredId, chrome, dimmedIds);
-    ctx.globalAlpha = row.ghost ? 0.85 : dimmedIds.includes(row.id) ? 0.5 : 1;
-    if (row.layout === "vertical") {
-      ctx.save();
-      ctx.translate(anchor.x, anchor.y);
-      ctx.rotate(-Math.PI / 2);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(text, 0, 0);
-      ctx.restore();
-    } else {
-      const align = row.align === "left" || row.align === "right" ? row.align : "center";
-      ctx.textAlign = align;
-      ctx.textBaseline = "middle";
-      ctx.fillText(text, anchor.x, anchor.y);
-    }
-    ctx.globalAlpha = 1;
-  }
+  context.setTransform(dpr, 0, 0, dpr, 0, 0);
+  context.clearRect(0, 0, logicalW, logicalH);
+  paintCanvasLabels(context, parseCanvasLabelFrame(stateJson), logicalW, logicalH, parseDagMinimapWidgetOccluder(stateJson));
+}
+
+/** 🔬️ What a layout check reads from a painted label canvas, as its `dagLayoutProbe` property: the frame that was painted and the screen rectangle of any entity. */
+export function publishDagLayoutProbe(canvas: HTMLCanvasElement, frame: string, entity: (domain: string, id: string) => unknown): void {
+  Object.assign(canvas, { dagLayoutProbe: { frame, entity } });
 }
 
 export function parseDagSelectionUnionBoundsScreen(json: string): DagSelectionBounds | null {
@@ -728,6 +532,7 @@ export function GraphSliderOverlays({
   onSliderPointerUp,
   onSliderAbort,
   occluderRect = null,
+  editRequest = null,
 }: {
   readonly scopeId: string;
   readonly stateJson: string;
@@ -740,7 +545,13 @@ export function GraphSliderOverlays({
   readonly onSliderPointerUp?: (widgetId: string) => void;
   readonly onSliderAbort?: (widgetId: string, reason: ContinuousGestureAbortReason) => void;
   readonly occluderRect?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null;
+  readonly editRequest?: { readonly widgetId: string; readonly sequence: number } | null;
 }) {
+  const exactValueLabel = useLabel("ui.nodeGraph.exactValue");
+  const [editing, setEditing] = useState<string | null>(null);
+  useEffect(() => {
+    if (editRequest) setEditing(editRequest.widgetId);
+  }, [editRequest?.widgetId, editRequest?.sequence]);
   const camera = parseDagOverlayCamera(stateJson);
   const sliders = parseDagSliderOverlays(stateJson);
   const zoom = camera.zoom > 0 ? camera.zoom : 1;
@@ -762,14 +573,19 @@ export function GraphSliderOverlays({
             style={{ left: screen.x, top: screen.y, width: w, height: h, transform: `translate(-50%, -50%) scale(${zoom})`, transformOrigin: "center" }}
             onPointerDown={(event) => event.stopPropagation()}
           >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute whitespace-nowrap tabular-nums"
-              data-graph-slider-value={slider.widgetId}
-              style={{ right: "100%", marginRight: screenMetric(slider.gapScreenPx, 4) / zoom, fontSize: screenMetric(slider.fontScreenPx, 10) / zoom, lineHeight: 1 }}
-            >
-              {dagSliderValueText(slider.value)}
-            </span>
+            {editing === slider.widgetId ? (
+              <GraphExactValueInput
+                label={exactValueLabel.replace("{{name}}", slider.label)}
+                slider={slider}
+                style={{ right: "100%", marginRight: screenMetric(slider.gapScreenPx, 4) / zoom, fontSize: screenMetric(slider.fontScreenPx, 11) / zoom }}
+                onClose={(value) => {
+                  setEditing(null);
+                  if (value === null || value === slider.value) return;
+                  onSliderChange(slider.widgetId, value);
+                  onSliderCommit?.(slider.widgetId, value);
+                }}
+              />
+            ) : null}
             <Slider
               id={`graph-slider-${encodeURIComponent(JSON.stringify([scopeId, slider.widgetId]))}`}
               aria-label={slider.label}
@@ -798,6 +614,75 @@ export function GraphSliderOverlays({
   );
 }
 
+/** 🔢️ The number a typed text means for a slider: a comma or a point as decimal mark, held inside the range; `null` when it is no number. */
+export function parseExactSliderValue(text: string, min: number, max: number): number | null {
+  const value = Number(text.trim().replace(",", "."));
+  return text.trim() !== "" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : null;
+}
+
+function GraphExactValueInput({ label, slider, style, onClose }: { readonly label: string; readonly slider: DagSliderOverlayRow; readonly style: React.CSSProperties; readonly onClose: (value: number | null) => void }) {
+  const [text, setText] = useState(String(slider.value));
+  const closed = useRef(false);
+  const close = (value: number | null) => {
+    if (closed.current) return;
+    closed.current = true;
+    onClose(value);
+  };
+  return (
+    <input
+      autoFocus
+      type="text"
+      inputMode="decimal"
+      aria-label={label}
+      className="absolute w-[6em] rounded border border-accent bg-background text-right tabular-nums text-foreground"
+      style={style}
+      value={text}
+      onFocus={(event) => event.currentTarget.select()}
+      onChange={(event) => setText(event.currentTarget.value)}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key !== "Enter" && event.key !== "Escape") return;
+        event.preventDefault();
+        (event.currentTarget.closest("[role=application]") as HTMLElement | null)?.focus();
+        close(event.key === "Enter" ? parseExactSliderValue(text, slider.min, slider.max) : null);
+      }}
+      onBlur={() => close(parseExactSliderValue(text, slider.min, slider.max))}
+    />
+  );
+}
+
+/** 📝️ The text editor of a note node, opened where the node is: Enter commits, Shift+Enter breaks a line, Escape leaves the note as it was. */
+export function GraphNoteEditor({ label, text, at, onClose }: { readonly label: string; readonly text: string; readonly at: { readonly x: number; readonly y: number }; readonly onClose: (text: string | null) => void }) {
+  const [value, setValue] = useState(text);
+  const closed = useRef(false);
+  const close = (next: string | null) => {
+    if (closed.current) return;
+    closed.current = true;
+    onClose(next);
+  };
+  return (
+    <textarea
+      autoFocus
+      rows={3}
+      aria-label={label}
+      className="absolute z-50 w-56 -translate-x-1/2 -translate-y-1/2 rounded border border-accent bg-background p-1 text-sm text-foreground"
+      style={{ left: at.x, top: at.y }}
+      value={value}
+      onFocus={(event) => event.currentTarget.select()}
+      onChange={(event) => setValue(event.currentTarget.value)}
+      onPointerDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key !== "Escape" && (event.key !== "Enter" || event.shiftKey)) return;
+        event.preventDefault();
+        (event.currentTarget.closest("[role=application]") as HTMLElement | null)?.focus();
+        close(event.key === "Enter" ? value : null);
+      }}
+      onBlur={() => close(value)}
+    />
+  );
+}
+
 const ALIGN_MODES = [
   { id: "left", label: "⬅️" },
   { id: "center-h", label: "↔" },
@@ -820,10 +705,11 @@ export function alignModeToDag(mode: string): string {
 }
 
 export function SelectionAlignChrome({ bounds, onAlign }: { readonly bounds: DagSelectionBounds; readonly onAlign: (mode: string) => void }) {
+  const names: Readonly<Record<(typeof ALIGN_MODES)[number]["id"], string>> = { left: useLabel("ui.nodeGraph.align.left"), "center-h": useLabel("ui.nodeGraph.align.centerH"), right: useLabel("ui.nodeGraph.align.right"), top: useLabel("ui.nodeGraph.align.top"), "center-v": useLabel("ui.nodeGraph.align.centerV"), bottom: useLabel("ui.nodeGraph.align.bottom") };
   return (
     <SharedBorderRow className="pointer-events-auto absolute z-50" overlay="chip" style={{ left: bounds.x, top: Math.max(0, bounds.y - 28) }}>
       {ALIGN_MODES.map((mode) => (
-        <button key={mode.id} type="button" data-shared-border-cell="" className="size-5 text-xs hover:bg-active-base" aria-label={mode.id} onPointerDown={(event) => event.stopPropagation()} onClick={() => onAlign(mode.id)}>
+        <button key={mode.id} type="button" data-shared-border-cell="" className="size-5 text-xs hover:bg-active-base" aria-label={names[mode.id]} onPointerDown={(event) => event.stopPropagation()} onClick={() => onAlign(mode.id)}>
           {mode.label}
         </button>
       ))}

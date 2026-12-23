@@ -2,7 +2,8 @@ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
 use semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
-use semio_plugin::{Emit, NoConfigMutation};
+use semio_plugin::Emit;
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
 #[allow(unused_imports)]
@@ -14,7 +15,8 @@ use semio_s_artifact_bim_model_kit::editor::bim::kit::select_effect;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, Fault, NoConfig};
+use semio_plugin::{ArtifactView, ConfigView, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
 use semio_s_artifact_bim_model_bim::editor::bim::commands::canvas_pointer_down::{CanvasPointerDown, handle, merge_mode};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::view;
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{demo, run};
@@ -23,10 +25,10 @@ use semio_ui_locale::Locale;
 
 /// 🖼️ A plan window 800 by 600 pixels framing the origin at 40 pixels per metre: the press at the pixel of model point (x, y) is `(400 + 40 x, 300 - 40 y)`.
 fn press_at(model: (f64, f64), shift: bool) -> CanvasPointerDown {
-    CanvasPointerDown { x: 400.0 + 40.0 * model.0, y: 300.0 - 40.0 * model.1, width: 800.0, height: 600.0, shift, ctrl: false, alt: false, meta: false }
+    CanvasPointerDown { x: 400.0 + 40.0 * model.0, y: 300.0 - 40.0 * model.1, width: 800.0, height: 600.0, shift, ctrl: false, alt: false, meta: false, context: false }
 }
 
-fn press(kind: &str, utility: &str, payload: &CanvasPointerDown) -> Emit<ModelMutation, NoConfigMutation> {
+fn press(kind: &str, utility: &str, payload: &CanvasPointerDown) -> Emit<ModelMutation, BimConfigMutation> {
     let snapshot = demo();
     let view = view(Locale::En, &[("window", kind)], Some("window"));
     let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&view), None, None);

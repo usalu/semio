@@ -659,13 +659,37 @@
      "replace"
     ],
     "consumed": [
-     "w-c/1",
-     "w-c/2"
+     "w-c"
     ],
-    "created": 3,
-    "bars": 3,
+    "created": 2,
     "wires": 2,
-    "length": 7.0
+    "length": 7.0,
+    "ends": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      0
+     ]
+    ],
+    "closed": false,
+    "degree": 1,
+    "controlPoints": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      0
+     ]
+    ]
    }
   },
   {
@@ -696,13 +720,42 @@
      "replace"
     ],
     "consumed": [
-     "w-c/1",
-     "w-c/2"
+     "w-c"
     ],
-    "created": 2,
-    "bars": 2,
+    "created": 1,
     "wires": 1,
     "length": 5.0,
+    "ends": [
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      4,
+      3,
+      0
+     ]
+    ],
+    "closed": false,
+    "degree": 1,
+    "controlPoints": [
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ],
+     [
+      4,
+      3,
+      0
+     ]
+    ],
     "bounds": [
      [
       2,
@@ -739,14 +792,49 @@
      "replace"
     ],
     "consumed": [
-     "j1/1",
-     "j2/1",
-     "j3/1"
+     "j1",
+     "j2",
+     "j3"
     ],
-    "created": 3,
-    "bars": 3,
+    "created": 1,
     "wires": 1,
     "length": 6.0,
+    "ends": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      2,
+      0
+     ]
+    ],
+    "closed": false,
+    "degree": 1,
+    "controlPoints": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      2,
+      2,
+      0
+     ],
+     [
+      0,
+      2,
+      0
+     ]
+    ],
     "bounds": [
      [
       0,
@@ -781,13 +869,37 @@
      "replace"
     ],
     "consumed": [
-     "w-c/1",
-     "w-c/2"
+     "w-c"
     ],
     "created": 2,
-    "bars": 2,
     "wires": 2,
-    "length": 7.0
+    "length": 7.0,
+    "ends": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ]
+    ],
+    "closed": false,
+    "degree": 1,
+    "controlPoints": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0
+     ]
+    ]
    }
   },
   {
@@ -843,6 +955,9 @@
      "select": [
       "w-b"
      ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
@@ -850,12 +965,25 @@
      "replace"
     ],
     "consumed": [
-     "w-a/1",
-     "w-b/1"
+     "w-a",
+     "w-b"
     ],
+    "created": 1,
     "wires": 1,
-    "length": 8.141592653589793,
-    "tolerance": 0.002,
+    "length": 8.356194490192344,
+    "ends": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      5,
+      0
+     ]
+    ],
+    "closed": false,
     "bounds": [
      [
       0,
@@ -885,6 +1013,9 @@
      "select": [
       "w-b"
      ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
@@ -892,13 +1023,48 @@
      "replace"
     ],
     "consumed": [
-     "w-a/1",
-     "w-b/1"
+     "w-a",
+     "w-b"
     ],
-    "created": 3,
-    "bars": 3,
+    "created": 1,
     "wires": 1,
-    "length": 7.82842712474619,
+    "length": 8.121320343559642,
+    "ends": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      4,
+      5,
+      0
+     ]
+    ],
+    "closed": false,
+    "degree": 1,
+    "controlPoints": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      2.5,
+      0,
+      0
+     ],
+     [
+      4.0,
+      1.5,
+      0
+     ],
+     [
+      4,
+      5,
+      0
+     ]
+    ],
     "bounds": [
      [
       0,
@@ -921,8 +1087,14 @@
     },
     {
      "select": [
-      "w-sq1",
-      "w-sq2"
+      "w-sq1/1",
+      "w-sq1/2",
+      "w-sq1/3",
+      "w-sq1/4",
+      "w-sq2/1",
+      "w-sq2/2",
+      "w-sq2/3",
+      "w-sq2/4"
      ]
     },
     {
@@ -1106,6 +1278,9 @@
     {
      "event": "set.distance",
      "value": 2.0
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
@@ -1142,6 +1317,9 @@
     {
      "event": "set.distance",
      "value": 4.0
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
@@ -1243,6 +1421,9 @@
       {
        "event": "set.distance",
        "value": 4.0
+      },
+      {
+       "event": "confirm"
       }
      ]
     }
@@ -1300,8 +1481,14 @@
       },
       {
        "select": [
-        "w-sq1",
-        "w-sq2"
+        "w-sq1/1",
+        "w-sq1/2",
+        "w-sq1/3",
+        "w-sq1/4",
+        "w-sq2/1",
+        "w-sq2/2",
+        "w-sq2/3",
+        "w-sq2/4"
        ]
       },
       {
@@ -1372,6 +1559,9 @@
       {
        "event": "set.distance",
        "value": 4.0
+      },
+      {
+       "event": "confirm"
       }
      ]
     }
@@ -1429,8 +1619,14 @@
       },
       {
        "select": [
-        "w-sq1",
-        "w-sq2"
+        "w-sq1/1",
+        "w-sq1/2",
+        "w-sq1/3",
+        "w-sq1/4",
+        "w-sq2/1",
+        "w-sq2/2",
+        "w-sq2/3",
+        "w-sq2/4"
        ]
       },
       {
@@ -1582,6 +1778,9 @@
      "select": [
       "box-b#7"
      ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
@@ -1599,6 +1798,9 @@
      "select": [
       "plane-1"
      ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
@@ -1616,6 +1818,9 @@
      "select": [
       "box-d"
      ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
@@ -1633,6 +1838,9 @@
      "select": [
       "cyl-a"
      ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
@@ -2046,6 +2254,179 @@
      "event": "start"
     },
     {
+     "event": "pointer.down",
+     "point": [
+      1,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      5,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "pointer.move",
+     "point": [
+      5,
+      4,
+      2.5
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "spatial.shape.primitive.box",
+      "origin": [
+       1,
+       1,
+       0
+      ],
+      "extent": [
+       4,
+       3,
+       2.5
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "primitive.box",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      5,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "pointer.move",
+     "point": [
+      5,
+      4,
+      -2.5
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "spatial.shape.primitive.box",
+      "origin": [
+       1,
+       1,
+       -2.5
+      ],
+      "extent": [
+       4,
+       3,
+       2.5
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "solid.cylinder",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      2,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.move",
+     "point": [
+      2,
+      0,
+      -3
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      2,
+      0,
+      -3
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "objects"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "spatial.shape.solid.cylinder",
+      "origin": [
+       0,
+       0,
+       -3
+      ],
+      "extent": [
+       4,
+       4,
+       3
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "primitive.box",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
      "event": "mode.threePoint"
     },
     {
@@ -2075,16 +2456,16 @@
     {
      "event": "pointer.move",
      "point": [
-      0.40000000000000013,
-      2.8,
+      1.2000000000000004,
+      3.4,
       0
      ]
     },
     {
      "event": "pointer.down",
      "point": [
-      0.40000000000000013,
-      2.8,
+      1.2000000000000004,
+      3.4,
       0
      ]
     },
@@ -2458,6 +2839,1290 @@
    }
   },
   {
+   "interaction": "building.building.placeSlab",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      23,
+      3,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "building.building.slab",
+      "origin": [
+       20,
+       1,
+       -0.2
+      ],
+      "extent": [
+       3,
+       2,
+       0.2
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeSlab",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "reference.toggle"
+    },
+    {
+     "event": "set.thickness",
+     "value": 0.25
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      23,
+      3,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      1,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "building.building.slab",
+      "origin": [
+       20,
+       1,
+       0
+      ],
+      "extent": [
+       3,
+       2,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeSlab",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "mode.threePoint"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      23,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      18.4,
+      1.2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "building.building.slab",
+      "origin": [
+       20,
+       0,
+       -0.2
+      ],
+      "extent": [
+       5,
+       2,
+       0.2
+      ],
+      "yaw": 0.9272952180016122
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeCeiling",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      23,
+      3,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      21,
+      2,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "building.building.ceiling",
+      "origin": [
+       20,
+       1,
+       2.5
+      ],
+      "extent": [
+       3,
+       2,
+       0.04
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeCeiling",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      23,
+      3,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2.7
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "building.building.ceiling",
+      "origin": [
+       20,
+       1,
+       2.7
+      ],
+      "extent": [
+       3,
+       2,
+       0.04
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeRoof",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "form.flat"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      26,
+      5,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "building.building.roof",
+      "origin": [
+       19.6,
+       0.6,
+       3.0
+      ],
+      "extent": [
+       6.8,
+       4.8,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeRoof",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "form.flat"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      26,
+      5,
+      0
+     ]
+    },
+    {
+     "event": "set.overhang",
+     "value": 0.5
+    },
+    {
+     "event": "set.eave",
+     "value": 4
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "building.building.roof",
+      "origin": [
+       19.5,
+       0.5,
+       4.0
+      ],
+      "extent": [
+       7.0,
+       5.0,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeStair",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      26,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 16,
+    "objects": [
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       20.0,
+       0,
+       0.0
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       20.375,
+       0,
+       0.17647058823529413
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       20.75,
+       0,
+       0.35294117647058826
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       21.125,
+       0,
+       0.5294117647058824
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       21.5,
+       0,
+       0.7058823529411765
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       21.875,
+       0,
+       0.8823529411764707
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       22.25,
+       0,
+       1.0588235294117647
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       22.625,
+       0,
+       1.2352941176470589
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       23.0,
+       0,
+       1.411764705882353
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       23.375,
+       0,
+       1.5882352941176472
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       23.75,
+       0,
+       1.7647058823529413
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       24.125,
+       0,
+       1.9411764705882355
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       24.5,
+       0,
+       2.1176470588235294
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       24.875,
+       0,
+       2.294117647058824
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       25.25,
+       0,
+       2.4705882352941178
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       25.625,
+       0,
+       2.647058823529412
+      ],
+      "extent": [
+       0.375,
+       1.0,
+       0.17647058823529413
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeStair",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "mode.halfTurn"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      22.4,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 16,
+    "objects": [
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       20.0,
+       0,
+       0.0
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       20.277058823529412,
+       0,
+       0.17647058823529413
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       20.554117647058824,
+       0,
+       0.35294117647058826
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       20.831176470588236,
+       0,
+       0.5294117647058824
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       21.108235294117648,
+       0,
+       0.7058823529411765
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       21.38529411764706,
+       0,
+       0.8823529411764707
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       21.662352941176472,
+       0,
+       1.0588235294117647
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       21.93941176470588,
+       0,
+       1.2352941176470589
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       22.216470588235293,
+       0,
+       1.411764705882353
+      ],
+      "extent": [
+       1.0,
+       2.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       21.93941176470588,
+       1.0,
+       1.5882352941176472
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       21.662352941176472,
+       1.0,
+       1.7647058823529413
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       21.38529411764706,
+       1.0,
+       1.9411764705882355
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       21.108235294117648,
+       1.0,
+       2.1176470588235294
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       20.831176470588236,
+       1.0,
+       2.294117647058824
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       20.554117647058824,
+       1.0,
+       2.4705882352941178
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     },
+     {
+      "typology": "building.building.stair",
+      "origin": [
+       20.277058823529412,
+       1.0,
+       2.647058823529412
+      ],
+      "extent": [
+       0.27705882352941175,
+       1.0,
+       0.17647058823529413
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeFoundation",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      21,
+      1,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "building.building.foundation",
+      "origin": [
+       19,
+       -1,
+       -1.0
+      ],
+      "extent": [
+       2,
+       2,
+       0.5
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeFoundation",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "mode.strip"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      25,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      25,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 2,
+    "objects": [
+     {
+      "typology": "building.building.foundation",
+      "origin": [
+       20,
+       -0.3,
+       -1.0
+      ],
+      "extent": [
+       5,
+       0.6,
+       0.4
+      ]
+     },
+     {
+      "typology": "building.building.foundation",
+      "origin": [
+       25.3,
+       0,
+       -1.0
+      ],
+      "extent": [
+       4,
+       0.6,
+       0.4
+      ],
+      "yaw": 1.5707963267948966
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeFoundation",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "mode.raft"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      28,
+      6,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "building.building.foundation",
+      "origin": [
+       19.7,
+       -0.3,
+       -1.0
+      ],
+      "extent": [
+       8.6,
+       6.6,
+       0.3
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeColumn",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      1,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "building.building.column",
+      "origin": [
+       19.85,
+       0.85,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       3.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeColumn",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "mode.grid"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      32,
+      8,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 9,
+    "objects": [
+     {
+      "typology": "building.building.column",
+      "origin": [
+       19.85,
+       -0.15,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       3.0
+      ]
+     },
+     {
+      "typology": "building.building.column",
+      "origin": [
+       25.85,
+       -0.15,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       3.0
+      ]
+     },
+     {
+      "typology": "building.building.column",
+      "origin": [
+       31.85,
+       -0.15,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       3.0
+      ]
+     },
+     {
+      "typology": "building.building.column",
+      "origin": [
+       19.85,
+       3.85,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       3.0
+      ]
+     },
+     {
+      "typology": "building.building.column",
+      "origin": [
+       25.85,
+       3.85,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       3.0
+      ]
+     },
+     {
+      "typology": "building.building.column",
+      "origin": [
+       31.85,
+       3.85,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       3.0
+      ]
+     },
+     {
+      "typology": "building.building.column",
+      "origin": [
+       19.85,
+       7.85,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       3.0
+      ]
+     },
+     {
+      "typology": "building.building.column",
+      "origin": [
+       25.85,
+       7.85,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       3.0
+      ]
+     },
+     {
+      "typology": "building.building.column",
+      "origin": [
+       31.85,
+       7.85,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       3.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.mushroomcolumn.placeMushroomColumn",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      0,
+      0
+     ]
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 3,
+    "objects": [
+     {
+      "typology": "building.mushroomcolumn",
+      "origin": [
+       19.8,
+       -0.2,
+       0
+      ],
+      "extent": [
+       0.4,
+       0.4,
+       2.55
+      ]
+     },
+     {
+      "typology": "building.mushroomcolumn",
+      "origin": [
+       19.6,
+       -0.4,
+       2.55
+      ],
+      "extent": [
+       0.8,
+       0.8,
+       0.225
+      ]
+     },
+     {
+      "typology": "building.mushroomcolumn",
+      "origin": [
+       19.4,
+       -0.6,
+       2.775
+      ],
+      "extent": [
+       1.2,
+       1.2,
+       0.225
+      ]
+     }
+    ]
+   }
+  },
+  {
    "interaction": "building.wall.placeConcreteWall",
    "steps": [
     {
@@ -2466,7 +4131,7 @@
     {
      "event": "pointer.down",
      "point": [
-      0,
+      20,
       0,
       0
      ]
@@ -2474,29 +4139,35 @@
     {
      "event": "pointer.down",
      "point": [
-      4,
+      24,
       3,
       0
      ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
       "typology": "building.wall",
       "origin": [
-       0.06000000000000001,
+       20.06,
        -0.08,
        0
       ],
       "extent": [
        5.0,
        0.2,
-       2.7
+       3.0
       ],
       "yaw": 0.6435011087932844
      }
@@ -2504,15 +4175,18 @@
    }
   },
   {
-   "interaction": "building.mushroomcolumn.placeMushroomColumn",
+   "interaction": "building.wall.placeConcreteWall",
    "steps": [
     {
      "event": "start"
     },
     {
+     "event": "justify.next"
+    },
+    {
      "event": "pointer.down",
      "point": [
-      0,
+      20,
       0,
       0
      ]
@@ -2520,29 +4194,69 @@
     {
      "event": "pointer.down",
      "point": [
-      4,
-      3,
+      25,
+      0,
       0
      ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      25,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.height",
+     "value": 3.2
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
-    "created": 1,
+    "created": 2,
     "objects": [
      {
-      "typology": "building.mushroomcolumn",
+      "typology": "building.wall",
       "origin": [
-       0,
+       20,
        0,
        0
       ],
       "extent": [
-       0.5,
-       0.5,
-       2.7
+       5,
+       0.2,
+       3.2
+      ],
+      "mitre": [
+       0,
+       -0.2
+      ]
+     },
+     {
+      "typology": "building.wall",
+      "origin": [
+       25,
+       0,
+       0
+      ],
+      "extent": [
+       4,
+       0.2,
+       3.2
+      ],
+      "yaw": 1.5707963267948966,
+      "mitre": [
+       0.2,
+       0
       ]
      }
     ]
@@ -2555,47 +4269,137 @@
      "event": "start"
     },
     {
+     "event": "justify.next"
+    },
+    {
+     "event": "set.thickness",
+     "value": 0.3
+    },
+    {
      "event": "pointer.down",
      "point": [
-      1,
-      1,
+      20,
+      0,
       0
      ]
     },
     {
      "event": "pointer.down",
      "point": [
-      -2,
-      5,
+      24,
+      0,
       0
      ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      24,
+      3,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      3,
+      0
+     ]
+    },
+    {
+     "event": "close"
+    },
+    {
+     "event": "set.height",
+     "value": 2.75
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
-    "created": 1,
+    "created": 4,
     "objects": [
      {
       "typology": "building.wall",
       "origin": [
-       1.08,
-       1.06,
+       20,
+       0,
        0
       ],
       "extent": [
-       5.0,
-       0.2,
-       2.7
+       4,
+       0.3,
+       2.75
       ],
-      "yaw": 2.214297435588181
+      "mitre": [
+       0.3,
+       -0.3
+      ]
+     },
+     {
+      "typology": "building.wall",
+      "origin": [
+       24,
+       0,
+       0
+      ],
+      "extent": [
+       3,
+       0.3,
+       2.75
+      ],
+      "yaw": 1.5707963267948966,
+      "mitre": [
+       0.3,
+       -0.3
+      ]
+     },
+     {
+      "typology": "building.wall",
+      "origin": [
+       24,
+       3,
+       0
+      ],
+      "extent": [
+       4,
+       0.3,
+       2.75
+      ],
+      "yaw": 3.141592653589793,
+      "mitre": [
+       0.3,
+       -0.3
+      ]
+     },
+     {
+      "typology": "building.wall",
+      "origin": [
+       20,
+       3,
+       0
+      ],
+      "extent": [
+       3,
+       0.3,
+       2.75
+      ],
+      "yaw": -1.5707963267948966,
+      "mitre": [
+       0.3,
+       -0.3
+      ]
      }
     ]
    }
   },
   {
-   "interaction": "building.mushroomcolumn.placeMushroomColumn",
+   "interaction": "building.building.placeRailing",
    "steps": [
     {
      "event": "start"
@@ -2603,7 +4407,7 @@
     {
      "event": "pointer.down",
      "point": [
-      1,
+      1.5,
       1,
       0
      ]
@@ -2611,935 +4415,934 @@
     {
      "event": "pointer.down",
      "point": [
-      -2,
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 17,
+    "objects": [
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       1.4930662475471845,
+       0.9653312377359232,
+       0
+      ],
+      "extent": [
+       0.05,
+       0.05,
+       0.95
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.2430662475471848,
+       1.465331237735923,
+       0
+      ],
+      "extent": [
+       0.05,
+       0.05,
+       0.95
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       1.5166410058867568,
+       0.9750384911698647,
+       0.95
+      ],
+      "extent": [
+       1.8027756377319948,
+       0.06,
+       0.05
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       1.5083205029433784,
+       0.9875192455849323,
+       0.08
+      ],
+      "extent": [
+       1.8027756377319948,
+       0.03,
+       0.02
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       1.6132841807439222,
+       1.0635042829110681,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.85
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       1.716861108053903,
+       1.1325555677843886,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.85
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       1.8204380353638836,
+       1.201606852657709,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.85
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       1.924014962673864,
+       1.2706581375310295,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.85
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.0275918899838445,
+       1.33970942240435,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.85
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.1311688172938252,
+       1.4087607072776704,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.85
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.3632841807439218,
+       1.5635042829110681,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.85
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.466861108053903,
+       1.6325555677843888,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.85
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.570438035363883,
+       1.701606852657709,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.85
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.674014962673864,
+       1.7706581375310293,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.85
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.7775918899838445,
+       1.83970942240435,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.85
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.8811688172938257,
+       1.9087607072776704,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.85
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.9930662475471848,
+       1.965331237735923,
+       0
+      ],
+      "extent": [
+       0.05,
+       0.05,
+       0.95
+      ],
+      "yaw": 0.5880026035475675
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeRailing",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "mode.infill"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 8,
+    "objects": [
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.9967990780016778,
+       4.035210141981546,
+       0
+      ],
+      "extent": [
+       0.05,
+       0.05,
+       0.95
+      ],
+      "yaw": -2.2655346029916
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.1634657446683443,
+       3.0352101419815463,
+       0
+      ],
+      "extent": [
+       0.05,
+       0.05,
+       0.95
+      ],
+      "yaw": -2.2655346029916
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       1.330132411335011,
+       2.0352101419815463,
+       0
+      ],
+      "extent": [
+       0.05,
+       0.05,
+       0.95
+      ],
+      "yaw": -2.2655346029916
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.976953361612079,
+       4.019205531989934,
+       0.95
+      ],
+      "extent": [
+       3.905124837953328,
+       0.06,
+       0.05
+      ],
+      "yaw": -2.2655346029916
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.972984218334159,
+       3.976953361612079,
+       0.1
+      ],
+      "extent": [
+       1.2317082793177758,
+       0.012,
+       0.75
+      ],
+      "yaw": -2.2655346029916
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.139650885000826,
+       2.976953361612079,
+       0.1
+      ],
+      "extent": [
+       1.2317082793177758,
+       0.012,
+       0.75
+      ],
+      "yaw": -2.2655346029916
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       1.3063175516674923,
+       1.9769533616120785,
+       0.1
+      ],
+      "extent": [
+       1.2317082793177758,
+       0.012,
+       0.75
+      ],
+      "yaw": -2.2655346029916
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       0.4967990780016776,
+       1.0352101419815463,
+       0
+      ],
+      "extent": [
+       0.05,
+       0.05,
+       0.95
+      ],
+      "yaw": -2.2655346029916
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeRailing",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "mode.infill"
+    },
+    {
+     "event": "mode.infill"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      20.3,
+      1.2,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 5,
+    "objects": [
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       19.993066247547183,
+       0.9653312377359232,
+       0
+      ],
+      "extent": [
+       0.05,
+       0.05,
+       0.95
+      ],
+      "yaw": 0.5880026035475664
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       20.016641005886758,
+       0.9750384911698646,
+       0.95
+      ],
+      "extent": [
+       0.3605551275463995,
+       0.06,
+       0.05
+      ],
+      "yaw": 0.5880026035475664
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       20.008320502943377,
+       0.9875192455849323,
+       0.3333333333333333
+      ],
+      "extent": [
+       0.3605551275463995,
+       0.03,
+       0.03
+      ],
+      "yaw": 0.5880026035475664
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       20.008320502943377,
+       0.9875192455849323,
+       0.6666666666666666
+      ],
+      "extent": [
+       0.3605551275463995,
+       0.03,
+       0.03
+      ],
+      "yaw": 0.5880026035475664
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       20.293066247547184,
+       1.165331237735923,
+       0
+      ],
+      "extent": [
+       0.05,
+       0.05,
+       0.95
+      ],
+      "yaw": 0.5880026035475664
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeRailing",
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "mode.use"
+    },
+    {
+     "event": "mode.use"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      2,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      2,
+      2.4,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 6,
+    "objects": [
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.025,
+       1.975,
+       0
+      ],
+      "extent": [
+       0.05,
+       0.05,
+       1.05
+      ],
+      "yaw": 1.5707963267948966
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.03,
+       2.0,
+       1.05
+      ],
+      "extent": [
+       0.3999999999999999,
+       0.06,
+       0.05
+      ],
+      "yaw": 1.5707963267948966
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.015,
+       2.0,
+       0.08
+      ],
+      "extent": [
+       0.3999999999999999,
+       0.03,
+       0.02
+      ],
+      "yaw": 1.5707963267948966
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.01,
+       2.1283333333333334,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.9500000000000001
+      ],
+      "yaw": 1.5707963267948966
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.01,
+       2.2516666666666665,
+       0.1
+      ],
+      "extent": [
+       0.02,
+       0.02,
+       0.9500000000000001
+      ],
+      "yaw": 1.5707963267948966
+     },
+     {
+      "typology": "building.building.railing",
+      "origin": [
+       2.025,
+       2.375,
+       0
+      ],
+      "extent": [
+       0.05,
+       0.05,
+       1.05
+      ],
+      "yaw": 1.5707963267948966
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeDoor",
+   "prelude": [
+    {
+     "interaction": "building.building.placeWall",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        5,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.move",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "bounds": [
+     [
+      0,
+      -0.1,
+      0
+     ],
+     [
       5,
-      0
+      0.1,
+      2.7
      ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.mushroomcolumn",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.5,
-       0.5,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeCeiling",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.ceiling",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeCeiling",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      4,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      0.5,
-      1,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.ceiling",
-      "origin": [
-       0.5,
-       1,
-       0
-      ],
-      "extent": [
-       2.5,
-       3,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeCeiling",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.ceiling",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.30000000000000004,
-       0.19999999999999996,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeCeiling",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.ceiling",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.2,
-       0.3999999999999999,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeColumn",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.column",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       0.5,
-       0.5,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeColumn",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      4,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      0.5,
-      1,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.column",
-      "origin": [
-       3,
-       4,
-       0
-      ],
-      "extent": [
-       0.5,
-       0.5,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeColumn",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.column",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.5,
-       0.5,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeColumn",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.column",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.5,
-       0.5,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeRoof",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.roof",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeRoof",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      4,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      0.5,
-      1,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.roof",
-      "origin": [
-       0.5,
-       1,
-       0
-      ],
-      "extent": [
-       2.5,
-       3,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeRoof",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.roof",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.30000000000000004,
-       0.19999999999999996,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeRoof",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.roof",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.2,
-       0.3999999999999999,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeRailing",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.railing",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.8027756377319948,
-       0.05,
-       1.0
-      ],
-      "yaw": 0.5880026035475675
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeRailing",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      4,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      0.5,
-      1,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.railing",
-      "origin": [
-       3,
-       4,
-       0
-      ],
-      "extent": [
-       3.905124837953328,
-       0.05,
-       1.0
-      ],
-      "yaw": -2.2655346029916
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeRailing",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.railing",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.3605551275463989,
-       0.05,
-       1.0
-      ],
-      "yaw": 0.5880026035475674
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeRailing",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.railing",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.3999999999999999,
-       0.05,
-       1.0
-      ],
-      "yaw": 1.5707963267948966
-     }
     ]
    }
   },
   {
    "interaction": "building.building.placeDoor",
+   "prelude": [
+    {
+     "interaction": "building.building.placeWall",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        5,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
    "steps": [
     {
      "event": "start"
     },
     {
-     "event": "pointer.down",
+     "event": "pointer.move",
      "point": [
-      1.5,
-      1,
+      2.5,
+      0,
       0
      ]
     },
     {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
+     "event": "set.offset",
+     "value": 1.2
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.door",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
-       2.7
-      ]
-     }
+    "bounds": [
+     [
+      0,
+      -0.1,
+      0
+     ],
+     [
+      5,
+      0.1,
+      2.7
+     ]
     ]
    }
   },
   {
    "interaction": "building.building.placeDoor",
+   "prelude": [
+    {
+     "interaction": "building.building.placeWall",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        5,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
    "steps": [
     {
      "event": "start"
     },
     {
-     "event": "pointer.down",
+     "event": "pointer.move",
      "point": [
-      3,
-      4,
+      2.5,
+      0,
       0
      ]
     },
     {
+     "event": "mode.width"
+    },
+    {
+     "event": "mode.hinge"
+    },
+    {
+     "event": "mode.swing"
+    },
+    {
      "event": "pointer.down",
      "point": [
-      0.5,
-      1,
+      2.5,
+      0,
       0
      ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.door",
-      "origin": [
-       0.5,
-       1,
-       0
-      ],
-      "extent": [
-       2.5,
-       3,
-       2.7
-      ]
-     }
+    "bounds": [
+     [
+      0,
+      -0.1,
+      0
+     ],
+     [
+      5,
+      0.1,
+      2.7
+     ]
     ]
    }
   },
   {
    "interaction": "building.building.placeDoor",
+   "prelude": [
+    {
+     "interaction": "building.building.placeWall",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        5,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
    "steps": [
     {
      "event": "start"
     },
     {
-     "event": "pointer.down",
+     "event": "pointer.move",
      "point": [
-      1,
-      1,
+      0.1,
+      0,
       0
      ]
     },
     {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.door",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.30000000000000004,
-       0.19999999999999996,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeDoor",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
+    "bounds": [
+     [
+      0,
+      -0.1,
       0
+     ],
+     [
+      5,
+      0.1,
+      2.7
      ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.door",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.2,
-       0.3999999999999999,
-       2.7
-      ]
-     }
     ]
    }
   },
@@ -3564,11 +5367,14 @@
       2,
       0
      ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
@@ -3610,11 +5416,14 @@
       1,
       0
      ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
@@ -3652,31 +5461,34 @@
     {
      "event": "pointer.down",
      "point": [
-      1.3,
-      1.2,
+      1.6,
+      1.45,
       0
      ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
       "typology": "building.building.wall",
       "origin": [
-       1.0554700196225228,
-       0.9167949705662156,
+       1.06,
+       0.9199999999999999,
        0
       ],
       "extent": [
-       0.3605551275463989,
+       0.75,
        0.2,
        2.7
       ],
-      "yaw": 0.5880026035475674
+      "yaw": 0.6435011087932843
      }
     ]
    }
@@ -3702,11 +5514,14 @@
       2.4,
       0
      ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
@@ -3728,367 +5543,305 @@
    }
   },
   {
-   "interaction": "building.building.placeSlab",
+   "interaction": "building.building.placeWindow",
+   "prelude": [
+    {
+     "interaction": "building.building.placeWall",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        5,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
    "steps": [
     {
      "event": "start"
     },
     {
-     "event": "pointer.down",
+     "event": "pointer.move",
      "point": [
-      1.5,
-      1,
+      2.5,
+      0,
       0
      ]
     },
     {
      "event": "pointer.down",
      "point": [
-      3,
-      2,
+      2.5,
+      0,
       0
      ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.slab",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeSlab",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      4,
+    "bounds": [
+     [
+      0,
+      -0.1,
       0
+     ],
+     [
+      5,
+      0.1,
+      2.7
      ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      0.5,
-      1,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.slab",
-      "origin": [
-       0.5,
-       1,
-       0
-      ],
-      "extent": [
-       2.5,
-       3,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeSlab",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.slab",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.30000000000000004,
-       0.19999999999999996,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeSlab",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.slab",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.2,
-       0.3999999999999999,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeStair",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.stair",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeStair",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      4,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      0.5,
-      1,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.stair",
-      "origin": [
-       0.5,
-       1,
-       0
-      ],
-      "extent": [
-       2.5,
-       3,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeStair",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.stair",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.30000000000000004,
-       0.19999999999999996,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeStair",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.stair",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.2,
-       0.3999999999999999,
-       2.7
-      ]
-     }
     ]
    }
   },
   {
    "interaction": "building.building.placeWindow",
+   "prelude": [
+    {
+     "interaction": "building.building.placeWall",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        5,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.move",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "set.sill",
+     "value": 0.6
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "bounds": [
+     [
+      0,
+      -0.1,
+      0
+     ],
+     [
+      5,
+      0.1,
+      2.7
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeWindow",
+   "prelude": [
+    {
+     "interaction": "building.building.placeWall",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        5,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.move",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "mode.morePanes"
+    },
+    {
+     "event": "mode.height"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "bounds": [
+     [
+      0,
+      -0.1,
+      0
+     ],
+     [
+      5,
+      0.1,
+      2.7
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeWindow",
+   "prelude": [
+    {
+     "interaction": "building.building.placeWall",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        5,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "event": "start"
+    },
+    {
+     "event": "pointer.move",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "set.offset",
+     "value": 0.5
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "bounds": [
+     [
+      0,
+      -0.1,
+      0
+     ],
+     [
+      5,
+      0.1,
+      2.7
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "building.building.placeBeam",
    "steps": [
     {
      "event": "start"
@@ -4112,21 +5865,21 @@
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "building.building.window",
+      "typology": "building.building.beam",
       "origin": [
-       1.5138675049056307,
-       0.9791987426415539,
-       0
+       1.5832050294337843,
+       0.8751924558493235,
+       2.5
       ],
       "extent": [
        1.8027756377319948,
-       0.05,
-       2.7
+       0.3,
+       0.5
       ],
       "yaw": 0.5880026035475675
      }
@@ -4134,7 +5887,7 @@
    }
   },
   {
-   "interaction": "building.building.placeWindow",
+   "interaction": "building.building.placeBeam",
    "steps": [
     {
      "event": "start"
@@ -4158,21 +5911,21 @@
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "building.building.window",
+      "typology": "building.building.beam",
       "origin": [
-       2.9807944680100658,
-       4.016004609991612,
-       0
+       2.8847668080603937,
+       4.096027659949672,
+       2.5
       ],
       "extent": [
        3.905124837953328,
-       0.05,
-       2.7
+       0.3,
+       0.5
       ],
       "yaw": -2.2655346029916
      }
@@ -4180,7 +5933,7 @@
    }
   },
   {
-   "interaction": "building.building.placeWindow",
+   "interaction": "building.building.placeBeam",
    "steps": [
     {
      "event": "start"
@@ -4196,37 +5949,37 @@
     {
      "event": "pointer.down",
      "point": [
-      1.3,
-      1.2,
+      1.6,
+      1.45,
       0
      ]
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "building.building.window",
+      "typology": "building.building.beam",
       "origin": [
-       1.0138675049056307,
-       0.9791987426415539,
-       0
+       1.09,
+       0.88,
+       2.5
       ],
       "extent": [
-       0.3605551275463989,
-       0.05,
-       2.7
+       0.75,
+       0.3,
+       0.5
       ],
-      "yaw": 0.5880026035475674
+      "yaw": 0.6435011087932843
      }
     ]
    }
   },
   {
-   "interaction": "building.building.placeWindow",
+   "interaction": "building.building.placeBeam",
    "steps": [
     {
      "event": "start"
@@ -4250,21 +6003,21 @@
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "building.building.window",
+      "typology": "building.building.beam",
       "origin": [
-       2.025,
+       2.15,
        2.0,
-       0
+       2.5
       ],
       "extent": [
        0.3999999999999999,
-       0.05,
-       2.7
+       0.3,
+       0.5
       ],
       "yaw": 1.5707963267948966
      }
@@ -4272,10 +6025,10 @@
    }
   },
   {
-   "interaction": "building.building.placeFoundation",
+   "interaction": "energy.energy.constructHull",
    "steps": [
     {
-     "event": "start"
+     "event": "mode.2points"
     },
     {
      "event": "pointer.down",
@@ -4292,16 +6045,23 @@
       2,
       0
      ]
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "building.building.foundation",
+      "typology": "energy.energy.hull",
       "origin": [
        1.5,
        1,
@@ -4310,17 +6070,430 @@
       "extent": [
        1.5,
        1,
-       2.7
+       2.0
       ]
      }
     ]
    }
   },
   {
-   "interaction": "building.building.placeFoundation",
+   "interaction": "energy.energy.constructRoof",
    "steps": [
     {
-     "event": "start"
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "energy.energy.roof",
+      "origin": [
+       1.5,
+       1,
+       0
+      ],
+      "extent": [
+       1.5,
+       1,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "energy.energy.constructBasePlate",
+   "steps": [
+    {
+     "event": "mode.rectangle"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "energy.energy.baseplate",
+      "origin": [
+       1.5,
+       1,
+       0
+      ],
+      "extent": [
+       1.5,
+       1,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.structure.constructOneWayReinforcedConcreteSlab",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.height",
+     "value": 0.25
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "structure.structure.onewayreinforcedconcreteslab",
+      "origin": [
+       1.5,
+       1,
+       0
+      ],
+      "extent": [
+       1.5,
+       1,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.surfacefem.constructSurfaceElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.divisions",
+     "value": 2
+    },
+    {
+     "event": "mode.axis"
+    },
+    {
+     "event": "set.divisions",
+     "value": 2
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 4,
+    "objects": [
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       1.5,
+       1.0,
+       0
+      ],
+      "extent": [
+       0.75,
+       0.5,
+       0.2
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       2.25,
+       1.0,
+       0
+      ],
+      "extent": [
+       0.75,
+       0.5,
+       0.2
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       1.5,
+       1.5,
+       0
+      ],
+      "extent": [
+       0.75,
+       0.5,
+       0.2
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       2.25,
+       1.5,
+       0
+      ],
+      "extent": [
+       0.75,
+       0.5,
+       0.2
+      ],
+      "yaw": 0
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.solidfem.constructSolidElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 8,
+    "objects": [
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.5,
+       1.0,
+       0
+      ],
+      "extent": [
+       0.75,
+       0.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       2.25,
+       1.0,
+       0
+      ],
+      "extent": [
+       0.75,
+       0.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.5,
+       1.5,
+       0
+      ],
+      "extent": [
+       0.75,
+       0.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       2.25,
+       1.5,
+       0
+      ],
+      "extent": [
+       0.75,
+       0.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.5,
+       1.0,
+       1
+      ],
+      "extent": [
+       0.75,
+       0.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       2.25,
+       1.0,
+       1
+      ],
+      "extent": [
+       0.75,
+       0.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.5,
+       1.5,
+       1
+      ],
+      "extent": [
+       0.75,
+       0.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       2.25,
+       1.5,
+       1
+      ],
+      "extent": [
+       0.75,
+       0.5,
+       1.0
+      ],
+      "yaw": 0
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "energy.energy.constructHull",
+   "steps": [
+    {
+     "event": "mode.2points"
     },
     {
      "event": "pointer.down",
@@ -4337,16 +6510,23 @@
       1,
       0
      ]
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "building.building.foundation",
+      "typology": "energy.energy.hull",
       "origin": [
        0.5,
        1,
@@ -4355,153 +6535,17 @@
       "extent": [
        2.5,
        3,
-       2.7
+       2.0
       ]
      }
     ]
    }
   },
   {
-   "interaction": "building.building.placeFoundation",
+   "interaction": "energy.energy.constructRoof",
    "steps": [
     {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.foundation",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.30000000000000004,
-       0.19999999999999996,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeFoundation",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.foundation",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.2,
-       0.3999999999999999,
-       2.7
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeBeam",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.beam",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.8027756377319948,
-       0.3,
-       0.3
-      ],
-      "yaw": 0.5880026035475675
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeBeam",
-   "steps": [
-    {
-     "event": "start"
+     "event": "mode.2points"
     },
     {
      "event": "pointer.down",
@@ -4518,166 +6562,909 @@
       1,
       0
      ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "building.building.beam",
+      "typology": "energy.energy.roof",
       "origin": [
+       0.5,
+       1,
+       0
+      ],
+      "extent": [
+       2.5,
        3,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "energy.energy.constructBasePlate",
+   "steps": [
+    {
+     "event": "mode.rectangle"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "energy.energy.baseplate",
+      "origin": [
+       0.5,
+       1,
+       0
+      ],
+      "extent": [
+       2.5,
+       3,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.structure.constructOneWayReinforcedConcreteSlab",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.height",
+     "value": 0.25
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "structure.structure.onewayreinforcedconcreteslab",
+      "origin": [
+       0.5,
+       1,
+       0
+      ],
+      "extent": [
+       2.5,
+       3,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.surfacefem.constructSurfaceElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "set.divisions",
+     "value": 2
+    },
+    {
+     "event": "mode.axis"
+    },
+    {
+     "event": "set.divisions",
+     "value": 2
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 4,
+    "objects": [
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       0.5,
+       1.0,
+       0
+      ],
+      "extent": [
+       1.25,
+       1.5,
+       0.2
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       1.75,
+       1.0,
+       0
+      ],
+      "extent": [
+       1.25,
+       1.5,
+       0.2
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       0.5,
+       2.5,
+       0
+      ],
+      "extent": [
+       1.25,
+       1.5,
+       0.2
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       1.75,
+       2.5,
+       0
+      ],
+      "extent": [
+       1.25,
+       1.5,
+       0.2
+      ],
+      "yaw": 0
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.solidfem.constructSolidElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 8,
+    "objects": [
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       0.5,
+       1.0,
+       0
+      ],
+      "extent": [
+       1.25,
+       1.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.75,
+       1.0,
+       0
+      ],
+      "extent": [
+       1.25,
+       1.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       0.5,
+       2.5,
+       0
+      ],
+      "extent": [
+       1.25,
+       1.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.75,
+       2.5,
+       0
+      ],
+      "extent": [
+       1.25,
+       1.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       0.5,
+       1.0,
+       1
+      ],
+      "extent": [
+       1.25,
+       1.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.75,
+       1.0,
+       1
+      ],
+      "extent": [
+       1.25,
+       1.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       0.5,
+       2.5,
+       1
+      ],
+      "extent": [
+       1.25,
+       1.5,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.75,
+       2.5,
+       1
+      ],
+      "extent": [
+       1.25,
+       1.5,
+       1.0
+      ],
+      "yaw": 0
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "energy.energy.constructHull",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.6,
+      8.8,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "energy.energy.hull",
+      "origin": [
+       1,
+       8,
+       0
+      ],
+      "extent": [
+       0.6000000000000001,
+       0.8000000000000007,
+       2.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "energy.energy.constructRoof",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.6,
+      8.8,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "energy.energy.roof",
+      "origin": [
+       1,
+       8,
+       0
+      ],
+      "extent": [
+       0.6000000000000001,
+       0.8000000000000007,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "energy.energy.constructBasePlate",
+   "steps": [
+    {
+     "event": "mode.rectangle"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.6,
+      8.8,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "energy.energy.baseplate",
+      "origin": [
+       1,
+       8,
+       0
+      ],
+      "extent": [
+       0.6000000000000001,
+       0.8000000000000007,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.structure.constructOneWayReinforcedConcreteSlab",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.6,
+      8.8,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.height",
+     "value": 0.25
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "structure.structure.onewayreinforcedconcreteslab",
+      "origin": [
+       1,
+       8,
+       0
+      ],
+      "extent": [
+       0.6000000000000001,
+       0.8000000000000007,
+       0.25
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.surfacefem.constructSurfaceElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.6,
+      8.8,
+      0
+     ]
+    },
+    {
+     "event": "set.divisions",
+     "value": 2
+    },
+    {
+     "event": "mode.axis"
+    },
+    {
+     "event": "set.divisions",
+     "value": 2
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 4,
+    "objects": [
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       1.0,
+       8.0,
+       0
+      ],
+      "extent": [
+       0.30000000000000004,
+       0.40000000000000036,
+       0.2
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       1.3,
+       8.0,
+       0
+      ],
+      "extent": [
+       0.30000000000000004,
+       0.40000000000000036,
+       0.2
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       1.0,
+       8.4,
+       0
+      ],
+      "extent": [
+       0.30000000000000004,
+       0.40000000000000036,
+       0.2
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       1.3,
+       8.4,
+       0
+      ],
+      "extent": [
+       0.30000000000000004,
+       0.40000000000000036,
+       0.2
+      ],
+      "yaw": 0
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.solidfem.constructSolidElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.6,
+      8.8,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 8,
+    "objects": [
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.0,
+       8.0,
+       0
+      ],
+      "extent": [
+       0.30000000000000004,
+       0.40000000000000036,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.3,
+       8.0,
+       0
+      ],
+      "extent": [
+       0.30000000000000004,
+       0.40000000000000036,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.0,
+       8.4,
+       0
+      ],
+      "extent": [
+       0.30000000000000004,
+       0.40000000000000036,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.3,
+       8.4,
+       0
+      ],
+      "extent": [
+       0.30000000000000004,
+       0.40000000000000036,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.0,
+       8.0,
+       1
+      ],
+      "extent": [
+       0.30000000000000004,
+       0.40000000000000036,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.3,
+       8.0,
+       1
+      ],
+      "extent": [
+       0.30000000000000004,
+       0.40000000000000036,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.0,
+       8.4,
+       1
+      ],
+      "extent": [
+       0.30000000000000004,
+       0.40000000000000036,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       1.3,
+       8.4,
+       1
+      ],
+      "extent": [
+       0.30000000000000004,
+       0.40000000000000036,
+       1.0
+      ],
+      "yaw": 0
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "energy.energy.constructHull",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4.6,
+      8.6,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "energy.energy.hull",
+      "origin": [
        4,
+       8,
        0
       ],
       "extent": [
-       3.905124837953328,
-       0.3,
-       0.3
-      ],
-      "yaw": -2.2655346029916
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeBeam",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.beam",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.3605551275463989,
-       0.3,
-       0.3
-      ],
-      "yaw": 0.5880026035475674
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "building.building.placeBeam",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "building.building.beam",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.3999999999999999,
-       0.3,
-       0.3
-      ],
-      "yaw": 1.5707963267948966
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructOneWayReinforcedConcreteSlab",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.onewayreinforcedconcreteslab",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
+       0.5999999999999996,
+       0.5999999999999996,
        2.0
       ]
      }
@@ -4685,7 +7472,7 @@
    }
   },
   {
-   "interaction": "structure.structure.constructOneWayReinforcedConcreteSlab",
+   "interaction": "energy.energy.constructRoof",
    "steps": [
     {
      "event": "mode.2points"
@@ -4693,442 +7480,98 @@
     {
      "event": "pointer.down",
      "point": [
-      3,
       4,
+      8,
       0
      ]
     },
     {
      "event": "pointer.down",
      "point": [
-      0.5,
-      1,
+      4.6,
+      8.6,
       0
      ]
     },
     {
-     "event": "set.height",
-     "value": 2.0
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "structure.structure.onewayreinforcedconcreteslab",
+      "typology": "energy.energy.roof",
       "origin": [
-       0.5,
-       1,
-       0
-      ],
-      "extent": [
-       2.5,
-       3,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructOneWayReinforcedConcreteSlab",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.onewayreinforcedconcreteslab",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.30000000000000004,
-       0.19999999999999996,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructOneWayReinforcedConcreteSlab",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.onewayreinforcedconcreteslab",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.2,
-       0.3999999999999999,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructReinforcedConcreteColumn",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.reinforcedconcretecolumn",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       0.5,
-       0.5,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructReinforcedConcreteColumn",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      4,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      0.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.reinforcedconcretecolumn",
-      "origin": [
-       3,
        4,
+       8,
        0
       ],
       "extent": [
-       0.5,
-       0.5,
-       2.0
+       0.5999999999999996,
+       0.5999999999999996,
+       0.25
       ]
      }
     ]
    }
   },
   {
-   "interaction": "structure.structure.constructReinforcedConcreteColumn",
+   "interaction": "energy.energy.constructBasePlate",
    "steps": [
     {
-     "event": "mode.2points"
+     "event": "mode.rectangle"
     },
     {
      "event": "pointer.down",
      "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.reinforcedconcretecolumn",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.5,
-       0.5,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructReinforcedConcreteColumn",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.reinforcedconcretecolumn",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.5,
-       0.5,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructReinforcedConcreteExternalWall",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.reinforcedconcreteexternalwall",
-      "origin": [
-       1.5554700196225228,
-       0.9167949705662156,
-       0
-      ],
-      "extent": [
-       1.8027756377319948,
-       0.2,
-       2.0
-      ],
-      "yaw": 0.5880026035475675
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructReinforcedConcreteExternalWall",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
       4,
+      8,
       0
      ]
     },
     {
      "event": "pointer.down",
      "point": [
-      0.5,
-      1,
+      4.6,
+      8.6,
       0
      ]
     },
     {
-     "event": "set.height",
-     "value": 2.0
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "structure.structure.reinforcedconcreteexternalwall",
+      "typology": "energy.energy.baseplate",
       "origin": [
-       2.9231778720402626,
-       4.064018439966448,
+       4,
+       8,
        0
       ],
       "extent": [
-       3.905124837953328,
-       0.2,
-       2.0
-      ],
-      "yaw": -2.2655346029916
+       0.5999999999999996,
+       0.5999999999999996,
+       0.25
+      ]
      }
     ]
    }
   },
   {
-   "interaction": "structure.structure.constructReinforcedConcreteExternalWall",
+   "interaction": "structure.structure.constructOneWayReinforcedConcreteSlab",
    "steps": [
     {
      "event": "mode.2points"
@@ -5136,684 +7579,50 @@
     {
      "event": "pointer.down",
      "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.reinforcedconcreteexternalwall",
-      "origin": [
-       1.0554700196225228,
-       0.9167949705662156,
-       0
-      ],
-      "extent": [
-       0.3605551275463989,
-       0.2,
-       2.0
-      ],
-      "yaw": 0.5880026035475674
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructReinforcedConcreteExternalWall",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.reinforcedconcreteexternalwall",
-      "origin": [
-       2.1,
-       2.0,
-       0
-      ],
-      "extent": [
-       0.3999999999999999,
-       0.2,
-       2.0
-      ],
-      "yaw": 1.5707963267948966
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructReinforcedConcreteInternalWall",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.reinforcedconcreteinternalwall",
-      "origin": [
-       1.5554700196225228,
-       0.9167949705662156,
-       0
-      ],
-      "extent": [
-       1.8027756377319948,
-       0.2,
-       2.0
-      ],
-      "yaw": 0.5880026035475675
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructReinforcedConcreteInternalWall",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
       4,
+      8,
       0
      ]
     },
     {
      "event": "pointer.down",
      "point": [
-      0.5,
-      1,
+      4.6,
+      8.6,
       0
      ]
     },
     {
+     "event": "confirm"
+    },
+    {
      "event": "set.height",
-     "value": 2.0
+     "value": 0.25
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "structure.structure.reinforcedconcreteinternalwall",
+      "typology": "structure.structure.onewayreinforcedconcreteslab",
       "origin": [
-       2.9231778720402626,
-       4.064018439966448,
+       4,
+       8,
        0
       ],
       "extent": [
-       3.905124837953328,
-       0.2,
-       2.0
-      ],
-      "yaw": -2.2655346029916
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructReinforcedConcreteInternalWall",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.reinforcedconcreteinternalwall",
-      "origin": [
-       1.0554700196225228,
-       0.9167949705662156,
-       0
-      ],
-      "extent": [
-       0.3605551275463989,
-       0.2,
-       2.0
-      ],
-      "yaw": 0.5880026035475674
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.structure.constructReinforcedConcreteInternalWall",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.structure.reinforcedconcreteinternalwall",
-      "origin": [
-       2.1,
-       2.0,
-       0
-      ],
-      "extent": [
-       0.3999999999999999,
-       0.2,
-       2.0
-      ],
-      "yaw": 1.5707963267948966
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.linefem.constructLineElement",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.linefem.lineelement",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.linefem.constructLineElement",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      4,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      0.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.linefem.lineelement",
-      "origin": [
-       0.5,
-       1,
-       0
-      ],
-      "extent": [
-       2.5,
-       3,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.linefem.constructLineElement",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.linefem.lineelement",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.30000000000000004,
-       0.19999999999999996,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.linefem.constructLineElement",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.linefem.lineelement",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.2,
-       0.3999999999999999,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.solidfem.constructSolidElement",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.solidfem.solidelement",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.solidfem.constructSolidElement",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      4,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      0.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.solidfem.solidelement",
-      "origin": [
-       0.5,
-       1,
-       0
-      ],
-      "extent": [
-       2.5,
-       3,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.solidfem.constructSolidElement",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.solidfem.solidelement",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.30000000000000004,
-       0.19999999999999996,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.solidfem.constructSolidElement",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.solidfem.solidelement",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.2,
-       0.3999999999999999,
-       2.0
+       0.5999999999999996,
+       0.5999999999999996,
+       0.25
       ]
      }
     ]
@@ -5828,97 +7637,101 @@
     {
      "event": "pointer.down",
      "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "structure.surfacefem.surfaceelement",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "structure.surfacefem.constructSurfaceElement",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
       4,
+      8,
       0
      ]
     },
     {
      "event": "pointer.down",
      "point": [
-      0.5,
-      1,
+      4.6,
+      8.6,
       0
      ]
     },
     {
-     "event": "set.height",
-     "value": 2.0
+     "event": "set.divisions",
+     "value": 2
+    },
+    {
+     "event": "mode.axis"
+    },
+    {
+     "event": "set.divisions",
+     "value": 2
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
-    "created": 1,
+    "created": 4,
     "objects": [
      {
       "typology": "structure.surfacefem.surfaceelement",
       "origin": [
-       0.5,
-       1,
+       4.0,
+       8.0,
        0
       ],
       "extent": [
-       2.5,
-       3,
-       2.0
-      ]
+       0.2999999999999998,
+       0.2999999999999998,
+       0.2
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       4.3,
+       8.0,
+       0
+      ],
+      "extent": [
+       0.2999999999999998,
+       0.2999999999999998,
+       0.2
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       4.0,
+       8.3,
+       0
+      ],
+      "extent": [
+       0.2999999999999998,
+       0.2999999999999998,
+       0.2
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.surfacefem.surfaceelement",
+      "origin": [
+       4.3,
+       8.3,
+       0
+      ],
+      "extent": [
+       0.2999999999999998,
+       0.2999999999999998,
+       0.2
+      ],
+      "yaw": 0
      }
     ]
    }
   },
   {
-   "interaction": "structure.surfacefem.constructSurfaceElement",
+   "interaction": "structure.solidfem.constructSolidElement",
    "steps": [
     {
      "event": "mode.2points"
@@ -5926,90 +7739,183 @@
     {
      "event": "pointer.down",
      "point": [
-      1,
-      1,
+      4,
+      8,
       0
      ]
     },
     {
      "event": "pointer.down",
      "point": [
-      1.3,
-      1.2,
+      4.6,
+      8.6,
       0
      ]
     },
     {
      "event": "set.height",
      "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
-    "created": 1,
+    "created": 8,
     "objects": [
      {
-      "typology": "structure.surfacefem.surfaceelement",
+      "typology": "structure.solidfem.solidelement",
       "origin": [
-       1,
-       1,
+       4.0,
+       8.0,
        0
       ],
       "extent": [
-       0.30000000000000004,
-       0.19999999999999996,
-       2.0
-      ]
+       0.2999999999999998,
+       0.2999999999999998,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       4.3,
+       8.0,
+       0
+      ],
+      "extent": [
+       0.2999999999999998,
+       0.2999999999999998,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       4.0,
+       8.3,
+       0
+      ],
+      "extent": [
+       0.2999999999999998,
+       0.2999999999999998,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       4.3,
+       8.3,
+       0
+      ],
+      "extent": [
+       0.2999999999999998,
+       0.2999999999999998,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       4.0,
+       8.0,
+       1
+      ],
+      "extent": [
+       0.2999999999999998,
+       0.2999999999999998,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       4.3,
+       8.0,
+       1
+      ],
+      "extent": [
+       0.2999999999999998,
+       0.2999999999999998,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       4.0,
+       8.3,
+       1
+      ],
+      "extent": [
+       0.2999999999999998,
+       0.2999999999999998,
+       1.0
+      ],
+      "yaw": 0
+     },
+     {
+      "typology": "structure.solidfem.solidelement",
+      "origin": [
+       4.3,
+       8.3,
+       1
+      ],
+      "extent": [
+       0.2999999999999998,
+       0.2999999999999998,
+       1.0
+      ],
+      "yaw": 0
      }
     ]
    }
   },
   {
-   "interaction": "structure.surfacefem.constructSurfaceElement",
+   "interaction": "energy.energy.constructBasePlate",
    "steps": [
     {
-     "event": "mode.2points"
+     "event": "mode.surface"
     },
     {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
+     "select": [
+      "plane-1"
      ]
     },
     {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "structure.surfacefem.surfaceelement",
+      "typology": "energy.energy.baseplate",
       "origin": [
-       2,
-       2,
-       0
+       0,
+       0,
+       1
       ],
       "extent": [
-       0.2,
-       0.3999999999999999,
-       2.0
+       4,
+       4,
+       0.25
       ]
      }
     ]
@@ -6040,11 +7946,17 @@
     {
      "event": "set.height",
      "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
@@ -6090,11 +8002,17 @@
     {
      "event": "set.height",
      "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
@@ -6125,42 +8043,48 @@
      "event": "pointer.down",
      "point": [
       1,
-      1,
+      8,
       0
      ]
     },
     {
      "event": "pointer.down",
      "point": [
-      1.3,
-      1.2,
+      1.6,
+      8.8,
       0
      ]
     },
     {
      "event": "set.height",
      "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
       "typology": "energy.energy.externalwall",
       "origin": [
-       1.0554700196225228,
-       0.9167949705662156,
+       1.08,
+       7.94,
        0
       ],
       "extent": [
-       0.3605551275463989,
+       1.0000000000000004,
        0.2,
        2.0
       ],
-      "yaw": 0.5880026035475674
+      "yaw": 0.9272952180016125
      }
     ]
    }
@@ -6174,39 +8098,45 @@
     {
      "event": "pointer.down",
      "point": [
-      2,
-      2,
+      4,
+      8,
       0
      ]
     },
     {
      "event": "pointer.down",
      "point": [
-      2,
-      2.4,
+      4,
+      8.6,
       0
      ]
     },
     {
      "event": "set.height",
      "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
       "typology": "energy.energy.externalwall",
       "origin": [
-       2.1,
-       2.0,
+       4.1,
+       8.0,
        0
       ],
       "extent": [
-       0.3999999999999999,
+       0.5999999999999996,
        0.2,
        2.0
       ],
@@ -6216,7 +8146,7 @@
    }
   },
   {
-   "interaction": "energy.energy.constructHull",
+   "interaction": "structure.structure.constructReinforcedConcreteInternalWall",
    "steps": [
     {
      "event": "mode.2points"
@@ -6238,418 +8168,35 @@
      ]
     },
     {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "energy.energy.hull",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "energy.energy.constructHull",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      4,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      0.5,
-      1,
-      0
-     ]
+     "event": "confirm"
     },
     {
      "event": "set.height",
      "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "energy.energy.hull",
+      "typology": "structure.structure.reinforcedconcreteinternalwall",
       "origin": [
-       0.5,
-       1,
-       0
-      ],
-      "extent": [
-       2.5,
-       3,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "energy.energy.constructHull",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "energy.energy.hull",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.30000000000000004,
-       0.19999999999999996,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "energy.energy.constructHull",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "energy.energy.hull",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.2,
-       0.3999999999999999,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "energy.energy.constructRoof",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "energy.energy.roof",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "energy.energy.constructRoof",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      4,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      0.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "energy.energy.roof",
-      "origin": [
-       0.5,
-       1,
-       0
-      ],
-      "extent": [
-       2.5,
-       3,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "energy.energy.constructRoof",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.3,
-      1.2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "energy.energy.roof",
-      "origin": [
-       1,
-       1,
-       0
-      ],
-      "extent": [
-       0.30000000000000004,
-       0.19999999999999996,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "energy.energy.constructRoof",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      2,
-      2.4,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "energy.energy.roof",
-      "origin": [
-       2,
-       2,
-       0
-      ],
-      "extent": [
-       0.2,
-       0.3999999999999999,
-       2.0
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "energy.energy.constructWindows",
-   "steps": [
-    {
-     "event": "mode.2points"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2.0
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "energy.energy.windows",
-      "origin": [
-       1.5138675049056307,
-       0.9791987426415539,
+       1.5554700196225228,
+       0.9167949705662156,
        0
       ],
       "extent": [
        1.8027756377319948,
-       0.05,
+       0.2,
        2.0
       ],
       "yaw": 0.5880026035475675
@@ -6658,7 +8205,240 @@
    }
   },
   {
-   "interaction": "energy.energy.constructWindows",
+   "interaction": "structure.structure.constructReinforcedConcreteInternalWall",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "structure.structure.reinforcedconcreteinternalwall",
+      "origin": [
+       2.9231778720402626,
+       4.064018439966448,
+       0
+      ],
+      "extent": [
+       3.905124837953328,
+       0.2,
+       2.0
+      ],
+      "yaw": -2.2655346029916
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.structure.constructReinforcedConcreteInternalWall",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.6,
+      8.8,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "structure.structure.reinforcedconcreteinternalwall",
+      "origin": [
+       1.08,
+       7.94,
+       0
+      ],
+      "extent": [
+       1.0000000000000004,
+       0.2,
+       2.0
+      ],
+      "yaw": 0.9272952180016125
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.structure.constructReinforcedConcreteInternalWall",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4,
+      8.6,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "structure.structure.reinforcedconcreteinternalwall",
+      "origin": [
+       4.1,
+       8.0,
+       0
+      ],
+      "extent": [
+       0.5999999999999996,
+       0.2,
+       2.0
+      ],
+      "yaw": 1.5707963267948966
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.structure.constructReinforcedConcreteExternalWall",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      2,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "structure.structure.reinforcedconcreteexternalwall",
+      "origin": [
+       1.5693375245281536,
+       0.8959937132077695,
+       0
+      ],
+      "extent": [
+       1.8027756377319948,
+       0.25,
+       2.0
+      ],
+      "yaw": 0.5880026035475675
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.structure.constructReinforcedConcreteExternalWall",
    "steps": [
     {
      "event": "mode.2points"
@@ -6682,24 +8462,30 @@
     {
      "event": "set.height",
      "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "energy.energy.windows",
+      "typology": "structure.structure.reinforcedconcreteexternalwall",
       "origin": [
-       2.9807944680100658,
-       4.016004609991612,
+       2.903972340050328,
+       4.08002304995806,
        0
       ],
       "extent": [
        3.905124837953328,
-       0.05,
+       0.25,
        2.0
       ],
       "yaw": -2.2655346029916
@@ -6708,7 +8494,7 @@
    }
   },
   {
-   "interaction": "energy.energy.constructWindows",
+   "interaction": "structure.structure.constructReinforcedConcreteExternalWall",
    "steps": [
     {
      "event": "mode.2points"
@@ -6717,6 +8503,169 @@
      "event": "pointer.down",
      "point": [
       1,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.6,
+      8.8,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "structure.structure.reinforcedconcreteexternalwall",
+      "origin": [
+       1.1,
+       7.925,
+       0
+      ],
+      "extent": [
+       1.0000000000000004,
+       0.25,
+       2.0
+      ],
+      "yaw": 0.9272952180016125
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.structure.constructReinforcedConcreteExternalWall",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4,
+      8.6,
+      0
+     ]
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "structure.structure.reinforcedconcreteexternalwall",
+      "origin": [
+       4.125,
+       8.0,
+       0
+      ],
+      "extent": [
+       0.5999999999999996,
+       0.25,
+       2.0
+      ],
+      "yaw": 1.5707963267948966
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.structure.constructReinforcedConcreteColumn",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "structure.structure.reinforcedconcretecolumn",
+      "origin": [
+       1.35,
+       0.85,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       2.0
+      ],
+      "yaw": 0
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.linefem.constructLineElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.5,
       1,
       0
      ]
@@ -6724,86 +8673,842 @@
     {
      "event": "pointer.down",
      "point": [
-      1.3,
-      1.2,
+      3,
+      2,
       0
      ]
     },
     {
-     "event": "set.height",
-     "value": 2.0
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
+    ],
+    "created": 4,
+    "objects": [
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       1.5554700196225228,
+       0.9167949705662156,
+       -0.1
+      ],
+      "extent": [
+       0.4506939094329987,
+       0.2,
+       0.2
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       1.9304700196225228,
+       1.1667949705662157,
+       -0.1
+      ],
+      "extent": [
+       0.4506939094329987,
+       0.2,
+       0.2
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       2.305470019622523,
+       1.4167949705662157,
+       -0.1
+      ],
+      "extent": [
+       0.4506939094329987,
+       0.2,
+       0.2
+      ],
+      "yaw": 0.5880026035475675
+     },
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       2.680470019622523,
+       1.6667949705662157,
+       -0.1
+      ],
+      "extent": [
+       0.4506939094329987,
+       0.2,
+       0.2
+      ],
+      "yaw": 0.5880026035475675
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.structure.constructReinforcedConcreteColumn",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
     ],
     "created": 1,
     "objects": [
      {
-      "typology": "energy.energy.windows",
+      "typology": "structure.structure.reinforcedconcretecolumn",
       "origin": [
-       1.0138675049056307,
-       0.9791987426415539,
+       2.85,
+       3.85,
        0
       ],
       "extent": [
-       0.3605551275463989,
-       0.05,
+       0.3,
+       0.3,
        2.0
       ],
-      "yaw": 0.5880026035475674
+      "yaw": 0
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.linefem.constructLineElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      4,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      0.5,
+      1,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 4,
+    "objects": [
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       2.9231778720402626,
+       4.064018439966448,
+       -0.1
+      ],
+      "extent": [
+       0.976281209488332,
+       0.2,
+       0.2
+      ],
+      "yaw": -2.2655346029916
+     },
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       2.2981778720402626,
+       3.314018439966448,
+       -0.1
+      ],
+      "extent": [
+       0.976281209488332,
+       0.2,
+       0.2
+      ],
+      "yaw": -2.2655346029916
+     },
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       1.6731778720402624,
+       2.564018439966448,
+       -0.1
+      ],
+      "extent": [
+       0.976281209488332,
+       0.2,
+       0.2
+      ],
+      "yaw": -2.2655346029916
+     },
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       1.0481778720402624,
+       1.8140184399664476,
+       -0.1
+      ],
+      "extent": [
+       0.976281209488332,
+       0.2,
+       0.2
+      ],
+      "yaw": -2.2655346029916
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.structure.constructReinforcedConcreteColumn",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "structure.structure.reinforcedconcretecolumn",
+      "origin": [
+       0.85,
+       7.85,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       2.0
+      ],
+      "yaw": 0
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.linefem.constructLineElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      1.6,
+      8.8,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 4,
+    "objects": [
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       1.08,
+       7.94,
+       -0.1
+      ],
+      "extent": [
+       0.2500000000000001,
+       0.2,
+       0.2
+      ],
+      "yaw": 0.9272952180016125
+     },
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       1.23,
+       8.139999999999999,
+       -0.1
+      ],
+      "extent": [
+       0.2500000000000001,
+       0.2,
+       0.2
+      ],
+      "yaw": 0.9272952180016125
+     },
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       1.3800000000000001,
+       8.34,
+       -0.1
+      ],
+      "extent": [
+       0.2500000000000001,
+       0.2,
+       0.2
+      ],
+      "yaw": 0.9272952180016125
+     },
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       1.5300000000000002,
+       8.540000000000001,
+       -0.1
+      ],
+      "extent": [
+       0.2500000000000001,
+       0.2,
+       0.2
+      ],
+      "yaw": 0.9272952180016125
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.structure.constructReinforcedConcreteColumn",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "set.height",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 1,
+    "objects": [
+     {
+      "typology": "structure.structure.reinforcedconcretecolumn",
+      "origin": [
+       3.85,
+       7.85,
+       0
+      ],
+      "extent": [
+       0.3,
+       0.3,
+       2.0
+      ],
+      "yaw": 0
+     }
+    ]
+   }
+  },
+  {
+   "interaction": "structure.linefem.constructLineElement",
+   "steps": [
+    {
+     "event": "mode.2points"
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4,
+      8,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      4,
+      8.6,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "created": 4,
+    "objects": [
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       4.1,
+       8.0,
+       -0.1
+      ],
+      "extent": [
+       0.1499999999999999,
+       0.2,
+       0.2
+      ],
+      "yaw": 1.5707963267948966
+     },
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       4.1,
+       8.15,
+       -0.1
+      ],
+      "extent": [
+       0.1499999999999999,
+       0.2,
+       0.2
+      ],
+      "yaw": 1.5707963267948966
+     },
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       4.1,
+       8.3,
+       -0.1
+      ],
+      "extent": [
+       0.1499999999999999,
+       0.2,
+       0.2
+      ],
+      "yaw": 1.5707963267948966
+     },
+     {
+      "typology": "structure.linefem.lineelement",
+      "origin": [
+       4.1,
+       8.45,
+       -0.1
+      ],
+      "extent": [
+       0.1499999999999999,
+       0.2,
+       0.2
+      ],
+      "yaw": 1.5707963267948966
      }
     ]
    }
   },
   {
    "interaction": "energy.energy.constructWindows",
+   "prelude": [
+    {
+     "interaction": "building.building.placeWall",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        5,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "event": "pointer.move",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "bounds": [
+     [
+      0,
+      -0.1,
+      0
+     ],
+     [
+      5,
+      0.1,
+      2.7
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "energy.energy.constructWindows",
+   "prelude": [
+    {
+     "interaction": "building.building.placeWall",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        5,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "event": "pointer.move",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "set.offset",
+     "value": 0.5
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "bounds": [
+     [
+      0,
+      -0.1,
+      0
+     ],
+     [
+      5,
+      0.1,
+      2.7
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "energy.energy.constructWindows",
+   "prelude": [
+    {
+     "interaction": "building.building.placeWall",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        5,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "event": "pointer.move",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      2.5,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "set.offset",
+     "value": 0.5
+    },
+    {
+     "event": "set.count",
+     "value": 2
+    },
+    {
+     "event": "set.spacing",
+     "value": 2.0
+    },
+    {
+     "event": "confirm"
+    }
+   ],
+   "expect": {
+    "outcomes": [
+     "replace"
+    ],
+    "bounds": [
+     [
+      0,
+      -0.1,
+      0
+     ],
+     [
+      5,
+      0.1,
+      2.7
+     ]
+    ]
+   }
+  },
+  {
+   "interaction": "energy.energy.constructWindows",
+   "prelude": [
+    {
+     "interaction": "building.building.placeWall",
+     "steps": [
+      {
+       "event": "start"
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "pointer.down",
+       "point": [
+        5,
+        0,
+        0
+       ]
+      },
+      {
+       "event": "confirm"
+      }
+     ]
+    }
+   ],
    "steps": [
     {
      "event": "mode.2points"
     },
     {
-     "event": "pointer.down",
+     "event": "pointer.move",
      "point": [
-      2,
-      2,
+      1,
+      0,
       0
      ]
     },
     {
      "event": "pointer.down",
      "point": [
-      2,
-      2.4,
+      1,
+      0,
       0
      ]
     },
     {
-     "event": "set.height",
-     "value": 2.0
+     "event": "pointer.move",
+     "point": [
+      3,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "pointer.down",
+     "point": [
+      3,
+      0,
+      0
+     ]
+    },
+    {
+     "event": "confirm"
     }
    ],
    "expect": {
     "outcomes": [
-     "objects"
+     "replace"
     ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "energy.energy.windows",
-      "origin": [
-       2.025,
-       2.0,
-       0
-      ],
-      "extent": [
-       0.3999999999999999,
-       0.05,
-       2.0
-      ],
-      "yaw": 1.5707963267948966
-     }
+    "bounds": [
+     [
+      0,
+      -0.1,
+      0
+     ],
+     [
+      5,
+      0.1,
+      2.7
+     ]
     ]
    }
   },
@@ -6838,10 +9543,23 @@
     "outcomes": [
      "objects"
     ],
-    "created": 2,
-    "bars": 2,
+    "created": 1,
     "wires": 1,
-    "length": 0.06292794239308784
+    "length": 0.06292874110632765,
+    "ends": [
+     [
+      3,
+      2,
+      0
+     ],
+     [
+      2.9641867438261422,
+      2.0517400720728474,
+      0
+     ]
+    ],
+    "closed": false,
+    "degree": 2
    }
   },
   {
@@ -6871,10 +9589,23 @@
     "outcomes": [
      "objects"
     ],
-    "created": 32,
-    "bars": 32,
+    "created": 1,
     "wires": 1,
-    "length": 11.308986410642563
+    "length": 11.327173399138978,
+    "ends": [
+     [
+      3,
+      2,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ]
+    ],
+    "closed": true,
+    "degree": 2
    }
   },
   {
@@ -6906,9 +9637,34 @@
      "delegated"
     ],
     "created": 1,
-    "bars": 1,
     "wires": 1,
-    "length": 1.8027756377319948
+    "length": 1.8027756377319948,
+    "ends": [
+     [
+      1.5,
+      1,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ]
+    ],
+    "closed": false,
+    "degree": 1,
+    "controlPoints": [
+     [
+      1.5,
+      1,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ]
+    ]
    }
   },
   {
@@ -6995,10 +9751,40 @@
     "outcomes": [
      "objects"
     ],
-    "created": 2,
-    "bars": 2,
+    "created": 1,
     "wires": 1,
-    "length": 3.6055512754639896
+    "length": 3.6055512754639896,
+    "ends": [
+     [
+      1.5,
+      1,
+      0
+     ],
+     [
+      4.5,
+      3,
+      0
+     ]
+    ],
+    "closed": false,
+    "degree": 2,
+    "controlPoints": [
+     [
+      1.5,
+      1,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ],
+     [
+      4.5,
+      3,
+      0
+     ]
+    ]
    }
   },
   {
@@ -7040,55 +9826,6 @@
    }
   },
   {
-   "interaction": "solid.cylinder",
-   "steps": [
-    {
-     "event": "start"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    },
-    {
-     "event": "set.height",
-     "value": 2
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects"
-    ],
-    "created": 1,
-    "objects": [
-     {
-      "typology": "spatial.shape.solid.cylinder",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       3.6055512754639896,
-       3.6055512754639896,
-       2
-      ]
-     }
-    ]
-   }
-  },
-  {
    "interaction": "curve.interpolateCurve",
    "steps": [
     {
@@ -7126,10 +9863,22 @@
     "outcomes": [
      "objects"
     ],
-    "created": 2,
-    "bars": 2,
+    "created": 1,
     "wires": 1,
-    "length": 3.6055512754639896
+    "length": 3.6055512754639896,
+    "ends": [
+     [
+      1.5,
+      1,
+      0
+     ],
+     [
+      4.5,
+      3,
+      0
+     ]
+    ],
+    "closed": false
    }
   },
   {
@@ -7160,9 +9909,34 @@
      "objects"
     ],
     "created": 1,
-    "bars": 1,
     "wires": 1,
-    "length": 1.8027756377319948
+    "length": 1.8027756377319948,
+    "ends": [
+     [
+      1.5,
+      1,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ]
+    ],
+    "closed": false,
+    "degree": 1,
+    "controlPoints": [
+     [
+      1.5,
+      1,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ]
+    ]
    }
   },
   {
@@ -7199,7 +9973,7 @@
    ],
    "expect": {
     "outcomes": [
-     "copy"
+     "replace"
     ]
    }
   },
@@ -7324,10 +10098,40 @@
     "outcomes": [
      "objects"
     ],
-    "created": 3,
-    "bars": 3,
+    "created": 1,
     "wires": 1,
-    "length": 7.211102550927979
+    "length": 7.211102550927979,
+    "ends": [
+     [
+      1.5,
+      1,
+      0
+     ],
+     [
+      1.5,
+      1,
+      0
+     ]
+    ],
+    "closed": true,
+    "degree": 1,
+    "controlPoints": [
+     [
+      1.5,
+      1,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ],
+     [
+      4.5,
+      3,
+      0
+     ]
+    ]
    }
   },
   {
@@ -7418,8 +10222,15 @@
    ],
    "expect": {
     "outcomes": [
-     "scale"
-    ]
+     "replace"
+    ],
+    "consumed": [
+     "box-a",
+     "box-b"
+    ],
+    "created": 2,
+    "volume": 32,
+    "tolerance": 0.0001
    }
   },
   {
@@ -7508,69 +10319,6 @@
        3.6055512754639896,
        3.6055512754639896,
        3.6055512754639896
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "interaction": "energy.energy.constructBasePlate",
-   "steps": [
-    {
-     "event": "mode.surface"
-    },
-    {
-     "event": "mode.rectangle"
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      1.5,
-      1,
-      0
-     ]
-    },
-    {
-     "event": "pointer.down",
-     "point": [
-      3,
-      2,
-      0
-     ]
-    }
-   ],
-   "expect": {
-    "outcomes": [
-     "objects",
-     "delegated",
-     "objects"
-    ],
-    "created": 2,
-    "objects": [
-     {
-      "typology": "spatial.shape.surface.plane",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
-       0.02
-      ]
-     },
-     {
-      "typology": "energy.energy.baseplate",
-      "origin": [
-       1.5,
-       1,
-       0
-      ],
-      "extent": [
-       1.5,
-       1,
-       0.25
       ]
      }
     ]

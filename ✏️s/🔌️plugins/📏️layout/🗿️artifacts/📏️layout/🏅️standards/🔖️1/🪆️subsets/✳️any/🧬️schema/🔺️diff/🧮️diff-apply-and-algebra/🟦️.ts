@@ -94,6 +94,10 @@ function frame(base: Frame, patch: FramePatch): Frame {
     next = sparse(next, patch as unknown as Row, ["thread_next"], { story_id: "storyId", thread_next: "threadNext", wrap_mode: "wrapMode" });
     next.inset = sparse(next.inset, { x: patch.inset_x, y: patch.inset_y, w: patch.inset_width, h: patch.inset_height });
   }
+  if (next.kind === "card") {
+    if (patch.content != null) next.content = patch.content;
+    if (own(patch, "link_id")) next.linkId = patch.link_id ?? null;
+  }
   const allowed = new Set(Object.keys(base));
   for (const field of Object.keys(next)) if (!allowed.has(field)) delete (next as unknown as Row)[field];
   return next;

@@ -34,14 +34,14 @@ fn fit_note_sizes_keeps_slider_height() {
         edges: vec![],
     });
     host.graph.fit_note_sizes();
-    assert_eq!(host.graph.host_snapshot.nodes[0].height, DAG_CHANNEL_ROW_HEIGHT);
+    assert_eq!(host.graph.host_snapshot.nodes[0].height, dag_height_for_rows(2));
     let DagNodeKind::Note { text, .. } = &mut host.graph.host_snapshot.nodes[0].kind else {
         panic!("expected note");
     };
     *text = "a much longer note body".into();
     host.graph.fit_note_sizes();
-    assert_eq!(host.graph.host_snapshot.nodes[0].height, DAG_CHANNEL_ROW_HEIGHT);
-    assert_eq!(host.graph.host_snapshot.nodes[0].width, DAG_COMPONENT_WIDTH);
+    assert_eq!(host.graph.host_snapshot.nodes[0].height, dag_height_for_rows(2));
+    assert!((DAG_MIN_NODE_WIDTH..=DAG_MAX_NODE_WIDTH).contains(&host.graph.host_snapshot.nodes[0].width));
 }
 
 #[test]
@@ -63,7 +63,7 @@ fn begin_note_edit_inserts_and_backspaces_text() {
         }],
         edges: vec![],
     });
-    let origin_x = note_text_origin_x(&host.graph.host_snapshot.nodes[0]);
+    let origin_x = note_text_origin_x(&host.graph.host_snapshot.nodes[0], "hi", 14.0);
     assert!(begin_note_edit(&mut host.graph, &mut host.notes, "note", origin_x + 100.0, 0.0));
     assert_eq!(host.notes.editing_note_id(), Some("note"));
     assert!(note_insert_text(&mut host.graph, &mut host.notes, "!"));
@@ -85,7 +85,7 @@ fn begin_note_edit_inserts_and_backspaces_text() {
 }
 
 #[test]
-fn note_label_overlay_skips_title_and_ports() {
+fn note_label_overlay_names_the_node_and_shows_its_text() {
     let mut host = DagHost::from_host_snapshot(DagHostSnapshot {
         schema: "dag.hostDocument".into(),
         camera: DagCamera { x: 0.0, y: 0.0, zoom: 1.0 },
@@ -106,7 +106,8 @@ fn note_label_overlay_skips_title_and_ports() {
     host.viewport.set_viewport(800, 600, 1.0);
     let raw: Value = semio_framework_pack_json::parse(&host.label_overlay_paint_state_json().unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let labels = raw["labels"].as_array().expect("labels");
-    assert!(labels.iter().all(|row| row["text"] != "Note" && row["text"] != "out"));
+    assert!(labels.iter().any(|row| row["role"] == "title" && row["text"] == "Note"));
+    assert!(labels.iter().any(|row| row["role"] == "control" && row["text"] == "hello"));
 }
 
 #[test]
@@ -115,31 +116,14 @@ fn dag_draw_lod_node_content_matrix() {
     assert_eq!(DagDrawLod::Minimap.node_label(), DagNodeLabel::None);
     assert!(DagDrawLod::Overview.node_icon_visible());
     assert_eq!(DagDrawLod::Overview.node_label(), DagNodeLabel::None);
-    assert!(!DagDrawLod::Compact.node_icon_visible());
+    assert!(DagDrawLod::Compact.node_icon_visible());
     assert_eq!(DagDrawLod::Compact.node_label(), DagNodeLabel::Name);
-    assert!(!DagDrawLod::Normal.node_icon_visible());
+    assert!(DagDrawLod::Normal.node_icon_visible());
     assert_eq!(DagDrawLod::Normal.node_label(), DagNodeLabel::Name);
-    assert!(!DagDrawLod::Detail.node_icon_visible());
+    assert!(DagDrawLod::Detail.node_icon_visible());
     assert_eq!(DagDrawLod::Detail.node_label(), DagNodeLabel::Name);
-    assert!(!DagDrawLod::Micro.node_icon_visible());
+    assert!(DagDrawLod::Micro.node_icon_visible());
     assert_eq!(DagDrawLod::Micro.node_label(), DagNodeLabel::Name);
-    let computation = DagNodeSpec::computation(
-        "add".into(),
-        "Add",
-        "Add",
-        "emoji:➕️".into(),
-        vec![IoPortSpec { id: "a".into(), label: "a".into(), ..Default::default() }],
-        vec![IoPortSpec { id: "out".into(), label: "out".into(), ..Default::default() }],
-        false,
-        false,
-        0.0,
-        0.0,
-        120.0,
-        56.0,
-    );
-    assert!(DagHost::should_paint_node_lod_icon(&computation, DagDrawLod::Overview));
-    assert!(!DagHost::should_paint_node_lod_icon(&computation, DagDrawLod::Detail));
-    assert!(!DagHost::should_paint_node_lod_icon(&computation, DagDrawLod::Micro));
 }
 
 #[test]

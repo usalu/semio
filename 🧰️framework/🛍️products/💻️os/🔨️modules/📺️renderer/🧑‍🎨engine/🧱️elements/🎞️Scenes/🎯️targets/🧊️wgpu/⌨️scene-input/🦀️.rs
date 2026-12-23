@@ -47,7 +47,7 @@ impl CanvasPointerWire {
     }
 }
 
-const CANVAS_POINTER_WIRE_KEYS: &[&str] = &["surfaceId", "x", "y", "width", "height", "shift", "ctrl", "meta", "alt", "extend", "worldX", "worldY", "button", "cancelled", "samples", "worldSamples"];
+const CANVAS_POINTER_WIRE_KEYS: &[&str] = &["surfaceId", "x", "y", "width", "height", "shift", "ctrl", "meta", "alt", "space", "extend", "worldX", "worldY", "button", "cancelled", "samples", "worldSamples", "pressure", "pressures", "pointerType", "pen", "touch"];
 
 fn canvas_pointer_action_bytes(scene: &UiComponentSceneNode, action: &str) -> Result<usize, semio_ui_action::BoundedActionFault> {
     canvas_pointer_action_address_bytes(&scene.controller_id, &scene.surface_id, action)
@@ -76,6 +76,9 @@ fn write_canvas_pointer_action_address(batch: &mut semio_ui_action::BoundedActio
         builder.boolean(Some("ctrl"), wire.modifiers.ctrl)?;
         builder.boolean(Some("meta"), wire.modifiers.meta)?;
         builder.boolean(Some("alt"), wire.modifiers.alt)?;
+        if semio_renderer_wgpu_scene_state::canvas_space_held() {
+            builder.boolean(Some("space"), true)?;
+        }
         builder.boolean(Some("extend"), wire.modifiers.shift)?;
         builder.number(Some("worldX"), f64::from(wire.world_x))?;
         builder.number(Some("worldY"), f64::from(wire.world_y))?;
@@ -84,6 +87,13 @@ fn write_canvas_pointer_action_address(batch: &mut semio_ui_action::BoundedActio
         }
         if let Some(cancelled) = wire.cancelled {
             builder.boolean(Some("cancelled"), cancelled)?;
+        }
+        if let Some(kind) = semio_renderer_wgpu_scene_state::canvas_pointer_type() {
+            builder.string(Some("pointerType"), kind)?;
+        }
+        let pressure = semio_renderer_wgpu_scene_state::canvas_pen_pressure();
+        if let Some(pressure) = pressure {
+            builder.number(Some("pressure"), f64::from(pressure))?;
         }
         if wire.sampled {
             builder.begin_array(Some("samples"))?;
@@ -98,6 +108,11 @@ fn write_canvas_pointer_action_address(batch: &mut semio_ui_action::BoundedActio
             builder.number(None, f64::from(wire.world_y))?;
             builder.end_container()?;
             builder.end_container()?;
+            if let Some(pressure) = pressure {
+                builder.begin_array(Some("pressures"))?;
+                builder.number(None, f64::from(pressure))?;
+                builder.end_container()?;
+            }
         }
         builder.end_container()
     })
@@ -157,12 +172,12 @@ fn cancel_canvas_pointer_gesture_into(pointer_id: Option<ui_render::PointerId>, 
         CANVAS_GESTURE.with(|cell| cell.borrow_mut().take(active.pointer_id));
         return Ok(true);
     }
-    if active.kind == CanvasGestureKind::Pan {
+    if active.kind != CanvasGestureKind::Document {
         let (retired, pan_remains) = CANVAS_GESTURE.with(|cell| {
             let mut current = cell.borrow_mut();
             let retired = current
                 .get(active.pointer_id)
-                .is_some_and(|candidate| candidate.window_id == active.window_id && candidate.host_id == active.host_id && candidate.document_generation == active.document_generation && candidate.kind == CanvasGestureKind::Pan);
+                .is_some_and(|candidate| candidate.window_id == active.window_id && candidate.host_id == active.host_id && candidate.document_generation == active.document_generation && candidate.kind == active.kind);
             if retired {
                 current.take(active.pointer_id);
             }
@@ -227,6 +242,9 @@ pub fn cancel_canvas_pointer_gesture_for(pointer_id: ui_render::PointerId, input
 /// 🧹️ Releases one Canvas input owner after the exact window token has entered close.
 pub fn retire_canvas_window_step(window_id: &str) -> bool {
     if semio_renderer_wgpu_canvas2d_host::retire_window(window_id) {
+        return true;
+    }
+    if host_base::canvas_surfaces::retire_canvas_surface_step(window_id) {
         return true;
     }
     if CANVAS_GESTURE.with(|cell| {
@@ -322,23 +340,42 @@ pub fn canvas_pointer_move_into(
     }
     let active = CANVAS_GESTURE.with(|cell| cell.borrow().get(pointer_id).filter(|active| canvas_gesture_matches(active, pointer_id, window_id, &scene.host_id, document_generation)).cloned());
     let down = active.is_some();
-    if !inner.contains(x, y) {
-        if down {
-            cancel_canvas_pointer_gesture_into(Some(pointer_id), input)?;
-        }
+    if !down && !inner.contains(x, y) {
         return Ok(false);
     }
     let (viewport, _) = canvas_state_snapshot(&scene.host_id);
     let (drag_dx, drag_dy) = active.as_ref().map(|active| (x - active.last_x, y - active.last_y)).unwrap_or((0.0, 0.0));
-    let pan = active.as_ref().is_some_and(|active| active.kind == CanvasGestureKind::Pan);
-    let action = down && !pan;
+    if let Some(pinching) = active.as_ref().filter(|active| active.kind == CanvasGestureKind::Pinch) {
+        canvas_pinch_move(scene, inner, pinching, x, y);
+        return Ok(true);
+    }
+    let mut pan = active.as_ref().is_some_and(|active| active.kind == CanvasGestureKind::Pan);
+    if let Some(press) = active.as_ref().filter(|active| active.kind == CanvasGestureKind::Pick) {
+        if (x - press.last_x).hypot(y - press.last_y) < CANVAS_PICK_PAN_THRESHOLD_PX {
+            return Ok(true);
+        }
+        CANVAS_GESTURE.with(|cell| {
+            if let Some(active) = cell.borrow_mut().get_mut(pointer_id) {
+                active.kind = CanvasGestureKind::Pan;
+            }
+        });
+        mutate_scene_state(&scene.host_id, |state| state.drag = Some(SceneDrag { mode: SceneDragMode::PanViewport }));
+        pan = true;
+    }
+    let hover = !down && semio_renderer_wgpu_scene_state::canvas_wants_hover(scene);
+    let action = down && !pan || hover;
     let wire = CanvasPointerWire::new(inner, &viewport, x, y).sampled(modifiers);
-    let mut batch = action
+    let reserved = action
         .then(|| {
             let bytes = canvas_pointer_action_bytes(scene, "canvasPointerMove")?;
             input.reserve_actions(1, bytes)
         })
-        .transpose()?;
+        .transpose();
+    let mut batch = match reserved {
+        Ok(batch) => batch,
+        Err(_) if hover => None,
+        Err(fault) => return Err(fault),
+    };
     if pan {
         mutate_scene_state(&scene.host_id, |state| {
             state.viewport.x -= drag_dx / viewport.zoom.max(0.01);
@@ -374,6 +411,75 @@ pub fn canvas_pointer_move_into(
     Ok(true)
 }
 
+/// 🤏️ Moves one finger of a two-finger gesture: the world point between the fingers stays between them while the
+/// distance ratio scales the camera.
+fn canvas_pinch_move(scene: &UiComponentSceneNode, inner: Rect, moved: &CanvasGesture, x: f32, y: f32) {
+    let other = CANVAS_GESTURE.with(|cell| cell.borrow().slots.iter().flatten().find(|active| active.kind == CanvasGestureKind::Pinch && active.host_id == moved.host_id && active.pointer_id != moved.pointer_id).map(|active| (active.last_x, active.last_y)));
+    if let Some((ox, oy)) = other {
+        let distance = |ax: f32, ay: f32| (ax - ox).hypot(ay - oy).max(1.0);
+        let scale = distance(x, y) / distance(moved.last_x, moved.last_y);
+        mutate_scene_state(&scene.host_id, |state| {
+            let zoom = state.viewport.zoom.max(0.01);
+            let anchor = state.viewport.screen_to_world((moved.last_x + ox) * 0.5, (moved.last_y + oy) * 0.5, inner);
+            let next = (zoom * scale).clamp(0.05, 32.0);
+            state.viewport = Viewport { x: anchor.0 - ((x + ox) * 0.5 - inner.x - inner.w * 0.5) / next, y: anchor.1 - ((y + oy) * 0.5 - inner.y - inner.h * 0.5) / next, zoom: next };
+            state.camera_dispatch_controller_id = Some(scene.controller_id.clone());
+        });
+        schedule_scene_camera_dispatch(&scene.host_id, &scene.surface_id);
+    }
+    CANVAS_GESTURE.with(|cell| {
+        if let Some(active) = cell.borrow_mut().get_mut(moved.pointer_id) {
+            (active.last_x, active.last_y) = (x, y);
+        }
+    });
+}
+
+/// 🤏️ A second contact on a canvas that already holds one: two fingers become a camera gesture and the first one's
+/// document gesture is cancelled; a touch beside a drawing pen is a palm and is ignored; a pen takes over from fingers.
+/// Answers whether the press is consumed.
+fn canvas_second_contact(scene: &UiComponentSceneNode, inner: Rect, pointer_id: ui_render::PointerId, window_id: &str, document_generation: u64, x: f32, y: f32, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let others: Vec<CanvasGesture> = CANVAS_GESTURE.with(|cell| cell.borrow().slots.iter().flatten().filter(|active| active.host_id == scene.host_id && active.pointer_id != pointer_id).cloned().collect());
+    let Some(first) = others.first() else { return Ok(false) };
+    if first.pen {
+        return Ok(true);
+    }
+    let pen = semio_renderer_wgpu_scene_state::canvas_pen_pressure().is_some();
+    if first.kind == CanvasGestureKind::Pinch && !pen {
+        return Ok(true);
+    }
+    for other in &others {
+        cancel_canvas_pointer_gesture_into(Some(other.pointer_id), input)?;
+    }
+    if pen {
+        return Ok(false);
+    }
+    let (viewport, _) = canvas_state_snapshot(&scene.host_id);
+    for (contact, last_x, last_y) in [(first.pointer_id, first.last_x, first.last_y), (pointer_id, x, y)] {
+        CANVAS_GESTURE.with(|cell| {
+            cell.borrow_mut().insert(CanvasGesture {
+                pointer_id: contact,
+                kind: CanvasGestureKind::Pinch,
+                window_id: window_id.to_string(),
+                document_generation,
+                host_id: scene.host_id.clone(),
+                surface_id: scene.surface_id.clone(),
+                controller_id: scene.controller_id.clone(),
+                rect: inner,
+                viewport,
+                last_x,
+                last_y,
+                button: 0,
+                pen: false,
+                cancellation_requested: false,
+            })
+        });
+    }
+    Ok(true)
+}
+
+/// 📏️ How far a held pick press travels before it becomes a pan: the twin of `CANVAS_PAN_DRAG_THRESHOLD_PX`.
+const CANVAS_PICK_PAN_THRESHOLD_PX: f32 = 4.0;
+
 pub fn canvas_pointer_button_into(
     scene: &UiComponentSceneNode,
     inner: Rect,
@@ -397,6 +503,9 @@ pub fn canvas_pointer_button_into(
     if let Some(handled) = semio_renderer_wgpu_canvas2d_host::pointer_button_into(scene, inner, pointer_id, window_id, document_generation, x, y, down, button, canvas_camera(&scene.host_id), input)? {
         return Ok(handled);
     }
+    if down && button == 0 && canvas_second_contact(scene, inner, pointer_id, window_id, document_generation, x, y, input)? {
+        return Ok(true);
+    }
     if down && !CANVAS_GESTURE.with(|cell| cell.borrow().has_capacity_for(pointer_id)) {
         return Err(semio_ui_action::BoundedActionFault::ItemCredits);
     }
@@ -404,8 +513,45 @@ pub fn canvas_pointer_button_into(
     if !down && active.is_none() {
         return Ok(false);
     }
+    if down && button == 2 && !scene.canvas_2d.as_ref().is_none_or(|canvas| canvas_secondary_press_reaches_the_app(&semio_renderer_wgpu_scene_state::canvas_meta_layers(canvas))) {
+        return Ok(true);
+    }
     let (viewport, _) = canvas_state_snapshot(&scene.host_id);
-    let pan = if down { button == 1 || button == 0 && canvas_active_utility(scene).as_deref() == Some("transformMove") } else { active.as_ref().is_some_and(|active| active.kind == CanvasGestureKind::Pan) };
+    let picks = down && button == 0 && !semio_renderer_wgpu_scene_state::canvas_space_held() && canvas_active_utility(scene).as_deref() != Some("transformMove") && scene.canvas_2d.as_ref().is_some_and(|canvas| canvas_picks_on_click(&semio_renderer_wgpu_scene_state::canvas_meta_layers(canvas)));
+    if picks {
+        mutate_scene_state(&scene.host_id, |state| state.pointer_was_down = true);
+        CANVAS_GESTURE.with(|cell| {
+            let admitted = cell.borrow_mut().insert(CanvasGesture {
+                pointer_id,
+                kind: CanvasGestureKind::Pick,
+                window_id: window_id.to_string(),
+                document_generation,
+                host_id: scene.host_id.clone(),
+                surface_id: scene.surface_id.clone(),
+                controller_id: scene.controller_id.clone(),
+                rect: inner,
+                viewport,
+                last_x: x,
+                last_y: y,
+                button,
+                pen: semio_renderer_wgpu_scene_state::canvas_pen_pressure().is_some(),
+                cancellation_requested: false,
+            });
+            debug_assert!(admitted);
+        });
+        return Ok(true);
+    }
+    if !down && active.as_ref().is_some_and(|active| active.kind == CanvasGestureKind::Pick) {
+        if let Some((domain_id, targets)) = scene.canvas_2d.as_ref().and_then(|canvas| canvas_pick_select_at(canvas, canvas_camera(&scene.host_id), inner, [f64::from(x), f64::from(y)])) {
+            let merge = canvas_pick_merge(modifiers.shift, modifiers.ctrl || modifiers.meta);
+            let action = canvas_addressed_action(&scene.controller_id, &scene.surface_id, "interactionSelect", semio_framework::dsl_value!({ "domainId": domain_id, "targets": targets, "merge": merge, "method": "pick" }));
+            write_scene_action_batch(input, &[action], || {})?;
+        }
+        mutate_scene_state(&scene.host_id, |state| state.pointer_was_down = false);
+        CANVAS_GESTURE.with(|cell| cell.borrow_mut().take(pointer_id));
+        return Ok(true);
+    }
+    let pan = if down { button == 1 || button == 0 && (semio_renderer_wgpu_scene_state::canvas_space_held() || canvas_active_utility(scene).as_deref() == Some("transformMove")) } else { active.as_ref().is_some_and(|active| active.kind != CanvasGestureKind::Document) };
     if pan {
         mutate_scene_state(&scene.host_id, |state| {
             state.pointer_was_down = down;
@@ -430,6 +576,7 @@ pub fn canvas_pointer_button_into(
                     last_x: x,
                     last_y: y,
                     button,
+                    pen: semio_renderer_wgpu_scene_state::canvas_pen_pressure().is_some(),
                     cancellation_requested: false,
                 });
                 debug_assert!(admitted);
@@ -439,16 +586,13 @@ pub fn canvas_pointer_button_into(
         });
         return Ok(true);
     }
-    let cancelled = !down && !inner.contains(x, y);
-    let (wire_x, wire_y) = active.as_ref().filter(|_| cancelled).map(|active| (active.last_x, active.last_y)).unwrap_or((x, y));
-    let base = CanvasPointerWire::new(inner, &viewport, wire_x, wire_y);
-    let wire = if down { base.button(button, modifiers) } else { base.release(if cancelled { SceneModifiers::default() } else { modifiers }, cancelled) };
+    let base = CanvasPointerWire::new(inner, &viewport, x, y);
+    let wire = if down { base.button(button, modifiers) } else { base.release(modifiers, false) };
     let pointer_action = if down { "canvasPointerDown" } else { "canvasPointerUp" };
     let pointer_bytes = canvas_pointer_action_bytes(scene, pointer_action)?;
     let now_ms = semio_framework_job::default_now_ms().expect("Canvas input requires the installed monotonic host clock") as f64;
     let prior_click = SCENE_STATE.with(|cell| cell.borrow().get(&scene.host_id).and_then(|state| state.canvas_click));
     let double_click = !down
-        && !cancelled
         && button == 0
         && active.as_ref().is_some_and(|active| active.button == button)
         && prior_click.is_some_and(|prior| prior.button == button && now_ms - prior.at_ms <= 400.0 && (prior.x - x).abs() <= 4.0 && (prior.y - y).abs() <= 4.0);
@@ -464,7 +608,7 @@ pub fn canvas_pointer_button_into(
             if !down {
                 state.paint_stroke_active = false;
                 state.drag = None;
-                state.canvas_click = if cancelled || double_click || button != 0 { None } else { Some(CanvasClick { x, y, button, at_ms: now_ms }) };
+                state.canvas_click = if double_click || button != 0 { None } else { Some(CanvasClick { x, y, button, at_ms: now_ms }) };
             }
         });
         CANVAS_GESTURE.with(|cell| {
@@ -482,6 +626,7 @@ pub fn canvas_pointer_button_into(
                     last_x: x,
                     last_y: y,
                     button,
+                    pen: semio_renderer_wgpu_scene_state::canvas_pen_pressure().is_some(),
                     cancellation_requested: false,
                 });
                 debug_assert!(admitted);
@@ -499,7 +644,7 @@ const CANVAS_CATALOGUE_PAYLOAD_BYTE_CAPACITY: usize = 64 * 1024;
 const CANVAS_DRAG_OVER_THROTTLE_MS: f64 = 50.0;
 const CANVAS_DRAG_OVER_THROTTLE_DISTANCE: f32 = 4.0;
 
-fn canvas_addressed_action(controller_id: &str, surface_id: &str, action: &str, fields: semio_framework::DslValue) -> ActionDescriptor {
+pub(crate) fn canvas_addressed_action(controller_id: &str, surface_id: &str, action: &str, fields: semio_framework::DslValue) -> ActionDescriptor {
     let mut args = vec![("surfaceId".to_string(), semio_framework::DslValue::String(surface_id.to_string()))];
     if let semio_framework::DslValue::Object(fields) = fields {
         args.extend(fields.into_iter().filter(|(key, _)| key != "surfaceId"));
@@ -647,6 +792,38 @@ pub fn canvas_wheel_into(scene: &UiComponentSceneNode, inner: Rect, x: f32, y: f
         let anchor = before.screen_to_world(x, y, inner);
         let zoom = (before.zoom * if delta < 0.0 { 1.1 } else { 0.9 }).clamp(0.05, 32.0);
         state.viewport = Viewport { x: anchor.0 - (x - inner.x - inner.w * 0.5) / zoom, y: anchor.1 - (y - inner.y - inner.h * 0.5) / zoom, zoom };
+        state.camera_dispatch_controller_id = Some(scene.controller_id.clone());
+    });
+    schedule_scene_camera_dispatch(&scene.host_id, &scene.surface_id);
+    true
+}
+
+/// 🖐️ A wheel or trackpad event over a 2d canvas: a two-finger scroll pans, a trackpad pinch zooms smoothly around the
+/// pointer and a wheel notch zooms one step.
+pub fn canvas_scroll_into(scene: &UiComponentSceneNode, inner: Rect, x: f32, y: f32, delta_x: f32, delta_y: f32, modifiers: SceneModifiers) -> bool {
+    let now_ms = semio_framework_job::default_now_ms().expect("Canvas input requires the installed monotonic host clock") as f64;
+    let intent = semio_renderer_wgpu_scene_state::canvas_wheel_intent_at(now_ms, delta_x, delta_y, modifiers.ctrl || modifiers.meta, modifiers.shift);
+    if let semio_renderer_wgpu_scene_state::CanvasWheelIntent::Notch { delta_y } = intent {
+        return canvas_wheel_into(scene, inner, x, y, delta_y);
+    }
+    if !inner.contains(x, y) {
+        return false;
+    }
+    mutate_scene_state(&scene.host_id, |state| {
+        let zoom = if state.viewport.zoom > 0.0 { state.viewport.zoom } else { 1.0 };
+        match intent {
+            semio_renderer_wgpu_scene_state::CanvasWheelIntent::Pan { dx, dy } => {
+                state.viewport.x += dx / zoom;
+                state.viewport.y += dy / zoom;
+            }
+            semio_renderer_wgpu_scene_state::CanvasWheelIntent::Pinch { factor } => {
+                let before = Viewport { zoom, ..state.viewport };
+                let anchor = before.screen_to_world(x, y, inner);
+                let next = (zoom * factor).clamp(0.05, 32.0);
+                state.viewport = Viewport { x: anchor.0 - (x - inner.x - inner.w * 0.5) / next, y: anchor.1 - (y - inner.y - inner.h * 0.5) / next, zoom: next };
+            }
+            semio_renderer_wgpu_scene_state::CanvasWheelIntent::Notch { .. } => {}
+        }
         state.camera_dispatch_controller_id = Some(scene.controller_id.clone());
     });
     schedule_scene_camera_dispatch(&scene.host_id, &scene.surface_id);
@@ -979,3 +1156,113 @@ pub fn scene_double_click_action(scene: &UiComponentSceneNode, inner: Rect, x: f
 }
 
 //#endregion SceneInput
+
+//#region 🎯️KeyboardCursor
+/// 👣️ The keyboard cursor's small and large step in logical pixels, React's `CANVAS_KEYBOARD_STEP_PX` pair.
+pub const CANVAS_KEYBOARD_STEPS_PX: [f32; 2] = [8.0, 40.0];
+const CANVAS_KEYBOARD_POINTER_ID: ui_render::PointerId = ui_render::PointerId(u64::MAX - 1);
+
+/// 🎯️ Position relative to the canvas and whether its button is held.
+pub type CanvasKeyboardCursor = (f32, f32, bool);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CanvasKeyboardPhase {
+    Down,
+    Move,
+    Up,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct CanvasKeyboardStep {
+    pub cursor: Option<CanvasKeyboardCursor>,
+    pub calls: Vec<(CanvasKeyboardPhase, f32, f32)>,
+    pub finish: bool,
+}
+
+thread_local! {
+    static CANVAS_KEYBOARD_CURSOR: std::cell::RefCell<Option<(String, String, CanvasKeyboardCursor)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// ⌨️ One key over a canvas of `size`, `None` for keys the cursor leaves to the app; the React twin is `canvasKeyboardCursorStepV1`.
+pub fn canvas_keyboard_step(drags: bool, finishes: bool, cursor: Option<CanvasKeyboardCursor>, key: &semio_ui_wgpu_input::KeyAction, shift: bool, size: (f32, f32)) -> Option<CanvasKeyboardStep> {
+    use semio_ui_wgpu_input::KeyAction as Key;
+    use CanvasKeyboardPhase::{Down, Move, Up};
+    let direction = match key {
+        Key::ArrowLeft => Some((-1.0, 0.0)),
+        Key::ArrowRight => Some((1.0, 0.0)),
+        Key::ArrowUp => Some((0.0, -1.0)),
+        Key::ArrowDown => Some((0.0, 1.0)),
+        _ => None,
+    };
+    if let Some((dx, dy)) = direction {
+        let from = cursor.unwrap_or((size.0 / 2.0, size.1 / 2.0, false));
+        let stride = match cursor { None => 0.0, Some(_) => CANVAS_KEYBOARD_STEPS_PX[usize::from(shift)] };
+        let (x, y) = ((from.0 + dx * stride).clamp(0.0, size.0.max(0.0)), (from.1 + dy * stride).clamp(0.0, size.1.max(0.0)));
+        return Some(CanvasKeyboardStep { cursor: Some((x, y, from.2)), calls: vec![(Move, x, y)], finish: false });
+    }
+    let (x, y, down) = cursor?;
+    let lifted = || CanvasKeyboardStep { cursor: Some((x, y, false)), calls: vec![(Up, x, y)], finish: false };
+    let pressed = || CanvasKeyboardStep { cursor: Some((x, y, true)), calls: vec![(Down, x, y)], finish: false };
+    match key {
+        Key::Enter if down => Some(lifted()),
+        Key::Enter if drags => Some(pressed()),
+        Key::Enter => Some(CanvasKeyboardStep { cursor, calls: vec![(Down, x, y), (Up, x, y)], finish: false }),
+        Key::Space(_) => Some(if down { lifted() } else { pressed() }),
+        Key::Escape if down => Some(lifted()),
+        Key::Escape => Some(CanvasKeyboardStep { cursor: if finishes { cursor } else { None }, calls: Vec::new(), finish: finishes }),
+        _ => None,
+    }
+}
+
+/// 🔎️ The keyboard cursor shown over `host_id`.
+pub fn canvas_keyboard_cursor(host_id: &str) -> Option<CanvasKeyboardCursor> {
+    CANVAS_KEYBOARD_CURSOR.with(|cell| cell.borrow().as_ref().filter(|(host, _, _)| host == host_id).map(|(_, _, cursor)| *cursor))
+}
+
+thread_local! {
+    static CANVAS_OUTLINE_FOCUS: std::cell::RefCell<Option<(String, String)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// 🔆️ Which outline option of which canvas holds assistive focus, painted as its visible focus ring.
+pub fn set_canvas_outline_focus(focus: Option<(String, String)>) {
+    CANVAS_OUTLINE_FOCUS.with(|cell| *cell.borrow_mut() = focus);
+}
+
+/// 🔎️ The focused outline option's label over `host_id`.
+pub fn canvas_outline_focus(host_id: &str) -> Option<String> {
+    CANVAS_OUTLINE_FOCUS.with(|cell| cell.borrow().as_ref().filter(|(host, _)| host == host_id).map(|(_, label)| label.clone()))
+}
+
+/// 🎯️ Runs one key on the canvas's keyboard cursor through the pointer lane a mouse uses; `false` leaves the key to the app.
+pub fn canvas_keyboard_key(
+    scene: &UiComponentSceneNode,
+    inner: Rect,
+    window_id: &str,
+    document_generation: u64,
+    key: &semio_ui_wgpu_input::KeyAction,
+    shift: bool,
+    input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>,
+) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let Some(canvas) = scene.canvas_2d.as_ref() else { return Ok(false) };
+    let layers = semio_renderer_wgpu_scene_state::canvas_meta_layers(canvas);
+    let Some(meta) = layers.iter().find(|layer| layer["keyboardCursor"].is_object()) else { return Ok(false) };
+    let utility = meta["utility"].as_str().unwrap_or_default().to_string();
+    let held = CANVAS_KEYBOARD_CURSOR.with(|cell| cell.borrow().as_ref().filter(|(host, held, _)| *host == scene.host_id && *held == utility).map(|(_, _, cursor)| *cursor));
+    let finish = meta["keyboardCursor"]["finish"].as_str().filter(|_| meta["gesture"] == true);
+    let Some(step) = canvas_keyboard_step(meta["keyboardCursor"]["mode"] == "drag", finish.is_some(), held, key, shift, (inner.w, inner.h)) else { return Ok(false) };
+    CANVAS_KEYBOARD_CURSOR.with(|cell| *cell.borrow_mut() = step.cursor.map(|cursor| (scene.host_id.clone(), utility, cursor)));
+    for (phase, x, y) in step.calls {
+        let (x, y) = (inner.x + x, inner.y + y);
+        let modifiers = SceneModifiers::default();
+        match phase {
+            CanvasKeyboardPhase::Move => canvas_pointer_move_into(scene, inner, CANVAS_KEYBOARD_POINTER_ID, window_id, document_generation, x, y, modifiers, input)?,
+            phase => canvas_pointer_button_into(scene, inner, CANVAS_KEYBOARD_POINTER_ID, window_id, document_generation, x, y, phase == CanvasKeyboardPhase::Down, 0, modifiers, input)?,
+        };
+    }
+    if let Some(action) = finish.filter(|_| step.finish) {
+        let args = semio_framework::dsl_value!({ "surfaceId": scene.surface_id.clone() });
+        semio_renderer_wgpu_scene_state::write_scene_action(input, &ActionDescriptor { controller_id: scene.controller_id.clone(), action: action.to_string(), args: Some(args) })?;
+    }
+    Ok(true)
+}
+//#endregion 🎯️KeyboardCursor

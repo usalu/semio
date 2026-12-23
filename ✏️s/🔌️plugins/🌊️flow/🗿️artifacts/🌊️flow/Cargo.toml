@@ -60,6 +60,9 @@ path = "../../../../../🧰️framework/🔨️modules/🧵️job/📦️package
 [workspace.dependencies.semio-framework-tool-machine]
 path = "../../../../../🧰️framework/🔨️modules/🛠️tool-machine/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-os-flow-preview]
+path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-stdio-csv]
 path = "../../../🗄️stdio/🗿️artifacts/📊️csv/📦️packages/🦀️rust"
 

@@ -2,7 +2,7 @@
 use super::{FlowPresence,FlowPresenceMutation};
 use std::sync::Arc;
 
-semio_framework_value::artifact_retire_struct!(FlowPresence{preview_off_node_ids,camera});
+semio_framework_value::artifact_retire_struct!(FlowPresence{preview_off_node_ids,camera,held_rows});
 
 type SharedFactory=semio_framework_value::SharedValueRetirementFactory<FlowPresence>;
 type Storage=semio_framework_value::factory::SharedOriginalStorage<FlowPresence>;
@@ -18,6 +18,6 @@ impl store::SnapshotRetirementFactory<FlowPresence> for FlowPresenceRetirementFa
  fn retire<'reply>(&self,source:&mut Option<Storage>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,reply:ErasedReply<'reply>)->ErasedReplyComplete<'reply>{use semio_framework_value::SnapshotRetirementFactory as _;SharedFactory::default().retire(source,effect,reply)}
  fn recover_retire<'reply>(&self,source:&mut Option<Storage>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,reply:ErasedReply<'reply>)->ErasedReplyComplete<'reply>{use semio_framework_value::SnapshotRetirementFactory as _;SharedFactory::default().recover_retire(source,effect,reply)}
 }
-pub fn store_disposer()->Box<dyn semio_plugin::ArtifactOwnedDisposer<store::PresenceStore<FlowPresence,FlowPresenceMutation>>>{Box::new(semio_plugin::PresenceStoreOwnedDisposer::new(Arc::new(FlowPresence::default()),|value|value.preview_off_node_ids.is_empty()).expect("default Flow presence has no dynamic identifier owner"))}
+pub fn store_disposer()->Box<dyn semio_plugin::ArtifactOwnedDisposer<store::PresenceStore<FlowPresence,FlowPresenceMutation>>>{Box::new(semio_plugin::PresenceStoreOwnedDisposer::new(Arc::new(FlowPresence::default()),|value|value.preview_off_node_ids.is_empty()&&value.held_rows.is_empty()).expect("default Flow presence has no dynamic identifier owner"))}
 
 

@@ -1,0 +1,34 @@
+[
+  {
+    "name": "an app that declares nothing keeps hovering",
+    "meta": {
+      "utility": "selectDirect"
+    },
+    "idle": true
+  },
+  {
+    "name": "an app that declines hover is not called under select",
+    "meta": {
+      "utility": "select",
+      "hover": false
+    },
+    "idle": false
+  },
+  {
+    "name": "an armed tool previews under the pointer",
+    "meta": {
+      "utility": "wall",
+      "hover": false
+    },
+    "idle": true
+  },
+  {
+    "name": "a running gesture follows the pointer",
+    "meta": {
+      "utility": "select",
+      "hover": false,
+      "gesture": true
+    },
+    "idle": true
+  }
+]

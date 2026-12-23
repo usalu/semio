@@ -72,7 +72,8 @@ export function iconExportProgressText(completed:number,total:number,locale:stri
   iconExportText("started",locale);
   return locale==="de" ? `Bild ${completed} von ${total}` : `Image ${completed} of ${total}`;
 }
-/** 🖼️ Renders a batch in order, yielding between images and withholding a cancelled image's download. */
+/** 🖼️ Renders a batch in order, yielding between images and withholding a cancelled image's download. A failed image is
+ * reported by name at the end and does not stop the others. */
 export async function runIconExportBatch<Request, Result>(
   items:readonly Readonly<{filename:string;request:Request}>[],
   host:Readonly<{owner:string;locale:()=>string;render:(request:Request,signal:AbortSignal)=>Promise<Result>;deliver:(filename:string,result:Result)=>void;yieldToHost:()=>Promise<void>;announce?:(text:string,outcome?:IconExportOutcome)=>void}>
@@ -90,25 +91,33 @@ export async function runIconExportBatch<Request, Result>(
   };
   try {
     announce(iconExportText("started",locale));
+    const failures:string[]=[];
     for(const item of items){
       await host.yieldToHost();
       if(cancelled())return finish("cancelled");
-      const controller=new AbortController();
-      const result=await new Promise<Result>((resolve,reject)=>{
-        const unsubscribe=subscribeIconExportJobs(()=>{
-          if(cancelled()){unsubscribe();controller.abort();reject(controller.signal.reason);}
+      try {
+        const controller=new AbortController();
+        const result=await new Promise<Result>((resolve,reject)=>{
+          const unsubscribe=subscribeIconExportJobs(()=>{
+            if(cancelled()){unsubscribe();controller.abort();reject(controller.signal.reason);}
+          });
+          Promise.resolve().then(()=>{
+            controller.signal.throwIfAborted();
+            return host.render(item.request,controller.signal);
+          }).then(value=>{unsubscribe();resolve(value);},error=>{unsubscribe();reject(error);});
         });
-        Promise.resolve().then(()=>{
-          controller.signal.throwIfAborted();
-          return host.render(item.request,controller.signal);
-        }).then(value=>{unsubscribe();resolve(value);},error=>{unsubscribe();reject(error);});
-      });
-      if(cancelled())return finish("cancelled");
-      host.deliver(item.filename,result);
+        if(cancelled())return finish("cancelled");
+        host.deliver(item.filename,result);
+      } catch(error) {
+        if(cancelled())return finish("cancelled");
+        failures.push(item.filename+": "+(error instanceof Error?error.message:String(error)));
+        continue;
+      }
       completed++;
       record({kind:"progressed",job,completed});
     }
-    return finish(cancelled()?"cancelled":"done");
+    if(cancelled())return finish("cancelled");
+    return failures.length>0?finish("failed",failures.join("; ")):finish("done");
   } catch(error) {
     return cancelled()?finish("cancelled"):finish("failed",error instanceof Error?error.message:String(error));
   }

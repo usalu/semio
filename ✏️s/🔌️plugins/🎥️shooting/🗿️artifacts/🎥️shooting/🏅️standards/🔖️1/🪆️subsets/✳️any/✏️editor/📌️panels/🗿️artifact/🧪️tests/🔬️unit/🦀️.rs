@@ -40,7 +40,7 @@ const MEASURED_VIEWPORT_ROWS: u32 = 4;
 /// 🪟️ A document an order of magnitude past one viewport — the subject of every window law below.
 fn oversized_snapshot(shots: usize, assets: usize) -> ShootingSnapshot {
     ShootingSnapshot {
-        shots: (0..shots).map(|index| ShootingShot { id: format!("shot-{index}"), label: format!("Shot {index}"), width: 256, height: 256, format: "png".into(), shape: "rectangle".into(), background: None, camera_id: None, drawing: None, auto_fit: None }).collect(),
+        shots: (0..shots).map(|index| ShootingShot { id: format!("shot-{index}"), label: format!("Shot {index}"), width: 256, height: 256, format: "png".into(), shape: "rectangle".into(), background: None, camera_id: None, drawing: None, auto_fit: None, resolution: None, scale: None, section: None }).collect(),
         assets: (0..assets).map(|index| ShootingAsset { id: format!("asset-{index}"), name: format!("Asset {index}"), url: String::new(), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None }).collect(),
         ..Default::default()
     }
@@ -50,7 +50,7 @@ fn oversized_snapshot(shots: usize, assets: usize) -> ShootingSnapshot {
 fn window_body(snapshot: &ShootingSnapshot, requests: Vec<TreeWindowRequest>) -> String {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = ViewModel { tree_windows: requests, tree_viewport_rows: Some(MEASURED_VIEWPORT_ROWS), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
-    let node = render(snapshot, &ShootingLabels::NATIVE_EN, &TreeWindows::for_body(&view, SHOOTING_PLAY_BODY_ARTIFACT)).expect("render the shooting document tree");
+    let node = render(snapshot, &[], &ShootingLabels::NATIVE_EN, &TreeWindows::for_body(&view, SHOOTING_PLAY_BODY_ARTIFACT)).expect("render the shooting document tree");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project the shooting document tree")
 }
 

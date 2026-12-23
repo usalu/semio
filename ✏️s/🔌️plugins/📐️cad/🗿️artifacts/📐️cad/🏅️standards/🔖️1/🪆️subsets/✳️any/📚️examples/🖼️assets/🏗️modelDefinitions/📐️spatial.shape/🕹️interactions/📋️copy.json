@@ -2,64 +2,409 @@
   "schema": "spatial.interaction",
   "id": "transform.copy",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Copy", "de": "Kopieren" },
-    "reuse": { "en": "Copy", "de": "Kopieren" }
-  },
-  "guards": [
+  "label": {"native": {"en": "Copy", "de": "Kopieren"}, "reuse": {"en": "Copy", "de": "Kopieren"}},
+  "key": "x",
+  "produces": {"typology": "spatial.shape.transform.copy"},
+  "definitions": [
+    {"name": "copyCount", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "copies"}]}},
+    {"name": "lockMode", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "moveMode"}]}},
+    {"name": "selectedObjects", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}},
+    {"name": "basePoint", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}]}},
+    {"name": "pointer", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
     {
-      "name": "hasCopyFrom",
-      "expr": {
-        "kind": "exists",
-        "target": {
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "from"
-            }
-          ]
+      "name": "lockedToX",
+      "value": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "lockMode"}, "right": {"kind": "const", "value": "x"}}
+    },
+    {
+      "name": "lockedToY",
+      "value": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "lockMode"}, "right": {"kind": "const", "value": "y"}}
+    },
+    {
+      "name": "lockedToWorkNormal",
+      "value": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "lockMode"}, "right": {"kind": "const", "value": "normal"}}
+    },
+    {
+      "name": "lockedToZ",
+      "value": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "lockMode"}, "right": {"kind": "const", "value": "vertical"}}
+    },
+    {"name": "copyDistance", "value": {"kind": "distance", "a": {"kind": "definition", "name": "basePoint"}, "b": {"kind": "definition", "name": "pointer"}}},
+    {
+      "name": "copyOffsetX",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 0}]},
+        "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}, {"kind": "index", "index": 0}]}
+      }
+    },
+    {
+      "name": "copyOffsetY",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 1}]},
+        "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}, {"kind": "index", "index": 1}]}
+      }
+    },
+    {
+      "name": "copyOffsetZ",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 2}]},
+        "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}, {"kind": "index", "index": 2}]}
+      }
+    },
+    {
+      "name": "movedPointer",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "copyDistance"}, "right": {"kind": "const", "value": 1e-09}},
+        "then": {"kind": "definition", "name": "pointer"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "selectedCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "selectedObjects"},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "definition", "name": "selectedObjects"}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "snappedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "else": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
+      }
+    },
+    {
+      "name": "destinationZ",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "any", "args": [{"kind": "definition", "name": "lockedToX"}, {"kind": "definition", "name": "lockedToY"}]},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}, {"kind": "index", "index": 2}]},
+        "else": {
+          "kind": "call",
+          "function": "component",
+          "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "raw"}]}, {"kind": "const", "value": 2}]
         }
       }
     },
     {
-      "name": "noCopyFrom",
-      "expr": {
-        "kind": "not",
-        "arg": {
-          "kind": "exists",
-          "target": {
-            "root": "context",
-            "segments": [
-              {
-                "kind": "field",
-                "name": "from"
+      "name": "destinationY",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "any",
+          "args": [
+            {"kind": "definition", "name": "lockedToX"},
+            {"kind": "definition", "name": "lockedToZ"},
+            {"kind": "definition", "name": "lockedToWorkNormal"}
+          ]
+        },
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}, {"kind": "index", "index": 1}]},
+        "else": {
+          "kind": "call",
+          "function": "component",
+          "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "raw"}]}, {"kind": "const", "value": 1}]
+        }
+      }
+    },
+    {
+      "name": "destinationX",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "any",
+          "args": [
+            {"kind": "definition", "name": "lockedToY"},
+            {"kind": "definition", "name": "lockedToZ"},
+            {"kind": "definition", "name": "lockedToWorkNormal"}
+          ]
+        },
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}, {"kind": "index", "index": 0}]},
+        "else": {
+          "kind": "call",
+          "function": "component",
+          "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "raw"}]}, {"kind": "const", "value": 0}]
+        }
+      }
+    },
+    {
+      "name": "destinationAfterLockChange",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "raw"}]},
+        "then": {
+          "kind": "vector",
+          "x": {"kind": "definition", "name": "destinationX"},
+          "y": {"kind": "definition", "name": "destinationY"},
+          "z": {"kind": "definition", "name": "destinationZ"}
+        },
+        "else": {"kind": "definition", "name": "pointer"}
+      }
+    },
+    {
+      "name": "copySpacing",
+      "value": {"kind": "call", "function": "sub", "args": [{"kind": "definition", "name": "pointer"}, {"kind": "definition", "name": "basePoint"}]}
+    },
+    {
+      "name": "copyBoxes",
+      "value": {
+        "kind": "call",
+        "function": "flatten",
+        "args": [
+          {
+            "kind": "sequence",
+            "count": {"kind": "definition", "name": "copyCount"},
+            "index": "i",
+            "item": {
+              "kind": "sequence",
+              "count": {"kind": "definition", "name": "selectedCount"},
+              "index": "j",
+              "item": {
+                "kind": "let",
+                "bindings": [
+                  {
+                    "name": "low",
+                    "value": {
+                      "kind": "call",
+                      "function": "field",
+                      "args": [
+                        {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "selectedObjects"}, {"kind": "var", "name": "j"}]},
+                        {"kind": "const", "value": "min"}
+                      ]
+                    }
+                  },
+                  {
+                    "name": "high",
+                    "value": {
+                      "kind": "call",
+                      "function": "field",
+                      "args": [
+                        {"kind": "call", "function": "item", "args": [{"kind": "definition", "name": "selectedObjects"}, {"kind": "var", "name": "j"}]},
+                        {"kind": "const", "value": "max"}
+                      ]
+                    }
+                  }
+                ],
+                "in": {
+                  "kind": "object",
+                  "fields": {
+                    "origin": {
+                      "kind": "call",
+                      "function": "add",
+                      "args": [
+                        {"kind": "var", "name": "low"},
+                        {
+                          "kind": "call",
+                          "function": "scale",
+                          "args": [
+                            {"kind": "definition", "name": "copySpacing"},
+                            {"kind": "binop", "operation": "+", "left": {"kind": "var", "name": "i"}, "right": {"kind": "const", "value": 1}}
+                          ]
+                        }
+                      ]
+                    },
+                    "extent": {
+                      "kind": "vector",
+                      "x": {
+                        "kind": "call",
+                        "function": "max",
+                        "args": [
+                          {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "high"}, {"kind": "const", "value": 0}]},
+                            "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "low"}, {"kind": "const", "value": 0}]}
+                          },
+                          {"kind": "const", "value": 0.01}
+                        ]
+                      },
+                      "y": {
+                        "kind": "call",
+                        "function": "max",
+                        "args": [
+                          {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "high"}, {"kind": "const", "value": 1}]},
+                            "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "low"}, {"kind": "const", "value": 1}]}
+                          },
+                          {"kind": "const", "value": 0.01}
+                        ]
+                      },
+                      "z": {
+                        "kind": "call",
+                        "function": "max",
+                        "args": [
+                          {
+                            "kind": "binop",
+                            "operation": "-",
+                            "left": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "high"}, {"kind": "const", "value": 2}]},
+                            "right": {"kind": "call", "function": "component", "args": [{"kind": "var", "name": "low"}, {"kind": "const", "value": 2}]}
+                          },
+                          {"kind": "const", "value": 0.01}
+                        ]
+                      }
+                    },
+                    "yaw": {"kind": "const", "value": 0}
+                  }
+                }
               }
-            ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "lockDirection",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "lockedToX"},
+        "then": {"kind": "const", "value": [1, 0, 0]},
+        "else": {
+          "kind": "if",
+          "condition": {"kind": "definition", "name": "lockedToY"},
+          "then": {"kind": "const", "value": [0, 1, 0]},
+          "else": {
+            "kind": "if",
+            "condition": {"kind": "any", "args": [{"kind": "definition", "name": "lockedToZ"}, {"kind": "definition", "name": "lockedToWorkNormal"}]},
+            "then": {"kind": "const", "value": [0, 0, 1]},
+            "else": {"kind": "const", "value": null}
           }
         }
       }
     }
   ],
-  "interaction": {
-    "spatialGroundPick": true,
-    "pickDisabledStates": ["idle", "committed"],
-    "groundPointerMoveStates": ["point_to_copy_from", "point_to_copy_to"],
-    "heightDragStates": [],
-    "verticalRodStates": [],
-    "heightConfirmState": null,
-    "lengthEntry": [
-      {
-        "state": "point_to_copy_to",
-        "anchor": "from",
-        "field": "cursor",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
+  "guards": [
+    {"name": "hasCopyFrom", "expr": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "from"}]}}},
+    {"name": "noCopyFrom", "expr": {"kind": "not", "arg": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "from"}]}}}},
+    {"name": "hasSelectionTargets", "expr": {"kind": "notEmpty", "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]}}},
+    {
+      "name": "pickMoves",
+      "expr": {
+        "kind": "binop",
+        "operation": ">",
+        "left": {
+          "kind": "distance",
+          "a": {"kind": "definition", "name": "basePoint"},
+          "b": {
+            "kind": "vector",
+            "x": {
+              "kind": "if",
+              "condition": {
+                "kind": "any",
+                "args": [
+                  {"kind": "definition", "name": "lockedToY"},
+                  {"kind": "definition", "name": "lockedToZ"},
+                  {"kind": "definition", "name": "lockedToWorkNormal"}
+                ]
+              },
+              "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}, {"kind": "index", "index": 0}]},
+              "else": {
+                "kind": "call",
+                "function": "component",
+                "args": [{"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}, {"kind": "const", "value": 0}]
+              }
+            },
+            "y": {
+              "kind": "if",
+              "condition": {
+                "kind": "any",
+                "args": [
+                  {"kind": "definition", "name": "lockedToX"},
+                  {"kind": "definition", "name": "lockedToZ"},
+                  {"kind": "definition", "name": "lockedToWorkNormal"}
+                ]
+              },
+              "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}, {"kind": "index", "index": 1}]},
+              "else": {
+                "kind": "call",
+                "function": "component",
+                "args": [{"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}, {"kind": "const", "value": 1}]
+              }
+            },
+            "z": {
+              "kind": "if",
+              "condition": {"kind": "any", "args": [{"kind": "definition", "name": "lockedToX"}, {"kind": "definition", "name": "lockedToY"}]},
+              "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}, {"kind": "index", "index": 2}]},
+              "else": {
+                "kind": "call",
+                "function": "component",
+                "args": [{"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}, {"kind": "const", "value": 2}]
+              }
+            }
+          }
+        },
+        "right": {"kind": "const", "value": 1e-09}
       }
-    ]
-  },
+    },
+    {
+      "name": "typedMoves",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": "!=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 0}
+          },
+          {
+            "kind": "any",
+            "args": [
+              {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "copyDistance"}, "right": {"kind": "const", "value": 1e-09}},
+              {"kind": "definition", "name": "lockDirection"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "cursorMoves",
+      "expr": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "copyDistance"}, "right": {"kind": "const", "value": 1e-09}}
+    },
+    {
+      "name": "wholeCount",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {
+            "kind": "binop",
+            "operation": ">=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 1}
+          },
+          {
+            "kind": "binop",
+            "operation": "<=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+            "right": {"kind": "const", "value": 256}
+          },
+          {
+            "kind": "binop",
+            "operation": "==",
+            "left": {"kind": "call", "function": "round", "args": [{"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}]},
+            "right": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+          }
+        ]
+      }
+    },
+    {
+      "name": "canAddCopy",
+      "expr": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "copyCount"}, "right": {"kind": "const", "value": 256}}
+    },
+    {
+      "name": "canRemoveCopy",
+      "expr": {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "copyCount"}, "right": {"kind": "const", "value": 1}}
+    }
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -72,91 +417,42 @@
               {
                 "target": "select_objects_to_copy",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": [0, 0, 0]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "const", "value": [0, 0, 0]}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "const", "value": {}}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "moveMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "free"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "moveMode"}]},
+                    "value": {"kind": "const", "value": "free"}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cplaneNormal"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": [0, 0, 1]
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cplaneNormal"}]},
+                    "value": {"kind": "const", "value": [0, 0, 1]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "copies"}]},
+                    "value": {"kind": "const", "value": 1}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "from"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "raw"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "to"}]}}
                 ]
               }
             ]
@@ -169,8 +465,8 @@
           "accept": ["vertex", "edge", "wire", "face", "shell", "solid"],
           "multiple": true,
           "prompt": {
-            "native": { "en": "Select objects to copy", "de": "Zu kopierende Objekte auswählen" },
-            "reuse": { "en": "Select objects to copy", "de": "Zu kopierende Objekte auswählen" }
+            "native": {"en": "Select the objects to copy", "de": "Objekte zum Kopieren auswählen"},
+            "reuse": {"en": "Select the objects to copy", "de": "Objekte zum Kopieren auswählen"}
           }
         },
         "on": [
@@ -180,29 +476,14 @@
               {
                 "target": "select_objects_to_copy",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Select", "de": "Auswählen" },
-                  "reuse": { "en": "Select", "de": "Auswählen" }
-                },
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
                 "effects": [
                   {
                     "mutation": "action",
                     "action": "command.addSelection",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "targets"
-                      },
-                      "targets": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "targets"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "targets"},
+                      "targets": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
                     }
                   }
                 ]
@@ -214,11 +495,9 @@
             "transitions": [
               {
                 "target": "point_to_copy_from",
-                "key": "Enter",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "guard": "hasSelectionTargets",
+                "key": "f",
+                "label": {"native": {"en": "Finish selection", "de": "Auswahl beenden"}, "reuse": {"en": "Finish selection", "de": "Auswahl beenden"}}
               }
             ]
           },
@@ -227,12 +506,33 @@
             "transitions": [
               {
                 "target": "point_to_copy_from",
+                "guard": "hasSelectionTargets",
                 "key": "RightClick",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "label": {"native": {"en": "Finish selection", "de": "Auswahl beenden"}, "reuse": {"en": "Finish selection", "de": "Auswahl beenden"}}
               }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_objects_to_copy",
+                "key": "u",
+                "label": {"native": {"en": "Clear selection", "de": "Auswahl leeren"}, "reuse": {"en": "Clear selection", "de": "Auswahl leeren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
@@ -244,29 +544,17 @@
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
@@ -276,27 +564,13 @@
             "event": "mode.free",
             "transitions": [
               {
-                "key": "f",
-                "label": {
-                  "native": { "en": "Free", "de": "Frei" },
-                  "reuse": { "en": "Free", "de": "Frei" }
-                },
+                "key": "o",
+                "label": {"native": {"en": "Free", "de": "Frei"}, "reuse": {"en": "Free", "de": "Frei"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "moveMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "free"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "moveMode"}]},
+                    "value": {"kind": "const", "value": "free"}
                   }
                 ]
               }
@@ -308,25 +582,14 @@
               {
                 "key": "n",
                 "label": {
-                  "native": { "en": "Normal", "de": "Normal" },
-                  "reuse": { "en": "Normal", "de": "Normal" }
+                  "native": {"en": "Lock to plane normal", "de": "Auf Ebenennormale sperren"},
+                  "reuse": {"en": "Lock to plane normal", "de": "Auf Ebenennormale sperren"}
                 },
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "moveMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "normal"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "moveMode"}]},
+                    "value": {"kind": "const", "value": "normal"}
                   }
                 ]
               }
@@ -337,26 +600,44 @@
             "transitions": [
               {
                 "key": "v",
-                "label": {
-                  "native": { "en": "Vertical", "de": "Vertikal" },
-                  "reuse": { "en": "Vertical", "de": "Vertikal" }
-                },
+                "label": {"native": {"en": "Lock Z", "de": "Z sperren"}, "reuse": {"en": "Lock Z", "de": "Z sperren"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "moveMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "vertical"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "moveMode"}]},
+                    "value": {"kind": "const", "value": "vertical"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.x",
+            "transitions": [
+              {
+                "key": "q",
+                "label": {"native": {"en": "Lock X", "de": "X sperren"}, "reuse": {"en": "Lock X", "de": "X sperren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "moveMode"}]},
+                    "value": {"kind": "const", "value": "x"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.y",
+            "transitions": [
+              {
+                "key": "w",
+                "label": {"native": {"en": "Lock Y", "de": "Y sperren"}, "reuse": {"en": "Lock Y", "de": "Y sperren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "moveMode"}]},
+                    "value": {"kind": "const", "value": "y"}
                   }
                 ]
               }
@@ -366,32 +647,25 @@
             "event": "confirm",
             "transitions": [
               {
-                "guard": "hasCopyFrom",
                 "target": "point_to_copy_to",
-                "key": "Enter",
-                "label": {
-                  "native": { "en": "Source point picked", "de": "Quellpunkt gewählt" },
-                  "reuse": { "en": "Source point picked", "de": "Quellpunkt gewählt" }
-                }
+                "guard": "hasCopyFrom",
+                "key": "f",
+                "label": {"native": {"en": "Keep base point", "de": "Basispunkt behalten"}, "reuse": {"en": "Keep base point", "de": "Basispunkt behalten"}}
               },
               {
-                "guard": "noCopyFrom",
                 "target": "point_to_copy_to",
-                "key": "Enter",
+                "guard": "noCopyFrom",
+                "key": "f",
                 "label": {
-                  "native": { "en": "Use selection center", "de": "Auswahlmitte verwenden" },
-                  "reuse": { "en": "Use selection center", "de": "Auswahlmitte verwenden" }
+                  "native": {"en": "Use selection centre", "de": "Auswahlmitte verwenden"},
+                  "reuse": {"en": "Use selection centre", "de": "Auswahlmitte verwenden"}
                 },
                 "effects": [
+                  {"mutation": "action", "action": "command.selectionBboxCenter", "params": {"field": {"kind": "const", "value": "from"}}},
                   {
-                    "mutation": "action",
-                    "action": "command.selectionBboxCenter",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "from"
-                      }
-                    }
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "basePoint"}
                   }
                 ]
               }
@@ -404,29 +678,44 @@
                 "target": "point_to_copy_to",
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "action",
                     "action": "command.addPoint",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "from"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "from"},
+                      "point": {"kind": "definition", "name": "snappedPoint"}
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "from"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_objects_to_copy",
+                "key": "u",
+                "label": {"native": {"en": "Back to selection", "de": "Zurück zur Auswahl"}, "reuse": {"en": "Back to selection", "de": "Zurück zur Auswahl"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "from"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}}
                 ]
               }
             ]
@@ -434,41 +723,42 @@
           {
             "event": "cancel",
             "transitions": [
-              {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
-              }
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
       {
         "name": "point_to_copy_to",
+        "pointerAxis": {
+          "origin": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}]},
+          "direction": {"kind": "definition", "name": "lockDirection"}
+        },
         "on": [
           {
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "command.constrainMoveCursor",
-                    "params": {
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "raw"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {
+                      "kind": "vector",
+                      "x": {"kind": "definition", "name": "destinationX"},
+                      "y": {"kind": "definition", "name": "destinationY"},
+                      "z": {"kind": "definition", "name": "destinationZ"}
                     }
                   }
                 ]
@@ -479,27 +769,18 @@
             "event": "mode.free",
             "transitions": [
               {
-                "key": "f",
-                "label": {
-                  "native": { "en": "Free", "de": "Frei" },
-                  "reuse": { "en": "Free", "de": "Frei" }
-                },
+                "key": "o",
+                "label": {"native": {"en": "Free", "de": "Frei"}, "reuse": {"en": "Free", "de": "Frei"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "moveMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "free"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "moveMode"}]},
+                    "value": {"kind": "const", "value": "free"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "destinationAfterLockChange"}
                   }
                 ]
               }
@@ -511,25 +792,19 @@
               {
                 "key": "n",
                 "label": {
-                  "native": { "en": "Normal", "de": "Normal" },
-                  "reuse": { "en": "Normal", "de": "Normal" }
+                  "native": {"en": "Lock to plane normal", "de": "Auf Ebenennormale sperren"},
+                  "reuse": {"en": "Lock to plane normal", "de": "Auf Ebenennormale sperren"}
                 },
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "moveMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "normal"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "moveMode"}]},
+                    "value": {"kind": "const", "value": "normal"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "destinationAfterLockChange"}
                   }
                 ]
               }
@@ -540,26 +815,288 @@
             "transitions": [
               {
                 "key": "v",
+                "label": {"native": {"en": "Lock Z", "de": "Z sperren"}, "reuse": {"en": "Lock Z", "de": "Z sperren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "moveMode"}]},
+                    "value": {"kind": "const", "value": "vertical"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "destinationAfterLockChange"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.x",
+            "transitions": [
+              {
+                "key": "q",
+                "label": {"native": {"en": "Lock X", "de": "X sperren"}, "reuse": {"en": "Lock X", "de": "X sperren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "moveMode"}]},
+                    "value": {"kind": "const", "value": "x"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "destinationAfterLockChange"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.y",
+            "transitions": [
+              {
+                "key": "w",
+                "label": {"native": {"en": "Lock Y", "de": "Y sperren"}, "reuse": {"en": "Lock Y", "de": "Y sperren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "moveMode"}]},
+                    "value": {"kind": "const", "value": "y"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "destinationAfterLockChange"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.distance",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "typedMoves",
+                "key": "d",
+                "label": {"native": {"en": "Typed distance", "de": "Abstand eingeben"}, "reuse": {"en": "Typed distance", "de": "Abstand eingeben"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {
+                      "kind": "call",
+                      "function": "add",
+                      "args": [
+                        {"kind": "definition", "name": "basePoint"},
+                        {
+                          "kind": "call",
+                          "function": "scale",
+                          "args": [
+                            {
+                              "kind": "if",
+                              "condition": {
+                                "kind": "binop",
+                                "operation": ">",
+                                "left": {"kind": "definition", "name": "copyDistance"},
+                                "right": {"kind": "const", "value": 1e-09}
+                              },
+                              "then": {
+                                "kind": "call",
+                                "function": "normalize",
+                                "args": [
+                                  {
+                                    "kind": "call",
+                                    "function": "sub",
+                                    "args": [{"kind": "definition", "name": "pointer"}, {"kind": "definition", "name": "basePoint"}]
+                                  }
+                                ]
+                              },
+                              "else": {"kind": "definition", "name": "lockDirection"}
+                            },
+                            {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "to"},
+                      "point": {"kind": "definition", "name": "pointer"}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "to"}]},
+                    "value": {"kind": "definition", "name": "pointer"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "cursorMoves",
+                "key": "f",
+                "label": {"native": {"en": "Copy here", "de": "Hier ablegen"}, "reuse": {"en": "Copy here", "de": "Hier ablegen"}},
+                "effects": [
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "to"},
+                      "point": {"kind": "definition", "name": "pointer"}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "to"}]},
+                    "value": {"kind": "definition", "name": "pointer"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "pickMoves",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {
+                      "kind": "vector",
+                      "x": {
+                        "kind": "if",
+                        "condition": {
+                          "kind": "any",
+                          "args": [
+                            {"kind": "definition", "name": "lockedToY"},
+                            {"kind": "definition", "name": "lockedToZ"},
+                            {"kind": "definition", "name": "lockedToWorkNormal"}
+                          ]
+                        },
+                        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}, {"kind": "index", "index": 0}]},
+                        "else": {
+                          "kind": "call",
+                          "function": "component",
+                          "args": [{"kind": "definition", "name": "snappedPoint"}, {"kind": "const", "value": 0}]
+                        }
+                      },
+                      "y": {
+                        "kind": "if",
+                        "condition": {
+                          "kind": "any",
+                          "args": [
+                            {"kind": "definition", "name": "lockedToX"},
+                            {"kind": "definition", "name": "lockedToZ"},
+                            {"kind": "definition", "name": "lockedToWorkNormal"}
+                          ]
+                        },
+                        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}, {"kind": "index", "index": 1}]},
+                        "else": {
+                          "kind": "call",
+                          "function": "component",
+                          "args": [{"kind": "definition", "name": "snappedPoint"}, {"kind": "const", "value": 1}]
+                        }
+                      },
+                      "z": {
+                        "kind": "if",
+                        "condition": {"kind": "any", "args": [{"kind": "definition", "name": "lockedToX"}, {"kind": "definition", "name": "lockedToY"}]},
+                        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "from"}, {"kind": "index", "index": 2}]},
+                        "else": {
+                          "kind": "call",
+                          "function": "component",
+                          "args": [{"kind": "definition", "name": "snappedPoint"}, {"kind": "const", "value": 2}]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "action",
+                    "action": "command.addPoint",
+                    "params": {
+                      "field": {"kind": "const", "value": "points"},
+                      "key": {"kind": "const", "value": "to"},
+                      "point": {"kind": "definition", "name": "pointer"}
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "to"}]},
+                    "value": {"kind": "definition", "name": "pointer"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "set.count",
+            "transitions": [
+              {
+                "guard": "wholeCount",
+                "key": "t",
                 "label": {
-                  "native": { "en": "Vertical", "de": "Vertikal" },
-                  "reuse": { "en": "Vertical", "de": "Vertikal" }
+                  "native": {"en": "Typed number of copies", "de": "Anzahl Kopien eingeben"},
+                  "reuse": {"en": "Typed number of copies", "de": "Anzahl Kopien eingeben"}
                 },
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "moveMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "vertical"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "copies"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.moreCopies",
+            "transitions": [
+              {
+                "guard": "canAddCopy",
+                "key": "]",
+                "label": {"native": {"en": "One more copy", "de": "Eine Kopie mehr"}, "reuse": {"en": "One more copy", "de": "Eine Kopie mehr"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "copies"}]},
+                    "value": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "copyCount"}, "right": {"kind": "const", "value": 1}}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.fewerCopies",
+            "transitions": [
+              {
+                "guard": "canRemoveCopy",
+                "key": "[",
+                "label": {"native": {"en": "One copy less", "de": "Eine Kopie weniger"}, "reuse": {"en": "One copy less", "de": "Eine Kopie weniger"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "copies"}]},
+                    "value": {"kind": "binop", "operation": "-", "left": {"kind": "definition", "name": "copyCount"}, "right": {"kind": "const", "value": 1}}
                   }
                 ]
               }
@@ -572,58 +1109,18 @@
                 "target": "point_to_copy_from",
                 "key": "u",
                 "label": {
-                  "native": { "en": "Undo pick", "de": "Auswahl rückgängig" },
-                  "reuse": { "en": "Undo pick", "de": "Auswahl rückgängig" }
+                  "native": {"en": "Pick the base point again", "de": "Basispunkt neu wählen"},
+                  "reuse": {"en": "Pick the base point again", "de": "Basispunkt neu wählen"}
                 },
                 "effects": [
                   {
                     "mutation": "action",
                     "action": "command.undoPick",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "clearKeys": {
-                        "kind": "const",
-                        "value": ["from", "to"]
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "event": "pointer.down",
-            "transitions": [
-              {
-                "target": "committed",
-                "effects": [
-                  {
-                    "mutation": "action",
-                    "action": "command.addPoint",
-                    "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "points"
-                      },
-                      "key": {
-                        "kind": "const",
-                        "value": "to"
-                      },
-                      "point": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "point"
-                          }
-                        ]
-                      }
-                    }
-                  }
+                    "params": {"field": {"kind": "const", "value": "points"}, "clearKeys": {"kind": "const", "value": ["from", "to"]}}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "from"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "to"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "raw"}]}}
                 ]
               }
             ]
@@ -631,22 +1128,12 @@
           {
             "event": "cancel",
             "transitions": [
-              {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
-              }
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
@@ -659,13 +1146,16 @@
             "id": "select_objects_to_copy-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Select objects to copy", "de": "Zu kopierende Objekte auswählen" },
-              "reuse": { "en": "Select objects to copy", "de": "Zu kopierende Objekte auswählen" }
+              "native": {
+                "en": "Select the objects to copy, then press Enter or right-click",
+                "de": "Objekte zum Kopieren auswählen, dann Enter oder Rechtsklick"
+              },
+              "reuse": {
+                "en": "Select the objects to copy, then press Enter or right-click",
+                "de": "Objekte zum Kopieren auswählen, dann Enter oder Rechtsklick"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
             "kind": "preview",
@@ -673,47 +1163,38 @@
             "role": "preview",
             "previewKind": "selected-objects",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
+              "cursor": {"kind": "definition", "name": "pointer"},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "definition", "name": "selectedObjects"}
             }
+          },
+          {
+            "kind": "label",
+            "id": "nothing-selected",
+            "role": "info",
+            "text": {
+              "native": {"en": "Select at least one object", "de": "Mindestens ein Objekt auswählen"},
+              "reuse": {"en": "Select at least one object", "de": "Mindestens ein Objekt auswählen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "selectedCount"}, "right": {"kind": "const", "value": 0}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "objects",
+                "label": {"native": {"en": "Selected objects", "de": "Ausgewählte Objekte"}, "reuse": {"en": "Selected objects", "de": "Ausgewählte Objekte"}},
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count"
+              }
+            ]
           }
         ]
       },
@@ -725,13 +1206,16 @@
             "id": "point_to_copy_from-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Point to copy from", "de": "Kopierausgangspunkt" },
-              "reuse": { "en": "Point to copy from", "de": "Kopierausgangspunkt" }
+              "native": {
+                "en": "Click the base point, or press Enter for the selection centre. Lock keys: q X, w Y, v Z, o free; u back",
+                "de": "Basispunkt anklicken oder Enter für die Auswahlmitte. Sperren: q X, w Y, v Z, o frei; u zurück"
+              },
+              "reuse": {
+                "en": "Click the base point, or press Enter for the selection centre. Lock keys: q X, w Y, v Z, o free; u back",
+                "de": "Basispunkt anklicken oder Enter für die Auswahlmitte. Sperren: q X, w Y, v Z, o frei; u zurück"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
             "kind": "preview",
@@ -739,87 +1223,111 @@
             "role": "preview",
             "previewKind": "point",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
+              "cursor": {"kind": "definition", "name": "pointer"},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "definition", "name": "selectedObjects"}
             }
           },
+          {"kind": "point", "id": "point_to_copy_from-cursor", "role": "cursor", "position": {"kind": "definition", "name": "pointer"}},
           {
-            "kind": "point",
-            "id": "point_to_copy_from-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
           },
           {
-            "kind": "segment",
-            "id": "point_to_copy_from-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
+            "kind": "label",
+            "id": "lock-x",
+            "role": "info",
+            "text": {
+              "native": {"en": "Locked to the X axis", "de": "Auf X-Achse gesperrt"},
+              "reuse": {"en": "Locked to the X axis", "de": "Auf X-Achse gesperrt"}
             },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "lockedToX"},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "lock-y",
+            "role": "info",
+            "text": {
+              "native": {"en": "Locked to the Y axis", "de": "Auf Y-Achse gesperrt"},
+              "reuse": {"en": "Locked to the Y axis", "de": "Auf Y-Achse gesperrt"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "lockedToY"},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "lock-vertical",
+            "role": "info",
+            "text": {
+              "native": {"en": "Locked to the Z axis", "de": "Auf Z-Achse gesperrt"},
+              "reuse": {"en": "Locked to the Z axis", "de": "Auf Z-Achse gesperrt"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "lockedToZ"},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "lock-normal",
+            "role": "info",
+            "text": {
+              "native": {"en": "Locked to the work plane normal", "de": "Auf Arbeitsebenennormale gesperrt"},
+              "reuse": {"en": "Locked to the work plane normal", "de": "Auf Arbeitsebenennormale gesperrt"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "lockedToWorkNormal"},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "objects",
+                "label": {"native": {"en": "Objects", "de": "Objekte"}, "reuse": {"en": "Objects", "de": "Objekte"}},
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count"
+              },
+              {
+                "id": "x",
+                "label": {"native": {"en": "Base X", "de": "Basis X"}, "reuse": {"en": "Base X", "de": "Basis X"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 0}]},
+                "quantity": "length"
+              },
+              {
+                "id": "y",
+                "label": {"native": {"en": "Base Y", "de": "Basis Y"}, "reuse": {"en": "Base Y", "de": "Basis Y"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 1}]},
+                "quantity": "length"
+              },
+              {
+                "id": "z",
+                "label": {"native": {"en": "Base Z", "de": "Basis Z"}, "reuse": {"en": "Base Z", "de": "Basis Z"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 2}]},
+                "quantity": "length"
+              }
+            ]
           }
         ]
       },
@@ -831,13 +1339,16 @@
             "id": "point_to_copy_to-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Point to copy to", "de": "Kopierzielpunkt" },
-              "reuse": { "en": "Point to copy to", "de": "Kopierzielpunkt" }
+              "native": {
+                "en": "Click the destination or type a distance. Lock keys: q X, w Y, v Z, o free; u back",
+                "de": "Zielpunkt anklicken oder Abstand eingeben. Sperren: q X, w Y, v Z, o frei; u zurück"
+              },
+              "reuse": {
+                "en": "Click the destination or type a distance. Lock keys: q X, w Y, v Z, o free; u back",
+                "de": "Zielpunkt anklicken oder Abstand eingeben. Sperren: q X, w Y, v Z, o frei; u zurück"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
             "kind": "preview",
@@ -845,121 +1356,244 @@
             "role": "preview",
             "previewKind": "copy-preview",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              },
-              "from": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "from"
-                  }
-                ]
-              },
-              "moveMode": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "moveMode"
-                  }
-                ]
-              },
-              "cplaneNormal": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cplaneNormal"
-                  }
-                ]
-              }
+              "cursor": {"kind": "definition", "name": "pointer"},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "definition", "name": "selectedObjects"},
+              "from": {"kind": "definition", "name": "basePoint"},
+              "moveMode": {"kind": "definition", "name": "lockMode"},
+              "cplaneNormal": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cplaneNormal"}]}
             }
           },
           {
-            "kind": "point",
-            "id": "point_to_copy_to-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+            "kind": "segment",
+            "id": "lock-axis",
+            "role": "info",
+            "from": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "lockDirection"},
+              "then": {
+                "kind": "call",
+                "function": "sub",
+                "args": [
+                  {"kind": "definition", "name": "basePoint"},
+                  {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "lockDirection"}, {"kind": "const", "value": 10}]}
+                ]
+              },
+              "else": {"kind": "const", "value": null}
+            },
+            "to": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "lockDirection"},
+              "then": {
+                "kind": "call",
+                "function": "add",
+                "args": [
+                  {"kind": "definition", "name": "basePoint"},
+                  {"kind": "call", "function": "scale", "args": [{"kind": "definition", "name": "lockDirection"}, {"kind": "const", "value": 10}]}
+                ]
+              },
+              "else": {"kind": "const", "value": null}
             }
           },
           {
             "kind": "segment",
             "id": "point_to_copy_to-rubber",
             "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "prevPoint"
-                }
-              ]
+            "from": {"kind": "definition", "name": "basePoint"},
+            "to": {"kind": "definition", "name": "pointer"}
+          },
+          {"kind": "point", "id": "point_to_copy_to-cursor", "role": "cursor", "position": {"kind": "definition", "name": "pointer"}},
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "dimension",
+            "id": "travel",
+            "role": "info",
+            "from": {"kind": "definition", "name": "basePoint"},
+            "to": {"kind": "definition", "name": "movedPointer"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "delta",
+            "role": "info",
+            "text": {
+              "native": {"en": "Δx {dx}  Δy {dy}  Δz {dz}", "de": "Δx {dx}  Δy {dy}  Δz {dz}"},
+              "reuse": {"en": "Δx {dx}  Δy {dy}  Δz {dz}", "de": "Δx {dx}  Δy {dy}  Δz {dz}"}
             },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+            "position": {"kind": "definition", "name": "movedPointer"},
+            "values": {
+              "dx": {"value": {"kind": "definition", "name": "copyOffsetX"}, "quantity": "length"},
+              "dy": {"value": {"kind": "definition", "name": "copyOffsetY"}, "quantity": "length"},
+              "dz": {"value": {"kind": "definition", "name": "copyOffsetZ"}, "quantity": "length"}
             }
+          },
+          {
+            "kind": "label",
+            "id": "no-travel",
+            "role": "info",
+            "text": {
+              "native": {"en": "Move the pointer away from the base point", "de": "Zeiger vom Basispunkt wegbewegen"},
+              "reuse": {"en": "Move the pointer away from the base point", "de": "Zeiger vom Basispunkt wegbewegen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "copyDistance"}, "right": {"kind": "const", "value": 0}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "lock-x",
+            "role": "info",
+            "text": {
+              "native": {"en": "Locked to the X axis", "de": "Auf X-Achse gesperrt"},
+              "reuse": {"en": "Locked to the X axis", "de": "Auf X-Achse gesperrt"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "lockedToX"},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "lock-y",
+            "role": "info",
+            "text": {
+              "native": {"en": "Locked to the Y axis", "de": "Auf Y-Achse gesperrt"},
+              "reuse": {"en": "Locked to the Y axis", "de": "Auf Y-Achse gesperrt"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "lockedToY"},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "lock-vertical",
+            "role": "info",
+            "text": {
+              "native": {"en": "Locked to the Z axis", "de": "Auf Z-Achse gesperrt"},
+              "reuse": {"en": "Locked to the Z axis", "de": "Auf Z-Achse gesperrt"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "lockedToZ"},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "lock-normal",
+            "role": "info",
+            "text": {
+              "native": {"en": "Locked to the work plane normal", "de": "Auf Arbeitsebenennormale gesperrt"},
+              "reuse": {"en": "Locked to the work plane normal", "de": "Auf Arbeitsebenennormale gesperrt"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "lockedToWorkNormal"},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "label",
+            "id": "originals",
+            "role": "info",
+            "text": {
+              "native": {"en": "The originals stay; [ and ] change the number of copies", "de": "Die Originale bleiben; [ und ] ändern die Anzahl der Kopien"},
+              "reuse": {"en": "The originals stay; [ and ] change the number of copies", "de": "Die Originale bleiben; [ und ] ändern die Anzahl der Kopien"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "const", "value": true},
+              "then": {"kind": "const", "value": [0, 0.25, 1.0]},
+              "else": {"kind": "const", "value": null}
+            }
+          },
+          {"kind": "parts", "id": "ghosts", "role": "preview", "parts": {"kind": "definition", "name": "copyBoxes"}},
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "dx",
+                "label": {"native": {"en": "Δx", "de": "Δx"}, "reuse": {"en": "Δx", "de": "Δx"}},
+                "value": {"kind": "definition", "name": "copyOffsetX"},
+                "quantity": "length"
+              },
+              {
+                "id": "dy",
+                "label": {"native": {"en": "Δy", "de": "Δy"}, "reuse": {"en": "Δy", "de": "Δy"}},
+                "value": {"kind": "definition", "name": "copyOffsetY"},
+                "quantity": "length"
+              },
+              {
+                "id": "dz",
+                "label": {"native": {"en": "Δz", "de": "Δz"}, "reuse": {"en": "Δz", "de": "Δz"}},
+                "value": {"kind": "definition", "name": "copyOffsetZ"},
+                "quantity": "length"
+              },
+              {
+                "id": "distance",
+                "label": {"native": {"en": "Spacing", "de": "Abstand je Kopie"}, "reuse": {"en": "Spacing", "de": "Abstand je Kopie"}},
+                "value": {"kind": "definition", "name": "copyDistance"},
+                "quantity": "length"
+              },
+              {
+                "id": "objects",
+                "label": {"native": {"en": "Objects to copy", "de": "Objekte"}, "reuse": {"en": "Objects to copy", "de": "Objekte"}},
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count"
+              },
+              {
+                "id": "copies",
+                "label": {"native": {"en": "Copies", "de": "Kopien"}, "reuse": {"en": "Copies", "de": "Kopien"}},
+                "value": {"kind": "definition", "name": "copyCount"},
+                "quantity": "count"
+              },
+              {
+                "id": "reach",
+                "label": {"native": {"en": "Total reach", "de": "Reichweite gesamt"}, "reuse": {"en": "Total reach", "de": "Reichweite gesamt"}},
+                "value": {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {"kind": "definition", "name": "copyCount"},
+                  "right": {"kind": "definition", "name": "copyDistance"}
+                },
+                "quantity": "length"
+              }
+            ]
           }
         ]
       }
     ]
+  },
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": ["idle", "committed"],
+    "groundPointerMoveStates": ["point_to_copy_from", "point_to_copy_to"],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null,
+    "lengthEntry": [{"state": "point_to_copy_to", "anchor": "from", "field": "cursor", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"}]
   },
   "commit": {
     "fromStates": ["committed"],
@@ -967,61 +1601,12 @@
       "kind": "action",
       "action": "transform.copy",
       "params": {
-        "from": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "from"
-            }
-          ]
-        },
-        "to": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "to"
-            }
-          ]
-        },
-        "targets": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "targets"
-            }
-          ]
-        },
-        "moveMode": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "moveMode"
-            }
-          ]
-        },
-        "cplaneNormal": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "cplaneNormal"
-            }
-          ]
-        }
+        "targets": {"kind": "definition", "name": "selectedObjects"},
+        "from": {"kind": "definition", "name": "basePoint"},
+        "to": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "to"}]},
+        "count": {"kind": "definition", "name": "copyCount"},
+        "spacing": {"kind": "definition", "name": "copySpacing"}
       }
     }
-  },
-  "key": "x",
-  "produces": {
-    "typology": "spatial.shape.transform.copy"
   }
 }

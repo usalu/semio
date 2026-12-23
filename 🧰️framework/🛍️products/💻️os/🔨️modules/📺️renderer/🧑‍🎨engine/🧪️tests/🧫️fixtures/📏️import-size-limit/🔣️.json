@@ -1,0 +1,40 @@
+{
+  "file": "big.step",
+  "cases": [
+    {
+      "maximumBytes": 3144704,
+      "en": "“big.step” exceeds the 2.9 MiB limit for this import.",
+      "de": "„big.step“ überschreitet die Grenze von 2,9 MiB für diesen Import."
+    },
+    {
+      "maximumBytes": 8388608,
+      "en": "“big.step” exceeds the 8.0 MiB limit for this import.",
+      "de": "„big.step“ überschreitet die Grenze von 8,0 MiB für diesen Import."
+    },
+    {
+      "maximumBytes": 67108864,
+      "en": "“big.step” exceeds the 64.0 MiB limit for this import.",
+      "de": "„big.step“ überschreitet die Grenze von 64,0 MiB für diesen Import."
+    },
+    {
+      "maximumBytes": 1048576,
+      "en": "“big.step” exceeds the 1.0 MiB limit for this import.",
+      "de": "„big.step“ überschreitet die Grenze von 1,0 MiB für diesen Import."
+    },
+    {
+      "maximumBytes": 1048575,
+      "en": "“big.step” exceeds the 1023 KiB limit for this import.",
+      "de": "„big.step“ überschreitet die Grenze von 1023 KiB für diesen Import."
+    },
+    {
+      "maximumBytes": 65536,
+      "en": "“big.step” exceeds the 64 KiB limit for this import.",
+      "de": "„big.step“ überschreitet die Grenze von 64 KiB für diesen Import."
+    },
+    {
+      "maximumBytes": 24576,
+      "en": "“big.step” exceeds the 24 KiB limit for this import.",
+      "de": "„big.step“ überschreitet die Grenze von 24 KiB für diesen Import."
+    }
+  ]
+}

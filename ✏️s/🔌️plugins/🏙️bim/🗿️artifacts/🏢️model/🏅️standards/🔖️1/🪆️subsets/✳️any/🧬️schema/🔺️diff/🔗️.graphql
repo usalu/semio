@@ -31,6 +31,7 @@ type ModelDiff {
   ceilings: [CeilingEntry!]
   zones: [ZoneEntry!]
   area_schemes: [AreaSchemeEntry!]
+  groups: [GroupEntry!]
   space_conditions: [SpaceConditionsEntry!]
   views: [ViewEntry!]
   sheets: [SheetEntry!]
@@ -88,7 +89,7 @@ type SpaceConditionsPatch {
 }
 
 type DimensionPatch {
-  storey: String
+  on: AnnotationHost
   anchors: [AnnotationAnchor!]
   angle: Float
   offset: Float
@@ -98,7 +99,7 @@ type DimensionPatch {
 }
 
 type TagPatch {
-  storey: String
+  on: AnnotationHost
   element: String
   category: TagCategory
   offset: Point2
@@ -106,7 +107,7 @@ type TagPatch {
 }
 
 type TextNotePatch {
-  storey: String
+  on: AnnotationHost
   position: Point2
   text: String
   rotation: Float
@@ -114,7 +115,7 @@ type TextNotePatch {
 }
 
 type LeaderPatch {
-  storey: String
+  on: AnnotationHost
   anchor: AnnotationAnchor
   offset: Point2
   text: String
@@ -548,6 +549,11 @@ type ZonePatch {
   occupancy_density: Float
 }
 
+type GroupPatch {
+  name: String
+  members: [String!]
+}
+
 type AreaSchemePatch {
   name: String
   measure: AreaMeasure
@@ -792,6 +798,13 @@ type ZoneEntry {
   entry: EntryKind!
   created: Zone
   patch: ZonePatch
+}
+
+type GroupEntry {
+  id: String!
+  entry: EntryKind!
+  created: Group
+  patch: GroupPatch
 }
 
 type AreaSchemeEntry {

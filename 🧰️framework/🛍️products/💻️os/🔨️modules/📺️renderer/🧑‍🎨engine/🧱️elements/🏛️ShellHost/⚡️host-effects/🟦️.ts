@@ -6,8 +6,12 @@
 import { startedTypedOperationV1 } from "../🏁️operation-settle/🟦️.ts";
 import { agentReplacementHeldTextV1, noteShellOperationCauseV1, refusesAgentReplacementV1 } from "../🚧️agent-replacement-guard/🟦️";
 import { shellDialogOriginIsCurrentV1, shellDialogSessionIsCurrentV1 } from "../🗨️dialog-origin/🟦️.ts";
-import { useCallback, useState } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { applyOnDemandRequestEffect } from "./🧭️on-demand-request/🟦️.ts";
+import { applyArtifactRequestEffect } from "./🗿️artifact-request-effect/🟦️.ts";
+import type { ShellPublicationV1 } from "../🛫️spawned-session/🟢️request-service-operation/🟦️.ts";
+import { createShellArtifactBridgeV1 } from "./🗿️artifact-request-effect/🌉️bridge/🟦️.ts";
+import { ARTIFACT_REQUEST_TOPIC_V1 } from "../../../../../🔌️plugin/🗿️artifact-access/🟦️.ts";
 import { type Effect, resolveUiDirtyScope, type UiDirtyScope } from "@semio-tech/framework";
 import type { EffectInvocationSink } from "../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 // #region 🔌️Adapters
@@ -47,6 +51,7 @@ import {
 } from "../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { parsePanelState } from "../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { clipboardWriteFragmentFromEffect, writeSystemClipboardText } from "../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1 } from "../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
 // #endregion 🔌️Adapters
 import {
   captureSpaceArtifactCreationCatalogAuthorityV1,
@@ -90,9 +95,12 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
     writeToolRegister, activeWindowIdRef, shellStateRef, resolvedTargetViewState,
     applyHostEffectsRef, refreshUi, refreshSpawnedUi, ensureSpawnedPlugin, requestServiceOperation, hostPorts
   } = core;
+  const installPluginRef = useRef(core.installPlugin);
+  installPluginRef.current = core.installPlugin;
+  const [artifactAccess] = useState(() => hostPorts?.artifactAccess?.(createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spawnedAppsRef, openDocumentSessionsRef, historyStore, applyHistoryPatch, applyHostEffectsRef, captureProgramEffectOwner, localCatalogRef: core.localCatalogRef, localDataDir: core.localDataDir, readLocalDocumentRef: core.readLocalDocumentRef, writeLocalDocumentRef: core.writeLocalDocumentRef, recordLocalCatalogRef: core.recordLocalCatalogRef, openDocumentRef: core.openDocumentRef, closeDocumentRef: core.closeDocumentRef, documentAttachmentLane: core.documentAttachmentLane, catalog: core.catalog, installPlugin: (pluginId, rebuiltAt, signal) => installPluginRef.current(pluginId, rebuiltAt, signal), pluginOpInFlightRef: core.pluginOpInFlightRef, refreshUiRef: core.refreshUiRef })));
   const [selectedFileOperations] = useState(() => new SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>());
   const applyHostEffects = useCallback(
-    async (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<typeof captureEffectOwner>, windowViewInputBody?: string) => {
+    async (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<typeof captureEffectOwner>, windowViewInputBody?: string, observe?: (publication: ShellPublicationV1) => void) => {
       const effectOrigin = effectOwner.presentation;
       if (effects.length === 0 && sealedInstancesRef.current.sealed(effectOwner.plugin, baseSession.pluginId, baseSession.instanceId)) return;
       if (dropForSealedInstance(effectOwner.plugin, baseSession, "host effects", `${effects.length} effect(s)`)) return;
@@ -100,14 +108,17 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         showTransientNoticeRef.current(agentReplacementHeldTextV1(uiLocaleRef.current), "warning");
         return;
       }
-      const applyDeferredResponse: EffectInvocationSink = async (response, target) => {
+      const applyResponseAs = (owner: ReturnType<typeof captureEffectOwner>): EffectInvocationSink => async (response, target) => {
         applyHistoryPatch(response.historyPatch, false, { pluginId: target.pluginId, instanceId: target.instanceId });
         applyLeftoverInteractionView(response.output);
         const started = startedTypedOperationV1(response.output);
-        if (started) noteShellOperationCauseV1(target.pluginId, target.instanceId, started.operation, effectOwner.inputSeq);
-        await applyHostEffects(response.requestedEffects ?? [], target, resolveUiDirtyScope(response.uiScope), effectOwner);
+        if (started) noteShellOperationCauseV1(target.pluginId, target.instanceId, started.operation, owner.inputSeq);
+        await applyHostEffects(response.requestedEffects ?? [], target, resolveUiDirtyScope(response.uiScope), owner);
       };
+      const applyDeferredResponse = applyResponseAs(effectOwner);
       let nextViewState = baseSession.viewState;
+      let provable = effects.every((effect) => effect === "requestSync" || "notify" in effect || "downloadMediaExport" in effect || "loadDocument" in effect);
+      const published = () => { if (provable && isCurrentEffectOwner(effectOwner)) observe?.("applied"); };
       for (const effect of effects) {
         if (!isCurrentEffectOwner(effectOwner)) { reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }
         if (effect === "requestSync") continue;
@@ -117,7 +128,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         }
         if ("clipboardWrite" in effect) {
           clipboardFragmentRef.current = clipboardWriteFragmentFromEffect(effect);
-          void writeSystemClipboardText(clipboardFragmentRef.current);
+          void writeSystemClipboardText(clipboardFragmentRef.current, (notice) => showTransientNoticeRef.current(mediaClipboardNoticeTextV1(notice, uiLocaleRef.current), "warning", mediaClipboardNoticeCodeV1(notice)));
           continue;
         }
         if ("setPanel" in effect) {
@@ -140,6 +151,10 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           applyOpenDialogEffect({ shellStateRef, spawnedAppsRef, makeOwnedDialog, liveDialogRef, dispatch, effect, baseSession, effectOrigin });
           continue;
         }
+        if ("publishEvent" in effect && effect.publishEvent.topic === ARTIFACT_REQUEST_TOPIC_V1) {
+          applyArtifactRequestEffect({ loadedPluginsRef, sessionRef, spawnedAppsRef, isCurrentEffectOwner, captureProgramEffectOwner, resolvedTargetViewState, catalog, port: artifactAccess, effect, baseSession, applyResponseAs, effectOwner });
+          continue;
+        }
         if ("publishEvent" in effect && applyOnDemandRequestEffect(effect)) continue;
         if ("navigate" in effect) {
           navigateShellUri(effect.navigate.uri);
@@ -149,7 +164,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           const origin = effect.operationOrigin;
           const operation = origin === undefined ? undefined : { instanceId: origin.receiver, operation: origin.operation, generation: origin.generation };
           const loaded = await applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, selectedFileOperations, ...(operation === undefined ? {} : { operation }) });
-          if (!loaded) break;
+          if (!loaded) { provable = false; break; }
           continue;
         }
         if ("openExternalUrl" in effect) {
@@ -169,7 +184,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("requestFileOpen" in effect) {
-          await applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations });
+          await applyRequestFileOpenEffect({ uiTerminologyRef, showTransientNoticeRef, loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations });
           continue;
         }
         if ("dispatchAction" in effect) {
@@ -217,6 +232,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           const parent = spawnedAppsRef.current.find(entry => contributor.ownerId.startsWith(`${entry.pluginId}:${entry.instanceId}:`));
           if (parent) await refreshSpawnedUi(parent, primary.viewState, { kind: "full" });
         }
+        published();
         return;
       }
       const viewStateRewrittenByEffects = nextViewState !== baseSession.viewState;
@@ -233,7 +249,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
       });
       const refreshScope = hostEffectRefreshScopeV1(effects, uiScope ?? { kind: "full" }, nextSession.app.windowKinds.map((kind) => kind.bodyKey), windowViewInputBody);
       if (effectOwner.browserActor !== undefined) {
-        if (refreshScope.kind !== "none" && isCurrentEffectOwner(effectOwner)) effectOwner.browserActor.refresh(nextSession);
+        if (refreshScope.kind === "none" || isCurrentEffectOwner(effectOwner) && effectOwner.browserActor.refresh(nextSession)) published();
         return;
       }
       if (isSpawnedPluginSession) {
@@ -243,8 +259,9 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         const windowViewInputChanged = windowViewInputBody !== undefined;
         await refreshUi(nextSession, refreshScope, undefined, windowViewInputChanged || leftoverReplaceRefreshBodiesV1(), windowViewInputChanged || hostEffectsRewriteGuestRenderInputsV1(effects) || nextViewState !== baseSession.viewState);
       }
+      published();
     },
-    [applyHistoryPatch, applyLeftoverInteractionView, catalog,captureDialogOrigin, captureEffectOwner, dropForSealedInstance, isCurrentEffectOwner, loadDocumentPair, makeOwnedDialog, refreshHistorySnapshot, ensureSpawnedPlugin, loadedPlugins, navigateShellUri, refreshSpawnedUi, refreshUi, requestServiceOperation, resolvedTargetViewState, selectedFileOperations, session, writeUtilityRegister, writeToolRegister, spacePrograms, hostMode, hostPorts?.documentAccess],
+    [applyHistoryPatch, applyLeftoverInteractionView, catalog,captureDialogOrigin, captureEffectOwner, dropForSealedInstance, isCurrentEffectOwner, loadDocumentPair, makeOwnedDialog, refreshHistorySnapshot, ensureSpawnedPlugin, loadedPlugins, navigateShellUri, refreshSpawnedUi, refreshUi, requestServiceOperation, resolvedTargetViewState, selectedFileOperations, session, writeUtilityRegister, writeToolRegister, spacePrograms, hostMode, hostPorts?.documentAccess, hostPorts?.artifactAccess],
   );
   core.applyHostEffects = applyHostEffects;
   applyHostEffectsRef.current = applyHostEffects;

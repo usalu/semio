@@ -50,6 +50,9 @@ pub fn plugin() -> Result<Plugin<FlowApps>, PluginAssemblyError> {
         .activation(ActivationEvent::OnArtifactKind { kind: crate::artifacts::flow::artifact_kind().id })
         .execution(ExecutionMode::Isolated)
         .requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist flow graph edits to the open document".into(), optional: false })
+        .requests(CapabilityRequest { id: CapabilityId("registry-query".into()), scope: "plugin".into(), reason: "list the artifacts of the open space".into(), optional: false })
+        .requests(CapabilityRequest { id: CapabilityId("artifact-read".into()), scope: "plugin".into(), reason: "read and watch other artifacts of the open space".into(), optional: false })
+        .requests(CapabilityRequest { id: CapabilityId("artifact-write".into()), scope: "plugin".into(), reason: "create and update other artifacts of the open space".into(), optional: false })
         .canvas_runtime_assets()
         .try_build()
 }

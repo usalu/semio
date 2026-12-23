@@ -19,6 +19,9 @@ pub const KIND_AFFINE_GLYPH: f32 = 10.0;
 /// 🖼️ An image with its screen-space horizontal and vertical axes carried by the instance.
 pub const KIND_AFFINE_RASTER: f32 = 11.0;
 
+/// 🧱️ An affine image repeated over its quad: `uv` counts whole images and each texel is read unfiltered.
+pub const KIND_AFFINE_PATTERN: f32 = 12.0;
+
 /// 🌀️ Clockwise spinning + pulsing loading ring (see `UiInstance::loading_border` and `UI_SHADER`'s `kind == 6` branch).
 pub const KIND_LOADING_BORDER: f32 = 6.0;
 
@@ -101,6 +104,11 @@ impl UiInstance {
     /// 📷️ Preserves the sampled image's authored rotation, reflection, shear and scale.
     pub fn raster_affine(rect:[f32;4],uv_rect:[f32;4],alpha:f32,matrix:[f32;6])->Self {
         Self::raster(rect,uv_rect,alpha).affine(matrix,KIND_AFFINE_RASTER)
+    }
+
+    /// 🧱️ A repeated image under an affine map; `uv_rect` is `[u0, v0, u1, v1]` in image repeats.
+    pub fn pattern_affine(rect:[f32;4],uv_rect:[f32;4],alpha:f32,matrix:[f32;6])->Self {
+        Self::raster(rect,uv_rect,alpha).affine(matrix,KIND_AFFINE_PATTERN)
     }
 
     fn affine(mut self,matrix:[f32;6],kind:f32)->Self {

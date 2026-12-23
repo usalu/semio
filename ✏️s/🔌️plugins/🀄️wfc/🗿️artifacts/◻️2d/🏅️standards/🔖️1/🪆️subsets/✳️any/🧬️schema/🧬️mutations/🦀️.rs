@@ -17,7 +17,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 //#region 🔖️Mutations
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[mutations(snapshot = Wfc2dSnapshot, diff = Wfc2dDiff, schema = "wfc2d", reference = Wfc2dSnapshot, reference_diff = Wfc2dDiff)]
+#[mutations(snapshot = Wfc2dSnapshot, diff = Wfc2dDiff, schema = "wfc2d", reference = Wfc2dSnapshot, reference_diff = Wfc2dDiff, sync_bounded(SetSlotPins, SetSlotRestrictions, ReplaceContent))]
 pub enum Wfc2dMutation {
     ChangeSeed(crate::standards::v1::subsets::any::schema::mutations::change_seed::ChangeSeed),
     CreateSlot(crate::standards::v1::subsets::any::schema::mutations::create_slot::CreateSlot),
@@ -41,6 +41,9 @@ pub enum Wfc2dMutation {
     ChangeEdgeRelation(crate::standards::v1::subsets::any::schema::mutations::change_edge_relation::ChangeEdgeRelation),
     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
     RestrictSlot(crate::standards::v1::subsets::any::schema::mutations::restrict_slot::RestrictSlot),
+    SetSlotPins(crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::SetSlotPins),
+    ReplaceContent(crate::standards::v1::subsets::any::schema::mutations::replace_content::ReplaceContent),
+    SetSlotRestrictions(crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::SetSlotRestrictions),
 }
 #[path = "🎯️history-target/🦀️.rs"]
 mod history_target;
@@ -73,6 +76,9 @@ pub const KINDS: &[&str] = &[
     "change-edge-relation",
     "change-solver",
     "restrict-slot",
+    "set-slot-pins",
+    "replace-content",
+    "set-slot-restrictions",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations
@@ -166,6 +172,21 @@ pub fn pin_slot(id: String, tile_id: String) -> Wfc2dMutation {
 /// 🚧️ Builder of the `restrict_slot` leaf for this aggregate; an empty list lifts the restriction.
 pub fn restrict_slot(id: String, tile_ids: Vec<String>) -> Wfc2dMutation {
     crate::standards::v1::subsets::any::schema::mutations::restrict_slot::restrict_slot::<Wfc2dMutation>(id, tile_ids)
+}
+
+/// 🧲️ Builder of the `set_slot_pins` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn set_slot_pins(layout: String, pins: String) -> Wfc2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::set_slot_pins::<Wfc2dMutation>(layout, pins)
+}
+
+/// 🔁️ Builder of the `replace_content` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn replace_content(content: crate::standards::v1::subsets::any::schema::mutations::replace_content::Wfc2dContent) -> Wfc2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::replace_content::replace_content::<Wfc2dMutation>(content)
+}
+
+/// 🧱️ Builder of the `set_slot_restrictions` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+pub fn set_slot_restrictions(layout: String, tile_sets: String, slots: String) -> Wfc2dMutation {
+    crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::set_slot_restrictions::<Wfc2dMutation>(layout, tile_sets, slots)
 }
 
 /// 🏗️ Builder of the `resize_slot` leaf for this aggregate; the leaf builder stays generic over its aggregate.

@@ -5,12 +5,19 @@ resolver = "2"
 members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📐️geometry/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📐️geometry/🧵️work/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️paint-commands/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧵️work/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⚖️authoring-law/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/📦️packages/🦀️rust",
@@ -25,6 +32,12 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️media-bridge/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🥣️companion/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎯️selection/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️controls/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️content-render/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️descriptor/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust",
@@ -42,6 +55,10 @@ members = [
     "🔨️modules/🏠️host/🧰️owned/🔲️pixel-pipeline/📦️packages/🦀️rust",
     "🔨️modules/🏠️host/🧰️owned/🧭️navigation/📦️packages/🦀️rust",
     "🔨️modules/🏠️host/🧰️owned/🧱️retirement-bounds/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🗺️owned-map/📦️packages/🦀️rust",
 ]
 exclude = [
     "**/🏭️bridge/**",
@@ -194,6 +211,10 @@ path = "../../../../../🧰️framework/🛍️products/💻️os/🖥️host/�
 path = "../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust"
 package = "semio-framework-pack"
 
+[workspace.dependencies.semio-os-spr]
+path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📦️packages/🦀️rust"
+package = "semio-os-spr"
+
 [workspace.dependencies.semio-os-kernel]
 path = "../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust"
 package = "semio-os-kernel"
@@ -204,8 +225,26 @@ path = "../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/�
 [workspace.dependencies.semio-framework-pixels]
 path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-framework-pixels-adjust]
+path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/🎛️adjust/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-pixels-export]
+path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/📤️export/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-framework-pixels-gif]
 path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/🎞️gif/📥️decode/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-pixels-decode-turn]
+path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/🎟️decode-turn/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-pixels-bmp]
+path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/🧇️bmp/📥️decode/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-pixels-tiff]
+path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/🗂️tiff/📥️decode/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-pixels-webp]
+path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/🕸️webp/📥️decode/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-plugin]
 path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust"
@@ -284,6 +323,24 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️
 [workspace.dependencies.semio-s-artifact-raster-raster-mutations-pixels]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️pixels/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-content]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-content-work]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-content]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-content-render]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️content-render/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-draft-preview]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-controls]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️controls/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-raster-raster-selection]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎯️selection/📦️packages/🦀️rust"
 
@@ -311,11 +368,38 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️
 [workspace.dependencies.semio-s-artifact-raster-raster-editor-commands]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-geometry]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📐️geometry/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-geometry-work]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📐️geometry/🧵️work/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-pixels-resample]
+path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/🔁️resample/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-merge]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧵️work/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-view-aids]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-assembly]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-view]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-commands-paint]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️paint-commands/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-raster-raster-editor-commands-2]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-raster-raster-editor-modes]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-clipboard]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-raster-raster-editor-panels]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust"
@@ -370,3 +454,15 @@ redundant_clone = "warn"
 
 [workspace.dependencies.semio-s-artifact-raster-raster-import-ingress]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-io-tests]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🥣️companion/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-flatten-tests]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🧪️tests/🥣️companion/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-editor-commands-2-tests]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/🧪️tests/🥣️companion/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-raster-raster-owned-map]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🗺️owned-map/📦️packages/🦀️rust"

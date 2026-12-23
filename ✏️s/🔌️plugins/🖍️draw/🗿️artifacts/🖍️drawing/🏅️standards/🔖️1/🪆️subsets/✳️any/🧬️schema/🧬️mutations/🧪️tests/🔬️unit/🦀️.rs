@@ -391,3 +391,31 @@ async fn absorbing_layer_adds_survives_earlier_sibling_shifts() {
 async fn assert_mutation_inverse_sum_law_for(mutation: &DrawingMutation, base: &DrawingSnapshot) {
     protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(mutation, base).await;
 }
+
+#[test]
+fn image_size_fields_restore_the_asset_size_and_proportions() {
+    let mut document = default_drawing_document("image-size", None);
+    document.assets.insert("key", semio_s_artifact_draw_drawing_model::DrawingImageAsset { width: 4, height: 2, samples: vec![[0; 4]; 8].into() });
+    document.layers.push(semio_s_artifact_draw_drawing_model::create_drawing_image_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit("Image".to_string().into()).expect("nonempty authored identity"), "Image", "key"));
+    let id = semio_s_artifact_draw_drawing_model::layer_id(&document.layers[1]).to_string_owner();
+    for (field, expected) in [("imageReset", [4.0, 2.0]), ("imageProportions", [256.0, 128.0])] {
+        let operation = drawing_op_for_layer_field(&document, &id, field, &field_input(field, "true")).unwrap();
+        let DrawingMutation::UpdateImage(update) = operation else { panic!("image size must use the image mutation") };
+        assert_eq!([update.width, update.height], expected, "{field}");
+        assert!(drawing_op_for_layer_field(&document, &id, field, &field_input(field, "false")).is_none());
+    }
+}
+
+#[test]
+fn image_crop_fields_keep_the_pixel_scale_and_fill_keeps_the_frame() {
+    let mut document = default_drawing_document("image-crop", None);
+    document.assets.insert("key", semio_s_artifact_draw_drawing_model::DrawingImageAsset { width: 4, height: 2, samples: vec![[0; 4]; 8].into() });
+    document.layers.push(semio_s_artifact_draw_drawing_model::create_drawing_image_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit("Image".to_string().into()).expect("nonempty authored identity"), "Image", "key"));
+    let id = semio_s_artifact_draw_drawing_model::layer_id(&document.layers[1]).to_string_owner();
+    for (field, value, size, crop) in [("imageCropWidth", "2", [128.0, 256.0], [0.0, 0.0, 2.0, 2.0]), ("imageFill", "true", [256.0, 256.0], [1.0, 0.0, 2.0, 2.0])] {
+        let operation = drawing_op_for_layer_field(&document, &id, field, &field_input(field, value)).unwrap();
+        let DrawingMutation::UpdateImage(update) = operation else { panic!("image crop must use the image mutation") };
+        assert_eq!([update.width, update.height], size, "{field}");
+        assert_eq!(update.crop.map(|crop| crop.rectangle()), Some(crop), "{field}");
+    }
+}

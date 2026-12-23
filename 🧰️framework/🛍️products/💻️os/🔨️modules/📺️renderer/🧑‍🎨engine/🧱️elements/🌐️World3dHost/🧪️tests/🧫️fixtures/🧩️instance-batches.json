@@ -1,0 +1,44 @@
+{
+  "$comment": "🧩️ Language-neutral declaration of batched world-3d drawing: grouping, capacity steps, instance matrices (column major, unit quaternion x y z w), outline allowance and the EN/DE status line.",
+  "partition": {
+    "threshold": 2,
+    "chunk": 2,
+    "instances": [
+      { "id": "a", "meshId": "box" },
+      { "id": "b", "meshId": "pipe" },
+      { "id": "c", "meshId": "box", "disabled": true },
+      { "id": "d", "meshId": "box" },
+      { "id": "e", "meshId": "url" },
+      { "id": "f", "meshId": "box" },
+      { "id": "g", "meshId": "box", "smoothShading": false }
+    ],
+    "detailedIds": ["e"],
+    "batches": [
+      { "key": "0/00:box", "ids": ["a", "d"] },
+      { "key": "1/00:box", "ids": ["f"] },
+      { "key": "0/00:pipe", "ids": ["b"] },
+      { "key": "0/10:box", "ids": ["c"] },
+      { "key": "0/01:box", "ids": ["g"] }
+    ]
+  },
+  "schemaSizes": [65536, 262144, 327680],
+  "capacities": [[1, 64], [64, 64], [65, 128], [1000, 1024], [4096, 4096], [9000, 4096]],
+  "matrices": [
+    { "position": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1] },
+    { "position": [3, -2, 5], "rotation": [0, 0, 0, 1], "scale": [2, 3, 4] },
+    { "position": [1.5, 2, -7], "rotation": [0, 0, 0.7071067811865476, 0.7071067811865476], "scale": [4, 0.25, 0.25] },
+    { "position": [-1, 0, 2], "rotation": [0.5, 0.5, 0.5, 0.5], "scale": [1, 2, 3] },
+    { "position": [0, 9, 0], "rotation": [0, -0.6, 0.8, 0], "scale": [0.001, 1, 10] }
+  ],
+  "outlineSegments": [0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0],
+  "allowance": [
+    { "budget": 100, "batches": [[10, 4], [10, 4]], "allowed": [10, 10], "shown": 20, "total": 20 },
+    { "budget": 50, "batches": [[10, 4], [10, 4], [3, 0]], "allowed": [10, 2, 0], "shown": 12, "total": 20 },
+    { "budget": 3, "batches": [[10, 4]], "allowed": [0], "shown": 0, "total": 10 }
+  ],
+  "status": [
+    { "drawn": 65536, "total": 65536, "outlined": 65536, "outlinable": 65536, "en": null, "de": null },
+    { "drawn": 4096, "total": 65536, "outlined": 65536, "outlinable": 65536, "en": "Drawing 4,096 of 65,536 objects …", "de": "4.096 von 65.536 Objekten gezeichnet …" },
+    { "drawn": 327680, "total": 327680, "outlined": 174762, "outlinable": 327680, "en": "Outlines for 174,762 of 327,680 objects (graphics memory limit).", "de": "Umrisse für 174.762 von 327.680 Objekten (Grafikspeichergrenze)." }
+  ]
+}

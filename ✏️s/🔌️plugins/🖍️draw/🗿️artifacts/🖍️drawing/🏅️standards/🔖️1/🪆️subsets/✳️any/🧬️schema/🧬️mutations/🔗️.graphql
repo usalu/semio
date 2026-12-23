@@ -83,17 +83,37 @@ type ReplaceLayerFill {
 enum StrokeCap { butt round square }
 enum StrokeJoin { miter round bevel }
 
+enum StrokeAlignment { inside outside }
+enum StrokeArrowhead { arrow triangle circle square bar }
 type StrokeStyle {
   color: [Float!]!
   width: Float!
   cap: StrokeCap!
   join: StrokeJoin!
   dash: [Float!]
+  miterLimit: Float
+  dashOffset: Float
+  align: StrokeAlignment
+  startArrow: StrokeArrowhead
+  endArrow: StrokeArrowhead
+  paint: FillStyle
 }
 
 type ReplaceLayerStroke {
   layerId: String!
   stroke: StrokeStyle
+}
+
+# ✨️ Mirrors Rust `ReplaceLayerCompositing`; `DrawingCompositing` is declared by the artifact schema.
+type ReplaceLayerCompositing {
+  layerId: String!
+  compositing: DrawingCompositing
+}
+
+# 🧵️ Mirrors Rust `ReplaceTextPath`; `DrawingTextPath` is declared by the artifact schema.
+type ReplaceTextPath {
+  layerId: String!
+  path: DrawingTextPath
 }
 
 type SetLayerBooleanOperation {
@@ -141,6 +161,7 @@ type UpdateText {
   layerId: String!
   content: String!
   size: Float!
+  typography: DrawingTextTypography
 }
 
 union DrawingMutation =
@@ -152,6 +173,8 @@ union DrawingMutation =
   | UpdateLayerTransform
   | ReplaceLayerFill
   | ReplaceLayerStroke
+  | ReplaceLayerCompositing
+  | ReplaceTextPath
   | SetLayerBooleanOperation
   | UpdateLayerTraceParams
   | CreateLayer

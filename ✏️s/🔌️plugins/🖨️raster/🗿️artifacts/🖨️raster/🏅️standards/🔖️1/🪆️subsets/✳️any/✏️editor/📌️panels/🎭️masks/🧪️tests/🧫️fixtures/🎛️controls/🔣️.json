@@ -2,6 +2,7 @@
   "document": {
     "schema": "raster.document",
     "id": "mask-panel",
+    "canvas": { "x": -256.0, "y": -256.0, "width": 512, "height": 512 },
     "layers": [
       {
         "id": "group",

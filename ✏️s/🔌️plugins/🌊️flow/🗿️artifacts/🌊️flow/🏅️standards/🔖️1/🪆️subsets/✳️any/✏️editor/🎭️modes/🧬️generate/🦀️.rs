@@ -1,6 +1,7 @@
 //! 🧬️ Flow play app — the `generate` mode: explore parameter generations of the current fixture across
 //! three windows (generation list, input form, evaluated preview).
 
+use semio_plugin::ActionArgDef;
 use crate::editor::flow::editor_vocabulary::{FLOW_PLAY_WINDOW_GENERATE_FORM, FLOW_PLAY_WINDOW_GENERATE_PREVIEW, FLOW_PLAY_WINDOW_GENERATIONS};
 use crate::editor::flow::modes::generate::windows::{form, generations, preview};
 use semio_plugin::{create_default_layout, Axis};
@@ -29,10 +30,10 @@ pub fn definition() -> ModeDefinition {
         layout_id: None,
         commands: vec![
             mode_command("addGeneration", "Add Generation", "Generation hinzufügen", ActionKind::Mutation),
-            mode_command("removeGeneration", "Remove Generation", "Generation entfernen", ActionKind::Mutation),
+            mode_command("removeGeneration", "Remove Generation", "Generation entfernen", ActionKind::Mutation).with_args([ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation")).required().hidden()]),
             mode_command("selectGeneration", "Select Generation", "Generation auswählen", ActionKind::View),
-            mode_command("renameGeneration", "Rename Generation", "Generation umbenennen", ActionKind::Mutation),
-            mode_command("updateGenerationValues", "Update Generation Values", "Generationswerte aktualisieren", ActionKind::Mutation),
+            mode_command("renameGeneration", "Rename Generation", "Generation umbenennen", ActionKind::Mutation).with_args([ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation")).required().hidden(), ActionArgDef::text("name", LocalizedLabel::native("New Name", "Neuer Name")).required().hidden()]),
+            mode_command("updateGenerationValues", "Update Generation Values", "Generationswerte aktualisieren", ActionKind::Mutation).with_args([ActionArgDef::text("generationId", LocalizedLabel::native("Generation", "Generation")).describe(LocalizedLabel::native("Defaults to the selected generation.", "Vorgabe ist die ausgewählte Generation.")).hidden(), ActionArgDef::text("questionId", LocalizedLabel::native("Question", "Frage")).required().hidden(), ActionArgDef::index("fieldIndex", LocalizedLabel::native("Field Index", "Feldindex")).hidden(), ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")).required().hidden()]),
         ],
     }
 }

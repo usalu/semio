@@ -411,6 +411,7 @@ pub struct NaturalSourceWireAck {
     pub phase: NaturalSourceWirePhase,
     pub page_index: Option<u32>,
     pub result: NaturalSourceWireResult,
+    pub notice: Option<Vec<u8>>,
 }
 }
 semio_framework_value::native_json_codec!{

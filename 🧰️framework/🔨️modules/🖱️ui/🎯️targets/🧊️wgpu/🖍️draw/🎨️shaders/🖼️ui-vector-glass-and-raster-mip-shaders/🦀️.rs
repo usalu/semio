@@ -43,7 +43,7 @@ struct VertexOutput {
 fn vs_main(vertex: VertexInput, instance: InstanceInput) -> VertexOutput {
 var out: VertexOutput;
 let kind = i32(instance.params.z + 0.5);
-let affine = kind == 10 || kind == 11;
+let affine = kind == 10 || kind == 11 || kind == 12;
 let pos = select(instance.rect.xy + vertex.corner * instance.rect.zw, instance.rect.xy + vertex.corner.x * instance.rect.zw + vertex.corner.y * instance.params.xy, affine);
 let ndc = (pos / globals.screen_size) * 2.0 - vec2<f32>(1.0, 1.0);
 out.clip_position = vec4<f32>(ndc.x, -ndc.y, 0.0, 1.0);
@@ -159,6 +159,11 @@ if (kind == 4 || kind == 5 || kind == 11) {
         coverage = 1.0 - smoothstep(-1.0, 0.0, dist);
     }
     return vec4<f32>(icon.rgb * in.color.rgb, icon.a * in.color.a * coverage);
+}
+if (kind == 12) {
+    let extent = vec2<i32>(textureDimensions(icon_atlas));
+    let texel = textureLoad(icon_atlas, min(vec2<i32>(fract(in.uv) * vec2<f32>(extent)), extent - vec2<i32>(1)), 0);
+    return vec4<f32>(texel.rgb * in.color.rgb, texel.a * in.color.a);
 }
 if (kind == 3) {
     return in.color;

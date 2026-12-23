@@ -108,7 +108,7 @@ pub fn world3d_working_plane_pick(session: &WorldSessionState, camera: &WorldCam
 }
 
 /// 📍️ Captures a bounded working-plane point with the explicit window and scene addresses.
-pub fn plan_world3d_engagement_pointer(session: &WorldSessionState, camera: &WorldCameraState, selection: &WorldSelectionState, intent: &semio_os_infinite_world_model::WorldInteractionIntent) -> Option<WorldInteractionPlan> {
+pub fn plan_world3d_engagement_pointer(session: &WorldSessionState, camera: &WorldCameraState, selection: &WorldSelectionState, intent: &semio_os_infinite_world_model::WorldInteractionIntent, drag: Option<(Option<[f64; 3]>, f64)>) -> Option<WorldInteractionPlan> {
     let (kind, action_id) = match (intent.phase, intent.down) {
         (semio_os_infinite_world_model::WorldInteractionPhase::PointerButton, true) => (WorldFlatActionKind::EngagementPointerDown, "worldPointerDown"),
         (semio_os_infinite_world_model::WorldInteractionPhase::PointerButton, false) => (WorldFlatActionKind::EngagementPointerUp, "worldPointerUp"),
@@ -120,13 +120,22 @@ pub fn plan_world3d_engagement_pointer(session: &WorldSessionState, camera: &Wor
     {
         return None;
     }
-    let ([x, y, z], units_per_pixel) = world3d_working_plane_pick(session, camera, &selection.engagement_plane, intent.x, intent.y)?;
+    let revision = drag.map_or(0.0, |(_, revision)| revision);
+    let ground = world3d_working_plane_pick(session, camera, &selection.engagement_plane, intent.x, intent.y);
+    let (point, units_per_pixel) = match drag {
+        None => ground.map(|(position, span)| (Some(position.map(f64::from)), span))?,
+        Some((on_axis, _)) => {
+            pointer_in_pick_rect(session, intent.x, intent.y)?;
+            (on_axis, ground.map_or(0.0, |(_, span)| span))
+        }
+    };
+    let [x, y, z] = point.unwrap_or_default();
     let mut plan = WorldInteractionPlan::new(session.interaction_revision, intent.generation);
     let controller = plan.push_string(&session.controller_id)?;
     let surface = plan.push_string(&session.surface_id)?;
     let window = plan.push_string(window)?;
     let mut numbers = [0.0; 10];
-    numbers[..8].copy_from_slice(&[x.into(), y.into(), z.into(), units_per_pixel.into(), u8::from(intent.shift).into(), u8::from(intent.ctrl).into(), u8::from(intent.alt).into(), u8::from(intent.meta).into()]);
+    numbers.copy_from_slice(&[x, y, z, units_per_pixel.into(), u8::from(intent.shift).into(), u8::from(intent.ctrl).into(), u8::from(intent.alt).into(), u8::from(intent.meta).into(), u8::from(point.is_none()).into(), revision]);
     plan.push_action(WorldFlatAction { kind, strings: [Some(controller), Some(surface), Some(window), None, None, None, None, None], numbers }).then_some(plan)
 }
 
@@ -186,7 +195,7 @@ pub fn publish_world3d_engagement_pointer(session: &WorldSessionState, selection
         return Ok(false);
     }
     let modifiers = ["shiftKey", "ctrlKey", "altKey", "metaKey"];
-    let mut bytes = semio_ui_action::checked_action_string_bytes(&[controller, action_id, "surfaceId", surface, "windowId", window, "pane", pane, "position", "unitsPerPixel"])?;
+    let mut bytes = semio_ui_action::checked_action_string_bytes(&[controller, action_id, "surfaceId", surface, "windowId", window, "pane", pane, "position", "revision", "unitsPerPixel"])?;
     bytes += semio_ui_action::checked_action_string_bytes(&modifiers)?;
     let mut reservation = input.reserve_action(controller, action_id, bytes)?;
     let builder = reservation.builder();
@@ -194,9 +203,12 @@ pub fn publish_world3d_engagement_pointer(session: &WorldSessionState, selection
     builder.string(Some("surfaceId"), surface)?;
     builder.string(Some("windowId"), window)?;
     builder.string(Some("pane"), pane)?;
+    builder.number(Some("revision"), action.numbers[9])?;
     builder.begin_array(Some("position"))?;
-    for value in &action.numbers[0..3] {
-        builder.number(None, *value)?;
+    if action.numbers[8] == 0.0 {
+        for value in &action.numbers[0..3] {
+            builder.number(None, *value)?;
+        }
     }
     builder.end_container()?;
     builder.number(Some("unitsPerPixel"), action.numbers[3])?;

@@ -7,8 +7,8 @@
     "reuse": { "en": "General Building", "de": "Allgemeines Gebäude" }
   },
   "description": {
-    "native": { "en": "General building typologies and canonical construction actions.", "de": "Allgemeine Gebäudetypologien und kanonische Konstruktionsaktionen." },
-    "reuse": { "en": "General building typologies and canonical construction actions.", "de": "Allgemeine Gebäudetypologien und kanonische Konstruktionsaktionen." }
+    "native": { "en": "General building typologies and their placement interactions.", "de": "Allgemeine Gebäudetypologien und ihre Platzierungsinteraktionen." },
+    "reuse": { "en": "General building typologies and their placement interactions.", "de": "Allgemeine Gebäudetypologien und ihre Platzierungsinteraktionen." }
   },
-  "kinds": ["action", "typology"]
+  "kinds": ["typology"]
 }

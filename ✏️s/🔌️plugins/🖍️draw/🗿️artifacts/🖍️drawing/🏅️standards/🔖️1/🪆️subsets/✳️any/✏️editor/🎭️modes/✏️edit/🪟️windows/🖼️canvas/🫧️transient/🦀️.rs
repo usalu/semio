@@ -9,9 +9,12 @@ pub struct DrawingCanvasWindowTransient {
     pub trace_pointer_generation: u64,
     pub trace_pointer_completed_work: u64,
     pub trace_pointer_pending_work: u64,
+    pub style_clipboard: String,
+    /// 🔤️ The open text draft as JSON, empty when nothing is being typed.
+    pub text_edit: String,
 }
 
-semio_framework_value::artifact_retire_struct!(DrawingCanvasWindowTransient { engagement_input, trace_pointer_generation, trace_pointer_completed_work, trace_pointer_pending_work });
+semio_framework_value::artifact_retire_struct!(DrawingCanvasWindowTransient { engagement_input, trace_pointer_generation, trace_pointer_completed_work, trace_pointer_pending_work, style_clipboard, text_edit });
 
 semio_plugin::transient_root! {
     state: DrawingCanvasWindowTransient,
@@ -23,7 +26,7 @@ semio_plugin::transient_root! {
     payload_schema: "drawing.canvas-window.transient",
     envelope: "s.draw.drawing.canvas-window.transient",
     extension: "drawingcanvaswindowtransient",
-    fields: { engagement_input: String, trace_pointer_generation: u64, trace_pointer_completed_work: u64, trace_pointer_pending_work: u64 },
+    fields: { engagement_input: String, trace_pointer_generation: u64, trace_pointer_completed_work: u64, trace_pointer_pending_work: u64, style_clipboard: String, text_edit: String },
 }
 
 semio_plugin::window_transient_owners! {

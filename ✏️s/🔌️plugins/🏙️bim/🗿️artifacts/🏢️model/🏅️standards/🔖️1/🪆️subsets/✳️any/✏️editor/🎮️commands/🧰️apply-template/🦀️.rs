@@ -22,7 +22,7 @@ pub struct ApplyTemplate {
 pub fn handle(payload: &ApplyTemplate, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let snapshot = doc.snapshot;
     let template = snapshot.property_templates.get(payload.template.trim()).ok_or_else(|| fault("bim.template.target-missing", format!("the property template '{}' does not exist", payload.template)))?;
-    let listed = ctx.named(&payload.ids);
+    let listed = ctx.named(&payload.ids)?;
     let ids = elements_of(snapshot, &listed, &ctx.selected);
     if ids.is_empty() {
         return Err(fault("bim.property.target-missing", "no element to describe among the targets"));

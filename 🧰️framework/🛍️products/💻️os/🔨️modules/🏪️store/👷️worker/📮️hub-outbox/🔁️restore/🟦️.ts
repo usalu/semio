@@ -1,0 +1,106 @@
+/** 🔁️ Binds an open document to the durable outbox and puts what an earlier page left unacknowledged back in front of the
+ * outbox. A hub document is bound at `Welcome`, when the signed-in user is known and before the canonical pair is applied, so
+ * the pair's install replays the restored edits; a folder document is bound at open and restored after its first read. */
+import type { ExactWireMutationEnvelope, MutationEnvelope } from "@semio-tech/framework-replication";
+import { acceptBrowserSessionAuthority, browserSessionAuthority, hubSessionCapability, hubSessionFetch } from "../../🔐️hub-session/🟦️.ts";
+import { type ArtifactState, emitEvent } from "../../🧾️document-state/🟦️.ts";
+import { documentBackboneMessageFromDomain, opaqueEnvelopeFromWire } from "../../🌉️wire-bridge/🟦️.ts";
+import { browserBlobStore } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
+import { durableOutbox, type DurableRecord } from "../🗄️durable/🟦️.ts";
+import { atomicEditBackbone, bindDurableOutbox, durableOutboxBound, restoreToOutbox } from "../🟦️.ts";
+import { restoreAtomicHubEdit } from "../../📦️atomic-hub-group/🟦️.ts";
+import { hubBinding } from "../../🧩️actor-wire-helpers/🟦️.ts";
+import { setStatus, folderBinding } from "../../🚦️document-status/🟦️.ts";
+import { type AtomicEdit } from "../../📦️atomic-hub-group/🚿️queue/🟦️.ts";
+
+type Group = Readonly<{ id: string; size: number; parts?: readonly Uint8Array[] }>;
+type Payload = Readonly<{ exact: ExactWireMutationEnvelope; group?: Group }> | Readonly<{ domain: MutationEnvelope }>;
+let shared: ReturnType<typeof durableOutbox> | undefined;
+const outbox = () => (globalThis.indexedDB === undefined ? undefined : (shared ??= durableOutbox({ factory: indexedDB, locks: globalThis.navigator?.locks, blobs: browserBlobStore({ factory: indexedDB }) })));
+
+async function sessionUser(state: ArtifactState): Promise<string | undefined> {
+  if (browserSessionAuthority === null && hubSessionCapability !== undefined) {
+    await hubSessionFetch("/auth/sessions/me", { method: "GET" }, { timeoutMs: 2_000, signal: state.docAbort.signal, accept: (response, admission) => acceptBrowserSessionAuthority(response, admission, state.docAbort.signal) }).catch(() => undefined);
+  }
+  return browserSessionAuthority?.userId;
+}
+
+function bind(state: ArtifactState, user: string): void {
+  if (durableOutboxBound(state)) return;
+  const writer = outbox()!.writer({ user, document: state.runtimeKey }, ({ fault }) => {
+    if (fault !== undefined) setStatus(state, { writeFailure: { code: "edit-not-stored" } });
+    else if (state.status.writeFailure?.code === "edit-not-stored") setStatus(state, { writeFailure: undefined });
+  });
+  bindDurableOutbox(state, writer);
+  state.docAbort.signal.addEventListener("abort", () => void writer.close(), { once: true });
+}
+
+function revive(state: ArtifactState, record: DurableRecord): MutationEnvelope {
+  const payload = record.payload as Payload;
+  if ("domain" in payload) return payload.domain;
+  const envelope = opaqueEnvelopeFromWire(payload.exact);
+  state.exactLocalEnvelopes.set(envelope, { envelope: payload.exact, bytes: 0, messages: 0 });
+  return envelope;
+}
+
+type Restored = Readonly<{ singles: readonly MutationEnvelope[]; edits: readonly AtomicEdit[] }>;
+
+/** 🧷️ Takes back stored atomic groups whole; a group with a missing row stays stored, unsent and reported. */
+function restoreEdits(state: ArtifactState, records: readonly DurableRecord[], replayed: boolean): AtomicEdit[] {
+  const groups = new Map<string, DurableRecord[]>();
+  for (const record of records) {
+    const group = (record.payload as { group?: Group }).group;
+    if (group) groups.set(group.id, [...(groups.get(group.id) ?? []), record]);
+  }
+  const edits: AtomicEdit[] = [];
+  for (const [editId, members] of groups) {
+    const { size } = (members[0]!.payload as { group: Group }).group;
+    const parts = members.map(record => (record.payload as { group: Group }).group.parts).find(found => found !== undefined);
+    if (members.length !== size || parts === undefined) {
+      setStatus(state, { writeFailure: { code: "edit-not-stored" } });
+      continue;
+    }
+    const edit = { editId, rows: members.map(record => revive(state, record)), parts };
+    if (hubBinding(state.config) !== null && !restoreAtomicHubEdit(state, edit)) continue;
+    state.pendingMutations.push(...edit.rows);
+    if (replayed) for (const record of members) state.ingestedMutationIds.add(record.id);
+    edits.push(edit);
+  }
+  return edits;
+}
+
+async function adopt(state: ArtifactState, replayed: boolean): Promise<Restored> {
+  const records = await durableOutboxBound(state)!.adopt().catch(error => {
+    console.error("[backbone-worker] the durable outbox could not be read", state.config.documentId, error);
+    setStatus(state, { writeFailure: { code: "edit-not-stored" } });
+    return [];
+  });
+  const singles = restoreToOutbox(state, records.filter(record => !(record.payload as { group?: Group }).group).map(record => revive(state, record)), replayed);
+  const edits = restoreEdits(state, records, replayed);
+  if (singles.length || edits.length) setStatus(state, { pendingMutations: state.pendingMutations.length });
+  return { singles, edits };
+}
+
+/** ⏱️ Answers `undefined` without yielding where the runtime has no IndexedDB, so frame handling keeps its turn order. */
+export function restoreHubOutbox(state: ArtifactState, replayed: boolean): Promise<void> | undefined {
+  return outbox() && restore(state, replayed);
+}
+
+async function restore(state: ArtifactState, replayed: boolean): Promise<void> {
+  const user = await sessionUser(state);
+  if (state.closed) return;
+  if (user === undefined) return setStatus(state, { writeFailure: { code: "edit-not-stored" } });
+  if (!durableOutboxBound(state) && state.status.writeFailure?.code === "edit-not-stored") setStatus(state, { writeFailure: undefined });
+  bind(state, user);
+  await adopt(state, replayed);
+}
+
+export async function restoreFolderOutbox(state: ArtifactState): Promise<void> {
+  if (!outbox() || folderBinding(state.config) === null) return;
+  bind(state, "local");
+  while (!state.folderBootstrapped && !state.docAbort.signal.aborted) await new Promise(resolve => setTimeout(resolve, 25));
+  if (state.docAbort.signal.aborted) return;
+  const { singles, edits } = await adopt(state, true);
+  if (singles.length) emitEvent(state, { kind: "documentBackbone", message: documentBackboneMessageFromDomain(state, singles) });
+  for (const message of edits.flatMap(atomicEditBackbone)) emitEvent(state, { kind: "documentBackbone", message });
+}

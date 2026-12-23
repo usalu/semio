@@ -1,0 +1,24 @@
+{
+  "fill": [
+    { "name": "wide picture in a square frame", "asset": [400, 200], "frame": [100, 100], "expected": { "crop": [100, 0, 200, 200], "offset": [0, 0], "size": [100, 100] } },
+    { "name": "tall picture in a wide frame", "asset": [100, 400], "frame": [200, 100], "expected": { "crop": [0, 175, 100, 50], "offset": [0, 0], "size": [200, 100] } },
+    { "name": "matching aspect needs no crop", "asset": [400, 200], "frame": [100, 50], "expected": { "crop": null, "offset": [0, 0], "size": [100, 50] } }
+  ],
+  "fit": [
+    { "name": "wide picture in a square frame", "asset": [400, 200], "frame": [100, 100], "expected": { "crop": null, "offset": [0, 25], "size": [100, 50] } },
+    { "name": "tall picture in a square frame", "asset": [200, 400], "frame": [100, 100], "expected": { "crop": null, "offset": [25, 0], "size": [50, 100] } }
+  ],
+  "reset": [{ "asset": [640, 480], "expected": { "crop": null, "offset": [0, 0], "size": [640, 480] } }],
+  "resize": [
+    { "name": "left edge inwards", "asset": [400, 200], "crop": null, "frame": [200, 100], "handle": 7, "delta": [50, 9], "expected": { "crop": [100, 0, 300, 200], "offset": [50, 0], "size": [150, 100] } },
+    { "name": "bottom right corner inwards", "asset": [400, 200], "crop": null, "frame": [200, 100], "handle": 4, "delta": [-100, -50], "expected": { "crop": [0, 0, 200, 100], "offset": [0, 0], "size": [100, 50] } },
+    { "name": "outwards stops at the picture", "asset": [400, 200], "crop": [100, 50, 200, 100], "frame": [100, 50], "handle": 0, "delta": [-500, -500], "expected": { "crop": [0, 0, 300, 150], "offset": [-50, -25], "size": [150, 75] } },
+    { "name": "back to the whole picture drops the crop", "asset": [400, 200], "crop": [0, 0, 200, 200], "frame": [100, 100], "handle": 3, "delta": [1000, 0], "expected": { "crop": null, "offset": [0, 0], "size": [200, 100] } },
+    { "name": "never below one source pixel", "asset": [400, 200], "crop": null, "frame": [200, 100], "handle": 3, "delta": [-1000, 0], "expected": { "crop": [0, 0, 1, 200], "offset": [0, 0], "size": [0.5, 100] } }
+  ],
+  "pan": [
+    { "name": "drag right shows what is left", "asset": [400, 200], "crop": [100, 0, 200, 200], "frame": [100, 100], "delta": [20, 0], "expected": { "crop": [60, 0, 200, 200], "offset": [0, 0], "size": [100, 100] } },
+    { "name": "stops at the edge", "asset": [400, 200], "crop": [100, 0, 200, 200], "frame": [100, 100], "delta": [-900, 30], "expected": { "crop": [200, 0, 200, 200], "offset": [0, 0], "size": [100, 100] } }
+  ],
+  "source": [{ "asset": [400, 200], "crop": [100, 50, 200, 100], "frame": [100, 50], "expected": [-50, -25, 200, 100] }]
+}

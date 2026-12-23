@@ -1,0 +1,19 @@
+{
+  "layers": [
+    { "id": "back", "visible": true, "locked": false },
+    { "id": "hidden", "visible": false, "locked": false },
+    { "id": "locked", "visible": true, "locked": true },
+    { "id": "group", "visible": true, "locked": false, "children": [
+      { "id": "child", "visible": true, "locked": false }
+    ] },
+    { "id": "front", "visible": true, "locked": false }
+  ],
+  "selectAll": ["back", "group", "front"],
+  "invert": [
+    { "selected": [], "expected": ["back", "group", "front"] },
+    { "selected": ["back"], "expected": ["group", "front"] },
+    { "selected": ["child"], "expected": ["back", "front"] },
+    { "selected": ["locked", "hidden"], "expected": ["back", "group", "front"] },
+    { "selected": ["back", "group", "front"], "expected": [] }
+  ]
+}

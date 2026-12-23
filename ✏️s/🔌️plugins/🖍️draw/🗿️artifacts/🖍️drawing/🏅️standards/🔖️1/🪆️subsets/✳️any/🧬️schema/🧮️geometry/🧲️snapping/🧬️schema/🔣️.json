@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/s/draw/geometry/snapping",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["boxes", "points", "anchors", "grid", "tolerance", "zoom"],
+  "properties": {
+    "boxes": { "type": "array", "items": { "$ref": "#/definitions/quad" } },
+    "points": { "type": "array", "items": { "$ref": "#/definitions/pair" } },
+    "anchors": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "array", "items": { "type": "number" } } },
+    "grid": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "moving": { "$ref": "#/definitions/quad" },
+    "tolerance": { "type": "number", "minimum": 0 },
+    "zoom": { "type": "number", "exclusiveMinimum": 0 }
+  },
+  "definitions": {
+    "pair": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+    "quad": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } }
+  }
+}

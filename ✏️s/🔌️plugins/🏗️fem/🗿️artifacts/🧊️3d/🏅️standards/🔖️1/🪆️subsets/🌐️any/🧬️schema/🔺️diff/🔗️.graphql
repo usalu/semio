@@ -10,6 +10,7 @@ type Fem3dDiff {
   loadCases: Fem3dLoadCasesDelta @state(class: ARTIFACT)
   combinations: Fem3dCombinationsDelta @state(class: ARTIFACT)
   analysis: Fem3dAnalysisPatch @state(class: ARTIFACT)
+  mesh: FemMeshSettings @state(class: ARTIFACT)
 }
 
 type Fem3dNodeRemoval {
@@ -274,6 +275,13 @@ type Fem3dAnalysisPatch {
   modalCount: Int
   bucklingCount: Int
   deformationScale: Float
+  solver: FemSolver
+  tolerance: Float
+  maxIterations: Int
+  preconditioner: FemPreconditioner
+  residualLimit: Float
+  eigenTolerance: Float
+  eigenMaxIterations: Int
 }
 
 # 🧱️ Sparse material changes preserve independent fields.
@@ -283,6 +291,7 @@ type Fem3dMaterialPatch {
   nu: Float
   rho: Float
   g: Float
+  alpha: Float
 }
 
 type Fem3dNodePatch {
@@ -322,6 +331,14 @@ type Fem3dSupportPatch {
   rx: Boolean
   ry: Boolean
   rz: Boolean
+  springTx: Float
+  springTy: Float
+  springTz: Float
+  springRx: Float
+  springRy: Float
+  springRz: Float
+  faceSolidId: String
+  faceIndex: Int
 }
 
 type Fem3dElementPatch {
@@ -333,10 +350,15 @@ type Fem3dElementPatch {
   roll: Float
 }
 
-union Fem3dLoadPatch = Fem3dNodalLoadPatch | Fem3dMemberUdlLoadPatch | Fem3dAreaLoadPatch
+union Fem3dLoadPatch = Fem3dNodalLoadPatch | Fem3dMemberUdlLoadPatch | Fem3dAreaLoadPatch | Fem3dFaceLoadPatch | Fem3dPointLoadPatch | Fem3dThermalLoadPatch | Fem3dMemberThermalLoadPatch | Fem3dPrescribedLoadPatch
 type Fem3dNodalLoadPatch { kind: String! nodeId: String dof: FemDof value: Float }
 type Fem3dMemberUdlLoadPatch { kind: String! elementId: String wx: Float wy: Float wz: Float }
 type Fem3dAreaLoadPatch { kind: String! solidId: String pressure: Float }
+type Fem3dFaceLoadPatch { kind: String! solidId: String face: Int fx: Float fy: Float fz: Float }
+type Fem3dPointLoadPatch { kind: String! solidId: String x: Float y: Float z: Float fx: Float fy: Float fz: Float }
+type Fem3dThermalLoadPatch { kind: String! solidId: String deltaT: Float }
+type Fem3dMemberThermalLoadPatch { kind: String! elementId: String deltaT: Float }
+type Fem3dPrescribedLoadPatch { kind: String! nodeId: String dof: FemDof value: Float }
 """🗂️ Shared keyed MapDelta wire with finite numeric set payloads."""
 scalar Fem3dCombinationTermsDelta
 type Fem3dCombinationPatch { name: String terms: Fem3dCombinationTermsDelta }

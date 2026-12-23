@@ -1,0 +1,1401 @@
+{
+ "operators": [
+  {
+   "id": "test.echo",
+   "behaviour": "echo",
+   "inputs": [
+    {
+     "name": "a"
+    },
+    {
+     "name": "b",
+     "default": 7
+    },
+    {
+     "name": "c",
+     "default": {
+      "$schema": "text",
+      "value": "fallback"
+     }
+    }
+   ]
+  },
+  {
+   "id": "test.join",
+   "behaviour": "echo",
+   "inputs": [],
+   "variadic": {
+    "slot": "values",
+    "min": 0
+   }
+  },
+  {
+   "id": "test.list",
+   "behaviour": "echo",
+   "inputs": [
+    {
+     "name": "items",
+     "cardinality": "*"
+    }
+   ]
+  },
+  {
+   "id": "test.pair",
+   "behaviour": "echo",
+   "inputs": [
+    {
+     "name": "items",
+     "cardinality": "2"
+    }
+   ]
+  },
+  {
+   "id": "test.typed",
+   "behaviour": "echo",
+   "inputs": [
+    {
+     "name": "a"
+    }
+   ],
+   "schemas": [
+    "text"
+   ]
+  },
+  {
+   "id": "test.fail",
+   "behaviour": "fail",
+   "inputs": [
+    {
+     "name": "a"
+    }
+   ]
+  },
+  {
+   "id": "ext.echo",
+   "behaviour": "pending",
+   "inputs": [
+    {
+     "name": "a"
+    },
+    {
+     "name": "b",
+     "default": 7
+    }
+   ]
+  },
+  {
+   "id": "ext.join",
+   "behaviour": "pending",
+   "inputs": [],
+   "variadic": {
+    "slot": "values",
+    "min": 0
+   }
+  }
+ ],
+ "cases": [
+  {
+   "id": "variadic-ports-fill-the-slot",
+   "nodes": [
+    {
+     "id": "s1",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 1
+      }
+     }
+    },
+    {
+     "id": "s2",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 2
+      }
+     }
+    },
+    {
+     "id": "j",
+     "kind": "test.join",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s1",
+     "j",
+     "out",
+     "0"
+    ],
+    [
+     "s2",
+     "j",
+     "out",
+     "1"
+    ]
+   ],
+   "expect": {
+    "j": {
+     "inputs": {
+      "values": {
+       "0": {
+        "$schema": "number",
+        "value": 1
+       },
+       "1": {
+        "$schema": "number",
+        "value": 2
+       }
+      }
+     },
+     "outputs": {
+      "seen": {
+       "values": {
+        "0": {
+         "$schema": "number",
+         "value": 1
+        },
+        "1": {
+         "$schema": "number",
+         "value": 2
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "variadic-unnamed-port-is-zero",
+   "nodes": [
+    {
+     "id": "s1",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 1
+      }
+     }
+    },
+    {
+     "id": "s2",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 2
+      }
+     }
+    },
+    {
+     "id": "j",
+     "kind": "test.join",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s1",
+     "j",
+     "out",
+     ""
+    ]
+   ],
+   "expect": {
+    "j": {
+     "inputs": {
+      "values": {
+       "0": {
+        "$schema": "number",
+        "value": 1
+       }
+      }
+     },
+     "outputs": {
+      "seen": {
+       "values": {
+        "0": {
+         "$schema": "number",
+         "value": 1
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "variadic-whole-source-is-one-entry",
+   "nodes": [
+    {
+     "id": "s1",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 1
+      }
+     }
+    },
+    {
+     "id": "s2",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 2
+      }
+     }
+    },
+    {
+     "id": "j",
+     "kind": "test.join",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s1",
+     "j",
+     "",
+     ""
+    ]
+   ],
+   "expect": {
+    "j": {
+     "inputs": {
+      "values": {
+       "0": {
+        "out": {
+         "$schema": "number",
+         "value": 1
+        }
+       }
+      }
+     },
+     "outputs": {
+      "seen": {
+       "values": {
+        "0": {
+         "out": {
+          "$schema": "number",
+          "value": 1
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "variadic-port-names-keep-multibyte-text",
+   "nodes": [
+    {
+     "id": "s1",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 1
+      }
+     }
+    },
+    {
+     "id": "s2",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 2
+      }
+     }
+    },
+    {
+     "id": "j",
+     "kind": "test.join",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s1",
+     "j",
+     "out",
+     "10"
+    ],
+    [
+     "s2",
+     "j",
+     "out",
+     "ä-原"
+    ]
+   ],
+   "expect": {
+    "j": {
+     "inputs": {
+      "values": {
+       "10": {
+        "$schema": "number",
+        "value": 1
+       },
+       "ä-原": {
+        "$schema": "number",
+        "value": 2
+       }
+      }
+     },
+     "outputs": {
+      "seen": {
+       "values": {
+        "10": {
+         "$schema": "number",
+         "value": 1
+        },
+        "ä-原": {
+         "$schema": "number",
+         "value": 2
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "variadic-unwired-has-no-slot",
+   "nodes": [
+    {
+     "id": "j",
+     "kind": "test.join",
+     "params": {}
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "j": {
+     "inputs": {},
+     "outputs": {
+      "seen": {}
+     }
+    }
+   }
+  },
+  {
+   "id": "variadic-literal-stands-beside-the-slot",
+   "nodes": [
+    {
+     "id": "s1",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 1
+      }
+     }
+    },
+    {
+     "id": "s2",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 2
+      }
+     }
+    },
+    {
+     "id": "j",
+     "kind": "test.join",
+     "params": {
+      "extra": 5
+     }
+    }
+   ],
+   "edges": [
+    [
+     "s1",
+     "j",
+     "out",
+     "0"
+    ],
+    [
+     "s2",
+     "j",
+     "out",
+     "1"
+    ]
+   ],
+   "expect": {
+    "j": {
+     "inputs": {
+      "values": {
+       "0": {
+        "$schema": "number",
+        "value": 1
+       },
+       "1": {
+        "$schema": "number",
+        "value": 2
+       }
+      }
+     },
+     "outputs": {
+      "seen": {
+       "values": {
+        "0": {
+         "$schema": "number",
+         "value": 1
+        },
+        "1": {
+         "$schema": "number",
+         "value": 2
+        }
+       },
+       "extra": 5
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "unwired-channels-take-their-defaults",
+   "nodes": [
+    {
+     "id": "e",
+     "kind": "test.echo",
+     "params": {}
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "e": {
+     "inputs": {
+      "b": 7,
+      "c": {
+       "$schema": "text",
+       "value": "fallback"
+      }
+     },
+     "outputs": {
+      "seen": {
+       "b": 7,
+       "c": {
+        "$schema": "text",
+        "value": "fallback"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "wire-wins-over-default",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": 3
+     }
+    },
+    {
+     "id": "e",
+     "kind": "test.echo",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "e",
+     "out",
+     "b"
+    ]
+   ],
+   "expect": {
+    "e": {
+     "inputs": {
+      "b": 3,
+      "c": {
+       "$schema": "text",
+       "value": "fallback"
+      }
+     },
+     "outputs": {
+      "seen": {
+       "b": 3,
+       "c": {
+        "$schema": "text",
+        "value": "fallback"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "literal-wins-over-default",
+   "nodes": [
+    {
+     "id": "e",
+     "kind": "test.echo",
+     "params": {
+      "b": 5
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "e": {
+     "inputs": {
+      "b": 7,
+      "c": {
+       "$schema": "text",
+       "value": "fallback"
+      }
+     },
+     "outputs": {
+      "seen": {
+       "b": 5,
+       "c": {
+        "$schema": "text",
+        "value": "fallback"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "wire-wins-over-literal",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": 3
+     }
+    },
+    {
+     "id": "e",
+     "kind": "test.echo",
+     "params": {
+      "b": 5
+     }
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "e",
+     "out",
+     "b"
+    ]
+   ],
+   "expect": {
+    "e": {
+     "inputs": {
+      "b": 3,
+      "c": {
+       "$schema": "text",
+       "value": "fallback"
+      }
+     },
+     "outputs": {
+      "seen": {
+       "b": 3,
+       "c": {
+        "$schema": "text",
+        "value": "fallback"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "dictionary-wire-merges-before-defaults",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "a": 1,
+      "b": 2
+     }
+    },
+    {
+     "id": "e",
+     "kind": "test.echo",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "e",
+     "",
+     ""
+    ]
+   ],
+   "expect": {
+    "e": {
+     "inputs": {
+      "a": 1,
+      "b": 2,
+      "c": {
+       "$schema": "text",
+       "value": "fallback"
+      }
+     },
+     "outputs": {
+      "seen": {
+       "a": 1,
+       "b": 2,
+       "c": {
+        "$schema": "text",
+        "value": "fallback"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "literal-wins-over-dictionary-wire",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "a": 1
+     }
+    },
+    {
+     "id": "e",
+     "kind": "test.echo",
+     "params": {
+      "a": 9
+     }
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "e",
+     "",
+     ""
+    ]
+   ],
+   "expect": {
+    "e": {
+     "inputs": {
+      "a": 1,
+      "b": 7,
+      "c": {
+       "$schema": "text",
+       "value": "fallback"
+      }
+     },
+     "outputs": {
+      "seen": {
+       "a": 9,
+       "b": 7,
+       "c": {
+        "$schema": "text",
+        "value": "fallback"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "metadata-never-reaches-an-operator",
+   "nodes": [
+    {
+     "id": "e",
+     "kind": "test.echo",
+     "params": {
+      "$note": "kept in the document"
+     }
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "e": {
+     "inputs": {
+      "b": 7,
+      "c": {
+       "$schema": "text",
+       "value": "fallback"
+      }
+     },
+     "outputs": {
+      "seen": {
+       "b": 7,
+       "c": {
+        "$schema": "text",
+        "value": "fallback"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "output-boundary-wire-shadows-literal",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": 3,
+      "$note": "x"
+     }
+    },
+    {
+     "id": "o",
+     "kind": "output",
+     "params": {
+      "value": "shadowed",
+      "kept": true
+     }
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "o",
+     "out",
+     "value"
+    ]
+   ],
+   "expect": {
+    "s": {
+     "inputs": {},
+     "outputs": {
+      "out": 3
+     }
+    },
+    "o": {
+     "inputs": {
+      "value": 3
+     },
+     "outputs": {
+      "value": 3,
+      "kept": true
+     }
+    }
+   }
+  },
+  {
+   "id": "list-channel-takes-a-list",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": [
+       {
+        "$schema": "number",
+        "value": 1
+       },
+       {
+        "$schema": "number",
+        "value": 2
+       }
+      ]
+     }
+    },
+    {
+     "id": "l",
+     "kind": "test.list",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "l",
+     "out",
+     "items"
+    ]
+   ],
+   "expect": {
+    "l": {
+     "inputs": {
+      "items": [
+       {
+        "$schema": "number",
+        "value": 1
+       },
+       {
+        "$schema": "number",
+        "value": 2
+       }
+      ]
+     },
+     "outputs": {
+      "seen": {
+       "items": [
+        {
+         "$schema": "number",
+         "value": 1
+        },
+        {
+         "$schema": "number",
+         "value": 2
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "list-channel-refuses-a-single-value",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": 5
+     }
+    },
+    {
+     "id": "l",
+     "kind": "test.list",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "l",
+     "out",
+     "items"
+    ]
+   ],
+   "expect": {
+    "l": {
+     "inputs": {},
+     "outputs": {
+      "error": "cardinality violation: channel items expects a list dictionary"
+     }
+    }
+   }
+  },
+  {
+   "id": "list-refuses-mixed-schemas",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": [
+       {
+        "$schema": "number",
+        "value": 1
+       },
+       {
+        "$schema": "text",
+        "value": "a"
+       }
+      ]
+     }
+    },
+    {
+     "id": "l",
+     "kind": "test.list",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "l",
+     "out",
+     "items"
+    ]
+   ],
+   "expect": {
+    "l": {
+     "inputs": {},
+     "outputs": {
+      "error": "heterogeneous list: list mixes schema number and text"
+     }
+    }
+   }
+  },
+  {
+   "id": "list-refuses-bare-items",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": [
+       1
+      ]
+     }
+    },
+    {
+     "id": "l",
+     "kind": "test.list",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "l",
+     "out",
+     "items"
+    ]
+   ],
+   "expect": {
+    "l": {
+     "inputs": {},
+     "outputs": {
+      "error": "heterogeneous list: list item 0 is not a dictionary"
+     }
+    }
+   }
+  },
+  {
+   "id": "list-count-is-checked",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": [
+       {
+        "$schema": "number",
+        "value": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": "p",
+     "kind": "test.pair",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "p",
+     "out",
+     "items"
+    ]
+   ],
+   "expect": {
+    "p": {
+     "inputs": {},
+     "outputs": {
+      "error": "cardinality violation: channel items cardinality 2 rejects count 1"
+     }
+    }
+   }
+  },
+  {
+   "id": "failure-travels-with-its-source",
+   "nodes": [
+    {
+     "id": "f",
+     "kind": "test.fail",
+     "params": {}
+    },
+    {
+     "id": "e",
+     "kind": "test.echo",
+     "params": {}
+    },
+    {
+     "id": "g",
+     "kind": "test.echo",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "f",
+     "e",
+     "seen",
+     "a"
+    ],
+    [
+     "e",
+     "g",
+     "seen",
+     "a"
+    ]
+   ],
+   "expect": {
+    "e": {
+     "inputs": {},
+     "outputs": {
+      "error": "node `f` failed: invalid input: boom",
+      "source": "f"
+     }
+    },
+    "g": {
+     "inputs": {},
+     "outputs": {
+      "error": "node `f` failed: invalid input: boom",
+      "source": "f"
+     }
+    }
+   }
+  },
+  {
+   "id": "absent-channel-blocks-the-reader",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": 1
+     }
+    },
+    {
+     "id": "e",
+     "kind": "test.echo",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "e",
+     "nope",
+     "a"
+    ]
+   ],
+   "expect": {
+    "e": {
+     "inputs": {},
+     "outputs": {
+      "error": "node `s` has no channel `nope`",
+      "source": "s"
+     }
+    }
+   }
+  },
+  {
+   "id": "unknown-kind-is-a-node-error",
+   "nodes": [
+    {
+     "id": "u",
+     "kind": "test.missing",
+     "params": {}
+    }
+   ],
+   "edges": [],
+   "expect": {
+    "u": {
+     "inputs": {},
+     "outputs": {
+      "error": "unknown kind: test.missing"
+     }
+    }
+   }
+  },
+  {
+   "id": "no-implementation-is-a-node-error",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 1
+      }
+     }
+    },
+    {
+     "id": "t",
+     "kind": "test.typed",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "t",
+     "out",
+     "a"
+    ]
+   ],
+   "expect": {
+    "t": {
+     "inputs": {
+      "a": {
+       "$schema": "number",
+       "value": 1
+      }
+     },
+     "outputs": {
+      "error": "invalid input: no implementation for test.typed(number)"
+     }
+    }
+   }
+  },
+  {
+   "id": "typed-implementation-is-selected",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "text",
+       "value": "a"
+      }
+     }
+    },
+    {
+     "id": "t",
+     "kind": "test.typed",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "t",
+     "out",
+     "a"
+    ]
+   ],
+   "expect": {
+    "t": {
+     "inputs": {
+      "a": {
+       "$schema": "text",
+       "value": "a"
+      }
+     },
+     "outputs": {
+      "seen": {
+       "a": {
+        "$schema": "text",
+        "value": "a"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "pending-request-carries-defaults",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 1
+      }
+     }
+    },
+    {
+     "id": "x",
+     "kind": "ext.echo",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "x",
+     "out",
+     "a"
+    ]
+   ],
+   "expect": {
+    "x": {
+     "inputs": {
+      "a": {
+       "$schema": "number",
+       "value": 1
+      },
+      "b": 7
+     },
+     "outputs": {
+      "seen": {
+       "a": {
+        "$schema": "number",
+        "value": 1
+       },
+       "b": 7
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "pending-request-carries-the-slot",
+   "nodes": [
+    {
+     "id": "s1",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 1
+      }
+     }
+    },
+    {
+     "id": "s2",
+     "kind": "input",
+     "params": {
+      "out": {
+       "$schema": "number",
+       "value": 2
+      }
+     }
+    },
+    {
+     "id": "j",
+     "kind": "ext.join",
+     "params": {}
+    }
+   ],
+   "edges": [
+    [
+     "s1",
+     "j",
+     "out",
+     "0"
+    ],
+    [
+     "s2",
+     "j",
+     "out",
+     "1"
+    ]
+   ],
+   "expect": {
+    "j": {
+     "inputs": {
+      "values": {
+       "0": {
+        "$schema": "number",
+        "value": 1
+       },
+       "1": {
+        "$schema": "number",
+        "value": 2
+       }
+      }
+     },
+     "outputs": {
+      "seen": {
+       "values": {
+        "0": {
+         "$schema": "number",
+         "value": 1
+        },
+        "1": {
+         "$schema": "number",
+         "value": 2
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "function-body-takes-defaults",
+   "nodes": [
+    {
+     "id": "s",
+     "kind": "input",
+     "params": {
+      "out": 3
+     }
+    },
+    {
+     "id": "k",
+     "kind": "cluster",
+     "params": {},
+     "tree": {
+      "nodes": [
+       {
+        "id": "p",
+        "kind": "input",
+        "params": {
+         "channel": "p"
+        }
+       },
+       {
+        "id": "e",
+        "kind": "test.echo",
+        "params": {}
+       },
+       {
+        "id": "r",
+        "kind": "output",
+        "params": {
+         "channel": "r"
+        }
+       }
+      ],
+      "edges": [
+       [
+        "p",
+        "e",
+        "value",
+        "a"
+       ],
+       [
+        "e",
+        "r",
+        "seen",
+        "value"
+       ]
+      ]
+     }
+    }
+   ],
+   "edges": [
+    [
+     "s",
+     "k",
+     "out",
+     "p"
+    ]
+   ],
+   "expect": {
+    "k": {
+     "inputs": {
+      "p": 3
+     },
+     "outputs": {
+      "r": {
+       "a": 3,
+       "b": 7,
+       "c": {
+        "$schema": "text",
+        "value": "fallback"
+       }
+      }
+     }
+    }
+   }
+  }
+ ]
+}

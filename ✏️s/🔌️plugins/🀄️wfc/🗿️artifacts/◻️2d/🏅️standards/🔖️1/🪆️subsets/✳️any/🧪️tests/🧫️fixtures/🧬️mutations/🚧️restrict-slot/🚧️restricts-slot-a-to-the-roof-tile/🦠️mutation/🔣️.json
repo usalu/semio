@@ -1,0 +1,8 @@
+{
+  "RestrictSlot": {
+    "id": "slot-a",
+    "tileIds": [
+      "tile-roof"
+    ]
+  }
+}

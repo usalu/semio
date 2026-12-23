@@ -1,0 +1,42 @@
+{
+  "snaps": [
+    { "name": "guide catches its own axis only", "guides": [{ "axis": "vertical", "position": 100 }], "zoom": 1, "point": [105, 105], "expected": [100, 105] },
+    { "name": "tolerance is measured on screen", "guides": [{ "axis": "vertical", "position": 100 }], "zoom": 4, "point": [103, 0], "expected": [103, 0] },
+    { "name": "canvas edges catch", "canvas": { "x": -256, "y": -256, "width": 512, "height": 512 }, "zoom": 1, "point": [-250, 262], "expected": [-256, 256] },
+    { "name": "canvas centre catches", "canvas": { "x": 0, "y": 0, "width": 640, "height": 480 }, "zoom": 2, "point": [323, 237], "expected": [320, 240] },
+    { "name": "layer edges catch, layer centres do not", "layers": [{ "x": 10, "y": 20, "width": 100, "height": 60 }], "zoom": 1, "point": [113, 50], "expected": [110, 50] },
+    { "name": "grid catches the nearest multiple", "grid": 32, "zoom": 1, "point": [69, -30], "expected": [64, -32] },
+    { "name": "a point far from the grid stays", "grid": 100, "zoom": 1, "point": [50, 40], "expected": [50, 40] },
+    { "name": "the nearest line wins", "guides": [{ "axis": "vertical", "position": 66 }], "grid": 32, "zoom": 1, "point": [65.5, 1010], "expected": [66, 1010] },
+    { "name": "nothing to snap to", "zoom": 1, "point": [12.5, -7.25], "expected": [12.5, -7.25] }
+  ],
+  "rulers": [
+    { "zoom": 1, "step": 100, "minor": 5 },
+    { "zoom": 0.5, "step": 200, "minor": 4 },
+    { "zoom": 2, "step": 50, "minor": 5 },
+    { "zoom": 8, "step": 10, "minor": 5 },
+    { "zoom": 40, "step": 2, "minor": 4 },
+    { "zoom": 128, "step": 1, "minor": 5 },
+    { "zoom": 0.01, "step": 10000, "minor": 5 }
+  ],
+  "lines": [
+    { "low": -130, "high": 130, "step": 50, "expected": [-100, -50, 0, 50, 100] },
+    { "low": 1, "high": 9, "step": 10, "expected": [] }
+  ],
+  "grid": [
+    { "spacing": 32, "zoom": 1, "step": 32 },
+    { "spacing": 1, "zoom": 1, "step": 4 },
+    { "spacing": 8, "zoom": 0.1, "step": 64 }
+  ],
+  "picks": [
+    { "guides": [{ "axis": "vertical", "position": 10 }, { "axis": "horizontal", "position": 50 }], "point": [12, 200], "zoom": 1, "index": 0 },
+    { "guides": [{ "axis": "vertical", "position": 10 }, { "axis": "horizontal", "position": 50 }], "point": [200, 49], "zoom": 1, "index": 1 },
+    { "guides": [{ "axis": "vertical", "position": 10 }], "point": [12, 0], "zoom": 4, "index": null }
+  ],
+  "drags": [
+    { "name": "pulling out of the top ruler adds a horizontal guide", "index": null, "axis": "horizontal", "point": [40, 33.4], "screen": [100, 120], "expected": { "action": "addGuide", "axis": "horizontal", "position": 33 } },
+    { "name": "releasing a new guide on the ruler adds nothing", "index": null, "axis": "vertical", "point": [1, 2], "screen": [10, 100], "expected": null },
+    { "name": "dragging a guide moves it onto a snapped line", "index": 2, "axis": "vertical", "point": [62, 0], "grid": 32, "screen": [200, 100], "expected": { "action": "moveGuide", "index": 2, "position": 64 } },
+    { "name": "dragging a guide back onto the ruler removes it", "index": 0, "axis": "horizontal", "point": [0, -300], "screen": [100, 5], "expected": { "action": "removeGuide", "index": 0 } }
+  ]
+}

@@ -60,6 +60,11 @@ message BitmapPinnedPixel {
   uint32 color = 3;
 }
 
+message BitmapPixel {
+  uint32 x = 1;
+  uint32 y = 2;
+}
+
 message BitmapRestrictedPixel {
   uint32 x = 1;
   uint32 y = 2;

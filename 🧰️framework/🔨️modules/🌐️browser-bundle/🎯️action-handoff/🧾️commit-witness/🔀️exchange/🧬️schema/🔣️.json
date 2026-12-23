@@ -59,7 +59,7 @@
           "maxLength": 256
         },
         "appChannelVersion": {
-          "const": 25
+          "const": 26
         },
         "activationGeneration": {
           "type": "string",

@@ -1,0 +1,246 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/retouch-stroke/schema.json",
+  "title": "RetouchStroke",
+  "x-semio-inverse-rows": {
+    "bounded": 4
+  },
+  "description": "One clone, heal, smudge, dodge or burn stroke on a layer's pixels, clipped to a pixel selection; a stroke that changes no pixel is `mutation.no-op`.",
+  "x-semio-invariant": [
+    {
+      "id": "ordered-selection-runs",
+      "description": {
+        "en": "Selection runs are ordered by their first pixel and do not overlap.",
+        "de": "Auswahlläufe sind nach ihrem ersten Pixel geordnet und überlappen nicht."
+      }
+    }
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "layerId",
+    "retouch",
+    "stroke",
+    "selection"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "retouchStroke"
+    },
+    "layerId": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Layer",
+          "de": "Ebene"
+        },
+        "description": {
+          "en": "Layer",
+          "de": "Ebene"
+        },
+        "group": "target",
+        "order": 0
+      }
+    },
+    "retouch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "offset",
+        "range"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "clone",
+            "heal",
+            "smudge",
+            "dodge",
+            "burn"
+          ]
+        },
+        "offset": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": -16384,
+            "maximum": 16384
+          }
+        },
+        "range": {
+          "enum": [
+            "shadows",
+            "midtones",
+            "highlights",
+            "all"
+          ]
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Retouch brush",
+          "de": "Retuschepinsel"
+        },
+        "description": {
+          "en": "Retouch brush",
+          "de": "Retuschepinsel"
+        },
+        "group": "retouch",
+        "order": 10
+      }
+    },
+    "stroke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "points",
+        "size",
+        "hardness",
+        "strength"
+      ],
+      "properties": {
+        "points": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2048,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": -524288,
+              "maximum": 524287
+            }
+          }
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 16384
+        },
+        "hardness": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "strength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Stroke",
+          "de": "Strich"
+        },
+        "description": {
+          "en": "Points and diameter in sixteenths of a pixel, hardness and strength out of 255.",
+          "de": "Punkte und Durchmesser in Sechzehntelpixeln, Härte und Stärke von 255."
+        },
+        "group": "retouch",
+        "order": 20
+      }
+    },
+    "selection": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "title": "RasterSelectionSpan",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "start",
+          "length",
+          "coverage"
+        ],
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16777215,
+            "x-semio-ui": {
+              "widget": "stepper",
+              "role": "value",
+              "label": {
+                "en": "First pixel",
+                "de": "Erstes Pixel"
+              },
+              "description": {
+                "en": "Row-major index of the run's first pixel.",
+                "de": "Zeilenweiser Index des ersten Pixels des Laufs."
+              },
+              "step": 1,
+              "precision": 0,
+              "order": 10
+            }
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16777216,
+            "x-semio-ui": {
+              "widget": "stepper",
+              "role": "value",
+              "label": {
+                "en": "Pixels",
+                "de": "Pixel"
+              },
+              "description": {
+                "en": "How many consecutive pixels the run covers.",
+                "de": "Wie viele aufeinanderfolgende Pixel der Lauf abdeckt."
+              },
+              "step": 1,
+              "precision": 0,
+              "order": 20
+            }
+          },
+          "coverage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "x-semio-ui": {
+              "widget": "slider",
+              "role": "value",
+              "label": {
+                "en": "Coverage",
+                "de": "Abdeckung"
+              },
+              "description": {
+                "en": "How strongly the run is selected, out of 255.",
+                "de": "Wie stark der Lauf ausgewählt ist, von 255."
+              },
+              "step": 1,
+              "precision": 0,
+              "order": 30
+            }
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Selection",
+          "de": "Auswahl"
+        },
+        "description": {
+          "en": "The pixel selection the change is clipped to, as ordered disjoint runs; none changes the whole image.",
+          "de": "Die Pixelauswahl, auf die die Änderung beschränkt ist, als geordnete disjunkte Läufe; ohne Auswahl wird das ganze Bild geändert."
+        },
+        "group": "selection",
+        "order": 30
+      }
+    }
+  }
+}

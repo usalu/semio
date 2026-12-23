@@ -1,0 +1,30 @@
+{
+  "schema": "semio.flow.node-facts.fixture/v1",
+  "values": [
+    { "value": 2.5, "text": "2.5", "typed": false, "items": null },
+    { "value": "abc", "text": "abc", "typed": true, "items": null },
+    { "value": true, "text": "true", "typed": false, "items": null },
+    { "value": { "0": 1, "1": 2, "2": 3 }, "text": null, "typed": false, "items": 3 },
+    { "value": { "value": 7 }, "text": "7", "typed": false, "items": null }
+  ],
+  "errors": [
+    { "message": "missing input: a", "short": "missing input: a" },
+    { "message": "cardinality violation: too many items\nsecond line", "short": "cardinality violation: t" }
+  ],
+  "modes": [
+    {"mode": "each", "locale": "en", "word": "each"},
+    {"mode": "each", "locale": "de", "word": "je"},
+    {"mode": "filter", "locale": "de", "word": "filtern"},
+    {"mode": "fold", "locale": "de", "word": "falten"},
+    {"mode": "repeat", "locale": "en", "word": "repeat"},
+    {"mode": "repeat", "locale": "de", "word": "wdh."},
+    {"mode": "repeat", "locale": "fr", "word": ""}
+  ],
+  "names": [
+    {"name": "own label, else the word", "nodes": [{"label": "Radius", "word": "Slider", "inputs": []}, {"label": null, "word": "Add", "inputs": [0]}], "expected": ["Radius", "Add"]},
+    {"name": "same word, told apart by what is wired in", "nodes": [{"label": "Radius", "word": "Slider", "inputs": []}, {"label": "Height", "word": "Slider", "inputs": []}, {"label": null, "word": "Add", "inputs": [0]}, {"label": null, "word": "Add", "inputs": [1, 1, 0]}], "expected": ["Radius", "Height", "Add · Radius", "Add · Height, Radius"]},
+    {"name": "nothing wired counts in document order", "nodes": [{"label": null, "word": "Note", "inputs": []}, {"label": null, "word": "Note", "inputs": []}], "expected": ["Note 1", "Note 2"]},
+    {"name": "same wiring counts too", "nodes": [{"label": "x", "word": "Slider", "inputs": []}, {"label": null, "word": "Add", "inputs": [0]}, {"label": null, "word": "Add", "inputs": [0]}], "expected": ["x", "Add · x 1", "Add · x 2"]},
+    {"name": "a counted name never takes a person's label", "nodes": [{"label": "Note 1", "word": "Note", "inputs": []}, {"label": null, "word": "Note", "inputs": []}, {"label": null, "word": "Note", "inputs": []}], "expected": ["Note 1", "Note 2", "Note 3"]}
+  ]
+}

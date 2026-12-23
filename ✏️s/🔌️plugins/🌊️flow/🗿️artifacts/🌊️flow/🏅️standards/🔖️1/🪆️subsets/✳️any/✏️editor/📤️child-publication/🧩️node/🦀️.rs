@@ -35,7 +35,7 @@ impl WidgetNodeWork{
    Widget::OutputPreview{id,preview,expanded}=>{inputs[0]=Some(Input::Dictionary(preview));inputs[1]=Some(Input::Expanded(expanded));(id,"outputPreview",None,&["preview","expanded"][..])},
    Widget::OutputAction{id,action}=>{inputs[0]=Some(Input::Text(action));(id,"outputAction",None,&["action"][..])},
    Widget::OutputExport{id,format}=>{inputs[0]=Some(Input::Text(format));(id,"outputExport",None,&["format"][..])},
-   Widget::Cluster{id,name,tree,flow}=>{inputs[0]=Some(Input::Text(name));inputs[1]=Some(Input::Tree(tree));inputs[2]=Some(Input::Gui(flow));(id,"cluster",None,&["name","tree","flow"][..])},
+   Widget::Cluster{id,name,tree,flow,params}=>{inputs[0]=Some(Input::Text(name));inputs[1]=Some(Input::Tree(tree));inputs[2]=Some(Input::Gui(flow));inputs[3]=Some(Input::Dictionary(params));(id,"cluster",None,&["name","tree","flow","params"][..])},
   };
   Self{fields:ManuallyDrop::new(Some(Fields{id:Some(id),kind:None,label,params:None,inputs,key:None,value:None,number:None,output:None})),admission:Default::default(),text:None,json:None,retirement:Default::default(),kind,keys,position,index:0,phase:0,text_target:0,value_mode:0,origin:None,closing:false}
  }

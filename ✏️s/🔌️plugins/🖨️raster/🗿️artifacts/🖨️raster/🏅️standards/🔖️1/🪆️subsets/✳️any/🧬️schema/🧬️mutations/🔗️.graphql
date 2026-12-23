@@ -1,5 +1,10 @@
+scalar JSON
+
 # import SemioImageSnapshot from "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🧬️schema/📸️snapshot/🔗️.graphql"
 # import RasterBlendMode from "../🔗️.graphql"
+# import RasterLayerParamEntry from "../🔗️.graphql"
+# import RasterCanvas from "../🔗️.graphql"
+# import RasterGuide from "../🔗️.graphql"
 # 🧬️ RasterMutation — closed semantic mutation vocabulary for the raster document.
 
 type CreateLayer {
@@ -9,6 +14,10 @@ type CreateLayer {
 }
 
 type DeleteLayer {
+  layerId: String!
+}
+
+type UngroupLayer {
   layerId: String!
 }
 
@@ -55,6 +64,7 @@ type ResizeLayer {
 type ChangeLayerAdjustmentKind {
   layerId: String!
   newAdjustmentKind: String!
+  params: JSON
 }
 
 type AddLayerAsset {
@@ -85,12 +95,24 @@ type RasterPixelContent {
   height: Int
 }
 
-type ChangeLayerAdjustmentParameter {layerId: String! parameter: String! expected: Float value: Float}
+type ChangeLayerAdjustmentParameter {layerId: String! parameter: String! expected: JSON value: JSON}
+
+type ChangeCanvas { expected: RasterCanvas! canvas: RasterCanvas! }
+type ChangeGuides { expected: [RasterGuide!]! guides: [RasterGuide!]! }
+type ChangeLayerClipping { layerId: String! clipping: Boolean! }
+type ChangeLayerContent { layerId: String! expectedImageKey: String content: RasterLayerContent pixels: RasterPixelContent! transform: RasterTransform }
 
 union RasterMutation =
     ChangeLayerAdjustmentParameter |
     CreateLayer
   | DeleteLayer
+  | UngroupLayer
+  | GradientFill
+  | RetouchStroke
+  | ChangeCanvas
+  | ChangeGuides
+  | ChangeLayerClipping
+  | ChangeLayerContent
   | ReorderLayers
   | RenameLayer
   | ChangeLayerLocked
@@ -117,10 +139,17 @@ type ChangeLayerTransform {layerId: String! expected: RasterTransform! transform
 type RasterStrokePoint { x: Float!, y: Float! }
 type RasterBrush { size: Float!, hardness: Float!, opacity: Float!, color: [Float!]! }
 type RasterSelectionSpan { start: Int!, length: Int!, coverage: Int! }
-type PaintStroke { layerId: String!, target: String!, tool: String!, brush: RasterBrush!, points: [RasterStrokePoint!]!, selection: [RasterSelectionSpan!] }
+type PaintStroke { layerId: String!, target: String!, tool: String!, brush: RasterBrush!, points: [RasterStrokePoint!]!, selection: [RasterSelectionSpan!], split: RasterStrokeSplit }
+type RasterStrokeSplit { original: String!, opens: Boolean! }
 type RasterSeed { x: Int!, y: Int! }
 type FillRegion { layerId: String!, target: String!, seed: RasterSeed!, tolerance: Int!, color: [Float!]!, selection: [RasterSelectionSpan!] }
-type ApplyFilter { layerId: String!, filter: String!, amount: Float!, selection: [RasterSelectionSpan!] }
+type ApplyFilter { layerId: String!, filter: String!, params: [RasterLayerParamEntry!]!, selection: [RasterSelectionSpan!] }
+type RasterGradientStop { at: Int!, color: [Int!]! }
+type RasterGradient { shape: String!, start: [Int!]!, end: [Int!]!, stops: [RasterGradientStop!]!, dither: Boolean!, opacity: Int! }
+type GradientFill { layerId: String!, target: String!, gradient: RasterGradient!, selection: [RasterSelectionSpan!] }
+type RasterRetouch { kind: String!, offset: [Int!]!, range: String! }
+type RasterRetouchPath { points: [[Int!]!]!, size: Int!, hardness: Int!, strength: Int! }
+type RetouchStroke { layerId: String!, retouch: RasterRetouch!, stroke: RasterRetouchPath!, selection: [RasterSelectionSpan!] }
 type TransformImage { layerId: String!, operation: String!, x: Int!, y: Int!, width: Int!, height: Int!, bilinear: Boolean! }
 type WritePixelRegion { layerId: String!, target: String!, x: Int!, y: Int!, width: Int!, height: Int!, samples: String!, runs: String! }
 type FillSelection { layerId: String!, target: String!, color: [Float!]!, selection: [RasterSelectionSpan!] }

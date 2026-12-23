@@ -10,6 +10,12 @@
   "properties": {
     "solver": {
       "type": "object",
+      "x-semio-ui": {
+        "label": {
+          "en": "Solver",
+          "de": "Löser"
+        }
+      },
       "additionalProperties": false,
       "required": [
         "heuristic",
@@ -29,11 +35,11 @@
             "role": "value",
             "label": {
               "en": "Heuristic",
-              "de": "Heuristik"
+              "de": "Slotwahl"
             },
             "description": {
               "en": "Which unresolved slot the solver collapses next.",
-              "de": "Welchen offenen Platz der Löser als Nächstes festlegt."
+              "de": "Welchen offenen Slot der Löser als Nächstes festlegt."
             },
             "group": "solver",
             "order": 10,
@@ -75,6 +81,12 @@
         },
         "restart": {
           "type": "object",
+          "x-semio-ui": {
+            "label": {
+              "en": "Restart",
+              "de": "Neustart"
+            }
+          },
           "additionalProperties": false,
           "required": [
             "kind"

@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/transform/mutation/set-layer-boolean-operation/schema.json",
   "title": "SetLayerBooleanOperation",
+  "x-semio-ui": {
+    "label": {
+      "en": "Set boolean operation",
+      "de": "Boolesche Operation festlegen"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

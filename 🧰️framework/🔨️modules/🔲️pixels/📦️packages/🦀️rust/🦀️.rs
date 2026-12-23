@@ -10,6 +10,9 @@ pub mod editing;
 #[path = "../../🧩️compositing/🦀️.rs"]
 pub mod compositing;
 
+#[path = "../../📸️jpeg/✍️encode/🦀️.rs"]
+pub mod jpeg_encoding;
+
 #[path = "../../🖊️coverage/🦀️.rs"]
 pub mod coverage;
 #[path = "../../🎨️sampling/↗️affine/🦀️.rs"]

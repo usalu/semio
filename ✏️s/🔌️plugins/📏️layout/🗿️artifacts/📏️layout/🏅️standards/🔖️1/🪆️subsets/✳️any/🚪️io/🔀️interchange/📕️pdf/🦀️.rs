@@ -68,6 +68,17 @@ pub(super) fn export(doc: &LayoutSnapshot, control: &mut InterchangeControl<'_>)
                     }
                     page.content.push(PdfOp::EndText);
                 },
+                Frame::Card { .. } => {
+                    for contour in crate::card_scene::card_contours(doc, frame, &Default::default())? {
+                        for (index, [x, y]) in contour.points.iter().copied().enumerate() {
+                            page.content.push(if index == 0 { PdfOp::MoveTo { x, y: -y } } else { PdfOp::LineTo { x, y: -y } });
+                        }
+                        if contour.closed { page.content.push(PdfOp::ClosePath); }
+                        if let Some(color) = contour.fill { page.content.push(PdfOp::SetFillRgb { r: color[0] as f64, g: color[1] as f64, b: color[2] as f64 }); }
+                        if let Some(color) = contour.stroke { page.content.push(PdfOp::SetStrokeRgb { r: color[0] as f64, g: color[1] as f64, b: color[2] as f64 }); }
+                        page.content.push(match (contour.fill, contour.stroke) { (Some(_), Some(_)) => PdfOp::FillStroke, (Some(_), None) => PdfOp::Fill, (None, Some(_)) => PdfOp::Stroke, _ => PdfOp::EndPath });
+                    }
+                },
                 Frame::Image { link_id, .. } => {
                     let link = doc.links.iter().find(|link| &link.id == link_id).ok_or("layout.pdf.missing-link")?;
                     let source = link.proxy_data_url.as_deref().and_then(|value| value.strip_prefix("data:image/png;base64,")).ok_or("layout.pdf.image-requires-png-proxy")?;

@@ -30,7 +30,7 @@ impl Wfc3dMutation {
             ChangeTileMedia(op) => Some(&op.id),
             CreateRule(op) => Some(&op.rule.id),
             DeleteRule(op) => Some(&op.id),
-            ChangeSeed(_) | ChangeSolver(_) => None,
+            ChangeSeed(_) | ChangeSolver(_) | SetSlotPins(_) | SetSlotRestrictions(_) | ReplaceContent(_) => None,
             ChangeTileLabel(op) => Some(&op.id),
             ChangeRule(op) => Some(&op.id),
             ChangeEdge(op) => Some(&op.id),

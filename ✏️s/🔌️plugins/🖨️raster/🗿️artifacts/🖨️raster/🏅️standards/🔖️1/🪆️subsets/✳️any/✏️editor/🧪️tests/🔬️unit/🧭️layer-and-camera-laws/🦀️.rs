@@ -108,14 +108,15 @@ async fn two_instances_converge_disjoint_layer_edits_via_backbone() {
     base.layers = vec![RasterLayerNode::Pixel {
         id: "bg".into(),
         name: "Background".into(),
-        visible: true, locked: false,
+        visible: true, locked: false, clipping: false,
         opacity: 1.0,
-        blend_mode: "normal".into(),
+        blend_mode: Default::default(),
         transform: semio_s_artifact_raster_raster_model::RasterTransform::default(),
         mask: None,
         width: Some(512),
         height: Some(512),
         image_key: None,
+        content: None,
     }];
     let base_envelope = store::os_store::document_materialize::create_document_envelope::<RasterSnapshot, RasterMutation>(RASTER_DOCUMENT_SCHEMA, "raster", base, None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     let base_files = store::os_store::text_format::print_document_pack(&base_envelope).await.expect("print document pack");
@@ -260,6 +261,27 @@ async fn raster_file_picker_imports_png_as_one_undoable_layer() {
     let undone = app.snapshot().unwrap();
     assert!(undone.layers.is_empty() && undone.assets.is_empty());
     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(undone);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn raster_refused_file_import_leaves_no_layer_or_asset() {
+    let mut app = app().await;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/over-budget-png.json")).unwrap();
+    let payload = format!("data:image/png;base64,{}", fixture["base64"].as_str().unwrap());
+    let meta = artifact_app_laws::meta("local");
+    let policy = semio_s_artifact_raster_raster_editor::raster_mounted_owner_policy();
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
+    for chunk in semio_framework::kernel::import_payload_chunks(&payload) {
+        let args = semio_framework::kernel::import_chunk_arguments("over-budget.png", &chunk, None);
+        artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
+    }
+    let outcome = artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut artifact_app_laws::fixture_identity(), app.1.cx(), 1_000_000).await;
+    let Err(refusal) = outcome else { panic!("an import over the document's image budget must be refused") };
+    assert!(format!("{refusal:?}").contains("raster.image.too-large"), "{refusal:?}");
+    artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("refused import retirement");
+    let after = app.snapshot().unwrap();
+    assert!(after.layers.is_empty() && after.assets.is_empty(), "a refused import publishes neither a layer nor an asset");
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(after);
 }
 
 #[semio_framework_async_macros::async_test]

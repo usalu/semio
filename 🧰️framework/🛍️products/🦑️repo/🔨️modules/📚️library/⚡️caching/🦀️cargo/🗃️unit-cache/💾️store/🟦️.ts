@@ -3,14 +3,14 @@ import {appendUnitHistoryV1,unitHistoryFilesV1} from "./history.ts";
 import {dropDeadPlacementV1,isPlacementV1,placeRecordV1} from "./📌️place/🟦️.ts";
 import {spooledLocalKeysV1} from "../🛰️fleet/📏️spool-size/🟦️.ts";
 import {createHash,randomBytes} from "node:crypto";
-import {appendFileSync,chmodSync,constants,copyFileSync,existsSync,lstatSync,mkdirSync,openAsBlob,readFileSync,readdirSync,readlinkSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+import {appendFileSync,chmodSync,existsSync,lstatSync,mkdirSync,openAsBlob,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {buildDependencyPathsV1,differingComponentsV1,extraNeutralV1,extraRestoreV1,laneNeutralV1,laneRestoreV1,parseDepInfoV1,sha256V1,UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 import {compilerWrittenV1} from "../🔏️key/🔗️sources/🟦️.ts";
 import {FLEET_POLICY_V1,localTextV1,portableTextV1,type PortableRootV1} from "../🛰️fleet/🪪️identity/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {casObjectPathV1,casRootV1} from "../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
-import {hasCasObjectSyncV1,putCasObjectSyncV1,readCasObjectSyncV1,touchCasObjectSyncV1} from "../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
+import {bearCopySyncV1,cloneOrCopyFileSyncV1,hasCasObjectSyncV1,putCasFileSyncV1,putCasObjectSyncV1,readCasObjectSyncV1,touchCasObjectSyncV1} from "../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
 import {casHolderIdV1,keepCasObjectsSyncV1,registerCasHolderSyncV1} from "../../../../🏗️build/🗄️cas/🫂️holders/🟦️.ts";
 import {CAS_POLICY_V1} from "../../../../🏗️build/🗄️cas/🧬️schema/🟦️.ts";
 import {claimUnitV1} from "../🧹️gc/🪢️supersession/🙋️claim/🟦️.ts";
@@ -55,6 +55,21 @@ export function pinUnitV1(root:string,session:string,key:string):void{
   let known:string[]=[];try{known=readFileSync(file,"utf8").split("\n");}catch{}
   if(known.includes(key))utimesSync(file,new Date(),new Date());else appendFileSync(file,key+"\n");
  }catch{}
+}
+
+/** 🛤️ The lane of the pool this process builds in: the one that holds its lane root (`SEMIO_UNIT_CACHE_LANE_ROOT`), because `SEMIO_UNIT_CACHE_LANE` is only the label of its event log and a component build runs every lane under the same one; `undefined` outside the pool. */
+function poolLaneV1(root:string):string|undefined{
+ const laneRoot=process.env.SEMIO_UNIT_CACHE_LANE_ROOT;
+ if(!laneRoot)return undefined;
+ try{const inside=relative(realpathSync(join(root,layout.lanes)),realpathSync(laneRoot)),lane=inside.split(sep)[0]!;return lane===""||lane===".."||isAbsolute(inside)?undefined:lane;}catch{return undefined;}
+}
+
+/** 📌️ Pins `key` for the pool lane this process builds in ({@link poolLaneV1}), so the capacity eviction never takes a unit a build looked up or produced while it may still need it: the next pass of the same build must find it. One pin file per lane and per build (the newest start in `layout.builds`), so a build that ends successfully can release the pins older than the previous build. A process outside a lane pins nothing. */
+function pinLaneUnitV1(root:string,key:string):void{
+ const lane=poolLaneV1(root);
+ if(lane===undefined)return;
+ let build=0;try{build=Math.max(0,...(JSON.parse(readFileSync(join(root,layout.lanes,lane,layout.builds),"utf8")) as {startedMs:number[]}).startedMs);}catch{}
+ pinUnitV1(root,lane+"."+build,key);
 }
 
 /** 🫂️ The paths inside an entry file whose values are host-store digests: the outputs and, for a build script run, its two streams. */
@@ -185,6 +200,15 @@ export function putSpillObjectV1(root:string,bytes:Uint8Array|string):string{
  const data=typeof bytes==="string"?Buffer.from(bytes):Buffer.from(bytes),sha=createHash("sha256").update(data).digest("hex"),directory=ensure(spillDirectory(root)),temporary=join(directory,sha+"."+randomBytes(4).toString("hex")+".tmp");
  writeFileSync(temporary,data);renameSync(temporary,join(directory,sha));return sha;
 }
+/** 💧️ {@link putSpillObjectV1} for bytes that already are a file: a clone of it, so keeping it costs no blocks where the volume makes clones. */
+function putSpillFileV1(root:string,source:string):{hash:string;size:number}{
+ const directory=ensure(spillDirectory(root)),temporary=join(directory,randomBytes(8).toString("hex")+".tmp");
+ try{
+  bearCopySyncV1(source,temporary);
+  const held=readFileSync(temporary),hash=createHash("sha256").update(held).digest("hex");
+  renameSync(temporary,join(directory,hash));return{hash,size:held.length};
+ }catch(error){rmSync(temporary,{force:true});throw error;}
+}
 /** 💧️ Reads a spilled object, `undefined` when absent or when its bytes do not hash to its name. */
 export function readSpillObjectV1(root:string,sha:string):Buffer|undefined{
  try{const path=join(spillDirectory(root),sha),data=readFileSync(path);if(createHash("sha256").update(data).digest("hex")!==sha)return undefined;touchSpillObjectV1(path);return data;}catch{return undefined;}
@@ -221,7 +245,7 @@ export function lookupUnitV1(root:string,key:string,context:Readonly<{cwd:string
   if(entry.dependencies.some(row=>digestFileV1(resolveStored(context.cwd,rootsLocalV1(generatedRestoreV1(laneRestoreV1(row.path,context.laneRoot),context.environment["OUT_DIR"]),context.roots)),context.stampDirectory)!==row.sha256)){context.onMiss?.("changed-dependency");continue;}
   if(entry.environment.some(row=>{const value=context.environment[row.name];return(value===undefined?null:rootsNeutralV1(laneNeutralV1(value,context.laneRoot),context.roots))!==row.value;})){context.onMiss?.("changed-environment");continue;}
   if(lostObjectV1(root,entry)){context.onMiss?.("missing-object");continue;}
-  holdHostObjectsV1(root);keepHostObjectsV1(root,entry);
+  holdHostObjectsV1(root);keepHostObjectsV1(root,entry);pinLaneUnitV1(root,key);
   if(entry.slot!==undefined)claimUnitV1(root,key);
   return entry;
  }
@@ -259,7 +283,7 @@ export function restoreUnitV1(root:string,entry:UnitEntryV1,context:Readonly<{ou
    const destination=join(context.outDir,name),temporary=destination+"."+randomBytes(4).toString("hex")+".tmp",source=objectPath(row.sha256);
    staged.push({row,destination,temporary});
    if(row.template)writeFileSync(temporary,render(readFileSync(source,"utf8")));
-   else{copyFileSync(source,temporary,constants.COPYFILE_FICLONE);chmodSync(temporary,row.executable?0o755:0o644);}
+   else{cloneOrCopyFileSyncV1(source,temporary);chmodSync(temporary,row.executable?0o755:0o644);}
   }
  }catch(error){for(const item of staged)rmSync(item.temporary,{force:true});throw error;}
  for(const {row,destination,temporary} of staged){
@@ -294,8 +318,8 @@ export function publishUnitV1(root:string,input:Readonly<{key:string;crate:strin
  if(input.spill===true){let incoming=0;for(const path of input.outputs)try{incoming+=statSync(path).size;}catch{return undefined;}if(incoming>pruneSpillObjectsV1(root,{incomingBytes:incoming}).boundBytes)return undefined;}
  for(const path of input.outputs){
   const stat=statSync(path);total+=stat.size;if(total>policy.key.maximumOutputBytes)return undefined;
-  const template=path===depInfoPath,bytes=template?Buffer.from(neutral(readFileSync(path,"utf8"))):readFileSync(path),sha=putObject(root,bytes);
-  outputs.push({name:extraNeutralV1(basename(path),extra),sha256:sha,bytes:bytes.length,executable:(stat.mode&0o111)!==0&&!template,...(template?{template:true}:{})});
+  const template=path===depInfoPath,rendered=template?Buffer.from(neutral(readFileSync(path,"utf8"))):undefined,{hash:sha,size}=rendered!==undefined?{hash:putObject(root,rendered),size:rendered.length}:input.spill===true?putSpillFileV1(root,path):putCasFileSyncV1(casRootV1(),path);
+  outputs.push({name:extraNeutralV1(basename(path),extra),sha256:sha,bytes:size,executable:(stat.mode&0o111)!==0&&!template,...(template?{template:true}:{})});
   if(!template&&input.stampDirectory&&input.spill!==true)stampFile(path,sha,input.stampDirectory);
  }
  const named=info.dependencies.filter(path=>!compilerWrittenV1(path)).map(path=>({path:laneNeutralV1(generatedNeutralV1(path,input.generated),input.laneRoot),sha256:digestFileV1(resolveStored(input.cwd,path),input.stampDirectory)})),dependencies=named.map(row=>({path:rootsNeutralV1(row.path,input.roots),sha256:row.sha256}));
@@ -308,7 +332,7 @@ export function publishUnitV1(root:string,input:Readonly<{key:string;crate:strin
 
 /** 📝️ Writes one entry as the newest variant of its key (written aside and renamed into place, the oldest variants beyond the bound dropped); shared by a compile that publishes and by a unit installed from the fleet cache. */
 export function writeEntryV1(root:string,entry:UnitEntryV1):void{
- holdHostObjectsV1(root);
+ holdHostObjectsV1(root);pinLaneUnitV1(root,entry.key);
  const directory=ensure(entryDirectory(root,entry.key));
  placeRecordV1(directory,entry.createdMs,JSON.stringify(entry));
  keepHostObjectsV1(root,entry);
@@ -354,6 +378,8 @@ export function pruneEntriesV1(root:string,nowMs:number):{entries:number;tempora
  }
  const work=join(root,layout.temporary);let names:string[];try{names=readdirSync(work);}catch{names=[];}
  for(const name of names){try{if(nowMs-statSync(join(work,name)).mtimeMs>3600000){rmSync(join(work,name),{force:true});temporary++;}}catch{}}
+ const pins=pinDirectoryV1(root);let sessions:string[];try{sessions=readdirSync(pins);}catch{sessions=[];}
+ for(const name of sessions){try{if(nowMs-statSync(join(pins,name)).mtimeMs>policy.pins.ttlMilliseconds){rmSync(join(pins,name),{force:true});temporary++;}}catch{}}
  recordEvictionV1(root,{entries},{reason:"lost",role:"prune"});
  return{entries,temporary};
 }
@@ -404,7 +430,7 @@ export function lookupBuildRunV1(root:string,key:string,context:Readonly<{cwd:st
   let entry:BuildEntryV1;try{entry=JSON.parse(readFileSync(join(directory,name),"utf8"));}catch{continue;}
   if(entry.version!==1||entry.key!==key)continue;
   if(lostObjectV1(root,entry))continue;
-  holdHostObjectsV1(root);keepHostObjectsV1(root,entry);
+  holdHostObjectsV1(root);keepHostObjectsV1(root,entry);pinLaneUnitV1(root,key);
   const directives={files:entry.facts.filter(row=>row.kind!=="package").map(row=>rootsLocalV1(laneRestoreV1(row.path,context.laneRoot),context.roots)),variables:entry.environment.map(row=>row.name)};
   const now=buildFactsV1({cwd:context.cwd,directives,laneRoot:context.laneRoot,roots:context.roots,environment:context.environment,stampDirectory:context.stampDirectory});
   if(!now)continue;
@@ -435,7 +461,7 @@ export function publishBuildRunV1(root:string,input:Readonly<{key:string;package
    const bytes=readFileSync(path),text=isText(bytes),neutral=text?buildRunNeutralV1(bytes.toString("utf8"),input.outDir,input.laneRoot,dependencies,input.roots):undefined;
    if(!text&&[input.outDir,...(input.laneRoot?[input.laneRoot]:[]),...checkoutPathsV1(input.roots)].some(own=>bytes.includes(Buffer.from(own)))){refused=true;return;}
    const template=neutral!==undefined&&neutral!==bytes.toString("utf8"),stored=template?Buffer.from(neutral!):bytes;
-   outputs.push({path:name,sha256:putObject(root,stored),bytes:stored.length,executable:(stat.mode&0o111)!==0,template});
+   outputs.push({path:name,sha256:template?putObject(root,stored):putCasFileSyncV1(casRootV1(),path).hash,bytes:stored.length,executable:(stat.mode&0o111)!==0,template});
   }
  };
  walk(input.outDir);
@@ -449,7 +475,7 @@ export function publishBuildRunV1(root:string,input:Readonly<{key:string;package
 
 /** 📝️ Writes one build script run as the newest variant of its key (written aside and renamed into place, the oldest variants beyond the bound dropped); shared by a run that publishes and by a run installed from the fleet cache. */
 export function writeBuildRunV1(root:string,entry:BuildEntryV1):void{
- holdHostObjectsV1(root);
+ holdHostObjectsV1(root);pinLaneUnitV1(root,entry.key);
  const directory=ensure(runDirectory(root,entry.key));
  placeRecordV1(directory,entry.createdMs,JSON.stringify(entry));
  keepHostObjectsV1(root,entry);
@@ -494,7 +520,7 @@ export function restoreBuildRunV1(root:string,entry:BuildEntryV1,context:Readonl
  ensure(context.outDir);const dependencies=buildDependencyPathsV1(context.environment??{});
  for(const row of entry.outputs){
   const destination=join(context.outDir,row.path),source=objectPath(row.sha256);ensure(dirname(destination));
-  if(row.template){const text=buildRunRestoreV1(readFileSync(source,"utf8"),context.outDir,context.laneRoot,dependencies,context.roots);placeV1(destination,temporary=>writeFileSync(temporary,text));}else placeV1(destination,temporary=>{copyFileSync(source,temporary,constants.COPYFILE_FICLONE);chmodSync(temporary,0o644);});
+  if(row.template){const text=buildRunRestoreV1(readFileSync(source,"utf8"),context.outDir,context.laneRoot,dependencies,context.roots);placeV1(destination,temporary=>writeFileSync(temporary,text));}else placeV1(destination,temporary=>{cloneOrCopyFileSyncV1(source,temporary);chmodSync(temporary,0o644);});
   if(row.executable)chmodSync(destination,0o755);
   touchCasObjectSyncV1(casRootV1(),row.sha256);
  }

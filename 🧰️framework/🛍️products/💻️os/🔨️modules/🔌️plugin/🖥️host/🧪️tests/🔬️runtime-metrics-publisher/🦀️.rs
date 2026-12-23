@@ -50,34 +50,71 @@ async fn maybe_sample_gates_at_2hz_and_overlays_heartbeat_age_from_the_host() {
 }
 
 //#region 🔖️ScaleFixture
-/// 🧫️ The 50×50 scale fixture registry (M2's own data source: 50 plugins × 50 extensions each,
-/// 2550 records, 7 `scaleFixture.profile` behaviour profiles) — see this module's own doc comment
-/// for why the registry is read when the law runs and not embedded: its 1.7 MB would count against the crate's source boundary.
-fn scale_fixture_registry_json() -> String {
-    let path = fixture_path!("../../../../../🧪️testing/⚖️scale/🧪️tests/🧫️fixtures/📇️registry/🔣️.json");
-    std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("scale fixture registry {} is not readable: {error}", path.display()))
+/// 🧫️ One neutral registry shape of the scale fixture cases, with the profile totals the TypeScript generator derives for it.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ScaleFixtureCase {
+    name: String,
+    plugins: usize,
+    extensions: usize,
+    seed: u32,
+    records: usize,
+    #[serde(default)]
+    profile_totals: std::collections::BTreeMap<String, usize>,
 }
 
-#[derive(serde::Deserialize)]
-struct ScaleFixtureRegistry {
-    #[serde(rename = "recordCount")]
-    record_count: u32,
-    records: Vec<ScaleFixtureRecord>,
-}
-
-#[derive(serde::Deserialize)]
 struct ScaleFixtureRecord {
     id: String,
-    kind: String,
-    #[serde(rename = "parentId")]
     parent_id: Option<String>,
-    #[serde(rename = "scaleFixture")]
-    scale_fixture: ScaleFixtureProfile,
+    profile: &'static str,
 }
 
-#[derive(serde::Deserialize)]
-struct ScaleFixtureProfile {
-    profile: String,
+/// 📇️ The language-neutral shape of the 50×50 fleet: 2550 records, 7 behaviour profiles.
+fn scale_fixture_fleet_case() -> ScaleFixtureCase {
+    let path = fixture_path!("../../../../../🧪️testing/⚖️scale/🧪️tests/🧫️fixtures/📇️registry/🔣️.json");
+    let source = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("scale fixture cases {} are not readable: {error}", path.display()));
+    serde_json::from_str::<Vec<ScaleFixtureCase>>(&source).expect("scale fixture cases must match the documented shape").into_iter().find(|case| case.name == "fleet").expect("the fleet case")
+}
+
+/// 🎲️ The scale generator's mulberry32 stream, as `⚖️scale/📽️projection/🟦️.ts` draws it.
+fn scale_fixture_rng(seed: u32) -> impl FnMut() -> f64 {
+    let mut state = seed;
+    move || {
+        state = state.wrapping_add(0x6d2b_79f5);
+        let mut mixed = (state ^ (state >> 15)).wrapping_mul(1 | state);
+        mixed = mixed.wrapping_add((mixed ^ (mixed >> 7)).wrapping_mul(61 | mixed)) ^ mixed;
+        f64::from(mixed ^ (mixed >> 14)) / 4_294_967_296.0
+    }
+}
+
+/// 🏗️ Rebuilds one record with the generator's draw order: profile, four profile settings, activation event, four quotas.
+fn scale_fixture_record(rng: &mut impl FnMut() -> f64, id: String, parent_id: Option<String>) -> ScaleFixtureRecord {
+    const PROFILES: [&str; 7] = ["idle", "cpu", "ui", "io", "hang", "crash", "stateful"];
+    let profile = PROFILES[(rng() * PROFILES.len() as f64) as usize % PROFILES.len()];
+    (0..4).for_each(|_| {
+        rng();
+    });
+    if rng() >= 0.05 {
+        rng();
+    }
+    (0..4).for_each(|_| {
+        rng();
+    });
+    ScaleFixtureRecord { id, parent_id, profile }
+}
+
+/// 🏗️ The registry of one case: each plugin's own record followed by its extensions.
+fn scale_fixture_registry(case: &ScaleFixtureCase) -> Vec<ScaleFixtureRecord> {
+    let mut rng = scale_fixture_rng(case.seed);
+    let mut records = Vec::with_capacity(case.records);
+    for plugin in 0..case.plugins {
+        let plugin_id = format!("scale-fixture-plugin-{plugin:04}");
+        records.push(scale_fixture_record(&mut rng, plugin_id.clone(), None));
+        for extension in 0..case.extensions {
+            records.push(scale_fixture_record(&mut rng, format!("{plugin_id}-ext-{extension:04}"), Some(plugin_id.clone())));
+        }
+    }
+    records
 }
 
 /// 🧮️ `"scale-fixture-plugin-0007"` → `7` — every record's OWN `plugin_ordinal` for `Kernel::
@@ -108,34 +145,38 @@ async fn lane_for_profile(profile: &str) -> Lane {
 /// first plugin gets a clean turn, the first "crash" profile actor gets a `Faulted` turn.
 #[semio_framework_async_macros::async_test]
 async fn runtime_metrics_publisher_reflects_the_2550_record_scale_fixture_registry() {
-    let registry: ScaleFixtureRegistry = serde_json::from_str(&scale_fixture_registry_json()).expect("scale fixture registry must be valid JSON matching the documented shape");
-    assert_eq!(registry.record_count as usize, registry.records.len(), "recordCount header must match the actual records array length");
-    assert_eq!(registry.record_count, 2550, "the documented 50 plugins x (1 + 50 extensions) fixture shape");
+    let case = scale_fixture_fleet_case();
+    let records = scale_fixture_registry(&case);
+    assert_eq!(records.len(), case.records);
+    assert_eq!(records.len(), 2550, "the documented 50 plugins x (1 + 50 extensions) fixture shape");
+    let mut profile_totals = std::collections::BTreeMap::<String, usize>::new();
+    records.iter().for_each(|record| *profile_totals.entry(record.profile.into()).or_default() += 1);
+    assert_eq!(profile_totals, case.profile_totals, "the rebuilt registry draws the generator's profiles");
 
     let mut kernel = Kernel::new(ShardKind::Native, 8, 0, 256).await;
     let mut actor_ids = HashMap::new();
     let mut crash_profile_actor = None;
 
-    for record in &registry.records {
+    for record in &records {
         let plugin_id = record.parent_id.as_deref().unwrap_or(&record.id);
         let ordinal = plugin_ordinal_from_id(plugin_id);
-        let lane = lane_for_profile(&record.scale_fixture.profile);
-        let (package, kind) = if record.kind == "plugin" {
+        let lane = lane_for_profile(record.profile);
+        let (package, kind) = if record.parent_id.is_none() {
             (PackageId(record.id.clone()), ActorKind::PluginApp { plugin: PackageId(record.id.clone()), app_id: "main".into(), instance_id: 0 })
         } else {
             (PackageId(plugin_id.to_string()), ActorKind::Extension { plugin: PackageId(plugin_id.to_string()), extension_id: record.id.clone() })
         };
         let actor = kernel.activate(package, ordinal.await, kind, lane.await, None, ActivationEvent::Manual, semio_plugin_host_operation::test_native_authority::original_retained_turn(), semio_plugin_host_operation::test_native_authority::original_retained_loan()).await;
-        if record.scale_fixture.profile == "crash" && crash_profile_actor.is_none() {
+        if record.profile == "crash" && crash_profile_actor.is_none() {
             crash_profile_actor = Some(actor);
         }
         actor_ids.insert(record.id.clone(), actor);
     }
     assert_eq!(actor_ids.len(), 2550, "every record activated exactly one distinct actor");
 
-    let first_record = &registry.records[0];
+    let first_record = &records[0];
     let first_actor = actor_ids[&first_record.id];
-    kernel.submit(&env(first_actor, lane_for_profile(&first_record.scale_fixture.profile).await, 1).await).await;
+    kernel.submit(&env(first_actor, lane_for_profile(first_record.profile).await, 1).await).await;
     kernel.tick(0).await;
     kernel.complete(first_actor, &ok_turn().await, 1).await.unwrap();
 

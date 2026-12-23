@@ -583,6 +583,96 @@ fn one_scene_resolves_distinct_inline_and_glb_standard_materials() {
     retire_bridged_surface(&mut state);
 }
 
+/// 🎥️ Moving the view while a GLB decodes never discards the finished mesh.
+#[test]
+fn view_changes_during_a_decode_keep_the_finished_mesh() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🚚️asset-publication/🔣️.json")).unwrap();
+    for changes in fixture["viewChangesDuringDecode"].as_array().unwrap() {
+        let scene = url_mesh_wire_scene();
+        let mut state = World3dState::new("surface-1".into(), "controller-1".into());
+        drive_scene_bridge(&mut state, &scene, Rect { x: 0.0, y: 0.0, w: 800.0, h: 600.0 });
+        offer_missing_mesh_fetches(&mut state.session, &mut state.scene, &mut state.assets);
+        let mut owner = take_next_world3d_asset(&mut state.assets).unwrap();
+        for _ in 0..changes.as_u64().unwrap() {
+            semio_os_infinite_world_bridge::advance_world3d_view_revision(&mut state.session, &mut state.scene);
+        }
+        let mesh = publish_oracle_mesh_at_revision(mesh_oracle_from_buffers(vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0], vec![0, 1, 2]), owner.revision());
+        publish_world3d_asset_mesh_lease(&mut state.interaction, &mut state.scene, &mut state.assets, URL_MESH_URL, mesh).unwrap();
+        assert_eq!(state.scene.meshes.get(URL_MESH_ID).is_some(), fixture["expected"]["resident"].as_bool().unwrap());
+        assert_eq!(state.assets.pending_glb_urls.contains(URL_MESH_URL), fixture["expected"]["pending"].as_bool().unwrap());
+
+        owner.begin_close();
+        return_world3d_asset(&mut state.assets, owner).unwrap();
+        while retire_cancelled_world3d_asset_step(&mut state.assets) {}
+        retire_bridged_surface(&mut state);
+    }
+}
+
+/// 🧷️ A mesh published before its scene declares it stays when the declared url is the published one, and is replaced when it is another.
+#[test]
+fn a_declaration_after_publication_keeps_the_mesh_of_the_same_url() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🚚️asset-publication/🔣️.json")).unwrap();
+    for case in fixture["declarationsAfterPublication"].as_array().unwrap() {
+        let mut scene = url_mesh_wire_scene();
+        let world = scene.world_3d.as_mut().unwrap();
+        world.meshes_json = world.meshes_json.replace(URL_MESH_URL, case["declared"].as_str().unwrap());
+        let mut state = World3dState::new("surface-1".into(), "controller-1".into());
+        let mesh = publish_oracle_mesh_at_revision(mesh_oracle_from_buffers(vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0], vec![0, 1, 2]), 1);
+        publish_world3d_asset_mesh_lease(&mut state.interaction, &mut state.scene, &mut state.assets, case["published"].as_str().unwrap(), mesh).unwrap();
+        drive_scene_bridge(&mut state, &scene, Rect { x: 0.0, y: 0.0, w: 800.0, h: 600.0 });
+        assert_eq!(state.scene.meshes.contains_key(URL_MESH_ID), case["resident"].as_bool().unwrap(), "{case}");
+        retire_bridged_surface(&mut state);
+    }
+}
+
+/// 📤️ An isolated export publishes its mesh before the first paint, and every paint accepted without pending work draws it.
+#[test]
+fn an_export_that_owns_its_mesh_first_never_accepts_an_empty_pass() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let scene = url_mesh_wire_scene();
+    let bounds = Rect { x: 0.0, y: 0.0, w: 256.0, h: 256.0 };
+    let mesh = publish_oracle_mesh_at_revision(mesh_oracle_from_buffers(vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0], vec![0, 1, 2]), 7);
+    let mut state = World3dState::request_owned("surface-1".into(), "controller-1".into(), 7);
+    publish_world3d_asset_mesh_lease(&mut state.interaction, &mut state.scene, &mut state.assets, URL_MESH_URL, mesh).unwrap();
+    let mut gpu = semio_os_infinite_world_host::prepared_world_build_context();
+    let mut accepted = None;
+    for _ in 0..4_096 {
+        let mut draw = semio_ui_draw_contract::DrawList::default();
+        let mut atlas = semio_ui_text::FontAtlas::builtin();
+        let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+        let theme = semio_ui_theme::Theme::default();
+        let (mut scroll, mut collapsed, mut selects) = Default::default();
+        let mut ctx = semio_ui_wgpu_widget_kit::WidgetContext {
+            draw: &mut draw, overlay: None, atlas: &mut atlas, icons: None, input: &mut input, theme: &theme,
+            scroll_offsets: &mut scroll, collapsed_sections: &mut collapsed, open_selects: &mut selects,
+            interaction_maps: None, pick_clip: None, viewport_height: bounds.h,
+        };
+        semio_os_infinite_world_host::render_world_3d(&scene, bounds, &mut ctx, &mut state, &mut gpu, semio_os_infinite_world_scene::World3dShadowProfile::IconPng);
+        assert_eq!(state.session.snapshot_fault, None);
+        if !semio_os_infinite_world_host::world3d_cursor_work_pending(&state) {
+            accepted = draw.scene_passes.pop();
+            break;
+        }
+        with_world_step_context(64, |context| step_world3d_scene_bridge(&mut state, context));
+        if with_world_step_context(64, |context| step_world3d_draw_rebuild(&mut state.session, &mut state.authority, &mut state.scene, context)) == WorldDrawRebuildStep::Stale {
+            with_world_step_context(64, |context| close_world3d_draw_rebuild_step(&mut state.scene, context));
+        }
+        with_world_step_context(64, |context| step_world3d_snapshot(&mut state, context));
+    }
+    let pass = accepted.expect("the export settles within its turn ceiling");
+    assert!(state.scene.draws.iter().any(|draw| draw.mesh_key == URL_MESH_ID), "the delivery's draws survive the paints between its steps: {}", state.ingest_census());
+    let camera = state.camera.orbit.to_camera();
+    assert!(
+        pass.draws.iter().any(|draw| draw.mesh_key == URL_MESH_ID),
+        "the accepted pass holds the exported mesh: draws={:?} materials={} shadows={} resident={} camera={:?} target={:?} near={} far={}",
+        pass.draws.iter().map(|draw| draw.mesh_key.as_str()).collect::<Vec<_>>(), pass.material_draws.len(), pass.shadow_draws.len(), state.scene.meshes.get(URL_MESH_ID).is_some(), camera.position, camera.target, camera.near, camera.far,
+    );
+    semio_os_infinite_world_host::retire_world_build_context(gpu);
+    retire_bridged_surface(&mut state);
+}
+
 /// 🥽️📡️ The url lane end to end inside the surface: the draw offers its url exactly once, the
 /// decoded mesh lands under the wire's own id, and the instance draws from then on.
 #[test]
@@ -601,7 +691,7 @@ fn a_url_declared_mesh_reserves_one_glb_fetch_and_draws_once_its_mesh_lands() {
     assert!(take_next_world3d_asset(&mut state.assets).is_none(), "a re-offered url never doubles its request");
 
     let mesh = publish_oracle_mesh_at_revision(mesh_oracle_from_buffers(vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0], vec![0, 1, 2]), state.session.interaction_revision);
-    publish_world3d_asset_mesh_lease(&mut state.session, &mut state.interaction, &mut state.scene, &mut state.assets, URL_MESH_URL, mesh).expect("the decoded GLB publishes under the wire's mesh id");
+    publish_world3d_asset_mesh_lease(&mut state.interaction, &mut state.scene, &mut state.assets, URL_MESH_URL, mesh).expect("the decoded GLB publishes under the wire's mesh id");
     let resident = *state.scene.meshes.get(URL_MESH_ID).expect("the fetched GLB is resident under the id the wire named");
     let schema = resident.schema().expect("resident mesh schema");
     assert_eq!((schema.vertices, schema.indices), (3, 3), "the resident mesh carries real positions and indices");
@@ -655,7 +745,7 @@ fn a_ghost_never_stands_in_under_the_id_of_a_mesh_the_surface_is_still_fetching(
     assert_eq!(ghost_mesh_id(&state.scene, Some("/mesh/🧊️unrelated.glb")), "mesh:🧊️unrelated", "a url the scene never named keeps its own lazy ghost key");
 
     let mesh = publish_oracle_mesh_at_revision(mesh_oracle_from_buffers(vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0], vec![0, 1, 2]), state.session.interaction_revision);
-    publish_world3d_asset_mesh_lease(&mut state.session, &mut state.interaction, &mut state.scene, &mut state.assets, URL_MESH_URL, mesh).expect("the decoded GLB publishes");
+    publish_world3d_asset_mesh_lease(&mut state.interaction, &mut state.scene, &mut state.assets, URL_MESH_URL, mesh).expect("the decoded GLB publishes");
     assert_eq!(ghost_mesh_id(&state.scene, Some(URL_MESH_URL)), URL_MESH_ID, "once the mesh lands the ghost draws the real thing");
     retire_bridged_surface(&mut state);
 }

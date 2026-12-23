@@ -1,0 +1,38 @@
+{
+  "maximumPixels": 16777216,
+  "maximumEncodedBytes": 67108864,
+  "en": "Images above 16,777,216 pixels (width × height) cannot be imported. Scale the image down and pick it again.",
+  "de": "Bilder über 16.777.216 Pixel (Breite × Höhe) können nicht importiert werden. Verkleinere das Bild und wähle es erneut aus.",
+  "cases": [
+    {
+      "name": "square at the limit",
+      "width": 4096,
+      "height": 4096,
+      "refused": false
+    },
+    {
+      "name": "one row above",
+      "width": 4096,
+      "height": 4097,
+      "refused": true
+    },
+    {
+      "name": "24 megapixel camera",
+      "width": 6000,
+      "height": 4000,
+      "refused": true
+    },
+    {
+      "name": "50 megapixel camera",
+      "width": 8660,
+      "height": 5774,
+      "refused": true
+    },
+    {
+      "name": "12 megapixel camera",
+      "width": 4032,
+      "height": 3024,
+      "refused": false
+    }
+  ]
+}

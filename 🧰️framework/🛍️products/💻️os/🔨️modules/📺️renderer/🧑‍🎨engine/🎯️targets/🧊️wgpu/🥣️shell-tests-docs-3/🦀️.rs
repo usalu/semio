@@ -33,7 +33,7 @@ use semio_renderer_wgpu_shell_session::{SessionCtx, claim_app_catalogue_fetch, p
 use semio_renderer_wgpu_shell_state::ShellState;
 use semio_renderer_wgpu_shell_surfaces::{FileOpenRefusal, OpenedFile};
 #[cfg(not(target_arch = "wasm32"))]
-use semio_renderer_wgpu_shell_surfaces::{ShellIoCompletion, ShellPoolFuture};
+use semio_renderer_wgpu_shell_surfaces::{PendingShellIo, ShellIoCompletion, ShellPoolFuture};
 use semio_renderer_wgpu_shell_sync::ShellSyncOwner;
 use semio_renderer_wgpu_shell_view_chrome::ShellChromeChildCursor;
 use semio_renderer_wgpu_shell_view_panels::PanelsViewCtx;

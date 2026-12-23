@@ -1,0 +1,20 @@
+{
+  "headings": "# One\n## Two ##\n###### Six\n####### seven is text\n#no space",
+  "paragraphs": "first line\nsecond line\n\nnew paragraph  \nhard break\\\nanother",
+  "emphasis": "*a* _b_ **c** __d__ ***e*** **bold *both* bold** *italic **both** italic*",
+  "intraword": "snake_case_name and in*side*word and 2 * 3 * 4",
+  "unbalanced": "**open only, *mixed** closers*, a ** b",
+  "punctuation": "foo**\"bar\"**baz and **(parenthesis)** done",
+  "code": "`a * b` and `` `tick` `` and ` spaced ` and `unclosed",
+  "links": "see [the **docs**](https://e.org/a_(b) \"title\") or <https://e.org> or ![a picture](x.png) but [not](a b) and [plain]",
+  "escapes": "\\*not italic\\* \\# \\[x\\](y) &amp; &#65; &#x4e2d; &unknown;",
+  "bullets": "- a\n- b\n  - c\n  - d\n    - e\n- f",
+  "other bullets": "* a\n* b\n\n+ c",
+  "numbers": "1. one\n1. two\n7. three\n\ntext\n\n5) five\n6) six",
+  "lazy items": "- an item that\nwraps lazily\n\n  and a second paragraph\n\noutside",
+  "number does not interrupt": "in the year\n1984. It began.",
+  "bullet interrupts": "text\n- item",
+  "quotes": "> one\ncontinued lazily\n> > nested\n\n> - quoted item\n> - another\n\nafter",
+  "quoted heading": "> # Title\n> body",
+  "cjk emphasis": "これは**重要**です"
+}

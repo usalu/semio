@@ -125,11 +125,12 @@ static LIVE_CUT: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| serde_
 /// ✂️ Publishes the live applied cut of the replica at `.cache/f/replica-cut.json` (schema `ReplicaCutRecord` of fleet-status): when a cursor moved and at least every `heartbeatMilliseconds`, so a requester finds the cut of this machine fresh while the replica idles; the Rust twin of `createReplicaCutPublisherV1`.
 /// @see ../../✂️live-cut/🟦️.ts
 #[derive(Default)]
-pub struct LiveCut { published: Option<String>, at: u64 }
+pub struct LiveCut { published: Option<String>, at: u64, held: std::collections::BTreeMap<String, (u64, u64)> }
 
 impl LiveCut {
     /// ✂️ Writes the record when `cursors` differ from the last write or the heartbeat is due; false when nothing was written. Never fails the daemon.
     pub fn tick(&mut self, worktree: &Path, origin: &str, wall: u64, cursors: &std::collections::BTreeMap<String, (u64, u64)>) -> bool {
+        if self.held != *cursors { self.held.clone_from(cursors); }
         let heartbeat = LIVE_CUT["heartbeatMilliseconds"].as_u64().unwrap_or(2000);
         let rows: serde_json::Map<String, Value> = cursors.iter().map(|(name, (segment, bytes))| (name.clone(), json!({"segment": segment, "bytes": bytes}))).collect();
         let key = Value::Object(rows.clone()).to_string();
@@ -145,5 +146,12 @@ impl LiveCut {
         self.published = Some(key);
         self.at = wall;
         true
+    }
+
+    /// 💓️ Stamps the cut of the last `tick` again when the heartbeat is due, for a step that keeps the loop inside one turn for longer than `freshMilliseconds` while it applies nothing (a publish pass); false before the first `tick`.
+    pub fn beat(&mut self, worktree: &Path, origin: &str, wall: u64) -> bool {
+        if self.published.is_none() || wall.saturating_sub(self.at) < LIVE_CUT["heartbeatMilliseconds"].as_u64().unwrap_or(2000) { return false; }
+        let held = std::mem::take(&mut self.held);
+        self.tick(worktree, origin, wall, &held)
     }
 }

@@ -56,3 +56,10 @@ CREATE TABLE wfc_grid2d_bitmap_pixel (
 CREATE TABLE wfc_grid2d_bitmap_literal_scalar (
  id INTEGER PRIMARY KEY, bitmap_id INTEGER NOT NULL REFERENCES wfc_grid2d_bitmap(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), scalar_text TEXT NOT NULL
 );
+CREATE TABLE wfc_grid2d_restriction (
+ id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES wfc_grid2d_document(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0),
+ x INTEGER NOT NULL CHECK(x BETWEEN 0 AND 4294967295), y INTEGER NOT NULL CHECK(y BETWEEN 0 AND 4294967295)
+);
+CREATE TABLE wfc_grid2d_restriction_tile (
+ id INTEGER PRIMARY KEY, restriction_id INTEGER NOT NULL REFERENCES wfc_grid2d_restriction(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), tile_id TEXT NOT NULL
+);

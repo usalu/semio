@@ -15,6 +15,8 @@ const locations:readonly FontSourceLocation[]=[
  {family:"Kelly Slab",id:"latin-ext",url:new URL("../../../../🖼️assets/🔤️fonts/🧱️kelly-slab/➕️latin-ext/📖️regular/🔤️outline.ttf",import.meta.url)},
  {family:"Kelly Slab",id:"cyrillic",url:new URL("../../../../🖼️assets/🔤️fonts/🧱️kelly-slab/🪆️cyrillic/📖️regular/🔤️outline.ttf",import.meta.url)},
  {family:"Share Tech Mono",id:"latin",url:new URL("../../../../🖼️assets/🔤️fonts/⌨️share-tech-mono/🏛️latin/📖️regular/🔤️outline.ttf",import.meta.url)},
+ {family:"Libertinus Serif",id:"regular",url:new URL("../../../../📚️compiler/🌍️world/🔤️fonts/📖️LibertinusSerif-Regular.otf",import.meta.url)},
+ {family:"Libertinus Serif Italic",id:"italic",url:new URL("../../../../📚️compiler/🌍️world/🔤️fonts/🖋️LibertinusSerif-Italic.otf",import.meta.url)},
  {family:"Noto Emoji",id:"regions",url:new URL("../../../../🖼️assets/🔤️fonts/😀️noto-emoji/🌍️regions/📖️regular/🔤️outline.ttf",import.meta.url)},
  {family:"Noto Emoji",id:"flags",url:new URL("../../../../🖼️assets/🔤️fonts/😀️noto-emoji/🚩️flags/📖️regular/🔤️outline.ttf",import.meta.url)},
  {family:"Noto Emoji",id:"symbols",url:new URL("../../../../🖼️assets/🔤️fonts/😀️noto-emoji/🔣️symbols/📖️regular/🔤️outline.ttf",import.meta.url)},

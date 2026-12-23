@@ -135,7 +135,7 @@
           "neurons": [
             {
               "id": "inner",
-              "kind": "core.number",
+              "kind": "primitive.number",
               "params": {
                 "value": 2
               },
@@ -155,6 +155,6 @@
         "toPort": ""
       }
     ],
-    "expected": "{\"widgets\":{\"cluster\":{\"neurons\":[{\"id\":\"inner\",\"kind\":\"core.number\",\"params\":{\"value\":2},\"tree\":null}],\"synapses\":[]},\"n\":{\"operatorId\":\"math.add\",\"params\":{\"nested\":{\"n\":4,\"quoted\":\"\\\"🧬️\",\"truth\":true}}}},\"synapses\":{\"nc\":{\"id\":\"nc\",\"from\":\"n\",\"to\":\"cluster\",\"fromPort\":\"sum\",\"toPort\":\"\"}}}"
+    "expected": "{\"widgets\":{\"cluster\":{\"neurons\":[{\"id\":\"inner\",\"kind\":\"primitive.number\",\"params\":{\"value\":2},\"tree\":null}],\"synapses\":[]},\"n\":{\"operatorId\":\"math.add\",\"params\":{\"nested\":{\"n\":4,\"quoted\":\"\\\"🧬️\",\"truth\":true}}}},\"synapses\":{\"nc\":{\"id\":\"nc\",\"from\":\"n\",\"to\":\"cluster\",\"fromPort\":\"sum\",\"toPort\":\"\"}}}"
   }
 ]

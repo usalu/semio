@@ -85,7 +85,7 @@ pub fn static_layer(snapshot: &ModelSnapshot, inference: &ModelInference, config
 /// 🪟️ Publishes the plan window: the drawing as the layers lane, the selection and hover marks as the overlay lane above it.
 pub fn compose(layer: &StaticLayer, config: &config::BimViewerPlanWindowConfig, selected: &[String], hovered: &[String], locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let scene = scene(layer.linework.as_ref(), layer.json.clone(), &config.viewport, config.framed, selected, hovered);
-    scene_surface(SURFACE_ID, SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Floor plan", "Grundriss"), None)
+    scene_surface(SURFACE_ID, semio_ui_contract::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Floor plan", "Grundriss"), None)
 }
 
 /// 🗺️ Pure `ModelSnapshot × ModelInference × window configuration × marks -> Canvas2d surface` of the plan of the configured storey.

@@ -21,6 +21,15 @@ pub mod regions;
 #[path = "🕸️topology/🦀️.rs"]
 pub mod topology;
 
+#[path = "🔪️section/🦀️.rs"]
+pub mod section;
+
+#[path = "🔑️hash/🦀️.rs"]
+mod hash;
+
+#[path = "🧩️union/🦀️.rs"]
+pub mod union;
+
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;

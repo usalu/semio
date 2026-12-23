@@ -193,6 +193,24 @@ pub mod standards {
                             pub mod tests_lifts_the_far_cell_restriction;
                         }
                         #[path = "."]
+                        pub mod set_cell_pins {
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::*;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::diff;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🧳️set-cell-pins/🧪️tests/🧳️pins-two-cells-beside-a-restriction/🦀️.rs"]
+                            pub mod tests_pins_two_cells_beside_a_restriction;
+                        }
+                        #[path = "."]
+                        pub mod replace_content {
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::replace_content::*;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::replace_content::diff;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::replace_content::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🔁️replace-content/🧪️tests/🔁️loads-another-document/🦀️.rs"]
+                            pub mod tests_loads_another_document;
+                        }
+                        #[path = "."]
                         pub mod change_rule {
                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_rule::*;
                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_rule::diff;

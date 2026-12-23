@@ -1,6 +1,9 @@
 //! 📷️ Owned PNG codec: RFC 1950 zlib/DEFLATE chunk coding, filters, Adam7, incremental encoding and paged or contiguous decoding into flat RGBA8.
 use semio_framework_pixels_raster::{RasterError,RasterImage,PixelEditError,PixelProgress,validate_extent,validate_image,retirement};
 
+/// 📏️ Longest side the streaming row encoder writes, the shared image side bound.
+const MAXIMUM_ROW_ENCODE_SIDE: u32 = 16_384;
+
 //#region Crc32
 /// 🧮️ ISO 3309 / ITU-T V.42 CRC-32 (the PNG §5.4 checksum).
 fn crc32(data: &[u8]) -> u32 {

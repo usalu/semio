@@ -1,0 +1,1358 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌅️shell-tests-chrome-3/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌅️shell-tests-chrome-3/🦀️.rs
+@@ -11,7 +11,9 @@
+ use semio_renderer_wgpu_shell_actions::{ActionsCtx, AppKeybindingRouteV1, keybinding_unowned_text_v1, resolve_keybinding_target_window_v1, resolve_utility_chord_v1, role_switch_target, route_app_keybinding_v1, UtilityChordV1};
+ use semio_renderer_wgpu_shell_dock::dock_tab_icon_id_v1;
+ use semio_renderer_wgpu_shell_docs::{ShellExampleRow, chord_carries_accelerator_v1, reserved_shell_chords_v1, shell_example_rows, shell_overlay_example_rows};
+-use semio_renderer_wgpu_shell_pointer::{is_reserved_shell_chord, pointer_press_belongs_to_shell_chrome, shell_shortcut_for, world3d_cancel_affordance};
++use semio_renderer_wgpu_shell_pointer::pointer_press_belongs_to_shell_chrome;
++use semio_renderer_wgpu_shell_input::world3d_cancel_affordance;
++use semio_renderer_wgpu_shell_session::{is_reserved_shell_chord, shell_shortcut_for};
+ use semio_renderer_wgpu_shell_prefs::ActiveSession;
+ use semio_renderer_wgpu_shell_session::{SessionCtx, ShellShortcut, WindowScopeStackV1, dock_seed_active_window_id_v1, mode_layout_stacks_v1, resolve_boot_example_id, session_window_instances};
+ use semio_renderer_wgpu_shell_state::ShellState;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌴️shell-tests-chrome-4/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌴️shell-tests-chrome-4/🦀️.rs
+@@ -20,7 +20,8 @@
+ use semio_renderer_wgpu_shell_input::{
+     ChromeDialogPaintOp, SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY, SHELL_THEME_APPEARANCE_GROUPS, SHELL_THEME_EDITOR_ROW_HEIGHT, SHELL_THEME_EDITOR_SCROLL_ID, SHELL_THEME_EDITOR_SECTIONS, note_chrome_control_name, with_chrome_control_names,
+ };
+-use semio_renderer_wgpu_shell_pointer::{PointerCtx, ShellEditVerb, shell_edit_verb_for};
++use semio_renderer_wgpu_shell_pointer::PointerCtx;
++use semio_renderer_wgpu_shell_session::{ShellEditVerb, shell_edit_verb_for};
+ use semio_renderer_wgpu_shell_prefs::{
+     ChromeGroupItem, DockTabNode, FRAMEWORK_SETTINGS_GENERAL_TAB_ID, FRAMEWORK_SETTINGS_THEME_TAB_ID, dsl_value_as_json, retained_chrome_group_item_width, set_active_theme_id, theme_from_document, theme_paint_editor_values,
+ };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍃️shell-tests-chrome-6/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍃️shell-tests-chrome-6/🦀️.rs
+@@ -32,7 +32,8 @@
+ use semio_renderer_wgpu_shell_history::FilePrefsStore;
+ use semio_renderer_wgpu_shell_async::PrefsStore as _;
+ use semio_renderer_wgpu_shell_history::{OS_SHELL_CONFIG_STORAGE_KEY, empty_os_shell_config, prefs_get_from, prefs_set_in};
+-use semio_renderer_wgpu_shell_pointer::{ShellEditVerb, settle_pump_owes, shell_edit_verb_for};
++use semio_renderer_wgpu_shell_pointer::settle_pump_owes;
++use semio_renderer_wgpu_shell_session::{ShellEditVerb, shell_edit_verb_for};
+ #[cfg(not(target_arch = "wasm32"))]
+ use semio_renderer_wgpu_shell_prefs::set_active_ui_layout;
+ use semio_renderer_wgpu_shell_prefs::{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍎️shell-tests-input-1/📷️camera-tests.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍎️shell-tests-input-1/📷️camera-tests.rs
+@@ -29,7 +29,8 @@
+ use semio_renderer_wgpu_shell_dock::{PanelAnchorState, ShellDock, dock_window_order};
+ use semio_renderer_wgpu_shell_docs::note_shell_command_action;
+ use semio_renderer_wgpu_shell_input::{OverlayState, PointerHitOwner, decode_window_template_drag};
+-use semio_renderer_wgpu_shell_pointer::{PointerCtx, content_is_editing, is_context_menu_chord, ui_event_from_key_action};
++use semio_renderer_wgpu_shell_pointer::{PointerCtx, content_is_editing};
++use semio_renderer_wgpu_shell_input::{is_context_menu_chord, ui_event_from_key_action};
+ use semio_renderer_wgpu_shell_prefs::{DockTabNode, dsl_value_as_json, labels, refusals};
+ use semio_renderer_wgpu_shell_session::{SessionCtx, WINDOW_TOPOLOGY_PUBLICATION_ATTEMPTS, panel_ui_records};
+ use semio_renderer_wgpu_shell_state::ShellState;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍎️shell-tests-input-1/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍎️shell-tests-input-1/🦀️.rs
+@@ -29,7 +29,8 @@
+ use semio_renderer_wgpu_shell_dock::{PanelAnchorState, ShellDock, dock_window_order};
+ use semio_renderer_wgpu_shell_docs::note_shell_command_action;
+ use semio_renderer_wgpu_shell_input::{OverlayState, PointerHitOwner, decode_window_template_drag};
+-use semio_renderer_wgpu_shell_pointer::{PointerCtx, content_is_editing, is_context_menu_chord, rename_field_event, ui_event_from_key_action};
++use semio_renderer_wgpu_shell_pointer::{PointerCtx, content_is_editing};
++use semio_renderer_wgpu_shell_input::{is_context_menu_chord, rename_field_event, ui_event_from_key_action};
+ use semio_renderer_wgpu_shell_prefs::{DockTabNode, dsl_value_as_json, labels, refusals};
+ use semio_renderer_wgpu_shell_session::{SessionCtx, WINDOW_TOPOLOGY_PUBLICATION_ATTEMPTS, panel_ui_records};
+ use semio_renderer_wgpu_shell_state::ShellState;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍯️shell-tests-input-2/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍯️shell-tests-input-2/🦀️.rs
+@@ -51,7 +51,9 @@
+ use semio_renderer_wgpu_shell_docs::terminal_directory_home_ack;
+ use semio_renderer_wgpu_shell_docs::{SearchPaletteItem, command_categories, command_category_label, note_shell_command_action, resolve_commands, shell_command_for_control};
+ use semio_renderer_wgpu_shell_input::{OverlayState, PresentedInputCandidateWitness, ShellPaletteKind};
+-use semio_renderer_wgpu_shell_pointer::{PointerCtx, ShellEditVerb, is_reserved_shell_chord, scope_context_menu_items, shell_context_menu_item_from_spec, shell_edit_verb_for, shell_shortcut_for, shell_shortcut_for_control_id};
++use semio_renderer_wgpu_shell_pointer::PointerCtx;
++use semio_renderer_wgpu_shell_session::{ShellEditVerb, is_reserved_shell_chord, shell_edit_verb_for, shell_shortcut_for, shell_shortcut_for_control_id};
++use semio_renderer_wgpu_shell_window_actions::{scope_context_menu_items, shell_context_menu_item_from_spec};
+ use semio_renderer_wgpu_shell_prefs::{ActiveSession, DockTabNode, ResolvedCommand, active_theme_id, command_address_stable_key};
+ use semio_renderer_wgpu_shell_session::{SessionCtx, ShellPalettePlanEntry, ShellShortcut};
+ use semio_renderer_wgpu_shell_state::ShellState;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍰️shell-tests-input-3/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍰️shell-tests-input-3/🦀️.rs
+@@ -19,10 +19,8 @@
+ use semio_renderer_wgpu_shell_dock::ShellKeyboardStop;
+ use semio_renderer_wgpu_shell_docs::{ShellExampleRow, window_template_drag_data};
+ use semio_renderer_wgpu_shell_input::{ContextMenuItem, ContextMenuState, OverlayState, PointerCapture, PointerHitOwner, context_menu_path_for_ordinal, panel_tab_introduction_element_id};
+-use semio_renderer_wgpu_shell_pointer::{
+-    PointerCtx, ShellEditVerb, UI_INTRODUCTION_BACK_CONTROL_ID, UI_INTRODUCTION_NEXT_CONTROL_ID, UI_INTRODUCTION_SKIP_CONTROL_ID, UI_INTRODUCTION_VEIL_CONTROL_ID, is_reserved_shell_chord, pointer_hit_owner, pointer_press_belongs_to_shell_chrome,
+-    shell_edit_verb_for, shell_shortcut_for, shell_shortcut_for_control_id,
+-};
++use semio_renderer_wgpu_shell_pointer::{PointerCtx, UI_INTRODUCTION_BACK_CONTROL_ID, UI_INTRODUCTION_NEXT_CONTROL_ID, UI_INTRODUCTION_SKIP_CONTROL_ID, UI_INTRODUCTION_VEIL_CONTROL_ID, pointer_hit_owner, pointer_press_belongs_to_shell_chrome};
++use semio_renderer_wgpu_shell_session::{ShellEditVerb, is_reserved_shell_chord, shell_edit_verb_for, shell_shortcut_for, shell_shortcut_for_control_id};
+ use semio_renderer_wgpu_shell_prefs::{ActiveSession, CHROME_ICON_TINY, DockTabNode};
+ use semio_renderer_wgpu_shell_session::{SessionCtx, ShellShortcut};
+ use semio_renderer_wgpu_shell_state::ShellState;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍱️shell-view-chrome/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍱️shell-view-chrome/🦀️.rs
+@@ -17,7 +17,8 @@
+ use semio_renderer_wgpu_shell_history::{HistoryState, SHELL_CHROME_IO_FIELD_BYTES};
+ use semio_renderer_wgpu_shell_input::{OverlayState, PresentedInputCandidateWitness, PresentedInputGeometry, RightClickState, ShellInputState, ShellPaletteKind, note_chrome_control_name, panel_tab_introduction_element_id, panel_tab_scroll_id, tree_hit_item_id, with_chrome_control_names};
+ use semio_renderer_wgpu_shell_plugins::{PluginState, ShellPluginInstallPhase};
+-use semio_renderer_wgpu_shell_pointer::{PointerCtx, WINDOW_UTILITY_RAIL_PARENT, dock_tab_select_window_id, panel_resize_anchor, tree_row_has_chevron};
++use semio_renderer_wgpu_shell_pointer::PointerCtx;
++use semio_renderer_wgpu_shell_input::{WINDOW_UTILITY_RAIL_PARENT, dock_tab_select_window_id, panel_resize_anchor, tree_row_has_chevron};
+ use semio_renderer_wgpu_shell_prefs::{CHROME_ICON_TINY, ChromeGroupItem, RETAINED_CHROME_GROUP_LABEL_MAX_BYTES, DockTabNode, PrefsState, retained_chrome_group_item_width, stored_field_get, stored_field_set};
+ #[cfg(any(test, feature = "testkit"))]
+ use semio_renderer_wgpu_shell_prefs::measure_chrome_group_item;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏙️shell-tests-windows-1/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏙️shell-tests-windows-1/🦀️.rs
+@@ -30,7 +30,9 @@
+ use semio_renderer_wgpu_shell_dock::{DEFAULT_PANEL_WIDTH_PX, PanelAnchorSnapshot, ShellDock, write_os_shell_config_layer_in};
+ use semio_renderer_wgpu_shell_docs::{FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, SpacePanelState};
+ use semio_renderer_wgpu_shell_input::{OverlayState, shell_keybinding_rows};
+-use semio_renderer_wgpu_shell_pointer::{PointerCtx, WINDOW_UTILITY_RAIL_PARENT, is_reserved_shell_chord_in, pointer_press_belongs_to_shell_chrome, shell_shortcut_for, shell_shortcut_for_in};
++use semio_renderer_wgpu_shell_pointer::{PointerCtx, pointer_press_belongs_to_shell_chrome};
++use semio_renderer_wgpu_shell_input::WINDOW_UTILITY_RAIL_PARENT;
++use semio_renderer_wgpu_shell_session::{is_reserved_shell_chord_in, shell_shortcut_for, shell_shortcut_for_in};
+ use semio_renderer_wgpu_shell_prefs::{
+     ActiveSession, ChromeGroupItem, DockTabNode, FRAMEWORK_SETTINGS_CONFLICTS_TAB_ID, FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_GENERAL_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_THEME_TAB_ID,
+     command_address_stable_key, dsl_value_as_json, labels, retained_chrome_group_item_width,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🕹️shell-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🕹️shell-input/🦀️.rs
+@@ -9,7 +9,7 @@
+ use semio_renderer_wgpu_shell_docs::{COMPOSE_WINDOW_TEMPLATE_MIME, DocumentState, WindowTemplateDragPayload, custom_theme_document_from};
+ use semio_renderer_wgpu_shell_history::{HistoryState, TimeTravelFocus};
+ use semio_renderer_wgpu_shell_prefs::{PrefsState, dsl_value_as_json, settings_section, settings_text_row, theme_paint_editor_values};
+-use semio_renderer_wgpu_shell_surfaces::{SettleState, SurfaceState};
++use semio_renderer_wgpu_shell_surfaces::{SettleState, SurfaceState, world3d_compute_status};
+ use semio_renderer_wgpu_shell_windows::{PanelAnchor, WindowState};
+ use semio_framework::IconName;
+ use semio_renderer_wgpu_dock::{DockDragKind, DockDragPayload, WindowFrame};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖍️shell-view-paint/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖍️shell-view-paint/🦀️.rs
+@@ -3,7 +3,7 @@
+ //! 🧭️ Native and wasm32: the staging modules of the Shell element tree (`🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖍️view-paint`) are mounted here exactly as the `shell` parent mounted them; the `shell` module re-exports this crate.
+ 
+ use semio_renderer_wgpu_shell_plugins::{ShellPluginInstall, ShellPluginInstallPhase};
+-use semio_renderer_wgpu_shell_pointer::floating_panel_max_width;
++use semio_renderer_wgpu_shell_input::floating_panel_max_width;
+ use semio_renderer_wgpu_shell_surfaces::World3dComputeStatus;
+ use semio_renderer_wgpu_shell_windows::PanelAnchor;
+ use semio_os_kernel::os_directory::identity::Identity;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
+@@ -7,26 +7,25 @@
+ extern crate semio_os_kernel as store_sync;
+ use semio_renderer_wgpu_shell_frame_pumps::FramePumpsCtx;
+ use semio_renderer_wgpu_shell_actions::{ActionsCtx, AppKeybindingRouteV1, command_rejection_notice, keybinding_unowned_text_v1, route_app_keybinding_v1, settle_watch_verdict};
++use semio_renderer_wgpu_shell_window_actions::{SHELL_OVERLAY_INPUT_IDS, context_menu_action_kind_str, fill_context_menu_shortcuts, keybinding_invokes_with_args, keybindings_in_force, scope_context_menu_items, shell_context_menu_item_from_spec};
++use semio_renderer_wgpu_shell_input::{WINDOW_UTILITY_RAIL_PARENT, dock_tab_select_window_id, floating_panel_max_width, is_context_menu_chord, panel_resize_anchor, rename_field_event, shell_key_event, tree_row_has_chevron, ui_event_from_key_action, world3d_cancel_affordance};
++use semio_renderer_wgpu_shell_session::{ShellEditVerb, is_reserved_shell_chord_in, shell_edit_verb_for, shell_shortcut_for_in};
+ use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log};
+-use semio_renderer_wgpu_shell_chrome_state::{ChromeState, format_keybinding_shortcut, shell_shortcut_table, window_pane_owner};
++use semio_renderer_wgpu_shell_chrome_state::{ChromeState, format_keybinding_shortcut, window_pane_owner};
+ use semio_renderer_wgpu_shell_commands::CommandState;
+ use semio_renderer_wgpu_shell_directory::DirectoryState;
+ use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, OpeningState};
+-#[cfg(not(target_arch = "wasm32"))]
+-use semio_renderer_wgpu_shell_doc_open::read_file_open_answer;
+-#[cfg(target_arch = "wasm32")]
+-use semio_renderer_wgpu_shell_doc_open::read_dropped_file_answer;
+ use semio_renderer_wgpu_shell_dock::{ShellDockState, ShellKeyboardStop, dock_window_order, retained_event_modifiers, retained_pointer_button};
+ use semio_renderer_wgpu_shell_docs::{DocumentState, SHELL_MENU_COMPACT_CONTROL_ID, SHELL_MENU_CONTROL_PREFIX, SHELL_MENU_CONTROLLER_ID, ShellMenuBarMenu, FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TOOL_PANEL_TAB_PREFIX, command_host_platform, key_event_matches_chord, note_shell_command_action, resolve_tool_shortcut_id_v1};
+ use semio_renderer_wgpu_shell_history::HistoryState;
+ use semio_renderer_wgpu_shell_input::{set_submenu_children, suggestion_rows, suggestion_submenu_target, with_suggestion_submenu, suggestion_popup_owns_window, suggestion_popup_title, SuggestionHover, SuggestionKind, SuggestionSearch, SUGGESTION_SUBMENU_CLOSE_ACTION, SUGGESTION_SUBMENU_OPEN_ACTION, ContextMenuItem, ContextMenuKeyOutcome, ContextMenuState, ContextMenuSurfaceResolution, OverlayState, PointerHitOwner, RightClickState, ShellInputState, ShellPaletteKind, context_menu_item_at_path, context_menu_path_for_item_id, text_selection_menu_items, tree_drag_handle_item_id, tree_hit_item_id, CANVAS_VIEW_CONTROLLER};
+ use semio_renderer_wgpu_shell_plugins::{PluginState, flatten_panel_tab_leaves};
+ use semio_renderer_wgpu_shell_plugins::PendingExtensionInvocation;
+-use semio_renderer_wgpu_shell_prefs::{PrefsState, dsl_value_as_json, TimeTravelVerb, command_address_stable_key, history_refusal_is_silent, history_refusal_notice};
++use semio_renderer_wgpu_shell_prefs::{PrefsState, dsl_value_as_json, command_address_stable_key, history_refusal_is_silent, history_refusal_notice};
+ use semio_renderer_wgpu_shell_session::{FRAMEWORK_CATEGORY_COMMAND_ID, SessionCtx, ShellShortcut, claim_app_catalogue_fetch, import_transfer_notice, mobile_panel_reconcile_path, panel_state_from_view, resident_census};
+ use semio_renderer_wgpu_shell_state::{SHELL_DISPATCH_ORIGIN_USER, ShellState};
+-use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, PickedImport, SettleState, ShellIoCompletion, ShellDetached, ShellRenderedRefresh, ShellSettleStep, SurfaceState, TutorialPendingDocOp, TutorialState, World3dComputeStatus, world3d_compute_status};
+-use semio_renderer_wgpu_shell_sync::{SHELL_CLOSE_FLUSH_TIMEOUT_MS, ShellCloseGuard, ShellSavedState, ShellSyncReseed, SyncState, shell_hub_document_key, shell_sync_channel_owner};
++use semio_renderer_wgpu_shell_surfaces::{SettleState, ShellDetached, ShellRenderedRefresh, ShellSettleStep, SurfaceState, TutorialPendingDocOp, TutorialState, World3dComputeStatus};
++use semio_renderer_wgpu_shell_sync::{ShellSyncReseed, SyncState, shell_hub_document_key, shell_sync_channel_owner};
+ use semio_renderer_wgpu_shell_window_actions::{HOST_WINDOW_BLUR_PENDING, IMPORT_TRANSFER_TURN_MS, KEYBINDING_UNOWNED_CODE, SHELL_DEFERRED_CHAIN_ROUNDS, SHELL_DISPATCH_ORIGIN_GESTURE, SHELL_SETTLE_STALL_STEPS, SYNC_COMMAND_TRANSFORMED_NOTICE_CODE, ShellSettleVerdict, WindowActionsCtx, WindowScopeInstanceV1, WindowScopeTargetKindV1, merge_committed_args, parse_dock_tab_action_id, retained_router_owns_pointer, route_document_backbone_effects, scope_action_to_window, shell_hub_remote, shell_sync_link_after_status, shell_sync_link_terminal, shell_sync_owner_matches, window_action_definition};
+ use semio_renderer_wgpu_shell_windows::{PanelAnchor, WINDOW_PANE_CHIP_PARENT, WORLD_PROJECTION_PANE_PARENT, WindowState, window_host_event_action};
+ use semio_framework::ViewModel;
+@@ -37,7 +36,7 @@
+ use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
+ use semio_framework_value::{DslValue, ToValue};
+ use serde_json::Value;
+-use std::collections::{BTreeMap, HashMap};
++use std::collections::BTreeMap;
+ use store_sync::sync::ArtifactEvent;
+ use semio_ui_declaration::layout::ActionDescriptor;
+ use semio_ui_wgpu_input::{DragAxis, HitKind, HitTarget, InputState, PointerModifiers, TreeDragState, TreeDropPosition};
+@@ -61,9 +60,6 @@
+ #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🔑️storage-prefs-and-i18n/🦀️.rs"]
+ mod staged_pointer__storage_prefs_and_i18n;
+ pub use staged_pointer__storage_prefs_and_i18n::*;
+-#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🔖️identity-and-types/🦀️.rs"]
+-mod staged_pointer__identity_and_types;
+-pub use staged_pointer__identity_and_types::*;
+ #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🍔️menu-bar/🦀️.rs"]
+ mod staged_pointer__menu_bar;
+ pub use staged_pointer__menu_bar::*;
+@@ -74,10 +70,6 @@
+ mod staged_pointer__session_and_topology;
+ #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🧰️window-actions-and-commands/🦀️.rs"]
+ mod staged_pointer__window_actions_and_commands;
+-pub use staged_pointer__window_actions_and_commands::*;
+-#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🧱️chrome-paint-and-navbar/🦀️.rs"]
+-mod staged_pointer__chrome_paint_and_navbar;
+-pub use staged_pointer__chrome_paint_and_navbar::*;
+ #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🧵️shell-async-runners/🦀️.rs"]
+ mod staged_pointer__shell_async_runners;
+ pub use staged_pointer__shell_async_runners::*;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚶️shell-session/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚶️shell-session/🦀️.rs
+@@ -30,7 +30,7 @@
+ pub use semio_renderer_wgpu_shell_doc_open::import_transfer_notice;
+ use semio_renderer_wgpu_shell_doc_open::{OpeningState, present_media_export_bytes_cancellable};
+ use semio_renderer_wgpu_shell_dock::{DockInputIdentity, ShellDock, ShellDockState, dock_tab_path, os_shell_config_document, shell_sync_pill_text};
+-use semio_renderer_wgpu_shell_docs::{DocumentState, FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_DISPLAY_LAYOUT_TAB_ID, FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, FRAMEWORK_EXTENSIONS_TAB_ID, FRAMEWORK_MARKETPLACE_TAB_ID, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, FRAMEWORK_TOOL_PANEL_TAB_PREFIX, SearchPaletteItem, SpacePanelState, SpawnedAppEntry, shell_offered_examples, take_spawned_entry};
++use semio_renderer_wgpu_shell_docs::{DocumentState, key_event_matches_chord, FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_DISPLAY_LAYOUT_TAB_ID, FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, FRAMEWORK_EXTENSIONS_TAB_ID, FRAMEWORK_MARKETPLACE_TAB_ID, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, FRAMEWORK_TOOL_PANEL_TAB_PREFIX, SearchPaletteItem, SpacePanelState, SpawnedAppEntry, shell_offered_examples, take_spawned_entry};
+ use semio_renderer_wgpu_shell_history::{HistoryState, TimeTravelFocus};
+ use semio_renderer_wgpu_shell_input::{OverlayState, ShellInputState, ShellPaletteKind};
+ use semio_renderer_wgpu_shell_plugins::{PluginState, ShellExtensionLoadStatus, ShellExtensionProjection, flatten_panel_tab_leaves};
+@@ -62,7 +62,9 @@
+ use store_sync::sync::ArtifactActorMsg;
+ use ui_contract::UiDocumentLease;
+ use semio_ui_declaration::layout::{ActionDescriptor, FRAMEWORK_PANEL_TAB_ARTIFACT_ID, FRAMEWORK_PANEL_TAB_CATALOGUE_ID, FRAMEWORK_PANEL_TAB_HISTORY_ID, FRAMEWORK_PANEL_TAB_INSPECTION_ID, WindowLayout};
+-use semio_ui_wgpu_input::InputState;
++use semio_ui_wgpu_input::{InputState, PointerModifiers};
++#[cfg(any(test, feature = "testkit"))]
++use semio_renderer_wgpu_shell_chrome_state::shell_shortcut_table;
+ use semio_ui_theme::geometry::Rect;
+ use semio_ui_theme::Theme;
+ use semio_ui_declaration::ui::{UiButtonNode, UiControlNode, UiInputNode, UiNode, UiNumberStepperNode, UiPresence, UiSelectItem, UiSelectNode, UiSliderNode, UiStackNode, UiToggleNode, UiTreeItemNode, UiTreeNode, UiTreeSectionNode, UiTreeWindow, UiTreeWindowRowExtent};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🥧️shell-tests-docs-1/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🥧️shell-tests-docs-1/🦀️.rs
+@@ -28,7 +28,9 @@
+     ChromeDialogPaintOp, ContextMenuItem, ContextMenuKeyOutcome, ContextMenuState, TIME_TRAVEL_BAND_STATUS_ID, TIME_TRAVEL_EDITOR_ACCEPT_KEY, TIME_TRAVEL_EDITOR_INPUTS_KEY, context_menu_move_active, context_menu_path_for_ordinal, projected_key_is,
+     time_travel_editor_focus_node,
+ };
+-use semio_renderer_wgpu_shell_pointer::{PointerCtx, is_reserved_shell_chord, shell_context_menu_item_from_spec, shell_shortcut_for, shell_shortcut_for_control_id, shell_shortcut_for_in};
++use semio_renderer_wgpu_shell_pointer::PointerCtx;
++use semio_renderer_wgpu_shell_session::{is_reserved_shell_chord, shell_shortcut_for, shell_shortcut_for_control_id, shell_shortcut_for_in};
++use semio_renderer_wgpu_shell_window_actions::shell_context_menu_item_from_spec;
+ use semio_renderer_wgpu_shell_prefs::{
+     ActiveSession, BAND_LABEL_MISSING, BandTongue, TIME_TRAVEL_PROGRESS_TRACK, TimeTravelVerb, band_label, band_label_in_catalog, classify_dispatch_fault_notice, dsl_value_as_json, history_refusal_is_silent, history_refusal_notice,
+     history_refusal_of_fault, refusals, time_travel_band_controls, time_travel_band_lines, time_travel_band_plan, time_travel_review_key, time_travel_severity_text, time_travel_stage_key,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪝️shell-window-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪝️shell-window-actions/🦀️.rs
+@@ -6,7 +6,7 @@
+ extern crate semio_os_kernel as protocol;
+ extern crate semio_os_kernel as store_sync;
+ use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log, instant_now_ms};
+-use semio_renderer_wgpu_shell_chrome_state::{ChromeState, ThemeDocument, WINDOW_SEARCH_BODY_KEY, window_actions_surface_id, window_measures_surface_id, window_search_surface_id};
++use semio_renderer_wgpu_shell_chrome_state::{ChromeState, ThemeDocument, WINDOW_SEARCH_BODY_KEY, format_keybinding_shortcut, window_actions_surface_id, window_measures_surface_id, window_search_surface_id};
+ use semio_renderer_wgpu_shell_commands::{CommandState, resolved_execute_args};
+ use semio_renderer_wgpu_shell_directory::DirectoryState;
+ #[cfg(not(target_arch = "wasm32"))]
+@@ -21,16 +21,19 @@
+ use semio_renderer_wgpu_shell_history::HistoryState;
+ #[cfg(any(target_arch = "wasm32", any(test, feature = "testkit")))]
+ use semio_renderer_wgpu_shell_history::HostRouteFolder;
+-use semio_renderer_wgpu_shell_input::ShellInputState;
++use semio_renderer_wgpu_shell_input::{ContextMenuItem, ShellInputState};
+ use semio_renderer_wgpu_shell_plugins::{PluginState, find_dialect_app, flatten_panel_tab_leaves};
+ use semio_renderer_wgpu_shell_plugins::PendingExtensionInvocation;
+ use semio_renderer_wgpu_shell_prefs::{ActiveSession, PrefsState, ReplayRefusalReasonV1, dsl_value_as_json, labels, with_chrome_prefs};
+ use semio_renderer_wgpu_shell_session::{SessionCtx, app_owns_command, declare_boot_subphase, download_media_export, panel_state_from_view, program_space_index, resident_census, staged_arg_row, staged_number};
+ use semio_renderer_wgpu_shell_state::ShellState;
+ use semio_renderer_wgpu_shell_surfaces::{DeferredDocumentLoad, DeferredHostEffects, PickedImport, SettleState, ShellRenderedRefresh, SurfaceState, TutorialCameraConverge, TutorialMode, TutorialPendingDocOp, TutorialRuntime, TutorialState, World3dComputeStatus, orbit_to_tutorial_camera, tutorial_apply_camera_pose, tutorial_capture_camera_pose};
++use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, ShellIoCompletion};
+ #[cfg(not(target_arch = "wasm32"))]
+-use semio_renderer_wgpu_shell_surfaces::ShellIoCompletion;
+-use semio_renderer_wgpu_shell_sync::{ShellHubDocumentSeed, ShellSyncOwner, SyncState};
++use semio_renderer_wgpu_shell_doc_open::read_file_open_answer;
++#[cfg(target_arch = "wasm32")]
++use semio_renderer_wgpu_shell_doc_open::read_dropped_file_answer;
++use semio_renderer_wgpu_shell_sync::{SHELL_CLOSE_FLUSH_TIMEOUT_MS, ShellCloseGuard, ShellHubDocumentSeed, ShellSavedState, ShellSyncOwner, SyncState};
+ use semio_renderer_wgpu_shell_windows::{PanelAnchor, WINDOW_PANE_CHIP_PARENT, WindowState, panel_ui_scroll_records, window_host_event_action};
+ use infinite_world::world::{WorldInteractionIntent, enqueue_world3d_events};
+ #[cfg(not(target_arch = "wasm32"))]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🖱️pointer-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🖱️pointer-input/🦀️.rs
+@@ -340,4 +340,48 @@
+ }
+ 
+ //#endregion ShellInput
++
++//#region ⌨️KeyAndRowTranslation
++/// ⌨️ Maps a chrome-level `ui_wgpu::wgpu::KeyAction` (+ modifiers) to the `ui_wgpu::wgpu::UiEvent` the retained
++/// content engine's `events::EventRouter::dispatch` expects — mirrors that fn's `UiEvent::KeyDown`
++/// key-string vocabulary exactly (`"ArrowLeft"`/`"Backspace"`/`"c"`+ctrl for copy/etc., see
++/// `ui_wgpu`'s `🔖️EditRouting`/`🔖️UiCommand` regions). A `Char` held with Ctrl/Cmd routes as
++/// `KeyDown` (so `c`/`x`/`v` clipboard chords reach `route_edit_key` instead of being literally
++/// inserted as text). A focused Select owns printable typeahead and the Space press as `KeyDown`;
++/// editable controls keep plain characters as `TextInput`.
++pub fn ui_event_from_key_action(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, focused_select: bool) -> Option<semio_ui_wgpu_events::UiEvent> {
++    let event_modifiers = semio_ui_wgpu_events::EventModifiers { shift: modifiers.shift, ctrl: modifiers.ctrl, alt: modifiers.alt, meta: modifiers.meta };
++    match action {
++        semio_ui_wgpu_input::KeyAction::Char(ch) => {
++            if modifiers.ctrl_or_meta() || focused_select {
++                Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: ch.clone(), modifiers: event_modifiers })
++            } else {
++                Some(semio_ui_wgpu_events::UiEvent::TextInput { text: ch.clone() })
++            }
++        }
++        semio_ui_wgpu_input::KeyAction::Backspace => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "Backspace".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::Delete => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "Delete".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::Enter => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "Enter".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::Escape => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "Escape".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::ArrowLeft => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "ArrowLeft".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::ArrowRight => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "ArrowRight".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::ArrowUp => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "ArrowUp".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::ArrowDown => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "ArrowDown".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::Home => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "Home".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::End => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "End".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::PageUp => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "PageUp".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::PageDown => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "PageDown".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::Function(number) => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: format!("F{number}"), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::Tab => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "Tab".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::ContextMenu => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "ContextMenu".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::Space(true) if focused_select => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: " ".into(), modifiers: event_modifiers }),
++        semio_ui_wgpu_input::KeyAction::Space(_) => None,
++    }
++}
+ 
++/// 🌳️ Whether this frame painted a fold chevron for `item_id` — the row has children.
++pub fn tree_row_has_chevron(input: &InputState<ActionDescriptor>, item_id: &str) -> bool {
++    let chevron = format!("tree.chevron.{item_id}");
++    input.hits().iter().chain(input.staged_hits().iter()).any(|hit| hit.control_id.as_deref() == Some(chevron.as_str()))
++}
++//#endregion ⌨️KeyAndRowTranslation
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🧰️window-actions-and-commands/🦀️.rs
+@@ -95,3 +95,34 @@
+ 
+ //#endregion ActionPanelAndUtilities
+ 
++//#region ⌨️KeyTranslation
++/// ✏️ What a key is to an open row name field: every key belongs to the field, so no shell or app shortcut sees it, and a
++/// typed character or space is text, not the row's typeahead.
++pub fn rename_field_event(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<semio_ui_wgpu_events::UiEvent> {
++    match action {
++        semio_ui_wgpu_input::KeyAction::Space(true) => Some(semio_ui_wgpu_events::UiEvent::TextInput { text: " ".into() }),
++        _ => ui_event_from_key_action(action, modifiers, false),
++    }
++}
++
++/// ☰ Whether a key press asks for the context menu of the focused element: the dedicated context-menu key or `Shift+F10`, the keyboard counterpart of a secondary click (WAI-ARIA authoring practices, menu button and context menu keys). Domain-neutral: the menu content is whatever the app's `context_menu` answers for the focused surface.
++pub fn is_context_menu_chord(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> bool {
++    match action {
++        semio_ui_wgpu_input::KeyAction::ContextMenu => true,
++        semio_ui_wgpu_input::KeyAction::Function(10) => modifiers.shift && !modifiers.ctrl && !modifiers.alt && !modifiers.meta,
++        _ => false,
++    }
++}
++
++/// ⌨️ A key press as the plugin shell hook sees it: the active window id as scope, the key name the DOM spells and the modifiers.
++pub fn shell_key_event(scope: &str, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> semio_framework::ShellKeyEvent {
++    use semio_ui_wgpu_input::KeyAction;
++    let key = match action {
++        KeyAction::Char(text) => text.clone(),
++        KeyAction::Function(number) => format!("F{number}"),
++        KeyAction::Space(_) => " ".to_string(),
++        other => format!("{other:?}"),
++    };
++    semio_framework::ShellKeyEvent { scope: scope.to_string(), key, ctrl: modifiers.ctrl, alt: modifiers.alt, shift: modifiers.shift, meta: modifiers.meta }
++}
++//#endregion ⌨️KeyTranslation
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🧱️chrome-paint-and-navbar/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🧱️chrome-paint-and-navbar/🦀️.rs
+@@ -27,3 +27,55 @@
+ 
+ //#endregion ActionPanelAndUtilities
+ 
++//#region 🛟️PanelAndOverlayChrome
++fn floating_panel_available_width(body: Rect, theme: &Theme) -> f32 {
++    (body.w - theme.panel_inset * 2.0).max(theme.panel_min_width)
++}
++
++pub fn floating_panel_max_width(body: Rect, theme: &Theme) -> f32 {
++    theme.panel_max_width.min(floating_panel_available_width(body, theme)).max(theme.panel_min_width)
++}
++
++/// 📑️ The window id behind a dock tab's LABEL target (`dock.tab.<path>.<windowId>`) — `None` for the
++/// action chips (`….focus`/`….close`/`….drag`), which carry one dot more. React's label is its own
++/// `<button>` beside those chips (`🖱️ui/🧱️elements/🎨️Canvas/🟦️.tsx:1049-1071`).
++pub fn dock_tab_select_window_id(control_id: &str) -> Option<&str> {
++    let rest = control_id.strip_prefix("dock.tab.")?;
++    let (_, window_id) = rest.split_once('.')?;
++    (!window_id.contains('.')).then_some(window_id)
++}
++
++/// ↔ Which anchor a `panel.resize.<anchor>.<inner|outer>` control belongs to, and whether it is the
++/// inner (canvas-facing) handle — the one id shape both the registration and the drag arm parse.
++pub fn panel_resize_anchor(control_id: &str) -> Option<(PanelAnchor, bool)> {
++    let rest = control_id.strip_prefix("panel.resize.")?;
++    let (anchor_id, side) = rest.rsplit_once('.')?;
++    Some((PanelAnchor::from_str(anchor_id)?, side == "inner"))
++}
++
++/// 🛑️ The declared shape of a `World3dScene.statusJson` cancel affordance — the projection of
++/// [`World3dComputeStatus`] the overlay control layer needs and nothing more.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct World3dCancelAffordance {
++    pub cancellable: bool,
++    pub cancel_action: String,
++    pub cancel_args: serde_json::Map<String, Value>,
++}
++
++/// 🛑️ Reads the cancel contract out of one `statusJson`. The shell learns no domain verb from code:
++/// whatever id `cancelAction` names is what the control dispatches.
++pub fn world3d_cancel_affordance(status_json: Option<&str>) -> World3dCancelAffordance {
++    let status = world3d_compute_status(status_json);
++    World3dCancelAffordance { cancellable: status.cancellable, cancel_action: status.cancel_action, cancel_args: status.cancel_args }
++}
++
++/// 🧰️ The routing namespace every row of a pane's UNFOLDED Utilities rail carries, its TAIL being the
++/// utility's own framework element id — the id React renders on the leaf (`UtilityTree`'s
++/// `id={entry.id}`, `🎛️UtilityTree/🟦️.tsx:237`) and the id an introduction step addresses it by, which
++/// this renderer also publishes through `ShellChromeBuildState::register_element_rect`. React needs no
++/// namespace because its rail is DOM above the canvas; this renderer routes a press by id, and the rail
++/// is painted INSIDE a world pane's rect, so without a claimable prefix every utility press was handed
++/// to the world surface instead of the shell — the same gap the pane chips had
++/// (`📓️w12d-pane-chip-ids-and-projection-toggle.md` §3).
++pub const WINDOW_UTILITY_RAIL_PARENT: &str = "framework.utility.";
++//#endregion 🛟️PanelAndOverlayChrome
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs
+@@ -837,15 +837,6 @@
+ 
+ //#endregion ShellInput
+ 
+-/// ✏️ What a key is to an open row name field: every key belongs to the field, so no shell or app shortcut sees it, and a
+-/// typed character or space is text, not the row's typeahead.
+-pub fn rename_field_event(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<semio_ui_wgpu_events::UiEvent> {
+-    match action {
+-        semio_ui_wgpu_input::KeyAction::Space(true) => Some(semio_ui_wgpu_events::UiEvent::TextInput { text: " ".into() }),
+-        _ => ui_event_from_key_action(action, modifiers, false),
+-    }
+-}
+-
+ /// ⌨️ The chords of the node graph in the focused window: Shift+Escape cancels a running evaluation (`cancel` names its
+ /// action), Shift+L tidies the selection.
+ pub fn node_graph_chord_action(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, cancel: Option<&str>, controller_id: &str, surface_id: &str, window_id: &str) -> Option<ActionDescriptor> {
+@@ -856,26 +847,5 @@
+         semio_ui_wgpu_input::KeyAction::Escape => cancel.map(|cancel| ActionDescriptor { controller_id: controller_id.to_string(), action: cancel.to_string(), args: Some(semio_framework::dsl_value!({ "surfaceId": surface_id })) }),
+         semio_ui_wgpu_input::KeyAction::Char(key) if key.eq_ignore_ascii_case("l") => Some(ActionDescriptor { controller_id: controller_id.to_string(), action: semio_renderer_wgpu_shell_vocab::NODE_GRAPH_TIDY_ACTION_ID.into(), args: Some(semio_framework::dsl_value!({ "windowId": window_id })) }),
+         _ => None,
+-    }
+-}
+-
+-/// ☰ Whether a key press asks for the context menu of the focused element: the dedicated context-menu key or `Shift+F10`, the keyboard counterpart of a secondary click (WAI-ARIA authoring practices, menu button and context menu keys). Domain-neutral: the menu content is whatever the app's `context_menu` answers for the focused surface.
+-pub fn is_context_menu_chord(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> bool {
+-    match action {
+-        semio_ui_wgpu_input::KeyAction::ContextMenu => true,
+-        semio_ui_wgpu_input::KeyAction::Function(10) => modifiers.shift && !modifiers.ctrl && !modifiers.alt && !modifiers.meta,
+-        _ => false,
+     }
+ }
+-
+-/// ⌨️ A key press as the plugin shell hook sees it: the active window id as scope, the key name the DOM spells and the modifiers.
+-pub fn shell_key_event(scope: &str, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> semio_framework::ShellKeyEvent {
+-    use semio_ui_wgpu_input::KeyAction;
+-    let key = match action {
+-        KeyAction::Char(text) => text.clone(),
+-        KeyAction::Function(number) => format!("F{number}"),
+-        KeyAction::Space(_) => " ".to_string(),
+-        other => format!("{other:?}"),
+-    };
+-    semio_framework::ShellKeyEvent { scope: scope.to_string(), key, ctrl: modifiers.ctrl, alt: modifiers.alt, shift: modifiers.shift, meta: modifiers.meta }
+-}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
+@@ -93,7 +93,8 @@
+             semio_renderer_wgpu_scene_state::request_all_canvas_pointer_gesture_cancels();
+         }
+         let answered = usize::from(self.as_session().poll_shell_io());
+-        let mut worked = answered.saturating_add(self.drain_host_window_lifecycle()).saturating_add(self.step_import_transfers().await);
++        let lifecycle = self.as_window_actions().drain_host_window_lifecycle();
++        let mut worked = answered.saturating_add(lifecycle).saturating_add(self.step_import_transfers().await);
+         for (gesture, x, y) in std::mem::take(&mut self.settle.touch_gestures) {
+             worked = worked.saturating_add(1);
+             if let Err(error) = self.handle_touch_gesture(gesture, x, y).await {
+@@ -148,112 +149,6 @@
+         Ok(worked)
+     }
+ 
+-    /// 🚪️ Answers the host window's lifecycle notes. It publishes React's unload predicate to the host, holds a requested close the way React's `requestCloseDocument` does (wait up to ten seconds for the store to acknowledge, then ask before discarding, Cancel keeps the document), and turns every OS file dropped onto the window into the Open File action Open File's own picker would have answered.
+-    pub fn drain_host_window_lifecycle(&mut self) -> usize {
+-        use semio_renderer_wgpu_shell_window_actions as host;
+-        let schema = self.docs.session.as_ref().is_some_and(|session| !session.app.io.artifact_schema.is_empty());
+-        host::publish_host_unsaved(schema && (self.sync.sync_channel.is_none() || self.sync.saved_state() != ShellSavedState::Saved));
+-        let mut worked = 0;
+-        let now = semio_renderer_wgpu_shell_async::chrome_now_ms();
+-        if host::take_host_close_request() {
+-            worked += 1;
+-            if self.sync.close_guard.is_none() {
+-                let saving = self.sync.sync_channel.is_some();
+-                self.sync.close_guard = Some(if saving { ShellCloseGuard::Saving { since_ms: now } } else { ShellCloseGuard::Confirm });
+-                self.open_close_dialog(saving);
+-            }
+-        }
+-        if let Some(guard) = self.sync.close_guard {
+-            worked += 1;
+-            if !self.chrome.chrome_build.dialog_stack.iter().any(|dialog| dialog.id == host::CLOSE_GUARD_DIALOG_ID) {
+-                self.sync.close_guard = None;
+-            } else if !schema || (self.sync.sync_channel.is_some() && self.sync.saved_state() == ShellSavedState::Saved) {
+-                self.chrome.chrome_build.dialog_stack.retain(|dialog| dialog.id != host::CLOSE_GUARD_DIALOG_ID);
+-                self.sync.close_guard = None;
+-                host::approve_host_close();
+-            } else if matches!(guard, ShellCloseGuard::Saving { since_ms } if now - since_ms >= SHELL_CLOSE_FLUSH_TIMEOUT_MS) {
+-                self.chrome.chrome_build.dialog_stack.retain(|dialog| dialog.id != host::CLOSE_GUARD_DIALOG_ID);
+-                self.sync.close_guard = Some(ShellCloseGuard::Confirm);
+-                self.open_close_dialog(false);
+-            }
+-        }
+-        #[cfg(not(target_arch = "wasm32"))]
+-        for path in host::take_host_file_drops() {
+-            worked += 1;
+-            let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+-            if let Some((controller_id, port)) = self.file_drop_target(&name, "", None) {
+-                self.settle.submit_shell_io(move || {
+-                    let FileOpenAnswer { opened, refusal } = read_file_open_answer(vec![path], None, Some("dataUrl"), Some(port.maximum_bytes));
+-                    ShellIoCompletion::Import(PickedImport { controller_id, import_action: port.action, opened, args: None, multiple: false, refusal })
+-                });
+-                continue;
+-            }
+-            self.opening.dropped_sources.push_back(path);
+-            if let Some(controller_id) = self.docs.session.as_ref().map(|session| session.app.controller_id.clone()) {
+-                self.settle.deferred_actions.push(ActionDescriptor { controller_id, action: semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID.into(), args: None });
+-            } else {
+-                self.opening.dropped_sources.pop_back();
+-            }
+-        }
+-        if let Some(json) = host::take_host_local_catalog() {
+-            worked += 1;
+-            self.history.set_local_files_from_json(&json);
+-        }
+-        #[cfg(target_arch = "wasm32")]
+-        {
+-            for host::HostDroppedFile { token, name, size, mime, at } in host::take_host_dropped_files() {
+-                worked += 1;
+-                if let Some((controller_id, port)) = self.file_drop_target(&name, &mime, at) {
+-                    self.settle.submit_shell_io_future(async move {
+-                        let FileOpenAnswer { opened, refusal } = read_dropped_file_answer(token, &name, "dataUrl", port.maximum_bytes).await;
+-                        ShellIoCompletion::Import(PickedImport { controller_id, import_action: port.action, opened, args: None, multiple: false, refusal })
+-                    });
+-                    continue;
+-                }
+-                self.opening.dropped_files.push_back(semio_renderer_wgpu_shell_doc_open::BrowserPickedFile { token, name, size, mime });
+-            }
+-            let armed = self.settle.deferred_actions.iter().any(|action| action.action == semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID);
+-            let running = self.opening.document_opening.as_ref().is_some_and(semio_renderer_wgpu_shell_doc_open::ShellDocumentOpening::running);
+-            if !self.opening.dropped_files.is_empty() && !armed && !running {
+-                worked += 1;
+-                match self.docs.session.as_ref().map(|session| session.app.controller_id.clone()) {
+-                    Some(controller_id) => self.settle.deferred_actions.push(ActionDescriptor { controller_id, action: semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID.into(), args: None }),
+-                    None => self.opening.dropped_files.clear(),
+-                }
+-            }
+-        }
+-        worked
+-    }
+-
+-    /// 🎯️ The controller and import command that take a dropped file: those of the app under the drop, or of the active window when the platform reports no point; `None` leaves the file to Open File.
+-    pub fn file_drop_target(&self, name: &str, mime: &str, at: Option<[f32; 2]>) -> Option<(String, semio_framework::FileDropPort)> {
+-        let window_id = match at {
+-            Some([x, y]) => self.input.window_under_pointer(x, y)?,
+-            None => self.windows.active_window_id.as_deref()?,
+-        };
+-        let app = &self.docs.window_document_session(window_id, self.plugins)?.app;
+-        Some((app.controller_id.clone(), app.file_drop_port(name, mime)?))
+-    }
+-
+-    /// 🚪️ React's `DocumentCloseDialog`: while it waits only Cancel is offered; once it asks, "Keep editing" (focused, Escape, veil click) and "Close and discard", with the typed save failure after the question.
+-    fn open_close_dialog(&mut self, saving: bool) {
+-        use semio_renderer_wgpu_shell_window_actions as host;
+-        let is_de = self.prefs.locale_id == "de";
+-        let text = |key: &'static str| semio_renderer_wgpu_shell_vocab::shell_chrome_string(key, is_de).to_string();
+-        let name = self.sync.active_sync_owner().map(|owner| owner.document_key).or_else(|| self.docs.session.as_ref().map(|session| session.app.id.clone())).unwrap_or_default();
+-        let body = if saving {
+-            semio_renderer_wgpu_shell_vocab::shell_chrome_format("closeGuard.saving", is_de, &[("name", &name)])
+-        } else {
+-            let question = semio_renderer_wgpu_shell_vocab::shell_chrome_format("closeGuard.body", is_de, &[("name", &name)]);
+-            match self.sync.saved_state() {
+-                ShellSavedState::Unsaved { failure: Some((code, message)), .. } => format!("{question} {}", semio_renderer_wgpu_shell_vocab::shell_save_failure_text(&code, message.as_deref(), is_de)),
+-                _ => question,
+-            }
+-        };
+-        let (cancel, confirm, action) = if saving { (text("closeGuard.cancel"), String::new(), "") } else { (text("closeGuard.keep"), text("closeGuard.discard"), host::CLOSE_DISCARD_ACTION_ID) };
+-        self.chrome.chrome_build.open_dialog(semio_renderer_wgpu_shell_chrome_state::ChromeDialogRequest::confirmation(host::CLOSE_GUARD_DIALOG_ID, "framework", text("closeGuard.title"), body, cancel, confirm, action, self.prefs.active_terminology(), self.prefs.active_locale()));
+-    }
+-
+     /// 🫀️ Whether the frame loop owes this shell a settle step. Derived, never a latch alone: armed
+     /// work, an owed refresh scope and a producer that reports `computing` each keep the pump running
+     /// on their own, so a step that forgot to re-arm cannot silently park a live chain.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🦀️.rs
+@@ -9,7 +9,7 @@
+ 
+ #[path = "⌨️keyboard/🦀️.rs"]
+ mod keyboard_handling;
+-pub use keyboard_handling::{is_context_menu_chord, node_graph_chord_action, rename_field_event};
++pub use keyboard_handling::node_graph_chord_action;
+ pub use deferred_and_menus::node_graph_tidy_menu_item;
+ 
+ #[path = "🔎️pump-activation/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🔖️identity-and-types/🦀️.rs
++++ /dev/null
+@@ -1,113 +0,0 @@
+-//! 🖐️ `shell-pointer` staging of `identity-and-types`: RENDERER-WP4 steps S0 and T1, the part of the former chunk that plan Appendix B and C (re-homed by the call graph) assign to this crate.
+-//!
+-//! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
+-
+-use super::*;
+-
+-/// 🗂️ `ui_wgpu::wgpu::ShellMenuAction.kind` wire string for an `ActionDefinition.kind` — host-side styling
+-/// parity only, unused by `build_shell_context_menu_specs` itself.
+-pub fn context_menu_action_kind_str(kind: semio_framework::ActionKind) -> String {
+-    match kind {
+-        semio_framework::ActionKind::Mutation => "mutation",
+-        semio_framework::ActionKind::View => "view",
+-        semio_framework::ActionKind::History => "history",
+-        semio_framework::ActionKind::Clipboard => "clipboard",
+-        semio_framework::ActionKind::Shell => "shell",
+-        semio_framework::ActionKind::Interaction => "interaction",
+-    }
+-    .to_string()
+-}
+-
+-/// 🎚️ The app's keybindings with the user's overrides applied per control, so menu hints name the chords that fire.
+-pub fn keybindings_in_force(bindings: &[semio_framework::Keybinding], overrides: &std::collections::HashMap<String, String>) -> Vec<semio_framework::Keybinding> {
+-    bindings
+-        .iter()
+-        .map(|binding| {
+-            let control_id = semio_framework::manifest::shortcuts::keybinding_control_id(&binding.action.action, binding.action.args.as_ref());
+-            let keys = semio_renderer_wgpu_shell_chrome_state::keybinding_override(overrides, &control_id).map_or_else(|| binding.keys.clone(), str::to_string);
+-            semio_framework::Keybinding { keys, ..binding.clone() }
+-        })
+-        .collect()
+-}
+-
+-/// ⌨️ The keys of the binding whose arguments a row's arguments all carry, the most specific one first; `None` shows no shortcut (React's `argumentShortcutKeysV1`).
+-pub fn argument_shortcut_keys<'a>(bindings: &'a [semio_framework::Keybinding], action: &str, args: &semio_framework::DslValue) -> Option<&'a str> {
+-    bindings
+-        .iter()
+-        .filter(|binding| binding.action.action == action)
+-        .filter_map(|binding| match &binding.action.args {
+-            Some(semio_framework::DslValue::Object(fields)) if !fields.is_empty() && fields.iter().all(|(name, value)| args.get(name) == Some(value)) => Some((fields.len(), binding.keys.as_str())),
+-            _ => None,
+-        })
+-        .reduce(|best, next| if next.0 > best.0 { next } else { best })
+-        .map(|(_, keys)| keys)
+-}
+-
+-/// ⌨️ Fills the shortcut hint of every row and submenu row from the bindings in force, as React's `mapContextMenuSpecs` does.
+-pub fn fill_context_menu_shortcuts(items: &mut [ContextMenuItem], bindings: &[semio_framework::Keybinding]) {
+-    for item in items {
+-        let bound = item.action.as_ref().and_then(|action| match &action.args {
+-            Some(args) => argument_shortcut_keys(bindings, &action.action, args).map(str::to_string),
+-            None => {
+-                let keys: Vec<&str> = bindings.iter().filter(|binding| binding.action.args.is_none() && binding.action.action == action.action).map(|binding| binding.keys.as_str()).collect();
+-                (!keys.is_empty()).then(|| keys.join(","))
+-            }
+-        });
+-        item.shortcut = item.shortcut.take().or(bound).map(|keys| format_keybinding_shortcut(&keys));
+-        fill_context_menu_shortcuts(&mut item.children, bindings);
+-    }
+-}
+-
+-/// ▶️ Whether a binding's own arguments complete the action, so its key runs it without the staged form (React's `keybindingInvokesWithArgs`).
+-pub fn keybinding_invokes_with_args(defs: &[semio_framework::ActionArgDef], args: Option<&semio_framework::DslValue>) -> bool {
+-    args.filter(|args| matches!(args, semio_framework::DslValue::Object(_))).is_some_and(|args| semio_framework::unresolved_action_args(defs, &semio_framework::effective_action_args(defs, args, None)).is_empty())
+-}
+-
+-/// 🖱️ Maps an on-demand plugin context-menu spec into the wgpu shell menu row — `menu.group.<category>`
+-/// rows (D5's `organize_context_menu` folds, see `ui_wgpu::wgpu::ContextMenuOrganizer`) resolve their label via
+-/// `context_menu_group_label` (falling back to the spec's own label if the category is unrecognized) and get
+-/// a default folder icon when the spec left `icon` unset.
+-///
+-/// 🗂️ `context_menu_group_label`, not `ribbon_parent_label`: the overflow row `organize_context_menu`
+-/// synthesizes (`menu.group.more`) is the one group id outside the closed 20-id ribbon-parent taxonomy,
+-/// so resolving through the taxonomy alone rendered it with an EMPTY label. Its React twin resolves the
+-/// same id through `ui.contextMenu.more` (`🛠️ShellHelpers/🟦️.tsx`'s `contextMenuGroupLabel`).
+-pub fn shell_context_menu_item_from_spec(spec: semio_ui_declaration::ui::ContextMenuItemSpec, controller_id: &str, is_de: bool) -> ContextMenuItem {
+-    let semio_ui_declaration::ui::ContextMenuItemSpec { id, label, icon, shortcut, disabled, reason, separator, checked, destructive, action, args, children, .. } = spec;
+-    let is_group_row = id.starts_with(semio_ui_declaration::ui::CONTEXT_MENU_GROUP_ID_PREFIX);
+-    let label = semio_ui_declaration::ui::context_menu_group_label(&id, is_de).map(str::to_string).or(label);
+-    let icon = icon.or_else(|| is_group_row.then(|| "folder".to_string()));
+-    ContextMenuItem {
+-        id,
+-        label: label.unwrap_or_default(),
+-        icon,
+-        shortcut,
+-        destructive: destructive.unwrap_or(false),
+-        action: action.map(|action| ActionDescriptor { controller_id: controller_id.into(), action, args }),
+-        children: children.unwrap_or_default().into_iter().map(|child| shell_context_menu_item_from_spec(child, controller_id, is_de)).collect(),
+-        disabled: disabled.unwrap_or(false),
+-        reason,
+-        separator: separator.unwrap_or(false),
+-        checked: checked.unwrap_or(false),
+-    }
+-}
+-
+-pub fn scope_context_menu_items(items: &mut [ContextMenuItem], window_id: &str) {
+-    for item in items {
+-        if let Some(action) = item.action.as_mut() {
+-            scope_action_to_window(action, window_id);
+-        }
+-        scope_context_menu_items(&mut item.children, window_id);
+-    }
+-}
+-
+-//#region ShellTypes
+-/// ⌨️ The shell's OWN overlay query fields. Keyboard focus on one of these is the shell typing into
+-/// its own chrome, NOT the user typing into app content, so the hardcoded shell chords (and the
+-/// focused-input Enter/Escape commit) must look straight through them — otherwise the chord that
+-/// opens the quick-search palette disables every route out of it, including its own toggle and
+-/// Escape (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
+-pub const SHELL_OVERLAY_INPUT_IDS: [&str; 2] = ["ui.search.input", "ui.find.input"];
+-
+-//#endregion ShellTypes
+-
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/🔑️key-and-move/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/🔑️key-and-move/🦀️.rs
+@@ -3,49 +3,7 @@
+ use super::*;
+ 
+ //#region ShellInput
+-/// ⌨️ Maps a chrome-level `ui_wgpu::wgpu::KeyAction` (+ modifiers) to the `ui_wgpu::wgpu::UiEvent` the retained
+-/// content engine's `events::EventRouter::dispatch` expects — mirrors that fn's `UiEvent::KeyDown`
+-/// key-string vocabulary exactly (`"ArrowLeft"`/`"Backspace"`/`"c"`+ctrl for copy/etc., see
+-/// `ui_wgpu`'s `🔖️EditRouting`/`🔖️UiCommand` regions). A `Char` held with Ctrl/Cmd routes as
+-/// `KeyDown` (so `c`/`x`/`v` clipboard chords reach `route_edit_key` instead of being literally
+-/// inserted as text). A focused Select owns printable typeahead and the Space press as `KeyDown`;
+-/// editable controls keep plain characters as `TextInput`.
+-pub fn ui_event_from_key_action(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, focused_select: bool) -> Option<semio_ui_wgpu_events::UiEvent> {
+-    let event_modifiers = semio_ui_wgpu_events::EventModifiers { shift: modifiers.shift, ctrl: modifiers.ctrl, alt: modifiers.alt, meta: modifiers.meta };
+-    match action {
+-        semio_ui_wgpu_input::KeyAction::Char(ch) => {
+-            if modifiers.ctrl_or_meta() || focused_select {
+-                Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: ch.clone(), modifiers: event_modifiers })
+-            } else {
+-                Some(semio_ui_wgpu_events::UiEvent::TextInput { text: ch.clone() })
+-            }
+-        }
+-        semio_ui_wgpu_input::KeyAction::Backspace => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "Backspace".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::Delete => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "Delete".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::Enter => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "Enter".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::Escape => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "Escape".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::ArrowLeft => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "ArrowLeft".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::ArrowRight => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "ArrowRight".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::ArrowUp => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "ArrowUp".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::ArrowDown => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "ArrowDown".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::Home => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "Home".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::End => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "End".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::PageUp => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "PageUp".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::PageDown => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "PageDown".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::Function(number) => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: format!("F{number}"), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::Tab => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "Tab".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::ContextMenu => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: "ContextMenu".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::Space(true) if focused_select => Some(semio_ui_wgpu_events::UiEvent::KeyDown { key: " ".into(), modifiers: event_modifiers }),
+-        semio_ui_wgpu_input::KeyAction::Space(_) => None,
+-    }
+-}
+ 
+-/// 🌳️ Whether this frame painted a fold chevron for `item_id` — the row has children.
+-pub fn tree_row_has_chevron(input: &InputState<ActionDescriptor>, item_id: &str) -> bool {
+-    let chevron = format!("tree.chevron.{item_id}");
+-    input.hits().iter().chain(input.staged_hits().iter()).any(|hit| hit.control_id.as_deref() == Some(chevron.as_str()))
+-}
+-
+ //#region 🫥️HostWindowBlur
+ /// 🫥️ Whether a host window blur waits for the shell's drain.
+ pub fn host_window_blur_pending() -> bool {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/🦀️.rs
+@@ -6,7 +6,7 @@
+ 
+ #[path = "🔑️key-and-move/🦀️.rs"]
+ mod key_and_move;
+-pub use key_and_move::{host_window_blur_pending, tree_row_has_chevron, ui_event_from_key_action};
++pub use key_and_move::host_window_blur_pending;
+ 
+ #[path = "🎯️shell-hit/🦀️.rs"]
+ mod shell_hit;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🧰️window-actions-and-commands/🦀️.rs
+@@ -4,77 +4,7 @@
+ 
+ use super::*;
+ 
+-//#region ActionPanelAndUtilities
+-//#region ⌨️ShellShortcutTable
+-/// ⌨️ The verb a control id names — the single mapping from React's control ids to this target's chrome.
+-pub fn shell_shortcut_for_control_id(control_id: &str) -> Option<ShellShortcut> {
+-    Some(match control_id {
+-        "ui.search.toggle" => ShellShortcut::ToggleSearch,
+-        "ui.find.toggle" => ShellShortcut::ToggleFind,
+-        "ui.shortcuts.open" => ShellShortcut::ShowShortcuts,
+-        "ui.nav.back" => ShellShortcut::NavBack,
+-        "ui.nav.forward" => ShellShortcut::NavForward,
+-        "ui.nav.up" => ShellShortcut::NavUp,
+-        "ui.shell.panelAnchor.topLeft" => ShellShortcut::TogglePanelAnchor(PanelAnchor::TopLeft),
+-        "ui.shell.panelAnchor.topMiddle" => ShellShortcut::TogglePanelAnchor(PanelAnchor::TopMiddle),
+-        "ui.shell.panelAnchor.topRight" => ShellShortcut::TogglePanelAnchor(PanelAnchor::TopRight),
+-        "ui.shell.panelAnchor.rightMiddle" => ShellShortcut::TogglePanelAnchor(PanelAnchor::RightMiddle),
+-        "ui.shell.panelAnchor.bottomRight" => ShellShortcut::TogglePanelAnchor(PanelAnchor::BottomRight),
+-        "ui.shell.panelAnchor.bottomMiddle" => ShellShortcut::TogglePanelAnchor(PanelAnchor::BottomMiddle),
+-        "ui.shell.panelAnchor.bottomLeft" => ShellShortcut::TogglePanelAnchor(PanelAnchor::BottomLeft),
+-        "ui.shell.panelAnchor.leftMiddle" => ShellShortcut::TogglePanelAnchor(PanelAnchor::LeftMiddle),
+-        "ui.window.close" => ShellShortcut::CloseWindow,
+-        "ui.window.focus" => ShellShortcut::FocusWindow,
+-        "ui.window.newWindow" => ShellShortcut::NewWindow,
+-        "ui.shell.mode.next" => ShellShortcut::ModeStep(1),
+-        "ui.shell.mode.previous" => ShellShortcut::ModeStep(-1),
+-        "playground.navbar.roles.editor" => ShellShortcut::SurfaceRole(semio_framework::manifest::AppRole::Editor),
+-        "playground.navbar.roles.viewer" => ShellShortcut::SurfaceRole(semio_framework::manifest::AppRole::Viewer),
+-        other => ShellShortcut::TimeTravel(TimeTravelVerb::from_shortcut_id(other)?),
+-    })
+-}
+ 
+-/// ⌨️ The shell verb a key event asks for against a RESOLVED table, or `None` when the event belongs
+-/// to the app/content. First matching row wins, in table order, exactly like React's own scan.
+-pub fn shell_shortcut_for_in(table: &[(String, String)], action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<ShellShortcut> {
+-    table.iter().find(|(_, keys)| keys.split(',').any(|chord| key_event_matches_chord(action, modifiers, chord.trim()))).and_then(|(control_id, _)| shell_shortcut_for_control_id(control_id))
+-}
+-
+-/// ⏪️ The framework-universal edit chords React hardcodes at the very END of `handleAppKeydown`
+-/// (`🏛️ShellHost/🟦️.tsx`): `mod+z`, `mod+shift+z` and the `mod+y` redo alias. Deliberately NOT part of
+-/// [`SHELL_SHORTCUT_ROWS`] — React dispatches them AFTER the app-declared keybinding loop, so an app
+-/// that declares `mod+z` itself shadows them, and they are therefore never reserved chords.
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub enum ShellEditVerb {
+-    Undo,
+-    Redo,
+-}
+-
+-impl ShellEditVerb {
+-    pub fn action_id(self) -> &'static str {
+-        match self {
+-            ShellEditVerb::Undo => "undo",
+-            ShellEditVerb::Redo => "redo",
+-        }
+-    }
+-}
+-
+-/// ⏪️ The undo/redo verb a key event asks for.
+-pub fn shell_edit_verb_for(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<ShellEditVerb> {
+-    let semio_ui_wgpu_input::KeyAction::Char(character) = action else { return None };
+-    if modifiers.alt || !(modifiers.ctrl || modifiers.meta) {
+-        return None;
+-    }
+-    match (character.to_ascii_lowercase().as_str(), modifiers.shift) {
+-        ("z", false) => Some(ShellEditVerb::Undo),
+-        ("z", true) | ("y", false) => Some(ShellEditVerb::Redo),
+-        _ => None,
+-    }
+-}
+-
+-//#endregion ⌨️ShellShortcutTable
+-//#endregion ActionPanelAndUtilities
+-
+ //#region ActionPanelAndUtilities
+ //#region ShellCommandHistory
+ impl<'ctx> PointerCtx<'ctx> {
+@@ -94,15 +24,3 @@
+ }
+ //#endregion ShellCommandHistory
+ //#endregion ActionPanelAndUtilities
+-
+-//#region ActionPanelAndUtilities
+-//#region ⌨️ShellShortcutTable
+-/// ⌨️ The shell verb a key event asks for with NO override applied — the default-table projection the
+-/// shortcut LAWS assert against (production always resolves through `ShellState::shortcut_table`, so an
+-/// override is never bypassed).
+-#[cfg(any(test, feature = "testkit"))]
+-pub fn shell_shortcut_for(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<ShellShortcut> {
+-    shell_shortcut_for_in(&shell_shortcut_table(&HashMap::new()), action, modifiers)
+-}
+-//#endregion ⌨️ShellShortcutTable
+-//#endregion ActionPanelAndUtilities
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🧱️chrome-paint-and-navbar/🦀️.rs
++++ /dev/null
+@@ -1,84 +0,0 @@
+-//! 🖐️ `shell-pointer` staging of `chrome-paint-and-navbar`: RENDERER-WP4 steps S0 and T1, the part of the former chunk that plan Appendix B and C (re-homed by the call graph) assign to this crate.
+-//!
+-//! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
+-
+-use super::*;
+-
+-fn floating_panel_available_width(body: Rect, theme: &Theme) -> f32 {
+-    (body.w - theme.panel_inset * 2.0).max(theme.panel_min_width)
+-}
+-
+-pub fn floating_panel_max_width(body: Rect, theme: &Theme) -> f32 {
+-    theme.panel_max_width.min(floating_panel_available_width(body, theme)).max(theme.panel_min_width)
+-}
+-
+-/// 📑️ The window id behind a dock tab's LABEL target (`dock.tab.<path>.<windowId>`) — `None` for the
+-/// action chips (`….focus`/`….close`/`….drag`), which carry one dot more. React's label is its own
+-/// `<button>` beside those chips (`🖱️ui/🧱️elements/🎨️Canvas/🟦️.tsx:1049-1071`).
+-pub fn dock_tab_select_window_id(control_id: &str) -> Option<&str> {
+-    let rest = control_id.strip_prefix("dock.tab.")?;
+-    let (_, window_id) = rest.split_once('.')?;
+-    (!window_id.contains('.')).then_some(window_id)
+-}
+-
+-/// ↔ Which anchor a `panel.resize.<anchor>.<inner|outer>` control belongs to, and whether it is the
+-/// inner (canvas-facing) handle — the one id shape both the registration and the drag arm parse.
+-pub fn panel_resize_anchor(control_id: &str) -> Option<(PanelAnchor, bool)> {
+-    let rest = control_id.strip_prefix("panel.resize.")?;
+-    let (anchor_id, side) = rest.rsplit_once('.')?;
+-    Some((PanelAnchor::from_str(anchor_id)?, side == "inner"))
+-}
+-
+-//#region ActionPanelAndUtilities
+-/// ⌨️ {@link is_reserved_shell_chord} against a RESOLVED table, so a REMAPPED shell chord is reserved
+-/// at its new spelling and the default it replaced becomes an app's to claim — React's
+-/// `reservedShellChordsV1(SHELL_KEYBINDINGS, uiKeybindingOverrides)`.
+-pub fn is_reserved_shell_chord_in(table: &[(String, String)], action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> bool {
+-    shell_shortcut_for_in(table, action, modifiers).is_some()
+-}
+-
+-//#region 🔀️ChromeParity
+-/// 🛑️ The declared shape of a `World3dScene.statusJson` cancel affordance — the projection of
+-/// [`World3dComputeStatus`] the overlay control layer needs and nothing more.
+-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+-pub struct World3dCancelAffordance {
+-    pub cancellable: bool,
+-    pub cancel_action: String,
+-    pub cancel_args: serde_json::Map<String, Value>,
+-}
+-
+-/// 🛑️ Reads the cancel contract out of one `statusJson`. The shell learns no domain verb from code:
+-/// whatever id `cancelAction` names is what the control dispatches.
+-pub fn world3d_cancel_affordance(status_json: Option<&str>) -> World3dCancelAffordance {
+-    let status = world3d_compute_status(status_json);
+-    World3dCancelAffordance { cancellable: status.cancellable, cancel_action: status.cancel_action, cancel_args: status.cancel_args }
+-}
+-
+-//#endregion 🔀️ChromeParity
+-//#region 🪟️WindowPaneChrome
+-/// 🧰️ The routing namespace every row of a pane's UNFOLDED Utilities rail carries, its TAIL being the
+-/// utility's own framework element id — the id React renders on the leaf (`UtilityTree`'s
+-/// `id={entry.id}`, `🎛️UtilityTree/🟦️.tsx:237`) and the id an introduction step addresses it by, which
+-/// this renderer also publishes through `ShellChromeBuildState::register_element_rect`. React needs no
+-/// namespace because its rail is DOM above the canvas; this renderer routes a press by id, and the rail
+-/// is painted INSIDE a world pane's rect, so without a claimable prefix every utility press was handed
+-/// to the world surface instead of the shell — the same gap the pane chips had
+-/// (`📓️w12d-pane-chip-ids-and-projection-toggle.md` §3).
+-pub const WINDOW_UTILITY_RAIL_PARENT: &str = "framework.utility.";
+-
+-//#endregion 🪟️WindowPaneChrome
+-//#endregion ActionPanelAndUtilities
+-
+-//#region ActionPanelAndUtilities
+-/// ⌨️ Whether a key event is one of the hardcoded shell chords (palette/find/panels/nav/surface-role/
+-/// mode-cycle) that must win over app-declared keybindings (P4 — "reserved shell chords still win").
+-///
+-/// The `mod+alt+e`/`mod+alt+v` and `mod+alt+←`/`mod+alt+→` rows are the wgpu twin of React's
+-/// `SHELL_KEYBINDINGS` entries for `playground.navbar.roles.{editor,viewer}` and
+-/// `ui.shell.mode.{next,previous}` — see `🧱️elements/🏛️ShellHost/🟦️.tsx` and
+-/// `🏛️ShellHost/🧫️fixtures/🔀️surface-switch/🔣️.json`'s `keybindings` rows, which pin both spellings.
+-#[cfg(any(test, feature = "testkit"))]
+-pub fn is_reserved_shell_chord(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> bool {
+-    is_reserved_shell_chord_in(&shell_shortcut_table(&HashMap::new()), action, modifiers)
+-}
+-//#endregion ActionPanelAndUtilities
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧰️window-actions-and-commands/🦀️.rs
+@@ -252,4 +252,98 @@
+ }
+ 
+ //#endregion ActionPanelAndUtilities
++
++//#region ⌨️ShellShortcutTable
++/// ⌨️ The verb a control id names — the single mapping from React's control ids to this target's chrome.
++pub fn shell_shortcut_for_control_id(control_id: &str) -> Option<ShellShortcut> {
++    Some(match control_id {
++        "ui.search.toggle" => ShellShortcut::ToggleSearch,
++        "ui.find.toggle" => ShellShortcut::ToggleFind,
++        "ui.shortcuts.open" => ShellShortcut::ShowShortcuts,
++        "ui.nav.back" => ShellShortcut::NavBack,
++        "ui.nav.forward" => ShellShortcut::NavForward,
++        "ui.nav.up" => ShellShortcut::NavUp,
++        "ui.shell.panelAnchor.topLeft" => ShellShortcut::TogglePanelAnchor(PanelAnchor::TopLeft),
++        "ui.shell.panelAnchor.topMiddle" => ShellShortcut::TogglePanelAnchor(PanelAnchor::TopMiddle),
++        "ui.shell.panelAnchor.topRight" => ShellShortcut::TogglePanelAnchor(PanelAnchor::TopRight),
++        "ui.shell.panelAnchor.rightMiddle" => ShellShortcut::TogglePanelAnchor(PanelAnchor::RightMiddle),
++        "ui.shell.panelAnchor.bottomRight" => ShellShortcut::TogglePanelAnchor(PanelAnchor::BottomRight),
++        "ui.shell.panelAnchor.bottomMiddle" => ShellShortcut::TogglePanelAnchor(PanelAnchor::BottomMiddle),
++        "ui.shell.panelAnchor.bottomLeft" => ShellShortcut::TogglePanelAnchor(PanelAnchor::BottomLeft),
++        "ui.shell.panelAnchor.leftMiddle" => ShellShortcut::TogglePanelAnchor(PanelAnchor::LeftMiddle),
++        "ui.window.close" => ShellShortcut::CloseWindow,
++        "ui.window.focus" => ShellShortcut::FocusWindow,
++        "ui.window.newWindow" => ShellShortcut::NewWindow,
++        "ui.shell.mode.next" => ShellShortcut::ModeStep(1),
++        "ui.shell.mode.previous" => ShellShortcut::ModeStep(-1),
++        "playground.navbar.roles.editor" => ShellShortcut::SurfaceRole(semio_framework::manifest::AppRole::Editor),
++        "playground.navbar.roles.viewer" => ShellShortcut::SurfaceRole(semio_framework::manifest::AppRole::Viewer),
++        other => ShellShortcut::TimeTravel(TimeTravelVerb::from_shortcut_id(other)?),
++    })
++}
++
++/// ⌨️ The shell verb a key event asks for against a RESOLVED table, or `None` when the event belongs
++/// to the app/content. First matching row wins, in table order, exactly like React's own scan.
++pub fn shell_shortcut_for_in(table: &[(String, String)], action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<ShellShortcut> {
++    table.iter().find(|(_, keys)| keys.split(',').any(|chord| key_event_matches_chord(action, modifiers, chord.trim()))).and_then(|(control_id, _)| shell_shortcut_for_control_id(control_id))
++}
++
++/// ⏪️ The framework-universal edit chords React hardcodes at the very END of `handleAppKeydown`
++/// (`🏛️ShellHost/🟦️.tsx`): `mod+z`, `mod+shift+z` and the `mod+y` redo alias. Deliberately NOT part of
++/// [`SHELL_SHORTCUT_ROWS`] — React dispatches them AFTER the app-declared keybinding loop, so an app
++/// that declares `mod+z` itself shadows them, and they are therefore never reserved chords.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum ShellEditVerb {
++    Undo,
++    Redo,
++}
++
++impl ShellEditVerb {
++    pub fn action_id(self) -> &'static str {
++        match self {
++            ShellEditVerb::Undo => "undo",
++            ShellEditVerb::Redo => "redo",
++        }
++    }
++}
+ 
++/// ⏪️ The undo/redo verb a key event asks for.
++pub fn shell_edit_verb_for(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<ShellEditVerb> {
++    let semio_ui_wgpu_input::KeyAction::Char(character) = action else { return None };
++    if modifiers.alt || !(modifiers.ctrl || modifiers.meta) {
++        return None;
++    }
++    match (character.to_ascii_lowercase().as_str(), modifiers.shift) {
++        ("z", false) => Some(ShellEditVerb::Undo),
++        ("z", true) | ("y", false) => Some(ShellEditVerb::Redo),
++        _ => None,
++    }
++}
++
++/// ⌨️ The shell verb a key event asks for with NO override applied — the default-table projection the
++/// shortcut LAWS assert against (production always resolves through `ShellState::shortcut_table`, so an
++/// override is never bypassed).
++#[cfg(any(test, feature = "testkit"))]
++pub fn shell_shortcut_for(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<ShellShortcut> {
++    shell_shortcut_for_in(&shell_shortcut_table(&HashMap::new()), action, modifiers)
++}
++
++/// ⌨️ {@link is_reserved_shell_chord} against a RESOLVED table, so a REMAPPED shell chord is reserved
++/// at its new spelling and the default it replaced becomes an app's to claim — React's
++/// `reservedShellChordsV1(SHELL_KEYBINDINGS, uiKeybindingOverrides)`.
++pub fn is_reserved_shell_chord_in(table: &[(String, String)], action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> bool {
++    shell_shortcut_for_in(table, action, modifiers).is_some()
++}
++
++/// ⌨️ Whether a key event is one of the hardcoded shell chords (palette/find/panels/nav/surface-role/
++/// mode-cycle) that must win over app-declared keybindings (P4 — "reserved shell chords still win").
++///
++/// The `mod+alt+e`/`mod+alt+v` and `mod+alt+←`/`mod+alt+→` rows are the wgpu twin of React's
++/// `SHELL_KEYBINDINGS` entries for `playground.navbar.roles.{editor,viewer}` and
++/// `ui.shell.mode.{next,previous}` — see `🧱️elements/🏛️ShellHost/🟦️.tsx` and
++/// `🏛️ShellHost/🧫️fixtures/🔀️surface-switch/🔣️.json`'s `keybindings` rows, which pin both spellings.
++#[cfg(any(test, feature = "testkit"))]
++pub fn is_reserved_shell_chord(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> bool {
++    is_reserved_shell_chord_in(&shell_shortcut_table(&HashMap::new()), action, modifiers)
++}
++//#endregion ⌨️ShellShortcutTable
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🔖️identity-and-types/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🔖️identity-and-types/🦀️.rs
+@@ -340,3 +340,109 @@
+ }
+ 
+ //#endregion 🔖️CheckInPure
++
++//#region 🖱️ShellContextMenuRows
++/// 🗂️ `ui_wgpu::wgpu::ShellMenuAction.kind` wire string for an `ActionDefinition.kind` — host-side styling
++/// parity only, unused by `build_shell_context_menu_specs` itself.
++pub fn context_menu_action_kind_str(kind: semio_framework::ActionKind) -> String {
++    match kind {
++        semio_framework::ActionKind::Mutation => "mutation",
++        semio_framework::ActionKind::View => "view",
++        semio_framework::ActionKind::History => "history",
++        semio_framework::ActionKind::Clipboard => "clipboard",
++        semio_framework::ActionKind::Shell => "shell",
++        semio_framework::ActionKind::Interaction => "interaction",
++    }
++    .to_string()
++}
++
++/// 🎚️ The app's keybindings with the user's overrides applied per control, so menu hints name the chords that fire.
++pub fn keybindings_in_force(bindings: &[semio_framework::Keybinding], overrides: &std::collections::HashMap<String, String>) -> Vec<semio_framework::Keybinding> {
++    bindings
++        .iter()
++        .map(|binding| {
++            let control_id = semio_framework::manifest::shortcuts::keybinding_control_id(&binding.action.action, binding.action.args.as_ref());
++            let keys = semio_renderer_wgpu_shell_chrome_state::keybinding_override(overrides, &control_id).map_or_else(|| binding.keys.clone(), str::to_string);
++            semio_framework::Keybinding { keys, ..binding.clone() }
++        })
++        .collect()
++}
++
++/// ⌨️ The keys of the binding whose arguments a row's arguments all carry, the most specific one first; `None` shows no shortcut (React's `argumentShortcutKeysV1`).
++pub fn argument_shortcut_keys<'a>(bindings: &'a [semio_framework::Keybinding], action: &str, args: &semio_framework::DslValue) -> Option<&'a str> {
++    bindings
++        .iter()
++        .filter(|binding| binding.action.action == action)
++        .filter_map(|binding| match &binding.action.args {
++            Some(semio_framework::DslValue::Object(fields)) if !fields.is_empty() && fields.iter().all(|(name, value)| args.get(name) == Some(value)) => Some((fields.len(), binding.keys.as_str())),
++            _ => None,
++        })
++        .reduce(|best, next| if next.0 > best.0 { next } else { best })
++        .map(|(_, keys)| keys)
++}
++
++/// ⌨️ Fills the shortcut hint of every row and submenu row from the bindings in force, as React's `mapContextMenuSpecs` does.
++pub fn fill_context_menu_shortcuts(items: &mut [ContextMenuItem], bindings: &[semio_framework::Keybinding]) {
++    for item in items {
++        let bound = item.action.as_ref().and_then(|action| match &action.args {
++            Some(args) => argument_shortcut_keys(bindings, &action.action, args).map(str::to_string),
++            None => {
++                let keys: Vec<&str> = bindings.iter().filter(|binding| binding.action.args.is_none() && binding.action.action == action.action).map(|binding| binding.keys.as_str()).collect();
++                (!keys.is_empty()).then(|| keys.join(","))
++            }
++        });
++        item.shortcut = item.shortcut.take().or(bound).map(|keys| format_keybinding_shortcut(&keys));
++        fill_context_menu_shortcuts(&mut item.children, bindings);
++    }
++}
++
++/// ▶️ Whether a binding's own arguments complete the action, so its key runs it without the staged form (React's `keybindingInvokesWithArgs`).
++pub fn keybinding_invokes_with_args(defs: &[semio_framework::ActionArgDef], args: Option<&semio_framework::DslValue>) -> bool {
++    args.filter(|args| matches!(args, semio_framework::DslValue::Object(_))).is_some_and(|args| semio_framework::unresolved_action_args(defs, &semio_framework::effective_action_args(defs, args, None)).is_empty())
++}
++
++/// 🖱️ Maps an on-demand plugin context-menu spec into the wgpu shell menu row — `menu.group.<category>`
++/// rows (D5's `organize_context_menu` folds, see `ui_wgpu::wgpu::ContextMenuOrganizer`) resolve their label via
++/// `context_menu_group_label` (falling back to the spec's own label if the category is unrecognized) and get
++/// a default folder icon when the spec left `icon` unset.
++///
++/// 🗂️ `context_menu_group_label`, not `ribbon_parent_label`: the overflow row `organize_context_menu`
++/// synthesizes (`menu.group.more`) is the one group id outside the closed 20-id ribbon-parent taxonomy,
++/// so resolving through the taxonomy alone rendered it with an EMPTY label. Its React twin resolves the
++/// same id through `ui.contextMenu.more` (`🛠️ShellHelpers/🟦️.tsx`'s `contextMenuGroupLabel`).
++pub fn shell_context_menu_item_from_spec(spec: semio_ui_declaration::ui::ContextMenuItemSpec, controller_id: &str, is_de: bool) -> ContextMenuItem {
++    let semio_ui_declaration::ui::ContextMenuItemSpec { id, label, icon, shortcut, disabled, reason, separator, checked, destructive, action, args, children, .. } = spec;
++    let is_group_row = id.starts_with(semio_ui_declaration::ui::CONTEXT_MENU_GROUP_ID_PREFIX);
++    let label = semio_ui_declaration::ui::context_menu_group_label(&id, is_de).map(str::to_string).or(label);
++    let icon = icon.or_else(|| is_group_row.then(|| "folder".to_string()));
++    ContextMenuItem {
++        id,
++        label: label.unwrap_or_default(),
++        icon,
++        shortcut,
++        destructive: destructive.unwrap_or(false),
++        action: action.map(|action| ActionDescriptor { controller_id: controller_id.into(), action, args }),
++        children: children.unwrap_or_default().into_iter().map(|child| shell_context_menu_item_from_spec(child, controller_id, is_de)).collect(),
++        disabled: disabled.unwrap_or(false),
++        reason,
++        separator: separator.unwrap_or(false),
++        checked: checked.unwrap_or(false),
++    }
++}
++
++pub fn scope_context_menu_items(items: &mut [ContextMenuItem], window_id: &str) {
++    for item in items {
++        if let Some(action) = item.action.as_mut() {
++            scope_action_to_window(action, window_id);
++        }
++        scope_context_menu_items(&mut item.children, window_id);
++    }
++}
++
++/// ⌨️ The shell's OWN overlay query fields. Keyboard focus on one of these is the shell typing into
++/// its own chrome, NOT the user typing into app content, so the hardcoded shell chords (and the
++/// focused-input Enter/Escape commit) must look straight through them — otherwise the chord that
++/// opens the quick-search palette disables every route out of it, including its own toggle and
++/// Escape (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
++pub const SHELL_OVERLAY_INPUT_IDS: [&str; 2] = ["ui.search.input", "ui.find.input"];
++//#endregion 🖱️ShellContextMenuRows
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🖱️pointer-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🖱️pointer-input/🦀️.rs
+@@ -139,3 +139,111 @@
+ }
+ //#endregion 🫥️HostWindowBlur
+ //#endregion ShellInput
++
++//#region 🚪️HostWindowLifecycle
++impl<'ctx> WindowActionsCtx<'ctx> {
++    /// 🚪️ Answers the host window's lifecycle notes. It publishes React's unload predicate to the host, holds a requested close the way React's `requestCloseDocument` does (wait up to ten seconds for the store to acknowledge, then ask before discarding, Cancel keeps the document), and turns every OS file dropped onto the window into the Open File action Open File's own picker would have answered.
++    pub fn drain_host_window_lifecycle(&mut self) -> usize {
++        let schema = self.docs.session.as_ref().is_some_and(|session| !session.app.io.artifact_schema.is_empty());
++        publish_host_unsaved(schema && (self.sync.sync_channel.is_none() || self.sync.saved_state() != ShellSavedState::Saved));
++        let mut worked = 0;
++        let now = semio_renderer_wgpu_shell_async::chrome_now_ms();
++        if take_host_close_request() {
++            worked += 1;
++            if self.sync.close_guard.is_none() {
++                let saving = self.sync.sync_channel.is_some();
++                self.sync.close_guard = Some(if saving { ShellCloseGuard::Saving { since_ms: now } } else { ShellCloseGuard::Confirm });
++                self.open_close_dialog(saving);
++            }
++        }
++        if let Some(guard) = self.sync.close_guard {
++            worked += 1;
++            if !self.chrome.chrome_build.dialog_stack.iter().any(|dialog| dialog.id == CLOSE_GUARD_DIALOG_ID) {
++                self.sync.close_guard = None;
++            } else if !schema || (self.sync.sync_channel.is_some() && self.sync.saved_state() == ShellSavedState::Saved) {
++                self.chrome.chrome_build.dialog_stack.retain(|dialog| dialog.id != CLOSE_GUARD_DIALOG_ID);
++                self.sync.close_guard = None;
++                approve_host_close();
++            } else if matches!(guard, ShellCloseGuard::Saving { since_ms } if now - since_ms >= SHELL_CLOSE_FLUSH_TIMEOUT_MS) {
++                self.chrome.chrome_build.dialog_stack.retain(|dialog| dialog.id != CLOSE_GUARD_DIALOG_ID);
++                self.sync.close_guard = Some(ShellCloseGuard::Confirm);
++                self.open_close_dialog(false);
++            }
++        }
++        #[cfg(not(target_arch = "wasm32"))]
++        for path in take_host_file_drops() {
++            worked += 1;
++            let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
++            if let Some((controller_id, port)) = self.file_drop_target(&name, "", None) {
++                self.settle.submit_shell_io(move || {
++                    let FileOpenAnswer { opened, refusal } = read_file_open_answer(vec![path], None, Some("dataUrl"), Some(port.maximum_bytes));
++                    ShellIoCompletion::Import(PickedImport { controller_id, import_action: port.action, opened, args: None, multiple: false, refusal })
++                });
++                continue;
++            }
++            self.opening.dropped_sources.push_back(path);
++            if let Some(controller_id) = self.docs.session.as_ref().map(|session| session.app.controller_id.clone()) {
++                self.settle.deferred_actions.push(ActionDescriptor { controller_id, action: semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID.into(), args: None });
++            } else {
++                self.opening.dropped_sources.pop_back();
++            }
++        }
++        if let Some(json) = take_host_local_catalog() {
++            worked += 1;
++            self.history.set_local_files_from_json(&json);
++        }
++        #[cfg(target_arch = "wasm32")]
++        {
++            for HostDroppedFile { token, name, size, mime, at } in take_host_dropped_files() {
++                worked += 1;
++                if let Some((controller_id, port)) = self.file_drop_target(&name, &mime, at) {
++                    self.settle.submit_shell_io_future(async move {
++                        let FileOpenAnswer { opened, refusal } = read_dropped_file_answer(token, &name, "dataUrl", port.maximum_bytes).await;
++                        ShellIoCompletion::Import(PickedImport { controller_id, import_action: port.action, opened, args: None, multiple: false, refusal })
++                    });
++                    continue;
++                }
++                self.opening.dropped_files.push_back(semio_renderer_wgpu_shell_doc_open::BrowserPickedFile { token, name, size, mime });
++            }
++            let armed = self.settle.deferred_actions.iter().any(|action| action.action == semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID);
++            let running = self.opening.document_opening.as_ref().is_some_and(semio_renderer_wgpu_shell_doc_open::ShellDocumentOpening::running);
++            if !self.opening.dropped_files.is_empty() && !armed && !running {
++                worked += 1;
++                match self.docs.session.as_ref().map(|session| session.app.controller_id.clone()) {
++                    Some(controller_id) => self.settle.deferred_actions.push(ActionDescriptor { controller_id, action: semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID.into(), args: None }),
++                    None => self.opening.dropped_files.clear(),
++                }
++            }
++        }
++        worked
++    }
++
++    /// 🎯️ The controller and import command that take a dropped file: those of the app under the drop, or of the active window when the platform reports no point; `None` leaves the file to Open File.
++    pub fn file_drop_target(&self, name: &str, mime: &str, at: Option<[f32; 2]>) -> Option<(String, semio_framework::FileDropPort)> {
++        let window_id = match at {
++            Some([x, y]) => self.input.window_under_pointer(x, y)?,
++            None => self.windows.active_window_id.as_deref()?,
++        };
++        let app = &self.docs.window_document_session(window_id, self.plugins)?.app;
++        Some((app.controller_id.clone(), app.file_drop_port(name, mime)?))
++    }
++
++    /// 🚪️ React's `DocumentCloseDialog`: while it waits only Cancel is offered; once it asks, "Keep editing" (focused, Escape, veil click) and "Close and discard", with the typed save failure after the question.
++    fn open_close_dialog(&mut self, saving: bool) {
++        let is_de = self.prefs.locale_id == "de";
++        let text = |key: &'static str| semio_renderer_wgpu_shell_vocab::shell_chrome_string(key, is_de).to_string();
++        let name = self.sync.active_sync_owner().map(|owner| owner.document_key).or_else(|| self.docs.session.as_ref().map(|session| session.app.id.clone())).unwrap_or_default();
++        let body = if saving {
++            semio_renderer_wgpu_shell_vocab::shell_chrome_format("closeGuard.saving", is_de, &[("name", &name)])
++        } else {
++            let question = semio_renderer_wgpu_shell_vocab::shell_chrome_format("closeGuard.body", is_de, &[("name", &name)]);
++            match self.sync.saved_state() {
++                ShellSavedState::Unsaved { failure: Some((code, message)), .. } => format!("{question} {}", semio_renderer_wgpu_shell_vocab::shell_save_failure_text(&code, message.as_deref(), is_de)),
++                _ => question,
++            }
++        };
++        let (cancel, confirm, action) = if saving { (text("closeGuard.cancel"), String::new(), "") } else { (text("closeGuard.keep"), text("closeGuard.discard"), CLOSE_DISCARD_ACTION_ID) };
++        self.chrome.chrome_build.open_dialog(semio_renderer_wgpu_shell_chrome_state::ChromeDialogRequest::confirmation(CLOSE_GUARD_DIALOG_ID, "framework", text("closeGuard.title"), body, cancel, confirm, action, self.prefs.active_terminology(), self.prefs.active_locale()));
++    }
++}
++//#endregion 🚪️HostWindowLifecycle
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⌨️wgpu-shell-shortcuts-palette/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⌨️wgpu-shell-shortcuts-palette/🦀️.rs
+@@ -988,7 +988,7 @@
+             })
+             .collect();
+         let args = (!case["binding"].is_null()).then(|| semio_framework::DslValue::from(case["binding"].clone()));
+-        assert_eq!(semio_renderer_wgpu_shell_pointer::keybinding_invokes_with_args(&defs, args.as_ref()), case["runs"].as_bool().unwrap(), "{}", case["id"]);
++        assert_eq!(semio_renderer_wgpu_shell_window_actions::keybinding_invokes_with_args(&defs, args.as_ref()), case["runs"].as_bool().unwrap(), "{}", case["id"]);
+     }
+ }
+ 
+@@ -1007,12 +1007,12 @@
+         .collect();
+     for case in fixture["cases"].as_array().unwrap() {
+         let args = dsl(&case["args"]).unwrap();
+-        assert_eq!(semio_renderer_wgpu_shell_pointer::argument_shortcut_keys(&bindings, case["action"].as_str().unwrap(), &args), case["keys"].as_str(), "{case}");
++        assert_eq!(semio_renderer_wgpu_shell_window_actions::argument_shortcut_keys(&bindings, case["action"].as_str().unwrap(), &args), case["keys"].as_str(), "{case}");
+     }
+     let rows = fixture["cases"].as_array().unwrap().iter().map(|case| semio_ui_declaration::ui::ContextMenuItemSpec { id: case.to_string(), action: Some(case["action"].as_str().unwrap().into()), args: dsl(&case["args"]), ..Default::default() }).collect();
+     let submenu = semio_ui_declaration::ui::ContextMenuItemSpec { id: "submenu".into(), children: Some(rows), ..Default::default() };
+-    let mut items = [semio_renderer_wgpu_shell_pointer::shell_context_menu_item_from_spec(submenu, "test", false)];
+-    semio_renderer_wgpu_shell_pointer::fill_context_menu_shortcuts(&mut items, &bindings);
++    let mut items = [semio_renderer_wgpu_shell_window_actions::shell_context_menu_item_from_spec(submenu, "test", false)];
++    semio_renderer_wgpu_shell_window_actions::fill_context_menu_shortcuts(&mut items, &bindings);
+     for (item, case) in items[0].children.iter().zip(fixture["cases"].as_array().unwrap()) {
+         assert_eq!(item.shortcut, case["keys"].as_str().map(semio_renderer_wgpu_shell_chrome_state::format_keybinding_shortcut), "submenu {case}");
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🎡️wgpu-wheel-and-escape-routing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🎡️wgpu-wheel-and-escape-routing/🦀️.rs
+@@ -191,13 +191,13 @@
+     shell.windows.active_window_id = None;
+     let port = semio_framework::FileDropPort { action: "importModel".into(), accept: vec![".glb".into()], maximum_bytes: 1024 };
+     let target = (shell.docs.session.as_ref().expect("session").app.controller_id.clone(), port);
+-    let pointer = PointerCtx::of(&mut shell);
+-    assert_eq!(pointer.file_drop_target("Chair.GLB", "", Some([AIM.0, AIM.1])), Some(target.clone()));
+-    assert_eq!(pointer.file_drop_target("chair.obj", "", Some([AIM.0, AIM.1])), None);
+-    assert_eq!(pointer.file_drop_target("chair.glb", "", Some([PANE.0 - 1.0, PANE.1])), None);
+-    assert_eq!(pointer.file_drop_target("chair.glb", "", None), None);
++    let window_actions = WindowActionsCtx::of(&mut shell);
++    assert_eq!(window_actions.file_drop_target("Chair.GLB", "", Some([AIM.0, AIM.1])), Some(target.clone()));
++    assert_eq!(window_actions.file_drop_target("chair.obj", "", Some([AIM.0, AIM.1])), None);
++    assert_eq!(window_actions.file_drop_target("chair.glb", "", Some([PANE.0 - 1.0, PANE.1])), None);
++    assert_eq!(window_actions.file_drop_target("chair.glb", "", None), None);
+     shell.windows.active_window_id = Some("scene".into());
+-    assert_eq!(PointerCtx::of(&mut shell).file_drop_target("chair.glb", "", None), Some(target));
++    assert_eq!(WindowActionsCtx::of(&mut shell).file_drop_target("chair.glb", "", None), Some(target));
+ }
+ 
+ /// ⚖️ LAW: a press anywhere inside a window's own box ACTIVATES that window, and a real in-session
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-panel-anchor-model/⚙️settings-keybindings-hug-and-mobile/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-panel-anchor-model/⚙️settings-keybindings-hug-and-mobile/🦀️.rs
+@@ -165,7 +165,7 @@
+     assert_eq!(semio_renderer_wgpu_shell_docs::tool_shortcut_keys(&overrides, "pick", Some("p")), Some("p"));
+     let binding = |keys: &str, operation: &str| semio_framework::Keybinding { keys: keys.into(), action: semio_ui_declaration::layout::ActionDescriptor { controller_id: "app".into(), action: "editSelection".into(), args: Some(semio_framework::DslValue::object([("operation".to_string(), semio_framework::DslValue::String(operation.into()))])) } };
+     let declared = [binding("mod+g", "group"), binding("mod+shift+g", "ungroup")];
+-    let in_force = semio_renderer_wgpu_shell_pointer::keybindings_in_force(&declared, &overrides);
++    let in_force = semio_renderer_wgpu_shell_window_actions::keybindings_in_force(&declared, &overrides);
+     assert_eq!(in_force.iter().map(|binding| binding.keys.as_str()).collect::<Vec<_>>(), ["mod+alt+g", "mod+shift+g"]);
+ }
+ //#endregion ⌨️RemappableKeybindings
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-chrome-parity/🪟️window-scope-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-chrome-parity/🪟️window-scope-laws/🦀️.rs
+@@ -233,7 +233,7 @@
+     let expected: std::collections::BTreeSet<String> = block["expected"].as_array().expect("⌨️ fixture expected").iter().map(|chord| chord.as_str().expect("⌨️ fixture chord").to_string()).collect();
+     assert_eq!(reserved, expected, "🛡️ the reserved set agrees with the React twin");
+     let yielding: std::collections::BTreeSet<&str> = block["yielding"].as_array().expect("⌨️ fixture yielding").iter().map(|id| id.as_str().expect("⌨️ fixture control")).collect();
+-    let live: std::collections::BTreeSet<&str> = semio_renderer_wgpu_shell_chrome_state::SHELL_SHORTCUT_ROWS.iter().filter(|(id, _)| semio_renderer_wgpu_shell_pointer::shell_shortcut_for_control_id(id).is_some_and(|shortcut| shortcut.yields_to_app())).map(|(id, _)| *id).collect();
++    let live: std::collections::BTreeSet<&str> = semio_renderer_wgpu_shell_chrome_state::SHELL_SHORTCUT_ROWS.iter().filter(|(id, _)| semio_renderer_wgpu_shell_session::shell_shortcut_for_control_id(id).is_some_and(|shortcut| shortcut.yields_to_app())).map(|(id, _)| *id).collect();
+     assert_eq!(live, yielding, "🔙️ the shortcuts that yield are the fixture's controls");
+     for case in block["cases"].as_array().expect("⌨️ fixture reserved-chord rows") {
+         let chord = case["chord"].as_str().expect("⌨️ fixture chord");

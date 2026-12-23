@@ -34,6 +34,7 @@ fn envelope(value: &serde_json::Value) -> MutationEnvelope {
         inverse: semio_os_spr::InverseMutation { schema: semio_os_spr::SchemaId("demo/v1".into()), payload: semio_os_spr::CausalPayload::try_from_slice(&[2]).unwrap() },
         timestamp: semio_os_spr::HybridLogicalTimestamp { actor: 1, physical_ms: 2, logical: 3 },
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 
@@ -82,17 +83,4 @@ fn a_committed_own_operation_settles_the_outbox_and_its_pending_batch() {
     assert_eq!(outbox.iter().map(|envelope| envelope.mutation_id.0.as_str()).collect::<Vec<_>>(), ["transition-b"], "only the uncommitted work stays queued");
     assert!(!pending.contains_key(&7), "a batch the tail fully committed leaves");
     assert_eq!(pending[&8].iter().map(|envelope| envelope.mutation_id.0.as_str()).collect::<Vec<_>>(), ["edit-e#0"], "a partly committed batch keeps only its uncommitted rest");
-}
-
-#[test]
-fn both_actors_settle_committed_operations_before_admission() {
-    let source = SYNC_SOURCE;
-    assert_eq!(source.matches("rollbacks.push(rollback_envelope(").count(), 0, "no rollback path pushes an unchecked rollback");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn a_history_transition_has_no_inverse_rollback() {
-    let transition = semio_os_spr::HistoryTransition::Revert { mutation_ids: vec![MutationId("edit-a#0".into())] };
-    let envelope = semio_os_spr::history_transition_envelope(&transition, &ArtifactId("artifact-echo".into()), &ActorId("hub.v1.author".into()), Vec::new(), semio_os_spr::HybridLogicalTimestamp { actor: 1, physical_ms: 2, logical: 3 });
-    assert!(super::rollback_envelope(&envelope).await.is_none(), "a transition is undone by a later transition, never by its (empty) inverse");
 }

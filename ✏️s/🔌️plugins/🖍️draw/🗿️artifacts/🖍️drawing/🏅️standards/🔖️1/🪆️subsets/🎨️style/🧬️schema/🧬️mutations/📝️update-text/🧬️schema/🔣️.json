@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/update-text/schema.json",
   "title": "UpdateText",
+  "x-semio-ui": {
+    "label": {
+      "en": "Update text",
+      "de": "Text ändern"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -74,7 +80,8 @@
         "anta",
         "kellySlab",
         "shareTechMono",
-        "notoEmoji"
+        "notoEmoji",
+        "libertinusSerif"
       ],
       "x-semio-ui": {
         "label": {
@@ -98,9 +105,16 @@
           "notoEmoji": {
             "en": "Noto Emoji",
             "de": "Noto Emoji"
+          },
+          "libertinusSerif": {
+            "en": "Libertinus Serif",
+            "de": "Libertinus Serif"
           }
         }
       }
+    },
+    "typography": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingTextTypography"
     }
   }
 }

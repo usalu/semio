@@ -18,7 +18,7 @@ mod history_target;
 //#region 🔖️Mutations
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[mutations(snapshot = Grid3dSnapshot, diff = Grid3dDiff, schema = "wfcgrid3d", reference = Grid3dSnapshot, reference_diff = Grid3dDiff)]
+#[mutations(snapshot = Grid3dSnapshot, diff = Grid3dDiff, schema = "wfcgrid3d", reference = Grid3dSnapshot, reference_diff = Grid3dDiff, sync_bounded(SetCellPins, ReplaceContent))]
 pub enum Grid3dMutation {
     ChangeSeed(crate::standards::v1::subsets::any::schema::mutations::change_seed::ChangeSeed),
     ResizeGrid(crate::standards::v1::subsets::any::schema::mutations::resize_grid::ResizeGrid),
@@ -40,6 +40,8 @@ pub enum Grid3dMutation {
     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
     RestrictCell(crate::standards::v1::subsets::any::schema::mutations::restrict_cell::RestrictCell),
     UnrestrictCell(crate::standards::v1::subsets::any::schema::mutations::unrestrict_cell::UnrestrictCell),
+    SetCellPins(crate::standards::v1::subsets::any::schema::mutations::set_cell_pins::SetCellPins),
+    ReplaceContent(crate::standards::v1::subsets::any::schema::mutations::replace_content::ReplaceContent),
 }
 
 //#region 🏷️Kinds
@@ -68,6 +70,8 @@ pub const KINDS: &[&str] = &[
     "change-solver",
     "restrict-cell",
     "unrestrict-cell",
+    "set-cell-pins",
+    "replace-content",
 ];
 //#endregion 🏷️Kinds
 //#endregion 🔖️Mutations

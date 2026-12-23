@@ -125,6 +125,8 @@ pub type DrawingFillCloneAuthority = DrawingNativeCloneAuthority<FillStyle>;
 
 pub type DrawingStrokeCloneAuthority = DrawingNativeCloneAuthority<StrokeStyle>;
 
+pub type DrawingCompositingCloneAuthority = DrawingNativeCloneAuthority<DrawingCompositing>;
+
 pub type DrawingNativeLayers = semio_framework_value_persistent::list::PagedList<DrawingLayerNode, {usize::MAX}>;
 
 pub type DrawingNativeText = semio_framework_value::paged::PagedUtf8<{usize::MAX}>;
@@ -231,7 +233,8 @@ impl DrawingLayerCloneWorkAuthority {
 pub fn drawing_fill_clone_work_totals(value: &FillStyle) -> Result<DrawingCloneWorkTotals, &'static str> {
     let (items, bytes) = match value {
         FillStyle::Solid { .. } => (0, 0),
-        FillStyle::LinearGradient { stops, .. } | FillStyle::RadialGradient { stops, .. } => DrawingLayerCloneWorkAuthority::vector(stops)?,
+        FillStyle::LinearGradient { stops, .. } | FillStyle::RadialGradient { stops, .. } | FillStyle::ConicGradient { stops, .. } => DrawingLayerCloneWorkAuthority::vector(stops)?,
+        FillStyle::Pattern { asset, .. } => (1, asset.len()),
     };
     Ok(DrawingCloneWorkTotals { items, bytes })
 }
@@ -244,7 +247,17 @@ pub fn drawing_stroke_clone_work_totals(value: &StrokeStyle) -> Result<DrawingCl
         items = items.checked_add(dash_items).ok_or("drawing-store.mutation-clone-item-overflow")?;
         bytes = bytes.checked_add(dash_bytes).ok_or("drawing-store.mutation-clone-byte-overflow")?;
     }
+    if let Some(paint) = value.paint.as_ref() {
+        let paint = drawing_fill_clone_work_totals(paint)?;
+        items = items.checked_add(paint.items).ok_or("drawing-store.mutation-clone-item-overflow")?;
+        bytes = bytes.checked_add(paint.bytes).ok_or("drawing-store.mutation-clone-byte-overflow")?;
+    }
     Ok(DrawingCloneWorkTotals { items, bytes })
+}
+
+pub fn drawing_compositing_clone_work_totals(value: &DrawingCompositing) -> Result<DrawingCloneWorkTotals, &'static str> {
+    let source = value.mask.as_ref().and_then(|mask| mask.source.as_ref());
+    Ok(DrawingCloneWorkTotals { items: usize::from(source.is_some()), bytes: source.map_or(0, |source| source.len()) })
 }
 
 pub fn clone_drawing_string(source: &str) -> Result<String, &'static str> {

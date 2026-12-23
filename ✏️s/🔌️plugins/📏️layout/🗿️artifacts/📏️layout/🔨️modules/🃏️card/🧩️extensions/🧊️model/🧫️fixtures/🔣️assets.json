@@ -1,0 +1,12 @@
+{
+  "torus": "torus.obj",
+  "torus lines": "torus.obj",
+  "bracket perspective": "bracket.obj",
+  "stairs": "stairs.stl",
+  "portal perspective": "portal.stl",
+  "sphere shaded": "sphere.ply",
+  "pyramid little endian": "pyramid-le.ply",
+  "pyramid big endian zoomed": "pyramid-be.ply",
+  "blocks glb": "blocks.glb",
+  "slab gltf lines": "slab.gltf"
+}

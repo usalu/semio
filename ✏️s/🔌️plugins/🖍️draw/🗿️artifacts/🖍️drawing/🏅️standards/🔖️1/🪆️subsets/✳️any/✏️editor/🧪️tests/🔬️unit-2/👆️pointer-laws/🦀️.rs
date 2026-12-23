@@ -105,11 +105,11 @@ async fn a_batched_move_drives_the_gesture_to_its_last_sample() {
         session.press(pointer("shapeRect", [0.0, 0.0])).expect("press");
         if batched {
             let [x, y] = path[3];
-            let emit = canvas_pointer_move::handle(&canvas_pointer_move::CanvasPointerMove { shift: false, alt: false,  x, y, width: 800.0, height: 600.0, samples: path.to_vec() }, &view, &cfg, &mut session).expect("batched move");
+            let emit = canvas_pointer_move::handle(&canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false,  x, y, width: 800.0, height: 600.0, samples: path.to_vec() }, &view, &cfg, &mut session).expect("batched move");
             assert!(emit.artifact_mutations.is_empty() && emit.effects.is_empty(), "a mid-drag batch emits no operation");
         } else {
             for [x, y] in path {
-                canvas_pointer_move::handle(&canvas_pointer_move::CanvasPointerMove { shift: false, alt: false,  x, y, width: 800.0, height: 600.0, samples: Vec::new() }, &view, &cfg, &mut session).expect("move");
+                canvas_pointer_move::handle(&canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false,  x, y, width: 800.0, height: 600.0, samples: Vec::new() }, &view, &cfg, &mut session).expect("move");
             }
         }
         session.tool.context().clone()
@@ -131,7 +131,7 @@ async fn a_cancelled_release_commits_nothing_and_leaves_the_gesture_idle() {
         let view = ArtifactView::with_operation(&document, &history,semio_s_artifact_draw_drawing_editor::identity_test::operation());
         let cfg = ConfigView { snapshot: &config, window: None };
         session.press(pointer(utility, [0.0, 0.0])).expect("press");
-        canvas_pointer_move::handle(&canvas_pointer_move::CanvasPointerMove { shift: false, alt: false, x: 600.0, y: 500.0, width: 800.0, height: 600.0, samples: Vec::new() }, &view, &cfg, &mut session).expect("move");
+        canvas_pointer_move::handle(&canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 600.0, y: 500.0, width: 800.0, height: 600.0, samples: Vec::new() }, &view, &cfg, &mut session).expect("move");
         assert!(!session.tool.at_rest(), "{utility}: the drag is live before the cancel");
         let emit = canvas_pointer_up::handle(&canvas_pointer_up::CanvasPointerUp { alt: false, x: 600.0, y: 500.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: true }, &view, &cfg, &mut session).expect("cancel");
         assert!(emit.artifact_mutations.is_empty() && emit.transaction.is_none(), "{utility}: a cancel never commits");

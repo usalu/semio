@@ -1,0 +1,247 @@
+{
+  "digestDomain": "semio.test.whole-edit.v1",
+  "cuts": [
+    {
+      "name": "an edit of several parts larger than the cut travels whole and alone",
+      "store": true,
+      "limits": {
+        "envelopes": 8192,
+        "bytes": 262144
+      },
+      "rows": [
+        {
+          "id": "a",
+          "edit": null,
+          "bytes": 1000
+        },
+        {
+          "id": "p1",
+          "edit": "paint",
+          "bytes": 100000
+        },
+        {
+          "id": "p2",
+          "edit": "paint",
+          "bytes": 100000
+        },
+        {
+          "id": "p3",
+          "edit": "paint",
+          "bytes": 100000
+        },
+        {
+          "id": "p4",
+          "edit": "paint",
+          "bytes": 100000
+        },
+        {
+          "id": "b",
+          "edit": null,
+          "bytes": 1000
+        }
+      ],
+      "batches": [
+        [
+          "a"
+        ],
+        [
+          "p1",
+          "p2",
+          "p3",
+          "p4"
+        ],
+        [
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "edits that fit share one batch",
+      "store": true,
+      "limits": {
+        "envelopes": 8192,
+        "bytes": 262144
+      },
+      "rows": [
+        {
+          "id": "a",
+          "edit": null,
+          "bytes": 1000
+        },
+        {
+          "id": "e1",
+          "edit": "rename",
+          "bytes": 1000
+        },
+        {
+          "id": "e2",
+          "edit": "rename",
+          "bytes": 1000
+        },
+        {
+          "id": "b",
+          "edit": null,
+          "bytes": 1000
+        }
+      ],
+      "batches": [
+        [
+          "a",
+          "e1",
+          "e2",
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "an edit that does not fit what is left moves whole to the next batch",
+      "store": true,
+      "limits": {
+        "envelopes": 8192,
+        "bytes": 262144
+      },
+      "rows": [
+        {
+          "id": "x",
+          "edit": null,
+          "bytes": 200000
+        },
+        {
+          "id": "g1",
+          "edit": "fill",
+          "bytes": 40000
+        },
+        {
+          "id": "g2",
+          "edit": "fill",
+          "bytes": 40000
+        }
+      ],
+      "batches": [
+        [
+          "x"
+        ],
+        [
+          "g1",
+          "g2"
+        ]
+      ]
+    },
+    {
+      "name": "two adjacent edits are two units",
+      "store": true,
+      "limits": {
+        "envelopes": 8192,
+        "bytes": 262144
+      },
+      "rows": [
+        {
+          "id": "h1",
+          "edit": "first",
+          "bytes": 100000
+        },
+        {
+          "id": "h2",
+          "edit": "first",
+          "bytes": 100000
+        },
+        {
+          "id": "i1",
+          "edit": "second",
+          "bytes": 100000
+        },
+        {
+          "id": "i2",
+          "edit": "second",
+          "bytes": 100000
+        }
+      ],
+      "batches": [
+        [
+          "h1",
+          "h2"
+        ],
+        [
+          "i1",
+          "i2"
+        ]
+      ]
+    },
+    {
+      "name": "an envelope limit never cuts an edit",
+      "store": false,
+      "limits": {
+        "envelopes": 2,
+        "bytes": 262144
+      },
+      "rows": [
+        {
+          "id": "a",
+          "edit": null,
+          "bytes": 10
+        },
+        {
+          "id": "j1",
+          "edit": "group",
+          "bytes": 10
+        },
+        {
+          "id": "j2",
+          "edit": "group",
+          "bytes": 10
+        },
+        {
+          "id": "j3",
+          "edit": "group",
+          "bytes": 10
+        },
+        {
+          "id": "b",
+          "edit": null,
+          "bytes": 10
+        }
+      ],
+      "batches": [
+        [
+          "a"
+        ],
+        [
+          "j1",
+          "j2",
+          "j3"
+        ],
+        [
+          "b"
+        ]
+      ]
+    }
+  ],
+  "replicas": {
+    "edits": [
+      [
+        {
+          "set": 1
+        }
+      ],
+      [
+        {
+          "add": 2
+        },
+        {
+          "add": 3
+        },
+        {
+          "add": 4
+        }
+      ],
+      [
+        {
+          "add": 10
+        }
+      ]
+    ],
+    "refusedOperation": 2,
+    "expectedN": 11,
+    "contentSha256": "4296c91ec0b9d5c05db5475f806aee3003cb330009e0e7a5af093f0880882aa6"
+  }
+}

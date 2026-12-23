@@ -50,6 +50,13 @@ it("pages the source and resizes intrinsic SVG extent without changing the expor
   expect(await result.text()).toBe(source.replace('width="16384" height="16384"', 'width="512" height="512"'));
 });
 
+it("replaces the millimetre sheet extent with the preview's pixel extent", async () => {
+  const header = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-600 -450 1200 900" width="317.5mm" height="238.125mm">`;
+  const { length, read } = pages(`${header}</svg>`);
+  const result = await iconSvgBlob(length, 640, 480, read, () => true);
+  expect(await result.text()).toBe(`${header.replace('width="317.5mm" height="238.125mm"', 'width="640" height="480"')}</svg>`);
+});
+
 it("queues a preview behind a reference image and reads bounded straight RGBA through the fallback", async () => {
   vi.stubGlobal("createImageBitmap", vi.fn().mockRejectedValue(new Error("worker SVG decode unavailable")));
   vi.stubGlobal("OffscreenCanvas", class {

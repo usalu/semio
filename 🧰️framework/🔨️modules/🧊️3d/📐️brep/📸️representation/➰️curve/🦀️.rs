@@ -507,11 +507,11 @@ impl Curve3 {
             Curve3::Line { origin, dir } => Curve3::Line { origin: map.apply_point(*origin), dir: map.apply_vector(*dir) },
             Curve3::Nurbs { knots, controls, weights } => Curve3::Nurbs { knots: knots.clone(), controls: controls.iter().map(|p| map.apply_point(*p)).collect(), weights: weights.clone() },
             Curve3::Circle { frame, radius } => match map.is_similarity() {
-                Some((_, scale, _)) => Curve3::Circle { frame: frame.transformed(map, scale), radius: radius * scale },
+                Some((_, scale, _)) => Curve3::Circle { frame: right_handed(frame.transformed(map, scale)), radius: radius * scale },
                 None => self.transformed_via_nurbs(map),
             },
             Curve3::Ellipse { frame, major_radius, minor_radius } => match map.is_similarity() {
-                Some((_, scale, _)) => Curve3::Ellipse { frame: frame.transformed(map, scale), major_radius: major_radius * scale, minor_radius: minor_radius * scale },
+                Some((_, scale, _)) => Curve3::Ellipse { frame: right_handed(frame.transformed(map, scale)), major_radius: major_radius * scale, minor_radius: minor_radius * scale },
                 None => self.transformed_via_nurbs(map),
             },
         }
@@ -538,6 +538,12 @@ impl Curve3 {
         recipe.affine = Some(map);
         Some(recipe)
     }
+}
+
+/// 🤝️ A conic's axis is `x × y`, so a reflected frame keeps naming the direction its parameter turns about.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn right_handed(frame: Frame3) -> Frame3 {
+    Frame3 { z: frame.x.cross(frame.y), ..frame }
 }
 
 /// 🌀️ The largest per-span half-angle that keeps [`arc_to_nurbs_with_span`]'s parametrization

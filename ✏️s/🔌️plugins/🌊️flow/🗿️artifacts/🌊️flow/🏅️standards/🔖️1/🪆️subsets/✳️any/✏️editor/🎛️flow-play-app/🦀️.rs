@@ -1,6 +1,23 @@
 //! 🎛️ Flow play app: the flow play app and its `ArtifactEditor` implementation. See [`super`].
 
 use super::*;
+use crate::editor::flow::commands::node_graph_edit::{level_body, level_edit_emit, without_boundaries, FlowNodeGraphEditOp};
+use crate::editor::flow::edit_rules::{clipboard_fragment, clipboard_text, copy_nodes, ContentEdit, FLOW_CLIPBOARD_SCHEMA, FLOW_PASTE_STEP};
+use crate::editor::flow::editor_vocabulary::{flow_level_selection, FLOW_LEVEL_SEPARATOR};
+use semio_s_artifact_stdio_semio_flow::schema::snapshot::SemioFlowSnapshot;
+
+//#region 🔖️Levels
+/// 🪜️ Registers every node and wire inside `tree` under `prefix`, clusters inside clusters included.
+fn level_topology(prefix: &str, tree: &flow::neural::Tree, ordered: &mut Vec<TopologyNode>) {
+    ordered.extend(tree.neurons.iter().map(|neuron| TopologyNode { id: flow_graph_node_target_id(&format!("{prefix}{}", neuron.id)), granularity: "node".into(), parent: None }));
+    ordered.extend(tree.synapses.iter().map(|synapse| TopologyNode { id: flow_graph_edge_target_id(&format!("{prefix}{}", synapse.id)), granularity: "edge".into(), parent: None }));
+    for neuron in &tree.neurons {
+        if let Some(inner) = neuron.tree.as_deref() {
+            level_topology(&format!("{prefix}{}{FLOW_LEVEL_SEPARATOR}", neuron.id), inner, ordered);
+        }
+    }
+}
+//#endregion 🔖️Levels
 
 //#region 🔖️FlowPlayApp
 /// 🧪️ Stateless app definition; the evaluation session is retained by the exact app-instance owner.
@@ -62,6 +79,20 @@ impl ArtifactEditor for FlowPlayApp {
         Some(semio_plugin::no_draft_store_disposer())
     }
 
+    fn build_presence_store_one_item_preparation_factory() -> Option<Arc<dyn store::ArtifactEphemeralOneItemPreparationFactory<Self::Presence, Self::PresenceMutation>>> {
+        Some(semio_plugin::bounded_transient_preparation_factory::<Self::Presence, Self::PresenceMutation>())
+    }
+
+    fn peer_overlay_fingerprint(peers: &semio_plugin::PresencePeersView<'_, Self::Presence>) -> u64 {
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut held = false;
+        for (peer, presence) in peers.iter().filter(|(_, presence)| !presence.held_rows.is_empty()) {
+            held = true;
+            std::hash::Hash::hash(&(peer, &presence.held_rows), &mut hasher);
+        }
+        if held { std::hash::Hasher::finish(&hasher) } else { 0 }
+    }
+
     fn build_presence_local_root_retirement_factory() -> Option<Arc<dyn store::SnapshotRetirementFactory<Self::Presence>>> {
         Some(Arc::new(crate::editor::flow::presence::retirement::FlowPresenceRetirementFactory))
     }
@@ -102,6 +133,7 @@ impl ArtifactEditor for FlowPlayApp {
         proofs.extend(FlowChildGroupJobFactoryProofs::proofs());
         proofs.extend(FlowGraphOperationJobFactoryProofs::proofs());
         proofs.extend(FlowContributionsJobFactoryProofs::proofs());
+        proofs.extend(FlowTessellateJobFactoryProofs::proofs());
         proofs
     }
 
@@ -112,6 +144,7 @@ impl ArtifactEditor for FlowPlayApp {
         registry.register(FlowEvaluationJobFactory::new(&controller))?;
         registry.register(FlowGraphOperationJobFactory::new(&controller))?;
         registry.register(FlowContributionsJobFactory::new(&controller))?;
+        registry.register(FlowTessellateJobFactory::new(&controller))?;
         registry.register(FlowDirectStoreJobFactory::new(&controller))
     }
 
@@ -123,17 +156,19 @@ impl ArtifactEditor for FlowPlayApp {
             && !FLOW_GRAPH_OPERATION_TOOL_IDS.contains(&original.tool_id.as_str())
             && !FLOW_DIRECT_STORE_TOOL_IDS.contains(&original.tool_id.as_str())
             && !FLOW_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str())
+            && !FLOW_TESSELLATE_TOOL_IDS.contains(&original.tool_id.as_str())
         {
             return Ok(false);
         }
         if original.command.command_id() != original.tool_id {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "Flow command does not match its exact retained tool registration").into());
         }
-        if original.tool_id.as_str()!="flowEvalResolve"&&!FLOW_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str())&&!original.instance_operation_owner.with_mut::<FlowInstanceOperationOwner,_>(|owner|Ok(owner.catalogue_ready()))?{return Ok(false)}
+        if original.tool_id.as_str()!="flowEvalResolve"&&!FLOW_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str())&&!FLOW_TESSELLATE_TOOL_IDS.contains(&original.tool_id.as_str())&&!original.instance_operation_owner.with_mut::<FlowInstanceOperationOwner,_>(|owner|Ok(owner.catalogue_ready()))?{return Ok(false)}
         if FLOW_CHILD_GROUP_TOOL_IDS.contains(&original.tool_id.as_str())
             || FLOW_GRAPH_OPERATION_TOOL_IDS.contains(&original.tool_id.as_str())
             || FLOW_DIRECT_STORE_TOOL_IDS.contains(&original.tool_id.as_str())
             || FLOW_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str())
+            || FLOW_TESSELLATE_TOOL_IDS.contains(&original.tool_id.as_str())
         {
             return flow_build_retained_job(request,output,cx);
         }
@@ -164,6 +199,7 @@ impl ArtifactEditor for FlowPlayApp {
             <Self as ArtifactEditor>::command_from_action,
             |command| match command {
                 FlowCommand::SetContributions(_) => FLOW_CONTRIBUTIONS_RAW_BYTES,
+                FlowCommand::FlowTessellateResolve(_) => FLOW_TESSELLATE_RAW_BYTES,
                 _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
             },
         ))
@@ -192,6 +228,18 @@ impl ArtifactEditor for FlowPlayApp {
             let window_id=match fields.iter_mut().find(|(key,_)|key=="windowId").map(|(_,value)|value){Some(semio_framework_value::DslValue::String(value))=>std::mem::take(value),_=>unreachable!("validated original Flow resolve window")};
             let output=fields.iter_mut().find(|(key,_)|key=="output").and_then(|(_,value)|if matches!(value,semio_framework_value::DslValue::Null){None}else{Some(std::mem::replace(value,semio_framework_value::DslValue::Null))});
             return Ok(FlowCommand::FlowEvalResolve(flow_eval_resolve::FlowEvalResolve{window_id,node_hash,output}));
+        }
+        if action=="flowTessellateResolve"{
+            let original=args.as_ref().ok_or_else(||Fault::from("flow-tessellate-resolve-original-args-required"))?;
+            let text=|key:&str|original.get(key).and_then(semio_framework_value::DslValue::as_str).filter(|value|!value.is_empty()).map(str::to_string);
+            let(Some(window_id),Some(window_kind_id),Some(handle))=(text("windowId"),text("windowKindId"),text("handle"))else{return Err(Fault::from("flow-tessellate-resolve-address-required"))};
+            let node_hash=original.get("nodeHash").and_then(semio_framework_value::DslValue::as_u64).ok_or_else(||Fault::from("flow-tessellate-resolve-node-hash-required"))?;
+            let tolerance=original.get("tolerance").and_then(semio_framework_value::DslValue::as_f64).filter(|value|value.is_finite()&&*value>0.0).ok_or_else(||Fault::from("flow-tessellate-resolve-tolerance-required"))?;
+            let Some(semio_framework_value::DslValue::Object(fields))=args.as_mut()else{return Err(Fault::from("flow-tessellate-resolve-object-required"))};
+            let mut take=|key:&str|fields.iter_mut().find(|(name,_)|name==key).map(|(_,value)|std::mem::replace(value,semio_framework_value::DslValue::Null)).filter(|value|!matches!(value,semio_framework_value::DslValue::Null));
+            let fault=take("fault");
+            let output=take("output").unwrap_or(semio_framework_value::DslValue::Null);
+            return Ok(FlowCommand::FlowTessellateResolve(flow_tessellate_resolve::FlowTessellateResolve{window_id,window_kind_id,node_hash,handle,tolerance,output,fault,original_input:None,input_valid:true}));
         }
         let args = args.as_ref();
         let args = args.cloned().unwrap_or(semio_framework_value::DslValue::Null);
@@ -229,14 +277,29 @@ impl ArtifactEditor for FlowPlayApp {
             "patchFlowWidgets" => Ok(FlowCommand::PatchFlowWidgets(patch_flow_widgets::PatchFlowWidgets {
                 widget_ids: string_list(&["widgetIds", "widget_ids", "ids"]),
                 field: str_arg(&["field"]).unwrap_or_default(),
-                value: str_arg(&["value"]).unwrap_or_default(),
+                value: str_arg(&["value"]).or_else(|| f64_arg(&["value"]).map(|number| number.to_string())).unwrap_or_default(),
             })),
             "renameFlowWidget" => Ok(FlowCommand::RenameFlowWidget(rename_flow_widget::RenameFlowWidget { old_id: str_arg(&["oldId", "old_id", "id"]).unwrap_or_default(), value: str_arg(&["value", "name"]).unwrap_or_default() })),
             "nodeGraphEdit" => Ok(FlowCommand::NodeGraphEdit(node_graph_edit::NodeGraphEdit { operations: node_graph_edit::operations_from_action(&args)? })),
             "spotlightCommit" => Ok(FlowCommand::SpotlightCommit(spotlight_commit::SpotlightCommit { operations: node_graph_edit::operations_from_action(&args)? })),
-            "runExtensionAction" => Ok(FlowCommand::RunExtensionAction(run_extension_action::RunExtensionAction { action_id: str_arg(&["actionId", "action_id", "id"]).unwrap_or_default() })),
             "setActiveExample" => Ok(FlowCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: str_arg(&["exampleId", "example_id"]).unwrap_or_default() })),
+            "flowArtifactSync" => Ok(FlowCommand::FlowArtifactSync(artifact_access::FlowArtifactSync { run: str_arg(&["run", "widgetId"]).unwrap_or_default() })),
+            "flowArtifactAnswer" => Ok(FlowCommand::FlowArtifactAnswer(artifact_access::FlowArtifactAnswer {
+                request_id: str_arg(&["requestId"]).unwrap_or_default(),
+                ok: bool_arg(&["ok"]).unwrap_or(false),
+                value: args.get("value").map(semio_framework_pack_json::to_json_string).unwrap_or_default(),
+                code: args.get("error").and_then(|error| error.get("code")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string(),
+                progress: args.get("progress").map(semio_framework_pack_json::to_json_string).unwrap_or_default(),
+            })),
+            "flowRunOutput" => Ok(FlowCommand::FlowRunOutput(artifact_access::FlowRunOutput { widget_id: str_arg(&["widgetId", "widget_id", "id"]).unwrap_or_default() })),
+            "flowArtifactChoose" => Ok(FlowCommand::FlowArtifactChoose(artifact_access::FlowArtifactChoose {
+                widget_id: str_arg(&["widgetId"]).unwrap_or_default(),
+                field: str_arg(&["field"]).unwrap_or_default(),
+                value: str_arg(&["value"]).or_else(|| args.get("value").map(semio_framework_pack_json::to_json_string)).unwrap_or_default(),
+            })),
+            "flowArtifactRelease" => Ok(FlowCommand::FlowArtifactRelease(artifact_access::FlowArtifactRelease { widget_id: str_arg(&["widgetId"]).unwrap_or_default() })),
             "evaluate" => Ok(FlowCommand::Evaluate(evaluate::Evaluate {})),
+            "flowEvalCancel" => Ok(FlowCommand::FlowEvalCancel(flow_eval_cancel::FlowEvalCancel {})),
             "focusSelection" => Ok(FlowCommand::FocusSelection(focus_selection::FocusSelection {})),
             "nodeGraphViewport" => Ok(FlowCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport {
                 viewport: match args.get("viewport").cloned() {
@@ -251,10 +314,11 @@ impl ArtifactEditor for FlowPlayApp {
             "setGridFactor" => Ok(FlowCommand::SetGridFactor(set_grid_factor::SetGridFactor { value: f64_arg(&["value", "factor"]).unwrap_or_default() })),
             "contextMenuAt" => Ok(FlowCommand::ContextMenuAt(context_menu_at::ContextMenuAt { id: str_arg(&["id"]).unwrap_or_default() })),
             "setPreviewOff" => Ok(FlowCommand::SetPreviewOff(set_preview_off::SetPreviewOff { ids: string_list(&["ids", "widgetIds", "widget_ids"]), value: bool_arg(&["value", "off"]).unwrap_or(false) })),
+            "setPreviewMesh" => Ok(FlowCommand::SetPreviewMesh(set_preview_mesh::SetPreviewMesh { display: str_arg(&["display"]), quality: str_arg(&["quality"]) })),
             "openSpotlight" => Ok(FlowCommand::OpenSpotlight(open_spotlight::OpenSpotlight {})),
             "replaceImage" => Ok(FlowCommand::ReplaceImage(replace_image::ReplaceImage { id: str_arg(&["id", "widgetId", "widget_id"]).unwrap_or_default() })),
             "setCatalogueSections" => Ok(FlowCommand::SetCatalogueSections(set_catalogue_sections::SetCatalogueSections { sections_json: str_arg(&["sectionsJson", "sections_json"]).or_else(|| args.get("sections").map(semio_framework_pack_json::to_json_string)).unwrap_or_else(|| "[]".into()) })),
-            "toggleExtension" => Ok(FlowCommand::ToggleExtension(toggle_extension::ToggleExtension { id: str_arg(&["id", "extensionId", "extension_id"]).unwrap_or_default(), enabled: bool_arg(&["enabled", "value"]).unwrap_or(false) })),
+            "setClusterView" => Ok(FlowCommand::SetClusterView(set_cluster_view::SetClusterView { view_json: args.get("view").map(semio_framework_pack_json::to_json_string).unwrap_or_default() })),
             "addGeneration" => Ok(FlowCommand::AddGeneration(add_generation::AddGeneration {})),
             "removeGeneration" => Ok(FlowCommand::RemoveGeneration(remove_generation::RemoveGeneration { id: str_arg(&["id"]).unwrap_or_default() })),
             "selectGeneration" => Ok(FlowCommand::SelectGeneration(select_generation::SelectGeneration { id: str_arg(&["id"]).unwrap_or_default() })),
@@ -312,6 +376,76 @@ impl ArtifactEditor for FlowPlayApp {
         emitted
     }
 
+    /// 📋️ Flow nodes travel as a Flow fragment, so a copy pastes into any Flow document.
+    fn clipboard_media_type() -> Option<semio_plugin::MediaType> {
+        Some(semio_plugin::MediaType { class: semio_plugin::MediaClass::Computation, form: semio_plugin::MediaForm::Flow })
+    }
+
+    fn copy_fragment(doc: &ArtifactView<'_, FlowSnapshot>, _cfg: &ConfigView<'_, NoConfig>, interaction: &InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+        use semio_plugin::kernel::{ClipboardError, ClipboardFragment};
+        let (nodes, edges) = flow_graph_selection_domains(&interaction.selection(FLOW_INTERACTION_GRAPH).ids);
+        let (path, nodes, _) = flow_level_selection(&nodes, &edges);
+        let content = doc.children.typed_read::<SemioFlowSnapshot>("content", &doc.snapshot.content.child_id).map_err(ClipboardError::Refused)?;
+        let body = level_body(&content, &path).ok_or(ClipboardError::EmptySelection)?;
+        let fragment = copy_nodes(&body, &nodes).map(without_boundaries).filter(|fragment| !fragment.nodes.is_empty()).ok_or(ClipboardError::EmptySelection)?;
+        Ok(ClipboardFragment {
+            schema: FLOW_CLIPBOARD_SCHEMA.into(),
+            media_type: semio_plugin::MediaType { class: semio_plugin::MediaClass::Computation, form: semio_plugin::MediaForm::Flow },
+            dsl_text: clipboard_text(&fragment),
+            pack_bytes: None,
+            source_app: FLOW_PLAY_APP_ID.into(),
+            label: format!("{} nodes / Knoten", fragment.nodes.len()),
+        })
+    }
+
+    fn cut_emit(doc: &ArtifactView<'_, FlowSnapshot>, cfg: &ConfigView<'_, NoConfig>, interaction: &InteractionView<'_>) -> Emit<FlowMutation, NoConfigMutation, Self::DraftMutation> {
+        let (nodes, edges) = flow_graph_selection_domains(&interaction.selection(FLOW_INTERACTION_GRAPH).ids);
+        let (path, nodes, _) = flow_level_selection(&nodes, &edges);
+        let child_id = &doc.snapshot.content.child_id;
+        let Ok(content) = doc.children.typed_read::<SemioFlowSnapshot>("content", child_id) else { return Emit::default() };
+        if !path.is_empty() {
+            let session = FlowEvalSession::new();
+            let seed = doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str());
+            let operations = [FlowNodeGraphEditOp::Level { path: path.clone() }, FlowNodeGraphEditOp::Delete { node_ids: nodes, synapse_ids: Vec::new() }];
+            let emitted = level_edit_emit(child_id, &content, &main::config::current(cfg), &session, &path, seed, &operations);
+            session.retire_cold();
+            return emitted.map_or_else(|_| Emit::default(), |emitted| Emit { child_preparations: emitted.child_preparations, ui_scope: emitted.ui_scope, ..Default::default() });
+        }
+        let mut edit = ContentEdit::new((*content).clone());
+        edit.remove(&nodes, &[]);
+        let emitted = flow_content_leaves_emit(child_id, edit.leaves);
+        Emit { child_preparations: emitted.child_preparations, ui_scope: emitted.ui_scope, ..Default::default() }
+    }
+
+    fn paste_emit(doc: &ArtifactView<'_, FlowSnapshot>, cfg: &ConfigView<'_, NoConfig>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Emit<FlowMutation, NoConfigMutation, Self::DraftMutation>, semio_plugin::kernel::ClipboardError> {
+        use semio_plugin::kernel::ClipboardError;
+        let copied = clipboard_fragment(&fragment.dsl_text).ok_or_else(|| ClipboardError::ParseFailed("the clipboard holds no copied Flow nodes".into()))?;
+        let child_id = &doc.snapshot.content.child_id;
+        let content = doc.children.typed_read::<SemioFlowSnapshot>("content", child_id).map_err(ClipboardError::Refused)?;
+        let at = placement.position.map(|_| {
+            let corner = copied.nodes.iter().fold((f64::INFINITY, f64::INFINITY), |(x, y), node| (x.min(node.position.x), y.min(node.position.y)));
+            let shift = placement.point_translation(copied.nodes.iter().map(|node| [node.position.x, node.position.y, 0.0]), [0.0; 3]);
+            (corner.0 + shift[0], corner.1 + shift[1])
+        });
+        let seed = doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str());
+        let config = main::config::current(cfg);
+        let path = config.cluster_view().path;
+        if !path.is_empty() && level_body(&content, &path).is_some() {
+            let (x, y) = at.unwrap_or_else(|| copied.nodes.iter().fold((f64::INFINITY, f64::INFINITY), |(x, y), node| (x.min(node.position.x + FLOW_PASTE_STEP), y.min(node.position.y + FLOW_PASTE_STEP))));
+            let session = FlowEvalSession::new();
+            let operations = [FlowNodeGraphEditOp::Level { path: path.clone() }, FlowNodeGraphEditOp::Paste { text: fragment.dsl_text.clone(), x, y }];
+            let emitted = level_edit_emit(child_id, &content, &config, &session, &path, seed, &operations);
+            session.retire_cold();
+            let emitted = emitted.map_err(|fault| ClipboardError::ParseFailed(format!("{fault:?}")))?;
+            return Ok(Emit { child_preparations: emitted.child_preparations, ui_scope: emitted.ui_scope, ..Default::default() });
+        }
+        let mut edit = ContentEdit::new((*content).clone());
+        edit.paste(&without_boundaries(copied), at);
+        edit.replica_unique(&content, seed);
+        let emitted = flow_content_leaves_emit(child_id, edit.leaves);
+        Ok(Emit { child_preparations: emitted.child_preparations, ui_scope: emitted.ui_scope, ..Default::default() })
+    }
+
     /// 🕹️ `graph`'s `HierarchyProvider::Topology`: every widget/synapse is registered at its own
     /// granularity, every one a root — the outer widget list has no real parent/child membership (a
     /// `Widget::Cluster`'s own `tree` is a private, self-contained nested sub-graph, not exposed at this
@@ -331,12 +465,37 @@ impl ArtifactEditor for FlowPlayApp {
         let live = composed.to_host_snapshot();
         let mut ordered: Vec<TopologyNode> = live.widgets.iter().map(|widget| TopologyNode { id: flow_graph_node_target_id(crate::schema::widget_id(widget)), granularity: "node".into(), parent: None }).collect();
         ordered.extend(live.synapses.iter().map(|synapse| TopologyNode { id: flow_graph_edge_target_id(&synapse.id), granularity: "edge".into(), parent: None }));
+        for widget in &live.widgets {
+            if let semio_framework_artifact_flow_flow::Widget::Cluster { id, tree, .. } = widget {
+                level_topology(&format!("{id}{FLOW_LEVEL_SEPARATOR}"), tree, &mut ordered);
+            }
+        }
         live.retire_cold();
         domains.insert(FLOW_INTERACTION_GRAPH.to_string(), DomainTopology { ordered });
         InteractionTopology { domains }
     
 })())
 }
+
+    /// ✅️ `selectAll` reaches the level the selection sits in, the document's own graph when nothing inside a cluster is selected.
+    fn interaction_select_all(snapshot: &FlowSnapshot, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+        if domain_id != FLOW_INTERACTION_GRAPH {
+            return None;
+        }
+        use semio_framework_artifact_flow_flow::FlowSnapshotSource as _;
+        let source = snapshot.read_source().ok()?;
+        let (nodes, edges) = flow_graph_selection_domains(selected);
+        let of_edges = nodes.is_empty() && !edges.is_empty();
+        let (path, ..) = flow_level_selection(&nodes, &edges);
+        let prefix: String = path.iter().map(|step| format!("{step}{FLOW_LEVEL_SEPARATOR}")).collect();
+        let targets: Vec<String> = match cluster_tree(source.widgets(), &path) {
+            Some(tree) if of_edges => tree.synapses.iter().map(|synapse| flow_graph_edge_target_id(&format!("{prefix}{}", synapse.id))).collect(),
+            Some(tree) => tree.neurons.iter().map(|neuron| flow_graph_node_target_id(&format!("{prefix}{}", neuron.id))).collect(),
+            None if of_edges => source.synapses().iter().map(|synapse| flow_graph_edge_target_id(&synapse.id)).collect(),
+            None => source.widgets().iter().map(|widget| flow_graph_node_target_id(crate::schema::widget_id(widget))).collect(),
+        };
+        Some(targets)
+    }
 
     /// 🧵️ Arms a `flowEvalTick` chain for every ATTACHED main window whose evaluation the snapshot
     /// still owes — covers every mutation path (edits, undo/redo, example load, remote operations) in
@@ -363,10 +522,45 @@ impl ArtifactEditor for FlowPlayApp {
                     let live: Vec<&str> = windows.iter().map(|(id, _)| id.as_str()).collect();
                     let mut cursor = 0;
                     while !matches!(session.retain_window_tick_latches(&live, &mut cursor, cold_grant()).expect("flow cold session grant"), semio_framework_value::RetainedCloneStep::Complete(_)) {}
-                    windows.iter().flat_map(|(window_id, window_kind_id)| match evaluate::evaluate_result(&composed, &config, session, window_id, window_kind_id) { Ok(emit) => emit.effects, Err(fault) => vec![Effect::Notify { message: fault.message }] }).collect::<Vec<Effect>>()
+                    let generation = doc.provisional_generation();
+                    let (peers, revision) = (doc.peer_overlay(), doc.render_operation().canonical_base_revision);
+                    let (moved, holding) = flow::artifact_nodes::ephemeral::with_memory(session.instance_identity(), |memory| (memory.provisional_generation != generation || memory.peer_overlay != peers || (memory.holding && memory.base_revision != revision), memory.holding));
+                    if moved || (holding && !session.evaluation_halted()) {
+                        let mut effects = Vec::new();
+                        let mut armed = 0;
+                        for (window_id, window_kind_id) in &windows {
+                            if moved {
+                                session.note_window_tick_outcome(window_id, true, cold_grant()).expect("flow cold session grant");
+                            }
+                            if session.arm_owed_window_tick(window_id, cold_grant()).expect("flow cold session grant").0 {
+                                armed += 1;
+                                effects.push(crate::editor::flow::commands::flow_eval_tick::eval_tick_effect(window_id, window_kind_id));
+                            }
+                        }
+                        if armed == windows.len() {
+                            flow::artifact_nodes::ephemeral::with_memory(session.instance_identity(), |memory| {
+                                memory.provisional_generation = generation;
+                                memory.peer_overlay = peers;
+                                memory.base_revision = revision;
+                            });
+                        }
+                        return effects;
+                    }
+                    let sync = artifact_access::pending_sync(&composed, session);
+                    let tolerance = semio_os_flow_preview::preview_quality_tolerance(&config.preview_quality, false);
+                    if session.preview_tessellate_tolerance().is_some_and(|noted| noted != tolerance) {
+                        for (window_id, _) in &windows {
+                            session.note_window_tick_outcome(window_id, true, cold_grant()).expect("flow cold session grant");
+                        }
+                    }
+                    windows.iter().flat_map(|(window_id, window_kind_id)| match evaluate::evaluate_result(&composed, &config, session, window_id, window_kind_id) { Ok(emit) => emit.effects, Err(fault) => vec![Effect::Notify { message: fault.message }] }).chain(sync).collect::<Vec<Effect>>()
                 })
             })
             .unwrap_or_default()
+    }
+
+    fn linked_render_window<'a>(body_key: &str, view_state: &'a semio_plugin::ViewModel) -> Option<&'a str> {
+        (body_key == FLOW_PLAY_BODY_PREVIEW).then(|| view_state.window_instances.iter().find(|window| window.window_kind_id == FLOW_PLAY_WINDOW_MAIN).map(|window| window.id.as_str())).flatten()
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, FlowSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
@@ -374,15 +568,16 @@ impl ArtifactEditor for FlowPlayApp {
         let transient = main::transient::FlowWindowTransient::default();
         let labels = flow_play_labels(view_state);
         let render=|source:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,session:&mut FlowEvalSession| match body_key {
-            FLOW_PLAY_BODY_MAIN => main::render_source(source, &config, session, &[], view_state.locale).map(semio_plugin::built_to_component_tree),
+            FLOW_PLAY_BODY_MAIN => main::render_source(source, &main::annotations_of(doc.snapshot, &doc.children), &config, session, &[], view_state.locale).map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_COMPILED => compiled::render_source(source, &config, session, view_state.locale).map(semio_plugin::built_to_component_tree),
+            FLOW_PLAY_BODY_PREVIEW => shape_preview::render_source(source, &main::config::from_snapshot(doc.linked_window_config()), &[], session, view_state.locale).map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_GENERATIONS => generations::render(&transient, view_state.locale, view_state.terminology, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_GENERATIONS))
                 .map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_GENERATE_FORM => form::render_source(source, &config, &transient, labels).map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_GENERATE_PREVIEW => preview::render(&transient, view_state.locale).map(semio_plugin::built_to_component_tree),
             FLOW_PLAY_BODY_ARTIFACT => document_panel::render_live(source, labels, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_ARTIFACT)).map(semio_plugin::built_to_component_tree),
-            FLOW_PLAY_BODY_CATALOGUE => catalogue_panel::render(&config, labels, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_CATALOGUE)).map(semio_plugin::built_to_component_tree),
-            FLOW_PLAY_BODY_INSPECTOR => inspection_panel::render(source, &[], labels, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_INSPECTOR)).map(semio_plugin::built_to_component_tree),
+            FLOW_PLAY_BODY_CATALOGUE => catalogue_panel::render(&config, labels, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_CATALOGUE), source.widgets()).map(semio_plugin::built_to_component_tree),
+            FLOW_PLAY_BODY_INSPECTOR => inspection_panel::render(source, session, &flow::artifact_nodes::ephemeral::with_memory(session.instance_identity(), |memory| memory.selection.clone()), labels, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_INSPECTOR)).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         };
         if let Some(instance)=doc.instance(){
@@ -411,9 +606,12 @@ impl ArtifactEditor for FlowPlayApp {
 
         owner
             .with_original_mut::<FlowInstanceOperationOwner, _>(|owner| {
-                owner.with_scene_session(doc,|source,session| match body_key {
-                    FLOW_PLAY_BODY_MAIN => main::render_source(source, &config, session, &graph_selection, view_state.locale).map(semio_plugin::built_to_component_tree),
+                owner.with_scene_session(doc,|source,session| {
+                    flow::artifact_nodes::ephemeral::with_memory(session.instance_identity(), |memory| memory.selection = graph_selection.clone());
+                    match body_key {
+                    FLOW_PLAY_BODY_MAIN => main::render_source(source, &main::annotations_of(doc.snapshot, &doc.children), &config, session, &graph_selection, view_state.locale).map(semio_plugin::built_to_component_tree),
                     FLOW_PLAY_BODY_COMPILED => compiled::render_source(source, &config, session, view_state.locale).map(semio_plugin::built_to_component_tree),
+                    FLOW_PLAY_BODY_PREVIEW => shape_preview::render_source(source, &main::config::from_snapshot(doc.linked_window_config()), &graph_selection, session, view_state.locale).map(semio_plugin::built_to_component_tree),
                     FLOW_PLAY_BODY_GENERATIONS => {
                         generations::render(&transient, view_state.locale, view_state.terminology, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_GENERATIONS))
                             .map(semio_plugin::built_to_component_tree)
@@ -422,10 +620,11 @@ impl ArtifactEditor for FlowPlayApp {
                     FLOW_PLAY_BODY_GENERATE_PREVIEW => preview::render(&transient, view_state.locale).map(semio_plugin::built_to_component_tree),
                     FLOW_PLAY_BODY_ARTIFACT => document_panel::render_live(source, flow_play_labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_ARTIFACT)).map(semio_plugin::built_to_component_tree),
                     FLOW_PLAY_BODY_CATALOGUE => {
-                        catalogue_panel::render(&config, flow_play_labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_CATALOGUE)).map(semio_plugin::built_to_component_tree)
+                        catalogue_panel::render(&config, flow_play_labels(view_state), view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_CATALOGUE), source.widgets()).map(semio_plugin::built_to_component_tree)
                     }
-                    FLOW_PLAY_BODY_INSPECTOR => inspection_panel::render(source, &graph_selection, flow_play_labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_INSPECTOR)).map(semio_plugin::built_to_component_tree),
+                    FLOW_PLAY_BODY_INSPECTOR => inspection_panel::render(source, session, &graph_selection, flow_play_labels(view_state), view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, FLOW_PLAY_BODY_INSPECTOR)).map(semio_plugin::built_to_component_tree),
                     _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+                    }
                 })
             })
             ?

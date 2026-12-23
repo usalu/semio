@@ -51,6 +51,12 @@ impl ArtifactEditor for SurfaceEditorFixture {
         cx.consume_fuel(1);cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:copied,retained_capacity_bytes:capacity,..Default::default()})?;Ok(true)
     }
 
+    const FILE_ACTIONS: &'static [crate::app_contract::FileActionSpec] = &[SURFACE_FILE_ACTION];
+
+    fn file_action_stream(_action: &str, args: Option<&semio_framework_value::DslValue>, _snapshot: &Self::Snapshot) -> Result<Box<dyn crate::app_contract::NaturalFileStream<Vec<Self::Mutation>>>, semio_framework::MediaError> {
+        surface_file_action_stream(args)
+    }
+
     fn build_instance_operation_owner() -> Box<dyn crate::tool_contract::ArtifactInstanceOperationOwner> {
         media_owner_context::owner("editor-instance")
     }

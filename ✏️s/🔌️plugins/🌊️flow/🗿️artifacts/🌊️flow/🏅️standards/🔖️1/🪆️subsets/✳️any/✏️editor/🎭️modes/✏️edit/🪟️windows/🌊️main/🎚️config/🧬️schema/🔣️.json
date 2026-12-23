@@ -4,7 +4,7 @@
   "title": "FlowMainWindowConfig",
   "type": "object",
   "additionalProperties": false,
-  "required": ["previewOffNodeIds", "camera", "lodMode", "proximityDistance", "gridVisible", "gridSnapEnabled", "gridFactor", "catalogueSectionsJson", "automationEnabledJson"],
+  "required": ["previewOffNodeIds", "camera", "lodMode", "proximityDistance", "gridVisible", "gridSnapEnabled", "gridFactor", "catalogueSectionsJson", "clusterViewJson", "previewDisplay", "previewQuality"],
   "properties": {
     "previewOffNodeIds": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
     "camera": {
@@ -19,6 +19,8 @@
     "gridSnapEnabled": { "type": "boolean" },
     "gridFactor": { "type": "number", "minimum": 0.5, "maximum": 50 },
     "catalogueSectionsJson": { "type": "string" },
-    "automationEnabledJson": { "type": "string" }
+    "clusterViewJson": { "type": "string" },
+    "previewDisplay": { "enum": ["solid", "wireframe", "both"] },
+    "previewQuality": { "enum": ["automatic", "coarse", "fine"] }
   }
 }

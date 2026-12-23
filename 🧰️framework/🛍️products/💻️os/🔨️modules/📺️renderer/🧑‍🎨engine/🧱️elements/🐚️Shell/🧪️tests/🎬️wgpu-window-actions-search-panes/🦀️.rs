@@ -317,6 +317,7 @@ fn the_search_pane_publishes_reacts_input_and_suggestion_ids() {
             id: row["id"].as_str().expect("possible id").to_string(),
             label: row["label"].as_str().expect("possible label").to_string(),
             detail: row["detail"].as_str().map(ToOwned::to_owned),
+            shortcut: None,
             action: Some(ActionDescriptor { controller_id: "pane.controller".into(), action: "acceptSuggestion".into(), args: None }),
         })
         .collect();
@@ -434,7 +435,7 @@ fn the_search_possibles_rank_the_way_reacts_own_scorer_does() {
         .as_array()
         .expect("fixture possibles")
         .iter()
-        .map(|row| semio_ui_layout::layout::WindowEngagementPossible { id: row["id"].as_str().expect("id").to_string(), label: row["label"].as_str().expect("label").to_string(), detail: row["detail"].as_str().map(ToOwned::to_owned), action: None })
+        .map(|row| semio_ui_layout::layout::WindowEngagementPossible { id: row["id"].as_str().expect("id").to_string(), label: row["label"].as_str().expect("label").to_string(), detail: row["detail"].as_str().map(ToOwned::to_owned), shortcut: None, action: None })
         .collect();
     for case in fixture["searchRanking"]["cases"].as_array().expect("fixture cases") {
         let query = case["query"].as_str().expect("case query");

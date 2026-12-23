@@ -19,7 +19,8 @@ message Layer { string id = 1; string name = 2; bool visible = 3; bool locked = 
 message FrameRect { string id = 1; string layer_id = 2; LayoutBounds bounds = 3; optional bool locked = 4; optional bool visible = 5; optional Rgba fill = 6; optional Rgba stroke = 7; }
 message FrameText { string id = 1; string layer_id = 2; LayoutBounds bounds = 3; optional bool locked = 4; optional bool visible = 5; string story_id = 6; optional string thread_next = 7; uint32 columns = 8; LayoutRect inset = 9; string wrap_mode = 10; }
 message FrameImage { string id = 1; string layer_id = 2; LayoutBounds bounds = 3; optional bool locked = 4; optional bool visible = 5; string link_id = 6; }
-message Frame { oneof kind { FrameRect rect = 1; FrameText text = 2; FrameImage image = 3; } }
+message FrameCard { string id = 1; string layer_id = 2; LayoutBounds bounds = 3; optional bool locked = 4; optional bool visible = 5; string card_kind = 6; string content = 7; optional string link_id = 8; }
+message Frame { oneof kind { FrameRect rect = 1; FrameText text = 2; FrameImage image = 3; FrameCard card = 4; } }
 message PageOverride { string object_id = 1; optional LayoutBounds bounds = 2; optional bool visible = 3; optional bool locked = 4; }
 message ParentPage { string id = 1; string name = 2; double width = 3; double height = 4; repeated string layer_ids = 5; repeated Layer layers = 6; repeated Frame frames = 7; }
 message Page { string id = 1; string name = 2; string spread_id = 3; optional string parent_page_id = 4; double width = 5; double height = 6; PageMargins margins = 7; PageColumns columns = 8; repeated LayoutRect guides = 9; repeated string layer_ids = 10; repeated Layer layers = 11; repeated Frame frames = 12; repeated PageOverride overrides = 13; LayoutDrawingMember background_drawing = 14; }

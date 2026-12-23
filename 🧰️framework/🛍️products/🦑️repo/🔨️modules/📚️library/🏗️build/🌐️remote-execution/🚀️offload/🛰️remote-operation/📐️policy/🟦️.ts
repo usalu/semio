@@ -2,6 +2,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️module
 import {snapshotPreparationMegabytesV1,snapshotPreparationRemoteOperationV1} from "../../../../📸️snapshot/🪶️preparation/🟦️.ts";
 import catalogue from "../../../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import {CHECKOUT_TEST_POLICY_V1,checkoutTestNeedV1,checkoutTestPathIsV1,checkoutTestWorkspaceIsV1,type CheckoutTestCutV1,type CheckoutTestOverlayEntryV1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
+import {remoteExecutionNeedMegabytesV1} from "../../../🌡️load/🧮️need/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import processMatrix from "../🧾️process-matrix/🔣️.json" with {type:"json"};
 import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
@@ -159,11 +160,12 @@ export function remoteMemoryFloorMegabytesV1(row:RemoteOperationRowV1):number{
  return snapshotPreparationRemoteOperationV1(row.id)?Math.max(execution,snapshotPreparationMegabytesV1):execution;
 }
 
-/** 📏️ The memory an operation asks a worker for: the declared default, or for an operation measured by its paths the largest need among them, each path with a measured peak by that peak (margin and bounds of the checkout test policy) and each one without by the declared default. The one number placement, ranking and the worker's headroom check share. Pure.
- * @see ../🧬️schema/🔣️.json */
-export function remoteMeasuredMemoryMegabytesV1(row:RemoteOperationRowV1,paths:readonly string[],learned:(path:string)=>number|undefined):number{
+/** 📏️ The memory an operation asks a worker for: the declared default, or for an operation measured by its paths the largest need among them, each path by the rule of the checkout tests: its measured peak (margin and bounds of the checkout test policy), else its declared row of the file budget table, else the megabytes of the gate class of a test file (at most the declared default), so a file asks for the same memory on either route. The one number placement, ranking and the worker's headroom check share. Pure.
+ * @see ../🧬️schema/🔣️.json
+ * @see ../../../🌡️load/🧮️need/🧬️schema/🔣️.json */
+export function remoteMeasuredMemoryMegabytesV1(row:RemoteOperationRowV1,paths:readonly string[],learned:(path:string)=>number|undefined,declared:(path:string)=>number|undefined=()=>undefined):number{
  if(row.spec.measuredBy!=="paths"||paths.length===0)return row.spec.memoryMegabytes;
- return Math.max(...paths.map(path=>checkoutTestNeedV1(undefined,learned(path))??row.spec.memoryMegabytes));
+ return Math.max(...paths.map(path=>checkoutTestNeedV1(declared(path),learned(path))??Math.min(row.spec.memoryMegabytes,remoteExecutionNeedMegabytesV1("test-file"))));
 }
 
 /** ⏱️ The budget a request runs under: the declared time (at most the policy maximum) and the larger of the declared and the floor memory of the operation. */

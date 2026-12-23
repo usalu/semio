@@ -3,6 +3,9 @@ use crate::{validate_image, PixelEditError, PixelProgress, RasterImage};
 use crate::deflate::ZLIB_ENCODE_BLOCK;
 use semio_framework_value::RetirementDemand;
 use std::hash::Hasher;
+#[path="🧵️rows/🦀️.rs"]
+mod rows;
+pub use rows::PngRowEncoder;
 #[path="🎟️work/🦀️.rs"]
 mod original_work;
 pub use original_work::PngEncodeWork;
@@ -101,11 +104,21 @@ impl<S:PngRasterSource> PngEncodeJob<S> {
         self
     }
 
+    /// 📏️ Declares the physical pixel density (`pHYs`, pixels per metre on both axes) ahead of the first data chunk.
+    pub fn declare_density(&mut self, pixels_per_metre: u32) {
+        if self.cursor == 0 {
+            let mut density = [1; 9];
+            density[..4].copy_from_slice(&pixels_per_metre.to_be_bytes());
+            density[4..8].copy_from_slice(&pixels_per_metre.to_be_bytes());
+            crate::write_chunk(&mut self.bytes, b"pHYs", &density);
+        }
+    }
+
     /// 📐️ Quotes the exact contiguous backing and header bytes before moving the raster.
     pub fn birth_demand(image: &RasterImage, maximum_bytes: usize) -> Result<RetirementDemand, PixelEditError> {
         validate_image(image)?;
         let total = image.pixels.len() + image.height as usize;
-        let capacity_bytes = (total * 9).div_ceil(8) + total.div_ceil(ZLIB_ENCODE_BLOCK) * 32 + 64;
+        let capacity_bytes = (total * 9).div_ceil(8) + total.div_ceil(ZLIB_ENCODE_BLOCK) * 32 + 85;
         if !(8..=67_108_864).contains(&maximum_bytes) || capacity_bytes > maximum_bytes {
             return Err(PixelEditError::Invalid("PNG encoded byte limit exceeded"));
         }

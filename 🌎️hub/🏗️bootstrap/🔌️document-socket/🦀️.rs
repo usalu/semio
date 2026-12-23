@@ -56,6 +56,8 @@ mod original_query_evidence;
 mod original_upload;
 #[path = "📦️original-source/🔀️wire/🦀️.rs"]
 mod original_wire;
+#[path = "🫧️blob/🦀️.rs"]
+mod blob;
 
 //#region 🔖️WebSocket
 
@@ -283,6 +285,7 @@ async fn handle_client_frame(
     gate: &db::security::SecurityGate,
     principal: &db::security::Principal,
     tenant: &db::security::TenantId,
+    blobs: &blob::SocketBlobs,
     frame: ClientFrame,
     sender: &mut SplitSink<WebSocket, Message>,
 ) -> ClientFrameStepV1 {
@@ -310,6 +313,16 @@ async fn handle_client_frame(
             if let Err(error) = admit_writes(gate, principal, tenant, db_id, &envelopes, now_ms().max(0) as u64).await {
                 let frontier = best_effort_frontier(handle).await;
                 let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason: error.to_string(), messages: messages_for_error(&error) }) }], frontier };
+                return ClientFrameStepV1::after_send(sender.send(encode(&ack, document_id).await).await.is_ok());
+            }
+            if let Err(refusal) = blobs.admit_references(state, &envelopes).await {
+                let (reason, messages) = match refusal {
+                    blob::ReferenceRefusal::Missing(reason) => (reason.clone(), encode_messages(&[protocol::MutationMessage::warning(protocol::BLOB_MISSING_REFUSAL_CODE, reason)])),
+                    blob::ReferenceRefusal::Invalid(reason) => (reason.clone(), encode_messages(&[protocol::MutationMessage::error("sync.blob-invalid", reason)])),
+                    blob::ReferenceRefusal::Store(reason) => (reason.clone(), transient_apply_refusal_messages(&reason)),
+                };
+                let frontier = best_effort_frontier(handle).await;
+                let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason, messages }) }], frontier };
                 return ClientFrameStepV1::after_send(sender.send(encode(&ack, document_id).await).await.is_ok());
             }
             let document_write = state.socket_binding_gates.document_write(&DocumentScope::new(space_id, document_id)).lock_owned().await;
@@ -347,6 +360,14 @@ async fn handle_client_frame(
             ClientFrameStepV1::Continue
         }
         ClientFrame::CreditGrant { .. } => ClientFrameStepV1::Continue,
+        ClientFrame::Blob(request) => {
+            for reply in blobs.answer(state, request).await {
+                if sender.send(encode(&ServerFrame::Blob(reply), document_id).await).await.is_err() {
+                    return ClientFrameStepV1::End;
+                }
+            }
+            ClientFrameStepV1::Continue
+        }
         ClientFrame::Bye => ClientFrameStepV1::End,
         ClientFrame::SocketHelloV1 { .. } => {
             let _ = sender.send(Message::Close(Some(CloseFrame { code: 4401, reason: "unauthorized".into() }))).await;
@@ -360,10 +381,10 @@ async fn handle_client_frame(
 /// frontier's relay reaches every peer; a committed batch is tallied for the checkpoint policy. Answers the socket's
 /// next step: `End` when the Ack could not be sent, `Continue` otherwise — a refusal included.
 #[allow(clippy::too_many_arguments)]
-async fn commit_admitted_commands(state: &HubState, handle: &db::ArtifactHandle, scope: &DocumentScope, subject: &SocketSubjectV1, fanout: &broadcast::Sender<ServerFrame>, actor: &ActorId, gate: &db::security::SecurityGate, admitted: AdmittedCommandsV1, sender: &mut SplitSink<WebSocket, Message>) -> ClientFrameStepV1 {
+async fn commit_admitted_commands(state: &HubState, handle: &db::ArtifactHandle, scope: &DocumentScope, subject: &SocketSubjectV1, fanout: &broadcast::Sender<ServerFrame>, actor: &ActorId, admitted: AdmittedCommandsV1, sender: &mut SplitSink<WebSocket, Message>) -> ClientFrameStepV1 {
     let document_id = scope.document_id.as_str();
     let AdmittedCommandsV1 { batch_id, envelopes, _document_write } = admitted;
-    let (ack, relay) = submit_commands(handle, gate, actor, batch_id, envelopes, state.merge_policy).await;
+    let (ack, relay) = submit_commands(handle, actor, batch_id, envelopes, state.merge_policy).await;
     if let Some(ServerFrame::Commands { envelopes, .. }) = relay.as_ref() {
         observe_checkpoint_policy(state, scope, subject, handle, envelopes);
     }
@@ -522,6 +543,7 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
     };
     let policy = db::security::RoleBasedPolicy::new().with_grant(db::security::Grant::allow(role_str.clone(), &["db", "document", "*", "**"], &granted));
     let gate = document_socket_gate(policy);
+    let blobs = blob::SocketBlobs::new(&scope, granted.contains(&db::security::Action::Read), granted.contains(&db::security::Action::Write));
     let principal = db::security::Principal::new(actor.clone(), tenant.clone(), vec![role_str]);
 
     let db_id = db_artifact_id(&scope);
@@ -838,8 +860,7 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
                                 }
                                 Err(_) => break,
                             };
-                            let prior = handle.frontier().await.map(|frontier| frontier.commit_seq).ok();
-                            let (ack, relay) = submit_admitted_batch(&handle, &gate, &actor, batch_id, prior, batch, state.merge_policy).await;
+                            let (ack, relay) = submit_admitted_batch(&handle, &actor, batch_id, batch, state.merge_policy).await;
                             if let Some(frame) = relay {
                                 if let ServerFrame::Commands { envelopes, .. } = &frame {
                                     observe_checkpoint_policy(&state, &scope, &socket_grant.subject, &handle, envelopes);
@@ -885,13 +906,13 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
                             };
                             match tokio::time::timeout(
                                 document_socket_frame_deadline(&state),
-                                handle_client_frame(&state, &handle, &db_id, &key, &space_id, &document_id, &fanout, &actor, &socket_live.id, &gate, &principal, &tenant, frame, sender),
+                                handle_client_frame(&state, &handle, &db_id, &key, &space_id, &document_id, &fanout, &actor, &socket_live.id, &gate, &principal, &tenant, &blobs, frame, sender),
                             )
                             .await
                             {
                                 Ok(ClientFrameStepV1::Continue) => {}
                                 Ok(ClientFrameStepV1::End) => break,
-                                Ok(ClientFrameStepV1::Commit(admitted)) => match commit_admitted_commands(&state, &handle, &DocumentScope::new(space_id.as_str(), document_id.as_str()), &socket_grant.subject, &fanout, &actor, &gate, admitted, sender).await {
+                                Ok(ClientFrameStepV1::Commit(admitted)) => match commit_admitted_commands(&state, &handle, &DocumentScope::new(space_id.as_str(), document_id.as_str()), &socket_grant.subject, &fanout, &actor, admitted, sender).await {
                                     ClientFrameStepV1::Continue | ClientFrameStepV1::Commit(_) => {}
                                     ClientFrameStepV1::End => break,
                                 },

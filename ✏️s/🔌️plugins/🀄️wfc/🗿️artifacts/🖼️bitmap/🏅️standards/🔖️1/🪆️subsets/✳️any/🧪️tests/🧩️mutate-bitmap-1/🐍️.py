@@ -157,16 +157,16 @@ def apply_mutation(document, mutation):
         if len(palette) == 1:
             raise Fatal("mutation.invariant")
         buffer = indices(document)
-        used = set(buffer) | {pin["color"] for pin in document.get("pinned", [])}
+        used = set(buffer) | {pin["color"] for pin in document.get("pinned", [])} | {row["color"] for row in document.get("restricted", [])}
         if index in used:
             raise Fatal("mutation.target-referenced")
         palette.pop(index)
         for position, value in enumerate(buffer):
             if value > index:
                 buffer[position] = value - 1
-        for pin in document.get("pinned", []):
-            if pin["color"] > index:
-                pin["color"] -= 1
+        for row in document.get("pinned", []) + document.get("restricted", []):
+            if row["color"] > index:
+                row["color"] -= 1
         return with_indices(document, buffer), []
     if kind == "ResizeOutput":
         width, height = payload["width"], payload["height"]
@@ -176,7 +176,9 @@ def apply_mutation(document, mutation):
         if document["output"] == output:
             return document, ["mutation.no-op"]
         kept = [pin for pin in document.get("pinned", []) if pin["x"] < width and pin["y"] < height]
-        cascaded = len(document.get("pinned", [])) - len(kept)
+        narrowed = [row for row in document.get("restricted", []) if row["x"] < width and row["y"] < height]
+        cascaded = len(document.get("pinned", [])) - len(kept) + len(document.get("restricted", [])) - len(narrowed)
+        document["restricted"] = narrowed
         document["output"] = output
         document["pinned"] = kept
         return document, (["mutation.cascade"] if cascaded else [])
@@ -258,7 +260,26 @@ def apply_mutation(document, mutation):
             return document, ["mutation.no-op"]
         document["pinned"] = json.loads(json.dumps(pins))
         return document, []
+    if kind == "RestrictPixels":
+        cells = [(cell["y"], cell["x"]) for cell in payload["cells"]]
+        width, height = document["output"]["width"], document["output"]["height"]
+        if cells != sorted(set(cells)) or any(x >= width or y >= height for y, x in cells):
+            raise Fatal("mutation.invariant")
+        rows = [(row["y"], row["x"], row["color"]) for row in payload["allowed"]]
+        if rows != sorted(set(rows)) or any((y, x) not in set(cells) or color >= len(document["input"]["palette"]) for y, x, color in rows):
+            raise Fatal("mutation.invariant")
+        before = document.get("restricted", [])
+        after = sorted([row for row in before if (row["y"], row["x"]) not in set(cells)] + payload["allowed"], key=restriction_order)
+        if after == before:
+            return document, ["mutation.no-op"]
+        document["restricted"] = json.loads(json.dumps(after))
+        return document, []
     raise ValueError("unknown mutation kind " + kind)
+
+
+def restriction_order(row):
+    """🚧️ Row, column, then colour."""
+    return row["y"], row["x"], row["color"]
 
 
 def solver_refusal(solver):
@@ -353,6 +374,10 @@ def inverse(document, mutation):
         for pin in document.get("pinned", []):
             if pin["x"] >= payload["width"] or pin["y"] >= payload["height"]:
                 steps.append({"PinPixel": dict(pin)})
+        released = [dict(row) for row in document.get("restricted", []) if row["x"] >= payload["width"] or row["y"] >= payload["height"]]
+        if released:
+            cells = [{"x": x, "y": y} for y, x in sorted({(row["y"], row["x"]) for row in released})]
+            steps.insert(1, {"RestrictPixels": {"cells": cells, "allowed": released}})
         return steps
     if kind == "ChangeModel":
         model = document["model"]
@@ -384,6 +409,12 @@ def inverse(document, mutation):
     if kind in ("PinSolution", "RestorePins"):
         prior = document.get("pinned", [])
         return [] if prior == payload["pins"] else [{"RestorePins": {"pins": json.loads(json.dumps(prior))}}]
+    if kind == "RestrictPixels":
+        addressed = {(cell["x"], cell["y"]) for cell in payload["cells"]}
+        prior = [dict(row) for row in document.get("restricted", []) if (row["x"], row["y"]) in addressed]
+        if sorted(prior, key=restriction_order) == payload["allowed"]:
+            return []
+        return [{"RestrictPixels": {"cells": payload["cells"], "allowed": prior}}]
     raise ValueError("unknown mutation kind " + kind)
 
 
@@ -404,6 +435,8 @@ def moved_lanes(before, after):
         lanes.add("palette")
     if before.get("pinned", []) != after.get("pinned", []):
         lanes.add("pinned")
+    if before.get("restricted", []) != after.get("restricted", []):
+        lanes.add("restricted")
     return lanes
 
 
@@ -431,6 +464,8 @@ def declared_lanes(diff):
     pinned = diff.get("pinned", {})
     if pinned.get("removed") or pinned.get("inserted") or pinned.get("modified"):
         lanes.add("pinned")
+    if diff.get("restricted") is not None:
+        lanes.add("restricted")
     return lanes
 
 

@@ -1,3 +1,4 @@
+import { ENVELOPE_REFERENCES_MAXIMUM_BYTES, parseImageReferenceLine } from "../../../../🎮️mutation/🖼️image-reference/🟦️.ts";
 import type { ExactWireMutationEnvelope } from "../../../../🔖️sync-protocol/🟦️.ts";
 
 import { ATOMIC_BACKBONE_MAXIMUM_BYTES } from "./🧩️atomic-group/🟦️.ts";
@@ -6,7 +7,7 @@ const MUTATION_DAG_CAPACITY = 8_192;
 const MUTATION_DAG_IDENTIFIER_BYTES = 256;
 
 export const DOCUMENT_BACKBONE_BATCH_LIMITS = {
-  maximumBytes: 262_144,
+  maximumBytes: 1_048_576,
   maximumEnvelopes: MUTATION_DAG_CAPACITY,
   maximumDependenciesPerEnvelope: MUTATION_DAG_CAPACITY,
   maximumTotalDependencies: MUTATION_DAG_CAPACITY,
@@ -14,8 +15,11 @@ export const DOCUMENT_BACKBONE_BATCH_LIMITS = {
   maximumTotalTargetSegments: MUTATION_DAG_CAPACITY,
   maximumIdentifierBytes: MUTATION_DAG_IDENTIFIER_BYTES,
   maximumSchemaBytes: MUTATION_DAG_IDENTIFIER_BYTES,
-  maximumPayloadBytes: 262_144,
+  maximumPayloadBytes: 1_048_576,
 } as const;
+
+/** 📏️ The most diff and inverse payload bytes one operation of a batch carries together. */
+export const DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES = 262_144;
 
 export type DocumentBackboneBatchLimits = Readonly<{
   maximumBytes: number;
@@ -194,7 +198,7 @@ function readDocumentBackboneEnvelopeBatchAtExact(
     const target: string[] = [];
     for (let segmentIndex = 0; segmentIndex < targetCount; segmentIndex++) target.push(readText(limits.maximumIdentifierBytes, "identifier-bytes"));
     const diffSchema = readText(limits.maximumSchemaBytes, "schema-bytes");
-    const rowBytes = Math.min(DOCUMENT_BACKBONE_BATCH_LIMITS.maximumPayloadBytes, limits.maximumPayloadBytes - totalPayloadBytes);
+    const rowBytes = Math.min(DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, limits.maximumPayloadBytes - totalPayloadBytes);
     const diffPayload = readBytes(rowBytes, "payload-bytes");
     totalPayloadBytes += diffPayload.length;
     const inverseSchema = readText(limits.maximumSchemaBytes, "schema-bytes");
@@ -202,10 +206,12 @@ function readDocumentBackboneEnvelopeBatchAtExact(
     totalPayloadBytes += inversePayload.length;
     const timestamp = { actor: readU64(), physical_ms: readU64(), logical: readU64() };
     const flags = readU64();
-    if (flags > 0b111n) throw new DocumentBackboneBatchError("malformed", "trailing-flags");
+    if (flags > 0b1111n) throw new DocumentBackboneBatchError("malformed", "trailing-flags");
     const transaction = (flags & 0b01n) !== 0n ? { id: readText(limits.maximumIdentifierBytes, "identifier-bytes"), tool: readText(limits.maximumIdentifierBytes, "identifier-bytes") } : null;
     const verb = (flags & 0b10n) !== 0n ? readText(limits.maximumIdentifierBytes, "identifier-bytes") : null;
     const line = (flags & 0b100n) !== 0n ? readText(limits.maximumIdentifierBytes, "identifier-bytes") : null;
+    const references = (flags & 0b1000n) !== 0n ? readText(ENVELOPE_REFERENCES_MAXIMUM_BYTES, "reference-bytes") : null;
+    if (references !== null && parseImageReferenceLine(references) === null) throw new DocumentBackboneBatchError("malformed", "references");
     envelopes.push({
       mutation_id,
       document_id,
@@ -219,6 +225,7 @@ function readDocumentBackboneEnvelopeBatchAtExact(
       transaction,
       verb,
       line,
+      ...(references === null ? {} : { references }),
     });
   }
   if (terminal && position[0] !== bytes.length) throw new DocumentBackboneBatchError("malformed", "trailing-bytes");

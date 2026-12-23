@@ -88,3 +88,31 @@ fn sparse_patch_codec_preserves_authored_presence(){
     assert_eq!(decoded,patch);<Fem2dRegionPatch as FromValue>::retire_decoded(decoded);
     for invalid in[r#"{"holes":null}"#,r#"{"id":"other"}"#]{assert!(semio_framework_pack_json::from_json_str::<Fem2dRegionPatch>(invalid, semio_framework_pack_json::JsonMemberPolicy::Reject).is_err());let value=semio_framework_pack_json::from_json_str(invalid, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();let mut allow=|_|true;let mut control=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(65536,&mut allow);assert!(<Fem2dRegionPatch as FromValue>::from_value_controlled(&value,&mut control).is_err());}
 }
+/// 📍️ A boundary point edit moves exactly the aimed vertex, is refused once its neighbourhood drifted, and inverts exactly.
+#[test]
+fn boundary_point_edits_follow_committed_vectors() {
+    use semio_framework_value::DslValue;
+    let mut base = semio_framework_pack_json::from_json_str::<Fem2dSnapshotValue>(include_str!("../../../../../🧪️tests/🧫️fixtures/🧬️mutations/🩹️change-region/📐️geometry/📸️snapshot/⬅️before/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("before snapshot");
+    let mut region = base.regions[0].clone();
+    region.id = "r1".into();
+    region.outline = vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]];
+    region.holes = vec![semio_framework_pack_json::from_json_str(include_str!("🔣️opening-loop.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("opening loop")];
+    base.regions = vec![region];
+    let vectors: Vec<DslValue> = semio_framework_pack_json::from_json_str(include_str!("🔣️boundary-point.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("vectors");
+    for row in vectors {
+        let text = |key: &str| semio_framework_pack_json::to_json_string(row.get(key).expect("vector member"));
+        let operation = semio_framework_pack_json::from_json_str::<Fem2dMutation>(&text("operation"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("boundary intent");
+        let expected: Option<Vec<f64>> = semio_framework_pack_json::from_json_str(&text("expected"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("expected point");
+        let (after, _) = semio_s_artifact_fem_2d_mutations::cold_laws::apply_cold_mutation(&base, &operation).expect("central applier");
+        let Some(expected) = expected else {
+            assert_eq!(after, base, "{}", text("id"));
+            continue;
+        };
+        assert!(after.regions[0].outline.iter().chain(after.regions[0].holes.iter().flatten()).any(|point| point.as_slice() == expected), "{}", text("id"));
+        let mut restored = after;
+        for inverse in operation.inverse(&base).expect("inverse").iter().rev() {
+            restored = semio_s_artifact_fem_2d_mutations::cold_laws::apply_cold_mutation(&restored, inverse).expect("central inverse").0;
+        }
+        assert_eq!(restored, base, "{}", text("id"));
+    }
+}

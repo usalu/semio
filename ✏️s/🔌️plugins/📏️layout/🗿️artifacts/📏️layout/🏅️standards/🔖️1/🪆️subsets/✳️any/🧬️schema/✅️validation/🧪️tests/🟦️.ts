@@ -14,6 +14,7 @@ export function testLayoutGraphValidation(oracle: (document: unknown) => boolean
     strictEqual(oracle(candidate), vector.valid, vector.name + ': independent graph');
     const document = layoutArtifactFromNativeJson(candidate), saved = structuredClone(document);
     strictEqual(validateDocument(document) === null, vector.valid, vector.name + ': canonical graph');
+    if ('error' in vector) strictEqual(validateDocument(document), vector.error, vector.name + ': refusal message');
     deepStrictEqual(document, saved, vector.name + ': immutable');
   }
   const base = layoutArtifactFromNativeJson(corpus.base);
@@ -21,11 +22,17 @@ export function testLayoutGraphValidation(oracle: (document: unknown) => boolean
     const parent = parseParentPage(nativePage(vector.page, false, true)), saved = structuredClone(parent);
     const result = normalizeParentContent(base, parent);
     strictEqual(result.error === null, vector.valid, vector.name + ': parent admission');
+    if ('error' in vector) strictEqual(result.error, vector.error, vector.name + ': parent refusal message');
     if (vector.valid) {
       const normalized = layoutArtifactNativeJson({ ...base, parentPages: [result.parent] }) as { parentPages: unknown[] };
       deepStrictEqual(normalized.parentPages[0], vector.normalizedPage, vector.name + ': derived membership');
     }
     deepStrictEqual(parent, saved, vector.name + ': immutable parent');
+  }
+  for (const vector of corpus.parentHeaders) strictEqual(normalizeParentContent(base, parseParentPage(nativePage(vector.page, false, true))).error, vector.error, vector.name);
+  for (const vector of corpus.replacements) {
+    const proposal = parseParentPage(nativePage({ ...corpus.base.parentPages[0]!, layers: vector.layers, frames: vector.frames }, false, true));
+    strictEqual(normalizeParentContent(base, proposal).error, 'error' in vector ? vector.error : null, vector.name);
   }
   const page = base.pages[0]!, frame = page.frames[0]!;
   strictEqual(validateStyleRuns(base, 'é🌍', [{ start: 0n, end: 6n, paragraphStyleId: null, characterStyleId: null }]), null);

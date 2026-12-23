@@ -1,0 +1,6 @@
+{
+  "groups": [
+    { "name": "Core", "id": "g-core", "members": ["Wall A", "Wall B"] },
+    { "name": "Outer", "id": null, "members": ["Wall C", "Wall D"] }
+  ]
+}

@@ -267,6 +267,24 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                     }
                 })
                 .collect::<Vec<_>>();
+            let is_de = self.prefs.locale_id == "de";
+            let graph_statuses = self
+                .surfaces
+                .graph_evaluation_rows()
+                .into_iter()
+                .map(|(host_id, _, running, done, total)| (format!("shell.graph.status::{host_id}"), graph_evaluation_text(running, done, total, is_de)))
+                .chain(self.surfaces.graph_provisional_rows().into_iter().map(|(host_id, _)| (format!("shell.graph.provisional::{host_id}"), shell_chrome_string("graph.provisional", is_de).to_string())));
+            for (key, label) in graph_statuses {
+                let node_id = nodes.len() as u64 + 1;
+                nodes.push(chrome_status_accessibility_node(node_id, &key, label));
+            }
+            for (host_id, marked) in self.surfaces.graph_provisional_rows() {
+                for (node, name) in marked {
+                    let mut status = chrome_status_accessibility_node(nodes.len() as u64 + 1, &format!("shell.graph.provisional::{host_id}::{node}"), format!("{name}: {}", shell_chrome_string("graph.provisional", is_de)));
+                    status.live = ui_contract::liveness_name(ui_contract::Liveness::Off).to_string();
+                    nodes.push(status);
+                }
+            }
             for anchor in PanelAnchor::ALL.into_iter().filter(|anchor| !self.chrome.mobile_panel_active() && self.dock.anchor_open(*anchor)) {
                 for row in self.dock.anchor_panel_tab_rows(anchor) {
                     for tab in row {
@@ -337,6 +355,9 @@ impl<'ctx> PanelsViewCtx<'ctx> {
             if let Some(notice) = self.transient_notice_accessibility_node(nodes.len() as u64 + 1).filter(|_| nodes.len() < SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY) {
                 nodes.push(notice);
             }
+            if let Some(text) = self.shell_announcement_text().filter(|_| nodes.len() < SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY) {
+                nodes.push(chrome_status_accessibility_node(nodes.len() as u64 + 1, "shell.announcement", text));
+            }
             for (surface_id, text) in semio_renderer_wgpu_engine_board::paint2d::paint2d_keyboard_announcements() {
                 if nodes.len() < SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY {
                     nodes.push(chrome_status_accessibility_node(nodes.len() as u64 + 1, &format!("shell.paint2d.announcement.{surface_id}"), text));
@@ -360,6 +381,19 @@ impl<'ctx> PanelsViewCtx<'ctx> {
             }
             nodes
         })
+    }
+
+    /// 📢️ The held shell announcement in the viewer's language.
+    pub fn shell_announcement_text(&self) -> Option<String> {
+        use semio_renderer_wgpu_shell_chrome_state::ShellAnnouncement as Spoken;
+        let (announcement, repeated) = semio_renderer_wgpu_shell_chrome_state::shell_announcement()?;
+        let (terminology, locale) = (self.prefs.active_terminology(), self.prefs.active_locale());
+        let text = match announcement {
+            Spoken::Undo => semio_ui_locale::LocalizedLabel::native("Undo", "Rückgängig").resolve(terminology, locale).to_string(),
+            Spoken::Redo => semio_ui_locale::LocalizedLabel::native("Redo", "Wiederholen").resolve(terminology, locale).to_string(),
+            Spoken::Utility(id) => self.docs.session.as_ref()?.app.utilities.iter().find(|utility| utility.id == id)?.label.resolve(terminology, locale).to_string(),
+        };
+        Some(if repeated { format!("{text}\u{a0}") } else { text })
     }
 
     /// 🧯️ The showing transient notice as the polite status React renders it (`role=status`, `aria-live=polite`,

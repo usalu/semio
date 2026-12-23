@@ -1,10 +1,11 @@
 //! 🎨️ Canonical mesh channel enums own their explicit native spec and ordinal field factories.
 use crate::{MeshAttributeDomain,MeshAttributeSemantic,MeshAttributeInterpolation};
-use semio_framework_dsl_record::{DslField,FieldValue,Shape,NativeSchemaControl};
+use semio_framework_dsl_record::{BorrowedDslField,BorrowedShape,DslField,FieldValue,Shape,NativeSchemaControl};
 use pack::value::{ValueError, ValueRefusalKind, NativeEncodeControl};
 use semio_framework_value::NativeDecodeControl;
 macro_rules! channel {
  ($ty:ty,$count:expr,$($case:ident=>$ordinal:literal,$name:literal);+)=>{
+  impl BorrowedDslField for $ty{const SHAPE:BorrowedShape=BorrowedShape::Enum(&[$(($name,$ordinal)),+]);}
   impl DslField for $ty{
    fn shape()->Shape{Shape::Enum(vec![$(($name.into(),$ordinal)),+])}
    fn shape_controlled<C:NativeSchemaControl>(control:&mut C)->Result<Shape,ValueError>{control.scoped_stage(|control|{control.begin_stage($count)?;let mut variants=control.allocate_vec($count)?;$(variants.push((control.copy_text($name)?,$ordinal));control.step()?;)+Ok(Shape::Enum(variants))})}

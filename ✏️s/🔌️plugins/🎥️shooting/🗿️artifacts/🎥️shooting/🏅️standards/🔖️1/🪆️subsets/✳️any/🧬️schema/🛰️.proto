@@ -48,6 +48,13 @@ message ShootingAsset {
   repeated double scale = 7;
 }
 
+message ShootingSection {
+  repeated double origin = 1;
+  repeated double normal = 2;
+  string hatch = 3;
+  optional string fill = 4;
+}
+
 message ShootingShot {
   string id = 1;
   string label = 2;
@@ -59,6 +66,9 @@ message ShootingShot {
   optional string camera_id = 8;
   optional ShootingDrawing drawing = 9;
   optional bool auto_fit = 10;
+  optional double resolution = 11;
+  optional double scale = 12;
+  optional ShootingSection section = 13;
 }
 
 message ShootingSun {
@@ -128,6 +138,7 @@ message ShootingDrawing {
   string fill_style = 18;
   uint32 fill_tones = 19;
   repeated ShootingLayerMapping layer_mappings = 20;
+  optional double section_width = 21;
 }
 message ShootingLayerMapping {
   string source = 1;

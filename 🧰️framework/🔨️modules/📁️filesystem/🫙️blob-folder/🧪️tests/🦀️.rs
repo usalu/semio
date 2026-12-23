@@ -1,0 +1,286 @@
+//! 🧪️ The layout fixture, stopping at every write step, concurrent writers, refused bytes and cancellation.
+use super::*;
+use std::cell::Cell;
+
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let path = std::env::temp_dir().join(format!("semio-blob-folder-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        fs::create_dir_all(&path).expect("folder");
+        Self(path)
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn noise(mut state: u32, length: usize) -> Vec<u8> {
+    (0..length)
+        .map(|_| {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (state >> 24) as u8
+        })
+        .collect()
+}
+
+fn fixture() -> Vec<(BlobAddress, Vec<u8>, String)> {
+    let value: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("fixture");
+    value["blobs"]
+        .as_array()
+        .expect("blobs")
+        .iter()
+        .map(|blob| {
+            let bytes = noise(blob["seed"].as_u64().expect("seed") as u32, blob["length"].as_u64().expect("length") as usize);
+            (parse_address(blob["address"].as_str().expect("address")).expect("hex"), bytes, blob["path"].as_str().expect("path").to_string())
+        })
+        .collect()
+}
+
+fn rows(blobs: &[(BlobAddress, Vec<u8>, String)]) -> Vec<(BlobAddress, &[u8])> {
+    blobs.iter().map(|(address, bytes, _)| (*address, bytes.as_slice())).collect()
+}
+
+fn put_all(store: &BlobFolder, blobs: &[(BlobAddress, &[u8])]) -> Result<(), BlobError> {
+    store.store(blobs, &|| false, &mut |_| {})
+}
+
+fn all_present(store: &BlobFolder, blobs: &[(BlobAddress, &[u8])]) -> bool {
+    blobs.iter().all(|(address, bytes)| store.read(address) == Ok(BlobRead::Present(bytes.to_vec())))
+}
+
+fn files(folder: &Path) -> Vec<PathBuf> {
+    fs::read_dir(folder)
+        .expect("directory")
+        .flat_map(|entry| {
+            let path = entry.expect("entry").path();
+            if path.is_dir() {
+                files(&path)
+            } else {
+                vec![path]
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn fixture_blobs_are_raw_files_at_their_paths() {
+    let temporary = Folder::new();
+    let output = std::env::var_os("SEMIO_BLOB_FOLDER_OUTPUT").map(PathBuf::from);
+    let folder = output.as_deref().unwrap_or(&temporary.0);
+    let (blobs, store) = (fixture(), BlobFolder::in_folder(folder));
+    put_all(&store, &rows(&blobs)).expect("store");
+    for (address, bytes, path) in &blobs {
+        assert_eq!(&fs::read(folder.join(path)).expect("file"), bytes);
+        assert_eq!(store.path(address), folder.join(path));
+    }
+}
+
+#[test]
+fn stopping_between_blob_and_log_at_every_step_leaves_no_missing_blob() {
+    let blobs = fixture();
+    let rows = rows(&blobs);
+    for stop in 0.. {
+        let folder = Folder::new();
+        let store = BlobFolder::in_folder(&folder.0);
+        put_all(&store, &rows[..1]).expect("an earlier save");
+        let log = folder.0.join("log");
+        STEPS_LEFT.with(|left| left.set(stop));
+        let saved = put_all(&store, &rows).map(|()| fs::write(&log, rows.iter().map(|(address, _)| hex(address) + "\n").collect::<String>()).expect("log"));
+        STEPS_LEFT.with(|left| left.set(usize::MAX));
+        for name in fs::read_to_string(&log).unwrap_or_default().lines() {
+            assert!(matches!(store.read(&parse_address(name).expect("name")), Ok(BlobRead::Present(_))), "stop {stop}");
+        }
+        assert_eq!(log.exists(), saved.is_ok(), "stop {stop}");
+        put_all(&store, &rows).expect("retry");
+        assert!(all_present(&store, &rows), "stop {stop}");
+        if saved.is_ok() {
+            assert!(stop > rows.len());
+            break;
+        }
+    }
+}
+
+#[test]
+fn concurrent_writers_of_the_same_blobs_all_succeed() {
+    let (folder, blobs) = (Folder::new(), fixture());
+    let store = BlobFolder::in_folder(&folder.0);
+    std::thread::scope(|scope| {
+        for _ in 0..8 {
+            scope.spawn(|| {
+                for _ in 0..4 {
+                    put_all(&store, &rows(&blobs)).expect("store");
+                }
+            });
+        }
+    });
+    assert!(all_present(&store, &rows(&blobs)));
+    let mut expected: Vec<PathBuf> = blobs.iter().map(|(address, _, _)| store.path(address)).collect();
+    let mut found = files(&folder.0);
+    expected.sort();
+    expected.dedup();
+    found.sort();
+    assert_eq!(found, expected);
+}
+
+#[test]
+fn wrong_bytes_are_refused_and_an_absent_blob_is_pending() {
+    let (folder, blobs) = (Folder::new(), fixture());
+    let store = BlobFolder::in_folder(&folder.0);
+    let (address, bytes, _) = &blobs[1];
+    assert_eq!(store.read(address), Ok(BlobRead::Pending));
+    assert_eq!(put_all(&store, &[(*address, &b"other"[..])]), Err(BlobError::Mismatch(*address)));
+    assert!(!store.contains(address));
+    put_all(&store, &[(*address, bytes.as_slice())]).expect("store");
+    fs::write(store.path(address), b"torn").expect("damage");
+    assert_eq!(store.read(address), Err(BlobError::Corrupt(*address)));
+    put_all(&store, &[(*address, bytes.as_slice())]).expect("repair");
+    assert_eq!(store.read(address), Ok(BlobRead::Present(bytes.clone())));
+    store.remove(address).expect("remove");
+    store.remove(address).expect("already removed");
+    assert_eq!(store.read(address), Ok(BlobRead::Pending));
+    for text in ["", "AB", &"A".repeat(64), &"é".repeat(32)] {
+        assert_eq!(parse_address(text), Err(BlobError::Address));
+    }
+}
+
+#[test]
+fn cancelling_mid_batch_keeps_whole_files_only_and_a_retry_completes() {
+    let (folder, blobs) = (Folder::new(), fixture());
+    let (store, rows) = (BlobFolder::in_folder(&folder.0), rows(&blobs));
+    let (asked, mut seen) = (Cell::new(0), Vec::new());
+    let cancelled = || {
+        asked.set(asked.get() + 1);
+        asked.get() > 2
+    };
+    assert_eq!(store.store(&rows, &cancelled, &mut |progress| seen.push(progress)), Err(BlobError::Cancelled));
+    assert_eq!(seen.iter().map(|progress| (progress.completed, progress.total)).collect::<Vec<_>>(), [(1, rows.len()), (2, rows.len())]);
+    assert!(all_present(&store, &rows[..2]));
+    assert_eq!(store.read(&rows[2].0), Ok(BlobRead::Pending));
+    assert_eq!(files(&folder.0).len(), 2);
+    put_all(&store, &rows).expect("retry");
+    assert!(all_present(&store, &rows));
+}
+
+fn tree_blob(tree: &serde_json::Value, name: &str) -> Vec<u8> {
+    let node = &tree[name];
+    let Some(children) = node["children"].as_array() else {
+        return noise(node["seed"].as_u64().expect("seed") as u32, node["length"].as_u64().expect("length") as usize);
+    };
+    let mut bytes = vec![b'N'];
+    for child in children {
+        let child = child.as_str().expect("child");
+        let target = child.trim_start_matches('!');
+        bytes.push(u8::from(child.starts_with('!') || tree[target]["children"].is_array()));
+        bytes.extend_from_slice(semio_framework_hash::hash(&tree_blob(tree, target)).as_bytes());
+    }
+    bytes
+}
+
+fn tree_children(_: BlobAddress, node: bool, bytes: &[u8]) -> Option<Vec<(BlobAddress, bool)>> {
+    if !node {
+        return Some(Vec::new());
+    }
+    let (tag, entries) = bytes.split_first()?;
+    (*tag == b'N' && entries.len() % 33 == 0).then(|| entries.chunks_exact(33).map(|entry| (entry[1..].try_into().expect("address"), entry[0] == 1)).collect())
+}
+
+struct Walk {
+    target: Folder,
+    staging: Folder,
+    root: (BlobAddress, bool),
+    blobs: Vec<(String, BlobAddress)>,
+}
+
+fn walk(tree: &serde_json::Value, case: &serde_json::Value) -> Walk {
+    let (target, staging) = (Folder::new(), Folder::new());
+    let names = |key: &str| case[key].as_array().expect(key).iter().map(|name| name.as_str().expect("name").to_string()).collect::<Vec<_>>();
+    let blobs: Vec<(String, BlobAddress)> = tree.as_object().expect("tree").keys().map(|name| (name.clone(), *semio_framework_hash::hash(&tree_blob(tree, name)).as_bytes())).collect();
+    for (folder, key) in [(&target, "held"), (&staging, "staged")] {
+        for name in names(key) {
+            BlobFolder::in_folder(&folder.0).write_content(&tree_blob(tree, &name)).expect("content");
+        }
+    }
+    for damaged in names("damaged") {
+        let (place, name) = damaged.split_once(':').expect("place");
+        let folder = if place == "held" { &target } else { &staging };
+        fs::write(BlobFolder::in_folder(&folder.0).path(semio_framework_hash::hash(&tree_blob(tree, name)).as_bytes()), [0]).expect("damage");
+    }
+    let root = (*semio_framework_hash::hash(&tree_blob(tree, case["root"].as_str().expect("root"))).as_bytes(), true);
+    Walk { target, staging, root, blobs }
+}
+
+impl Walk {
+    fn secure(&self, secured: &mut HashSet<(BlobAddress, bool)>) -> Result<(), BlobError> {
+        BlobFolder::in_folder(&self.target.0).secure(&[&BlobFolder::in_folder(&self.staging.0)], &[self.root], &tree_children, &|| false, &mut |_| {}, secured)
+    }
+
+    fn whole(&self, at: (BlobAddress, bool)) -> bool {
+        let BlobRead::Present(bytes) = BlobFolder::in_folder(&self.target.0).read(&at.0).expect("verified") else { return false };
+        tree_children(at.0, at.1, &bytes).expect("node").into_iter().all(|child| self.whole(child))
+    }
+}
+
+fn walk_fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("fixture")
+}
+
+#[test]
+fn a_log_names_a_root_only_once_its_whole_tree_is_durable() {
+    let fixture = walk_fixture();
+    for case in fixture["walks"].as_array().expect("walks") {
+        let name = case["name"].as_str().expect("name");
+        let walk = walk(&fixture["tree"], case);
+        let mut secured = HashSet::new();
+        let result = walk.secure(&mut secured);
+        let named = || walk.blobs.iter().find(|(blob, _)| Some(blob.as_str()) == case["blob"].as_str()).expect("blob").1;
+        match case["outcome"].as_str().expect("outcome") {
+            "secured" => {
+                assert_eq!(result, Ok(()), "{name}");
+                assert!(walk.whole(walk.root), "{name}");
+                fs::remove_dir_all(&walk.staging.0).expect("staging");
+                assert_eq!(walk.secure(&mut secured), Ok(()), "{name}");
+            }
+            "missing" => assert_eq!(result, Err(BlobError::Missing(named())), "{name}"),
+            "corrupt" => assert_eq!(result, Err(BlobError::Corrupt(named())), "{name}"),
+            "malformed" => assert_eq!(result, Err(BlobError::Malformed(named())), "{name}"),
+            other => panic!("unknown outcome {other}"),
+        }
+        assert_eq!(secured.is_empty(), result.is_err(), "{name}");
+    }
+}
+
+#[test]
+fn a_fault_between_blob_and_log_at_every_step_never_logs_a_broken_tree() {
+    let fixture = walk_fixture();
+    for stop in 0.. {
+        let walk = walk(&fixture["tree"], &fixture["walks"][0]);
+        let log = walk.target.0.join("log");
+        STEPS_LEFT.with(|left| left.set(stop));
+        let secured = walk.secure(&mut HashSet::new()).map(|()| fs::write(&log, hex(&walk.root.0)).expect("log"));
+        STEPS_LEFT.with(|left| left.set(usize::MAX));
+        assert_eq!(log.exists(), secured.is_ok(), "stop {stop}");
+        if secured.is_ok() {
+            assert!(walk.whole(walk.root) && stop > 4, "stop {stop}");
+            break;
+        }
+        assert_eq!(walk.secure(&mut HashSet::new()), Ok(()), "stop {stop}");
+        assert!(walk.whole(walk.root), "stop {stop}");
+    }
+}
+
+#[test]
+fn a_guest_reads_back_what_it_wrote() {
+    let folder = Folder::new();
+    let (staging, document) = (BlobFolder::in_folder(&folder.0.join("staging")), BlobFolder::in_folder(&folder.0.join("document")));
+    for (address, bytes, _) in fixture().iter().filter(|(_, bytes, _)| bytes.len() <= GUEST_BLOB_MAXIMUM_BYTES) {
+        assert_eq!(staging.write_content(bytes), Ok(hex(address)));
+        assert_eq!(BlobFolder::read_content(&[&document, &staging], address), Ok(bytes.clone()));
+    }
+    assert_eq!(staging.write_content(&vec![0; GUEST_BLOB_MAXIMUM_BYTES + 1]), Err(BlobError::Extent(GUEST_BLOB_MAXIMUM_BYTES + 1)));
+    assert_eq!(BlobFolder::read_content(&[&document], &[9; 32]), Err(BlobError::Missing([9; 32])));
+}

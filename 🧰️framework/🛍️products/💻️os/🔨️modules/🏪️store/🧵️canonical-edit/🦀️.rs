@@ -1,6 +1,6 @@
 //! 🔏️ Store-owned canonical JSON traversal, byte accounting, and exact one-item sealing.
 
-use semio_os_store_one_item::{ARTIFACT_STORE_ONE_ITEM_ID_BYTES, ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES, ArtifactStoreOneItemGrant};
+use semio_os_store_one_item::{ARTIFACT_STORE_ONE_ITEM_ID_BYTES, ArtifactStoreOneItemGrant};
 use std::sync::Arc;
 use semio_framework_value::{DslValue, ErasedSnapshotRetirement, SnapshotRetirementFactory, ValueError};
 use semio_os_spr::{Edit, HybridLogicalTimestamp, Mutation, MutationId, MutationMeta, UndoPolicy};
@@ -43,7 +43,7 @@ pub use reader::ArtifactCanonicalJsonReader;
 //#region 🧬️TypedCanonicalSource
 pub const ARTIFACT_CANONICAL_JSON_DEPTH: usize = 64;
 pub const ARTIFACT_CANONICAL_JSON_CHUNK_BYTES: usize = 256;
-pub const CANONICAL_EDIT_MAXIMUM_BYTES: u64 = 16 * ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES as u64;
+pub use protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES;
 pub const CANONICAL_EDIT_MAXIMUM_OVERHEAD_BYTES: u64 = b"semio.artifact.cursor.v2".len() as u64 + 3 * 8 + b"edit".len() as u64 + 4 * ARTIFACT_STORE_ONE_ITEM_ID_BYTES as u64;
 
 /// ⚠️ Exact initialized output prefix retained even when typed canonical traversal fails.
@@ -109,12 +109,11 @@ fn field_at(fields: &[(&'static str, bool)], index: usize) -> Result<(usize, &'s
 }
 
 /// 🪺️ Typed cursor over what an edit's revision identity covers (`CursorRevisionAccumulator::revision_value`): every member
-/// of the edit but `sequenceNumber`, its position in one replica's ledger.
+/// of the edit but `sequenceNumber`, its position in one replica's ledger, and the derived `inverse`.
 enum CanonicalEditNode<'a, M> {
     Edit(&'a Edit<M>),
     Mutation(&'a M),
     Mutations(&'a [M]),
-    PagedMutations(&'a semio_framework_value_persistent::list::PagedList<M, {usize::MAX}>),
     Metas(&'a [MutationMeta]),
     Meta(&'a MutationMeta),
     Clock(&'a HybridLogicalTimestamp),
@@ -134,11 +133,10 @@ impl<'a, M: ArtifactCanonicalJson> CanonicalEditNode<'a, M> {
         let mut fields = [("", false); 12];
         match self {
             Self::Edit(edit) => {
-                fields[..9].copy_from_slice(&[
+                fields[..8].copy_from_slice(&[
                     ("id", true),
                     ("actor", edit.actor.is_some()),
                     ("forwards", true),
-                    ("inverse", true),
                     ("mutationMeta", !edit.mutation_meta.is_empty()),
                     ("verb", edit.verb.is_some()),
                     ("startedAt", true),
@@ -181,16 +179,14 @@ impl<'a, M: ArtifactCanonicalJson> CanonicalEditNode<'a, M> {
                 0 => Self::Scalar(N::String(&edit.id)),
                 1 => Self::Scalar(N::String(edit.actor.as_deref().ok_or_else(invalid_path)?)),
                 2 => Self::Mutations(&edit.forwards),
-                3 => Self::PagedMutations(&edit.inverse),
-                4 => Self::Metas(&edit.mutation_meta),
-                5 => Self::Scalar(N::String(edit.verb.as_deref().ok_or_else(invalid_path)?)),
-                6 => Self::Scalar(N::String(&edit.started_at)),
-                7 => Self::Scalar(N::String(edit.finished_at.as_deref().ok_or_else(invalid_path)?)),
-                8 => Self::Scalar(edit.line.as_deref().map_or(N::Null, N::String)),
+                3 => Self::Metas(&edit.mutation_meta),
+                4 => Self::Scalar(N::String(edit.verb.as_deref().ok_or_else(invalid_path)?)),
+                5 => Self::Scalar(N::String(&edit.started_at)),
+                6 => Self::Scalar(N::String(edit.finished_at.as_deref().ok_or_else(invalid_path)?)),
+                7 => Self::Scalar(edit.line.as_deref().map_or(N::Null, N::String)),
                 _ => return Err(invalid_path()),
             },
             Self::Mutations(values) => Self::Mutation(values.get(index).ok_or_else(invalid_path)?),
-            Self::PagedMutations(values) => Self::Mutation(values.get(index).ok_or_else(invalid_path)?),
             Self::Metas(values) => Self::Meta(values.get(index).ok_or_else(invalid_path)?),
             Self::Meta(meta) => match field_at(&self.fields(), index)?.0 {
                 0 => Self::Scalar(N::String(&meta.mutation_id.as_ref().ok_or_else(invalid_path)?.0)),
@@ -254,7 +250,6 @@ impl<'a, M: ArtifactCanonicalJson> CanonicalEditNode<'a, M> {
         }
         Ok(match self {
             Self::Mutations(values) => ArtifactCanonicalJsonNode::Array(values.len()),
-            Self::PagedMutations(values) => ArtifactCanonicalJsonNode::Array(values.len()),
             Self::Metas(values) => ArtifactCanonicalJsonNode::Array(values.len()),
             Self::Dependencies(values) => ArtifactCanonicalJsonNode::Array(values.len()),
             Self::Hash(_) => ArtifactCanonicalJsonNode::Array(32),

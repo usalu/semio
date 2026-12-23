@@ -2,6 +2,7 @@
   "schema": "raster.document",
   "id": "semio-demo",
   "title": "Semio Raster Demo",
+  "canvas": { "x": -256.0, "y": -256.0, "width": 512, "height": 512 },
   "layers": [
     {
       "kind": "group",

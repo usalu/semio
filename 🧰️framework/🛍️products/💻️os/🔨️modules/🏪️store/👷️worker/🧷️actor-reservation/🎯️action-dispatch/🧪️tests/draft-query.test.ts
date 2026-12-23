@@ -37,7 +37,7 @@ function setup() {
     },
   } as unknown as ConstructorParameters<typeof ReservationActionDispatch>[0];
   const effects = new ReservationTurnEffects(hub);
-  Object.assign(hub, { patches: { async reconcileUiPatches(raw: never, _child: unknown, current: () => void, _mode: unknown, _reply: unknown, _observe: unknown, respond: (effect: never) => boolean) {
+  Object.assign(hub, { patches: { async reconcileUiPatches(raw: never, _child: unknown, current: () => void, _mode: unknown, _reply: unknown, _observe: unknown, respond: Parameters<typeof effects.routeTurnEffects>[4]) {
     current();
     await effects.routeTurnEffects(raw, "ordinary", undefined, false, respond);
     return { moreWork: false, mutations: 0 };

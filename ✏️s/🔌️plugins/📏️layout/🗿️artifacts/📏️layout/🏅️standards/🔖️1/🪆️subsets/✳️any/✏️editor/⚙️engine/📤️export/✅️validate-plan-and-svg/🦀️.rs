@@ -1,6 +1,8 @@
 //! ✅️ Validate, plan and svg of the layout export job: the bounded validation of one page against the export caps, the page plan, the svg encoding and the plan primitives it shares. See [`super`].
 
+use semio_s_artifact_layout_layout_io::card_scene;
 use super::*;
+use semio_s_artifact_layout_card_host::encode::{svg_clip_piece, svg_piece};
 
 //#region 🧩️Job
 impl LayoutExportJob {
@@ -212,7 +214,7 @@ impl LayoutExportJob {
                 }
                 if matches!(self.request.as_ref().unwrap().kind, LayoutExportKind::Package) {
                     self.stage = ExportStage::BeginEncode;
-                } else if matches!(self.request.as_ref().unwrap().kind, LayoutExportKind::Step | LayoutExportKind::Idml) {
+                } else if matches!(self.request.as_ref().unwrap().kind, LayoutExportKind::Step | LayoutExportKind::Idml | LayoutExportKind::Dxf | LayoutExportKind::Dwg) {
                     self.stage = ExportStage::BeginEncode;
                 } else {
                     self.stage = ExportStage::Plan;
@@ -266,9 +268,9 @@ impl LayoutExportJob {
             }
             LayoutExportKind::Pdf => self.begin_pdf(work)?,
             LayoutExportKind::Png => self.begin_png(work)?,
-            LayoutExportKind::Step | LayoutExportKind::Idml => {
+            LayoutExportKind::Step | LayoutExportKind::Idml | LayoutExportKind::Dxf | LayoutExportKind::Dwg => {
                 let kind = self.request.as_ref().unwrap().kind;
-                let session = InterchangeExportSession::new(if kind == LayoutExportKind::Step { "step" } else { "idml" })?;
+                let session = InterchangeExportSession::new(kind.extension())?;
                 self.interchange_session = Some(if kind == LayoutExportKind::Step { session.with_selected_page(self.target_page.ok_or("layout-export-page-missing")?) } else { session });
             }
             LayoutExportKind::Package => self.begin_zip_entry(PackageMember::Document,work)?,
@@ -367,11 +369,23 @@ impl LayoutExportJob {
         }).unwrap_or(0);
         if context.fuel_remaining() < svg_fuel { return Ok(false); }
         context.consume_fuel(svg_fuel);
-        self.emit_output_one(context,false,|job,work|match job.request.as_ref().unwrap().kind{LayoutExportKind::Svg=>job.encode_svg_one(work),LayoutExportKind::Pdf=>job.encode_pdf_one(work),LayoutExportKind::Png=>job.encode_png_one(work),LayoutExportKind::Package=>job.encode_package_one(work, assets.as_deref()),LayoutExportKind::Step|LayoutExportKind::Idml=>job.encode_interchange_one(work,graph)})
+        self.emit_output_one(context,false,|job,work|match job.request.as_ref().unwrap().kind{LayoutExportKind::Svg=>job.encode_svg_one(work),LayoutExportKind::Pdf=>job.encode_pdf_one(work),LayoutExportKind::Png=>job.encode_png_one(work),LayoutExportKind::Package=>job.encode_package_one(work, assets.as_deref()),LayoutExportKind::Step|LayoutExportKind::Idml|LayoutExportKind::Dxf|LayoutExportKind::Dwg=>job.encode_interchange_one(work,graph)})
     }
 
     fn encode_interchange_one(&mut self,work:&mut OutputWork,drawing:Option<&dyn semio_framework_io_ports::VectorGraphSourceV1>) -> Result<(), String> {
         let request = self.request.as_ref().unwrap();
+        if self.original_images && !self.cards_collected {
+            if self.cards.is_busy() {
+                self.cards.advance()?;
+            } else if let Some((_, card)) = card_scene::cards(&request.snapshot).nth(self.card_cursor) {
+                self.card_cursor += 1;
+                self.cards.collect(card, &request.snapshot, true);
+            } else {
+                self.cards_collected = true;
+                self.interchange_session.as_mut().ok_or("layout-export-session-missing")?.set_card_drawings(self.cards.take_drawings());
+            }
+            return Ok(());
+        }
         let session = self.interchange_session.as_mut().ok_or("layout-export-session-missing")?;
         let step = if request.kind==LayoutExportKind::Step {
             session.advance_with_original_step_drawing(&request.snapshot,drawing)?
@@ -396,8 +410,13 @@ impl LayoutExportJob {
                 if let Some(segment) = path.segments.get(fidelity.svg_segment) { self.output.append_format(format_args!("{}",faithful_primitives::svg_segment(segment)?),work)?; fidelity.svg_segment += 1; return Ok(()); }
                 self.output.append_format(format_args!("\" {} {} stroke-width=\"{}\" fill-rule=\"nonzero\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", faithful_primitives::svg_color(path.fill, "fill")?, faithful_primitives::svg_color(path.stroke, "stroke")?, path.stroke_width),work)?;
             }
+            Some(PaintShape::Card { card }) => {
+                if let Some(piece) = svg_piece(&self.cards.get(*card)?.paint, &format!("c{}", self.encode_cursor), fidelity.svg_segment) { self.output.append(piece.as_bytes(),work)?; fidelity.svg_segment += 1; return Ok(()); }
+            }
             Some(PaintShape::Image { source, svg_original }) => {
-                let item=self.pdf_items.get(*source).ok_or("layout-export-image-missing")?;let PdfItem::Image { x, y, width, height, .. }=item else{return Err("layout-export-image-unavailable".into())};
+                let item=self.pdf_items.get(*source).ok_or("layout-export-image-missing")?;let PdfItem::Image { x, y, width, height, card, .. }=item else{return Err("layout-export-image-unavailable".into())};
+                let clips = match card { Some(card) => self.cards.get(*card)?.paint.clips.as_slice(), None => &[] };
+                if fidelity.svg_phase == 0 { if let Ok(piece) = svg_clip_piece(clips, &format!("c{}", self.encode_cursor), fidelity.svg_segment) { self.output.append(piece.as_bytes(),work)?; fidelity.svg_segment += 1; return Ok(()); } }
                 if fidelity.svg_phase == 0 { let matrix=faithful_primitives::image_affine(&self.pdf_items[*source]).ok_or("layout-export-image-missing")?;self.output.append_format(format_args!("<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\" transform=\"{}\" href=\"", f64::from(*x),f64::from(*y),f64::from(*width),f64::from(*height),faithful_primitives::affine::svg(matrix)),work)?; fidelity.svg_phase = 1; return Ok(()); }
                 if let Some(image) = svg_original {
                     let (mut phase, mut offset) = (fidelity.svg_phase, fidelity.svg_byte);
@@ -415,6 +434,7 @@ impl LayoutExportJob {
                     }
                 }
                 self.output.append(b"\"/>",work)?;
+                for _ in clips { self.output.append(b"</g>",work)?; }
             }
             None => { self.output.append(b"</svg>",work)?; self.stage = if self.media_output_credit.is_some(){ExportStage::Base64}else{ExportStage::PackageCommit}; return Ok(()); }
         }
@@ -427,7 +447,7 @@ impl LayoutExportJob {
 //#region 🔧️PlanPrimitives
 pub(super) fn frame_id(frame: &Frame) -> &str {
     match frame {
-        Frame::Rect { id, .. } | Frame::Text { id, .. } | Frame::Image { id, .. } => id,
+        Frame::Rect { id, .. } | Frame::Text { id, .. } | Frame::Image { id, .. } | Frame::Card { id, .. } => id,
     }
 }
 
@@ -464,6 +484,7 @@ fn valid_frame(frame: &Frame) -> bool {
                 && bounded_string(wrap_mode)
         }
         Frame::Image { id, layer_id, bounds, link_id, .. } => bounded_id(id) && bounded_id(layer_id) && valid_bounds(bounds) && bounded_id(link_id),
+        Frame::Card { id, layer_id, bounds, card_kind, content, link_id, .. } => bounded_id(id) && bounded_id(layer_id) && valid_bounds(bounds) && bounded_id(card_kind) && bounded_string(content) && link_id.as_ref().is_none_or(|id| bounded_id(id)),
     }
 }
 

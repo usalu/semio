@@ -10,7 +10,7 @@ pub fn parse_editable_svg_path(source:&str)->Result<Vec<PathSegment>,String> {
 
 /// 🛤️ Normalizes already decoded native commands without reconstructing SVG path text.
 pub fn editable_svg_path_commands(commands:&[PathCommand])->Result<Vec<PathSegment>,String> {
-    if commands.first().is_some_and(|command|!matches!(command,PathCommand::MoveTo {..})) {return Err("SVG path must start with a move".into());}
+    if commands.first().is_some_and(|command|!matches!(command,PathCommand::MoveTo {..})) {return Err("drawing.import.svg-path-must-start-with-a-move".into());}
     let mut segments=Vec::with_capacity(commands.len());
     let (mut current,mut start)=([0.0;2],[0.0;2]);
     let (mut cubic,mut quad):(Option<[f64;2]>,Option<[f64;2]>)=(None,None);
@@ -28,10 +28,10 @@ pub fn editable_svg_path_commands(commands:&[PathCommand])->Result<Vec<PathSegme
             PathCommand::SmoothCurveTo {x2,y2,x,y,relative}=>{let ctrl2=point(x2,y2,relative);next_cubic=Some(ctrl2);PathSegment::Cubic {ctrl1:cubic.map(|last|[2.0*current[0]-last[0],2.0*current[1]-last[1]]).unwrap_or(current),ctrl2,to:point(x,y,relative)}},
             PathCommand::QuadraticCurveTo {x1,y1,x,y,relative}=>{let ctrl=point(x1,y1,relative);next_quad=Some(ctrl);PathSegment::Quad {ctrl,to:point(x,y,relative)}},
             PathCommand::SmoothQuadraticCurveTo {x,y,relative}=>{let ctrl=quad.map(|last|[2.0*current[0]-last[0],2.0*current[1]-last[1]]).unwrap_or(current);next_quad=Some(ctrl);PathSegment::Quad {ctrl,to:point(x,y,relative)}},
-            PathCommand::Arc {rx,ry,x_axis_rotation,large_arc,sweep,x,y,relative}=>{if rx<0.0 || ry<0.0 {return Err("Negative SVG arc radius".into());}PathSegment::Arc {rx,ry,rotation:x_axis_rotation,large_arc,sweep,to:point(x,y,relative)}},
+            PathCommand::Arc {rx,ry,x_axis_rotation,large_arc,sweep,x,y,relative}=>{if rx<0.0 || ry<0.0 {return Err("drawing.import.negative-svg-arc-radius".into());}PathSegment::Arc {rx,ry,rotation:x_axis_rotation,large_arc,sweep,to:point(x,y,relative)}},
             PathCommand::ClosePath=>PathSegment::Close,
         };
-        if !semio_s_artifact_draw_drawing_model::valid_path_segment(&segment) {return Err("Nonfinite SVG path geometry".into());}
+        if !semio_s_artifact_draw_drawing_model::valid_path_segment(&segment) {return Err("drawing.import.nonfinite-svg-path-geometry".into());}
         current=match segment {PathSegment::Move {to}|PathSegment::Line {to}|PathSegment::Cubic {to,..}|PathSegment::Quad {to,..}|PathSegment::Arc {to,..}=>to,PathSegment::Close=>start};
         if matches!(segment,PathSegment::Move {..}) {start=current;}
         closed=matches!(segment,PathSegment::Close);cubic=next_cubic;quad=next_quad;segments.push(segment);

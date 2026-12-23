@@ -314,5 +314,6 @@ fn severity_mutation_envelope_at(document_id: &str, actor: &str, mutation_id: &s
         transaction: None,
         verb: None,
         line: None,
+        references: None,
     }
 }

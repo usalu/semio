@@ -116,37 +116,32 @@ fn engine_frontier_to_wire(frontier: &db::engine::Frontier, head_edit_id: String
 /// `🏪️store/🧫️fixtures/document-echo-suppression-v1` `hubCatchUpOrigin`.
 pub const HUB_CATCH_UP_ORIGIN: &str = "hub.catch-up";
 
-/// 📨️ Submits one batch and returns its `Ack` plus the `Commands` relay for peers. The caller
-/// holds the document's write gate, so the frontier read first is exactly the one the submit starts
-/// from: a receipt that does not advance `commit_seq` is the engine's idempotent replay of an
-/// already-committed `command_id` — acknowledged again for the resending client, never relayed as new.
-/// An accepted batch's operations join `gate`'s replay guard; a refused one's never do, so its resend
-/// is admitted again. A transient refusal (`db::DbError::is_transient`) says so with the transient code, and its author
-/// resends the batch.
-pub async fn submit_commands(handle: &db::ArtifactHandle, gate: &db::security::SecurityGate, actor: &ActorId, batch_id: u64, envelopes: Vec<MutationEnvelope>, policy: protocol::MergePolicy) -> (ServerFrame, Option<ServerFrame>) {
-    let committed_before = handle.frontier().await.map(|frontier| frontier.commit_seq).ok();
-    let batch = match db::document::CommandBatch::new(envelopes.clone()).await {
+/// 📨️ Submits one batch and returns its `Ack` plus the `Commands` relay for peers. The engine judges every operation by its
+/// own id, so a resend is acknowledged, its new operations are committed, and only those are relayed. The caller holds the
+/// document's write gate. A refused batch commits nothing; a transient refusal (`db::DbError::is_transient`) says so with
+/// the transient code, and its author resends the batch.
+pub async fn submit_commands(handle: &db::ArtifactHandle, actor: &ActorId, batch_id: u64, envelopes: Vec<MutationEnvelope>, policy: protocol::MergePolicy) -> (ServerFrame, Option<ServerFrame>) {
+    let batch = match db::document::CommandBatch::new(envelopes).await {
         Ok(batch) => batch,
         Err(error) => {
             let frontier = best_effort_frontier(handle).await;
             return (ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason: error.to_string(), messages: Vec::new() }) }], frontier }, None);
         }
     };
-    submit_admitted_batch(handle, gate, actor, batch_id, committed_before, batch, policy).await
+    submit_admitted_batch(handle, actor, batch_id, batch, policy).await
 }
 
-/// 🧾️ Publishes one durable receipt, selected only after the native WAL frontier advances.
-pub async fn submit_admitted_batch(handle: &db::ArtifactHandle, gate: &db::security::SecurityGate, actor: &ActorId, batch_id: u64, committed_before: Option<u64>, batch: db::document::CommandBatch, policy: protocol::MergePolicy) -> (ServerFrame, Option<ServerFrame>) {
+/// 🧾️ Publishes one durable receipt. The relay and the head edit name the operations this submit committed.
+pub async fn submit_admitted_batch(handle: &db::ArtifactHandle, actor: &ActorId, batch_id: u64, batch: db::document::CommandBatch, policy: protocol::MergePolicy) -> (ServerFrame, Option<ServerFrame>) {
     let group_id = batch.atomic_edit().map(|group| group.edit_id.clone());
     let envelopes = batch.share_envelopes();
     match handle.submit(batch, db::document::SubmitOptions { durability: db::DurabilityClass::Fsync, policy }).await {
         Ok(Ok(receipt)) => {
-            let envelopes = envelopes.into_vec();
-            gate.record_committed(&db::security::DocumentLane::Root { parent: handle.document_id().await.clone() }, None, &envelopes.iter().map(|envelope| (&envelope.actor, &envelope.mutation_id)).collect::<Vec<_>>(), now_ms().max(0) as u64);
-            let frontier = engine_frontier_to_wire(&receipt.frontier, group_id.unwrap_or_else(|| receipt.command_id.0.clone()));
+            let committed: Vec<MutationEnvelope> = envelopes.into_vec().into_iter().zip(&receipt.operations).filter(|(_, operation)| operation.outcome == db::document::OperationOutcome::Applied).map(|(envelope, _)| envelope).collect();
+            let head_edit_id = group_id.or_else(|| committed.last().map(|envelope| envelope.mutation_id.0.clone())).unwrap_or_else(|| receipt.command_id.0.clone());
+            let frontier = engine_frontier_to_wire(&receipt.frontier, head_edit_id);
             let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Received, AckStage::Persisted, AckStage::Applied { outcome: Box::new(ApplyOutcome::Accepted) }], frontier: frontier.clone() };
-            let advanced = committed_before.is_some_and(|before| receipt.frontier.commit_seq > before);
-            (ack, advanced.then(|| ServerFrame::Commands { envelopes, origin: actor.clone(), frontier }))
+            (ack, (!committed.is_empty()).then(|| ServerFrame::Commands { envelopes: committed, origin: actor.clone(), frontier }))
         }
         Ok(Err(error)) | Err(error) => {
             let frontier = best_effort_frontier(handle).await;
@@ -159,8 +154,8 @@ pub async fn submit_admitted_batch(handle: &db::ArtifactHandle, gate: &db::secur
 /// 🚪️ Admits `envelopes` as one batch through `gate.admit_commands` (tenant isolation, then
 /// `Action::Write` authz on `AuthzScope::CommandKind`, the DoS budget charged for the whole batch at
 /// once, replay dedupe — see `SecurityGate::admit_commands`' own doc) before any of them reach
-/// `db::ArtifactHandle::submit`; admission records nothing, [`submit_commands`] records the committed
-/// operations. `kind` is a constant ("write") rather than a per-envelope command-kind string: this
+/// `db::ArtifactHandle::submit`. Admission records nothing and the hub never records a committed operation in the replay
+/// guard, which would refuse a whole resent batch: the engine recognises a repeat by its id and never applies it again. `kind` is a constant ("write") rather than a per-envelope command-kind string: this
 /// crate sits above `db_artifact`'s pipeline and never interprets an operation's schema/diff semantics
 /// (matches `db_security`'s own module doc — payload interpretation stays out of this layer), so
 /// command-kind granularity inside one document is not this wave's concern.
@@ -178,8 +173,8 @@ const DOCUMENT_SOCKET_COMMAND_BUDGET: u32 = protocol::DOCUMENT_BACKBONE_BATCH_MA
 /// 🪣️ Commands per second a document socket's budget regains.
 pub const DOCUMENT_SOCKET_COMMAND_REFILL_PER_SECOND: u32 = 60;
 
-/// 🚧️ One document socket's security gate over `policy`: a 60 s replay window of 256 committed
-/// operations per actor and the declared-batch-sized command budget.
+/// 🚧️ One document socket's security gate over `policy` with the declared-batch-sized command budget. The gate's replay
+/// guard stays empty, see [`admit_writes`].
 pub fn document_socket_gate(policy: db::security::RoleBasedPolicy) -> db::security::SecurityGate {
     db::security::SecurityGate::new(policy, db::security::ReplayGuard::new(60_000, 256), db::security::BudgetRegistry::new(DOCUMENT_SOCKET_COMMAND_BUDGET, DOCUMENT_SOCKET_COMMAND_REFILL_PER_SECOND), Arc::new(db::NullEmit))
 }
@@ -360,6 +355,7 @@ pub fn project_server_frame(frame: &mut ServerFrame, document_id: &str) {
         | ServerFrame::Preview { .. }
         | ServerFrame::Presence { .. }
         | ServerFrame::CreditGrant { .. }
+        | ServerFrame::Blob(_)
         | ServerFrame::Error { .. }
         | ServerFrame::Session { .. }
         | ServerFrame::ArtifactBootstrapChunk { .. }

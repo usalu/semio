@@ -1,0 +1,27 @@
+{
+  "seed": 2463534242,
+  "size": 16,
+  "cases": [
+    { "name": "nothing below the range stays identical", "backdrop": "none", "alpha": "random", "selection": ["b", "c"], "layers": [
+      { "id": "b", "left": 0, "top": 0, "width": 16, "height": 16, "opacity": 0.6, "mask": false },
+      { "id": "c", "left": 1, "top": 2, "width": 13, "height": 11, "opacity": 0.35, "mask": true }
+    ], "maximum": { "straight": 0, "alpha": 0 } },
+    { "name": "over an opaque backdrop", "backdrop": "opaque", "alpha": "random", "selection": ["b", "c", "d"], "layers": [
+      { "id": "a", "left": 0, "top": 0, "width": 16, "height": 16, "opacity": 1, "mask": false },
+      { "id": "b", "left": 0, "top": 0, "width": 15, "height": 16, "opacity": 0.6, "mask": false },
+      { "id": "c", "left": 1, "top": 2, "width": 13, "height": 11, "opacity": 0.35, "mask": true },
+      { "id": "d", "left": 3, "top": 1, "width": 9, "height": 14, "opacity": 0.02, "mask": false },
+      { "id": "e", "left": 4, "top": 4, "width": 8, "height": 8, "opacity": 0.5, "mask": false }
+    ], "maximum": { "straight": 1, "alpha": 0 } },
+    { "name": "over a translucent backdrop", "backdrop": "translucent", "alpha": "random", "selection": ["b", "c"], "layers": [
+      { "id": "a", "left": 0, "top": 0, "width": 16, "height": 16, "opacity": 0.3, "mask": false },
+      { "id": "b", "left": 0, "top": 0, "width": 16, "height": 16, "opacity": 0.4, "mask": true },
+      { "id": "c", "left": 2, "top": 3, "width": 11, "height": 12, "opacity": 0.7, "mask": false }
+    ], "maximum": { "premultiplied": 2, "alpha": 1 } }
+  ],
+  "alignment": { "name": "opaque layers between half pixels keep every pixel", "selection": ["b", "c"], "layers": [
+    { "id": "a", "left": 0, "top": 0, "width": 16, "height": 16, "opacity": 1, "mask": false },
+    { "id": "b", "left": 2.5, "top": 1.5, "width": 9, "height": 7, "opacity": 1, "mask": false },
+    { "id": "c", "left": 5, "top": 4, "width": 7, "height": 9, "opacity": 1, "mask": false }
+  ] }
+}

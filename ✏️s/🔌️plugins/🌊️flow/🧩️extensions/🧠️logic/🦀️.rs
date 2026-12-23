@@ -40,6 +40,10 @@ fn kind_of(value: Option<&Value>) -> &str {
     }
 }
 
+fn is_error(value: Option<&Value>) -> bool {
+    kind_of(value) == "error"
+}
+
 fn entry_count(dictionary: &Dictionary) -> usize {
     dictionary.len() - usize::from(dictionary.schema().is_some())
 }
@@ -230,6 +234,25 @@ immediate_operator!(
 );
 // #endregion 🔖️Choose
 
+// #region 🔖️Recover
+immediate_operator!(
+    /// 🛟️ Takes the value, or the fallback when the value's source failed.
+    Try, |input| result(pass(input.get(if is_error(input.get("value")) { "fallback" } else { "value" })))
+);
+immediate_operator!(
+    /// ❗️ True when the value's source failed.
+    IsError, |input| truth(is_error(input.get("value")))
+);
+immediate_operator!(
+    /// 💬️ The message of the failure behind the value, empty when there is none.
+    ErrorMessage, |input| {
+        let failure = input.get("value").filter(|value| is_error(Some(value))).and_then(Value::as_dictionary);
+        let message = failure.and_then(|failure| failure.get("message")).and_then(Value::as_atom).and_then(Atom::as_str).unwrap_or_default();
+        Ok(outputs([("message", text(message))]))
+    }
+);
+// #endregion 🔖️Recover
+
 // #region 🔖️Inspect
 immediate_operator!(
     /// 🫙️ True when there is no content.
@@ -289,6 +312,11 @@ fn text_input(names: [&str; 4]) -> ChannelSpec {
 /// 🌈️ An optional input of any schema that receives its value whole, lists included.
 fn any_input(names: [&str; 4]) -> ChannelSpec {
     channel(names, &[]).with_cardinality(Cardinality::ZeroOrOne)
+}
+
+/// 🪤️ An optional input of any schema that also receives the failure of its source.
+fn caught_input(names: [&str; 4]) -> ChannelSpec {
+    any_input(names).accepting_errors()
 }
 
 fn list_input(names: [&str; 4]) -> ChannelSpec {
@@ -367,22 +395,22 @@ fn add_node(registry: &mut Registry, entry: Entry, inputs: Vec<ChannelSpec>, var
 
 /// 📦️ Registers all logic operators.
 pub fn register(registry: &mut Registry) {
-    add(registry, entry("Compare", "logic.greater", "Greater", "Gtr", "📈️", "True when a is greater than b"), numbers(), boolean_output(), Greater);
-    add(registry, entry("Compare", "logic.less", "Less", "Less", "📉️", "True when a is less than b"), numbers(), boolean_output(), Less);
-    add(registry, entry("Compare", "logic.greaterOrEqual", "Greater Or Equal", "GtEq", "⏫️", "True when a is at least b"), numbers(), boolean_output(), GreaterOrEqual);
-    add(registry, entry("Compare", "logic.lessOrEqual", "Less Or Equal", "LtEq", "⏬️", "True when a is at most b"), numbers(), boolean_output(), LessOrEqual);
+    add(registry, entry("Compare", "logic.greater", "Greater", "Gtr", "🐘️", "True when a is greater than b"), numbers(), boolean_output(), Greater);
+    add(registry, entry("Compare", "logic.less", "Less", "Less", "🐭️", "True when a is less than b"), numbers(), boolean_output(), Less);
+    add(registry, entry("Compare", "logic.greaterOrEqual", "Greater Or Equal", "GtEq", "🦒️", "True when a is at least b"), numbers(), boolean_output(), GreaterOrEqual);
+    add(registry, entry("Compare", "logic.lessOrEqual", "Less Or Equal", "LtEq", "🐜️", "True when a is at most b"), numbers(), boolean_output(), LessOrEqual);
     add(registry, entry("Compare", "logic.equal", "Equal", "Eq", "🟰️", "True when two values are equal all the way down"), compared(), boolean_output(), scan_operator(Scan::Equal));
-    add(registry, entry("Compare", "logic.notEqual", "Not Equal", "Neq", "≠️", "True when two values differ anywhere"), compared(), boolean_output(), scan_operator(Scan::NotEqual));
+    add(registry, entry("Compare", "logic.notEqual", "Not Equal", "Neq", "⛔️", "True when two values differ anywhere"), compared(), boolean_output(), scan_operator(Scan::NotEqual));
     let limits = vec![number_input(["V", "val", "value", "Value"], 0.0), number_input(["L", "low", "low", "Low"], 0.0), number_input(["H", "high", "high", "High"], 1.0), boolean_input(["I", "incl", "inclusive", "Inclusive"], true)];
     add(registry, entry("Compare", "logic.between", "Between", "Btw", "↔️", "True when a number lies between low and high"), limits, boolean_output(), Between);
 
     let negated = channel(["N", "Not", "booleanOut", "Negated"], &["boolean"]);
-    add(registry, entry("Combine", "logic.not", "Not", "Not", "🔄️", "Inverts a boolean"), vec![boolean_input(["B", "bool", "boolean", "Boolean"], false)], negated, Not);
+    add(registry, entry("Combine", "logic.not", "Not", "Not", "🙃️", "Inverts a boolean"), vec![boolean_input(["B", "bool", "boolean", "Boolean"], false)], negated, Not);
     add_variadic(registry, entry("Combine", "logic.and", "And", "And", "🤝️", "True when every value is true"), boolean_output(), And);
     add_variadic(registry, entry("Combine", "logic.or", "Or", "Or", "🙋️", "True when at least one value is true"), boolean_output(), Or);
     add_variadic(registry, entry("Combine", "logic.xor", "Exclusive Or", "Xor", "☯️", "True when an odd number of values is true"), boolean_output(), Xor);
-    add(registry, entry("Combine", "logic.nand", "Not And", "Nand", "🚳️", "False only when a and b are both true"), booleans(), boolean_output(), Nand);
-    add(registry, entry("Combine", "logic.nor", "Not Or", "Nor", "🚭️", "True only when a and b are both false"), booleans(), boolean_output(), Nor);
+    add(registry, entry("Combine", "logic.nand", "Not And", "Nand", "💔️", "False only when a and b are both true"), booleans(), boolean_output(), Nand);
+    add(registry, entry("Combine", "logic.nor", "Not Or", "Nor", "🔕️", "True only when a and b are both false"), booleans(), boolean_output(), Nor);
     add(registry, entry("Combine", "logic.implies", "Implies", "Impl", "➡️", "False only when a is true and b is false"), booleans(), boolean_output(), Implies);
     add(registry, entry("Combine", "logic.all", "All", "All", "💯️", "True when every item of a list is true"), booleans_list(), boolean_output(), scan_operator(Scan::All));
     add(registry, entry("Combine", "logic.any", "Any", "Any", "☝️", "True when some item of a list is true"), booleans_list(), boolean_output(), scan_operator(Scan::Any));
@@ -402,6 +430,12 @@ pub fn register(registry: &mut Registry) {
     let checked = vec![any_input(["V", "val", "value", "Value"]), boolean_input(["C", "cond", "condition", "Condition"], true), text_input(["M", "msg", "message", "Message"])];
     add(registry, entry("Choose", "logic.assert", "Assert", "Asrt", "🚨️", "Passes a value only while a condition holds"), checked, result_output(), Assert);
 
+    let attempted = vec![caught_input(["V", "val", "value", "Value"]), any_input(["F", "else", "fallback", "Fallback"])];
+    add(registry, entry("Recover", "logic.try", "Try", "Try", "🛟️", "Takes the value, or the fallback when its source failed"), attempted, result_output(), Try);
+    add(registry, entry("Recover", "logic.isError", "Is Error", "Err?", "❗️", "True when the value's source failed"), vec![caught_input(["V", "val", "value", "Value"])], boolean_output(), IsError);
+    let message = channel(["M", "msg", "message", "Message"], &["text"]);
+    add(registry, entry("Recover", "logic.errorMessage", "Error Message", "Msg", "💬️", "Names why the value's source failed"), vec![caught_input(["V", "val", "value", "Value"])], message, ErrorMessage);
+
     add(registry, entry("Inspect", "logic.isEmpty", "Is Empty", "Emp?", "🫙️", "True when there is no content"), inspected(), boolean_output(), IsEmpty);
     add(registry, entry("Inspect", "logic.isNumber", "Is Number", "Num?", "🔢️", "True for a number"), inspected(), boolean_output(), IsNumber);
     add(registry, entry("Inspect", "logic.isText", "Is Text", "Txt?", "🔤️", "True for a text"), inspected(), boolean_output(), IsText);
@@ -418,8 +452,15 @@ pub fn register(registry: &mut Registry) {
 // #region 🔖️Manifest
 /// 📦️ Flow extension manifest JSON contributed to host catalogues.
 pub fn extension_manifest_json() -> String {
-    use flow_extension_sdk::build_manifest_json;
-    build_manifest_json("logic", "Logic", env!("CARGO_PKG_VERSION"), &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![])
+    flow_extension_sdk::extension_manifest(flow_extension_sdk::FlowExtensionDefinition {
+        id: "logic",
+        name: "Logic",
+        version: env!("CARGO_PKG_VERSION"),
+        registry: &neural_engine::ColdOwner::new(module_registry()),
+        translations_json: include_str!("🌐️translations/🔣️.json"),
+        members: Default::default(),
+    })
+    .expect("the extension's own translations file reads")
 }
 
 /// 🌊️ Builds an in-process operator registry for this extension.
@@ -440,14 +481,8 @@ mod tests;
 /// 🧩️ Runtime-installable flow extension bundle for `logic`.
 pub mod extension_guest {
     use super::{extension_manifest_json, module_registry};
-    use flow_extension_sdk::{flow_extension_topic_contribution};
     use semio_framework::{Fault, FaultCode, FaultOrigin};
     use semio_plugin::{ExecutionMode, ExtensionBundle};
-
-    const FLOW_APP_ID: &str = "flow-play";
-    const PROCEDURAL3D_APP_ID: &str = "procedural3d-play";
-    const EXTENSION_ID: &str = "logic";
-    const EXTENSION_LABEL: &str = "Logic";
 
     // 🚫️async: E1 pure — `extension_exports!` calls `bundle` outside an async context (macro requires
     // a plain sync fn). `.mode`/`.contributes_topic`/`.handler` are still `async fn` in
@@ -456,12 +491,10 @@ pub mod extension_guest {
     // See R9.
     pub fn bundle() -> ExtensionBundle {
         let manifest_json = extension_manifest_json();
-        let flow_topic = flow_extension_topic_contribution(FLOW_APP_ID, EXTENSION_ID, EXTENSION_LABEL, "logic", &manifest_json);
-        let procedural3d_topic = flow_extension_topic_contribution(PROCEDURAL3D_APP_ID, EXTENSION_ID, EXTENSION_LABEL, "logic", &manifest_json);
-        let bundle = ExtensionBundle::new("flow-extension-logic", semio_plugin::LocalizedLabel::native(EXTENSION_LABEL, "Logik"), env!("CARGO_PKG_VERSION")).extends("flow").depends_on("flow", semio_framework::tree_pin!());
+        let topic = flow_extension_sdk::flow_extension_topic(&manifest_json);
+        let bundle = ExtensionBundle::new("flow-extension-logic", semio_plugin::LocalizedLabel::native("Logic", "Logik"), env!("CARGO_PKG_VERSION")).extends("flow").depends_on("flow", semio_framework::tree_pin!());
         let bundle = bundle.mode(ExecutionMode::Linked);
-        let bundle = bundle.contributes_topic(flow_topic.topic, flow_topic.payload);
-        let bundle = bundle.contributes_topic(procedural3d_topic.topic, procedural3d_topic.payload);
+        let bundle = bundle.contributes_topic(topic.topic, topic.payload);
         bundle.resource_owner(flow_extension_sdk::ExtensionEvaluationResources::new(module_registry())).owned_handler("evaluate")
     }
 

@@ -1,0 +1,10 @@
+[
+  { "id": "a tap presses and releases", "steps": [["down", 1, 10, 10], ["up", 1, 12, 10]], "calls": ["down 10,10", "up 12,10"] },
+  { "id": "one finger draws from where it landed once it has travelled", "steps": [["down", 1, 10, 10], ["move", 1, 14, 10], ["move", 1, 40, 10], ["up", 1, 40, 10]], "calls": ["down 10,10", "move 40,10", "up 40,10"] },
+  { "id": "a second finger before travel makes a pinch and nothing is drawn", "steps": [["down", 1, 10, 10], ["down", 2, 50, 10], ["move", 2, 90, 10], ["up", 2, 90, 10], ["move", 1, 40, 40], ["up", 1, 40, 40]], "calls": ["cancel", "pinch"] },
+  { "id": "a second finger during a stroke cancels it", "steps": [["down", 1, 10, 10], ["move", 1, 40, 10], ["down", 2, 80, 10], ["move", 2, 120, 10], ["up", 2, 120, 10], ["up", 1, 40, 10]], "calls": ["down 10,10", "move 40,10", "cancel", "pinch"] },
+  { "id": "a held finger opens the context menu and draws nothing", "steps": [["down", 1, 10, 10], ["wait", 600], ["up", 1, 10, 10]], "calls": ["menu 10,10"] },
+  { "id": "a browser's own long-press menu draws nothing and opens no second menu", "steps": [["down", 1, 10, 10], ["menu", 1, 10, 10], ["wait", 600], ["up", 1, 10, 10]], "calls": ["menu 10,10"] },
+  { "id": "a moving finger opens no menu", "steps": [["down", 1, 10, 10], ["move", 1, 60, 10], ["wait", 600], ["up", 1, 60, 10]], "calls": ["down 10,10", "move 60,10", "up 60,10"] },
+  { "id": "a double tap is a double click, and the browser's own is not heard twice", "steps": [["down", 1, 10, 10], ["up", 1, 10, 10], ["down", 1, 14, 10], ["up", 1, 14, 10], ["dblclick", 1, 14, 10]], "calls": ["down 10,10", "up 10,10", "down 14,10", "up 14,10", "double 14,10"] }
+]

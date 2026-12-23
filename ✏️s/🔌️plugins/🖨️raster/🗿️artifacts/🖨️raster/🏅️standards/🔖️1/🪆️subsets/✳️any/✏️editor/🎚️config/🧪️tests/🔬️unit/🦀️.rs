@@ -1,4 +1,5 @@
 use super::*;
+use protocol::ColdMutation as _;
 
 #[semio_framework_async_macros::async_test]
 async fn session_grid_settings_follow_neutral_values_and_restore_exactly() {
@@ -22,12 +23,12 @@ async fn session_filter_options_follow_neutral_bounds_and_restore_exactly() {
     let base = RasterConfig::default();
     for row in fixture["cases"].as_array().unwrap() {
         let kind = row["filter"].as_str().unwrap();
-        let amount = row["amount"].as_f64().unwrap();
-        assert!(valid_filter_options(kind, amount));
-        let operation = RasterConfigMutation::SetFilterOptions(SetFilterOptionsEdit { filter: kind.into(), amount });
+        let params = semio_framework_value::DslValue::from(row["params"].clone());
+        assert!(valid_filter_options(kind, &params));
+        let operation = RasterConfigMutation::SetFilterOptions(SetFilterOptionsEdit { filter: kind.into(), params: params.clone() });
         let next = protocol::apply_diff_cold(operation.diff(&base).diff(), &base).unwrap();
         assert_eq!(next.filter_kind, kind);
-        assert_eq!(next.filter_amount, amount);
+        assert_eq!(next.filter_params(), &params);
         let inverse = operation.inverse(&base).unwrap();
         let restored = protocol::apply_diff_cold(inverse[0].diff(&next).diff(), &next).unwrap();
         assert_eq!(restored, base);
@@ -35,9 +36,9 @@ async fn session_filter_options_follow_neutral_bounds_and_restore_exactly() {
     }
     for row in fixture["invalid"].as_array().unwrap() {
         let kind = row["filter"].as_str().unwrap();
-        let amount = row["amount"].as_f64().unwrap();
-        assert!(!valid_filter_options(kind, amount));
-        assert_eq!(RasterConfigMutation::SetFilterOptions(SetFilterOptionsEdit { filter: kind.into(), amount }).diff(&base).diff(), &RasterConfigDiff::default());
+        let params = semio_framework_value::DslValue::from(row["params"].clone());
+        assert!(!valid_filter_options(kind, &params));
+        assert_eq!(RasterConfigMutation::SetFilterOptions(SetFilterOptionsEdit { filter: kind.into(), params: params.clone() }).diff(&base).diff(), &RasterConfigDiff::default());
     }
 }
 
@@ -69,7 +70,7 @@ async fn raster_config_default_matches_brush_controls() {
 
 #[semio_framework_async_macros::async_test]
 async fn raster_config_dsl_round_trips() {
-    let config = RasterConfig { brush_size: 40.0, brush_opacity: 0.5, brush_color: "#e07020".into(), secondary_color: "#101010".into(), brush_hardness: 0.25,paint_target:"mask".into(),mask_value:96,fill_tolerance:40,selection_radius:9,filter_kind:"gamma".into(),filter_amount:1.25,image_grid:RasterImageGrid::default(),pixel_selection:None };
+    let config = RasterConfig { brush_size: 40.0, brush_opacity: 0.5, brush_color: "#e07020".into(), secondary_color: "#101010".into(), recent_colors: "#e07020 #2878dc".into(), brush_hardness: 0.25,paint_target:"mask".into(),mask_value:96,fill_tolerance:40,selection_radius:9,filter_kind:"gamma".into(),filter_params:Some(semio_s_artifact_raster_raster_mutations_pixels::apply_filter::amount_params(1.25)),image_grid:RasterImageGrid::default(),pixel_selection:None,view_aids:crate::config::RasterViewAids { grid: true, grid_spacing: 8, ..Default::default() }, size_options: crate::config::RasterSizeOptions { base_width: 512, base_height: 256, canvas_width: 640, filter: "nearest".into(), constrain: false, ..Default::default() }, paint_tools: crate::config::RasterPaintTools::default() };
     semio_os_store_test_support::assert_dsl_round_trip(&config);
 }
 
@@ -198,6 +199,7 @@ async fn raster_config_inverses_sum_to_the_negative_diff() {
         RasterConfigMutation::SetMaskValue(SetMaskValueEdit { value: 7 }),
         RasterConfigMutation::SetFillTolerance(SetFillToleranceEdit { value: 3 }),
         RasterConfigMutation::SetSecondaryColor(SetSecondaryColorEdit { value: "#445566".into() }),
+        RasterConfigMutation::SetRecentColors(SetRecentColorsEdit { value: "#445566 #2878dc".into() }),
     ] {
         assert_mutation_inverse_sum_law(&mutation, &base).await;
     }
@@ -221,5 +223,32 @@ async fn raster_config_mutation_wire_is_identical_to_the_named_variant_shape() {
         assert_eq!(encoded, serde_json::from_str::<serde_json::Value>(legacy).unwrap(), "{legacy}");
         let decoded: RasterConfigMutation = semio_framework_pack_json::from_json_str(legacy, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         assert_eq!(decoded, mutation, "{legacy}");
+    }
+}
+
+#[test]
+fn view_aids_stay_in_bounds_and_restore_exactly() {
+    let base = RasterConfig::default();
+    let next = crate::config::RasterViewAids { grid: true, grid_spacing: 16, snapping: false, ..Default::default() };
+    let mutation = RasterConfigMutation::SetViewAids(next.clone());
+    let mut changed = base.clone();
+    changed.view_aids = next;
+    assert_eq!(protocol::ColdMutation::diff(&mutation, &base).diff().view_aids.as_ref(), Some(&changed.view_aids));
+    assert_eq!(protocol::ColdMutation::inverse(&mutation, &base).unwrap(), vec![RasterConfigMutation::SetViewAids(base.view_aids.clone())]);
+    let refused = RasterConfigMutation::SetViewAids(crate::config::RasterViewAids { grid_spacing: 0, ..base.view_aids.clone() });
+    assert!(protocol::ColdMutation::diff(&refused, &base).diff().view_aids.is_none());
+}
+
+/// 🕘️ The recent list follows the neutral cases: newest first, no duplicates, bounded.
+#[test]
+fn recent_colors_follow_the_neutral_cases() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🕘️recent-colors/🔣️.json")).unwrap();
+    assert_eq!(fixture["maximum"].as_u64().unwrap() as usize, crate::config::RASTER_RECENT_COLORS_MAXIMUM);
+    for case in fixture["cases"].as_array().unwrap() {
+        let (recent, used, expected) = (case["recent"].as_str().unwrap(), case["used"].as_str().unwrap(), case["expected"].as_str().unwrap());
+        assert_eq!(crate::config::recent_colors_with(recent, used), expected, "{case}");
+        assert!(crate::config::valid_recent_colors(expected), "{case}");
+        let config = RasterConfig { recent_colors: recent.into(), ..Default::default() };
+        assert_eq!(crate::config::recorded_colors(&config, &[used]).is_empty(), recent == expected, "{case}");
     }
 }

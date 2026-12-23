@@ -3,7 +3,7 @@ import type { BrowserDocumentQueryRequest } from "@semio-tech/framework/browser-
 import type { ReservationSession } from "../🗃️state/🟦️.ts";
 import type { ReservationHub } from "../🧩️hub/🟦️.ts";
 import { createShardCommandIngressPages } from "@semio-tech/framework-actor/shard-client";
-import { parseBrowserActorHostEffectBytesV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, parseBrowserActorActionRequestV1, BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, parseBrowserActorHistoryPatchBytesV1, browserActorGuestRefusalReasonV1, browserActorAdmissionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import { createNaturalSourceReceiptsV1, parseBrowserActorHostEffectBytesV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorActionRequestV1, type BrowserActorActionResultV1, parseBrowserActorActionRequestV1, BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, parseBrowserActorHistoryPatchBytesV1, browserActorGuestRefusalReasonV1, browserActorAdmissionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { documentActorRecoveryStepV1 } from "../../🚑️actor-recovery/🟦️.ts";
 import { browserActorTurnResult, type BrowserActorActionPublication, BrowserActorGuestRefusalV1, browserActorActionDisposition, browserActorAppCommandV1, browserActorCommandIngressStatus, browserActorMountedDownloadAckV1, browserActorSettledRevisionRefusalV1, browserActorUiIntentV1 } from "../../🧩️actor-wire-helpers/🟦️.ts";
 import { requestDocumentActorRecoveryV1 } from "../../📥️execution-target-read/🟦️.ts";
@@ -11,6 +11,7 @@ import { documentCatchingUpV1 } from "../../🛰️hub-relay/🟦️.ts";
 import { decodeBrowserActorHostEffectsV1 } from "@semio-tech/framework/browser-bundle/action-handoff/publication";
 import { confirmWindowSelectionAckV1 } from "../📥️window-selection/🟦️.ts";
 import { registerPickerCustody } from "../📥️original-media/custody.ts";
+import { admitNaturalSourceStepV1, crossActorNaturalSourceV1, naturalSourceReceiptV1, naturalSourceStepOpensV1 } from "../📥️natural-source/🟦️.ts";
 
 const WINDOW_SELECTION_RECEIPT_TRANSPORT_READY = false;
 
@@ -129,7 +130,7 @@ export class ReservationActionDispatch {
           request.actionSequence <= this.session.lastActionSequence
         ) throw new Error("action-owner-mismatch");
         if (
-          payload.kind !== "segmented-download" && payload.kind !== "mounted-download" && !(payload.kind === "original-media" && payload.frame.phase === "cancel") && documentCatchingUpV1({
+          payload.kind !== "segmented-download" && payload.kind !== "mounted-download" && !(payload.kind === "original-media" && payload.frame.phase === "cancel") && !(payload.kind === "natural-source" && !naturalSourceStepOpensV1(payload)) && documentCatchingUpV1({
             bound: this.session.documentBinding !== null,
             backboneReady: this.session.documentBackboneReady,
             bootstrap: this.session.artifact.artifactBootstrap !== null,
@@ -153,6 +154,22 @@ export class ReservationActionDispatch {
           }
         }
         this.session.lastActionSequence = request.actionSequence;
+        if (payload.kind === "natural-source") {
+          const publication:BrowserActorActionPublication={kind:"ui-intent",sequence:request.actionSequence,frames:0,commit:null,refusals:[],hostEffects:[],historyPatches:[]};
+          const current=()=>{this.hub.backbone.assertDocumentOwnerCurrent();if(this.session.child!==child||this.session.closed)throw new Error("natural-source.owner-retired")};
+          const writable=()=>this.session.lease.fields().grant.write;
+          admitNaturalSourceStepV1(payload,writable());
+          invoked=true;
+          if(naturalSourceStepOpensV1(payload))this.session.naturalSourceReceipts=createNaturalSourceReceiptsV1(BigInt(payload.seq));
+          const value=await crossActorNaturalSourceV1(payload,{writable,invokeEvents:events=>this.hub.lanes.invokePoll(child,events,null,current),invokePages:page=>this.hub.lanes.invokeCommandPage(child,page,current)});
+          const own=naturalSourceReceiptV1(browserActorTurnResult(value).commandIngress,browserActorCommandIngressStatus(value)==="backpressure");
+          const mutations=await this.hub.patches.driveTurnResult(value,child,current,publication);
+          if(publication.refusals.length)throw new BrowserActorGuestRefusalV1(publication.refusals[0]??null);
+          if(mutations>0)await this.hub.surfaces.refreshDocumentSurfaces(child,current,true);
+          const kept=this.session.naturalSourceReceipts?.take();
+          const naturalSourceReceipt=kept?{ingress:kept}:own;
+          return {...browserActorActionDisposition(request,"guest-applied",mutations,publication.commit,parseBrowserActorHostEffectBytesV1(publication.hostEffects),undefined,parseBrowserActorHistoryPatchBytesV1(publication.historyPatches)),naturalSourceReceipt};
+        }
         if (payload.kind === "original-media") {
           const publication:BrowserActorActionPublication={kind:"ui-intent",sequence:request.actionSequence,frames:0,commit:null,refusals:[],hostEffects:[],historyPatches:[]};let mutations=0;
           const current=()=>{this.hub.backbone.assertDocumentOwnerCurrent();if(this.session.child!==child||this.session.closed)throw new Error("picker-custody.owner-retired")};
@@ -234,7 +251,7 @@ export class ReservationActionDispatch {
         this.hub.retirement.close();
         requestDocumentActorRecoveryV1(this.session.artifact, "action-unconfirmed");
       }
-      const reason = explicitRefusal ? browserActorGuestRefusalReasonV1(error.detail) : error instanceof Error && /^(action-owner-mismatch|action-catching-up|action-child-unavailable)$/u.test(error.message) ? error.message : invoked ? "action-state-unconfirmed" : browserActorAdmissionRefusalReasonV1(error instanceof Error ? error.message : String(error));
+      const reason = explicitRefusal ? browserActorGuestRefusalReasonV1(error.detail) : error instanceof Error && /^(action-owner-mismatch|action-catching-up|action-child-unavailable|action-read-only)$/u.test(error.message) ? error.message : invoked ? "action-state-unconfirmed" : browserActorAdmissionRefusalReasonV1(error instanceof Error ? error.message : String(error));
       return browserActorActionDisposition(request, "rejected", 0, null, [], reason);
     }
   }

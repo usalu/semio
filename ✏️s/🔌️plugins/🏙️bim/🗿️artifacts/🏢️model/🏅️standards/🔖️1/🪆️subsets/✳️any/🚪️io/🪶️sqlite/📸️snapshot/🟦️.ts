@@ -85,20 +85,22 @@ const ceiling=entity<domain.Ceiling>([["storey",text],["ceiling_type",text],["of
 const space=entity<domain.Space>([["storey",text],["number",text],["name",text],["boundary",boundary],["usage",text],["phase",phase],["zone",optional(text)],["floor_finish",optional(text)],["wall_finish",optional(text)],["ceiling_finish",optional(text)]]);
 const zone=entity<domain.Zone>([["name",text],["category",text],["occupancy_density",number]]);
 const areaScheme=entity<domain.AreaScheme>([["name",text],["measure",symbol(["Gross","Net"])]],["usages","zones"]);
+const group=entity<domain.Group>([["name",text]],["members"]);
 const viewPlane=entity<domain.ViewPlane>([["start",point],["end",point]]);
 const viewCrop=entity<domain.ViewCrop>([["min",point],["max",point]]);
 const viewCamera=entity<domain.ViewCamera>([["target",point],["target_height",number],["azimuth",number],["pitch",number],["distance",number]]);
-const viewCategory=symbol<domain.ViewCategory>(["Walls","CurtainWalls","Columns","Beams","Slabs","Roofs","Openings","Stairs","Railings","Spaces","Grids"]);
-const view=entity<domain.View>([["building",text],["name",text],["kind",symbol(["Plan","CeilingPlan","Section","Elevation","Orthographic","Perspective"])],["storey",optional(text)],["plane",optional(viewPlane)],["camera",optional(viewCamera)],["cut_height",optionalNumber],["depth",number],["crop",optional(viewCrop)],["phase",optional(phase)],["scale",uint],["detail",symbol(["Coarse","Medium","Fine"])]],["hidden"]);
+const viewCategory=symbol<domain.ViewCategory>(["Walls","CurtainWalls","Columns","Beams","Slabs","Roofs","Openings","Stairs","Railings","Spaces","Grids","Markers"]);
+const view=entity<domain.View>([["building",text],["name",text],["detail_of",optional(text)],["kind",symbol(["Plan","CeilingPlan","Section","Elevation","Orthographic","Perspective"])],["storey",optional(text)],["plane",optional(viewPlane)],["camera",optional(viewCamera)],["cut_height",optionalNumber],["depth",number],["crop",optional(viewCrop)],["phase",optional(phase)],["scale",uint],["detail",symbol(["Coarse","Medium","Fine"])]],["hidden"]);
 const paper=variant<domain.Paper>({Iso:["size"],Custom:["width","height"]},[["size",symbol(["A0","A1","A2","A3","A4"])],["width",number],["height",number]]);
 const sheet=entity<domain.Sheet>([["number",text],["name",text],["paper",paper],["orientation",symbol(["Landscape","Portrait"])],["project",text],["drawn_by",text],["checked_by",text],["date",text],["revision",text],["scale_label",text]]);
 const viewport=entity<domain.Viewport>([["sheet",text],["view",text],["position",point],["scale",uint],["crop",optional(viewCrop)],["label",optional(text)]]);
 const sheetRevision=entity<domain.SheetRevision>([["sheet",text],["number",text],["date",text],["description",text],["author",text]]);
 const anchor=variant<domain.AnnotationAnchor>({Point:["point"],WallFace:["wall","side"],WallAxis:["wall"],WallEnd:["wall","end"],OpeningCentre:["opening"],Grid:["grid"],ColumnCentre:["column"]},[["point",point],["wall",text],["side",side],["end",symbol(["Start","End"])],["opening",text],["grid",text],["column",text]]);
-const dimension=entity<domain.Dimension>([["storey",text],["angle",number],["offset",number],["style",text],["lock",optionalNumber],["name",text]],["anchors"]);
-const tag=entity<domain.Tag>([["storey",text],["element",text],["category",symbol(["Name","Type","Number","Size"])],["offset",point],["style",text]]);
-const textNote=entity<domain.TextNote>([["storey",text],["position",point],["text",text],["rotation",number],["style",text]]);
-const leader=entity<domain.Leader>([["storey",text],["offset",point],["text",text],["style",text]],["anchor"]);
+const annotationHost=variant<domain.AnnotationHost>({Storey:["storey"],View:["view"]},[["storey",text],["view",text]]);
+const dimension=entity<domain.Dimension>([["on",annotationHost],["angle",number],["offset",number],["style",text],["lock",optionalNumber],["name",text]],["anchors"]);
+const tag=entity<domain.Tag>([["on",annotationHost],["element",text],["category",symbol(["Name","Type","Number","Size"])],["offset",point],["style",text]]);
+const textNote=entity<domain.TextNote>([["on",annotationHost],["position",point],["text",text],["rotation",number],["style",text]]);
+const leader=entity<domain.Leader>([["on",annotationHost],["offset",point],["text",text],["style",text]],["anchor"]);
 const annotationStyle=entity<domain.AnnotationStyle>([["name",text],["text_height",number],["terminator",symbol(["Tick","Arrow","Dot"])],["unit",symbol(["Metre","Centimetre","Millimetre"])],["precision",uint],["mark_size",number],["gap",number],["overshoot",number]]);
 const wallSweep=entity<domain.WallSweep>([["host",text],["side",side],["height",number],["inset",number],["material",text],["name",text]],["profile"]);
 const scheduleField=symbol<domain.ScheduleField>(["Id","Name","Kind","Storey","Level","Type","Phase","Material","Host","Number","Usage","Surface","Swing","Leaves","Panes","Count","Length","Width","Height","Perimeter","GrossSideArea","OpeningArea","NetSideArea","GrossArea","NetArea","SurfaceArea","GrossVolume","NetVolume","Mass","Risers","Thickness","LayerArea","LayerVolume","LayerMass","FinishArea","UValue","GValue"]);
@@ -149,6 +151,7 @@ const collections=[
  ["materials","bim_material",material],["wall_types","bim_wall_type",layeredType],["slab_types","bim_slab_type",layeredType],["roof_types","bim_roof_type",layeredType],["column_types","bim_column_type",memberType],["beam_types","bim_beam_type",memberType],["window_types","bim_window_type",windowType],["door_types","bim_door_type",doorType],
  ["curtain_wall_types","bim_curtain_wall_type",curtainType],["sites","bim_site",site],["buildings","bim_building",building],["storeys","bim_storey",storey],["grids","bim_grid",grid],["walls","bim_wall",wall],["curtain_walls","bim_curtain_wall",curtainWall],["curtain_panel_overrides","bim_curtain_panel_override",curtainOverride],["columns","bim_column",column],["beams","bim_beam",beam],["slabs","bim_slab",slab],["roofs","bim_roof",roof],["openings","bim_opening",opening],["stairs","bim_stair",stair],["railings","bim_railing",railing],["ramps","bim_ramp",ramp],
  ["ceiling_types","bim_ceiling_type",layeredType],["ceilings","bim_ceiling",ceiling],["spaces","bim_space",space],["zones","bim_zone",zone],["area_schemes","bim_area_scheme",areaScheme],["views","bim_view",view],["sheets","bim_sheet",sheet],["viewports","bim_viewport",viewport],["sheet_revisions","bim_sheet_revision",sheetRevision],["dimensions","bim_dimension",dimension],["tags","bim_tag",tag],["text_notes","bim_text_note",textNote],["leaders","bim_leader",leader],["annotation_styles","bim_annotation_style",annotationStyle],["wall_sweeps","bim_wall_sweep",wallSweep],["schedules","bim_schedule",schedule],["families","bim_family",family],["family_parameters","bim_family_parameter",familyParameter],["family_solids","bim_family_solid",familySolid],["property_templates","bim_property_template",propertyTemplate],["classification_systems","bim_classification_system",classificationSystem],["properties","bim_property_element",null],["classifications","bim_classification_element",null]
+ ,["groups","bim_group",group]
 ]as const;
 type CollectionName=typeof collections[number][0];
 type OrderedRole=readonly[property:string,table:string,codec:Codec<any>];
@@ -156,7 +159,7 @@ const orderedRoles:Partial<Record<CollectionName,readonly OrderedRole[]>>={
  issues:[["labels","bim_issue_label",text],["elements","bim_issue_element",text]],mep_elements:[["path","bim_mep_path",point3]],
  wall_types:[["layers","bim_wall_layer",layer]],slab_types:[["layers","bim_slab_layer",layer]],roof_types:[["layers","bim_roof_layer",layer]],ceiling_types:[["layers","bim_ceiling_layer",layer]],
  sites:[["boundary","bim_site_boundary",point]],slabs:[["boundary","bim_slab_boundary",vertex]],ceilings:[["boundary","bim_ceiling_boundary",vertex]],roofs:[["footprint","bim_roof_footprint",vertex]],railings:[["path","bim_railing_path",point]],ramps:[["path","bim_ramp_path",vertex]],
- area_schemes:[["usages","bim_area_usage",text],["zones","bim_area_zone",text]],views:[["hidden","bim_view_hidden",viewCategory]],
+ area_schemes:[["usages","bim_area_usage",text],["zones","bim_area_zone",text]],groups:[["members","bim_group_member",text]],views:[["hidden","bim_view_hidden",viewCategory]],
  schedules:[["columns","bim_schedule_column",scheduleColumn],["sort","bim_schedule_sort",scheduleSort],["filter","bim_schedule_filter",scheduleFilter],["group","bim_schedule_group",scheduleGroup],["storeys","bim_schedule_storey",text],["phases","bim_schedule_phase",phase]],
  property_templates:[["applies_to","bim_template_target",templateTarget]],classification_systems:[["entries","bim_classification_item",classificationItem]]
 };

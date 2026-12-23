@@ -81,14 +81,23 @@ fn neuron_key_hash(neuron: &Neuron) -> u64 {
     hasher.finish()
 }
 
-fn incoming_edges_signature(tree: &Tree, neuron_id: &str) -> u64 {
+fn incoming_edges<'a>(tree: &'a Tree) -> HashMap<&'a str, Vec<&'a Synapse>> {
+    let mut incoming: HashMap<&str, Vec<&Synapse>> = HashMap::new();
+    for syn in &tree.synapses {
+        incoming.entry(syn.to.as_str()).or_default().push(syn);
+    }
+    incoming
+}
+
+fn incoming_edges_signature(incoming: &mut HashMap<&str, Vec<&Synapse>>, neuron_id: &str) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    let mut incoming: Vec<&Synapse> = tree.synapses.iter().filter(|syn| syn.to == neuron_id).collect();
-    incoming.sort_by(|a, b| (&a.from, &a.from_port, &a.to_port).cmp(&(&b.from, &b.from_port, &b.to_port)));
-    for syn in incoming {
-        hash_str(&mut hasher, &syn.from);
-        hash_str(&mut hasher, &syn.from_port);
-        hash_str(&mut hasher, &syn.to_port);
+    if let Some(wires) = incoming.get_mut(neuron_id) {
+        wires.sort_by(|a, b| (&a.from, &a.from_port, &a.to_port).cmp(&(&b.from, &b.from_port, &b.to_port)));
+        for syn in wires {
+            hash_str(&mut hasher, &syn.from);
+            hash_str(&mut hasher, &syn.from_port);
+            hash_str(&mut hasher, &syn.to_port);
+        }
     }
     hasher.finish()
 }
@@ -110,22 +119,34 @@ impl TreeSnapshot {
         if grant.maximum_depth==0{return Err((ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit,"original snapshot handoff requires admitted depth"),tree,seeds))}
         Ok((Self{tree,seeds},RetainedCloneProgress{copied_items:1,..Default::default()}))
     }
+    /// 🔗️ Leases the captured tree, so a later evaluation can compare its definitions.
+    pub fn tree_lease(&self) -> SharedOwner<Tree> {
+        self.tree.alias()
+    }
+
     pub fn tree_source(&self)->&Tree{&self.tree}
     pub fn seed_source(&self)->&HistoryFoldIndex<String,Dictionary>{&self.seeds}
 }
-/// 🧭️ Diagnoses original structural, wiring, seed, removal, and downstream changes synchronously.
+/// 🧭️ Diagnoses original structural, wiring, seed, removal, and downstream changes synchronously, in one pass over both trees.
 pub fn compute_dirty_set(previous:Option<&TreeSnapshot>,current:&TreeSnapshot)->HashSet<String>{
     let Some(previous)=previous else{return current.tree.neurons.iter().map(|node|node.id.clone()).collect()};
-    let contains=|id:&str|current.tree.neurons.iter().any(|node|node.id==id);
-    let mut direct=HashSet::new();
+    let mut originals:HashMap<&str,&Neuron>=HashMap::new();
+    for node in &previous.tree.neurons{originals.entry(node.id.as_str()).or_insert(node);}
+    let present:HashSet<&str>=current.tree.neurons.iter().map(|node|node.id.as_str()).collect();
+    let mut before=incoming_edges(&previous.tree);
+    let mut after=incoming_edges(&current.tree);
+    let mut outgoing:HashMap<&str,Vec<&str>>=HashMap::new();
+    for edge in &current.tree.synapses{if present.contains(edge.to.as_str()){outgoing.entry(edge.from.as_str()).or_default().push(edge.to.as_str());}}
+    let mut direct:Vec<&str>=Vec::new();
     for node in &current.tree.neurons{
-        let original=previous.tree.neurons.iter().find(|old|old.id==node.id);
-        let changed=original.is_none_or(|old|neuron_key_hash(old)!=neuron_key_hash(node)||incoming_edges_signature(&previous.tree,&old.id)!=incoming_edges_signature(&current.tree,&node.id));
-        if changed||previous.seed_source().get(&node.id)!=current.seed_source().get(&node.id){direct.insert(node.id.clone());}
+        let id=node.id.as_str();
+        let changed=originals.get(id).is_none_or(|old|neuron_key_hash(old)!=neuron_key_hash(node)||incoming_edges_signature(&mut before,id)!=incoming_edges_signature(&mut after,id));
+        if changed||previous.seed_source().get(&node.id)!=current.seed_source().get(&node.id){direct.push(id);}
     }
-    for removed in &previous.tree.neurons{if !contains(&removed.id){for edge in &previous.tree.synapses{if edge.from==removed.id&&contains(&edge.to){direct.insert(edge.to.clone());}}}}
-    let mut dirty=HashSet::new();let mut queue:VecDeque<String>=direct.into_iter().collect();
-    while let Some(id)=queue.pop_front(){if !dirty.insert(id.clone()){continue}for edge in &current.tree.synapses{if edge.from==id&&contains(&edge.to)&&!dirty.contains(&edge.to){queue.push_back(edge.to.clone());}}}
-    dirty
+    for edge in &previous.tree.synapses{if originals.contains_key(edge.from.as_str())&&!present.contains(edge.from.as_str())&&present.contains(edge.to.as_str()){direct.push(edge.to.as_str());}}
+    let mut dirty:HashSet<&str>=HashSet::new();
+    let mut queue:VecDeque<&str>=direct.into_iter().collect();
+    while let Some(id)=queue.pop_front(){if !dirty.insert(id){continue}for &to in outgoing.get(id).into_iter().flatten(){if !dirty.contains(to){queue.push_back(to);}}}
+    dirty.into_iter().map(str::to_string).collect()
 }
 // #endregion 🔖️DirtyPropagation

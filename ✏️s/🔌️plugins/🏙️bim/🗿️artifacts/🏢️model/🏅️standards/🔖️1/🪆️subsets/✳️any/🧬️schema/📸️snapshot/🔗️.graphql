@@ -32,6 +32,7 @@ type ModelSnapshot {
   ceilings: [CeilingRow!]! @state(class: ARTIFACT)
   zones: [ZoneRow!]! @state(class: ARTIFACT)
   area_schemes: [AreaSchemeRow!]! @state(class: ARTIFACT)
+  groups: [GroupRow!]! @state(class: ARTIFACT)
   space_conditions: [SpaceConditionsRow!]! @state(class: ARTIFACT)
   views: [ViewRow!]! @state(class: ARTIFACT)
   sheets: [SheetRow!]! @state(class: ARTIFACT)

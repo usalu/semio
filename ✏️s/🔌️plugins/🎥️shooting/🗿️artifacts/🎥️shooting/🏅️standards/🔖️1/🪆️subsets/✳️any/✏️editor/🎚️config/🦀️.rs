@@ -26,7 +26,7 @@ use protocol::Mutation;
 #[artifact(id = "shooting.config")]
 #[dsl(layout = "lines")]
 pub struct ShootingConfig {
-    /// 🖼️ Mirrors `addShot`'s `format` `ActionArgDef` default (`"png"`).
+    /// 🖼️ Mirrors `addShot`'s `format` `ActionArgDef` default (`"svg"`).
     pub default_shot_format: String,
     /// 🖼️ Mirrors `addShot`'s `shape` `ActionArgDef` default (`"rectangle"`).
     pub default_shot_shape: String,
@@ -107,7 +107,7 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Shoot
 impl Default for ShootingConfig {
     fn default() -> Self {
         Self {
-            default_shot_format: "png".into(),
+            default_shot_format: "svg".into(),
             default_shot_shape: "rectangle".into(),
             default_asset_format: "glb".into(),
             selected_shot_ids: Vec::new(),

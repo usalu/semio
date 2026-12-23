@@ -2,6 +2,27 @@
 
 use super::*;
 
+/// 🫳️ A pointer that holds nothing.
+fn idle_pointer() -> DagPointerState {
+    DagPointerState {
+        widget_drag: None,
+        pending_port_insert: None,
+        ghost_node: None,
+        pending_cluster_explode: None,
+        pending_export_click: None,
+        pending_wire_drop: None,
+        pending_open_instance_id: None,
+        last_pointer_down_at_ms: 0.0,
+        last_pointer_down_world: (0.0, 0.0),
+        last_pointer_down_node_id: None,
+    }
+}
+
+/// 🗒️ No note being edited.
+fn idle_notes() -> DagNotesState {
+    DagNotesState { editing_note: None, caret_visible: true }
+}
+
 // #region 🔖️DagHost
 impl DagHost {
     pub fn default_demo() -> Self {
@@ -24,6 +45,18 @@ impl DagHost {
         *self = next;
     }
 
+    /// 🔁️ Takes the next snapshot of the open graph, writing only what differs into the engine; view, selection and paint stay, a running gesture ends.
+    pub fn sync_host_snapshot(&mut self, snapshot: DagHostSnapshot) {
+        self.pointer = idle_pointer();
+        self.notes = idle_notes();
+        self.graph.engine.interaction = semio_os_infinite_board_engine::InteractionMode::Idle;
+        self.graph.pending_graph_edits.clear();
+        self.graph.journal_refusal = None;
+        self.graph.set_camera(snapshot.camera.x, snapshot.camera.y, snapshot.camera.zoom);
+        self.graph.host_snapshot = snapshot;
+        self.graph.sync_engine();
+    }
+
     fn from_host_snapshot_with_layout(snapshot: DagHostSnapshot, apply_layout: bool) -> Self {
         let mut host = Self {
             viewport: DagViewportState {
@@ -41,9 +74,11 @@ impl DagHost {
                 grid_snap_enabled: false,
                 grid_factor: GRID_FACTOR_DEFAULT,
                 pan_anchor: None,
+                reduced_motion: false,
             },
             graph: DagGraphState {
                 host_snapshot: snapshot,
+                scene: DagScene::default(),
                 engine: DagBoardEngine::new(),
                 hover_ports: Vec::new(),
                 node_id_map: HistoryFoldIndex::new(),
@@ -56,17 +91,7 @@ impl DagHost {
                 pending_graph_edits: Vec::new(),
                 journal_refusal: None,
             },
-            pointer: DagPointerState {
-                widget_drag: None,
-                pending_port_insert: None,
-                ghost_node: None,
-                pending_cluster_explode: None,
-                pending_export_click: None,
-                pending_open_instance_id: None,
-                last_pointer_down_at_ms: 0.0,
-                last_pointer_down_world: (0.0, 0.0),
-                last_pointer_down_node_id: None,
-            },
+            pointer: idle_pointer(),
             paint: DagPaintState {
                 dimmed: HistoryFoldSet::new(),
                 icon_paint_cache: semio_os_infinite_board_engine::IconPaintCache::new(),
@@ -82,10 +107,7 @@ impl DagHost {
                 minimap_widget_hovered: false,
                 minimap_widget_drag: None,
             },
-            notes: DagNotesState {
-                editing_note: None,
-                caret_visible: true,
-            },
+            notes: idle_notes(),
         };
         host.graph.rebuild_engine_with_layout(apply_layout);
         host
@@ -106,6 +128,16 @@ pub fn derive_pointer_plan(viewport: &DagViewportState, graph: &DagGraphState, m
         DagPointerPhase::Move => derive_projection_move(viewport, graph, minimap, &mut next, &mut moves, &mut move_len, &mut drag, intent)?,
         DagPointerPhase::Up => {
             derive_projection_move(viewport, graph, minimap, &mut next, &mut moves, &mut move_len, &mut drag, intent)?;
+            if let Some(offset) = drag.as_mut() {
+                let dropped: Vec<(usize, f64, f64)> = moves[..usize::from(move_len)].iter().flatten().map(|delta| (usize::from(delta.index), delta.x, delta.y)).collect();
+                let (dx, dy) = graph.drop_offset(&dropped);
+                offset.dx += dx;
+                offset.dy += dy;
+                for delta in moves[..usize::from(move_len)].iter_mut().flatten() {
+                    delta.x += dx;
+                    delta.y += dy;
+                }
+            }
             next.gesture = DagProjectionGesture::Idle;
         }
         DagPointerPhase::Leave => {

@@ -20,7 +20,7 @@ pub enum PreconditionerKind {
 }
 
 impl PreconditionerKind {
-    fn pcg(self) -> PcgPreconditioner {
+    pub(super) fn pcg(self) -> PcgPreconditioner {
         match self {
             Self::Jacobi => PcgPreconditioner::Jacobi,
             Self::Ssor => PcgPreconditioner::SymmetricGaussSeidel,

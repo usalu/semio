@@ -1,0 +1,13 @@
+{
+  "schema": "semio.flow.canvas-patch-laws/v1",
+  "seed": 2463534242,
+  "randomSteps": 120,
+  "note": { "first": "a", "typed": "ab" },
+  "sequences": [
+    { "name": "insert and delete", "ops": [["slider", 7], ["type", "ab"], ["addSlider", 2], ["removeAdded"], ["undo"], ["redo"]], "expect": { "slider": 7, "note": "ab", "added": 0 } },
+    { "name": "rewire", "ops": [["addSlider", 4], ["connectAdded"], ["slider", 3], ["removeAdded"], ["undo"]], "expect": { "slider": 3, "note": "a", "added": 1 } },
+    { "name": "undo and redo", "ops": [["slider", 8], ["slider", 9], ["undo"], ["type", "ab"], ["undo"], ["redo"]], "expect": { "slider": 8, "note": "ab", "added": 0 } },
+    { "name": "cluster and back", "ops": [["slider", 5], ["collapse"], ["explode"], ["slider", 6]], "expect": { "slider": 6, "note": "a", "added": 0 } },
+    { "name": "theme and selection", "ops": [["theme", 1], ["select"], ["slider", 2], ["theme", 0]], "expect": { "slider": 2, "note": "a", "added": 0 } }
+  ]
+}

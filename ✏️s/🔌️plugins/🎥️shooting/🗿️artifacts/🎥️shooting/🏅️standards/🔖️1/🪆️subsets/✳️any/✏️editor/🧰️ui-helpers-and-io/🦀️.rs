@@ -32,6 +32,9 @@ pub const SHOOTING_INTERACTION_DOMAIN: &str = "assets";
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ShootingDispatchCtx {
     pub selected_asset_ids: Vec<String>,
+    pub models: Vec<crate::editor::shooting::transient::ShootingModelLayers>,
+    /// 🗣️ The presentation a command words its notices in; a headless batch has none.
+    pub view: Option<std::sync::Arc<semio_plugin::ViewModel>>,
 }
 //#endregion 🔖️Commands
 
@@ -60,9 +63,60 @@ pub fn shooting_action(action: &str, args: Option<semio_plugin::UiValue>) -> sem
     semio_plugin::ActionFactory::new(SHOOTING_PLAY_CONTROLLER_ID).action(action, args)
 }
 
+/// 🎯️ The shots a command or panel addresses: `shot_ids`, else the selected shots, else the active one.
+pub fn target_shots<'a>(snapshot: &'a crate::ShootingSnapshot, shot_ids: &[String], selected: &[String]) -> Vec<&'a crate::ShootingShot> {
+    let wanted = if shot_ids.is_empty() { selected } else { shot_ids };
+    let chosen: Vec<_> = snapshot.shots.iter().filter(|shot| wanted.contains(&shot.id)).collect();
+    if chosen.is_empty() && shot_ids.is_empty() { crate::active_shot(snapshot).into_iter().collect() } else { chosen }
+}
+
+/// 🧭️ The arguments that turn the scene camera to one standard view.
+pub fn standard_view_args(view: &str) -> DslValue {
+    DslValue::object([("view".to_string(), DslValue::String(view.into()))])
+}
+
 /// 🎛️ Addresses host window chrome with its native action descriptor.
 pub fn shooting_window_action(action: &str, args: Option<DslValue>) -> semio_plugin::ActionDescriptor {
     semio_plugin::ActionDescriptor { controller_id: SHOOTING_PLAY_CONTROLLER_ID.into(), action: action.into(), args }
+}
+
+/// 🫥️ The value a choice shows while the edited shots disagree; writing it changes nothing.
+pub const MIXED_VALUE: &str = "mixed";
+
+/// 🎨️ The drawing style presets, in menu order.
+pub const STYLE_PRESETS: [&str; 4] = ["lineDrawing", "hiddenLine", "tones", "shaded"];
+
+/// 🎨️ The controls a style preset sets; line colours, widths and layer styles stay.
+pub fn style_preset(preset: &str) -> Option<crate::ShootingDrawingPatch> {
+    let (fill, style, color) = match preset {
+        "lineDrawing" => (false, None, None),
+        "hiddenLine" => (true, Some("flat"), Some("#ffffff")),
+        "tones" => (true, Some("tones"), None),
+        "shaded" => (true, Some("shaded"), None),
+        _ => return None,
+    };
+    Some(crate::ShootingDrawingPatch {
+        fill: Some(fill),
+        fill_style: style.map(str::to_owned),
+        fill_color: fill.then(|| crate::ShootingAssigned { value: color.map(str::to_owned) }),
+        fill_opacity: fill.then_some(1.0),
+        visible_lines: Some(true),
+        hidden_lines: Some(false),
+        ..Default::default()
+    })
+}
+
+/// ✂️ The section presets, in menu order.
+pub const SECTION_PRESETS: [&str; 3] = ["horizontal", "verticalX", "verticalY"];
+
+/// 🧭️ The removed direction of a preset: a plan looks down, a cut along X is seen from the front, a cut along Y from the right.
+pub fn section_preset_normal(preset: &str) -> Option<[f64; 3]> {
+    match preset {
+        "horizontal" => Some([0.0, 0.0, 1.0]),
+        "verticalX" => Some([0.0, -1.0, 0.0]),
+        "verticalY" => Some([1.0, 0.0, 0.0]),
+        _ => None,
+    }
 }
 
 /// 🏷️ Admits localized text into the semantic UI contract.

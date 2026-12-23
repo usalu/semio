@@ -46,7 +46,7 @@ impl<'ctx> PointerCtx<'ctx> {
         #[cfg(not(target_arch = "wasm32"))]
         let shell_io_changed = self.as_session().poll_shell_io() | self.as_window_actions().poll_original_media().await;
         #[cfg(target_arch = "wasm32")]
-        let shell_io_changed = false;
+        let shell_io_changed = self.as_session().poll_shell_io();
         let directory_changed = self.as_frame_pumps().pump_directory_events().await || shell_io_changed;
         #[cfg(not(target_arch = "wasm32"))]
         let directory_changed = self.as_session().poll_time_travel_progress().await || directory_changed;

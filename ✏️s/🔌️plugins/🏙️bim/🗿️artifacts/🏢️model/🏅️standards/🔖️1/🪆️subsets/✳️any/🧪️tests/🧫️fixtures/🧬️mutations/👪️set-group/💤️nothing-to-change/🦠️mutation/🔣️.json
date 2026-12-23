@@ -1,0 +1,7 @@
+{
+  "mutation": "setGroup",
+  "id": "g-walls",
+  "add": [
+    "w-east"
+  ]
+}

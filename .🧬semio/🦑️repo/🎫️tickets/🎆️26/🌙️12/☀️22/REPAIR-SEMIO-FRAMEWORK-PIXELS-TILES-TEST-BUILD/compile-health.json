@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "crate": "semio-framework-pixels-tiles",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "ok",
+ "revision": "tree-20261223T0000",
+ "origin": "g1-m16",
+ "atMs": 1797988156447,
+ "digest": ""
+}

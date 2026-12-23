@@ -162,6 +162,11 @@ impl ArtifactEditor for LayoutPlayApp {
 
     fn paste_emit(doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, LayoutConfig>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Emit<LayoutMutation, LayoutConfigMutation, Self::DraftMutation>, semio_plugin::kernel::ClipboardError> {
         let page = clipboard::window_page(doc.snapshot, cfg.window)?;
+        if let Some(svg) = clipboard::external_svg(fragment) {
+            let at = placement.position.map(|[x, y, _]| (x, y));
+            let data_url = format!("data:image/svg+xml;base64,{}", semio_framework_io_base64::base64_standard_encode(svg));
+            return canvas_drop::place_file("drawing.svg", &data_url, at, doc, cfg).map_err(semio_plugin::kernel::ClipboardError::Refused);
+        }
         let operation = doc.operation().map_err(semio_plugin::kernel::ClipboardError::Refused)?;
         clipboard::paste(doc.snapshot, &page.id, fragment, placement, operation).map(Emit::mutations)
     }
@@ -169,6 +174,22 @@ impl ArtifactEditor for LayoutPlayApp {
     /// 🏷️ Supplied wholesale by `app_commands!`'s generated `command_id()`.
     fn command_id(command: &LayoutCommand) -> &'static str {
         command.command_id()
+    }
+
+    /// 📏️ A dropped or pasted file is staged up to exactly what `importFile` accepts.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == LAYOUT_FILE_TOOL { import_file::MAX_PAYLOAD_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
+
+    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<LayoutCommand>> {
+        static PROVIDER: semio_plugin::OriginalActionCommandBridge<LayoutCommand> = semio_plugin::OriginalActionCommandBridge(
+            <LayoutPlayApp as ArtifactEditor>::command_from_action,
+            |command| match command {
+                LayoutCommand::ImportFile(_) => LAYOUT_FILE_RAW_BYTES,
+                _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+            },
+        );
+        Some(&PROVIDER)
     }
 
     /// 🎯️ Host-action bridge into the closed `LayoutCommand` enum (ticket
@@ -256,6 +277,7 @@ impl ArtifactEditor for LayoutPlayApp {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(LayoutRetainedCommandJobFactory::new(&controller))?;
+        registry.register(LayoutFileJobFactory::new(&controller))?;
         registry.register(LayoutExportJobFactory::new(&controller))?;
         registry.register(LayoutMediaExportJobFactory::new(&controller))?;
         registry.register(image_picker::LayoutImagePickerFactory::new(&controller))
@@ -273,6 +295,9 @@ impl ArtifactEditor for LayoutPlayApp {
                 |_| image_picker::LayoutImagePickerWork::default(),
             );
         }
+        if tool_id == LAYOUT_FILE_TOOL {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, LayoutCommand::command_id, LAYOUT_FILE_RAW_BYTES, LAYOUT_RETAINED_WORK_ITEMS, false, |_| LayoutWindowWork::new(LAYOUT_FILE_TOOL));
+        }
         if !LAYOUT_RETAINED_TOOL_IDS.contains(&tool_id) {
             let kind = match tool_id {
                 "exportPng" => LayoutExportKind::Png,
@@ -281,6 +306,8 @@ impl ArtifactEditor for LayoutPlayApp {
                 "exportPackage" => LayoutExportKind::Package,
                 "exportStep" => LayoutExportKind::Step,
                 "exportIdml" => LayoutExportKind::Idml,
+                "exportDxf" => LayoutExportKind::Dxf,
+                "exportDwg" => LayoutExportKind::Dwg,
                 _ => return Ok(false),
             };
             return semio_plugin::retained_command::producer::admit_retained_tool_producer(

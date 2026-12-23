@@ -1,0 +1,257 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/cad/cad/v1/spatial-attribute.json",
+  "title": "CAD Spatial Attribute",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "label",
+    "description",
+    "field",
+    "targets",
+    "value"
+  ],
+  "properties": {
+    "schema": {
+      "const": "spatial.attribute"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9.]*$"
+    },
+    "version": {
+      "type": "string"
+    },
+    "label": {
+      "$ref": "#/definitions/localizedLabel"
+    },
+    "description": {
+      "$ref": "#/definitions/localizedLabel"
+    },
+    "field": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*$"
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "vertex",
+          "edge",
+          "wire",
+          "face",
+          "shell",
+          "solid",
+          "anchor",
+          "object"
+        ]
+      }
+    },
+    "value": {
+      "$ref": "#/definitions/value"
+    },
+    "geometrySelector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kinds"
+      ],
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "vertex",
+              "edge",
+              "wire",
+              "face",
+              "shell",
+              "solid",
+              "anchor",
+              "object"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "texts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "localizedLabel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "native",
+        "reuse"
+      ],
+      "properties": {
+        "native": {
+          "$ref": "#/definitions/texts"
+        },
+        "reuse": {
+          "$ref": "#/definitions/texts"
+        }
+      }
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "unit",
+            "minimum",
+            "maximum"
+          ],
+          "properties": {
+            "kind": {
+              "const": "number"
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minimum": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
+            },
+            "integer": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "string"
+            },
+            "options": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "optionLabels": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/definitions/localizedLabel"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "boolean"
+            },
+            "allowedValues": {
+              "type": "array",
+              "items": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "length",
+            "unit"
+          ],
+          "properties": {
+            "kind": {
+              "const": "vector"
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "keys",
+            "values"
+          ],
+          "properties": {
+            "kind": {
+              "const": "record"
+            },
+            "keys": {
+              "type": "object"
+            },
+            "values": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "variants"
+          ],
+          "properties": {
+            "kind": {
+              "const": "oneOf"
+            },
+            "variants": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/definitions/value"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

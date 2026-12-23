@@ -25,6 +25,10 @@ pub use inflate_state::*;
 mod inflater;
 pub use inflater::*;
 
+#[path = "🚰️inflater/🏃️run/🦀️.rs"]
+mod inflate_run;
+pub use inflate_run::*;
+
 #[path = "📤️deflate-encoder/🦀️.rs"]
 mod deflate_encoder;
 pub use deflate_encoder::*;

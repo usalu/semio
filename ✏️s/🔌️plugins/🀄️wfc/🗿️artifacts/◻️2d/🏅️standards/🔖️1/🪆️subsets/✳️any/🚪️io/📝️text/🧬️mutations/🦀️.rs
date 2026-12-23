@@ -32,6 +32,9 @@ use crate::schema::mutations::move_slot::MoveSlot;
 use crate::schema::mutations::pin_slot::PinSlot;
 use crate::schema::mutations::resize_slot::ResizeSlot;
 use crate::schema::mutations::restrict_slot::RestrictSlot;
+use crate::schema::mutations::set_slot_pins::SetSlotPins;
+use crate::schema::mutations::set_slot_restrictions::SetSlotRestrictions;
+use crate::schema::mutations::replace_content::ReplaceContent;
 use crate::schema::mutations::set_slot_positions::{SetSlotPositions, Wfc2dSlotPosition};
 use crate::schema::mutations::unpin_slot::UnpinSlot;
 use crate::schema::mutations::Wfc2dMutation;
@@ -129,6 +132,18 @@ pub enum Wfc2dOperationDsl {
         id: String,
         tile_ids: Vec<String>,
     },
+    SetSlotPins {
+        layout: String,
+        pins: String,
+    },
+    ReplaceContent {
+        content: semio_framework_value::DslValue,
+    },
+    SetSlotRestrictions {
+        layout: String,
+        tile_sets: String,
+        slots: String,
+    },
 }
 
 pub fn operation_to_dsl(operation: &Wfc2dMutation) -> Wfc2dOperationDsl {
@@ -159,6 +174,9 @@ pub fn operation_to_dsl(operation: &Wfc2dMutation) -> Wfc2dOperationDsl {
         Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }) => Wfc2dOperationDsl::ChangeRule { id: id.clone(), tile_a_id: tile_a_id.clone(), tile_b_id: tile_b_id.clone(), relation: relation.clone(), allowed: *allowed },
         Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }) => Wfc2dOperationDsl::ChangeEdgeRelation { id: id.clone(), relation: relation.clone() },
         Wfc2dMutation::RestrictSlot(RestrictSlot { id, tile_ids }) => Wfc2dOperationDsl::RestrictSlot { id: id.clone(), tile_ids: tile_ids.clone() },
+        Wfc2dMutation::SetSlotPins(SetSlotPins { layout, pins }) => Wfc2dOperationDsl::SetSlotPins { layout: layout.clone(), pins: pins.clone() },
+        Wfc2dMutation::ReplaceContent(ReplaceContent { content }) => Wfc2dOperationDsl::ReplaceContent { content: semio_framework_value::ToValue::to_value(content) },
+        Wfc2dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }) => Wfc2dOperationDsl::SetSlotRestrictions { layout: layout.clone(), tile_sets: tile_sets.clone(), slots: slots.clone() },
     }
 }
 
@@ -198,6 +216,11 @@ pub fn operation_from_dsl(operation: Wfc2dOperationDsl) -> Result<Wfc2dMutation,
         Wfc2dOperationDsl::ChangeRule { id, tile_a_id, tile_b_id, relation, allowed } => Wfc2dMutation::ChangeRule(ChangeRule { id, tile_a_id, tile_b_id, relation, allowed }),
         Wfc2dOperationDsl::ChangeEdgeRelation { id, relation } => Wfc2dMutation::ChangeEdgeRelation(ChangeEdgeRelation { id, relation }),
         Wfc2dOperationDsl::RestrictSlot { id, tile_ids } => Wfc2dMutation::RestrictSlot(RestrictSlot { id, tile_ids }),
+        Wfc2dOperationDsl::SetSlotPins { layout, pins } => Wfc2dMutation::SetSlotPins(SetSlotPins { layout, pins }),
+        Wfc2dOperationDsl::SetSlotRestrictions { layout, tile_sets, slots } => Wfc2dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }),
+        Wfc2dOperationDsl::ReplaceContent { content } => Wfc2dMutation::ReplaceContent(ReplaceContent {
+            content: semio_framework_value::FromValue::from_value(content).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid document content: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+        }),
     })
 }
 //#endregion 🔖️OpTextMirror

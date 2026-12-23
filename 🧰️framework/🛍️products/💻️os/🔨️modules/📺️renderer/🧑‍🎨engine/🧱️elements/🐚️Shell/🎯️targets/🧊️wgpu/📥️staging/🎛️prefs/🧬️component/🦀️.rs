@@ -17,6 +17,8 @@ pub struct PrefsState {
     pub driver_draft: Option<OsUiDriver>,
     /// 🚗️ React's `driverSaveLabel`, cleared after a successful save.
     pub driver_save_label: String,
+    /// 🔍️ The search of the shortcut overview.
+    pub shortcut_query: String,
     /// 🎨️ The unsaved theme document this session is editing — React's `uiThemeDraft`
     /// (`SET_UI_THEME_DRAFT`). `Some` is exactly React's `themeDirty`.
     pub theme_draft: Option<ThemeDocument>,
@@ -27,6 +29,8 @@ pub struct PrefsState {
     /// `framework.settings.mergePolicy` selector writes. `"LaissezFaire" | "Normal" | "Vigilant"`,
     /// React's own option values.
     pub merge_policy: String,
+    /// 🍔️ Whether this device hides the menu bar, the local-only field `os.shell.menu-bar`.
+    pub menu_bar_hidden: bool,
     /// 📤️ Whether a theme IMPORT picker is parked for the gesture lane — a picker is gated on
     /// user activation, so it rides the same narrow door `pending_file_opens` does.
     pub pending_theme_import: bool,

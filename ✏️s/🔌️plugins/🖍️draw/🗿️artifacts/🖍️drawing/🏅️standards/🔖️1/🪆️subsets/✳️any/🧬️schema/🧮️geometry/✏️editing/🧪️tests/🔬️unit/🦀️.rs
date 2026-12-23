@@ -21,14 +21,12 @@ fn path_algorithms_shared_cases_and_semantic_undo() {
 }
 
 #[test]
-fn path_simplification_work_grants_and_cancellation() {
-    let mut source=vec![PathSegment::Move {to:[0.0,0.0]}];source.extend((0..200).map(|index|PathSegment::Line {to:[f64::from(index+1),f64::from(index%2)]}));
-    for phase in [simplify::PathSimplifyPhase::Scanning,simplify::PathSimplifyPhase::Reducing,simplify::PathSimplifyPhase::Building,simplify::PathSimplifyPhase::Complete] {
-        let mut job=simplify::PathSimplifyJob::new(source.clone(),0.1).unwrap();let mut work=0;let mut reached=false;
-        assert!(job.result().is_err());
-        for _ in 0..100000 {let progress=job.advance(1).unwrap();assert!(progress.work-work<=1);work=progress.work;if progress.phase==phase {reached=true;break;}}
-        assert!(reached);job.cancel();assert!(job.result().is_err());assert!(job.advance(1).is_err());
-    }
+fn batched_node_modes_equal_one_edit_per_node_from_the_last() {
+    let square = vec![PathSegment::Move {to:[0.0,0.0]},PathSegment::Line {to:[10.0,0.0]},PathSegment::Line {to:[10.0,10.0]},PathSegment::Line {to:[0.0,10.0]},PathSegment::Close];
+    let batched = edit_path(&square,&PathEdit::Nodes {indices:vec![1,2,0,2],mode:NodeMode::Smooth}).unwrap();
+    let single = [2,1,0].into_iter().fold(square.clone(),|current,index|edit_path(&current,&PathEdit::Node {index,mode:NodeMode::Smooth}).unwrap());
+    assert_eq!(batched,single);
+    assert!(edit_path(&square,&PathEdit::Nodes {indices:vec![1,4],mode:NodeMode::Smooth}).is_err());
 }
 
 fn assert_geometry(actual: &serde_json::Value, expected: &serde_json::Value) {

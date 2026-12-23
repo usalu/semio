@@ -22,7 +22,7 @@ pub fn label() -> LocalizedLabel {
 }
 
 fn slot(id: &str, x: f64, y: f64, pinned: Option<&str>) -> Wfc2dSlot {
-    Wfc2dSlot { id: id.into(), x, y, width: 2.0, height: 2.0, pinned_tile_id: pinned.map(str::to_string) }
+    Wfc2dSlot { id: id.into(), x, y, width: 2.0, height: 2.0, pinned_tile_id: pinned.map(str::to_string), allowed_tile_ids: Vec::new() }
 }
 
 fn edge(id: &str, from: &str, to: &str, relation: &str) -> Wfc2dSlotEdge {

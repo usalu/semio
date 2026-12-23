@@ -9,7 +9,7 @@ use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::di
 #[value(default)]
 pub struct DimensionPatch {
     #[value(skip_serializing_if = "Option::is_none")]
-    pub storey: Option<String>,
+    pub on: Option<AnnotationHost>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub anchors: Option<Vec<AnnotationAnchor>>,
     #[value(skip_serializing_if = "Option::is_none")]
@@ -26,13 +26,13 @@ pub struct DimensionPatch {
 
 impl Patch<Dimension> for DimensionPatch {
     fn write(&self, base: &Dimension) -> Dimension {
-        Dimension { storey: take(&self.storey, &base.storey), anchors: take(&self.anchors, &base.anchors), angle: take(&self.angle, &base.angle), offset: take(&self.offset, &base.offset), style: take(&self.style, &base.style), lock: take_assigned(&self.lock, &base.lock), name: take(&self.name, &base.name) }
+        Dimension { on: take(&self.on, &base.on), anchors: take(&self.anchors, &base.anchors), angle: take(&self.angle, &base.angle), offset: take(&self.offset, &base.offset), style: take(&self.style, &base.style), lock: take_assigned(&self.lock, &base.lock), name: take(&self.name, &base.name) }
     }
     fn restoring(&self, base: &Dimension) -> Self {
-        Self { storey: restore(&self.storey, &base.storey), anchors: restore(&self.anchors, &base.anchors), angle: restore(&self.angle, &base.angle), offset: restore(&self.offset, &base.offset), style: restore(&self.style, &base.style), lock: restore_assigned(&self.lock, &base.lock), name: restore(&self.name, &base.name) }
+        Self { on: restore(&self.on, &base.on), anchors: restore(&self.anchors, &base.anchors), angle: restore(&self.angle, &base.angle), offset: restore(&self.offset, &base.offset), style: restore(&self.style, &base.style), lock: restore_assigned(&self.lock, &base.lock), name: restore(&self.name, &base.name) }
     }
     fn merge(&mut self, later: Self) {
-        merge_slot(&mut self.storey, later.storey);
+        merge_slot(&mut self.on, later.on);
         merge_slot(&mut self.anchors, later.anchors);
         merge_slot(&mut self.angle, later.angle);
         merge_slot(&mut self.offset, later.offset);
@@ -41,12 +41,12 @@ impl Patch<Dimension> for DimensionPatch {
         merge_slot(&mut self.name, later.name);
     }
     fn minimal(&self, base: &Dimension) -> Self {
-        Self { storey: changed(&self.storey, &base.storey), anchors: changed(&self.anchors, &base.anchors), angle: changed(&self.angle, &base.angle), offset: changed(&self.offset, &base.offset), style: changed(&self.style, &base.style), lock: changed_assigned(&self.lock, &base.lock), name: changed(&self.name, &base.name) }
+        Self { on: changed(&self.on, &base.on), anchors: changed(&self.anchors, &base.anchors), angle: changed(&self.angle, &base.angle), offset: changed(&self.offset, &base.offset), style: changed(&self.style, &base.style), lock: changed_assigned(&self.lock, &base.lock), name: changed(&self.name, &base.name) }
     }
     fn touched(&self) -> Vec<String> {
         let mut out = Vec::new();
-        if self.storey.is_some() {
-            out.push("storey".to_string());
+        if self.on.is_some() {
+            out.push("on".to_string());
         }
         if self.anchors.is_some() {
             out.push("anchors".to_string());
@@ -78,7 +78,7 @@ impl Patch<Dimension> for DimensionPatch {
 #[value(default)]
 pub struct TagPatch {
     #[value(skip_serializing_if = "Option::is_none")]
-    pub storey: Option<String>,
+    pub on: Option<AnnotationHost>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub element: Option<String>,
     #[value(skip_serializing_if = "Option::is_none")]
@@ -91,25 +91,25 @@ pub struct TagPatch {
 
 impl Patch<Tag> for TagPatch {
     fn write(&self, base: &Tag) -> Tag {
-        Tag { storey: take(&self.storey, &base.storey), element: take(&self.element, &base.element), category: take(&self.category, &base.category), offset: take(&self.offset, &base.offset), style: take(&self.style, &base.style) }
+        Tag { on: take(&self.on, &base.on), element: take(&self.element, &base.element), category: take(&self.category, &base.category), offset: take(&self.offset, &base.offset), style: take(&self.style, &base.style) }
     }
     fn restoring(&self, base: &Tag) -> Self {
-        Self { storey: restore(&self.storey, &base.storey), element: restore(&self.element, &base.element), category: restore(&self.category, &base.category), offset: restore(&self.offset, &base.offset), style: restore(&self.style, &base.style) }
+        Self { on: restore(&self.on, &base.on), element: restore(&self.element, &base.element), category: restore(&self.category, &base.category), offset: restore(&self.offset, &base.offset), style: restore(&self.style, &base.style) }
     }
     fn merge(&mut self, later: Self) {
-        merge_slot(&mut self.storey, later.storey);
+        merge_slot(&mut self.on, later.on);
         merge_slot(&mut self.element, later.element);
         merge_slot(&mut self.category, later.category);
         merge_slot(&mut self.offset, later.offset);
         merge_slot(&mut self.style, later.style);
     }
     fn minimal(&self, base: &Tag) -> Self {
-        Self { storey: changed(&self.storey, &base.storey), element: changed(&self.element, &base.element), category: changed(&self.category, &base.category), offset: changed(&self.offset, &base.offset), style: changed(&self.style, &base.style) }
+        Self { on: changed(&self.on, &base.on), element: changed(&self.element, &base.element), category: changed(&self.category, &base.category), offset: changed(&self.offset, &base.offset), style: changed(&self.style, &base.style) }
     }
     fn touched(&self) -> Vec<String> {
         let mut out = Vec::new();
-        if self.storey.is_some() {
-            out.push("storey".to_string());
+        if self.on.is_some() {
+            out.push("on".to_string());
         }
         if self.element.is_some() {
             out.push("element".to_string());
@@ -135,7 +135,7 @@ impl Patch<Tag> for TagPatch {
 #[value(default)]
 pub struct TextNotePatch {
     #[value(skip_serializing_if = "Option::is_none")]
-    pub storey: Option<String>,
+    pub on: Option<AnnotationHost>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub position: Option<Point2>,
     #[value(skip_serializing_if = "Option::is_none")]
@@ -148,25 +148,25 @@ pub struct TextNotePatch {
 
 impl Patch<TextNote> for TextNotePatch {
     fn write(&self, base: &TextNote) -> TextNote {
-        TextNote { storey: take(&self.storey, &base.storey), position: take(&self.position, &base.position), text: take(&self.text, &base.text), rotation: take(&self.rotation, &base.rotation), style: take(&self.style, &base.style) }
+        TextNote { on: take(&self.on, &base.on), position: take(&self.position, &base.position), text: take(&self.text, &base.text), rotation: take(&self.rotation, &base.rotation), style: take(&self.style, &base.style) }
     }
     fn restoring(&self, base: &TextNote) -> Self {
-        Self { storey: restore(&self.storey, &base.storey), position: restore(&self.position, &base.position), text: restore(&self.text, &base.text), rotation: restore(&self.rotation, &base.rotation), style: restore(&self.style, &base.style) }
+        Self { on: restore(&self.on, &base.on), position: restore(&self.position, &base.position), text: restore(&self.text, &base.text), rotation: restore(&self.rotation, &base.rotation), style: restore(&self.style, &base.style) }
     }
     fn merge(&mut self, later: Self) {
-        merge_slot(&mut self.storey, later.storey);
+        merge_slot(&mut self.on, later.on);
         merge_slot(&mut self.position, later.position);
         merge_slot(&mut self.text, later.text);
         merge_slot(&mut self.rotation, later.rotation);
         merge_slot(&mut self.style, later.style);
     }
     fn minimal(&self, base: &TextNote) -> Self {
-        Self { storey: changed(&self.storey, &base.storey), position: changed(&self.position, &base.position), text: changed(&self.text, &base.text), rotation: changed(&self.rotation, &base.rotation), style: changed(&self.style, &base.style) }
+        Self { on: changed(&self.on, &base.on), position: changed(&self.position, &base.position), text: changed(&self.text, &base.text), rotation: changed(&self.rotation, &base.rotation), style: changed(&self.style, &base.style) }
     }
     fn touched(&self) -> Vec<String> {
         let mut out = Vec::new();
-        if self.storey.is_some() {
-            out.push("storey".to_string());
+        if self.on.is_some() {
+            out.push("on".to_string());
         }
         if self.position.is_some() {
             out.push("position".to_string());
@@ -192,7 +192,7 @@ impl Patch<TextNote> for TextNotePatch {
 #[value(default)]
 pub struct LeaderPatch {
     #[value(skip_serializing_if = "Option::is_none")]
-    pub storey: Option<String>,
+    pub on: Option<AnnotationHost>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub anchor: Option<AnnotationAnchor>,
     #[value(skip_serializing_if = "Option::is_none")]
@@ -205,25 +205,25 @@ pub struct LeaderPatch {
 
 impl Patch<Leader> for LeaderPatch {
     fn write(&self, base: &Leader) -> Leader {
-        Leader { storey: take(&self.storey, &base.storey), anchor: take(&self.anchor, &base.anchor), offset: take(&self.offset, &base.offset), text: take(&self.text, &base.text), style: take(&self.style, &base.style) }
+        Leader { on: take(&self.on, &base.on), anchor: take(&self.anchor, &base.anchor), offset: take(&self.offset, &base.offset), text: take(&self.text, &base.text), style: take(&self.style, &base.style) }
     }
     fn restoring(&self, base: &Leader) -> Self {
-        Self { storey: restore(&self.storey, &base.storey), anchor: restore(&self.anchor, &base.anchor), offset: restore(&self.offset, &base.offset), text: restore(&self.text, &base.text), style: restore(&self.style, &base.style) }
+        Self { on: restore(&self.on, &base.on), anchor: restore(&self.anchor, &base.anchor), offset: restore(&self.offset, &base.offset), text: restore(&self.text, &base.text), style: restore(&self.style, &base.style) }
     }
     fn merge(&mut self, later: Self) {
-        merge_slot(&mut self.storey, later.storey);
+        merge_slot(&mut self.on, later.on);
         merge_slot(&mut self.anchor, later.anchor);
         merge_slot(&mut self.offset, later.offset);
         merge_slot(&mut self.text, later.text);
         merge_slot(&mut self.style, later.style);
     }
     fn minimal(&self, base: &Leader) -> Self {
-        Self { storey: changed(&self.storey, &base.storey), anchor: changed(&self.anchor, &base.anchor), offset: changed(&self.offset, &base.offset), text: changed(&self.text, &base.text), style: changed(&self.style, &base.style) }
+        Self { on: changed(&self.on, &base.on), anchor: changed(&self.anchor, &base.anchor), offset: changed(&self.offset, &base.offset), text: changed(&self.text, &base.text), style: changed(&self.style, &base.style) }
     }
     fn touched(&self) -> Vec<String> {
         let mut out = Vec::new();
-        if self.storey.is_some() {
-            out.push("storey".to_string());
+        if self.on.is_some() {
+            out.push("on".to_string());
         }
         if self.anchor.is_some() {
             out.push("anchor".to_string());
@@ -560,7 +560,7 @@ pub struct ViewPatch {
 
 impl Patch<View> for ViewPatch {
     fn write(&self, base: &View) -> View {
-        View { building: take(&self.building, &base.building), name: take(&self.name, &base.name), kind: take(&self.kind, &base.kind), storey: take_assigned(&self.storey, &base.storey), plane: take_assigned(&self.plane, &base.plane), camera: take_assigned(&self.camera, &base.camera), cut_height: take_assigned(&self.cut_height, &base.cut_height), depth: take(&self.depth, &base.depth), crop: take_assigned(&self.crop, &base.crop), hidden: take(&self.hidden, &base.hidden), phase: take_assigned(&self.phase, &base.phase), scale: take(&self.scale, &base.scale), detail: take(&self.detail, &base.detail) }
+        View { detail_of: base.detail_of.clone(), building: take(&self.building, &base.building), name: take(&self.name, &base.name), kind: take(&self.kind, &base.kind), storey: take_assigned(&self.storey, &base.storey), plane: take_assigned(&self.plane, &base.plane), camera: take_assigned(&self.camera, &base.camera), cut_height: take_assigned(&self.cut_height, &base.cut_height), depth: take(&self.depth, &base.depth), crop: take_assigned(&self.crop, &base.crop), hidden: take(&self.hidden, &base.hidden), phase: take_assigned(&self.phase, &base.phase), scale: take(&self.scale, &base.scale), detail: take(&self.detail, &base.detail) }
     }
     fn restoring(&self, base: &View) -> Self {
         Self { building: restore(&self.building, &base.building), name: restore(&self.name, &base.name), kind: restore(&self.kind, &base.kind), storey: restore_assigned(&self.storey, &base.storey), plane: restore_assigned(&self.plane, &base.plane), camera: restore_assigned(&self.camera, &base.camera), cut_height: restore_assigned(&self.cut_height, &base.cut_height), depth: restore(&self.depth, &base.depth), crop: restore_assigned(&self.crop, &base.crop), hidden: restore(&self.hidden, &base.hidden), phase: restore_assigned(&self.phase, &base.phase), scale: restore(&self.scale, &base.scale), detail: restore(&self.detail, &base.detail) }

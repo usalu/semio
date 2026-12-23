@@ -1,0 +1,201 @@
+{
+  "schema": null,
+  "seed": 11,
+  "solver": null,
+  "width": 1,
+  "height": 1,
+  "depth": null,
+  "cellSizesX": {
+    "length": 1,
+    "sizes": [
+      {
+        "index": 0,
+        "size": 2.0
+      }
+    ]
+  },
+  "cellSizesY": {
+    "length": 1,
+    "sizes": []
+  },
+  "cellSizesZ": {
+    "length": null,
+    "sizes": [
+      {
+        "index": 1,
+        "size": 1.0
+      }
+    ]
+  },
+  "periodicX": null,
+  "periodicY": null,
+  "periodicZ": null,
+  "tiles": {
+    "removed": [
+      {
+        "id": "air",
+        "index": 0
+      },
+      {
+        "id": "floor",
+        "index": 1
+      },
+      {
+        "id": "wall",
+        "index": 2
+      }
+    ],
+    "inserted": [
+      {
+        "index": 0,
+        "row": {
+          "id": "air",
+          "weight": 2.0,
+          "media": {
+            "kind": "mesh",
+            "mesh": {
+              "positions": [],
+              "indices": [],
+              "color": {
+                "r": 200,
+                "g": 214,
+                "b": 232,
+                "a": 40
+              }
+            }
+          }
+        }
+      },
+      {
+        "index": 1,
+        "row": {
+          "id": "floor",
+          "weight": 1.0,
+          "media": {
+            "kind": "mesh",
+            "mesh": {
+              "positions": [],
+              "indices": [],
+              "color": {
+                "r": 120,
+                "g": 120,
+                "b": 126,
+                "a": 255
+              }
+            }
+          }
+        }
+      },
+      {
+        "index": 2,
+        "row": {
+          "id": "wall",
+          "weight": 3.0,
+          "media": {
+            "kind": "mesh",
+            "mesh": {
+              "positions": [],
+              "indices": [],
+              "color": {
+                "r": 212,
+                "g": 204,
+                "b": 188,
+                "a": 255
+              }
+            }
+          }
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  },
+  "rules": {
+    "removed": [
+      {
+        "id": "r-right-air-air",
+        "index": 0
+      },
+      {
+        "id": "r-right-wall-wall",
+        "index": 1
+      },
+      {
+        "id": "r-top-floor-wall",
+        "index": 2
+      }
+    ],
+    "inserted": [
+      {
+        "index": 0,
+        "row": {
+          "id": "r-right-air-air",
+          "tileAId": "air",
+          "tileBId": "air",
+          "direction": "RIGHT",
+          "allowed": true
+        }
+      },
+      {
+        "index": 1,
+        "row": {
+          "id": "r-right-wall-wall",
+          "tileAId": "wall",
+          "tileBId": "wall",
+          "direction": "RIGHT",
+          "allowed": true
+        }
+      },
+      {
+        "index": 2,
+        "row": {
+          "id": "r-top-floor-wall",
+          "tileAId": "floor",
+          "tileBId": "wall",
+          "direction": "TOP",
+          "allowed": true
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  },
+  "pinned": {
+    "removed": [
+      {
+        "id": "0:0:0",
+        "index": 0
+      }
+    ],
+    "inserted": [
+      {
+        "index": 0,
+        "row": {
+          "x": 0,
+          "y": 0,
+          "z": 1,
+          "tileId": "air"
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  },
+  "masked": {
+    "removed": [
+      {
+        "id": "1:1:1",
+        "index": 0
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "restricted": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

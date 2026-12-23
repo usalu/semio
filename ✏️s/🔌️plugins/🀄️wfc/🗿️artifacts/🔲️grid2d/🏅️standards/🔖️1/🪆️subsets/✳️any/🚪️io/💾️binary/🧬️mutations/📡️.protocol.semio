@@ -49,3 +49,5 @@ record change-solver tag=17
 field body bytes
 record assign-cells tag=18
 field body bytes
+record replace-content tag=19
+field body bytes

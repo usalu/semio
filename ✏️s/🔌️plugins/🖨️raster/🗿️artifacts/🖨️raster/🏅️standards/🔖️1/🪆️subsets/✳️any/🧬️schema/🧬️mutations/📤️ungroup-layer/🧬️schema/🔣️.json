@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/ungroup-layer/schema.json",
+  "title": "UngroupLayer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mutation", "layerId"],
+  "properties": {
+    "mutation": { "const": "ungroupLayer" },
+    "layerId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": { "en": "Group", "de": "Gruppe" },
+        "description": { "en": "The group to dissolve. Every layer it holds moves to its parent.", "de": "Die aufzulösende Gruppe. Alle enthaltenen Ebenen wandern in die übergeordnete Ebene." },
+        "ref": { "kind": "layer", "domain": "layers", "granularity": "layer" },
+        "group": "target",
+        "order": 10
+      }
+    }
+  }
+}

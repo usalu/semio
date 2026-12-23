@@ -438,6 +438,28 @@
               "directoryName": "📐️sets"
             }
           ]
+        },
+        {
+          "mutationId": "set-shot-sheet",
+          "sourceMutationDirectoryName": "📄️set-shot-sheet",
+          "mutationDirectoryName": "📄️set-shot-sheet",
+          "scenarios": [
+            {
+              "id": "sizes-the-sheet-of-shot-close",
+              "directoryName": "📄️sizes"
+            }
+          ]
+        },
+        {
+          "mutationId": "set-shot-section",
+          "sourceMutationDirectoryName": "🔪️set-shot-section",
+          "mutationDirectoryName": "🔪️set-shot-section",
+          "scenarios": [
+            {
+              "id": "cuts-shot-close-with-a-plan",
+              "directoryName": "🔪️cuts"
+            }
+          ]
         }
       ],
       "kinds": [
@@ -474,7 +496,9 @@
         "change-scene-material-roughness",
         "set-shot-drawing",
         "patch-shot-camera",
-        "set-shot-auto-fit"
+        "set-shot-auto-fit",
+        "set-shot-sheet",
+        "set-shot-section"
       ]
     }
   ],
@@ -1182,6 +1206,48 @@
             "operation": "set-shot-auto-fit",
             "bridgeVersion": 1,
             "variant": "SetShotAutoFit"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "shooting-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "set-shot-sheet",
+          "capability": "shooting-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "set-shot-sheet",
+            "bridgeVersion": 1,
+            "variant": "SetShotSheet"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "shooting-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "set-shot-section",
+          "capability": "shooting-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "set-shot-section",
+            "bridgeVersion": 1,
+            "variant": "SetShotSection"
           },
           "oracleRequirements": [
             {

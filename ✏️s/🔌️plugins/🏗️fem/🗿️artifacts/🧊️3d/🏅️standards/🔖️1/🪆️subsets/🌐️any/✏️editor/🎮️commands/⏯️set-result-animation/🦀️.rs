@@ -2,7 +2,8 @@
 //! ⏯️ Fem3d play app command — `result-animation`: the fem 3d results window as a [`FemPlaybackTransport`]. The
 //! (`semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation`).
 
-use semio_s_fem_app_surface::FemResultsAnimation;
+use semio_s_fem_app_surface::FemPlaybackPatch;
+use semio_s_fem_app_surface::FemPlaybackSettings;
 use semio_s_artifact_fem_3d_editor_results_window::editor::fem3d::modes::edit::windows::results;
 use semio_s_artifact_fem_3d_mutations::standards::v1::subsets::any::schema::mutations::Fem3dMutation;
 use semio_plugin::ArtifactView;
@@ -39,11 +40,11 @@ impl FemPlaybackTransport for Fem3dResultsPlayback {
         results::config::current(cfg)
     }
 
-    fn animation(config: &Self::Config) -> FemResultsAnimation {
+    fn settings(config: &Self::Config) -> FemPlaybackSettings {
         config.animation
     }
 
-    fn with_animation(config: &Self::Config, animation: FemResultsAnimation) -> Self::Config {
+    fn with_settings(config: &Self::Config, animation: FemPlaybackSettings) -> Self::Config {
         Self::Config { animation, ..config.clone() }
     }
 
@@ -51,8 +52,8 @@ impl FemPlaybackTransport for Fem3dResultsPlayback {
         results::config::addressed_window_id(cfg, view, requested)
     }
 
-    fn addressed_animation(window_id: &str, animation: FemResultsAnimation) -> WindowConfigMutation {
-        results::config::addressed_animation(window_id, animation)
+    fn addressed_playback(window_id: &str, patch: FemPlaybackPatch) -> WindowConfigMutation {
+        results::config::addressed_playback(window_id, patch)
     }
 
     fn captured(cfg: &ConfigView<'_, NoConfig>) -> Option<Self::Config> {

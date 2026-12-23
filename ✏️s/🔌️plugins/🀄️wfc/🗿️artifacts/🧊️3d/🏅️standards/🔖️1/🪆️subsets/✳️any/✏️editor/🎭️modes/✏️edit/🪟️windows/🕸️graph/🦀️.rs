@@ -28,6 +28,7 @@ use semio_plugin::ActionKind;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::NodeGraphEdgeRecord;
+use semio_ui_declaration::ui::NodeGraphInteractionDomain;
 use semio_plugin::NodeGraphNodeRecord;
 use semio_plugin::NodeGraphPortRecord;
 use semio_plugin::NodeGraphScene;
@@ -35,6 +36,7 @@ use semio_plugin::SurfaceKind;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::WindowKindDefinition;
 use semio_plugin::WindowOptions;
+use std::collections::{BTreeMap, BTreeSet};
 use store::Viewport2d;
 
 //#region 🔖️Constants
@@ -42,6 +44,8 @@ use store::Viewport2d;
 pub const WFC_GRAPH_WINDOW: &str = "wfc-graph";
 pub const WFC_GRAPH_BODY: &str = "wfc.graph";
 const WFC_GRAPH_SURFACE: &str = "wfc.graph";
+/// 🎯️ The interaction domain the canvas picks into.
+pub const WFC_GRAPH_DOMAIN: &str = "slot";
 /// 🔌️ The single in/out port pair every slot node carries.
 pub const WFC_GRAPH_PORT_IN: &str = "adjacent-in";
 pub const WFC_GRAPH_PORT_OUT: &str = "adjacent-out";
@@ -89,6 +93,31 @@ impl Default for GraphCamera {
     }
 }
 //#endregion 🔖️View
+
+//#region 🔖️Run
+/// 🚦️ Where the solve shown on the canvas stands.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum GraphRunPhase {
+    #[default]
+    Idle,
+    Solving,
+    Paused,
+    Finished,
+}
+
+/// 🖍️ What the solve says about the slots, by slot id: the tile it collapsed to or the candidates still open, the slot
+/// decided last, the slots the wave narrowed, the contradiction and the undone choices.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct GraphRun {
+    pub phase: GraphRunPhase,
+    pub collapsed: BTreeMap<String, String>,
+    pub open: BTreeMap<String, u32>,
+    pub active: Option<String>,
+    pub wave: BTreeSet<String>,
+    pub conflict: Option<String>,
+    pub undone: BTreeSet<String>,
+}
+//#endregion 🔖️Run
 
 //#region 🔖️Definition
 /// 🏷️ One command row plus the argument form the Actions pane stages for it. A verb that names an
@@ -186,7 +215,7 @@ pub fn commands() -> Vec<CommandDefinition> {
                 ActionArgDef::text("relation", LocalizedLabel::native("Relation", "Relation")),
             ]),
             command("disconnect-slots", "Disconnect Slots", "Slots trennen", vec![ActionArgDef::text("id", LocalizedLabel::native("Adjacency", "Nachbarschaft")).required()]),
-            command("pin-slot", "Pin Slot", "Slot festlegen", vec![slot_arg(), ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel"))]),
+            command("pin-slot", "Pin Slot", "Slot anheften", vec![slot_arg(), ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel"))]),
             command("unpin-slot", "Unpin Slot", "Slot freigeben", vec![slot_arg()]),
             command("change-seed", "Change Seed", "Seed ändern", vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).default_value(&0.0)]),
             command("change-solver", "Change Solver", "Solver ändern", solver_args()),
@@ -199,19 +228,69 @@ pub fn commands() -> Vec<CommandDefinition> {
 //#endregion 🔖️Definition
 
 //#region 🔖️Projection
-/// 🏷️ A node's caption: the slot id, plus the pinned tile when the author fixed one. Kept short on
-/// purpose — a window body's owned text is capacity-bounded, and one oversized admission fails the
-/// WHOLE surface refresh, not just this row.
-fn node_label(slot: &GraphSlotView) -> String {
-    let mut label = match &slot.pinned_tile_id {
-        Some(tile) => format!("{} 📌 {tile}", slot.id),
-        None => slot.id.clone(),
-    };
+/// 🏷️ A node's caption: the slot id and its state in words, never by colour alone. Kept short on purpose: a window
+/// body's owned text is capacity-bounded, and one oversized admission fails the WHOLE surface refresh, not just this row.
+fn node_label(slot: &GraphSlotView, run: &GraphRun, locale: semio_ui_locale::Locale) -> String {
+    let word = |en, de| semio_plugin::surface_name(locale, en, de);
+    let mut label = slot.id.clone();
+    if run.conflict.as_ref() == Some(&slot.id) {
+        label = format!("{label} · {}", word("Contradiction", "Widerspruch"));
+    } else if let Some(tile) = &slot.pinned_tile_id {
+        label = format!("{label} · 📌 {}: {tile}", word("Pinned", "Angeheftet"));
+    } else if let Some(tile) = run.collapsed.get(&slot.id) {
+        label = format!("{label} · {}: {tile}", word("Collapsed", "Festgelegt"));
+    } else if let Some(count) = run.open.get(&slot.id) {
+        label = format!("{label} · {}: {count}", word("Candidates", "Kandidaten"));
+    }
+    if run.active.as_ref() == Some(&slot.id) {
+        label = format!("▶ {label} · {}", word("just decided", "gerade entschieden"));
+    }
+    if run.undone.contains(&slot.id) {
+        label = format!("{label} · {}", word("undone", "zurückgenommen"));
+    }
     if label.len() > 96 {
-        label.truncate(93);
+        label.truncate((0..=93).rev().find(|at| label.is_char_boundary(*at)).unwrap_or(0));
         label.push_str("...");
     }
     label
+}
+
+/// 📶️ The `status_json` the node graph reads its status badges from; `None` when no slot has one.
+pub fn status_json(run: &GraphRun, locale: semio_ui_locale::Locale) -> Option<String> {
+    let mut rows = serde_json::Map::new();
+    for slot in &run.wave {
+        rows.insert(slot.clone(), serde_json::json!({ "status": "queued" }));
+    }
+    if let Some(slot) = &run.active {
+        rows.insert(slot.clone(), serde_json::json!({ "status": "computing" }));
+    }
+    if let Some(slot) = &run.conflict {
+        rows.insert(slot.clone(), serde_json::json!({ "status": "error", "message": semio_plugin::surface_name(locale, "No candidate is left.", "Kein Kandidat ist übrig.") }));
+    }
+    (!rows.is_empty()).then(|| serde_json::Value::Object(rows).to_string())
+}
+
+/// 📰️ The line above the canvas: where the run stands, how far it is and which slot it decided last.
+pub fn run_caption(view: &impl SlotGraphView, run: &GraphRun, locale: semio_ui_locale::Locale) -> String {
+    let word = |en, de| semio_plugin::surface_name(locale, en, de);
+    let slots = view.graph_slots();
+    let pinned = slots.iter().filter(|slot| slot.pinned_tile_id.is_some()).count();
+    let collapsed = slots.iter().filter(|slot| slot.pinned_tile_id.is_none() && run.collapsed.contains_key(&slot.id)).count();
+    let phase = if run.conflict.is_some() {
+        word("Contradiction", "Widerspruch")
+    } else {
+        match run.phase {
+            GraphRunPhase::Idle => word("No run", "Kein Lauf"),
+            GraphRunPhase::Solving => word("Solving", "Löst"),
+            GraphRunPhase::Paused => word("Paused", "Pausiert"),
+            GraphRunPhase::Finished => word("Finished", "Fertig"),
+        }
+    };
+    let mut caption = format!("{phase} · {}: {collapsed} · {}: {pinned} · {}: {}", word("Collapsed", "Festgelegt"), word("Pinned", "Angeheftet"), word("Slots", "Slots"), slots.len());
+    if let Some(slot) = &run.active {
+        caption = format!("{caption} · {}: {slot}", word("last", "zuletzt"));
+    }
+    caption
 }
 
 fn port(node_id: &str, port_id: &str, label: &str) -> NodeGraphPortRecord {
@@ -220,13 +299,13 @@ fn port(node_id: &str, port_id: &str, label: &str) -> NodeGraphPortRecord {
 
 /// 🕸️ Projects a slot graph onto the canvas' own record types — one node per slot at its authored
 /// rectangle, one edge per adjacency.
-pub fn graph_records(view: &impl SlotGraphView) -> (Vec<NodeGraphNodeRecord>, Vec<NodeGraphEdgeRecord>) {
+pub fn graph_records(view: &impl SlotGraphView, run: &GraphRun, locale: semio_ui_locale::Locale) -> (Vec<NodeGraphNodeRecord>, Vec<NodeGraphEdgeRecord>) {
     let slots = view.graph_slots();
     let nodes: Vec<NodeGraphNodeRecord> = slots
         .iter()
         .map(|slot| NodeGraphNodeRecord {
             id: slot.id.clone(),
-            label: Some(node_label(slot)),
+            label: Some(node_label(slot, run, locale)),
             x: slot.x,
             y: slot.y,
             width: if slot.width > 0.0 { slot.width } else { 1.0 },
@@ -254,18 +333,29 @@ pub fn graph_records(view: &impl SlotGraphView) -> (Vec<NodeGraphNodeRecord>, Ve
 //#endregion 🔖️Projection
 
 //#region 🔖️Render
-/// 🕹️ Renders the editable slot graph. `selection` is the ids the shell currently holds picked, so a
-/// `pin-slot`/`delete-slot` invocation has a target without the window owning selection state.
-pub fn render(view: &impl SlotGraphView, camera: GraphCamera, selection: &[String], locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
-    let (nodes, edges) = graph_records(view);
+/// 🕹️ Renders the editable slot graph in the shared domain. `selection` holds the picked targets, `slot:<id>` and
+/// `edge:<id>`, so every pane highlights the same things without the window owning selection state.
+pub fn render(view: &impl SlotGraphView, camera: GraphCamera, selection: &[String], run: &GraphRun, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+    use semio_ui_contract::*;
+    let (nodes, edges) = graph_records(view, run, locale);
     let viewport = Viewport2d { x: camera.x, y: camera.y, zoom: camera.zoom };
-    scene_surface(
+    let picked = |prefix: &str| selection.iter().filter_map(|target| target.strip_prefix(prefix).map(str::to_string)).collect::<Vec<_>>();
+    let domain = NodeGraphInteractionDomain { id: WFC_GRAPH_DOMAIN.into(), node_target_prefix: "slot:".into(), edge_target_prefix: "edge:".into(), handle_target_prefix: "port:".into() };
+    let scene = scene_surface(
         WFC_GRAPH_SURFACE,
         semio_ui_contract::SurfaceKind::NodeGraph,
-        &NodeGraphScene { editable: Some(true), selection: selection.to_vec(), ..NodeGraphScene::base(nodes, edges, viewport) },
+        &NodeGraphScene { editable: Some(true), selection: picked("slot:"), highlighted: picked("edge:"), interaction_domain: Some(domain), status_json: status_json(run, locale), ..NodeGraphScene::base(nodes, edges, viewport) },
         semio_plugin::surface_name(locale, "Slot graph", "Slot-Graph"),
         None,
-    )
+    )?;
+    let message = run_caption(view, run, locale);
+    let caption = text(Label::try_from(message.as_str()).map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.status.label"))?)
+        .try_id("wfc.graph.status").map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.status.id"))?
+        .try_label(message.as_str()).map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.status.aria"))?
+        .try_build().map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.status.build"))?;
+    column().try_id("wfc.graph.body").map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.body.id"))?
+        .try_children(vec![caption, scene]).map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.body.children"))?
+        .try_build().map_err(|_| semio_plugin::ui_assembly_error("wfc-graph.body.build"))
 }
 //#endregion 🔖️Render
 

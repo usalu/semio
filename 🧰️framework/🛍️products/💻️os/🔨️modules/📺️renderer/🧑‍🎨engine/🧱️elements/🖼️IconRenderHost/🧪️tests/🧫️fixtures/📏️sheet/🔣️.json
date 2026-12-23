@@ -1,0 +1,58 @@
+{
+  "schema": "semio.icon-render.sheet.v1",
+  "cases": [
+    {
+      "name": "screen",
+      "width": 1200,
+      "height": 900,
+      "millimetres": [
+        317.5,
+        238.125
+      ],
+      "pixelsPerMetre": 3780,
+      "lineScale": 1
+    },
+    {
+      "name": "print",
+      "width": 1200,
+      "height": 900,
+      "resolution": 300,
+      "scale": 100,
+      "millimetres": [
+        101.6,
+        76.2
+      ],
+      "pixelsPerMetre": 11811,
+      "lineScale": 3.125,
+      "pixelsPerModelUnit": 118.11023622047244
+    },
+    {
+      "name": "coarse",
+      "width": 96,
+      "height": 64,
+      "resolution": 48,
+      "scale": 50,
+      "millimetres": [
+        50.8,
+        33.867
+      ],
+      "pixelsPerMetre": 1890,
+      "lineScale": 0.5,
+      "pixelsPerModelUnit": 37.79527559055118
+    }
+  ],
+  "rejected": [
+    {
+      "resolution": 0
+    },
+    {
+      "resolution": 2401
+    },
+    {
+      "scale": 0
+    },
+    {
+      "scale": 1000001
+    }
+  ]
+}

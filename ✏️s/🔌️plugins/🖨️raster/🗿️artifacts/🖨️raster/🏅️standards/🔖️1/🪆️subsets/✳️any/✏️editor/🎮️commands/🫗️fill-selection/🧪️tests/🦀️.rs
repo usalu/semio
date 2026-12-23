@@ -20,7 +20,7 @@ fn document(locked: bool, masked: bool) -> RasterSnapshot {
     let identity = r#"{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0}"#;
     let mask = if masked { format!(r#"{{"enabled":true,"invert":false,"linked":true,"transform":{identity},"imageKey":null,"width":null,"height":null}}"#) } else { "null".to_string() };
     semio_framework_pack_json::from_json_str(&format!(
-        r#"{{"schema":"s.raster.raster","id":"fill","title":"Fill","layers":[{{"kind":"pixel","id":"ink","name":"Ink","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":{mask},"width":4,"height":3,"imageKey":null,"locked":{locked}}}]}}"#
+        r#"{{"schema":"s.raster.raster","id":"fill","title":"Fill","canvas":{{"x":-256.0,"y":-256.0,"width":512,"height":512}},"layers":[{{"kind":"pixel","id":"ink","name":"Ink","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":{mask},"width":4,"height":3,"imageKey":null,"locked":{locked}}}]}}"#
     ), semio_framework_pack_json::JsonMemberPolicy::Reject)
     .expect("the fill document decodes")
 }

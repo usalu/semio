@@ -46,7 +46,7 @@ fn named_type(snapshot: &ModelSnapshot, kind: &str, id: &str, field: &str, value
 }
 
 pub fn handle(payload: &SetField, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
-    let listed = widened(doc.snapshot, ctx, &ctx.named(&payload.ids));
+    let listed = widened(doc.snapshot, ctx, &ctx.named(&payload.ids)?);
     let ids: Vec<&String> = if listed.is_empty() { ctx.selected.iter().chain(&ctx.library_selected).collect() } else { listed.iter().collect() };
     if ids.is_empty() {
         return Ok(Emit::default());

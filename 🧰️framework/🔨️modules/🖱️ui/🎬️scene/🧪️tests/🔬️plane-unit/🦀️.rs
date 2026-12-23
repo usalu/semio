@@ -396,9 +396,10 @@ fn paint2d_probe_scene() -> Paint2dScene {
         brush_color: "#e07020".into(),
         brush_hardness: 0.25,
         paint_target:"pixels".into(),mask_value:255,fill_tolerance:24,pixel_selection_json:None,
-        editing_options: Paint2dEditingOptions { filter_kind: "brightness".into(), filter_amount: 0.0, image_grid: Paint2dImageGrid { x: 0, y: 0, width: 512, height: 512, bilinear: true } },selection_cancellation:None, selection_merge: None, composite_window_id: None, composite_camera_json: None,
+        editing_options: Paint2dEditingOptions { filter_kind: "brightness".into(), filter_amount: 0.0, image_grid: Paint2dImageGrid { x: 0, y: 0, width: 512, height: 512, bilinear: true }, view_aids: Default::default(), paint_tools: Default::default() },selection_cancellation:None, selection_merge: None, composite_window_id: None, composite_camera_json: None,
         view_mode: "composite".into(),
         composite_viewport_json: None,
+        text_edit: None,
         lanes: Vec::new(),
     }
 }
@@ -470,4 +471,84 @@ fn paint2d_window_selection_merge_is_projected_and_validated() {
     scene.selection_merge = Some("toggle".into());
     assert!(Paint2dScene::from_value(scene.to_value()).is_err());
     assert!(serde_json::from_value::<Paint2dScene>(serde_json::to_value(&scene).unwrap()).is_err());
+}
+
+//#region 🧱️Canvas2dLayerChunks
+#[test]
+fn canvas2d_layer_chunks_patched_by_key_equal_the_full_picture_after_random_edits() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧱️canvas2d-layer-chunks/🔣️.json")).expect("chunk fixture");
+    let number = |key: &str| contract[key].as_u64().expect("number") as usize;
+    let capacity = number("capacity");
+    for seed in contract["seeds"].as_array().expect("seeds") {
+        let mut state = seed.as_u64().expect("seed");
+        let mut word = move |bound: usize| { state = state * 48271 % 2_147_483_647; state as usize % bound };
+        let mut next = 0usize;
+        let mut record = |word: &mut dyn FnMut(usize) -> usize| {
+            next += 1;
+            (next, word(1000), word(40))
+        };
+        let mut records: Vec<(usize, usize, usize)> = (0..number("records")).map(|_| record(&mut word)).collect();
+        let mut held = std::collections::BTreeMap::<String, String>::new();
+        let (mut resent, mut total) = (0usize, 0usize);
+        for step in 0..number("steps") {
+            match if records.len() < 2 { 0 } else { word(4) } {
+                0 => { let at = word(records.len() + 1); let added = record(&mut word); records.insert(at, added); }
+                1 => { let at = word(records.len()); records[at].1 = word(1000); records[at].2 = word(40); }
+                2 => { let at = word(records.len()); records.remove(at); }
+                _ => { let from = word(records.len()); let moved = records.remove(from); let to = word(records.len() + 1); records.insert(to, moved); }
+            }
+            let payload = format!("[{}]", records.iter().map(|(id, value, label)| format!(r#"{{"id":"layer-{id}","value":{value},"label":"{}"}}"#, "x".repeat(*label))).collect::<Vec<_>>().join(","));
+            let chunks = canvas2d_layer_chunks(&payload, capacity);
+            let mut order = Vec::new();
+            for (key, text) in &chunks {
+                assert!(text.len() <= capacity, "a chunk fits its leaf");
+                assert!(!order.contains(key), "chunk keys are unique");
+                if held.get(key).map(String::as_str) != Some(*text) {
+                    if step > 0 { resent += text.len(); }
+                    held.insert(key.clone(), (*text).to_owned());
+                }
+                order.push(key.clone());
+            }
+            held.retain(|key, _| order.contains(key));
+            let assembled: String = order.iter().map(|key| held[key].as_str()).collect();
+            assert_eq!(assembled, payload);
+            assert_eq!(serde_json::from_str::<Vec<serde_json::Value>>(&assembled).expect("array").len(), records.len());
+            if step > 0 { total += payload.len(); }
+        }
+        assert!((resent as f64) < total as f64 * contract["maximumMeanResentShare"].as_f64().expect("share"), "resent {resent} of {total}");
+    }
+}
+//#endregion 🧱️Canvas2dLayerChunks
+
+/// ⏱️ Guest frame cost of a chunked canvas picture whose records are already encoded per layer.
+#[test]
+#[ignore = "latency bench: run in release with --ignored --nocapture"]
+fn canvas2d_frame_bench() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/⏱️canvas2d-frames/🔣️.json")).unwrap();
+    let capacity = fixture["chunkCapacity"].as_u64().unwrap() as usize;
+    let samples = fixture["samples"].as_u64().unwrap() as usize;
+    let record = |index: usize, x: usize, replaces: bool| format!(r#"{{"id":"layer-{index}","transform":[1,0,0,1,{x},{index}],"segments":[{{"kind":"move","to":[0,0]}},{{"kind":"line","to":[8,0]}},{{"kind":"line","to":[8,8]}},{{"kind":"close"}}],"fill":[0,0,0,1]{}}}"#, if replaces { r#","replaces":true"# } else { "" });
+    for layers in fixture["layers"].as_array().unwrap().iter().map(|layers| layers.as_u64().unwrap() as usize) {
+        let held = (0..layers).map(|index| record(index, 0, false)).collect::<Vec<_>>();
+        for gesture in ["pan", "zoom", "dragOne", "dragAll", "selectAll"] {
+            let mut spent = (0..samples).map(|frame| {
+                let start = std::time::Instant::now();
+                let picture = format!("[{}]", held.join(","));
+                let overlay = match gesture {
+                    "dragOne" => format!("[{}]", record(layers / 2, frame, true)),
+                    "dragAll" => format!("[{}]", (0..layers).map(|index| record(index, frame, true)).collect::<Vec<_>>().join(",")),
+                    _ => format!(r#"[{{"id":"meta","role":"meta","frame":{frame}}}]"#),
+                };
+                std::hint::black_box(semio_ui_scene::canvas2d_layer_chunks(&picture, capacity).len() + semio_ui_scene::canvas2d_layer_chunks(&overlay, capacity).len());
+                start.elapsed().as_secs_f64() * 1000.0
+            }).collect::<Vec<_>>();
+            spent.sort_by(f64::total_cmp);
+            let p95 = spent[(samples * 95 / 100).min(samples - 1)];
+            println!("{layers} {gesture} {p95:.3} ms");
+            let budget = &fixture["budget"];
+            if !cfg!(debug_assertions) && layers as u64 == budget["layers"].as_u64().unwrap() && gesture == budget["gesture"].as_str().unwrap() {
+                assert!(p95 <= budget["frameMs"].as_f64().unwrap(), "{p95}");
+            }
+        }
+    }
 }

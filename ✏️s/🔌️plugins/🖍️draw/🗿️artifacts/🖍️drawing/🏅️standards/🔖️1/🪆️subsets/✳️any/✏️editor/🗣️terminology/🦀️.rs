@@ -3,6 +3,29 @@
 semio_ui_locale::app_labels! {
     /// 🗣️ Complete UI label set for the drawing app; one field per label makes every locale combination compile-checked.
     pub struct DrawingPlayLabels {
+        transform: native_en "Transform", native_de "Transformieren", reuse_en "Transform", reuse_de "Transformieren";
+        reference_point: native_en "Reference Point", native_de "Bezugspunkt", reuse_en "Reference Point", reuse_de "Bezugspunkt";
+        proportion_lock: native_en "Lock Proportions", native_de "Proportionen sperren", reuse_en "Lock Proportions", reuse_de "Proportionen sperren";
+        unit: native_en "Unit", native_de "Einheit", reuse_en "Unit", reuse_de "Einheit";
+        small_step: native_en "Small Nudge Step", native_de "Kleiner Schubschritt", reuse_en "Small Nudge Step", reuse_de "Kleiner Schubschritt";
+        large_step: native_en "Large Nudge Step", native_de "Grosser Schubschritt", reuse_en "Large Nudge Step", reuse_de "Grosser Schubschritt";
+        reference_top_left: native_en "Top Left", native_de "Oben links", reuse_en "Top Left", reuse_de "Oben links";
+        reference_top: native_en "Top", native_de "Oben", reuse_en "Top", reuse_de "Oben";
+        reference_top_right: native_en "Top Right", native_de "Oben rechts", reuse_en "Top Right", reuse_de "Oben rechts";
+        reference_left: native_en "Left", native_de "Links", reuse_en "Left", reuse_de "Links";
+        reference_centre: native_en "Centre", native_de "Mitte", reuse_en "Centre", reuse_de "Mitte";
+        reference_right: native_en "Right", native_de "Rechts", reuse_en "Right", reuse_de "Rechts";
+        reference_bottom_left: native_en "Bottom Left", native_de "Unten links", reuse_en "Bottom Left", reuse_de "Unten links";
+        reference_bottom: native_en "Bottom", native_de "Unten", reuse_en "Bottom", reuse_de "Unten";
+        reference_bottom_right: native_en "Bottom Right", native_de "Unten rechts", reuse_en "Bottom Right", reuse_de "Unten rechts";
+        to_artboard: native_en "to Artboard", native_de "an Zeichenfläche", reuse_en "to Artboard", reuse_de "an Zeichenfläche";
+        to_key: native_en "to First Selected", native_de "am zuerst Gewählten", reuse_en "to First Selected", reuse_de "am zuerst Gewählten";
+        space_horizontal: native_en "Horizontal Spacing", native_de "Horizontaler Abstand", reuse_en "Horizontal Spacing", reuse_de "Horizontaler Abstand";
+        space_vertical: native_en "Vertical Spacing", native_de "Vertikaler Abstand", reuse_en "Vertical Spacing", reuse_de "Vertikaler Abstand";
+        duplicate_again: native_en "Duplicate Again", native_de "Erneut duplizieren", reuse_en "Duplicate Again", reuse_de "Erneut duplizieren";
+        enter_group: native_en "Enter Group", native_de "Gruppe betreten", reuse_en "Enter Group", reuse_de "Gruppe betreten";
+        leave_group: native_en "Leave Group", native_de "Gruppe verlassen", reuse_en "Leave Group", reuse_de "Gruppe verlassen";
+        find_layers: native_en "Select Layers by Name", native_de "Ebenen nach Name wählen", reuse_en "Select Layers by Name", reuse_de "Ebenen nach Name wählen";
         radius_x: native_en "Radius X", native_de "Radius X", reuse_en "Radius X", reuse_de "Radius X";
         radius_y: native_en "Radius Y", native_de "Radius Y", reuse_en "Radius Y", reuse_de "Radius Y";
         polygon_points: native_en "Polygon Points (JSON coordinate pairs)", native_de "Polygonpunkte (JSON-Koordinatenpaare)", reuse_en "Polygon Points (JSON coordinate pairs)", reuse_de "Polygonpunkte (JSON-Koordinatenpaare)";
@@ -28,6 +51,40 @@ semio_ui_locale::app_labels! {
         open_contour: native_en "Open Contour", native_de "Kontur öffnen", reuse_en "Open Contour", reuse_de "Kontur öffnen";
         join_contour: native_en "Join Next Contour", native_de "Mit nächster Kontur verbinden", reuse_en "Join Next Contour", reuse_de "Mit nächster Kontur verbinden";
         convert_to_path: native_en "Convert to Path", native_de "In Pfad umwandeln", reuse_en "Convert to Path", reuse_de "In Pfad umwandeln";
+        join_paths: native_en "Join Paths", native_de "Pfade verbinden", reuse_en "Join Paths", reuse_de "Pfade verbinden";
+        make_compound: native_en "Make Compound Path", native_de "Zusammengesetzten Pfad erstellen", reuse_en "Make Compound Path", reuse_de "Zusammengesetzten Pfad erstellen";
+        release_compound: native_en "Release Compound Path", native_de "Zusammengesetzten Pfad lösen", reuse_en "Release Compound Path", reuse_de "Zusammengesetzten Pfad lösen";
+        attach_text_to_path: native_en "Attach Text to Path", native_de "Text an Pfad binden", reuse_en "Attach Text to Path", reuse_de "Text an Pfad binden";
+        detach_text_from_path: native_en "Detach Text from Path", native_de "Text vom Pfad lösen", reuse_en "Detach Text from Path", reuse_de "Text vom Pfad lösen";
+        paste_in_place: native_en "Paste in Place", native_de "An Originalposition einfügen", reuse_en "Paste in Place", reuse_de "An Originalposition einfügen";
+        paste_in_front: native_en "Paste in Front", native_de "Davor einfügen", reuse_en "Paste in Front", reuse_de "Davor einfügen";
+        paste_behind: native_en "Paste Behind", native_de "Dahinter einfügen", reuse_en "Paste Behind", reuse_de "Dahinter einfügen";
+        copy_as_svg: native_en "Copy as SVG", native_de "Als SVG kopieren", reuse_en "Copy as SVG", reuse_de "Als SVG kopieren";
+        copy_as_png: native_en "Copy as PNG", native_de "Als PNG kopieren", reuse_en "Copy as PNG", reuse_de "Als PNG kopieren";
+        replace_image: native_en "Replace Image…", native_de "Bild ersetzen…", reuse_en "Replace Image…", reuse_de "Bild ersetzen…";
+        select_here: native_en "Select Here", native_de "Hier auswählen", reuse_en "Select Here", reuse_de "Hier auswählen";
+        document_colour: native_en "Document colour", native_de "Dokumentfarbe", reuse_en "Document colour", reuse_de "Dokumentfarbe";
+        cut_anchor: native_en "Cut Here", native_de "Hier schneiden", reuse_en "Cut Here", reuse_de "Hier schneiden";
+        cut_path: native_en "Cut at Selected Anchors", native_de "An gewählten Ankern schneiden", reuse_en "Cut at Selected Anchors", reuse_de "An gewählten Ankern schneiden";
+        outline_stroke: native_en "Create Outlines", native_de "In Pfade umwandeln", reuse_en "Create Outlines", reuse_de "In Pfade umwandeln";
+        flatten_boolean: native_en "Flatten Boolean", native_de "Boolean reduzieren", reuse_en "Flatten Boolean", reuse_de "Boolean reduzieren";
+        offset_path: native_en "Offset Path", native_de "Pfad versetzen", reuse_en "Offset Path", reuse_de "Pfad versetzen";
+        offset_distance: native_en "Distance", native_de "Abstand", reuse_en "Distance", reuse_de "Abstand";
+        path_operations: native_en "Path Operations", native_de "Pfadoperationen", reuse_en "Path Operations", reuse_de "Pfadoperationen";
+        offset_corners: native_en "Corners", native_de "Ecken", reuse_en "Corners", reuse_de "Ecken";
+        offset_apply: native_en "Apply Offset", native_de "Versatz anwenden", reuse_en "Apply Offset", reuse_de "Versatz anwenden";
+        boolean_preview: native_en "Preview Boolean", native_de "Boolean-Vorschau", reuse_en "Preview Boolean", reuse_de "Boolean-Vorschau";
+        boolean_apply: native_en "Apply Boolean", native_de "Boolean anwenden", reuse_en "Apply Boolean", reuse_de "Boolean anwenden";
+        preview_cancel: native_en "Cancel Preview", native_de "Vorschau abbrechen", reuse_en "Cancel Preview", reuse_de "Vorschau abbrechen";
+        flip_horizontal: native_en "Flip Horizontal", native_de "Horizontal spiegeln", reuse_en "Flip Horizontal", reuse_de "Horizontal spiegeln";
+        flip_vertical: native_en "Flip Vertical", native_de "Vertikal spiegeln", reuse_en "Flip Vertical", reuse_de "Vertikal spiegeln";
+        rotate_left: native_en "Rotate 90° Left", native_de "90° nach links drehen", reuse_en "Rotate 90° Left", reuse_de "90° nach links drehen";
+        rotate_right: native_en "Rotate 90° Right", native_de "90° nach rechts drehen", reuse_en "Rotate 90° Right", reuse_de "90° nach rechts drehen";
+        lock: native_en "Lock", native_de "Sperren", reuse_en "Lock", reuse_de "Sperren";
+        unlock_all: native_en "Unlock All", native_de "Alle entsperren", reuse_en "Unlock All", reuse_de "Alle entsperren";
+        hide: native_en "Hide", native_de "Ausblenden", reuse_en "Hide", reuse_de "Ausblenden";
+        show_all: native_en "Show All", native_de "Alle einblenden", reuse_en "Show All", reuse_de "Alle einblenden";
+        invert_selection: native_en "Invert Selection", native_de "Auswahl umkehren", reuse_en "Invert Selection", reuse_de "Auswahl umkehren";
         blend_normal: native_en "Normal", native_de "Normal", reuse_en "Normal", reuse_de "Normal";
         blend_multiply: native_en "Multiply", native_de "Multiplizieren", reuse_en "Multiply", reuse_de "Multiplizieren";
         blend_screen: native_en "Screen", native_de "Negativ multiplizieren", reuse_en "Screen", reuse_de "Negativ multiplizieren";
@@ -81,6 +138,22 @@ semio_ui_locale::app_labels! {
         kind_group: native_en "Group", native_de "Gruppe", reuse_en "Group", reuse_de "Gruppe";
         kind_boolean: native_en "Boolean", native_de "Boolean", reuse_en "Boolean", reuse_de "Boolean";
         kind_trace: native_en "Trace", native_de "Nachzeichnung", reuse_en "Trace", reuse_de "Nachzeichnung";
+        eraser_text_unchanged: native_en "The eraser leaves text unchanged: it erases paths and shapes only.", native_de "Der Radierer lässt Text unverändert: Er radiert nur Pfade und Formen.", reuse_en "The eraser leaves text unchanged: it erases paths and shapes only.", reuse_de "Der Radierer lässt Text unverändert: Er radiert nur Pfade und Formen.";
+        make_clipping_mask: native_en "Make Clipping Mask", native_de "Schnittmaske erstellen", reuse_en "Make Clipping Mask", reuse_de "Schnittmaske erstellen";
+        release_clipping_mask: native_en "Release Clipping Mask", native_de "Schnittmaske zurückwandeln", reuse_en "Release Clipping Mask", reuse_de "Schnittmaske zurückwandeln";
+        outline_earlier: native_en "Show earlier entries", native_de "Frühere Einträge zeigen", reuse_en "Show earlier entries", reuse_de "Frühere Einträge zeigen";
+        outline_later: native_en "Show later entries", native_de "Spätere Einträge zeigen", reuse_en "Show later entries", reuse_de "Spätere Einträge zeigen";
+        outline_label: native_en "Layers on the canvas", native_de "Ebenen auf der Zeichenfläche", reuse_en "Layers on the canvas", reuse_de "Ebenen auf der Zeichenfläche";
+        outline_points: native_en "Points of {name}", native_de "Punkte von {name}", reuse_en "Points of {name}", reuse_de "Punkte von {name}";
+        outline_hint: native_en "Arrow keys move, Space adds or removes, Enter selects and returns to the canvas, Escape returns. On the canvas, Tab steps through the selection; Escape ends that.", native_de "Pfeiltasten bewegen, Leertaste fügt hinzu oder entfernt, Eingabe wählt aus und kehrt zur Zeichenfläche zurück, Escape kehrt zurück. Auf der Zeichenfläche schaltet Tab die Auswahl weiter; Escape beendet das.", reuse_en "Arrow keys move, Space adds or removes, Enter selects and returns to the canvas, Escape returns. On the canvas, Tab steps through the selection; Escape ends that.", reuse_de "Pfeiltasten bewegen, Leertaste fügt hinzu oder entfernt, Eingabe wählt aus und kehrt zur Zeichenfläche zurück, Escape kehrt zurück. Auf der Zeichenfläche schaltet Tab die Auswahl weiter; Escape beendet das.";
+        outline_nothing: native_en "Nothing selected", native_de "Nichts ausgewählt", reuse_en "Nothing selected", reuse_de "Nichts ausgewählt";
+        outline_selected: native_en "{name} selected", native_de "{name} ausgewählt", reuse_en "{name} selected", reuse_de "{name} ausgewählt";
+        outline_layers_selected: native_en "{count} layers selected", native_de "{count} Ebenen ausgewählt", reuse_en "{count} layers selected", reuse_de "{count} Ebenen ausgewählt";
+        outline_points_selected: native_en "{count} points selected", native_de "{count} Punkte ausgewählt", reuse_en "{count} points selected", reuse_de "{count} Punkte ausgewählt";
+        outline_of: native_en "{index} of {total}", native_de "{index} von {total}", reuse_en "{index} of {total}", reuse_de "{index} von {total}";
+        outline_locked: native_en "locked", native_de "gesperrt", reuse_en "locked", reuse_de "gesperrt";
+        outline_hidden: native_en "hidden", native_de "ausgeblendet", reuse_en "hidden", reuse_de "ausgeblendet";
+        outline_handle: native_en "Handle", native_de "Griff", reuse_en "Handle", reuse_de "Griff";
         boolean_operation: native_en "Boolean Mutation", native_de "Boolean-Mutation", reuse_en "Boolean Mutation", reuse_de "Boolean-Mutation";
         children: native_en "Children", native_de "Kinder", reuse_en "Children", reuse_de "Kinder";
         trace_threshold: native_en "Trace Threshold", native_de "Trace-Schwellenwert", reuse_en "Trace Threshold", reuse_de "Trace-Schwellenwert";
@@ -99,6 +172,8 @@ semio_ui_locale::app_labels! {
         fill_solid: native_en "Solid", native_de "Einfarbig", reuse_en "Solid", reuse_de "Einfarbig";
         fill_linear: native_en "Linear Gradient", native_de "Linearer Verlauf", reuse_en "Linear Gradient", reuse_de "Linearer Verlauf";
         fill_radial: native_en "Radial Gradient", native_de "Radialer Verlauf", reuse_en "Radial Gradient", reuse_de "Radialer Verlauf";
+        fill_conic: native_en "Conic Gradient", native_de "Konischer Verlauf", reuse_en "Conic Gradient", reuse_de "Konischer Verlauf";
+        fill_pattern: native_en "Pattern", native_de "Muster", reuse_en "Pattern", reuse_de "Muster";
         gradient_stops: native_en "Gradient Stops", native_de "Verlaufspunkte", reuse_en "Gradient Stops", reuse_de "Verlaufspunkte";
         gradient_stop: native_en "Color Stop", native_de "Farbpunkt", reuse_en "Color Stop", reuse_de "Farbpunkt";
         stop_position: native_en "Position", native_de "Position", reuse_en "Position", reuse_de "Position";
@@ -111,6 +186,7 @@ semio_ui_locale::app_labels! {
         gradient_center_x: native_en "Center X", native_de "Mittelpunkt X", reuse_en "Center X", reuse_de "Mittelpunkt X";
         gradient_center_y: native_en "Center Y", native_de "Mittelpunkt Y", reuse_en "Center Y", reuse_de "Mittelpunkt Y";
         gradient_radius: native_en "Radius", native_de "Radius", reuse_en "Radius", reuse_de "Radius";
+        gradient_angle: native_en "Start Angle (radians)", native_de "Startwinkel (Radiant)", reuse_en "Start Angle (radians)", reuse_de "Startwinkel (Radiant)";
         fill_alpha: native_en "Fill Alpha", native_de "Füllung Alpha", reuse_en "Fill Alpha", reuse_de "Füllung Alpha";
         fill_enabled: native_en "Fill Enabled", native_de "Füllung aktiv", reuse_en "Fill Enabled", reuse_de "Füllung aktiv";
         stroke_enabled: native_en "Stroke Enabled", native_de "Kontur aktiv", reuse_en "Stroke Enabled", reuse_de "Kontur aktiv";
@@ -123,13 +199,66 @@ semio_ui_locale::app_labels! {
         fill_nonzero: native_en "Nonzero", native_de "Nichtnull", reuse_en "Nonzero", reuse_de "Nichtnull";
         stroke_cap: native_en "Line Caps", native_de "Linienenden", reuse_en "Line Caps", reuse_de "Linienenden";
         stroke_join: native_en "Line Joins", native_de "Linienverbindungen", reuse_en "Line Joins", reuse_de "Linienverbindungen";
+        stroke_miter_limit: native_en "Miter Limit", native_de "Gehrungsgrenze", reuse_en "Miter Limit", reuse_de "Gehrungsgrenze";
+        stroke_dash_offset: native_en "Dash Offset", native_de "Strichversatz", reuse_en "Dash Offset", reuse_de "Strichversatz";
+        stroke_align: native_en "Stroke Alignment", native_de "Konturausrichtung", reuse_en "Stroke Alignment", reuse_de "Konturausrichtung";
+        contour_centre: native_en "Centre", native_de "Mitte", reuse_en "Centre", reuse_de "Mitte";
+        contour_inside: native_en "Inside", native_de "Innen", reuse_en "Inside", reuse_de "Innen";
+        contour_outside: native_en "Outside", native_de "Außen", reuse_en "Outside", reuse_de "Außen";
+        stroke_start_arrow: native_en "Start Arrowhead", native_de "Pfeilspitze am Anfang", reuse_en "Start Arrowhead", reuse_de "Pfeilspitze am Anfang";
+        stroke_end_arrow: native_en "End Arrowhead", native_de "Pfeilspitze am Ende", reuse_en "End Arrowhead", reuse_de "Pfeilspitze am Ende";
+        arrow_none: native_en "None", native_de "Keine", reuse_en "None", reuse_de "Keine";
+        arrow_open: native_en "Arrow", native_de "Pfeil", reuse_en "Arrow", reuse_de "Pfeil";
+        arrow_triangle: native_en "Triangle", native_de "Dreieck", reuse_en "Triangle", reuse_de "Dreieck";
+        arrow_circle: native_en "Circle", native_de "Kreis", reuse_en "Circle", reuse_de "Kreis";
+        arrow_bar: native_en "Bar", native_de "Balken", reuse_en "Bar", reuse_de "Balken";
+        selection_partly_unavailable: native_en "Some selected layers were removed or locked; the others were changed.", native_de "Einige ausgewählte Ebenen wurden entfernt oder gesperrt; die übrigen wurden geändert.", reuse_en "Some selected layers were removed or locked; the others were changed.", reuse_de "Einige ausgewählte Ebenen wurden entfernt oder gesperrt; die übrigen wurden geändert.";
+        selection_unavailable: native_en "The selected layers were removed or locked; nothing was changed.", native_de "Die ausgewählten Ebenen wurden entfernt oder gesperrt; nichts wurde geändert.", reuse_en "The selected layers were removed or locked; nothing was changed.", reuse_de "Die ausgewählten Ebenen wurden entfernt oder gesperrt; nichts wurde geändert.";
+        path_continuation_unavailable: native_en "The continued path changed; the pen draft is now a new path.", native_de "Der fortgesetzte Pfad wurde geändert; der Stiftentwurf ist jetzt ein neuer Pfad.", reuse_en "The continued path changed; the pen draft is now a new path.", reuse_de "Der fortgesetzte Pfad wurde geändert; der Stiftentwurf ist jetzt ein neuer Pfad.";
+        text_limit_reached: native_en "A text holds at most 16 KB. Nothing was added; shorten the new text or start another one.", native_de "Ein Text fasst höchstens 16 KB. Nichts wurde eingefügt; kürzen Sie den neuen Text oder beginnen Sie einen weiteren.", reuse_en "A text holds at most 16 KB. Nothing was added; shorten the new text or start another one.", reuse_de "Ein Text fasst höchstens 16 KB. Nichts wurde eingefügt; kürzen Sie den neuen Text oder beginnen Sie einen weiteren.";
+        text_layer_unavailable: native_en "The text layer was removed or locked; your text was added as a new layer.", native_de "Die Textebene wurde entfernt oder gesperrt; Ihr Text wurde als neue Ebene eingefügt.", reuse_en "The text layer was removed or locked; your text was added as a new layer.", reuse_de "Die Textebene wurde entfernt oder gesperrt; Ihr Text wurde als neue Ebene eingefügt.";
+        peer_anonymous: native_en "Guest", native_de "Gast", reuse_en "Guest", reuse_de "Gast";
         text_content: native_en "Text Content", native_de "Textinhalt", reuse_en "Text Content", reuse_de "Textinhalt";
         text_size: native_en "Text Size", native_de "Schriftgröße", reuse_en "Text Size", reuse_de "Schriftgröße";
+        text_alignment: native_en "Text Alignment", native_de "Textausrichtung", reuse_en "Text Alignment", reuse_de "Textausrichtung";
+        text_align_start: native_en "Start", native_de "Anfang", reuse_en "Start", reuse_de "Anfang";
+        text_align_end: native_en "End", native_de "Ende", reuse_en "End", reuse_de "Ende";
+        text_box_width: native_en "Box Width (0 = no wrapping)", native_de "Rahmenbreite (0 = kein Umbruch)", reuse_en "Box Width (0 = no wrapping)", reuse_de "Rahmenbreite (0 = kein Umbruch)";
+        text_line_height: native_en "Line Height", native_de "Zeilenhöhe", reuse_en "Line Height", reuse_de "Zeilenhöhe";
+        text_letter_spacing: native_en "Letter Spacing", native_de "Zeichenabstand", reuse_en "Letter Spacing", reuse_de "Zeichenabstand";
         font_family: native_en "Font Family", native_de "Schriftfamilie", reuse_en "Font Family", reuse_de "Schriftfamilie";
         font_anta: native_en "Anta", native_de "Anta", reuse_en "Anta", reuse_de "Anta";
         font_kelly_slab: native_en "Kelly Slab", native_de "Kelly Slab", reuse_en "Kelly Slab", reuse_de "Kelly Slab";
         font_share_tech_mono: native_en "Share Tech Mono", native_de "Share Tech Mono", reuse_en "Share Tech Mono", reuse_de "Share Tech Mono";
+        layer_blur: native_en "Layer Blur", native_de "Ebenenunschärfe", reuse_en "Layer Blur", reuse_de "Ebenenunschärfe";
+        drop_shadow: native_en "Drop Shadow", native_de "Schlagschatten", reuse_en "Drop Shadow", reuse_de "Schlagschatten";
+        shadow_color: native_en "Shadow Colour", native_de "Schattenfarbe", reuse_en "Shadow Colour", reuse_de "Schattenfarbe";
+        shadow_opacity: native_en "Shadow Opacity", native_de "Schattendeckkraft", reuse_en "Shadow Opacity", reuse_de "Schattendeckkraft";
+        shadow_offset_x: native_en "Shadow Offset X", native_de "Schattenversatz X", reuse_en "Shadow Offset X", reuse_de "Schattenversatz X";
+        shadow_offset_y: native_en "Shadow Offset Y", native_de "Schattenversatz Y", reuse_en "Shadow Offset Y", reuse_de "Schattenversatz Y";
+        shadow_blur: native_en "Shadow Blur", native_de "Schattenunschärfe", reuse_en "Shadow Blur", reuse_de "Schattenunschärfe";
+        mask_mode: native_en "Mask", native_de "Maske", reuse_en "Mask", reuse_de "Maske";
+        mask_none: native_en "No Mask", native_de "Keine Maske", reuse_en "No Mask", reuse_de "Keine Maske";
+        mask_clip: native_en "Clipping Mask", native_de "Schnittmaske", reuse_en "Clipping Mask", reuse_de "Schnittmaske";
+        mask_alpha: native_en "Alpha Mask", native_de "Alphamaske", reuse_en "Alpha Mask", reuse_de "Alphamaske";
+        mask_luminance: native_en "Luminance Mask", native_de "Luminanzmaske", reuse_en "Luminance Mask", reuse_de "Luminanzmaske";
         font_noto_emoji: native_en "Noto Emoji", native_de "Noto Emoji", reuse_en "Noto Emoji", reuse_de "Noto Emoji";
+        font_libertinus_serif: native_en "Libertinus Serif", native_de "Libertinus Serif", reuse_en "Libertinus Serif", reuse_de "Libertinus Serif";
+        image_size: native_en "Image size", native_de "Bildgröße", reuse_en "Image size", reuse_de "Bildgröße";
+        image_crop_x: native_en "Crop Left", native_de "Zuschnitt links", reuse_en "Crop Left", reuse_de "Zuschnitt links";
+        image_crop_y: native_en "Crop Top", native_de "Zuschnitt oben", reuse_en "Crop Top", reuse_de "Zuschnitt oben";
+        image_crop_width: native_en "Crop Width", native_de "Zuschnittbreite", reuse_en "Crop Width", reuse_de "Zuschnittbreite";
+        image_crop_height: native_en "Crop Height", native_de "Zuschnitthöhe", reuse_en "Crop Height", reuse_de "Zuschnitthöhe";
+        image_fill: native_en "Fill Frame", native_de "Rahmen füllen", reuse_en "Fill Frame", reuse_de "Rahmen füllen";
+        image_crop_hint: native_en "Enter applies, Escape discards", native_de "Eingabetaste übernimmt, Esc verwirft", reuse_en "Enter applies, Escape discards", reuse_de "Eingabetaste übernimmt, Esc verwirft";
+        image_crop_canvas: native_en "Crop on Canvas", native_de "Auf der Leinwand zuschneiden", reuse_en "Crop on Canvas", reuse_de "Auf der Leinwand zuschneiden";
+        image_reset: native_en "Reset to Original Size", native_de "Auf Originalgröße zurücksetzen", reuse_en "Reset to Original Size", reuse_de "Auf Originalgröße zurücksetzen";
+        image_proportions: native_en "Restore Proportions", native_de "Seitenverhältnis wiederherstellen", reuse_en "Restore Proportions", reuse_de "Seitenverhältnis wiederherstellen";
+        text_italic: native_en "Italic", native_de "Kursiv", reuse_en "Italic", reuse_de "Kursiv";
+        text_path_start_offset: native_en "Start Offset", native_de "Startversatz", reuse_en "Start Offset", reuse_de "Startversatz";
+        text_path_side: native_en "Side of Path", native_de "Pfadseite", reuse_en "Side of Path", reuse_de "Pfadseite";
+        text_path_side_left: native_en "Left", native_de "Links", reuse_en "Left", reuse_de "Links";
+        text_path_side_right: native_en "Right", native_de "Rechts", reuse_en "Right", reuse_de "Rechts";
         stroke_dash: native_en "Dash Pattern (e.g. 8 4)", native_de "Strichmuster (z. B. 8 4)", reuse_en "Dash Pattern (e.g. 8 4)", reuse_de "Strichmuster (z. B. 8 4)";
         cap_butt: native_en "Flat", native_de "Flach", reuse_en "Flat", reuse_de "Flach";
         cap_square: native_en "Square", native_de "Quadratisch", reuse_en "Square", reuse_de "Quadratisch";
@@ -150,5 +279,54 @@ semio_ui_locale::app_labels! {
         scale_x: native_en "Scale X", native_de "Skalierung X", reuse_en "Scale X", reuse_de "Skalierung X";
         scale_y: native_en "Scale Y", native_de "Skalierung Y", reuse_en "Scale Y", reuse_de "Skalierung Y";
         rotation: native_en "Rotation", native_de "Rotation", reuse_en "Rotation", reuse_de "Rotation";
+        snapping: native_en "Snapping", native_de "Einrasten", reuse_en "Snapping", reuse_de "Einrasten";
+        snap_to_objects: native_en "Snap to Objects", native_de "An Objekten ausrichten", reuse_en "Snap to Objects", reuse_de "An Objekten ausrichten";
+        snap_to_grid: native_en "Snap to Grid", native_de "Am Raster ausrichten", reuse_en "Snap to Grid", reuse_de "Am Raster ausrichten";
+        keep_tool_active: native_en "Keep Tool Active", native_de "Werkzeug beibehalten", reuse_en "Keep Tool Active", reuse_de "Werkzeug beibehalten";
+        shape_options: native_en "Shape Options", native_de "Formoptionen", reuse_en "Shape Options", reuse_de "Formoptionen";
+        corner_radius: native_en "Corner Radius", native_de "Eckenradius", reuse_en "Corner Radius", reuse_de "Eckenradius";
+        polygon_sides: native_en "Sides", native_de "Seiten", reuse_en "Sides", reuse_de "Seiten";
+        star_points: native_en "Points", native_de "Spitzen", reuse_en "Points", reuse_de "Spitzen";
+        star_inner_ratio: native_en "Inner Ratio", native_de "Innenverhältnis", reuse_en "Inner Ratio", reuse_de "Innenverhältnis";
+        arc_sweep: native_en "Sweep (°)", native_de "Bogenwinkel (°)", reuse_en "Sweep (°)", reuse_de "Bogenwinkel (°)";
+        spiral_turns: native_en "Turns", native_de "Windungen", reuse_en "Turns", reuse_de "Windungen";
+        brush_size: native_en "Brush Size", native_de "Pinselgrösse", reuse_en "Brush Size", reuse_de "Pinselgrösse";
+        brush_smoothing: native_en "Smoothing", native_de "Glättung", reuse_en "Smoothing", reuse_de "Glättung";
+        brush_thinning: native_en "Thinning Strength", native_de "Stärke der Verjüngung", reuse_en "Thinning Strength", reuse_de "Stärke der Verjüngung";
+        brush_speed_thinning: native_en "Speed Thinning", native_de "Verjüngung bei Tempo", reuse_en "Speed Thinning", reuse_de "Verjüngung bei Tempo";
+        eraser_size: native_en "Eraser Size", native_de "Radierergrösse", reuse_en "Eraser Size", reuse_de "Radierergrösse";
+        guides: native_en "Guides", native_de "Hilfslinien", reuse_en "Guides", reuse_de "Hilfslinien";
+        show_grid: native_en "Show Grid", native_de "Raster anzeigen", reuse_en "Show Grid", reuse_de "Raster anzeigen";
+        grid_spacing: native_en "Grid Spacing", native_de "Rasterabstand", reuse_en "Grid Spacing", reuse_de "Rasterabstand";
+        show_rulers: native_en "Show Rulers", native_de "Lineale anzeigen", reuse_en "Show Rulers", reuse_de "Lineale anzeigen";
+        artboard: native_en "Artboard", native_de "Zeichenfläche", reuse_en "Artboard", reuse_de "Zeichenfläche";
+        fit_artboard_to_drawing: native_en "Fit Artboard to Drawing", native_de "Zeichenfläche an Zeichnung anpassen", reuse_en "Fit Artboard to Drawing", reuse_de "Zeichenfläche an Zeichnung anpassen";
     }
+}
+
+/// 🏷️ The name a layer shows: its authored name, else its kind in the viewer's language.
+pub fn layer_display_name(layer: &semio_s_artifact_draw_drawing_model::DrawingLayerNode, labels: &DrawingPlayLabels) -> String {
+    let base = semio_s_artifact_draw_drawing_model::layer_base(layer);
+    if !base.name.to_string_owner().is_empty() {
+        return base.name.to_string_owner();
+    }
+    layer_kind_name(layer, labels)
+}
+
+/// 🔖️ The kind of a layer in the viewer's language.
+pub fn layer_kind_name(layer: &semio_s_artifact_draw_drawing_model::DrawingLayerNode, labels: &DrawingPlayLabels) -> String {
+    let kind = semio_s_artifact_draw_drawing_model::layer_kind_label(layer);
+    let name = match kind.as_str() {
+        "shape:rect" => labels.kind_rectangle,
+        "shape:ellipse" | "shape:circle" => labels.kind_ellipse,
+        "shape:line" => labels.kind_line,
+        "shape:polygon" => labels.kind_polygon,
+        "text" => labels.kind_text,
+        "image" => labels.kind_image,
+        "group" => labels.kind_group,
+        "boolean" => labels.kind_boolean,
+        "trace" => labels.kind_trace,
+        _ => labels.kind_path,
+    };
+    name.as_str().to_string()
 }

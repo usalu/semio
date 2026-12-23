@@ -29,6 +29,8 @@ pub struct SurfaceState {
     /// per CHANGE rather than once per frame — the pill itself is recomputed from `world3d_status`
     /// every grant and holds no state of its own.
     pub world3d_status_pill_trace: HashMap<String, String>,
+    /// 🛟️ The boxes of shell chrome lying over each node graph, surface-local `[x0, y0, x1, y1]`, as the last chrome pass placed them.
+    pub node_graph_obscured: HashMap<String, Vec<[f64; 4]>>,
     pub node_graph_states: AdmittedSurfaceMap<NodeGraphSurface>,
     pub tiled_map_states: AdmittedSurfaceMap<TiledMapSurface>,
     pub icon_render_states: HashMap<String, World3dState>,
@@ -171,6 +173,8 @@ pub struct SettleState {
     pub touch_gestures: Vec<(semio_framework::ShellTouchGesture, f32, f32)>,
     /// 🌪️ Held fingers of a world surface that reached the vortex-suggestions hold (React's `createLongPressV1`): answered on the settle lane.
     pub suggestion_holds: Vec<(f32, f32)>,
+    /// ✊️ Canvas points a finger was held on, each still owing its context menu.
+    pub context_holds: Vec<(f32, f32)>,
     /// 🔁️ Guards `flush_deferred_actions`'s convergence loop against re-entry: a nested flush (one a
     /// dispatched action itself asks for) stays a plain drain so the outer loop keeps the single
     /// authority over how many times the window bodies are re-entered.
@@ -185,6 +189,5 @@ pub struct SettleState {
     /// 🫀️ The runtime-owned settle lane's shell half — see [`ShellSettlePump`]. Producers only ARM it
     /// ([`Self::owe_settle`]); the frame loop is the one caller of [`Self::settle_pump_step`].
     pub settle_pump: ShellSettlePump,
-    #[cfg(not(target_arch = "wasm32"))]
     pub shell_io_pending: std::collections::VecDeque<PendingShellIo>,
 }

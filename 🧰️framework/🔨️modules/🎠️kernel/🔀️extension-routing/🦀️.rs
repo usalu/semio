@@ -72,6 +72,58 @@ pub fn settle_extension_answer(answer: ExtensionAnswer, extension_id: &str, capa
 }
 //#endregion 🧭️PureRouting
 
+//#region 🎟️SessionClaims
+/// 🎟️ Reserved capability through which a requester states every handle its session still holds; an empty list ends the session.
+pub const EXTENSION_CLAIMS_CAPABILITY: &str = "extension.claims";
+/// 🪪️ Capabilities whose requests carry the requester's session identity, stamped by the router.
+pub const EXTENSION_SESSION_CAPABILITIES: [&str; 3] = ["evaluate", "tessellate", EXTENSION_CLAIMS_CAPABILITY];
+/// 🔕️ The request id of a fire-and-forget invocation: no continuation waits for an answer.
+pub const EXTENSION_NOTIFICATION_REQUEST: u64 = 0;
+const SESSION_PREFIX: &str = "{\"session\":\"";
+
+/// 🪪️ The session identity of one requester instance.
+pub fn extension_session(plugin_id: &str, instance: u32) -> String {
+    let plugin: String = plugin_id.chars().map(|character| if character == '"' || character == '\\' || character.is_control() { '_' } else { character }).collect();
+    format!("{plugin}#{instance}")
+}
+
+/// ✍️ Writes `session` as the first member of a session capability's request object; other requests pass unchanged.
+pub fn stamp_extension_session<'a>(capability: &str, request: &'a str, session: &str) -> std::borrow::Cow<'a, str> {
+    let Some(members) = request.strip_prefix('{').filter(|_| EXTENSION_SESSION_CAPABILITIES.contains(&capability)) else { return request.into() };
+    let separator = if members.trim_start().starts_with('}') { "" } else { "," };
+    format!("{SESSION_PREFIX}{session}\"{separator}{members}").into()
+}
+
+/// 🔎️ Borrows the session a router stamped, without parsing or allocating.
+pub fn extension_request_session(request: &[u8]) -> Option<&str> {
+    let rest = request.strip_prefix(SESSION_PREFIX.as_bytes())?;
+    std::str::from_utf8(&rest[..rest.iter().position(|byte| *byte == b'"')?]).ok()
+}
+
+/// 👋️ The request that ends `session` in an extension.
+pub fn extension_release_request(session: &str) -> String {
+    stamp_extension_session(EXTENSION_CLAIMS_CAPABILITY, "{\"handles\":[]}", session).into_owned()
+}
+
+/// 🗺️ Which extensions each session has reached, so claims and closes find them without the requester naming them.
+#[derive(Debug, Default)]
+pub struct ExtensionSessions(std::collections::BTreeMap<String, std::collections::BTreeSet<String>>);
+
+impl ExtensionSessions {
+    pub fn note(&mut self, session: &str, extension_id: &str) {
+        self.0.entry(session.to_string()).or_default().insert(extension_id.to_string());
+    }
+
+    pub fn targets(&self, session: &str) -> Vec<String> {
+        self.0.get(session).map(|targets| targets.iter().cloned().collect()).unwrap_or_default()
+    }
+
+    pub fn close(&mut self, session: &str) -> Vec<String> {
+        self.0.remove(session).map(|targets| targets.into_iter().collect()).unwrap_or_default()
+    }
+}
+//#endregion 🎟️SessionClaims
+
 #[cfg(test)]
 mod laws {
     use super::*;
@@ -102,5 +154,28 @@ mod laws {
         }
         assert_eq!(route_extension_invoke(Some(ExtensionTarget { host: Some("flow"), instance: Some(3) }), "flow", 7, "x", "evaluate", 10).unwrap(), ExtensionRoute::Live(3));
         assert_eq!(route_extension_invoke(Some(ExtensionTarget { host: Some("flow"), instance: None }), "flow", 7, "x", "evaluate", 10).unwrap(), ExtensionRoute::ActivateBeside);
+    }
+
+    #[test]
+    fn session_stamps_and_targets_follow_the_shared_fixture() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🔣️extension-claims.json")).unwrap();
+        assert_eq!(fixture["capability"].as_str(), Some(EXTENSION_CLAIMS_CAPABILITY));
+        for row in fixture["stamps"].as_array().unwrap() {
+            let session = extension_session(row["plugin"].as_str().unwrap(), row["instance"].as_u64().unwrap() as u32);
+            let stamped = stamp_extension_session(row["capability"].as_str().unwrap(), row["request"].as_str().unwrap(), &session);
+            assert_eq!(stamped, row["stamped"].as_str().unwrap());
+            let carried = (stamped != row["request"].as_str().unwrap()).then_some(session.as_str());
+            assert_eq!(extension_request_session(stamped.as_bytes()), carried);
+            assert!(serde_json::from_str::<serde_json::Value>(&stamped).is_ok());
+        }
+        assert_eq!(extension_release_request("flow#7"), fixture["release"].as_str().unwrap());
+        let mut sessions = ExtensionSessions::default();
+        for row in fixture["reached"].as_array().unwrap() {
+            sessions.note(row[0].as_str().unwrap(), row[1].as_str().unwrap());
+        }
+        let expected: Vec<String> = fixture["targets"].as_array().unwrap().iter().map(|target| target.as_str().unwrap().to_string()).collect();
+        assert_eq!(sessions.targets("flow#7"), expected);
+        assert_eq!(sessions.close("flow#7"), expected);
+        assert!(sessions.close("flow#7").is_empty() && !sessions.targets("flow#8").is_empty());
     }
 }

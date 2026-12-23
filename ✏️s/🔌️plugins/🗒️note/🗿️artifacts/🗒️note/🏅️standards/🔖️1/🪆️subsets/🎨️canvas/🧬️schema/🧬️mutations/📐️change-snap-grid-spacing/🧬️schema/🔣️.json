@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/canvas/mutation/change-snap-grid-spacing/schema.json",
   "title": "ChangeSnapGridSpacing",
+  "x-semio-ui": {
+    "label": {
+      "en": "Change snap grid spacing",
+      "de": "Fangrasterabstand ändern"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

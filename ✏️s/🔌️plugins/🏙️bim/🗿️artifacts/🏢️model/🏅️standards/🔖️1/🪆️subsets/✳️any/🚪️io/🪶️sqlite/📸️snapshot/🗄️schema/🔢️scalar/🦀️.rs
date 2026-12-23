@@ -7,7 +7,7 @@ use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 use std::collections::{BTreeMap, BTreeSet};
 type Result<T> = std::result::Result<T, ValueError>;
 
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnchorEnd,AreaMeasure,ClashRef,ClassificationItem,CurtainPanel,DetailLevel,DimensionUnit,DoorLeaves,ElementClass,EndJoin,ExprPoint,ExprPoint3,FamilyCategory,HostSide,Infill,IsoSize,IssuePriority,IssueStatus,Layer,LayerFunction,LocationLine,MaterialCategory,MepShape,MepSystem,OpeningKind,Orientation,Paper,ParameterKind,Phase,Point2,Point3,Profile,PropertyKind,PropertyValue,RailingHost,Rgb,RiserKind,RoofShape,RuleKind,RuleSeverity,ScheduleCategory,ScheduleField,ScheduleKey,ScheduleOp,SectionBox,Slope,SolidAxis,StairFlight,StairStringer,StringerKind,Swing,TagCategory,TemplateTarget,Terminator,Turn,Vertex,ViewCamera,ViewCategory,ViewCrop,ViewKind,ViewPlane,WallSide};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationHost,AnchorEnd,AreaMeasure,ClashRef,ClassificationItem,CurtainPanel,DetailLevel,DimensionUnit,DoorLeaves,ElementClass,EndJoin,ExprPoint,ExprPoint3,FamilyCategory,HostSide,Infill,IsoSize,IssuePriority,IssueStatus,Layer,LayerFunction,LocationLine,MaterialCategory,MepShape,MepSystem,OpeningKind,Orientation,Paper,ParameterKind,Phase,Point2,Point3,Profile,PropertyKind,PropertyValue,RailingHost,Rgb,RiserKind,RoofShape,RuleKind,RuleSeverity,ScheduleCategory,ScheduleField,ScheduleKey,ScheduleOp,SectionBox,Slope,SolidAxis,StairFlight,StairStringer,StringerKind,Swing,TagCategory,TemplateTarget,Terminator,Turn,Vertex,ViewCamera,ViewCategory,ViewCrop,ViewKind,ViewPlane,WallSide};
 pub struct Cells<'a>{values:[Cell<'a>;64],len:usize}
 impl<'a>Cells<'a>{
  pub fn new()->Self{Self{values:[Cell::Null;64],len:0}}
@@ -69,7 +69,7 @@ enumeration!(ScheduleCategory;Wall,CurtainWall,Slab,Roof,Column,Beam,Window,Door
 enumeration!(ScheduleField;Id,Name,Kind,Storey,Level,Type,Phase,Material,Host,Number,Usage,Surface,Swing,Leaves,Panes,Count,Length,Width,Height,Perimeter,GrossSideArea,OpeningArea,NetSideArea,GrossArea,NetArea,SurfaceArea,GrossVolume,NetVolume,Mass,Risers,Thickness,LayerArea,LayerVolume,LayerMass,FinishArea,UValue,GValue);
 enumeration!(ScheduleOp;Equals,NotEquals,Contains,Greater,GreaterOrEqual,Less,LessOrEqual,Empty,NotEmpty);
 enumeration!(EndJoin;Miter,Butt,None);enumeration!(ViewKind;Plan,CeilingPlan,Section,Elevation,Orthographic,Perspective);
-enumeration!(DetailLevel;Coarse,Medium,Fine);enumeration!(ViewCategory;Walls,CurtainWalls,Columns,Beams,Slabs,Roofs,Openings,Stairs,Railings,Spaces,Grids);
+enumeration!(DetailLevel;Coarse,Medium,Fine);enumeration!(ViewCategory;Walls,CurtainWalls,Columns,Beams,Slabs,Roofs,Openings,Stairs,Railings,Spaces,Grids,Markers);
 enumeration!(HostSide;Left,Right);enumeration!(AreaMeasure;Gross,Net);
 enumeration!(ElementClass;Wall,CurtainWall,Window,Door,Column,Beam,Slab,Ceiling,Roof,Stair,Ramp,Railing,WallSweep,Component,Mep);
 enumeration!(MepSystem;Supply,Return,Exhaust,DomesticWater,Waste,Gas,Power,Data,Lighting);
@@ -160,6 +160,33 @@ pub fn write_property<'a>(value:&'a PropertyValue,c:&mut Cells<'a>)->Result<()>{
  PropertyValue::Real{value}=>write_measure(c,"Real",value),PropertyValue::Length{value}=>write_measure(c,"Length",value),PropertyValue::Area{value}=>write_measure(c,"Area",value),PropertyValue::Volume{value}=>write_measure(c,"Volume",value),PropertyValue::Angle{value}=>write_measure(c,"Angle",value)
 }}
 fn write_measure<'a>(c:&mut Cells<'a>,kind:&'static str,value:&'a f64)->Result<()>{c.push(Cell::Text(kind))?;c.nulls(3)?;value.append(c)}
+impl Scalar for AnnotationHost {
+    const WIDTH: usize = 3;
+
+    fn append<'a>(&'a self, cells: &mut Cells<'a>) -> Result<()> {
+        match self {
+            Self::Storey { storey } => {
+                cells.push(Cell::Text("Storey"))?;
+                storey.append(cells)?;
+                cells.nulls(1)
+            }
+            Self::View { view } => {
+                cells.push(Cell::Text("View"))?;
+                cells.nulls(1)?;
+                view.append(cells)
+            }
+        }
+    }
+
+    fn read(row: &SqliteRow, index: &mut usize, native: &mut NativeDecodeControl<'_>) -> Result<Self> {
+        let kind = String::read(row, index, native)?;
+        match (kind.as_str(), Option::<String>::read(row, index, native)?, Option::<String>::read(row, index, native)?) {
+            ("Storey", Some(storey), None) => Ok(Self::Storey { storey }),
+            ("View", None, Some(view)) => Ok(Self::View { view }),
+            _ => Err(invalid("BIM annotation host is undeclared")),
+        }
+    }
+}
 impl Scalar for PropertyValue{
  const WIDTH:usize=7;
  fn append<'a>(&'a self,c:&mut Cells<'a>)->Result<()>{write_property(self,c)}

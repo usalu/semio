@@ -39,6 +39,28 @@ impl RasterHost {
         self.sample_color_intent(intent?)
     }
 
+    /// 🎭️ Reads the selected layer's mask coverage (0..255) at a surface-local position, while the mask is the paint target.
+    pub fn sample_mask_screen(&mut self, x:f64, y:f64)->Option<u8>{
+        let intent=self.pixel_selection_intent(&[[x,y]])?;
+        self.sample_mask_intent(intent)
+    }
+
+    /// 🎭️ Reads the selected layer's mask coverage at a keyboard cursor in mask pixels.
+    pub fn sample_mask_local(&mut self, x:f64, y:f64)->Option<u8>{
+        let intent=self.pixel_selection_intent_local(&[[x,y]])?;
+        self.sample_mask_intent(intent)
+    }
+
+    /// 🎭️ A mask that holds no image yet covers everything.
+    fn sample_mask_intent(&self,intent:RasterSelectionIntent)->Option<u8>{
+        let [x,y]=intent.points[0];
+        if intent.target!="mask"||x<0.0 || y<0.0 || x>=f64::from(intent.width) || y>=f64::from(intent.height){return None;}
+        let Some(key)=intent.image_key.as_deref() else{return Some(255);};
+        let image=self.buffers.paint.get(key)?;
+        let offset=((y.floor() as usize)*image.width as usize+x.floor() as usize)*4;
+        image.pixels.get(offset..offset+4)?.try_into().ok().map(semio_framework_pixels::compositing::layers::mask_coverage)
+    }
+
     fn sample_color_intent(&self,intent:RasterSelectionIntent)->Option<[u8;4]>{
         let [x,y]=intent.points[0];
         if x<0.0 || y<0.0 || x>=f64::from(intent.width) || y>=f64::from(intent.height){return None;}

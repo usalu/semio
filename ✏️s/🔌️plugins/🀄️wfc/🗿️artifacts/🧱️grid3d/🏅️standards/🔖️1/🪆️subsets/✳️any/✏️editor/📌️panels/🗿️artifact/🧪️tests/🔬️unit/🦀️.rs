@@ -1,4 +1,5 @@
 use super::*;
+use crate::schema::snapshot::Grid3dPinnedCell;
 use semio_plugin::BuiltNode;
 use semio_plugin::Component;
 use semio_plugin::TreeWindowRequest;
@@ -59,17 +60,19 @@ fn the_definition_binds_the_framework_artifact_tab_first_in_the_workbench() {
     let editor = crate::editor::grid3d::create_grid3d_editor();
     let workbench: Vec<_> = editor.panel_tabs.iter().filter(|tab| tab.group == PanelGroup::Workbench).collect();
     assert_eq!(workbench.first().and_then(|tab| tab.body_key.as_deref()), Some(WFC_GRID3D_BODY_ARTIFACT));
-    assert!(editor.interactions.iter().any(|domain| domain.id == WFC_GRID3D_INTERACTION_ARTIFACT));
+    assert!(editor.interactions.iter().any(|domain| domain.id == crate::editor::grid3d::modes::edit::windows::grid::INTERACTION_DOMAIN));
 }
 
 #[test]
 fn the_tree_lists_every_entity_kind_under_one_select_binding() {
     let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
-    let snapshot = sample();
+    let mut snapshot = sample();
+    snapshot.restricted = vec![crate::schema::snapshot::Grid3dRestrictedCell { x: 1, y: 0, z: 0, tile_ids: vec![snapshot.tiles[0].id.clone()] }];
     let tree = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
     assert_eq!(extent(find(&tree, WFC_GRID3D_TREE_TILES)).0 as usize, snapshot.tiles.len());
     assert_eq!(extent(find(&tree, WFC_GRID3D_TREE_RULES)).0 as usize, snapshot.rules.len());
     assert_eq!(extent(find(&tree, WFC_GRID3D_TREE_PINS)).0 as usize, snapshot.pinned.len());
+    assert_eq!(extent(find(&tree, WFC_GRID3D_TREE_RESTRICTIONS)).0 as usize, snapshot.restricted.len());
     assert_eq!(extent(find(&tree, WFC_GRID3D_TREE_MASKS)).0 as usize, snapshot.masked.len());
     assert_eq!(tree.bindings.len(), 1);
     assert_eq!(tree.bindings.iter().next().expect("the tree binding").action.name.as_str(), INTERACTION_SELECT_ACTION_ID);
@@ -88,6 +91,7 @@ fn an_empty_first_section_shows_exactly_one_hint_and_no_other_section_does() {
     snapshot.rules.clear();
     snapshot.pinned.clear();
     snapshot.masked.clear();
+    snapshot.restricted.clear();
     let tree = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
     assert_eq!(find(&tree, WFC_GRID3D_TREE_TILES).children.len(), 1);
     assert_eq!(find(&tree, WFC_GRID3D_TREE_RULES).children.len(), 0);
@@ -115,18 +119,14 @@ fn a_closed_section_builds_no_children_and_a_window_request_materialises_its_sli
     let section = find(&windowed, WFC_GRID3D_TREE_PINS);
     assert_eq!(extent(section), (OVERSIZED as u32, 120));
     let keys: Vec<String> = section.children.iter().map(|child| child.key.as_str().to_string()).collect();
-    assert_eq!(keys, snapshot.pinned[120..125].iter().map(pin_target_id).collect::<Vec<_>>());
+    assert_eq!(keys, snapshot.pinned[120..125].iter().map(|cell| cell_target_id(cell.x, cell.y, cell.z)).collect::<Vec<_>>());
 }
 
 #[test]
-fn the_topology_addresses_exactly_the_rendered_rows() {
-    let snapshot = sample();
-    let topology = interaction_topology(&snapshot);
-    let ids: Vec<&str> = topology.domains[WFC_GRID3D_INTERACTION_ARTIFACT].ordered.iter().map(|node| node.id.as_str()).collect();
-    let mut expected: Vec<String> = Vec::new();
-    expected.extend(snapshot.tiles.iter().map(tile_target_id));
-    expected.extend(snapshot.rules.iter().map(rule_target_id));
-    expected.extend(snapshot.pinned.iter().map(pin_target_id));
-    expected.extend(snapshot.masked.iter().map(mask_target_id));
-    assert_eq!(ids, expected.iter().map(String::as_str).collect::<Vec<_>>());
+fn a_cell_row_carries_the_cell_id_both_windows_pick() {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
+    let mut snapshot = sample();
+    snapshot.pinned = vec![Grid3dPinnedCell { x: 1, y: 2, z: 3, tile_id: snapshot.tiles[0].id.clone() }];
+    let tree = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
+    assert_eq!(find(&tree, WFC_GRID3D_TREE_PINS).children.iter().next().expect("the pin row").key.as_str(), "1:2:3");
 }

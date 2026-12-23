@@ -26,7 +26,11 @@ pub fn queue_extension_invocation(instance: u32, invocation: &semio_plugin_decl_
     let extension_id = invocation.extension_id.clone();
     let capability = invocation.capability.clone();
     let request_json = invocation.request_json.clone();
-    registry.request_continuation(invocation.response_action.clone(), invocation.request_json.clone(), move |req| Effect::invoke_extension(req, extension_id, capability, request_json))
+    let effect = move |req| Effect::invoke_extension(req, extension_id, capability, request_json);
+    match &invocation.response_action {
+        Some(action) => registry.request_continuation(action.clone(), invocation.request_json.clone(), effect),
+        None => registry.request_notification(effect),
+    }
 }
 
 /// 📤️ Drains this actor's queued outbound effects — exactly what `poll` folds into

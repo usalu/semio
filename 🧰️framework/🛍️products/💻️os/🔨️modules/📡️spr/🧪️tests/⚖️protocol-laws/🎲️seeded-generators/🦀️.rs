@@ -249,6 +249,7 @@ impl OpDagGen {
                 inverse: crate::InverseMutation { schema: crate::SchemaId("testkit.op".to_string()), payload: semio_framework_value::paged::PagedBytes::try_from_slice(&[]).expect("inverse payload") },
                 timestamp: crate::HybridLogicalTimestamp::new(i as u64, i as u64 * 10),
                 transaction: None, verb: None, line: None,
+                references: None,
             });
         }
         self.state = rng.0;

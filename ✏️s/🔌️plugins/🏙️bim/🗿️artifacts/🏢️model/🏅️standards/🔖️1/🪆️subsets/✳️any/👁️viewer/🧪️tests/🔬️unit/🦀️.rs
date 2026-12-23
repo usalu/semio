@@ -427,7 +427,7 @@ async fn exercise_addressed_viewer_catalogue() {
     let mut app = Box::new(artifact_app_laws::new_app_with_registry::<ViewerApp<BimModelViewer>>(manifest, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity()).await);
     app.bind_instance_id(93).await;
     let outcome: Result<(), String> = async {
-        let address = CommandAddress { owner: CommandOwnerAddress::App { plugin_id: "bim".into(), app_id: app.app.instance_id().await.to_string() }, command_id: fixture["command"].as_str().unwrap().into() };
+        let address = CommandAddress { owner: CommandOwnerAddress::App { plugin_id: "bim".into(), app_id: semio_plugin::ArtifactApp::instance_id(&app.app).await.to_string() }, command_id: fixture["command"].as_str().unwrap().into() };
         let meta = ActionMeta { instance_id: 93, ..artifact_app_laws::meta(protocol::LOCAL_ACTOR_ID) };
         for case in fixture["examples"].as_array().unwrap() {
             let id = case["id"].as_str().unwrap();

@@ -47,6 +47,8 @@ impl DrawingMutationDigestAuthority {
             DrawingMutation::RotateLayers(_) => 20,
             DrawingMutation::ScaleLayers(_) => 21,
             DrawingMutation::DragPathPoints(_) => 22,
+            DrawingMutation::ReplaceLayerCompositing(_) => 27,
+            DrawingMutation::ReplaceTextPath(_) => 28,
         }
     }
 
@@ -218,6 +220,7 @@ impl DrawingMutationDigestAuthority {
                 2=>{if !self.credit.observe_owned_string(digest,3,&value.image_key,true,cx)?{return Ok(false);}self.phase=3;Ok(false)}
                 3=>{self.credit.scalar_f64(digest,4,value.width,cx)?;self.phase=4;Ok(false)}
                 4=>{self.credit.scalar_f64(digest,5,value.height,cx)?;self.phase=5;Ok(false)}
+                5..=8=>{let Some(crop)=value.crop else{return self.finish(digest,cx);};self.credit.scalar_f64(digest,u16::from(self.phase)+1,crop.rectangle()[usize::from(self.phase-5)],cx)?;self.phase+=1;Ok(false)}
                 _=>self.finish(digest,cx),
             },
             DrawingMutation::UpdateText(value) => match self.phase {
@@ -267,6 +270,35 @@ impl DrawingMutationDigestAuthority {
                     Ok(false)
                 } else {
                     self.finish(digest, cx)
+                }
+            }
+            DrawingMutation::ReplaceLayerCompositing(value) => {
+                if self.phase <= 3 {
+                    let mut stage = self.phase - 2;
+                    if self.credit.observe_compositing(digest, value.compositing.as_ref(), &mut stage, cx)? {
+                        self.phase = 4;
+                    } else {
+                        self.phase = 2 + stage;
+                    }
+                    Ok(false)
+                } else {
+                    self.finish(digest, cx)
+                }
+            }
+            DrawingMutation::ReplaceTextPath(value) => {
+                let Some(path) = &value.path else { return self.finish(digest, cx) };
+                match self.phase {
+                    2 => {
+                        if !self.credit.observe_owned_string(digest, 3, &path.layer_id, true, cx)? { return Ok(false); }
+                        self.phase = 3;
+                        Ok(false)
+                    }
+                    3 | 4 => {
+                        self.credit.scalar_f64(digest, 1 + u16::from(self.phase), [path.start_offset, f64::from(u8::from(path.side == semio_s_artifact_draw_drawing_model::text_path::DrawingTextPathSide::Right))][(self.phase - 3) as usize], cx)?;
+                        self.phase += 1;
+                        Ok(false)
+                    }
+                    _ => self.finish(digest, cx),
                 }
             }
             DrawingMutation::SetLayerBooleanOperation(value) => {
@@ -488,6 +520,8 @@ pub fn drawing_mutation_target_owner(mutation: &DrawingMutation) -> Option<&Draw
         DrawingMutation::UpdateLayerTransform(value) => Some(&value.layer_id),
         DrawingMutation::ReplaceLayerFill(value) => Some(&value.layer_id),
         DrawingMutation::ReplaceLayerStroke(value) => Some(&value.layer_id),
+        DrawingMutation::ReplaceLayerCompositing(value) => Some(&value.layer_id),
+        DrawingMutation::ReplaceTextPath(value) => Some(&value.layer_id),
         DrawingMutation::SetLayerBooleanOperation(value) => Some(&value.layer_id),
         DrawingMutation::UpdateLayerTraceParams(value) => Some(&value.layer_id),
         DrawingMutation::CreateLayer(value) => Some(semio_s_artifact_draw_drawing_model::layer_id(&value.layer)),

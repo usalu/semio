@@ -35,6 +35,7 @@ fn fem3d_window_config_results_matches_neutral_fixture_and_codecs() {
             "animation-unknown" => candidate["animation"]["extra"] = serde_json::json!(true),
             "bad-loop-mode" => candidate["animation"]["loopMode"] = serde_json::json!("bounce"),
             "bad-waveform" => candidate["animation"]["waveform"] = serde_json::json!("square"),
+            "bad-contour-scalar" => candidate["contourScalar"] = serde_json::json!("sxx"),
             _ => panic!("unknown neutral invalid case {kind}"),
         }
         if semio_framework_pack_json::from_json_str::<Fem3dResultsWindowConfig>(&candidate.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).is_ok() {

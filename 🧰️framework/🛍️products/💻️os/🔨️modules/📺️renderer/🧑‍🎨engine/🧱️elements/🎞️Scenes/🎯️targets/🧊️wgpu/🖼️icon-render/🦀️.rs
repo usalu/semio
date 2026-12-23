@@ -29,16 +29,72 @@ fn icon_render_frame(bounds: Rect, width: f64, height: f64, footer_height: f32) 
     Rect::new(bounds.x + (bounds.w - width * scale) * 0.5, bounds.y + (body_height - height * scale) * 0.5, width * scale, height * scale)
 }
 
-fn icon_render_content_frame(frame: Rect) -> Rect {
-    Rect::new(frame.x + 2.0, frame.y + 2.0, (frame.w - 4.0).max(0.0), (frame.h - 4.0).max(0.0))
+fn icon_render_content_frame(frame: Rect, border: f32) -> Rect {
+    frame.inset(border)
 }
 
-fn icon_render_badge_layout(frame: Rect, text: &str, atlas: &mut semio_ui_text::FontAtlas) -> Rect {
-    let preferred = atlas.measure_text_face(TextFace::Mono, text, 10.0).0 + 8.0;
-    let minimum = text.split_whitespace().map(|word| atlas.measure_text_face(TextFace::Mono, word, 10.0).0).fold(0.0_f32, f32::max) + 8.0;
-    let width = (frame.w - 8.0).max(minimum).min(preferred);
-    let height = atlas.wrap_lines_face(TextFace::Mono, text, width - 8.0, 10.0).len() as f32 * 15.0;
-    Rect::new(frame.x + frame.w - width - 6.0, frame.y + frame.h - height - 6.0, width, height)
+/// 🏷️ The dimensions chip of React's `IconShotFrame`: its glass box, the inline-start rule of a rectangle, the box of its one label line and the label as cut to that box.
+struct IconRenderBadge {
+    bounds: Rect,
+    rule: Option<Rect>,
+    text: Rect,
+    label: String,
+}
+
+fn icon_render_badge_label(width: f64, height: f64) -> String {
+    format!("{}×{}", width.round() as i64, height.round() as i64)
+}
+
+/// ✂️ CSS `text-overflow: ellipsis` of one mono line.
+fn icon_render_badge_truncate(label: &str, width: f32, size: f32, atlas: &mut semio_ui_text::FontAtlas) -> String {
+    if atlas.measure_text_face(TextFace::Mono, label, size).0 <= width {
+        return label.to_owned();
+    }
+    let mut kept = label.to_owned();
+    while kept.pop().is_some() {
+        let candidate = format!("{kept}…");
+        if atlas.measure_text_face(TextFace::Mono, &candidate, size).0 <= width {
+            return candidate;
+        }
+    }
+    String::new()
+}
+
+/// 📐️ A rectangle puts the chip in the bottom inline-end corner of the content; an ellipse spans its bottom and centres a label at most 60 % wide.
+fn icon_render_badge_layout(content: Rect, label: &str, shape: &str, inline: ui_contract::FlowInline, atlas: &mut semio_ui_text::FontAtlas, theme: &Theme) -> IconRenderBadge {
+    let size = theme.font_size_tiny;
+    let padding = theme.padding_standard;
+    let hair = theme.stroke_hairline;
+    let line = semio_ui_text::line_height(size);
+    let natural = atlas.measure_text_face(TextFace::Mono, label, size).0;
+    let ellipse = shape == "ellipse";
+    let mirrored = inline.is_rtl();
+    let (width, height, leading, label_width) = if ellipse {
+        let inner = (content.w - 2.0 * padding).max(0.0);
+        let label_width = natural.min(inner * 0.6);
+        (content.w, hair + line + padding, padding + (inner - label_width) * 0.5, label_width)
+    } else {
+        let width = (hair + 2.0 * padding + natural).min(content.w);
+        (width, hair + line, if mirrored { padding } else { hair + padding }, natural.min((width - hair - 2.0 * padding).max(0.0)))
+    };
+    let bounds = Rect::new(if mirrored { content.x } else { content.x + content.w - width }, content.y + content.h - height, width, height);
+    let rule = (!ellipse).then(|| Rect::new(if mirrored { bounds.x + width - hair } else { bounds.x }, bounds.y + hair, hair, height - hair));
+    IconRenderBadge { bounds, rule, text: Rect::new(bounds.x + leading, bounds.y + hair, label_width, line), label: icon_render_badge_truncate(label, label_width, size, atlas) }
+}
+
+/// 🥚️ Pixel rows of `area` inside the ellipse inscribed in `ellipse`; glass regions have no elliptical mask of their own.
+fn icon_render_ellipse_bands(ellipse: Rect, area: Rect) -> Vec<[u32; 4]> {
+    let (rx, ry) = (ellipse.w * 0.5, ellipse.h * 0.5);
+    let (cx, cy) = (ellipse.x + rx, ellipse.y + ry);
+    (area.y.max(0.0).floor() as u32..(area.y + area.h).max(0.0).ceil() as u32)
+        .filter_map(|row| {
+            let dy = (row as f32 + 0.5 - cy) / ry.max(f32::EPSILON);
+            let half = rx * (1.0 - dy * dy).max(0.0).sqrt();
+            let start = (cx - half).max(0.0).round() as u32;
+            let end = (cx + half).max(0.0).round() as u32;
+            (end > start).then(|| [start, row, end - start, 1])
+        })
+        .collect()
 }
 
 fn with_icon_render_mask(ctx: &mut FrameworkWidgetContext<'_>, frame: Rect, shape: &str, paint: impl FnOnce(&mut FrameworkWidgetContext<'_>)) {
@@ -81,7 +137,7 @@ pub fn render_icon_render(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut 
     let shape = request.shape.clone().unwrap_or_else(|| "rectangle".into());
     let (footer_height, _) = icon_render_footer_layout(bounds, icon_render.footer.as_deref(), ctx.atlas, ctx.theme.font_size_small);
     let frame = icon_render_frame(bounds, request.width, request.height, footer_height);
-    let content_frame = icon_render_content_frame(frame);
+    let content_frame = icon_render_content_frame(frame, ctx.theme.stroke_hairline);
 
     #[cfg(not(target_os = "wasi"))]
     if matches!(request.format, IconRenderFormat::Svg) {
@@ -105,7 +161,7 @@ pub fn render_icon_render(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut 
                 with_icon_render_mask(ctx, content_frame, &shape, |ctx| render_icon_render_status(ctx, content_frame, progress.as_deref().unwrap_or(message), color));
             }
         }
-        paint_icon_render_chrome(ctx, bounds, frame, &request, &shape, icon_render.footer.as_deref());
+        paint_icon_render_chrome(ctx, bounds, frame, &request, &shape, hosts.chrome_labels.inline, icon_render.footer.as_deref());
         return;
     }
     #[cfg(not(target_os = "wasi"))]
@@ -136,7 +192,7 @@ pub fn render_icon_render(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut 
         let color = if status == IconRenderStatus::Failed { ctx.theme.error } else { ctx.theme.text_muted };
         with_icon_render_mask(ctx, content_frame, &shape, |ctx| render_icon_render_status(ctx, content_frame, message, color));
     }
-    paint_icon_render_chrome(ctx, bounds, frame, &request, &shape, icon_render.footer.as_deref());
+    paint_icon_render_chrome(ctx, bounds, frame, &request, &shape, hosts.chrome_labels.inline, icon_render.footer.as_deref());
 }
 
 /// 🖼️ The three states React's `IconRenderHost` shows, resolved from the ONE subject mesh's residency.
@@ -181,13 +237,10 @@ fn render_icon_render_status(ctx: &mut FrameworkWidgetContext<'_>, frame: Rect, 
     draw_text(ctx, message, frame.x + (frame.w - width) * 0.5, frame.y + (frame.h + height) * 0.5, size, color);
 }
 
-/// 🖼️ 2px, matching `IconShotFrame`'s `border-2 border-accent` in `icon-render-host.tsx` —
-/// `theme.stroke_hairline` (1px) previously halved the frame width relative to React.
-/// 🏷️ `bg-background/80`, not `panel` — the badge chip sits on the transparent canvas frame in
-/// `icon-render-host.tsx`, not on a panel surface.
-fn paint_icon_render_chrome(ctx: &mut FrameworkWidgetContext<'_>, bounds: Rect, frame: Rect, request: &IconRenderRequestFields, shape: &str, footer: Option<&str>) {
+/// 🖼️ React's `IconShotFrame`: a hairline emphasized frame, the dimensions chip in window chip glass and the optional footer caption.
+fn paint_icon_render_chrome(ctx: &mut FrameworkWidgetContext<'_>, bounds: Rect, frame: Rect, request: &IconRenderRequestFields, shape: &str, inline: ui_contract::FlowInline, footer: Option<&str>) {
     let theme = ctx.theme;
-    let hair = 2.0_f32;
+    let hair = theme.stroke_hairline;
     if shape == "ellipse" {
         let centre = [frame.x + frame.w * 0.5, frame.y + frame.h * 0.5];
         let outer = [frame.w * 0.5, frame.h * 0.5];
@@ -196,22 +249,33 @@ fn paint_icon_render_chrome(ctx: &mut FrameworkWidgetContext<'_>, bounds: Rect, 
         for segment in 0..128 {
             let start = std::f32::consts::TAU * segment as f32 / 128.0;
             let end = std::f32::consts::TAU * (segment + 1) as f32 / 128.0;
-            ctx.draw.push_triangle_fan(&[point(start, outer), point(end, outer), point(end, inner), point(start, inner)], theme.accent);
+            ctx.draw.push_triangle_fan(&[point(start, outer), point(end, outer), point(end, inner), point(start, inner)], theme.border_emphasized);
         }
     } else {
-        ctx.draw.push_solid([frame.x, frame.y, frame.w, hair], theme.accent);
-        ctx.draw.push_solid([frame.x, frame.y + frame.h - hair, frame.w, hair], theme.accent);
-        ctx.draw.push_solid([frame.x, frame.y, hair, frame.h], theme.accent);
-        ctx.draw.push_solid([frame.x + frame.w - hair, frame.y, hair, frame.h], theme.accent);
+        ctx.draw.push_solid([frame.x, frame.y, frame.w, hair], theme.border_emphasized);
+        ctx.draw.push_solid([frame.x, frame.y + frame.h - hair, frame.w, hair], theme.border_emphasized);
+        ctx.draw.push_solid([frame.x, frame.y, hair, frame.h], theme.border_emphasized);
+        ctx.draw.push_solid([frame.x + frame.w - hair, frame.y, hair, frame.h], theme.border_emphasized);
     }
 
-    let badge = format!("{}×{} · {}", request.width.round() as i64, request.height.round() as i64, shape);
-    let badge_rect = icon_render_badge_layout(frame, &badge, ctx.atlas);
-    with_icon_render_mask(ctx, icon_render_content_frame(frame), shape, |ctx| {
-        ctx.draw.push_solid([badge_rect.x, badge_rect.y, badge_rect.w, badge_rect.h], theme.background.with_alpha(0.8));
-        for (index, range) in ctx.atlas.wrap_lines_face(TextFace::Mono, &badge, badge_rect.w - 8.0, 10.0).into_iter().enumerate() {
-            draw_text_face(ctx, TextFace::Mono, badge[range].trim_end(), badge_rect.x + 4.0, badge_rect.y + 12.5 + index as f32 * 15.0, 10.0, theme.text_muted);
+    let content = icon_render_content_frame(frame, hair);
+    let badge = icon_render_badge_layout(content, &icon_render_badge_label(request.width, request.height), shape, inline, ctx.atlas, theme);
+    let ellipse = shape == "ellipse";
+    with_icon_render_mask(ctx, content, shape, |ctx| {
+        let Rect { x, y, w, h } = badge.bounds;
+        let banded = ellipse && ctx.draw.begin_scanline_clip(&icon_render_ellipse_bands(content, badge.bounds));
+        let glass = ctx.draw.push_glass([x, y, w, h], 0.0, theme.chip_glass(Level::Window));
+        if banded {
+            ctx.draw.end_clip();
         }
+        ctx.draw.begin_glass_content(glass);
+        ctx.draw.push_solid([x, y, w, hair], theme.border_normal);
+        if let Some(rule) = badge.rule {
+            ctx.draw.push_solid([rule.x, rule.y, rule.w, rule.h], theme.border_normal);
+        }
+        let size = theme.font_size_tiny;
+        draw_text_face(ctx, TextFace::Mono, &badge.label, badge.text.x, badge.text.y + (badge.text.h + size) * 0.5, size, theme.text);
+        ctx.draw.end_glass_content();
     });
 
     if let Some(footer) = footer {
@@ -226,11 +290,6 @@ fn paint_icon_render_chrome(ctx: &mut FrameworkWidgetContext<'_>, bounds: Rect, 
         }
     }
 }
-
-/// 🖼️ The aspect-fit frame border, size/shape badge, and optional footer caption painted on top of
-/// the delegated `render_world_3d` GLB draw — split out from `render_icon_render` (which needs a
-/// live `GpuContext` and so can't run in a headless unit test) so this chrome-only paint can be
-/// exercised directly against a `DrawList`.
 
 //#endregion IconRender
 

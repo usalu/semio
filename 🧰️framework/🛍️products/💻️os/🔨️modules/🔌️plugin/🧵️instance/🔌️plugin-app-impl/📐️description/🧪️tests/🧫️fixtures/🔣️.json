@@ -1,0 +1,110 @@
+{
+ "cases": [
+  {
+   "name": "direct, referenced, enumerated and unstated members",
+   "snapshot": {
+    "properties": {
+     "n": {
+      "type": "number"
+     },
+     "title": {
+      "$ref": "urn:artifact#/properties/title",
+      "x-semio-create": {
+       "mutation": "rename",
+       "argument": "newTitle"
+      }
+     },
+     "mode": {
+      "enum": [
+       "a",
+       "b"
+      ]
+     },
+     "free": {},
+     "note": {
+      "type": [
+       "null",
+       "string"
+      ]
+     }
+    }
+   },
+   "documents": {
+    "urn:artifact": {
+     "properties": {
+      "title": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "members": [
+    {
+     "name": "n",
+     "type": "number"
+    },
+    {
+     "name": "title",
+     "type": "string"
+    },
+    {
+     "name": "mode",
+     "type": "string"
+    },
+    {
+     "name": "free",
+     "type": "any"
+    },
+    {
+     "name": "note",
+     "type": "string"
+    }
+   ],
+   "initial": [
+    {
+     "name": "title",
+     "type": "string",
+     "mutation": "rename",
+     "argument": "newTitle"
+    }
+   ]
+  },
+  {
+   "name": "a schema without properties has no members",
+   "snapshot": {
+    "type": "object"
+   },
+   "documents": {},
+   "members": [],
+   "initial": []
+  }
+ ],
+ "labels": [
+  {
+   "name": "declared en and de",
+   "schema": {
+    "x-semio-ui": {
+     "label": {
+      "en": "Rename note",
+      "de": "Notiz umbenennen"
+     }
+    }
+   },
+   "displayName": "Rename Note",
+   "label": {
+    "en": "Rename note",
+    "de": "Notiz umbenennen"
+   }
+  },
+  {
+   "name": "undeclared falls back to the display name",
+   "schema": {
+    "type": "object"
+   },
+   "displayName": "Rename Note",
+   "label": {
+    "en": "Rename Note"
+   }
+  }
+ ]
+}

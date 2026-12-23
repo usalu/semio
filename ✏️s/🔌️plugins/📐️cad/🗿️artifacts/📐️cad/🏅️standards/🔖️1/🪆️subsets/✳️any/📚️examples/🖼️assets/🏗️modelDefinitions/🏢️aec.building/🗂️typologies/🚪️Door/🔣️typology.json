@@ -16,6 +16,6 @@
     "edgeColor": "#5C3C1C",
     "opacity": 0.82
   },
-  "actions": ["building.building.placeDoorFrom2PointsAndHeight"],
+  "actions": [],
   "interactions": ["building.building.placeDoor"]
 }

@@ -68,7 +68,7 @@ fn length(polyline: &Polyline) -> f64 {
 #[test]
 fn shared_cases_are_order_and_direction_independent() {
     for case in fixture()["cases"].as_array().unwrap() {
-        let options = Options { healing_length: case["healing"].as_f64().unwrap(), minimum_length: case["minimum"].as_f64().unwrap() };
+        let options = Options { healing_length: case["healing"].as_f64().unwrap(), minimum_length: case["minimum"].as_f64().unwrap(), hidden: case["hidden"].as_bool().unwrap() };
         let expected: Vec<Polyline> = case["polylines"].as_array().unwrap().iter().map(|polyline| Polyline {
             class: class(&polyline["class"]),
             source: polyline["source"].as_u64().unwrap() as u32,
@@ -86,10 +86,10 @@ fn tessellated_circle_is_one_smooth_closed_chain() {
     let fixture = fixture();
     let radius = fixture["circle"]["radius"].as_f64().unwrap();
     let input = segments(&fixture["circle"]["segments"]);
-    let output = run(&input, Options { healing_length: 1.0, minimum_length: 1.0 });
+    let output = run(&input, Options { healing_length: 1.0, minimum_length: 1.0, ..Options::default() });
     assert_eq!(output.len(), 1);
     assert!(output[0].closed);
-    assert_eq!(output, run(&scrambled(&input), Options { healing_length: 1.0, minimum_length: 1.0 }));
+    assert_eq!(output, run(&scrambled(&input), Options { healing_length: 1.0, minimum_length: 1.0, ..Options::default() }));
     let points = &output[0].points;
     for (segment, _, _) in input {
         let vertex = segment[0];
@@ -182,7 +182,7 @@ fn two_hundred_thousand_segments_stay_under_one_second() {
         ([[x, y], [x + 6.0, y]], if index % 7 == 0 { Class::Hidden } else { Class::Visible }, 0)
     }).collect();
     for (name, input) in [("soup", soup), ("circles", chains), ("overlapping lines", straight)] {
-        let mut cleanup = Cleanup::new(Options { healing_length: 1.0, minimum_length: 1.0 });
+        let mut cleanup = Cleanup::new(Options { healing_length: 1.0, minimum_length: 1.0, ..Options::default() });
         let started = std::time::Instant::now();
         for &(points, class, source) in &input {
             cleanup.insert(points, class, source);

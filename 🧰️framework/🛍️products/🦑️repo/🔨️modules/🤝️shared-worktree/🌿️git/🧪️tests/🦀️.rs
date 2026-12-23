@@ -1,7 +1,7 @@
 //! 🧪️ Runs the language-agnostic fixtures of the git module (`🧫️fixtures`, `🧽️view-scratch`, `🧯️daemons/🧪️tests`) against the Rust twin, with the real git and the Python oracle where they exist.
 
 use super::*;
-use crate::{daemons, fsmonitor, linearize, plumbing, runner::{self, Outcome, Process, Run, Runner}, sweep, view};
+use crate::{committed, daemons, fsmonitor, linearize, plumbing, runner::{self, Outcome, Process, Run, Runner}, sweep, view};
 use serde_json::Value;
 use std::{cell::RefCell, collections::BTreeMap, fs, path::{Path, PathBuf}, process::{Command, Stdio}};
 
@@ -413,4 +413,54 @@ fn concurrent_commits_are_linearised_on_top_of_the_incoming_one() {
     assert_eq!(files.lines().collect::<Vec<_>>(), ["base.txt", "mine.txt", "theirs.txt"]);
     assert_eq!(linearize::linearize_ref(&Process, &root, "refs/heads/main", &"1".repeat(40), &incoming, &no), linearize::RefLinear::Retry { waited_ms: 0 });
     let _ = fs::remove_dir_all(root);
+}
+
+fn lose_tree(root: &Path, revision: &str) {
+    let id = cli(root, &["rev-parse", revision], None, &[]).trim().to_owned();
+    fs::remove_file(root.join(".git").join("objects").join(&id[..2]).join(&id[2..])).unwrap();
+}
+
+#[test]
+fn the_committed_paths_fixture_agrees_with_git_and_the_typescript_twin() {
+    if !has_git() { return; }
+    let fixture = json(include_str!("🧫️fixtures/📚️committed-paths.json"));
+    for case in fixture["cases"].as_array().unwrap() {
+        let root = repository("committed-paths");
+        let mut commits = Vec::new();
+        for files in fixture["commits"].as_array().unwrap() {
+            for (path, text) in files.as_object().unwrap() {
+                fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
+                fs::write(root.join(path), text.as_str().unwrap()).unwrap();
+            }
+            cli(&root, &["add", "-A"], None, &[]);
+            cli(&root, &["commit", "-q", "-m", "step"], None, &[]);
+            commits.push(cli(&root, &["rev-parse", "HEAD"], None, &[]).trim().to_owned());
+        }
+        let oracle = cli(&root, &["-c", "core.quotepath=false", "log", "--format=", "--name-only", "--no-renames", "HEAD"], None, &[]);
+        if let Some(lost) = case["lost"].as_object() { lose_tree(&root, &format!("{}:{}", commits[lost["commit"].as_u64().unwrap() as usize], lost["directory"].as_str().unwrap())); }
+        let answer = committed::committed_paths(&Process, &root, &["HEAD".to_owned()], &strings(&case["ask"]), std::time::Duration::from_secs(30), &no);
+        match case["touched"].as_str() {
+            Some(_) => assert_eq!(answer, Err(committed::Committed::Error), "{}", case["name"]),
+            None => {
+                let expected: std::collections::HashSet<String> = strings(&case["touched"]).into_iter().collect();
+                assert_eq!(answer, Ok(committed::Touched { paths: expected.clone(), complete: case["complete"].as_bool().unwrap() }), "{}", case["name"]);
+                if case["complete"] == true { assert_eq!(strings(&case["ask"]).into_iter().filter(|path| oracle.lines().any(|line| line == path)).collect::<std::collections::HashSet<_>>(), expected, "git itself: {}", case["name"]); }
+            }
+        }
+        fs::remove_dir_all(&root).unwrap();
+    }
+}
+
+#[test]
+fn committed_paths_asks_more_paths_than_one_command_line_holds() {
+    if !has_git() { return; }
+    let root = repository("committed-batches");
+    let asked: Vec<String> = (0..400).map(|index| format!("deep/{}/{index}.txt", "segment-".repeat(16))).collect();
+    fs::create_dir_all(root.join(&asked[0]).parent().unwrap()).unwrap();
+    for index in [0, 399] { fs::write(root.join(&asked[index]), "x\n").unwrap(); }
+    cli(&root, &["add", "-A"], None, &[]);
+    cli(&root, &["commit", "-q", "-m", "one"], None, &[]);
+    let answer = committed::committed_paths(&Process, &root, &["HEAD".to_owned()], &asked, std::time::Duration::from_secs(30), &no);
+    assert_eq!(answer, Ok(committed::Touched { paths: [asked[0].clone(), asked[399].clone()].into_iter().collect(), complete: true }));
+    fs::remove_dir_all(&root).unwrap();
 }

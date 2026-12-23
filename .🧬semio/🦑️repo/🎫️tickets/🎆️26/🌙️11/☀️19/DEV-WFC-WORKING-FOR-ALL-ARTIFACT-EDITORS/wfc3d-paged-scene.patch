@@ -1,0 +1,335 @@
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🦀️.rs	2026-12-22 23:21:00
+@@ -25,7 +25,7 @@
+ use crate::editor::wfc3d::modes::edit::tools::fill::{self, Wfc3dFillTickPayload};
+ use crate::editor::wfc3d::transient::{assignment_index, solved_count, Wfc3dTransient};
+ use crate::schema::snapshot::{Slot3d, Tile, TileMedia3d, Wfc3dSnapshot};
+-use semio_plugin::scene_surface;
++use semio_plugin::{scene_surface, scene_surface_with_resources, WindowResourceRequests};
+ use semio_plugin::BuiltNode;
+ use semio_ui_locale::LocalizedLabel;
+ use semio_plugin::SurfaceKind;
+@@ -303,16 +303,11 @@
+         .collect()
+ }
+ 
+-/// 🚚️ The lane of a full generation: every record changed, none removed.
+-fn full_lane<T: serde::Serialize>(records: &[T], revision: u64) -> String {
+-    serde_json::to_string(&json!({ "base": 0, "revision": revision, "count": records.len(), "changed": records, "removed": Vec::<String>::new() })).unwrap_or_else(|_| "{}".into())
+-}
+-
+ /// 🚚️ The lane of one folded tick: the records of the slots it changed and of their edges, chained on the lane `base` it
+ /// extends. A record a changed slot no longer draws is removed, which makes the host reread the authoritative set.
+-pub fn delta_lane(document: &Wfc3dSnapshot, records: &[&Value], lane: &fill::Wfc3dFillLane) -> String {
++pub fn delta_lane(document: &Wfc3dSnapshot, records: &[&Value], lane: &fill::Wfc3dFillLane) -> Option<String> {
+     if lane.base == 0 {
+-        return full_lane(records, lane.revision);
++        return None;
+     }
+     let slots: BTreeSet<&str> = lane.slots.iter().map(String::as_str).collect();
+     let targets: BTreeSet<String> = slots
+@@ -323,7 +318,7 @@
+     let changed: Vec<&Value> = records.iter().copied().filter(|record| record["interactionId"].as_str().is_some_and(|target| targets.contains(target))).collect();
+     let drawn: BTreeSet<&str> = changed.iter().filter_map(|record| record["id"].as_str()).collect();
+     let removed: Vec<String> = slots.iter().flat_map(|slot| [slot.to_string(), format!("{slot}#frame")]).filter(|id| !drawn.contains(id.as_str())).collect();
+-    serde_json::to_string(&json!({ "base": lane.base, "revision": lane.revision, "count": records.len(), "changed": changed, "removed": removed })).unwrap_or_else(|_| "{}".into())
++    serde_json::to_string(&json!({ "base": lane.base, "revision": lane.revision, "count": records.len(), "changed": changed, "removed": removed })).ok()
+ }
+ 
+ /// 🚚️ The AUTHORITATIVE instance set — one record per SOLVED slot, in document order.
+@@ -331,10 +326,6 @@
+     serde_json::to_string(&solved_instances(document, transient)).unwrap_or_else(|_| "[]".into())
+ }
+ 
+-/// 🚚️ The solved set as one full generation; a consumer that ignores the lane reads `instances_json`, which is authoritative.
+-pub fn instances_delta_json(document: &Wfc3dSnapshot, transient: &Wfc3dTransient) -> String {
+-    full_lane(&solved_instances(document, transient), 1)
+-}
+ //#endregion 🔖️Instances
+ 
+ //#region 🔖️Camera
+@@ -452,6 +443,7 @@
+     pub selected: &'a [String],
+     pub live: Option<&'a Wfc3dFillTickPayload>,
+     pub window: &'a str,
++    pub view_state: Option<&'a semio_plugin::ViewModel>,
+ }
+ 
+ /// 🧊️ Renders the slot graph in 3D. Every instance names its slot or edge as interaction target, so a pick selects it in
+@@ -460,7 +452,7 @@
+     let marks = pane.live.map_or_else(|| scene::PreviewMarks::from_transient(document, transient), scene::PreviewMarks::from_fill);
+     let (instances, delta) = scene::with_cache(pane.window, |cache| {
+         let (records, instances) = cache.update(document, &marks, pane.selected, pane.view);
+-        (instances, lane.map(|lane| delta_lane(document, &records, lane)))
++        (instances, lane.and_then(|lane| delta_lane(document, &records, lane)))
+     });
+     let items = scene::annotations(document, &marks, pane.selected, pane.view);
+     let status = match pane.live {
+@@ -475,7 +467,17 @@
+         annotations: (!items.is_empty()).then(|| World3dAnnotationLayer::new(items)),
+         ..World3dScene::base(orbit_camera_json(document, &pane.orbit), scene::meshes_json(document), instances, world3d_selection_json("rectangle", &selectable_ids(document, pane.selected), None))
+     };
+-    scene_surface(WFC_3D_PREVIEW_SURFACE, ContractSurfaceKind::World3d, &world, semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)
++    let requests = pane.view_state.and_then(|view| WindowResourceRequests::scene(view, WFC_3D_PREVIEW_BODY));
++    preview_surface(WFC_3D_PREVIEW_SURFACE, world, locale, requests)
++}
++
++/// 🚚️ The 3d surface of a preview body: its lanes as window resource pages for a renderer that receives them, else inline.
++pub fn preview_surface(id: &str, world: World3dScene, locale: semio_ui_locale::Locale, requests: Option<WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
++    let name = semio_plugin::surface_name(locale, "Preview", "Vorschau");
++    match requests {
++        Some(requests) => scene_surface_with_resources(id, ContractSurfaceKind::World3d, world, name, None, &requests),
++        None => scene_surface(id, ContractSurfaceKind::World3d, &world, name, None),
++    }
+ }
+ 
+ /// 🩺 The one-line verdict the preview banner shows. Deliberately short: a window body's owned text
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:21:00
+@@ -75,8 +75,6 @@
+     let transient = solved_preview(&document);
+     assert!(transient.contradiction, "clearing every rule leaves an allow-list that admits nothing");
+     assert!(array(&instances_json(&document, &transient)).is_empty(), "an unsolved slot is omitted, never placeholder-drawn");
+-    let delta: Value = serde_json::from_str(&instances_delta_json(&document, &transient)).expect("delta json");
+-    assert_eq!(delta["count"].as_u64(), Some(0));
+     let status: Value = serde_json::from_str(&status_json(&document, &transient, semio_ui_locale::Locale::En)).expect("status json");
+     assert!(status["message"].as_str().unwrap_or_default().contains("Contradiction"), "the verdict must be visible: {status}");
+     render(&document, &transient, 1.0, semio_ui_locale::Locale::En).expect("an unsatisfiable document still assembles a surface");
+@@ -96,18 +94,32 @@
+     assert!(instances.iter().all(|instance| instance["meshId"] == WFC_3D_PLACEHOLDER_MESH));
+ }
+ 
+-/// 🚚️ The delta lane rides ALONGSIDE the authoritative set and must describe the same records.
++/// 🚚️ A chained lane is the only delta: without an earlier generation the instance lane alone carries the records.
+ #[test]
+-fn the_delta_lane_agrees_with_the_authoritative_instance_set() {
++fn a_lane_without_an_earlier_generation_sends_no_second_copy() {
++    use crate::editor::wfc3d::modes::edit::tools::fill::Wfc3dFillLane;
++    let law: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚚️lanes.json")).expect("lane law");
+     let document = document();
+-    let transient = solved_preview(&document);
+-    let delta: Value = serde_json::from_str(&instances_delta_json(&document, &transient)).expect("delta json");
+-    assert_eq!(delta["count"].as_u64().expect("count"), solved_count(&transient) as u64);
+-    assert_eq!(delta["changed"].as_array().expect("changed").len(), solved_count(&transient));
+-    assert!(delta["removed"].as_array().expect("removed").is_empty());
++    for case in law["cases"].as_array().expect("cases") {
++        let lane = Wfc3dFillLane { base: case["base"].as_u64().expect("base"), revision: case["revision"].as_u64().expect("revision"), slots: vec![document.slots[0].id.clone()] };
++        assert_eq!(delta_lane(&document, &[], &lane).is_some(), case["delta"].as_bool().expect("delta"), "{case}");
++    }
+ }
+ 
++/// 📚️ A renderer that receives resource pages gets a surface whose lanes are beyond what one inline body carries.
+ #[test]
++fn a_large_document_assembles_a_paged_surface() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++    let mut document = document();
++    let slot = document.slots[0].clone();
++    document.slots = (0..10_000).map(|index| crate::schema::snapshot::Slot3d { id: format!("slot-{index:05}"), x: index as f64, ..slot.clone() }).collect();
++    document.edges.clear();
++    let world = semio_plugin::World3dScene::base(camera_json(&document, 1.0), meshes_json(&document), scene::with_cache("paged", |cache| cache.update(&document, &scene::PreviewMarks::from_transient(&document, &Default::default()), &[], scene::PreviewView::default()).1), world3d_selection_json("replace", &[], None));
++    let requests = semio_plugin::WindowResourceRequests { window_id: "paged", body_key: WFC_3D_PREVIEW_BODY, requests: &[] };
++    preview_surface(WFC_3D_PREVIEW_BODY, world, semio_ui_locale::Locale::En, Some(requests)).expect("the paged surface assembles");
++}
++
++#[test]
+ fn the_camera_frames_what_the_document_actually_holds() {
+     let camera: Value = serde_json::from_str(&camera_json(&document(), 1.0)).expect("camera json");
+     assert!(camera.get("position").is_some() && camera.get("target").is_some(), "a world camera needs a pose: {camera}");
+@@ -217,10 +229,9 @@
+     let incident = document.edges.iter().filter(|edge| edge.from_slot_id == slot || edge.to_slot_id == slot).count();
+     let lane = Wfc3dFillLane { base: 41, revision: 42, slots: vec![slot.clone()] };
+     let records: Vec<&Value> = records.iter().collect();
+-    let delta: Value = serde_json::from_str(&delta_lane(&document, &records, &lane)).expect("delta json");
++    let delta: Value = serde_json::from_str(&delta_lane(&document, &records, &lane).expect("a chained lane")).expect("delta json");
+     assert_eq!((delta["base"].as_u64(), delta["revision"].as_u64(), delta["count"].as_u64()), (Some(41), Some(42), Some(records.len() as u64)));
+     assert_eq!(delta["changed"].as_array().map(Vec::len), Some(1 + incident));
+     assert_eq!(delta["removed"], serde_json::json!([format!("{slot}#frame")]));
+-    let full: Value = serde_json::from_str(&delta_lane(&document, &records, &Wfc3dFillLane { base: 0, ..lane })).expect("delta json");
+-    assert_eq!(full["changed"].as_array().map(Vec::len), Some(records.len()));
++    assert_eq!(delta_lane(&document, &records, &Wfc3dFillLane { base: 0, ..lane }), None);
+ }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🚚️lanes/🟦️.ts b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🚚️lanes/🟦️.ts
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🚚️lanes/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🚚️lanes/🟦️.ts	2026-12-22 23:21:00
+@@ -0,0 +1,24 @@
++/** 🔮️ Oracle on the React host's own residency rule: a generation without a delta leaves the instance lane authoritative. */
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { advanceWorldInstanceResidency } from "../../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔗️instance-selection/🟦️.ts";
++
++const law = JSON.parse(readFileSync(new URL("../🧫️fixtures/🚚️lanes.json", import.meta.url), "utf8"));
++const lane = (records: readonly unknown[]): string => JSON.stringify(records);
++
++describe("wfc3d preview lanes", () => {
++  test("takes every record from the instance lane when no delta is sent, then applies the chained delta", () => {
++    const [first, chained] = law.cases;
++    expect([first.delta, chained.delta]).toEqual([false, true]);
++    const moved = { ...law.records[0], position: [0, 1, 0] };
++    const full = advanceWorldInstanceResidency(null, lane(law.records), null);
++    expect(full.records.map((record) => record.id)).toEqual(["a", "b"]);
++    const seeded = { revision: chained.base, records: full.records };
++    const delta = JSON.stringify({ base: chained.base, revision: chained.revision, count: 2, changed: [moved], removed: [] });
++    const next = advanceWorldInstanceResidency(seeded, lane([moved, law.records[1]]), delta);
++    expect(next.revision).toBe(chained.revision);
++    expect(next.records[0].position).toEqual([0, 1, 0]);
++    const unchained = advanceWorldInstanceResidency(full, lane([moved, law.records[1]]), delta);
++    expect(unchained.records[0].position).toEqual([0, 1, 0]);
++  });
++});
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🧫️fixtures/🚚️lanes.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🧫️fixtures/🚚️lanes.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🧫️fixtures/🚚️lanes.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🧫️fixtures/🚚️lanes.json	2026-12-22 23:21:00
+@@ -0,0 +1,34 @@
++{
++  "records": [
++    {
++      "id": "a",
++      "meshId": "tile:x",
++      "position": [
++        0,
++        0,
++        0
++      ]
++    },
++    {
++      "id": "b",
++      "meshId": "tile:x",
++      "position": [
++        1,
++        0,
++        0
++      ]
++    }
++  ],
++  "cases": [
++    {
++      "base": 0,
++      "revision": 7,
++      "delta": false
++    },
++    {
++      "base": 7,
++      "revision": 8,
++      "delta": true
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs	2026-12-22 23:08:16
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs	2026-12-22 23:21:00
+@@ -536,6 +536,7 @@
+                 selected,
+                 live: fill.as_ref(),
+                 window: view.window_id.as_deref().or(view.focused_window_id.as_deref()).unwrap_or_default(),
++                view_state: Some(view),
+             };
+             preview::render_picked(document, transient, &pane, lane.as_ref(), locale).map(semio_plugin::built_to_component_tree)
+         }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🦀️.rs	2026-12-22 23:21:00
+@@ -2,8 +2,7 @@
+ 
+ use crate::editor::wfc3d::modes::edit::windows::preview as editor_preview;
+ use crate::Wfc3dSnapshot;
+-use semio_ui_contract::SurfaceKind as ContractSurfaceKind;
+-use semio_plugin::scene_surface;
++use semio_plugin::WindowResourceRequests;
+ use semio_plugin::BuiltNode;
+ use semio_ui_locale::LocalizedLabel;
+ use semio_plugin::SurfaceKind;
+@@ -42,15 +41,14 @@
+ //#endregion 🔖️Definition
+ 
+ //#region 🔖️Render
+-pub fn render(document: &Wfc3dSnapshot, cache: &crate::editor::wfc3d::transient::Wfc3dTransient, revision: Option<&[u8;32]>, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology) -> UiAssemblyResult<BuiltNode> {
++pub fn render(document: &Wfc3dSnapshot, cache: &crate::editor::wfc3d::transient::Wfc3dTransient, revision: Option<&[u8;32]>, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology, requests: Option<WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
+     use semio_ui_contract::*;
+     let empty = crate::editor::wfc3d::transient::Wfc3dTransient::default();
+     let transient = if crate::editor::wfc3d::transient::source_matches(&cache.source_revision, revision) { cache } else { &empty };
+     let scene = World3dScene {
+-        instances_delta_json: Some(editor_preview::instances_delta_json(document, transient)),
+         ..World3dScene::base(editor_preview::camera_json(document, 1.0), editor_preview::meshes_json(document), editor_preview::instances_json(document, transient), world3d_selection_json("replace", &[], None))
+     };
+-    let scene = scene_surface(WFC_3D_VIEW_SURFACE, ContractSurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)?;
++    let scene = editor_preview::preview_surface(WFC_3D_VIEW_SURFACE, scene, locale, requests)?;
+     let label = if document.slots.is_empty() { LocalizedLabel::native("No slots authored yet.", "Noch keine Plätze angelegt.") }
+         else if transient.contradiction { LocalizedLabel::native("No assignment satisfies the current rules.", "Keine Belegung erfüllt die aktuellen Regeln.") }
+         else if !transient.cells.is_empty() { LocalizedLabel::native("Showing the current result.", "Das aktuelle Ergebnis wird angezeigt.") }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:11:26
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:21:00
+@@ -14,7 +14,7 @@
+ fn every_example_renders_a_non_empty_surface() {
+     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for document in [crate::examples::two_room_corridor::snapshot(), crate::examples::wall_roof_facade_strip::snapshot(), crate::examples::tower_stack::snapshot()] {
+-        let built = render(&document, &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native).expect("the viewer surface assembles");
++        let built = render(&document, &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native, None).expect("the viewer surface assembles");
+         assert!(!format!("{built:?}").is_empty());
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs	2026-12-20 22:54:48
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs	2026-12-22 23:21:00
+@@ -120,19 +120,19 @@
+     }
+ 
+     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+-        render_with_transient(body_key, doc, &Self::Transient::default(), view_state.locale, view_state.terminology)
++        render_with_transient(body_key, doc, &Self::Transient::default(), view_state.locale, view_state.terminology, semio_plugin::WindowResourceRequests::scene(view_state, body_key))
+     }
+     fn render_with_request_context(_owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel, transient: &semio_plugin::TransientView<'_, Self::Transient>, _interaction: &semio_plugin::app::InteractionView<'_>, _cx: &mut semio_framework_job::StepContext<'_>) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+-        render_with_transient(body_key, doc, transient.snapshot, view_state.locale, view_state.terminology).map(Some).map_err(Into::into)
++        render_with_transient(body_key, doc, transient.snapshot, view_state.locale, view_state.terminology, semio_plugin::WindowResourceRequests::scene(view_state, body_key)).map(Some).map_err(Into::into)
+     }
+ 
+ }
+ 
+ /// 🖼️ The read-only render, as a PURE function of the document — `render`'s `ArtifactView` adapter
+ /// cannot be built outside the framework, so the body lives here where a test can reach it.
+-pub fn render_body(body_key: &str, document: &Wfc3dSnapshot, transient: &crate::editor::wfc3d::transient::Wfc3dTransient, revision: Option<&[u8;32]>, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
++pub fn render_body(body_key: &str, document: &Wfc3dSnapshot, transient: &crate::editor::wfc3d::transient::Wfc3dTransient, revision: Option<&[u8;32]>, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology, requests: Option<semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+     match body_key {
+-        preview::WFC_3D_VIEW_BODY => preview::render(document, transient, revision, locale, terminology).map(semio_plugin::built_to_component_tree),
++        preview::WFC_3D_VIEW_BODY => preview::render(document, transient, revision, locale, terminology, requests).map(semio_plugin::built_to_component_tree),
+         _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+     }
+ }
+@@ -158,4 +158,4 @@
+ //#endregion 🧪️Tests
+ 
+ /// 🪪️ The mounted read-only adapter binds cached output to its actual render authority.
+-pub fn render_with_transient(body_key: &str, doc: &ArtifactView<'_, Wfc3dSnapshot>, transient: &crate::editor::wfc3d::transient::Wfc3dTransient, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> { render_body(body_key, doc.snapshot, transient, doc.render_operation_ref().map(|operation| &operation.canonical_base_revision), locale, terminology) }
++pub fn render_with_transient(body_key: &str, doc: &ArtifactView<'_, Wfc3dSnapshot>, transient: &crate::editor::wfc3d::transient::Wfc3dTransient, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology, requests: Option<semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> { render_body(body_key, doc.snapshot, transient, doc.render_operation_ref().map(|operation| &operation.canonical_base_revision), locale, terminology, requests) }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:59:09
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:21:00
+@@ -38,7 +38,7 @@
+ #[test]
+ fn an_unknown_body_key_renders_a_label_instead_of_failing() {
+     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+-    assert!(render_body("nope", &crate::examples::two_room_corridor::snapshot(), &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native).is_ok());
++    assert!(render_body("nope", &crate::examples::two_room_corridor::snapshot(), &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native, None).is_ok());
+ }
+ 
+ /// 👁️ The read-only body renders for every bundled example — the same statement the editor makes for
+@@ -47,7 +47,7 @@
+ fn the_view_body_renders_for_every_example() {
+     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for document in [crate::examples::two_room_corridor::snapshot(), crate::examples::wall_roof_facade_strip::snapshot(), crate::examples::tower_stack::snapshot()] {
+-        let tree = render_body(preview::WFC_3D_VIEW_BODY, &document, &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native).expect("the viewer body renders");
++        let tree = render_body(preview::WFC_3D_VIEW_BODY, &document, &Default::default(), None, semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native, None).expect("the viewer body renders");
+         assert!(!format!("{tree:?}").is_empty());
+     }
+ }
+@@ -63,7 +63,7 @@
+     let history = semio_plugin::HistoryView::empty();
+     let context = semio_plugin::AppRenderOperationContext { app_instance_id: 1, base_revision: semio_framework_job::RevisionId(1), generation: semio_framework_job::Generation(1), canonical_base_revision: [7;32], mounted_policy: semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT };
+     let project = |doc: &semio_plugin::ArtifactView<'_, crate::Wfc3dSnapshot>, cache: &Wfc3dTransient, locale| {
+-        let tree = crate::viewer::wfc3d::render_with_transient(preview::WFC_3D_VIEW_BODY, doc, cache, locale, Terminology::Native).unwrap();
++        let tree = crate::viewer::wfc3d::render_with_transient(preview::WFC_3D_VIEW_BODY, doc, cache, locale, Terminology::Native, None).unwrap();
+         tree_json(tree)
+     };
+     for case in fixture["cases"].as_array().unwrap() {

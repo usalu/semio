@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.dag.node-rows/v1",
+  "title": "DAG label overlay frame",
+  "description": "What the engine publishes to a presentation: every text a node shows, already chosen, measured with semio.canvas.glyph-advances/v1 and placed. A row's screen anchor is sx = (x - camera.x) * camera.zoom + width / 2 and sy = (y - camera.y) * camera.zoom + height / 2; sy is the vertical centre of the line and align says which point of the box sx is. Presentations draw `text` of roles title, port, value, type, summary, error and control in MapLabelSans at `px` with kerning off and never shorten, wrap or re-measure it. Rows of roles icon, badge, action and picture are painted by the engine and only describe hit and accessibility rectangles.",
+  "type": "object",
+  "required": ["camera", "lod", "width", "height", "glyphTable", "labels"],
+  "properties": {
+    "camera": { "type": "object", "required": ["x", "y", "zoom"], "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "zoom": { "type": "number", "minimum": 0.05, "maximum": 8 } } },
+    "lod": { "$ref": "#/definitions/level" },
+    "width": { "type": "number" },
+    "height": { "type": "number" },
+    "glyphTable": { "const": "semio.canvas.glyph-advances/v1" },
+    "labels": { "type": "array", "items": { "$ref": "#/definitions/row" } },
+    "minimapWidget": {}
+  },
+  "definitions": {
+    "level": { "enum": ["minimap", "overview", "compact", "normal", "detail", "micro"] },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "id", "role", "text", "x", "y", "w", "h", "px", "align", "tone", "opacity", "level", "ghost"],
+      "properties": {
+        "key": { "type": "string", "description": "Unique and stable within a frame except during a level cross-fade, when one key may appear once per level." },
+        "id": { "type": "string", "description": "Widget id of the node." },
+        "role": { "enum": ["title", "port", "value", "type", "summary", "error", "control", "icon", "badge", "action", "picture"] },
+        "text": { "type": "string", "description": "Text to draw; for icon the icon source, for badge the status, for action its name, for picture its kind. May be empty for control." },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "type": "number", "description": "Box width in screen px; for text rows other than control the table width of text." },
+        "h": { "type": "number" },
+        "px": { "type": "number", "description": "Text size; 11..20 for text roles, 0 for the others." },
+        "align": { "enum": ["left", "center", "right"] },
+        "tone": { "enum": ["primary", "secondary", "error"] },
+        "opacity": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "level": { "$ref": "#/definitions/level" },
+        "ghost": { "type": "boolean" },
+        "port": { "type": "string" },
+        "side": { "enum": ["input", "output"] },
+        "control": { "enum": ["slider", "switch", "text", "choice", "colour", "date", "button"] },
+        "value": { "type": "string", "description": "Whole current value of a control, also when `text` is empty or cut." },
+        "detail": { "type": "string", "description": "Longer text behind a marker, such as the error message of a badge." }
+      }
+    }
+  }
+}

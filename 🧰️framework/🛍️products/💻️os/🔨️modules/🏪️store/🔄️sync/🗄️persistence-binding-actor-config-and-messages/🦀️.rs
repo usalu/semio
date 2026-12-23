@@ -154,7 +154,14 @@ pub enum ArtifactActorMsg {
     /// mounted document port until its authoritative Hub command acknowledgment.
     DocumentBackbone { message: Vec<u8> },
     /// 🗃️ One exact versioned root plus recursive-owned-member archive for durable persistence.
-    LocalDocumentArchive { archive: Vec<u8> },
+    LocalDocumentArchive {
+        archive: Vec<u8>,
+        /// 🖼️ The canonical line of the stored images the archive names; `None` for none.
+        #[value(default)]
+        references: Option<String>,
+    },
+    /// ⏯️ Pauses or resumes the upload of the images that waiting edits name; resuming also retries after a fault.
+    BlobUploadPaused { paused: bool },
     /// 📡️ Broadcasts this peer's presence/selection to the semio_hub.
     PresenceHeartbeat { peer: Box<PresencePeer> },
     /// 👻️ Publishes an ephemeral, best-effort UI-state blob on the semio_hub's uncredited preview

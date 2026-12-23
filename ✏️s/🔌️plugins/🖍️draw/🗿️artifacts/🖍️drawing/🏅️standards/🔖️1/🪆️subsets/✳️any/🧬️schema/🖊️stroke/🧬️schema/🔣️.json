@@ -3,7 +3,9 @@
   "$id": "drawing.stroke.v1",
   "$defs": {
     "StrokeCap": { "enum": ["butt", "round", "square"] },
-    "StrokeJoin": { "enum": ["miter", "round", "bevel"] }
+    "StrokeJoin": { "enum": ["miter", "round", "bevel"] },
+    "StrokeAlignment": { "enum": ["inside", "outside"] },
+    "StrokeArrowhead": { "enum": ["arrow", "triangle", "circle", "square", "bar"] }
   },
   "type": "object",
   "additionalProperties": false,
@@ -13,6 +15,12 @@
     "width": { "type": "number" },
     "cap": { "$ref": "#/$defs/StrokeCap" },
     "join": { "$ref": "#/$defs/StrokeJoin" },
-    "dash": { "type": "array", "items": { "type": "number" } }
+    "dash": { "type": "array", "items": { "type": "number" } },
+    "miterLimit": { "type": "number", "minimum": 1, "maximum": 1000 },
+    "dashOffset": { "type": "number" },
+    "align": { "$ref": "#/$defs/StrokeAlignment" },
+    "startArrow": { "$ref": "#/$defs/StrokeArrowhead" },
+    "endArrow": { "$ref": "#/$defs/StrokeArrowhead" },
+    "paint": { "$ref": "https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/FillStyle" }
   }
 }

@@ -77,7 +77,7 @@ impl AuthorityClaims {
     pub(super) fn insert(&mut self,handle:String) {self.handles.insert(handle,true);}
     pub(super) fn contains(&self,handle:&str)->bool {self.active && self.handles.get(handle)==Some(&true)}
     pub(super) fn remove(&mut self,handle:&str) {if let Some(live)=self.handles.get_mut(handle) {*live=false;}}
-    pub(super) fn retain(&mut self,handles:&[String]) {for (handle,live) in self.handles.slot_entries_mut() {*live=handles.iter().any(|item|item==handle);}for handle in handles {if self.handles.get(handle)==Some(&true) {continue;}self.insert(handle.clone());}}
+    pub(super) fn retain(&mut self,handles:&[String]) {for (handle,live) in self.handles.slot_entries_mut() {*live=handles.iter().any(|item|item==handle);}for handle in handles {if self.handles.get(handle)==Some(&true) {continue;}self.insert(handle.clone());}for slot in 0..self.handles.slot_count() {drop(self.handles.extract_slot_if(slot,|_,live|*live));}}
     pub(super) fn extend(&mut self,handles:impl IntoIterator<Item=String>) {for handle in handles {self.insert(handle);}}
     pub(super) fn iter(&self)->impl Iterator<Item=&String> {self.handles.iter().filter(|(_,live)|self.active && **live).map(|(handle,_)|handle)}
 }

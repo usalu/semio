@@ -93,6 +93,7 @@ pub fn snapshot() -> Grid3dSnapshot {
         rules: rules(),
         pinned: vec![Grid3dPinnedCell { x: 1, y: 1, z: 1, tile_id: "pipe-x".into() }],
         masked: Vec::new(),
+        restricted: Vec::new(),
         solver: Grid3dSolver::default(),
     }
 }

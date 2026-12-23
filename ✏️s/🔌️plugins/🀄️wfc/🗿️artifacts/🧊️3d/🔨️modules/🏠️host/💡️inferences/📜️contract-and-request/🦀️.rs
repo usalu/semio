@@ -143,6 +143,7 @@ pub struct Wfc3dInferenceJob {
     pub(crate) fixed: Vec<(engine::ids::NodeId, engine::ids::PatternId)>,
     pub(crate) checkpoint: Option<Vec<u8>>,
     pub(crate) restore: Option<engine::job::WfcRestore<engine::topology::GraphTopology>>,
+    pub(crate) restore_refusal: Option<engine::job::WfcRestoreRefusal>,
     pub(crate) child: Option<engine::job::WfcJob<engine::topology::GraphTopology>>,
     pub(crate) child_commit: Option<engine::job::WfcCommit>,
     pub(crate) assignments: BTreeMap<String, String>,

@@ -84,6 +84,15 @@ pub mod standards {
                             pub mod tests_assigns_a_pin_a_restriction_and_a_release;
                         }
                         #[path = "."]
+                        pub mod replace_content {
+                            #[cfg(test)]
+                            #[path = "../../🧬️mutations/🔁️replace-content/🧪️tests/🔁️loads-another-document/🦀️.rs"]
+                            pub mod tests_loads_another_document;
+                            #[cfg(test)]
+                            #[path = "../../🧬️mutations/🔁️replace-content/🧪️tests/⛔️refuses-a-repeated-tile/🦀️.rs"]
+                            pub mod tests_refuses_a_repeated_tile;
+                        }
+                        #[path = "."]
                         pub mod pin_cell {
                             #[cfg(test)]
                             #[path = "../../🧬️mutations/📌️pin-cell/🧪️tests/📌️fixes/🦀️.rs"]

@@ -40,11 +40,12 @@ pub fn handle(payload: &PatchMaterial, doc: &ArtifactView<'_, Fem3dSnapshot>, _c
         "g" => patch.g = Some(number()?),
         "nu" => patch.nu = Some(number()?),
         "rho" => patch.rho = Some(number()?),
+        "alpha" => patch.alpha = Some(number()?),
         _ => return Err(refuse("fem3d.patch.material-field", "a material has no field of this name")),
     }
-    let candidate = patch.candidate(&semio_s_fem_material::volumetric::FemMaterialValue { id: material.id.to_string(), name: material.name.to_string(), e: material.e, g: material.g, nu: material.nu, rho: material.rho });
+    let candidate = patch.candidate(&semio_s_fem_material::volumetric::FemMaterialValue { id: material.id.to_string(), name: material.name.to_string(), e: material.e, g: material.g, nu: material.nu, rho: material.rho, alpha: material.alpha });
     if material_breach(&candidate).is_some() { return Err(refuse("fem3d.patch.material-value", "the value is not valid for this material field")); }
-    if patch.name.as_deref().is_none_or(|name| name == material.name.as_str()) && patch.e.is_none_or(|e| e == material.e) && patch.g.is_none_or(|g| g == material.g) && patch.nu.is_none_or(|nu| nu == material.nu) && patch.rho.is_none_or(|rho| rho == material.rho) {
+    if patch.name.as_deref().is_none_or(|name| name == material.name.as_str()) && patch.e.is_none_or(|e| e == material.e) && patch.g.is_none_or(|g| g == material.g) && patch.nu.is_none_or(|nu| nu == material.nu) && patch.rho.is_none_or(|rho| rho == material.rho) && patch.alpha.is_none_or(|alpha| alpha == material.alpha) {
         return Ok(Emit::default());
     }
     Ok(Emit::mutations(vec![Fem3dMutation::ChangeMaterial(ChangeMaterial { id: payload.id.clone(), patch })]))

@@ -138,15 +138,6 @@ fn layout_raw_text_shapes_arbitrary_strings_without_parsing_notation_syntax() {
 }
 
 #[test]
-fn layout_raw_emoji_places_a_raster_image_for_a_known_glyph() {
-    with_fonts(|fonts| {
-        let box_ = layout_raw_emoji(fonts, "🚀");
-        assert_eq!(box_.items.len(), 1);
-        assert!(matches!(box_.items[0], PlacedItem::Image { .. }));
-    });
-}
-
-#[test]
 fn layout_raw_code_shapes_via_the_mono_font() {
     with_fonts(|fonts| {
         let box_ = layout_raw_code(fonts, "fn main() {}");

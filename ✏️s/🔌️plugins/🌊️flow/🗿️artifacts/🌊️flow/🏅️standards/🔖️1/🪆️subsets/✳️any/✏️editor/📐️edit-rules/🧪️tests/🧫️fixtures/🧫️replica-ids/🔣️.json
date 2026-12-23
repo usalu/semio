@@ -1,0 +1,15 @@
+{
+  "seeds": ["replica-1/command-1","replica-2/command-1"],
+  "cases": [
+    {"id": "insert", "base": {"nodes":["slider","add"],"wires":[["s1","slider","number","add","a"]]}, "ops": [{"add":"math_add_2"},{"wire":["s101","slider","number","math_add_2","a"]}],
+      "replicas": [{"nodes":["add","math_add_2_edd3ddf838","slider"],"wires":[["s1","slider","number","add","a"],["s101_5eff94a053","slider","number","math_add_2_edd3ddf838","a"]]},{"nodes":["add","math_add_2_7a138299bc","slider"],"wires":[["s1","slider","number","add","a"],["s101_a7d76e058b","slider","number","math_add_2_7a138299bc","a"]]}]},
+    {"id": "paste", "base": {"nodes":["slider","add"],"wires":[["s1","slider","number","add","a"]]}, "ops": [{"copy":["slider","add"]}],
+      "replicas": [{"nodes":["add","add_2_8d7c77f3f5","slider","slider_2_9d005d0f19"],"wires":[["s1","slider","number","add","a"],["s2_8bd3270e0c","slider_2_9d005d0f19","number","add_2_8d7c77f3f5","a"]]},{"nodes":["add","add_2_72fe621b7f","slider","slider_2_63d03f7062"],"wires":[["s1","slider","number","add","a"],["s2_469d862893","slider_2_63d03f7062","number","add_2_72fe621b7f","a"]]}]},
+    {"id": "duplicate-of-a-named-node", "base": {"nodes":["slider","add_2_0123456789"],"wires":[["s101_0123456789","slider","number","add_2_0123456789","a"]]}, "ops": [{"copy":["slider","add_2_0123456789"]}],
+      "replicas": [{"nodes":["add_2_0123456789","add_2_2_828bcb88cc","slider","slider_2_9d005d0f19"],"wires":[["s101_0123456789","slider","number","add_2_0123456789","a"],["s1_8117de1161","slider_2_9d005d0f19","number","add_2_2_828bcb88cc","a"]]},{"nodes":["add_2_0123456789","add_2_2_215455d3b6","slider","slider_2_63d03f7062"],"wires":[["s101_0123456789","slider","number","add_2_0123456789","a"],["s1_21ea1d4261","slider_2_63d03f7062","number","add_2_2_215455d3b6","a"]]}]},
+    {"id": "group", "base": {"nodes":["slider","add","preview"],"wires":[["s1","slider","number","add","a"],["s2","add","sum","preview",""]]}, "ops": [{"remove":["slider","add"]},{"add":"cluster_2"},{"wire":["s2","cluster_2","output1","preview",""]}],
+      "replicas": [{"nodes":["cluster_2_899a44217e","preview"],"wires":[["s2","cluster_2_899a44217e","output1","preview",""]]},{"nodes":["cluster_2_732bdff89b","preview"],"wires":[["s2","cluster_2_732bdff89b","output1","preview",""]]}]},
+    {"id": "ungroup", "base": {"nodes":["cluster_2","preview"],"wires":[["s2","cluster_2","output1","preview",""]]}, "ops": [{"remove":["cluster_2"]},{"add":"slider"},{"add":"add"},{"wire":["s101","slider","number","add","a"]},{"wire":["s2","add","sum","preview",""]}],
+      "replicas": [{"nodes":["add_f1a34dc6cb","preview","slider_d88b84281a"],"wires":[["s101_5eff94a053","slider_d88b84281a","number","add_f1a34dc6cb","a"],["s2","add_f1a34dc6cb","sum","preview",""]]},{"nodes":["add_9f2311fe0f","preview","slider_c5b93271bc"],"wires":[["s101_a7d76e058b","slider_c5b93271bc","number","add_9f2311fe0f","a"],["s2","add_9f2311fe0f","sum","preview",""]]}]}
+  ]
+}

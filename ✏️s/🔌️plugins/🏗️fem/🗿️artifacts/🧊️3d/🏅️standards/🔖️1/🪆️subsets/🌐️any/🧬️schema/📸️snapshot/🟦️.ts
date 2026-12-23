@@ -37,6 +37,7 @@ export interface FemMaterial {
   g: Binary64;
   nu: Binary64;
   rho: Binary64;
+  alpha?: Binary64;
 }
 
 /** 📐️ Cross-section properties: area (m2), second moments of area about local y/z (m4), torsion
@@ -50,12 +51,29 @@ export interface FemSection {
   j: Binary64;
 }
 
-/** 🛡️ A support: the subset of a node's DOFs restrained to zero displacement. Mirrors Rust
- * `FemSupport` (`🗿️artifacts/🧊️3d/🦀️.rs`). */
+/** 🌀️ Spring stiffnesses of a support: N/m and N·m/rad at a node, per square metre on a face. */
+export interface FemSupportSpring {
+  tx: Binary64;
+  ty: Binary64;
+  tz: Binary64;
+  rx: Binary64;
+  ry: Binary64;
+  rz: Binary64;
+}
+
+/** 🔲️ A face of a solid: 0 the base, 1 the top, 2 + i the side wall over footprint edge i. */
+export interface FemSupportFace {
+  solidId: string;
+  index: bigint;
+}
+
+/** 🛡️ A support of one node or of one solid face: restrained DOFs and elastic ones. Mirrors Rust `FemSupport`. */
 export interface FemSupport {
   id: string;
   nodeId: string;
   fixed: FemDof[];
+  spring?: FemSupportSpring;
+  face?: FemSupportFace;
 }
 
 /** 🧱️ A meshed continuum solid — a polygon footprint (with optional holes) extruded upward from
@@ -74,13 +92,17 @@ export interface FemSolid {
   axis: FemAxis;
 }
 
-/** 🏋️ A load — a concentrated nodal force/moment, a member UDL on a bar/frame element, or a normal
- * pressure over a meshed solid's top face. Mirrors Rust `FemLoad` (`🗿️artifacts/🧊️3d/🦀️.rs`),
- * tagged on `kind`. */
+/** 🏋️ A load — a nodal force/moment, a member UDL, a pressure over a solid's top, a face traction, a point force inside a solid,
+ * a temperature change of a solid or member, or a prescribed displacement. Mirrors Rust `FemLoad`, tagged on `kind`. */
 export type FemLoad =
   | { kind: "nodal"; id: string; nodeId: string; dof: FemDof; value: Binary64 }
   | { kind: "memberUdl"; id: string; elementId: string; wx: Binary64; wy: Binary64; wz: Binary64 }
-  | { kind: "area"; id: string; solidId: string; pressure: Binary64 };
+  | { kind: "area"; id: string; solidId: string; pressure: Binary64 }
+  | { kind: "face"; id: string; solidId: string; face: bigint; fx: Binary64; fy: Binary64; fz: Binary64 }
+  | { kind: "point"; id: string; solidId: string; x: Binary64; y: Binary64; z: Binary64; fx: Binary64; fy: Binary64; fz: Binary64 }
+  | { kind: "thermal"; id: string; solidId: string; deltaT: Binary64 }
+  | { kind: "memberThermal"; id: string; elementId: string; deltaT: Binary64 }
+  | { kind: "prescribed"; id: string; nodeId: string; dof: FemDof; value: Binary64 };
 
 /** 📦️ A named set of loads applied together for one analysis run, optionally including self-weight.
  * Mirrors Rust `FemLoadCase` (`🗿️artifacts/🧊️3d/🦀️.rs`). */
@@ -106,7 +128,32 @@ export interface FemAnalysisSettings {
   modalCount: bigint;
   bucklingCount: bigint;
   deformationScale: Binary64;
+  solver?: FemSolver;
+  tolerance?: Binary64;
+  maxIterations?: bigint;
+  preconditioner?: FemPreconditioner;
+  residualLimit?: Binary64;
+  eigenTolerance?: Binary64;
+  eigenMaxIterations?: bigint;
 }
+
+/** 🔺️ Element order of the mesh. Mirrors Rust `FemElementOrder`. */
+export type FemElementOrder = "linear" | "quadratic";
+/** 🚨️ Singularity handling of the mesher. Mirrors Rust `FemSingularityMode`. */
+export type FemSingularityMode = "off" | "detect" | "refine";
+export type FemSolver = "direct" | "iterative";
+export type FemPreconditioner = "jacobi" | "ssor";
+export interface FemSingularitySettings { mode: FemSingularityMode; cornerAngle: Binary64; sizeRatio: Binary64; radius?: Binary64; pointLoads: boolean; pointSupports: boolean }
+export interface FemAdaptiveSettings { enabled: boolean; targetError: Binary64; maxIterations: bigint; singularReach: Binary64; passGrowth: Binary64 }
+/** 🎯️ Where a local mesh size applies. Mirrors Rust `FemMeshTarget`, tagged on `kind`. */
+export type FemMeshTarget =
+  | { kind: "node"; id: string }
+  | { kind: "element"; id: string }
+  | { kind: "solid"; id: string }
+  | { kind: "point"; at: [Binary64, Binary64, Binary64] };
+export interface FemMeshSize { id: string; target: FemMeshTarget; size: Binary64; radius?: Binary64 }
+/** 🕸️ Meshing controls. Mirrors Rust `FemMeshSettings`. */
+export interface FemMeshSettings { order: FemElementOrder; size?: Binary64; minSize: Binary64; maxSize: Binary64; growthRate: Binary64; minAngle: Binary64; maxElements: bigint; smoothingIterations: bigint; singularities: FemSingularitySettings; adaptive: FemAdaptiveSettings; sizes: FemMeshSize[] }
 //#endregion 🔖️Entities
 
 export interface Fem3dSnapshot {
@@ -128,6 +175,8 @@ export interface Fem3dSnapshot {
   combinations: FemCombination[];
   /** 🔭️ @state artifact */
   analysis: FemAnalysisSettings;
+  /** 🕸️ @state artifact */
+  mesh?: FemMeshSettings;
 }
 
 /** 🛂️ Admit every unsigned native count without floating-point coercion. */
@@ -158,14 +207,28 @@ export function parseFemElement(value: unknown, at = "$"): FemElement {
   return kind === "frame" ? { ...base, kind, roll: femFem3dSnapshotGuardWord(row.roll, `${at}.roll`) } : { ...base, kind };
 }
 
+const FEM_LOAD_FIELDS = {
+  nodal: ["nodeId", "dof", "value"],
+  memberUdl: ["elementId", "wx", "wy", "wz"],
+  area: ["solidId", "pressure"],
+  face: ["solidId", "face", "fx", "fy", "fz"],
+  point: ["solidId", "x", "y", "z", "fx", "fy", "fz"],
+  thermal: ["solidId", "deltaT"],
+  memberThermal: ["elementId", "deltaT"],
+  prescribed: ["nodeId", "dof", "value"],
+} as const;
+
 export function parseFemLoad(value: unknown, at = "$"): FemLoad {
-  const kind = femFem3dSnapshotGuardMember(femFem3dSnapshotGuardObject(value, at)["kind"], `${at}.kind`, ["nodal", "memberUdl", "area"] as const);
-  const fields = kind === "nodal" ? ["nodeId", "dof", "value"] : kind === "memberUdl" ? ["elementId", "wx", "wy", "wz"] : ["solidId", "pressure"];
-  const row = parseSchemaRecord(value, ["kind", "id", ...fields], at);
-  const id = femFem3dSnapshotGuardString(row.id, `${at}.id`);
-  if (kind === "nodal") return { kind, id, nodeId: femFem3dSnapshotGuardString(row.nodeId, `${at}.nodeId`), dof: femFem3dSnapshotGuardMember(row.dof, `${at}.dof`, ["Tx", "Ty", "Tz", "Rx", "Ry", "Rz"] as const), value: femFem3dSnapshotGuardWord(row.value, `${at}.value`) };
-  if (kind === "memberUdl") return { kind, id, elementId: femFem3dSnapshotGuardString(row.elementId, `${at}.elementId`), wx: femFem3dSnapshotGuardWord(row.wx, `${at}.wx`), wy: femFem3dSnapshotGuardWord(row.wy, `${at}.wy`), wz: femFem3dSnapshotGuardWord(row.wz, `${at}.wz`) };
-  return { kind, id, solidId: femFem3dSnapshotGuardString(row.solidId, `${at}.solidId`), pressure: femFem3dSnapshotGuardWord(row.pressure, `${at}.pressure`) };
+  const kind = femFem3dSnapshotGuardMember(femFem3dSnapshotGuardObject(value, at)["kind"], `${at}.kind`, Object.keys(FEM_LOAD_FIELDS) as (keyof typeof FEM_LOAD_FIELDS)[]);
+  const row = parseSchemaRecord(value, ["kind", "id", ...FEM_LOAD_FIELDS[kind]], at);
+  const load: Record<string, unknown> = { kind, id: femFem3dSnapshotGuardString(row.id, `${at}.id`) };
+  for (const key of FEM_LOAD_FIELDS[kind]) {
+    if (key === "nodeId" || key === "elementId" || key === "solidId") load[key] = femFem3dSnapshotGuardString(row[key], `${at}.${key}`);
+    else if (key === "dof") load[key] = femFem3dSnapshotGuardMember(row[key], `${at}.${key}`, ["Tx", "Ty", "Tz", "Rx", "Ry", "Rz"] as const);
+    else if (key === "face") load[key] = parseFemCount(row[key], `${at}.${key}`);
+    else load[key] = femFem3dSnapshotGuardWord(row[key], `${at}.${key}`);
+  }
+  return load as unknown as FemLoad;
 }
 
 export function parseFemLoadCase(value: unknown, at = "$"): FemLoadCase {
@@ -179,7 +242,7 @@ export function parseFemLoadCase(value: unknown, at = "$"): FemLoadCase {
 }
 
 export function parseFem3dSnapshot(value: unknown, at = "$"): Fem3dSnapshot {
-  const row = parseSchemaRecord(value, ["nodes", "elements", "materials", "sections", "supports", "loadCases", "combinations", "solids", "analysis"], at);
+  const row = parseSchemaRecord(value, ["nodes", "elements", "materials", "sections", "supports", "loadCases", "combinations", "solids", "analysis", ...(femFem3dSnapshotGuardObject(value, at)["mesh"] === undefined ? [] : ["mesh"])], at);
   const snapshot = {
     nodes: femFem3dSnapshotGuardArray(row["nodes"], `${at}.nodes`).map((item, index) => parseFemNode(item, `${at}.nodes[${index}]`)),
     elements: femFem3dSnapshotGuardArray(row["elements"], `${at}.elements`).map((item, index) => parseFemElement(item, `${at}.elements[${index}]`)),
@@ -190,6 +253,7 @@ export function parseFem3dSnapshot(value: unknown, at = "$"): Fem3dSnapshot {
     loadCases: femFem3dSnapshotGuardArray(row["loadCases"], `${at}.loadCases`).map((item, index) => parseFemLoadCase(item, `${at}.loadCases[${index}]`)),
     combinations: femFem3dSnapshotGuardArray(row["combinations"], `${at}.combinations`).map((item, index) => parseFemCombination(item, `${at}.combinations[${index}]`)),
     analysis: parseFemAnalysisSettings(row["analysis"], `${at}.analysis`),
+    ...(row["mesh"] === undefined ? {} : { mesh: parseFemMeshSettings(row["mesh"], `${at}.mesh`) }),
   };
   const seen = new Set<string>();
   const admit = (segments: readonly string[]) => {
@@ -205,12 +269,67 @@ export function parseFem3dSnapshot(value: unknown, at = "$"): Fem3dSnapshot {
 }
 
 
+const femWord=(row:Record<string,unknown>,key:string,at:string,fallback:number):Binary64=>row[key]===undefined?parseBinary64(fallback):femFem3dSnapshotGuardWord(row[key],`${at}.${key}`);
+const femCount=(row:Record<string,unknown>,key:string,at:string,fallback:bigint):bigint=>row[key]===undefined?fallback:parseFemCount(row[key],`${at}.${key}`);
+const femFlag=(row:Record<string,unknown>,key:string,at:string,fallback:boolean):boolean=>row[key]===undefined?fallback:femFem3dSnapshotGuardBoolean(row[key],`${at}.${key}`);
+const femKey=<T extends string>(row:Record<string,unknown>,key:string,at:string,keys:readonly T[],fallback:T):T=>row[key]===undefined?fallback:femFem3dSnapshotGuardMember(row[key],`${at}.${key}`,keys);
+
+export function parseFemMeshTarget(value: unknown, at = "$"): FemMeshTarget {
+  const kind = femFem3dSnapshotGuardMember(femFem3dSnapshotGuardObject(value, at)["kind"], `${at}.kind`, ["node", "element", "solid", "point"] as const);
+  if (kind !== "point") return { kind, id: femFem3dSnapshotGuardString(parseSchemaRecord(value, ["kind", "id"], at).id, `${at}.id`) };
+  const point = femFem3dSnapshotGuardArray(parseSchemaRecord(value, ["kind", "at"], at).at, `${at}.at`, { minItems: 3, maxItems: 3 });
+  return { kind, at: [femFem3dSnapshotGuardWord(point[0], `${at}.at[0]`), femFem3dSnapshotGuardWord(point[1], `${at}.at[1]`), femFem3dSnapshotGuardWord(point[2], `${at}.at[2]`)] };
+}
+
+export function parseFemMeshSize(value: unknown, at = "$"): FemMeshSize {
+  const keys = ["id", "target", "size", ...(femFem3dSnapshotGuardObject(value, at)["radius"] === undefined ? [] : ["radius"])];
+  const row = parseSchemaRecord(value, keys, at);
+  return { id: femFem3dSnapshotGuardString(row.id, `${at}.id`), target: parseFemMeshTarget(row.target, `${at}.target`), size: femFem3dSnapshotGuardWord(row.size, `${at}.size`), ...(row.radius === undefined ? {} : { radius: femFem3dSnapshotGuardWord(row.radius, `${at}.radius`) }) };
+}
+
+export function parseFemMeshSettings(value: unknown, at = "$"): FemMeshSettings {
+  const row = parseSchemaRecord(value, Object.keys(femFem3dSnapshotGuardObject(value, at)), at);
+  const singularities = femFem3dSnapshotGuardObject(row.singularities ?? {}, `${at}.singularities`);
+  const adaptive = femFem3dSnapshotGuardObject(row.adaptive ?? {}, `${at}.adaptive`);
+  return {
+    order: femKey(row, "order", at, ["linear", "quadratic"] as const, "linear"),
+    ...(row.size === undefined ? {} : { size: femFem3dSnapshotGuardWord(row.size, `${at}.size`) }),
+    minSize: femWord(row, "minSize", at, 0.001),
+    maxSize: femWord(row, "maxSize", at, 10),
+    growthRate: femWord(row, "growthRate", at, 1.3),
+    minAngle: femWord(row, "minAngle", at, 25),
+    maxElements: femCount(row, "maxElements", at, 50000n),
+    smoothingIterations: femCount(row, "smoothingIterations", at, 3n),
+    singularities: {
+      mode: femKey(singularities, "mode", at, ["off", "detect", "refine"] as const, "refine"),
+      cornerAngle: femWord(singularities, "cornerAngle", at, 200),
+      sizeRatio: femWord(singularities, "sizeRatio", at, 0.2),
+      ...(singularities.radius === undefined ? {} : { radius: femFem3dSnapshotGuardWord(singularities.radius, `${at}.singularities.radius`) }),
+      pointLoads: femFlag(singularities, "pointLoads", at, true),
+      pointSupports: femFlag(singularities, "pointSupports", at, true),
+    },
+    adaptive: {
+      enabled: femFlag(adaptive, "enabled", at, false),
+      targetError: femWord(adaptive, "targetError", at, 5),
+      maxIterations: femCount(adaptive, "maxIterations", at, 3n),
+      singularReach: femWord(adaptive, "singularReach", at, 2),
+      passGrowth: femWord(adaptive, "passGrowth", at, 4),
+    },
+    sizes: femFem3dSnapshotGuardArray(row.sizes ?? [], `${at}.sizes`).map((size, index) => parseFemMeshSize(size, `${at}.sizes[${index}]`)),
+  };
+}
+
 export function parseFemAnalysisSettings(value: unknown, at = "$"): FemAnalysisSettings {
-  const row = parseSchemaRecord(value, ["modalCount", "bucklingCount", "deformationScale"], at);
+  const optional = ["solver", "tolerance", "maxIterations", "preconditioner", "residualLimit", "eigenTolerance", "eigenMaxIterations"].filter((key) => femFem3dSnapshotGuardObject(value, at)[key] !== undefined);
+  const row = parseSchemaRecord(value, ["modalCount", "bucklingCount", "deformationScale", ...optional], at);
   return {
     modalCount: parseFemCount(row["modalCount"], `${at}.modalCount`),
     bucklingCount: parseFemCount(row["bucklingCount"], `${at}.bucklingCount`),
     deformationScale: femFem3dSnapshotGuardWord(row["deformationScale"], `${at}.deformationScale`),
+    ...(row.solver === undefined ? {} : { solver: femFem3dSnapshotGuardMember(row.solver, `${at}.solver`, ["direct", "iterative"] as const) }),
+    ...(row.preconditioner === undefined ? {} : { preconditioner: femFem3dSnapshotGuardMember(row.preconditioner, `${at}.preconditioner`, ["jacobi", "ssor"] as const) }),
+    ...Object.fromEntries(["tolerance", "residualLimit", "eigenTolerance"].filter((key) => row[key] !== undefined).map((key) => [key, femFem3dSnapshotGuardWord(row[key], `${at}.${key}`)])),
+    ...Object.fromEntries(["maxIterations", "eigenMaxIterations"].filter((key) => row[key] !== undefined).map((key) => [key, parseFemCount(row[key], `${at}.${key}`)])),
   };
 }
 
@@ -241,8 +360,10 @@ export function parseFemSolid(value: unknown, at = "$"): FemSolid {
 }
 
 export function parseFemMaterial(value: unknown, at = "$"): FemMaterial {
-  const row = parseSchemaRecord(value, ["id", "name", "e", "g", "nu", "rho"], at);
+  const alpha = femFem3dSnapshotGuardObject(value, at)["alpha"];
+  const row = parseSchemaRecord(value, ["id", "name", "e", "g", "nu", "rho", ...(alpha === undefined ? [] : ["alpha"])], at);
   return {
+    ...(alpha === undefined ? {} : { alpha: femFem3dSnapshotGuardWord(alpha, `${at}.alpha`) }),
     id: femFem3dSnapshotGuardString(row["id"], `${at}.id`),
     name: femFem3dSnapshotGuardString(row["name"], `${at}.name`),
     e: femFem3dSnapshotGuardWord(row["e"], `${at}.e`),
@@ -265,12 +386,22 @@ export function parseFemSection(value: unknown, at = "$"): FemSection {
 }
 
 export function parseFemSupport(value: unknown, at = "$"): FemSupport {
-  const row = parseSchemaRecord(value, ["id", "nodeId", "fixed"], at);
-  return {
+  const present = femFem3dSnapshotGuardObject(value, at);
+  const row = parseSchemaRecord(value, ["id", "nodeId", "fixed", ...["spring", "face"].filter((key) => Object.hasOwn(present, key))], at);
+  const support: FemSupport = {
     id: femFem3dSnapshotGuardString(row["id"], `${at}.id`),
     nodeId: femFem3dSnapshotGuardString(row["nodeId"], `${at}.nodeId`),
     fixed: parseFemFixedDofs(row["fixed"], `${at}.fixed`),
   };
+  if (Object.hasOwn(row, "spring")) {
+    const spring = parseSchemaRecord(row["spring"], ["tx", "ty", "tz", "rx", "ry", "rz"], `${at}.spring`);
+    support.spring = Object.fromEntries(["tx", "ty", "tz", "rx", "ry", "rz"].map((key) => [key, femFem3dSnapshotGuardWord(spring[key], `${at}.spring.${key}`)])) as unknown as FemSupportSpring;
+  }
+  if (Object.hasOwn(row, "face")) {
+    const face = parseSchemaRecord(row["face"], ["solidId", "index"], `${at}.face`);
+    support.face = { solidId: femFem3dSnapshotGuardString(face["solidId"], `${at}.face.solidId`), index: parseFemCount(face["index"], `${at}.face.index`) };
+  }
+  return support;
 }
 
 export function parseFemCombination(value: unknown, at = "$"): FemCombination {

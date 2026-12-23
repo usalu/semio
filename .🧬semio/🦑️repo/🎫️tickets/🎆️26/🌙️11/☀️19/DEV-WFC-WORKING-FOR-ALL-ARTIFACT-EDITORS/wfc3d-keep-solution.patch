@@ -1,0 +1,1880 @@
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🦀️.rs	2026-12-22 22:50:30
+@@ -326,9 +326,6 @@
+ }
+ 
+ impl Wfc3dFillTickPayload {
+-    /// 🪪️ Only a finished payload of the current command source may replace the solve cache.
+-    pub fn completed_for(&self, revision: Option<&[u8;32]>) -> bool { self.done && crate::editor::wfc3d::transient::source_matches(&self.source_revision, revision) }
+-
+     /// 🧮 How many slots already carry a tile; a delta states the running total in `decided`.
+     pub fn decided_count(&self) -> usize {
+         if self.delta {
+@@ -337,41 +334,22 @@
+         self.assignments.values().filter(|tile| tile.is_some()).count()
+     }
+ 
+-    /// 🏁️ The `SetSolve` mutations a successful (or contradictory) finish publishes.
+-    pub fn into_transient(&self) -> crate::editor::wfc3d::transient::Wfc3dTransient {
++    /// 🏁️ The solve cache this payload's assignment is over the document it was solved on.
++    pub fn into_transient(&self, document: &Wfc3dSnapshot) -> crate::editor::wfc3d::transient::Wfc3dTransient {
++        self.packed_over(document.slots.iter().map(|slot| slot.id.as_str()), document.tiles.iter().map(|tile| tile.id.as_str()))
++    }
++
++    fn packed_over<'a>(&self, slots: impl Iterator<Item = &'a str>, tiles: impl Iterator<Item = &'a str>) -> crate::editor::wfc3d::transient::Wfc3dTransient {
+         crate::editor::wfc3d::transient::Wfc3dTransient {
+-            assignments: self
+-                .assignments
+-                .iter()
+-                .filter_map(|(slot, tile)| {
+-                    tile.as_ref().map(|tile| crate::editor::wfc3d::transient::Wfc3dAssignment {
+-                        slot_id: slot.clone(),
+-                        tile_id: tile.clone(),
+-                    })
+-                })
+-                .collect(),
++            cells: crate::editor::wfc3d::transient::packed_cells(slots, tiles, |slot| self.assignments.get(slot).and_then(Option::as_deref)),
+             contradiction: self.contradiction,
+             source_revision: self.source_revision.clone(),
+         }
+     }
+-
+-    pub fn set_solve_mutations(&self) -> Vec<Wfc3dTransientMutation> {
+-        let assignments = self
+-            .assignments
+-            .iter()
+-            .filter_map(|(slot_id, tile_id)| {
+-                tile_id.as_ref().map(|tile_id| crate::editor::wfc3d::transient::Wfc3dAssignment {
+-                    slot_id: slot_id.clone(),
+-                    tile_id: tile_id.clone(),
+-                })
+-            })
+-            .collect();
+-        vec![SetSolve { assignments, contradiction: self.contradiction, source_revision: self.source_revision.clone() }.into()]
+-    }
+ }
+ 
+ //#region 🧩️Parts
+-/// 📏️ The most JSON bytes of list entries one part carries; a tick and a finished result split at the same size.
++/// 📏️ The most JSON bytes of list entries one part of a tick carries.
+ pub const FILL_PART_BYTES: usize = semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX / 4;
+ 
+ fn quoted(text: &str) -> usize {
+@@ -752,6 +730,12 @@
+         self.decided.iter().filter_map(|(node, pattern)| Some((self.slots.get(*node as usize)?.clone(), Some(self.tile_of(*pattern)?)))).collect()
+     }
+ 
++    /// 🗜️ The `SetSolve` of `payload`'s assignment, packed over this run's slot and tile order.
++    pub fn solve(&self, payload: &Wfc3dFillTickPayload) -> SetSolve {
++        let packed = payload.packed_over(self.slots.iter().map(String::as_str), self.tiles.iter().map(String::as_str));
++        SetSolve { cells: packed.cells, contradiction: packed.contradiction, source_revision: packed.source_revision }
++    }
++
+     fn slot_of(&self, node: u32) -> Option<String> {
+         self.slots.get(node as usize).cloned()
+     }
+@@ -967,8 +951,8 @@
+     ]
+ }
+ 
+-fn commit_fill_effect(payload: &Wfc3dFillTickPayload) -> Effect {
+-    let args = semio_framework::dsl_value!({ "payloadJson": semio_framework_pack_json::to_json_string(payload) });
++fn commit_fill_effect(solve: &SetSolve) -> Effect {
++    let args = semio_framework::dsl_value!({ "payloadJson": semio_framework_pack_json::to_json_string(solve) });
+     Effect::DispatchAction {
+         req: RequestId(semio_framework_job::allocate_operation_id().0),
+         action: COMMIT_FILL_ACTION_ID.into(),
+@@ -1241,11 +1225,15 @@
+         self.complete(payload, reason, true)
+     }
+ 
+-    /// 🏁️ Settles the run as complete under `reason`; a stored result is sent in the same parts as a tick and applied once all arrived.
++    /// 🏁️ Settles the run as complete under `reason`; a stored result travels packed, so it is one message at any size.
+     fn complete(&mut self, payload: Wfc3dFillTickPayload, reason: FillRunReason, store: bool) -> FillRun {
+         let mut payload = self.ledger.stamp_key(payload);
+         payload.source_revision = self.identity.base_revision.to_vec();
+-        self.commit = store.then(|| (payload.set_solve_mutations(), payload.clone().into_parts(FILL_PART_BYTES).iter().map(commit_fill_effect).collect()));
++        self.commit = store.then(|| {
++            let solve = self.ledger.solve(&payload);
++            let effects = vec![commit_fill_effect(&solve)];
++            (vec![solve.into()], effects)
++        });
+         self.publish(payload, FillRunStage::Complete, ToolRunState::Complete, Some(reason), Some(FillSettled::Complete))
+     }
+ 
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:53:07
+@@ -256,19 +256,19 @@
+     }
+ }
+ 
+-/// 📏️ Long valid identifiers cross the old command ceiling; oversized ticks publish no completion.
++/// 📏️ The stored result of the largest document is one command inside the retained envelope, and a tick too large for one message still stores.
+ #[test]
+ fn fill_completion_envelopes_follow_the_actual_tick_carrier() {
+     let law: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️graph-fill-envelope/🔣️.json")).unwrap();
+     assert_eq!(semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX, law["tickMaximumBytes"].as_u64().unwrap() as usize);
+     assert_eq!(crate::editor::wfc3d::WFC_3D_RETAINED_RAW_BYTES, law["rawMaximumBytes"].as_u64().unwrap() as usize);
+-    assert_eq!(crate::editor::wfc3d::WFC_3D_RETAINED_OUTPUT_BYTES, law["wfc3dOutputMaximumBytes"].as_u64().unwrap() as usize);
+-    for (key, admitted) in [("acceptedAssignments", true), ("oversizedAssignments", false)] {
++    assert_eq!(crate::editor::wfc3d::WFC_3D_RETAINED_OUTPUT_BYTES, law["outputMaximumBytes"].as_u64().unwrap() as usize);
++    let cells = semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::pack_slot_words(&vec![1; 65_536]);
++    let largest = crate::editor::wfc3d::Wfc3dEditorCommand::CommitFill { payload_json: semio_framework_pack_json::to_json_string(&crate::editor::wfc3d::transient::SetSolve { cells, contradiction: false, source_revision: vec![7; 32] }) };
++    assert!(semio_framework_pack_json::to_json_string(&largest).len() <= crate::editor::wfc3d::WFC_3D_RETAINED_RAW_BYTES);
++    for key in ["acceptedAssignments", "oversizedAssignments"] {
+         let assignments = (0..law[key].as_u64().unwrap()).map(|index| (format!("slot-{index}"), Some("t".repeat(law["idBytes"].as_u64().unwrap() as usize)))).collect();
+         let payload = Wfc3dFillTickPayload { assignments, source_revision: vec![7;32], contradiction: false, done: true, trace: Vec::new(), ..Default::default() };
+-        let command = crate::editor::wfc3d::Wfc3dEditorCommand::CommitFill { payload_json: String::from_utf8(encode_fill_payload(&payload)).unwrap() };
+-        let wire = semio_framework_pack_json::to_json_string(&command);
+-        if admitted { assert!(wire.len() > 65536); assert!(wire.len() <= crate::editor::wfc3d::WFC_3D_RETAINED_RAW_BYTES); }
+         let port = ToolRunJobPort::default();
+         let snapshot = Arc::new(crate::examples::two_room_corridor::snapshot());
+         let mut job = Wfc3dFillRunJob::new(identity(), snapshot, port.clone());
+@@ -664,9 +664,9 @@
+     assert_eq!(joined, Some(whole));
+ }
+ 
+-/// 🚚️ A result too large for one message is stored only after its last part was published.
++/// 🚚️ A finished result is stored by the step after the finish, and a cancel before it drops it.
+ #[test]
+-fn a_large_result_is_committed_in_parts_and_cancel_drops_them() {
++fn a_result_is_stored_by_the_next_step_and_cancel_drops_it() {
+     let assignments = (0..300).map(|index| (format!("slot-{index}"), Some("t".repeat(1024)))).collect();
+     let payload = Wfc3dFillTickPayload { assignments, done: true, ..Default::default() };
+     for cancel in [false, true] {
+@@ -674,7 +674,7 @@
+         let mut job = Wfc3dFillRunJob::new(identity(), Arc::new(crate::examples::two_room_corridor::snapshot()), port.clone());
+         let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+         job.finish_success(payload.clone());
+-        assert!(!port.has_effects(), "nothing is stored before the last part");
++        assert!(!port.has_effects(), "nothing is stored before the next step");
+         if !cancel {
+             for _ in 0..1_000 {
+                 drive_once(&mut job, &mut driver, 64);
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧮️problem/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧮️problem/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧮️problem/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧮️problem/🦀️.rs	2026-12-22 22:50:30
+@@ -273,6 +273,11 @@
+         }
+     }
+ 
++    /// 🕰️ Whether the instance shows an assignment of another revision.
++    pub fn is_stale(instance: u32, revision: &[u8]) -> bool {
++        SHOWN.lock().is_ok_and(|shown| shown.get(&instance).is_some_and(|(source, assignments)| source != revision && !assignments.is_empty()))
++    }
++
+     pub fn get(instance: u32, revision: &[u8]) -> BTreeMap<String, String> {
+         SHOWN.lock().ok().and_then(|shown| shown.get(&instance).filter(|(source, _)| source == revision).map(|(_, assignments)| assignments.clone())).unwrap_or_default()
+     }
+@@ -280,22 +285,9 @@
+ 
+ /// 🔎️ Whether an app instance still holds a run record.
+ pub fn holds_instance(instance: u32) -> bool {
+-    SCOPES.lock().is_ok_and(|scopes| scopes.contains_key(&instance)) || SHOWN.lock().is_ok_and(|shown| shown.contains_key(&instance)) || PARTS.lock().is_ok_and(|parts| parts.contains_key(&instance))
++    SCOPES.lock().is_ok_and(|scopes| scopes.contains_key(&instance)) || SHOWN.lock().is_ok_and(|shown| shown.contains_key(&instance))
+ }
+ 
+-static PARTS: Mutex<BTreeMap<u32, super::Wfc3dFillJoin>> = Mutex::new(BTreeMap::new());
+-
+-/// 🧩️ Joins the parts of one instance's finished result; answers it once complete.
+-pub fn join_commit(instance: u32, part: super::Wfc3dFillTickPayload) -> Option<super::Wfc3dFillTickPayload> {
+-    let mut parts = PARTS.lock().ok()?;
+-    let mut join = parts.remove(&instance).unwrap_or_default();
+-    let whole = join.take(part);
+-    if join != super::Wfc3dFillJoin::default() {
+-        parts.insert(instance, join);
+-    }
+-    whole
+-}
+-
+ /// 🚪️ Drops every run record of a closing app instance.
+ pub fn release_instance(instance: u32) {
+     if let Ok(mut scopes) = SCOPES.lock() {
+@@ -303,9 +295,6 @@
+     }
+     if let Ok(mut shown) = SHOWN.lock() {
+         shown.remove(&instance);
+-    }
+-    if let Ok(mut parts) = PARTS.lock() {
+-        parts.remove(&instance);
+     }
+ }
+ //#endregion 🔖️Records
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🦀️.rs	2026-12-22 22:50:30
+@@ -23,7 +23,7 @@
+ pub mod scene;
+ 
+ use crate::editor::wfc3d::modes::edit::tools::fill::{self, Wfc3dFillTickPayload};
+-use crate::editor::wfc3d::transient::{assignment_index, Wfc3dTransient};
++use crate::editor::wfc3d::transient::{assignment_index, solved_count, Wfc3dTransient};
+ use crate::schema::snapshot::{Slot3d, Tile, TileMedia3d, Wfc3dSnapshot};
+ use semio_plugin::scene_surface;
+ use semio_plugin::BuiltNode;
+@@ -289,7 +289,7 @@
+     if transient.contradiction {
+         return Vec::new();
+     }
+-    let assigned = assignment_index(transient);
++    let assigned = assignment_index(transient, document);
+     let tiles: HashMap<&str, (&Tile, bool)> = document.tiles.iter().map(|tile| (tile.id.as_str(), (tile, tile_has_geometry(tile)))).collect();
+     document
+         .slots
+@@ -464,7 +464,7 @@
+     });
+     let items = scene::annotations(document, &marks, pane.selected, pane.view);
+     let status = match pane.live {
+-        Some(payload) => status_json(document, &payload.into_transient(), locale),
++        Some(payload) => status_json(document, &payload.into_transient(document), locale),
+         None => status_json(document, transient, locale),
+     };
+     let world = World3dScene {
+@@ -483,7 +483,7 @@
+ pub fn status_json(document: &Wfc3dSnapshot, transient: &Wfc3dTransient, locale: semio_ui_locale::Locale) -> String {
+     use semio_ui_locale::Locale;
+     let cells = document.slots.len();
+-    let solved = if transient.contradiction { 0 } else { transient.assignments.len() };
++    let solved = if transient.contradiction { 0 } else { solved_count(transient) };
+     let message = if cells == 0 {
+         semio_plugin::surface_name(locale, "No slots authored yet.", "Noch keine Slots angelegt.").to_owned()
+     } else if transient.contradiction {
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:53:15
+@@ -2,7 +2,7 @@
+ //! slot's own box, and an unresolvable tile still gets a body.
+ 
+ use crate::{editor::wfc3d::modes::edit::tools::fill, editor::wfc3d::modes::edit::tools::fill::Wfc3dFillTickPayload};
+-use crate::editor::wfc3d::transient::Wfc3dTransient;
++use crate::editor::wfc3d::transient::{assignment_index, packed_cells, solved_count, Wfc3dTransient};
+ use crate::{schema::snapshot::TileMedia3d, schema::snapshot::Wfc3dSnapshot};
+ use semio_plugin::SurfaceKind;
+ use serde_json::json;
+@@ -37,8 +37,8 @@
+     let meshes = array(&meshes_json(&document));
+     let instances = array(&instances_json(&document, &transient));
+     assert_eq!(meshes.len(), document.tiles.len() + 1, "one entry per tile plus the shared placeholder");
+-    assert_eq!(transient.assignments.len(), document.slots.len(), "this example solves completely");
+-    assert_eq!(instances.len(), transient.assignments.len());
++    assert_eq!(solved_count(&transient), document.slots.len(), "this example solves completely");
++    assert_eq!(instances.len(), solved_count(&transient));
+ }
+ 
+ #[test]
+@@ -92,7 +92,7 @@
+     }
+     let transient = solved_preview(&document);
+     let instances = array(&instances_json(&document, &transient));
+-    assert_eq!(instances.len(), transient.assignments.len());
++    assert_eq!(instances.len(), solved_count(&transient));
+     assert!(instances.iter().all(|instance| instance["meshId"] == WFC_3D_PLACEHOLDER_MESH));
+ }
+ 
+@@ -102,8 +102,8 @@
+     let document = document();
+     let transient = solved_preview(&document);
+     let delta: Value = serde_json::from_str(&instances_delta_json(&document, &transient)).expect("delta json");
+-    assert_eq!(delta["count"].as_u64().expect("count"), transient.assignments.len() as u64);
+-    assert_eq!(delta["changed"].as_array().expect("changed").len(), transient.assignments.len());
++    assert_eq!(delta["count"].as_u64().expect("count"), solved_count(&transient) as u64);
++    assert_eq!(delta["changed"].as_array().expect("changed").len(), solved_count(&transient));
+     assert!(delta["removed"].as_array().expect("removed").is_empty());
+ }
+ 
+@@ -120,8 +120,10 @@
+     for row in rows {
+         let mut document = document();
+         let mut transient = solved_preview(&document);
++        let kept: Vec<(String, String)> = assignment_index(&transient, &document).into_iter().map(|(slot, tile)| (slot.to_owned(), tile.to_owned())).collect();
+         document.slots.truncate(row["cells"].as_u64().unwrap() as usize);
+-        transient.assignments.truncate(row["assignments"].as_u64().unwrap() as usize);
++        let shown: std::collections::HashMap<&str, &str> = kept.iter().filter(|(slot, _)| document.slots.iter().any(|row| &row.id == slot)).take(row["assignments"].as_u64().unwrap() as usize).map(|(slot, tile)| (slot.as_str(), tile.as_str())).collect();
++        transient.cells = packed_cells(document.slots.iter().map(|slot| slot.id.as_str()), document.tiles.iter().map(|tile| tile.id.as_str()), |slot| shown.get(slot).copied());
+         transient.contradiction = row["contradiction"].as_bool().unwrap();
+         for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+             let status: Value = serde_json::from_str(&status_json(&document, &transient, locale)).expect("status json");
+@@ -183,13 +185,9 @@
+     let document = crate::examples::tower_stack::snapshot();
+     let oracle = solve_with_clock(&document, semio_framework_job::logical_now_us).expect("tower-stack solves");
+     let empty = instances_json(&document, &Wfc3dTransient::default());
+-    let finished_transient = Wfc3dTransient { source_revision: Vec::new(),
+-        assignments: oracle
+-            .assignments
+-            .iter()
+-            .map(|(slot_id, tile_id)| crate::editor::wfc3d::transient::Wfc3dAssignment { slot_id: slot_id.clone(), tile_id: tile_id.clone() })
+-            .collect(),
+-        contradiction: false,
++    let finished_transient = Wfc3dTransient {
++        cells: packed_cells(document.slots.iter().map(|slot| slot.id.as_str()), document.tiles.iter().map(|tile| tile.id.as_str()), |slot| oracle.assignments.get(slot).map(String::as_str)),
++        ..Default::default()
+     };
+     let finished = instances_json(&document, &finished_transient);
+     let mut assignments: BTreeMap<String, Option<String>> = document.slots.iter().map(|slot| (slot.id.clone(), None)).collect();
+@@ -202,7 +200,7 @@
+     }
+     let partial = Wfc3dFillTickPayload { assignments, ..Default::default() };
+     assert!(partial.decided_count() > 0 && partial.decided_count() < oracle.assignments.len());
+-    let mid = instances_json(&document, &partial.into_transient());
++    let mid = instances_json(&document, &partial.into_transient(&document));
+     assert_ne!(mid, empty, "a partial board must not look empty");
+     assert_ne!(mid, finished, "a partial board must not look finished");
+ }
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧱️scene/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧱️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧱️scene/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧱️scene/🦀️.rs	2026-12-22 22:50:30
+@@ -63,7 +63,7 @@
+     /// 🧊️ The committed solve completed by propagation: what is assigned or pinned is shown, every other slot counts
+     /// the candidates still consistent with it, and a slot with exactly one is shown as decided.
+     pub fn from_transient(document: &Wfc3dSnapshot, transient: &Wfc3dTransient) -> Self {
+-        let held: BTreeMap<String, String> = if transient.contradiction { BTreeMap::new() } else { assignment_index(transient).into_iter().map(|(slot, tile)| (slot.to_string(), tile.to_string())).collect() };
++        let held: BTreeMap<String, String> = if transient.contradiction { BTreeMap::new() } else { assignment_index(transient, document).into_iter().map(|(slot, tile)| (slot.to_string(), tile.to_string())).collect() };
+         let candidates = consistent_candidates(document, &held);
+         let mut marks = Self { conflict: candidates.contradiction.and_then(|index| Some(document.slots.get(index)?.id.clone())), ..Self::default() };
+         for (index, slot) in document.slots.iter().enumerate() {
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs	2026-12-22 22:50:30
+@@ -59,6 +59,7 @@
+             ("wfc3d.args.invalid", LocalizedLabel::native("An argument has an invalid value.", "Ein Argument hat einen ungültigen Wert.")),
+             ("wfc3d.selection.empty", LocalizedLabel::native("Select at least one slot first.", "Wählen Sie zuerst mindestens einen Slot aus.")),
+             ("wfc3d.preview.nothing-shown", LocalizedLabel::native("There is nothing to keep yet: solve first.", "Es gibt noch nichts zu übernehmen: zuerst lösen.")),
++            ("wfc3d.preview.stale", LocalizedLabel::native("The document changed after this solve. Solve again, then keep the result.", "Das Dokument wurde nach dieser Lösung geändert. Erneut lösen und das Ergebnis dann übernehmen.")),
+             ("wfc3d.window.required", LocalizedLabel::native("Open a window of this document to run the solver.", "Öffnen Sie ein Fenster dieses Dokuments, um den Löser zu starten.")),
+             ("wfc3d.retained.extent", LocalizedLabel::native("The document is too large for this action.", "Das Dokument ist für diese Aktion zu groß.")),
+             ];
+@@ -336,7 +337,7 @@
+     ) -> Result<Emit<Self::Mutation, Self::ConfigMutation>, Fault> {
+         let operation = doc.operation_optional();
+         let selected = &interaction.selection(WFC_3D_INTERACTION_DOMAIN).ids;
+-        let scope = operation.map_or_else(|| Wfc3dCommandScope { selected: selected.clone(), ..Default::default() }, |operation| Wfc3dCommandScope::of(operation.app_instance_id, &operation.canonical_base_revision, selected, None)).in_window(view_state);
++        let scope = operation.map_or_else(|| Wfc3dCommandScope { selected: selected.clone(), ..Default::default() }, |operation| Wfc3dCommandScope::of(operation.app_instance_id, &operation.canonical_base_revision, selected)).in_window(view_state);
+         command_emit_scoped(command, doc.snapshot, cfg.snapshot, operation.map(|operation| operation.authoring_seed.as_str()).unwrap_or_default(), &scope)
+     }
+ 
+@@ -484,7 +485,7 @@
+         (Some(_), Some(ToolRunState::Paused)) => graph::GraphRunPhase::Paused,
+         (Some(fill), _) if fill.done => graph::GraphRunPhase::Finished,
+         (Some(_), _) => graph::GraphRunPhase::Solving,
+-        (None, _) if transient.assignments.is_empty() && !transient.contradiction => graph::GraphRunPhase::Idle,
++        (None, _) if transient.cells.is_empty() && !transient.contradiction => graph::GraphRunPhase::Idle,
+         (None, _) => graph::GraphRunPhase::Finished,
+     };
+     graph::GraphRun { phase, collapsed: marks.shown, open: marks.counts, active: marks.active, wave: marks.wave, conflict: marks.conflict, undone: marks.undone }
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:52:25
+@@ -73,9 +73,9 @@
+         Wfc3dEditorCommand::DeleteRule { id: "rule-room-room".into() },
+         Wfc3dEditorCommand::RestrictSlots { ids: vec!["room-b".into()], tile_ids: vec!["room".into()] },
+     ];
+-    let gesture_only = ["drag-slots", "set-slot-positions"];
+-    assert!(gesture_only.iter().all(|kind| crate::mutations::KINDS.contains(kind)), "the gesture-only kinds are document mutation kinds");
+-    assert_eq!(commands.len(), crate::mutations::KINDS.len() - gesture_only.len(), "every document mutation kind but the drag gestures has a command");
++    let without_command = ["drag-slots", "set-slot-positions", "set-slot-pins"];
++    assert!(without_command.iter().all(|kind| crate::mutations::KINDS.contains(kind)), "the kinds without a command of their own are document mutation kinds");
++    assert_eq!(commands.len(), crate::mutations::KINDS.len() - without_command.len(), "every document mutation kind but the drag gestures and the kept solution has a command");
+     for command in commands {
+         let emit = match dispatch(&command, &document, &config) {
+             Ok(emit) => emit,
+@@ -514,7 +514,7 @@
+ fn completed_live_preview_uses_authoritative_assignments_and_partial_preview_keeps_trace() {
+     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use crate::editor::wfc3d::modes::edit::tools::fill::{self, Wfc3dFillTickPayload, Wfc3dFillTraceEvent};
+-    use crate::editor::wfc3d::transient::{Wfc3dAssignment, Wfc3dTransient};
++    use crate::editor::wfc3d::transient::{packed_cells, Wfc3dTransient};
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️completed-preview/🔣️.json")).unwrap();
+     let document = crate::examples::two_room_corridor::snapshot();
+     let config = Wfc3dConfig::default();
+@@ -529,7 +529,7 @@
+         let identity = semio_framework_tool_run::ToolRunIdentity::new(semio_framework_tool_run::ToolRunId { app_instance_id: 1, run: 9 }, revision);
+         let mut run = semio_plugin::ToolRunView::new("fill", identity, state);
+         run.payload = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(fill::encode_fill_payload(&payload)));
+-        let expected = Wfc3dTransient { source_revision: revision.to_vec(), assignments: vec![Wfc3dAssignment { slot_id: slot, tile_id: tile("expected") }], ..Default::default() };
++        let expected = Wfc3dTransient { source_revision: revision.to_vec(), cells: packed_cells(document.slots.iter().map(|slot| slot.id.as_str()), document.tiles.iter().map(|tile| tile.id.as_str()), |id| (id == slot).then_some(document.tiles[case["expected"].as_u64().unwrap() as usize].id.as_str())), ..Default::default() };
+         let decoded = preview::select_fill_payload(&run.tool_id, run.state, &run.identity.base_revision, std::io::Cursor::new(run.payload.as_deref().unwrap()));
+         let actual = crate::editor::wfc3d::render_body_with_payload(preview::WFC_3D_PREVIEW_BODY, &document, &config, &Wfc3dTransient::default(), decoded, Some(revision), &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
+         let baseline = crate::editor::wfc3d::render_body(preview::WFC_3D_PREVIEW_BODY, &document, &config, &expected, None, Some(revision), &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
+@@ -766,7 +766,13 @@
+     let shown: std::collections::BTreeMap<String, String> = document.slots.iter().map(|slot| (slot.id.clone(), "room".to_owned())).collect();
+     let all = Wfc3dCommandScope { shown: shown.clone(), ..Default::default() };
+     let emit = scoped(&Wfc3dEditorCommand::KeepPreview { ids: Vec::new() }, &document, &all).expect("keep");
+-    assert!(applied(&document, &emit.artifact_mutations).slots.iter().all(|slot| slot.pinned_tile_id.as_deref() == Some("room")));
++    assert_eq!(emit.artifact_mutations.len(), 1, "a kept solution is one mutation, so one undo step");
++    let kept = applied(&document, &emit.artifact_mutations);
++    assert!(kept.slots.iter().all(|slot| slot.pinned_tile_id.as_deref() == Some("room")));
++    assert!(scoped(&Wfc3dEditorCommand::KeepPreview { ids: Vec::new() }, &kept, &all).expect("keep again").artifact_mutations.is_empty(), "nothing moves, nothing is recorded");
++    let stale = Wfc3dCommandScope { stale: true, ..Default::default() };
++    let Err(fault) = scoped(&Wfc3dEditorCommand::KeepPreview { ids: Vec::new() }, &document, &stale) else { panic!("an old solve is not kept") };
++    assert_eq!(fault.code.0, "wfc3d.preview.stale");
+     let one = Wfc3dCommandScope { shown, selected: vec!["slot:room-a".into()], ..Default::default() };
+     assert_eq!(scoped(&Wfc3dEditorCommand::KeepPreview { ids: Vec::new() }, &document, &one).expect("keep").artifact_mutations.len(), 1);
+     let Err(fault) = scoped(&Wfc3dEditorCommand::KeepPreview { ids: Vec::new() }, &document, &Wfc3dCommandScope::default()) else { panic!("nothing is shown") };
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-22 22:52:25
+@@ -61,8 +61,8 @@
+ 
+ pub const WFC_3D_RETAINED_RAW_BYTES: usize = 2 * semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX + 16_384;
+ 
+-/// 📬️ A stored solve of the largest admitted result, its inverse and their diff fit the framework's output cap of 32 MiB.
+-pub const WFC_3D_RETAINED_OUTPUT_BYTES: usize = 1 << 25;
++/// 📬️ Two complete solve records and their sparse diff fit within the admitted tick carrier.
++pub const WFC_3D_RETAINED_OUTPUT_BYTES: usize = 4 * semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX + 16_384;
+ 
+ pub const WFC_3D_RETAINED_WORK_ITEMS: usize = 4_096;
+ 
+@@ -122,14 +122,14 @@
+ }
+ 
+ /// 📏️ One bounded first step per route, admitted only while the WHOLE addressable document plus this
+-/// edit fit inside `WFC_3D_RETAINED_WORK_ITEMS`. Starting a solve and receiving one part of its result do not grow
+-/// with the document and are admitted at any size.
++/// edit fit inside `WFC_3D_RETAINED_WORK_ITEMS`. Starting a solve, storing its packed result and keeping it as one packed
++/// mutation are admitted at any size.
+ pub(super) fn wfc3d_retained_extent(command: &Wfc3dEditorCommand, snapshot: &Wfc3dSnapshot) -> Option<usize> {
+     let id = wfc3d_command_id(command);
+     if !WFC_3D_RETAINED_TOOL_IDS.contains(&id) {
+         return None;
+     }
+-    if id == "solve" || id == fill::COMMIT_FILL_ACTION_ID {
++    if id == "solve" || id == "keep-preview" || id == fill::COMMIT_FILL_ACTION_ID {
+         return Some(1);
+     }
+     let items = snapshot.slots.len().checked_add(snapshot.edges.len())?.checked_add(snapshot.tiles.len())?.checked_add(snapshot.rules.len())?.checked_add(1)?;
+@@ -181,13 +181,12 @@
+             ));
+         }
+         let selected = input.interaction.selection.get(WFC_3D_INTERACTION_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
+-        let scope = Wfc3dCommandScope::of(input.operation.app_instance_id, &input.operation.canonical_base_revision, selected, None).in_window(input.context.and_then(|context| context.view_state.as_deref()));
++        let scope = Wfc3dCommandScope::of(input.operation.app_instance_id, &input.operation.canonical_base_revision, selected).in_window(input.context.and_then(|context| context.view_state.as_deref()));
+         let emit = command_emit_scoped(input.command, input.snapshot, input.config, &input.operation.authoring_seed, &scope)?;
+         let transient = match input.command {
+             Wfc3dEditorCommand::CommitFill { payload_json } => {
+-                let part = fill::decode_fill_payload(payload_json.as_bytes()).ok_or_else(|| Fault::from("wfc3d-commit-fill-payload"))?;
+-                let whole = fill::problem::join_commit(input.operation.app_instance_id, part).filter(|payload| payload.completed_for(Some(&input.operation.canonical_base_revision)));
+-                whole.map_or_else(Vec::new, |payload| payload.set_solve_mutations())
++                let solve: crate::editor::wfc3d::transient::SetSolve = semio_framework_pack_json::from_json_str(payload_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| Fault::from("wfc3d-commit-fill-payload"))?;
++                if crate::editor::wfc3d::transient::source_matches(&solve.source_revision, Some(&input.operation.canonical_base_revision)) { vec![solve.into()] } else { Vec::new() }
+             }
+             _ => Vec::new(),
+         };
+@@ -251,7 +250,7 @@
+ mod completion_source_tests {
+     use super::*;
+     use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandSnapshotRead, ArtifactCommandWork, ArtifactCommandWorkStep};
+-    use crate::editor::wfc3d::transient::{Wfc3dAssignment, Wfc3dTransient};
++    use crate::editor::wfc3d::transient::{packed_cells, SetSolve, Wfc3dTransient};
+ 
+     /// 📨️ Real retained completion work preserves an existing complete cache when a late callback is stale.
+     #[test]
+@@ -266,12 +265,13 @@
+         for case in fixture["cases"].as_array().unwrap() {
+             let source_revision: Vec<u8> = serde_json::from_value(case["sourceRevision"].clone()).unwrap();
+             let current: Option<[u8;32]> = serde_json::from_value(case["currentRevision"].clone()).unwrap();
+-            let payload = fill::Wfc3dFillTickPayload { source_revision, done: true, assignments: [(snapshot.slots[0].id.clone(), Some(snapshot.tiles.last().unwrap().id.clone()))].into_iter().collect(), ..Default::default() };
+-            let Some(revision) = current else { assert!(!payload.completed_for(None)); continue; };
++            let cells = |tile: usize| packed_cells(snapshot.slots.iter().map(|slot| slot.id.as_str()), snapshot.tiles.iter().map(|tile| tile.id.as_str()), |slot| (slot == snapshot.slots[0].id).then_some(snapshot.tiles[tile].id.as_str()));
++            let solve = SetSolve { cells: cells(snapshot.tiles.len() - 1), contradiction: false, source_revision };
++            let Some(revision) = current else { assert!(!crate::editor::wfc3d::transient::source_matches(&solve.source_revision, None)); continue; };
+             let operation = semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "wfc3d".into(), operation_id: 1, generation: 1, canonical_base_revision: revision, retained: grant, authoring_seed: "completion".into() };
+-            let command = Wfc3dEditorCommand::CommitFill { payload_json: String::from_utf8(fill::encode_fill_payload(&payload)).unwrap() };
++            let command = Wfc3dEditorCommand::CommitFill { payload_json: semio_framework_pack_json::to_json_string(&solve) };
+             let input = ArtifactCommandInputs::<semio_plugin::EditorApp<Wfc3dEditor>> { command: &command, snapshot: &snapshot, snapshot_owner: None, snapshot_read: ArtifactCommandSnapshotRead::unavailable(&operation), config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation: &operation };
+-            let mut cache = Wfc3dTransient { source_revision: revision.to_vec(), assignments: vec![Wfc3dAssignment { slot_id: snapshot.slots[0].id.clone(), tile_id: snapshot.tiles[0].id.clone() }], contradiction: false };
++            let mut cache = Wfc3dTransient { source_revision: revision.to_vec(), cells: cells(0), contradiction: false };
+             let before = cache.clone();
+             let mut work = Wfc3dCommandWork::new(fill::COMMIT_FILL_ACTION_ID);
+             let mut caller = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🦀️.rs	2026-12-22 22:50:30
+@@ -5,7 +5,9 @@
+ use crate::editor::wfc3d::modes::edit::tools::fill::problem::{Wfc3dRunScopes, Wfc3dShownAssignments};
+ use crate::editor::wfc3d::modes::edit::windows::preview::scene::slot_target;
+ use crate::editor::wfc3d::neighbourhood;
+-use crate::mutations::restrict_slot;
++use crate::mutations::{restrict_slot, set_slot_pins};
++use crate::schema::mutations::set_slot_pins::KEEP_PIN;
++use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest};
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+ const SELECT_HOP_REQUEST: u64 = 0x0077_fc3d_5e1e;
+@@ -16,20 +18,17 @@
+     pub instance: u32,
+     pub selected: Vec<String>,
+     pub shown: BTreeMap<String, String>,
++    pub stale: bool,
+     pub window_id: Option<String>,
+ }
+ 
+ impl Wfc3dCommandScope {
+-    /// 🪪️ The scope of one command of an app instance on one document revision: its selection, and what its preview
+-    /// shows, the last run's choices or else the committed solve.
+-    pub fn of(instance: u32, revision: &[u8; 32], selected: &[String], transient: Option<&Wfc3dTransient>) -> Self {
+-        let mut shown = Wfc3dShownAssignments::get(instance, revision);
+-        if shown.is_empty() {
+-            if let Some(transient) = transient.filter(|transient| !transient.contradiction && crate::editor::wfc3d::transient::source_matches(&transient.source_revision, Some(revision))) {
+-                shown = transient.assignments.iter().map(|assignment| (assignment.slot_id.clone(), assignment.tile_id.clone())).collect();
+-            }
+-        }
+-        Self { instance, selected: selected.to_vec(), shown, window_id: None }
++    /// 🪪️ The scope of one command of an app instance on one document revision: its selection, what its preview shows, and
++    /// whether the preview still shows another revision.
++    pub fn of(instance: u32, revision: &[u8; 32], selected: &[String]) -> Self {
++        let shown = Wfc3dShownAssignments::get(instance, revision);
++        let stale = shown.is_empty() && Wfc3dShownAssignments::is_stale(instance, revision);
++        Self { instance, selected: selected.to_vec(), shown, stale, window_id: None }
+     }
+ 
+     /// 🪟️ The scope of a command dispatched from the window the view names, else the focused one.
+@@ -81,6 +80,20 @@
+     Ok(chosen)
+ }
+ 
++/// 🧷️ The one packed mutation that pins every slot of `slots` to the tile `shown` has for it, or nothing when no pin moves.
++fn kept_pins(document: &Wfc3dSnapshot, slots: &BTreeSet<String>, shown: &BTreeMap<String, String>) -> Vec<Wfc3dMutation> {
++    let index: BTreeMap<&str, u16> = document.tiles.iter().zip(0..KEEP_PIN - 1).map(|(tile, index)| (tile.id.as_str(), index)).collect();
++    let words: Vec<u16> = document
++        .slots
++        .iter()
++        .map(|slot| shown.get(&slot.id).filter(|tile| slots.contains(&slot.id) && slot.pinned_tile_id.as_ref() != Some(*tile)).and_then(|tile| index.get(tile.as_str()).copied()).unwrap_or(KEEP_PIN))
++        .collect();
++    if words.iter().all(|word| *word == KEEP_PIN) {
++        return Vec::new();
++    }
++    vec![set_slot_pins(slot_layout_digest(document), pack_slot_words(&words))]
++}
++
+ /// 🧺️ The emission of one multi-slot command; `None` for every other command.
+ pub fn batch_emit(command: &Wfc3dEditorCommand, document: &Wfc3dSnapshot, config: &Wfc3dConfig, scope: &Wfc3dCommandScope) -> Result<Option<Emit<Wfc3dMutation, Wfc3dConfigMutation>>, Fault> {
+     let targets = |ids: &[String]| {
+@@ -139,9 +152,13 @@
+                 slots = document.slots.iter().map(|slot| slot.id.clone()).collect();
+             }
+             if scope.shown.is_empty() {
+-                return Err(fault("wfc3d.preview.nothing-shown", "Solve first, then keep what the preview shows."));
++                return Err(if scope.stale {
++                    fault("wfc3d.preview.stale", "The document changed after this solve. Solve again, then keep the result.")
++                } else {
++                    fault("wfc3d.preview.nothing-shown", "Solve first, then keep what the preview shows.")
++                });
+             }
+-            batch(members(&slots).into_iter().filter_map(|slot| scope.shown.get(&slot.id).filter(|tile| slot.pinned_tile_id.as_ref() != Some(tile)).map(|tile| pin_slot(slot.id.clone(), tile.clone()))).collect())
++            batch(kept_pins(document, &slots, &scope.shown))
+         }
+         Wfc3dEditorCommand::CollapseSelectedSlots { ids } => {
+             let effects = scope.run_effects()?;
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🧩️batch/🟦️.ts b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🧩️batch/🟦️.ts
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🧩️batch/🟦️.ts	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🧩️batch/🟦️.ts	2026-12-22 22:52:25
+@@ -25,7 +25,7 @@
+     }
+     return slot;
+   });
+-  return { slots, mutations };
++  return { slots, mutations: command === "keep" ? Math.min(mutations, 1) : mutations };
+ }
+ 
+ describe("wfc3d batch command vector", () => {
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🧫️fixtures/🧺️batch.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🧫️fixtures/🧺️batch.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🧫️fixtures/🧺️batch.json	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧺️batch-commands/🧪️tests/🧫️fixtures/🧺️batch.json	2026-12-22 22:52:25
+@@ -13,7 +13,7 @@
+     { "command": "restrict", "slots": ["s0", "s1", "s2"], "tiles": ["c", "b"], "expected": [[null, ["b", "c"]], [null, ["b", "c"]], [null, ["b", "c"]], ["c", ["c"]]], "mutations": 3 },
+     { "command": "restrict", "slots": ["s2", "s3"], "tiles": ["a", "b", "c"], "expected": [[null, []], ["a", []], [null, []], ["c", []]], "mutations": 2 },
+     { "command": "release", "slots": ["s0", "s1", "s3"], "tiles": [], "expected": [[null, []], [null, []], [null, ["b", "c"]], [null, []]], "mutations": 3 },
+-    { "command": "keep", "slots": [], "tiles": [], "expected": [["b", []], ["a", []], ["c", ["b", "c"]], ["c", ["c"]]], "mutations": 2 },
++    { "command": "keep", "slots": [], "tiles": [], "expected": [["b", []], ["a", []], ["c", ["b", "c"]], ["c", ["c"]]], "mutations": 1 },
+     { "command": "keep", "slots": ["s2", "s3"], "tiles": [], "expected": [[null, []], ["a", []], ["c", ["b", "c"]], ["c", ["c"]]], "mutations": 1 }
+   ]
+ }
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🦀️.rs	2026-12-22 22:47:28
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🦀️.rs	2026-12-22 22:50:30
+@@ -4,25 +4,15 @@
+ //! a run completes; abort leaves it untouched.
+ 
+ //#region 🔖️Transient
+-/// 🏁 One solved slot — the transient's own row type, deliberately not the document's.
+-#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+-#[canonical_json(owner = semio_framework_pack_json)]
+-#[value(rename_all = "camelCase", default)]
+-pub struct Wfc3dAssignment {
+-    pub slot_id: String,
+-    pub tile_id: String,
+-}
+-
+-/// 🫧️ `Wfc3dEditor::Transient` — the inferred assignment in the document's own slot order, plus the
+-/// contradiction verdict the preview banner reads.
++/// 🫧️ `Wfc3dEditor::Transient` — the inferred assignment packed in the slot order of the revision it was solved on, one tile
++/// index per slot, plus the contradiction verdict the preview banner reads.
+ #[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::SnapshotProjection)]
+ #[value(rename_all = "camelCase", default, by_value_projection)]
+ #[artifact(extension = "wfc3dtransient")]
+ #[artifact(id = "wfc.wfc3d.transient")]
+ #[dsl(layout = "lines")]
+ pub struct Wfc3dTransient {
+-    #[dsl(table)]
+-    pub assignments: Vec<Wfc3dAssignment>,
++    pub cells: String,
+     pub contradiction: bool,
+     pub source_revision: Vec<u8>,
+ }
+@@ -88,17 +78,34 @@
+ 
+ }
+ 
+-/// 🗺️ Every slot's assigned tile, indexed once so a render looks each slot up in constant time instead of rescanning the
+-/// assignment rows per slot.
+-pub fn assignment_index(transient: &Wfc3dTransient) -> std::collections::HashMap<&str, &str> {
+-    transient.assignments.iter().map(|row| (row.slot_id.as_str(), row.tile_id.as_str())).collect()
++/// 🗜️ The packed cells of one assignment over `slots` and `tiles` in document order; empty when no slot has a tile.
++pub fn packed_cells<'a, 'b>(slots: impl Iterator<Item = &'b str>, tiles: impl Iterator<Item = &'b str>, assigned: impl Fn(&str) -> Option<&'a str>) -> String {
++    let index: std::collections::HashMap<&str, u16> = tiles.zip(0..semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::WFC_3D_NO_TILE).collect();
++    let words: Vec<u16> = slots.map(|slot| assigned(slot).and_then(|tile| index.get(tile).copied()).unwrap_or(semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::WFC_3D_NO_TILE)).collect();
++    if words.iter().all(|word| *word == semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::WFC_3D_NO_TILE) {
++        return String::new();
++    }
++    semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::pack_slot_words(&words)
+ }
+ 
+-/// 🔎️ The tile the last solve put in `slot_id`, if any — the preview window's only lookup.
+-pub fn assigned_tile<'a>(transient: &'a Wfc3dTransient, slot_id: &str) -> Option<&'a str> {
+-    transient.assignments.iter().find(|row| row.slot_id == slot_id).map(|row| row.tile_id.as_str())
++fn words(transient: &Wfc3dTransient) -> Vec<u16> {
++    semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::unpack_slot_words(&transient.cells, transient.cells.trim_end_matches('=').len() * 3 / 8).unwrap_or_default()
+ }
+ 
++/// 🔢️ How many slots the last solve assigned.
++pub fn solved_count(transient: &Wfc3dTransient) -> usize {
++    words(transient).into_iter().filter(|word| *word != semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::WFC_3D_NO_TILE).count()
++}
++
++/// 🗺️ Every assigned slot's tile over the document of the solved revision, decoded once so a render looks each slot up in
++/// constant time; empty when the cells do not fit the document.
++pub fn assignment_index<'a>(transient: &Wfc3dTransient, document: &'a semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::Wfc3dSnapshot) -> std::collections::HashMap<&'a str, &'a str> {
++    let words = words(transient);
++    if words.len() != document.slots.len() {
++        return Default::default();
++    }
++    document.slots.iter().zip(words).filter_map(|(slot, word)| Some((slot.id.as_str(), document.tiles.get(usize::from(word))?.id.as_str()))).collect()
++}
+ 
+ //#endregion 🔖️Transient
+ 
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️testing/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️testing/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️testing/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️testing/🦀️.rs	2026-12-22 22:50:30
+@@ -1,10 +1,10 @@
+ //! 🧪️ Test-only inferred preview fixtures use the owned headless oracle explicitly.
+-use super::{Wfc3dTransient, Wfc3dAssignment};
++use super::{packed_cells, Wfc3dTransient};
+ 
+ /// 🔬️ The preview a solve of `document` leaves behind; an unsatisfiable document is the contradiction verdict, not a fixture failure.
+ pub fn solved_preview(document: &crate::Wfc3dSnapshot) -> Wfc3dTransient {
+     match crate::inferences::solve_with_job(document) {
+-        Ok(commit) => Wfc3dTransient { source_revision: Vec::new(), contradiction: false, assignments: commit.assignments.into_iter().map(|(slot_id, tile_id)| Wfc3dAssignment { slot_id, tile_id }).collect() },
++        Ok(commit) => Wfc3dTransient { source_revision: Vec::new(), contradiction: false, cells: packed_cells(document.slots.iter().map(|slot| slot.id.as_str()), document.tiles.iter().map(|tile| tile.id.as_str()), |slot| commit.assignments.get(slot).map(String::as_str)) },
+         Err(failure) if failure.message() == "wfc-unsatisfiable" => Wfc3dTransient { contradiction: true, ..Wfc3dTransient::default() },
+         Err(failure) => panic!("test preview fixture must solve through its original caller: {failure:?}"),
+     }
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:53:05
+@@ -2,33 +2,42 @@
+ 
+ use crate::editor::wfc3d::transient::testing::solved_preview;
+ 
+-use crate::editor::wfc3d::transient::{assigned_tile, SetSolve, Wfc3dAssignment, Wfc3dTransient, Wfc3dTransientMutation};
++use crate::editor::wfc3d::transient::{assignment_index, packed_cells, solved_count, SetSolve, Wfc3dTransient, Wfc3dTransientMutation};
+ 
++fn solved(document: &crate::Wfc3dSnapshot, slot_id: &str, tile_id: &str) -> Wfc3dTransient {
++    let cells = packed_cells(document.slots.iter().map(|slot| slot.id.as_str()), document.tiles.iter().map(|tile| tile.id.as_str()), |slot| (slot == slot_id).then_some(tile_id));
++    Wfc3dTransient { source_revision: Vec::new(), cells, contradiction: false }
++}
++
+ #[test]
+ fn a_fresh_transient_holds_no_solve() {
+     let transient = Wfc3dTransient::default();
+-    assert!(transient.assignments.is_empty());
++    assert!(transient.cells.is_empty());
+     assert!(!transient.contradiction);
+-    assert_eq!(assigned_tile(&transient, "slot-a"), None);
++    assert!(assignment_index(&transient, &crate::examples::two_room_corridor::snapshot()).is_empty());
+ }
+ 
+ #[test]
+ fn set_solve_replaces_and_inverts() {
+     use protocol::ColdMutationKind;
+-    let base = Wfc3dTransient { source_revision: Vec::new(), assignments: vec![Wfc3dAssignment { slot_id: "room-a".into(), tile_id: "room".into() }], contradiction: false };
+-    let next = SetSolve { source_revision: Vec::new(), assignments: Vec::new(), contradiction: true };
++    let base = solved(&crate::examples::two_room_corridor::snapshot(), "room-a", "room");
++    let next = SetSolve { source_revision: Vec::new(), cells: String::new(), contradiction: true };
+     let produced = <SetSolve as ColdMutationKind<Wfc3dTransient, Wfc3dTransientMutation>>::diff(&next, &base).diff().clone();
+     assert_eq!(produced.contradiction, Some(true));
+-    assert_eq!(produced.assignments, Some(Vec::new()));
++    assert_eq!(produced.cells, Some(String::new()));
+     let inverse = <SetSolve as ColdMutationKind<Wfc3dTransient, Wfc3dTransientMutation>>::inverse(&next, &base).expect("valid retained mutation inverse fixture");
+-    assert_eq!(inverse, vec![Wfc3dTransientMutation::SetSolve(SetSolve { source_revision: Vec::new(), assignments: base.assignments, contradiction: false })]);
++    assert_eq!(inverse, vec![Wfc3dTransientMutation::SetSolve(SetSolve { source_revision: Vec::new(), cells: base.cells, contradiction: false })]);
+ }
+ 
+ #[test]
+-fn assigned_tile_finds_the_solved_row() {
+-    let transient = Wfc3dTransient { source_revision: Vec::new(), assignments: vec![Wfc3dAssignment { slot_id: "corridor".into(), tile_id: "corridor".into() }], contradiction: false };
+-    assert_eq!(assigned_tile(&transient, "corridor"), Some("corridor"));
+-    assert_eq!(assigned_tile(&transient, "room-a"), None);
++fn packed_cells_answer_the_solved_slot_only() {
++    let document = crate::examples::two_room_corridor::snapshot();
++    let transient = solved(&document, "corridor", "corridor");
++    assert_eq!(assignment_index(&transient, &document), std::collections::HashMap::from([("corridor", "corridor")]));
++    assert_eq!(solved_count(&transient), 1);
++    let mut shorter = document.clone();
++    shorter.slots.pop();
++    assert!(assignment_index(&transient, &shorter).is_empty(), "cells of another slot list answer nothing");
+ }
+ 
+ #[test]
+@@ -36,7 +45,7 @@
+     let document = crate::examples::tower_stack::snapshot();
+     let transient = solved_preview(&document);
+     assert!(!transient.contradiction);
+-    assert_eq!(transient.assignments.len(), document.slots.len());
++    assert_eq!(solved_count(&transient), document.slots.len());
+     assert_eq!(document.seed, crate::examples::tower_stack::SEED, "the document seed is untouched by the solve lane");
+ }
+ 
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🧬️mutations/🏁️set-solve/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🧬️mutations/🏁️set-solve/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🧬️mutations/🏁️set-solve/🦀️.rs	2026-12-22 22:47:28
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🧬️mutations/🏁️set-solve/🦀️.rs	2026-12-22 22:50:30
+@@ -1,7 +1,6 @@
+ //! 🏁️ Replaces the app-local solve result every WFC 3D window paints from.
+ 
+ use super::{Wfc3dTransient, Wfc3dTransientDiff, Wfc3dTransientMutation};
+-use crate::editor::wfc3d::transient::Wfc3dAssignment;
+ 
+ #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+@@ -9,8 +8,7 @@
+ #[dsl(keyword = "set-solve")]
+ #[mutation_leaf(contract = ::protocol)]
+ pub struct SetSolve {
+-    #[dsl(table)]
+-    pub assignments: Vec<Wfc3dAssignment>,
++    pub cells: String,
+     pub contradiction: bool,
+     pub source_revision: Vec<u8>,
+ }
+@@ -25,7 +23,7 @@
+         semio_ui_locale::LocalizedLabel::native("Set Solve", "Lösung setzen")
+     }
+     fn target(&self) -> Vec<String> {
+-        vec!["assignments".into()]
++        vec!["cells".into()]
+     }
+ }
+ 
+@@ -34,7 +32,7 @@
+     Op: protocol::ColdMutation<Wfc3dTransient, ReferenceDiff = Wfc3dTransientDiff> + From<SetSolve>,
+ {
+     fn diff(&self, base: &Wfc3dTransient) -> protocol::MutationOutcome<Wfc3dTransientDiff> {
+-        let diff = Wfc3dTransientDiff { assignments: (base.assignments != self.assignments).then(|| self.assignments.clone()), contradiction: (base.contradiction != self.contradiction).then_some(self.contradiction), source_revision: (base.source_revision != self.source_revision).then(|| self.source_revision.clone()) };
++        let diff = Wfc3dTransientDiff { cells: (base.cells != self.cells).then(|| self.cells.clone()), contradiction: (base.contradiction != self.contradiction).then_some(self.contradiction), source_revision: (base.source_revision != self.source_revision).then(|| self.source_revision.clone()) };
+         if protocol::DiffAlgebra::<Wfc3dTransient>::is_empty(&diff) {
+             return protocol::MutationOutcome::empty().warning("mutation.no-op", "The solve already holds that result.");
+         }
+@@ -42,10 +40,10 @@
+     }
+     fn inverse(&self, base: &Wfc3dTransient) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+     Ok((|| {
+-        vec![Self { assignments: base.assignments.clone(), contradiction: base.contradiction, source_revision: base.source_revision.clone() }.into()]
++        vec![Self { cells: base.cells.clone(), contradiction: base.contradiction, source_revision: base.source_revision.clone() }.into()]
+     
+     })())
+ }
+ }
+ 
+-protocol::retained_set_record!(SetSolve => Wfc3dTransient, Wfc3dTransientDiff, Wfc3dTransientMutation { authored: SetSolve = |leaf| leaf, source_work: 1, patch: |value: SetSolve| (Wfc3dTransientDiff { assignments: Some(value.assignments), contradiction: Some(value.contradiction), source_revision: Some(value.source_revision) },3), patch_work: || Ok(3), inverse: |root: Wfc3dTransient| (SetSolve { assignments: root.assignments, contradiction: root.contradiction, source_revision: root.source_revision }.into(),4), inverse_work: || Ok(4) });
++protocol::retained_set_record!(SetSolve => Wfc3dTransient, Wfc3dTransientDiff, Wfc3dTransientMutation { authored: SetSolve = |leaf| leaf, source_work: 1, patch: |value: SetSolve| (Wfc3dTransientDiff { cells: Some(value.cells), contradiction: Some(value.contradiction), source_revision: Some(value.source_revision) },3), patch_work: || Ok(3), inverse: |root: Wfc3dTransient| (SetSolve { cells: root.cells, contradiction: root.contradiction, source_revision: root.source_revision }.into(),4), inverse_work: || Ok(4) });
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🧬️mutations/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🧬️mutations/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🧬️mutations/🦀️.rs	2026-12-22 22:47:28
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🧬️mutations/🦀️.rs	2026-12-22 22:50:30
+@@ -1,7 +1,7 @@
+ //! 🫧️ WFC 3D app-transient mutation aggregate — one verb, because the solve result is replaced
+ //! wholesale by whoever last ran the inference.
+ 
+-use crate::editor::wfc3d::transient::{Wfc3dTransient, Wfc3dAssignment};
++use crate::editor::wfc3d::transient::Wfc3dTransient;
+ 
+ #[path = "🏁️set-solve/🦀️.rs"]
+ mod set_solve;
+@@ -25,25 +25,25 @@
+ #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
+ #[value(rename_all = "camelCase", default)]
+ pub struct Wfc3dTransientDiff {
+-    pub assignments: Option<Vec<Wfc3dAssignment>>,
++    pub cells: Option<String>,
+     pub contradiction: Option<bool>,
+     pub source_revision: Option<Vec<u8>>,
+ }
+ 
+-protocol::retained_row_patch!(pub retained_fields for Wfc3dTransientDiff => Wfc3dTransient { assignments: Vec<Wfc3dAssignment>, contradiction: bool, source_revision: Vec<u8> });
+-protocol::retained_empty_option_patch!(Wfc3dTransientDiff { assignments, contradiction, source_revision });
++protocol::retained_row_patch!(pub retained_fields for Wfc3dTransientDiff => Wfc3dTransient { cells: String, contradiction: bool, source_revision: Vec<u8> });
++protocol::retained_empty_option_patch!(Wfc3dTransientDiff { cells, contradiction, source_revision });
+ protocol::retained_patch_diff!(Wfc3dTransientDiff => Wfc3dTransient);
+ 
+ impl protocol::DiffAlgebra<Wfc3dTransient> for Wfc3dTransientDiff {
+     fn is_empty(&self) -> bool {
+-        self.assignments.is_none() && self.contradiction.is_none() && self.source_revision.is_none()
++        self.cells.is_none() && self.contradiction.is_none() && self.source_revision.is_none()
+     }
+ }
+ 
+ impl protocol::ColdDiffAlgebra<Wfc3dTransient> for Wfc3dTransientDiff {
+     fn inverse(&self, base: &Wfc3dTransient) -> Self {
+         Self {
+-            assignments: self.assignments.as_ref().map(|_| base.assignments.clone()),
++            cells: self.cells.as_ref().map(|_| base.cells.clone()),
+             contradiction: self.contradiction.as_ref().map(|_| base.contradiction.clone()),
+             source_revision: self.source_revision.as_ref().map(|_| base.source_revision.clone()),
+         }
+@@ -55,8 +55,8 @@
+ impl protocol::ColdMutationDiff<Wfc3dTransient> for Wfc3dTransientDiff {
+     fn absorb(&mut self, later: Self) {
+         if later.source_revision.is_some() { self.source_revision = later.source_revision; }
+-        if later.assignments.is_some() {
+-            self.assignments = later.assignments;
++        if later.cells.is_some() {
++            self.cells = later.cells;
+         }
+         if later.contradiction.is_some() {
+             self.contradiction = later.contradiction;
+@@ -64,8 +64,8 @@
+     }
+ 
+     fn apply(&self, unpublished: &mut Wfc3dTransient, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
+-        if let Some(value) = &self.assignments {
+-            unpublished.assignments.clone_from(value);
++        if let Some(value) = &self.cells {
++            unpublished.cells.clone_from(value);
+         }
+         if let Some(value) = &self.contradiction {
+             unpublished.contradiction.clone_from(value);
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️preview/🦀️.rs	2026-12-22 22:50:30
+@@ -53,7 +53,7 @@
+     let scene = scene_surface(WFC_3D_VIEW_SURFACE, ContractSurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)?;
+     let label = if document.slots.is_empty() { LocalizedLabel::native("No slots authored yet.", "Noch keine Plätze angelegt.") }
+         else if transient.contradiction { LocalizedLabel::native("No assignment satisfies the current rules.", "Keine Belegung erfüllt die aktuellen Regeln.") }
+-        else if !transient.assignments.is_empty() { LocalizedLabel::native("Showing the current result.", "Das aktuelle Ergebnis wird angezeigt.") }
++        else if !transient.cells.is_empty() { LocalizedLabel::native("Showing the current result.", "Das aktuelle Ergebnis wird angezeigt.") }
+         else if document.slots.iter().any(|slot| slot.pinned_tile_id.is_some()) { LocalizedLabel::native("Showing authored pins. No current solve is available.", "Angeheftete Kacheln werden angezeigt. Kein aktuelles Ergebnis verfügbar.") }
+         else { LocalizedLabel::native("No current result. Run Fill in the editor.", "Kein aktuelles Ergebnis. Füllen im Editor starten.") };
+     let message = label.resolve(terminology, locale);
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:53:05
+@@ -55,7 +55,7 @@
+ /// 🪪️ The mounted viewer only projects canonical current cache and authored pins, with explicit language axes.
+ #[semio_framework_async_macros::async_test]
+ async fn mounted_viewer_uses_current_cache_and_authored_pins() {
+-    use crate::editor::wfc3d::transient::{Wfc3dAssignment, Wfc3dTransient};
++    use crate::editor::wfc3d::transient::{packed_cells, Wfc3dTransient};
+     use semio_ui_locale::{Locale, Terminology};
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️preview-revisions/🔣️.json")).unwrap();
+     let mut document = crate::examples::two_room_corridor::snapshot();
+@@ -71,7 +71,7 @@
+         let doc = if let Some(revision) = current {
+             semio_plugin::ArtifactView::with_render_context(&document, &history, semio_plugin::ChildContentView::EMPTY, semio_plugin::AppRenderOperationContext { canonical_base_revision: revision, ..context }, "wfc3d-viewer", None).await
+         } else { semio_plugin::ArtifactView::new(&document, &history) };
+-        let cache = Wfc3dTransient { source_revision: serde_json::from_value(case["sourceRevision"].clone()).unwrap(), assignments: vec![Wfc3dAssignment { slot_id: document.slots[0].id.clone(), tile_id: document.tiles[0].id.clone() }], contradiction: false };
++        let cache = Wfc3dTransient { source_revision: serde_json::from_value(case["sourceRevision"].clone()).unwrap(), cells: packed_cells(document.slots.iter().map(|slot| slot.id.as_str()), document.tiles.iter().map(|tile| tile.id.as_str()), |slot| (slot == document.slots[0].id).then_some(document.tiles[0].id.as_str())), contradiction: false };
+         let empty = project(&doc, &Wfc3dTransient::default(), Locale::En);
+         assert_eq!(project(&doc, &cache, Locale::En) != empty, case["visible"].as_bool().unwrap(), "{}", case["id"]);
+     }
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	2026-12-22 22:51:51
+@@ -83,7 +83,8 @@
+         "change-rule",
+         "change-edge",
+         "change-solver",
+-        "restrict-slot"
++        "restrict-slot",
++        "set-slot-pins"
+       ],
+       "vectors": [
+         {
+@@ -333,6 +334,16 @@
+             {"id": "lifts-the-restriction-on-room-a", "directoryName": "🔓️lifts-the-restriction-on-room-a"},
+             {"id": "refuses-an-unknown-tile", "directoryName": "⛔️refuses-an-unknown-tile"}
+           ]
++        },
++        {
++          "mutationId": "set-slot-pins",
++          "sourceMutationDirectoryName": "🧷️set-slot-pins",
++          "mutationDirectoryName": "🧷️set-slot-pins",
++          "scenarios": [
++            {"id": "pins-the-whole-solution", "directoryName": "🧷️pins-the-whole-solution"},
++            {"id": "releases-a-pin-and-keeps-the-rest", "directoryName": "🔀️releases-a-pin-and-keeps-the-rest"},
++            {"id": "refuses-a-changed-layout", "directoryName": "⛔️refuses-a-changed-layout"}
++          ]
+         }
+       ]
+     }
+@@ -784,6 +795,23 @@
+             "operation": "restrict-slot",
+             "bridgeVersion": 1,
+             "variant": "RestrictSlot"
++          },
++          "oracleRequirements": [
++            {
++              "capability": "wfc3d-1-mutate",
++              "qualifyingKind": "verified-native-second-implementation"
++            }
++          ]
++        },
++        {
++          "id": "set-slot-pins",
++          "capability": "wfc3d-1-mutate",
++          "payloadSchema": "🧬️.schema.json",
++          "outcomes": ["applied", "no-op", "rejected"],
++          "productionDispatch": {
++            "operation": "set-slot-pins",
++            "bridgeVersion": 1,
++            "variant": "SetSlotPins"
+           },
+           "oracleRequirements": [
+             {
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio	2026-12-22 22:49:19
+@@ -55,3 +55,5 @@
+ field body bytes
+ record restrict-slot tag=21
+ field body bytes
++record set-slot-pins tag=22
++field body bytes
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🛬️original/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🛬️original/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🛬️original/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🛬️original/🦀️.rs	2026-12-22 22:49:19
+@@ -6,7 +6,7 @@
+     change_tile_weight::ChangeTileWeight, change_edge::ChangeEdge, change_rule::ChangeRule, change_tile_label::ChangeTileLabel, connect_slots::ConnectSlots, create_rule::CreateRule,
+     create_slot::CreateSlot, create_tile::CreateTile, delete_rule::DeleteRule, delete_slot::DeleteSlot,
+     delete_tile::DeleteTile, disconnect_slots::DisconnectSlots, drag_slots::DragSlots,
+-    move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot, restrict_slot::RestrictSlot,
++    move_slot::MoveSlot, pin_slot::PinSlot, resize_slot::ResizeSlot, set_slot_pins::SetSlotPins, restrict_slot::RestrictSlot,
+     set_slot_positions::{SetSlotPositions, Wfc3dSlotPosition}, unpin_slot::UnpinSlot,
+ };
+ use crate::schema::snapshot::{Tile, TileMedia3d, Wfc3dHeuristic, Wfc3dRestartKind, Wfc3dSolver};
+@@ -106,6 +106,7 @@
+     ChangeEdge { id: String, from_slot_id: String, to_slot_id: String, relation: String },
+     ChangeSolver { heuristic: Wfc3dHeuristic, max_backtracks: Option<u64>, restart_kind: Wfc3dRestartKind, restart_base: Option<u64>, restart_factor: Option<f64>, max_attempts: u64 },
+     RestrictSlot { id: String, tile_ids: Option<Vec<String>> },
++    SetSlotPins { layout: String, pins: String },
+ }
+ 
+ impl OpBinary for WireOperation {
+@@ -125,6 +126,7 @@
+         WireOperation::CreateSlot { index, slot } => Wfc3dMutation::CreateSlot(CreateSlot { index, slot: slot_from_dsl(slot) }),
+         WireOperation::DeleteSlot { id } => Wfc3dMutation::DeleteSlot(DeleteSlot { id }),
+         WireOperation::RestrictSlot { id, tile_ids } => Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids: tile_ids.unwrap_or_default() }),
++        WireOperation::SetSlotPins { layout, pins } => Wfc3dMutation::SetSlotPins(SetSlotPins { layout, pins }),
+         WireOperation::MoveSlot { id, x, y, z } => Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }),
+         WireOperation::ResizeSlot { id, width, height, depth } => Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }),
+         WireOperation::ConnectSlots { index, edge } => Wfc3dMutation::ConnectSlots(ConnectSlots { index, edge: edge_from_dsl(edge) }),
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4 b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4	2026-12-22 22:49:19
+@@ -1,7 +1,7 @@
+ grammar Wfc3dMutations;
+ 
+ line : keyword (SP arguments)? ;
+-keyword : 'create-slot' | 'delete-slot' | 'move-slot' | 'resize-slot' | 'connect-slots' | 'disconnect-slots' | 'pin-slot' | 'unpin-slot' | 'create-tile' | 'delete-tile' | 'change-tile-weight' | 'change-tile-media' | 'create-rule' | 'delete-rule' | 'change-seed' | 'drag-slots' | 'set-slot-positions' | 'change-tile-label' | 'change-rule' | 'change-edge' | 'change-solver' | 'restrict-slot' ;
++keyword : 'create-slot' | 'delete-slot' | 'move-slot' | 'resize-slot' | 'connect-slots' | 'disconnect-slots' | 'pin-slot' | 'unpin-slot' | 'create-tile' | 'delete-tile' | 'change-tile-weight' | 'change-tile-media' | 'create-rule' | 'delete-rule' | 'change-seed' | 'drag-slots' | 'set-slot-positions' | 'change-tile-label' | 'change-rule' | 'change-edge' | 'change-solver' | 'restrict-slot' | 'set-slot-pins' ;
+ arguments : OCTET+ ;
+ 
+ SP : ' ' ;
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio	2026-12-22 22:49:19
+@@ -4,5 +4,5 @@
+ start line
+ 
+ line = keyword [SP arguments]
+-keyword = "create-slot" / "delete-slot" / "move-slot" / "resize-slot" / "connect-slots" / "disconnect-slots" / "pin-slot" / "unpin-slot" / "create-tile" / "delete-tile" / "change-tile-weight" / "change-tile-media" / "create-rule" / "delete-rule" / "change-seed" / "drag-slots" / "set-slot-positions" / "change-tile-label" / "change-rule" / "change-edge" / "change-solver" / "restrict-slot"
++keyword = "create-slot" / "delete-slot" / "move-slot" / "resize-slot" / "connect-slots" / "disconnect-slots" / "pin-slot" / "unpin-slot" / "create-tile" / "delete-tile" / "change-tile-weight" / "change-tile-media" / "create-rule" / "delete-rule" / "change-seed" / "drag-slots" / "set-slot-positions" / "change-tile-label" / "change-rule" / "change-edge" / "change-solver" / "restrict-slot" / "set-slot-pins"
+ arguments = OCTET+
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf	2026-12-22 22:49:19
+@@ -1,3 +1,3 @@
+ line = keyword , [ SP , arguments ] ;
+-keyword = "create-slot" | "delete-slot" | "move-slot" | "resize-slot" | "connect-slots" | "disconnect-slots" | "pin-slot" | "unpin-slot" | "create-tile" | "delete-tile" | "change-tile-weight" | "change-tile-media" | "create-rule" | "delete-rule" | "change-seed" | "drag-slots" | "set-slot-positions" | "change-tile-label" | "change-rule" | "change-edge" | "change-solver" | "restrict-slot" ;
++keyword = "create-slot" | "delete-slot" | "move-slot" | "resize-slot" | "connect-slots" | "disconnect-slots" | "pin-slot" | "unpin-slot" | "create-tile" | "delete-tile" | "change-tile-weight" | "change-tile-media" | "create-rule" | "delete-rule" | "change-seed" | "drag-slots" | "set-slot-positions" | "change-tile-label" | "change-rule" | "change-edge" | "change-solver" | "restrict-slot" | "set-slot-pins" ;
+ arguments = OCTET , { OCTET } ;
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs	2026-12-22 22:49:19
+@@ -33,6 +33,7 @@
+ use crate::schema::mutations::pin_slot::PinSlot;
+ use crate::schema::mutations::resize_slot::ResizeSlot;
+ use crate::schema::mutations::restrict_slot::RestrictSlot;
++use crate::schema::mutations::set_slot_pins::SetSlotPins;
+ use crate::schema::mutations::set_slot_positions::{SetSlotPositions, Wfc3dSlotPosition};
+ use crate::schema::mutations::unpin_slot::UnpinSlot;
+ use crate::schema::mutations::Wfc3dMutation;
+@@ -136,6 +137,10 @@
+         id: String,
+         tile_ids: Option<Vec<String>>,
+     },
++    SetSlotPins {
++        layout: String,
++        pins: String,
++    },
+ }
+ 
+ pub fn operation_to_dsl(operation: &Wfc3dMutation) -> Wfc3dOperationDsl {
+@@ -143,6 +148,7 @@
+         Wfc3dMutation::CreateSlot(CreateSlot { index, slot }) => Wfc3dOperationDsl::CreateSlot { index: *index, slot: slot_to_dsl(slot) },
+         Wfc3dMutation::DeleteSlot(DeleteSlot { id }) => Wfc3dOperationDsl::DeleteSlot { id: id.clone() },
+         Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids }) => Wfc3dOperationDsl::RestrictSlot { id: id.clone(), tile_ids: (!tile_ids.is_empty()).then(|| tile_ids.clone()) },
++        Wfc3dMutation::SetSlotPins(SetSlotPins { layout, pins }) => Wfc3dOperationDsl::SetSlotPins { layout: layout.clone(), pins: pins.clone() },
+         Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }) => Wfc3dOperationDsl::MoveSlot { id: id.clone(), x: *x, y: *y, z: *z },
+         Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }) => Wfc3dOperationDsl::ResizeSlot { id: id.clone(), width: *width, height: *height, depth: *depth },
+         Wfc3dMutation::ConnectSlots(ConnectSlots { index, edge }) => Wfc3dOperationDsl::ConnectSlots { index: *index, edge: edge_to_dsl(edge) },
+@@ -175,6 +181,7 @@
+         Wfc3dOperationDsl::CreateSlot { index, slot } => Wfc3dMutation::CreateSlot(CreateSlot { index, slot: slot_from_dsl(slot) }),
+         Wfc3dOperationDsl::DeleteSlot { id } => Wfc3dMutation::DeleteSlot(DeleteSlot { id }),
+         Wfc3dOperationDsl::RestrictSlot { id, tile_ids } => Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids: tile_ids.unwrap_or_default() }),
++        Wfc3dOperationDsl::SetSlotPins { layout, pins } => Wfc3dMutation::SetSlotPins(SetSlotPins { layout, pins }),
+         Wfc3dOperationDsl::MoveSlot { id, x, y, z } => Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }),
+         Wfc3dOperationDsl::ResizeSlot { id, width, height, depth } => Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }),
+         Wfc3dOperationDsl::ConnectSlots { index, edge } => Wfc3dMutation::ConnectSlots(ConnectSlots { index, edge: edge_from_dsl(edge) }),
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🐍️.py b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🐍️.py
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🐍️.py	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🐍️.py	2026-12-22 22:51:51
+@@ -33,6 +33,8 @@
+ """
+ 
+ import argparse
++import base64
++import hashlib
+ import json
+ import math
+ import os
+@@ -241,6 +243,39 @@
+     return delta, []
+ 
+ 
++def layout_digest(document):
++    """🪪️ SHA-256 over the length-prefixed slot ids, four 0xFF bytes and the length-prefixed tile ids."""
++    listed = lambda rows: b"".join(len(row["id"].encode()).to_bytes(4, "little") + row["id"].encode() for row in rows)
++    return hashlib.sha256(listed(document["slots"]) + b"\xff" * 4 + listed(document["tiles"])).hexdigest()
++
++
++def pin_words(document, payload):
++    """🗜️ One little-endian u16 per slot, or nothing when the length is wrong."""
++    packed = base64.b64decode(payload["pins"], validate=True)
++    if len(packed) != 2 * len(document["slots"]):
++        return None
++    return [int.from_bytes(packed[at : at + 2], "little") for at in range(0, len(packed), 2)]
++
++
++def diff_set_slot_pins(document, payload):
++    """🧷️ 0xFFFF leaves a pin, 0xFFFE releases it, anything else pins that tile index."""
++    if payload["layout"] != layout_digest(document):
++        return empty_diff(), [("error", "mutation.target-missing")]
++    words = pin_words(document, payload)
++    if words is None or any(word < 0xFFFE and word >= len(document["tiles"]) for word in words):
++        return empty_diff(), [("error", "mutation.invariant")]
++    delta = empty_diff()
++    for slot, word in zip(document["slots"], words):
++        if word == 0xFFFF:
++            continue
++        tile = None if word == 0xFFFE else document["tiles"][word]["id"]
++        if slot.get("pinnedTileId") != tile:
++            delta["slots"]["patched"].append(patch("slots", slot["id"], pinnedTileId=tile))
++    if not delta["slots"]["patched"]:
++        return empty_diff(), [("warning", "mutation.no-op")]
++    return delta, []
++
++
+ def diff_create_tile(document, payload):
+     tile = payload["tile"]
+     if find(document["tiles"], tile["id"])[1] is not None:
+@@ -425,6 +460,7 @@
+     "PinSlot": diff_pin_slot,
+     "UnpinSlot": diff_unpin_slot,
+     "RestrictSlot": diff_restrict_slot,
++    "SetSlotPins": diff_set_slot_pins,
+     "CreateTile": diff_create_tile,
+     "DeleteTile": diff_delete_tile,
+     "ChangeTileWeight": diff_change_tile_weight,
+@@ -556,6 +592,20 @@
+     if variant == "RestrictSlot":
+         _, slot = find(document["slots"], payload["id"])
+         return [] if slot is None else [{"RestrictSlot": {"id": slot["id"], "tileIds": slot.get("restrictedTileIds", [])}}]
++    if variant == "SetSlotPins":
++        words = pin_words(document, payload)
++        if payload["layout"] != layout_digest(document) or words is None:
++            return []
++        index = {tile["id"]: at for at, tile in enumerate(document["tiles"])}
++        prior = []
++        for slot, word in zip(document["slots"], words):
++            held = slot.get("pinnedTileId")
++            tile = held if word == 0xFFFF else None if word == 0xFFFE else document["tiles"][word]["id"]
++            prior.append(0xFFFF if tile == held else 0xFFFE if held is None else index[held])
++        if all(word == 0xFFFF for word in prior):
++            return []
++        pins = base64.b64encode(b"".join(word.to_bytes(2, "little") for word in prior)).decode()
++        return [{"SetSlotPins": {"layout": payload["layout"], "pins": pins}}]
+     if variant == "CreateTile":
+         return [{"DeleteTile": {"id": payload["tile"]["id"]}}]
+     if variant == "DeleteTile":
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🥒️.feature b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🥒️.feature
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🥒️.feature	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc3d-1/🥒️.feature	2026-12-22 22:51:51
+@@ -66,6 +66,7 @@
+       | pin-slot | pin-slot | 📌️pin-slot/📌️pins-room-a-to-the-room-tile |
+       | unpin-slot | unpin-slot | 📍️unpin-slot/📍️releases-the-pin-on-room-a |
+       | restrict-slot | restrict-slot | 🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile |
++      | set-slot-pins | set-slot-pins | 🧷️set-slot-pins/🧷️pins-the-whole-solution |
+       | create-tile | create-tile | 🀄️create-tile/🀄️adds |
+       | delete-tile | delete-tile | 🗑️delete-tile/🗑️drops |
+       | change-tile-weight | change-tile-weight | ⚖️change-tile-weight/⚖️raises |
+@@ -110,6 +111,7 @@
+       | pin-slot | pin-slot | 📌️pin-slot/📌️pins-room-a-to-the-room-tile |
+       | unpin-slot | unpin-slot | 📍️unpin-slot/📍️releases-the-pin-on-room-a |
+       | restrict-slot | restrict-slot | 🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile |
++      | set-slot-pins | set-slot-pins | 🧷️set-slot-pins/🧷️pins-the-whole-solution |
+       | create-tile | create-tile | 🀄️create-tile/🀄️adds |
+       | delete-tile | delete-tile | 🗑️delete-tile/🗑️drops |
+       | change-tile-weight | change-tile-weight | ⚖️change-tile-weight/⚖️raises |
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧩️mount-contract/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧩️mount-contract/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧩️mount-contract/🔣️.json	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧩️mount-contract/🔣️.json	2026-12-22 22:51:51
+@@ -28,7 +28,7 @@
+     "change-rule",
+     "change-edge",
+     "change-solver",
+-    "restrict-slot"
++    "restrict-slot", "set-slot-pins"
+   ],
+   "examples": [
+     {"id": "two-room-corridor", "label": {"en": "Two Rooms And A Corridor", "de": "Zwei Räume und ein Korridor"}, "slots": 3},
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/🎯️outcome/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/🎯️outcome/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/🎯️outcome/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/🎯️outcome/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"status":"rejected","messages":[{"level":"error","code":"mutation.target-missing"}]}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/📸️snapshot/➡️after/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/📸️snapshot/➡️after/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/📸️snapshot/➡️after/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"schema":"s.wfc.wfc3d","seed":7,"slots":[{"id":"corridor","x":1.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-a","x":0.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-b","x":2.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0}],"edges":[{"id":"edge-a-corridor","fromSlotId":"room-a","toSlotId":"corridor","relation":"beside"},{"id":"edge-corridor-b","fromSlotId":"corridor","toSlotId":"room-b","relation":"beside"}],"tiles":[{"id":"corridor","label":"Corridor","weight":1.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":200,"g":200,"b":210,"a":255}}},{"id":"room","label":"Room","weight":2.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":180,"g":140,"b":100,"a":255}}}],"rules":[{"id":"rule-room-corridor","tileAId":"corridor","tileBId":"room","allowed":true}]}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/📸️snapshot/⬅️before/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/📸️snapshot/⬅️before/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/📸️snapshot/⬅️before/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/📸️snapshot/⬅️before/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"schema":"s.wfc.wfc3d","seed":7,"slots":[{"id":"corridor","x":1.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-a","x":0.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-b","x":2.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0}],"edges":[{"id":"edge-a-corridor","fromSlotId":"room-a","toSlotId":"corridor","relation":"beside"},{"id":"edge-corridor-b","fromSlotId":"corridor","toSlotId":"room-b","relation":"beside"}],"tiles":[{"id":"corridor","label":"Corridor","weight":1.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":200,"g":200,"b":210,"a":255}}},{"id":"room","label":"Room","weight":2.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":180,"g":140,"b":100,"a":255}}}],"rules":[{"id":"rule-room-corridor","tileAId":"corridor","tileBId":"room","allowed":true}]}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/🔺️diff/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/🔺️diff/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/🔺️diff/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/🔺️diff/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"schema":null,"seed":null,"solver":null,"slots":{"removed":[],"inserted":[],"moved":[],"modified":[]},"edges":{"removed":[],"inserted":[],"moved":[],"modified":[]},"tiles":{"removed":[],"inserted":[],"moved":[],"modified":[]},"rules":{"removed":[],"inserted":[],"moved":[],"modified":[]}}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/🦠️mutation/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/🦠️mutation/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/🦠️mutation/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/⛔️refuses-a-changed-layout/🦠️mutation/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"SetSlotPins":{"layout":"0000000000000000000000000000000000000000000000000000000000000000","pins":"AAABAAEA"}}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/🎯️outcome/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/🎯️outcome/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/🎯️outcome/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/🎯️outcome/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"status":"applied"}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/📸️snapshot/➡️after/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/📸️snapshot/➡️after/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/📸️snapshot/➡️after/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"schema":"s.wfc.wfc3d","seed":7,"slots":[{"id":"corridor","x":1.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-a","x":0.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0,"pinnedTileId":"corridor"},{"id":"room-b","x":2.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0,"pinnedTileId":"room"}],"edges":[{"id":"edge-a-corridor","fromSlotId":"room-a","toSlotId":"corridor","relation":"beside"},{"id":"edge-corridor-b","fromSlotId":"corridor","toSlotId":"room-b","relation":"beside"}],"tiles":[{"id":"corridor","label":"Corridor","weight":1.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":200,"g":200,"b":210,"a":255}}},{"id":"room","label":"Room","weight":2.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":180,"g":140,"b":100,"a":255}}}],"rules":[{"id":"rule-room-corridor","tileAId":"corridor","tileBId":"room","allowed":true}]}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/📸️snapshot/⬅️before/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/📸️snapshot/⬅️before/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/📸️snapshot/⬅️before/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/📸️snapshot/⬅️before/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"schema":"s.wfc.wfc3d","seed":7,"slots":[{"id":"corridor","x":1.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0,"pinnedTileId":"corridor"},{"id":"room-a","x":0.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0,"pinnedTileId":"room"},{"id":"room-b","x":2.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0,"pinnedTileId":"room"}],"edges":[{"id":"edge-a-corridor","fromSlotId":"room-a","toSlotId":"corridor","relation":"beside"},{"id":"edge-corridor-b","fromSlotId":"corridor","toSlotId":"room-b","relation":"beside"}],"tiles":[{"id":"corridor","label":"Corridor","weight":1.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":200,"g":200,"b":210,"a":255}}},{"id":"room","label":"Room","weight":2.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":180,"g":140,"b":100,"a":255}}}],"rules":[{"id":"rule-room-corridor","tileAId":"corridor","tileBId":"room","allowed":true}]}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/🔺️diff/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/🔺️diff/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/🔺️diff/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/🔺️diff/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"schema":null,"seed":null,"solver":null,"slots":{"removed":[],"inserted":[],"moved":[],"modified":[{"id":"corridor","patch":{"x":null,"y":null,"z":null,"width":null,"height":null,"depth":null,"restrictedTileIds":null,"pinnedTileId":{"value":null}}},{"id":"room-a","patch":{"x":null,"y":null,"z":null,"width":null,"height":null,"depth":null,"restrictedTileIds":null,"pinnedTileId":{"value":"corridor"}}}]},"edges":{"removed":[],"inserted":[],"moved":[],"modified":[]},"tiles":{"removed":[],"inserted":[],"moved":[],"modified":[]},"rules":{"removed":[],"inserted":[],"moved":[],"modified":[]}}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/🦠️mutation/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/🦠️mutation/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/🦠️mutation/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest/🦠️mutation/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"SetSlotPins":{"layout":"f2b0cdfc478c175eb3cb7c47eeba86d994a625b5330f466c61b224942a0ccf6a","pins":"/v8AAP//"}}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/🎯️outcome/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/🎯️outcome/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/🎯️outcome/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/🎯️outcome/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"status":"applied"}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/📸️snapshot/➡️after/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/📸️snapshot/➡️after/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/📸️snapshot/➡️after/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"schema":"s.wfc.wfc3d","seed":7,"slots":[{"id":"corridor","x":1.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0,"pinnedTileId":"corridor"},{"id":"room-a","x":0.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0,"pinnedTileId":"room"},{"id":"room-b","x":2.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0,"pinnedTileId":"room"}],"edges":[{"id":"edge-a-corridor","fromSlotId":"room-a","toSlotId":"corridor","relation":"beside"},{"id":"edge-corridor-b","fromSlotId":"corridor","toSlotId":"room-b","relation":"beside"}],"tiles":[{"id":"corridor","label":"Corridor","weight":1.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":200,"g":200,"b":210,"a":255}}},{"id":"room","label":"Room","weight":2.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":180,"g":140,"b":100,"a":255}}}],"rules":[{"id":"rule-room-corridor","tileAId":"corridor","tileBId":"room","allowed":true}]}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/📸️snapshot/⬅️before/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/📸️snapshot/⬅️before/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/📸️snapshot/⬅️before/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/📸️snapshot/⬅️before/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"schema":"s.wfc.wfc3d","seed":7,"slots":[{"id":"corridor","x":1.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-a","x":0.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0},{"id":"room-b","x":2.0,"y":0.0,"z":0.0,"width":1.0,"height":1.0,"depth":1.0}],"edges":[{"id":"edge-a-corridor","fromSlotId":"room-a","toSlotId":"corridor","relation":"beside"},{"id":"edge-corridor-b","fromSlotId":"corridor","toSlotId":"room-b","relation":"beside"}],"tiles":[{"id":"corridor","label":"Corridor","weight":1.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":200,"g":200,"b":210,"a":255}}},{"id":"room","label":"Room","weight":2.0,"media":{"kind":"mesh","positions":[0.0,0.0,0.0,1.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0],"indices":[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5],"color":{"r":180,"g":140,"b":100,"a":255}}}],"rules":[{"id":"rule-room-corridor","tileAId":"corridor","tileBId":"room","allowed":true}]}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/🔺️diff/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/🔺️diff/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/🔺️diff/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/🔺️diff/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"schema":null,"seed":null,"solver":null,"slots":{"removed":[],"inserted":[],"moved":[],"modified":[{"id":"corridor","patch":{"x":null,"y":null,"z":null,"width":null,"height":null,"depth":null,"restrictedTileIds":null,"pinnedTileId":{"value":"corridor"}}},{"id":"room-a","patch":{"x":null,"y":null,"z":null,"width":null,"height":null,"depth":null,"restrictedTileIds":null,"pinnedTileId":{"value":"room"}}},{"id":"room-b","patch":{"x":null,"y":null,"z":null,"width":null,"height":null,"depth":null,"restrictedTileIds":null,"pinnedTileId":{"value":"room"}}}]},"edges":{"removed":[],"inserted":[],"moved":[],"modified":[]},"tiles":{"removed":[],"inserted":[],"moved":[],"modified":[]},"rules":{"removed":[],"inserted":[],"moved":[],"modified":[]}}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/🦠️mutation/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/🦠️mutation/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/🦠️mutation/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧷️set-slot-pins/🧷️pins-the-whole-solution/🦠️mutation/🔣️.json	2026-12-22 22:51:51
+@@ -0,0 +1 @@
++{"SetSlotPins":{"layout":"f2b0cdfc478c175eb3cb7c47eeba86d994a625b5330f466c61b224942a0ccf6a","pins":"AAABAAEA"}}
+\ No newline at end of file
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml	2026-12-22 22:49:19
+@@ -16,6 +16,8 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++base64_codec = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }
++semio-framework-hash = { workspace = true }
+ pack = { workspace = true }
+ semio-framework = { workspace = true }
+ semio-framework-2d = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust" }
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs	2026-12-22 22:49:19
+@@ -453,3 +453,36 @@
+         self.id.clone()
+     }
+ }
++
++//#region 🗜️PackedSlots
++/// 🕳️ The packed word of a slot that holds nothing.
++pub const WFC_3D_NO_TILE: u16 = u16::MAX;
++
++/// 🗜️ One little-endian u16 per slot in document order as padded base64: the words of 65536 slots are 174764 characters whatever the ids are.
++pub fn pack_slot_words(words: &[u16]) -> String {
++    base64_codec::base64_standard_encode(words.iter().flat_map(|word| word.to_le_bytes()).collect::<Vec<u8>>())
++}
++
++/// 🔓️ The words of exactly `slots` slots, else `None`.
++pub fn unpack_slot_words(cells: &str, slots: usize) -> Option<Vec<u16>> {
++    let bytes = base64_codec::base64_standard_decode(cells).ok()?;
++    (bytes.len() == slots.checked_mul(2)?).then(|| bytes.chunks_exact(2).map(|pair| u16::from_le_bytes([pair[0], pair[1]])).collect())
++}
++
++/// 🪪️ SHA-256 hex over the slot ids and then the tile ids in document order, every id after its u32 LE byte length and the two lists separated by four 0xFF bytes: what packed words are indexed against.
++pub fn slot_layout_digest(snapshot: &Wfc3dSnapshot) -> String {
++    let mut bytes = Vec::new();
++    let mut push = |id: &str| {
++        bytes.extend_from_slice(&(id.len() as u32).to_le_bytes());
++        bytes.extend_from_slice(id.as_bytes());
++    };
++    snapshot.slots.iter().for_each(|slot| push(&slot.id));
++    bytes.extend_from_slice(&u32::MAX.to_le_bytes());
++    let mut push = |id: &str| {
++        bytes.extend_from_slice(&(id.len() as u32).to_le_bytes());
++        bytes.extend_from_slice(id.as_bytes());
++    };
++    snapshot.tiles.iter().for_each(|tile| push(&tile.id));
++    semio_framework_hash::sha256_hex(&bytes)
++}
++//#endregion 🗜️PackedSlots
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs	2026-12-22 22:49:19
+@@ -30,7 +30,7 @@
+             ChangeTileMedia(op) => Some(&op.id),
+             CreateRule(op) => Some(&op.rule.id),
+             DeleteRule(op) => Some(&op.id),
+-            ChangeSeed(_) | ChangeSolver(_) => None,
++            ChangeSeed(_) | ChangeSolver(_) | SetSlotPins(_) => None,
+             ChangeTileLabel(op) => Some(&op.id),
+             ChangeRule(op) => Some(&op.id),
+             ChangeEdge(op) => Some(&op.id),
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 22:49:19
+@@ -141,6 +141,19 @@
+                             pub mod tests_narrows_room_a_to_the_room_tile;
+                         }
+                         #[path = "."]
++                        pub mod set_slot_pins {
++                            #[path = "../../../🧷️set-slot-pins/🦀️.rs"]
++                            mod component;
++                            pub use component::*;
++                            #[path = "../../../🧷️set-slot-pins/🔺️diff/🦀️.rs"]
++                            pub mod diff;
++                            #[path = "../../../🧷️set-slot-pins/↩️inverse/🦀️.rs"]
++                            pub mod inverse;
++                            #[cfg(test)]
++                            #[path = "../../../🧷️set-slot-pins/🧪️tests/🧷️pins/🦀️.rs"]
++                            pub mod tests_pins_the_whole_solution;
++                        }
++                        #[path = "."]
+                         pub mod delete_tile {
+                             #[path = "../../../🗑️delete-tile/🦀️.rs"]
+                             mod component;
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	2026-12-22 22:49:19
+@@ -9,6 +9,7 @@
+ type PinSlot { id: String! tileId: String! }
+ type UnpinSlot { id: String! }
+ type RestrictSlot { id: String! tileIds: [String!]! }
++type SetSlotPins { layout: String! pins: String! }
+ type CreateTile { index: Int! tile: Tile! }
+ type DeleteTile { id: String! }
+ type ChangeTileWeight { id: String! weight: Float! }
+@@ -47,3 +48,4 @@
+   | ChangeEdge
+   | ChangeSolver
+   | RestrictSlot
++  | SetSlotPins
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	2026-12-22 22:49:19
+@@ -262,6 +262,16 @@
+           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/mutation/restrict-slot/schema.json"
+         }
+       }
++    },
++    {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["SetSlotPins"],
++      "properties": {
++        "SetSlotPins": {
++          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/mutation/set-slot-pins/schema.json"
++        }
++      }
+     }
+   ]
+ }
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	2026-12-22 22:49:19
+@@ -27,6 +27,7 @@
+     ChangeEdge change_edge = 20;
+     ChangeSolver change_solver = 21;
+     RestrictSlot restrict_slot = 22;
++    SetSlotPins set_slot_pins = 23;
+   }
+ }
+ 
+@@ -39,6 +40,7 @@
+ message PinSlot { string id = 1; string tile_id = 2; }
+ message UnpinSlot { string id = 1; }
+ message RestrictSlot { string id = 1; repeated string tile_ids = 2; }
++message SetSlotPins { string layout = 1; string pins = 2; }
+ message CreateTile { uint64 index = 1; semio.s.wfc.wfc3d.snapshot.Tile tile = 2; }
+ message DeleteTile { string id = 1; }
+ message ChangeTileWeight { string id = 1; double weight = 2; }
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts	2026-12-22 22:49:19
+@@ -14,6 +14,7 @@
+ export interface PinSlot { id: string; tileId: string; }
+ export interface UnpinSlot { id: string; }
+ export interface RestrictSlot { id: string; tileIds: string[]; }
++export interface SetSlotPins { layout: string; pins: string; }
+ export interface CreateTile { index: number; tile: Tile; }
+ export interface DeleteTile { id: string; }
+ export interface ChangeTileWeight { id: string; weight: number; }
+@@ -51,7 +52,8 @@
+   | { ChangeRule: ChangeRule }
+   | { ChangeEdge: ChangeEdge }
+   | { ChangeSolver: ChangeSolver }
+-  | { RestrictSlot: RestrictSlot };
++  | { RestrictSlot: RestrictSlot }
++  | { SetSlotPins: SetSlotPins };
+ 
+ /** 🏷️ The kebab-case spelling of every variant, in the Rust enum's declaration order. */
+ export const WFC3D_MUTATION_KINDS = [
+@@ -77,6 +79,7 @@
+   "change-edge",
+   "change-solver",
+   "restrict-slot",
++  "set-slot-pins",
+ ] as const;
+ 
+ /** 🧾️ The payload record of one object row: refuses a non-object, a missing key or any key outside `keys`. */
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-22 22:49:19
+@@ -17,7 +17,7 @@
+ //#region 🔖️Mutations
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+-#[mutations(snapshot = Wfc3dSnapshot, diff = Wfc3dDiff, schema = "wfc3d", reference = Wfc3dSnapshot, reference_diff = Wfc3dDiff)]
++#[mutations(snapshot = Wfc3dSnapshot, diff = Wfc3dDiff, schema = "wfc3d", reference = Wfc3dSnapshot, reference_diff = Wfc3dDiff, sync_bounded(SetSlotPins))]
+ pub enum Wfc3dMutation {
+     CreateSlot(crate::standards::v1::subsets::any::schema::mutations::create_slot::CreateSlot),
+     DeleteSlot(crate::standards::v1::subsets::any::schema::mutations::delete_slot::DeleteSlot),
+@@ -41,6 +41,7 @@
+     ChangeEdge(crate::standards::v1::subsets::any::schema::mutations::change_edge::ChangeEdge),
+     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
+     RestrictSlot(crate::standards::v1::subsets::any::schema::mutations::restrict_slot::RestrictSlot),
++    SetSlotPins(crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::SetSlotPins),
+ }
+ #[path = "🎯️history-target/🦀️.rs"]
+ mod history_target;
+@@ -72,6 +73,7 @@
+     "change-edge",
+     "change-solver",
+     "restrict-slot",
++    "set-slot-pins",
+ ];
+ //#endregion 🏷️Kinds
+ //#endregion 🔖️Mutations
+@@ -190,5 +192,10 @@
+ /// 🏗️ Builder of the `restrict_slot` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+ pub fn restrict_slot(id: String, tile_ids: Vec<String>) -> Wfc3dMutation {
+     crate::standards::v1::subsets::any::schema::mutations::restrict_slot::restrict_slot::<Wfc3dMutation>(id, tile_ids)
++}
++
++/// 🏗️ Builder of the `set_slot_pins` leaf for this aggregate; the leaf builder stays generic over its aggregate.
++pub fn set_slot_pins(layout: String, pins: String) -> Wfc3dMutation {
++    crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::set_slot_pins::<Wfc3dMutation>(layout, pins)
+ }
+ //#endregion 🔖️ConcreteBuilders
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:47:27
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 22:52:25
+@@ -86,8 +86,23 @@
+             fixture_base(),
+             set_slot_positions(vec![Wfc3dSlotPosition { id: "room-b".into(), x: 4.0, y: 0.0, z: 1.0 }, Wfc3dSlotPosition { id: "corridor".into(), x: 1.0, y: 2.0, z: 0.0 }]),
+         ),
++        ("🧷️set-slot-pins", "🧷️pins-the-whole-solution", fixture_base(), pins(&fixture_base(), [0, 1, 1])),
++        ("🧷️set-slot-pins", "🔀️releases-a-pin-and-keeps-the-rest", fixture_base_kept(), pins(&fixture_base_kept(), [u16::MAX - 1, 0, u16::MAX])),
+     ]
+ }
++
++/// 🧷️ `fixture_base` after the whole solution was kept.
++pub fn fixture_base_kept() -> Wfc3dSnapshot {
++    let mut snapshot = fixture_base();
++    snapshot.slots.iter_mut().for_each(|slot| slot.pinned_tile_id = Some(if slot.id == "corridor" { "corridor" } else { "room" }.into()));
++    snapshot
++}
++
++/// 🗜️ The packed pin mutation over `base`'s own layout.
++fn pins(base: &Wfc3dSnapshot, words: [u16; 3]) -> Wfc3dMutation {
++    use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest};
++    set_slot_pins(slot_layout_digest(base), pack_slot_words(&words))
++}
+ //#endregion 🧸️Fixtures
+ 
+ //#region 🔖️Laws
+@@ -98,7 +113,7 @@
+     for kind in Wfc3dMutation::kinds() {
+         assert!(protocol::is_approved_verb(kind.verb), "verb '{}' must be in APPROVED_VERBS", kind.verb);
+     }
+-    assert_eq!(Wfc3dMutation::kinds().len(), 22);
++    assert_eq!(Wfc3dMutation::kinds().len(), 23);
+ }
+ 
+ #[test]
+@@ -108,7 +123,7 @@
+ }
+ 
+ /// ↩️ THE point-invertibility law: apply, then apply every step of `inverse()` (listed in undo order, so reversed), and the document is
+-/// byte-identical to what it was — for every one of the twenty-two kinds, including the two that
++/// byte-identical to what it was — for every one of the twenty-three kinds, including the two that
+ /// cascade.
+ #[test]
+ fn every_mutation_inverse_restores_its_own_base_exactly() {
+@@ -199,7 +214,7 @@
+ 
+ /// 🧫️ The committed vectors that have no leaf test of their own hold: diff, outcome codes and after-snapshot.
+ #[test]
+-fn committed_restriction_vectors_hold() {
++fn committed_vectors_hold() {
+     macro_rules! vector {
+         ($directory:literal) => {
+             (
+@@ -214,6 +229,9 @@
+         vector!("🚧️restrict-slot/🔓️lifts-the-restriction-on-room-a"),
+         vector!("🚧️restrict-slot/⛔️refuses-an-unknown-tile"),
+         vector!("🗑️delete-tile/🧹️narrows-the-restriction-on-room-a"),
++        vector!("🧷️set-slot-pins/🧷️pins-the-whole-solution"),
++        vector!("🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest"),
++        vector!("🧷️set-slot-pins/⛔️refuses-a-changed-layout"),
+     ] {
+         let decode = |text: &str| semio_framework_pack_json::from_json_str::<Wfc3dSnapshot>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("snapshot decodes");
+         let base = decode(before);
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/↩️inverse/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/↩️inverse/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/↩️inverse/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/↩️inverse/🦀️.rs	2026-12-22 22:49:19
+@@ -0,0 +1,37 @@
++//! ↩️ Inverse for `SetSlotPins` — the same mutation carrying the prior pin of every slot that moves.
++
++use crate::schema::snapshot::Wfc3dSnapshot;
++use crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::set_slot_pins;
++use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest, unpack_slot_words};
++
++pub fn inverse<Op>(payload: &super::SetSlotPins, base: &Wfc3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
++where
++    Op: From<crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::SetSlotPins>,
++{
++    let layout = slot_layout_digest(base);
++    let Some(words) = unpack_slot_words(&payload.pins, base.slots.len()).filter(|_| payload.layout == layout) else {
++        return Ok(Vec::new());
++    };
++    let index: std::collections::HashMap<&str, u16> = base.tiles.iter().zip(0..super::UNPIN).map(|(tile, index)| (tile.id.as_str(), index)).collect();
++    let mut prior = vec![super::KEEP_PIN; words.len()];
++    let mut moves = false;
++    for ((slot, word), held) in base.slots.iter().zip(words).zip(prior.iter_mut()) {
++        let pin = match word {
++            super::KEEP_PIN => continue,
++            super::UNPIN => None,
++            tile => match base.tiles.get(usize::from(tile)) {
++                Some(tile) => Some(tile.id.as_str()),
++                None => return Ok(Vec::new()),
++            },
++        };
++        if slot.pinned_tile_id.as_deref() == pin {
++            continue;
++        }
++        *held = match &slot.pinned_tile_id {
++            None => super::UNPIN,
++            Some(previous) => *index.get(previous.as_str()).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "A slot is pinned to a tile the document does not have."))?,
++        };
++        moves = true;
++    }
++    Ok(if moves { vec![set_slot_pins(layout, pack_slot_words(&prior))] } else { Vec::new() })
++}
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🔣️.json	2026-12-22 22:49:19
+@@ -0,0 +1,23 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins",
++  "semanticKind": "set-slot-pins",
++  "displayName": "Set Slot Pins",
++  "emoji": "🧷️",
++  "aggregateVariant": "SetSlotPins",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": null,
++  "binaryTag": 22,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "detect",
++  "outcomeClasses": [
++    "applied",
++    "no-op",
++    "rejected"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "json-schema"
++  ]
++}
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🔺️diff/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🔺️diff/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🔺️diff/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🔺️diff/🦀️.rs	2026-12-22 22:49:19
+@@ -0,0 +1,33 @@
++//! 🔺️ Sparse diff builder for `SetSlotPins` — one patch per slot whose pin really moves. Words packed for another slot or
++//! tile list are refused whole.
++
++use crate::diff::{Wfc3dDiff, Wfc3dOptionalText, Wfc3dSlotPatch, Wfc3dSlotsDelta, Wfc3dSlotsModification};
++use crate::schema::snapshot::Wfc3dSnapshot;
++use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{slot_layout_digest, unpack_slot_words};
++
++pub fn diff(payload: &super::SetSlotPins, base: &Wfc3dSnapshot) -> protocol::MutationOutcome<Wfc3dDiff> {
++    if payload.layout != slot_layout_digest(base) {
++        return protocol::MutationOutcome::error("mutation.target-missing", "The slots or tiles changed after these pins were packed.".to_string(), Vec::<String>::new());
++    }
++    let Some(words) = unpack_slot_words(&payload.pins, base.slots.len()) else {
++        return protocol::MutationOutcome::error("mutation.invariant", "The pins do not hold one word per slot.".to_string(), Vec::<String>::new());
++    };
++    let mut modified = Vec::new();
++    for (slot, word) in base.slots.iter().zip(words) {
++        let pin = match word {
++            super::KEEP_PIN => continue,
++            super::UNPIN => None,
++            index => match base.tiles.get(usize::from(index)) {
++                Some(tile) => Some(tile.id.clone()),
++                None => return protocol::MutationOutcome::error("mutation.invariant", "The pins name a tile the document does not have.".to_string(), Vec::<String>::new()),
++            },
++        };
++        if slot.pinned_tile_id != pin {
++            modified.push(Wfc3dSlotsModification { id: slot.id.clone(), patch: Wfc3dSlotPatch { pinned_tile_id: Some(Wfc3dOptionalText { value: pin }), ..Default::default() } });
++        }
++    }
++    if modified.is_empty() {
++        return protocol::MutationOutcome::empty().warning("mutation.no-op", "Every named slot already has that pin.".to_string());
++    }
++    protocol::MutationOutcome::new(Wfc3dDiff { slots: Wfc3dSlotsDelta { modified, ..Default::default() }, ..Default::default() })
++}
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🦀️.rs	2026-12-22 22:49:19
+@@ -0,0 +1,68 @@
++//! 🧷️ `wfc3d` mutation — `SetSlotPins`: sets the pins of any number of slots in one row, packed, so keeping a finished
++//! solution is one undo step for every document the schema allows. It is its own exact undo.
++
++use crate::diff::Wfc3dDiff;
++use crate::schema::snapshot::Wfc3dSnapshot;
++use protocol::{MutationKind, SemanticDescriptor};
++use semio_framework_value_derive::{FromValue, ToValue};
++
++//#region 🔖️SetSlotPins
++/// 🤚️ The word of a slot whose pin stays as it is.
++pub const KEEP_PIN: u16 = u16::MAX;
++/// 📍️ The word of a slot that loses its pin.
++pub const UNPIN: u16 = u16::MAX - 1;
++
++/// 🧷️ `pins` holds one word per slot of the layout named by `layout`: a tile index, [`UNPIN`] or [`KEEP_PIN`].
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++#[mutation_leaf(contract = ::protocol)]
++pub struct SetSlotPins {
++    pub layout: String,
++    pub pins: String,
++}
++
++/// 🏗️ Builder — wraps the payload in its dispatch variant.
++pub fn set_slot_pins<Op>(layout: String, pins: String) -> Op
++where
++    Op: From<crate::standards::v1::subsets::any::schema::mutations::set_slot_pins::SetSlotPins>,
++{
++    Op::from(SetSlotPins { layout, pins })
++}
++
++impl SetSlotPins {
++    /// 🔢️ How many slots the payload changes.
++    pub fn changes(&self) -> usize {
++        semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::unpack_slot_words(&self.pins, self.pins.trim_end_matches('=').len() * 3 / 8).map_or(0, |words| words.into_iter().filter(|word| *word != KEEP_PIN).count())
++    }
++}
++
++impl<Op> MutationKind<Wfc3dSnapshot, Op> for SetSlotPins
++where
++    Op: protocol::Mutation<Wfc3dSnapshot, Diff = Wfc3dDiff> + From<SetSlotPins>,
++{
++    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "set", entity: "slot-pins", kind: "set-slot-pins", record: "SetSlotPins" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        match self.changes() {
++            1 => semio_ui_locale::LocalizedLabel::native("Set 1 slot pin", "1 Slot-Anheftung setzen"),
++            count => semio_ui_locale::LocalizedLabel::native(&format!("Set {count} slot pins"), &format!("{count} Slot-Anheftungen setzen")),
++        }
++    }
++    fn target(&self) -> Vec<String> {
++        Vec::new()
++    }
++}
++
++impl<Op> protocol::ColdMutationKind<Wfc3dSnapshot, Op> for SetSlotPins
++where
++    Op: protocol::ColdMutation<Wfc3dSnapshot, ReferenceDiff = Wfc3dDiff> + From<SetSlotPins>,
++{
++    fn diff(&self, base: &Wfc3dSnapshot) -> protocol::MutationOutcome<Wfc3dDiff> {
++        super::diff::diff(self, base)
++    }
++    fn inverse(&self, base: &Wfc3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++        super::inverse::inverse(self, base)
++    }
++}
++//#endregion 🔖️SetSlotPins
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧫️fixtures/📏️packed-slots.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧫️fixtures/📏️packed-slots.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧫️fixtures/📏️packed-slots.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧫️fixtures/📏️packed-slots.json	2026-12-22 22:51:51
+@@ -0,0 +1,23 @@
++{
++  "slots": [
++    "corridor",
++    "room-a",
++    "room-b"
++  ],
++  "tiles": [
++    "corridor",
++    "room"
++  ],
++  "layout": "f2b0cdfc478c175eb3cb7c47eeba86d994a625b5330f466c61b224942a0ccf6a",
++  "words": [
++    0,
++    1,
++    65534,
++    65535
++  ],
++  "packed": "AAABAP7///8=",
++  "largeSlots": 65536,
++  "largeCharacters": 174764,
++  "largeSha256": "b8c77e0f553985d68eb745d7dbcfc6815239a98aed412c161f4255d5bc18946f",
++  "largestOperationBytes": 258048
++}
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧷️pins/🟦️.ts b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧷️pins/🟦️.ts
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧷️pins/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧷️pins/🟦️.ts	2026-12-22 22:51:51
+@@ -0,0 +1,42 @@
++/** 🔮️ Independent oracle of the packed slot words and the layout digest, on node's own Buffer and SHA-256. */
++import { describe, expect, test } from "bun:test";
++import { createHash } from "node:crypto";
++import { readFileSync } from "node:fs";
++
++const law = JSON.parse(readFileSync(new URL("../🧫️fixtures/📏️packed-slots.json", import.meta.url), "utf8"));
++const pack = (words: readonly number[]): string => {
++  const bytes = Buffer.alloc(words.length * 2);
++  words.forEach((word, index) => bytes.writeUInt16LE(word, index * 2));
++  return bytes.toString("base64");
++};
++const digest = (slots: readonly string[], tiles: readonly string[]): string => {
++  const hash = createHash("sha256");
++  const list = (ids: readonly string[]) =>
++    ids.forEach((id) => {
++      const length = Buffer.alloc(4);
++      length.writeUInt32LE(Buffer.byteLength(id));
++      hash.update(length).update(id);
++    });
++  list(slots);
++  hash.update(Buffer.alloc(4, 0xff));
++  list(tiles);
++  return hash.digest("hex");
++};
++
++describe("wfc3d set-slot-pins", () => {
++  test("packs one little-endian word per slot", () => {
++    expect(pack(law.words)).toBe(law.packed);
++  });
++
++  test("names the slot and tile layout", () => {
++    expect(digest(law.slots, law.tiles)).toBe(law.layout);
++    expect(digest([...law.slots].reverse(), law.tiles)).not.toBe(law.layout);
++  });
++
++  test("keeps the largest document in one operation", () => {
++    const packed = pack(Array.from({ length: law.largeSlots }, (_, index) => index % 2));
++    expect(packed.length).toBe(law.largeCharacters);
++    expect(createHash("sha256").update(packed).digest("hex")).toBe(law.largeSha256);
++    expect(packed.length + law.layout.length).toBeLessThan(law.largestOperationBytes);
++  });
++});
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧷️pins/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧷️pins/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧷️pins/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧷️pins/🦀️.rs	2026-12-22 22:51:51
+@@ -0,0 +1,33 @@
++use crate::mutations::{set_slot_pins, Wfc3dMutation};
++use crate::schema::snapshot::Wfc3dSnapshot;
++use protocol::{ColdMutation, OpBinary};
++use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest, unpack_slot_words};
++
++fn law() -> serde_json::Value {
++    serde_json::from_str(include_str!("../🧫️fixtures/📏️packed-slots.json")).expect("packed slot law")
++}
++
++#[test]
++fn packed_words_and_layout_match_the_law() {
++    let law = law();
++    let words: Vec<u16> = law["words"].as_array().unwrap().iter().map(|word| word.as_u64().unwrap() as u16).collect();
++    assert_eq!(pack_slot_words(&words), law["packed"].as_str().unwrap());
++    assert_eq!(unpack_slot_words(law["packed"].as_str().unwrap(), words.len()), Some(words.clone()));
++    assert_eq!(unpack_slot_words(law["packed"].as_str().unwrap(), words.len() + 1), None);
++}
++
++#[test]
++fn the_largest_document_is_pinned_by_one_operation_and_restored_by_one() {
++    let law = law();
++    let mut base: Wfc3dSnapshot = crate::examples::two_room_corridor::snapshot();
++    let slot = base.slots[0].clone();
++    let count = law["largeSlots"].as_u64().unwrap() as usize;
++    base.slots = (0..count).map(|index| crate::schema::snapshot::Slot3d { id: format!("slot-{index:05}"), pinned_tile_id: None, restricted_tile_ids: Vec::new(), ..slot.clone() }).collect();
++    let operation: Wfc3dMutation = set_slot_pins(slot_layout_digest(&base), pack_slot_words(&(0..count).map(|index| (index % 2) as u16).collect::<Vec<_>>()));
++    assert!(operation.encode_op().expect("encodes").len() <= law["largestOperationBytes"].as_u64().unwrap() as usize);
++    let inverse = <Wfc3dMutation as ColdMutation<Wfc3dSnapshot>>::inverse(&operation, &base).expect("inverse");
++    assert_eq!(inverse.len(), 1);
++    let pinned = vcs::apply_mutation(&base, &operation).expect("applies").0;
++    assert!(pinned.slots.iter().all(|slot| slot.pinned_tile_id.is_some()));
++    assert_eq!(vcs::apply_mutation(&pinned, &inverse[0]).expect("undoes").0, base);
++}
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷️set-slot-pins/🧬️schema/🔣️.json	2026-12-22 22:49:19
+@@ -0,0 +1,44 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/mutation/set-slot-pins/schema.json",
++  "title": "SetSlotPins",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "layout",
++    "pins"
++  ],
++  "properties": {
++    "layout": {
++      "type": "string",
++      "pattern": "^[0-9a-f]{64}$",
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Slot and tile layout",
++          "de": "Slot- und Kachelanordnung"
++        },
++        "group": "record",
++        "order": 10
++      }
++    },
++    "pins": {
++      "type": "string",
++      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
++      "maxLength": 174764,
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Pins",
++          "de": "Anheftungen"
++        },
++        "description": {
++          "en": "One little-endian 16-bit word per slot in document order: a tile index, 0xFFFE to unpin, 0xFFFF to leave.",
++          "de": "Ein 16-Bit-Wort (Little Endian) je Slot in Dokumentreihenfolge: ein Kachelindex, 0xFFFE zum Lösen, 0xFFFF zum Belassen."
++        },
++        "group": "record",
++        "order": 20
++      }
++    }
++  }
++}
+diff -urN a/✏️s/🔌️plugins/🀄️wfc/🧪️tests/🧫️graph-fill-envelope/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🧪️tests/🧫️graph-fill-envelope/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🧪️tests/🧫️graph-fill-envelope/🔣️.json	2026-12-22 22:55:14
++++ b/✏️s/🔌️plugins/🀄️wfc/🧪️tests/🧫️graph-fill-envelope/🔣️.json	2026-12-22 22:55:14
+@@ -2,7 +2,6 @@
+   "tickMaximumBytes": 262144,
+   "rawMaximumBytes": 540672,
+   "outputMaximumBytes": 1064960,
+-  "wfc3dOutputMaximumBytes": 33554432,
+   "wfc2dOutputMaximumBytes": 33554432,
+   "acceptedAssignments": 100,
+   "oversizedAssignments": 300,

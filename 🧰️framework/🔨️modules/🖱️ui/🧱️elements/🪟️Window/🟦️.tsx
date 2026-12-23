@@ -21,8 +21,9 @@ import { interactiveActiveFillClass } from "../../🔨️modules/🖱️interact
 import { type UiStatus, uiSpacingPx } from "@semio-tech/ui-styling";
 import { ExternalLinkIcon, Minimize2Icon, Maximize2Icon, CloseIcon } from "../🔣️Icons/🟦️.tsx";
 import { PaneHost, Pane } from "../📌️WindowPane/🟦️.tsx";
-import { type EngagementSpec, Engagement } from "../🎮️Engagement/🟦️.tsx";
-import { type SearchSpec, UI_WINDOW_SEARCH, routeWindowSearchEscape, isUiTypingTarget, shouldRouteKeysToWindowSearch, Search, focusActiveSearchInput } from "../🔍️WindowSearch/🟦️.tsx";
+import { type EngagementSpec, Engagement, isTextControlIcon } from "../🎮️Engagement/🟦️.tsx";
+import { type SearchSpec, UI_WINDOW_SEARCH, routeWindowSearchEscape, isUiTypingTarget, shouldRouteKeysToWindowSearch, Search, focusActiveSearchInput, routeEngagementKey, adoptSearchDraft, SEARCH_LINE_REVEAL_EVENT_V1 } from "../🔍️WindowSearch/🟦️.tsx";
+import { useUiKeybindingsByControlId } from "../../🔨️modules/🕹️control-keybinding-context/🟦️.tsx";
 import { windowMeasuresDefaultWidthPx, windowMeasuresMinWidthPx, windowMeasuresMaxWidthPx, windowEngagementMaxWidthPx, WINDOW_PANE_MEASURES_ICON, WINDOW_PANE_ACTIONS_ICON, WINDOW_PANE_SEARCH_ICON, WINDOW_PANE_UTILITIES_ICON, windowChromeClearedTopOffset } from "../../🔨️modules/📐️window-measures/🟦️.ts";
 import { useChromePanelSafeArea, chromePanelSafeAreaStyle, useShellChromePanelBoxes } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 import { windowMeasuresBodyClass, windowEngagementBodyClass, utilityBarBodyClass } from "../../🔨️modules/🎨️chrome-class-names/🟦️.ts";
@@ -299,6 +300,49 @@ const Window: React.FC<WindowProps> = ({
     [active, search, searchExpanded],
   );
 
+  const revealSearchRef = reactHostPort.useRef<() => void>(() => {});
+  revealSearchRef.current = () => {
+    if (!searchVisible || searchExpanded) return;
+    togglePane("search", false, setSearchFolded);
+    queueMicrotask(() => focusActiveSearchInput());
+  };
+  reactHostPort.useEffect(() => {
+    const body = windowBodyRef.current;
+    const reveal = () => revealSearchRef.current();
+    body?.addEventListener(SEARCH_LINE_REVEAL_EVENT_V1, reveal);
+    return () => body?.removeEventListener(SEARCH_LINE_REVEAL_EVENT_V1, reveal);
+  }, [isVisible]);
+
+  const keybindings = useUiKeybindingsByControlId();
+  const engagementKeysRef = reactHostPort.useRef<(event: KeyboardEvent) => boolean>(() => false);
+  engagementKeysRef.current = (event) => {
+    const root = shellScope?.rootRef.current ?? null;
+    if (!active || !root || (!(event.target instanceof Node && root.contains(event.target)) && activeShellRoot() !== root)) return false;
+    const command = routeEngagementKey(search, event, Object.fromEntries(keybindings));
+    if (command?.kind === "draft" && command.text) {
+      setSearchFolded(false);
+      queueMicrotask(() => {
+        focusActiveSearchInput();
+        adoptSearchDraft(command.text);
+      });
+    }
+    return command !== null;
+  };
+
+  reactHostPort.useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" || !engagementKeysRef.current(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    const unregisterEscape = registerEscapeSurfaceV1(ESCAPE_RANK_PANE_V1 - 1, (event) => engagementKeysRef.current(event));
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      unregisterEscape();
+    };
+  }, []);
+
   reactHostPort.useEffect(() => {
     const root = shellScope?.rootRef.current ?? null;
     if (!root) return;
@@ -320,7 +364,12 @@ const Window: React.FC<WindowProps> = ({
       if (event.defaultPrevented || event.isComposing) return;
       if (event.key.length !== 1 || event.key === " " || event.ctrlKey || event.metaKey || event.altKey) return;
       if (!shouldRouteKeysToWindowSearch(event.target)) return;
+      const text = `${search.input.value ?? ""}${event.key}`;
       togglePane("search", false, setSearchFolded);
+      queueMicrotask(() => {
+        focusActiveSearchInput();
+        adoptSearchDraft(text);
+      });
     },
     [active, search, searchExpanded],
   );
@@ -438,7 +487,7 @@ const Window: React.FC<WindowProps> = ({
             >
               <ActionGroup id={childElementId("framework.window", id, "engagement", "quick")} data-shared-border-edges="right bottom left">
                 {engagement.options.map((option) => (
-                  <ActionGroupItem key={option.id} id={option.id} icon={option.icon} text={typeof option.label === "string" ? option.label : undefined} aria-pressed={option.pressed} data-state={option.pressed === undefined ? undefined : option.pressed ? "on" : "off"} className={cn(option.pressed && interactiveActiveFillClass)} onClick={option.onPress} disabled={option.disabled} />
+                  <ActionGroupItem key={option.id} id={option.id} icon={option.icon} text={typeof option.label === "string" && !isTextControlIcon(option.icon) ? option.label : undefined} aria-pressed={option.pressed} data-state={option.pressed === undefined ? undefined : option.pressed ? "on" : "off"} className={cn(option.pressed && interactiveActiveFillClass)} onClick={option.onPress} disabled={option.disabled} />
                 ))}
               </ActionGroup>
             </div>
@@ -513,6 +562,11 @@ const Window: React.FC<WindowProps> = ({
           {toolStep && !engagementExpanded && !searchExpanded ? (
             <div data-slot="window-tool-step" aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-single", getLevelZClass("pane"))} style={{ top: "var(--chip-row-height)" }}>
               <span className="max-w-full truncate bg-active-base px-single text-xs text-foreground">{toolStep.content}</span>
+            </div>
+          ) : null}
+          {checkResult && !engagementExpanded ? (
+            <div data-slot="window-tool-result" aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-single", getLevelZClass("pane"))} style={{ bottom: paneBlockEndReserve }}>
+              <span className="max-w-full truncate bg-active-base px-single text-xs text-foreground">{checkResult.content}</span>
             </div>
           ) : null}
           <div data-slot="window-tool-announcement" role="status" aria-live="polite" aria-atomic="true" className="sr-only">

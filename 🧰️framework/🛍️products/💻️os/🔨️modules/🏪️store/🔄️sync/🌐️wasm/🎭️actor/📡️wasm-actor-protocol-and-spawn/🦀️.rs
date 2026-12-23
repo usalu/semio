@@ -124,6 +124,7 @@ impl WasmActor {
                 self.flush_outbox().await;
             }
             ServerFrame::CreditGrant { .. } => {}
+            ServerFrame::Blob(_) => {}
             ServerFrame::Error { code, message } => {
                 let _ = self.events.send(ArtifactEvent::Conflict(MutationMessage {
                     level: semio_framework_diagnostic::Severity::Error,
@@ -141,18 +142,18 @@ impl WasmActor {
         for stage in stages {
             let AckStage::Applied { outcome } = stage else { continue };
             let Some(sent) = self.pending_batches.remove(&batch_id) else { continue };
+            if refused_for_missing_blobs(&outcome) {
+                let later = std::mem::take(&mut self.outbox);
+                self.queue_outbox(sent.into_iter().chain(later));
+                continue;
+            }
             self.document_backbone_retention.release(&sent);
             match *outcome {
                 ApplyOutcome::Accepted => {
                     let _ = self.events.send(ArtifactEvent::CommandOutcome { batch_id, outcome: CommandAckOutcome::Accepted });
                 }
                 ApplyOutcome::Transformed { envelope } => {
-                    let mut rollbacks: Vec<MutationEnvelope> = Vec::new();
-                    for envelope in sent.iter().rev() {
-                        rollbacks.extend(rollback_envelope(envelope).await);
-                    }
-                    let _ = self.deliver_remote_operations(rollbacks).await;
-                    let refusal = self.retract_refused_transitions(&sent, "transformed").await;
+                    let refusal = self.withdraw_refused(&sent, "transformed").await;
                     let _ = self.deliver_remote_operations(vec![*envelope]).await;
                     let _ = self.events.send(ArtifactEvent::CommandOutcome { batch_id, outcome: CommandAckOutcome::Transformed });
                     if let Some(refusal) = refusal {
@@ -160,12 +161,7 @@ impl WasmActor {
                     }
                 }
                 ApplyOutcome::Rejected { reason, messages } => {
-                    let mut rollbacks: Vec<MutationEnvelope> = Vec::new();
-                    for envelope in sent.iter().rev() {
-                        rollbacks.extend(rollback_envelope(envelope).await);
-                    }
-                    let _ = self.deliver_remote_operations(rollbacks).await;
-                    let refusal = self.retract_refused_transitions(&sent, &reason).await;
+                    let refusal = self.withdraw_refused(&sent, &reason).await;
                     let _ = self.events.send(ArtifactEvent::CommandOutcome { batch_id, outcome: CommandAckOutcome::hub_rejected(reason, &messages) });
                     if let Some(refusal) = refusal {
                         let _ = self.events.send(ArtifactEvent::Conflict(refusal));
@@ -195,11 +191,19 @@ impl WasmActor {
         true
     }
 
-    /// 🪞️ Mirrors the native actor's `retract_refused_transitions`; a browser actor persists no log of its own.
-    pub async fn retract_refused_transitions(&self, refused: &[MutationEnvelope], reason: &str) -> Option<MutationMessage> {
-        let refusal = transition_refusal(refused, reason)?;
-        let _ = self.deliver_retraction(refusal.target.clone()).await;
-        Some(refusal)
+    /// 🪞️ Mirrors the native actor's `withdraw_refused`; a browser actor persists no log of its own.
+    pub async fn withdraw_refused(&mut self, refused: &[MutationEnvelope], reason: &str) -> Option<MutationMessage> {
+        let refused = withdrawal_closure(refused, &self.outbox);
+        let ids: Vec<String> = refused.iter().map(|envelope| envelope.mutation_id.0.clone()).collect();
+        if ids.is_empty() {
+            return None;
+        }
+        for id in &ids {
+            self.applied_op_ids.remove(id);
+        }
+        self.outbox.retain(|envelope| !ids.contains(&envelope.mutation_id.0));
+        let _ = self.deliver_retraction(ids).await;
+        transition_refusal(&refused, reason)
     }
 
     /// 🪩️ Mirrors the native actor's `deliver_retraction`.
@@ -300,4 +304,10 @@ pub(in super::super) async fn spawn_actor(config: ArtifactActorConfig, remote: C
             }
         }
     });
+}
+
+/// 🔎️ Whether the hub refused a batch only for blobs it does not hold; such a batch is kept, never withdrawn.
+fn refused_for_missing_blobs(outcome: &ApplyOutcome) -> bool {
+    let ApplyOutcome::Rejected { reason, messages } = outcome else { return false };
+    matches!(CommandAckOutcome::hub_rejected(reason.clone(), messages), CommandAckOutcome::Rejected { messages, .. } if messages.iter().any(|message| message.code.as_str() == semio_os_spr::BLOB_MISSING_REFUSAL_CODE))
 }

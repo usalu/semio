@@ -29,9 +29,12 @@ fn native_effective_digest_preserves_borrowed_replacement_contract(){
 }
 
 #[test]
-fn native_staged_inverse_digest_preserves_live_original_and_independent_bytes(){
+fn edit_digest_does_not_cover_the_derived_inverse(){
  let cases:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
- for case in cases.as_array().unwrap(){let wire=serde_json::to_string(&case["edit"]).unwrap();let value=semio_framework_pack_json::from_json_str(&wire,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();let mut edit=Edit::<bool>::from_value(value).unwrap();let candidate=std::mem::take(&mut *edit.inverse);edit.inverse.push(true);edit.inverse.push(true);edit.inverse.push(false);let live=edit.inverse.iter().copied().collect::<Vec<_>>();let mut cursor=NativeEditDigest::default();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:64};for _ in 0..100000{let(p,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cursor.advance_with_inverse(&edit,&candidate,grant).result.unwrap());assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));assert_eq!(edit.inverse.iter().copied().collect::<Vec<_>>(),live);if cursor.digest().is_some(){break}}let expected=case["digest"].as_array().unwrap().iter().map(|byte|byte.as_u64().unwrap()as u8).collect::<Vec<_>>();assert_eq!(cursor.digest().unwrap().as_slice(),expected);}
+ for case in cases.as_array().unwrap(){let wire=serde_json::to_string(&case["edit"]).unwrap();let value=semio_framework_pack_json::from_json_str(&wire,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();let mut edit=Edit::<bool>::from_value(value).unwrap();let expected=case["digest"].as_array().unwrap().iter().map(|byte|byte.as_u64().unwrap()as u8).collect::<Vec<_>>();
+ let authored=std::mem::take(&mut *edit.inverse);
+ for inverse in [Default::default(),authored,[true,true,false].into_iter().collect()]{*edit.inverse=inverse;assert_eq!(CursorRevisionAccumulator::edit_digest(&edit).as_slice(),expected);let mut cursor=NativeEditDigest::default();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:64};for _ in 0..100000{let(p,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cursor.advance(&edit,grant).result.unwrap());assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));if cursor.digest().is_some(){break}}assert_eq!(cursor.digest().unwrap().as_slice(),expected);}
+ }
 }
 
 #[test]

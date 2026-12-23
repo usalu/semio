@@ -10,6 +10,8 @@ pub struct FlowPresence {
     pub preview_off_node_ids: Vec<String>,
     #[state(presence)]
     pub camera: CameraJson,
+    #[state(presence)]
+    pub held_rows: Vec<String>,
 }
 
 impl store::ArtifactPresenceSnapshot for FlowPresence {

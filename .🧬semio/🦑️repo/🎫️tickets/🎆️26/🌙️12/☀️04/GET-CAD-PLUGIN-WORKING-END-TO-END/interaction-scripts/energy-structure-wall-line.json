@@ -1,0 +1,8 @@
+[
+ {"event": "key", "key": "w"},
+ ["selection.changed", {"targets": ["line"]}],
+ {"event": "key", "key": "d"},
+ {"event": "key", "key": "d"},
+ ["confirm"],
+ ["confirm"]
+]

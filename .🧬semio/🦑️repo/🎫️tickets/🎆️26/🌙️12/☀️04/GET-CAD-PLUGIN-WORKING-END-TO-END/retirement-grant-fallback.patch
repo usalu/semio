@@ -1,0 +1,41 @@
+diff --git a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🛤️frontier/🎮️core/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🛤️frontier/🎮️core/🦀️.rs
+index 119310c8752e..da40c5758caa 100644
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🛤️frontier/🎮️core/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🛤️frontier/🎮️core/🦀️.rs
+@@ -46,8 +46,8 @@ impl ControlledCore {
+     pub fn can_surrender_original(&self)->bool{self.pending_cursor.is_none()&&self.cursors.terminal_is_empty()}
+     pub unsafe fn release(&mut self){unsafe{ManuallyDrop::drop(&mut self.pending_cursor);ManuallyDrop::drop(&mut self.cursors);ManuallyDrop::drop(&mut self.child_reply)}}
+     pub unsafe fn abandon_release(&mut self){unsafe{ManuallyDrop::drop(&mut self.pending_cursor);ManuallyDrop::drop(&mut self.cursors)}}
+-    pub fn close_controlled(&mut self,owner:&mut dyn OriginalSlot,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,control:&mut dyn crate::OriginalRetirementControl)->crate::OriginalRetirementPoll{if !self.requires_original_control(owner){return crate::RetainedWorkPoll::Complete(crate::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"controlled frontier has no selected original child").into()),work:0})}self.step_with(owner,body,effect,&mut |cursor,effect,_reply,_selected,_work|cursor.close_step_controlled(body,effect,control))}
+-    pub fn close_original_loan(&mut self,owner:&mut dyn OriginalSlot,original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->crate::OriginalRetirementPoll{if !self.requires_original_control(owner){return crate::RetainedWorkPoll::Complete(crate::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"controlled frontier has no selected original child").into()),work:0})}self.step_with(owner,body,effect,&mut |cursor,effect,_reply,_selected,_work|cursor.close_original_step(original,body,effect))}
++    pub fn close_controlled(&mut self,owner:&mut dyn OriginalSlot,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,control:&mut dyn crate::OriginalRetirementControl)->crate::OriginalRetirementPoll{if !self.requires_original_control(owner){return crate::RetainedWorkPoll::Complete(crate::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"controlled frontier has no selected original child").into()),work:0})}let body=self.admitted_body(owner,body,effect.grant());self.step_with(owner,body,effect,&mut |cursor,effect,_reply,_selected,_work|cursor.close_step_controlled(body,effect,control))}
++    pub fn close_original_loan(&mut self,owner:&mut dyn OriginalSlot,original:&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->crate::OriginalRetirementPoll{if !self.requires_original_control(owner){return crate::RetainedWorkPoll::Complete(crate::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"controlled frontier has no selected original child").into()),work:0})}let body=self.admitted_body(owner,body,effect.grant());self.step_with(owner,body,effect,&mut |cursor,effect,_reply,_selected,_work|cursor.close_original_step(original,body,effect))}
+     fn cursor_reserve_demand(&self)->Result<crate::RetirementDemand,ValueError>{Ok(crate::RetirementDemand{copy_bytes:self.cursors.next_reserve_copy_byte_demand().map_err(ValueError::from)?,capacity_bytes:self.cursors.next_allocation_bytes().map_err(ValueError::from)?,depth:self.cursors.next_reserve_depth_demand().map_err(ValueError::from)?,..Default::default()})}
+ 
+     /// 🔂️ Visits only the original active child once and preserves one actual body hint.
+@@ -75,7 +75,15 @@ impl ControlledCore {
+         if cursor.terminal_is_empty(){Ok(1)}else{cursor.next_computational_work(body)}
+     }
+ 
+-    pub fn step(&mut self,owner:&mut dyn OriginalSlot,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->crate::OriginalRetirementPoll{self.step_with(owner,body,effect,&mut |cursor,effect,reply,_selected,_work|{let before=effect.performed_boundary();match borrowed_child_step(cursor,body,effect,reply,None,false){Ok(Some(step))=>step,Ok(None)=>RetirementStep::Pending(effect.performed_since(before).expect("same controlled receipt")),Err(error)=>RetirementStep::Failure(error.into(),effect.performed_since(before).expect("same controlled receipt"))}})}
++    pub fn step(&mut self,owner:&mut dyn OriginalSlot,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->crate::OriginalRetirementPoll{let body=self.admitted_body(owner,body,effect.grant());self.step_with(owner,body,effect,&mut |cursor,effect,reply,_selected,_work|{let before=effect.performed_boundary();match borrowed_child_step(cursor,body,effect,reply,None,false){Ok(Some(step))=>step,Ok(None)=>RetirementStep::Pending(effect.performed_since(before).expect("same controlled receipt")),Err(error)=>RetirementStep::Failure(error.into(),effect.performed_since(before).expect("same controlled receipt"))}})}
++    /// 🪜️ The body hint a turn really uses: the caller's where the grant admits its demand, else the minimal quoted one, so a larger copy grant never turns an admitted quote into a repeated denial.
++    pub fn admitted_body(&self,owner:&dyn OriginalSlot,body:usize,grant:RetainedCloneGrant)->usize{
++        let admitted=|body|self.next_demand(owner,body).is_ok_and(|demand|crate::retained_clone::retained_clone_grant_admits(grant,demand));
++        if admitted(body){return body}
++        let Ok(minimal)=self.next_demand(owner,0)else{return body};
++        let narrow=minimal.copy_bytes.min(body);
++        if admitted(narrow){narrow}else{body}
++    }
+     pub fn requires_original_control(&self,owner:&dyn OriginalSlot)->bool{if self.close_invocation.is_some(){return self.close_original.is_some()}!owner.present()&&self.cursors.has_reserved_slot()&&self.cursors.get(self.cursors.len().saturating_sub(1)).is_some_and(|cursor|!cursor.terminal_is_empty()&&cursor.requires_original_control())}
+     fn step_with(&mut self,owner:&mut dyn OriginalSlot,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,invoke:Invoke<'_>)->crate::OriginalRetirementPoll{
+         self.step_progress=Default::default();self.last_work=0;
+@@ -120,7 +128,7 @@ impl ControlledCore {
+ 
+     pub fn step_reply<'reply>(&mut self,owner:&mut dyn OriginalSlot,mut original:Option<&mut semio_framework_value_retirement_contract::OriginalRetirementCloseLoan<'_>>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:semio_framework_value_control_contract::OriginalEffectReply<'reply,RetainedCloneStep,crate::OriginalRetirementFailure>,recover:bool)->Result<semio_framework_value_control_contract::OriginalEffectReplyComplete<'reply,RetainedCloneStep,crate::OriginalRetirementFailure>,ValueError>{
+         if let Some(original)=original.as_deref_mut(){if !original.original_work().binding_identity()?.matches_effect(effect){return Err(ValueError::invariant("controlled original loan changed its actual Work action"))}}
+-        let body=if recover{self.close_body.ok_or_else(||ValueError::invariant("controlled close recovery lost its selected body"))?}else{body};
++        let body=if recover{self.close_body.ok_or_else(||ValueError::invariant("controlled close recovery lost its selected body"))?}else{self.admitted_body(owner,body,effect.grant())};
+         let selected=if recover{None}else{Some((self.next_demand(owner,body)?,self.next_computational_work(owner,body)?))};
+         let original_binding=original.as_ref().map(|loan|(loan.ledger_identity(),loan.retirement_recipient_identity()));
+         let invocation=effect.invocation().ok_or_else(||ValueError::invariant("controlled close requires its original producer invocation"))?.identity();

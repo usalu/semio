@@ -35,7 +35,7 @@
       "projectionSpec": { "mode": { "kind": "axonometric", "variant": "isometric" }, "orientation": { "type": "cardinal", "view": "top" } }
     }
   },
-  "singleton": { "id": "inspector", "en": "Inspector", "de": "Inspektor" },
+  "singleton": { "overlay": "Overlaid", "id": "inspector", "en": "Inspector", "de": "Inspektor" },
   "renames": [
     { "windowId": "puzzle3d-main-top", "title": "Front" },
     { "windowId": "inspector", "title": "Selection" }

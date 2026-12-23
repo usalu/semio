@@ -25,6 +25,10 @@ pub mod math;
 #[path = "../../📤️svg/🦀️.rs"]
 pub mod svg;
 
+#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+#[path = "../../😀️emoji/🦀️.rs"]
+pub mod emoji;
+
 #[path = "../../🦀️.rs"]
 mod facade;
 

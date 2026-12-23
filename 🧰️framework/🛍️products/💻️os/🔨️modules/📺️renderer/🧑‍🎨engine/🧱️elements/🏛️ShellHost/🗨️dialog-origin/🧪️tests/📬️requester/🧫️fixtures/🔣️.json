@@ -1,0 +1,8 @@
+{
+ "cases": [
+  { "name": "a re-render keeps the requester", "primary": "flow:1", "spawned": [], "mounted": "m1", "delivered": true },
+  { "name": "another primary still presents a spawned requester", "primary": "note:2", "spawned": ["flow:1"], "mounted": "m1", "delivered": true },
+  { "name": "a closed requester gets nothing", "primary": "note:2", "spawned": [], "mounted": "m1", "delivered": false },
+  { "name": "a replaced document mount gets nothing", "primary": "flow:1", "spawned": [], "mounted": "m2", "delivered": false }
+ ]
+}

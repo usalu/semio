@@ -1,0 +1,15 @@
+{
+  "document": {
+    "canvas": { "x": -256, "y": -128, "width": 512, "height": 256 },
+    "layers": [
+      { "kind": "group", "id": "g", "transform": { "x": 10, "y": 0, "a": 1, "b": 0, "c": 0, "d": 1 }, "children": [
+        { "kind": "pixel", "id": "p", "imageKey": "k", "width": 8, "height": 4, "transform": { "x": 2, "y": 2, "a": 1, "b": 0, "c": 0, "d": 1 } }
+      ] }
+    ]
+  },
+  "assetExtents": { "k": { "width": 16, "height": 8 } },
+  "canvas": { "x": -256, "y": -128, "width": 512, "height": 256 },
+  "layer": { "id": "p", "frame": { "x": -4, "y": -2, "width": 8, "height": 4, "placement": [1, 0, 0, 1, 2, 2] }, "world": [1, 0, 0, 1, 10, 0], "picture": [0.5, 0, 0, 0.5, -4, -2] },
+  "selection": { "layerId": "p", "target": "pixels", "width": 8, "height": 4, "spans": [{ "start": 10, "length": 3, "coverage": 255 }] },
+  "spanBounds": { "x": 2, "y": 1, "width": 3, "height": 1 }
+}

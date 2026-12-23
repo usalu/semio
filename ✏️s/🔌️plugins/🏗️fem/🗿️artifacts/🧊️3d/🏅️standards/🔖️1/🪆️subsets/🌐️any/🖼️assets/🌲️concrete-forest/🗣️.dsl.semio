@@ -46,8 +46,8 @@ nodes [id:TEXT x:NUM y:NUM z:NUM] {
   uv5 1.35001 0 6
   uv6 9.45001 2.338269 6
 }
-materials [id:TEXT name:TEXT e:NUM g:NUM nu:NUM rho:NUM] {
-  c30 "C30/37 Concrete" 33000000000 13750000000 0.2 2400
+materials [id:TEXT name:TEXT e:NUM g:NUM nu:NUM rho:NUM alpha:NUM] {
+  c30 "C30/37 Concrete" 33000000000 13750000000 0.2 2400 0
 }
 sections [id:TEXT name:TEXT area:NUM iy:NUM iz:NUM j:NUM] {
   hex30 "Hexagonal Column R 0.30" 0.233827 0.00438425 0.00438425 0.008523
@@ -55,9 +55,9 @@ sections [id:TEXT name:TEXT area:NUM iy:NUM iz:NUM j:NUM] {
 }
 solids [id:TEXT name:TEXT outline:LIST holes:LIST base-z:NUM height:NUM layers:UINT mesh-size:NUM material-id:TEXT axis:ENUM] {
 }
-supports [id:TEXT node-id:TEXT fixed:LIST] {
-  s_c1 lc1b [ Tx Ty Tz Rx Ry Rz ]
-  s_c2 lc2b [ Tx Ty Tz Rx Ry Rz ]
+supports [id:TEXT node-id:TEXT fixed:LIST spring:REC face:REC] {
+  s_c1 lc1b [ Tx Ty Tz Rx Ry Rz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
+  s_c2 lc2b [ Tx Ty Tz Rx Ry Rz ] {tx=0 ty=0 tz=0 rx=0 ry=0 rz=0} {solid-id="" index=0}
 }
 load-cases [id:TEXT name:TEXT loads:BLOCK self-weight:BOOL] {
   dead "Dead Load" {

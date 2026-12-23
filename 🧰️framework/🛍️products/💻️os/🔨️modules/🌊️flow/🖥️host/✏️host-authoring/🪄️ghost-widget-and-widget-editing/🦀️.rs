@@ -38,12 +38,16 @@ impl FlowHost {
         if self.host_snapshot.widgets.iter().any(|widget| widget_id_for(widget) == id) {
             return Err(FlowCoreError::WidgetIdExists(id));
         }
-        let widget = widget_from_descriptor(descriptor, id.clone(), &self.kind_infos);
+        let mut widget = widget_from_descriptor(descriptor, id.clone(), &self.kind_infos);
+        semio_os_flow_operators::registry::stamp_flow_node_extension(&mut widget);
         let added = FlowMutation::AddWidget(AddWidget { index: u32::try_from(self.host_snapshot.widgets.len()).unwrap_or(u32::MAX), widget: widget.clone() });
         self.host_snapshot.widgets.push(widget);
         self.host_snapshot.layout.insert(id.clone(), WidgetLayout { x: world_x, y: world_y });
-        self.note_leaves([added].into_iter().chain(self.layout_leaf([id.as_str()])));
+        self.note_leaves([added]);
         self.rebuild_dag();
+        let placed = self.layout_leaf([id.as_str()]);
+        self.note_leaves(placed);
+        self.settle_widgets(&[id.as_str()])?;
         self.checked_change()?;
         Ok(id)
     }

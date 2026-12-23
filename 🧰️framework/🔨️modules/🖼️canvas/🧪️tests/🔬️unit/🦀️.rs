@@ -32,17 +32,17 @@ fn label_advance_excludes_outer_padding() {
     let (box_w, _) = text::label_extent("MATCH", px);
     let advance = text::label_advance("MATCH", px);
     assert!(box_w > advance);
-    assert_eq!(advance, "MATCH".len() as f64 * px * ui_styling::metrics::label::CHAR_WIDTH_RATIO);
+    assert_eq!(advance, text::label_table_width("MATCH", px));
 }
 
 #[test]
-fn label_byte_world_x_is_narrower_than_char_width_estimate() {
+fn label_byte_world_x_of_a_shaped_line_stays_within_the_table_advance() {
     install_repository_assets();
     let line = "MATCH";
     let x0 = text::label_byte_world_x(line, 0, 0.0, 14.0);
     let x5 = text::label_byte_world_x(line, 5, 0.0, 14.0);
-    let estimate = text::label_advance("MATCH", 14.0);
-    assert!(x5 - x0 < estimate * 0.85);
+    let table = text::label_advance("MATCH", 14.0);
+    assert!((x5 - x0 - table).abs() < table * 0.08, "shaped {} table {table}", x5 - x0);
 }
 
 #[test]

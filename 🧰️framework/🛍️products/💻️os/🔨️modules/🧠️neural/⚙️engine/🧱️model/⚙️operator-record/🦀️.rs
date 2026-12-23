@@ -130,6 +130,8 @@ pub trait OperatorJob: Send {
 /// 🧮️ Computational unit: one dictionary to another.
 pub trait Operator: Send + Sync {
     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError>;
+    /// 🫙️ An operator that only forwards its input (a pending extension call) takes lists as they are; the implementation at the far end maps them.
+    fn receives_lists_whole(&self) -> bool { false }
     /// 🧊️ The cold-boundary form of [`Operator::evaluate`], mirroring
     /// [`Registry::dispatch_cold`]: takes EXACT ownership of `input` and answers inside a cold
     /// boundary, on the refusal path too. A batch caller (a test harness, an export bridge) that
@@ -325,6 +327,8 @@ pub struct ChannelSpec {
     pub label: Option<String>,
     #[cfg_attr(any(test, feature = "testkit"), serde(default))]
     pub cardinality: Cardinality,
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "std::ops::Not::not"))]
+    pub accepts_errors: bool,
 }
 
 impl ToValue for ChannelSpec {
@@ -341,6 +345,7 @@ impl ToValue for ChannelSpec {
             ("cardinality".into(), self.cardinality.to_value()),
         ];
         if !self.item_types.is_empty() { fields.push(("itemTypes".into(), self.item_types.to_value())); }
+        if self.accepts_errors { fields.push(("acceptsErrors".into(), self.accepts_errors.to_value())); }
         DslValue::Object(fields)
     }
 }
@@ -359,6 +364,7 @@ impl FromValue for ChannelSpec {
             default: value.get("default").cloned().map(Option::<Value>::from_value).transpose()?.unwrap_or_default(),
             label: value.get("label").cloned().map(Option::<String>::from_value).transpose()?.unwrap_or_default(),
             cardinality: value.get("cardinality").cloned().map(Cardinality::from_value).transpose()?.unwrap_or_default(),
+            accepts_errors: value.get("acceptsErrors").cloned().map(bool::from_value).transpose()?.unwrap_or_default(),
         })
     }
 }
@@ -388,19 +394,19 @@ pub fn derive_channel_names(name: &str) -> (String, String, String) {
 
 impl ChannelSpec {
     pub fn named(code: impl Into<String>, abbreviation: impl Into<String>, name: impl Into<String>, full_name: impl Into<String>) -> Self {
-        Self { code: code.into(), abbreviation: abbreviation.into(), name: name.into(), full_name: full_name.into(), operators: Vec::new(), value_types: Vec::new(), item_types: Vec::new(), default: None, label: None, cardinality: Cardinality::ExactlyOne }
+        Self { code: code.into(), abbreviation: abbreviation.into(), name: name.into(), full_name: full_name.into(), operators: Vec::new(), value_types: Vec::new(), item_types: Vec::new(), default: None, label: None, cardinality: Cardinality::ExactlyOne, accepts_errors: false }
     }
 
     pub fn requires(name: impl Into<String>, operators: &[impl AsRef<str>]) -> Self {
         let name = name.into();
         let (code, abbreviation, full_name) = derive_channel_names(&name);
-        Self { code, abbreviation, name, full_name, operators: operators.iter().map(|entry| entry.as_ref().to_string()).collect(), value_types: Vec::new(), item_types: Vec::new(), default: None, label: None, cardinality: Cardinality::ExactlyOne }
+        Self { code, abbreviation, name, full_name, operators: operators.iter().map(|entry| entry.as_ref().to_string()).collect(), value_types: Vec::new(), item_types: Vec::new(), default: None, label: None, cardinality: Cardinality::ExactlyOne, accepts_errors: false }
     }
 
     pub fn provides(name: impl Into<String>, operators: Vec<String>) -> Self {
         let name = name.into();
         let (code, abbreviation, full_name) = derive_channel_names(&name);
-        Self { code, abbreviation, name, full_name, operators, value_types: Vec::new(), item_types: Vec::new(), default: None, label: None, cardinality: Cardinality::ExactlyOne }
+        Self { code, abbreviation, name, full_name, operators, value_types: Vec::new(), item_types: Vec::new(), default: None, label: None, cardinality: Cardinality::ExactlyOne, accepts_errors: false }
     }
 
     pub fn with_operators(mut self, operators: Vec<String>) -> Self {
@@ -433,6 +439,12 @@ impl ChannelSpec {
 
     pub fn with_label(mut self, label: impl Into<String>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    /// 🪤️ Declares that a failed source hands this input its failure instead of refusing the node.
+    pub fn accepting_errors(mut self) -> Self {
+        self.accepts_errors = true;
         self
     }
 
@@ -479,6 +491,11 @@ impl ChannelSpec {
 
     pub fn wildcard() -> Self {
         Self::any("*")
+    }
+
+    /// 🗺️ Whether a list on this input runs the operator once per item: a single input that declares value types without `list`.
+    pub fn maps_lists(&self) -> bool {
+        self.name != "*" && !self.cardinality.is_collection() && !self.value_types.is_empty() && !self.value_types.iter().any(|value_type| value_type == VALUE_TYPE_LIST)
     }
 }
 
@@ -546,6 +563,25 @@ impl FromValue for OperatorInfo {
     }
 }
 // #endregion 🔖️OperatorRecord
+
+// #region 🔖️Broadcasting
+/// 📐️ The rows that lists of these lengths run in step: the longest length, and no row when any of them is empty.
+pub fn broadcast_rows(lengths: impl IntoIterator<Item = usize>) -> usize {
+    let mut rows = 0;
+    for length in lengths {
+        if length == 0 {
+            return 0;
+        }
+        rows = rows.max(length);
+    }
+    rows
+}
+
+/// 🔂️ The item a list of `length` items answers in `row`: its own item, or its last one once the list is exhausted.
+pub fn broadcast_item(length: usize, row: usize) -> usize {
+    row.min(length.saturating_sub(1))
+}
+// #endregion 🔖️Broadcasting
 
 #[path="⚠️failure/🦀️.rs"]
 mod original_failure;

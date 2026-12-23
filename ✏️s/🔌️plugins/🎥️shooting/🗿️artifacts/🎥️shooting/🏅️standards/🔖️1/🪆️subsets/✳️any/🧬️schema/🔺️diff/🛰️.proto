@@ -113,6 +113,10 @@ message ShootingAssetPatch {
   optional ShootingAssignedVector scale = 6;
 }
 
+message ShootingAssignedSection {
+  optional ShootingSection value = 1;
+}
+
 message ShootingShotPatch {
   optional string label = 1;
   optional uint32 width = 2;
@@ -123,6 +127,13 @@ message ShootingShotPatch {
   optional ShootingAssignedString camera_id = 7;
   optional ShootingDrawingPatch drawing = 8;
   optional ShootingAssignedBoolean auto_fit = 9;
+  optional ShootingAssignedNumber resolution = 10;
+  optional ShootingAssignedNumber scale = 11;
+  optional ShootingAssignedSection section = 12;
+}
+
+message ShootingAssignedNumber {
+  optional double value = 1;
 }
 
 message ShootingAssignedBoolean {
@@ -190,6 +201,13 @@ message ShootingAsset {
   repeated double scale = 7;
 }
 
+message ShootingSection {
+  repeated double origin = 1;
+  repeated double normal = 2;
+  string hatch = 3;
+  optional string fill = 4;
+}
+
 message ShootingShot {
   string id = 1;
   string label = 2;
@@ -201,6 +219,9 @@ message ShootingShot {
   optional string camera_id = 8;
   optional ShootingDrawing drawing = 9;
   optional bool auto_fit = 10;
+  optional double resolution = 11;
+  optional double scale = 12;
+  optional ShootingSection section = 13;
 }
 
 message ShootingSun {
@@ -260,6 +281,7 @@ message ShootingDrawing {
   string fill_style = 18;
   uint32 fill_tones = 19;
   repeated ShootingLayerMapping layer_mappings = 20;
+  optional double section_width = 21;
 }
 message ShootingLayerMapping {
   string source = 1;
@@ -294,4 +316,5 @@ message ShootingDrawingPatch {
   optional string fill_style = 19;
   optional uint32 fill_tones = 20;
   optional ShootingLayerMappingList layer_mappings = 21;
+  optional ShootingAssignedNumber section_width = 22;
 }

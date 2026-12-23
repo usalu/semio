@@ -15,11 +15,17 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "cards"
+path = "../../🧪️tests/🃏️cards/🦀️.rs"
+required-features = ["testkit"]
+
 [features]
 testkit = ["semio-framework-job/testkit", "semio-framework-job-worker/testkit", "semio-s-artifact-layout-layout-engine-export-primitives/testkit"]
 fidelity-tests = ["testkit", "dep:serde_json", "dep:ttf-parser", "dep:tiny-skia", "dep:semio-framework-test-fixtures"]
 
 [dependencies]
+semio-s-artifact-layout-card-host = { path = "../../../🃏️card-host/📦️packages/🦀️rust" }
 serde_json = { workspace = true, optional = true }
 ttf-parser = { version = "0.25.1", optional = true }
 tiny-skia = { version = "0.11.4", optional = true }
@@ -60,8 +66,10 @@ semio-framework-2d-text-font-shape-unicode = { path = "../../../../../../../../.
 semio-s-artifact-layout-layout-engine-export-primitives = { workspace = true, features = ["testkit"] }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
-semio-s-artifact-draw-drawing-editor = { workspace = true }
 semio-s-artifact-draw-drawing-model = { workspace = true }
+semio-s-artifact-stdio-dwg-read = { path = "../../../../../../../../../../../../🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-dwg-snapshot-objects = { path = "../../../../../../../../../../../../🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️objects/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-dwg-snapshot-objects-entities = { path = "../../../../../../../../../../../../🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️objects/📐️entities/📦️packages/🦀️rust" }
 semio-framework-io-ports = { workspace = true, features = ["testkit"] }
 serde_json = { workspace = true }
 ttf-parser = "0.25.1"

@@ -128,6 +128,18 @@ pub mod standards {
                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unrestrict_cell::diff;
                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unrestrict_cell::inverse;
                         }
+                        #[path = "."]
+                        pub mod set_cell_pins {
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::*;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::diff;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::inverse;
+                        }
+                        #[path = "."]
+                        pub mod replace_content {
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::replace_content::*;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::replace_content::diff;
+                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::replace_content::inverse;
+                        }
                     }
                     pub use semio_s_artifact_wfc_grid3d_inferences::standards::v1::subsets::any::schema::inferences;
                 }
@@ -148,6 +160,13 @@ pub mod editor {
         pub mod panels {
             #[path = "../../../📌️panels/🗿️artifact/🦀️.rs"]
             pub mod artifact;
+            #[path = "../../../📌️panels/🔍️inspection/🦀️.rs"]
+            pub mod inspection;
+        }
+        #[path = "."]
+        pub mod commands {
+            #[path = "../../../🎮️commands/🎯️cell-selection/🦀️.rs"]
+            pub mod cell_selection;
         }
         #[path = "../../../🪟️window/🦀️.rs"]
         pub mod window;

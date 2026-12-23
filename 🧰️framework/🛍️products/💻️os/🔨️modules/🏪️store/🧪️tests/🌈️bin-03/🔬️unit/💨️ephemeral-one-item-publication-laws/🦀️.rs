@@ -80,7 +80,7 @@ fn ephemeral_transfer_preparation_faults_close_presence_and_transient_owners() {
         for publication in [&mut presence_publication, &mut transient_publication] {
             assert_eq!(publication.fault(), Some(presence_error.as_str()));
             assert_eq!(format!("{:?}", publication.phase()), fixture["phase"].as_str().unwrap());
-            assert_eq!(semio_framework_value::poll_turn!(publication,close_step,ArtifactStoreOneItemGrant { maximum_items: 0,maximum_copy_bytes: 4096,maximum_capacity_bytes: 4096,maximum_release_bytes: 4096,maximum_depth: 64 }.retained_grant()).result.unwrap().progress(), RetainedCloneProgress::default());
+            assert_eq!(invoked_turn(ArtifactStoreOneItemGrant { maximum_items: 0,maximum_copy_bytes: 4096,maximum_capacity_bytes: 4096,maximum_release_bytes: 4096,maximum_depth: 64 }.retained_grant(),|effect|publication.close_step(effect.grant().maximum_copy_bytes,effect)).result.unwrap().progress(), RetainedCloneProgress::default());
             close_ephemeral_publication(publication);
             assert!(publication.terminal_is_empty());
         }
@@ -90,6 +90,20 @@ fn ephemeral_transfer_preparation_faults_close_presence_and_transient_owners() {
         test_support::drive_retirement(&mut retirement).expect("presence retirement reaches its terminal-empty witness under its quoted demands");
         assert!(retirement.terminal_is_empty());
     }
+}
+
+/// 🧺️ Pumps a transient store until every tracked base read returned to it is retired, as its host does between turns.
+fn retire_returned_transient_reads(store: &mut TransientStore<DemoSnapshot, DemoMutation>) {
+    let factory: Arc<dyn SnapshotRetirementFactory<DemoSnapshot>> = Arc::new(DemoSnapshotRetirementFactory);
+    for _ in 0..4_096 {
+        if store.returned_reads_terminal_is_empty() {
+            return;
+        }
+        let grant = physical_test_close_grant();
+        let step = invoked_turn(grant, |effect| store.maintenance_returned_reads_step_root(&factory, effect)).result.expect("returned transient read retires");
+        assert!(step.progress().fits(grant));
+    }
+    panic!("returned transient reads did not reach terminal empty");
 }
 
 /// 📍️ An ephemeral one-item publication's `progress()` is MONOTONE across its whole life. It used to
@@ -129,7 +143,7 @@ let grant = ephemeral_test_close_grant();
     assert!(published.completed_items > 0, "a published ephemeral gesture reports the work it actually did, not zero");
     assert!(publication.acknowledge());
     for _ in 0..2048 {
-        let step = semio_framework_value::poll_turn!(publication,close_step,ephemeral_test_close_grant().retained_grant()).result.expect("ephemeral close advances");
+        let step = invoked_turn(ephemeral_test_close_grant().retained_grant(),|effect|publication.close_step(effect.grant().maximum_copy_bytes,effect)).result.expect("ephemeral close advances");
         check(publication.progress(), &mut seen, "close");
         if matches!(step, RetainedCloneStep::Complete(_)) {
             break;
@@ -137,6 +151,7 @@ let grant = ephemeral_test_close_grant();
     }
     assert_eq!(publication.progress(), published, "a fully retired ephemeral publication still reports the gesture it completed");
     close_ephemeral_publication(&mut publication);
+    retire_returned_transient_reads(&mut transient);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -160,11 +175,11 @@ let grant = ephemeral_test_close_grant();
     assert!(std::ptr::eq(presence_root.as_ref(), presence.local()));
     assert!(presence_publication.acknowledge());
     assert!(old_presence_root.upgrade().is_some(), "displaced presence root remains retained before bounded close");
-    let _ = semio_framework_value::poll_turn!(presence_publication,close_step,ephemeral_test_close_grant().retained_grant()).result.expect("presence close advances one owner");
+    let _ = invoked_turn(ephemeral_test_close_grant().retained_grant(),|effect|presence_publication.close_step(effect.grant().maximum_copy_bytes,effect)).result.expect("presence close advances one owner");
     assert!(old_presence_root.upgrade().is_some(), "first close unit cannot destroy the displaced root");
     close_ephemeral_publication(&mut presence_publication);
     for _ in 0..2048 {
-        if matches!(semio_framework_value::testing::settled(semio_framework_value::testing::fx(physical_test_close_grant(),|effect|presence.maintenance_local_reads_step(effect))).result.unwrap(), RetainedCloneStep::Complete(_)) {
+        if matches!(invoked_turn(physical_test_close_grant(),|effect|presence.maintenance_local_reads_step(effect)).result.unwrap(), RetainedCloneStep::Complete(_)) {
             break;
         }
     }
@@ -194,9 +209,10 @@ let grant = ephemeral_test_close_grant();
     assert!(Arc::ptr_eq(&transient_root, &transient.current_root()));
     assert!(transient_publication.acknowledge());
     assert!(old_transient_root.upgrade().is_some(), "displaced transient root remains retained before bounded close");
-    let _ = semio_framework_value::poll_turn!(transient_publication,close_step,ephemeral_test_close_grant().retained_grant()).result.expect("transient close advances one owner");
+    let _ = invoked_turn(ephemeral_test_close_grant().retained_grant(),|effect|transient_publication.close_step(effect.grant().maximum_copy_bytes,effect)).result.expect("transient close advances one owner");
     assert!(old_transient_root.upgrade().is_some(), "first close unit cannot destroy the displaced transient root");
     close_ephemeral_publication(&mut transient_publication);
+    retire_returned_transient_reads(&mut transient);
     assert!(old_transient_root.upgrade().is_none(), "bounded retirement releases the displaced transient root");
     let oversized =
         DemoEphemeralPreparationFactory { footprint: ArtifactStoreOneItemFootprint { work_items: ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS + 1, retained_bytes: ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES }, published_root: Arc::new(DemoPublishedRootWitness::new()), snapshots: Arc::new(DemoSnapshotRetirementFactory), mutations: Arc::new(DemoMutationRetirementFactory) };
@@ -319,4 +335,5 @@ fn transient_committed_read_is_exact_funded_and_cancellation_safe() {
     assert!(later.acknowledge());
     close_ephemeral_publication(&mut later);
     drop(pinned);
+    retire_returned_transient_reads(&mut store);
 }

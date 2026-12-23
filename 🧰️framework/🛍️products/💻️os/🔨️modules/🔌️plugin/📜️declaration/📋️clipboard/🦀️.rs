@@ -36,7 +36,8 @@ impl<E:ArtifactEditor> EditorClipboardWork<E>{
   if E::clipboard_media_type().is_none(){return Ok(Emit::default())}
   let Some(ArtifactReservedToolInput::Action{args,interaction}) = request.input.as_ref() else{return Err(Fault::from("the clipboard requires an action input"))};
   let operation=AppOperationContext{app_instance_id:request.app_instance_id,parent_document_id:request.parent_document_id.clone(),operation_id:0,generation:0,canonical_base_revision:request.canonical_base_revision,retained:request.retained,authoring_seed:request.authoring_seed.clone()};
-  let document=ArtifactView::with_operation(request.snapshot.as_ref(),request.history.as_ref(),operation);
+  let mut document=ArtifactView::with_operation(request.snapshot.as_ref(),request.history.as_ref(),operation);
+  document.children=request.children.clone();
   match request.tool_id.as_str(){
    "paste"=>{
     let Some(fragment)=args.as_ref().and_then(|args|args.get("fragment")).and_then(|value|ClipboardFragment::from_value(value.clone()).ok()) else{return Err(paste_empty_refusal())};
@@ -54,7 +55,7 @@ impl<E:ArtifactEditor> EditorClipboardWork<E>{
     let view=InteractionView::new(interaction.get(),&hover,&PeerPresenceRoot::EMPTY,empty_draft_references());
     let fragment=if tool=="cut"{E::cut_fragment(&document,&config,&view)}else{E::copy_fragment(&document,&config,&view)}.map_err(copy_refusal)?;
     let mut emit=Emit::effect(Effect::ClipboardWrite{fragment});
-    if tool=="cut"{let cut=E::cut_emit(&document,&config,&view);emit.artifact_mutations=cut.artifact_mutations;emit.config_mutations=cut.config_mutations}
+    if tool=="cut"{let cut=E::cut_emit(&document,&config,&view);emit.artifact_mutations=cut.artifact_mutations;emit.config_mutations=cut.config_mutations;emit.child_preparations=cut.child_preparations;emit.ui_scope=cut.ui_scope}
     Ok(emit)
    },
   }

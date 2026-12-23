@@ -302,32 +302,47 @@ fn world_component_cursor_steps_one_topology_item_and_rejects_aba() {
     assert!(cursor.close_step());
 }
 
-/// 🖱️📋️ **The right-gesture law.** A right press/drag/release over a world surface publishes no
-/// action while the gesture runs — the menu is the shell's and the camera report is the settle's.
-/// Plain right is bound to NOTHING in React's orbit map (`resolveWorldOrbitMouseButtonsIdle`:
-/// `RIGHT: null`, pan on Shift, orbit on Alt), so an unmodified right-drag moves no camera either.
+/// 🖱️📋️ **The right-gesture law.** The press publishes the one selection React's `onPointerMissed`
+/// publishes for any button; the drag pans the camera locally (`resolveWorldOrbitRightMouseAction`)
+/// and, like the release, publishes nothing: the menu is the shell's and the camera report is the
+/// settle's.
 #[test]
-fn a_right_gesture_publishes_nothing_while_it_runs() {
+fn a_right_gesture_publishes_only_its_press_selection_while_it_runs() {
     let _gate = semio_os_infinite_world_host::world_test_gate();
     let mut state = World3dState::new("surface".into(), "controller".into());
     state.session.interaction_revision = 4;
+    state.session.bounds = Rect { x: 0.0, y: 0.0, w: 400.0, h: 400.0 };
+    state.session.pick_bounds = state.session.bounds;
     state.interaction.interaction_objects.revision = 4;
     state.selection.hovered_vortex_id = Some("vortex".into());
     let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
     let mut authority = WorldInteractionAuthority::default();
     authority.next_generation = 4;
-    authority.queue.push(WorldInteractionIntent::pointer_button(0.0, 0.0, true, 2, &PointerModifiers::default())).unwrap();
+    authority.queue.push(WorldInteractionIntent::pointer_button(200.0, 200.0, true, 2, &PointerModifiers::default())).unwrap();
     authority.queue.slots[0].as_mut().unwrap().generation = 1;
-    authority.queue.push(WorldInteractionIntent::pointer_move(10.0, 0.0, 10.0, 0.0, true, 2, &PointerModifiers::default())).unwrap();
+    authority.queue.push(WorldInteractionIntent::pointer_move(210.0, 200.0, 10.0, 0.0, true, 2, &PointerModifiers::default())).unwrap();
     authority.queue.slots[1].as_mut().unwrap().generation = 2;
-    authority.queue.push(WorldInteractionIntent::pointer_button(10.0, 0.0, false, 2, &PointerModifiers::default())).unwrap();
+    authority.queue.push(WorldInteractionIntent::pointer_button(210.0, 200.0, false, 2, &PointerModifiers::default())).unwrap();
     authority.queue.slots[2].as_mut().unwrap().generation = 3;
     state.authority.interaction_authority = Some(authority);
     state.interaction.interaction_objects.revision = state.session.interaction_revision;
+    let target = state.camera.orbit.target;
+    let mut published = Vec::new();
     for generation in 1..=3 {
-        assert_eq!(with_world_step_context(1, |context| step_world3d_interaction(&mut state, generation, &mut input, context)), WorldInteractionAuthorityStep::Complete);
+        let mut turns = 0;
+        loop {
+            let step = with_world_step_context(1, |context| step_world3d_interaction(&mut state, generation, &mut input, context));
+            published.extend(take_actions(&mut input).into_iter().map(|action| (generation, action.action)));
+            if step == WorldInteractionAuthorityStep::Complete {
+                break;
+            }
+            assert_eq!(step, WorldInteractionAuthorityStep::Pending);
+            turns += 1;
+            assert!(turns < 64, "a bounded gesture answers in bounded turns: generation={generation}");
+        }
     }
-    assert!(take_actions(&mut input).is_empty());
+    assert_eq!(published, [(1, "interactionSelect".to_string())]);
+    assert_ne!(state.camera.orbit.target, target);
 }
 
 /// 🖱️ **The stale-aim law.** A queued intent outlives a relayout: dragging the dock's split gutter

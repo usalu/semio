@@ -21,8 +21,9 @@
         "setGridSnapEnabled",
         "setGridFactor",
         "setPreviewOff",
+        "setPreviewMesh",
         "setCatalogueSections",
-        "toggleExtension",
+        "setClusterView",
         "addGeneration",
         "removeGeneration",
         "selectGeneration",
@@ -46,7 +47,8 @@
       "tools": [
         "contextMenuAt",
         "openSpotlight",
-        "replaceImage"
+        "replaceImage",
+        "flowEvalCancel"
       ]
     },
     {
@@ -65,8 +67,19 @@
         "connectMediaPorts",
         "reorganize",
         "renameFlowWidget",
-        "runExtensionAction",
-        "setActiveExample"
+        "setActiveExample",
+        "flowArtifactSync",
+        "flowArtifactAnswer",
+        "flowRunOutput",
+        "flowArtifactChoose",
+        "flowArtifactRelease"
+      ]
+    },
+    {
+      "factory": "FlowTessellateJobFactory",
+      "rawWireBytes": 16384,
+      "tools": [
+        "flowTessellateResolve"
       ]
     },
     {
@@ -78,6 +91,11 @@
     }
   ],
   "migrated": [
+    "flowArtifactSync",
+    "flowArtifactAnswer",
+    "flowRunOutput",
+    "flowArtifactChoose",
+    "flowArtifactRelease",
     "addGeneration",
     "addWidget",
     "connectMediaPorts",
@@ -88,6 +106,7 @@
     "evaluate",
     "flowEvalResolve",
     "flowEvalTick",
+    "flowTessellateResolve",
     "focusSelection",
     "moveMediaNode",
     "nodeGraphEdit",
@@ -100,19 +119,20 @@
     "renameGeneration",
     "reorganize",
     "replaceImage",
-    "runExtensionAction",
+    "flowEvalCancel",
     "selectGeneration",
     "setActiveExample",
     "setCatalogueSections",
+    "setClusterView",
     "setContributions",
     "setGridFactor",
     "setGridSnapEnabled",
     "setGridVisible",
     "setLodMode",
+    "setPreviewMesh",
     "setPreviewOff",
     "setProximityDistance",
     "spotlightCommit",
-    "toggleExtension",
     "updateGenerationValues"
   ],
   "batchOnlyPendingRewrite": []

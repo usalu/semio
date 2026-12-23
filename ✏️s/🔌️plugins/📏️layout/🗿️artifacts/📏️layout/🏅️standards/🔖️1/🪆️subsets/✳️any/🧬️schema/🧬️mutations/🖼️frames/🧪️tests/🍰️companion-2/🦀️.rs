@@ -62,6 +62,11 @@ pub mod reorder_frame_unit {
     pub mod tests_unit;
 }
 #[path = "."]
+pub mod update_card_frame_unit {
+    #[path = "../../../🃏️update-card-frame/🧪️tests/🔬️unit/🦀️.rs"]
+    pub mod tests_unit;
+}
+#[path = "."]
 pub mod update_text_frame_unit {
     #[path = "../../../📑️update-text-frame/🧪️tests/🔬️unit/🦀️.rs"]
     pub mod tests_unit;

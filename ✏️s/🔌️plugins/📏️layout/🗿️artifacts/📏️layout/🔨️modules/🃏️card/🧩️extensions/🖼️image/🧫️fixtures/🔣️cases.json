@@ -1,0 +1,22 @@
+{
+  "alpha.png contain": "{}",
+  "alpha.png cover": "{\"fit\":\"cover\",\"focusX\":0,\"focusY\":1}",
+  "alpha.png stretch": "{\"fit\":\"stretch\"}",
+  "alpha.png rounded": "{\"fit\":\"cover\",\"radius\":24}",
+  "alpha.png faded": "{\"opacity\":0.5}",
+  "alpha.png flipped": "{\"flipHorizontal\":true,\"flipVertical\":true}",
+  "alpha.png cropped": "{\"cropLeft\":0.25,\"cropTop\":0.25}",
+  "alpha.png trimmed": "{\"cropBottom\":0.45,\"cropRight\":0.3,\"fit\":\"stretch\"}",
+  "alpha.png combined": "{\"cropLeft\":0.1,\"cropTop\":0.2,\"fit\":\"cover\",\"flipHorizontal\":true,\"focusX\":0.2,\"opacity\":0.8,\"radius\":12}",
+  "alpha.png gray": "{\"grayscale\":true}",
+  "interlaced.png stretch": "{\"fit\":\"stretch\"}",
+  "palette.png stretch": "{\"fit\":\"stretch\"}",
+  "deep.png stretch": "{\"fit\":\"stretch\"}",
+  "gray.png stretch": "{\"fit\":\"stretch\"}",
+  "photo.jpg stretch": "{\"fit\":\"stretch\"}",
+  "subsampled.jpg stretch": "{\"fit\":\"stretch\"}",
+  "progressive.jpg stretch": "{\"fit\":\"stretch\"}",
+  "turned.jpg stretch": "{\"fit\":\"stretch\"}",
+  "still.gif stretch": "{\"fit\":\"stretch\"}",
+  "animated.gif stretch": "{\"fit\":\"stretch\"}"
+}

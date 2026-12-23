@@ -53,7 +53,7 @@ fn sort<T,K:Ord+Copy>(values:&mut[T],key:impl Fn(&T)->K,native:&mut NativeDecode
 fn occurrences<'a>(rows:&'a[SqliteRow],owners:&[i64],native:&mut NativeDecodeControl<'_>)->Result<Vec<Occurrence<'a>>,ValueError>{
  native.scoped_stage(|native|{
   let mut result=native.allocate_vec(rows.len())?;let mut ids=native.allocate_vec(rows.len())?;native.begin_stage(rows.len())?;
-  for row in rows{if row.rowid<=0||row.values.len()!=4||row.integer(0)?!=row.rowid{return Err(invalid("bitmap occurrence identity or columns differ"))}
+  for row in rows{if row.rowid<=0||row.integer(0)?!=row.rowid{return Err(invalid("bitmap occurrence identity or columns differ"))}
    let owner=row.integer(1)?;if owners.binary_search(&owner).is_err(){return Err(invalid("bitmap occurrence owner is absent"))}
    let ordinal=usize::try_from(row.integer(2)?).map_err(|_|invalid("bitmap occurrence ordinal is negative"))?;
    ids.push(row.rowid);result.push(Occurrence{owner,ordinal,row});native.step()?;

@@ -32,6 +32,11 @@ impl CanvasPaintOrder {
         }
     }
 
+    /// ♻️ Records that a scope closed, so the draw list is on a fresh draw layer again.
+    pub(super) fn reopened(&mut self) {
+        self.vectors = false;
+    }
+
     pub(super) fn close(self, draw: &mut semio_ui_draw_contract::DrawList) {
         draw.pop_scissor();
     }
@@ -80,15 +85,55 @@ pub fn screen_points(points: &[[f64; 2]]) -> Vec<[f32; 2]> {
     points.iter().map(|point| [point[0] as f32, point[1] as f32]).collect()
 }
 
+/// 🎭️ The screen coverage of every mask among the layers, keyed by the masked group: the union of its matte shapes.
+pub(super) type CanvasMaskCoverage = std::collections::BTreeMap<String, Vec<crate::canvas2d_paint::Trapezoid>>;
+
+/// 🎭️ Collects the outline coverage of every matte layer; the caller keeps the hard masks and paints every other mask through a compositing scope.
+pub(super) fn canvas_mask_coverage(layers: &[CanvasLayer], camera: &crate::canvas2d_paint::Affine, rows: (f64, f64)) -> CanvasMaskCoverage {
+    use crate::canvas2d_paint::{affine_stroke_polygons, fill_trapezoids, flatten, Affine, Contour, FillRule, LineCap, LineJoin, StrokeGeometry};
+    let mut coverage = CanvasMaskCoverage::new();
+    for layer in layers.iter().filter(|layer| layer.matte == Some(true) && layer.visible != Some(false)) {
+        let scope = layer.groups.iter().flatten().rev().find(|group| group.blend_mode.starts_with("mask"));
+        let Some(masked) = scope.and_then(|group| group.id.strip_suffix("#mask")) else { continue };
+        let covered = coverage.entry(masked.to_owned()).or_default();
+        let map = Affine::node(layer.transform.as_deref()).then(*camera);
+        let contours = flatten(layer.segments.as_deref().unwrap_or_default(), &map);
+        let stroke = layer.stroke.as_ref().filter(|stroke| stroke.width.unwrap_or(1.0).is_finite() && stroke.width.unwrap_or(1.0) > 0.0);
+        if layer.fill.is_some() || stroke.is_none() {
+            covered.extend(fill_trapezoids(&contours, FillRule::of(layer.fill_rule.as_deref()), rows));
+        }
+        if let Some(stroke) = stroke {
+            let geometry = StrokeGeometry {
+                width: stroke.width.unwrap_or(1.0),
+                cap: LineCap::of(stroke.cap.as_deref()),
+                join: LineJoin::of(stroke.join.as_deref()),
+                dash: stroke.dash.clone().unwrap_or_default(),
+                dash_offset: stroke.dash_offset.unwrap_or(0.0),
+                miter_limit: stroke.miter_limit.unwrap_or(crate::canvas2d_paint::MITER_LIMIT),
+            };
+            let geometry = if stroke.screen_space { geometry.screen_space(&map) } else { geometry };
+            for points in affine_stroke_polygons(&contours, &geometry, &map) {
+                covered.extend(fill_trapezoids(&[Contour { points, closed: true }], FillRule::NonZero, rows));
+            }
+        }
+        if let Some(image) = layer.image.as_ref() {
+            let width = image.width.unwrap_or(CANVAS_SCENE_IMAGE_EXTENT);
+            let height = image.height.unwrap_or(CANVAS_SCENE_IMAGE_EXTENT);
+            let points = [[0.0, 0.0], [width, 0.0], [width, height], [0.0, height]].map(|point| map.apply(point)).to_vec();
+            covered.extend(fill_trapezoids(&[Contour { points, closed: true }], FillRule::NonZero, rows));
+        }
+    }
+    coverage
+}
+
 /// 🖌️ The wgpu twin of `drawSceneNode` (`📐️Canvas2dHost/🎨️paint`): under the node `transform` and the camera, the path's
 /// fill (`evenodd` unless `nonzero`) and stroke (width, caps, joins, dash in layer units) from `canvas2d_paint`, then the
-/// text lines (`◻️2d` line law, sized with the map) and the `image.src` raster at the node origin. Approximations of this
-/// renderer: group opacity is applied per piece and a stroke is at least one pixel wide.
-pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, image_key: impl FnOnce() -> Option<Cow<'image, str>>, viewport: &Viewport, inner: Rect, order: &mut CanvasPaintOrder, ctx: &mut FrameworkWidgetContext<'_>) {
+/// text lines (`◻️2d` line law, sized with the map) and the `image.src` raster at the node origin. `opacity` is the record's
+/// after the scope plan, its blend the scope's; paint stays inside `window`. A stroke is at least one pixel wide.
+pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, masks: &CanvasMaskCoverage, image_key: impl FnOnce() -> Option<Cow<'image, str>>, tiles: [Option<String>; 2], opacity: f32, viewport: &Viewport, inner: Rect, window: Rect, order: &mut CanvasPaintOrder, ctx: &mut FrameworkWidgetContext<'_>) {
     use crate::canvas2d_paint::{affine_stroke_polygons, flatten, Affine, FillRule, LineCap, LineJoin, StrokeGeometry};
     let backdrop = ctx.theme.canvas_clear;
-    let opacity = layer.opacity.unwrap_or(1.0).clamp(0.0, 1.0);
-    let blend = layer.blend_mode.as_deref();
+    let blend: Option<&str> = None;
     let camera = Affine::camera(f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom), f64::from(inner.x), f64::from(inner.y), f64::from(inner.w), f64::from(inner.h));
     let clip_rect = if let Some([x, y, width, height]) = layer.clip_rect {
         if ![x, y, width, height].into_iter().all(f64::is_finite) || width <= 0.0 || height <= 0.0 {
@@ -102,30 +147,31 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, image_key: i
     };
     let polygons = layer.clip_polygons.as_deref().unwrap_or_default();
     let paths = layer.clip_paths.as_deref().unwrap_or_default();
-    let clip_bands = (!polygons.is_empty() || !paths.is_empty()).then(|| {
+    let masked: Vec<_> = layer.groups.iter().flatten().filter_map(|group| masks.get(&group.id)).collect();
+    let clip_bands = (!polygons.is_empty() || !paths.is_empty() || !masked.is_empty()).then(|| {
         let screen = polygons.iter().map(|polygon| polygon.map(|point| camera.apply(point))).collect::<Vec<_>>();
-        let rect = clip_rect.unwrap_or(inner);
+        let rect = clip_rect.unwrap_or(window);
         let bounds = [
-            f64::from(rect.x.max(inner.x)),
-            f64::from(rect.y.max(inner.y)),
-            f64::from((rect.x + rect.w).min(inner.x + inner.w)),
-            f64::from((rect.y + rect.h).min(inner.y + inner.h)),
+            f64::from(rect.x.max(window.x)),
+            f64::from(rect.y.max(window.y)),
+            f64::from((rect.x + rect.w).min(window.x + window.w)),
+            f64::from((rect.y + rect.h).min(window.y + window.h)),
         ];
-        if paths.is_empty() {
+        if paths.is_empty() && masked.is_empty() {
             super::polygon_clipping::polygon_clip_bands(&screen, bounds)
         } else {
             let fills: Vec<_> = paths.iter().map(|path| {
                 let contours = flatten(&path.segments, &camera);
                 let rule = if path.fill_rule.as_deref() == Some("evenodd") { FillRule::EvenOdd } else { FillRule::NonZero };
-                crate::canvas2d_paint::fill_trapezoids(&contours, rule, (bounds[1], bounds[3]))
-            }).collect();
+                std::borrow::Cow::Owned(crate::canvas2d_paint::fill_trapezoids(&contours, rule, (bounds[1], bounds[3])))
+            }).chain(masked.iter().map(|covered| Cow::Borrowed(covered.as_slice()))).collect();
             super::polygon_clipping::path_clip_bands(&screen, &fills, bounds)
         }
     });
     if clip_bands.as_ref().is_some_and(Vec::is_empty) {
         return;
     }
-    let mut clipped = clip_rect.or_else(|| clip_bands.as_ref().map(|_| inner)).map(|rect| CanvasPaintOrder::open(ctx.draw, rect));
+    let mut clipped = clip_rect.or_else(|| clip_bands.as_ref().map(|_| window)).map(|rect| CanvasPaintOrder::open(ctx.draw, rect));
     if let Some(bands) = clip_bands.as_deref() {
         if !ctx.draw.begin_scanline_clip(bands) {
             if let Some(clipped) = clipped {
@@ -139,9 +185,19 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, image_key: i
     let map = Affine::node(layer.transform.as_deref()).then(camera);
     let contours = flatten(layer.segments.as_deref().unwrap_or_default(), &map);
     let stroke = layer.stroke.as_ref().filter(|stroke| stroke.width.unwrap_or(1.0).is_finite() && stroke.width.unwrap_or(1.0) > 0.0);
+    let rows = (f64::from(window.y), f64::from(window.y + window.h));
+    let [fill_tile, stroke_tile] = tiles;
     if let Some(fill) = &layer.fill {
-        push_scene_path_fill(ctx.draw, ctx.theme, &contours, FillRule::of(layer.fill_rule.as_deref()), (f64::from(inner.y), f64::from(inner.y + inner.h)), fill, &map, opacity, blend, backdrop);
-        layer_order.vector();
+        if fill.kind.as_deref() == Some("pattern") {
+            if let Some(key) = fill_tile {
+                let covered = crate::canvas2d_paint::fill_trapezoids(&contours, FillRule::of(layer.fill_rule.as_deref()), rows);
+                layer_order.quad(ctx.draw);
+                super::pattern_paint::push_canvas_pattern(ctx.draw, &key, &covered, window, fill, &map, opacity);
+            }
+        } else {
+            push_scene_path_fill(ctx.draw, ctx.theme, &contours, FillRule::of(layer.fill_rule.as_deref()), rows, fill, &map, opacity, blend, backdrop);
+            layer_order.vector();
+        }
     }
     if let Some(stroke) = stroke {
         let geometry = StrokeGeometry {
@@ -154,10 +210,29 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, image_key: i
         };
         let geometry = if stroke.screen_space { geometry.screen_space(&map) } else { geometry };
         let color = canvas_apply_blend_mode(blend, backdrop, scene_paint(ctx.theme, stroke.color.as_deref(), stroke.ink.as_ref(), opacity));
-        for polygon in affine_stroke_polygons(&contours, &geometry, &map) {
-            ctx.draw.push_triangle_fan(&screen_points(&polygon), color);
+        match stroke.paint.as_ref().filter(|paint| matches!(paint.kind.as_deref(), Some("pattern" | "linearGradient" | "radialGradient" | "conicGradient"))) {
+            Some(paint) => {
+                let covered: Vec<_> = affine_stroke_polygons(&contours, &geometry, &map)
+                    .into_iter()
+                    .flat_map(|polygon| crate::canvas2d_paint::fill_trapezoids(&[crate::canvas2d_paint::Contour { points: polygon.to_vec(), closed: true }], FillRule::NonZero, rows))
+                    .collect();
+                if paint.kind.as_deref() == Some("pattern") {
+                    if let Some(key) = stroke_tile {
+                        layer_order.quad(ctx.draw);
+                        super::pattern_paint::push_canvas_pattern(ctx.draw, &key, &covered, window, paint, &map, opacity);
+                    }
+                } else {
+                    push_scene_paint(ctx.draw, ctx.theme, &covered, paint, &map, opacity, blend, backdrop);
+                    layer_order.vector();
+                }
+            }
+            None => {
+                for polygon in affine_stroke_polygons(&contours, &geometry, &map) {
+                    ctx.draw.push_triangle_fan(&screen_points(&polygon), color);
+                }
+                layer_order.vector();
+            }
         }
-        layer_order.vector();
     }
     if let Some(content) = layer.text.as_ref().and_then(|text| text.content.as_deref()).filter(|content| !content.is_empty()) {
         let face=layer.text.as_ref().expect("text content retains its explicit font face").font_family;
@@ -165,7 +240,7 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, image_key: i
         let text_scale=map.line_scale();
         let pixels = (size * text_scale) as f32;
         let paint = match &layer.fill {
-            Some(fill) if matches!(fill.kind.as_deref(), Some("linearGradient" | "radialGradient")) && !fill.stops.is_empty() => Some(canvas_gradient_color_at(&fill.stops, 0.5, opacity)),
+            Some(fill) if matches!(fill.kind.as_deref(), Some("linearGradient" | "radialGradient" | "conicGradient")) && !fill.stops.is_empty() => Some(canvas_gradient_color_at(&fill.stops, 0.5, opacity)),
             Some(fill) if fill.color.is_some() || fill.ink.is_some() => Some(scene_paint(ctx.theme, fill.color.as_deref(), fill.ink.as_ref(), opacity)),
             _ => stroke.map(|stroke| scene_paint(ctx.theme, stroke.color.as_deref(), stroke.ink.as_ref(), opacity)),
         };
@@ -188,7 +263,7 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, image_key: i
         let width = image.and_then(|image| image.width).or((layer.width != 0.0).then_some(layer.width)).unwrap_or(CANVAS_SCENE_IMAGE_EXTENT);
         let height = image.and_then(|image| image.height).or((layer.height != 0.0).then_some(layer.height)).unwrap_or(CANVAS_SCENE_IMAGE_EXTENT);
         layer_order.quad(ctx.draw);
-        ctx.draw.push_raster_quad_affine(key.as_ref(),[0.0,0.0,width as f32,height as f32],[0.0,0.0,1.0,1.0],opacity,map.0.map(|value|value as f32));
+        ctx.draw.push_raster_quad_affine(key.as_ref(),[0.0,0.0,width as f32,height as f32],image.and_then(|image| image.crop).map_or([0.0,0.0,1.0,1.0],|[x,y,across,down]| [x as f32,y as f32,(x+across) as f32,(y+down) as f32]),opacity,map.0.map(|value|value as f32));
     }
     if clip_bands.is_some() {
         ctx.draw.end_clip();
@@ -199,41 +274,61 @@ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, image_key: i
     }
 }
 
-/// 🪣️ Pushes a scene node's path fill (`fillStyleToPaint`): a solid colour as one fan per trapezoid; a linear or radial
-/// gradient (layer units) as pieces of at most a tenth of its screen extent, each coloured at its centre. A gradient whose
-/// ends coincide paints nothing, as on the platform canvas.
+/// 🪣️ Pushes a scene node's path fill (`fillStyleToPaint`) over the trapezoids of its outline.
 #[allow(clippy::too_many_arguments, reason = "one argument per resolved paint/geometry input of the scene node")]
 fn push_scene_path_fill(draw: &mut semio_ui_draw_contract::DrawList, theme: &Theme, contours: &[crate::canvas2d_paint::Contour], rule: crate::canvas2d_paint::FillRule, clip: (f64, f64), fill: &CanvasFillJson, map: &crate::canvas2d_paint::Affine, opacity: f32, blend: Option<&str>, backdrop: Rgba) {
-    let linear = match fill.kind.as_deref() {
-        Some("linearGradient") if !fill.stops.is_empty() => true,
-        Some("radialGradient") if !fill.stops.is_empty() => false,
-        _ => {
-            if fill.color.is_some() || fill.ink.is_some() {
-                let color = canvas_apply_blend_mode(blend, backdrop, scene_paint(theme, fill.color.as_deref(), fill.ink.as_ref(), opacity));
-                for trapezoid in crate::canvas2d_paint::fill_trapezoids(contours, rule, clip) {
-                    draw.push_triangle_fan(&screen_points(&trapezoid.corners()), color);
-                }
+    push_scene_paint(draw, theme, &crate::canvas2d_paint::fill_trapezoids(contours, rule, clip), fill, map, opacity, blend, backdrop);
+}
+
+/// 🌈️ Paints screen trapezoids with a fill or stroke paint: a solid colour as one fan per trapezoid; a linear, radial or
+/// conic gradient (layer units) as small pieces, each coloured at its centre. A linear or radial gradient whose ends
+/// coincide paints nothing, as on the platform canvas.
+#[allow(clippy::too_many_arguments, reason = "one argument per resolved paint/geometry input of the scene node")]
+pub(super) fn push_scene_paint(draw: &mut semio_ui_draw_contract::DrawList, theme: &Theme, trapezoids: &[crate::canvas2d_paint::Trapezoid], fill: &CanvasFillJson, map: &crate::canvas2d_paint::Affine, opacity: f32, blend: Option<&str>, backdrop: Rgba) {
+    let kind = fill.kind.as_deref().filter(|kind| matches!(*kind, "linearGradient" | "radialGradient" | "conicGradient") && !fill.stops.is_empty());
+    let Some(kind) = kind else {
+        if fill.color.is_some() || fill.ink.is_some() {
+            let color = canvas_apply_blend_mode(blend, backdrop, scene_paint(theme, fill.color.as_deref(), fill.ink.as_ref(), opacity));
+            for trapezoid in trapezoids {
+                draw.push_triangle_fan(&screen_points(&trapezoid.corners()), color);
             }
-            return;
         }
+        return;
     };
     let Some(inverse) = map.inverse() else { return };
     let (start, end, center) = ([fill.x1, fill.y1], [fill.x2, fill.y2], [fill.cx, fill.cy]);
     let span = [end[0] - start[0], end[1] - start[1]];
     let span_squared = span[0] * span[0] + span[1] * span[1];
-    if (linear && span_squared == 0.0) || (!linear && fill.r <= 0.0) {
+    if (kind == "linearGradient" && span_squared == 0.0) || (kind == "radialGradient" && fill.r <= 0.0) {
         return;
     }
-    let extent = if linear { (map.apply(end)[0] - map.apply(start)[0]).hypot(map.apply(end)[1] - map.apply(start)[1]) } else { fill.r * map.line_scale() };
-    let trapezoids = crate::canvas2d_paint::fill_trapezoids(contours, rule, clip);
+    let extent = match kind {
+        "linearGradient" => (map.apply(end)[0] - map.apply(start)[0]).hypot(map.apply(end)[1] - map.apply(start)[1]),
+        "radialGradient" => fill.r * map.line_scale(),
+        _ => 0.0,
+    };
     let area: f64 = trapezoids.iter().map(|t| ((t.top_right - t.top_left) + (t.bottom_right - t.bottom_left)).abs() * 0.5 * (t.bottom - t.top)).sum();
     let step = (extent / CANVAS_GRADIENT_BANDS as f64).max(CANVAS_GRADIENT_MIN_PIECE).max((area / CANVAS_GRADIENT_PIECE_LIMIT as f64).sqrt());
     for piece in trapezoids.iter().flat_map(|trapezoid| trapezoid.pieces(step)) {
         let local = inverse.apply(piece.center());
-        let t = if linear { ((local[0] - start[0]) * span[0] + (local[1] - start[1]) * span[1]) / span_squared } else { (local[0] - center[0]).hypot(local[1] - center[1]) / fill.r };
+        let t = match kind {
+            "linearGradient" => ((local[0] - start[0]) * span[0] + (local[1] - start[1]) * span[1]) / span_squared,
+            "radialGradient" => (local[0] - center[0]).hypot(local[1] - center[1]) / fill.r,
+            _ => canvas_conic_turn(local, center, fill.angle),
+        };
         let color = canvas_apply_blend_mode(blend, backdrop, canvas_gradient_color_at(&fill.stops, t as f32, opacity));
         draw.push_triangle_fan(&screen_points(&piece.corners()), color);
     }
+}
+
+/// 🥧️ The stop offset of `point` under a conic gradient: the turn from `angle` around `center`, in `0..1`, clockwise on
+/// screen as `createConicGradient` counts it.
+pub(super) fn canvas_conic_turn(point: [f64; 2], center: [f64; 2], angle: f64) -> f64 {
+    let (x, y) = (point[0] - center[0], point[1] - center[1]);
+    if x == 0.0 && y == 0.0 {
+        return 0.0;
+    }
+    ((y.atan2(x) - angle) / std::f64::consts::TAU).rem_euclid(1.0)
 }
 
 /// 🔡️ Scene-node text smaller than this many pixels is not painted (illegible, and it would churn the glyph atlas).

@@ -1,0 +1,41 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.solid.divisionsz",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Divisions along Z",
+      "de": "Teilungen entlang Z"
+    },
+    "reuse": {
+      "en": "Divisions along Z",
+      "de": "Teilungen entlang Z"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Mesh divisions along the height.",
+      "de": "Netzteilungen über die Höhe."
+    },
+    "reuse": {
+      "en": "Mesh divisions along the height.",
+      "de": "Netzteilungen über die Höhe."
+    }
+  },
+  "field": "divisionsZ",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "1",
+    "minimum": 1,
+    "maximum": 64,
+    "integer": true
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

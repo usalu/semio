@@ -78,6 +78,7 @@ async fn fold_excludes_edits_quarantined_by_an_unaccepted_conflict() {
         inverse: protocol::InverseMutation { schema: protocol::SchemaId("schema-f".to_string()), payload: semio_framework_value::paged::PagedBytes::<{isize::MAX as usize}>::try_from_slice(&[]).unwrap() },
         timestamp: protocol::HybridLogicalTimestamp { actor: 2, physical_ms: 100, logical: 0 },
         transaction: None, verb: None, line: None,
+        references: None,
     };
     let mut envelope = Vec::new();
     protocol::encode_envelope(&quarantined, &mut envelope);

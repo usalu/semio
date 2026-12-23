@@ -64,6 +64,7 @@ export async function registerMeasureTests(vitest: NonNullable<ImportMeta["vites
       });
       await rt.send({ kind: "selection.changed", targets: [{ kind: "vertex", id: va, editable: true }] });
       await rt.send({ kind: "selection.changed", targets: [{ kind: "vertex", id: vb, editable: true }] });
+      await rt.send({ kind: "confirm" });
       const res = rt.getSnapshot().lastResponse!;
       expect(res.ok).toBe(true);
       expect(res.data).toBe(5);
@@ -103,6 +104,7 @@ export async function registerMeasureTests(vitest: NonNullable<ImportMeta["vites
       });
       await rt.send({ kind: "selection.changed", targets: [{ kind: "vertex", id: va, editable: true }] });
       await rt.send({ kind: "selection.changed", targets: [{ kind: "vertex", id: vb, editable: true }] });
+      await rt.send({ kind: "confirm" });
       const snap = rt.getSnapshot();
       expect(snap.state).toBe("committed");
       expect(snap.capabilities.canCommit).toBe(false);
@@ -120,6 +122,7 @@ export async function registerMeasureTests(vitest: NonNullable<ImportMeta["vites
       const kernel = new BrepjsKernel() as unknown as SpatialKernel;
       const rt = createInteractionRuntime(buildAreaInteractionSpec(), { kernel, document: { model: model, nodes: [] } });
       await rt.send({ kind: "selection.changed", targets: [{ kind: "face", id: fid, editable: true }] });
+      await rt.send({ kind: "confirm" });
       expect(rt.getSnapshot().context.resolvedFaceIds).toEqual([fid]);
       await rt.send({ kind: "confirm", modifiers: {} });
       const snap = rt.getSnapshot();
@@ -161,6 +164,7 @@ export async function registerMeasureTests(vitest: NonNullable<ImportMeta["vites
         document: { model: model, nodes: [] },
       });
       await rt.send({ kind: "selection.changed", targets: [{ kind: "face", id: fid, editable: true }] });
+      await rt.send({ kind: "confirm" });
       const res = rt.getSnapshot().lastResponse!;
       expect(res.ok).toBe(true);
       expect(res.data).toBe(2.5);

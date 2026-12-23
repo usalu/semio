@@ -10,7 +10,7 @@ use semio_framework_value::{
 use semio_s_artifact_raster_raster_model::{RasterImagePayload, RasterSelectionSpan};
 use semio_s_artifact_raster_raster_mutations_pixels::{
     add_layer_asset::AddLayerAsset as AddAsset, apply_filter::ApplyFilter as Filter, fill_region::{FillRegion as Fill, RasterSeed},
-    fill_selection::FillSelection as SelectFill, paint_stroke::{PaintStroke as Stroke, RasterBrush, RasterStrokePoint},
+    fill_selection::FillSelection as SelectFill, gradient_fill::{GradientFill as Gradient, RasterGradient}, retouch_stroke::{RetouchStroke as Retouched, RasterRetouch, RasterRetouchPath}, paint_stroke::{PaintStroke as Stroke, RasterBrush, RasterStrokePoint,RasterStrokeSplit},
     write_pixel_region::WritePixelRegion as PixelWrite,
 };
 use semio_s_artifact_stdio_semio_image::schema::snapshot::{
@@ -95,8 +95,8 @@ impl Conversion {
     }
 }
 
-fn stroke_count(xs: &[f64], ys: &[f64]) -> Result<usize,ValueError> {
-    if xs.len()==ys.len() { Ok(xs.len()) }
+fn stroke_count(dx: &[i64], dy: &[i64]) -> Result<usize,ValueError> {
+    if dx.len()==dy.len() { Ok(dx.len()) }
     else { Err(ValueError::literal(ValueRefusalKind::InvalidValue,"Raster stroke needs one x and y per point")) }
 }
 
@@ -105,7 +105,9 @@ fn selection_rows(input: &RasterMutationDsl) -> Option<&[RasterSelectionSpan]> {
         RasterMutationDsl::PaintStroke { selection, .. }
         | RasterMutationDsl::FillRegion { selection, .. }
         | RasterMutationDsl::ApplyFilter { selection, .. }
-        | RasterMutationDsl::FillSelection { selection, .. } => selection.as_deref(),
+        | RasterMutationDsl::FillSelection { selection, .. }
+        | RasterMutationDsl::GradientFill { selection, .. }
+        | RasterMutationDsl::RetouchStroke { selection, .. } => selection.as_deref(),
         _=>None,
     }
 }
@@ -179,8 +181,8 @@ impl OriginalConvertedOperation for RasterMutation {
                 }
                 Ok(fixed(size_of::<Option<SemioImageSnapshot>>() + size_of::<Vec<SemioImageFrame>>() + size_of::<Vec<SemioImageMetadataEntry>>() + size_of::<Vec<u8>>()))
             }
-            PaintStroke { xs, ys, .. } => {
-                let count=stroke_count(xs,ys)?;
+            PaintStroke { dx, dy, .. } => {
+                let count=stroke_count(dx,dy)?;
                 if state.points.len()<count { vec_demand(&state.points,count) } else { Ok(output_demand()) }
             }
             WritePixelRegion { samples, runs, .. } => {
@@ -268,18 +270,20 @@ impl OriginalConvertedOperation for RasterMutation {
                     state.image = Some(asset.take_snapshot(take(&mut state.frames), take(&mut state.metadata), icc));
                 }
             }
-            PaintStroke { layer_id,target,tool,size,hardness,opacity,color,xs,ys,.. } => {
-                let count=stroke_count(xs,ys)?;
+            PaintStroke { layer_id,target,tool,size,hardness,opacity,color,dx,dy,original,opens,.. } => {
+                let count=stroke_count(dx,dy)?;
                 let index=state.points.len();
                 if demand.capacity_bytes!=0 {
                     progress.retained_capacity_bytes=reserve(&mut state.points,count,effect)?;
                 } else if index<count {
-                    state.points.push(RasterStrokePoint { x:xs[index],y:ys[index] });
+                    let [x,y]=state.points.last().map_or([0,0],RasterStrokePoint::steps);
+                    state.points.push(RasterStrokePoint::from_steps(x.saturating_add(dx[index]),y.saturating_add(dy[index])));
                 } else {
                     let brush=RasterBrush { size:*size,hardness:*hardness,opacity:*opacity,color:take(color) };
                     *output=Some(Self::PaintStroke(Stroke {
                         layer_id:take(layer_id),target:take(target),tool:take(tool),brush,
                         points:take(&mut state.points),selection:state.selection.take(),
+                        split:take(original).map(|original|RasterStrokeSplit { original,opens:opens.unwrap_or(false) }),
                     }));
                 }
             }
@@ -289,14 +293,29 @@ impl OriginalConvertedOperation for RasterMutation {
                     tolerance:*tolerance,color:take(color),selection:state.selection.take(),
                 }));
             }
-            ApplyFilter { layer_id,filter,amount,.. } => {
+            ApplyFilter { layer_id,filter,params,.. } => {
                 *output=Some(Self::ApplyFilter(Filter {
-                    layer_id:take(layer_id),filter:take(filter),amount:*amount,selection:state.selection.take(),
+                    layer_id:take(layer_id),filter:take(filter),params:std::mem::replace(params,semio_framework_value::DslValue::Null),selection:state.selection.take(),
                 }));
             }
             FillSelection { layer_id,target,color,.. } => {
                 *output=Some(Self::FillSelection(SelectFill {
                     layer_id:take(layer_id),target:take(target),color:take(color),selection:state.selection.take(),
+                }));
+            }
+            GradientFill { layer_id,target,gradient,.. } => {
+                *output=Some(Self::GradientFill(Gradient {
+                    layer_id:take(layer_id),target:take(target),
+                    gradient:RasterGradient { shape:take(&mut gradient.shape),start:gradient.start,end:gradient.end,stops:take(&mut gradient.stops),dither:gradient.dither,opacity:gradient.opacity },
+                    selection:state.selection.take(),
+                }));
+            }
+            RetouchStroke { layer_id,retouch,stroke,.. } => {
+                *output=Some(Self::RetouchStroke(Retouched {
+                    layer_id:take(layer_id),
+                    retouch:RasterRetouch { kind:take(&mut retouch.kind),offset:retouch.offset,range:take(&mut retouch.range) },
+                    stroke:RasterRetouchPath { points:take(&mut stroke.points),size:stroke.size,hardness:stroke.hardness,strength:stroke.strength },
+                    selection:state.selection.take(),
                 }));
             }
             WritePixelRegion { layer_id,target,x,y,width,height,samples,runs } => {

@@ -146,6 +146,8 @@ fn every_fit_row_installs_the_camera_the_explicit_fit_names() {
     let document = fixture();
     let rows = document["fitRows"].as_array().expect("fitRows");
     assert!(rows.len() >= 8, "the fit action needs more than a happy path");
+    let ceiling = document["fitAction"]["zoomMax"].as_f64().expect("fitAction.zoomMax");
+    assert!(close(ceiling, ui_styling::metrics::camera::FLOW_ZOOM_MAX), "the fit action is capped at the node-graph ceiling");
     for row in rows {
         let name = row["name"].as_str().expect("row name");
         let view = viewport(&row["viewport"]);
@@ -154,7 +156,8 @@ fn every_fit_row_installs_the_camera_the_explicit_fit_names() {
             assert!(expected.is_null(), "{name}: an empty graph must answer no camera");
             continue;
         };
-        let fitted = camera::fit_camera(&content, &view, camera::CONTENT_FIT_PADDING_PX);
+        let mut fitted = camera::fit_camera(&content, &view, camera::CONTENT_FIT_PADDING_PX);
+        fitted.zoom = fitted.zoom.min(ceiling);
         for (axis, got) in [("x", fitted.x), ("y", fitted.y), ("zoom", fitted.zoom)] {
             assert!(close(got, expected[axis].as_f64().expect("expected axis")), "{name}: camera {axis} {got} != {}", expected[axis]);
         }

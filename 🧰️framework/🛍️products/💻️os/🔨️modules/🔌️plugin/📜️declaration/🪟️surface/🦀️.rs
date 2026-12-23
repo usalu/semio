@@ -33,24 +33,11 @@ use semio_framework::onboarding::{IntroductionDefinition, TutorialDefinition};
 use semio_framework::{kernel::{AppEvent, HistoryPatch, InvocationResult}};
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_framework_2d_compute::EngineHandles;
-/// 🧬️ SEMANTIC-UI-CONTRACT-AND-RENDERER-FAMILY (`sdk-flip`, 26/08/20): the choke point. Every
-/// UI-bearing plugin in the fleet imports its UI vocabulary through THIS block, so flipping it
-/// here redirects all 33 at once — `ui_wgpu` leaves the guest dependency graph entirely
-/// (registrar-request: drop it from this crate's `Cargo.toml`, add `semio-ui-contract`
-/// and `semio-ui-runtime` in its place). `Ui*Node`/`UiPresence`/`UiControlNode`/
-/// `ActionDescriptor` have no drop-in replacement of the same name — see
-/// `📓️recipe-plugin.md` in this ticket's folder for the variant-by-variant mechanical
-/// translation (`UiNode::Text{..}` → `ui::text(..)`, `ActionDescriptor` → `ActionBinding`, …).
-/// `ui::*` is the contract crate's own builder DSL (`ui::stack()`, `ui::button()`, …); the bare
-/// glob brings every contract type (`Component`, `UiPatch`, `Label`, `ActionId`, …) into scope
-/// too, since this module already used every one of the old wgpu-target types unqualified.
+/// 🧬️ The UI vocabulary of every plugin surface: the contract types and the `ui` builder functions.
 use semio_ui_contract::*;
 use semio_ui_runtime::ComponentTree;
 use std::collections::HashMap;
-/// 🧵️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME: `AsyncTask`'s boxed `run` closure/future.
 use std::future::Future;
-/// 📱️ Used only by `artifact_app_laws`' spawned-task shape, so a plain `cargo check` reports it
-/// unused while `--all-targets` needs it — do not remove on the strength of that warning.
 #[allow(unused_imports)]
 use std::pin::Pin;
 use pack::snapshot::ArtifactPack;
@@ -62,22 +49,13 @@ use semio_ui_layout::layout::NamedLayout;
 use semio_ui_layout::layout::WindowEngagement;
 use semio_ui_layout::layout::WindowLayout;
 use semio_ui_layout::layout::WindowMeasure;
-/// 🗂️ `OsMediaCapability`/`ArtifactKindSpec` now live in `semio-framework-core` (both this crate and
-/// `semio-os` already depend on it) the same way the legacy format enum used to — re-exported
-/// here verbatim instead of duplicated, so `AppBuilder::artifact_kind(...)` and
-/// `semio_os`'s artifact catalog registry share one definition.
+/// 🗂️ The artifact kind definition shared by the app builder and the artifact catalog.
 use semio_framework::ArtifactKindSpec;
-/// 🎞️ The `Media`/`MediaPayload`/`MediaFingerprint`/`MediaError` value vocabulary backing
-/// `ArtifactApp::{media_ports, export_media, import_media, media_fingerprint}` — re-exported so
-/// implementers never need a direct `semio-framework-core` dependency just to satisfy this trait.
+/// 🎞️ The media values of the import and export ports.
 use semio_framework::{Media, MediaError, MediaFingerprint, MediaPayload};
-/// 💚️ `MediaClass`/`MediaType` also live in `semio-framework-core` — re-exported so callers can build
-/// `ArtifactKindSpec.media_type` and `AppBuilder::media_input(...)`/`media_output(...)` port specs
-/// without a direct `semio-framework-core` dependency.
+/// 💚️ The media classes and types of the port specifications.
 use semio_framework::{MediaClass, MediaType};
-/// 🏅️🪆️🎯️ Standards/subsets dialect vocabulary (ticket 26/08/10/STDIO-ARTIFACTS-AND-IO phase
-/// 2). Defined in `semio_framework` so plugins and the OS product
-/// share one definition without an inverted dependency; re-exported here verbatim.
+/// 🏅️ The standard and subset vocabulary shared by plugins and the OS product.
 use semio_framework_artifact_reference::{ArtifactDialect, Dialect};
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_framework_artifact_reference::SubsetId;

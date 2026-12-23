@@ -262,6 +262,7 @@ pub(super) struct GlbInstanceOutput {
     pub(super) explicit_normals: bool,
     pub(super) reflected: bool,
     pub(super) layer: u16,
+    pub(super) node: u16,
 }
 
 #[derive(Clone, Copy)]
@@ -276,6 +277,7 @@ pub(super) struct GlbLineInstance {
 #[derive(Clone, Copy)]
 pub(super) struct GlbNodePlanFrame {
     pub(super) node: u16,
+    pub(super) instance: u16,
     pub(super) parent: GlbMatrix,
     pub(super) phase: u8,
     pub(super) item: u16,
@@ -302,6 +304,7 @@ pub(super) struct GlbInstancePlanCursor {
     pub(super) has_uvs: bool,
     pub(super) has_tangents:bool,
     pub(super) has_colors: bool,
+    pub(super) node_instances: u16,
     pub(super) face_id_instances: u16,
     pub(super) vertex_id_instances: u16,
     pub(super) output_bytes: usize,

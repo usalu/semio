@@ -1,0 +1,21 @@
+{
+  "mutation": "replaceLayerCompositing",
+  "layerId": "group-a",
+  "compositing": {
+    "mask": {
+      "mode": "clip",
+      "source": "shape-b"
+    },
+    "shadow": {
+      "dx": 4.0,
+      "dy": 4.0,
+      "blur": 2.0,
+      "color": [
+        0.0,
+        0.0,
+        0.0,
+        0.5
+      ]
+    }
+  }
+}

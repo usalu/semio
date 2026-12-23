@@ -156,6 +156,48 @@ pub mod standards {
                             pub mod tests_restricts_slot_a_to_the_roof_tile;
                         }
                         #[path = "."]
+                        pub mod set_slot_pins {
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::set_slot_pins::*;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::set_slot_pins::diff;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::set_slot_pins::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🧲️set-slot-pins/🧪️tests/🧲️pins/🦀️.rs"]
+                            pub mod tests_packed_pins;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🧲️set-slot-pins/🧪️tests/🧲️pins-the-whole-solution/🦀️.rs"]
+                            pub mod tests_pins_the_whole_solution;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🧲️set-slot-pins/🧪️tests/🔀️releases-a-pin-and-keeps-the-rest/🦀️.rs"]
+                            pub mod tests_releases_a_pin_and_keeps_the_rest;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🧲️set-slot-pins/🧪️tests/⛔️refuses-a-changed-layout/🦀️.rs"]
+                            pub mod tests_refuses_a_changed_layout;
+                        }
+                        #[path = "."]
+                        pub mod replace_content {
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::replace_content::*;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::replace_content::diff;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::replace_content::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🔁️replace-content/🧪️tests/🔁️content/🦀️.rs"]
+                            pub mod tests_replaces_the_content;
+                        }
+                        #[path = "."]
+                        pub mod set_slot_restrictions {
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::*;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::diff;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::inverse;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🧱️set-slot-restrictions/🧪️tests/🧱️restrictions/🦀️.rs"]
+                            pub mod tests_packed_restrictions;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🧱️set-slot-restrictions/🧪️tests/🧱️restricts-every-slot/🦀️.rs"]
+                            pub mod tests_restricts_every_slot;
+                            #[cfg(test)]
+                            #[path = "../../../../../../🧱️set-slot-restrictions/🧪️tests/⛔️refuses-a-changed-layout/🦀️.rs"]
+                            pub mod tests_refuses_a_changed_layout;
+                        }
+                        #[path = "."]
                         pub mod create_tile {
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_tile::*;
                             pub use semio_s_artifact_wfc_2d_mut_any::standards::v1::subsets::any::schema::mutations::create_tile::diff;

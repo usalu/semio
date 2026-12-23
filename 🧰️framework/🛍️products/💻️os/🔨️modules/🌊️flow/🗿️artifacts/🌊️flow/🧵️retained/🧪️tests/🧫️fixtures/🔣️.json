@@ -81,6 +81,7 @@
       },
       {
         "kind": "cluster",
+        "params": {},
         "id": "cluster",
         "name": "Gruppe",
         "tree": {

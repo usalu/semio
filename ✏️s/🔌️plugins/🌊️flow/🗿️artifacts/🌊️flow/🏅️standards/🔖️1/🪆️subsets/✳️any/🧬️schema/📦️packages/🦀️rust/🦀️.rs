@@ -10,7 +10,8 @@ pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;
 }
 pub use crate::standards::v1::subsets::any::schema::artifact_items::{FLOW_DOCUMENT_SCHEMA};
-pub use crate::standards::v1::subsets::any::schema::artifact_items_3::{FLOW_CONTENT_ID_DOMAIN, FlowContentChild, FlowContentHashWriter, FlowWorkingScene, cache_flow_content, flow_content_child_from_digest, flow_content_child_handle, flow_content_child_handle_and_cache, flow_content_child_handle_bounded, flow_content_digest, flow_content_node_from_working, flow_content_snapshot_from_working, flow_working_scene_for_handle, widget_from_node, widget_params, working_from_flow_content_snapshot};
+pub use crate::standards::v1::subsets::any::schema::artifact_items_3::{FLOW_CONTENT_ID_DOMAIN, FlowContentChild, FlowContentHashWriter, FlowWorkingScene, apply_cluster_overlay, apply_provisional_params, cache_flow_content, cluster_body, cluster_overlay_entries, nested_overlay_key, flow_content_child_from_digest, flow_content_child_handle, flow_content_child_handle_and_cache, flow_content_child_handle_bounded, flow_content_digest, flow_content_node_from_working, flow_content_snapshot_from_working, flow_working_scene_for_handle, widget_from_node, widget_params, working_from_flow_content_snapshot};
+pub use crate::standards::v1::subsets::any::schema::annotations::{FLOW_ANNOTATION_COLORS, FLOW_COMMENT_KIND, FLOW_FRAME_KIND, annotation_param_admits, annotations_json, is_annotation_node};
 pub use crate::standards::v1::subsets::any::schema::artifact_items_4::{flow_composed_snapshot, flow_genesis_content_pack, flow_working_scene};
 
 #[path = "."]

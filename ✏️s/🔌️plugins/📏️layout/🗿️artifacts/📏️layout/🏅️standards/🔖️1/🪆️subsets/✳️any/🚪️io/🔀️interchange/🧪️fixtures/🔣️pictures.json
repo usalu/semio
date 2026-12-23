@@ -1,0 +1,15 @@
+{
+  "$comment": "What a drawing embeds for an image frame by the preview of its link: the picture of that type, else the placeholder and a warning that names the link.",
+  "cases": [
+    { "name": "no preview", "preview": null, "mime": null },
+    { "name": "not a data url", "preview": "picture.png", "mime": null },
+    { "name": "bad base64", "preview": "data:image/png;base64,@@@@", "mime": null },
+    { "name": "unsupported type", "preview": "data:image/bmp;base64,Qk0=", "mime": null },
+    { "name": "wrong signature", "preview": "data:image/png;base64,AQID", "mime": null },
+    { "name": "state missing", "preview": "data:image/png;base64,iVBORw0KGgo=", "state": "missing", "mime": null },
+    { "name": "png", "preview": "data:image/png;base64,iVBORw0KGgo=", "mime": "image/png" },
+    { "name": "jpeg", "preview": "data:image/jpeg;base64,/9j/4A==", "mime": "image/jpeg" },
+    { "name": "gif", "preview": "data:image/gif;base64,R0lGODlh", "mime": "image/gif" },
+    { "name": "svg", "preview": "data:image/svg+xml;base64,PHN2Zy8+", "mime": "image/svg+xml" }
+  ]
+}

@@ -2,9 +2,12 @@
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
 import { encodePackValue } from "@semio-tech/framework/packs";
-import { naturalFileActionV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
-import { sendNaturalFilesToActionV1 } from "./📚️natural-file-action/🟦️.ts";
+import { createHostedNaturalSourceSenderV1 } from "../../../🔌️PluginRuntime/📚️natural-source/🌐️hosted/🟦️.ts";
+import { yieldPluginUiContinuation } from "../../../🔌️PluginRuntime/⏩️continuation-yield/🟦️.ts";
+import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { naturalFileActionV1, sendNaturalFilesToActionV1 } from "./📚️natural-file-action/🟦️.ts";
 import type { Effect } from "@semio-tech/framework";
+import { preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
 import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { documentTransferNoticeCodeV1, documentLoadCancelledV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
@@ -104,7 +107,7 @@ export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef,
 }
 
 /** 📂️ Reads the files the user picks and imports them through the program's import action. */
-export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations }: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
+export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiTerminologyRef" | "showTransientNoticeRef" | "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
   readonly effect: Extract<Effect, Readonly<Record<"requestFileOpen", unknown>>>;
   readonly baseSession: ActiveSession;
   readonly core: ShellCoreAfterSpawnedSession;
@@ -149,20 +152,31 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
     }
     return;
   }
-  const fileAction = actor === null ? naturalFileActionV1(baseSession.app, importAction || "importSnapshot") : null;
-  const sender = fileAction === null ? undefined : loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle;
-  if (fileAction !== null && sender?.sendNaturalSourceAction !== undefined) {
-    const files = await requestFileSelectionV1(filter, multiple);
+  const fileAction = naturalFileActionV1(baseSession.app, importAction || "importSnapshot");
+  if (fileAction !== null) {
+    const local = actor === null ? loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle : undefined;
+    const hosted = actor === null ? undefined : effectOwner.browserActor?.crossNaturalSource;
+    const send = actor === null ? local?.sendNaturalSourceAction : hosted && createHostedNaturalSourceSenderV1({
+      cross: hosted, publish: (result) => core.publishBrowserActorResult(actor, result, effectOwner), yieldTurn: yieldPluginUiContinuation, now: () => performance.now(),
+    });
+    const files = preselectedFilesV1(effect) ?? await requestFileSelectionV1(filter, multiple);
     const transfers = core.documentTransferRef.current;
+    if (send === undefined) {
+      for (const file of files) transfers.notifyDocumentTransfer("action-file-failed", file.name, "error");
+      return;
+    }
     await sendNaturalFilesToActionV1({
       spec: fileAction, actionId: importAction || "importSnapshot", args: encodePackValue(args ?? {}), instanceId: baseSession.instanceId,
-      send: sender.sendNaturalSourceAction, files, notify: (notice, name) => transfers.notifyDocumentTransfer(notice, name, notice === "import-cancelled" ? "info" : "error"),
+      send, files, word: (told) => settledFaultNoticeV1(told, baseSession.app, uiTerminologyRef.current), show: (words) => showTransientNoticeRef.current(words.text, words.kind, words.code),
+      notify: (notice, name, options) => transfers.notifyDocumentTransfer(notice, name, notice === "import-cancelled" ? "info" : "error", options),
       track: (name) => transfers.trackDocumentTransfer(name, baseSession.pluginId),
-      current: () => isCurrentEffectOwner(effectOwner) && effectOwner.plugin === sender && effectOwner.session.instanceId === baseSession.instanceId,
+      current: () => isCurrentEffectOwner(effectOwner) && (actor === null
+        ? effectOwner.plugin === local && effectOwner.session.instanceId === baseSession.instanceId
+        : effectOwner.browserActor?.current() === true),
     });
     return;
   }
-  const selected = maxFileBytes === undefined ? undefined : await requestFileSelectionV1(filter, multiple);
+  const selected = preselectedFilesV1(effect) ?? (maxFileBytes === undefined ? undefined : await requestFileSelectionV1(filter, multiple));
   const unbounded = selected === undefined ? await requestFileOpen(filter, readAs, multiple) : [];
   const picked = selected ?? unbounded;
   if (picked.length === 0 || !isCurrentEffectOwner(effectOwner)) return;
@@ -182,14 +196,15 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
         if (!isCurrentEffectOwner(effectOwner)) throw new Error("action-owner-mismatch: selected file owner retired");
         const viewState = resolvedTargetViewState(baseSession);
         const invocation = ownedEffectInvocationV1({ ...baseSession, viewState }, action, args);
-        await core.dispatchDirectBrowserActorCommand(actor, invocation, viewState, effectOwner.inputSeq);
+        const result = await core.dispatchDirectBrowserActorCommand(actor, invocation, viewState, effectOwner.inputSeq);
+        if (result.outcome === "rejected") throw new Error(result.reason);
       };
     const status = await importOpenedFilesV1(baseSession.app, opened, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), args as Readonly<Record<string, unknown>> | undefined);
     if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
   } catch (error) {
     if (selected === undefined) throw error;
     if (error instanceof FileOpenSizeRefusalV1) {
-      transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error");
+      transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });
     } else {
       const cancelled = documentLoadCancelledV1(error, task.signal);
       transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : "import-failed", picked[0]!.name, cancelled ? "info" : "error");

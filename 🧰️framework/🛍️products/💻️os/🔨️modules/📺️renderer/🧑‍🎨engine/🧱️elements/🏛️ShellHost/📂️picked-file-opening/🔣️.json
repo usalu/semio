@@ -19,6 +19,10 @@
       "en": "“{file}” is larger than 8 MiB, the largest file that can be imported at once. Nothing was opened.",
       "de": "„{file}“ ist größer als 8 MiB, die größte Datei, die auf einmal importiert werden kann. Es wurde nichts geöffnet."
     },
+    "password-file-too-large": {
+      "en": "“{file}” is protected by a password, and a password can only be entered for files up to 8 MiB. Nothing was opened.",
+      "de": "„{file}“ ist passwortgeschützt, und ein Passwort kann nur für Dateien bis 8 MiB eingegeben werden. Es wurde nichts geöffnet."
+    },
     "owner-unavailable": {
       "en": "No editor for “{file}” is available in this workspace.",
       "de": "Für „{file}“ ist in diesem Arbeitsbereich kein Editor verfügbar."

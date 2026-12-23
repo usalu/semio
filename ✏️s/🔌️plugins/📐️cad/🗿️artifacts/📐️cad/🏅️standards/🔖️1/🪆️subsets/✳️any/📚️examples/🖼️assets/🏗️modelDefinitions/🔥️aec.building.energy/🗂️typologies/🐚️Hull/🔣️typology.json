@@ -10,7 +10,7 @@
     "native": { "en": "All external surfaces joined to a closed shell.", "de": "Alle Außenflächen, zu einer geschlossenen Schale verbunden." },
     "reuse": { "en": "All external surfaces joined to a closed shell.", "de": "Alle Außenflächen, zu einer geschlossenen Schale verbunden." }
   },
-  "actions": ["energy.energy.constructHullFrom2PointsAndHeight", "energy.energy.constructHullFromCurveAndHeight", "energy.energy.constructHullFromSurface"],
+  "actions": [],
   "interactions": ["energy.energy.constructHull"],
   "properties": ["spatial.shape.volume", "energy.heatedvolume"],
   "primitiveKinds": ["solid"]

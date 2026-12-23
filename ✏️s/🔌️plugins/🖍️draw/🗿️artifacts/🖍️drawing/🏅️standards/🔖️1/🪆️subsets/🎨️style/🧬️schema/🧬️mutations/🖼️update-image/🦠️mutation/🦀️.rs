@@ -12,9 +12,13 @@ pub struct UpdateImage {
     pub image_key: semio_framework_value::paged::PagedUtf8<{usize::MAX}>,
     pub width: f64,
     pub height: f64,
+    #[value(default,skip_serializing_if="Option::is_none")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default,skip_serializing_if="Option::is_none"))]
+    #[dsl(block)]
+    pub crop: Option<semio_s_artifact_draw_drawing_model::image_crop::DrawingImageCrop>,
 }
-pub fn update_image<Op: From<UpdateImage>>(layer_id: semio_framework_value::paged::PagedUtf8<{usize::MAX}>, image_key: semio_framework_value::paged::PagedUtf8<{usize::MAX}>, width: f64, height: f64) -> Op {
-    Op::from(UpdateImage { layer_id, image_key, width, height })
+pub fn update_image<Op: From<UpdateImage>>(layer_id: semio_framework_value::paged::PagedUtf8<{usize::MAX}>, image_key: semio_framework_value::paged::PagedUtf8<{usize::MAX}>, width: f64, height: f64, crop: Option<semio_s_artifact_draw_drawing_model::image_crop::DrawingImageCrop>) -> Op {
+    Op::from(UpdateImage { layer_id, image_key, width, height, crop })
 }
 impl<Op> protocol::MutationKind<DrawingSnapshot, Op> for UpdateImage where Op: protocol::Mutation<DrawingSnapshot, Diff = semio_s_artifact_draw_drawing_diff::DrawingDiff> + From<UpdateImage> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "update", entity: "image", kind: "update-image", record: "UpdatedImage" };

@@ -1,0 +1,18 @@
+{
+  "schema": "semio.os.mcp.notice-log.corpus/1",
+  "rule": "Each run is one committed invocation with its warnings. artifacts lists what the log then answers per artifact: every warning that starts with 'notice: ' without that prefix, oldest first; the gateway's own replacement preview notice is left out.",
+  "runs": [
+    { "artifactId": "a", "capabilityId": "note.place", "warnings": ["notice: Block placed.", "view-session"], "atMs": 1 },
+    { "artifactId": "b", "capabilityId": "note.place", "warnings": ["notice: Block platziert."], "atMs": 2 },
+    { "artifactId": "a", "capabilityId": "note.replace", "warnings": ["notice: this run replaces the whole document and its history for good"], "atMs": 3 },
+    { "artifactId": "a", "capabilityId": "note.sort", "warnings": ["notice: Already sorted."], "atMs": 4 }
+  ],
+  "artifacts": {
+    "a": [
+      { "capabilityId": "note.place", "text": "Block placed.", "atMs": 1 },
+      { "capabilityId": "note.sort", "text": "Already sorted.", "atMs": 4 }
+    ],
+    "b": [{ "capabilityId": "note.place", "text": "Block platziert.", "atMs": 2 }],
+    "c": []
+  }
+}

@@ -2,6 +2,7 @@
   "schema": "raster.document",
   "id": "linework-plate",
   "title": "Linework Plate",
+  "canvas": { "x": -256.0, "y": -256.0, "width": 512, "height": 512 },
   "layers": [
     {
       "kind": "pixel",

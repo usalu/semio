@@ -1,34 +1,32 @@
 //! 🧪️ The app transient — the solve lane, and the law that it never reaches the document.
 
-use crate::editor::wfc2d::transient::{assigned_tile, SetSolve, Wfc2dAssignment, Wfc2dTransient, Wfc2dTransientMutation};
+use crate::editor::wfc2d::transient::{packed_cells, SetSolve, Wfc2dTransient, Wfc2dTransientMutation};
 
 #[test]
 fn a_fresh_transient_holds_no_solve() {
     let transient = Wfc2dTransient::default();
-    assert!(transient.assignments.is_empty());
+    assert!(transient.cells.is_empty());
     assert!(!transient.contradiction);
-    assert_eq!(assigned_tile(&transient, "slot-a"), None);
 }
 
 /// 🏁️ `set-solve` replaces the lane wholesale and inverts back to what was there before.
 #[test]
 fn set_solve_replaces_and_inverts() {
     use protocol::ColdMutationKind;
-    let base = Wfc2dTransient { source_revision: Vec::new(), assignments: vec![Wfc2dAssignment { slot_id: "room-a".into(), tile_id: "room".into() }], contradiction: false };
-    let next = SetSolve { source_revision: Vec::new(), assignments: Vec::new(), contradiction: true };
+    let base = Wfc2dTransient { source_revision: Vec::new(), cells: "AAA=".into(), contradiction: false };
+    let next = SetSolve { source_revision: Vec::new(), cells: String::new(), contradiction: true };
     let produced = <SetSolve as ColdMutationKind<Wfc2dTransient, Wfc2dTransientMutation>>::diff(&next, &base).diff().clone();
     assert_eq!(produced.contradiction, Some(true));
-    assert_eq!(produced.assignments, Some(Vec::new()));
+    assert_eq!(produced.cells, Some(String::new()));
     let inverse = <SetSolve as ColdMutationKind<Wfc2dTransient, Wfc2dTransientMutation>>::inverse(&next, &base).expect("valid retained mutation inverse fixture");
-    assert_eq!(inverse, vec![Wfc2dTransientMutation::SetSolve(SetSolve { source_revision: Vec::new(), assignments: base.assignments, contradiction: false })]);
+    assert_eq!(inverse, vec![Wfc2dTransientMutation::SetSolve(SetSolve { source_revision: Vec::new(), cells: base.cells, contradiction: false })]);
 }
 
-/// 🔎️ The preview's only lookup finds the solved tile by slot id.
+/// 🗜️ One little-endian word per slot in slot order, 0xFFFF for an open one, and nothing at all when no slot has a tile.
 #[test]
-fn assigned_tile_finds_the_solved_row() {
-    let transient = Wfc2dTransient { source_revision: Vec::new(), assignments: vec![Wfc2dAssignment { slot_id: "corridor".into(), tile_id: "corridor".into() }], contradiction: false };
-    assert_eq!(assigned_tile(&transient, "corridor"), Some("corridor"));
-    assert_eq!(assigned_tile(&transient, "room-a"), None);
+fn packed_cells_hold_one_word_per_slot() {
+    assert_eq!(packed_cells(["a", "b"].into_iter(), ["room"].into_iter(), |slot| (slot == "a").then_some("room")), "AAD//w==");
+    assert_eq!(packed_cells(["a", "b"].into_iter(), ["room"].into_iter(), |_| None), "");
 }
 
 /// 🪪️ Portable revision cases fence cached solves even when authored slot and tile identities survive.

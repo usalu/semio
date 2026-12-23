@@ -2,7 +2,11 @@
   "mutation": "createDimension",
   "id": "dim-thickness",
   "dimension": {
-    "storey": "st-ground",
+    "on": {
+      "Storey": {
+        "storey": "st-ground"
+      }
+    },
     "anchors": [
       {
         "WallFace": {

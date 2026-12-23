@@ -9,6 +9,22 @@
       "en": "--local cannot be combined with --deep or --store.",
       "de": "--local ist nicht mit --deep oder --store kombinierbar."
     },
+    "status.held.history": {
+      "en": "NOT PUBLISHED: {count} file(s) without a base, because the committed history cannot be read (git objects missing or git too slow). Held for example: {paths}",
+      "de": "NICHT VERÖFFENTLICHT: {count} Datei(en) ohne Basis, weil die festgeschriebene Geschichte nicht lesbar ist (Git-Objekte fehlen oder Git ist zu langsam). Zurückgehalten zum Beispiel: {paths}"
+    },
+    "status.held.journal": {
+      "en": "NOT PUBLISHED: {count} file(s) without a base, because the journal of the store cannot be read. Held for example: {paths}",
+      "de": "NICHT VERÖFFENTLICHT: {count} Datei(en) ohne Basis, weil das Journal des Speichers nicht lesbar ist. Zurückgehalten zum Beispiel: {paths}"
+    },
+    "status.held.limit": {
+      "en": "Not yet published: {count} file(s) without a base wait for a later round of the check against the committed history. For example: {paths}",
+      "de": "Noch nicht veröffentlicht: {count} Datei(en) ohne Basis warten auf eine spätere Runde der Prüfung gegen die festgeschriebene Geschichte. Zum Beispiel: {paths}"
+    },
+    "status.held.unread": {
+      "en": "Not yet published: {count} file(s) hold a newer fleet version than the journal read so far and wait until it is read. For example: {paths}",
+      "de": "Noch nicht veröffentlicht: {count} Datei(en) haben einen neueren Flottenstand als das bisher gelesene Journal und warten, bis es gelesen ist. Zum Beispiel: {paths}"
+    },
     "status.local.daemon": {
       "en": "Verified local replica daemon {pid}; heartbeat age {age} ms.",
       "de": "Lokaler Replica-Daemon {pid} verifiziert; Herzschlag {age} ms alt."

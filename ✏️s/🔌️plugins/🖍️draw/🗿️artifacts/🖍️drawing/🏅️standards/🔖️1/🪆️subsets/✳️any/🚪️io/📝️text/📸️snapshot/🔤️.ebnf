@@ -23,24 +23,36 @@ layer = shape layer
      | trace layer ;
 shape layer = 'shape', layer base, 'shape-kind=', text, opt rect, opt ellipse, opt circle, opt line, opt polygon ;
 path layer = 'path', layer base, 'segments', '{', { path segment }, '}' ;
-text layer = 'text', layer base, 'x=', number, space, 'y=', number, space, 'content=', text, space, 'size=', number ;
-image layer = 'image', layer base, 'image-key=', text, space, 'width=', number, space, 'height=', number ;
+text layer = 'text', layer base, 'x=', number, space, 'y=', number, space, 'content=', text, space, 'size=', number, opt typography, opt text path ;
+opt text path = [ 'path', '{', 'layer-id=', text, space, 'start-offset=', number, space, 'side=', ( 'left' | 'right' ), '}' ] ;
+opt typography = [ 'typography', '{', [ 'align=', text ], [ space, 'box-width=', number ], [ space, 'line-height=', number ], [ space, 'letter-spacing=', number ], [ space, 'italic=', ( 'true' | 'false' ) ], '}' ] ;
+image layer = 'image', layer base, 'image-key=', text, space, 'width=', number, space, 'height=', number, opt crop ;
+opt crop = [ 'crop', '{', 'x=', number, space, 'y=', number, space, 'width=', number, space, 'height=', number, '}' ] ;
 group layer = 'group', layer base, 'children', '{', { layer }, '}' ;
 boolean layer = 'boolean', layer base, 'operation=', text, space, 'children=', string list ;
 trace layer = 'trace', layer base, 'source-key=', text, trace params block ;
 trace params block = 'params', '{', 'threshold=', number, space, 'simplify-epsilon=', number, '}' ;
 layer base = 'base', '{', 'id=', text, space, 'name=', text, space, 'visible=', bool, space, 'locked=', bool, space, 'opacity=', number, space, 'blend-mode=', text, transform block, opt attributes, '}' ;
 transform block = 'transform', '{', 'x=', number, space, 'y=', number, space, 'scale-x=', number, space, 'scale-y=', number, space, 'rotation=', number, 'rad', '}' ;
-opt attributes = [ 'attributes', '{', fill block, opt stroke, '}' ] ;
+opt attributes = [ 'attributes', '{', fill block, opt stroke, [ compositing block ], '}' ] ;
 fill block = 'fill', '{', [ fill ], '}' ;
-opt stroke = [ 'stroke', '{', 'color=', number4, space, 'width=', number, space, 'cap=', text, space, 'join=', text, opt dash, '}' ] ;
+opt stroke = [ 'stroke', '{', 'color=', number4, space, 'width=', number, space, 'cap=', text, space, 'join=', text, opt dash, stroke decoration, [ fill ], '}' ] ;
 opt dash = [ space, 'dash=', number list ] ;
+stroke decoration = [ space, 'miter-limit=', number ], [ space, 'dash-offset=', number ], [ space, 'align=', text ], [ space, 'start-arrow=', text ], [ space, 'end-arrow=', text ] ;
 fill = solid fill
      | linear gradient fill
-     | radial gradient fill ;
+     | radial gradient fill
+     | conic gradient fill
+     | pattern fill ;
 solid fill = 'solid', '{', 'color=', number4, '}' ;
 linear gradient fill = 'linearGradient', '{', 'x1=', number, space, 'y1=', number, space, 'x2=', number, space, 'y2=', number, space, 'stops', stops table, '}' ;
 radial gradient fill = 'radialGradient', '{', 'cx=', number, space, 'cy=', number, space, 'r=', number, space, 'stops', stops table, '}' ;
+conic gradient fill = 'conicGradient', '{', 'cx=', number, space, 'cy=', number, space, 'angle=', number, space, 'stops', stops table, '}' ;
+pattern fill = 'pattern', '{', 'asset=', text, space, 'width=', number, space, 'height=', number, space, 'transform=', number6, '}' ;
+compositing block = 'compositing', '{', [ mask block ], [ space, 'blur=', number ], [ shadow block ], '}' ;
+mask block = 'mask', '{', 'mode=', mask mode, [ space, 'source=', text ], '}' ;
+mask mode = 'clip' | 'alpha' | 'luminance' ;
+shadow block = 'shadow', '{', 'dx=', number, space, 'dy=', number, space, 'blur=', number, space, 'color=', number4, '}' ;
 stops table = '[', 'offset:NUM', space, 'color:NUM4', ']', '{', { stop row }, '}' ;
 stop row = number, space, number4 ;
 opt rect = [ 'rect', '{', 'x=', number, space, 'y=', number, space, 'width=', number, space, 'height=', number, '}' ] ;
@@ -62,6 +74,7 @@ arc segment = 'A', space, number, space, number, space, number, space, bool, spa
 close segment = 'Z' ;
 point = number, ',', number ;
 number4 = number, ',', number, ',', number, ',', number ;
+number6 = number, ',', number, ',', number, ',', number, ',', number, ',', number ;
 point list = '[', { point }, ']' ;
 number list = '[', { number }, ']' ;
 string list = '[', { text }, ']' ;

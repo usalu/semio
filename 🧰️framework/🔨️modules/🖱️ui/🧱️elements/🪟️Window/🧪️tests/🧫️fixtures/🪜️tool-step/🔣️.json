@@ -1,0 +1,6 @@
+{
+  "cases": [
+    { "locale": "en", "first": "Wall (W) · Click the start point", "next": "Wall (W) · Click the next point or type a length" },
+    { "locale": "de", "first": "Wand (W) · Startpunkt anklicken", "next": "Wand (W) · Nächsten Punkt anklicken oder Länge eingeben" }
+  ]
+}

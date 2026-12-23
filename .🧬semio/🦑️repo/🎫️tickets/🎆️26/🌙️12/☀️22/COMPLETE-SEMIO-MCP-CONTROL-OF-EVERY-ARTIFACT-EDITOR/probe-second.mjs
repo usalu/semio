@@ -1,0 +1,42 @@
+/** 🔬️ Follow-up probe: the built-in probe kind through the artifact, history, view and action tools, shell state read-back and change notices: node probe-second.mjs <gateway> <folder> <out.jsonl> */
+import { writeFileSync, mkdirSync } from "node:fs";
+import { openSemio } from "./mcp-client.mjs";
+import { ResourceUpdatedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
+const [gateway, folder, out] = process.argv.slice(2);
+mkdirSync(folder, { recursive: true });
+const s = await openSemio(folder, out + ".stderr.log", { gateway, startupMs: 120000 });
+const rows = [], notes = [];
+s.client.setNotificationHandler(ResourceUpdatedNotificationSchema, n => { notes.push(n.params.uri); });
+const record = async (what, args, f, n = 900) => {
+  let row;
+  try { const r = await f(); row = { what, args, result: r }; } catch (e) { row = { what, args, error: String(e.message ?? e) }; }
+  rows.push(row);
+  console.log(what, JSON.stringify(args)?.slice(0, 120), "->", (row.error ?? JSON.stringify(row.result?.structuredContent ?? row.result)).slice(0, n));
+  return row.result;
+};
+const call = (name, args = {}, n) => record(name, args, () => s.client.callTool({ name, arguments: args }, undefined, { timeout: 60000 }), n);
+const read = (uri, n) => record("read", uri, () => s.client.readResource({ uri }, { timeout: 60000 }), n);
+for (const uri of ["semio://window", "semio://ui/active-context", "semio://ui/selection", "semio://workspace/artifacts"]) await record("subscribe", uri, () => s.client.subscribeResource({ uri }));
+await call("ui_command", { command: "ui.locale.set", arguments: { locale: "de" } }, 100);
+await call("ui_focus", { windowId: "does-not-exist" });
+await call("ui_dialog_open", { dialogId: "no-such-dialog" });
+await call("ui_reveal", { anchor: "left-middle", path: ["explorer"] });
+const state = await s.client.callTool({ name: "ui_state", arguments: {} });
+const c = state.structuredContent.untrusted.content;
+console.log("state", JSON.stringify({ uiLocale: c.uiLocale, activeWindowId: c.activeWindowId, dialogStack: c.dialogStack, panels: c.panelsPath }).slice(0, 600));
+await read("semio://ui/active-context");
+await call("artifact_create", { artifactId: "probe", kind: "os.agent.probe/v1" });
+await call("artifact_open", { artifactId: "probe" });
+await call("artifact_snapshot", { artifactId: "probe" });
+await call("artifact_state", { artifactRef: "probe" }, 1500);
+await call("history_get", { artifactRef: "probe" });
+await call("view_get", { artifactRef: "probe", locale: "en" });
+await call("artifact_export", { artifactId: "probe" });
+await call("capabilities_search", { query: "probe", artifactKind: "os.agent.probe/v1" });
+await read("semio://workspace/artifacts");
+await read("semio://artifact/probe/history");
+await new Promise(done => setTimeout(done, 1500));
+rows.push({ notifications: notes });
+console.log("notifications", JSON.stringify(notes));
+writeFileSync(out, rows.map(r => JSON.stringify(r)).join("\n") + "\n");
+await s.close();

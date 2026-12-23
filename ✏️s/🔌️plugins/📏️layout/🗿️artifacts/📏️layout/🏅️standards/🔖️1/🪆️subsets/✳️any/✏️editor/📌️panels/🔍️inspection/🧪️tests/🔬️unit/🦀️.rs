@@ -85,7 +85,7 @@ fn every_demo_frame_selection_stays_within_the_surface_node_limit() {
 fn a_large_synthetic_selection_stays_within_the_surface_node_limit() {
     let mut snapshot = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::build_demo_layout_snapshot();
     let template = snapshot.pages[0].frames.clone();
-    snapshot.pages[0].frames = (0..400).map(|index| { let mut frame = template[index % template.len()].clone(); let name = format!("synthetic-{index}"); match &mut frame { Frame::Rect { id, .. } | Frame::Text { id, .. } | Frame::Image { id, .. } => *id = name }; frame }).collect();
+    snapshot.pages[0].frames = (0..400).map(|index| { let mut frame = template[index % template.len()].clone(); let name = format!("synthetic-{index}"); match &mut frame { Frame::Rect { id, .. } | Frame::Text { id, .. } | Frame::Image { id, .. } | Frame::Card { id, .. } => *id = name }; frame }).collect();
     let stories = snapshot.stories.clone();
     snapshot.stories = (0..120).map(|index| { let mut story = stories[index % stories.len()].clone(); story.id = format!("synthetic-story-{index}"); story }).collect();
     let layers = snapshot.pages[0].layers.clone();

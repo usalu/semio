@@ -53,6 +53,7 @@ semio-framework-value-derive = { workspace = true }
 semio-s-artifact-stdio-png = { workspace = true }
 semio-s-artifact-stdio-semio-image = { workspace = true }
 semio-s-artifact-stdio-txt = { workspace = true }
+semio-s-artifact-wfc-2d-schema = { path = "../../../../🧬️schema/📦️packages/🦀️rust" }
 semio-s-plugin-wfc-engine = { workspace = true }
 semio-s-wfc-sqlite-bitmap = { workspace = true }
 serde = { workspace = true }

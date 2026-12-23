@@ -1,0 +1,31 @@
+{
+  "tree": {
+    "neurons": [
+      { "id": "series", "kind": "list.series", "params": { "count": 5 } },
+      { "id": "shuffle", "kind": "list.shuffle" },
+      { "id": "sort", "kind": "list.sort" },
+      { "id": "size", "kind": "list.size" }
+    ],
+    "synapses": [
+      { "id": "s1", "from": "series", "to": "shuffle", "fromPort": "series", "toPort": "list" },
+      { "id": "s2", "from": "shuffle", "to": "sort", "fromPort": "shuffled", "toPort": "list" },
+      { "id": "s3", "from": "series", "to": "size", "fromPort": "series", "toPort": "list" },
+      { "id": "s4", "from": "series", "to": "sort", "fromPort": "series", "toPort": "key" }
+    ]
+  },
+  "positions": { "series": [0, 0], "shuffle": [220, 0], "sort": [440, 0], "size": [220, 120] },
+  "catalogue": {
+    "extensions": [
+      {
+        "id": "list",
+        "name": "List",
+        "translations": { "list.template.order": { "name": { "en": "Order", "de": "Ordnen" }, "summary": { "en": "Sorts a series", "de": "Sortiert eine Reihe" } } },
+        "templates": [
+          { "id": "list.template.order", "treeJson": "{\"neurons\":[{\"id\":\"series\",\"kind\":\"list.series\"}],\"synapses\":[]}" },
+          { "id": "list.template.unnamed", "treeJson": "{\"neurons\":[{\"id\":\"series\",\"kind\":\"list.series\"}],\"synapses\":[]}" },
+          { "id": "list.template.empty", "treeJson": "{\"neurons\":[],\"synapses\":[]}" }
+        ]
+      }
+    ]
+  }
+}

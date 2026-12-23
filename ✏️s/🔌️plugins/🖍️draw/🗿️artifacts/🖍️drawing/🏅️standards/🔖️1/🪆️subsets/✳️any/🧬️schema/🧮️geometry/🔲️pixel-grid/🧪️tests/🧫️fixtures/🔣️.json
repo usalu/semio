@@ -1,0 +1,13 @@
+{
+  "lines": [
+    { "low": -1.5, "high": 2.25, "zoom": 8, "lines": [-1, 0, 1, 2] },
+    { "low": 3, "high": 5, "zoom": 20, "lines": [3, 4, 5] },
+    { "low": 0, "high": 100, "zoom": 7.9, "lines": [] },
+    { "low": 0.2, "high": 0.8, "zoom": 16, "lines": [] }
+  ],
+  "frames": [
+    { "box": [0.5, -0.5, 10.2, 3], "maximum": 1000, "frame": [0, -1, 11, 4] },
+    { "box": [2, 2, 2, 2], "maximum": 1000, "frame": [2, 2, 1, 1] },
+    { "box": [0, 0, 5000, 5000], "maximum": 16777216, "frame": null }
+  ]
+}

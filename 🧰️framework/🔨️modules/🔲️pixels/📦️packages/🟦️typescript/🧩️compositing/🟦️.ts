@@ -1,3 +1,3 @@
 /** 🧩️ Public entry `@semio-tech/framework-pixels-ts/compositing`: the explicit surface that importers outside the module use. */
-export { CompositeJob, inverse } from "../../../🧩️compositing/🟦️.ts";
-export type { CompositeAffine, CompositeBlend, CompositeLayer } from "../../../🧩️compositing/🟦️.ts";
+export { CompositeJob, EffectFilterJob, effectSpread, inverse, MAX_EFFECT_DEVIATION } from "../../../🧩️compositing/🟦️.ts";
+export type { CompositeAffine, CompositeBlend, CompositeEffect, CompositeLayer, Effect } from "../../../🧩️compositing/🟦️.ts";

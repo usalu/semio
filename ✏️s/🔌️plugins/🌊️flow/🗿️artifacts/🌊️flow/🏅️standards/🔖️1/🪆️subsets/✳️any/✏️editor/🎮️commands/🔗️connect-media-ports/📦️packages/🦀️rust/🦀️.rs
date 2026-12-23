@@ -9,7 +9,7 @@ use semio_framework_artifact_playbook_playbook as playbook;
 pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;
 }
-pub use semio_s_artifact_flow_flow_schema::{flow_composed_snapshot, working_from_flow_content_snapshot};
+pub use semio_s_artifact_flow_flow_schema::{flow_composed_snapshot, flow_content_node_from_working, working_from_flow_content_snapshot};
 
 #[path = "🪞️mirror/🦀️.rs"]
 mod mirror;

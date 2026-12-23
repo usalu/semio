@@ -61,7 +61,7 @@ fn paged_native_drawing_snapshot_retirement_keeps_original_variants_and_exact_gr
         DrawingRetirementOwner::Mutation(DrawingMutation::RenameLayer(RenameLayer { layer_id: "native-owner".into(), new_name: "Grüße\0🧬".into() })),
         DrawingRetirementOwner::Layer(layer),
         DrawingRetirementOwner::Fill(FillStyle::LinearGradient { x1: 0.0, y1: 0.0, x2: 1.0, y2: 1.0, stops: vec![GradientStop { offset: 0.5, color: [0.1, 0.2, 0.3, 1.0] }].into() }),
-        DrawingRetirementOwner::Stroke(StrokeStyle { color: [0.1, 0.2, 0.3, 1.0], width: 2.0, cap: semio_s_artifact_draw_drawing_model::stroke::StrokeCap::Round, join: semio_s_artifact_draw_drawing_model::stroke::StrokeJoin::Bevel, dash: Some(vec![1.0, 2.0].into()) }),
+        DrawingRetirementOwner::Stroke(StrokeStyle { color: [0.1, 0.2, 0.3, 1.0], width: 2.0, cap: semio_s_artifact_draw_drawing_model::stroke::StrokeCap::Round, join: semio_s_artifact_draw_drawing_model::stroke::StrokeJoin::Bevel, dash: Some(vec![1.0, 2.0].into()), miter_limit: None, dash_offset: None, align: None, start_arrow: None, end_arrow: None, paint: None }),
         DrawingRetirementOwner::String(PagedUtf8::try_from_str(&"Grüße\0🧬".repeat(1000)).unwrap()),
         DrawingRetirementOwner::Segments(PagedList::default()),
         DrawingRetirementOwner::SegmentCollections(PagedList::try_from_iter([PagedList::<PathSegment, {usize::MAX}>::default()]).unwrap()),

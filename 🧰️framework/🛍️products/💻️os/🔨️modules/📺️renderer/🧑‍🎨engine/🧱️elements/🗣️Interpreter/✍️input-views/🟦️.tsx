@@ -64,6 +64,7 @@ import { dispatchControlTrigger as dispatchTrigger, type UiControlCompletion, ty
 import { blurCommitsV1, restoreFocusAfterCommitV1 } from "../../🎯️focus-return/🟦️.ts";
 import { selectOptionDomId } from "../🎛️control-port/label-target.ts";
 import { DraftPreviewLane } from "../🔍️draft-preview/🟦️.ts";
+import { RecentSwatches, Swatch, recordRecentColor } from "../🎨️swatches/🟦️.tsx";
 
 //#region 🔖️UiInterpreter
 //#region ComponentRenderers
@@ -226,6 +227,8 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   };
   const draftConflictLabel = useLabel("ui.host.inputDraftConflict");
   const draftDiscardLabel = useLabel("ui.host.inputDraftDiscard");
+  const recentColorLabel = useLabel("ui.host.recentColor");
+  const documentColorLabel = useLabel("ui.host.documentColor");
   const factor = component.kind === "number" ? (component.displayFactor ?? null) : null;
   const mountedValue = useSyncExternalStore(context.controls.subscribe, () => context.controls.value(record), () => context.controls.value(record));
   const lastValue = useRef("");
@@ -314,6 +317,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       return;
     }
     setRefusal(null);
+    if (component.kind === "color") recordRecentColor(raw);
     if (commitOnBlur) { commitDraft(raw); return; }
     const value: UiValue = typeof number === "number" ? toUiValue(number) : toUiValue(raw);
     if (continuous) {
@@ -396,6 +400,9 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       </PopoverContent>
     </Popover>
   </> : null;
+  if (component.kind === "color" && component.commit === "swatch") {
+    return <Swatch color={component.value} label={documentColorLabel} disabled={context.controls.disabled(record)} onPick={(color) => { recordRecentColor(color); dispatchTrigger(context, record, "commit", toUiValue(color)); }} />;
+  }
   if (component.kind === "longText") {
     return (<>
       <Textarea
@@ -456,7 +463,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   );
   const field = (
     <span className="relative flex w-full min-w-0">
-      {input}
+      {component.kind === "color" ? <span className="flex w-full min-w-0 flex-col">{input}<RecentSwatches label={recentColorLabel} disabled={context.controls.disabled(record)} onPick={commitValue} /></span> : input}
       {completion ? <ul id={completionListId} role="listbox" aria-label={provider === "xlsx-formula-de" ? "Funktionsvorschläge" : "Function suggestions"} className="absolute left-0 top-full z-50 max-h-48 overflow-auto bg-background text-foreground shadow-md">
         {completion.candidates.map((name, index) => <li id={`${completionListId}-${index}`} key={name} role="option" aria-selected={index === Math.min(completionIndex, completion.candidates.length - 1)} className={index === Math.min(completionIndex, completion.candidates.length - 1) ? "bg-accent" : undefined} onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); const field = document.getElementById(controlDomId(context, record)); if (field instanceof HTMLInputElement) acceptCompletion(field, name); }}>{name}</li>)}
       </ul> : null}

@@ -1,6 +1,6 @@
 import type { ShootingDrawingPatch } from "../🟦️.ts";
 /** 🎥️ Shooting direct-mutation discriminated union. */
-import type { ShootingAsset, ShootingCamera, ShootingSavedCamera, ShootingShot } from "../📸️snapshot/🟦️.ts";
+import type { ShootingAsset, ShootingCamera, ShootingSavedCamera, ShootingSection, ShootingShot } from "../📸️snapshot/🟦️.ts";
 
 /** 🌱 Brings a new asset into existence (append-only apply). */
 export interface CreateAsset {
@@ -184,6 +184,17 @@ export interface SetShotAutoFit {
   autoFit: boolean | null;
 }
 
+export interface SetShotSheet {
+  id: string;
+  resolution: number | null;
+  scale: number | null;
+}
+
+export interface SetShotSection {
+  id: string;
+  section: ShootingSection | null;
+}
+
 export interface PatchShotCamera {
   shotId: string;
   field: "projection" | "zoom" | "fov" | "eyeX" | "eyeY" | "eyeZ" | "targetX" | "targetY" | "targetZ" | "upX" | "upY" | "upZ";
@@ -235,4 +246,6 @@ export type ShootingMutation =
   | ({ mutation: "changeSceneMaterialRoughness" } & ChangeSceneMaterialRoughness)
   | ({ mutation: "setShotDrawing" } & SetShotDrawing)
   | ({ mutation: "patchShotCamera" } & PatchShotCamera)
-  | ({ mutation: "setShotAutoFit" } & SetShotAutoFit);
+  | ({ mutation: "setShotAutoFit" } & SetShotAutoFit)
+  | ({ mutation: "setShotSheet" } & SetShotSheet)
+  | ({ mutation: "setShotSection" } & SetShotSection);

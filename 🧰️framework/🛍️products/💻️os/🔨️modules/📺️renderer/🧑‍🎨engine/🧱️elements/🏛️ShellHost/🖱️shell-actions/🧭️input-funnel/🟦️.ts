@@ -1,3 +1,4 @@
+import { announceV1, historyAnnouncementV1 } from "../../../📢️announce/🟦️.ts";
 import { prepareWorkflowPluginV1 } from "../../⚡️host-effects/🎯️replay-shell-command-effect/🔁️workflow/🟦️.ts";
 import { withMountedScenePagingV1 } from "../../../🔌️PluginRuntime/🚚️scene-paging/🟦️.ts";
 import { appOwnsCommand, invocationPluginIdV1 } from "../../📨️window-invocation/🟦️.ts";
@@ -21,7 +22,13 @@ import { appFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-
 import { checkinSubmitMessageV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { FRAMEWORK_CHECKIN_CONTROLLER_ID, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { requestFileOpen } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
-import { isWorkspaceClipboardAction, pasteActionWithRetainedFragment, readOwnedSystemClipboardText } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { externalTextFragment, fragmentTextLane, isWorkspaceClipboardAction, pasteActionWithRetainedFragment, readOwnedSystemClipboardText, settledSystemClipboardPublication } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
+import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, pastedMediaImportEffectV1, readClipboardMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, takePastedMediaV1, type MediaClipboardNoticeV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
+import { mediaPasteTakesTextV1, SVG_MEDIA_TYPE_V1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🧭️route/🟦️.ts";
+import { pasteSurfacePointV1 } from "../../../🛠️ShellHelpers/📍️surface-point/🟦️.ts";
+import { documentTransferNoticeTextV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { droppedSizeV1, planDroppedFilesV1, type DroppedPointV1 } from "../../🛬️natural-file-drop/🧩️placement/🟦️.ts";
 import { abortExtensionRequestsForActor, isDeclaredSurfaceCancelAction } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { OPERATION_ALREADY_FINISHED_CODE_V1, operationDocumentCancellationTargetV1, typedOperationCancellationOwnerIsCurrentV1 } from "../../🏁️operation-settle/🟦️.ts";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../🗄️shell-uri-documents/🟦️.ts";
@@ -94,20 +101,76 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
   const targetOwner = { pluginId: dispatchTarget.targetSession.pluginId, appId: dispatchTarget.targetSession.app.id };
   const clipboard = declaredProgramCommandV1(addressed, { pluginId: targetOwner.pluginId, app: dispatchTarget.targetSession.app }) !== null && isWorkspaceClipboardAction(addressed, targetOwner);
   if (clipboard && clipboardWindowIsCurrent?.() === false) return refuse("owner-mismatch", "clipboard command outlived its original window");
+  const [dropped] = takePastedMediaV1((addressed.args as Readonly<Record<string, unknown>> | null | undefined)?.[DROPPED_FILE_ARG]) ?? [];
+  if (dropped !== undefined) {
+    const port = fileDropPortV1(dispatchTarget.targetSession.app, dropped);
+    if (port?.action !== addressed.action) return refuse("undeclared-action", `${addressed.action}: takes no dropped ${dropped.name}`);
+    await applyHostEffects([droppedFileImportEffectV1(port, dropped)], dispatchTarget.targetSession, undefined, captureEffectOwner(dispatchTarget.targetSession, actionOrigin, entry.provenance.inputSeq));
+    return applied();
+  }
   const retainedFragment = clipboard ? clipboardFragmentRef.current : undefined;
   let systemText: string | undefined;
-  if (clipboard && addressed.action === "paste" && !(addressed.args !== null && typeof addressed.args === "object" && "systemText" in addressed.args)) {
+  let pasted = addressed;
+  if (clipboard && addressed.action === "paste") {
+    const carried = (addressed.args !== null && typeof addressed.args === "object" ? addressed.args : {}) as Readonly<Record<string, unknown>>;
+    const ports = mediaClipboardPortsV1(dispatchTarget.targetSession.app);
+    const userPaste = entry.provenance.origin === "user" || entry.provenance.origin === "gesture";
     const owner = captureEffectOwner(dispatchTarget.targetSession, actionOrigin, entry.provenance.inputSeq);
     const window = dispatchTarget.hostWindowId;
     const originalWindow = window !== undefined && core.mountedWindowIdsRef.current.has(window) ? window : undefined;
-    const read = await readOwnedSystemClipboardText(() =>
-      isCurrentEffectOwner(owner) && clipboardWindowIsCurrent?.() !== false
-      && (originalWindow === undefined || core.mountedWindowIdsRef.current.has(originalWindow)),
-    );
-    if (read.kind === "stale") return refuse("owner-mismatch", "clipboard read outlived its original document or window");
-    systemText = read.text;
+    const current = () => isCurrentEffectOwner(owner) && clipboardWindowIsCurrent?.() !== false
+      && (originalWindow === undefined || core.mountedWindowIdsRef.current.has(originalWindow));
+    const notify = (notice: MediaClipboardNoticeV1) => showTransientNoticeRef.current(mediaClipboardNoticeTextV1(notice, uiLocaleRef.current), "warning", mediaClipboardNoticeCodeV1(notice));
+    let files = takePastedMediaV1(carried[SYSTEM_MEDIA_ARG]);
+    let text = typeof carried.systemText === "string" ? carried.systemText : undefined;
+    if (files === undefined && text === undefined && carried.fragment === undefined) {
+      if (ports.length === 0) {
+        const read = await readOwnedSystemClipboardText(current);
+        if (read.kind === "stale") return refuse("owner-mismatch", "clipboard read outlived its original document or window");
+        systemText = read.text;
+      } else if (userPaste && await settledSystemClipboardPublication()) {
+        const read = await readClipboardMediaV1();
+        if (!current()) return refuse("owner-mismatch", "clipboard read outlived its original document or window");
+        if (read.kind === "refused") notify(read.reason);
+        else {
+          files = read.files;
+          text = systemText = read.text;
+        }
+      }
+    }
+    if (files !== undefined && !mediaPasteTakesTextV1(ports, fragmentTextLane(retainedFragment), text, files.length, retainedFragment !== undefined)) {
+      const routed = await routeMediaFilesV1(ports, files);
+      if (!current()) return refuse("owner-mismatch", "clipboard read outlived its original document or window");
+      for (const { file, maximumBytes } of routed.refused) showTransientNoticeRef.current(documentTransferNoticeTextV1("import-size-limit", file.name, uiLocaleRef.current, maximumBytes), "warning", MEDIA_SIZE_REFUSED_CODE_V1);
+      if (routed.groups.length === 0 && routed.refused.length === 0) {
+        notify("paste-type");
+        return applied();
+      }
+      for (const { name } of routed.unrouted) showTransientNoticeRef.current(documentTransferNoticeTextV1("action-file-failed", name, uiLocaleRef.current), "warning", "shell.documentTransfer.action-file-failed");
+      if (routed.groups.length === 0) return applied();
+      const place = carried[SYSTEM_MEDIA_PLACE_ARG] as DroppedPointV1 | undefined;
+      const point = place ?? pasteSurfacePointV1(originalWindow);
+      const single = routed.groups.filter((entry) => entry.port.maximumCount === undefined).flatMap((entry) => entry.files.map((file) => ({ file, port: entry.port })));
+      const steps = place !== undefined
+        ? single.map((entry) => ({ kind: "import" as const, file: entry.file, args: place }))
+        : await planDroppedFilesV1(single.map((entry) => entry.file), point, droppedSizeV1, ports.some((port) => port.mimeTypes.includes(SVG_MEDIA_TYPE_V1)));
+      const imports = [
+        ...routed.groups.filter((entry) => entry.port.maximumCount !== undefined).map((entry) => ({ port: entry.port, files: entry.files, args: point })),
+        ...steps.flatMap((step) => step.kind === "import" ? [{ port: single.find((entry) => entry.file === step.file)!.port, files: [step.file], args: step.args }] : []),
+      ];
+      for (const { port, files: group, args } of imports) {
+        if (!current()) return refuse("owner-mismatch", "clipboard read outlived its original document or window");
+        await applyHostEffects([pastedMediaImportEffectV1(port, group, args)], dispatchTarget.targetSession, undefined, owner);
+      }
+      const markup = steps.find((step) => step.kind === "paste");
+      if (markup === undefined) return applied();
+      if (!current()) return refuse("owner-mismatch", "clipboard read outlived its original document or window");
+      const { [SYSTEM_MEDIA_ARG]: _media, [SYSTEM_MEDIA_PLACE_ARG]: _place, systemText: _text, ...base } = carried;
+      const [first, ...more] = markup.texts;
+      pasted = { ...addressed, args: { ...base, fragment: externalTextFragment(first!, more), ...(markup.position === undefined ? {} : { position: markup.position, anchor: markup.anchor }) } };
+    }
   }
-  const action = clipboard ? pasteActionWithRetainedFragment(addressed, retainedFragment, systemText) : addressed;
+  const action = clipboard ? pasteActionWithRetainedFragment(pasted, retainedFragment, systemText) : pasted;
   if (hostMode && action.action === "spawnApp" && action.controllerId === hostControllerId) {
     const args = action.args as { pluginId?: unknown; appId?: unknown; x?: unknown; y?: unknown } | undefined;
     const target = dispatchTarget.targetSession;
@@ -229,6 +292,8 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     if (propagateFailure) throw error;
     return outcome;
   }
+  const spokenHistory = historyAnnouncementV1(action.action, uiLocale);
+  if (spokenHistory) announceV1(spokenHistory);
   const historyCommand = action.commandAddress && declaredProgramCommandV1(action, { pluginId: targetSession.pluginId, app: targetSession.app });
   const undoOutcome = !action.commandAddress || (historyCommand && programVerbV1(action) === "undo") ? routeRemoteUndo({ inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, action: { ...action, action: programVerbV1(action) }, targetSession, documentActorOwnsHistory: directBrowserActor !== null, refuse, applied }) : undefined;
   if (undoOutcome !== undefined) return undoOutcome;

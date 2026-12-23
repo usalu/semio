@@ -1,0 +1,408 @@
+{
+ "viewport": [
+  400,
+  300
+ ],
+ "gestures": [
+  {
+   "name": "a click zooms in and keeps the point",
+   "camera": [
+    10,
+    20,
+    1
+   ],
+   "press": [
+    300,
+    75
+   ],
+   "moves": [],
+   "alt": false,
+   "release": [
+    300,
+    75
+   ],
+   "expected": [
+    60,
+    -17.5,
+    2
+   ]
+  },
+  {
+   "name": "a jitter below the threshold is still a click",
+   "camera": [
+    10,
+    20,
+    1
+   ],
+   "press": [
+    300,
+    75
+   ],
+   "moves": [
+    [
+     302,
+     76
+    ]
+   ],
+   "alt": false,
+   "release": [
+    301,
+    76
+   ],
+   "expected": [
+    60,
+    -17.5,
+    2
+   ]
+  },
+  {
+   "name": "alt-click zooms out and keeps the point",
+   "camera": [
+    10,
+    20,
+    1
+   ],
+   "press": [
+    300,
+    75
+   ],
+   "moves": [],
+   "alt": true,
+   "release": [
+    300,
+    75
+   ],
+   "expected": [
+    -90,
+    95,
+    0.5
+   ]
+  },
+  {
+   "name": "an alt drag zooms out at the press",
+   "camera": [
+    10,
+    20,
+    1
+   ],
+   "press": [
+    300,
+    75
+   ],
+   "moves": [
+    [
+     350,
+     125
+    ]
+   ],
+   "alt": true,
+   "release": [
+    350,
+    125
+   ],
+   "expected": [
+    -90,
+    95,
+    0.5
+   ]
+  },
+  {
+   "name": "a rectangle fills the view",
+   "camera": [
+    0,
+    0,
+    1
+   ],
+   "press": [
+    200,
+    150
+   ],
+   "moves": [
+    [
+     300,
+     200
+    ]
+   ],
+   "alt": false,
+   "release": [
+    300,
+    225
+   ],
+   "expected": [
+    50,
+    37.5,
+    4
+   ]
+  },
+  {
+   "name": "a rectangle dragged up and left",
+   "camera": [
+    0,
+    0,
+    2
+   ],
+   "press": [
+    300,
+    225
+   ],
+   "moves": [],
+   "alt": false,
+   "release": [
+    200,
+    150
+   ],
+   "expected": [
+    25,
+    18.75,
+    8
+   ]
+  },
+  {
+   "name": "a wide rectangle is bounded by its width",
+   "camera": [
+    0,
+    0,
+    1
+   ],
+   "press": [
+    0,
+    150
+   ],
+   "moves": [],
+   "alt": false,
+   "release": [
+    400,
+    160
+   ],
+   "expected": [
+    0,
+    5,
+    1
+   ]
+  },
+  {
+   "name": "a flat drag is bounded by its length",
+   "camera": [
+    0,
+    0,
+    1
+   ],
+   "press": [
+    100,
+    150
+   ],
+   "moves": [],
+   "alt": false,
+   "release": [
+    300,
+    150
+   ],
+   "expected": [
+    0,
+    0,
+    2
+   ]
+  },
+  {
+   "name": "zooming in stops at the largest zoom",
+   "camera": [
+    0,
+    0,
+    24
+   ],
+   "press": [
+    200,
+    150
+   ],
+   "moves": [],
+   "alt": false,
+   "release": [
+    200,
+    150
+   ],
+   "expected": [
+    0,
+    0,
+    32
+   ]
+  },
+  {
+   "name": "zooming out stops at the smallest zoom",
+   "camera": [
+    0,
+    0,
+    0.08
+   ],
+   "press": [
+    200,
+    150
+   ],
+   "moves": [],
+   "alt": true,
+   "release": [
+    200,
+    150
+   ],
+   "expected": [
+    0,
+    0,
+    0.05
+   ]
+  }
+ ],
+ "keys": [
+  {
+   "name": "enter and alt-enter zoom at the centre",
+   "camera": [
+    10,
+    20,
+    1
+   ],
+   "steps": [
+    {
+     "key": "Enter",
+     "shift": false,
+     "alt": false,
+     "locale": "en",
+     "kind": "camera",
+     "text": "Zoom 200 %",
+     "rect": null,
+     "cameraAfter": [
+      10,
+      20,
+      2
+     ]
+    },
+    {
+     "key": "Enter",
+     "shift": false,
+     "alt": true,
+     "locale": "de",
+     "kind": "camera",
+     "text": "Vergrößerung 100 %",
+     "rect": null,
+     "cameraAfter": [
+      10,
+      20,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shift-arrows size a rectangle and enter zooms to it",
+   "camera": [
+    0,
+    0,
+    1
+   ],
+   "steps": [
+    {
+     "key": "ArrowRight",
+     "shift": true,
+     "alt": false,
+     "locale": "en",
+     "kind": "consumed",
+     "rect": [
+      90,
+      75,
+      220,
+      150
+     ],
+     "text": "Zoom area 90, 75, width 220, height 150"
+    },
+    {
+     "key": "ArrowLeft",
+     "shift": true,
+     "alt": false,
+     "locale": "en",
+     "kind": "consumed",
+     "rect": [
+      100,
+      75,
+      200,
+      150
+     ],
+     "text": "Zoom area 100, 75, width 200, height 150"
+    },
+    {
+     "key": "ArrowRight",
+     "shift": false,
+     "alt": false,
+     "locale": "de",
+     "kind": "consumed",
+     "rect": [
+      120,
+      75,
+      200,
+      150
+     ],
+     "text": "Zoombereich 120, 75, Breite 200, Höhe 150"
+    },
+    {
+     "key": "Enter",
+     "shift": false,
+     "alt": false,
+     "locale": "en",
+     "kind": "camera",
+     "text": "Zoom 200 %",
+     "rect": null,
+     "cameraAfter": [
+      20,
+      0,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "escape drops the rectangle",
+   "camera": [
+    0,
+    0,
+    1
+   ],
+   "steps": [
+    {
+     "key": "Escape",
+     "shift": false,
+     "alt": false,
+     "locale": "en",
+     "kind": "ignored",
+     "rect": null
+    },
+    {
+     "key": "ArrowDown",
+     "shift": true,
+     "alt": false,
+     "locale": "en",
+     "kind": "consumed",
+     "rect": [
+      100,
+      65,
+      200,
+      170
+     ],
+     "text": "Zoom area 100, 65, width 200, height 170"
+    },
+    {
+     "key": "Escape",
+     "shift": false,
+     "alt": false,
+     "locale": "de",
+     "kind": "consumed",
+     "rect": null,
+     "text": "Zoombereich verworfen"
+    },
+    {
+     "key": "a",
+     "shift": false,
+     "alt": false,
+     "locale": "en",
+     "kind": "ignored",
+     "rect": null
+    }
+   ]
+  }
+ ]
+}

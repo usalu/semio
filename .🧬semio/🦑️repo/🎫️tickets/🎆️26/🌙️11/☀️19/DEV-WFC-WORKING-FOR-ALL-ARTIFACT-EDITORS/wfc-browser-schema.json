@@ -1,0 +1,893 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "window",
+        "surface",
+        "read",
+        "id",
+        "needsSolve"
+      ],
+      "properties": {
+        "window": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "read": {
+          "enum": [
+            "canvas",
+            "selection"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "\\{key\\}"
+        },
+        "needsSolve": {
+          "type": "boolean"
+        }
+      }
+    },
+    "form": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "args"
+      ],
+      "properties": {
+        "action": {
+          "type": "string",
+          "pattern": "^[a-z][a-z-]*$"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "inspector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root",
+        "keys",
+        "states",
+        "pin",
+        "toggle",
+        "release",
+        "keep",
+        "collapse",
+        "pinnedSummary",
+        "pinLabel"
+      ],
+      "properties": {
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "keys": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "count",
+            "entropy"
+          ],
+          "properties": {
+            "state": {
+              "type": "string",
+              "minLength": 1
+            },
+            "count": {
+              "type": "string",
+              "minLength": 1
+            },
+            "entropy": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "states": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "open",
+            "pinned",
+            "restricted",
+            "collapsed",
+            "contradiction"
+          ],
+          "properties": {
+            "open": {
+              "$ref": "#/definitions/text"
+            },
+            "pinned": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "en",
+                "de"
+              ],
+              "properties": {
+                "en": {
+                  "const": "Pinned"
+                },
+                "de": {
+                  "const": "Angeheftet"
+                }
+              }
+            },
+            "restricted": {
+              "$ref": "#/definitions/text"
+            },
+            "collapsed": {
+              "$ref": "#/definitions/text"
+            },
+            "contradiction": {
+              "$ref": "#/definitions/text"
+            },
+            "decided": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        },
+        "pin": {
+          "type": "string",
+          "pattern": "\\{tile\\}"
+        },
+        "toggle": {
+          "type": "string",
+          "pattern": "\\{tile\\}"
+        },
+        "release": {
+          "type": "string",
+          "minLength": 1
+        },
+        "keep": {
+          "type": "string",
+          "minLength": 1
+        },
+        "collapse": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pinnedSummary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pinLabel": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant",
+        "port",
+        "editor",
+        "preview",
+        "views",
+        "heading",
+        "inspector",
+        "examples",
+        "handExample",
+        "contradictionExample",
+        "author",
+        "keep",
+        "history",
+        "multi",
+        "graph",
+        "pinnedTree",
+        "layout",
+        "marquee",
+        "keyboard",
+        "authorForms",
+        "workload",
+        "graphStatus",
+        "drag"
+      ],
+      "properties": {
+        "variant": {
+          "enum": [
+            "bitmap",
+            "grid2d",
+            "wfc2d",
+            "grid3d",
+            "wfc3d"
+          ]
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1024
+        },
+        "editor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preview": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "views": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/definitions/view"
+          }
+        },
+        "heading": {
+          "$ref": "#/definitions/text"
+        },
+        "inspector": {
+          "$ref": "#/definitions/inspector"
+        },
+        "examples": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "directory",
+            "ids"
+          ],
+          "properties": {
+            "directory": {
+              "type": "string",
+              "minLength": 1
+            },
+            "ids": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "handExample": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contradictionExample": {
+          "type": "string",
+          "minLength": 1
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1
+        },
+        "keep": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "verb"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "command"
+                },
+                "verb": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "key"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "row"
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        },
+        "history": {
+          "$ref": "#/definitions/form"
+        },
+        "multi": {
+          "$ref": "#/definitions/text"
+        },
+        "graph": {
+          "type": "boolean"
+        },
+        "pinnedTree": {
+          "type": "boolean"
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "size",
+            "constants"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "pixels",
+                "grid",
+                "fit",
+                "volume",
+                "orbit"
+              ]
+            },
+            "size": {
+              "type": "string",
+              "minLength": 1
+            },
+            "constants": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "file",
+                  "pattern"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "pattern": {
+                    "type": "string",
+                    "pattern": "\\("
+                  }
+                }
+              }
+            }
+          }
+        },
+        "marquee": {
+          "enum": [
+            "rectangle",
+            "surface",
+            null
+          ]
+        },
+        "keyboard": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "mask",
+            "depth"
+          ],
+          "properties": {
+            "family": {
+              "enum": [
+                "grid",
+                "graph"
+              ]
+            },
+            "mask": {
+              "type": "boolean"
+            },
+            "depth": {
+              "type": "boolean"
+            }
+          }
+        },
+        "authorForms": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/form"
+          }
+        },
+        "workload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "axes",
+            "floor"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "pattern": "^[a-z][a-z-]*$"
+            },
+            "axes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "floor": {
+              "type": "integer",
+              "minimum": 256
+            }
+          }
+        },
+        "graphStatus": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "line",
+                "last",
+                "phases",
+                "states",
+                "pinned",
+                "collapsed",
+                "decided",
+                "contradiction",
+                "slots"
+              ],
+              "properties": {
+                "line": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "last": {
+                  "$ref": "#/definitions/text"
+                },
+                "phases": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "idle",
+                    "solving",
+                    "paused",
+                    "finished",
+                    "contradiction"
+                  ],
+                  "properties": {
+                    "idle": {
+                      "$ref": "#/definitions/text"
+                    },
+                    "solving": {
+                      "$ref": "#/definitions/text"
+                    },
+                    "paused": {
+                      "$ref": "#/definitions/text"
+                    },
+                    "finished": {
+                      "$ref": "#/definitions/text"
+                    },
+                    "contradiction": {
+                      "$ref": "#/definitions/text"
+                    }
+                  }
+                },
+                "states": {
+                  "type": "array",
+                  "minItems": 3,
+                  "items": {
+                    "$ref": "#/definitions/text"
+                  }
+                },
+                "pinned": {
+                  "$ref": "#/definitions/text"
+                },
+                "collapsed": {
+                  "$ref": "#/definitions/text"
+                },
+                "decided": {
+                  "$ref": "#/definitions/text"
+                },
+                "contradiction": {
+                  "$ref": "#/definitions/text"
+                },
+                "slots": {
+                  "$ref": "#/definitions/text"
+                }
+              }
+            }
+          ]
+        },
+        "drag": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "select",
+                "lasso"
+              ],
+              "properties": {
+                "select": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "lasso": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "timeoutMs",
+    "pauseHoldMs",
+    "maxSteps",
+    "steps",
+    "panels",
+    "runStates",
+    "variants",
+    "chords",
+    "commands"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.wfc.browser-acceptance/v2"
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "maximum": 120000
+    },
+    "pauseHoldMs": {
+      "type": "integer",
+      "minimum": 500
+    },
+    "maxSteps": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 64
+    },
+    "steps": {
+      "const": [
+        106,
+        101,
+        107,
+        102
+      ]
+    },
+    "panels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact",
+        "inspection",
+        "toolRun"
+      ],
+      "properties": {
+        "artifact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inspection": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toolRun": {
+          "type": "string",
+          "minLength": 1
+        },
+        "history": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "runStates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "running",
+        "paused",
+        "aborted",
+        "finalized",
+        "ready",
+        "failed"
+      ],
+      "properties": {
+        "running": {
+          "$ref": "#/definitions/text"
+        },
+        "paused": {
+          "$ref": "#/definitions/text"
+        },
+        "aborted": {
+          "$ref": "#/definitions/text"
+        },
+        "finalized": {
+          "$ref": "#/definitions/text"
+        },
+        "ready": {
+          "$ref": "#/definitions/text"
+        },
+        "failed": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "variants": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "$ref": "#/definitions/variant"
+      }
+    },
+    "chords": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "collapse",
+        "keep",
+        "release",
+        "all",
+        "mask",
+        "deeper",
+        "shallower",
+        "unboundOnGrids",
+        "grid",
+        "graph"
+      ],
+      "properties": {
+        "collapse": {
+          "const": "shift+enter"
+        },
+        "keep": {
+          "const": "shift+k"
+        },
+        "release": {
+          "const": "shift+u"
+        },
+        "all": {
+          "const": "mod+a"
+        },
+        "mask": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deeper": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shallower": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unboundOnGrids": {
+          "const": [
+            "enter",
+            "p"
+          ]
+        },
+        "grid": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "first",
+            "move",
+            "extend",
+            "pin",
+            "delete",
+            "backspace"
+          ],
+          "properties": {
+            "first": {
+              "type": "string",
+              "minLength": 1
+            },
+            "move": {
+              "type": "string",
+              "minLength": 1
+            },
+            "extend": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pin": {
+              "type": "string",
+              "minLength": 1
+            },
+            "delete": {
+              "type": "string",
+              "minLength": 1
+            },
+            "backspace": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "graph": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pin",
+            "neighbours",
+            "connected"
+          ],
+          "properties": {
+            "pin": {
+              "type": "string",
+              "minLength": 1
+            },
+            "neighbours": {
+              "type": "string",
+              "minLength": 1
+            },
+            "connected": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "commands": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grid",
+        "graph"
+      ],
+      "properties": {
+        "grid": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "collapse",
+            "keep",
+            "release",
+            "all",
+            "first",
+            "move",
+            "extend",
+            "pin",
+            "delete",
+            "backspace",
+            "mask",
+            "deeper",
+            "shallower"
+          ],
+          "properties": {
+            "collapse": {
+              "type": "string",
+              "minLength": 1
+            },
+            "keep": {
+              "type": "string",
+              "minLength": 1
+            },
+            "release": {
+              "type": "string",
+              "minLength": 1
+            },
+            "all": {
+              "type": "string",
+              "minLength": 1
+            },
+            "first": {
+              "type": "string",
+              "minLength": 1
+            },
+            "move": {
+              "type": "string",
+              "minLength": 1
+            },
+            "extend": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pin": {
+              "type": "string",
+              "minLength": 1
+            },
+            "delete": {
+              "type": "string",
+              "minLength": 1
+            },
+            "backspace": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mask": {
+              "type": "string",
+              "minLength": 1
+            },
+            "deeper": {
+              "type": "string",
+              "minLength": 1
+            },
+            "shallower": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "graph": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "collapse",
+            "keep",
+            "release",
+            "pin",
+            "neighbours",
+            "connected"
+          ],
+          "properties": {
+            "collapse": {
+              "type": "string",
+              "minLength": 1
+            },
+            "keep": {
+              "type": "string",
+              "minLength": 1
+            },
+            "release": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pin": {
+              "type": "string",
+              "minLength": 1
+            },
+            "neighbours": {
+              "type": "string",
+              "minLength": 1
+            },
+            "connected": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,256 @@
+{
+  "layers": [
+    {
+      "id": "below",
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            10
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "fill": {
+        "kind": "solid",
+        "color": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "above",
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            10
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        5,
+        5
+      ],
+      "fill": {
+        "kind": "solid",
+        "color": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "outline",
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            10
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "transform": [
+        2,
+        0,
+        0,
+        2,
+        30,
+        0
+      ],
+      "stroke": {
+        "width": 2
+      }
+    },
+    {
+      "id": "overlay:x",
+      "role": "overlay",
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            10
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        60,
+        0
+      ],
+      "fill": {
+        "kind": "solid",
+        "color": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "tolerance": 1,
+  "probes": [
+    {
+      "at": [
+        2,
+        2
+      ],
+      "hit": "below"
+    },
+    {
+      "at": [
+        7,
+        7
+      ],
+      "hit": "above"
+    },
+    {
+      "at": [
+        30,
+        10
+      ],
+      "hit": "outline"
+    },
+    {
+      "at": [
+        40,
+        10
+      ],
+      "hit": null
+    },
+    {
+      "at": [
+        65,
+        5
+      ],
+      "hit": null
+    },
+    {
+      "at": [
+        100,
+        100
+      ],
+      "hit": null
+    }
+  ]
+}

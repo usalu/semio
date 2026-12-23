@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/framework/pixels/compositing.json",
   "title": "Pixel Compositing",
-  "description": "Straight RGBA8 sRGB, bottom-to-top isolated groups. Matrix [a,b,c,d,e,f] maps local pixel edges to parent coordinates. Masks multiply alpha after layer/group evaluation; adjustments preserve backdrop alpha. Output is unpublished until completion. Logical cancellation retains private compiled commands, tile buffers and unpublished pixels for consuming work-granted retirement. Shared source/mask bytes and published pixels remain unchanged. Each retirement unit removes one fixed-shape command or numeric tile buffer owner; collection headers and final fixed state have separate units. This structural contract does not bound allocation bytes or allocator destruction latency.",
+  "description": "Straight RGBA8 sRGB, bottom-to-top isolated groups. A clipping layer paints atop the alpha of the nearest non-clipping layer below it in the same group; that base and its clipped layers form one group which takes the base's opacity and blend, and hides with it. Matrix [a,b,c,d,e,f] maps local pixel edges to parent coordinates. Masks multiply alpha after layer/group evaluation; adjustments preserve backdrop alpha. Output is unpublished until completion. Logical cancellation retains private compiled commands, tile buffers and unpublished pixels for consuming work-granted retirement. Shared source/mask bytes and published pixels remain unchanged. Each retirement unit removes one fixed-shape command or numeric tile buffer owner; collection headers and final fixed state have separate units. This structural contract does not bound allocation bytes or allocator destruction latency.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -155,11 +155,17 @@
                 "hue",
                 "saturation",
                 "color",
-                "luminosity"
+                "luminosity",
+                "maskAlpha",
+                "maskLuminance"
               ]
             },
             "visible": {
               "type": "boolean"
+            },
+            "clipping": {
+              "type": "boolean",
+              "default": false
             },
             "transform": {
               "type": "array",
@@ -223,11 +229,17 @@
                 "hue",
                 "saturation",
                 "color",
-                "luminosity"
+                "luminosity",
+                "maskAlpha",
+                "maskLuminance"
               ]
             },
             "visible": {
               "type": "boolean"
+            },
+            "clipping": {
+              "type": "boolean",
+              "default": false
             },
             "transform": {
               "type": "array",
@@ -255,6 +267,25 @@
               "maxItems": 1024,
               "items": {
                 "$ref": "#/$defs/Layer"
+              }
+            },
+            "effect": {
+              "type": "object",
+              "required": ["blur"],
+              "additionalProperties": false,
+              "properties": {
+                "blur": { "type": "number", "minimum": 0, "maximum": 4096 },
+                "shadow": {
+                  "type": "object",
+                  "required": ["dx", "dy", "blur", "color"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "dx": { "type": "number" },
+                    "dy": { "type": "number" },
+                    "blur": { "type": "number", "minimum": 0, "maximum": 4096 },
+                    "color": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number", "minimum": 0, "maximum": 1 } }
+                  }
+                }
               }
             }
           }
@@ -295,11 +326,17 @@
                 "hue",
                 "saturation",
                 "color",
-                "luminosity"
+                "luminosity",
+                "maskAlpha",
+                "maskLuminance"
               ]
             },
             "visible": {
               "type": "boolean"
+            },
+            "clipping": {
+              "type": "boolean",
+              "default": false
             },
             "transform": {
               "type": "array",
@@ -331,6 +368,79 @@
               "type": "number",
               "minimum": -1,
               "maximum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "opacity",
+            "blend",
+            "visible",
+            "transform",
+            "mask",
+            "kind",
+            "effect"
+          ],
+          "properties": {
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "blend": {
+              "enum": [
+                "normal",
+                "multiply",
+                "screen",
+                "overlay",
+                "darken",
+                "lighten",
+                "colorDodge",
+                "colorBurn",
+                "hardLight",
+                "softLight",
+                "difference",
+                "exclusion",
+                "hue",
+                "saturation",
+                "color",
+                "luminosity",
+                "maskAlpha",
+                "maskLuminance"
+              ]
+            },
+            "visible": {
+              "type": "boolean"
+            },
+            "clipping": {
+              "type": "boolean",
+              "default": false
+            },
+            "transform": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 6,
+              "maxItems": 6
+            },
+            "mask": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/Mask"
+                }
+              ]
+            },
+            "kind": {
+              "const": "effect"
+            },
+            "effect": {
+              "$ref": "semio.pixels.adjust/v1#/$defs/effect"
             }
           }
         }

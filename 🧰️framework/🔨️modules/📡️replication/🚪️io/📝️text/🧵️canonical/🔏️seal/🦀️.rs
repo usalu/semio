@@ -5,6 +5,11 @@ use semio_framework_pack_json::{ArtifactCanonicalJsonTree,ArtifactCanonicalJsonT
 use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind,retirement::{RetireOwned,controlled::ControlledRetirement},retained_clone::{RetainedCloneRef,RetainedCloneSource,OriginalEffectReply,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
 use std::mem::size_of;
 
+/// 📐️ The most canonical bytes one edit holds: commit refuses above it and a sealer checkpoint restores up to it.
+pub const CANONICAL_EDIT_MAXIMUM_BYTES:u64=16*1024*1024;
+/// 🚧️ The refusal reason of an edit over [`CANONICAL_EDIT_MAXIMUM_BYTES`], equal to the Store's fault code.
+pub const CANONICAL_EDIT_TOO_LARGE:&str="sync.edit-too-large";
+
 fn refusal(reason:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,reason)}
 fn copy(bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()}}
 fn admitted(demand:RetirementDemand,grant:RetainedCloneGrant)->bool{grant.maximum_items>0&&demand.copy_bytes<=grant.maximum_copy_bytes&&demand.capacity_bytes<=grant.maximum_capacity_bytes&&demand.release_bytes<=grant.maximum_release_bytes&&demand.depth<=grant.maximum_depth}
@@ -155,7 +160,7 @@ impl<M:RetireOwned+ArtifactCanonicalJsonTree> ArtifactCanonicalEditSealCursor<M>
     progress.retained_capacity_bytes=progress.retained_capacity_bytes.saturating_add(step_progress.retained_capacity_bytes);
     progress.released_bytes=progress.released_bytes.saturating_add(step_progress.released_bytes);
     if step.written_bytes!=0{
-     if self.phase==Phase::Count{self.length=self.length.checked_add(step.written_bytes as u64).ok_or_else(||refusal("seal canonical length overflow"))?;if self.buffered{self.page_length+=step.written_bytes;if !tree.terminal_is_empty()&&SEAL_PAGE_BYTES-self.page_length<SEAL_FLUSH_MARGIN_BYTES{self.buffered=false;self.page_length=0;}}}
+     if self.phase==Phase::Count{self.length=self.length.checked_add(step.written_bytes as u64).ok_or_else(||refusal("seal canonical length overflow"))?;if self.length>CANONICAL_EDIT_MAXIMUM_BYTES{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,CANONICAL_EDIT_TOO_LARGE).into());}if self.buffered{self.page_length+=step.written_bytes;if !tree.terminal_is_empty()&&SEAL_PAGE_BYTES-self.page_length<SEAL_FLUSH_MARGIN_BYTES{self.buffered=false;self.page_length=0;}}}
      else{self.page_length+=step.written_bytes;if SEAL_PAGE_BYTES-self.page_length<SEAL_FLUSH_MARGIN_BYTES{self.hash_pending=true;}}
     }
     if tree.terminal_is_empty()||effect.actual().is_some(){break;}
@@ -200,7 +205,7 @@ impl<M:RetireOwned+ArtifactCanonicalJsonTree> ArtifactCanonicalEditSealCursor<M>
      progress.retained_capacity_bytes=progress.retained_capacity_bytes.saturating_add(step_progress.retained_capacity_bytes);
      progress.released_bytes=progress.released_bytes.saturating_add(step_progress.released_bytes);
      if !self.closing&&step.written_bytes!=0{
-      if self.phase==Phase::Count{self.length=self.length.checked_add(step.written_bytes as u64).ok_or_else(||refusal("seal canonical length overflow"))?;if self.buffered{self.page_length+=step.written_bytes;if !tree.terminal_is_empty()&&SEAL_PAGE_BYTES-self.page_length<SEAL_FLUSH_MARGIN_BYTES{self.buffered=false;self.page_length=0;}}}
+      if self.phase==Phase::Count{self.length=self.length.checked_add(step.written_bytes as u64).ok_or_else(||refusal("seal canonical length overflow"))?;if self.length>CANONICAL_EDIT_MAXIMUM_BYTES{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,CANONICAL_EDIT_TOO_LARGE).into());}if self.buffered{self.page_length+=step.written_bytes;if !tree.terminal_is_empty()&&SEAL_PAGE_BYTES-self.page_length<SEAL_FLUSH_MARGIN_BYTES{self.buffered=false;self.page_length=0;}}}
       else{self.page_length+=step.written_bytes;if SEAL_PAGE_BYTES-self.page_length<SEAL_FLUSH_MARGIN_BYTES{self.hash_pending=true;}}
      }
      if tree.terminal_is_empty()||effect.actual().is_some(){break;}

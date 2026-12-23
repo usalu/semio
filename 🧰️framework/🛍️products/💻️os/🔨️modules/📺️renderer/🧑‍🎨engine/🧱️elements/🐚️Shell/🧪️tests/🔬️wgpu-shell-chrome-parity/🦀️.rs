@@ -29,4 +29,6 @@ include!("🛟️safe-area-and-incoming-layout/🦀️.rs");
 
 include!("🎯️focus-window-of-kind/🦀️.rs");
 
+include!("🕸️node-graph-chrome/🦀️.rs");
+
 include!("🎯️focus-row-control/🦀️.rs");

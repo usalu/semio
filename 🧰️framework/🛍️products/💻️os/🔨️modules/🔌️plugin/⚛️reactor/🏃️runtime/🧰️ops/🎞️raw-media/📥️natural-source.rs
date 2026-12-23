@@ -24,28 +24,14 @@ pub(super) fn drive<PA: PluginApp>(
     match events.as_ref() {
         Some(Event::NaturalSourcePrepare(_) | Event::NaturalSourceControl(_)) => {
             if page.is_some() { return Err(reactor_close_fault("natural source control shares a fixed-page turn").into()); }
+            runtime.guest_lifetimes.try_borrow_mut().map_err(|_| reactor_close_fault("natural source lifetime is busy"))?.take_natural_source_pages();
             return Ok(Some(drive_control(runtime, events, closing, cx)?.unwrap_or(CommandIngressStatus::Idle)));
         }
         _ => {}
     }
-    if let Some((cursor, _)) = page.as_ref().filter(|(cursor, _)| cursor.kind == NATURAL_SOURCE_COMMAND_KIND) {
-        let cursor = cursor.clone();
-        let Some(key) = runtime.live_instance_key(cursor.instance).ok().filter(|_| !closing.contains(&cursor.instance)) else {
-            let result = funded_fault(&cursor, b"plugin.natural-source-instance-closed", cx)?;
-            return Ok(Some(result.unwrap_or(CommandIngressStatus::Backpressure(cursor))));
-        };
-        let answer = with_slot(runtime, cursor.instance, cx, |slot, app, cx| {
-            let Some(loan) = slot.natural_source.as_ref().map(|source| source.loan()) else {
-                return funded_fault(&cursor, b"plugin.natural-source-unissued", cx);
-            };
-            let fresh = app.natural_source_capability().is_some();
-            funded_ack(Some(loan), 0, cx, |cx| {
-                let result = slot.receive_natural_source_page(key, fresh, page, cx)?;
-                Ok(Some(fields(cursor.owner, cursor.seq, cursor.metadata, Phase::Page, Some(cursor.page_index), result)))
-            })
-        })?.flatten();
-        return Ok(Some(answer.unwrap_or(CommandIngressStatus::Backpressure(cursor))));
-    }
+    let staged = runtime.guest_lifetimes.try_borrow_mut().map_err(|_| reactor_close_fault("natural source lifetime is busy"))?
+        .take_natural_source_pages();
+    if !staged.is_empty() { return Ok(Some(receive_pages(runtime, staged, closing, cx)?)); }
     if events.is_some() || page.is_some() { return Ok(None); }
     let instance = runtime.guest_lifetimes.try_borrow_mut().map_err(|_| reactor_close_fault("natural source lifetime is busy"))?
         .next_natural_source_poll(closing);
@@ -57,19 +43,68 @@ pub(super) fn drive<PA: PluginApp>(
         let seq = source.sequence();
         let cancel = source.cancellation_pending();
         let complete = source.completion_pending();
-        funded_ack(Some(loan), 0, cx, |cx| {
+        let attached = source.notice_length();
+        funded_ack(Some(loan), 0, attached, cx, |cx| {
             if cancel || complete {
                 if complete && !app.natural_source_format_closed() { return Ok(None); }
                 let source = slot.natural_source.as_mut().expect("selected natural source");
                 if cancel && !source.retire(app.natural_source_format_closed(), cx)? { return Ok(None); }
-                Ok(source.terminal_receipt(cx)?.map(|result| fields(u64::from(instance), seq, loan.extent,
-                    if cancel { Phase::Cancel } else { Phase::Complete }, None, result)))
+                Ok(source.terminal_receipt(cx)?.map(|result| {
+                    let mut receipt = fields(u64::from(instance), seq, loan.extent, if cancel { Phase::Cancel } else { Phase::Complete }, None, result);
+                    receipt.notice = if cancel { None } else { source.notice() };
+                    receipt
+                }))
             } else {
-                let page = slot.poll_natural_source_page(key, app.natural_source_capability().is_some(), cx)?;
+                let page = slot.poll_natural_source_page(key, app.accepts_natural_pages(), cx)?;
                 Ok(page.map(|index| fields(u64::from(instance), seq, loan.extent, Phase::Page, Some(index), NaturalSourceStatus::Accepted)))
             }
         })
     })?.flatten())
+}
+
+/// 📚️ Takes the staged pages in order until the turn's grant ends and answers one cumulative receipt.
+fn receive_pages<PA: PluginApp>(
+    runtime: &PluginRuntime<PA>, staged: Vec<(CommandPageCursor, Vec<u8>)>, closing: &[u32], cx: &mut StepContext<'_>,
+) -> Result<CommandIngressStatus, OriginalTurnFailure> {
+    let cursor = staged[0].0.clone();
+    let Some(key) = runtime.live_instance_key(cursor.instance).ok().filter(|_| !closing.contains(&cursor.instance)) else {
+        let result = funded_fault(&cursor, b"plugin.natural-source-instance-closed", cx)?;
+        return Ok(result.unwrap_or(CommandIngressStatus::Backpressure(cursor)));
+    };
+    let answer = with_slot(runtime, cursor.instance, cx, |slot, app, cx| {
+        let Some(loan) = slot.natural_source.as_ref().map(|source| source.loan()) else {
+            return funded_fault(&cursor, b"plugin.natural-source-unissued", cx);
+        };
+        let fresh = app.accepts_natural_pages();
+        funded_ack(Some(loan), 0, 0, cx, |cx| {
+            let mut accepted = None;
+            let mut stopped = None;
+            for (header, bytes) in staged {
+                if header.instance != cursor.instance { break; }
+                let index = header.page_index;
+                let mut incoming = Some((header, bytes));
+                let result = slot.receive_natural_source_page(key, fresh, &mut incoming, cx)?;
+                if result != NaturalSourceStatus::Pending {
+                    stopped = Some((index, result));
+                    break;
+                }
+                match slot.poll_natural_source_page(key, fresh, cx)? {
+                    Some(index) => accepted = Some(index),
+                    None => {
+                        stopped = Some((index, NaturalSourceStatus::Pending));
+                        break;
+                    }
+                }
+            }
+            let (index, result) = match (accepted, stopped) {
+                (Some(index), None | Some((_, NaturalSourceStatus::Retry))) => (index, NaturalSourceStatus::Accepted),
+                (_, Some(stopped)) => stopped,
+                (None, None) => (cursor.page_index, NaturalSourceStatus::Retry),
+            };
+            Ok(Some(fields(cursor.owner, cursor.seq, cursor.metadata, Phase::Page, Some(index), result)))
+        })
+    })?.flatten();
+    Ok(answer.unwrap_or(CommandIngressStatus::Backpressure(cursor)))
 }
 
 /// 🫴 Advances one sealed natural format owner under the same authenticated command Source.
@@ -103,22 +138,32 @@ fn drive_control<PA: PluginApp>(
         Event::NaturalSourcePrepare(offer) => {
             let instance = offer.instance_id;
             let owner = u64::from(instance);
-            let release = declaration_capacity(&offer.declaration);
+            let release = declaration_capacity(&offer.declaration) + offer.action.as_ref().map_or(0, |action| action.id.capacity() + action.args.capacity());
             let request = NaturalSourceOffer { declaration: declaration(&offer.declaration), extent: offer.extent };
             let result = match runtime.live_instance_key(instance).ok().filter(|_| !closing.contains(&instance)) {
                 Some(key) => with_slot(runtime, instance, cx, |slot, app, cx| {
-                    let Some(shape) = app.natural_source_capability() else {
-                        return funded_ack(None, release, cx, |_| Ok(Some(fields(owner, offer.seq, offer.extent, Phase::Prepare, None, NaturalSourceStatus::Refused))));
+                    let shape = match offer.action.as_ref() {
+                        Some(action) => app.file_action_capability(&action.id, &offer.declaration.extension, &offer.declaration.media_type),
+                        None => app.natural_source_capability(),
+                    };
+                    let Some(shape) = shape else {
+                        return funded_ack(None, release, 0, cx, |_| Ok(Some(fields(owner, offer.seq, offer.extent, Phase::Prepare, None, NaturalSourceStatus::Refused))));
                     };
                     let reserve = NaturalSourceLoan { operation: NaturalSourceOperation { operation: 1, generation: key.lifetime.guest_lifetime, instance }, declaration: shape.0, extent: offer.extent };
-                    funded_ack(Some(reserve), release, cx, |cx| {
-                        let (result, loan) = slot.prepare_natural_source(key, offer.seq, request, cx)?;
+                    funded_ack(Some(reserve), release, 0, cx, |cx| {
+                        let (result, loan) = match offer.action {
+                            Some(_) => slot.prepare_file_action(key, offer.seq, request, shape.0, shape.1, cx)?,
+                            None => slot.prepare_natural_source(key, offer.seq, request, cx)?,
+                        };
+                        if result == NaturalSourceStatus::Accepted {
+                            app.retain_file_action(offer.action.as_ref().map(|action| (action.id.clone(), action.args.clone())));
+                        }
                         let mut receipt = fields(owner, offer.seq, offer.extent, Phase::Prepare, None, result);
                         receipt.loan = loan.map(wire_loan).transpose()?;
                         Ok(Some(receipt))
                     })
                 })?.flatten(),
-                None => funded_ack(None, release, cx, |_| Ok(Some(fields(owner, offer.seq, offer.extent, Phase::Prepare, None, NaturalSourceStatus::Stale))))?,
+                None => funded_ack(None, release, 0, cx, |_| Ok(Some(fields(owner, offer.seq, offer.extent, Phase::Prepare, None, NaturalSourceStatus::Stale))))?,
             };
             if result.is_some() { input.take(); }
             Ok(result)
@@ -135,13 +180,18 @@ fn drive_control<PA: PluginApp>(
             let live = runtime.live_instance_key(instance).ok().filter(|_| !closing.contains(&instance));
             let result = if let (Some(key), Some(offer)) = (live, offer) {
                 with_slot(runtime, instance, cx, |slot, app, cx| {
-                    funded_ack(None, 0, cx, |cx| {
-                        let result = slot.control_natural_source(key, app.natural_source_capability().is_some(), app.natural_source_format_closed(), control, offer, cx)?;
-                        Ok(emit(result))
+                    let attached = slot.natural_source.as_ref().map_or(0, |source| source.notice_length());
+                    funded_ack(None, 0, attached, cx, |cx| {
+                        let result = slot.control_natural_source(key, app.accepts_natural_pages(), app.natural_source_format_closed(), control, offer, cx)?;
+                        let mut receipt = emit(result);
+                        if phase == Phase::Complete && matches!(result, NaturalSourceStatus::Accepted | NaturalSourceStatus::Refused) {
+                            if let Some(receipt) = receipt.as_mut() { receipt.notice = slot.natural_source.as_ref().and_then(|source| source.notice()); }
+                        }
+                        Ok(receipt)
                     })
                 })?.flatten()
             } else {
-                funded_ack(None, 0, cx, |_| Ok(emit(NaturalSourceStatus::Stale)))?
+                funded_ack(None, 0, 0, cx, |_| Ok(emit(NaturalSourceStatus::Stale)))?
             };
             if let Some(CommandIngressStatus::NaturalSourceAck(mut ack)) = result {
                 let Event::NaturalSourceControl(event) = input.take().expect("paid natural source control receipt") else { unreachable!() };
@@ -172,10 +222,10 @@ fn funded_fault(
 }
 
 fn funded_ack(
-    reserve: Option<NaturalSourceLoan<'static>>, released_bytes: usize, cx: &mut StepContext<'_>,
+    reserve: Option<NaturalSourceLoan<'static>>, released_bytes: usize, attached: usize, cx: &mut StepContext<'_>,
     step: impl FnOnce(&mut StepContext<'_>) -> Result<Option<NaturalSourceWireAck>, OriginalTurnFailure>,
 ) -> Result<Option<CommandIngressStatus>, OriginalTurnFailure> {
-    let strings = reserve.map_or(0, loan_bytes);
+    let strings = reserve.map_or(0, loan_bytes) + attached;
     let progress = RetainedCloneProgress {
         copied_items: 1, copied_bytes: size_of::<Option<Event>>() + size_of::<NaturalSourceWireAck>() + strings,
         retained_capacity_bytes: strings, released_bytes,
@@ -201,7 +251,8 @@ fn funded_ack(
         ack.loan = reserve.map(wire_loan).transpose()?;
     }
     cx.consume_retained(RetainedCloneProgress {
-        retained_capacity_bytes: ack.loan.as_ref().map_or(0, |loan| loan.operation_id.capacity() + loan.generation.capacity() + declaration_capacity(&loan.declaration)),
+        retained_capacity_bytes: ack.loan.as_ref().map_or(0, |loan| loan.operation_id.capacity() + loan.generation.capacity() + declaration_capacity(&loan.declaration))
+            + ack.notice.as_ref().map_or(0, Vec::capacity),
         ..progress
     })?;
     cx.consume_fuel(1);
@@ -216,7 +267,7 @@ fn fields(owner: u64, seq: u64, extent: u32, phase: Phase, page_index: Option<u3
         NaturalSourceStatus::Stale => WireResult::Stale,
         NaturalSourceStatus::Refused => WireResult::Refused,
     };
-    NaturalSourceWireAck { loan: None, owner, seq, kind: NATURAL_SOURCE_COMMAND_KIND, extent, phase, page_index, result }
+    NaturalSourceWireAck { loan: None, owner, seq, kind: NATURAL_SOURCE_COMMAND_KIND, extent, phase, page_index, result, notice: None }
 }
 
 fn declaration(value: &NaturalSourceWireDeclaration) -> NaturalSourceDeclaration<'_> {

@@ -1,14 +1,10 @@
 use super::*;
-use flow_extension_sdk::{boolean_segments_json, build_manifest_json, dispose_drawing, export_pdf_json, export_svg_json, render_scene_json, retain_drawing_handles};
+use flow_extension_sdk::{boolean_segments_json, dispose_drawing, export_pdf_json, export_svg_json, render_scene_json, retain_drawing_handles, with_drawing_kernel, DrawingHandle, DrawingKernel, DrawingStore, FillStyle, LineCap, LineJoin, StrokeStyle};
+use neural_engine::EvalError;
+use semio_framework_pack_json::{object, parse, JsonMemberPolicy, Value as Json};
 
-fn number_dictionary(value: f64) -> Dictionary {
-    Dictionary::with_schema("number").insert("value", Value::Atom(Atom::Decimal(value)))
-}
-
-/// 🚦️ The module kernel is a single process-wide static, so any test that creates a handle and later
-/// looks it up must hold a read lock — otherwise a concurrently-running `retain_drawing_handles` test
-/// (which purges every handle outside its live set) can dispose it mid-test.
-static KERNEL_TEST_LOCK: std::sync::RwLock<()> = std::sync::RwLock::new(());
+const CASES: &str = include_str!("../🧫️fixtures/🔣️.json");
+const TRANSLATIONS: &str = include_str!("../../🌐️translations/🔣️.json");
 
 fn kernel_read_guard() -> std::sync::RwLockReadGuard<'static, ()> {
     KERNEL_TEST_LOCK.read().unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -18,300 +14,273 @@ fn kernel_write_guard() -> std::sync::RwLockWriteGuard<'static, ()> {
     KERNEL_TEST_LOCK.write().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-#[semio_framework_async_macros::async_test]
-async fn rect_operator_creates_drawing() {
-    let mut reg = Registry::new();
-    register(&mut reg);
-    let reg = neural_engine::ColdOwner::new(reg);
-    let input = Dictionary::new()
-        .insert("x", Value::Dictionary(number_dictionary(0.0)))
-        .insert("y", Value::Dictionary(number_dictionary(0.0)))
-        .insert("width", Value::Dictionary(number_dictionary(10.0)))
-        .insert("height", Value::Dictionary(number_dictionary(20.0)));
-    let out = reg.dispatch_cold("draw.shape.rect", input).unwrap();
-    let drawing = out.get("draw.drawing").and_then(|v| v.as_dictionary()).expect("drawing channel");
-    assert_eq!(drawing.schema(), Some("draw.drawing"));
-    let handle = drawing.get("handle").and_then(|v| v.as_atom()).and_then(|a| a.as_str()).unwrap_or("");
-    assert_eq!(handle.len(), 64, "drawing handles are the hex-encoded 32-byte content key, not a prefixed counter");
-    assert!(handle.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
+fn json(text: &str) -> Json {
+    parse(text, JsonMemberPolicy::Reject).expect("fixture JSON")
 }
 
-#[semio_framework_async_macros::async_test]
-async fn manifest_lists_draw_operators() {
-    let json = build_manifest_json("draw", "Draw", "0.1.0", &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
-    assert!(json.contains("draw.shape.rect"));
-    assert!(json.contains("draw.drawing"));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn render_scene_json_returns_nodes() {
-    let _guard = kernel_read_guard();
-    let mut reg = Registry::new();
-    register(&mut reg);
-    let reg = neural_engine::ColdOwner::new(reg);
-    let input = Dictionary::new()
-        .insert("x", Value::Dictionary(number_dictionary(0.0)))
-        .insert("y", Value::Dictionary(number_dictionary(0.0)))
-        .insert("width", Value::Dictionary(number_dictionary(5.0)))
-        .insert("height", Value::Dictionary(number_dictionary(5.0)));
-    let out = reg.dispatch_cold("draw.shape.rect", input).unwrap();
-    let handle = out.get("draw.drawing").and_then(|v| v.as_dictionary()).and_then(|d| d.get("handle")).and_then(|v| v.as_atom()).and_then(|a| a.as_str()).unwrap();
-    let scene_json = render_scene_json(handle);
-    assert!(scene_json.contains("nodes"));
-}
-
-fn point_list(points: &[(f64, f64)]) -> Dictionary {
-    points.iter().enumerate().fold(Dictionary::with_schema("list"), |list, (index, (x, y))| list.insert(index.to_string(), Value::Dictionary(Dictionary::new().insert("x", Value::Atom(Atom::Decimal(*x))).insert("y", Value::Atom(Atom::Decimal(*y))))))
-}
-
-fn drawing_handle_of(output: &Dictionary) -> String {
-    output.get("draw.drawing").and_then(|v| v.as_dictionary()).and_then(|d| d.get("handle")).and_then(|v| v.as_atom()).and_then(|a| a.as_str()).expect("handle").to_string()
-}
-
-fn drawing_kind_of(output: &Dictionary) -> String {
-    output.get("draw.drawing").and_then(|v| v.as_dictionary()).and_then(|d| d.get("kind")).and_then(|v| v.as_atom()).and_then(|a| a.as_str()).expect("kind").to_string()
-}
-
-fn with_drawing(input: Dictionary, key: &str, handle: &str) -> Dictionary {
-    input.insert(key, Value::Dictionary(Dictionary::new().insert("handle", Value::Atom(Atom::String(handle.to_string())))))
-}
-
-fn drawing_input(key: &str, handle: &str) -> Dictionary {
-    with_drawing(Dictionary::new(), key, handle)
-}
-
-fn make_rect(x: f64, y: f64, width: f64, height: f64) -> String {
-    let input = Dictionary::new()
-        .insert("x", Value::Dictionary(number_dictionary(x)))
-        .insert("y", Value::Dictionary(number_dictionary(y)))
-        .insert("width", Value::Dictionary(number_dictionary(width)))
-        .insert("height", Value::Dictionary(number_dictionary(height)));
-    drawing_handle_of(&ShapeRect.evaluate_cold(input).unwrap())
-}
-
-#[semio_framework_async_macros::async_test]
-async fn ellipse_operator_creates_drawing() {
-    let input =
-        Dictionary::new().insert("cx", Value::Dictionary(number_dictionary(5.0))).insert("cy", Value::Dictionary(number_dictionary(5.0))).insert("rx", Value::Dictionary(number_dictionary(3.0))).insert("ry", Value::Dictionary(number_dictionary(2.0)));
-    let out = ShapeEllipse.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "ellipse");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn circle_operator_creates_drawing() {
-    let input = Dictionary::new().insert("cx", Value::Dictionary(number_dictionary(0.0))).insert("cy", Value::Dictionary(number_dictionary(0.0))).insert("r", Value::Dictionary(number_dictionary(4.0)));
-    let out = ShapeCircle.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "circle");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn line_operator_creates_drawing() {
-    let input = Dictionary::new()
-        .insert("x1", Value::Dictionary(number_dictionary(0.0)))
-        .insert("y1", Value::Dictionary(number_dictionary(0.0)))
-        .insert("x2", Value::Dictionary(number_dictionary(10.0)))
-        .insert("y2", Value::Dictionary(number_dictionary(10.0)));
-    let out = ShapeLine.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "line");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn polygon_operator_creates_drawing_from_points() {
-    let input = Dictionary::new().insert("points", Value::Dictionary(point_list(&[(0.0, 0.0), (10.0, 0.0), (5.0, 10.0)])));
-    let out = ShapePolygon.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "polygon");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn polygon_operator_errors_with_fewer_than_three_points() {
-    let input = Dictionary::new().insert("points", Value::Dictionary(point_list(&[(0.0, 0.0), (10.0, 0.0)])));
-    assert!(matches!(ShapePolygon.evaluate_cold(input), Err(EvalError::InvalidInput(_))));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn polyline_path_operator_creates_open_path() {
-    let input = Dictionary::new().insert("points", Value::Dictionary(point_list(&[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)])));
-    let out = PathPolyline.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "path");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn polyline_path_operator_errors_with_fewer_than_two_points() {
-    let input = Dictionary::new().insert("points", Value::Dictionary(point_list(&[(0.0, 0.0)])));
-    assert!(matches!(PathPolyline.evaluate_cold(input), Err(EvalError::InvalidInput(_))));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn rect_path_operator_creates_path() {
-    let input = Dictionary::new()
-        .insert("x", Value::Dictionary(number_dictionary(0.0)))
-        .insert("y", Value::Dictionary(number_dictionary(0.0)))
-        .insert("width", Value::Dictionary(number_dictionary(5.0)))
-        .insert("height", Value::Dictionary(number_dictionary(5.0)));
-    let out = PathRect.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "path");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn fill_operator_applies_solid_color() {
-    let _guard = kernel_read_guard();
-    let handle = make_rect(0.0, 0.0, 5.0, 5.0);
-    let input = with_drawing(Dictionary::new(), "drawing", &handle)
-        .insert("colorR", Value::Dictionary(number_dictionary(1.0)))
-        .insert("colorG", Value::Dictionary(number_dictionary(0.5)))
-        .insert("colorB", Value::Dictionary(number_dictionary(0.25)))
-        .insert("colorA", Value::Dictionary(number_dictionary(1.0)));
-    let out = StyleFill.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "rect");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn stroke_operator_defaults_width_when_missing() {
-    let _guard = kernel_read_guard();
-    let handle = make_rect(0.0, 0.0, 5.0, 5.0);
-    let out = StyleStroke.evaluate_cold(drawing_input("drawing", &handle)).unwrap();
-    assert_eq!(drawing_kind_of(&out), "rect");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn translate_operator_moves_drawing() {
-    let _guard = kernel_read_guard();
-    let handle = make_rect(0.0, 0.0, 5.0, 5.0);
-    let input = drawing_input("drawing", &handle).insert("dx", Value::Dictionary(number_dictionary(3.0))).insert("dy", Value::Dictionary(number_dictionary(-2.0)));
-    let out = XformTranslate.evaluate_cold(input).unwrap();
-    assert_ne!(drawing_handle_of(&out), handle);
-}
-
-#[semio_framework_async_macros::async_test]
-async fn rotate_operator_rotates_drawing() {
-    let _guard = kernel_read_guard();
-    let handle = make_rect(0.0, 0.0, 5.0, 5.0);
-    let input = drawing_input("drawing", &handle).insert("angle", Value::Dictionary(number_dictionary(45.0)));
-    let out = XformRotate.evaluate_cold(input).unwrap();
-    assert_ne!(drawing_handle_of(&out), handle);
-}
-
-#[semio_framework_async_macros::async_test]
-async fn scale_operator_defaults_sy_to_sx_when_missing() {
-    let _guard = kernel_read_guard();
-    let handle = make_rect(0.0, 0.0, 5.0, 5.0);
-    let input = drawing_input("drawing", &handle).insert("sx", Value::Dictionary(number_dictionary(2.0)));
-    let out = XformScale.evaluate_cold(input).unwrap();
-    assert_ne!(drawing_handle_of(&out), handle);
-}
-
-#[semio_framework_async_macros::async_test]
-async fn group_merge_operator_combines_two_drawings() {
-    let _guard = kernel_read_guard();
-    let a = make_rect(0.0, 0.0, 5.0, 5.0);
-    let b = make_rect(10.0, 10.0, 5.0, 5.0);
-    let input = with_drawing(drawing_input("a", &a), "b", &b);
-    let out = GroupMerge.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "group");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn bool_union_operator_combines_two_drawings() {
-    let _guard = kernel_read_guard();
-    let a = make_rect(0.0, 0.0, 5.0, 5.0);
-    let b = make_rect(2.0, 2.0, 5.0, 5.0);
-    let input = with_drawing(drawing_input("a", &a), "b", &b);
-    let out = BoolUnion.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "path");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn bool_difference_operator_combines_two_drawings() {
-    let _guard = kernel_read_guard();
-    let a = make_rect(0.0, 0.0, 5.0, 5.0);
-    let b = make_rect(2.0, 2.0, 5.0, 5.0);
-    let input = with_drawing(drawing_input("a", &a), "b", &b);
-    let out = BoolDifference.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "path");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn bool_intersection_operator_combines_two_drawings() {
-    let _guard = kernel_read_guard();
-    let a = make_rect(0.0, 0.0, 5.0, 5.0);
-    let b = make_rect(2.0, 2.0, 5.0, 5.0);
-    let input = with_drawing(drawing_input("a", &a), "b", &b);
-    let out = BoolIntersection.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "path");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn text_operator_creates_drawing_with_default_size() {
-    let _guard = kernel_read_guard();
-    let input =
-        Dictionary::new().insert("x", Value::Dictionary(number_dictionary(0.0))).insert("y", Value::Dictionary(number_dictionary(0.0))).insert("text", Value::Dictionary(Dictionary::new().insert("value", Value::Atom(Atom::String("hi".into()))))).insert("family", Value::Dictionary(Dictionary::new().insert("value", Value::Atom(Atom::String("Anta".into())))));
-    let out = DrawText.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "text");
-    let handle = out.get("draw.drawing").and_then(|v| v.as_dictionary()).and_then(|d| d.get("handle")).and_then(|v| v.as_atom()).and_then(|a| a.as_str()).unwrap();
-    let scene = render_scene_json(handle);
-    assert!(scene.contains(r#""family":"Anta""#));
-    assert!(scene.contains(r#""content":"hi""#));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn text_operator_refuses_missing_or_unknown_family() {
-    let input = || Dictionary::new().insert("x", Value::Dictionary(number_dictionary(0.0))).insert("y", Value::Dictionary(number_dictionary(0.0))).insert("text", Value::Dictionary(Dictionary::new().insert("value", Value::Atom(Atom::String("hi".into())))));
-    assert!(DrawText.evaluate_cold(input()).is_err());
-    let unknown = input().insert("family", Value::Dictionary(Dictionary::new().insert("value", Value::Atom(Atom::String("Unknown".into())))));
-    assert!(DrawText.evaluate_cold(unknown).is_err());
-}
-
-#[semio_framework_async_macros::async_test]
-async fn gradient_linear_operator_creates_drawing() {
-    let _guard = kernel_read_guard();
-    let handle = make_rect(0.0, 0.0, 5.0, 5.0);
-    let mut input = drawing_input("drawing", &handle);
-    for key in ["x1", "y1", "x2", "y2"] {
-        input = input.insert(key, Value::Dictionary(number_dictionary(0.0)));
+fn value_of(source: &Json) -> Value {
+    if let Some(op) = source.get("$draw").and_then(Json::as_str) {
+        return evaluate(op, source.get("input")).expect("nested drawing").get("draw.drawing").expect("drawing output").clone();
     }
-    for key in ["startR", "startG", "startB", "startA", "endR", "endG", "endB", "endA"] {
-        input = input.insert(key, Value::Dictionary(number_dictionary(1.0)));
+    if let Some(items) = source.as_array() {
+        return Value::Dictionary(items.iter().enumerate().fold(Dictionary::with_schema("list"), |list, (index, item)| list.insert(index.to_string(), value_of(item))));
     }
-    let out = GradientLinear.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "rect");
+    if let Some(members) = source.as_object() {
+        let schema = source.get("$schema").and_then(Json::as_str).unwrap_or("point");
+        return Value::Dictionary(members.iter().filter(|(key, _)| *key != "$schema").fold(Dictionary::with_schema(schema), |dictionary, (key, member)| dictionary.insert(key, value_of(member))));
+    }
+    Value::Atom(match source {
+        Json::Bool(value) => Atom::Boolean(*value),
+        Json::String(value) => Atom::String(value.clone()),
+        other => Atom::Decimal(other.as_f64().expect("number")),
+    })
 }
 
-#[semio_framework_async_macros::async_test]
-async fn clip_apply_operator_creates_drawing() {
+/// ▶️ Evaluates an operator the way the engine does: channel defaults first, then the connected values; `null` disconnects.
+fn evaluate(op: &str, inputs: Option<&Json>) -> Result<Dictionary, EvalError> {
+    let row = table().into_iter().find(|row| row.id == op).unwrap_or_else(|| panic!("unknown operator {op}"));
+    let given = inputs.and_then(Json::as_object);
+    let mut input = Dictionary::new();
+    for channel in &row.inputs {
+        if let Some(default) = channel.default.as_ref().filter(|_| given.and_then(|given| given.get(&channel.name)).is_none()) {
+            input = input.insert(channel.name.clone(), default.clone());
+        }
+    }
+    for (key, member) in given.into_iter().flat_map(|given| given.iter()) {
+        if !member.is_null() {
+            input = input.insert(key, value_of(member));
+        }
+    }
+    let registry = neural_engine::ColdOwner::new(module_registry());
+    registry.dispatch_cold(op, input).map(neural_engine::ColdOwner::into_inner)
+}
+
+fn number_of(value: f64) -> Json {
+    Json::from(value)
+}
+
+fn numbers_of(values: &[f64]) -> Json {
+    Json::Array(values.iter().copied().map(number_of).collect())
+}
+
+fn record<const N: usize>(members: [(&str, Json); N]) -> Json {
+    object(members.map(|(key, value)| (key.to_string(), value)))
+}
+
+fn style_of(fill: Option<&FillStyle>, stroke: Option<&StrokeStyle>) -> (Json, Json) {
+    let stops = |stops: &[flow_extension_sdk::GradientStop]| Json::Array(stops.iter().map(|stop| record([("offset", number_of(stop.offset)), ("color", numbers_of(&stop.color))])).collect());
+    let fill = match fill {
+        Some(FillStyle::Solid { color }) => record([("kind", Json::from("solid")), ("color", numbers_of(color))]),
+        Some(FillStyle::LinearGradient { x2, stops: list, .. }) => record([("kind", Json::from("linearGradient")), ("x2", number_of(*x2)), ("stops", stops(list))]),
+        Some(FillStyle::RadialGradient { r, stops: list, .. }) => record([("kind", Json::from("radialGradient")), ("r", number_of(*r)), ("stops", stops(list))]),
+        None => Json::Null,
+    };
+    let stroke = match stroke {
+        Some(stroke) => record([
+            ("width", number_of(stroke.width)),
+            ("color", numbers_of(&stroke.color)),
+            ("cap", Json::from(match stroke.cap { LineCap::Butt => "butt", LineCap::Round => "round", LineCap::Square => "square" })),
+            ("join", Json::from(match stroke.join { LineJoin::Miter => "miter", LineJoin::Round => "round", LineJoin::Bevel => "bevel" })),
+            ("dash", numbers_of(&stroke.dash)),
+        ]),
+        None => Json::Null,
+    };
+    (fill, stroke)
+}
+
+/// 🧾️ Measurable facts of a drawing value, compared with the shared cases.
+fn summary(drawing: &Dictionary) -> Json {
+    let text = |key: &str| drawing.get(key).and_then(Value::as_atom).and_then(Atom::as_str).unwrap_or_default().to_string();
+    let handle = DrawingHandle(text("handle"));
+    let scene = with_drawing_kernel(|store| store.flatten_scene(&handle).map_err(values::kernel)).expect("flatten");
+    let leaves = geometry::leaves(&scene);
+    let flats: Vec<(Vec<geometry::Flat>, bool)> = leaves.iter().map(|leaf| (values::flat(&leaf.segments).expect("flat"), leaf.text)).collect();
+    let outlines = || flats.iter().filter(|(_, text)| !text).map(|(flats, _)| flats);
+    let box_of = |flats: &[geometry::Flat]| numbers_of(&geometry::bounds(flats).unwrap_or_default());
+    let all: Vec<geometry::Flat> = flats.iter().flat_map(|(flats, _)| flats.clone()).collect();
+    let start = outlines().flat_map(|flats| flats.first()).filter_map(|flat| flat.points.first()).next().copied().unwrap_or_default();
+    let (fill, stroke) = style_of(scene.nodes.first().and_then(|node| node.fill.as_ref()), scene.nodes.first().and_then(|node| node.stroke.as_ref()));
+    let clipped = scene.nodes.first().and_then(|node| node.clip.as_ref()).map_or(Json::Null, |clip| box_of(&values::flat(clip).expect("flat clip")));
+    record([
+        ("kind", Json::from(text("kind"))),
+        ("name", Json::from(text("name"))),
+        ("shapes", number_of(leaves.len() as f64)),
+        ("contours", number_of(outlines().map(Vec::len).sum::<usize>() as f64)),
+        ("area", number_of(outlines().map(|flats| geometry::area(flats)).sum())),
+        ("length", number_of(outlines().map(|flats| geometry::length(flats)).sum())),
+        ("bounds", box_of(&all)),
+        ("boxes", Json::Array(flats.iter().map(|(flats, _)| box_of(flats)).collect())),
+        ("start", numbers_of(&start)),
+        ("opacity", number_of(scene.nodes.first().map_or(1.0, |node| node.opacity))),
+        ("fill", fill),
+        ("stroke", stroke),
+        ("clipped", clipped),
+    ])
+}
+
+fn plain(value: &Value) -> Json {
+    let Some(dictionary) = value.as_dictionary() else {
+        let atom = value.as_atom().expect("atom");
+        return atom.as_bool().map(Json::from).or_else(|| atom.as_str().map(Json::from)).or_else(|| atom.as_f64().map(number_of)).expect("plain atom");
+    };
+    match dictionary.schema() {
+        Some("draw.drawing") => summary(dictionary),
+        Some("list") => Json::Array(flow_extension_sdk::authoring::read_items(&Dictionary::new().insert("list", value.clone()), "list").expect("list").into_iter().map(plain).collect()),
+        Some("point" | "vector") => record([("x", plain(dictionary.get("x").expect("x"))), ("y", plain(dictionary.get("y").expect("y")))]),
+        _ => plain(dictionary.get("value").expect("value")),
+    }
+}
+
+fn matches(expected: &Json, actual: &Json, at: &str) -> Result<(), String> {
+    let differ = || Err(format!("{at}: expected {} got {}", semio_framework_pack_json::to_string(expected), semio_framework_pack_json::to_string(actual)));
+    if let Some(needle) = expected.get("contains").and_then(Json::as_str) {
+        return if actual.as_str().is_some_and(|text| text.contains(needle)) { Ok(()) } else { differ() };
+    }
+    if let Some(prefix) = expected.get("startsWith").and_then(Json::as_str) {
+        return if actual.as_str().is_some_and(|text| text.starts_with(prefix)) { Ok(()) } else { differ() };
+    }
+    if let Some(members) = expected.as_object() {
+        return members.iter().try_for_each(|(key, member)| matches(member, actual.get(key).unwrap_or(&Json::Null), &format!("{at}.{key}")));
+    }
+    if let Some(items) = expected.as_array() {
+        return match actual.as_array() {
+            Some(others) if others.len() == items.len() => items.iter().zip(others).enumerate().try_for_each(|(index, (item, other))| matches(item, other, &format!("{at}[{index}]"))),
+            _ => differ(),
+        };
+    }
+    match (expected.as_f64(), actual.as_f64()) {
+        (Some(expected), Some(actual)) if (expected - actual).abs() <= 1e-3 + 5e-4 * expected.abs() => Ok(()),
+        (Some(_), _) => differ(),
+        _ if expected == actual => Ok(()),
+        _ => differ(),
+    }
+}
+
+#[test]
+fn shared_cases_hold() {
     let _guard = kernel_read_guard();
-    let target = make_rect(0.0, 0.0, 10.0, 10.0);
-    let clip = make_rect(2.0, 2.0, 4.0, 4.0);
-    let input = with_drawing(drawing_input("target", &target), "clip", &clip);
-    let out = ClipApply.evaluate_cold(input).unwrap();
-    assert_eq!(drawing_kind_of(&out), "rect");
+    let cases = json(CASES);
+    let mut failures = Vec::new();
+    for (index, case) in cases.as_array().expect("cases").iter().enumerate() {
+        let op = case.get("op").and_then(Json::as_str).expect("op");
+        let label = format!("#{index} {op}");
+        match (evaluate(op, case.get("input")), case.get("refuses").and_then(Json::as_str)) {
+            (Err(error), Some(needle)) if error.to_string().contains(needle) => {}
+            (Err(error), Some(needle)) => failures.push(format!("{label}: refusal `{error}` lacks `{needle}`")),
+            (Ok(_), Some(needle)) => failures.push(format!("{label}: should refuse with `{needle}`")),
+            (Err(error), None) => failures.push(format!("{label}: {error}")),
+            (Ok(output), None) => {
+                for (channel, expected) in case.get("expect").and_then(Json::as_object).expect("expect").iter() {
+                    let actual = output.get(channel).map_or(Json::Null, plain);
+                    if let Err(failure) = matches(expected, &actual, channel) {
+                        failures.push(format!("{label}: {failure}"));
+                    }
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{} failing cases:\n{}", failures.len(), failures.join("\n"));
 }
 
-#[semio_framework_async_macros::async_test]
-async fn export_svg_json_returns_svg_for_known_handle() {
-    let _guard = kernel_read_guard();
-    let handle = make_rect(0.0, 0.0, 5.0, 5.0);
-    let json = semio_framework_pack_json::parse(&export_svg_json(&handle), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    assert!(json.get("svg").and_then(|v| v.as_str()).is_some_and(|svg| svg.contains("svg")));
+#[test]
+fn every_operator_is_described_translated_and_covered() {
+    let cases = json(CASES);
+    let cases = cases.as_array().expect("cases");
+    let translations = json(TRANSLATIONS);
+    let rows = table();
+    let unique = |values: Vec<&str>, what: &str| {
+        let mut sorted = values.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(sorted.len(), values.len(), "{what} is not unique: {values:?}");
+    };
+    unique(rows.iter().map(|row| row.id).collect(), "id");
+    unique(rows.iter().map(|row| row.icon).collect(), "icon");
+    assert_eq!(translations.as_object().expect("translations").iter().count(), rows.len());
+    for row in &rows {
+        let id = row.id;
+        assert!(id.starts_with("draw.") && row.icon.starts_with("emoji:") && !row.group.is_empty(), "{id}");
+        assert!(!row.summary.is_empty() && row.summary.chars().count() <= 80, "{id} summary");
+        for refusing in [false, true] {
+            assert!(cases.iter().any(|case| case.get("op").and_then(Json::as_str) == Some(id) && case.get("refuses").is_some() == refusing), "{id} lacks a case (refusal: {refusing})");
+        }
+        assert!(cases.iter().filter(|case| case.get("op").and_then(Json::as_str) == Some(id)).count() >= 3, "{id} needs a normal, an edge and a refusing case");
+        for channels in [&row.inputs, &row.outputs] {
+            unique(channels.iter().map(|channel| channel.code.as_str()).collect(), id);
+            unique(channels.iter().map(|channel| channel.abbreviation.as_str()).collect(), id);
+            unique(channels.iter().map(|channel| channel.name.as_str()).collect(), id);
+            unique(channels.iter().map(|channel| channel.full_name.as_str()).collect(), id);
+        }
+        assert!(row.outputs.iter().all(|output| row.inputs.iter().all(|input| input.name != output.name)), "{id} reuses an input name as output");
+        let entry = translations.get(id).unwrap_or_else(|| panic!("{id} is not translated"));
+        let texts = |node: &Json, what: &str| {
+            for language in ["en", "de"] {
+                assert!(node.get(language).and_then(Json::as_str).is_some_and(|text| !text.is_empty() && text != id), "{id} {what} {language}");
+            }
+        };
+        texts(entry.get("name").expect("name"), "name");
+        texts(entry.get("summary").expect("summary"), "summary");
+        assert_eq!(entry.get("name").and_then(|name| name.get("en")).and_then(Json::as_str), Some(row.name));
+        texts(entry.get("group").expect("group"), "group");
+        for control in controls().iter().filter(|control| control.operator == id) {
+            assert!(row.inputs.iter().any(|input| input.name == control.channel), "{id}.{} has a control but no input", control.channel);
+            for choice in &control.choices {
+                texts(entry.get("choices").and_then(|choices| choices.get(choice)).unwrap_or_else(|| panic!("{id} choice {choice} is not translated")), choice);
+            }
+        }
+        for channel in row.inputs.iter().chain(&row.outputs) {
+            assert!(!channel.value_types.is_empty(), "{id}.{} has no value type", channel.name);
+            assert!(channel.value_types != ["list"] || !channel.item_types.is_empty(), "{id}.{} has no item type", channel.name);
+            texts(entry.get("channels").and_then(|channels| channels.get(&channel.name)).unwrap_or_else(|| panic!("{id}.{} is not translated", channel.name)), &channel.name);
+        }
+    }
 }
 
-#[semio_framework_async_macros::async_test]
-async fn export_svg_json_returns_error_for_unknown_handle() {
-    let json = semio_framework_pack_json::parse(&export_svg_json("drawing-missing-999"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    assert!(json.get("error").is_some());
+#[test]
+fn repeated_evaluation_does_not_accumulate_drawings() {
+    let _guard = kernel_write_guard();
+    retain_drawing_handles(&[]);
+    let graph = json(r#"{"drawing":{"$draw":"draw.style.fill","input":{"drawing":{"$draw":"draw.shape.dimension","input":{}}}},"count":5}"#);
+    let held = || with_drawing_kernel(|store| Ok(store.registry_len())).expect("kernel");
+    evaluate("draw.array.linear", Some(&graph)).expect("first evaluation");
+    let first = held();
+    for _ in 0..25 {
+        evaluate("draw.array.linear", Some(&graph)).expect("repeated evaluation");
+    }
+    assert_eq!(held(), first, "equal inputs must reuse the stored drawings");
+    retain_drawing_handles(&[]);
+    assert_eq!(held(), 0, "purging releases every drawing");
 }
 
-#[semio_framework_async_macros::async_test]
-async fn export_pdf_json_returns_pdf_for_known_handle() {
-    let _guard = kernel_read_guard();
-    let handle = make_rect(0.0, 0.0, 5.0, 5.0);
-    let json = semio_framework_pack_json::parse(&export_pdf_json(&handle), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    assert!(json.get("pdf").and_then(|v| v.as_str()).is_some_and(|pdf| !pdf.is_empty()));
+#[test]
+fn a_retained_group_keeps_its_children() {
+    let _guard = kernel_write_guard();
+    let merged = evaluate("draw.group.merge", Some(&json(r#"{"a":{"$draw":"draw.shape.rect"},"b":{"$draw":"draw.shape.circle"}}"#))).expect("merge");
+    let drawing = merged.get("draw.drawing").and_then(Value::as_dictionary).expect("drawing");
+    let handle = drawing.get("handle").and_then(Value::as_atom).and_then(Atom::as_str).expect("handle").to_string();
+    retain_drawing_handles(&[handle]);
+    assert_eq!(summary(drawing).get("shapes").and_then(Json::as_f64), Some(2.0));
 }
 
-#[semio_framework_async_macros::async_test]
-async fn export_pdf_json_returns_error_for_unknown_handle() {
-    let json = semio_framework_pack_json::parse(&export_pdf_json("drawing-missing-999"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    assert!(json.get("error").is_some());
+#[test]
+fn disposing_a_drawing_removes_its_handle() {
+    let _guard = kernel_write_guard();
+    let output = evaluate("draw.shape.rect", None).expect("rect");
+    let handle = output.get("draw.drawing").and_then(Value::as_dictionary).and_then(|drawing| drawing.get("handle")).and_then(Value::as_atom).and_then(Atom::as_str).expect("handle").to_string();
+    assert_eq!(handle.len(), 64);
+    assert!(json(&render_scene_json(&handle)).get("nodes").is_some());
+    assert!(json(&export_svg_json(&handle)).get("svg").is_some());
+    assert!(json(&export_pdf_json(&handle)).get("pdf").is_some());
+    dispose_drawing(&handle);
+    assert!(json(&render_scene_json(&handle)).get("error").is_some());
+}
+
+#[test]
+fn manifest_lists_every_draw_operator() {
+    let manifest = extension_manifest_json();
+    for row in table() {
+        assert!(manifest.contains(row.id), "{} is missing", row.id);
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -321,24 +290,15 @@ async fn render_scene_json_returns_error_for_unknown_handle() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn dispose_drawing_removes_the_handle() {
-    let _guard = kernel_write_guard();
-    let handle = make_rect(0.0, 0.0, 5.0, 5.0);
-    dispose_drawing(&handle);
-    let json = semio_framework_pack_json::parse(&render_scene_json(&handle), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+async fn export_svg_json_returns_error_for_unknown_handle() {
+    let json = semio_framework_pack_json::parse(&export_svg_json("drawing-missing-999"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     assert!(json.get("error").is_some());
 }
 
 #[semio_framework_async_macros::async_test]
-async fn retain_drawing_handles_disposes_unreferenced_drawings() {
-    let _guard = kernel_write_guard();
-    let kept = make_rect(0.0, 0.0, 5.0, 5.0);
-    let dropped = make_rect(1.0, 1.0, 5.0, 5.0);
-    retain_drawing_handles(&[kept.clone()]);
-    let kept_json = semio_framework_pack_json::parse(&render_scene_json(&kept), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let dropped_json = semio_framework_pack_json::parse(&render_scene_json(&dropped), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    assert!(kept_json.get("nodes").is_some());
-    assert!(dropped_json.get("error").is_some());
+async fn export_pdf_json_returns_error_for_unknown_handle() {
+    let json = semio_framework_pack_json::parse(&export_pdf_json("drawing-missing-999"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    assert!(json.get("error").is_some());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -370,53 +330,21 @@ async fn boolean_segments_json_reports_missing_segments_field() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn read_channel_number_errors_when_key_missing() {
-    let input = Dictionary::new();
-    assert!(matches!(read_channel_number(&input, "x"), Err(EvalError::MissingInput(ref key)) if key == "x"));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn read_text_errors_when_key_missing() {
-    let input = Dictionary::new();
-    assert!(matches!(read_text(&input, "text"), Err(EvalError::MissingInput(ref key)) if key == "text"));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn read_drawing_errors_when_handle_missing() {
-    let input = neural_engine::ColdOwner::new(Dictionary::new().insert("drawing", Value::Dictionary(Dictionary::new())));
-    assert!(matches!(read_drawing(&input, "drawing"), Err(EvalError::MissingInput(ref key)) if key == "drawing.handle"));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn read_point_list_errors_when_entry_is_not_a_point() {
-    let list = Dictionary::with_schema("list").insert("0", Value::Atom(Atom::Decimal(1.0)));
-    let input = neural_engine::ColdOwner::new(Dictionary::new().insert("points", Value::Dictionary(list)));
-    assert!(matches!(read_point_list(&input, "points"), Err(EvalError::InvalidInput(_))));
-}
-
-#[semio_framework_async_macros::async_test]
-async fn bundle_contributes_draw_for_flow_and_procedural3d_play() {
-    use flow_extension_sdk::build_manifest_json;
-    use semio_plugin::{extension_activate, extension_invoke, extension_manifest, install_extension_bundle, ExtensionBundle};
+async fn bundle_contributes_the_draw_manifest_once() {
+    use semio_plugin::{extension_activate, extension_manifest, install_extension_bundle, ExtensionBundle};
 
     let mut original_caller = semio_plugin::app::OriginalFixtureCaller::admit().expect("original extension fixture caller");
     let mut cx = original_caller.context();
-    let manifest_json = build_manifest_json("draw", "Draw", "0.1.0", &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
-    let flow_topic = flow_extension_sdk::flow_extension_topic_contribution("flow-play", "draw", "Draw", "draw", &manifest_json);
-    let procedural3d_topic = flow_extension_sdk::flow_extension_topic_contribution("procedural3d-play", "draw", "Draw", "draw", &manifest_json);
+    let topic = flow_extension_sdk::flow_extension_topic(&extension_manifest_json());
     let bundle = ExtensionBundle::new("flow-extension-draw", semio_plugin::LocalizedLabel::native("Draw", "Zeichnen"), "0.1.0")
         .extends("flow")
-        .contributes_topic(flow_topic.topic, flow_topic.payload)
-        .contributes_topic(procedural3d_topic.topic, procedural3d_topic.payload)
+        .contributes_topic(topic.topic, topic.payload)
         .resource_owner(flow_extension_sdk::ExtensionEvaluationResources::new(module_registry())).owned_handler("evaluate");
     assert!(install_extension_bundle(&mut Some(bundle)).await.unwrap());
     let installed = extension_manifest().await;
-    assert_eq!(installed.topic_contributions.len(), 2);
+    assert_eq!(installed.topic_contributions.len(), 1);
     assert_eq!(installed.topic_contributions[0].topic, "flow.extension");
-    assert_eq!(installed.topic_contributions[1].topic, "flow.extension");
-    let _ = extension_manifest().await;
     extension_activate().await.expect("activate");
-    let _ = extension_invoke;
     semio_plugin::plugin_runtime::extension_dispose_cold(&mut cx).unwrap();
     let fuel = cx.fuel_remaining();
     drop(cx);
@@ -429,7 +357,7 @@ fn drawing_response_carries_the_authoritative_portable_stroked_rectangle(){
  let fixture=semio_framework_pack_json::parse(include_str!("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🧪️tests/🔣️.json"),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
  let mut store=DrawingStore::new();let rect=store.rect(0.0,0.0,30.0,10.0).unwrap();
  let styled=store.set_stroke(&rect,StrokeStyle{color:[0.0,0.0,0.0,1.0],width:1.0,cap:LineCap::Butt,join:LineJoin::Miter,dash:Vec::new()}).unwrap();
- let output=drawing_dict(&store,&styled).unwrap();
+ let output=values::drawing_dict(&store,&styled,None).unwrap();
  drop(store); let other=DrawingStore::new(); assert!(other.entry(&styled).is_err(),"remote component has no sender-local store entry");
  let wire=output.get("projection").and_then(Value::as_atom).and_then(Atom::as_str).unwrap();
  let view=flow_extension_sdk::decode_rectangle_projection(wire).expect("portable rectangle");

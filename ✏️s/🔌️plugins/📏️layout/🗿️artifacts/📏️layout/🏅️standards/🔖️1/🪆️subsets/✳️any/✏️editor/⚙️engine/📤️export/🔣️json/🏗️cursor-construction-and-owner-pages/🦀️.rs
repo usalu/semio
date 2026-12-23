@@ -102,6 +102,8 @@ impl TypedJsonCursor {
             StringSource::FrameThreadNext { owner, frame } => frame_string(Self::owner_page(snapshot, *owner)?.frames().get(*frame).ok_or_else(missing)?, FrameStringField::ThreadNext).ok_or_else(missing)?,
             StringSource::FrameWrapMode { owner, frame } => frame_string(Self::owner_page(snapshot, *owner)?.frames().get(*frame).ok_or_else(missing)?, FrameStringField::WrapMode).ok_or_else(missing)?,
             StringSource::FrameLinkId { owner, frame } => frame_string(Self::owner_page(snapshot, *owner)?.frames().get(*frame).ok_or_else(missing)?, FrameStringField::LinkId).ok_or_else(missing)?,
+            StringSource::FrameCardKind { owner, frame } => frame_string(Self::owner_page(snapshot, *owner)?.frames().get(*frame).ok_or_else(missing)?, FrameStringField::CardKind).ok_or_else(missing)?,
+            StringSource::FrameContent { owner, frame } => frame_string(Self::owner_page(snapshot, *owner)?.frames().get(*frame).ok_or_else(missing)?, FrameStringField::Content).ok_or_else(missing)?,
             StringSource::OverrideObjectId { page, value } => &snapshot.pages.get(*page).and_then(|page| page.overrides.get(*value)).ok_or_else(missing)?.object_id,
             StringSource::ChildId => &snapshot.background_drawing.as_ref().ok_or_else(missing)?.handle.child_id,
             StringSource::ChildTargetArtifactId => &snapshot.background_drawing.as_ref().ok_or_else(missing)?.handle.target.artifact_id,
@@ -301,22 +303,26 @@ enum FrameStringField {
     ThreadNext,
     WrapMode,
     LinkId,
+    CardKind,
+    Content,
 }
 
 fn frame_string(frame: &Frame, field: FrameStringField) -> Option<&str> {
     match (frame, field) {
-        (Frame::Rect { id, .. } | Frame::Text { id, .. } | Frame::Image { id, .. }, FrameStringField::Id) => Some(id),
-        (Frame::Rect { layer_id, .. } | Frame::Text { layer_id, .. } | Frame::Image { layer_id, .. }, FrameStringField::LayerId) => Some(layer_id),
+        (Frame::Rect { id, .. } | Frame::Text { id, .. } | Frame::Image { id, .. } | Frame::Card { id, .. }, FrameStringField::Id) => Some(id),
+        (Frame::Rect { layer_id, .. } | Frame::Text { layer_id, .. } | Frame::Image { layer_id, .. } | Frame::Card { layer_id, .. }, FrameStringField::LayerId) => Some(layer_id),
         (Frame::Text { story_id, .. }, FrameStringField::StoryId) => Some(story_id),
         (Frame::Text { thread_next: Some(value), .. }, FrameStringField::ThreadNext) => Some(value),
         (Frame::Text { wrap_mode, .. }, FrameStringField::WrapMode) => Some(wrap_mode),
-        (Frame::Image { link_id, .. }, FrameStringField::LinkId) => Some(link_id),
+        (Frame::Image { link_id, .. } | Frame::Card { link_id: Some(link_id), .. }, FrameStringField::LinkId) => Some(link_id),
+        (Frame::Card { card_kind, .. }, FrameStringField::CardKind) => Some(card_kind),
+        (Frame::Card { content, .. }, FrameStringField::Content) => Some(content),
         _ => None,
     }
 }
 
 pub fn frame_bounds(frame: &Frame) -> &LayoutBounds {
     match frame {
-        Frame::Rect { bounds, .. } | Frame::Text { bounds, .. } | Frame::Image { bounds, .. } => bounds,
+        Frame::Rect { bounds, .. } | Frame::Text { bounds, .. } | Frame::Image { bounds, .. } | Frame::Card { bounds, .. } => bounds,
     }
 }

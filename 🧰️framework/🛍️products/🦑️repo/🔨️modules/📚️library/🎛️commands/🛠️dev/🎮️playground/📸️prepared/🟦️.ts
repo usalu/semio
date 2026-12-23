@@ -28,6 +28,7 @@ import {loadDevContribution} from "../../../../../../../💻️os/🔨️modules
 import {componentSnapshotPlanV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🟦️.ts";
 import {withReusablePreparedBrowserCompletionV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts";
 import {runtimeCatalogBuildInventoryV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
+import {describeWorkspaceComponentsV1,readmitPlaygroundClosureV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🩹️readmission/🟦️.ts";
 import {prepareComponentCutSealV1,sealPreparedComponentCutV1,requirePreparedComponentCutV1,requirePreparedIndependentComponentSelectionsV1,requirePreparedComponentFactoryRostersV1,type PreparedComponentCutV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
 import {retainedPlaygroundCatalogRootV1} from "../🟦️.ts";
 import {reactPlaygroundGeneratedArgumentsV1,reactPlaygroundGeneratedWorkV1} from "../../📡️scan-feed/⚛️react/🟦️.ts";
@@ -177,7 +178,8 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
    await withRetainedPlaygroundPreparationOverlayV1(workspace,invocation,argv,retainedLaunch(false),control);
    return;
   }
- const catalog=(await runPlaygroundStageV1(workspace,"catalog",{},{invocation})).root,catalogRelative=relative(workspace,catalog);
+ const projectCatalog=async()=>String((await runPlaygroundStageV1(workspace,"catalog",{},{invocation})).root);
+ const catalog=await readmitPlaygroundClosureV1(workspace,await projectCatalog(),request.variant,{describe:ids=>describeWorkspaceComponentsV1(workspace,invocation,control,ids),regenerate:projectCatalog}),catalogRelative=relative(workspace,catalog);
  if(!catalogRelative||catalogRelative===".."||catalogRelative.startsWith(".."+sep)||isAbsolute(catalogRelative))throw refuseDevV1("invalid","playground.workspace-playground-catalog-required");
  process.env.SEMIO_PLUGIN_CATALOG=catalog;
  const generatedPorts:GeneratedScanControlV1={...generatedScanPortsV1(workspace),signal:control.signal,report:stage=>advanceScriptInvocation(invocation,"playground:generated-inputs",stage)};

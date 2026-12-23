@@ -3,13 +3,13 @@
     "as-mm": {
       "entry": "Created",
       "value": {
-        "gap": 0.1,
-        "mark_size": 0.15,
+        "gap": 1,
+        "mark_size": 1.5,
         "name": "Millimetres",
-        "overshoot": 0.2,
+        "overshoot": 2,
         "precision": 0,
         "terminator": "Arrow",
-        "text_height": 0.25,
+        "text_height": 2.5,
         "unit": "Millimetre"
       }
     }

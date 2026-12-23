@@ -2,7 +2,11 @@
   "mutation": "createLeader",
   "id": "lead-2",
   "leader": {
-    "storey": "st-ground",
+    "on": {
+      "Storey": {
+        "storey": "st-ground"
+      }
+    },
     "anchor": {
       "Point": {
         "point": {

@@ -89,7 +89,11 @@ pub fn edit_commit_action(node: &Node, text: &str) -> Option<FiredAction> {
             let value = if input.input_kind == "number" { DslValue::float(constrain_number_field(typed_number(text, input.display_factor, input.precision, current_stored(input), input.min, input.max, input.limits.as_ref()).ok()?, input)) } else if input.input_kind == "text" && input.commit.as_deref() == Some(UI_DECIMAL_QUAD_COMMIT) {
                 DslValue::String(decimal_quad_text(text)?)
             } else if let Some(typed) = native_value_text(&input.input_kind, input.commit.as_deref(), text) {
-                DslValue::String(typed?)
+                let typed = typed?;
+                if matches!(input.input_kind.as_str(), "color" | "colourHex" | "colourChannel") {
+                    semio_ui_wgpu_layout::colour_picker::record_recent_colour(&typed);
+                }
+                DslValue::String(typed)
             } else if let Some(mode) = input.icon_mode() { DslValue::String(semio_ui_declaration::ui::UiIconSelectNode::encode_for_mode(mode, text)) } else { DslValue::String(text.to_string()) };
             let trigger = if commits_on_blur(&node.spec.0) { Trigger::Commit } else { Trigger::Change };
             fired_action(&input.on_change, trigger, value)
@@ -97,6 +101,29 @@ pub fn edit_commit_action(node: &Node, text: &str) -> Option<FiredAction> {
         UiNode::NumberStepper(stepper) => typed_number(text, stepper.display_factor, stepper.precision, std::iter::once(stepper.value).chain(stepper.snaps.iter().copied()), stepper.min, stepper.max, stepper.limits.as_ref()).ok().map(|value| constrain_stepper_value(value, stepper)).and_then(|value| fired_action(&stepper.on_absolute, Trigger::Change, DslValue::float(value))),
         _ => None,
     }
+}
+
+/// ✏️ The stored name a tree row renames from, which may be empty: `Some` for a row that binds `Trigger::Commit`.
+pub fn row_rename_value(node: &Node) -> Option<String> {
+    if !matches!(node.spec.0, UiNode::Stack(_)) || node.spec.0.presence().state == UiState::Disabled { return None; }
+    let bindings = node.intent.as_ref()?;
+    bindings.action_for(Trigger::Commit)?;
+    let stored = match bindings.args_for(Trigger::Commit) {
+        Some(DslValue::Object(entries)) => entries.iter().find_map(|(key, value)| match value { DslValue::String(text) if key == INTENT_VALUE_FIELD => Some(text.clone()), _ => None }),
+        _ => None,
+    };
+    Some(stored.unwrap_or_default())
+}
+
+/// ✏️ The commit of a finished rename with `name` as the new value, `None` when the name is unchanged or the row has no
+/// rename binding.
+pub fn row_rename_action(node: &Node, name: &str) -> Option<FiredAction> {
+    if row_rename_value(node)? == name { return None; }
+    let bindings = node.intent.as_ref()?;
+    let action = bindings.action_for(Trigger::Commit)?;
+    let verb = if action.version == 1 { action.name.as_str().to_string() } else { format!("{}@{}", action.name.as_str(), action.version) };
+    let descriptor = ActionDescriptor { controller_id: action.scope.as_str().to_string(), action: verb, args: bindings.args_for(Trigger::Commit).cloned() };
+    fired_action(&descriptor, Trigger::Commit, DslValue::Object(vec![(INTENT_VALUE_FIELD.to_string(), DslValue::String(name.to_string()))]))
 }
 
 /// 🔎️⎋️🔁️ The three moments React's window-search line binds BESIDE `onChange` — `Trigger::Submit`

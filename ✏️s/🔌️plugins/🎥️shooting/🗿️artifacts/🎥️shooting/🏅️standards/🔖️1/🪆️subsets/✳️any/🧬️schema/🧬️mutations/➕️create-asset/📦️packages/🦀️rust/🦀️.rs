@@ -9,7 +9,7 @@ pub use crate::standards::v1::subsets::any::schema::snapshot::ShootingSnapshot;
 pub mod mutations {
     pub use crate::standards::v1::subsets::any::schema::mutations::*;
 }
-pub use semio_s_artifact_shooting_shooting_inferences::{ShootingAsset, ShootingCamera};
+pub use semio_s_artifact_shooting_shooting_inferences::{ShootingAsset, ShootingCamera, ShootingSection, ShootingShot};
 pub use semio_s_artifact_shooting_shooting_schema::{ShootingAssetPatch, ShootingAssigned, ShootingShotPatch};
 
 #[path = "."]
@@ -43,6 +43,26 @@ pub mod standards {
                             #[path = "../../../🎯️set-shot-auto-fit/🔺️diff/🦀️.rs"]
                             pub mod diff;
                             #[path = "../../../🎯️set-shot-auto-fit/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod set_shot_sheet {
+                            #[path = "../../../📄️set-shot-sheet/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../📄️set-shot-sheet/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../📄️set-shot-sheet/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod set_shot_section {
+                            #[path = "../../../🔪️set-shot-section/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../🔪️set-shot-section/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../🔪️set-shot-section/↩️inverse/🦀️.rs"]
                             pub mod inverse;
                         }
                         #[path = "."]

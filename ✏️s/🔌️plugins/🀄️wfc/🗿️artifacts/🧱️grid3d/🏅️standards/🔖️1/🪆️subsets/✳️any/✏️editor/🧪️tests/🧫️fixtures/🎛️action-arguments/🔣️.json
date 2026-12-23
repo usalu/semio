@@ -1,7 +1,7 @@
 {
   "cases": [
     {
-      "action": "changeCellSizes",
+      "action": "change-cell-sizes",
       "args": {
         "axis": "x",
         "sizes": [
@@ -12,7 +12,7 @@
       "commandJson": "{\"ChangeCellSizes\":{\"axis\":\"x\",\"sizes\":[1.0,2.0]}}"
     },
     {
-      "action": "changePeriodicity",
+      "action": "change-periodicity",
       "args": {
         "periodicX": true,
         "periodicY": false,
@@ -21,7 +21,7 @@
       "commandJson": "{\"ChangePeriodicity\":{\"periodic_x\":true,\"periodic_y\":false,\"periodic_z\":false}}"
     },
     {
-      "action": "createTile",
+      "action": "create-tile",
       "args": {
         "id": "roof",
         "label": "Roof",
@@ -34,14 +34,14 @@
       "commandJson": "{\"CreateTile\":{\"id\":\"roof\",\"label\":\"Roof\",\"weight\":1.0,\"r\":70,\"g\":80,\"b\":90,\"a\":255}}"
     },
     {
-      "action": "deleteTile",
+      "action": "delete-tile",
       "args": {
         "id": "roof"
       },
       "commandJson": "{\"DeleteTile\":{\"id\":\"roof\"}}"
     },
     {
-      "action": "changeTileWeight",
+      "action": "change-tile-weight",
       "args": {
         "tileId": "roof",
         "weight": 2
@@ -49,7 +49,7 @@
       "commandJson": "{\"ChangeTileWeight\":{\"tile_id\":\"roof\",\"weight\":2.0}}"
     },
     {
-      "action": "changeTileColor",
+      "action": "change-tile-color",
       "args": {
         "tileId": "roof",
         "r": 70,
@@ -60,7 +60,7 @@
       "commandJson": "{\"ChangeTileColor\":{\"tile_id\":\"roof\",\"r\":70,\"g\":80,\"b\":90,\"a\":255}}"
     },
     {
-      "action": "createRule",
+      "action": "create-rule",
       "args": {
         "id": "roof-right",
         "tileAId": "roof",
@@ -71,14 +71,14 @@
       "commandJson": "{\"CreateRule\":{\"id\":\"roof-right\",\"tile_a_id\":\"roof\",\"tile_b_id\":\"roof\",\"direction\":\"RIGHT\",\"allowed\":true}}"
     },
     {
-      "action": "deleteRule",
+      "action": "delete-rule",
       "args": {
         "id": "roof-right"
       },
       "commandJson": "{\"DeleteRule\":{\"id\":\"roof-right\"}}"
     },
     {
-      "action": "setCamera",
+      "action": "set-camera",
       "args": {
         "x": 5,
         "y": 5,
@@ -91,7 +91,7 @@
       "commandJson": "{\"SetCamera\":{\"x\":5.0,\"y\":5.0,\"z\":5.0,\"target_x\":0.0,\"target_y\":0.0,\"target_z\":0.0,\"zoom\":1.0}}"
     },
     {
-      "action": "changeTileLabel",
+      "action": "change-tile-label",
       "args": {
         "tileId": "roof",
         "label": "Roof"
@@ -99,7 +99,7 @@
       "commandJson": "{\"ChangeTileLabel\":{\"tile_id\":\"roof\",\"label\":\"Roof\"}}"
     },
     {
-      "action": "renameTile",
+      "action": "rename-tile",
       "args": {
         "tileId": "roof",
         "newId": "gable"
@@ -107,7 +107,7 @@
       "commandJson": "{\"RenameTile\":{\"tile_id\":\"roof\",\"new_id\":\"gable\"}}"
     },
     {
-      "action": "changeTileShape",
+      "action": "change-tile-shape",
       "args": {
         "tileId": "roof",
         "shape": "wedge"
@@ -115,7 +115,7 @@
       "commandJson": "{\"ChangeTileShape\":{\"tile_id\":\"roof\",\"shape\":\"wedge\"}}"
     },
     {
-      "action": "changeRule",
+      "action": "change-rule",
       "args": {
         "id": "roof-right",
         "tileAId": "roof",
@@ -126,7 +126,7 @@
       "commandJson": "{\"ChangeRule\":{\"id\":\"roof-right\",\"tile_a_id\":\"roof\",\"tile_b_id\":\"roof\",\"direction\":\"LEFT\",\"allowed\":false}}"
     },
     {
-      "action": "changeSolver",
+      "action": "change-solver",
       "args": {
         "heuristic": "mrv",
         "maxBacktracks": 500,
@@ -136,22 +136,78 @@
         "maxAttempts": 3
       },
       "commandJson": "{\"ChangeSolver\":{\"heuristic\":\"mrv\",\"max_backtracks\":500,\"restart\":\"geometric\",\"restart_base\":8,\"restart_factor\":1.5,\"max_attempts\":3}}"
+    },
+    {
+      "action": "pin-cells",
+      "args": {
+        "tileId": "roof"
+      },
+      "commandJson": "{\"PinCells\":{\"cells\":[],\"tile_id\":\"roof\"}}"
+    },
+    {
+      "action": "restrict-cells",
+      "args": {
+        "tileIds": "roof,wall"
+      },
+      "commandJson": "{\"RestrictCells\":{\"cells\":[],\"tile_ids\":[\"roof\",\"wall\"]}}"
+    },
+    {
+      "action": "set-layer",
+      "args": {
+        "axis": "z",
+        "layer": 2
+      },
+      "commandJson": "{\"SetLayer\":{\"axis\":\"z\",\"layer\":2}}"
+    },
+    {
+      "action": "next-layer",
+      "args": {
+        "axis": "x"
+      },
+      "commandJson": "{\"NextLayer\":{\"axis\":\"x\"}}"
+    },
+    {
+      "action": "previous-layer",
+      "args": {
+        "axis": "y"
+      },
+      "commandJson": "{\"PreviousLayer\":{\"axis\":\"y\"}}"
+    },
+    {
+      "action": "select-layer",
+      "args": {
+        "axis": "z"
+      },
+      "commandJson": "{\"SelectLayer\":{\"axis\":\"z\"}}"
+    },
+    {
+      "action": "select-column",
+      "args": {
+        "axis": "y"
+      },
+      "commandJson": "{\"SelectColumn\":{\"axis\":\"y\"}}"
     }
   ],
   "refusals": [
-    {"name": "no-heuristic", "action": "changeSolver", "args": {"restart": "never", "maxAttempts": 1}, "code": "wfc.grid3d.solver.missing-argument"},
-    {"name": "no-restart", "action": "changeSolver", "args": {"heuristic": "mrv", "maxAttempts": 1}, "code": "wfc.grid3d.solver.missing-argument"},
-    {"name": "no-attempts", "action": "changeSolver", "args": {"heuristic": "mrv", "restart": "never"}, "code": "wfc.grid3d.solver.missing-argument"},
-    {"name": "blank-attempts", "action": "changeSolver", "args": {"heuristic": "mrv", "restart": "never", "maxAttempts": ""}, "code": "wfc.grid3d.solver.missing-argument"},
-    {"name": "numeric-heuristic", "action": "changeSolver", "args": {"heuristic": 2, "restart": "never", "maxAttempts": 1}, "code": "wfc.grid3d.solver.invalid-argument"},
-    {"name": "negative-budget", "action": "changeSolver", "args": {"heuristic": "mrv", "restart": "never", "maxAttempts": 1, "maxBacktracks": -1}, "code": "wfc.grid3d.solver.invalid-argument"},
-    {"name": "fractional-base", "action": "changeSolver", "args": {"heuristic": "mrv", "restart": "never", "maxAttempts": 1, "restartBase": 1.5}, "code": "wfc.grid3d.solver.invalid-argument"},
-    {"name": "textual-factor", "action": "changeSolver", "args": {"heuristic": "mrv", "restart": "never", "maxAttempts": 1, "restartFactor": "fast"}, "code": "wfc.grid3d.solver.invalid-argument"},
-    {"name": "too-many-attempts", "action": "changeSolver", "args": {"heuristic": "mrv", "restart": "never", "maxAttempts": 4294967296}, "code": "wfc.grid3d.solver.invalid-argument"},
-    {"name": "unknown-heuristic", "action": "changeSolver", "args": {"heuristic": "random", "restart": "never", "maxAttempts": 1}, "code": "wfc.grid3d.solver.unknown-heuristic"},
-    {"name": "unknown-restart", "action": "changeSolver", "args": {"heuristic": "mrv", "restart": "sometimes", "maxAttempts": 1}, "code": "wfc.grid3d.solver.unknown-restart"},
-    {"name": "no-seed", "action": "changeSeed", "args": {}, "code": "wfc.grid3d.action.missing-argument"},
-    {"name": "no-tile", "action": "deleteTile", "args": {}, "code": "wfc.grid3d.action.missing-argument"},
-    {"name": "no-pinned-tile", "action": "pinCell", "args": {"x": 0, "y": 0, "z": 0}, "code": "wfc.grid3d.action.missing-argument"}
+    {"name": "no-heuristic", "action": "change-solver", "args": {"restart": "never", "maxAttempts": 1}, "code": "wfc.grid3d.solver.missing-argument"},
+    {"name": "no-restart", "action": "change-solver", "args": {"heuristic": "mrv", "maxAttempts": 1}, "code": "wfc.grid3d.solver.missing-argument"},
+    {"name": "no-attempts", "action": "change-solver", "args": {"heuristic": "mrv", "restart": "never"}, "code": "wfc.grid3d.solver.missing-argument"},
+    {"name": "blank-attempts", "action": "change-solver", "args": {"heuristic": "mrv", "restart": "never", "maxAttempts": ""}, "code": "wfc.grid3d.solver.missing-argument"},
+    {"name": "numeric-heuristic", "action": "change-solver", "args": {"heuristic": 2, "restart": "never", "maxAttempts": 1}, "code": "wfc.grid3d.solver.invalid-argument"},
+    {"name": "negative-budget", "action": "change-solver", "args": {"heuristic": "mrv", "restart": "never", "maxAttempts": 1, "maxBacktracks": -1}, "code": "wfc.grid3d.solver.invalid-argument"},
+    {"name": "fractional-base", "action": "change-solver", "args": {"heuristic": "mrv", "restart": "never", "maxAttempts": 1, "restartBase": 1.5}, "code": "wfc.grid3d.solver.invalid-argument"},
+    {"name": "textual-factor", "action": "change-solver", "args": {"heuristic": "mrv", "restart": "never", "maxAttempts": 1, "restartFactor": "fast"}, "code": "wfc.grid3d.solver.invalid-argument"},
+    {"name": "too-many-attempts", "action": "change-solver", "args": {"heuristic": "mrv", "restart": "never", "maxAttempts": 4294967296}, "code": "wfc.grid3d.solver.invalid-argument"},
+    {"name": "unknown-heuristic", "action": "change-solver", "args": {"heuristic": "random", "restart": "never", "maxAttempts": 1}, "code": "wfc.grid3d.solver.unknown-heuristic"},
+    {"name": "unknown-restart", "action": "change-solver", "args": {"heuristic": "mrv", "restart": "sometimes", "maxAttempts": 1}, "code": "wfc.grid3d.solver.unknown-restart"},
+    {"name": "no-seed", "action": "change-seed", "args": {}, "code": "wfc.grid3d.action.missing-argument"},
+    {"name": "no-tile", "action": "delete-tile", "args": {}, "code": "wfc.grid3d.action.missing-argument"},
+    {"name": "no-candidate-tile", "action": "restrict-cells", "args": {}, "code": "wfc.grid3d.action.missing-argument"},
+    {"name": "no-armed-tile", "action": "pin-cells", "args": {"cells": ["0:0:0"]}, "code": "wfc.grid3d.tile.none-armed"},
+    {"name": "unknown-tile", "action": "pin-cells", "args": {"cells": ["0:0:0"], "tileId": "nothing"}, "code": "wfc.grid3d.tile.unknown"},
+    {"name": "no-selection", "action": "release-cells", "args": {}, "code": "wfc.grid3d.selection.empty"},
+    {"name": "outside-the-grid", "action": "mask-cells", "args": {"cells": ["99:0:0"]}, "code": "wfc.grid3d.selection.empty"},
+    {"name": "nothing-to-keep", "action": "keep-preview", "args": {}, "code": "wfc.grid3d.keep.nothing-shown"},
+    {"name": "no-window", "action": "set-layer", "args": {"axis": "z", "layer": 1}, "code": "wfc.grid3d.window.required"}
   ]
 }

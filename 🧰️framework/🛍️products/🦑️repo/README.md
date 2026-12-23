@@ -437,7 +437,7 @@ Several developers and agents work in one checkout at the same time, on differen
 | Polyglot units with early cutoff per language | `repo units` | staged |
 | Pinned toolchains for Go, Python, .NET, CMake | automatic | live |
 | Resident service for warm commands | `repo service`, `--service=auto\|off\|require` | staged |
-| Agent sessions | `repo session` | staged |
+| Agent sessions | `repo session` | live |
 | Shared result cache server | `repo remote-cache serve\|status\|gc` | staged |
 | Performance objectives | `repo bench` | staged |
 | Implementation pinning: builds survive edits | automatic | live |
@@ -446,7 +446,7 @@ Several developers and agents work in one checkout at the same time, on differen
 Rules for working together:
 
 1. **Everything through `repo`.** Never run `nx`, `bazel`, `cargo`, `rustc` or the JavaScript runtime yourself, and never set a private `CARGO_TARGET_DIR`: the shared stores are fixed-capacity partitions, and private copies exhaust the disk (a fleet of private Cargo targets reached 926 GB on 2026-10-20).
-2. **Work on your own project.** Edit the crate or package you own and run its targets; `repo run <project>:<target>` builds the closure of that task only. Files that many projects read are shared inputs and re-key wide areas: the root `Cargo.toml` and `Cargo.lock`, `nx.json`, the `tsconfig` roots, every `package.json` and `bun.lock`, the taxonomy files. Batch such edits and tell the others (Incremental development shows what they cost).
+2. **Work on your own project.** Edit the crate or package you own and run its targets; `repo run <project>:<target>` builds the closure of that task only. Files that many projects read are shared inputs and re-key wide areas: the root `Cargo.toml` and `Cargo.lock`, `nx.json`, the `tsconfig` roots, every `package.json` and `bun.lock`, the taxonomy files. Batch such edits and tell the others (Incremental development shows what they cost); how such a set travels to the other machines is in the [hybrid model](🔨️modules/🤝️shared-worktree/📓️hybrid-model.md).
 3. **Ask the machine before a heavy command.** Wrap an ad-hoc heavy command in `repo capacity run --memory=<megabytes> -- <command>` and read `repo capacity status` before you start several things at once (Host capacity).
 4. **Waiting is a queue, not a hang.** Read the line it prints; it names the holder. A holder that makes progress works for everybody: do not kill a process you did not start. Ctrl+C cancels yours and gives back what it held.
 5. **One dependency change at a time.** Lock and sync are repository-wide. Run them once, after the last manifest edit; everybody else runs `repo dependencies ensure`, which installs only when something is missing or changed.
@@ -862,7 +862,7 @@ repo service stop
 
 ### 🪪️ Agent sessions
 
-Every agent that works in the checkout has one identity that every layer reads: its Cargo lane, its preferred Bazel slot, its test sandbox root, the owner of its leases, its share of the capacity queue and its resident-service capability. The following is a staged set; today lanes, slots and sandboxes derive identity separately (`SEMIO_CARGO_LANE`, `SEMIO_SESSION`, `SEMIO_AGENT_ID`, `SEMIO_SERVICE_TOKEN`). State: staged.
+Every agent that works in the checkout has one identity that every layer reads: its Cargo lane, its preferred Bazel slot, its test sandbox root, the owner of its leases, its share of the capacity queue and its resident-service capability. State: live.
 
 ```bash
 repo session open --agent=<name> --weight=2
@@ -903,15 +903,15 @@ repo remote-cache gc --dry-run
 
 ### Shared worktree fleet
 
-One logical worktree is edited live by 50 or more machines (macOS, Windows, Linux) in about five groups of ten. There are no branches, merges, pull requests or merge queue. The subsystem lives in `🔨️modules/🤝️shared-worktree/` (modules `📒️journal`, `🚧️boundary`, `🩺️attest`, `🛡️resilience`, `🔁️replica` with `🥾️bootstrap`, `🗺️topology` with `🥾️provision`); the design contract is the ticket `SHARED-WORKTREE-FLEET-OVER-NFS` and the operator runbook is the `README.md` of that module. State: staged. The code was written without a runtime on the authoring host, so nothing described here has been executed against a real fleet.
+One logical worktree is edited live by many machines (macOS, Windows, Linux). It is designed for 50 or more in about five groups of ten; on 2026-12-22 the store of group `g1` holds 23 machines (`g1-m01` to `g1-m22` and `g1-server`). There are no branches, merges, pull requests or merge queue. **How changes travel, what a worker does and what is still a goal is defined in the [hybrid model](🔨️modules/🤝️shared-worktree/📓️hybrid-model.md)**; this section describes the architecture. The subsystem lives in `🔨️modules/🤝️shared-worktree/`; the design contract is the ticket `SHARED-WORKTREE-FLEET-OVER-NFS` and the operator runbook is the [`README.md`](🔨️modules/🤝️shared-worktree/README.md) of that module.
 
 **Architecture.**
 
 - Every machine keeps the worktree on its local NVMe at a canonical per-OS path. Mounting the worktree itself over NFS is rejected: ignored paths would land on the share, the Windows NFS client cannot be trusted with the emoji and U+FE0F in nearly every path, NFS delivers no file events for remote edits, and SQLite, `flock` and atomic exchange (which the caches need) are unsafe on it.
 - A replica daemon keeps the shared files identical through a **store** on the group's NFS export. The store uses ASCII names and single-writer directories only, so it needs no NFS locking.
-- **Shared** means: not ignored by the root `.gitignore` (full gitignore semantics; only the root file is read, and it is shared itself), not below `.git/`, and accepted by the path policy. Ignored files never leave the machine. Machine-local state of the subsystem is in `.cache/f/` (`machine.json`, `state.json` with its delta log `state.log`, `cursor.json`, `clock.json`, `lost/`, `tmp/`, `daemon.lock`).
-- Every change is one journal event (`put`, `delete` or `link`) ordered by a hybrid logical clock `<unix ms>-<counter>-<originId>`. The event with the greatest clock wins per path, on every machine. Same-file races therefore resolve last-writer-wins and nothing blocks; the overwritten unpublished local bytes are kept in `.cache/f/lost/<hlc>/<path>`.
-- `.git/` is never shared and workers do not need git. One archivist machine may commit its replica on a timer; nobody else runs mutating git commands.
+- **Shared** means: not ignored by the root `.gitignore` (full gitignore semantics; only the root file is read, and it is shared itself) and accepted by the path policy. Below `.git/` only an allow-list is shared (next point but one). Ignored files never leave the machine. Machine-local state of the subsystem is in `.cache/f/` (`machine.json`, `state.json` with its delta log `state.log`, `cursor.json`, `clock.json`, `lost/`, `tmp/`, `daemon.lock`).
+- Every change is one journal event (`put`, `delete` or `link`) ordered by a hybrid logical clock `<unix ms>-<counter>-<originId>`. The event with the greatest clock wins per path, on every machine. Same-file races therefore normally resolve last-writer-wins and nothing blocks (exceptions: a clean line merge, and writes based on an outdated version, which are held); the overwritten unpublished local bytes are kept in `.cache/f/lost/<hlc>/<path>`.
+- Of `.git/` only `HEAD`, `packed-refs`, `refs` (without `refs/codex` and `refs/copilot`) and `objects` are shared; the index, configuration, logs and hooks stay local ([Git state](🔨️modules/🤝️shared-worktree/README.md#git-state)). Files keep syncing on a machine without git. One archivist machine may commit its replica on a timer; nobody else runs mutating git commands, because commits and refs reach every machine.
 - Groups are linked by **relays**. A group server mounts the other groups' exports read-only and copies the origins whose home is that peer (blobs, then segment bytes, then `head.json`) into its own store. An origin is only ever pulled from its home store, so there are no loops. Workers talk only to their own group's NFS server and cache server.
 
 **Store layout** (on the export, mounted at `storeRoot`; `v1/` below it):
@@ -947,7 +947,7 @@ A writer stores the blob, then appends the event line and fsyncs, then replaces 
 | `facts` | Print the paths and mount values that the provisioning scripts use. |
 | `validate` | Validate the topology file against its schema. |
 
-The topology (`🗺️topology/🔣️.json`, shared like any source file) names the canonical worktree path and store mount per OS, the groups with their NFS export, cache endpoint and peer mounts, and the replica timings (`pollMilliseconds` 250, `scanSeconds` 900, `debounceMilliseconds` 150, `retentionDays` 14, `bootstrapMinutes` 60). The host names in it are placeholders that the operator replaces.
+The topology (`🗺️topology/🔣️.json`, shared like any source file) names the canonical worktree path and store mount per OS, the groups with their NFS export, cache endpoint and peer mounts, and the replica timings (`pollMilliseconds` 250, `scanSeconds` 90, `debounceMilliseconds` 150, `retentionDays` 14, `bootstrapMinutes` 60). The host names in it are placeholders that the operator replaces.
 
 **Per-group server setup.** Every group has one server: an NFS export that holds the store, a cache server (`repo remote-cache serve`, see above) for all build results of that group, a replica daemon of its own (origin `<group>-server`, so its worktree stays current) and the group's relay. Workers mount only their own group's export, read-write, and use only their own group's cache endpoint (`env` prints it); they need the cache server's write token in `SEMIO_REMOTE_CACHE_TOKEN`, which the provisioning scripts do not write. The full day-0 and day-2 procedure, with capacity notes and the token handling, is in the module runbook.
 
@@ -955,16 +955,16 @@ The topology (`🗺️topology/🔣️.json`, shared like any source file) names
 
 **What agents must expect.**
 
-- Files change under you at any time, as with many agents in one folder. Re-read a file immediately before you edit it. A save of yours can be overwritten by a later save elsewhere; your bytes are then in `.cache/f/lost/`.
+- The rules for your work, including what to do when an import arrives before its file, are in the [hybrid model](🔨️modules/🤝️shared-worktree/📓️hybrid-model.md#what-you-do). Files change under you at any time: re-read a file immediately before you edit it. A save of yours can be overwritten by a later save elsewhere; your bytes are then in `.cache/f/lost/`.
 - Never rely on a build output that another machine produced locally. Outputs are ignored, hence local; take results from the group cache server only.
 - Cross-machine cache hits need the canonical per-OS worktree path of the topology, because action keys contain paths. A replica at another path builds, but misses.
-- Lockfiles (`Cargo.lock`, `bun.lock`, `uv.lock`, `go.work.sum`) are shared. Run installs with frozen or locked flags unless you are intentionally changing dependencies; an unintended resolve is replicated to everyone.
+- Lockfiles (`Cargo.lock`, `bun.lock`, `uv.lock`, `go.work.sum`) are shared. Run installs with frozen or locked flags unless you are intentionally changing dependencies; an unintended resolve is replicated to everyone. An intended change lands as one set with its manifest.
 - A new generated or machine-local path must be ignored in the root `.gitignore` before it appears, otherwise it is replicated.
 - Do not run `git` mutations, branch, merge or open pull requests. History is the archivist's job.
 
 **Failure modes.**
 
-- **Store unreachable.** Local editing and builds continue. The daemon queues publishes and follows again when the store returns; both directions then converge by the same last-writer-wins rule.
+- **Store unreachable.** Local editing and builds continue. The daemon queues publishes and follows again when the store returns; both directions then converge by the same rules. Sets older than 15 minutes are then applied file by file. See [The store is slow or offline](🔨️modules/🤝️shared-worktree/📓️hybrid-model.md#the-store-is-slow-or-offline).
 - **Clock skew.** An event whose clock is more than 60 s ahead of the receiver's wall clock is held, not dropped: the receiver reports `clock-skew` once, keeps its read position in front of the event, goes on with the other origins and applies it when its wall clock has caught up. Fix the time source (NTP) of the machine with the skewed clock.
 - **Refused paths.** Paths that violate the path policy are never shared and are reported: not NFC, longer than 256 characters, a component longer than 255 UTF-8 bytes, Windows-illegal characters (`<>:"|?*`, control characters), trailing dot or space, reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`, with any extension), a case-fold collision with a shared sibling, and absolute or escaping symlinks. The replica refuses absolute links, so those stay local.
 - **Drift.** Run `verify`. Unpublished local edits publish once `run` is running; for anything else follow "Recover a machine whose replica drifted" in the module runbook (`join` accepts only a tree whose shared files already match the store).
@@ -1653,7 +1653,7 @@ Mehrere Entwickler und Agenten arbeiten gleichzeitig in einem Checkout, an versc
 | Polyglotte Einheiten mit frühem Abbruch je Sprache | `repo units` | vorbereitet |
 | Gepinnte Toolchains für Go, Python, .NET, CMake | automatisch | live |
 | Residenter Dienst für warme Befehle | `repo service`, `--service=auto\|off\|require` | vorbereitet |
-| Agent-Sitzungen | `repo session` | vorbereitet |
+| Agent-Sitzungen | `repo session` | live |
 | Server für den geteilten Ergebnis-Cache | `repo remote-cache serve\|status\|gc` | vorbereitet |
 | Leistungsziele | `repo bench` | vorbereitet |
 | Implementierungs-Pinning: Builds überleben Änderungen | automatisch | live |
@@ -1662,7 +1662,7 @@ Mehrere Entwickler und Agenten arbeiten gleichzeitig in einem Checkout, an versc
 Regeln für das Zusammenarbeiten:
 
 1. **Alles über `repo`.** Rufe nie selbst `nx`, `bazel`, `cargo`, `rustc` oder die JavaScript-Laufzeit auf und setze nie ein eigenes `CARGO_TARGET_DIR`: Die geteilten Stores sind Partitionen fester Größe, und private Kopien füllen die Platte (eine Flotte privater Cargo-Targets erreichte am 2026-10-20 926 GB).
-2. **Arbeite an deinem eigenen Projekt.** Ändere das Crate oder Paket, das dir gehört, und führe dessen Targets aus; `repo run <project>:<target>` baut nur den Abschluss dieser Task. Dateien, die viele Projekte lesen, sind geteilte Inputs und vergeben die Schlüssel großer Bereiche neu: das Wurzel-`Cargo.toml` und `Cargo.lock`, `nx.json`, die `tsconfig`-Wurzeln, jede `package.json` und `bun.lock`, die Taxonomie-Dateien. Bündele solche Änderungen und sag den anderen Bescheid („Inkrementelle Entwicklung“ zeigt, was sie kosten).
+2. **Arbeite an deinem eigenen Projekt.** Ändere das Crate oder Paket, das dir gehört, und führe dessen Targets aus; `repo run <project>:<target>` baut nur den Abschluss dieser Task. Dateien, die viele Projekte lesen, sind geteilte Inputs und vergeben die Schlüssel großer Bereiche neu: das Wurzel-`Cargo.toml` und `Cargo.lock`, `nx.json`, die `tsconfig`-Wurzeln, jede `package.json` und `bun.lock`, die Taxonomie-Dateien. Bündele solche Änderungen und sag den anderen Bescheid („Inkrementelle Entwicklung“ zeigt, was sie kosten); wie ein solches Paket zu den anderen Maschinen reist, steht im [Hybridmodell](🔨️modules/🤝️shared-worktree/📓️hybrid-model.md#deutsch).
 3. **Frage den Rechner vor einem schweren Befehl.** Verpacke einen beliebigen schweren Befehl in `repo capacity run --memory=<megabytes> -- <command>` und lies `repo capacity status`, bevor du mehrere Dinge gleichzeitig startest („Rechnerkapazität“).
 4. **Warten ist eine Warteschlange, kein Hängen.** Lies die Zeile, die ausgegeben wird; sie nennt den Halter. Ein Halter, der vorankommt, arbeitet für alle: Beende keinen Prozess, den du nicht gestartet hast. Strg+C bricht deinen ab und gibt zurück, was er hielt.
 5. **Eine Abhängigkeitsänderung nach der anderen.** Lock und Sync gelten für das ganze Repository. Führe sie einmal nach der letzten Manifest-Änderung aus; alle anderen führen `repo dependencies ensure` aus, das nur installiert, wenn etwas fehlt oder geändert ist.
@@ -2076,7 +2076,7 @@ repo service stop
 
 #### Agent-Sitzungen
 
-Jeder Agent, der im Checkout arbeitet, hat eine Identität, die jede Schicht liest: seine Cargo-Lane, seinen bevorzugten Bazel-Slot, die Wurzel seiner Test-Sandbox, den Eigentümer seiner Leases, seinen Anteil an der Kapazitätswarteschlange und seine Befähigung beim residenten Dienst. Das Folgende ist ein vorbereitetes Set; heute leiten Lanes, Slots und Sandboxes ihre Identität getrennt ab (`SEMIO_CARGO_LANE`, `SEMIO_SESSION`, `SEMIO_AGENT_ID`, `SEMIO_SERVICE_TOKEN`). Zustand: vorbereitet.
+Jeder Agent, der im Checkout arbeitet, hat eine Identität, die jede Schicht liest: seine Cargo-Lane, seinen bevorzugten Bazel-Slot, die Wurzel seiner Test-Sandbox, den Eigentümer seiner Leases, seinen Anteil an der Kapazitätswarteschlange und seine Befähigung beim residenten Dienst. Zustand: live.
 
 ```bash
 repo session open --agent=<name> --weight=2

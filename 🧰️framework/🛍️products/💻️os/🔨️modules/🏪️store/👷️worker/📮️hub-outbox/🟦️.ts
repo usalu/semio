@@ -1,11 +1,62 @@
-import { flushPendingAtomicHubGroup } from "../📦️atomic-hub-group/🟦️.ts";
-import { DOCUMENT_BACKBONE_BATCH_LIMITS, encodeClientCommandsFrameExact, DOCUMENT_BACKBONE_RETENTION_LIMITS, HISTORY_TRANSITION_DIFF_SCHEMA } from "@semio-tech/framework-replication";
+import { DOCUMENT_BACKBONE_BATCH_LIMITS, encodeClientCommandsFrameExact, DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
 import type { MutationEnvelope, ExactWireMutationEnvelope, WireFrontierSummary } from "@semio-tech/framework-replication";
 import type { CommandAckOutcome } from "../../../../🟦️";
 import { localCommandRejectionV1 } from "../../../../🟦️";
 import { type ArtifactState, emitEvent } from "../🧾️document-state/🟦️.ts";
-import { exactWireEnvelope, nextWireTimestamp, rollbackEnvelope, toWireEnvelope } from "../🌉️wire-bridge/🟦️.ts";
+import { encodeBackboneMessage } from "../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
+import { noteAuthoredEnvelopeIds } from "../../../../🟦️";
+import { exactWireEnvelope, opaqueEnvelopeFromWire, nextWireTimestamp, toWireEnvelope } from "../🌉️wire-bridge/🟦️.ts";
 import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
+import type { DurableWriter } from "./🗄️durable/🟦️.ts";
+import { nextHubBatch, type HubBatchRow } from "./✂️batch-cut/🟦️.ts";
+import { atomicHubRows, flushPendingAtomicHubGroup, type AtomicEdit } from "../📦️atomic-hub-group/🚿️queue/🟦️.ts";
+import { hubImagesHeld } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
+
+const durableWriters = new WeakMap<ArtifactState, DurableWriter>();
+/** 🔂️ Envelopes restored from disk: the hub may already hold any of them. */
+const restoredEnvelopes = new WeakSet<MutationEnvelope>();
+
+const operationId = (state: ArtifactState, envelope: MutationEnvelope): string => state.exactLocalEnvelopes.get(envelope)?.envelope.mutation_id ?? envelope.id;
+
+export function bindDurableOutbox(state: ArtifactState, writer: DurableWriter): void {
+  durableWriters.set(state, writer);
+}
+
+export function durableOutboxBound(state: ArtifactState): DurableWriter | undefined {
+  return durableWriters.get(state);
+}
+
+/** 📬️ The backbone messages that replay one atomic edit as the group it was authored as. */
+export function atomicEditBackbone(edit: AtomicEdit): Uint8Array[] {
+  return edit.parts.map((part) => encodeBackboneMessage({ kind: "mutations", envelopes: part }));
+}
+
+/** 🔒️ Admits one sealed atomic edit: its rows become pending and reach the durable outbox in one append, hence one
+ * transaction, so a stopped page leaves either every row or none. The first row carries the retention charge and the parts. */
+export function admitAtomicEdit(state: ArtifactState, editId: string, sealed: readonly ExactWireMutationEnvelope[], parts: readonly Uint8Array[], bytes: number, messages: number): AtomicEdit {
+  const rows = sealed.map(opaqueEnvelopeFromWire);
+  rows.forEach((row, index) => state.exactLocalEnvelopes.set(row, { envelope: sealed[index]!, bytes: index === 0 ? bytes : 0, messages: index === 0 ? messages : 0 }));
+  noteAuthoredEnvelopeIds(state.ingestedMutationIds, sealed.map((row) => row.mutation_id));
+  state.pendingMutations.push(...rows);
+  durableWriters.get(state)?.append(
+    sealed.map((exact, index) => ({ id: exact.mutation_id, dependencies: exact.dependencies, payload: { exact, group: { id: editId, size: sealed.length, ...(index === 0 ? { parts } : {}) } } })),
+  );
+  return { editId, rows, parts };
+}
+
+/** 🔁️ Puts restored envelopes in front of the outbox; `replayed` marks them as already applied to the local document, so their
+ * echo is not applied again. Answers those that were not held yet. */
+export function restoreToOutbox(state: ArtifactState, envelopes: readonly MutationEnvelope[], replayed: boolean): MutationEnvelope[] {
+  const held = new Set([...state.outbox, ...[...state.pendingBatches.values()].flat()].map((envelope) => operationId(state, envelope)));
+  const restored = envelopes.filter((envelope) => !held.has(operationId(state, envelope)));
+  for (const envelope of restored) {
+    restoredEnvelopes.add(envelope);
+    if (replayed) state.ingestedMutationIds.add(operationId(state, envelope));
+  }
+  state.pendingMutations.push(...restored);
+  returnToOutboxFront(state, restored);
+  return restored;
+}
 
 export function documentBackboneAdmissionReady(state: ArtifactState): boolean {
   if (state.artifactBootstrap !== null || state.artifactRebootstrapRequired || state.requiredTailFrontier !== null) return false;
@@ -23,34 +74,39 @@ function documentBackboneRelayReady(state: ArtifactState): boolean {
 }
 
 /** 📦️ Bounds of one `Commands` batch. The outbox drains ack-clocked — one batch in flight per document, the next after its `Ack` —
- * in batches of at most this many envelopes and {@link HUB_OUTBOX_BATCH_BYTES} wire bytes, so a queue that grew during a
+ * in batches of at most this many envelopes and {@link HUB_OUTBOX_BATCH_BYTES} wire bytes, one edit larger than that alone and whole, so a queue that grew during a
  * connection shortage never reaches the hub as one oversized batch (ticket 26/09/23 C12, run `c12short3`: a whole-outbox batch
  * was refused `DB I/O aggregate admission exhausted` and every keystroke typed during the cut was lost), and nothing is ever sent
  * behind a batch whose outcome is unknown: a transiently refused batch goes out again FIRST, and a later batch whose envelopes
  * depend on it can never reach the hub before it (the hub refuses those for good: `dependency names an unknown edit`). */
 const HUB_OUTBOX_BATCH_ENVELOPES = 16;
-/** 📦️ Wire bytes of one drained batch: half the declared batch maximum, as the Rust store's `announce_history`. One envelope larger
- * than this still goes out alone. */
-const HUB_OUTBOX_BATCH_BYTES = DOCUMENT_BACKBONE_BATCH_LIMITS.maximumBytes / 2;
+/** 📦️ Wire bytes a batch of several edits is filled up to: half the store's cut, as the hub admits it beside others. */
+const HUB_OUTBOX_BATCH_BYTES = 131_072;
+
+/** 📨️ The outbox as batch rows, each stamped for the wire only when the cut reaches it. */
+function* outboxRows(state: ArtifactState, waiting: ReadonlySet<string>): Generator<HubBatchRow & { envelope: MutationEnvelope; wire: ExactWireMutationEnvelope }> {
+  for (const envelope of state.outbox) {
+    const held = (state.exactLocalEnvelopes.get(envelope)?.envelope.dependencies ?? envelope.deps ?? []).some((dependency) => waiting.has(dependency));
+    const wire = hubWireEnvelope(state, envelope);
+    const bytes = wire.mutation_id.length + wire.document_id.length + wire.actor.length + wire.diff.schema.length + wire.diff.payload.length + wire.inverse.schema.length + wire.inverse.payload.length + wire.dependencies.reduce((sum, dependency) => sum + dependency.length, 0) + wire.target.reduce((sum, segment) => sum + segment.length, 0);
+    yield { envelope, wire, edit: wire.transaction?.id ?? null, bytes, alone: restoredEnvelopes.has(envelope), held };
+  }
+}
 
 /** 🚿️ Sends the outbox's next bounded batch once the socket is live, no batch awaits its `Ack` and no transient refusal is backing
- * off. Called on every relay, `Ack`, authenticated `Session`, catch-up completion, link restore and refusal timer. */
+ * off. Called on every relay, `Ack`, authenticated `Session`, catch-up completion, link restore and refusal timer. An edit
+ * restored from disk travels alone: the hub may hold it already, and it answers a whole batch from the receipt of the batch's last
+ * operation when it holds that one. */
 export function flushMutationsToHubIfReady(state: ArtifactState): void {
   if (!documentBackboneRelayReady(state) || state.pendingBatches.size > 0 || state.transientRefusal?.timer != null) return;
+  if (!hubImagesHeld(state, [...atomicHubRows(state), ...state.outbox], () => flushMutationsToHubIfReady(state))) return;
   if (flushPendingAtomicHubGroup(state) || state.outbox.length === 0) return;
   const limit = state.transientRefusal?.batchLimit ?? HUB_OUTBOX_BATCH_ENVELOPES;
-  const envelopes: MutationEnvelope[] = [];
-  const wireEnvelopes: ExactWireMutationEnvelope[] = [];
-  let bytes = 0;
-  for (const envelope of state.outbox) {
-    if (envelopes.length === limit) break;
-    const wire = hubWireEnvelope(state, envelope);
-    const size = wire.mutation_id.length + wire.document_id.length + wire.actor.length + wire.diff.schema.length + wire.diff.payload.length + wire.inverse.schema.length + wire.inverse.payload.length + wire.dependencies.reduce((sum, dependency) => sum + dependency.length, 0) + wire.target.reduce((sum, segment) => sum + segment.length, 0);
-    if (envelopes.length > 0 && bytes + size > HUB_OUTBOX_BATCH_BYTES) break;
-    bytes += size;
-    envelopes.push(envelope);
-    wireEnvelopes.push(wire);
-  }
+  const waiting = new Set(atomicHubRows(state).map((row) => operationId(state, row)));
+  const batch = nextHubBatch(outboxRows(state, waiting), { envelopes: limit, bytes: HUB_OUTBOX_BATCH_BYTES });
+  if (batch.length === 0) return;
+  const envelopes = batch.map((row) => row.envelope);
+  const wireEnvelopes = batch.map((row) => row.wire);
   state.outbox.splice(0, envelopes.length);
   const batchId = state.nextBatchId;
   state.nextBatchId += 1;
@@ -112,6 +168,7 @@ export function rejectDocumentBackboneBootstrapAdmission(state: ArtifactState, b
 }
 
 export function releaseDocumentBackboneOwnership(state: ArtifactState, envelopes: readonly MutationEnvelope[]): void {
+  durableWriters.get(state)?.remove(envelopes.map((envelope) => operationId(state, envelope)));
   let releasedBytes = 0;
   let releasedMessages = 0;
   for (const envelope of envelopes) {
@@ -126,16 +183,11 @@ export function releaseDocumentBackboneOwnership(state: ArtifactState, envelopes
   state.pendingDocumentBackboneMessages -= releasedMessages;
 }
 
-/** 🔙️ What a batch the hub did not take as sent corrects: each operation rolls back by its own inverse, newest first, and
- * each history transition — which no inverse rolls back — is retracted from the store by its exact id (the store drops
- * every local transition depending on it too). The TS twin of the Rust actor's `rollback_envelope` and
- * `retract_refused_transitions`. */
-export function refusedBatchCorrection(state: ArtifactState, sent: readonly MutationEnvelope[]): Readonly<{ rollbacks: readonly MutationEnvelope[]; retracted: readonly string[] }> {
-  const transition = (envelope: MutationEnvelope) => envelope.diff.schemaId === HISTORY_TRANSITION_DIFF_SCHEMA;
-  return {
-    rollbacks: [...sent].reverse().filter((envelope) => !transition(envelope)).map(rollbackEnvelope),
-    retracted: sent.filter(transition).map((envelope) => state.exactLocalEnvelopes.get(envelope)?.envelope.mutation_id ?? envelope.id),
-  };
+/** 🔙️ The ids a batch the hub did not take as sent is withdrawn by: the store takes exactly these operations and history
+ * transitions out of its history and replays what remains. No inverse is replayed. The TS twin of the Rust actor's
+ * `withdraw_refused`. */
+export function refusedBatchWithdrawal(state: ArtifactState, sent: readonly MutationEnvelope[]): readonly string[] {
+  return sent.map((envelope) => state.exactLocalEnvelopes.get(envelope)?.envelope.mutation_id ?? envelope.id);
 }
 
 export function equalByteArrays(left: ArrayLike<number>, right: ArrayLike<number>): boolean {
@@ -156,6 +208,12 @@ export function queueOutbox(state: ArtifactState, envelopes: readonly MutationEn
       state.outbox.push(envelope);
     }
   }
+  durableWriters.get(state)?.append(
+    envelopes.map((envelope) => {
+      const exact = state.exactLocalEnvelopes.get(envelope)?.envelope;
+      return { id: operationId(state, envelope), dependencies: exact?.dependencies ?? envelope.deps ?? [], payload: exact === undefined ? { domain: envelope } : { exact } };
+    }),
+  );
 }
 
 export function requeuePendingBatches(state: ArtifactState): void {

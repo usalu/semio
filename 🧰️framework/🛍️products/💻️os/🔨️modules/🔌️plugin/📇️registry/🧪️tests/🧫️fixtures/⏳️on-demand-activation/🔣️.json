@@ -71,7 +71,7 @@
         "flow"
       ],
       "activationEvents": [
-        "on-node-kind:core"
+        "on-node-kind:primitive"
       ]
     },
     {
@@ -145,13 +145,6 @@
       "request": {
         "kind": "node-kind",
         "nodeKind": "primitive.number"
-      },
-      "owners": []
-    },
-    {
-      "request": {
-        "kind": "node-kind",
-        "nodeKind": "core.number"
       },
       "owners": [
         "flow-extension-primitive"

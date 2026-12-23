@@ -45,7 +45,7 @@ async fn live_cad_selection_reaches_the_world_scene_and_arms_the_gumball() {
     assert!(!other_pane.contains("\"gumballTarget\""));
     assert!(other_pane.contains("\"ids\":[]"), "a building selection never leaks into the energy pane's lane: {other_pane}");
     assert!(other_pane.contains("\"hoveredId\":null"), "a building hover never leaks into the energy pane's lane: {other_pane}");
-    let instances: Vec<serde_json::Value> = serde_json::from_str(&edit::world_instances_json(&scene.building_objects, &view)).expect("instances json");
+    let instances: Vec<serde_json::Value> = serde_json::from_str(&edit::world_instances_json(&scene.building_objects, scene.building_geometry.as_ref(), &view)).expect("instances json");
     assert_eq!(instances[0]["selected"], serde_json::Value::Bool(true));
     assert_eq!(instances[0]["hovered"], serde_json::Value::Bool(false));
     assert_eq!(instances[1]["selected"], serde_json::Value::Bool(false));

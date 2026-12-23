@@ -6,7 +6,7 @@ import { closeHubSocketV1 } from "@semio-tech/framework/directory/client/socket-
 import { HUB_RECONNECT_MIN_MS, HUB_RECONNECT_MAX_MS } from "../../../../🟦️";
 import { extractServerCommandsDocumentBackboneBatchExact, decodeServerFrame } from "@semio-tech/framework-replication";
 import { type ArtifactState, emitEvent } from "../🧾️document-state/🟦️.ts";
-import { requestDocumentSocketAuthority, setRemote, suspendDocumentBrowserActorLink } from "../🎭️actor-lifecycle/🟦️.ts";
+import { requestDocumentSocketAuthority, suspendDocumentBrowserActorLink } from "../🎭️actor-lifecycle/🟦️.ts";
 import { hubSessionCapability } from "../🔐️hub-session/🟦️.ts";
 import { SUSTAINED_HEALTHY_MS, reconnectForever } from "../⚙️constants/🟦️.ts";
 import { sendWireFrame } from "../🛰️hub-relay/🟦️.ts";
@@ -15,6 +15,7 @@ import { rejectArtifactBootstrap } from "../🚀️artifact-bootstrap/🟦️.ts
 import { retireMountedDocumentChild } from "../📥️execution-target-read/🟦️.ts";
 import { abortArtifactBootstrap } from "../🛑️session-teardown/🟦️.ts";
 import { requeuePendingBatches } from "../📮️hub-outbox/🟦️.ts";
+import { setRemote } from "../🚦️document-status/🟦️.ts";
 
 /** 🔌️ One hub WebSocket connection attempt (finding 4) — resolves either once
  * {@link ArtifactState.docAbort} fires (a clean shutdown) OR once an ordinary close follows at
@@ -98,9 +99,9 @@ export async function connectHubOnce(state: ArtifactState, binding: Extract<Pers
         }
       });
     };
-    socket.onclose = () => {
+    socket.onclose = (closed) => {
       disconnectOriginalUpload(state, socket);
-      retireAtomicHubSocket(state, socket);
+      retireAtomicHubSocket(state, socket, closed?.reason);
       state.docAbort.signal.removeEventListener("abort", onAbort);
       if (sustainedHealthTimer != null) clearTimeout(sustainedHealthTimer);
       if (state.socket !== socket) {

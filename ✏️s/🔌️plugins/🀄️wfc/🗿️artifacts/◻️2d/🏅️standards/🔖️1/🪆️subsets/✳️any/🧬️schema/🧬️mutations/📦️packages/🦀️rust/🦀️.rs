@@ -65,6 +65,24 @@ pub mod standards {
                             pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::restrict_slot::inverse;
                         }
                         #[path = "."]
+                        pub mod set_slot_pins {
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::set_slot_pins::*;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::set_slot_pins::diff;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::set_slot_pins::inverse;
+                        }
+                        #[path = "."]
+                        pub mod replace_content {
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::replace_content::*;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::replace_content::diff;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::replace_content::inverse;
+                        }
+                        #[path = "."]
+                        pub mod set_slot_restrictions {
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::*;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::diff;
+                            pub use semio_s_artifact_wfc_2d_pin_slot::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::inverse;
+                        }
+                        #[path = "."]
                         pub mod create_tile {
                             #[path = "../../🀄️create-tile/🦀️.rs"]
                             mod component;

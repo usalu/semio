@@ -1,6 +1,7 @@
 /** ⌨️ Window panes, keyboard chords: the editable-target and keyboard-ownership guards, the canonical chord tokens, the chord matcher and the keybinding intent. */
-import { type ActionDefinition, effectiveActionArgs, unresolvedActionArgs } from "@semio-tech/framework";
+import { type ActionDefinition, effectiveActionArgs, SET_ACTIVE_UTILITY_ACTION_ID, unresolvedActionArgs } from "@semio-tech/framework";
 import { actionRequiresStagedForm } from "../📝️staged-args/🟦️.tsx";
+import { altTypedBracketV1, chordKeyV1 } from "./🔤️chord-key/🟦️.ts";
 
 //#region ShellHelpers
 //#region 🧰️WindowActionPane
@@ -104,7 +105,10 @@ export function chordUsesCanonicalKeyTokens(chord: string): boolean {
   return chordKeyTokenIsCanonical(key);
 }
 
-/** ⌨️ True when a keydown event matches one `+`-joined chord (e.g. `"mod+shift+z"`), where `mod` accepts either ctrl or meta. The Space key reports `event.key === " "`, which a `+`-joined chord cannot spell, so the chord names it `space`. Shift turns a digit key into a layout-dependent symbol (`!`, `+`, …), so a shifted digit chord matches the physical digit key. */
+/** ⌨️ The physical keys of the bracket chords: Shift turns a bracket into a brace. */
+const BRACKET_CODES: Readonly<Record<string, string>> = { "[": "BracketLeft", "]": "BracketRight" };
+
+/**⌨️ True when a keydown event matches one `+`-joined chord (e.g. `"mod+shift+z"`), where `mod` accepts either ctrl or meta. The Space key reports `event.key === " "`, which a `+`-joined chord cannot spell, so the chord names it `space`. Shift turns a digit key into a layout-dependent symbol (`!`, `+`, …), so a shifted digit chord matches the physical digit key. */
 export function keyboardEventMatchesChord(event: KeyboardEventLike, chord: string): boolean {
   const parts = chord.split("+").map((part) => part.trim());
   const key = parts[parts.length - 1] ?? "";
@@ -121,7 +125,9 @@ export function keyboardEventMatchesChord(event: KeyboardEventLike, chord: strin
   if (needsShift !== event.shiftKey) return false;
   if (needsAlt !== event.altKey) return false;
   if (needsShift && /^[0-9]$/u.test(key) && event.code === `Digit${key}`) return true;
-  return (event.key === " " ? "space" : event.key.toLowerCase()) === key.toLowerCase();
+  if (needsShift && event.code !== undefined && BRACKET_CODES[key] === event.code) return true;
+  if (altTypedBracketV1(event.key, event.metaKey, event.altKey)) return false;
+  return (event.key === " " ? "space" : chordKeyV1(event.key, event.code, event.metaKey, event.altKey).toLowerCase()) === key.toLowerCase();
 }
 
 /** 🛠️ Widgets whose own letter keys (typeahead, value stepping) a bare tool shortcut must not steal; plain buttons, tabs, tree rows and grid cells consume no letters, so a tool key reaches the tool while one of them holds focus. */
@@ -140,6 +146,18 @@ export function resolveToolShortcutIdV1(tools: readonly { readonly id: string; r
   for (const tool of tools) {
     const chords = (tool.keys ?? "").split(",").map((chord) => chord.trim().toLowerCase()).filter((chord) => chord !== "");
     if (chords.some((chord) => keyboardEventMatchesChord(event, chord))) return tool.id;
+  }
+  return null;
+}
+
+/** 🧰️ The window utility a keydown activates through a declared `setActiveUtility` binding, or `null` — never while focus blocks it (`toolShortcutBlockedByFocus`), so a focused button, tab or tree row never swallows a tool key and a text field always keeps it. Twin fixture: `🧪️tests/🧫️fixtures/🧰️utility-shortcuts/🔣️.json`. */
+export function resolveUtilityShortcutIdV1(bindings: readonly { readonly keys: string; readonly action: { readonly action: string; readonly args?: unknown } }[], event: KeyboardEventLike, focusBlocksKey: boolean): string | null {
+  if (focusBlocksKey) return null;
+  for (const binding of bindings) {
+    if (binding.action.action !== SET_ACTIVE_UTILITY_ACTION_ID) continue;
+    const utilityId = (binding.action.args as { readonly utilityId?: unknown } | null | undefined)?.utilityId;
+    const chords = binding.keys.split(",").map((chord) => chord.trim().toLowerCase()).filter((chord) => chord !== "");
+    if (typeof utilityId === "string" && chords.some((chord) => keyboardEventMatchesChord(event, chord))) return utilityId;
   }
   return null;
 }

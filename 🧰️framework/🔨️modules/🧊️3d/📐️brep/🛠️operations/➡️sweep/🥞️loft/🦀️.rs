@@ -9,6 +9,8 @@
 //! harmonized NURBS form (parameter-preserving, so their EXISTING pcurves stay valid unchanged)
 //! and reused directly as the solid's two caps — the same "reuse, don't rebuild" trick
 //! `🧮️sweep-machinery::build_prism` uses for extrude's caps. Interior profiles are fully consumed (deleted).
+//! A closed loft ([`loft_ring`]) skins through the sections and back into the first with periodic column fits: the
+//! first profile's edges are the seam of every lateral face, there are no caps and every profile face is consumed.
 //!
 //! Mounted as a submodule of `➡️sweep` in ticket 26/09/03/BREP-KERNEL-DEPENDENCY-FREE-RUNTIME wave
 //! W2-C via `#[path]` from `➡️sweep/🦀️.rs`.
@@ -47,12 +49,12 @@ fn harmonized_nurbs(curve: &Curve3, range: (f64, f64), target_degree: usize) -> 
 /// only on `points.len()` and `degree` — identical across every control-net column of the same
 /// edge position, the tensor-product-consistency property the whole skin relies on).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn fit_column(points: &[Pnt3], degree: usize) -> NurbsCurve3 {
+fn fit_column(points: &[Pnt3], degree: usize, closed: bool) -> NurbsCurve3 {
     if points.len() == 1 {
         let knots = KnotVector::new(vec![0.0, 0.0, 1.0, 1.0], 1, 2).unwrap();
         return NurbsCurve3 { knots, controls: vec![points[0], points[0]], weights: vec![1.0, 1.0] };
     }
-    interpolate_curve(points, degree, ParamMethod::Uniform, None, false).expect("uniform interpolation of a non-empty column")
+    interpolate_curve(points, degree, ParamMethod::Uniform, None, closed).expect("uniform interpolation of a non-empty column")
 }
 
 /// 🥞 Resumable loft: one unit builds the lateral skin of one profile-edge position (the harmonized
@@ -62,6 +64,7 @@ fn fit_column(points: &[Pnt3], degree: usize) -> NurbsCurve3 {
 pub struct LoftJob {
     profiles: Vec<FaceId>,
     degree_v: usize,
+    closed: bool,
     loop_sets: Vec<Vec<semio_framework_3d_brep_representation::arena::LoopId>>,
     items: Vec<(usize, usize)>,
     laterals: Vec<FaceId>,
@@ -74,6 +77,18 @@ impl LoftJob {
     /// 🥞 Plans a loft through `profiles`; `smooth` skins with a cubic (C² on ≥4 sections) fit,
     /// otherwise ruled (degree 1, exact piecewise-linear).
     pub fn new(body: &Body, profiles: &[FaceId], smooth: bool) -> Result<Self, KernelError> {
+        Self::planned(body, profiles, smooth, false)
+    }
+
+    /// 🍩️ Plans a closed loft through `profiles` (≥3) and back into the first one.
+    pub fn ring(body: &Body, profiles: &[FaceId], smooth: bool) -> Result<Self, KernelError> {
+        if profiles.len() < 3 {
+            return Err(KernelError::InvalidInput("a closed loft requires at least three profiles".into()));
+        }
+        Self::planned(body, profiles, smooth, true)
+    }
+
+    fn planned(body: &Body, profiles: &[FaceId], smooth: bool, closed: bool) -> Result<Self, KernelError> {
         if profiles.len() < 2 {
             return Err(KernelError::InvalidInput("loft requires at least two profiles".into()));
         }
@@ -103,11 +118,11 @@ impl LoftJob {
             Some(Surface::Plane { frame }) => Some((frame.origin, frame.z)),
             _ => None,
         });
-        let travel_along_normal = match (frame_of(profiles[0]), frame_of(profiles[n - 1])) {
+        let travel_along_normal = match (frame_of(profiles[0]), frame_of(profiles[if closed { 1 } else { n - 1 }])) {
             (Some((origin, z)), Some((top, _))) => (top - origin).dot(z),
             _ => 1.0,
         };
-        Ok(Self { profiles: profiles.to_vec(), degree_v, loop_sets, items, laterals: Vec::new(), travel_along_normal, rails: HashMap::new(), plan })
+        Ok(Self { profiles: profiles.to_vec(), degree_v, closed, loop_sets, items, laterals: Vec::new(), travel_along_normal, rails: HashMap::new(), plan })
     }
 
     /// 🥞 Builds the lateral face of loop `li`, edge position `k`.
@@ -119,7 +134,6 @@ impl LoftJob {
             let c = body.coedges.get(coedge_sets[0][k]).unwrap();
             (c.edge, c.forward)
         };
-        let range0 = body.edges.get(edge0).unwrap().range;
         let mut per_profile = Vec::with_capacity(n);
         let mut target_degree = 0usize;
         for cs in &coedge_sets {
@@ -143,20 +157,22 @@ impl LoftJob {
         let mut v_knots: Option<KnotVector> = None;
         let mut grid = vec![Vec::with_capacity(n); cc];
         for i in 0..cc {
-            let fit = fit_column(&u_controls[i], degree_v);
+            let fit = fit_column(&u_controls[i], degree_v, self.closed);
             if v_knots.is_none() {
                 v_knots = Some(fit.knots.clone());
             }
             grid[i] = fit.controls;
         }
-        let weights: Vec<Vec<f64>> = harmonized[0].weights.iter().map(|&w| vec![w; n]).collect();
-        let (vd0, vd1) = v_knots_domain(&grid, cc);
-        let surface = Surface::Nurbs { u_knots: harmonized[0].knots.clone(), v_knots: v_knots.unwrap(), controls: grid, weights };
+        let weights: Vec<Vec<f64>> = harmonized[0].weights.iter().zip(&grid).map(|(&w, column)| vec![w; column.len()]).collect();
+        let v_knots = v_knots.unwrap();
+        let (vd0, vd1) = v_knots.domain();
+        let surface = Surface::Nurbs { u_knots: harmonized[0].knots.clone(), v_knots, controls: grid, weights };
         let surf_id = body.surfaces.insert(surface);
 
         body.edges.get_mut(edge0).unwrap().curve = body.curves3.insert(Curve3::Nurbs { knots: harmonized[0].knots.clone(), controls: harmonized[0].controls.clone(), weights: harmonized[0].weights.clone() });
-        let last_edge = per_profile[n - 1].0;
-        body.edges.get_mut(last_edge).unwrap().curve = body.curves3.insert(Curve3::Nurbs { knots: harmonized[n - 1].knots.clone(), controls: harmonized[n - 1].controls.clone(), weights: harmonized[n - 1].weights.clone() });
+        let top = if self.closed { 0 } else { n - 1 };
+        let last_edge = per_profile[top].0;
+        body.edges.get_mut(last_edge).unwrap().curve = body.curves3.insert(Curve3::Nurbs { knots: harmonized[top].knots.clone(), controls: harmonized[top].controls.clone(), weights: harmonized[top].weights.clone() });
 
         let along: Vec<(_, _)> = (0..n)
             .map(|j| {
@@ -165,14 +181,14 @@ impl LoftJob {
             })
             .collect();
         let (start_v0, start_v1) = along[0];
-        let (end_v0, end_v1) = along[n - 1];
+        let (end_v0, end_v1) = along[top];
         let left_positions: Vec<Pnt3> = along.iter().map(|&(a, _)| body.vertices.get(a).unwrap().position).collect();
         let right_positions: Vec<Pnt3> = along.iter().map(|&(_, b)| body.vertices.get(b).unwrap().position).collect();
-        let left_fit = fit_column(&left_positions, degree_v);
-        let right_fit = fit_column(&right_positions, degree_v);
+        let left_fit = fit_column(&left_positions, degree_v, self.closed);
+        let right_fit = fit_column(&right_positions, degree_v, self.closed);
         let mut rail = |body: &mut Body, rails: &mut HashMap<(VertexId, VertexId), EdgeId>, fit: &NurbsCurve3, (from, to): (VertexId, VertexId)| {
             *rails.entry((from, to)).or_insert_with(|| {
-                let curve = body.curves3.insert(Curve3::Nurbs { knots: fit.knots.clone(), controls: fit.controls.clone(), weights: vec![1.0; n] });
+                let curve = body.curves3.insert(Curve3::Nurbs { knots: fit.knots.clone(), controls: fit.controls.clone(), weights: vec![1.0; fit.controls.len()] });
                 semio_framework_3d_brep_construction::euler::make_edge(body, curve, fit.knots.domain(), from, to, Tol::DEFAULT, rec)
             })
         };
@@ -187,7 +203,7 @@ impl LoftJob {
         let right_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(u1, vd0), dir: Vec2::new(0.0, vd1 - vd0) });
 
         let members = vec![(edge0, true), (right_rail, true), (last_edge, false), (left_rail, false)];
-        let pcurves = vec![(bottom_pc, range0), (right_pc, right_fit.knots.domain()), (top_pc, per_profile[n - 1].2), (left_pc, left_fit.knots.domain())];
+        let pcurves = [bottom_pc, right_pc, top_pc, left_pc].map(|pcurve| (pcurve, (0.0, 1.0))).to_vec();
         let flipped = f0 != (self.travel_along_normal > 0.0);
         let face = build_face(body, surf_id, &[LoopSpec { members, pcurves }], flipped, Tol::DEFAULT, rec);
         self.laterals.push(face);
@@ -208,6 +224,14 @@ impl StagedOperation for LoftJob {
         }
         let n = self.profiles.len();
         let profiles = &self.profiles;
+        if self.closed {
+            for &f in profiles {
+                let label = body.faces.get(f).unwrap().label;
+                rec.record_deleted(label);
+            }
+            let faces = std::mem::take(&mut self.laterals);
+            return Ok(StageStep::Done(StageOutput::Solid(finish_solid(body, faces, rec))));
+        }
         for &f in &profiles[1..n - 1] {
             let label = body.faces.get(f).unwrap().label;
             rec.record_deleted(label);
@@ -256,9 +280,8 @@ pub fn loft_profiles(body: &mut Body, profiles: &[FaceId], smooth: bool, rec: &m
     drive_solid(&mut LoftJob::new(body, profiles, smooth)?, body, rec)
 }
 
-/// 🥞 The shared `v`-domain every column's fit produced (all identical by [`fit_column`]'s
-/// `ParamMethod::Uniform` construction) — reads it back off the first column's own knot vector.
+/// 🍩️ [`loft_profiles`] closed back into its first profile: a ring solid without caps.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn v_knots_domain(_grid: &[Vec<Pnt3>], _cc: usize) -> (f64, f64) {
-    (0.0, 1.0)
+pub fn loft_ring(body: &mut Body, profiles: &[FaceId], smooth: bool, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
+    drive_solid(&mut LoftJob::ring(body, profiles, smooth)?, body, rec)
 }

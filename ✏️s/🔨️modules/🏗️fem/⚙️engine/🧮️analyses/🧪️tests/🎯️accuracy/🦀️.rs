@@ -91,7 +91,7 @@ fn plate(nx: usize, ny: usize, l: f64, h: f64, quadratic: bool, kind: PlaneKind,
         }
     }
     let nodal_loads = force.iter().flat_map(|(&(i, j), share)| [NodalLoad { node_id: lattice_id(i, j), dof: Dof::Tx, value: share[0] }, NodalLoad { node_id: lattice_id(i, j), dof: Dof::Ty, value: share[1] }]).collect();
-    Plate { model: AnalysisModel { nodes, elements, supports }, case: LoadCase { id: "load".into(), nodal_loads, member_loads: vec![], self_weight: false }, nx, ny, h }
+    Plate { model: AnalysisModel { nodes, elements, supports }, case: LoadCase { id: "load".into(), nodal_loads, member_loads: vec![], self_weight: false, thermal: vec![], prescribed: vec![] }, nx, ny, h }
 }
 
 fn solve_plate(plate: &Plate, settings: &SolverSettings) -> Result<StaticResult, FemError> {
@@ -128,7 +128,7 @@ fn fixture_model(kind: PlaneKind) -> (AnalysisModel, LoadCase) {
     }).collect();
     let supports = f["fixed"].as_array().unwrap().iter().map(|n| Support { node_id: n.as_str().unwrap().into(), fixed: vec![Dof::Tx, Dof::Ty] }).collect();
     let nodal_loads = f["loads"].as_array().unwrap().iter().flat_map(|l| [NodalLoad { node_id: l["node"].as_str().unwrap().into(), dof: Dof::Tx, value: number(&l["fx"]) }, NodalLoad { node_id: l["node"].as_str().unwrap().into(), dof: Dof::Ty, value: number(&l["fy"]) }]).collect();
-    (AnalysisModel { nodes, elements, supports }, LoadCase { id: "load".into(), nodal_loads, member_loads: vec![], self_weight: false })
+    (AnalysisModel { nodes, elements, supports }, LoadCase { id: "load".into(), nodal_loads, member_loads: vec![], self_weight: false, thermal: vec![], prescribed: vec![] })
 }
 
 #[test]
@@ -462,7 +462,7 @@ fn remesh_by_level(calls: &std::cell::RefCell<Vec<usize>>) -> impl FnMut(&[SizeP
         calls.borrow_mut().push(points.len());
         let n = 2usize << level;
         let plate = plate(2 * n, n, 2.0, 1.0, false, PlaneKind::Stress, E, NU, Traction::Uniform([0.0, -1.0]), Fix::Clamped);
-        Ok(AdaptiveProblem { model: plate.model, cases: vec![plate.case], combinations: vec![], gravity: [0.0; 3] })
+        Ok(AdaptiveProblem { model: plate.model, cases: vec![plate.case], combinations: vec![], gravity: [0.0; 3], truncated: false, singular: vec![] })
     }
 }
 
@@ -472,7 +472,7 @@ fn adaptive_loop_refines_until_the_target_or_the_iteration_limit() {
     let calls = std::cell::RefCell::new(Vec::new());
     let mut remesh = remesh_by_level(&calls);
     let settings = AdaptiveSettings { target_percent: 1.0, max_iterations: 2, ..Default::default() };
-    let outcome = adaptive_solve(&settings, &SolverSettings::default(), &source, &mut remesh, &mut |_| true).unwrap();
+    let outcome = adaptive_solve(&settings, &SolverSettings::default(), std::slice::from_ref(&source), &mut remesh, &mut |_| true).unwrap();
     assert!(!outcome.converged && outcome.history.len() == 3);
     assert!(outcome.history.windows(2).all(|w| w[1].relative_percent < w[0].relative_percent && w[1].element_count > w[0].element_count));
     assert_eq!(calls.borrow()[0], 0);
@@ -482,12 +482,12 @@ fn adaptive_loop_refines_until_the_target_or_the_iteration_limit() {
     let first = outcome.history[0].relative_percent;
     let calls = std::cell::RefCell::new(Vec::new());
     let mut remesh = remesh_by_level(&calls);
-    let outcome = adaptive_solve(&AdaptiveSettings { target_percent: first * 0.8, max_iterations: 5, ..settings }, &SolverSettings::default(), &source, &mut remesh, &mut |_| true).unwrap();
+    let outcome = adaptive_solve(&AdaptiveSettings { target_percent: first * 0.8, max_iterations: 5, ..settings }, &SolverSettings::default(), std::slice::from_ref(&source), &mut remesh, &mut |_| true).unwrap();
     assert!(outcome.converged && outcome.history.len() == 2 && outcome.error.relative_percent <= first * 0.8);
 
     let calls = std::cell::RefCell::new(Vec::new());
     let mut remesh = remesh_by_level(&calls);
-    let outcome = adaptive_solve(&AdaptiveSettings { target_percent: 99.0, ..settings }, &SolverSettings::default(), &source, &mut remesh, &mut |_| true).unwrap();
+    let outcome = adaptive_solve(&AdaptiveSettings { target_percent: 99.0, ..settings }, &SolverSettings::default(), std::slice::from_ref(&source), &mut remesh, &mut |_| true).unwrap();
     assert!(outcome.converged && outcome.history.len() == 1 && calls.borrow().len() == 1);
 }
 
@@ -497,12 +497,15 @@ fn adaptive_loop_reports_cancellation_missing_sources_and_remesh_errors() {
     let source = ResultSource::LoadCase("load".into());
     let settings = AdaptiveSettings::default();
     let mut remesh = remesh_by_level(&calls);
-    let cancelled = adaptive_solve(&settings, &SolverSettings::default(), &source, &mut remesh, &mut |_| false);
+    let cancelled = adaptive_solve(&settings, &SolverSettings::default(), std::slice::from_ref(&source), &mut remesh, &mut |_| false);
     assert!(matches!(cancelled, Err(AdaptiveError::Cancelled)));
     let mut remesh = remesh_by_level(&calls);
-    let missing = adaptive_solve(&settings, &SolverSettings::default(), &ResultSource::LoadCase("nope".into()), &mut remesh, &mut |_| true);
+    let missing = adaptive_solve(&settings, &SolverSettings::default(), &[ResultSource::LoadCase("nope".into())], &mut remesh, &mut |_| true);
     assert!(matches!(missing, Err(AdaptiveError::MissingSource)));
-    let failed = adaptive_solve::<String>(&settings, &SolverSettings::default(), &source, &mut |_| Err("budget".to_string()), &mut |_| true);
+    let failed = adaptive_solve::<String>(&settings, &SolverSettings::default(), std::slice::from_ref(&source), &mut |_| Err("budget".to_string()), &mut |_| true);
     assert!(matches!(failed, Err(AdaptiveError::Remesh(ref message)) if message == "budget"));
 }
 // #endregion 🔖️Adaptive
+
+#[path = "../🔭️estimate/🦀️.rs"]
+mod estimate_tests;

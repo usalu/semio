@@ -1,5 +1,6 @@
 //! 🖊️ Flow draw module: 2D vector-graphics operators backed by [`flow_extension_sdk::DrawingStore`].
 
+use flow_extension_sdk::{FlowControl, FlowControlKind};
 use neural_engine::{Atom, Cardinality, ChannelSpec, Dictionary, FieldSpec, Operator, OperatorImpl, OperatorInfo, Registry, Schema, Value};
 use semio_framework_value::ValueType;
 use std::f64::consts::{FRAC_PI_2, TAU};
@@ -220,28 +221,28 @@ fn list_result(name: &str, item: &str) -> ChannelSpec {
 /// 📇️ Every draw operator.
 fn table() -> Vec<Row> {
     vec![
-        row(ShapeRect, ["draw.shape.rect", "Rect", "Rct", "emoji:▭️", "Shapes", "Axis-aligned rectangle"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0)], made("Rectangle")),
-        row(ShapeEllipse, ["draw.shape.ellipse", "Ellipse", "Ell", "emoji:⬭️", "Shapes", "Ellipse around a center"], vec![number("cx", 0.0), number("cy", 0.0), number("rx", 10.0), number("ry", 5.0)], made("Ellipse")),
+        row(ShapeRect, ["draw.shape.rect", "Rect", "Rct", "emoji:🪟️", "Shapes", "Axis-aligned rectangle"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0)], made("Rectangle")),
+        row(ShapeEllipse, ["draw.shape.ellipse", "Ellipse", "Ell", "emoji:🥚️", "Shapes", "Ellipse around a center"], vec![number("cx", 0.0), number("cy", 0.0), number("rx", 10.0), number("ry", 5.0)], made("Ellipse")),
         row(ShapeCircle, ["draw.shape.circle", "Circle", "Cir", "emoji:⚪️", "Shapes", "Circle around a center"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 5.0)], made("Circle")),
-        row(ShapeLine, ["draw.shape.line", "Line", "Lin", "emoji:╱️", "Shapes", "Line between two points"], vec![number("x1", 0.0), number("y1", 0.0), number("x2", 10.0), number("y2", 10.0)], made("Line")),
+        row(ShapeLine, ["draw.shape.line", "Line", "Lin", "emoji:🪡️", "Shapes", "Line between two points"], vec![number("x1", 0.0), number("y1", 0.0), number("x2", 10.0), number("y2", 10.0)], made("Line")),
         row(ShapePolygon, ["draw.shape.polygon", "Polygon", "Pol", "emoji:🔶️", "Shapes", "Closed polygon through points"], vec![corners(&[[0.0, 0.0], [10.0, 0.0], [5.0, 8.0]])], made("Polygon")),
         row(ShapeStar, ["draw.shape.star", "Star", "Star", "emoji:⭐️", "Shapes", "Star with a chosen number of tips"], vec![number("cx", 0.0), number("cy", 0.0), number("outer", 10.0), number("inner", 4.0), number("count", 5.0)], made("Star")),
-        row(ShapeRoundedRect, ["draw.shape.roundedRect", "Rounded Rect", "RRct", "emoji:▢️", "Shapes", "Rectangle with rounded corners"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0), number("radius", 2.0)], made("RoundedRectangle")),
+        row(ShapeRoundedRect, ["draw.shape.roundedRect", "Rounded Rect", "RRct", "emoji:🔳️", "Shapes", "Rectangle with rounded corners"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0), number("radius", 2.0)], made("RoundedRectangle")),
         row(ShapeSector, ["draw.shape.sector", "Sector", "Sect", "emoji:🍕️", "Shapes", "Pie slice of a circle"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 10.0), number("start", 0.0), number("sweep", FRAC_PI_2)], made("Sector")),
         row(ShapeRing, ["draw.shape.ring", "Ring", "Ring", "emoji:🍩️", "Shapes", "Ring between two circles"], vec![number("cx", 0.0), number("cy", 0.0), number("outer", 10.0), number("inner", 6.0)], made("Ring")),
-        row(ShapeRegularPolygon, ["draw.shape.regularPolygon", "Regular Polygon", "NGon", "emoji:⬡️", "Shapes", "Polygon with equal sides"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 10.0), number("sides", 6.0)], made("RegularPolygon")),
+        row(ShapeRegularPolygon, ["draw.shape.regularPolygon", "Regular Polygon", "NGon", "emoji:🛑️", "Shapes", "Polygon with equal sides"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 10.0), number("sides", 6.0)], made("RegularPolygon")),
         row(ShapeGrid, ["draw.shape.grid", "Grid", "Grid", "emoji:🌐️", "Shapes", "Lines dividing a box into columns and rows"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0), number("columns", 4.0), number("rows", 4.0)], made("Grid")),
         row(ShapeArrow, ["draw.shape.arrow", "Arrow", "Arw", "emoji:➡️", "Shapes", "Arrow from a start to a tip"], vec![number("x1", 0.0), number("y1", 0.0), number("x2", 20.0), number("y2", 0.0), number("head", 4.0)], made("Arrow")),
         row(ShapeDimension, ["draw.shape.dimension", "Dimension", "Dim", "emoji:📏️", "Shapes", "Dimension line with arrows and the measured value"], vec![number("x1", 0.0), number("y1", 0.0), number("x2", 100.0), number("y2", 0.0), number("offset", 15.0), number("size", 8.0), word("label", ""), number("decimals", 2.0), word("family", "Anta")], made("Dimension")),
         row(PathPolyline, ["draw.path.polyline", "Polyline", "Pln", "emoji:📈️", "Paths", "Open path through points"], vec![corners(&[[0.0, 0.0], [5.0, 8.0], [10.0, 0.0]])], made("PolylinePath")),
         row(PathRect, ["draw.path.rect", "Rect Path", "Rph", "emoji:🟦️", "Paths", "Rectangle as a path"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0)], made("RectPath")),
         row(PathArc, ["draw.path.arc", "Arc", "Arc", "emoji:🌙️", "Paths", "Circular arc from a start angle"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 10.0), number("start", 0.0), number("sweep", FRAC_PI_2)], made("ArcPath")),
-        row(PathQuadratic, ["draw.path.quadratic", "Quadratic Curve", "Quad", "emoji:⤴️", "Paths", "Curve with one control point"], vec![number("x1", 0.0), number("y1", 0.0), number("cx", 5.0), number("cy", 10.0), number("x2", 10.0), number("y2", 0.0)], made("QuadraticPath")),
+        row(PathQuadratic, ["draw.path.quadratic", "Quadratic Curve", "Quad", "emoji:☂️", "Paths", "Curve with one control point"], vec![number("x1", 0.0), number("y1", 0.0), number("cx", 5.0), number("cy", 10.0), number("x2", 10.0), number("y2", 0.0)], made("QuadraticPath")),
         row(PathCubic, ["draw.path.cubic", "Cubic Curve", "Cub", "emoji:🪢️", "Paths", "Curve with two control points"], vec![number("x1", 0.0), number("y1", 0.0), number("c1x", 0.0), number("c1y", 10.0), number("c2x", 10.0), number("c2y", 10.0), number("x2", 10.0), number("y2", 0.0)], made("CubicPath")),
         row(PathSpline, ["draw.path.spline", "Spline", "Spl", "emoji:〰️", "Paths", "Smooth curve through every point"], vec![corners(&[[0.0, 0.0], [5.0, 8.0], [10.0, 0.0], [15.0, 8.0]]), flag("closed", false)], made("SplinePath")),
         row(PathSvg, ["draw.path.svg", "SVG Path", "SvgP", "emoji:📜️", "Paths", "Path from SVG path data"], vec![word("data", "M 0 0 C 0 10 10 10 10 0 Z")], made("SvgPath")),
         row(PathClose, ["draw.path.close", "Close Path", "Clos", "emoji:🔒️", "Paths", "Closes every open contour"], vec![drawing("drawing")], made("ClosedPath")),
-        row(PathReverse, ["draw.path.reverse", "Reverse Path", "Rev", "emoji:↩️", "Paths", "Reverses the direction of a path"], vec![drawing("drawing")], made("ReversedPath")),
+        row(PathReverse, ["draw.path.reverse", "Reverse Path", "Rev", "emoji:🙃️", "Paths", "Reverses the direction of a path"], vec![drawing("drawing")], made("ReversedPath")),
         row(PathOffset, ["draw.path.offset", "Offset Path", "Ofs", "emoji:🪄️", "Paths", "Parallel outline; positive grows a closed shape"], vec![drawing("drawing"), number("distance", 2.0)], made("OffsetPath")),
         row(PathSimplify, ["draw.path.simplify", "Simplify Path", "Simp", "emoji:🪶️", "Paths", "Removes points that barely change the outline"], vec![drawing("drawing"), number("tolerance", 0.5)], made("SimplifiedPath")),
         row(PathAt, ["draw.path.at", "Point At", "At", "emoji:📍️", "Paths", "Point, tangent and length at a fraction of a path"], vec![drawing("drawing"), number("t", 0.5)], vec![result("point", &["point"]), result("tangent", &["vector"]), result("direction", &["number"]), result("length", &["number"])]),
@@ -251,37 +252,37 @@ fn table() -> Vec<Row> {
         row(StyleOpacity, ["draw.style.opacity", "Opacity", "Opa", "emoji:🫥️", "Style", "Makes a drawing see-through"], vec![drawing("drawing"), number("opacity", 0.5)], made("FadedDrawing")),
         row(GradientLinear, ["draw.gradient.linear", "Linear Gradient", "Lgr", "emoji:🌈️", "Gradient", "Fill blending along a line"], [vec![drawing("drawing"), number("x1", 0.0), number("y1", 0.0), number("x2", 10.0), number("y2", 0.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()].concat(), made("GradientDrawing")),
         row(GradientRadial, ["draw.gradient.radial", "Radial Gradient", "Rgr", "emoji:🎯️", "Gradient", "Fill blending outwards from a center"], [vec![drawing("drawing"), number("cx", 0.0), number("cy", 0.0), number("r", 10.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()].concat(), made("RadialDrawing")),
-        row(XformTranslate, ["draw.xform.translate", "Translate", "Trn", "emoji:↔️", "Transform", "Moves a drawing"], vec![drawing("drawing"), number("dx", 0.0), number("dy", 0.0)], made("TranslatedDrawing")),
+        row(XformTranslate, ["draw.xform.translate", "Translate", "Trn", "emoji:🚚️", "Transform", "Moves a drawing"], vec![drawing("drawing"), number("dx", 0.0), number("dy", 0.0)], made("TranslatedDrawing")),
         row(XformRotate, ["draw.xform.rotate", "Rotate", "Rot", "emoji:🔄️", "Transform", "Rotates a drawing around the origin"], vec![drawing("drawing"), number("angle", 0.0)], made("RotatedDrawing")),
         row(XformScale, ["draw.xform.scale", "Scale", "Scl", "emoji:↕️", "Transform", "Scales a drawing from the origin"], vec![drawing("drawing"), number("sx", 1.0), number("sy", 1.0)], made("ScaledDrawing")),
-        row(XformSkew, ["draw.xform.skew", "Skew", "Skw", "emoji:▱️", "Transform", "Slants a drawing by two angles"], vec![drawing("drawing"), number("ax", 0.0), number("ay", 0.0)], made("SkewedDrawing")),
+        row(XformSkew, ["draw.xform.skew", "Skew", "Skw", "emoji:⛷️", "Transform", "Slants a drawing by two angles"], vec![drawing("drawing"), number("ax", 0.0), number("ay", 0.0)], made("SkewedDrawing")),
         row(XformMirror, ["draw.xform.mirror", "Mirror", "Mir", "emoji:🪞️", "Transform", "Mirrors at a line through a point"], vec![drawing("drawing"), number("x", 0.0), number("y", 0.0), number("angle", FRAC_PI_2)], made("MirroredDrawing")),
         row(XformMatrix, ["draw.xform.matrix", "Matrix", "Mat", "emoji:🧮️", "Transform", "Applies an affine matrix"], vec![drawing("drawing"), number("xx", 1.0), number("yx", 0.0), number("xy", 0.0), number("yy", 1.0), number("dx", 0.0), number("dy", 0.0)], made("MatrixDrawing")),
-        row(XformFit, ["draw.xform.fit", "Fit Into Box", "Fit", "emoji:🔲️", "Transform", "Moves and scales a drawing into a box"], vec![drawing("drawing"), number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0), flag("proportional", true)], made("FittedDrawing")),
+        row(XformFit, ["draw.xform.fit", "Fit Into Box", "Fit", "emoji:🖼️", "Transform", "Moves and scales a drawing into a box"], vec![drawing("drawing"), number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0), flag("proportional", true)], made("FittedDrawing")),
         row(ArrangeAlign, ["draw.arrange.align", "Align", "Aln", "emoji:📌️", "Arrange", "Aligns drawings to their common box"], vec![items("drawings", &["draw.drawing"]), word("horizontal", "left"), word("vertical", "none")], made("AlignedGroup")),
-        row(ArrangeDistribute, ["draw.arrange.distribute", "Distribute", "Dist", "emoji:↹️", "Arrange", "Spaces drawings with equal gaps"], vec![items("drawings", &["draw.drawing"]), word("axis", "x")], made("DistributedGroup")),
+        row(ArrangeDistribute, ["draw.arrange.distribute", "Distribute", "Dist", "emoji:🧱️", "Arrange", "Spaces drawings with equal gaps"], vec![items("drawings", &["draw.drawing"]), word("axis", "x")], made("DistributedGroup")),
         row(ArrayLinear, ["draw.array.linear", "Linear Array", "LArr", "emoji:🚃️", "Arrange", "Copies in a row with a constant step"], vec![drawing("drawing"), number("count", 3.0), number("dx", 20.0), number("dy", 0.0)], made("LinearArray")),
         row(ArrayPolar, ["draw.array.polar", "Polar Array", "PArr", "emoji:🎡️", "Arrange", "Copies around a center"], vec![drawing("drawing"), number("count", 6.0), number("cx", 0.0), number("cy", 0.0), number("sweep", TAU), flag("turn", true)], made("PolarArray")),
         row(ArrayGrid, ["draw.array.grid", "Grid Array", "GArr", "emoji:🔢️", "Arrange", "Copies in columns and rows"], vec![drawing("drawing"), number("columns", 3.0), number("rows", 2.0), number("dx", 20.0), number("dy", 20.0)], made("GridArray")),
         row(GroupMerge, ["draw.group.merge", "Merge", "Mrg", "emoji:🗂️", "Group", "Merge drawings into a group"], vec![drawing("a"), drawing("b")], made("MergedGroup")),
         row(GroupNamed, ["draw.group.named", "Named Group", "NGrp", "emoji:🏷️", "Group", "Groups drawings under a name"], vec![items("drawings", &["draw.drawing"]), word("name", "Group")], made("NamedGroup")),
         row(GroupLayers, ["draw.group.layers", "Layer Order", "Layr", "emoji:📚️", "Group", "Paints drawings in the order of layer numbers"], vec![items("drawings", &["draw.drawing"]), items("layers", &["number"])], made("LayeredGroup")),
-        row(BoolUnion, ["draw.bool.union", "Union", "Uni", "emoji:∪️", "Boolean", "Area covered by either drawing"], vec![drawing("a"), drawing("b")], made("UnionDrawing")),
+        row(BoolUnion, ["draw.bool.union", "Union", "Uni", "emoji:🤝️", "Boolean", "Area covered by either drawing"], vec![drawing("a"), drawing("b")], made("UnionDrawing")),
         row(BoolDifference, ["draw.bool.difference", "Difference", "Dif", "emoji:➖️", "Boolean", "First drawing without the second"], vec![drawing("a"), drawing("b")], made("DifferenceDrawing")),
-        row(BoolIntersection, ["draw.bool.intersection", "Intersection", "Int", "emoji:∩️", "Boolean", "Area covered by both drawings"], vec![drawing("a"), drawing("b")], made("IntersectionDrawing")),
-        row(BoolXor, ["draw.bool.xor", "Exclusive Or", "Xor", "emoji:⊕️", "Boolean", "Area covered by exactly one drawing"], vec![drawing("a"), drawing("b")], made("XorDrawing")),
+        row(BoolIntersection, ["draw.bool.intersection", "Intersection", "Int", "emoji:🔘️", "Boolean", "Area covered by both drawings"], vec![drawing("a"), drawing("b")], made("IntersectionDrawing")),
+        row(BoolXor, ["draw.bool.xor", "Exclusive Or", "Xor", "emoji:☯️", "Boolean", "Area covered by exactly one drawing"], vec![drawing("a"), drawing("b")], made("XorDrawing")),
         row(ClipApply, ["draw.clip.apply", "Clip", "Clp", "emoji:✂️", "Clip", "Shows only what lies inside the clip shape"], vec![drawing("target"), drawing("clip")], made("ClippedDrawing")),
         row(DrawText, ["draw.text", "Text", "Txt", "emoji:🔤️", "Text", "Text label, also on several lines"], vec![number("x", 0.0), number("y", 0.0), word("text", "Text"), number("size", 16.0), word("family", "Anta"), word("align", "left"), number("angle", 0.0)], made("TextDrawing")),
         row(TextSize, ["draw.text.size", "Text Size", "TSiz", "emoji:📐️", "Text", "Measured width and height of a text"], vec![word("text", "Text"), number("size", 16.0)], vec![result("width", &["number"]), result("height", &["number"]), result("lines", &["number"])]),
         row(InspectBounds, ["draw.inspect.bounds", "Bounding Box", "BBox", "emoji:📦️", "Inspect", "Smallest box around a drawing"], vec![drawing("drawing")], vec![result("x", &["number"]), result("y", &["number"]), result("width", &["number"]), result("height", &["number"]), result("center", &["point"])]),
-        row(InspectArea, ["draw.inspect.area", "Area", "Area", "emoji:⬛️", "Inspect", "Area enclosed by the shapes"], vec![drawing("drawing")], vec![result("area", &["number"])]),
-        row(InspectPerimeter, ["draw.inspect.perimeter", "Perimeter", "Peri", "emoji:⭕️", "Inspect", "Length of all outlines"], vec![drawing("drawing")], vec![result("perimeter", &["number"])]),
+        row(InspectArea, ["draw.inspect.area", "Area", "Area", "emoji:🗺️", "Inspect", "Area enclosed by the shapes"], vec![drawing("drawing")], vec![result("area", &["number"])]),
+        row(InspectPerimeter, ["draw.inspect.perimeter", "Perimeter", "Peri", "emoji:➰️", "Inspect", "Length of all outlines"], vec![drawing("drawing")], vec![result("perimeter", &["number"])]),
         row(InspectContains, ["draw.inspect.contains", "Contains Point", "Has", "emoji:🧿️", "Inspect", "Whether a point lies in a drawing"], vec![drawing("drawing"), typed("point", &["point", "vector"]).with_default(values::coordinates("point", [0.0, 0.0]))], vec![result("inside", &["boolean"])]),
-        row(InspectPoints, ["draw.inspect.points", "Path Points", "Pts", "emoji:⚬️", "Inspect", "Corner and end points of the outlines"], vec![drawing("drawing")], vec![list_result("points", "point"), result("count", &["number"])]),
+        row(InspectPoints, ["draw.inspect.points", "Path Points", "Pts", "emoji:🟣️", "Inspect", "Corner and end points of the outlines"], vec![drawing("drawing")], vec![list_result("points", "point"), result("count", &["number"])]),
         row(InspectCount, ["draw.inspect.count", "Shape Count", "Num", "emoji:🧾️", "Inspect", "Number of shapes and contours"], vec![drawing("drawing")], vec![result("shapes", &["number"]), result("contours", &["number"])]),
         row(InspectName, ["draw.inspect.name", "Group Name", "GNam", "emoji:🪪️", "Inspect", "Name of a named group"], vec![drawing("drawing")], vec![result("name", &["text"])]),
         row(ExportSvg, ["draw.export.svg", "Export SVG", "Svg", "emoji:📄️", "Export", "Drawing as SVG text"], vec![drawing("drawing")], vec![result("svg", &["text"])]),
-        row(ExportPdf, ["draw.export.pdf", "Export PDF", "Pdf", "emoji:📑️", "Export", "Drawing as a PDF file in base64"], vec![drawing("drawing")], vec![result("pdf", &["text"])]),
+        row(ExportPdf, ["draw.export.pdf", "Export PDF", "Pdf", "emoji:📕️", "Export", "Drawing as a PDF file in base64"], vec![drawing("drawing")], vec![result("pdf", &["text"])]),
     ]
 }
 
@@ -299,10 +300,37 @@ pub fn register(registry: &mut Registry) {
 }
 
 // #region 🔖️Manifest
+/// 🔠️ The authored font families a text may use.
+const FAMILIES: [&str; 4] = ["Anta", "Kelly Slab", "Share Tech Mono", "Noto Emoji"];
+
+/// 🕹️ The word inputs of the operators that accept a fixed set of choices.
+const CHOICES: [(&str, &str, &[&str]); 8] = [
+    ("draw.style.stroke", "cap", &["butt", "round", "square"]),
+    ("draw.style.stroke", "join", &["miter", "round", "bevel"]),
+    ("draw.arrange.align", "horizontal", &["none", "left", "center", "right"]),
+    ("draw.arrange.align", "vertical", &["none", "top", "middle", "bottom"]),
+    ("draw.arrange.distribute", "axis", &["x", "y"]),
+    ("draw.text", "align", &["left", "center", "right"]),
+    ("draw.text", "family", &FAMILIES),
+    ("draw.shape.dimension", "family", &FAMILIES),
+];
+
+/// 🎛️ One choice control for each word input with a fixed set of values.
+fn controls() -> Vec<FlowControl> {
+    CHOICES.iter().map(|(operator, channel, choices)| FlowControl { operator: (*operator).into(), channel: (*channel).into(), kind: FlowControlKind::Choice, min: None, max: None, step: None, choices: choices.iter().map(|choice| (*choice).into()).collect(), accept: Vec::new() }).collect()
+}
+
 /// 📦️ Flow extension manifest JSON contributed to host catalogues.
 pub fn extension_manifest_json() -> String {
-    use flow_extension_sdk::build_manifest_json;
-    build_manifest_json("draw", "Draw", env!("CARGO_PKG_VERSION"), &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![])
+    flow_extension_sdk::extension_manifest(flow_extension_sdk::FlowExtensionDefinition {
+        id: "draw",
+        name: "Draw",
+        version: env!("CARGO_PKG_VERSION"),
+        registry: &neural_engine::ColdOwner::new(module_registry()),
+        translations_json: include_str!("🌐️translations/🔣️.json"),
+        members: flow_extension_sdk::FlowExtensionMembers { controls: controls(), ..Default::default() },
+    })
+    .expect("the extension's own translations file reads")
 }
 
 /// 🌊️ Builds an in-process operator registry for this extension.
@@ -321,6 +349,9 @@ static KERNEL_TEST_LOCK: std::sync::RwLock<()> = std::sync::RwLock::new(());
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "🧪️tests/🎟️claims/🦀️.rs"]
+mod claim_tests;
 // #endregion 🔖️Tests
 
 // #region 🔖️ExtensionGuest
@@ -329,14 +360,8 @@ mod text_scene_wire;
 
 pub mod extension_guest {
     use super::module_registry;
-    use flow_extension_sdk::{build_manifest_json, flow_extension_topic_contribution};
     use semio_framework::{Fault, FaultCode, FaultOrigin};
     use semio_plugin::{ExecutionMode, ExtensionBundle};
-
-    const FLOW_APP_ID: &str = "flow-play";
-    const PROCEDURAL3D_APP_ID: &str = "procedural3d-play";
-    const EXTENSION_ID: &str = "draw";
-    const EXTENSION_LABEL: &str = "Draw";
 
     // 🚫️async: E1 pure — `extension_exports!` calls `bundle` outside an async context (macro requires
     // a plain sync fn). `.mode`/`.contributes_topic`/`.handler` are still `async fn` in
@@ -344,13 +369,11 @@ pub mod extension_guest {
     // path_scope); bridged via `semio_os_kernel::io::resolve_ready` — see this packet's lease-request.
     // See R9.
     pub fn bundle() -> ExtensionBundle {
-        let manifest_json = build_manifest_json("draw", "Draw", env!("CARGO_PKG_VERSION"), &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
-        let flow_topic = flow_extension_topic_contribution(FLOW_APP_ID, EXTENSION_ID, EXTENSION_LABEL, "draw", &manifest_json);
-        let procedural3d_topic = flow_extension_topic_contribution(PROCEDURAL3D_APP_ID, EXTENSION_ID, EXTENSION_LABEL, "draw", &manifest_json);
+        let manifest_json = super::extension_manifest_json();
+        let topic = flow_extension_sdk::flow_extension_topic(&manifest_json);
         let bundle = ExtensionBundle::new("flow-extension-draw", semio_plugin::LocalizedLabel::native("Draw", "Zeichnen"), env!("CARGO_PKG_VERSION")).extends("flow").depends_on("flow", semio_framework::tree_pin!());
         let bundle = bundle.mode(ExecutionMode::Linked);
-        let bundle = bundle.contributes_topic(flow_topic.topic, flow_topic.payload);
-        let bundle = bundle.contributes_topic(procedural3d_topic.topic, procedural3d_topic.payload);
+        let bundle = bundle.contributes_topic(topic.topic, topic.payload);
         bundle.resource_owner(super::text_scene_wire::TextExtensionResources::new(module_registry())).owned_handler("evaluate").owned_handler("evaluateCancel").owned_handler("readText").owned_handler("readTextCancel")
     }
 

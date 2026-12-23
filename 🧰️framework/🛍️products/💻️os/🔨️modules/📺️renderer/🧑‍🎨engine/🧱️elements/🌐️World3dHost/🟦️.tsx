@@ -11,12 +11,14 @@
 import { focusDrawingSurfaceV1 } from "../🏛️ShellHost/⌨️gesture-keys/🟦️.ts";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
 import { attachTouchContextMenuV1 } from "../👆️long-press/🟦️.ts";
+import { useWorld3dToolPick } from "./🎯️tool-pick/🪝️use-tool-pick/🟦️.tsx";
 import { localizedLabelTextV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 
 // #region 🔌️Adapters
 import { ContextMenuController, glassClass, IconShotFrame, SelectionMarquee, SharedBorderRow, SharedBorderRowCell, sunPositionFromAzimuthElevation, chromePanelSafeAreaStyle, useLabel, windowChromeClearedTopOffset } from "@semio-tech/ui-react";
 import { toolRunTraceDataAttributes } from "./⏯️tool-run-trace/🟦️.tsx";
-import { world3dArmedNavigationHint, world3dEngagedEverywhere, world3dPressEngages } from "./📐️working-plane/🟦️.ts";
+import { GestureBarV1 } from "../🎛️gesture-bar/🟦️.tsx";
+import { world3dArmedNavigationHint, world3dEngagedEverywhere, world3dPressEngages, world3dTouchClearableV1, world3dContextPickV1 } from "./📐️working-plane/🟦️.ts";
 import { World3dAnnotationOverlay, World3dAnnotationProjector, World3dScalarLegendView, World3dSectionClip, world3dModellingDataAttributes, world3dModellingStrings } from "./📏️modelling/🟦️.tsx";
 import { type ComponentSceneHostProps, type InteractionTarget,
   type MergeMode
@@ -39,10 +41,13 @@ import { CanvasPresenceOverlayV1, usePresenceRuntimeKeyV1 } from "../👕️canv
 import { isTransparentWorldBackground, WORLD3D_FRAME_BOUNDS_MARGIN, world3dCameraDomJson, world3dSunDomJson } from "./🔭️scene-schema/🟦️.ts";
 import { WorldAcceptedFrameDiagnostics, WorldAutoFit, WorldProjectionContentFrame } from "./🎨️mesh-render/🟦️.tsx";
 import { WorldViewFit } from "./🔍️view-fit/🎥️flight.tsx";
-import { BrushMeshRegistrar } from "./🧩️glb-surface/🟦️.tsx";
+import { BrushMeshRegistrar, SourceLayerReporter } from "./🧩️glb-surface/🟦️.tsx";
+import { type SourceLayerList } from "@semio-tech/ui-react";
 import { world3dLeftPressOrbits, resolveWorldContextMenuTarget, world3dContextMenuSurfaceV1, WORLD3D_SUGGESTIONS_LABELS_V1, WORLD3D_SUGGESTIONS_LONG_PRESS_V1, world3dSuggestionsAltHeld, world3dSuggestionsGestureArmed, world3dSuggestionsGestureTarget, world3dSuggestionsKeyChord, world3dSuggestionsGestureConsumesContextMenu, worldInstancePickBlocked, worldSurfaceGuestSelectionDomV1, worldSurfaceSelectionDomV1 } from "./🔗️instance-selection/🟦️.ts";
 import { isWorldTransformGumballMode } from "./🧮️gumball-math/🟦️.ts";
 import { WorldInstancesLayer } from "./🧱️instance-layers/🟦️.tsx";
+import { createWorldBatchStatusStore } from "./🧱️instance-layers/🧩️instance-batches/🟦️.ts";
+import { WorldBatchStatusLine } from "./🧱️instance-layers/🧩️instance-batch-layer/🟦️.tsx";
 import { WorldPointCloudLayer } from "./🧱️instance-layers/☁️point-cloud-layer/🟦️.tsx";
 import { WorldVortexMarkers } from "./🧱️instance-layers/🌪️vortex-markers/🟦️.tsx";
 import { CameraRefBridge, EngagementPreviewLayer, IntroductionWorldResolverBridge, RaycasterPickTuning, WorldAttractionLines, WorldComputeStatusPane, WorldConnectRubberBand, WorldGumballHitStamp, WorldSurfaceStatusPane, WorldVortexHitStamp, WorldVoxelPreviewBox } from "./🎯️marquee-and-bridges/🟦️.tsx";
@@ -80,7 +85,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
   Object.assign(core, useWorldPaintAndProjection(core));
   Object.assign(core, useWorldMarqueeAndGumball(core));
   Object.assign(core, useWorldPointerAndDrop(core));
-  const { holdTouchPress, activeUtility, altHeldRef, publishWorldPresenceView, annotationLayer, annotationStore, attractions, autoFitBounds, autoFitKey, autoFitUserMoved, brushMeshRevisions, brushMeshUrls, brushMode, cameraRef, cameraSeedKey, cameraState, colors, computeStatus, connectDragHoverPosition, connectDragSource, contentBounds, contextMenu, contextMenuOpenEpochRef, contextMenuTitleLabel, dismissContextMenu, dispatch, emptySceneLabel, engagementPreview, environment, externalPendingProjectionSpec, faceDragSession, fit, fitProjectionContent, frame, geometryRevisionRef, gridFactor, gridSnapEnabled, gumballDragActive, gumballLiveDispatch, gumballTransformPreviewSourceId, handleAutoFitCameraChange, handleDragActive, handleBrushPlace, handleCameraChange, handleCameraNavigate, handleComponentHover, handleConnectDragDrop, handleConnectDragHover, handleEmptyClick, handleFaceDragStart, handleInstanceClick, handleGizmoCameraChange, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleInstancePointerMove, handlePaintAt, handlePointerDown, handlePointerMove, handlePointerUp, handleProjectionContentFrame, handleProjectionKindChange, handleReferenceHover, handleReferenceSelect, handleRegisterBrushMesh, handleSuggestionClose, handleTargetVolumeRelocate, handleTargetVolumeSelect, handleVortexHover, handleVortexPointerArm, handleVortexPointerMove, handleVortexPointerUp, handleVortexSelect, handleWorldOrbitRightPointerDown, handleWorldPick, heatmap, hostRef, hoveredVortexFullIdRef, instances, instancesGroupRef, interaction, interactionDomainId, localPresenceActor, lod, lodRef, mapWorldContextMenuSpecs, marqueeCoverage, marqueeDown, marqueeDragActive, marqueeEnd, marqueePath, marqueeStart, meshStylePalette, meshVisuals, meshes, method, modellingOptions, node, onCatalogueDragEnter, onCatalogueDragLeave, onCatalogueDragOver, onCatalogueDrop, overlayRailRef, overlayRailSafeArea, paintMode, pendingProjectionSpec, pendingProjectionSpecRef, persistentSelectionMode, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, projectionContentFrameMounted, projectionFramePending, publishHoverPaint, referenceHoveredId, referenceSelectedIds, references, releaseLocalHover, requestContextMenu, scalarField, scene, sceneCamera, sectionCapHex, sectionExtent, selection, selectionMode, setContextMenu, setExternalPendingProjectionSpec, setGumballDragActive, setPendingProjectionSpec, sharedGumballTransformPreview, shellContextMenuFallback, shellScope, subElementPaint, subscribeLocalHoverRelease, suggestionFocus, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, suggestionsRightDownDispatchedAtRef, targetVolumeSelectedIds, targetVolumes, toolRunTrace, visibleSelectionPreview, volumeBrushMode, volumeGumballConfig, volumeLayersInteractive, vortices, voxelHoverOrigin, windowInstanceId, worldOrbitConstraints, worldProjectionSpec , presenceRuntimeKey } = core;
+  const { holdTouchPress, activeUtility, altHeldRef, publishWorldPresenceView, annotationLayer, annotationStore, attractions, autoFitBounds, autoFitKey, autoFitUserMoved, brushMeshRevisions, brushMeshUrls, brushMode, cameraRef, cameraSeedKey, cameraState, colors, computeStatus, connectDragHoverPosition, connectDragSource, contentBounds, contextMenu, contextMenuOpenEpochRef, contextMenuTitleLabel, dismissContextMenu, dispatch, emptySceneLabel, engagementPreview, environment, externalPendingProjectionSpec, faceDragSession, fit, fitProjectionContent, frame, geometryRevisionRef, gridFactor, gridSnapEnabled, gumballDragActive, gumballLiveDispatch, gumballTransformPreviewSourceId, handleAutoFitCameraChange, handleDragActive, handleBrushPlace, handleCameraChange, handleCameraNavigate, handleComponentHover, handleConnectDragDrop, handleConnectDragHover, handleEmptyClick, handleFaceDragStart, handleInstanceClick, handleGizmoCameraChange, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleInstancePointerMove, handlePaintAt, handlePointerDown, handlePointerMove, handlePointerUp, handleProjectionContentFrame, handleProjectionKindChange, handleReferenceHover, handleReferenceSelect, handleRegisterBrushMesh, handleSuggestionClose, handleTargetVolumeRelocate, handleTargetVolumeSelect, handleVortexHover, handleVortexPointerArm, handleVortexPointerMove, handleVortexPointerUp, handleVortexSelect, handleWorldOrbitRightPointerDown, handleWorldPick, heatmap, hostRef, hoveredVortexFullIdRef, instances, instancesGroupRef, interaction, interactionDomainId, interactionGranularity, localPresenceActor, lod, lodRef, mapWorldContextMenuSpecs, marqueeCoverage, marqueeDown, marqueeDragActive, marqueeEnd, marqueePath, marqueeStart, meshStylePalette, meshVisuals, meshes, method, modellingOptions, node, onCatalogueDragEnter, onCatalogueDragLeave, onCatalogueDragOver, onCatalogueDrop, overlayRailRef, overlayRailSafeArea, paintMode, pendingProjectionSpec, pendingProjectionSpecRef, persistentSelectionMode, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, projectionContentFrameMounted, projectionFramePending, publishHoverPaint, referenceHoveredId, referenceSelectedIds, references, releaseLocalHover, requestContextMenu, scalarField, scene, sceneCamera, sectionCapHex, sectionExtent, selection, selectionMode, setContextMenu, setExternalPendingProjectionSpec, setGumballDragActive, setPendingProjectionSpec, sharedGumballTransformPreview, shellContextMenuFallback, shellScope, subElementPaint, subscribeLocalHoverRelease, suggestionFocus, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, suggestionsRightDownDispatchedAtRef, targetVolumeSelectedIds, targetVolumes, toolRunTrace, visibleSelectionPreview, volumeBrushMode, volumeGumballConfig, volumeLayersInteractive, vortices, voxelHoverOrigin, windowInstanceId, worldOrbitConstraints, worldProjectionSpec , presenceRuntimeKey } = core;
 
   const viewportLabel = useLabel(shellScope ? "ui.host.viewport3d" : undefined);
   const [suggestionsAnnouncement, setSuggestionsAnnouncement] = useState("");
@@ -107,6 +112,12 @@ export function World3dHost(props: ComponentSceneHostProps) {
   const scalarMismatch = Boolean(scalarField) && heatmap.status === "mismatch";
   const terrainCameraFrame = useMemo(() => scene?.cameraJson?.includes('"terrainFrame"') ? {} : null, [scene?.cameraJson]);
   const elevatedTerrainFrame = useRef<object | null>(null);
+  const reportSourceLayers = useCallback(
+    (token: string, list: SourceLayerList, bounds: number[]) => {
+      void props.onAction({ controllerId: node.controllerId, action: "registerSourceLayers", args: { surfaceId: node.surfaceId, windowId: windowInstanceId ?? node.surfaceId, token, layers: list.layers, truncated: list.truncated, bounds } });
+    },
+    [node.controllerId, node.surfaceId, props.onAction, windowInstanceId],
+  );
   const { adoptViewportCamera, cameraNavigating, relocateDragActive } = core;
   const elevateTerrainFrame = useCallback((elevation: number) => {
     if (!terrainCameraFrame || elevatedTerrainFrame.current === terrainCameraFrame || autoFitUserMoved || cameraNavigating) return;
@@ -117,6 +128,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
     const [tx, ty, tz] = cameraState.target;
     adoptViewportCamera({ ...cameraState, position: [px, py, pz + offset], target: [tx, ty, tz + offset] }, true);
   }, [adoptViewportCamera, autoFitUserMoved, cameraNavigating, cameraState, terrainCameraFrame]);
+  const [batchStatusStore] = useState(createWorldBatchStatusStore);
   const suggestionsLocale = typeof document !== "undefined" && document.documentElement.lang !== "" ? document.documentElement.lang : "en";
   const openSuggestionsAt = (x: number, y: number): void => {
     const fullId = world3dSuggestionsGestureTarget(hoveredVortexFullIdRef.current);
@@ -129,6 +141,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
   };
   const openSuggestionsAtRef = useRef(openSuggestionsAt);
   openSuggestionsAtRef.current = openSuggestionsAt;
+  const toolPick = useWorld3dToolPick({ request: selection.toolPick, instances, meshes, cameraRef, hostRef, dispatch, surfaceId: node.surfaceId, locale: suggestionsLocale });
   const claimTouchPressRef = useRef((_x: number, _y: number): boolean => false);
   claimTouchPressRef.current = (x, y) => {
     if (selection.interactive === false || terrainCapturesPrimary) return true;
@@ -137,7 +150,10 @@ export function World3dHost(props: ComponentSceneHostProps) {
     return true;
   };
   const holdTouchPressRef = useRef(holdTouchPress);
-  holdTouchPressRef.current = holdTouchPress;
+  holdTouchPressRef.current = () => {
+    toolPick.cancel();
+    holdTouchPress();
+  };
   const hasScene = Boolean(scene);
   useEffect(() => hostRef.current ? attachTouchContextMenuV1(hostRef.current, { ...WORLD3D_SUGGESTIONS_LONG_PRESS_V1, claim: (x, y) => claimTouchPressRef.current(x, y), held: () => holdTouchPressRef.current() }) : undefined, [hasScene, hostRef]);
 
@@ -150,6 +166,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
       data-surface-id={node.surfaceId}
       data-window-instance-id={windowInstanceId || undefined}
       data-drawing-surface=""
+      data-engagement-viewport=""
       onPointerDownCapture={(event) => focusDrawingSurfaceV1(event.currentTarget)}
       data-selection-json={JSON.stringify(worldSurfaceSelectionDomV1(selection, interaction))}
       data-guest-selection-json={JSON.stringify(worldSurfaceGuestSelectionDomV1(scene.selectionJson))}
@@ -182,14 +199,17 @@ export function World3dHost(props: ComponentSceneHostProps) {
           return;
         }
         if (!requestContextMenu) return;
-        const target = resolveWorldContextMenuTarget(interaction, selection);
+        const pointed = world3dContextPickV1(event, { domainId: interactionDomainId, granularity: interactionGranularity, selection, instances, meshes, rect: event.currentTarget.getBoundingClientRect(), camera: cameraRef.current });
+        const target = pointed.id ? { kind: "object" as const, id: pointed.id } : resolveWorldContextMenuTarget(interaction, selection);
         event.preventDefault();
         event.stopPropagation();
         const epoch = contextMenuOpenEpochRef.current + 1;
         contextMenuOpenEpochRef.current = epoch;
         setContextMenu(null);
         void (async () => {
-          const surface = world3dContextMenuSurfaceV1(target, selection);
+          if (pointed.pick) await dispatch(pointed.pick.action, { ...pointed.pick.args });
+          if (contextMenuOpenEpochRef.current !== epoch) return;
+          const surface = world3dContextMenuSurfaceV1(target, pointed.pick ? { ids: [pointed.id!] } : selection);
           const suggest = { target: null as string | null };
           const menu = await openSurfaceContextMenu(
             requestContextMenu,
@@ -217,21 +237,25 @@ export function World3dHost(props: ComponentSceneHostProps) {
       onKeyDown={(event) => {
         if (!world3dSuggestionsKeyChord(event.nativeEvent)) return;
         const rect = event.currentTarget.getBoundingClientRect();
+        const centre = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
         event.preventDefault();
         event.stopPropagation();
-        openSuggestionsAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        if (requestContextMenu && world3dSuggestionsGestureTarget(hoveredVortexFullIdRef.current) === null) event.currentTarget.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 0, ...centre }));
+        else openSuggestionsAt(centre.clientX, centre.clientY);
       }}
-      onPointerDown={(event) => { if (selection.interactive !== false && !terrainCapturesPrimary) { handlePointerDown(event); } }}
-      onPointerMove={(event) => { if (selection.interactive !== false && !terrainCapturesPrimary) { handlePointerMove(event); } }}
-      onPointerUp={(event) => { if (selection.interactive !== false) { handlePointerUp(event); } }}
-      onPointerCancel={(event) => { if (selection.interactive !== false) { handlePointerUp(event); } }}
-      onPointerLeave={() => { setTerrainFeatureName(null); releaseLocalHover(); publishWorldPresenceView(null); }}
+      onPointerDown={(event) => { if (selection.interactive !== false && !terrainCapturesPrimary) { if (event.isPrimary === false) toolPick.cancel(); handlePointerDown(event, () => toolPick.down(event)); } }}
+      onPointerMove={(event) => { if (selection.interactive !== false && !terrainCapturesPrimary) { toolPick.move(event); handlePointerMove(event); } }}
+      onPointerUp={(event) => { if (selection.interactive !== false) { toolPick.up(event); handlePointerUp(event); } }}
+      onPointerCancel={(event) => { if (selection.interactive !== false) { toolPick.up(event); handlePointerUp(event); } }}
+      onPointerLeave={() => { toolPick.leave(); setTerrainFeatureName(null); releaseLocalHover(); publishWorldPresenceView(null); }}
       onDragEnter={onCatalogueDragEnter}
       onDragLeave={onCatalogueDragLeave}
       onDragOver={onCatalogueDragOver}
       onDrop={onCatalogueDrop}
     >
       <span role="status" aria-live="polite" className="sr-only">{suggestionsAnnouncement}</span>
+      <span role="status" aria-live="polite" data-slot="tool-pick-refusal" className={toolPick.refusal ? "pointer-events-none absolute inset-x-2 top-2 z-50 bg-background/90 px-2 py-1 text-sm text-foreground" : "sr-only"}>{toolPick.refusal}</span>
+      <WorldBatchStatusLine store={batchStatusStore} locale={suggestionsLocale} />
       <WorldCanvas
         className="h-full w-full"
         cameraUp={(cameraState.up as [number, number, number] | undefined) ?? [0, 0, 1]}
@@ -399,6 +423,13 @@ export function World3dHost(props: ComponentSceneHostProps) {
             ))}
             <WorldTerrainLayer terrainJson={scene?.terrainJson} cameraPosition={cameraState.position} cameraTarget={cameraState.target} onFeatureHover={setTerrainFeatureName} onOriginElevation={terrainCameraFrame ? elevateTerrainFrame : undefined} brush={terrainBrush && { radius: terrainBrush.arguments.radius, key: JSON.stringify(terrainBrush) }} onElevationStroke={applyTerrainBrush} movePosition={terrainMovePosition} onPositionMoved={moveTerrainPosition} />
             <WorldPointCloudLayer pointsJson={scene?.pointsJson} />
+            {meshes.map((mesh) =>
+              mesh.url && mesh.layersToken ? (
+                <Suspense key={mesh.layersToken} fallback={null}>
+                  <SourceLayerReporter url={mesh.url} token={mesh.layersToken} onReport={reportSourceLayers} />
+                </Suspense>
+              ) : null,
+            )}
             <group ref={instancesGroupRef}>
               <WorldInstancesLayer
                 meshVisuals={meshVisuals}
@@ -431,9 +462,11 @@ export function World3dHost(props: ComponentSceneHostProps) {
                 onFaceDragStart={handleFaceDragStart}
                 mergedComponentIds={visibleSelectionPreview.mergedComponentIds}
                 mergedInstanceIds={visibleSelectionPreview.mergedInstanceIds}
+                mergedComponentTargets={visibleSelectionPreview.mergedComponentTargets}
                 blockPick={relocateDragActive || worldInstancePickBlocked(activeUtility)}
                 environment={environment}
                 subElementPaint={subElementPaint}
+                onBatchStatus={batchStatusStore.publish}
               />
             </group>
             {annotationLayer ? <World3dAnnotationProjector layer={annotationLayer} store={annotationStore} /> : null}
@@ -458,6 +491,8 @@ export function World3dHost(props: ComponentSceneHostProps) {
             <CatalogueDropGhost controllerId={node.controllerId} hostRef={hostRef} meshVisuals={meshVisuals} palette={meshStylePalette} />
             <WorldToolRunTrace lane={scene.toolRunTrace} meshes={meshes} trace={toolRunTrace} focus={suggestionFocus} />
             {engagementPreview.length > 0 ? <EngagementPreviewLayer items={engagementPreview} color={colors.hover} /> : null}
+            {toolPick.picked.length > 0 ? <EngagementPreviewLayer items={toolPick.picked} color={subElementPaint.edgeSelect} /> : null}
+            {toolPick.hovered.length > 0 ? <EngagementPreviewLayer items={toolPick.hovered} color={colors.hover} /> : null}
             <WorldVolumeLayer
               volumes={targetVolumes
                 .filter((volume) => !volume.hidden)
@@ -513,6 +548,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
             }}
           />
       ) : null}
+      <GestureBarV1 windowId={windowInstanceId} running={selection.engagementGesture === true} cycle={selection.engagementCycle === true} clear={world3dTouchClearableV1(interaction.activeUtility, selection) ? () => void (interactionDomainId ? dispatch("clearSelection") : dispatch("worldPick", { granularity: selectionMode, id: null, merge: "replace" })) : undefined} surface={hostRef} />
       <ContextMenuController
         focusOwnerRef={hostRef}
         title={contextMenuTitleLabel}

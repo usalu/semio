@@ -85,7 +85,7 @@ pub fn apply_frame_field_patch(frame: &mut Frame, patch: &FramePatch) {
     }
     {
         let bounds = match frame {
-            Frame::Rect { bounds, .. } | Frame::Text { bounds, .. } | Frame::Image { bounds, .. } => bounds,
+            Frame::Rect { bounds, .. } | Frame::Text { bounds, .. } | Frame::Image { bounds, .. } | Frame::Card { bounds, .. } => bounds,
         };
         if let Some(value) = patch.x {
             bounds.x = value;
@@ -105,7 +105,7 @@ pub fn apply_frame_field_patch(frame: &mut Frame, patch: &FramePatch) {
     }
     {
         let (locked, visible) = match frame {
-            Frame::Rect { locked, visible, .. } | Frame::Text { locked, visible, .. } | Frame::Image { locked, visible, .. } => (locked, visible),
+            Frame::Rect { locked, visible, .. } | Frame::Text { locked, visible, .. } | Frame::Image { locked, visible, .. } | Frame::Card { locked, visible, .. } => (locked, visible),
         };
         if let Some(value) = patch.locked {
             *locked = value.then_some(true);
@@ -150,6 +150,14 @@ pub fn apply_frame_field_patch(frame: &mut Frame, patch: &FramePatch) {
             }
         }
         Frame::Image { .. } => {}
+        Frame::Card { content, link_id, .. } => {
+            if let Some(new) = &patch.content {
+                *content = new.clone();
+            }
+            if let Some(new) = &patch.link_id {
+                *link_id = new.clone();
+            }
+        }
     }
 }
 
@@ -212,7 +220,7 @@ impl Patchable<ImageLinkPatch> for ImageLink {
 }
 
 /// 🖼️ Sparse patch for a {@link Frame}: bounds for any kind, fill/stroke for rects, wrap-mode/columns
-/// for text. The doubly-optional `fill`/`stroke` distinguishes "unchanged" (outer `None`) from
+/// for text, content/link for cards. The doubly-optional `fill`/`stroke`/`link_id` distinguishes "unchanged" (outer `None`) from
 /// "cleared" (inner `None`). Needed both by `op`'s `PatchFrame` operation and by the DSL/spr mirror in
 /// `spr` (`FramePatchDsl`), so it lives here alongside the other `*Patch` records rather than in `op`
 /// itself. Frame patching is per-page nested rather than a flat collection-wide op, so unlike the
@@ -255,6 +263,11 @@ pub struct FramePatch {
     pub inset_height: Option<f64>,
     #[value(default)]
     pub layer_id: Option<String>,
+    #[value(default)]
+    pub content: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option", deserialize_controlled_with = "crate::deserialize_double_option_controlled", default_controlled = "crate::default_double_option_controlled", retire_with = "crate::retire_double_option")]
+    #[cfg_attr(any(test, feature = "testkit"), serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::deserialize_double_option_serde"))]
+    pub link_id: Option<Option<String>>,
 }
 
 /// 🖼️ The sparse diff of a frame-selection transform (`drag-frames`/`rotate-frames`/`scale-frames`): every unlocked
@@ -349,5 +362,7 @@ impl PartialEq for FramePatch {
             && self.inset_width.map(f64::to_bits) == other.inset_width.map(f64::to_bits)
             && self.inset_height.map(f64::to_bits) == other.inset_height.map(f64::to_bits)
             && self.layer_id == other.layer_id
+            && self.content == other.content
+            && self.link_id == other.link_id
     }
 }

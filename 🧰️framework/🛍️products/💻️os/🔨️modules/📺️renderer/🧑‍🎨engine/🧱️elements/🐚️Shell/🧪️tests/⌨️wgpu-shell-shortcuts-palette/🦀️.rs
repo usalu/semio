@@ -327,6 +327,7 @@ fn the_shortcut_table_transcribes_every_react_shell_keybinding_row() {
     let expected: Vec<(&str, &str)> = vec![
         ("ui.search.toggle", "mod+p"),
         ("ui.find.toggle", "mod+f"),
+        ("ui.shortcuts.open", "shift+?"),
         ("ui.nav.back", "mod+["),
         ("ui.nav.forward", "mod+]"),
         ("ui.nav.up", "mod+up"),
@@ -966,3 +967,53 @@ fn a_palette_without_a_session_is_empty_like_react() {
 }
 
 //#endregion 🎛️CommandPalette
+
+/// ▶️ A key whose arguments complete its action runs it at once; any other opens the form.
+#[test]
+fn a_key_with_complete_arguments_runs_without_the_form() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️keybinding-arguments/🔣️.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let defs: Vec<semio_framework::ActionArgDef> = case["args"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|arg| {
+                let id = arg["id"].as_str().unwrap();
+                let label = semio_ui_locale::LocalizedLabel::data(id);
+                let def = match arg["schema"]["options"].as_array() {
+                    Some(options) => semio_framework::ActionArgDef::select(id, label, options.iter().map(|option| semio_framework::ActionArgOption::new(option.as_str().unwrap(), semio_ui_locale::LocalizedLabel::data(option.as_str().unwrap()))).collect()),
+                    None => semio_framework::ActionArgDef::number(id, label),
+                };
+                if arg["required"] == true { def.required() } else { def }
+            })
+            .collect();
+        let args = (!case["binding"].is_null()).then(|| semio_framework::DslValue::from(case["binding"].clone()));
+        assert_eq!(semio_renderer_wgpu_shell_pointer::keybinding_invokes_with_args(&defs, args.as_ref()), case["runs"].as_bool().unwrap(), "{}", case["id"]);
+    }
+}
+
+#[test]
+fn a_row_with_arguments_shows_the_binding_its_arguments_match() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🗣️Interpreter/🖱️surface-menu/🧪️tests/🧫️fixtures/⌨️shortcuts.json")).unwrap();
+    let dsl = |value: &serde_json::Value| (!value.is_null()).then(|| semio_framework::DslValue::from(value.clone()));
+    let bindings: Vec<semio_framework::Keybinding> = fixture["bindings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|binding| semio_framework::Keybinding {
+            keys: binding["keys"].as_str().unwrap().to_string(),
+            action: semio_ui_declaration::layout::ActionDescriptor { controller_id: "test".into(), action: binding["action"]["action"].as_str().unwrap().to_string(), args: dsl(&binding["action"]["args"]) },
+        })
+        .collect();
+    for case in fixture["cases"].as_array().unwrap() {
+        let args = dsl(&case["args"]).unwrap();
+        assert_eq!(semio_renderer_wgpu_shell_pointer::argument_shortcut_keys(&bindings, case["action"].as_str().unwrap(), &args), case["keys"].as_str(), "{case}");
+    }
+    let rows = fixture["cases"].as_array().unwrap().iter().map(|case| semio_ui_declaration::ui::ContextMenuItemSpec { id: case.to_string(), action: Some(case["action"].as_str().unwrap().into()), args: dsl(&case["args"]), ..Default::default() }).collect();
+    let submenu = semio_ui_declaration::ui::ContextMenuItemSpec { id: "submenu".into(), children: Some(rows), ..Default::default() };
+    let mut items = [semio_renderer_wgpu_shell_pointer::shell_context_menu_item_from_spec(submenu, "test", false)];
+    semio_renderer_wgpu_shell_pointer::fill_context_menu_shortcuts(&mut items, &bindings);
+    for (item, case) in items[0].children.iter().zip(fixture["cases"].as_array().unwrap()) {
+        assert_eq!(item.shortcut, case["keys"].as_str().map(semio_renderer_wgpu_shell_chrome_state::format_keybinding_shortcut), "submenu {case}");
+    }
+}

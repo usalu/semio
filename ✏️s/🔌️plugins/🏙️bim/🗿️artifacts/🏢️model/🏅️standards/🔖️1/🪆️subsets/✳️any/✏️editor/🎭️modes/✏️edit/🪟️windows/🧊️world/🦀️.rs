@@ -15,7 +15,7 @@ pub use config::{INITIAL_CAMERA, WINDOW_KIND_ID};
 #[path = "🌡️envelope/🦀️.rs"]
 pub mod envelope;
 
-use crate::editor::bim::kit::{visible_in_options, Shown};
+use crate::editor::bim::kit::{element_extent, element_heights, element_storey, levels_of, visible_in_options, Shown};
 use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Preview, Shape};
 use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
@@ -68,26 +68,47 @@ pub fn view_phase(config: &config::BimWorldWindowConfig) -> ViewPhase {
     ViewPhase::parse(&config.view_phase).unwrap_or_default()
 }
 
-/// 🔭️ Whether the world box of the solid meets the section box of the window (six values: the corner with the smallest coordinates, then the largest; none means no box).
-fn in_box(solid: &ElementSolid, config: &config::BimWorldWindowConfig) -> bool {
+/// 🔭️ Whether the box from `min` to `max` meets the section box of the window (six values: the corner with the smallest coordinates, then the largest; none means no box).
+fn meets_box(config: &config::BimWorldWindowConfig, min: [f64; 3], max: [f64; 3]) -> bool {
     let [low_x, low_y, low_z, high_x, high_y, high_z] = config.section_box[..] else { return true };
-    world_bounds([solid]).is_none_or(|(min, max)| min[0] <= high_x && max[0] >= low_x && min[1] <= high_y && max[1] >= low_y && min[2] <= high_z && max[2] >= low_z)
+    min[0] <= high_x && max[0] >= low_x && min[1] <= high_y && max[1] >= low_y && min[2] <= high_z && max[2] >= low_z
 }
 
-/// 👁️ Whether the solid of element `id` is drawn: shown under the hide and isolate lists (`shown`), not on a hidden storey, on the isolated storey when there is one, and not hidden by the phase filter (the `phase-visibility` of its storey decides).
-pub fn visible(id: &str, solid: &ElementSolid, inference: &ModelInference, config: &config::BimWorldWindowConfig, shown: &Shown<'_>) -> bool {
+/// 🔭️ Whether the world box of the solid meets the section box of the window (six values: the corner with the smallest coordinates, then the largest; none means no box).
+fn in_box(solid: &ElementSolid, config: &config::BimWorldWindowConfig) -> bool {
+    world_bounds([solid]).is_none_or(|(min, max)| meets_box(config, min, max))
+}
+
+/// 👁️ Whether everything but the section box lets element `id` of `storey` be drawn: the hide and isolate lists (`shown`), design options and worksets, the hidden and isolated storeys and the phase filter.
+pub fn admits(snapshot: &ModelSnapshot, id: &str, storey: &str, config: &config::BimWorldWindowConfig, shown: &Shown<'_>) -> bool {
     shown.element(id)
-        && visible_in_options(inference, id, &config.selected_options, &config.workset_visibility)
-        && in_box(solid, config)
-        && (config.isolated_storey.is_empty() || solid.storey == config.isolated_storey)
-        && !config.hidden_storeys.contains(&solid.storey)
-        && !inference.phase_visibility.get(&solid.storey).is_some_and(|phases| phases.hides(view_phase(config), id))
+        && visible_in_options(snapshot, id, &config.selected_options, &config.workset_visibility)
+        && (config.isolated_storey.is_empty() || storey == config.isolated_storey)
+        && !config.hidden_storeys.iter().any(|hidden| hidden == storey)
+        && semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::filters::phase_of(snapshot, id).is_none_or(|phase| view_phase(config).shows(phase))
+}
+
+/// 👁️ Whether the solid of element `id` is drawn: [`admits`] and the section box.
+pub fn visible(snapshot: &ModelSnapshot, id: &str, solid: &ElementSolid, config: &config::BimWorldWindowConfig, shown: &Shown<'_>) -> bool {
+    admits(snapshot, id, &solid.storey, config, shown) && in_box(solid, config)
+}
+
+/// 🖍️ Whether the window shows element `id`, from the element's own data and without solids: [`admits`] and the section box over its authored extent; grids and rooms have no body here.
+pub fn shows<'a>(snapshot: &'a ModelSnapshot, config: &'a config::BimWorldWindowConfig) -> impl Fn(&str) -> bool + 'a {
+    let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
+    let levels = levels_of(snapshot);
+    move |id| {
+        !snapshot.grids.contains_key(id)
+            && !snapshot.spaces.contains_key(id)
+            && admits(snapshot, id, element_storey(snapshot, id).as_deref().unwrap_or_default(), config, &shown)
+            && element_extent(snapshot, &levels, id).zip(element_heights(snapshot, &levels, id)).is_none_or(|([x0, y0, x1, y1], (base, top))| meets_box(config, [x0, y0, base], [x1, y1, top]))
+    }
 }
 
 /// 🧊️ The solids the window draws, in element id order.
 pub fn visible_solids<'a>(snapshot: &ModelSnapshot, inference: &'a ModelInference, config: &config::BimWorldWindowConfig) -> Vec<(&'a String, &'a ElementSolid)> {
     let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
-    inference.element_solids.iter().filter(|(id, solid)| visible(id, solid, inference, config, &shown)).collect()
+    inference.element_solids.iter().filter(|(id, solid)| visible(snapshot, id, solid, config, &shown)).collect()
 }
 //#endregion 🔖️Visibility
 
@@ -220,7 +241,7 @@ fn overlays_of(snapshot: &ModelSnapshot, inference: &ModelInference, config: &co
     let mut overlays = envelope::Overlay::default();
     if config.structural_overlay {
         let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
-        let (meshes, instances) = semio_s_artifact_bim_model_modify::render::structure::overlay(inference, |id| inference.element_solids.get(id).is_some_and(|solid| visible(id, solid, inference, config, &shown)));
+        let (meshes, instances) = semio_s_artifact_bim_model_modify::render::structure::overlay(inference, |id| inference.element_solids.get(id).is_some_and(|solid| visible(snapshot, id, solid, config, &shown)));
         overlays.meshes.extend(meshes);
         overlays.instances.extend(instances);
     }

@@ -1,6 +1,6 @@
 /** 📥️ Budgeted PNG reconstruction with private RGBA publication. */
 import type {RetainedCloneGrant,RetainedCloneProgress} from "@semio-tech/value-ts/retained-clone/contract";
-import {validateExtent,type PixelImage} from "../../✍️editing/🟦️.ts";
+import type {PixelImage} from "../../✍️editing/🟦️.ts";
 import {InflateCursor} from "@semio-tech/framework-deflate-ts/decode";
 export type PngDecodeInput={data:Uint8Array;maxPixels:number;maxBytes:number;maxChunks:number};
 export type PngDecodeProgress={phase:"chunks"|"allocation"|"inflating"|"pixels"|"complete"|"transferred";bytes:number;totalBytes:number;pixels:number;totalPixels:number;work:number;done:boolean};
@@ -28,7 +28,7 @@ export class PngDecodeJob{
  private allocationAt=0;private stride=0;private rangeCapacity=0;private current=new Uint8Array(0);private previous=new Uint8Array(0);private rawBytes=0;private expectedBytes=0;private adlerA=1;private adlerB=0;private streamDone=false;
  private cancelled=false;private failed:unknown;private samples=new Uint32Array(4);
  constructor(input:PngDecodeInput){
-  if(!(input.data instanceof Uint8Array)||!validInt(input.maxPixels,1,16777216)||!validInt(input.maxBytes,8,67108864)||!validInt(input.maxChunks,1,65536)||input.data.length<8||input.data.length>input.maxBytes||signature.some((v,i)=>input.data[i]!==v))fail("Invalid PNG input contract");
+  if(!(input.data instanceof Uint8Array)||!validInt(input.maxPixels,1,67108864)||!validInt(input.maxBytes,8,67108864)||!validInt(input.maxChunks,1,65536)||input.data.length<8||input.data.length>input.maxBytes||signature.some((v,i)=>input.data[i]!==v))fail("Invalid PNG input contract");
   this.data=input.data;this.totalBytes=input.data.length;this.limits={maxPixels:input.maxPixels,maxBytes:input.maxBytes,maxChunks:input.maxChunks};
  }
  private check():void{if(this.cancelled)abort();if(this.failed!==undefined)throw this.failed;}
@@ -42,7 +42,7 @@ export class PngDecodeJob{
     if(h||this.chunks!==1||data.length!==13)fail("Invalid or duplicate IHDR");
     const width=be(data,0),height=be(data,4),depth=data[8]!,color=data[9]!,interlace=data[12]!;
     if(data[10]!==0||data[11]!==0||interlace>1||!([0,2,3,4,6].includes(color))||!(color===0?[1,2,4,8,16]:color===3?[1,2,4]:[]).includes(depth)&&depth!==8&&depth!==16||color===3&&depth===16)fail("Invalid PNG header");
-    this.totalPixels=validateExtent(width,height);if(this.totalPixels>this.limits.maxPixels)fail("PNG pixel limit exceeded");
+    if(width<1||height<1||width>16384||height>16384)fail("Invalid PNG dimensions");this.totalPixels=width*height;if(this.totalPixels>this.limits.maxPixels)fail("PNG pixel limit exceeded");
     this.header={width,height,depth,color,interlace,channels:color===2?3:color===4?2:color===6?4:1};break;
    }
    case "PLTE":

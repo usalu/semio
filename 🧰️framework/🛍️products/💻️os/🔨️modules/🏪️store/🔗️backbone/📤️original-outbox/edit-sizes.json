@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "name": "300 KiB edit",
+      "bytes": 307200,
+      "accepted": true
+    },
+    {
+      "name": "largest edit the store admits",
+      "bytes": 983040,
+      "accepted": true
+    },
+    {
+      "name": "store limit and one byte",
+      "bytes": 983041,
+      "accepted": true
+    },
+    {
+      "name": "the largest body one hot message carries",
+      "bytes": 1048567,
+      "accepted": true
+    },
+    {
+      "name": "one byte past it",
+      "bytes": 1048568,
+      "accepted": false
+    },
+    {
+      "name": "one byte past one hot message",
+      "bytes": 1048577,
+      "accepted": false
+    }
+  ]
+}

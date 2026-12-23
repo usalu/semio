@@ -864,7 +864,6 @@
 "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧪️tests/🪟️drag-preview/🦀️.rs",
 "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🔖️retained-document-tree/🧪️tests/🔖️source-stamp/🦀️.rs",
 "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/📄️page-reconcile-and-cursor/🧪️tests/🔖️source-stamp/🦀️.rs",
-"🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🧱️canvas2d-layers/🧪️tests/🦀️.rs",
 "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/📄️raster-sources/🧪️tests/🦀️.rs",
 "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🧪️tests/🎞️raster-tiles.rs",
 "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🪟️windows-read/🧪️tests/🚀️ci.rs",

@@ -40,7 +40,7 @@ export class R3FPreviewKernel extends PreciseSpatialKernelMath {
 
   override circleSamplePoints = (center: Vec3, normal: Vec3, radius: number, segments = 24): readonly Vec3[] => preciseSpatialKernelMath.circleSamplePoints(center, normal, radius, segments);
 
-  override nurbsDisplaySamplePoints = (poles: readonly Vec3[], segmentsPerSpan = 6): readonly Vec3[] => preciseSpatialKernelMath.nurbsDisplaySamplePoints(poles, segmentsPerSpan);
+  override nurbsDisplaySamplePoints = (poles: readonly Vec3[], segmentsPerSpan = 6, through = true, degree = 3): readonly Vec3[] => preciseSpatialKernelMath.nurbsDisplaySamplePoints(poles, segmentsPerSpan, through, degree);
 }
 
 /** ⚡️ Default fast preview kernel for play and R3F hosts. */

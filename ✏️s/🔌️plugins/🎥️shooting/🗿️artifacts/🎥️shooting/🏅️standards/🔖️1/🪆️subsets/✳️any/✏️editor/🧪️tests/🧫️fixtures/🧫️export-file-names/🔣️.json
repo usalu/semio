@@ -1,0 +1,27 @@
+[
+  {
+    "case": "labels name the files",
+    "shots": [["Front view", "shot-1", "svg"], ["Übersicht", "shot-2", "png"]],
+    "files": ["Front view.svg", "Übersicht.png"]
+  },
+  {
+    "case": "separators, reserved punctuation and control characters are replaced",
+    "shots": [["a/b\\c:d*e?f\"g<h>i|j\tk", "shot-1", "svg"]],
+    "files": ["a-b-c-d-e-f-g-h-i-j-k.svg"]
+  },
+  {
+    "case": "edge dots and spaces are trimmed and an empty label falls back to the id",
+    "shots": [["  ..hidden.. ", "shot-1", "svg"], [" . ", "shot-2", "svg"], ["", "shot:3", "png"]],
+    "files": ["hidden.svg", "shot-2.svg", "shot-3.png"]
+  },
+  {
+    "case": "windows device names are prefixed",
+    "shots": [["CON", "shot-1", "svg"], ["com7.detail", "shot-2", "svg"], ["console", "shot-3", "svg"]],
+    "files": ["_CON.svg", "_com7.detail.svg", "console.svg"]
+  },
+  {
+    "case": "names are unique within the batch ignoring case",
+    "shots": [["Plan", "shot-1", "svg"], ["plan", "shot-2", "svg"], ["Plan 2", "shot-3", "svg"], ["Plan", "shot-4", "png"]],
+    "files": ["Plan.svg", "plan 2.svg", "Plan 2 2.svg", "Plan.png"]
+  }
+]

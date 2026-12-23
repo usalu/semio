@@ -36,7 +36,7 @@ async fn marquee_select_covers_contained_layer_only() {
     settled(&mut app, DrawingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 } }), &meta).await;
     settled(
         &mut app,
-        DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown {
+        DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None,
             x: 400.0,
             y: 300.0,
             width: 800.0,
@@ -52,7 +52,7 @@ async fn marquee_select_covers_contained_layer_only() {
         &utility_meta,
     )
     .await;
-    settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { shift: false, alt: false, x: 460.0, y: 360.0, width: 800.0, height: 600.0, samples: Vec::new() }), &utility_meta).await;
+    settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 460.0, y: 360.0, width: 800.0, height: 600.0, samples: Vec::new() }), &utility_meta).await;
     let (result, receipt) = settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 460.0, y: 360.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), &utility_meta).await;
     assert!(result.mutations.is_empty(), "a pure marquee-select gesture is not a document operation");
     assert!(!receipt.effects.iter().any(|effect| matches!(effect, Effect::ReplayShellCommand { .. })), "interactionSelect is folded in-reactor, never handed to the host: {:?}", receipt.effects);
@@ -79,6 +79,32 @@ async fn set_camera_zoom_updates_zoom_and_keeps_pan_via_runtime() {
     assert!(result.mutations.is_empty(), "camera zoom is a view action and emits no operations");
     let scene = canvas_scene(rendered_drawing_canvas(&mut app, None, meta.view_state.as_ref().expect("addressed canvas view")).await.expect("render"));
     assert_eq!([scene.camera_x, scene.camera_y, scene.zoom], [4.0, 5.0, 3.0]);
+}
+
+/// 🧲️ Whether the canvas window's measures show the toggle `id` pressed.
+async fn snap_toggle(app: &mut DrawingAppFixture, meta: &semio_plugin::ActionMeta, id: &str) -> bool {
+    fn find(measures: &[semio_plugin::WindowMeasure], id: &str) -> Option<bool> {
+        measures.iter().find_map(|measure| match measure {
+            semio_plugin::WindowMeasure::Toggle { id: found, pressed, .. } if found == id => Some(*pressed),
+            semio_plugin::WindowMeasure::Group { children, .. } => find(children, id),
+            _ => None,
+        })
+    }
+    let measures = semio_plugin::PluginApp::window_measures(&mut app.0, meta.view_state.as_deref().expect("addressed canvas view")).await;
+    find(measures.get("drawing-canvas").expect("canvas window measures"), id).expect("snapping toggle")
+}
+
+#[semio_framework_async_macros::async_test]
+async fn snapping_toggles_flip_without_touching_the_document() {
+    let (mut app, meta) = inline_selection_app().await;
+    let before = app.snapshot().expect("projection");
+    assert!(snap_toggle(&mut app, &meta, "drawing-play-measures.snap-objects").await);
+    assert!(!snap_toggle(&mut app, &meta, "drawing-play-measures.snap-grid").await);
+    settled(&mut app, DrawingCommand::SetSnapObjects(set_snap_objects::SetSnapObjects { pressed: None }), &meta).await;
+    settled(&mut app, DrawingCommand::SetSnapGrid(set_snap_grid::SetSnapGrid { pressed: Some(true) }), &meta).await;
+    assert!(!snap_toggle(&mut app, &meta, "drawing-play-measures.snap-objects").await);
+    assert!(snap_toggle(&mut app, &meta, "drawing-play-measures.snap-grid").await);
+    assert_eq!(app.snapshot().expect("projection"), before);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -120,14 +146,14 @@ async fn shape_conversion_restores_the_primitive_with_one_undo() {
     let mut observer = |_| true;
     let mut control = semio_framework_value::NativeEncodeControl::new(1 << 20, &mut observer);
     for mutation in edit_selection::plan(&before,&[id.clone()],"toPath",&admission,&mut control).unwrap() { semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut after,&mutation).unwrap(); }
-    artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::EditSelection(edit_selection::EditSelection { operation:"toPath".into(),ids:vec![id] }), |app|app.snapshot().unwrap(), before, after, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::EditSelection(edit_selection::EditSelection { operation:"toPath".into(),ids:vec![id], value: String::new() }), |app|app.snapshot().unwrap(), before, after, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
 }
 
 #[semio_framework_async_macros::async_test]
 async fn utility_registry_declares_all_canvas_utilities_scoped_to_the_window() {
     let definition = create_drawing_app();
     let utility_ids: Vec<&str> = definition.utilities.iter().map(|utility| utility.id.as_str()).collect();
-    assert_eq!(utility_ids, ["selectMarquee", "selectLasso", "selectDirect", "editNodes", "pen", "shapeRect", "shapeEllipse", "shapeLine", "shapePolygon", "booleanCombine", "trace", "transformMove"],);
+    assert_eq!(utility_ids, ["selectMarquee", "selectLasso", "selectDirect", "editNodes", "pen", "pencil", "brush", "eraser", "text", "shapeRect", "shapeRoundedRect", "shapeEllipse", "shapeLine", "shapePolygon", "shapeRegularPolygon", "shapeStar", "shapeArc", "shapeSpiral", "eyedropper", "booleanCombine", "trace", "transformMove"],);
     let selects: Vec<&str> = definition.utilities.iter().filter(|utility| utility.category == Some(UtilityCategory::Selection)).map(|utility| utility.id.as_str()).collect();
     assert_eq!(selects, ["selectMarquee", "selectLasso", "selectDirect", "editNodes"]);
     let scene = definition.window_kinds.iter().find(|window| window.id == DRAWING_PLAY_WINDOW_CANVAS).expect("canvas window");
@@ -244,12 +270,12 @@ async fn armed_canvas_utilities_retire_gestures_after_document_actions() {
         semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admission, app.1.cx()).await.unwrap();
         let press = &row["press"];
         let movement = &row["move"];
-        settled(&mut app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { x: press[0].as_f64().unwrap(), y: press[1].as_f64().unwrap(), width: 800.0, height: 600.0, ..Default::default() }), &meta).await;
-        settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { x: movement[0].as_f64().unwrap(), y: movement[1].as_f64().unwrap(), width: 800.0, height: 600.0, shift: false, alt: false, samples: vec![] }), &meta).await;
+        settled(&mut app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: press[0].as_f64().unwrap(), y: press[1].as_f64().unwrap(), width: 800.0, height: 600.0, ..Default::default() }), &meta).await;
+        settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, x: movement[0].as_f64().unwrap(), y: movement[1].as_f64().unwrap(), width: 800.0, height: 600.0, shift: false, alt: false, samples: vec![] }), &meta).await;
         assert_eq!(app.snapshot().unwrap(), before, "{utility}: live gesture has no document edit");
         assert_eq!(app.history_snapshot().await.unwrap().edit_count, 0, "{utility}: live preview publishes no document edit");
         let scene = canvas_scene(rendered_drawing_canvas(&mut app, None, meta.view_state.as_ref().unwrap()).await.unwrap());
-        let records: Vec<serde_json::Value> = serde_json::from_str(&scene.layers_json).unwrap();
+        let records: Vec<serde_json::Value> = serde_json::from_str(&scene.folded_layers_json()).unwrap();
         if row["preview"] == "transform" {
             assert_eq!(records.iter().find(|record| record["id"] == "source").unwrap()["transform"], serde_json::json!([1.0, 0.0, 0.0, 1.0, 30.0, 20.0]));
         } else {
@@ -260,7 +286,7 @@ async fn armed_canvas_utilities_retire_gestures_after_document_actions() {
         let after = app.snapshot().unwrap();
         assert_eq!(after.layers.len(), 2);
         let scene = canvas_scene(rendered_drawing_canvas(&mut app, None, meta.view_state.as_ref().unwrap()).await.unwrap());
-        let records: Vec<serde_json::Value> = serde_json::from_str(&scene.layers_json).unwrap();
+        let records: Vec<serde_json::Value> = serde_json::from_str(&scene.folded_layers_json()).unwrap();
         assert!(!records.iter().any(|record| record["id"] == "overlay:preview" || record["id"] == "overlay:marquee"), "{utility}: stale overlay is retired");
         assert_eq!(records.iter().find(|record| record["id"] == "source").unwrap()["transform"], serde_json::json!([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]));
         settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { x: movement[0].as_f64().unwrap(), y: movement[1].as_f64().unwrap(), width: 800.0, height: 600.0, shift: false, alt: false, ctrl: false, meta: false, cancelled: false }), &meta).await;
@@ -291,9 +317,9 @@ async fn delete_selection_is_a_document_command_and_no_id_is_both_command_and_ac
     }
     let delete = definition.commands.iter().find(|command| command.id == "deleteSelection").expect("deleteSelection is a command");
     assert_eq!(delete.category, "document");
-    for key in ["delete", "backspace"] {
+    for (key, action) in [("delete", "deleteSelection"), ("backspace", "canvasDraftBackspace")] {
         let binding = definition.keybindings.iter().find(|binding| binding.keys == key).expect("the key stays bound");
-        assert_eq!(binding.action.action, "deleteSelection");
+        assert_eq!(binding.action.action, action, "{key}");
     }
 }
 
@@ -324,4 +350,45 @@ async fn edit_fill_changes_the_fill_as_one_undoable_edit() {
     assert_ne!(before, after, "the edit changes the fill");
     load_drawing_fixture(&mut app, &DrawingSnapshot { id: "fill-history".into(), layers: vec![layer].into(), ..Default::default() }).await;
     artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::EditFill(edit_fill::EditFill { layer_id: id, edit: Box::new(edit) }), |app| semio_s_artifact_draw_drawing_model::layer_base(&app.snapshot().unwrap().layers[0]).attributes.fill.clone(), before, after, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+}
+
+/// ⌨️ Every arrangement and tool shortcut of the neutral fixture reaches the manifest with its argument.
+#[semio_framework_async_macros::async_test]
+async fn arrangement_and_tool_shortcuts_are_bound_with_their_arguments() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🎮️commands/🎛️edit-selection/🧪️tests/🧫️fixtures/⌨️shortcuts/🔣️.json")).unwrap();
+    let definition = create_drawing_app();
+    for (rows, action, argument, field) in [("operations", "editSelection", "operation", "operation"), ("utilities", "setActiveUtility", "utilityId", "utility")] {
+        for row in fixture[rows].as_array().unwrap() {
+            let keys = row["keys"].as_str().unwrap();
+            let binding = definition.keybindings.iter().find(|binding| binding.keys == keys).unwrap_or_else(|| panic!("{keys} is unbound"));
+            assert_eq!(binding.action.action, action, "{keys}");
+            assert_eq!(binding.action.args.as_ref().and_then(|args| args.get(argument)).and_then(semio_framework_value::DslValue::as_str), row[field].as_str(), "{keys}");
+        }
+    }
+    for row in fixture["views"].as_array().unwrap() {
+        let keys = row["keys"].as_str().unwrap();
+        assert_eq!(definition.keybindings.iter().find(|binding| binding.keys == keys).map(|binding| binding.action.action.as_str()), row["action"].as_str(), "{keys}");
+    }
+    for keys in fixture["unbound"].as_array().unwrap() {
+        assert!(!definition.keybindings.iter().any(|binding| Some(binding.keys.as_str()) == keys.as_str()), "{keys} stays with the browser");
+    }
+    assert_eq!(definition.keybindings.iter().find(|binding| binding.keys == "mod+shift+v").map(|binding| binding.action.action.as_str()), Some("paste"));
+    for keys in fixture["deselect"].as_array().unwrap() {
+        assert_eq!(definition.keybindings.iter().find(|binding| Some(binding.keys.as_str()) == keys.as_str()).map(|binding| binding.action.action.as_str()), Some("clearSelection"), "{keys}");
+    }
+}
+
+/// 💥️ No chord reaches two controls of the draw editor, and none is lost to the shell unless the shell row yields.
+#[test]
+fn no_two_controls_of_the_editor_and_the_shell_share_a_chord() {
+    use semio_framework::manifest::shortcuts::{ShortcutRow, ShortcutScope, ShortcutTopic, app_shortcut_rows, shortcut_conflicts};
+    let shell: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🔣️shell.json")).unwrap();
+    let mut rows = app_shortcut_rows(&create_drawing_app());
+    rows.extend(shell.as_array().unwrap().iter().map(|row| {
+        let control_id = row["controlId"].as_str().unwrap().to_string();
+        ShortcutRow { label: semio_ui_locale::LocalizedLabel::data(control_id.clone()), control_id, keys: row["keys"].as_str().unwrap().to_string(), topic: ShortcutTopic::Application, scope: ShortcutScope::Shell, yields: row["yields"].as_bool().unwrap(), contexts: Default::default() }
+    }));
+    for apple in [false, true] {
+        assert_eq!(shortcut_conflicts(&rows, apple), [], "apple: {apple}");
+    }
 }

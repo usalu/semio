@@ -1,0 +1,20 @@
+{
+  "title": "Layout Card Extensions",
+  "emoji": "🧩",
+  "status": "open",
+  "description": "Reach a fully productive layout editor. Develop an extension mechanism for different kinds of cards (image, 3d, text, etc). Every card has a fast preview for immediate interaction such as dragging, and a pixel-perfect export to other artifacts such as pdf, svg, dwg and png. Once the mechanism is solid, build each extension in its own child session. Get it completely working end to end.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-LAYOUT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 17:08:04",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "prompt": "Reach a fully productive layout editor. Develop an extension mechanism for different kinds of cards (image, 3d, text, etc). Every card has a fast preview for immediate interaction such as dragging, and a pixel-perfect export to other artifacts such as pdf, svg, dwg and png. Once the mechanism is solid, build each extension in its own child session. Get it completely working end to end.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

@@ -15,12 +15,12 @@ impl SurfaceState {
         }
         let chrome = chrome_state.chrome_build.next_deadline_ms(wall_now_ms);
         let tutorial = tutorial_state.next_tutorial_deadline_ms(wall_now_ms);
-        match (chrome, tutorial) {
-            (Some(chrome), Some(tutorial)) => Some(chrome.min(tutorial)),
-            (Some(deadline), None) | (None, Some(deadline)) => Some(deadline),
-            (None, None) => None,
-        }
-        .map(|deadline_ms| monotonic_now_seconds + ((deadline_ms - wall_now_ms).max(0.0) / 1000.0))
+        let view = self.node_graph_states.iter().any(|(host_id, _)| semio_renderer_wgpu_engine_graph::node_graph::node_graph_view_moving(host_id)).then_some(wall_now_ms + 1000.0 / 60.0);
+        [chrome, tutorial, view]
+            .into_iter()
+            .flatten()
+            .reduce(f64::min)
+            .map(|deadline_ms| monotonic_now_seconds + ((deadline_ms - wall_now_ms).max(0.0) / 1000.0))
     }
 }
 

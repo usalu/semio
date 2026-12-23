@@ -1,0 +1,47 @@
+{
+  "expressions": [
+    { "source": "100/3", "current": 0, "unit": "px", "value": 33.333333333333336 },
+    { "source": "+10", "current": 5, "unit": "px", "value": 15 },
+    { "source": "-10", "current": 5, "unit": "px", "value": -10 },
+    { "source": "*2", "current": 5, "unit": "px", "value": 10 },
+    { "source": "/4", "current": 10, "unit": "px", "value": 2.5 },
+    { "source": "50%", "current": 80, "unit": "px", "value": 40 },
+    { "source": "100%+5", "current": 80, "unit": "px", "value": 85 },
+    { "source": "(2+3)*4", "current": 0, "unit": "px", "value": 20 },
+    { "source": "1,5", "current": 0, "unit": "px", "value": 1.5 },
+    { "source": "25.4mm", "current": 0, "unit": "px", "value": 96 },
+    { "source": "72pt", "current": 0, "unit": "mm", "value": 96 },
+    { "source": "25.4", "current": 0, "unit": "mm", "value": 96 },
+    { "source": "+25.4", "current": 96, "unit": "mm", "value": 192 },
+    { "source": "45", "current": 30, "unit": null, "value": 45 },
+    { "source": "+-15", "current": 30, "unit": null, "value": 15 },
+    { "source": "10mm", "current": 0, "unit": null, "value": null },
+    { "source": "1/0", "current": 0, "unit": "px", "value": null },
+    { "source": "2+", "current": 0, "unit": "px", "value": null },
+    { "source": "(2", "current": 0, "unit": "px", "value": null },
+    { "source": "abc", "current": 0, "unit": "px", "value": null },
+    { "source": "", "current": 0, "unit": "px", "value": null },
+    { "source": "*2", "current": 96, "unit": "mm", "value": 192 },
+    { "source": "50%", "current": 96, "unit": "mm", "value": 48 },
+    { "source": "1mm+1mm", "current": 0, "unit": "px", "value": 7.559055118110236 },
+    { "source": "2*3+4", "current": 0, "unit": "px", "value": 10 },
+    { "source": "10/4*2", "current": 0, "unit": "px", "value": 5 }
+  ],
+  "matrices": [
+    { "field": "x", "bounds": [10, 20, 40, 30], "reference": 4, "lock": false, "value": 0, "matrix": [1, 0, 0, 1, -30, 0] },
+    { "field": "y", "bounds": [10, 20, 40, 30], "reference": 0, "lock": false, "value": 5, "matrix": [1, 0, 0, 1, 0, -15] },
+    { "field": "width", "bounds": [10, 20, 40, 30], "reference": 0, "lock": false, "value": 80, "matrix": [2, 0, 0, 1, -10, 0] },
+    { "field": "width", "bounds": [10, 20, 40, 30], "reference": 0, "lock": true, "value": -40, "matrix": [-1, 0, 0, 1, 20, 0] },
+    { "field": "height", "bounds": [10, 20, 40, 30], "reference": 8, "lock": true, "value": 15, "matrix": [0.5, 0, 0, 0.5, 25, 25] },
+    { "field": "width", "bounds": [10, 20, 0, 30], "reference": 0, "lock": false, "value": 5, "matrix": null },
+    { "field": "width", "bounds": [10, 20, 40, 30], "reference": 0, "lock": false, "value": 0, "matrix": null },
+    { "field": "rotation", "bounds": [0, 0, 10, 10], "reference": 4, "lock": false, "value": 90, "matrix": [0, 1, -1, 0, 10, 0] },
+    { "field": "skew", "bounds": [0, 0, 10, 10], "reference": 6, "lock": false, "value": 45, "matrix": [1, 0, 1, 1, -10, 0] },
+    { "field": "skew", "bounds": [0, 0, 10, 10], "reference": 0, "lock": false, "value": 90, "matrix": null }
+  ],
+  "options": [
+    { "ids": [], "options": { "reference": 0, "lock": false, "unit": "px", "small": 1, "large": 10 } },
+    { "ids": ["reference:8", "lock:true", "unit:mm", "small:0.1", "large:100"], "options": { "reference": 8, "lock": true, "unit": "mm", "small": 0.1, "large": 100 } },
+    { "ids": ["reference:9", "unit:cm", "small:3", "nonsense"], "options": { "reference": 0, "lock": false, "unit": "px", "small": 1, "large": 10 } }
+  ]
+}

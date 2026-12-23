@@ -92,3 +92,13 @@ fn the_shared_vectors_decide_the_palette_drag() {
     }
     assert_eq!(TREE_CATALOGUE_DRAG_MIME, law["mime"].as_str().unwrap());
 }
+
+#[test]
+fn a_row_takes_a_drop_inside_only_when_it_takes_children() {
+    for row in fixture()["nestRows"].as_array().expect("nest rows") {
+        let kind = if row["nests"] == true { TreeDragKind::RowNest } else { TreeDragKind::RowReorder };
+        let preview = tree_drop_preview(kind, position(row["position"].as_str().expect("a position")), true, false, [0.0, 0.0, 100.0, 24.0]);
+        assert_eq!(preview.is_some(), row["accepts"] == true, "{row}");
+        assert!(tree_drop_preview(kind, TreeDrop::Inside, true, true, [0.0, 0.0, 100.0, 24.0]).is_none(), "a row never takes itself");
+    }
+}

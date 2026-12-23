@@ -7,7 +7,12 @@
     "NativeSourceInputs": {"const": {"version": 1, "roots": ["🧰️framework/🔨️modules", "🧰️framework/🛍️products/🦑️repo"], "files": ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml"], "suffixes": [".rs"], "names": ["Cargo.toml", "Cargo.lock", "build.rs", "🔣️.json"], "dataDirectories": ["🧬️schema", "📖️texts"], "dataSuffix": ".json", "skipDirectories": ["node_modules", "target", ".cache", ".git", "🗑️generated"], "embeddingMacros": ["include_str", "include_bytes"], "listingMilliseconds": 30000}},
     "SourceRootInputs": {"const": {"skipDirectories": ["node_modules", "target", ".cache", ".git", "🗑️generated"], "skipPrefixes": ["🧪️"], "listingMilliseconds": 30000}},
     "WorkerReadPolicy": {"const":{"maximumOrigins":512,"maximumEntries":2048,"parallelism":8,"maximumStatusBytes":262144,"maximumTimingsBytes":2097152,"recentHours":12,"originMilliseconds":4000,"unansweredFault":"readiness-unanswered"}},
-    "HeldStage": {"description": "EN: A stage the loop does not start until its reason is settled; `grant` is the macOS grant of the machine. DE: Eine Stufe, die die Schleife nicht startet, bis ihr Grund geklärt ist; `grant` ist die macOS-Berechtigung der Maschine.", "type": "object", "additionalProperties": false, "required": ["stage", "reason"], "properties": {"stage": {"enum": ["native", "repo-mcp", "dependencies", "fleet-host", "worker-status", "tools", "workspace"]}, "reason": {"enum": ["grant"]}}},
+    "HeldStage": {"description": "EN: A stage that is held on every fleet machine until the `released` list of its entry in `✋️holds/🔣️holds.json` names the origin; a missing entry holds it too. `grant` is the macOS grant of the machine. DE: Eine Stufe, die auf jeder Flottenmaschine angehalten ist, bis die Liste `released` ihres Eintrags in `✋️holds/🔣️holds.json` den Ursprung nennt; auch ein fehlender Eintrag hält sie an. `grant` ist die macOS-Berechtigung der Maschine.", "type": "object", "additionalProperties": false, "required": ["stage", "reason"], "properties": {"stage": {"enum": ["native", "repo-mcp", "dependencies", "fleet-host", "worker-status", "tools", "workspace"]}, "reason": {"enum": ["grant"]}}},
+    "StageHold": {"description": "EN: The hold of one holdable readiness stage as read from `✋️holds/🔣️holds.json` at the last decision: whether the stage is held or released on this machine, the verdict code of the hold, its declared reason (null when the file or the entry is not there) and the cause in both languages. DE: Die Sperre einer sperrbaren Bereitschaftsstufe, wie sie bei der letzten Entscheidung aus `✋️holds/🔣️holds.json` gelesen wurde: ob die Stufe auf dieser Maschine gesperrt oder freigegeben ist, der Urteilscode der Sperre, ihr erklärter Grund (null, wenn Datei oder Eintrag fehlen) und die Ursache in beiden Sprachen.", "type": "object", "additionalProperties": false, "required": ["stage", "state", "code", "reason", "en", "de"], "properties": {"stage": {"enum": ["native", "fleet-host", "worker-status"]}, "state": {"enum": ["held", "released"]}, "code": {"enum": ["not-fleet", "file-missing", "file-invalid", "entry-missing", "origin-unknown", "released", "held"]}, "reason": {"type": ["string", "null"]}, "en": {"type": "string"}, "de": {"type": "string"}}},
+    "HoldTexts": {"const": {
+      "en": {"not-fleet": "this machine has no fleet origin, nothing is held", "entry-missing": "the hold file has no entry for this stage (hold entry missing), so it stays held", "released": "the hold of this stage releases the origin of this machine"},
+      "de": {"not-fleet": "diese Maschine hat keinen Flottenursprung, nichts ist gesperrt", "entry-missing": "die Sperrdatei hat keinen Eintrag für diese Stufe (Sperreintrag fehlt), daher bleibt sie gesperrt", "released": "die Sperre dieser Stufe gibt den Ursprung dieser Maschine frei"}
+    }},
     "Policy": {
       "const": {
         "version": 1,
@@ -339,7 +344,7 @@
           "ready": "Ready: every stage is current.",
           "release-build-running": "A release build or a remote operation runs on this machine or waits for it in the scheduler: the background refresh of stage {stage} waits until it ends.",
           "human-running": "A person is running the setup on this machine; this machine only observes.",
-          "stage-held": "Stage {stage} is held: it waits until the macOS grant of this machine is settled ({reason}).",
+          "stage-held": "Stage {stage} is held: {reason}. It starts at the next decision after ✋️holds/🔣️holds.json releases the origin of this machine.",
           "lease-held": "Another runner on this machine (process {holder}) holds the setup lease; this runner waits and observes.",
           "memory-low": "{reason} for stage {stage} ({available} MB available, {needed} MB floor); waiting.",
           "replica-catching-up": "The replica of this machine still has {events} fleet events to apply, so the checkout is incomplete; stage {stage} waits until the replica has caught up.",
@@ -391,7 +396,7 @@
           "ready": "Bereit: jede Stufe ist aktuell.",
           "release-build-running": "Auf dieser Maschine läuft ein Release-Build oder eine Remote-Operation, oder sie wartet im Scheduler auf diese Maschine: die Hintergrund-Auffrischung der Stufe {stage} wartet, bis sie endet.",
           "human-running": "Eine Person führt das Setup auf dieser Maschine aus; diese Maschine beobachtet nur.",
-          "stage-held": "Die Stufe {stage} ist angehalten: sie wartet, bis die macOS-Berechtigung dieser Maschine geklärt ist ({reason}).",
+          "stage-held": "Die Stufe {stage} ist angehalten: {reason}. Sie startet bei der nächsten Entscheidung, nachdem ✋️holds/🔣️holds.json den Ursprung dieser Maschine freigibt.",
           "lease-held": "Ein anderer Läufer auf dieser Maschine (Prozess {holder}) hält die Setup-Sperre; dieser Läufer wartet und beobachtet.",
           "memory-low": "{reason}. Stufe {stage} wartet ({available} MB verfügbar, {needed} MB Untergrenze).",
           "replica-catching-up": "Das Replikat dieser Maschine hat noch {events} Flottenereignisse anzuwenden, die Arbeitskopie ist daher unvollständig; Stufe {stage} wartet, bis das Replikat aufgeholt hat.",
@@ -632,6 +637,7 @@
         "refreshing": {"type": "boolean"},
         "degraded": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Degraded"}]},
         "generation": {"description": "The generation of the `repo` binary this worker runs (`current.json` of its native installation); null when no installation records one. The coordinator compares it with its own to see whether a worker adopted the fresh binary. | Die Generation des `repo`-Binärs, das dieser Worker ausführt (`current.json` seiner nativen Installation); null, wenn keine Installation eine nennt. Der Koordinator vergleicht sie mit seiner eigenen und sieht so, ob ein Worker das frische Binär übernommen hat.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/Hex"}]},
+        "holds": {"description": "The hold of every holdable stage at the last decision. | Die Sperre jeder sperrbaren Stufe bei der letzten Entscheidung.", "type": "array", "items": {"$ref": "#/definitions/StageHold"}},
         "fallback": {"description": "Set while the readiness role runs from a sealed code snapshot because the live tree does not import; null or missing when it runs the live tree. | Gesetzt, solange die Bereitschaftsrolle aus einem versiegelten Code-Snapshot läuft, weil der lebende Baum nicht importierbar ist; null oder fehlend, wenn sie den lebenden Baum ausführt.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/Fallback"}]},
         "startedMs": {"type": "integer"},
         "updatedMs": {"type": "integer"},

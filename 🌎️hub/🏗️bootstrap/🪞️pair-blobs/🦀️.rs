@@ -253,6 +253,65 @@ pub async fn db_io_pages_into_http_body(address: &db::ContentHash, mut pages: db
     Ok((len, body))
 }
 
+async fn read_db_io_payload_source_frame(source: &mut db::storage::DbIoPayloadSource, offset: u64) -> Result<Bytes, db::DbError> {
+    let length = (source.length() - offset).min(db::storage::DB_IO_PAGE_BYTES as u64) as usize;
+    let mut pages = db::storage::read_db_io_payload_source(source, offset, length as u32).await?;
+    let mut frame = Vec::with_capacity(length);
+    for index in 0..pages.page_count() {
+        let Some(fragment) = pages.page(index) else { break };
+        frame.extend_from_slice(fragment);
+    }
+    retire_http_blob_pages(&mut pages).await?;
+    if frame.len() != length { return Err(db::DbError::Corrupt("hub blob source returned a short page".into())); }
+    Ok(Bytes::from(frame))
+}
+
+/// 🔎️ Hashes an admitted source page by page; `progress` receives the scanned byte count and cancels by failing.
+pub async fn verify_db_io_payload_source(
+    address: &db::ContentHash,
+    source: &mut db::storage::DbIoPayloadSource,
+    max_bytes: u64,
+    mut progress: impl FnMut(u64) -> Result<(), db::DbError>,
+) -> Result<(), db::DbError> {
+    if source.length() > max_bytes { return Err(db::DbError::LimitExceeded("hub blob source bytes")); }
+    let mut hasher = semio_framework_hash::Hasher::new();
+    let mut scanned = 0;
+    while scanned < source.length() {
+        let frame = read_db_io_payload_source_frame(source, scanned).await?;
+        hasher.update(&frame);
+        scanned += frame.len() as u64;
+        progress(scanned)?;
+    }
+    if hasher.finalize().as_bytes() != &address.0 {
+        return Err(db::DbError::Corrupt("hub blob does not match the stored address".into()));
+    }
+    Ok(())
+}
+
+/// 📡️ Verifies a pinned source, then streams it one DB page at a time and closes it with the last page.
+pub async fn db_io_payload_source_into_http_body(address: &db::ContentHash, mut source: db::storage::DbIoPayloadSource) -> Result<(usize, Body), db::DbError> {
+    let verified = verify_db_io_payload_source(address, &mut source, HUB_BLOB_MAX_BYTES as u64, |_| Ok(())).await;
+    let length = source.length();
+    if verified.is_err() || length == 0 {
+        db::storage::close_db_io_payload_source(source).await?;
+        return verified.map(|()| (0, Body::empty()));
+    }
+    let body = Body::from_stream(futures::stream::try_unfold((Some(source), 0), |(source, offset)| async move {
+        let Some(mut source) = source else { return Ok::<_, std::io::Error>(None) };
+        let failed = |error: db::DbError| std::io::Error::other(error.to_string());
+        let frame = read_db_io_payload_source_frame(&mut source, offset).await.map_err(failed)?;
+        let next = offset + frame.len() as u64;
+        let retained = if next == source.length() {
+            db::storage::close_db_io_payload_source(source).await.map_err(failed)?;
+            None
+        } else {
+            Some(source)
+        };
+        Ok(Some((frame, (retained, next))))
+    }));
+    Ok((length as usize, body))
+}
+
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod blob_http_tests;
@@ -262,4 +321,4 @@ mod blob_http_tests;
 
 #[path = "📤️upload/🦀️.rs"]
 mod upload;
-pub use upload::BlobUpload;
+pub use upload::{BlobUpload, receive_http_blob_upload};

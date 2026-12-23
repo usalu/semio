@@ -19,7 +19,7 @@ const LAYOUT_RETAINED_PAYLOAD_SCHEMA: &str = "layout.layout.tool-command.v1";
 pub(super) const CANVAS_VERBS: &[&str] = &["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDragOver", "canvasDragLeave", "canvasDrop", "streamTranslateSelection", "streamRotateSelection", "streamScaleSelection", "abortTransform"];
 
 /// ✍️ The authoring verbs: app-wide commands that change the document and are refused when addressed to a read-only Preview window.
-pub(super) const AUTHORING_VERBS: &[&str] = &["addPage", "addFrame", "patchPage", "patchFrame", "patchDocument", "deleteSelection", "translateSelection", "rotateSelection", "scaleSelection", "clearPageDrawing"];
+pub(super) const AUTHORING_VERBS: &[&str] = &["addPage", "importFile", "addFrame", "patchPage", "patchFrame", "patchDocument", "deleteSelection", "translateSelection", "rotateSelection", "scaleSelection", "clearPageDrawing"];
 
 /// 🎯️ The verbs that act on a selection and are refused when addressed to a Preview window, which has none.
 pub(super) const SELECTION_VERBS: &[&str] = &["zoomToSelection"];
@@ -59,6 +59,15 @@ pub(super) fn dispatch_from_window(command: &LayoutCommand, doc: &ArtifactView<'
 pub(super) const LAYOUT_RETAINED_RAW_BYTES: usize = 8_192;
 
 pub(super) const LAYOUT_RETAINED_WORK_ITEMS: usize = 1;
+
+pub(super) const LAYOUT_FILE_TOOL: &str = "importFile";
+
+/// 📦️ A staged file command: the data URL of the largest admitted file beside its name and drop point.
+pub(super) const LAYOUT_FILE_RAW_BYTES: usize = import_file::MAX_PAYLOAD_BYTES + 65_536;
+
+fn layout_file_contract() -> ToolExecutionContract {
+    ToolExecutionContract::resumable(LAYOUT_FILE_RAW_BYTES, 131_072, 16, 33_554_432, 2_000, 64, 1)
+}
 
 fn layout_retained_contract() -> ToolExecutionContract {
     ToolExecutionContract::resumable(LAYOUT_RETAINED_RAW_BYTES, 131_072, 16, 33_554_432, 2_000, 64, 1)
@@ -203,7 +212,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<LayoutPlayApp
                     window_transient = Some(blueprint::transient::addressed(addressed_window()?, transient)?);
                 }
             }
-            LayoutCommand::AddFrame(_) | LayoutCommand::PatchPage(_) | LayoutCommand::PatchFrame(_) | LayoutCommand::PatchDocument(_) | LayoutCommand::DeleteSelection(_) | LayoutCommand::CanvasPointerDown(_) | LayoutCommand::CanvasPointerMove(_) | LayoutCommand::CanvasPointerUp(_) => {}
+            LayoutCommand::AddFrame(_) | LayoutCommand::ImportFile(_) | LayoutCommand::PatchPage(_) | LayoutCommand::PatchFrame(_) | LayoutCommand::PatchDocument(_) | LayoutCommand::DeleteSelection(_) | LayoutCommand::CanvasPointerDown(_) | LayoutCommand::CanvasPointerMove(_) | LayoutCommand::CanvasPointerUp(_) => {}
             _ => return Err(Fault::from("layout-window-work-route-rejected")),
         }
         if let Some(mutation) = window_config { emit.window_config_mutations.push(mutation); }
@@ -290,7 +299,61 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for LayoutRetainedCommandJobFacto
     ];
 }
 
+pub(super) struct LayoutFileJobFactory {
+    keys: [ToolFactoryKey; 1],
+}
+
+impl LayoutFileJobFactory {
+    pub(super) fn new(controller_id: &str) -> Self {
+        Self { keys: [ToolFactoryKey::new(controller_id, LAYOUT_FILE_TOOL)] }
+    }
+}
+
+impl semio_framework::ToolJobFactory for LayoutFileJobFactory {
+    type Payload = semio_plugin::retained_command::ArtifactRetainedCommandPayload<EditorApp<LayoutPlayApp>>;
+    type Job = semio_plugin::retained_command::ArtifactRetainedCommandJob<EditorApp<LayoutPlayApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] {
+        &self.keys
+    }
+
+    fn payload_schema_id(&self) -> &str {
+        LAYOUT_RETAINED_PAYLOAD_SCHEMA
+    }
+
+    fn classification(&self) -> InteractiveJobClassification {
+        InteractiveJobClassification::Migrated
+    }
+
+    fn execution_contract(&self) -> ToolExecutionContract {
+        layout_file_contract()
+    }
+
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: LAYOUT_FILE_RAW_BYTES, checkpoint_resume: false);
+}
+
+impl semio_plugin::ArtifactOwnedToolJobFactory for LayoutFileJobFactory {
+    type Owner = EditorApp<LayoutPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = &[LAYOUT_FILE_TOOL];
+    const DOCUMENT_SCHEMA: &'static str = semio_s_artifact_layout_layout_model::LAYOUT_DOCUMENT_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: LAYOUT_FILE_TOOL, lanes: &[ArtifactToolPublicationLane::Artifact] }];
+}
+
 //#region 🧾️ProofCatalogs
+pub(super) struct LayoutFileProofs;
+
+impl LayoutFileProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<LayoutPlayApp>,
+        owner_file: "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.layout.layout@1/*#editor",
+        artifact_schema: "layout.layout",
+        factory: "LayoutFileJobFactory",
+        factory_type: LayoutFileJobFactory,
+        contract: layout_file_contract(),
+        tools: ["importFile"]
+    }
+}
 pub(super) struct LayoutRetainedProofs;
 
 impl LayoutRetainedProofs {
@@ -317,12 +380,12 @@ impl LayoutExportProofs {
         factory: "LayoutExportJobFactory",
         factory_type: LayoutExportJobFactory,
         contract: LayoutExportJobFactory::layout_export_contract(),
-        tools: ["exportPng", "exportSvg", "exportPdf", "exportPackage", "exportStep", "exportIdml"]
+        tools: ["exportPng", "exportSvg", "exportPdf", "exportPackage", "exportStep", "exportIdml", "exportDxf", "exportDwg"]
     }
 }
 pub(super) fn layout_bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
     LayoutRetainedProofs::bounded_first_step_tool_proofs().into_iter()
-        .chain(LayoutExportProofs::bounded_first_step_tool_proofs()).collect()
+        .chain(LayoutExportProofs::bounded_first_step_tool_proofs()).chain(LayoutFileProofs::bounded_first_step_tool_proofs()).collect()
 }
 //#endregion 🧾️ProofCatalogs
 //#endregion 🧵️RetainedCommands

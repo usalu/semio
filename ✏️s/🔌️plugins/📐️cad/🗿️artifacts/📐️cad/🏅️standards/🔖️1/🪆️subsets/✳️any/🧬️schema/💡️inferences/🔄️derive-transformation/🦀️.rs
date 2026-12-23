@@ -177,8 +177,7 @@ pub(crate) fn solid_for_object(kernel: &mut Brep, object: &CadObject) -> Option<
             return Some(GeometryHandle(handle.clone()));
         }
     }
-    let [ex, ey, ez] = object.extent.unwrap_or([1.0, 1.0, 1.0]);
-    let (width, depth, height) = (ex.max(0.05), ey.max(0.05), ez.max(0.05));
+    let [width, depth, height] = object.extent.unwrap_or([1.0, 1.0, 1.0]);
     let is_cylindrical = object.typology.contains("column");
     let handle = if is_cylindrical { kernel.cylinder_prim(width.max(depth) * 0.5, height).ok() } else { kernel.box_prim(width, depth, height).ok() }?;
     Some(handle)
@@ -186,8 +185,7 @@ pub(crate) fn solid_for_object(kernel: &mut Brep, object: &CadObject) -> Option<
 
 /// 📦️ Builds a kernel solid sized from extent without mutating the object.
 pub fn build_solid_for_typology(kernel: &mut Brep, typology: &str, extent: [f64; 3]) -> Option<GeometryHandle> {
-    let [ex, ey, ez] = extent;
-    let (width, depth, height) = (ex.max(0.05), ey.max(0.05), ez.max(0.05));
+    let [width, depth, height] = extent;
     if typology.contains("column") {
         kernel.cylinder_prim(width.max(depth) * 0.5, height).ok()
     } else {

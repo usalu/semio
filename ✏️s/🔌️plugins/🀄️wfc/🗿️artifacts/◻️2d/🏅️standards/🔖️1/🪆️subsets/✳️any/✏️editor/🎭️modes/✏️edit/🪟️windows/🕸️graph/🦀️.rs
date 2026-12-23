@@ -27,6 +27,7 @@ use semio_plugin::ActionKind;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::NodeGraphEdgeRecord;
+use semio_ui_declaration::ui::NodeGraphInteractionDomain;
 use semio_plugin::NodeGraphNodeRecord;
 use semio_plugin::NodeGraphPortRecord;
 use semio_plugin::NodeGraphScene;
@@ -65,6 +66,32 @@ pub struct GraphEdgeView {
     pub from_slot_id: String,
     pub to_slot_id: String,
     pub relation: String,
+}
+
+/// 🚦️ What the node's status badge shows while a run works on it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum GraphNodeStatus {
+    #[default]
+    Idle,
+    Active,
+    Wave,
+    Contradiction(String),
+}
+
+/// 🏷️ What the caller knows about one node beyond its rectangle: the line it shows, its icon and its status.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct GraphNodeMark {
+    pub caption: String,
+    pub icon: Option<&'static str>,
+    pub status: GraphNodeStatus,
+}
+
+/// 🌊️ The transient layer over the authored graph: node marks by slot id, the picked ids and the edges a wave passes over.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct GraphOverlay {
+    pub marks: std::collections::BTreeMap<String, GraphNodeMark>,
+    pub selection: Vec<String>,
+    pub highlighted: Vec<String>,
 }
 
 /// 🧩️ The ONLY contract this window has with a document. An artifact implements it by projecting its
@@ -145,19 +172,19 @@ pub fn definition() -> WindowKindDefinition {
 fn solver_args() -> Vec<ActionArgDef> {
     use semio_plugin::ActionArgOption;
     vec![
-        ActionArgDef::select("heuristic", LocalizedLabel::native("Heuristic", "Heuristik"), vec![
+        ActionArgDef::select("heuristic", LocalizedLabel::native("Heuristic", "Slotwahl"), vec![
             ActionArgOption::new("weighted-entropy", LocalizedLabel::native("Weighted entropy", "Gewichtete Entropie")),
             ActionArgOption::new("mrv", LocalizedLabel::native("Minimum remaining values", "Minimale verbleibende Werte")),
             ActionArgOption::new("scanline", LocalizedLabel::native("Scanline", "Zeilenweise")),
         ]).default_value(&"weighted-entropy"),
-        ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack budget (blank: unlimited)", "Rücksprung-Budget (leer: unbegrenzt)")),
+        ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack budget (blank: unlimited)", "Rücksprungbudget (leer = unbegrenzt)")),
         ActionArgDef::select("restart", LocalizedLabel::native("Restart schedule", "Neustartplan"), vec![
             ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
             ActionArgOption::new("fixed", LocalizedLabel::native("Fixed", "Fest")),
             ActionArgOption::new("geometric", LocalizedLabel::native("Geometric", "Geometrisch")),
-            ActionArgOption::new("luby", LocalizedLabel::native("Luby", "Luby")),
+            ActionArgOption::new("luby", LocalizedLabel::native("Luby", "Luby-Folge")),
         ]).default_value(&"never"),
-        ActionArgDef::number("restartBase", LocalizedLabel::native("Restart base (blank for never)", "Neustart-Basis (leer bei nie)")),
+        ActionArgDef::number("restartBase", LocalizedLabel::native("Restart base (blank for never)", "Neustart-Basis (leer = nie)")),
         ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart factor (geometric only)", "Neustart-Faktor (nur geometrisch)")),
         ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts", "Versuche")).default_value(&1.0),
     ]
@@ -177,10 +204,10 @@ pub fn commands() -> Vec<CommandDefinition> {
                 ActionArgDef::text("relation", LocalizedLabel::native("Relation", "Relation")),
             ]),
             command("disconnect-slots", "Disconnect Slots", "Slots trennen", vec![ActionArgDef::text("id", LocalizedLabel::native("Adjacency", "Nachbarschaft")).required()]),
-            command("pin-slot", "Pin Slot", "Slot festlegen", vec![slot_arg(), ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel"))]),
+            command("pin-slot", "Pin Slot", "Slot anheften", vec![slot_arg(), ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel"))]),
             command("unpin-slot", "Unpin Slot", "Slot freigeben", vec![slot_arg()]),
-            command("change-seed", "Change Seed", "Seed ändern", vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).default_value(&0.0)]),
-            command("change-solver", "Change Solver", "Solver ändern", solver_args()),
+            command("change-seed", "Change Seed", "Startwert ändern", vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Startwert")).default_value(&0.0)]),
+            command("change-solver", "Change Solver", "Löser ändern", solver_args()),
     ];
     for command in &mut commands {
         command.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
@@ -209,22 +236,54 @@ fn port(node_id: &str, port_id: &str, label: &str) -> NodeGraphPortRecord {
     NodeGraphPortRecord { id: format!("{node_id}@{port_id}"), label: Some(label.to_string()), ..Default::default() }
 }
 
+/// 📶️ The `status_json` the node graph reads its status badges from; `None` when nothing is running.
+pub fn status_json(overlay: &GraphOverlay) -> Option<String> {
+    use semio_framework_pack_json::{object, Value};
+    let rows: Vec<(String, Value)> = overlay
+        .marks
+        .iter()
+        .filter_map(|(id, mark)| {
+            let text = |value: &str| Value::String(value.into());
+            let row = match &mark.status {
+                GraphNodeStatus::Idle => return None,
+                GraphNodeStatus::Active => object([("status".into(), text("computing"))]),
+                GraphNodeStatus::Wave => object([("status".into(), text("queued"))]),
+                GraphNodeStatus::Contradiction(message) => object([("status".into(), text("error")), ("message".into(), text(message))]),
+            };
+            Some((id.clone(), row))
+        })
+        .collect();
+    (!rows.is_empty()).then(|| semio_framework_pack_json::to_string(&object(rows)))
+}
+
+/// 🎯️ The picked nodes, or the picked edges when no node is picked: the canvas highlights one kind at a time.
+pub fn graph_selection(view: &impl SlotGraphView, selection: &[String]) -> (Vec<String>, Option<&'static str>) {
+    let slots = view.graph_slots();
+    let nodes: Vec<String> = selection.iter().filter(|id| slots.iter().any(|slot| slot.id == **id)).cloned().collect();
+    if !nodes.is_empty() {
+        return (nodes, None);
+    }
+    let edges: Vec<String> = view.graph_edges().into_iter().map(|edge| edge.id).filter(|id| selection.contains(id)).collect();
+    let granularity = (!edges.is_empty()).then_some("edge");
+    (edges, granularity)
+}
+
 /// 🕸️ Projects a slot graph onto the canvas' own record types — one node per slot at its authored
 /// rectangle, one edge per adjacency.
-pub fn graph_records(view: &impl SlotGraphView) -> (Vec<NodeGraphNodeRecord>, Vec<NodeGraphEdgeRecord>) {
+pub fn graph_records(view: &impl SlotGraphView, overlay: &GraphOverlay) -> (Vec<NodeGraphNodeRecord>, Vec<NodeGraphEdgeRecord>) {
     let slots = view.graph_slots();
     let nodes: Vec<NodeGraphNodeRecord> = slots
         .iter()
         .map(|slot| NodeGraphNodeRecord {
             id: slot.id.clone(),
-            label: Some(node_label(slot)),
+            label: Some(overlay.marks.get(&slot.id).map_or_else(|| node_label(slot), |mark| mark.caption.clone())),
             x: slot.x,
             y: slot.y,
             width: if slot.width > 0.0 { slot.width } else { 1.0 },
             height: if slot.height > 0.0 { slot.height } else { 1.0 },
             inputs: vec![port(&slot.id, WFC_GRAPH_PORT_IN, "adjacent")],
             outputs: vec![port(&slot.id, WFC_GRAPH_PORT_OUT, "adjacent")],
-            icon: Some("square-dashed".into()),
+            icon: Some(overlay.marks.get(&slot.id).and_then(|mark| mark.icon).unwrap_or("square-dashed").into()),
             ..Default::default()
         })
         .collect();
@@ -245,15 +304,23 @@ pub fn graph_records(view: &impl SlotGraphView) -> (Vec<NodeGraphNodeRecord>, Ve
 //#endregion 🔖️Projection
 
 //#region 🔖️Render
-/// 🕹️ Renders the editable slot graph. `selection` is the ids the shell currently holds picked, so a
-/// `pin-slot`/`delete-slot` invocation has a target without the window owning selection state.
-pub fn render(view: &impl SlotGraphView, camera: GraphCamera, selection: &[String], locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
-    let (nodes, edges) = graph_records(view);
+/// 🕹️ Renders the editable slot graph; picks on it write the framework selection of `domain`, so the window owns no selection state.
+pub fn render(view: &impl SlotGraphView, camera: GraphCamera, domain: &str, overlay: &GraphOverlay, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+    let (nodes, edges) = graph_records(view, overlay);
     let viewport = Viewport2d { x: camera.x, y: camera.y, zoom: camera.zoom };
+    let (selection, granularity) = graph_selection(view, &overlay.selection);
     scene_surface(
         WFC_GRAPH_SURFACE,
         semio_ui_contract::SurfaceKind::NodeGraph,
-        &NodeGraphScene { editable: Some(true), selection: selection.to_vec(), ..NodeGraphScene::base(nodes, edges, viewport) },
+        &NodeGraphScene {
+            editable: Some(true),
+            interaction_domain: Some(NodeGraphInteractionDomain { id: domain.into(), node_target_prefix: String::new(), edge_target_prefix: String::new(), handle_target_prefix: "handle:".into() }),
+            selection,
+            selection_granularity: granularity.map(str::to_string),
+            highlighted: overlay.highlighted.clone(),
+            status_json: status_json(overlay),
+            ..NodeGraphScene::base(nodes, edges, viewport)
+        },
         semio_plugin::surface_name(locale, "Slot graph", "Slot-Graph"),
         None,
     )

@@ -6,6 +6,7 @@ import { createDocumentLoadGateV1 } from "../../🧱️elements/🏛️ShellHost
 import { captureClipboardWindowMount, reconcileClipboardWindowMounts } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { createInputLedgerV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { runShellInput } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts";
+import { offerPastedMediaV1, preselectedFilesV1 } from "../../🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
 
 const withDefaults = <T extends object>(base: T): T => new Proxy(base, { get: (target, key) => (key in target ? (target as Record<PropertyKey, unknown>)[key] : vi.fn(() => undefined)) });
 const output = { output: null, mutations: [], inverseGroup: { invocationId: "", mutations: [], inverseMutations: [] }, uiScope: { kind: "none" } };
@@ -24,6 +25,7 @@ function harness(role = "editor", naturalAsAction = false) {
   };
   const handleCommand = vi.fn(async () => output);
   const handleAction = vi.fn(async () => output);
+  const applyHostEffects = vi.fn(async () => {});
   const handle = withDefaults({ pluginId: "p", handleCommand, handleAction });
   const session = { pluginId: "p", instanceId: 1, app, viewState: { activeModeId: "edit", activeWindowKindId: "main" } };
   const ledger = createInputLedgerV1();
@@ -41,8 +43,8 @@ function harness(role = "editor", naturalAsAction = false) {
   let completion: unknown = { operation: 0n, revision: 0n };
   const awaitOperationSettle = vi.fn(async () => completion);
   const documentTransfer = { exportMediaFile: vi.fn(async (_target: unknown, _current: unknown, _verb: string) => {}), saveNaturalFile: vi.fn(async () => {}), openNaturalFile: vi.fn(async () => {}), exportDocumentArchive: vi.fn(async () => {}), importDocumentArchive: vi.fn(async () => {}) };
-  const send = async (verb: string, commandAddress?: { owner: { app: { pluginId: string; appId: string } }; commandId: string }, origin: "agent" | "tick" | "gesture" = "agent") => {
-    const input = { controllerId: "editor-controller", action: verb, args: { id: 1 }, commandAddress };
+  const send = async (verb: string, commandAddress?: { owner: { app: { pluginId: string; appId: string } }; commandId: string }, origin: "agent" | "tick" | "gesture" = "agent", args: Record<string, unknown> = { id: 1 }) => {
+    const input = { controllerId: "editor-controller", action: verb, args, commandAddress };
     const entry = ledger.issue(input, { windowId: activeWindowIdRef.current, origin });
     const settle = (outcome: never) => { ledger.settle(outcome); return outcome; };
     const ports = withDefaults({
@@ -55,7 +57,7 @@ function harness(role = "editor", naturalAsAction = false) {
       uiLocale: "en", uiTerminology: undefined, hubIdentityGateRef: { current: undefined },
       captureDialogOrigin: () => undefined, isCurrentDialogOrigin: () => true, captureEffectOwner: () => ({ session, epoch: ownerEpoch }), isCurrentEffectOwner: (owner: { epoch: number }) => owner.epoch === ownerEpoch,
       directBrowserActorForSession: () => null, dropForSealedInstance: () => false, dropForRetiredInstance: () => false, completeIntroductionInteraction: () => {},
-      applyHistoryPatch: () => {}, applyLeftoverInteractionView: () => {}, applyHostEffects: async () => {}, refreshHistorySnapshot: () => {}, observeLocalInteraction: () => {},
+      applyHistoryPatch: () => {}, applyLeftoverInteractionView: () => {}, applyHostEffects, refreshHistorySnapshot: () => {}, observeLocalInteraction: () => {},
       awaitOperationSettle, refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),
       applied: () => settle({ kind: "applied", inputSeq: entry.provenance.inputSeq } as never),
       refuse: (reason: string, detail?: string, _notified?: boolean, diagnostic?: unknown, _draft?: unknown, level?: string) => { levels.push(level ?? "warning"); return settle({ kind: "refused", inputSeq: entry.provenance.inputSeq, reason, retryable: false, detail, diagnostic } as never); },
@@ -64,7 +66,7 @@ function harness(role = "editor", naturalAsAction = false) {
     });
     return runShellInput(ports as never);
   };
-  return { send, handleCommand, handleAction, awaitOperationSettle, notices, documentTransfer, loadGate, levels, activeWindowIdRef, mountedWindowIdsRef, setMounted, app, replaceDocument: () => { ownerEpoch++; }, setCompletion: (value: unknown) => { completion = value; } };
+  return { send, handleCommand, handleAction, applyHostEffects, awaitOperationSettle, notices, documentTransfer, loadGate, levels, activeWindowIdRef, mountedWindowIdsRef, setMounted, app, replaceDocument: () => { ownerEpoch++; }, setCompletion: (value: unknown) => { completion = value; } };
 }
 
 describe("🧭️ input funnel command resolution", () => {
@@ -223,6 +225,48 @@ for (const row of pasteOwnerCases) it(`settles a delayed Paste after a ${row.cha
     }
   } finally {
     releaseRead("original clipboard");
+    vi.unstubAllGlobals();
+  }
+});
+
+const mediaCommands = [
+  { id: "paste", kind: "mutation", semantics: {} },
+  { id: "importImage", kind: "mutation", semantics: {}, args: [{ id: "clipboardMedia", schema: { options: [{ value: "image/png" }] } }, { id: "clipboardMediaBytes", schema: { max: 1024 } }] },
+];
+
+it("imports a pasted image through the app's media port instead of dispatching paste", async () => {
+  const h = harness();
+  h.app.commands.push(...mediaCommands);
+  const file = new File([new Uint8Array(8)], "shot.png", { type: "image/png" });
+  expect((await h.send("paste", undefined, "gesture", { systemMedia: offerPastedMediaV1([file]) })).kind).toBe("applied");
+  expect(h.handleCommand).not.toHaveBeenCalled();
+  expect(h.applyHostEffects).toHaveBeenCalledWith([{ requestFileOpen: { req: 0, accept: "image/png", readAs: "dataUrl", importAction: "importImage", multiple: false, maxFileBytes: 1024 } }], expect.anything(), undefined, expect.anything());
+});
+
+it("imports a file dropped on a window through the command that declares the drop, and only through that one", async () => {
+  const h = harness();
+  h.app.commands.push({ id: "importModel", kind: "mutation", semantics: {}, args: [{ id: "fileDrop", schema: { options: [{ value: ".glb" }] } }, { id: "fileDropBytes", schema: { max: 1024 } }] } as never);
+  const file = new File([new Uint8Array(8)], "chair.glb");
+  expect((await h.send("importModel", undefined, "gesture", { windowId: "main", droppedFile: offerPastedMediaV1([file]) })).kind).toBe("applied");
+  expect(h.handleCommand).not.toHaveBeenCalled();
+  expect(h.applyHostEffects).toHaveBeenCalledWith([{ requestFileOpen: { req: 0, accept: ".glb", readAs: "dataUrl", importAction: "importModel", multiple: false, maxFileBytes: 1024 } }], expect.anything(), undefined, expect.anything());
+  const [effect] = (h.applyHostEffects.mock.calls as unknown as [readonly [object]][])[0]![0];
+  expect(preselectedFilesV1(effect)).toEqual([file]);
+  expect(await h.send("addLayer", undefined, "gesture", { droppedFile: offerPastedMediaV1([file]) })).toMatchObject({ kind: "refused", reason: "undeclared-action" });
+  expect(h.applyHostEffects).toHaveBeenCalledOnce();
+});
+
+it("never reads the system clipboard of a media port app for a paste no person asked for", async () => {
+  const h = harness();
+  h.app.commands.push(...mediaCommands);
+  const read = vi.fn(async () => []);
+  vi.stubGlobal("navigator", { clipboard: { read, readText: read } });
+  try {
+    await h.send("paste");
+    expect(read).not.toHaveBeenCalled();
+    await h.send("paste", undefined, "gesture");
+    expect(read).toHaveBeenCalledOnce();
+  } finally {
     vi.unstubAllGlobals();
   }
 });

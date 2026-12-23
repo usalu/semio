@@ -1,5 +1,7 @@
 {
-  "amount": 1.0,
+  "params": {
+    "amount": 1.0
+  },
   "filter": "brightness",
   "layerId": "paint",
   "mutation": "applyFilter",

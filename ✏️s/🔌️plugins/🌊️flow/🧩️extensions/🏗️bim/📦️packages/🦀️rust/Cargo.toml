@@ -4,7 +4,7 @@ name = "semio-s-plugin-flow-bim"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Flow BIM extension — contributes BIM operators to flow-play and procedural3d-play"
+description = "Flow BIM extension — contributes BIM operators"
 
 [lints]
 workspace = true

@@ -244,7 +244,7 @@ fn the_engagement_preview_lane_paints_world_lines() {
     let mut state = World3dState::new("surface-1".into(), "controller-1".into());
     sync_world3d_state(&mut state, &scene_with_engagement_preview(Some(ENGAGEMENT_PREVIEW_JSON)), Rect { x: 0.0, y: 0.0, w: 400.0, h: 400.0 });
     let mut lines = Vec::new();
-    append_engagement_preview_lines(&state.scene, &mut lines, [1.0, 0.0, 0.0, 1.0]);
+    append_engagement_preview_lines(&state.scene, &semio_ui_theme::Theme::default(), &mut lines, [1.0, 0.0, 0.0, 1.0]);
     assert_eq!(lines.len(), 34);
     let zs: Vec<f32> = lines.iter().map(|vertex| vertex.position[2]).collect();
     assert!(zs.iter().any(|z| (*z - 4.0).abs() < 1e-6), "the box top sits at cornerA.z + height");
@@ -258,7 +258,7 @@ fn a_degenerate_box_preview_keeps_the_react_minimum_extent() {
     let mut state = World3dState::new("surface-1".into(), "controller-1".into());
     sync_world3d_state(&mut state, &scene_with_engagement_preview(Some(r#"[{"kind":"box-preview","cornerA":[0.0,0.0,0.0],"cornerB":[0.0,0.0,0.0]}]"#)), Rect { x: 0.0, y: 0.0, w: 400.0, h: 400.0 });
     let mut lines = Vec::new();
-    append_engagement_preview_lines(&state.scene, &mut lines, [0.0, 0.0, 0.0, 1.0]);
+    append_engagement_preview_lines(&state.scene, &semio_ui_theme::Theme::default(), &mut lines, [0.0, 0.0, 0.0, 1.0]);
     assert_eq!(lines.len(), 24);
     let max_x = lines.iter().map(|vertex| vertex.position[0]).fold(f32::MIN, f32::max);
     let min_x = lines.iter().map(|vertex| vertex.position[0]).fold(f32::MAX, f32::min);
@@ -278,8 +278,19 @@ fn an_engagement_preview_item_missing_its_geometry_is_skipped_not_faulted() {
     );
     assert_eq!(state.scene.engagement_preview.len(), 5);
     let mut lines = Vec::new();
-    append_engagement_preview_lines(&state.scene, &mut lines, [0.0, 0.0, 0.0, 1.0]);
+    append_engagement_preview_lines(&state.scene, &semio_ui_theme::Theme::default(), &mut lines, [0.0, 0.0, 0.0, 1.0]);
     assert!(lines.is_empty());
+}
+
+#[test]
+fn a_toned_engagement_preview_item_paints_in_its_theme_tone() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let mut state = World3dState::new("surface-1".into(), "controller-1".into());
+    sync_world3d_state(&mut state, &scene_with_engagement_preview(Some(r#"[{"kind":"segment","tone":"danger","from":[0,0,0],"to":[1,0,0]}]"#)), Rect { x: 0.0, y: 0.0, w: 400.0, h: 400.0 });
+    let (theme, mut lines) = (semio_ui_theme::Theme::default(), Vec::new());
+    append_engagement_preview_lines(&state.scene, &theme, &mut lines, [0.0, 0.0, 0.0, 1.0]);
+    assert_eq!(lines.len(), 2);
+    assert!(lines.iter().all(|vertex| vertex.color == [theme.error.r, theme.error.g, theme.error.b, 1.0]));
 }
 
 //#region 🧲️PickTargetLane

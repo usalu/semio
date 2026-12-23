@@ -23,3 +23,9 @@ async fn the_viewer_opens_and_closes_its_document_through_the_artifacts_owners()
     semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app, preview::BODY_KEY, &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), scope.cx()).await.expect("the viewer renders and projects its default document");
     semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
 }
+
+/// 🚧️ No declared action of this viewer leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<Generation2dViewer>>(create_generation2d_viewer).await;
+}

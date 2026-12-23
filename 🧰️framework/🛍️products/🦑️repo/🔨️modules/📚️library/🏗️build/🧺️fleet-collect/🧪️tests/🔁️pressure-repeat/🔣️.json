@@ -1,0 +1,221 @@
+{
+ "comment": "Observed 2026-12-22: three self-started collections within seven minutes, each restart of the ready role forgetting the last one; the collections left the volume below the 41 GiB floor and freed less than a step.",
+ "replay": {
+  "floorGiB": 41,
+  "stepGiB": 1.5,
+  "ticks": [
+   {
+    "at": "18:34:10",
+    "minute": 0,
+    "freeGiB": 37.48,
+    "leftGiB": 37.76,
+    "restartBefore": false,
+    "runs": true
+   },
+   {
+    "at": "18:38:00",
+    "minute": 4,
+    "freeGiB": 37.69,
+    "leftGiB": 37.69,
+    "restartBefore": true,
+    "runs": false
+   },
+   {
+    "at": "18:40:55",
+    "minute": 7,
+    "freeGiB": 37.67,
+    "leftGiB": 38.5,
+    "restartBefore": true,
+    "runs": false
+   },
+   {
+    "at": "19:02:00",
+    "minute": 28,
+    "freeGiB": 37.4,
+    "leftGiB": 37.4,
+    "restartBefore": false,
+    "runs": false
+   },
+   {
+    "at": "19:30:00",
+    "minute": 56,
+    "freeGiB": 36.1,
+    "leftGiB": 36.2,
+    "restartBefore": false,
+    "runs": true
+   },
+   {
+    "at": "19:52:00",
+    "minute": 78,
+    "freeGiB": 1.2,
+    "leftGiB": 1.3,
+    "restartBefore": true,
+    "runs": true
+   },
+   {
+    "at": "20:13:00",
+    "minute": 99,
+    "freeGiB": 1.2,
+    "leftGiB": 1.3,
+    "restartBefore": false,
+    "runs": true
+   }
+  ]
+ },
+ "verdicts": [
+  {
+   "name": "enough space",
+   "volume": {
+    "freeBytes": 44023414784,
+    "floorBytes": 44023414784,
+    "stepBytes": 1610612736
+   },
+   "last": null,
+   "verdict": "above-floor"
+  },
+  {
+   "name": "nothing remembered",
+   "volume": {
+    "freeBytes": 40243843563,
+    "floorBytes": 44023414784,
+    "stepBytes": 1610612736
+   },
+   "last": null,
+   "verdict": "first"
+  },
+  {
+   "name": "a restart within the cooldown",
+   "volume": {
+    "freeBytes": 40469329346,
+    "floorBytes": 44023414784,
+    "stepBytes": 1610612736
+   },
+   "last": {
+    "ageMilliseconds": 240000,
+    "freeBytes": 40243843563,
+    "floorBytes": 44023414784,
+    "freeBytesAfter": 40544491274
+   },
+   "verdict": "cooldown"
+  },
+  {
+   "name": "the observed repeat after it found nothing",
+   "volume": {
+    "freeBytes": 40447854510,
+    "floorBytes": 44023414784,
+    "stepBytes": 1610612736
+   },
+   "last": {
+    "ageMilliseconds": 1200000,
+    "freeBytes": 40469329346,
+    "floorBytes": 44023414784,
+    "freeBytesAfter": 40469329346
+   },
+   "verdict": "unchanged"
+  },
+  {
+   "name": "noise below a step is no change",
+   "volume": {
+    "freeBytes": 39943195852,
+    "floorBytes": 44023414784,
+    "stepBytes": 1610612736
+   },
+   "last": {
+    "ageMilliseconds": 7200000,
+    "freeBytes": 40447854510,
+    "floorBytes": 44023414784,
+    "freeBytesAfter": 41339060224
+   },
+   "verdict": "unchanged"
+  },
+  {
+   "name": "really low is never suppressed",
+   "volume": {
+    "freeBytes": 1288490188,
+    "floorBytes": 44023414784,
+    "stepBytes": 1610612736
+   },
+   "last": {
+    "ageMilliseconds": 1200000,
+    "freeBytes": 1288490188,
+    "floorBytes": 44023414784,
+    "freeBytesAfter": 1395864371
+   },
+   "verdict": "critical"
+  },
+  {
+   "name": "the floor moved",
+   "volume": {
+    "freeBytes": 40372692582,
+    "floorBytes": 51539607552,
+    "stepBytes": 1610612736
+   },
+   "last": {
+    "ageMilliseconds": 1200000,
+    "freeBytes": 40372692582,
+    "floorBytes": 44023414784,
+    "freeBytesAfter": 40372692582
+   },
+   "verdict": "floor-changed"
+  },
+  {
+   "name": "an interrupted run",
+   "volume": {
+    "freeBytes": 40372692582,
+    "floorBytes": 44023414784,
+    "stepBytes": 1610612736
+   },
+   "last": {
+    "ageMilliseconds": 1200000,
+    "freeBytes": 40372692582,
+    "floorBytes": 44023414784
+   },
+   "verdict": "unfinished"
+  },
+  {
+   "name": "a productive run may find more",
+   "volume": {
+    "freeBytes": 40802189312,
+    "floorBytes": 44023414784,
+    "stepBytes": 1610612736
+   },
+   "last": {
+    "ageMilliseconds": 1200000,
+    "freeBytes": 39084202393,
+    "floorBytes": 44023414784,
+    "freeBytesAfter": 40802189312
+   },
+   "verdict": "productive"
+  },
+  {
+   "name": "the disk got fuller by a step",
+   "volume": {
+    "freeBytes": 38762079846,
+    "floorBytes": 44023414784,
+    "stepBytes": 1610612736
+   },
+   "last": {
+    "ageMilliseconds": 1800000,
+    "freeBytes": 40447854510,
+    "floorBytes": 44023414784,
+    "freeBytesAfter": 40469329346
+   },
+   "verdict": "disk-fell"
+  },
+  {
+   "name": "leases and holds expire",
+   "volume": {
+    "freeBytes": 40447854510,
+    "floorBytes": 44023414784,
+    "stepBytes": 1610612736
+   },
+   "last": {
+    "ageMilliseconds": 21600000,
+    "freeBytes": 40447854510,
+    "floorBytes": 44023414784,
+    "freeBytesAfter": 40469329346
+   },
+   "verdict": "aged"
+  }
+ ]
+}

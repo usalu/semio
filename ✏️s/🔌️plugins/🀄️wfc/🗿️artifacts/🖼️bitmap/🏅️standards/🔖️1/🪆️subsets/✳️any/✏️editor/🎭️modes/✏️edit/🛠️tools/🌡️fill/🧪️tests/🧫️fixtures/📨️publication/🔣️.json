@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "id": "admitted-final",
+      "width": 1,
+      "height": 1,
+      "contradiction": false,
+      "cancelled": false,
+      "admitted": true,
+      "publishPreview": true,
+      "pinAllowed": true
+    },
+    {
+      "id": "largest-output",
+      "width": 512,
+      "height": 512,
+      "contradiction": false,
+      "cancelled": false,
+      "admitted": true,
+      "publishPreview": true,
+      "pinAllowed": true
+    },
+    {
+      "id": "cancelled-final",
+      "width": 1,
+      "height": 1,
+      "contradiction": false,
+      "cancelled": true,
+      "admitted": false,
+      "publishPreview": false,
+      "pinAllowed": false
+    },
+    {
+      "id": "contradiction-final",
+      "width": 1,
+      "height": 1,
+      "contradiction": true,
+      "cancelled": false,
+      "admitted": true,
+      "publishPreview": true,
+      "pinAllowed": false
+    }
+  ]
+}

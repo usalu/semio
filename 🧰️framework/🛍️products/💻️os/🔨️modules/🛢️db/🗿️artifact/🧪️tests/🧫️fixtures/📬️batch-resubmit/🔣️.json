@@ -1,0 +1,676 @@
+{
+  "schema": "db-artifact-batch-resubmit/v1",
+  "description": "Every operation of a submitted batch is judged by its own id: a committed one is acknowledged and not applied again, a new one is applied, and the answer states which was which. A committed id with different content, an id twice in a batch and an unseen dependency refuse the whole batch. Steps run in order against one document; `reopen` rebuilds the engine from its log before the step.",
+  "cases": [
+    {
+      "name": "a known last operation does not swallow an unseen first one",
+      "steps": [
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            },
+            {
+              "id": "b",
+              "path": "blocks/b",
+              "value": "text of b"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "applied",
+              "applied"
+            ],
+            "headSeq": 2,
+            "commitSeq": 1,
+            "headEditId": "b"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c"
+            },
+            {
+              "id": "b",
+              "path": "blocks/b",
+              "value": "text of b"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "applied",
+              "already-applied"
+            ],
+            "headSeq": 3,
+            "commitSeq": 2,
+            "headEditId": "c"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c"
+            },
+            {
+              "id": "b",
+              "path": "blocks/b",
+              "value": "text of b"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "already-applied",
+              "already-applied"
+            ],
+            "headSeq": 3,
+            "commitSeq": 2,
+            "headEditId": "c"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            },
+            {
+              "id": "b",
+              "path": "blocks/b",
+              "value": "text of b"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "already-applied",
+              "already-applied"
+            ],
+            "headSeq": 3,
+            "commitSeq": 2,
+            "headEditId": "c"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a known first operation and an unseen last one",
+      "steps": [
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "applied"
+            ],
+            "headSeq": 1,
+            "commitSeq": 1,
+            "headEditId": "a"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            },
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "already-applied",
+              "applied"
+            ],
+            "headSeq": 2,
+            "commitSeq": 2,
+            "headEditId": "c"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            },
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "already-applied",
+              "already-applied"
+            ],
+            "headSeq": 2,
+            "commitSeq": 2,
+            "headEditId": "c"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a refused operation in the middle commits nothing of the batch",
+      "steps": [
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "applied"
+            ],
+            "headSeq": 1,
+            "commitSeq": 1,
+            "headEditId": "a"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c"
+            },
+            {
+              "id": "d",
+              "path": "blocks/d",
+              "value": "text of d",
+              "deps": [
+                "ghost"
+              ]
+            },
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            }
+          ],
+          "expect": {
+            "outcome": "unseen-dependency",
+            "headSeq": 1,
+            "commitSeq": 1,
+            "headEditId": "a"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c"
+            },
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "applied",
+              "already-applied"
+            ],
+            "headSeq": 2,
+            "commitSeq": 2,
+            "headEditId": "c"
+          }
+        }
+      ]
+    },
+    {
+      "name": "different content under a committed id is refused, never acknowledged",
+      "steps": [
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            },
+            {
+              "id": "b",
+              "path": "blocks/b",
+              "value": "text of b"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "applied",
+              "applied"
+            ],
+            "headSeq": 2,
+            "commitSeq": 1,
+            "headEditId": "b"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c"
+            },
+            {
+              "id": "b",
+              "path": "blocks/b",
+              "value": "other text"
+            }
+          ],
+          "expect": {
+            "outcome": "conflict",
+            "headSeq": 2,
+            "commitSeq": 1,
+            "headEditId": "b"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/elsewhere",
+              "value": "text of a"
+            },
+            {
+              "id": "b",
+              "path": "blocks/b",
+              "value": "text of b"
+            }
+          ],
+          "expect": {
+            "outcome": "conflict",
+            "headSeq": 2,
+            "commitSeq": 1,
+            "headEditId": "b"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a",
+              "deps": [
+                "b"
+              ]
+            }
+          ],
+          "expect": {
+            "outcome": "conflict",
+            "headSeq": 2,
+            "commitSeq": 1,
+            "headEditId": "b"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "applied"
+            ],
+            "headSeq": 3,
+            "commitSeq": 2,
+            "headEditId": "c"
+          }
+        }
+      ]
+    },
+    {
+      "name": "one id twice in a batch is refused",
+      "steps": [
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "applied"
+            ],
+            "headSeq": 1,
+            "commitSeq": 1,
+            "headEditId": "a"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            },
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            }
+          ],
+          "expect": {
+            "outcome": "conflict",
+            "headSeq": 1,
+            "commitSeq": 1,
+            "headEditId": "a"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c"
+            },
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c"
+            }
+          ],
+          "expect": {
+            "outcome": "conflict",
+            "headSeq": 1,
+            "commitSeq": 1,
+            "headEditId": "a"
+          }
+        }
+      ]
+    },
+    {
+      "name": "dependencies inside a batch may name known and earlier operations",
+      "steps": [
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "applied"
+            ],
+            "headSeq": 1,
+            "commitSeq": 1,
+            "headEditId": "a"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            },
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c",
+              "deps": [
+                "a"
+              ]
+            },
+            {
+              "id": "d",
+              "path": "blocks/d",
+              "value": "text of d",
+              "deps": [
+                "c"
+              ]
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "already-applied",
+              "applied",
+              "applied"
+            ],
+            "headSeq": 3,
+            "commitSeq": 2,
+            "headEditId": "d"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            },
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c",
+              "deps": [
+                "a"
+              ]
+            },
+            {
+              "id": "d",
+              "path": "blocks/d",
+              "value": "text of d",
+              "deps": [
+                "c"
+              ]
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "already-applied",
+              "already-applied",
+              "already-applied"
+            ],
+            "headSeq": 3,
+            "commitSeq": 2,
+            "headEditId": "d"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "f",
+              "path": "blocks/f",
+              "value": "text of f",
+              "deps": [
+                "e"
+              ]
+            },
+            {
+              "id": "e",
+              "path": "blocks/e",
+              "value": "text of e"
+            }
+          ],
+          "expect": {
+            "outcome": "unseen-dependency",
+            "headSeq": 3,
+            "commitSeq": 2,
+            "headEditId": "d"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a late repeat after a reopen is still recognised",
+      "steps": [
+        {
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "applied"
+            ],
+            "headSeq": 1,
+            "commitSeq": 1,
+            "headEditId": "a"
+          }
+        },
+        {
+          "batch": [
+            {
+              "id": "b",
+              "path": "blocks/b",
+              "value": "text of b"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "applied"
+            ],
+            "headSeq": 2,
+            "commitSeq": 2,
+            "headEditId": "b"
+          }
+        },
+        {
+          "reopen": true,
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "already-applied"
+            ],
+            "headSeq": 2,
+            "commitSeq": 2,
+            "headEditId": "b"
+          }
+        },
+        {
+          "reopen": true,
+          "batch": [
+            {
+              "id": "b",
+              "path": "blocks/b",
+              "value": "text of b"
+            },
+            {
+              "id": "c",
+              "path": "blocks/c",
+              "value": "text of c",
+              "deps": [
+                "b"
+              ]
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "already-applied",
+              "applied"
+            ],
+            "headSeq": 3,
+            "commitSeq": 3,
+            "headEditId": "c"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a resend under another socket actor is the same edit",
+      "steps": [
+        {
+          "actor": "hub.v1.first",
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "applied"
+            ],
+            "headSeq": 1,
+            "commitSeq": 1,
+            "headEditId": "a"
+          }
+        },
+        {
+          "actor": "hub.v1.second",
+          "batch": [
+            {
+              "id": "a",
+              "path": "blocks/a",
+              "value": "text of a"
+            },
+            {
+              "id": "d",
+              "path": "blocks/d",
+              "value": "text of d"
+            }
+          ],
+          "expect": {
+            "outcome": "accepted",
+            "operations": [
+              "already-applied",
+              "applied"
+            ],
+            "headSeq": 2,
+            "commitSeq": 2,
+            "headEditId": "d"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -13,6 +13,7 @@ async fn sample_envelope(id: &str) -> protocol::causal::MutationEnvelope {
         inverse: protocol::causal::InverseMutation { schema: protocol::ids::SchemaId("diff.v1".to_string()), payload: semio_framework_value::paged::PagedBytes::try_from_slice(&[]).unwrap() },
         timestamp: protocol::ids::HybridLogicalTimestamp::new(1, 0),
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 

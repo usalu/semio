@@ -1,0 +1,12 @@
+{
+  "ignore": "/generated/\n*.log\n",
+  "cases": [
+    { "name": "a shared file waits", "path": "src/a.rs", "operation": "put", "applies": true },
+    { "name": "an ignored file stays recorded and is no backlog", "path": "generated/unit.json", "operation": "put", "applies": false },
+    { "name": "an ignored name anywhere is no backlog", "path": "src/run.log", "operation": "put", "applies": false },
+    { "name": "a private git file is no backlog", "path": ".git/index", "operation": "put", "applies": false },
+    { "name": "a shared git object waits", "path": ".git/objects/ab/cdef", "operation": "put", "applies": true },
+    { "name": "local replica state is no backlog", "path": ".cache/f/index-base", "operation": "put", "applies": false },
+    { "name": "a delete is applied whatever the rules say", "path": "generated/unit.json", "operation": "delete", "applies": true }
+  ]
+}

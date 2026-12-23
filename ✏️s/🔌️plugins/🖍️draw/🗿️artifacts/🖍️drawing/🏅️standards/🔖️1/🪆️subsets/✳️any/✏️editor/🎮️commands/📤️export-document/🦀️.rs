@@ -2,7 +2,8 @@
 
 use semio_s_artifact_draw_drawing_mutations::DrawingMutation;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin, MediaClass, MediaForm, MediaType, NoConfig, NoConfigMutation};
+use semio_plugin::kernel::ClipboardFragment;
 
 /// 📄️ The default when the palette dispatches the verb without arguments.
 pub const DEFAULT_EXPORT_FORMAT: &str = "pdf";
@@ -14,8 +15,25 @@ pub struct ExportDocument {
     pub width: Option<u32>,
     pub height: Option<u32>,
     pub transparent: Option<bool>,
+    /// 🔍️ PNG pixels per artboard unit, used for every side that names no pixel count.
+    pub scale: Option<f64>,
+    /// ✂️ PNG, SVG and PDF contain only the selected layers, cropped to their extent.
+    pub selection: Option<bool>,
+    /// 📋️ SVG or PNG goes to the system clipboard instead of a download: the selected layers, or the whole drawing without a selection.
+    pub clipboard: Option<bool>,
 }
-impl Default for ExportDocument{fn default()->Self{Self{format:DEFAULT_EXPORT_FORMAT.into(),width:None,height:None,transparent:None}}}
+impl Default for ExportDocument{fn default()->Self{Self{format:DEFAULT_EXPORT_FORMAT.into(),width:None,height:None,transparent:None,scale:None,selection:None,clipboard:None}}}
+
+/// 📋️ The clipboard fragment of rendered bytes: SVG markup as plain text every application reads, PNG as a raster image.
+pub fn clipboard_fragment(format: &str, bytes: Vec<u8>) -> Result<ClipboardFragment, Fault> {
+    let refused = |message: &str| semio_s_artifact_draw_drawing_model::drawing_fault(message);
+    let (schema, media_type, dsl_text, pack_bytes) = match format {
+        "svg" => ("text.plain", MediaType { class: MediaClass::Text, form: MediaForm::Document }, String::from_utf8(bytes).map_err(|_| Fault::new(FaultOrigin::App, FaultCode::new("drawing.internal.invariant"), "Drawing SVG is not UTF-8"))?, None),
+        "png" => ("drawing.image.v1", MediaType { class: MediaClass::TwoD, form: MediaForm::Raster }, String::new(), Some(bytes)),
+        _ => return Err(Fault::from("drawing.export.clipboard-format")),
+    };
+    Ok(ClipboardFragment { schema: schema.into(), media_type, dsl_text, pack_bytes, source_app: semio_s_artifact_draw_drawing_editor_interaction::DRAWING_PLAY_CONTROLLER_ID.into(), label: format.to_ascii_uppercase() })
+}
 
 pub const EXPORT_STEM_BYTES: usize = 256;
 

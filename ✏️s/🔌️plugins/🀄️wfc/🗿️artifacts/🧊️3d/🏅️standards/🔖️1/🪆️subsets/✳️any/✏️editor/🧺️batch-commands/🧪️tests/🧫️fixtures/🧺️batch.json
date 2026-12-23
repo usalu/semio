@@ -1,0 +1,19 @@
+{
+  "tiles": ["a", "b", "c"],
+  "slots": [
+    { "id": "s0", "pin": null, "restriction": [] },
+    { "id": "s1", "pin": "a", "restriction": [] },
+    { "id": "s2", "pin": null, "restriction": ["b", "c"] },
+    { "id": "s3", "pin": "c", "restriction": ["c"] }
+  ],
+  "shown": { "s0": "b", "s1": "a", "s2": "c" },
+  "cases": [
+    { "command": "pin", "slots": ["s0", "s2"], "tiles": ["a"], "expected": [["a", []], ["a", []], ["a", []], ["c", ["c"]]], "mutations": 3 },
+    { "command": "pin", "slots": ["s1"], "tiles": ["a"], "expected": [[null, []], ["a", []], [null, ["b", "c"]], ["c", ["c"]]], "mutations": 0 },
+    { "command": "restrict", "slots": ["s0", "s1", "s2"], "tiles": ["c", "b"], "expected": [[null, ["b", "c"]], [null, ["b", "c"]], [null, ["b", "c"]], ["c", ["c"]]], "mutations": 3 },
+    { "command": "restrict", "slots": ["s2", "s3"], "tiles": ["a", "b", "c"], "expected": [[null, []], ["a", []], [null, []], ["c", []]], "mutations": 2 },
+    { "command": "release", "slots": ["s0", "s1", "s3"], "tiles": [], "expected": [[null, []], [null, []], [null, ["b", "c"]], [null, []]], "mutations": 3 },
+    { "command": "keep", "slots": [], "tiles": [], "expected": [["b", []], ["a", []], ["c", ["b", "c"]], ["c", ["c"]]], "mutations": 1 },
+    { "command": "keep", "slots": ["s2", "s3"], "tiles": [], "expected": [[null, []], ["a", []], ["c", ["b", "c"]], ["c", ["c"]]], "mutations": 1 }
+  ]
+}

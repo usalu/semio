@@ -26,7 +26,7 @@ fn svg_write_shared_image_matches_foreign_png_and_original_lease() {
  let pointer = image.samples.get(0).unwrap() as *const [u8;4];
  let plan = || DocumentScenePlan {
   assets: vec![RasterSceneAsset { id: "image".into(), image: image.clone() }],
-  nodes: vec![DocumentSceneNode { source_path: vec![0], locked_ancestors: 0, id: law["id"].as_str().unwrap().into(), groups: Vec::new(), transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: 1.0, blend_mode: "normal".into(), visible: true, content: DocumentSceneContent::Image { asset: "image".into(), width: f64::from(width), height: f64::from(height) } }],
+  nodes: vec![DocumentSceneNode { source_path: vec![0], locked_ancestors: 0, id: law["id"].as_str().unwrap().into(), groups: Vec::new(), transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: 1.0, blend_mode: "normal".into(), visible: true, content: DocumentSceneContent::Image { asset: "image".into(), width: f64::from(width), height: f64::from(height),crop:None } }],
  };
  for stop in [0,1,7,40] {
   let mut partial=SvgWriteJob::new(plan(),limits());
@@ -110,7 +110,7 @@ fn svg_write_page_bound_ignores_allocator_extra_capacity() {
  job.pending.write_bytes(&vec![b'x'; limit + excess]).unwrap();
  loop {
   if let Err(error) = job.advance(1) {
-   assert_eq!(error, "SVG output byte limit exceeded");
+   assert_eq!(error, "drawing.export.svg-output-byte-limit-exceeded");
    break;
   }
  }
@@ -119,4 +119,37 @@ fn svg_write_page_bound_ignores_allocator_extra_capacity() {
  let (retired, output) = job.into_retirement();
  assert!(output.is_none());
  close(retired);
+}
+
+#[test]
+fn svg_write_stroke_attributes_follow_the_shared_vectors() {
+ let rows: Vec<Value> = serde_json::from_str(fixture_text!("../../🧵️serializers/🧪️tests/🧫️fixtures/✒️stroke-operators/🔣️.json")).unwrap();
+ for row in rows {
+  let stroke: semio_s_artifact_draw_drawing_model::StrokeStyle = serde_json::from_value(row["stroke"].clone()).unwrap();
+  let segments = vec![semio_s_artifact_draw_drawing_model::PathSegment::Move { to: [0.0, 0.5] }, semio_s_artifact_draw_drawing_model::PathSegment::Line { to: [2.0, 0.5] }];
+  let content = semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent::Path { segments, fill_rule: semio_s_artifact_draw_drawing_model::fill_rule::FillRule::Nonzero, fill: None, stroke: Some(stroke) };
+  let node = semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneNode { source_path: vec![0], locked_ancestors: 0, id: "line".into(), groups: Vec::new(), transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: 1.0, blend_mode: "normal".into(), visible: true, content };
+  let mut job = SvgWriteJob::new(semio_s_artifact_draw_drawing_scene::preparation::DocumentScenePlan { assets: Vec::new(), nodes: vec![node] }, limits());
+  let output = finish(&mut job, 4096);
+  assert!(output.contains(row["svg"].as_str().unwrap()), "{} {output}", row["name"]);
+  for absent in row["svgAbsent"].as_array().unwrap() {
+   assert!(!output.contains(absent.as_str().unwrap()), "{}", row["name"]);
+  }
+  let (retired, pages) = job.into_retirement();
+  close(retired);
+  close(pages.unwrap());
+ }
+}
+
+#[test]
+fn svg_write_text_on_a_path_stays_editable_text_along_its_baseline(){
+ let law:Value=serde_json::from_str(include_str!("../../../../../../../../📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📄️document/🧪️tests/🧫️fixtures/🧵️text-path/🔣️.json")).unwrap();
+ let number=|key:&str|law[key].as_f64().unwrap();
+ let segments=vec![semio_s_artifact_draw_drawing_model::PathSegment::Move{to:[0.0,50.0]},semio_s_artifact_draw_drawing_model::PathSegment::Line{to:[100.0,50.0]}];
+ let path=semio_s_artifact_draw_drawing_scene::preparation::SceneTextPath{layer_id:"p".into(),start_offset:number("startOffset"),side:semio_s_artifact_draw_drawing_model::text_path::DrawingTextPathSide::parse(law["side"].as_str().unwrap()).unwrap(),matrix:[1.0,0.0,0.0,1.0,0.0,0.0],segments:segments.clone()};
+ let content=DocumentSceneContent::Glyphs{content:law["content"].as_str().unwrap().into(),x:number("x"),y:number("y"),size:number("size"),font_family:semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::Anta,typography:None,lines:Vec::new(),path:Some(path),segments,fill_rule:Default::default(),fill:None,stroke:None};
+ let plan=DocumentScenePlan{assets:Vec::new(),nodes:vec![DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:"t".into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:"normal".into(),visible:true,content}]};
+ let mut job=SvgWriteJob::new(plan,limits());let svg=finish(&mut job,7);
+ for key in ["head","text","tail"]{assert!(svg.contains(law[key].as_str().unwrap()),"{key}: {svg}");}
+ let(retired,pages)=job.into_retirement();close(retired);close(pages.unwrap());
 }

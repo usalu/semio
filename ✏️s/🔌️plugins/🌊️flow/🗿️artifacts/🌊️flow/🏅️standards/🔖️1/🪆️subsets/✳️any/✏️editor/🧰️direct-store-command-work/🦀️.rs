@@ -1,6 +1,9 @@
 //! 🧰️ Direct store command work: the artifact command work implementation of the direct store lane with its stepping, restore and close. See [`super`].
 
 use super::*;
+use crate::editor::flow::commands::node_graph_edit::{level_edit_emit, FlowNodeGraphEditOp};
+use crate::editor::flow::editor_vocabulary::flow_level_selection;
+use crate::editor::flow::edit_rules::{replica_id, replica_stem};
 
 //#region 🧵️DirectStoreLaneRoutes
 impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowDirectStoreWork {
@@ -37,7 +40,7 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowDirectSto
                 if payload.widget_ids.len() <= FLOW_STORE_MAX_MUTATION_ITEMS && payload.widget_ids.iter().map(String::len).fold(payload.field.len().saturating_add(payload.value.len()), usize::saturating_add) <= FLOW_STORE_MAX_TEXT_BYTES =>
             {
                 let child = flow_content_child(snapshot, &context?.children)?;
-                (child.nodes.len() <= FLOW_STORE_MAX_SCENE_ITEMS).then(|| FLOW_DIRECT_STORE_CAPACITY.rows_for_items(payload.widget_ids.len().min(child.nodes.len()).max(1)))?
+                (child.nodes.len() <= FLOW_STORE_MAX_SCENE_ITEMS).then(|| FLOW_DIRECT_STORE_CAPACITY.rows_for_items(payload.widget_ids.len().min(child.nodes.len()).max(1).saturating_mul(if payload.field == "mode" { 3 } else { 1 })))?
             }
             FlowCommand::PatchFlowWidgets(_) => None,
             FlowCommand::DuplicateWidget(payload) if !payload.widget_id.is_empty() && payload.widget_id.len() <= 256 => {
@@ -52,7 +55,7 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowDirectSto
 
     fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, semio_plugin::EditorApp<FlowPlayApp>>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<semio_plugin::EditorApp<FlowPlayApp>>, semio_framework_job::OriginalTurnFailure> {
         let original: Result<_, Fault> = (|| {
-        let semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: _, command, snapshot, config: _config, history: _history, interaction, hover: _hover, context, operation: _operation, snapshot_read: _ } = *input;
+        let semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: _, command, snapshot, config: _config, history: _history, interaction, hover: _hover, context, operation, snapshot_read: _ } = *input;
         let context = context.ok_or_else(|| Fault::from("flow-window-context-required"))?;
         let view = context.view_state.as_deref().ok_or_else(|| Fault::from("flow-window-view-required"))?;
         let config = main::config::from_snapshot(context.window_config.as_ref());
@@ -88,7 +91,7 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowDirectSto
             }
             let source_index = self.duplicate_source.ok_or_else(|| Fault::from("flow-duplicate-source-owner"))?;
             let source = child.nodes.get(source_index).filter(|node| node.id == payload.widget_id).ok_or_else(|| Fault::from("flow-duplicate-source-stale"))?;
-            let target_id = duplicate_widget_id(&payload.widget_id, self.duplicate_suffix);
+            let target_id = replica_id(&operation.authoring_seed, &duplicate_widget_id(replica_stem(&payload.widget_id), self.duplicate_suffix));
             if target_id.len() > 256 {
                 return Err(Fault::from("flow-duplicate-target-id-capacity"));
             }
@@ -210,6 +213,16 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowDirectSto
             let child = flow_content_child(snapshot, &context.children).ok_or_else(|| Fault::from("flow-retained-content-child-required"))?;
             if child.nodes.len() > FLOW_STORE_MAX_SCENE_ITEMS || child.edges.len() > FLOW_STORE_MAX_SCENE_ITEMS {
                 return Err(Fault::from("flow-retained-scene-capacity"));
+            }
+            let (nodes, edges) = flow_graph_selection_domains(selected);
+            let (path, nodes, edges) = flow_level_selection(&nodes, &edges);
+            if !path.is_empty() {
+                self.completed = true;
+                let session = FlowEvalSession::new();
+                let operations = [FlowNodeGraphEditOp::Level { path: path.clone() }, FlowNodeGraphEditOp::Delete { node_ids: nodes, synapse_ids: edges }];
+                let emitted = level_edit_emit(&snapshot.content.child_id, &child, &config, &session, &path, &operation.authoring_seed, &operations);
+                session.retire_cold();
+                return Ok(ArtifactCommandWorkStep::Complete(emitted?));
             }
             self.edge_ids.get_or_insert_with(Vec::new);
             self.node_ids.get_or_insert_with(Vec::new);
@@ -337,7 +350,7 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowDirectSto
                 });
             }
             self.completed = true;
-            let leaves = patch_flow_widgets::patch_flow_widgets_leaves(&child, payload);
+            let leaves = patch_flow_widgets::patch_flow_widgets_leaves(&child, payload, &operation.authoring_seed)?;
             return Ok(ArtifactCommandWorkStep::Complete(patch_flow_widgets::widget_leaves_emit(&snapshot.content.child_id, leaves)));
         }
         self.completed = true;

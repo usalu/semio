@@ -1,0 +1,20 @@
+{
+  "displays": [
+    { "kind": "chart", "operator": "list.series", "channel": "series" },
+    { "kind": "table", "valueType": "list" }
+  ],
+  "matches": [
+    { "operator": "list.series", "channel": "series", "value": { "$schema": "list", "0": 1 }, "expected": "chart" },
+    { "operator": "list.sort", "channel": "sorted", "value": { "$schema": "list", "0": 1 }, "expected": "table" },
+    { "operator": "math.add", "channel": "sum", "value": { "$schema": "number", "value": 3 }, "expected": null }
+  ],
+  "contents": [
+    { "kind": "table", "value": { "$schema": "list", "0": "a", "1": { "$schema": "list", "0": 1, "1": 2 } }, "expected": { "kind": "table", "keyed": false, "rows": [["0", ["a"]], ["1", ["1", "2"]]], "total": 2 } },
+    { "kind": "chart", "value": { "$schema": "list", "0": 3, "1": { "$schema": "number", "value": -1 }, "2": 7 }, "expected": { "kind": "chart", "points": [3, -1, 7], "total": 3, "low": -1, "high": 7 } },
+    { "kind": "chart", "value": { "$schema": "list", "0": "x" }, "expected": { "kind": "table", "keyed": false, "rows": [["0", ["x"]]], "total": 1 } },
+    { "kind": "tree", "value": { "a": { "b": 1 }, "c": "d" }, "expected": { "kind": "tree", "lines": [{ "depth": 0, "text": "a" }, { "depth": 1, "text": "b: 1" }, { "depth": 0, "text": "c: d" }], "total": 2 } },
+    { "kind": "image", "value": "https://example.invalid/a.png", "expected": { "kind": "text", "text": "https://example.invalid/a.png" } },
+    { "kind": "image", "value": "data:image/png;base64,AA==", "expected": { "kind": "image", "src": "data:image/png;base64,AA==" } },
+    { "kind": "number", "value": { "$schema": "number", "value": 3, "unit": "mm" }, "expected": { "kind": "text", "text": "3 mm" } }
+  ]
+}

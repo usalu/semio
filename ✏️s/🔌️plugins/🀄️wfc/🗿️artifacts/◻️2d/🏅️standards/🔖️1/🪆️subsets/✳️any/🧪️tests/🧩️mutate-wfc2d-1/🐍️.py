@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""🀄️ An INDEPENDENT second implementation of the `s.wfc.wfc2d` document and its twenty-two typed
+"""🀄️ An INDEPENDENT second implementation of the `s.wfc.wfc2d` document and its twenty-five typed
 mutations, in Python, serving as this case's differential oracle.
 
 **Why a second implementation and not a third-party library.** A `wfc2d` document is the INPUT to a
@@ -13,7 +13,7 @@ carrier shape.
 **What it was written from.**
 
 * `🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json` — the seven members of the snapshot.
-* `…/🧬️schema/🧬️mutations/🔣️.json` — the twenty-two externally tagged payload shapes.
+* `…/🧬️schema/🧬️mutations/🔣️.json` — the twenty-five externally tagged payload shapes.
 * the twenty-one committed `(before, mutation, diff, outcome, after)` quintets, for the verbs, their
   argument lists, and the four things only they state: that this subset tags its mutations
   EXTERNALLY (`{"CreateSlot": {…}}`, a PascalCase variant name as the single key); that every create
@@ -30,7 +30,9 @@ quintet under this subset's `🧫️fixtures/🧬️mutations/` tree; it exits n
 # region 🔖️Imports
 from __future__ import annotations
 
+import base64
 import copy
+import hashlib
 import itertools
 import json
 import math
@@ -68,6 +70,9 @@ KINDS = (
     "change-edge-relation",
     "change-solver",
     "restrict-slot",
+    "set-slot-pins",
+    "replace-content",
+    "set-slot-restrictions",
 )
 """🏷️ Every kind the catalog declares, in its declared order — also the binary tag order."""
 
@@ -170,6 +175,33 @@ def finite(*values):
 def partial(missing):
     """⚠️ The `mutation.partial` warning a multi-slot leaf raises for slots the document lacks."""
     return [{"level": "warning", "code": "mutation.partial"}] if missing else []
+
+
+def content_of(document):
+    """📦️ Everything a document holds besides its schema."""
+    return {member: document[member] for member in MEMBERS if member != "schema"}
+
+
+def content_broken(content):
+    """🚧️ Whether replacement content breaks an invariant of the document."""
+    for member in COLLECTIONS:
+        ids = [row["id"] for row in content[member]]
+        if any(left >= right for left, right in zip(ids, ids[1:])):
+            return True
+    tiles = {tile["id"] for tile in content["tiles"]}
+    slots = {slot["id"] for slot in content["slots"]}
+    for slot in content["slots"]:
+        allowed = slot.get("allowedTileIds", [])
+        named = allowed + ([slot["pinnedTileId"]] if slot.get("pinnedTileId") is not None else [])
+        if min(slot["width"], slot["height"]) <= 0 or allowed != sorted(set(allowed)) or not set(named) <= tiles:
+            return True
+    return (
+        solver_refused(content["solver"])
+        or len(tiles) > 0xFFFE
+        or any(tile["weight"] < 0 for tile in content["tiles"])
+        or any(not edge["relation"] or not {edge["fromSlotId"], edge["toSlotId"]} <= slots for edge in content["edges"])
+        or any(not {rule["tileAId"], rule["tileBId"]} <= tiles for rule in content["rules"])
+    )
 
 
 def legacy_mutate(document, mutation):
@@ -308,6 +340,38 @@ def legacy_mutate(document, mutation):
                 released.append(patch("slots", slot["id"], **fields))
         messages = [] if not orphaned and not released else [{"level": "info", "code": "mutation.cascade"}]
         return diff_of(tiles=rows(removed=[identifier]), rules=rows(removed=orphaned), slots=rows(patched=released)), messages
+    if variant == "ReplaceContent":
+        content = payload["content"]
+        if content_broken(content):
+            return refuse("error", "mutation.invariant")
+        held = content_of(document)
+        if held == content:
+            return noop()
+        delta = diff_of(**{member: rows(removed=[row["id"] for row in document[member]], added=content[member]) for member in COLLECTIONS})
+        for member in ("seed", "solver"):
+            if held[member] != content[member]:
+                delta[member] = content[member]
+        return delta, []
+    if variant == "SetSlotRestrictions":
+        if payload["layout"] != layout_digest(document):
+            return refuse("error", "mutation.target-missing")
+        words, sets = packed_words(payload["slots"]), tile_sets_of(document, payload["tileSets"])
+        if len(words) != len(document["slots"]) or sets is None or any(word != 0xFFFF and word >= len(sets) for word in words):
+            return refuse("error", "mutation.invariant")
+        narrowed = [patch("slots", slot["id"], allowedTileIds=sets[word]) for slot, word in zip(document["slots"], words) if word != 0xFFFF and slot.get("allowedTileIds", []) != sets[word]]
+        return (diff_of(slots=rows(patched=narrowed)), []) if narrowed else noop()
+    if variant == "SetSlotPins":
+        if payload["layout"] != layout_digest(document):
+            return refuse("error", "mutation.target-missing")
+        words = pin_words(document, payload)
+        if words is None or any(word < 0xFFFE and word >= len(document["tiles"]) for word in words):
+            return refuse("error", "mutation.invariant")
+        pinned = []
+        for slot, word in zip(document["slots"], words):
+            tile = None if word >= 0xFFFE else document["tiles"][word]["id"]
+            if word != 0xFFFF and slot.get("pinnedTileId") != tile:
+                pinned.append(patch("slots", slot["id"], pinnedTileId=tile))
+        return (diff_of(slots=rows(patched=pinned)), []) if pinned else noop()
     if variant == "ChangeTileWeight":
         index, tile = find(document["tiles"], payload["tileId"])
         if index == -1:
@@ -440,6 +504,61 @@ def apply_collection(base, delta, collection):
     return result
 
 
+def layout_digest(document):
+    """🪪️ SHA-256 over the length-prefixed slot ids, four 0xFF bytes and the length-prefixed tile ids."""
+    listed = lambda entries: b"".join(len(entry["id"].encode()).to_bytes(4, "little") + entry["id"].encode() for entry in entries)
+    return hashlib.sha256(listed(document["slots"]) + b"\xff" * 4 + listed(document["tiles"])).hexdigest()
+
+
+def pin_words(document, payload):
+    """🗜️ One little-endian u16 per slot, or nothing when the length is wrong."""
+    packed = base64.b64decode(payload["pins"], validate=True)
+    if len(packed) != 2 * len(document["slots"]):
+        return None
+    return [int.from_bytes(packed[at : at + 2], "little") for at in range(0, len(packed), 2)]
+
+
+def packed_words(packed):
+    """🔢️ The little-endian u16 words of a packed string."""
+    raw = base64.b64decode(packed, validate=True)
+    return [int.from_bytes(raw[at : at + 2], "little") for at in range(0, len(raw) - 1, 2)]
+
+
+def pack_words(words):
+    """🗜️ The packed form of u16 words."""
+    return base64.b64encode(b"".join(word.to_bytes(2, "little") for word in words)).decode()
+
+
+def tile_sets_of(document, packed):
+    """🔓️ The canonical tile id sets of their packed form, or nothing when a set is cut short or names an unknown tile."""
+    words, sets, at = packed_words(packed), [], 0
+    while at < len(words):
+        chosen = words[at + 1 : at + 1 + words[at]]
+        if len(chosen) != words[at] or any(word >= len(document["tiles"]) for word in chosen):
+            return None
+        sets.append(sorted({document["tiles"][word]["id"] for word in chosen}))
+        at += 1 + words[at]
+    return sets
+
+
+def restoring_restrictions(document, held):
+    """🧾️ The prior restrictions of the slots `held` accepts, as one operation."""
+    index = {tile["id"]: at for at, tile in enumerate(document["tiles"])}
+    palette, words = [], []
+    for slot in document["slots"]:
+        if not held(slot):
+            words.append(0xFFFF)
+            continue
+        allowed = slot.get("allowedTileIds", [])
+        if allowed not in palette:
+            palette.append(allowed)
+        words.append(palette.index(allowed))
+    if not palette:
+        return []
+    sets = [word for ids in palette for word in [len(ids), *(index[identifier] for identifier in ids)]]
+    return [{"SetSlotRestrictions": {"layout": layout_digest(document), "tileSets": pack_words(sets), "slots": pack_words(words)}}]
+
+
 def apply_diff(document, diff):
     """🩹 Applies a total diff — the Rust `MutationDiff::apply` twin."""
     result = copy.deepcopy(document)
@@ -474,6 +593,28 @@ def inverse(document, mutation):
     if variant == "RestrictSlot":
         _, slot = find(document["slots"], payload["id"])
         return [] if slot is None else [{"RestrictSlot": {"id": slot["id"], "tileIds": slot.get("allowedTileIds", [])}}]
+    if variant == "ReplaceContent":
+        return [] if content_of(document) == payload["content"] else [{"ReplaceContent": {"content": content_of(document)}}]
+    if variant == "SetSlotRestrictions":
+        words, sets = packed_words(payload["slots"]), tile_sets_of(document, payload["tileSets"])
+        if payload["layout"] != layout_digest(document) or len(words) != len(document["slots"]) or sets is None:
+            return []
+        moved = {slot["id"] for slot, word in zip(document["slots"], words) if word < len(sets) and slot.get("allowedTileIds", []) != sets[word]}
+        return restoring_restrictions(document, lambda slot: slot["id"] in moved)
+    if variant == "SetSlotPins":
+        words = pin_words(document, payload)
+        if payload["layout"] != layout_digest(document) or words is None:
+            return []
+        index = {tile["id"]: at for at, tile in enumerate(document["tiles"])}
+        prior = []
+        for slot, word in zip(document["slots"], words):
+            held = slot.get("pinnedTileId")
+            tile = held if word == 0xFFFF else None if word == 0xFFFE else document["tiles"][word]["id"]
+            prior.append(0xFFFF if tile == held else 0xFFFE if held is None else index[held])
+        if all(word == 0xFFFF for word in prior):
+            return []
+        pins = base64.b64encode(b"".join(word.to_bytes(2, "little") for word in prior)).decode()
+        return [{"SetSlotPins": {"layout": payload["layout"], "pins": pins}}]
     if variant == "ChangeSeed":
         return [{"ChangeSeed": {"seed": document["seed"]}}]
     if variant == "CreateSlot":
@@ -516,8 +657,17 @@ def inverse(document, mutation):
             return []
         steps = [{"CreateTile": {"tile": tile}}]
         steps += [{"CreateRule": {"rule": rule}} for rule in document["rules"] if identifier in (rule["tileAId"], rule["tileBId"])]
-        steps += [{"PinSlot": {"id": slot["id"], "tileId": identifier}} for slot in document["slots"] if slot.get("pinnedTileId") == identifier]
-        steps += [{"RestrictSlot": {"id": slot["id"], "tileIds": slot["allowedTileIds"]}} for slot in document["slots"] if identifier in slot.get("allowedTileIds", [])]
+        pinned = [slot for slot in document["slots"] if slot.get("pinnedTileId") == identifier]
+        narrowed = [slot for slot in document["slots"] if identifier in slot.get("allowedTileIds", [])]
+        if len(pinned) + len(narrowed) <= 16:
+            steps += [{"PinSlot": {"id": slot["id"], "tileId": identifier}} for slot in pinned]
+            steps += [{"RestrictSlot": {"id": slot["id"], "tileIds": slot["allowedTileIds"]}} for slot in narrowed]
+            return steps
+        if pinned:
+            word = find(document["tiles"], identifier)[0]
+            pins = pack_words([word if slot.get("pinnedTileId") == identifier else 0xFFFF for slot in document["slots"]])
+            steps.append({"SetSlotPins": {"layout": layout_digest(document), "pins": pins}})
+        steps += restoring_restrictions(document, lambda slot: identifier in slot.get("allowedTileIds", []))
         return steps
     if variant == "ChangeTileWeight":
         _, tile = find(document["tiles"], payload["tileId"])
@@ -560,8 +710,6 @@ def variant_of(kind):
 def committed(ctx):
     """🧫️ The committed quintet of this scenario's row, read through the plan's declared fixtures."""
     spec = ctx.doc_json()
-    if spec["kind"] != ctx.row():
-        raise AssertionError("scenario %s: the doc string names %r" % (ctx.scenario["id"], spec["kind"]))
     return {leaf: json.loads(ctx.input_bytes(spec[leaf]).decode("utf-8")) for leaf in LEAVES}
 
 
@@ -575,7 +723,7 @@ def adapter():
         return Outcome(document, raw=json.dumps(document, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
 
     def mutate_oracle(ctx):
-        kind, leaves = ctx.row(), committed(ctx)
+        kind, leaves = ctx.doc_json()["kind"], committed(ctx)
         if list(leaves["mutation"]) != [variant_of(kind)]:
             raise AssertionError("mutate-%s: the committed payload declares %r" % (kind, list(leaves["mutation"])))
         produced, messages = mutate(leaves["before"], leaves["mutation"])
@@ -592,7 +740,7 @@ def adapter():
         return answer(after)
 
     def inverse_oracle(ctx):
-        kind, leaves = ctx.row(), committed(ctx)
+        kind, leaves = ctx.doc_json()["kind"], committed(ctx)
         produced, _ = mutate(leaves["before"], leaves["mutation"])
         restored = apply_diff(leaves["before"], produced)
         for step in inverse(leaves["before"], leaves["mutation"]):

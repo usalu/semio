@@ -4,7 +4,9 @@ import Ajv from "ajv";
 import sharp from "sharp";
 import rows from "../🧫️fixtures/🔣️.json";
 import styles from "../🧫️fixtures/🎨️styles/🔣️.json";
+import selections from "../🧫️fixtures/✂️selection/🔣️.json";
 import schema from "../../🧬️schema/🔣️.json";
+import clipboard from "../🧫️fixtures/📋️clipboard/🔣️.json";
 import documents from "../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json";
 import traces from "../../../../../🧪️tests/🧫️fixtures/🎬️scene/🔍️trace/🔣️.json";
 import {DrawingPngExportJob,exportDrawingPng,DRAWING_PNG_LIMITS,drawingPngExtent} from "../../🟦️.ts";
@@ -56,4 +58,20 @@ test("neutral source admission refusals preserve unchanged document and no candi
   switch(sample.limit){case"maxNodes":scene.maxNodes=0;break;case"maxWork":resolution.maxWork=0;break;case"maxEdges":resolution.booleans.maxEdges=0;break;case"width":viewport.width=0;break;case"maxPixels":viewport.maxPixels=0;break;}
   expect(()=>{job=sample.producer==="vector"?new DocumentVectorJob(document,scene,resolution):new DocumentRasterJob(document,scene,viewport,resolution);for(let at=0;at<100000;at++)if(job.advance(1,stock(1)).done)break;}).toThrow();if(job){expect(()=>job!.result()).toThrow();const moved=job.intoRetirement();expect(moved.output).toBeNull();drain(moved.job);expect(moved.job.terminalIsEmpty()).toBe(true);}
  }
+});
+test("PNG scale multiplies the artboard and refuses sizes past the raster bound",()=>{
+ const {document}=source(rows[0]!.source),base=drawingPngExtent(document);
+ for(const scale of [1,2,3,1.5])expect(drawingPngExtent(document,{scale})).toMatchObject({width:Math.ceil(base.width*scale),height:Math.ceil(base.height*scale)});
+ expect(drawingPngExtent(document,{scale:3,width:7}).width).toBe(7);
+ for(const scale of [0,65,Number.NaN])expect(()=>drawingPngExtent(document,{scale})).toThrow();
+});
+test("selection-only PNG is cropped to the selected extent",async()=>{
+ for(const sample of selections.cases){const {document,row}=source();document.artboard={width:binary64(selections.artboard.width),height:binary64(selections.artboard.height)} as any;document.layers=drawingLayersFixture(selections.layers);const job=new DrawingPngExportJob(document,{...row.limits,maxNodes:16},algorithms,{selection:sample.selection,scale:sample.scale}),bytes=finish(job,7),decoded=await sharp(bytes).ensureAlpha().raw().toBuffer({resolveWithObject:true});expect([decoded.info.width,decoded.info.height]).toEqual([sample.width,sample.height]);if(sample.solid)for(let at=0;at<decoded.data.length;at+=4)expect([...decoded.data.subarray(at,at+4)]).toEqual(sample.pixel);else expect([...decoded.data.subarray(0,4)]).toEqual(sample.pixel);close(job);
+  const reference=await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${sample.width}" height="${sample.height}" viewBox="${sample.extent[0]} ${sample.extent[1]} ${sample.extent[2]!-sample.extent[0]!} ${sample.extent[3]!-sample.extent[1]!}">${selections.layers.filter(layer=>sample.selection.includes(layer.id)).map(layer=>`<rect x="${layer.rect.x}" y="${layer.rect.y}" width="${layer.rect.width}" height="${layer.rect.height}" fill="rgb(${layer.attributes.fill.color.slice(0,3).map(channel=>channel*255).join(",")})"/>`).join("")}</svg>`)).ensureAlpha().raw().toBuffer();expect([...decoded.data]).toEqual([...reference]);}
+});
+
+test("clipboard payloads and refused formats agree with the neutral fixture",()=>{
+ const admit=new Ajv({strict:true}).compile(schema);for(const payload of clipboard.payloads)expect(admit(payload)).toBe(true);
+ expect(clipboard.fragments.map(row=>row.format).filter(format=>clipboard.refused.includes(format))).toEqual([]);
+ expect([...clipboard.fragments.map(row=>row.format),...clipboard.refused].sort()).toEqual([...schema.properties.format.enum].sort());
 });

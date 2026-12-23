@@ -25,12 +25,18 @@ pub struct SetResultDisplay {
     pub source_id: Option<String>,
     pub mode: String,
     pub mode_index: u32,
+    pub contour_scalar: Option<String>,
     pub field: Option<String>,
     pub value: Option<String>,
     /// 🪟️ The results window this gesture speaks for, as the panel control tagged it. A panel
     /// projection carries no `window_id` of its own, so the tag is the ONLY thing that keeps a split
     /// layout from retuning the pane the user is not looking at.
     pub window_id: Option<String>,
+}
+
+/// 🎨️ Admits one contour scalar key or refuses with the localized `fem2d.results.contour-unknown` notice.
+fn contour_scalar(value: &str) -> Result<semio_s_fem_app_surface::ContourScalar, Fault> {
+    semio_s_fem_app_surface::ContourScalar::try_from(value).map_err(|error| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("fem2d.results.contour-unknown"), error))
 }
 
 /// 👁️ Applies ONE named display field, leaving the rest of the window's state alone.
@@ -46,6 +52,7 @@ fn apply_field(config: &mut results::config::Fem2dResultsWindowConfig, field: &s
             let index = value.trim().parse::<f64>().map_err(|_| Fault::from(format!("fem2d.results.value: '{value}' is not a number")))?;
             config.result_mode_index = semio_s_fem_app_surface::mode_index_of_number(index);
         }
+        "contourScalar" => config.contour_scalar = contour_scalar(value)?,
         other => return Err(Fault::from(format!("fem2d.results.field: '{other}' is not a display field"))),
     }
     Ok(())
@@ -88,6 +95,7 @@ pub fn handle_window(payload: &SetResultDisplay, cfg: &ConfigView<'_, NoConfig>,
             next.result_source_id = payload.source_id.clone().filter(|id| !id.is_empty());
             next.result_mode = semio_s_fem_app_surface::ResultMode::try_from(payload.mode.as_str()).map_err(Fault::from)?;
             next.result_mode_index = payload.mode_index;
+            if let Some(scalar) = payload.contour_scalar.as_deref().filter(|scalar| !scalar.is_empty()) { next.contour_scalar = contour_scalar(scalar)?; }
         }
     }
     if let Some(source) = next.result_source_id.as_deref() { semio_s_fem_analyses_model::decode_result_source_identity(source).map_err(|error| Fault::from(error.to_string()))?; }

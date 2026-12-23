@@ -7,7 +7,7 @@ fn absent()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,
 fn scalar<'a>(text:&'a str,path:&[usize])->Result<Node<'a>,ValueError>{if path.is_empty(){Ok(Node::String(text))}else{Err(absent())}}
 fn key(keys:&[&'static str],index:usize)->Result<&'static str,ValueError>{keys.get(index).copied().ok_or_else(absent)}
 fn widget_node<'a>(widget:&'a Widget,path:&[usize])->Result<Node<'a>,ValueError>{
- if let Widget::Cluster{tree,..}=widget{return tree_node(tree,path)}
+ if let Widget::Cluster{tree,params,..}=widget{if params.is_empty(){return tree_node(tree,path)}return match path.first(){None=>Ok(Node::Object(2)),Some(0)=>params.node_at_path(&path[1..]),Some(1)=>tree_node(tree,&path[1..]),_=>Err(absent())}}
  if path.is_empty(){return Ok(match widget{Widget::Neuron{..}|Widget::Variable{..}=>Node::Object(2),Widget::InputSlider{..}|Widget::InputNote{..}|Widget::InputImage{..}=>Node::Object(1),_=>Node::Null})}
  match(widget,path[0]){
   (Widget::Neuron{neuron_kind,..},0)=>scalar(neuron_kind,&path[1..]),
@@ -21,7 +21,7 @@ fn widget_node<'a>(widget:&'a Widget,path:&[usize])->Result<Node<'a>,ValueError>
  }
 }
 fn widget_key<'a>(widget:&'a Widget,path:&[usize],index:usize)->Result<&'a str,ValueError>{
- if let Widget::Cluster{tree,..}=widget{return tree_key(tree,path,index)}
+ if let Widget::Cluster{tree,params,..}=widget{if params.is_empty(){return tree_key(tree,path,index)}return match path.first(){None=>key(&["params","tree"],index),Some(0)=>params.object_key_at_path(&path[1..],index),Some(1)=>tree_key(tree,&path[1..],index),_=>Err(absent())}}
  if let Widget::Neuron{params,..}=widget{if path.first()==Some(&1){return params.object_key_at_path(&path[1..],index)}}
  if !path.is_empty(){return Err(absent())}
  match widget{Widget::Neuron{..}=>key(&["operatorId","params"],index),Widget::InputSlider{..}=>key(&["number"],index),Widget::InputNote{..}=>key(&["text"],index),Widget::InputImage{..}=>key(&["source"],index),Widget::Variable{..}=>key(&["name","schema"],index),_=>Err(absent())}

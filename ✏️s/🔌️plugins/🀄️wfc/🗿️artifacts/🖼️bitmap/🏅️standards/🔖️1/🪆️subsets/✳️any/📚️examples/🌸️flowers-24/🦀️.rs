@@ -75,6 +75,7 @@ pub fn snapshot() -> BitmapSnapshot {
         output: BitmapOutputSpec { width: 32, height: 24, periodic: false },
         model: BitmapOverlappingModel { pattern_size: 3, symmetry: 2, periodic_input: false, ground: Some(u32::from(GROUND)) },
         pinned: vec![BitmapPinnedPixel { x: 0, y: 0, color: u32::from(SKY) }],
+        restricted: Vec::new(),
     }
 }
 

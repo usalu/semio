@@ -1,0 +1,20 @@
+{
+  "checkpointBytes": 1048576,
+  "commitCells": 262144,
+  "solves": [
+    { "name": "small-keeps-its-saved-state", "nodes": 64, "patterns": 2, "state": "saved", "fault": null },
+    { "name": "observations-past-the-checkpoint-limit", "nodes": 50000, "patterns": 2, "state": "absent", "fault": null },
+    { "name": "past-the-former-commit-limit", "nodes": 100000, "patterns": 1, "state": "absent", "fault": null },
+    { "name": "one-past-the-commit-limit", "nodes": 262145, "patterns": 1, "state": "absent", "fault": "wfc-commit-too-large" }
+  ],
+  "largeTurns": { "nodes": 512, "fuel": 4096, "maximumSteps": 128 },
+  "headless": [
+    { "message": "bitmap-inference-headless-retained-stock-exhausted", "code": "wfc-solve-budget-exhausted" },
+    { "message": "headless original business or retirement budget exhausted", "code": "wfc-solve-budget-exhausted" },
+    { "message": "headless original lifetime receipt exceeded its source", "code": "wfc-solve-budget-exhausted" },
+    { "message": "headless original lifetime deadline exhausted", "code": "wfc-solve-deadline-exceeded" },
+    { "message": "grid2d-inference-headless-deadline-expired", "code": "wfc-solve-deadline-exceeded" },
+    { "message": "grid2d-inference-headless-step-fuel-refused", "code": "wfc-solve-host-refused" },
+    { "message": "grid2d-inference-headless-worker-admission-pending", "code": "wfc-solve-host-refused" }
+  ]
+}

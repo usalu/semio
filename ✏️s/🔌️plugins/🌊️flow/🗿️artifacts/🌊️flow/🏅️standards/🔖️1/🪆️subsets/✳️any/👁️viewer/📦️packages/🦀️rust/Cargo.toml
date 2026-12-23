@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-os-flow-preview.workspace = true
 semio-framework-job.workspace = true
 serde.workspace = true
 serde_json.workspace = true

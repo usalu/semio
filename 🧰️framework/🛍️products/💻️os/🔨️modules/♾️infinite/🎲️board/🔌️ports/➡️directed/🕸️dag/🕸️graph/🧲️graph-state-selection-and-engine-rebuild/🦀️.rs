@@ -5,7 +5,7 @@ use super::*;
 impl DagGraphState {
     /// 📍️ Sets a snapshot widget position in both the snapshot and engine snapshots.
     pub fn set_widget_position(&mut self, widget_id: &str, x: f64, y: f64) -> Result<(), DagError> {
-        let idx = self.host_snapshot.nodes.iter().position(|node| node.id == widget_id).ok_or_else(|| DagError::UnknownWidget(widget_id.to_string()))?;
+        let idx = self.node_index(widget_id).ok_or_else(|| DagError::UnknownWidget(widget_id.to_string()))?;
         self.host_snapshot.nodes[idx].x = x;
         self.host_snapshot.nodes[idx].y = y;
         let Some(nid) = self.engine_node_id_for_index(idx) else {
@@ -14,6 +14,7 @@ impl DagGraphState {
         if let Some(node) = self.engine.nodes.get_mut(&nid) {
             node.center = canvas::Point::new(x, y);
         }
+        self.reindex_node(idx);
         Ok(())
     }
 
@@ -23,7 +24,7 @@ impl DagGraphState {
         self.engine.delete_selection();
         self.host_snapshot.nodes.retain(|node| !widget_ids.contains(&node.id));
         self.sync_edges_from_engine();
-        self.rebuild_engine_with_layout(false);
+        self.sync_engine();
     }
 
     /// ⌨️ Selects every snapshot node id.
@@ -57,7 +58,7 @@ impl DagGraphState {
         if zoom < DAG_VARIADIC_PLUS_ZOOM_THRESHOLD {
             return None;
         }
-        for node in self.host_snapshot.nodes.iter().rev() {
+        for node in self.nodes_near(world_x, world_y, DAG_HANDLE_WORLD_RADIUS * 3.0).into_iter().rev().filter_map(|idx| self.host_snapshot.nodes.get(idx)) {
             if node.variadic_inputs() {
                 let inputs = node.inputs();
                 let hw = node.width * 0.5;
@@ -95,101 +96,22 @@ impl DagGraphState {
     /// 🌳️ Recomputes node positions from the current graph using layered tree layout.
     pub fn reorganize(&mut self, opts: &DagLayoutOptions,control:&mut LayoutControl<'_>) -> Result<(), DagError> {
         apply_dag_layout(&mut self.host_snapshot,opts,control)?;
-        self.rebuild_engine_with_layout(false);
+        self.sync_engine();
         Ok(())
     }
 
+    /// 🏗️ Builds the engine anew from the snapshot, for opening a graph; edits use [`Self::sync_engine`].
     pub fn rebuild_engine_with_layout(&mut self, apply_layout: bool) {
-        self.clear_hover_ports();
-        self.engine = DagBoardEngine::new();
-        self.engine.enforce_acyclic = true;
-        self.node_id_map.clear();
-        self.handle_key_map.clear();
-        self.handle_port_shape.clear();
-        self.handle_port_visible.clear();
-        self.edge_id_map.clear();
-        self.edge_engine_ids.clear();
-        self.edge_engine_ids.resize(self.host_snapshot.edges.len(), None);
-        self.edge_route_style.clear();
-        for node in &mut self.host_snapshot.nodes {
-            fit_node_size(node);
-        }
-        let (cx, cy, zoom) = (self.host_snapshot.camera.x, self.host_snapshot.camera.y, self.host_snapshot.camera.zoom);
-        self.engine.set_camera(cx, cy, zoom);
+        self.forget_engine();
         if apply_layout {
+            for node in &mut self.host_snapshot.nodes {
+                fit_node_size_with(node, self.scene.facts.get(&node.id));
+            }
             let mut progress=|_|true;let mut control=LayoutControl::new(100_000_000,&mut progress);
             let _=apply_dag_layout(&mut self.host_snapshot,&DagLayoutOptions::default(),&mut control);
         }
-        let mut next_handle = (self.host_snapshot.nodes.len() as u64 + 1).max(10);
-        let mut handle_map: HashMap<String, u64> = HashMap::new();
-        for (idx, node) in self.host_snapshot.nodes.iter().enumerate() {
-            let nid = idx as u64 + 1;
-            self.node_id_map.insert(nid, idx);
-            self.engine.create_rect_node(nid, node.x, node.y, node.width, node.height, true);
-            let inputs = node.inputs();
-            let outputs = node.outputs();
-            for (port_idx, port) in inputs.iter().enumerate() {
-                let in_a = io_node_rect_port_angle_for_node(node, port_idx, true);
-                let hid = next_handle;
-                next_handle += 1;
-                let public_key = format!("{}@{}", node.id, port.id);
-                handle_map.insert(dag_port_handle_key(&node.id, &port.id, true), hid);
-                self.handle_key_map.insert(hid, public_key);
-                self.handle_port_shape.insert(hid, port.shape);
-                self.handle_port_visible.insert(hid, port.visible);
-                self.engine.create_handle(hid, nid, in_a);
-                if let Some(handle) = self.engine.handles.get_mut(&hid) {
-                    handle.radius = DAG_HANDLE_WORLD_RADIUS;
-                }
-                self.engine.set_handle_role(hid, HandleRole::Target);
-                self.engine.set_handle_value_types(hid, port_value_types(port));
-            }
-            for (port_idx, port) in outputs.iter().enumerate() {
-                let out_a = io_node_rect_port_angle_for_node(node, port_idx, false);
-                let hid = next_handle;
-                next_handle += 1;
-                let public_key = format!("{}@{}", node.id, port.id);
-                handle_map.insert(dag_port_handle_key(&node.id, &port.id, false), hid);
-                self.handle_key_map.insert(hid, public_key);
-                self.handle_port_shape.insert(hid, port.shape);
-                self.handle_port_visible.insert(hid, port.visible);
-                self.engine.create_handle(hid, nid, out_a);
-                if let Some(handle) = self.engine.handles.get_mut(&hid) {
-                    handle.radius = DAG_HANDLE_WORLD_RADIUS;
-                }
-                self.engine.set_handle_role(hid, HandleRole::Source);
-                self.engine.set_handle_value_types(hid, port_value_types(port));
-            }
-        }
-        let existing: Vec<(String, String)> = self
-            .host_snapshot
-            .edges
-            .iter()
-            .map(|edge| {
-                let (source, _) = dag_port_endpoint_parts(&edge.source);
-                let (target, _) = dag_port_endpoint_parts(&edge.target);
-                (source, target)
-            })
-            .collect();
-        let mut eid = next_handle.max(100);
-        for (edge_index, edge) in self.host_snapshot.edges.iter().enumerate() {
-            let (source_node, source_port) = dag_port_endpoint_parts(&edge.source);
-            let (target_node, target_port) = dag_port_endpoint_parts(&edge.target);
-            if would_create_cycle(&existing, &source_node, &target_node) {
-                continue;
-            }
-            let src = handle_map.get(&dag_port_handle_key(&source_node, &source_port, false)).copied();
-            let tgt = handle_map.get(&dag_port_handle_key(&target_node, &target_port, true)).copied();
-            if let (Some(s), Some(t)) = (src, tgt) {
-                let id = eid;
-                eid += 1;
-                self.engine.create_edge(id, s, t);
-                self.edge_id_map.insert(id, edge.id.clone());
-                self.edge_engine_ids[edge_index] = Some(id);
-                self.edge_route_style.insert(id, edge.route_style);
-            }
-        }
-        self.engine.set_next_edge_id(eid);
+        self.sync_engine();
+        self.engine.set_camera(self.host_snapshot.camera.x, self.host_snapshot.camera.y, self.host_snapshot.camera.zoom);
     }
 
     pub fn node_spec_for_paint<'a>(&'a self, idx: usize, node: &'a DagNodeSpec) -> std::borrow::Cow<'a, DagNodeSpec> {
@@ -212,7 +134,10 @@ impl DagGraphState {
         let existing_ids = std::cell::LazyCell::new(|| self.host_snapshot.edges.iter().map(|edge| edge.id.as_str()).collect::<std::collections::HashSet<_>>());
         let mut edges = Vec::with_capacity(self.engine.edges.len());
         let mut edge_engine_ids = Vec::with_capacity(self.engine.edges.len());
-        for (eid, edge) in &self.engine.edges {
+        let mut order: Vec<EdgeId> = self.edge_engine_ids.iter().flatten().copied().filter(|eid| self.engine.edges.get(eid).is_some()).collect();
+        let filed: std::collections::HashSet<EdgeId> = order.iter().copied().collect();
+        order.extend(self.engine.edges.keys().copied().filter(|eid| !filed.contains(eid)));
+        for (eid, edge) in order.iter().filter_map(|eid| self.engine.edges.get(eid).map(|edge| (eid, edge))) {
             let Some(source) = self.channel_view(edge.source).map(|channel| semio_os_infinite_directed_presentation::dag_endpoint(channel.widget_id, channel.port)) else {
                 continue;
             };
@@ -234,6 +159,7 @@ impl DagGraphState {
     }
 
     pub fn set_camera(&mut self, x: f64, y: f64, zoom: f64) {
+        let zoom = if zoom.is_finite() { zoom.clamp(ui_styling::metrics::camera::ZOOM_MIN, ui_styling::metrics::camera::FLOW_ZOOM_MAX) } else { 1.0 };
         self.host_snapshot.camera = DagCamera { x, y, zoom };
         self.engine.set_camera(x, y, zoom);
     }

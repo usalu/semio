@@ -178,6 +178,28 @@ fn an_unowned_app_chord_falls_through_to_the_framework_edit_verbs() {
 
 //#region 🪟️WindowActivationOnBodyPress
 
+/// 🛬️ LAW: a dropped file goes to the import command of the app whose window it was dropped on; a point beside every window, or a file no command takes, leaves it to Open File, and a platform without a point uses the active window.
+#[test]
+fn a_file_dropped_on_a_window_goes_to_its_import_command() {
+    let mut shell = shell_with_escape_binding();
+    let mut import = semio_framework::CommandDefinition::bounded_catalog("importModel", LocalizedLabel::data("Import"), "document", semio_framework::ActionKind::Mutation);
+    import.args = semio_framework::ActionArgDef::file_drop(&[".glb"], 1024);
+    shell.docs.session.as_mut().expect("session").app.commands.push(import);
+    shell.dock.dock_window_plan = vec![("scene".into(), Rect::new(PANE.0, PANE.1, PANE.2, PANE.3))];
+    let mut input = InputState::<ActionDescriptor>::default();
+    PanelsViewCtx::of(&mut shell).publish_retained_input_for_test(&mut input, &Theme::light());
+    shell.windows.active_window_id = None;
+    let port = semio_framework::FileDropPort { action: "importModel".into(), accept: vec![".glb".into()], maximum_bytes: 1024 };
+    let target = (shell.docs.session.as_ref().expect("session").app.controller_id.clone(), port);
+    let pointer = PointerCtx::of(&mut shell);
+    assert_eq!(pointer.file_drop_target("Chair.GLB", "", Some([AIM.0, AIM.1])), Some(target.clone()));
+    assert_eq!(pointer.file_drop_target("chair.obj", "", Some([AIM.0, AIM.1])), None);
+    assert_eq!(pointer.file_drop_target("chair.glb", "", Some([PANE.0 - 1.0, PANE.1])), None);
+    assert_eq!(pointer.file_drop_target("chair.glb", "", None), None);
+    shell.windows.active_window_id = Some("scene".into());
+    assert_eq!(PointerCtx::of(&mut shell).file_drop_target("chair.glb", "", None), Some(target));
+}
+
 /// ⚖️ LAW: a press anywhere inside a window's own box ACTIVATES that window, and a real in-session
 /// change of the active window arms exactly one `shell.windowActivate` history note.
 ///

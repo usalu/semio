@@ -115,9 +115,9 @@ fn importing_shell() -> (ShellState, u64) {
 /// 🚧️ LAW: a refused pick starts no import and tells the person, in the interface language, which file was refused and why.
 #[test]
 fn a_refused_pick_is_told_to_the_person_in_both_languages() {
-    for (locale, expected) in [(Locale::En, "“big.step” exceeds the size limit for this import."), (Locale::De, "„big.step“ überschreitet die Größenbegrenzung für diesen Import.")] {
+    for (locale, expected) in [(Locale::En, "“big.step” exceeds the 8.0 MiB limit for this import."), (Locale::De, "„big.step“ überschreitet die Grenze von 8,0 MiB für diesen Import.")] {
         let mut shell = session_shell();
-        let picked = PickedImport { controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened: Vec::new(), multiple: false, refusal: Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into() }) };
+        let picked = PickedImport { controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened: Vec::new(), multiple: false, refusal: Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into(), maximum_bytes: Some(8_388_608) }) };
         assert!(shell.opening.begin_import_transfer(picked, &shell.docs, &mut shell.chrome, locale));
         assert!(shell.opening.import_transfers.is_empty(), "a refusal imports nothing");
         let notice = shell.chrome.transient_notice().expect("told");

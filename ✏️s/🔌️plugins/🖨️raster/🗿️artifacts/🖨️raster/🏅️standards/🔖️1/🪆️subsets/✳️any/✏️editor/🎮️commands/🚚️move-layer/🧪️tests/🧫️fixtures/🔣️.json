@@ -3,6 +3,7 @@
     "schema": "s.raster.raster",
     "id": "reorder",
     "title": "Reorder",
+    "canvas": { "x": -256.0, "y": -256.0, "width": 512, "height": 512 },
     "layers": [
       {
         "kind": "pixel",
@@ -155,7 +156,7 @@
       "name": "forward sibling",
       "layerId": "a",
       "targetRowId": "b",
-      "dropPosition": "after",
+      "dropPosition": "before",
       "parentId": null,
       "index": 2,
       "noOp": false
@@ -164,7 +165,7 @@
       "name": "backward sibling",
       "layerId": "c",
       "targetRowId": "a",
-      "dropPosition": "before",
+      "dropPosition": "after",
       "parentId": null,
       "index": 0,
       "noOp": false
@@ -173,7 +174,7 @@
       "name": "group sibling",
       "layerId": "c",
       "targetRowId": "group",
-      "dropPosition": "before",
+      "dropPosition": "after",
       "parentId": null,
       "index": 1,
       "noOp": false
@@ -182,7 +183,7 @@
       "name": "after group",
       "layerId": "a",
       "targetRowId": "group",
-      "dropPosition": "after",
+      "dropPosition": "before",
       "parentId": null,
       "index": 1,
       "noOp": false
@@ -200,7 +201,7 @@
       "name": "within group",
       "layerId": "child.1",
       "targetRowId": "child.2",
-      "dropPosition": "after",
+      "dropPosition": "before",
       "parentId": "group",
       "index": 1,
       "noOp": false
@@ -209,7 +210,7 @@
       "name": "out of group",
       "layerId": "child.1",
       "targetRowId": "b",
-      "dropPosition": "before",
+      "dropPosition": "after",
       "parentId": null,
       "index": 2,
       "noOp": false
@@ -224,10 +225,10 @@
       "noOp": false
     },
     {
-      "name": "already before",
+      "name": "already below",
       "layerId": "a",
       "targetRowId": "group",
-      "dropPosition": "before",
+      "dropPosition": "after",
       "parentId": null,
       "index": 0,
       "noOp": true
@@ -236,7 +237,7 @@
       "name": "self",
       "layerId": "a",
       "targetRowId": "a",
-      "dropPosition": "after",
+      "dropPosition": "before",
       "parentId": null,
       "index": 0,
       "noOp": true
@@ -246,12 +247,12 @@
     {
       "layerId": "missing",
       "targetRowId": "a",
-      "dropPosition": "after"
+      "dropPosition": "before"
     },
     {
       "layerId": "a",
       "targetRowId": "missing",
-      "dropPosition": "after"
+      "dropPosition": "before"
     },
     {
       "layerId": "a",
@@ -266,7 +267,7 @@
     {
       "layerId": "group",
       "targetRowId": "child.1",
-      "dropPosition": "before"
+      "dropPosition": "after"
     },
     {
       "layerId": "a",

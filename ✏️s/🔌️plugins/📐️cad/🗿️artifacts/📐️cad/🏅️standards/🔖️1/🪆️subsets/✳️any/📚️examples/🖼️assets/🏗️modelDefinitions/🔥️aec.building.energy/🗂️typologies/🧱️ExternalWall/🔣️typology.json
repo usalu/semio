@@ -10,7 +10,7 @@
     "native": { "en": "Joined touching external surfaces of the same material with openings cut out.", "de": "Zusammengefügte, sich berührende Außenflächen desselben Materials mit ausgeschnittenen Öffnungen." },
     "reuse": { "en": "Joined touching external surfaces of the same material with openings cut out.", "de": "Zusammengefügte, sich berührende Außenflächen desselben Materials mit ausgeschnittenen Öffnungen." }
   },
-  "actions": ["energy.energy.constructExternalWallFrom2PointsAndHeight", "energy.energy.constructExternalWallFromCurveAndHeight", "energy.energy.constructExternalWallFromSurface"],
+  "actions": [],
   "interactions": ["energy.energy.constructExternalWall"],
   "primitiveKinds": ["surface"],
   "style": {

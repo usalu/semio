@@ -33,3 +33,16 @@ export function handleMatrix(handle: number,bounds: Bounds,start: Point,end: Poi
   const matrix:[number,number,number,number,number,number]=[sx,0,0,sy,ax*(1-sx),ay*(1-sy)];
   return matrix.every(Number.isFinite)?matrix:null;
 }
+/** 📐️ The shear of a side handle: the dragged edge slides along itself while the opposite edge (or the centre line) stays. */
+export function skewMatrix(handle: number,bounds: Bounds,start: Point,end: Point,constrained: boolean,centered: boolean): [number,number,number,number,number,number]|null {
+  if(![...bounds,...start,...end].every(Number.isFinite)||![1,3,5,7].includes(handle))return null;
+  const [x,y,w,h]=bounds,[u,v]=anchors[handle]!;
+  const px=x+(centered?.5:1-u)*w,py=y+(centered?.5:1-v)*h,horizontal=u===.5;
+  const arm=horizontal?y+v*h-py:x+u*w-px;
+  if(arm===0)return null;
+  let factor=(horizontal?end[0]-start[0]:end[1]-start[1])/arm;
+  if(constrained){const angle=Math.atan(factor);factor=Math.tan(Math.sign(angle)*Math.min(5,Math.round(Math.abs(angle)/(Math.PI/12)))*Math.PI/12);}
+  const kx=horizontal?factor:0,ky=horizontal?0:factor;
+  const matrix:[number,number,number,number,number,number]=[1,ky,kx,1,0-kx*py,0-ky*px];
+  return matrix.every(Number.isFinite)?matrix:null;
+}

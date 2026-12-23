@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package semio.framework.pixels.materialize.v1;
+
+message TiledImageRef { uint32 width = 1; uint32 height = 2; bytes root = 3; }
+
+message Operation { bytes operation = 1; optional Flood flood = 2; }
+
+message Resize { uint32 width = 1; uint32 height = 2; string filter = 3; }
+
+message Transform { uint32 width = 1; uint32 height = 2; repeated double matrix = 3; string filter = 4; }
+
+message TransformSelection { sint32 x = 1; sint32 y = 2; uint32 width = 3; uint32 height = 4; repeated double matrix = 5; string filter = 6; }
+
+message Retouch { bytes retouch = 1; bytes stroke = 2; }
+
+message StrokePart { bytes operation = 1; LayerImage original = 2; }
+
+message NormaliseMask {}
+
+message Run { uint32 start = 1; uint32 length = 2; }
+
+message PixelWrite { uint32 x = 1; uint32 y = 2; uint32 width = 3; uint32 height = 4; repeated Run runs = 5; bytes samples = 6; }
+
+message Intent {
+  oneof action { Operation operation = 1; Resize resize = 2; Transform transform = 3; TransformSelection transform_selection = 4; bytes effect = 5; Retouch retouch = 6; StrokePart stroke_part = 8; NormaliseMask normalise_mask = 9; bytes mask_gradient = 10; PixelWrite write = 11; }
+  optional Selection selection = 7;
+}
+
+message Span { uint32 start = 1; uint32 length = 2; uint32 coverage = 3; }
+
+message Spans { repeated Span spans = 1; }
+
+message Selection { oneof value { Spans spans = 1; TiledImageRef mask = 2; } }
+
+message Flood { uint32 x = 1; uint32 y = 2; uint32 tolerance = 3; }
+
+message Witness { bytes input = 1; TiledImageRef result = 2; }
+
+message Derived { bytes id = 1; uint32 width = 2; uint32 height = 3; LayerImage input = 4; Intent intent = 5; optional Witness witness = 6; }
+
+message LayerImage { oneof value { TiledImageRef stored = 1; Derived derived = 2; } }

@@ -1,0 +1,21 @@
+{
+  "nodes": [
+    { "id": "a", "x": 0, "y": 0, "width": 100, "height": 60, "inputs": [], "outputs": [{ "id": "a@out", "valueType": "number" }] },
+    { "id": "b", "x": 400, "y": 0, "width": 100, "height": 60, "inputs": [{ "id": "b@in", "valueType": "number" }], "outputs": [] },
+    { "id": "free", "x": 200, "y": 200, "width": 80, "height": 40, "inputs": [{ "id": "free@in", "valueType": "number" }], "outputs": [{ "id": "free@out", "valueType": "number" }] },
+    { "id": "words", "x": 200, "y": 300, "width": 80, "height": 40, "inputs": [{ "id": "words@in", "valueType": "text" }], "outputs": [{ "id": "words@out", "valueType": "text" }] }
+  ],
+  "edges": [{ "id": "w", "sourceNodeId": "a", "sourcePortId": "out", "targetNodeId": "b", "targetPortId": "in" }],
+  "positions": [
+    { "name": "a free spot stays", "box": { "x": 0, "y": 200, "width": 100, "height": 60 } },
+    { "name": "a box on top of a node", "box": { "x": 0, "y": 0, "width": 100, "height": 60 } },
+    { "name": "a box overlapping a corner", "box": { "x": 360, "y": 40, "width": 80, "height": 40 } },
+    { "name": "a box between two nodes", "box": { "x": 200, "y": 250, "width": 80, "height": 80 } }
+  ],
+  "drops": [
+    { "name": "onto a node", "rows": [{ "operation": "move", "gestureId": "g", "nodeIds": ["free"], "dx": -200, "dy": -200 }], "operations": ["move"] },
+    { "name": "onto a wire", "rows": [{ "operation": "move", "gestureId": "g", "nodeIds": ["free"], "dx": 0, "dy": -200 }], "operations": ["disconnect", "connect", "connect", "move"] },
+    { "name": "onto a wire it cannot carry", "rows": [{ "operation": "move", "gestureId": "g", "nodeIds": ["words"], "dx": 0, "dy": -300 }], "operations": ["move"] },
+    { "name": "into empty space", "rows": [{ "operation": "move", "gestureId": "g", "nodeIds": ["free"], "dx": 10, "dy": 10 }], "operations": ["move"] }
+  ]
+}

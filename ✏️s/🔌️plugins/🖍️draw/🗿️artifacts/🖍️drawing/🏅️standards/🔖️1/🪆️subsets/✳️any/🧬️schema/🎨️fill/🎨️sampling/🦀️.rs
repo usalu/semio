@@ -1,21 +1,26 @@
 //! 🎨️ Stable local-space gradient preparation and allocation-free bounded paint queries.
 use crate::{FillStyle,GradientStop};
 use semio_framework_2d::physical_work_retirement;
+use semio_framework_pixels::retirement::PagedRasterLease;
 use semio_framework_value::{work::RetainedWorkLedger,RetirementDemand};
 use semio_framework_value_persistent::list::PagedList;
 pub const MAX_PAINT_STOPS:usize=4096;
 fn unit(value:f64)->bool{value.is_finite()&&(0.0..=1.0).contains(&value)}
 fn valid_color(color:&[f64;4])->bool{color.iter().all(|value|unit(*value))}
 fn valid_stop(stop:&GradientStop)->bool{unit(stop.offset)&&valid_color(&stop.color)}
-fn source_stops(fill:&FillStyle)->Option<&PagedList<GradientStop,{usize::MAX}>>{match fill{FillStyle::Solid{..}=>None,FillStyle::LinearGradient{stops,..}|FillStyle::RadialGradient{stops,..}=>Some(stops)}}
+fn source_stops(fill:&FillStyle)->Option<&PagedList<GradientStop,{usize::MAX}>>{match fill{FillStyle::Solid{..}|FillStyle::Pattern{..}=>None,FillStyle::LinearGradient{stops,..}|FillStyle::RadialGradient{stops,..}|FillStyle::ConicGradient{stops,..}=>Some(stops)}}
 #[derive(Clone,Copy,semio_framework_value::RetireOwned)]
-enum Geometry{Solid([f64;4]),Linear{origin:[f64;2],unit:[f64;2],length:f64},Radial{center:[f64;2],radius:f64}}
+enum Geometry{Solid([f64;4]),Linear{origin:[f64;2],unit:[f64;2],length:f64},Radial{center:[f64;2],radius:f64},Conic{center:[f64;2],angle:f64},Pattern{inverse:[f64;6],size:[f64;2]}}
 fn geometry(fill:&FillStyle)->Result<Geometry,&'static str>{match fill{
  FillStyle::Solid{color}=>{if !valid_color(color){return Err("Invalid fill color")}Ok(Geometry::Solid(*color))}
  FillStyle::LinearGradient{x1,y1,x2,y2,..}=>{let dx=x2-x1;let dy=y2-y1;let length=dx.hypot(dy);if ![x1,y1,x2,y2,&length].iter().all(|value|value.is_finite()){return Err("Invalid linear gradient geometry")}Ok(Geometry::Linear{origin:[*x1,*y1],unit:if length==0.{[0.;2]}else{[dx/length,dy/length]},length})}
  FillStyle::RadialGradient{cx,cy,r,..}=>{if ![cx,cy,r].iter().all(|value|value.is_finite())||*r<0.{return Err("Invalid radial gradient geometry")}Ok(Geometry::Radial{center:[*cx,*cy],radius:*r})}
+ FillStyle::ConicGradient{cx,cy,angle,..}=>{if ![cx,cy,angle].iter().all(|value|value.is_finite()){return Err("Invalid conic gradient geometry")}Ok(Geometry::Conic{center:[*cx,*cy],angle:*angle})}
+ FillStyle::Pattern{width,height,transform:[a,b,c,d,e,f],..}=>{let det=a*d-b*c;let inverse=[d/det,-b/det,-c/det,a/det,(c*f-d*e)/det,(b*e-a*f)/det];if !inverse.iter().all(|value|value.is_finite())||![width,height].iter().all(|value|value.is_finite()&&**value>0.){return Err("Invalid pattern geometry")}Ok(Geometry::Pattern{inverse,size:[*width,*height]})}
 }}
-fn offset(geometry:Geometry,point:[f64;2])->Result<f64,&'static str>{if !point.into_iter().all(f64::is_finite){return Err("Fill sample position must be finite")}Ok(match geometry{Geometry::Solid(_)=>0.,Geometry::Linear{origin,unit,length}=>if length==0.{1.}else{((point[0]-origin[0])*unit[0]+(point[1]-origin[1])*unit[1])/length},Geometry::Radial{center,radius}=>if radius==0.{1.}else{(point[0]-center[0]).hypot(point[1]-center[1])/radius}})}
+fn offset(geometry:Geometry,point:[f64;2])->Result<f64,&'static str>{if !point.into_iter().all(f64::is_finite){return Err("Fill sample position must be finite")}Ok(match geometry{Geometry::Solid(_)|Geometry::Pattern{..}=>0.,Geometry::Linear{origin,unit,length}=>if length==0.{1.}else{((point[0]-origin[0])*unit[0]+(point[1]-origin[1])*unit[1])/length},Geometry::Radial{center,radius}=>if radius==0.{1.}else{(point[0]-center[0]).hypot(point[1]-center[1])/radius},Geometry::Conic{center,angle}=>{let(dx,dy)=(point[0]-center[0],point[1]-center[1]);if dx==0.&&dy==0.{0.}else{((dy.atan2(dx)-angle)/std::f64::consts::TAU).rem_euclid(1.)}}})}
+/// 🧱️ Nearest sample of the repeating tile under a local-space point.
+fn tile_sample(tile:&PagedRasterLease,inverse:[f64;6],size:[f64;2],point:[f64;2])->Result<[f64;4],&'static str>{if !point.into_iter().all(f64::is_finite){return Err("Fill sample position must be finite")}let[a,b,c,d,e,f]=inverse;let local=[a*point[0]+c*point[1]+e,b*point[0]+d*point[1]+f];let pixel=|axis:usize,extent:u32|((local[axis].rem_euclid(size[axis])/size[axis]*f64::from(extent)) as u32).min(extent.saturating_sub(1)) as usize;let at=pixel(1,tile.height)*tile.width as usize+pixel(0,tile.width);let sample=tile.samples.get(at).ok_or("Pattern tile is empty")?;Ok(sample.map(|channel|f64::from(channel)/255.))}
 fn interpolate(left:&GradientStop,right:&GradientStop,position:f64)->[f64;4]{let t=(position-left.offset)/(right.offset-left.offset);std::array::from_fn(|index|left.color[index]+(right.color[index]-left.color[index])*t)}
 /// 🔍️ Scans bounded authored stops without creating retained storage, preserving stable duplicate offsets.
 pub fn sample_gradient_stops(stops:&PagedList<GradientStop,{usize::MAX}>,position:f64)->Result<[f64;4],&'static str>{
@@ -25,10 +30,10 @@ pub fn sample_gradient_stops(stops:&PagedList<GradientStop,{usize::MAX}>,positio
  let Some(first)=first else{return Ok([0.;4])};let Some(left)=left else{return Ok(first.color)};Ok(right.map_or(left.color,|right|interpolate(left,right,position)))
 }
 /// 🖌️ Evaluates one bounded authored sample without constructing a retained preparation job.
-pub fn sample_fill(fill:&FillStyle,point:[f64;2])->Result<[f64;4],&'static str>{let shape=geometry(fill)?;let position=offset(shape,point)?;match shape{Geometry::Solid(color)=>Ok(color),_=>sample_gradient_stops(source_stops(fill).ok_or("Invalid gradient stops")?,position)}}
+pub fn sample_fill(fill:&FillStyle,point:[f64;2])->Result<[f64;4],&'static str>{let shape=geometry(fill)?;let position=offset(shape,point)?;match shape{Geometry::Solid(color)=>Ok(color),Geometry::Pattern{..}=>Err("Pattern paint needs its image tile"),_=>sample_gradient_stops(source_stops(fill).ok_or("Invalid gradient stops")?,position)}}
 /// 🎯️ Resolves constant authored paint without allocating sorted stop storage.
 pub fn constant_fill_color(fill:&FillStyle)->Result<Option<[f64;4]>,&'static str>{
- let shape=geometry(fill)?;if let Geometry::Solid(color)=shape{return Ok(Some(color))}let stops=source_stops(fill).ok_or("Invalid gradient stops")?;let sample=sample_gradient_stops(stops,1.)?;
+ let shape=geometry(fill)?;if let Geometry::Solid(color)=shape{return Ok(Some(color))}if let Geometry::Pattern{..}=shape{return Ok(None)}let stops=source_stops(fill).ok_or("Invalid gradient stops")?;let sample=sample_gradient_stops(stops,1.)?;
  Ok(match shape{Geometry::Linear{length:0.,..}|Geometry::Radial{radius:0.,..}=>Some(sample),_ if stops.len()<=1=>Some(sample),_=>None})
 }
 #[derive(semio_framework_value::RetireOwned)]
@@ -44,9 +49,11 @@ enum Stage{Geometry,Stops,Scratch,Sort,Complete}
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct PreparedFillProgress{pub completed:usize,pub total:usize,pub work:u64,pub done:bool}
 #[derive(semio_framework_value::RetireOwned)]
-pub struct PreparedFill{input:FillStyle,geometry:Option<Geometry>,pub ramp:GradientRamp,stage:Stage,at:usize,width:usize,left:usize,i:usize,j:usize,k:usize,mid:usize,end:usize,work:u64,last_turn_work:u64,last_turn_semantic_work:u64,step_semantic_error:u64,demand:RetirementDemand,failed:Option<&'static str>,cancelled:bool}
+pub struct PreparedFill{input:FillStyle,tile:Option<PagedRasterLease>,geometry:Option<Geometry>,pub ramp:GradientRamp,stage:Stage,at:usize,width:usize,left:usize,i:usize,j:usize,k:usize,mid:usize,end:usize,work:u64,last_turn_work:u64,last_turn_semantic_work:u64,step_semantic_error:u64,demand:RetirementDemand,failed:Option<&'static str>,cancelled:bool}
 impl PreparedFill{
- pub fn new(input:FillStyle)->Self{Self{input,geometry:None,ramp:GradientRamp{stops:Vec::new(),scratch:Vec::new()},stage:Stage::Geometry,at:0,width:1,left:0,i:0,j:0,k:0,mid:0,end:0,work:0,last_turn_work:0,last_turn_semantic_work:0,step_semantic_error:0,demand:RetirementDemand{depth:1,..Default::default()},failed:None,cancelled:false}}
+ pub fn new(input:FillStyle)->Self{Self::with_tile(input,None)}
+ /// 🧱️ Pattern paint additionally lends the decoded tile it repeats.
+ pub fn with_tile(input:FillStyle,tile:Option<PagedRasterLease>)->Self{Self{input,tile,geometry:None,ramp:GradientRamp{stops:Vec::new(),scratch:Vec::new()},stage:Stage::Geometry,at:0,width:1,left:0,i:0,j:0,k:0,mid:0,end:0,work:0,last_turn_work:0,last_turn_semantic_work:0,step_semantic_error:0,demand:RetirementDemand{depth:1,..Default::default()},failed:None,cancelled:false}}
  fn setup(&mut self){let n=self.ramp.stops.len();self.i=self.left;self.mid=(self.left+self.width).min(n);self.j=self.mid;self.k=self.left;self.end=(self.left+2*self.width).min(n);}
  fn step(&mut self,ledger:&mut RetainedWorkLedger,actual:&mut Option<usize>)->Result<bool,&'static str>{match self.stage{
   Stage::Geometry=>{self.step_semantic_error=1;let shape=geometry(&self.input)?;if source_stops(&self.input).is_some_and(|stops|stops.len()>MAX_PAINT_STOPS){return Err("Invalid gradient stops")}self.geometry=Some(shape);self.stage=Stage::Stops;Ok(true)}
@@ -69,8 +76,8 @@ impl PreparedFill{
  }
  pub fn cancel(&mut self){self.cancelled=true;}
  fn ready(&self)->Result<Geometry,&'static str>{if self.cancelled{return Err("Fill preparation cancelled")}if let Some(error)=self.failed{return Err(error)}if self.stage!=Stage::Complete{return Err("Fill preparation is incomplete")}self.geometry.ok_or("Fill preparation is incomplete")}
- pub fn constant_color(&self)->Option<[f64;4]>{match self.ready().ok()?{Geometry::Solid(color)=>Some(color),Geometry::Linear{length:0.,..}|Geometry::Radial{radius:0.,..}=>self.ramp.sample(1.).ok(),_=>self.ramp.constant_color()}}
- pub fn sample(&self,point:[f64;2])->Result<[f64;4],&'static str>{let shape=self.ready()?;let position=offset(shape,point)?;match shape{Geometry::Solid(color)=>Ok(color),_=>self.ramp.sample(position)}}
+ pub fn constant_color(&self)->Option<[f64;4]>{match self.ready().ok()?{Geometry::Solid(color)=>Some(color),Geometry::Linear{length:0.,..}|Geometry::Radial{radius:0.,..}=>self.ramp.sample(1.).ok(),Geometry::Pattern{..}=>None,_=>self.ramp.constant_color()}}
+ pub fn sample(&self,point:[f64;2])->Result<[f64;4],&'static str>{let shape=self.ready()?;let position=offset(shape,point)?;match shape{Geometry::Solid(color)=>Ok(color),Geometry::Pattern{inverse,size}=>tile_sample(self.tile.as_ref().ok_or("Pattern paint needs its image tile")?,inverse,size,point),_=>self.ramp.sample(position)}}
  pub fn into_retirement(self)->PreparedFillRetirement{PreparedFillRetirement::new(self)}
 }
 semio_framework_value::artifact_retire_leaf!(Stage);

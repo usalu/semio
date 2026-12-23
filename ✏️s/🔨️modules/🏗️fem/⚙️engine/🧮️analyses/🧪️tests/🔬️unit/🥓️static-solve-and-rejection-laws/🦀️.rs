@@ -8,7 +8,7 @@
 fn solve_multi_case_matches_single_case_dense_solve() {
     let (e, area, iy, l) = (200e9, 0.01, 1e-5, 2.0);
     let (model, cases) = cantilever_analysis_model(e, area, iy, l, 0.0);
-    let results = solve_multi_case(&model, &cases, &[], [0.0, 0.0, 0.0]).expect("solves");
+    let results = solve_multi_case(&model, &cases, &[], [0.0, 0.0, 0.0], &crate::SolverSettings::default()).expect("solves");
     let sparse_result = results.get(&ResultSource::LoadCase("tip_load".into())).expect("case present");
 
     let dense_model = Model {
@@ -41,11 +41,11 @@ fn combination_equals_manual_superposition() {
         elements: vec![BeamEb2 { id: "e1".into(), start: "a".into(), end: "b".into(), e, area, iy, density: 0.0 }.into()],
         supports: vec![Support { node_id: "a".into(), fixed: vec![Dof::Tx, Dof::Ty, Dof::Rz] }],
     };
-    let case_a = LoadCase { id: "a_case".into(), nodal_loads: vec![NodalLoad { node_id: "b".into(), dof: Dof::Ty, value: -1000.0 }], member_loads: vec![], self_weight: false };
-    let case_b = LoadCase { id: "b_case".into(), nodal_loads: vec![NodalLoad { node_id: "b".into(), dof: Dof::Rz, value: 500.0 }], member_loads: vec![], self_weight: false };
+    let case_a = LoadCase { id: "a_case".into(), nodal_loads: vec![NodalLoad { node_id: "b".into(), dof: Dof::Ty, value: -1000.0 }], member_loads: vec![], self_weight: false, thermal: vec![], prescribed: vec![] };
+    let case_b = LoadCase { id: "b_case".into(), nodal_loads: vec![NodalLoad { node_id: "b".into(), dof: Dof::Rz, value: 500.0 }], member_loads: vec![], self_weight: false, thermal: vec![], prescribed: vec![] };
     let combo = Combination { id: "combo".into(), terms: vec![("a_case".into(), 1.35), ("b_case".into(), 1.5)] };
 
-    let results = solve_multi_case(&model, &[case_a, case_b], &[combo], [0.0, 0.0, 0.0]).expect("solves");
+    let results = solve_multi_case(&model, &[case_a, case_b], &[combo], [0.0, 0.0, 0.0], &crate::SolverSettings::default()).expect("solves");
     let ra = results.get(&ResultSource::LoadCase("a_case".into())).unwrap().clone();
     let rb = results.get(&ResultSource::LoadCase("b_case".into())).unwrap().clone();
     let combined = results.get(&ResultSource::Combination("combo".into())).unwrap();
@@ -76,8 +76,8 @@ fn self_weight_matches_total_mass_times_gravity() {
         elements: vec![BeamEb2 { id: "e1".into(), start: "a".into(), end: "b".into(), e, area, iy, density }.into()],
         supports: vec![Support { node_id: "a".into(), fixed: vec![Dof::Tx, Dof::Ty] }, Support { node_id: "b".into(), fixed: vec![Dof::Ty] }],
     };
-    let case = LoadCase { id: "self_weight".into(), nodal_loads: vec![], member_loads: vec![], self_weight: true };
-    let results = solve_multi_case(&model, &[case], &[], [0.0, -9.81, 0.0]).expect("solves");
+    let case = LoadCase { id: "self_weight".into(), nodal_loads: vec![], member_loads: vec![], self_weight: true, thermal: vec![], prescribed: vec![] };
+    let results = solve_multi_case(&model, &[case], &[], [0.0, -9.81, 0.0], &crate::SolverSettings::default()).expect("solves");
     let result = results.get(&ResultSource::LoadCase("self_weight".into())).unwrap();
 
     let total_ty_reaction: f64 = result.reactions.iter().filter(|r| r.dof == Dof::Ty).map(|r| r.value).sum();
@@ -139,9 +139,9 @@ fn buckling_euler_column_matches_analytical_load() {
             supports.push(Support { node_id: format!("n{n}"), fixed: tip.to_vec() });
         }
         let model = AnalysisModel { nodes, elements, supports };
-        let reference_case = LoadCase { id: "axial_compression".into(), nodal_loads: vec![NodalLoad { node_id: format!("n{n}"), dof: Dof::Tx, value: -p_ref }], member_loads: vec![], self_weight: false };
+        let reference_case = LoadCase { id: "axial_compression".into(), nodal_loads: vec![NodalLoad { node_id: format!("n{n}"), dof: Dof::Tx, value: -p_ref }], member_loads: vec![], self_weight: false, thermal: vec![], prescribed: vec![] };
 
-        let static_results = solve_multi_case(&model, std::slice::from_ref(&reference_case), &[], [0.0, 0.0, 0.0]).expect("reference solves");
+        let static_results = solve_multi_case(&model, std::slice::from_ref(&reference_case), &[], [0.0, 0.0, 0.0], &crate::SolverSettings::default()).expect("reference solves");
         let static_result = static_results.get(&ResultSource::LoadCase("axial_compression".into())).unwrap();
         for d in &static_result.displacements {
             assert!(d.values[Dof::Ty.index()].abs() < 1e-9, "{name}: unexpected transverse displacement at {}: {}", d.node_id, d.values[Dof::Ty.index()]);
@@ -158,7 +158,7 @@ fn buckling_euler_column_matches_analytical_load() {
 #[test]
 fn duplicate_node_id_is_rejected() {
     let model = AnalysisModel { nodes: vec![Node { id: "a".into(), pos: [0.0, 0.0, 0.0] }, Node { id: "a".into(), pos: [1.0, 0.0, 0.0] }], elements: vec![], supports: vec![] };
-    let err = solve_multi_case(&model, &[], &[], [0.0, 0.0, 0.0]).unwrap_err();
+    let err = solve_multi_case(&model, &[], &[], [0.0, 0.0, 0.0], &crate::SolverSettings::default()).unwrap_err();
     assert_eq!(err, FemError::DuplicateNodeId("a".into()));
 }
 
@@ -171,8 +171,8 @@ fn solve_multi_case_supports_bar2_truss() {
         elements: vec![Bar2 { id: "e1".into(), start: "a".into(), end: "b".into(), e, area, density: 0.0 }.into()],
         supports: vec![Support { node_id: "a".into(), fixed: vec![Dof::Tx, Dof::Ty] }, Support { node_id: "b".into(), fixed: vec![Dof::Ty] }],
     };
-    let case = LoadCase { id: "axial".into(), nodal_loads: vec![NodalLoad { node_id: "b".into(), dof: Dof::Tx, value: p }], member_loads: vec![], self_weight: false };
-    let results = solve_multi_case(&model, &[case], &[], [0.0, 0.0, 0.0]).expect("solves");
+    let case = LoadCase { id: "axial".into(), nodal_loads: vec![NodalLoad { node_id: "b".into(), dof: Dof::Tx, value: p }], member_loads: vec![], self_weight: false, thermal: vec![], prescribed: vec![] };
+    let results = solve_multi_case(&model, &[case], &[], [0.0, 0.0, 0.0], &crate::SolverSettings::default()).expect("solves");
     let result = results.get(&ResultSource::LoadCase("axial".into())).unwrap();
     let expected = p * l / (e * area);
     let b = result.displacements.iter().find(|d| d.node_id == "b").unwrap();
@@ -258,7 +258,7 @@ fn nodal_averaged_scalar_shared_node_is_between_neighboring_element_values() {
 #[test]
 fn empty_model_is_rejected() {
     let model = AnalysisModel { nodes: vec![], elements: vec![], supports: vec![] };
-    let err = solve_multi_case(&model, &[], &[], [0.0, 0.0, 0.0]).unwrap_err();
+    let err = solve_multi_case(&model, &[], &[], [0.0, 0.0, 0.0], &crate::SolverSettings::default()).unwrap_err();
     assert_eq!(err, FemError::EmptyModel);
 }
 
@@ -266,7 +266,7 @@ fn empty_model_is_rejected() {
 #[test]
 fn dangling_element_node_ref_is_rejected() {
     let model = AnalysisModel { nodes: vec![Node { id: "a".into(), pos: [0.0, 0.0, 0.0] }], elements: vec![Bar2 { id: "e1".into(), start: "a".into(), end: "missing".into(), e: 1.0, area: 1.0, density: 0.0 }.into()], supports: vec![] };
-    let err = solve_multi_case(&model, &[], &[], [0.0, 0.0, 0.0]).unwrap_err();
+    let err = solve_multi_case(&model, &[], &[], [0.0, 0.0, 0.0], &crate::SolverSettings::default()).unwrap_err();
     assert_eq!(err, FemError::DanglingNodeRef("missing".into()));
 }
 
@@ -274,7 +274,7 @@ fn dangling_element_node_ref_is_rejected() {
 #[test]
 fn dangling_support_node_ref_is_rejected() {
     let model = AnalysisModel { nodes: vec![Node { id: "a".into(), pos: [0.0, 0.0, 0.0] }], elements: vec![], supports: vec![Support { node_id: "missing".into(), fixed: vec![Dof::Tx] }] };
-    let err = solve_multi_case(&model, &[], &[], [0.0, 0.0, 0.0]).unwrap_err();
+    let err = solve_multi_case(&model, &[], &[], [0.0, 0.0, 0.0], &crate::SolverSettings::default()).unwrap_err();
     assert_eq!(err, FemError::DanglingNodeRef("missing".into()));
 }
 
@@ -283,7 +283,7 @@ fn dangling_support_node_ref_is_rejected() {
 #[test]
 fn dangling_load_case_node_ref_is_rejected() {
     let model = AnalysisModel { nodes: vec![Node { id: "a".into(), pos: [0.0, 0.0, 0.0] }], elements: vec![], supports: vec![] };
-    let case = LoadCase { id: "bad".into(), nodal_loads: vec![NodalLoad { node_id: "missing".into(), dof: Dof::Tx, value: 1.0 }], member_loads: vec![], self_weight: false };
-    let err = solve_multi_case(&model, &[case], &[], [0.0, 0.0, 0.0]).unwrap_err();
+    let case = LoadCase { id: "bad".into(), nodal_loads: vec![NodalLoad { node_id: "missing".into(), dof: Dof::Tx, value: 1.0 }], member_loads: vec![], self_weight: false, thermal: vec![], prescribed: vec![] };
+    let err = solve_multi_case(&model, &[case], &[], [0.0, 0.0, 0.0], &crate::SolverSettings::default()).unwrap_err();
     assert_eq!(err, FemError::DanglingNodeRef("missing".into()));
 }

@@ -12,6 +12,9 @@ export interface RasterPixelSelection {
 export interface RasterConfig {
   /** 📐️ @state config */
   imageGrid:RasterImageGrid;
+  viewAids:RasterViewAids;
+  sizeOptions:RasterSizeOptions;
+  paintTools:RasterPaintTools;
   /** 🧽️ @state config */
   brushSize: number;
   /** 🪥️ @state config */
@@ -20,6 +23,8 @@ export interface RasterConfig {
   brushColor: string;
   /** 🎨️ Session background in hexadecimal RGB. */
   secondaryColor: string;
+  /** 🕘️ Recently used colours, newest first, space-separated. @state config */
+  recentColors: string;
   /** 🖌️ Solid fraction of the brush radius. */
   brushHardness: number;
   paintTarget:"pixels"|"mask";
@@ -31,7 +36,7 @@ export interface RasterConfig {
   /** 🌈️ @state config */
   filterKind:RasterFilter;
   /** 🎚️ @state config */
-  filterAmount:number;
+  filterParams:Record<string,unknown>;
   pixelSelection?:RasterPixelSelection;
   /** 🎛️ @state config */
 }
@@ -91,8 +96,8 @@ export const rasterRasterConfigGuardConstant = <T extends string | number | bool
 //#endregion 🚪️Parsers
 
 export function parseRasterConfig(value: unknown, at = "$"): RasterConfig {
-  const row = rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value, at), at, ["brushSize", "brushOpacity", "brushColor", "secondaryColor", "brushHardness", "paintTarget", "maskValue", "fillTolerance", "selectionRadius", "filterKind", "filterAmount", "imageGrid", "pixelSelection"]);
-  parseApplyFilter({layerId:"config",filter:row.filterKind,amount:row.filterAmount,selection:null});
+  const row = rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value, at), at, ["brushSize", "brushOpacity", "brushColor", "secondaryColor", "recentColors", "brushHardness", "paintTarget", "maskValue", "fillTolerance", "selectionRadius", "filterKind", "filterParams", "imageGrid", "pixelSelection", "viewAids", "sizeOptions", "paintTools"]);
+  parseApplyFilter({layerId:"config",filter:row.filterKind,params:row.filterParams,selection:null});
   const pixelSelection=row.pixelSelection===undefined?undefined:parsePixelLayerSelectionV1(row.pixelSelection,`${at}.pixelSelection`);
   if(pixelSelection&&pixelSelection.target!==row.paintTarget)rasterRasterConfigGuardReject(`${at}.pixelSelection.target`,"selection target differs from paint target");
   return {
@@ -101,14 +106,18 @@ export function parseRasterConfig(value: unknown, at = "$"): RasterConfig {
     brushOpacity: rasterRasterConfigGuardNumber(row["brushOpacity"], `${at}.brushOpacity`),
     brushColor: rasterRasterConfigGuardString(row["brushColor"], `${at}.brushColor`, {pattern:"^#[0-9a-fA-F]{6}$"}),
     secondaryColor: rasterRasterConfigGuardString(row["secondaryColor"], `${at}.secondaryColor`, {pattern:"^#[0-9a-fA-F]{6}$"}),
+    recentColors: rasterRasterConfigGuardString(row["recentColors"], `${at}.recentColors`, {pattern:"^(#[0-9a-f]{6}( #[0-9a-f]{6}){0,7})?$"}),
     brushHardness: rasterRasterConfigGuardNumber(row["brushHardness"], `${at}.brushHardness`, {minimum:0,maximum:1}),
     paintTarget:rasterRasterConfigGuardMember(row["paintTarget"],`${at}.paintTarget`,["pixels","mask"]),
     maskValue:rasterRasterConfigGuardInteger(row["maskValue"],`${at}.maskValue`,{minimum:0,maximum:255}),
     fillTolerance:rasterRasterConfigGuardInteger(row["fillTolerance"],`${at}.fillTolerance`,{minimum:0,maximum:255}),
     selectionRadius:rasterRasterConfigGuardInteger(row["selectionRadius"],`${at}.selectionRadius`,{minimum:1,maximum:256}),
     filterKind:rasterRasterConfigGuardMember(row["filterKind"],`${at}.filterKind`,Object.keys(RASTER_FILTERS) as RasterFilter[]),
-    filterAmount:rasterRasterConfigGuardNumber(row["filterAmount"],`${at}.filterAmount`,{minimum:-1,maximum:256}),
+    filterParams:rasterRasterConfigGuardObject(row["filterParams"],`${at}.filterParams`),
     imageGrid:parseRasterImageGrid(row.imageGrid,`${at}.imageGrid`),
+    viewAids:parseRasterViewAids(row.viewAids,`${at}.viewAids`),
+    sizeOptions:parseRasterSizeOptions(row.sizeOptions,`${at}.sizeOptions`),
+    paintTools:parseRasterPaintTools(row.paintTools,`${at}.paintTools`),
   };
 }
 
@@ -130,4 +139,32 @@ export interface RasterImageGrid {x:number;y:number;width:number;height:number;b
 export function parseRasterImageGrid(value:unknown,at="$"):RasterImageGrid {
   const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["x","y","width","height","bilinear"]);
   return {x:rasterRasterConfigGuardInteger(row.x,`${at}.x`,{minimum:0,maximum:16384}),y:rasterRasterConfigGuardInteger(row.y,`${at}.y`,{minimum:0,maximum:16384}),width:rasterRasterConfigGuardInteger(row.width,`${at}.width`,{minimum:1,maximum:16384}),height:rasterRasterConfigGuardInteger(row.height,`${at}.height`,{minimum:1,maximum:16384}),bilinear:rasterRasterConfigGuardBoolean(row.bilinear,`${at}.bilinear`)};
+}
+
+/** 🧭️ Which view aids an editing window shows and whether gestures snap. */
+export interface RasterViewAids {rulers:boolean;grid:boolean;gridSpacing:number;guides:boolean;snapping:boolean}
+
+/** 🧮️ Validates the view switches of a window. */
+export function parseRasterViewAids(value:unknown,at="$"):RasterViewAids {
+  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["rulers","grid","gridSpacing","guides","snapping"]);
+  return {rulers:rasterRasterConfigGuardBoolean(row.rulers,`${at}.rulers`),grid:rasterRasterConfigGuardBoolean(row.grid,`${at}.grid`),gridSpacing:rasterRasterConfigGuardInteger(row.gridSpacing,`${at}.gridSpacing`,{minimum:1,maximum:16384}),guides:rasterRasterConfigGuardBoolean(row.guides,`${at}.guides`),snapping:rasterRasterConfigGuardBoolean(row.snapping,`${at}.snapping`)};
+}
+
+/** 📐️ The Canvas Size and Image Size forms before they are applied. */
+export interface RasterSizeOptions {baseWidth:number;baseHeight:number;canvasWidth:number;canvasHeight:number;imageWidth:number;imageHeight:number;anchor:string;filter:string;constrain:boolean;pivot:string;constrainTransform:boolean}
+
+/** 🧮️ Validates the size forms. */
+export function parseRasterSizeOptions(value:unknown,at="$"):RasterSizeOptions {
+  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["baseWidth","baseHeight","canvasWidth","canvasHeight","imageWidth","imageHeight","anchor","filter","constrain","pivot","constrainTransform"]);
+  const side=(name:string)=>rasterRasterConfigGuardInteger(row[name],`${at}.${name}`,{minimum:0,maximum:16384});
+  return {baseWidth:side("baseWidth"),baseHeight:side("baseHeight"),canvasWidth:side("canvasWidth"),canvasHeight:side("canvasHeight"),imageWidth:side("imageWidth"),imageHeight:side("imageHeight"),anchor:rasterRasterConfigGuardMember(row.anchor,`${at}.anchor`,["topLeft","top","topRight","left","center","right","bottomLeft","bottom","bottomRight"]),filter:rasterRasterConfigGuardMember(row.filter,`${at}.filter`,["nearest","bilinear","bicubic","lanczos"]),constrain:rasterRasterConfigGuardBoolean(row.constrain,`${at}.constrain`),pivot:rasterRasterConfigGuardMember(row.pivot,`${at}.pivot`,["topLeft","top","topRight","left","center","right","bottomLeft","bottom","bottomRight"]),constrainTransform:rasterRasterConfigGuardBoolean(row.constrainTransform,`${at}.constrainTransform`)};
+}
+
+/** 🖌️ Gradient shape, dithering and custom stops, and the tonal range of dodge and burn. */
+export interface RasterPaintTools {gradientShape:"linear"|"radial";gradientDither:boolean;gradientStops:string;tonalRange:"shadows"|"midtones"|"highlights"|"all";shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";shapeSides:number;textEdit:string}
+
+/** 🧮️ Validates the gradient and retouch settings. */
+export function parseRasterPaintTools(value:unknown,at="$"):RasterPaintTools {
+  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit"]);
+  return {gradientShape:rasterRasterConfigGuardMember(row.gradientShape,`${at}.gradientShape`,["linear","radial"]),gradientDither:rasterRasterConfigGuardBoolean(row.gradientDither,`${at}.gradientDither`),gradientStops:rasterRasterConfigGuardString(row.gradientStops,`${at}.gradientStops`,{pattern:"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"}),tonalRange:rasterRasterConfigGuardMember(row.tonalRange,`${at}.tonalRange`,["shadows","midtones","highlights","all"]),shapeKind:rasterRasterConfigGuardMember(row.shapeKind,`${at}.shapeKind`,["rectangle","roundedRectangle","ellipse","line","polygon"]),shapeSides:rasterRasterConfigGuardInteger(row.shapeSides,`${at}.shapeSides`,{minimum:3,maximum:64}),textEdit:rasterRasterConfigGuardString(row.textEdit,`${at}.textEdit`,{pattern:"^$|^(new|layer):"})};
 }

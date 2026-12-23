@@ -21,6 +21,10 @@ pub fn document_sync_json(document: &RasterSnapshot) -> String {
     if let Some(title) = &document.title {
         fields.push(("title".to_string(), semio_framework_value::DslValue::String(title.clone())));
     }
+    fields.push(("canvas".to_string(), semio_framework_value::ToValue::to_value(&document.canvas)));
+    if !document.guides.is_empty() {
+        fields.push(("guides".to_string(), semio_framework_value::DslValue::Array(document.guides.iter().map(semio_framework_value::ToValue::to_value).collect())));
+    }
     fields.push(("layers".to_string(), semio_framework_value::DslValue::Array(document.layers.iter().map(semio_framework_value::ToValue::to_value).collect())));
     semio_framework_pack_json::from_dsl_value(&semio_framework_value::DslValue::Object(fields)).to_string()
 }
@@ -98,8 +102,8 @@ pub fn raster_readonly_scene(document: &RasterSnapshot, view_mode: &str) -> semi
         selection_json: "[]".into(), hovered_id: None, active_utility: "panCanvas".into(),
         brush_size: 24.0, brush_opacity: 1.0, brush_color: "#2878dc".into(), brush_hardness: 1.0,
         paint_target: "pixels".into(), mask_value: 255, fill_tolerance: 24,
-        editing_options: semio_plugin::Paint2dEditingOptions { filter_kind: "invert".into(), filter_amount: 0.0, image_grid: semio_plugin::Paint2dImageGrid { x: 0, y: 0, width: 512, height: 512, bilinear: false } },
-        pixel_selection_json: None, view_mode: view_mode.into(), composite_viewport_json: None, lanes: Vec::new(),
+        editing_options: semio_plugin::Paint2dEditingOptions { filter_kind: "invert".into(), filter_amount: 0.0, image_grid: semio_plugin::Paint2dImageGrid { x: 0, y: 0, width: 512, height: 512, bilinear: false }, view_aids: Default::default(), paint_tools: Default::default() },
+        pixel_selection_json: None, text_edit: None, view_mode: view_mode.into(), composite_viewport_json: None, lanes: Vec::new(),
     }
 }
 

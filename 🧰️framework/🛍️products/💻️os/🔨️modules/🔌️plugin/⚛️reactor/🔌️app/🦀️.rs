@@ -728,6 +728,20 @@ pub trait PluginApp: Send + 'static {
         None
     }
 
+    /// 📎️ Advertises a declared file action that takes one picked file through the paged natural source.
+    fn file_action_capability(&self, _action: &str, _extension: &str, _media_type: &str) -> Option<(semio_plugin_decl_media::original_media::natural_source_gate::NaturalSourceDeclaration<'static>, u32)> {
+        None
+    }
+
+    /// 🧷️ Keeps the id and arguments of the file action whose source was just issued, or clears them for a plain open.
+    fn retain_file_action(&mut self, _action: Option<(String, Vec<u8>)>) {}
+
+    /// 🧷️ Whether the issued source belongs to a file action.
+    fn holds_file_action(&self) -> bool { false }
+
+    /// 📩️ Whether pages of a natural source may arrive.
+    fn accepts_natural_pages(&self) -> bool { self.natural_source_capability().is_some() || self.holds_file_action() }
+
     /// 🕊️ Reports whether the mounted natural format owner has reached terminal retirement.
     fn natural_source_format_closed(&self) -> bool { true }
 

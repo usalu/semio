@@ -1,0 +1,7 @@
+[
+  {"name":"a new colour leads","recent":["#000000"],"add":"#FF0000","expected":["#ff0000","#000000"]},
+  {"name":"a repeated colour moves to the front","recent":["#000000","#ff0000"],"add":"#ff0000","expected":["#ff0000","#000000"]},
+  {"name":"alpha is not part of a swatch","recent":[],"add":"#ff000080","expected":["#ff0000"]},
+  {"name":"text that is no colour is ignored","recent":["#000000"],"add":"red","expected":["#000000"]},
+  {"name":"the list keeps eight","recent":["#000001","#000002","#000003","#000004","#000005","#000006","#000007","#000008"],"add":"#000009","expected":["#000009","#000001","#000002","#000003","#000004","#000005","#000006","#000007"]}
+]

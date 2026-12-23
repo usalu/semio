@@ -8,11 +8,65 @@ import { RUNTIME_ASSET_CHANNELS, RUNTIME_ASSET_FILES, installRuntimeAssets, runt
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../../..");
 const canvas = join(repoRoot, "🧰️framework/🔨️modules/🖼️canvas/🔌️runtime-assets");
 const fixture = JSON.parse(readFileSync(join(canvas, "🧪️tests/🧫️fixtures/🔣️.json"), "utf8")) as { channels: { id: string; route: string; directory: string }[]; assets: { role: string; channel: string; file: string; bytes?: number }[] };
-const frameWorker = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../🎯️targets/🧊️wgpu/🎞️frame-worker/🟦️.ts"), "utf8");
 
 const page = "https://play.invalid/os/index.html";
 const payload = (file: string): Uint8Array => Uint8Array.from(Array.from(file, ch => ch.codePointAt(0)! & 255));
 const urlOf = (route: string, file: string): string => new URL(`${route}/${encodeURIComponent(file)}`, page).href;
+
+type BootStep = string;
+
+/** 🎞️ Runs the frame Worker's real `boot` once over a fake renderer module, host scope and network; the fake bootstrap closes the Worker's boot so the run ends there. */
+async function bootFrameWorker(assets: (url: string) => Response): Promise<{ steps: BootStep[]; faults: unknown[] }> {
+  const steps: BootStep[] = [];
+  const faults: unknown[] = [];
+  const served = new Set(RUNTIME_ASSET_FILES.map(({ route, file }) => urlOf(route, file)));
+  const worker = "../../🎯️targets/🧊️wgpu/🎞️frame-worker";
+  let state: typeof import("../../🎯️targets/🧊️wgpu/🎞️frame-worker/🧵️state/🟦️.ts") | undefined;
+  const fakes = {
+    self: globalThis,
+    location: { href: page, search: "" },
+    postMessage: (message: { kind: string; stage?: string }) => {
+      if (message.kind === "boot-progress") steps.push(message.stage!);
+      if (message.kind === "fault") faults.push(message);
+    },
+    fetch: async (url: string) => (served.has(url) ? assets(url) : new Response(null, { status: 404 })),
+    semioFakeRenderer: {
+      init: () => (steps.push("instantiate"), { memory: new WebAssembly.Memory({ initial: 1 }) }),
+      install: () => void steps.push("install"),
+      bootstrap: () => {
+        steps.push("bootstrap");
+        state!.setClosing(true);
+        throw new Error("fake bootstrap ends the run");
+      },
+    },
+  };
+  const previous = Object.keys(fakes).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
+  for (const [key, value] of Object.entries(fakes)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  try {
+    state = await import(`${worker}/🧵️state/🟦️.ts`) as NonNullable<typeof state>;
+    const { boot } = (await import(`${worker}/🔌️boot-and-plugins/🟦️.ts`)) as typeof import("../../🎯️targets/🧊️wgpu/🎞️frame-worker/🔌️boot-and-plugins/🟦️.ts");
+    await boot({
+      kind: "boot",
+      lifecycle: 1,
+      bindingsModuleUrl: join(dirname(fileURLToPath(import.meta.url)), "🧫️fixtures/🎞️fake-renderer/🟦️.ts"),
+      bindingsWasmUrl: "https://play.invalid/renderer.wasm",
+      descriptor: { pluginVariant: "none" },
+      storage: {},
+      appearance: { preference: "system", systemDark: false },
+      platform: "other",
+      locale: "en",
+      catalog: { version: 1, targets: [], hosts: [], playgrounds: [] },
+      plugins: [],
+      pluginRegistrySelection: "all",
+    } as unknown as Parameters<typeof boot>[0]);
+    if (state.pendingFault) faults.push(state.pendingFault.detail);
+    state.setClosing(false);
+    state.setLifecycle(0);
+  } finally {
+    for (const [key, descriptor] of previous) descriptor ? Object.defineProperty(globalThis, key, descriptor) : Reflect.deleteProperty(globalThis, key);
+  }
+  return { steps, faults };
+}
 
 describe("runtime asset delivery to the wgpu renderer", () => {
   it("names exactly the Rust port's seven assets, in catalog order, and every file that is checked in exists with the fixture's size", () => {
@@ -74,17 +128,19 @@ describe("runtime asset delivery to the wgpu renderer", () => {
     for (const channel of RUNTIME_ASSET_CHANNELS) expect(existsSync(join(repoRoot, channel.directory)) || channel.id === "icon-pack", channel.id).toBe(true);
   });
 
-  it("keeps booting, and says why, when the assets cannot be fetched", () => {
-    expect(frameWorker).toMatch(/catch \(error\) \{\s+if \(closed \|\| closing\) throw error;\s+progress\(`runtime-assets-fault: /u);
+  it("keeps booting, and says why, when the assets cannot be fetched", async () => {
+    const { steps, faults } = await bootFrameWorker(() => new Response("no", { status: 404 }));
+    const reported = steps.findIndex(step => step.startsWith("runtime-assets-fault: runtime-assets: 404"));
+    expect(reported, [...steps, ...faults].join(" | ")).toBeGreaterThan(-1);
+    expect(steps.indexOf("bootstrap"), steps.join(" | ")).toBeGreaterThan(reported);
+    expect(steps).not.toContain("install");
+    expect(faults).toEqual([]);
   });
 
-  it("boots the renderer wasm, then installs the assets, then calls the renderer bootstrap that first resolves an icon", () => {
-    const instantiate = frameWorker.indexOf("await instantiateRendererWasm(loaded, message.bindingsWasmUrl)");
-    const install = frameWorker.indexOf("installRuntimeAssets(loaded, scope.location.href");
-    const bootstrap = frameWorker.indexOf("loaded.semioWgpuWorkerBootstrap!(");
-    expect(instantiate).toBeGreaterThan(-1);
-    expect(install).toBeGreaterThan(instantiate);
-    expect(bootstrap).toBeGreaterThan(install);
-    expect(frameWorker.indexOf("installRuntimeAssets(loaded")).toBe(frameWorker.lastIndexOf("installRuntimeAssets(loaded"));
+  it("boots the renderer wasm, then installs the assets, then calls the renderer bootstrap that first resolves an icon", async () => {
+    const { steps, faults } = await bootFrameWorker(() => new Response(new Uint8Array(1)));
+    expect(steps.filter(step => ["instantiate", "install", "bootstrap"].includes(step)), steps.join(" | ")).toEqual(["instantiate", "install", "bootstrap"]);
+    expect(steps.some(step => step.startsWith("runtime-assets-fault"))).toBe(false);
+    expect(faults).toEqual([]);
   });
 });

@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/pixels/resample/component.json",
+  "title": "ResampleRequestV1",
+  "description": "Resize, free transform or re-anchor RGBA8 pixels, one destination window at a time. A matrix [a, b, c, d, e, f] maps source pixel space to destination pixel space: x' = a x + c y + e, y' = b x + d y + f. Pixel centres are at half-integers.",
+  "oneOf": [{ "$ref": "#/$defs/ResizeV1" }, { "$ref": "#/$defs/TransformV1" }, { "$ref": "#/$defs/CanvasV1" }],
+  "x-semio-admission": { "maxSide": 16384, "maxPixels": 67108864, "maxResizeReduction": 64, "maxTransformFootprint": 16, "minScale": 0.001, "maxScale": 1000, "maxSkewDegrees": 85 },
+  "$defs": {
+    "FilterV1": { "enum": ["nearest", "bilinear", "bicubic", "lanczos3"] },
+    "SampleKindV1": { "enum": ["pixels", "mask"] },
+    "AnchorV1": { "enum": ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"] },
+    "Side": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "Coordinate": { "type": "number", "minimum": -1000000, "maximum": 1000000 },
+    "Scale": { "type": "number", "minimum": -1000, "maximum": 1000 },
+    "Skew": { "type": "number", "minimum": -85, "maximum": 85 },
+    "RectV1": { "type": "object", "additionalProperties": false, "required": ["x", "y", "width", "height"], "properties": { "x": { "type": "integer" }, "y": { "type": "integer" }, "width": { "$ref": "#/$defs/Side" }, "height": { "$ref": "#/$defs/Side" } } },
+    "MatrixV1": { "type": "array", "items": { "type": "number" }, "minItems": 6, "maxItems": 6 },
+    "ControlsV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pivotX", "pivotY", "translateX", "translateY", "scaleX", "scaleY", "rotationDegrees", "skewXDegrees", "skewYDegrees", "flipHorizontal", "flipVertical", "constrainProportions"],
+      "properties": {
+        "pivotX": { "$ref": "#/$defs/Coordinate" },
+        "pivotY": { "$ref": "#/$defs/Coordinate" },
+        "translateX": { "$ref": "#/$defs/Coordinate" },
+        "translateY": { "$ref": "#/$defs/Coordinate" },
+        "scaleX": { "$ref": "#/$defs/Scale" },
+        "scaleY": { "$ref": "#/$defs/Scale" },
+        "rotationDegrees": { "type": "number", "minimum": -36000, "maximum": 36000 },
+        "skewXDegrees": { "$ref": "#/$defs/Skew" },
+        "skewYDegrees": { "$ref": "#/$defs/Skew" },
+        "flipHorizontal": { "type": "boolean" },
+        "flipVertical": { "type": "boolean" },
+        "constrainProportions": { "type": "boolean" }
+      }
+    },
+    "ResizeV1": { "type": "object", "additionalProperties": false, "required": ["operation", "width", "height", "filter"], "properties": { "operation": { "const": "resize" }, "width": { "$ref": "#/$defs/Side" }, "height": { "$ref": "#/$defs/Side" }, "filter": { "$ref": "#/$defs/FilterV1" } } },
+    "TransformV1": { "type": "object", "additionalProperties": false, "required": ["operation", "matrix", "filter"], "properties": { "operation": { "const": "transform" }, "matrix": { "$ref": "#/$defs/MatrixV1" }, "filter": { "$ref": "#/$defs/FilterV1" } } },
+    "CanvasV1": { "type": "object", "additionalProperties": false, "required": ["operation", "width", "height", "anchor"], "properties": { "operation": { "const": "canvas" }, "width": { "$ref": "#/$defs/Side" }, "height": { "$ref": "#/$defs/Side" }, "anchor": { "$ref": "#/$defs/AnchorV1" } } }
+  }
+}

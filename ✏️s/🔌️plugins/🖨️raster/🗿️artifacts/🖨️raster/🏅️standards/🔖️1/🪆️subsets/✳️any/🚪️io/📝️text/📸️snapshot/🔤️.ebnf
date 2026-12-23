@@ -6,8 +6,12 @@ document = artifact mark, { field } ;
 field = 'schema', '=', text
       | 'id', '=', text
       | 'title', '=', text
+      | 'canvas', '{', { canvas field }, '}'
+      | 'guides', '=', '[', { guide row }, ']'
       | 'layers', '=', '[', { text }, ']'
       | 'assets', '=', '[', { asset row }, ']' ;
+canvas field = ( 'x' | 'y' | 'width' | 'height' ), '=', value ;
+guide row = '{', 'axis', '=', text, 'position', '=', value, '}' ;
 asset row = asset field, { asset field } ;
 asset field = 'key', '=', text
             | 'child', '=', child handle

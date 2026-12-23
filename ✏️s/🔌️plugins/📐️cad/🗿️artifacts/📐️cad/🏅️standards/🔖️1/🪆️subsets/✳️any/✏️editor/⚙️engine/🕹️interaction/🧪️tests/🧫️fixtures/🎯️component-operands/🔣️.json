@@ -1,0 +1,10 @@
+{
+  "$comment": "A picked face or edge of a box solid as a tool operand. Areas and lengths are the arithmetic of the extent; face and edge order is not part of the contract, so measures compare sorted.",
+  "box": { "id": "box.one", "extent": [2.0, 3.0, 4.0], "origin": [1.0, 1.0, 0.0] },
+  "faceAreas": [6.0, 6.0, 8.0, 8.0, 12.0, 12.0],
+  "edgeLengths": [2.0, 2.0, 2.0, 2.0, 3.0, 3.0, 3.0, 3.0, 4.0, 4.0, 4.0, 4.0],
+  "owners": [
+    { "ids": ["box.one.face.0", "box.one.face.1", "box.one.edge.3"], "objects": ["box.one"] },
+    { "ids": ["box.one", "other.face.0"], "objects": ["box.one", "other.face.0"] }
+  ]
+}

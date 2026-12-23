@@ -8,7 +8,7 @@ impl DagSelectionSource for DagHost {
     }
     fn selection_candidate_id(&self,domain:DagSelectionDomain,index:usize)->Option<&str>{
         match domain {
-            DagSelectionDomain::Nodes=>{let id=u64::try_from(index.checked_add(1)?).ok()?;(self.graph.node_id_map.get(&id)==Some(&index)&&self.graph.engine.selection.node_ids.contains(&id)).then(||self.graph.host_snapshot.nodes.get(index).map(|node|node.id.as_str())).flatten()},
+            DagSelectionDomain::Nodes=>{let id=self.graph.engine_node_id_for_index(index)?;(self.graph.node_id_map.get(&id)==Some(&index)&&self.graph.engine.selection.node_ids.contains(&id)).then(||self.graph.host_snapshot.nodes.get(index).map(|node|node.id.as_str())).flatten()},
             DagSelectionDomain::Edges=>self.graph.edge_engine_ids.get(index).and_then(|id|*id).filter(|id|self.graph.engine.selection.edge_ids.contains(id)).and_then(|_|self.graph.host_snapshot.edges.get(index).map(|edge|edge.id.as_str())),
         }
     }
@@ -30,6 +30,39 @@ pub struct DagHost {
     pub notes: DagNotesState,
 }
 
+/// 🪢️ A new wire released on nothing: where it starts, where it ends and what the other end has to take.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DagWireDrop {
+    pub node: String,
+    pub port: String,
+    pub direction: DagPortSide,
+    pub x: f64,
+    pub y: f64,
+    pub screen_x: f64,
+    pub screen_y: f64,
+    pub value_types: Vec<String>,
+}
+
+impl DagWireDrop {
+    /// 🧾️ The wire shape of `semio.dag.wire-drop/v1`.
+    pub fn to_json(&self) -> String {
+        let direction = match self.direction {
+            DagPortSide::Input => "input",
+            DagPortSide::Output => "output",
+        };
+        semio_framework_pack_json::to_string(&semio_framework_pack_json::object([
+            ("node".to_string(), Value::from(self.node.clone())),
+            ("port".to_string(), Value::from(self.port.clone())),
+            ("direction".to_string(), Value::from(direction.to_string())),
+            ("x".to_string(), Value::from(self.x)),
+            ("y".to_string(), Value::from(self.y)),
+            ("screenX".to_string(), Value::from(self.screen_x)),
+            ("screenY".to_string(), Value::from(self.screen_y)),
+            ("valueTypes".to_string(), Value::Array(self.value_types.iter().map(|kind| Value::from(kind.clone())).collect())),
+        ]))
+    }
+}
+
 /// 🧩️ DagHost pointer component: widget drag, ghost node, pending click intents and the last pointer down.
 pub struct DagPointerState {
     pub widget_drag: Option<usize>,
@@ -38,6 +71,7 @@ pub struct DagPointerState {
     pub pending_cluster_explode: Option<String>,
     pub pending_export_click: Option<String>,
     pub pending_open_instance_id: Option<String>,
+    pub pending_wire_drop: Option<DagWireDrop>,
     pub last_pointer_down_at_ms: f64,
     pub last_pointer_down_world: (f64, f64),
     pub last_pointer_down_node_id: Option<String>,

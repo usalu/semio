@@ -2,6 +2,7 @@
 //! model findings cover what belongs to no storey: spatial structure, elements on missing storeys, openings of missing hosts, type materials,
 //! orphaned properties and ids used twice.
 
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::AnnotationHost;
 use crate::standards::v1::subsets::any::schema::inferences::diagnostics::{Diagnostic, DiagnosticCode};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{OpeningKind, TopConstraint};
@@ -182,10 +183,10 @@ impl ReferenceView {
         stray.extend(placed(snapshot.components.iter().map(|(id, row)| (id, &row.storey)).collect()));
         stray.extend(placed(snapshot.mep_elements.iter().map(|(id, row)| (id, &row.storey)).collect()));
         stray.extend(placed(snapshot.spaces.iter().map(|(id, row)| (id, &row.storey)).collect()));
-        stray.extend(placed(snapshot.dimensions.iter().map(|(id, row)| (id, &row.storey)).collect()));
-        stray.extend(placed(snapshot.tags.iter().map(|(id, row)| (id, &row.storey)).collect()));
-        stray.extend(placed(snapshot.text_notes.iter().map(|(id, row)| (id, &row.storey)).collect()));
-        stray.extend(placed(snapshot.leaders.iter().map(|(id, row)| (id, &row.storey)).collect()));
+        stray.extend(placed(snapshot.dimensions.iter().filter_map(|(id, row)| match &row.on { AnnotationHost::Storey { storey } => Some((id, storey)), AnnotationHost::View { .. } => None }).collect()));
+        stray.extend(placed(snapshot.tags.iter().filter_map(|(id, row)| match &row.on { AnnotationHost::Storey { storey } => Some((id, storey)), AnnotationHost::View { .. } => None }).collect()));
+        stray.extend(placed(snapshot.text_notes.iter().filter_map(|(id, row)| match &row.on { AnnotationHost::Storey { storey } => Some((id, storey)), AnnotationHost::View { .. } => None }).collect()));
+        stray.extend(placed(snapshot.leaders.iter().filter_map(|(id, row)| match &row.on { AnnotationHost::Storey { storey } => Some((id, storey)), AnnotationHost::View { .. } => None }).collect()));
         let layers = |rows: Vec<(&String, &Vec<semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Layer>)>| rows.into_iter().map(|(id, layers)| (id.clone(), layers.iter().map(|layer| layer.material.clone()).collect::<Vec<_>>())).collect::<Vec<_>>();
         let mut layered: BTreeMap<String, Vec<String>> = BTreeMap::new();
         layered.extend(layers(snapshot.wall_types.iter().map(|(id, kind)| (id, &kind.layers)).collect()));

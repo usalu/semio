@@ -514,9 +514,9 @@ async fn every_registered_failed_load_body_uses_the_requested_locale() {
     }
 }
 
-/// 📤️ Export publishes a shell download without destructive content or approval semantics.
+/// 📤️ Export writes a file outside the artifact history, so an agent has to ask a person first.
 #[test]
-fn export_mesh_manifest_preserves_non_destructive_shell_policy() {
+fn export_mesh_manifest_asks_before_writing_a_user_file() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("fixtures/export-metadata.json")).unwrap();
     let definition = create_lowpoly_app();
     for row in fixture["actions"].as_array().unwrap() {
@@ -527,8 +527,8 @@ fn export_mesh_manifest_preserves_non_destructive_shell_policy() {
         let approval: semio_framework::ApprovalMode = serde_json::from_value(row["approval"].clone()).unwrap();
         for (declared_kind, semantics) in declared {
             assert_eq!(declared_kind, kind, "{id} must remain a shell-only operation");
-            assert_eq!(semantics.effects.destructive, row["destructive"].as_bool().unwrap(), "{id} must preserve user content");
-            assert_eq!(semantics.policy.approval, approval, "{id} must not request destructive approval");
+            assert_eq!(semantics.effects.destructive, row["destructive"].as_bool().unwrap(), "{id} must be declared destructive");
+            assert_eq!(semantics.policy.approval, approval, "{id} must request destructive approval");
         }
     }
 }

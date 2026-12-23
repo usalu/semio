@@ -7,7 +7,7 @@ fn spans(rows:Vec<RasterSelectionSpan>)->crate::selection::RasterSelectionSpans{
 fn retire<T:semio_framework_value::retirement::RetireOwned>(value:T){let mut fixture=OriginalWorkFixture::new();fixture.retire_owned(value,OriginalWorkFixture::stock());fixture.finish();}
 
 fn wallet()->RetainedCloneGrant{RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:128*1024*1024,maximum_release_bytes:128*1024*1024,maximum_depth:128}}
-fn document(width:u32,height:u32)->RasterSnapshot{RasterSnapshot {schema:"raster.document".into(),id:"selection".into(),title:None,layers:vec![RasterLayerNode::Pixel {id:"p".into(),name:"Pixels".into(),visible:true,locked:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(width),height:Some(height),image_key:None}],assets:RasterOwnedMap::new()}}
+fn document(width:u32,height:u32)->RasterSnapshot{RasterSnapshot {schema:"raster.document".into(),id:"selection".into(),title:None,canvas:Default::default(),guides:Vec::new(),layers:vec![RasterLayerNode::Pixel {id:"p".into(),name:"Pixels".into(),visible:true,locked:false,clipping:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(width),height:Some(height),image_key:None, content: None}],assets:RasterOwnedMap::new()}}
 fn config(width:u32,height:u32)->RasterConfig{RasterConfig {pixel_selection:Some(RasterPixelSelection {layer_id:"p".into(),target:"pixels".into(),width,height,spans:spans(vec![RasterSelectionSpan {start:0,length:width*height,coverage:128}])}),..Default::default()}}
 fn request(method:&str,mode:&str,path:&str,width:u32,height:u32)->SelectPixels{SelectPixels {layer_id:"p".into(),target:"pixels".into(),expected_image_key:None,width,height,method:method.into(),mode:mode.into(),path:path.into()}}
 fn advance(caller:&mut OriginalWorkFixture,work:&mut SelectPixelsWork,base:&RasterSnapshot,config:&RasterConfig)->Result<bool,OriginalTurnFailure>{
@@ -265,7 +265,7 @@ fn finish(work:&mut SelectPixelsWork,base:&RasterSnapshot,config:&RasterConfig)-
 
 #[test]
 fn refinement_commands_match_neutral_vectors_and_undo_restores_the_prior_selection(){
-    use protocol::Mutation;
+    use protocol::ColdMutation;
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../🧬️schema/🎯️selection/🪄️refinement/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let width=fixture["width"].as_u64().unwrap() as u32;let height=fixture["height"].as_u64().unwrap() as u32;
     let rows=|value:&serde_json::Value|serde_json::from_value::<Vec<[u32;3]>>(value.clone()).unwrap();

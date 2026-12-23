@@ -9,7 +9,7 @@ extern crate semio_framework_schema as schema;
 
 use semio_framework_pixels::editing::{paint_stroke_in_place, validate_extent, PixelAlphaBrush, PixelBrush, PixelOperation};
 use semio_framework_pixels::RasterImage;
-use semio_s_artifact_raster_raster_model::RasterLayerMask;
+use semio_s_artifact_raster_raster_model::{RasterCanvas, RasterGuide, RasterLayerMask};
 use semio_s_artifact_raster_raster_model::RasterTransform;
 use semio_s_artifact_raster_raster_model::semio_image_from_rgba8;
 use semio_s_artifact_raster_raster_model::layer_protection;
@@ -32,6 +32,12 @@ pub struct RasterDiff {
     pub id: Option<String>,
     #[state(artifact)]
     pub title: Option<Option<String>>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub canvas: Option<RasterCanvas>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub guides: Option<Vec<RasterGuide>>,
     #[state(artifact)]
     pub layers: Option<RasterLayersDelta>,
     #[state(artifact)]

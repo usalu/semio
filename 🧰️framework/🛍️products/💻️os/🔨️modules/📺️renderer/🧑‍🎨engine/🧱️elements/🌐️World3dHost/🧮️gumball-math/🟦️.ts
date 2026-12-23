@@ -198,8 +198,8 @@ function worldGumballPump(gesture: WorldGumballGesture): WorldGumballStepResult 
  * the handle. Live: every pose reported while no tick is in flight dispatches the delta from the pose the last tick
  * reached as `phase: "stream"` (one in flight, the newest pose wins; a cumulative gesture sends the delta from the grab pose instead, the identity delta when the pose came back to it), the release dispatches the remaining tail as
  * `phase: "commit"` (the identity delta of the handle's verb when the tail moved nothing), and a host cancel after a
- * streamed tick dispatches the verb's identity delta with `phase: "abort"` + `reason` and swallows the rest of the drag.
- * The targets are the ones pinned at the grab, never the selection as it stands later. */
+ * streamed tick dispatches the verb's identity delta with `phase: "abort"` + `reason` and swallows the rest of the drag;
+ * any other cancel leaves the gesture as it was. The targets are the ones pinned at the grab, never the selection as it stands later. */
 export function worldGumballStep(gesture: WorldGumballGesture, event: WorldGumballEvent): WorldGumballStepResult {
   switch (event.kind) {
     case "start":
@@ -219,8 +219,8 @@ export function worldGumballStep(gesture: WorldGumballGesture, event: WorldGumba
       return { gesture: idle, ...worldGumballDelta(gesture.transformMode, gesture.targets ?? event.targets, event.handle, from, event.after, gesture.live ? "commit" : undefined) };
     }
     case "cancel": {
-      const aborted = { ...WORLD_GUMBALL_IDLE, live: gesture.live, aborted: true, inFlight: gesture.inFlight };
-      if (!gesture.live || !gesture.streamed || !gesture.handle || !gesture.targets) return { gesture: aborted, dispatch: null };
+      if (!gesture.live || !gesture.streamed || !gesture.handle || !gesture.targets) return { gesture, dispatch: null };
+      const aborted = { ...WORLD_GUMBALL_IDLE, live: true, aborted: true, inFlight: gesture.inFlight };
       const verb = gumballIdentityDelta(gesture.transformMode, { mode: gesture.targets.mode, ids: [...gesture.targets.ids] }, gesture.handle);
       return { gesture: aborted, dispatch: { action: verb.action, args: { ...verb.args, phase: "abort", reason: event.reason } } };
     }

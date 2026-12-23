@@ -1,0 +1,250 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/gradient-fill/schema.json",
+  "title": "GradientFill",
+  "x-semio-inverse-rows": {
+    "bounded": 4
+  },
+  "description": "One linear or radial gradient over a layer's pixels or into its mask, clipped to a pixel selection; a gradient that changes no pixel is `mutation.no-op`.",
+  "x-semio-invariant": [
+    {
+      "id": "ordered-selection-runs",
+      "description": {
+        "en": "Selection runs are ordered by their first pixel and do not overlap.",
+        "de": "Auswahlläufe sind nach ihrem ersten Pixel geordnet und überlappen nicht."
+      }
+    }
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "layerId",
+    "target",
+    "gradient",
+    "selection"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "gradientFill"
+    },
+    "layerId": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Layer",
+          "de": "Ebene"
+        },
+        "description": {
+          "en": "Layer",
+          "de": "Ebene"
+        },
+        "group": "target",
+        "order": 0
+      }
+    },
+    "target": {
+      "enum": [
+        "pixels",
+        "mask"
+      ],
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Target",
+          "de": "Ziel"
+        },
+        "description": {
+          "en": "Target",
+          "de": "Ziel"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "gradient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shape",
+        "start",
+        "end",
+        "stops",
+        "dither",
+        "opacity"
+      ],
+      "properties": {
+        "shape": {
+          "enum": [
+            "linear",
+            "radial"
+          ]
+        },
+        "start": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": -16384,
+            "maximum": 32768
+          }
+        },
+        "end": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": -16384,
+            "maximum": 32768
+          }
+        },
+        "stops": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "at",
+              "color"
+            ],
+            "properties": {
+              "at": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 65536
+              },
+              "color": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                }
+              }
+            }
+          }
+        },
+        "dither": {
+          "type": "boolean"
+        },
+        "opacity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Gradient",
+          "de": "Verlauf"
+        },
+        "description": {
+          "en": "Shape, end points in pixels, colour stops, dithering and opacity.",
+          "de": "Form, Endpunkte in Pixeln, Farbstufen, Dithering und Deckkraft."
+        },
+        "group": "gradient",
+        "order": 20
+      }
+    },
+    "selection": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "title": "RasterSelectionSpan",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "start",
+          "length",
+          "coverage"
+        ],
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16777215,
+            "x-semio-ui": {
+              "widget": "stepper",
+              "role": "value",
+              "label": {
+                "en": "First pixel",
+                "de": "Erstes Pixel"
+              },
+              "description": {
+                "en": "Row-major index of the run's first pixel.",
+                "de": "Zeilenweiser Index des ersten Pixels des Laufs."
+              },
+              "step": 1,
+              "precision": 0,
+              "order": 10
+            }
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16777216,
+            "x-semio-ui": {
+              "widget": "stepper",
+              "role": "value",
+              "label": {
+                "en": "Pixels",
+                "de": "Pixel"
+              },
+              "description": {
+                "en": "How many consecutive pixels the run covers.",
+                "de": "Wie viele aufeinanderfolgende Pixel der Lauf abdeckt."
+              },
+              "step": 1,
+              "precision": 0,
+              "order": 20
+            }
+          },
+          "coverage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "x-semio-ui": {
+              "widget": "slider",
+              "role": "value",
+              "label": {
+                "en": "Coverage",
+                "de": "Abdeckung"
+              },
+              "description": {
+                "en": "How strongly the run is selected, out of 255.",
+                "de": "Wie stark der Lauf ausgewählt ist, von 255."
+              },
+              "step": 1,
+              "precision": 0,
+              "order": 30
+            }
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Selection",
+          "de": "Auswahl"
+        },
+        "description": {
+          "en": "The pixel selection the change is clipped to, as ordered disjoint runs; none changes the whole image.",
+          "de": "Die Pixelauswahl, auf die die Änderung beschränkt ist, als geordnete disjunkte Läufe; ohne Auswahl wird das ganze Bild geändert."
+        },
+        "group": "selection",
+        "order": 30
+      }
+    }
+  }
+}

@@ -3,8 +3,9 @@ import type { Vec3 } from "@semio-tech/framework/3d";
 import { AnchorAttachment, AnchorRecord, AnchorRef, EdgeRef, FaceRef, SolidRef, VertexRecord, VertexRef, WireRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { assertActionAvailableInModelDefinition } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-ownership";
-import { Expr, ExprEnv, evalExpr } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
+import { Expr, ExprEnv, evalExpr, vec3OrNull } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
 import { InteractionEvent, SelectionTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
+import { admitCommitParams, refuseUnsupported, transformPoint } from "../../🗿️artifact/🏃️interaction-runtime/🎚️commit-params/🟦️.ts";
 import { capabilityActionSpecJson, ensureTypologyObjectFromCreateDiff } from "../../🧬️typology/🟦️.ts";
 import { EMPTY_MODEL_DIFF, ModelDiff, SpatialKernel, SpatialPreviewKernel, isEmptyModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { dataLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
@@ -126,16 +127,82 @@ function transformDiff(params: Record<string, unknown>, ctx: { readonly model: M
   const to = ctx.preview.constrainMovePoint(from, rawTo, String(params.moveMode ?? params.mode ?? "free"), vec3Param(params, "cplaneNormal", [0, 0, 1]));
   const delta = ctx.preview.vec3Sub(to, from);
   if (copy) {
+    const offsets = (Array.isArray(params.offsets) ? params.offsets : [delta]) as readonly Vec3[];
     const ids = collectTargetVertices(ctx.model, targets);
     const added: VertexRecord[] = [];
     for (const id of ids) {
       const v = ctx.model.vertices[id];
       if (!v) continue;
-      added.push({ id: `${id}-copy-${Math.random().toString(36).slice(2, 8)}` as VertexRef, position: ctx.preview.vec3Add(v.position, delta) });
+      for (const offset of offsets) added.push({ id: `${id}-copy-${Math.random().toString(36).slice(2, 8)}` as VertexRef, position: ctx.preview.vec3Add(v.position, offset) });
     }
     return added.length ? { vertices: { added } } : EMPTY_MODEL_DIFF;
   }
   return selectionTargetsPointTransformDiff(ctx.model, targets, (point) => ctx.preview.vec3Add(point, delta));
+}
+
+function geometricTransform(action: string, params: Record<string, unknown>, ctx: { readonly model: Model }): ActionResult {
+  const admitted = admitCommitParams(action, params);
+  const targets = parseSelectionTargetsFromUnknown(params.targets);
+  if (admitted.keepOriginal !== true) return { diff: vertexPositionsTransformDiff(ctx.model, targets, (point) => transformPoint(action, admitted, point)) };
+  const added: VertexRecord[] = [];
+  for (const id of collectTargetVertices(ctx.model, targets)) {
+    const vertex = ctx.model.vertices[id];
+    if (vertex) added.push({ id: `${id}-copy-${Math.random().toString(36).slice(2, 8)}` as VertexRef, position: transformPoint(action, admitted, vertex.position) });
+  }
+  return { diff: added.length ? { vertices: { added } } : EMPTY_MODEL_DIFF };
+}
+
+function curveAction(action: "curve.controlPoint" | "curve.interpolate", params: Record<string, unknown>, ctx: { readonly preview: SpatialPreviewKernel }): ActionResult {
+  const admitted = admitCommitParams(action, params);
+  if (admitted.closed === true) refuseUnsupported("closed B-splines", "geschlossene B-Splines");
+  const poles = admitted.points as readonly Vec3[];
+  const through = action === "curve.interpolate";
+  const curve = ctx.preview.nurbsCurveFromPoles(poles, through, through ? undefined : (admitted.degree as number));
+  if (!curve || curve.kind !== "nurbs") return { diff: EMPTY_MODEL_DIFF };
+  const tag = Math.random().toString(36).slice(2, 10);
+  const start: VertexRecord = { id: `curve-${tag}-a` as VertexRef, position: poles[0]! };
+  const end: VertexRecord = { id: `curve-${tag}-b` as VertexRef, position: poles.at(-1)! };
+  const edge = { id: `curve-${tag}-e` as EdgeRef, vertexIds: [start.id, end.id], curve };
+  return { diff: { vertices: { added: [start, end] }, edges: { added: [edge] }, wires: { added: [{ id: `curve-${tag}-w` as WireRef, edgeIds: [edge.id] }] } } };
+}
+
+type WireRecord = { readonly id: string; readonly edges?: readonly string[] };
+
+function sectionWires(records: readonly WireRecord[], model: Model): { readonly model: Model; readonly ids: readonly string[]; readonly added: readonly { id: WireRef; edgeIds: EdgeRef[] }[] } {
+  const added: { id: WireRef; edgeIds: EdgeRef[] }[] = [];
+  const ids = records.map((record) => {
+    const known = model.wires[record.id as WireRef];
+    const edgeIds = [...(record.edges ?? known?.edgeIds ?? [record.id])] as EdgeRef[];
+    if (edgeIds.some((id) => model.edges[id]?.curve)) refuseUnsupported("surfaces through curved edges", "Flächen durch gekrümmte Kanten");
+    if (known && known.edgeIds.length === edgeIds.length) return record.id;
+    const wire = { id: `section-wire-${record.id}` as WireRef, edgeIds };
+    added.push(wire);
+    return wire.id;
+  });
+  const extended = added.length ? Object.assign(new Model(), model, { wires: { ...model.wires, ...Object.fromEntries(added.map((wire) => [wire.id, wire])) } }) : model;
+  return { model: extended, ids, added };
+}
+
+async function sectionSurface(commandId: "surface.loft" | "surface.sweep1", records: readonly WireRecord[], ctx: { readonly kernel: SpatialKernel; readonly model: Model }): Promise<ActionResult> {
+  if (!ctx.kernel.executeCommandDiff) return { diff: EMPTY_MODEL_DIFF };
+  const { model, ids, added } = sectionWires(records, ctx.model);
+  const curves = ids.map((id) => ({ kind: "wire", id }));
+  const { diff } = await ctx.kernel.executeCommandDiff(commandId, commandId === "surface.loft" ? { curves, model } : { targets: { rail: curves[0] }, sections: curves.slice(1), model });
+  return { diff: added.length && diff && !isEmptyModelDiff(diff) ? { ...diff, wires: { added: [...added] } } : (diff ?? EMPTY_MODEL_DIFF) };
+}
+
+async function loftAction(params: Record<string, unknown>, ctx: { readonly kernel: SpatialKernel; readonly model: Model }): Promise<ActionResult> {
+  const admitted = admitCommitParams("surface.loft", params);
+  if (admitted.closed === true) refuseUnsupported("closed lofts", "geschlossene Lofts");
+  if (admitted.ruled === true) refuseUnsupported("ruled lofts", "geradflächige Lofts");
+  return sectionSurface("surface.loft", params.sections as readonly WireRecord[], ctx);
+}
+
+async function sweepAction(params: Record<string, unknown>, ctx: { readonly kernel: SpatialKernel; readonly model: Model }): Promise<ActionResult> {
+  admitCommitParams("surface.sweep1", params);
+  const sections = params.sections as readonly WireRecord[];
+  if (sections.length > 1) refuseUnsupported("sweeps through several sections", "Sweeps durch mehrere Profile");
+  return sectionSurface("surface.sweep1", [params.rail as WireRecord, ...sections], ctx);
 }
 
 function anchorAction(params: Record<string, unknown>, ctx: { readonly model: Model; readonly preview: SpatialPreviewKernel }): ActionResult {
@@ -185,13 +252,12 @@ function modelDefinitionActionCapabilityDefs(): readonly ActionDef[] {
       id: "command.assignExtrusionDistance",
       run: (params) => {
         const bag = (params.__context as Record<string, unknown>) ?? {};
-        const origin = vec3Param(bag, "origin", vec3Param(bag, "prevPoint", [0, 0, 0]));
-        const cursor = vec3Param(bag, "cursor", origin);
+        const origin = vec3Param(bag, "origin", [0, 0, 0]);
         const direction = vec3Param(bag, "direction", [0, 0, 1]);
-        const len = Math.hypot(direction[0], direction[1], direction[2]) || 1;
-        const dir: Vec3 = [direction[0] / len, direction[1] / len, direction[2] / len];
-        const delta = [cursor[0] - origin[0], cursor[1] - origin[1], cursor[2] - origin[2]] as Vec3;
-        const distance = Math.abs(delta[0] * dir[0] + delta[1] * dir[1] + delta[2] * dir[2]);
+        const point = vec3OrNull((bag.points as Record<string, unknown> | undefined)?.distancePoint);
+        if (!point) return { diff: EMPTY_MODEL_DIFF };
+        const length = Math.hypot(direction[0], direction[1], direction[2]) || 1;
+        const distance = [0, 1, 2].reduce((sum, axis) => sum + ((point[axis]! - origin[axis]!) * direction[axis]!) / length, 0);
         return { diff: EMPTY_MODEL_DIFF, patch: { set: { distance } }, data: distance };
       },
     },
@@ -214,17 +280,8 @@ function modelDefinitionActionCapabilityDefs(): readonly ActionDef[] {
         const field = String(params.field ?? "targets");
         const ctx = (params.__context as Record<string, unknown>) ?? {};
         const event = params.__event as InteractionEvent | undefined;
-        const key = params.key != null ? String(params.key) : null;
         const incoming = parseSelectionTargetsFromUnknown(params.targets ?? []);
         const modifiers = (event?.modifiers ?? params.modifiers ?? {}) as InteractionEventModifiers;
-        if (key) {
-          const cur = ctx[field];
-          const base = cur && typeof cur === "object" && !Array.isArray(cur) ? { ...(cur as Record<string, unknown>) } : {};
-          const current = parseSelectionTargetsFromUnknown(base[key] ?? []);
-          const merged = selectionTargetsWithMode(current, incoming, modifiers);
-          base[key] = merged;
-          return { diff: EMPTY_MODEL_DIFF, patch: { set: { [field]: base } }, data: { targets: merged } };
-        }
         const current = parseSelectionTargetsFromUnknown(ctx[field] ?? params.current ?? []);
         const merged = selectionTargetsWithMode(current, incoming, modifiers);
         return { diff: EMPTY_MODEL_DIFF, patch: { set: { [field]: merged } }, data: { targets: merged } };
@@ -257,7 +314,8 @@ function modelDefinitionActionCapabilityDefs(): readonly ActionDef[] {
         const targets = parseSelectionTargetsFromUnknown(params.targets ?? bag.targets ?? []);
         const center = selectionTargetsCenter(ctx.model, targets, ctx.preview);
         if (!center) return { diff: EMPTY_MODEL_DIFF };
-        return { diff: EMPTY_MODEL_DIFF, patch: { set: { [field]: center } }, data: center };
+        const points = bag.points && typeof bag.points === "object" && !Array.isArray(bag.points) ? { points: { ...(bag.points as Record<string, unknown>), [field]: center } } : {};
+        return { diff: EMPTY_MODEL_DIFF, patch: { set: { [field]: center, ...points } }, data: center };
       },
     },
     {
@@ -296,30 +354,16 @@ function modelDefinitionActionCapabilityDefs(): readonly ActionDef[] {
     ),
     { id: "transform.move", run: (params, ctx) => ({ diff: transformDiff(params, ctx, false) }) },
     { id: "transform.copy", run: (params, ctx) => ({ diff: transformDiff(params, ctx, true) }) },
-    {
-      id: "transform.rotate",
-      run: (params, ctx) => {
-        const targets = parseSelectionTargetsFromUnknown(params.targets ?? params.selection ?? params.seedTargets);
-        const map = ctx.preview.transformPointsForPreviewKind("rotate-preview", params);
-        return { diff: vertexPositionsTransformDiff(ctx.model, targets, map) };
-      },
-    },
-    {
-      id: "transform.scale1d",
-      run: (params, ctx) => {
-        const targets = parseSelectionTargetsFromUnknown(params.targets ?? params.selection ?? params.seedTargets);
-        const map = ctx.preview.transformPointsForPreviewKind("scale1d-preview", params);
-        return { diff: vertexPositionsTransformDiff(ctx.model, targets, map) };
-      },
-    },
-    {
-      id: "transform.scale3d",
-      run: (params, ctx) => {
-        const targets = parseSelectionTargetsFromUnknown(params.targets ?? params.selection ?? params.seedTargets);
-        const map = ctx.preview.transformPointsForPreviewKind("scale-preview", params);
-        return { diff: vertexPositionsTransformDiff(ctx.model, targets, map) };
-      },
-    },
+    { id: "transform.rotate", run: (params, ctx) => geometricTransform("transform.rotate", params, ctx) },
+    { id: "transform.mirror", run: (params, ctx) => geometricTransform("transform.mirror", params, ctx) },
+    { id: "transform.scale1d", run: (params, ctx) => geometricTransform("transform.scale1d", params, ctx) },
+    { id: "transform.scale3d", run: (params, ctx) => geometricTransform("transform.scale3d", params, ctx) },
+    { id: "curve.controlPoint", run: (params, ctx) => curveAction("curve.controlPoint", params, ctx) },
+    { id: "curve.interpolate", run: (params, ctx) => curveAction("curve.interpolate", params, ctx) },
+    { id: "surface.loft", run: loftAction },
+    { id: "surface.sweep1", run: sweepAction },
+    { id: "surface.sweep2", run: (params) => (admitCommitParams("surface.sweep2", params), refuseUnsupported("sweeps along two rails", "Sweeps entlang zweier Führungen")) },
+    { id: "surface.network", run: (params) => (admitCommitParams("surface.network", params), refuseUnsupported("network surfaces", "Netzflächen")) },
     {
       id: "measure.vertexDistance",
       run: async (params, ctx) => {
@@ -358,14 +402,18 @@ function modelDefinitionActionCapabilityDefs(): readonly ActionDef[] {
     {
       id: "feature.extrudeWireToSolid",
       run: async (params, ctx) =>
-        ctx.kernel.extrudeWireDiff
+        params.bothSides === true
+          ? refuseUnsupported("extrusions to both sides", "beidseitige Extrusionen")
+          : ctx.kernel.extrudeWireDiff
           ? ctx.kernel.extrudeWireDiff({ wireId: String(params.wireId ?? params.wire ?? ""), distance: numericParam(params, "distance", 1), direction: vec3Param(params, "direction", [0, 0, 1]), model: ctx.model })
           : { diff: EMPTY_MODEL_DIFF },
     },
     {
       id: "feature.offsetFaces",
       run: async (params, ctx) =>
-        ctx.kernel.offsetFacesDiff
+        params.bothSides === true
+          ? refuseUnsupported("offsets to both sides", "beidseitige Versätze")
+          : ctx.kernel.offsetFacesDiff
           ? ctx.kernel.offsetFacesDiff({ faceIds: Array.isArray(params.faceIds) ? params.faceIds.map(String) : [String(params.faceId ?? "")], distance: numericParam(params, "distance", 1), model: ctx.model })
           : { diff: EMPTY_MODEL_DIFF },
     },

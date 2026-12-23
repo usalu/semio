@@ -1,0 +1,17 @@
+{
+  "section:inputs": {"name": {"en": "Inputs", "de": "Eingaben"}},
+  "section:outputs": {"name": {"en": "Outputs", "de": "Ausgaben"}},
+  "section:contract": {"name": {"en": "Contract", "de": "Schnittstelle"}},
+  "section:artifact": {"name": {"en": "Artifacts", "de": "Artefakte"}},
+  "inputSlider": {"name": {"en": "Slider", "de": "Schieberegler"}, "summary": {"en": "A number within a range", "de": "Eine Zahl in einem Bereich"}},
+  "inputNote": {"name": {"en": "Note", "de": "Notiz"}, "summary": {"en": "Free text", "de": "Freier Text"}},
+  "inputImage": {"name": {"en": "Image", "de": "Bild"}, "summary": {"en": "A picture", "de": "Ein Bild"}},
+  "variable": {"name": {"en": "Variable", "de": "Variable"}, "summary": {"en": "A named value", "de": "Ein benannter Wert"}},
+  "outputPreview": {"name": {"en": "Preview", "de": "Vorschau"}, "summary": {"en": "Shows the connected value", "de": "Zeigt den verbundenen Wert"}},
+  "outputAction": {"name": {"en": "Action", "de": "Aktion"}, "summary": {"en": "Runs an action when its button is pressed", "de": "Führt beim Drücken der Schaltfläche eine Aktion aus"}},
+  "input": {"name": {"en": "Input", "de": "Eingang"}, "summary": {"en": "Cluster input", "de": "Eingang eines Clusters"}},
+  "output": {"name": {"en": "Output", "de": "Ausgang"}, "summary": {"en": "Cluster output", "de": "Ausgang eines Clusters"}},
+  "artifact.read": {"name": {"en": "Read artifact", "de": "Artefakt lesen"}, "summary": {"en": "Reads the content of an artifact", "de": "Liest den Inhalt eines Artefakts"}, "group": {"en": "Artifacts", "de": "Artefakte"}, "channels": {"@artifact": {"en": "Artifact", "de": "Artefakt"}, "artifact": {"en": "Artifact", "de": "Artefakt"}, "content": {"en": "Content", "de": "Inhalt"}, "revision": {"en": "Revision", "de": "Revision"}, "*": {"en": "More", "de": "Weitere"}}},
+  "artifact.create": {"name": {"en": "Create artifact", "de": "Artefakt erstellen"}, "summary": {"en": "Creates a new artifact", "de": "Erstellt ein neues Artefakt"}, "group": {"en": "Artifacts", "de": "Artefakte"}, "channels": {"@kind": {"en": "Kind", "de": "Art"}, "@name": {"en": "Name", "de": "Name"}, "@mutation": {"en": "Change", "de": "Änderung"}, "@apply": {"en": "Apply", "de": "Anwenden"}, "@appliedArtifact": {"en": "Applied artifact", "de": "Angewendetes Artefakt"}, "@appliedRevision": {"en": "Applied revision", "de": "Angewendete Revision"}, "artifact": {"en": "Artifact", "de": "Artefakt"}, "revision": {"en": "Revision", "de": "Revision"}, "applied": {"en": "Applied", "de": "Angewendet"}, "intent": {"en": "Intent", "de": "Absicht"}, "*": {"en": "More", "de": "Weitere"}}},
+  "artifact.update": {"name": {"en": "Update artifact", "de": "Artefakt ändern"}, "summary": {"en": "Changes an existing artifact", "de": "Ändert ein vorhandenes Artefakt"}, "group": {"en": "Artifacts", "de": "Artefakte"}, "channels": {"@artifact": {"en": "Artifact", "de": "Artefakt"}, "@mutation": {"en": "Change", "de": "Änderung"}, "@apply": {"en": "Apply", "de": "Anwenden"}, "@appliedArtifact": {"en": "Applied artifact", "de": "Angewendetes Artefakt"}, "@appliedRevision": {"en": "Applied revision", "de": "Angewendete Revision"}, "artifact": {"en": "Artifact", "de": "Artefakt"}, "revision": {"en": "Revision", "de": "Revision"}, "applied": {"en": "Applied", "de": "Angewendet"}, "intent": {"en": "Intent", "de": "Absicht"}, "*": {"en": "More", "de": "Weitere"}}}
+}

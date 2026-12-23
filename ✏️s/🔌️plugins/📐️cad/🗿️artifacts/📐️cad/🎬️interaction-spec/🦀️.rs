@@ -4,9 +4,16 @@
 //! lives in the artifact engine (`⚙️engine/🕹️interaction/🦀️.rs`).
 
 
-use semio_framework_value::DslValue;
+use semio_framework_value::{DslValue, FromValue, ToValue, ValueError};
 use semio_ui_locale::LocalizedLabel;
-use semio_framework_value_derive::{FromValue, ToValue};
+
+#[path = "🧮️evaluate/🦀️.rs"]
+mod evaluate;
+pub use evaluate::{as_point, definition_evaluations, evaluate_expr, truthy, DefinitionPass, ExprEnv, SEQUENCE_LIMIT};
+
+#[path = "🔖️definitions/🦀️.rs"]
+mod definitions;
+pub use definitions::DefinitionSpec;
 
 //#region 🔖️InteractionSpec
 /// ➗️ A path root within an expression/effect target — `context` (session context), `event` (the
@@ -102,6 +109,142 @@ pub enum Expr {
         operation: ExprFold,
         args: Vec<Expr>,
     },
+    Vector {
+        x: Box<Expr>,
+        y: Box<Expr>,
+        z: Box<Expr>,
+    },
+    If {
+        condition: Box<Expr>,
+        then: Box<Expr>,
+        #[value(rename = "else")]
+        otherwise: Box<Expr>,
+    },
+    List {
+        items: Vec<Expr>,
+    },
+    Object {
+        fields: std::collections::HashMap<String, Expr>,
+    },
+    Sequence {
+        count: Box<Expr>,
+        index: String,
+        item: Box<Expr>,
+    },
+    Call {
+        function: ExprFunction,
+        #[value(default)]
+        args: Vec<Expr>,
+    },
+    /// 🔖️ A reference to one of [`InteractionSpec::definitions`]; decoding the spec resolves `name` to `index`.
+    Definition {
+        name: String,
+        #[value(default, skip_serializing_if = "definitions::derived")]
+        index: u32,
+    },
+}
+
+/// 🧰️ The closed function set of `call`; any other name fails to decode with a typed value error.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue)]
+pub enum ExprFunction {
+    #[value(rename = "sqrt")]
+    Sqrt,
+    #[value(rename = "sin")]
+    Sin,
+    #[value(rename = "cos")]
+    Cos,
+    #[value(rename = "tan")]
+    Tan,
+    #[value(rename = "atan2")]
+    Atan2,
+    #[value(rename = "round")]
+    Round,
+    #[value(rename = "floor")]
+    Floor,
+    #[value(rename = "ceil")]
+    Ceil,
+    #[value(rename = "sign")]
+    Sign,
+    #[value(rename = "min")]
+    Min,
+    #[value(rename = "max")]
+    Max,
+    #[value(rename = "clamp")]
+    Clamp,
+    #[value(rename = "radians")]
+    Radians,
+    #[value(rename = "degrees")]
+    Degrees,
+    #[value(rename = "snapTo")]
+    SnapTo,
+    #[value(rename = "add")]
+    Add,
+    #[value(rename = "sub")]
+    Sub,
+    #[value(rename = "scale")]
+    Scale,
+    #[value(rename = "dot")]
+    Dot,
+    #[value(rename = "cross")]
+    Cross,
+    #[value(rename = "length")]
+    Length,
+    #[value(rename = "normalize")]
+    Normalize,
+    #[value(rename = "distance")]
+    Distance,
+    #[value(rename = "midpoint")]
+    Midpoint,
+    #[value(rename = "lerp")]
+    Lerp,
+    #[value(rename = "component")]
+    Component,
+    #[value(rename = "rotateZ")]
+    RotateZ,
+    #[value(rename = "perpendicular2d")]
+    Perpendicular2d,
+    #[value(rename = "projectOnSegment")]
+    ProjectOnSegment,
+    #[value(rename = "parameterOnSegment")]
+    ParameterOnSegment,
+    #[value(rename = "angle2d")]
+    Angle2d,
+    #[value(rename = "count")]
+    Count,
+    #[value(rename = "item")]
+    Item,
+    #[value(rename = "last")]
+    Last,
+    #[value(rename = "flatten")]
+    Flatten,
+    #[value(rename = "polygonArea")]
+    PolygonArea,
+    #[value(rename = "polygonPerimeter")]
+    PolygonPerimeter,
+    #[value(rename = "polygonCentroid")]
+    PolygonCentroid,
+    /// 🕳️ Whether the rectangle `from..to` by `sill..head` overlaps one of the `openings`; touching is not overlapping.
+    #[value(rename = "overlaps")]
+    Overlaps,
+    /// ➕️ The sum of a list of numbers, 0 when empty; null for no list or any other member.
+    #[value(rename = "sum")]
+    Sum,
+    /// 🚪️ The ascending intervals of run starts at which a run of a width fits a host between its `openings`.
+    #[value(rename = "freeIntervals")]
+    FreeIntervals,
+    /// 🧲️ The interval closest to a value, the lower one on a tie.
+    #[value(rename = "nearestInterval")]
+    NearestInterval,
+    #[value(rename = "polygonDefect")]
+    PolygonDefect,
+    #[value(rename = "field")]
+    Field,
+    /// 🎛️ `count` points (2..=256) of the B-spline `curve.controlPoint` builds over control points with a degree, open or closed.
+    #[value(rename = "bsplinePoints")]
+    BsplinePoints,
+    /// 🌊️ `count` points (2..=256) of the curve `curve.interpolate` builds through points, open or closed.
+    #[value(rename = "interpolatedPoints")]
+    InterpolatedPoints,
 }
 
 /// 🔣️ The closed set of `binop` operators; any other operator text fails to decode with a typed value error instead of evaluating to `Null`.
@@ -138,129 +281,6 @@ pub enum ExprFold {
     Max,
 }
 
-/// ➕️ Evaluation environment for {@link Expr}: `context` is the engagement session's persistent
-/// state, `event` is the payload of the event currently being handled (if any).
-pub struct ExprEnv<'a> {
-    pub context: &'a std::collections::HashMap<String, DslValue>,
-    pub event: Option<&'a DslValue>,
-}
-
-fn expr_path_get(root_value: Option<&DslValue>, segments: &[ExprPathSegment]) -> Option<DslValue> {
-    let mut current = root_value?.clone();
-    for segment in segments {
-        current = match segment {
-            ExprPathSegment::Field { name } => current.get(name)?.clone(),
-            ExprPathSegment::Index { index } => current.as_array()?.get(*index)?.clone(),
-        };
-    }
-    Some(current)
-}
-
-fn expr_value_truthy(value: &DslValue) -> bool {
-    match value {
-        DslValue::Null => false,
-        DslValue::Bool(b) => *b,
-        DslValue::Number(_) => value.as_f64().is_some_and(|v| v != 0.0),
-        DslValue::String(s) => !s.is_empty(),
-        DslValue::Bytes(b) => !b.is_empty(),
-        DslValue::Array(a) => !a.is_empty(),
-        DslValue::Object(o) => !o.is_empty(),
-    }
-}
-
-fn expr_value_not_empty(value: Option<&DslValue>) -> bool {
-    match value {
-        None => false,
-        Some(DslValue::Null) => false,
-        Some(DslValue::Array(a)) => !a.is_empty(),
-        Some(DslValue::Object(o)) => !o.is_empty(),
-        Some(DslValue::String(s)) => !s.is_empty(),
-        Some(_) => true,
-    }
-}
-
-fn expr_as_f64(value: &DslValue) -> f64 {
-    value.as_f64().unwrap_or(0.0)
-}
-
-/// ⚙️ Evaluates an {@link Expr} against `env` and an outer `let`-binding scope (`vars`).
-pub fn evaluate_expr(expr: &Expr, env: &ExprEnv<'_>, vars: &std::collections::HashMap<String, DslValue>) -> DslValue {
-    match expr {
-        Expr::Path { root, segments } => {
-            let root_value = match root {
-                ExprPathRoot::Context => Some(DslValue::object(env.context.iter().map(|(k, v)| (k.clone(), v.clone())))),
-                ExprPathRoot::Event => env.event.cloned(),
-                ExprPathRoot::Params => None,
-            };
-            expr_path_get(root_value.as_ref(), segments).unwrap_or(DslValue::Null)
-        }
-        Expr::Const { value } => value.clone(),
-        Expr::Var { name } => vars.get(name).cloned().unwrap_or(DslValue::Null),
-        Expr::Let { bindings, body } => {
-            let mut scope = vars.clone();
-            for binding in bindings {
-                let value = evaluate_expr(&binding.value, env, &scope);
-                scope.insert(binding.name.clone(), value);
-            }
-            evaluate_expr(body, env, &scope)
-        }
-        Expr::Exists { target } => {
-            let root_value = match target.root {
-                ExprPathRoot::Context => Some(DslValue::object(env.context.iter().map(|(k, v)| (k.clone(), v.clone())))),
-                ExprPathRoot::Event => env.event.cloned(),
-                ExprPathRoot::Params => None,
-            };
-            DslValue::Bool(expr_path_get(root_value.as_ref(), &target.segments).is_some())
-        }
-        Expr::NotEmpty { target } => {
-            let root_value = match target.root {
-                ExprPathRoot::Context => Some(DslValue::object(env.context.iter().map(|(k, v)| (k.clone(), v.clone())))),
-                ExprPathRoot::Event => env.event.cloned(),
-                ExprPathRoot::Params => None,
-            };
-            DslValue::Bool(expr_value_not_empty(expr_path_get(root_value.as_ref(), &target.segments).as_ref()))
-        }
-        Expr::All { args } => DslValue::Bool(args.iter().all(|arg| expr_value_truthy(&evaluate_expr(arg, env, vars)))),
-        Expr::Any { args } => DslValue::Bool(args.iter().any(|arg| expr_value_truthy(&evaluate_expr(arg, env, vars)))),
-        Expr::Not { arg } => DslValue::Bool(!expr_value_truthy(&evaluate_expr(arg, env, vars))),
-        Expr::Abs { arg } => DslValue::float(expr_as_f64(&evaluate_expr(arg, env, vars)).abs()),
-        Expr::Distance { a, b } => {
-            let av = evaluate_expr(a, env, vars);
-            let bv = evaluate_expr(b, env, vars);
-            let da: Option<[f64; 3]> = <[f64; 3] as semio_framework_value::FromValue>::from_value(av).ok();
-            let db: Option<[f64; 3]> = <[f64; 3] as semio_framework_value::FromValue>::from_value(bv).ok();
-            match (da, db) {
-                (Some(a), Some(b)) => DslValue::float(((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()),
-                _ => DslValue::Null,
-            }
-        }
-        Expr::KernelCall { .. } => DslValue::Null,
-        Expr::Binop { operation, left, right } => {
-            let lv = evaluate_expr(left, env, vars);
-            let rv = evaluate_expr(right, env, vars);
-            match operation {
-                ExprBinop::Equal => DslValue::Bool(lv == rv),
-                ExprBinop::NotEqual => DslValue::Bool(lv != rv),
-                ExprBinop::Greater => DslValue::Bool(expr_as_f64(&lv) > expr_as_f64(&rv)),
-                ExprBinop::Less => DslValue::Bool(expr_as_f64(&lv) < expr_as_f64(&rv)),
-                ExprBinop::GreaterEqual => DslValue::Bool(expr_as_f64(&lv) >= expr_as_f64(&rv)),
-                ExprBinop::LessEqual => DslValue::Bool(expr_as_f64(&lv) <= expr_as_f64(&rv)),
-                ExprBinop::Add => DslValue::float(expr_as_f64(&lv) + expr_as_f64(&rv)),
-                ExprBinop::Subtract => DslValue::float(expr_as_f64(&lv) - expr_as_f64(&rv)),
-                ExprBinop::Multiply => DslValue::float(expr_as_f64(&lv) * expr_as_f64(&rv)),
-                ExprBinop::Divide => DslValue::float(expr_as_f64(&lv) / expr_as_f64(&rv)),
-            }
-        }
-        Expr::Fold { operation, args } => {
-            let values: Vec<f64> = args.iter().map(|arg| expr_as_f64(&evaluate_expr(arg, env, vars))).collect();
-            match operation {
-                ExprFold::Min => DslValue::float(values.into_iter().fold(f64::INFINITY, f64::min)),
-                ExprFold::Max => DslValue::float(values.into_iter().fold(f64::NEG_INFINITY, f64::max)),
-            }
-        }
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
 #[value(tag = "mutation", rename_all = "camelCase")]
 pub enum Effect {
@@ -285,6 +305,39 @@ pub enum Effect {
     CommitTransaction,
     RollbackTransaction,
     RequestPreview,
+    /// 🧲️ Snaps `point` to the session's scene index and assigns `{ point, kind, id }`.
+    #[value(rename = "scene.snap")]
+    SceneSnap {
+        point: Expr,
+        #[value(default)]
+        tolerance: Option<Expr>,
+        #[value(rename = "assignTo")]
+        assign_to: ExprPathTarget,
+    },
+    /// 🧱️ Assigns the nearest host of one of `typologies` under `point`, or `null`.
+    #[value(rename = "scene.host")]
+    SceneHost {
+        point: Expr,
+        #[value(default)]
+        typologies: Vec<String>,
+        #[value(default)]
+        tolerance: Option<Expr>,
+        #[value(default)]
+        by: Option<String>,
+        #[value(default)]
+        below: Option<Expr>,
+        #[value(default)]
+        above: Option<Expr>,
+        #[value(rename = "assignTo")]
+        assign_to: ExprPathTarget,
+    },
+    /// 〰️ Assigns the distinct connected wires of the selected curves, or `null` without a selection list.
+    #[value(rename = "scene.wires")]
+    SceneWires {
+        selection: Expr,
+        #[value(rename = "assignTo")]
+        assign_to: ExprPathTarget,
+    },
     #[value(rename = "kernel.query")]
     KernelQuery {
         #[value(default)]
@@ -378,6 +431,17 @@ pub struct StateDefSpec {
     pub selection: Option<SelectionSpec>,
     #[value(default)]
     pub on: Vec<EventHandlerSpec>,
+    #[value(default)]
+    pub pointer_axis: Option<PointerAxisSpec>,
+}
+
+/// 📍️ The line a state's pointer runs along while it drags a height or a distance: the viewport projects the mouse ray
+/// onto it, and snaps keep to it.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct PointerAxisSpec {
+    pub origin: Expr,
+    pub direction: Expr,
 }
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
@@ -400,6 +464,9 @@ pub struct LengthEntrySpec {
     pub state: String,
     pub anchor: String,
     pub field: String,
+    /// 🚪️ The guard the row is offered under; without one it always is.
+    #[value(default)]
+    pub when: Option<String>,
     #[value(default)]
     pub commit: Option<String>,
     #[value(default)]
@@ -422,6 +489,9 @@ pub struct ScalarEntrySpec {
     pub state: String,
     pub event: String,
     pub field: String,
+    /// 🚪️ The guard the row is offered under; without one it always is.
+    #[value(default)]
+    pub when: Option<String>,
     #[value(default)]
     pub commit: Option<String>,
     #[value(default)]
@@ -480,6 +550,13 @@ pub enum DisplayItemSpec {
         role: Option<String>,
         text: LocalizedLabel,
         position: Expr,
+        /// 🚪️ The guard a `prompt` label is shown under; without one it always is.
+        #[value(default)]
+        when: Option<String>,
+        #[value(default)]
+        values: std::collections::HashMap<String, LabelValueSpec>,
+        #[value(default)]
+        tone: Option<Expr>,
     },
     Segment {
         id: String,
@@ -540,6 +617,119 @@ pub enum DisplayItemSpec {
         #[value(default)]
         params: std::collections::HashMap<String, Expr>,
     },
+    /// 🔢️ Numbered tags from a list of `{ position, value }`: the order of sections, picks or copies.
+    Markers {
+        id: String,
+        #[value(default)]
+        role: Option<String>,
+        items: Expr,
+    },
+    Dimension {
+        id: String,
+        #[value(default)]
+        role: Option<String>,
+        from: Expr,
+        to: Expr,
+        offset: Expr,
+        #[value(default)]
+        value: Option<Expr>,
+        #[value(default)]
+        quantity: Option<DisplayQuantity>,
+        #[value(default)]
+        precision: Option<u32>,
+    },
+    Angle {
+        id: String,
+        #[value(default)]
+        role: Option<String>,
+        center: Expr,
+        from: Expr,
+        to: Expr,
+        #[value(default)]
+        sweep: Option<Expr>,
+    },
+    Polyline {
+        id: String,
+        #[value(default)]
+        role: Option<String>,
+        points: Expr,
+        #[value(default)]
+        closed: bool,
+        #[value(default)]
+        filled: bool,
+        #[value(default)]
+        tone: Option<Expr>,
+    },
+    Parts {
+        id: String,
+        #[value(default)]
+        role: Option<String>,
+        parts: Expr,
+        /// 📏️ One height in metres that replaces the third extent of every part.
+        #[value(default)]
+        height: Option<Expr>,
+        #[value(default)]
+        tone: Option<Expr>,
+    },
+    Readout {
+        id: String,
+        #[value(default)]
+        role: Option<String>,
+        rows: Vec<ReadoutRowSpec>,
+    },
+    Snap {
+        id: String,
+        #[value(default)]
+        role: Option<String>,
+        position: Expr,
+        #[value(rename = "snapKind")]
+        snap_kind: Expr,
+    },
+}
+
+/// 📐️ What a displayed number measures; it decides the unit and the default precision.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue)]
+pub enum DisplayQuantity {
+    #[value(rename = "length")]
+    Length,
+    #[value(rename = "angle")]
+    Angle,
+    #[value(rename = "area")]
+    Area,
+    #[value(rename = "volume")]
+    Volume,
+    #[value(rename = "count")]
+    Count,
+    #[value(rename = "slope")]
+    Slope,
+    #[value(rename = "ratio")]
+    Ratio,
+    #[value(rename = "energy")]
+    Energy,
+    #[value(rename = "plain")]
+    Plain,
+}
+
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct LabelValueSpec {
+    pub value: Expr,
+    pub quantity: DisplayQuantity,
+    #[value(default)]
+    pub precision: Option<u32>,
+}
+
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct ReadoutRowSpec {
+    pub id: String,
+    pub label: LocalizedLabel,
+    pub value: Expr,
+    pub quantity: DisplayQuantity,
+    #[value(default)]
+    pub precision: Option<u32>,
+    #[value(default)]
+    pub tone: Option<Expr>,
 }
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
@@ -556,6 +746,28 @@ pub struct DisplaySpec {
     pub states: Vec<DisplayStateSpec>,
 }
 
+/// ♻️ `commit.repeat` on the wire: `true`, `false` or an expression.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Repeat(pub Expr);
+
+impl FromValue for Repeat {
+    fn from_value(value: DslValue) -> Result<Self, ValueError> {
+        match value {
+            DslValue::Bool(flag) => Ok(Self(Expr::Const { value: DslValue::Bool(flag) })),
+            other => Expr::from_value(other).map(Self),
+        }
+    }
+}
+
+impl ToValue for Repeat {
+    fn to_value(&self) -> DslValue {
+        match &self.0 {
+            Expr::Const { value: DslValue::Bool(flag) } => DslValue::Bool(*flag),
+            expr => expr.to_value(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
 #[value(rename_all = "camelCase")]
 pub struct CommitSpec {
@@ -563,6 +775,12 @@ pub struct CommitSpec {
     pub when: Option<String>,
     #[value(default)]
     pub from_states: Vec<String>,
+    /// 🔁️ Whether the tool restarts after its commit, asked of the committed context.
+    #[value(default)]
+    pub repeat: Option<Repeat>,
+    /// 🎒️ The context fields a restart keeps.
+    #[value(default)]
+    pub carry: Vec<String>,
     pub operation: CommitOperationSpec,
 }
 
@@ -583,7 +801,7 @@ pub struct InteractionProducesSpec {
 
 /// 🕹️ `spatial://schema/json/interaction` — the full declarative construction-interaction spec, as
 /// authored in `cad/asset/modelDefinition/*/interaction/*.json`.
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[derive(Clone, Debug, PartialEq, ToValue)]
 #[value(rename_all = "camelCase")]
 pub struct InteractionSpec {
     pub id: String,
@@ -595,6 +813,8 @@ pub struct InteractionSpec {
     #[value(default)]
     pub produces: InteractionProducesSpec,
     #[value(default)]
+    pub definitions: Vec<DefinitionSpec>,
+    #[value(default)]
     pub guards: Vec<GuardSpec>,
     pub machine: MachineSpec,
     #[value(default)]
@@ -605,7 +825,7 @@ pub struct InteractionSpec {
 }
 
 impl InteractionSpec {
-    /// 🌐️ Every text the viewer reads in this spec (its label, transition labels, selection prompts and display label texts), each a complete locale matrix; see [`LocalizedLabel`].
+    /// 🌐️ Every text the viewer reads in this spec (its label, transition labels, selection prompts display label texts and readout row labels), each a complete locale matrix; see [`LocalizedLabel`].
     pub fn localized_labels(&self) -> Vec<&LocalizedLabel> {
         let transitions = self.machine.states.iter().flat_map(|state| state.on.iter()).flat_map(|handler| handler.transitions.iter()).filter_map(|transition| transition.label.as_ref());
         let prompts = self.machine.states.iter().filter_map(|state| state.selection.as_ref()).filter_map(|selection| selection.prompt.as_ref());
@@ -613,7 +833,11 @@ impl InteractionSpec {
             DisplayItemSpec::Label { text, .. } => Some(text),
             _ => None,
         });
-        self.label.iter().chain(transitions).chain(prompts).chain(texts).collect()
+        let rows = self.display.states.iter().flat_map(|state| state.items.iter()).flat_map(|item| match item {
+            DisplayItemSpec::Readout { rows, .. } => rows.as_slice(),
+            _ => &[],
+        });
+        self.label.iter().chain(transitions).chain(prompts).chain(texts).chain(rows.map(|row| &row.label)).collect()
     }
 
     pub fn state<'a>(&'a self, name: &str) -> Option<&'a StateDefSpec> {
@@ -621,7 +845,9 @@ impl InteractionSpec {
     }
 
     pub fn guard(&self, name: &str, env: &ExprEnv<'_>) -> bool {
-        self.guards.iter().find(|guard| guard.name == name).is_some_and(|guard| expr_value_truthy(&evaluate_expr(&guard.expr, env, &std::collections::HashMap::new())))
+        let pass = DefinitionPass::new(&self.definitions);
+        let env = ExprEnv { context: env.context, event: env.event, definitions: Some(&pass) };
+        self.guards.iter().find(|guard| guard.name == name).is_some_and(|guard| truthy(&evaluate_expr(&guard.expr, &env, &std::collections::HashMap::new())))
     }
 }
 //#endregion 🔖️InteractionSpec

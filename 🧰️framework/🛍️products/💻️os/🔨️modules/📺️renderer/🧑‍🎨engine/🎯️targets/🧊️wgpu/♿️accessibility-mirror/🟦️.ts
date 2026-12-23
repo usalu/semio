@@ -199,6 +199,18 @@ export function createAccessibilityMirror(root: HTMLElement, transport: Accessib
           : tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
       next?.focus({ preventScroll: true });
     });
+    if (node.role === "option" && node.focusable === true && node.key.includes("::outline::")) element.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowUp" && event.key !== "ArrowDown" && event.key !== "Home" && event.key !== "End") return;
+      const options = Array.from(element.parentElement?.querySelectorAll<HTMLElement>(':scope > [role="option"]') ?? []);
+      const index = options.indexOf(element);
+      if (index < 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 : Math.min(Math.max(index + (event.key === "ArrowDown" ? 1 : -1), 0), options.length - 1);
+      element.tabIndex = -1;
+      options[next]!.tabIndex = 0;
+      options[next]!.focus({ preventScroll: true });
+    });
     if (node.role === "radio" && node.focusable === true) element.addEventListener("keydown", (event) => {
       const radios = Array.from(element.parentElement?.querySelectorAll<HTMLElement>(':scope > [role="radio"]') ?? []);
       const index = radios.indexOf(element);

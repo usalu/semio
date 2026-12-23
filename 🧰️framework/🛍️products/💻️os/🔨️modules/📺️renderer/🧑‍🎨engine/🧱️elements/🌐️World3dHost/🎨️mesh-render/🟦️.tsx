@@ -84,7 +84,7 @@ export function WorldAutoFit({
   readonly userMoved: boolean;
   readonly onFitted: (state: WorldCameraState) => void;
 }): null {
-  const { camera: sceneCamera, controls, invalidate } = useThree();
+  const { camera: sceneCamera, controls, invalidate, size } = useThree();
   const appliedKeyRef = useRef("");
   const targetScratch = useMemo(() => new Vector3(), []);
   useFrame(() => {
@@ -110,7 +110,7 @@ export function WorldAutoFit({
     if (radius <= 0) return;
     appliedKeyRef.current = fitKey;
     const aspect = (sceneCamera as { aspect?: number }).aspect ?? 1;
-    const fitted = fitCameraFromBounds(center, radius, camera, padding, aspect);
+    const fitted = fitCameraFromBounds(center, radius, camera, padding, aspect, size);
     const orbit = controls as { target: Vector3; update?: () => void } | null;
     const target = orbit?.target ?? targetScratch;
     target.set(fitted.target[0], fitted.target[1], fitted.target[2]);

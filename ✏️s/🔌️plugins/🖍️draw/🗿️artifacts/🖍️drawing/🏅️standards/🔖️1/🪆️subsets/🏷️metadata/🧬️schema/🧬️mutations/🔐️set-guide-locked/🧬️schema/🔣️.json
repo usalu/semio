@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/metadata/mutation/set-guide-locked/schema.json",
+  "title": "SetGuideLocked",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "guideId",
+    "locked"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "setGuideLocked"
+    },
+    "guideId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "x-semio-ui": {
+        "role": "target",
+        "label": {
+          "en": "Guide",
+          "de": "Hilfslinie"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "locked": {
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Locked",
+          "de": "Gesperrt"
+        },
+        "group": "state",
+        "order": 40
+      }
+    }
+  }
+}

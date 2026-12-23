@@ -617,6 +617,17 @@
           ]
         },
         {
+          "mutationId": "update-card-frame",
+          "sourceMutationDirectoryName": "🃏️update-card-frame",
+          "mutationDirectoryName": "🃏️update-card-frame",
+          "scenarios": [
+            {
+              "id": "wire-witness",
+              "directoryName": "🧾️wire-witness"
+            }
+          ]
+        },
+        {
           "mutationId": "update-layer",
           "sourceMutationDirectoryName": "🗂️update-layer",
           "mutationDirectoryName": "🗂️update-layer",
@@ -891,6 +902,7 @@
         "set-frame-flags",
         "update-paragraph-style",
         "update-text-frame",
+        "update-card-frame",
         "update-layer",
         "create-character-style",
         "delete-character-style",
@@ -1539,6 +1551,27 @@
             "operation": "update-text-frame",
             "bridgeVersion": 1,
             "variant": "UpdateTextFrame"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "layout-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "update-card-frame",
+          "capability": "layout-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "update-card-frame",
+            "bridgeVersion": 1,
+            "variant": "UpdateCardFrame"
           },
           "oracleRequirements": [
             {

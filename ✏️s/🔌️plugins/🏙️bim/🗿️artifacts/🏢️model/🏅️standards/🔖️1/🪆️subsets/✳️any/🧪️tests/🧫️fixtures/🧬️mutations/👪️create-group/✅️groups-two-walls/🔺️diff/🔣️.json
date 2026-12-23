@@ -1,0 +1,14 @@
+{
+  "groups": {
+    "g-walls": {
+      "entry": "Created",
+      "value": {
+        "name": "Ground walls",
+        "members": [
+          "w-east",
+          "w-south"
+        ]
+      }
+    }
+  }
+}

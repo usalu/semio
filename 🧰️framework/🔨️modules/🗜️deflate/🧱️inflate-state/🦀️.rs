@@ -11,6 +11,16 @@ pub enum InflateOutcome {
     Done,
 }
 
+/// 🧭️ Where a compressed block stands between two calls; its two Huffman tables stay in place.
+#[derive(Clone, Copy)]
+pub(super) enum BlockCursor {
+    Symbol,
+    LengthExtra { base_len: u16, extra: u8 },
+    DistanceSymbol { length: u16 },
+    DistanceExtra { length: u16, base_dist: u32, extra: u8 },
+    Copy { distance: u32, remaining: u16 },
+}
+
 pub(super) enum Phase {
     BlockHeader,
     StoredLen,
@@ -20,11 +30,7 @@ pub(super) enum Phase {
     DynamicCodeLengths { clc: Huffman, hlit: usize, hdist: usize, lengths: [u8; 318], len: usize },
     DynamicRepeatPrev { clc: Huffman, hlit: usize, hdist: usize, lengths: [u8; 318], len: usize, prev: u8 },
     DynamicRepeatZero { clc: Huffman, hlit: usize, hdist: usize, lengths: [u8; 318], len: usize, bits: u32, base: u32 },
-    DecodeSymbol { lit_len: Huffman, dist: Huffman },
-    LengthExtra { lit_len: Huffman, dist: Huffman, base_len: u16, extra: u8 },
-    DecodeDistanceSymbol { lit_len: Huffman, dist: Huffman, length: u16 },
-    DistanceExtra { lit_len: Huffman, dist: Huffman, length: u16, base_dist: u32, extra: u8 },
-    CopyMatch { lit_len: Huffman, dist: Huffman, distance: u32, remaining: u16 },
+    Block { lit_len: Huffman, dist: Huffman, cursor: BlockCursor },
     Done,
 }
 
@@ -86,10 +92,12 @@ impl RetainedInflateHistory {
         })
     }
 
+    #[inline(always)]
     pub(super) fn allocated_bytes(&self) -> usize {
         self.bytes.capacity()
     }
 
+    #[inline(always)]
     pub(super) fn ready(&self) -> bool {
         self.allocation_fault.is_none() && (self.target == 0 || self.allocated_bytes() >= self.target) && self.allocated_bytes() <= self.maximum_allocation_bytes && !self.physical_closed
     }
@@ -125,6 +133,7 @@ impl RetainedInflateHistory {
         Ok(RetainedInflateAllocationStep { progressed: true, allocated_bytes })
     }
 
+    #[inline(always)]
     pub(super) fn push(&mut self, byte: u8) -> Result<(), DeflateError> {
         if !self.ready() || self.target == 0 {
             return Err(DeflateError::OutputLimitExceeded);
@@ -132,10 +141,13 @@ impl RetainedInflateHistory {
         if self.length < self.target {
             self.bytes.push(byte);
             self.length += 1;
-            self.write = self.length % self.target;
+            self.write = if self.length == self.target { 0 } else { self.length };
         } else {
             self.bytes[self.write] = byte;
-            self.write = (self.write + 1) % self.target;
+            self.write += 1;
+            if self.write == self.target {
+                self.write = 0;
+            }
         }
         Ok(())
     }
@@ -144,7 +156,13 @@ impl RetainedInflateHistory {
         if distance == 0 || distance > self.length {
             return Err(DeflateError::BadDistance);
         }
-        let index = if self.length < self.target { self.length - distance } else { (self.write + self.target - distance) % self.target };
+        let index = if self.length < self.target {
+            self.length - distance
+        } else if self.write >= distance {
+            self.write - distance
+        } else {
+            self.write + self.target - distance
+        };
         Ok(self.bytes[index])
     }
 
@@ -179,6 +197,30 @@ impl Drop for RetainedInflateHistory {
 pub(super) enum InflateHistory {
     Cold(Vec<u8>),
     Retained(RetainedInflateHistory),
+}
+
+impl InflateHistory {
+    #[inline(always)]
+    pub(super) fn push(&mut self, byte: u8) -> Result<(), DeflateError> {
+        match self {
+            Self::Cold(history) => {
+                history.push(byte);
+                Ok(())
+            }
+            Self::Retained(history) => history.push(byte),
+        }
+    }
+
+    pub(super) fn read_back(&self, distance: usize) -> Result<u8, DeflateError> {
+        match self {
+            Self::Cold(history) => distance
+                .checked_sub(1)
+                .and_then(|_| history.len().checked_sub(distance))
+                .and_then(|index| history.get(index).copied())
+                .ok_or(DeflateError::BadDistance),
+            Self::Retained(history) => history.read_back(distance),
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

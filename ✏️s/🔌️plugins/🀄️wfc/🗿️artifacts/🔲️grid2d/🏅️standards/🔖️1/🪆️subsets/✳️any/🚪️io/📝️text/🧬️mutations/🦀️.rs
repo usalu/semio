@@ -12,6 +12,7 @@ pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.gram
 //#endregion 📖️SemioGrammar
 
 use crate::schema::mutations::assign_cells::AssignCells;
+use crate::schema::mutations::replace_content::ReplaceContent;
 use crate::schema::mutations::change_cell_size::ChangeCellSize;
 use crate::schema::mutations::change_periodicity::ChangePeriodicity;
 use crate::schema::mutations::change_seed::ChangeSeed;
@@ -104,6 +105,9 @@ pub enum Grid2dOperationDsl {
     },
     ChangeSolver { #[dsl(block)] solver: WfcSolver2d },
     AssignCells { #[dsl(table)] cells: Vec<WfcCellAssignment2dDsl> },
+    ReplaceContent {
+        content: semio_framework_value::DslValue,
+    },
 }
 
 pub fn operation_to_dsl(operation: &Grid2dMutation) -> Grid2dOperationDsl {
@@ -126,6 +130,7 @@ pub fn operation_to_dsl(operation: &Grid2dMutation) -> Grid2dOperationDsl {
         Grid2dMutation::ChangeTileSymmetry(ChangeTileSymmetry { id, symmetry }) => Grid2dOperationDsl::ChangeTileSymmetry { id: id.clone(), symmetry: *symmetry },
         Grid2dMutation::ChangeSolver(change) => Grid2dOperationDsl::ChangeSolver { solver: change.settings() },
         Grid2dMutation::ChangeRule(ChangeRule { id, direction, allowed }) => Grid2dOperationDsl::ChangeRule { id: id.clone(), direction: direction_token(*direction).to_owned(), allowed: *allowed },
+        Grid2dMutation::ReplaceContent(ReplaceContent { content }) => Grid2dOperationDsl::ReplaceContent { content: semio_framework_value::ToValue::to_value(content) },
         Grid2dMutation::AssignCells(AssignCells { cells }) => Grid2dOperationDsl::AssignCells { cells: cells.iter().map(assignment_to_dsl).collect() },
     }
 }
@@ -156,6 +161,9 @@ pub fn operation_from_dsl(operation: Grid2dOperationDsl) -> Result<Grid2dMutatio
         Grid2dOperationDsl::ChangeTileSymmetry { id, symmetry } => Grid2dMutation::ChangeTileSymmetry(ChangeTileSymmetry { id, symmetry }),
         Grid2dOperationDsl::ChangeSolver { solver } => Grid2dMutation::ChangeSolver(ChangeSolver::from(solver)),
         Grid2dOperationDsl::ChangeRule { id, direction, allowed } => Grid2dMutation::ChangeRule(ChangeRule { id, direction: direction_from_token(&direction)?, allowed }),
+        Grid2dOperationDsl::ReplaceContent { content } => Grid2dMutation::ReplaceContent(ReplaceContent {
+            content: semio_framework_value::FromValue::from_value(content).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid document content: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+        }),
         Grid2dOperationDsl::AssignCells { cells } => Grid2dMutation::AssignCells(AssignCells { cells: cells.into_iter().map(assignment_from_dsl).collect() }),
     })
 }

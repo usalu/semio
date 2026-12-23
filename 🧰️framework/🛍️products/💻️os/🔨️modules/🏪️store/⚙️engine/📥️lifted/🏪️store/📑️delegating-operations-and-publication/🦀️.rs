@@ -304,8 +304,21 @@ where
     /// 🪞️ Delegates to [`StoreLog::admit_history_shape`].
     #[inline] pub fn admit_history_shape(&self, envelopes: &[semio_os_spr::MutationEnvelope]) -> Result<(), VcsError> { self.log.admit_history_shape(envelopes) }
 
-    /// 🪞️ Delegates to [`StoreReplay::retract_transitions`].
-    #[inline] pub(super) async fn retract_transitions(&mut self, refused: &[String]) -> Result<Vec<String>, VcsError> where P: Clone, Mutation: semio_os_spr::ColdMutation<P> { self.replay.retract_transitions(&mut self.log, &mut self.owners, &mut self.cursor, &mut self.live, refused).await }
+    /// 🪞️ Delegates to [`StoreReplay::withdraw`] with the open tool transaction lifted off the history, and reports what the
+    /// replay found in the edits that remain, on the channel a remote merge reports on; `None` when nothing was withdrawn.
+    pub(super) async fn withdraw(&mut self, refused: &[String]) -> Result<Option<semio_os_spr::MergeReport>, VcsError> where P: Clone, Mutation: semio_os_spr::ColdMutation<P> {
+        let lifted = self.lift_open_transaction().await?;
+        let outcome = self.replay.withdraw(&mut self.log, &mut self.owners, &mut self.cursor, &mut self.live, refused).await;
+        if let Some((open, edit)) = lifted {
+            self.restore_open_transaction(open, edit).await?;
+        }
+        let (withdrawn, replayed) = outcome?;
+        if withdrawn.is_empty() {
+            return Ok(None);
+        }
+        let worst = replayed.iter().flat_map(|edit| edit.messages.iter()).map(|message| message.level).max();
+        Ok(Some(semio_os_spr::MergeReport { policy: self.log.merge_policy, accepted: true, insertion_index: self.log.applied_edit_ids.len() as u32, replayed, worst, conflict: None }))
+    }
 
     /// 🪞️ Delegates to [`StoreLive::insert_transition`].
     #[inline] pub fn insert_transition(&mut self, envelope: semio_os_spr::MutationEnvelope) { self.live.insert_transition(&mut self.log, envelope) }
@@ -448,6 +461,14 @@ where
         recorded.push((length, None, state));
         self.admit_prefix_snapshots(recorded)?;
         Ok(answer)
+    }
+
+    /// 🪪️ Names a store that has recorded no edit yet, so replicas running one create end at one document; `false` once
+    /// anything was recorded.
+    pub fn claim_document_identity(&mut self, id: &str) -> bool {
+        let pristine = self.log.envelope.vcs.edits.is_empty();
+        if pristine { self.log.envelope.id = id.to_string(); }
+        pristine
     }
 
     /// 🪞️ Delegates to [`StoreLive::snapshot_json`].

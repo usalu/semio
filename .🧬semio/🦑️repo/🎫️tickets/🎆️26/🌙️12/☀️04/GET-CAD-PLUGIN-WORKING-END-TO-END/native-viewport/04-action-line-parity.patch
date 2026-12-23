@@ -1,0 +1,855 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧩️node-model/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧩️node-model/🦀️.rs
+@@ -178,6 +178,27 @@
+     }
+ }
+ 
++impl Node {
++    /// 🧹️ Hands a submitted search line back to its program: the field shows the published value and follows it until the next keystroke, as React's `releaseDraft`.
++    pub fn release_line(&mut self) {
++        let UiNode::Input(input) = &self.spec.0 else { return };
++        if input.on_submit.is_none() {
++            return;
++        }
++        let (text, caret) = (input.value.clone(), input.value.len());
++        self.state.edit = Some(EditState { text, caret, anchor: caret, composition: None, scroll_x: 0.0 });
++        self.state.submitted_edit = true;
++    }
++
++    /// 🪞️ Carries a republished value into a released search line; `before` is the spec the field showed until now.
++    pub fn follow_published_line(&mut self, before: &WidgetSpec) {
++        let (UiNode::Input(before), UiNode::Input(now)) = (&before.0, &self.spec.0) else { return };
++        if self.state.submitted_edit && before.value != now.value {
++            self.release_line();
++        }
++    }
++}
++
+ /// 🎛️ Interactive per-node state that survives `reconcile::apply_tree` untouched (only `spec` is
+ /// ever overwritten by reconciliation — see `reconcile::diff_and_update`), which is exactly the
+ /// "focused buffer wins over a fresh incoming `value`" guarantee M5 `events` needs: as long as
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🪪️document-identity-and-composite-rows/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🪪️document-identity-and-composite-rows/🦀️.rs
+@@ -98,6 +98,7 @@
+             return false;
+         }
+         target.state = source.state.clone();
++        target.follow_published_line(&source.spec);
+         for flag in [NodeFlags::HOVERED, NodeFlags::HOVER_OWNER, NodeFlags::ACTIVE, NodeFlags::FOCUSED, NodeFlags::FOCUS_VISIBLE, NodeFlags::OVERLAY] {
+             target.flags.set(flag, source.flags.contains(flag));
+         }
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🌳️ui-tree-reconcile/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🌳️ui-tree-reconcile/🦀️.rs
+@@ -189,7 +189,8 @@
+                                 existing.key = key;
+                             }
+                             if existing.spec != spec {
+-                                existing.spec = spec;
++                                let before = std::mem::replace(&mut existing.spec, spec);
++                                existing.follow_published_line(&before);
+                             }
+                             existing.layout_spec = Some(layout_spec);
+                             existing.intent = Some(intent);
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🧰️reconcile-testkit-helpers/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🧰️reconcile-testkit-helpers/🦀️.rs
+@@ -136,7 +136,8 @@
+                     node.state.slider_draft_value = None;
+                 }
+             }
+-            node.spec = WidgetSpec(incoming.clone());
++            let before = std::mem::replace(&mut node.spec, WidgetSpec(incoming.clone()));
++            node.follow_published_line(&before);
+         }
+         if needs_layout {
+             self.mark_dirty(id, NodeFlags::DIRTY_LAYOUT);
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/✍️drag-scroll-and-edit-api/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/✍️drag-scroll-and-edit-api/🦀️.rs
+@@ -343,6 +343,7 @@
+                 tree.node(id).filter(|node| node.state.edit.as_ref().is_none_or(|edit| edit.text.trim().is_empty())).and_then(|node| search_line_action(node, Trigger::RepeatLast, "").or_else(|| search_line_action(node, Trigger::Submit, "")));
+             if let Some(fired) = confirmed {
+                 self.push_app_command(tree, id, fired, &mut out);
++                release_submitted_line(tree, id);
+                 return out;
+             }
+         }
+@@ -448,6 +449,7 @@
+             });
+             if let Some(fired) = submitted {
+                 self.push_app_command(tree, id, fired, &mut out);
++                release_submitted_line(tree, id);
+                 return out;
+             }
+             let law = tree.node(id).and_then(|node| match &node.spec.0 {
+@@ -641,3 +643,11 @@
+ }
+ //#endregion 🔖️UiCommand
+ // #endregion events
++
++/// 🧹️ Releases the search line `id` after it handed its text to the program ([`Node::release_line`]).
++fn release_submitted_line(tree: &mut UiTree, id: NodeId) {
++    if let Some(node) = tree.node_mut(id) {
++        node.release_line();
++    }
++    tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
++}
+--- a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/🧭️flow-direction-focus-visible-and-search-moment-laws/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/🧭️flow-direction-focus-visible-and-search-moment-laws/🦀️.rs
+@@ -154,6 +154,35 @@
+     assert_eq!(submitted, DslValue::Object(vec![("value".into(), DslValue::String("box".into()))]), "⏎️ React submits `draft.trim()`");
+ }
+ 
++/// 🧹️ **LAW: a submitted line belongs to its program again.** It shows the published value (React's `releaseDraft`), follows
++/// what the program publishes next, and keeps the person's text from the first new keystroke on.
++#[test]
++fn a_submitted_search_line_shows_what_the_program_publishes() {
++    let mut tree = UiTree::new();
++    let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 200.0));
++    let line = leaf(&mut tree, Some(root), 1, search_line_ui("puzzle3d-engagement", "", false), (0.0, 0.0, 100.0, 20.0));
++    let mut router = EventRouter::new("main");
++    router.dispatch(&mut tree, root, &UiEvent::PointerDown { x: 10.0, y: 10.0, button: PointerButton::Primary, modifiers: Default::default() });
++    let shown = |tree: &UiTree| tree.node(line).unwrap().state.edit.as_ref().map(|edit| edit.text.clone()).unwrap_or_default();
++    let publish = |tree: &mut UiTree, value: &str| {
++        let node = tree.node_mut(line).unwrap();
++        let before = node.spec.clone();
++        if let UiNode::Input(input) = &mut node.spec.0 {
++            input.value = value.into();
++        }
++        node.follow_published_line(&before);
++    };
++
++    router.dispatch(&mut tree, root, &UiEvent::TextInput { text: "30".into() });
++    router.dispatch(&mut tree, root, &UiEvent::KeyDown { key: "Enter".into(), modifiers: EventModifiers::default() });
++    assert_eq!(shown(&tree), "", "⏎️ the submitted text leaves the line");
++    publish(&mut tree, "height");
++    assert_eq!(shown(&tree), "height", "🪞️ a line the program keeps is shown");
++    router.dispatch(&mut tree, root, &UiEvent::TextInput { text: " 4".into() });
++    publish(&mut tree, "");
++    assert_eq!(shown(&tree), "height 4", "✍️ new typing leads again");
++}
++
+ /// ⎋️🔁️ **LAW: Escape aborts and Space repeats — and only where React routes them.** Escape
+ /// dispatches `onAbort` when no overlay is open (React's `Search` closes its possibles popover first);
+ /// Space over an EMPTY line dispatches `onRepeatLast`, falls back to the submit the program did bind,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
+@@ -12,7 +12,7 @@
+ use semio_renderer_wgpu_shell_session::{ShellEditVerb, is_reserved_shell_chord_in, shell_edit_verb_for, shell_shortcut_for_in};
+ use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log};
+ use semio_renderer_wgpu_shell_chrome_state::{ChromeState, format_keybinding_shortcut, window_actions_surface_id, window_pane_owner, window_search_surface_id};
+-use semio_renderer_wgpu_shell_commands::{CommandState, engagement_option_focuses_line, window_search_line_control_id};
++use semio_renderer_wgpu_shell_commands::{CommandState, engagement_option_focuses_line, filter_search_possibles, search_activates_possible, search_inline_completion, search_space_confirms_line, window_search_line_control_id};
+ use semio_renderer_wgpu_shell_directory::DirectoryState;
+ use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, OpeningState};
+ use semio_renderer_wgpu_shell_dock::{ShellDockState, ShellKeyboardStop, dock_window_order, retained_event_modifiers, retained_pointer_button};
+@@ -27,7 +27,7 @@
+ use semio_renderer_wgpu_shell_surfaces::{SettleState, ShellDetached, ShellRenderedRefresh, ShellSettleStep, SurfaceState, TutorialPendingDocOp, TutorialState, World3dComputeStatus};
+ use semio_renderer_wgpu_shell_sync::{ShellSyncReseed, SyncState, shell_hub_document_key, shell_sync_channel_owner};
+ use semio_renderer_wgpu_shell_window_actions::{HOST_WINDOW_BLUR_PENDING, IMPORT_TRANSFER_TURN_MS, KEYBINDING_UNOWNED_CODE, SHELL_DEFERRED_CHAIN_ROUNDS, SHELL_DISPATCH_ORIGIN_GESTURE, SHELL_SETTLE_STALL_STEPS, SYNC_COMMAND_TRANSFORMED_NOTICE_CODE, ShellSettleVerdict, WindowActionsCtx, WindowScopeInstanceV1, WindowScopeTargetKindV1, merge_committed_args, parse_dock_tab_action_id, retained_router_owns_pointer, route_document_backbone_effects, scope_action_to_window, shell_hub_remote, shell_sync_link_after_status, shell_sync_link_terminal, shell_sync_owner_matches, window_action_definition};
+-use semio_renderer_wgpu_shell_windows::{PanelAnchor, WINDOW_PANE_CHIP_PARENT, WORLD_PROJECTION_PANE_PARENT, WindowState, window_host_event_action};
++use semio_renderer_wgpu_shell_windows::{PanelAnchor, WINDOW_PANE_CHIP_PARENT, WORLD_PROJECTION_PANE_PARENT, WindowPaneChip, WindowState, window_host_event_action};
+ use semio_framework::ViewModel;
+ use semio_framework::kernel::{UiDirtyScope, UiDirtySection};
+ use semio_renderer_wgpu_dock::{DockDragKind, DockDragState, compute_dock_drop_zone};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs
+@@ -264,6 +264,13 @@
+             if semio_renderer_wgpu_ui_engine_focus::text_and_table_focus::apply_focused_text_editor_key(&action, &modifiers, &mut self.input) {
+                 return;
+             }
++            if *pressed && !semio_renderer_wgpu_ui_engine_focus::text_and_table_focus::node_graph_note_has_keyboard() {
++                match PointerCtx::of(&mut self.shell).handle_space_press(&modifiers, &mut self.input).await {
++                    Ok(true) => return,
++                    Ok(false) => {}
++                    Err(err) => log_debug(&format!("keyboard failed: {err}")),
++                }
++            }
+             self.space_pressed = *pressed;
+             semio_renderer_wgpu_scene_state::set_canvas_space_held(*pressed);
+             return;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪝️shell-window-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪝️shell-window-actions/🦀️.rs
+@@ -7,7 +7,7 @@
+ extern crate semio_os_kernel as store_sync;
+ use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log, instant_now_ms};
+ use semio_renderer_wgpu_shell_chrome_state::{ChromeState, ThemeDocument, WINDOW_SEARCH_BODY_KEY, format_keybinding_shortcut, window_actions_surface_id, window_measures_surface_id, window_search_surface_id};
+-use semio_renderer_wgpu_shell_commands::{CommandState, resolved_execute_args};
++use semio_renderer_wgpu_shell_commands::{CommandState, engagement_option_text, resolved_execute_args};
+ use semio_renderer_wgpu_shell_directory::DirectoryState;
+ #[cfg(not(target_arch = "wasm32"))]
+ use semio_renderer_wgpu_shell_directory::ShellInferenceRunner;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎹️commands/🧬️component/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎹️commands/🧬️component/🦀️.rs
+@@ -29,4 +29,6 @@
+     /// 🔎️ Per-window possibles-chevron state — React's `Search` `possiblesExpanded`
+     /// (`🖱️ui/🎯️targets/⚛️react/🟦️.tsx:10771`), so absent = collapsed.
+     pub search_possibles_open: HashMap<String, bool>,
++    /// 🔦️ Per-window highlighted suggestion — React's `Search` `activePossibleIndex`, so absent = the first.
++    pub search_highlight: HashMap<String, usize>,
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎹️commands/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎹️commands/🧰️window-actions-and-commands/🦀️.rs
+@@ -35,8 +35,39 @@
+     engagement.input.as_ref().is_some_and(|input| !input.disabled.unwrap_or(false))
+         && semio_ui_declaration::layout::engagement_keys::engagement_is_keyed(engagement.possible_engagements.as_deref().unwrap_or(&[]))
+         && engagement.options.iter().flatten().any(|option| option.id == option_id && option.action.is_some() && !option.disabled.unwrap_or(false))
++}
++
++/// ␣️ React's `searchSpaceConfirmsLine`: Space confirms an empty line, and a session's line unless a keyed tool is being given a value by name.
++pub fn search_space_confirms_line(draft: &str, session_active: bool, keyed: bool) -> bool {
++    draft.trim().is_empty() || (session_active && (!keyed || semio_ui_declaration::layout::engagement_keys::engagement_number(draft).is_some()))
++}
++
++/// ✅️ React's `shouldActivateSearchPossibleOnConfirm`: whether confirming picks the highlighted suggestion instead of the raw line.
++pub fn search_activates_possible(draft: &str, list_open: bool, matches: usize) -> bool {
++    matches > 0 && (list_open || !draft.trim().is_empty())
++}
++
++/// ⏮️ React's `searchActiveInlineCompletion`: the whole name Tab writes, taken from the highlighted match and else the first that extends the line.
++pub fn search_inline_completion(query: &str, matches: &[&semio_ui_declaration::layout::WindowEngagementPossible], highlighted: usize) -> Option<String> {
++    if query.trim().is_empty() || matches.is_empty() {
++        return None;
++    }
++    let typed = query.to_lowercase();
++    std::iter::once(matches[highlighted.min(matches.len() - 1)]).chain(matches.iter().copied()).find_map(|possible| {
++        let label = normalize_engagement_action_text(&possible.label);
++        (label.to_lowercase().starts_with(&typed) && label.chars().count() > query.chars().count()).then_some(label)
++    })
+ }
+ 
++/// 🏷️ The inline text of one engagement option, as React writes it: an option without an icon is its label verbatim (else its
++/// id), one beside an icon carries the normalized action name.
++pub fn engagement_option_text(option: &semio_ui_declaration::layout::WindowEngagementOption) -> Option<String> {
++    match (&option.icon_id, &option.label) {
++        (None, label) => Some(label.clone().unwrap_or_else(|| option.id.clone())),
++        (Some(_), label) => label.as_deref().map(normalize_engagement_action_text),
++    }
++}
++
+ impl CommandState {
+     /// 🔎️ ONE window's Search pane body — React's top-middle `Pane` content: the typed action line,
+     /// the possibles chevron, and (while the chevron is open) the ranked suggestion rows
+@@ -102,7 +133,8 @@
+                 if matches.is_empty() {
+                     children.push(UiNode::Text(UiTextNode { presence: UiPresence::default(), value: Label::data(shell_chrome_string("windowSearch.noMatches", is_de)), emphasize: Some(false), data_attributes: None, menu: None }));
+                 }
+-                for possible in matches {
++                let highlighted = self.search_highlight.get(window_id).copied().unwrap_or(0).min(matches.len().saturating_sub(1));
++                for (index, possible) in matches.into_iter().enumerate() {
+                     let Some(action) = possible.action.clone() else { continue };
+                     children.push(UiNode::Button(UiButtonNode {
+                         id: Some(possible.id.clone()),
+@@ -113,7 +145,7 @@
+                         }),
+                         action,
+                         style: None,
+-                        presence: UiPresence::default(),
++                        presence: UiPresence { selected: index == highlighted, ..UiPresence::default() },
+                         menu: None,
+                     }));
+                 }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
+@@ -354,6 +354,7 @@
+                 tree_open_states: BTreeMap::new(),
+                 accessibility_focused_control_id: None,
+                 pending_row_control_focus: None,
++                pending_action_line_focus: None,
+                 pending_row_menu: None,
+                 context_menu_unpointed: false,
+                 interaction_selection: HashMap::new(),
+@@ -396,6 +397,7 @@
+                 expanded_command_id: None,
+                 staged_command_args: HashMap::new(),
+                 search_possibles_open: HashMap::new(),
++                search_highlight: HashMap::new(),
+             },
+         };
+         state
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/⌨️staging/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/⌨️staging/🦀️.rs
+@@ -154,6 +154,13 @@
+         Ok(())
+     }
+ 
++    /// 🧹 Drops the stored engagement input text and shows what the program publishes.
++    pub(super) async fn framework_release_engagement_input(&mut self, action: &ActionDescriptor) -> Result<(), String> {
++        let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
++        let released = args.get("window").and_then(Value::as_str).is_some_and(|window_id| self.windows.engagement_inputs.remove(window_id).is_some());
++        if released { self.as_window_actions().republish_window_action_panes() } else { Ok(()) }
++    }
++
+     /// 🔍 Toggles the search possibles panel.
+     pub(super) async fn framework_toggle_search_possibles(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+         let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs
+@@ -231,6 +231,7 @@
+                     "resetActionArgs" => return self.framework_reset_action_args(&action).await,
+                     "executeStagedAction" => return self.framework_execute_staged_action(&action).await,
+                     "setEngagementInput" => return self.framework_set_engagement_input(&action).await,
++                    "releaseEngagementInput" => return self.framework_release_engagement_input(&action).await,
+                     "toggleSearchPossibles" => return self.framework_toggle_search_possibles(&action).await,
+                     "setWorldProjectionTemplate" => return self.framework_set_world_projection_template(&action).await,
+                     "setLayoutSaveLabel" => return self.framework_set_layout_save_label(&action).await,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/⏪️time-travel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/⏪️time-travel/🦀️.rs
+@@ -73,6 +73,22 @@
+         }
+     }
+ 
++    /// 🙋️ Moves the keyboard into an unfolded action line the moment a presented frame shows it — React's `revealActiveSearchInput`.
++    pub fn resolve_action_line_focus(&mut self, input: &mut InputState<ActionDescriptor>, chrome: &mut ChromeState) {
++        let Some((key, deadline)) = self.pending_action_line_focus.clone() else { return };
++        let target = semio_renderer_wgpu_ui_engine_dump::chrome_ledger::visible_retained_accessibility_target(|nodes| nodes.iter().position(|node| node.key == key));
++        let focused = target.is_some_and(|target| {
++            let focused = self.focus_retained_accessibility_target(&target, input, chrome);
++            if focused {
++                chrome.chrome_build.clear_sibling_pane_focus(&target.window_id);
++            }
++            focused
++        });
++        if focused || chrome_now_ms() > deadline {
++            self.pending_action_line_focus = None;
++        }
++    }
++
+     /// 🎯️ Gives one retained node the same accessibility focus a reader's focus would give it, and hands the keyboard
+     /// to its window; `false` when the node's window no longer presents it.
+     pub fn focus_retained_accessibility_target(&mut self, target: &ui_render::AccessibilityTarget, input: &mut InputState<ActionDescriptor>, chrome: &mut ChromeState) -> bool {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🧬️component/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🧬️component/🦀️.rs
+@@ -26,6 +26,8 @@
+     pub accessibility_focused_control_id: Option<String>,
+     /// ✏️ The cell a `focusRowControl` verb chose and the pointer context focuses with the input state in hand (the action context has none): addressed the way an accessibility focus event addresses it.
+     pub pending_row_control_focus: Option<PendingRowControlFocus>,
++    /// 🙋️ The record key of an action line whose folded Search pane was just unfolded, with the time the wait is given up.
++    pub pending_action_line_focus: Option<(String, f64)>,
+     /// ⚓️ ⋯ The window-body-local anchor a table row's menu trigger asked a context menu at: the pointer context opens the menu with the press position in hand (the action context has none), as a right-click on the row would.
+     pub pending_row_menu: Option<(f32, f32)>,
+     /// ⌨️ Set while a menu is opened from the keyboard, when no canvas layer counts as pointed at.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs
+@@ -20,7 +20,7 @@
+ }
+ 
+ //#region ShellInput
+-fn with_line_value(mut descriptor: ActionDescriptor, text: String) -> ActionDescriptor {
++pub fn with_line_value(mut descriptor: ActionDescriptor, text: String) -> ActionDescriptor {
+     let mut args = descriptor.args.as_ref().map(dsl_value_as_json).and_then(|value| value.as_object().cloned()).unwrap_or_default();
+     args.insert("value".to_string(), serde_json::Value::String(text));
+     descriptor.args = Some(DslValue::from(serde_json::Value::Object(args)));
+@@ -390,26 +390,14 @@
+         let event = EngagementKeyEvent { key, ctrl: modifiers.ctrl, meta: modifiers.meta, alt: modifiers.alt, shift: modifiers.shift };
+         let command = engagement_key_command(engagement.session_active.unwrap_or(false), &draft, options, surface, &self.chrome.chrome_build.preferences.keybinding_overrides, event);
+         if let Some(field) = field.filter(|_| !(modifiers.ctrl || modifiers.meta || modifiers.alt)) {
+-            if key == "Escape" && !draft.is_empty() {
+-                let target = &field.target;
+-                if let Some(commands) = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_accessibility_event(&target.window_id, target.window_generation, target.node_id, &target.node_key, semio_ui_wgpu_events::AccessibilityUiEvent::Value(String::new()), input) {
+-                    self.chrome.chrome_build.note_content_focus_commands(&commands);
+-                }
+-                self.settle.owe_settle();
+-                return Ok(true);
+-            }
+-            if matches!(command, None | Some(EngagementKeyCommand::Draft(_))) {
+-                if let Some(event) = ui_event_from_key_action(action, modifiers, false) {
+-                    let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&search_surface, event, input);
+-                    self.chrome.chrome_build.note_content_focus_commands(&commands);
+-                    self.settle.owe_settle();
+-                    return Ok(true);
+-                }
++            if key == "Escape" || matches!(command, None | Some(EngagementKeyCommand::Draft(_))) {
++                return self.handle_action_line_key(&window_id, &field, &draft, action, modifiers, input).await;
+             }
+         }
+         let Some(command) = command else {
+             return Ok(false);
+         };
++        let submits = matches!(command, EngagementKeyCommand::Submit(_));
+         let descriptor = match command {
+             EngagementKeyCommand::Ignore => None,
+             EngagementKeyCommand::Select(id) => options.iter().find(|option| option.id == id).and_then(|option| option.action.clone()),
+@@ -418,6 +406,9 @@
+         };
+         if let Some(descriptor) = descriptor {
+             self.as_actions().dispatch_action(descriptor).await?;
++        }
++        if submits {
++            self.release_engagement_draft(&window_id, input)?;
+         }
+         self.settle.owe_settle();
+         Ok(true)
+@@ -692,7 +683,7 @@
+                 if let Some(event) = ui_event_from_key_action(&action, modifiers, focused_select) {
+                     let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&surface, event, input);
+                     self.chrome.chrome_build.note_content_focus_commands(&commands);
+-                    self.focus_action_line_after_option(&commands, input).await?;
++                    self.follow_engagement_commands(&commands, input).await?;
+                     return Ok(());
+                 }
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🦀️.rs
+@@ -9,6 +9,7 @@
+ 
+ #[path = "⌨️keyboard/🦀️.rs"]
+ mod keyboard_handling;
++pub use keyboard_handling::with_line_value;
+ pub use keyboard_handling::node_graph_chord_action;
+ pub use deferred_and_menus::node_graph_tidy_menu_item;
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/♿️access-and-routing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/♿️access-and-routing/🦀️.rs
+@@ -3,6 +3,9 @@
+ use super::*;
+ 
+ //#region ShellInput
++/// ⏳️ How long an unfolded Search pane may take to present its line before the pending focus is given up.
++const ACTION_LINE_FOCUS_SETTLE_MS: f64 = 1000.0;
++
+ /// ⌨️ A window's published action line: its accessible address, whether its retained node holds focus, and the text it shows.
+ pub struct ActionLine {
+     pub target: ui_render::AccessibilityTarget,
+@@ -25,9 +28,31 @@
+         Some(ActionLine { target, focused, text })
+     }
+ 
+-    /// ✏️ Puts the keyboard into the action line of the window whose engagement option `commands` just pressed, by [`engagement_option_focuses_line`].
+-    /// A line that kept focus from an earlier press is blurred first, so it opens on the published value.
+-    pub async fn focus_action_line_after_option(&mut self, commands: &[semio_ui_wgpu_events::UiCommand], input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
++    /// 🧹️ Queues the release of the draft the shell holds for `window_id`'s submitted action line, behind every draft change still
++    /// queued, so a guest without `onChange` does not get the old text shown again.
++    pub fn release_engagement_draft(&mut self, window_id: &str, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
++        let bytes = ["framework", "releaseEngagementInput", "window", window_id].iter().map(|text| text.len()).sum();
++        input
++            .publish_action("framework", "releaseEngagementInput", bytes, |builder, _| {
++                builder.begin_object(None)?;
++                builder.string(Some("window"), window_id)?;
++                builder.end_container()
++            })
++            .map_err(|fault| format!("engagement draft release refused: {fault:?}"))?;
++        self.settle.owe_settle();
++        Ok(())
++    }
++
++    /// ✏️ What the shell owes retained `commands`: a submitted action line releases its draft, and a pressed engagement option puts
++    /// the keyboard into its window's line, by [`engagement_option_focuses_line`]. A line that kept focus from an earlier press is blurred first, so it opens on the published value.
++    pub async fn follow_engagement_commands(&mut self, commands: &[semio_ui_wgpu_events::UiCommand], input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
++        for command in commands {
++            let semio_ui_wgpu_events::UiCommand::App { window_id: surface, intent } = command else { continue };
++            let submitted = window_pane_owner(surface).filter(|owner| intent.trigger == ui_contract::Trigger::Submit && window_search_surface_id(owner) == *surface);
++            if let Some(window_id) = submitted {
++                self.release_engagement_draft(window_id, input)?;
++            }
++        }
+         let pressed = commands.iter().find_map(|command| {
+             let semio_ui_wgpu_events::UiCommand::App { window_id: surface, intent } = command else { return None };
+             let window_id = window_pane_owner(surface).filter(|owner| window_actions_surface_id(owner) == *surface)?;
+@@ -35,6 +60,9 @@
+             engagement_option_focuses_line(self.windows.window_engagements.get(window_id)?, option_id).then(|| window_id.to_string())
+         });
+         let Some(window_id) = pressed else { return Ok(()) };
++        if self.windows.window_search_folded(&window_id) {
++            return self.reveal_action_line(&window_id);
++        }
+         let Some(line) = self.action_line(&window_id) else { return Ok(()) };
+         self.commit_focused_input(input).await?;
+         if line.focused {
+@@ -50,8 +78,146 @@
+             self.windows.active_window_id = Some(window_id);
+         }
+         Ok(())
++    }
++
++    /// 🙋️ Unfolds `window_id`'s Search pane and leaves the focus pending until its line is presented.
++    fn reveal_action_line(&mut self, window_id: &str) -> Result<(), String> {
++        let Some(input) = self.windows.window_engagements.get(window_id).and_then(|engagement| engagement.input.as_ref()) else { return Ok(()) };
++        let key = format!("{}/{}", window_search_surface_id(window_id), window_search_line_control_id(input));
++        self.dock.toggle_window_pane_chip(window_id, WindowPaneChip::Search, self.surfaces, self.docs, self.windows, self.prefs.locale_id == "de")?;
++        self.as_window_actions().republish_window_action_panes()?;
++        self.input.pending_action_line_focus = Some((key, chrome_now_ms() + ACTION_LINE_FOCUS_SETTLE_MS));
++        self.settle.owe_settle();
++        Ok(())
++    }
++
++    /// ✍️ Replaces the text of a published action line exactly as typing would, so the program hears it through `onChange`.
++    pub fn set_action_line_text(&mut self, line: &ActionLine, text: String, input: &mut InputState<ActionDescriptor>) {
++        let target = &line.target;
++        if let Some(commands) = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_accessibility_event(&target.window_id, target.window_generation, target.node_id, &target.node_key, semio_ui_wgpu_events::AccessibilityUiEvent::Value(text), input) {
++            self.chrome.chrome_build.note_content_focus_commands(&commands);
++        }
++        self.settle.owe_settle();
++    }
++
++    /// 💡️ A window's suggestions for `draft`: whether the list shows, which row is highlighted, and the matching rows.
++    fn line_suggestions(&self, window_id: &str, draft: &str) -> (bool, usize, Vec<semio_ui_declaration::layout::WindowEngagementPossible>) {
++        let possibles = self.windows.window_engagements.get(window_id).and_then(|engagement| engagement.possible_engagements.as_deref()).unwrap_or(&[]);
++        let matches: Vec<_> = filter_search_possibles(draft, possibles).into_iter().cloned().collect();
++        let open = !matches.is_empty() && self.commands.search_possibles_open.get(window_id).copied().unwrap_or(false);
++        let highlighted = self.commands.search_highlight.get(window_id).copied().unwrap_or(0).min(matches.len().saturating_sub(1));
++        (open, highlighted, matches)
++    }
++
++    /// ✅️ Picks the highlighted suggestion and empties the line, as React's `selectPossible`.
++    async fn activate_suggestion(&mut self, window_id: &str, line: &ActionLine, action: Option<ActionDescriptor>, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
++        self.set_action_line_text(line, String::new(), input);
++        self.release_engagement_draft(window_id, input)?;
++        if let Some(action) = action {
++            self.as_actions().dispatch_action(action).await?;
++        }
++        self.commands.search_possibles_open.remove(window_id);
++        self.commands.search_highlight.remove(window_id);
++        self.as_window_actions().republish_window_action_panes()
++    }
++
++    /// ⌨️ One key of the focused action line, in React's `Search` `onKeyDown` order: Escape closes the list and then clears the
++    /// text, Tab completes, the arrows move the highlighted suggestion, Enter picks it, and every other key is the field's own.
++    pub async fn handle_action_line_key(&mut self, window_id: &str, line: &ActionLine, draft: &str, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<bool, String> {
++        use semio_ui_wgpu_input::KeyAction;
++        let (open, highlighted, matches) = self.line_suggestions(window_id, draft);
++        match action {
++            KeyAction::Escape if open => {
++                self.commands.search_possibles_open.remove(window_id);
++                self.as_window_actions().republish_window_action_panes()?;
++                return Ok(true);
++            }
++            KeyAction::Escape if !draft.is_empty() => {
++                self.set_action_line_text(line, String::new(), input);
++                return Ok(true);
++            }
++            KeyAction::Tab if !open => {
++                if let Some(completed) = search_inline_completion(draft, &matches.iter().collect::<Vec<_>>(), highlighted) {
++                    self.set_action_line_text(line, completed, input);
++                    return Ok(true);
++                }
++            }
++            KeyAction::ArrowUp | KeyAction::ArrowDown if !matches.is_empty() => {
++                let step = if *action == KeyAction::ArrowUp { matches.len() - 1 } else { 1 };
++                self.commands.search_highlight.insert(window_id.to_string(), (highlighted + step) % matches.len());
++                if open {
++                    self.as_window_actions().republish_window_action_panes()?;
++                }
++                self.settle.owe_settle();
++                return Ok(true);
++            }
++            KeyAction::Enter if search_activates_possible(draft, open, matches.len()) => {
++                self.activate_suggestion(window_id, line, matches[highlighted].action.clone(), input).await?;
++                return Ok(true);
++            }
++            _ => {}
++        }
++        let Some(event) = ui_event_from_key_action(action, modifiers, false) else { return Ok(false) };
++        let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&window_search_surface_id(window_id), event, input);
++        self.chrome.chrome_build.note_content_focus_commands(&commands);
++        self.follow_engagement_commands(&commands, input).await?;
++        self.settle.owe_settle();
++        Ok(true)
+     }
+ 
++    /// ␣️ Offers a pressed Space to the keyboard focus before it becomes the canvas pan hold. `true` when a text field took it;
++    /// with the viewport or window chrome focused the active window's action line confirms (React's `routeWindowSearchSpace`:
++    /// repeat-last when idle, submit otherwise) and Space stays held.
++    pub async fn handle_space_press(&mut self, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<bool, String> {
++        use semio_renderer_wgpu_ui_engine::retained_ui_engine::{RetainedNodeFocusKind, retained_node_focus_identity, retained_node_is_renaming, retained_node_is_tree_row};
++        if modifiers.ctrl || modifiers.meta || modifiers.alt || input.focused_id.is_some() || self.input.overlay_state != OverlayState::None || self.input.context_menu.is_some() || self.sync.sync_card_kind.is_some() || self.dock.dock_drag.is_some() || self.chrome.chrome_build.dialog_open() {
++            return Ok(false);
++        }
++        let active = self.windows.active_window_id.clone();
++        if let Some((surface, node)) = self.as_session().retained_keyboard_focus() {
++            if retained_node_is_renaming(&surface, node) || retained_node_focus_identity(&surface, node).is_some_and(|(_, kind)| kind == RetainedNodeFocusKind::Input) {
++                let mut event = semio_ui_wgpu_events::UiEvent::TextInput { text: " ".into() };
++                if let Some(window_id) = active.as_deref().filter(|window_id| window_search_surface_id(window_id) == surface) {
++                    if let Some(line) = self.action_line(window_id).filter(|line| line.focused) {
++                        let engagement = self.windows.window_engagements.get(window_id);
++                        let session = engagement.is_some_and(|engagement| engagement.session_active.unwrap_or(false));
++                        let keyed = session && engagement.is_some_and(|engagement| semio_ui_declaration::layout::engagement_keys::engagement_is_keyed(engagement.possible_engagements.as_deref().unwrap_or(&[])));
++                        let (open, highlighted, matches) = self.line_suggestions(window_id, &line.text);
++                        if (!keyed || open) && search_activates_possible(&line.text, open, matches.len()) {
++                            self.activate_suggestion(window_id, &line, matches[highlighted].action.clone(), input).await?;
++                            return Ok(true);
++                        }
++                        if !line.text.trim().is_empty() && search_space_confirms_line(&line.text, session, keyed) {
++                            event = semio_ui_wgpu_events::UiEvent::KeyDown { key: "Enter".into(), modifiers: Default::default() };
++                        }
++                    }
++                }
++                let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&surface, event, input);
++                self.chrome.chrome_build.note_content_focus_commands(&commands);
++                self.follow_engagement_commands(&commands, input).await?;
++                self.settle.owe_settle();
++                return Ok(true);
++            }
++            if retained_node_is_tree_row(&surface, node) {
++                return Ok(false);
++            }
++        }
++        if modifiers.repeat {
++            return Ok(false);
++        }
++        let Some(window_id) = active else { return Ok(false) };
++        let Some(engagement) = self.windows.window_engagements.get(&window_id) else { return Ok(false) };
++        let Some(line) = engagement.input.as_ref().filter(|line| !line.disabled.unwrap_or(false)) else { return Ok(false) };
++        let draft = self.windows.engagement_inputs.get(&window_id).cloned().or_else(|| line.value.clone()).unwrap_or_default();
++        let descriptor = if draft.trim().is_empty() && !engagement.session_active.unwrap_or(false) { line.on_repeat_last.clone() } else { line.on_submit.clone().map(|descriptor| with_line_value(descriptor, draft.trim().to_string())) };
++        if let Some(descriptor) = descriptor {
++            self.as_actions().dispatch_action(descriptor).await?;
++            self.release_engagement_draft(&window_id, input)?;
++            self.settle.owe_settle();
++        }
++        Ok(false)
++    }
++
+     pub fn canvas_edit_allowed(&self, window_id: &str) -> bool {
+         let Some(session) = self.docs.session.as_ref() else { return false };
+         let Some(kind_id) = self.dock.live_window_kind_id(session, window_id) else { return false };
+@@ -80,7 +246,7 @@
+                 self.dock.dock.sync_active_window(&owner);
+                 self.windows.active_window_id = Some(owner);
+             }
+-            self.focus_action_line_after_option(&commands, input).await?;
++            self.follow_engagement_commands(&commands, input).await?;
+             return Ok(true);
+         }
+         if target.window_generation != self.chrome.presented_chrome_accessibility_generation {
+@@ -440,7 +606,7 @@
+             };
+             let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_presented_ui_pointer_event(window_id, pointer_id, event, input);
+             self.chrome.chrome_build.note_content_focus_commands(&commands);
+-            self.focus_action_line_after_option(&commands, input).await?;
++            self.follow_engagement_commands(&commands, input).await?;
+         } else if !down {
+             if let Some(mut action) = action {
+                 scope_action_to_window(&mut action, window_id);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⚙️settings-and-dock-persistence/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⚙️settings-and-dock-persistence/🦀️.rs
+@@ -69,6 +69,7 @@
+             self.windows.window_title_overrides.remove(&window_id);
+             self.windows.action_panel_expanded.remove(&window_id);
+             self.commands.search_possibles_open.remove(&window_id);
++            self.commands.search_highlight.remove(&window_id);
+             self.windows.measures_folded.remove(&window_id);
+             self.windows.measures_expanded.remove(&window_id);
+             self.windows.measures_width.remove(&window_id);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🖱️pointer-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🖱️pointer-input/🦀️.rs
+@@ -39,6 +39,7 @@
+         self.input.presented_input_candidate = None;
+         semio_renderer_wgpu_ui_engine_dump::chrome_ledger::publish_accessibility_visible_documents();
+         self.input.resolve_time_travel_focus(input, &mut self.chrome, &mut self.history);
++        self.input.resolve_action_line_focus(input, &mut self.chrome);
+         let chrome_accessibility = self.chrome_accessibility_nodes(input.hits());
+         let focus_changed = self.chrome.presented_chrome_accessibility.iter_mut().zip(&chrome_accessibility).fold(false, |changed, (previous, current)| {
+             let focus_changed = previous.focused != current.focused;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧰️window-actions-and-commands/🦀️.rs
+@@ -301,7 +301,7 @@
+                         appearance: ui_contract::ToggleAppearance::Button,
+                         id: option.id.clone(),
+                         icon_id: option.icon_id.clone().unwrap_or(IconName::CircleDot),
+-                        text: option.label.clone().map(Label::data),
++                        text: engagement_option_text(option).map(Label::data),
+                         on_change: action,
+                         presence: UiPresence {
+                             selected: option.pressed.unwrap_or(false),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🎬️wgpu-window-actions-search-panes/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🎬️wgpu-window-actions-search-panes/🦀️.rs
+@@ -10,7 +10,7 @@
+ 
+ use semio_renderer_wgpu_fixtures::shell::actions_shell;
+ use super::*;
+-use semio_renderer_wgpu_shell_commands::engagement_option_focuses_line;
++use semio_renderer_wgpu_shell_commands::{engagement_option_focuses_line, engagement_option_text, search_inline_completion, search_space_confirms_line};
+ use semio_renderer_wgpu_shell_windows::section_fixtures::{engagements_fixture, engagements_section_document};
+ use semio_framework::{ActionArgDef, ActionDefinition, ActionKind, UtilityDefinition};
+ 
+@@ -889,9 +889,139 @@
+     assert_eq!(names(&mut input), ["engagementInput"], "a digit is typed into the line");
+     let line = PointerCtx::of(&mut shell).action_line("pane-top").expect("the published line");
+     assert_eq!((line.focused, line.text.as_str()), (true, "3"), "the line shows what was typed");
++
++    let mut faults = Vec::new();
++    WindowActionsCtx::of(&mut shell).refresh_window_action_panes(&[], &mut faults).expect("pane owners retire");
++    shell.docs.drain_retained_document_arenas();
++    caller.finish();
++}
++
++#[test]
++fn space_completion_and_option_text_follow_reacts_line_rules() {
++    let fixture = pane_fixture();
++    let rules = &fixture["lineKeys"];
++    for case in rules["space"].as_array().expect("space cases") {
++        let draft = case["draft"].as_str().expect("draft");
++        let confirms = search_space_confirms_line(draft, case["sessionActive"].as_bool().expect("session"), case["keyed"].as_bool().expect("keyed"));
++        assert_eq!(confirms, case["confirms"].as_bool().expect("expectation"), "space on {draft:?}");
++    }
++    let possibles: Vec<semio_ui_layout::layout::WindowEngagementPossible> = rules["possibles"].as_array().expect("possibles").iter().map(|row| semio_ui_layout::layout::WindowEngagementPossible { id: row["id"].as_str().expect("id").into(), label: row["label"].as_str().expect("label").into(), detail: None, shortcut: None, action: None }).collect();
++    for case in rules["completion"].as_array().expect("completion cases") {
++        let query = case["query"].as_str().expect("query");
++        let matches = filter_search_possibles(query, &possibles);
++        let completed = search_inline_completion(query, &matches, case["highlighted"].as_u64().expect("highlight") as usize);
++        assert_eq!(completed.as_deref(), case["completes"].as_str(), "completion of {query:?}");
++    }
++    for case in rules["optionText"].as_array().expect("option text cases") {
++        let option = semio_ui_layout::layout::WindowEngagementOption {
++            id: case["id"].as_str().expect("id").into(),
++            label: case["label"].as_str().map(Into::into),
++            icon_id: case["icon"].as_bool().expect("icon").then_some(semio_ui_layout::IconName::CircleDot),
++            pressed: None,
++            disabled: None,
++            action: None,
++        };
++        assert_eq!(engagement_option_text(&option).as_deref(), case["text"].as_str(), "{case}");
++    }
++}
+ 
++fn value_row_shell(unfold_search: bool, caller: &mut semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1, input: &mut InputState<ActionDescriptor>) -> ShellState {
++    let fixture = pane_fixture();
++    let rule = &fixture["actionLineFocus"];
++    let mut shell = actions_shell();
++    shell.windows.window_engagements.insert("pane-top".into(), value_row_engagement(rule, &rule["cases"][0]));
++    SessionCtx::of(&mut shell).sync_dock_tabs();
++    for chip in [WindowPaneChip::Actions, WindowPaneChip::Search].into_iter().take(if unfold_search { 2 } else { 1 }) {
++        shell.dock.toggle_window_pane_chip("pane-top", chip, &shell.surfaces, &mut shell.docs, &mut shell.windows, false).expect("pane unfolds");
++    }
+     let mut faults = Vec::new();
++    WindowActionsCtx::of(&mut shell).refresh_window_action_panes(&["pane-top".into(), "pane-perspective".into()], &mut faults).expect("panes publish");
++    let _ = publish_dense_actions_chrome(caller, &mut shell, input);
++    let option = rule["optionId"].as_str().expect("option id");
++    let hit = input.hits().iter().find(|hit| hit.kind == HitKind::Toggle && hit.control_id.as_deref().is_some_and(|control| control.ends_with(option))).expect("the value row is published").clone();
++    let point = (hit.rect.x + hit.rect.w * 0.5, hit.rect.y + hit.rect.h * 0.5);
++    for down in [true, false] {
++        semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(point.0, point.1, down, 0, input, &Theme::light())).expect("value row press routes");
++    }
++    let _ = semio_renderer_wgpu_frame_actions::collect_fixture_actions(input);
++    shell
++}
++
++fn retire_value_row_shell(mut shell: ShellState, caller: semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1) {
++    let mut faults = Vec::new();
+     WindowActionsCtx::of(&mut shell).refresh_window_action_panes(&[], &mut faults).expect("pane owners retire");
+     shell.docs.drain_retained_document_arenas();
+     caller.finish();
++}
++
++#[test]
++fn the_focused_action_line_empties_on_enter_and_takes_space_after_a_name() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let mut caller = pane_turns();
++    let mut input = InputState::<ActionDescriptor>::default();
++    let mut shell = value_row_shell(true, &mut caller, &mut input);
++    let modifiers = PointerModifiers::default();
++    let type_key = |shell: &mut ShellState, input: &mut InputState<ActionDescriptor>, key: KeyAction| semio_framework_async::block_on(PointerCtx::of(shell).handle_keyboard_async(key, &modifiers, input)).expect("typed key");
++    let shown = |shell: &mut ShellState| PointerCtx::of(shell).action_line("pane-top").expect("the published line").text;
++    for key in ["3", "0"] {
++        type_key(&mut shell, &mut input, KeyAction::Char(key.into()));
++    }
++    type_key(&mut shell, &mut input, KeyAction::Enter);
++    assert_eq!(shown(&mut shell), "", "the submitted text leaves the line");
++    for key in ["h", "i"] {
++        type_key(&mut shell, &mut input, KeyAction::Char(key.into()));
++    }
++    let _ = semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input);
++    assert!(semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_space_press(&modifiers, &mut input)).expect("space"), "the line takes the space");
++    assert_eq!(shown(&mut shell), "hi ", "a name is followed by its space");
++    retire_value_row_shell(shell, caller);
+ }
++
++#[test]
++fn a_pressed_value_row_unfolds_a_folded_search_pane_and_focuses_its_line() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let mut caller = pane_turns();
++    let mut input = InputState::<ActionDescriptor>::default();
++    let mut shell = value_row_shell(false, &mut caller, &mut input);
++    assert!(!shell.windows.window_search_folded("pane-top"), "the press unfolds the Search pane");
++    let _ = publish_dense_actions_chrome(&mut caller, &mut shell, &mut input);
++    assert_eq!(SessionCtx::of(&mut shell).retained_keyboard_focus().map(|(surface, _)| surface), Some(window_search_surface_id("pane-top")), "the next presented frame focuses the line");
++    retire_value_row_shell(shell, caller);
++}
++
++#[test]
++fn an_emptied_focused_line_aborts_on_escape_and_a_submit_drops_the_shell_held_draft() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let mut caller = pane_turns();
++    let mut input = InputState::<ActionDescriptor>::default();
++    let mut shell = value_row_shell(true, &mut caller, &mut input);
++    let modifiers = PointerModifiers::default();
++    let type_key = |shell: &mut ShellState, input: &mut InputState<ActionDescriptor>, key: KeyAction| semio_framework_async::block_on(PointerCtx::of(shell).handle_keyboard_async(key, &modifiers, input)).expect("typed key");
++    let names = |input: &mut InputState<ActionDescriptor>| semio_renderer_wgpu_frame_actions::collect_fixture_actions(input).into_iter().map(|action| action.action).collect::<Vec<_>>();
++    type_key(&mut shell, &mut input, KeyAction::Char("3".into()));
++    shell.windows.engagement_inputs.insert("pane-top".into(), "3".into());
++    type_key(&mut shell, &mut input, KeyAction::Backspace);
++    let _ = names(&mut input);
++    type_key(&mut shell, &mut input, KeyAction::Escape);
++    assert_eq!(names(&mut input), ["engagementAbort"], "the emptied field wins over the older draft");
++
++    for key in ["3", "0"] {
++        type_key(&mut shell, &mut input, KeyAction::Char(key.into()));
++    }
++    let late = ["framework", "setEngagementInput", "window", "pane-top", "value", "30"].iter().map(|text| text.len()).sum();
++    input
++        .publish_action("framework", "setEngagementInput", late, |builder, _| {
++            builder.begin_object(None)?;
++            builder.string(Some("window"), "pane-top")?;
++            builder.string(Some("value"), "30")?;
++            builder.end_container()
++        })
++        .expect("a draft change still queued when Enter arrives");
++    type_key(&mut shell, &mut input, KeyAction::Enter);
++    for action in semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input).into_iter().filter(|action| action.controller_id == "framework") {
++        semio_framework_async::block_on(PointerCtx::of(&mut shell).as_actions().dispatch_action(action)).expect("queued shell action");
++    }
++    assert_eq!(shell.windows.engagement_inputs.get("pane-top"), None, "a submitted draft is gone");
++    assert_eq!(PointerCtx::of(&mut shell).action_line("pane-top").expect("the published line").text, "", "and it does not come back");
++    retire_value_row_shell(shell, caller);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🎬️window-actions-search-panes/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🎬️window-actions-search-panes/🔣️.json
+@@ -63,6 +63,35 @@
+       { "name": "a control that is no option", "shortcut": "n", "optionHasAction": true, "optionDisabled": false, "line": "enabled", "pressed": "granularity.face", "focusesLine": false }
+     ]
+   },
++  "lineKeys": {
++    "_": "⌨️ React's `Search` (🖱️ui/🧱️elements/🔍️WindowSearch/🟦️.tsx): `searchSpaceConfirmsLine`, `searchActiveInlineCompletion` and the inline text of `<Engagement/>` options.",
++    "space": [
++      { "draft": "", "sessionActive": false, "keyed": false, "confirms": true },
++      { "draft": "  ", "sessionActive": true, "keyed": true, "confirms": true },
++      { "draft": "30", "sessionActive": true, "keyed": true, "confirms": true },
++      { "draft": "2,5", "sessionActive": true, "keyed": true, "confirms": true },
++      { "draft": "height", "sessionActive": true, "keyed": true, "confirms": false },
++      { "draft": "height 3", "sessionActive": true, "keyed": true, "confirms": false },
++      { "draft": "height", "sessionActive": true, "keyed": false, "confirms": true },
++      { "draft": "move 50", "sessionActive": false, "keyed": false, "confirms": false }
++    ],
++    "possibles": [{ "id": "box", "label": "box" }, { "id": "boxSelect", "label": "box select" }, { "id": "circle", "label": "circle" }],
++    "completion": [
++      { "query": "bo", "highlighted": 0, "completes": "Box" },
++      { "query": "bo", "highlighted": 1, "completes": "BoxSelect" },
++      { "query": "box", "highlighted": 0, "completes": "BoxSelect" },
++      { "query": "cir", "highlighted": 0, "completes": "Circle" },
++      { "query": "circle", "highlighted": 2, "completes": null },
++      { "query": "", "highlighted": 0, "completes": null }
++    ],
++    "optionText": [
++      { "id": "cad-value-set.height", "label": "Height: 3 m", "icon": false, "text": "Height: 3 m" },
++      { "id": "cad-value-set.height", "label": "Höhe: 3,5 m", "icon": false, "text": "Höhe: 3,5 m" },
++      { "id": "confirm", "label": null, "icon": false, "text": "confirm" },
++      { "id": "confirm", "label": "Confirm selection", "icon": true, "text": "ConfirmSelection" },
++      { "id": "confirm", "label": null, "icon": true, "text": null }
++    ]
++  },
+   "searchPane": {
+     "bodySlot": "search",
+     "_input": "React ids the line by the engagement input's own id, falling back to ui.windowSearch.action for an unnamed or internal one (measured: puzzle3d-engagement).",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/✍️text-and-table-focus/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/✍️text-and-table-focus/🦀️.rs
+@@ -411,6 +411,11 @@
+     retired.as_ref().is_some_and(clear_node_graph_caret)
+ }
+ 
++/// 🖊️ Whether a NodeGraph note caret holds the keyboard.
++pub fn node_graph_note_has_keyboard() -> bool {
++    FOCUSED_NODE_GRAPH_CARET.with(|cell| cell.borrow().clone()).is_some_and(|focus| with_live_node_graph_caret(&focus, semio_renderer_wgpu_engine_graph::node_graph::component_scene_has_editable_caret).unwrap_or(false))
++}
++
+ /// ⌨️ Routes note editing to one exact accepted NodeGraph and resets its solid caret phase.
+ pub fn apply_focused_node_graph_note_key(action: &semio_ui_wgpu_input::KeyAction, modifiers: &semio_ui_wgpu_input::PointerModifiers) -> bool {
+     let Some(focus) = FOCUSED_NODE_GRAPH_CARET.with(|cell| cell.borrow().clone()) else { return false };

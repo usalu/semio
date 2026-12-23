@@ -14,6 +14,10 @@ pub mod fem2d_engine {
     pub use component::*;
     #[path = "../../🗺️mesh-preview/🦀️.rs"]
     pub mod mesh_preview;
+    #[path = "../../⚙️solver-settings/🦀️.rs"]
+    pub mod solver_settings;
+    #[path = "../../🎛️mesh-controls/🦀️.rs"]
+    pub mod mesh_controls;
     #[path = "../../🕸️meshing/🦀️.rs"]
     pub mod meshing;
     #[path = "../../🎵️modal-buckling/🦀️.rs"]

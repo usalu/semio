@@ -78,13 +78,13 @@ fn request(crate_name: &str) -> Value {
 fn start(name: &str, fake: Arc<Fake>, parent: Option<u64>, peak: u64, policy: growth::Policy, wired: bool) -> Rig {
     let directory = scratch(name);
     let admit: broker::AdmitRequest = serde_json::from_value(request("big")).unwrap();
-    let key = broker::unit_key(&admit.package, &admit.crate_name, &admit.version, &admit.target, &admit.crate_types, "dev", admit.codegen_units, admit.lto.as_deref());
+    let key = broker::unit_key(&admit.package, &admit.crate_name, &admit.version, &admit.target, &admit.crate_types, "dev", admit.codegen_units, admit.lto.as_deref(), admit.emits_link);
     for at in 1..=3 { broker::append_observation(&broker::history_path(&directory), &Observation { v: 1, key: key.clone(), peak_rss_bytes: peak, output_bytes: 0, wall_ms: 1000, cpu_ms: 1000, remaining_ms: 0, at_ms: at, lines: Some(0) }); }
     let (logs, revoked) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(Vec::new())));
     let (sink, notes, gate) = (logs.clone(), revoked.clone(), fake.clone());
     let growth = wired.then(|| growth::Growth::new(Arc::new(Wrapper(fake.clone()))).with_policy(policy).with_log(move |line| sink.lock().unwrap().push(line.to_owned())).on_revoked(move |reason| { notes.lock().unwrap().push(reason.to_owned()); while gate.hold.load(Ordering::Acquire) { std::thread::sleep(Duration::from_millis(10)); } }));
     let endpoint = directory.join("g.sock");
-    let broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 32 * GIB, parent_allowance_bytes: parent, store: directory, profile: "dev".into(), warden_directory: None, holds: false, growth, hint_directory: None }).unwrap();
+    let broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 32 * GIB, parent_allowance_bytes: parent, store: directory, profile: "dev".into(), warden_directory: None, holds: false, growth, hint_directory: Some(endpoint.with_file_name("hints")) }).unwrap();
     Rig { broker, endpoint, logs, revoked, fake }
 }
 
@@ -136,6 +136,18 @@ fn a_unit_above_the_grant_is_granted_growth_runs_and_gives_it_back() {
     writeln!(unit.stream, r#"{{"v":1,"op":"done","exit":0,"peakRssBytes":1,"userMs":1,"sysMs":1,"startMs":1,"endMs":2,"rmetaMs":null}}"#).unwrap();
     assert!(until(|| rig.fake.released.load(Ordering::Acquire) == 1));
     assert!(until(|| rig.broker.stats().budget_bytes <= GIB));
+}
+
+#[test]
+fn a_unit_whose_client_leaves_while_it_waits_for_growth_still_leaves_its_known_need() {
+    let rig = start("left-need", Fake::new(Mode::Hold, Some(vec![])), Some(GIB), 3 * GIB, quick(), true);
+    let unit = connect(&rig);
+    assert!(until(|| rig.broker.growth_waits().len() == 1));
+    let need = rig.broker.growth_waits()[0].predicted_megabytes;
+    drop(unit);
+    let package = request("big")["package"].as_str().unwrap().to_owned();
+    let hints = rig.endpoint.with_file_name("hints");
+    assert!(until(|| semio_framework_capacity_run_request::cargo::read_peak_hint(&hints, semio_framework_capacity_run_request::cargo::UnitKind::of_unit(request("big")["emitsLink"].as_bool().unwrap()), &package) == Some(need)));
 }
 
 #[test]

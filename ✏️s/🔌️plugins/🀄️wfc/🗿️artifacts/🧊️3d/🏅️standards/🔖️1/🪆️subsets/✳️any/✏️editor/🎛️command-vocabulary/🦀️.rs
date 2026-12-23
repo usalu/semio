@@ -68,6 +68,28 @@ pub enum Wfc3dEditorCommand {
     ChangeActiveTile { tile_id: String },
     #[dsl(key = "solve")]
     Solve,
+    /// 📌️ Pins every named or selected slot to one tile, the armed one when none is given.
+    #[dsl(key = "pin-slots")]
+    PinSlots { ids: Vec<String>, tile_id: String },
+    /// 🚧️ Narrows every named or selected slot to the given candidate tiles, the armed one when none is given.
+    #[dsl(key = "restrict-slots")]
+    RestrictSlots { ids: Vec<String>, tile_ids: Vec<String> },
+    /// 🔓️ Drops the pin and the restriction of every named or selected slot.
+    #[dsl(key = "release-slots")]
+    ReleaseSlots { ids: Vec<String> },
+    /// 🧷️ Turns what the preview shows into pins, for the named or selected slots or for all.
+    #[dsl(key = "keep-preview")]
+    KeepPreview { ids: Vec<String> },
+    /// 🎯️ Runs the solver for the named or selected slots only.
+    #[dsl(key = "collapse-selected-slots")]
+    CollapseSelectedSlots { ids: Vec<String> },
+    #[dsl(key = "select-neighbours")]
+    SelectNeighbours { ids: Vec<String> },
+    #[dsl(key = "select-connected")]
+    SelectConnected { ids: Vec<String> },
+    /// 👓️ What the 3d preview shows around the selection.
+    #[dsl(key = "change-view")]
+    ChangeView { view_mode: String, neighbour_depth: Option<u64> },
     #[dsl(key = "commit-fill")]
     CommitFill { payload_json: String },
     #[dsl(key = "set-active-example")]
@@ -124,6 +146,14 @@ pub fn wfc3d_command_id(command: &Wfc3dEditorCommand) -> &'static str {
         Wfc3dEditorCommand::ChangeCamera { .. } => "change-camera",
         Wfc3dEditorCommand::ChangeActiveTile { .. } => "change-active-tile",
         Wfc3dEditorCommand::Solve => "solve",
+        Wfc3dEditorCommand::PinSlots { .. } => "pin-slots",
+        Wfc3dEditorCommand::RestrictSlots { .. } => "restrict-slots",
+        Wfc3dEditorCommand::ReleaseSlots { .. } => "release-slots",
+        Wfc3dEditorCommand::KeepPreview { .. } => "keep-preview",
+        Wfc3dEditorCommand::CollapseSelectedSlots { .. } => "collapse-selected-slots",
+        Wfc3dEditorCommand::SelectNeighbours { .. } => "select-neighbours",
+        Wfc3dEditorCommand::SelectConnected { .. } => "select-connected",
+        Wfc3dEditorCommand::ChangeView { .. } => "change-view",
         Wfc3dEditorCommand::CommitFill { .. } => fill::COMMIT_FILL_ACTION_ID,
         Wfc3dEditorCommand::SetActiveExample { .. } => WFC_3D_SET_ACTIVE_EXAMPLE,
         Wfc3dEditorCommand::NodeGraphEdit { .. } => WFC_3D_NODE_GRAPH_EDIT,
@@ -143,8 +173,4 @@ pub use crate::editor::wfc3d::modes::edit::tools::fill::WFC_3D_DEFAULT_RELATION;
 /// into a relative `drag-slots` in document units.
 pub const WFC_3D_GRAPH_UNIT: f64 = 120.0;
 
-/// 🕹️ The interaction domain the graph canvas selects and hovers in. Declaring ONE domain is what
-/// makes the framework inject `interactionSelect`/`interactionHover`/`clearSelection` onto every
-/// window kind; without it the shell drops every pointer gesture as `undeclared-action`.
-pub const WFC_3D_INTERACTION_GRAPH: &str = "slot";
 //#endregion 🔖️Command

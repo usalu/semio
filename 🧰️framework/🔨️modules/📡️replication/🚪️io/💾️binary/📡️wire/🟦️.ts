@@ -3,6 +3,7 @@ import { writeVarintU64, readVarintU64, writeStr, readStr, writeBytes, readBytes
 import { writeOptStr, readOptStr, writeOptBytes, readOptBytes, writeOptFrontier, readOptFrontier, writeVecEnvelope, readVecEnvelope, encodeEnvelope, encodeExactEnvelope, decodeEnvelope, encodeFrontier, decodeFrontier } from "../🔗️causal/🟦️.ts";
 import { DocumentBackboneBatchError, readDocumentBackboneEnvelopeBatchExact } from "../🔗️causal/🧮️backbone/🟦️.ts";
 import { readU8 } from "../👥️presence/🟦️.ts";
+import { readBlobReply, readBlobRequest, writeBlobReply, writeBlobRequest } from "./🫧️blob/🟦️.ts";
 import { artifactBootstrapError, ARTIFACT_BOOTSTRAP_MAX_TOTAL_BYTES, ARTIFACT_BOOTSTRAP_CHUNK_BYTES, validateArtifactBootstrapHeader, DEFAULT_ARTIFACT_BOOTSTRAP_LIMITS, validateArtifactBootstrap } from "../../📥️bootstrap/🟦️.ts";
 
 //#region 🔖️NestedEnums
@@ -203,6 +204,9 @@ export function encodeClientFrame(frame: ClientFrame, lane: WireLane): Uint8Arra
   } else if ("CreditGrant" in frame) {
     out.push(5);
     writeVarintU64(out, frame.CreditGrant.n);
+  } else if ("Blob" in frame) {
+    out.push(8);
+    writeBlobRequest(out, frame.Blob);
   } else {
     throw new Error("encodeClientFrame: unrecognized frame variant");
   }
@@ -259,6 +263,9 @@ export function decodeClientFrame(bytes: Uint8Array): { readonly lane: WireLane;
           frontier: readOptFrontier(bytes, pos),
         },
       };
+      break;
+    case 8:
+      frame = { Blob: readBlobRequest(bytes, pos) };
       break;
     default:
       throw new Error(`wire client-frame tag: unknown tag ${tag}`);
@@ -329,6 +336,9 @@ export function encodeServerFrame(frame: ServerFrame, lane: WireLane): Uint8Arra
     writeHash32(out, frame.RebootstrapRequired.control.checkpoint_id);
     writeHash32(out, frame.RebootstrapRequired.control.descriptor_hash);
     encodeFrontier(out, frame.RebootstrapRequired.control.baseline_frontier);
+  } else if ("Blob" in frame) {
+    out.push(13);
+    writeBlobReply(out, frame.Blob);
   } else {
     throw new Error("encodeServerFrame: unrecognized frame variant");
   }
@@ -396,6 +406,9 @@ export function decodeServerFrame(bytes: Uint8Array): { readonly lane: WireLane;
       frame = { RebootstrapRequired: { control } };
       break;
     }
+    case 13:
+      frame = { Blob: readBlobReply(bytes, pos) };
+      break;
     default:
       throw new Error(`wire server-frame tag: unknown tag ${tag}`);
   }

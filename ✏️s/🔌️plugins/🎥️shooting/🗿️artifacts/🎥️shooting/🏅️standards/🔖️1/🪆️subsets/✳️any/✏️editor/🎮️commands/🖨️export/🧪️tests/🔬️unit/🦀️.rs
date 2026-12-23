@@ -25,7 +25,7 @@ async fn export_active_shot_produces_one_icon_render_item() {
     match &result.requested_effects[0] {
         Effect::IconRenderExport { items } => {
             assert_eq!(items.len(), 1);
-            assert_eq!(items[0].filename, "overview-svg.svg");
+            assert_eq!(items[0].filename, "Overview Svg.svg");
         }
         other => panic!("expected IconRenderExport, got {other:?}"),
     }
@@ -39,4 +39,21 @@ async fn export_all_shots_produces_one_item_per_shot() {
         Effect::IconRenderExport { items } => assert_eq!(items.len(), 2),
         other => panic!("expected IconRenderExport, got {other:?}"),
     }
+}
+
+#[test]
+fn export_file_names_follow_the_shared_fixture() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧫️export-file-names/🔣️.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let shots: Vec<(&str, &str, &str)> = case["shots"].as_array().unwrap().iter().map(|shot| (shot[0].as_str().unwrap(), shot[1].as_str().unwrap(), shot[2].as_str().unwrap())).collect();
+        let expected: Vec<&str> = case["files"].as_array().unwrap().iter().map(|file| file.as_str().unwrap()).collect();
+        assert_eq!(export_file_names(&shots), expected, "{}", case["case"]);
+    }
+}
+
+#[test]
+fn export_file_names_stay_short_and_valid_for_long_labels() {
+    let label = "é".repeat(200);
+    let names = export_file_names(&[(&label, "a", "svg"), (&label, "b", "svg")]);
+    assert_eq!(names, [format!("{}.svg", "é".repeat(60)), format!("{} 2.svg", "é".repeat(60))]);
 }

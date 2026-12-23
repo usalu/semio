@@ -1,0 +1,202 @@
+{
+  "group": {
+    "id": "g-corner",
+    "name": "Corner",
+    "members": [
+      "w-east",
+      "w-south"
+    ]
+  },
+  "cases": [
+    {
+      "name": "a press on a member selects its group",
+      "steps": [
+        {
+          "do": "click",
+          "at": [
+            2,
+            0
+          ]
+        }
+      ],
+      "selected": [
+        "w-east",
+        "w-south"
+      ],
+      "entered": ""
+    },
+    {
+      "name": "a double click enters the group at the member",
+      "steps": [
+        {
+          "do": "click",
+          "at": [
+            2,
+            0
+          ]
+        },
+        {
+          "do": "double",
+          "at": [
+            2,
+            0
+          ]
+        }
+      ],
+      "selected": [
+        "w-south"
+      ],
+      "entered": "g-corner"
+    },
+    {
+      "name": "inside the group a press picks one member",
+      "steps": [
+        {
+          "do": "click",
+          "at": [
+            2,
+            0
+          ]
+        },
+        {
+          "do": "double",
+          "at": [
+            2,
+            0
+          ]
+        },
+        {
+          "do": "click",
+          "at": [
+            8,
+            2
+          ]
+        }
+      ],
+      "selected": [
+        "w-east"
+      ],
+      "entered": "g-corner"
+    },
+    {
+      "name": "escape leaves the group and selects it as a whole",
+      "steps": [
+        {
+          "do": "click",
+          "at": [
+            2,
+            0
+          ]
+        },
+        {
+          "do": "double",
+          "at": [
+            2,
+            0
+          ]
+        },
+        {
+          "do": "escape"
+        }
+      ],
+      "selected": [
+        "w-east",
+        "w-south"
+      ],
+      "entered": ""
+    },
+    {
+      "name": "a press outside the group leaves it",
+      "steps": [
+        {
+          "do": "click",
+          "at": [
+            2,
+            0
+          ]
+        },
+        {
+          "do": "double",
+          "at": [
+            2,
+            0
+          ]
+        },
+        {
+          "do": "click",
+          "at": [
+            2,
+            6
+          ]
+        }
+      ],
+      "selected": [
+        "w-north"
+      ],
+      "entered": ""
+    },
+    { "name": "a context menu on a member selects its group first", "steps": [{ "do": "context", "at": [2, 0] }], "selected": ["w-east", "w-south"], "entered": "" },
+    { "name": "a context menu on a selected element keeps the selection", "steps": [{ "do": "click", "at": [2, 0] }, { "do": "context", "at": [2, 0] }], "selected": ["w-east", "w-south"], "entered": "" },
+    { "name": "a context menu on empty space keeps the selection", "steps": [{ "do": "click", "at": [2, 0] }, { "do": "context", "at": [40, 40] }], "selected": ["w-east", "w-south"], "entered": "" },
+    { "name": "a context menu inside an entered group picks one member", "steps": [{ "do": "click", "at": [2, 0] }, { "do": "double", "at": [2, 0] }, { "do": "context", "at": [8, 2] }], "selected": ["w-east"], "entered": "g-corner" }
+  ],
+  "reads": [
+    {
+      "name": "a group row means its members",
+      "selected": [
+        "g-corner"
+      ],
+      "entered": "",
+      "expected": [
+        "w-east",
+        "w-south"
+      ]
+    },
+    {
+      "name": "a member picked in any window means its group",
+      "selected": [
+        "w-south"
+      ],
+      "entered": "",
+      "expected": [
+        "w-east",
+        "w-south"
+      ]
+    },
+    {
+      "name": "a group is taken once among other elements",
+      "selected": [
+        "w-north",
+        "w-east",
+        "w-south"
+      ],
+      "entered": "",
+      "expected": [
+        "w-north",
+        "w-east",
+        "w-south"
+      ]
+    },
+    {
+      "name": "inside the group a member means itself",
+      "selected": [
+        "w-south"
+      ],
+      "entered": "g-corner",
+      "expected": [
+        "w-south"
+      ]
+    },
+    {
+      "name": "the row of the entered group still means all of it",
+      "selected": [
+        "g-corner"
+      ],
+      "entered": "g-corner",
+      "expected": [
+        "w-east",
+        "w-south"
+      ]
+    }
+  ]
+}

@@ -9,4 +9,6 @@ message RasterSnapshot {
   optional string title = 3;
   repeated semio.s.raster.raster.artifact.RasterLayerNode layers = 4;
   map<string, semio.framework.schema.artifact_child.ArtifactChild> assets = 5;
+  semio.s.raster.raster.artifact.RasterCanvas canvas = 6;
+  repeated semio.s.raster.raster.artifact.RasterGuide guides = 7;
 }

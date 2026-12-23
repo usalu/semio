@@ -1,0 +1,1153 @@
+{
+  "paint": "#2878dc",
+  "texts": [
+    {
+      "name": "defaults take the paint colour",
+      "payload": {
+        "x": 10,
+        "y": 20,
+        "text": "Hi"
+      },
+      "content": {
+        "kind": "text",
+        "text": "Hi",
+        "fontFamily": "anta",
+        "size": 48,
+        "weight": 400,
+        "italic": false,
+        "alignment": "left",
+        "color": "#2878dcff",
+        "lineHeight": 1.25
+      },
+      "anchor": [
+        10,
+        20
+      ]
+    },
+    {
+      "name": "every member can be named and a zero box width means none",
+      "payload": {
+        "x": 0,
+        "y": 0,
+        "text": "Grüße",
+        "fontFamily": "libertinusSerif",
+        "size": 12,
+        "color": "#ff000080",
+        "italic": true,
+        "alignment": "center",
+        "lineHeight": 2,
+        "boxWidth": 0
+      },
+      "content": {
+        "kind": "text",
+        "text": "Grüße",
+        "fontFamily": "libertinusSerif",
+        "size": 12,
+        "weight": 400,
+        "italic": true,
+        "alignment": "center",
+        "color": "#ff000080",
+        "lineHeight": 2
+      },
+      "anchor": [
+        0,
+        0
+      ]
+    }
+  ],
+  "shapes": [
+    {
+      "name": "a dragged rectangle spans the box in either direction",
+      "payload": {
+        "shape": "rectangle",
+        "x1": 50,
+        "y1": 60,
+        "x2": 10,
+        "y2": 20,
+        "xs": [],
+        "ys": []
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 40
+        },
+        "fill": "#2878dcff"
+      },
+      "anchor": [
+        10,
+        20
+      ]
+    },
+    {
+      "name": "a click makes a centred default ellipse",
+      "payload": {
+        "shape": "ellipse",
+        "x1": 100,
+        "y1": 100,
+        "x2": 100,
+        "y2": 100,
+        "xs": [],
+        "ys": []
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "ellipse",
+          "x": 0,
+          "y": 0,
+          "width": 128,
+          "height": 128
+        },
+        "fill": "#2878dcff"
+      },
+      "anchor": [
+        36,
+        36
+      ]
+    },
+    {
+      "name": "a line keeps its direction and takes a stroke in the paint colour",
+      "payload": {
+        "shape": "line",
+        "x1": 10,
+        "y1": 50,
+        "x2": 90,
+        "y2": 10,
+        "xs": [],
+        "ys": []
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "line",
+          "x1": 0,
+          "y1": 40,
+          "x2": 80,
+          "y2": 0
+        },
+        "stroke": {
+          "color": "#2878dcff",
+          "width": 4
+        }
+      },
+      "anchor": [
+        10,
+        10
+      ]
+    },
+    {
+      "name": "a rounded rectangle takes an eighth of its short side",
+      "payload": {
+        "shape": "roundedRectangle",
+        "x1": 0,
+        "y1": 0,
+        "x2": 80,
+        "y2": 40,
+        "xs": [],
+        "ys": []
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "roundedRectangle",
+          "x": 0,
+          "y": 0,
+          "width": 80,
+          "height": 40,
+          "radius": 5
+        },
+        "fill": "#2878dcff"
+      },
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "polygon points are taken relative to their least corner",
+      "payload": {
+        "shape": "polygon",
+        "x1": 0,
+        "y1": 0,
+        "x2": 0,
+        "y2": 0,
+        "xs": [
+          30,
+          50,
+          10
+        ],
+        "ys": [
+          10,
+          40,
+          40
+        ],
+        "fill": "",
+        "stroke": "#000000ff",
+        "strokeWidth": 2
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "polygon",
+          "points": [
+            {
+              "x": 20,
+              "y": 0
+            },
+            {
+              "x": 40,
+              "y": 30
+            },
+            {
+              "x": 0,
+              "y": 30
+            }
+          ]
+        },
+        "stroke": {
+          "color": "#000000ff",
+          "width": 2
+        }
+      },
+      "anchor": [
+        10,
+        10
+      ]
+    },
+    {
+      "name": "a polygon nobody gave sides to is a triangle filling the box",
+      "payload": {
+        "shape": "polygon",
+        "x1": 0,
+        "y1": 0,
+        "x2": 40,
+        "y2": 20,
+        "xs": [],
+        "ys": []
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "polygon",
+          "points": [
+            {
+              "x": 20,
+              "y": 0
+            },
+            {
+              "x": 40,
+              "y": 20
+            },
+            {
+              "x": 0,
+              "y": 20
+            }
+          ]
+        },
+        "fill": "#2878dcff"
+      },
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "a polygon takes the sides it names",
+      "payload": {
+        "shape": "polygon",
+        "x1": 0,
+        "y1": 0,
+        "x2": 40,
+        "y2": 20,
+        "xs": [],
+        "ys": [],
+        "sides": 4
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "polygon",
+          "points": [
+            {
+              "x": 20,
+              "y": 0
+            },
+            {
+              "x": 40,
+              "y": 10
+            },
+            {
+              "x": 20,
+              "y": 20
+            },
+            {
+              "x": 0,
+              "y": 10
+            }
+          ]
+        },
+        "fill": "#2878dcff"
+      },
+      "anchor": [
+        0,
+        0
+      ]
+    }
+  ],
+  "edits": [
+    {
+      "name": "a text keeps what is not named",
+      "current": {
+        "kind": "text",
+        "text": "Hi",
+        "fontFamily": "libertinusSerif",
+        "size": 48,
+        "weight": 400,
+        "italic": true,
+        "alignment": "left",
+        "color": "#2878dcff",
+        "lineHeight": 1.25
+      },
+      "payload": {
+        "layerId": "a",
+        "text": "Ho",
+        "size": 24
+      },
+      "content": {
+        "kind": "text",
+        "text": "Ho",
+        "fontFamily": "libertinusSerif",
+        "size": 24,
+        "weight": 400,
+        "italic": true,
+        "alignment": "left",
+        "color": "#2878dcff",
+        "lineHeight": 1.25
+      }
+    },
+    {
+      "name": "a family without italic drops italic",
+      "current": {
+        "kind": "text",
+        "text": "Hi",
+        "fontFamily": "libertinusSerif",
+        "size": 48,
+        "weight": 400,
+        "italic": true,
+        "alignment": "left",
+        "color": "#2878dcff",
+        "lineHeight": 1.25
+      },
+      "payload": {
+        "layerId": "a",
+        "fontFamily": "anta"
+      },
+      "content": {
+        "kind": "text",
+        "text": "Hi",
+        "fontFamily": "anta",
+        "size": 48,
+        "weight": 400,
+        "italic": false,
+        "alignment": "left",
+        "color": "#2878dcff",
+        "lineHeight": 1.25
+      }
+    },
+    {
+      "name": "a shape gets a stroke and loses its fill",
+      "current": {
+        "kind": "shape",
+        "shape": {
+          "kind": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20
+        },
+        "fill": "#2878dcff"
+      },
+      "payload": {
+        "layerId": "a",
+        "fill": "",
+        "stroke": "#000000ff",
+        "width": 60
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 60,
+          "height": 20
+        },
+        "stroke": {
+          "color": "#000000ff",
+          "width": 4
+        }
+      }
+    },
+    {
+      "name": "a text turns bold",
+      "current": {
+        "kind": "text",
+        "text": "Hi",
+        "fontFamily": "anta",
+        "size": 48,
+        "weight": 400,
+        "italic": false,
+        "alignment": "left",
+        "color": "#2878dcff",
+        "lineHeight": 1.25
+      },
+      "payload": {
+        "layerId": "a",
+        "weight": 700
+      },
+      "content": {
+        "kind": "text",
+        "text": "Hi",
+        "fontFamily": "anta",
+        "size": 48,
+        "weight": 700,
+        "italic": false,
+        "alignment": "left",
+        "color": "#2878dcff",
+        "lineHeight": 1.25
+      }
+    },
+    {
+      "name": "a bold text turns regular",
+      "current": {
+        "kind": "text",
+        "text": "Hi",
+        "fontFamily": "anta",
+        "size": 48,
+        "weight": 700,
+        "italic": false,
+        "alignment": "left",
+        "color": "#2878dcff",
+        "lineHeight": 1.25
+      },
+      "payload": {
+        "layerId": "a",
+        "weight": 400
+      },
+      "content": {
+        "kind": "text",
+        "text": "Hi",
+        "fontFamily": "anta",
+        "size": 48,
+        "weight": 400,
+        "italic": false,
+        "alignment": "left",
+        "color": "#2878dcff",
+        "lineHeight": 1.25
+      }
+    },
+    {
+      "name": "a rectangle becomes an ellipse in the same box",
+      "current": {
+        "kind": "shape",
+        "shape": {
+          "kind": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20
+        },
+        "fill": "#2878dcff"
+      },
+      "payload": {
+        "layerId": "a",
+        "shape": "ellipse"
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "ellipse",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20
+        },
+        "fill": "#2878dcff"
+      }
+    },
+    {
+      "name": "a rectangle becomes a rounded rectangle",
+      "current": {
+        "kind": "shape",
+        "shape": {
+          "kind": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20
+        },
+        "fill": "#2878dcff"
+      },
+      "payload": {
+        "layerId": "a",
+        "shape": "roundedRectangle"
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "roundedRectangle",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20,
+          "radius": 2.5
+        },
+        "fill": "#2878dcff"
+      }
+    },
+    {
+      "name": "a rectangle becomes a triangle",
+      "current": {
+        "kind": "shape",
+        "shape": {
+          "kind": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20
+        },
+        "fill": "#2878dcff"
+      },
+      "payload": {
+        "layerId": "a",
+        "shape": "polygon"
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "polygon",
+          "points": [
+            {
+              "x": 20,
+              "y": 0
+            },
+            {
+              "x": 40,
+              "y": 20
+            },
+            {
+              "x": 0,
+              "y": 20
+            }
+          ]
+        },
+        "fill": "#2878dcff"
+      }
+    },
+    {
+      "name": "a rectangle becomes a diagonal line stroked in its fill colour",
+      "current": {
+        "kind": "shape",
+        "shape": {
+          "kind": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20
+        },
+        "fill": "#2878dcff"
+      },
+      "payload": {
+        "layerId": "a",
+        "shape": "line"
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "line",
+          "x1": 0,
+          "y1": 0,
+          "x2": 40,
+          "y2": 20
+        },
+        "fill": "#2878dcff",
+        "stroke": {
+          "color": "#2878dcff",
+          "width": 4
+        }
+      }
+    },
+    {
+      "name": "a flat line becomes a square around it",
+      "current": {
+        "kind": "shape",
+        "shape": {
+          "kind": "line",
+          "x1": 0,
+          "y1": 10,
+          "x2": 40,
+          "y2": 10
+        },
+        "stroke": {
+          "color": "#2878dcff",
+          "width": 4
+        }
+      },
+      "payload": {
+        "layerId": "a",
+        "shape": "rectangle"
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "rectangle",
+          "x": 0,
+          "y": -10,
+          "width": 40,
+          "height": 40
+        },
+        "stroke": {
+          "color": "#2878dcff",
+          "width": 4
+        }
+      }
+    },
+    {
+      "name": "the kind a shape already has changes nothing",
+      "current": {
+        "kind": "shape",
+        "shape": {
+          "kind": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20
+        },
+        "fill": "#2878dcff"
+      },
+      "payload": {
+        "layerId": "a",
+        "shape": "rectangle"
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20
+        },
+        "fill": "#2878dcff"
+      }
+    },
+    {
+      "name": "a polygon takes another side count in its bounds",
+      "current": {
+        "kind": "shape",
+        "shape": {
+          "kind": "polygon",
+          "points": [
+            {
+              "x": 20,
+              "y": 0
+            },
+            {
+              "x": 40,
+              "y": 20
+            },
+            {
+              "x": 0,
+              "y": 20
+            }
+          ]
+        },
+        "fill": "#2878dcff"
+      },
+      "payload": {
+        "layerId": "a",
+        "sides": 4
+      },
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "polygon",
+          "points": [
+            {
+              "x": 20,
+              "y": 0
+            },
+            {
+              "x": 40,
+              "y": 10
+            },
+            {
+              "x": 20,
+              "y": 20
+            },
+            {
+              "x": 0,
+              "y": 10
+            }
+          ]
+        },
+        "fill": "#2878dcff"
+      }
+    }
+  ],
+  "refusals": [
+    {
+      "name": "an empty text",
+      "command": "addTextLayer",
+      "payload": {
+        "x": 0,
+        "y": 0,
+        "text": "  "
+      },
+      "code": "raster.content.text-empty"
+    },
+    {
+      "name": "an unknown shape",
+      "command": "addShapeLayer",
+      "payload": {
+        "shape": "star",
+        "x1": 0,
+        "y1": 0,
+        "x2": 9,
+        "y2": 9,
+        "xs": [],
+        "ys": []
+      },
+      "code": "raster.content.shape-unknown"
+    },
+    {
+      "name": "a shape member on a text",
+      "command": "editLayerContent",
+      "current": {
+        "kind": "text",
+        "text": "Hi",
+        "fontFamily": "libertinusSerif",
+        "size": 48,
+        "weight": 400,
+        "italic": true,
+        "alignment": "left",
+        "color": "#2878dcff",
+        "lineHeight": 1.25
+      },
+      "payload": {
+        "layerId": "a",
+        "width": 3
+      },
+      "code": "raster.content.member-mismatch"
+    },
+    {
+      "name": "a line without a stroke",
+      "command": "editLayerContent",
+      "current": {
+        "kind": "shape",
+        "shape": {
+          "kind": "line",
+          "x1": 0,
+          "y1": 0,
+          "x2": 9,
+          "y2": 9
+        },
+        "stroke": {
+          "color": "#000000ff",
+          "width": 1
+        }
+      },
+      "payload": {
+        "layerId": "a",
+        "stroke": ""
+      },
+      "code": "raster.content.paint-missing"
+    },
+    {
+      "name": "two sides",
+      "command": "addShapeLayer",
+      "payload": {
+        "shape": "polygon",
+        "x1": 0,
+        "y1": 0,
+        "x2": 40,
+        "y2": 20,
+        "xs": [],
+        "ys": [],
+        "sides": 2
+      },
+      "code": "raster.content.point-count-invalid"
+    },
+    {
+      "name": "sixty five sides",
+      "command": "editLayerContent",
+      "current": {
+        "kind": "shape",
+        "shape": {
+          "kind": "polygon",
+          "points": [
+            {
+              "x": 20,
+              "y": 0
+            },
+            {
+              "x": 40,
+              "y": 20
+            },
+            {
+              "x": 0,
+              "y": 20
+            }
+          ]
+        },
+        "fill": "#2878dcff"
+      },
+      "payload": {
+        "layerId": "a",
+        "sides": 65
+      },
+      "code": "raster.content.point-count-invalid"
+    },
+    {
+      "name": "sides on a rectangle",
+      "command": "editLayerContent",
+      "current": {
+        "kind": "shape",
+        "shape": {
+          "kind": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20
+        },
+        "fill": "#2878dcff"
+      },
+      "payload": {
+        "layerId": "a",
+        "sides": 5
+      },
+      "code": "raster.content.member-mismatch"
+    },
+    {
+      "name": "a shape kind on a text",
+      "command": "editLayerContent",
+      "current": {
+        "kind": "text",
+        "text": "Hi",
+        "fontFamily": "anta",
+        "size": 48,
+        "weight": 400,
+        "italic": false,
+        "alignment": "left",
+        "color": "#2878dcff",
+        "lineHeight": 1.25
+      },
+      "payload": {
+        "layerId": "a",
+        "shape": "ellipse"
+      },
+      "code": "raster.content.member-mismatch"
+    },
+    {
+      "name": "an unknown shape kind",
+      "command": "editLayerContent",
+      "current": {
+        "kind": "shape",
+        "shape": {
+          "kind": "rectangle",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20
+        },
+        "fill": "#2878dcff"
+      },
+      "payload": {
+        "layerId": "a",
+        "shape": "star"
+      },
+      "code": "raster.content.shape-unknown"
+    },
+    {
+      "name": "an unsupported weight",
+      "command": "editLayerContent",
+      "current": {
+        "kind": "text",
+        "text": "Hi",
+        "fontFamily": "anta",
+        "size": 48,
+        "weight": 400,
+        "italic": false,
+        "alignment": "left",
+        "color": "#2878dcff",
+        "lineHeight": 1.25
+      },
+      "payload": {
+        "layerId": "a",
+        "weight": 500
+      },
+      "code": "raster.content.weight-unsupported"
+    }
+  ],
+  "placements": [
+    {
+      "name": "a longer text grows to the right of its anchor",
+      "anchor": [
+        20,
+        30
+      ],
+      "size": [
+        40,
+        20
+      ],
+      "before": {
+        "offset": [
+          0,
+          0
+        ],
+        "size": [
+          40,
+          20
+        ]
+      },
+      "after": {
+        "offset": [
+          0,
+          0
+        ],
+        "size": [
+          100,
+          20
+        ]
+      },
+      "transform": {
+        "x": 40,
+        "y": 40,
+        "a": 1,
+        "b": 0,
+        "c": 0,
+        "d": 1
+      },
+      "expected": {
+        "transform": {
+          "x": 70,
+          "y": 40,
+          "a": 1,
+          "b": 0,
+          "c": 0,
+          "d": 1
+        },
+        "size": [
+          100,
+          20
+        ]
+      }
+    },
+    {
+      "name": "a centred text grows to both sides",
+      "anchor": [
+        100,
+        30
+      ],
+      "size": [
+        40,
+        20
+      ],
+      "before": {
+        "offset": [
+          -20,
+          0
+        ],
+        "size": [
+          40,
+          20
+        ]
+      },
+      "after": {
+        "offset": [
+          -40,
+          0
+        ],
+        "size": [
+          80,
+          20
+        ]
+      },
+      "transform": {
+        "x": 100,
+        "y": 40,
+        "a": 1,
+        "b": 0,
+        "c": 0,
+        "d": 1
+      },
+      "expected": {
+        "transform": {
+          "x": 100,
+          "y": 40,
+          "a": 1,
+          "b": 0,
+          "c": 0,
+          "d": 1
+        },
+        "size": [
+          80,
+          20
+        ]
+      }
+    },
+    {
+      "name": "a doubled layer stays doubled",
+      "anchor": [
+        20,
+        30
+      ],
+      "size": [
+        80,
+        40
+      ],
+      "before": {
+        "offset": [
+          0,
+          0
+        ],
+        "size": [
+          40,
+          20
+        ]
+      },
+      "after": {
+        "offset": [
+          0,
+          0
+        ],
+        "size": [
+          60,
+          30
+        ]
+      },
+      "transform": {
+        "x": 60,
+        "y": 50,
+        "a": 1,
+        "b": 0,
+        "c": 0,
+        "d": 1
+      },
+      "expected": {
+        "transform": {
+          "x": 80,
+          "y": 60,
+          "a": 1,
+          "b": 0,
+          "c": 0,
+          "d": 1
+        },
+        "size": [
+          120,
+          60
+        ]
+      }
+    }
+  ],
+  "commits": [
+    {
+      "name": "an edit of a layer",
+      "payload": {
+        "id": "layer:a",
+        "value": "Ho"
+      },
+      "expected": {
+        "edit": {
+          "layerId": "a",
+          "text": "Ho"
+        }
+      }
+    },
+    {
+      "name": "a new text at a point",
+      "payload": {
+        "id": "new:-12.5,40",
+        "value": "Hi"
+      },
+      "expected": {
+        "add": {
+          "x": -12.5,
+          "y": 40,
+          "text": "Hi"
+        }
+      }
+    },
+    {
+      "name": "a blank new text",
+      "payload": {
+        "id": "new:0,0",
+        "value": "  "
+      },
+      "expected": null
+    }
+  ],
+  "polygons": [
+    {
+      "name": "a triangle",
+      "sides": 3,
+      "box": [
+        64,
+        48
+      ],
+      "unit": [
+        -0.8660254037844386,
+        -1,
+        1.7320508075688772,
+        1.5
+      ]
+    },
+    {
+      "name": "a square on its corner",
+      "sides": 4,
+      "box": [
+        64,
+        48
+      ],
+      "unit": [
+        -1,
+        -1,
+        2,
+        2
+      ]
+    },
+    {
+      "name": "a hexagon",
+      "sides": 6,
+      "box": [
+        60,
+        80
+      ],
+      "unit": [
+        -0.8660254037844386,
+        -1,
+        1.7320508075688772,
+        2
+      ]
+    },
+    {
+      "name": "a dodecagon",
+      "sides": 12,
+      "box": [
+        96,
+        96
+      ],
+      "unit": [
+        -1,
+        -1,
+        2,
+        2
+      ]
+    }
+  ]
+}

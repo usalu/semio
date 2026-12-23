@@ -1,35 +1,46 @@
-// 🧭 Drives the real semio MCP server over stdio and records, for every editor artifact kind, whether it is readable and controllable.
-// Usage: node all-editors.mjs [--rerun] [--allow-model-builds] [plugin-or-kind …]   Results: 🗑️generated/G/all-editors.json
-import {readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, mkdtempSync} from 'node:fs'
-import {tmpdir} from 'node:os'
+// 🧭 Live run over the real semio MCP server: per editor artifact kind, one recorded pass / fail / n/a per check over every tool family.
+// Usage: node all-editors.mjs --gateway .cache/native-mcp/t/debug/semio-os-mcp [--catalog <dir>] [--models <location manifest of native-models.mjs local>] [--timeout <seconds>] [--attempts <n>] [--rerun | --failed] [--dry-run <schemas.json>] [plugin-or-kind …]
+// A full run resumes per check; naming kinds (or --failed) runs those kinds afresh. Results: 🗑️generated/G/live/<kind>.json and table.md.
+import {readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmSync, readdirSync} from 'node:fs'
 import {join} from 'node:path'
-import {isDeepStrictEqual} from 'node:util'
+import {isDeepStrictEqual, parseArgs} from 'node:util'
+import {ResourceUpdatedNotificationSchema} from '@modelcontextprotocol/sdk/types.js'
 import {openSemio, repoRoot} from './mcp-client.mjs'
-import {publishedPlugins} from './build-models.mjs'
 
-export const STEPS = ['create', 'open', 'state', 'action', 'historyGet', 'undo', 'redo', 'commitCheckpoint', 'createAlternative', 'switchAlternative', 'viewGet', 'viewSelection', 'viewInput', 'inferenceList', 'inferenceGet', 'validate', 'export', 'restartState', 'restartHistory']
-const out = join(import.meta.dirname, '🗑️generated', 'G')
-mkdirSync(out, {recursive: true})
-const resultPath = join(out, 'all-editors.json')
+const {values: options, positionals: filter} = parseArgs({allowPositionals: true, options: {gateway: {type: 'string'}, catalog: {type: 'string'}, timeout: {type: 'string', default: '120'}, rerun: {type: 'boolean'}, failed: {type: 'boolean'}, attempts: {type: 'string', default: '12'}, 'dry-run': {type: 'string'}, models: {type: 'string'}}})
+if (options.models) process.env.SEMIO_MCP_COMPONENT_MODELS = readFileSync(options.models, 'utf8')
+const callMs = Number(options.timeout) * 1000
+const out = join(import.meta.dirname, '🗑️generated', 'G', options['dry-run'] ? 'live-dry' : 'live')
 const roster = JSON.parse(readFileSync(join(import.meta.dirname, 'editor-roster.json'), 'utf8'))
-const results = existsSync(resultPath) ? JSON.parse(readFileSync(resultPath, 'utf8')) : {kinds: {}}
-const rerun = process.argv.includes('--rerun')
-const allowModelBuilds = process.argv.includes('--allow-model-builds')
-const filter = process.argv.slice(2).filter(value => !value.startsWith('--'))
-const callTimeout = 600000
-const attemptsPerKind = 6
+const facetNames = ['document', 'config', 'windowConfigs', 'interaction', 'children', 'conflicts', 'presence']
+const checkNames = ['create', 'open', 'snapshot', 'document-json', 'document-dsl', 'schema', 'config', 'windowConfigs', 'children', 'conflicts', 'draft', 'windows', 'selection', 'camera', 'subscription', 'ui-state', 'ui-command', 'ui-surface', 'context', 'conversation', 'job', 'capabilities', 'action', 'action-cancel', 'transaction', 'undo-token', 'history-get', 'undo', 'redo', 'checkpoint', 'alternative', 'checkout', 'history-filter', 'revert', 'restore', 'conflict-resolve', 'inferences', 'inference-job', 'export', 'import', 'validate', 'reopen', 'actions', 'typed']
+const schemaPath = join(repoRoot, '🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🔣️.json')
+const historyActions = /^(undo|redo|commitCheckpoint|createAlternative|switchAlternative|checkoutCheckpoint|revertToCommand|historyEdit|exportArtifactDocument|importArtifactDocument|recordTutorial)/
+const reservedActions = /^(undo|redo|copy|cut|paste|commitCheckpoint|createAlternative|switchAlternative|checkoutCheckpoint|revertToCommand|historyEdit\w*)$/
+const noHandler = /unhandled|command\.unsupported|no handler|not handled|unknown action|declared verbs|declares no action/i
+const lost = ['TIMEOUT', 'SERVER_DIED', 'UNRESPONSIVE', 'TOOL_MISSING', 'PROTOCOL', 'UNTYPED']
+const broken = [...lost, 'INTERNAL', 'PLUGIN_UNAVAILABLE', 'COMPENSATION_FAILED']
+const spatial = ['world-3d', 'canvas-2d', 'board-2d', 'node-graph', 'paint-2d', 'ink-canvas', 'tiled-map']
 
-const save = () => { writeFileSync(`${resultPath}.next`, JSON.stringify(results, null, 1)); renameSync(`${resultPath}.next`, resultPath) }
-const clip = (value, size = 900) => { const text = typeof value === 'string' ? value : JSON.stringify(value); return text && text.length > size ? `${text.slice(0, size)}…[+${text.length - size}]` : text }
+const clip = (value, size = 600) => { const text = typeof value === 'string' ? value : JSON.stringify(value) ?? ''; return text.length > size ? `${text.slice(0, size)}…` : text }
 const audience = item => item.semantics?.audience ?? (item.kind === 'interaction' ? 'input' : item.kind === 'view' && !item.inPalette ? 'chrome' : 'agent')
+const write = (path, text) => { writeFileSync(`${path}.next`, text); renameSync(`${path}.next`, path) }
 
-class ToolFailure extends Error { constructor(tool, detail) { super(`${tool}: ${detail}`) } }
-class NotApplicable extends Error {}
-class Blocked extends Error {}
+class CallFailure extends Error {
+  constructor(tool, code, detail) { super(`${tool}: ${code} ${clip(detail)}`); this.code = code }
+}
 
-function editors(row) {
-  const manifest = JSON.parse(readFileSync(join(repoRoot, row.descriptor), 'utf8')).manifest
-  return manifest.apps.filter(app => app.role === 'editor' && app.dialect.artifactKind === row.artifactKind)
+/** 📇️ Every agent-visible action and command of the editor apps of one artifact kind, with what decides whether it may be invoked. */
+function agentActions(row) {
+  const apps = JSON.parse(readFileSync(join(repoRoot, row.descriptor), 'utf8')).manifest.apps.filter(app => app.role === 'editor' && app.dialect.artifactKind === row.artifactKind)
+  const actions = apps.flatMap(app => [[app.commands ?? [], 'cmd.'], [app.actions ?? [], '']].flatMap(([list, infix]) => list.filter(item => audience(item) === 'agent').map(item => ({
+    app: app.id,
+    id: item.id,
+    kind: item.kind,
+    capabilityId: `${row.owningPlugin}.${app.id}.${infix}${item.id}`,
+    safe: ['mutation', 'view', 'interaction'].includes(item.kind) && !item.semantics?.effects?.destructive && !item.semantics?.effects?.external && !historyActions.test(item.id),
+  }))))
+  return {apps, actions}
 }
 
 function synthesize(schema) {
@@ -48,324 +59,656 @@ function synthesize(schema) {
   }
 }
 
-/** 🎯 Agent-audience actions and commands of the editor that claim to change the document, most self-contained first. */
-function mutationCandidates(row) {
-  const rows = []
-  for (const app of editors(row)) {
-    for (const [list, infix] of [[app.commands ?? [], 'cmd.'], [app.actions ?? [], '']]) {
-      for (const item of list) {
-        if (audience(item) !== 'agent' || item.kind !== 'mutation' || item.semantics?.effects?.destructive) continue
-        const writes = item.semantics?.effects?.writes ?? []
-        if (writes.length && !writes.some(value => value.startsWith('artifact'))) continue
-        const required = (item.args ?? []).filter(arg => arg.required && arg.default === undefined)
-        const referencing = required.filter(arg => ['reference', 'entityId', 'json', 'any'].includes(arg.schema?.kind)).length
-        const rank = referencing * 100 + required.length * 10 + (/^(add|create|insert|new|seed|append)/.test(item.id) ? 0 : /^set/.test(item.id) ? 1 : 2) + (/engagement|example|json|import|load/i.test(item.id) ? 50 : 0)
-        rows.push({rank, app: app.id, id: item.id, capabilityId: `${row.owningPlugin}.${app.id}.${infix}${item.id}`})
-      }
-    }
+const inputFor = schema => synthesize({...schema, type: 'object', default: undefined})
+
+const sharedInputs = {inference_events: 'InferenceJobHandle', inference_cancel: 'InferenceJobHandle', action_cancel: 'Handle', transaction_commit: 'Handle', transaction_rollback: 'Handle', history_undo: 'Handle', history_redo: 'Handle'}
+const pascal = tool => tool.split('_').map(word => word[0].toUpperCase() + word.slice(1)).join('')
+
+/** 🧾️ Validators of the published tool output schemas: an answer that does not fit its schema is an untyped answer. */
+async function outputShapes() {
+  const {default: Ajv} = await import('ajv')
+  const schema = JSON.parse(readFileSync(schemaPath, 'utf8'))
+  const ajv = new Ajv({strict: false, validateFormats: false}).addSchema(schema)
+  const compiled = new Map()
+  return (tool, answer) => {
+    const name = `${pascal(tool)}Output`
+    if (!schema.$defs[name]) return undefined
+    if (!compiled.has(name)) compiled.set(name, ajv.compile({$ref: `${schema.$id}#/$defs/${name}`}))
+    return compiled.get(name)(answer) ? undefined : clip(ajv.errorsText(compiled.get(name).errors), 300)
   }
-  return rows.sort((a, b) => a.rank - b.rank)
 }
 
-function connection(folder, logPath) {
-  let semio
-  return {
-    async open() { semio = await openSemio(folder, logPath) },
-    async close() { try { await semio?.close() } finally { semio = undefined } },
-    has: name => semio.tools.has(name),
-    async call(name, args) {
-      if (!semio.tools.has(name)) throw new ToolFailure(name, 'tool not published by the server')
-      let answer
-      try { answer = await semio.client.callTool({name, arguments: args}, undefined, {timeout: callTimeout, resetTimeoutOnProgress: true, onprogress: () => {}}) }
-      catch (error) {
-        if (/closed|not connected/i.test(error.message)) { await this.close().catch(() => {}); await this.open() }
-        throw new ToolFailure(name, clip(error.message))
+/** 🔌️ One server over one workspace folder; every call is bounded, a timed out or dead server is replaced and the artifact reopened, and three losses in a row stop the kind. */
+function liveServer(folder, logPath, artifactId, shapes) {
+  let semio, losses = 0, created = false
+  const untyped = {}
+  const raw = async (tool, args) => {
+    let answer
+    try { answer = await semio.client.callTool({name: tool, arguments: args}, undefined, {timeout: callMs}) }
+    catch (error) {
+      const code = /timed out/i.test(error.message) ? 'TIMEOUT' : /closed|not connected|EPIPE/i.test(error.message) ? 'SERVER_DIED' : 'PROTOCOL'
+      if (code !== 'PROTOCOL') { losses++; await server.close() }
+      throw new CallFailure(tool, code, error.message)
+    }
+    losses = 0
+    if (answer.isError) {
+      if (typeof answer.structuredContent?.code !== 'string') untyped[tool] = `error answer without a code: ${clip(answer.content, 200)}`
+      throw new CallFailure(tool, answer.structuredContent?.code ?? 'UNTYPED', answer.structuredContent ?? answer.content)
+    }
+    const violation = shapes(tool, answer.structuredContent)
+    if (violation) untyped[tool] = violation
+    return answer.structuredContent ?? {}
+  }
+  const updated = []
+  const server = {
+    untyped,
+    async updates(uri, change) {
+      await server.call('artifact_open', {artifactId})
+      semio.client.setNotificationHandler(ResourceUpdatedNotificationSchema, note => { updated.push(note.params.uri) })
+      await semio.client.subscribeResource({uri}, {timeout: callMs})
+      updated.length = 0
+      await change()
+      const deadline = Date.now() + 10000
+      while (!updated.includes(uri) && Date.now() < deadline) await new Promise(done => setTimeout(done, 100))
+      const seen = updated.includes(uri)
+      await semio.client.unsubscribeResource({uri}, {timeout: callMs})
+      return seen
+    },
+    async close() { try { await semio?.close() } catch {} finally { semio = undefined } },
+    async call(tool, args) {
+      if (losses >= 3) throw new CallFailure(tool, 'UNRESPONSIVE', 'three calls in a row were lost')
+      if (!semio) {
+        semio = await openSemio(folder, logPath, {gateway: options.gateway, catalog: options.catalog, startupMs: Math.max(callMs, 600000)})
+        if (created && tool !== 'artifact_open') await raw('artifact_open', {artifactId}).catch(() => {})
       }
-      if (answer.isError) throw new ToolFailure(name, clip(answer.structuredContent ?? answer.content))
-      return answer.structuredContent ?? {}
+      if (!semio.tools.has(tool)) throw new CallFailure(tool, 'TOOL_MISSING', 'not published by the server')
+      const answer = await raw(tool, args)
+      if (tool === 'artifact_create') created = true
+      return answer
+    },
+    resume() { created = true },
+  }
+  return server
+}
+
+/** 🧪️ A stand-in server that checks every call against the published tool input schemas and answers the smallest shape the run reads. */
+async function dryServer(schemaPath) {
+  const {default: Ajv} = await import('ajv')
+  const schema = JSON.parse(readFileSync(schemaPath, 'utf8'))
+  const ajv = new Ajv({strict: false, validateFormats: false}).addSchema(schema)
+  const validators = new Map()
+  const violations = new Map()
+  let revision = 0
+  const viewOnly = ['setActiveExample', 'setSelectedCheckId', 'clearPreview']
+  const available = Object.fromEntries(facetNames.map(name => [name, {available: true}]))
+  const answers = {
+    artifact_create: () => ({status: 'SUCCEEDED'}),
+    artifact_open: () => ({kind: 'dry', sizeBytes: 1}),
+    ui_focus: () => ({ok: true}), ui_reveal: () => ({}), ui_dialog_open: () => ({}), context_resolve: () => ({}), conversation_reply: () => ({}), job_cancel: () => ({}), conflict_resolve: () => ({}),
+    action_cancel: () => ({}), transaction_begin: () => ({transactionHandle: 'tx_dry'}), transaction_commit: () => ({}), transaction_rollback: () => ({}), history_undo: () => ({}), history_redo: () => ({}),
+    inference_submit: () => ({jobHandle: 'job_dry'}), inference_events: () => ({}), inference_approve: () => ({}), inference_cancel: () => ({}),
+    artifact_export: () => ({contentBytes: 1, format: 'dry'}),
+    artifact_validate: () => ({schema: 'dry'}),
+    capabilities_search: () => ({results: [], nextCursor: null}),
+    ui_command: () => ({ok: true, shell: 'headless'}),
+    inference_run: () => ({status: 'SUCCEEDED'}),
+    artifact_snapshot: () => ({contentStamp: {contentSha256: String(revision)}}),
+    artifact_state: () => ({untrusted: {content: {facets: available}}, nextCursor: null}),
+    history_get: () => ({untrusted: {content: {entries: [{editId: 'edit-1', applied: true}], checkpoints: [], alternatives: []}}, nextCursor: null, canUndo: true}),
+    history_apply: ({verb}) => { revision += verb === 'undo' ? -1 : 1; return {changed: true, head: {}} },
+    ui_state: () => ({shell: 'headless', revision: 1, untrusted: {content: {}}}),
+    view_get: () => ({untrusted: {content: {selection: {status: 'available', value: {}}}}, verbs: {items: viewOnly.map(verbId => ({verbId, inputSchema: {type: 'object'}})), total: viewOnly.length, nextCursor: null}}),
+    view_apply: () => ({invocation: {status: 'SUCCEEDED'}}),
+    inference_list: () => ({declared: [{inferenceSchema: 's.dry.inference/v1'}], nextCursor: null}),
+    inference_get: () => ({status: 'SUCCEEDED'}),
+    job_get: () => ({status: 'SUCCEEDED'}),
+    capabilities_describe: () => ({inputSchema: {type: 'object'}}),
+    action_prepare: ({capabilityId, target}) => {
+      if (viewOnly.includes(capabilityId.split('.').pop())) throw new CallFailure('action_prepare', 'ERROR', 'view-only: run it with view_apply')
+      return {preparedHandle: 'prep_dry', expectedRevision: {artifactId: target.artifactRef, headEditId: 'edit-1', cursor: '0'}}
+    },
+    action_invoke: () => { revision++; return {status: 'SUCCEEDED', postconditions: ['edit:edit-1']} },
+  }
+  return {
+    violations,
+    untyped: {},
+    updates: async (uri, change) => { await change(); return true },
+    resume() {},
+    close: async () => {},
+    async call(tool, args) {
+      const name = `${sharedInputs[tool] ?? pascal(tool)}Input`
+      if (!schema.$defs[name]) violations.set(tool, `no schema ${name}`)
+      else {
+        if (!validators.has(name)) validators.set(name, ajv.compile({$ref: `${schema.$id}#/$defs/${name}`}))
+        const validate = validators.get(name)
+        if (!validate(args)) violations.set(`${tool} ${ajv.errorsText(validate.errors)}`, clip(args, 300))
+      }
+      return answers[tool](args)
     },
   }
 }
 
-const stamp = async (server, artifactId) => (await server.call('artifact_snapshot', {artifactId})).contentStamp?.contentSha256
-
-/** 🧩️ All facets of `artifact_state`, every page joined. */
-async function readState(server, artifactId) {
-  const facets = {}
-  let cursor
+/** 📄️ All pages of a cursor tool. */
+async function pages(server, tool, args, take) {
+  let cursor, last
   do {
-    const page = await server.call('artifact_state', {artifactRef: artifactId, ...(cursor ? {cursor} : {})})
-    Object.assign(facets, page.untrusted?.content?.facets)
-    cursor = page.nextCursor
+    last = await server.call(tool, {...args, ...(cursor ? {cursor} : {})})
+    cursor = take(last) ?? last.nextCursor
   } while (cursor)
+  return last
+}
+
+async function state(server, artifactRef) {
+  const facets = {}
+  await pages(server, 'artifact_state', {artifactRef}, page => { Object.assign(facets, page.untrusted?.content?.facets) })
   return facets
 }
 
-/** 🕰️ The whole history of `history_get`, every page joined. */
-async function readHistory(server, artifactId) {
-  const content = {entries: [], checkpoints: [], alternatives: []}
-  let cursor, head
-  do {
-    head = await server.call('history_get', {artifactRef: artifactId, ...(cursor ? {cursor} : {})})
-    for (const key of Object.keys(content)) for (const item of head.untrusted?.content?.[key] ?? []) if (!content[key].some(value => isDeepStrictEqual(value, item))) content[key].push(item)
-    cursor = head.nextCursor
-  } while (cursor)
-  return {entries: content.entries.map(entry => [entry.editId, entry.applied]), checkpoints: content.checkpoints, alternatives: content.alternatives, activeAlternativeId: head.activeAlternativeId ?? null, currentCheckpointId: head.currentCheckpointId ?? null}
+async function history(server, artifactRef) {
+  const entries = []
+  const head = await pages(server, 'history_get', {artifactRef}, page => { for (const entry of page.untrusted?.content?.entries ?? []) if (!entries.some(value => value.editId === entry.editId)) entries.push(entry) })
+  return {entries: entries.map(entry => [entry.editId, entry.applied]), canUndo: head.canUndo, activeAlternativeId: head.activeAlternativeId ?? null, currentCheckpointId: head.currentCheckpointId ?? null}
 }
 
-/** 🔬️ The facets that must survive a restart; selection and presence are session-local. */
+async function verbs(server, artifactRef) {
+  const items = []
+  let cursor, report
+  do {
+    report = await server.call('view_get', {artifactRef, locale: 'en', limit: 200, ...(cursor ? {cursor} : {})})
+    items.push(...report.verbs?.items ?? [])
+    cursor = report.verbs?.nextCursor
+  } while (cursor)
+  return {report, items}
+}
+
+async function inference(server, artifactId, inferenceSchema, tool) {
+  let result = await server.call(tool, {artifactId, inferenceSchema})
+  const deadline = Date.now() + callMs
+  while (result.jobHandle && ['QUEUED', 'RUNNING', 'PENDING'].includes(result.status)) {
+    if (Date.now() > deadline) throw new CallFailure('job_get', 'TIMEOUT', result.status)
+    await new Promise(done => setTimeout(done, 500))
+    result = await server.call('job_get', {jobHandle: result.jobHandle})
+  }
+  if (['FAILED', 'CANCELLED'].includes(result.status)) throw new CallFailure(tool, result.status, result)
+  return result.status ?? 'answered'
+}
+
+const stamp = async (server, artifactId) => (await server.call('artifact_snapshot', {artifactId})).contentStamp?.contentSha256
 const persistent = facets => Object.fromEntries(Object.entries(facets).filter(([name]) => !['presence', 'interaction'].includes(name)))
 
-async function step(record, name, needs, body) {
-  const started = Date.now()
-  let entry
+/** 🎬️ One capability through prepare and, when safe, invoke; an action that only changes the view runs as its view verb. */
+async function drive(server, row, record, action) {
+  const outcome = {id: action.id, kind: action.kind, safe: action.safe}
+  const classify = error => noHandler.test(error.message) ? 'no-handler' : error.code ?? 'ERROR'
+  let input = {}
   try {
-    const failed = needs.find(([ok]) => !ok)
-    if (failed) throw new Blocked(failed[1])
-    entry = {status: 'pass', detail: clip(await body() ?? '')}
+    input = inputFor((await server.call('capabilities_describe', {capabilityId: action.capabilityId})).inputSchema)
+  } catch (error) { return {...outcome, prepare: 'unpublished', detail: clip(error.message)} }
+  const target = {artifactRef: record.artifactId, pluginId: row.owningPlugin, appId: action.app}
+  let prepared
+  try {
+    prepared = await server.call('action_prepare', {capabilityId: action.capabilityId, target, input})
+    outcome.prepare = 'ok'
   } catch (error) {
-    entry = {status: error instanceof NotApplicable ? 'n/a' : error instanceof Blocked ? 'blocked' : 'fail', detail: clip(error.message, 1800)}
+    const verb = /view-only|view_apply/i.test(error.message) ? (await verbs(server, record.artifactId)).items.find(item => item.verbId === action.id || item.verbId.endsWith(`.${action.id}`)) : undefined
+    if (!verb) return {...outcome, prepare: classify(error), detail: clip(error.message)}
+    outcome.prepare = 'view'
+    if (!action.safe) return outcome
+    try {
+      const result = await server.call('view_apply', {artifactRef: record.artifactId, locale: 'en', verbId: verb.verbId, input: inputFor(verb.inputSchema)})
+      return {...outcome, invoke: result.invocation?.status === 'SUCCEEDED' ? 'ok' : clip(result.invocation, 120)}
+    } catch (failure) { return {...outcome, invoke: classify(failure), detail: clip(failure.message)} }
   }
-  entry.seconds = Math.round((Date.now() - started) / 100) / 10
-  record.steps[name] = entry
-  save()
-  console.log(`  ${record.kind} ${name}: ${entry.status}${entry.status === 'pass' ? '' : ` ${clip(entry.detail, 200)}`}`)
-  return entry.status === 'pass'
+  if (!action.safe) return outcome
+  try {
+    const invoked = await server.call('action_invoke', {preparedActionHandle: prepared.preparedHandle, ...(prepared.expectedRevision ? {expectedRevision: prepared.expectedRevision} : {})})
+    return {...outcome, invoke: invoked.status === 'SUCCEEDED' ? 'ok' : invoked.status}
+  } catch (error) { return {...outcome, invoke: classify(error), detail: clip(error.message)} }
 }
 
-/** 🚧 A missing tool is a fail of its step even when an earlier step already stops the journey. */
-function needTool(server, tool, needs) {
-  return server.has(tool) ? needs : []
+function documentIds(document) {
+  const ids = []
+  const walk = value => {
+    if (Array.isArray(value)) value.forEach(walk)
+    else if (value && typeof value === 'object') for (const [key, item] of Object.entries(value)) { if (/^id$|Id$/.test(key) && typeof item === 'string') ids.push(item); walk(item) }
+  }
+  walk(document)
+  return [...new Set(ids)]
 }
 
-async function journey(server, row, record) {
-  const artifactId = record.artifactId
-  const tool = (name, needs, toolName, body) => step(record, name, needTool(server, toolName, needs), async () => { if (!server.has(toolName)) throw new ToolFailure(toolName, 'tool not published by the server'); return body() })
-  const apps = editors(row)
+/** 🧰️ Argument sets to try for one action, from the smallest the schema accepts to ids taken from the open document. */
+function* argumentSets(schema, document) {
+  const minimal = inputFor(schema)
+  yield minimal
+  const properties = Object.entries(schema?.properties ?? {})
+  if (!properties.length) return
+  const full = Object.fromEntries(properties.map(([key, value]) => [key, synthesize(value)]))
+  yield full
+  const refers = ([key, value]) => (/(^id|Id|Ids|ids)$/.test(key)) && ['string', 'array'].includes(value.type)
+  for (const id of documentIds(document).slice(0, 2)) {
+    if (!properties.some(refers)) break
+    const bind = base => ({...base, ...Object.fromEntries(properties.filter(refers).map(([key, value]) => [key, value.type === 'array' ? [id] : id]))})
+    yield bind(minimal)
+    yield bind(full)
+  }
+  const second = Object.fromEntries(properties.filter(([, value]) => value.enum?.length > 1).map(([key, value]) => [key, value.enum[1]]))
+  if (Object.keys(second).length) yield {...full, ...second}
+}
 
-  const created = await step(record, 'create', [], async () => {
-    const declared = apps.flatMap(app => app.artifactKinds ?? []).filter(kind => kind.id === row.artifactKind)
-    const spellings = [...new Set([apps[0]?.id, row.artifactKind, ...declared.flatMap(kind => [kind.schema, kind.sourceFormat])].filter(Boolean))]
-    const errors = []
-    for (const kind of spellings) {
+/** ✏️ The first safe action that really changes the document, additive verbs first. */
+async function mutate(server, row, record, actions) {
+  const id = record.artifactId
+  const document = (await state(server, id)).document?.value?.json
+  const rank = action => /^(add|create|insert|new|paint|draw)/i.test(action.id) ? 0 : /^(set|rename|update|patch|move|translate|change)/i.test(action.id) ? 1 : 2
+  const candidates = actions.filter(action => action.safe && action.kind === 'mutation').sort((left, right) => rank(left) - rank(right))
+  if (!candidates.length) skip('the kind declares no safe mutation action')
+  const tried = []
+  let calls = 0
+  for (const action of candidates) {
+    if (calls >= Number(options.attempts)) break
+    let schema
+    try { schema = (await server.call('capabilities_describe', {capabilityId: action.capabilityId})).inputSchema }
+    catch (error) { tried.push(`${action.id}: ${clip(error.message, 120)}`); calls++; continue }
+    for (const input of argumentSets(schema, document)) {
+      if (calls++ >= Number(options.attempts)) break
       try {
-        await server.call('artifact_create', {artifactId, kind})
-        record.kindSpelling = kind
-        return `kind=${kind}${errors.length ? ` (rejected: ${errors.join(' ; ')})` : ''}`
+        const before = await stamp(server, id)
+        const prepared = await server.call('action_prepare', {capabilityId: action.capabilityId, target: {artifactRef: id, pluginId: row.owningPlugin, appId: action.app}, input})
+        const invoked = await server.call('action_invoke', {preparedActionHandle: prepared.preparedHandle, ...(prepared.expectedRevision ? {expectedRevision: prepared.expectedRevision} : {})})
+        if (invoked.status !== 'SUCCEEDED') { tried.push(`${action.id}: ${invoked.status}`); continue }
+        if (await stamp(server, id) === before) { tried.push(`${action.id}: succeeded without a content change`); break }
+        record.mutation = {capabilityId: action.capabilityId, input}
+        return `${action.id} ${clip(input, 120)} after ${calls} attempt(s)`
       } catch (error) {
-        errors.push(`${kind} → ${clip(error.message, 500)}`)
-        if (!/INPUT_INVALID/.test(error.message)) break
+        tried.push(`${action.id}: ${clip(error.message, 160)}`)
+        if (['TIMEOUT', 'SERVER_DIED', 'UNRESPONSIVE', 'TOOL_MISSING'].includes(error.code) || noHandler.test(error.message)) break
+      }
+    }
+  }
+  throw new Error(`no action changed the document in ${calls} attempt(s): ${tried.join(' ; ')}`)
+}
+
+/** 📨️ A call whose typed refusal of an unusable argument is as good an answer as success; a lost, missing, untyped or failing answer is not. */
+async function answered(server, tool, args) {
+  try { await server.call(tool, args); return `${tool} ok` }
+  catch (error) {
+    if (broken.includes(error.code)) throw error
+    return `${tool} refused ${error.code}`
+  }
+}
+
+const skip = message => { throw Object.assign(new Error(message), {notApplicable: true}) }
+
+/** ⏩️ A history verb that must report a change. */
+async function apply(server, artifactRef, verb, args = {}) {
+  const result = await server.call('history_apply', {artifactRef, verb, ...args})
+  if (result.changed !== true) throw new Error(`${verb} changed nothing: ${clip(result.reason ?? result)}`)
+  return result
+}
+
+async function historyContent(server, artifactRef) {
+  const all = {entries: [], checkpoints: [], alternatives: []}
+  const head = await pages(server, 'history_get', {artifactRef}, page => { for (const key of Object.keys(all)) all[key].push(...page.untrusted?.content?.[key] ?? []) })
+  return {...head, ...all}
+}
+
+const idOf = (item, key) => item?.[key] ?? item?.id
+
+async function journey(server, row, record, save) {
+  const {apps, actions} = agentActions(row)
+  const id = record.artifactId
+  const check = async (name, body) => {
+    if (record.checks[name]) return record.checks[name].status === 'pass'
+    try { record.checks[name] = {status: 'pass', detail: clip(await body() ?? '', 300)} }
+    catch (error) { record.checks[name] = {status: error.notApplicable ? 'n/a' : 'fail', detail: clip(error.message, 2000)} }
+    save()
+    console.log(`  ${name}: ${record.checks[name].status}${record.checks[name].status === 'pass' ? '' : ` ${clip(record.checks[name].detail, 200)}`}`)
+    return record.checks[name].status === 'pass'
+  }
+
+  await check('ui-state', async () => `shell ${(await server.call('ui_state', {includeCommands: true})).shell}`)
+  await check('ui-command', async () => {
+    const commands = (await server.call('ui_state', {includeCommands: true})).catalog?.commands ?? []
+    const count = item => Object.keys(item.inputSchema?.properties ?? {}).length
+    const candidates = commands.filter(item => !item.destructive).sort((left, right) => count(left) - count(right)).slice(0, 8)
+    if (!candidates.length) skip('ui_state publishes no non-destructive shell command')
+    const failed = []
+    for (const command of candidates) {
+      const name = command.capabilityId ?? command.id
+      try {
+        const result = await server.call('ui_command', {command: name, arguments: inputFor(command.inputSchema)})
+        if (result.ok) return `${name} on ${result.shell}${failed.length ? `; refused before: ${failed.join(' ; ')}` : ''}`
+        failed.push(`${name}: not ok`)
+      } catch (error) { failed.push(`${name}: ${clip(error.message, 200)}`) }
+    }
+    throw new Error(failed.join(' ; '))
+  })
+
+  const answers = async calls => { const results = []; for (const [tool, args] of calls) results.push(await answered(server, tool, args)); return results.join(', ') }
+  await check('ui-surface', () => answers([['ui_focus', {}], ['ui_reveal', {anchor: 'top-left', path: ['harness']}], ['ui_dialog_open', {dialogId: 'harness.dialog'}]]))
+  await check('context', async () => { await server.call('context_resolve', {locale: 'en'}); return 'resolved' })
+  await check('conversation', () => answers([['conversation_reply', {text: 'harness'}]]))
+  await check('job', () => answers([['job_get', {jobHandle: 'job_harness_unknown'}], ['job_cancel', {jobHandle: 'job_harness_unknown'}]]))
+
+  await check('capabilities', async () => {
+    const listed = new Set()
+    await pages(server, 'capabilities_search', {query: '', owner: row.owningPlugin, limit: 100}, page => { for (const hit of page.results ?? []) listed.add(hit.capabilityId) })
+    const unlisted = actions.filter(action => !listed.has(action.capabilityId))
+    const reserved = unlisted.filter(action => reservedActions.test(action.id)).map(action => action.id)
+    const missing = unlisted.filter(action => !reservedActions.test(action.id)).map(action => action.capabilityId)
+    if (missing.length) throw new Error(`${missing.length}/${actions.length} declared actions are not listed (${listed.size} capabilities for owner ${row.owningPlugin}): ${missing.join(' ')}`)
+    return reserved.length ? `${actions.length - reserved.length} listed; ${reserved.length} history and clipboard actions are not published as capabilities: ${reserved.join(' ')}` : `${actions.length} declared, all listed`
+  })
+
+  const created = await check('create', async () => {
+    const declared = apps.flatMap(app => app.artifactKinds ?? []).filter(kind => kind.id === row.artifactKind)
+    const errors = []
+    for (const kind of new Set([apps[0]?.id, row.artifactKind, ...declared.flatMap(kind => [kind.schema, kind.sourceFormat])].filter(Boolean))) {
+      try { await server.call('artifact_create', {artifactId: id, kind}); record.kindUsed = kind; return kind }
+      catch (error) {
+        errors.push(`${kind}: ${clip(error.message, 250)}`)
+        if (error.code !== 'INPUT_INVALID') break
       }
     }
     throw new Error(errors.join(' ; '))
   })
-  const exists = [created, 'not run: artifact_create failed']
-  const opened = await tool('open', [exists], 'artifact_open', async () => { const result = await server.call('artifact_open', {artifactId}); return `${result.kind} ${result.sizeBytes} bytes` })
-  const ready = [opened, created ? 'not run: artifact_open failed' : exists[1]]
+  if (created) server.resume()
+  if (!created || !await check('open', async () => (await server.call('artifact_open', {artifactId: id})).kind)) {
+    for (const name of checkNames) record.checks[name] ??= {status: 'fail', detail: 'blocked: the document could not be created and opened'}
+    record.done = true
+    return
+  }
 
-  await tool('state', [ready], 'artifact_state', async () => {
-    const facets = await readState(server, artifactId)
-    const names = Object.keys(facets)
-    const missing = ['document', 'config', 'windowConfigs', 'interaction', 'children', 'conflicts', 'presence'].filter(name => !names.includes(name))
-    const unavailable = Object.entries(facets).filter(([, facet]) => !facet.available).map(([name, facet]) => `${name}: ${facet.reason?.code} ${facet.reason?.message?.en}`)
-    record.unavailableFacets = unavailable
-    if (missing.length) throw new Error(`facets not answered: ${missing.join(', ')}`)
-    if (!facets.document.available) throw new Error(`document unavailable: ${clip(facets.document.reason)}`)
-    return `available ${names.filter(name => facets[name].available).join(',')}${unavailable.length ? ` ; unavailable ${unavailable.join(' ; ')}` : ''}`
-  })
-
-  let before, after
-  const acted = await tool('action', [ready], 'action_prepare', async () => {
-    const candidates = mutationCandidates(row)
-    if (!candidates.length) throw new NotApplicable('the editor declares no non-destructive agent mutation')
-    before = await stamp(server, artifactId)
-    const errors = []
-    for (const candidate of candidates.slice(0, attemptsPerKind)) {
-      try {
-        const definition = await server.call('capabilities_describe', {capabilityId: candidate.capabilityId})
-        const input = synthesize({...definition.inputSchema, type: 'object', default: undefined})
-        const prepared = await server.call('action_prepare', {capabilityId: candidate.capabilityId, target: {artifactRef: artifactId, pluginId: row.owningPlugin, appId: candidate.app}, input})
-        const invoked = await server.call('action_invoke', {preparedActionHandle: prepared.preparedHandle, expectedRevision: prepared.expectedRevision})
-        after = await stamp(server, artifactId)
-        if (after === before) throw new Error(`invoke ${invoked.status} but the content stamp did not change`)
-        record.action = {capabilityId: candidate.capabilityId, input, undoToken: invoked.undoToken, editId: invoked.postconditions?.find(value => value.startsWith('edit:'))?.slice(5)}
-        return `${candidate.id} ${clip(input, 200)}${errors.length ? ` (after ${errors.length} rejected: ${clip(errors.join(' ; '), 500)})` : ''}`
-      } catch (error) { errors.push(`${candidate.id} → ${clip(error.message, 350)}`) }
+  await check('snapshot', () => stamp(server, id))
+  let facets
+  const facet = async name => {
+    facets ??= await state(server, id)
+    const value = facets[name]
+    if (!value) throw new Error(`artifact_state answered no ${name} facet`)
+    if (!value.available) {
+      if (/probe-without-facet|folder-without/.test(JSON.stringify(value.reason))) skip(clip(value.reason, 200))
+      throw new Error(`unavailable: ${clip(value.reason)}`)
     }
-    throw new Error(`no candidate of ${candidates.length} changed the document: ${errors.join(' ; ')}`)
+    return value.value
+  }
+  await check('document-json', async () => { const value = await facet('document'); if (value.json === undefined) throw new Error(`no json: ${clip(value.jsonReason ?? value)}`); return clip(value.json, 80) })
+  await check('document-dsl', async () => {
+    const value = await facet('document')
+    if (value.dsl !== undefined) return `${value.dsl.length} characters`
+    if (value.dslReason?.code === 'kind-without-dsl') skip('the kind has no text form')
+    throw new Error(`no dsl: ${clip(value.dslReason ?? value)}`)
   })
-  const edited = [acted, ready[0] ? 'not run: no action changed the document' : ready[1]]
+  await check('schema', async () => { const value = await facet('document'); if (!value.schema) throw new Error('the document facet names no schema'); return value.schema })
+  for (const name of ['config', 'windowConfigs', 'children', 'conflicts']) await check(name, async () => clip(await facet(name), 120))
 
-  const history = () => readHistory(server, artifactId)
-  const apply = async (verb, args = {}) => {
-    const result = await server.call('history_apply', {artifactRef: artifactId, verb, ...args})
-    if (result.changed !== true) throw new Error(`${verb} changed nothing: ${clip(result.reason ?? result)}`)
+  let view
+  const viewReport = async () => view ??= await verbs(server, id)
+  const viewFacet = async name => {
+    const value = (await viewReport()).report.untrusted?.content?.[name]
+    if (value?.status !== 'available') throw new Error(`${name}: ${clip(value)}`)
+    return value.value
+  }
+  const applyView = async body => {
+    const result = await server.call('view_apply', {artifactRef: id, locale: 'en', ...body})
+    if (result.invocation && result.invocation.status !== 'SUCCEEDED') throw new Error(clip(result.invocation))
     return result
   }
-  await tool('historyGet', [edited], 'history_get', async () => {
-    const facts = await history()
-    const hit = facts.entries.find(([editId]) => editId === record.action.editId)
-    if (!hit) throw new Error(`the edit ${record.action.editId} of the action is not listed: ${clip(facts.entries)}`)
-    return `${facts.entries.length} entries, action edit listed applied=${hit[1]}`
+  await check('draft', async () => clip(await viewFacet('draft'), 120))
+  await check('windows', async () => {
+    const {report} = await viewReport()
+    const window = report.activeWindow?.windowId ?? report.activeWindow?.id
+    if (!window) throw new Error(`view_get names no active window: ${clip(report.activeWindow ?? report.roster)}`)
+    await applyView({window})
+    return window
   })
-  const undone = await tool('undo', [edited], 'history_apply', async () => {
-    await apply('undo')
-    const now = await stamp(server, artifactId)
-    if (now !== before) throw new Error(`content stamp after undo ${now} differs from before the action ${before}`)
-  })
-  await tool('redo', [edited, [undone, 'not run: undo failed']], 'history_apply', async () => {
-    await apply('redo')
-    const now = await stamp(server, artifactId)
-    if (now !== after) throw new Error(`content stamp after redo ${now} differs from after the action ${after}`)
-  })
-  await tool('commitCheckpoint', [edited], 'history_apply', async () => clip((await apply('commitCheckpoint', {message: 'harness checkpoint'})).head, 200))
-  let base
-  const branched = await tool('createAlternative', [ready], 'history_apply', async () => {
-    if (server.has('history_get')) base = (await history()).activeAlternativeId
-    return clip((await apply('createAlternative', {name: 'harness-alternative'})).head, 200)
-  })
-  await tool('switchAlternative', [ready, [branched, 'not run: createAlternative failed']], 'history_apply', async () => {
-    const facts = await history()
-    const target = base ?? facts.alternatives.map(alternative => alternative.id ?? alternative.alternativeId).find(id => id !== facts.activeAlternativeId)
-    if (!target) throw new Error(`no other alternative to switch to: ${clip(facts)}`)
-    await apply('switchAlternative', {alternativeId: target})
-    const now = (await history()).activeAlternativeId
-    if (now !== target) throw new Error(`active alternative is ${now}, expected ${target}`)
-  })
-
-  const viewTarget = {artifactRef: artifactId, locale: 'en'}
-  const view = facets => server.call('view_get', {...viewTarget, facets})
-  const verbs = async () => {
-    const items = []
-    let cursor
-    do {
-      const page = (await server.call('view_get', {...viewTarget, facets: ['verbs'], limit: 200, ...(cursor ? {cursor} : {})})).verbs
-      items.push(...page.items)
-      cursor = page.nextCursor
-    } while (cursor)
-    return items
+  await check('action', () => mutate(server, row, record, actions))
+  const acted = record.checks.action.status === 'pass'
+  const needsEdit = () => {
+    if (record.checks.action.status === 'n/a') skip('the kind declares no safe mutation action')
+    if (!acted) throw new Error('blocked: no action changed the document')
   }
-  const selection = async () => (await view(['selection'])).untrusted?.content?.selection
-  await tool('viewGet', [ready], 'view_get', async () => {
-    const report = await server.call('view_get', viewTarget)
-    const content = report.untrusted?.content ?? {}
-    const unavailable = Object.entries(content).filter(([, facet]) => facet.status !== 'available').map(([name, facet]) => `${name}: ${facet.code}`)
-    if (content.selection?.status !== 'available') throw new Error(`selection facet unavailable: ${clip(content.selection)}`)
-    return `mode=${report.mode} window=${report.activeWindow?.windowKindId} verbs=${report.verbs?.total} unavailable=[${unavailable.join(', ')}]`
-  })
-  const run = async verb => {
-    const result = await server.call('view_apply', {...viewTarget, verbId: verb.verbId, input: synthesize({...verb.inputSchema, type: 'object', default: undefined})})
-    if (result.invocation?.status !== 'SUCCEEDED') throw new Error(`invocation ${clip(result.invocation)}`)
-    return result
-  }
-  await tool('viewSelection', [ready], 'view_apply', async () => {
-    const list = await verbs()
-    const select = list.find(verb => /(^|\.)selectAll$/.test(verb.verbId)) ?? list.find(verb => /select/i.test(verb.verbId) && !(verb.inputSchema.required ?? []).length)
-    if (!select) throw new NotApplicable('the view session offers no selection verb')
-    const earlier = await selection()
-    await run(select)
-    const later = await selection()
-    if (later?.status !== 'available') throw new Error(`selection unreadable after ${select.verbId}: ${clip(later)}`)
-    return `${select.verbId}: selection ${isDeepStrictEqual(earlier, later) ? 'unchanged' : 'changed'} ${clip(later.value, 300)}`
-  })
-  await tool('viewInput', [ready], 'view_apply', async () => {
-    const usable = (await verbs()).filter(verb => verb.audience === 'input' && !/selectAll$/.test(verb.verbId) && !(verb.inputSchema.required ?? []).length)
-    const verb = usable.find(value => /clearSelection$/.test(value.verbId)) ?? usable[0]
-    if (!verb) throw new NotApplicable('no input-audience verb without required arguments')
-    const result = await run(verb)
-    return `${verb.verbId} audience=${result.audience}`
-  })
-
-  let declared
-  const listed = await tool('inferenceList', [ready], 'inference_list', async () => {
-    declared = []
-    let cursor
-    do { const page = await server.call('inference_list', {artifactId, limit: 100, ...(cursor ? {cursor} : {})}); declared.push(...page.declared ?? []); cursor = page.nextCursor } while (cursor)
-    record.inferences = declared.map(item => item.inferenceSchema ?? item.schema ?? item.id)
-    return `${declared.length} declared: ${record.inferences.join(', ')}`
-  })
-  await tool('inferenceGet', [ready, [listed, 'not run: inference_list failed']], 'inference_get', async () => {
-    if (!record.inferences.length) throw new NotApplicable('the kind declares no inference')
-    record.inferenceResults = {}
-    for (const inferenceSchema of record.inferences) {
-      try {
-        let result = await server.call('inference_get', {artifactId, inferenceSchema})
-        const handle = result.jobHandle
-        while (handle && ['QUEUED', 'RUNNING', 'PENDING'].includes(result.status)) { await new Promise(done => setTimeout(done, 1000)); result = await server.call('job_get', {jobHandle: handle}) }
-        if (['FAILED', 'CANCELLED'].includes(result.status)) throw new Error(clip(result))
-        record.inferenceResults[inferenceSchema] = {status: 'pass', detail: clip(result, 300)}
-      } catch (error) { record.inferenceResults[inferenceSchema] = {status: 'fail', detail: clip(error.message)} }
+  const viewState = async () => (await server.call('view_get', {artifactRef: id, locale: 'en', facets: ['selection', 'config', 'windowConfigs', 'draft']})).untrusted?.content
+  await check('selection', async () => {
+    view = undefined
+    const domain = apps.flatMap(app => app.interactions ?? [])[0]
+    if (!domain) skip('the editor declares no interaction domain')
+    const verb = (await viewReport()).items.find(item => item.verbId === 'interactionSelect' || item.verbId.endsWith('.interactionSelect'))
+    if (!verb) throw new Error('view_get publishes no interactionSelect verb')
+    const document = (await state(server, id)).document?.value?.json
+    const candidates = [...documentIds(document).slice(-4).reverse(), 'harness']
+    let seen
+    for (const target of candidates) for (const granularity of domain.granularities) {
+      await applyView({verbId: verb.verbId, input: {domainId: domain.id, targets: JSON.stringify([{granularity: granularity.id, id: target}]), merge: 'replace'}})
+      seen = (await viewState())?.selection
+      if (seen?.status === 'available' && JSON.stringify(seen.value).includes(JSON.stringify(target))) return `${domain.id} ${granularity.id} ${target}`
     }
-    const failed = Object.entries(record.inferenceResults).filter(([, value]) => value.status === 'fail')
-    if (failed.length) throw new Error(`${failed.length}/${record.inferences.length} failed: ${failed.map(([schema, value]) => `${schema} → ${clip(value.detail, 400)}`).join(' ; ')}`)
-    return `${record.inferences.length} inferences answered`
+    throw new Error(`no selection of ${candidates.join(' ')} shows up in the selection facet: ${clip(seen)}`)
   })
-
-  await tool('validate', [ready], 'artifact_validate', async () => { const result = await server.call('artifact_validate', {artifactId}); if (result.valid !== true) throw new Error(clip(result)) })
-  await tool('export', [ready], 'artifact_export', async () => {
-    const result = await server.call('artifact_export', {artifactId})
-    if (!(result.contentBytes > 0)) throw new Error(clip(result))
-    return `${result.format} ${result.contentBytes} bytes`
-  })
-
-  if (ready[0]) {
-    record.final = {}
-    for (const [key, toolName, read] of [['stamp', 'artifact_snapshot', () => stamp(server, artifactId)], ['state', 'artifact_state', () => readState(server, artifactId)], ['history', 'history_get', history]]) {
-      if (server.has(toolName)) await read().then(value => { record.final[key] = value }, error => { record.final[`${key}Error`] = clip(error.message) })
+  await check('camera', async () => {
+    const surfaces = apps.flatMap(app => app.windowKinds ?? []).map(window => window.surfaceKind)
+    const {items} = await viewReport()
+    const verb = items.find(item => item.verbId === 'setCamera' || item.verbId.endsWith('.setCamera')) ?? items.find(item => /camera|zoom|fitview|orbit/i.test(item.verbId))
+    if (!verb) {
+      if (surfaces.some(surface => spatial.includes(surface))) throw new Error(`no camera verb for the spatial surfaces ${[...new Set(surfaces)].join(' ')}`)
+      skip(`no spatial surface: ${[...new Set(surfaces)].join(' ')}`)
     }
+    const before = await viewState()
+    await applyView({verbId: verb.verbId, input: inputFor(verb.inputSchema)})
+    if (isDeepStrictEqual(before, await viewState())) throw new Error(`${verb.verbId} succeeded but no view state changed`)
+    return verb.verbId
+  })
+  const prepare = async () => {
+    const {capabilityId, input} = record.mutation
+    const action = actions.find(item => item.capabilityId === capabilityId)
+    return server.call('action_prepare', {capabilityId, target: {artifactRef: id, pluginId: row.owningPlugin, appId: action.app}, input})
   }
-}
+  await check('action-cancel', async () => { needsEdit(); await server.call('action_cancel', {preparedActionHandle: (await prepare()).preparedHandle}) })
+  await check('transaction', async () => {
+    needsEdit()
+    for (const end of ['transaction_rollback', 'transaction_commit']) {
+      const {transactionHandle} = await server.call('transaction_begin', {preparedHandles: [(await prepare()).preparedHandle]})
+      await server.call(end, {transactionHandle})
+    }
+    return 'rolled back and committed'
+  })
+  await check('undo-token', async () => {
+    needsEdit()
+    const invoked = await server.call('action_invoke', {preparedActionHandle: (await prepare()).preparedHandle})
+    if (!invoked.undoToken) throw new Error(`action_invoke answered no undo token (${clip(invoked, 200)})`)
+    await server.call('history_undo', {undoToken: invoked.undoToken})
+    await server.call('history_redo', {undoToken: invoked.undoToken})
+  })
+  await check('subscription', async () => {
+    needsEdit()
+    if (!await server.updates(`semio://artifact/${id}`, async () => { await server.call('action_invoke', {preparedActionHandle: (await prepare()).preparedHandle}) })) throw new Error('no resources/updated notification followed the action')
+    return 'resources/updated received'
+  })
+  await check('history-get', async () => {
+    const content = await historyContent(server, id)
+    if (acted && !content.entries.length) throw new Error('the action left no history entry')
+    return `${content.entries.length} entries, ${content.checkpoints.length} checkpoints, ${content.alternatives.length} alternatives`
+  })
+  let beforeUndo
+  await check('undo', async () => {
+    needsEdit()
+    beforeUndo = await stamp(server, id)
+    await apply(server, id, 'undo')
+    if (await stamp(server, id) === beforeUndo) throw new Error('the content stamp did not change')
+  })
+  await check('redo', async () => {
+    needsEdit()
+    if (record.checks.undo.status !== 'pass' || !beforeUndo) throw new Error('blocked: nothing was undone in this run')
+    await apply(server, id, 'redo')
+    const now = await stamp(server, id)
+    if (now !== beforeUndo) throw new Error(`content stamp ${now}, before undo ${beforeUndo}`)
+  })
+  let checkpointId
+  await check('checkpoint', async () => {
+    needsEdit()
+    await apply(server, id, 'commitCheckpoint', {message: 'harness checkpoint'})
+    checkpointId = idOf((await historyContent(server, id)).checkpoints.at(-1), 'checkpointId')
+    if (!checkpointId) throw new Error('history_get lists no checkpoint')
+    return checkpointId
+  })
+  await check('alternative', async () => {
+    needsEdit()
+    const first = (await historyContent(server, id)).activeAlternativeId
+    await apply(server, id, 'createAlternative', {name: 'harness alternative'})
+    const content = await historyContent(server, id)
+    const other = first ?? idOf(content.alternatives.find(item => idOf(item, 'alternativeId') !== content.activeAlternativeId), 'alternativeId')
+    if (!other) throw new Error(`no second alternative to switch to: ${clip(content.alternatives)}`)
+    await apply(server, id, 'switchAlternative', {alternativeId: other})
+    return `switched back to ${other}`
+  })
+  await check('checkout', async () => {
+    needsEdit()
+    checkpointId ??= idOf((await historyContent(server, id)).checkpoints.at(-1), 'checkpointId')
+    if (!checkpointId) throw new Error('there is no checkpoint to check out')
+    await apply(server, id, 'checkoutCheckpoint', {checkpointId})
+  })
+  await check('history-filter', async () => {
+    for (const value of ['onlyMutations', 'all']) {
+      const result = await server.call('history_apply', {artifactRef: id, verb: 'setHistoryCommandFilter', value})
+      if (result.head?.commandFilter !== value) throw new Error(`filter ${value} answered ${clip(result.reason ?? result.head)}`)
+    }
+  })
+  await check('revert', async () => {
+    needsEdit()
+    const entry = (await historyContent(server, id)).entries.find(item => item.entrySeq !== undefined)
+    if (!entry) throw new Error('no history entry carries an entrySeq')
+    await apply(server, id, 'revertToCommand', {entrySeq: entry.entrySeq})
+  })
+  await check('restore', async () => {
+    needsEdit()
+    const [first] = (await historyContent(server, id)).entries
+    if (!first) throw new Error('the history lists no edit')
+    await apply(server, id, 'restore', {editId: first.editId})
+    return `restored ${first.editId}`
+  })
 
-async function restarted(server, record) {
-  const artifactId = record.artifactId
-  const existed = [record.steps.open?.status === 'pass', 'not run: the artifact was never opened']
-  let persisted = ''
-  if (existed[0]) {
-    try {
-      await server.call('artifact_open', {artifactId})
-      persisted = `snapshot stamp ${await stamp(server, artifactId) === record.final?.stamp ? 'unchanged' : 'CHANGED'} after restart`
-    } catch (error) { persisted = `reopen after restart failed: ${clip(error.message, 400)}` }
-  }
-  for (const [name, toolName, key, read] of [
-    ['restartState', 'artifact_state', 'state', async () => persistent(await readState(server, artifactId))],
-    ['restartHistory', 'history_get', 'history', () => readHistory(server, artifactId)],
-  ]) {
-    await step(record, name, needTool(server, toolName, [existed]), async () => {
-      if (!server.has(toolName)) throw new ToolFailure(toolName, `tool not published by the server${persisted ? ` (${persisted})` : ''}`)
-      if (!record.final?.[key]) throw new Error(`no ${key} was read before the restart: ${record.final?.[`${key}Error`]}`)
-      const expected = key === 'state' ? persistent(record.final[key]) : record.final[key]
-      const now = await read()
-      if (!isDeepStrictEqual(now, expected)) throw new Error(`${key} differs after restart: ${clip(expected, 500)} → ${clip(now, 500)}`)
-      return persisted
-    })
-  }
-}
-
-const wanted = row => !filter.length || filter.includes(row.owningPlugin) || filter.includes(row.artifactKind)
-const groups = Map.groupBy(roster.artifactKinds.filter(wanted).filter(row => rerun || !results.kinds[row.artifactKind]?.done), row => row.owningPlugin)
-for (const [plugin, rows] of groups) {
-  console.log(`== ${plugin} (${rows.length} kinds)`)
-  if (!allowModelBuilds && !publishedPlugins().has(plugin)) {
-    for (const row of rows) results.kinds[row.artifactKind] = {kind: row.artifactKind, plugin, at: new Date().toISOString(), done: false, steps: Object.fromEntries(STEPS.map(name => [name, {status: 'blocked', detail: `not run: no published component model for plugin ${plugin} (artifact_create would start an unplanned build)`}]))}
-    save()
-    continue
-  }
-  const folder = mkdtempSync(join(tmpdir(), `semio-editors-${plugin}-`))
-  const records = rows.map((row, index) => results.kinds[row.artifactKind] = {kind: row.artifactKind, plugin, artifactId: `harness-${plugin}-${index}`, folder, at: new Date().toISOString(), steps: {}})
-  const server = connection(folder, join(out, `server-${plugin}.log`))
-  try {
-    await server.open()
-    for (const [index, row] of rows.entries()) await journey(server, row, records[index]).catch(error => { records[index].crash = clip(error.stack, 1500) })
+  await check('conflict-resolve', () => answered(server, 'conflict_resolve', {artifactRef: id}))
+  await check('inferences', async () => {
+    const declared = []
+    await pages(server, 'inference_list', {artifactId: id, limit: 100}, page => { declared.push(...page.declared ?? []) })
+    if (!declared.length) skip('the kind declares no inference')
+    const failed = []
+    for (const {inferenceSchema} of declared) for (const tool of ['inference_run', 'inference_get']) {
+      try { await inference(server, id, inferenceSchema, tool) }
+      catch (error) { failed.push(`${tool} ${inferenceSchema}: ${clip(error.message, 200)}`) }
+    }
+    if (failed.length) throw new Error(`${declared.length} declared: ${failed.join(' ; ')}`)
+    return `${declared.length} run and read`
+  })
+  await check('inference-job', async () => {
+    const [first] = (await server.call('inference_list', {artifactId: id, limit: 1})).declared ?? []
+    if (!first) skip('the kind declares no inference')
+    const {jobHandle} = await server.call('inference_submit', {documentId: id, inferenceSchema: first.inferenceSchema})
+    if (!jobHandle) throw new Error('inference_submit answered no job handle')
+    await server.call('inference_events', {jobHandle})
+    const approval = await answered(server, 'inference_approve', {jobHandle, proposalHash: '0'.repeat(64)})
+    try { await server.call('inference_cancel', {jobHandle}) }
+    catch (error) {
+      const {status} = await server.call('job_get', {jobHandle})
+      if (!['SUCCEEDED', 'FAILED', 'CANCELLED'].includes(status)) throw new Error(`a ${status} job was not cancelled: ${clip(error.message)}`)
+      return `${approval}, job already ${status}`
+    }
+    return `${approval}, cancelled`
+  })
+  await check('export', async () => {
+    const first = await server.call('artifact_export', {artifactId: id})
+    if (!first.contentBytes) throw new Error('the export is empty')
+    const failed = []
+    for (const format of (first.availablePorts ?? []).filter(port => port !== first.format)) {
+      try { await server.call('artifact_export', {artifactId: id, format}) } catch (error) { failed.push(`${format}: ${clip(error.message, 200)}`) }
+    }
+    if (failed.length) throw new Error(failed.join(' ; '))
+    return `${first.format} and ${(first.availablePorts ?? []).length} port(s); declared ${clip(first.declaredExportFormats ?? [])}`
+  })
+  await check('import', async () => {
+    const source = (await state(server, id)).document?.value?.json
+    if (source === undefined) throw new Error('blocked: the document facet has no json to import')
+    const copy = `${id}-import`.slice(0, 128)
+    await server.call('artifact_create', {artifactId: copy, kind: record.kindUsed, initial: source})
+    const imported = (await state(server, copy)).document?.value?.json
+    if (!isDeepStrictEqual(imported, source)) throw new Error(`the imported document differs: ${clip(source, 150)} → ${clip(imported, 150)}`)
+    return `imported as ${copy}`
+  })
+  await check('validate', async () => (await server.call('artifact_validate', {artifactId: id})).schema)
+  await check('reopen', async () => {
+    const facts = async () => ({stamp: await stamp(server, id), state: persistent(await state(server, id)), history: await history(server, id)})
+    const earlier = await facts()
     await server.close()
-    await server.open()
-    for (const record of records) { await restarted(server, record); record.done = true; delete record.final; save() }
-  } catch (error) {
-    for (const record of records) for (const name of STEPS) record.steps[name] ??= {status: 'fail', detail: `server session failed: ${clip(error.message, 600)}`}
-    console.log(`session failed for ${plugin}: ${error.message}`)
-  } finally {
-    await server.close().catch(() => {})
-    save()
-  }
+    await server.call('artifact_open', {artifactId: id})
+    const later = await facts()
+    const lost = Object.keys(earlier).filter(key => !isDeepStrictEqual(earlier[key], later[key]))
+    if (lost.length) throw new Error(`differs after reopen: ${lost.map(key => `${key} ${clip(earlier[key], 150)} → ${clip(later[key], 150)}`).join(' ; ')}`)
+  })
+  await check('actions', async () => {
+    if (!actions.length) skip('the kind declares no agent action')
+    for (const action of actions) {
+      if (record.actions[action.capabilityId]) continue
+      record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: 'ABORTED'}
+      save()
+      try { record.actions[action.capabilityId] = await drive(server, row, record, action) }
+      catch (error) { record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: error.code ?? 'ERROR', detail: clip(error.message)} }
+      save()
+    }
+    const outcomes = Object.values(record.actions)
+    const wrong = value => ['unpublished', 'no-handler', 'ABORTED', 'ERROR', ...broken].includes(value)
+    const failed = outcomes.filter(item => !(reservedActions.test(item.id) && item.prepare === 'unpublished') && (wrong(item.prepare) || wrong(item.invoke)))
+    if (failed.length) throw new Error(`${failed.length}/${outcomes.length} actions broken: ${failed.map(item => `${item.id} ${item.prepare}${item.invoke ? `/${item.invoke}` : ''}`).join(' ; ')}`)
+    const invoked = outcomes.filter(item => item.invoke === 'ok').length
+    const refused = outcomes.filter(item => item.invoke && item.invoke !== 'ok' || !['ok', 'view', 'unpublished'].includes(item.prepare)).length
+    return `${outcomes.length} agent actions: ${invoked} invoked, ${outcomes.filter(item => !item.safe).length} prepared only (not safe to invoke), ${refused} refused the synthesized input with a typed error`
+  })
+  await check('typed', async () => {
+    const violations = Object.entries(server.untyped)
+    if (violations.length) throw new Error(violations.map(([tool, why]) => `${tool}: ${why}`).join(' ; '))
+  })
+
+  record.done = true
 }
-console.log('HARNESS DONE')
-process.exit(0)
+
+/** 📊️ One row per kind over every recorded result, then every failure in full. */
+function table() {
+  const records = readdirSync(out).filter(name => name.endsWith('.json')).sort().map(name => JSON.parse(readFileSync(join(out, name), 'utf8'))).filter(record => record.checks)
+  const rows = records.map(record => [record.kind, ...checkNames.map(name => record.checks[name]?.status ?? '–')])
+  const head = ['kind', ...checkNames]
+  const totals = checkNames.map((name, index) => `- ${name}: ${['pass', 'fail', 'n/a'].map(status => `${rows.filter(cells => cells[index + 1] === status).length} ${status}`).join(', ')}`)
+  const failures = records.flatMap(record => checkNames.filter(name => record.checks[name]?.status === 'fail').map(name => `- ${record.kind} · ${name}: ${record.checks[name].detail.replace(/\s+/g, ' ')}`))
+  return [`${records.length}/${roster.artifactKinds.length} kinds`, '', ...[head, head.map(() => '---'), ...rows].map(cells => `| ${cells.join(' | ')} |`), '', '## Totals', ...totals, '', '## Failures', ...failures, ''].join('\n')
+}
+
+const slugOf = row => row.artifactKind.replace(/[^A-Za-z0-9._-]/g, '-')
+const recorded = row => existsSync(join(out, `${slugOf(row)}.json`)) ? JSON.parse(readFileSync(join(out, `${slugOf(row)}.json`), 'utf8')) : undefined
+const selected = roster.artifactKinds.filter(row => (!filter.length || filter.includes(row.owningPlugin) || filter.includes(row.artifactKind)) && (!options.failed || Object.values(recorded(row)?.checks ?? {}).some(value => value.status === 'fail')))
+if (!selected.length) throw new Error(`no editor kind matches ${filter.join(' ')}${options.failed ? ' with a failure' : ''}`)
+if (!options.gateway && !options['dry-run']) throw new Error('--gateway <binary> is required: the .mcp.json launcher may start builds')
+mkdirSync(out, {recursive: true})
+const stand = options['dry-run'] ? await dryServer(options['dry-run']) : undefined
+const shapes = stand ? undefined : await outputShapes()
+const fresh = stand || options.rerun || options.failed || filter.length > 0
+for (const row of selected) {
+  const slug = slugOf(row)
+  const path = join(out, `${slug}.json`)
+  const folder = join(out, 'space', slug)
+  let record = fresh ? undefined : recorded(row)
+  if (!record?.checks || ['create', 'open'].some(name => record.checks[name] && record.checks[name].status !== 'pass')) {
+    rmSync(folder, {recursive: true, force: true})
+    record = {kind: row.artifactKind, artifactId: `live-${slug}`.slice(0, 128), checks: {}, actions: {}}
+  }
+  if (record.done) continue
+  console.log(`${row.artifactKind} (${row.owningPlugin})`)
+  mkdirSync(folder, {recursive: true})
+  const server = stand ?? liveServer(folder, join(out, `${slug}.log`), record.artifactId, shapes)
+  if (record.checks.create?.status === 'pass') server.resume()
+  const save = () => write(path, JSON.stringify(record, null, 1))
+  try { await journey(server, row, record, save) }
+  catch (error) { record.checks.harness = {status: 'fail', detail: clip(error.stack, 900)}; console.log(`  harness: ${clip(error.message, 200)}`) }
+  finally { save(); await server.close() }
+  write(join(out, 'table.md'), table())
+}
+write(join(out, 'table.md'), table())
+console.log(`${join(out, 'table.md')}`)
+if (stand) console.log(stand.violations.size ? `SCHEMA VIOLATIONS\n${[...stand.violations].map(([what, args]) => `${what} ${args}`).join('\n')}` : 'every call fits its published input schema')
+process.exit(stand?.violations.size ? 1 : 0)

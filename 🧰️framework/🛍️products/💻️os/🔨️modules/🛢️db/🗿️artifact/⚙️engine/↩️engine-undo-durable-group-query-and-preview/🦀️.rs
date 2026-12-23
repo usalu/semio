@@ -45,6 +45,7 @@ impl ArtifactEngine {
             inverse: protocol::InverseMutation { schema: original.diff.schema, payload: encode_pathmap_payload(&entries_to_value(&redo_inverse_entries)).await? },
             timestamp: protocol::HybridLogicalTimestamp::new(0, now_ms),
             transaction: None, verb: None, line: None,
+            references: None,
         };
         self.submit(CommandBatch::new(vec![compensating]).await?, SubmitOptions::default(), now_ms).await
     }
@@ -312,6 +313,7 @@ impl ArtifactEngine {
             inverse: protocol::InverseMutation { schema: protocol::SchemaId(DB_PATHMAP_SCHEMA.to_string()), payload: encode_pathmap_payload(&semio_framework_value::DslValue::Object(vec![])).await? },
             timestamp: protocol::HybridLogicalTimestamp::new(0, now_ms),
             transaction: None, verb: None, line: None,
+            references: None,
         };
         self.previews.publish(db_preview::PublishPreviewRequest { document: self.document.clone(), actor: ActorId("preview".to_string()), key: format!("preview-{now_ms}"), base: self.frontier.clone(), envelope, touched, ttl_ms: None, now_ms })
     }

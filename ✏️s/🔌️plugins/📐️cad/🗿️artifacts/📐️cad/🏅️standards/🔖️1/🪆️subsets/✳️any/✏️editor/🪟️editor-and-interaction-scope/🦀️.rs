@@ -198,6 +198,7 @@ impl ArtifactEditor for CadPlayApp {
             "scaleSelection",
             "engagementSubmit",
             "worldPointerDown",
+            "worldToolPick",
             "setCamera",
             "setProjection",
             "setProjectionParam",

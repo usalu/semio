@@ -1,0 +1,10 @@
+{
+  "description": "Pixel (x, y) is r=x*255/(width-1), g=y*255/(height-1), b=(x+y)*2 mod 256, a=255 in the left third, 128 in the middle third, 0 in the right third (integer division). Errors are mean absolute differences per RGB channel against the source flattened over the background.",
+  "bandRows": 256,
+  "cases": [
+    { "name": "odd", "width": 37, "height": 19, "quality": 90, "background": [255, 255, 255], "maximumMeanError": 2.0 },
+    { "name": "two-bands", "width": 61, "height": 263, "quality": 90, "background": [0, 32, 200], "maximumMeanError": 2.0 },
+    { "name": "one-pixel", "width": 1, "height": 1, "quality": 100, "background": [10, 20, 30], "maximumMeanError": 2.0 },
+    { "name": "coarse", "width": 48, "height": 48, "quality": 40, "background": [255, 255, 255], "maximumMeanError": 3.0 }
+  ]
+}

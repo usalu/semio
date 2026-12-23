@@ -1,0 +1,54 @@
+syntax = "proto3";
+package semio.canvas2d;
+message TextOverlay {
+  string id = 1;
+  string value = 2;
+  repeated double transform = 3;
+  optional double width = 4;
+  TextOverlayStyle style = 5;
+  string label = 6;
+  TextOverlayEscape escape = 7;
+  bool closing = 8;
+  optional uint32 limit = 11;
+  TextOverlayActions actions = 9;
+  repeated TextOverlayLine lines = 10;
+}
+message TextOverlayLine {
+  double top = 1;
+  double height = 2;
+  repeated TextOverlayStop stops = 3;
+}
+message TextOverlayStop {
+  uint32 offset = 1;
+  double x = 2;
+  repeated double frame = 3;
+}
+message TextOverlayStyle {
+  string font_family = 1;
+  double font_size = 2;
+  double line_height = 3;
+  double letter_spacing = 4;
+  repeated double color = 5;
+  TextOverlayAlign align = 6;
+  bool italic = 7;
+}
+message TextOverlayActions {
+  string input = 1;
+  string commit = 2;
+  string cancel = 3;
+}
+message TextOverlayEvent {
+  string action = 1;
+  string id = 2;
+  optional string value = 3;
+  bool refused = 4;
+}
+enum TextOverlayAlign {
+  TEXT_OVERLAY_ALIGN_START = 0;
+  TEXT_OVERLAY_ALIGN_CENTER = 1;
+  TEXT_OVERLAY_ALIGN_END = 2;
+}
+enum TextOverlayEscape {
+  TEXT_OVERLAY_ESCAPE_COMMIT = 0;
+  TEXT_OVERLAY_ESCAPE_CANCEL = 1;
+}

@@ -216,14 +216,14 @@ function buildServerFrame(documentId: string, frame: Record<string, unknown>): S
 export async function registerBackboneParityTests(vitest: Vitest, dependencies: BackboneWorkerTestDependencies): Promise<void> {
   const fixture = examples as Fixture;
 
-  vitest.it("a mounted browser actor retracts a refused history step and rebuilds only for refused operations", async () => {
+  vitest.it("a mounted browser actor withdraws a refused batch by id and never rebuilds for a refusal", async () => {
     const priorSink = dependencies.testSeams.workerPostTestSink;
     dependencies.testSeams.workerPostTestSink = () => {};
     const refused = { Applied: { outcome: { Rejected: { reason: "history.unknown-target", messages: [] } } } } as unknown as Parameters<typeof dependencies.handleAck>[2][number];
     try {
       for (const [documentId, sent, retracted, rebuilds] of [
         ["parity-browser-retract", [transitionEnvelope("parity-browser-retract", "refused-step")], ["refused-step"], false],
-        ["parity-browser-rebuild", [domainEnvelope("parity-browser-rebuild", "refused-edit", 3), transitionEnvelope("parity-browser-rebuild", "refused-step")], [], true],
+        ["parity-browser-mixed", [domainEnvelope("parity-browser-mixed", "refused-edit", 3), transitionEnvelope("parity-browser-mixed", "refused-step")], ["refused-edit", "refused-step"], false],
       ] as const) {
         const state = seedState(documentId, "parity-space", "local-actor", dependencies);
         armRelay(state, { document_id: documentId, head_edit_ordinal: 0, head_edit_id: "genesis", last_commit_seq: 0, chain_hash: Array(32).fill(1) });

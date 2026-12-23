@@ -129,6 +129,7 @@ pub enum HistoryEnvelopeField {
     TransactionTool,
     Verb,
     Line,
+    References,
     Done,
 }
 
@@ -140,6 +141,7 @@ pub struct HistoryEnvelopeCursor {
     pub target_segments: u64,
     pub verb: bool,
     pub line: bool,
+    pub references: bool,
     pub mutation_id: Option<std::ops::Range<u64>>,
 }
 
@@ -149,7 +151,7 @@ impl HistoryEnvelopeCursor {
         if end > pages.len {
             return Err(DbError::Corrupt("history command range exceeds retained pages".to_string()));
         }
-        Ok(Self { pos: offset, end, field: HistoryEnvelopeField::MutationId, dependencies: 0, target_segments: 0, verb: false, line: false, mutation_id: None })
+        Ok(Self { pos: offset, end, field: HistoryEnvelopeField::MutationId, dependencies: 0, target_segments: 0, verb: false, line: false, references: false, mutation_id: None })
     }
 
     pub fn finish(&self) -> Result<HistoryEnvelopeField, DbError> {
@@ -255,16 +257,18 @@ impl HistoryEnvelopeCursor {
             }
             HistoryEnvelopeField::TrailingFlags => {
                 let flags = pages.read_varint(&mut self.pos, self.end)?;
-                if flags > 0b111 {
+                if flags > 0b1111 {
                     return Err(DbError::Corrupt("history envelope trailing flags are invalid".to_string()));
                 }
                 self.verb = flags & 0b10 != 0;
                 self.line = flags & 0b100 != 0;
-                self.field = match (flags & 0b01 != 0, self.verb, self.line) {
-                    (true, _, _) => HistoryEnvelopeField::TransactionId,
-                    (false, true, _) => HistoryEnvelopeField::Verb,
-                    (false, false, true) => HistoryEnvelopeField::Line,
-                    (false, false, false) => self.finish()?,
+                self.references = flags & 0b1000 != 0;
+                self.field = match (flags & 0b01 != 0, self.verb, self.line, self.references) {
+                    (true, _, _, _) => HistoryEnvelopeField::TransactionId,
+                    (false, true, _, _) => HistoryEnvelopeField::Verb,
+                    (false, false, true, _) => HistoryEnvelopeField::Line,
+                    (false, false, false, true) => HistoryEnvelopeField::References,
+                    (false, false, false, false) => self.finish()?,
                 };
             }
             HistoryEnvelopeField::TransactionId => {
@@ -273,13 +277,17 @@ impl HistoryEnvelopeCursor {
             }
             HistoryEnvelopeField::TransactionTool => {
                 self.skip_text(pages, scratch)?;
-                self.field = if self.verb { HistoryEnvelopeField::Verb } else if self.line { HistoryEnvelopeField::Line } else { self.finish()? };
+                self.field = if self.verb { HistoryEnvelopeField::Verb } else if self.line { HistoryEnvelopeField::Line } else if self.references { HistoryEnvelopeField::References } else { self.finish()? };
             }
             HistoryEnvelopeField::Verb => {
                 self.skip_text(pages, scratch)?;
-                self.field = if self.line { HistoryEnvelopeField::Line } else { self.finish()? };
+                self.field = if self.line { HistoryEnvelopeField::Line } else if self.references { HistoryEnvelopeField::References } else { self.finish()? };
             }
             HistoryEnvelopeField::Line => {
+                self.skip_text(pages, scratch)?;
+                self.field = if self.references { HistoryEnvelopeField::References } else { self.finish()? };
+            }
+            HistoryEnvelopeField::References => {
                 self.skip_text(pages, scratch)?;
                 self.field = self.finish()?;
             }

@@ -2,7 +2,7 @@
   "schema": "semio.hub.gis-map-proposal-approval-fixture/v1",
   "version": 1,
   "binding": {
-    "digest": "528996deec6fda56a1b76469438585b328cbc8b1b7efa718fef32d0251d47ee5",
+    "digest": "26b20cac7b709b7ca08fc0c0d7a28ce7eeea05919e40ba7dd9ea7e0a56eac5d8",
     "catalogGenerationId": "0101010101010101010101010101010101010101010101010101010101010101",
     "packageId": "semio:gis",
     "packageVersion": "0.1.0",

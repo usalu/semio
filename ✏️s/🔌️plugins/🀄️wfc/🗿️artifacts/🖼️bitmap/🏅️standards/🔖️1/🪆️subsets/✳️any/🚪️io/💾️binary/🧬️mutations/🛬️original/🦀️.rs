@@ -3,9 +3,9 @@
 use super::{BitmapOperationDsl, COMPONENT_PROTOCOL_SEMIO, operation_from_dsl};
 use crate::schema::mutations::{
     BitmapMutation, paint_input_stroke::{BitmapStrokePoint, PaintInputStroke},
-    pin_solution::PinSolution, restore_pins::RestorePins, set_input_pixels::SetInputPixels,
+    pin_solution::PinSolution, restore_pins::RestorePins, restrict_pixels::RestrictPixels, set_input_pixels::SetInputPixels,
 };
-use crate::schema::snapshot::BitmapPinnedPixel;
+use crate::schema::snapshot::{BitmapPinnedPixel, BitmapPixel, BitmapRestrictedPixel};
 use dsl::original_receiving::converted::OriginalConvertedOperation;
 use semio_framework_value::{
     NativeDecodeControl, RetainedAllocationEffect, RetainedCloneProgress, RetireOwned,
@@ -20,6 +20,8 @@ pub struct Conversion {
     pixels: Vec<u8>,
     points: Vec<BitmapStrokePoint>,
     pins: Vec<BitmapPinnedPixel>,
+    cells: Vec<BitmapPixel>,
+    allowed: Vec<BitmapRestrictedPixel>,
     source_offset: usize,
 }
 
@@ -44,8 +46,8 @@ fn pixel_count(encoded: &str) -> Result<usize, ValueError> {
     Ok(last / 4 * 3 + tail)
 }
 
-fn pin_count(xs: &[u32], ys: &[u32], colors: &[u32]) -> Result<usize, ValueError> {
-    if xs.len() != ys.len() || xs.len() != colors.len() || xs.len() > 512 * 512 {
+fn pin_count(xs: &[u32], ys: &[u32], colors: &[u32], limit: usize) -> Result<usize, ValueError> {
+    if xs.len() != ys.len() || xs.len() != colors.len() || xs.len() > limit {
         return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "pin batch columns differ or exceed the schema capacity"));
     }
     Ok(xs.len())
@@ -90,7 +92,18 @@ impl OriginalConvertedOperation for BitmapMutation {
                 Ok(demand)
             }
             Some(PaintInputStroke { xs, ys, .. }) => rows_demand(&state.points, xs.len().min(ys.len())),
-            Some(PinSolution { xs, ys, colors } | RestorePins { xs, ys, colors }) => rows_demand(&state.pins, pin_count(xs, ys, colors)?),
+            Some(PinSolution { xs, ys, colors } | RestorePins { xs, ys, colors }) => rows_demand(&state.pins, pin_count(xs, ys, colors, 512 * 512)?),
+            Some(RestrictPixels { cell_xs, cell_ys, xs, ys, colors }) => {
+                if cell_xs.len() != cell_ys.len() || cell_xs.len() > 512 * 512 {
+                    return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "cell columns differ or exceed the schema capacity"));
+                }
+                let rows = pin_count(xs, ys, colors, crate::standards::v1::subsets::any::io::text::mutations::RESTRICTION_ROWS_MAXIMUM)?;
+                if state.cells.len() < cell_xs.len() || state.cells.capacity() == 0 && !cell_xs.is_empty() {
+                    rows_demand(&state.cells, cell_xs.len())
+                } else {
+                    rows_demand(&state.allowed, rows)
+                }
+            }
             Some(_) => Ok(RetirementDemand {
                 copy_bytes: size_of::<Option<BitmapOperationDsl>>() + size_of::<Option<Self>>(), depth: 1,
                 ..Default::default()
@@ -144,6 +157,22 @@ impl OriginalConvertedOperation for BitmapMutation {
                     } else {
                         Self::RestorePins(RestorePins { pins })
                     });
+                }
+            }
+            BitmapOperationDsl::RestrictPixels { cell_xs, cell_ys, xs, ys, colors } => {
+                let (cell, row) = (state.cells.len(), state.allowed.len());
+                if cell < cell_xs.len() {
+                    if demand.capacity_bytes != 0 {
+                        progress.retained_capacity_bytes = reserve(&mut state.cells, cell_xs.len(), effect)?;
+                    } else {
+                        state.cells.push(BitmapPixel { x: cell_xs[cell], y: cell_ys[cell] });
+                    }
+                } else if demand.capacity_bytes != 0 {
+                    progress.retained_capacity_bytes = reserve(&mut state.allowed, xs.len(), effect)?;
+                } else if row < xs.len() {
+                    state.allowed.push(BitmapRestrictedPixel { x: xs[row], y: ys[row], color: colors[row] });
+                } else {
+                    *output = Some(Self::RestrictPixels(RestrictPixels { cells: take(&mut state.cells), allowed: take(&mut state.allowed) }));
                 }
             }
             _ => *output = Some(operation_from_dsl(input.take().expect("validated Bitmap conversion input"))?),

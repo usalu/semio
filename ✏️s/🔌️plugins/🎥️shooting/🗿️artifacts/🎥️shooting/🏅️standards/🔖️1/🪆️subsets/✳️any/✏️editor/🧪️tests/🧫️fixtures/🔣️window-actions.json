@@ -8,7 +8,11 @@
     "setSunIntensity",
     "setAmbientIntensity",
     "setShadowEnabled",
-    "setMaterialRoughness"
+    "setMaterialRoughness",
+    "setStandardView",
+    "setShotView",
+    "useCurrentView",
+    "viewThroughShot"
   ],
   "icon": [
     "setActiveShot",

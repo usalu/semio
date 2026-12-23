@@ -87,12 +87,21 @@ where
         let (forwards, inverse, mutation_meta, post, messages, unit_flags) = store_owners.replay_mutations(store_log, &pre_snapshot, mutations, transaction.as_ref(), identity).await?;
         let actor = edit_actor_from_meta(&mutation_meta).await;
 
-        store_log.edit_sequence += 1;
         let forwards_fingerprint = identity.encode(|control|semio_framework_pack_json::to_json_string_controlled(&*forwards,control))?.into_bytes();
+        let capacity = protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES as usize;
+        let framing = forwards_fingerprint.len().saturating_add(forwards.len().saturating_mul(512));
+        let inverse_value = semio_framework_pack_json::from_dsl_value(&inverse.to_value());
+        if capacity.checked_sub(framing).and_then(|room| semio_framework_pack_json::bounded_json_len(&inverse_value, room)).is_none() {
+            return Err(VcsError::EditTooLarge { bytes: capacity + 1, capacity });
+        }
+        store_log.edit_sequence += 1;
         let reservation = store_owners.reserve_edit_history_slot(store_log)?;
         let mut edit = ScratchOwner::new(
             Edit {
-                id: identity.encode(|control|mint_edit_id(store_log.clock.actor, store_log.edit_sequence, &forwards_fingerprint, control))?,
+                id: match transaction.as_ref().and_then(protocol::TransactionRef::requested_edit_id) {
+                    Some(requested) => requested,
+                    None => identity.encode(|control|mint_edit_id(store_log.clock.actor, store_log.edit_sequence, &forwards_fingerprint, control))?,
+                },
                 actor,
                 forwards: forwards.adopt(),
                 inverse: inverse.adopt().into(),

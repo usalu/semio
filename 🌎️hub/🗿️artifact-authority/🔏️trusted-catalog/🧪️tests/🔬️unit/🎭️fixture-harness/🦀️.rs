@@ -574,6 +574,7 @@ fn fixture_replay<'a>(pack: &'a [u8], spr: &'a [u8], _envelopes: &'a [u8]) -> di
 
 fn fixture_codec(schema: &str, pack_schema_hash: [u8; 32]) -> ArtifactCodec {
     ArtifactCodec {
+        original_query: None,
         schema: schema.to_string(), extension: "fixture",
         native_identity: directory::os_store::serialization::ArtifactNativeSnapshotIdentity::typed::<Vec<u8>>(),
         snapshot_sqlite: None, pack_schema_hash,

@@ -89,10 +89,10 @@ reserve_original!(&mut stage.unit_flags,publication.admitted_items,(usize,bool))
             5=>{if !original.inverse.is_empty(){let depth=original.inverse.next_pop_depth_demand().map_err(|error|VcsError::ValidationFailed(error.reason.into()))?.max(target.inverse.next_push_depth_demand().map_err(|error|VcsError::ValidationFailed(error.reason.into()))?);let copy=size_of::<Mutation>();if grant.maximum_depth<depth||grant.maximum_copy_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}let item=original.inverse.pop().unwrap();target.inverse.push_reserved(item).unwrap_or_else(|_|panic!("original inverse admission lost its reserved slot"));ownership.copied_bytes=copy;}else{stage.fold_phase=6;}},
             6=>{let copy=size_of::<Mutation>();if grant.maximum_copy_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}target.forwards.push(original.forwards.pop().expect("original one-item forward"));ownership.copied_bytes=copy;stage.fold_phase=7;},
             7=>{let copy=size_of::<MutationMeta>();if grant.maximum_copy_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}let meta=&mut original.mutation_meta[0];if publication.original_origins.is_some()&&!meta.origin.is_owner(){return Err(VcsError::ValidationFailed("supplied original provenance cannot replace semantic provenance".into()))}let origin=match publication.original_origins.as_mut(){Some(rows)=>rows.pop_front().ok_or_else(||VcsError::ValidationFailed("original mutation provenance exhausted before the semantic source".into()))?,None=>std::mem::take(&mut meta.origin)};target.mutation_meta.push(MutationMeta{mutation_id:None,dependencies:std::mem::take(&mut meta.dependencies),base_version:meta.base_version,author_id:meta.author_id.take(),timestamp:meta.timestamp,undo_policy:meta.undo_policy,payload_hash:meta.payload_hash.take(),semantic_kind:None,label:None,group_id:meta.group_id.take(),origin,transaction:None});ownership.copied_bytes=copy;stage.fold_phase=8;},
-            8=>{let position=target.forwards.len()-1;let primary=publication.admitted_items==1&&!publication.transaction_open;let copy=target.id.len()+if primary{0}else{1+position.checked_ilog10().unwrap_or(0)as usize+1};if grant.maximum_copy_bytes<copy||grant.maximum_capacity_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}let mut id=String::with_capacity(copy);id.push_str(&target.id);if !primary{use std::fmt::Write;write!(id,"#{position}").unwrap();}target.mutation_meta.last_mut().unwrap().mutation_id=Some(MutationId(id));ownership.copied_bytes=copy;ownership.retained_capacity_bytes=copy;stage.fold_phase=9;},
+            8=>{let position=target.forwards.len()-1;let primary=publication.admitted_items==1&&!publication.transaction_open;let count=if publication.transaction_open{1}else{publication.admitted_items};let copy=target.id.len()+if primary{0}else{1+position.max(count.saturating_sub(1)).checked_ilog10().unwrap_or(0)as usize+1};if grant.maximum_copy_bytes<copy||grant.maximum_capacity_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}let mut id=String::with_capacity(copy);if primary{id.push_str(&target.id);}else{id.push_str(&protocol::TransactionRef::group_member_id(&target.id,position,count));}target.mutation_meta.last_mut().unwrap().mutation_id=Some(MutationId(id));ownership.copied_bytes=copy;ownership.retained_capacity_bytes=copy;stage.fold_phase=9;},
             9=>{let kind=target.forwards.last().unwrap().descriptor().semantic_kind;let copy=store_log.envelope.schema.len()+1+kind.len();if grant.maximum_copy_bytes<copy||grant.maximum_capacity_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}let mut value=String::with_capacity(copy);value.push_str(&store_log.envelope.schema);value.push('#');value.push_str(kind);target.mutation_meta.last_mut().unwrap().semantic_kind=Some(SchemaId(value));ownership.copied_bytes=copy;ownership.retained_capacity_bytes=copy;stage.fold_phase=10;},
             10=>{let source=target.forwards.last().unwrap().descriptor().display_name;let copy=source.len();if grant.maximum_copy_bytes<copy||grant.maximum_capacity_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}target.mutation_meta.last_mut().unwrap().label=Some(source.to_owned());ownership.copied_bytes=copy;ownership.retained_capacity_bytes=copy;stage.fold_phase=11;},
-            11=>{if let Some(transaction)=publication.transaction.as_ref(){let copy=transaction.id.len()+transaction.tool.len();if grant.maximum_copy_bytes<copy||grant.maximum_capacity_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}target.mutation_meta.last_mut().unwrap().transaction=Some(transaction.clone());ownership.copied_bytes=copy;ownership.retained_capacity_bytes=copy;}stage.fold_phase=12;},
+            11=>{let grouped=publication.transaction.is_none()&&publication.admitted_items>1;if let Some(copy)=publication.transaction.as_ref().map(|transaction|transaction.id.len()+transaction.tool.len()).or_else(||grouped.then(||target.id.len()+protocol::TransactionRef::EDIT_GROUP_TOOL.len())){if grant.maximum_copy_bytes<copy||grant.maximum_capacity_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}let transaction=publication.transaction.as_ref().cloned().unwrap_or_else(||protocol::TransactionRef::edit_group(target.id.clone()));target.mutation_meta.last_mut().unwrap().transaction=Some(transaction);ownership.copied_bytes=copy;ownership.retained_capacity_bytes=copy;}stage.fold_phase=12;},
             12=>{if target.forwards.last().unwrap().may_emit_foreign_steps(){let Some(presence)=cursor.foreign_step_presence else{return Ok(ArtifactStoreOneItemAdvance::Blocked);};let copy=size_of::<(usize,bool)>();if grant.maximum_copy_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}stage.unit_flags.push((target.forwards.len()-1,presence));ownership.copied_bytes=copy;}stage.fold_phase=13;},
             13=>{let copy=size_of::<Arc<P>>();if grant.maximum_copy_bytes<copy{return Ok(ArtifactStoreOneItemAdvance::Blocked);}let incoming=cursor.post.take().expect("original prepared post root");*cursor.post=stage.post.replace(incoming);ownership.copied_bytes=copy;stage.fold_phase=14;},
             
@@ -420,6 +420,9 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
         let mut mutation_meta = Vec::with_capacity(forwards.len());
         let mut messages = Vec::new();
         let mut unit_flags = Vec::new();
+        let group = (transaction.is_none() && forwards.len() > 1).then_some(forwards.len());
+        let mut group_ref = None::<protocol::TransactionRef>;
+        let mut shared_tick = None;
         for op_index in 0..forwards.len() {
             if forwards[op_index].may_emit_foreign_steps() { unit_flags.push((op_index,  <Mutation as ColdMutation<P>>::foreign_step_source(&forwards[op_index],&snapshot, 0).map_err(VcsError::from)?.is_some())); }
             let mut back = forwards[op_index].inverse(&*snapshot).map_err(VcsError::InverseRefused)?;
@@ -431,13 +434,23 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
                     candidate_clock.merge(&timestamp);
                     timestamp
                 }
-                None => {
-                    candidate_clock.tick(now_ms());
-                    candidate_clock
-                }
+                None => match shared_tick.filter(|_| group.is_some()) {
+                    Some(tick) => tick,
+                    None => {
+                        candidate_clock.tick(now_ms());
+                        *shared_tick.insert(candidate_clock)
+                    }
+                },
             };
             let (encoded_identity,payload_hash)=self.authored_operation_identity(store_log, &forwards[op_index],(candidate_clock.actor,candidate_clock.physical_ms,candidate_clock.logical),identity)?;
             let authored_id = forwards[op_index].mutation_id().cloned();
+            let encoded_identity = match group {
+                Some(count) => {
+                    let group = group_ref.get_or_insert_with(|| protocol::TransactionRef::edit_group(encoded_identity));
+                    protocol::TransactionRef::group_member_id(&group.id, op_index, count)
+                }
+                None => encoded_identity,
+            };
             let mutation_id = match authored_id {
                 Some(id) => id,
                 None => MutationId(encoded_identity),
@@ -455,7 +468,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
                 label: Some(mutation.descriptor().display_name.to_string()),
                 group_id: None,
                 origin: Default::default(),
-                transaction: transaction.cloned(),
+                transaction: transaction.cloned().or_else(|| group_ref.clone()),
             });
             let (_, op_messages) = semio_os_store_replay::fold_operation_into::<P, Mutation>(&mut *snapshot, mutation, op_index as u32);
             messages.extend(op_messages);

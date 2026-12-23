@@ -1,3 +1,4 @@
+import { takeWgpuGuestBlobEffects } from "../🫙️guest-blobs/🟦️.ts";
 import { observeWgpuActorTimers, retireWgpuActorTimers } from "../⏱️timers/🟦️.ts";
 import { type ActivationReason, ActivationRegistry, ON_EXTENSION_REQUEST_ACTIVATION_PREFIX } from "@semio-tech/framework";
 import { ShardWorkerLike } from "@semio-tech/framework-actor/shard-client/quota";
@@ -167,7 +168,7 @@ export function submitTurn(actorId: string, events: readonly ShardEventEnvelope[
   if (activation && activation.actorId !== actorId) return Promise.reject(new Error("wgpu-bridge activation actor changed"));
   return submitActorWork(actorId, () => activation
     ? activation.turn(events, DEFAULT_SHARD_BUDGET, commandPage)
-    : getShardClient().turn(actorId, events, DEFAULT_SHARD_BUDGET, commandPage)).then(coerceTurnResult);
+    : getShardClient().turn(actorId, events, DEFAULT_SHARD_BUDGET, commandPage)).then((turn) => takeWgpuGuestBlobEffects(actorId, coerceTurnResult(turn)));
 }
 
 /** 🧮️ Pending (not yet started) calls one actor may hold before {@link serializeWgpuActorCall} refuses —

@@ -99,6 +99,14 @@ pub use restore_cursor::*;
 mod run_and_publish;
 pub use run_and_publish::*;
 
+#[path = "🌬️block-shift-invert/🦀️.rs"]
+mod block_shift_invert;
+pub use block_shift_invert::*;
+
+#[path = "❄️cold-solve/🦀️.rs"]
+mod cold_solve;
+pub use cold_solve::*;
+
 // #region 🔖️Tests
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
@@ -112,6 +120,9 @@ mod shift_operator_tests;
 #[cfg(test)]
 #[path="🧪️tests/🧭️eigen-outcome/🦀️.rs"]
 mod eigen_outcome_tests;
+#[cfg(test)]
+#[path="🧪️tests/🌬️block-shift-invert/🦀️.rs"]
+mod block_shift_invert_tests;
 // #endregion 🔖️Tests
 
 fn subspace_checkpoint_retirement_demands(state:&SubspaceCheckpoint)->Result<RetirementDemand,ValueError>{

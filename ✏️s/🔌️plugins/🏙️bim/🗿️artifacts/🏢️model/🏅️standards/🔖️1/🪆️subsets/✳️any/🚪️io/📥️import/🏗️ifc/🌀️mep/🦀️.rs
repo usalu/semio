@@ -10,6 +10,7 @@ use crate::standards::v1::subsets::any::io::import::ifc::data::label;
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Doc, Section};
 use crate::standards::v1::subsets::any::io::import::ifc::spatial::authoring_of;
 use crate::standards::v1::subsets::any::io::import::ifc::Import;
+use crate::standards::v1::subsets::any::io::import::ifc::pace;
 use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::mep::RECORD_ROW;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::MepElement;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{MepShape, MepSystem, Point3};
@@ -48,10 +49,11 @@ fn foreign(i: &mut Import<'_>, class: &str, ifc: u64, args: &[Part21Value], stor
 }
 
 /// 🌀️ Reads the routed elements of the file into the model.
-pub fn read(i: &mut Import<'_>) {
+pub async fn read(i: &mut Import<'_>) {
     let systems = assignments(i);
     for class in SEGMENTS {
-        for (instance, args) in i.doc.rows(class) {
+        for (index, (instance, args)) in i.doc.rows(class).into_iter().enumerate() {
+            pace(index).await;
             if i.ids.contains_key(&instance.id) {
                 continue;
             }

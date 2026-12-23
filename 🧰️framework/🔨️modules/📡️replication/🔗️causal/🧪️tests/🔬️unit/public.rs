@@ -239,6 +239,7 @@ fn envelope_binary_round_trips_with_empty_dependencies_and_payloads() {
         inverse: InverseMutation { schema: semio_framework_replication_ids::SchemaId("s".into()), payload: Default::default() },
         timestamp: semio_framework_replication_ids::HybridLogicalTimestamp::new(0, 0),
         transaction: None, verb: None, line: None,
+        references: None,
     };
     let mut out = Vec::new();
     encode_envelope(&envelope, &mut out);

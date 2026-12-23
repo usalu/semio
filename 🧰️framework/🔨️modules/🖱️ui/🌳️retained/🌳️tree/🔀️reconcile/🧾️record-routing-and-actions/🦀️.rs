@@ -309,6 +309,13 @@ pub(super) fn merge_scene_lanes<T: ui_scene::SceneDoc>(document: &UiDocumentTree
     }
 }
 
+/// 🗺️ Hands a manifest canvas's publication to its content store; the scene then carries only the picture's name.
+pub(super) fn receive_manifest(document: &UiDocumentTree, record: &UiNodeRecord, window: &str, scene: &mut ui_scene::Canvas2dScene) {
+    if !crate::canvas_content::is_canvas_manifest(&scene.layers_json) { return; }
+    let carrier = record.children.iter().filter_map(|id| document.record(*id)).find(|child| child.key.as_str() == ui_contract::window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY).and_then(|child| lane_payload(document, child));
+    scene.layers_json = crate::canvas_content::receive_canvas_manifest(window, record.key.as_str(), &scene.layers_json, carrier.as_deref());
+}
+
 /// 🪪️ Addresses one mounted component independently of its owning document and sibling hosts.
 pub fn component_scene_host_id(window_generation: u64, component_generation: u64) -> String {
     format!("scene.{window_generation}.{component_generation}")

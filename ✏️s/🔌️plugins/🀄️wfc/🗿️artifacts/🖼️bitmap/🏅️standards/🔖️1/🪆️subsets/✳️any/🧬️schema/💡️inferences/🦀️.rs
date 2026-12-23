@@ -122,16 +122,99 @@ pub(crate) fn stencil_relations() -> Vec<engine::ids::RelationId> {
 
 
 
+#[path = "🧮️board/🦀️.rs"]
+mod board;
+pub use board::*;
+
+//#region 🔖️Constraints
+/// 🚧️ Why an output cell is constrained; the refusal of an unsatisfiable constraint names it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
+pub enum BitmapConstraintSource {
+    Pin,
+    Restriction,
+    Ground,
+}
+
+/// 🚧️ One output cell (row-major) and the palette colours it may take.
+#[derive(Clone, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
+pub struct BitmapCellConstraint {
+    pub cell: usize,
+    pub source: BitmapConstraintSource,
+    pub colors: Vec<u32>,
+}
+
+/// 🚧️ Every constrained output cell, ascending: a pin allows its colour, a restriction its colour set, both together their intersection, and the ground colour fills the bottom-row cells neither names.
+pub fn bitmap_cell_constraints(snapshot: &BitmapSnapshot) -> Result<Vec<BitmapCellConstraint>, String> {
+    let (width, height) = (snapshot.output.width as usize, snapshot.output.height as usize);
+    let mut cells: std::collections::BTreeMap<usize, BitmapCellConstraint> = std::collections::BTreeMap::new();
+    for row in &snapshot.restricted {
+        if row.x >= snapshot.output.width || row.y >= snapshot.output.height {
+            return Err("wfc.bitmap.inference.restriction-outside-output".into());
+        }
+        let cell = row.y as usize * width + row.x as usize;
+        cells.entry(cell).or_insert_with(|| BitmapCellConstraint { cell, source: BitmapConstraintSource::Restriction, colors: Vec::new() }).colors.push(row.color);
+    }
+    for pin in &snapshot.pinned {
+        if pin.x >= snapshot.output.width || pin.y >= snapshot.output.height {
+            return Err("wfc.bitmap.inference.pin-outside-output".into());
+        }
+        let cell = pin.y as usize * width + pin.x as usize;
+        let colors = if cells.get(&cell).is_none_or(|prior| prior.colors.contains(&pin.color)) { vec![pin.color] } else { Vec::new() };
+        cells.insert(cell, BitmapCellConstraint { cell, source: BitmapConstraintSource::Pin, colors });
+    }
+    if let Some(ground) = snapshot.model.ground {
+        for x in 0..width {
+            let cell = height.saturating_sub(1) * width + x;
+            cells.entry(cell).or_insert_with(|| BitmapCellConstraint { cell, source: BitmapConstraintSource::Ground, colors: vec![ground] });
+        }
+    }
+    Ok(cells.into_values().collect())
+}
+
+/// 🎨️ For every palette index the patterns anchored on it.
+pub fn bitmap_anchor_masks(model: &engine::model::CompiledModel, decoder: &engine::extract::PatternDecoder2d, colors: usize) -> Vec<engine::bitset::PatternSet> {
+    let mut masks = vec![engine::bitset::PatternSet::new_empty(model.pattern_count()); colors];
+    for index in 0..model.pattern_count() {
+        let pattern = engine::ids::PatternId::from_index(index);
+        if let Some(mask) = masks.get_mut(decoder.anchor_tile(pattern).get() as usize) {
+            mask.set(pattern, true);
+        }
+    }
+    masks
+}
+
+/// 🚧️ Narrows one cell's initial domain to every pattern anchored on one of its allowed colours. A constraint no pattern can satisfy is refused by its source's name; an empty intersection stays empty, which the solve reports as a contradiction.
+pub fn apply_bitmap_constraint(domains: &mut [engine::bitset::PatternSet], masks: &[engine::bitset::PatternSet], constraint: &BitmapCellConstraint) -> Result<(), String> {
+    let Some(domain) = domains.get_mut(constraint.cell) else { return Err("wfc.bitmap.inference.pin-outside-output".into()) };
+    let mut allowed = engine::bitset::PatternSet::new_empty(domain.len());
+    for &color in &constraint.colors {
+        if let Some(mask) = masks.get(color as usize) {
+            allowed.or_with(mask);
+        }
+    }
+    if allowed.is_all_zero() && !constraint.colors.is_empty() {
+        return Err(match constraint.source {
+            BitmapConstraintSource::Pin => "wfc.bitmap.inference.unreachable-pin",
+            BitmapConstraintSource::Restriction => "wfc.bitmap.inference.unreachable-restriction",
+            BitmapConstraintSource::Ground => "wfc.bitmap.inference.unreachable-ground",
+        }
+        .into());
+    }
+    domain.and_with(&allowed);
+    Ok(())
+}
+//#endregion 🔖️Constraints
+
 /// 🧱 Compiled overlapping collapse ready for an interactive `WfcJob` — shared by the headless
-/// oracle and the fill tool run so both drive the same model, topology, pins and decoder.
+/// oracle and the fill tool run so both drive the same model, topology, constraints and decoder.
 pub struct BitmapCollapseParts {
     pub model: engine::model::CompiledModel,
     pub topology: engine::grid2d::Grid2dTopology,
-    pub fixed: Vec<(engine::ids::NodeId, engine::ids::PatternId)>,
+    pub domains: Option<Vec<engine::bitset::PatternSet>>,
     pub decoder: engine::extract::PatternDecoder2d,
 }
 
-/// 🧱 Learn patterns, build the output grid and apply pins for one snapshot.
+/// 🧱 Learn patterns, build the output grid and apply pins, restrictions and ground for one snapshot.
 pub fn compile_bitmap_collapse(snapshot: &BitmapSnapshot) -> Result<BitmapCollapseParts, String> {
     let input_cells = (snapshot.input.width as usize).saturating_mul(snapshot.input.height as usize);
     let output_cells = (snapshot.output.width as usize).saturating_mul(snapshot.output.height as usize);
@@ -152,40 +235,19 @@ pub fn compile_bitmap_collapse(snapshot: &BitmapSnapshot) -> Result<BitmapCollap
     let decoder = extracted.decoder.clone();
     let boundary = if snapshot.output.periodic { engine::grid2d::Boundary::Wrap } else { engine::grid2d::Boundary::Open };
     let topology = engine::grid2d::Grid2dTopology::new(snapshot.output.width as usize, snapshot.output.height as usize, &engine::grid2d::Stencil2d::VonNeumann, stencil_relations(), boundary, boundary, None).map_err(|error| format!("{error:?}"))?;
-    let mut anchors: std::collections::HashMap<u32, engine::ids::PatternId> = std::collections::HashMap::new();
-    for index in 0..extracted.model.pattern_count() {
-        let pattern = engine::ids::PatternId::from_index(index);
-        anchors.entry(decoder.anchor_tile(pattern).get()).or_insert(pattern);
-    }
-    let width = snapshot.output.width as usize;
-    let mut taken = vec![false; output_cells];
-    let mut fixed = Vec::with_capacity(snapshot.pinned.len());
-    for pin in &snapshot.pinned {
-        if pin.x >= snapshot.output.width || pin.y >= snapshot.output.height {
-            return Err("wfc.bitmap.inference.pin-outside-output".into());
+    let constraints = bitmap_cell_constraints(snapshot)?;
+    let domains = if constraints.is_empty() {
+        None
+    } else {
+        let masks = bitmap_anchor_masks(&extracted.model, &decoder, snapshot.input.palette.len());
+        let mut domains = vec![engine::bitset::PatternSet::new_full(extracted.model.pattern_count()); output_cells];
+        for constraint in &constraints {
+            apply_bitmap_constraint(&mut domains, &masks, constraint)?;
         }
-        let pattern = *anchors.get(&pin.color).ok_or("wfc.bitmap.inference.unreachable-pin")?;
-        let cell = (pin.y as usize) * width + pin.x as usize;
-        taken[cell] = true;
-        fixed.push((engine::ids::NodeId::from_index(cell), pattern));
-    }
-    if let Some(ground) = snapshot.model.ground {
-        let pattern = *anchors.get(&ground).ok_or("wfc.bitmap.inference.unreachable-ground")?;
-        let row = (snapshot.output.height as usize).saturating_sub(1);
-        for x in 0..width {
-            let cell = row * width + x;
-            if !taken[cell] {
-                taken[cell] = true;
-                fixed.push((engine::ids::NodeId::from_index(cell), pattern));
-            }
-        }
-    }
-    Ok(BitmapCollapseParts { model: extracted.model, topology, fixed, decoder })
+        Some(domains)
+    };
+    Ok(BitmapCollapseParts { model: extracted.model, topology, domains, decoder })
 }
-
-
-
-
 //#endregion 🔖️Compile
 
 //#region 🔖️Solve
@@ -219,6 +281,14 @@ pub fn pattern_universe_entropy(snapshot: &BitmapSnapshot) -> f64 {
     let config = engine::extract::Extract2dConfig { window: snapshot.model.pattern_size.max(1) as usize, periodic_input: snapshot.model.periodic_input, symmetry: symmetry_group(snapshot.model.symmetry) };
     let Ok(extracted) = engine::extract::extract_2d(&[sample], &config) else { return 0.0 };
     compiled_pattern_entropy(&extracted.model)
+}
+
+/// 📊 The weighted entropy of one cell's domain in nats; a decided or empty domain has none.
+pub fn domain_entropy(model: &engine::model::CompiledModel, domain: &engine::bitset::PatternSet) -> f64 {
+    let weights = model.weights();
+    let total: f64 = domain.iter_ones().map(|pattern| weights.w(pattern)).sum();
+    if total <= 0.0 || domain.count_ones() < 2 { return 0.0; }
+    domain.iter_ones().map(|pattern| weights.w(pattern) / total).filter(|share| *share > 0.0).fold(0.0, |entropy, share| entropy - share * share.ln())
 }
 
 /// 📊 Computes prior entropy from the weights of the already extracted patterns.

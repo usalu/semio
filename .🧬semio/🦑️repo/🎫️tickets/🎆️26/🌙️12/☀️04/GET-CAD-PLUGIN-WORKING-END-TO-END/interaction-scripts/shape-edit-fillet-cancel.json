@@ -1,0 +1,1 @@
+[["start", {}], ["selection.changed", {"targets": [{"id": "c-1", "kind": "wire", "length": 3, "min": [0, 0, 0], "max": [3, 0, 0]}]}], ["selection.changed", {"targets": [{"id": "c-2", "kind": "wire", "length": 2, "min": [0, 0, 0], "max": [0, 2, 0]}]}], ["pointer.down", [0, 0, 0]], {"event": "key", "key": "x"}]

@@ -3,7 +3,7 @@ import {processPidExistsV1} from "../../../../../../../../🔨️modules/🏃️
 import {existsSync,mkdirSync,renameSync,rmSync} from "node:fs";
 import {isAbsolute,join,resolve} from "node:path";
 import {isSqliteBusyV1,openSqliteSharedV1,retrySqliteBusyV1,withSqliteWriteV1,type SqliteBusyOptionsV1,type SqliteDatabaseV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
-import {readSealedLoaderV1,readSealedReceiptV1,verifySealedSnapshotV1,sealedEntryOfV1,sealedSnapshotRootV1,sealedHashV1,sealedPointerOfV1,sealedPolicyV1,type SealedPointerV1,type SealedPolicyV1,type SealedTreeV1} from "../../🟦️.ts";
+import {sealedStoreDirectoryV1,readSealedLoaderV1,readSealedReceiptV1,verifySealedSnapshotV1,sealedEntryOfV1,sealedSnapshotRootV1,sealedHashV1,sealedPointerOfV1,sealedPolicyV1,type SealedPointerV1,type SealedPolicyV1,type SealedTreeV1} from "../../🟦️.ts";
 import {sealedTreesIncoherenceV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
@@ -20,7 +20,7 @@ const parse=(text:string):PartitionGroupV1|undefined=>{try{const value=JSON.pars
 const doorKeyV1=(door:SealedPointerV1)=>door.digest;
 const quarantinedV1=(db:SqliteDatabaseV1,group:PartitionGroupV1)=>db.query<{door:string},[string]>("SELECT digest FROM quarantined WHERE digest=?").get(doorKeyV1(group.door))!==null;
 const groupKey=(door:string,kernels:readonly string[])=>sealedHashV1(JSON.stringify([door,[...kernels].sort()]));
-function database(root:string,policy:SealedPolicyV1){const dir=join(resolve(root),...policy.cacheDirectory.split("/"));mkdirSync(dir,{recursive:true});const file=join(dir,"partition.sqlite");try{return openStoreV1(file);}catch(error){if(!/malformed|not a database|disk image|corrupt|encrypted/iu.test(String((error as Error).message)))throw error;renameSync(file,file+".corrupt-"+Date.now());rmSync(file+"-wal",{force:true});rmSync(file+"-shm",{force:true});return openStoreV1(file);}}
+function database(root:string,policy:SealedPolicyV1){const dir=sealedStoreDirectoryV1(root,policy);mkdirSync(dir,{recursive:true});const file=join(dir,"partition.sqlite");try{return openStoreV1(file);}catch(error){if(!/malformed|not a database|disk image|corrupt|encrypted/iu.test(String((error as Error).message)))throw error;renameSync(file,file+".corrupt-"+Date.now());rmSync(file+"-wal",{force:true});rmSync(file+"-shm",{force:true});return openStoreV1(file);}}
 /** 🧱️ Opens the partition store; a store a crash left unreadable is set aside by the caller and the groups are published again by the next promotion, which never trusts it. */
 function openStoreV1(file:string){const db=openSqliteSharedV1(file);try{retrySqliteBusyV1(()=>db.exec("CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, current TEXT NOT NULL, previous TEXT NOT NULL); CREATE TABLE IF NOT EXISTS pins (token TEXT PRIMARY KEY, pid INTEGER NOT NULL, value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS quarantined (digest TEXT PRIMARY KEY, at INTEGER NOT NULL)"));return db;}catch(error){db.close();throw error;}}
 function livePins(db:SqliteDatabaseV1):PartitionGroupV1[]{const groups:PartitionGroupV1[]=[];for(const row of db.query<{token:string;pid:number;value:string},[]>("SELECT token,pid,value FROM pins").all()){if(!Number.isSafeInteger(row.pid)||row.pid<=0)throw refuseBuildV1("failed","sealed.corrupt-sealed-partition-reader-process");if(!processPidExistsV1(row.pid)){db.run("DELETE FROM pins WHERE token=?",row.token);continue;}const group=parse(row.value);if(!group)throw refuseBuildV1("failed","sealed.corrupt-sealed-partition-reader");groups.push(group);}return groups;}
@@ -95,7 +95,7 @@ function heldPin(db:SqliteDatabaseV1,root:string,token:string,policy:SealedPolic
 }
 /** 📖️ Resolves a reader's exact pinned group, never an independently moving entry pointer. A pure read of the write-ahead log (no write transaction, no schema statement, no cleanup), so a writer that holds the store never delays or fails it; a pin whose owner ended reads as gone and its row is removed by the next writer (`livePins`, `heldPin`). */
 export function readPartitionPinV1(root:string,token:string,policy:SealedPolicyV1=sealedPolicyV1):PartitionGroupV1|undefined{
- const file=join(resolve(root),...policy.cacheDirectory.split("/"),"partition.sqlite");
+ const file=join(sealedStoreDirectoryV1(root,policy),"partition.sqlite");
  if(!existsSync(file))return undefined;
  let db:SqliteDatabaseV1;try{db=openSqliteSharedV1(file,{readonly:true});}catch(error){if(isSqliteBusyV1(error)||/unable to open|no such table|malformed|not a database/iu.test(String((error as Error).message)))return undefined;throw error;}
  try{const row=db.query<{pid:number;value:string},[string]>("SELECT pid,value FROM pins WHERE token=?").get(token);return row&&Number.isSafeInteger(row.pid)&&row.pid>0&&processPidExistsV1(row.pid)?heldGroupV1(root,row.value,policy):undefined;}catch(error){if(/no such table/iu.test(String((error as Error).message)))return undefined;throw error;}finally{db.close();}

@@ -10,7 +10,8 @@ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema:
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{PropertyDef, PropertyKind};
 use semio_s_artifact_bim_model_tests_2::standards::v1::subsets::any::schema::diff::patches::library::PropertyTemplatePatch;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
@@ -94,7 +95,7 @@ pub fn apply(definitions: &[PropertyDef], edit: &EditTemplate) -> Result<Vec<Pro
     Ok(list)
 }
 
-pub fn handle(payload: &EditTemplate, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, _ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &EditTemplate, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, _ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let template = doc.snapshot.property_templates.get(&payload.id).ok_or_else(|| fault("bim.template.target-missing", format!("the property template '{}' does not exist", payload.id)))?;
     let properties = apply(&template.properties, payload).map_err(|code| fault(code, format!("the template '{}' cannot take the edit '{} {}'", template.name, payload.op, payload.field)))?;
     Ok(Emit::mutations(vec![ModelMutation::SetPropertyTemplate(SetPropertyTemplate::from_patch(payload.id.clone(), PropertyTemplatePatch { properties: Some(properties), ..Default::default() }))]))

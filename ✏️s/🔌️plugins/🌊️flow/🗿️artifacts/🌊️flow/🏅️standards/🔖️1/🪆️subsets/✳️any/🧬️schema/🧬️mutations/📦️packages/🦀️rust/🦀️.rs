@@ -86,6 +86,8 @@ pub mod editor {
         #[path = "../../../../✏️editor/🖥️host/🦀️.rs"]
         pub mod host;
         pub use semio_s_artifact_flow_flow_inferences::editor::flow::edit_rules;
+        pub use semio_s_artifact_flow_flow_inferences::editor::flow::calls;
+        pub use semio_s_artifact_flow_flow_inferences::editor::flow::cluster_ports;
         pub use semio_s_artifact_flow_flow_inferences::editor::flow::terminology;
         #[path = "."]
         pub mod commands {
@@ -107,8 +109,12 @@ pub mod editor {
             pub mod replace_image;
             #[path = "../../../../✏️editor/🎮️commands/🎨️set-active-example/🦀️.rs"]
             pub mod set_active_example;
+            #[path = "../../../../✏️editor/🎮️commands/🗿️artifact-access/🦀️.rs"]
+            pub mod artifact_access;
             #[path = "../../../../✏️editor/🎮️commands/🛍️set-catalogue-sections/🦀️.rs"]
             pub mod set_catalogue_sections;
+            #[path = "../../../../✏️editor/🎮️commands/🪆️set-cluster-view/🦀️.rs"]
+            pub mod set_cluster_view;
             #[path = "../../../../✏️editor/🎮️commands/📏️set-grid-factor/🦀️.rs"]
             pub mod set_grid_factor;
             #[path = "../../../../✏️editor/🎮️commands/🧲️set-grid-snap-enabled/🦀️.rs"]
@@ -117,6 +123,8 @@ pub mod editor {
             pub mod set_grid_visible;
             #[path = "../../../../✏️editor/🎮️commands/🔬️set-lod-mode/🦀️.rs"]
             pub mod set_lod_mode;
+            #[path = "../../../../✏️editor/🎮️commands/🧊️set-preview-mesh/🦀️.rs"]
+            pub mod set_preview_mesh;
             #[path = "../../../../✏️editor/🎮️commands/🙈️set-preview-off/🦀️.rs"]
             pub mod set_preview_off;
         }

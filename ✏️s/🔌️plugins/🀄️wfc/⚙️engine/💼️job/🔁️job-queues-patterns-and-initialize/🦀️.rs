@@ -37,9 +37,26 @@ impl<T: Topology + Clone> WfcJob<T> {
         self.state.singleton_count = self.state.singleton_count + usize::from(new == 1) - usize::from(old == 1);
         self.state.empty_count = self.state.empty_count + usize::from(new == 0) - usize::from(old == 0);
         self.state.domain_counts[node.index()] = new;
+        self.mark_changed(node);
         if self.state.scoped && self.state.scope_marks[node.index()] {
             self.state.scope_open = self.state.scope_open + usize::from(old == 1) - usize::from(new == 1);
         }
+    }
+
+    fn mark_changed(&mut self, node: NodeId) {
+        let (word, bit) = (node.index() / 64, 1u64 << (node.index() % 64));
+        if self.state.unreported_marks[word] & bit == 0 {
+            self.state.unreported_marks[word] |= bit;
+            self.state.unreported.push(node);
+        }
+    }
+
+    /// 🧮️ Appends every node whose domain was set, narrowed or restored since the last call, each once and without a cap, in the order of its first change; a scoped job also reports the nodes outside its scope. It costs the number of reported nodes, and a node may be back at its earlier domain.
+    pub fn drain_changed(&mut self, into: &mut Vec<NodeId>) {
+        for node in &self.state.unreported {
+            self.state.unreported_marks[node.index() / 64] = 0;
+        }
+        into.append(&mut self.state.unreported);
     }
 
     fn note_visible(&mut self, node: NodeId, pattern: PatternId, discarded: bool) {
@@ -107,6 +124,7 @@ impl<T: Topology + Clone> WfcJob<T> {
                 if let Some(initial) = self.initial_domains.as_mut() {
                     let domain = std::mem::replace(&mut initial[self.state.init_node], PatternSet::new_empty(0));
                     assert_eq!(domain.len(), self.model.pattern_count());
+                    self.state.restrictions_digest = (0..domain.word_count()).fold(self.state.restrictions_digest, |digest, word| fold_input_digest(digest, domain.word(word)));
                     self.state.init_cursor.domain = Some(domain);
                     self.state.init_cursor.phase = InitPhase::Fixed;
                 } else {
@@ -118,8 +136,8 @@ impl<T: Topology + Clone> WfcJob<T> {
                 let cursor = &mut self.state.init_cursor;
                 let word_count = self.model.pattern_count().div_ceil(64);
                 if cursor.word < word_count {
-                    let remaining = self.model.pattern_count().saturating_sub(cursor.word * 64);
-                    let word = if remaining >= 64 { u64::MAX } else { (1u64 << remaining) - 1 };
+                    let word = full_domain_word(self.model.pattern_count(), cursor.word);
+                    self.state.restrictions_digest = fold_input_digest(self.state.restrictions_digest, word);
                     cursor.domain.as_mut().expect("initial domain").push_word(word);
                     cursor.word += 1;
                 } else {
@@ -165,6 +183,7 @@ impl<T: Topology + Clone> WfcJob<T> {
                         }
                     }
                     self.state.domain_counts.push(cursor.count);
+                    self.mark_changed(node);
                     self.state.domain_weight_sums.push(cursor.weight_sum);
                     self.state.domain_weighted_log_sums.push(cursor.weighted_log_sum);
                     self.state.singleton_count += usize::from(cursor.count == 1);

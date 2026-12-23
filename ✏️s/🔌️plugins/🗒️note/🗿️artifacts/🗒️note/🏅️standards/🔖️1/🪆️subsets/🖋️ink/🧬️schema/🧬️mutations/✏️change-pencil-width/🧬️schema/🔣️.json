@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/ink/mutation/change-pencil-width/schema.json",
   "title": "ChangePencilWidth",
+  "x-semio-ui": {
+    "label": {
+      "en": "Change pencil width",
+      "de": "Stiftbreite ändern"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

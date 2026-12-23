@@ -15,6 +15,8 @@ pub struct CanvasClick {
 pub enum CanvasGestureKind {
     Document,
     Pan,
+    Pinch,
+    Pick,
 }
 
 #[derive(Clone, Debug)]
@@ -31,6 +33,7 @@ pub struct CanvasGesture {
     pub last_x: f32,
     pub last_y: f32,
     pub button: i16,
+    pub pen: bool,
     pub cancellation_requested: bool,
 }
 
@@ -88,8 +91,128 @@ pub struct CanvasCatalogueHover {
 pub const MAP_MARQUEE_THRESHOLD_PX: f32 = 6.0;
 
 pub fn canvas_active_utility(scene: &UiComponentSceneNode) -> Option<String> {
-    let layers: Vec<CanvasLayer> = serde_json::from_str(&scene.canvas_2d.as_ref()?.folded_layers_json()).ok()?;
-    layers.into_iter().find(|layer| layer.role.as_deref() == Some("meta")).and_then(|layer| layer.utility)
+    semio_ui_retained_tree::canvas_content::canvas_meta_layers(scene.canvas_2d.as_ref()?).first()?["utility"].as_str().map(str::to_owned)
+}
+
+thread_local! {
+    static CANVAS_HOVER_WANTED: std::cell::RefCell<Option<((usize, usize), bool)>> = const { std::cell::RefCell::new(None) };
+    static CANVAS_SCROLLED_AT: std::cell::Cell<f64> = const { std::cell::Cell::new(f64::NEG_INFINITY) };
+}
+
+#[derive(Deserialize)]
+struct CanvasHoverMeta {
+    #[serde(default)]
+    role: Option<String>,
+    #[serde(default)]
+    utility: Option<String>,
+    #[serde(default)]
+    hover: Option<bool>,
+    #[serde(default)]
+    gesture: Option<bool>,
+}
+
+/// 💤️ Whether a move with nothing pressed reaches the app, as the React host decides it: no `hover: false` on the meta
+/// layer, a running gesture, or an armed utility.
+pub fn canvas_wants_hover(scene: &UiComponentSceneNode) -> bool {
+    let Some(canvas) = scene.canvas_2d.as_ref() else { return false };
+    let meta = semio_ui_retained_tree::canvas_content::canvas_meta_layers(canvas).into_iter().next().and_then(|meta| serde_json::from_value::<CanvasHoverMeta>(meta).ok());
+    let overlay = canvas.overlay_layers_json.as_deref().unwrap_or_default();
+    let key = (canvas.layers_json.as_ptr() as usize, canvas.layers_json.len() + overlay.len());
+    let wanted = meta.is_none_or(|meta| meta.hover != Some(false) || meta.gesture == Some(true) || !meta.utility.as_deref().unwrap_or("select").starts_with("select"));
+    CANVAS_HOVER_WANTED.with(|cell| *cell.borrow_mut() = Some((key, wanted)));
+    wanted
+}
+
+/// 🎡️ What one wheel event does to a 2d canvas.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CanvasWheelIntent {
+    Notch { delta_y: f32 },
+    Pinch { factor: f32 },
+    Pan { dx: f32, dy: f32 },
+}
+
+pub const CANVAS_WHEEL_NOTCH_PX: f32 = 40.0;
+pub const CANVAS_WHEEL_SCROLL_HOLD_MS: f64 = 160.0;
+
+/// 🖐️ The twin of React's `canvasWheelIntentV1` for pixel deltas: a fine ctrl/meta delta is a pinch, a fine or
+/// two-axis delta (or one that follows a scroll) pans, and anything else zooms one step.
+pub fn canvas_wheel_intent(delta_x: f32, delta_y: f32, command: bool, shift: bool, scrolling: bool) -> CanvasWheelIntent {
+    let fine = delta_y.abs() < CANVAS_WHEEL_NOTCH_PX;
+    if command {
+        return if fine { CanvasWheelIntent::Pinch { factor: (-delta_y / 100.0).exp() } } else { CanvasWheelIntent::Notch { delta_y } };
+    }
+    if shift {
+        return CanvasWheelIntent::Pan { dx: if delta_x == 0.0 { delta_y } else { delta_x }, dy: if delta_x == 0.0 { 0.0 } else { delta_y } };
+    }
+    if scrolling || delta_x != 0.0 || fine || delta_y.fract() != 0.0 {
+        return CanvasWheelIntent::Pan { dx: delta_x, dy: delta_y };
+    }
+    CanvasWheelIntent::Notch { delta_y }
+}
+
+/// 🎡️ The intent of a wheel event at `now_ms`, remembering a scroll so a fast swipe stays a pan.
+pub fn canvas_wheel_intent_at(now_ms: f64, delta_x: f32, delta_y: f32, command: bool, shift: bool) -> CanvasWheelIntent {
+    let intent = canvas_wheel_intent(delta_x, delta_y, command, shift, now_ms - CANVAS_SCROLLED_AT.get() < CANVAS_WHEEL_SCROLL_HOLD_MS);
+    if matches!(intent, CanvasWheelIntent::Pan { .. }) {
+        CANVAS_SCROLLED_AT.set(now_ms);
+    }
+    intent
+}
+
+pub use semio_renderer_wgpu_contracts::{canvas_space_held, set_canvas_space_held};
+
+thread_local! {
+    static CANVAS_PEN_PRESSURE: std::cell::Cell<Option<f32>> = const { std::cell::Cell::new(None) };
+}
+
+/// 🖊️ Records the pen pressure of the pointer event being routed; `None` for every other pointer and for a lifted pen.
+pub fn set_canvas_pen_pressure(pressure: Option<f32>) {
+    CANVAS_PEN_PRESSURE.set(pressure.filter(|value| *value > 0.0));
+}
+
+/// ✋️ How long after the pen lifts a new finger contact on a canvas still counts as the resting palm.
+pub const CANVAS_PALM_PEN_GRACE_MS: f64 = 400.0;
+
+thread_local! {
+    static CANVAS_PEN_LIFTED_MS: std::cell::Cell<Option<f64>> = const { std::cell::Cell::new(None) };
+}
+
+/// ✋️ Whether a canvas button event is a resting palm: a finger going down within the grace time after the pen lifted.
+/// Pen events keep the time; a release is never rejected. The twin of React's `PalmGuard`.
+pub fn canvas_palm_rejects(pen: bool, touch: bool, down: bool, now_ms: f64) -> bool {
+    if pen {
+        CANVAS_PEN_LIFTED_MS.set((!down).then_some(now_ms));
+    }
+    touch && down && CANVAS_PEN_LIFTED_MS.get().is_some_and(|lifted| now_ms - lifted < CANVAS_PALM_PEN_GRACE_MS)
+}
+
+thread_local! {
+    static CANVAS_POINTER_TYPE: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
+}
+
+/// 👆️ Records the kind of the pointer the next canvas commands come from, `None` for a mouse.
+pub fn set_canvas_pointer_type(kind: Option<&'static str>) {
+    CANVAS_POINTER_TYPE.set(kind);
+}
+
+/// 👆️ The pointer kind a 2d canvas pointer command carries.
+pub fn canvas_pointer_type() -> Option<&'static str> {
+    CANVAS_POINTER_TYPE.get()
+}
+
+/// 🖊️ The pen pressure a 2d canvas pointer command carries.
+pub fn canvas_pen_pressure() -> Option<f32> {
+    CANVAS_PEN_PRESSURE.get()
+}
+
+/// 🫥️ Marks every running canvas gesture for cancellation: the host window lost focus.
+pub fn request_all_canvas_pointer_gesture_cancels() {
+    CANVAS_GESTURE.with(|cell| cell.borrow_mut().slots.iter_mut().flatten().for_each(|active| active.cancellation_requested = true));
+    CANVAS_CATALOGUE_HOVER.with(|cell| {
+        if let Some(active) = cell.borrow_mut().as_mut() {
+            active.cancellation_requested = true;
+        }
+    });
 }
 
 pub fn request_canvas_pointer_gesture_cancel_for_host(host_id: &str) {
@@ -249,12 +372,15 @@ pub struct SceneChromeLabels {
     pub map: MapChromeLabels,
     /// 🌍️ Whether the labels are the German bundle; the world surface writes its annotation and legend text in the same language.
     pub german: bool,
+    /// 🧭️ The reading direction of the label language; it mirrors inline chrome as `dir` does in React.
+    pub inline: ui_contract::FlowInline,
 }
 
 impl SceneChromeLabels {
     pub const fn english() -> Self {
         Self {
             german: false,
+            inline: ui_contract::FlowInline::Ltr,
             virtual_file_system: VirtualFileSystemChromeLabels { name: "Name", no_file_system_nodes: "No file system nodes", expand: "Expand", collapse: "Collapse" },
             block_list: BlockListChromeLabels { steps: "Steps", add_step: "Add Step", delete: "Delete" },
             icon_render: IconRenderChromeLabels { empty_scene: "No scene", rendering: "Rendering…", failed: "Icon rendering failed" },

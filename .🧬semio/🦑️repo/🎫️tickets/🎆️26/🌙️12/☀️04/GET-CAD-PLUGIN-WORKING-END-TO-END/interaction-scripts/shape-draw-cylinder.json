@@ -1,0 +1,20 @@
+[
+  ["start"],
+  ["pointer.down", [0, 0, 0]],
+  ["pointer.down", [0, 0, 0]],
+  {"event": "key", "key": "u"},
+  ["pointer.down", [0, 0, 0]],
+  ["pointer.move", [1.5, 0, 0]],
+  ["pointer.down", [1.5, 0, 0]],
+  ["pointer.move", [0, 0, 3]],
+  ["pointer.down", [0, 0, 0]],
+  {"event": "key", "key": "u"},
+  {"event": "type", "value": 1},
+  ["set.height", 0],
+  {"event": "key", "key": "x"},
+  ["start"],
+  ["pointer.down", [0, 0, 0]],
+  {"event": "type", "value": 1},
+  ["pointer.move", [0, 0, 2.5]],
+  ["pointer.down", [0, 0, 2.5]]
+]

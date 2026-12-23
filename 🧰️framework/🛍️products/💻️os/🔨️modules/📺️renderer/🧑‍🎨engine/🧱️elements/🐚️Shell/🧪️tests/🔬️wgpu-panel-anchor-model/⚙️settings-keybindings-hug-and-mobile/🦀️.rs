@@ -41,7 +41,7 @@ fn every_shell_owned_leaf_projects_into_retained_records() {
         let node = match tab_id.as_str() {
             FRAMEWORK_SETTINGS_GENERAL_TAB_ID => shell.docs.build_settings_general_ui(&shell.chrome, &shell.prefs),
             FRAMEWORK_SETTINGS_THEME_TAB_ID => shell.input.build_settings_theme_ui(&shell.chrome, &shell.prefs),
-            FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID => shell.input.build_settings_keybindings_ui(&shell.chrome, &shell.prefs),
+            FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID => shell.input.build_settings_keybindings_ui(&shell.chrome, &shell.prefs, None),
             FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID => shell.prefs.build_settings_default_apps_ui(&shell.plugins),
             FRAMEWORK_SETTINGS_CONFLICTS_TAB_ID => shell.prefs.build_settings_conflicts_ui(),
             FRAMEWORK_SYNC_PANEL_TAB_ID => shell.sync.build_sync_attach_ui(&shell.prefs),
@@ -99,15 +99,14 @@ fn a_blank_keybinding_override_keeps_the_declared_default() {
     assert_eq!(row.1, "mod+f", "⌨️ a chordless override never retires the default");
 }
 
-/// ⌨️ The conflict marker is React's exactly: last writer of a first chord owns it, so the EARLIER row
-/// of a colliding pair is the flagged one and the later is clean.
+/// ⌨️ The conflict marker is the shared catalogue rule: both controls of a colliding pair are flagged.
 #[test]
-fn keybinding_rows_flag_the_earlier_owner_of_a_shared_chord() {
+fn keybinding_rows_flag_both_owners_of_a_shared_chord() {
     let mut overrides = HashMap::new();
     overrides.insert("ui.find.toggle".to_string(), "mod+p".to_string());
     let rows = shell_keybinding_rows(&overrides);
     let conflicted: Vec<&str> = rows.iter().filter(|row| row.conflicted).map(|row| row.control_id.as_str()).collect();
-    assert_eq!(conflicted.len(), 1, "⌨️ exactly one of a colliding pair is marked, never both: {conflicted:?}");
+    assert_eq!(conflicted, ["ui.find.toggle", "ui.search.toggle"], "⌨️ both controls of a colliding pair are marked");
     assert!(rows.iter().any(|row| row.control_id == "ui.find.toggle" && row.overridden), "⌨️ the remapped row reports itself overridden");
     assert!(rows.windows(2).all(|pair| pair[0].control_id <= pair[1].control_id), "⌨️ rows are control-id sorted, React's own `localeCompare` order");
 }
@@ -133,13 +132,41 @@ fn an_armed_capture_writes_the_next_chord_as_an_override() {
 fn the_keybindings_leaf_paints_one_row_per_shortcut() {
     let mut shell = fresh_state();
     shell.chrome.chrome_build.preferences.keybinding_overrides.insert("ui.search.toggle".into(), "ctrl+j".into());
-    let UiNode::Stack(panel) = shell.input.build_settings_keybindings_ui(&shell.chrome, &shell.prefs) else { panic!("expected a stack root") };
-    let UiNode::Section(section) = panel.children.first().expect("the keybindings section") else { panic!("expected a section") };
+    let UiNode::Stack(panel) = shell.input.build_settings_keybindings_ui(&shell.chrome, &shell.prefs, None) else { panic!("expected a stack root") };
+    let UiNode::Section(section) = panel.children.get(1).expect("the application section") else { panic!("expected a section") };
     assert_eq!(section.children.len(), SHELL_SHORTCUT_ROWS.len(), "⌨️ one row per declared shortcut");
     let ids: Vec<String> = section.children.iter().filter_map(|node| if let UiNode::Stack(row) = node { row.id.clone() } else { None }).collect();
     assert!(ids.contains(&"framework.settings.keybindings.ui.search.toggle".to_string()));
     let overridden_row = section.children.iter().find_map(|node| if let UiNode::Stack(row) = node { (row.id.as_deref() == Some("framework.settings.keybindings.ui.search.toggle")).then_some(row) } else { None }).expect("the remapped row");
     assert_eq!(overridden_row.children.iter().filter(|node| matches!(node, UiNode::Button(_))).count(), 2, "⌨️ a remapped row offers capture AND reset");
+}
+
+/// 🔍️ A republish per keystroke keeps the search box the same record, so it keeps focus and caret.
+#[test]
+fn the_search_box_keeps_its_record_whatever_the_query_leaves() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut shell = fresh_state();
+    for query in ["", "search", "no such shortcut"] {
+        shell.prefs.shortcut_query = query.into();
+        let node = shell.input.build_settings_keybindings_ui(&shell.chrome, &shell.prefs, None);
+        let UiNode::Stack(panel) = &node else { panic!("expected a stack root") };
+        let UiNode::Input(input) = &panel.children[0] else { panic!("the search box leads the panel") };
+        assert_eq!((input.id.as_str(), input.value.as_str(), input.commit.as_deref()), ("framework.settings.keybindings.query", query, None));
+        let records = panel_ui_records(FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, &node).expect("the panel projects");
+        assert_eq!(records[1].id, ui_contract::UiNodeId(2), "{query}");
+    }
+}
+
+/// 🎚️ Tool keys and context-menu hints answer the user's override of exactly that control.
+#[test]
+fn tool_keys_and_menu_hints_follow_per_control_overrides() {
+    let overrides = HashMap::from([("setActiveTool:toolId=measure".to_string(), "shift+m".to_string()), ("editSelection:operation=group".to_string(), "mod+alt+g".to_string())]);
+    assert_eq!(semio_renderer_wgpu_shell_docs::tool_shortcut_keys(&overrides, "measure", Some("m")), Some("shift+m"));
+    assert_eq!(semio_renderer_wgpu_shell_docs::tool_shortcut_keys(&overrides, "pick", Some("p")), Some("p"));
+    let binding = |keys: &str, operation: &str| semio_framework::Keybinding { keys: keys.into(), action: semio_ui_declaration::layout::ActionDescriptor { controller_id: "app".into(), action: "editSelection".into(), args: Some(semio_framework::DslValue::object([("operation".to_string(), semio_framework::DslValue::String(operation.into()))])) } };
+    let declared = [binding("mod+g", "group"), binding("mod+shift+g", "ungroup")];
+    let in_force = semio_renderer_wgpu_shell_pointer::keybindings_in_force(&declared, &overrides);
+    assert_eq!(in_force.iter().map(|binding| binding.keys.as_str()).collect::<Vec<_>>(), ["mod+alt+g", "mod+shift+g"]);
 }
 //#endregion ⌨️RemappableKeybindings
 

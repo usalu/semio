@@ -88,10 +88,9 @@ fn drop_ids_match_independent_operation_identity_vectors() {
         let emit = handle(&payload, &doc, &cfg).unwrap();
         let LayoutMutation::CreateLink(link) = &emit.artifact_mutations[0] else { panic!("link") };
         let LayoutMutation::CreateFrame(frame) = &emit.artifact_mutations[1] else { panic!("frame") };
-        let semio_s_artifact_layout_layout_model::Frame::Image { id, link_id, .. } = &frame.frame else { panic!("image frame") };
         assert_eq!(link.link.id, row["link"].as_str().unwrap());
-        assert_eq!(id, row["frame"].as_str().unwrap());
-        assert_eq!(link_id, &link.link.id);
+        assert_eq!(frame.frame.id(), row["frame"].as_str().unwrap());
+        assert_eq!(frame.frame.link_id(), Some(link.link.id.as_str()));
         assert_eq!(link.link.artifact_ref, "asset");
         assert_eq!(link.link.proxy_data_url.as_deref(), Some("data:image/png;base64,AA=="));
     }

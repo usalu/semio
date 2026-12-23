@@ -107,10 +107,8 @@ impl StackMirrorDirt {
 #[derive(Clone, Copy, Default)]
 pub struct EditDigestChains {
     pub(crate) forwards: usize,
-    pub(crate) inverse: usize,
     pub(crate) meta: usize,
     pub(crate) forwards_digest: [u8; 32],
-    pub(crate) inverse_digest: [u8; 32],
     pub(crate) meta_digest: [u8; 32],
 }
 
@@ -118,20 +116,16 @@ impl EditDigestChains {
     /// 🔗️ The chains over every operation of `edit`, continued from these; `None` when `edit` is not an extension of the lists
     /// these were taken over (a list shrank).
     fn extended<Mutation: ToValue>(mut self, edit: &Edit<Mutation>) -> Option<Self> {
-        if self.forwards > edit.forwards.len() || self.inverse > edit.inverse.len() || self.meta > edit.mutation_meta.len() {
+        if self.forwards > edit.forwards.len() || self.meta > edit.mutation_meta.len() {
             return None;
         }
         for operation in &edit.forwards[self.forwards..] {
             self.forwards_digest = CursorRevisionAccumulator::hash_record(b"edit-forward", &[&self.forwards_digest, semio_framework_pack_json::to_json_string(operation).as_bytes()]);
         }
-        for operation in edit.inverse.iter().skip(self.inverse) {
-            self.inverse_digest = CursorRevisionAccumulator::hash_record(b"edit-inverse", &[&self.inverse_digest, semio_framework_pack_json::to_json_string(operation).as_bytes()]);
-        }
         for meta in &edit.mutation_meta[self.meta..] {
             self.meta_digest = CursorRevisionAccumulator::hash_record(b"edit-meta", &[&self.meta_digest, semio_framework_pack_json::to_json_string(meta).as_bytes()]);
         }
         self.forwards = edit.forwards.len();
-        self.inverse = edit.inverse.len();
         self.meta = edit.mutation_meta.len();
         Some(self)
     }
@@ -155,13 +149,13 @@ impl CursorRevisionAccumulator {
         Self { identity_digest, applied: semio_os_vcs::HistoryPageStack::new(), redo: semio_os_vcs::HistoryPageStack::new(), applied_tail_chains: None, mutation_positions: protocol::HistoryFoldIndex::new(), indexed_edits: protocol::HistoryFoldIndex::new(), unit_flags: protocol::HistoryFoldIndex::new() }
     }
 
-    /// 🥽️ What an edit's revision identity covers: its value without `sequenceNumber`. That member is where the edit stands
-    /// in ONE replica's ledger — a remote merge renumbers it, a reload derives it from the stored order — so two replicas
-    /// holding the same edit at different positions, and a replica and its own reload, name the same edit (design §22.28).
+    /// 🥽️ What an edit's revision identity covers: its value without `sequenceNumber` and `inverse`. The first is where the
+    /// edit stands in ONE replica's ledger — a remote merge renumbers it, a reload derives it from the stored order — and the
+    /// second is derived by replaying the forwards, so a replica and a reload that never received it name the same edit.
     pub fn revision_value<Mutation: ToValue>(edit: &Edit<Mutation>) -> DslValue {
         match edit.to_value() {
             DslValue::Object(mut members) => {
-                members.retain(|(key, _)| key != "sequenceNumber");
+                members.retain(|(key, _)| key != "sequenceNumber" && key != "inverse");
                 DslValue::Object(members)
             }
             value => value,
@@ -195,8 +189,6 @@ impl CursorRevisionAccumulator {
                 edit.finished_at.as_deref().unwrap_or_default().as_bytes(),
                 &(chains.forwards as u64).to_be_bytes(),
                 &chains.forwards_digest,
-                &(chains.inverse as u64).to_be_bytes(),
-                &chains.inverse_digest,
                 &(chains.meta as u64).to_be_bytes(),
                 &chains.meta_digest,
             ],

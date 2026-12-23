@@ -8,7 +8,10 @@ use std::sync::Arc;
 use semio_s_fem_algebra::VecD;
 use semio_s_fem_model::Dof;
 use semio_s_fem_model::Element;
+use semio_s_fem_model::ElementContext;
 use semio_s_fem_model::FemError;
+use semio_s_fem_model::PrescribedDisplacement;
+use semio_s_fem_model::ThermalStrain;
 use semio_s_fem_model::MemberUdl;
 use semio_s_fem_model::NodalLoad;
 use semio_s_fem_model::Node;
@@ -79,6 +82,8 @@ pub struct LoadCase {
     pub nodal_loads: Vec<NodalLoad>,
     pub member_loads: Vec<(String, MemberUdl)>,
     pub self_weight: bool,
+    pub thermal: Vec<ThermalStrain>,
+    pub prescribed: Vec<PrescribedDisplacement>,
 }
 
 /// 📦️ A linear combination of load cases — `Σ factor_i * case_i`, superposed from already-solved
@@ -581,6 +586,24 @@ pub fn validate_case(model: &AnalysisModel, case: &LoadCase) -> Result<(), FemEr
     for load in &case.nodal_loads {
         if !node_exists(&load.node_id) {
             return Err(FemError::DanglingNodeRef(load.node_id.clone()));
+        }
+    }
+    if let Some(load) = case.prescribed.iter().find(|load| !node_exists(&load.node_id)) {
+        return Err(FemError::DanglingNodeRef(load.node_id.clone()));
+    }
+    if !case.thermal.is_empty() {
+        let node_slot = node_index_of(&model.nodes);
+        let elements: HashMap<&str, &Elements> = model.elements.iter().map(|element| (element.id(), element)).collect();
+        for thermal in &case.thermal {
+            let element = elements.get(thermal.element_id.as_str()).ok_or_else(|| FemError::UnknownElement(thermal.element_id.clone()))?;
+            let node_ids = element.node_ids();
+            if let Some(id) = node_ids.iter().find(|id| !node_exists(id)) {
+                return Err(FemError::DanglingNodeRef(id.clone()));
+            }
+            let context = ElementContext { positions: positions_of(&node_slot, &model.nodes, &node_ids) };
+            if element.thermal_nodal_loads(&context, thermal.strain).is_none() {
+                return Err(FemError::ThermalUnsupported(thermal.element_id.clone()));
+            }
         }
     }
     Ok(())

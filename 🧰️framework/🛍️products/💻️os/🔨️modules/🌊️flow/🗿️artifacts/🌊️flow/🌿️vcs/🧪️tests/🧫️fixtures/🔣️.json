@@ -195,13 +195,14 @@
     },
     {
       "kind": "cluster",
+      "params": {},
       "id": "cluster",
       "name": "Nested",
       "tree": {
         "neurons": [
           {
             "id": "inner",
-            "kind": "core.number",
+            "kind": "primitive.number",
             "params": {
               "value": 2
             },
@@ -442,9 +443,9 @@
   "hostSnapshot": {
     "schema": "flow.hostSnapshot",
     "camera": {
-      "x": 0,
-      "y": 0,
-      "zoom": 1
+      "x": 0.0,
+      "y": 0.0,
+      "zoom": 1.0
     },
     "widgets": [
       {
@@ -481,8 +482,8 @@
     ],
     "layout": {
       "a": {
-        "x": 1,
-        "y": 2
+        "x": 1.0,
+        "y": 2.0
       }
     }
   }

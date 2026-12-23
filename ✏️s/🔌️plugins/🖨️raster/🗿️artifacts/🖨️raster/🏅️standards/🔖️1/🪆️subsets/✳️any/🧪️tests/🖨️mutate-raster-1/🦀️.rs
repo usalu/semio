@@ -11,6 +11,7 @@ use semio_repo_test_host::Adapter;
 const KINDS: &[&str] = &[
     "create-layer",
     "delete-layer",
+    "ungroup-layer",
     "reorder-layers",
     "rename-layer",
     "change-layer-visible",
@@ -26,6 +27,10 @@ const KINDS: &[&str] = &[
     "change-layer-adjustment-parameter",
     "change-layer-mask",
     "change-layer-transform",
+    "change-canvas",
+    "change-guides",
+    "change-layer-clipping",
+    "change-layer-content",
 ];
 
 /// 👁️ Kinds whose committed specification vector declares NO movement — a refusal or an accepted
@@ -148,7 +153,7 @@ mod subject {
             let (mut current, codes) = match applied { Ok(pair) => pair, Err(error) => { for op in undo { Mutation::retire_cold(op); } return Err(error); } };
             if !codes.is_empty() { retire_bridge_snapshot(current); for op in undo { Mutation::retire_cold(op); } return Err(format!("{kind}: {codes:?}")); }
             let changed = answer(&bridge_render(&current, Vec::new())).map(|(document, _)| document);
-            let mut pending = undo.into_iter();
+            let mut pending = undo.into_iter().rev();
             while let Some(op) = pending.next() {
                 let next = bridge_step(&current, &op);
                 Mutation::retire_cold(op);
@@ -371,7 +376,7 @@ mod subject {
                 let (mut current, codes) = match applied { Ok(value) => value, Err(error) => { for op in undo { Mutation::retire_cold(op); } return Err(error); } };
                 if !codes.is_empty() { for op in undo { Mutation::retire_cold(op); } retire_bridge_snapshot(current); return Err(format!("{kind}: {codes:?}")); }
                 let changed = pixels(&current);
-                let mut pending = undo.into_iter();
+                let mut pending = undo.into_iter().rev();
                 while let Some(op) = pending.next() {
                     let next = bridge_step(&current, &op);
                     Mutation::retire_cold(op);

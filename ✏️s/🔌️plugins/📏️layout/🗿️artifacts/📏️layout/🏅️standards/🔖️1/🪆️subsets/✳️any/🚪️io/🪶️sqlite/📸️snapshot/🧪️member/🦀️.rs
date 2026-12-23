@@ -36,3 +36,13 @@ fn genuine_reference_rows_round_trip_without_child_geometry_or_inline_codec(){
   assert!(LayoutSnapshot::from_sqlite_database(&broken,&mut control(&mut callback)).is_err(),"{name}");
  }
 }
+
+#[test]
+fn card_frames_round_trip_through_their_relational_rows(){
+ let corpus:serde_json::Value=serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/⚙️semantic/🔣️.json")).unwrap();
+ let case=corpus["cases"].as_array().unwrap().iter().find(|case|case["name"]=="update card content and link").unwrap();
+ let source:LayoutSnapshot=semio_framework_pack_json::from_json_str(&case["after"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+ let mut callback=|_|true;let database=source.to_sqlite_database(&mut control(&mut callback)).unwrap();
+ assert_eq!(database.table("layout_frame_card").unwrap().rows.len(),1);
+ assert_eq!(LayoutSnapshot::from_sqlite_database(&database,&mut control(&mut callback)).unwrap(),source);
+}

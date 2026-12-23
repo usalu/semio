@@ -92,6 +92,7 @@ pub fn fixture_base() -> crate::Grid3dSnapshot {
         ],
         pinned: vec![Grid3dPinnedCell { x: 0, y: 0, z: 0, tile_id: "floor".into() }],
         masked: vec![Grid3dCell { x: 1, y: 1, z: 1 }],
+        restricted: Vec::new(),
         solver: Grid3dSolver::default(),
     }
 }

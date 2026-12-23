@@ -43,6 +43,7 @@
     "severity": "error",
     "message": "Invalid authored input",
     "scope": { "pluginId": "flow-extension-text" },
-    "retryable": false
+    "retryable": false,
+    "retainedProgress": { "copiedItems": 0, "copiedBytes": 0, "retainedCapacityBytes": 0, "releasedBytes": 0 }
   }
 }

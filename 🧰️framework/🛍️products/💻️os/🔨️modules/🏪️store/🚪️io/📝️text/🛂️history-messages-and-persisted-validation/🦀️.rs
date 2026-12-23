@@ -353,11 +353,9 @@ where
     Ok(())
 }
 
-/// 🎯️ Builds the binary op-log twin of `print_ops_log` — a `crate::os_spr::HistoryLog` carrying
-/// REAL `inverse`/binary op payloads/explicit meta/cursor, encoded via `crate::os_spr::encode_history`
-/// with `write_backwards_section: true`. Unlike the `.ops` text mirror (forwards-only, see
-/// `print_ops_log`'s doc), this is the AUTHORITATIVE persisted form: `parse_document_spr` recovers
-/// inverse/meta byte-for-byte instead of recomputing them via replay.
+/// 🎯️ Encodes the binary payloads of one edit's forward operations. The `.spr` `crate::os_spr::HistoryLog` is the
+/// AUTHORITATIVE persisted form: explicit meta, cursor and these payloads. Inverses are derived by replaying the
+/// forwards and are never persisted.
 pub async fn history_op_payloads<'a, Mutation: OpBinary + 'a>(mutations: impl IntoIterator<Item = &'a Mutation>) -> Result<Vec<semio_os_spr::OpPayload>, VcsError> {
     let mut payloads = Vec::new();
     for op in mutations {
@@ -384,7 +382,7 @@ pub async fn history_edit_from_edit<Mutation: OpBinary>(edit: &Edit<Mutation>, m
         verb: edit.verb.clone(),
         line: edit.line.clone(),
         ops: history_op_payloads(&edit.forwards).await?,
-        inverse: history_op_payloads(&edit.inverse).await?,
+        inverse: Vec::new(),
         meta: if edit.mutation_meta.is_empty() {
             if messages.is_empty() {
                 None

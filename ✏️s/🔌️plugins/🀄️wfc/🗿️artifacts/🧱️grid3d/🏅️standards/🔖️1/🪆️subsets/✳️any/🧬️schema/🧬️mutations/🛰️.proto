@@ -73,6 +73,35 @@ message UnmaskCell {
   uint32 z = 3;
 }
 
+message Grid3dContent {
+  uint64 seed = 1;
+  uint32 width = 2;
+  uint32 height = 3;
+  uint32 depth = 4;
+  repeated double cell_sizes_x = 5;
+  repeated double cell_sizes_y = 6;
+  repeated double cell_sizes_z = 7;
+  bool periodic_x = 8;
+  bool periodic_y = 9;
+  bool periodic_z = 10;
+  repeated Grid3dTile tiles = 11;
+  repeated Grid3dRule rules = 12;
+  repeated Grid3dPinnedCell pinned = 13;
+  repeated Grid3dCell masked = 14;
+  repeated Grid3dRestrictedCell restricted = 15;
+  Grid3dSolver solver = 16;
+}
+
+message ReplaceContent {
+  Grid3dContent content = 1;
+}
+
+message SetCellPins {
+  string layout = 1;
+  uint32 first = 2;
+  string pins = 3;
+}
+
 message RestrictCell {
   Grid3dRestrictedCell restricted = 1;
 }
@@ -129,6 +158,8 @@ message Grid3dMutation {
     RenameTile rename_tile = 17;
     ChangeSolver change_solver = 18;
     RestrictCell restrict_cell = 19;
+    SetCellPins set_cell_pins = 21;
+    ReplaceContent replace_content = 22;
     UnrestrictCell unrestrict_cell = 20;
   }
 }

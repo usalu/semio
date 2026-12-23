@@ -1,0 +1,101 @@
+{
+  "schema": "s.flow.calls.laws",
+  "pastes": [
+    {
+      "name": "a call pasted alone keeps its function",
+      "document": [
+        {
+          "id": "cluster_1",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"self\",\"kind\":\"call\",\"params\":{\"function\":\"cluster_1\"}}],\"synapses\":[]}"
+          }
+        },
+        {
+          "id": "call_1",
+          "kind": "neuron",
+          "params": {
+            "neuronKind": "call",
+            "params": "{\"function\":\"cluster_1\",\"mode\":\"once\"}"
+          }
+        }
+      ],
+      "copied": [
+        "call_1"
+      ],
+      "calls": {
+        "call_1-copy": "cluster_1"
+      }
+    },
+    {
+      "name": "a function pasted with its caller takes both to the new id",
+      "document": [
+        {
+          "id": "cluster_1",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"self\",\"kind\":\"call\",\"params\":{\"function\":\"cluster_1\"}}],\"synapses\":[]}"
+          }
+        },
+        {
+          "id": "call_1",
+          "kind": "neuron",
+          "params": {
+            "neuronKind": "call",
+            "params": "{\"function\":\"cluster_1\",\"mode\":\"once\"}"
+          }
+        }
+      ],
+      "copied": [
+        "cluster_1",
+        "call_1"
+      ],
+      "calls": {
+        "cluster_1-copy": "cluster_1-copy",
+        "call_1-copy": "cluster_1-copy"
+      }
+    },
+    {
+      "name": "a call of a function that was not copied stays",
+      "document": [
+        {
+          "id": "cluster_1",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"self\",\"kind\":\"call\",\"params\":{\"function\":\"cluster_2\"}}],\"synapses\":[]}"
+          }
+        },
+        {
+          "id": "cluster_2",
+          "kind": "cluster",
+          "params": {
+            "tree": "{\"neurons\":[{\"id\":\"self\",\"kind\":\"call\",\"params\":{\"function\":\"cluster_2\"}}],\"synapses\":[]}"
+          }
+        }
+      ],
+      "copied": [
+        "cluster_1"
+      ],
+      "calls": {
+        "cluster_1-copy": "cluster_2"
+      }
+    }
+  ],
+  "renames": [
+    {
+      "name": "ids that are both old and new are renamed once",
+      "value": "{\"function\":\"a\",\"next\":{\"function\":\"b\"}}",
+      "renamed": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "b",
+          "c"
+        ]
+      ],
+      "expected": "{\"function\":\"b\",\"next\":{\"function\":\"c\"}}"
+    }
+  ]
+}

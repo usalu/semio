@@ -49,7 +49,7 @@ export function attachTouchContextMenuV1(surface: HTMLElement, options: Readonly
     },
   });
   const down = (event: PointerEvent): void => {
-    if (event.pointerType !== "touch") return;
+    if (event.pointerType !== "touch" || (event.target as Element | null)?.closest?.("[data-gesture-bar], [data-text-edit]")) return;
     touches.add(event.pointerId);
     opened = false;
     target = event.target ?? surface;

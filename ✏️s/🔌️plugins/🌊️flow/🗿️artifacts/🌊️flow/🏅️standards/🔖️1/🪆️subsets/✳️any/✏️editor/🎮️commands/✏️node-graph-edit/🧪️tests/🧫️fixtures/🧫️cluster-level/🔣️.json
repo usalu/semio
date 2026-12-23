@@ -1,0 +1,31 @@
+{
+  "group": ["slider", "add"],
+  "body": {
+    "neurons": [{"id": "slider", "kind": "primitive.number"}, {"id": "add", "kind": "math.add"}, {"id": "__out_1", "kind": "output", "channel": "output1"}],
+    "wires": [["slider", "number", "add", "a"], ["add", "sum", "__out_1", ""]]
+  },
+  "steps": [
+    {
+      "id": "add-an-input",
+      "row": {"operation": "insert", "kind": "clusterInput", "neuronKind": "", "x": -220, "y": 0},
+      "neurons": ["__in_1", "__out_1", "add", "slider"],
+      "wires": [["add", "sum", "__out_1", ""], ["slider", "number", "add", "a"]]
+    },
+    {
+      "id": "wire-the-input",
+      "row": {"operation": "connect", "sourceNodeId": "__in_1", "sourcePortId": "input1", "targetNodeId": "add", "targetPortId": "b"},
+      "neurons": ["__in_1", "__out_1", "add", "slider"],
+      "wires": [["__in_1", "", "add", "b"], ["add", "sum", "__out_1", ""], ["slider", "number", "add", "a"]]
+    },
+    {
+      "id": "delete-the-slider",
+      "row": {"operation": "delete", "nodeIds": ["slider"], "synapseIds": []},
+      "neurons": ["__in_1", "__out_1", "add"],
+      "wires": [["__in_1", "", "add", "b"], ["add", "sum", "__out_1", ""]]
+    }
+  ],
+  "refused": [
+    {"id": "wire-into-an-input", "row": {"operation": "connect", "sourceNodeId": "add", "sourcePortId": "sum", "targetNodeId": "__in_1", "targetPortId": "input1"}},
+    {"id": "output-node-inside", "row": {"operation": "insert", "kind": "outputPreview", "neuronKind": "", "x": 0, "y": 0}}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "view": {
+    "locale": "en",
+    "terminology": "native",
+    "activeUtilityByWindowId": { "canvas": "brush", "outline": null },
+    "toolRunTraceCursorByWindowId": { "canvas": { "generation": 3, "page": 7, "run": 11 } }
+  },
+  "refused": {
+    "locale": "not-a-language",
+    "terminology": "native",
+    "activeUtilityByWindowId": { "canvas": "brush" },
+    "toolRunTraceCursorByWindowId": { "canvas": { "generation": 3, "page": 7, "run": 11 } }
+  }
+}

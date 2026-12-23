@@ -102,6 +102,7 @@ pub(super) fn drawing_mutation_content(mutation: &DrawingMutation) -> &DrawingNa
 
 pub(super) fn drawing_mutation_blend_mode(mutation: &DrawingMutation) -> &DrawingNativeText { match mutation { DrawingMutation::SetLayerBlendMode(value) => &value.blend_mode, _ => unreachable!("blend mode clone source is projected from its own variant") } }
 
+pub(super) fn drawing_mutation_text_path_target(mutation: &DrawingMutation) -> &DrawingNativeText { match mutation { DrawingMutation::ReplaceTextPath(value) => &value.path.as_ref().expect("text path clone source is present").layer_id, _ => unreachable!("text path clone source is projected from its own variant") } }
 pub(super) fn drawing_mutation_new_name(mutation: &DrawingMutation) -> &DrawingNativeText { match mutation { DrawingMutation::RenameLayer(value) => &value.new_name, _ => unreachable!("layer name clone source is projected from its own variant") } }
 
 pub(super) fn drawing_mutation_boolean_operation(mutation: &DrawingMutation) -> &DrawingNativeText { match mutation { DrawingMutation::SetLayerBooleanOperation(value) => &value.boolean_operation, _ => unreachable!("boolean operation clone source is projected from its own variant") } }
@@ -111,6 +112,8 @@ pub(super) fn drawing_mutation_segments(mutation: &DrawingMutation) -> &DrawingN
 pub(super) fn drawing_mutation_fill(mutation: &DrawingMutation) -> &FillStyle { match mutation { DrawingMutation::ReplaceLayerFill(value) => value.fill.as_ref().expect("fill clone source is present"), _ => unreachable!("fill clone source is projected from its own variant") } }
 
 pub(super) fn drawing_mutation_stroke(mutation: &DrawingMutation) -> &StrokeStyle { match mutation { DrawingMutation::ReplaceLayerStroke(value) => value.stroke.as_ref().expect("stroke clone source is present"), _ => unreachable!("stroke clone source is projected from its own variant") } }
+
+pub(super) fn drawing_mutation_compositing(mutation: &DrawingMutation) -> &semio_s_artifact_draw_drawing_model::compositing::DrawingCompositing { match mutation { DrawingMutation::ReplaceLayerCompositing(value) => value.compositing.as_ref().expect("compositing clone source is present"), _ => unreachable!("compositing clone source is projected from its own variant") } }
 
 pub struct DrawingMutationCandidateAuthority {
     pub replacement: Option<semio_framework_job::ReplacementIdentity>,
@@ -130,6 +133,7 @@ pub struct DrawingMutationCandidateAuthority {
     pub clone_work: Option<DrawingLayerCloneWorkAuthority>,
     pub fill_clone: std::mem::ManuallyDrop<Option<DrawingFillCloneAuthority>>,
     pub stroke_clone: std::mem::ManuallyDrop<Option<DrawingStrokeCloneAuthority>>,
+    pub compositing_clone: std::mem::ManuallyDrop<Option<DrawingCompositingCloneAuthority>>,
     pub segments_clone: std::mem::ManuallyDrop<Option<DrawingSegmentsCloneAuthority>>,
     pub text_clone: std::mem::ManuallyDrop<Option<DrawingTextCloneAuthority>>,
     pub asset_clone: std::mem::ManuallyDrop<Option<DrawingNativeCloneAuthority<DrawingImageAsset>>>,
@@ -192,6 +196,7 @@ impl DrawingMutationCandidateAuthority {
             clone_work: None,
             fill_clone: std::mem::ManuallyDrop::new(None),
             stroke_clone: std::mem::ManuallyDrop::new(None),
+            compositing_clone: std::mem::ManuallyDrop::new(None),
             segments_clone: std::mem::ManuallyDrop::new(None),
             text_clone: std::mem::ManuallyDrop::new(None),
             asset_clone: std::mem::ManuallyDrop::new(None),
@@ -539,6 +544,7 @@ impl DrawingMutationCandidateAuthority {
         if let Some(asset) = self.asset_clone.as_ref() { return nested(asset.close_demands(body)?); }
         if let Some(segments) = self.segments_clone.as_ref() { return nested(segments.close_demands(body)?); }
         if let Some(stroke) = self.stroke_clone.as_ref() { return nested(stroke.close_demands(body)?); }
+        if let Some(compositing) = self.compositing_clone.as_ref() { return nested(compositing.close_demands(body)?); }
         Ok(unit)
     }
 
@@ -618,6 +624,7 @@ impl DrawingMutationCandidateAuthority {
         close_clone!(self.asset_clone, "Asset clone");
         close_clone!(self.segments_clone, "Path clone");
         close_clone!(self.stroke_clone, "Drawing mutation stroke clone");
+        close_clone!(self.compositing_clone, "Drawing mutation compositing clone");
         if self.pending_layer.is_some() {
             pay(effect)?;
             let value = self.pending_layer.take().expect("observed pending drawing layer");
@@ -654,6 +661,7 @@ impl DrawingMutationCandidateAuthority {
             && self.clone_work.is_none()
             && self.fill_clone.is_none()
             && self.stroke_clone.is_none()
+            && self.compositing_clone.is_none()
             && self.segments_clone.is_none()
             && self.text_clone.is_none()
             && self.asset_clone.is_none()

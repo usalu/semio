@@ -20,9 +20,19 @@ message BimMark {
   bool closed = 3;
   repeated double points = 4;
   string text = 5;
+  repeated double heights = 6;
+}
+message BimTextEdit {
+  string element = 1;
+  repeated double at = 2;
+  string text = 3;
+  bool multiline = 4;
+  string name = 5;
 }
 message BimPreview {
   repeated BimMark marks = 1;
+  bool running = 2;
+  optional BimTextEdit edit = 3;
 }
 message BimGestureStage {
   string utility = 1;
@@ -33,4 +43,5 @@ message BimWindowTransient {
   uint64 pointer_generation = 2;
   BimPreview preview = 3;
   BimGestureStage gesture = 4;
+  string entered_group = 5;
 }

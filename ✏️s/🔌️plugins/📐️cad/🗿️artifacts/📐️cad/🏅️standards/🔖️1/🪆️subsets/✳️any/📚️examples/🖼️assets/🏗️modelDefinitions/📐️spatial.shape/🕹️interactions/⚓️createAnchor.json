@@ -2,79 +2,47 @@
   "schema": "spatial.interaction",
   "id": "entity.createAnchor",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "CreateAnchor", "de": "Anker erstellen" },
-    "reuse": { "en": "CreateAnchor", "de": "Anker erstellen" }
-  },
+  "label": {"native": {"en": "CreateAnchor", "de": "Anker erstellen"}, "reuse": {"en": "CreateAnchor", "de": "Anker erstellen"}},
   "key": "cr",
-  "interaction": {
-    "spatialGroundPick": false,
-    "pickDisabledStates": ["committed"],
-    "groundPointerMoveStates": ["placeAnchor"],
-    "heightDragStates": [],
-    "verticalRodStates": [],
-    "heightConfirmState": null
-  },
-  "guards": [
+  "definitions": [
     {
-      "name": "selectionHasPoint",
-      "expr": {
-        "kind": "exists",
-        "target": {
-          "root": "event",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "point"
-            }
-          ]
-        }
+      "name": "snappedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "else": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
       }
-    },
+    }
+  ],
+  "guards": [
+    {"name": "selectionHasPoint", "expr": {"kind": "exists", "target": {"root": "event", "segments": [{"kind": "field", "name": "point"}]}}},
     {
       "name": "hasHostAndHitPoint",
       "expr": {
         "kind": "all",
         "args": [
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "hostKind"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "hostId"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "hitPoint"
-                }
-              ]
-            }
-          }
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "hostKind"}]}},
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "hostId"}]}},
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "hitPoint"}]}}
         ]
       }
-    }
+    },
+    {
+      "name": "hasPick",
+      "expr": {
+        "kind": "binop",
+        "operation": ">=",
+        "left": {
+          "kind": "if",
+          "condition": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]},
+          "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}]},
+          "else": {"kind": "const", "value": 0}
+        },
+        "right": {"kind": "const", "value": 1}
+      }
+    },
+    {"name": "hasHost", "expr": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "hostId"}]}}}
   ],
   "machine": {
     "initial": "selectHost",
@@ -85,8 +53,8 @@
           "accept": ["vertex", "edge", "wire", "face", "solid"],
           "multiple": false,
           "prompt": {
-            "native": { "en": "Pick anchor host", "de": "Hostobjekt für den Anker wählen" },
-            "reuse": { "en": "Pick anchor host", "de": "Hostobjekt für den Anker wählen" }
+            "native": {"en": "Select the object that carries the anchor", "de": "Trägerobjekt des Ankers auswählen"},
+            "reuse": {"en": "Select the object that carries the anchor", "de": "Trägerobjekt des Ankers auswählen"}
           }
         },
         "on": [
@@ -96,165 +64,75 @@
               {
                 "target": "committed",
                 "guard": "selectionHasPoint",
-                "key": "i",
-                "label": {
-                  "native": { "en": "Create anchor", "de": "Anker erstellen" },
-                  "reuse": { "en": "Create anchor", "de": "Anker erstellen" }
-                },
+                "key": "s",
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "hostKind"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "hostKind"}]},
                     "value": {
                       "kind": "path",
                       "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        },
-                        {
-                          "kind": "index",
-                          "index": 0
-                        },
-                        {
-                          "kind": "field",
-                          "name": "kind"
-                        }
-                      ]
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "kind"}]
                     }
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "hostId"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "hostId"}]},
                     "value": {
                       "kind": "path",
                       "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        },
-                        {
-                          "kind": "index",
-                          "index": 0
-                        },
-                        {
-                          "kind": "field",
-                          "name": "id"
-                        }
-                      ]
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "id"}]
                     }
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "hitPoint"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "hitPoint"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
                   }
                 ]
               },
               {
                 "target": "placeAnchor",
-                "key": "i",
-                "label": {
-                  "native": { "en": "Select host", "de": "Hostobjekt wählen" },
-                  "reuse": { "en": "Select host", "de": "Hostobjekt wählen" }
-                },
+                "guard": "hasPick",
+                "key": "s",
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "hostKind"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "hostKind"}]},
                     "value": {
                       "kind": "path",
                       "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        },
-                        {
-                          "kind": "index",
-                          "index": 0
-                        },
-                        {
-                          "kind": "field",
-                          "name": "kind"
-                        }
-                      ]
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "kind"}]
                     }
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "hostId"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "hostId"}]},
                     "value": {
                       "kind": "path",
                       "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        },
-                        {
-                          "kind": "index",
-                          "index": 0
-                        },
-                        {
-                          "kind": "field",
-                          "name": "id"
-                        }
-                      ]
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "id"}]
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "placeAnchor",
+                "guard": "hasHost",
+                "key": "f",
+                "label": {"native": {"en": "Keep host", "de": "Träger behalten"}, "reuse": {"en": "Keep host", "de": "Träger behalten"}}
               }
             ]
           },
@@ -264,10 +142,15 @@
               {
                 "target": "selectHost",
                 "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "hostKind"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "hostId"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "hitPoint"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}
+                ]
               }
             ]
           }
@@ -280,29 +163,17 @@
             "event": "pointer.move",
             "transitions": [
               {
-                "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
                 ]
               }
@@ -313,34 +184,41 @@
             "transitions": [
               {
                 "target": "committed",
-                "key": "Enter",
-                "label": {
-                  "native": { "en": "Place anchor", "de": "Anker platzieren" },
-                  "reuse": { "en": "Place anchor", "de": "Anker platzieren" }
-                },
+                "key": "f",
+                "label": {"native": {"en": "Place anchor", "de": "Anker setzen"}, "reuse": {"en": "Place anchor", "de": "Anker setzen"}},
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "hitPoint"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "hitPoint"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
                   }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "selectHost",
+                "key": "u",
+                "label": {
+                  "native": {"en": "Pick another host", "de": "Anderen Träger wählen"},
+                  "reuse": {"en": "Pick another host", "de": "Anderen Träger wählen"}
+                },
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "hostKind"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "hostId"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "hitPoint"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}
                 ]
               }
             ]
@@ -351,44 +229,153 @@
               {
                 "target": "selectHost",
                 "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "hostKind"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "hostId"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "hitPoint"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}
+                ]
               }
             ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
     "states": [
       {
+        "state": "selectHost",
+        "items": [
+          {
+            "kind": "label",
+            "id": "selectHost-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Select the object that carries the anchor", "de": "Trägerobjekt des Ankers auswählen"},
+              "reuse": {"en": "Select the object that carries the anchor", "de": "Trägerobjekt des Ankers auswählen"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "nothing-selected",
+            "role": "info",
+            "text": {"native": {"en": "Select one object", "de": "Ein Objekt auswählen"}, "reuse": {"en": "Select one object", "de": "Ein Objekt auswählen"}},
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "not", "arg": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "hostId"}]}}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          }
+        ]
+      },
+      {
         "state": "placeAnchor",
         "items": [
+          {
+            "kind": "label",
+            "id": "placeAnchor-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click the anchor position; it snaps to corners, edges and centres. u back",
+                "de": "Ankerposition anklicken; sie rastet an Ecken, Kanten und Mitten ein. u zurück"
+              },
+              "reuse": {
+                "en": "Click the anchor position; it snaps to corners, edges and centres. u back",
+                "de": "Ankerposition anklicken; sie rastet an Ecken, Kanten und Mitten ein. u zurück"
+              }
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "host",
+            "role": "semantic-selection",
+            "geometryEntityKind": "solid",
+            "entityId": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "hostId"}]}
+          },
           {
             "kind": "point",
             "id": "cursor",
             "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "label",
+            "id": "position",
+            "role": "info",
+            "text": {"native": {"en": "x {x}  y {y}  z {z}", "de": "x {x}  y {y}  z {z}"}, "reuse": {"en": "x {x}  y {y}  z {z}", "de": "x {x}  y {y}  z {z}"}},
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+            "values": {
+              "x": {
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 0}]},
+                "quantity": "length"
+              },
+              "y": {
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 1}]},
+                "quantity": "length"
+              },
+              "z": {
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 2}]},
+                "quantity": "length"
+              }
             }
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "x",
+                "label": {"native": {"en": "Anchor X", "de": "Anker X"}, "reuse": {"en": "Anchor X", "de": "Anker X"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 0}]},
+                "quantity": "length"
+              },
+              {
+                "id": "y",
+                "label": {"native": {"en": "Anchor Y", "de": "Anker Y"}, "reuse": {"en": "Anchor Y", "de": "Anker Y"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 1}]},
+                "quantity": "length"
+              },
+              {
+                "id": "z",
+                "label": {"native": {"en": "Anchor Z", "de": "Anker Z"}, "reuse": {"en": "Anchor Z", "de": "Anker Z"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}, {"kind": "index", "index": 2}]},
+                "quantity": "length"
+              },
+              {
+                "id": "snap",
+                "label": {"native": {"en": "Snap", "de": "Fang"}, "reuse": {"en": "Snap", "de": "Fang"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]},
+                "quantity": "plain"
+              }
+            ]
           }
         ]
       }
     ]
+  },
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": ["selectHost", "committed"],
+    "groundPointerMoveStates": ["placeAnchor"],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
   },
   "commit": {
     "when": "hasHostAndHitPoint",
@@ -397,36 +384,9 @@
       "kind": "action",
       "action": "entity.createAnchor",
       "params": {
-        "hostKind": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "hostKind"
-            }
-          ]
-        },
-        "hostId": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "hostId"
-            }
-          ]
-        },
-        "hitPoint": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "hitPoint"
-            }
-          ]
-        }
+        "hostKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "hostKind"}]},
+        "hostId": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "hostId"}]},
+        "hitPoint": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "hitPoint"}]}
       }
     }
   }

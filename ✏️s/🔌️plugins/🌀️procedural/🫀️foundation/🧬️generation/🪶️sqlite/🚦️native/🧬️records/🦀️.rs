@@ -136,7 +136,7 @@ pub fn synapse_from_dsl(synapse: SynapseSpecDsl) -> SynapseSpec {
 }
 
 /// 🎛️ Local twin of `semio_framework_artifact_flow_flow::Widget` — `Neuron`/`OutputPreview`'s `Dictionary` fields route
-/// through `ValueDsl`; `Cluster`'s `tree`/`flow` are carried as an opaque `DslValue`.
+/// through `ValueDsl`; `Cluster`'s `tree`/`flow` are carried as an opaque `DslValue`, its `params` like a neuron's.
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslEnum)]
 pub enum WidgetDsl {
     Neuron {
@@ -188,6 +188,8 @@ pub enum WidgetDsl {
         name: String,
         tree: DslValue,
         flow: DslValue,
+        #[dsl(table)]
+        params: Vec<DictEntryDsl>,
     },
 }
 
@@ -203,7 +205,7 @@ pub fn widget_to_dsl(widget: &Widget) -> WidgetDsl {
         Widget::OutputPreview { id, preview, expanded } => WidgetDsl::OutputPreview { id: id.clone(), preview: dictionary_to_value_dsl_entries(preview), expanded: expanded.iter().cloned().collect() },
         Widget::OutputAction { id, action } => WidgetDsl::OutputAction { id: id.clone(), action: action.clone() },
         Widget::OutputExport { id, format } => WidgetDsl::OutputExport { id: id.clone(), format: format.clone() },
-        Widget::Cluster { id, name, tree, flow } => WidgetDsl::Cluster { id: id.clone(), name: name.clone(), tree: semio_framework_value::ToValue::to_value(tree), flow: semio_framework_value::ToValue::to_value(flow) },
+        Widget::Cluster { id, name, tree, flow, params } => WidgetDsl::Cluster { id: id.clone(), name: name.clone(), tree: semio_framework_value::ToValue::to_value(tree), flow: semio_framework_value::ToValue::to_value(flow), params: dictionary_to_value_dsl_entries(params) },
     }
 }
 
@@ -217,11 +219,12 @@ pub fn widget_from_dsl(widget: WidgetDsl) -> Result<Widget, semio_framework_diag
         WidgetDsl::OutputPreview { id, preview, expanded } => Widget::OutputPreview { id, preview: value_dsl_entries_to_dictionary(&preview), expanded: expanded.into_iter().collect() },
         WidgetDsl::OutputAction { id, action } => Widget::OutputAction { id, action },
         WidgetDsl::OutputExport { id, format } => Widget::OutputExport { id, format },
-        WidgetDsl::Cluster { id, name, tree, flow } => Widget::Cluster {
+        WidgetDsl::Cluster { id, name, tree, flow, params } => Widget::Cluster {
             id,
             name,
             tree: semio_framework_value::FromValue::from_value(tree).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid cluster tree: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
             flow: semio_framework_value::FromValue::from_value(flow).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid cluster flow: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+            params: value_dsl_entries_to_dictionary(&params),
         },
     })
 }

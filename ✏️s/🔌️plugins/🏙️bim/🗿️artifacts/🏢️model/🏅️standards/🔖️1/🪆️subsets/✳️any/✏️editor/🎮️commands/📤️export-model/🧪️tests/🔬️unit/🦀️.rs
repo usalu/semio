@@ -23,7 +23,8 @@ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema:
 #[allow(unused_imports)]
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, EditorApp, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, EditorApp, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 #[allow(unused_imports)]
 use value_derive::{FromValue, ToValue};
 use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::{ExportJob, Output, Advance, stem, encode, FORMATS, handle, ExportModel};
@@ -111,7 +112,7 @@ async fn the_mounted_work_cancels_and_retires_between_ifc_families() {
         snapshot: &snapshot,
         snapshot_owner: None,
         snapshot_read: ArtifactCommandSnapshotRead { original: None, operation: &operation, source: None },
-        config: &NoConfig::default(),
+        config: &BimConfig::default(),
         history: &history,
         interaction: &protocol::InteractionState::default(),
         hover: &Default::default(),
@@ -191,7 +192,7 @@ async fn rectangular_columns_from_a_cold_mounted_operation_match_both_full_ifc_g
         let input = ArtifactCommandInputs::<EditorApp<BimModelApp>> {
             command: &command, snapshot: &snapshot, snapshot_owner: None,
             snapshot_read: ArtifactCommandSnapshotRead { original: None, operation: &operation, source: None },
-            config: &NoConfig::default(), history: &HistoryView::empty(), interaction: &protocol::InteractionState::default(),
+            config: &BimConfig::default(), history: &HistoryView::empty(), interaction: &protocol::InteractionState::default(),
             hover: &Default::default(), context: None, operation: &operation,
         };
         let mut work = ModelExportWork::new("exportModel", owner.clone());
@@ -267,7 +268,7 @@ async fn rectangular_columns_from_a_cold_mounted_operation_match_both_full_ifc_g
     let input = ArtifactCommandInputs::<EditorApp<BimModelApp>> {
         command: &command, snapshot: &snapshot, snapshot_owner: None,
         snapshot_read: ArtifactCommandSnapshotRead::unavailable(&operation),
-        config: &NoConfig::default(), history: &HistoryView::empty(), interaction: &protocol::InteractionState::default(),
+        config: &BimConfig::default(), history: &HistoryView::empty(), interaction: &protocol::InteractionState::default(),
         hover: &Default::default(), context: None, operation: &operation,
     };
     let mut work = ModelExportWork::new("exportModel", owner.clone());

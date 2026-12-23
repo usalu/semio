@@ -1,0 +1,17 @@
+{
+  "cuts": [
+    { "cut": "admitted", "stored": false },
+    { "cut": "outbox-uncommitted", "stored": false },
+    { "cut": "outbox-committed", "stored": true },
+    { "cut": "folder-written-unanswered", "stored": true },
+    { "cut": "folder-acknowledged", "stored": true },
+    { "cut": "hub-logged-unanswered", "stored": true },
+    { "cut": "removal-uncommitted", "stored": true },
+    { "cut": "removal-committed", "stored": true }
+  ],
+  "lanes": ["folder", "folder-hub"],
+  "edits": [
+    { "kind": "single", "ids": ["edit-1"] },
+    { "kind": "group", "ids": ["row-1", "row-2", "row-3"] }
+  ]
+}

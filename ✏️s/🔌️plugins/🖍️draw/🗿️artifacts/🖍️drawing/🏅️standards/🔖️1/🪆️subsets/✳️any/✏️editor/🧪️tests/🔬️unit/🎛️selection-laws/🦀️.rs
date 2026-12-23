@@ -30,12 +30,12 @@ async fn selected_group_and_layer_drag_preserves_selection_and_one_history_edit(
         semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admission, app.1.cx()).await.unwrap();
         let selected=selected_strokes(&app).await;
         assert_eq!(selected.len(),3);
-        settled(&mut app,DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { x:420.0,y:320.0,width:800.0,height:600.0,..Default::default() }),&meta).await;
+        settled(&mut app,DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x:420.0,y:320.0,width:800.0,height:600.0,..Default::default() }),&meta).await;
         assert_eq!(selected_strokes(&app).await,selected);
-        settled(&mut app,DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { shift: false, alt: false, x:450.0,y:340.0,width:800.0,height:600.0,samples:vec![] }),&meta).await;
+        settled(&mut app,DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x:450.0,y:340.0,width:800.0,height:600.0,samples:vec![] }),&meta).await;
         assert_eq!(app.snapshot().unwrap(),before);
         let scene=canvas_scene(rendered_drawing_canvas(&mut app,None,meta.view_state.as_ref().unwrap()).await.unwrap());
-        let records:Vec<serde_json::Value>=serde_json::from_str(&scene.layers_json).unwrap();
+        let records:Vec<serde_json::Value>=serde_json::from_str(&scene.folded_layers_json()).unwrap();
         for (id,x,scale) in [("child",30.0,2.0),("other",430.0,1.0)] {
             let node=records.iter().find(|node|node["id"]==id).unwrap();
             assert_eq!(node["transform"][0].as_f64(),Some(scale),"interior drag preserves scale");
@@ -99,14 +99,14 @@ fn drawing_canvas_initial_framing_uses_world_bounds_and_respects_restored_naviga
     semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,scene_wallet,4096);
     let plan=prepared.unwrap();
     let view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);
-    let scene = canvas_scene_of_tree(semio_plugin::built_to_component_tree(canvas_window::render(Some(&plan),1,&document,&config,&preview,DRAWING_DEFAULT_UTILITY,&[],&[],None,None,&view).unwrap()));
+    let scene = canvas_scene_of_tree(semio_plugin::built_to_component_tree(canvas_window::render(Some(&plan),1,&document,&config,&preview,DRAWING_DEFAULT_UTILITY,&[],&[],&[],None,None,&view).unwrap()));
     assert_eq!(scene.framing.as_ref().unwrap().bounds,[-20.0,-30.0,80.0,70.0]);
     document.artboard = Some(semio_s_artifact_draw_drawing_model::DrawingArtboard { width: 1024.0,height: 1024.0 });
-    let scene = canvas_scene_of_tree(semio_plugin::built_to_component_tree(canvas_window::render(Some(&plan),1,&document,&config,&preview,DRAWING_DEFAULT_UTILITY,&[],&[],None,None,&view).unwrap()));
+    let scene = canvas_scene_of_tree(semio_plugin::built_to_component_tree(canvas_window::render(Some(&plan),1,&document,&config,&preview,DRAWING_DEFAULT_UTILITY,&[],&[],&[],None,None,&view).unwrap()));
     assert_eq!(scene.framing.as_ref().unwrap().bounds,[-20.0,-30.0,1024.0,1024.0]);
     config.framed = true;
     config.viewport = store::Viewport2d { x: 777.0,y: -333.0,zoom: 2.0 };
-    let scene = canvas_scene_of_tree(semio_plugin::built_to_component_tree(canvas_window::render(Some(&plan),1,&document,&config,&preview,DRAWING_DEFAULT_UTILITY,&[],&[],None,None,&view).unwrap()));
+    let scene = canvas_scene_of_tree(semio_plugin::built_to_component_tree(canvas_window::render(Some(&plan),1,&document,&config,&preview,DRAWING_DEFAULT_UTILITY,&[],&[],&[],None,None,&view).unwrap()));
     assert!(scene.framing.is_none());
     assert_eq!((scene.camera_x,scene.camera_y,scene.zoom),(777.0,-333.0,2.0));
     let mut close=semio_s_artifact_draw_drawing_scene_paint::scene::PreparedSceneCloseJob::new(plan);
@@ -131,7 +131,7 @@ async fn text_content_and_size_each_undo_as_one_selection_edit() {
             if field == "textContent" { text.content = value.into(); } else { text.size = 36.0; }
         }
         load_drawing_fixture(&mut app, &before).await;
-        artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { index:None, layer_ids: vec!["first".into(), "second".into()], field: field.into(), value: value.into() }), |app| app.snapshot().unwrap(), before, after, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+        artifact_laws::assert_undo_redo_round_trip(&mut app.0, DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,index:None, layer_ids: vec!["first".into(), "second".into()], field: field.into(), value: value.into() }), |app| app.snapshot().unwrap(), before, after, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     }
 }
 
@@ -175,7 +175,7 @@ async fn transform_handles_render_and_commit_once_through_the_registered_editor(
             let admission=semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, semio_framework::INTERACTION_SELECT_ACTION_ID, Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({"domainId":DRAWING_INTERACTION_DOMAIN,"targets":targets,"merge":"replace","method":"pick"}))), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
             semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admission, app.1.cx()).await.unwrap();
             let scene=canvas_scene(rendered_drawing_canvas(&mut app,None,meta.view_state.as_ref().unwrap()).await.unwrap());
-            let records:Vec<serde_json::Value>=serde_json::from_str(&scene.layers_json).unwrap();
+            let records:Vec<serde_json::Value>=serde_json::from_str(&scene.folded_layers_json()).unwrap();
             assert_eq!(records.iter().filter(|row|row["id"].as_str().is_some_and(|id|id.starts_with("overlay:transform-handle:"))).count(),9);
             let mut producer=semio_s_artifact_draw_drawing_scene::preparation::DocumentVectorJob::new(&before,semio_s_artifact_draw_drawing_scene_mounted::limits(),semio_s_artifact_draw_drawing_scene_mounted::algorithms()).unwrap();let mut scene_wallet=scene_test_work();
             while !semio_s_artifact_draw_drawing_scene::draw_scene_funded_turn!(producer,4096,scene_wallet).done{}let(mut cleanup,plan)=producer.into_retirement();semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(cleanup,scene_wallet,4096);
@@ -187,9 +187,9 @@ async fn transform_handles_render_and_commit_once_through_the_registered_editor(
             let center=[bounds[0]+bounds[2]*0.5,bounds[1]+bounds[3]*0.5];
             let end=if handle==8 {[center[0]-(start[1]-center[1]),center[1]+start[0]-center[0]]} else {[start[0]+30.0,start[1]+20.0]};
             let expected=semio_s_artifact_draw_drawing_geometry::handles::handle_matrix(handle,bounds,start,end,shift,alt).unwrap();
-            settled(&mut app,DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown {x:start[0]+400.0,y:start[1]+300.0,width:800.0,height:600.0,..Default::default()}),&meta).await;
-            settled(&mut app,DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove {shift:!shift,alt:!alt,x:end[0]+400.0,y:end[1]+300.0,width:800.0,height:600.0,samples:vec![]}),&meta).await;
-            let (_,moved)=settled(&mut app,DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { shift, alt, x:end[0]+400.0,y:end[1]+300.0,width:800.0,height:600.0,samples:vec![]}),&meta).await;
+            settled(&mut app,DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None,x:start[0]+400.0,y:start[1]+300.0,width:800.0,height:600.0,..Default::default()}),&meta).await;
+            settled(&mut app,DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false,shift:!shift,alt:!alt,x:end[0]+400.0,y:end[1]+300.0,width:800.0,height:600.0,samples:vec![]}),&meta).await;
+            let (_,moved)=settled(&mut app,DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift, alt, x:end[0]+400.0,y:end[1]+300.0,width:800.0,height:600.0,samples:vec![]}),&meta).await;
             assert!(!moved.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Artifact));
             assert_eq!(app.snapshot().unwrap(),before);
             let (_,released)=settled(&mut app,DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt, x:end[0]+400.0,y:end[1]+300.0,width:800.0,height:600.0,shift,ctrl:false,meta:false,cancelled}),&meta).await;
@@ -225,16 +225,16 @@ async fn node_drag_previews_without_mutation_and_commits_one_undoable_edit() {
         let admission=semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, semio_framework::INTERACTION_SELECT_ACTION_ID, Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({"domainId":DRAWING_INTERACTION_DOMAIN,"targets":targets,"merge":"replace","method":"pick"}))), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
         semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admission, app.1.cx()).await.unwrap();
         artifact_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
-        settled(&mut app,DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown {x:421.0,y:321.0,width:800.0,height:600.0,..Default::default()}),&meta).await;
+        settled(&mut app,DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None,x:421.0,y:321.0,width:800.0,height:600.0,..Default::default()}),&meta).await;
         let selected=app.interaction_state().await.selection[DRAWING_POINT_DOMAIN].ids.clone();
         assert_eq!(selected.len(),1);
         let selected_point=interaction::points::parse_point_id(&selected[0]).unwrap();
         assert_eq!((selected_point.layer_id,selected_point.index,selected_point.point),("curve",1,semio_s_artifact_draw_drawing_geometry::editing::PathPoint::Control1));
         assert_eq!(selected_point.geometry,interaction::points::geometry_id(&source).unwrap());
-        settled(&mut app,DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove {x:441.0,y:331.0,width:800.0,height:600.0,shift:false,alt:false,samples:vec![]}),&meta).await;
+        settled(&mut app,DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false,x:441.0,y:331.0,width:800.0,height:600.0,shift:false,alt:false,samples:vec![]}),&meta).await;
         assert_eq!(app.snapshot().unwrap(),before);
         let scene=canvas_scene(rendered_drawing_canvas(&mut app,None,meta.view_state.as_ref().unwrap()).await.unwrap());
-        let records:Vec<serde_json::Value>=serde_json::from_str(&scene.layers_json).unwrap();
+        let records:Vec<serde_json::Value>=serde_json::from_str(&scene.folded_layers_json()).unwrap();
         let node=records.iter().find(|node|node["id"]=="curve").unwrap();
         assert_eq!(node["segments"][1]["ctrl1"],serde_json::json!([20.0,30.0]));
         assert!(records.iter().any(|node|node["id"].as_str().is_some_and(|id|id.starts_with("overlay:node:"))));
@@ -257,3 +257,92 @@ async fn node_drag_previews_without_mutation_and_commits_one_undoable_edit() {
 }
 
 fn scene_test_work()->scene_funding::Wallet{let v:serde_json::Value=serde_json::from_str(include_str!("../../../../🧬️schema/🎬️scene/🔤️text/🧪️tests/🎟️original/🔣️.json")).unwrap();let v=&v["stock"];scene_funding::Wallet::from_grant(semio_framework_value::RetainedCloneGrant{maximum_items:v["items"].as_u64().unwrap()as usize,maximum_copy_bytes:v["copy"].as_u64().unwrap()as usize,maximum_capacity_bytes:v["capacity"].as_u64().unwrap()as usize,maximum_release_bytes:v["release"].as_u64().unwrap()as usize,maximum_depth:v["depth"].as_u64().unwrap()as usize},2_000_000)}
+
+/// 🧱️ A filled rectangle with the id `id` at `x`.
+fn block(id: &str, x: f64) -> DrawingLayerNode {
+    let mut layer = semio_s_artifact_draw_drawing_model::create_drawing_shape_layer_rect(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(id.to_string().into()).expect("nonempty authored identity"), id);
+    semio_s_artifact_draw_drawing_model::layer_base_mut(&mut layer).id = id.into();
+    semio_s_artifact_draw_drawing_model::layer_base_mut(&mut layer).attributes.fill = Some(semio_s_artifact_draw_drawing_model::FillStyle::Solid { color: [1.0, 0.0, 0.0, 1.0] });
+    semio_s_artifact_draw_drawing_model::layer_base_mut(&mut layer).transform.x = x;
+    layer
+}
+
+fn group_of(id: &str, children: Vec<DrawingLayerNode>) -> DrawingLayerNode {
+    let mut group = semio_s_artifact_draw_drawing_model::create_drawing_group_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit(id.to_string().into()).expect("nonempty authored identity"), id);
+    semio_s_artifact_draw_drawing_model::layer_base_mut(&mut group).id = id.into();
+    if let DrawingLayerNode::Group(body) = &mut group { body.children = children.into_iter().collect(); }
+    group
+}
+
+async fn selecting_app(layers: Vec<DrawingLayerNode>) -> (DrawingAppFixture, semio_plugin::ActionMeta) {
+    let (mut app, mut meta) = inline_selection_app().await;
+    std::sync::Arc::make_mut(meta.view_state.as_mut().unwrap()).active_utility_id = Some("selectDirect".into());
+    load_drawing_fixture(&mut app, &DrawingSnapshot { id: "click-rules".into(), layers: layers.into_iter().collect(), ..Default::default() }).await;
+    settled(&mut app, DrawingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 } }), &meta).await;
+    (app, meta)
+}
+
+async fn click(app: &mut DrawingAppFixture, meta: &semio_plugin::ActionMeta, shift: bool, ctrl: bool) -> Vec<String> {
+    settled(app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: 405.0, y: 305.0, width: 800.0, height: 600.0, shift, ctrl, ..Default::default() }), meta).await;
+    settled(app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 405.0, y: 305.0, width: 800.0, height: 600.0, shift, ctrl, meta: false, cancelled: false }), meta).await;
+    selected_strokes(app).await
+}
+
+/// 🪆️ A click takes the top-level group, Ctrl/Cmd reaches the leaf, a double-click enters one level and Escape leaves it.
+#[semio_framework_async_macros::async_test]
+async fn click_double_click_and_escape_walk_the_group_depth() {
+    let (mut app, meta) = selecting_app(vec![group_of("outer", vec![group_of("inner", vec![block("leaf", 0.0)])])]).await;
+    assert_eq!(click(&mut app, &meta, false, false).await, ["outer"]);
+    for expected in ["inner", "leaf"] {
+        settled(&mut app, DrawingCommand::CanvasDoubleClick(canvas_double_click::CanvasDoubleClick { x: 405.0, y: 305.0, width: 800.0, height: 600.0 }), &meta).await;
+        assert_eq!(selected_strokes(&app).await, [expected]);
+    }
+    for expected in [vec!["inner"], vec!["outer"], vec![]] {
+        settled(&mut app, DrawingCommand::CanvasEscape(canvas_escape::CanvasEscape {}), &meta).await;
+        assert_eq!(selected_strokes(&app).await, expected);
+    }
+    assert_eq!(click(&mut app, &meta, false, true).await, ["leaf"]);
+}
+
+/// ➕️ Shift adds and removes; Ctrl/Cmd without Shift replaces instead of subtracting.
+#[semio_framework_async_macros::async_test]
+async fn shift_click_toggles_and_ctrl_click_replaces() {
+    let (mut app, meta) = selecting_app(vec![block("near", 0.0), block("far", 200.0)]).await;
+    assert_eq!(click(&mut app, &meta, false, false).await, ["near"]);
+    assert_eq!(click(&mut app, &meta, true, false).await, Vec::<String>::new());
+    assert_eq!(click(&mut app, &meta, true, false).await, ["near"]);
+    assert_eq!(click(&mut app, &meta, false, true).await, ["near"]);
+}
+
+/// ⌨️ Tab and Shift+Tab step through the siblings, topmost first, and edit nothing.
+#[semio_framework_async_macros::async_test]
+async fn tab_steps_through_siblings_without_editing() {
+    let (mut app, meta) = selecting_app(vec![block("bottom", 200.0), block("middle", 0.0), block("top", 400.0)]).await;
+    let before = app.snapshot().unwrap();
+    assert_eq!(click(&mut app, &meta, false, false).await, ["middle"]);
+    settled(&mut app, DrawingCommand::GestureNext(gesture_next::GestureNext {}), &meta).await;
+    assert_eq!(selected_strokes(&app).await, ["bottom"]);
+    for expected in ["middle", "top"] {
+        settled(&mut app, DrawingCommand::GesturePrevious(gesture_previous::GesturePrevious {}), &meta).await;
+        assert_eq!(selected_strokes(&app).await, [expected]);
+    }
+    assert_eq!(app.snapshot().unwrap(), before);
+}
+
+/// 👯️ Alt held on release leaves the original and places one selected copy, as one undo step.
+#[semio_framework_async_macros::async_test]
+async fn an_alt_drag_duplicates_in_one_history_edit() {
+    let (mut app, meta) = selecting_app(vec![block("source", 0.0)]).await;
+    let before = app.snapshot().unwrap();
+    settled(&mut app, DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: 405.0, y: 305.0, width: 800.0, height: 600.0, ..Default::default() }), &meta).await;
+    settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: true, x: 445.0, y: 335.0, width: 800.0, height: 600.0, samples: vec![] }), &meta).await;
+    settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: true, x: 445.0, y: 335.0, width: 800.0, height: 600.0, shift: false, ctrl: false, meta: false, cancelled: false }), &meta).await;
+    let after = app.snapshot().unwrap();
+    assert_eq!(after.layers.len(), 2);
+    let moved = after.layers.iter().map(|layer| { let base = semio_s_artifact_draw_drawing_model::layer_base(layer); [base.transform.x, base.transform.y] }).collect::<Vec<_>>();
+    assert!(moved.contains(&[0.0, 0.0]) && moved.contains(&[40.0, 30.0]), "{moved:?}");
+    let selected = selected_strokes(&app).await;
+    assert!(selected.len() == 1 && selected[0] != "source", "{selected:?}");
+    artifact_laws::settle_history_verb(&mut app.0, "undo", meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    assert_eq!(app.snapshot().unwrap(), before);
+}

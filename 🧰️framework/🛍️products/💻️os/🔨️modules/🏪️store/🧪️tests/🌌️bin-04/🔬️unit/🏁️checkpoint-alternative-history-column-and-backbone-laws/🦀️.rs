@@ -247,6 +247,7 @@ async fn sample_envelope_for_backbone_test() -> semio_os_spr::MutationEnvelope {
         transaction: None,
         verb: None,
         line: None,
+        references: None,
     }
 }
 

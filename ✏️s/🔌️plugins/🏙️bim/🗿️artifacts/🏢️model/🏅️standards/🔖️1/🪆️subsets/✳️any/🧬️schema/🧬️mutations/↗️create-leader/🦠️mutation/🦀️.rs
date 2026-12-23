@@ -1,4 +1,4 @@
-//! ↗️ `create-leader` payload. Brings a new leader onto a storey plan: a text joined by a line to an anchor (a free point or an element of the model), placed beside the anchor so it follows the element.
+//! ↗️ `create-leader` payload. Brings a new leader onto a storey or a plan or section view: a text joined by a line to an anchor (a free point or an element of the model), placed beside the anchor so it follows the element.
 
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Leader, ModelSnapshot};
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;

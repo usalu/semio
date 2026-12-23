@@ -9,10 +9,10 @@
     "source": "H146 on g1-m10: the runner stopped the library typecheck at 3072 MB, a worker held 3268 MB; the typecheck file-budget row is 3600 MB"
    },
    "test-file": {
-    "megabytes": 2304,
-    "measuredMegabytes": 2516,
+    "megabytes": 1536,
+    "measuredMegabytes": 580,
     "lowerBound": false,
-    "source": "vitest files held 1418, 2516 and 3187 MB on g1-m03 and g1-m16 at 11/29 14:50 (a run still growing); the listed file budgets run 900 to 4600 MB with a median of 1400; 2304 is the host capacity rebuild minimum"
+    "source": "physical footprint of the process tree on g1-server, 2026-12-22: 16 learned samples of the class have a median of 290 MB and a peak of 580 MB, seven files read beside the footprint tool peaked at 23 to 178 MB (54 to 236 MB resident); the earlier readings of 1418 to 3187 MB were resident sizes, which count shared pages once per process. 1536 MB is the test kind of the host capacity policy; a file that needs more declares its row of the file budget table or is sized by the peak it measured"
    },
    "cargo": {
     "megabytes": 6144,
@@ -57,10 +57,14 @@
    "maximumMegabytes": 8192,
    "source": "an action declares its own need (a test file: its row of the file budget table, 900 to 4600 MB, median 1400) between these bounds; outside them, or without one, the class megabytes apply"
   },
+  "ledger": {
+   "stepMegabytes": 64,
+   "source": "the step in which a machine measures the largest lent job its own lease decision admits (`need.ledger`): 7 decisions between the declared bounds"
+  },
   "charge": {
    "startingBasisPoints": 6000,
    "measured": false,
-   "source": "the scheduler charges a gate it just placed this share of its need until its first heartbeat reports the usage (the median test file holds 1400 of the 2304 MB class, 61 percent), then the part of the need it has not grown into; the worker still judges every action by the memory physically free, so a charge that is too low costs one momentary refusal, never an overcommit"
+   "source": "the scheduler charges a gate it just placed this share of its need until its first heartbeat reports the usage (a placed test file reaches its peak only after its snapshot is prepared), then the part of the need it has not grown into; the worker still judges every action by the memory physically free, so a charge that is too low costs one momentary refusal, never an overcommit"
   }
  },
  "floorMegabytes": 2048,
@@ -169,32 +173,32 @@
      {
       "file": "a/one.ts",
       "worker": "g1-m03",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "a/two.ts",
       "worker": "g1-m07",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "a/three.ts",
       "worker": "g1-m10",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "a/four.ts",
       "worker": "g1-m11",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "a/five.ts",
-      "worker": "g1-m14",
-      "need": 2304
+      "worker": "g1-m12",
+      "need": 1536
      },
      {
       "file": "a/six.ts",
-      "worker": "g1-m15",
-      "need": 2304
+      "worker": "g1-m14",
+      "need": 1536
      }
     ],
     "waiting": []
@@ -267,32 +271,32 @@
      {
       "file": "b/file0.ts",
       "worker": "g1-m03",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "b/file1.ts",
       "worker": "g1-m07",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "b/file2.ts",
       "worker": "g1-m10",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "b/file3.ts",
       "worker": "g1-m11",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "b/file4.ts",
-      "worker": "g1-m14",
-      "need": 2304
+      "worker": "g1-m12",
+      "need": 1536
      },
      {
       "file": "b/file5.ts",
-      "worker": "g1-m15",
-      "need": 2304
+      "worker": "g1-m14",
+      "need": 1536
      }
     ],
     "waiting": []
@@ -302,32 +306,32 @@
      {
       "file": "b/file0.ts",
       "worker": "g1-m03",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "b/file1.ts",
       "worker": "g1-m07",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "b/file2.ts",
       "worker": "g1-m10",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "b/file3.ts",
       "worker": "g1-m11",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "b/file4.ts",
-      "worker": "g1-m14",
-      "need": 2304
+      "worker": "g1-m12",
+      "need": 1536
      },
      {
       "file": "b/file5.ts",
-      "worker": "g1-m15",
-      "need": 2304
+      "worker": "g1-m14",
+      "need": 1536
      }
     ],
     "waiting": []
@@ -489,46 +493,65 @@
      {
       "file": "c/file0.ts",
       "worker": "g1-m03",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "c/file1.ts",
       "worker": "g1-m07",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "c/file2.ts",
       "worker": "g1-m10",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "c/file3.ts",
       "worker": "g1-m11",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "c/file4.ts",
-      "worker": "g1-m14",
-      "need": 2304
+      "worker": "g1-m12",
+      "need": 1536
      },
      {
       "file": "c/file5.ts",
-      "worker": "g1-m15",
-      "need": 2304
+      "worker": "g1-m14",
+      "need": 1536
      },
      {
       "file": "c/file6.ts",
+      "worker": "g1-m15",
+      "need": 1536
+     },
+     {
+      "file": "c/file7.ts",
       "worker": "g1-m16",
-      "need": 2304
+      "need": 1536
+     },
+     {
+      "file": "c/file8.ts",
+      "worker": "g1-m03",
+      "need": 1536
+     },
+     {
+      "file": "c/file9.ts",
+      "worker": "g1-m10",
+      "need": 1536
+     },
+     {
+      "file": "c/file10.ts",
+      "worker": "g1-m14",
+      "need": 1536
+     },
+     {
+      "file": "c/file11.ts",
+      "worker": "g1-m15",
+      "need": 1536
      }
     ],
-    "waiting": [
-     "c/file7.ts",
-     "c/file8.ts",
-     "c/file9.ts",
-     "c/file10.ts",
-     "c/file11.ts"
-    ]
+    "waiting": []
    }
   },
   {
@@ -586,12 +609,12 @@
      {
       "file": "d/huge.ts",
       "worker": "g1-m03",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "d/tiny.ts",
       "worker": "g1-m07",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "d/ok.ts",
@@ -606,32 +629,32 @@
      {
       "file": "d/huge.ts",
       "worker": "g1-m03",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "d/tiny.ts",
       "worker": "g1-m07",
-      "need": 2304
+      "need": 1536
      },
      {
       "file": "d/ok.ts",
       "worker": "g1-m10",
-      "need": 2304
+      "need": 1536
      }
     ],
     "waiting": []
    }
   },
   {
-   "name": "two machines only, room 1.6 and 2.1 GB / six files of one land batch, median budgets",
+   "name": "two machines only, room 1.4 and 1.9 GB / six files of one land batch, median budgets",
    "workers": [
     {
      "name": "g1-m12",
-     "available": 3660
+     "available": 3500
     },
     {
      "name": "g1-m11",
-     "available": 4180
+     "available": 3990
     }
    ],
    "files": [
@@ -681,9 +704,14 @@
     ]
    },
    "flat": {
-    "placed": [],
+    "placed": [
+     {
+      "file": "a/one.ts",
+      "worker": "g1-m11",
+      "need": 1536
+     }
+    ],
     "waiting": [
-     "a/one.ts",
      "a/two.ts",
      "a/three.ts",
      "a/four.ts",
@@ -693,15 +721,15 @@
    }
   },
   {
-   "name": "two machines only, room 1.6 and 2.1 GB / six files, none measured",
+   "name": "two machines only, room 1.4 and 1.9 GB / six files, none measured",
    "workers": [
     {
      "name": "g1-m12",
-     "available": 3660
+     "available": 3500
     },
     {
      "name": "g1-m11",
-     "available": 4180
+     "available": 3990
     }
    ],
    "files": [
@@ -731,9 +759,14 @@
     }
    ],
    "perFile": {
-    "placed": [],
+    "placed": [
+     {
+      "file": "b/file0.ts",
+      "worker": "g1-m11",
+      "need": 1536
+     }
+    ],
     "waiting": [
-     "b/file0.ts",
      "b/file1.ts",
      "b/file2.ts",
      "b/file3.ts",
@@ -742,9 +775,14 @@
     ]
    },
    "flat": {
-    "placed": [],
+    "placed": [
+     {
+      "file": "b/file0.ts",
+      "worker": "g1-m11",
+      "need": 1536
+     }
+    ],
     "waiting": [
-     "b/file0.ts",
      "b/file1.ts",
      "b/file2.ts",
      "b/file3.ts",
@@ -754,15 +792,15 @@
    }
   },
   {
-   "name": "two machines only, room 1.6 and 2.1 GB / twelve files overflow the room",
+   "name": "two machines only, room 1.4 and 1.9 GB / twelve files overflow the room",
    "workers": [
     {
      "name": "g1-m12",
-     "available": 3660
+     "available": 3500
     },
     {
      "name": "g1-m11",
-     "available": 4180
+     "available": 3990
     }
    ],
    "files": [
@@ -823,15 +861,15 @@
       "need": 1400
      },
      {
-      "file": "c/file1.ts",
+      "file": "c/file4.ts",
       "worker": "g1-m12",
-      "need": 1500
+      "need": 1400
      }
     ],
     "waiting": [
+     "c/file1.ts",
      "c/file2.ts",
      "c/file3.ts",
-     "c/file4.ts",
      "c/file5.ts",
      "c/file6.ts",
      "c/file7.ts",
@@ -842,9 +880,14 @@
     ]
    },
    "flat": {
-    "placed": [],
+    "placed": [
+     {
+      "file": "c/file0.ts",
+      "worker": "g1-m11",
+      "need": 1536
+     }
+    ],
     "waiting": [
-     "c/file0.ts",
      "c/file1.ts",
      "c/file2.ts",
      "c/file3.ts",
@@ -860,15 +903,15 @@
    }
   },
   {
-   "name": "two machines only, room 1.6 and 2.1 GB / a file above the bounds counts as its class",
+   "name": "two machines only, room 1.4 and 1.9 GB / a file above the bounds counts as its class",
    "workers": [
     {
      "name": "g1-m12",
-     "available": 3660
+     "available": 3500
     },
     {
      "name": "g1-m11",
-     "available": 4180
+     "available": 3990
     }
    ],
    "files": [
@@ -888,20 +931,29 @@
    "perFile": {
     "placed": [
      {
-      "file": "d/ok.ts",
+      "file": "d/huge.ts",
       "worker": "g1-m11",
+      "need": 1536
+     },
+     {
+      "file": "d/ok.ts",
+      "worker": "g1-m12",
       "need": 1400
      }
     ],
     "waiting": [
-     "d/huge.ts",
      "d/tiny.ts"
     ]
    },
    "flat": {
-    "placed": [],
+    "placed": [
+     {
+      "file": "d/huge.ts",
+      "worker": "g1-m11",
+      "need": 1536
+     }
+    ],
     "waiting": [
-     "d/huge.ts",
      "d/tiny.ts",
      "d/ok.ts"
     ]

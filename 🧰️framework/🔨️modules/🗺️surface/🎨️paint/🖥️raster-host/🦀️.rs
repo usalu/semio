@@ -49,6 +49,10 @@ pub struct RasterHost {
     pub(super) paint_gesture: Option<gesture::PaintGesture>,
     pub(super) paint_edit: Option<PaintEditCommand>,
     pub(super) keyboard: PixelKeyboard,
+    /// 🖌️ (c) Preview/Effect — gradient and retouch settings and the host-local clone and heal source point.
+    pub(super) pixel_tools: pixel_tools::PixelToolState,
+    /// 🕹️ (c) Preview/Effect — the move, free transform and crop gesture in flight.
+    pub(super) transform: transform_tool::TransformTool,
     /// 🖐️ (c) Preview/Effect — pan-gesture-in-progress flag, discarded on release.
     pub(super) panning: bool,
     pub(super) brush_color: [u8; 4],
@@ -65,6 +69,10 @@ pub struct RasterHost {
     pub(super) checkerboard_light_cell: u8,
     /// 🎨️ (d) runtime wiring — checkerboard fill cache derived from `theme_clear`.
     pub(super) checkerboard_dark_cell: u8,
+    /// 🧭️ (c) Preview/Effect — rulers, grid, guides and snapping, see [`ViewAidState`].
+    pub(super) view_aids: ViewAidState,
+    /// 🔤️ (c) Preview/Effect — the text and shape gesture in flight, see [`content_tool`].
+    pub(super) content: content_tool::ContentToolState,
 }
 
 impl Default for RasterHost {
@@ -117,11 +125,15 @@ impl RasterHost {
             paint_gesture: None,
             paint_edit: None,
             keyboard: PixelKeyboard::default(),
+            pixel_tools: Default::default(),
+            transform: Default::default(),
             pan_last: None,
             show_selection_chrome: true,
             theme_clear,
             checkerboard_light_cell,
             checkerboard_dark_cell,
+            view_aids: ViewAidState::default(),
+            content: Default::default(),
         }
     }
 
@@ -172,8 +184,14 @@ impl RasterHost {
         }
         if button == 0 && self.paint_edit.is_none() {
             match self.active_utility.as_str() {
-                "paintBrush" | "paintEraser" => self.paint_gesture = gesture::PaintGesture::begin(self, self.screen_to_world(sx, sy), self.active_utility == "paintEraser"),
+                "paintBrush" | "paintPencil" | "paintEraser" | "paintGradient" | "retouchClone" | "retouchHeal" | "retouchSmudge" | "retouchDodge" | "retouchBurn" => {
+                    let world = self.screen_to_world(sx, sy);
+                    let alt = self.pointer_alt();
+                    self.paint_tool_down(world, alt);
+                }
                 "paintBucket" => self.paint_edit = gesture::PaintGesture::click(self, self.screen_to_world(sx, sy)),
+                "transformMove" | "transformFree" | "transformCrop" => self.transform_pointer_down(sx, sy),
+                "addText" | "addShape" => self.content_pointer_down(sx, sy),
                 _ => {}
             }
         }
@@ -190,6 +208,8 @@ impl RasterHost {
             self.pan_last = Some(Point::new(sx, sy));
             return;
         }
+        self.transform_pointer_move(sx, sy);
+        self.content_pointer_move(sx, sy);
         let world = self.screen_to_world(sx, sy);
         if let Some(gesture) = self.paint_gesture.as_mut() {
             if self.paint_edit.is_none() { self.paint_edit = gesture.rollover(); }
@@ -199,6 +219,7 @@ impl RasterHost {
     }
 
     pub fn pointer_up_screen(&mut self, sx: f64, sy: f64) {
+        if !self.panning { self.transform_pointer_up(sx, sy); self.content_pointer_up(sx, sy); }
         self.panning = false;
         self.pan_last = None;
         if let Some(mut gesture) = self.paint_gesture.take() {
@@ -217,6 +238,8 @@ impl RasterHost {
         self.panning = false;
         self.pan_last = None;
         self.abandon_paint_gesture();
+        self.transform_pointer_cancel();
+        self.content_cancel();
     }
 
     /// 🧯️ Drops the gesture in flight; one that already streamed leaves the abort of its press to publish.
@@ -238,6 +261,8 @@ impl RasterHost {
     pub fn sync_document_json(&mut self, json: &str) -> Result<(), FrameworkSurfacePaintError> {
         if self.document_json.as_deref()==Some(json){return Ok(());}
         self.document = parse_document(json)?;
+        self.view_aids.sync_document(json);
+        self.content_sync_document(json);
         self.document_json = Some(json.to_owned());
         self.refresh_image_extents();
         self.invalidate_paint_gesture();
@@ -266,7 +291,7 @@ impl RasterHost {
     }
 
     pub fn set_active_utility(&mut self, utility: &str) {
-        if self.active_utility!=utility {self.abandon_paint_gesture();}
+        if self.active_utility!=utility {self.abandon_paint_gesture();self.transform_reset();self.content_reset();}
         self.active_utility = utility.to_string();
     }
 
@@ -338,15 +363,17 @@ impl RasterHost {
             }
             raster::draw_image_arc(&mut scene,image,world);
         }
+        let transforming = self.show_selection_chrome && matches!(self.composite.view, compositing::View::Composite);
+        if transforming { self.transform_preview(&mut scene); }
+        self.append_canvas_frame(&mut scene);
         if !matches!(self.composite.view,compositing::View::Mask(_)){self.append_selection_chrome(&mut scene,cam,&self.document.layers);}
+        self.sync_keyboard();
         let isolated=match &self.composite.view{compositing::View::Layer(id)|compositing::View::Mask(id)=>Some(id.as_str()),compositing::View::Composite=>None};
         if let Some(gesture) = &self.paint_gesture {
             if isolated.is_none_or(|id| id == gesture.command.layer_id) {
                 let world = cam * gesture.world;
-                let alpha = (self.brush_opacity * f32::from(self.brush_color[3])).round() as u8;
-                let color = if self.paint_target==PaintTarget::Mask {let value=if self.active_utility=="paintEraser"{0}else{self.mask_value};Color::from_rgba8(value,value,value,alpha)} else if self.active_utility == "paintEraser" { Color::from_rgba8(255, 255, 255, alpha) } else { Color::from_rgba8(self.brush_color[0], self.brush_color[1], self.brush_color[2], alpha) };
                 let mut path = BezPath::new();
-                if let Some(point) = gesture.points.first() {
+                if let (Some(color), Some(point)) = (self.stroke_preview_color(gesture.command.tool), gesture.points.first()) {
                     path.move_to((point[0], point[1]));
                     for point in &gesture.points[1..] { path.line_to((point[0], point[1])); }
                     scene.stroke(&Stroke::new(f64::from(self.brush_size)), world, color, None, &path);
@@ -354,11 +381,10 @@ impl RasterHost {
                 }
             }
         }
-        self.sync_keyboard();
         if let Some((placement, marquee, cursor)) = self.keyboard_overlay() {
             let world = cam * placement;
             let zoom = self.camera.zoom.max(f64::EPSILON);
-            if let Some(marquee) = marquee {
+            if let Some(marquee) = marquee.filter(|_| self.active_utility != "paintGradient") {
                 let (x, y) = (f64::from(marquee.x), f64::from(marquee.y));
                 let visible = visible_local_rect(world, f64::from(self.viewport.width), f64::from(self.viewport.height), 8.0 / zoom);
                 let path = dashed_rect_path(x, y, f64::from(marquee.width), f64::from(marquee.height), 4.0 / zoom, visible);
@@ -366,6 +392,11 @@ impl RasterHost {
             }
             scene.stroke(&Stroke::new(2.0 / zoom), world, Color::from_rgba8(255, 204, 0, 255), None, &Rect::new(f64::from(cursor.x), f64::from(cursor.y), f64::from(cursor.x + 1), f64::from(cursor.y + 1)));
         }
+        if isolated.is_none_or(|id| self.selected_ids.first().is_some_and(|selected| selected == id)) { self.append_tool_overlay(&mut scene, cam); }
+        let whole = isolated.is_none();
+        if transforming { self.transform_overlay(&mut scene); }
+        if whole { self.append_content_preview(&mut scene, cam); }
+        self.append_view_aids(&mut scene);
         scene
     }
 

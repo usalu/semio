@@ -31,7 +31,7 @@ use semio_framework_3d_brep_representation::topology::history::OpRecorder;
 use semio_framework_3d_brep_representation::topology::Body;
 use semio_framework_3d_brep_vector::{Pnt3, Vec3};
 
-pub use loft::{loft_profiles, LoftJob};
+pub use loft::{loft_profiles, loft_ring, LoftJob};
 pub use revolve::{revolve_face, RevolveJob};
 
 // #region 🔖️Extrude
@@ -137,6 +137,12 @@ impl StagedOperation for ExtrudeWireJob {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn extrude_wire(body: &mut Body, wire: &Wire, direction: Vec3, distance: f64, rec: &mut OpRecorder) -> Result<semio_framework_3d_brep_representation::arena::SolidId, KernelError> {
     drive_solid(&mut ExtrudeWireJob::new(body, wire, direction, distance)?, body, rec)
+}
+
+/// ➡️ The open shell the edge chain `wire` sweeps along `vector`, exact over lines, arcs and B-splines.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub fn extrude_wire_sheet(body: &mut Body, wire: &Wire, vector: Vec3, rec: &mut OpRecorder) -> Result<semio_framework_3d_brep_representation::arena::ShellId, KernelError> {
+    sweep_machinery::extrude_edges(body, &wire.members, vector, rec)
 }
 
 // #endregion 🔖️Extrude

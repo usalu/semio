@@ -31,6 +31,7 @@ impl TypedJsonCursor {
                 Frame::Rect { .. } => b"\"rect\"",
                 Frame::Text { .. } => b"\"text\"",
                 Frame::Image { .. } => b"\"image\"",
+                Frame::Card { .. } => b"\"card\"",
             }),
             Self::static_node(b",\"id\":"),
             Self::string(StringSource::FrameId { owner, frame }),
@@ -73,6 +74,18 @@ impl TypedJsonCursor {
                 Self::scalar(visible)?,
                 Self::static_node(b",\"linkId\":"),
                 Self::string(StringSource::FrameLinkId { owner, frame }),
+            ]),
+            Frame::Card { locked, visible, link_id, .. } => nodes.extend([
+                Self::static_node(b",\"locked\":"),
+                Self::scalar(locked)?,
+                Self::static_node(b",\"visible\":"),
+                Self::scalar(visible)?,
+                Self::static_node(b",\"cardKind\":"),
+                Self::string(StringSource::FrameCardKind { owner, frame }),
+                Self::static_node(b",\"content\":"),
+                Self::string(StringSource::FrameContent { owner, frame }),
+                Self::static_node(b",\"linkId\":"),
+                Self::optional_string(link_id.is_some(), StringSource::FrameLinkId { owner, frame }),
             ]),
         }
         nodes.push(Self::static_node(b"}"));

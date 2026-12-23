@@ -825,10 +825,9 @@ where
 /// `edit.mutation_meta` explicitly recorded for a slot (the ground-truth source
 /// `mutation_envelope_from_edit` prefers over its own `Mutation`-trait/structural fallbacks —
 /// see that function's own doc comment) survives unchanged onto the envelope's
-/// `mutation_id`/`dependencies`/`actor`/`timestamp`; and (2) `envelope.diff.payload`/
-/// `envelope.inverse.inverse_diff` decode back (via `Mutation`'s own `Deserialize` impl) into
-/// operations equal to `edit.forwards[i]`/`edit.inverse[i]` — the part a hand-rolled
-/// `Serialize`/`Deserialize` pair can silently break. Deliberately does NOT recompute the
+/// `mutation_id`/`dependencies`/`actor`/`timestamp`; and (2) `envelope.diff.payload` decodes back
+/// (via `Mutation`'s own `Deserialize` impl) into an operation equal to `edit.forwards[i]` — the part
+/// a hand-rolled `Serialize`/`Deserialize` pair can silently break — while the envelope's inverse stays empty. Deliberately does NOT recompute the
 /// envelope's fallback chain (id/actor/deps when `mutation_meta` is absent) itself, since doing
 /// so would just re-run `mutation_envelope_from_edit`'s own logic against itself and always
 /// agree — see this function's `🧪️Tests` sibling for a deliberately lossy `Mutation` impl that
@@ -854,13 +853,7 @@ where
         }
         let recovered_forward = Mutation::decode_op(&envelope.diff.payload.to_vec_owner()).unwrap_or_else(|error| panic!("envelope diff payload must decode back into an equal operation: {error}"));
         assert_eq!(&recovered_forward, &edit.forwards[index], "envelope diff payload did not decode back into an equal forward operation");
-        match edit.inverse.get(index) {
-            Some(backward) => {
-                let recovered_backward = Mutation::decode_op(&envelope.inverse.payload.to_vec_owner()).unwrap_or_else(|error| panic!("envelope inverse payload must decode back into an equal operation: {error}"));
-                assert_eq!(&recovered_backward, backward, "envelope inverse payload did not decode back into an equal backward operation");
-            }
-            None => assert!(envelope.inverse.payload.is_empty(), "inverse payload must be empty when the edit has no corresponding inverse op"),
-        }
+        assert!(envelope.inverse.payload.is_empty(), "a derived inverse never travels with its envelope");
     }
 }
 

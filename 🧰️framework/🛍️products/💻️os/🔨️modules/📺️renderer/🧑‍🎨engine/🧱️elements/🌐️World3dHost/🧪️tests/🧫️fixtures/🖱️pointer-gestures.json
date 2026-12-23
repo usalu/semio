@@ -454,7 +454,12 @@
       },
       {
         "phase": "move",
-        "action": "worldPointerMove"
+        "action": "worldPointerMove",
+        "modifiers": {
+          "shiftKey": true,
+          "ctrlKey": false,
+          "metaKey": true
+        }
       }
     ],
     "queue": {

@@ -160,10 +160,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         })
     }
     /// 🌐 Donates the sealed natural file source to the reserved natural import producer without recopying its pages.
-    pub fn advance_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,meta:&ActionMeta,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+    pub fn advance_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,action:&Option<(String,Vec<u8>)>,notice:&semio_plugin_decl_media::original_media::natural_source::NaturalFileNoticeSlot,meta:&ActionMeta,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         self.advance_reserved_paged(semio_plugin_decl_app::tool_contract::NATURAL_SOURCE_TOOL_ID,meta,cx,|owner,cx|{
             if source.is_none(){return Ok(false)}
-            Self::donate_paged(owner,cx,|| ArtifactReservedToolInput::NaturalPaged{port:semio_framework::NATURAL_FILE_PORT_ID.into(),source:source.take().unwrap()})
+            Self::donate_paged(owner,cx,|| {
+                let (port,args)=match action{Some((id,args))=>(id.clone(),Some(args.clone())),None=>(semio_framework::NATURAL_FILE_PORT_ID.into(),None)};
+                ArtifactReservedToolInput::NaturalPaged{port,source:source.take().unwrap(),args,notice:notice.clone()}
+            })
         })
     }
     /// 🧱️ Drives the shared preparation of a paged original input with an empty wire until its concrete job is built.

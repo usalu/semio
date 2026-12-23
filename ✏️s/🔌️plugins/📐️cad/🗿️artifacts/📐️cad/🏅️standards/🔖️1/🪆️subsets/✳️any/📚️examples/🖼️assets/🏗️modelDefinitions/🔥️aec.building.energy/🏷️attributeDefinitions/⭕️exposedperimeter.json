@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.exposedperimeter",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Exposed perimeter",
+      "de": "Freiliegender Umfang"
+    },
+    "reuse": {
+      "en": "Exposed perimeter",
+      "de": "Freiliegender Umfang"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Perimeter in contact with outside air.",
+      "de": "Umfang mit Kontakt zur Außenluft."
+    },
+    "reuse": {
+      "en": "Perimeter in contact with outside air.",
+      "de": "Umfang mit Kontakt zur Außenluft."
+    }
+  },
+  "field": "exposedPerimeter",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m",
+    "minimum": 0,
+    "maximum": 100000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

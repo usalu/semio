@@ -20,7 +20,7 @@ fn cantilever_analysis_model(e: f64, area: f64, iy: f64, l: f64, density: f64) -
         elements: vec![BeamEb2 { id: "e1".into(), start: "a".into(), end: "b".into(), e, area, iy, density }.into()],
         supports: vec![Support { node_id: "a".into(), fixed: vec![Dof::Tx, Dof::Ty, Dof::Rz] }],
     };
-    let cases = vec![LoadCase { id: "tip_load".into(), nodal_loads: vec![NodalLoad { node_id: "b".into(), dof: Dof::Ty, value: -1000.0 }], member_loads: vec![], self_weight: false }];
+    let cases = vec![LoadCase { id: "tip_load".into(), nodal_loads: vec![NodalLoad { node_id: "b".into(), dof: Dof::Ty, value: -1000.0 }], member_loads: vec![], self_weight: false, thermal: vec![], prescribed: vec![] }];
     (model, cases)
 }
 
@@ -41,9 +41,9 @@ fn result_source_namespaces_preserve_same_named_case_and_combination() {
         elements: vec![semio_s_fem_elements2d::BeamEb2 { id: "e".into(), start: "a".into(), end: "b".into(), e: scalar("e"), area: scalar("area"), iy: scalar("iy"), density: 0.0 }.into()],
         supports: vec![Support { node_id: "a".into(), fixed: vec![Dof::Tx, Dof::Ty, Dof::Rz] }],
     };
-    let case = LoadCase { id: "same".into(), nodal_loads: vec![NodalLoad { node_id: "b".into(), dof: Dof::Ty, value: scalar("force") }], member_loads: vec![], self_weight: false };
+    let case = LoadCase { id: "same".into(), nodal_loads: vec![NodalLoad { node_id: "b".into(), dof: Dof::Ty, value: scalar("force") }], member_loads: vec![], self_weight: false, thermal: vec![], prescribed: vec![] };
     let combination = Combination { id: "same".into(), terms: vec![("same".into(), scalar("factor"))] };
-    let results = solve_multi_case(&model, &[case], &[combination], [0.0; 3]).expect("solve");
+    let results = solve_multi_case(&model, &[case], &[combination], [0.0; 3], &crate::SolverSettings::default()).expect("solve");
     assert_eq!(results.len(), fixture["expected"]["count"].as_u64().expect("count") as usize);
     for (source, expected) in [(ResultSource::LoadCase("same".into()), "loadCaseTy"), (ResultSource::Combination("same".into()), "combinationTy")] {
         let result = results.get(&source).expect("typed result");

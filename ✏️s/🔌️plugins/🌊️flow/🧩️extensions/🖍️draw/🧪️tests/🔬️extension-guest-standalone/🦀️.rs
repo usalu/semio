@@ -4,10 +4,10 @@
         let fixture = semio_framework_pack_json::parse(include_str!("../../../🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let mut bundle = bundle();
         assert_eq!(Some(bundle.manifest.extension_id.as_str()), fixture.get("draw").and_then(|entry| entry.get("pluginId")).and_then(semio_framework_pack_json::Value::as_str));
-        assert_eq!(bundle.manifest.topic_contributions.len(), 2);
-        for contribution in &bundle.manifest.topic_contributions {
-            assert_eq!(contribution.payload.get("extensionId").and_then(|value| value.as_str()), fixture.get("draw").and_then(|entry| entry.get("flowId")).and_then(semio_framework_pack_json::Value::as_str));
-        }
+        assert_eq!(bundle.manifest.topic_contributions.len(), 1);
+        let manifest = bundle.manifest.topic_contributions[0].payload.get("manifestJson").and_then(|value| value.as_str()).expect("the topic carries the manifest");
+        let manifest = semio_framework_pack_json::parse(manifest, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        assert_eq!(manifest.get("id").and_then(semio_framework_pack_json::Value::as_str), fixture.get("draw").and_then(|entry| entry.get("flowId")).and_then(semio_framework_pack_json::Value::as_str));
         bundle.dispose_cold(&mut cx).unwrap();
 
         let fuel=cx.fuel_remaining();drop(cx);original_caller.retire(fuel).expect("original extension fixture source close");
@@ -16,6 +16,7 @@
     #[test]
     fn registered_text_capability_reads_real_draw_through_retained_wire() {
         use flow_extension_sdk::DrawingKernel;
+        let _guard = super::KERNEL_TEST_LOCK.read().unwrap_or_else(|poisoned| poisoned.into_inner());
         let handle = flow_extension_sdk::with_drawing_kernel(|kernel| Ok(kernel.text(10.0, 20.0, "Grüße 東京 🐈", 14.0, flow_extension_sdk::DrawingFontFamily::NotoEmoji).unwrap())).unwrap();
         let request = format!(r#"{{"kind":"readText","windowId":"window","windowKindId":"generation2d","generation":"10","revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","handle":"{}","cancellationId":"12345"}}"#, handle.as_str());
         let mut caller = semio_plugin::app::OriginalFixtureCaller::admit().unwrap();
@@ -43,6 +44,7 @@
     #[test]
     fn registered_text_cancel_matches_binding_and_closes_before_ack() {
         use flow_extension_sdk::DrawingKernel;
+        let _guard = super::KERNEL_TEST_LOCK.read().unwrap_or_else(|poisoned| poisoned.into_inner());
         let handle = flow_extension_sdk::with_drawing_kernel(|kernel| Ok(kernel.text(10.0, 20.0, "Grüße 東京 🐈", 14.0, flow_extension_sdk::DrawingFontFamily::NotoEmoji).unwrap())).unwrap();
         let read = format!(r#"{{"kind":"readText","windowId":"window","windowKindId":"generation2d","generation":"10","revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","handle":"{}","cancellationId":"12345"}}"#, handle.as_str());
         let cancel = format!(r#"{{"kind":"readTextCancel","windowId":"window","windowKindId":"generation2d","generation":"10","revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","handle":"{}","cancellationId":"12345"}}"#, handle.as_str());

@@ -21,3 +21,30 @@ describe("encoded image import",()=>{
  for(const input of fixture.refused)test(`refuses ${input.payload}`,()=>{expect(()=>{const job=new DrawingImageImportJob(input);while(!advance(job,1).done){}job.result();}).toThrow();});
  test("cancellation preserves original encoded source",()=>{const input=fixture.cases[0]!.input,saved=structuredClone(input);for(const stop of [0,1,25,100]){const job=new DrawingImageImportJob(input);for(let at=0;at<stop;at++)if(advance(job,1).done)break;job.cancel();expect(()=>advance(job,1)).toThrow();expect(()=>job.result()).toThrow();expect(input).toEqual(saved);}});
 });
+
+import replacement from "../🧫️fixtures/🔁️replace/🔣️.json";
+import {asksForImageReplacement} from "../../🟦️.ts";
+import {rescaleDrawingImageCrop} from "../../../../../🧬️schema/🖼️image/✂️crop/🟦️.ts";
+describe("image replacement",()=>{
+ test("requests follow the schema and the neutral fixture",()=>{
+  const admit=new Ajv({strict:false}).compile(schema);
+  expect(admit(replacement.request)).toBe(true);expect(admit(replacement.admitted)).toBe(true);
+  for(const refused of replacement.refused){expect(admit(refused)).toBe(false);expect(asksForImageReplacement(refused)).toBe(false);}
+  expect(asksForImageReplacement(replacement.request)).toBe(true);expect(asksForImageReplacement(replacement.admitted)).toBe(false);
+ });
+ test("crops keep their relative part",()=>{
+  for(const row of replacement.crops)expect(rescaleDrawingImageCrop(row.crop,row.from as [number,number],row.to as [number,number])).toEqual(row.expected);
+ });
+});
+
+import contents from "../🧫️fixtures/🔎️content/🔣️.json";
+import {imageImportSource} from "../../🟦️.ts";
+describe("image content detection",()=>{
+ for(const row of contents)test(row.name,async()=>{
+  if(row.mime===null){expect(()=>imageImportSource({payload:row.payload})).toThrow("drawing.import.image-choose");return;}
+  const source=imageImportSource({payload:row.payload});
+  expect(source.mime).toBe(row.mime as never);
+  const format=row.mime.slice(6),bytes=Buffer.from(source.data.split(",")[1]!,"base64");
+  expect(format==="png"?(await sharp(bytes).metadata()).format:bytes.subarray(0,3).toString("hex")).toBe(format==="png"?"png":"ffd8ff");
+ });
+});

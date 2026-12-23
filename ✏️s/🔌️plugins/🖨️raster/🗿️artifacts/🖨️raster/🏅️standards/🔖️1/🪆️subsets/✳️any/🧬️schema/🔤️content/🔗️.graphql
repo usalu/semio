@@ -1,0 +1,14 @@
+enum RasterFontFamily { anta kellySlab shareTechMono notoEmoji libertinusSerif }
+enum RasterTextAlignment { left center right }
+type RasterPoint { x: Float! y: Float! }
+type RasterStroke { color: String! width: Float! }
+type RasterRectangle { kind: String! x: Float! y: Float! width: Float! height: Float! }
+type RasterRoundedRectangle { kind: String! x: Float! y: Float! width: Float! height: Float! radius: Float! }
+type RasterEllipse { kind: String! x: Float! y: Float! width: Float! height: Float! }
+type RasterLine { kind: String! x1: Float! y1: Float! x2: Float! y2: Float! }
+type RasterPolygon { kind: String! points: [RasterPoint!]! }
+union RasterShape = RasterRectangle | RasterRoundedRectangle | RasterEllipse | RasterLine | RasterPolygon
+"""🔤️ One text block; `weight` is 400 (regular) or 700 (synthetically emboldened)."""
+type RasterTextContent { kind: String! text: String! fontFamily: RasterFontFamily! size: Float! weight: Int! italic: Boolean! alignment: RasterTextAlignment! color: String! lineHeight: Float! boxWidth: Float }
+type RasterShapeContent { kind: String! shape: RasterShape! fill: String stroke: RasterStroke }
+union RasterLayerContent = RasterTextContent | RasterShapeContent

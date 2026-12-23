@@ -9,11 +9,9 @@ pub fn cluster_explode_hit_rect(node: &DagNodeSpec) -> Option<(f64, f64, f64, f6
     if !matches!(node.kind, DagNodeKind::Cluster { .. }) {
         return None;
     }
-    let hw = node.width * 0.5;
-    let hh = node.height * 0.5;
     let size = DAG_CLUSTER_EXPLODE_HIT_SIZE;
-    let x1 = node.x + hw - DAG_NODE_EDGE_INSET;
-    let y0 = node.y - hh + DAG_NODE_EDGE_INSET;
+    let x1 = node.x + node.width * 0.5 - DAG_NODE_PADDING;
+    let y0 = node.y - node.height * 0.5 + (DAG_HEADER_HEIGHT - size) * 0.5;
     Some((x1 - size, y0, x1, y0 + size))
 }
 
@@ -37,57 +35,34 @@ pub fn slider_track_center(node: &DagNodeSpec) -> Option<(f64, f64)> {
     }
 }
 
-/// 📐️ Horizontal span of the side that carries ports. A one-sided widget keeps its track in that half.
-fn occupied_half_x(node: &DagNodeSpec) -> (f64, f64) {
-    let hw = node.width * 0.5;
-    let left = node.x - hw;
-    let right = node.x + hw;
-    let Some(divider) = computation_column_divider_x(node) else {
-        return (left, right);
-    };
-    let has_inputs = !node.inputs().is_empty();
-    let has_outputs = !node.outputs().is_empty();
-    if has_outputs && !has_inputs {
-        (divider, right)
-    } else if has_inputs && !has_outputs {
-        (left, divider)
-    } else {
-        (left, right)
-    }
+fn control_or_empty(node: &DagNodeSpec) -> (f64, f64, f64, f64) {
+    dag_control_bounds(node).unwrap_or((node.x, node.y, node.x, node.y))
 }
 
 pub fn slider_track_bounds(node: &DagNodeSpec) -> (f64, f64, f64, f64) {
-    let (left, right) = occupied_half_x(node);
-    let pad = DAG_NODE_EDGE_INSET;
-    let track_y = node.y;
-    let hit_h = 8.0;
-    (left + pad, track_y - hit_h * 0.5, right - pad, track_y + hit_h * 0.5)
+    let (x0, y0, x1, y1) = control_or_empty(node);
+    let readout = match &node.kind {
+        DagNodeKind::Slider { min, max, step, .. } => dag_world_text_width(&dag_format_number(*min, *step)).max(dag_world_text_width(&dag_format_number(*max, *step))) + DAG_ICON_GAP,
+        _ => 0.0,
+    };
+    (x0, y0, (x1 - readout).max(x0 + 24.0).min(x1), y1)
 }
 
 pub fn select_control_bounds(node: &DagNodeSpec) -> (f64, f64, f64, f64) {
-    let hw = node.width * 0.5;
-    let hh = node.height * 0.5;
-    (node.x - hw + DAG_NODE_EDGE_INSET, node.y + hh * 0.12, node.x + hw - 10.0, node.y + hh - DAG_NODE_EDGE_INSET)
+    control_or_empty(node)
 }
 
-/// 📐️ Note node size from its text payload.
-pub fn note_widget_size(_text: &str) -> (f64, f64) {
-    (DAG_COMPONENT_WIDTH, DAG_CHANNEL_ROW_HEIGHT)
+/// 📐️ Note node size from its text.
+pub fn note_widget_size(text: &str) -> (f64, f64) {
+    (dag_clamp_node_width(dag_world_text_width(text.lines().next().unwrap_or_default()) + DAG_NODE_PADDING * 2.0), dag_height_for_rows(2))
 }
 
 pub fn preview_content_bounds(node: &DagNodeSpec) -> (f64, f64, f64, f64) {
-    let hw = node.width * 0.5;
-    let hh = node.height * 0.5;
-    let pad = DAG_PREVIEW_PAD;
-    let (left, right) = if matches!(node.kind, DagNodeKind::Preview { .. }) { occupied_half_x(node) } else { (node.x - hw, node.x + hw) };
-    (left + pad, node.y - hh + pad, right - pad, node.y + hh - pad)
+    dag_body_bounds(node, None)
 }
 
 pub fn action_control_bounds(node: &DagNodeSpec) -> (f64, f64, f64, f64) {
-    let hw = node.width * 0.5;
-    let hh = node.height * 0.5;
-    let pad = DAG_NODE_EDGE_INSET;
-    (node.x - hw + pad, node.y + hh * 0.08, node.x + hw - pad, node.y + hh - pad)
+    control_or_empty(node)
 }
 
 pub fn set_slider_value_from_x(node: &mut DagNodeSpec, world_x: f64) -> Option<f64> {

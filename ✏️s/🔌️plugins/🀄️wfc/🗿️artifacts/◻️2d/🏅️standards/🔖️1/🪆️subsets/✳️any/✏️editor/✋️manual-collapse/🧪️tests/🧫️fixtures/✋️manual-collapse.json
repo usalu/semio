@@ -1,0 +1,28 @@
+{
+  "document": {
+    "schema": "s.wfc.wfc2d",
+    "seed": 1,
+    "solver": { "heuristic": "weighted-entropy", "restart": { "kind": "never" }, "maxAttempts": 1 },
+    "slots": [
+      { "id": "a", "x": 0, "y": 0, "width": 1, "height": 1, "pinnedTileId": "wall" },
+      { "id": "b", "x": 1, "y": 0, "width": 1, "height": 1 },
+      { "id": "c", "x": 2, "y": 0, "width": 1, "height": 1, "allowedTileIds": ["door", "roof"] }
+    ],
+    "edges": [],
+    "tiles": [
+      { "id": "door", "weight": 1 },
+      { "id": "roof", "weight": 1 },
+      { "id": "wall", "weight": 2 }
+    ],
+    "rules": []
+  },
+  "cases": [
+    { "name": "pin several, skip the one already there", "action": "pin", "ids": ["b", "a", "missing"], "tile": "wall", "after": { "a": { "pinnedTileId": "wall" }, "b": { "pinnedTileId": "wall" }, "c": { "allowedTileIds": ["door", "roof"] } }, "steps": 1 },
+    { "name": "pinning a barred tile lifts the restriction", "action": "pin", "ids": ["c"], "tile": "wall", "after": { "a": { "pinnedTileId": "wall" }, "b": {}, "c": { "pinnedTileId": "wall" } }, "steps": 2 },
+    { "name": "restrict drops the pin", "action": "restrict", "ids": ["a", "b"], "tiles": ["roof", "door", "roof"], "after": { "a": { "allowedTileIds": ["door", "roof"] }, "b": { "allowedTileIds": ["door", "roof"] }, "c": { "allowedTileIds": ["door", "roof"] } }, "steps": 3 },
+    { "name": "naming every tile lifts the restriction", "action": "restrict", "ids": ["c"], "tiles": ["wall", "roof", "door"], "after": { "a": { "pinnedTileId": "wall" }, "b": {}, "c": {} }, "steps": 1 },
+    { "name": "release clears pins and restrictions", "action": "release", "ids": ["a", "b", "c"], "after": { "a": {}, "b": {}, "c": {} }, "steps": 2 },
+    { "name": "keep everything shown", "action": "keep", "ids": [], "shown": { "a": "wall", "b": "roof", "gone": "door" }, "after": { "a": { "pinnedTileId": "wall" }, "b": { "pinnedTileId": "roof" }, "c": { "allowedTileIds": ["door", "roof"] } }, "steps": 1 },
+    { "name": "keep a selection only", "action": "keep", "ids": ["c"], "shown": { "b": "roof", "c": "door" }, "after": { "a": { "pinnedTileId": "wall" }, "b": {}, "c": { "pinnedTileId": "door", "allowedTileIds": ["door", "roof"] } }, "steps": 1 }
+  ]
+}

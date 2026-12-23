@@ -425,7 +425,7 @@ async function hashLocalV1(source:string,signal?:AbortSignal,alive?:()=>void):Pr
  return {sha256:hash.digest("hex"),bytes,stable:before.size===after.size&&before.mtimeMs===after.mtimeMs&&bytes===after.size};
 }
 
-/** 🛢️ Stores a file as an immutable blob in one pass and returns its sha256 (the name comes from the bytes that were written, so name and content cannot differ): the source is read once, staged in `tmp` while hashing, fsynced, then renamed to its name, or dropped when that blob already exists. With `known` (the hash a caller already holds) a blob that exists is not read at all, and a source whose bytes hash differently is reported unstable. A read-only source is published too. `stable` false means the source changed while it was read and nothing was stored. `alive` is called at every chunk that is copied, flushed or verified, so a caller can tell a slow upload from a stalled store. A source of at least `largeBlobBytesV1` without `known` is hashed locally first: when the store already holds that blob (a pack another machine uploaded and this one republishes after a state reset), nothing is staged or copied. */
+/** 🛢️ Stores a file as an immutable blob in one pass and returns its sha256 (the name comes from the bytes that were written, so name and content cannot differ): the source is read once, staged in `tmp` while hashing, fsynced, then renamed to its name, or dropped when that blob already exists. With `known` (the hash a caller already holds) a blob that exists is not read at all, and a source whose bytes hash differently is reported unstable. A read-only source is published too. `stable` false means the source changed while it was read and nothing was stored. `alive` is called at every chunk that is copied, flushed or verified, so a caller can tell a slow upload from a stalled store. A source without `known` is hashed locally first: when the store already holds that blob, nothing is staged or copied. */
 export async function storeBlobV1(storeRoot:string,originId:string,source:string,options:Readonly<{known?:Readonly<{sha256:string;bytes:number}>;signal?:AbortSignal;progress?:(done:number,total:number)=>void;alive?:()=>void}>={}):Promise<Readonly<{sha256:string;bytes:number;stable:boolean;created:boolean}>>{
  requireOriginIdV1(originId);
  const {tmp}=storePathsV1(storeRoot),{known}=options;
@@ -435,7 +435,7 @@ export async function storeBlobV1(storeRoot:string,originId:string,source:string
  }
  if(known===undefined){
   const info=await stat(source).catch(()=>undefined);
-  if(info!==undefined&&info.isFile()&&info.size>=largeBlobBytesV1){
+  if(info!==undefined&&info.isFile()){
    const local=await hashLocalV1(source,options.signal,options.alive);
    if(local.stable){
     const target=blobPathV1(storeRoot,local.sha256);

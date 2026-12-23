@@ -5,11 +5,23 @@
   "title": "BimConfig",
   "type": "object",
   "additionalProperties": false,
-  "required": ["toolOptions"],
+  "required": ["toolOptions", "enteredGroup", "concealing"],
   "properties": {
-    "toolOptions": { "type": "array", "items": { "$ref": "#/definitions/ToolOption" }, "x-semio-state": "config" }
+    "toolOptions": { "type": "array", "items": { "$ref": "#/definitions/ToolOption" }, "x-semio-state": "config" },
+    "enteredGroup": { "type": "string", "x-semio-state": "config" },
+    "concealing": { "type": "array", "items": { "$ref": "#/definitions/WindowConcealment" }, "x-semio-state": "config" }
   },
   "definitions": {
+    "WindowConcealment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["window", "hidden", "isolated"],
+      "properties": {
+        "window": { "type": "string", "x-semio-state": "config" },
+        "hidden": { "type": "array", "items": { "type": "string" }, "x-semio-state": "config" },
+        "isolated": { "type": "array", "items": { "type": "string" }, "x-semio-state": "config" }
+      }
+    },
     "ToolOption": {
       "type": "object",
       "additionalProperties": false,

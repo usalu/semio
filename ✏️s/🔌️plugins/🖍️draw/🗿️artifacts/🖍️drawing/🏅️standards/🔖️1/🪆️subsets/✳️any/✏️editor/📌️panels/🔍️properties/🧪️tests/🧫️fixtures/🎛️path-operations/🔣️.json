@@ -1,0 +1,186 @@
+{
+ "stroke": {
+  "color": [
+   0,
+   0,
+   0,
+   1
+  ],
+  "width": 2,
+  "cap": "butt",
+  "join": "miter"
+ },
+ "cases": [
+  {
+   "name": "stroked shape",
+   "layers": [
+    {
+     "kind": "shape",
+     "stroke": true
+    }
+   ],
+   "sections": {
+    "path-operations": [
+     "outlineStroke"
+    ],
+    "offset": [
+     "offset.distance",
+     "offset.join",
+     "offset.apply"
+    ],
+    "boolean": []
+   }
+  },
+  {
+   "name": "shape without stroke",
+   "layers": [
+    {
+     "kind": "shape"
+    }
+   ],
+   "sections": {
+    "path-operations": [],
+    "offset": [
+     "offset.distance",
+     "offset.join",
+     "offset.apply"
+    ],
+    "boolean": []
+   }
+  },
+  {
+   "name": "text",
+   "layers": [
+    {
+     "kind": "text",
+     "stroke": true
+    }
+   ],
+   "sections": {
+    "path-operations": [
+     "outlineStroke"
+    ],
+    "offset": [],
+    "boolean": []
+   }
+  },
+  {
+   "name": "boolean layer",
+   "layers": [
+    {
+     "kind": "boolean"
+    }
+   ],
+   "sections": {
+    "path-operations": [
+     "flattenBoolean"
+    ],
+    "offset": [],
+    "boolean": []
+   }
+  },
+  {
+   "name": "locked",
+   "layers": [
+    {
+     "kind": "shape",
+     "stroke": true,
+     "locked": true
+    }
+   ],
+   "sections": {
+    "path-operations": [],
+    "offset": [],
+    "boolean": []
+   }
+  },
+  {
+   "name": "two shapes",
+   "layers": [
+    {
+     "kind": "shape"
+    },
+    {
+     "kind": "shape"
+    }
+   ],
+   "sections": {
+    "path-operations": [],
+    "offset": [
+     "offset.distance",
+     "offset.join",
+     "offset.apply"
+    ],
+    "boolean": [
+     "boolean.union",
+     "boolean.difference",
+     "boolean.intersection",
+     "boolean.xor"
+    ]
+   }
+  },
+  {
+   "name": "offset preview",
+   "layers": [
+    {
+     "kind": "shape"
+    },
+    {
+     "kind": "shape"
+    }
+   ],
+   "sections": {
+    "path-operations": [],
+    "offset": [
+     "offset.distance",
+     "offset.join",
+     "offset.apply",
+     "offset.cancel"
+    ],
+    "boolean": [
+     "boolean.union",
+     "boolean.difference",
+     "boolean.intersection",
+     "boolean.xor"
+    ]
+   },
+   "preview": {
+    "operation": "offset",
+    "distance": -4,
+    "join": "round"
+   }
+  },
+  {
+   "name": "union preview",
+   "layers": [
+    {
+     "kind": "shape"
+    },
+    {
+     "kind": "shape"
+    }
+   ],
+   "sections": {
+    "path-operations": [],
+    "offset": [
+     "offset.distance",
+     "offset.join",
+     "offset.apply"
+    ],
+    "boolean": [
+     "boolean.union",
+     "boolean.difference",
+     "boolean.intersection",
+     "boolean.xor",
+     "boolean.apply",
+     "boolean.cancel"
+    ]
+   },
+   "preview": {
+    "operation": "union",
+    "distance": 10,
+    "join": "miter"
+   }
+  }
+ ]
+}

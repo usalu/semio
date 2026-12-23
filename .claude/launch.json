@@ -156,6 +156,20 @@
       "port": 6063
     },
     {
+      "name": "draw-react-source-cut",
+      "runtimeExecutable": "repo",
+      "runtimeArgs": [
+        "./📜️script.ts",
+        "dev",
+        "playground",
+        "draw",
+        "react",
+        "prototype",
+        "--source-cut"
+      ],
+      "port": 6064
+    },
+    {
       "name": "draw-react-native",
       "runtimeExecutable": "sh",
       "runtimeArgs": [
@@ -182,6 +196,14 @@
       "runtimeArgs": [
         "-c",
         "cd /Users/ueli/Documents/semio && SEMIO_DEV_STALE_COMPONENT_POLICY=serve SEMIO_VITE_HMR=0 SEMIO_LANGUAGE=en exec repo ./📜️script.ts dev playground layout react prototype"
+      ],
+      "port": 6079
+    },
+    {
+      "name": "layout-react-copy",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/LAYOUT-CARD-EXTENSIONS/serve-app.sh"
       ],
       "port": 6079
     },
@@ -244,6 +266,15 @@
         "--language=en"
       ],
       "port": 6045
+    },
+    {
+      "name": "note-react-agent",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/COMPLETE-SEMIO-MCP-CONTROL-OF-EVERY-ARTIFACT-EDITOR/page.mjs",
+        "serve"
+      ],
+      "port": 6080
     }
   ]
 }

@@ -6,12 +6,40 @@ impl FlowHost {
     /// 🌳️ Recomputes widget positions from the current graph using layered tree layout.
     pub fn reorganize(&mut self,opts:&DagLayoutOptions,control:&mut semio_os_infinite::board::schema::layout::LayoutControl<'_>)->Result<(),FlowCoreError>{
         let mut dag=DagHost::from_host_snapshot_without_layout(self.build_dag_host_snapshot_v1());dag.viewport.canvas_theme=self.dag.viewport.canvas_theme;
-        dag.graph.reorganize(opts,control)?;self.begin_change();self.dag=dag;self.sync_from_dag();
+        dag.viewport.reduced_motion=self.dag.viewport.reduced_motion;dag.graph.scene.locale=self.dag.graph.scene.locale.clone();
+        dag.graph.reorganize(opts,control)?;self.begin_change();self.dag=dag;self.refresh_node_facts();self.sync_from_dag();
         let placed: Vec<String> = self.host_snapshot.layout.keys().cloned().collect();
         let moved = self.layout_leaf(placed.iter().map(String::as_str));
         self.note_leaves(moved);
         self.checked_change()?;
         Ok(())
+    }
+
+    /// 🌳️ Lays out the selected widgets among themselves and leaves the others where they are.
+    pub fn reorganize_selection(&mut self,opts:&DagLayoutOptions,control:&mut semio_os_infinite::board::schema::layout::LayoutControl<'_>)->Result<(),FlowCoreError>{
+        self.begin_change();
+        self.interaction_revision = self.interaction_revision.wrapping_add(1);
+        let baseline = self.dag.graph.node_positions();
+        if self.dag.graph.reorganize_selection(opts,control)?>0{
+            if self.dag.graph.journal_moves_since(&dag::dag_drag_gesture_id(self.interaction_revision), &baseline).is_err() {
+                self.dag.graph.restore_node_positions(&baseline);
+                self.sync_from_dag();
+            } else {
+                self.sync_from_dag();
+                let arranged = self.dag.graph.selected_node_ids();
+                let moved = self.layout_leaf(arranged.iter().map(String::as_str));
+                self.note_leaves(moved);
+            }
+        }
+        self.checked_change()?;
+        Ok(())
+    }
+
+    /// 🪟️ The eased camera move that brings the selection out from under the floating controls, given as a JSON list of surface rectangles `[x0, y0, x1, y1]`; `null` when nothing covers it.
+    pub fn view_shift_clearing_json(&self, obscured_json: &str) -> String {
+        let rects: Vec<Vec<f64>> = semio_framework_pack_json::from_json_str(obscured_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default();
+        let obscured: Vec<[f64; 4]> = rects.iter().filter_map(|rect| <[f64; 4]>::try_from(rect.as_slice()).ok()).collect();
+        self.dag.graph.view_shift_clearing(&self.dag.viewport, &obscured).map_or_else(|| "null".to_string(), |shift| format!("{{\"x\":{},\"y\":{},\"zoom\":{},\"durationMs\":{}}}", shift.to.0, shift.to.1, shift.zoom, shift.duration_ms))
     }
 
     #[allow(
@@ -57,6 +85,11 @@ impl FlowHost {
 
     pub fn widget_drag_active(&self) -> bool {
         self.dag.pointer.widget_drag_active()
+    }
+
+    /// 🪢️ The new wire last released where there was nothing, as `semio.dag.wire-drop/v1`; `null` when there is none.
+    pub fn take_wire_drop_json(&mut self) -> String {
+        self.dag.pointer.take_wire_drop_json().unwrap_or_else(|| "null".to_string())
     }
 
     pub fn pointer_up_screen(&mut self, sx: f64, sy: f64, shift: bool, ctrl_or_meta: bool, alt: bool) {

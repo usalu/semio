@@ -11,33 +11,31 @@ use semio_os_store_canonical_json::{ArtifactCanonicalRecordDigest,ArtifactCanoni
 use semio_framework_hash::Sha256;
 use semio_framework_pack_json::ArtifactCanonicalJsonTree;
 
-pub struct NativeEditDigest{record:ArtifactCanonicalRecordDigest,chains:[[u8;32];3],lane:usize,row:usize,phase:u8,offset:usize,hash:Sha256,result:Option<[u8;32]>}
+pub struct NativeEditDigest{record:ArtifactCanonicalRecordDigest,chains:[[u8;32];2],lane:usize,row:usize,phase:u8,offset:usize,hash:Sha256,result:Option<[u8;32]>}
 /// 🎟️ The most framed digest bytes one edit digest unit hashes inside its 64-byte demand.
 pub(crate) const NATIVE_EDIT_DIGEST_UNIT_BYTES:usize=64;
-impl Default for NativeEditDigest{fn default()->Self{Self{record:Default::default(),chains:[[0;32];3],lane:0,row:0,phase:0,offset:0,hash:Sha256::new(),result:None}}}
+impl Default for NativeEditDigest{fn default()->Self{Self{record:Default::default(),chains:[[0;32];2],lane:0,row:0,phase:0,offset:0,hash:Sha256::new(),result:None}}}
 pub(crate) fn framed_byte(domain:&[u8],parts:&[&[u8]],mut at:usize)->Option<u8>{
  for bytes in [b"semio.artifact.cursor.v2".as_slice(),&(domain.len()as u64).to_be_bytes(),domain]{if at<bytes.len(){return Some(bytes[at])}at-=bytes.len()}
  for part in parts{let length=(part.len()as u64).to_be_bytes();for bytes in [length.as_slice(),*part]{if at<bytes.len(){return Some(bytes[at])}at-=bytes.len()}}None
 }
 impl NativeEditDigest{
  pub fn digest(&self)->Option<[u8;32]>{self.result}
- pub fn advance<M:ArtifactCanonicalJsonTree>(&mut self,edit:&Edit<M>,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress>{self.advance_with_inverse(edit,&edit.inverse,grant)}
- /// 🪟️ Hashes the actual staged inverse while every other field remains borrowed from the same original edit.
- pub fn advance_with_inverse<M:ArtifactCanonicalJsonTree>(&mut self,edit:&Edit<M>,inverse:&semio_framework_value_persistent::list::PagedList<M,{usize::MAX}>,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress>{
+ pub fn advance<M:ArtifactCanonicalJsonTree>(&mut self,edit:&Edit<M>,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress>{
   let mut work=0;let result=(||{
   if self.result.is_some(){return Ok(Default::default())}
   if self.phase==0{
-   if edit.forwards.len()<=1{let turn=self.record.advance(&OriginalEditView{edit,inverse},b"edit",edit.id.as_bytes(),grant);work=turn.work;let receipt=turn.result?.progress();self.result=self.record.digest();return Ok(receipt)}
-   let length=match self.lane{0=>edit.forwards.len(),1=>inverse.len(),_=>edit.mutation_meta.len()};
-   if self.row==length{let d=RetirementDemand{copy_bytes:2*size_of::<usize>(),depth:1,..Default::default()};if !permits(grant,d){return Ok(Default::default())}work=1;self.lane+=1;self.row=0;if self.lane==3{self.phase=1}return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})}
+   if edit.forwards.len()<=1{let turn=self.record.advance(ArtifactCanonicalTreeSource::view(edit),b"edit",edit.id.as_bytes(),grant);work=turn.work;let receipt=turn.result?.progress();self.result=self.record.digest();return Ok(receipt)}
+   let length=match self.lane{0=>edit.forwards.len(),_=>edit.mutation_meta.len()};
+   if self.row==length{let d=RetirementDemand{copy_bytes:2*size_of::<usize>(),depth:1,..Default::default()};if !permits(grant,d){return Ok(Default::default())}work=1;self.lane+=1;self.row=0;if self.lane==2{self.phase=1}return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})}
    if let Some(digest)=self.record.digest(){let d=RetirementDemand{copy_bytes:size_of::<ArtifactCanonicalRecordDigest>()+32+size_of::<usize>(),depth:1,..Default::default()};if !permits(grant,d){return Ok(Default::default())}work=1;self.chains[self.lane]=digest;self.row+=1;self.record=Default::default();return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})}
-   let prefix=&self.chains[self.lane];let turn=match self.lane{0=>self.record.advance(ArtifactCanonicalTreeSource::view(&edit.forwards[self.row]),b"edit-forward",prefix,grant),1=>self.record.advance(ArtifactCanonicalTreeSource::view(&inverse[self.row]),b"edit-inverse",prefix,grant),_=>self.record.advance(ArtifactCanonicalTreeSource::view(&edit.mutation_meta[self.row]),b"edit-meta",prefix,grant)};work=turn.work;return Ok(turn.result?.progress())
+   let prefix=&self.chains[self.lane];let turn=match self.lane{0=>self.record.advance(ArtifactCanonicalTreeSource::view(&edit.forwards[self.row]),b"edit-forward",prefix,grant),_=>self.record.advance(ArtifactCanonicalTreeSource::view(&edit.mutation_meta[self.row]),b"edit-meta",prefix,grant)};work=turn.work;return Ok(turn.result?.progress())
   }
   let demand=RetirementDemand{copy_bytes:64,depth:1,..Default::default()};if !permits(grant,demand){return Ok(Default::default())}work=1;
-  let actor=[u8::from(edit.actor.is_some())];let finished=[u8::from(edit.finished_at.is_some())];let forwards=(edit.forwards.len()as u64).to_be_bytes();let inverse=(inverse.len()as u64).to_be_bytes();let meta=(edit.mutation_meta.len()as u64).to_be_bytes();let line=[u8::from(edit.line.is_some())];
+  let actor=[u8::from(edit.actor.is_some())];let finished=[u8::from(edit.finished_at.is_some())];let forwards=(edit.forwards.len()as u64).to_be_bytes();let meta=(edit.mutation_meta.len()as u64).to_be_bytes();let line=[u8::from(edit.line.is_some())];
   for _ in 0..NATIVE_EDIT_DIGEST_UNIT_BYTES{
   let current=self.chains[0];let byte=match self.phase{
-   1=>framed_byte(b"edit-chained",&[edit.id.as_bytes(),&actor,edit.actor.as_deref().unwrap_or_default().as_bytes(),edit.started_at.as_bytes(),&finished,edit.finished_at.as_deref().unwrap_or_default().as_bytes(),&forwards,&self.chains[0],&inverse,&self.chains[1],&meta,&self.chains[2]],self.offset),
+   1=>framed_byte(b"edit-chained",&[edit.id.as_bytes(),&actor,edit.actor.as_deref().unwrap_or_default().as_bytes(),edit.started_at.as_bytes(),&finished,edit.finished_at.as_deref().unwrap_or_default().as_bytes(),&forwards,&self.chains[0],&meta,&self.chains[1]],self.offset),
    2=>framed_byte(b"edit-verb",&[&current,edit.verb.as_deref().unwrap_or_default().as_bytes()],self.offset),
    _=>framed_byte(b"edit-line",&[&current,&line,edit.line.as_deref().unwrap_or_default().as_bytes()],self.offset),
   };
@@ -72,7 +70,3 @@ impl NativeEffectiveDigest{
   })();semio_framework_value::RetainedWorkOutcome{result,work}
  }
 }
-
-struct OriginalEditView<'a,M>{edit:&'a Edit<M>,inverse:&'a semio_framework_value_persistent::list::PagedList<M,{usize::MAX}>}
-impl<M:ArtifactCanonicalJsonTree> OriginalEditView<'_,M>{fn descend(&self,path:&[usize])->Result<&dyn ArtifactCanonicalJsonTree,ValueError>{let inverse_ordinal=2+usize::from(self.edit.actor.is_some());let(mut node,rest):(&dyn ArtifactCanonicalJsonTree,&[usize])=if path.first()==Some(&inverse_ordinal){(self.inverse,&path[1..])}else{(self.edit,path)};for ordinal in rest{node=node.canonical_tree_child(*ordinal)?;}Ok(node)}}
-impl<M:ArtifactCanonicalJsonTree> semio_os_store_canonical_json::ArtifactCanonicalJson for OriginalEditView<'_,M>{fn canonical_json_node(&self,path:&[usize])->Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>,ValueError>{self.descend(path)?.canonical_tree_node()}fn canonical_json_key(&self,path:&[usize],index:usize)->Result<semio_framework_pack_json::ArtifactCanonicalJsonText<'_>,ValueError>{self.descend(path)?.canonical_tree_key(index)}}

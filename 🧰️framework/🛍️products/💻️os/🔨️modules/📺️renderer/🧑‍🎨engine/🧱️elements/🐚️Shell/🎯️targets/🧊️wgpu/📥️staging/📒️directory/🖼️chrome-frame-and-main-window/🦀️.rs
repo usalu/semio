@@ -11,7 +11,7 @@ impl DirectoryState {
     /// active utility of the board under the pointer, React's `publishLocalActiveToolV1`.
     pub fn board_presence_views(&self, surfaces: &SurfaceState) -> (Vec<PresenceWindowView>, Option<String>) {
         let mut active_tool = None;
-        let views = surfaces
+        let mut views: Vec<PresenceWindowView> = surfaces
             .board2d_states
             .iter()
             .filter_map(|(host_id, surface)| {
@@ -23,6 +23,10 @@ impl DirectoryState {
                 Some(view)
             })
             .collect();
+        views.extend(semio_renderer_wgpu_host_base::canvas_surfaces::canvas_surfaces().into_iter().map(|surface| {
+            let [x, y, w, h] = surface.bounds;
+            semio_renderer_wgpu_hub_workspace::canvas_presence::board_presence_view(&surface.window_id, Rect::new(x, y, w, h), surface.camera, self.presence_pointer)
+        }));
         (views, active_tool)
     }
 
@@ -31,6 +35,12 @@ impl DirectoryState {
     /// React's `CanvasPresenceOverlayV1`). Nothing before the hub named this connection's own actor.
     pub fn board_peer_overlays(&self, surfaces: &SurfaceState) -> Vec<(Rect, semio_renderer_wgpu_hub_workspace::canvas_presence::BoardPeerOverlays)> {
         let Some((actor, color)) = self.presence_self.as_ref() else { return Vec::new() };
+        let canvases = semio_renderer_wgpu_host_base::canvas_surfaces::canvas_surfaces().into_iter().filter_map(|surface| {
+            let [x, y, w, h] = surface.bounds;
+            let bounds = Rect::new(x, y, w, h);
+            let overlays = semio_renderer_wgpu_hub_workspace::canvas_presence::board_peer_overlays(&self.presence_peers, &surface.window_id, bounds, surface.camera, actor, *color, &format!("canvas/{}", surface.window_id));
+            (!overlays.cursors.is_empty() || !overlays.marks.is_empty()).then_some((bounds, overlays))
+        });
         surfaces.board2d_states
             .iter()
             .filter_map(|(host_id, surface)| {
@@ -38,6 +48,7 @@ impl DirectoryState {
                 let overlays = semio_renderer_wgpu_hub_workspace::canvas_presence::board_peer_overlays(&self.presence_peers, &surface.window_id, surface.bounds, camera, actor, *color, &format!("board/{}", surface.window_id));
                 (!overlays.cursors.is_empty() || !overlays.marks.is_empty()).then_some((surface.bounds, overlays))
             })
+            .chain(canvases)
             .collect()
     }
 }

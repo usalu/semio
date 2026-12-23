@@ -12,7 +12,7 @@ export class EditableSvgPathCursor {
   return this.index===this.commands.length;
  }
  private push(command:PathCommand):void{
-  if(!this.segments.length&&command.cmd!=="moveTo")throw Error("SVG path must start with a move");
+  if(!this.segments.length&&command.cmd!=="moveTo")throw Error("drawing.import.svg-path-must-start-with-a-move");
   if(this.closed&&command.cmd!=="moveTo")this.segments.push({kind:"move",to:[...this.current]});
   const current=this.current,point=(x:number,y:number,relative:boolean):[number,number]=>relative?[current[0]+x,current[1]+y]:[x,y];let segment:PathGeometrySegment,nextCubic:[number,number]|null=null,nextQuad:[number,number]|null=null;
   switch(command.cmd){
@@ -24,7 +24,7 @@ export class EditableSvgPathCursor {
    case "smoothCurveTo":{const ctrl2=point(command.x2,command.y2,command.relative);nextCubic=ctrl2;segment={kind:"cubic",ctrl1:this.cubic?[2*current[0]-this.cubic[0],2*current[1]-this.cubic[1]]:[...current],ctrl2,to:point(command.x,command.y,command.relative)};break;}
    case "quadraticCurveTo":{const ctrl=point(command.x1,command.y1,command.relative);nextQuad=ctrl;segment={kind:"quad",ctrl,to:point(command.x,command.y,command.relative)};break;}
    case "smoothQuadraticCurveTo":{const ctrl:[number,number]=this.quad?[2*current[0]-this.quad[0],2*current[1]-this.quad[1]]:[...current];nextQuad=ctrl;segment={kind:"quad",ctrl,to:point(command.x,command.y,command.relative)};break;}
-   case "arc":if(command.rx<0||command.ry<0)throw Error("Negative SVG arc radius");segment={kind:"arc",rx:command.rx,ry:command.ry,rotation:command.xAxisRotation,largeArc:command.largeArc,sweep:command.sweep,to:point(command.x,command.y,command.relative)};break;
+   case "arc":if(command.rx<0||command.ry<0)throw Error("drawing.import.negative-svg-arc-radius");segment={kind:"arc",rx:command.rx,ry:command.ry,rotation:command.xAxisRotation,largeArc:command.largeArc,sweep:command.sweep,to:point(command.x,command.y,command.relative)};break;
    case "closePath":segment={kind:"close"};break;
   }
   segment=parsePathGeometrySegment(segment);this.current=segment.kind==="close"?[...this.start]:[...segment.to];if(segment.kind==="move")this.start=[...this.current];this.cubic=nextCubic;this.quad=nextQuad;this.closed=segment.kind==="close";this.segments.push(segment);

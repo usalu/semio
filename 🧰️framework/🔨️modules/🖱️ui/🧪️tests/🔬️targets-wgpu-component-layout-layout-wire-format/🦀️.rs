@@ -221,7 +221,7 @@ mod layout_wire_format_tests {
             control: Some(WindowEngagementControl::Slider { id: Some("sl1".into()), label: None, value: 1.0, min: 0.0, max: 2.0, step: None, unit: None, disabled: None, on_change: None, on_commit: None }),
             controls: None,
             status: Some(vec![WindowEngagementStatus { id: "st1".into(), text: "Ready".into() }]),
-            possible_engagements: Some(vec![WindowEngagementPossible { id: "pe1".into(), label: "Possible".into(), detail: None, action: None }]),
+            possible_engagements: Some(vec![WindowEngagementPossible { id: "pe1".into(), label: "Possible".into(), detail: None, shortcut: None, action: None }]),
             requested_utility: Some(WindowEngagementUtilityRequest { utility: "select".into(), revision: 3 }),
         };
         let json = serde_json::to_string(&engagement).unwrap();

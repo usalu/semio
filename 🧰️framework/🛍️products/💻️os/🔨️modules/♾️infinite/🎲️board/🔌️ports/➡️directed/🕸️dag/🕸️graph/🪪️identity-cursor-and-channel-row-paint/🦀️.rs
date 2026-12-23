@@ -7,10 +7,10 @@ pub struct IdentityCursor{pub candidate:usize,pub byte:usize}
 
 impl IdentityCursor{
  pub fn step(&mut self,graph: &DagGraphState,target:Identity<'_>,domain:usize,node:Option<u64>)->IdentityStep{
-  let count=match domain{0=>graph.host_snapshot.nodes.len(),1=>graph.host_snapshot.edges.len(),2=>graph.handle_key_map.len(),_=>node.and_then(|id|graph.host_snapshot.nodes.get((id-1)as usize)).map_or(0,|node|node.inputs().len())};
+  let count=match domain{0=>graph.host_snapshot.nodes.len(),1=>graph.host_snapshot.edges.len(),2=>graph.scene.next_id as usize,_=>node.and_then(|id|graph.node_id_map.get(&id)).and_then(|&idx|graph.host_snapshot.nodes.get(idx)).map_or(0,|node|node.inputs().len())};
   if self.candidate==count{return IdentityStep::Missing}
-  let id=match domain{0=>self.candidate as u64+1,1=>graph.edge_engine_ids.get(self.candidate).and_then(|id|*id).unwrap_or(0),2=>self.candidate as u64+10,_=>self.candidate as u64};
-  let candidate=match domain{0=>graph.host_snapshot.nodes.get(self.candidate).filter(|_|graph.node_id_map.get(&id)==Some(&self.candidate)).map(|node|node.id.as_str()),1=>graph.host_snapshot.edges.get(self.candidate).filter(|_|id!=0).map(|edge|edge.id.as_str()),2=>graph.handle_key_map.get(&id).filter(|_|graph.engine.handles.contains_key(&id)).map(String::as_str),_=>node.and_then(|id|graph.host_snapshot.nodes.get((id-1)as usize)).and_then(|node|node.inputs().get(self.candidate)).map(|port|port.id.as_str())};
+  let id=match domain{0=>graph.engine_node_id_for_index(self.candidate).unwrap_or(0),1=>graph.edge_engine_ids.get(self.candidate).and_then(|id|*id).unwrap_or(0),_=>self.candidate as u64};
+  let candidate=match domain{0=>graph.host_snapshot.nodes.get(self.candidate).filter(|_|graph.node_id_map.get(&id)==Some(&self.candidate)).map(|node|node.id.as_str()),1=>graph.host_snapshot.edges.get(self.candidate).filter(|_|id!=0).map(|edge|edge.id.as_str()),2=>graph.handle_key_map.get(&id).filter(|_|graph.engine.handles.contains_key(&id)).map(String::as_str),_=>node.and_then(|id|graph.node_id_map.get(&id)).and_then(|&idx|graph.host_snapshot.nodes.get(idx)).and_then(|node|node.inputs().get(self.candidate)).map(|port|port.id.as_str())};
   let Some(candidate)=candidate else{self.candidate+=1;self.byte=0;return IdentityStep::Progress};
   if candidate.len()!=target.len()||candidate.as_bytes().get(self.byte).copied()!=target.byte(self.byte){self.candidate+=1;self.byte=0;return IdentityStep::Progress}
   if self.byte==target.len(){return IdentityStep::Resolved(id)}self.byte+=1;IdentityStep::Progress
@@ -117,17 +117,4 @@ impl DagGraphState {
         }
     }
 
-    /// 📐️ Center divider and channel-row chrome for a one-sided or two-sided widget.
-    #[allow(clippy::too_many_arguments, reason = "internal rendering helper takes scene/camera/viewport/geometry/color context flatly, matching this crate's paint_* convention")]
-    pub fn paint_sided_widget_columns(&self, scene: &mut canvas::Scene, aff: &canvas::Affine, lod: DagDrawLod, node: &DagNodeSpec, theme: &CanvasPalette, chrome: &DagNodePaintChrome, chrome_stroke: f64, internal_stroke: canvas::Color, body_stroke: canvas::Color, label_fill: canvas::Color) {
-        if !lod.shows_computation_layout() {
-            return;
-        }
-        let channel_row_pick = lod.uses_channel_row_pick();
-        if channel_row_pick {
-            self.paint_computation_channel_row_highlights(scene, aff, node, theme, chrome.is_dimmed);
-        }
-        paint_computation_column_divider(scene, *aff, node, chrome_stroke, internal_stroke);
-        self.paint_computation_channel_row_dividers(scene, *aff, node, chrome_stroke, internal_stroke, body_stroke, label_fill, channel_row_pick);
-    }
 }

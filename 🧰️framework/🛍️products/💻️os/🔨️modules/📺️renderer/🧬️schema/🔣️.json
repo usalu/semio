@@ -716,7 +716,8 @@
         "severity",
         "message",
         "scope",
-        "retryable"
+        "retryable",
+        "retainedProgress"
       ],
       "properties": {
         "origin": {
@@ -747,6 +748,34 @@
         },
         "retryable": {
           "type": "boolean"
+        },
+        "retainedProgress": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "copiedItems",
+            "copiedBytes",
+            "retainedCapacityBytes",
+            "releasedBytes"
+          ],
+          "properties": {
+            "copiedItems": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "copiedBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "retainedCapacityBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "releasedBytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       }
     },

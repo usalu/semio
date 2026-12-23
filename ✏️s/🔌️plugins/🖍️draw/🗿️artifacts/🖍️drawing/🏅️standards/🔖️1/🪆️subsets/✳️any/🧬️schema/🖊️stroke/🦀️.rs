@@ -11,7 +11,7 @@ impl StrokeCap {
         match self { Self::Butt => "butt", Self::Round => "round", Self::Square => "square" }
     }
     pub fn parse(value: &str) -> Result<Self, &'static str> {
-        match value { "butt" => Ok(Self::Butt), "round" => Ok(Self::Round), "square" => Ok(Self::Square), _ => Err("Invalid stroke cap") }
+        match value { "butt" => Ok(Self::Butt), "round" => Ok(Self::Round), "square" => Ok(Self::Square), _ => Err("drawing.stroke.invalid-stroke-cap") }
     }
 }
 
@@ -27,10 +27,49 @@ impl StrokeJoin {
         match self { Self::Miter => "miter", Self::Round => "round", Self::Bevel => "bevel" }
     }
     pub fn parse(value: &str) -> Result<Self, &'static str> {
-        match value { "miter" => Ok(Self::Miter), "round" => Ok(Self::Round), "bevel" => Ok(Self::Bevel), _ => Err("Invalid stroke join") }
+        match value { "miter" => Ok(Self::Miter), "round" => Ok(Self::Round), "bevel" => Ok(Self::Bevel), _ => Err("drawing.stroke.invalid-stroke-join") }
     }
 }
 
+
+/// 📐️ Miter limit of a stroke without an authored one, equal to the SVG default.
+pub const DEFAULT_MITER_LIMIT: f64 = 4.0;
+/// 📏️ Largest authored miter limit admitted by the stroke outline kernel.
+pub const MAX_MITER_LIMIT: f64 = 1000.0;
+
+/// 🎯️ Where a closed contour carries its stroke; an absent alignment is centred, and open contours are always centred.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner=semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
+#[value(rename_all = "camelCase")]
+#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
+pub enum StrokeAlignment { Inside, Outside }
+
+impl StrokeAlignment {
+    pub const fn as_str(self) -> &'static str {
+        match self { Self::Inside => "inside", Self::Outside => "outside" }
+    }
+    pub fn parse(value: &str) -> Result<Self, &'static str> {
+        match value { "inside" => Ok(Self::Inside), "outside" => Ok(Self::Outside), _ => Err("drawing.stroke.invalid-stroke-join") }
+    }
+}
+
+/// 🏹️ Decoration on an end of an open contour; an absent arrowhead leaves the plain cap.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner=semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "testkit"), derive(serde::Serialize, serde::Deserialize))]
+#[value(rename_all = "camelCase")]
+#[cfg_attr(any(test, feature = "testkit"), serde(rename_all = "camelCase"))]
+pub enum StrokeArrowhead { Arrow, Triangle, Circle, Square, Bar }
+
+impl StrokeArrowhead {
+    pub const fn as_str(self) -> &'static str {
+        match self { Self::Arrow => "arrow", Self::Triangle => "triangle", Self::Circle => "circle", Self::Square => "square", Self::Bar => "bar" }
+    }
+    pub fn parse(value: &str) -> Result<Self, &'static str> {
+        match value { "arrow" => Ok(Self::Arrow), "triangle" => Ok(Self::Triangle), "circle" => Ok(Self::Circle), "square" => Ok(Self::Square), "bar" => Ok(Self::Bar), _ => Err("drawing.stroke.invalid-stroke-cap") }
+    }
+}
 
 #[cfg(test)]
 mod tests {

@@ -12,16 +12,16 @@ export function ungroup(source:readonly UngroupLayer[],ids:readonly string[]):{l
   function inspect(layers:readonly UngroupLayer[],locked=false) {
     for(const layer of layers) {
       if(wanted.has(layer.id)) {
-        if(layer.kind!=="group" || !layer.children) throw new Error("Select groups to ungroup");
-        if(locked || layer.locked) throw new Error("Unlock selected groups before ungrouping");
-        if(layer.isolation===true || layer.opacity!==1 || layer.blendMode!=="normal") throw new Error("Group compositing must be resolved before ungrouping");
+        if(layer.kind!=="group" || !layer.children) throw new Error("drawing.group.ungroup");
+        if(locked || layer.locked) throw new Error("drawing.group.unlock");
+        if(layer.isolation===true || layer.opacity!==1 || layer.blendMode!=="normal") throw new Error("drawing.group.compositing");
         groups.push(layer);
       }
       if(layer.children) inspect(layer.children,locked||layer.locked);
     }
   }
   inspect(source);
-  if(groups.length===0 || groups.length!==wanted.size) throw new Error("A selected group no longer exists");
+  if(groups.length===0 || groups.length!==wanted.size) throw new Error("drawing.selection.group-gone");
   const selection:string[]=[],seen=new Set<string>();
   function select(layer:UngroupLayer) {
     if(wanted.has(layer.id)) for(const child of layer.children!) select(child);
@@ -43,9 +43,9 @@ export function ungroup(source:readonly UngroupLayer[],ids:readonly string[]):{l
     const current=location.siblings[location.index]!,matrix=drawingTransformToMatrix(current.transform);
     for(const child of current.children!) {
       const combined=multiply(matrix,drawingTransformToMatrix(child.transform));
-      if(!combined.every(Number.isFinite)) throw new Error("Ungrouping produced a nonfinite transform");
+      if(!combined.every(Number.isFinite)) throw new Error("drawing.transform.ungrouping-produced-a-nonfinite-transform");
       child.transform=drawingMatrixToTransform(combined);
-      if(!Object.values(child.transform).every(Number.isFinite)) throw new Error("Ungrouping produced a nonfinite transform");
+      if(!Object.values(child.transform).every(Number.isFinite)) throw new Error("drawing.transform.ungrouping-produced-a-nonfinite-transform");
       child.visible=current.visible&&child.visible;
     }
     location.siblings.splice(location.index,1,...current.children!);

@@ -1,0 +1,22 @@
+{
+  "rule": [
+    { "id": "w-1", "host": null, "hidden": [], "isolated": [], "shown": true },
+    { "id": "w-1", "host": null, "hidden": ["w-1"], "isolated": [], "shown": false },
+    { "id": "w-1", "host": null, "hidden": [], "isolated": ["w-2"], "shown": false },
+    { "id": "w-1", "host": null, "hidden": [], "isolated": ["w-1", "w-2"], "shown": true },
+    { "id": "w-1", "host": null, "hidden": ["w-1"], "isolated": ["w-1"], "shown": false },
+    { "id": "d-1", "host": "w-1", "hidden": ["w-1"], "isolated": [], "shown": false },
+    { "id": "d-1", "host": "w-1", "hidden": ["d-1"], "isolated": [], "shown": false },
+    { "id": "d-1", "host": "w-1", "hidden": [], "isolated": ["w-1"], "shown": true },
+    { "id": "d-1", "host": "w-1", "hidden": [], "isolated": ["d-1"], "shown": true },
+    { "id": "w-1", "host": null, "hidden": [], "isolated": ["d-1"], "shown": false },
+    { "id": "d-1", "host": "w-1", "hidden": [], "isolated": ["w-2"], "shown": false }
+  ],
+  "demo": [
+    { "hidden": [], "isolated": [], "drawn": ["w-east", "w-north", "w-south", "w-west"], "counted": false },
+    { "hidden": ["w-east", "gone"], "isolated": [], "drawn": ["w-north", "w-south", "w-west"], "counted": true },
+    { "hidden": [], "isolated": ["w-south", "gone"], "drawn": ["w-south"], "counted": true },
+    { "hidden": ["w-south"], "isolated": ["w-south", "w-north"], "drawn": ["w-north"], "counted": true },
+    { "hidden": ["gone"], "isolated": ["also-gone"], "drawn": ["w-east", "w-north", "w-south", "w-west"], "counted": false }
+  ]
+}

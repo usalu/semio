@@ -1,0 +1,217 @@
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️change-solver/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚙️change-solver/🧬️schema/🔣️.json
+@@ -25,12 +25,12 @@
+             "scanline"
+           ],
+           "default": "weighted-entropy",
+-          "x-semio-ui": { "widget": "select", "role": "value", "options": {"weighted-entropy": {"en": "Weighted entropy", "de": "Gewichtete Entropie"}, "mrv": {"en": "Fewest colours", "de": "Wenigste Farben"}, "scanline": {"en": "Reading order", "de": "Lesereihenfolge"}}, "label": { "en": "Heuristic", "de": "Heuristik" }, "description": { "en": "Which undecided pixel the solver collapses next: lowest weighted entropy, fewest remaining colours, or reading order.", "de": "Welches offene Pixel der Löser als Nächstes festlegt: kleinste gewichtete Entropie, wenigste verbleibende Farben oder Lesereihenfolge." }, "group": "solver", "order": 10 }
++          "x-semio-ui": { "widget": "select", "role": "value", "options": {"weighted-entropy": {"en": "Weighted entropy", "de": "Gewichtete Entropie"}, "mrv": {"en": "Fewest colours", "de": "Wenigste Farben"}, "scanline": {"en": "Reading order", "de": "Lesereihenfolge"}}, "label": { "en": "Heuristic", "de": "Zellwahl" }, "description": { "en": "Which undecided pixel the solver collapses next: lowest weighted entropy, fewest remaining colours, or reading order.", "de": "Welches offene Pixel der Löser als Nächstes festlegt: kleinste gewichtete Entropie, wenigste verbleibende Farben oder Lesereihenfolge." }, "group": "solver", "order": 10 }
+         },
+         "maxBacktracks": {
+           "type": "integer",
+           "minimum": 0,
+-          "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Backtrack budget", "de": "Rückschritt-Budget" }, "description": { "en": "Most backtracks one solve may spend before it fails; empty means unlimited.", "de": "Höchstzahl an Rückschritten, bevor die Lösung scheitert; leer bedeutet unbegrenzt." }, "step": 1, "precision": 0, "group": "solver", "order": 20 }
++          "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Backtrack budget", "de": "Rücksprungbudget" }, "description": { "en": "Most backtracks one solve may spend before it fails; empty means unlimited.", "de": "Höchstzahl an Rücksprüngen, bevor die Lösung scheitert; leer bedeutet unbegrenzt." }, "step": 1, "precision": 0, "group": "solver", "order": 20 }
+         },
+         "restart": {
+           "type": "object",
+@@ -48,12 +48,12 @@
+                 "luby"
+               ],
+               "default": "never",
+-              "x-semio-ui": { "widget": "select", "role": "value", "options": {"never": {"en": "Never", "de": "Nie"}, "fixed": {"en": "Fixed budget", "de": "Festes Budget"}, "geometric": {"en": "Geometric", "de": "Geometrisch"}, "luby": {"en": "Luby sequence", "de": "Luby-Folge"}}, "label": { "en": "Restart schedule", "de": "Neustart-Plan" }, "description": { "en": "How the backtrack budget of each further attempt grows: never restarts, a fixed budget, a geometric series or the Luby sequence.", "de": "Wie das Rückschritt-Budget jedes weiteren Versuchs wächst: nie neu starten, festes Budget, geometrische Reihe oder Luby-Folge." }, "group": "solver", "order": 30 }
++              "x-semio-ui": { "widget": "select", "role": "value", "options": {"never": {"en": "Never", "de": "Nie"}, "fixed": {"en": "Fixed budget", "de": "Festes Budget"}, "geometric": {"en": "Geometric", "de": "Geometrisch"}, "luby": {"en": "Luby sequence", "de": "Luby-Folge"}}, "label": { "en": "Restart schedule", "de": "Neustart-Plan" }, "description": { "en": "How the backtrack budget of each further attempt grows: never restarts, a fixed budget, a geometric series or the Luby sequence.", "de": "Wie das Rücksprungbudget jedes weiteren Versuchs wächst: nie neu starten, festes Budget, geometrische Reihe oder Luby-Folge." }, "group": "solver", "order": 30 }
+             },
+             "base": {
+               "type": "integer",
+               "minimum": 1,
+-              "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Restart base", "de": "Neustart-Basis" }, "description": { "en": "Backtrack budget of the first attempt; at least 1, only for fixed, geometric and luby.", "de": "Rückschritt-Budget des ersten Versuchs; mindestens 1, nur für fest, geometrisch und Luby." }, "step": 1, "precision": 0, "group": "solver", "order": 40 }
++              "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Restart base", "de": "Neustart-Basis" }, "description": { "en": "Backtrack budget of the first attempt; at least 1, only for fixed, geometric and luby.", "de": "Rücksprungbudget des ersten Versuchs; mindestens 1, nur für fest, geometrisch und Luby." }, "step": 1, "precision": 0, "group": "solver", "order": 40 }
+             },
+             "factor": {
+               "type": "number",
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -173,14 +173,14 @@
+         .action_describe("set-active-color", LocalizedLabel::native("Arms the palette colour the input window's brush paints with; only this window's brush state changes, not the document.", "Wählt die Palettenfarbe, mit der der Pinsel des Eingabefensters malt; nur der Pinselzustand dieses Fensters ändert sich, nicht das Dokument."))
+         .action_describe("change-model", LocalizedLabel::native("Sets the overlapping model the solve learns from the sample: pattern size N, how many of the sample's 8 rotations and reflections to use, whether the sample wraps around, and an optional ground colour.", "Legt das überlappende Modell fest, das der Löser aus dem Muster lernt: Mustergröße N, wie viele der 8 Drehungen und Spiegelungen genutzt werden, ob das Muster umläuft, und eine optionale Bodenfarbe."))
+         .action_describe("change-seed", LocalizedLabel::native("Sets the random seed the solve starts from; the same seed and model always produce the same output bitmap.", "Legt den Zufallsstartwert des Lösers fest; derselbe Startwert und dasselbe Modell erzeugen immer dieselbe Ausgabebitmap."))
+-        .action_describe("change-solver", LocalizedLabel::native("Sets how the solve searches: the cell-picking heuristic, the optional backtrack budget, the restart schedule and the number of attempts; the same seed, model and settings always produce the same output bitmap.", "Legt fest, wie der Löser sucht: die Heuristik zur Zellwahl, das optionale Rücksprungbudget, den Neustartplan und die Anzahl der Versuche; derselbe Startwert, dasselbe Modell und dieselben Einstellungen erzeugen immer dieselbe Ausgabebitmap."))
+-        .action_describe("solve", LocalizedLabel::native("Starts the fill tool run that generates the output bitmap from the input sample; the result stays a preview until it is kept, so the document does not change.", "Startet den Füll-Werkzeuglauf, der aus dem Eingabemuster die Ausgabebitmap erzeugt; das Ergebnis bleibt eine Vorschau, bis es angeheftet wird, das Dokument ändert sich nicht."))
+-        .action_describe("commit-fill-solve", LocalizedLabel::native("Hands a finished fill run's pixels and contradiction flag to the output window's preview; the document is not changed, Keep Result keeps it.", "Übergibt die Pixel und das Widerspruchskennzeichen eines fertigen Füll-Laufs an die Vorschau des Ausgabefensters; das Dokument ändert sich nicht, Ergebnis behalten übernimmt es."))
++        .action_describe("change-solver", LocalizedLabel::native("Sets how the solve searches: the cell-picking heuristic, the optional backtrack budget, the restart schedule and the number of attempts; the same seed, model and settings always produce the same output bitmap.", "Legt fest, wie der Löser sucht: die Zellwahl, das optionale Rücksprungbudget, den Neustartplan und die Anzahl der Versuche; derselbe Startwert, dasselbe Modell und dieselben Einstellungen erzeugen immer dieselbe Ausgabebitmap."))
++        .action_describe("solve", LocalizedLabel::native("Starts the fill tool run that generates the output bitmap from the input sample; the result stays a preview until it is kept, so the document does not change.", "Startet den Füll-Werkzeuglauf, der aus dem Eingabemuster die Ausgabebitmap erzeugt; das Ergebnis bleibt eine Vorschau, bis es übernommen wird, das Dokument ändert sich nicht."))
++        .action_describe("commit-fill-solve", LocalizedLabel::native("Hands a finished fill run's pixels and contradiction flag to the output window's preview; the document is not changed, Keep Result keeps it.", "Übergibt die Pixel und das Widerspruchskennzeichen eines fertigen Füll-Laufs an die Vorschau des Ausgabefensters; das Dokument ändert sich nicht, erst „Ergebnis übernehmen“ schreibt es hinein."))
+         .action_describe("resize-output", LocalizedLabel::native("Sets the width, height and wrap-around of the bitmap the solve generates; pins outside the new size are removed.", "Legt Breite, Höhe und Umlauf der Bitmap fest, die der Löser erzeugt; Anheftungen außerhalb der neuen Größe werden entfernt."))
+-        .action_describe("pin-cells", LocalizedLabel::native("Fixes the given output pixels (else the selected ones) to one palette colour before solving and drops their restrictions; the solve must keep it.", "Legt die angegebenen Ausgabepixel (sonst die gewählten) vor dem Lösen auf eine Palettenfarbe fest und hebt ihre Einschränkungen auf; der Löser muss sie beibehalten."))
++        .action_describe("pin-cells", LocalizedLabel::native("Pins the given output pixels (else the selected ones) to one palette colour before solving and drops their restrictions; the solve must keep it.", "Heftet die angegebenen Ausgabepixel (sonst die gewählten) vor dem Lösen an eine Palettenfarbe an und hebt ihre Einschränkungen auf; der Löser muss sie beibehalten."))
+         .action_describe("restrict-cells", LocalizedLabel::native("Narrows the given output pixels (else the selected ones) to the listed palette colours and drops their pins; the solve chooses among them.", "Schränkt die angegebenen Ausgabepixel (sonst die gewählten) auf die genannten Palettenfarben ein und löst ihre Anheftungen; der Löser wählt unter ihnen."))
+-        .action_describe("release-cells", LocalizedLabel::native("Drops the pins and restrictions of the given output pixels, else of the selected ones, else of all pixels.", "Löst Anheftungen und Einschränkungen der angegebenen Ausgabepixel, sonst der gewählten, sonst aller."))
+-        .action_describe("collapse-selected", LocalizedLabel::native("Runs the solve for the given output pixels (else the selected ones) only; every other pixel stays open but consistent. The result stays a preview until it is kept.", "Führt den Löser nur für die angegebenen Ausgabepixel (sonst die gewählten) aus; alle anderen bleiben offen, aber widerspruchsfrei. Das Ergebnis bleibt eine Vorschau, bis es behalten wird."))
++        .action_describe("release-cells", LocalizedLabel::native("Drops the pins and restrictions of the given output pixels, else of the selected ones, else of all pixels.", "Entfernt Anheftungen und Einschränkungen der angegebenen Ausgabepixel, sonst der gewählten, sonst aller."))
++        .action_describe("collapse-selected", LocalizedLabel::native("Runs the solve for the given output pixels (else the selected ones) only; every other pixel stays open but consistent. The result stays a preview until it is kept.", "Führt den Löser nur für die angegebenen Ausgabepixel (sonst die gewählten) aus; alle anderen bleiben offen, aber widerspruchsfrei. Das Ergebnis bleibt eine Vorschau, bis es übernommen wird."))
+         .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole document (sample, palette, model, output size, seed and pins) with one of the plugin's bundled bitmap examples, by example id.", "Ersetzt das gesamte Dokument (Muster, Palette, Modell, Ausgabegröße, Startwert und Anheftungen) durch eines der mitgelieferten Bitmap-Beispiele, anhand der Beispiel-Id."))
+         .action_describe("keep-preview", LocalizedLabel::native("Turns the shown solve into pins as one edit, for the given or selected pixels, else for every decided pixel; a contradiction is refused.", "Macht aus der gezeigten Lösung in einer Änderung Anheftungen, für die angegebenen oder gewählten Pixel, sonst für jedes entschiedene Pixel; ein Widerspruch wird abgelehnt."))
+         .action_describe("paint-stroke", LocalizedLabel::native("Paints one brush stroke on the input sample: the cells at the given points, joined by straight lines of cells, take the given palette colour (else the input window's armed colour); cells outside the sample are skipped. The whole stroke is one undoable edit whose points and colour can be edited in history.", "Malt einen Pinselstrich auf das Eingabemuster: Die Zellen an den angegebenen Punkten, verbunden durch gerade Zellenlinien, erhalten die angegebene Palettenfarbe (sonst die gewählte Farbe des Eingabefensters); Zellen außerhalb des Musters werden übersprungen. Der ganze Strich ist ein rückgängig machbarer Schritt, dessen Punkte und Farbe im Verlauf bearbeitet werden können."))
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📝️artifact-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📝️artifact-editor/🦀️.rs
+@@ -32,11 +32,11 @@
+             ("wfc.bitmap.arg.missing", LocalizedLabel::native("This action needs the argument {arg}.", "Diese Aktion braucht das Argument {arg}.")),
+             ("wfc.bitmap.arg.invalid", LocalizedLabel::native("The argument {arg} is not a valid whole number or value.", "Das Argument {arg} ist keine gültige ganze Zahl oder kein gültiger Wert.")),
+             ("wfc.bitmap.input.cell-outside", LocalizedLabel::native("This cell lies outside the input bitmap.", "Diese Zelle liegt außerhalb der Eingabe.")),
+-            ("wfc.bitmap.inference.checkpoint-input-mismatch", LocalizedLabel::native("The saved solve belongs to another sample or model. A fresh solve started.", "Der gespeicherte Lösungsstand gehört zu einer anderen Vorlage oder einem anderen Modell. Eine neue Berechnung wurde gestartet.")),
+-            ("wfc.bitmap.inference.checkpoint-pins-mismatch", LocalizedLabel::native("The pinned pixels changed since the saved solve. A fresh solve started.", "Die angehefteten Pixel haben sich seit dem gespeicherten Stand geändert. Eine neue Berechnung wurde gestartet.")),
+-            ("wfc.bitmap.inference.checkpoint-restrictions-mismatch", LocalizedLabel::native("The colour restrictions changed since the saved solve. A fresh solve started.", "Die Farbeinschränkungen haben sich seit dem gespeicherten Stand geändert. Eine neue Berechnung wurde gestartet.")),
+-            ("wfc.bitmap.inference.checkpoint-scope-mismatch", LocalizedLabel::native("The saved solve covered another selection. A fresh solve started.", "Der gespeicherte Lösungsstand galt für eine andere Auswahl. Eine neue Berechnung wurde gestartet.")),
+-            ("wfc.bitmap.inference.admission-exceeded", LocalizedLabel::native("The input, output or pins are too large or empty to solve.", "Eingabe, Ausgabe oder Anheftungen sind zu groß oder leer für die Berechnung.")),
++            ("wfc.bitmap.inference.checkpoint-input-mismatch", LocalizedLabel::native("The saved solve belongs to another sample or model. A fresh solve started.", "Der gespeicherte Zustand gehört zu einer anderen Vorlage oder einem anderen Modell. Ein neuer Lösevorgang wurde gestartet.")),
++            ("wfc.bitmap.inference.checkpoint-pins-mismatch", LocalizedLabel::native("The pinned pixels changed since the saved solve. A fresh solve started.", "Die angehefteten Pixel haben sich seit dem gespeicherten Zustand geändert. Ein neuer Lösevorgang wurde gestartet.")),
++            ("wfc.bitmap.inference.checkpoint-restrictions-mismatch", LocalizedLabel::native("The colour restrictions changed since the saved solve. A fresh solve started.", "Die Farbeinschränkungen haben sich seit dem gespeicherten Zustand geändert. Ein neuer Lösevorgang wurde gestartet.")),
++            ("wfc.bitmap.inference.checkpoint-scope-mismatch", LocalizedLabel::native("The saved solve covered another selection. A fresh solve started.", "Der gespeicherte Zustand galt für eine andere Auswahl. Ein neuer Lösevorgang wurde gestartet.")),
++            ("wfc.bitmap.inference.admission-exceeded", LocalizedLabel::native("The input, output or pins are too large or empty to solve.", "Eingabe, Ausgabe oder Anheftungen sind zu groß oder leer zum Lösen.")),
+             ("wfc.bitmap.inference.malformed-input", LocalizedLabel::native("The input pixels do not match the input size.", "Die Eingabepixel passen nicht zur Eingabegröße.")),
+             ("wfc.bitmap.inference.unknown-palette-index", LocalizedLabel::native("The input uses a colour that is not in the palette.", "Die Eingabe verwendet eine Farbe, die nicht in der Palette ist.")),
+             ("wfc.bitmap.inference.pattern-universe-exceeded", LocalizedLabel::native("The input yields too many patterns. Use a smaller pattern size or less symmetry.", "Die Eingabe ergibt zu viele Muster. Eine kleinere Mustergröße oder weniger Symmetrie wählen.")),
+@@ -45,7 +45,7 @@
+             ("wfc.bitmap.inference.unreachable-ground", LocalizedLabel::native("The ground colour is not the anchor of any learned pattern, so the ground cannot be applied.", "Die Bodenfarbe ist der Anker keines gelernten Musters, der Boden lässt sich nicht anwenden.")),
+             ("wfc.bitmap.cells.required", LocalizedLabel::native("Select at least one output pixel first.", "Zuerst mindestens ein Ausgabepixel wählen.")),
+             ("wfc.bitmap.restrict.colors-required", LocalizedLabel::native("Keep at least one colour allowed.", "Mindestens eine Farbe erlaubt lassen.")),
+-            ("wfc.bitmap.inference.cancelled", LocalizedLabel::native("The solve was cancelled.", "Die Berechnung wurde abgebrochen.")),
++            ("wfc.bitmap.inference.cancelled", LocalizedLabel::native("The solve was cancelled.", "Der Lösevorgang wurde abgebrochen.")),
+             ]
+         });
+         &*NOTICES
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌡️fill/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌡️fill/🦀️.rs
+@@ -252,15 +252,15 @@
+ 
+     fn label(self) -> LocalizedLabel {
+         match self {
+-            Self::InitializeDomains => LocalizedLabel::native("Initializing domains", "Domänen werden initialisiert"),
++            Self::InitializeDomains => LocalizedLabel::native("Preparing options", "Optionen werden vorbereitet"),
+             Self::FindMinimumEntropySlot => LocalizedLabel::native("Finding minimum entropy", "Minimale Entropie wird gesucht"),
+             Self::ChooseCandidate => LocalizedLabel::native("Choosing a candidate", "Kandidat wird gewählt"),
+-            Self::PropagateCompatibilityEdge => LocalizedLabel::native("Propagating compatibility", "Kompatibilität wird propagiert"),
++            Self::PropagateCompatibilityEdge => LocalizedLabel::native("Propagating compatibility", "Kompatibilität wird weitergegeben"),
+             Self::DetectContradiction => LocalizedLabel::native("Detecting contradiction", "Widerspruch wird erkannt"),
+-            Self::BacktrackTrailEntry => LocalizedLabel::native("Backtracking", "Zurückverfolgen"),
+-            Self::CommitSlot => LocalizedLabel::native("Committing a slot", "Slot wird festgelegt"),
+-            Self::MaterializeCheckpoint => LocalizedLabel::native("Materializing checkpoint", "Prüfpunkt wird materialisiert"),
+-            Self::MaterializeCommit => LocalizedLabel::native("Materializing commit", "Commit wird materialisiert"),
++            Self::BacktrackTrailEntry => LocalizedLabel::native("Backtracking", "Rücksprung"),
++            Self::CommitSlot => LocalizedLabel::native("Committing a pixel", "Pixel wird festgelegt"),
++            Self::MaterializeCheckpoint => LocalizedLabel::native("Saving checkpoint", "Zwischenstand wird gespeichert"),
++            Self::MaterializeCommit => LocalizedLabel::native("Materializing commit", "Ergebnis wird erstellt"),
+             Self::Complete => LocalizedLabel::native("Complete", "Abgeschlossen"),
+         }
+     }
+@@ -309,7 +309,7 @@
+         match self {
+             Self::Observations => LocalizedLabel::native("Observations", "Beobachtungen"),
+             Self::Decided => LocalizedLabel::native("Decided cells", "Festgelegte Zellen"),
+-            Self::Backtracks => LocalizedLabel::native("Backtracks", "Rückschritte"),
++            Self::Backtracks => LocalizedLabel::native("Backtracks", "Rücksprünge"),
+             Self::Total => LocalizedLabel::native("Total", "Gesamt"),
+         }
+     }
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧩️output/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧩️output/🦀️.rs
+@@ -57,10 +57,10 @@
+ 
+ fn step_label(id: &str) -> LocalizedLabel {
+     match id {
+-        "select-left" => LocalizedLabel::native("Select Pixel Left", "Pixel links wählen"),
+-        "select-right" => LocalizedLabel::native("Select Pixel Right", "Pixel rechts wählen"),
+-        "select-up" => LocalizedLabel::native("Select Pixel Above", "Pixel darüber wählen"),
+-        "select-down" => LocalizedLabel::native("Select Pixel Below", "Pixel darunter wählen"),
++        "select-left" => LocalizedLabel::native("Select Pixel Left", "Pixel links auswählen"),
++        "select-right" => LocalizedLabel::native("Select Pixel Right", "Pixel rechts auswählen"),
++        "select-up" => LocalizedLabel::native("Select Pixel Above", "Pixel darüber auswählen"),
++        "select-down" => LocalizedLabel::native("Select Pixel Below", "Pixel darunter auswählen"),
+         "extend-left" => LocalizedLabel::native("Extend Selection Left", "Auswahl nach links erweitern"),
+         "extend-right" => LocalizedLabel::native("Extend Selection Right", "Auswahl nach rechts erweitern"),
+         "extend-up" => LocalizedLabel::native("Extend Selection Up", "Auswahl nach oben erweitern"),
+@@ -102,11 +102,11 @@
+         capabilities: Vec::new(),
+     };
+     definition.actions.extend([
+-        ActionDefinition::bounded_catalog("solve", LocalizedLabel::native("Solve", "Berechnen"), ActionKind::Mutation),
++        ActionDefinition::bounded_catalog("solve", LocalizedLabel::native("Solve", "Lösen"), ActionKind::Mutation),
+     ]);
+     definition.actions.extend(STEP_ACTIONS.iter().map(|(id, ..)| ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(*id, step_label(id), ActionKind::View) }));
+     definition.actions.extend(CANDIDATE_IDS.iter().zip(1..).map(|(id, slot): (&&str, u32)| ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(*id, LocalizedLabel::native(&format!("Pin Colour {slot}"), &format!("Farbe {slot} anheften")), ActionKind::Mutation) }));
+-    definition.actions.push(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("select-all-cells", LocalizedLabel::native("Select All Pixels", "Alle Pixel wählen"), ActionKind::View) });
++    definition.actions.push(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("select-all-cells", LocalizedLabel::native("Select All Pixels", "Alle Pixel auswählen"), ActionKind::View) });
+     definition.actions.extend(crate::editor::bitmap::modes::edit::windows::input::canvas_actions());
+     for action in &mut definition.actions {
+         action.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
+@@ -130,7 +130,7 @@
+         hand_command("pin-cells", "Pin Pixels", "Pixel anheften", vec![cells_arg(), ActionArgDef::index("color", LocalizedLabel::native("Colour", "Farbe")).required()]),
+         hand_command("restrict-cells", "Restrict Pixels", "Pixel einschränken", vec![cells_arg(), colors_arg()]),
+         hand_command("release-cells", "Release Pixels", "Pixel freigeben", vec![cells_arg()]),
+-        hand_command("keep-preview", "Keep Result", "Ergebnis behalten", vec![cells_arg(), ActionArgDef::text("pixels", LocalizedLabel::native("Solved Pixels", "Gelöste Pixel")), ActionArgDef::toggle("contradiction", LocalizedLabel::native("Contradiction", "Widerspruch")).default_value(&false)]),
++        hand_command("keep-preview", "Keep Result", "Ergebnis übernehmen", vec![cells_arg(), ActionArgDef::text("pixels", LocalizedLabel::native("Solved Pixels", "Gelöste Pixel")), ActionArgDef::toggle("contradiction", LocalizedLabel::native("Contradiction", "Widerspruch")).default_value(&false)]),
+     ];
+     for command in &mut commands {
+         command.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️input/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️input/🦀️.rs
+@@ -48,9 +48,9 @@
+ pub fn canvas_actions() -> Vec<ActionDefinition> {
+     let canvas = |id: &str, label: LocalizedLabel| ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(id, label, ActionKind::View) };
+     vec![
+-        canvas("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand-Zeiger gedrückt")),
+-        canvas("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand-Zeiger bewegt")),
+-        canvas("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand-Zeiger gelöst")),
++        canvas("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand gedrückt")),
++        canvas("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand bewegt")),
++        canvas("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand losgelassen")),
+         canvas("canvasDoubleClick", LocalizedLabel::native("Canvas Double Click", "Leinwand-Doppelklick")),
+         canvas("setCamera", LocalizedLabel::native("Sync Camera", "Kamera abgleichen")),
+     ]
+@@ -167,12 +167,12 @@
+             ..CommandDefinition::bounded_catalog("change-model", LocalizedLabel::native("Change Model", "Modell ändern"), "document", ActionKind::Mutation)
+         },
+         CommandDefinition {
+-            args: vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Seed")).required().default_value(&1.0)],
+-            ..CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Seed ändern"), "document", ActionKind::Mutation)
+-        },
+-        CommandDefinition {
+-            args: vec![
+-                ActionArgDef::select("heuristic", LocalizedLabel::native("Heuristic", "Heuristik"), vec![
++            args: vec![ActionArgDef::number("seed", LocalizedLabel::native("Seed", "Startwert")).required().default_value(&1.0)],
++            ..CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Startwert ändern"), "document", ActionKind::Mutation)
++        },
++        CommandDefinition {
++            args: vec![
++                ActionArgDef::select("heuristic", LocalizedLabel::native("Heuristic", "Zellwahl"), vec![
+                     ActionArgOption::new("weighted-entropy", LocalizedLabel::native("Weighted entropy", "Gewichtete Entropie")),
+                     ActionArgOption::new("mrv", LocalizedLabel::native("Fewest options first", "Wenigste Optionen zuerst")),
+                     ActionArgOption::new("scanline", LocalizedLabel::native("Scanline", "Zeilenweise")),
+@@ -182,13 +182,13 @@
+                     ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
+                     ActionArgOption::new("fixed", LocalizedLabel::native("Fixed", "Fest")),
+                     ActionArgOption::new("geometric", LocalizedLabel::native("Geometric", "Geometrisch")),
+-                    ActionArgOption::new("luby", LocalizedLabel::native("Luby", "Luby")),
++                    ActionArgOption::new("luby", LocalizedLabel::native("Luby", "Luby-Folge")),
+                 ]).required().default_value(&"never".to_string()),
+                 ActionArgDef::number("restartBase", LocalizedLabel::native("Restart base", "Neustart-Basis")),
+                 ActionArgDef::number("restartFactor", LocalizedLabel::native("Restart factor", "Neustart-Faktor")),
+                 ActionArgDef::number("maxAttempts", LocalizedLabel::native("Attempts", "Versuche")).required().default_value(&1.0),
+             ],
+-            ..CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Solver ändern"), "document", ActionKind::Mutation)
++            ..CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Löser ändern"), "document", ActionKind::Mutation)
+         }
+     ];
+     for command in &mut commands {
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -177,7 +177,7 @@
+ }
+ 
+ fn keep_row(facts: &Facts<'_>) -> Row {
+-    run_row("keep", facts.text("Keep result", "Ergebnis behalten"), "keep-preview")
++    run_row("keep", facts.text("Keep result", "Ergebnis übernehmen"), "keep-preview")
+ }
+ 
+ fn action_rows(facts: &Facts<'_>) -> Vec<Row> {

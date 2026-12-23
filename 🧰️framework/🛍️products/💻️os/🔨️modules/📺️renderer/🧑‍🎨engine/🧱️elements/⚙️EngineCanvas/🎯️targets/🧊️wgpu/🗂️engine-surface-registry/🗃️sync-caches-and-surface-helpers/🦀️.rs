@@ -132,6 +132,10 @@ pub(super) fn node_graph_sync_terminal(cache: &NodeGraphSyncCache) -> bool {
         && cache.hover_source_window_id.is_none()
         && cache.scene_pack.is_none()
         && cache.interaction_domain.is_none()
+        && !cache.view_due
+        && cache.view_move.is_none()
+        && cache.evaluation.is_none()
+        && cache.provisional.is_empty()
 }
 
 pub(super) fn map_sync_terminal(cache: &MapSyncCache) -> bool {

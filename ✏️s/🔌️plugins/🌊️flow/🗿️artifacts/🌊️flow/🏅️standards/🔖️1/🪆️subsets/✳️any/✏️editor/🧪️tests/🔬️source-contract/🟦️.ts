@@ -103,7 +103,9 @@ const hostWire = await Bun.file(new URL("../🧫️fixtures/📡️host-wire/�
 const hostCommandSource = readModuleTreeSource(fileURLToPath(new URL("../../🦀️.rs", import.meta.url)));
 const commandSource = await Bun.file(new URL("../../🕹️flow-command/🦀️.rs", import.meta.url)).text();
 const hostCommandRows = [...commandSource.slice(commandSource.indexOf("pub enum FlowCommand")).matchAll(/"([^"]+)" as "[^"]+" =>/g)].map(match => match[1]);
-assert.equal(new Set(hostWire.cases.map((row: any) => row.id)).size, 6);
+const hostRouteSource = await Bun.file(new URL("../../📤️host-only-retained-route/🦀️.rs", import.meta.url)).text();
+const hostRouteToolIds = ["FLOW_EVALUATION_TOOL_IDS", "FLOW_HOST_ONLY_TOOL_IDS"].flatMap(name => [...hostRouteSource.match(new RegExp(`const ${name}\\s*:[^=]*=\\s*&\\[([^\\]]*)\\]`))![1].matchAll(/"([^"]+)"/g)].map(match => match[1]));
+assert.deepEqual(hostWire.cases.map((row: any) => row.id).sort(), [...hostRouteToolIds].sort(), "every tool of the host route owns exactly one wire case");
 for (const row of hostWire.cases) {
   assert.equal(hostCommandRows.indexOf(row.id), row.ordinal);
   const actual = encodeScalarRecordFixture(row, false), oracle = encodeScalarRecordFixture(row, true);
@@ -363,6 +365,7 @@ const factoryToolIds = {
   FlowEvaluationJobFactory: toolIdList("FLOW_EVALUATION_TOOL_IDS"),
   FlowGraphOperationJobFactory: toolIdList("FLOW_GRAPH_OPERATION_TOOL_IDS"),
   FlowContributionsJobFactory: toolIdList("FLOW_CONTRIBUTIONS_TOOL_IDS"),
+  FlowTessellateJobFactory: toolIdList("FLOW_TESSELLATE_TOOL_IDS"),
 };
 const owned = new Map<string, string>();
 for (const row of interactiveJob.factories) {
@@ -372,7 +375,7 @@ for (const row of interactiveJob.factories) {
     owned.set(tool, row.factory);
   }
 }
-assert.deepEqual([...owned.keys()].sort(), [...interactiveJob.migrated].sort(), "the six factories must partition every migrated id exactly");
+assert.deepEqual([...owned.keys()].sort(), [...interactiveJob.migrated].sort(), "the seven factories must partition every migrated id exactly");
 for (const hostile of [
   { ...interactiveJob, migrated: interactiveJob.migrated.slice(1) },
   { ...interactiveJob, batchOnlyPendingRewrite: ["addGeneration"] },

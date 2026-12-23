@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://framework.os.store.sync/HubOutboxV1",
+  "title": "Hub outbox records inside a framework.filesystem/EventLogV1 log",
+  "type": "object",
+  "definitions": {
+    "Layout": {
+      "const": {
+        "tables": {"scope": 0, "pending": 1},
+        "scopeKey": "scope",
+        "scopeValue": "spaceId, one zero byte, documentId",
+        "pendingKey": "mutationId",
+        "pendingValue": "one envelope in the causal batch wire form (encode_envelopes of exactly one)",
+        "pendingAux": "sequence, strictly increasing over the held mutations",
+        "limits": {"operations": 10000, "bytes": 33554432},
+        "fileName": {"digest": "sha256 of the scope value", "hexDigits": 32, "extension": ".outbox"},
+        "sidecars": {"lock": ".lock", "sender": ".sender", "damaged": ".corrupt-<n>"}
+      }
+    }
+  }
+}

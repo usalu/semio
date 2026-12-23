@@ -1,0 +1,58 @@
+{
+  "title": "Hybrid Fleet Documentation",
+  "emoji": "🤝️",
+  "status": "closed",
+  "description": "Update all documentation rules, etc with the current setup and goal for the hybrid fleet that uses both synchronous (all logical meaningfull and set of changes such as crate updates etc) and asynchronous methods (for small change set to avoid breaking the other current builds.)",
+  "summary": "Added one authoritative bilingual description of the hybrid shared worktree model (synchronous sets, asynchronous small changes; today, goal, worker rules, gaps) and pointed the READMEs, build guide and skills to it. Corrected outdated statements about .git sharing and replication speed. AGENTS.md text and changes to compiled texts are proposed in the ticket folder, not applied. Nothing was built or tested.",
+  "goal": "R26-02/UPDATED-DOCS/UPDATED-DEV-DOCS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 17:05:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "prompt": "Update all documentation rules, etc with the current setup and goal for the hybrid fleet that uses both synchronous (all logical meaningfull and set of changes such as crate updates etc) and asynchronous methods (for small change set to avoid breaking the other current builds.)",
+      "llm": "opus-5-6"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-22 17:11:05",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "summary": "Added one authoritative bilingual description of the hybrid shared worktree model (synchronous sets, asynchronous small changes; today, goal, worker rules, gaps) and pointed the READMEs, build guide and skills to it. Corrected outdated statements about .git sharing and replication speed. AGENTS.md text and changes to compiled texts are proposed in the ticket folder, not applied. Nothing was built or tested.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📓️hybrid-model.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/README.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/📓️build-guide.md"
+        },
+        {
+          "path": "README.md"
+        },
+        {
+          "path": ".agents/skills/merging/SKILL.md"
+        },
+        {
+          "path": ".agents/skills/commit/SKILL.md"
+        },
+        {
+          "path": ".agents/skills/micro-commit/SKILL.md"
+        },
+        {
+          "path": ".agents/skills/blockers/SKILL.md"
+        }
+      ]
+    }
+  ]
+}

@@ -23,6 +23,18 @@ use semio_s_fem_formulation::shape_tri3;
 use semio_s_fem_formulation::shape_tri6;
 use semio_s_fem_model::Dof;
 
+/// ↔️ Equivalent end loads `∓E·A·ε₀` along the member axis, placed at `stride` DOFs per node.
+fn axial_thermal_loads(positions: &[[f64; 3]], rigidity: f64, strain: f64, stride: usize) -> Option<VecD> {
+    let (_, cosine, sine) = mounted_segment_geometry(positions)?;
+    let force = rigidity * strain;
+    let mut loads = VecD::zeros(2 * stride);
+    for (node, sign) in [(0, -1.0), (1, 1.0)] {
+        loads.set(node * stride, sign * force * cosine);
+        loads.set(node * stride + 1, sign * force * sine);
+    }
+    Some(loads)
+}
+
 
 
 
@@ -54,6 +66,11 @@ impl Bar2 {
 #[path = "🔲️plane-continuum/🦀️.rs"]
 mod plane_continuum;
 pub use plane_continuum::*;
+use plane_continuum::stress_gradient_product;
+
+#[path = "🔺️tri6-quadratic/🦀️.rs"]
+mod tri6_quadratic;
+pub use tri6_quadratic::*;
 
 #[path = "🍽️plate-dkt/🦀️.rs"]
 mod plate_dkt;

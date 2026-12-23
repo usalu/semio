@@ -211,7 +211,7 @@ fn resident_brush_mesh_surface(surface_id: &str) -> World3dState {
     let mut state = World3dState::new(surface_id.into(), "controller-1".into());
     drive_scene_bridge(&mut state, &scene, Rect { x: 0.0, y: 0.0, w: 800.0, h: 600.0 });
     let mesh = publish_oracle_mesh_at_revision(brush_mesh_oracle(), state.session.interaction_revision);
-    publish_world3d_asset_mesh_lease(&mut state.session, &mut state.interaction, &mut state.scene, &mut state.assets, URL_MESH_URL, mesh).expect("the decoded GLB publishes under the wire's mesh id");
+    publish_world3d_asset_mesh_lease(&mut state.interaction, &mut state.scene, &mut state.assets, URL_MESH_URL, mesh).expect("the decoded GLB publishes under the wire's mesh id");
     sync_world3d_brush_mesh_feedback(&mut state.assets, Some(r#"{"meshResidency":0}"#));
     state
 }

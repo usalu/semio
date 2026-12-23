@@ -1,0 +1,22 @@
+{
+  "position": [
+    { "axis": 0, "world": [12.4, -7.6], "whole": false, "expected": 12.4 },
+    { "axis": 1, "world": [12.4, -7.6], "whole": false, "expected": -7.6 },
+    { "axis": 1, "world": [12.4, -7.6], "whole": true, "expected": -8 },
+    { "axis": 0, "world": [1e12, 0], "whole": false, "expected": 10000000 }
+  ],
+  "guides": [
+    { "axis": 0, "position": 100, "locked": false },
+    { "axis": 1, "position": 50, "locked": false },
+    { "axis": 0, "position": 104, "locked": false },
+    { "axis": 0, "position": 101, "locked": true }
+  ],
+  "hit": [
+    { "name": "nearest unlocked", "point": [101.5, 0], "zoom": 1, "expected": 0 },
+    { "name": "a tie takes the later guide", "point": [102, 0], "zoom": 1, "expected": 2 },
+    { "name": "horizontal", "point": [0, 53], "zoom": 1, "expected": 1 },
+    { "name": "tolerance is in screen pixels", "point": [0, 53], "zoom": 4, "expected": null }
+  ],
+  "lines": { "region": [-10, -20, 200, 300], "x": [[100, -20, 300], [104, -20, 300], [101, -20, 300]], "y": [[50, -10, 200]] },
+  "snap": { "anchors": [[98], [47]], "tolerance": 6, "zoom": 1, "delta": [2, 3] }
+}

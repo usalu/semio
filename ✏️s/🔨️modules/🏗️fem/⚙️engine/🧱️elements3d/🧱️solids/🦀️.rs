@@ -44,7 +44,7 @@ pub fn solid_b_matrix(grads: &[[f64; 3]]) -> MatD {
 }
 
 /// 🧬️ Resolves one displacement column of the 3D strain-displacement matrix.
-fn solid_b_column(gradient: [f64; 3], component: usize) -> [f64; 6] {
+pub(super) fn solid_b_column(gradient: [f64; 3], component: usize) -> [f64; 6] {
     match component {
         0 => [gradient[0], 0.0, 0.0, gradient[1], 0.0, gradient[2]],
         1 => [0.0, gradient[1], 0.0, gradient[0], gradient[2], 0.0],
@@ -54,7 +54,7 @@ fn solid_b_column(gradient: [f64; 3], component: usize) -> [f64; 6] {
 }
 
 /// 🪨️ Contracts two fixed strain columns through the isotropic solid constitutive tensor.
-fn solid_constitutive_bilinear(e: f64, nu: f64, left: [f64; 6], right: [f64; 6]) -> f64 {
+pub(super) fn solid_constitutive_bilinear(e: f64, nu: f64, left: [f64; 6], right: [f64; 6]) -> f64 {
     let scale = e / ((1.0 + nu) * (1.0 - 2.0 * nu));
     let mut value = 0.0;
     for row in 0..3 {
@@ -91,6 +91,17 @@ pub struct Tet4 {
 struct Tet4Geometry {
     volume: f64,
     gradients: [[f64; 3]; 4],
+}
+
+/// 🌡️ The normal stress `E·ε₀ / (1 − 2ν)` a fully restrained solid answers a free isotropic strain with.
+pub fn thermal_normal_stress_solid(e: f64, nu: f64, strain: f64) -> f64 {
+    e * strain / (1.0 - 2.0 * nu)
+}
+
+/// 🌡️ Removes the thermal normal stress from a total-strain stress state.
+pub fn solid_stress_minus_thermal(stress: SolidStress, thermal: f64) -> SolidStress {
+    let (sxx, syy, szz, sxy, syz, sxz) = (stress.sxx - thermal, stress.syy - thermal, stress.szz - thermal, stress.sxy, stress.syz, stress.sxz);
+    SolidStress { sxx, syy, szz, sxy, syz, sxz, von_mises: von_mises_solid(sxx, syy, szz, sxy, syz, sxz) }
 }
 
 /// 🔺️ Resolves tetrahedral volume and barycentric gradients with fixed-size vector products.
@@ -134,6 +145,56 @@ fn tet4_geometric_cell(geometry: Tet4Geometry, stress: &SolidStress, row: usize,
 }
 
 impl Tet4 {
+    /// 🌡️ One allocation-free row of the thermal load `∫Bᵀ·D·ε₀ dV`.
+    pub fn mounted_thermal_load_row(&self, positions: &[[f64; 3]], row: usize, strain: f64) -> Option<f64> {
+        if row >= 12 {
+            return None;
+        }
+        let geometry = tet4_geometry_of_positions(positions)?;
+        Some(thermal_normal_stress_solid(self.e, self.nu, strain) * geometry.volume * geometry.gradients[row / 3][row % 3])
+    }
+
+    /// 🪨️ [`Tet4::mounted_recover_stress`] with the free thermal strain removed.
+    pub fn mounted_recover_stress_thermal(&self, positions: &[[f64; 3]; 4], displacement: &[f64; 12], strain: f64) -> Option<SolidStress> {
+        Some(solid_stress_minus_thermal(self.mounted_recover_stress(positions, displacement)?, thermal_normal_stress_solid(self.e, self.nu, strain)))
+    }
+
+    /// 🌬️ A third of `area · traction` on each corner of the face; `None` for a repeated or unknown corner or a degenerate face.
+    pub fn face_load(positions: &[[f64; 3]], face: [usize; 3], traction: [f64; 3]) -> Option<VecD> {
+        if positions.len() != 4 || face.iter().any(|corner| *corner >= 4) || face[0] == face[1] || face[1] == face[2] || face[0] == face[2] {
+            return None;
+        }
+        let area = 0.5 * vec3d_length(vec3d_cross(vec3d_sub(positions[face[1]], positions[face[0]]), vec3d_sub(positions[face[2]], positions[face[0]])));
+        if !area.is_finite() || area <= f64::EPSILON {
+            return None;
+        }
+        let mut loads = VecD::zeros(12);
+        for node in face {
+            for axis in 0..3 {
+                loads.set(3 * node + axis, area * traction[axis] / 3.0);
+            }
+        }
+        Some(loads)
+    }
+
+    /// 🎯️ Consistent nodal loads `Lᵢ(at)·F` of a point force inside the tetrahedron; `None` when `at` is outside.
+    pub fn point_load(positions: &[[f64; 3]], at: [f64; 3], force: [f64; 3]) -> Option<VecD> {
+        let geometry = tet4_geometry_of_positions(positions)?;
+        let offset = vec3d_sub(at, positions[0]);
+        let mut weights = geometry.gradients.map(|gradient| gradient[0] * offset[0] + gradient[1] * offset[1] + gradient[2] * offset[2]);
+        weights[0] += 1.0;
+        if weights.iter().any(|weight| *weight < -1e-9) {
+            return None;
+        }
+        let mut loads = VecD::zeros(12);
+        for (node, weight) in weights.into_iter().enumerate() {
+            for axis in 0..3 {
+                loads.set(3 * node + axis, weight * force[axis]);
+            }
+        }
+        Some(loads)
+    }
+
     /// 🪨️ Recovers the constant tetrahedral stress without allocating scratch matrices or vectors.
     pub fn mounted_recover_stress(&self, positions: &[[f64; 3]; 4], displacement: &[f64; 12]) -> Option<SolidStress> {
         let geometry = tet4_geometry_of_positions(positions)?;
@@ -171,6 +232,13 @@ impl Tet4 {
     }
 }
 
+fn minus_thermal(result: ElementResult, thermal: f64) -> ElementResult {
+    match result {
+        ElementResult::Solid { gauss } => ElementResult::Solid { gauss: gauss.into_iter().map(|stress| solid_stress_minus_thermal(stress, thermal)).collect() },
+        other => other,
+    }
+}
+
 impl Element for Tet4 {
     fn close_mounted_string_step(&mut self) -> Option<usize> {
         semio_s_fem_model::close_mounted_strings(std::iter::once(&mut self.id).chain(self.nodes.iter_mut()))
@@ -203,6 +271,18 @@ impl Element for Tet4 {
     fn dofs_per_node(&self) -> &[Dof] {
         const DOFS: [Dof; 3] = [Dof::Tx, Dof::Ty, Dof::Tz];
         &DOFS
+    }
+
+    fn thermal_nodal_loads(&self, ctx: &ElementContext, strain: f64) -> Option<VecD> {
+        let mut loads = VecD::zeros(12);
+        for row in 0..12 {
+            loads.set(row, self.mounted_thermal_load_row(&ctx.positions, row, strain)?);
+        }
+        Some(loads)
+    }
+
+    fn recover_thermal(&self, ctx: &ElementContext, u_elem: &VecD, udl: Option<&MemberUdl>, strain: f64) -> ElementResult {
+        minus_thermal(self.recover(ctx, u_elem, udl), thermal_normal_stress_solid(self.e, self.nu, strain))
     }
 
     fn stiffness_global(&self, ctx: &ElementContext) -> MatD {
@@ -370,6 +450,24 @@ impl Element for Hex8 {
     fn dofs_per_node(&self) -> &[Dof] {
         const DOFS: [Dof; 3] = [Dof::Tx, Dof::Ty, Dof::Tz];
         &DOFS
+    }
+
+    fn thermal_nodal_loads(&self, ctx: &ElementContext, strain: f64) -> Option<VecD> {
+        let stress = thermal_normal_stress_solid(self.e, self.nu, strain);
+        let mut loads = VecD::zeros(24);
+        for ([xi, eta, zeta], weight) in hex8_gauss_points() {
+            let (determinant, gradients) = Self::gradients_at(ctx, xi, eta, zeta);
+            for (node, gradient) in gradients.iter().enumerate() {
+                for axis in 0..3 {
+                    loads.add_at(3 * node + axis, stress * gradient[axis] * determinant.abs() * weight);
+                }
+            }
+        }
+        Some(loads)
+    }
+
+    fn recover_thermal(&self, ctx: &ElementContext, u_elem: &VecD, udl: Option<&MemberUdl>, strain: f64) -> ElementResult {
+        minus_thermal(self.recover(ctx, u_elem, udl), thermal_normal_stress_solid(self.e, self.nu, strain))
     }
 
     fn stiffness_global(&self, ctx: &ElementContext) -> MatD {

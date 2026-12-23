@@ -337,6 +337,17 @@ pub struct SetRetainedText {
 #[canonical_json(owner=semio_framework_pack_json)]
 pub enum RetainedTextMutation {
     SetRetainedText(SetRetainedText),
+    ReplaceRetainedTail(ReplaceRetainedTail),
+}
+
+/// 🪡️ Exchanges the trailing text, so its inverse stays as small as the edit on any document size.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value_derive::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+#[canonical_json(owner=semio_framework_pack_json)]
+pub struct ReplaceRetainedTail {
+    pub tail: String,
+    pub was: String,
 }
 
 impl semio_os_spr::Mutation<RetainedTextSnapshot> for RetainedTextMutation {
@@ -358,14 +369,20 @@ impl semio_os_spr::Mutation<RetainedTextSnapshot> for RetainedTextMutation {
 
 impl semio_os_spr::ColdMutation<RetainedTextSnapshot> for RetainedTextMutation {
     type ReferenceDiff = RetainedTextDiff;
-    fn diff(&self, _base: &RetainedTextSnapshot) -> semio_os_spr::MutationOutcome<RetainedTextDiff> {
-        let Self::SetRetainedText(value) = self;
-        semio_os_spr::MutationOutcome::new(RetainedTextDiff { text: Some(value.text.clone()) })
+    fn diff(&self, base: &RetainedTextSnapshot) -> semio_os_spr::MutationOutcome<RetainedTextDiff> {
+        let text = match self {
+            Self::SetRetainedText(value) => value.text.clone(),
+            Self::ReplaceRetainedTail(value) => format!("{}{}", base.text.strip_suffix(value.was.as_str()).unwrap_or(&base.text), value.tail),
+        };
+        semio_os_spr::MutationOutcome::new(RetainedTextDiff { text: Some(text) })
     }
 
     fn inverse(&self, base: &RetainedTextSnapshot) -> Result<Vec<Self>, semio_framework_value::ValueError> {
     Ok((|| {
-        vec![Self::SetRetainedText(SetRetainedText { text: base.text.clone() })]
+        vec![match self {
+            Self::SetRetainedText(_) => Self::SetRetainedText(SetRetainedText { text: base.text.clone() }),
+            Self::ReplaceRetainedTail(value) => Self::ReplaceRetainedTail(ReplaceRetainedTail { tail: value.was.clone(), was: value.tail.clone() }),
+        }]
     
     })())
 }
@@ -396,10 +413,13 @@ semio_os_dsl::original_decoded_operation_receiving!(RetainedTextMutation);
 
 impl ArtifactCanonicalJson for RetainedTextMutation {
     fn canonical_json_borrowed_root(&self) -> Result<Option<ArtifactCanonicalJsonValue<'_>>, semio_framework_value::ValueError> {
-        let Self::SetRetainedText(value) = self;
-        Ok(Some(ArtifactCanonicalJsonValue::Object(ArtifactCanonicalJsonObject::new(
-            [("operation", ArtifactCanonicalJsonValue::Scalar(ArtifactCanonicalJsonNode::String("setRetainedText"))), ("text", ArtifactCanonicalJsonValue::Scalar(ArtifactCanonicalJsonNode::String(&value.text)))].into_iter(),
-        ))))
+        fn string(value: &str) -> ArtifactCanonicalJsonValue<'_> {
+            ArtifactCanonicalJsonValue::Scalar(ArtifactCanonicalJsonNode::String(value))
+        }
+        Ok(Some(ArtifactCanonicalJsonValue::Object(match self {
+            Self::SetRetainedText(value) => ArtifactCanonicalJsonObject::new([("operation", string("setRetainedText")), ("text", string(&value.text))].into_iter()),
+            Self::ReplaceRetainedTail(value) => ArtifactCanonicalJsonObject::new([("operation", string("replaceRetainedTail")), ("tail", string(&value.tail)), ("was", string(&value.was))].into_iter()),
+        })))
     }
 }
 

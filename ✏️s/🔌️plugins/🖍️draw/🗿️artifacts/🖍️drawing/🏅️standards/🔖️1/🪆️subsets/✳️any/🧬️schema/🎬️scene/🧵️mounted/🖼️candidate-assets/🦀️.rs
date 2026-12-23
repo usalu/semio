@@ -31,7 +31,7 @@ impl CandidateAssets{
      if let (true,semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent::Image{asset:reference,..})=(node.visible,&node.content){
       let left=asset.id.as_bytes();let right=reference.as_bytes();
       if left.len()!=right.len(){self.node+=1;self.byte=0}else if self.byte==left.len(){self.matched=true;self.byte=0}else if left[self.byte]==right[self.byte]{self.byte+=1}else{self.node+=1;self.byte=0}
-     }else{self.node+=1;self.byte=0}
+     }else if node.visible&&node.content.pattern_assets().into_iter().flatten().any(|key|key.eq_str(&asset.id)){self.matched=true;self.byte=0}else{self.node+=1;self.byte=0}
     }else{self.next+=1;self.node=0;self.byte=0}
    }else if self.duplicate<self.next{
     let left=asset.id.as_bytes();let right=plan.assets[self.duplicate].id.as_bytes();
@@ -67,7 +67,7 @@ mod tests{
  use semio_framework_pixels::RasterImage;
  use semio_s_artifact_draw_drawing_scene::raster::RasterSceneAsset;
  use semio_s_artifact_draw_drawing_scene::preparation::{DocumentSceneNode,DocumentSceneContent};
- fn image_node(id:&str)->DocumentSceneNode{DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:id.into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:String::new(),visible:true,content:DocumentSceneContent::Image{asset:id.into(),width:1.0,height:1.0}}}
+ fn image_node(id:&str)->DocumentSceneNode{DocumentSceneNode{source_path:vec![0],locked_ancestors:0,id:id.into(),groups:Vec::new(),transform:[1.0,0.0,0.0,1.0,0.0,0.0],opacity:1.0,blend_mode:String::new(),visible:true,content:DocumentSceneContent::Image{asset:id.into(),width:1.0,height:1.0,crop:None}}}
  use semio_s_artifact_draw_drawing_scene::preparation::testkit::paged_raster_fixture;
  fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096}}
  fn caller()->OriginalJobFixtureCaller{OriginalJobFixtureCaller::admit(OperationId(731),Generation(1),RetainedCloneGrant{maximum_items:1_000_000,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<26,maximum_release_bytes:1<<26,maximum_depth:4096},||Some(1),u64::MAX,1_000_000)}

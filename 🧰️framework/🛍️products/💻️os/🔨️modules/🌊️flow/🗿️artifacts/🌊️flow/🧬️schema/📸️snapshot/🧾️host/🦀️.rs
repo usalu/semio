@@ -75,14 +75,14 @@ pub fn tree_from_host_snapshot(host_snapshot: &FlowHostSnapshot, kind_infos: &Hi
                 Some(Neuron { id: id.clone(), kind: neuron_kind.clone(), params, tree: None })
             }
             Widget::InputSlider { id, label, value, .. } => {
-                Some(Neuron { id: id.clone(), kind: "core.number".into(), params: Dictionary::new().insert("label", NeuralValue::Atom(Atom::String(label.clone()))).insert("value", NeuralValue::Atom(Atom::Decimal(*value))), tree: None })
+                Some(Neuron { id: id.clone(), kind: "primitive.number".into(), params: Dictionary::new().insert("label", NeuralValue::Atom(Atom::String(label.clone()))).insert("value", NeuralValue::Atom(Atom::Decimal(*value))), tree: None })
             }
-            Widget::InputNote { id, text } => Some(Neuron { id: id.clone(), kind: "core.text".into(), params: Dictionary::new().insert("value", NeuralValue::Atom(Atom::String(text.clone()))), tree: None }),
-            Widget::InputImage { id, src } => Some(Neuron { id: id.clone(), kind: "core.image".into(), params: Dictionary::new().insert("dataUrl", NeuralValue::Atom(Atom::String(src.clone()))), tree: None }),
+            Widget::InputNote { id, text } => Some(Neuron { id: id.clone(), kind: "primitive.text".into(), params: Dictionary::new().insert("value", NeuralValue::Atom(Atom::String(text.clone()))), tree: None }),
+            Widget::InputImage { id, src } => Some(Neuron { id: id.clone(), kind: "primitive.image".into(), params: Dictionary::new().insert("dataUrl", NeuralValue::Atom(Atom::String(src.clone()))), tree: None }),
             Widget::Variable { id, name, schema } => {
-                Some(Neuron { id: id.clone(), kind: "core.variable".into(), params: Dictionary::new().insert("name", NeuralValue::Atom(Atom::String(name.clone()))).insert("schema", NeuralValue::Atom(Atom::String(schema.clone()))), tree: None })
+                Some(Neuron { id: id.clone(), kind: "primitive.variable".into(), params: Dictionary::new().insert("name", NeuralValue::Atom(Atom::String(name.clone()))).insert("schema", NeuralValue::Atom(Atom::String(schema.clone()))), tree: None })
             }
-            Widget::Cluster { id, name, tree, .. } => Some(Neuron { id: id.clone(), kind: CLUSTER_KIND.into(), params: Dictionary::new().insert("name", NeuralValue::Atom(Atom::String(name.clone()))), tree: Some(Box::new(tree.clone())) }),
+            Widget::Cluster { id, name, tree, params, .. } => Some(Neuron { id: id.clone(), kind: CLUSTER_KIND.into(), params: params.clone().insert("name", NeuralValue::Atom(Atom::String(name.clone()))), tree: Some(Box::new(tree.clone())) }),
             _ => None,
         })
         .collect();

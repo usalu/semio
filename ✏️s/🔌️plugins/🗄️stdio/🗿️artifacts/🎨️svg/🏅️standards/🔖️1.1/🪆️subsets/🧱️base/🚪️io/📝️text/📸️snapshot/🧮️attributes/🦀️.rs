@@ -773,6 +773,7 @@ pub(crate) fn attr_val<'a>(attrs: &'a [XmlAttr], name: &str) -> Option<&'a str> 
 pub fn bind_svg_attribute(name:&str,text:&str)->Result<SvgAttributeValue,String> {
     use crate::schema::snapshot::{SvgAttributeValue as V,SvgLength,SvgPoint};
     Ok(match name {
+        _ if stays_text(name,text)=>V::Text(text.to_owned()),
         "clip-path" if text.trim().starts_with("url(")=>{let inner=text.trim().strip_prefix("url(").and_then(|v|v.strip_suffix(')')).ok_or("invalid SVG clip-path reference")?.trim().trim_matches(|c|c=='\''||c=='"');if let Some(id)=inner.strip_prefix('#'){V::LocalReference(id.to_owned())}else{V::Text(text.to_owned())}},
         "opacity"|"fill-opacity"|"stroke-opacity"=>V::Number(text.trim().parse::<f64>().map_err(|_|"SVG opacity requires number")?),
         "viewBox"=>V::ViewBox(parse_view_box(text)?),
@@ -785,6 +786,24 @@ pub fn bind_svg_attribute(name:&str,text:&str)->Result<SvgAttributeValue,String>
         },
         _=>V::Text(text.to_string()),
     })
+}
+/// 🩹️ The commands of path data up to its first error, which is as far as SVG renders it.
+pub fn path_data_prefix(d:&str)->Vec<PathCommand>{let mut values=Vec::new();let _=read_path_data(d,|value|{values.push(value);Ok(())});values}
+/// 🩹️ The complete coordinate pairs of a points list up to its first error.
+pub fn points_prefix(text:&str)->Vec<(f64,f64)>{let mut cursor=NumCursor::new(text);let mut values=Vec::new();loop{cursor.skip_wsp_comma();if cursor.is_eof(){break}let Ok(x)=cursor.parse_number()else{break};cursor.skip_wsp_comma();let Ok(y)=cursor.parse_number()else{break};values.push((x,y));}values}
+/// 🔤️ CSS keywords, percentages, malformed geometry and coordinate lists that a number or single length cannot hold stay authored text.
+pub(crate) fn stays_text(name:&str,text:&str)->bool {
+    let text=text.trim();
+    match name {
+        "opacity"|"fill-opacity"|"stroke-opacity"=>text=="inherit"||text.ends_with('%'),
+        "width"|"height"|"x"|"y"|"x1"|"y1"|"x2"|"y2"|"cx"|"cy"|"r"|"rx"|"ry"|"fx"|"fy"=>{
+            let mut cursor=NumCursor::new(text);
+            matches!(text,"auto"|"inherit")||cursor.parse_number().is_ok()&&{let unit=text[cursor.pos..].trim();unit!="%"&&!unit.chars().all(|ch|ch.is_ascii_alphabetic())}
+        },
+        "d"=>read_path_data(text,|_|Ok(())).is_err(),
+        "points"=>parse_points(text).is_err(),
+        _=>false,
+    }
 }
 /// 📝️ Formats a typed SVG attribute only at emission.
 pub fn print_svg_attribute(value:&SvgAttributeValue)->String {

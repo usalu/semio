@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {"name": "rounded-rect-drag", "utility": "shapeRoundedRect", "start": [10, 20], "end": [90, 60], "shift": false, "alt": false, "corners": [[10, 20], [90, 60]]},
+    {"name": "regular-polygon-square", "utility": "shapeRegularPolygon", "start": [10, 20], "end": [50, 40], "shift": true, "alt": false, "corners": [[10, 20], [50, 60]]},
+    {"name": "star-from-centre", "utility": "shapeStar", "start": [100, 100], "end": [130, 120], "shift": false, "alt": true, "corners": [[70, 80], [130, 120]]},
+    {"name": "arc-reverse-drag", "utility": "shapeArc", "start": [90, 60], "end": [10, 20], "shift": false, "alt": false, "corners": [[90, 60], [10, 20]]},
+    {"name": "spiral-square-from-centre", "utility": "shapeSpiral", "start": [100, 100], "end": [130, 90], "shift": true, "alt": true, "corners": [[70, 130], [130, 70]]},
+    {"name": "rect-square", "utility": "shapeRect", "start": [10, 20], "end": [50, 40], "shift": true, "alt": false, "corners": [[10, 20], [50, 60]]},
+    {"name": "rect-from-centre", "utility": "shapeRect", "start": [100, 100], "end": [130, 120], "shift": false, "alt": true, "corners": [[70, 80], [130, 120]]},
+    {"name": "ellipse-circle-from-centre", "utility": "shapeEllipse", "start": [100, 100], "end": [130, 90], "shift": true, "alt": true, "corners": [[70, 130], [130, 70]]},
+    {"name": "line-vertical-constraint", "utility": "shapeLine", "start": [10, 10], "end": [13, 70], "shift": true, "alt": false, "corners": [[10, 10], [10, 70.07495318350236]]},
+    {"name": "line-from-centre", "utility": "shapeLine", "start": [100, 100], "end": [130, 120], "shift": false, "alt": true, "corners": [[70, 80], [130, 120]]}
+  ]
+}

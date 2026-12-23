@@ -2,7 +2,7 @@
 
 use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
 use semio_s_artifact_procedural_2d_model::GENERATION2D_PLAY_APP_ID;
-use semio_s_artifact_procedural_2d_io_text::snapshot::evaluated_drawing_layers_with_text;
+use semio_os_flow_preview::evaluated_drawing_layers_with_text;
 use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
 use semio_os_flow::FlowEvalSession;
 use semio_plugin::BuiltNode;

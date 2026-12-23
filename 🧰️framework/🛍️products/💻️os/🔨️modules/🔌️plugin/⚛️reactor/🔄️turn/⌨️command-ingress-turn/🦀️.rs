@@ -130,6 +130,12 @@ fn settled_document_revision_refusal(failure: &semio_framework_job::OriginalTurn
         })
 }
 
+/// 🧯️ The ingress bytes of a failure that refuses only its own command once that command's owners are retired: the revision conflict or a plain fault ({@link semio_framework_job::OriginalTurnFailure::plain_refusal}). Every other failure fails the turn.
+fn scoped_command_refusal(failure:&semio_framework_job::OriginalTurnFailure)->Option<Vec<u8>>{
+    if settled_document_revision_refusal(failure){return Some(b"staging.document-revision".to_vec())}
+    failure.plain_refusal().map(semio_framework_diagnostic::encode_fault_bytes)
+}
+
 fn presence_readmission_allowed(status:&CommandIngressStatus)->bool{matches!(status,CommandIngressStatus::Idle)}
 
 fn resume_lane(state:std::pin::Pin<&ReactorTurnState>,loan:&mut CommandIngressLoan<'_>,allow_empty:bool,cx:&mut semio_framework_job::StepContext<'_>,validate:impl FnOnce(instance_lifetime::NativeCloseKey,&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
@@ -212,9 +218,9 @@ impl CommandIngressTurn<'_> {
             if !Self::drain_failed_command_sources(runtime,cursor.instance,cx)?{return Ok(())}
             let retired = retire_command_ingress(self.loan.state_slot().expect("failed command retains its original ingress lane"), cx);
             if let Err(failure) = retired {
-                if self.loan.state().is_none() && settled_document_revision_refusal(&failure) {
+                if let Some(fault) = scoped_command_refusal(&failure).filter(|_| self.loan.state().is_none()) {
                     end_pending_command_turns();
-                    self.status = terminal_command_ingress(cursor, Some(b"staging.document-revision".to_vec()));
+                    self.status = terminal_command_ingress(cursor, Some(fault));
                     return Ok(());
                 }
                 return Err(failure);
@@ -227,7 +233,7 @@ impl CommandIngressTurn<'_> {
                 let paid=ledger.step(produced.frames.is_empty()&&produced.effects.is_empty()&&produced.events.is_empty(),cost);
                 let host_bound=effects.len();
                 let routed=route_exchange_output(cursor.instance,produced,effects,cx);
-                if routed.is_ok()&&paid&&quiet_slice_open(effects.len()!=host_bound,cx.should_yield(),guest_turn_executing_us()){continue}
+                if routed.is_ok()&&paid&&!matches!(command.as_ref(),Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::FailedDecoded{..})))&&quiet_slice_open(effects.len()!=host_bound,cx.should_yield(),guest_turn_executing_us()){continue}
                 let (quiet,streak)=std::mem::replace(&mut ledger,CommandTurnLedger::new()).settle(cursor.instance,cursor.seq);
                 if quiet&&streak>=64&&streak.is_power_of_two(){semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] command silent turns={streak} instance={} seq={} {}",cursor.instance,cursor.seq,semio_framework_job::StepLedger::silent_gate_text()))}
                 if command_stalled(streak)&&matches!(command.as_ref(),Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(_)))){
@@ -353,6 +359,31 @@ impl CommandIngressTurn<'_> {
 #[cfg(test)]
 mod maintenance_wait_tests {
     use super::*;
+
+    #[test]
+    fn a_settled_command_refusal_answers_only_its_own_command() {
+        use semio_framework_job::OriginalTurnFailure;
+        use semio_framework_value::{RetainedCloneProgress, ValueError, ValueRefusalKind};
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
+        for case in fixture["cases"].as_array().unwrap() {
+            let code = case["code"].as_str().unwrap();
+            let mut failure = match case["primary"].as_str().unwrap() {
+                "fault" => OriginalTurnFailure::from(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new(code), "refused")),
+                _ => OriginalTurnFailure::from(ValueError::new(ValueRefusalKind::InvalidValue, "refused")),
+            };
+            if case["primary"] == "value" {
+                failure = ValueError::literal(ValueRefusalKind::InvalidValue, if code == "staging.document-revision" { "staging.document-revision" } else { "command wire exceeds its declared maximum" }).into();
+            }
+            if case["spent"].as_bool().unwrap() { failure.effects = RetainedCloneProgress { copied_items: 1, ..Default::default() }; }
+            if case["receiptRefused"].as_bool().unwrap() { failure.receipt_refusal = Some(ValueError::literal(ValueRefusalKind::OwnershipLimit, "receipt")); }
+            let answer = scoped_command_refusal(&failure);
+            match case["answer"].as_str().unwrap() {
+                "fault" => { let wire: serde_json::Value = serde_json::from_slice(&answer.expect("scoped fault")).unwrap(); assert_eq!(wire["code"], code, "{}", case["name"]); }
+                "bytes" => assert_eq!(answer.as_deref(), Some(code.as_bytes()), "{}", case["name"]),
+                _ => assert!(answer.is_none(), "{}", case["name"]),
+            }
+        }
+    }
 
     #[test]
     fn only_a_borrowed_unspent_revision_conflict_is_a_scoped_ingress_refusal() {

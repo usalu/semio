@@ -1,221 +1,180 @@
-//! 🎨️ Node visual paint of the DAG host: painting one node with its body, label, handles, status border and chrome. See [`super`].
+//! 🎨️ Node visual paint of the DAG host: the body, category strip, status and selection marks, and every non-text row of a node; text rows are drawn by the presentation. See [`super`].
 
 use super::*;
 
-/// 🎚️ Track, knob AND value readout live on the HTML `GraphSliderOverlays` control,
-/// which renders all three off ONE published row (`slider_overlay_state_json`). A
-/// readout painted here was a SECOND producer of the same number: it could only
-/// change when a GPU frame was drawn, while `aria-valuenow` moved with the DOM
-/// control, so a released knob read `10` to a screen reader and `0.0` on the canvas
-/// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END,
-/// `📓️slider-reevaluation-correctness-2026-09-15.md`).
+const CATEGORY_STRIP: f64 = 3.0;
+const HATCH_STEP_SCREEN_PX: f64 = 6.0;
+/// 🔁️ Distance of the second outline that marks a node running its body over a list or in rounds, at every level.
+const LOOP_FRAME_INSET_SCREEN_PX: f64 = 3.0;
+
+fn hatch(scene: &mut canvas::Scene, aff: &canvas::Affine, rect: &canvas::Rect, zoom: f64, color: canvas::Color) {
+    let step = (HATCH_STEP_SCREEN_PX / zoom.max(0.05)).max(2.0);
+    let mut path = canvas::BezPath::new();
+    let mut offset = step;
+    while offset < rect.width() + rect.height() {
+        let top = offset.min(rect.width());
+        let drop = offset - top;
+        let left = offset.min(rect.height());
+        let shift = offset - left;
+        path.move_to(canvas::Point::new(rect.x0() + top, rect.y0() + drop));
+        path.line_to(canvas::Point::new(rect.x0() + shift, rect.y0() + left));
+        offset += step;
+    }
+    scene.stroke(&canvas::Stroke::new(dag_world_stroke(1.0, zoom)), *aff, color, None, &path);
+}
+
+fn segments(points: &[(f64, f64)]) -> canvas::BezPath {
+    let mut path = canvas::BezPath::new();
+    for pair in points.chunks_exact(2) {
+        path.move_to(canvas::Point::new(pair[0].0, pair[0].1));
+        path.line_to(canvas::Point::new(pair[1].0, pair[1].1));
+    }
+    path
+}
+
+fn hex_color(value: &str) -> Option<canvas::Color> {
+    let digits = value.strip_prefix('#').filter(|digits| digits.len() == 6 && digits.is_ascii())?;
+    let channel = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok();
+    Some(canvas::Color::from_rgba8(channel(0)?, channel(2)?, channel(4)?, 255))
+}
+
+/// 🖌️ The engine's share of one row: a shape in world units around the row's anchor.
 #[allow(clippy::too_many_arguments, reason = "internal rendering helper takes scene/camera/viewport/geometry/color context flatly, matching this crate's paint_* convention")]
-pub(super) fn paint_node_visual(viewport_state: &DagViewportState, graph: &DagGraphState, paint: &DagPaintState, notes: &DagNotesState, scene: &mut canvas::Scene, aff: &canvas::Affine, cam: &canvas::camera::Camera, viewport: &canvas::camera::Viewport, lod: DagDrawLod, lod_index: usize, node: &DagNodeSpec, chrome: DagNodePaintChrome) {
+fn paint_row_mark(viewport_state: &DagViewportState, graph: &DagGraphState, paint: &DagPaintState, scene: &mut canvas::Scene, aff: &canvas::Affine, cam: &canvas::camera::Camera, viewport: &canvas::camera::Viewport, node: &DagNodeSpec, row: &DagTextRow, ink: canvas::Color) {
     use canvas::camera::world_to_screen;
-    use canvas::text::append_label;
-    use canvas::FillRule;
-    use canvas::{Point, Rect, Stroke};
+    use canvas::{Circle, FillRule, Point, Rect, Stroke};
+    let theme = &viewport_state.canvas_theme;
+    let zoom = cam.zoom.max(0.05);
+    let ink = canvas_color_with_alpha(ink, (row.opacity * 255.0) as u8);
+    let [left, top, right, bottom] = row.zoomed_box(zoom).map(|value| value / zoom);
+    let (center, width, height) = (Point::new((left + right) * 0.5, (top + bottom) * 0.5), right - left, bottom - top);
+    let line = Stroke::new(dag_world_stroke(DAG_CHROME_STROKE_SCREEN_PX, zoom));
+    match row.role {
+        DagRowRole::Icon => {
+            let screen = world_to_screen(cam, viewport, center);
+            paint.icon_paint_cache.append_icon_at_screen_rect(scene, &row.text, semio_os_infinite_board_engine::IconScreenRect { center: screen, width: row.width, height: row.height }, ink, theme.node_fill, false);
+        }
+        DagRowRole::Badge => {
+            let radius = width * 0.5;
+            match row.text.as_str() {
+                "error" => {
+                    scene.fill(FillRule::NonZero, *aff, theme.node_stroke_error, None, &Circle::new(center, radius));
+                    scene.stroke(&line, *aff, theme.node_fill, None, &segments(&[(left + radius * 0.5, top + radius * 0.5), (right - radius * 0.5, bottom - radius * 0.5), (right - radius * 0.5, top + radius * 0.5), (left + radius * 0.5, bottom - radius * 0.5)]));
+                }
+                "blocked" => scene.fill(FillRule::NonZero, *aff, theme.node_stroke_blocked, None, &Rect::new(left, top, right, bottom)),
+                "queued" => scene.stroke(&line, *aff, theme.node_stroke_stale, None, &Circle::new(center, radius)),
+                _ => scene.fill(FillRule::NonZero, *aff, theme.node_stroke_computing, None, &Circle::new(center, radius)),
+            }
+        }
+        DagRowRole::Action => {
+            let (x0, x1, y0, y1) = (left + width * 0.25, right - width * 0.25, top + height * 0.25, bottom - height * 0.25);
+            let path = match row.text.as_str() {
+                "add-input" | "add-output" => segments(&[(x0, center.y), (x1, center.y), (center.x, y0), (center.x, y1)]),
+                "expand" => segments(&[(x0, y0), (x1, center.y), (x1, center.y), (x0, y1)]),
+                "collapse" => segments(&[(x0, y0), (center.x, y1), (center.x, y1), (x1, y0)]),
+                _ => segments(&[(x0, y1), (x1, y0), (x1, y0), (center.x, y0), (x1, y0), (x1, center.y)]),
+            };
+            scene.stroke(&line, *aff, ink, None, &path);
+        }
+        DagRowRole::Picture => {
+            let frame = Rect::new(left, top, right, bottom);
+            scene.stroke(&line, *aff, theme.edge_stroke, None, &frame);
+            let source = match &node.kind {
+                DagNodeKind::Image { src, .. } => src.as_str(),
+                DagNodeKind::Preview { content: DagPreviewContent::Image { src }, .. } => src.as_str(),
+                DagNodeKind::Screen { media: Some(media), .. } => media.src.as_str(),
+                _ => "",
+            };
+            if row.text == "cluster" {
+                for [x, y, w, h] in graph.scene.facts.get(&node.id).and_then(|facts| facts.cluster.as_ref()).map_or(&[][..], |picture| picture.nodes.as_slice()).iter().copied() {
+                    scene.fill(FillRule::NonZero, *aff, canvas_color_with_alpha(ink, ui_styling::opacities::DIM_LABEL_ALPHA), None, &Rect::new(left + x * width, top + y * height, left + (x + w) * width, top + (y + h) * height));
+                }
+            } else {
+                let screen = world_to_screen(cam, viewport, center);
+                paint.paint_preview_image_content(scene, screen, width * zoom, height * zoom, source, ink, theme.raster_clear);
+            }
+        }
+        DagRowRole::Control => {
+            let frame = Rect::new(left, top, right, bottom);
+            match row.control {
+                Some(DagControlKind::Slider) => {}
+                Some(DagControlKind::Toggle) => {
+                    let radius = height * 0.4;
+                    let on = matches!(row.value.as_str(), "true" | "1" | "on");
+                    let knob = Point::new(if on { center.x + radius } else { center.x - radius }, center.y);
+                    scene.stroke(&line, *aff, ink, None, &Rect::new(center.x - radius * 2.0, center.y - radius, center.x + radius * 2.0, center.y + radius));
+                    scene.fill(FillRule::NonZero, *aff, if on { ink } else { theme.edge_stroke }, None, &Circle::new(knob, radius * 0.8));
+                }
+                Some(DagControlKind::Colour) => {
+                    if let Some(color) = hex_color(&row.value) {
+                        scene.fill(FillRule::NonZero, *aff, color, None, &frame);
+                    }
+                    scene.stroke(&line, *aff, ink, None, &frame);
+                }
+                _ => scene.stroke(&line, *aff, theme.edge_stroke, None, &frame),
+            }
+        }
+        _ => {}
+    }
+}
+
+/// 🎨️ Paints one node without its text.
+#[allow(clippy::too_many_arguments, reason = "internal rendering helper takes scene/camera/viewport/geometry/color context flatly, matching this crate's paint_* convention")]
+pub(super) fn paint_node_visual(viewport_state: &DagViewportState, graph: &DagGraphState, paint: &DagPaintState, notes: &DagNotesState, scene: &mut canvas::Scene, aff: &canvas::Affine, cam: &canvas::camera::Camera, viewport: &canvas::camera::Viewport, lod: DagDrawLod, node: &DagNodeSpec, rows: &[DagTextRow], chrome: DagNodePaintChrome) {
+    use canvas::{FillRule, Rect, Stroke};
 
     let theme = &viewport_state.canvas_theme;
-    let label_halo = theme.label_halo;
-    let hw = node.width * 0.5;
-    let hh = node.height * 0.5;
+    let (hw, hh) = (node.width * 0.5, node.height * 0.5);
     let rect = Rect::new(node.x - hw, node.y - hh, node.x + hw, node.y + hh);
     let tint = chrome.tint_highlighted();
     let fill = dag_node_paint_fill(lod, theme, chrome.is_dimmed, chrome.is_selected, chrome.is_highlighted, chrome.is_hovered).map(|color| canvas_color_with_alpha(color, chrome.body_fill_alpha));
     let stroke = dag_node_body_stroke(theme, chrome.is_dimmed, chrome.is_selected, tint, chrome.is_hovered);
-    let label_fill = dag_node_label_fill(theme, chrome.is_dimmed, chrome.is_selected, tint, chrome.is_hovered);
-    let internal_chrome_stroke = dag_node_internal_chrome_stroke(stroke, label_fill, chrome.is_hovered || chrome.is_selected || chrome.is_highlighted);
-    let stroke_screen_px = dag_node_stroke_screen_px(chrome.is_dimmed, chrome.is_selected, chrome.is_highlighted, chrome.is_hovered);
+    let ink = dag_node_label_fill(theme, chrome.is_dimmed, chrome.is_selected, tint, chrome.is_hovered);
+    let stroke_px = dag_world_stroke(dag_node_stroke_screen_px(chrome.is_dimmed, chrome.is_selected, chrome.is_highlighted, chrome.is_hovered), cam.zoom);
+    let category = dag_category_color(graph.scene.facts.get(&node.id).and_then(|facts| facts.category.as_deref()));
+    let minimap = lod == DagDrawLod::Minimap;
     if let Some(fill) = fill {
-        scene.fill(FillRule::NonZero, *aff, fill, None, &rect);
+        let marked = chrome.is_selected || chrome.is_highlighted || chrome.is_hovered;
+        scene.fill(FillRule::NonZero, *aff, if minimap && !marked { category } else { fill }, None, &rect);
     }
-    if !chrome.is_selected {
-        scene.stroke(&Stroke::new(dag_world_stroke(stroke_screen_px, cam.zoom)), *aff, stroke, None, &rect);
+    if !minimap {
+        scene.fill(FillRule::NonZero, *aff, category, None, &Rect::new(node.x - hw, node.y - hh, node.x - hw + CATEGORY_STRIP, node.y + hh));
+        scene.stroke(&Stroke::new(stroke_px), *aff, stroke, None, &rect);
+    }
+    if graph.scene.facts.get(&node.id).is_some_and(|facts| facts.mode.is_some()) {
+        let inset = dag_world_stroke(LOOP_FRAME_INSET_SCREEN_PX, cam.zoom).min(hw.min(hh) * 0.5);
+        scene.stroke(&Stroke::new(dag_world_stroke(DAG_CHROME_STROKE_SCREEN_PX, cam.zoom)), *aff, ink, None, &Rect::new(rect.x0() + inset, rect.y0() + inset, rect.x1() - inset, rect.y1() - inset));
+    }
+    if chrome.is_selected {
+        let gap = dag_world_stroke(3.0, cam.zoom);
+        scene.stroke(&Stroke::new(stroke_px), *aff, theme.node_stroke_selected, None, &Rect::new(rect.x0() - gap, rect.y0() - gap, rect.x1() + gap, rect.y1() + gap));
+        scene.stroke(&Stroke::new(stroke_px), *aff, theme.node_stroke_selected, None, &rect);
     }
     match chrome.eval_status {
         DagNodeEvalStatusKind::Computing => paint.paint_computing_active_border(scene, aff, &rect, cam.zoom, theme.node_stroke_computing),
         DagNodeEvalStatusKind::Queued => paint.paint_computing_stale_border(scene, aff, &rect, cam.zoom, theme.node_stroke_stale),
-        DagNodeEvalStatusKind::Error => paint_eval_status_border(scene, aff, &rect, cam.zoom, theme.node_stroke_error, false),
+        DagNodeEvalStatusKind::Error => {
+            scene.stroke(&Stroke::new(dag_world_stroke(DAG_CHROME_STROKE_SCREEN_PX * 2.5, cam.zoom)), *aff, theme.node_stroke_error, None, &rect);
+            if minimap {
+                hatch(scene, aff, &rect, cam.zoom, theme.node_stroke_error);
+            }
+        }
         DagNodeEvalStatusKind::Blocked => paint_eval_status_border(scene, aff, &rect, cam.zoom, theme.node_stroke_blocked, true),
         DagNodeEvalStatusKind::Ok => {}
     }
-    let layout_px = dag_label_layout_px();
-    let paint_px = dag_label_paint_px(cam.zoom, lod_index);
-    let chrome_stroke = dag_world_stroke(DAG_CHROME_STROKE_SCREEN_PX, cam.zoom);
-    let center_screen = world_to_screen(cam, viewport, Point::new(node.x, node.y));
-    let node_fill = fill.unwrap_or(theme.node_fill);
-    if !matches!(node.kind, DagNodeKind::Preview { .. } | DagNodeKind::Note { .. }) {
-        paint.paint_node_lod_icon(scene, lod, center_screen, node, cam.zoom, label_fill, node_fill);
+    if lod.uses_channel_row_pick() {
+        graph.paint_computation_channel_row_highlights(scene, aff, node, theme, chrome.is_dimmed);
     }
-    let label_text = node_label_text(node, lod);
-    let caption_on_overlay = node_caption_delegated_to_js_overlay(node, lod);
-    if lod.node_label_is_horizontal() {
-        if let Some(label) = label_text.filter(|_| !caption_on_overlay) {
-            paint_node_name_horizontal(scene, center_screen, label, paint_px, label_fill, label_halo);
-        }
-    } else {
-        match &node.kind {
-            DagNodeKind::Computation { .. } | DagNodeKind::Cluster { .. } => {
-                if lod.shows_computation_layout() {
-                    let channel_row_pick = lod.uses_channel_row_pick();
-                    if channel_row_pick {
-                        graph.paint_computation_channel_row_highlights(scene, aff, node, theme, chrome.is_dimmed);
-                    }
-                    paint_computation_column_divider(scene, *aff, node, chrome_stroke, internal_chrome_stroke);
-                    graph.paint_computation_channel_row_dividers(scene, *aff, node, chrome_stroke, internal_chrome_stroke, stroke, label_fill, channel_row_pick);
-                    if let Some(label) = label_text.filter(|_| !caption_on_overlay) {
-                        paint_computation_node_name(scene, cam, viewport, node, label, paint_px, label_fill, label_halo);
-                    }
-                    if matches!(node.kind, DagNodeKind::Cluster { .. }) {
-                        paint_cluster_affordances(scene, cam, viewport, node, paint_px, label_fill, label_halo);
-                    }
-                    if let DagNodeKind::Computation { variadic_inputs, variadic_outputs, .. } = &node.kind {
-                        if cam.zoom >= DAG_VARIADIC_PLUS_ZOOM_THRESHOLD && (*variadic_inputs || *variadic_outputs) {
-                            paint_variadic_plus_controls(scene, cam, viewport, node, paint_px, label_fill, label_halo);
-                        }
-                    }
-                }
-            }
-            DagNodeKind::Slider { .. } => {
-                graph.paint_sided_widget_columns(scene, aff, lod, node, theme, &chrome, chrome_stroke, internal_chrome_stroke, stroke, label_fill);
-                if let Some(label) = label_text.filter(|_| lod.shows_controls() && !caption_on_overlay) {
-                    paint_slider_name(scene, cam, viewport, node, label, paint_px, label_fill, label_halo);
-                }
-            }
-            DagNodeKind::Select { options, selected, .. } => {
-                if lod.shows_controls() {
-                    paint_io_widget_channel_borders(scene, *aff, node, layout_px, chrome_stroke, internal_chrome_stroke);
-                }
-                if let Some(label) = label_text.filter(|_| !caption_on_overlay) {
-                    paint_io_widget_name(scene, cam, viewport, node, lod, label, paint_px, label_fill, label_halo);
-                }
-                if lod.shows_controls() {
-                    let (cx0, cy0, cx1, cy1) = select_control_bounds(node);
-                    let control = Rect::new(cx0, cy0, cx1, cy1);
-                    scene.stroke(&Stroke::new(chrome_stroke), *aff, theme.edge_stroke, None, &control);
-                    if lod.shows_detail_text() {
-                        let option = usize::try_from(*selected).ok().and_then(|index| options.get(index)).map_or("—", String::as_str);
-                        let option_pos = world_to_screen(cam, viewport, Point::new((cx0 + cx1) * 0.5, (cy0 + cy1) * 0.5));
-                        append_label(scene, option, option_pos, paint_px * 0.95, label_fill, label_halo);
-                        let chevron = world_to_screen(cam, viewport, Point::new(cx1 - 6.0 / cam.zoom.max(0.05), (cy0 + cy1) * 0.5));
-                        append_label(scene, "▾️", chevron, paint_px, label_fill, label_halo);
-                    }
-                }
-            }
-            DagNodeKind::Screen { media, .. } => {
-                if lod.shows_controls() {
-                    paint_io_widget_channel_borders(scene, *aff, node, layout_px, chrome_stroke, internal_chrome_stroke);
-                }
-                if let Some(label) = label_text.filter(|_| !caption_on_overlay) {
-                    paint_io_widget_name(scene, cam, viewport, node, lod, label, paint_px, label_fill, label_halo);
-                }
-                if lod.shows_controls() {
-                    let inset = 8.0 / cam.zoom.max(0.05);
-                    let frame = Rect::new(node.x - hw + inset, node.y - hh + hh * 0.35, node.x + hw - inset, node.y + hh - inset);
-                    scene.stroke(&Stroke::new(chrome_stroke), *aff, theme.edge_stroke_selection_exit, None, &frame);
-                }
-                if lod.shows_detail_text() {
-                    if let Some(media) = media {
-                        let kind_label = match media.kind {
-                            DagMediaKind::Image => "image",
-                            DagMediaKind::Svg => "svg",
-                            DagMediaKind::Pdf => "pdf",
-                            DagMediaKind::Video => "video",
-                        };
-                        let hint = world_to_screen(cam, viewport, Point::new(node.x, node.y + hh * 0.1));
-                        append_label(scene, kind_label, hint, paint_px * 0.85, canvas_color_with_alpha(label_fill, ui_styling::opacities::KIND_HINT_ALPHA), label_halo);
-                    }
-                }
-            }
-            DagNodeKind::Note { text, .. } => {
-                graph.paint_sided_widget_columns(scene, aff, lod, node, theme, &chrome, chrome_stroke, internal_chrome_stroke, stroke, label_fill);
-                if lod.shows_detail_text() || lod.shows_controls() {
-                    let (x0, y0, x1, y1) = preview_content_bounds(node);
-                    let font_px = paint_px * 1.05;
-                    let text_x = x0 + DAG_PREVIEW_PAD;
-                    let max_w = (x1 - text_x).max(1.0);
-                    let display = if text.is_empty() { "…" } else { text.as_str() };
-                    let shown = truncate_label_to_fit_width(display, max_w, font_px);
-                    let pos = world_to_screen(cam, viewport, Point::new(text_x, (y0 + y1) * 0.5));
-                    append_label(scene, &shown, pos, font_px, label_fill, label_halo);
-                    if let Some(edit) = &notes.editing_note {
-                        if edit.node_id == node.id && notes.caret_visible {
-                            paint_note_caret_bar(scene, aff, node, edit.caret, text, font_px, label_fill, cam.zoom);
-                        }
-                    }
-                }
-            }
-            DagNodeKind::Image { src, .. } => {
-                graph.paint_sided_widget_columns(scene, aff, lod, node, theme, &chrome, chrome_stroke, internal_chrome_stroke, stroke, label_fill);
-                if lod.shows_controls() {
-                    paint_io_widget_channel_borders(scene, *aff, node, layout_px, chrome_stroke, internal_chrome_stroke);
-                }
-                if let Some(label) = label_text.filter(|_| !caption_on_overlay) {
-                    paint_io_widget_name(scene, cam, viewport, node, lod, label, paint_px, label_fill, label_halo);
-                }
-                if lod.shows_controls() {
-                    let (x0, y0, x1, y1) = preview_content_bounds(node);
-                    let frame = Rect::new(x0, y0, x1, y1);
-                    scene.stroke(&Stroke::new(chrome_stroke), *aff, theme.edge_stroke, None, &frame);
-                }
-                if lod.shows_detail_text() || lod.shows_controls() {
-                    paint.paint_preview_image_content(scene, cam, viewport, node, src, label_fill, theme.raster_clear);
-                }
-            }
-            DagNodeKind::Preview { content, expanded, .. } => {
-                graph.paint_sided_widget_columns(scene, aff, lod, node, theme, &chrome, chrome_stroke, internal_chrome_stroke, stroke, label_fill);
-                if lod.shows_detail_text() || lod.shows_controls() {
-                    paint.paint_preview_content(scene, cam, viewport, node, content, expanded, paint_px, label_fill, label_halo, theme.raster_clear);
-                }
-            }
-            DagNodeKind::Action { label, .. } => {
-                graph.paint_sided_widget_columns(scene, aff, lod, node, theme, &chrome, chrome_stroke, internal_chrome_stroke, stroke, label_fill);
-                if lod.shows_controls() {
-                    paint_io_widget_channel_borders(scene, *aff, node, layout_px, chrome_stroke, internal_chrome_stroke);
-                }
-                if let Some(label) = label_text.filter(|_| !caption_on_overlay) {
-                    paint_io_widget_name(scene, cam, viewport, node, lod, label, paint_px, label_fill, label_halo);
-                }
-                if lod.shows_controls() {
-                    let (x0, y0, x1, y1) = action_control_bounds(node);
-                    let control = Rect::new(x0, y0, x1, y1);
-                    scene.stroke(&Stroke::new(chrome_stroke), *aff, theme.edge_stroke, None, &control);
-                    if lod.shows_detail_text() {
-                        let pos = world_to_screen(cam, viewport, Point::new(node.x, node.y));
-                        append_label(scene, label, pos, paint_px * 0.95, label_fill, label_halo);
-                    }
-                }
-            }
-            DagNodeKind::Export { format, .. } => {
-                graph.paint_sided_widget_columns(scene, aff, lod, node, theme, &chrome, chrome_stroke, internal_chrome_stroke, stroke, label_fill);
-                if lod.shows_controls() {
-                    paint_io_widget_channel_borders(scene, *aff, node, layout_px, chrome_stroke, internal_chrome_stroke);
-                }
-                if let Some(label) = label_text.filter(|_| !caption_on_overlay) {
-                    paint_io_widget_name(scene, cam, viewport, node, lod, label, paint_px, label_fill, label_halo);
-                }
-                if lod.shows_controls() {
-                    let (x0, y0, x1, y1) = action_control_bounds(node);
-                    let control = Rect::new(x0, y0, x1, y1);
-                    scene.stroke(&Stroke::new(chrome_stroke), *aff, theme.edge_stroke, None, &control);
-                    if lod.shows_detail_text() {
-                        let export_label = format.to_uppercase();
-                        let pos = world_to_screen(cam, viewport, Point::new(node.x, node.y));
-                        append_label(scene, &export_label, pos, paint_px * 0.95, label_fill, label_halo);
-                    }
-                }
-            }
-            DagNodeKind::AppInstance { plugin_id, app_id, .. } => {
-                if let Some(label) = label_text.filter(|_| !caption_on_overlay) {
-                    paint_node_name_horizontal(scene, center_screen, label, paint_px, label_fill, label_halo);
-                }
-                if lod.shows_detail_text() {
-                    let subtitle = format!("{plugin_id}/{app_id}");
-                    let subtitle_pos = world_to_screen(cam, viewport, Point::new(node.x, node.y + hh * 0.22));
-                    append_label(scene, &subtitle, subtitle_pos, paint_px * 0.85, label_fill, label_halo);
-                }
-            }
+    if lod.shows_port_labels() {
+        let y = node.y - hh + DAG_HEADER_HEIGHT;
+        scene.stroke(&Stroke::new(dag_world_stroke(1.0, cam.zoom)), *aff, canvas_color_with_alpha(stroke, ui_styling::opacities::DIM_STROKE_ALPHA), None, &segments(&[(node.x - hw, y), (node.x + hw, y)]));
+    }
+    for row in rows {
+        paint_row_mark(viewport_state, graph, paint, scene, aff, cam, viewport, node, row, ink);
+    }
+    if let (DagNodeKind::Note { text, .. }, Some(edit)) = (&node.kind, &notes.editing_note) {
+        if edit.node_id == node.id && notes.caret_visible && dag_control_bounds(node).is_some() {
+            paint_note_caret_bar(scene, aff, node, edit.caret, text, dag_label_paint_px(cam.zoom) / cam.zoom.max(0.05), ink, cam.zoom);
         }
     }
 }

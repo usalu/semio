@@ -2,13 +2,10 @@
 
 use super::*;
 use semio_renderer_wgpu_engine_board::paint2d::paint2d_pixel_selection_progress;
+use semio_os_node_graph::{provisional_marks, provisional_nodes, ProvisionalMark, ProvisionalShape};
 use semio_ui_wgpu_widget_kit::draw_text;
 
 //#region NodeGraph
-const DAG_LABEL_SCREEN_PX: f32 = 11.0;
-
-const LABEL_INSET: f32 = 0.88;
-
 struct LabelInteractionChrome {
     selected_ids: HashSet<String>,
     highlighted_ids: HashSet<String>,
@@ -33,42 +30,6 @@ fn label_chrome_from_graph(host: &GraphHost) -> LabelInteractionChrome {
     LabelInteractionChrome { selected_ids, highlighted_ids, hovered_id: hovered_node_id(&host.dag.viewport, &host.dag.graph), dimmed_ids: Vec::new() }
 }
 
-/// 🔠️ Smallest font an overlay label is allowed to shrink to. Below this a caption is a smudge, not
-/// a word — which is why width is answered by `canvas::text::ellipsize_by_measure` and never by
-/// shrinking further.
-const LABEL_LEGIBLE_MIN_PX: f32 = ui_styling::metrics::label::LEGIBLE_MIN_PX as f32;
-
-/// 📐️ Overlay label font size: the row's own target, shrunk ONLY to fit the row's height, never
-/// below {@link LABEL_LEGIBLE_MIN_PX}. Width is not a font decision — see
-/// {@link fit_overlay_label_text}. This used to binary-search the font down to 4 px on width too,
-/// which is how a node title wider than its body became an unreadable smear.
-fn clamp_label_font_px(atlas: &mut FontAtlas, text: &str, target_px: f32, max_h: f32) -> f32 {
-    let px = target_px.max(LABEL_LEGIBLE_MIN_PX).round();
-    if atlas.measure_text(text, px).1 * 1.2 <= max_h {
-        return px;
-    }
-    let mut low = LABEL_LEGIBLE_MIN_PX;
-    let mut high = px;
-    let mut best = LABEL_LEGIBLE_MIN_PX;
-    while low <= high {
-        let mid = ((low + high) * 0.5).floor();
-        if atlas.measure_text(text, mid).1 * 1.2 <= max_h {
-            best = mid;
-            low = mid + 1.0;
-        } else {
-            high = mid - 1.0;
-        }
-    }
-    best
-}
-
-/// ✂️ The wgpu shell's half of the shared caption law: clip by the GLYPH ATLAS's own measure. Its
-/// browser twin is `dagEllipsizeOverlayLabel` in `🕸️NodeGraph/🟦️.tsx`, and both are pinned to the
-/// rows of `🧰️framework/🔨️modules/🖼️canvas/🧫️fixtures/🏷️label-fit/🔣️.json`.
-fn fit_overlay_label_text(atlas: &mut FontAtlas, text: &str, font_px: f32, max_w: f32) -> String {
-    canvas::text::ellipsize_by_measure(text, f64::from(max_w), |candidate| f64::from(atlas.measure_text(candidate, font_px).0))
-}
-
 fn label_overlay_fill(theme: &Theme, node_id: &str, ghost: bool, chrome: &LabelInteractionChrome) -> Rgba {
     if ghost {
         return theme.text_muted;
@@ -88,67 +49,80 @@ fn label_overlay_fill(theme: &Theme, node_id: &str, ghost: bool, chrome: &LabelI
     theme.text_element
 }
 
-/// 📐️ The host publishes the caption's own screen budget (`maxScreenW`) because only it knows
-/// whether the caption sits INSIDE the node body or above it; `nodeW` is the fallback.
+/// 📰️ Draws one row of the engine's label frame: the text is already chosen and measured, so it is never refitted here.
 fn paint_label_overlay_row(ctx: &mut FrameworkWidgetContext<'_>, inner: Rect, cam_x: f64, cam_y: f64, zoom: f64, row: &Value, chrome: &LabelInteractionChrome) {
-    let Some(text) = row.get("text").and_then(|v| v.as_str()).map(str::trim).filter(|s| !s.is_empty()) else {
+    let role = row.get("role").and_then(|v| v.as_str()).unwrap_or("");
+    let text = row.get("text").and_then(|v| v.as_str()).unwrap_or("");
+    if text.is_empty() || !matches!(role, "title" | "port" | "value" | "type" | "summary" | "error" | "control") {
         return;
-    };
-    let wx = row.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
-    let wy = row.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
-    let node_w = row.get("nodeW").and_then(|v| v.as_f64()).unwrap_or(0.0);
-    let node_h = row.get("nodeH").and_then(|v| v.as_f64()).unwrap_or(0.0);
-    let align = row.get("align").and_then(|v| v.as_str());
-    let ghost = row.get("ghost").and_then(|v| v.as_bool()).unwrap_or(false);
+    }
+    let number = |key: &str| row.get(key).and_then(|v| v.as_f64()).unwrap_or(0.0);
+    let font_px = number("px") as f32;
     let node_id = row.get("id").and_then(|v| v.as_str()).unwrap_or("");
-    let is_port = row.get("kind").and_then(|v| v.as_str()) == Some("port") || matches!(align, Some("left") | Some("right"));
-    let zoom_f = zoom.max(0.05) as f32;
-    let max_w = row.get("maxScreenW").and_then(|v| v.as_f64()).filter(|w| *w > 0.0).unwrap_or_else(|| (node_w * f64::from(zoom_f) * f64::from(LABEL_INSET)).max(4.0)) as f32;
-    let max_h = if is_port {
-        row.get("maxScreenH").and_then(|v| v.as_f64()).filter(|h| *h > 0.0).map(|h| h as f32).unwrap_or((node_h * f64::from(zoom_f) * f64::from(LABEL_INSET)).max(4.0) as f32)
-    } else {
-        (node_h * f64::from(zoom_f) * f64::from(LABEL_INSET)).max(4.0) as f32
-    };
-    let target_px = row.get("fontScreenPx").and_then(|v| v.as_f64()).filter(|px| *px > 0.0).map(|px| px as f32).unwrap_or(DAG_LABEL_SCREEN_PX);
-    let font_px = clamp_label_font_px(&mut ctx.atlas, text, target_px, max_h);
-    let fitted = fit_overlay_label_text(&mut ctx.atlas, text, font_px, max_w);
-    let text = fitted.as_str();
-    let (anchor_x, anchor_y) = world_to_screen_inner(inner, cam_x, cam_y, zoom, wx, wy);
+    let ghost = row.get("ghost").and_then(|v| v.as_bool()).unwrap_or(false);
+    let (anchor_x, anchor_y) = world_to_screen_inner(inner, cam_x, cam_y, zoom, number("x"), number("y"));
     let (text_w, text_h) = ctx.atlas.measure_text(text, font_px);
-    let tx = match align {
+    let tx = match row.get("align").and_then(|v| v.as_str()) {
         Some("left") => anchor_x,
         Some("right") => anchor_x - text_w,
         _ => anchor_x - text_w * 0.5,
     };
-    let ty = anchor_y + text_h * 0.5;
-    let fill = label_overlay_fill(ctx.theme, node_id, ghost, chrome);
-    let alpha = if ghost {
-        0.85
-    } else if chrome.dimmed_ids.iter().any(|id| id == node_id) {
-        0.5
-    } else {
-        1.0
+    let fill = match row.get("tone").and_then(|v| v.as_str()) {
+        Some("secondary") => ctx.theme.text_muted,
+        _ => label_overlay_fill(ctx.theme, node_id, ghost, chrome),
     };
-    draw_text_overlay(ctx, text, tx, ty, font_px, fill.with_alpha(fill.a * alpha));
+    let dimmed = chrome.dimmed_ids.iter().any(|id| id == node_id);
+    let alpha = number("opacity") as f32 * if ghost { 0.85 } else if dimmed { 0.5 } else { 1.0 };
+    draw_text_overlay(ctx, text, tx, anchor_y + text_h * 0.5, font_px, fill.with_alpha(fill.a * alpha));
+}
+
+const PROVISIONAL_DASH: f32 = 4.0;
+const PROVISIONAL_GAP: f32 = 3.0;
+
+fn paint_dashed_line(ctx: &mut FrameworkWidgetContext<'_>, from: [f32; 2], to: [f32; 2], color: Rgba) {
+    let length = (to[0] - from[0]).hypot(to[1] - from[1]);
+    let mut start = 0.0;
+    while start < length {
+        let end = (start + PROVISIONAL_DASH).min(length);
+        let at = |distance: f32| [from[0] + (to[0] - from[0]) * distance / length, from[1] + (to[1] - from[1]) * distance / length];
+        let ([x0, y0], [x1, y1]) = (at(start), at(end));
+        ctx.draw.push_line(x0, y0, x1, y1, color, 1.0);
+        start += PROVISIONAL_DASH + PROVISIONAL_GAP;
+    }
+}
+
+/// ✋️ Draws one provisional mark: a shape, never a colour alone, in the theme's text colour.
+fn paint_provisional_mark(ctx: &mut FrameworkWidgetContext<'_>, inner: Rect, mark: &ProvisionalMark) {
+    let (left, top, width, height) = (inner.x + mark.left as f32, inner.y + mark.top as f32, mark.width as f32, mark.height as f32);
+    let color = ctx.theme.text_element;
+    match mark.shape {
+        ProvisionalShape::Frame => {
+            for (from, to) in [([left, top], [left + width, top]), ([left + width, top], [left + width, top + height]), ([left + width, top + height], [left, top + height]), ([left, top + height], [left, top])] {
+                paint_dashed_line(ctx, from, to, color);
+            }
+        }
+        ProvisionalShape::Rule => paint_dashed_line(ctx, [left, top], [left + width, top], color),
+        ProvisionalShape::Dot => {
+            let ring = ctx.theme.canvas_clear;
+            ctx.draw.push_rounded([left - 2.0, top - 2.0, width + 4.0, height + 4.0], ring, width * 0.5 + 2.0);
+            ctx.draw.push_rounded([left, top, width, height], color, width * 0.5);
+        }
+    }
 }
 
 pub fn paint_node_graph_labels(ctx: &mut FrameworkWidgetContext<'_>, scene: &UiComponentSceneNode, inner: Rect) {
+    let provisional = provisional_nodes(scene.node_graph.as_ref().and_then(|graph| graph.capabilities_json.as_deref()));
     let snapshot = ENGINE_SURFACES.with(|cell| {
         let map = cell.borrow();
         let entry = map.get(&scene.host_id)?;
-        match entry.node_graph.as_ref() {
-            Some(NodeGraphEngine::Flow(host)) => {
-                let state_json = host.label_overlay_paint_state_json().ok()?;
-                Some((state_json, label_chrome_from_flow(host)))
-            }
-            Some(NodeGraphEngine::Dag(host)) => {
-                let state_json = host.label_overlay_paint_state_json().ok()?;
-                Some((state_json, label_chrome_from_graph(host)))
-            }
-            None => None,
-        }
+        let (state_json, chrome, dag) = match entry.node_graph.as_ref()? {
+            NodeGraphEngine::Flow(host) => (host.label_overlay_paint_state_json().ok()?, label_chrome_from_flow(host), &host.dag),
+            NodeGraphEngine::Dag(host) => (host.label_overlay_paint_state_json().ok()?, label_chrome_from_graph(host), &host.dag),
+        };
+        let positions: HashMap<String, (f64, f64)> = dag.graph.host_snapshot.nodes.iter().filter(|node| provisional.contains(&node.id)).map(|node| (node.id.clone(), (node.x, node.y))).collect();
+        Some((state_json, chrome, positions))
     });
-    let Some((state_json, chrome)) = snapshot else {
+    let Some((state_json, chrome, positions)) = snapshot else {
         return;
     };
     let Ok(state) = serde_json::from_str::<Value>(&state_json) else {
@@ -161,6 +135,9 @@ pub fn paint_node_graph_labels(ctx: &mut FrameworkWidgetContext<'_>, scene: &UiC
     let labels = state.get("labels").and_then(|v| v.as_array()).cloned().unwrap_or_default();
     for row in &labels {
         paint_label_overlay_row(ctx, inner, cam_x, cam_y, zoom, row, &chrome);
+    }
+    for mark in &provisional_marks(&provisional, &labels, (cam_x, cam_y, zoom), (f64::from(inner.w), f64::from(inner.h)), |id| positions.get(id).copied()) {
+        paint_provisional_mark(ctx, inner, mark);
     }
 }
 

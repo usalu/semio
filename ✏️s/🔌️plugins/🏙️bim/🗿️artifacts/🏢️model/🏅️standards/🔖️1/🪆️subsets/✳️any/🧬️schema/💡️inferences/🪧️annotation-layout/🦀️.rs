@@ -12,7 +12,7 @@
 use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::{Diagnostic, DiagnosticCode};
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{dep_object, dep_value};
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::WallLayout;
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationAnchor, DimensionUnit, Point2, Terminator};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationAnchor, DimensionUnit, Point2, Terminator, AnnotationHost};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::anchors::{Reason, EPS};
 use semio_framework_value::DslValue;
@@ -41,8 +41,24 @@ pub struct StyleMarks {
 
 impl Default for StyleMarks {
     fn default() -> Self {
-        Self { text_height: 0.25, terminator: Terminator::Tick, unit: DimensionUnit::Metre, precision: 2, mark_size: 0.15, gap: 0.1, overshoot: 0.2 }
+        Self::standard(PLAN_SCALE)
     }
+}
+
+impl StyleMarks {
+    /// 📄️ The standard marks (2.5 mm text, 1.5 mm marks, 1 mm gap, 2 mm overshoot on the paper) in metres of a drawing at 1:`scale`.
+    pub fn standard(scale: u32) -> Self {
+        let metres = |paper: f64| paper_metres(paper, scale);
+        Self { text_height: metres(2.5), terminator: Terminator::Tick, unit: DimensionUnit::Metre, precision: 2, mark_size: metres(1.5), gap: metres(1.0), overshoot: metres(2.0) }
+    }
+}
+
+/// 📏️ The scale the storey plan without a view of its own is laid out for: 1:100.
+pub const PLAN_SCALE: u32 = 100;
+
+/// 📐️ A length on the paper in millimetres as metres of a drawing at 1:`scale`.
+pub fn paper_metres(millimetres: f64, scale: u32) -> f64 {
+    millimetres * f64::from(scale) / 1000.0
 }
 
 /// 〰️ A straight line from `start` to `end` in building coordinates.
@@ -145,9 +161,10 @@ pub struct Inputs<'a> {
 //#endregion 🔖️Values
 
 //#region 🔖️Printing
-/// 🔢️ The numbers of a style: its own, or the standard when the style is missing (a finding reports the missing style).
-pub fn marks_of(snapshot: &ModelSnapshot, style: &str) -> StyleMarks {
-    snapshot.annotation_styles.get(style).map_or_else(StyleMarks::default, |row| StyleMarks { text_height: row.text_height, terminator: row.terminator, unit: row.unit, precision: row.precision, mark_size: row.mark_size, gap: row.gap, overshoot: row.overshoot })
+/// 🔢️ The numbers of a style in metres of a drawing at 1:`scale`: its own, or the standard when the style is missing (a finding reports the missing style).
+pub fn marks_of(snapshot: &ModelSnapshot, style: &str, scale: u32) -> StyleMarks {
+    let metres = |paper: f64| paper_metres(paper, scale);
+    snapshot.annotation_styles.get(style).map_or_else(|| StyleMarks::standard(scale), |row| StyleMarks { text_height: metres(row.text_height), terminator: row.terminator, unit: row.unit, precision: row.precision, mark_size: metres(row.mark_size), gap: metres(row.gap), overshoot: metres(row.overshoot) })
 }
 
 /// 🔢️ A length in metres printed in a unit with a number of decimals; negative zero prints as zero.
@@ -174,12 +191,12 @@ pub fn text_width(text: &str, height: f64) -> f64 {
 //#region 🔖️Layout
 /// 🔎️ Whether the storey has any annotation (a storey without one has no `Annotation` node).
 pub fn is_annotated(snapshot: &ModelSnapshot, storey: &str) -> bool {
-    snapshot.dimensions.values().any(|row| row.storey == storey) || snapshot.tags.values().any(|row| row.storey == storey) || snapshot.text_notes.values().any(|row| row.storey == storey) || snapshot.leaders.values().any(|row| row.storey == storey)
+    snapshot.dimensions.values().any(|row| row.on.storey() == Some(storey)) || snapshot.tags.values().any(|row| row.on.storey() == Some(storey)) || snapshot.text_notes.values().any(|row| row.on.storey() == Some(storey)) || snapshot.leaders.values().any(|row| row.on.storey() == Some(storey))
 }
 
 /// 🧱️ The walls whose join-trimmed faces the dimensions and leaders of a storey are anchored to: the `WallLayout` parents of its node.
 pub fn face_walls(snapshot: &ModelSnapshot, storey: &str) -> BTreeSet<String> {
-    let anchors = snapshot.dimensions.values().filter(|row| row.storey == storey).flat_map(|row| row.anchors.iter()).chain(snapshot.leaders.values().filter(|row| row.storey == storey).map(|row| &row.anchor));
+    let anchors = snapshot.dimensions.values().filter(|row| row.on.storey() == Some(storey)).flat_map(|row| row.anchors.iter()).chain(snapshot.leaders.values().filter(|row| row.on.storey() == Some(storey)).map(|row| &row.anchor));
     anchors.filter_map(|anchor| if let AnnotationAnchor::WallFace { wall, .. } = anchor { snapshot.walls.contains_key(wall).then(|| wall.clone()) } else { None }).collect()
 }
 
@@ -197,16 +214,22 @@ fn reasons(storey: &str, id: &str, anchors: impl Iterator<Item = (Option<Reason>
     }
 }
 
-/// 🧮️ The annotations of one storey laid out over the wall layouts of `inputs`, with their findings in a stable order (dimensions, tags, notes, leaders; by id).
+/// 🧮️ The annotations of one storey laid out at 1:100 over the wall layouts of `inputs`, with their findings in a stable order (dimensions, tags, notes, leaders; by id).
 pub fn annotations_of(snapshot: &ModelSnapshot, storey: &str, inputs: &Inputs<'_>) -> StoreyAnnotations {
+    hosted(snapshot, &AnnotationHost::on_storey(storey), PLAN_SCALE, inputs)
+}
+
+/// 🧮️ The annotations of one host, a storey or a view, laid out for a drawing at 1:`scale`. The `storey` of the result is the id of the host.
+pub fn hosted(snapshot: &ModelSnapshot, host: &AnnotationHost, scale: u32, inputs: &Inputs<'_>) -> StoreyAnnotations {
+    let storey = host.id();
     let mut out = StoreyAnnotations { storey: storey.to_string(), ..StoreyAnnotations::default() };
     let styled = |id: &str, style: &str, findings: &mut Vec<Diagnostic>| {
         if !snapshot.annotation_styles.contains_key(style) {
             findings.push(finding(DiagnosticCode::AnnotationStyleMissing, id, storey).lacking(style));
         }
     };
-    for (id, row) in snapshot.dimensions.iter().filter(|(_, row)| row.storey == storey) {
-        let layout = dimensions::layout_of(snapshot, inputs, row);
+    for (id, row) in snapshot.dimensions.iter().filter(|(_, row)| row.on == *host) {
+        let layout = dimensions::layout_of(snapshot, inputs, row, scale);
         styled(id, &row.style, &mut out.findings);
         reasons(storey, id, layout.anchors.iter().zip(&row.anchors).map(|(anchor, source)| (anchor.reason, source.element().map(str::to_string))), &mut out.findings);
         if layout.complete && layout.segments.iter().any(|segment| segment.length <= EPS) {
@@ -219,8 +242,8 @@ pub fn annotations_of(snapshot: &ModelSnapshot, storey: &str, inputs: &Inputs<'_
         }
         out.dimensions.cold_insert(id.clone(), layout);
     }
-    for (id, row) in snapshot.tags.iter().filter(|(_, row)| row.storey == storey) {
-        let layout = texts::tag_layout(snapshot, row);
+    for (id, row) in snapshot.tags.iter().filter(|(_, row)| row.on == *host) {
+        let layout = texts::tag_layout(snapshot, row, scale);
         styled(id, &row.style, &mut out.findings);
         if !layout.complete {
             out.findings.push(finding(DiagnosticCode::AnnotationAnchorMissing, id, storey).lacking(&row.element));
@@ -229,12 +252,12 @@ pub fn annotations_of(snapshot: &ModelSnapshot, storey: &str, inputs: &Inputs<'_
         }
         out.tags.cold_insert(id.clone(), layout);
     }
-    for (id, row) in snapshot.text_notes.iter().filter(|(_, row)| row.storey == storey) {
+    for (id, row) in snapshot.text_notes.iter().filter(|(_, row)| row.on == *host) {
         styled(id, &row.style, &mut out.findings);
-        out.notes.cold_insert(id.clone(), texts::note_layout(snapshot, row));
+        out.notes.cold_insert(id.clone(), texts::note_layout(snapshot, row, scale));
     }
-    for (id, row) in snapshot.leaders.iter().filter(|(_, row)| row.storey == storey) {
-        let layout = texts::leader_layout(snapshot, inputs, row);
+    for (id, row) in snapshot.leaders.iter().filter(|(_, row)| row.on == *host) {
+        let layout = texts::leader_layout(snapshot, inputs, row, scale);
         styled(id, &row.style, &mut out.findings);
         reasons(storey, id, std::iter::once((layout.reason, row.anchor.element().map(str::to_string))), &mut out.findings);
         out.leaders.cold_insert(id.clone(), layout);
@@ -280,10 +303,15 @@ fn element_input(snapshot: &ModelSnapshot, id: &str) -> DslValue {
 /// 🔑️ Everything the annotations of `storey` read of the snapshot besides the wall layouts they are parented to: the annotation records of the storey, the styles they name and the authored records
 /// (with the types they name) of every element they are anchored to or read.
 pub fn dependency(snapshot: &ModelSnapshot, storey: &str) -> DslValue {
-    let dimensions: BTreeMap<&String, _> = snapshot.dimensions.iter().filter(|(_, row)| row.storey == storey).collect();
-    let tags: BTreeMap<&String, _> = snapshot.tags.iter().filter(|(_, row)| row.storey == storey).collect();
-    let notes: BTreeMap<&String, _> = snapshot.text_notes.iter().filter(|(_, row)| row.storey == storey).collect();
-    let leaders: BTreeMap<&String, _> = snapshot.leaders.iter().filter(|(_, row)| row.storey == storey).collect();
+    hosted_dependency(snapshot, &AnnotationHost::on_storey(storey))
+}
+
+/// 🔑️ [`dependency`] of the annotations of one host.
+pub fn hosted_dependency(snapshot: &ModelSnapshot, host: &AnnotationHost) -> DslValue {
+    let dimensions: BTreeMap<&String, _> = snapshot.dimensions.iter().filter(|(_, row)| row.on == *host).collect();
+    let tags: BTreeMap<&String, _> = snapshot.tags.iter().filter(|(_, row)| row.on == *host).collect();
+    let notes: BTreeMap<&String, _> = snapshot.text_notes.iter().filter(|(_, row)| row.on == *host).collect();
+    let leaders: BTreeMap<&String, _> = snapshot.leaders.iter().filter(|(_, row)| row.on == *host).collect();
     let styles: BTreeSet<&String> = dimensions.values().map(|row| &row.style).chain(tags.values().map(|row| &row.style)).chain(notes.values().map(|row| &row.style)).chain(leaders.values().map(|row| &row.style)).collect();
     let elements: BTreeSet<&str> = dimensions.values().flat_map(|row| row.elements()).chain(tags.values().map(|row| row.element.as_str())).chain(leaders.values().filter_map(|row| row.element())).collect();
     dep_object([

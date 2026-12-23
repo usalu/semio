@@ -50,7 +50,7 @@ fn every_label_and_description_carries_english_and_german() {
 fn asset_names_derive_from_the_native_english_wording_in_every_language() {
     let label = LocalizedLabel::native("Base Plate", "Bodenplatte");
     assert_eq!(typology_asset_name(&label), "Base Plate");
-    assert_eq!(typology_construct_asset_ids("a.b.baseplate", &label).interaction, "a.b.constructBasePlate");
+    assert_eq!(typology_construct_interaction_id("a.b.baseplate", &label), "a.b.constructBasePlate");
 }
 
 #[test]
@@ -110,8 +110,9 @@ fn typologies_are_scoped_to_the_model_definition_that_ships_them() {
     assert!(building.contains(&"building.building.wall"));
     assert!(building.contains(&"building.building.beam"));
     assert!(!building.contains(&"energy.energy.hull"));
-    let concrete: Vec<&str> = list_typologies_for_model_definition("aec.building.concrete").into_iter().map(|row| row.id.as_str()).collect();
-    assert_eq!(concrete, vec!["building.mushroomcolumn", "building.wall"]);
+    let mut concrete: Vec<&str> = list_typologies_for_model_definition("aec.building.concrete").into_iter().map(|row| row.id.as_str()).collect();
+    concrete.sort_unstable();
+    assert_eq!(concrete, ["building.mushroomcolumn", "building.wall"]);
 }
 
 /// 🧪️ React parity: `modelDefinitionTypologyIds` sorts and defaults to the shape definition.
@@ -123,6 +124,19 @@ fn model_definition_typology_ids_are_sorted_and_default_to_shape() {
     assert_eq!(energy, sorted);
     assert_eq!(energy, vec!["energy.energy.baseplate", "energy.energy.externalwall", "energy.energy.hull", "energy.energy.roof", "energy.energy.windows"]);
     assert_eq!(model_definition_typology_ids(None), model_definition_typology_ids(Some("spatial.shape")));
+}
+
+#[test]
+fn every_definition_is_offered_by_exactly_one_pane() {
+    let panes = ["spatial.shape", "aec.building", "aec.building.energy", "aec.building.structure.classic"];
+    for manifest in list_model_definition_manifests().iter().filter(|manifest| !list_typologies_for_model_definition(&manifest.id).is_empty()) {
+        let offering: Vec<&str> = panes.into_iter().filter(|pane| presented_model_definition_ids(pane).contains(&manifest.id.as_str())).collect();
+        assert_eq!(offering.len(), 1, "{} is offered by {offering:?}", manifest.id);
+    }
+    assert_eq!(presented_model_definition_ids("aec.building"), vec!["aec.building", "aec.building.concrete"]);
+    assert_eq!(presented_model_definition_ids("aec.building.structure.classic"), vec!["aec.building.structure.classic", "aec.building.structure.fem.line", "aec.building.structure.fem.solid", "aec.building.structure.fem.surface"]);
+    let building = model_definition_typology_ids(Some("aec.building"));
+    assert!(["building.mushroomcolumn", "building.wall", "building.building.wall"].iter().all(|id| building.iter().any(|known| known == id)), "{building:?}");
 }
 
 #[test]
@@ -237,19 +251,9 @@ fn pascal_from_label_splits_on_every_non_alphanumeric_run() {
 
 //#region 🔖️Construct
 #[test]
-fn construct_asset_ids_prefix_with_the_typology_namespace() {
-    let kit = typology_construct_asset_ids("energy.energy.baseplate", &LocalizedLabel::native("Base Plate", "Bodenplatte"));
-    assert_eq!(kit.interaction, "energy.energy.constructBasePlate");
-    assert_eq!(kit.construct_from_2_points_and_height, "energy.energy.constructBasePlateFrom2PointsAndHeight");
-    assert_eq!(kit.construct_from_curve_and_height, "energy.energy.constructBasePlateFromCurveAndHeight");
-    assert_eq!(kit.construct_from_surface, "energy.energy.constructBasePlateFromSurface");
-    assert_eq!(typology_construct_asset_ids("wall", &LocalizedLabel::native("Wall", "Wand")).interaction, "constructWall");
-}
-
-#[test]
-fn base_plate_ships_only_the_surface_mode_action() {
-    assert_eq!(typology_construct_mode_action_ids("energy.energy.baseplate", &LocalizedLabel::native("Base Plate", "Bodenplatte")), vec!["energy.energy.constructBasePlateFromSurface"]);
-    assert_eq!(typology_construct_mode_action_ids("energy.energy.hull", &LocalizedLabel::native("Hull", "Hülle")).len(), 3);
+fn construct_interaction_ids_prefix_with_the_typology_namespace() {
+    assert_eq!(typology_construct_interaction_id("energy.energy.baseplate", &LocalizedLabel::native("Base Plate", "Bodenplatte")), "energy.energy.constructBasePlate");
+    assert_eq!(typology_construct_interaction_id("wall", &LocalizedLabel::native("Wall", "Wand")), "constructWall");
 }
 
 #[test]
@@ -261,10 +265,4 @@ fn native_construct_kits_are_the_ones_whose_assets_match_the_derivation() {
     assert!(!typology_has_native_construct_kit(wall), "aec.building places walls through placeWall, not a construct kit");
 }
 
-#[test]
-fn construct_kit_lookup_is_keyed_by_interaction_id() {
-    let kit = typology_construct_kit_by_interaction("energy.energy.constructBasePlate").expect("base plate kit");
-    assert_eq!(kit.typology, "energy.energy.baseplate");
-    assert!(typology_construct_kit_by_interaction("energy.energy.constructBasePlateFromSurface").is_none());
-}
 //#endregion 🔖️Construct

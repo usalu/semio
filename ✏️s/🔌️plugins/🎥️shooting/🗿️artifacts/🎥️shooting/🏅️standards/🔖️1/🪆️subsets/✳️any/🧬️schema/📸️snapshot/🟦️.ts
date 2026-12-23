@@ -57,6 +57,17 @@ export interface ShootingShot {
   cameraId?: string;
   drawing?: ShootingDrawing;
   autoFit?: boolean;
+  resolution?: number;
+  scale?: number;
+  section?: ShootingSection;
+}
+
+/** ✂️ The cut plane of a shot's plan or section drawing; the half space `normal` points to is removed. */
+export interface ShootingSection {
+  origin: [number, number, number];
+  normal: [number, number, number];
+  hatch: "none" | "solid" | "lines" | "cross";
+  fill?: string;
 }
 
 export interface ShootingDrawing {
@@ -73,6 +84,7 @@ export interface ShootingDrawing {
   visibleWidth: number;
   hiddenWidth: number;
   outlineWidth: number;
+  sectionWidth?: number;
   lineEasing: number;
   creaseAngle: number;
   intersectionLines: boolean;

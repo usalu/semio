@@ -1,0 +1,20 @@
+[
+  ["start"],
+  ["pointer.down", [0, 0, 0]],
+  ["pointer.down", [0, 0, 0]],
+  {"event": "key", "key": "u"},
+  ["pointer.down", [0, 0, 0]],
+  {"event": "type", "value": 2},
+  ["pointer.move", [3, 0, 0]],
+  ["pointer.down", [3, 0, 0]],
+  ["pointer.move", [0, 3, 0]],
+  ["set.angle", 720],
+  {"event": "key", "key": "u"},
+  ["pointer.down", [3, 0, 0]],
+  {"event": "key", "key": "x"},
+  ["start"],
+  ["pointer.down", [0, 0, 0]],
+  ["pointer.down", [2, 0, 0]],
+  ["pointer.move", [0, 2, 0]],
+  ["set.angle", -90]
+]

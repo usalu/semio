@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.sectiondepth",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Section depth",
+      "de": "Querschnittstiefe"
+    },
+    "reuse": {
+      "en": "Section depth",
+      "de": "Querschnittstiefe"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Depth of the cross section.",
+      "de": "Tiefe des Querschnitts."
+    },
+    "reuse": {
+      "en": "Depth of the cross section.",
+      "de": "Tiefe des Querschnitts."
+    }
+  },
+  "field": "sectionDepth",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m",
+    "minimum": 0.1,
+    "maximum": 3
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

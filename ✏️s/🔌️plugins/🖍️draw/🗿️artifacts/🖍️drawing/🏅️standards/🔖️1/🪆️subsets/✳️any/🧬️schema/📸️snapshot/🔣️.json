@@ -19,7 +19,7 @@
       "additionalProperties": { "$ref": "https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingImageAsset" },
       "x-semio-state": "artifact"
     },
-    "artboard": {
+    "artboard": { "x-semio-create": { "mutation": "set-artboard", "argument": "artboard" },
       "$ref": "https://json.schemas.assets.semio-tech.com/s/drawing/drawing/artifact.json#/$defs/DrawingArtboard",
       "x-semio-state": "artifact"
     }

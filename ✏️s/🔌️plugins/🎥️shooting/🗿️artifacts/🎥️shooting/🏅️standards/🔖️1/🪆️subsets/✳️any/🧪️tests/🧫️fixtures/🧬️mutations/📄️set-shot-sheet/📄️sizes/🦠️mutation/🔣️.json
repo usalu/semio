@@ -1,0 +1,6 @@
+{
+  "mutation": "setShotSheet",
+  "id": "shot-close",
+  "resolution": 300.0,
+  "scale": 50.0
+}

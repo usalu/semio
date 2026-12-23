@@ -63,6 +63,7 @@ fn keeping_a_preview_follows_the_language_neutral_cases_and_restores_on_undo() {
     }
     for case in fixture["cases"].as_array().unwrap() {
         let transient = crate::editor::bitmap::transient::BitmapTransient {
+            output_decided: None,
             output_pixels: case["pixels"].as_str().map(str::to_string),
             contradiction: case["contradiction"].as_bool().unwrap(),
             output_width: case["width"].as_u64().unwrap() as u32,

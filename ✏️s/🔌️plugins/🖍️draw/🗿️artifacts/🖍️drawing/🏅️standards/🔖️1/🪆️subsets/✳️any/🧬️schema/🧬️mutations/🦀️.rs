@@ -53,6 +53,8 @@ pub enum DrawingMutation {
     ImportImageAsset(ImportImageAsset),
     RemoveImageAsset(RemoveImageAsset),
     SetArtboard(SetArtboard),
+    ReplaceLayerCompositing(ReplaceLayerCompositing),
+    ReplaceTextPath(ReplaceTextPath),
 }
 //#endregion 🔖️Mutations
 use semio_s_artifact_draw_drawing_style::update_text::mutation::update_text;
@@ -63,6 +65,25 @@ use semio_s_artifact_draw_drawing_style::update_text::mutation::UpdateText;
 
 fn field_color(value:&semio_framework_value::DslValue)->Option<[f64;4]>{let parts=value.as_array()?;if parts.len()!=4{return None;}let mut output=[0.0;4];for(index,part)in parts.iter().enumerate(){let number=part.as_f64()?;if !number.is_finite()||!(0.0..=1.0).contains(&number){return None;}output[index]=number;}Some(output)}
 fn field_dash(value:&semio_framework_value::DslValue)->Option<Option<Vec<f64>>>{if matches!(value,semio_framework_value::DslValue::Null){return Some(None);}let samples=value.as_array()?;if samples.len()>64{return None;}let mut output=Vec::with_capacity(samples.len());for sample in samples{let number=sample.as_f64()?;if !number.is_finite()||number<0.0{return None;}output.push(number);}Some(output.iter().any(|value|*value>0.0).then_some(output))}
+
+/// 🔘️ A choice whose default spelling stands for an absent record field.
+fn field_choice<T>(value: &semio_framework_value::DslValue, absent: &str, parse: fn(&str) -> Result<T, &'static str>) -> Option<Option<T>> {
+    let text = value.as_str()?;
+    if text == absent { Some(None) } else { parse(text).ok().map(Some) }
+}
+
+fn text_typography(mut typography: semio_s_artifact_draw_drawing_model::typography::DrawingTextTypography, field: &str, value: &semio_framework_value::DslValue) -> Option<semio_s_artifact_draw_drawing_model::typography::DrawingTextTypography> {
+    let number = || value.as_f64().filter(|number| number.is_finite());
+    match field {
+        "textAlign" => typography.align = Some(semio_s_artifact_draw_drawing_model::typography::TextAlignment::parse(value.as_str()?).ok()?),
+        "textBoxWidth" => typography.box_width = Some(number()?).filter(|width| *width != 0.0),
+        "textLineHeight" => typography.line_height = Some(number()?),
+        "textLetterSpacing" => typography.letter_spacing = Some(number()?),
+        "textItalic" => typography.italic = Some(value.as_bool()?),
+        _ => return None,
+    }
+    Some(typography)
+}
 
 /// 🎛️ Generic single-field layer editor bridge (properties panel / bulk patch commands) — maps a
 /// owned `field` name + typed `value` onto the one semantic mutation that owns that field. Returns
@@ -81,35 +102,80 @@ pub fn drawing_op_for_layer_field(doc: &DrawingSnapshot, layer_id: &(impl semio_
     match field {
         "name" => { value.as_str()?; }
         "imageKey" => { if !matches!(layer,DrawingLayerNode::Image(_)){return None;}value.as_str()?; }
-        "imageWidth" | "imageHeight" => { if !matches!(layer,DrawingLayerNode::Image(_))||finite()?<=0.0{return None;} }
+        "imageWidth" | "imageHeight" | "imageCropWidth" | "imageCropHeight" => { if !matches!(layer,DrawingLayerNode::Image(_))||finite()?<=0.0{return None;} }
+        "imageCropX" | "imageCropY" => { if !matches!(layer,DrawingLayerNode::Image(_))||finite()?<0.0{return None;} }
+        "imageReset" | "imageProportions" | "imageFill" => { if !matches!(layer,DrawingLayerNode::Image(_))||!value.as_bool()?{return None;} }
         "textContent" => { if !matches!(layer, DrawingLayerNode::Text(_)) { return None; } value.as_str()?; }
         "fontFamily" => {if !matches!(layer,DrawingLayerNode::Text(_)){return None;}semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::parse(value.as_str()?).ok()?;}
         "textSize" => { if !matches!(layer, DrawingLayerNode::Text(_)) || finite()? <= 0.0 { return None; } }
+        "textAlign" => { if !matches!(layer, DrawingLayerNode::Text(_)) { return None; } semio_s_artifact_draw_drawing_model::typography::TextAlignment::parse(value.as_str()?).ok()?; }
+        "textItalic" => { let DrawingLayerNode::Text(text) = layer else { return None; }; if value.as_bool()? && !text.font_family.has_italic() { return None; } }
+        "textPathStartOffset" | "textPathSide" => { let DrawingLayerNode::Text(text) = layer else { return None; }; text.path.as_ref()?; if field == "textPathSide" { semio_s_artifact_draw_drawing_model::text_path::DrawingTextPathSide::parse(value.as_str()?).ok()?; } else if finite()?.abs() > 1e9 { return None; } }
+        "textBoxWidth" | "textLineHeight" | "textLetterSpacing" => { if !matches!(layer, DrawingLayerNode::Text(_)) || !text_typography(Default::default(), field, value)?.valid() { return None; } }
         "visible" | "locked" | "fillEnabled" | "strokeEnabled" => { value.as_bool()?; }
         "opacity" | "traceThreshold" => { if !(0.0..=1.0).contains(&finite()?) { return None; } }
         "strokeWidth" | "traceSimplify" => { if finite()? < 0.0 { return None; } }
         "transformX" | "transformY" | "transformRotation" | "transformShear" | "rotationDegrees" => { finite()?; }
         "transformScaleX" | "transformScaleY" => { finite()?; }
-        "fillColor" | "strokeColor" => { field_color(value)?; }
+        "fillColor" | "strokeColor" | "shadowColor" => { field_color(value)?; }
+        "layerBlur" | "shadowBlur" => { if !(0.0..=semio_s_artifact_draw_drawing_model::compositing::MAX_EFFECT_BLUR).contains(&finite()?) { return None; } }
+        "shadowOffsetX" | "shadowOffsetY" => { if finite()?.abs() > semio_s_artifact_draw_drawing_model::compositing::MAX_SHADOW_OFFSET { return None; } }
+        "shadowOpacity" => { if !(0.0..=1.0).contains(&finite()?) { return None; } }
+        "shadowEnabled" => { value.as_bool()?; }
+        "maskMode" => { if !matches!(layer, DrawingLayerNode::Group(_)) { return None; } field_choice(value, "none", semio_s_artifact_draw_drawing_model::compositing::DrawingMaskMode::parse)?; }
 
         "isolation" => {if !matches!(layer,DrawingLayerNode::Group(_)){return None;}value.as_bool()?;}
         "fillRule" => { semio_s_artifact_draw_drawing_model::fill_rule::FillRule::parse(value.as_str()?).ok()?; }
         "strokeCap" => { semio_s_artifact_draw_drawing_model::stroke::StrokeCap::parse(value.as_str()?).ok()?; }
         "strokeJoin" => { semio_s_artifact_draw_drawing_model::stroke::StrokeJoin::parse(value.as_str()?).ok()?; }
         "strokeDash" => { field_dash(value)?; }
+        "strokeMiterLimit" => { if !(1.0..=semio_s_artifact_draw_drawing_model::stroke::MAX_MITER_LIMIT).contains(&finite()?) { return None; } }
+        "strokeDashOffset" => { if finite()?.abs() > 1e9 { return None; } }
+        "strokeAlign" => { field_choice(value, "center", semio_s_artifact_draw_drawing_model::stroke::StrokeAlignment::parse)?; }
+        "strokeStartArrow" | "strokeEndArrow" => { field_choice(value, "none", semio_s_artifact_draw_drawing_model::stroke::StrokeArrowhead::parse)?; }
         "blendMode" => { if !semio_s_artifact_draw_drawing_model::DRAWING_BLEND_MODES.contains(&value.as_str()?) { return None; } }
         "booleanOperation" => { if !matches!(layer, DrawingLayerNode::Boolean(_)) || !semio_s_artifact_draw_drawing_model::DRAWING_BOOLEAN_OPERATIONS.contains(&value.as_str()?) { return None; } }
         _ => return None,
     }
     let operation = match field {
         "name" => rename_layer(layer_id.clone(), value.as_str().unwrap_or("").into()),
-        "textContent" | "textSize" | "fontFamily" => {
+        "textContent" | "textSize" | "fontFamily" | "textAlign" | "textBoxWidth" | "textLineHeight" | "textLetterSpacing" | "textItalic" => {
             let DrawingLayerNode::Text(text) = layer else { return None; };
-            update_text(layer_id.clone(), if field == "textContent" { value.as_str()?.into() } else { text.content.clone() }, if field == "textSize" { finite()? } else { text.size },if field=="fontFamily"{semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::parse(value.as_str()?).ok()?}else{text.font_family})
+            update_text(layer_id.clone(), if field == "textContent" { value.as_str()?.into() } else { text.content.clone() }, if field == "textSize" { finite()? } else { text.size },if field=="fontFamily"{semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::parse(value.as_str()?).ok()?}else{text.font_family},if field=="fontFamily"&&!semio_s_artifact_draw_drawing_model::font_family::DrawingFontFamily::parse(value.as_str()?).ok()?.has_italic(){text.typography.and_then(|typography|semio_s_artifact_draw_drawing_model::typography::DrawingTextTypography{italic:None,..typography}.canonical())}else if field.starts_with("text")&&!matches!(field,"textContent"|"textSize"){text_typography(text.typography.unwrap_or_default(),field,value)?.canonical()}else{text.typography})
+        }
+        "textPathStartOffset" | "textPathSide" => {
+            let DrawingLayerNode::Text(text) = layer else { return None; };
+            let mut path = text.path.clone()?;
+            if field == "textPathSide" { path.side = semio_s_artifact_draw_drawing_model::text_path::DrawingTextPathSide::parse(value.as_str()?).ok()?; } else { path.start_offset = finite()?; }
+            semio_s_artifact_draw_drawing_style::replace_text_path::mutation::replace_text_path(layer_id.clone(), Some(path))
         }
         "imageKey" | "imageWidth" | "imageHeight" => {
             let DrawingLayerNode::Image(image)=layer else{return None;};
-            update_image(layer_id.clone(),if field=="imageKey"{value.as_str()?.into()}else{image.image_key.clone()},if field=="imageWidth"{finite()?}else{image.width},if field=="imageHeight"{finite()?}else{image.height})
+            update_image(layer_id.clone(),if field=="imageKey"{value.as_str()?.into()}else{image.image_key.clone()},if field=="imageWidth"{finite()?}else{image.width},if field=="imageHeight"{finite()?}else{image.height},if field=="imageKey"{None}else{image.crop})
+        }
+        "imageCropX" | "imageCropY" | "imageCropWidth" | "imageCropHeight" => {
+            let DrawingLayerNode::Image(image)=layer else{return None;};
+            let asset=doc.assets.get(&image.image_key.to_string_owner())?;
+            let(wide,high)=(f64::from(asset.width),f64::from(asset.height));
+            let before=image.crop.map_or([0.0,0.0,wide,high],|crop|crop.rectangle());
+            let mut after=before;
+            after[match field{"imageCropX"=>0,"imageCropY"=>1,"imageCropWidth"=>2,_=>3}]=finite()?;
+            for(start,length,limit)in[(0,2,wide),(1,3,high)]{after[start]=after[start].min((limit-1.0).max(0.0));after[length]=after[length].max(1.0).min(limit-after[start]);}
+            if !(before[2]>0.0&&before[3]>0.0){return None;}
+            let crop=(after!=[0.0,0.0,wide,high]).then(||semio_s_artifact_draw_drawing_model::image_crop::DrawingImageCrop::from_rectangle(after));
+            update_image(layer_id.clone(),image.image_key.clone(),image.width*after[2]/before[2],image.height*after[3]/before[3],crop)
+        }
+        "imageReset" | "imageProportions" | "imageFill" => {
+            let DrawingLayerNode::Image(image)=layer else{return None;};
+            let asset=doc.assets.get(&image.image_key.to_string_owner())?;
+            let asset=[f64::from(asset.width),f64::from(asset.height)];
+            let frame=[image.width,image.height];
+            let (size,crop)=match field {
+                "imageReset"=>(semio_s_artifact_draw_drawing_geometry::crop::image_reset(asset)?.size,None),
+                "imageFill"=>(frame,semio_s_artifact_draw_drawing_geometry::crop::image_fill(asset,frame)?.crop.map(semio_s_artifact_draw_drawing_model::image_crop::DrawingImageCrop::from_rectangle)),
+                _=>(semio_s_artifact_draw_drawing_geometry::crop::image_fit(image.crop.map_or(asset,|crop|[crop.width,crop.height]),frame)?.size,image.crop),
+            };
+            update_image(layer_id.clone(),image.image_key.clone(),size[0],size[1],crop)
         }
         "opacity" => set_layer_opacity(layer_id.clone(), value.as_f64().unwrap_or(1.0)),
         "visible" => set_layer_visible(layer_id.clone(), value.as_bool().unwrap_or(true)),
@@ -132,24 +198,32 @@ pub fn drawing_op_for_layer_field(doc: &DrawingSnapshot, layer_id: &(impl semio_
         "fillColor" => {
             let alpha = layer_base(layer).attributes.fill.as_ref().map_or(1.0, |fill| match fill {
                 FillStyle::Solid { color } => color[3],
-                FillStyle::LinearGradient { .. } | FillStyle::RadialGradient { .. } => 1.0,
+                FillStyle::LinearGradient { .. } | FillStyle::RadialGradient { .. } | FillStyle::ConicGradient { .. } | FillStyle::Pattern { .. } => 1.0,
             });
             replace_layer_fill(layer_id.clone(), Some(FillStyle::Solid { color: {let mut color=field_color(value)?;color[3]=alpha;color} }))
         }
         "isolation" => set_group_isolation(layer_id.clone(),value.as_bool()?),
         "fillRule" => set_layer_fill_rule(layer_id.clone(),semio_s_artifact_draw_drawing_model::fill_rule::FillRule::parse(value.as_str()?).ok()?),
         "fillEnabled" => replace_layer_fill(layer_id.clone(), if value.as_bool()? { Some(layer_base(layer).attributes.fill.clone().unwrap_or(FillStyle::Solid { color: [0.0, 0.0, 0.0, 1.0] })) } else { None }),
-        "strokeEnabled" => replace_layer_stroke(layer_id.clone(), if value.as_bool()? { Some(layer_base(layer).attributes.stroke.clone().unwrap_or(StrokeStyle { color: [0.0, 0.0, 0.0, 1.0], width: 1.0, cap: semio_s_artifact_draw_drawing_model::stroke::StrokeCap::Butt, join: semio_s_artifact_draw_drawing_model::stroke::StrokeJoin::Miter, dash: None })) } else { None }),
-        "strokeWidth" | "strokeColor" | "strokeCap" | "strokeJoin" | "strokeDash" => {
-            let mut stroke = layer_base(layer).attributes.stroke.clone().unwrap_or(StrokeStyle { color: [0.0, 0.0, 0.0, 1.0], width: 1.0, cap: semio_s_artifact_draw_drawing_model::stroke::StrokeCap::Butt, join: semio_s_artifact_draw_drawing_model::stroke::StrokeJoin::Miter, dash: None });
+        "strokeEnabled" => replace_layer_stroke(layer_id.clone(), if value.as_bool()? { Some(layer_base(layer).attributes.stroke.clone().unwrap_or(StrokeStyle::solid([0.0, 0.0, 0.0, 1.0], 1.0, semio_s_artifact_draw_drawing_model::stroke::StrokeCap::Butt, semio_s_artifact_draw_drawing_model::stroke::StrokeJoin::Miter))) } else { None }),
+        "strokeWidth" | "strokeColor" | "strokeCap" | "strokeJoin" | "strokeDash" | "strokeMiterLimit" | "strokeDashOffset" | "strokeAlign" | "strokeStartArrow" | "strokeEndArrow" => {
+            let mut stroke = layer_base(layer).attributes.stroke.clone().unwrap_or(StrokeStyle::solid([0.0, 0.0, 0.0, 1.0], 1.0, semio_s_artifact_draw_drawing_model::stroke::StrokeCap::Butt, semio_s_artifact_draw_drawing_model::stroke::StrokeJoin::Miter));
             match field {
                 "strokeWidth" => stroke.width = finite()?,
-                "strokeColor" => stroke.color = {let mut color=field_color(value)?;color[3]=stroke.color[3];color},
+                "strokeColor" => { stroke.color = {let mut color=field_color(value)?;color[3]=stroke.color[3];color}; stroke.paint = None; }
                 "strokeCap" => stroke.cap = semio_s_artifact_draw_drawing_model::stroke::StrokeCap::parse(value.as_str()?).ok()?,
                 "strokeJoin" => stroke.join = semio_s_artifact_draw_drawing_model::stroke::StrokeJoin::parse(value.as_str()?).ok()?,
+                "strokeMiterLimit" => stroke.miter_limit = Some(finite()?).filter(|limit| *limit != semio_s_artifact_draw_drawing_model::stroke::DEFAULT_MITER_LIMIT),
+                "strokeDashOffset" => stroke.dash_offset = Some(finite()?).filter(|offset| *offset != 0.0),
+                "strokeAlign" => stroke.align = field_choice(value, "center", semio_s_artifact_draw_drawing_model::stroke::StrokeAlignment::parse)?,
+                "strokeStartArrow" => stroke.start_arrow = field_choice(value, "none", semio_s_artifact_draw_drawing_model::stroke::StrokeArrowhead::parse)?,
+                "strokeEndArrow" => stroke.end_arrow = field_choice(value, "none", semio_s_artifact_draw_drawing_model::stroke::StrokeArrowhead::parse)?,
                 _ => stroke.dash = field_dash(value)?.map(Into::into),
             }
             replace_layer_stroke(layer_id.clone(), Some(stroke))
+        }
+        "layerBlur" | "shadowEnabled" | "shadowColor" | "shadowOpacity" | "shadowOffsetX" | "shadowOffsetY" | "shadowBlur" | "maskMode" => {
+            replace_layer_compositing(layer_id.clone(), field_compositing(layer_base(layer).attributes.compositing.clone().unwrap_or_default(), field, value)?.canonical())
         }
         "traceThreshold" => {
             let DrawingLayerNode::Trace(trace) = layer else { return None };
@@ -166,6 +240,31 @@ pub fn drawing_op_for_layer_field(doc: &DrawingSnapshot, layer_id: &(impl semio_
         _ => return None,
     };
     Some(operation)
+}
+
+/// ✨️ Edits one member of the compositing facet; editing a shadow member of a layer without a shadow adds the default one first.
+fn field_compositing(mut compositing: semio_s_artifact_draw_drawing_model::compositing::DrawingCompositing, field: &str, value: &semio_framework_value::DslValue) -> Option<semio_s_artifact_draw_drawing_model::compositing::DrawingCompositing> {
+    use semio_s_artifact_draw_drawing_model::compositing::{DrawingDropShadow, DrawingMask, DrawingMaskMode};
+    let number = || value.as_f64().filter(|number| number.is_finite());
+    let initial = DrawingDropShadow { dx: 4.0, dy: 4.0, blur: 4.0, color: [0.0, 0.0, 0.0, 0.5] };
+    match field {
+        "layerBlur" => compositing.blur = Some(number()?),
+        "maskMode" => compositing.mask = field_choice(value, "none", DrawingMaskMode::parse)?.map(|mode| DrawingMask { mode, source: compositing.mask.take().and_then(|mask| mask.source) }),
+        "shadowEnabled" => compositing.shadow = value.as_bool()?.then(|| compositing.shadow.unwrap_or(initial)),
+        _ => {
+            let mut shadow = compositing.shadow.unwrap_or(initial);
+            match field {
+                "shadowColor" => { let alpha = shadow.color[3]; shadow.color = field_color(value)?; shadow.color[3] = alpha; }
+                "shadowOpacity" => shadow.color[3] = number()?,
+                "shadowOffsetX" => shadow.dx = number()?,
+                "shadowOffsetY" => shadow.dy = number()?,
+                "shadowBlur" => shadow.blur = number()?,
+                _ => return None,
+            }
+            compositing.shadow = Some(shadow);
+        }
+    }
+    Some(compositing)
 }
 
 //#endregion 🔖️FieldPatch
@@ -191,6 +290,9 @@ use semio_s_artifact_draw_drawing_style::replace_layer_fill::mutation::replace_l
 use semio_s_artifact_draw_drawing_style::replace_layer_fill::mutation::ReplaceLayerFill;
 use semio_s_artifact_draw_drawing_style::replace_layer_stroke::mutation::replace_layer_stroke;
 use semio_s_artifact_draw_drawing_style::replace_layer_stroke::mutation::ReplaceLayerStroke;
+use semio_s_artifact_draw_drawing_style::replace_layer_compositing::mutation::replace_layer_compositing;
+use semio_s_artifact_draw_drawing_style::replace_layer_compositing::mutation::ReplaceLayerCompositing;
+use semio_s_artifact_draw_drawing_style::replace_text_path::mutation::ReplaceTextPath;
 use semio_s_artifact_draw_drawing_style::set_layer_blend_mode::mutation::set_layer_blend_mode;
 use semio_s_artifact_draw_drawing_style::set_layer_blend_mode::mutation::SetLayerBlendMode;
 use semio_s_artifact_draw_drawing_style::set_layer_opacity::mutation::set_layer_opacity;
@@ -260,6 +362,8 @@ pub const KINDS: &[&str] = &[
     "import-image-asset",
     "remove-image-asset",
     "set-artboard",
+    "replace-layer-compositing",
+    "replace-text-path",
 ];
 //#endregion 🔖️Kinds
 

@@ -1,0 +1,8 @@
+{
+  "frame": [1.0, -1.0, 3.0, 1.0],
+  "paper_mm": 2.5,
+  "text_heights": [{ "scale": 100, "metres": 0.25 }, { "scale": 20, "metres": 0.05 }],
+  "note": { "x": 12.0, "y": 9.0, "printed": 50 },
+  "sheet": "A-101",
+  "labels": { "unplaced": "South", "placed": "1 / A-101" }
+}

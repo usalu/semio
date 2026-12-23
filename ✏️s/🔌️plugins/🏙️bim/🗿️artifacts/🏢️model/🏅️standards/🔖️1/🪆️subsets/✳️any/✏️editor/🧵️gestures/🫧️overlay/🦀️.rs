@@ -106,6 +106,15 @@ pub fn records(preview: &Preview, per_pixel: f64, medium: Medium) -> Vec<DslValu
     records
 }
 
+/// 🔤️ The canvas record that asks the window to show its entry field at the edited text, with that text selected.
+fn text_edit_record(preview: &Preview, mirrored: bool) -> Option<DslValue> {
+    let edit = preview.edit.as_ref()?;
+    let (x, y) = (*edit.at.first()?, *edit.at.get(1)?);
+    let entry = |key: &str, value: DslValue| (key.to_string(), value);
+    let field = DslValue::object([entry("x", DslValue::float(x)), entry("y", DslValue::float(if mirrored { -y } else { y })), entry("text", DslValue::String(edit.text.clone())), entry("multiline", DslValue::Bool(edit.multiline)), entry("name", DslValue::String(edit.name.clone()))]);
+    Some(DslValue::object([entry("id", DslValue::String("meta:text-edit".to_string())), entry("role", DslValue::String("meta".to_string())), entry("textEntry", field)]))
+}
+
 /// 📄️ The overlay of a sheet window: the scale handles of the selected viewports while the select utility is armed, then the preview of the gesture in progress. Marks arrive in paper millimetres, y downward, which is the canvas of the sheet.
 pub fn sheet_records(layout: Option<&semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::SheetLayout>, selected: &[String], utility: &str, preview: &Preview, per_pixel: f64) -> Vec<DslValue> {
     let handles = match layout {
@@ -114,6 +123,7 @@ pub fn sheet_records(layout: Option<&semio_s_artifact_bim_model_plan_linework::s
     };
     let mirrored = handles.into_iter().chain(preview.marks.iter().cloned()).map(|mark| semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Mark { points: mark.points.chunks_exact(2).flat_map(|pair| [pair[0], -pair[1]]).collect(), ..mark }).collect();
     let mut records = records(&Preview::of(mirrored), per_pixel, Medium::Paper);
+    records.extend(text_edit_record(preview, false));
     records.extend(gesture_record(preview.running, preview.running));
     records
 }
@@ -122,6 +132,7 @@ pub fn sheet_records(layout: Option<&semio_s_artifact_bim_model_plan_linework::s
 pub fn plan_records(snapshot: &ModelSnapshot, selected: &[String], utility: &str, preview: &Preview, per_pixel: f64) -> Vec<DslValue> {
     let handles = if utility == semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY { select::plan_marks(snapshot, selected) } else { Vec::new() };
     let mut records = records(&Preview::of(handles.into_iter().chain(preview.marks.iter().cloned()).collect()), per_pixel, Medium::Screen);
+    records.extend(text_edit_record(preview, true));
     records.extend(gesture_record(preview.running, tab_cycles(snapshot, selected, utility, preview)));
     records
 }
@@ -149,6 +160,7 @@ pub fn section_column_records(snapshot: &ModelSnapshot, inference: &ModelInferen
 pub fn section_records(inference: &ModelInference, start: P, end: P, utility: &str, preview: &Preview, per_pixel: f64) -> Vec<DslValue> {
     let handles = if utility == semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY { select::section_marks(inference, start, end) } else { Vec::new() };
     let mut records = records(&Preview::of(handles.into_iter().chain(preview.marks.iter().cloned()).collect()), per_pixel, Medium::Screen);
+    records.extend(text_edit_record(preview, true));
     records.extend(gesture_record(preview.running, preview.running));
     records
 }

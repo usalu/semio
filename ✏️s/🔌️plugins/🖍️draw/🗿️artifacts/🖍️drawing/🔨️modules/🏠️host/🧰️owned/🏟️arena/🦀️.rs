@@ -16,6 +16,7 @@ use semio_s_artifact_draw_drawing_mutations::DrawingMutation;
 use semio_s_artifact_draw_drawing_model::DrawingImageAsset;
 use semio_s_artifact_draw_drawing_model::FillStyle;
 use semio_s_artifact_draw_drawing_model::StrokeStyle;
+use semio_s_artifact_draw_drawing_model::compositing::DrawingCompositing;
 use semio_s_artifact_draw_drawing_model::PathSegment;
 
 #[path = "🔓️owned-field-decode/🦀️.rs"]

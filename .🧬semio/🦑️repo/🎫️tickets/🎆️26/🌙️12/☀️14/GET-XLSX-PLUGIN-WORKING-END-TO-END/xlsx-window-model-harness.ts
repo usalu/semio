@@ -166,5 +166,6 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
     const lang = await page.evaluate(() => document.documentElement.lang);
     record("locale", lang.startsWith(locale), `html.lang=${lang}`);
   }
-  return {browser, page, downloads, faults, verdicts, record, notices, shot, waitFor, railHas, clickAction, clickAppCommand, closeCommandPanel, clearNotices, openViaPicker, closeWindows, download, boot, spawnFromPalette, windowIds: () => windowIds(page)};
+  const offer = (bytes: Uint8Array, name: string) => { picker.next = bytes; picker.name = name; };
+  return {offer, browser, page, downloads, faults, verdicts, record, notices, shot, waitFor, railHas, clickAction, clickAppCommand, closeCommandPanel, clearNotices, openViaPicker, closeWindows, download, boot, spawnFromPalette, windowIds: () => windowIds(page)};
 }

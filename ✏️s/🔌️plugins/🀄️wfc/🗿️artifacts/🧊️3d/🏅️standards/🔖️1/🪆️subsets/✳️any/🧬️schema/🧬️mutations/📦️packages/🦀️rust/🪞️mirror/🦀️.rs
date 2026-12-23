@@ -141,6 +141,45 @@ pub mod standards {
                             pub mod tests_narrows_room_a_to_the_room_tile;
                         }
                         #[path = "."]
+                        pub mod set_slot_pins {
+                            #[path = "../../../🧷️set-slot-pins/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../🧷️set-slot-pins/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../🧷️set-slot-pins/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🧷️set-slot-pins/🧪️tests/🧷️pins/🦀️.rs"]
+                            pub mod tests_pins_the_whole_solution;
+                        }
+                        #[path = "."]
+                        pub mod set_slot_restrictions {
+                            #[path = "../../../🧱️set-slot-restrictions/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../🧱️set-slot-restrictions/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../🧱️set-slot-restrictions/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🧱️set-slot-restrictions/🧪️tests/🧱️restrictions/🦀️.rs"]
+                            pub mod tests_restricts_every_slot;
+                        }
+                        #[path = "."]
+                        pub mod replace_content {
+                            #[path = "../../../🔁️replace-content/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../🔁️replace-content/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../🔁️replace-content/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                            #[cfg(test)]
+                            #[path = "../../../🔁️replace-content/🧪️tests/🔁️content/🦀️.rs"]
+                            pub mod tests_replaces_the_content;
+                        }
+                        #[path = "."]
                         pub mod delete_tile {
                             #[path = "../../../🗑️delete-tile/🦀️.rs"]
                             mod component;

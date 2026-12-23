@@ -26,7 +26,7 @@ pub mod icon_codec {
 
     pub use super::{IconName, MetabolismIconName};
 
-    use semio_framework_canvas_assets::{compiler_fonts, icon_pack};
+    use semio_framework_canvas_assets::{compiler_fonts, emoji_compiler_fonts, icon_pack};
     use serde::{Deserialize, Serialize};
     use std::sync::Arc;
 
@@ -324,18 +324,49 @@ pub mod icon_codec {
         }
     }
 
-    /// 😀️ Renders an arbitrary emoji string via `compiler::compile_emoji_to_svg` — `None` only
-    /// while the host has not installed the compiler fonts.
+    /// 🧠️ One resolved emoji, kept so a frame neither shapes nor encodes again.
+    #[derive(Clone)]
+    enum EmojiPaint {
+        Svg(Arc<str>),
+        Raster { rgba: Arc<[u8]>, w: u32, h: u32 },
+    }
+
+    const EMOJI_PAINT_CAPACITY: usize = 1024;
+
+    static EMOJI_PAINTS: std::sync::Mutex<std::collections::BTreeMap<(String, bool), EmojiPaint>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+    /// 😀️ Resolves an emoji string: the colour bitmap when the colour face covers its one cluster, else the compiler's SVG of
+    /// monochrome glyphs (themed paint) or placeholders — `None` only while the host has not installed the compiler fonts.
     fn resolve_emoji_body(em: &str) -> ResolvedIcon {
         let em = em.trim();
         if em.is_empty() {
             return ResolvedIcon::None;
         }
-        let Some(fonts) = compiler_fonts() else {
+        let Some(fonts) = emoji_compiler_fonts(em) else {
             return ResolvedIcon::None;
         };
-        let options = compiler::SnippetOptions { font_size_pt: ui_styling::metrics::math::EMOJI_FONT_SIZE_PT as f32, margin_pt: ui_styling::metrics::math::EMOJI_MARGIN_PT as f32 };
-        ResolvedIcon::SvgPlain(compiler::compile_emoji_to_svg(fonts, em, options).svg)
+        let key = (em.to_string(), fonts.has_emoji_outline());
+        let kept = EMOJI_PAINTS.lock().ok().and_then(|paints| paints.get(&key).cloned());
+        let paint = kept.unwrap_or_else(|| {
+            let paint = match fonts.colour_emoji_png(em).and_then(|png| raster_icon_bytes_to_rgba(&png)) {
+                Some(image) => EmojiPaint::Raster { rgba: image.data, w: image.w, h: image.h },
+                None => {
+                    let options = compiler::SnippetOptions { font_size_pt: ui_styling::metrics::math::EMOJI_FONT_SIZE_PT as f32, margin_pt: ui_styling::metrics::math::EMOJI_MARGIN_PT as f32 };
+                    EmojiPaint::Svg(compiler::compile_emoji_to_svg(fonts, em, options).svg.into())
+                }
+            };
+            if let Ok(mut paints) = EMOJI_PAINTS.lock() {
+                if paints.len() >= EMOJI_PAINT_CAPACITY {
+                    paints.clear();
+                }
+                paints.insert(key, paint.clone());
+            }
+            paint
+        });
+        match paint {
+            EmojiPaint::Svg(svg) => ResolvedIcon::SvgPlain(svg.to_string()),
+            EmojiPaint::Raster { rgba, w, h } => ResolvedIcon::RasterRgba8 { rgba, w, h },
+        }
     }
 
     /// 📝️ Renders arbitrary text via `compiler::compile_text_to_svg` — `None` only while the host

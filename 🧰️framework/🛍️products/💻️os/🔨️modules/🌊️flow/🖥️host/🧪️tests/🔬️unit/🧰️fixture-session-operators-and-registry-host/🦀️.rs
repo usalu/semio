@@ -91,7 +91,7 @@ fn tessellation_failure_is_not_masked_by_other_progress() {
 
 #[test]
 fn tree_from_dag_builds_neurons_and_synapses() {
-    let nodes = vec![WireNode { id: "a".into(), kind: "core.number".into(), port: None, properties: PropertyBag::new() }, WireNode { id: "b".into(), kind: "math.add".into(), port: None, properties: PropertyBag::new() }];
+    let nodes = vec![WireNode { id: "a".into(), kind: "primitive.number".into(), port: None, properties: PropertyBag::new() }, WireNode { id: "b".into(), kind: "math.add".into(), port: None, properties: PropertyBag::new() }];
     let edges = vec![WireEdge { from: "a".into(), from_port: "number".into(), to: "b".into(), to_port: "a".into(), directed: true, properties: PropertyBag::new() }];
     let tree = FlowHost::tree_from_dag(&nodes, &edges);
     assert_eq!(tree.neurons.len(), 2);

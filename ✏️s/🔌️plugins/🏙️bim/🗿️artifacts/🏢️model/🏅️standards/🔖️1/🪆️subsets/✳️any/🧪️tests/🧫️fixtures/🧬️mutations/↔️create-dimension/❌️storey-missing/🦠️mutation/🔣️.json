@@ -2,7 +2,11 @@
   "mutation": "createDimension",
   "id": "dim-south",
   "dimension": {
-    "storey": "st-attic",
+    "on": {
+      "Storey": {
+        "storey": "st-attic"
+      }
+    },
     "anchors": [
       {
         "WallEnd": {

@@ -6,8 +6,8 @@ use semio_framework_value::{
     RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, SharedUtf8, ValueError, retained_clone::RetainedCloneClose,
 };
 use semio_plugin_decl_emission::ActionMeta;
-use semio_plugin_decl_media::original_media::natural_source::{NaturalFilePagedSource, NaturalFileSourceGuest};
-use semio_plugin_decl_app::ArtifactApp;
+use semio_plugin_decl_media::original_media::natural_source::{NaturalFileNoticeSlot, NaturalFilePagedSource, NaturalFileSourceGuest};
+use semio_plugin_decl_app::{ArtifactApp, settle_natural_file_notice};
 use semio_plugin_decl_media::original_media::natural_source_gate::NaturalSourceDeclaration;
 use std::future::Future;
 use semio_plugin_ownership::bounded_ownership::{PluginLifecycleFailure, PluginLifecycleStep, original_lifecycle_delta, original_lifecycle_step};
@@ -174,7 +174,7 @@ pub trait NaturalPublicationHost {
     fn natural_maintenance_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure>;
     fn natural_dispatch<'a>(
         &'a mut self, input: &'a mut Option<NaturalFilePagedSource>, meta: &'a ActionMeta,
-        operation: &'a mut Option<Operation>, cx: &'a mut StepContext<'_>,
+        operation: &'a mut Option<Operation>, notice: &'a NaturalFileNoticeSlot, cx: &'a mut StepContext<'_>,
     ) -> impl Future<Output = Result<(), OriginalTurnFailure>> + 'a;
 }
 
@@ -229,7 +229,8 @@ async fn advance_owner<H: NaturalPublicationHost>(
     } else if !cancelled {
         if !owner.take_source(source, cx)? { return Ok(()); }
         let meta = owner.meta.as_ref().expect("natural source mount owns action metadata");
-        host.natural_dispatch(&mut owner.input, meta, &mut owner.operation, cx).await?;
+        let notice = source.notice_slot();
+        host.natural_dispatch(&mut owner.input, meta, &mut owner.operation, &notice, cx).await?;
         if owner.mount_id.is_none() {
             let route = match owner.operation { Some(operation) => Some(operation), None => host.natural_receipt_operation(cx)? };
             owner.mount_id = route.map(|operation| operation.operation);
@@ -238,9 +239,17 @@ async fn advance_owner<H: NaturalPublicationHost>(
     }
     if host.natural_maintenance_step(cx)? { return Ok(()); }
     if !owner.close_input(cx)? { return Ok(()); }
+    if !cancelled {
+        settle_natural_file_notice(&source.notice_slot(), owner.committed);
+    }
     if !cancelled && !source.finish_format(source.loan().operation, owner.committed, cx)? { return Ok(()); }
     cx.with_original_retirement(|cx| NaturalFilePublication::retire(slot, cx))?;
     Ok(())
+}
+
+/// 📎️ The declaration and byte budget of one picked file of a declared file action.
+pub fn file_action_capability<A: ArtifactApp>(action: &str, extension: &str, media_type: &str) -> Option<(NaturalSourceDeclaration<'static>, u32)> {
+    A::file_actions().iter().find_map(|spec| spec.declares(action, extension, media_type).map(|extension| (NaturalSourceDeclaration { format_kind: spec.action, extension, media_type: spec.media_type, binary: true }, spec.maximum_bytes)))
 }
 
 /// 📐 Projects the mounted app's paged decoder declaration and byte budget as the natural source capability.

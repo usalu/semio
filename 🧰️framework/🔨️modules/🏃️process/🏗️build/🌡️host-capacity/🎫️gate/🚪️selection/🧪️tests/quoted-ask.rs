@@ -9,8 +9,8 @@ fn quoted(history: bool) -> u64 {
     let (package, verb) = (quote["package"].as_str().unwrap(), quote["verb"].as_str().unwrap());
     let directory = std::env::temp_dir().join(format!("quoted-ask-{}-{history}", std::process::id()));
     let _ = fs::remove_dir_all(&directory);
-    fs::create_dir_all(directory.join("cargo-peak-hints")).unwrap();
-    fs::write(directory.join("cargo-peak-hints").join(format!("{package}.json")), json!({"version":1,"megabytes":quote["closureHintMegabytes"]}).to_string()).unwrap();
+    fs::create_dir_all(directory.join("cargo-peak-hints/metadata")).unwrap();
+    fs::write(directory.join("cargo-peak-hints/metadata").join(format!("{package}.json")), json!({"version":1,"megabytes":quote["closureHintMegabytes"]}).to_string()).unwrap();
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
     if history {
         let samples: Vec<Value> = (0..quote["samples"].as_u64().unwrap()).map(|index| json!({"atMs":now-index*1000,"ratioBasisPoints":10000,"activeMilliseconds":1000,"peakAtMilliseconds":500,"peakMegabytes":quote["peakMegabytes"]})).collect();
@@ -50,8 +50,8 @@ fn fetch_keeps_its_own_measured_peak_but_not_an_unrelated_compiler_peak() {
     let quote = &fixture["quote"];
     let directory = std::env::temp_dir().join(format!("fetch-quoted-{}", std::process::id()));
     let _ = fs::remove_dir_all(&directory);
-    fs::create_dir_all(directory.join("cargo-peak-hints")).unwrap();
-    fs::write(directory.join("cargo-peak-hints/unrelated.json"), json!({"version":1,"megabytes":quote["compilerHintMegabytes"]}).to_string()).unwrap();
+    fs::create_dir_all(directory.join("cargo-peak-hints/linked")).unwrap();
+    fs::write(directory.join("cargo-peak-hints/linked/unrelated.json"), json!({"version":1,"megabytes":quote["compilerHintMegabytes"]}).to_string()).unwrap();
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
     let samples: Vec<Value> = (0..quote["samples"].as_u64().unwrap()).map(|index| json!({"atMs":now-index*1000,"ratioBasisPoints":10000,"activeMilliseconds":1000,"peakAtMilliseconds":500,"peakMegabytes":quote["peakMegabytes"]})).collect();
     fs::write(directory.join("estimates.json"), json!({"version":1,"measure":"footprint","classes":{"cargo:fetch":{"samples":samples}}}).to_string()).unwrap();

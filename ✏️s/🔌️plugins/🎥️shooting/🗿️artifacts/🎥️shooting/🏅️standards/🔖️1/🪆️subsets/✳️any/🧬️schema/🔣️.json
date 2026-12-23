@@ -201,6 +201,92 @@
         }
       }
     },
+    "ShootingSection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "normal",
+        "hatch"
+      ],
+      "properties": {
+        "origin": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "x-semio-ui": {
+            "label": {
+              "en": "Point on the cut plane",
+              "de": "Punkt auf der Schnittebene"
+            },
+            "widget": "vector"
+          }
+        },
+        "normal": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "x-semio-ui": {
+            "label": {
+              "en": "Removed direction",
+              "de": "Entfernte Richtung"
+            },
+            "widget": "vector"
+          }
+        },
+        "hatch": {
+          "type": "string",
+          "enum": [
+            "none",
+            "solid",
+            "lines",
+            "cross"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Hatch",
+              "de": "Schraffur"
+            },
+            "widget": "select",
+            "options": {
+              "none": {
+                "en": "None",
+                "de": "Keine"
+              },
+              "solid": {
+                "en": "Solid",
+                "de": "Vollfläche"
+              },
+              "lines": {
+                "en": "Lines",
+                "de": "Linien"
+              },
+              "cross": {
+                "en": "Crossed lines",
+                "de": "Kreuzschraffur"
+              }
+            }
+          }
+        },
+        "fill": {
+          "type": "string",
+          "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Cut face color",
+              "de": "Schnittflächenfarbe"
+            },
+            "widget": "text"
+          }
+        }
+      }
+    },
     "ShootingShot": {
       "title": "ShootingShot",
       "type": "object",
@@ -247,6 +333,9 @@
         "drawing": {
           "$ref": "#/$defs/ShootingDrawing"
         },
+        "section": {
+          "$ref": "#/$defs/ShootingSection"
+        },
         "autoFit": {
           "type": "boolean",
           "x-semio-ui": {
@@ -258,6 +347,39 @@
             "description": {
               "en": "Absent inherits the scene auto-fit setting.",
               "de": "Ohne Angabe gilt die automatische Einpassung der Szene."
+            }
+          }
+        },
+        "resolution": {
+          "type": "number",
+          "format": "double",
+          "minimum": 1,
+          "maximum": 2400,
+          "default": 96,
+          "x-semio-ui": {
+            "label": {
+              "en": "Resolution (dpi)",
+              "de": "Auflösung (dpi)"
+            },
+            "description": {
+              "en": "Dots per inch of the sheet; absent means 96.",
+              "de": "Punkte pro Zoll des Blatts; ohne Angabe 96."
+            }
+          }
+        },
+        "scale": {
+          "type": "number",
+          "format": "double",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000,
+          "x-semio-ui": {
+            "label": {
+              "en": "Scale 1:n",
+              "de": "Maßstab 1:n"
+            },
+            "description": {
+              "en": "Denominator of the drawing scale; parallel projection only, absent keeps the zoom.",
+              "de": "Nenner des Zeichnungsmaßstabs; nur bei Parallelprojektion, ohne Angabe gilt der Zoom."
             }
           }
         }
@@ -632,6 +754,17 @@
             }
           }
         },
+        "sectionWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 64,
+          "x-semio-ui": {
+            "label": {
+              "en": "Cut outline width (px)",
+              "de": "Schnittlinienbreite (px)"
+            }
+          }
+        },
         "lineEasing": {
           "type": "number",
           "default": 0,
@@ -681,7 +814,21 @@
               "en": "Fill style",
               "de": "Füllstil"
             },
-            "widget": "select"
+            "widget": "select",
+            "options": {
+              "shaded": {
+                "en": "Shaded",
+                "de": "Schattiert"
+              },
+              "flat": {
+                "en": "Flat",
+                "de": "Flach"
+              },
+              "tones": {
+                "en": "Tones",
+                "de": "Tonstufen"
+              }
+            }
           }
         },
         "fillTones": {
@@ -831,6 +978,29 @@
             }
           }
         },
+        "sectionWidth": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0,
+              "maximum": 64
+            }
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Cut outline width (px)",
+              "de": "Schnittlinienbreite (px)"
+            }
+          }
+        },
         "lineEasing": {
           "type": "number",
           "minimum": 0,
@@ -876,7 +1046,21 @@
               "en": "Fill style",
               "de": "Füllstil"
             },
-            "widget": "select"
+            "widget": "select",
+            "options": {
+              "shaded": {
+                "en": "Shaded",
+                "de": "Schattiert"
+              },
+              "flat": {
+                "en": "Flat",
+                "de": "Flach"
+              },
+              "tones": {
+                "en": "Tones",
+                "de": "Tonstufen"
+              }
+            }
           }
         },
         "fillTones": {

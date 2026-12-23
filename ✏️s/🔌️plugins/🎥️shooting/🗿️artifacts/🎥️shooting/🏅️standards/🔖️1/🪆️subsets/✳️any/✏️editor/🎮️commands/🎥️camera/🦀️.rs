@@ -1,17 +1,174 @@
-//! 🎥️ Shooting play app commands — the saved-camera catalogue and the free/live viewport camera.
+//! 🎥️ Shooting play app commands — the saved-camera catalogue, the free/live viewport camera and the standard views.
 //!
 //! `SetCamera`/`LoadSavedCamera` are config-only: the free/live viewport camera is session-only runtime state, never a
 //! document field (see `ShootingConfig::camera`). `SetShotCamera` and `SaveCamera` ARE real document mutations; the
 //! label `SaveCamera` stores is the text the scene window's camera field submits — typing it publishes nothing.
 
-use crate::editor::shooting::config::{ShootingConfig, ShootingConfigMutation};
+use crate::editor::shooting::config::{SetCamera as SetConfigCamera, SetCenterModel as SetConfigCenterModel, SetFitRevision, ShootingConfig, ShootingConfigMutation};
 use crate::editor::shooting::ui_helpers_and_io::ShootingDispatchCtx;
 use crate::mutations::create_saved_camera::CreateSavedCamera;
+use crate::mutations::patch_shot_camera::PatchShotCamera;
 use crate::mutations::replace_shot_camera::ReplaceShotCamera;
+use crate::mutations::set_shot_auto_fit::SetShotAutoFit;
 use crate::standards::v1::subsets::any::schema::mutations::ShootingMutation;
-use crate::{ShootingCamera, ShootingSavedCamera, ShootingSnapshot};
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use crate::{ShootingCamera, ShootingSavedCamera, ShootingShot, ShootingSnapshot};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
 use semio_framework_value_derive::{FromValue, ToValue};
+
+//#region 🔖️StandardViews
+/// 🧭️ The standard views of the Z-up world every model is mounted in: name, unit direction from the target to the eye, screen up.
+pub const STANDARD_VIEWS: [(&str, [f64; 3], [f64; 3]); 7] = [
+    ("top", [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]),
+    ("bottom", [0.0, 0.0, -1.0], [0.0, -1.0, 0.0]),
+    ("front", [0.0, -1.0, 0.0], [0.0, 0.0, 1.0]),
+    ("back", [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]),
+    ("left", [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]),
+    ("right", [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]),
+    ("isometric", [0.577_350_269_189_625_8, -0.577_350_269_189_625_8, 0.577_350_269_189_625_8], [0.0, 0.0, 1.0]),
+];
+
+const STANDARD_VIEW_DISTANCE: f64 = 10.0;
+
+/// 🫥️ The value of a view select while nothing is chosen.
+const UNCHOSEN_VIEW: &str = "custom";
+
+/// 📐️ `current` turned to `view`: a standard view is parallel and keeps target and eye distance; `perspective` only switches the projection back.
+pub fn standard_view_camera(view: &str, current: &ShootingCamera) -> Option<ShootingCamera> {
+    if view == "perspective" {
+        return Some(ShootingCamera { projection: Some("perspective".into()), zoom: 1.0, ..current.clone() });
+    }
+    let (_, direction, up) = STANDARD_VIEWS.into_iter().find(|(name, _, _)| *name == view)?;
+    let length = (0..3).map(|axis| (current.position[axis] - current.target[axis]).powi(2)).sum::<f64>().sqrt();
+    let distance = if length.is_finite() && length > 1.0e-6 { length } else { STANDARD_VIEW_DISTANCE };
+    Some(ShootingCamera { position: std::array::from_fn(|axis| current.target[axis] + direction[axis] * distance), up: Some(up), projection: Some("orthographic".into()), zoom: 1.0, ..current.clone() })
+}
+
+fn view_camera(view: &str, current: &ShootingCamera) -> Result<ShootingCamera, Fault> {
+    standard_view_camera(view, current).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("shooting.view.unknown"), format!("'{view}' is not a standard view")).with_param("view", view.to_owned()))
+}
+
+pub use crate::editor::shooting::ui_helpers_and_io::target_shots;
+
+/// ✍️ Gives each target shot the camera and framing `next` derives from its current one. A shot that shares a saved
+/// camera with another shot first gets a slot of its own, so no untargeted shot moves.
+pub fn write_shot_cameras(snapshot: &ShootingSnapshot, targets: &[&ShootingShot], fallback: &ShootingCamera, next: impl Fn(&ShootingCamera) -> (ShootingCamera, bool)) -> Vec<ShootingMutation> {
+    let mut mutations = Vec::new();
+    for shot in targets {
+        let current = crate::shooting_resolve_shot_camera(snapshot, shot, fallback);
+        let (camera, auto_fit) = next(&current);
+        let linked = shot.camera_id.as_ref().filter(|id| snapshot.saved_cameras.iter().any(|entry| &entry.id == *id));
+        if linked.is_none() || camera != current {
+            let slot = format!("shot-camera:{}", shot.id);
+            let shared = linked.is_none_or(|id| snapshot.shots.iter().any(|other| other.id != shot.id && other.camera_id.as_ref() == Some(id)));
+            if shared && !snapshot.saved_cameras.iter().any(|entry| entry.id == slot) {
+                mutations.push(ShootingMutation::PatchShotCamera(PatchShotCamera { shot_id: shot.id.clone(), field: "projection".into(), camera: camera.clone(), fallback: camera.clone(), release: None }));
+            }
+            if linked.is_some() {
+                mutations.push(ShootingMutation::ReplaceShotCamera(ReplaceShotCamera { shot_id: shot.id.clone(), new_camera: camera }));
+            }
+        }
+        if shot.auto_fit != Some(auto_fit) {
+            mutations.push(ShootingMutation::SetShotAutoFit(SetShotAutoFit { id: shot.id.clone(), auto_fit: Some(auto_fit) }));
+        }
+    }
+    mutations
+}
+
+/// 🔭️ Config edits that put the scene camera on `camera`, framing the model when `center_model` asks for it.
+fn scene_camera_edits(cfg: &ShootingConfig, camera: ShootingCamera, center_model: bool) -> Vec<ShootingConfigMutation> {
+    vec![
+        ShootingConfigMutation::SetCamera(SetConfigCamera { camera }),
+        ShootingConfigMutation::SetCenterModel(SetConfigCenterModel { value: center_model }),
+        ShootingConfigMutation::SetFitRevision(SetFitRevision { value: cfg.fit_revision + 1 }),
+    ]
+}
+//#endregion 🔖️StandardViews
+
+//#region 🔖️SetStandardView
+pub mod set_standard_view {
+    use super::*;
+
+    /// 🧭️ Turns the scene camera to a standard view and frames the model.
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "standard-view")]
+    pub struct SetStandardView {
+        pub view: String,
+    }
+
+    pub fn handle(payload: &SetStandardView, _doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        if payload.view == UNCHOSEN_VIEW {
+            return Ok(Emit::default());
+        }
+        let camera = view_camera(&payload.view, &cfg.snapshot.camera)?;
+        Ok(Emit::config(scene_camera_edits(cfg.snapshot, camera, true)))
+    }
+}
+//#endregion 🔖️SetStandardView
+
+//#region 🔖️SetShotView
+pub mod set_shot_view {
+    use super::*;
+
+    /// 🗺️ Turns the cameras of the addressed shots to a standard view and fits them to the model.
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "shot-view")]
+    pub struct SetShotView {
+        pub shot_ids: Vec<String>,
+        pub view: String,
+    }
+
+    pub fn handle(payload: &SetShotView, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        if payload.view == UNCHOSEN_VIEW {
+            return Ok(Emit::default());
+        }
+        view_camera(&payload.view, &cfg.snapshot.camera)?;
+        let targets = target_shots(doc.snapshot, &payload.shot_ids, &cfg.snapshot.selected_shot_ids);
+        let mutations = write_shot_cameras(doc.snapshot, &targets, &cfg.snapshot.camera, |current| (standard_view_camera(&payload.view, current).unwrap_or_else(|| current.clone()), true));
+        Ok(Emit::mutations(mutations))
+    }
+}
+//#endregion 🔖️SetShotView
+
+//#region 🔖️UseCurrentView
+pub mod use_current_view {
+    use super::*;
+
+    /// 📸️ Writes the scene camera to the addressed shots. A perspective view is kept exactly; a parallel view is
+    /// fitted, because its scene zoom counts viewport pixels, not sheet pixels.
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "use-current-view")]
+    pub struct UseCurrentView {
+        pub shot_ids: Vec<String>,
+    }
+
+    pub fn handle(payload: &UseCurrentView, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        let targets = target_shots(doc.snapshot, &payload.shot_ids, &cfg.snapshot.selected_shot_ids);
+        let scene = &cfg.snapshot.camera;
+        let mutations = write_shot_cameras(doc.snapshot, &targets, scene, |_| (scene.clone(), scene.projection.as_deref() == Some("orthographic")));
+        Ok(Emit::mutations(mutations))
+    }
+}
+//#endregion 🔖️UseCurrentView
+
+//#region 🔖️ViewThroughShot
+pub mod view_through_shot {
+    use super::*;
+
+    /// 👁️ Puts the scene camera where a shot's camera is, framed by the same fit rule its export uses.
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "view-through-shot")]
+    pub struct ViewThroughShot {
+        pub shot_id: Option<String>,
+    }
+
+    pub fn handle(payload: &ViewThroughShot, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        let wanted: Vec<String> = payload.shot_id.iter().filter(|id| !id.is_empty()).cloned().collect();
+        let Some(shot) = target_shots(doc.snapshot, &wanted, &cfg.snapshot.selected_shot_ids).first().copied() else { return Ok(Emit::default()) };
+        let camera = crate::shooting_resolve_shot_camera(doc.snapshot, shot, &cfg.snapshot.camera);
+        Ok(Emit::config(scene_camera_edits(cfg.snapshot, camera, shot.auto_fit.unwrap_or(cfg.snapshot.center_model))))
+    }
+}
+//#endregion 🔖️ViewThroughShot
 
 //#region 🔖️SetShotCamera
 pub mod set_shot_camera {
@@ -86,11 +243,12 @@ pub mod set_camera {
         pub camera: ShootingCamera,
     }
 
-    /// 🎥️ ONE config edit per dispatch: both World3d hosts dispatch `setCamera` once, when a navigation gesture
+    /// 🎥️ A viewport gesture carries no projection, so the current one is kept. ONE config edit per dispatch: both World3d hosts dispatch `setCamera` once, when a navigation gesture
     /// settles (React debounced at its end, wgpu on camera settle), so a camera orbit is one edit, never one per
     /// pointer move (design §20.1: no amend on any lane).
-    pub fn handle(payload: &SetCamera, _doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
-        Ok(Emit::config(vec![ShootingConfigMutation::SetCamera(crate::editor::shooting::config::SetCamera { camera: payload.camera.clone() })]))
+    pub fn handle(payload: &SetCamera, _doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        let camera = ShootingCamera { projection: payload.camera.projection.clone().or_else(|| cfg.snapshot.camera.projection.clone()), ..payload.camera.clone() };
+        Ok(Emit::config(vec![ShootingConfigMutation::SetCamera(crate::editor::shooting::config::SetCamera { camera })]))
     }
 }
 //#endregion 🔖️SetCamera

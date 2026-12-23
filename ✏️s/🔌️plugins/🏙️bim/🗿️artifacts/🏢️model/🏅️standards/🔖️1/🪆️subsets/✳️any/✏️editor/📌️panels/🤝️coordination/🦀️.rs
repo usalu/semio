@@ -1,6 +1,6 @@
 //! 🤝️ The coordination panels of the BIM editor, three virtualised trees that share their rows: the clash panel (every clash set with the clashes it finds, grouped by the element that takes part in most of them; a
 //! clash row opens the actions that select the pair, zoom to it, isolate it and raise an issue from it), the rules panel (every rule with the members that break it, the measured value against the limit; a member
-//! row selects the element) and the issues panel (the BCF topics by status with their comments, the actions that select their elements and capture or restore their viewpoint, and the BCF export). Running the checks is
+//! row selects the element) and the issues panel (the BCF topics by status with their comments, the actions that select their elements and capture or restore their viewpoint, and the BCF import and export). Running the checks is
 //! the `analyseModel` job, which has progress and cancel; everything shown is inferred, the issues are the authored records. Opening or closing a section is the filter, the host keeps the open state per view.
 
 use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
@@ -265,12 +265,13 @@ fn issue_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, labels: &BimLa
     })
 }
 
-/// 🚩️ Renders the issues panel: the export and new-issue rows, then a section per status with its issues; an empty-state row when the model has no issue.
+/// 🚩️ Renders the issues panel: the new-issue, import and export rows, then a section per status with its issues; an empty-state row when the model has no issue.
 pub fn render_issues(snapshot: &ModelSnapshot, labels: &BimLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let mut builder = PanelTreeBuilder::new(ISSUES_ROOT)?;
     let export = tree_item_with_icon(format!("{ISSUES_ROOT}.export"), Label::data(labels.issue_export.as_str()), "download", bim_action("exportModel", Some(ui_value_map([("format", ui_value_text("bcf")?)])?)))?;
+    let import = tree_item_with_icon(format!("{ISSUES_ROOT}.import"), Label::data(labels.issue_import.as_str()), "import", bim_action("importIssues", None))?;
     let create = tree_item_with_icon(format!("{ISSUES_ROOT}.new"), Label::data(labels.issue_new.as_str()), "flag", bim_action("createEntity", Some(ui_value_map([("kind", ui_value_text("issue")?), ("name", ui_value_text(labels.issue_new_title.as_str())?)])?)))?;
-    builder = builder.section(format!("{ISSUES_ROOT}.job"), Some(ui_label(labels.panel_issues.as_str())?), true, semio_plugin::ui_node_list([Ok(create), Ok(export)])?)?;
+    builder = builder.section(format!("{ISSUES_ROOT}.job"), Some(ui_label(labels.panel_issues.as_str())?), true, semio_plugin::ui_node_list([Ok(create), Ok(import), Ok(export)])?)?;
     if snapshot.issues.is_empty() {
         return builder.section(format!("{ISSUES_ROOT}.none"), None, true, semio_plugin::ui_node_list([note_row(format!("{ISSUES_ROOT}.empty"), labels.issue_empty.as_str(), "info")])?)?.build();
     }

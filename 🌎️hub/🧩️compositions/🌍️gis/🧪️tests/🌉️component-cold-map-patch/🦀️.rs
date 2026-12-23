@@ -110,7 +110,7 @@ async fn canonical_pair(value: &serde_json::Value) -> (Vec<u8>, Vec<u8>) {
     let envelope = semio_os_kernel::os_store::document_materialize::create_document_envelope::<GisMapSnapshot, GisMapMutation>(GIS_MAP_SCHEMA, document["document"]["id"].as_str().expect("fixture document id"), snapshot, None, &semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     let files = semio_os_kernel::os_store::text_format::print_document_pack(&envelope).await.expect("canonical GIS pack pair");
     assert_eq!(files.pack, envelope.vcs.genesis.pack().to_vec());
-    cold_retirement::close_envelope(semio_s_artifact_gis_gismap::standards::v1::subsets::any::io::binary::mutations::gis_map_envelope_decode_owner_bundle().retire_envelope(envelope), semio_os_kernel::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES);
+    cold_retirement::close_envelope(semio_s_artifact_gis_gismap::host::owned::gis_map_envelope_decode_owner_bundle().retire_envelope(envelope), semio_os_kernel::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES);
     assert!(!files.pack.is_empty() && !files.spr.is_empty());
     (files.pack, files.spr)
 }
@@ -335,7 +335,7 @@ fn gis_view() -> ViewModel {
         active_window_kind_id: Some("gis2d-main".into()),
         window_id: Some("gis2d-main".into()),
         window_instances: vec![ViewWindowInstance { id: "gis2d-main".into(), window_kind_id: "gis2d-main".into() }],
-        ..Default::default()
+        ..ViewModel::new(semio_framework::Locale::En, semio_framework::Terminology::Native)
     }
 }
 

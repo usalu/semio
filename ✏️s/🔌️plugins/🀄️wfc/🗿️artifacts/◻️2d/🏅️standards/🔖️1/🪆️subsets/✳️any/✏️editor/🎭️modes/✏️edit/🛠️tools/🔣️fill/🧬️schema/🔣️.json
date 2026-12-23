@@ -11,6 +11,16 @@
     "sourceRevision"
   ],
   "properties": {
+    "part": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Index of this part; absent or 0 with parts 0 means the message is whole."
+    },
+    "parts": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of parts of one split message."
+    },
     "assignments": {
       "type": "object",
       "description": "Slot id to tile id when decided. A keyframe lists every decided slot; a delta lists only the slots decided since the tick numbered base. Null marks an open slot and is tolerated.",

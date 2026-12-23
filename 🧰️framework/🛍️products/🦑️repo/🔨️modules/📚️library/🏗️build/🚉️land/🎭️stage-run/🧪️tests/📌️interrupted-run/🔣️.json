@@ -1,0 +1,11 @@
+{
+  "realFolder": "✏️s",
+  "live": {
+    "✏️s/a/Cargo.toml": "[package]\n",
+    "✏️s/b/deep/one.txt": "one\n",
+    "✏️s/c/two.txt": "two\n",
+    "🧰️framework/m/🟦️.ts": "export const v=1;\n"
+  },
+  "partial": {"✏️s/a/Cargo.toml": "[package]\n"},
+  "changed": {"path": "✏️s/a/Cargo.toml", "text": "[package]\nname=1\n"}
+}

@@ -1,23 +1,23 @@
 {
   "annotation_styles": {
     "as-large": {
-      "gap": 0.1,
-      "mark_size": 0.15,
+      "gap": 1,
+      "mark_size": 1.5,
       "name": "Plan 1:100",
-      "overshoot": 0.2,
+      "overshoot": 2,
       "precision": 2,
       "terminator": "Tick",
-      "text_height": 0.4,
+      "text_height": 4,
       "unit": "Metre"
     },
     "as-plan": {
-      "gap": 0.1,
-      "mark_size": 0.15,
+      "gap": 1,
+      "mark_size": 1.5,
       "name": "Plan 1:50",
-      "overshoot": 0.2,
+      "overshoot": 2,
       "precision": 2,
       "terminator": "Tick",
-      "text_height": 0.35,
+      "text_height": 3.5,
       "unit": "Metre"
     }
   },

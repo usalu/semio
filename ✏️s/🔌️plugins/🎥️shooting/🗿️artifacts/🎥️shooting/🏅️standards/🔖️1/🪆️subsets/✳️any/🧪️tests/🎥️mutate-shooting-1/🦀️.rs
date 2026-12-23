@@ -58,6 +58,8 @@ const KINDS: &[&str] = &[
     "set-shot-drawing",
     "patch-shot-camera",
     "set-shot-auto-fit",
+    "set-shot-sheet",
+    "set-shot-section",
 ];
 
 /// 📸️ The one before-snapshot all thirty-one of this vocabulary's committed leaf fixtures share, read

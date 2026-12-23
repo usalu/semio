@@ -30,7 +30,7 @@ export function geomEdgeToBrepEdge(model: Model, edge: EdgeRecord): Edge | null 
     return threePointArc(p0, mid, p1);
   }
   if (c.kind === "nurbs" && c.poles.length >= 2) {
-    const fitPoints = c.through ? [...nurbsDisplaySamplePoints(c.poles, 16)] : [...c.poles];
+    const fitPoints = [...nurbsDisplaySamplePoints(c.poles, 16, c.through === true, c.degree)];
     const r = bsplineApprox(fitPoints);
     if (isOk(r)) return r.value;
   }

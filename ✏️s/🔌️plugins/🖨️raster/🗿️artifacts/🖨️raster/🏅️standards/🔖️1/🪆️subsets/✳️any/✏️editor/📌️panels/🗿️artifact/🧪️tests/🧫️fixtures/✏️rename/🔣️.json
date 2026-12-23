@@ -1,0 +1,9 @@
+{
+  "action": "patchLayer",
+  "field": "name",
+  "cases": [
+    { "name": "Hintergrund", "locked": false, "renamable": true },
+    { "name": "Skizze 草図 🎨", "locked": false, "renamable": true },
+    { "name": "Locked paper", "locked": true, "renamable": false }
+  ]
+}

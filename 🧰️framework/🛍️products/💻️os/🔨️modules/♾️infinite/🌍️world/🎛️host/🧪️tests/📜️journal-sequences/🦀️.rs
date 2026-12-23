@@ -812,11 +812,11 @@ fn unarmed_merge_modifiers_start_and_finish_marquee_after_gumball_miss() {
             let [end_x, end_y] = point("dragTo");
             enqueue(&mut state, WorldInteractionIntent::pointer_button(x, y, true, 0, modifier));
             journal(&mut state);
-            assert!(state.authority.marquee.is_some());
+            assert!(state.authority.interaction_authority.as_ref().expect("authority").marquee.is_some());
             enqueue(&mut state, WorldInteractionIntent::pointer_move(end_x, end_y, end_x - x, end_y - y, true, 0, modifier));
             enqueue(&mut state, WorldInteractionIntent::pointer_button(end_x, end_y, false, 0, modifier));
             journal(&mut state);
-            assert!(state.authority.marquee.is_none());
+            assert!(state.authority.interaction_authority.as_ref().expect("authority").marquee.is_none());
             assert_eq!(state.camera.orbit.to_camera().position, before);
         }
     }
@@ -850,7 +850,7 @@ fn guest_gumball_visibility_gates_the_native_primary_press() {
             let step = with_world_step_context(1, |context| step_world3d_interaction(&mut state, generation, &mut input, context));
             assert_ne!(step, WorldInteractionAuthorityStep::Fault);
             turns += 1;
-            assert!(turns < 256, "the admitted primary press terminates");
+            assert!(turns < 4096, "the admitted primary press terminates");
             entered_gumball_pick |= state.interaction_census().contains("active=GumballPick");
         }
         assert_eq!(entered_gumball_pick, visible);

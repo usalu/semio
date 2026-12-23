@@ -3,6 +3,8 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | FlowGraphCanvasHost}: `useFlowSurfaceState` runs the original statements in order and returns the bindings later hooks and the render read; the component merges them into the shared core object.
  */
 
+import type { DocumentFunction } from "../🗂️cluster-level/🟦️.ts";
+import type { WireDrop } from "../🪢️wire-drop/🟦️.ts";
 import type { DagWireTypeRefusal } from "@semio-tech/framework/infinite/board/schema/dag-input";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import {
@@ -35,6 +37,7 @@ import { computeDagMarqueeOverlay, dagIntroductionResolver, type FlowGraphSurfac
  * slot right after the declaration, so a callback built earlier reads the same binding it read as a closure variable. */
 export type FlowForwardSlots = {
   openSpotlightAtClient: (clientX: number, clientY: number, target: HTMLElement) => void;
+  openSpotlightForWire: (drop: WireDrop) => void;
 };
 
 export type FlowGraphCanvasHostProps = {
@@ -45,6 +48,8 @@ export type FlowGraphCanvasHostProps = {
   readonly requestContextMenu?: (request: PluginContextMenuRequest) => Promise<readonly ContextMenuItemSpec[]>;
   readonly onAction: (action: ActionDescriptor) => void;
   readonly keyboardPort: React.MutableRefObject<GraphKeyboardPort | null>;
+  readonly onOpenCluster?: (nodeId: string) => void;
+  readonly functions?: readonly DocumentFunction[];
 };
 
 export type FlowCoreAfterFlowSurfaceState = FlowForwardSlots & ReturnType<typeof useFlowSurfaceState>;
@@ -57,6 +62,7 @@ export function useFlowSurfaceState({
   requestContextMenu,
   onAction,
   keyboardPort,
+  onOpenCluster,
 }: FlowGraphCanvasHostProps) {
   const windowInstanceId = useContext(WindowInstanceIdContext);
   const sessionRef = useRef<FlowWasmSession | null>(null);
@@ -121,7 +127,7 @@ export function useFlowSurfaceState({
   }, [surfaceId]);
 
   return {
-    scene, surfaceId, controllerId, editable, requestContextMenu, onAction, keyboardPort, windowInstanceId, sessionRef,
+    scene, surfaceId, controllerId, editable, requestContextMenu, onAction, keyboardPort, onOpenCluster, windowInstanceId, sessionRef,
     schedulerRef, surfaceReadyRef, drewOnceRef, gpuCanvasRef, labelCanvasRef, containerRef, canvasGeneration,
     setCanvasGeneration, framedGraphSignatureRef, attachedSurfaceRef, replaceUnpresentableCanvasRef, contextMenu,
     setContextMenu, contextMenuTitleLabel, wireRefusal, setWireRefusal, wireRefusalText, selectionBounds,

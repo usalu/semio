@@ -63,3 +63,15 @@ fn sqlite_snapshot_wfc3d_native_real_collection_and_utf_frontiers(){
   let limits=SqliteDatabaseLimits{max_value_bytes:corpus["controlledAdmission"]["smallValueBudget"].as_u64().unwrap()as usize,..SqliteDatabaseLimits::default()};assert!(original_owners::decode_native::<Wfc3dSnapshot>(&payload,&mut SqliteSnapshotControl::new(&mut |_|true,limits)).is_err());assert!(original_owners::encode_native(&source,encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits)).is_err());
  }
 }
+
+#[test]
+fn sqlite_snapshot_wfc3d_restricted_tile_ids_count_against_the_decode_row_limit(){
+ let f:serde_json::Value=serde_json::from_str(fixture_text!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let limit=&f["restrictionRowLimit"];let rows=limit["rows"].as_u64().unwrap() as usize;
+ let ids:Vec<String>=(0..limit["restrictedTiles"].as_u64().unwrap()).map(|index|format!("t{index}")).collect();
+ let source=Wfc3dSnapshot{slots:vec![Slot3d{id:"s".into(),x:0.0,y:0.0,z:0.0,width:1.0,height:1.0,depth:1.0,pinned_tile_id:None,restricted_tile_ids:ids}],edges:Vec::new(),tiles:Vec::new(),rules:Vec::new(),..Default::default()};
+ assert_eq!(project(&source).tables.iter().map(|table|table.rows.len()).sum::<usize>(),rows);
+ for payload in[store::io_schema::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&source)),store::io_schema::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&source))]{
+  let decode=|max_rows:usize|original_owners::decode_native::<Wfc3dSnapshot>(&payload,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits{max_rows,..SqliteDatabaseLimits::default()}));
+  assert_eq!(project(&decode(rows).unwrap()),project(&source));assert!(decode(rows-1).is_err());
+ }
+}

@@ -1,0 +1,6 @@
+{
+  "nodes": 2000,
+  "downstream": 3,
+  "values": { "before": 1, "after": 4 },
+  "published": { "first": 2000, "slide": 0, "recomputing": 0, "converged": 4, "echo": 0 }
+}

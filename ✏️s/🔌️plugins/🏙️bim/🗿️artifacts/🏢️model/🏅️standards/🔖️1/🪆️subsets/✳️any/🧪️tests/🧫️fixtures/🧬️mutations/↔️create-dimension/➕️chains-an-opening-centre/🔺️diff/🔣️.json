@@ -25,7 +25,11 @@
         "angle": 0,
         "name": "Window position",
         "offset": 0.8,
-        "storey": "st-ground",
+        "on": {
+          "Storey": {
+            "storey": "st-ground"
+          }
+        },
         "style": "as-plan"
       }
     }

@@ -33,6 +33,13 @@ export function world3dHandleDragParameterV1(rayOrigin: WorldVec3, rayDirection:
   return (b * dot(u, w) - dot(d, w)) / denominator;
 }
 
+/** 🎯️ The point of the line through `axisOrigin` along `axis` closest to the pointer ray; `null` when the ray runs along it or either direction is degenerate. */
+export function world3dAxisPointerV1(rayOrigin: WorldVec3, rayDirection: WorldVec3, axisOrigin: WorldVec3, axis: WorldVec3): WorldVec3 | null {
+  const s = world3dHandleDragParameterV1(rayOrigin, rayDirection, axisOrigin, axis);
+  const d = unit(axis);
+  return s === null || !d ? null : [axisOrigin[0] + d[0] * s, axisOrigin[1] + d[1] * s, axisOrigin[2] + d[2] * s];
+}
+
 /** 🎯️ The id of the nearest visible handle marker within `radiusPx` of the pointer, ties to the first in scene order; `null` when none is under it. */
 export function world3dHandlePickV1(handles: readonly { readonly id: string; readonly x: number; readonly y: number }[], x: number, y: number, radiusPx: number): string | null {
   let best: { id: string; distance: number } | null = null;

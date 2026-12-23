@@ -74,10 +74,11 @@ pub struct CommandReceipt {
     pub conflicts: Vec<db_artifact_contract::ConflictRecord>,
     pub state_hash: Option<ContentHash>,
     pub messages: Vec<protocol::MutationMessage>,
+    pub operations: Vec<db_artifact_contract::OperationReceipt>,
 }
 
 pub fn to_engine_receipt(receipt: db_artifact_contract::CommandReceipt, document: protocol::ArtifactId) -> CommandReceipt {
-    CommandReceipt { command_id: receipt.command_id, frontier: to_engine_frontier(&receipt.frontier, document), durability: receipt.durability, conflicts: receipt.conflicts, state_hash: receipt.state_hash, messages: receipt.messages }
+    CommandReceipt { command_id: receipt.command_id, frontier: to_engine_frontier(&receipt.frontier, document), durability: receipt.durability, conflicts: receipt.conflicts, state_hash: receipt.state_hash, messages: receipt.messages, operations: receipt.operations }
 }
 //#endregion 🔖️Receipt
 //#region 🔖️Consistency

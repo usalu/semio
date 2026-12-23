@@ -76,6 +76,8 @@ pub use derived_composition::*;
 //#region 🔖️MediaImportExport
 #[path = "📤️export/📐️vector-scene/🦀️.rs"]
 mod vector_scene;
+#[path = "📤️export/🃏️card-scene/🦀️.rs"]
+pub mod card_scene;
 
 use semio_s_artifact_layout_layout_model::{Frame, GridSettings, Layer, Page, PageColumns, PageMargins, Spread, LAYOUT_DOCUMENT_SCHEMA};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
@@ -83,6 +85,11 @@ pub use semio_s_artifact_layout_layout_model::snapshot::page_projection::{layout
 
 /// 📤️ Writes the cold page projection through the standard drawing encoder.
 pub fn layout_snapshot_to_format(doc: &LayoutSnapshot, format: &str) -> Result<Vec<u8>, String> {
+    layout_snapshot_to_format_with(doc, format, &Default::default())
+}
+
+/// 🃏️ The same projection with card drawings already built from the original assets.
+pub fn layout_snapshot_to_format_with(doc: &LayoutSnapshot, format: &str, drawings: &card_scene::CardDrawings) -> Result<Vec<u8>, String> {
     use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
     let format = match format {
         "svg" => SemioDrawingFormat::Svg,
@@ -91,7 +98,7 @@ pub fn layout_snapshot_to_format(doc: &LayoutSnapshot, format: &str) -> Result<V
         "dwg" => SemioDrawingFormat::Dwg,
         _ => return Err("layout.export.drawing-format".into()),
     };
-    vector_scene::encode_vector_scene(layout_snapshot_to_scene(doc)?, format)
+    vector_scene::encode_vector_scene(card_scene::layout_drawing_scene(doc, drawings, matches!(format, SemioDrawingFormat::Dxf | SemioDrawingFormat::Dwg))?, format)
 }
 
 /// 🧭️ Cold external analysis preserves original encoded bytes before identity, native decoding and publication.

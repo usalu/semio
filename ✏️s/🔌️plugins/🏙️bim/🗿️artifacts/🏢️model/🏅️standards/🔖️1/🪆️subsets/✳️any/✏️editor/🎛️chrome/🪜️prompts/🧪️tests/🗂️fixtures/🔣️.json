@@ -1,6 +1,8 @@
 {
   "shortcuts": [["w", "W"], ["shift+u", "Shift+U"], ["alt+b", "Alt+B"], ["mod+v", "Mod+V"]],
   "steps": [
+    {"utility": "draw-section", "stage": 0, "en": "Click where the view line starts", "de": "Anfang der Schnittlinie anklicken"},
+    {"utility": "draw-elevation", "stage": 2, "en": "Move to the side to look at, then click or press Enter", "de": "Zur Blickseite bewegen, dann klicken oder Eingabetaste"},
     { "utility": "wall", "stage": 0, "en": "Click the start point", "de": "Startpunkt anklicken" },
     { "utility": "wall", "stage": 1, "en": "Click the next point or type a length", "de": "Nächsten Punkt anklicken oder Länge eingeben" },
     { "utility": "wall", "stage": 7, "en": "Click the next point or type a length", "de": "Nächsten Punkt anklicken oder Länge eingeben" },

@@ -15,6 +15,11 @@ use semio_framework_job::{OriginalDomainFailure,OriginalTurnFailure,StepContext}
 use std::{cell::RefCell,rc::Rc};
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_framework_value::{RetainedAllocationEffect,RetirementDemand,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
+#[path="🚧️excess/🦀️.rs"]
+pub mod excess;
+#[path="🧲️candidates/🦀️.rs"]
+pub mod candidates;
+use candidates::SceneCandidates;
 #[path="📦owned-lane/🦀️.rs"]
 mod owned_lane;
 use owned_lane::SceneLaneBytes;
@@ -52,10 +57,10 @@ pub fn paint_limits()->PaintedSceneLimits{PaintedSceneLimits{max_nodes:1024,max_
 struct State{
  identity:SceneIdentity,job_id:u64,producer:Option<DocumentVectorJob<'static>>,cache:Option<ScenePaintJob>,paint_cleanup:Option<ScenePaintRetirement>,cleanup:Option<DocumentVectorRetirement<'static>>,returned:Option<ControlledRetirement<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>>,
  visual:Option<PreparedScene>,publication:Option<publication::Publication>,discard:Option<PreparedSceneCloseJob>,raw_discard:Option<ScenePlanCloseJob>,cancelled:bool,work:u64,
- scan:Option<SceneKeyScan>,keys:Option<SceneKeys>,delta:Option<SceneDelta>,decided:bool,staged:Option<DocumentScenePlan>,alias:Option<SceneIdentity>,
+ scan:Option<SceneKeyScan>,keys:Option<SceneKeys>,delta:Option<SceneDelta>,basis:Option<u64>,decided:bool,staged:Option<DocumentScenePlan>,alias:Option<SceneIdentity>,candidates:SceneCandidates,indexing:bool,
 }
 impl State{
- fn new(identity:SceneIdentity,job_id:u64,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,visual:None,publication:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,decided:false,staged:None,alias:None}}
+ fn new(identity:SceneIdentity,job_id:u64,read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>)->Self{Self{identity,job_id,producer:Some(DocumentVectorJob::from_snapshot_read(read,limits(),algorithms())),cache:None,paint_cleanup:None,cleanup:None,returned:None,visual:None,publication:None,discard:None,raw_discard:None,cancelled:false,work:0,scan:Some(SceneKeyScan::new(limits().max_nodes,limits().max_references)),keys:None,delta:None,basis:None,decided:false,staged:None,alias:None,candidates:Default::default(),indexing:false}}
  fn transfer(&mut self,adopt:bool){if !adopt{if let Some(publication)=&mut self.publication{publication.cancel();}}if let Some(mut cache)=self.cache.take(){if !adopt{cache.cancel();}let(cleanup,output)=cache.into_retirement();self.paint_cleanup=Some(cleanup);if adopt{self.visual=Some(output.expect("only complete cache output may publish"));}else if let Some(scene)=output{self.discard=Some(PreparedSceneCloseJob::new(scene));}}if let Some(job)=self.producer.take(){let(cleanup,output)=job.into_retirement();self.cleanup=Some(cleanup);if let Some(plan)=output{self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}if let Some(plan)=self.staged.take(){self.raw_discard=Some(ScenePlanCloseJob::new(plan));}}
  fn cleanup_pending(&self)->bool{self.cancelled&&self.publication.is_some()||self.paint_cleanup.is_some()||self.discard.is_some()||self.raw_discard.is_some()||self.cleanup.is_some()||self.returned.is_some()}
  fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,PluginLifecycleFailure>{
@@ -104,7 +109,7 @@ impl State{
   child!(&self.discard);child!(&self.raw_discard);child!(&self.cleanup);
   Ok([0;4])
  }
- fn begin_close(&mut self){self.cancelled=true;self.transfer(false);if let Some(scene)=self.visual.take(){self.discard=Some(PreparedSceneCloseJob::new(scene));}}
+ fn begin_close(&mut self){self.cancelled=true;self.indexing=false;self.candidates=Default::default();self.transfer(false);if let Some(scene)=self.visual.take(){self.discard=Some(PreparedSceneCloseJob::new(scene));}}
  fn empty(&self)->bool{self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.publication.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()}
 }
 #[derive(Clone,Copy)]
@@ -146,17 +151,29 @@ fn patch(identity:SceneIdentity,slot:usize,state:&mut State)->Option<bool>{
   _=>false,
  };
  if !applied{return Some(false)}
- state.visual=previous.visual.take();previous.keys=None;previous.alias=None;
+ state.basis=Some(previous.job_id);state.visual=previous.visual.take();state.candidates=std::mem::take(&mut previous.candidates);if let Some(scene)=state.visual.as_ref(){state.candidates.invalidate(scene,&delta.roots);}previous.keys=None;previous.alias=None;
  Some(true)
 }
 /// 🛑️ Retires the candidate and fails its job with `reason`.
 fn abort(state:&mut State,identity:SceneIdentity,slot:usize,reason:&[u8])->JobStep{state.transfer(false);state.cancelled=true;fail_current(identity,slot);JobStep::Failed(reason.to_vec())}
+/// 🧲️ Indexes the published picture's snapping candidates within the turn's budget; the job ends with the last node.
+fn index_candidates(state:&mut State,cx:&mut StepContext<'_>)->JobStep{
+ let previous_work=state.work;
+ while !cx.should_yield(){
+  let cost=state.visual.as_ref().map_or(0,|scene|state.candidates.advance(scene)) as u64;
+  if cost==0{state.indexing=false;return JobStep::Done(Vec::new());}
+  state.work+=cost;
+  let mut clock=cx.clock_stride();clock.note_work(cost);cx.restore_clock_stride(clock);
+ }
+ JobStep::Running((state.work!=previous_work).then(||state.work.to_le_bytes().to_vec()))
+}
 impl GeometryJob{
  fn advance(&mut self,cx:&mut StepContext<'_>)->JobStep{
   let current=MOUNTED.with(|r|r.borrow().instances[self.identity.instance as usize%INSTANCES].is_some_and(|i|i.identity.matches(self.identity)&&i.candidate==Some(self.slot)));
   let mut shell=match self.shell.try_borrow_mut(){Ok(shell)=>shell,Err(_)=>return JobStep::Running(None)};
   let Some(state)=shell.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};
   if state.job_id!=self.job||!state.identity.matches(self.identity){return JobStep::Failed(b"drawing.geometry.factory-stale".to_vec());}
+  if state.indexing{return if current&&!state.cancelled{index_candidates(state,cx)}else{JobStep::Done(Vec::new())};}
   if !current||state.cancelled{state.transfer(false);fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.cancelled".to_vec());}
   let previous_work=state.work;
   while !cx.should_yield(){
@@ -206,8 +223,8 @@ impl GeometryJob{
      let authority=state.producer.as_ref().is_some_and(|producer|producer.snapshot_authority_matches(self.identity.generation,self.identity.revision));
      if authority&&state.delta.is_some(){match patch(self.identity,self.slot,state){None=>return JobStep::Running(None),Some(false)=>return abort(state,self.identity,self.slot,b"drawing.geometry.patch-lost"),Some(true)=>{}}}
      else if authority{let Some(cache)=state.cache.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};match adopt(self.identity,self.slot,cache){None=>return JobStep::Running(None),Some(false)=>{if cache.forgo_reuse(){continue;}state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.reuse-lost".to_vec());},Some(true)=>{}}}
-     state.transfer(authority&&state.delta.is_none());if !authority{state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}drop(shell);
-     MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=self.identity.instance as usize%INSTANCES;if let Some(mut i)=r.instances[index]{if i.identity.matches(self.identity)&&i.candidate==Some(self.slot){if let Some(old)=i.visual.filter(|old|*old!=self.slot){r.retiring[old]=true;let mut gone=false;if let Ok(mut owner)=r.shells[old].try_borrow_mut(){if let Some(previous)=owner.as_mut(){previous.begin_close();if previous.empty(){*owner=None;gone=true;}}}if gone{r.retiring[old]=false;}}i.visual=Some(self.slot);r.instances[index]=Some(i);}}});return JobStep::Done(Vec::new());
+     state.transfer(authority&&state.delta.is_none());if !authority{state.cancelled=true;fail_current(self.identity,self.slot);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}state.indexing=true;drop(shell);
+     MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=self.identity.instance as usize%INSTANCES;if let Some(mut i)=r.instances[index]{if i.identity.matches(self.identity)&&i.candidate==Some(self.slot){if let Some(old)=i.visual.filter(|old|*old!=self.slot){r.retiring[old]=true;let mut gone=false;if let Ok(mut owner)=r.shells[old].try_borrow_mut(){if let Some(previous)=owner.as_mut(){previous.begin_close();if previous.empty(){*owner=None;gone=true;}}}if gone{r.retiring[old]=false;}}i.visual=Some(self.slot);r.instances[index]=Some(i);}}});return self.shell.try_borrow_mut().ok().and_then(|mut shell|shell.as_mut().filter(|state|state.indexing).map(|state|index_candidates(state,cx))).unwrap_or(JobStep::Done(Vec::new()));
     }
    }else{
     let Some(producer)=&mut state.producer else{return JobStep::Done(Vec::new())};
@@ -252,7 +269,7 @@ pub fn initialize(){MOUNTED.with(|r|{let _=r.borrow().counter;});if !REGISTERED.
 pub fn prepare(render:AppRenderOperationContext,document:&DrawingSnapshot)->bool{prepare_source(identity(render),document)}
 fn prepare_source(id:SceneIdentity,document:&DrawingSnapshot)->bool{
  initialize();
- if id.instance==0||document.layers.len()>1024||document.assets.len()>1024{return false;}
+ if id.instance==0||document.layers.len()>excess::SCENE_MAX_NODES||document.assets.len()>excess::SCENE_MAX_ASSETS{return false;}
  MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=id.instance as usize%INSTANCES;let mut i=match r.instances[index]{Some(i)if i.identity.instance!=id.instance=>return false,Some(i)if i.identity.matches(id)=>return i.pending.is_some(),Some(i)=>i,None=>Instance{identity:id,candidate:None,visual:None,pending:None,failed:false}};
   if let Some(old)=i.pending.take(){r.retiring[old]=false;}
   let Some(slot)=r.shells.iter().enumerate().find_map(|(slot,shell)|(!r.retiring[slot]&&shell.try_borrow().is_ok_and(|owner|owner.is_none())&&!r.instances.iter().flatten().any(|i|i.pending==Some(slot))).then_some(slot))else{return false};
@@ -268,6 +285,10 @@ pub fn reconcile(render:Option<AppRenderOperationContext>,take:impl FnOnce()->Re
 })}
 /// 👁️ Borrow the last complete picture while the current revision prepares its replacement.
 pub fn with_visual<R>(render:Option<AppRenderOperationContext>,build:impl FnOnce(Option<&PreparedScene>,u32,bool)->R)->R{let shell=render.and_then(|render|MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[render.app_instance_id as usize%INSTANCES]?;if i.identity.instance!=render.app_instance_id{return None;}Some(r.shells[i.visual?].clone())}));let Some(shell)=shell else{return build(None,0,false)};let Ok(owner)=shell.try_borrow()else{return build(None,0,false)};let Some(state)=owner.as_ref()else{return build(None,0,false)};build(state.visual.as_ref(),(state.job_id&COUNTER_MAX)as u32,render.is_some_and(|render|state.identity.matches(identity(render))))}
+/// 🔤️ The text rectangles of the prepared scene that draws exactly this instance's `revision`; empty while none is prepared.
+pub fn text_rectangles(instance:u32,revision:[u8;32])->std::collections::BTreeMap<String,[f64;4]>{MOUNTED.with(|r|r.borrow().shells.iter().find_map(|shell|{let owner=shell.try_borrow().ok()?;let state=owner.as_ref()?;if state.identity.instance!=instance||state.identity.revision!=revision{return None;}state.visual.as_ref().map(|scene|semio_s_artifact_draw_drawing_scene::view::text_rectangles(&scene.plan))}).unwrap_or_default())}
+/// 🔖️ The build of the complete visual being borrowed, the build it patched and the roots that patch replaced; `None` when `scene` is not a mounted one.
+pub fn changes_of(scene:&PreparedScene)->Option<(u64,Option<u64>,Vec<usize>)>{MOUNTED.with(|r|r.borrow().shells.iter().find_map(|shell|{let owner=shell.try_borrow().ok()?;let state=owner.as_ref()?;state.visual.as_ref().filter(|visual|std::ptr::eq(*visual,scene))?;Some((state.job_id,state.basis,state.delta.as_ref().map(|delta|delta.roots.clone()).unwrap_or_default()))}))}
 /// 🖼️ Dimensions and visible world bounds owned by one complete raster visual.
 #[derive(Clone,Copy,Debug,PartialEq)]
 pub struct MountedFrame{pub dimensions:[f64;2],pub bounds:[f64;4]}
@@ -286,6 +307,12 @@ pub fn with_query<R>(captured:SceneIdentity,query:impl FnOnce(SceneAdmissionStat
  if matches!(baseline,SceneAdmissionStatus::Stale)||captured.instance==0{return query(baseline,None);}
  let Some(shell)=shell else{return query(baseline,None)};let Ok(owner)=shell.try_borrow()else{return query(if baseline==SceneAdmissionStatus::Failed{baseline}else{SceneAdmissionStatus::Pending},None)};
  let state=owner.as_ref();let plan=state.and_then(|state|state.visual.as_ref());let visual=state.filter(|_|plan.is_some()).map(|state|state.alias.unwrap_or(state.identity));let status=scene_admission(captured,Some(i.identity),visual,preparing,i.failed);query(status,if status==SceneAdmissionStatus::Ready{Some(MountedSceneQuery{scene:plan.unwrap(),source:visual.unwrap(),build:state.unwrap().job_id})}else{None})
+}
+/// 🧲️ Borrow the snapping candidates of the instance's picture, as far as the scene job has indexed them.
+pub fn with_candidates<R>(captured:SceneIdentity,read:impl FnOnce(Option<&SceneCandidates>)->R)->R{
+ let shell=MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[captured.instance as usize%INSTANCES].filter(|i|i.identity.instance==captured.instance)?;Some(r.shells[i.visual?].clone())});
+ let Some(shell)=shell else{return read(None)};let Ok(owner)=shell.try_borrow()else{return read(None)};
+ read(owner.as_ref().map(|state|&state.candidates))
 }
 /// 🎟️ The exact mounted owner delegates each cleanup currency to its original child.
 pub struct GeometryOwner{instance:u32}

@@ -1,0 +1,428 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts	2026-12-23 00:22:09
+@@ -508,7 +508,9 @@
+ /** 📥️ Stores the contents of a candidate that the store does not hold, each once and read-only, before the manifest that names them is published; answers what was written. A content written within the last minute by this process is not looked at again, so ten entries of one start share one pass.
+  * @see ../🌳️state/🟦️.ts */
+ const storedRecentlyV1=new Map<string,number>();
+-const parsedV1=sealedProofsV1();
++/** 🧾️ The contents proven by this process and by the processes whose proofs it adopted.
++ * @see ../🔁️promoter/🧒️entry/🟦️.ts */
++export const sealedPublicationProofsV1=sealedProofsV1();
+ export function storeCandidateContentsV1(contents:ContentStoreV1,files:readonly SealedImageV1[],now:number,signal:AbortSignal,progress?:(done:number,total:number)=>void):Readonly<{written:number;stored:number}>{
+  let written=0,stored=0,done=0;const fresh=files.filter(file=>(storedRecentlyV1.get(contents.directory+"\0"+file.sha256)??0)<now-60000);
+  const seen=new Set<string>();
+@@ -595,7 +597,7 @@
+   }
+   if(!same&&!stored){
+    await step("validate");signal.throwIfAborted();
+-   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),unparsed=parsedV1.unproven(fresher),strict=await strictParseRowsV1(candidate.snapshot.root,unparsed,{languages,signal,progress:(done,total)=>dependencies.write?.(strictParseProgressTextV1(languages,done,total)+"\n")}),admission=(files:readonly SealedImageV1[])=>{const loader=strict.rows.filter(row=>files.some(file=>file.path===row.path&&fresher.some(fresh=>fresh.path===file.path&&fresh.sha256===file.sha256)));return[...loader,...syntaxRowsOfSnapshotV1(files,policy).filter(row=>!loader.some(item=>item.path===row.path))];},rows=admission(unparsed);syntaxMilliseconds=now()-parsed;if(strict.failure)return block([strict.failure],tree,true);if(rows.length===0)parsedV1.prove(unparsed);syntaxFiles=candidate.snapshot.files.length;
++   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),unparsed=sealedPublicationProofsV1.unproven(fresher),strict=await strictParseRowsV1(candidate.snapshot.root,unparsed,{languages,signal,progress:(done,total)=>dependencies.write?.(strictParseProgressTextV1(languages,done,total)+"\n")}),admission=(files:readonly SealedImageV1[])=>{const loader=strict.rows.filter(row=>files.some(file=>file.path===row.path&&fresher.some(fresh=>fresh.path===file.path&&fresh.sha256===file.sha256)));return[...loader,...syntaxRowsOfSnapshotV1(files,policy).filter(row=>!loader.some(item=>item.path===row.path))];},rows=admission(unparsed);syntaxMilliseconds=now()-parsed;if(strict.failure)return block([strict.failure],tree,true);if(rows.length===0)sealedPublicationProofsV1.prove(unparsed);syntaxFiles=candidate.snapshot.files.length;
+    const refused=rows.length>0?rows:[...unresolvedImportRowsOfSnapshotV1(workspace,candidate.snapshot.files,policy,nothingRemoved?fresher:candidate.snapshot.files),...schemaRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files),...missingExportRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files)];
+    const holesOfCapture=candidate.holes??[];
+    if(holesOfCapture.length>0){const shown=holesOfCapture.slice(0,policy.shownBlockedRows).map(hole=>hole.path+(hole.importer===null?"":" <- "+hole.importer)+" ["+hole.reason+"]").join(", ")+(holesOfCapture.length>policy.shownBlockedRows?" +"+(holesOfCapture.length-policy.shownBlockedRows):"");say("holes",{count:holesOfCapture.length,holes:shown});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🛡️memory.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🛡️memory.ts	2026-12-23 00:22:09
+@@ -4,6 +4,11 @@
+ type Grant=Readonly<{id:string;pid:number;reservedMegabytes:number;retainReservation?:boolean;lentSinceMs?:number}>;
+ type Ports=Readonly<{id:string;pid:number;grant:()=>Grant|undefined;footprint:()=>number|null;warden:()=>HostWardenStateV1|null;now:()=>number;every:(run:()=>void)=>()=>void;learn?:(peakMegabytes:number,outgrown:boolean)=>void}>;
+ 
++/** ⚖️ What a publication holds: the footprint of its own process and of every process that promotes an entry for it; one that ended meanwhile holds nothing. `null` when the own footprint cannot be read. */
++export function publicationFootprintV1(footprint:(pid:number)=>number|null,pid:number,entries:readonly number[]):number|null{
++ const own=footprint(pid);return own===null?null:entries.reduce((sum,entry)=>sum+(footprint(entry)??0),own);
++}
++
+ /** 🛡️ Cooperatively stops an owned fresh promotion when its kernel footprint exceeds its live grant while memory is moving, and reports the peak footprint it saw (and whether it had to stop the run) so the next reservation is sized from what the run really held. */
+ export function promotionMemoryGuardV1(parent:AbortSignal,ports:Ports):Readonly<{signal:AbortSignal;close:()=>void}>{
+  const controller=new AbortController(),signal=AbortSignal.any([parent,controller.signal]),policy=HOST_WARDEN_POLICY_V1;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🟦️.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🟦️.ts	2026-12-23 00:22:09
+@@ -42,9 +42,9 @@
+ 
+ async function freshPromotionGuardV1(environment:Environment,signal:AbortSignal,directory:string,learn:(peakMegabytes:number,outgrown:boolean)=>void){
+  if(process.platform!=="darwin")return;
+- const [{systemDarwinFootprintPortV1},{readLiveHostGrantV1},{readHostWardenStateV1},{promotionMemoryGuardV1}]=await Promise.all([import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🍏️native-footprint/🟦️.ts"),import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts"),import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),import("./🛡️memory.ts")]);
++ const [{systemDarwinFootprintPortV1},{readLiveHostGrantV1},{readHostWardenStateV1},{promotionMemoryGuardV1,publicationFootprintV1},{promotionProcessesV1}]=await Promise.all([import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🍏️native-footprint/🟦️.ts"),import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts"),import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),import("./🛡️memory.ts"),import("../🧒️entry/🔢️live/🟦️.ts")]);
+  const port=systemDarwinFootprintPortV1(),id=environment.SEMIO_HOST_CAPACITY_GRANT;if(!port||!id)return;
+- return promotionMemoryGuardV1(signal,{id,pid:process.pid,grant:()=>readLiveHostGrantV1(environment,id,BUILD_HOST_CAPACITY_POLICY_V1),footprint:()=>port.footprint(process.pid),warden:()=>readHostWardenStateV1(directory),now:Date.now,every:run=>{const timer=setInterval(run,2000);timer.unref();return()=>clearInterval(timer);},learn:learn});
++ return promotionMemoryGuardV1(signal,{id,pid:process.pid,grant:()=>readLiveHostGrantV1(environment,id,BUILD_HOST_CAPACITY_POLICY_V1),footprint:()=>publicationFootprintV1(port.footprint,process.pid,promotionProcessesV1()),warden:()=>readHostWardenStateV1(directory),now:Date.now,every:run=>{const timer=setInterval(run,2000);timer.unref();return()=>clearInterval(timer);},learn:learn});
+ }
+ 
+ /** 🪜️ Asks for the memory of a publication rung by rung instead of waiting for ever: the full size until `degradeAfterMilliseconds`, then the smaller segmented size, then the typed refusal `SEMIO_PUBLICATION_DEFERRED` after `deferAfterMilliseconds` (the start then runs on the snapshot it has; a command that needs the new code stops with the refusal and the background promoter asks again). `attempt` withdraws its own wait when its signal aborts. A size that has no smaller one asks once until the deferral. The deferral does not discard an attempt whose queue progressed: after `deferAfterMilliseconds` the wait goes on while a request ahead left, a grant ended or the spare memory grew within `progressWindowMilliseconds` (`publicationDeferralV1`), up to `deferMaximumMilliseconds`.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/memory.test.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/memory.test.ts	2026-12-23 00:22:09
+@@ -1,6 +1,6 @@
+ import{test,expect}from"bun:test";
+ import{Database}from"bun:sqlite";
+-import{promotionMemoryGuardV1}from"../🛡️memory.ts";
++import{promotionMemoryGuardV1,publicationFootprintV1}from"../🛡️memory.ts";
+ import fixture from"./memory.json"with{type:"json"};
+ 
+ test("only fresh owned footprint and moving memory cancel a publication",()=>{
+@@ -8,6 +8,14 @@
+   const guard=promotionMemoryGuardV1(new AbortController().signal,{id:"own",pid:42,grant:()=>({id:"own",pid:row.owned?42:99,reservedMegabytes:2048,retainReservation:true}),footprint:()=>row.memory*1048576,warden:()=>state as never,now:()=>now,every:run=>{tick=run;return()=>{closed++;};}});
+   const oracle=db.query("select ?1 and ?2 and ?3 >= 2560 and (?4 != 'calm' or ?5 >= 256) answer").get(Number(row.owned),Number(row.fresh),row.memory,row.level,row.growth)as{answer:number};expect(guard.signal.aborted,row.id).toBe(row.cancel);expect(guard.signal.aborted).toBe(Boolean(oracle.answer));if(!row.owned)expect(tick).toBeUndefined();guard.close();if(tick)expect(closed).toBe(1);
+  }
++});
++
++test("a publication holds its own process and every entry process that still lives",()=>{
++ const held=new Map([[42,300],[50,900],[51,700]]),footprint=(pid:number)=>held.get(pid)??null;
++ expect(publicationFootprintV1(footprint,42,[])).toBe(300);
++ expect(publicationFootprintV1(footprint,42,[50,51])).toBe(1900);
++ expect(publicationFootprintV1(footprint,42,[50,99])).toBe(1200);
++ expect(publicationFootprintV1(footprint,7,[50])).toBeNull();
+ });
+ 
+ test("unavailable footprint never starts a poll and an inherited cancellation is preserved",()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🔢️live/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🔢️live/🟦️.ts	2026-12-23 00:22:08
+@@ -0,0 +1,7 @@
++const living=new Set<number>();
++
++/** 🔢️ The processes that promote an entry for this publication right now: their memory belongs to its reservation.
++ * @see ../🟦️.ts who starts them, ../../🎟️capacity/🛡️memory.ts who counts them */
++export const promotionProcessesV1=():readonly number[]=>[...living];
++/** ➕️ Counts a started process until the returned release is called. */
++export function countPromotionProcessV1(pid:number):()=>void{living.add(pid);return()=>{living.delete(pid);};}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🟦️.ts	2026-12-23 00:22:09
+@@ -0,0 +1,97 @@
++import{spawn}from"node:child_process";
++import{createInterface}from"node:readline";
++import{fileURLToPath}from"node:url";
++import terminationSchema from"../../../../../../../../🔨️modules/🏃️process/🪓️termination/🧬️schema/🔣️.json"with{type:"json"};
++import{NX_AUTHORIZER_GENERATION_MAXIMUM_BYTES_V1,createNxAuthorizerReadSessionV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
++import{leaseStagedSealedV1,sealedPublicationProofsV1,type SealedResolutionV1,type SealedStagedV1}from"../../📤️promotion/🟦️.ts";
++import{sealedEntryOfV1,sealedErrorTextV1,sealedLanguagesV1,type SealedRowV1}from"../../🟦️.ts";
++import{promoteLiveTreeV1}from"../🟦️.ts";
++import{countPromotionProcessV1}from"./🔢️live/🟦️.ts";
++import schema from"./🧬️schema/🔣️.json"with{type:"json"};
++
++type Environment=Readonly<Record<string,string|undefined>>;
++type Failure=Readonly<{message:string;name:string;code?:string;reason?:string;rows?:readonly SealedRowV1[]}>;
++/** 📨️ What the publisher asks of one entry process (`Request` in the schema). */
++export type EntryRequestV1=Readonly<{root:string;entry:string;stage:boolean;current:boolean;commandStartedMs:number;said:string;proven:readonly string[]}>;
++/** 📬️ What an entry process answered. */
++export type EntryAnswerV1=Readonly<{result:SealedStagedV1;proven:readonly string[]}>;
++/** 🎛️ What one promotion of an entry takes from its caller. */
++export type PromoteEntryOptionsV1=Readonly<{stage?:boolean;current?:boolean;commandStartedMs?:number;due?:()=>Promise<void>}>;
++/** 🔌️ The seams of {@link promoteEntryV1}; tests replace them. */
++export type PromoteEntryPortsV1=Readonly<{here?:typeof promoteLiveTreeV1;elsewhere?:typeof runEntryProcessV1}>;
++/** 🔌️ The seams of {@link runEntryProcessV1}: the program of the process and how long a cancelled one may take to end. */
++export type EntryProcessPortsV1=Readonly<{worker?:string;graceMilliseconds?:number}>;
++
++const textOf=(value:unknown):string|undefined=>typeof value==="string"?value:undefined;
++const failureOf=(error:unknown,environment:Environment):Failure=>{
++ const known=error as{name?:unknown;code?:unknown;reason?:unknown;rows?:unknown}|null|undefined,code=textOf(known?.code),reason=textOf(known?.reason);
++ return{message:sealedErrorTextV1(error,sealedLanguagesV1(environment)),name:textOf(known?.name)??"Error",...code===undefined?{}:{code},...reason===undefined?{}:{reason},...Array.isArray(known?.rows)?{rows:known.rows as SealedRowV1[]}:{}};
++};
++const endedText=(entry:string,how:string,environment:Environment):string=>sealedLanguagesV1(environment).map(language=>schema.definitions.Messages.const.ended[language].replace("{entry}",()=>entry).replace("{how}",()=>how)).join("\n");
++
++/** 🧒️ Runs one entry in a process of its own and answers once that process has ended, so everything it held (the captured bytes, the parsers, the transpilers) is back with the system before the next entry starts. `taken` runs while the process still lives: what it leased is taken over there. The abort of `signal` asks the process to stop, then ends it (SIGTERM, after the grace SIGKILL), and is answered with the reason of the signal.
++ * @see ./🧬️schema/🔣️.json the lines, ./🧪️tests/🟦️.ts the laws */
++export function runEntryProcessV1(request:EntryRequestV1,environment:Environment,write:(text:string)=>void,signal:AbortSignal,taken:(result:SealedStagedV1)=>void,ports:EntryProcessPortsV1={}):Promise<EntryAnswerV1>{
++ return new Promise((accept,reject)=>{
++  if(signal.aborted){reject(signal.reason);return;}
++  const child=spawn(process.execPath,[ports.worker??fileURLToPath(import.meta.url)],{windowsHide:true,stdio:["pipe","pipe","inherit"],env:environment as NodeJS.ProcessEnv}),release=child.pid===undefined?()=>{}:countPromotionProcessV1(child.pid);
++  let answer:EntryAnswerV1|undefined,failure:unknown,failed=false,timer:ReturnType<typeof setTimeout>|undefined;
++  const fail=(error:unknown):void=>{if(!failed){failed=true;failure=error;}},tell=(line:unknown):void=>{try{child.stdin.write(JSON.stringify(line)+"\n");}catch{}};
++  const close=():void=>{tell("close");try{child.stdin.end();}catch{}timer??=setTimeout(()=>{try{child.kill("SIGKILL");}catch{}},ports.graceMilliseconds??terminationSchema.definitions.Policy.const.graceMilliseconds);};
++  const cancel=():void=>{fail(signal.reason);tell("cancel");if(process.platform!=="win32")try{child.kill("SIGTERM");}catch{}timer??=setTimeout(()=>{try{child.kill("SIGKILL");}catch{}},ports.graceMilliseconds??terminationSchema.definitions.Policy.const.graceMilliseconds);};
++  const settle=(how:string):void=>{
++   if(timer!==undefined)clearTimeout(timer);signal.removeEventListener("abort",cancel);release();
++   if(failed)reject(failure);else if(answer!==undefined)accept(answer);else reject(Object.assign(Error(endedText(request.entry,how,environment)),{code:"SEMIO_PROMOTION_PROCESS_ENDED"}));
++  };
++  child.stdin.on("error",()=>{});
++  createInterface({input:child.stdout}).on("line",line=>{
++   let row:{text?:unknown;result?:SealedStagedV1;proven?:readonly string[];failure?:Failure}|undefined;
++   try{row=JSON.parse(line);}catch{}
++   if(row===null||typeof row!=="object"){write(line+"\n");return;}
++   if(typeof row.text==="string"){write(row.text);return;}
++   if(row.failure!==undefined){const{message,...facts}=row.failure;fail(Object.assign(Error(message),facts));close();return;}
++   if(row.result===undefined||answer!==undefined)return;
++   try{if(!failed)taken(row.result);answer={result:row.result,proven:row.proven??[]};}catch(error){fail(error);}
++   close();
++  });
++  child.once("error",error=>{fail(error);if(child.pid===undefined)settle("spawn");});
++  child.once("close",(status,ended)=>{if(child.pid!==undefined)settle(ended??"exit "+String(status));});
++  signal.addEventListener("abort",cancel,{once:true});
++  tell(request);
++ });
++}
++
++class DueElsewhereV1 extends Error{}
++
++/** 🧒️ Promotes one entry of the live tree like {@link promoteLiveTreeV1}, with a real bound on what a publication holds: here it only judges (a fresh, served or blocked entry is answered without a process), and the moment a promotion is really due it pays for the memory (`due`) and hands the entry to a process of its own ({@link runEntryProcessV1}). The captures of a publication therefore never add up; each reads a generation of its own, as a segmented publication always did, and the group commit judges whether they agree. The answer carries neither the snapshot nor the loader text.
++ * @see ../🎟️capacity/🟦️.ts the reservation, ../../🚦️trampoline/🧲️group/🟦️.ts `entrySessionV1` */
++export async function promoteEntryV1(root:string,entry:string,environment:Environment,write:(text:string)=>void,signal:AbortSignal=new AbortController().signal,options:PromoteEntryOptionsV1={},ports:PromoteEntryPortsV1={}):Promise<SealedResolutionV1>{
++ const elsewhere=new DueElsewhereV1(),commandStartedMs=options.commandStartedMs??Date.now(),stage=options.stage===true,current=options.current===true;let said="";
++ try{return await(ports.here??promoteLiveTreeV1)(root,entry,environment,text=>{said=text;write(text);},signal,{...stage?{stage}:{},...current?{current}:{},commandStartedMs,summary:true,due:async()=>{throw elsewhere;}});}
++ catch(error){if(error!==elsewhere)throw error;}
++ await options.due?.();signal.throwIfAborted();
++ const answer=await(ports.elsewhere??runEntryProcessV1)({root,entry,stage,current,commandStartedMs,said,proven:sealedPublicationProofsV1.known()},environment,write,signal,result=>{if(result.status==="staged")leaseStagedSealedV1(sealedEntryOfV1(root,entry),result.pointer.digest,result.pointer.loader,result.basedOn??null,Date.now());});
++ sealedPublicationProofsV1.adopt(answer.proven);
++ return{...answer.result,text:"",loader:""};
++}
++
++/** 🏭️ The work of an entry process: reads the request, promotes the entry and answers, then waits until the publisher has taken the answer over. */
++async function serveEntryV1():Promise<void>{
++ const stop=new AbortController(),cancel=():void=>stop.abort(Error("cancelled")),send=(line:unknown):void=>{process.stdout.write(JSON.stringify(line)+"\n");};
++ process.on("SIGINT",cancel);process.on("SIGTERM",cancel);
++ let ask=(_request:EntryRequestV1):void=>{},done=():void=>{};
++ const asked=new Promise<EntryRequestV1>(accept=>{ask=accept;}),closed=new Promise<void>(accept=>{done=accept;}),lines=createInterface({input:process.stdin});
++ lines.on("line",line=>{const row=JSON.parse(line) as EntryRequestV1|"cancel"|"close";if(row==="cancel")cancel();else if(row==="close")done();else ask(row);});
++ lines.on("close",()=>{cancel();done();});
++ const request=await asked;
++ try{
++  sealedPublicationProofsV1.adopt(request.proven);
++  const session=createNxAuthorizerReadSessionV1(NX_AUTHORIZER_GENERATION_MAXIMUM_BYTES_V1),earlier=new Set(request.proven);let repeated=request.said;
++  const{text,loader,...result}=await promoteLiveTreeV1(request.root,request.entry,process.env,line=>{if(repeated!==""&&line===repeated){repeated="";return;}send({text:line});},stop.signal,{...request.stage?{stage:true}:{},...request.current?{current:true}:{},commandStartedMs:request.commandStartedMs,generation:session,summary:true});
++  if(session.exhausted())throw Error("Authorizer generation byte budget exhausted");
++  send({result,proven:sealedPublicationProofsV1.known().filter(key=>!earlier.has(key))});
++ }catch(error){send({failure:failureOf(error,process.env)});}
++ await closed;process.exit(0);
++}
++
++if(import.meta.main)await serveEntryV1();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🧪️tests/🐍️.py	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🧪️tests/🐍️.py	2026-12-23 00:23:26
+@@ -0,0 +1,10 @@
++"""🐍 Oracle: what a publication holds at most when its entries share one process and when each has its own."""
++import json, sys
++
++with open(sys.argv[1], encoding="utf-8") as handle:
++    sizes = [row["megabytes"] for row in json.load(handle)["entries"]]
++held, together = 0, 0
++for size in sizes:
++    held += size
++    together = max(together, held)
++print(json.dumps({"together": together, "apart": max(sizes)}))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🧪️tests/📜️worker.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🧪️tests/📜️worker.ts	2026-12-23 00:23:26
+@@ -0,0 +1,18 @@
++/** 📜️ A stand-in for the work of an entry process: `entry` names what it does (`hold:<name>:<megabytes>`, `fail`, `vanish`, `obedient`, `stubborn`), so the runner is judged without a capture. */
++import{createInterface}from"node:readline";
++
++const send=(line:unknown):void=>{process.stdout.write(JSON.stringify(line)+"\n");},pointer={version:1,entry:"e",digest:"a".repeat(64),loader:"b".repeat(64),bytes:1,files:1,promotedAtMs:1,previous:[]};
++let held:Buffer|undefined,role="";
++createInterface({input:process.stdin}).on("line",line=>{
++ const row=JSON.parse(line) as "cancel"|"close"|{entry:string;proven:string[]};
++ if(row==="close")process.exit(0);
++ if(row==="cancel"){if(role==="obedient")process.exit(0);return;}
++ role=row.entry.split(":")[0]!;
++ if(role==="stubborn")process.on("SIGTERM",()=>{});
++ if(role==="obedient")process.on("SIGTERM",()=>process.exit(0));
++ if(role==="vanish")process.exit(9);
++ if(role==="fail"){send({failure:{message:"kept words",name:"RangeError",code:"SEMIO_IMPLEMENTATION_NONE",reason:"promotion-in-flight",rows:[{path:"a.ts",line:1,column:2,message:"broken"}]}});return;}
++ send({text:"working "+process.pid+"\n"});
++ if(role==="hold"){held=Buffer.alloc(Number(row.entry.split(":")[2])*1048576,1);send({result:{status:"staged",pointer,rows:[],captures:held.length>0?1:0,notices:[String(process.pid),String(Math.round(process.memoryUsage().rss/1048576))],basedOn:null},proven:[...row.proven,"c".repeat(64)+"\0"+row.entry]});}
++});
++setInterval(()=>{},1000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🧪️tests/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🧪️tests/🔣️.json	2026-12-23 00:23:26
+@@ -0,0 +1,12 @@
++{
++  "entries": [
++    {"entry": "door", "megabytes": 40},
++    {"entry": "kernel-a", "megabytes": 160},
++    {"entry": "kernel-b", "megabytes": 160},
++    {"entry": "kernel-c", "megabytes": 120},
++    {"entry": "kernel-d", "megabytes": 160}
++  ],
++  "toleranceMegabytes": 60,
++  "together": {"megabytes": 640},
++  "apart": {"megabytes": 160}
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🧪️tests/🟦️.ts	2026-12-23 00:23:26
+@@ -0,0 +1,73 @@
++import{afterAll,expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{existsSync,mkdirSync,mkdtempSync,rmSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{join}from"node:path";
++import{fileURLToPath}from"node:url";
++import Ajv from"ajv";
++import{leaseStagedSealedV1,liveStageLeasesV1,type SealedStagedV1}from"../../../📤️promotion/🟦️.ts";
++import{sealedEntryOfV1}from"../../../🟦️.ts";
++import{promoteEntryV1,runEntryProcessV1,type EntryRequestV1}from"../🟦️.ts";
++import{promotionProcessesV1}from"../🔢️live/🟦️.ts";
++import schema from"../🧬️schema/🔣️.json"with{type:"json"};
++import fixture from"./🔣️.json"with{type:"json"};
++
++/** 🧒️ Contract: a publication holds the memory of one entry, never the sum of all: each entry that is really promoted has a process of its own, which has ended (and given everything back) before the next one starts; progress, failures and cancellation pass through as if it ran here.
++ * @see ../🟦️.ts */
++const worker=fileURLToPath(new URL("./📜️worker.ts",import.meta.url)),roots:string[]=[],environment={...process.env,SEMIO_LANGUAGE:"en"},never=new AbortController().signal;
++afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
++const request=(entry:string,more:Partial<EntryRequestV1>={}):EntryRequestV1=>({root:"/w",entry,stage:true,current:false,commandStartedMs:1,said:"",proven:[],...more});
++const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch{return false;}};
++const megabytes=():number=>process.memoryUsage().rss/1048576;
++
++test("the held memory is that of the largest entry, not the sum, and the python oracle agrees",async()=>{
++ const oracle=JSON.parse(spawnSync(process.platform==="win32"?"python":"python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8"}).stdout);
++ expect(oracle).toEqual({together:fixture.together.megabytes,apart:fixture.apart.megabytes});
++ const before=megabytes(),pids:number[]=[],resident:number[]=[],together:number[]=[];let proven:readonly string[]=[];
++ for(const row of fixture.entries){
++  const answer=await runEntryProcessV1(request(`hold:${row.entry}:${row.megabytes}`,{proven}),environment,()=>{together.push(promotionProcessesV1().length);},never,result=>{expect(alive(Number(result.notices[0])),"what the process leased is taken over while it lives").toBe(true);},{worker});
++  proven=answer.proven;pids.push(Number(answer.result.notices[0]));resident.push(Number(answer.result.notices[1]));
++  expect(alive(pids.at(-1)!),"the process has ended before the next entry starts").toBe(false);expect(promotionProcessesV1()).toEqual([]);
++ }
++ expect(new Set(pids).size).toBe(fixture.entries.length);expect(new Set(together)).toEqual(new Set([1]));expect(proven.length).toBe(fixture.entries.length);
++ const bare=resident[0]!-fixture.entries[0]!.megabytes;
++ for(const[index,row]of fixture.entries.entries())expect(resident[index]!-bare,row.entry).toBeLessThan(row.megabytes+fixture.toleranceMegabytes);
++ expect(megabytes()-before,"nothing of an entry stays here").toBeLessThan(fixture.toleranceMegabytes);
++},60000);
++
++test("a failure keeps its words, code, reason and rows, and a process that ends without an answer is a failure",async()=>{
++ const failed=await runEntryProcessV1(request("fail"),environment,()=>{},never,()=>{},{worker}).catch(error=>error);
++ expect({message:failed.message,name:failed.name,code:failed.code,reason:failed.reason,rows:failed.rows}).toEqual({message:"kept words",name:"RangeError",code:"SEMIO_IMPLEMENTATION_NONE",reason:"promotion-in-flight",rows:[{path:"a.ts",line:1,column:2,message:"broken"}]});
++ const vanished=await runEntryProcessV1(request("vanish"),environment,()=>{},never,()=>{},{worker}).catch(error=>error);
++ expect(vanished.code).toBe("SEMIO_PROMOTION_PROCESS_ENDED");expect(vanished.message).toContain("exit 9");expect(promotionProcessesV1()).toEqual([]);
++});
++
++test.each(["obedient","stubborn"])("a cancelled publication ends its %s process and answers with the reason of the cancellation",async role=>{
++ const stop=new AbortController(),reason=Error("over budget");let pid=0;
++ const run=runEntryProcessV1(request(role),environment,text=>{pid=Number(/\d+/u.exec(text)![0]);stop.abort(reason);},stop.signal,()=>{},{worker,graceMilliseconds:300}).catch(error=>error);
++ expect(await run).toBe(reason);expect(pid).toBeGreaterThan(0);expect(alive(pid)).toBe(false);expect(promotionProcessesV1()).toEqual([]);
++ await expect(runEntryProcessV1(request(role),environment,()=>{},stop.signal,()=>{},{worker})).rejects.toBe(reason);
++});
++
++test("an entry that needs no promotion starts no process, one that does pays first, and its staging lease outlives the process",async()=>{
++ const root=mkdtempSync(join(tmpdir(),"entry-process-"));roots.push(root);
++ const entry="tool/entry.ts",store=sealedEntryOfV1(root,entry),events:string[]=[],pointer={version:1 as const,entry,digest:"d".repeat(64),loader:"e".repeat(64),bytes:1,files:1,promotedAtMs:1,previous:[]};mkdirSync(store.directory,{recursive:true});
++ const staged={status:"staged",pointer,rows:[],captures:1,notices:[],basedOn:null} as unknown as SealedStagedV1;
++ const elsewhere=async(asked:EntryRequestV1,_environment:unknown,_write:unknown,_signal:unknown,taken:(result:SealedStagedV1)=>void)=>{
++  events.push("process");expect(new Ajv({strict:false}).validate({...schema,$ref:"#/definitions/Request"},asked)).toBe(true);expect(asked).toMatchObject({root,entry,stage:true,said:"promoting\n"});
++  leaseStagedSealedV1(store,pointer.digest,pointer.loader,null,Date.now(),999999999);taken(staged);return{result:staged,proven:["f".repeat(64)+"\0x.ts"]};
++ };
++ const fresh=await promoteEntryV1(root,entry,environment,()=>{},never,{due:async()=>{events.push("due");}},{here:(async()=>({...staged,status:"fresh",text:"",loader:""})) as never,elsewhere});
++ expect(fresh.status).toBe("fresh");expect(events).toEqual([]);
++ const promoted=await promoteEntryV1(root,entry,environment,text=>{events.push(text.trim());},never,{stage:true,due:async()=>{events.push("due");}},{here:(async(_root:string,_entry:string,_environment:unknown,write:(text:string)=>void,_signal:unknown,options:{due:()=>Promise<void>})=>{write("promoting\n");await options.due();}) as never,elsewhere});
++ expect(events).toEqual(["promoting","due","process"]);expect(promoted).toMatchObject({status:"staged",text:"",loader:""});
++ expect(existsSync(join(store.directory,pointer.digest+"."+process.pid+".stage.json"))).toBe(true);expect(liveStageLeasesV1(store.directory,Date.now()).digests.has(pointer.digest)).toBe(true);
++ const refused=await promoteEntryV1(root,entry,environment,()=>{},never,{due:async()=>{throw new RangeError("no memory");}},{here:(async(_root:string,_entry:string,_environment:unknown,_write:unknown,_signal:unknown,options:{due:()=>Promise<void>})=>options.due()) as never,elsewhere}).catch(error=>error);
++ expect(refused.message).toBe("no memory");expect(events.filter(name=>name==="process").length).toBe(1);
++});
++
++test("the lines of the protocol follow the schema",()=>{
++ const ajv=new Ajv({strict:false}),valid=(name:string,value:unknown)=>ajv.validate({...schema,$id:schema.$id+"/"+name,$ref:"#/definitions/"+name},value);
++ expect(valid("Order","cancel")).toBe(true);expect(valid("Order","stop")).toBe(false);
++ expect(valid("Answer",{text:"a"})).toBe(true);expect(valid("Answer",{failure:{message:"m",name:"Error"}})).toBe(true);expect(valid("Answer",{result:{status:"fresh",pointer:{}},proven:[]})).toBe(true);expect(valid("Answer",{result:{status:"fresh",pointer:{}}})).toBe(false);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧒️entry/🧬️schema/🔣️.json	2026-12-23 00:22:08
+@@ -0,0 +1,62 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://semio.tech/framework/repo/build/sealed/promoter/entry/v1",
++  "title": "One entry of a publication in a process of its own: what the publisher asks and what the process answers",
++  "definitions": {
++    "Request": {
++      "description": "The first line on the standard input of the process. `said` is the last line the publisher already printed for the entry, which the process does not print again; `proven` are the contents (`<sha256>\\u0000<path>`) earlier entries of the publication already proved to compile.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["root", "entry", "stage", "current", "commandStartedMs", "said", "proven"],
++      "properties": {
++        "root": {"type": "string", "minLength": 1},
++        "entry": {"type": "string", "minLength": 1},
++        "stage": {"type": "boolean"},
++        "current": {"type": "boolean"},
++        "commandStartedMs": {"type": "number"},
++        "said": {"type": "string"},
++        "proven": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}\\u0000"}}
++      }
++    },
++    "Order": {
++      "description": "A later line on the standard input: `cancel` stops the work, `close` says the answer was taken over (the staging lease is held by the publisher) and the process may end. The end of the input means the publisher is gone and cancels as well.",
++      "enum": ["cancel", "close"]
++    },
++    "Answer": {
++      "description": "One line on the standard output: a progress text, or once the result (without the snapshot and the loader text) with the contents this entry proved, or the failure.",
++      "oneOf": [
++        {"type": "object", "additionalProperties": false, "required": ["text"], "properties": {"text": {"type": "string"}}},
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["result", "proven"],
++          "properties": {
++            "result": {"type": "object", "required": ["status", "pointer"], "properties": {"status": {"type": "string"}, "pointer": {"type": "object"}}},
++            "proven": {"type": "array", "items": {"type": "string"}}
++          }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["failure"],
++          "properties": {
++            "failure": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": ["message", "name"],
++              "properties": {"message": {"type": "string"}, "name": {"type": "string"}, "code": {"type": "string"}, "reason": {"type": "string"}, "rows": {"type": "array"}}
++            }
++          }
++        }
++      ]
++    },
++    "Messages": {
++      "const": {
++        "ended": {
++          "en": "The process that promoted {entry} ended without an answer ({how}).",
++          "de": "Der Prozess, der {entry} befördert hat, endete ohne Antwort ({how})."
++        }
++      }
++    }
++  }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts	2026-12-23 00:22:09
+@@ -123,7 +123,7 @@
+ /** 🧯️ Withdraws the pointer of a snapshot that does not start here, when it still names that snapshot, so the next start promotes the tree again instead of failing on the same snapshot for ever. */
+ function withdrawV1(store:SealedEntryV1,digest:string):void{try{if(readSealedPointerV1(store)?.digest===digest)rmSync(store.pointer,{force:true});}catch{}}
+ 
+-const promoteLiveV1=async(root:string,entry:string,environment:NodeJS.ProcessEnv,write:(text:string)=>void,stage?:boolean,generation?:NxAuthorizerReadSessionV1,demand?:TrampolineDemandV1,startedAtMs?:number):Promise<TrampolinePromotionV1>=>(await import("../🔁️promoter/🟦️.ts")).promoteLiveTreeV1(root,entry,environment,write,demand?.signal,{stage:stage===true,...startedAtMs!==undefined?{commandStartedMs:startedAtMs}:{},...generation!==undefined?{generation}:{},...demand?.current===true?{current:true}:{},...demand?.due!==undefined?{due:demand.due}:{}});
++const promoteLiveV1=async(root:string,entry:string,environment:NodeJS.ProcessEnv,write:(text:string)=>void,stage?:boolean,_generation?:NxAuthorizerReadSessionV1,demand?:TrampolineDemandV1,startedAtMs?:number):Promise<TrampolinePromotionV1>=>(await import("../🔁️promoter/🧒️entry/🟦️.ts")).promoteEntryV1(root,entry,environment,write,demand?.signal,{stage:stage===true,...startedAtMs!==undefined?{commandStartedMs:startedAtMs}:{},...demand?.current===true?{current:true}:{},...demand?.due!==undefined?{due:demand.due}:{}});
+ const commitLiveV1=async(root:string,entry:string,staged:SealedStagedV1,environment:NodeJS.ProcessEnv,write:(text:string)=>void,tested:Readonly<Record<string,unknown>>|null,signal?:AbortSignal):Promise<SealedStagedV1>=>(await import("../🔁️promoter/🟦️.ts")).commitStagedLiveTreeV1(root,entry,staged,environment,write,tested,signal);
+ const discardLiveV1=async(root:string,entry:string,staged:SealedStagedV1):Promise<unknown>=>(await import("../🔁️promoter/🟦️.ts")).discardStagedLiveTreeV1(root,entry,staged);
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts	2026-12-23 00:22:09
+@@ -30,7 +30,7 @@
+ }
+ const napV1=(milliseconds:number,signal:AbortSignal)=>new Promise<void>((accept,reject)=>{if(signal.aborted){reject(signal.reason);return;}const timer=setTimeout(()=>{signal.removeEventListener("abort",stop);accept();},milliseconds),stop=()=>{clearTimeout(timer);reject(signal.reason);};signal.addEventListener("abort",stop,{once:true});});
+ const defaultPortsV1=():GroupRefreshPortsV1=>({
+- promote:async(root,path,environment,signal,generation,due,startedAtMs)=>(await import("../../🔁️promoter/🟦️.ts")).promoteLiveTreeV1(root,path,environment,()=>{},signal,{generation,commandStartedMs:startedAtMs,due,summary:true}),
++ promote:async(root,path,environment,signal,_generation,due,startedAtMs)=>(await import("../../🔁️promoter/🧒️entry/🟦️.ts")).promoteEntryV1(root,path,environment,()=>{},signal,{commandStartedMs:startedAtMs,due}),
+  capacity:async(environment,signal,work)=>(await import("../../🔁️promoter/🎟️capacity/🟦️.ts")).withSealedPromotionCapacityV1(environment,()=>{},signal,work,{phased:true}),
+  parallel:stageParallelOnHostV1,
+  now:Date.now,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧾️proofs/🟦️.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧾️proofs/🟦️.ts	2026-12-23 00:22:09
+@@ -1,10 +1,10 @@
+-/** 🧾️ The file contents this process has already proven to compile. */
+-export type SealedProofsV1=Readonly<{unproven:<T extends Readonly<{path:string;sha256:string}>>(files:readonly T[])=>readonly T[];prove:(files:readonly Readonly<{path:string;sha256:string}>[])=>void}>;
++/** 🧾️ The file contents a publication has already proven to compile: `known` and `adopt` carry them, as opaque keys, between the processes that promote its entries. */
++export type SealedProofsV1=Readonly<{unproven:<T extends Readonly<{path:string;sha256:string}>>(files:readonly T[])=>readonly T[];prove:(files:readonly Readonly<{path:string;sha256:string}>[])=>void;known:()=>readonly string[];adopt:(keys:readonly string[])=>void}>;
+ 
+ /** 🧾️ Remembers which files passed the strict parse and the syntax check. The verdict depends on the bytes and the path alone, so the later entries of one publication, which hold mostly the same files, neither parse them nor copy their text again.
+  * @see ./🧪️tests/🟦️.ts
+  * @see ../📤️promotion/🟦️.ts `resolveSealedImplementationV1` */
+ export function sealedProofsV1():SealedProofsV1{
+  const proven=new Set<string>(),key=(file:Readonly<{path:string;sha256:string}>)=>file.sha256+"\0"+file.path;
+- return Object.freeze({unproven:files=>files.filter(file=>!proven.has(key(file))),prove:files=>{for(const file of files)proven.add(key(file));}});
++ return Object.freeze({unproven:files=>files.filter(file=>!proven.has(key(file))),prove:files=>{for(const file of files)proven.add(key(file));},known:()=>[...proven],adopt:keys=>{for(const row of keys)proven.add(row);}});
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧾️proofs/🧪️tests/🟦️.ts	2026-12-23 00:21:12
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧾️proofs/🧪️tests/🟦️.ts	2026-12-23 00:22:09
+@@ -14,6 +14,12 @@
+  expect(JSON.parse(oracle.stdout)).toEqual(fixture.parsed);
+ });
+ 
++test("each kernel in a process of its own parses the same files, when the proofs are handed on",()=>{
++ let known:readonly string[]=[];
++ const parsed=fixture.kernels.map(kernel=>{const proofs=sealedProofsV1();proofs.adopt(known);const open=proofs.unproven(images(kernel));proofs.prove(open);known=proofs.known();return open.map(file=>file.path);});
++ expect(parsed).toEqual(fixture.parsed);
++});
++
+ test("a file that was checked but not proven is parsed again",()=>{
+  const proofs=sealedProofsV1(),first=images(fixture.kernels[0]!);
+  proofs.unproven(first);

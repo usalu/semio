@@ -11,7 +11,7 @@ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema:
 use semio_plugin::plugin_app_close_prelude::InputKind;
 use semio_s_artifact_bim_model_mut_any_28::standards::v1::subsets::any::schema::mutations::set_view;
 
-const CATEGORIES: [ViewCategory; 11] = [
+const CATEGORIES: [ViewCategory; 12] = [
     ViewCategory::Walls,
     ViewCategory::CurtainWalls,
     ViewCategory::Columns,
@@ -23,6 +23,7 @@ const CATEGORIES: [ViewCategory; 11] = [
     ViewCategory::Railings,
     ViewCategory::Spaces,
     ViewCategory::Grids,
+    ViewCategory::Markers,
 ];
 
 /// ▭️ The text of a plane or a crop rectangle: `x, y → x, y`.
@@ -83,6 +84,7 @@ pub static VIEW_FIELDS: &[FieldRow] = &[
     field!("name", field_name, Text, |s, id| s.views.get(id).map(|row| row.name.clone()), parse_text => set_view::SetView),
     field!("building", field_building, Text, |s, id| s.views.get(id).map(|row| row.building.clone())),
     field!("kind", field_kind, Text, |s, id| s.views.get(id).map(|row| format!("{:?}", row.kind))),
+    field!("detail_of", field_detail_of, Text, |s, id| s.views.get(id).and_then(|row| row.detail_of.clone())),
     field!("storey", field_storey, Text, |s, id| s.views.get(id).and_then(|row| row.storey.clone()), parse_text => set_view::SetView),
     field!("plane", field_plane, Text, |s, id| s.views.get(id).and_then(|row| row.plane).map(|plane| pair_text(plane.start, plane.end)), parse_plane => set_view::SetView),
     field!("camera", field_camera, Text, |s, id| s.views.get(id).and_then(|row| row.camera).map(|camera| camera_text(&camera)), parse_camera => set_view::SetView),

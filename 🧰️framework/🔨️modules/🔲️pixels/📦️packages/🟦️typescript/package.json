@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./adjust": "./🎛️adjust/🟦️.ts",
     "./compositing": "./🧩️compositing/🟦️.ts",
     "./compositing/frames": "./🧩️compositing/📐️frames/🟦️.ts",
     "./compositing/layers": "./🧩️compositing/🗂️layers/🟦️.ts",
@@ -13,6 +14,7 @@
     "./png/encode": "./📷️png/✍️encode/🟦️.ts",
     "./sampling/affine": "./🎨️sampling/↗️affine/🟦️.ts",
     "./sampling/affine/testing/oracles": "./🎨️sampling/↗️affine/🧪️testing/🔭️oracles/🟦️.ts",
-    "./selection": "./🎯️selection/🟦️.ts"
+    "./selection": "./🎯️selection/🟦️.ts",
+    "./tiles": "./🧱️tiles/🟦️.ts"
   }
 }

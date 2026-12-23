@@ -1,0 +1,50 @@
+{
+  "pick": {
+    "domainId": "strokes",
+    "granularity": "stroke"
+  },
+  "cases": [
+    {
+      "name": "unselected hit is selected alone",
+      "pick": true,
+      "hit": "b",
+      "selected": [
+        "a"
+      ],
+      "selects": "b"
+    },
+    {
+      "name": "hit inside a multi-selection keeps it",
+      "pick": true,
+      "hit": "b",
+      "selected": [
+        "a",
+        "b"
+      ],
+      "selects": null
+    },
+    {
+      "name": "nothing selected",
+      "pick": true,
+      "hit": "a",
+      "selected": [],
+      "selects": "a"
+    },
+    {
+      "name": "empty canvas keeps the selection",
+      "pick": true,
+      "hit": null,
+      "selected": [
+        "a"
+      ],
+      "selects": null
+    },
+    {
+      "name": "a surface without a pick target never selects",
+      "pick": false,
+      "hit": "b",
+      "selected": [],
+      "selects": null
+    }
+  ]
+}

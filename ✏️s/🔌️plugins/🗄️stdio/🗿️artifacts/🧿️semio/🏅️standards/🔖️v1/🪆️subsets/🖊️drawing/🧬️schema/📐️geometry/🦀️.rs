@@ -2,7 +2,7 @@
 
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
-use crate::schema::snapshot::PathSegment;
+use crate::schema::snapshot::{DrawNode, PathSegment, SemioDrawingSnapshot};
 
 pub type Affine = [f64; 6];
 
@@ -22,6 +22,86 @@ pub fn semio_transform_affine(t: &SemioTransform) -> [f64; 6] {
     let (sin, cos) = theta.sin_cos();
     [cos * t.scale.x, sin * t.scale.x, -sin * t.scale.y, cos * t.scale.y, t.translation.x, t.translation.y]
 }
+
+//#region 🔖️Upright
+/// 🔃️ The node mirrored about the line `y = k / 2`: every `y` becomes `k - y`, arcs keep their radii and turn
+/// the other way, and so do group rotations. Mirroring twice gives the node back.
+pub fn mirrored(node: &DrawNode, k: f64) -> DrawNode {
+    let point = |p: &SemioPoint2| SemioPoint2 { x: p.x, y: k - p.y };
+    match node {
+        DrawNode::Path { segments, style } => DrawNode::Path {
+            segments: segments
+                .iter()
+                .map(|segment| match segment {
+                    PathSegment::MoveTo { to } => PathSegment::MoveTo { to: point(to) },
+                    PathSegment::LineTo { to } => PathSegment::LineTo { to: point(to) },
+                    PathSegment::QuadTo { c, to } => PathSegment::QuadTo { c: point(c), to: point(to) },
+                    PathSegment::CubicTo { c1, c2, to } => PathSegment::CubicTo { c1: point(c1), c2: point(c2), to: point(to) },
+                    PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => PathSegment::ArcTo { rx: *rx, ry: *ry, x_rotation: -*x_rotation, large_arc: *large_arc, sweep: !*sweep, to: point(to) },
+                    PathSegment::Close => PathSegment::Close,
+                })
+                .collect(),
+            style: style.clone(),
+        },
+        DrawNode::Text { value, at, style, metadata } => DrawNode::Text { value: value.clone(), at: point(at), style: style.clone(), metadata: metadata.clone() },
+        DrawNode::Image { at, width, height, mime, bytes } => DrawNode::Image { at: SemioPoint2 { x: at.x, y: k - at.y - height }, width: *width, height: *height, mime: mime.clone(), bytes: bytes.clone() },
+        DrawNode::Group { transform, children } => {
+            let (mut turned, inner) = (transform.clone(), if *transform == SemioTransform::identity() { k } else { 0.0 });
+            if *transform != SemioTransform::identity() {
+                turned.translation.y = k - turned.translation.y;
+                turned.rotation.z = -turned.rotation.z;
+            }
+            DrawNode::Group { transform: turned, children: children.iter().map(|child| mirrored(child, inner)).collect() }
+        }
+    }
+}
+
+fn include(node: &DrawNode, matrix: &Affine, bounds: &mut Option<[f64; 4]>) {
+    let mut touch = |[x, y]: [f64; 2]| {
+        let [left, top, right, bottom] = bounds.unwrap_or([x, y, x, y]);
+        *bounds = Some([left.min(x), top.min(y), right.max(x), bottom.max(y)]);
+    };
+    match node {
+        DrawNode::Path { segments, .. } => flatten_segments(&transformed_segments(segments, matrix), 1.0).into_iter().flat_map(|(points, _)| points).for_each(touch),
+        DrawNode::Text { at, .. } => touch(transform_point(matrix, [at.x, at.y])),
+        DrawNode::Image { at, width, height, .. } => [[at.x, at.y], [at.x + width, at.y + height]].into_iter().for_each(|corner| touch(transform_point(matrix, corner))),
+        DrawNode::Group { transform, children } => {
+            let inner = compose_affine(matrix, &semio_transform_affine(transform));
+            children.iter().for_each(|child| include(child, &inner, bounds));
+        }
+    }
+}
+
+/// 📏️ `[left, top, right, bottom]` of everything drawn, all zero for an empty drawing.
+pub fn drawing_extent(drawing: &SemioDrawingSnapshot) -> [f64; 4] {
+    let mut bounds = None;
+    drawing.layers.iter().for_each(|layer| include(&layer.root, &[1.0, 0.0, 0.0, 1.0, 0.0, 0.0], &mut bounds));
+    bounds.unwrap_or_default()
+}
+
+fn mirrored_page(drawing: &SemioDrawingSnapshot, [width, height]: [f64; 2]) -> SemioDrawingSnapshot {
+    let mut page = drawing.clone();
+    (page.canvas.width, page.canvas.height) = (width, height);
+    page.layers.iter_mut().for_each(|layer| layer.root = mirrored(&layer.root, height));
+    page
+}
+
+/// ⬆️ The `y`-up coordinates DXF and DWG hold for a `y`-down drawing, mirrored about its page height; a drawing
+/// without a page takes the extent of its content.
+pub fn y_up(drawing: &SemioDrawingSnapshot) -> SemioDrawingSnapshot {
+    let [_, _, right, bottom] = drawing_extent(drawing);
+    let side = |page: f64, content: f64| if page > 0.0 { page } else { content.max(0.0) };
+    mirrored_page(drawing, [side(drawing.canvas.width, right), side(drawing.canvas.height, bottom)])
+}
+
+/// ⬇️ The `y`-down drawing of `y`-up coordinates read from a file: mirrored about the maximum of the file's
+/// extents, else of its content, and never about a negative height, so upright content stays on the page.
+pub fn y_down(drawing: &SemioDrawingSnapshot, extents_maximum: Option<[f64; 2]>) -> SemioDrawingSnapshot {
+    let [_, _, right, top] = drawing_extent(drawing);
+    let known = extents_maximum.filter(|sides| sides.iter().all(|side| side.is_finite() && side.abs() < 1e19));
+    mirrored_page(drawing, known.unwrap_or([right, top]).map(|side| side.max(0.0)))
+}
+//#endregion 🔖️Upright
 
 //#region 🔖️Flatten
 /// ✏️ One flattened subpath in local coordinates.

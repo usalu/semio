@@ -79,3 +79,7 @@ record patch-shot-camera tag=32
 field payload bytes
 record set-shot-auto-fit tag=33
 field payload bytes
+record set-shot-sheet tag=34
+field payload bytes
+record set-shot-section tag=35
+field payload bytes

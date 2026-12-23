@@ -81,7 +81,7 @@ const numeric = async (label, value) => {
   await input.blur();
 };
 const exportSvg = async (shot, label) => {
-  const svg = await download("Export Active Shot", shot.id + ".svg", label + ".svg");
+  const svg = await download("Export Active Shot", shot.label + ".svg", label + ".svg");
   return page.evaluate(svg => {
     const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
     if (doc.querySelector("parsererror")) throw new Error("malformed downloaded SVG");
@@ -158,7 +158,7 @@ try {
     ["Camera position X", eye[0]], ["Camera position Y", eye[1]], ["Camera position Z", eye[2]],
     ["Camera target X", 0], ["Camera target Y", 0], ["Camera target Z", 0],
     ["Camera up X", 0], ["Camera up Y", 0], ["Camera up Z", 1],
-    ["Zoom", zoom],
+    ["Zoom (×)", zoom],
   ]) await numeric(label, value);
   if (perspective) await numeric("Perspective field of view (°)", neutral.camera.fov);
   if (certified) await select("Framing", "Fit model", "fit");

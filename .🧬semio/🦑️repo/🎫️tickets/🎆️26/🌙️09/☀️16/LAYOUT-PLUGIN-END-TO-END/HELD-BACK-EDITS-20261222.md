@@ -1,5 +1,7 @@
 # Why g1-m17 holds its edits back (2026-12-22)
 
+> **Outdated since 06:44 on 22 December:** `g1-m17` publishes again (`publishGround: ok`, `manifestBasis: journal`). The text below describes the state before that.
+
 ## Result
 Nothing was published. No route allowed for this task can publish from this machine while its replica daemon is in this state.
 

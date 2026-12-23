@@ -42,7 +42,7 @@ test("a mutating signed result is applied only when its view update is scheduled
   let scheduled = 0; live.owner.browserActor.refresh = () => { scheduled++; return true; };
   let publisher: any;
   renderToString(createElement(() => { publisher = useRequestServiceOperationState({ core: live.core, shellStateRef: live.core.shellStateRef, applyHistoryPatch: () => true } as any).publishBrowserActorResult; return null; }));
-  const actor = { entry: { session: live.session }, current: () => true };
+  const actor = { entry: { session: live.session }, current: () => true, retained: { actions: { watchClaimedDownload: () => {} } } };
   const result = { outcome: "guest-applied", mutationCount: 1, hostEffects: [], historyPatches: [] };
   expect(await publisher(actor, result, live.owner)).toBe("applied"); expect(scheduled).toBe(1);
   live.owner.browserActor.refresh = () => false;
@@ -53,7 +53,7 @@ test("a refused history patch prevents an applied publication", async () => {
   const live = fixture(false); live.core.shellStateRef.current.pluginRuntime.session = live.session;
   let accept = false, calls = 0, publisher: any;
   renderToString(createElement(() => { publisher = useRequestServiceOperationState({ core: live.core, shellStateRef: live.core.shellStateRef, applyHistoryPatch: () => { calls++; return accept; } } as any).publishBrowserActorResult; return null; }));
-  const actor = { entry: { session: live.session }, current: () => true };
+  const actor = { entry: { session: live.session }, current: () => true, retained: { actions: { watchClaimedDownload: () => {} } } };
   const result = { outcome: "guest-applied", mutationCount: 0, hostEffects: [], historyPatches: [Array.from(encodePackValue({ upserts: [] }))] };
   expect(await publisher(actor, result, live.owner)).toBe("unavailable");
   accept = true; expect(await publisher(actor, result, live.owner)).toBe("applied"); expect(calls).toBe(2);

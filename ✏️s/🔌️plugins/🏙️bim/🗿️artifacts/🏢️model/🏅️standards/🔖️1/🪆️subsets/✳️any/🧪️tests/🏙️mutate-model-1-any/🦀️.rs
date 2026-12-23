@@ -184,6 +184,7 @@ const KINDS: &[&str] = &[
     "delete-issue-comment",
     "set-wall-end-join",
     "copy-elements",
+    "copy-elements-to-storeys",
     "mirror-elements",
     "array-elements",
     "align-elements",
@@ -205,6 +206,9 @@ const KINDS: &[&str] = &[
     "create-curtain-panel-override",
     "set-curtain-panel-override",
     "delete-curtain-panel-override",
+    "create-group",
+    "set-group",
+    "delete-group",
 ];
 
 /// 📄️ The plugin's own committed real DSL artifact: the only input that can carry evidence about the text grammar.

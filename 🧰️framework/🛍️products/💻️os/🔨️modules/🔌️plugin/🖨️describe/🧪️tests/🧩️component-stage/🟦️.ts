@@ -27,6 +27,17 @@ test("🧩 the default facet is model", () => {
   expect(parsed).toEqual({ all: false, pluginIds: ["alpha", "beta-two"], profile: defaultProfile, facet: "model" });
 });
 
+test("🎚️ the admitted build mode chooses the default profile without the environment", () => {
+  const ambient = process.env.SEMIO_BUILD_MODE;
+  delete process.env.SEMIO_BUILD_MODE;
+  try {
+    expect(() => componentsDescribeArgumentsV1(["alpha"])).toThrow("Build mode must be prototype or release");
+    for (const mode of ["prototype", "release"] as const) expect(componentsDescribeArgumentsV1(["alpha"], mode).profile).toBe(componentProfileV1(buildModePolicy(mode).cargoProfile));
+  } finally {
+    process.env.SEMIO_BUILD_MODE = ambient;
+  }
+});
+
 test("🌐 --facet browser keeps the plugin ids", () => {
   expect(componentsDescribeArgumentsV1(["alpha", "--facet", "browser", "beta-two"])).toEqual({ all: false, pluginIds: ["alpha", "beta-two"], profile: defaultProfile, facet: "browser" });
   expect(componentsDescribeArgumentsV1(["--facet", "browser", "alpha"]).facet).toBe("browser");

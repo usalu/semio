@@ -22,6 +22,11 @@ impl FlowEvalSession {
         self.pending_tessellate_by_hash.contains_key(&node_hash)
     }
 
+    /// 🔎️ The detail level of the last geometry request.
+    pub fn preview_tessellate_tolerance(&self)->Option<f64> {
+        self.state.preview_tessellate_tolerance
+    }
+
     /// 🎚️ The detail level used to report current geometry progress.
     pub fn note_preview_tessellate_tolerance(&mut self,tolerance:f64) {
         self.state.preview_tessellate_tolerance=Some(tolerance);

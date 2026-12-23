@@ -13,7 +13,7 @@ pub struct SetSelectionRadius {
 
 pub fn handle(payload: &SetSelectionRadius, _doc: &ArtifactView<'_, RasterSnapshot>, _cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
     if !valid_selection_radius(payload.value) {
-        return Err(crate::commands::paint_stroke::raster_fault("raster.selection.radius-invalid"));
+        return Err(crate::raster_fault("raster.selection.radius-invalid"));
     }
     Ok(Emit::config(vec![RasterConfigMutation::SetSelectionRadius(SetSelectionRadiusEdit { value: payload.value })]))
 }

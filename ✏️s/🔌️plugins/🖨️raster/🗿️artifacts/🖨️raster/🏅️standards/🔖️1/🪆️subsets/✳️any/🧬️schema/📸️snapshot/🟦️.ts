@@ -1,6 +1,6 @@
 /** 🧬️ Raster snapshot schema — artifact-lane fields only. */
 import { parseArtifactChild, type ArtifactChild } from "@semio-tech/framework/schema/artifact-reference";
-import { parseRasterLayerNode, type RasterLayerNode } from "../🟦️.ts";
+import { parseRasterCanvas, parseRasterGuide, parseRasterLayerNode, type RasterCanvas, type RasterGuide, type RasterLayerNode } from "../🟦️.ts";
 
 export interface RasterSnapshot {
   /** 📐️ @state artifact */
@@ -9,6 +9,10 @@ export interface RasterSnapshot {
   id: string;
   /** 📛️ @state artifact */
   title?: string;
+  /** 🖼️ @state artifact */
+  canvas: RasterCanvas;
+  /** 📐️ @state artifact */
+  guides?: RasterGuide[];
   /** 🥞️ @state artifact */
   layers: RasterLayerNode[];
   /** 🎞️ @state artifact */
@@ -71,6 +75,8 @@ export function parseRasterSnapshot(value: unknown, at = "$"): RasterSnapshot {
     schema: rasterRasterSnapshotGuardString(row["schema"], `${at}.schema`),
     id: rasterRasterSnapshotGuardString(row["id"], `${at}.id`),
     title: row["title"] === undefined ? undefined : rasterRasterSnapshotGuardString(row["title"], `${at}.title`),
+    canvas: parseRasterCanvas(row["canvas"], `${at}.canvas`),
+    ...(row["guides"] === undefined ? {} : { guides: rasterRasterSnapshotGuardArray(row["guides"], `${at}.guides`).map((item, index) => parseRasterGuide(item, `${at}.guides[${index}]`)) }),
     layers: rasterRasterSnapshotGuardArray(row["layers"], `${at}.layers`).map((item, index) => parseRasterLayerNode(item, `${at}.layers[${index}]`)),
     assets: row["assets"] === undefined ? {} : Object.fromEntries(
       Object.entries(rasterRasterSnapshotGuardObject(row["assets"], `${at}.assets`))

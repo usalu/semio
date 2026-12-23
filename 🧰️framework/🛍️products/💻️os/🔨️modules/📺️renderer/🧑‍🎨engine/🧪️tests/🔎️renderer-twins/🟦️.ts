@@ -1,4 +1,4 @@
-/** 🔎 Renderer twins of language-neutral contracts: label fit, camera, boot example, cancel, safe area, compute status and port types. */
+/** 🔎 Renderer twins of language-neutral contracts: camera, boot example, cancel, safe area, compute status and port types. */
 import { chromePanelSafeAreaFixture } from "@semio-tech/ui/testing/fixtures";
 import { chromePanelSafeArea, type Anchor, type SafeAreaYield } from "@semio-tech/ui-react";
 import { world3dComputeStatusV1 } from "@semio-tech/ui/scene/world3d";
@@ -6,115 +6,17 @@ import surfaceControlsFixture from "../../🧱️elements/🐚️Shell/🧪️te
 import bootExampleFixture from "../../🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/📚️boot-example/🔣️.json";
 import { BOOT_QUERY_CAPACITY, BOOT_QUERY_EXAMPLE_PARAM, resolveBootQueryExampleId } from "@semio-tech/framework-os-dev/boot-query";
 import { describe, expect, it } from "vitest";
-import { nodeGraphConnectionIsValid, portValueTypes, portValueTypesCompatible, wireRefusalLabelOptions, dagContentBounds, dagContentCoverage, dagEllipsizeByMeasure, dagFitCamera, dagStartupCamera, nodeGraphContentSignature, paintDagLabelOverlays, DAG_CONTENT_FIT_PADDING_PX, DAG_CONTENT_FRAMED_MIN_COVERAGE, DAG_CONTENT_REFIT_MAX_COVERAGE, DAG_LABEL_ELLIPSIS, resolveBootExampleId } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
-import { canvasCameraFitFixture as cameraFitFixture, canvasLabelFitFixture as labelFitFixture } from "@semio-tech/framework-canvas-ts/testing/fixtures";
+import { nodeGraphConnectionIsValid, portValueTypes, portValueTypesCompatible, wireRefusalLabelOptions, dagContentBounds, dagContentCoverage, dagFitCamera, dagStartupCamera, nodeGraphContentSignature, DAG_CONTENT_FIT_PADDING_PX, DAG_CONTENT_FRAMED_MIN_COVERAGE, DAG_CONTENT_REFIT_MAX_COVERAGE, resolveBootExampleId } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { canvasCameraFitFixture as cameraFitFixture } from "@semio-tech/framework-canvas-ts/testing/fixtures";
 import { flowPortTypesFixture as portTypesFixture } from "../../../../🌊️flow/🧪️tests/🧫️fixtures/🟦️.ts";
 import "../🧰️engine-contract-helpers/🟦️.ts";
 import { NODE_GRAPH_FIT_ACTION_ID, NODE_GRAPH_FIT_KEY, NODE_GRAPH_VIEWPORT_ACTION_ID, type ShellLocale } from "@semio-tech/framework";
 import { fitGraphCameraV1, registerNodeGraphFitV1, runNodeGraphFitV1 } from "../../🧱️elements/🕸️NodeGraph/🎯️fit-graph/🟦️.ts";
+import { NODE_GRAPH_ZOOM_MAX } from "../../🧱️elements/🕸️NodeGraph/🎥️camera/🟦️.ts";
 import { NODE_GRAPH_FIT_REFUSED_CODE_V1, fitGraphNoticeV1, surfaceIdsInWindowV1 } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🔲️fit-graph/🟦️.ts";
 
 
-//#region 📷️CameraAndLabelFitTwins
-/** 📏️ The fixture's own synthetic advance — the ONE measure both implementations are driven with, so
- * a row pins the clipping algorithm rather than a font file. Mirror of `synthetic_measure` in
- * `🧰️framework/🔨️modules/🖼️canvas/🧪️tests/🏷️label-fit/🦀️.rs`. */
-function syntheticLabelMeasure(text: string, charWidth: number): number {
-  return [...text].length * charWidth;
-}
-
-/** 🖋️ A 2D context that records every call and measures text as `charWidth * glyphs` at the font it
- * was last given — enough to prove what `paintDagLabelOverlays` actually draws, with no font files. */
-function recordingLabelContext(charWidthPerPx: number) {
-  const calls: { readonly op: string; readonly args: readonly unknown[] }[] = [];
-  let fontPx = 0;
-  const context = {
-    get font() {
-      return `${fontPx}px sans-serif`;
-    },
-    set font(value: string) {
-      fontPx = Number.parseFloat(value) || 0;
-      calls.push({ op: "font", args: [value] });
-    },
-    fillStyle: "",
-    globalAlpha: 1,
-    textAlign: "center",
-    textBaseline: "middle",
-    measureText: (text: string) => ({ width: [...text].length * fontPx * charWidthPerPx }),
-    fillText: (text: string, x: number, y: number) => calls.push({ op: "fillText", args: [text, x, y, fontPx] }),
-    clearRect: () => calls.push({ op: "clearRect", args: [] }),
-    setTransform: () => calls.push({ op: "setTransform", args: [] }),
-    save: () => calls.push({ op: "save", args: [] }),
-    restore: () => calls.push({ op: "restore", args: [] }),
-    translate: () => calls.push({ op: "translate", args: [] }),
-    rotate: () => calls.push({ op: "rotate", args: [] }),
-  };
-  return { context, calls, drawn: () => calls.filter((call) => call.op === "fillText") };
-}
-
-function labelCanvasStub(charWidthPerPx: number) {
-  const recorder = recordingLabelContext(charWidthPerPx);
-  const canvas = { width: 0, height: 0, style: {} as Record<string, string>, getContext: () => recorder.context } as unknown as HTMLCanvasElement;
-  return { canvas, ...recorder };
-}
-
-describe("node-graph caption clipping (2D replay twin)", () => {
-  it("clips every fixture row to the string the shared law names", () => {
-    const rows = labelFitFixture.rows;
-    expect(rows.length).toBeGreaterThanOrEqual(8);
-    expect(labelFitFixture.provenance.ellipsis).toBe(DAG_LABEL_ELLIPSIS);
-    for (const row of rows) {
-      const fitted = dagEllipsizeByMeasure(row.text, row.maxWidth, (candidate) => syntheticLabelMeasure(candidate, row.charWidth));
-      expect([row.name, fitted]).toEqual([row.name, row.expect]);
-      expect(syntheticLabelMeasure(fitted, row.charWidth)).toBeLessThanOrEqual(Math.max(row.maxWidth, 0) + 1e-9);
-      expect([...fitted].filter((glyph) => glyph === DAG_LABEL_ELLIPSIS).length).toBeLessThanOrEqual(1);
-    }
-  });
-
-  it("draws a node title clipped at its measured width instead of shrinking the font into a smudge", () => {
-    const stub = labelCanvasStub(0.6);
-    const state = JSON.stringify({
-      camera: { x: 0, y: 0, zoom: 1.7844325616011099 },
-      width: 483,
-      height: 814,
-      labels: [{ id: "extrude", text: "Brep.solid.extrude", layout: "horizontal", x: 0, y: 0, nodeW: 40, nodeH: 28, fontScreenPx: 13.085838785074808, ghost: false }],
-    });
-    paintDagLabelOverlays(state, stub.canvas, 483, 814, 1, { selectedIds: [], preselect: { ids: [], removedIds: [] }, hoveredId: null });
-    const drawn = stub.drawn();
-    expect(drawn).toHaveLength(1);
-    const [text, , , fontPx] = drawn[0]!.args as [string, number, number, number];
-    expect(fontPx).toBeGreaterThanOrEqual(8);
-    expect(text.endsWith(DAG_LABEL_ELLIPSIS)).toBe(true);
-    expect(text.startsWith("Brep")).toBe(true);
-    expect([...text].length * fontPx * 0.6).toBeLessThanOrEqual(40 * 1.7844325616011099 * 0.88 + 1e-9);
-  });
-
-  it("centres captions on the measured overlay, not on a stale session size", () => {
-    const stub = labelCanvasStub(0.6);
-    const state = JSON.stringify({
-      camera: { x: 0, y: 0, zoom: 1 },
-      width: 1,
-      height: 1,
-      labels: [{ id: "root", text: "B", layout: "horizontal", x: 0, y: 0, nodeW: 40, nodeH: 28, fontScreenPx: 13.75, ghost: false }],
-    });
-    paintDagLabelOverlays(state, stub.canvas, 852, 807, 1, { selectedIds: [], preselect: { ids: [], removedIds: [] }, hoveredId: null });
-    const [, x, y] = stub.drawn()[0]!.args as [string, number, number];
-    expect([x, y]).toEqual([426, 403.5]);
-  });
-
-  it("draws a title that fits whole, which is what the live generation3d operator names do", () => {
-    const stub = labelCanvasStub(0.6);
-    const state = JSON.stringify({
-      camera: { x: 0, y: 0, zoom: 1.7844325616011099 },
-      width: 483,
-      height: 814,
-      labels: [{ id: "extrude", text: "Extrude", layout: "horizontal", x: 0, y: 0, nodeW: 40, nodeH: 28, fontScreenPx: 13.085838785074808, ghost: false }],
-    });
-    paintDagLabelOverlays(state, stub.canvas, 483, 814, 1, { selectedIds: [], preselect: { ids: [], removedIds: [] }, hoveredId: null });
-    expect((stub.drawn()[0]!.args as [string])[0]).toBe("Extrude");
-  });
-});
-
+//#region 📷️CameraTwins
 describe("node-graph opening camera (renderer twin)", () => {
   it("opens on the camera the shared law names for every fixture row", () => {
     const rows = cameraFitFixture.rows;
@@ -175,6 +77,7 @@ describe("node-graph fitGraph action (renderer twin)", () => {
     const action = cameraFitFixture.fitAction;
     expect([NODE_GRAPH_FIT_ACTION_ID, NODE_GRAPH_FIT_KEY, NODE_GRAPH_VIEWPORT_ACTION_ID]).toEqual([action.id, action.key, action.persistsAs]);
     expect(action.label).toEqual({ en: "Fit graph", de: "Graph einpassen" });
+    expect(action.zoomMax).toBe(NODE_GRAPH_ZOOM_MAX);
   });
 
   it("installs the camera the shared law names for every fit row, and nothing for an empty graph", () => {
@@ -234,7 +137,7 @@ function portSidesSurfaceRows(): {
     }
   ).surfaceRows;
 }
-//#endregion 📷️CameraAndLabelFitTwins
+//#endregion 📷️CameraTwins
 
 
 //#region 📚️BootExampleTwin

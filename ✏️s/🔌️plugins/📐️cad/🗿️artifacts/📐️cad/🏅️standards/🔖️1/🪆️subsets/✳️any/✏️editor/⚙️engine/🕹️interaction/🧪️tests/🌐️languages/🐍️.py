@@ -13,10 +13,10 @@ ASSETS = next(SUBSET.glob("*/*/*modelDefinitions"))
 EXTENSIONS = pathlib.Path(__file__).resolve().parents[11] / "🧩️extensions"
 EXPECTED = {
     "spatial.modelDefinition": 9,
-    "spatial.typology": 38,
-    "spatial.action": 99,
-    "spatial.interaction": 60,
-    "spatial.attribute": 10,
+    "spatial.typology": 49,
+    "spatial.action": 57,
+    "spatial.interaction": 63,
+    "spatial.attribute": 86,
     "spatial.stat": 3,
     "spatial.property": 2,
     "spatial.transformation": 10,

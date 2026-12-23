@@ -1,6 +1,7 @@
 {
   "clock": {
     "phase": 0.25,
+    "playing": true,
     "reverse": false
   }
 }

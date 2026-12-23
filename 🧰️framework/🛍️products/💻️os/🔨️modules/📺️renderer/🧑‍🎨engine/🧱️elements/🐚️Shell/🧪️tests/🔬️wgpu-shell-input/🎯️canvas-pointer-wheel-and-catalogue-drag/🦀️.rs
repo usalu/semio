@@ -123,6 +123,38 @@ fn published_canvas_pointer_capture_preserves_modifiers_and_cancels_exactly_once
     turns.finish();
 }
 
+/// ✋️ LAW: while the space bar is held the primary button pans a 2d canvas under any tool and publishes no edit gesture;
+/// releasing it gives the button back to the tool, whose utility never changed.
+#[test]
+fn space_held_primary_drag_pans_instead_of_editing() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let _camera_owner = semio_renderer_wgpu_scene_state::camera_fixture_lease(semio_renderer_wgpu_scene_state::camera_fixture_grant());
+    semio_renderer_wgpu_scene_render::cancel_canvas_pointer_gesture(&mut InputState::default());
+    let (surface, controller) = ("canvas-space-pan", "controller.canvas-space-pan");
+    let body = Rect::new(17.0, 31.0, 500.0, 400.0);
+    let scene = semio_ui_scene_plane::Canvas2dScene::base(0.0, 0.0, 1.0, r#"[{"role":"meta","utility":"pen"}]"#.into());
+    let mut shell = host_test_shell();
+    install_editable_canvas_owner(&mut shell, surface);
+    let mut document = shell.windows.publish_surface_records(surface, vec![canvas_pointer_record(1, "canvas", &scene)]).unwrap();
+    let mut turns = PointerFixtureTurns::default();
+    let input = paint_component_pointer_documents_in(&mut turns, &mut shell, &[(surface, controller, &document, body)]);
+    let mut interaction = pointer_interaction(shell, input);
+    interaction.shell.windows.active_window_id = Some(surface.into());
+    let (x, y) = (body.x + 30.0, body.y + 30.0);
+    for held in [true, false] {
+        semio_framework_async::block_on(interaction.handle_key(semio_ui_wgpu_input::KeyAction::Space(held), PointerModifiers::default()));
+        assert_eq!(semio_renderer_wgpu_scene_state::canvas_space_held(), held);
+        semio_framework_async::block_on(interaction.handle_pointer_button(mouse_pointer(78), x, y, true, 0, PointerModifiers::default()));
+        semio_framework_async::block_on(interaction.handle_pointer_move(mouse_pointer(78), x + 40.0, y + 25.0, true, 0, PointerModifiers::default()));
+        semio_framework_async::block_on(interaction.handle_pointer_button(mouse_pointer(78), x + 40.0, y + 25.0, false, 0, PointerModifiers::default()));
+        let actions = semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut interaction.input);
+        assert_eq!(actions.iter().any(|action| action.action.starts_with("canvasPointer")), !held, "space held {held}: {actions:?}");
+        semio_renderer_wgpu_ui_engine::retained_ui_engine::release_scene_pointer(ui_render::PointerId(78));
+    }
+    while !document.close_step() {}
+    turns.finish();
+}
+
 #[test]
 fn renderer_escape_aborts_a_live_transform_before_disarming_its_utility() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();

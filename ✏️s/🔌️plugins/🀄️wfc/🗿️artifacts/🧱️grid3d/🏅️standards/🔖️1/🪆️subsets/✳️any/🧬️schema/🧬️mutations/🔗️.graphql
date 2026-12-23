@@ -68,6 +68,35 @@ type UnmaskCell {
   z: Int!
 }
 
+type Grid3dContent {
+  seed: Int!
+  width: Int!
+  height: Int!
+  depth: Int!
+  cellSizesX: [Float!]!
+  cellSizesY: [Float!]!
+  cellSizesZ: [Float!]!
+  periodicX: Boolean!
+  periodicY: Boolean!
+  periodicZ: Boolean!
+  tiles: [Grid3dTile!]!
+  rules: [Grid3dRule!]!
+  pinned: [Grid3dPinnedCell!]!
+  masked: [Grid3dCell!]!
+  restricted: [Grid3dRestrictedCell!]!
+  solver: Grid3dSolver!
+}
+
+type ReplaceContent {
+  content: Grid3dContent!
+}
+
+type SetCellPins {
+  layout: String!
+  first: Int!
+  pins: String!
+}
+
 type RestrictCell {
   restricted: Grid3dRestrictedCell!
 }
@@ -123,4 +152,6 @@ union Grid3dMutation =
   | RenameTile
   | ChangeSolver
   | RestrictCell
+  | SetCellPins
+  | ReplaceContent
   | UnrestrictCell

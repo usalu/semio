@@ -109,11 +109,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         self.advance_original_reserved_mount("import-media",meta,finished,cx).await
     }
     /// 🌐 Mounts the sealed natural file source through the reserved natural import route and retains its exact operation.
-    pub async fn advance_original_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+    pub async fn advance_original_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,action:&Option<(String,Vec<u8>)>,notice:&semio_plugin_decl_media::original_media::natural_source::NaturalFileNoticeSlot,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if finished.is_some(){return Ok(true)}
         if self.original_reserved_prepares() {
             let mut render = self.as_render();
-            if !render.prepare_reserved_media_cache(cx).await? || !render.advance_reserved_natural_source(source, meta, cx)? {
+            if !render.prepare_reserved_media_cache(cx).await? || !render.advance_reserved_natural_source(source, action, notice, meta, cx)? {
                 return Ok(false);
             }
         }

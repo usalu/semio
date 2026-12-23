@@ -71,6 +71,8 @@ const MAX_INTERIOR_POINTS: usize = 20_000;
 pub struct TessellationReport {
     pub max_chordal: f64,
     pub max_angular: f64,
+    /// 🚧 Faces whose interior could not be refined to the tolerances within the point budget.
+    pub unconverged_faces: u32,
 }
 
 // #endregion 🔖️Report
@@ -153,7 +155,7 @@ use face_meshing::collect_loop_uv;
 
 #[path = "🔺️triangulation-and-refinement/🦀️.rs"]
 mod triangulation_and_refinement;
-use triangulation_and_refinement::{Tri, build_constrained_triangulation, centroid3, flatten_tris, refine_adaptive};
+use triangulation_and_refinement::{Tri, build_constrained_triangulation, centroid3, flatten_tris, refine_adaptive, triangle_deviation};
 
 // #region 🔖️Tests
 

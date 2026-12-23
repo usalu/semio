@@ -1,4 +1,4 @@
-//! 🌉️ Wire bridge, sync session and presence heartbeat: the rollback envelope, the history transition refusal, the presence bytes, the session stamp, the sync session and the presence heartbeat producer. See [`super`].
+//! 🌉️ Wire bridge, sync session and presence heartbeat: the history transition refusal, the presence bytes, the session stamp, the sync session and the presence heartbeat producer. See [`super`].
 
 use super::*;
 
@@ -13,44 +13,13 @@ use super::*;
 // now-deleted bridge (`payload_hash` was write-only; `schema_version`/`deps` were only read back
 // by these same two functions and two test assertions, both updated alongside this change).
 
-/// ↩️ Synthesizes a local "undo" envelope from a speculative envelope's own precomputed
-/// `inverse`, so a semio_hub `Ack::Applied::{Rejected,Transformed}` outcome can roll back (or replace)
-/// the local speculative head without a second round trip. This actor stays JSON-payload-typed end
-/// to end (never touches `vcs`/`protocol_command`'s typed `Mutation`/`MutationDiff` trait
-/// machinery — see the crate doc), so "the inverse machinery" it uses is simply replaying the
-/// envelope's own already-computed inverse payload as a synthetic remote operation, the same path
-/// {@link ArtifactActor::deliver_remote_operations} already uses for any other remote edit. 🎯️ W6:
-/// re-emits `envelope.inverse` as the rollback's forward diff; the rollback's OWN inverse is the
-/// original forward diff (inverse-of-inverse) — `crate::os_spr::causal::InverseMutation` carries no
-/// `target_mutation`/`base_version`/`dependencies`/`undo_policy` (a deliberately simpler shape
-/// than the old kernel-local one), so those are gone, not defaulted.
-pub async fn rollback_envelope(envelope: &MutationEnvelope) -> Option<MutationEnvelope> {
-    if semio_os_spr::is_history_transition(envelope) {
-        return None;
-    }
-    let undo_id = MutationId(format!("{}~undo", envelope.mutation_id.0));
-    Some(MutationEnvelope {
-        mutation_id: undo_id,
-        document_id: envelope.document_id.clone(),
-        actor: envelope.actor.clone(),
-        dependencies: vec![envelope.mutation_id.clone()],
-        observed: None,
-        target: Vec::new(),
-        diff: semio_os_spr::ArtifactDiff { schema: envelope.inverse.schema.clone(), payload: envelope.inverse.payload.clone() },
-        inverse: semio_os_spr::InverseMutation { schema: envelope.diff.schema.clone(), payload: envelope.diff.payload.clone() },
-        timestamp: envelope.timestamp,
-        transaction: None, verb: None, line: None,
-    })
-}
-
 /// 🛟️ The code of the typed refusal an actor raises when the hub refused a batch holding history transitions.
 pub const HISTORY_TRANSITION_REFUSED_CODE: &str = "history.transition-refused";
 
 /// 🪧️ The typed refusal of `refused`, a batch the hub did not take as sent (`reason`), when it holds history transitions
-/// (a refused `Supersede`, a foreign undo): no inverse rolls a transition back ([`rollback_envelope`]), so the actor
-/// retracts them from its store (`BackboneMessage::Retract`, which drops every local transition depending on them too)
-/// and from its persisted log, and the author converges with the hub, which never took them. The message targets every
-/// refused transition, so the runtime can say which history step the hub did not take (ticket 26/09/30
+/// (a refused `Supersede`, a foreign undo), so the runtime can say which history step the hub did not take. The actor
+/// withdraws the whole batch by its ids (`BackboneMessage::Retract`), from its store and its persisted log, and the author
+/// converges with the hub, which never took it. The message targets every refused transition (ticket 26/09/30
 /// NON-DESTRUCTIVE-HISTORY-EDITING).
 pub fn transition_refusal(refused: &[MutationEnvelope], reason: &str) -> Option<MutationMessage> {
     let transitions: Vec<String> = refused.iter().filter(|envelope| semio_os_spr::is_history_transition(envelope)).map(|envelope| envelope.mutation_id.0.clone()).collect();
@@ -61,6 +30,23 @@ pub fn transition_refusal(refused: &[MutationEnvelope], reason: &str) -> Option<
         target: transitions,
         op_index: None,
     })
+}
+
+/// 🕸️ `refused` followed by every envelope of `queued` that depends on one of them, directly or through another: an
+/// undo, commit or supersession of a withdrawn operation, which the hub would refuse for good together with its batch.
+pub fn withdrawal_closure(refused: &[MutationEnvelope], queued: &[MutationEnvelope]) -> Vec<MutationEnvelope> {
+    let mut closure = refused.to_vec();
+    loop {
+        let before = closure.len();
+        for envelope in queued {
+            if closure.iter().all(|gone| gone.mutation_id != envelope.mutation_id) && envelope.dependencies.iter().any(|dependency| closure.iter().any(|gone| gone.mutation_id == *dependency)) {
+                closure.push(envelope.clone());
+            }
+        }
+        if closure.len() == before {
+            return closure;
+        }
+    }
 }
 
 /// 📡️ `PresencePeer` -> the binary blob `crate::os_spr::wire::ClientFrame::Presence` carries

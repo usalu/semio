@@ -799,5 +799,151 @@
         ]
       }
     ]
+  },
+  {
+    "name": "conic gradient sweeps one turn from its start angle",
+    "fill": {
+      "kind": "conicGradient",
+      "cx": 10,
+      "cy": 10,
+      "angle": 0,
+      "stops": [
+        {
+          "offset": 0,
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "offset": 1,
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    "samples": [
+      {
+        "point": [
+          20,
+          10
+        ],
+        "color": [
+          1,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "point": [
+          10,
+          20
+        ],
+        "color": [
+          0.75,
+          0,
+          0.25,
+          1
+        ]
+      },
+      {
+        "point": [
+          0,
+          10
+        ],
+        "color": [
+          0.5,
+          0,
+          0.5,
+          1
+        ]
+      },
+      {
+        "point": [
+          10,
+          0
+        ],
+        "color": [
+          0.25,
+          0,
+          0.75,
+          1
+        ]
+      },
+      {
+        "point": [
+          10,
+          10
+        ],
+        "color": [
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "name": "conic gradient start angle rotates the sweep",
+    "fill": {
+      "kind": "conicGradient",
+      "cx": 0,
+      "cy": 0,
+      "angle": 1.5707963267948966,
+      "stops": [
+        {
+          "offset": 0,
+          "color": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "offset": 1,
+          "color": [
+            0,
+            0,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    "samples": [
+      {
+        "point": [
+          0,
+          4
+        ],
+        "color": [
+          1,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "point": [
+          -4,
+          0
+        ],
+        "color": [
+          0.75,
+          0,
+          0.25,
+          1
+        ]
+      }
+    ]
   }
 ]

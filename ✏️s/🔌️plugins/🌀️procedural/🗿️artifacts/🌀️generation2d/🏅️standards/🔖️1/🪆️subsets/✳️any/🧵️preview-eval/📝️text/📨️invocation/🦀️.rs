@@ -205,7 +205,7 @@ impl TextReadInvocationWork {
                 self.phase = Phase::Done;
                 return Ok(Some(ExtensionInvocation {
                     extension_id: parts.extension.unwrap(), capability: parts.capability.unwrap(),
-                    request_json: parts.request.unwrap(), response_action: parts.action.unwrap(),
+                    request_json: parts.request.unwrap(), response_action: Some(parts.action.unwrap()),
                 }));
             }
             Phase::Done | Phase::Reserve => unreachable!(),

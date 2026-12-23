@@ -50,6 +50,8 @@ export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensur
       const persistToFolder = resolvedBindings.some((binding) => binding.kind === "folder");
       const persistence = new FolderArchivePersistenceV1(async () => {
         if (!persistToFolder || openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
+        const capture = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchiveCapture" } });
+        worker.postMessage({ wire: capture }, [capture.buffer]);
         const archive = await readOwnedDocumentArchiveV1(plugin, entry, runtimeKey, openDocumentSessionsRef.current);
         if (archive === null) return;
         const archiveBytes = encodeDocumentArchiveBytes(archive);

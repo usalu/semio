@@ -1,0 +1,17 @@
+{
+  "schema": "drawing.document",
+  "id": "drawing-guide-fixture",
+  "title": "Guides",
+  "layers": [],
+  "guides": {
+    "h": {
+      "axis": "y",
+      "position": 41.0,
+      "locked": false
+    }
+  },
+  "artboard": {
+    "width": 640.0,
+    "height": 480.0
+  }
+}

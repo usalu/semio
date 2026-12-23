@@ -565,3 +565,100 @@ fn flow_canvas_restores_and_publishes_same_named_directional_channels() {
         semio_renderer_wgpu_ui_engine_tests::surface_fixtures::close_retained_surface_fixture(&surface_id);
     }
 }
+
+fn live_flow<T>(surface_id: &str, read: impl FnOnce(&flow::FlowHost) -> T) -> T {
+    ENGINE_SURFACES.with(|cell| {
+        let map = cell.borrow();
+        let Some(NodeGraphEngine::Flow(host)) = map.get(surface_id).and_then(|entry| entry.node_graph.as_ref()) else { panic!("live flow host") };
+        read(host)
+    })
+}
+
+fn chrome_over_node(surface_id: &str, node_id: &str) -> [f64; 4] {
+    live_flow(surface_id, |host| {
+        let node = host.dag.graph.host_snapshot.nodes.iter().find(|node| node.id == node_id).expect("fixture node");
+        let camera = host.camera();
+        let x = (node.x - camera[0]) * camera[2] + f64::from(host.dag.viewport.width) / 2.0;
+        let y = (node.y - camera[1]) * camera[2] + f64::from(host.dag.viewport.height) / 2.0;
+        [x - 5.0, y - 5.0, x + 5.0, y + 5.0]
+    })
+}
+
+#[test]
+fn a_new_selection_under_chrome_eases_clear_publishes_once_and_yields_to_the_user() {
+    let _serialized = engine_surface_law_guard();
+    let surface_id = "node-graph-attach-view-shift";
+    drop_engine_surface(surface_id);
+    let mut scene = flow_window_scene(surface_id);
+    let bounds = Rect { x: 0.0, y: 0.0, w: 483.0, h: 814.0 };
+    let step = semio_renderer_wgpu_engine_graph::node_graph::node_graph_step_view;
+    let moving = semio_renderer_wgpu_engine_graph::node_graph::node_graph_view_moving;
+    let actions = |input: &mut InputState<ActionDescriptor>| semio_renderer_wgpu_frame_actions::collect_fixture_actions(input);
+    let mut input = InputState::default();
+    assert!(sync_node_graph_scene(&scene, "law-window", bounds, Theme::default().panel), "attach");
+    semio_renderer_wgpu_engine_graph::node_graph::node_graph_fit_camera(surface_id).expect("framed");
+
+    scene.node_graph.as_mut().expect("graph").selection = vec!["height".to_string()];
+    sync_node_graph_scene(&scene, "law-window", bounds, Theme::default().panel);
+    let chrome = [chrome_over_node(surface_id, "height")];
+    let from = live_flow(surface_id, |host| host.camera());
+    step(surface_id, &scene.controller_id, &chrome, 0.0, &mut input).expect("admitted");
+    assert!(moving(surface_id));
+    assert_eq!(live_flow(surface_id, |host| host.camera()), from, "the move starts where the view is");
+    step(surface_id, &scene.controller_id, &chrome, 90.0, &mut input).expect("admitted");
+    let halfway = live_flow(surface_id, |host| host.camera());
+    assert_ne!(halfway, from);
+    step(surface_id, &scene.controller_id, &chrome, 1000.0, &mut input).expect("admitted");
+    let arrived = live_flow(surface_id, |host| host.camera());
+    assert_ne!(arrived, halfway);
+    assert!(actions(&mut input).is_empty(), "nothing is published while the view moves");
+    step(surface_id, &scene.controller_id, &chrome, 1016.0, &mut input).expect("admitted");
+    assert_eq!(actions(&mut input).iter().map(|action| action.action.as_str()).collect::<Vec<_>>(), ["nodeGraphViewport"]);
+    assert!(!moving(surface_id));
+
+    scene.node_graph.as_mut().expect("graph").selection = vec!["radius".to_string()];
+    sync_node_graph_scene(&scene, "law-window", bounds, Theme::default().panel);
+    let chrome = [chrome_over_node(surface_id, "radius")];
+    step(surface_id, &scene.controller_id, &chrome, 2000.0, &mut input).expect("admitted");
+    node_graph_wheel(surface_id, &scene.controller_id, bounds, 240.0, 400.0, -120.0, false);
+    let zoomed = live_flow(surface_id, |host| host.camera());
+    step(surface_id, &scene.controller_id, &chrome, 2090.0, &mut input).expect("admitted");
+    assert_eq!(live_flow(surface_id, |host| host.camera()), zoomed, "a zoom ends the move");
+    assert!(!moving(surface_id));
+    assert!(actions(&mut input).is_empty());
+
+    semio_renderer_wgpu_engine_graph::node_graph::node_graph_set_presentation(surface_id, "en", true);
+    scene.node_graph.as_mut().expect("graph").selection = vec!["sides".to_string()];
+    sync_node_graph_scene(&scene, "law-window", bounds, Theme::default().panel);
+    let chrome = [chrome_over_node(surface_id, "sides")];
+    let before = live_flow(surface_id, |host| host.camera());
+    step(surface_id, &scene.controller_id, &chrome, 3000.0, &mut input).expect("admitted");
+    assert_ne!(live_flow(surface_id, |host| host.camera()), before, "reduced motion arrives at once");
+    drop_engine_surface(surface_id);
+}
+
+#[test]
+fn the_scene_states_its_evaluation_and_provisional_nodes_and_tidy_needs_two() {
+    let _serialized = engine_surface_law_guard();
+    let surface_id = "node-graph-attach-evaluation";
+    drop_engine_surface(surface_id);
+    let mut scene = flow_window_scene(surface_id);
+    let bounds = Rect { x: 0.0, y: 0.0, w: 483.0, h: 814.0 };
+    let tidy = semio_renderer_wgpu_engine_graph::node_graph::node_graph_tidy_action;
+    let graph = scene.node_graph.as_mut().expect("graph");
+    graph.capabilities_json = Some(r#"{"engine":"flow","evaluation":{"cancel":"flowEvalCancel","run":"evaluate","halted":false,"provisional":["height"]}}"#.to_string());
+    graph.status_json = Some(r#"{"height":{"status":"computing"}}"#.to_string());
+    graph.selection = vec!["height".to_string()];
+    assert!(sync_node_graph_scene(&scene, "law-window", bounds, Theme::default().panel), "attach");
+    let evaluation = semio_renderer_wgpu_engine_graph::node_graph::node_graph_evaluation(surface_id).expect("offered");
+    assert_eq!((evaluation.done, evaluation.total, evaluation.action()), (0, 1, Some("flowEvalCancel")));
+    let marked = semio_renderer_wgpu_engine_graph::node_graph::node_graph_provisional(surface_id);
+    assert_eq!(marked.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(), ["height"]);
+    assert!(tidy(surface_id, &scene.controller_id).is_none(), "one selected node is left alone");
+
+    scene.node_graph.as_mut().expect("graph").selection = ["height", "radius", "sides", "profile", "extrusion-axis", "extrude", "column-preview"].map(str::to_string).to_vec();
+    sync_node_graph_scene(&scene, "law-window", bounds, Theme::default().panel);
+    let edit = tidy(surface_id, &scene.controller_id).expect("the selection is laid out");
+    assert_eq!((edit.controller_id.as_str(), edit.action.as_str()), (scene.controller_id.as_str(), "nodeGraphEdit"));
+    drop_engine_surface(surface_id);
+}

@@ -63,7 +63,7 @@ pub(super) fn cull(commands:&[Step],rect:CompositeRect,active:&mut Vec<u32>){
             Command::Begin=>filled&=!bit,
             Command::Draw{..}=>filled|=bit,
             Command::End(_)=>{if filled&bit==0{continue;}filled|=bit>>1;}
-            Command::Adjust{..}=>if filled&bit==0{continue;},
+            Command::Adjust{..}|Command::Effect{..}=>if filled&bit==0{continue;},
             Command::Commit=>{}
         }
         active.push(at as u32);
@@ -103,9 +103,9 @@ pub(super) struct Compare {old:usize,new:usize,mask:bool,x:u32,y:u32}
 #[derive(semio_framework_value::RetireOwned)]
 pub(super) struct Damage {pub marks:Vec<u8>,old:usize,new:usize,compare:Option<Compare>,begun:bool}
 
-fn style(step:&Step)->Option<&Style>{match &step.command{Command::Draw{style,..}|Command::Adjust{style,..}|Command::End(style)=>Some(style),Command::Begin|Command::Commit=>None}}
+fn style(step:&Step)->Option<&Style>{match &step.command{Command::Draw{style,..}|Command::Adjust{style,..}|Command::Effect{style,..}|Command::End(style)=>Some(style),Command::Begin|Command::Commit=>None}}
 fn style_shape(a:&Style,b:&Style)->bool{
-    a.opacity==b.opacity&&a.blend==b.blend&&match(&a.mask,&b.mask){(None,None)=>true,(Some(a),Some(b))=>a.width==b.width&&a.height==b.height&&a.inverse==b.inverse&&a.invert==b.invert,_=>false}
+    a.opacity==b.opacity&&a.blend==b.blend&&a.atop==b.atop&&match(&a.mask,&b.mask){(None,None)=>true,(Some(a),Some(b))=>a.width==b.width&&a.height==b.height&&a.inverse==b.inverse&&a.invert==b.invert,_=>false}
 }
 fn same_coverage(a:&Step,b:&Step)->bool{match(style(a).and_then(|s|s.mask.as_ref()),style(b).and_then(|s|s.mask.as_ref())){(Some(a),Some(b))=>Arc::ptr_eq(&a.coverage.0,&b.coverage.0),_=>true}}
 fn shape(a:&Step,b:&Step)->bool{
@@ -114,6 +114,7 @@ fn shape(a:&Step,b:&Step)->bool{
         (Command::Draw{image:a,inverse:ai,style:as_},Command::Draw{image:b,inverse:bi,style:bs})=>a.width()==b.width()&&a.height()==b.height()&&ai==bi&&style_shape(as_,bs),
         (Command::End(a),Command::End(b))=>style_shape(a,b),
         (Command::Adjust{slope:a,intercept:ai,style:as_},Command::Adjust{slope:b,intercept:bi,style:bs})=>a==b&&ai==bi&&style_shape(as_,bs),
+        (Command::Effect{kernel:a,style:as_},Command::Effect{kernel:b,style:bs})=>a==b&&style_shape(as_,bs),
         _=>false,
     }
 }
@@ -144,7 +145,7 @@ impl CompositeJob {
     pub fn finished_tiles(&self)->usize{self.tile_at}
     pub fn tile(&self,at:usize)->u32{self.selection.as_ref().map_or(at as u32,|tiles|tiles[at])}
     /// 🖼️ Whether tile selection is settled, so tile order and counts are meaningful.
-    pub fn tiling(&self)->bool{matches!(self.phase,"compositing"|"publication"|"complete")}
+    pub fn tiling(&self)->bool{matches!(self.phase,"compositing"|"band"|"publication"|"complete")}
     /// 🖼️ The canvas being written; only finished tiles carry this composite's pixels.
     pub fn canvas(&self)->&[u8]{self.candidate.as_ref().map_or(&[],|image|&image.pixels)}
     /// ♻️ Hands the canvas of an abandoned job to its successor.
@@ -159,7 +160,8 @@ impl CompositeJob {
     pub(super) fn damage_step(&mut self)->Result<(),PixelEditError>{
         let(width,height)=(self.width as u32,(self.count/self.width) as u32);
         let Some(refresh)=self.refresh.as_ref()else{return Err(PixelEditError::Invalid("Refresh state disappeared"))};
-        let carried=refresh.plan.as_ref().and_then(|plan|plan.carry(self.origin).map(|offset|(plan,offset)));
+        let positional=self.commands.iter().any(|step|matches!(&step.command,Command::Effect{kernel,..} if kernel.positional()));
+        let carried=refresh.plan.as_ref().and_then(|plan|plan.carry(self.origin).filter(|offset|!positional||*offset==[0;2]).map(|offset|(plan,offset)));
         let damage=&mut self.damage;
         let Some((plan,offset))=carried else{damage.marks.resize(tile_count(width,height),1);return self.select(width,height);};
         if !damage.begun{

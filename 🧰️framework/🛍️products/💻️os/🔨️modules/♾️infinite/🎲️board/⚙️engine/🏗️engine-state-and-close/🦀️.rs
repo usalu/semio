@@ -47,6 +47,11 @@ pub struct GraphEngine<P: GraphPortModel, D: Directedness> {
     pub(super) proximity_connection: Option<ProximityConnection>,
     pub(super) next_edge_id: u64,
     pub(super) retirement_backing_credited_bytes: usize,
+    /// 🗂️ When set, pointer hit tests look only at the entities listed below, each sorted ascending.
+    pub hit_scoped: bool,
+    pub hit_nodes: Vec<NodeId>,
+    pub hit_handles: Vec<HandleId>,
+    pub hit_edges: Vec<EdgeId>,
     pub(super) _directedness: std::marker::PhantomData<D>,
     pub(super) _port: std::marker::PhantomData<P>,
 }
@@ -88,6 +93,10 @@ impl<P: GraphPortModel, D: Directedness> Default for GraphEngine<P, D> {
             proximity_connection: None,
             next_edge_id: 1000,
             retirement_backing_credited_bytes: 0,
+            hit_scoped: false,
+            hit_nodes: Vec::new(),
+            hit_handles: Vec::new(),
+            hit_edges: Vec::new(),
             _directedness: std::marker::PhantomData,
             _port: std::marker::PhantomData,
         }
@@ -100,6 +109,9 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
         if self.edges.pop_first().is_some()
             || self.edge_semantics.pop_first().is_some()
             || self.events.pop().is_some()
+            || self.hit_nodes.pop().is_some()
+            || self.hit_handles.pop().is_some()
+            || self.hit_edges.pop().is_some()
             || self.handles.pop_first().is_some()
             || self.nodes.pop_first().is_some()
             || self.selection.edge_ids.pop_first().is_some()
@@ -135,6 +147,9 @@ impl<P: GraphPortModel, D: Directedness> GraphEngine<P, D> {
         self.edges.is_empty()
             && self.edge_semantics.is_empty()
             && self.events.is_empty()
+            && self.hit_nodes.is_empty()
+            && self.hit_handles.is_empty()
+            && self.hit_edges.is_empty()
             && self.handles.is_empty()
             && self.nodes.is_empty()
             && self.selection.edge_ids.is_empty()

@@ -7,6 +7,7 @@ fn tree_json(tree:semio_plugin::ComponentTree)->serde_json::Value{
 
 #[semio_framework_async_macros::async_test]
 async fn mounted_render_uses_canonical_render_revision_and_local_transient() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let snapshot=crate::examples::blocks::snapshot();
     let history=semio_plugin::HistoryView::empty();
     let context=semio_plugin::AppRenderOperationContext{app_instance_id:1,base_revision:semio_framework_job::RevisionId(1),generation:semio_framework_job::Generation(1),canonical_base_revision:[7;32],mounted_policy:semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT};
@@ -15,14 +16,15 @@ async fn mounted_render_uses_canonical_render_revision_and_local_transient() {
     let no_config=NoConfig::default();
     let config=ConfigView{snapshot:&no_config,window:None};
     let view=semio_plugin::ViewModel::new(semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native);
-    let payload=fill_tool::Grid3dFillPayload{source_revision:vec![7;32],assignments:vec![fill_tool::Grid3dFillCell{x:0,y:0,z:0,tile_id:Some(snapshot.tiles[0].id.clone())}],done:true,..Default::default()};
+    let tiles:Vec<String>=snapshot.tiles.iter().map(|tile|tile.id.clone()).collect();
+    let payload=fill_tool::Grid3dFillPayload{source_revision:vec![7;32],count:1,cells:fill_tool::pack_codes([2],fill_tool::code_width(tiles.len())),tiles,done:true,decided:1,..Default::default()};
     let transient=Grid3dTransient{payload_json:String::from_utf8(payload.encode()).unwrap()};
-    let empty=Grid3dEditor::render_bodies(preview::BODY_KEY,&doc,&config,&view,&Grid3dTransient::default()).unwrap();
-    let fresh=Grid3dEditor::render_bodies(preview::BODY_KEY,&doc,&config,&view,&transient).unwrap();
+    let empty=Grid3dEditor::render_bodies(preview::BODY_KEY,&doc,&config,&view,&Grid3dTransient::default(),&[]).unwrap();
+    let fresh=Grid3dEditor::render_bodies(preview::BODY_KEY,&doc,&config,&view,&transient,&[]).unwrap();
     let empty=tree_json(empty);
     assert_ne!(tree_json(fresh),empty);
     let changed=ArtifactView::with_render_context(&snapshot,&history,semio_plugin::ChildContentView::EMPTY,semio_plugin::AppRenderOperationContext{canonical_base_revision:[8;32],..context},"grid3d",None).await;
-    let stale=Grid3dEditor::render_bodies(preview::BODY_KEY,&changed,&config,&view,&transient).unwrap();
+    let stale=Grid3dEditor::render_bodies(preview::BODY_KEY,&changed,&config,&view,&transient,&[]).unwrap();
     assert_eq!(tree_json(stale),empty);
 }
 
@@ -36,7 +38,7 @@ fn completion_refusals_keep_their_localized_domain_codes() {
     let config=ConfigView{snapshot:&no_config,window:None};
     for (payload,code) in [(fill_tool::Grid3dFillPayload{source_revision:vec![7;32],done:false,..Default::default()},"wfc.grid3d.fill.invalid"),(fill_tool::Grid3dFillPayload{source_revision:vec![8;32],done:true,..Default::default()},"wfc.grid3d.fill.stale")] {
         let command=Grid3dEditorCommand::CommitFill{payload_json:String::from_utf8(payload.encode()).unwrap()};
-        let fault=grid3d_command_emit(&command,&doc,&config,None).err().expect("the command must be refused");
+        let fault=grid3d_command_emit(&command,&doc,&config,None,&[],None).err().expect("the command must be refused");
         assert_eq!(fault.code,semio_plugin::FaultCode::new(code));
         assert!(Grid3dEditor::fault_notices().iter().any(|(notice,_)|*notice==code));
     }

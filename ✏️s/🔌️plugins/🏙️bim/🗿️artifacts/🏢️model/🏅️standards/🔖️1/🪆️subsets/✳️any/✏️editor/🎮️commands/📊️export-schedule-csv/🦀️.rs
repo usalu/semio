@@ -10,7 +10,8 @@ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export
 use semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::csv::schedule_records;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 #[path = "🧵️.rs"]
@@ -57,7 +58,7 @@ pub fn resolve(requested: &str, shown: &str, snapshot: &ModelSnapshot) -> Result
     }
 }
 
-fn download(snapshot: &ModelSnapshot, id: &str, text: String) -> Emit<ModelMutation, NoConfigMutation> {
+fn download(snapshot: &ModelSnapshot, id: &str, text: String) -> Emit<ModelMutation, BimConfigMutation> {
     crate::editor::bim::refresh_scope::download(Effect::DownloadMediaExport { filename: file_name(&snapshot.schedules[id].name), mime_type: MIME_TYPE.into(), data: text, encoding: None })
 }
 
@@ -140,7 +141,7 @@ impl CsvJob {
 //#endregion 🔖️Job
 
 /// 📊️ The synchronous path: the table of the instance's inference session as one download.
-pub fn handle(payload: &ExportScheduleCsv, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(payload: &ExportScheduleCsv, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let id = resolve(&payload.id, &ctx.schedule.schedule, doc.snapshot)?;
     let schedule = &doc.snapshot.schedules[&id];
     let instance = ctx.gestures.as_ref();

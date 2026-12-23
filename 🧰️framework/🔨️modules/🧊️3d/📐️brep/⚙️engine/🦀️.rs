@@ -101,6 +101,10 @@ mod intersection_evaluation_and_measure;
 pub use intersection_evaluation_and_measure::PlanarClosestJob;
 pub use semio_framework_3d_brep_analysis::PlanarClosestOutput;
 
+#[path = "🧵️wire-topology/🦀️.rs"]
+mod wire_topology;
+pub use wire_topology::{enclosed_area, CurvePiece};
+
 #[path = "📐️solid-pattern/🦀️.rs"]
 mod solid_pattern;
 pub use solid_pattern::{SolidPatternPublication, SolidPatternRecipe};

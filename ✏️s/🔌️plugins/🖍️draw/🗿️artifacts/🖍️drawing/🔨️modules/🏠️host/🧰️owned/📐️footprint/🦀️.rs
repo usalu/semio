@@ -93,7 +93,9 @@ impl DrawingLayerFootprintCursor {
     pub fn lists(&mut self, source: &DrawingLayerNode) -> Result<(), &'static str> {
         self.add(1, 0)?;
         let base = semio_s_artifact_draw_drawing_model::layer_base(source);
-        if let Some(FillStyle::LinearGradient { stops, .. } | FillStyle::RadialGradient { stops, .. }) = base.attributes.fill.as_ref() { self.list(stops)?; }
+        for paint in [base.attributes.fill.as_ref(), base.attributes.stroke.as_ref().and_then(|stroke| stroke.paint.as_ref())].into_iter().flatten() {
+            if let FillStyle::LinearGradient { stops, .. } | FillStyle::RadialGradient { stops, .. } | FillStyle::ConicGradient { stops, .. } = paint { self.list(stops)?; }
+        }
         if let Some(dash) = base.attributes.stroke.as_ref().and_then(|stroke| stroke.dash.as_ref()) { self.list(dash)?; }
         match source {
             DrawingLayerNode::Shape(value) => { if let Some(polygon) = value.polygon.as_ref() { self.list(&polygon.points)?; } }
@@ -119,8 +121,16 @@ impl DrawingLayerFootprintCursor {
                 DrawingLayerNode::Trace(value) => Some(&value.source_key),
                 _ => None,
             },
+            4 => Self::pattern_asset(base.attributes.fill.as_ref()),
+            5 => Self::pattern_asset(base.attributes.stroke.as_ref().and_then(|stroke| stroke.paint.as_ref())),
+            6 => base.attributes.compositing.as_ref().and_then(|value| value.mask.as_ref()).and_then(|mask| mask.source.as_ref()),
+            7 => match source { DrawingLayerNode::Text(value) => value.path.as_ref().map(|path| &path.layer_id), _ => None },
             _ => None,
         }
+    }
+
+    fn pattern_asset(paint: Option<&FillStyle>) -> Option<&PagedUtf8<{usize::MAX}>> {
+        match paint { Some(FillStyle::Pattern { asset, .. }) => Some(asset), _ => None }
     }
 
     pub fn text(&mut self, value: &PagedUtf8<{usize::MAX}>) -> Result<bool, &'static str> {
@@ -142,7 +152,7 @@ impl DrawingLayerFootprintCursor {
         match self.phase {
             0 => { self.lists(source)?; self.phase = 1; }
             1 => {
-                if self.field < 4 {
+                if self.field < 8 {
                     let complete = match Self::field(source, self.field) { Some(value) => self.text(value)?, None => true };
                     if complete { self.field += 1; }
                 } else { self.phase = 2; }

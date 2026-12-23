@@ -1,0 +1,11 @@
+{
+  "payloads": [
+    { "format": "svg", "clipboard": true },
+    { "format": "png", "clipboard": true, "transparent": true }
+  ],
+  "fragments": [
+    { "format": "svg", "bytes": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", "schema": "text.plain", "class": "text", "form": "document", "lane": "text" },
+    { "format": "png", "bytes": "png-bytes", "schema": "drawing.image.v1", "class": "twoD", "form": "raster", "lane": "binary" }
+  ],
+  "refused": ["pdf", "dxf", "dwg", "txt", "json"]
+}

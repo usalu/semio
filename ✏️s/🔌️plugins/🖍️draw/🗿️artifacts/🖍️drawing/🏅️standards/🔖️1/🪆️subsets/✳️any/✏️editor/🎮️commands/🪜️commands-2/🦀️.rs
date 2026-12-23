@@ -8,6 +8,18 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 
 //#region 🪢️TaxonomyMounts
+#[path = "../✒️outline-stroke/🦀️.rs"]
+pub mod outline_stroke;
+#[path = "../🫓️flatten-boolean/🦀️.rs"]
+pub mod flatten_boolean;
+#[path = "../👻️preview-path-operation/🦀️.rs"]
+pub mod preview_path_operation;
+#[path = "../🧽️erase-paths/🦀️.rs"]
+pub mod erase_paths;
+#[path = "../📉️simplify-paths/🦀️.rs"]
+pub mod simplify_paths;
+#[path = "../📏️offset-path/🦀️.rs"]
+pub mod offset_path;
 #[path = "../🔀️combine-boolean/🦀️.rs"]
 pub mod combine_boolean;
 #[path = "../📃️commit-document/🦀️.rs"]
@@ -20,6 +32,8 @@ pub mod delete_selection;
 pub mod duplicate_layer;
 #[path = "../✏️edit-path/🦀️.rs"]
 pub mod edit_path;
+#[path = "../🚚️move-layer/🦀️.rs"]
+pub mod move_layer;
 #[path = "../🎛️edit-selection/🦀️.rs"]
 pub mod edit_selection;
 #[path = "../📤️engagement-submit/🦀️.rs"]

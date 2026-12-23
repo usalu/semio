@@ -1,0 +1,46 @@
+{
+  "description": "The accessible canvas outline of a three layer drawing: an unnamed rectangle, a named locked rectangle and a hidden unnamed ellipse, the named one selected.",
+  "layers": [
+    { "id": "a", "kind": "shape:rect", "name": "", "locked": false, "visible": true },
+    { "id": "b", "kind": "shape:rect", "name": "Roof", "locked": true, "visible": true },
+    { "id": "c", "kind": "shape:ellipse", "name": "", "locked": false, "visible": false }
+  ],
+  "selection": ["b"],
+  "expected": {
+    "en": {
+      "summary": "Roof selected",
+      "rows": [
+        { "id": "a", "label": "Rectangle, 1 of 3", "selected": false },
+        { "id": "b", "label": "Roof, Rectangle, 2 of 3, locked", "selected": true },
+        { "id": "c", "label": "Ellipse, 3 of 3, hidden", "selected": false }
+      ]
+    },
+    "de": {
+      "summary": "Roof ausgewählt",
+      "rows": [
+        { "id": "a", "label": "Rechteck, 1 von 3", "selected": false },
+        { "id": "b", "label": "Roof, Rechteck, 2 von 3, gesperrt", "selected": true },
+        { "id": "c", "label": "Ellipse, 3 von 3, ausgeblendet", "selected": false }
+      ]
+    }
+  },
+  "windows": [
+    { "total": 3, "anchor": 0, "offset": 0 },
+    { "total": 1000, "anchor": 0, "offset": 0 },
+    { "total": 1000, "anchor": 500, "offset": 450 },
+    { "total": 1000, "anchor": 999, "offset": 900 },
+    { "total": 1000, "anchor": 0, "paged": 250, "offset": 250 },
+    { "total": 120, "anchor": 0, "paged": 50, "offset": 20 }
+  ],
+  "steps": [
+    { "from": null, "key": "ArrowDown", "activeId": "c", "select": null, "leave": false },
+    { "from": "a", "key": "ArrowDown", "activeId": "b", "select": null, "leave": false },
+    { "from": "a", "key": "ArrowUp", "activeId": "a", "select": null, "leave": false },
+    { "from": "a", "key": "End", "activeId": "c", "select": null, "leave": false },
+    { "from": "c", "key": "Home", "activeId": "a", "select": null, "leave": false },
+    { "from": "c", "key": " ", "activeId": "c", "select": { "id": "c", "merge": "invertive" }, "leave": false },
+    { "from": "c", "key": "Enter", "activeId": "c", "select": { "id": "c", "merge": "replace" }, "leave": true },
+    { "from": "c", "key": "Escape", "activeId": "c", "select": null, "leave": true }
+  ],
+  "ignored": ["Tab", "v", "n"]
+}

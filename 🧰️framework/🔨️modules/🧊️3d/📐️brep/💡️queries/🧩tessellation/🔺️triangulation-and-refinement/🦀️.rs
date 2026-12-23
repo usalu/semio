@@ -337,75 +337,189 @@ pub(super) fn flatten_tris(tris: &[Tri]) -> Vec<u32> {
     out
 }
 
-/// 📐 Adaptive interior refinement: while any triangle's chordal or angular deviation exceeds
-/// tolerance, insert a Steiner point at the surface point for that triangle's UV centroid (always
-/// strictly interior, never touching a constrained boundary/hole edge) and re-insert it via
-/// [`insert_point_into`], bounded by [`MAX_REFINE_ITERS`] passes and [`MAX_INTERIOR_POINTS`] total.
+/// 🪴 Adaptive interior refinement: while a triangle deviates from the surface by more than the tolerances, a Steiner point is
+/// inserted at its UV centroid. It always terminates: at most [`MAX_REFINE_ITERS`] passes and [`interior_point_budget`] points,
+/// each point adding exactly two triangles. Returns whether every triangle meets the tolerances.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn refine_adaptive(surface: &Surface, positions: &mut Vec<Pnt3>, uvs: &mut Vec<(f64, f64)>, poles: &mut Vec<bool>, tris: &mut Vec<Tri>, deflection: f64, angular_tol: f64) {
+pub(super) fn refine_adaptive(surface: &Surface, positions: &mut Vec<Pnt3>, uvs: &mut Vec<(f64, f64)>, poles: &mut Vec<bool>, tris: &mut Vec<Tri>, deflection: f64, angular_tol: f64) -> bool {
+    let mut budget = interior_point_budget(positions, tris, deflection);
+    let mut mesh = UvMesh::new(std::mem::take(tris));
+    let mut converged = false;
     for _ in 0..MAX_REFINE_ITERS {
-        let mut candidates: Vec<(f64, f64)> = Vec::new();
-        for &t in tris.iter() {
-            if let Some(uv) = triangle_needs_refine(surface, positions, uvs, t, deflection, angular_tol) {
-                candidates.push(uv);
-            }
-        }
-        if candidates.is_empty() || positions.len() >= MAX_INTERIOR_POINTS {
-            break;
-        }
-        let mut inserted_any = false;
-        for uv in candidates {
-            if positions.len() >= MAX_INTERIOR_POINTS {
+        let candidates: Vec<(usize, (f64, f64))> =
+            mesh.tris.iter().enumerate().filter_map(|(slot, &t)| triangle_needs_refine(surface, positions, uvs, t, deflection, angular_tol).map(|uv| (slot, uv))).collect();
+        converged = candidates.is_empty();
+        let mut inserted = false;
+        for (slot, uv) in candidates {
+            if budget == 0 {
                 break;
             }
-            if too_close(uvs, uv, 1e-6) {
-                continue;
-            }
-            let p3 = surface.eval(uv.0, uv.1);
-            let idx = positions.len();
-            positions.push(p3);
             uvs.push(uv);
-            poles.push(surface.is_degenerate_uv(uv.0, uv.1));
-            insert_point_into(uvs, tris, idx);
-            inserted_any = true;
+            if mesh.insert(uvs, uvs.len() - 1, slot) {
+                positions.push(surface.eval(uv.0, uv.1));
+                poles.push(surface.is_degenerate_uv(uv.0, uv.1));
+                budget -= 1;
+                inserted = true;
+            } else {
+                uvs.pop();
+            }
         }
-        if !inserted_any {
+        if !inserted {
             break;
         }
     }
+    *tris = mesh.tris;
+    converged || tris.iter().all(|&t| triangle_needs_refine(surface, positions, uvs, t, deflection, angular_tol).is_none())
 }
 
+/// 🧮 The most interior points a face can need: cells no finer than the chordal tolerance over its area, plus a floor that
+/// grows with the boundary, never more than [`MAX_INTERIOR_POINTS`] in all.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn too_close(uvs: &[(f64, f64)], p: (f64, f64), tol: f64) -> bool {
-    uvs.iter().any(|&q| (q.0 - p.0).abs() < tol && (q.1 - p.1).abs() < tol)
+pub(super) fn interior_point_budget(positions: &[Pnt3], tris: &[Tri], deflection: f64) -> usize {
+    let area: f64 = tris.iter().map(|t| (positions[t.b] - positions[t.a]).cross(positions[t.c] - positions[t.a]).norm() * 0.5).sum();
+    let cells = (area / (deflection * deflection).max(f64::MIN_POSITIVE)).ceil();
+    let floor = positions.len().saturating_mul(4).saturating_add(64);
+    floor.saturating_add(cells as usize).min(MAX_INTERIOR_POINTS.saturating_sub(positions.len()))
 }
 
-/// 📐 A triangle needs refining if either its worst edge-midpoint chordal deviation from the true
-/// surface, or the angle between two of its vertices' surface normals, exceeds tolerance — in
-/// which case the candidate Steiner point is the surface point at its UV centroid.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn triangle_needs_refine(surface: &Surface, positions: &[Pnt3], uvs: &[(f64, f64)], t: Tri, deflection: f64, angular_tol: f64) -> Option<(f64, f64)> {
-    let pts3 = [positions[t.a], positions[t.b], positions[t.c]];
-    let uv3 = [uvs[t.a], uvs[t.b], uvs[t.c]];
-    let mut worst_chordal = 0.0_f64;
-    for e in 0..3 {
-        let (p0, uv0) = (pts3[e], uv3[e]);
-        let (p1, uv1) = (pts3[(e + 1) % 3], uv3[(e + 1) % 3]);
-        let mid_uv = (0.5 * (uv0.0 + uv1.0), 0.5 * (uv0.1 + uv1.1));
-        let dev = surface.eval(mid_uv.0, mid_uv.1).distance(p0.lerp(p1, 0.5));
-        worst_chordal = worst_chordal.max(dev);
+/// 🕸️ A UV triangulation with its directed-edge adjacency, so that one insertion costs its cavity and not the whole mesh.
+struct UvMesh {
+    tris: Vec<Tri>,
+    across: HashMap<(usize, usize), usize>,
+}
+
+fn sides(t: Tri) -> [(usize, usize); 3] {
+    [(t.a, t.b), (t.b, t.c), (t.c, t.a)]
+}
+
+/// 🧿 Whether `p` lies strictly left of `u → v`, relative to the edge length.
+fn sees(pts: &[(f64, f64)], (u, v): (usize, usize), p: (f64, f64)) -> bool {
+    let (a, b) = (pts[u], pts[v]);
+    orient(a, b, p) > 1e-12 * ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2))
+}
+
+impl UvMesh {
+    fn new(tris: Vec<Tri>) -> Self {
+        let across = tris.iter().enumerate().flat_map(|(slot, &t)| sides(t).map(|side| (side, slot))).collect();
+        Self { tris, across }
     }
-    let normals: Vec<Vec3> = uv3.iter().filter_map(|&uv| surface.normal(uv.0, uv.1)).collect();
-    let mut worst_angular = 0.0_f64;
+
+    fn neighbour(&self, (u, v): (usize, usize)) -> Option<usize> {
+        self.across.get(&(v, u)).copied()
+    }
+
+    /// 🧭 The triangle holding `p`, walked to from `from`.
+    fn locate(&self, pts: &[(f64, f64)], p: (f64, f64), from: usize) -> Option<usize> {
+        let outside = |t: Tri| sides(t).into_iter().find(|&(u, v)| orient(pts[u], pts[v], p) < 0.0);
+        let mut slot = from;
+        for _ in 0..self.tris.len() {
+            let Some(side) = outside(self.tris[slot]) else { return Some(slot) };
+            let Some(next) = self.neighbour(side) else { break };
+            slot = next;
+        }
+        self.tris.iter().position(|&t| outside(t).is_none())
+    }
+
+    /// 🌱 Bowyer–Watson insertion whose cavity is connected to the triangle holding the point and star-shaped around it, so the
+    /// mesh stays a triangulation of the same region and grows by exactly two triangles. A point that cannot be inserted that
+    /// way (on the boundary, or on an existing vertex) is refused.
+    fn insert(&mut self, pts: &[(f64, f64)], point: usize, from: usize) -> bool {
+        let p = pts[point];
+        let Some(home) = self.locate(pts, p, from) else { return false };
+        let mut cavity = std::collections::HashSet::from([home]);
+        let mut stack = vec![home];
+        while let Some(slot) = stack.pop() {
+            for side in sides(self.tris[slot]) {
+                let Some(next) = self.neighbour(side) else { continue };
+                if !cavity.contains(&next) && (in_circumcircle(pts, self.tris[next], p) || (slot == home && !sees(pts, side, p))) {
+                    cavity.insert(next);
+                    stack.push(next);
+                }
+            }
+        }
+        let rim = loop {
+            let mut reached = vec![home];
+            let mut seen = std::collections::HashSet::from([home]);
+            let mut rim = Vec::new();
+            let mut hidden = None;
+            let mut next_index = 0;
+            while let Some(&slot) = reached.get(next_index) {
+                next_index += 1;
+                for side in sides(self.tris[slot]) {
+                    match self.neighbour(side).filter(|next| cavity.contains(next)) {
+                        Some(next) => {
+                            if seen.insert(next) {
+                                reached.push(next);
+                            }
+                        }
+                        None if sees(pts, side, p) => rim.push(side),
+                        None => hidden = Some(slot),
+                    }
+                }
+            }
+            match hidden {
+                Some(slot) if slot != home => {
+                    cavity = seen;
+                    cavity.remove(&slot);
+                }
+                Some(_) => return false,
+                None => {
+                    cavity = seen;
+                    break rim;
+                }
+            }
+        };
+        if rim.len() != cavity.len() + 2 {
+            return false;
+        }
+        let mut slots: Vec<usize> = cavity.into_iter().collect();
+        slots.sort_unstable();
+        for &slot in &slots {
+            for side in sides(self.tris[slot]) {
+                self.across.remove(&side);
+            }
+        }
+        slots.extend([self.tris.len(), self.tris.len() + 1]);
+        for (&slot, (u, v)) in slots.iter().zip(rim) {
+            let t = Tri { a: u, b: v, c: point };
+            if slot < self.tris.len() {
+                self.tris[slot] = t;
+            } else {
+                self.tris.push(t);
+            }
+            self.across.extend(sides(t).map(|side| (side, slot)));
+        }
+        true
+    }
+}
+
+/// 📏 The largest distance of an edge midpoint from the surface, measured along the surface normal, and the largest angle
+/// between the corner normals. Only the normal part counts: a flat bilinear patch is flat however unevenly it is
+/// parametrized. Corner normals are taken just inside the triangle, so that a corner on a crease has the normal of this side.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+pub(super) fn triangle_deviation(surface: &Surface, pts3: [Pnt3; 3], uv3: [(f64, f64); 3]) -> (f64, f64) {
+    let mut chordal = 0.0_f64;
+    for e in 0..3 {
+        let next = (e + 1) % 3;
+        let mid = (0.5 * (uv3[e].0 + uv3[next].0), 0.5 * (uv3[e].1 + uv3[next].1));
+        let offset = surface.eval(mid.0, mid.1) - pts3[e].lerp(pts3[next], 0.5);
+        chordal = chordal.max(surface.normal(mid.0, mid.1).map_or(offset.norm(), |normal| offset.dot(normal).abs()));
+    }
+    let centre = centroid3(uv3[0], uv3[1], uv3[2]);
+    let normals: Vec<Vec3> = uv3.iter().filter_map(|&(u, v)| surface.normal(u + (centre.0 - u) * 1e-6, v + (centre.1 - v) * 1e-6)).collect();
+    let mut angular = 0.0_f64;
     for i in 0..normals.len() {
         for j in (i + 1)..normals.len() {
-            worst_angular = worst_angular.max(normals[i].angle_to(normals[j]));
+            angular = angular.max(normals[i].angle_to(normals[j]));
         }
     }
-    if worst_chordal > deflection || worst_angular > angular_tol {
-        Some(centroid3(uv3[0], uv3[1], uv3[2]))
-    } else {
-        None
-    }
+    (chordal, angular)
+}
+
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn triangle_needs_refine(surface: &Surface, positions: &[Pnt3], uvs: &[(f64, f64)], t: Tri, deflection: f64, angular_tol: f64) -> Option<(f64, f64)> {
+    let uv3 = [uvs[t.a], uvs[t.b], uvs[t.c]];
+    let (chordal, angular) = triangle_deviation(surface, [positions[t.a], positions[t.b], positions[t.c]], uv3);
+    (chordal > deflection || angular > angular_tol).then(|| centroid3(uv3[0], uv3[1], uv3[2]))
 }
 // #endregion ▲Triangulate

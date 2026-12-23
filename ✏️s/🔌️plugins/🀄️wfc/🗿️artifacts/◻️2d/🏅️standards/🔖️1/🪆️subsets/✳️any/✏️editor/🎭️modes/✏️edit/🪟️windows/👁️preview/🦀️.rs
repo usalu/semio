@@ -11,8 +11,9 @@
 //! through its own cache keyed by `dataUrl`. Getting that shape wrong renders a silent label-only
 //! layer rather than an error — which is exactly what a `Bitmap` tile used to do here.
 
+use crate::editor::wfc2d::collapse_view::{collapse_view, marks, Wfc2dCollapseView, Wfc2dSlotState};
 use crate::editor::wfc2d::modes::edit::tools::fill::{self, Wfc2dFillTickPayload};
-use crate::editor::wfc2d::transient::{assigned_tile, Wfc2dTransient};
+use crate::editor::wfc2d::transient::Wfc2dTransient;
 use crate::schema::snapshot::{Wfc2dBitmapMedia, Wfc2dColor, Wfc2dImageMedia, Wfc2dPathSegment, Wfc2dSegmentCubic, Wfc2dSegmentQuad, Wfc2dSegmentTo, Wfc2dTile, Wfc2dTileMedia, Wfc2dVectorMedia};
 use crate::Wfc2dSnapshot;
 use semio_plugin::scene_surface;
@@ -31,8 +32,7 @@ const WFC_2D_PREVIEW_SURFACE: &str = "wfc.wfc2d.preview";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
-/// 🧱️ Stitched into the editor manifest by `crate::editor::wfc2d::create_wfc2d_editor`. Read-only:
-/// the preview declares no actions, because nothing here is authored.
+/// 🧱️ Stitched into the editor manifest by `crate::editor::wfc2d::create_wfc2d_editor`. Nothing here is authored: the only gesture is picking.
 pub fn definition() -> WindowKindDefinition {
     WindowKindDefinition {
         initial_utility_id: None,
@@ -102,7 +102,7 @@ pub fn preview_fit(document: &Wfc2dSnapshot) -> Wfc2dPreviewFit {
 
 /// 🔭️ One slot as the canvas draws it — the same rectangle through `preview_fit`.
 fn fitted_slot(slot: &crate::schema::snapshot::Wfc2dSlot, fit: Wfc2dPreviewFit) -> crate::schema::snapshot::Wfc2dSlot {
-    crate::schema::snapshot::Wfc2dSlot { id: slot.id.clone(), x: fit.x(slot.x), y: fit.y(slot.y), width: slot.width * fit.scale, height: slot.height * fit.scale, pinned_tile_id: slot.pinned_tile_id.clone() }
+    crate::schema::snapshot::Wfc2dSlot { id: slot.id.clone(), x: fit.x(slot.x), y: fit.y(slot.y), width: slot.width * fit.scale, height: slot.height * fit.scale, pinned_tile_id: slot.pinned_tile_id.clone(), allowed_tile_ids: slot.allowed_tile_ids.clone() }
 }
 //#endregion 🔭️Fit
 
@@ -125,8 +125,7 @@ fn segment_json(segment: &Wfc2dPathSegment) -> String {
     }
 }
 
-/// 🎨 One bounds layer per slot plus, for a vector tile, one path layer per subpath whose
-/// `transform` maps tile space `0..1` onto the slot rectangle.
+/// 🎨 One bounds layer per slot plus the media of the tile it holds.
 fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTile>, layers: &mut Vec<String>, bitmaps: &mut std::collections::HashMap<String, Option<String>>) {
     let name = tile.map_or_else(|| slot.id.clone(), |tile| format!("{}·{}", slot.id, tile.id));
     layers.push(format!(
@@ -138,7 +137,13 @@ fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTil
         slot.width,
         slot.height
     ));
-    let Some(tile) = tile else { return };
+    if let Some(tile) = tile {
+        media_layers(&format!("tile-{}-{}", slot.id, tile.id), slot, tile, layers, bitmaps);
+    }
+}
+
+/// 🧩️ The layers of one tile's media inside `slot`'s rectangle, ids starting with `prefix`; a vector subpath's `transform` maps tile space `0..1` onto it.
+fn media_layers(prefix: &str, slot: &crate::schema::snapshot::Wfc2dSlot, tile: &Wfc2dTile, layers: &mut Vec<String>, bitmaps: &mut std::collections::HashMap<String, Option<String>>) {
     match &tile.media {
         Wfc2dTileMedia::Vector(Wfc2dVectorMedia { paths }) => {
             for (index, path) in paths.iter().enumerate() {
@@ -146,9 +151,7 @@ fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTil
                 let fill = path.fill.as_ref().map_or_else(|| "null".to_string(), |color| format!("{{\"color\":{}}}", rgba(color)));
                 let stroke = path.stroke.as_ref().map_or_else(|| "null".to_string(), |color| format!("{{\"color\":{},\"width\":{:.6}}}", rgba(color), path.stroke_width));
                 layers.push(format!(
-                    "{{\"id\":\"tile-{}-{}-{index}\",\"kind\":\"path\",\"transform\":[{:.6},0.0,0.0,{:.6},{:.6},{:.6}],\"segments\":[{}],\"fill\":{fill},\"stroke\":{stroke}}}",
-                    slot.id,
-                    tile.id,
+                    "{{\"id\":\"{prefix}-{index}\",\"kind\":\"path\",\"transform\":[{:.6},0.0,0.0,{:.6},{:.6},{:.6}],\"segments\":[{}],\"fill\":{fill},\"stroke\":{stroke}}}",
                     slot.width,
                     slot.height,
                     slot.x,
@@ -159,9 +162,7 @@ fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTil
         }
         Wfc2dTileMedia::Bitmap(Wfc2dBitmapMedia { width, height, .. }) => match bitmaps.entry(tile.id.clone()).or_insert_with(|| crate::standards::v1::subsets::any::io::binary::snapshot::tile_media_png_data_url(&tile.media)) {
             Some(data_url) => layers.push(format!(
-                "{{\"id\":\"tile-{}-{}-bitmap\",\"kind\":\"image\",\"dataUrl\":{},\"x\":{:.6},\"y\":{:.6},\"width\":{:.6},\"height\":{:.6}}}",
-                slot.id,
-                tile.id,
+                "{{\"id\":\"{prefix}-bitmap\",\"kind\":\"image\",\"dataUrl\":{},\"x\":{:.6},\"y\":{:.6},\"width\":{:.6},\"height\":{:.6}}}",
                 semio_framework_pack_json::to_json_string(&*data_url),
                 slot.x,
                 slot.y,
@@ -169,9 +170,7 @@ fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTil
                 slot.height
             )),
             None => layers.push(format!(
-                "{{\"id\":\"tile-{}-{}-bitmap\",\"kind\":\"rect\",\"name\":{},\"x\":{:.6},\"y\":{:.6},\"width\":{:.6},\"height\":{:.6}}}",
-                slot.id,
-                tile.id,
+                "{{\"id\":\"{prefix}-bitmap\",\"kind\":\"rect\",\"name\":{},\"x\":{:.6},\"y\":{:.6},\"width\":{:.6},\"height\":{:.6}}}",
                 semio_framework_pack_json::to_json_string(&format!("{width}×{height} bitmap")),
                 slot.x,
                 slot.y,
@@ -180,9 +179,7 @@ fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTil
             )),
         },
         Wfc2dTileMedia::Image(Wfc2dImageMedia { child }) => layers.push(format!(
-            "{{\"id\":\"tile-{}-{}-image\",\"kind\":\"rect\",\"name\":{},\"x\":{:.6},\"y\":{:.6},\"width\":{:.6},\"height\":{:.6}}}",
-            slot.id,
-            tile.id,
+            "{{\"id\":\"{prefix}-image\",\"kind\":\"rect\",\"name\":{},\"x\":{:.6},\"y\":{:.6},\"width\":{:.6},\"height\":{:.6}}}",
             semio_framework_pack_json::to_json_string(&child.child_id),
             slot.x,
             slot.y,
@@ -196,7 +193,7 @@ fn slot_layers(slot: &crate::schema::snapshot::Wfc2dSlot, tile: Option<&Wfc2dTil
 /// 🖼️ Live fill payload while the run is non-terminal; otherwise `None`.
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct FillWire { source_revision: Vec<u8>, #[serde(deserialize_with = "unique_assignments")] assignments: std::collections::BTreeMap<String, Option<String>>, contradiction: bool, done: bool, #[serde(default)] trace: Vec<FillTraceWire>, #[serde(default)] delta: bool, #[serde(default)] run: u64, #[serde(default)] revision: u64, #[serde(default)] base: u64, #[serde(default)] removed: Vec<String>, #[serde(default)] decided: u32, #[serde(default)] open: std::collections::BTreeMap<String, OpenWire>, #[serde(default)] activity: ActivityWire, #[serde(default)] scope: Vec<String> }
+struct FillWire { source_revision: Vec<u8>, #[serde(deserialize_with = "unique_assignments")] assignments: std::collections::BTreeMap<String, Option<String>>, contradiction: bool, done: bool, #[serde(default)] trace: Vec<FillTraceWire>, #[serde(default)] delta: bool, #[serde(default)] run: u64, #[serde(default)] revision: u64, #[serde(default)] base: u64, #[serde(default)] removed: Vec<String>, #[serde(default)] decided: u32, #[serde(default)] open: std::collections::BTreeMap<String, OpenWire>, #[serde(default)] activity: ActivityWire, #[serde(default)] scope: Vec<String>, #[serde(default)] part: u32, #[serde(default)] parts: u32 }
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct OpenWire { count: u32, tiles: Vec<String> }
@@ -223,7 +220,7 @@ fn unique_assignments<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Resu
 }
 pub fn decode_original_fill<R: std::io::Read>(reader: R) -> Option<Wfc2dFillTickPayload> {
     let wire: FillWire = serde_json::from_reader(reader).ok()?;
-    Some(Wfc2dFillTickPayload { source_revision: wire.source_revision, assignments: wire.assignments, contradiction: wire.contradiction, done: wire.done, trace: wire.trace.into_iter().map(|event| fill::Wfc2dFillTraceEvent { slot_id: event.slot_id, tile_id: event.tile_id, discarded: event.discarded }).collect(), delta: wire.delta, run: wire.run, revision: wire.revision, base: wire.base, removed: wire.removed, decided: wire.decided, open: wire.open.into_iter().map(|(slot, open)| (slot, fill::Wfc2dOpenSlot { count: open.count, tiles: open.tiles })).collect(), activity: fill::Wfc2dFillActivity { active: wire.activity.active, wave: wire.activity.wave, conflict: wire.activity.conflict, undone: wire.activity.undone }, scope: wire.scope })
+    Some(Wfc2dFillTickPayload { source_revision: wire.source_revision, assignments: wire.assignments, contradiction: wire.contradiction, done: wire.done, trace: wire.trace.into_iter().map(|event| fill::Wfc2dFillTraceEvent { slot_id: event.slot_id, tile_id: event.tile_id, discarded: event.discarded }).collect(), delta: wire.delta, run: wire.run, revision: wire.revision, base: wire.base, removed: wire.removed, decided: wire.decided, open: wire.open.into_iter().map(|(slot, open)| (slot, fill::Wfc2dOpenSlot { count: open.count, tiles: open.tiles })).collect(), activity: fill::Wfc2dFillActivity { active: wire.activity.active, wave: wire.activity.wave, conflict: wire.activity.conflict, undone: wire.activity.undone }, scope: wire.scope, part: wire.part, parts: wire.parts })
 }
 pub fn select_fill_payload<R:std::io::Read>(tool_id:&str,state:semio_framework_tool_run::ToolRunState,base_revision:&[u8;32],reader:R)->Option<Wfc2dFillTickPayload> {
     if tool_id!=fill::TOOL_ID || matches!(state,semio_framework_tool_run::ToolRunState::Aborting|semio_framework_tool_run::ToolRunState::Aborted|semio_framework_tool_run::ToolRunState::Faulted){return None;}
@@ -234,36 +231,162 @@ pub fn live_fill_payload(tool_run: Option<semio_plugin::OriginalToolRunView<'_>>
     let run=tool_run?;let tick=select_fill_payload(run.tool_id,run.state,&run.identity.base_revision,run.payload?.reader()?)?;fill::Wfc2dFillFolds::resolve(run.identity.id,tick)
 }
 
-/// 🖼️ The whole board's layer array — one entry per slot, in document order.
+//#region 🔖️Overlay
+/// 🔬️ The smallest screen size, in pixels, at which a slot still shows its state marks, its count and its candidate strip.
+const MARKS_FROM_PX: f64 = 16.0;
+const COUNT_FROM_PX: f64 = 40.0;
+const STRIP_FROM_PX: f64 = 72.0;
+/// 🧺️ How many candidate thumbnails one strip shows.
+const STRIP_CELLS: usize = 6;
+
+fn corners(x: f64, y: f64, width: f64, height: f64) -> String {
+    format!("{{\"kind\":\"move\",\"to\":{}}},{{\"kind\":\"line\",\"to\":{}}},{{\"kind\":\"line\",\"to\":{}}},{{\"kind\":\"line\",\"to\":{}}},{{\"kind\":\"close\"}}", point([x, y]), point([x + width, y]), point([x + width, y + height]), point([x, y + height]))
+}
+
+fn line(from: [f64; 2], to: [f64; 2]) -> String {
+    format!("{{\"kind\":\"move\",\"to\":{}}},{{\"kind\":\"line\",\"to\":{}}}", point(from), point(to))
+}
+
+/// ✏️ A screen-width stroked overlay path in a theme ink; `dash` is empty for a solid line.
+fn stroke_layer(id: &str, segments: &str, ink: &str, width: f64, dash: &str) -> String {
+    format!("{{\"id\":{},\"role\":\"overlay\",\"kind\":\"path\",\"segments\":[{segments}],\"stroke\":{{\"ink\":{{\"role\":\"{ink}\"}},\"width\":{width:.1},\"dash\":[{dash}],\"screenSpace\":true}}}}", semio_framework_pack_json::to_json_string(&id.to_string()))
+}
+
+fn text_layer(id: &str, content: &str, x: f64, y: f64, size: f64) -> String {
+    format!("{{\"id\":{},\"role\":\"overlay\",\"kind\":\"text\",\"x\":{x:.6},\"y\":{y:.6},\"fill\":{{\"ink\":{{\"role\":\"foreground\"}}}},\"text\":{{\"content\":{},\"size\":{size:.6},\"fontFamily\":\"Share Tech Mono\"}}}}", semio_framework_pack_json::to_json_string(&id.to_string()), semio_framework_pack_json::to_json_string(&content.to_string()))
+}
+
+fn centre(slot: &crate::schema::snapshot::Wfc2dSlot) -> [f64; 2] {
+    [slot.x + slot.width / 2.0, slot.y + slot.height / 2.0]
+}
+
+/// 🌊️ Everything a run and the selection add over the tiles: wave edges, state marks by shape and sign, candidate strips that step down with zoom, and selection outlines.
+pub fn preview_overlay_layers(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, selection: &[String], zoom: f64) -> Vec<String> {
+    let fit = preview_fit(document);
+    let zoom = if zoom.is_finite() && zoom > 0.0 { zoom } else { 1.0 };
+    let fitted: std::collections::HashMap<&str, crate::schema::snapshot::Wfc2dSlot> = document.slots.iter().map(|slot| (slot.id.as_str(), fitted_slot(slot, fit))).collect();
+    let tiles: std::collections::HashMap<&str, &Wfc2dTile> = document.tiles.iter().map(|tile| (tile.id.as_str(), tile)).collect();
+    let mut bitmaps = std::collections::HashMap::new();
+    let mut layers = Vec::new();
+    for edge in &document.edges {
+        let (Some(from), Some(to)) = (fitted.get(edge.from_slot_id.as_str()), fitted.get(edge.to_slot_id.as_str())) else { continue };
+        let segments = line(centre(from), centre(to));
+        if view.wave_edges.contains(&edge.id) {
+            layers.push(stroke_layer(&format!("wave-{}", edge.id), &segments, "info", 3.0, "8,5"));
+        }
+        if selection.contains(&format!("edge:{}", edge.id)) {
+            layers.push(stroke_layer(&format!("picked-edge-{}", edge.id), &segments, "accent", 5.0, ""));
+        }
+    }
+    for state in &view.slots {
+        let Some(slot) = fitted.get(state.id.as_str()) else { continue };
+        let screen = slot.width.min(slot.height) * zoom;
+        let pixel = 1.0 / zoom;
+        let inset = |by: f64| corners(slot.x + by * pixel, slot.y + by * pixel, (slot.width - 2.0 * by * pixel).max(0.0), (slot.height - 2.0 * by * pixel).max(0.0));
+        if selection.contains(&state.id) {
+            layers.push(stroke_layer(&format!("picked-{}", state.id), &inset(-2.0), "accent", 3.0, ""));
+            layers.push(stroke_layer(&format!("picked-inner-{}", state.id), &inset(3.0), "accent", 1.0, ""));
+        }
+        if state.state == Wfc2dSlotState::Contradiction {
+            layers.push(stroke_layer(&format!("conflict-{}", state.id), &format!("{},{},{}", inset(1.0), line([slot.x, slot.y], [slot.x + slot.width, slot.y + slot.height]), line([slot.x + slot.width, slot.y], [slot.x, slot.y + slot.height])), "danger", 3.0, ""));
+        }
+        if screen < MARKS_FROM_PX {
+            continue;
+        }
+        if state.active {
+            layers.push(stroke_layer(&format!("active-{}", state.id), &inset(1.0), "accent", 4.0, ""));
+        }
+        if state.wave {
+            layers.push(stroke_layer(&format!("reached-{}", state.id), &inset(5.0), "info", 2.0, "6,4"));
+        }
+        if state.undone {
+            layers.push(stroke_layer(&format!("undone-{}", state.id), &inset(8.0), "warning", 2.0, "2,4"));
+        }
+        if state.state == Wfc2dSlotState::Pinned {
+            layers.push(stroke_layer(&format!("pinned-{}", state.id), &format!("{},{}", line([slot.x + slot.width - 12.0 * pixel, slot.y], [slot.x + slot.width, slot.y + 12.0 * pixel]), line([slot.x + slot.width - 7.0 * pixel, slot.y], [slot.x + slot.width, slot.y + 7.0 * pixel])), "foreground", 2.0, ""));
+        }
+        if state.state == Wfc2dSlotState::Restricted {
+            layers.push(stroke_layer(&format!("restricted-{}", state.id), &inset(2.0), "muted", 2.0, "1,3"));
+        }
+        let signs = marks(state);
+        let open = state.tile.is_none() && state.state != Wfc2dSlotState::Contradiction;
+        let count = if open && screen >= COUNT_FROM_PX { state.count.to_string() } else { String::new() };
+        let badge = [signs, count].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
+        if !badge.is_empty() {
+            layers.push(text_layer(&format!("badge-{}", state.id), &badge, slot.x + 4.0 * pixel, slot.y + 3.0 * pixel, 13.0 * pixel));
+        }
+        if !open || screen < STRIP_FROM_PX {
+            continue;
+        }
+        let shown: Vec<&Wfc2dTile> = state.candidates.iter().filter_map(|id| tiles.get(id.as_str()).copied()).take(STRIP_CELLS).collect();
+        if shown.is_empty() {
+            continue;
+        }
+        let gap = 3.0 * pixel;
+        let side = ((slot.width - gap * (shown.len() as f64 + 1.0)) / shown.len() as f64).min(slot.height * 0.3).max(0.0);
+        for (index, tile) in shown.iter().enumerate() {
+            let cell = crate::schema::snapshot::Wfc2dSlot { id: state.id.clone(), x: slot.x + gap + index as f64 * (side + gap), y: slot.y + slot.height - side - gap, width: side, height: side, pinned_tile_id: None, allowed_tile_ids: Vec::new() };
+            media_layers(&format!("candidate-{}-{}", state.id, tile.id), &cell, tile, &mut layers, &mut bitmaps);
+            layers.push(stroke_layer(&format!("candidate-frame-{}-{}", state.id, tile.id), &corners(cell.x, cell.y, side, side), "muted", 1.0, ""));
+        }
+    }
+    layers
+}
+
+/// 👆️ What a click at canvas world `(x, y)` picks: the topmost slot holding it, else the nearest adjacency within `8` screen pixels.
+pub fn preview_pick(document: &Wfc2dSnapshot, x: f64, y: f64, zoom: f64) -> Option<String> {
+    let fit = preview_fit(document);
+    let holds = |slot: &&crate::schema::snapshot::Wfc2dSlot| x >= fit.x(slot.x) && x <= fit.x(slot.x + slot.width) && y >= fit.y(slot.y) && y <= fit.y(slot.y + slot.height);
+    if let Some(slot) = document.slots.iter().rev().find(holds) {
+        return Some(slot.id.clone());
+    }
+    let reach = 8.0 / if zoom.is_finite() && zoom > 0.0 { zoom } else { 1.0 };
+    let at = |id: &str| document.slots.iter().find(|slot| slot.id == id).map(|slot| centre(&fitted_slot(slot, fit)));
+    let distance = |from: [f64; 2], to: [f64; 2]| {
+        let (dx, dy) = (to[0] - from[0], to[1] - from[1]);
+        let length = dx * dx + dy * dy;
+        let along = if length == 0.0 { 0.0 } else { (((x - from[0]) * dx + (y - from[1]) * dy) / length).clamp(0.0, 1.0) };
+        (x - from[0] - along * dx).hypot(y - from[1] - along * dy)
+    };
+    document
+        .edges
+        .iter()
+        .filter_map(|edge| Some((distance(at(&edge.from_slot_id)?, at(&edge.to_slot_id)?), edge)))
+        .filter(|(away, _)| *away <= reach)
+        .min_by(|left, right| left.0.total_cmp(&right.0))
+        .map(|(_, edge)| format!("edge:{}", edge.id))
+}
+//#endregion 🔖️Overlay
+
+/// 🖼️ The board's layer array: one bounds layer and its tile media per slot, in document order.
 pub fn preview_layers_json(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, fill: Option<&Wfc2dFillTickPayload>) -> String {
+    format!("[{}]", tile_layers(document, &collapse_view(document, transient, fill)).join(","))
+}
+
+fn tile_layers(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView) -> Vec<String> {
     let fit = preview_fit(document);
     let mut layers: Vec<String> = Vec::new();
     let tiles: std::collections::HashMap<&str, &Wfc2dTile> = document.tiles.iter().map(|tile| (tile.id.as_str(), tile)).collect();
-    let traced: std::collections::HashMap<&str, &str> = match fill {
-        Some(payload) if !payload.done => payload.trace.iter().map(|event| (event.slot_id.as_str(), event.tile_id.as_str())).collect(),
-        _ => std::collections::HashMap::new(),
-    };
     let mut bitmaps: std::collections::HashMap<String, Option<String>> = std::collections::HashMap::new();
-    for slot in &document.slots {
-        let tile_id = match fill {
-            Some(payload) => traced.get(slot.id.as_str()).copied().or_else(|| payload.assignments.get(&slot.id).and_then(Option::as_deref)),
-            None => assigned_tile(transient, &slot.id),
-        };
-        let tile = tile_id.or(slot.pinned_tile_id.as_deref()).and_then(|id| tiles.get(id).copied());
+    for (slot, state) in document.slots.iter().zip(&view.slots) {
+        let tile = state.tile.as_deref().and_then(|id| tiles.get(id).copied());
         slot_layers(&fitted_slot(slot, fit), tile, &mut layers, &mut bitmaps);
     }
-    format!("[{}]", layers.join(","))
+    layers
 }
 //#endregion 🔖️Paint
 
 //#region 🔖️Render
 pub fn render(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, tool_run: Option<semio_plugin::OriginalToolRunView<'_>>, camera_x: f64, camera_y: f64, zoom: f64, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
     let fill = live_fill_payload(tool_run);
-    render_with_payload(document, transient, fill.as_ref(), camera_x, camera_y, zoom, locale)
+    render_with_payload(document, transient, fill.as_ref(), &[], camera_x, camera_y, zoom, locale)
 }
-pub fn render_with_payload(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, fill: Option<&Wfc2dFillTickPayload>, camera_x:f64, camera_y:f64, zoom:f64, locale:semio_ui_locale::Locale)->UiAssemblyResult<BuiltNode>{
-    let layers = preview_layers_json(document, transient, fill);
-    scene_surface(WFC_2D_PREVIEW_SURFACE, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene::base(camera_x, camera_y, zoom, layers), semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)
+#[allow(clippy::too_many_arguments)]
+pub fn render_with_payload(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, fill: Option<&Wfc2dFillTickPayload>, selection: &[String], camera_x: f64, camera_y: f64, zoom: f64, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+    let view = collapse_view(document, transient, fill);
+    let mut layers = tile_layers(document, &view);
+    layers.extend(preview_overlay_layers(document, &view, selection, zoom));
+    scene_surface(WFC_2D_PREVIEW_SURFACE, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene::base(camera_x, camera_y, zoom, format!("[{}]", layers.join(","))), semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)
 }
 //#endregion 🔖️Render
 

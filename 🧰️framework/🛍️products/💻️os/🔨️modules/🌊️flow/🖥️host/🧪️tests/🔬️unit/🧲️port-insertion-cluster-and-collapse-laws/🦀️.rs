@@ -202,14 +202,14 @@ fn set_neuron_params_merges_into_eval_input() {
 fn cluster_ports_from_contract() {
     let inner = Tree {
         neurons: vec![
-            Neuron::with_kind("in_a", INPUT_KIND, Dictionary::new().insert("channel", NeuralValue::Atom(Atom::String("a".into()))).insert("operators", NeuralValue::Atom(Atom::String("core.number".into())))),
-            Neuron::with_kind("out_sum", OUTPUT_KIND, Dictionary::new().insert("channel", NeuralValue::Atom(Atom::String("sum".into()))).insert("operators", NeuralValue::Atom(Atom::String("core.number".into())))),
+            Neuron::with_kind("in_a", INPUT_KIND, Dictionary::new().insert("channel", NeuralValue::Atom(Atom::String("a".into()))).insert("operators", NeuralValue::Atom(Atom::String("primitive.number".into())))),
+            Neuron::with_kind("out_sum", OUTPUT_KIND, Dictionary::new().insert("channel", NeuralValue::Atom(Atom::String("sum".into()))).insert("operators", NeuralValue::Atom(Atom::String("primitive.number".into())))),
         ],
         synapses: vec![],
     };
-    let widget = Widget::Cluster { id: "cluster".into(), name: "Add cluster".into(), tree: inner, flow: FlowGui::default() };
+    let widget = Widget::Cluster { id: "cluster".into(), name: "Add cluster".into(), tree: inner, flow: FlowGui::default(), params: Default::default() };
     let (inputs, outputs, _, _) = widget_io_ports(&widget, &[], &HistoryFoldIndex::new());
-    assert_eq!(inputs.len(), 1);
+    assert_eq!(inputs.iter().map(|port| port.id.as_str()).collect::<Vec<_>>(), ["a", "when", "otherwise"]);
     assert_eq!(outputs.len(), 1);
     assert_eq!(inputs[0].id, "a");
     assert_eq!(outputs[0].id, "sum");
@@ -270,17 +270,85 @@ fn collapse_then_explode_round_trips() {
     host.explode_cluster(&cluster_id).unwrap();
     assert!(host.host_snapshot.widgets.iter().any(|widget| widget_id_for(widget).starts_with(&format!("{cluster_id}/"))));
     assert!(!host.host_snapshot.widgets.iter().any(|widget| matches!(widget, Widget::Cluster { .. })));
+    assert!(!host.host_snapshot.widgets.iter().any(|widget| matches!(widget, Widget::Variable { .. })), "a generated boundary leaves no node behind");
+    let ids: Vec<&str> = host.host_snapshot.widgets.iter().map(widget_id_for).collect();
+    assert!(host.host_snapshot.synapses.iter().all(|synapse| ids.contains(&synapse.from.as_str()) && ids.contains(&synapse.to.as_str())), "every wire ends on a node again");
     host.retire_cold();
 }
 
+/// 🪆️ A node inside a cluster shows the value the last evaluation gave it, without evaluating again.
+#[test]
+fn a_cluster_publishes_the_values_of_its_inner_nodes() {
+    let evaluated = |collapse: bool| {
+        let mut host = host_with_test_bridge();
+        host.set_slider_value("slider", 4.0);
+        let cluster = collapse.then(|| host.collapse_selection(&["slider".into(), "add".into()]).unwrap());
+        let mut session = FlowEvalSession::new();
+        prepare_fixture_window(&mut session);
+        while session.tick_cold(&mut host, None) {}
+        let picks: Vec<(String, usize, usize)> = cluster.iter().map(|id| (id.clone(), 0, 0)).collect();
+        session.request_cluster_level(&picks, 1);
+        while session.advance_cluster_level(&host.kind_infos, 1) {}
+        let eval = session.scene_eval_json_for_level(&host.host_snapshot, &host.kind_infos, &picks, 1).expect("a settled scene");
+        let channels = serde_json::from_str::<serde_json::Value>(&eval).unwrap()["channels"].clone();
+        session.retire_cold();
+        host.retire_cold();
+        (cluster, channels)
+    };
+    let (_, flat) = evaluated(false);
+    let (cluster, grouped) = evaluated(true);
+    let inner = format!("{}/add", cluster.unwrap());
+    assert_eq!(grouped[&inner]["out"], flat["add"]["out"], "{grouped}");
+}
 
-
+/// 🔁️ A level publishes the rounds asked for slice by slice, clamped to the rounds there are, says whether more follow, and walks nothing once cancelled.
+#[test]
+fn a_repeating_cluster_publishes_the_round_asked_for() {
+    let mut host = host_with_test_bridge();
+    let cluster = host.collapse_selection(&["slider".into(), "add".into()]).unwrap();
+    for widget in &mut host.host_snapshot.widgets {
+        if let Widget::Cluster { params, .. } = widget {
+            let mode = Dictionary::new().insert("mode", neural_engine::Value::Atom(neural_engine::Atom::String("repeat".into()))).insert("maximum", neural_engine::Value::Atom(neural_engine::Atom::Integer(3)));
+            std::mem::replace(params, mode).retire_cold();
+        }
+    }
+    let mut session = FlowEvalSession::new();
+    prepare_fixture_window(&mut session);
+    while session.tick_cold(&mut host, None) {}
+    let level = |session: &FlowEvalSession, round: usize, count: usize| {
+        let eval = session.scene_eval_json_for_level(&host.host_snapshot, &host.kind_infos, &[(cluster.clone(), 0, round)], count).expect("a settled scene");
+        serde_json::from_str::<serde_json::Value>(&eval).unwrap()["channels"].clone()
+    };
+    let meta = format!("{cluster}/@");
+    let page = |channels: &serde_json::Value| ["round", "rounds", "more", "loading", "halted"].map(|key| channels[&meta][key].clone());
+    for (asked, expected) in [(0, serde_json::json!([0, 2, true, false, false])), (9, serde_json::json!([2, 3, false, false, false]))] {
+        session.request_cluster_level(&[(cluster.clone(), 0, asked)], 1);
+        assert_eq!(level(&session, asked, 1)[&meta]["loading"], true, "nothing is walked by a render");
+        while session.advance_cluster_level(&host.kind_infos, 1) {}
+        assert_eq!(serde_json::json!(page(&level(&session, asked, 1))), expected);
+    }
+    assert!(session.request_cluster_level(&[(cluster.clone(), 0, 0)], 3));
+    assert!(session.advance_cluster_level(&host.kind_infos, 1), "one round is one slice");
+    let partial = level(&session, 0, 3);
+    assert!(partial.get(format!("{cluster}/#0/add")).is_some() && partial.get(format!("{cluster}/#1/add")).is_none(), "{partial}");
+    assert_eq!(partial[&meta]["ready"], 1);
+    session.halt_evaluation(1);
+    assert!(!session.advance_cluster_level(&host.kind_infos, 8));
+    assert_eq!(level(&session, 0, 3)[&meta]["halted"], true);
+    assert!(session.request_cluster_level(&[(cluster.clone(), 0, 1)], 3), "a new request resumes");
+    while session.advance_cluster_level(&host.kind_infos, 8) {}
+    let filled = level(&session, 1, 3);
+    assert!(["#1", "#2"].iter().all(|round| filled.get(format!("{cluster}/{round}/add")).is_some()), "{filled}");
+    assert_eq!(filled[&meta]["ready"], 2);
+    session.retire_cold();
+    host.retire_cold();
+}
 
 #[test]
 fn compiled_wire_literal_includes_operator_kinds() {
     let host = host_with_test_fixture();
     let text = host.compiled_wire_literal();
-    assert!(text.contains("core.number"));
+    assert!(text.contains("primitive.number"));
     assert!(text.contains("math.add"));
     host.retire_cold();
 }

@@ -1,0 +1,6 @@
+[
+  { "name": "head committed", "queue": [{ "editId": "a", "rows": ["a1", "a2"] }, { "editId": "b", "rows": ["b1"] }], "committed": ["a1", "a2"], "taken": ["a1", "a2"], "flightEnds": true },
+  { "name": "only half of a group", "queue": [{ "editId": "a", "rows": ["a1", "a2"] }], "committed": ["a1"], "taken": [], "flightEnds": false },
+  { "name": "a later group only", "queue": [{ "editId": "a", "rows": ["a1"] }, { "editId": "b", "rows": ["b1"] }], "committed": ["b1", "x"], "taken": ["b1"], "flightEnds": false },
+  { "name": "both", "queue": [{ "editId": "a", "rows": ["a1"] }, { "editId": "b", "rows": ["b1"] }], "committed": ["b1", "a1"], "taken": ["a1", "b1"], "flightEnds": true }
+]

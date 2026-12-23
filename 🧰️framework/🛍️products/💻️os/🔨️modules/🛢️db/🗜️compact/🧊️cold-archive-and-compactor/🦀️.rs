@@ -114,7 +114,7 @@ impl<'storage> Compactor<'storage> {
 
         let wal_storage = self.storage.wal().await;
         let cancelled = std::sync::atomic::AtomicBool::new(false);
-        let horizons = committed_compaction_horizons(&wal_storage, document, &cancelled).await?;
+        let (horizons, _) = committed_compaction_horizons(&wal_storage, document, &cancelled).await?;
         let active_segment = wal.active_segment_index().await;
         let mut selected = DatabaseCompactionSegmentOwners::new();
         for index in 0..horizons.len() {

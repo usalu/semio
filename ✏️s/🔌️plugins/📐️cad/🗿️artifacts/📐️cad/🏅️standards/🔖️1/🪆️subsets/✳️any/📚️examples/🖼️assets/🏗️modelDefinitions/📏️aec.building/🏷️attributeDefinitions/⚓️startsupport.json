@@ -1,0 +1,74 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.fem.line.startsupport",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Start support",
+      "de": "Lager am Anfang"
+    },
+    "reuse": {
+      "en": "Start support",
+      "de": "Lager am Anfang"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Support condition at the first node.",
+      "de": "Lagerung am ersten Knoten."
+    },
+    "reuse": {
+      "en": "Support condition at the first node.",
+      "de": "Lagerung am ersten Knoten."
+    }
+  },
+  "field": "startSupport",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "string",
+    "options": [
+      "free",
+      "pinned",
+      "fixed"
+    ],
+    "optionLabels": {
+      "free": {
+        "native": {
+          "en": "Free",
+          "de": "Frei"
+        },
+        "reuse": {
+          "en": "Free",
+          "de": "Frei"
+        }
+      },
+      "pinned": {
+        "native": {
+          "en": "Pinned",
+          "de": "Gelenkig"
+        },
+        "reuse": {
+          "en": "Pinned",
+          "de": "Gelenkig"
+        }
+      },
+      "fixed": {
+        "native": {
+          "en": "Fixed",
+          "de": "Eingespannt"
+        },
+        "reuse": {
+          "en": "Fixed",
+          "de": "Eingespannt"
+        }
+      }
+    }
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

@@ -126,6 +126,124 @@ pub fn node_graph_fit_camera(surface_id: &str) -> Option<[f64; 3]> {
     })
 }
 
+/// 🌐️ Tells one flow surface the language to write in and whether it may animate; repaints it only when either changed.
+///
+/// @see `semio_os_flow::FlowHost::set_presentation`
+pub fn node_graph_set_presentation(surface_id: &str, locale: &str, reduced_motion: bool) {
+    ENGINE_SURFACES.with(|cell| {
+        let mut surfaces = cell.borrow_mut();
+        let Some(NodeGraphEngine::Flow(host)) = surfaces.get_mut(surface_id).and_then(|entry| entry.node_graph.as_mut()) else { return };
+        if host.dag.graph.scene.locale.as_deref() == Some(locale) && host.dag.viewport.reduced_motion == reduced_motion {
+            return;
+        }
+        host.set_presentation(locale, reduced_motion);
+        mark_engine_scene_repaint(&mut surfaces, surface_id);
+    })
+}
+
+/// 🪟️ The move that brings the selection out from under the chrome painted over one flow surface (surface pixels
+/// `[x0, y0, x1, y1]`) and under its minimap.
+fn node_graph_view_shift(host: &FlowHost, chrome: &[[f64; 4]]) -> Option<semio_os_infinite_board_dag_graph::DagViewShift> {
+    let minimap = host.label_overlay_paint_state_json().ok().and_then(|json| serde_json::from_str::<Value>(&json).ok()).and_then(|state| {
+        let widget = state.get("minimapWidget")?;
+        let number = |key: &str| widget.get(key).and_then(Value::as_f64);
+        Some([number("x")?, number("y")?, number("x")? + number("width")?, number("y")? + number("height")?])
+    });
+    let rects: Vec<[f64; 4]> = chrome.iter().copied().chain(minimap).collect();
+    host.dag.graph.view_shift_clearing(&host.dag.viewport, &rects)
+}
+
+/// 🛬️ Whether the view of one surface still has a move to make, which asks the frame loop for another frame.
+pub fn node_graph_view_moving(host_id: &str) -> bool {
+    ENGINE_SURFACES.with(|cell| cell.borrow().get(host_id).is_some_and(|entry| entry.sync_cache.view_due || entry.sync_cache.view_move.is_some()))
+}
+
+/// 🎞️ Advances the view of one flow surface by this frame: plans the move for a new selection against this frame's chrome,
+/// eases it, ends it on any other camera change (a pan, a zoom, a fit) and, once it has arrived, publishes the camera as
+/// `nodeGraphViewport` like any other view change.
+pub fn node_graph_step_view(host_id: &str, controller_id: &str, chrome: &[[f64; 4]], now_ms: f64, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
+    let arrived = ENGINE_SURFACES.with(|cell| {
+        let mut surfaces = cell.borrow_mut();
+        let entry = surfaces.get_mut(host_id)?;
+        let Some(NodeGraphEngine::Flow(host)) = entry.node_graph.as_mut() else { return None };
+        if std::mem::take(&mut entry.sync_cache.view_due) {
+            let at = host.camera();
+            entry.sync_cache.view_move = node_graph_view_shift(host, chrome).map(|shift| NodeGraphViewMove { shift, started_ms: now_ms, at, over: false });
+        }
+        let motion = entry.sync_cache.view_move.as_mut()?;
+        if host.camera() != motion.at {
+            entry.sync_cache.view_move = None;
+            return None;
+        }
+        if motion.over {
+            return Some(motion.at);
+        }
+        let ((x, y), over) = motion.shift.camera_at(now_ms - motion.started_ms);
+        host.set_camera(x, y, motion.shift.zoom);
+        motion.at = host.camera();
+        motion.over = over;
+        mark_engine_scene_repaint(&mut surfaces, host_id);
+        None
+    });
+    let Some(camera) = arrived else { return Ok(()) };
+    if let (Some(wire_surface_id), Some(snapshot)) = (engine_surface_wire_id(host_id), ENGINE_SURFACES.with(|cell| cell.borrow().get(host_id).map(|entry| graph_interaction_snapshot(entry, Some(camera))).transpose())?) {
+        let published = published_graph_interaction(host_id);
+        let dispatch = graph_interaction_dispatch(published, snapshot, node_graph_interaction_domain(host_id).as_deref())?;
+        if dispatch.publish_viewport {
+            let mut batch = input.reserve_actions(1, semio_ui_action::ACTION_ITEM_BYTE_CAPACITY)?;
+            write_graph_viewport_action(&mut batch, controller_id, wire_surface_id.as_str(), &dispatch.viewport)?;
+            batch.publish_with(|| {})?;
+            record_graph_interaction(host_id, PublishedGraphInteraction { viewport: dispatch.digest.viewport, ..published });
+        }
+    }
+    ENGINE_SURFACES.with(|cell| {
+        if let Some(entry) = cell.borrow_mut().get_mut(host_id) {
+            entry.sync_cache.view_move = None;
+        }
+    });
+    Ok(())
+}
+
+/// ⏳️ How far the graph of one surface is computed, or `None` when its scene offers no evaluation actions.
+pub fn node_graph_evaluation(host_id: &str) -> Option<GraphEvaluation> {
+    ENGINE_SURFACES.with(|cell| cell.borrow().get(host_id)?.sync_cache.evaluation.clone())
+}
+
+/// 🫳️ The id and name of every node of one surface whose value rests on a held control.
+pub fn node_graph_provisional(host_id: &str) -> Vec<(String, String)> {
+    ENGINE_SURFACES.with(|cell| {
+        let surfaces = cell.borrow();
+        let Some(entry) = surfaces.get(host_id) else { return Vec::new() };
+        let nodes = match entry.node_graph.as_ref() {
+            Some(NodeGraphEngine::Flow(host)) => &host.dag.graph.host_snapshot.nodes,
+            Some(NodeGraphEngine::Dag(host)) => &host.dag.graph.host_snapshot.nodes,
+            None => return Vec::new(),
+        };
+        entry.sync_cache.provisional.iter().map(|id| (id.clone(), nodes.iter().find(|node| node.id == *id).map(|node| node.name.clone()).filter(|name| !name.is_empty()).unwrap_or_else(|| id.clone()))).collect()
+    })
+}
+
+/// 🌳️ Lays out the selected nodes of one editable flow surface among themselves and answers the one `nodeGraphEdit` that
+/// keeps it, or `None` when fewer than two are selected or nothing moved — the twin of React's `tidyFlowSelection`.
+pub fn node_graph_tidy_action(host_id: &str, controller_id: &str) -> Option<ActionDescriptor> {
+    ENGINE_SURFACES.with(|cell| {
+        let mut surfaces = cell.borrow_mut();
+        let entry = surfaces.get_mut(host_id)?;
+        let surface_id = entry.surface_id.as_ref()?.as_str().to_string();
+        let editable = entry.sync_cache.editable;
+        let Some(NodeGraphEngine::Flow(host)) = entry.node_graph.as_mut() else { return None };
+        if !editable || host.selected_widget_ids().len() < 2 {
+            return None;
+        }
+        let mut progress = |_| true;
+        let mut control = flow::infinite::board::schema::layout::LayoutControl::new(100_000_000, &mut progress);
+        host.reorganize_selection(&Default::default(), &mut control).ok()?;
+        let operations: Value = serde_json::from_str(&host.take_graph_edits_json()).ok()?;
+        mark_engine_scene_repaint(&mut surfaces, host_id);
+        operations.as_array().is_some_and(|rows| !rows.is_empty()).then(|| ActionDescriptor { controller_id: controller_id.to_string(), action: "nodeGraphEdit".into(), args: Some(semio_framework::DslValue::from(json!({ "surfaceId": surface_id, "operations": operations }))) })
+    })
+}
+
 /// 🛍️ Installs the app-static operator/palette catalogue on one node-graph surface's engine host.
 /// Idempotent and cheap: an unchanged payload costs one string compare, which is what makes it safe
 /// to call from the shell's per-refresh `publish_app_catalogue` sweep. Returns whether a live host

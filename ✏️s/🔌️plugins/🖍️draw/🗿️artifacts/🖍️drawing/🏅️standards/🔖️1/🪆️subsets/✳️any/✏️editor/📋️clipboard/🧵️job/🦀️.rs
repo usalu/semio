@@ -10,6 +10,7 @@ use semio_s_artifact_draw_drawing_editor_interaction::clipboard::copy;
 use semio_s_artifact_draw_drawing_editor_interaction::clipboard::decode;
 use semio_s_artifact_draw_drawing_editor_interaction::clipboard::encode;
 use semio_s_artifact_draw_drawing_editor_interaction::clipboard::invert;
+use semio_s_artifact_draw_drawing_editor_interaction::clipboard::stack_prefers;
 use semio_plugin::{ArtifactReservedToolJobRequest,ArtifactReservedToolInput,EditorApp,Emit,Effect,EphemeralEmit};
 use semio_s_artifact_draw_drawing_host::outcome::DrawingJobTurn;
 use semio_framework_job::{InteractiveJobCloseStep,JobOutcomeBorrow,JobOutcomeDescriptor,JobOutcomeView,StepContext};
@@ -20,6 +21,9 @@ use semio_framework_value::{
 };
 use semio_framework_value_native_owned::{native_decoding::NativeDecodeControl, native_decoding::NativeDecodeContinuation};
 use semio_framework_value::retirement::RetireOwned as RetireAuthority;
+use semio_s_artifact_draw_drawing_read::deserializers::artifacts::svg::v1_1::any::document::{SvgImportJob,report::{svg_import_notice,SvgDropped}};
+#[path="🎨️svg/🦀️.rs"]
+mod svg;
 type App=EditorApp<crate::DrawingPlayApp>;
 type Clone<T>=semio_s_artifact_draw_drawing_host_arena::DrawingNativeCloneAuthority<T>;
 type NativeText=semio_framework_value::paged::PagedUtf8<{usize::MAX}>;
@@ -76,9 +80,9 @@ impl Workspace{
     /// 📤️ A source whose publication is half done can neither be read nor retired until its staging hands over the last fields.
     fn publishing_source(&self)->bool{self.source.as_ref().is_some_and(RetainedCloneSource::publication_pending)}
 }
-pub struct DrawingClipboardJob{owner:Option<Workspace>,retirement:RetainedCloneClose,outcomes:DrawingJobOutcomes,layer_clone:Option<Clone<DrawingLayerNode>>,asset_clone:Option<Clone<DrawingImageAsset>>,encoding:Option<NativeEncodeContinuation>,decoding:Option<NativeDecodeContinuation>,placement:PastePlacement,phase:u8,at:usize,closing:bool,complete:bool,locator:Option<DrawingLayerLocator>,footprint:Option<DrawingLayerCloneWorkAuthority>,source_root:Option<DrawingLayerAddress>,path:[usize;MAX_DEPTH],children:[usize;MAX_DEPTH],depth:usize,entered:bool,reference:usize,admitted_bytes:usize,normalize_other:usize,asset_append:usize,tree:Option<TreeCursor>,asset_search:usize,located_asset:Option<usize>,ordinal:usize,destination:[f64;6],inverse:[f64;6],offset:[f64;2],insertion:usize,scratch:[u8;MAX_ID_BYTES],material:[u8;MAX_ID_BYTES*2+64],mapped:[u8;76]}
-fn fault(error:impl std::fmt::Display)->semio_framework::Fault{semio_framework::Fault::from(error.to_string())}
-fn refused()->ValueError{ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"Invalid drawing clipboard input / Ungültige Zeichnungsdaten in der Zwischenablage")}
+pub struct DrawingClipboardJob{texts:Vec<String>,documents:Vec<DrawingSnapshot>,dropped:SvgDropped,svg:Option<Box<SvgImportJob>>,bulk:Option<Box<svg::SvgBulk>>,notice:String,owner:Option<Workspace>,retirement:RetainedCloneClose,outcomes:DrawingJobOutcomes,layer_clone:Option<Clone<DrawingLayerNode>>,asset_clone:Option<Clone<DrawingImageAsset>>,encoding:Option<NativeEncodeContinuation>,decoding:Option<NativeDecodeContinuation>,placement:PastePlacement,phase:u8,at:usize,closing:bool,complete:bool,locator:Option<DrawingLayerLocator>,footprint:Option<DrawingLayerCloneWorkAuthority>,source_root:Option<DrawingLayerAddress>,path:[usize;MAX_DEPTH],children:[usize;MAX_DEPTH],depth:usize,entered:bool,reference:usize,admitted_bytes:usize,normalize_other:usize,asset_append:usize,tree:Option<TreeCursor>,asset_search:usize,located_asset:Option<usize>,ordinal:usize,destination:[f64;6],inverse:[f64;6],offset:[f64;2],insertion:usize,scratch:[u8;MAX_ID_BYTES],material:[u8;MAX_ID_BYTES*2+64],mapped:[u8;76],order:Option<bool>,resume:u8,stacked:Option<DrawingLayerAddress>,stack:Option<usize>}
+fn fault(error:impl std::fmt::Display)->semio_framework::Fault{semio_s_artifact_draw_drawing_model::drawing_fault(error)}
+fn refused()->ValueError{ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"drawing.clipboard.invalid-drawing-clipboard-input")}
 fn property<'a>(value:&'a mut DslValue,key:&str)->Option<&'a mut DslValue>{let DslValue::Object(entries)=value else{return None;};entries.iter_mut().find(|(name,_)|name==key).map(|(_,value)|value)}
 fn world_at(source:&DrawingSnapshot,mut address:DrawingLayerAddress)->Result<[f64;6],semio_framework::Fault>{let mut matrix=[1.0,0.0,0.0,1.0,0.0,0.0];let length=address.length;for depth in 1..=length{address.length=depth;let node=DrawingLayerLocator::node_at(source,address).ok_or_else(||fault(refused()))?;matrix=semio_s_artifact_draw_drawing_geometry::multiply(matrix,semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix(&layer_base(node).transform));}if !matrix.iter().all(|value|value.is_finite()){return Err(fault(refused()));}Ok(matrix)}
 fn packet_node(packet:&DrawingClipboard,address:DrawingLayerAddress)->Option<&DrawingLayerNode>{let mut node=packet.roots.get(address.indices[0])?;for index in &address.indices[1..address.length]{let DrawingLayerNode::Group(group)=node else{return None;};node=group.children.get(*index)?;}Some(node)}
@@ -104,24 +108,34 @@ fn initial_vec<T>(target:&mut Vec<T>,count:usize,admitted:&mut usize,cx:&mut Ste
 fn copy_identity(source:&str,admitted:&mut usize,cx:&mut StepContext<'_>)->Result<String,semio_framework::Fault>{if source.is_empty()||source.len()>MAX_ID_BYTES{return Err(fault(refused()));}let mut accepted=|_|!cx.is_cancelled();let mut control=NativeDecodeControl::new(MAX_NATIVE_BYTES.checked_sub(*admitted).ok_or_else(||fault(refused()))?,&mut accepted);let result=control.copy_text(source).map_err(fault);*admitted=(*admitted).checked_add(control.owned_bytes()).ok_or_else(||fault(refused()))?;result}
 impl DrawingClipboardJob{
     fn vacant()->Self{
-        Self{owner:Some(Workspace{source:None,unsealed:None,sealing:Default::default(),input:None,input_captured:false,packet:None,encoder:None,parser:None,hydration:None,placement:None,text:String::new(),buffer_admitted:0,roots:Vec::new(),retired_ids:Vec::new(),selected:Vec::new(),assets:Vec::new(),mutations:Vec::new(),effects:Vec::new(),interaction_writes:Vec::new(),interaction_targets:Vec::new(),fragment:None,pending_asset:None,rejected_completion:None,parent:None,addresses:metadata::Table::new(),visited:metadata::Table::new(),removed:metadata::Table::new(),identities:metadata::Table::new(),asset_identities:metadata::Table::new(),cycle_active:metadata::Table::new(),cycle_done:metadata::Table::new(),cycle_stack:Vec::new(),pending_native:Default::default(),rejected_native:None,retired_native:Default::default(),target:Default::default()}),retirement:RetainedCloneClose::default(),outcomes:DrawingJobOutcomes::new(),layer_clone:None,asset_clone:None,encoding:None,decoding:None,placement:Default::default(),phase:0,at:0,closing:false,complete:false,locator:None,footprint:None,source_root:None,path:[0;MAX_DEPTH],children:[0;MAX_DEPTH],depth:0,entered:false,reference:0,admitted_bytes:0,normalize_other:0,asset_append:0,tree:None,asset_search:0,located_asset:None,ordinal:0,destination:[1.0,0.0,0.0,1.0,0.0,0.0],inverse:[1.0,0.0,0.0,1.0,0.0,0.0],offset:[0.0;2],insertion:0,scratch:[0;MAX_ID_BYTES],material:[0;MAX_ID_BYTES*2+64],mapped:[0;76]}
+        Self{texts:Vec::new(),documents:Vec::new(),dropped:SvgDropped::new(),svg:None,bulk:None,notice:String::new(),owner:Some(Workspace{source:None,unsealed:None,sealing:Default::default(),input:None,input_captured:false,packet:None,encoder:None,parser:None,hydration:None,placement:None,text:String::new(),buffer_admitted:0,roots:Vec::new(),retired_ids:Vec::new(),selected:Vec::new(),assets:Vec::new(),mutations:Vec::new(),effects:Vec::new(),interaction_writes:Vec::new(),interaction_targets:Vec::new(),fragment:None,pending_asset:None,rejected_completion:None,parent:None,addresses:metadata::Table::new(),visited:metadata::Table::new(),removed:metadata::Table::new(),identities:metadata::Table::new(),asset_identities:metadata::Table::new(),cycle_active:metadata::Table::new(),cycle_done:metadata::Table::new(),cycle_stack:Vec::new(),pending_native:Default::default(),rejected_native:None,retired_native:Default::default(),target:Default::default()}),retirement:RetainedCloneClose::default(),outcomes:DrawingJobOutcomes::new(),layer_clone:None,asset_clone:None,encoding:None,decoding:None,placement:Default::default(),phase:0,at:0,closing:false,complete:false,locator:None,footprint:None,source_root:None,path:[0;MAX_DEPTH],children:[0;MAX_DEPTH],depth:0,entered:false,reference:0,admitted_bytes:0,normalize_other:0,asset_append:0,tree:None,asset_search:0,located_asset:None,ordinal:0,destination:[1.0,0.0,0.0,1.0,0.0,0.0],inverse:[1.0,0.0,0.0,1.0,0.0,0.0],offset:[0.0;2],insertion:0,scratch:[0;MAX_ID_BYTES],material:[0;MAX_ID_BYTES*2+64],mapped:[0;76],order:None,resume:0,stacked:None,stack:None}
     }
     fn prepare(&mut self,request:&mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>)->Result<(),semio_framework::Fault>{
         let workspace=self.owner.as_mut().ok_or_else(||fault("Clipboard owner is closing"))?;
         if request.tool_id=="paste"{
             let Some(ArtifactReservedToolInput::Action{args:Some(args),..})=workspace.input.as_mut()else{return Err(fault(refused()));};
             self.placement.anchor=match args.get("anchor").and_then(DslValue::as_str){None|Some("original")=>PasteAnchor::Original,Some("middle")=>PasteAnchor::Middle,Some("centroid")=>PasteAnchor::Centroid,Some("bottomLeft")=>PasteAnchor::BottomLeft,Some("bottomRight")=>PasteAnchor::BottomRight,Some("topLeft")=>PasteAnchor::TopLeft,Some("topRight")=>PasteAnchor::TopRight,_=>return Err(fault(refused()))};
+            self.order=match args.get("order").and_then(DslValue::as_str){None=>None,Some("front")=>Some(true),Some("behind")=>Some(false),_=>return Err(fault(refused()))};
             if let Some(value)=args.get("position"){let DslValue::Array(values)=value else{return Err(fault(refused()));};if values.len()!=3{return Err(fault(refused()));}let mut position=[0.0;3];for(index,value)in values.iter().enumerate(){position[index]=value.as_f64().filter(|value|value.is_finite()).ok_or_else(||fault(refused()))?;}self.placement.position=Some(position);}
             if let Some(parent)=property(args,"parentId"){let DslValue::String(parent)=parent else{return Err(fault(refused()));};if parent.len()>4096{return Err(fault(refused()));}workspace.parent=Some(std::mem::take(parent));}
             let fragment=property(args,"fragment").ok_or_else(||fault(refused()))?;
-            if fragment.get("schema").and_then(DslValue::as_str)!=Some(SCHEMA){return Err(fault("Unsupported drawing clipboard schema / Unbekanntes Zeichnungsformat der Zwischenablage"));}
+            if fragment.get("schema").and_then(DslValue::as_str)==Some("text.plain"){
+                let Some(DslValue::String(text))=property(fragment,"dslText")else{return Err(fault(refused()));};
+                if text.len()>MAX_BYTES{return Err(fault("drawing.clipboard.too-large"));}
+                self.texts.push(std::mem::take(text));
+                if let Some(DslValue::Array(more))=property(fragment,"dslTexts"){for value in more{let DslValue::String(text)=value else{return Err(fault(refused()));};self.texts.push(std::mem::take(text));}}
+                if self.texts.len()>MAX_NODES||self.texts.iter().map(String::len).sum::<usize>()>MAX_BYTES{return Err(fault("drawing.clipboard.too-large"));}
+                if !self.texts.iter().all(|text|svg::is_svg(text)){return Err(fault("drawing.clipboard.unsupported-drawing-clipboard-schema"));}
+                self.phase=7;return Ok(());
+            }
+            if fragment.get("schema").and_then(DslValue::as_str)!=Some(SCHEMA){return Err(fault("drawing.clipboard.unsupported-drawing-clipboard-schema"));}
             let media=fragment.get("mediaType").ok_or_else(||fault(refused()))?;
-            if media.get("class").and_then(DslValue::as_str)!=Some("twoD")||media.get("form").and_then(DslValue::as_str)!=Some("design"){return Err(fault("Incompatible drawing clipboard media / Unpassender Medientyp der Zwischenablage"));}
-            let Some(DslValue::String(text))=property(fragment,"dslText")else{return Err(fault(refused()));};if text.len()>MAX_BYTES{return Err(fault("Drawing clipboard exceeds its declared byte capacity / Zeichnungszwischenablage überschreitet die zugelassene Größe"));}workspace.text=std::mem::take(text);
+            if media.get("class").and_then(DslValue::as_str)!=Some("twoD")||media.get("form").and_then(DslValue::as_str)!=Some("design"){return Err(fault("drawing.clipboard.incompatible-drawing-clipboard-media"));}
+            let Some(DslValue::String(text))=property(fragment,"dslText")else{return Err(fault(refused()));};if text.len()>MAX_BYTES{return Err(fault("drawing.clipboard.too-large"));}workspace.text=std::mem::take(text);
             workspace.parser=Some(semio_framework_pack_json::JsonGrammarCursor::new(semio_framework_pack_json::JsonMemberPolicy::Reject));self.phase=5;
         }else{
-            let Some(ArtifactReservedToolInput::Action{interaction,..})=workspace.input.as_ref()else{return Err(fault(refused()));};let selection=interaction.get().selection.get(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_DOMAIN).ok_or_else(||fault("Nothing is selected / Nichts ist ausgewählt"))?;
-            if selection.ids.len()>MAX_NODES{return Err(fault(refused()));}if selection.ids.is_empty(){return Err(fault("Nothing is selected / Nichts ist ausgewählt"));}
+            let Some(ArtifactReservedToolInput::Action{interaction,..})=workspace.input.as_ref()else{return Err(fault(refused()));};let selection=interaction.get().selection.get(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_DOMAIN).ok_or_else(||fault("drawing.clipboard.nothing-selected"))?;
+            if selection.ids.len()>MAX_NODES{return Err(fault(refused()));}if selection.ids.is_empty(){return Err(fault("drawing.clipboard.nothing-selected"));}
             initial_vec(&mut workspace.roots,MAX_NODES,&mut workspace.buffer_admitted,cx)?;initial_vec(&mut workspace.assets,MAX_NODES,&mut workspace.buffer_admitted,cx)?;initial_vec(&mut workspace.selected,selection.ids.len(),&mut workspace.buffer_admitted,cx)?;initial_vec(&mut workspace.retired_ids,MAX_NODES*2,&mut workspace.buffer_admitted,cx)?;
             workspace.packet=Some(DrawingClipboard{schema:copy_identity(SCHEMA,&mut workspace.buffer_admitted,cx)?,roots:Vec::new(),selected:Vec::new(),assets:Default::default()});self.phase=12;self.at=0;
         }
@@ -162,7 +176,7 @@ impl DrawingClipboardJob{
         Ok(true)
     }
     fn advance(&mut self,request:&mut ArtifactReservedToolJobRequest<App>,cx:&mut StepContext<'_>)->Result<bool,semio_framework::Fault>{
-        if self.phase==0{self.prepare(request,cx)?;return Ok(false);}
+        if self.phase==0{self.prepare(request,cx)?;if self.order.is_some()&&self.owner.as_ref().is_some_and(|owner|owner.parent.is_none()){self.resume=self.phase;self.phase=28;}return Ok(false);}
         let workspace=self.owner.as_mut().ok_or_else(||fault("Clipboard owner is closing"))?;
         match self.phase{
             1=>{
@@ -176,7 +190,7 @@ impl DrawingClipboardJob{
                 let node=DrawingLayerLocator::node_at(source_doc!(workspace),address).ok_or_else(||fault(refused()))?;
                 if !self.entered{
                     let id=&layer_base(node).id;let id=identity_text(id,&mut self.scratch)?;if workspace.visited.insert_key(&id)?&&workspace.visited.len()>MAX_NODES{return Err(fault(refused()));}
-                    let asset=match node{DrawingLayerNode::Image(value)=>Some(&value.image_key),DrawingLayerNode::Trace(value)=>Some(&value.source_key),_=>None};if let Some(asset)=asset{let id=identity_text(asset,&mut self.scratch)?;if !workspace.assets.iter().any(|value|value==id){if workspace.assets.len()==MAX_NODES{return Err(fault(refused()));}workspace.assets.push(copy_identity(id,&mut workspace.buffer_admitted,cx)?);}}
+                    for asset in semio_s_artifact_draw_drawing_model::layer_assets(node){let id=identity_text(asset,&mut self.scratch)?;if !workspace.assets.iter().any(|value|value==id){if workspace.assets.len()==MAX_NODES{return Err(fault(refused()));}workspace.assets.push(copy_identity(id,&mut workspace.buffer_admitted,cx)?);}}
                     self.entered=true;self.reference=0;self.children[self.depth]=0;return Ok(false);
                 }else if let DrawingLayerNode::Boolean(boolean)=node{
                     if boolean.children.len()>MAX_NODES{return Err(fault(refused()));}if let Some(id)=boolean.children.get(self.reference){let id=identity_text(id,&mut self.scratch)?;if !workspace.roots.iter().any(|value|value==id){if workspace.roots.len()==MAX_NODES{return Err(fault(refused()));}workspace.roots.push(copy_identity(id,&mut workspace.buffer_admitted,cx)?);}self.reference+=1;return Ok(false);}
@@ -198,7 +212,7 @@ impl DrawingClipboardJob{
             3=>{
                 cx.set_stage("clipboard-asset-copy");
                 if self.at==workspace.assets.len(){let packet=workspace.packet.take().unwrap();workspace.encoder=Some(semio_framework_pack_json::JsonWriteCursor::new(encode::ClipboardJsonSource{packet}));self.phase=4;return Ok(false);}
-                let id=&workspace.assets[self.at];if self.located_asset.is_none(){let Some((key,_))=source_doc!(workspace).assets.entry_at(self.asset_search)else{return Err(fault("Copied image asset no longer exists / Kopierte Bildressource ist nicht mehr vorhanden"));};let index=self.asset_search;self.asset_search+=1;if key.len()==id.len()&&key==id.as_str(){self.located_asset=Some(index);}return Ok(false);}let located=self.located_asset.unwrap();source_doc!(workspace).assets.entry_at(located).ok_or_else(||fault(refused()))?;let asset_ref=workspace.source.as_ref().unwrap().borrow().project(2,move|snapshot|snapshot.assets.entry_at(located).expect("sealed clipboard asset remains addressable").1);let asset=asset_ref.get();if self.asset_clone.is_none(){self.admitted_bytes=self.admitted_bytes.checked_add(asset.samples.allocated_bytes()).and_then(|bytes|bytes.checked_add(size_of::<DrawingImageAsset>()+id.len())).filter(|bytes|*bytes<=COPY_NATIVE_BYTES).ok_or_else(||fault(refused()))?;}
+                let id=&workspace.assets[self.at];if self.located_asset.is_none(){let Some((key,_))=source_doc!(workspace).assets.entry_at(self.asset_search)else{return Err(fault("drawing.clipboard.copied-image-asset-no-longer-exists"));};let index=self.asset_search;self.asset_search+=1;if key.len()==id.len()&&key==id.as_str(){self.located_asset=Some(index);}return Ok(false);}let located=self.located_asset.unwrap();source_doc!(workspace).assets.entry_at(located).ok_or_else(||fault(refused()))?;let asset_ref=workspace.source.as_ref().unwrap().borrow().project(2,move|snapshot|snapshot.assets.entry_at(located).expect("sealed clipboard asset remains addressable").1);let asset=asset_ref.get();if self.asset_clone.is_none(){self.admitted_bytes=self.admitted_bytes.checked_add(asset.samples.allocated_bytes()).and_then(|bytes|bytes.checked_add(size_of::<DrawingImageAsset>()+id.len())).filter(|bytes|*bytes<=COPY_NATIVE_BYTES).ok_or_else(||fault(refused()))?;}
                 if workspace.pending_asset.is_none(){let copier=self.asset_clone.get_or_insert_with(Clone::new);if !copier.step(asset_ref,cx).map_err(fault)?{return Ok(false);}let key=copy_identity(id,&mut workspace.buffer_admitted,cx)?;let asset=copier.take().ok_or_else(||fault(refused()))?;workspace.pending_asset=Some((key,asset));}let mut accepted=|_|!cx.is_cancelled();let mut control=NativeDecodeControl::new(MAX_NATIVE_BYTES.checked_sub(workspace.buffer_admitted).ok_or_else(||fault(refused()))?,&mut accepted);let result=workspace.packet.as_mut().unwrap().assets.append_candidate_step(&mut workspace.pending_asset,&mut self.asset_append,&mut control);workspace.buffer_admitted=workspace.buffer_admitted.checked_add(control.owned_bytes()).ok_or_else(||fault(refused()))?;if !result.map_err(fault)?{return Ok(false);}self.asset_clone=None;self.asset_search=0;self.located_asset=None;self.at+=1;
             },
             4=>{
@@ -250,10 +264,26 @@ impl DrawingClipboardJob{
                     self.phase=29;
                 }
             },
+            7=>{
+                cx.set_stage("clipboard-svg");
+                let index=self.documents.len();
+                let Some(job)=self.svg.as_mut()else{let base={use std::fmt::Write;let mut base=format!("{:.64}",request.authoring_seed);for byte in request.canonical_base_revision{write!(&mut base,"{byte:02x}").map_err(fault)?;}base};let root=fresh_identity(DrawingIdentityKind::Layer,&source_doc!(workspace).id,&base,index,&mut self.material,&mut self.mapped,cx)?.to_owned();self.svg=Some(Box::new(SvgImportJob::rooted(&self.texts[index],"paste",&root).map_err(fault)?));return Ok(false);};
+                if !job.step(svg::STEP_BUDGET).map_err(fault)?.done{return Ok(false);}
+                for(kind,count)in job.dropped(){*self.dropped.entry(*kind).or_insert(0)+=count;}
+                self.documents.push(job.take().map_err(fault)?);self.svg=None;
+                if self.documents.len()<self.texts.len(){return Ok(false);}
+                let german=request.ui_axes.is_some_and(|(locale,_)|locale==semio_ui_locale::Locale::De);
+                let(paste,merged)=svg::plan(&self.documents)?;
+                self.notice=[svg_import_notice(&self.dropped,german),svg::merged_notice(merged,german)].into_iter().filter(|part|!part.is_empty()).collect::<Vec<_>>().join(" ");
+                self.documents.clear();self.texts.clear();
+                match paste{svg::SvgPaste::Packet(packet)=>workspace.packet=Some(packet),svg::SvgPaste::Bulk(bulk)=>self.bulk=Some(bulk)}
+                self.phase=29;
+            },
             8=>{self.phase=37;self.at=0;}
             37=>{
                 cx.set_stage("clipboard-publication-admission");
                 if request.tool_id!="paste"{initial_vec(&mut workspace.effects,1,&mut workspace.buffer_admitted,cx)?;workspace.fragment=Some(ClipboardFragment{schema:String::new(),media_type:media_type(),dsl_text:String::new(),pack_bytes:None,source_app:String::new(),label:String::new()});}
+                if request.tool_id=="paste"&&!self.notice.is_empty(){initial_vec(&mut workspace.effects,1,&mut workspace.buffer_admitted,cx)?;}
                 if request.tool_id!="copy"{initial_vec(&mut workspace.interaction_writes,1,&mut workspace.buffer_admitted,cx)?;initial_vec(&mut workspace.interaction_targets,if request.tool_id=="paste"{workspace.selected.len()}else{0},&mut workspace.buffer_admitted,cx)?;}
                 self.phase=38;self.at=0;
             },
@@ -264,7 +294,25 @@ impl DrawingClipboardJob{
             39=>{
                 cx.set_stage("clipboard-selection-publication");
                 if request.tool_id=="paste"&&self.at<workspace.selected.len(){let granularity=copy_identity(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_GRANULARITY,&mut workspace.buffer_admitted,cx)?;let id=std::mem::take(&mut workspace.selected[self.at]);workspace.interaction_targets.push(protocol::InteractionTarget{granularity,id});self.at+=1;return Ok(false);}
-                if request.tool_id!="copy"{let domain=copy_identity(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_DOMAIN,&mut workspace.buffer_admitted,cx)?;workspace.interaction_writes.push(semio_plugin::InteractionWrite{domain,targets:std::mem::take(&mut workspace.interaction_targets),merge:protocol::MergeMode::Replace});}return Ok(true);
+                if request.tool_id!="copy"{let domain=copy_identity(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_DOMAIN,&mut workspace.buffer_admitted,cx)?;workspace.interaction_writes.push(semio_plugin::InteractionWrite{domain,targets:std::mem::take(&mut workspace.interaction_targets),merge:protocol::MergeMode::Replace});}if !self.notice.is_empty(){workspace.effects.push(Effect::Notify{message:std::mem::take(&mut self.notice)});}return Ok(true);
+            },
+            28=>{
+                cx.set_stage("clipboard-stack");
+                let front=self.order==Some(true);
+                let next=if source_doc!(workspace).layers.is_empty(){None}else{self.tree.get_or_insert_with(||TreeCursor::new(DrawingLayerAddress{length:1,indices:[0;64]},true)).step(source_doc!(workspace))?};
+                if let Some(address)=next{
+                    let node=DrawingLayerLocator::node_at(source_doc!(workspace),address).ok_or_else(||fault(refused()))?;
+                    let Some(ArtifactReservedToolInput::Action{interaction,..})=workspace.input.as_ref()else{return Err(fault(refused()));};
+                    let id=identity_text(&layer_base(node).id,&mut self.scratch)?;
+                    if interaction.get().selection.get(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_DOMAIN).is_some_and(|selection|selection.ids.iter().any(|selected|selected==id))&&stack_prefers(self.stacked.as_ref().map(|best|&best.indices[..best.length]),&address.indices[..address.length],front){self.stacked=Some(address);}
+                    return Ok(false);
+                }
+                self.tree=None;
+                if let Some(address)=self.stacked.take(){
+                    self.stack=Some(address.indices[address.length-1]+usize::from(front));
+                    if address.length>1{let group=DrawingLayerLocator::node_at(source_doc!(workspace),DrawingLayerAddress{length:address.length-1,..address}).ok_or_else(||fault(refused()))?;let id=identity_text(&layer_base(group).id,&mut self.scratch)?;workspace.parent=Some(copy_identity(id,&mut workspace.buffer_admitted,cx)?);}
+                }else{self.stack=(!front).then_some(0);}
+                self.phase=self.resume;
             },
             29=>{
                 cx.set_stage("clipboard-destination");
@@ -272,12 +320,14 @@ impl DrawingClipboardJob{
                 if let Some(parent)=workspace.parent.as_ref(){
                     if self.locator.is_none(){replace_native(&mut workspace.target,parent,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;self.locator=Some(DrawingLayerLocator::new());}
                     let locator=self.locator.as_mut().unwrap();if !locator.step(source_doc!(workspace),&workspace.target,cx).map_err(fault)?{return Ok(false);}
-                    let address=locator.found().ok_or_else(||fault("Paste destination no longer exists / Zielgruppe existiert nicht mehr"))?;
-                    let Some(DrawingLayerNode::Group(group))=DrawingLayerLocator::node_at(source_doc!(workspace),address)else{return Err(fault("Paste destination must be a group / Einfügeziel muss eine Gruppe sein"));};
+                    let address=locator.found().ok_or_else(||fault("drawing.clipboard.paste-target-gone"))?;
+                    let Some(DrawingLayerNode::Group(group))=DrawingLayerLocator::node_at(source_doc!(workspace),address)else{return Err(fault("drawing.clipboard.paste-target-kind"));};
                     self.insertion=group.children.len();
-                    for depth in 1..=address.length{let node=DrawingLayerLocator::node_at(source_doc!(workspace),DrawingLayerAddress{length:depth,..address}).ok_or_else(||fault(refused()))?;if layer_base(node).locked{return Err(fault("Unlock the destination group before pasting / Zielgruppe vor dem Einfügen entsperren"));}}
+                    for depth in 1..=address.length{let node=DrawingLayerLocator::node_at(source_doc!(workspace),DrawingLayerAddress{length:depth,..address}).ok_or_else(||fault(refused()))?;if layer_base(node).locked{return Err(fault("drawing.clipboard.paste-target-locked"));}}
                     self.destination=world_at(source_doc!(workspace),address)?;self.inverse=invert(self.destination).map_err(fault)?;self.locator=None;
                 }else{self.insertion=source_doc!(workspace).layers.len();}
+                if let Some(index)=self.stack{self.insertion=index;}
+                if let Some(bulk)=self.bulk.as_ref(){initial_vec(&mut workspace.selected,bulk.selected.len(),&mut workspace.buffer_admitted,cx)?;initial_vec(&mut workspace.mutations,bulk.assets.len()+bulk.layers.len(),&mut workspace.buffer_admitted,cx)?;self.phase=41;return Ok(false);}
                 let packet=workspace.packet.as_ref().unwrap();if packet.schema!=SCHEMA||packet.roots.is_empty()||packet.roots.len()>MAX_NODES||packet.selected.is_empty()||packet.selected.len()>MAX_NODES||packet.assets.len()>MAX_NODES{return Err(fault(refused()));}
                 initial_vec(&mut workspace.roots,MAX_NODES,&mut workspace.buffer_admitted,cx)?;initial_vec(&mut workspace.selected,packet.selected.len(),&mut workspace.buffer_admitted,cx)?;initial_vec(&mut workspace.mutations,packet.assets.len()+packet.roots.len(),&mut workspace.buffer_admitted,cx)?;
                 self.tree=Some(TreeCursor::new(DrawingLayerAddress{length:1,indices:[0;64]},true));self.phase=30;self.at=0;
@@ -288,7 +338,7 @@ impl DrawingClipboardJob{
                 let Some(address)=self.tree.as_mut().unwrap().packet(packet)?else{self.tree=None;initial_vec(&mut workspace.cycle_stack,workspace.roots.len(),&mut workspace.buffer_admitted,cx)?;self.phase=40;self.at=0;return Ok(false);};
                 let node=packet_node(packet,address).ok_or_else(||fault(refused()))?;let base=layer_base(node);
                 if base.id.is_empty()||base.id.len()>MAX_ID_BYTES||workspace.roots.len()==MAX_NODES||!semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix(&base.transform).iter().all(|value|value.is_finite()){return Err(fault(refused()));}
-                let id=identity_text(&base.id,&mut self.scratch)?;if workspace.addresses.contains_key(&id){return Err(fault("Clipboard identities must be unique / Zwischenablagekennungen müssen eindeutig sein"));}workspace.addresses.insert(&id,address)?;workspace.roots.push(copy_identity(id,&mut workspace.buffer_admitted,cx)?);
+                let id=identity_text(&base.id,&mut self.scratch)?;if workspace.addresses.contains_key(&id){return Err(fault("drawing.clipboard.clipboard-identities-must-be-unique"));}workspace.addresses.insert(&id,address)?;workspace.roots.push(copy_identity(id,&mut workspace.buffer_admitted,cx)?);
             },
             31=>{
                 cx.set_stage("clipboard-fresh-identities");
@@ -304,8 +354,8 @@ impl DrawingClipboardJob{
                 let packet=workspace.packet.as_ref().unwrap();
                 if workspace.cycle_stack.is_empty(){if self.at==workspace.roots.len(){self.phase=31;self.at=0;return Ok(false);}let id=&workspace.roots[self.at];self.at+=1;if workspace.cycle_done.contains(id){return Ok(false);}workspace.cycle_active.insert_key(id)?;workspace.cycle_stack.push((workspace.addresses[id],0));return Ok(false);}
                 let (address,edge)=*workspace.cycle_stack.last().unwrap();let node=packet_node(packet,address).ok_or_else(||fault(refused()))?;
-                let next=match node{DrawingLayerNode::Group(group)=>{if address.length==MAX_DEPTH&&!group.children.is_empty(){return Err(fault(refused()));}group.children.get(edge).map(|_|{let mut next=address;next.indices[next.length]=edge;next.length+=1;next})},DrawingLayerNode::Boolean(boolean)=>{if boolean.children.len()>MAX_NODES||!canonical_operation(&boolean.operation){return Err(fault(refused()));}if let Some(id)=boolean.children.get(edge){if id.is_empty()||id.len()>MAX_ID_BYTES{return Err(fault(refused()));}Some(*workspace.addresses.get(identity_text(id,&mut self.scratch)?).ok_or_else(||fault("Clipboard Boolean references must be included / Booleanreferenzen müssen in der Zwischenablage enthalten sein"))?)}else{None}},_=>None};
-                if let Some(next)=next{workspace.cycle_stack.last_mut().unwrap().1+=1;let id=identity_text(&layer_base(packet_node(packet,next).ok_or_else(||fault(refused()))?).id,&mut self.scratch)?;if workspace.cycle_active.contains(&id){return Err(fault("Clipboard Boolean dependencies contain a cycle / Booleanabhängigkeiten der Zwischenablage enthalten einen Zyklus"));}if workspace.cycle_done.contains(&id){return Ok(false);}if workspace.cycle_stack.len()==MAX_NODES{return Err(fault(refused()));}
+                let next=match node{DrawingLayerNode::Group(group)=>{if address.length==MAX_DEPTH&&!group.children.is_empty(){return Err(fault(refused()));}group.children.get(edge).map(|_|{let mut next=address;next.indices[next.length]=edge;next.length+=1;next})},DrawingLayerNode::Boolean(boolean)=>{if boolean.children.len()>MAX_NODES||!canonical_operation(&boolean.operation){return Err(fault(refused()));}if let Some(id)=boolean.children.get(edge){if id.is_empty()||id.len()>MAX_ID_BYTES{return Err(fault(refused()));}Some(*workspace.addresses.get(identity_text(id,&mut self.scratch)?).ok_or_else(||fault("drawing.clipboard.boolean-references"))?)}else{None}},_=>None};
+                if let Some(next)=next{workspace.cycle_stack.last_mut().unwrap().1+=1;let id=identity_text(&layer_base(packet_node(packet,next).ok_or_else(||fault(refused()))?).id,&mut self.scratch)?;if workspace.cycle_active.contains(&id){return Err(fault("drawing.clipboard.boolean-cycle"));}if workspace.cycle_done.contains(&id){return Ok(false);}if workspace.cycle_stack.len()==MAX_NODES{return Err(fault(refused()));}
                     if workspace.cycle_stack.len()==workspace.cycle_stack.capacity(){return Err(fault(refused()));}
                     workspace.cycle_active.insert_key(&id)?;workspace.cycle_stack.push((next,0));
                 }else{let id=identity_text(&layer_base(node).id,&mut self.scratch)?;workspace.cycle_active.remove(&id);workspace.cycle_done.insert_key(&id)?;workspace.cycle_stack.pop();}
@@ -313,7 +363,7 @@ impl DrawingClipboardJob{
             33=>{
                 cx.set_stage("clipboard-asset-identities");
                 let packet=workspace.packet.as_ref().unwrap();let Some((id,asset))=packet.assets.entry_at(self.at)else{self.tree=Some(TreeCursor::new(DrawingLayerAddress{length:1,indices:[0;64]},true));self.source_root=None;self.phase=32;self.at=0;return Ok(false);};
-                if id.is_empty()||id.len()>MAX_ID_BYTES||asset.width==0||asset.height==0||(asset.width as usize).checked_mul(asset.height as usize)!=Some(asset.samples.len()){return Err(fault("Clipboard image dimensions and samples are invalid / Bildmaße und Bilddaten der Zwischenablage sind ungültig"));}
+                if id.is_empty()||id.len()>MAX_ID_BYTES||asset.width==0||asset.height==0||(asset.width as usize).checked_mul(asset.height as usize)!=Some(asset.samples.len()){return Err(fault("drawing.clipboard.image-invalid"));}
                 let mapped=fresh_identity(DrawingIdentityKind::ImageAsset,&source_doc!(workspace).id,id,self.ordinal,&mut self.material,&mut self.mapped,cx)?;
                 if let Some((key,_))=source_doc!(workspace).assets.entry_at(self.asset_search){self.asset_search+=1;if key.len()==mapped.len()&&key==mapped{self.ordinal=self.ordinal.checked_add(1).ok_or_else(||fault(refused()))?;self.asset_search=0;}return Ok(false);}if workspace.asset_identities.values().any(|value|value==mapped){self.ordinal=self.ordinal.checked_add(1).ok_or_else(||fault(refused()))?;self.asset_search=0;return Ok(false);}
                 workspace.asset_identities.insert_text(id,&mapped)?;self.ordinal=0;self.asset_search=0;self.at+=1;
@@ -322,13 +372,16 @@ impl DrawingClipboardJob{
                 cx.set_stage("clipboard-reference-remap");
                 let packet=workspace.packet.as_mut().unwrap();
                 if self.source_root.is_none(){let Some(address)=self.tree.as_mut().unwrap().packet(packet)?else{self.tree=None;self.phase=36;self.at=0;return Ok(false);};self.source_root=Some(address);self.reference=0;let node=packet_node_mut(packet,address).ok_or_else(||fault(refused()))?;let id=identity_text(&layer_base(node).id,&mut self.scratch)?;let mapped=workspace.identities.get(id).ok_or_else(||fault(refused()))?;replace_native(&mut layer_base_mut(node).id,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;
-                    match node{DrawingLayerNode::Image(image)=>{let id=identity_text(&image.image_key,&mut self.scratch)?;let mapped=workspace.asset_identities.get(id).ok_or_else(||fault("Clipboard image asset is missing / Bilddaten der Zwischenablage fehlen"))?;replace_native(&mut image.image_key,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;},DrawingLayerNode::Trace(trace)=>{let id=identity_text(&trace.source_key,&mut self.scratch)?;let mapped=workspace.asset_identities.get(id).ok_or_else(||fault("Clipboard image asset is missing / Bilddaten der Zwischenablage fehlen"))?;replace_native(&mut trace.source_key,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;},DrawingLayerNode::Boolean(boolean)=>{if !canonical_operation(&boolean.operation)||boolean.children.len()>MAX_NODES{return Err(fault("Unsupported clipboard Boolean operation / Unbekannte Booleanoperation der Zwischenablage"));}},_=>{}}return Ok(false);}
-                if let Some(DrawingLayerNode::Boolean(boolean))=packet_node_mut(packet,self.source_root.unwrap()){if let Some(id)=boolean.children.get_mut(self.reference){if id.is_empty()||id.len()>MAX_ID_BYTES{return Err(fault(refused()));}let original=identity_text(id,&mut self.scratch)?;let mapped=workspace.identities.get(original).ok_or_else(||fault("Clipboard Boolean references must be included / Booleanreferenzen müssen in der Zwischenablage enthalten sein"))?;replace_native(id,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;self.reference+=1;return Ok(false);}}
+                    let attributes=&mut layer_base_mut(node).attributes;for paint in [attributes.fill.as_mut(),attributes.stroke.as_mut().and_then(|stroke|stroke.paint.as_mut())].into_iter().flatten(){if let semio_s_artifact_draw_drawing_model::FillStyle::Pattern{asset,..}=paint{let id=identity_text(asset,&mut self.scratch)?;let mapped=workspace.asset_identities.get(id).ok_or_else(||fault("drawing.clipboard.clipboard-image-asset-is-missing"))?;replace_native(asset,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;}}
+                    if let Some(source)=attributes.compositing.as_mut().and_then(|compositing|compositing.mask.as_mut()).and_then(|mask|mask.source.as_mut()){let id=identity_text(source,&mut self.scratch)?;if let Some(mapped)=workspace.identities.get(id){replace_native(source,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;}}
+                    if let DrawingLayerNode::Text(text)=node{if let Some(path)=&mut text.path{let id=identity_text(&path.layer_id,&mut self.scratch)?;if let Some(mapped)=workspace.identities.get(id){replace_native(&mut path.layer_id,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;}}}
+                    match node{DrawingLayerNode::Image(image)=>{let id=identity_text(&image.image_key,&mut self.scratch)?;let mapped=workspace.asset_identities.get(id).ok_or_else(||fault("drawing.clipboard.clipboard-image-asset-is-missing"))?;replace_native(&mut image.image_key,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;},DrawingLayerNode::Trace(trace)=>{let id=identity_text(&trace.source_key,&mut self.scratch)?;let mapped=workspace.asset_identities.get(id).ok_or_else(||fault("drawing.clipboard.clipboard-image-asset-is-missing"))?;replace_native(&mut trace.source_key,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;},DrawingLayerNode::Boolean(boolean)=>{if !canonical_operation(&boolean.operation)||boolean.children.len()>MAX_NODES{return Err(fault("drawing.clipboard.boolean-operation"));}},_=>{}}return Ok(false);}
+                if let Some(DrawingLayerNode::Boolean(boolean))=packet_node_mut(packet,self.source_root.unwrap()){if let Some(id)=boolean.children.get_mut(self.reference){if id.is_empty()||id.len()>MAX_ID_BYTES{return Err(fault(refused()));}let original=identity_text(id,&mut self.scratch)?;let mapped=workspace.identities.get(original).ok_or_else(||fault("drawing.clipboard.boolean-references"))?;replace_native(id,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;self.reference+=1;return Ok(false);}}
                 self.source_root=None;
             },
             36=>{
                 cx.set_stage("clipboard-selection-remap");
-                let packet=workspace.packet.as_ref().unwrap();if let Some(id)=packet.selected.get(self.at){if !workspace.visited.insert_key(id)?{return Err(fault("Clipboard selection must be unique / Zwischenablageauswahl muss eindeutig sein"));}let mapped=workspace.identities.get(id).ok_or_else(||fault("Clipboard selection is incomplete / Zwischenablageauswahl ist unvollständig"))?;workspace.selected.push(copy_identity(mapped,&mut workspace.buffer_admitted,cx)?);self.at+=1;}else{self.phase=34;}
+                let packet=workspace.packet.as_ref().unwrap();if let Some(id)=packet.selected.get(self.at){if !workspace.visited.insert_key(id)?{return Err(fault("drawing.clipboard.clipboard-selection-must-be-unique"));}let mapped=workspace.identities.get(id).ok_or_else(||fault("drawing.clipboard.clipboard-selection-is-incomplete"))?;workspace.selected.push(copy_identity(mapped,&mut workspace.buffer_admitted,cx)?);self.at+=1;}else{self.phase=34;}
             },
             34=>{
                 cx.set_stage("clipboard-placement");
@@ -339,7 +392,7 @@ impl DrawingClipboardJob{
                 }
 
                 let [left,top,right,bottom]=bounds.unwrap_or([0.0;4]);let anchor=match self.placement.anchor{PasteAnchor::Original=>[0.0,0.0],PasteAnchor::Middle=>[(left+right)/2.0,(top+bottom)/2.0],PasteAnchor::Centroid=>centroid,PasteAnchor::BottomLeft=>[left,bottom],PasteAnchor::BottomRight=>[right,bottom],PasteAnchor::TopLeft=>[left,top],PasteAnchor::TopRight=>[right,top]};
-                self.offset=self.placement.position.map(|position|[position[0]-anchor[0],position[1]-anchor[1]]).unwrap_or([16.0,16.0]);if !self.offset.iter().all(|value|value.is_finite()){return Err(fault("Paste placement must be finite / Einfügeposition muss endlich sein"));}self.phase=35;self.at=0;
+                self.offset=self.placement.position.map(|position|[position[0]-anchor[0],position[1]-anchor[1]]).unwrap_or([16.0,16.0]);if !self.offset.iter().all(|value|value.is_finite()){return Err(fault("drawing.clipboard.paste-placement"));}self.phase=35;self.at=0;
             },
             35=>{
                 cx.set_stage("clipboard-mutation-plan");
@@ -347,12 +400,32 @@ impl DrawingClipboardJob{
                 if let Some((id,_))=packet.assets.entry_at(self.at){let mapped=workspace.asset_identities.get(id).ok_or_else(||fault(refused()))?;replace_native(&mut workspace.target,mapped,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;let asset=std::mem::replace(packet.assets.entry_at_mut(self.at).ok_or_else(||fault(refused()))?.1,DrawingImageAsset{width:0,height:0,samples:Default::default()});workspace.mutations.push(DrawingMutation::ImportImageAsset(semio_s_artifact_draw_drawing_structure::import_image_asset::mutation::ImportImageAsset{asset_id:std::mem::take(&mut workspace.target),asset}));self.at+=1;return Ok(false);}
                 if let Some(node)=packet.roots.last(){let local=semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix(&layer_base(node).transform);let translated=semio_s_artifact_draw_drawing_geometry::multiply([1.0,0.0,0.0,1.0,self.offset[0],self.offset[1]],local);let mut matrix=semio_s_artifact_draw_drawing_geometry::multiply(self.inverse,translated);if matches!(node,DrawingLayerNode::Boolean(_)){matrix=semio_s_artifact_draw_drawing_geometry::multiply(matrix,self.destination);}if !matrix.iter().all(|value|value.is_finite()){return Err(fault(refused()));}workspace.buffer_admitted=workspace.buffer_admitted.checked_add(size_of::<DrawingLayerNode>()).filter(|bytes|*bytes<=MAX_NATIVE_BYTES).ok_or_else(||fault(refused()))?;let parent_id=if let Some(parent)=workspace.parent.as_ref(){replace_native(&mut workspace.target,parent,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;Some(std::mem::take(&mut workspace.target))}else{None};let mut node=packet.roots.pop().unwrap();layer_base_mut(&mut node).transform=semio_s_artifact_draw_drawing_model::affine::drawing_matrix_to_transform(matrix);workspace.mutations.push(semio_s_artifact_draw_drawing_structure::create_layer::mutation::create_layer(parent_id,Some(self.insertion),node));return Ok(false);}self.phase=8;
             },
+            41=>{
+                cx.set_stage("clipboard-svg-chunks");
+                let bulk=self.bulk.as_mut().ok_or_else(||fault(refused()))?;
+                if let Some(id)=bulk.selected.pop_front(){workspace.selected.push(copy_identity(&id,&mut workspace.buffer_admitted,cx)?);return Ok(false);}
+                if let Some((id,asset))=bulk.assets.pop_front(){workspace.mutations.push(DrawingMutation::ImportImageAsset(semio_s_artifact_draw_drawing_structure::import_image_asset::mutation::ImportImageAsset{asset_id:id.as_str().into(),asset}));return Ok(false);}
+                let Some((parent,at,mut node))=bulk.layers.pop_front()else{self.bulk=None;self.phase=8;return Ok(false);};
+                workspace.buffer_admitted=workspace.buffer_admitted.checked_add(size_of::<DrawingLayerNode>()).filter(|bytes|*bytes<=MAX_NATIVE_BYTES).ok_or_else(||fault(refused()))?;
+                let (parent_id,at)=match parent{
+                    Some(parent)=>(Some(parent.as_str().into()),at),
+                    None=>{
+                        let [width,height]=bulk.size;let anchor=match self.placement.anchor{PasteAnchor::Original=>[0.0,0.0],PasteAnchor::Middle|PasteAnchor::Centroid=>[width/2.0,height/2.0],PasteAnchor::BottomLeft=>[0.0,height],PasteAnchor::BottomRight=>[width,height],PasteAnchor::TopLeft=>[0.0,0.0],PasteAnchor::TopRight=>[width,0.0]};
+                        let offset=self.placement.position.map(|position|[position[0]-anchor[0],position[1]-anchor[1]]).unwrap_or([16.0,16.0]);if !offset.iter().all(|value|value.is_finite()){return Err(fault("drawing.clipboard.paste-placement"));}
+                        let local=semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix(&layer_base(&node).transform);let matrix=semio_s_artifact_draw_drawing_geometry::multiply(self.inverse,semio_s_artifact_draw_drawing_geometry::multiply([1.0,0.0,0.0,1.0,offset[0],offset[1]],local));if !matrix.iter().all(|value|value.is_finite()){return Err(fault(refused()));}
+                        layer_base_mut(&mut node).transform=semio_s_artifact_draw_drawing_model::affine::drawing_matrix_to_transform(matrix);
+                        let parent_id=if let Some(parent)=workspace.parent.as_ref(){replace_native(&mut workspace.target,parent,&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;Some(std::mem::take(&mut workspace.target))}else{None};
+                        (parent_id,self.insertion+at)
+                    }
+                };
+                workspace.mutations.push(semio_s_artifact_draw_drawing_structure::create_layer::mutation::create_layer(parent_id,Some(at),node));
+            },
             20=>{
                 cx.set_stage("clipboard-cut-locks");
                 if workspace.mutations.capacity()==0{initial_vec(&mut workspace.mutations,workspace.selected.len(),&mut workspace.buffer_admitted,cx)?;}
                 if self.at==workspace.selected.len(){self.tree=if source_doc!(workspace).layers.is_empty(){None}else{let mut address=DrawingLayerAddress{length:1,indices:[0;64]};address.indices[0]=0;Some(TreeCursor::new(address,true))};self.source_root=None;self.phase=21;return Ok(false);}
-                if self.tree.is_none(){let address=workspace.addresses[&workspace.selected[self.at]];for depth in 1..=address.length{let ancestor=DrawingLayerLocator::node_at(source_doc!(workspace),DrawingLayerAddress{length:depth,..address}).ok_or_else(||fault(refused()))?;if layer_base(ancestor).locked{return Err(fault("Unlock selected layers before cutting / Ausgewählte Ebenen vor dem Ausschneiden entsperren"));}}self.tree=Some(TreeCursor::new(address,false));}
-                if let Some(address)=self.tree.as_mut().unwrap().step(source_doc!(workspace))?{let node=DrawingLayerLocator::node_at(source_doc!(workspace),address).ok_or_else(||fault(refused()))?;let base=layer_base(node);if base.locked{return Err(fault("Unlock selected descendants before cutting / Ausgewählte Unterebenen vor dem Ausschneiden entsperren"));}if base.id.is_empty()||base.id.len()>MAX_ID_BYTES{return Err(fault(refused()));}workspace.removed.insert_key(identity_text(&base.id,&mut self.scratch)?)?;}
+                if self.tree.is_none(){let address=workspace.addresses[&workspace.selected[self.at]];for depth in 1..=address.length{let ancestor=DrawingLayerLocator::node_at(source_doc!(workspace),DrawingLayerAddress{length:depth,..address}).ok_or_else(||fault(refused()))?;if layer_base(ancestor).locked{return Err(fault("drawing.clipboard.unlock-selected-layers-before-cutting"));}}self.tree=Some(TreeCursor::new(address,false));}
+                if let Some(address)=self.tree.as_mut().unwrap().step(source_doc!(workspace))?{let node=DrawingLayerLocator::node_at(source_doc!(workspace),address).ok_or_else(||fault(refused()))?;let base=layer_base(node);if base.locked{return Err(fault("drawing.clipboard.unlock-selected-descendants-before-cutting"));}if base.id.is_empty()||base.id.len()>MAX_ID_BYTES{return Err(fault(refused()));}workspace.removed.insert_key(identity_text(&base.id,&mut self.scratch)?)?;}
                 else{replace_native(&mut workspace.target,&workspace.selected[self.at],&mut workspace.pending_native,&mut workspace.rejected_native,&mut workspace.retired_native,&mut workspace.buffer_admitted,cx)?;workspace.mutations.push(semio_s_artifact_draw_drawing_structure::delete_layer::mutation::delete_layer(std::mem::take(&mut workspace.target)));self.at+=1;self.tree=None;}
             },
             21=>{
@@ -360,7 +433,7 @@ impl DrawingClipboardJob{
                 if self.source_root.is_none(){let Some(tree)=self.tree.as_mut()else{self.phase=8;return Ok(false);};let Some(address)=tree.step(source_doc!(workspace))?else{self.tree=None;self.phase=8;return Ok(false);};self.source_root=Some(address);self.reference=0;return Ok(false);}
                 let node=DrawingLayerLocator::node_at(source_doc!(workspace),self.source_root.unwrap()).ok_or_else(||fault(refused()))?;
                 let base=layer_base(node);if base.id.len()>MAX_ID_BYTES{return Err(fault(refused()));}
-                if base.id.is_empty()||base.id.len()>MAX_ID_BYTES||!workspace.removed.contains(identity_text(&base.id,&mut self.scratch)?){if let DrawingLayerNode::Boolean(boolean)=node{if let Some(id)=boolean.children.get(self.reference){if !id.is_empty()&&id.len()<=MAX_ID_BYTES&&workspace.removed.contains(identity_text(id,&mut self.scratch)?){return Err(fault("A Boolean outside the selection still uses these layers / Ein Boolean außerhalb der Auswahl verwendet diese Ebenen"));}self.reference+=1;return Ok(false);}}}
+                if base.id.is_empty()||base.id.len()>MAX_ID_BYTES||!workspace.removed.contains(identity_text(&base.id,&mut self.scratch)?){if let DrawingLayerNode::Boolean(boolean)=node{if let Some(id)=boolean.children.get(self.reference){if !id.is_empty()&&id.len()<=MAX_ID_BYTES&&workspace.removed.contains(identity_text(id,&mut self.scratch)?){return Err(fault("drawing.clipboard.cut-used"));}self.reference+=1;return Ok(false);}}}
                 self.source_root=None;
             },
             10|11=>{cx.set_stage("clipboard-normalize");let ids=if self.phase==10{&mut workspace.roots}else{&mut workspace.selected};if self.at==ids.len(){if self.phase==10{self.phase=11;self.at=0;}else{let packet=workspace.packet.as_mut().unwrap();initial_vec(&mut packet.roots,workspace.roots.len(),&mut workspace.buffer_admitted,cx)?;initial_vec(&mut packet.selected,workspace.selected.len(),&mut workspace.buffer_admitted,cx)?;self.phase=13;self.at=0;}self.normalize_other=0;return Ok(false);}if self.normalize_other==ids.len(){self.at+=1;self.normalize_other=0;return Ok(false);}let address=workspace.addresses[&ids[self.at]];let other=workspace.addresses[&ids[self.normalize_other]];if self.at!=self.normalize_other&&other.length<address.length&&address.indices[..other.length]==other.indices[..other.length]{workspace.retired_ids.push(ids.remove(self.at));self.normalize_other=0;}else{self.normalize_other+=1;}},
@@ -446,7 +519,7 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<App> for Drawi
         self.step_value(request,cx)
     }
     fn borrow_outcome<'a>(&'a self,descriptor:&'a JobOutcomeDescriptor)->Result<JobOutcomeView<'a>,ValueError>{self.outcomes.borrow_outcome(descriptor)}
-    fn begin_close(&mut self){self.closing=true;}
+    fn begin_close(&mut self){self.closing=true;self.svg=None;self.bulk=None;}
     fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
         self.demands(body)
     }

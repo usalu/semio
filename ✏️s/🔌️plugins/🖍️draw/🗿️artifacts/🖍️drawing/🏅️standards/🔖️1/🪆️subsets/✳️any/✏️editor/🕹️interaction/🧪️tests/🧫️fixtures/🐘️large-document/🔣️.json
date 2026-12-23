@@ -1,0 +1,11 @@
+{
+  "columns": 100,
+  "spacing": 12,
+  "edge": 8,
+  "targets": { "layers": 10000, "pointerMoveMs": 8, "frameMs": 16 },
+  "cases": [
+    { "layers": 1000, "anchors": 4000, "segments": 5000, "lastBounds": [1188, 108, 1196, 116] },
+    { "layers": 10000, "anchors": 40000, "segments": 50000, "lastBounds": [1188, 1188, 1196, 1196] },
+    { "layers": 50000, "anchors": 200000, "segments": 250000, "lastBounds": [1188, 5988, 1196, 5996] }
+  ]
+}

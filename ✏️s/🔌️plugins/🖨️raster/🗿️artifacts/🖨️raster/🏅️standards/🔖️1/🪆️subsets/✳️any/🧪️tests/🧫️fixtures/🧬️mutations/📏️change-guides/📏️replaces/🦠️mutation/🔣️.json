@@ -1,0 +1,14 @@
+{
+  "mutation": "changeGuides",
+  "expected": [],
+  "guides": [
+    {
+      "axis": "horizontal",
+      "position": 0.0
+    },
+    {
+      "axis": "vertical",
+      "position": -128.5
+    }
+  ]
+}

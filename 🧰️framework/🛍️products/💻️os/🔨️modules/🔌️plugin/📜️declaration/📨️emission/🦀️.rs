@@ -180,12 +180,18 @@ pub struct ExtensionInvocation {
     pub extension_id: String,
     pub capability: String,
     pub request_json: String,
-    pub response_action: String,
+    /// 🔕️ `None` is fire-and-forget: the host delivers the request and nothing answers.
+    pub response_action: Option<String>,
 }
 
 impl ExtensionInvocation {
     pub fn new(extension_id: impl Into<String>, capability: impl Into<String>, request_json: impl Into<String>, response_action: impl Into<String>) -> Self {
-        Self { extension_id: extension_id.into(), capability: capability.into(), request_json: request_json.into(), response_action: response_action.into() }
+        Self { extension_id: extension_id.into(), capability: capability.into(), request_json: request_json.into(), response_action: Some(response_action.into()) }
+    }
+
+    /// 🔕️ A fire-and-forget request; an empty `extension_id` reaches every extension this instance has used.
+    pub fn notify(extension_id: impl Into<String>, capability: impl Into<String>, request_json: impl Into<String>) -> Self {
+        Self { extension_id: extension_id.into(), capability: capability.into(), request_json: request_json.into(), response_action: None }
     }
 }
 
@@ -360,6 +366,14 @@ impl ChildEmitGenesis {
         }
         Ok(RetainedCloneStep::Complete(Default::default()))
     }
+}
+
+/// 🪞️ An open press's share for one owned child in value form, which a derived view folds onto the committed child it reads.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+pub struct ProvisionalChildLeaf {
+    pub child_slot: String,
+    pub child_id: String,
+    pub child_ops: Vec<Vec<u8>>,
 }
 
 /// 🧩️ One composed child's ready wire group, issued by [`ChildEmitPreparation`].

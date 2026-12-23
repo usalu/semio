@@ -50,7 +50,7 @@
           "provenanceSha256": "4444444444444444444444444444444444444444444444444444444444444444"
         },
         "executionProtocol": {
-          "appChannelVersion": 25
+          "appChannelVersion": 26
         },
         "browserActor": {
           "kind": "closed-browser-actor",
@@ -99,7 +99,7 @@
           "provenanceSha256": "4444444444444444444444444444444444444444444444444444444444444444"
         },
         "executionProtocol": {
-          "appChannelVersion": 25
+          "appChannelVersion": 26
         },
         "browserActor": {
           "kind": "none"
@@ -142,7 +142,7 @@
           "provenanceSha256": "4444444444444444444444444444444444444444444444444444444444444444"
         },
         "executionProtocol": {
-          "appChannelVersion": 25
+          "appChannelVersion": 26
         },
         "browserActor": {
           "kind": "none"
@@ -180,7 +180,7 @@
         }
       }
     ],
-    "generationId": "d79bf5a811a96f98665b368320c3ee08fe6b71d37281f5d387de1d764b300a02"
+    "generationId": "7c7fb749900ffede47c3c1857635504b0791881d71735546a0f97f0b1bba1c2b"
   },
   "sources": {
     "stdioReceipts": "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories.json",
@@ -396,12 +396,12 @@
         "accepted": false
       }
     ],
-    "initialGenerationId": "d79bf5a811a96f98665b368320c3ee08fe6b71d37281f5d387de1d764b300a02",
+    "initialGenerationId": "7c7fb749900ffede47c3c1857635504b0791881d71735546a0f97f0b1bba1c2b",
     "failedCandidateGenerationId": "f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1",
-    "currentAfterFailedCandidate": "d79bf5a811a96f98665b368320c3ee08fe6b71d37281f5d387de1d764b300a02",
+    "currentAfterFailedCandidate": "7c7fb749900ffede47c3c1857635504b0791881d71735546a0f97f0b1bba1c2b",
     "nextGenerationId": "3434343434343434343434343434343434343434343434343434343434343434",
     "stalePlan": {
-      "issuedGenerationId": "d79bf5a811a96f98665b368320c3ee08fe6b71d37281f5d387de1d764b300a02",
+      "issuedGenerationId": "7c7fb749900ffede47c3c1857635504b0791881d71735546a0f97f0b1bba1c2b",
       "observedGenerationId": "3434343434343434343434343434343434343434343434343434343434343434",
       "expected": "stale"
     },

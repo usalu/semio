@@ -18,7 +18,7 @@ pub(super) struct Port {
 }
 
 impl ParentPort for Port {
-    fn acquire(&self, parent: &ParentBook, unit: &str, extra: u64, _: Duration, cancelled: &(dyn Fn() -> bool + Send + Sync)) -> Option<Funding> {
+    fn acquire(&self, parent: &ParentBook, unit: &str, extra: u64, _: Duration, cancelled: super::super::growth::Cancelled) -> Option<Funding> {
         assert_eq!((&parent.grant[..], parent.scope.as_deref(), parent.revision, unit, extra), ("one-grant", Some("prepared"), 2, "crate:lib", EXTRA));
         self.started.fetch_add(1, Ordering::AcqRel);
         wait_for(|| self.available.load(Ordering::Acquire) || cancelled());

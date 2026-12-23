@@ -2,6 +2,7 @@
 //! 🕹️ Fem2d play app — the framework-owned interaction domain: its definition, the selection/hover
 //! `interactionSelect`/`interactionHover` request effects a pick emits. Slice A fills this in.
 
+use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemSupport;
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::element_id;
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof;
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemLoad;
@@ -177,7 +178,7 @@ fn point_in_polygon(point: (f64, f64), polygon: &[[f64; 2]]) -> bool {
 /// into layer space).
 pub fn fem2d_load_glyph(doc: &Fem2dSnapshot, load: &FemLoad) -> Option<((f64, f64), (f64, f64))> {
     let (origin, vector) = match load {
-        FemLoad::Nodal { node_id, dof, value, .. } => {
+        FemLoad::Nodal { node_id, dof, value, .. } | FemLoad::Prescribed { node_id, dof, value, .. } => {
             let node = find_node_2d(&doc.nodes, node_id)?;
             let vector = match dof {
                 FemDof::Tx => [value.signum() * 18.0, 0.0],
@@ -196,6 +197,25 @@ pub fn fem2d_load_glyph(doc: &Fem2dSnapshot, load: &FemLoad) -> Option<((f64, f6
             let region = doc.regions.iter().find(|region| region.id == *region_id)?;
             let center = fem2d_region_centroid(region)?;
             (screen_2d(center.0, center.1), [0.0, -pressure.signum() * 18.0])
+        }
+        FemLoad::Edge { region_id, edge, fx0, fy0, fx1, fy1, .. } => {
+            let ((ax, ay), (bx, by)) = fem2d_region_edge(doc, region_id, *edge)?;
+            let toward = |sum: f64| if sum == 0.0 { 0.0 } else { sum.signum() * 18.0 };
+            (screen_2d((ax + bx) * 0.5, (ay + by) * 0.5), [toward(fx0 + fx1), toward(fy0 + fy1)])
+        }
+        FemLoad::Point { x, y, fx, fy, .. } => {
+            let toward = |force: f64| if force == 0.0 { 0.0 } else { force.signum() * 18.0 };
+            (screen_2d(*x, *y), [toward(*fx), toward(*fy)])
+        }
+        FemLoad::Thermal { region_id, .. } => {
+            let center = fem2d_region_centroid(doc.regions.iter().find(|region| region.id == *region_id)?)?;
+            (screen_2d(center.0, center.1), [0.0, -12.0])
+        }
+        FemLoad::MemberThermal { element_id: target, .. } => {
+            let element = doc.elements.iter().find(|element| element_id(element) == target)?;
+            let (start, end) = fem2d_element_endpoints(element);
+            let (a, b) = (find_node_2d(&doc.nodes, start)?, find_node_2d(&doc.nodes, end)?);
+            (screen_2d((a.x + b.x) * 0.5, (a.y + b.y) * 0.5), [0.0, -12.0])
         }
     };
     Some((origin, (origin.0 + vector[0], origin.1 - vector[1])))
@@ -270,8 +290,8 @@ pub fn fem2d_entity_model_point(doc: &Fem2dSnapshot, target: &str) -> Option<(f6
     }
     if kind == FEM2D_GRANULARITY_SUPPORT {
         let support = doc.supports.iter().find(|support| support.id == id)?;
-        let node = find_node_2d(&doc.nodes, &support.node_id)?;
-        return Some((node.x, node.y));
+        let ((ax, ay), (bx, by)) = fem2d_support_model_segment(doc, support)?;
+        return Some(((ax + bx) * 0.5, (ay + by) * 0.5));
     }
     if kind == FEM2D_GRANULARITY_REGION {
         let region = doc.regions.iter().find(|region| region.id == id)?;
@@ -279,12 +299,33 @@ pub fn fem2d_entity_model_point(doc: &Fem2dSnapshot, target: &str) -> Option<(f6
     }
     if let Some((_, load)) = fem2d_load_owner(doc, target) {
         return match load {
-            FemLoad::Nodal { node_id, .. } => find_node_2d(&doc.nodes, node_id).map(|node| (node.x, node.y)),
-            FemLoad::MemberUdl { element_id: target, .. } => fem2d_entity_model_point(doc, &fem2d_entity_target_id(FEM2D_GRANULARITY_ELEMENT, target).ok()?),
-            FemLoad::Area { region_id, .. } => doc.regions.iter().find(|region| region.id == *region_id).and_then(fem2d_region_centroid),
+            FemLoad::Nodal { node_id, .. } | FemLoad::Prescribed { node_id, .. } => find_node_2d(&doc.nodes, node_id).map(|node| (node.x, node.y)),
+            FemLoad::MemberUdl { element_id: target, .. } | FemLoad::MemberThermal { element_id: target, .. } => fem2d_entity_model_point(doc, &fem2d_entity_target_id(FEM2D_GRANULARITY_ELEMENT, target).ok()?),
+            FemLoad::Area { region_id, .. } | FemLoad::Thermal { region_id, .. } => doc.regions.iter().find(|region| region.id == *region_id).and_then(fem2d_region_centroid),
+            FemLoad::Edge { region_id, edge, .. } => fem2d_region_edge(doc, region_id, *edge).map(|((ax, ay), (bx, by))| ((ax + bx) * 0.5, (ay + by) * 0.5)),
+            FemLoad::Point { x, y, .. } => Some((*x, *y)),
         };
     }
     None
+}
+
+/// 📐️ The model-space segment a support restrains; a node support is the degenerate segment at its node.
+pub fn fem2d_support_model_segment(doc: &Fem2dSnapshot, support: &FemSupport) -> Option<((f64, f64), (f64, f64))> {
+    if !support.edge.region_id.is_empty() {
+        return fem2d_region_edge(doc, &support.edge.region_id, support.edge.index);
+    }
+    let node = find_node_2d(&doc.nodes, &support.node_id)?;
+    if support.edge.end_node_id.is_empty() {
+        return Some(((node.x, node.y), (node.x, node.y)));
+    }
+    let end = find_node_2d(&doc.nodes, &support.edge.end_node_id)?;
+    Some(((node.x, node.y), (end.x, end.y)))
+}
+
+/// 📏️ The model-space end points of one region edge, counted along the outline, then the holes.
+pub fn fem2d_region_edge(doc: &Fem2dSnapshot, region_id: &str, index: usize) -> Option<((f64, f64), (f64, f64))> {
+    let ([ax, ay], [bx, by]) = doc.regions.iter().find(|region| region.id == region_id)?.edges().nth(index)?;
+    Some(((ax, ay), (bx, by)))
 }
 //#endregion 🔖️Geometry
 
@@ -317,8 +358,8 @@ pub fn fem2d_hit_test(doc: &Fem2dSnapshot, camera: &Viewport2d, x: f64, y: f64, 
     }
 
     for support in &doc.supports {
-        let Some(node) = find_node_2d(&doc.nodes, &support.node_id) else { continue };
-        let score = distance(pointer, at((node.x, node.y)));
+        let Some((start, end)) = fem2d_support_model_segment(doc, support) else { continue };
+        let score = distance_to_segment(pointer, at(start), at(end));
         if score <= FEM2D_SUPPORT_PICK_RADIUS_PX {
             keep(score, (FEM2D_GRANULARITY_SUPPORT, fem2d_entity_target_id(FEM2D_GRANULARITY_SUPPORT, &support.id)?), &mut best);
         }

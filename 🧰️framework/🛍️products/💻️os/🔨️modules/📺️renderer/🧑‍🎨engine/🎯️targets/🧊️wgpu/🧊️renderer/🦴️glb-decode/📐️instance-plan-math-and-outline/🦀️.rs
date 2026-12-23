@@ -8,7 +8,7 @@ impl GlbInstancePlanCursor {
     pub(super) fn new(schema: &GlbSchemaOutput) -> Self {
         let scene = schema.default_scene.or((schema.scene_len != 0).then_some(0));
         let mode = if schema.node_len == 0 { GlbPlanMode::Fallback { primitive: 0 } } else { GlbPlanMode::Roots { scene, index: 0 } };
-        Self { instances: semio_framework_async_slots::boxed_fixed_slots(|| None), instance_len: 0, lines: semio_framework_async_slots::boxed_fixed_slots(|| None), line_len: 0, line_segments: 0, stack: semio_framework_async_slots::boxed_fixed_slots(|| None), stack_len: 0, mode, vertex_count: 0, index_count: 0, has_uvs: false,has_tangents:false, has_colors: false, face_id_instances: 0, vertex_id_instances: 0, output_bytes: 0, layers: Vec::new() }
+        Self { instances: semio_framework_async_slots::boxed_fixed_slots(|| None), instance_len: 0, lines: semio_framework_async_slots::boxed_fixed_slots(|| None), line_len: 0, line_segments: 0, stack: semio_framework_async_slots::boxed_fixed_slots(|| None), stack_len: 0, mode, vertex_count: 0, index_count: 0, has_uvs: false,has_tangents:false, has_colors: false, node_instances: 0, face_id_instances: 0, vertex_id_instances: 0, output_bytes: 0, layers: Vec::new() }
     }
 
     /// 🎯️ Whether EVERY instantiated primitive carries `_FACE_ID`; a table with gaps would mix producer ids with anonymous ones, so a mixed bank publishes none.
@@ -63,7 +63,7 @@ impl GlbInstancePlanCursor {
                             let primitive = mesh.primitive_start.checked_add(frame.item).ok_or("GLB primitive range overflowed")?;
                             frame.item += 1;
                             self.stack[slot] = Some(frame);
-                            self.admit_instance(schema, primitive, world)?;
+                            self.admit_instance(schema, primitive, frame.instance, world)?;
                             return Ok(false);
                         }
                     }
@@ -85,7 +85,7 @@ impl GlbInstancePlanCursor {
                     self.mode = GlbPlanMode::Terminal;
                     return Ok(false);
                 }
-                self.admit_instance(schema, primitive, glb_world_frame())?;
+                self.admit_instance(schema, primitive, 0, glb_world_frame())?;
                 self.mode = GlbPlanMode::Fallback { primitive: primitive + 1 };
                 Ok(false)
             }
@@ -101,8 +101,9 @@ impl GlbInstancePlanCursor {
         if self.stack[..slot].iter().flatten().any(|frame| frame.node == node) {
             return Err("GLB node traversal contained a cycle");
         }
-        self.stack[slot] = Some(GlbNodePlanFrame { node, parent, phase: 0, item: 0 });
+        self.stack[slot] = Some(GlbNodePlanFrame { instance: self.node_instances, node, parent, phase: 0, item: 0 });
         self.stack_len += 1;
+        self.node_instances = self.node_instances.wrapping_add(1);
         Ok(())
     }
 
@@ -142,7 +143,7 @@ impl GlbInstancePlanCursor {
         index as u16
     }
 
-    fn admit_instance(&mut self, schema: &GlbSchemaOutput, primitive: u16, matrix: GlbMatrix) -> Result<(), &'static str> {
+    fn admit_instance(&mut self, schema: &GlbSchemaOutput, primitive: u16, node: u16, matrix: GlbMatrix) -> Result<(), &'static str> {
         let primitive_schema = schema.primitives.get(usize::from(primitive)).and_then(Option::as_ref).ok_or("GLB plan referenced a missing primitive")?;
         if !(1..=6).contains(&primitive_schema.mode) {
             return Ok(());
@@ -187,7 +188,7 @@ impl GlbInstancePlanCursor {
         }
         let layer = self.intern_layer(schema, primitive);
         let slot = usize::from(self.instance_len);
-        self.instances[slot] = Some(GlbInstanceOutput { primitive, matrix, vertex_base, index_base, vertex_count: position.count, index_count, explicit_normals: primitive_schema.normal.is_some(), reflected: glb_reflected(matrix), layer });
+        self.instances[slot] = Some(GlbInstanceOutput { primitive, matrix, vertex_base, index_base, vertex_count: position.count, index_count, explicit_normals: primitive_schema.normal.is_some(), reflected: glb_reflected(matrix), layer, node });
         self.instance_len += 1;
         self.face_id_instances += u16::from(primitive_schema.face_id.is_some());
         self.vertex_id_instances += u16::from(primitive_schema.vertex_id.is_some());

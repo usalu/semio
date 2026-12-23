@@ -1,24 +1,27 @@
-//! 📤️ Original export custody covers banded composition, streamed PNG rows, bounded base64 pages and funded close.
+//! 📤️ Original export custody covers banded composition, streamed file rows, bounded base64 pages and funded close.
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_raster_raster_io::RasterCompositeWork;
-use semio_framework_pixels::png_encoding::PngRowEncoder;
+use semio_framework_pixels_export::{ImageExportFormat,ImageRowEncoder};
 use semio_plugin::app::ArtifactOutputChunks;
 use semio_framework_value::{OriginalRetirementFailure, OriginalRetirementOutcome, OriginalRetirementPoll, RetainedAllocationEffect, RetainedWorkPoll, ValueError,ValueRefusalKind,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,retained_clone::{RetainedCloneClose,retained_clone_grant_admits}, RetirementPollExit};
 use std::mem::{ManuallyDrop,size_of};
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
 struct ExportData{pending:Vec<u8>,page:Option<Vec<u8>>}
-pub struct ImageExportWork{composite:ManuallyDrop<Option<RasterCompositeWork>>,encoder:Option<PngRowEncoder>,data:ManuallyDrop<Option<ExportData>>,retirement:RetainedCloneClose,phase:u8,emitted:usize,document:usize,pub done:bool,pub closing:bool,failed:bool}
-impl Default for ImageExportWork{fn default()->Self{Self{composite:ManuallyDrop::new(None),encoder:None,data:ManuallyDrop::new(Some(ExportData{pending:Vec::new(),page:None})),retirement:Default::default(),phase:0,emitted:0,document:0,done:false,closing:false,failed:false}}}
+pub struct ImageExportWork{composite:ManuallyDrop<Option<RasterCompositeWork>>,format:ImageExportFormat,encoder:Option<ImageRowEncoder>,data:ManuallyDrop<Option<ExportData>>,retirement:RetainedCloneClose,phase:u8,emitted:usize,document:usize,pub done:bool,pub closing:bool,failed:bool}
+impl Default for ImageExportWork{fn default()->Self{Self{composite:ManuallyDrop::new(None),format:ImageExportFormat::Png,encoder:None,data:ManuallyDrop::new(Some(ExportData{pending:Vec::new(),page:None})),retirement:Default::default(),phase:0,emitted:0,document:0,done:false,closing:false,failed:false}}}
 fn fault(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
 /// 🗜️ Filtered bytes one encode step consumes at most.
 const ENCODE_BLOCK_BYTES:usize=4096;
 /// 🧱️ Encoded bytes held between the row encoder and the base64 pages.
-const PENDING_BYTES:usize=super::BASE64_INPUT_BYTES+PngRowEncoder::MAXIMUM_APPEND_BYTES;
+const PENDING_BYTES:usize=super::BASE64_INPUT_BYTES+ImageRowEncoder::MAXIMUM_APPEND_BYTES;
 /// 🧮️ Source pixels one preparation step copies at most.
 const PREPARE_BODY:usize=32768;
 impl ImageExportWork{
- pub fn stage(&self)->&'static str{let encoded=self.encoder.as_ref().is_some_and(PngRowEncoder::done);match self.phase{0|1=>"prepare",2 if self.encoder.is_none()=>"composite",2..=6 if !encoded=>"encode",_=>"output"}}
+ /// 🗂️ Work for an export to `format`.
+ pub fn of(format:ImageExportFormat)->Self{let mut work=Self::default();work.format=format;work}
+ pub fn format(&self)->ImageExportFormat{self.format}
+ pub fn stage(&self)->&'static str{let encoded=self.encoder.as_ref().is_some_and(ImageRowEncoder::done);match self.phase{0|1=>"prepare",2 if self.encoder.is_none()=>"composite",2..=6 if !encoded=>self.format.encode_stage(),_=>"output"}}
  pub fn page_ready(&self)->bool{!self.closing&&!self.failed&&self.phase==6}
  fn page_input(&self)->usize{self.data.as_ref().unwrap().pending.len().min(super::BASE64_INPUT_BYTES)}
  pub fn demands(&self) -> Result<RetirementDemand, ValueError> {
@@ -89,7 +92,10 @@ impl ImageExportWork{
             let pending = &mut self.data.as_mut().unwrap().pending;
             let count = {
                 let Some((width, height, first, rows)) = composite.band() else { return Err(fault("raster.export-phase").into()); };
-                if self.encoder.is_none() { self.encoder = Some(PngRowEncoder::new(width, height).map_err(|_| fault("raster.export-phase"))?); }
+                if self.encoder.is_none() {
+                    if self.format.file_bytes(width, height).is_some_and(|bytes| bytes.div_ceil(3) * 4 > ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES as u64) { return Err(fault("raster.export.too-large").into()); }
+                    self.encoder = Some(ImageRowEncoder::new(self.format, width, height).map_err(|_| fault("raster.export-phase"))?);
+                }
                 self.encoder.as_mut().unwrap().encode(rows, first, pending).map_err(|_| fault("raster.export-phase"))?
             };
             super::pay_export_work(effect, count.div_ceil(4).max(1) as u128)?;
@@ -98,7 +104,7 @@ impl ImageExportWork{
                 self.phase = 2;
             } else {
                 progress.copied_bytes = count;
-                if pending.len() >= super::BASE64_INPUT_BYTES || self.encoder.as_ref().is_some_and(PngRowEncoder::done) { self.phase = 4; }
+                if pending.len() >= super::BASE64_INPUT_BYTES || self.encoder.as_ref().is_some_and(ImageRowEncoder::done) { self.phase = 4; }
             }
         }
         5 => {
@@ -130,7 +136,7 @@ impl ImageExportWork{
     }
     Ok(RetainedCloneStep::Progress(progress))
  }
- pub fn take_page(&mut self,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Vec<u8>,RetainedCloneProgress)>>{if !self.page_ready(){return RetainedWorkOutcome{result:Err(fault("raster.export-page-unavailable")),work:0}}let bytes=size_of::<Vec<u8>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(None),work:0}}let data=self.data.as_mut().unwrap();let page=data.page.take().unwrap();let encoded=self.encoder.as_ref().is_some_and(PngRowEncoder::done);self.done=encoded&&data.pending.is_empty();self.phase=if self.done{7}else if encoded||data.pending.len()>=super::BASE64_INPUT_BYTES{4}else{3};RetainedWorkOutcome{result:Ok(Some((page,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))),work:1}}
+ pub fn take_page(&mut self,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Vec<u8>,RetainedCloneProgress)>>{if !self.page_ready(){return RetainedWorkOutcome{result:Err(fault("raster.export-page-unavailable")),work:0}}let bytes=size_of::<Vec<u8>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(None),work:0}}let data=self.data.as_mut().unwrap();let page=data.page.take().unwrap();let encoded=self.encoder.as_ref().is_some_and(ImageRowEncoder::done);self.done=encoded&&data.pending.is_empty();self.phase=if self.done{7}else if encoded||data.pending.len()>=super::BASE64_INPUT_BYTES{4}else{3};RetainedWorkOutcome{result:Ok(Some((page,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))),work:1}}
  pub fn cancel(&mut self){self.closing=true;if let Some(composite)=self.composite.as_mut(){composite.cancel()}}
  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if let Some(composite)=self.composite.as_ref(){return composite.close_demands(body)}self.retirement.next_owner_demands::<ExportData>(self.data.is_some(),&None,body)}
  pub fn close_step(&mut self, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {

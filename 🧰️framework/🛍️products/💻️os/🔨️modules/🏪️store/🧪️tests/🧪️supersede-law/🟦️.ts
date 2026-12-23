@@ -15,6 +15,7 @@ type Folds = "noOp" | "replacement" | "fatalNoOp";
 type InputRow = { name: string; original: Capability; replacement: ReplacementKind; admitted: boolean; folds: Folds };
 type Planning = "plain" | "planner" | "foreignPlanner";
 type UnitRow = { name: string; operation: Planning; origin: "owner" | "transaction"; group: boolean; unit: "none" | "group" | "operation"; supersede: "authored" | "history.unit-spans-documents" };
+type FrameRow = { name: string; operation: { operation: string; n?: number; delta?: number }; header: number[] };
 type Snapshot = { n: number };
 type Operation = { delta: number; plansForeignSteps: boolean };
 type Replacement = { kind: "withdrawn" } | { kind: "input"; schema: string; operation: Operation | null };
@@ -66,7 +67,7 @@ function unit(row: Pick<UnitRow, "operation" | "origin" | "group">): UnitRow["un
 //#endregion 🧮️Twin
 
 //#region 🧪️Corpus
-const corpus = read("../🧫️fixtures/🧫️supersede-law/🔣️.json") as { inputs: InputRow[]; units: UnitRow[] };
+const corpus = read("../🧫️fixtures/🧫️supersede-law/🔣️.json") as { inputs: InputRow[]; units: UnitRow[]; frames: FrameRow[] };
 
 
 test("🛂️ the twin reproduces every input row: what is admitted and what every fold site folds", () => {
@@ -95,6 +96,18 @@ test("📏️ both tables are total over their domains and name every row once",
   expect(new Set(names).size).toBe(names.length);
 });
 //#endregion 🧪️Corpus
+
+//#region 🪞️PersistedFrames
+const VARIANTS = ["setN", "deleteN", "addN", "assignN"];
+const FRAME_FORMAT = 1;
+
+test("🪞️ a persisted frame opens with its format and variant ordinal and is shorter than the canonical text", () => {
+  for (const row of corpus.frames) {
+    expect([FRAME_FORMAT, VARIANTS.indexOf(row.operation.operation)], row.name).toEqual(row.header);
+    expect(`op${JSON.stringify(row.operation)}`.length, row.name).toBeGreaterThan(8);
+  }
+});
+//#endregion 🪞️PersistedFrames
 
 //#region 🎲️Properties
 test("🎲️ on any base a withdrawal and a refused input leave the state alone, the recorded input folds as the original", () => {

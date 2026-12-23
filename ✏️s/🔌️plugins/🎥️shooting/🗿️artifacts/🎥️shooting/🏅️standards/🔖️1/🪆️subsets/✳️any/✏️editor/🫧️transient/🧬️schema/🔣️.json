@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/shooting/editor/transient/schema.json",
+  "title": "ShootingTransient",
+  "description": "🫧️ The shooting editor's local-only transient: the source layers a scene host read out of each model it decoded. Derived, never persisted or shared.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "models"
+  ],
+  "properties": {
+    "models": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/definitions/ShootingModelLayers"
+      },
+      "x-semio-state": "transient"
+    }
+  },
+  "definitions": {
+    "ShootingModelLayers": {
+      "description": "🏷️ The source layers of one model, sorted by name; the empty name is the unnamed layer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "token",
+        "layers",
+        "truncated"
+      ],
+      "properties": {
+        "token": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "layers": {
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "bounds": {
+          "description": "📦️ The model's local box as minimum then maximum corner; absent when it has no geometry.",
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

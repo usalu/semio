@@ -1,4 +1,4 @@
-//! 📌️ Source pin of the browser actor: it admits what it receives and records what it authors by operation identity, settles committed operations before admission, discards no frame by its origin and pushes no unchecked rollback.
+//! 📌️ Source pin of the browser actor: it admits what it receives and records what it authors by operation identity, settles committed operations before admission and discards no frame by its origin.
 
 #[test]
 fn the_browser_actor_admits_authors_and_settles_by_operation_identity() {
@@ -13,5 +13,4 @@ fn the_browser_actor_admits_authors_and_settles_by_operation_identity() {
     assert_eq!(source.matches("admit_remote_envelopes(&mut self.applied_op_ids").count(), 1, "the browser actor admits by operation identity");
     assert_eq!(source.matches("note_authored_envelopes(&mut self.applied_op_ids, envelopes);").count(), 1, "the browser actor records what it authors");
     assert_eq!(source.matches("let settled = settle_committed_envelopes(&mut self.outbox, &mut self.pending_batches, &envelopes);").count(), 1, "the browser Commands arm settles");
-    assert_eq!(source.matches("rollbacks.push(rollback_envelope(").count(), 0, "no rollback path pushes an unchecked rollback");
 }

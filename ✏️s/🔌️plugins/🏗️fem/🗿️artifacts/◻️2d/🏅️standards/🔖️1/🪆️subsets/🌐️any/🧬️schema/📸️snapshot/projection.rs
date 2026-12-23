@@ -18,7 +18,7 @@ fn flat<'a>(texts: &[&'a str], numbers: &[f64], path: &[usize], ids: &'static [u
 impl FieldProjectionSource for Fem2dSnapshot {
     fn projection_view(&self, path: &[usize]) -> Result<V<'_>, ValueError> {
         let Some((&field, path)) = path.split_first() else {
-            return Ok(V::Record(&[0, 1, 2, 3, 4, 5, 6, 7, 8]));
+            return Ok(V::Record(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
         };
         match field {
             0 => {
@@ -47,7 +47,7 @@ impl FieldProjectionSource for Fem2dSnapshot {
                     return Ok(V::List(self.materials.len()));
                 };
                 let m = (*self.materials).get(i).ok_or_else(projection_path_error)?;
-                flat(&[m.id.as_str(), m.name.as_str()], &[m.e, m.nu, m.rho], tail, &[0, 1, 2, 3, 4])
+                flat(&[m.id.as_str(), m.name.as_str()], &[m.e, m.nu, m.rho, m.alpha], tail, &[0, 1, 2, 3, 4, 5])
             }
             4 => DslField::projection_view(&self.sections, path),
             5 => DslField::projection_view(&self.supports, path),
@@ -62,6 +62,12 @@ impl FieldProjectionSource for Fem2dSnapshot {
                     Err(projection_path_error())
                 }
             }
+            9 => match &self.mesh {
+                None if path.is_empty() => Ok(V::Absent),
+                Some(_) if path.is_empty() => Ok(V::Block),
+                Some(mesh) if path[0] == 0 => DslField::projection_view(mesh, &path[1..]),
+                _ => Err(projection_path_error()),
+            },
             _ => Err(projection_path_error()),
         }
     }
@@ -84,6 +90,7 @@ impl FieldProjectionSource for Fem2dSnapshot {
             6 => DslField::projection_key(&self.load_cases, path, index),
             7 => DslField::projection_key(&self.combinations, path, index),
             8 if path.first() == Some(&0) => DslField::projection_key(&self.analysis, &path[1..], index),
+            9 if path.first() == Some(&0) => DslField::projection_key(self.mesh.as_ref().ok_or_else(projection_path_error)?, &path[1..], index),
             _ => Err(projection_path_error()),
         }
     }

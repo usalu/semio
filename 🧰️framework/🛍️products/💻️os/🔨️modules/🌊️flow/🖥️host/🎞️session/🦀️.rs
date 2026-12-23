@@ -12,9 +12,9 @@ use semio_framework_artifact_flow_flow::{artifact::*, widget_id_for};
 use neural::{Atom, Dictionary, EvalChannels, EvalStepBudget, NeuralCache, Neuron, OperatorInfo, Tree, TreeSnapshot, Value as NeuralValue};
 use serde::{Deserialize, Serialize};
 use semio_os_flow_host_core::*;
-use semio_os_flow_operators::bridge::is_global_eval_error_json;
+use semio_os_flow_operators::bridge::{collect_handles_from_dictionary, is_global_eval_error_json};
 use semio_os_flow_operators::catalogue::FLOW_LOD_MODE_AUTOMATIC;
-use semio_os_flow_operators::registry::{flow_extension_registry_generation, seed_flow_eval_node_cache};
+use semio_os_flow_operators::registry::{flow_extension_changes, flow_extension_registry_generation, seed_flow_eval_node_cache};
 use semio_os_flow_geometry::{GeometryPort, GeometryPortRetirement};
 use semio_os_flow_host_source::{seeds::FlowEvaluationSeeds, FlowEvaluationSource};
 pub use semio_os_flow_host_source::work::{FlowEvaluationWork,FlowEvaluationCompletion};
@@ -26,7 +26,7 @@ mod eval_session_state;
 pub use eval_session_state::*;
 #[path = "../⏱️eval-session/🦀️.rs"]
 mod eval_session;
-pub use eval_session::{FlowEvalWindowKey,FlowEvalWindowKeyWork,FlowEvalWindowKeyAdvance};
+pub use eval_session::{FlowEvalWindowKey,FlowEvalWindowKeyWork,FlowEvalWindowKeyAdvance,FLOW_LEVEL_PAGE_LIMIT,FLOW_LEVEL_SLICE};
 
 use semio_os_flow_host_preview_status::*;
 
@@ -42,7 +42,7 @@ pub use node_graph_extras::*;
 mod session_publication;
 use session_publication::SessionLivePublication;
 use semio_os_flow_host_invocation::{FlowInvocationEntry, FlowInvocationOrigin, FlowInvocationOriginLease};
-pub use semio_os_flow_host_read::{FlowCurrentOutput, FlowCurrentOutputRead, FlowPreviewSource, FlowPreviewSourceTransfer, FlowPreviewTessellationRequest, FlowPreviewTessellationWriter, FlowSourceRead, FlowSourceReadOwner, FlowSourceReadFailure, FlowSourceReadRequest, FlowSourceReadTarget, FlowSourceReadStep};
+pub use semio_os_flow_host_read::{FlowCurrentOutput, FlowCurrentOutputRead, FlowSourceRead, FlowSourceReadOwner, FlowSourceReadFailure, FlowSourceReadRequest, FlowSourceReadStep};
 
 #[path = "../🚪️io/🦀️.rs"]
 pub mod io;

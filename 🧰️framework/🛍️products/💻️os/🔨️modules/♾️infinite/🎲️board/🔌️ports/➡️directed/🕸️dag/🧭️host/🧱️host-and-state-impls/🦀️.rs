@@ -44,6 +44,7 @@ impl DagHost {
             self.viewport.pan_anchor = Some((sx, sy, self.graph.host_snapshot.camera.x, self.graph.host_snapshot.camera.y));
             return;
         }
+        self.pointer.pending_wire_drop = None;
         sync_connection_hit_picking_for_lod(&mut self.viewport, &mut self.graph);
         self.viewport.last_screen_x = sx;
         self.viewport.last_screen_y = sy;
@@ -76,7 +77,9 @@ impl DagHost {
         }
         let (hit_x, hit_y) = connection_hit_world(&self.viewport, &self.graph, world.x, world.y);
         if world_hits_handle(&self.viewport, &self.graph, hit_x, hit_y) {
+            self.graph.scope_hits(hit_x, hit_y);
             self.graph.engine.pointer_down_screen(sx, sy, hit_x, hit_y, button, shift, ctrl_or_meta, alt);
+            self.graph.unscope_hits();
             process_engine_events(&mut self.viewport, &mut self.graph);
             self.graph.sync_camera_from_engine();
             return;
@@ -98,7 +101,9 @@ impl DagHost {
                 return;
             }
         }
+        self.graph.scope_hits(hit_x, hit_y);
         self.graph.engine.pointer_down_screen(sx, sy, hit_x, hit_y, button, shift, ctrl_or_meta, alt);
+        self.graph.unscope_hits();
         process_engine_events(&mut self.viewport, &mut self.graph);
         self.graph.sync_camera_from_engine();
     }
@@ -148,6 +153,16 @@ impl DagPointerState {
     /// 📤️ Takes a pending export control click from the last widget hit.
     pub fn take_pending_export_click(&mut self) -> Option<String> {
         self.pending_export_click.take()
+    }
+
+    /// 🪢️ Takes the wire last released where there was nothing.
+    pub fn take_wire_drop(&mut self) -> Option<DagWireDrop> {
+        self.pending_wire_drop.take()
+    }
+
+    /// 🪢️ [`Self::take_wire_drop`] as `semio.dag.wire-drop/v1`.
+    pub fn take_wire_drop_json(&mut self) -> Option<String> {
+        self.take_wire_drop().map(|drop| drop.to_json())
     }
 
     pub fn widget_drag_active(&self) -> bool {

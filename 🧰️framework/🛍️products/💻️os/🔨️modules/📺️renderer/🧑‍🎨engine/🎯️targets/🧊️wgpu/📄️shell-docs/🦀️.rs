@@ -65,6 +65,9 @@ mod staged_docs__chrome_dialog_and_tooltips;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/📎️local-folders/🦀️.rs"]
 mod staged_docs__local_folders;
 pub use staged_docs__local_folders::*;
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/🍔️menu-bar/🦀️.rs"]
+mod staged_docs__menu_bar;
+pub use staged_docs__menu_bar::*;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/📨️command-dispatch/🦀️.rs"]
 mod staged_docs__command_dispatch;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/🔖️identity-and-types/🦀️.rs"]

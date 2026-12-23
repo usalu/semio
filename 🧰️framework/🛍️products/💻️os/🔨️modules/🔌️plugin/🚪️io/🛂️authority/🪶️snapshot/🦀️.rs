@@ -11,7 +11,19 @@ use std::{cell::{RefCell,Cell},mem::size_of,rc::Rc};
 use semio_framework_value::{RetainedWorkPoll};
 use semio_framework_value_native_owned::native_decoding::NativeAllocationAuthority;
 use semio_framework_job::OriginalRetirementPump;
+use semio_framework_job_receiving::{OriginalJobConstructionDriver,OriginalJobConstructionRecipient,OriginalJobWorkDriver,OriginalJobWorkRecipient};
+use semio_framework_value_native_owned::native_decoding::{OriginalConstructionAuthority,OriginalWorkAuthority};
 
+/// ⛽️ The work one component operation may perform: the sum of the items, copy bytes and capacity bytes its original grant still allows after the operation frame.
+fn work_ceiling(grant:RetainedCloneGrant)->u64{[grant.maximum_items,grant.maximum_copy_bytes,grant.maximum_capacity_bytes].into_iter().fold(0,|total,part|total.saturating_add(u64::try_from(part).unwrap_or(u64::MAX)))}
+/// 🪪️ Lends one native direction the Work and construction its child grant funds, for exactly one operation; both authorities end before the control detaches.
+macro_rules! lent{
+ ($control:expr,$grant:expr,$spent:expr,$operation:expr)=>{{
+  let fuel=work_ceiling($grant);let mut ready=||true;let mut received=RetainedCloneProgress::default();
+  let mut recipient=OriginalJobConstructionRecipient::new($grant,Default::default(),$spent,&mut received);
+  OriginalConstructionAuthority::new(OriginalJobConstructionDriver).with_loan(&mut recipient,|construction|OriginalWorkAuthority::new(OriginalJobWorkDriver).with_loan(&mut OriginalJobWorkRecipient::new(&fuel,&mut ready),|work|$control.with_work_recipient(work,|control|control.with_construction_recipient(construction,$operation))))??
+ }};
+}
 #[derive(semio_framework_value::RetireOwned)]
 pub enum SnapshotOutput{File(sqlite_wire::SnapshotFileResult),Payload(sqlite_wire::SnapshotPayloadResult),Fault(Fault)}
 /// 📤️ Keeps the exact returned wire owner until all canonical fields have original reservations.
@@ -79,8 +91,8 @@ pub fn with_snapshot_authority<T:SnapshotReturn>(input:&mut Option<sqlite_wire::
    let mut sql_observer=|next:semio_framework_io_sqlite_snapshot::SqliteSnapshotProgress|report(next.completed,next.total);
    let mut sql=semio_framework_io_sqlite_snapshot::SqliteSnapshotControl::new_forwarded(&mut sql_observer,limits,sql_loan);
    match direction{
-    IoNativeDirection::Decode=>{let mut observe=|next:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|report(next.completed,next.total);let mut native=NativeDecodeControl::new_forwarded(maximum,&mut observe,native_loan);native.install_retirement_recipient(decode)?;let ceiling=maximum.saturating_sub(frame);let result=native.scoped_maximum(ceiling,|control|{let mut run=IoRunControl::decoding(control,child);let result=operation(input.original_mut().unwrap().as_mut().unwrap(),&mut run,&mut sql);*progress=progress.checked_add(run.progress())?;Ok::<_,ValueError>(result)});*native_slot=Some(NativeReceipt::Decode(match native.detach(){Ok(receipt)=>receipt,Err((error,_))=>return Err(error)}));result},
-    IoNativeDirection::Encode=>{let mut observe=|next:semio_framework_value::native_encoding::NativeEncodeProgress|report(next.completed,next.total);let mut native=NativeEncodeControl::new_forwarded(maximum,&mut observe,native_loan);native.install_retirement_recipient(encode)?;let ceiling=maximum.saturating_sub(frame);let result=native.scoped_maximum(ceiling,|control|{let mut run=IoRunControl::encoding(control,child);let result=operation(input.original_mut().unwrap().as_mut().unwrap(),&mut run,&mut sql);*progress=progress.checked_add(run.progress())?;Ok::<_,ValueError>(result)});*native_slot=Some(NativeReceipt::Encode(match native.detach(){Ok(receipt)=>receipt,Err((error,_))=>return Err(error)}));result},
+    IoNativeDirection::Decode=>{let mut observe=|next:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|report(next.completed,next.total);let mut native=NativeDecodeControl::new_forwarded(maximum,&mut observe,native_loan);native.install_retirement_recipient(decode)?;let ceiling=maximum.saturating_sub(frame);let result=native.scoped_maximum(ceiling,|control|{let mut spent=RetainedCloneProgress::default();let result=lent!(control,child,&mut spent,|control|{let mut run=IoRunControl::decoding(control,child);let result=operation(input.original_mut().unwrap().as_mut().unwrap(),&mut run,&mut sql);*progress=progress.checked_add(run.progress())?;Ok::<_,ValueError>(result)});*progress=progress.checked_add(spent)?;result});*native_slot=Some(NativeReceipt::Decode(match native.detach(){Ok(receipt)=>receipt,Err((error,_))=>return Err(error)}));result},
+    IoNativeDirection::Encode=>{let mut observe=|next:semio_framework_value::native_encoding::NativeEncodeProgress|report(next.completed,next.total);let mut native=NativeEncodeControl::new_forwarded(maximum,&mut observe,native_loan);native.install_retirement_recipient(encode)?;let ceiling=maximum.saturating_sub(frame);let result=native.scoped_maximum(ceiling,|control|{let mut spent=RetainedCloneProgress::default();let result=lent!(control,child,&mut spent,|control|{let mut run=IoRunControl::encoding(control,child);let result=operation(input.original_mut().unwrap().as_mut().unwrap(),&mut run,&mut sql);*progress=progress.checked_add(run.progress())?;Ok::<_,ValueError>(result)});*progress=progress.checked_add(spent)?;result});*native_slot=Some(NativeReceipt::Encode(match native.detach(){Ok(receipt)=>receipt,Err((error,_))=>return Err(error)}));result},
    }
   }).and_then(|inner|inner)).and_then(|inner|inner);
   state.authority=Some(authority);release(sql_authority);
@@ -116,7 +128,7 @@ pub fn snapshot_close(ticket:u64,grant:RetainedCloneGrant,budget:sqlite_wire::Sn
   CLOSE_CLOCK.set(budget.clock_binding);settle_parked();
   let ran=OriginalRetirementPump::new().turn(budget.fuel,budget.deadline_us,close_clock,grant).and_then(|mut turn|turn.with_effect(|effect|->Result<semio_framework_value::OriginalRetirementPoll,ValueError>{
    authority.with_send_loan(&mut (),|loan|match receipt.take().ok_or_else(||refusal(4))?{
-    NativeReceipt::Decode(taken)=>{let mut observe=|next:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|pure::operation_progress(next.completed as u64,next.total as u64,ledger.get()as u64)==0;let mut native=match NativeForwardedDecodeControl::rebind(taken,&mut observe,loan,decode){Ok(native)=>native,Err((error,taken))=>{*native_slot=Some(NativeReceipt::Decode(taken));return Err(error)}};let ceiling=native.maximum_bytes().min(native.owned_bytes().saturating_add(grant.maximum_capacity_bytes));let result=native.scoped_maximum(ceiling,|control|if quoted.native_pending{Ok(control.close_retirement_recipient(body,effect))}else{control.charge(quoted.demands.capacity_bytes as usize)?;Ok::<_,ValueError>(if !input.terminal_is_empty(){input.step(body,effect)}else{output.step(body,effect)})});*native_slot=Some(NativeReceipt::Decode(match native.detach(){Ok(receipt)=>receipt,Err((error,_))=>return Err(error)}));result},
+    NativeReceipt::Decode(taken)=>{let mut observe=|next:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|pure::operation_progress(next.completed as u64,next.total as u64,ledger.get()as u64)==0;let mut native=match NativeForwardedDecodeControl::rebind(taken,&mut observe,loan,decode){Ok(native)=>native,Err((error,taken))=>{*native_slot=Some(NativeReceipt::Decode(taken));return Err(error)}};let ceiling=native.maximum_bytes().min(native.owned_bytes().saturating_add(grant.maximum_capacity_bytes));let result=native.scoped_maximum(ceiling,|control|if quoted.native_pending{let birth=control.with_retirement::<_,ValueError>(grant,|original|Ok(original.requires_original_birth().then(||original.close_original_birth_step(grant))))?;Ok(match birth{Some(poll)=>poll,None=>control.close_retirement_recipient(body,effect)})}else{control.charge(quoted.demands.capacity_bytes as usize)?;Ok::<_,ValueError>(if !input.terminal_is_empty(){input.step(body,effect)}else{output.step(body,effect)})});*native_slot=Some(NativeReceipt::Decode(match native.detach(){Ok(receipt)=>receipt,Err((error,_))=>return Err(error)}));result},
     NativeReceipt::Encode(taken)=>{let mut observe=|next:semio_framework_value::native_encoding::NativeEncodeProgress|pure::operation_progress(next.completed as u64,next.total as u64,ledger.get()as u64)==0;let mut native=match NativeForwardedEncodeControl::rebind(taken,&mut observe,loan,encode){Ok(native)=>native,Err((error,taken))=>{*native_slot=Some(NativeReceipt::Encode(taken));return Err(error)}};let ceiling=native.maximum_bytes().min(native.owned_bytes().saturating_add(grant.maximum_capacity_bytes));let result=native.scoped_maximum(ceiling,|control|if quoted.native_pending{Ok(encode_close_poll(control,body,effect))}else{control.charge(quoted.demands.capacity_bytes as usize)?;Ok::<_,ValueError>(if !input.terminal_is_empty(){input.step(body,effect)}else{output.step(body,effect)})});*native_slot=Some(NativeReceipt::Encode(match native.detach(){Ok(receipt)=>receipt,Err((error,_))=>return Err(error)}));result},
    }).and_then(|inner|inner)
   }));
@@ -139,3 +151,7 @@ fn encode_close_poll(native:&mut NativeEncodeControl<'_>,body:usize,effect:&mut 
  let result=match recorded{Ok(())=>slot.take().expect("encoder close records its reply"),Err(error)=>Err(semio_framework_value::OriginalRetirementFailure::from(error))};
  RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result,work:effect.performed_work()})
 }
+
+#[cfg(test)]
+#[path="🧪️tests/🦀️.rs"]
+mod tests;

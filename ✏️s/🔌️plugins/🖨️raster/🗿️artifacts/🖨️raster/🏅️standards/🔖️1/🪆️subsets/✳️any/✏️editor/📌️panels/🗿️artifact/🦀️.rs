@@ -4,10 +4,14 @@
 //! that stamp the FULL `total` of their logical child list and materialise only the slice the host
 //! asked for (`TreeWindows::for_body`, threaded in from the editor's `render`). There is no `+N` row
 //! and no truncation — a closed group costs one stamped `total` and nothing else.
+//!
+//! 🥞️ Rows run from the top of the stack down, the reverse of document order. Every row carries the tree's reorder payload, and
+//! a drop dispatches `moveLayer`; an empty group shows one drop row, because the tree contract drops only before or after a row.
 
 use crate::config::RasterConfig;
 use crate::terminology::RasterPlayLabels;
-use crate::{layer_row_id, ui_label, RASTER_INTERACTION_DOMAIN, RASTER_INTERACTION_GRANULARITY, RASTER_PLAY_CONTROLLER_ID, RASTER_TREE_PREFIX};
+use semio_s_artifact_raster_raster_editor_session::empty_group_row_id;
+use crate::{layer_row_id, raster_action, ui_label, ui_value_map, ui_value_text, RASTER_INTERACTION_DOMAIN, RASTER_INTERACTION_GRANULARITY, RASTER_PLAY_CONTROLLER_ID, RASTER_TREE_PREFIX};
 use semio_s_artifact_raster_raster_model::layer_name;
 use semio_s_artifact_raster_raster_model::{layer_visible, layer_protection, layer_node_id};
 use semio_s_artifact_raster_raster_model::RasterLayerNode;
@@ -24,6 +28,7 @@ use semio_plugin::PluginAssemblyError;
 use semio_plugin::TreeWindows;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::UiText;
+use semio_plugin::UiFixedMap;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL;
 use semio_ui_contract as ui;
@@ -57,10 +62,32 @@ fn row_text(value: &str, stage: &'static str) -> UiAssemblyResult<UiText> {
 /// manifest and reached from the palette and menus, never tree rows.
 enum LayersRow<'a> {
     Layer(&'a RasterLayerNode),
+    EmptyGroup(&'a str),
 }
 
 fn layers_rows(document: &RasterDocument) -> Vec<LayersRow<'_>> {
-    document.layers.iter().map(LayersRow::Layer).collect()
+    document.layers.iter().rev().map(LayersRow::Layer).collect()
+}
+
+/// 🧲️ The reorder payload a dragged row hands to `moveLayer`, and the mark that makes a row a drop target; a `group` row also takes rows inside.
+fn reorder_data(layer_id: &str, group: bool) -> UiAssemblyResult<UiFixedMap<UiText>> {
+    let json = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("layerId".into(), semio_framework_pack_json::Value::String(layer_id.into()))]));
+    let mut data = UiFixedMap::default();
+    data.try_push(row_text(ui::TREE_ROW_REORDER_MIME, "raster drag type admission failed")?, row_text(&json, "raster drag payload admission failed")?).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "raster drag data admission failed"))?;
+    if group { data.try_push(row_text(ui::TREE_ROW_NEST_MIME, "raster drag type admission failed")?, row_text("", "raster drag payload admission failed")?).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "raster drag data admission failed"))?; }
+    Ok(data)
+}
+
+/// 🕳️ The row standing for "inside" an empty group.
+fn empty_group_item(group_id: &str, labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
+    let row_id = empty_group_row_id(group_id);
+    ui::tree_item(ui_label(labels.empty_group_drop.as_str())?)
+        .try_id(&row_id)
+        .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "raster empty group row id admission failed"))?
+        .drag_data(reorder_data(&row_id, false)?)
+        .default_open(false)
+        .try_build()
+        .map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "raster empty group row admission failed"))
 }
 
 /// 🕹️ No per-row selection action and no argument map: the tree carries the ONE `interactionSelect`
@@ -76,7 +103,9 @@ fn layer_tree_item(windows: &TreeWindows<'_>, layer: &RasterLayerNode, labels: &
         RasterLayerNode::Adjustment { .. } => (labels.adjustment_layer.as_str(), "sliders-horizontal"),
     };
     let protection=layer_protection(&document.layers,layer_node_id(layer)).expect("rendered layer belongs to the document");
-    let description=if protection.editable {description.to_owned()} else {format!("{description} · {}",labels.locked.as_str())};
+    let (RasterLayerNode::Pixel { clipping, .. } | RasterLayerNode::Group { clipping, .. } | RasterLayerNode::Adjustment { clipping, .. }) = layer;
+    let (description, icon_id) = if *clipping { (format!("{} · {description}", labels.clipping_mask.as_str()), "corner-down-right") } else { (description.to_owned(), icon_id) };
+    let description=if protection.editable {description} else {format!("{description} · {}",labels.locked.as_str())};
     let row_id = layer_row_id(layer);
     let item = ui::tree_item(ui_label(layer_name(layer))?)
         .try_id(&row_id)
@@ -85,10 +114,29 @@ fn layer_tree_item(windows: &TreeWindows<'_>, layer: &RasterLayerNode, labels: &
         .icon(row_text(icon_id, "raster layer icon admission failed")?)
         .granularity(row_text(RASTER_INTERACTION_GRANULARITY, "raster layer granularity admission failed")?)
         .draggable(protection.structural)
+        .drag_data(reorder_data(&row_id, matches!(layer, RasterLayerNode::Group { .. }))?)
         .dimmed(!layer_visible(layer));
+    let item = if protection.editable { renamable(item, layer_node_id(layer), layer_name(layer))? } else { item };
     match layer {
-        RasterLayerNode::Group { children, .. } => tree_window_item(windows, item, &row_id, true, children, |child| layer_tree_item(windows, child, labels, document)),
+        RasterLayerNode::Group { children, .. } => {
+            let rows: Vec<LayersRow<'_>> = if children.is_empty() { vec![LayersRow::EmptyGroup(layer_node_id(layer))] } else { children.iter().rev().map(LayersRow::Layer).collect() };
+            tree_window_item(windows, item, &row_id, true, &rows, |row| layers_row(windows, row, labels, document))
+        }
         _ => item.default_open(false).try_build().map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "raster layer row admission failed")),
+    }
+}
+
+/// ✏️ A `commit` binding is the tree's inline rename: the host replaces `value` (the stored name) with the typed one.
+fn renamable(item: ui::TreeItemBuilder, layer_id: &str, name: &str) -> UiAssemblyResult<ui::TreeItemBuilder> {
+    let (action, args) = raster_action("patchLayer", Some(ui_value_map([("layerId", ui_value_text(layer_id)?), ("field", ui_value_text("name")?), ("value", ui_value_text(name)?)])?))?;
+    let failed = || PluginAssemblyError::new("ui.fixed-capacity", "raster layer rename admission failed");
+    item.try_on_with(ui::Trigger::Commit, action, args.ok_or_else(failed)?).map_err(|_| failed())
+}
+
+fn layers_row(windows: &TreeWindows<'_>, row: &LayersRow<'_>, labels: &RasterPlayLabels, document: &RasterDocument) -> UiAssemblyResult<BuiltNode> {
+    match row {
+        LayersRow::Layer(layer) => layer_tree_item(windows, layer, labels, document),
+        LayersRow::EmptyGroup(group_id) => empty_group_item(group_id, labels),
     }
 }
 
@@ -101,10 +149,9 @@ fn layer_tree_item(windows: &TreeWindows<'_>, layer: &RasterLayerNode, labels: &
 pub fn render(document: &RasterDocument, _runtime: &RasterConfig, labels: &RasterPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let rows = layers_rows(document);
     PanelTreeBuilder::new(RASTER_TREE_PREFIX)?
-        .window_section(windows, RASTER_TREE_PREFIX, Some(ui_label(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL)?), true, &rows, |row| match row {
-            LayersRow::Layer(layer) => layer_tree_item(windows, layer, labels, document),
-        })?
+        .window_section(windows, RASTER_TREE_PREFIX, Some(ui_label(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL)?), true, &rows, |row| layers_row(windows, row, labels, document))?
         .interaction_domain(RASTER_PLAY_CONTROLLER_ID, RASTER_INTERACTION_DOMAIN)?
+        .drop_action(raster_action("moveLayer", None)?.0)
         .build()
 }
 //#endregion 🔖️Render
@@ -113,4 +160,7 @@ pub fn render(document: &RasterDocument, _runtime: &RasterConfig, labels: &Raste
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "🧪️tests/✏️rename/🦀️.rs"]
+mod rename_tests;
 //#endregion 🧪️Tests

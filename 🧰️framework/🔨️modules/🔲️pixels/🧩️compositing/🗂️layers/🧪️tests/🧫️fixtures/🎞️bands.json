@@ -1,0 +1,18 @@
+{
+  "note": "🎞️ An odd-sized canvas taller than one 256-row tile band: an opaque backdrop, a half transparent layer crossing the first band edge and an opaque corner mark in the last band. Probes are canvas x, y and straight-alpha RGBA.",
+  "width": 301,
+  "height": 601,
+  "layers": [
+    { "key": "backdrop", "left": 0, "top": 0, "width": 301, "height": 601, "rgba": [10, 20, 30, 255] },
+    { "key": "veil", "left": 10, "top": 200, "width": 40, "height": 100, "rgba": [200, 100, 50, 128] },
+    { "key": "mark", "left": 296, "top": 596, "width": 5, "height": 5, "rgba": [1, 2, 3, 255] }
+  ],
+  "probes": [
+    { "x": 0, "y": 0, "rgba": [10, 20, 30, 255] },
+    { "x": 10, "y": 255, "rgba": [105, 60, 40, 255] },
+    { "x": 49, "y": 256, "rgba": [105, 60, 40, 255] },
+    { "x": 50, "y": 256, "rgba": [10, 20, 30, 255] },
+    { "x": 10, "y": 300, "rgba": [10, 20, 30, 255] },
+    { "x": 300, "y": 600, "rgba": [1, 2, 3, 255] }
+  ]
+}

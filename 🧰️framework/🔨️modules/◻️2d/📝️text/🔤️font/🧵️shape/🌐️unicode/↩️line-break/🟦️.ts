@@ -5,6 +5,10 @@ import {FontReader,type FontProgress} from "../../../🟦️.ts";
 import {UnicodePropertyCursor,type UnicodeData} from "../🟦️.ts";
 import {RetainedWorkRetirement,type RetainedWorkRetirementCursor,retireRetainedWorkBuffer,retireRetainedWorkBuffers,retireRetainedWorkArchive,retireRetainedWorkChildren,retainedWorkChildRetirement,retireRetainedWorkMatcher} from "../../../../../../🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
 export const LineClass={"AI":0,"AK":1,"AL":2,"AP":3,"AS":4,"B2":5,"BA":6,"BB":7,"BK":8,"CB":9,"CJ":10,"CL":11,"CM":12,"CP":13,"CR":14,"EB":15,"EM":16,"EX":17,"GL":18,"H2":19,"H3":20,"HL":21,"HY":22,"ID":23,"IN":24,"IS":25,"JL":26,"JT":27,"JV":28,"LF":29,"NL":30,"NS":31,"NU":32,"OP":33,"PO":34,"PR":35,"QU":36,"RI":37,"SA":38,"SG":39,"SP":40,"SY":41,"VF":42,"VI":43,"WJ":44,"XX":45,"ZW":46,"ZWJ":47} as const;
+import {fetchFontBytes,type FontByteProvider} from "../../../📇️catalog/🟦️.ts";
+export const lineBreakSourceUrl=new URL("./📦️data/🔢️line-break.bin",import.meta.url);
+/** 📥️ Host acquisition retains the pinned line-break bytes before bounded admission. */
+export async function loadBuiltinLineBreakSource(provider:FontByteProvider=fetchFontBytes,signal?:AbortSignal):Promise<Uint8Array>{const bytes=await provider({family:"Unicode",id:"16.0.0/line-break",url:lineBreakSourceUrl},signal);if(signal?.aborted)throw new DOMException("Line-break source loading cancelled","AbortError");return bytes;}
 export type LineBreakData={readonly bytes:Uint8Array;readonly count:number};
 export type LineBreakPoint={at:number;mandatory:boolean};
 const C=LineClass;

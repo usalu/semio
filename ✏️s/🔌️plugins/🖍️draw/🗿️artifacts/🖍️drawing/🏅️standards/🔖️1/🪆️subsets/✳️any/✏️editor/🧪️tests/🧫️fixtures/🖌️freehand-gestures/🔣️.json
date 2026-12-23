@@ -1,0 +1,14 @@
+{
+  "zoom": 4,
+  "size": 12,
+  "length": 200,
+  "step": 10,
+  "brush": [
+    {"name": "pen-pressed-hard-draws-the-full-size", "pressure": 1, "thinning": 0.5, "width": 12},
+    {"name": "pen-pressed-lightly-draws-thin", "pressure": 0.25, "thinning": 0.5, "width": 4.35},
+    {"name": "pen-pressure-is-not-thinned-by-speed", "pressure": 1, "thinning": 1, "width": 12},
+    {"name": "mouse-without-pressure-thins-with-speed", "pressure": null, "thinning": 0.5, "width": 6},
+    {"name": "mouse-with-speed-thinning-off-draws-the-full-size", "pressure": null, "thinning": 0, "width": 12}
+  ],
+  "eraser": {"size": 20, "pressures": [null, 0.1, 1]}
+}

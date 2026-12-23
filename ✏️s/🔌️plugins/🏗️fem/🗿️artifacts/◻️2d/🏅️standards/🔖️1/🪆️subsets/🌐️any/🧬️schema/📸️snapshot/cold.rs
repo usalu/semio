@@ -5,7 +5,7 @@ use semio_s_fem_receiving::cold::{discard_sealed,sealed_list,release_text,text};
 use semio_s_fem_node::planar::{FemNode,FemNodeValue};use semio_s_fem_material::planar::{FemMaterial,FemMaterialValue};
 
 fn node(value:FemNodeValue)->Result<FemNode,ValueError>{let id=text(value.id)?;Ok(FemNode{id,x:value.x,y:value.y})}
-fn material(value:FemMaterialValue)->Result<FemMaterial,ValueError>{let id=text(value.id)?;let name=match text(value.name){Ok(name)=>name,Err(error)=>{release_text(id);return Err(error)}};Ok(FemMaterial{id,name,e:value.e,nu:value.nu,rho:value.rho})}
+fn material(value:FemMaterialValue)->Result<FemMaterial,ValueError>{let id=text(value.id)?;let name=match text(value.name){Ok(name)=>name,Err(error)=>{release_text(id);return Err(error)}};Ok(FemMaterial{id,name,e:value.e,nu:value.nu,rho:value.rho,alpha:value.alpha})}
 /// 📍️ Constructs cold node pages.
 pub fn nodes2d(rows:Vec<FemNodeValue>)->Result<SealedShared<PersistentList<FemNode>>,ValueError>{sealed_list(rows,node)}
 /// 🧱️ Constructs cold material pages.

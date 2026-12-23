@@ -37,10 +37,10 @@ Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python
   @level-exhaustive
   @mode-differential
   Scenario Outline: The committed <id> vector declares its own kind and moves the document
-    Given the committed specification vector for the <id> kind
+    Given the committed specification vector for the <kind> kind
       """
       {
-        "kind": "<id>",
+        "kind": "<kind>",
         "before": "shared://🧬️mutations/<vector>/📸️snapshot/⬅️before/🔣️.json",
         "mutation": "shared://🧬️mutations/<vector>/🦠️mutation/🔣️.json",
         "diff": "shared://🧬️mutations/<vector>/🔺️diff/🔣️.json",
@@ -48,41 +48,45 @@ Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python
         "after": "shared://🧬️mutations/<vector>/📸️snapshot/➡️after/🔣️.json"
       }
       """
-    Then the committed mutation payload declares the <id> kind
+    Then the committed mutation payload declares the <kind> kind
     And the after-snapshot differs from the before-snapshot, or the committed outcome declares the vector a no-op
     Examples:
-      | id                 | vector                                                     |
-      | change-seed        | 🎲️change-seed/🎲️reseeds             |
-      | drag-slots         | ✋️drag-slots/✋️lifts-both-rooms-two-storeys                |
-      | drag-slots         | ✋️drag-slots/⚠️skips             |
-      | set-slot-positions | 🎯️set-slot-positions/🎯️sets        |
-      | create-slot        | 🧩️create-slot/🧩️inserts      |
-      | delete-slot        | 🕳️delete-slot/🕳️removes       |
-      | move-slot          | 🚚️move-slot/🚚️lifts-room-b-one-storey                      |
-      | resize-slot        | 📐️resize-slot/📐️widens              |
-      | connect-slots      | 🔗️connect-slots/🔗️joins            |
-      | disconnect-slots   | ✂️disconnect-slots/✂️severs            |
-      | pin-slot           | 📌️pin-slot/📌️pins-room-a-to-the-room-tile                  |
-      | unpin-slot         | 📍️unpin-slot/📍️releases-the-pin-on-room-a                  |
-      | restrict-slot      | 🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile         |
-      | create-tile        | 🀄️create-tile/🀄️adds         |
-      | delete-tile        | 🗑️delete-tile/🗑️drops       |
-      | change-tile-weight | ⚖️change-tile-weight/⚖️raises |
-      | change-tile-media  | 🖼️change-tile-media/🖼️swaps   |
-      | create-rule        | 🚦️create-rule/🚦️forbids             |
-      | delete-rule        | 🚫️delete-rule/🚫️drops            |
-      | change-tile-label  | 🏷️change-tile-label/🏷️relabels |
-      | change-rule        | ⛓️change-rule/⛓️forbids-corridor |
-      | change-edge        | 🔀️change-edge/🔀️rewires |
+      | id | kind | vector |
+      | change-seed | change-seed | 🎲️change-seed/🎲️reseeds |
+      | change-solver | change-solver | ⚙️change-solver/⚙️retunes |
+      | drag-slots | drag-slots | ✋️drag-slots/✋️lifts-both-rooms-two-storeys |
+      | skips-a-slot-the-corridor-lacks | drag-slots | ✋️drag-slots/⚠️skips |
+      | set-slot-positions | set-slot-positions | 🎯️set-slot-positions/🎯️sets |
+      | create-slot | create-slot | 🧩️create-slot/🧩️inserts |
+      | delete-slot | delete-slot | 🕳️delete-slot/🕳️removes |
+      | move-slot | move-slot | 🚚️move-slot/🚚️lifts-room-b-one-storey |
+      | resize-slot | resize-slot | 📐️resize-slot/📐️widens |
+      | connect-slots | connect-slots | 🔗️connect-slots/🔗️joins |
+      | disconnect-slots | disconnect-slots | ✂️disconnect-slots/✂️severs |
+      | pin-slot | pin-slot | 📌️pin-slot/📌️pins-room-a-to-the-room-tile |
+      | unpin-slot | unpin-slot | 📍️unpin-slot/📍️releases-the-pin-on-room-a |
+      | restrict-slot | restrict-slot | 🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile |
+      | set-slot-pins | set-slot-pins | 🧷️set-slot-pins/🧷️pins-the-whole-solution |
+      | set-slot-restrictions | set-slot-restrictions | 🧱️set-slot-restrictions/🧱️restricts-both-rooms |
+      | replace-content | replace-content | 🔁️replace-content/🔁️loads-another-document |
+      | create-tile | create-tile | 🀄️create-tile/🀄️adds |
+      | delete-tile | delete-tile | 🗑️delete-tile/🗑️drops |
+      | change-tile-weight | change-tile-weight | ⚖️change-tile-weight/⚖️raises |
+      | change-tile-media | change-tile-media | 🖼️change-tile-media/🖼️swaps |
+      | create-rule | create-rule | 🚦️create-rule/🚦️forbids |
+      | delete-rule | delete-rule | 🚫️delete-rule/🚫️drops |
+      | change-tile-label | change-tile-label | 🏷️change-tile-label/🏷️relabels |
+      | change-rule | change-rule | ⛓️change-rule/⛓️forbids-corridor |
+      | change-edge | change-edge | 🔀️change-edge/🔀️rewires |
 
   @id-inverse
   @level-exhaustive
   @mode-differential
   Scenario Outline: The committed <id> vector changes only what its diff declares, and inverts exactly
-    Given the committed specification vector for the <id> kind
+    Given the committed specification vector for the <kind> kind
       """
       {
-        "kind": "<id>",
+        "kind": "<kind>",
         "before": "shared://🧬️mutations/<vector>/📸️snapshot/⬅️before/🔣️.json",
         "mutation": "shared://🧬️mutations/<vector>/🦠️mutation/🔣️.json",
         "diff": "shared://🧬️mutations/<vector>/🔺️diff/🔣️.json",
@@ -94,29 +98,33 @@ Feature: Apply every typed wfc3d mutation twice — once in Rust, once in Python
     And every field the committed diff declares actually differs
     And the reference's own inverse of the committed mutation restores the before-snapshot exactly
     Examples:
-      | id                 | vector                                                     |
-      | change-seed        | 🎲️change-seed/🎲️reseeds             |
-      | drag-slots         | ✋️drag-slots/✋️lifts-both-rooms-two-storeys                |
-      | drag-slots         | ✋️drag-slots/⚠️skips             |
-      | set-slot-positions | 🎯️set-slot-positions/🎯️sets        |
-      | create-slot        | 🧩️create-slot/🧩️inserts      |
-      | delete-slot        | 🕳️delete-slot/🕳️removes       |
-      | move-slot          | 🚚️move-slot/🚚️lifts-room-b-one-storey                      |
-      | resize-slot        | 📐️resize-slot/📐️widens              |
-      | connect-slots      | 🔗️connect-slots/🔗️joins            |
-      | disconnect-slots   | ✂️disconnect-slots/✂️severs            |
-      | pin-slot           | 📌️pin-slot/📌️pins-room-a-to-the-room-tile                  |
-      | unpin-slot         | 📍️unpin-slot/📍️releases-the-pin-on-room-a                  |
-      | restrict-slot      | 🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile         |
-      | create-tile        | 🀄️create-tile/🀄️adds         |
-      | delete-tile        | 🗑️delete-tile/🗑️drops       |
-      | change-tile-weight | ⚖️change-tile-weight/⚖️raises |
-      | change-tile-media  | 🖼️change-tile-media/🖼️swaps   |
-      | create-rule        | 🚦️create-rule/🚦️forbids             |
-      | delete-rule        | 🚫️delete-rule/🚫️drops            |
-      | change-tile-label  | 🏷️change-tile-label/🏷️relabels |
-      | change-rule        | ⛓️change-rule/⛓️forbids-corridor |
-      | change-edge        | 🔀️change-edge/🔀️rewires |
+      | id | kind | vector |
+      | change-seed | change-seed | 🎲️change-seed/🎲️reseeds |
+      | change-solver | change-solver | ⚙️change-solver/⚙️retunes |
+      | drag-slots | drag-slots | ✋️drag-slots/✋️lifts-both-rooms-two-storeys |
+      | skips-a-slot-the-corridor-lacks | drag-slots | ✋️drag-slots/⚠️skips |
+      | set-slot-positions | set-slot-positions | 🎯️set-slot-positions/🎯️sets |
+      | create-slot | create-slot | 🧩️create-slot/🧩️inserts |
+      | delete-slot | delete-slot | 🕳️delete-slot/🕳️removes |
+      | move-slot | move-slot | 🚚️move-slot/🚚️lifts-room-b-one-storey |
+      | resize-slot | resize-slot | 📐️resize-slot/📐️widens |
+      | connect-slots | connect-slots | 🔗️connect-slots/🔗️joins |
+      | disconnect-slots | disconnect-slots | ✂️disconnect-slots/✂️severs |
+      | pin-slot | pin-slot | 📌️pin-slot/📌️pins-room-a-to-the-room-tile |
+      | unpin-slot | unpin-slot | 📍️unpin-slot/📍️releases-the-pin-on-room-a |
+      | restrict-slot | restrict-slot | 🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile |
+      | set-slot-pins | set-slot-pins | 🧷️set-slot-pins/🧷️pins-the-whole-solution |
+      | set-slot-restrictions | set-slot-restrictions | 🧱️set-slot-restrictions/🧱️restricts-both-rooms |
+      | replace-content | replace-content | 🔁️replace-content/🔁️loads-another-document |
+      | create-tile | create-tile | 🀄️create-tile/🀄️adds |
+      | delete-tile | delete-tile | 🗑️delete-tile/🗑️drops |
+      | change-tile-weight | change-tile-weight | ⚖️change-tile-weight/⚖️raises |
+      | change-tile-media | change-tile-media | 🖼️change-tile-media/🖼️swaps |
+      | create-rule | create-rule | 🚦️create-rule/🚦️forbids |
+      | delete-rule | delete-rule | 🚫️delete-rule/🚫️drops |
+      | change-tile-label | change-tile-label | 🏷️change-tile-label/🏷️relabels |
+      | change-rule | change-rule | ⛓️change-rule/⛓️forbids-corridor |
+      | change-edge | change-edge | 🔀️change-edge/🔀️rewires |
 
   @id-identity-round-trip
   @level-long

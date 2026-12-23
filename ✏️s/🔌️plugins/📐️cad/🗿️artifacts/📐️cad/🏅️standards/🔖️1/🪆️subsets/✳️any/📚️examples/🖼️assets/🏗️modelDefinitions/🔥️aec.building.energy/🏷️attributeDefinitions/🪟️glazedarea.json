@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.glazedarea",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Window area",
+      "de": "Fensterfläche"
+    },
+    "reuse": {
+      "en": "Window area",
+      "de": "Fensterfläche"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Total area of the windows.",
+      "de": "Gesamtfläche der Fenster."
+    },
+    "reuse": {
+      "en": "Total area of the windows.",
+      "de": "Gesamtfläche der Fenster."
+    }
+  },
+  "field": "glazedArea",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m²",
+    "minimum": 0,
+    "maximum": 10000000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

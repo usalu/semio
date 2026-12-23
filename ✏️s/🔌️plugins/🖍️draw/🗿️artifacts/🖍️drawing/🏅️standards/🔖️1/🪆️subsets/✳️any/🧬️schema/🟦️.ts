@@ -2,9 +2,15 @@ import {OriginalIndexedRecord,type OriginalRecord} from '../../../../../../../..
 export {OriginalIndexedRecord as DrawingAssetsOwner} from '../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️paged/📇️record/🟦️.ts';
 export type DrawingAssets=OriginalRecord<DrawingImageAsset>;
 import {parseDrawingFontFamily,type DrawingFontFamily} from "./📝️text/🔤️family/🟦️.ts";
+import {parseDrawingTextTypography,type DrawingTextTypography} from "./📝️text/📐️typography/🟦️.ts";
+import {parseDrawingImageCrop,type DrawingImageCrop} from "./🖼️image/✂️crop/🟦️.ts";
+export type {DrawingImageCrop};
+import {parseDrawingTextPath,type DrawingTextPath} from "./📝️text/🧵️path/🟦️.ts";
 import { binary64, type Binary64 } from "@semio-tech/framework/value/ieee754";
 import { parseBinary64 } from "@semio-tech/framework/value/ieee754";
 import {parseFillRule,type FillRule} from "./🎨️fill/🌀️rule/🟦️.ts";
+import {parseDrawingCompositing,type DrawingCompositing} from "./✨️compositing/🟦️.ts";
+import {admitDrawingWords,type DrawingWords} from "./🔢️words/🟦️.ts";
 /** 🧬️ Drawing artifact schema — every field with its state class. */
 
 export interface DrawingArtifact {
@@ -36,9 +42,12 @@ export interface DrawingGradientStop {offset:Binary64;color:DrawingColor}
 export type DrawingFill =
  | {kind:"solid";color:DrawingColor}
  | {kind:"linearGradient";x1:Binary64;y1:Binary64;x2:Binary64;y2:Binary64;stops:DrawingGradientStop[]}
- | {kind:"radialGradient";cx:Binary64;cy:Binary64;r:Binary64;stops:DrawingGradientStop[]};
-export interface DrawingStroke {color:DrawingColor;width:Binary64;cap:"butt"|"round"|"square";join:"miter"|"round"|"bevel";dash?:Binary64[]}
-export interface DrawingAttributes {fillRule:FillRule;fill?:DrawingFill|null;stroke?:DrawingStroke|null}
+ | {kind:"radialGradient";cx:Binary64;cy:Binary64;r:Binary64;stops:DrawingGradientStop[]}
+ | {kind:"conicGradient";cx:Binary64;cy:Binary64;angle:Binary64;stops:DrawingGradientStop[]}
+ | {kind:"pattern";asset:string;width:Binary64;height:Binary64;transform:DrawingPatternMatrix};
+export type DrawingPatternMatrix=[Binary64,Binary64,Binary64,Binary64,Binary64,Binary64];
+export interface DrawingStroke {color:DrawingColor;width:Binary64;cap:"butt"|"round"|"square";join:"miter"|"round"|"bevel";dash?:Binary64[];miterLimit?:Binary64;dashOffset?:Binary64;align?:"inside"|"outside";startArrow?:"arrow"|"triangle"|"circle"|"square"|"bar";endArrow?:"arrow"|"triangle"|"circle"|"square"|"bar";paint?:DrawingFill}
+export interface DrawingAttributes {fillRule:FillRule;fill?:DrawingFill|null;stroke?:DrawingStroke|null;compositing?:DrawingWords<DrawingCompositing>}
 export interface DrawingLayerBase {id:string;name:string;visible:boolean;locked:boolean;opacity:Binary64;blendMode:string;transform:DrawingTransform;attributes:DrawingAttributes}
 export interface DrawingRect {x:Binary64;y:Binary64;width:Binary64;height:Binary64}
 export interface DrawingEllipse {cx:Binary64;cy:Binary64;rx:Binary64;ry:Binary64}
@@ -53,8 +62,8 @@ export type DrawingPathSegment =
 export type DrawingLayerNode =
  | (DrawingLayerBase & {kind:"shape";shapeKind:string;rect?:DrawingRect;ellipse?:DrawingEllipse;circle?:DrawingCircle;line?:DrawingLine;polygon?:{points:DrawingPoint[]}})
  | (DrawingLayerBase & {kind:"path";segments:DrawingPathSegment[]})
- | (DrawingLayerBase & {kind:"text";x:Binary64;y:Binary64;content:string;size:Binary64;fontFamily:DrawingFontFamily})
- | (DrawingLayerBase & {kind:"image";imageKey:string;width:Binary64;height:Binary64})
+ | (DrawingLayerBase & {kind:"text";x:Binary64;y:Binary64;content:string;size:Binary64;fontFamily:DrawingFontFamily;typography?:DrawingWords<DrawingTextTypography>;path?:DrawingWords<DrawingTextPath>})
+ | (DrawingLayerBase & {kind:"image";imageKey:string;width:Binary64;height:Binary64;crop?:DrawingWords<DrawingImageCrop>})
  | (DrawingLayerBase & {kind:"group";isolation:boolean;children:DrawingLayerNode[]})
  | (DrawingLayerBase & {kind:"boolean";operation:string;children:string[]})
  | (DrawingLayerBase & {kind:"trace";sourceKey:string;params:{threshold:Binary64;simplifyEpsilon:Binary64}});
@@ -130,22 +139,40 @@ const ownedWord=(value:unknown,at:string):Binary64=>{try{return parseBinary64(va
 const ownedRecord=drawingDrawingArtifactGuardObject,ownedArray=drawingDrawingArtifactGuardArray,ownedText=drawingDrawingArtifactGuardString,ownedBool=drawingDrawingArtifactGuardBoolean;
 function ownedPoint(value:unknown,at:string):DrawingPoint{const v=ownedArray(value,at,{minItems:2,maxItems:2});return[ownedWord(v[0],at+'[0]'),ownedWord(v[1],at+'[1]')];}
 function ownedColor(value:unknown,at:string):DrawingColor{const v=ownedArray(value,at,{minItems:4,maxItems:4});return[ownedWord(v[0],at+'[0]'),ownedWord(v[1],at+'[1]'),ownedWord(v[2],at+'[2]'),ownedWord(v[3],at+'[3]')];}
+function ownedStops(value:unknown,at:string):DrawingGradientStop[]{return ownedArray(value,at).map((item,i)=>{const p=ownedRecord(item,at+'['+i+']');return{offset:ownedWord(p.offset,at+'.offset'),color:ownedColor(p.color,at+'.color')};});}
+function ownedPaint(value:unknown,at:string):DrawingFill{
+ const f=ownedRecord(value,at),kind=drawingDrawingArtifactGuardMember(f.kind,at+'.kind',["solid","linearGradient","radialGradient","conicGradient","pattern"] as const),word=(key:string):Binary64=>ownedWord(f[key],at+'.'+key);
+ switch(kind){
+  case'solid':return{kind,color:ownedColor(f.color,at+'.color')};
+  case'linearGradient':return{kind,x1:word('x1'),y1:word('y1'),x2:word('x2'),y2:word('y2'),stops:ownedStops(f.stops,at+'.stops')};
+  case'radialGradient':return{kind,cx:word('cx'),cy:word('cy'),r:word('r'),stops:ownedStops(f.stops,at+'.stops')};
+  case'conicGradient':return{kind,cx:word('cx'),cy:word('cy'),angle:word('angle'),stops:ownedStops(f.stops,at+'.stops')};
+  case'pattern':return{kind,asset:ownedText(f.asset,at+'.asset'),width:word('width'),height:word('height'),transform:ownedArray(f.transform,at+'.transform',{minItems:6,maxItems:6}).map((v,i)=>ownedWord(v,at+'.transform['+i+']')) as DrawingPatternMatrix};
+ }
+}
 function ownedAttributes(value:unknown,at:string):DrawingAttributes{const v=value===undefined?{}:ownedRecord(value,at),out:DrawingAttributes={fillRule:v.fillRule===undefined?"evenodd":parseFillRule(v.fillRule)};
  if(v.fill===null)out.fill=null;
- else if(v.fill!==undefined){const f=ownedRecord(v.fill,at+'.fill'),kind=drawingDrawingArtifactGuardMember(f.kind,at+'.fill.kind',["solid","linearGradient","radialGradient"] as const);if(kind==='solid')out.fill={kind,color:ownedColor(f.color,at+'.fill.color')};else{const stops=ownedArray(f.stops,at+'.fill.stops').map((item,i)=>{const p=ownedRecord(item,at+'.fill.stops['+i+']');return{offset:ownedWord(p.offset,at+'.fill.offset'),color:ownedColor(p.color,at+'.fill.color')};});out.fill=kind==='linearGradient'?{kind,x1:ownedWord(f.x1,at+'.fill.x1'),y1:ownedWord(f.y1,at+'.fill.y1'),x2:ownedWord(f.x2,at+'.fill.x2'),y2:ownedWord(f.y2,at+'.fill.y2'),stops}:{kind,cx:ownedWord(f.cx,at+'.fill.cx'),cy:ownedWord(f.cy,at+'.fill.cy'),r:ownedWord(f.r,at+'.fill.r'),stops};}}
+ else if(v.fill!==undefined)out.fill=ownedPaint(v.fill,at+'.fill');
  if(v.stroke===null)out.stroke=null;
- else if(v.stroke!==undefined){const p=ownedRecord(v.stroke,at+'.stroke');out.stroke={color:ownedColor(p.color,at+'.stroke.color'),width:ownedWord(p.width,at+'.stroke.width'),cap:drawingDrawingArtifactGuardMember(p.cap,at+'.stroke.cap',["butt","round","square"] as const),join:drawingDrawingArtifactGuardMember(p.join,at+'.stroke.join',["miter","round","bevel"] as const)};if(p.dash!==undefined)out.stroke.dash=ownedArray(p.dash,at+'.stroke.dash').map((v,i)=>ownedWord(v,at+'.stroke.dash['+i+']'));}return out;
+ else if(v.stroke!==undefined){const p=ownedRecord(v.stroke,at+'.stroke');out.stroke={color:ownedColor(p.color,at+'.stroke.color'),width:ownedWord(p.width,at+'.stroke.width'),cap:drawingDrawingArtifactGuardMember(p.cap,at+'.stroke.cap',["butt","round","square"] as const),join:drawingDrawingArtifactGuardMember(p.join,at+'.stroke.join',["miter","round","bevel"] as const)};if(p.dash!==undefined)out.stroke.dash=ownedArray(p.dash,at+'.stroke.dash').map((v,i)=>ownedWord(v,at+'.stroke.dash['+i+']'));if(p.miterLimit!==undefined)out.stroke.miterLimit=ownedWord(p.miterLimit,at+'.stroke.miterLimit');if(p.dashOffset!==undefined)out.stroke.dashOffset=ownedWord(p.dashOffset,at+'.stroke.dashOffset');if(p.align!==undefined)out.stroke.align=drawingDrawingArtifactGuardMember(p.align,at+'.stroke.align',["inside","outside"] as const);if(p.startArrow!==undefined)out.stroke.startArrow=drawingDrawingArtifactGuardMember(p.startArrow,at+'.stroke.startArrow',["arrow","triangle","circle","square","bar"] as const);if(p.endArrow!==undefined)out.stroke.endArrow=drawingDrawingArtifactGuardMember(p.endArrow,at+'.stroke.endArrow',["arrow","triangle","circle","square","bar"] as const);if(p.paint!==undefined)out.stroke.paint=ownedPaint(p.paint,at+'.stroke.paint');}
+ if(v.compositing!==undefined&&v.compositing!==null)out.compositing=admitDrawingWords(v.compositing,parseDrawingCompositing);
+ return out;
 }
 export function parseDrawingPathSegment(value:unknown,at='$'):DrawingPathSegment{const v=ownedRecord(value,at),kind=drawingDrawingArtifactGuardMember(v.kind,at+'.kind',["move","line","quad","cubic","arc","close"] as const);switch(kind){case'move':case'line':return{kind,to:ownedPoint(v.to,at+'.to')};case'quad':return{kind,ctrl:ownedPoint(v.ctrl,at+'.ctrl'),to:ownedPoint(v.to,at+'.to')};case'cubic':return{kind,ctrl1:ownedPoint(v.ctrl1,at+'.ctrl1'),ctrl2:ownedPoint(v.ctrl2,at+'.ctrl2'),to:ownedPoint(v.to,at+'.to')};case'arc':return{kind,rx:ownedWord(v.rx,at+'.rx'),ry:ownedWord(v.ry,at+'.ry'),rotation:ownedWord(v.rotation,at+'.rotation'),largeArc:ownedBool(v.largeArc,at+'.largeArc'),sweep:ownedBool(v.sweep,at+'.sweep'),to:ownedPoint(v.to,at+'.to')};case'close':return{kind};}}
 /** 🖍️ Validate explicit layer fields and reconstruct the forest without recursive cloning. */
+/** 🖼️ Every image asset identity a layer references: raster source, pattern fill and pattern stroke. */
+export function layerAssets(node:DrawingLayerNode):string[]{
+ const own=node.kind==="image"?node.imageKey:node.kind==="trace"?node.sourceKey:undefined;
+ return [own,...[node.attributes.fill,node.attributes.stroke?.paint].map(paint=>paint?.kind==="pattern"?paint.asset:undefined)].filter((asset):asset is string=>asset!==undefined);
+}
 export function parseDrawingLayerNode(value:unknown,at='$'):DrawingLayerNode{
  const result:DrawingLayerNode[]=[],pending:[unknown,string,DrawingLayerNode[]][]=[[value,at,result]];
  while(pending.length){const[value,path,out]=pending.pop()!,v=ownedRecord(value,path),kind=drawingDrawingArtifactGuardMember(v.kind,path+'.kind',["shape","path","text","image","group","boolean","trace"] as const),t=ownedRecord(v.transform,path+'.transform');const base:DrawingLayerBase={id:ownedText(v.id,path+'.id'),name:ownedText(v.name,path+'.name'),visible:ownedBool(v.visible,path+'.visible'),locked:ownedBool(v.locked,path+'.locked'),opacity:ownedWord(v.opacity,path+'.opacity'),blendMode:ownedText(v.blendMode,path+'.blendMode'),transform:{x:ownedWord(t.x,path+'.transform.x'),y:ownedWord(t.y,path+'.transform.y'),scaleX:ownedWord(t.scaleX,path+'.transform.scaleX'),scaleY:ownedWord(t.scaleY,path+'.transform.scaleY'),shear:ownedWord(t.shear,path+'.transform.shear'),rotation:ownedWord(t.rotation,path+'.transform.rotation')},attributes:ownedAttributes(v.attributes,path+'.attributes')};
  switch(kind){
  case'shape':{const node:Extract<DrawingLayerNode,{kind:'shape'}>={...base,kind,shapeKind:ownedText(v.shapeKind,path+'.shapeKind')};if(v.rect!==undefined){const p=ownedRecord(v.rect,path+'.rect');node.rect={x:ownedWord(p.x,path+'.rect.x'),y:ownedWord(p.y,path+'.rect.y'),width:ownedWord(p.width,path+'.rect.width'),height:ownedWord(p.height,path+'.rect.height')};}if(v.ellipse!==undefined){const p=ownedRecord(v.ellipse,path+'.ellipse');node.ellipse={cx:ownedWord(p.cx,path+'.ellipse.cx'),cy:ownedWord(p.cy,path+'.ellipse.cy'),rx:ownedWord(p.rx,path+'.ellipse.rx'),ry:ownedWord(p.ry,path+'.ellipse.ry')};}if(v.circle!==undefined){const p=ownedRecord(v.circle,path+'.circle');node.circle={cx:ownedWord(p.cx,path+'.circle.cx'),cy:ownedWord(p.cy,path+'.circle.cy'),r:ownedWord(p.r,path+'.circle.r')};}if(v.line!==undefined){const p=ownedRecord(v.line,path+'.line');node.line={x1:ownedWord(p.x1,path+'.line.x1'),y1:ownedWord(p.y1,path+'.line.y1'),x2:ownedWord(p.x2,path+'.line.x2'),y2:ownedWord(p.y2,path+'.line.y2')};}if(v.polygon!==undefined){const p=ownedRecord(v.polygon,path+'.polygon');node.polygon={points:ownedArray(p.points,path+'.polygon.points').map((p,i)=>ownedPoint(p,path+'.polygon.points['+i+']'))};}out.push(node);break;}
  case'path':out.push({...base,kind,segments:ownedArray(v.segments,path+'.segments').map((s,i)=>parseDrawingPathSegment(s,path+'.segments['+i+']'))});break;
- case'text':out.push({...base,kind,x:ownedWord(v.x,path+'.x'),y:ownedWord(v.y,path+'.y'),content:ownedText(v.content,path+'.content'),size:ownedWord(v.size,path+'.size'),fontFamily:parseDrawingFontFamily(v.fontFamily)});break;
- case'image':out.push({...base,kind,imageKey:ownedText(v.imageKey,path+'.imageKey'),width:ownedWord(v.width,path+'.width'),height:ownedWord(v.height,path+'.height')});break;
+ case'text':out.push({...base,kind,x:ownedWord(v.x,path+'.x'),y:ownedWord(v.y,path+'.y'),content:ownedText(v.content,path+'.content'),size:ownedWord(v.size,path+'.size'),fontFamily:parseDrawingFontFamily(v.fontFamily),...(v.typography===undefined?{}:{typography:admitDrawingWords(v.typography,parseDrawingTextTypography)}),...(v.path===undefined?{}:{path:admitDrawingWords(v.path,parseDrawingTextPath)})});break;
+ case'image':out.push({...base,kind,imageKey:ownedText(v.imageKey,path+'.imageKey'),width:ownedWord(v.width,path+'.width'),height:ownedWord(v.height,path+'.height'),...(v.crop===undefined?{}:{crop:admitDrawingWords(v.crop,parseDrawingImageCrop)})});break;
  case'group':{const children:DrawingLayerNode[]=[];out.push({...base,kind,isolation:v.isolation===undefined?false:ownedBool(v.isolation,path+'.isolation'),children});const items=ownedArray(v.children,path+'.children');for(let i=items.length-1;i>=0;i--)pending.push([items[i],path+'.children['+i+']',children]);break;}
  case'boolean':out.push({...base,kind,operation:ownedText(v.operation,path+'.operation'),children:ownedArray(v.children,path+'.children').map((s,i)=>ownedText(s,path+'.children['+i+']'))});break;
  case'trace':{const p=ownedRecord(v.params,path+'.params');out.push({...base,kind,sourceKey:ownedText(v.sourceKey,path+'.sourceKey'),params:{threshold:ownedWord(p.threshold,path+'.params.threshold'),simplifyEpsilon:ownedWord(p.simplifyEpsilon,path+'.params.simplifyEpsilon')}});break;}

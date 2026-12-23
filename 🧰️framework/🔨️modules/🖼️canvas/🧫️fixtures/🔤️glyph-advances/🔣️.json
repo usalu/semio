@@ -1,0 +1,275 @@
+{
+ "table": "semio.canvas.glyph-advances/v1",
+ "cases": [
+  {
+   "text": "",
+   "px": 11,
+   "units": 0,
+   "width": 0.0
+  },
+  {
+   "text": "",
+   "px": 14,
+   "units": 0,
+   "width": 0.0
+  },
+  {
+   "text": "",
+   "px": 20,
+   "units": 0,
+   "width": 0.0
+  },
+  {
+   "text": "Radius",
+   "px": 11,
+   "units": 6576,
+   "width": 35.3203125
+  },
+  {
+   "text": "Radius",
+   "px": 14,
+   "units": 6576,
+   "width": 44.953125
+  },
+  {
+   "text": "Radius",
+   "px": 20,
+   "units": 6576,
+   "width": 64.21875
+  },
+  {
+   "text": "Halbmesser",
+   "px": 11,
+   "units": 11440,
+   "width": 61.4453125
+  },
+  {
+   "text": "Halbmesser",
+   "px": 14,
+   "units": 11440,
+   "width": 78.203125
+  },
+  {
+   "text": "Halbmesser",
+   "px": 20,
+   "units": 11440,
+   "width": 111.71875
+  },
+  {
+   "text": "Fläche über Öffnung",
+   "px": 11,
+   "units": 19521,
+   "width": 104.84912109375
+  },
+  {
+   "text": "Fläche über Öffnung",
+   "px": 14,
+   "units": 19521,
+   "width": 133.4443359375
+  },
+  {
+   "text": "Fläche über Öffnung",
+   "px": 20,
+   "units": 19521,
+   "width": 190.634765625
+  },
+  {
+   "text": "ÄÖÜäöüß",
+   "px": 11,
+   "units": 9031,
+   "width": 48.50634765625
+  },
+  {
+   "text": "ÄÖÜäöüß",
+   "px": 14,
+   "units": 9031,
+   "width": 61.7353515625
+  },
+  {
+   "text": "ÄÖÜäöüß",
+   "px": 20,
+   "units": 9031,
+   "width": 88.193359375
+  },
+  {
+   "text": "Sum",
+   "px": 11,
+   "units": 4309,
+   "width": 23.14404296875
+  },
+  {
+   "text": "Sum",
+   "px": 14,
+   "units": 4309,
+   "width": 29.4560546875
+  },
+  {
+   "text": "Sum",
+   "px": 20,
+   "units": 4309,
+   "width": 42.080078125
+  },
+  {
+   "text": "Σ",
+   "px": 11,
+   "units": 2048,
+   "width": 11.0
+  },
+  {
+   "text": "Σ",
+   "px": 14,
+   "units": 2048,
+   "width": 14.0
+  },
+  {
+   "text": "Σ",
+   "px": 20,
+   "units": 2048,
+   "width": 20.0
+  },
+  {
+   "text": "12,5 m²",
+   "px": 11,
+   "units": 6910,
+   "width": 37.1142578125
+  },
+  {
+   "text": "12,5 m²",
+   "px": 14,
+   "units": 6910,
+   "width": 47.236328125
+  },
+  {
+   "text": "12,5 m²",
+   "px": 20,
+   "units": 6910,
+   "width": 67.48046875
+  },
+  {
+   "text": "…",
+   "px": 11,
+   "units": 1272,
+   "width": 6.83203125
+  },
+  {
+   "text": "…",
+   "px": 14,
+   "units": 1272,
+   "width": 8.6953125
+  },
+  {
+   "text": "…",
+   "px": 20,
+   "units": 1272,
+   "width": 12.421875
+  },
+  {
+   "text": "emoji: 🎚️",
+   "px": 11,
+   "units": 8733,
+   "width": 46.90576171875
+  },
+  {
+   "text": "emoji: 🎚️",
+   "px": 14,
+   "units": 8733,
+   "width": 59.6982421875
+  },
+  {
+   "text": "emoji: 🎚️",
+   "px": 20,
+   "units": 8733,
+   "width": 85.283203125
+  },
+  {
+   "text": "👩‍🚀",
+   "px": 11,
+   "units": 2560,
+   "width": 13.75
+  },
+  {
+   "text": "👩‍🚀",
+   "px": 14,
+   "units": 2560,
+   "width": 17.5
+  },
+  {
+   "text": "👩‍🚀",
+   "px": 20,
+   "units": 2560,
+   "width": 25.0
+  },
+  {
+   "text": "漢字",
+   "px": 11,
+   "units": 5120,
+   "width": 27.5
+  },
+  {
+   "text": "漢字",
+   "px": 14,
+   "units": 5120,
+   "width": 35.0
+  },
+  {
+   "text": "漢字",
+   "px": 20,
+   "units": 5120,
+   "width": 50.0
+  },
+  {
+   "text": "WWWW",
+   "px": 11,
+   "units": 6584,
+   "width": 35.36328125
+  },
+  {
+   "text": "WWWW",
+   "px": 14,
+   "units": 6584,
+   "width": 45.0078125
+  },
+  {
+   "text": "WWWW",
+   "px": 20,
+   "units": 6584,
+   "width": 64.296875
+  },
+  {
+   "text": "iiii",
+   "px": 11,
+   "units": 1808,
+   "width": 9.7109375
+  },
+  {
+   "text": "iiii",
+   "px": 14,
+   "units": 1808,
+   "width": 12.359375
+  },
+  {
+   "text": "iiii",
+   "px": 20,
+   "units": 1808,
+   "width": 17.65625
+  },
+  {
+   "text": "+ − × ÷",
+   "px": 11,
+   "units": 6192,
+   "width": 33.2578125
+  },
+  {
+   "text": "+ − × ÷",
+   "px": 14,
+   "units": 6192,
+   "width": 42.328125
+  },
+  {
+   "text": "+ − × ÷",
+   "px": 20,
+   "units": 6192,
+   "width": 60.46875
+  }
+ ]
+}

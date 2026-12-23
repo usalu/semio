@@ -107,6 +107,7 @@ export async function registerInteractionE2eTests(vitest: NonNullable<ImportMeta
       readonly seedBox?: boolean;
       readonly useModelObjects?: boolean;
       readonly spec?: InteractionSpec;
+      readonly refused?: string;
       readonly assert?: (ctx: { readonly snap: InteractionSnapshot; readonly model: Model; readonly before: ReturnType<typeof entityCounts>; readonly after: ReturnType<typeof entityCounts>; readonly activeModelDefinitionId?: string | null }) => void;
     }[] = [
       {
@@ -344,7 +345,7 @@ export async function registerInteractionE2eTests(vitest: NonNullable<ImportMeta
         fixture: "empty",
         steps: [
           { kind: "pointer.down", point: p(0, 0), modifiers: MOD },
-          { kind: "pointer.down", point: p(4, 0), modifiers: MOD },
+          { kind: "pointer.down", point: p(4, 3), modifiers: MOD },
         ],
       },
       {
@@ -369,6 +370,7 @@ export async function registerInteractionE2eTests(vitest: NonNullable<ImportMeta
         steps: [
           { kind: "selection.changed", targets: [sel("edge", "re0")], modifiers: MOD },
           { kind: "selection.changed", targets: [sel("edge", "re1")], modifiers: MOD },
+          { kind: "confirm", modifiers: MOD },
         ],
       },
       {
@@ -376,7 +378,8 @@ export async function registerInteractionE2eTests(vitest: NonNullable<ImportMeta
         fixture: "routes",
         steps: [
           { kind: "selection.changed", targets: [sel("edge", "re0")], modifiers: MOD },
-          { kind: "selection.changed", targets: [sel("edge", "re2")], modifiers: MOD },
+          { kind: "selection.changed", targets: [sel("edge", "re1")], modifiers: MOD },
+          { kind: "confirm", modifiers: MOD },
         ],
       },
       {
@@ -403,8 +406,7 @@ export async function registerInteractionE2eTests(vitest: NonNullable<ImportMeta
         id: "surface.loft",
         fixture: "routes",
         steps: [
-          { kind: "selection.changed", targets: [sel("wire", "stub-wire")], modifiers: MOD },
-          { kind: "selection.changed", targets: [sel("wire", "orbit-a")], modifiers: MOD },
+          { kind: "selection.changed", targets: [sel("wire", "stub-wire"), sel("wire", "orbit-a")], modifiers: MOD },
           { kind: "confirm", modifiers: MOD },
           { kind: "confirm", modifiers: MOD },
           { kind: "dialog.ok", modifiers: MOD },
@@ -415,14 +417,15 @@ export async function registerInteractionE2eTests(vitest: NonNullable<ImportMeta
         fixture: "routes",
         steps: [
           { kind: "selection.changed", targets: [sel("wire", "stub-wire")], modifiers: MOD },
-          { kind: "confirm", modifiers: MOD },
           { kind: "selection.changed", targets: [sel("wire", "spine-b")], modifiers: MOD },
+          { kind: "confirm", modifiers: MOD },
           { kind: "confirm", modifiers: MOD },
           { kind: "dialog.ok", modifiers: MOD },
         ],
       },
       {
         id: "surface.sweep2",
+        refused: "interaction.commitRefused",
         fixture: "routes",
         steps: [
           { kind: "selection.changed", targets: [sel("wire", "stub-wire")], modifiers: MOD },
@@ -436,9 +439,10 @@ export async function registerInteractionE2eTests(vitest: NonNullable<ImportMeta
       },
       {
         id: "surface.networkSrf",
+        refused: "interaction.commitRefused",
         fixture: "routes",
         steps: [
-          { kind: "selection.changed", targets: [sel("wire", "stub-wire"), sel("wire", "orbit-a")], modifiers: MOD },
+          { kind: "selection.changed", targets: [sel("edge", "re0"), sel("edge", "re2"), sel("edge", "re4"), sel("edge", "re6"), sel("edge", "re8")], modifiers: MOD },
           { kind: "confirm", modifiers: MOD },
           { kind: "dialog.ok", modifiers: MOD },
         ],
@@ -549,7 +553,12 @@ export async function registerInteractionE2eTests(vitest: NonNullable<ImportMeta
       const st = rt.getSnapshot().state;
       if (st === "ready") await rt.send({ kind: "confirm", modifiers: MOD });
       const snap = rt.getSnapshot();
-      expect(snap.state, row.id).toBe("committed");
+      if (row.refused) {
+        expect(snap.lastResponse?.errors?.map((error) => error.code), row.id).toEqual([row.refused]);
+        expect(entityCounts(model), row.id).toEqual(before);
+        return;
+      }
+      expect(snap.state, `${row.id} ${JSON.stringify(snap.lastResponse?.errors)}`).toBe("committed");
       expect(snap.lastResponse?.ok, row.id).toBe(true);
       expect(snap.lastResponse?.errors ?? [], row.id).toEqual([]);
       row.assert?.({ snap, model, before, after: entityCounts(model) });

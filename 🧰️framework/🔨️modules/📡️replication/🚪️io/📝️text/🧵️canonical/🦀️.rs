@@ -1,7 +1,7 @@
 //! 🧵️ Canonical JSON projects the original semantic protocol fields only within text IO.
 #[path="🔏️seal/🦀️.rs"]
 mod seal;
-pub use seal::{ArtifactCanonicalEditSealCursor,canonical_edit_seal_header_byte};
+pub use seal::{ArtifactCanonicalEditSealCursor,canonical_edit_seal_header_byte,CANONICAL_EDIT_MAXIMUM_BYTES,CANONICAL_EDIT_TOO_LARGE};
 use crate::{Edit, MutationMeta, MutationOrigin, TransactionRef};
 use semio_framework_pack_json::{ArtifactCanonicalJsonTree, ArtifactCanonicalJsonNode as Node, ArtifactCanonicalJsonText};
 use semio_framework_value::{ValueError, ValueRefusalKind};
@@ -17,7 +17,6 @@ impl<M:ArtifactCanonicalJsonTree> Edit<M> {
   if selected(&mut ordinal,true){return Ok(("id",&self.id));}
   if selected(&mut ordinal,self.actor.is_some()){return Ok(("actor",&self.actor));}
   if selected(&mut ordinal,true){return Ok(("forwards",&self.forwards));}
-  if selected(&mut ordinal,true){return Ok(("inverse",&self.inverse));}
   if selected(&mut ordinal,!self.mutation_meta.is_empty()){return Ok(("mutationMeta",&self.mutation_meta));}
   if selected(&mut ordinal,self.verb.is_some()){return Ok(("verb",&self.verb));}
   if selected(&mut ordinal,true){return Ok(("startedAt",&self.started_at));}
@@ -27,23 +26,25 @@ impl<M:ArtifactCanonicalJsonTree> Edit<M> {
  }
 }
 impl<M:ArtifactCanonicalJsonTree> ArtifactCanonicalJsonTree for Edit<M> {
- fn canonical_tree_node(&self)->Result<Node<'_>,ValueError>{Ok(Node::Object(1+usize::from(self.actor.is_some())+1+1+usize::from(!self.mutation_meta.is_empty())+usize::from(self.verb.is_some())+1+usize::from(self.finished_at.is_some())+1))}
+ fn canonical_tree_node(&self)->Result<Node<'_>,ValueError>{Ok(Node::Object(1+usize::from(self.actor.is_some())+1+usize::from(!self.mutation_meta.is_empty())+usize::from(self.verb.is_some())+1+usize::from(self.finished_at.is_some())+1))}
  fn canonical_tree_child(&self,ordinal:usize)->Result<&dyn ArtifactCanonicalJsonTree,ValueError>{Ok(self.canonical_field(ordinal)?.1)}
  fn canonical_tree_key(&self,ordinal:usize)->Result<ArtifactCanonicalJsonText<'_>,ValueError>{Ok(self.canonical_field(ordinal)?.0.into())}
 }
-/// 📦️ Borrows the full recovery wire from the original edit allocation while semantic seals keep their independent fields.
+/// 📦️ Borrows the full recovery wire, with the derived inverse and ledger position, from the original edit allocation while semantic seals keep their independent fields.
 #[repr(transparent)]
 pub struct EditWireTree<M>(Edit<M>);
 impl<M:ArtifactCanonicalJsonTree> EditWireTree<M>{
     pub fn view(original:&Edit<M>)->&Self{unsafe{&*(std::ptr::from_ref(original).cast::<Self>())}}
     fn field(&self,ordinal:usize)->Result<(&'static str,&dyn ArtifactCanonicalJsonTree),ValueError>{
+        let inverse=2+usize::from(self.0.actor.is_some());
         let sequence=3+usize::from(self.0.actor.is_some())+usize::from(!self.0.mutation_meta.is_empty())+usize::from(self.0.verb.is_some());
+        if ordinal==inverse{return Ok(("inverse",&self.0.inverse));}
         if ordinal==sequence{return Ok(("sequenceNumber",&self.0.sequence_number));}
-        self.0.canonical_field(ordinal-usize::from(ordinal>sequence))
+        self.0.canonical_field(ordinal-usize::from(ordinal>inverse)-usize::from(ordinal>sequence))
     }
 }
 impl<M:ArtifactCanonicalJsonTree> ArtifactCanonicalJsonTree for EditWireTree<M>{
-    fn canonical_tree_node(&self)->Result<Node<'_>,ValueError>{match self.0.canonical_tree_node()?{Node::Object(count)=>Ok(Node::Object(count+1)),_=>Err(absent())}}
+    fn canonical_tree_node(&self)->Result<Node<'_>,ValueError>{match self.0.canonical_tree_node()?{Node::Object(count)=>Ok(Node::Object(count+2)),_=>Err(absent())}}
     fn canonical_tree_child(&self,ordinal:usize)->Result<&dyn ArtifactCanonicalJsonTree,ValueError>{Ok(self.field(ordinal)?.1)}
     fn canonical_tree_key(&self,ordinal:usize)->Result<ArtifactCanonicalJsonText<'_>,ValueError>{Ok(self.field(ordinal)?.0.into())}
 }

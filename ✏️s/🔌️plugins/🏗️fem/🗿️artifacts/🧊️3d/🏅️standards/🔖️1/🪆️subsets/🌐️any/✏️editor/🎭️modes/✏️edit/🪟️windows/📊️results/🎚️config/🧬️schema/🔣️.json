@@ -10,6 +10,7 @@
         "camera",
         "resultMode",
         "resultModeIndex",
+        "contourScalar",
         "animation"
       ],
       "properties": {
@@ -28,6 +29,9 @@
         "resultModeIndex": {
           "type": "integer",
           "minimum": 0
+        },
+        "contourScalar": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/fem/contour-scalar/schema.json"
         },
         "animation": {
           "$ref": "https://json.schemas.assets.semio-tech.com/fem/results-animation/schema.json"

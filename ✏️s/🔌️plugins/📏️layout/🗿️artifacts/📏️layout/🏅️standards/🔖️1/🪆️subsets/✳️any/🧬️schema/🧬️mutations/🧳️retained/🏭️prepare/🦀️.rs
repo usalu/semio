@@ -2,6 +2,7 @@
 use crate::LayoutMutation;
 use semio_s_artifact_layout_layout_diff::LayoutDiff;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
+use semio_s_artifact_layout_layout_model::validation::retained::{LayoutValidationCursor,ParentProposal};
 use semio_os_kernel as protocol;
 use protocol::{RetainedMutationPreparation,RetainedMutationDecision,RetainedMutationCloseContext,RetainedFieldPreparation,RetainedDiagnosticPreparation,RetainedDiagnosticSpec,MutationMessage,MutationMessageLedgerRetirement};
 use protocol::{RetainedDone as Done,RetainedFlight as Flight,RetainedReply as Reply,retained_conclude as conclude};
@@ -16,6 +17,12 @@ fn fault()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"
 fn delete_page(m:RetainedCloneRef<'_,LayoutMutation>)->RetainedCloneRef<'_,crate::delete_page::DeletePage>{
  m.project(0,|m|match m{LayoutMutation::DeletePage(payload)=>payload,_=>unreachable!("selected DeletePage")})
 }
+/// 🗄️ The parent page a create or content replacement proposes, borrowed from the command and its base.
+fn proposed_parent<'a>(m:&'a LayoutMutation,b:&'a LayoutSnapshot,row:usize)->ParentProposal<'a>{match m{
+ LayoutMutation::CreateParentPage(p)=>ParentProposal{id:&p.page.id,name:&p.page.name,width:p.page.width,height:p.page.height,layers:&p.page.layers,frames:&p.page.frames,document:b},
+ LayoutMutation::SetParentPageContent(p)=>{let held=&b.parent_pages[row];ParentProposal{id:&held.id,name:&held.name,width:held.width,height:held.height,layers:&p.layers,frames:&p.frames,document:b}},
+ _=>unreachable!("parent content admission"),
+}}
 fn error_level(code:&str)->semio_framework_diagnostic::Severity{match code{"mutation.target-missing"|"mutation.target-mismatch"|"mutation.target-referenced"=>semio_framework_diagnostic::Severity::Error,_=>semio_framework_diagnostic::Severity::Fatal}}
 fn fixed()->RetirementDemand{RetirementDemand{copy_bytes:256,depth:1,..Default::default()}}
 fn nested(mut d:RetirementDemand)->RetirementDemand{d.copy_bytes+=256;d.depth+=1;d}
@@ -34,10 +41,13 @@ fn polled_close(
  }
 }
 /// 🧳 Partial command fields, typed diff, inverse vectors and diagnostics retain their original owners.
-pub struct RetainedLayoutMutation{flight:Flight,batch:super::frame::batch_prepare::BatchPreparation,batch_selected:bool,document_decision:super::document::decision::DocumentDecision,override_decision:super::overrides::decision::OverrideDecision,story_decision:StorySplicePlan,story_output:StoryOutput,story_inverse:StoryInverse,parent_content:ParentContentPlan,parent_output:ParentContentOutput,parent_inverse:ParentContentInverse<LayoutMutation>,data_decision:super::data::decision::DataFieldsDecision,frame_decision:FrameDecision,page_deletion:DeletePagePlan,decision:SimpleDecision,payload:RetainedFieldPreparation<LayoutMutation>,output:SimpleDiffOutput,inverse:SimpleInverse,payload_rows:ManuallyDrop<Option<Vec<LayoutMutation>>>,inverse_rows:ManuallyDrop<Option<Vec<LayoutMutation>>>,mutation_retirement:Option<FactoryVectorRetirement<LayoutMutation>>,diff:ManuallyDrop<Option<LayoutDiff>>,retirement:RetainedCloneClose,diagnostic:RetainedDiagnosticPreparation<0>,messages:ManuallyDrop<Option<Vec<MutationMessage>>>,ledger:ManuallyDrop<Option<MutationMessageLedgerRetirement>>,phase:u8,inverse_phase:u8,error:Option<&'static str>,unchanged:bool,decision_ready:bool,inverse_ready:bool,closing:bool}
+pub struct RetainedLayoutMutation{flight:Flight,batch:super::frame::batch_prepare::BatchPreparation,batch_selected:bool,document_decision:super::document::decision::DocumentDecision,parent_admission:LayoutValidationCursor,parent_refusal:Option<&'static str>,override_decision:super::overrides::decision::OverrideDecision,story_decision:StorySplicePlan,story_output:StoryOutput,story_inverse:StoryInverse,parent_content:ParentContentPlan,parent_output:ParentContentOutput,parent_inverse:ParentContentInverse<LayoutMutation>,data_decision:super::data::decision::DataFieldsDecision,frame_decision:FrameDecision,page_deletion:DeletePagePlan,decision:SimpleDecision,payload:RetainedFieldPreparation<LayoutMutation>,output:SimpleDiffOutput,inverse:SimpleInverse,payload_rows:ManuallyDrop<Option<Vec<LayoutMutation>>>,inverse_rows:ManuallyDrop<Option<Vec<LayoutMutation>>>,mutation_retirement:Option<FactoryVectorRetirement<LayoutMutation>>,diff:ManuallyDrop<Option<LayoutDiff>>,retirement:RetainedCloneClose,diagnostic:RetainedDiagnosticPreparation<0>,messages:ManuallyDrop<Option<Vec<MutationMessage>>>,ledger:ManuallyDrop<Option<MutationMessageLedgerRetirement>>,phase:u8,inverse_phase:u8,error:Option<&'static str>,unchanged:bool,decision_ready:bool,inverse_ready:bool,closing:bool}
 impl protocol::RetainedMutation<LayoutSnapshot> for LayoutMutation{type Preparation=RetainedLayoutMutation;}
+impl RetainedLayoutMutation{
+ fn settled_phase(&self,m:&LayoutMutation)->u8{if self.error.is_some(){100}else if self.unchanged{8}else if matches!(m,LayoutMutation::EditStory(_)|LayoutMutation::SetParentPageContent(_)){5}else{1}}
+}
 impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayoutMutation{
- fn new()->Self{Self{flight:Default::default(),batch:Default::default(),batch_selected:false,document_decision:Default::default(),override_decision:Default::default(),story_decision:Default::default(),story_output:Default::default(),story_inverse:Default::default(),parent_content:Default::default(),parent_output:Default::default(),parent_inverse:Default::default(),data_decision:Default::default(),frame_decision:Default::default(),page_deletion:Default::default(),decision:Default::default(),payload:Default::default(),output:Default::default(),inverse:Default::default(),payload_rows:ManuallyDrop::new(None),inverse_rows:ManuallyDrop::new(None),mutation_retirement:None,diff:ManuallyDrop::new(None),retirement:Default::default(),diagnostic:Default::default(),messages:ManuallyDrop::new(None),ledger:ManuallyDrop::new(None),phase:0,inverse_phase:0,error:None,unchanged:false,decision_ready:false,inverse_ready:false,closing:false}}
+ fn new()->Self{Self{flight:Default::default(),batch:Default::default(),batch_selected:false,document_decision:Default::default(),parent_admission:Default::default(),parent_refusal:None,override_decision:Default::default(),story_decision:Default::default(),story_output:Default::default(),story_inverse:Default::default(),parent_content:Default::default(),parent_output:Default::default(),parent_inverse:Default::default(),data_decision:Default::default(),frame_decision:Default::default(),page_deletion:Default::default(),decision:Default::default(),payload:Default::default(),output:Default::default(),inverse:Default::default(),payload_rows:ManuallyDrop::new(None),inverse_rows:ManuallyDrop::new(None),mutation_retirement:None,diff:ManuallyDrop::new(None),retirement:Default::default(),diagnostic:Default::default(),messages:ManuallyDrop::new(None),ledger:ManuallyDrop::new(None),phase:0,inverse_phase:0,error:None,unchanged:false,decision_ready:false,inverse_ready:false,closing:false}}
  fn birth_work()->Result<u64,ValueError>{
   let child=[
    RetainedFieldPreparation::<LayoutMutation>::embedded_birth_work()?,
@@ -52,7 +62,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
   child.into_iter().try_fold(1u64,|work,next|work.checked_add(next).ok_or_else(fault))
  }
  fn decision_demand(&self,m:RetainedCloneRef<'_,LayoutMutation>,b:RetainedCloneRef<'_,LayoutSnapshot>,body:usize,max:u64)->Result<RetirementDemand,ValueError>{if super::frame::batch_prepare::selected(m.get()){return self.batch.decision_demand(m,b,body.saturating_sub(256),max.saturating_sub(1)).map(nested)}if self.closing||self.decision_ready{return Err(fault())}Ok(match self.phase{
-  0=>if matches!(m.get(),LayoutMutation::DeletePage(_)){nested(self.page_deletion.demand(delete_page(m),b)?)}else if matches!(m.get(),LayoutMutation::ReplaceDocument(_)){nested(self.document_decision.demand(m,b,body.saturating_sub(256))?)}else if matches!(m.get(),LayoutMutation::EditStory(_)){nested(self.story_decision.demand(m,b)?)}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){nested(self.parent_content.demand(m,b)?)}else if matches!(m.get(),LayoutMutation::SetPageOverrides(_)){nested(self.override_decision.demand(m,b,body.saturating_sub(256))?)}else if matches!(m.get(),LayoutMutation::ChangeDataFields(_)){nested(self.data_decision.demand(m,b,body.saturating_sub(256))?)}else if matches!(m.get(),LayoutMutation::CreateFrame(_)|LayoutMutation::DeleteFrame(_)){nested(self.frame_decision.demand(m,b,body.saturating_sub(256))?)}else{nested(self.decision.demand())},1=>if self.payload.value().is_some(){fixed()}else{nested(self.payload.demand(m,body.saturating_sub(256),max.saturating_sub(1))?)},2=>RetirementDemand{capacity_bytes:size_of::<LayoutMutation>(),..nested(RetirementDemand{copy_bytes:size_of::<Vec<LayoutMutation>>()*2,depth:1,..Default::default()})},3=>{let mut d=nested(self.payload.exchange_demand()?);d.copy_bytes+=size_of::<LayoutMutation>()*2;d},4=>nested(SimpleDiffOutput::setup_demand(super::simple::SimpleKind::of(m.get()).ok_or_else(fault)?,m.get())),5=>if matches!(m.get(),LayoutMutation::EditStory(_)){nested(self.story_output.demand(&self.story_decision,m,b,body.saturating_sub(256),max.saturating_sub(1))?)}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){nested(self.parent_output.demand(&self.parent_content,m,b,body.saturating_sub(256),max.saturating_sub(1))?)}else{nested(self.output.build_demand(m,b,body.saturating_sub(256),max.saturating_sub(1))?)},6=>{let mut d=nested(if matches!(m.get(),LayoutMutation::EditStory(_)){self.story_output.take_demand()}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){self.parent_output.take_demand()}else{self.output.take_demand()});d.copy_bytes+=size_of::<LayoutDiff>()*2;d},7=>fixed(),8=>RetirementDemand{copy_bytes:size_of::<LayoutDiff>()*2+256,depth:1,..Default::default()},100=>nested(RetainedDiagnosticPreparation::<0>::start_demand()),101=>nested(self.diagnostic.demand([],body.saturating_sub(256),max.saturating_sub(1))?),102=>RetirementDemand{copy_bytes:size_of::<Vec<MutationMessage>>()*3+256,depth:2,..Default::default()},_=>return Err(fault())})}
+  9=>nested(self.parent_admission.parent_demand(m,b,self.parent_content.parent().unwrap_or(0),proposed_parent)?),0=>if matches!(m.get(),LayoutMutation::DeletePage(_)){nested(self.page_deletion.demand(delete_page(m),b)?)}else if matches!(m.get(),LayoutMutation::ReplaceDocument(_)){nested(self.document_decision.demand(m,b,body.saturating_sub(256))?)}else if matches!(m.get(),LayoutMutation::EditStory(_)){nested(self.story_decision.demand(m,b)?)}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){nested(self.parent_content.demand(m,b)?)}else if matches!(m.get(),LayoutMutation::SetPageOverrides(_)){nested(self.override_decision.demand(m,b,body.saturating_sub(256))?)}else if matches!(m.get(),LayoutMutation::ChangeDataFields(_)){nested(self.data_decision.demand(m,b,body.saturating_sub(256))?)}else if matches!(m.get(),LayoutMutation::CreateFrame(_)|LayoutMutation::DeleteFrame(_)){nested(self.frame_decision.demand(m,b,body.saturating_sub(256))?)}else{nested(self.decision.demand())},1=>if self.payload.value().is_some(){fixed()}else{nested(self.payload.demand(m,body.saturating_sub(256),max.saturating_sub(1))?)},2=>RetirementDemand{capacity_bytes:size_of::<LayoutMutation>(),..nested(RetirementDemand{copy_bytes:size_of::<Vec<LayoutMutation>>()*2,depth:1,..Default::default()})},3=>{let mut d=nested(self.payload.exchange_demand()?);d.copy_bytes+=size_of::<LayoutMutation>()*2;d},4=>nested(SimpleDiffOutput::setup_demand(super::simple::SimpleKind::of(m.get()).ok_or_else(fault)?,m.get())),5=>if matches!(m.get(),LayoutMutation::EditStory(_)){nested(self.story_output.demand(&self.story_decision,m,b,body.saturating_sub(256),max.saturating_sub(1))?)}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){nested(self.parent_output.demand(&self.parent_content,m,b,body.saturating_sub(256),max.saturating_sub(1))?)}else{nested(self.output.build_demand(m,b,body.saturating_sub(256),max.saturating_sub(1))?)},6=>{let mut d=nested(if matches!(m.get(),LayoutMutation::EditStory(_)){self.story_output.take_demand()}else if matches!(m.get(),LayoutMutation::SetParentPageContent(_)){self.parent_output.take_demand()}else{self.output.take_demand()});d.copy_bytes+=size_of::<LayoutDiff>()*2;d},7=>fixed(),8=>RetirementDemand{copy_bytes:size_of::<LayoutDiff>()*2+256,depth:1,..Default::default()},100=>nested(RetainedDiagnosticPreparation::<0>::start_demand()),101=>nested(self.diagnostic.demand([],body.saturating_sub(256),max.saturating_sub(1))?),102=>RetirementDemand{copy_bytes:size_of::<Vec<MutationMessage>>()*3+256,depth:2,..Default::default()},_=>return Err(fault())})}
  fn decision_work_demand(&self,m:RetainedCloneRef<'_,LayoutMutation>,b:RetainedCloneRef<'_,LayoutSnapshot>,body:usize,max:u64)->Result<u64,ValueError>{
   self.decision_demand(m,b,body,max)?;
   let inner=body.saturating_sub(256);let ceiling=max.saturating_sub(1);
@@ -64,6 +74,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
     LayoutMutation::EditStory(_)=>self.story_decision.work_demand(m,b)?,
      LayoutMutation::SetParentPageContent(_)=>self.parent_content.work_demand(m,b)?,
     LayoutMutation::CreateFrame(_)|LayoutMutation::DeleteFrame(_)=>self.frame_decision.work_demand(m,b)?,
+    LayoutMutation::ChangeDataFields(_)=>self.data_decision.work_demand(),
     _=>0,
    },
    1 if self.payload.value().is_none()=>self.payload.advance_work_demand(m,inner,ceiling)?,
@@ -71,6 +82,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
    5 if matches!(m.get(),LayoutMutation::EditStory(_))=>self.story_output.work_demand(&self.story_decision,m,b,inner,ceiling)?,
    5 if matches!(m.get(),LayoutMutation::SetParentPageContent(_))=>self.parent_output.work_demand(&self.parent_content,m,b,inner,ceiling)?,
    5=>self.output.build_work_demand(m,b,inner,ceiling)?,
+   9=>self.parent_admission.parent_work_demand(m,b)?,
    101=>self.diagnostic.advance_work_demand([],inner,ceiling)?,
    102=>self.diagnostic.take_work_demand()?,
    _=>0,
@@ -78,6 +90,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
   let work=work.checked_add(1).ok_or_else(fault)?;
   Ok(if work<=max{work}else{0})
  }
+ /// 🧭️ The phase a settled decision continues with: diagnose a refusal or a no-op, else prepare the output.
  fn decide_reply<'r>(&mut self,m:RetainedCloneRef<'_,LayoutMutation>,b:RetainedCloneRef<'_,LayoutSnapshot>,body:usize,max:u64,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>,recover:bool)->Result<Done<'r>,ValueError>{
   let start=effect.performed_work();let g=effect.grant();let mut work=0;
   let inner=body.saturating_sub(256);let ceiling=max.saturating_sub(1);
@@ -125,7 +138,14 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
      work+=effect.performed_work().saturating_sub(before);
      let step=step.map_err(refused)?;
      p=receipt(step.progress);
-     if step.done{self.error=step.error;self.unchanged=step.unchanged;self.phase=if self.error.is_some(){100}else if self.unchanged{8}else if matches!(m.get(),LayoutMutation::EditStory(_)|LayoutMutation::SetParentPageContent(_)){5}else{1}}
+     if step.done{self.error=step.error;self.unchanged=step.unchanged;
+      let admits=match m.get(){LayoutMutation::CreateParentPage(_)=>matches!(self.error,None|Some("mutation.invariant"|"mutation.target-missing")),LayoutMutation::SetParentPageContent(_)=>self.error.is_none(),_=>false};
+      self.phase=if admits{9}else{self.settled_phase(m.get())}}
+    }
+    9=>{
+     let step=self.parent_admission.advance_parent(m,b,self.parent_content.parent().unwrap_or(0),proposed_parent,&mut effect.nested(child(g))).map_err(refused)?;
+     p=receipt(step.progress);
+     if step.done{if let Some(message)=step.error{self.parent_refusal=Some(message);self.error=Some("mutation.invariant");self.unchanged=false}self.phase=self.settled_phase(m.get())}
     }
     1=>if self.payload.value().is_some(){self.phase=2}else{
      let step=protocol::retained_routed!(self.flight,effect,recover,1,inner,ceiling,None,work,|r|
@@ -170,7 +190,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
     7=>{self.decision_ready=true;return Ok(RetainedCloneStep::Complete(p))},
     8=>{*self.diff=Some(LayoutDiff::default());self.phase=100},
     100=>{
-     let(level,code,text)=if matches!(m.get(),LayoutMutation::ReplaceDocument(_)){(self.error.map(error_level).unwrap_or(semio_framework_diagnostic::Severity::Warning),self.error.unwrap_or("mutation.no-op"),self.document_decision.diagnostic_message())}else if let Some(code)=self.error{(error_level(code),code,"The Layout command requires an admissible retained semantic source.")}else{(semio_framework_diagnostic::Severity::Warning,"mutation.no-op","The authored Layout fields already have these values.")};
+     let(level,code,text)=if matches!(m.get(),LayoutMutation::ReplaceDocument(_)){(self.error.map(error_level).unwrap_or(semio_framework_diagnostic::Severity::Warning),self.error.unwrap_or("mutation.no-op"),self.document_decision.diagnostic_message())}else if let Some(code)=self.error{(error_level(code),code,self.parent_refusal.unwrap_or("The Layout command requires an admissible retained semantic source."))}else{(semio_framework_diagnostic::Severity::Warning,"mutation.no-op","The authored Layout fields already have these values.")};
      p=receipt(self.diagnostic.start(RetainedDiagnosticSpec::fixed(level, code, text),child(g)).map_err(refused)?);self.phase=101
     },
     101=>{
@@ -238,7 +258,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
   conclude(effect,start,result,work,|step|step.progress(),reply)
  }
  fn take_inverse(&mut self)->Vec<LayoutMutation>{if self.batch_selected{return self.batch.take_inverse()}assert!(self.inverse_ready&&!self.closing);self.inverse_rows.take().unwrap_or_default()}
- fn begin_close(&mut self){self.closing=true;self.batch.begin_close();self.document_decision.begin_close();self.override_decision.begin_close();self.story_decision.begin_close();self.page_deletion.begin_close();self.story_output.begin_close();self.story_inverse.begin_close();self.parent_content.begin_close();self.parent_output.begin_close();self.parent_inverse.begin_close();self.data_decision.begin_close();self.frame_decision.begin_close();self.decision.begin_close();self.output.begin_close();self.inverse.begin_close();self.diagnostic.begin_close()}
+ fn begin_close(&mut self){self.closing=true;self.batch.begin_close();self.document_decision.begin_close();self.parent_admission.begin_close();self.override_decision.begin_close();self.story_decision.begin_close();self.page_deletion.begin_close();self.story_output.begin_close();self.story_inverse.begin_close();self.parent_content.begin_close();self.parent_output.begin_close();self.parent_inverse.begin_close();self.data_decision.begin_close();self.frame_decision.begin_close();self.decision.begin_close();self.output.begin_close();self.inverse.begin_close();self.diagnostic.begin_close()}
  fn close_started(&self)->bool{self.closing}
  fn begin_close_demand(&self)->RetirementDemand{if self.closing{Default::default()}else{fixed()}}
  fn begin_close_work_demand(&self)->u64{u64::from(!self.closing)}
@@ -255,7 +275,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
  fn close_demand(&self,context:RetainedMutationCloseContext<'_,LayoutMutation>,body:usize)->Result<RetirementDemand,ValueError>{if !self.batch.terminal_is_empty(){return self.batch.close_demand(context,body)}if !self.story_inverse.terminal_is_empty(){return self.story_inverse.close_demand(body)}if !self.story_output.terminal_is_empty(){return self.story_output.close_demand(body)}
    if !self.parent_inverse.terminal_is_empty(){return self.parent_inverse.close_demand(body)}
    if !self.parent_output.terminal_is_empty(){return self.parent_output.close_demand(body)}if !self.inverse.terminal_is_empty(){return self.inverse.close_demand(context,body)}if !self.payload.terminal_is_empty(){return if self.payload.close_started(){self.payload.close_demand(body)}else{Ok(self.payload.begin_close_demand())}}if !self.output.terminal_is_empty(){return self.output.close_demand(body)}if !self.diagnostic.terminal_is_empty(){return self.diagnostic.close_demand(body)}if !self.document_decision.terminal_is_empty(){return self.document_decision.close_demand(body)}if !self.override_decision.terminal_is_empty(){return self.override_decision.close_demand(body)}if !self.story_decision.terminal_is_empty(){return self.story_decision.close_demand(body)}
-   if !self.parent_content.terminal_is_empty(){return self.parent_content.close_demand(body)}if !self.page_deletion.terminal_is_empty(){return self.page_deletion.close_demand(body)}if !self.data_decision.terminal_is_empty(){return self.data_decision.close_demand(body)}if !self.frame_decision.terminal_is_empty(){return self.frame_decision.close_demand(body)}if !self.decision.terminal_is_empty(){return Ok(self.decision.close_demand())}if !self.retirement.is_empty()||self.diff.is_some(){return self.retirement.next_owner_demands::<LayoutDiff>(self.diff.is_some(),&None,body)}if let Some(owner)=self.mutation_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<FactoryVectorRetirement<LayoutMutation>>>()*2+256,depth:1,..Default::default()})}else{owner.demands(context.mutations,body)}}if self.payload_rows.is_some()||self.inverse_rows.is_some(){return Ok(FactoryVectorRetirement::<LayoutMutation>::constructor_demand())}if self.messages.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<Vec<MutationMessage>>()+size_of::<MutationMessageLedgerRetirement>(),depth:1,..Default::default()})}if let Some(ledger)=self.ledger.as_ref(){return semio_framework_value::ErasedSnapshotRetirement::next_demand(ledger,body)}Ok(Default::default())}
+   if !self.parent_admission.terminal_is_empty(){return self.parent_admission.close_demand(body)}if !self.parent_content.terminal_is_empty(){return self.parent_content.close_demand(body)}if !self.page_deletion.terminal_is_empty(){return self.page_deletion.close_demand(body)}if !self.data_decision.terminal_is_empty(){return self.data_decision.close_demand(body)}if !self.frame_decision.terminal_is_empty(){return self.frame_decision.close_demand(body)}if !self.decision.terminal_is_empty(){return Ok(self.decision.close_demand())}if !self.retirement.is_empty()||self.diff.is_some(){return self.retirement.next_owner_demands::<LayoutDiff>(self.diff.is_some(),&None,body)}if let Some(owner)=self.mutation_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<FactoryVectorRetirement<LayoutMutation>>>()*2+256,depth:1,..Default::default()})}else{owner.demands(context.mutations,body)}}if self.payload_rows.is_some()||self.inverse_rows.is_some(){return Ok(FactoryVectorRetirement::<LayoutMutation>::constructor_demand())}if self.messages.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<Vec<MutationMessage>>()+size_of::<MutationMessageLedgerRetirement>(),depth:1,..Default::default()})}if let Some(ledger)=self.ledger.as_ref(){return semio_framework_value::ErasedSnapshotRetirement::next_demand(ledger,body)}Ok(Default::default())}
  fn close_work_demand(&self,c:RetainedMutationCloseContext<'_,LayoutMutation>,body:usize)->Result<u64,ValueError>{
   if !self.batch.terminal_is_empty(){return self.batch.close_work_demand(c,body)}
   if !self.story_inverse.terminal_is_empty(){return self.story_inverse.close_work_demand(body)}
@@ -269,6 +289,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
   if !self.document_decision.terminal_is_empty(){return self.document_decision.close_work_demand(body)}
   if !self.override_decision.terminal_is_empty(){return self.override_decision.close_work_demand(body)}
   if !self.story_decision.terminal_is_empty(){return self.story_decision.close_work_demand(body)}
+   if !self.parent_admission.terminal_is_empty(){return self.parent_admission.close_work_demand(body)}
    if !self.parent_content.terminal_is_empty(){return self.parent_content.close_work_demand(body)}
   if !self.page_deletion.terminal_is_empty(){return self.page_deletion.close_work_demand(body)}
   if !self.frame_decision.terminal_is_empty(){return self.frame_decision.close_work_demand(body)}
@@ -291,6 +312,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
   if !self.output.terminal_is_empty(){return self.output.requires_original_birth()}
   if !self.diagnostic.terminal_is_empty(){return self.diagnostic.requires_original_birth()}
   if !self.document_decision.terminal_is_empty()||!self.override_decision.terminal_is_empty()||!self.story_decision.terminal_is_empty(){return false}
+  if !self.parent_admission.terminal_is_empty(){return false}
   if !self.parent_content.terminal_is_empty(){return self.parent_content.requires_original_birth()}
   if !self.page_deletion.terminal_is_empty(){return self.page_deletion.requires_original_birth()}
   if !self.data_decision.terminal_is_empty()||!self.frame_decision.terminal_is_empty()||!self.decision.terminal_is_empty(){return false}
@@ -310,6 +332,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
   if !self.diagnostic.terminal_is_empty(){return self.diagnostic.requires_original_control()}
   if !self.document_decision.terminal_is_empty()||!self.override_decision.terminal_is_empty(){return false}
   if !self.story_decision.terminal_is_empty(){return self.story_decision.requires_original_control()}
+   if !self.parent_admission.terminal_is_empty(){return false}
    if !self.parent_content.terminal_is_empty(){return self.parent_content.requires_original_control()}
   if !self.page_deletion.terminal_is_empty(){return self.page_deletion.requires_original_control()}
   if !self.data_decision.terminal_is_empty()||!self.frame_decision.terminal_is_empty()||!self.decision.terminal_is_empty(){return false}
@@ -364,6 +387,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
    }else if !self.document_decision.terminal_is_empty(){Some(self.document_decision.close_step(body,effect).map_err(Into::into))}
    else if !self.override_decision.terminal_is_empty(){Some(self.override_decision.close_step(body,effect).map_err(Into::into))}
    else if !self.story_decision.terminal_is_empty(){Some(self.story_decision.close_step(original.as_deref_mut(),body,effect,recover))}
+    else if !self.parent_admission.terminal_is_empty(){Some(self.parent_admission.close_step(body,effect).map_err(Into::into))}
     else if !self.parent_content.terminal_is_empty(){Some(self.parent_content.close_step(original.as_deref_mut(),body,effect,recover))}
    else if !self.page_deletion.terminal_is_empty(){Some(self.page_deletion.close_step(original.as_deref_mut(),body,effect,recover))}
    else if !self.data_decision.terminal_is_empty(){if !effect.performed(1)?{return Err(fault().into())}Some(self.data_decision.close_step(effect).map_err(Into::into))}
@@ -406,7 +430,7 @@ impl RetainedMutationPreparation<LayoutSnapshot,LayoutMutation> for RetainedLayo
   let work=work.max(effect.performed_work().saturating_sub(start));
   conclude(effect,start,result,work,|step|step.progress(),reply)
  }
- fn terminal_is_empty(&self)->bool{self.closing&&self.batch.terminal_is_empty()&&self.document_decision.terminal_is_empty()&&self.override_decision.terminal_is_empty()&&self.story_decision.terminal_is_empty()&&self.page_deletion.terminal_is_empty()&&self.story_output.terminal_is_empty()&&self.story_inverse.terminal_is_empty()&&self.parent_inverse.terminal_is_empty()&&self.parent_output.terminal_is_empty()&&self.parent_content.terminal_is_empty()&&self.data_decision.terminal_is_empty()&&self.frame_decision.terminal_is_empty()&&self.inverse.terminal_is_empty()&&self.payload.terminal_is_empty()&&self.output.terminal_is_empty()&&self.diagnostic.terminal_is_empty()&&self.decision.terminal_is_empty()&&self.diff.is_none()&&self.retirement.is_empty()&&self.payload_rows.is_none()&&self.inverse_rows.is_none()&&self.mutation_retirement.is_none()&&self.messages.is_none()&&self.ledger.is_none()&&self.flight.idle()}
+ fn terminal_is_empty(&self)->bool{self.closing&&self.batch.terminal_is_empty()&&self.document_decision.terminal_is_empty()&&self.parent_admission.terminal_is_empty()&&self.override_decision.terminal_is_empty()&&self.story_decision.terminal_is_empty()&&self.page_deletion.terminal_is_empty()&&self.story_output.terminal_is_empty()&&self.story_inverse.terminal_is_empty()&&self.parent_inverse.terminal_is_empty()&&self.parent_output.terminal_is_empty()&&self.parent_content.terminal_is_empty()&&self.data_decision.terminal_is_empty()&&self.frame_decision.terminal_is_empty()&&self.inverse.terminal_is_empty()&&self.payload.terminal_is_empty()&&self.output.terminal_is_empty()&&self.diagnostic.terminal_is_empty()&&self.decision.terminal_is_empty()&&self.diff.is_none()&&self.retirement.is_empty()&&self.payload_rows.is_none()&&self.inverse_rows.is_none()&&self.mutation_retirement.is_none()&&self.messages.is_none()&&self.ledger.is_none()&&self.flight.idle()}
 }
 impl Drop for RetainedLayoutMutation{fn drop(&mut self){assert!(std::thread::panicking()||<Self as RetainedMutationPreparation<LayoutSnapshot,LayoutMutation>>::terminal_is_empty(self),"Layout semantic owner requires funded original cleanup")}}
 

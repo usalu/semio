@@ -1,0 +1,55 @@
+{
+  "partBytes": 65536,
+  "recordBytes": 10,
+  "records": [
+    {
+      "index": 0,
+      "decided": true,
+      "color": 1,
+      "count": 1,
+      "blend": [
+        10,
+        20,
+        30
+      ]
+    },
+    {
+      "index": 262143,
+      "decided": false,
+      "color": 0,
+      "count": 7,
+      "blend": [
+        255,
+        0,
+        128
+      ]
+    }
+  ],
+  "encoded": "AAAAAAEBAQoUHv//AwAAAAf/AIA=",
+  "splits": [
+    {
+      "changed": 0,
+      "parts": 0
+    },
+    {
+      "changed": 1,
+      "parts": 0
+    },
+    {
+      "changed": 4915,
+      "parts": 0
+    },
+    {
+      "changed": 4916,
+      "parts": 2
+    },
+    {
+      "changed": 65536,
+      "parts": 14
+    },
+    {
+      "changed": 262144,
+      "parts": 54
+    }
+  ]
+}

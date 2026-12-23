@@ -69,6 +69,16 @@ pub struct MutationEnvelope {
     pub verb: Option<String>,
     /// 🌿️ The alternative the operation was authored on. `None` is the trunk.
     pub line: Option<String>,
+    /// 🖼️ The stored images the operation names, as [`semio_framework_replication_mutation::ImageReference::line`] writes
+    /// them; `None` for an operation that names none.
+    pub references: Option<String>,
+}
+
+impl MutationEnvelope {
+    /// 🖼️ The stored images this envelope names; empty for none, `None` when its line is not canonical.
+    pub fn image_references(&self) -> Option<Vec<semio_framework_replication_mutation::ImageReference>> {
+        self.references.as_deref().map_or(Some(Vec::new()), semio_framework_replication_mutation::ImageReference::parse)
+    }
 }
 
 
@@ -620,6 +630,17 @@ impl MutationDag {
         Ok(())
     }
 
+    /// 🧽️ Takes `id` out of the applied set: the identity of an operation a history withdrew, so the same identity is admitted
+    /// again when it is delivered anew.
+    pub fn forget_applied(&mut self, id: &str) {
+        if let Some(index) = self.applied.iter().position(|applied| applied == id) {
+            drop(self.applied.swap_remove(index));
+            if index < self.drained {
+                self.drained -= 1;
+            }
+        }
+    }
+
     pub fn take_one_close_owner(&mut self) -> Option<MutationDagCloseOwner> {
         if self.original_seed_stage.is_some(){return None}
         if let Some(id) = self.pending.pop() {
@@ -828,10 +849,10 @@ pub fn mutation_envelopes_from_edit_since<P, Op: semio_framework_replication_mut
             },
         };
         let payload = op.encode_op()?;
-        let inverse_payload = match edit.inverse.get(index) {
-            Some(inv) => semio_framework_replication_codec::OpBinary::encode_op(inv)?,
-            None => Vec::new(),
-        };
+        let references = semio_framework_replication_mutation::ImageReference::line(&op.references());
+        if references.as_ref().is_some_and(|line| line.len() > semio_framework_replication_mutation::ENVELOPE_REFERENCES_MAXIMUM_BYTES) {
+            return Err(semio_framework_replication_error::ProtocolError::LimitExceeded("causal image references"));
+        }
         out.push(MutationEnvelope {
             mutation_id,
             document_id: document_id.clone(),
@@ -840,9 +861,9 @@ pub fn mutation_envelopes_from_edit_since<P, Op: semio_framework_replication_mut
             observed: None,
             target: op.conflict_target(),
             diff: ArtifactDiff { schema: schema.clone(), payload:CausalPayload::try_from_slice(&payload).map_err(|_|semio_framework_replication_error::ProtocolError::LimitExceeded("causal operation payload"))? },
-            inverse: InverseMutation { schema: schema.clone(), payload: CausalPayload::try_from_slice(&inverse_payload).map_err(|_|semio_framework_replication_error::ProtocolError::LimitExceeded("causal inverse payload"))? },
+            inverse: InverseMutation { schema: schema.clone(), payload: CausalPayload::default() },
             timestamp,
-            transaction: meta.and_then(|m| m.transaction.clone()), verb: edit.verb.clone(), line: edit.line.clone(),
+            transaction: meta.and_then(|m| m.transaction.clone()), verb: edit.verb.clone(), line: edit.line.clone(), references,
         });
     }
     Ok(out)
@@ -861,7 +882,7 @@ mod tests;
 
 mod owned_retirement {
     use super::*;
-    semio_framework_value::artifact_retire_struct!(MutationEnvelope { mutation_id, document_id, actor, dependencies, observed, target, diff, inverse, timestamp, transaction, verb, line });
+    semio_framework_value::artifact_retire_struct!(MutationEnvelope { mutation_id, document_id, actor, dependencies, observed, target, diff, inverse, timestamp, transaction, verb, line, references });
     semio_framework_value::artifact_retire_struct!(ArtifactDiff { schema, payload });
     semio_framework_value::artifact_retire_struct!(InverseMutation { schema, payload });
 }

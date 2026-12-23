@@ -9,6 +9,7 @@ import {dirname,join} from "node:path";
 import {appendEventsV1,formatHlcV1,readEventSpansV1,readHeadV1,writeBlobV1} from "../../📒️journal/🟦️.ts";
 import {closeReplicaV1,followOnceV1,openReplicaV1,plain,publishOnceV1,refreshV1,setFile} from "../🟦️.ts";
 import {dropBlindJournalV1} from "../🕳️blind-journal/🟦️.ts";
+import baseless from "../⚙️engine/🧪️tests/🧫️fixtures/📭️baseless-put.json" with {type:"json"};
 
 const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-replay-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -109,4 +110,30 @@ test("a burst of new files that no commit ever touched is published in one pass 
   expect(result.published).toBe(150);expect(result.retry).toEqual([]);
   expect(notes.some(note=>note.includes("wait for a later round"))).toBe(false);
  }finally{await closeReplicaV1(replica);}
+},120_000);
+
+for(const row of baseless.cases)test(row.name,async()=>{
+ const store=temp("store"),source=temp("blobs"),tree=temp("tree"),now=Date.now(),target=join(tree,row.path);
+ git(tree,"init","-q");
+ const writeAt=(name:string,text:string):void=>{mkdirSync(dirname(join(tree,name)),{recursive:true});writeFileSync(join(tree,name),text);};
+ for(const [step,files] of [["committed",baseless.committed],["later",baseless.later]] as const){
+  for(const [name,text] of Object.entries(files))writeAt(name,text);
+  git(tree,"add","-A");git(tree,"commit","-q","-m",step);
+ }
+ if(!row.complete){const id=spawnSync("git",["rev-parse",`HEAD:${baseless.lost}`],{cwd:tree,windowsHide:true}).stdout.toString().trim();rmSync(join(tree,".git","objects",id.slice(0,2),id.slice(2)),{force:true});}
+ for(const name of Object.keys(baseless.committed))rmSync(join(tree,name));
+ if(row.fleet==="put"||row.fleet==="tombstone"){
+  const blob=join(source,sha(baseless.fleet)),event=(offset:number)=>({version:1 as const,hlc:formatHlcV1({ms:now+offset,counter:0},"good"),path:row.path});
+  writeFileSync(blob,baseless.fleet);await writeBlobV1(store,"good",sha(baseless.fleet),blob);
+  await appendEventsV1(store,"good",[{...event(-9000),operation:"put",sha256:sha(baseless.fleet),bytes:Buffer.byteLength(baseless.fleet),executable:false,base:null}]);
+  if(row.fleet==="tombstone")await appendEventsV1(store,"good",[{...event(-8000),operation:"delete",base:sha(baseless.fleet)}]);
+ }
+ const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},echoRevertSeconds:0,pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()},()=>{});
+ try{
+  mkdirSync(dirname(target),{recursive:true});writeFileSync(target,row.content);utimesSync(target,Date.now()/1000+2,Date.now()/1000+2);
+  for(let turn=0;turn<3;turn++)await publishOnceV1(replica,undefined,[row.path]);
+  const journal=await readHeadV1(store,"c"),sent:string[]=[];
+  if(journal!==undefined)for(const event of (await readEventSpansV1(store,"c",undefined,undefined,journal)).events)sent.push(event.path);
+  expect(sent.includes(row.path)).toBe(row.sent);
+ }finally{await closeReplicaV1(replica);dropBlindJournalV1(store);}
 },120_000);

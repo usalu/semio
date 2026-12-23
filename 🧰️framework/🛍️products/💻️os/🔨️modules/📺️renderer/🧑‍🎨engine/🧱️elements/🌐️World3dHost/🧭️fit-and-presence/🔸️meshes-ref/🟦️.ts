@@ -3,13 +3,13 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from ".
 import { marqueeCoverageFromGesture, useLabel, type SelectionMarqueeCoverage, type SelectionMarqueePoint } from "@semio-tech/ui-react";
 import { GestureRecognizer } from "@semio-tech/framework";
 import { DEFAULT_LOD_GRID_FACTOR, type WorldCameraState } from "@semio-tech/framework/infinite/world/r3f";
-import { CAMERA_SYNC_DEBOUNCE_MS } from "../../../📐️Canvas2dHost/🟢️shared/🟦️.tsx";
+import { createCameraCommitV1 } from "../../../📐️Canvas2dHost/🟢️shared/🟦️.tsx";
 import { createCoalescingActionDispatcher } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { suggestionMenuOwnsWindow, suggestionPopupOwnsWindow } from "../../../🎣️suggestion-submenu/🟦️.ts";
 import { mergeWorldViewportCamera, shouldDispatchWorldCamera, worldCameraSetCameraDispatchArgs } from "../../🔭️scene-schema/🟦️.ts";
 import { WORLD3D_DEFAULT_MARKER_GRANULARITY, world3dMarkerInteractionTarget, world3dMarqueeMethod } from "../../🔗️instance-selection/🟦️.ts";
 import { gumballConfigForTransformMode, WORLD_GUMBALL_IDLE, type WorldGumballGesture } from "../../🧮️gumball-math/🟦️.ts";
-import { MARQUEE_DRAG_THRESHOLD_PX, paneSuffixFromSurfaceId, resolveWorldMergeMode } from "../../🎯️marquee-and-bridges/🟦️.tsx";
+import { paneSuffixFromSurfaceId, resolveWorldMergeMode, world3dMarqueePathActive } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 import { type World3dRelocateSession } from "../../🗂️catalogue-drop/🟦️.tsx";
 import { world3dHoverActionArgs, world3dSelectionActionArgs } from "../../🖱️interaction-domain-args/🟦️.ts";
 import { World3dCameraSyncContext } from "../../🪟️window-view-store/🟦️.tsx";
@@ -34,6 +34,7 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
   const [marqueeCommitHold, setMarqueeCommitHold] = useState<{
     readonly mergedComponentIds: readonly number[] | null;
     readonly mergedInstanceIds: readonly string[] | null;
+    readonly mergedComponentTargets?: readonly string[] | null;
   } | null>(null);
   const connectDropConsumedRef = useRef(false);
   /** 🚚️ Open Relocate-utility drag, or `null`. A ref, not state: mid-drag the only thing that changes is
@@ -65,7 +66,7 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
   const method = world3dMarqueeMethod(interaction.activeUtility, selection.method);
   const marqueeStart = marqueePath[0];
   const marqueeEnd = marqueePath[marqueePath.length - 1];
-  const marqueeDragActive = marqueeDown && marqueePath.length > 1 && marqueeStart != null && marqueeEnd != null && Math.hypot(marqueeEnd.x - marqueeStart.x, marqueeEnd.y - marqueeStart.y) > MARQUEE_DRAG_THRESHOLD_PX;
+  const marqueeDragActive = marqueeDown && marqueePath.length > 1 && marqueeStart != null && marqueeEnd != null && world3dMarqueePathActive(method, marqueePath);
   const marqueeMergeMode = useMemo(() => resolveWorldMergeMode(selection.selectionMergeMode, marqueeModifiers, persistentSelectionMode), [marqueeModifiers, selection.selectionMergeMode, persistentSelectionMode]);
   const marqueeCoverage: SelectionMarqueeCoverage = useMemo(() => {
     if (!marqueeDragActive || !marqueeStart || !marqueeEnd) return "full";
@@ -75,6 +76,7 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>) => {
       if (selection.interactive === false) return;
+      cameraCommit.flush();
       onAction({
         controllerId: node.controllerId,
         action,
@@ -94,14 +96,16 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
    * (`📓️2026-09-12-wave-B33-full-run-vs-fresh-lane.md` §3). Same envelope as `dispatch`, awaitable — the
    * shape `dispatchBrushMesh` already uses for the mesh page lane. */
   const dispatchSettled = useCallback(
-    (action: string, args?: Record<string, unknown>) =>
-      Promise.resolve(
+    (action: string, args?: Record<string, unknown>) => {
+      if (action !== "setCamera") cameraCommit.flush();
+      return Promise.resolve(
         selection.interactive === false ? undefined : onAction({
           controllerId: node.controllerId,
           action,
           args: { surfaceId: node.surfaceId, windowId: windowInstanceId ?? node.surfaceId, ...args },
         }),
-      ),
+      );
+    },
     [node.controllerId, node.surfaceId, onAction, selection.interactive, windowInstanceId],
   );
 
@@ -119,7 +123,6 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
   );
 
   const cameraSync = useContext(World3dCameraSyncContext);
-  const cameraDispatchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sendWorldCameraRef = useRef<(state: WorldCameraState) => unknown>(() => undefined);
   sendWorldCameraRef.current = (state) => {
     if (!shouldDispatchWorldCamera(state, lastDispatchedWorldCameraRef.current ?? sceneCamera)) return undefined;
@@ -128,23 +131,23 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
     return dispatchSettled("setCamera", worldCameraSetCameraDispatchArgs(windowInstanceId ?? node.surfaceId, state));
   };
   const singleFlightWorldCamera = useMemo(() => createCoalescingActionDispatcher<WorldCameraState>((state) => sendWorldCameraRef.current(state)), []);
+  const latestWorldCameraRef = useRef<WorldCameraState | null>(null);
+  const cameraCommit = useMemo(() => createCameraCommitV1((urgent) => {
+    const state = latestWorldCameraRef.current;
+    if (!state) return;
+    if (!urgent) return singleFlightWorldCamera(state);
+    singleFlightWorldCamera.clearPending();
+    void sendWorldCameraRef.current(state);
+  }), [singleFlightWorldCamera]);
   const dispatchWorldCameraDebounced = useCallback(
     (state: WorldCameraState) => {
       if (!cameraSync) return;
-      if (cameraDispatchTimeoutRef.current) clearTimeout(cameraDispatchTimeoutRef.current);
-      cameraDispatchTimeoutRef.current = setTimeout(() => {
-        cameraDispatchTimeoutRef.current = null;
-        singleFlightWorldCamera(state);
-      }, CAMERA_SYNC_DEBOUNCE_MS);
+      latestWorldCameraRef.current = state;
+      cameraCommit.due();
     },
-    [cameraSync, singleFlightWorldCamera],
+    [cameraCommit, cameraSync],
   );
-  useEffect(
-    () => () => {
-      if (cameraDispatchTimeoutRef.current) clearTimeout(cameraDispatchTimeoutRef.current);
-    },
-    [cameraSync],
-  );
+  useEffect(() => () => cameraCommit.abandon(), [cameraCommit, cameraSync]);
 
   const referenceSelectedIds = useMemo(() => {
     if (!selection.referenceSelectedId) return new Set<string>();
@@ -204,5 +207,5 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
       }),
     [dispatchSettled, interactionDomainId],
   );
-  return { dispatch, selectionMode, adoptViewportCamera, connectDropConsumedRef, dispatchSettled, dispatchWorldCameraDebounced, gestureRecognizer, gridFactor, gridSnapEnabled, gumballDragChainRef, gumballGestureRef, gumballLiveDispatch, handleReferenceHover, handleReferenceSelect, marqueeCommitHold, marqueeCoverage, marqueeDown, marqueeDragActive, marqueeEnd, marqueeMergeMode, marqueeStart, marqueeStartRef, meshesRef, method, referenceHoveredId, referenceSelectedIds, relocateSessionRef, setMarqueeCommitHold, setSuggestionFocus, suggestionFocus, suggestionMenuCheckingPlacementLabel, suggestionMenuNoPlacementLabel, suggestionMenuOpen, suggestionMenuOwnsThisWindow, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, targetVolumeSelectedIds, volumeGumballConfig, vorticesRef, wasMarqueeDragRef };
+  return { cameraCommit, dispatch, selectionMode, adoptViewportCamera, connectDropConsumedRef, dispatchSettled, dispatchWorldCameraDebounced, gestureRecognizer, gridFactor, gridSnapEnabled, gumballDragChainRef, gumballGestureRef, gumballLiveDispatch, handleReferenceHover, handleReferenceSelect, marqueeCommitHold, marqueeCoverage, marqueeDown, marqueeDragActive, marqueeEnd, marqueeMergeMode, marqueeStart, marqueeStartRef, meshesRef, method, referenceHoveredId, referenceSelectedIds, relocateSessionRef, setMarqueeCommitHold, setSuggestionFocus, suggestionFocus, suggestionMenuCheckingPlacementLabel, suggestionMenuNoPlacementLabel, suggestionMenuOpen, suggestionMenuOwnsThisWindow, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, targetVolumeSelectedIds, volumeGumballConfig, vorticesRef, wasMarqueeDragRef };
 }

@@ -28,21 +28,39 @@ const BITMAP_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("remove-palette-color"),
     artifact_route("resize-output"),
     artifact_route("change-model"),
-    artifact_route("pin-pixel"),
-    artifact_route("unpin-pixel"),
+    artifact_route("pin-cells"),
+    artifact_route("pin-candidate-1"),
+    artifact_route("pin-candidate-2"),
+    artifact_route("pin-candidate-3"),
+    artifact_route("pin-candidate-4"),
+    artifact_route("pin-candidate-5"),
+    artifact_route("pin-candidate-6"),
+    artifact_route("pin-candidate-7"),
+    artifact_route("pin-candidate-8"),
+    artifact_route("pin-candidate-9"),
+    artifact_route("restrict-cells"),
+    artifact_route("release-cells"),
+    artifact_route("keep-preview"),
+    window_config_route("collapse-selected"),
+    interaction_route("select-left"),
+    interaction_route("select-right"),
+    interaction_route("select-up"),
+    interaction_route("select-down"),
+    interaction_route("extend-left"),
+    interaction_route("extend-right"),
+    interaction_route("extend-up"),
+    interaction_route("extend-down"),
+    interaction_route("select-all-cells"),
     window_config_route("set-active-color"),
     brush_route("paint-stroke"),
     ArtifactToolPublicationContract { tool_id: "solve", lanes: &[ArtifactToolPublicationLane::Transient] },
     ArtifactToolPublicationContract { tool_id: "commit-fill-solve", lanes: &[ArtifactToolPublicationLane::Transient] },
-    host_only_route("setActiveExample"),
-    artifact_route("pin-solution"),
-    artifact_route("pin-preview"),
+    artifact_route("setActiveExample"),
     pointer_route("canvasPointerDown"),
     brush_route("canvasPointerMove"),
-    brush_route("canvasPointerUp"),
+    release_route("canvasPointerUp"),
     host_only_route("canvasDoubleClick"),
-    host_only_route("setCamera"),
-    artifact_route("clear-pins"),
+    window_config_route("setCamera"),
     window_config_route("pick-color"),
     artifact_route("fill-region"),
 ];
@@ -60,7 +78,15 @@ const fn brush_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
 }
 
 const fn pointer_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
-    ArtifactToolPublicationContract { tool_id, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient, ArtifactToolPublicationLane::WindowConfig] }
+    ArtifactToolPublicationContract { tool_id, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::Interaction] }
+}
+
+const fn release_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
+    ArtifactToolPublicationContract { tool_id, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient, ArtifactToolPublicationLane::Interaction] }
+}
+
+const fn interaction_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
+    ArtifactToolPublicationContract { tool_id, lanes: &[ArtifactToolPublicationLane::Interaction] }
 }
 
 const fn host_only_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
@@ -69,6 +95,18 @@ const fn host_only_route(tool_id: &'static str) -> ArtifactToolPublicationContra
 
 fn bitmap_retained_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(BITMAP_RETAINED_RAW_BYTES, BITMAP_RETAINED_WORK_ITEMS, pin_solution::BITMAP_PIN_WORK_UNITS_PER_TURN as u64, BITMAP_MUTATION_OUTPUT_MAXIMUM_BYTES, 7_500)
+}
+
+/// 🧷️ Whether a keep turns a whole solve into the pins of the whole output, which the budgeted cursor materializes.
+fn keeps_everything(command: &BitmapEditorCommand, snapshot: &BitmapSnapshot, interaction: &protocol::InteractionState, transient: Option<&BitmapTransient>) -> bool {
+    let BitmapEditorCommand::KeepPreview { cells, pixels, contradiction } = command else { return false };
+    if !cells.is_empty() || !snapshot.restricted.is_empty() {
+        return false;
+    }
+    match pixels {
+        Some(_) => true,
+        None => !*contradiction && interaction.selection.get(interaction::DOMAIN).is_none_or(|selection| interaction::selected_pixels(snapshot, Some(selection)).is_empty()) && transient.is_some_and(|transient| transient.output_decided.is_none() && transient.output_pixels.is_some()),
+    }
 }
 
 /// 🧵️ The one retained work every bitmap verb rides. `Solve` is the only arm that answers
@@ -90,16 +128,13 @@ impl BitmapCommandWork {
         if self.consumed { return Err(Fault::from("wfc-bitmap-retained-work-repeated").into()); }
         if bitmap_command_id(input.command) != self.tool_id { return Err(Fault::from("wfc-bitmap-retained-route-mismatch").into()); }
         let pixels = match input.command {
-            BitmapEditorCommand::PinPreview => {
+            BitmapEditorCommand::KeepPreview { contradiction: true, .. } => return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.bitmap.solution.contradiction"), "wfc.bitmap.solution.contradiction").into()),
+            BitmapEditorCommand::KeepPreview { pixels: Some(pixels), .. } => pixels.as_str(),
+            BitmapEditorCommand::KeepPreview { .. } => {
                 let context = input.context.ok_or_else(|| pin_solution::preview_fault("unavailable"))?;
                 if self.pin.is_none() {
-                    pin_solution::require_preview_window(context.view_state.as_deref(), output::WFC_BITMAP_WINDOW_OUTPUT)?;
                     pin_solution::preview_pixels(input.snapshot, context.transient.as_ref(), &context.canonical_base_revision)?
                 } else { context.transient.output_pixels.as_deref().expect("captured preview") }
-            }
-            BitmapEditorCommand::PinSolution { pixels, contradiction } => {
-                if *contradiction { return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.bitmap.solution.contradiction"), "wfc.bitmap.solution.contradiction").into()); }
-                pixels.as_str()
             }
             _ => return Err(Fault::from("wfc-bitmap-retained-route-mismatch").into()),
         };
@@ -139,23 +174,23 @@ impl ArtifactCommandWork<EditorApp<BitmapEditor>> for BitmapCommandWork {
         &self,
         command: &BitmapEditorCommand,
         snapshot: &BitmapSnapshot,
-        _interaction: &protocol::InteractionState,
-        _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<BitmapEditor>>>,
+        interaction: &protocol::InteractionState,
+        context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<BitmapEditor>>>,
     ) -> Option<usize> {
         match command {
-            BitmapEditorCommand::PinSolution { .. } | BitmapEditorCommand::PinPreview => pin_solution::pin_work_items(snapshot),
+            command if keeps_everything(command, snapshot, interaction, context.map(|context| context.transient.as_ref())) => pin_solution::pin_work_items(snapshot),
             _ => BITMAP_TOOL_IDS.contains(&bitmap_command_id(command)).then_some(1),
         }
     }
 
     fn work_demands(&self, input: &ArtifactCommandInputs<'_, EditorApp<BitmapEditor>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
-        let mut demand = if matches!(input.command, BitmapEditorCommand::PinPreview | BitmapEditorCommand::PinSolution { .. }) { self.pin.as_ref().map_or(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }, pin_solution::BitmapPinCursor::demands) } else { semio_framework_value::RetirementDemand { depth: 1, ..Default::default() } };
+        let mut demand = if keeps_everything(input.command, input.snapshot, input.interaction, input.context.map(|context| context.transient.as_ref())) { self.pin.as_ref().map_or(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }, pin_solution::BitmapPinCursor::demands) } else { semio_framework_value::RetirementDemand { depth: 1, ..Default::default() } };
         if self.pin.as_ref().is_some_and(pin_solution::BitmapPinCursor::ready_to_publish) { demand.capacity_bytes += size_of::<BitmapMutation>(); demand.copy_bytes += size_of::<BitmapMutation>(); }
         Ok(demand)
     }
 
     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<BitmapEditor>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<BitmapEditor>>, semio_framework_job::OriginalTurnFailure> {
-        if matches!(input.command, BitmapEditorCommand::PinPreview | BitmapEditorCommand::PinSolution { .. }) { return self.pin_step(input, cx); }
+        if keeps_everything(input.command, input.snapshot, input.interaction, input.context.map(|context| context.transient.as_ref())) { return self.pin_step(input, cx); }
         let original: Result<_, Fault> = (|| {
         if self.consumed {
             return Err(Fault::from("wfc-bitmap-retained-work-repeated"));
@@ -170,9 +205,16 @@ impl ArtifactCommandWork<EditorApp<BitmapEditor>> for BitmapCommandWork {
         let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
         let cfg = ConfigView { snapshot: input.config, window: input.context.and_then(|context| context.window_config.as_ref()) };
         let view_state = input.context.and_then(|context| context.view_state.as_deref());
-        let preview: Option<(&BitmapTransient, &[u8; 32])> = input.context.map(|context| (context.transient.as_ref(), &context.canonical_base_revision));
-        if let Some(emit) = BitmapEditor::surface_click(input.command, &doc, &cfg, view_state, preview)? {
+        let selection = input.interaction.selection.get(interaction::DOMAIN);
+        if let Some(emit) = BitmapEditor::surface_click(input.command, &doc, &cfg, view_state, selection)? {
             return Ok(ArtifactCommandWorkStep::Complete(emit));
+        }
+        if let BitmapEditorCommand::KeepPreview { cells, pixels: None, contradiction: false } = input.command {
+            let context = input.context.ok_or_else(|| pin_solution::preview_fault("unavailable"))?;
+            let pixels = pin_solution::preview_pixels(input.snapshot, context.transient.as_ref(), &context.canonical_base_revision)?;
+            let shown = pin_solution::solved_colors(input.snapshot, pixels, context.transient.output_decided.as_deref())?;
+            let addressed = interaction::addressed_cells(input.snapshot, cells, selection);
+            return Ok(ArtifactCommandWorkStep::Complete(Emit::mutations(hand::keep(input.snapshot, (!addressed.is_empty()).then_some(addressed.as_slice()), &shown))));
         }
         let pointer = input.command.brush_pointer();
         if pointer.is_some() || matches!(input.command, BitmapEditorCommand::PaintStroke { .. }) {
@@ -185,26 +227,27 @@ impl ArtifactCommandWork<EditorApp<BitmapEditor>> for BitmapCommandWork {
             let Some((stroke, interrupt)) = stroke else { return Ok(ArtifactCommandWorkStep::Complete(Emit::default())) };
             return Ok(ArtifactCommandWorkStep::Complete(BitmapEditor::paint_stroke(&stroke, &doc, &cfg, slot, interrupt)?));
         }
-        let emit = BitmapEditor::dispatch(input.command, &doc, &cfg, view_state)?;
+        let emit = BitmapEditor::dispatch(input.command, &doc, &cfg, view_state, selection)?;
         match input.command {
-            BitmapEditorCommand::Solve => Ok(ArtifactCommandWorkStep::Complete(Emit {
-                effects: vec![fill_tool::start_fill_effect()],
-                ui_scope: semio_framework::kernel::UiDirtyScope::Full,
-                ..Default::default()
-            })),
-            BitmapEditorCommand::CommitFillSolve { pixels, contradiction, width, height, source_revision } => Ok(ArtifactCommandWorkStep::CompleteWithEphemeral {
-                emit,
-                ephemeral: EphemeralEmit {
-                    transient: vec![BitmapTransientMutation::SetSolve(SetSolve {
-                        output_pixels: if *contradiction || pixels.is_empty() { None } else { Some(pixels.clone()) },
-                        contradiction: *contradiction,
-                        output_width: *width,
-                        output_height: *height,
-                        source_revision: source_revision.clone(),
-                    })],
-                    ..Default::default()
-                },
-            }),
+            BitmapEditorCommand::Solve => Ok(ArtifactCommandWorkStep::Complete(emit)),
+            BitmapEditorCommand::CommitFillSolve { pixels, decided, contradiction, width, height, source_revision, part, parts } => {
+                let instance = u64::from(input.operation.app_instance_id);
+                let Some((pixels, decided)) = crate::editor::bitmap::modes::edit::tools::fill::BitmapCommitJoin::take(instance, source_revision, *part, *parts, pixels, decided) else { return Ok(ArtifactCommandWorkStep::Complete(Emit::default())) };
+                Ok(ArtifactCommandWorkStep::CompleteWithEphemeral {
+                    emit,
+                    ephemeral: EphemeralEmit {
+                        transient: vec![BitmapTransientMutation::SetSolve(SetSolve {
+                            output_pixels: (!*contradiction && !pixels.is_empty()).then_some(pixels),
+                            output_decided: (!*contradiction && !decided.is_empty()).then_some(decided),
+                            contradiction: *contradiction,
+                            output_width: *width,
+                            output_height: *height,
+                            source_revision: source_revision.clone(),
+                        })],
+                        ..Default::default()
+                    },
+                })
+            }
             _ => Ok(ArtifactCommandWorkStep::Complete(emit)),
         }
     
@@ -314,7 +357,7 @@ mod pin_retirement_tests {
             let cells = pin_solution::pin_cells(&snapshot).unwrap();
             let pixels = crate::standards::v1::subsets::any::io::text::snapshot::encode_base64(&vec![0; cells]);
             for stop in 0..=2 {
-                let mut work = BitmapCommandWork::new("pin-preview");
+                let mut work = BitmapCommandWork::new("keep-preview");
                 work.pin = Some(pin_solution::BitmapPinCursor::new(cells));
                 let mut caller = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();
                 let mut allocated = 0;
@@ -376,9 +419,9 @@ mod pin_retirement_tests {
             let current: Option<[u8;32]> = serde_json::from_value(case["currentRevision"].clone()).unwrap();
             let Some(revision) = current else { assert!(!pin_solution::completion_matches(&encode(&source), None)); continue; };
             let operation = AppOperationContext { app_instance_id: 1, parent_document_id: "bitmap".into(), operation_id: 1, generation: 1, canonical_base_revision: revision, retained: grant, authoring_seed: "completion".into() };
-            let command = BitmapEditorCommand::CommitFillSolve { pixels: encode(&vec![1;cells]), contradiction: false, width: snapshot.output.width, height: snapshot.output.height, source_revision: encode(&source) };
+            let command = BitmapEditorCommand::CommitFillSolve { pixels: encode(&vec![1;cells]), decided: encode(&vec![1;cells]), contradiction: false, width: snapshot.output.width, height: snapshot.output.height, source_revision: encode(&source), part: 0, parts: 0 };
             let input = ArtifactCommandInputs::<EditorApp<BitmapEditor>> { command: &command, snapshot: &snapshot, snapshot_owner: None, snapshot_read: ArtifactCommandSnapshotRead::unavailable(&operation), config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation: &operation };
-            let mut cache = BitmapTransient { output_pixels: Some(encode(&vec![0;cells])), contradiction: false, output_width: snapshot.output.width, output_height: snapshot.output.height, source_revision: encode(&revision) };
+            let mut cache = BitmapTransient { output_decided: None, output_pixels: Some(encode(&vec![0;cells])), contradiction: false, output_width: snapshot.output.width, output_height: snapshot.output.height, source_revision: encode(&revision) };
             let before = cache.clone();
             let mut work = BitmapCommandWork::new("commit-fill-solve");
             let mut caller = semio_plugin::artifact_app_laws::OriginalWorkFixture::new();

@@ -92,7 +92,7 @@ pub fn preview_fit(document: &Wfc2dSnapshot) -> Wfc2dPreviewFit {
 
 /// 🔭️ One slot as the canvas draws it — the same rectangle through `preview_fit`.
 fn fitted_slot(slot: &Wfc2dSlot, fit: Wfc2dPreviewFit) -> Wfc2dSlot {
-    Wfc2dSlot { id: slot.id.clone(), x: fit.x(slot.x), y: fit.y(slot.y), width: slot.width * fit.scale, height: slot.height * fit.scale, pinned_tile_id: slot.pinned_tile_id.clone() }
+    Wfc2dSlot { id: slot.id.clone(), x: fit.x(slot.x), y: fit.y(slot.y), width: slot.width * fit.scale, height: slot.height * fit.scale, pinned_tile_id: slot.pinned_tile_id.clone(), allowed_tile_ids: slot.allowed_tile_ids.clone() }
 }
 //#endregion 🔭️Fit
 

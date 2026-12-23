@@ -249,3 +249,50 @@ fn the_solver_maps_onto_the_engine_job_config() {
     assert_eq!((tuned.heuristic, tuned.max_backtracks, tuned.restart, tuned.max_attempts), (ObserveHeuristic::Scanline, Some(9), RestartSchedule::Geometric { base: 4, factor: 1.5 }, 5));
     assert_eq!(Wfc3dSolver { restart: Wfc3dRestart { kind: Wfc3dRestartKind::Luby, base: Some(2), factor: None }, ..Wfc3dSolver::default() }.job_config().restart, RestartSchedule::Luby(2));
 }
+
+/// 🚪️ Drives one inference to its end and returns its checkpoint, its assignment and why a given checkpoint was refused.
+fn solve_from(operation: semio_framework_job::Operation, snapshot: &Wfc3dSnapshot, checkpoint: Option<Vec<u8>>) -> (Vec<u8>, Wfc3dInferenceCommit, Option<semio_s_plugin_wfc_engine::job::WfcRestoreRefusal>) {
+    let mut job = Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint }).expect("admitted");
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
+    let (state, output) = (0..2_000_000)
+        .find_map(|_| {
+            driver.step(&mut job, 64, |outcome| match outcome {
+                Some(semio_framework_job::JobOutcomeBorrow::Complete { state, output, .. }) => Some((
+                    state.map(|payload| (0..payload.page_count()).flat_map(|index| payload.page(index).expect("page").to_vec()).collect::<Vec<u8>>()).expect("checkpoint"),
+                    output.map(|payload| (0..payload.page_count()).flat_map(|index| payload.page(index).expect("page").to_vec()).collect::<Vec<u8>>()).expect("assignment"),
+                )),
+                Some(semio_framework_job::JobOutcomeBorrow::Fault { .. }) => panic!("the inference faulted"),
+                _ => None,
+            })
+        })
+        .expect("inference ends");
+    let refusal = job.restore_refusal();
+    driver.close(&mut job);
+    let commit = crate::standards::v1::subsets::any::io::text::inferences::decode_inference_value::<Wfc3dInferenceCommit>(std::str::from_utf8(&output).expect("text")).expect("commit");
+    (state, commit, refusal)
+}
+
+/// 🚪️ A checkpoint of one selection is refused under another, and the solve starts fresh instead of continuing from it.
+#[test]
+fn a_checkpoint_of_another_selection_is_refused_and_the_solve_starts_fresh() {
+    use semio_s_plugin_wfc_engine::job::WfcRestoreRefusal;
+    let mut first = two_slot_two_tile();
+    first.slots[0].pinned_tile_id = Some("a".into());
+    let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), first.seed);
+    let (checkpoint, resumed, _) = solve_from(operation, &first, None);
+
+    let (_, same, refusal) = solve_from(operation, &first, Some(checkpoint.clone()));
+    assert_eq!((same, refusal), (resumed, None));
+
+    let mut repinned = first.clone();
+    repinned.slots[0].pinned_tile_id = Some("b".into());
+    let (_, commit, refusal) = solve_from(operation, &repinned, Some(checkpoint.clone()));
+    assert_eq!(refusal, Some(WfcRestoreRefusal::Pins));
+    assert_eq!(commit.assignments.get("s1").map(String::as_str), Some("b"));
+
+    let mut restricted = first.clone();
+    restricted.slots[1].restricted_tile_ids = vec!["b".into()];
+    let (_, commit, refusal) = solve_from(operation, &restricted, Some(checkpoint));
+    assert_eq!(refusal, Some(WfcRestoreRefusal::Restrictions));
+    assert_eq!(commit.assignments.get("s2").map(String::as_str), Some("b"));
+}

@@ -12,7 +12,13 @@ pub(super) fn assemble_display_list(engine: Option<&mut LayoutEngine>, doc: &Lay
     let resolved = resolve_page_sources(doc, page, preview, |id, bounds| {
         include_all || hovered_id == Some(id) || selected_ids.contains(id) || !outside_interactive_view(bounds, camera_x, camera_y, zoom)
     });
-    assemble_display_list_items(engine, doc, page, active_page_id, &selected_ids, hovered_id, chrome_blueprint, proxy_band, resolved, deferred)
+    let mut list = assemble_display_list_items(engine, doc, page, active_page_id, &selected_ids, hovered_id, chrome_blueprint, proxy_band, resolved, deferred);
+    if zoom.is_finite() && zoom > 0.0 {
+        for card in &mut list.cards {
+            card.pixels_per_unit = (zoom * 2.0) as f32;
+        }
+    }
+    list
 }
 
 /// 🧩️ Builds one bounded frame or background batch using the same scene primitives as the full page.
@@ -22,6 +28,7 @@ pub(super) fn assemble_display_list_items<'a>(mut engine: Option<&mut LayoutEngi
     let mut text_runs = Vec::new();
     let mut images = Vec::new();
     let mut guides = Vec::new();
+    let mut cards = Vec::new();
     if chrome_blueprint && page.id == active_page_id && !deferred {
         guides.extend((0..).map_while(|index| page_guide_at(page, index)).map(|(kind, rect)| {
             DisplayGuide { rect, kind: kind.into() }
@@ -51,6 +58,7 @@ pub(super) fn assemble_display_list_items<'a>(mut engine: Option<&mut LayoutEngi
         let rect_from = rects.len();
         let image_from = images.len();
         let text_from = text_runs.len();
+        let card_from = cards.len();
         let bounds = item.bounds();
         match item.frame {
             Frame::Rect { id, fill, stroke, .. } => {
@@ -101,6 +109,12 @@ pub(super) fn assemble_display_list_items<'a>(mut engine: Option<&mut LayoutEngi
                     }
                 }
             }
+            Frame::Card { id, card_kind, content, link_id, .. } => {
+                if chrome_blueprint {
+                    rects.push(bounds_to_display_rect(id, bounds, item.inherited, selected, hovered, None, Some([0.45, 0.3, 0.75, 0.9])));
+                }
+                cards.push(DisplayCard::new(doc, id, bounds, card_kind, content, link_id.as_deref()));
+            }
             Frame::Image { id, link_id, .. } => {
                 let link = doc.links.iter().find(|l| l.id == *link_id);
                 let proxy_data_url = link.and_then(|link| link.proxy_data_url.as_ref()).filter(|url| !url.is_empty()).cloned();
@@ -127,6 +141,9 @@ pub(super) fn assemble_display_list_items<'a>(mut engine: Option<&mut LayoutEngi
         for image in &mut images[image_from..] {
             image.stack = stack;
         }
+        for card in &mut cards[card_from..] {
+            card.stack = stack;
+        }
         for run in &mut text_runs[text_from..] {
             run.stack = stack;
             run.rotation = bounds.rotation as f32;
@@ -134,6 +151,6 @@ pub(super) fn assemble_display_list_items<'a>(mut engine: Option<&mut LayoutEngi
         }
     }
 
-    DisplayList { page_id: page.id.clone(), page_width: page.width as f32, page_height: page.height as f32, strokes: Vec::new(), frame_strokes: Vec::new(), rects, text_runs, images, guides }
+    DisplayList { page_id: page.id.clone(), page_width: page.width as f32, page_height: page.height as f32, strokes: Vec::new(), frame_strokes: Vec::new(), rects, text_runs, images, guides, cards }
 }
 //#endregion ⚙️Scene

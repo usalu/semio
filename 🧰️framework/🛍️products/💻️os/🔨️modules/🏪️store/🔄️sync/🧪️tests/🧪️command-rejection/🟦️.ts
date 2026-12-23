@@ -10,7 +10,7 @@ import { loadKernelHistoryPatchSchema } from "../../../../../../../🔨️module
 
 
 type Rejection = { readonly kind: "rejected"; readonly code: string; readonly reason: string; readonly messages: readonly unknown[]; readonly detail?: Readonly<Record<string, number>> };
-type LocalCode = "local.read-only" | "local.queue-full" | "local.backbone-capacity" | "local.backbone-pair-unavailable" | "local.backbone-scope-mismatch" | "local.backbone-malformed" | "local.socket-frame-ceiling";
+type LocalCode = "local.read-only" | "local.queue-full" | "local.backbone-capacity" | "local.backbone-pair-unavailable" | "local.backbone-scope-mismatch" | "local.backbone-malformed" | "local.socket-frame-ceiling" | "local.blob-unsupported";
 type Fixture = {
   readonly hub: readonly { readonly name: string; readonly reason: string; readonly messages: string; readonly expect: Rejection }[];
   readonly local: readonly { readonly code: LocalCode; readonly reason: string; readonly detail?: Readonly<Record<string, number>>; readonly expect: Rejection }[];

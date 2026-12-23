@@ -31,6 +31,7 @@ semio-ui-locale = { path = "../../../../../../../../../../../../🧰️framework
 semio-framework-value = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-derive = { workspace = true }
 semio-os-flow = { workspace = true }
+semio-os-flow-preview = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/📦️packages/🦀️rust" }
 semio-s-procedural-core-semantic-ui = { workspace = true }
 semio-s-artifact-procedural-2d-io-text = { workspace = true }
 semio-s-artifact-procedural-2d-model = { workspace = true }

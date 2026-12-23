@@ -1,0 +1,31 @@
+diff -ruN a/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs b/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs
+--- a/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs	2026-12-23 00:15:54
++++ b/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs	2026-12-23 00:15:54
+@@ -131,12 +131,12 @@
+         id: String,
+         tile_ids: Vec<String>,
+     },
+-    ReplaceContent {
+-        content: semio_framework_value::DslValue,
+-    },
+     SetSlotPins {
+         layout: String,
+         pins: String,
++    },
++    ReplaceContent {
++        content: semio_framework_value::DslValue,
+     },
+ }
+ 
+diff -ruN a/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc2d-1/🦀️.rs b/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc2d-1/🦀️.rs
+--- a/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc2d-1/🦀️.rs	2026-12-23 00:15:54
++++ b/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc2d-1/🦀️.rs	2026-12-23 00:15:54
+@@ -30,7 +30,7 @@
+ 
+     pub fn inverse(ctx: &Context) -> Result<Outcome, String> {
+         let leaves = Leaves::read(ctx)?;
+-        let restored = vector::inverse(&ctx.doc_json()?.str("kind"), &report(&leaves)?).expect("valid retained mutation inverse fixture")?;
++        let restored = vector::inverse(&ctx.doc_json()?.str("kind"), &report(&leaves)?)?;
+         Ok(Outcome::with_raw(restored.to_string().into_bytes(), restored))
+     }
+ }

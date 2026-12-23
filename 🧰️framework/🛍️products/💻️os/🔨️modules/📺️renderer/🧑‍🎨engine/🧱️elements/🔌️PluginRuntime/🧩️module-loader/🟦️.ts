@@ -3,6 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
+import { answerGuestBlob, guestBlobStore, type GuestBlobEffect } from "../🛰️runtime-singletons/guest-blob-effect.ts";
+import { extensionSession, hostExtensionSessions } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
 import { publishedPageUrl } from "@semio-tech/framework/assets/published-page";
 // #region 🔌️Adapters
 import {
@@ -42,7 +44,7 @@ import { continueOpeningWithTimers } from "../../../../../../../../🔨️module
 import { createMountedActorTimerOwner } from "../🧵️turn-dispatch/actor-timers.ts";
 import { createRequestActorTimerOwner } from "../🧵️turn-dispatch/request-timers.ts";
 import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
-import { NaturalSourceErrorV1, streamNaturalSourceV1, type NaturalSourceActionV1, type NaturalSourceControlV1, type NaturalSourceFileV1 } from "../📚️natural-source/🟦️.ts";
+import { createNaturalSourceRuntimeV1 } from "../📚️natural-source/🚪️runtime/🟦️.ts";
 import type { ShardInstanceOpenPurpose, ShardNaturalSourceDeclaration } from "@semio-tech/framework/actor/shard-client/wire";
 import { driveInboundRequest, wireTurnStatusTag } from "@semio-tech/framework/actor/wire-turn";
 import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES } from "@semio-tech/framework/wire-contracts";
@@ -187,6 +189,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
      * `shard 0 terminated` into `Framework OS boot failed: plugin-ui.native-owner-required`: the
      * failed-open cleanup above awaited this call, and its rejection replaced the real cause. */
     destroyApp: (instanceId) => {
+      void hostExtensionSessions.close(extensionSession(pluginId, instanceId));
       const previous = retiringInstances.get(instanceId);
       if (previous) return previous;
       const actorId = actorIdByInstance.get(instanceId);
@@ -402,6 +405,21 @@ export function createExtensionCompletionCapture(scope: PluginHandleScope, insta
     return Object.freeze({ instanceId, req, assertActive, complete });
   };
   return captureExtensionCompletion;
+}
+
+/** 🫙️ Completes each guest blob request on the activation that raised it and publishes what that turn asks of the shell. A
+ * completion the instance can no longer take is reported on its outcome stream. */
+function createGuestBlobServer(scope: PluginHandleScope, capture: ReturnType<typeof createExtensionCompletionCapture>) {
+  return (instanceId: number, effect: { readonly tag?: string; readonly val?: unknown }): void => {
+    const request = effect as GuestBlobEffect;
+    const completion = capture(instanceId, request.val.req);
+    void answerGuestBlob(guestBlobStore(), `guest:${scope.pluginId}`, request)
+      .then(completion.complete)
+      .then((response) => {
+        if (response.requestedEffects?.length) scope.unsolicitedHostEffects.publish(instanceId, [...response.requestedEffects]);
+      })
+      .catch((error) => scope.turnOutcomes.push({ instanceId, error }));
+  };
 }
 
 /** 📥️ Phase 11 of {@link loadPluginModule}: the inbound-call door of this handle's request actor. */
@@ -640,36 +658,14 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
     }
   });
 
-  const transferNaturalSource = (instanceId: number, declaration: ShardNaturalSourceDeclaration, file: NaturalSourceFileV1, control: NaturalSourceControlV1, action?: NaturalSourceActionV1) =>
-    turns.exchangeNaturalSource(instanceId, (port) => streamNaturalSourceV1(
-      { instanceId, seq: port.seq, declaration, action, file, signal: control.signal, progress: control.progress },
-      { cross: port.cross, yieldTurn: yieldPluginUiContinuation, now: () => performance.now() },
-    ));
-  const openNaturalSource = async (appId: string, declaration: ShardNaturalSourceDeclaration, file: NaturalSourceFileV1, control: NaturalSourceControlV1): Promise<number | null> => {
-    control.signal.throwIfAborted();
-    let instanceId: number;
-    try {
-      instanceId = await handle.openNaturalSourceInstance(appId, declaration, file.size);
-    } catch (error) {
-      control.signal.throwIfAborted();
-      console.warn("[natural-source] the guest did not open for a paged source", error);
-      return null;
-    }
-    try {
-      if ((await transferNaturalSource(instanceId, declaration, file, control)) === "completed") return instanceId;
-    } catch (error) {
-      await handle.destroyApp(instanceId).catch((closing: unknown) => console.warn("[natural-source] the refused instance could not be closed", closing));
-      throw error;
-    }
-    await handle.destroyApp(instanceId);
-    return null;
-  };
-  const sendNaturalSourceAction = async (instanceId: number, declaration: ShardNaturalSourceDeclaration, action: NaturalSourceActionV1, file: NaturalSourceFileV1, control: NaturalSourceControlV1): Promise<void> => {
-    if ((await transferNaturalSource(instanceId, declaration, file, control, action)) !== "completed") throw new NaturalSourceErrorV1("refused");
-  };
+  const { openNaturalSource, sendNaturalSourceAction } = createNaturalSourceRuntimeV1({
+    openInstance: handle.openNaturalSourceInstance, destroyInstance: (instanceId) => handle.destroyApp(instanceId),
+    holdLane: turns.holdNaturalSourceLane, yieldTurn: yieldPluginUiContinuation, now: () => performance.now(),
+  });
 
   const refreshUi = createRefreshUi(scope, instances, ui, jobs, turns.drainTypedOperations);
   const captureExtensionCompletion = createExtensionCompletionCapture(scope, instances, ui, jobs, turns.drainTypedOperations);
+  scope.guestBlobs.serve = createGuestBlobServer(scope, captureExtensionCompletion);
   const { invoke } = inbound;
   const bindDocumentPort = createDocumentPortBinder(scope, instances, ui, jobs);
   const queryInstance = createInstanceQuery(scope, instances, ui, jobs);

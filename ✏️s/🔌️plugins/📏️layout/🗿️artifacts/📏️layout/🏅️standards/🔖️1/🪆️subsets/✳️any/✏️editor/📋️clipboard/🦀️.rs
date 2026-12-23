@@ -22,6 +22,12 @@ const SCHEMA: &str = "layout.clipboard.v1";
 
 pub use semio_s_artifact_layout_layout_clipboard_core::packet::LayoutClipboard;
 
+/// 🧾️ The markup of a fragment that carries a foreign SVG drawing as text.
+pub fn external_svg(fragment: &ClipboardFragment) -> Option<&str> {
+    let text = fragment.dsl_text.trim_start();
+    (fragment.schema == "text.plain" && text.starts_with('<') && text.contains("<svg")).then_some(fragment.dsl_text.as_str())
+}
+
 /// 🪟️ The active page id of the command's exact typed window owner.
 pub fn window_page_id(window: Option<&semio_plugin::WindowConfigSnapshot>) -> Result<&str, ClipboardError> {
     let window = window.ok_or_else(|| invalid("Clipboard requires the originating window"))?;
@@ -442,7 +448,7 @@ pub fn copy(document: &LayoutSnapshot, page_id: &str, ids: &[String]) -> Result<
     if frames.is_empty() { return Err(ClipboardError::EmptySelection); }
     if frames.len() != requested.len() || frames.len() > MAX_ITEMS { return Err(invalid("Clipboard selection is missing or exceeds capacity")); }
     let stories_needed: BTreeSet<_> = frames.iter().filter_map(|frame| match frame { Frame::Text { story_id, .. } => Some(story_id.as_str()), _ => None }).collect();
-    let links_needed: BTreeSet<_> = frames.iter().filter_map(|frame| match frame { Frame::Image { link_id, .. } => Some(link_id.as_str()), _ => None }).collect();
+    let links_needed: BTreeSet<_> = frames.iter().filter_map(|frame| match frame { Frame::Image { link_id, .. } => Some(link_id.as_str()), Frame::Card { link_id, .. } => link_id.as_deref(), Frame::Rect { .. } | Frame::Text { .. } => None }).collect();
     let stories: Vec<_> = document.stories.iter().filter(|story| stories_needed.contains(story.id.as_str())).cloned().collect();
     let links: Vec<_> = document.links.iter().filter(|link| links_needed.contains(link.id.as_str())).cloned().collect();
     if stories.len() != stories_needed.len() || links.len() != links_needed.len() { return Err(invalid("Clipboard frame content is missing")); }
@@ -468,7 +474,7 @@ fn validate(packet: &LayoutClipboard) -> Result<(), ClipboardError> {
     for frame in &packet.frames {
         let bounds = frame.bounds();
         if ![bounds.x, bounds.y, bounds.width, bounds.height, bounds.rotation].iter().all(|value| value.is_finite()) { return Err(invalid("Clipboard bounds must be finite")); }
-        match frame { Frame::Text { story_id, .. } if !stories.contains(story_id.as_str()) => return Err(invalid("Clipboard story is missing")), Frame::Image { link_id, .. } if !links.contains(link_id.as_str()) => return Err(invalid("Clipboard link is missing")), _ => {} }
+        match frame { Frame::Text { story_id, .. } if !stories.contains(story_id.as_str()) => return Err(invalid("Clipboard story is missing")), Frame::Image { link_id, .. } | Frame::Card { link_id: Some(link_id), .. } if !links.contains(link_id.as_str()) => return Err(invalid("Clipboard link is missing")), Frame::Card { card_kind, content, .. } if semio_s_artifact_layout_layout_model::validation::validate_card(card_kind, content).is_err() => return Err(invalid("Clipboard card is invalid")), _ => {} }
     }
     Ok(())
 }
@@ -522,9 +528,9 @@ pub fn paste(
     let mut threads = Vec::new();
     for mut frame in packet.frames.drain(..) {
         match &mut frame {
-            Frame::Rect { id, layer_id, bounds, .. } | Frame::Text { id, layer_id, bounds, .. } | Frame::Image { id, layer_id, bounds, .. } => { *id = frame_ids[id].clone(); *layer_id = layer.clone(); bounds.x += offset[0]; bounds.y += offset[1]; }
+            Frame::Rect { id, layer_id, bounds, .. } | Frame::Text { id, layer_id, bounds, .. } | Frame::Image { id, layer_id, bounds, .. } | Frame::Card { id, layer_id, bounds, .. } => { *id = frame_ids[id].clone(); *layer_id = layer.clone(); bounds.x += offset[0]; bounds.y += offset[1]; }
         }
-        match &mut frame { Frame::Text { id, story_id, thread_next, inset, .. } => { *story_id = story_ids[story_id].clone(); if let Some(next) = thread_next.take().and_then(|id| frame_ids.get(&id).cloned()) { threads.push(LayoutMutation::UpdateTextFrame(UpdateTextFrame { page_id: page.id.clone(), frame_id: id.clone(), story_id: story_id.clone(), thread_next: Some(next), inset_x: inset.x, inset_y: inset.y, inset_width: inset.width, inset_height: inset.height })); } }, Frame::Image { link_id, .. } => *link_id = link_ids[link_id].clone(), _ => {} }
+        match &mut frame { Frame::Text { id, story_id, thread_next, inset, .. } => { *story_id = story_ids[story_id].clone(); if let Some(next) = thread_next.take().and_then(|id| frame_ids.get(&id).cloned()) { threads.push(LayoutMutation::UpdateTextFrame(UpdateTextFrame { page_id: page.id.clone(), frame_id: id.clone(), story_id: story_id.clone(), thread_next: Some(next), inset_x: inset.x, inset_y: inset.y, inset_width: inset.width, inset_height: inset.height })); } }, Frame::Image { link_id, .. } | Frame::Card { link_id: Some(link_id), .. } => *link_id = link_ids[link_id].clone(), _ => {} }
         operations.push(LayoutMutation::CreateFrame(CreateFrame { page_id: page.id.clone(), frame, index: None, layer_id: Some(layer.clone()) }));
     }
     operations.extend(threads);

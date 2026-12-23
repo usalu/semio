@@ -1,0 +1,38 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-os-flow-host-node-facts"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Flow node facts: translated names, port types, current values, evaluation errors and declared controls for the canvas"
+
+[package.metadata.semio]
+role = "product"
+id = "os-flow-host-node-facts"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-artifact-flow-flow = { workspace = true }
+semio-os-flow-operators = { path = "../../../../🗃️operators/📦️packages/🦀️rust" }
+semio-os-infinite-board-dag-model = { path = "../../../../../♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/📦️packages/🦀️rust" }
+semio-os-infinite-directed-presentation = { path = "../../../../../♾️infinite/🎲️board/🔌️ports/➡️directed/🧬️schema/🖼️presentation/📦️packages/🦀️rust" }
+neural_engine = { path = "../../../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
+
+[dev-dependencies]
+semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+
+[[test]]
+name = "flow_host_node_facts"
+path = "../../🧪️tests/🧾️facts/🦀️.rs"

@@ -47,8 +47,8 @@ macro_rules! canvas_pointer {
 pub(crate) use canvas_pointer;
 
 canvas_pointer! {
-    /// 🖱️ The press position in canvas pixels with the canvas size and the held modifiers.
-    CanvasPointerDown, "canvas-pointer-down"
+    /// 🖱️ The press position in canvas pixels with the canvas size and the held modifiers; `context` marks the press of a context menu, which only selects.
+    CanvasPointerDown, "canvas-pointer-down", context: bool
 }
 
 /// 🔀️ The framework merge mode of the held modifiers.
@@ -57,6 +57,9 @@ pub fn merge_mode(shift: bool, ctrl: bool, meta: bool) -> &'static str {
 }
 
 pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+    if payload.context {
+        return semio_s_artifact_bim_model_gestures::editor::bim::gestures::run_context(ctx, doc, &payload.raw());
+    }
     if ctx.gestures.is_some() {
         return semio_s_artifact_bim_model_gestures::editor::bim::gestures::run(ctx, doc, |pointer| ToolEvent::Down(*pointer), &payload.raw());
     }
@@ -69,10 +72,10 @@ pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, ModelSnapshot>
     let tolerance = PICK_TOLERANCE_PIXELS / ctx.plan.viewport.zoom.max(0.01);
     let instance = ctx.gestures.as_ref();
     let hit = storey.and_then(|storey| semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_document_demand(instance, doc, &semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::Demand::default().with(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelNode::Plan(storey.clone())), |inference, _| inference.plan_linework.get(&storey).and_then(|linework| {
-        let shown = semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(snapshot, &ctx.plan.hidden_elements, &ctx.plan.isolated_elements);
+        let sight = semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::sight(snapshot, ctx);
         let mut linework = linework.clone();
-        linework.regions.retain(|region| region.element.is_empty() || shown.element(&region.element));
-        linework.polylines.retain(|line| line.element.is_empty() || shown.element(&line.element));
+        linework.regions.retain(|region| region.element.is_empty() || sight(&region.element));
+        linework.polylines.retain(|line| line.element.is_empty() || sight(&line.element));
         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::pick(&linework, at, tolerance)
     })));
     let merge = merge_mode(payload.shift, payload.ctrl, payload.meta);

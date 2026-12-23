@@ -1,5 +1,6 @@
 //! 🛤️ Joins one native `repo cargo` launch to its lane, job tokens, memory broker and phase ledger.
 //! The child gets the session once the capacity grant is known; the session ends with the launch.
+//! A retried attempt runs under another grant, so the launch then replaces the broker it kept (`scheduler::prepare`).
 //! @see ../../../../../🏃️process/🦀️cargo/🛤️native/🧬️schema/🔣️.json
 
 use semio_framework_capacity_run_request::cargo::{install_session, take_session, AttemptObservation, ParentBookingSource, Session};

@@ -1,7 +1,8 @@
 import { relayAtomicHubPart } from "../📦️atomic-hub-group/🟦️.ts";
 import { parseDocumentBackboneTransportMessage } from "../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
 import type { ArtifactActorConfig, ArtifactActorMsg } from "../../../../🟦️";
-import { HUB_RECONNECT_MIN_MS, noteAuthoredEnvelopeIds, localCommandRejectionV1 } from "../../../../🟦️";
+import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, HUB_RECONNECT_MIN_MS, noteAuthoredEnvelopeIds, localCommandRejectionV1 } from "../../../../🟦️";
+import { DocumentBackboneBatchError } from "@semio-tech/framework-replication";
 import { DOCUMENT_ACTOR_RECOVERY_FRESH_V1 } from "../🚑️actor-recovery/🟦️.ts";
 import type { MutationEnvelope, ExactWireMutationEnvelope } from "@semio-tech/framework-replication";
 import { DOCUMENT_BACKBONE_RETENTION_LIMITS, encodePresencePeer } from "@semio-tech/framework-replication";
@@ -9,12 +10,13 @@ import { type ArtifactState, artifactRuntimeKey, artifacts, emitEvent } from "..
 import { CONFIG_FACETS, foldConfigFacet } from "../🗂️config-lane/🟦️.ts";
 import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 import { closeArtifactRuntime } from "../🛑️session-teardown/🟦️.ts";
-import { documentBackboneAdmissionReady, rejectDocumentBackboneBootstrapAdmission, rejectDocumentBackboneCapacity, rejectLocally, rejectMutationQueueOverflow, rejectReadOnlyExecutionTarget } from "../📮️hub-outbox/🟦️.ts";
+import { admitAtomicEdit, documentBackboneAdmissionReady, rejectDocumentBackboneBootstrapAdmission, rejectDocumentBackboneCapacity, rejectLocally, rejectMutationQueueOverflow, rejectReadOnlyExecutionTarget } from "../📮️hub-outbox/🟦️.ts";
 import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
-import { folderBinding, setStatus } from "../🎭️actor-lifecycle/🟦️.ts";
 import { relayMutationsToHub, sendWireFrame } from "../🛰️hub-relay/🟦️.ts";
 import { opaqueEnvelopeFromWire, stampSession } from "../🌉️wire-bridge/🟦️.ts";
-import { folderWorkUnacknowledged, persistFolderArchive, settleFolderArchive } from "../📁️folder/✍️write/🟦️.ts";
+import { captureFolderCoverage, discardUnsavedEdits, folderWorkUnacknowledged, persistFolderArchive, settleFolderArchive, takeFolderCoverage, trackSealingEdit } from "../📁️folder/✍️write/🟦️.ts";
+import { noteFolderImages } from "../📁️folder/🫧️images/🟦️.ts";
+import { setBlobUploadPaused } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
 
 /** 🌱️ A just-opened document's runtime state: nothing linked, nothing pending, no pair, no lease. The ONE constructor —
  * {@link openArtifact} and every law's hand-built state go through it, so a new field is never missing from a test state.
@@ -148,6 +150,17 @@ function admitLocalMutations(
 }
 
 import { localAtomicDocumentFrames } from "../🧩️atomic-document-relay/🟦️.ts";
+import { folderBinding, setStatus } from "../🚦️document-status/🟦️.ts";
+
+/** 🧷️ The folder lane's half of {@link relayAtomicHubPart}: the last part seals the group, stores it durably and relays it. */
+async function admitLocalAtomicPart(state: ArtifactState, part: Parameters<typeof localAtomicDocumentFrames>[1]): Promise<readonly MutationEnvelope[]> {
+  const sealed = await localAtomicDocumentFrames(state, part, "outgoing");
+  if (!sealed) return [];
+  const edit = admitAtomicEdit(state, sealed.editId, sealed.envelopes, sealed.parts, sealed.bytes, sealed.messages);
+  setStatus(state, { pendingMutations: state.pendingMutations.length });
+  for (const physical of sealed.frames) state.channel.postMessage({ kind: "documentBackbone", message: physical });
+  return edit.rows;
+}
 
 export async function handleLocalMsg(state: ArtifactState, message: ArtifactActorMsg): Promise<void> {
   switch (message.kind) {
@@ -156,26 +169,23 @@ export async function handleLocalMsg(state: ArtifactState, message: ArtifactActo
         rejectDocumentBackboneBootstrapAdmission(state, message.message.byteLength);
         break;
       }
-      const parsed = parseDocumentBackboneTransportMessage(message.message);
+      let parsed: ReturnType<typeof parseDocumentBackboneTransportMessage>;
+      try {
+        parsed = parseDocumentBackboneTransportMessage(message.message);
+      } catch (error) {
+        const tooLarge = message.message.byteLength > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES || (error instanceof DocumentBackboneBatchError && error.outcome === "limit");
+        rejectLocally(state, localCommandRejectionV1(tooLarge ? "local.backbone-capacity" : "local.backbone-malformed", error instanceof Error ? error.message : String(error), { bytes: message.message.byteLength }));
+        break;
+      }
       if (parsed.kind === "atomic-part") {
-        if (hubBinding(state.config) !== null) {
-          await relayAtomicHubPart(state, parsed);
-          break;
-        }
-        if (state.executionTargetLease?.live && !state.executionTargetLease.fields().grant.write) {
+        const hub = hubBinding(state.config) !== null;
+        if (!hub && state.executionTargetLease?.live && !state.executionTargetLease.fields().grant.write) {
           rejectLocally(state, localCommandRejectionV1("local.backbone-scope-mismatch", "document backbone write authority is unavailable"));
           break;
         }
-        const sealed = await localAtomicDocumentFrames(state, parsed, "outgoing");
-        if (!sealed) break;
-        const rows = sealed.envelopes.map(opaqueEnvelopeFromWire);
-        rows.forEach((row, index) => state.exactLocalEnvelopes.set(row, {
-          envelope: sealed.envelopes[index]!, bytes: index === 0 ? sealed.bytes : 0, messages: index === 0 ? sealed.messages : 0,
-        }));
-        noteAuthoredEnvelopeIds(state.ingestedMutationIds, sealed.envelopes.map(row => row.mutation_id));
-        state.pendingMutations.push(...rows);
-        setStatus(state, { pendingMutations: state.pendingMutations.length });
-        for (const physical of sealed.frames) state.channel.postMessage({ kind: "documentBackbone", message: physical });
+        const sealing = hub ? relayAtomicHubPart(state, parsed) : admitLocalAtomicPart(state, parsed);
+        trackSealingEdit(state, sealing);
+        await sealing;
         break;
       }
       if (parsed.envelopes.some((envelope) => envelope.document_id !== state.config.documentId)) {
@@ -200,10 +210,20 @@ export async function handleLocalMsg(state: ArtifactState, message: ArtifactActo
       }
 const folder = folderBinding(state.config);
       if (folder) {
-        await persistFolderArchive(state, folder, message.archive);
+        noteFolderImages(state, [message.references]);
+        await persistFolderArchive(state, folder, message.archive, takeFolderCoverage(state));
       }
       break;
     }
+    case "blobUploadPaused":
+      setBlobUploadPaused(state, message.paused);
+      break;
+    case "localDocumentArchiveCapture":
+      captureFolderCoverage(state);
+      break;
+    case "discardUnsaved":
+      discardUnsavedEdits(state);
+      break;
     case "presenceHeartbeat":
       sendWireFrame(state, { Presence: { peer: encodePresencePeer(stampSession(message.peer, state)) } }, "preview");
       break;

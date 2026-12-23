@@ -537,9 +537,9 @@ fn build_os_commands_covers_every_wired_setting() {
     let shell = test_shell_state();
     let commands = shell.docs.build_os_commands(&shell.chrome);
     let ids: Vec<String> = commands.iter().map(|command| command.id.clone()).collect();
-    assert_eq!(ids, vec!["os.toggleFullscreen", "os.setAppearance", "os.setDriver", "os.setLocale", "os.setTerminology", "os.setThemeId", "os.openTaskManager", "os.openHub", "os.resetDock",]);
+    assert_eq!(ids, vec!["os.toggleMenuBar", "os.toggleFullscreen", "os.setAppearance", "os.setDriver", "os.setLocale", "os.setTerminology", "os.setThemeId", "os.openTaskManager", "os.openHub", "os.resetDock",]);
     let icons: Vec<&str> = commands.iter().map(|command| command.icon_id.as_str()).collect();
-    assert_eq!(icons, vec!["code", "settings", "settings", "settings", "settings", "settings", "cpu", "users", "panel-left"]);
+    assert_eq!(icons, vec!["panel-left", "code", "settings", "settings", "settings", "settings", "settings", "cpu", "users", "panel-left"]);
 }
 
 #[test]
@@ -838,3 +838,13 @@ fn shell_command_for_control_maps_dock_and_panel_control_ids() {
     assert_eq!(shell_command_for_control("ui.nav.back", false), None);
 }
 //#endregion ShellCommandHistoryTests
+
+#[test]
+fn the_menu_bar_command_hides_and_shows_the_bar() {
+    let mut shell = test_shell_state();
+    let hidden = shell.prefs.menu_bar_hidden;
+    semio_framework_async::block_on(ActionsCtx::of(&mut shell).apply_os_command("os.toggleMenuBar", None)).expect("toggle");
+    assert_eq!(shell.prefs.menu_bar_hidden, !hidden);
+    semio_framework_async::block_on(ActionsCtx::of(&mut shell).apply_os_command("os.toggleMenuBar", None)).expect("toggle back");
+    assert_eq!(shell.prefs.menu_bar_hidden, hidden);
+}

@@ -30,9 +30,9 @@ use semio_ui_locale::LocalizedLabel;
 //#region 🔖️Constants
 pub const WFC_3D_BODY_ARTIFACT: &str = "wfc.wfc3d.artifact";
 pub const WFC_3D_CONTROLLER_ID: &str = "s.wfc.wfc3d@1/*#editor";
-pub const WFC_3D_INTERACTION_ARTIFACT: &str = "artifact";
+pub const WFC_3D_INTERACTION_DOMAIN: &str = "slot";
 pub const WFC_3D_TREE_NAMESPACE: &str = "wfc-wfc3d-artifact";
-pub const WFC_3D_GRANULARITY_SLOT: &str = "slot";
+pub const WFC_3D_GRANULARITY_SLOT: &str = "node";
 pub const WFC_3D_TREE_SLOTS: &str = "wfc-wfc3d-artifact.slots";
 pub const WFC_3D_GRANULARITY_EDGE: &str = "edge";
 pub const WFC_3D_TREE_EDGES: &str = "wfc-wfc3d-artifact.edges";
@@ -55,11 +55,12 @@ pub fn definition() -> PanelTabDefinition {
     }
 }
 
-/// 🕹️ The one domain this tree picks through: every entity row of the artifact, flat and non-transitive.
+/// 🕹️ The one domain every window, this tree and the inspector pick through: slots, edges, tiles and rules, flat and
+/// non-transitive. A slot's granularity is `node`, the graph canvas' own word for it.
 pub fn interaction() -> InteractionDefinition {
     InteractionDefinition {
-        id: WFC_3D_INTERACTION_ARTIFACT.into(),
-        label: LocalizedLabel::native("Artifact", "Artefakt"),
+        id: WFC_3D_INTERACTION_DOMAIN.into(),
+        label: LocalizedLabel::native("Slot graph", "Slot-Graph"),
         granularities: vec![
             GranularityDefinition { id: WFC_3D_GRANULARITY_SLOT.into(), label: LocalizedLabel::native("Slot", "Slot"), icon_id: "box-select".into() },
             GranularityDefinition { id: WFC_3D_GRANULARITY_EDGE.into(), label: LocalizedLabel::native("Edge", "Kante"), icon_id: "spline".into() },
@@ -68,7 +69,7 @@ pub fn interaction() -> InteractionDefinition {
         ],
         hierarchy: HierarchyProvider::Flat,
         hover: HoverSpec::default(),
-        selection: SelectionSpec { modes: vec![SelectionMode::Single, SelectionMode::Multiple], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: false },
+        selection: SelectionSpec { modes: vec![SelectionMode::Multiple, SelectionMode::Single], methods: vec![SelectionMethod::Pick, SelectionMethod::Rectangle], merges: vec![MergeMode::Replace, MergeMode::Additive, MergeMode::Subtractive, MergeMode::Invertive], transitive: false, broadcast: true },
     }
 }
 //#endregion 🔖️Definition
@@ -97,14 +98,14 @@ pub fn rule_target_id(e: &GraphRule) -> String {
     format!("rule:{}", e.id)
 }
 
-/// 🧭️ The addressable ids of the `artifact` domain, in tree order — the framework validates every selection write against them.
+/// 🧭️ The addressable ids of the shared domain, in tree order — the framework validates every selection write against them.
 pub fn interaction_topology(snapshot: &Wfc3dSnapshot) -> InteractionTopology {
     let mut ordered = Vec::new();
     ordered.extend(snapshot.slots.iter().map(|e| TopologyNode { id: slot_target_id(e), granularity: WFC_3D_GRANULARITY_SLOT.into(), parent: None }));
     ordered.extend(snapshot.edges.iter().map(|e| TopologyNode { id: edge_target_id(e), granularity: WFC_3D_GRANULARITY_EDGE.into(), parent: None }));
     ordered.extend(snapshot.tiles.iter().map(|e| TopologyNode { id: tile_target_id(e), granularity: WFC_3D_GRANULARITY_TILE.into(), parent: None }));
     ordered.extend(snapshot.rules.iter().map(|e| TopologyNode { id: rule_target_id(e), granularity: WFC_3D_GRANULARITY_RULE.into(), parent: None }));
-    InteractionTopology { domains: [(WFC_3D_INTERACTION_ARTIFACT.to_string(), DomainTopology { ordered })].into_iter().collect() }
+    InteractionTopology { domains: [(WFC_3D_INTERACTION_DOMAIN.to_string(), DomainTopology { ordered })].into_iter().collect() }
 }
 //#endregion 🔖️Targets
 
@@ -174,7 +175,7 @@ pub fn render(snapshot: &Wfc3dSnapshot, view: &ViewModel) -> UiAssemblyResult<se
         .window_section(&windows, WFC_3D_TREE_TILES, Some(ui_label(text(locale, "Tiles", "Kacheln"))?), true, &snapshot.tiles, |e| pick_item(tile_target_id(e), e.label.clone().unwrap_or_else(|| e.id.clone()), Some(format!("{} {}", text(locale, "Weight", "Gewicht"), e.weight)), "box", WFC_3D_GRANULARITY_TILE))?
         .window_section(&windows, WFC_3D_TREE_RULES, Some(ui_label(text(locale, "Rules", "Regeln"))?), true, &snapshot.rules, |e| pick_item(rule_target_id(e), format!("{} → {}", e.tile_a_id, e.tile_b_id), Some(format!("{} · {}", e.relation.clone().unwrap_or_default(), if e.allowed { text(locale, "Allowed", "Erlaubt") } else { text(locale, "Forbidden", "Verboten") })), "link", WFC_3D_GRANULARITY_RULE))?
         .section(WFC_3D_TREE_SOLVER, Some(ui_label(text(locale, "Solver", "Solver"))?), false, solver_rows(&snapshot.solver, locale)?)?
-        .interaction_domain(WFC_3D_CONTROLLER_ID, WFC_3D_INTERACTION_ARTIFACT)?
+        .interaction_domain(WFC_3D_CONTROLLER_ID, WFC_3D_INTERACTION_DOMAIN)?
         .build()
 }
 //#endregion 🔖️Render

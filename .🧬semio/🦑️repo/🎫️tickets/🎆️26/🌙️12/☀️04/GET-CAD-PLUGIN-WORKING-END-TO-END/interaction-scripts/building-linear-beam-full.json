@@ -1,0 +1,22 @@
+[
+  {"event": "start"},
+  {"event": "pointer.move", "payload": [0.05, 0.02, 0]},
+  {"event": "pointer.down", "payload": [0.05, 0.02, 0]},
+  {"event": "pointer.move", "payload": [0.1, 0, 0]},
+  {"event": "pointer.down", "payload": [0.1, 0, 0]},
+  {"event": "set.length", "payload": 0.1},
+  {"event": "set.depth", "payload": 5},
+  {"event": "pointer.move", "payload": [6, 0.05, 0]},
+  {"event": "key", "key": "f"},
+  {"event": "key", "key": "s"},
+  {"event": "key", "key": "s"},
+  {"event": "key", "key": "u"},
+  {"event": "key", "key": "e"},
+  {"event": "key", "key": "e"},
+  {"event": "pointer.move", "payload": [0.05, 0.02, 0]},
+  {"event": "pointer.down", "payload": [0.05, 0.02, 0]},
+  {"event": "key", "key": "s"},
+  {"event": "key", "key": "s"},
+  {"event": "pointer.move", "payload": [5.95, 0.1, 0]},
+  {"event": "key", "key": "f"}
+]

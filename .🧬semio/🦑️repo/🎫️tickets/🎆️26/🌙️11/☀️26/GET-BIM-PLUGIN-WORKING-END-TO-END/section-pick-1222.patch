@@ -1,0 +1,835 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🦀️.rs	2026-12-22 11:09:39
+@@ -0,0 +1,239 @@
++//! 🎯️ `section-pick`: what a pointer hits in a section or elevation, front to back, through a spatial grid built once per drawing and asked on every pick without reading the model again.
++//!
++//! A solid the plane cuts wins, then the nearest drawn edge within reach (cut outlines and visible edges in view), then the nearest filled body in view. A room the section cuts wins over the walls, slabs, roofs and ceilings
++//! in view behind it, which stay reachable by their edges. An opening nothing fills is hit where its host has its hole.
++//!
++//! Related: <https://en.wikipedia.org/wiki/Hit-testing>.
++
++use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
++use semio_s_artifact_bim_model_plan_linework::render::plan::FLATTEN_TOLERANCE;
++use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanKind, PlanLinework, PlanRegion, PlanStyle, PlanVertex};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ViewCategory, ViewKind};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{resolved, ModelSnapshot};
++use semio_framework_geometry::bulge::BulgeSeg;
++use semio_framework_geometry::spatial_grid::SpatialGrid;
++use semio_framework_geometry::{Point, Rect};
++use std::collections::BTreeMap;
++
++type Path = Vec<[f64; 2]>;
++
++/// 🚪️ An opening the drawing has no body for, with the wall that carries it.
++#[derive(Clone, Debug)]
++pub struct Hole {
++    pub host: String,
++    pub region: PlanRegion,
++}
++
++/// 🫥️ What a section can pick although the drawing has no shape of it: the unfilled openings and the rooms the plane cuts.
++#[derive(Clone, Debug, Default)]
++pub struct Unlined {
++    pub holes: Vec<Hole>,
++    pub rooms: Vec<PlanRegion>,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++enum Layer {
++    Cut,
++    Edge,
++    Front,
++    Back,
++    Room,
++}
++
++struct Shape {
++    element: String,
++    layer: Layer,
++    outer: Path,
++    holes: Vec<Path>,
++    closed: bool,
++}
++
++/// 🗂️ The pick of one drawing: its shapes front to back in a spatial grid.
++pub struct SectionPick {
++    shapes: Vec<Shape>,
++    grid: SpatialGrid,
++    by_element: BTreeMap<String, Vec<usize>>,
++}
++
++fn path(vertices: &[PlanVertex], closed: bool) -> Path {
++    let point = |vertex: &PlanVertex| Point { x: vertex.x, y: vertex.y };
++    let Some(first) = vertices.first() else { return Vec::new() };
++    let mut points = vec![point(first)];
++    let edges = if closed { vertices.len() } else { vertices.len().saturating_sub(1) };
++    for index in 0..edges {
++        let (from, to) = (&vertices[index], &vertices[(index + 1) % vertices.len()]);
++        BulgeSeg::new(point(from), point(to), from.bulge).flatten_into(FLATTEN_TOLERANCE, &mut points);
++    }
++    points.iter().map(|p| [p.x, p.y]).collect()
++}
++
++fn bounds_of(points: &[[f64; 2]]) -> Rect {
++    let seed = points.first().copied().unwrap_or([0.0, 0.0]);
++    let (low, high) = points.iter().fold((seed, seed), |(low, high), p| ([low[0].min(p[0]), low[1].min(p[1])], [high[0].max(p[0]), high[1].max(p[1])]));
++    Rect::new(low[0], low[1], high[0], high[1])
++}
++
++fn inside(ring: &[[f64; 2]], p: [f64; 2]) -> bool {
++    (0..ring.len()).filter(|&index| {
++        let (a, b) = (ring[index], ring[(index + 1) % ring.len()]);
++        (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0])
++    })
++    .count()
++        % 2
++        == 1
++}
++
++fn distance(points: &[[f64; 2]], p: [f64; 2]) -> f64 {
++    points
++        .windows(2)
++        .map(|pair| {
++            let (a, b) = (pair[0], pair[1]);
++            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
++            let squared = dx * dx + dy * dy;
++            let t = if squared == 0.0 { 0.0 } else { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / squared).clamp(0.0, 1.0) };
++            (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
++        })
++        .fold(f64::INFINITY, f64::min)
++}
++
++impl SectionPick {
++    /// 🏗️ Builds the pick of `drawing` with the `unlined` targets. `backdrop` tells the elements a cut room stands before; `seen` what the window shows.
++    pub fn of(drawing: &PlanLinework, unlined: &Unlined, backdrop: &dyn Fn(&str) -> bool, seen: &dyn Fn(&str) -> bool) -> Self {
++        let shown = |element: &str| !element.is_empty() && seen(element);
++        let filled = |region: &PlanRegion, layer: Layer| Shape { element: region.element.clone(), layer, outer: path(&region.outer, true), holes: region.holes.iter().map(|hole| path(hole, true)).collect(), closed: true };
++        let mut shapes: Vec<Shape> = drawing
++            .regions
++            .iter()
++            .rev()
++            .filter(|region| region.kind != PlanKind::Datum && shown(&region.element))
++            .map(|region| filled(region, if region.kind == PlanKind::SectionCut { Layer::Cut } else if backdrop(&region.element) { Layer::Back } else { Layer::Front }))
++            .collect();
++        for hole in unlined.holes.iter().filter(|hole| shown(&hole.region.element)) {
++            let after_host = shapes.iter().rposition(|shape| shape.element == hole.host).map(|index| index + 1);
++            if let Some(index) = after_host {
++                shapes.insert(index, filled(&hole.region, Layer::Front));
++            }
++        }
++        shapes.extend(unlined.rooms.iter().filter(|room| shown(&room.element)).map(|room| filled(room, Layer::Room)));
++        shapes.extend(drawing.polylines.iter().filter(|line| line.kind != PlanKind::Datum && line.style != PlanStyle::Hidden && shown(&line.element)).map(|line| Shape { element: line.element.clone(), layer: Layer::Edge, outer: path(&line.vertices, line.closed), holes: Vec::new(), closed: line.closed }));
++        let grid = SpatialGrid::build(shapes.iter().map(|shape| bounds_of(&shape.outer)).collect(), None);
++        let mut by_element: BTreeMap<String, Vec<usize>> = BTreeMap::new();
++        for (index, shape) in shapes.iter().enumerate() {
++            by_element.entry(shape.element.clone()).or_default().push(index);
++        }
++        Self { shapes, grid, by_element }
++    }
++
++    /// 🖍️ The drawn paths of one element, each with whether it is closed.
++    pub fn paths_of(&self, element: &str) -> Vec<(Path, bool)> {
++        self.by_element.get(element).into_iter().flatten().map(|&index| (self.shapes[index].outer.clone(), self.shapes[index].closed)).collect()
++    }
++
++    /// 🎯️ The element under `at` within `reach` metres.
++    pub fn at(&self, at: [f64; 2], reach: f64) -> Option<&str> {
++        let mut near: Vec<u32> = Vec::new();
++        self.grid.query(Rect::new(at[0] - reach, at[1] - reach, at[0] + reach, at[1] + reach), |index| near.push(index));
++        near.sort_unstable();
++        let shapes: Vec<&Shape> = near.iter().map(|&index| &self.shapes[index as usize]).collect();
++        let contains = |shape: &&Shape| inside(&shape.outer, at) && !shape.holes.iter().any(|hole| inside(hole, at));
++        if let Some(cut) = shapes.iter().copied().filter(|shape| shape.layer == Layer::Cut).find(contains) {
++            return Some(&cut.element);
++        }
++        let edge = shapes
++            .iter()
++            .copied()
++            .filter(|shape| matches!(shape.layer, Layer::Edge | Layer::Cut))
++            .map(|shape| (shape.holes.iter().map(|hole| distance(hole, at)).fold(distance(&shape.outer, at), f64::min), shape))
++            .filter(|(away, _)| *away <= reach)
++            .min_by(|a, b| a.0.total_cmp(&b.0));
++        if let Some((_, shape)) = edge {
++            return Some(&shape.element);
++        }
++        let room = shapes.iter().copied().filter(|shape| shape.layer == Layer::Room).find(contains);
++        let body = shapes.iter().copied().filter(|shape| matches!(shape.layer, Layer::Front | Layer::Back)).find(contains);
++        match (room, body) {
++            (Some(room), Some(body)) if body.layer == Layer::Back => Some(&room.element),
++            (room, body) => body.or(room).map(|shape| shape.element.as_str()),
++        }
++    }
++
++    /// 🧩️ The drawn paths of every pickable element, each with whether it is closed: what a selection box is tested against.
++    pub fn element_paths(&self) -> BTreeMap<&str, Vec<(Path, bool)>> {
++        let mut found: BTreeMap<&str, Vec<(Path, bool)>> = BTreeMap::new();
++        for shape in &self.shapes {
++            found.entry(shape.element.as_str()).or_default().push((shape.outer.clone(), shape.closed));
++        }
++        found
++    }
++}
++
++fn rectangle(element: &str, [u0, z0, u1, z1]: [f64; 4]) -> PlanRegion {
++    let corner = |x: f64, y: f64| PlanVertex { x, y, bulge: 0.0 };
++    PlanRegion { id: format!("unlined:{element}:{u0:.3}"), element: element.to_string(), kind: PlanKind::Silhouette, style: PlanStyle::Projection, outer: vec![corner(u0, z0), corner(u1, z0), corner(u1, z1), corner(u0, z1)], holes: Vec::new() }
++}
++
++/// 🫥️ The openings without a body and, in a section, the rooms the plane of view `id` cuts.
++pub fn unlined(snapshot: &ModelSnapshot, inference: &ModelInference, id: &str, drawing: &PlanLinework) -> Unlined {
++    let Some(view) = snapshot.views.get(id).map(|view| resolved(snapshot, view)) else { return Unlined::default() };
++    let Some(plane) = view.plane.as_ref() else { return Unlined::default() };
++    let (dx, dy) = (plane.end.x - plane.start.x, plane.end.y - plane.start.y);
++    let length = dx.hypot(dy);
++    if length <= 1e-9 {
++        return Unlined::default();
++    }
++    let along = |x: f64, y: f64| ((x - plane.start.x) * dx + (y - plane.start.y) * dy) / length;
++    let behind = |x: f64, y: f64| ((y - plane.start.y) * dx - (x - plane.start.x) * dy) / length;
++    let mut found = Unlined::default();
++    if !view.hides(ViewCategory::Openings) {
++        let lined: std::collections::BTreeSet<&str> = drawing.regions.iter().map(|region| region.element.as_str()).collect();
++        for (opening, frame) in &inference.opening_frames {
++            let Some(row) = snapshot.openings.get(opening) else { continue };
++            if lined.contains(opening.as_str()) || !lined.contains(row.host.as_str()) || frame.width <= 0.0 {
++                continue;
++            }
++            let (origin, x, y) = (&frame.local.origin, &frame.local.x_axis, &frame.local.y_axis);
++            let corners = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)].map(|(i, j)| (origin.x + x.x * frame.width * i + y.x * frame.reveal_depth * j, origin.y + x.y * frame.width * i + y.y * frame.reveal_depth * j));
++            let span = |values: [f64; 4]| values.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), v| (low.min(*v), high.max(*v)));
++            let (u0, u1) = span(corners.map(|(px, py)| along(px, py)));
++            let (near, far) = span(corners.map(|(px, py)| behind(px, py)));
++            if far >= 0.0 && near <= view.depth {
++                found.holes.push(Hole { host: row.host.clone(), region: rectangle(opening, [u0, origin.z, u1, origin.z + frame.height]) });
++            }
++        }
++    }
++    if view.kind == ViewKind::Section && !view.hides(ViewCategory::Spaces) {
++        for (space, room) in &inference.spaces {
++            let Some(row) = snapshot.spaces.get(space) else { continue };
++            if !view.shows_phase(row.phase) || !snapshot.storeys.get(&row.storey).is_some_and(|storey| storey.building == view.building) || room.outline.is_empty() {
++                continue;
++            }
++            let mut crossings: Vec<f64> = std::iter::once(&room.outline)
++                .chain(room.holes.iter())
++                .flat_map(|ring| {
++                    let ring = path(&ring.iter().map(|vertex| PlanVertex { x: vertex.point.x, y: vertex.point.y, bulge: vertex.bulge }).collect::<Vec<_>>(), true);
++                    ring.windows(2).map(|pair| (pair[0], pair[1])).collect::<Vec<_>>()
++                })
++                .filter_map(|(a, b)| {
++                    let (from, to) = (behind(a[0], a[1]), behind(b[0], b[1]));
++                    ((from > 0.0) != (to > 0.0)).then(|| {
++                        let t = from / (from - to);
++                        along(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
++                    })
++                })
++                .collect();
++            crossings.sort_by(f64::total_cmp);
++            let height = if room.clear_height > 0.0 { room.clear_height } else { inference.storey_levels.get(&row.storey).map_or(0.0, |level| level.top_elevation - level.elevation) };
++            for pair in crossings.chunks_exact(2) {
++                let (u0, u1) = (pair[0].max(0.0), pair[1].min(length));
++                if u1 > u0 {
++                    found.rooms.push(rectangle(space, [u0, room.floor_z, u1, room.floor_z + height]));
++                }
++            }
++        }
++    }
++    found
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🔣️.json	2026-12-22 11:07:05
+@@ -0,0 +1,30 @@
++{
++  "note": "u along the plane, z up, metres. regions are listed in the painting order of a section drawing: bodies in view farthest first, then the cut solids.",
++  "reach": 0.08,
++  "regions": [
++    { "element": "w-back", "kind": "view", "rect": [0, 0, 10, 3] },
++    { "element": "c-column", "kind": "view", "rect": [2, 0, 2.4, 3] },
++    { "element": "w-cut", "kind": "cut", "rect": [9.8, 0, 10.2, 3] },
++    { "element": "slab", "kind": "cut", "rect": [0, -0.2, 10.2, 0] }
++  ],
++  "holes": [{ "element": "o-void", "host": "w-back", "rect": [6, 0, 7, 2] }],
++  "rooms": [{ "element": "s-office", "rect": [0.2, 0, 9.8, 2.8] }],
++  "edges": [{ "element": "w-back", "from": [0, 3], "to": [10, 3] }],
++  "backdrop": ["w-back", "slab"],
++  "cases": [
++    { "name": "a cut solid", "at": [10, 1.5], "picked": "w-cut" },
++    { "name": "the cut slab", "at": [5, -0.1], "picked": "slab" },
++    { "name": "just outside a cut outline", "at": [10.25, 1.5], "picked": "w-cut" },
++    { "name": "a column in view inside the room", "at": [2.2, 1], "picked": "c-column" },
++    { "name": "the room before the wall behind it", "at": [5, 1], "picked": "s-office" },
++    { "name": "an edge of the wall behind the room", "at": [5, 2.98], "picked": "w-back" },
++    { "name": "the wall above the room", "at": [5, 2.9], "picked": "w-back" },
++    { "name": "nothing", "at": [20, 20], "picked": null },
++    { "name": "a hidden cut wall", "at": [9.9, 1.5], "hidden": ["w-cut"], "picked": "w-back" },
++    { "name": "a hidden room shows the wall behind", "at": [5, 1], "hidden": ["s-office"], "picked": "w-back" }
++  ],
++  "holed": [
++    { "name": "the unfilled opening in the hole of its host", "at": [6.5, 1], "picked": "o-void" },
++    { "name": "no opening of a host that is hidden", "at": [6.5, 1], "hidden": ["w-back", "s-office"], "picked": null }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🎯️pick/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 11:06:47
+@@ -0,0 +1,58 @@
++use super::{rectangle, Hole, SectionPick, Unlined};
++use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanBounds, PlanKind, PlanLinework, PlanPolyline, PlanStyle, PlanVertex};
++use serde_json::Value;
++
++fn table() -> Value {
++    serde_json::from_str(include_str!("🔣️.json")).expect("the section pick table")
++}
++
++fn name(row: &Value, key: &str) -> String {
++    row[key].as_str().expect("a name").to_string()
++}
++
++fn numbers<const N: usize>(value: &Value) -> [f64; N] {
++    std::array::from_fn(|index| value[index].as_f64().expect("a number"))
++}
++
++fn rows<'a>(table: &'a Value, key: &str) -> &'a Vec<Value> {
++    table[key].as_array().expect("a list")
++}
++
++fn drawing(table: &Value, hollow: bool) -> PlanLinework {
++    let regions = rows(table, "regions")
++        .iter()
++        .map(|row| {
++            let mut region = rectangle(&name(row, "element"), numbers(&row["rect"]));
++            if row["kind"] == "cut" {
++                (region.kind, region.style) = (PlanKind::SectionCut, PlanStyle::Cut);
++            }
++            if hollow {
++                region.holes = rows(table, "holes").iter().filter(|hole| hole["host"] == row["element"]).map(|hole| rectangle("", numbers(&hole["rect"])).outer).collect();
++            }
++            region
++        })
++        .collect();
++    let corner = |at: [f64; 2]| PlanVertex { x: at[0], y: at[1], bulge: 0.0 };
++    let polylines = rows(table, "edges").iter().map(|row| PlanPolyline { id: name(row, "element"), element: name(row, "element"), kind: PlanKind::Edge, style: PlanStyle::Projection, closed: false, vertices: vec![corner(numbers(&row["from"])), corner(numbers(&row["to"]))] }).collect();
++    PlanLinework { storey: String::new(), cut_height: 0.0, cut_elevation: 0.0, regions, polylines, texts: Vec::new(), bounds: PlanBounds { min_x: 0.0, min_y: -0.2, max_x: 10.2, max_y: 3.0 } }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn the_section_pick_answers_front_to_back() {
++    let table = table();
++    let unlined = Unlined {
++        holes: rows(&table, "holes").iter().map(|row| Hole { host: name(row, "host"), region: rectangle(&name(row, "element"), numbers(&row["rect"])) }).collect(),
++        rooms: rows(&table, "rooms").iter().map(|row| rectangle(&name(row, "element"), numbers(&row["rect"]))).collect(),
++    };
++    let reach = table["reach"].as_f64().expect("the reach");
++    for (cases, hollow) in [("cases", false), ("holed", true)] {
++        let drawing = drawing(&table, hollow);
++        let unlined = if hollow { unlined.clone() } else { Unlined { holes: Vec::new(), rooms: unlined.rooms.clone() } };
++        for case in rows(&table, cases) {
++            let hidden: Vec<&str> = case["hidden"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
++            let backdrop = |element: &str| rows(&table, "backdrop").iter().any(|row| row == element);
++            let pick = SectionPick::of(&drawing, &unlined, &backdrop, &|element: &str| !hidden.contains(&element));
++            assert_eq!(pick.at(numbers(&case["at"]), reach), case["picked"].as_str(), "{}", case["name"]);
++        }
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs	2026-12-22 11:04:54
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️section/🦀️.rs	2026-12-22 11:13:32
+@@ -1,9 +1,11 @@
+ //! 📐️ BIM section window: one authored section or elevation view on a `Canvas2d` surface. It paints the `view-linework` inference of the configured view: the poché of the solids the plane cuts, what lies behind the
+ //! plane with its hidden lines removed, and the storey levels as datum lines. The drawing is in the coordinates of the view, `u` running to the right along the plane and the elevation above the building datum running up, and
+-//! the selection is highlighted by element id in the canvas overlay lane above the unchanged drawing. Nothing here computes geometry: a view without linework paints nothing, and the plane itself is authored in the view, never in this window.
++//! the selection and the hover are highlighted by element id in the canvas overlay lane above the unchanged drawing; what a pointer hits is answered by [`pick`]. Nothing here computes geometry: a view without linework paints nothing, and the plane itself is authored in the view, never in this window.
+ 
+ #[path = "🎚️config/🦀️.rs"]
+ pub mod config;
++#[path = "🎯️pick/🦀️.rs"]
++pub mod pick;
+ 
+ use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+ use crate::editor::bim::kit::{visible_in_options, Shown, meta_record, text_record, Colour, Ink, Medium};
+@@ -154,7 +156,10 @@
+     let drawing = filtered.as_ref();
+     let framing = drawing.filter(|_| !config.framed).and_then(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::canvas_bounds(&drawing.lines)).map(|bounds| semio_plugin::Canvas2dFraming { revision, bounds, padding: 48.0 });
+     let mut records = records(drawing, utility, labels);
+-    let lit = drawing.map(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::highlight(&drawing.lines, selection, Medium::Screen)).unwrap_or_default();
++    let mut lit = drawing.map(|drawing| semio_s_artifact_bim_model_plan_linework::render::plan::highlight(&drawing.lines, selection, Medium::Screen)).unwrap_or_default();
++    if !selection.is_empty() {
++        lit.extend(unlined_lines(snapshot, inference, config).map(|lines| semio_s_artifact_bim_model_plan_linework::render::plan::highlight(&lines, selection, Medium::Screen)).unwrap_or_default());
++    }
+     let lane = |marks: &[DslValue]| (!marks.is_empty()).then(|| semio_framework_pack_json::to_json_string(&marks.to_vec()));
+     let mut over = lane(&[lit.as_slice(), overlay].concat());
+     if over.as_ref().is_some_and(|text| text.len() > OVERLAY_LANE_BYTES) {
+@@ -169,6 +174,27 @@
+     scene.framing = framing;
+     scene.overlay_layers_json = over;
+     scene
++}
++
++/// 🫥️ The openings and rooms the window can pick although the drawing has no shape of them, as linework to highlight.
++fn unlined_lines(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig) -> Option<semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanLinework> {
++    let view = active_view(snapshot, config)?;
++    let drawing = &inference.view_linework.get(&view)?.lines;
++    let unlined = pick::unlined(snapshot, inference, &view, drawing);
++    let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
++    let regions = unlined.holes.into_iter().map(|hole| hole.region).chain(unlined.rooms).filter(|region| shown.element(&region.element)).collect();
++    Some(semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanLinework { storey: String::new(), cut_height: 0.0, cut_elevation: drawing.cut_elevation, regions, polylines: Vec::new(), texts: Vec::new(), bounds: drawing.bounds })
++}
++
++/// 🫳️ The marks of the hovered elements that are not selected, painted with the overlay of the window.
++pub fn hover_records(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSectionWindowConfig, selection: &[String], hover: &[String]) -> Vec<DslValue> {
++    let Some(view) = active_view(snapshot, config).filter(|_| !hover.is_empty()) else { return Vec::new() };
++    let Some(drawing) = inference.view_linework.get(&view) else { return Vec::new() };
++    let shown = Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
++    let hover: Vec<String> = hover.iter().filter(|id| shown.element(id) && visible_in_options(inference, id, &config.selected_options, &config.workset_visibility)).cloned().collect();
++    let mut marks = semio_s_artifact_bim_model_plan_linework::render::plan::hover_marks(&drawing.lines, selection, &hover, Medium::Screen);
++    marks.extend(unlined_lines(snapshot, inference, config).map(|lines| semio_s_artifact_bim_model_plan_linework::render::plan::hover_marks(&lines, selection, &hover, Medium::Screen)).unwrap_or_default());
++    marks
+ }
+ //#endregion 🔖️Render
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-22 11:04:54
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs	2026-12-22 11:07:37
+@@ -15,7 +15,11 @@
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, ModelNode};
+ use semio_plugin::app::InteractionView;
+ use semio_plugin::retained_command::{ArtifactCommandWork, ArtifactRetainedCommandInputs, ArtifactRetainedCommandPayload};
++use semio_plugin::AppActionRegistry;
+ use semio_plugin::AppIo;
++use semio_plugin::ContextMenuItemSpec;
++use semio_plugin::ContextMenuRequest;
++use semio_plugin::Menu;
+ use semio_plugin::AppOperationContext;
+ use semio_plugin::ArtifactEditor;
+ use semio_plugin::ArtifactOwnedToolJobRequest;
+@@ -71,6 +75,23 @@
+     Ok(ctx.selected)
+ }
+ 
++/// 📜️ The context menu of the window `request` names: what acts on the selection, and in a sheet window what its pointer picks. Panels offer nothing of their own.
++pub fn window_menu(request: &ContextMenuRequest, view_state: &ViewModel, registry: &AppActionRegistry, selected: bool) -> Vec<ContextMenuItemSpec> {
++    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet, world};
++    let window = request.window_instance_id.as_ref().or(view_state.window_id.as_ref());
++    let kind = window.and_then(|id| view_state.window_instances.iter().find(|held| &held.id == id)).map(|held| held.window_kind_id.as_str());
++    let menu = Menu::of(registry, view_state);
++    match kind {
++        Some(sheet::WINDOW_KIND_ID) => {
++            let labels = bim_labels(view_state);
++            let note = ContextMenuItemSpec { id: "bim.sheet.pick-only".to_string(), label: Some(labels.sheet_pick_only.as_str().to_string()), disabled: Some(true), reason: Some(labels.sheet_pick_reason.as_str().to_string()), ..Default::default() };
++            menu.item(note).when(selected, |menu| menu.destructive("deleteSelection")).build()
++        }
++        Some(plan::WINDOW_KIND_ID | section::WINDOW_KIND_ID | world::WINDOW_KIND_ID) => menu.when(selected, |menu| menu.action("duplicateSelection")).action("pasteInPlace").when(selected, |menu| menu.destructive("deleteSelection")).build(),
++        _ => Vec::new(),
++    }
++}
++
+ fn hover_ids(interaction: &InteractionView<'_>, domain: &str) -> Vec<String> {
+     interaction.hover(domain, "pointer").ids.clone()
+ }
+@@ -93,7 +114,11 @@
+             let config = world::config::current(cfg);
+             Demand::world(config.structural_overlay, config.energy_overlay)
+         }
+-        section::BODY_KEY => Demand::section(&section::active_view(snapshot, &section::config::current(cfg)).unwrap_or_default()),
++        section::BODY_KEY => {
++            let mut demand = Demand::section(&section::active_view(snapshot, &section::config::current(cfg)).unwrap_or_default());
++            demand.add(&Demand::of(kinds::FRAMES | kinds::ROOMS));
++            demand
++        }
+         sheet::BODY_KEY => Demand::sheet(&sheet::active_sheet(snapshot, &sheet::config::current(cfg)).unwrap_or_default()),
+         semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family::BODY_KEY | semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family::VIEW_BODY_KEY | semio_s_artifact_bim_model_gestures::editor::bim::panels::families::BODY_KEY => Demand::of(kinds::FAMILIES),
+         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::BODY_KEY => Demand::of(kinds::OPTIONS),
+@@ -150,6 +175,7 @@
+             let per_pixel = 1.0 / config.viewport.zoom.max(0.01);
+             let mut overlay = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::section_records(inference, start, end, utility, preview, per_pixel);
+             overlay.extend(semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::section_column_records(snapshot, inference, elements, start, end, utility, per_pixel));
++            overlay.extend(semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::hover_records(snapshot, inference, &config, elements, hover));
+             let revision = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::active_view(snapshot, &config).unwrap_or_default());
+             use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section;
+             match semio_plugin::WindowResourceRequests::scene(view_state, body_key) {
+@@ -511,6 +537,18 @@
+         })();
+         rendered.map(Some).map_err(Into::into)
+         }
++
++    fn context_menu_with_request_context(
++        request: &ContextMenuRequest,
++        _doc: &ArtifactView<'_, ModelSnapshot>,
++        _cfg: &ConfigView<'_, BimConfig>,
++        view_state: &ViewModel,
++        interaction: &InteractionView<'_>,
++        registry: &AppActionRegistry,
++    ) -> Vec<ContextMenuItemSpec> {
++        let selected = !selection_ids(interaction, interaction::BIM_ELEMENT_DOMAIN).is_empty();
++        window_menu(request, view_state, registry, selected)
++    }
+ 
+     fn window_engagements(doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel) -> HashMap<String, WindowEngagement> {
+         use semio_s_artifact_bim_model_dispatch_context::editor::bim::chrome;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs	2026-12-22 11:04:54
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs	2026-12-22 11:07:37
+@@ -9,6 +9,8 @@
+     empty_schedule: "No quantities yet", "Noch keine Mengen";
+     empty_plan: "No plan view to show", "Kein Grundriss anzuzeigen";
+     empty_section: "No section or elevation to show", "Kein Schnitt und keine Fassade anzuzeigen";
++    sheet_pick_only: "Sheets select viewports and notes only", "Auf Plänen lassen sich nur Ansichtsfenster und Notizen wählen";
++    sheet_pick_reason: "Select elements in a plan, section, elevation or 3D window", "Bauteile in einem Grundriss-, Schnitt-, Fassaden- oder 3D-Fenster wählen";
+     status_view: "View {name}", "Ansicht {name}";
+ 
+     progress_inference: "Inferring the model", "Modell wird abgeleitet";
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs	2026-12-22 11:04:54
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs	2026-12-22 11:09:48
+@@ -5,7 +5,8 @@
+ //! are live: dragging an end moves the wall's end (`set-wall-axis`), dragging the midpoint bends the wall through the pointer (`set-wall-axis` with a bulge). With one slab or roof selected every corner of its outline is a handle: dragging one
+ //! reshapes the outline (`set-slab-boundary`, `set-roof-footprint`). Pressing an opening and
+ //! dragging slides it along its host or onto another wall (`move-opening`, with the new host when it lands on another wall). A selected opening shows its distances to both ends of the
+-//! host; Tab chooses one and a typed number sets it. In the section window the top line of every storey is a handle: dragging it sets the
++//! host; Tab chooses one and a typed number sets it. A section or elevation window picks, extends and boxes the selection as a plan does, on the drawing of its view ([`SectionPick`](semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::pick::SectionPick)).
++//! In the section window the top line of every storey is a handle: dragging it sets the
+ //! storey height (`set-storey-height`) and every wall, opening and stair that follows the storey follows by inference. While a vertex of a railing, ramp or MEP path or a handle of a stair is
+ //! dragged, its length and angle (the stair's direction: the angle) can be typed; while the base or top of a column is dragged a typed number sets the column's height. In 3D a press that
+ //! the host found on the selection drags the selection by how far the pointer travels on the working plane, and the base and top of a selected column are dragged by the height the camera sees.
+@@ -58,18 +59,19 @@
+     ColumnEnd { id: String, upper: bool, value: f64 },
+     Route { id: String, index: usize, from: P, current: P, turn: bool },
+     Sliding { id: String, from: (String, f64), origin: P, current: P, lift: P, reach: f64, release: Option<Pick> },
+-    Height { storey: String, value: f64 },
++    Height { storey: String, value: f64, origin: f64, release: Option<Pick> },
+ }
+ 
+-/// 🎯️ The select tool: its mode, and which distance of the selected opening is typed (`true` the one to the host end).
++/// 🎯️ The select tool: its mode, which distance of the selected opening is typed (`true` the one to the host end) and the element an idle pointer is over in a plan, section or elevation.
+ pub struct Select {
+     mode: Mode,
+     focus: Option<bool>,
++    hover: Option<String>,
+ }
+ 
+ impl Default for Select {
+     fn default() -> Self {
+-        Self { mode: Mode::Idle, focus: None }
++        Self { mode: Mode::Idle, focus: None, hover: None }
+     }
+ }
+ 
+@@ -390,7 +392,7 @@
+     if on_handle(ctx, pointer.at, reach * 1.5) {
+         return Step::default();
+     }
+-    match ctx.pick_element(pointer.at, reach) {
++    match ctx.pick_shown(pointer.at, reach) {
+         Some(id) if !ctx.selected.contains(&id) => {
+             let targets = expanded(ctx, &id);
+             if targets.is_empty() {
+@@ -439,6 +441,17 @@
+     found
+ }
+ 
++/// 🫳️ The dashed outlines of the element `id` the idle pointer is over, from paths gathered once per model and lists.
++fn hover_marks(ctx: &ToolContext<'_>, id: &str) -> Vec<Mark> {
++    let outlined = |paths: &[(Vec<P>, bool)]| -> Vec<Mark> { paths.iter().map(|(points, closed)| Mark::path(points, *closed, Style::Selection)).collect() };
++    if matches!(ctx.surface, Surface::Section { .. }) {
++        return ctx.section_pick().map(|pick| outlined(&pick.paths_of(id))).unwrap_or_default();
++    }
++    let Some((storey, linework)) = ctx.storey().zip(linework(ctx)) else { return Vec::new() };
++    let paths = ctx.memo("hover-paths", &ctx.view_key(storey), || element_paths(linework).into_iter().map(|(element, paths)| (element.to_string(), paths)).collect::<BTreeMap<_, _>>());
++    paths.get(id).map(|paths| outlined(paths)).unwrap_or_default()
++}
++
+ fn in_marquee(start: P, end: P) -> [f64; 4] {
+     [start[0].min(end[0]), start[1].min(end[1]), start[0].max(end[0]), start[1].max(end[1])]
+ }
+@@ -474,11 +487,16 @@
+ }
+ 
+ fn marquee_targets(ctx: &ToolContext<'_>, start: P, end: P) -> Vec<(String, String)> {
+-    let Some(linework) = linework(ctx) else { return Vec::new() };
++    let section = ctx.section_pick();
++    let paths = match &ctx.surface {
++        Surface::Section { .. } => section.as_ref().map(|pick| pick.element_paths()),
++        _ => linework(ctx).map(element_paths),
++    };
++    let Some(paths) = paths else { return Vec::new() };
+     let rect = in_marquee(start, end);
+     let crossing = end[0] < start[0];
+     let shown = ctx.shown();
+-    let hits: Vec<String> = element_paths(linework)
++    let hits: Vec<String> = paths
+         .into_iter()
+         .filter(|(element, _)| shown.element(element))
+         .filter(|(_, paths)| if crossing { paths.iter().any(|path| crosses(rect, path)) } else { paths.iter().all(|(points, _)| points.iter().all(|at| inside_rect(rect, *at))) })
+@@ -509,10 +527,17 @@
+                 }
+             }
+             let hit = ctx.inference.storey_levels.iter().find(|(_, level)| (v - level.top_elevation).abs() <= reach && u >= -SECTION_REACH - reach && u <= length + SECTION_REACH + reach).map(|(storey, level)| (storey.clone(), level.top_elevation));
++            let picked = ctx.pick_shown(pointer.at, reach).filter(|id| target_of(ctx, id).is_some());
++            let merge = pointer.modifiers.merge();
+             if let Some((storey, value)) = hit {
+-                self.mode = Mode::Height { storey, value };
++                let release = picked.map(|id| Pick { targets: expanded(ctx, &id), merge });
++                self.mode = Mode::Height { storey, value, origin: v, release };
++                return Step::default();
+             }
+-            return Step::default();
++            return match picked {
++                Some(id) => Step { enter: leaving(ctx, Some(&id)), ..Step::select(expanded(ctx, &id), merge) },
++                None => self.marquee(ctx, pointer),
++            };
+         }
+         if let Some(mode) = column_in_world(ctx, pointer.at, reach * 1.5) {
+             self.mode = mode;
+@@ -548,7 +573,6 @@
+             }
+         }
+         let hit = ctx.pick_element(pointer.at, reach);
+-        let merge = pointer.modifiers.merge();
+         if matches!(ctx.surface, Surface::World { .. }) {
+             return match hit.filter(|id| ctx.selected.contains(id)).and_then(|id| target_of(ctx, &id)) {
+                 Some(target) => self.press(ctx, pointer, target, reach),
+@@ -557,14 +581,18 @@
+         }
+         match hit.and_then(|id| target_of(ctx, &id)) {
+             Some((kind, id)) => self.press(ctx, pointer, (kind, id), reach),
+-            None => {
+-                self.mode = Mode::Marquee { start: pointer.at, current: pointer.at, merge };
+-                let step = if merge == "replace" { Step::select(Vec::new(), "replace") } else { Step::default() };
+-                Step { enter: leaving(ctx, None), ..step }
+-            }
++            None => self.marquee(ctx, pointer),
+         }
+     }
+ 
++    /// 🔲️ A press on nothing: a selection box starts, and without a held modifier the selection is dropped.
++    fn marquee(&mut self, ctx: &ToolContext<'_>, pointer: &Pointer) -> Step {
++        let merge = pointer.modifiers.merge();
++        self.mode = Mode::Marquee { start: pointer.at, current: pointer.at, merge };
++        let step = if merge == "replace" { Step::select(Vec::new(), "replace") } else { Step::default() };
++        Step { enter: leaving(ctx, None), ..step }
++    }
++
+     /// 👆️ A press on an element: a selected one keeps the selection until release, another one is picked at once; what is pressed can then be dragged.
+     fn press(&mut self, ctx: &mut ToolContext<'_>, pointer: &Pointer, target: (String, String), reach: f64) -> Step {
+         let (merge, id) = (pointer.modifiers.merge(), target.1.clone());
+@@ -691,7 +719,11 @@
+                     Some((_, _, _, false)) | None => Step::default(),
+                 }
+             }
+-            Mode::Height { storey, .. } => {
++            Mode::Height { storey, origin, release, .. } => {
++                if (pointer.at[1] - origin).abs() <= DRAG_PIXELS * pointer.tolerance {
++                    let enter = release.as_ref().and_then(|pick| leaving(ctx, pick.targets.first().map(|(_, id)| id.as_str())));
++                    return Step { enter, pick: release, ..Step::default() };
++                }
+                 let (Some(level), Some(row)) = (ctx.inference.storey_levels.get(&storey), ctx.snapshot.storeys.get(&storey)) else { return Step::default() };
+                 let height = (((pointer.at[1] - level.elevation) / HEIGHT_STEP).round() * HEIGHT_STEP).max(HEIGHT_MINIMUM);
+                 if (height - row.height).abs() < 1e-9 {
+@@ -709,6 +741,7 @@
+             ToolEvent::Down(pointer) => {
+                 self.mode = Mode::Idle;
+                 self.focus = None;
++                self.hover = None;
+                 self.down(ctx, pointer)
+             }
+             ToolEvent::Move(pointer) => {
+@@ -730,7 +763,7 @@
+                     Mode::ColumnEnd { id, value, .. } => *value = level_of(ctx, id, pointer.at).unwrap_or(*value),
+                     Mode::Route { current, .. } => *current = ctx.snapped(pointer, None, &[], &[]).point,
+                     Mode::Height { value, .. } => *value = pointer.at[1],
+-                    Mode::Idle => {}
++                    Mode::Idle => self.hover = matches!(ctx.surface, Surface::Plan { .. } | Surface::Section { .. }).then(|| ctx.pick_shown(pointer.at, pointer.tolerance * PICK_PIXELS)).flatten(),
+                 }
+                 Step::default()
+             }
+@@ -745,6 +778,7 @@
+                 let deselect = matches!(event, ToolEvent::Escape) && self.mode == Mode::Idle && !ctx.selected.is_empty();
+                 self.mode = Mode::Idle;
+                 self.focus = None;
++                self.hover = None;
+                 if deselect { Step::select(Vec::new(), "replace") } else { Step::default() }
+             }
+             ToolEvent::Double(pointer) => {
+@@ -752,7 +786,7 @@
+                     self.mode = Mode::Idle;
+                     return semio_s_artifact_bim_model_coordination::editor::bim::gestures::text::open(ctx, &element, at);
+                 }
+-                let hit = ctx.pick_element(pointer.at, pointer.tolerance * PICK_PIXELS);
++                let hit = ctx.pick_shown(pointer.at, pointer.tolerance * PICK_PIXELS);
+                 let inside = hit.as_deref().and_then(|id| Some((group_of(ctx.snapshot, id)?.to_string(), target_of(ctx, id)?)));
+                 match inside.filter(|(group, _)| group.as_str() != ctx.entered) {
+                     Some((group, target)) => {
+@@ -841,6 +875,9 @@
+         let mut marks = Vec::new();
+         match &self.mode {
+             Mode::Idle => {
++                if let Some(id) = self.hover.as_deref().filter(|id| !ctx.selected.iter().any(|selected| selected == id)) {
++                    marks.extend(hover_marks(ctx, id));
++                }
+                 if let Some((far, (_, opening, host, width))) = self.focus.zip(selected_opening(ctx.snapshot, ctx.selected)) {
+                     let jamb = opening.offset + if far { width } else { -width } / 2.0;
+                     let (at, tangent) = (axis_point_at(&host.axis, jamb), axis_tangent_at(&host.axis, jamb));
+@@ -914,7 +951,7 @@
+                     marks.push(Mark::path(&cut_outline(&host, offset, width), true, if fits { Style::Ghost } else { Style::Warning }));
+                 }
+             }
+-            Mode::Height { storey, value } => {
++            Mode::Height { storey, value, .. } => {
+                 if let (Some(level), Some(length)) = (ctx.inference.storey_levels.get(storey), section_length(ctx)) {
+                     let height = (((value - level.elevation) / HEIGHT_STEP).round() * HEIGHT_STEP).max(HEIGHT_MINIMUM);
+                     let top = level.elevation + height;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 11:04:54
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 11:09:39
+@@ -755,3 +755,63 @@
+ }
+ //#endregion 🔖️Text
+ 
++
++/// 🪓️ [`room`] seen through a section that runs west to east across it, two metres north of the south wall, looking north.
++fn sectioned() -> Rig {
++    let mut snapshot = room();
++    let plane = semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewPlane { start: Point2 { x: -1.0, y: 2.0 }, end: Point2 { x: 9.0, y: 2.0 } };
++    let building = snapshot.storeys["st-ground"].building.clone();
++    snapshot.views.cold_insert("v-across".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::View::through(&building, "Across", semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Section, plane));
++    let mut rig = Rig::on("select", snapshot, Surface::Section { start: [-1.0, 2.0], end: [9.0, 2.0] });
++    rig.on_view = Some("v-across".into());
++    rig
++}
++
++fn picked(step: &Step) -> Vec<&str> {
++    step.pick.iter().flat_map(|pick| pick.targets.iter().map(|(_, id)| id.as_str())).collect()
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_press_in_a_section_picks_the_element_of_the_drawing() {
++    let mut rig = sectioned();
++    assert_eq!(picked(&rig.context(9.0, 1.5)), ["w-east"], "a context menu picks what a click picks");
++    assert_eq!(picked(&rig.down(9.0, 1.5)), ["w-east"], "the wall the plane cuts");
++    rig.up(9.0, 1.5);
++    rig.hidden = vec!["w-east".into()];
++    assert!(!picked(&rig.down(9.0, 1.5)).contains(&"w-east"), "a hidden wall is not picked");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_selection_box_in_a_section_takes_what_it_surrounds_or_touches() {
++    let mut rig = sectioned();
++    rig.down(8.5, 4.0);
++    rig.mv(9.5, -1.0);
++    assert!(picked(&rig.up(9.5, -1.0)).contains(&"w-east"), "left to right takes what lies inside");
++    let mut rig = sectioned();
++    rig.down(9.05, 4.0);
++    rig.mv(8.95, 1.0);
++    assert!(picked(&rig.up(8.95, 1.0)).contains(&"w-east"), "right to left takes what it touches");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_click_on_a_storey_top_without_a_drag_picks_what_lies_there() {
++    let mut rig = sectioned();
++    rig.down(9.0, 2.99);
++    let step = rig.up(9.0, 2.99);
++    assert!(step.mutations.is_empty(), "the storey keeps its height");
++    assert_eq!(picked(&step), ["w-east"]);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn an_idle_pointer_outlines_what_a_click_would_pick() {
++    for mut rig in [sectioned(), Rig::plan("select", room())] {
++        let at = if rig.on_view.is_some() { (9.0, 1.5) } else { (8.0, 2.0) };
++        rig.mv(at.0, at.1);
++        assert!(rig.shows(Shape::Path), "the element under the pointer is outlined");
++        rig.mv(40.0, 40.0);
++        assert!(!rig.shows(Shape::Path), "nothing under the pointer, nothing outlined");
++        rig.selected = vec!["w-east".into()];
++        rig.mv(at.0, at.1);
++        assert!(!rig.shows(Shape::Path), "a selected element is lit already");
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs	2026-12-22 11:04:54
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs	2026-12-22 11:07:16
+@@ -716,9 +716,13 @@
+     }
+     let pressed = matches!(feed, Feed::Event(ToolEvent::Down(_)));
+     let mut demand = demand_of(&surface, &ctx.utility, seen.as_slice(), snapshot);
+-    if let (Feed::Event(ToolEvent::Double(_)), Some(view)) = (&feed, annotated_view(ctx, snapshot)) {
++    let sectioned = matches!(surface, Surface::Section { .. });
++    if let Some(view) = annotated_view(ctx, snapshot).filter(|_| sectioned || matches!(feed, Feed::Event(ToolEvent::Double(_)))) {
+         demand = demand.with(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelNode::View(view));
+     }
++    if sectioned {
++        demand.add(&semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::Demand::of(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::ROOMS));
++    }
+     let ((taken, step, mut preview), stage) = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_document_demand(instance, doc, &demand, |inference, _| {
+         let mut tool = ToolContext::new(snapshot, inference, surface, seed);
+         tool.instance = instance;
+@@ -728,6 +732,7 @@
+         (tool.hidden, tool.isolated) = visibility_of(ctx);
+         tool.eye = eye_of(ctx, snapshot, inference, &seen);
+         tool.on_view = annotated_view(ctx, snapshot);
++        tool.section = sectioned.then_some(&ctx.section);
+         tool.selected = &seen;
+         tool.labels = labels;
+         tool.entry = &ctx.window_transient.engagement_input;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs	2026-12-22 11:04:54
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs	2026-12-22 11:07:16
+@@ -14,6 +14,7 @@
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_ui_locale::LabelText;
++use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::pick::{unlined, SectionPick};
+ use std::collections::BTreeMap;
+ use value_derive::{FromValue, ToValue};
+ 
+@@ -168,12 +169,14 @@
+     pub eye: Option<Eye>,
+     /// 🔍️ The view of a section or detail window: what is annotated there belongs to that view.
+     pub on_view: Option<String>,
++    /// 🗂️ The configuration of the section window addressed; its design options and worksets hide what is not picked.
++    pub section: Option<&'a semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::BimSectionWindowConfig>,
+     pub entered: &'a str,
+ }
+ 
+ impl<'a> ToolContext<'a> {
+     pub fn new(snapshot: &'a ModelSnapshot, inference: &'a ModelInference, surface: Surface, authoring_seed: &str) -> Self {
+-        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default(), entry: "", snaps_off: 0, options: &[], hidden: &[], isolated: &[], eye: None, on_view: None, entered: "" }
++        Self { snapshot, inference, surface, selected: &[], library: &[], labels: None, mint: IdMint::seeded(authoring_seed), instance: None, identity: None, caches: Default::default(), entry: "", snaps_off: 0, options: &[], hidden: &[], isolated: &[], eye: None, on_view: None, section: None, entered: "" }
+     }
+ 
+     /// 🪜️ The storey a plan or world tool draws on.
+@@ -269,6 +272,28 @@
+         let key = self.view_key(storey);
+         let build = || semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::PlanPick::of(&if all { linework.clone() } else { filtered() });
+         self.memo("plan-pick", &key, build).at((at[0], at[1]), reach).0
++    }
++
++    /// 🪓️ What the pointer hits: in a section or elevation window the drawing of its view, front to back (see [`SectionPick`]), else [`Self::pick_element`].
++    pub fn pick_shown(&self, at: P, reach: f64) -> Option<String> {
++        if !matches!(self.surface, Surface::Section { .. }) {
++            return self.pick_element(at, reach);
++        }
++        self.section_pick()?.at(at, reach).map(str::to_string)
++    }
++
++    /// 🗂️ The pick of the view a section window shows, built once per model and lists; none elsewhere.
++    pub fn section_pick(&self) -> Option<std::sync::Arc<SectionPick>> {
++        let view = self.on_view.as_deref().filter(|_| matches!(self.surface, Surface::Section { .. }))?;
++        let drawing = &self.inference.view_linework.get(view)?.lines;
++        let choices = self.section.map(|config| (&config.selected_options, &config.workset_visibility));
++        let key = format!("{view}|{:?}|{:?}|{choices:?}", self.hidden, self.isolated);
++        Some(self.memo("section-pick", &key, || {
++            let shown = self.shown();
++            let seen = |id: &str| shown.element(id) && choices.is_none_or(|(options, worksets)| semio_s_artifact_bim_model_kit::editor::bim::kit::visible_in_options(self.inference, id, options, worksets));
++            let backdrop = |id: &str| self.snapshot.walls.contains_key(id) || self.snapshot.curtain_walls.contains_key(id) || self.snapshot.slabs.contains_key(id) || self.snapshot.roofs.contains_key(id) || self.snapshot.ceilings.contains_key(id);
++            SectionPick::of(drawing, &unlined(self.snapshot, self.inference, view, drawing), &backdrop, &seen)
++        }))
+     }
+ 
+     /// 🏷️ The default name of the next element of a kind: the kind's label in the viewer's language and the next ordinal. Without a viewer (no view addressed) the label set is the first

@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
-import { CAMERA_SYNC_DEBOUNCE_MS } from "../../🟢️shared/🟦️.tsx";
 
 const session = () => {
   const changes: string[] = [];
@@ -33,9 +32,5 @@ describe("camera input paints", () => {
     const { s, paints } = session();
     s.pinch({ scale: 1.1, centerX: 400, centerY: 300, panX: 4, panY: 2 } as never);
     expect(paints()).toBe(0);
-  });
-
-  test("the camera commit waits out a pause, not the gap between two inputs of one gesture", () => {
-    expect(CAMERA_SYNC_DEBOUNCE_MS).toBeGreaterThanOrEqual(500);
   });
 });

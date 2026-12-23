@@ -3,12 +3,12 @@
   "id": "as-mm",
   "annotation_style": {
     "name": "Millimetres",
-    "text_height": 0.25,
+    "text_height": 2.5,
     "terminator": "Arrow",
     "unit": "Millimetre",
     "precision": 0,
-    "mark_size": 0.15,
-    "gap": 0.1,
-    "overshoot": 0.2
+    "mark_size": 1.5,
+    "gap": 1,
+    "overshoot": 2
   }
 }

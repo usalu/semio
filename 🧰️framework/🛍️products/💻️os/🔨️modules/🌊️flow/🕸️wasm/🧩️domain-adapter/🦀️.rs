@@ -239,6 +239,8 @@ fn flow_operation_fields(operation: u16) -> &'static [(&'static str, FlowArgumen
         2_585 => &[("domain", Text), ("id", Text)],
         2_588 => &[("method", Text), ("mode", Text)],
         2_593 => &[("mode", Text)],
+        2_612 => &[("locale", Text), ("reducedMotion", Boolean)],
+        2_614 => &[("json", Text)],
         2_599 => &[("handle", Text), ("tolerance", Number)],
         2_600 | 2_601 | 2_602 | 2_607 => &[("handle", Text)],
         2_605 => &[("width", U32), ("height", U32), ("mask", Bytes), ("threshold", Number), ("simplifyEpsilon", Number)],

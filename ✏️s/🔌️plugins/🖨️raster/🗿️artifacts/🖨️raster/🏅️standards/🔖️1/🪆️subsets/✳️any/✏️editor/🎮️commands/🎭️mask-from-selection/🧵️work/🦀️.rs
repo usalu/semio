@@ -1,4 +1,5 @@
 //! 🧵️ Granted selection validation, raw mask construction, hashing and atomic adoption.
+use semio_s_artifact_raster_raster_import_ingress::image_storage::admit_mutations;
 use super::*;
 use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkPoll,RetirementPollExit};
 use std::mem::size_of;
@@ -211,6 +212,8 @@ impl MaskSelectionWork {
         if !receipt.fits(grant){return Err(refused("raster.mask-resource-receipt").with_retained_progress(receipt));}
         Ok(if self.phase==Phase::Ready{RetainedCloneStep::Complete(receipt)}else{RetainedCloneStep::Progress(receipt)})
     }
+    /// 🔀️ The mutations the finished mask will emit, so its caller can judge them before taking them.
+    pub fn mutations(&self)->&[RasterMutation]{self.owned.as_ref().map_or(&[][..],|owned|owned.rows.as_slice())}
     pub fn take_emit(&mut self)->Option<Emit<RasterMutation,RasterConfigMutation>>{if self.closing||self.failed||self.phase!=Phase::Ready{return None;}self.phase=Phase::Taken;Some(Emit::mutations(std::mem::take(&mut self.owned.as_mut()?.rows)))}
     pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.hash.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<Option<RasterImageContentHash>>(),depth:1,..Default::default()});}if let Some(active)=self.retirement.as_ref(){return store::os_store::snapshot_read::artifact_retirement_box_demands(active,body);}if self.owned.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.owned);}Ok(Default::default())}
     pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
@@ -246,7 +249,7 @@ impl<A:RasterWorkApp> ArtifactCommandWork<A> for MaskFromSelectionWork {
         if cx.fuel_remaining()<work{return Ok(ArtifactCommandWorkStep::Pending {stage:"mask-yield",preview:b""});}
         let result=if let Some(candidate)=self.candidate.as_mut(){candidate.advance(input.snapshot,input.config,cx.retained_grant())}else{MaskSelectionWork::begin(command,input.snapshot,input.config,cx.retained_grant()).map(|started|{if let Some((candidate,receipt))=started{self.candidate=Some(candidate);RetainedCloneStep::Progress(receipt)}else{RetainedCloneStep::Progress(Default::default())}})};
         cx.consume_fuel(work);let step=match result{Ok(step)=>step,Err(error)=>return Err(semio_framework_job::OriginalTurnFailure::debit_original(error,cx))};let receipt=step.progress();cx.consume_retained(receipt)?;
-        if matches!(step,RetainedCloneStep::Complete(_)){self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(self.candidate.as_mut().unwrap().take_emit().ok_or_else(||refused("raster.mask-output-missing"))?));}
+        if matches!(step,RetainedCloneStep::Complete(_)){let candidate=self.candidate.as_mut().unwrap();let notice=admit_mutations(input.snapshot,candidate.mutations(),input.context.and_then(|context|context.view_state.as_deref()).map_or("en",|view|view.locale.as_str()))?;let mut emit=candidate.take_emit().ok_or_else(||refused("raster.mask-output-missing"))?;emit.effects.extend(notice.map(|message|semio_plugin::Effect::Notify{message}));self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(emit));}
         Ok(if receipt==RetainedCloneProgress::default(){ArtifactCommandWorkStep::Pending {stage:"mask-capacity",preview:b""}}else{ArtifactCommandWorkStep::Progress {stage:"mask-create",preview:br#"{"en":"Creating selection mask","de":"Auswahlmaske wird erstellt"}"#}})
     }
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{

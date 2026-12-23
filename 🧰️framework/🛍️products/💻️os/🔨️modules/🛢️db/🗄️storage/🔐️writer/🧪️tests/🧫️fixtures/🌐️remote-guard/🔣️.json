@@ -46,6 +46,12 @@
       "crashRelease": "immediate"
     },
     {
+      "backend": "sqlite",
+      "mechanism": "sidecar-file-lock",
+      "ownershipLoss": "process-exit-only",
+      "crashRelease": "immediate"
+    },
+    {
       "backend": "postgres",
       "mechanism": "session-advisory-lock",
       "ownershipLoss": "session-terminated",

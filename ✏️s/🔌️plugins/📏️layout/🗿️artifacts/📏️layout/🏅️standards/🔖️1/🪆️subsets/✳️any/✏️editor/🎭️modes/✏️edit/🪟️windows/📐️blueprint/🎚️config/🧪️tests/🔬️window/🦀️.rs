@@ -23,6 +23,11 @@ fn block_on_layout_windows<F: std::future::Future>(future: F) -> F::Output {
     }
 }
 
+/// 🎁️ Builds a large future on the heap, so no caller of the law keeps a slot of its size on its stack.
+fn on_heap<F: std::future::Future>(make: impl FnOnce() -> F) -> std::pin::Pin<Box<F>> {
+    Box::pin(make())
+}
+
 /// 🔢️ The JSON tree with every number read as a float, so `12` and `12.0` agree.
 fn numeric_tree(value: &serde_json::Value) -> serde_json::Value {
     match value {
@@ -38,7 +43,7 @@ fn layout_window_ownership_runtime_isolates_restores_and_resets_exact_windows() 
     std::thread::Builder::new()
         .name("layout-window-ownership-law".into())
         .stack_size(8 * 1024 * 1024)
-        .spawn(|| block_on_layout_windows(async {
+        .spawn(|| block_on_layout_windows(on_heap(|| async {
             use semio_s_artifact_layout_layout_editor_commands::{canvas_drag_over, set_camera};
             use semio_s_artifact_layout_layout_editor::{create_layout_app, LayoutCommand, LayoutPlayApp};
             use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::LAYOUT_PLAY_BODY_BLUEPRINT;
@@ -47,8 +52,10 @@ fn layout_window_ownership_runtime_isolates_restores_and_resets_exact_windows() 
 
             async fn dispatch(app: &mut VcsArtifactApp<EditorApp<LayoutPlayApp>>, command: LayoutCommand, view: &ViewModel, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(usize, usize), String> {
                 let meta = ActionMeta { instance_id: 81, view_state: Some(std::sync::Arc::new(view.clone())), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };
-                semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{error:?}"))?;
-                let receipt = artifact_app_laws::settle_registered_typed_operation(app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{error:?}"))?;
+                let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+                on_heap(|| semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity, cx)).await.map_err(|error| format!("{error:?}"))?;
+                let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+                let receipt = on_heap(|| artifact_app_laws::settle_registered_typed_operation(app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity, cx)).await.map_err(|error| format!("{error:?}"))?;
                 Ok((
                     receipt.lanes.iter().filter(|lane| **lane == semio_plugin::app::TypedOperationResultLane::WindowConfig).count(),
                     receipt.lanes.iter().filter(|lane| **lane == semio_plugin::app::TypedOperationResultLane::WindowTransient).count(),
@@ -72,7 +79,8 @@ fn layout_window_ownership_runtime_isolates_restores_and_resets_exact_windows() 
             let left = view.for_window_instance("layout-left").unwrap();
             let right = view.for_window_instance("layout-right").unwrap();
             let mut scope = artifact_app_laws::OriginalFixtureScope::admit();
-            let mut app = Box::new(artifact_app_laws::new_app_with_registry::<EditorApp<LayoutPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
+            let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+            let mut app = Box::new(on_heap(|| artifact_app_laws::new_app_with_registry::<EditorApp<LayoutPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity)).await);
             app.bind_instance_id(81).await;
             let outcome: Result<(), String> = async {
                 let document_before = app.document_pack().await.map_err(|error| format!("{error:?}"))?;
@@ -81,11 +89,11 @@ fn layout_window_ownership_runtime_isolates_restores_and_resets_exact_windows() 
                     (&left, LayoutCamera { x: 12.0, y: -8.0, zoom: 2.0 }),
                     (&right, LayoutCamera { x: -21.0, y: 5.0, zoom: 0.75 }),
                 ] {
-                    let next = dispatch(&mut app, LayoutCommand::SetCamera(set_camera::SetCamera { surface_id: None, camera }), context, scope.cx()).await?;
+                    let next = on_heap(|| dispatch(&mut app, LayoutCommand::SetCamera(set_camera::SetCamera { surface_id: None, camera }), context, scope.cx())).await?;
                     lanes.0 += next.0;
                     lanes.1 += next.1;
                 }
-                let next = dispatch(&mut app, LayoutCommand::CanvasDragOver(canvas_drag_over::CanvasDragOver { surface_id: None, kind: "text".into(), x: 4.0, y: 9.0, width: 800.0, height: 600.0 }), &left, scope.cx()).await?;
+                let next = on_heap(|| dispatch(&mut app, LayoutCommand::CanvasDragOver(canvas_drag_over::CanvasDragOver { surface_id: None, kind: "text".into(), x: 4.0, y: 9.0, width: 800.0, height: 600.0 }), &left, scope.cx())).await?;
                 lanes.0 += next.0;
                 lanes.1 += next.1;
                 if lanes != (2, 1) { return Err(format!("Layout exact-window lane count changed: {lanes:?}")); }
@@ -94,8 +102,8 @@ fn layout_window_ownership_runtime_isolates_restores_and_resets_exact_windows() 
                 if left_transient.get::<LayoutBlueprintWindowTransientOwner>().is_none_or(|state| state.drop_preview.kind != "text")
                     || right_transient.get::<LayoutBlueprintWindowTransientOwner>() != Some(&LayoutWindowTransient::default())
                 { return Err("Layout drag preview crossed exact window partitions".into()); }
-                let left_scene = scene(&mut app, &left, scope.cx()).await?;
-                let right_scene = scene(&mut app, &right, scope.cx()).await?;
+                let left_scene = on_heap(|| scene(&mut app, &left, scope.cx())).await?;
+                let right_scene = on_heap(|| scene(&mut app, &right, scope.cx())).await?;
                 if (left_scene.camera_x, left_scene.camera_y, left_scene.zoom) != (12.0, -8.0, 2.0)
                     || (right_scene.camera_x, right_scene.camera_y, right_scene.zoom) != (-21.0, 5.0, 0.75)
                 {
@@ -104,18 +112,20 @@ fn layout_window_ownership_runtime_isolates_restores_and_resets_exact_windows() 
                 let document_after = app.document_pack().await.map_err(|error| format!("{error:?}"))?;
                 if document_before.pack != document_after.pack || document_before.spr != document_after.spr { return Err("Layout window publication changed document bytes".into()); }
                 let packs = app.window_config_packs().await.map_err(|error| format!("{error:?}"))?;
-                semio_plugin::artifact_app_laws::load_document(&mut app, &document_before, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
+                let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+                on_heap(|| semio_plugin::artifact_app_laws::load_document(&mut app, &document_before, &mut identity, scope.cx())).await.map_err(|error| format!("{error:?}"))?;
                 let cleared = app.window_transient_snapshot(&left).map_err(|error| format!("{error:?}"))?.ok_or("Layout transient owner missing after reload")?;
                 if cleared.get::<LayoutBlueprintWindowTransientOwner>() != Some(&LayoutWindowTransient::default()) { return Err("Layout transient survived same-byte reload".into()); }
                 for context in [&left, &right] {
                     if app.window_config_generation(context).await.map_err(|error| format!("{error:?}"))?.is_none() { return Err("Layout config was lost during reload".into()); }
                 }
-                let mut reopened = Box::new(artifact_app_laws::new_app_with_registry::<EditorApp<LayoutPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
+                let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+                let mut reopened = Box::new(on_heap(|| artifact_app_laws::new_app_with_registry::<EditorApp<LayoutPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity)).await);
                 reopened.bind_instance_id(82).await;
                 let restored: Result<_, String> = async {
                     for pack in packs { semio_plugin::restore_fixture_window_config(&mut *reopened, pack, scope.cx()).await.map_err(|error| format!("{error:?}"))?; }
-                    let reopened_left = scene(&mut reopened, &left, scope.cx()).await?;
-                    let reopened_right = scene(&mut reopened, &right, scope.cx()).await?;
+                    let reopened_left = on_heap(|| scene(&mut reopened, &left, scope.cx())).await?;
+                    let reopened_right = on_heap(|| scene(&mut reopened, &right, scope.cx())).await?;
                     Ok((reopened_left, reopened_right))
                 }.await;
                 artifact_app_laws::close_registered_fixture_app(&mut *reopened, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).map_err(|error| format!("{error:?}"))?;
@@ -134,7 +144,7 @@ fn layout_window_ownership_runtime_isolates_restores_and_resets_exact_windows() 
             artifact_app_laws::close_registered_fixture_app(&mut *app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
             scope.retire();
             outcome.expect("Layout exact-window runtime law");
-        }))
+        })))
         .expect("spawn Layout window ownership law")
         .join()
         .expect("Layout window ownership law thread");

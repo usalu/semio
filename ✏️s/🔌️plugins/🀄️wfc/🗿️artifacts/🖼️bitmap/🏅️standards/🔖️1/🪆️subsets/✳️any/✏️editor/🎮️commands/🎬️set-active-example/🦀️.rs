@@ -3,13 +3,11 @@
 //! without it every bitmap playground boot dropped the action on the undeclared-action gate and the
 //! picker was inert.
 //!
-//! 🔀️ An example switch over an authored document is ONE undoable batch of ordinary mutations that turns the open
-//! document into the example, so no authored work is ever lost: undo restores it. Only a pristine placeholder
-//! document (`BitmapSnapshot::default()`) is replaced by a whole-document LOAD (`Effect::LoadDocument`), which
-//! carries no history row because there is nothing to lose. A document that already IS the requested example
-//! answers nothing at all, so the boot announcement and a re-selection write no edit (`canUndo=false`).
+//! 🔀️ An example switch is ONE undoable batch of ordinary mutations that turns the open document, whatever it holds, into
+//! the example: one undo step brings it back, the untouched default document included. A document that already IS the
+//! requested example answers nothing at all, so the boot announcement and a re-selection write no edit (`canUndo=false`).
 
-use crate::schema::snapshot::{BitmapSnapshot};
+use crate::schema::snapshot::{BitmapPixel, BitmapSnapshot};
 use crate::BitmapMutation;
 use semio_plugin::{ArtifactView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -40,20 +38,16 @@ pub fn example_snapshot(example_id: &str) -> Option<BitmapSnapshot> {
 //#endregion 🔖️Registry
 
 //#region 🔖️Handler
-/// 🗃️ The whole-document load a pristine placeholder answers with: a freshly packed snapshot and an edit-free op log. It is NOT an
-/// edit, so no mutation row, no diff and no history row exists for it.
-pub fn load_document_effect(document: &BitmapSnapshot) -> semio_framework::kernel::Effect {
-    let pack = <BitmapSnapshot as pack::snapshot::ArtifactPack>::encode_pack(document);
-    let spr = ::semio_framework_async::poll::resolve_ready(store::os_store::text_format::empty_document_spr("wfc-bitmap", crate::WFC_BITMAP_DOCUMENT_SCHEMA));
-    semio_framework::kernel::Effect::LoadDocument { pack, spr }
-}
-
 /// 🔀️ The ordered mutations that turn `current` into `target` without any destructive step: pins are released first,
 /// palette colours are recoloured and appended before pixels are written, surplus colours leave after their pixels
 /// did, and the target pins arrive last, once output and palette fit.
 pub fn transition_operations(current: &BitmapSnapshot, target: &BitmapSnapshot) -> Vec<BitmapMutation> {
-    use crate::mutations::{add_palette_color, change_model, change_palette_color, change_seed, change_solver, remove_palette_color, resize_input, resize_output, restore_pins, set_input_pixels};
+    use crate::mutations::{add_palette_color, change_model, change_palette_color, change_seed, change_solver, remove_palette_color, resize_input, resize_output, restore_pins, restrict_pixels, set_input_pixels};
     let mut operations = Vec::new();
+    let restricted_cells = |document: &BitmapSnapshot| document.restricted.iter().map(|row| (row.y, row.x)).collect::<std::collections::BTreeSet<_>>().into_iter().map(|(y, x)| BitmapPixel { x, y }).collect::<Vec<_>>();
+    if !current.restricted.is_empty() {
+        operations.push(restrict_pixels(restricted_cells(current), Vec::new()));
+    }
     if !current.pinned.is_empty() {
         operations.push(restore_pins(Vec::new()));
     }
@@ -91,11 +85,14 @@ pub fn transition_operations(current: &BitmapSnapshot, target: &BitmapSnapshot) 
     if !target.pinned.is_empty() {
         operations.push(restore_pins(target.pinned.clone()));
     }
+    if !target.restricted.is_empty() {
+        operations.push(restrict_pixels(restricted_cells(target), target.restricted.clone()));
+    }
     operations
 }
 
-/// 🎬️ Opens the named example: an unknown id or the already-open example answers nothing; a pristine placeholder is
-/// replaced by a load; any other document is carried to the example by one undoable batch.
+/// 🎬️ Opens the named example: an unknown id or the already-open example answers nothing; any other document is carried
+/// to the example by one undoable batch.
 pub fn handle(payload: &SetActiveExample, doc: &ArtifactView<'_, BitmapSnapshot>) -> Result<Emit<BitmapMutation>, Fault> {
     let example_id = match payload.example_id.trim() {
         "" => BITMAP_EXAMPLE_BOOT_ID,
@@ -103,7 +100,6 @@ pub fn handle(payload: &SetActiveExample, doc: &ArtifactView<'_, BitmapSnapshot>
     };
     Ok(match example_snapshot(example_id) {
         Some(next) if &next == doc.snapshot => Emit::default(),
-        Some(next) if doc.snapshot == &BitmapSnapshot::default() => Emit::effect(load_document_effect(&next)),
         Some(next) => Emit::mutations(transition_operations(doc.snapshot, &next)),
         None => Emit::default(),
     })

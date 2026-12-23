@@ -85,7 +85,7 @@ export function useReplViewState({ interactionId, spec, onInteractionId, runtime
   const mdIdForView = activeModelDefinitionId ?? defaultModelDefinitionId();
   const [selectionMethod, setSelectionMethod] = useHostState(selectionMethodProp, onSelectionMethodChange, () => chromeDefaults.selectionMethod);
   const [modelDefinitionRevision, setModelDefinitionRevision] = useHostState(modelDefinitionRevisionProp, onModelDefinitionRevisionChange, () => chromeDefaults.modelDefinitionRevision);
-  const modelDefinitions = reactHostPort.useMemo(() => listModelDefinitionManifests(), []);
+  const modelDefinitions = reactHostPort.useMemo(() => listModelDefinitionManifests().filter((row) => row.presentedBy === undefined), []);
   const transfersFrom = reactHostPort.useMemo(() => listTransformationsIntoModelDefinition(activeModelDefinitionId ?? defaultModelDefinitionId()), [activeModelDefinitionId]);
   const transfersTo = reactHostPort.useMemo(() => listTransformationsFromModelDefinition(activeModelDefinitionId ?? defaultModelDefinitionId()), [activeModelDefinitionId]);
   const [transfersFromResetKey, setTransfersFromResetKey] = reactHostPort.useState(0);

@@ -56,6 +56,7 @@ semio-s-artifact-bim-model-inferences = { path = "../../../../../../../🧬️sc
 semio-s-artifact-bim-model-interaction = { path = "../../../../../../🕹️interaction/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-kit = { path = "../../../../../../🧰️kit/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-move-storey = { path = "../../../../../🪜️move-storey/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-commands = { path = "../../../../../📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-mut-any-156 = { path = "../../../../../../../🧬️schema/🧬️mutations/🚿️set-component-override/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-mut-any-40 = { path = "../../../../../../../🧬️schema/🧬️mutations/🛠️set-property-template/📦️packages/🦀️rust" }
@@ -74,7 +75,7 @@ serde_json = { workspace = true, optional = true }
 semio-framework-value-derive = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
 
 [features]
-testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-mut-any-40/testkit", "semio-s-artifact-bim-model-mut-any-41/testkit", "semio-s-artifact-bim-model-mut-any-56/testkit", "semio-s-artifact-bim-model-mut-any-156/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-bim/testkit"]
+testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-mut-any-40/testkit", "semio-s-artifact-bim-model-mut-any-41/testkit", "semio-s-artifact-bim-model-mut-any-56/testkit", "semio-s-artifact-bim-model-mut-any-156/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-coordination/testkit", "semio-s-artifact-bim-model-move-storey/testkit", "semio-s-artifact-bim-model-commands/testkit", "semio-s-artifact-bim-model-gestures/testkit", "semio-s-artifact-bim-model-bim/testkit"]
 
 [dev-dependencies]
 semio-framework-value-derive = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
@@ -98,6 +99,7 @@ semio-s-artifact-bim-model-inferences = { path = "../../../../../../../🧬️sc
 semio-s-artifact-bim-model-interaction = { path = "../../../../../../🕹️interaction/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-kit = { path = "../../../../../../🧰️kit/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-move-storey = { path = "../../../../../🪜️move-storey/📦️packages/🦀️rust", features = ["testkit"] }
+semio-s-artifact-bim-model-commands = { path = "../../../../../📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-mut-any-156 = { path = "../../../../../../../🧬️schema/🧬️mutations/🚿️set-component-override/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
 semio-s-artifact-bim-model-mut-any-40 = { path = "../../../../../../../🧬️schema/🧬️mutations/🛠️set-property-template/📦️packages/🦀️rust", features = ["testkit"] }

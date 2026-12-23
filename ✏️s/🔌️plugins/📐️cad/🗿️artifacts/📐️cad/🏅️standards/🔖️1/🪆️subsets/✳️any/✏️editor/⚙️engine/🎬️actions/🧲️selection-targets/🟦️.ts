@@ -375,6 +375,7 @@ export function parseSelectionTargetsFromUnknown(raw: unknown): SelectionTarget[
     if (typeof id !== "string" || id.length === 0) continue;
     const editable = (item as { editable?: unknown }).editable;
     out.push({
+      ...(item as object),
       kind: kind as ModelEntityKind,
       id,
       editable: typeof editable === "boolean" ? editable : kind !== "object",

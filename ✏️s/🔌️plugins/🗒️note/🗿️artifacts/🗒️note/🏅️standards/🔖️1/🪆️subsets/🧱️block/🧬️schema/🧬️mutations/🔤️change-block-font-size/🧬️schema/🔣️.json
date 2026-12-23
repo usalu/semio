@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/block/mutation/change-block-font-size/schema.json",
   "title": "ChangeBlockFontSize",
+  "x-semio-ui": {
+    "label": {
+      "en": "Change font size",
+      "de": "Schriftgröße ändern"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

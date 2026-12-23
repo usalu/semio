@@ -1,0 +1,85 @@
+{
+  "schema": null,
+  "id": null,
+  "title": null,
+  "layers": {
+    "removed": [
+      {
+        "id": "frame",
+        "index": 0
+      }
+    ],
+    "inserted": [],
+    "moved": [
+      {
+        "id": "caption",
+        "from": {
+          "parentId": "frame",
+          "index": 0
+        },
+        "to": {
+          "index": 0
+        }
+      },
+      {
+        "id": "sticker",
+        "from": {
+          "parentId": "frame",
+          "index": 1
+        },
+        "to": {
+          "index": 1
+        }
+      }
+    ],
+    "modified": [
+      {
+        "id": "caption",
+        "patch": {
+          "transform": {
+            "x": 10.0,
+            "y": 20.0,
+            "a": 1.0,
+            "b": 0.0,
+            "c": 0.0,
+            "d": 1.0
+          },
+          "name": null,
+          "visible": null,
+          "locked": null,
+          "opacity": null,
+          "blendMode": null,
+          "transformX": null,
+          "transformY": null,
+          "width": null,
+          "height": null,
+          "adjustmentKind": null
+        }
+      },
+      {
+        "id": "sticker",
+        "patch": {
+          "transform": {
+            "x": 13.0,
+            "y": 24.0,
+            "a": 1.0,
+            "b": 0.0,
+            "c": 0.0,
+            "d": 1.0
+          },
+          "name": null,
+          "visible": null,
+          "locked": null,
+          "opacity": null,
+          "blendMode": null,
+          "transformX": null,
+          "transformY": null,
+          "width": null,
+          "height": null,
+          "adjustmentKind": null
+        }
+      }
+    ]
+  },
+  "assets": null
+}

@@ -2,7 +2,7 @@
 import type {Wfc3dSnapshot,Wfc3dSolver,Wfc3dHeuristic,Wfc3dRestartKind,Tile,TileMedia3d,Slot3d,SlotEdge,GraphRule,Color} from "../../../🧬️schema/📸️snapshot/🟦️.ts";
 import {ArtifactSqliteProjection,artifactSqliteTables,artifactSqliteDocument,artifactSqliteInteger,artifactSqliteText,artifactSqliteBoolean,artifactSqliteCheckpoint,artifactSqliteOrderedRowsControlled,type ArtifactSqliteOptions} from "@semio-tech/framework/io/sqlite-snapshot/artifact";
 import {encodeIeee754Cells,readBinary64} from "@semio-tech/framework/io/sqlite-snapshot/ieee754";
-import {type Binary64} from "@semio-tech/framework/value/ieee754";
+import {binary64,type Binary64} from "@semio-tech/framework/value/ieee754";
 import type {SqliteDatabase,SqliteRow} from "@semio-tech/framework/io/sqlite-snapshot";
 export const WFC3D_SQLITE_SCHEMA=`CREATE TABLE wfc3d_document (id INTEGER PRIMARY KEY, schema_id TEXT NOT NULL, seed TEXT NOT NULL, solver TEXT NOT NULL);
 CREATE TABLE wfc3d_tile (id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES wfc3d_document(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), authored_id TEXT NOT NULL, label TEXT, weight REAL, media_kind TEXT NOT NULL CHECK(media_kind IN('mesh','mesh_child')), weight_bits INTEGER NOT NULL, weight_class TEXT NOT NULL);
@@ -27,7 +27,7 @@ export function wfc3dSolverFromText(text:string):Wfc3dSolver{
  const big=(t:string)=>{if(!/^(0|[1-9][0-9]*)$/.test(t))throw Error("wfc3d solver number differs");const v=BigInt(t);if(v>18446744073709551615n)throw Error("wfc3d solver number exceeds unsigned64");return v;};
  const maxAttempts=Number(attempts);if(!/^[1-9][0-9]*$/.test(attempts)||maxAttempts>4294967295)throw Error("wfc3d solver maxAttempts differs");
  const restart:Wfc3dSolver["restart"]={kind:kind as Wfc3dRestartKind};if(base!==""){restart.base=big(base);if(restart.base<1n)throw Error("wfc3d solver restart base differs");}
- if(factor!==""){const f=Number(factor);if(!Number.isFinite(f)||f<=1)throw Error("wfc3d solver restart factor differs");restart.factor=f as Binary64;}
+ if(factor!==""){const f=Number(factor);if(!Number.isFinite(f)||f<=1)throw Error("wfc3d solver restart factor differs");restart.factor=binary64(f);}
  const solver:Wfc3dSolver={heuristic:heuristic as Wfc3dHeuristic,restart,maxAttempts};if(backtracks!=="")solver.maxBacktracks=big(backtracks);
  const needsBase=kind!=="never",needsFactor=kind==="geometric";if(needsBase!==(restart.base!==undefined)||needsFactor!==(restart.factor!==undefined))throw Error("wfc3d solver restart parts differ");
  if(wfc3dSolverToText(solver)!==text)throw Error("wfc3d solver text is not canonical");return solver;

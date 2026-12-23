@@ -1,0 +1,633 @@
+[
+  {
+    "name": "escape cancels the running gesture and keeps the tool",
+    "state": {
+      "key": "Escape",
+      "modified": false,
+      "running": true,
+      "utility": "wall",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "dispatch",
+      "actionId": "canvasEscape"
+    }
+  },
+  {
+    "name": "escape with an idle tool cancels and disarms",
+    "state": {
+      "key": "Escape",
+      "modified": false,
+      "running": false,
+      "utility": "wall",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "cancel-then-disarm",
+      "actionId": "canvasEscape"
+    }
+  },
+  {
+    "name": "escape under select is ordinary",
+    "state": {
+      "key": "Escape",
+      "modified": false,
+      "running": false,
+      "utility": "select",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "continue"
+    }
+  },
+  {
+    "name": "escape in a window without a cancel action is ordinary",
+    "state": {
+      "key": "Escape",
+      "modified": false,
+      "running": true,
+      "utility": "wall",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": false,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "continue"
+    }
+  },
+  {
+    "name": "escape from the entry field reaches the gesture",
+    "state": {
+      "key": "Escape",
+      "modified": false,
+      "running": true,
+      "utility": "",
+      "editable": true,
+      "entry": true,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "dispatch",
+      "actionId": "canvasEscape"
+    }
+  },
+  {
+    "name": "escape in another text field stays there",
+    "state": {
+      "key": "Escape",
+      "modified": false,
+      "running": true,
+      "utility": "",
+      "editable": true,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "backspace in a gesture steps back",
+    "state": {
+      "key": "Backspace",
+      "modified": false,
+      "running": true,
+      "utility": "",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "dispatch",
+      "actionId": "gestureBack"
+    }
+  },
+  {
+    "name": "backspace in a gesture without a step back is dropped",
+    "state": {
+      "key": "Backspace",
+      "modified": false,
+      "running": true,
+      "utility": "",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": false,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "swallow"
+    }
+  },
+  {
+    "name": "delete in a gesture is dropped",
+    "state": {
+      "key": "Delete",
+      "modified": false,
+      "running": true,
+      "utility": "",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "swallow"
+    }
+  },
+  {
+    "name": "backspace without a gesture deletes as usual",
+    "state": {
+      "key": "Backspace",
+      "modified": false,
+      "running": false,
+      "utility": "",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "continue"
+    }
+  },
+  {
+    "name": "backspace in the entry field edits the text",
+    "state": {
+      "key": "Backspace",
+      "modified": false,
+      "running": true,
+      "utility": "",
+      "editable": true,
+      "entry": true,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "space waits for its release",
+    "state": {
+      "key": " ",
+      "modified": false,
+      "running": false,
+      "utility": "",
+      "editable": false,
+      "entry": false,
+      "bound": "gestureMirror",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "tap",
+      "actionId": "gestureMirror"
+    }
+  },
+  {
+    "name": "space types in a text field",
+    "state": {
+      "key": " ",
+      "modified": false,
+      "running": false,
+      "utility": "",
+      "editable": true,
+      "entry": false,
+      "bound": "gestureMirror",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "a letter in a text field is no shortcut",
+    "state": {
+      "key": "w",
+      "modified": false,
+      "running": false,
+      "utility": "",
+      "editable": true,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "a letter is an ordinary shortcut",
+    "state": {
+      "key": "w",
+      "modified": false,
+      "running": true,
+      "utility": "",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "continue"
+    }
+  },
+  {
+    "name": "tab cycles an idle selection on the drawing surface",
+    "state": {
+      "key": "Tab",
+      "modified": false,
+      "running": false,
+      "utility": "select",
+      "editable": false,
+      "entry": false,
+      "bound": "gestureNext",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": true,
+      "cycle": true,
+      "previous": false
+    },
+    "expected": {
+      "kind": "dispatch",
+      "actionId": "gestureNext"
+    }
+  },
+  {
+    "name": "tab cycles during a gesture",
+    "state": {
+      "key": "Tab",
+      "modified": false,
+      "running": true,
+      "utility": "wall",
+      "editable": false,
+      "entry": false,
+      "bound": "gestureNext",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": true,
+      "cycle": true,
+      "previous": false
+    },
+    "expected": {
+      "kind": "dispatch",
+      "actionId": "gestureNext"
+    }
+  },
+  {
+    "name": "tab without a target moves focus",
+    "state": {
+      "key": "Tab",
+      "modified": false,
+      "running": false,
+      "utility": "select",
+      "editable": false,
+      "entry": false,
+      "bound": "gestureNext",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": true,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "tab during a gesture without a target moves focus",
+    "state": {
+      "key": "Tab",
+      "modified": false,
+      "running": true,
+      "utility": "select",
+      "editable": false,
+      "entry": false,
+      "bound": "gestureNext",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": true,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "tab off the drawing surface moves focus",
+    "state": {
+      "key": "Tab",
+      "modified": false,
+      "running": true,
+      "utility": "select",
+      "editable": false,
+      "entry": false,
+      "bound": "gestureNext",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": true,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "shift tab always leaves the drawing surface",
+    "state": {
+      "key": "Tab",
+      "modified": true,
+      "running": true,
+      "utility": "select",
+      "editable": false,
+      "entry": false,
+      "bound": "gesturePrevious",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": true,
+      "cycle": true,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "shift tab leaves even without a gesture binding",
+    "state": {
+      "key": "Tab",
+      "modified": true,
+      "running": false,
+      "utility": "select",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": true,
+      "cycle": true,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "escape clears an idle cycle target",
+    "state": {
+      "key": "Escape",
+      "modified": false,
+      "running": false,
+      "utility": "select",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": true,
+      "cycle": true,
+      "previous": false
+    },
+    "expected": {
+      "kind": "dispatch",
+      "actionId": "canvasEscape"
+    }
+  },
+  {
+    "name": "a tab binding that is no gesture key stays a shortcut",
+    "state": {
+      "key": "Tab",
+      "modified": false,
+      "running": false,
+      "utility": "select",
+      "editable": false,
+      "entry": false,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": true,
+      "cycle": true,
+      "previous": false
+    },
+    "expected": {
+      "kind": "continue"
+    }
+  },
+  {
+    "name": "tab in the entry field commits and steps on during a gesture",
+    "state": {
+      "key": "Tab",
+      "modified": false,
+      "running": true,
+      "utility": "wall",
+      "editable": true,
+      "entry": true,
+      "bound": "gestureNext",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "dispatch",
+      "actionId": "gestureNext"
+    }
+  },
+  {
+    "name": "tab in the entry field steps on for an idle cycle target",
+    "state": {
+      "key": "Tab",
+      "modified": false,
+      "running": false,
+      "utility": "wall",
+      "editable": true,
+      "entry": true,
+      "bound": "gestureNext",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": true,
+      "previous": false
+    },
+    "expected": {
+      "kind": "dispatch",
+      "actionId": "gestureNext"
+    }
+  },
+  {
+    "name": "tab in the idle entry field without a target moves focus",
+    "state": {
+      "key": "Tab",
+      "modified": false,
+      "running": false,
+      "utility": "wall",
+      "editable": true,
+      "entry": true,
+      "bound": "gestureNext",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "shift tab in the entry field goes back to the value before",
+    "state": {
+      "key": "Tab",
+      "modified": true,
+      "running": true,
+      "utility": "wall",
+      "editable": true,
+      "entry": true,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": true
+    },
+    "expected": {
+      "kind": "dispatch",
+      "actionId": "gesturePrevious"
+    }
+  },
+  {
+    "name": "shift tab on the first value leaves the entry field",
+    "state": {
+      "key": "Tab",
+      "modified": true,
+      "running": true,
+      "utility": "wall",
+      "editable": true,
+      "entry": true,
+      "bound": null,
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "shift tab leaves the entry field without a running gesture",
+    "state": {
+      "key": "Tab",
+      "modified": true,
+      "running": false,
+      "utility": "wall",
+      "editable": true,
+      "entry": true,
+      "bound": "gestureNext",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": true,
+      "previous": true
+    },
+    "expected": {
+      "kind": "native"
+    }
+  },
+  {
+    "name": "tab in an ordinary text field is never taken",
+    "state": {
+      "key": "Tab",
+      "modified": false,
+      "running": true,
+      "utility": "wall",
+      "editable": true,
+      "entry": false,
+      "bound": "gestureNext",
+      "declaresEscape": true,
+      "declaresBack": true,
+      "surface": false,
+      "cycle": true,
+      "previous": false
+    },
+    "expected": {
+      "kind": "native"
+    }
+  }
+]

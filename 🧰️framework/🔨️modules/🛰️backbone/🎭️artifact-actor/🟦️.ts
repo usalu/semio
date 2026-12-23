@@ -7,6 +7,7 @@ import { decodeCausalEnvelopeBatch, encodeCausalEnvelopeBatch } from "../../📡
 import type { DocumentScope } from "../../📇️directory/🟦️.ts";
 import { replicationPackCodec } from "../../🎁️packs/🟦️.ts";
 import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, type CommandAckOutcome, commandAckOutcomeOfValueV1, commandBatchIdOfValueV1, decodeDocumentArchiveBytes, DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "../../🪢️wire-contracts/🟦️.ts";
+import { parseImageReferenceLine } from "../../📡️replication/🎮️mutation/🖼️image-reference/🟦️.ts";
 import { parseDocumentBackboneTransportMessage, parseInboundDocumentBackboneMessage } from "../🔀️message/🟦️.ts";
 import type { PersistenceBinding } from "../🔑️persistence-binding/🟦️.ts";
 
@@ -30,7 +31,10 @@ export type ArtifactActorConfig = {
 export type ArtifactActorMsg =
   | { readonly kind: "localMutations"; readonly envelopes: readonly MutationEnvelope[] }
   | { readonly kind: "documentBackbone"; readonly message: Uint8Array }
-  | { readonly kind: "localDocumentArchive"; readonly archive: Uint8Array }
+  | { readonly kind: "localDocumentArchive"; readonly archive: Uint8Array; readonly references?: string }
+  | { readonly kind: "blobUploadPaused"; readonly paused: boolean }
+  | { readonly kind: "localDocumentArchiveCapture" }
+  | { readonly kind: "discardUnsaved" }
   | { readonly kind: "presenceHeartbeat"; readonly peer: ArtifactPresencePeer }
   | { readonly kind: "publishPreview"; readonly key: string; readonly seq: number; readonly payload: readonly number[] }
   | { readonly kind: "externalChanged" }
@@ -46,6 +50,8 @@ export type ArtifactSyncStatus = {
   readonly remote: RemoteState;
   /** 🚫️ The typed reason the newest write was not acknowledged; absent while nothing failed. `code` is a stable machine key the shell words in en and de. */
   readonly writeFailure?: { readonly code: string; readonly message?: string };
+  /** 🫧️ The upload that waiting edits need before the hub can take them; absent while none waits. */
+  readonly blobUpload?: { readonly completed: number; readonly total: number; readonly sentBytes: number; readonly paused: boolean; readonly fault?: string };
 };
 
 /** ⚠️ A structural sync conflict — `ArtifactEvent::Conflict` wraps a `MutationMessage` (contract
@@ -120,9 +126,9 @@ export function parseArtifactActorMsg(message: Record<string, unknown>): Artifac
     return { kind: "localMutations", envelopes: decodeCausalEnvelopeBatch(message.envelopes as readonly number[], replicationPackCodec) };
   }
   if (message.kind === "localDocumentArchive") {
-    if (Object.keys(message).sort().join(",") !== "archive,kind" || !(message.archive instanceof Uint8Array) || message.archive.length === 0 || message.archive.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("backbone worker request: invalid document archive");
+    if (!["archive,kind", "archive,kind,references"].includes(Object.keys(message).sort().join(",")) || (message.references !== undefined && (typeof message.references !== "string" || parseImageReferenceLine(message.references) === null)) || !(message.archive instanceof Uint8Array) || message.archive.length === 0 || message.archive.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("backbone worker request: invalid document archive");
     decodeDocumentArchiveBytes(message.archive);
-    return { kind: "localDocumentArchive", archive: message.archive };
+    return { kind: "localDocumentArchive", archive: message.archive, ...(message.references === undefined ? {} : { references: message.references as string }) };
   }
   return message as ArtifactActorMsg;
 }
@@ -139,9 +145,9 @@ export function wireArtifactEvent(event: ArtifactEvent): unknown {
     decodeDocumentArchiveBytes(event.archive);
     return event;
   }
-  if (event.kind === "status" && event.writeFailure === undefined) {
-    const { writeFailure: _absent, ...status } = event;
-    return status;
+  if (event.kind === "status") {
+    const { writeFailure, blobUpload, ...status } = event;
+    return { ...status, ...(writeFailure === undefined ? {} : { writeFailure }), ...(blobUpload === undefined ? {} : { blobUpload }) };
   }
   return event;
 }
@@ -164,9 +170,9 @@ export function parseArtifactEvent(event: Record<string, unknown>): ArtifactEven
     if (Object.keys(event).join(",") !== "kind") throw new Error("backbone worker response: invalid document archive absence");
     return { kind: "documentArchiveAbsent" };
   }
-  if (event.kind === "status" && event.writeFailure === null) {
-    const { writeFailure: _absent, ...status } = event;
-    return status as ArtifactEvent;
+  if (event.kind === "status" && (event.writeFailure === null || event.blobUpload === null)) {
+    const { writeFailure, blobUpload, ...status } = event;
+    return { ...status, ...(writeFailure == null ? {} : { writeFailure }), ...(blobUpload == null ? {} : { blobUpload }) } as ArtifactEvent;
   }
   if (event.kind === "commandOutcome") {
     const batchId = commandBatchIdOfValueV1(event.batchId);

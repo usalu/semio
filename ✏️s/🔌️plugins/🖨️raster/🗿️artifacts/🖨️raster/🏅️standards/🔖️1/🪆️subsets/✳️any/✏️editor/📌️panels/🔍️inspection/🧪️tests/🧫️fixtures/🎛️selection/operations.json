@@ -17,8 +17,7 @@
         "de": "Pixel invertieren"
       },
       "args": {
-        "filter": "invert",
-        "amount": 0
+        "filter": "invert"
       }
     },
     {
@@ -29,8 +28,7 @@
         "de": "Graustufen"
       },
       "args": {
-        "filter": "grayscale",
-        "amount": 0
+        "filter": "grayscale"
       }
     },
     {
@@ -41,8 +39,7 @@
         "de": "Pixel leeren"
       },
       "args": {
-        "filter": "clear",
-        "amount": 0
+        "filter": "clear"
       }
     },
     {
@@ -53,8 +50,7 @@
         "de": "Horizontal spiegeln"
       },
       "args": {
-        "filter": "flipHorizontal",
-        "amount": 0
+        "filter": "flipHorizontal"
       }
     },
     {
@@ -65,8 +61,7 @@
         "de": "Vertikal spiegeln"
       },
       "args": {
-        "filter": "flipVertical",
-        "amount": 0
+        "filter": "flipVertical"
       }
     },
     {
@@ -156,6 +151,7 @@
     {"key": "select-grow", "method": "grow", "en": "Grow Selection", "de": "Auswahl erweitern"},
     {"key": "select-shrink", "method": "shrink", "en": "Shrink Selection", "de": "Auswahl verkleinern"},
     {"key": "select-feather", "method": "feather", "en": "Feather Selection", "de": "Weiche Auswahlkante"},
+    {"key": "select-border", "method": "border", "en": "Border Selection", "de": "Auswahlrand"},
     {"key": "select-color-range", "method": "colorRange", "en": "Select Color Range", "de": "Farbbereich auswählen"}
   ]
 }

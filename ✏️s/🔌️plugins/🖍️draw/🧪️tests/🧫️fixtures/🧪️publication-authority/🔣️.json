@@ -7,7 +7,7 @@
         "DRAWING_GESTURE_TOOL_IDS",
         "DRAWING_BOUNDED_TOOL_IDS",
         "DRAWING_ADD_LAYER_TOOL_IDS",
-        "DRAWING_PATH_TOOL_IDS",
+        "DRAWING_REGION_TOOL_IDS",
         "DRAWING_IMAGE_TOOL_IDS",
         "DRAWING_SVG_TOOL_IDS",
         "DRAWING_EXPORT_TOOL_IDS"
@@ -22,37 +22,46 @@
           "id": "canvasPointerDown",
           "lanes": [
             "artifact",
+            "presence",
             "window-transient"
           ]
         },
         {
           "id": "canvasPointerMove",
           "lanes": [
-            "artifact"
+            "artifact",
+            "presence"
           ]
         },
         {
           "id": "canvasPointerUp",
           "lanes": [
-            "artifact"
+            "artifact",
+            "presence",
+            "window-transient"
           ]
         },
         {
           "id": "canvasDoubleClick",
           "lanes": [
-            "artifact"
+            "artifact",
+            "presence",
+            "window-transient"
           ]
         },
         {
           "id": "canvasCommitDraft",
           "lanes": [
-            "artifact"
+            "artifact",
+            "presence",
+            "window-transient"
           ]
         },
         {
           "id": "canvasEscape",
           "lanes": [
             "artifact",
+            "presence",
             "window-transient"
           ]
         },
@@ -243,6 +252,18 @@
           ]
         },
         {
+          "id": "gestureNext",
+          "lanes": [
+            "interaction"
+          ]
+        },
+        {
+          "id": "gesturePrevious",
+          "lanes": [
+            "interaction"
+          ]
+        },
+        {
           "id": "deleteSelection",
           "lanes": [
             "artifact"
@@ -259,6 +280,176 @@
           "id": "importSvg",
           "lanes": [
             "host-only"
+          ]
+        },
+        {
+          "id": "canvasDraftBackspace",
+          "lanes": [
+            "artifact",
+            "presence"
+          ]
+        },
+        {
+          "id": "copyStyle",
+          "lanes": [
+            "window-transient"
+          ]
+        },
+        {
+          "id": "pasteStyle",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "setSnapObjects",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "setSnapGrid",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "zoomIn",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "zoomOut",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "zoomActual",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "fitArtboard",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "fitDrawing",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "fitSelection",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "setGridVisible",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "setRulersVisible",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "setGridSpacing",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "setToolOption",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "setKeepToolActive",
+          "lanes": [
+            "window-config"
+          ]
+        },
+        {
+          "id": "editText",
+          "lanes": [
+            "window-transient"
+          ]
+        },
+        {
+          "id": "textEditInput",
+          "lanes": [
+            "window-transient"
+          ]
+        },
+        {
+          "id": "textEditCommit",
+          "lanes": [
+            "artifact",
+            "window-transient"
+          ]
+        },
+        {
+          "id": "textEditCancel",
+          "lanes": [
+            "window-transient"
+          ]
+        },
+        {
+          "id": "erasePaths",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "simplifyPaths",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "outlineStroke",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "flattenBoolean",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "offsetPath",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "previewPathOperation",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "fitArtboardToDrawing",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "setArtboardSize",
+          "lanes": [
+            "artifact"
           ]
         }
       ],

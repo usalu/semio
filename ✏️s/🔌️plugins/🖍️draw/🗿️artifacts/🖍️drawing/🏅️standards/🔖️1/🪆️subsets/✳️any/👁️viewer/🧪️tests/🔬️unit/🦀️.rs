@@ -30,7 +30,7 @@ async fn drawing_viewer_restores_edited_archive_and_preserves_history() {
         semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut editor, &DrawingCommand::AddLayer(AddLayer { kind: fixture["kind"].as_str().unwrap().into() }), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
         laws::settle_registered_typed_operation(&mut *editor, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
         let created_id = semio_s_artifact_draw_drawing_model::layer_id(editor.snapshot().map_err(|error| format!("{error:?}"))?.layers.last().ok_or("created rectangle is missing")?).to_string();
-        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut editor, &DrawingCommand::PatchLayers(semio_s_artifact_draw_drawing_editor_commands::patch_layers::PatchLayers { index:None, layer_ids: vec![created_id.clone()], field: "name".into(), value: fixture["after"].as_str().unwrap().into() }), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut editor, &DrawingCommand::PatchLayers(semio_s_artifact_draw_drawing_editor_commands::patch_layers::PatchLayers { preview:None,index:None, layer_ids: vec![created_id.clone()], field: "name".into(), value: fixture["after"].as_str().unwrap().into() }), &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
         laws::settle_registered_typed_operation(&mut *editor, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
         let expected = editor.document_archive().await.map_err(|error| format!("{error:?}"))?;
         restore_archive(&mut *viewer, 91, expected.clone(), scope.cx()).await?;
@@ -83,10 +83,11 @@ fn drawing_viewer_camera_is_declared_with_only_local_window_publication() {
     assert_eq!(action.semantics.execution.interactive_job,InteractiveJobClassification::Migrated);
     assert_eq!(<DrawingViewCommand as protocol::OpBinary>::TOOL_JOB_IDS,DRAWING_VIEW_TOOL_IDS);
     let contracts = <DrawingViewCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS;
-    assert_eq!(contracts.len(),canvas::HOST_ACTION_IDS.len());
+    assert_eq!(contracts.len(),canvas::VIEW_ACTION_IDS.len());
     let camera = contracts.iter().find(|contract| contract.tool_id == "setCamera").unwrap();
     assert_eq!(camera.lanes,&[ArtifactToolPublicationLane::WindowConfig]);
-    assert!(contracts.iter().filter(|contract| contract.tool_id != "setCamera").all(|contract| contract.lanes == [ArtifactToolPublicationLane::HostOnly]));
+    assert!(contracts.iter().filter(|contract| canvas::HOST_INPUT_ACTION_IDS.contains(&contract.tool_id)).all(|contract| contract.lanes == [ArtifactToolPublicationLane::HostOnly]));
+    assert!(contracts.iter().filter(|contract| canvas::ZOOM_ACTION_IDS.contains(&contract.tool_id)).all(|contract| contract.lanes == [ArtifactToolPublicationLane::WindowConfig]));
 }
 
 /// ⚖️ LAW: the viewer's canvas window kind declares every verb the shared `Canvas2d` surface dispatches (pointer, double click, catalogue drag, camera sync), each inert or window-config only, so no hover is dropped as undeclared.
@@ -95,7 +96,7 @@ fn drawing_viewer_canvas_declares_every_action_its_surface_dispatches() {
     use semio_plugin::ArtifactOwnedToolJobFactory;
     let definition = create_drawing_viewer();
     let window = definition.window_kinds.iter().find(|window| window.id == canvas::WINDOW_KIND_ID).unwrap();
-    for dispatched in ["setCamera","canvasPointerDown","canvasPointerMove","canvasPointerUp","canvasDoubleClick","canvasDragOver","canvasDragLeave","canvasDrop"] {
+    for dispatched in ["setCamera","canvasPointerDown","canvasPointerMove","canvasPointerUp","canvasDoubleClick","canvasDragOver","canvasDragLeave","canvasDrop","zoomIn","zoomOut","zoomActual"] {
         let action = window.actions.iter().find(|action| action.id == dispatched).unwrap_or_else(|| panic!("viewer canvas does not declare {dispatched}"));
         assert_eq!(action.kind,semio_plugin::ActionKind::View);
         assert_eq!(action.semantics.execution.interactive_job,InteractiveJobClassification::Migrated);
@@ -103,14 +104,14 @@ fn drawing_viewer_canvas_declares_every_action_its_surface_dispatches() {
         let command = command_from_action(dispatched,Some(&semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(r#"{"camera":{"x":0,"y":0,"zoom":1}}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap())).unwrap();
         assert_eq!(command.action_id(),dispatched);
     }
-    assert_eq!(window.actions.len(),canvas::HOST_ACTION_IDS.len());
+    assert_eq!(window.actions.len(),canvas::VIEW_ACTION_IDS.len());
 }
 
 #[test]
 fn drawing_viewer_host_input_commands_publish_nothing() {
     for dispatched in canvas::HOST_INPUT_ACTION_IDS {
         let command = command_from_action(dispatched,None).unwrap();
-        let emit = camera_emit(&command,None).unwrap();
+        let emit = camera_emit(&command,None,store::Viewport2d::default()).unwrap();
         assert!(emit.window_config_mutations.is_empty());
     }
 }

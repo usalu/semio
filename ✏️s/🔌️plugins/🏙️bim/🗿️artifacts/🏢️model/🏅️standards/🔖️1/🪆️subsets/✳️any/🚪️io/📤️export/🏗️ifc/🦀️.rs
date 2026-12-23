@@ -24,6 +24,8 @@ use std::collections::BTreeMap;
 
 #[path = "🧭️options/🦀️.rs"]
 pub mod options;
+#[path = "👪️groups/🦀️.rs"]
+pub mod groups;
 #[path = "📏️grids/🦀️.rs"]
 pub mod grids;
 #[path = "🔬️projection/🦀️.rs"]
@@ -83,6 +85,7 @@ pub const STAGES: &[Stage] = &[
     ("energy", energy::emit),
     ("structure", semio_s_artifact_bim_model_modify::standards::v1::subsets::any::io::export::ifc::structure::emit),
     ("options", options::emit),
+    ("groups", groups::emit),
     ("links", semio_s_artifact_bim_model_modify::standards::v1::subsets::any::io::export::ifc::data::emit_links),
     ("connections", semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::walls::connect),
 ];
@@ -107,7 +110,7 @@ pub fn finish(mut export: Export<'_>, model: &ModelSnapshot) -> (Part21Document,
 const IFC_FIELDS: u64 = kinds::LEVELS | kinds::LAYOUTS | kinds::CURTAINS | kinds::FRAMES
     | kinds::RUNS | kinds::RAMP_RUNS | kinds::SOLIDS | kinds::ROOMS | kinds::PLANS
     | kinds::QUANTITIES | kinds::ANNOTATIONS | kinds::ZONES | kinds::COMPONENTS
-    | kinds::MEPS | kinds::ENERGY | kinds::STRUCTURE;
+    | kinds::MEPS | kinds::ENERGY | kinds::STRUCTURE | kinds::VIEWS;
 
 /// 🏗️ Writes the Part-21 document using the inference fields required by its export stages.
 pub fn model_to_part21(schema: Schema, model: &ModelSnapshot) -> Result<(Part21Document, Vec<String>), String> {

@@ -19,6 +19,24 @@ pub mod replace_layer_fill {
     pub mod mutation;
 }
 #[path = "."]
+pub mod replace_text_path {
+    #[path = "🧬️schema/🧬️mutations/🧵️replace-text-path/🔺️diff/🦀️.rs"]
+    pub mod diff;
+    #[path = "🧬️schema/🧬️mutations/🧵️replace-text-path/↩️inverse/🦀️.rs"]
+    pub mod inverse;
+    #[path = "🧬️schema/🧬️mutations/🧵️replace-text-path/🦠️mutation/🦀️.rs"]
+    pub mod mutation;
+}
+#[path = "."]
+pub mod replace_layer_compositing {
+    #[path = "🧬️schema/🧬️mutations/✨️replace-layer-compositing/🔺️diff/🦀️.rs"]
+    pub mod diff;
+    #[path = "🧬️schema/🧬️mutations/✨️replace-layer-compositing/↩️inverse/🦀️.rs"]
+    pub mod inverse;
+    #[path = "🧬️schema/🧬️mutations/✨️replace-layer-compositing/🦠️mutation/🦀️.rs"]
+    pub mod mutation;
+}
+#[path = "."]
 pub mod replace_layer_stroke {
     #[path = "🧬️schema/🧬️mutations/🖊️replace-layer-stroke/🔺️diff/🦀️.rs"]
     pub mod diff;

@@ -1,0 +1,670 @@
+{
+ "cases": [
+  {
+   "name": "list",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "list"
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": true,
+     "value": [
+      {
+       "artifactId": "x",
+       "kind": "k",
+       "name": "X"
+      }
+     ]
+    }
+   ],
+   "calls": [
+    "list"
+   ]
+  },
+  {
+   "name": "list without registry-query",
+   "capabilities": [
+    "artifact-read"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "list"
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": false,
+     "error": {
+      "code": "capability"
+     }
+    }
+   ],
+   "calls": []
+  },
+  {
+   "name": "read without artifact-read",
+   "capabilities": [
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "read",
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "s",
+     "artifactId": "x",
+     "kind": "k",
+     "pin": "live"
+    }
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": false,
+     "error": {
+      "code": "capability"
+     }
+    }
+   ],
+   "calls": []
+  },
+  {
+   "name": "write without artifact-write",
+   "capabilities": [
+    "artifact-read"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "write",
+    "writes": [
+     {
+      "op": "create",
+      "mutationId": "m1",
+      "kind": "k",
+      "name": "A",
+      "inputs": {}
+     }
+    ]
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": false,
+     "error": {
+      "code": "capability"
+     }
+    }
+   ],
+   "calls": []
+  },
+  {
+   "name": "read without a port",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "port": false,
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "read",
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "s",
+     "artifactId": "x",
+     "kind": "k",
+     "pin": "live"
+    }
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": false,
+     "error": {
+      "code": "unavailable"
+     }
+    }
+   ],
+   "calls": []
+  },
+  {
+   "name": "read once",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "read",
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "s",
+     "artifactId": "x",
+     "kind": "k",
+     "pin": "live"
+    }
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": true,
+     "value": {
+      "artifact": {
+       "$schema": "artifact",
+       "spaceId": "s",
+       "artifactId": "x",
+       "kind": "k",
+       "pin": "live"
+      },
+      "revision": "r1",
+      "content": {
+       "n": 1
+      }
+     }
+    }
+   ],
+   "calls": [
+    "read:x",
+    "stop:x"
+   ]
+  },
+  {
+   "name": "watched read answers each change",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "read",
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "s",
+     "artifactId": "x",
+     "kind": "k",
+     "pin": "live"
+    },
+    "watch": true
+   },
+   "changes": [
+    "r2"
+   ],
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": true,
+     "value": {
+      "artifact": {
+       "$schema": "artifact",
+       "spaceId": "s",
+       "artifactId": "x",
+       "kind": "k",
+       "pin": "live"
+      },
+      "revision": "r1",
+      "content": {
+       "n": 1
+      }
+     }
+    },
+    {
+     "requestId": "r1",
+     "ok": true,
+     "value": {
+      "artifact": {
+       "$schema": "artifact",
+       "spaceId": "s",
+       "artifactId": "x",
+       "kind": "k",
+       "pin": "live"
+      },
+      "revision": "r2",
+      "content": {
+       "n": 1
+      }
+     }
+    }
+   ],
+   "calls": [
+    "read:x"
+   ],
+   "watching": 1
+  },
+  {
+   "name": "write is one transaction without what the person may not write",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "write",
+    "writes": [
+     {
+      "op": "create",
+      "mutationId": "m1",
+      "kind": "k",
+      "name": "A",
+      "inputs": {}
+     },
+     {
+      "op": "update",
+      "mutationId": "m2",
+      "artifactId": "locked",
+      "mutation": "set",
+      "inputs": {}
+     }
+    ]
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": true,
+     "value": [
+      {
+       "mutationId": "m1",
+       "artifactId": "new",
+       "revision": "r1"
+      },
+      {
+       "mutationId": "m2",
+       "code": "missing-right"
+      }
+     ]
+    }
+   ],
+   "calls": [
+    "write:m1"
+   ]
+  },
+  {
+   "name": "a failing port is unavailable",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "failing": true,
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "list"
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": false,
+     "error": {
+      "code": "unavailable"
+     }
+    }
+   ],
+   "calls": [
+    "list"
+   ]
+  },
+  {
+   "name": "an unknown operation is not answered",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "delete",
+    "artifactId": "x"
+   },
+   "replies": [],
+   "calls": []
+  },
+  {
+   "name": "an extra member is not answered",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "list",
+    "everything": true
+   },
+   "replies": [],
+   "calls": []
+  },
+  {
+   "name": "a create without a kind is not answered",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "write",
+    "writes": [
+     {
+      "op": "create",
+      "mutationId": "m",
+      "inputs": {}
+     }
+    ]
+   },
+   "replies": [],
+   "calls": []
+  },
+  {
+   "name": "a closed artifact answers with its reason",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "closed": true,
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "read",
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "s",
+     "artifactId": "x",
+     "kind": "k",
+     "pin": "live"
+    }
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": false,
+     "error": {
+      "code": "unavailable",
+      "reason": "closed"
+     }
+    }
+   ],
+   "calls": [
+    "read:x"
+   ]
+  },
+  {
+   "name": "a write reports progress when asked",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "write",
+    "progress": true,
+    "writes": [
+     {
+      "op": "update",
+      "mutationId": "m1",
+      "artifactId": "x",
+      "mutation": "set",
+      "inputs": {
+       "n": 2
+      }
+     }
+    ]
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": true,
+     "progress": {
+      "done": 1,
+      "total": 1
+     }
+    },
+    {
+     "requestId": "r1",
+     "ok": true,
+     "value": [
+      {
+       "mutationId": "m1",
+       "artifactId": "new",
+       "revision": "r1"
+      }
+     ]
+    }
+   ],
+   "calls": [
+    "write:m1"
+   ]
+  },
+  {
+   "name": "cancel of nothing running answers",
+   "capabilities": [
+    "registry-query",
+    "artifact-read",
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r2",
+    "responseAction": "artifactAnswer",
+    "op": "cancel",
+    "cancelId": "r1"
+   },
+   "replies": [
+    {
+     "requestId": "r2",
+     "ok": true,
+     "value": null
+    }
+   ],
+   "calls": []
+  },
+  {
+   "name": "describe an artifact",
+   "capabilities": [
+    "artifact-read"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "describe",
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "s",
+     "artifactId": "x",
+     "kind": "k",
+     "pin": "live"
+    }
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": true,
+     "value": {
+      "kind": "k",
+      "title": "K",
+      "members": [
+       {
+        "name": "n",
+        "type": "number"
+       }
+      ],
+      "initial": [],
+      "mutations": [
+       {
+        "id": "set-n",
+        "label": {
+         "en": "Set N"
+        },
+        "args": [
+         {
+          "id": "n",
+          "label": {
+           "en": "N",
+           "de": "N"
+          },
+          "schema": {
+           "kind": "number"
+          },
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "calls": [
+    "describe:x"
+   ]
+  },
+  {
+   "name": "describe a kind",
+   "capabilities": [
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "describe",
+    "kind": "k"
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": true,
+     "value": {
+      "kind": "k",
+      "title": "K",
+      "members": [
+       {
+        "name": "n",
+        "type": "number"
+       }
+      ],
+      "initial": [],
+      "mutations": [
+       {
+        "id": "set-n",
+        "label": {
+         "en": "Set N"
+        },
+        "args": [
+         {
+          "id": "n",
+          "label": {
+           "en": "N",
+           "de": "N"
+          },
+          "schema": {
+           "kind": "number"
+          },
+          "required": true
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "calls": [
+    "describe:k"
+   ]
+  },
+  {
+   "name": "describing a kind needs the right to create",
+   "capabilities": [
+    "artifact-read"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "describe",
+    "kind": "k"
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": false,
+     "error": {
+      "code": "capability"
+     }
+    }
+   ],
+   "calls": []
+  },
+  {
+   "name": "describing an artifact needs the right to read",
+   "capabilities": [
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "describe",
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "s",
+     "artifactId": "x",
+     "kind": "k",
+     "pin": "live"
+    }
+   },
+   "replies": [
+    {
+     "requestId": "r1",
+     "ok": false,
+     "error": {
+      "code": "capability"
+     }
+    }
+   ],
+   "calls": []
+  },
+  {
+   "name": "describe names exactly one target",
+   "capabilities": [
+    "artifact-read",
+    "artifact-write"
+   ],
+   "request": {
+    "requestId": "r1",
+    "responseAction": "artifactAnswer",
+    "op": "describe",
+    "kind": "k",
+    "artifact": {
+     "$schema": "artifact",
+     "spaceId": "s",
+     "artifactId": "x",
+     "kind": "k",
+     "pin": "live"
+    }
+   },
+   "replies": [],
+   "calls": []
+  },
+  {"name": "kinds answers the kinds that can be created", "capabilities": ["registry-query"], "request": {"requestId": "k", "responseAction": "artifactAnswer", "op": "kinds"}, "replies": [{"requestId": "k", "ok": true, "value": ["s.note.note"]}], "calls": ["kinds"]},
+  {"name": "kinds needs registry-query", "capabilities": ["artifact-write"], "request": {"requestId": "k", "responseAction": "artifactAnswer", "op": "kinds"}, "replies": [{"requestId": "k", "ok": false, "error": {"code": "capability"}}], "calls": []}
+ ]
+}

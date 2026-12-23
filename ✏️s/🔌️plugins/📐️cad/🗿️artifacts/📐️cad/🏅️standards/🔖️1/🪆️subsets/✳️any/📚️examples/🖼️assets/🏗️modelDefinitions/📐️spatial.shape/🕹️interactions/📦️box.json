@@ -2,64 +2,32 @@
   "schema": "spatial.interaction",
   "id": "primitive.box",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Box", "de": "Quader" },
-    "reuse": { "en": "Box", "de": "Quader" }
-  },
+  "label": {"native": {"en": "Box", "de": "Quader"}, "reuse": {"en": "Box", "de": "Quader"}},
   "key": "b",
   "interaction": {
     "spatialGroundPick": true,
     "pickDisabledStates": ["idle", "ready", "committed", "first_corner_length_prompt"],
-    "groundPointerMoveStates": ["first_corner", "first_corner_other_or_length", "diagonal_rubber", "cube_diagonal_rubber", "cube_other_corner", "three_point_edge", "three_point_width", "vertical_width", "center_corner", "cube_center_corner"],
+    "groundPointerMoveStates": [
+      "first_corner",
+      "first_corner_other_or_length",
+      "diagonal_rubber",
+      "cube_diagonal_rubber",
+      "cube_other_corner",
+      "three_point_edge",
+      "three_point_width",
+      "vertical_width",
+      "center_corner",
+      "cube_center_corner"
+    ],
     "heightDragStates": ["first_corner_height"],
     "verticalRodStates": ["vertical_end"],
     "heightConfirmState": "first_corner_height",
     "lengthEntry": [
-      {
-        "state": "first_corner_other_or_length",
-        "anchor": "origin",
-        "field": "corner",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
-      },
-      {
-        "state": "diagonal_rubber",
-        "anchor": "diagA",
-        "field": "corner",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
-      },
-      {
-        "state": "cube_diagonal_rubber",
-        "anchor": "diagA",
-        "field": "corner",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
-      },
-      {
-        "state": "cube_other_corner",
-        "anchor": "origin",
-        "field": "corner",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
-      },
-      {
-        "state": "center_corner",
-        "anchor": "rectCenter",
-        "field": "corner",
-        "control": "stepper",
-        "min": 0,
-        "step": 0.1,
-        "unit": "m"
-      }
+      {"state": "first_corner_other_or_length", "anchor": "origin", "field": "corner", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"},
+      {"state": "diagonal_rubber", "anchor": "diagA", "field": "corner", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"},
+      {"state": "cube_diagonal_rubber", "anchor": "diagA", "field": "corner", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"},
+      {"state": "cube_other_corner", "anchor": "origin", "field": "corner", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"},
+      {"state": "center_corner", "anchor": "rectCenter", "field": "corner", "control": "stepper", "min": 0, "step": 0.1, "unit": "m"}
     ],
     "scalarEntry": [
       {
@@ -76,264 +44,257 @@
       }
     ]
   },
-  "requires": {
-    "kernel": {
-      "operations": ["solid.createBox", "entity.tessellate"]
-    }
-  },
+  "requires": {"kernel": {"operations": ["solid.createBox", "entity.tessellate"]}},
+  "definitions": [
+    {"name": "height", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+    {"name": "origin", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "origin"}]}},
+    {"name": "corner", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "corner"}]}},
+    {"name": "diagA", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "diagA"}]}},
+    {"name": "edgeStart", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "p0"}]}},
+    {"name": "cursor", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+    {"name": "peak", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "peak"}]}},
+    {"name": "yaw", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "yaw"}]}},
+    {"name": "boxMode", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "boxMode"}]}},
+    {"name": "pointerPosition", "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}},
+    {
+      "name": "turn",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "yaw"},
+        "then": {"kind": "definition", "name": "yaw"},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "footprintStart",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [
+            {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "boxMode"}, "right": {"kind": "const", "value": "diagonal"}},
+            {"kind": "not", "arg": {"kind": "definition", "name": "height"}}
+          ]
+        },
+        "then": {"kind": "definition", "name": "diagA"},
+        "else": {"kind": "definition", "name": "origin"}
+      }
+    },
+    {
+      "name": "spanX",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "corner"}, {"kind": "const", "value": 0}]},
+        "right": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "footprintStart"}, {"kind": "const", "value": 0}]}
+      }
+    },
+    {
+      "name": "spanY",
+      "value": {
+        "kind": "binop",
+        "operation": "-",
+        "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "corner"}, {"kind": "const", "value": 1}]},
+        "right": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "footprintStart"}, {"kind": "const", "value": 1}]}
+      }
+    },
+    {"name": "width", "value": {"kind": "abs", "arg": {"kind": "definition", "name": "spanX"}}},
+    {"name": "depth", "value": {"kind": "abs", "arg": {"kind": "definition", "name": "spanY"}}},
+    {
+      "name": "isFlat",
+      "value": {
+        "kind": "any",
+        "args": [
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "width"}, "right": {"kind": "const", "value": 1e-09}},
+          {"kind": "binop", "operation": "<=", "left": {"kind": "definition", "name": "depth"}, "right": {"kind": "const", "value": 1e-09}}
+        ]
+      }
+    },
+    {
+      "name": "widthCorner",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "footprintStart"},
+          {
+            "kind": "call",
+            "function": "rotateZ",
+            "args": [
+              {"kind": "vector", "x": {"kind": "definition", "name": "spanX"}, "y": {"kind": "const", "value": 0}, "z": {"kind": "const", "value": 0}},
+              {"kind": "definition", "name": "turn"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "farCorner",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "footprintStart"},
+          {
+            "kind": "call",
+            "function": "rotateZ",
+            "args": [
+              {"kind": "vector", "x": {"kind": "definition", "name": "spanX"}, "y": {"kind": "definition", "name": "spanY"}, "z": {"kind": "const", "value": 0}},
+              {"kind": "definition", "name": "turn"}
+            ]
+          }
+        ]
+      }
+    },
+    {"name": "isBelow", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "below"}]}},
+    {
+      "name": "rise",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isBelow"},
+        "then": {"kind": "binop", "operation": "-", "left": {"kind": "const", "value": 0}, "right": {"kind": "definition", "name": "height"}},
+        "else": {"kind": "definition", "name": "height"}
+      }
+    },
+    {
+      "name": "drop",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isBelow"},
+        "then": {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "const", "value": 0}, "z": {"kind": "definition", "name": "rise"}},
+        "else": {"kind": "const", "value": [0, 0, 0]}
+      }
+    },
+    {
+      "name": "baseStart",
+      "value": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "origin"}, {"kind": "definition", "name": "drop"}]}
+    },
+    {
+      "name": "baseEnd",
+      "value": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "corner"}, {"kind": "definition", "name": "drop"}]}
+    },
+    {
+      "name": "topCorner",
+      "value": {
+        "kind": "call",
+        "function": "add",
+        "args": [
+          {"kind": "definition", "name": "farCorner"},
+          {"kind": "vector", "x": {"kind": "const", "value": 0}, "y": {"kind": "const", "value": 0}, "z": {"kind": "definition", "name": "rise"}}
+        ]
+      }
+    },
+    {
+      "name": "floorArea",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "width"}, "right": {"kind": "definition", "name": "depth"}}
+    },
+    {
+      "name": "surfaceArea",
+      "value": {
+        "kind": "binop",
+        "operation": "*",
+        "left": {"kind": "const", "value": 2},
+        "right": {
+          "kind": "binop",
+          "operation": "+",
+          "left": {"kind": "definition", "name": "floorArea"},
+          "right": {
+            "kind": "binop",
+            "operation": "*",
+            "left": {"kind": "definition", "name": "height"},
+            "right": {"kind": "binop", "operation": "+", "left": {"kind": "definition", "name": "width"}, "right": {"kind": "definition", "name": "depth"}}
+          }
+        }
+      }
+    },
+    {
+      "name": "volume",
+      "value": {"kind": "binop", "operation": "*", "left": {"kind": "definition", "name": "floorArea"}, "right": {"kind": "definition", "name": "height"}}
+    },
+    {
+      "name": "promptAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "corner"},
+        "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "corner"}, {"kind": "const", "value": [0, 0, 0.6]}]},
+        "else": {"kind": "const", "value": [0, 0, 0.6]}
+      }
+    },
+    {
+      "name": "originPromptAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "origin"},
+        "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "origin"}, {"kind": "const", "value": [0, 0, 0.6]}]},
+        "else": {"kind": "const", "value": [0, 0, 0.6]}
+      }
+    },
+    {
+      "name": "cursorPromptAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "cursor"},
+        "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "cursor"}, {"kind": "const", "value": [0, 0, 0.6]}]},
+        "else": {"kind": "const", "value": [0, 0, 0.6]}
+      }
+    },
+    {
+      "name": "flatHintAnchor",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "isFlat"},
+        "then": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "corner"}, {"kind": "const", "value": [0, 0, 1.1]}]},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "snappedPosition",
+      "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]}
+    },
+    {
+      "name": "pickedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]}},
+        "then": {"kind": "definition", "name": "snappedPosition"},
+        "else": {"kind": "definition", "name": "pointerPosition"}
+      }
+    },
+    {"name": "snapKind", "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}}
+  ],
   "guards": [
     {
       "name": "hasValidBox",
       "expr": {
         "kind": "all",
         "args": [
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "binop",
-            "operation": ">",
-            "left": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
-                }
-              ]
-            },
-            "right": {
-              "kind": "const",
-              "value": 0
-            }
-          },
-          {
-            "kind": "binop",
-            "operation": ">",
-            "left": {
-              "kind": "abs",
-              "arg": {
-                "kind": "binop",
-                "operation": "-",
-                "left": {
-                  "kind": "path",
-                  "root": "context",
-                  "segments": [
-                    {
-                      "kind": "field",
-                      "name": "corner"
-                    },
-                    {
-                      "kind": "index",
-                      "index": 0
-                    }
-                  ]
-                },
-                "right": {
-                  "kind": "path",
-                  "root": "context",
-                  "segments": [
-                    {
-                      "kind": "field",
-                      "name": "origin"
-                    },
-                    {
-                      "kind": "index",
-                      "index": 0
-                    }
-                  ]
-                }
-              }
-            },
-            "right": {
-              "kind": "const",
-              "value": 1e-9
-            }
-          },
-          {
-            "kind": "binop",
-            "operation": ">",
-            "left": {
-              "kind": "abs",
-              "arg": {
-                "kind": "binop",
-                "operation": "-",
-                "left": {
-                  "kind": "path",
-                  "root": "context",
-                  "segments": [
-                    {
-                      "kind": "field",
-                      "name": "corner"
-                    },
-                    {
-                      "kind": "index",
-                      "index": 1
-                    }
-                  ]
-                },
-                "right": {
-                  "kind": "path",
-                  "root": "context",
-                  "segments": [
-                    {
-                      "kind": "field",
-                      "name": "origin"
-                    },
-                    {
-                      "kind": "index",
-                      "index": 1
-                    }
-                  ]
-                }
-              }
-            },
-            "right": {
-              "kind": "const",
-              "value": 1e-9
-            }
-          }
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]}},
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "corner"}]}},
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+          {"kind": "binop", "operation": ">", "left": {"kind": "definition", "name": "height"}, "right": {"kind": "const", "value": 0}},
+          {"kind": "not", "arg": {"kind": "definition", "name": "isFlat"}}
         ]
       }
     },
     {
       "name": "boxModePoint",
-      "expr": {
-        "kind": "binop",
-        "operation": "==",
-        "left": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "boxMode"
-            }
-          ]
-        },
-        "right": {
-          "kind": "const",
-          "value": "point"
-        }
-      }
+      "expr": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "boxMode"}, "right": {"kind": "const", "value": "point"}}
     },
     {
       "name": "boxModeDiagonal",
-      "expr": {
-        "kind": "binop",
-        "operation": "==",
-        "left": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "boxMode"
-            }
-          ]
-        },
-        "right": {
-          "kind": "const",
-          "value": "diagonal"
-        }
-      }
+      "expr": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "boxMode"}, "right": {"kind": "const", "value": "diagonal"}}
     },
     {
       "name": "boxModeThreePoint",
-      "expr": {
-        "kind": "binop",
-        "operation": "==",
-        "left": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "boxMode"
-            }
-          ]
-        },
-        "right": {
-          "kind": "const",
-          "value": "threePoint"
-        }
-      }
+      "expr": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "boxMode"}, "right": {"kind": "const", "value": "threePoint"}}
     },
     {
       "name": "boxModeVertical",
-      "expr": {
-        "kind": "binop",
-        "operation": "==",
-        "left": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "boxMode"
-            }
-          ]
-        },
-        "right": {
-          "kind": "const",
-          "value": "vertical"
-        }
-      }
+      "expr": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "boxMode"}, "right": {"kind": "const", "value": "vertical"}}
     },
     {
       "name": "boxModeCenter",
-      "expr": {
-        "kind": "binop",
-        "operation": "==",
-        "left": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "boxMode"
-            }
-          ]
-        },
-        "right": {
-          "kind": "const",
-          "value": "center"
-        }
-      }
+      "expr": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "boxMode"}, "right": {"kind": "const", "value": "center"}}
     }
   ],
   "machine": {
@@ -348,43 +309,26 @@
               {
                 "target": "first_corner",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": [0, 0, 0]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "const", "value": [0, 0, 0]}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "boxMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "point"
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "boxMode"}]},
+                    "value": {"kind": "const", "value": "point"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "corner"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "yaw"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "diagA"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
                 ]
               }
             ]
@@ -401,24 +345,39 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.next",
+            "transitions": [
+              {
+                "key": "m",
+                "label": {"native": {"en": "Next mode", "de": "Nächster Modus"}, "reuse": {"en": "Next mode", "de": "Nächster Modus"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "boxMode"}]},
                     "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
+                      "kind": "call",
+                      "function": "field",
+                      "args": [
                         {
-                          "kind": "field",
-                          "name": "point"
-                        }
+                          "kind": "const",
+                          "value": {"point": "diagonal", "diagonal": "threePoint", "threePoint": "vertical", "vertical": "center", "center": "point"}
+                        },
+                        {"kind": "definition", "name": "boxMode"}
                       ]
                     }
                   }
@@ -430,27 +389,13 @@
             "event": "mode.point",
             "transitions": [
               {
-                "key": "t",
-                "label": {
-                  "native": { "en": "Point", "de": "Punkt" },
-                  "reuse": { "en": "Point", "de": "Punkt" }
-                },
+                "key": "p",
+                "label": {"native": {"en": "Corner to corner", "de": "Ecke zu Ecke"}, "reuse": {"en": "Corner to corner", "de": "Ecke zu Ecke"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "boxMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "point"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "boxMode"}]},
+                    "value": {"kind": "const", "value": "point"}
                   }
                 ]
               }
@@ -461,26 +406,12 @@
             "transitions": [
               {
                 "key": "d",
-                "label": {
-                  "native": { "en": "Diagonal", "de": "Diagonale" },
-                  "reuse": { "en": "Diagonal", "de": "Diagonale" }
-                },
+                "label": {"native": {"en": "Diagonal", "de": "Diagonale"}, "reuse": {"en": "Diagonal", "de": "Diagonale"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "boxMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "diagonal"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "boxMode"}]},
+                    "value": {"kind": "const", "value": "diagonal"}
                   }
                 ]
               }
@@ -490,27 +421,13 @@
             "event": "mode.threePoint",
             "transitions": [
               {
-                "key": "p",
-                "label": {
-                  "native": { "en": "3Point", "de": "3 Punkte" },
-                  "reuse": { "en": "3Point", "de": "3 Punkte" }
-                },
+                "key": "t",
+                "label": {"native": {"en": "Three points", "de": "Drei Punkte"}, "reuse": {"en": "Three points", "de": "Drei Punkte"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "boxMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "threePoint"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "boxMode"}]},
+                    "value": {"kind": "const", "value": "threePoint"}
                   }
                 ]
               }
@@ -521,26 +438,12 @@
             "transitions": [
               {
                 "key": "v",
-                "label": {
-                  "native": { "en": "Vertical", "de": "Vertikal" },
-                  "reuse": { "en": "Vertical", "de": "Vertikal" }
-                },
+                "label": {"native": {"en": "Height first", "de": "Zuerst Höhe"}, "reuse": {"en": "Height first", "de": "Zuerst Höhe"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "boxMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "vertical"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "boxMode"}]},
+                    "value": {"kind": "const", "value": "vertical"}
                   }
                 ]
               }
@@ -551,26 +454,12 @@
             "transitions": [
               {
                 "key": "e",
-                "label": {
-                  "native": { "en": "Center", "de": "Mittelpunkt" },
-                  "reuse": { "en": "Center", "de": "Mittelpunkt" }
-                },
+                "label": {"native": {"en": "From center", "de": "Aus der Mitte"}, "reuse": {"en": "From center", "de": "Aus der Mitte"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "boxMode"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": "center"
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "boxMode"}]},
+                    "value": {"kind": "const", "value": "center"}
                   }
                 ]
               }
@@ -584,39 +473,17 @@
                 "target": "first_corner_other_or_length",
                 "effects": [
                   {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "origin"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
                   {
-                    "mutation": "clear",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    }
-                  }
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}
                 ]
               },
               {
@@ -624,39 +491,19 @@
                 "target": "diagonal_rubber",
                 "effects": [
                   {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "diagA"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
                   {
-                    "mutation": "clear",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    }
-                  }
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "diagA"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
                 ]
               },
               {
@@ -664,39 +511,17 @@
                 "target": "three_point_edge",
                 "effects": [
                   {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "p0"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
                   {
-                    "mutation": "clear",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    }
-                  }
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "p0"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}
                 ]
               },
               {
@@ -704,44 +529,18 @@
                 "target": "vertical_end",
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "origin"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "origin"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
                   },
-                  {
-                    "mutation": "clear",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "mutation": "action",
-                    "action": "box.initPeakAboveOrigin",
-                    "params": {}
-                  }
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+                  {"mutation": "action", "action": "box.initPeakAboveOrigin", "params": {}}
                 ]
               },
               {
@@ -749,39 +548,17 @@
                 "target": "center_corner",
                 "effects": [
                   {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "rectCenter"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
                   {
-                    "mutation": "clear",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    }
-                  }
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "rectCenter"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}
                 ]
               }
             ]
@@ -789,13 +566,16 @@
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
                 "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
@@ -811,26 +591,15 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "corner"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "corner"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
                   }
                 ]
               }
@@ -843,43 +612,22 @@
                 "target": "first_corner_height",
                 "effects": [
                   {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "corner"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": 0.25
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "corner"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "const", "value": 0.25}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
                 ]
               }
             ]
@@ -887,14 +635,7 @@
           {
             "event": "mode.cube",
             "transitions": [
-              {
-                "target": "cube_other_corner",
-                "key": "u",
-                "label": {
-                  "native": { "en": "Cube", "de": "Würfel" },
-                  "reuse": { "en": "Cube", "de": "Würfel" }
-                }
-              }
+              {"target": "cube_other_corner", "key": "c", "label": {"native": {"en": "Cube", "de": "Würfel"}, "reuse": {"en": "Cube", "de": "Würfel"}}}
             ]
           },
           {
@@ -903,23 +644,23 @@
               {
                 "target": "first_corner_length_prompt",
                 "key": "l",
-                "label": {
-                  "native": { "en": "Length", "de": "Länge" },
-                  "reuse": { "en": "Length", "de": "Länge" }
-                }
+                "label": {"native": {"en": "Type size", "de": "Masse eingeben"}, "reuse": {"en": "Type size", "de": "Masse eingeben"}}
               }
             ]
           },
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "target": "first_corner",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
@@ -934,32 +675,15 @@
               {
                 "target": "first_corner_height",
                 "key": "w",
-                "label": {
-                  "native": { "en": "Apply L×W", "de": "L×B anwenden" },
-                  "reuse": { "en": "Apply L×W", "de": "L×B anwenden" }
-                },
+                "label": {"native": {"en": "Apply L×W", "de": "L×B anwenden"}, "reuse": {"en": "Apply L×W", "de": "L×B anwenden"}},
                 "effects": [
-                  {
-                    "mutation": "action",
-                    "action": "box.cornerFromLengthWidth",
-                    "params": {}
-                  },
+                  {"mutation": "action", "action": "box.cornerFromLengthWidth", "params": {}},
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": 0.25
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "const", "value": 0.25}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
                 ]
               }
             ]
@@ -967,13 +691,16 @@
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "target": "first_corner_other_or_length",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
@@ -989,26 +716,15 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "corner"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "corner"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
                   }
                 ]
               }
@@ -1021,26 +737,18 @@
                 "target": "first_corner_height",
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "box.aabbFromDiagonalCorners",
-                    "params": {}
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
+                  {"mutation": "action", "action": "box.aabbFromDiagonalCorners", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}},
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": 0.25
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "const", "value": 0.25}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
                 ]
               }
             ]
@@ -1050,38 +758,25 @@
             "transitions": [
               {
                 "target": "cube_diagonal_rubber",
-                "key": "u",
-                "label": {
-                  "native": { "en": "Cube", "de": "Würfel" },
-                  "reuse": { "en": "Cube", "de": "Würfel" }
-                },
-                "effects": [
-                  {
-                    "mutation": "clear",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "corner"
-                        }
-                      ]
-                    }
-                  }
-                ]
+                "key": "c",
+                "label": {"native": {"en": "Cube", "de": "Würfel"}, "reuse": {"en": "Cube", "de": "Würfel"}},
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "corner"}]}}]
               }
             ]
           },
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "target": "first_corner",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
@@ -1097,26 +792,15 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "corner"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "corner"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
                   }
                 ]
               }
@@ -1129,15 +813,13 @@
                 "target": "ready",
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "box.aabbFromDiagonalCorners",
-                    "params": {}
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
-                  {
-                    "mutation": "action",
-                    "action": "box.setCubeHeightFromFootprint",
-                    "params": {}
-                  }
+                  {"mutation": "action", "action": "box.aabbFromDiagonalCorners", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}},
+                  {"mutation": "action", "action": "box.setCubeHeightFromFootprint", "params": {}}
                 ]
               }
             ]
@@ -1145,13 +827,16 @@
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "target": "diagonal_rubber",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
@@ -1167,26 +852,15 @@
                 "transient": true,
                 "effects": [
                   {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
                   }
                 ]
               }
@@ -1199,39 +873,17 @@
                 "target": "three_point_width",
                 "effects": [
                   {
-                    "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "p1"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "point"
-                        }
-                      ]
-                    }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
                   {
-                    "mutation": "clear",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    }
-                  }
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "p1"}]},
+                    "value": {"kind": "definition", "name": "pickedPoint"}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}}
                 ]
               }
             ]
@@ -1239,13 +891,16 @@
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "target": "first_corner",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
@@ -1261,10 +916,12 @@
                 "transient": true,
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "box.tripletRubber",
-                    "params": {}
-                  }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "action", "action": "box.tripletRubber", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}}
                 ]
               }
             ]
@@ -1276,26 +933,18 @@
                 "target": "first_corner_height",
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "box.tripletCommit",
-                    "params": {}
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
+                  {"mutation": "action", "action": "box.tripletCommit", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}},
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": 0.25
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "const", "value": 0.25}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
                 ]
               }
             ]
@@ -1303,13 +952,17 @@
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "effects": [{"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "yaw"}]}}],
+                "target": "three_point_edge",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
@@ -1318,43 +971,29 @@
       {
         "name": "vertical_end",
         "on": [
-          {
-            "event": "pointer.move",
-            "transitions": [
-              {
-                "transient": true,
-                "effects": [
-                  {
-                    "mutation": "action",
-                    "action": "box.peakFromOriginZ",
-                    "params": {}
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "event": "pointer.down",
-            "transitions": [
-              {
-                "target": "vertical_width"
-              }
-            ]
-          },
+          {"event": "pointer.move", "transitions": [{"transient": true, "effects": [{"mutation": "action", "action": "box.peakFromOriginZ", "params": {}}]}]},
+          {"event": "pointer.down", "transitions": [{"target": "vertical_width"}]},
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "target": "first_corner",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
-        ]
+        ],
+        "pointerAxis": {
+          "origin": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "origin"}]},
+          "direction": {"kind": "const", "value": [0, 0, 1]}
+        }
       },
       {
         "name": "vertical_width",
@@ -1366,10 +1005,12 @@
                 "transient": true,
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "box.verticalRubberCorner",
-                    "params": {}
-                  }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "action", "action": "box.verticalRubberCorner", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}}
                 ]
               }
             ]
@@ -1381,10 +1022,12 @@
                 "target": "first_corner_height",
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "box.verticalFinalizeFootprint",
-                    "params": {}
-                  }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "action", "action": "box.verticalFinalizeFootprint", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}}
                 ]
               }
             ]
@@ -1392,13 +1035,16 @@
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "target": "vertical_end",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
@@ -1414,10 +1060,12 @@
                 "transient": true,
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "box.rubberCornerFromCenter",
-                    "params": {}
-                  }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "action", "action": "box.rubberCornerFromCenter", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}}
                 ]
               }
             ]
@@ -1429,26 +1077,18 @@
                 "target": "first_corner_height",
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "box.rubberCornerFromCenter",
-                    "params": {}
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
+                  {"mutation": "action", "action": "box.rubberCornerFromCenter", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}},
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": 0.25
-                    }
-                  }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "const", "value": 0.25}
+                  },
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
                 ]
               }
             ]
@@ -1456,26 +1096,22 @@
           {
             "event": "mode.cube",
             "transitions": [
-              {
-                "target": "cube_center_corner",
-                "key": "u",
-                "label": {
-                  "native": { "en": "Cube", "de": "Würfel" },
-                  "reuse": { "en": "Cube", "de": "Würfel" }
-                }
-              }
+              {"target": "cube_center_corner", "key": "c", "label": {"native": {"en": "Cube", "de": "Würfel"}, "reuse": {"en": "Cube", "de": "Würfel"}}}
             ]
           },
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "target": "first_corner",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
@@ -1491,10 +1127,12 @@
                 "transient": true,
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "box.rubberSquareFromCenter",
-                    "params": {}
-                  }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "action", "action": "box.rubberSquareFromCenter", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}}
                 ]
               }
             ]
@@ -1506,15 +1144,13 @@
                 "target": "ready",
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "box.rubberSquareFromCenter",
-                    "params": {}
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
-                  {
-                    "mutation": "action",
-                    "action": "box.setCubeHeightFromFootprint",
-                    "params": {}
-                  }
+                  {"mutation": "action", "action": "box.rubberSquareFromCenter", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}},
+                  {"mutation": "action", "action": "box.setCubeHeightFromFootprint", "params": {}}
                 ]
               }
             ]
@@ -1522,13 +1158,16 @@
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "target": "center_corner",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
@@ -1544,10 +1183,12 @@
                 "transient": true,
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "box.snapSquareFootprint",
-                    "params": {}
-                  }
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
+                  },
+                  {"mutation": "action", "action": "box.snapSquareFootprint", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}}
                 ]
               }
             ]
@@ -1559,15 +1200,13 @@
                 "target": "ready",
                 "effects": [
                   {
-                    "mutation": "action",
-                    "action": "box.snapSquareFootprint",
-                    "params": {}
+                    "mutation": "scene.snap",
+                    "point": {"kind": "definition", "name": "pointerPosition"},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.2}
                   },
-                  {
-                    "mutation": "action",
-                    "action": "box.setCubeHeightFromFootprint",
-                    "params": {}
-                  }
+                  {"mutation": "action", "action": "box.snapSquareFootprint", "params": {"point": {"kind": "definition", "name": "pickedPoint"}}},
+                  {"mutation": "action", "action": "box.setCubeHeightFromFootprint", "params": {}}
                 ]
               }
             ]
@@ -1575,13 +1214,16 @@
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "target": "first_corner_other_or_length",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
@@ -1598,76 +1240,41 @@
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
                     "value": {
                       "kind": "let",
                       "bindings": [
                         {
                           "name": "z0",
-                          "value": {
-                            "kind": "path",
-                            "root": "context",
-                            "segments": [
-                              {
-                                "kind": "field",
-                                "name": "origin"
-                              },
-                              {
-                                "kind": "index",
-                                "index": 2
-                              }
-                            ]
-                          }
+                          "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "origin"}, {"kind": "index", "index": 2}]}
                         },
                         {
                           "name": "z1",
-                          "value": {
-                            "kind": "path",
-                            "root": "event",
-                            "segments": [
-                              {
-                                "kind": "field",
-                                "name": "point"
-                              },
-                              {
-                                "kind": "index",
-                                "index": 2
-                              }
-                            ]
-                          }
+                          "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}, {"kind": "index", "index": 2}]}
                         }
                       ],
                       "in": {
-                        "kind": "binop",
-                        "operation": "+",
-                        "left": {
-                          "kind": "abs",
-                          "arg": {
-                            "kind": "binop",
-                            "operation": "-",
-                            "left": {
-                              "kind": "var",
-                              "name": "z1"
-                            },
-                            "right": {
-                              "kind": "var",
-                              "name": "z0"
-                            }
-                          }
-                        },
-                        "right": {
-                          "kind": "const",
-                          "value": 0.01
-                        }
+                        "kind": "abs",
+                        "arg": {"kind": "binop", "operation": "-", "left": {"kind": "var", "name": "z1"}, "right": {"kind": "var", "name": "z0"}}
                       }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]},
+                    "value": {
+                      "kind": "let",
+                      "bindings": [
+                        {
+                          "name": "z0",
+                          "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "origin"}, {"kind": "index", "index": 2}]}
+                        },
+                        {
+                          "name": "z1",
+                          "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}, {"kind": "index", "index": 2}]}
+                        }
+                      ],
+                      "in": {"kind": "binop", "operation": "<", "left": {"kind": "var", "name": "z1"}, "right": {"kind": "var", "name": "z0"}}
                     }
                   }
                 ]
@@ -1680,30 +1287,23 @@
               {
                 "key": "h",
                 "label": {
-                  "native": { "en": "Apply typed height", "de": "Eingegebene Höhe anwenden" },
-                  "reuse": { "en": "Apply typed height", "de": "Eingegebene Höhe anwenden" }
+                  "native": {"en": "Apply typed height", "de": "Eingegebene Höhe anwenden"},
+                  "reuse": {"en": "Apply typed height", "de": "Eingegebene Höhe anwenden"}
                 },
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "height"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]},
+                    "value": {"kind": "abs", "arg": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]},
                     "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "value"
-                        }
-                      ]
+                      "kind": "binop",
+                      "operation": "<",
+                      "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+                      "right": {"kind": "const", "value": 0}
                     }
                   }
                 ]
@@ -1716,28 +1316,89 @@
               {
                 "target": "ready",
                 "guard": "hasValidBox",
-                "key": "Enter",
-                "label": {
-                  "native": { "en": "Accept height", "de": "Höhe übernehmen" },
-                  "reuse": { "en": "Accept height", "de": "Höhe übernehmen" }
-                }
+                "key": "f",
+                "label": {"native": {"en": "Accept height", "de": "Höhe übernehmen"}, "reuse": {"en": "Accept height", "de": "Höhe übernehmen"}}
               }
             ]
           },
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "target": "diagonal_rubber",
+                "guard": "boxModeDiagonal",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
+                ]
+              },
+              {
+                "target": "center_corner",
+                "guard": "boxModeCenter",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
+                ]
+              },
+              {
+                "target": "three_point_width",
+                "guard": "boxModeThreePoint",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
+                ]
+              },
+              {
+                "target": "vertical_width",
+                "guard": "boxModeVertical",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
+                ]
+              },
+              {
+                "target": "first_corner_other_or_length",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "height"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "below"}]}}
+                ]
               }
             ]
           }
-        ]
+        ],
+        "pointerAxis": {
+          "origin": {
+            "kind": "vector",
+            "x": {
+              "kind": "call",
+              "function": "component",
+              "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "corner"}]}, {"kind": "const", "value": 0}]
+            },
+            "y": {
+              "kind": "call",
+              "function": "component",
+              "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "corner"}]}, {"kind": "const", "value": 1}]
+            },
+            "z": {
+              "kind": "call",
+              "function": "component",
+              "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "origin"}]}, {"kind": "const", "value": 2}]
+            }
+          },
+          "direction": {"kind": "const", "value": [0, 0, 1]}
+        }
       },
       {
         "name": "ready",
@@ -1749,32 +1410,29 @@
                 "target": "committed",
                 "guard": "hasValidBox",
                 "key": "f",
-                "label": {
-                  "native": { "en": "Finalize", "de": "Abschließen" },
-                  "reuse": { "en": "Finalize", "de": "Abschließen" }
-                }
+                "label": {"native": {"en": "Finalize", "de": "Abschließen"}, "reuse": {"en": "Finalize", "de": "Abschließen"}}
               }
             ]
           },
           {
             "event": "cancel",
             "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
               {
-                "target": "idle",
-                "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "target": "first_corner_height",
+                "key": "u",
+                "label": {"native": {"en": "Back one step", "de": "Einen Schritt zurück"}, "reuse": {"en": "Back one step", "de": "Einen Schritt zurück"}}
               }
             ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
@@ -1782,274 +1440,304 @@
       {
         "state": "first_corner",
         "items": [
-          {
-            "kind": "point",
-            "id": "first-cursor",
-            "role": "cursor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          },
+          {"kind": "point", "id": "first-cursor", "role": "cursor", "position": {"kind": "definition", "name": "cursor"}},
           {
             "kind": "label",
-            "id": "hint-first",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Choose mode (panel), then click construction plane (XY @ Z=0)", "de": "Modus wählen (Panel), dann Konstruktionsebene anklicken (XY bei Z=0)" },
-              "reuse": { "en": "Choose mode (panel), then click construction plane (XY @ Z=0)", "de": "Modus wählen (Panel), dann Konstruktionsebene anklicken (XY bei Z=0)" }
+              "native": {
+                "en": "Click the first corner. P corner to corner, D diagonal, T three points, V height first, E from center, M next",
+                "de": "Erste Ecke anklicken. P Ecke zu Ecke, D diagonal, T drei Punkte, V zuerst Höhe, E aus der Mitte, M weiter"
+              },
+              "reuse": {
+                "en": "Click the first corner. P corner to corner, D diagonal, T three points, V height first, E from center, M next",
+                "de": "Erste Ecke anklicken. P Ecke zu Ecke, D diagonal, T drei Punkte, V zuerst Höhe, E aus der Mitte, M weiter"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.45]
-            }
-          }
+            "position": {"kind": "definition", "name": "cursorPromptAnchor"}
+          },
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}}
         ]
       },
       {
         "state": "first_corner_other_or_length",
         "items": [
-          {
-            "kind": "point",
-            "id": "origin-marker",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
-            }
-          },
+          {"kind": "point", "id": "origin-marker", "role": "anchor", "position": {"kind": "definition", "name": "origin"}},
           {
             "kind": "box-preview",
             "id": "preview",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
+            "cornerA": {"kind": "definition", "name": "origin"},
+            "cornerB": {"kind": "definition", "name": "corner"},
+            "height": {"kind": "const", "value": 0.01},
+            "yaw": {"kind": "definition", "name": "yaw"}
+          },
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Click the opposite corner, type the size (L) or make a cube (C)",
+                "de": "Gegenüberliegende Ecke anklicken, Masse eingeben (L) oder Würfel wählen (C)"
+              },
+              "reuse": {
+                "en": "Click the opposite corner, type the size (L) or make a cube (C)",
+                "de": "Gegenüberliegende Ecke anklicken, Masse eingeben (L) oder Würfel wählen (C)"
+              }
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "origin"},
+            "to": {"kind": "definition", "name": "widthCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "depth",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "widthCorner"},
+            "to": {"kind": "definition", "name": "farCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "flat",
+            "role": "hint",
+            "tone": {"kind": "const", "value": "warning"},
+            "text": {
+              "native": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"},
+              "reuse": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"}
             },
-            "height": {
-              "kind": "const",
-              "value": 0.01
-            },
-            "yaw": {
-              "kind": "path",
-              "root": "context",
-              "segments": [{ "kind": "field", "name": "yaw" }]
-            }
-          }
+            "position": {"kind": "definition", "name": "flatHintAnchor"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "area",
+                "label": {"native": {"en": "Base area", "de": "Grundfläche"}, "reuse": {"en": "Base area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "floorArea"},
+                "quantity": "area"
+              }
+            ]
+          },
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}}
         ]
       },
       {
         "state": "first_corner_length_prompt",
         "items": [
+          {"kind": "point", "id": "origin-marker", "role": "anchor", "position": {"kind": "definition", "name": "origin"}},
           {
             "kind": "label",
-            "id": "hint-lw",
+            "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Send set.footprint {length,width} from host (numeric L/W along +X,+Y)", "de": "set.footprint {length,width} vom Host senden (numerische L/B entlang +X,+Y)" },
-              "reuse": { "en": "Send set.footprint {length,width} from host (numeric L/W along +X,+Y)", "de": "set.footprint {length,width} vom Host senden (numerische L/B entlang +X,+Y)" }
+              "native": {"en": "Enter length (X) and width (Y) of the footprint", "de": "Länge (X) und Breite (Y) der Grundfläche eingeben"},
+              "reuse": {"en": "Enter length (X) and width (Y) of the footprint", "de": "Länge (X) und Breite (Y) der Grundfläche eingeben"}
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          },
-          {
-            "kind": "point",
-            "id": "origin-marker",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
-            }
+            "position": {"kind": "definition", "name": "originPromptAnchor"}
           }
         ]
       },
       {
         "state": "diagonal_rubber",
         "items": [
-          {
-            "kind": "point",
-            "id": "diag-a",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "diagA"
-                }
-              ]
-            }
-          },
+          {"kind": "point", "id": "diag-a", "role": "anchor", "position": {"kind": "definition", "name": "diagA"}},
           {
             "kind": "box-preview",
             "id": "preview",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "diagA"
-                }
-              ]
+            "cornerA": {"kind": "definition", "name": "diagA"},
+            "cornerB": {"kind": "definition", "name": "corner"},
+            "height": {"kind": "const", "value": 0.01},
+            "yaw": {"kind": "definition", "name": "yaw"}
+          },
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click the opposite corner of the diagonal (C: cube)", "de": "Gegenüberliegende Ecke der Diagonale anklicken (C: Würfel)"},
+              "reuse": {"en": "Click the opposite corner of the diagonal (C: cube)", "de": "Gegenüberliegende Ecke der Diagonale anklicken (C: Würfel)"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "footprintStart"},
+            "to": {"kind": "definition", "name": "widthCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "depth",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "widthCorner"},
+            "to": {"kind": "definition", "name": "farCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "flat",
+            "role": "hint",
+            "tone": {"kind": "const", "value": "warning"},
+            "text": {
+              "native": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"},
+              "reuse": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"}
             },
-            "height": {
-              "kind": "const",
-              "value": 0.01
-            },
-            "yaw": {
-              "kind": "path",
-              "root": "context",
-              "segments": [{ "kind": "field", "name": "yaw" }]
-            }
-          }
+            "position": {"kind": "definition", "name": "flatHintAnchor"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "area",
+                "label": {"native": {"en": "Base area", "de": "Grundfläche"}, "reuse": {"en": "Base area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "floorArea"},
+                "quantity": "area"
+              }
+            ]
+          },
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}}
         ]
       },
       {
         "state": "cube_diagonal_rubber",
         "items": [
-          {
-            "kind": "point",
-            "id": "diag-a",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "diagA"
-                }
-              ]
-            }
-          },
+          {"kind": "point", "id": "diag-a", "role": "anchor", "position": {"kind": "definition", "name": "diagA"}},
           {
             "kind": "box-preview",
             "id": "preview",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "diagA"
-                }
-              ]
+            "cornerA": {"kind": "definition", "name": "diagA"},
+            "cornerB": {"kind": "definition", "name": "corner"},
+            "height": {"kind": "const", "value": 0.01},
+            "yaw": {"kind": "definition", "name": "yaw"}
+          },
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click the opposite corner of the cube", "de": "Gegenüberliegende Ecke des Würfels anklicken"},
+              "reuse": {"en": "Click the opposite corner of the cube", "de": "Gegenüberliegende Ecke des Würfels anklicken"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "footprintStart"},
+            "to": {"kind": "definition", "name": "widthCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "depth",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "widthCorner"},
+            "to": {"kind": "definition", "name": "farCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "flat",
+            "role": "hint",
+            "tone": {"kind": "const", "value": "warning"},
+            "text": {
+              "native": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"},
+              "reuse": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"}
             },
-            "height": {
-              "kind": "const",
-              "value": 0.01
-            },
-            "yaw": {
-              "kind": "path",
-              "root": "context",
-              "segments": [{ "kind": "field", "name": "yaw" }]
-            }
-          }
+            "position": {"kind": "definition", "name": "flatHintAnchor"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "area",
+                "label": {"native": {"en": "Base area", "de": "Grundfläche"}, "reuse": {"en": "Base area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "floorArea"},
+                "quantity": "area"
+              }
+            ]
+          },
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}}
         ]
       },
       {
         "state": "three_point_edge",
         "items": [
-          {
-            "kind": "point",
-            "id": "p0-mark",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "p0"
-                }
-              ]
-            }
-          },
+          {"kind": "point", "id": "p0-mark", "role": "anchor", "position": {"kind": "definition", "name": "edgeStart"}},
           {
             "kind": "segment",
             "id": "edge-rubber",
-            "role": "preview",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "p0"
-                }
-              ]
+            "role": "guide",
+            "from": {"kind": "definition", "name": "edgeStart"},
+            "to": {"kind": "definition", "name": "cursor"}
+          },
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click the end of the first edge", "de": "Ende der ersten Kante anklicken"},
+              "reuse": {"en": "Click the end of the first edge", "de": "Ende der ersten Kante anklicken"}
             },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "cursor"
-                }
-              ]
-            }
-          }
+            "position": {"kind": "definition", "name": "cursorPromptAnchor"}
+          },
+          {
+            "kind": "dimension",
+            "id": "edge",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "edgeStart"},
+            "to": {"kind": "definition", "name": "cursor"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "angle",
+            "id": "angle",
+            "role": "measure",
+            "center": {"kind": "definition", "name": "edgeStart"},
+            "from": {"kind": "call", "function": "add", "args": [{"kind": "definition", "name": "edgeStart"}, {"kind": "const", "value": [1, 0, 0]}]},
+            "to": {"kind": "definition", "name": "cursor"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "edge",
+                "label": {"native": {"en": "First edge", "de": "Erste Kante"}, "reuse": {"en": "First edge", "de": "Erste Kante"}},
+                "value": {
+                  "kind": "call",
+                  "function": "distance",
+                  "args": [{"kind": "definition", "name": "edgeStart"}, {"kind": "definition", "name": "cursor"}]
+                },
+                "quantity": "length"
+              }
+            ]
+          },
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}}
         ]
       },
       {
@@ -2059,135 +1747,176 @@
             "kind": "box-preview",
             "id": "preview",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
+            "cornerA": {"kind": "definition", "name": "origin"},
+            "cornerB": {"kind": "definition", "name": "corner"},
+            "height": {"kind": "const", "value": 0.01},
+            "yaw": {"kind": "definition", "name": "yaw"}
+          },
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click to set the width beside the first edge", "de": "Breite neben der ersten Kante anklicken"},
+              "reuse": {"en": "Click to set the width beside the first edge", "de": "Breite neben der ersten Kante anklicken"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "origin"},
+            "to": {"kind": "definition", "name": "widthCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "depth",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "widthCorner"},
+            "to": {"kind": "definition", "name": "farCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "flat",
+            "role": "hint",
+            "tone": {"kind": "const", "value": "warning"},
+            "text": {
+              "native": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"},
+              "reuse": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"}
             },
-            "height": {
-              "kind": "const",
-              "value": 0.01
-            },
-            "yaw": {
-              "kind": "path",
-              "root": "context",
-              "segments": [{ "kind": "field", "name": "yaw" }]
-            }
-          }
+            "position": {"kind": "definition", "name": "flatHintAnchor"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "area",
+                "label": {"native": {"en": "Base area", "de": "Grundfläche"}, "reuse": {"en": "Base area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "floorArea"},
+                "quantity": "area"
+              }
+            ]
+          },
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}}
         ]
       },
       {
         "state": "vertical_end",
         "items": [
+          {"kind": "point", "id": "origin-marker", "role": "anchor", "position": {"kind": "definition", "name": "origin"}},
+          {"kind": "segment", "id": "z-peek", "role": "handle", "from": {"kind": "definition", "name": "origin"}, "to": {"kind": "definition", "name": "peak"}},
           {
-            "kind": "point",
-            "id": "origin-marker",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
-            }
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Move up or down and click to set the height", "de": "Nach oben oder unten ziehen und Höhe anklicken"},
+              "reuse": {"en": "Move up or down and click to set the height", "de": "Nach oben oder unten ziehen und Höhe anklicken"}
+            },
+            "position": {"kind": "definition", "name": "originPromptAnchor"}
           },
           {
-            "kind": "segment",
-            "id": "z-peek",
-            "role": "handle",
-            "from": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
-            },
-            "to": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "peak"
-                }
-              ]
-            }
+            "kind": "dimension",
+            "id": "height",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "origin"},
+            "to": {"kind": "definition", "name": "peak"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "height",
+                "label": {"native": {"en": "Height", "de": "Höhe"}, "reuse": {"en": "Height", "de": "Höhe"}},
+                "value": {
+                  "kind": "abs",
+                  "arg": {
+                    "kind": "binop",
+                    "operation": "-",
+                    "left": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "peak"}, {"kind": "const", "value": 2}]},
+                    "right": {"kind": "call", "function": "component", "args": [{"kind": "definition", "name": "origin"}, {"kind": "const", "value": 2}]}
+                  }
+                },
+                "quantity": "length"
+              }
+            ]
           }
         ]
       },
       {
         "state": "vertical_width",
         "items": [
-          {
-            "kind": "point",
-            "id": "origin-marker",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
-            }
-          },
+          {"kind": "point", "id": "origin-marker", "role": "anchor", "position": {"kind": "definition", "name": "origin"}},
           {
             "kind": "box-preview",
             "id": "preview",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
+            "cornerA": {"kind": "definition", "name": "origin"},
+            "cornerB": {"kind": "definition", "name": "corner"},
+            "height": {"kind": "const", "value": 0.01},
+            "yaw": {"kind": "definition", "name": "yaw"}
+          },
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click the opposite corner of the base", "de": "Gegenüberliegende Ecke der Grundfläche anklicken"},
+              "reuse": {"en": "Click the opposite corner of the base", "de": "Gegenüberliegende Ecke der Grundfläche anklicken"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "origin"},
+            "to": {"kind": "definition", "name": "widthCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "depth",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "widthCorner"},
+            "to": {"kind": "definition", "name": "farCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "flat",
+            "role": "hint",
+            "tone": {"kind": "const", "value": "warning"},
+            "text": {
+              "native": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"},
+              "reuse": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"}
             },
-            "height": {
-              "kind": "const",
-              "value": 0.01
-            },
-            "yaw": {
-              "kind": "path",
-              "root": "context",
-              "segments": [{ "kind": "field", "name": "yaw" }]
-            }
-          }
+            "position": {"kind": "definition", "name": "flatHintAnchor"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "area",
+                "label": {"native": {"en": "Base area", "de": "Grundfläche"}, "reuse": {"en": "Base area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "floorArea"},
+                "quantity": "area"
+              }
+            ]
+          },
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}}
         ]
       },
       {
@@ -2197,51 +1926,69 @@
             "kind": "point",
             "id": "center-mark",
             "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "rectCenter"
-                }
-              ]
-            }
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rectCenter"}]}
           },
           {
             "kind": "box-preview",
             "id": "preview",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
+            "cornerA": {"kind": "definition", "name": "origin"},
+            "cornerB": {"kind": "definition", "name": "corner"},
+            "height": {"kind": "const", "value": 0.01},
+            "yaw": {"kind": "definition", "name": "yaw"}
+          },
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click a corner measured from the center (C: cube)", "de": "Ecke von der Mitte aus anklicken (C: Würfel)"},
+              "reuse": {"en": "Click a corner measured from the center (C: cube)", "de": "Ecke von der Mitte aus anklicken (C: Würfel)"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "origin"},
+            "to": {"kind": "definition", "name": "widthCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "depth",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "widthCorner"},
+            "to": {"kind": "definition", "name": "farCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "flat",
+            "role": "hint",
+            "tone": {"kind": "const", "value": "warning"},
+            "text": {
+              "native": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"},
+              "reuse": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"}
             },
-            "height": {
-              "kind": "const",
-              "value": 0.01
-            },
-            "yaw": {
-              "kind": "path",
-              "root": "context",
-              "segments": [{ "kind": "field", "name": "yaw" }]
-            }
-          }
+            "position": {"kind": "definition", "name": "flatHintAnchor"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "area",
+                "label": {"native": {"en": "Base area", "de": "Grundfläche"}, "reuse": {"en": "Base area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "floorArea"},
+                "quantity": "area"
+              }
+            ]
+          },
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}}
         ]
       },
       {
@@ -2251,178 +1998,228 @@
             "kind": "point",
             "id": "center-mark",
             "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "rectCenter"
-                }
-              ]
-            }
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "rectCenter"}]}
           },
           {
             "kind": "box-preview",
             "id": "preview",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
+            "cornerA": {"kind": "definition", "name": "origin"},
+            "cornerB": {"kind": "definition", "name": "corner"},
+            "height": {"kind": "const", "value": 0.01},
+            "yaw": {"kind": "definition", "name": "yaw"}
+          },
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click a corner of the centered cube", "de": "Ecke des zentrierten Würfels anklicken"},
+              "reuse": {"en": "Click a corner of the centered cube", "de": "Ecke des zentrierten Würfels anklicken"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "origin"},
+            "to": {"kind": "definition", "name": "widthCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "depth",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "widthCorner"},
+            "to": {"kind": "definition", "name": "farCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "flat",
+            "role": "hint",
+            "tone": {"kind": "const", "value": "warning"},
+            "text": {
+              "native": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"},
+              "reuse": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"}
             },
-            "height": {
-              "kind": "const",
-              "value": 0.01
-            },
-            "yaw": {
-              "kind": "path",
-              "root": "context",
-              "segments": [{ "kind": "field", "name": "yaw" }]
-            }
-          }
+            "position": {"kind": "definition", "name": "flatHintAnchor"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "area",
+                "label": {"native": {"en": "Base area", "de": "Grundfläche"}, "reuse": {"en": "Base area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "floorArea"},
+                "quantity": "area"
+              }
+            ]
+          },
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}}
         ]
       },
       {
         "state": "cube_other_corner",
         "items": [
-          {
-            "kind": "point",
-            "id": "origin-marker",
-            "role": "anchor",
-            "position": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
-            }
-          },
+          {"kind": "point", "id": "origin-marker", "role": "anchor", "position": {"kind": "definition", "name": "origin"}},
           {
             "kind": "box-preview",
             "id": "preview",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
+            "cornerA": {"kind": "definition", "name": "origin"},
+            "cornerB": {"kind": "definition", "name": "corner"},
+            "height": {"kind": "const", "value": 0.01},
+            "yaw": {"kind": "definition", "name": "yaw"}
+          },
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Click to size the cube", "de": "Klicken, um die Würfelgrösse zu setzen"},
+              "reuse": {"en": "Click to size the cube", "de": "Klicken, um die Würfelgrösse zu setzen"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "origin"},
+            "to": {"kind": "definition", "name": "widthCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "depth",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "widthCorner"},
+            "to": {"kind": "definition", "name": "farCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "flat",
+            "role": "hint",
+            "tone": {"kind": "const", "value": "warning"},
+            "text": {
+              "native": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"},
+              "reuse": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"}
             },
-            "height": {
-              "kind": "const",
-              "value": 0.01
-            },
-            "yaw": {
-              "kind": "path",
-              "root": "context",
-              "segments": [{ "kind": "field", "name": "yaw" }]
-            }
-          }
+            "position": {"kind": "definition", "name": "flatHintAnchor"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "area",
+                "label": {"native": {"en": "Base area", "de": "Grundfläche"}, "reuse": {"en": "Base area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "floorArea"},
+                "quantity": "area"
+              }
+            ]
+          },
+          {"kind": "snap", "id": "snap", "position": {"kind": "definition", "name": "snappedPosition"}, "snapKind": {"kind": "definition", "name": "snapKind"}}
         ]
       },
       {
         "state": "first_corner_height",
         "items": [
           {
-            "kind": "label",
-            "id": "hint-height",
-            "role": "prompt",
-            "text": {
-              "native": { "en": "Height (Z): drag teal wall, Apply height, click plane, or Accept", "de": "Höhe (Z): türkise Wand ziehen, Höhe übernehmen, Ebene anklicken oder bestätigen" },
-              "reuse": { "en": "Height (Z): drag teal wall, Apply height, click plane, or Accept", "de": "Höhe (Z): türkise Wand ziehen, Höhe übernehmen, Ebene anklicken oder bestätigen" }
-            },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
-          },
-          {
             "kind": "box-preview",
             "id": "preview",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
+            "cornerA": {"kind": "definition", "name": "baseStart"},
+            "cornerB": {"kind": "definition", "name": "baseEnd"},
+            "height": {"kind": "definition", "name": "height"},
+            "yaw": {"kind": "definition", "name": "yaw"}
+          },
+          {"kind": "linear-handle", "id": "height-handle", "role": "handle", "axis": [0, 0, 1], "origin": {"kind": "definition", "name": "corner"}},
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Drag or type the height (H), then press Enter", "de": "Höhe ziehen oder eingeben (H), dann Enter drücken"},
+              "reuse": {"en": "Drag or type the height (H), then press Enter", "de": "Höhe ziehen oder eingeben (H), dann Enter drücken"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
-            },
-            "height": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
-                }
-              ]
-            },
-            "yaw": {
-              "kind": "path",
-              "root": "context",
-              "segments": [{ "kind": "field", "name": "yaw" }]
-            }
+            "position": {"kind": "definition", "name": "promptAnchor"}
           },
           {
-            "kind": "linear-handle",
-            "id": "height-handle",
-            "role": "handle",
-            "axis": [0, 0, 1],
-            "origin": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
-            }
+            "kind": "dimension",
+            "id": "width",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "origin"},
+            "to": {"kind": "definition", "name": "widthCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "depth",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "widthCorner"},
+            "to": {"kind": "definition", "name": "farCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "height",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "farCorner"},
+            "to": {"kind": "definition", "name": "topCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "flat",
+            "role": "hint",
+            "tone": {"kind": "const", "value": "warning"},
+            "text": {
+              "native": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"},
+              "reuse": {"en": "Width and depth must both be greater than zero", "de": "Breite und Tiefe müssen grösser als null sein"}
+            },
+            "position": {"kind": "definition", "name": "flatHintAnchor"}
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "area",
+                "label": {"native": {"en": "Base area", "de": "Grundfläche"}, "reuse": {"en": "Base area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "floorArea"},
+                "quantity": "area"
+              },
+              {
+                "id": "height",
+                "label": {"native": {"en": "Height", "de": "Höhe"}, "reuse": {"en": "Height", "de": "Höhe"}},
+                "value": {"kind": "definition", "name": "height"},
+                "quantity": "length"
+              },
+              {
+                "id": "volume",
+                "label": {"native": {"en": "Volume", "de": "Volumen"}, "reuse": {"en": "Volume", "de": "Volumen"}},
+                "value": {"kind": "definition", "name": "volume"},
+                "quantity": "volume"
+              },
+              {
+                "id": "surface",
+                "label": {"native": {"en": "Surface area", "de": "Oberfläche"}, "reuse": {"en": "Surface area", "de": "Oberfläche"}},
+                "value": {"kind": "definition", "name": "surfaceArea"},
+                "quantity": "area"
+              }
+            ]
           }
         ]
       },
@@ -2433,41 +2230,77 @@
             "kind": "box-preview",
             "id": "preview",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
+            "cornerA": {"kind": "definition", "name": "baseStart"},
+            "cornerB": {"kind": "definition", "name": "baseEnd"},
+            "height": {"kind": "definition", "name": "height"},
+            "yaw": {"kind": "definition", "name": "yaw"}
+          },
+          {
+            "kind": "label",
+            "id": "prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Box ready. Press F to create it", "de": "Quader bereit. F drücken, um ihn zu erstellen"},
+              "reuse": {"en": "Box ready. Press F to create it", "de": "Quader bereit. F drücken, um ihn zu erstellen"}
             },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
-            },
-            "height": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
-                }
-              ]
-            },
-            "yaw": {
-              "kind": "path",
-              "root": "context",
-              "segments": [{ "kind": "field", "name": "yaw" }]
-            }
+            "position": {"kind": "definition", "name": "promptAnchor"}
+          },
+          {
+            "kind": "dimension",
+            "id": "width",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "origin"},
+            "to": {"kind": "definition", "name": "widthCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "depth",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "widthCorner"},
+            "to": {"kind": "definition", "name": "farCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "dimension",
+            "id": "height",
+            "role": "measure",
+            "from": {"kind": "definition", "name": "farCorner"},
+            "to": {"kind": "definition", "name": "topCorner"},
+            "offset": {"kind": "const", "value": 0.3},
+            "quantity": "length"
+          },
+          {
+            "kind": "readout",
+            "id": "info",
+            "rows": [
+              {
+                "id": "area",
+                "label": {"native": {"en": "Base area", "de": "Grundfläche"}, "reuse": {"en": "Base area", "de": "Grundfläche"}},
+                "value": {"kind": "definition", "name": "floorArea"},
+                "quantity": "area"
+              },
+              {
+                "id": "height",
+                "label": {"native": {"en": "Height", "de": "Höhe"}, "reuse": {"en": "Height", "de": "Höhe"}},
+                "value": {"kind": "definition", "name": "height"},
+                "quantity": "length"
+              },
+              {
+                "id": "volume",
+                "label": {"native": {"en": "Volume", "de": "Volumen"}, "reuse": {"en": "Volume", "de": "Volumen"}},
+                "value": {"kind": "definition", "name": "volume"},
+                "quantity": "volume"
+              },
+              {
+                "id": "surface",
+                "label": {"native": {"en": "Surface area", "de": "Oberfläche"}, "reuse": {"en": "Surface area", "de": "Oberfläche"}},
+                "value": {"kind": "definition", "name": "surfaceArea"},
+                "quantity": "area"
+              }
+            ]
           }
         ]
       },
@@ -2478,41 +2311,10 @@
             "kind": "box-preview",
             "id": "preview-committed",
             "role": "preview",
-            "cornerA": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "origin"
-                }
-              ]
-            },
-            "cornerB": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "corner"
-                }
-              ]
-            },
-            "height": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "height"
-                }
-              ]
-            },
-            "yaw": {
-              "kind": "path",
-              "root": "context",
-              "segments": [{ "kind": "field", "name": "yaw" }]
-            }
+            "cornerA": {"kind": "definition", "name": "baseStart"},
+            "cornerB": {"kind": "definition", "name": "baseEnd"},
+            "height": {"kind": "definition", "name": "height"},
+            "yaw": {"kind": "definition", "name": "yaw"}
           }
         ]
       }
@@ -2525,50 +2327,12 @@
       "kind": "action",
       "action": "primitive.createBoxFromCorners",
       "params": {
-        "cornerA": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "origin"
-            }
-          ]
-        },
-        "cornerB": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "corner"
-            }
-          ]
-        },
-        "height": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "height"
-            }
-          ]
-        },
-        "yaw": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "yaw"
-            }
-          ]
-        }
+        "cornerA": {"kind": "definition", "name": "baseStart"},
+        "cornerB": {"kind": "definition", "name": "baseEnd"},
+        "height": {"kind": "definition", "name": "height"},
+        "yaw": {"kind": "definition", "name": "yaw"}
       }
     }
   },
-  "produces": {
-    "typology": "spatial.shape.primitive.box"
-  }
+  "produces": {"typology": "spatial.shape.primitive.box"}
 }

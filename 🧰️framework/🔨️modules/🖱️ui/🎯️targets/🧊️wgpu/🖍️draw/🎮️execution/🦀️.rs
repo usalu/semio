@@ -42,6 +42,10 @@ mod prepared_upload_and_present_steps;
 #[path = "🖍️draw-scalar-encoding-and-raster-delegates/🦀️.rs"]
 mod draw_scalar_encoding_and_raster_delegates;
 
+#[path = "🫥️scope-compositing/🦀️.rs"]
+mod scope_compositing;
+use scope_compositing::ScopeCompositor;
+
 #[path = "📤️readback/🦀️.rs"]
 mod readback;
 pub use readback::PreparedGpuReadback;

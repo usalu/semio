@@ -117,6 +117,7 @@ impl PartialEq for Frame {
             (Self::Rect { locked: al, visible: av, fill: af, stroke: ast, .. }, Self::Rect { locked: bl, visible: bv, fill: bf, stroke: bst, .. }) => al == bl && av == bv && equal_color(af, bf) && equal_color(ast, bst),
             (Self::Text { locked: al, visible: av, story_id: asid, thread_next: an, columns: ac, inset: ai, wrap_mode: aw, .. }, Self::Text { locked: bl, visible: bv, story_id: bsid, thread_next: bn, columns: bc, inset: bi, wrap_mode: bw, .. }) => al == bl && av == bv && asid == bsid && an == bn && ac == bc && ai == bi && aw == bw,
             (Self::Image { locked: al, visible: av, link_id: aid, .. }, Self::Image { locked: bl, visible: bv, link_id: bid, .. }) => al == bl && av == bv && aid == bid,
+            (Self::Card { locked: al, visible: av, card_kind: ak, content: ac, link_id: aid, .. }, Self::Card { locked: bl, visible: bv, card_kind: bk, content: bc, link_id: bid, .. }) => al == bl && av == bv && ak == bk && ac == bc && aid == bid,
             _ => false,
         }
     }

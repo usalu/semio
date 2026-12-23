@@ -1,0 +1,82 @@
+{
+  "controlIds": [
+    { "action": "zoomIn", "args": null, "expected": "zoomIn" },
+    { "action": "editSelection", "args": { "operation": "group" }, "expected": "editSelection:operation=group" },
+    { "action": "paste", "args": { "position": [0, 0, 0], "anchor": "original" }, "expected": "paste:anchor=original" }
+  ],
+  "chords": [
+    { "chord": "mod+shift+Z", "apple": true, "expected": "meta+shift+z" },
+    { "chord": "shift+mod+z", "apple": false, "expected": "ctrl+shift+z" },
+    { "chord": "mod+up", "apple": false, "expected": "ctrl+arrowup" },
+    { "chord": "option+mod+v", "apple": true, "expected": "alt+meta+v" }
+  ],
+  "overview": {
+    "rows": [
+      { "controlId": "zoomIn", "en": "Zoom in", "de": "Vergrößern", "keys": "mod+=", "topic": "view" },
+      { "controlId": "pen", "en": "Pen", "de": "Stift", "keys": "p", "topic": "tools" },
+      { "controlId": "group", "en": "Group", "de": "Gruppieren", "keys": "mod+g", "topic": "edit" }
+    ],
+    "cases": [
+      { "query": "", "locale": "en", "expected": [["tools", ["pen"]], ["edit", ["group"]], ["view", ["zoomIn"]]] },
+      { "query": "grupp", "locale": "de", "expected": [["edit", ["group"]]] },
+      { "query": "mod+=", "locale": "en", "expected": [["view", ["zoomIn"]]] },
+      { "query": "stift", "locale": "en", "expected": [] }
+    ]
+  },
+  "conflicts": [
+    {
+      "name": "two app controls on one chord",
+      "apple": false,
+      "rows": [
+        { "controlId": "a", "keys": "mod+k", "scope": "app" },
+        { "controlId": "b", "keys": "ctrl+k", "scope": "app" }
+      ],
+      "expected": [{ "chord": "ctrl+k", "first": "a", "second": "b" }]
+    },
+    {
+      "name": "an accelerator the shell keeps",
+      "apple": true,
+      "rows": [
+        { "controlId": "ui.search.toggle", "keys": "mod+p", "scope": "shell" },
+        { "controlId": "print", "keys": "meta+p", "scope": "app" }
+      ],
+      "expected": [{ "chord": "meta+p", "first": "print", "second": "ui.search.toggle" }]
+    },
+    {
+      "name": "a shell control that yields",
+      "apple": false,
+      "rows": [
+        { "controlId": "ui.nav.back", "keys": "mod+[", "scope": "shell", "yields": true },
+        { "controlId": "sendBackward", "keys": "mod+[", "scope": "app" }
+      ],
+      "expected": []
+    },
+    {
+      "name": "a bare key is shared with the shell by context",
+      "apple": false,
+      "rows": [
+        { "controlId": "ui.dialog.cancel", "keys": "escape", "scope": "shell" },
+        { "controlId": "canvasEscape", "keys": "escape", "scope": "app" }
+      ],
+      "expected": []
+    },
+    {
+      "name": "one letter in two window kinds",
+      "apple": false,
+      "rows": [
+        { "controlId": "pen", "keys": "p", "scope": "app", "contexts": ["window:canvas"] },
+        { "controlId": "paint", "keys": "p", "scope": "app", "contexts": ["window:swatches"] }
+      ],
+      "expected": []
+    },
+    {
+      "name": "one letter twice in one window kind",
+      "apple": false,
+      "rows": [
+        { "controlId": "pen", "keys": "p", "scope": "app", "contexts": ["window:canvas"] },
+        { "controlId": "paint", "keys": "P", "scope": "app", "contexts": ["window:canvas", "window:swatches"] }
+      ],
+      "expected": [{ "chord": "p", "first": "paint", "second": "pen" }]
+    }
+  ]
+}

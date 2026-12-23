@@ -1,0 +1,4 @@
+[
+ {"name":"sampling another layer restyles the selection in one publication","source":[1,0,0,1],"target":[0,0,0,1],"sample":[600,300],"publishes":true,"expected":[1,0,0,1]},
+ {"name":"sampling empty canvas changes nothing","source":[1,0,0,1],"target":[0,0,0,1],"sample":[20,20],"publishes":false,"expected":[0,0,0,1]}
+]

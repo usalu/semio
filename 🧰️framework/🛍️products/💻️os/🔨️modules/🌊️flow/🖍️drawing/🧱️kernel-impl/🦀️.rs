@@ -1,6 +1,9 @@
 //! 🧱️ Kernel impl of the drawing kernel: the `DrawingKernel` implementation of the drawing store. See [`super`].
 
 use super::*;
+use super::affine_path_geometry::transform_segments;
+use super::store_and_geometry::intersect_clips;
+use semio_framework_2d::booleans::paths::PathBooleanOperand;
 
 // #region 🔖️KernelImpl
 impl DrawingKernel for DrawingStore {
@@ -126,16 +129,13 @@ impl DrawingKernel for DrawingStore {
         if handles.len() == 1 {
             return self.fork(&handles[0]);
         }
-        let mut segments_list: Vec<Vec<semio_framework_2d::PathSegment>> = Vec::new();
-        for handle in handles {
-            segments_list.push(DrawingStore::node_to_segments(&self.entry(handle)?.node));
-        }
-        let merged = boolean_path_operands(&segments_list.iter().map(Vec::as_slice).collect::<Vec<_>>(), operation)?;
+        let operands = handles.iter().map(|handle| self.operand(handle)).collect::<Result<Vec<_>, _>>()?;
+        let merged = boolean_operands(operands, operation)?;
         self.register(DrawingKind::Path, DrawingNode::Path { segments: merged })
     }
 
     fn boolean_segments(&self, a: &[semio_framework_2d::PathSegment], b: &[semio_framework_2d::PathSegment], operation: &str) -> Result<Vec<semio_framework_2d::PathSegment>, semio_framework_2d::DrawingError> {
-        boolean_path_operands(&[a, b], operation)
+        boolean_operands([a, b].map(|segments| operand(segments.to_vec(), Affine2D::identity())).into(), operation)
     }
 
 
@@ -147,8 +147,11 @@ impl DrawingKernel for DrawingStore {
     }
 
     fn apply_clip(&mut self, target: &DrawingHandle, clip: &DrawingHandle) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        let clip_segments = DrawingStore::node_to_segments(&self.entry(clip)?.node);
-        self.with_mutated(target, |entry| entry.clip = Some(clip_segments))
+        let region = self.region(clip)?;
+        let entry = self.entry(target)?;
+        let local = entry.transform.inverse().map_or_else(Vec::new, |inverse| transform_segments(&region, inverse));
+        let narrowed = intersect_clips(entry.clip, Some(local), entry.transform)?;
+        self.with_mutated(target, |entry| entry.clip = narrowed)
     }
 
     fn flatten_scene(&self, handle: &DrawingHandle) -> Result<DrawingScene, semio_framework_2d::DrawingError> {
@@ -179,30 +182,92 @@ impl DrawingKernel for DrawingStore {
 
 impl DrawingStore {
     fn bool_operation(&mut self, a: &DrawingHandle, b: &DrawingHandle, operation: &str) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        let a_segments = DrawingStore::node_to_segments(&self.entry(a)?.node);
-        let b_segments = DrawingStore::node_to_segments(&self.entry(b)?.node);
-        let merged = boolean_path_operands(&[&a_segments, &b_segments], operation)?;
+        let operands = vec![self.operand(a)?, self.operand(b)?];
+        let merged = boolean_operands(operands, operation)?;
         self.register(DrawingKind::Path, DrawingNode::Path { segments: merged })
+    }
+
+    /// 🧩️ The filled outlines of a drawing's visible leaves, one operand per leaf, in the drawing's parent space.
+    fn outlines(&self, handle: &DrawingHandle) -> Result<Vec<PathBooleanOperand>, semio_framework_2d::DrawingError> {
+        self.leaves(handle)?
+            .into_iter()
+            .map(|leaf| {
+                if matches!(leaf.node, DrawingNode::Text { .. }) {
+                    return Err(semio_framework_2d::DrawingError::InvalidInput("text has no outline to combine or clip with".into()));
+                }
+                let shape = operand(DrawingStore::node_to_segments(&leaf.node), leaf.transform);
+                match leaf.clip {
+                    Some(clip) => Ok(operand(boolean_operands(vec![shape, operand(clip, leaf.transform)], "intersection")?, Affine2D::identity())),
+                    None => Ok(shape),
+                }
+            })
+            .collect()
+    }
+
+    /// 🫧️ One drawing as one boolean operand: its single outline as authored, or the union of its leaves.
+    fn operand(&self, handle: &DrawingHandle) -> Result<PathBooleanOperand, semio_framework_2d::DrawingError> {
+        let mut outlines = self.outlines(handle)?;
+        while outlines.len() > 1 {
+            let rest = outlines.split_off(outlines.len().min(MAX_OPERANDS));
+            let merged = operand(boolean_operands(outlines, "union")?, Affine2D::identity());
+            outlines = std::iter::once(merged).chain(rest).collect();
+        }
+        Ok(outlines.pop().unwrap_or_else(|| operand(Vec::new(), Affine2D::identity())))
+    }
+
+    /// 🔲️ The area a drawing covers, as one path in its parent space.
+    fn region(&self, handle: &DrawingHandle) -> Result<Vec<semio_framework_2d::PathSegment>, semio_framework_2d::DrawingError> {
+        let operand = self.operand(handle)?;
+        Ok(transform_segments(&operand.segments, Affine2D(operand.transform)))
     }
 }
 // #endregion 🔖️KernelImpl
 
-/// 🎯️ Drives one bounded planar boolean over closed linear operands to completion and drains its physical owners.
-fn boolean_path_operands(inputs: &[&[semio_framework_2d::PathSegment]], operation: &str) -> Result<Vec<semio_framework_2d::PathSegment>, semio_framework_2d::DrawingError> {
-    use semio_framework_2d::booleans::paths::{PathBooleanInput, PathBooleanJob, PathBooleanOperand};
-    use semio_framework_2d::booleans::{BooleanFillRule, BooleanOperation};
+/// 📏️ Most operands one boolean job accepts.
+const MAX_OPERANDS: usize = 1024;
+/// 📏️ Largest distance between a curve and the polyline a boolean replaces it with, in world units.
+const BOOLEAN_TOLERANCE: f64 = 0.01;
+
+/// 🧷️ A nonzero-filled operand flattened to [`BOOLEAN_TOLERANCE`] after its transform.
+fn operand(segments: Vec<semio_framework_2d::PathSegment>, transform: Affine2D) -> PathBooleanOperand {
+    PathBooleanOperand { segments, transform: transform.0, tolerance: BOOLEAN_TOLERANCE, fill_rule: semio_framework_2d::booleans::BooleanFillRule::Nonzero }
+}
+
+/// 🤝️ The overlap of two paths of one local space, flattened finely enough for a placement stretching by `stretch`.
+pub(super) fn intersect_paths(a: Vec<semio_framework_2d::PathSegment>, b: Vec<semio_framework_2d::PathSegment>, stretch: f64) -> Result<Vec<semio_framework_2d::PathSegment>, semio_framework_2d::DrawingError> {
+    let tolerance = (BOOLEAN_TOLERANCE / stretch).clamp(1e-6, 16.0);
+    let operands = [a, b].map(|segments| PathBooleanOperand { tolerance, ..operand(segments, Affine2D::identity()) });
+    boolean_operands(operands.into(), "intersection")
+}
+
+/// 🔢️ The largest coordinate an operand reaches after its transform, scaling the boolean's numeric epsilon.
+fn magnitude(operand: &PathBooleanOperand) -> f64 {
+    use semio_framework_2d::PathSegment;
+    let transform = Affine2D(operand.transform);
+    let reach = |m: f64, point: &semio_framework_2d::Vec2| {
+        let [x, y] = transform.transform_point(*point);
+        m.max(x.abs()).max(y.abs())
+    };
+    operand.segments.iter().fold(0.0, |m, segment| match segment {
+        PathSegment::Move { to } | PathSegment::Line { to } | PathSegment::Arc { to, .. } => reach(m, to),
+        PathSegment::Quad { ctrl, to } => reach(reach(m, ctrl), to),
+        PathSegment::Cubic { ctrl1, ctrl2, to } => reach(reach(reach(m, ctrl1), ctrl2), to),
+        PathSegment::Close => m,
+    })
+}
+
+/// 🎯️ Drives one bounded planar boolean over closed operands to completion and drains its physical owners.
+fn boolean_operands(operands: Vec<PathBooleanOperand>, operation: &str) -> Result<Vec<semio_framework_2d::PathSegment>, semio_framework_2d::DrawingError> {
+    use semio_framework_2d::booleans::paths::{PathBooleanInput, PathBooleanJob};
+    use semio_framework_2d::booleans::BooleanOperation;
     use semio_framework_2d::{DrawingError, PathSegment};
     use semio_framework_value::{work::RetainedWorkLedger, RetainedCloneGrant};
     const STOCK: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 1 << 22, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 25, maximum_release_bytes: 1 << 26, maximum_depth: 256 };
     let operation = BooleanOperation::parse(operation).map_err(|error| DrawingError::InvalidInput(error.to_string()))?;
-    if inputs.is_empty() || inputs.len() > 1024 {
+    if operands.is_empty() || operands.len() > MAX_OPERANDS {
         return Err(DrawingError::InvalidInput("Boolean needs one to 1024 operands".into()));
     }
-    let magnitude = inputs.iter().flat_map(|path| path.iter()).fold(0.0f64, |m, segment| match segment {
-        PathSegment::Move { to } | PathSegment::Line { to } => m.max(to[0].abs()).max(to[1].abs()),
-        _ => m,
-    });
-    let operands = inputs.iter().map(|path| PathBooleanOperand { segments: path.to_vec(), transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], tolerance: 0.01, fill_rule: BooleanFillRule::Nonzero }).collect();
+    let magnitude = operands.iter().map(magnitude).fold(0.0f64, f64::max);
     let mut job = PathBooleanJob::new(PathBooleanInput { operation, operands, epsilon: 1e-8f64.max(magnitude * f64::EPSILON * 32.0), max_edges: 65536, max_parameters: 262144, max_atomic_edges: 65536, max_segments: 65536, max_work: 100000000 });
     let mut wallet = semio_framework_value::AuthoringWallet::new(STOCK, 1 << 48);
     let outcome = (|| loop {

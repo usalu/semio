@@ -1,0 +1,85 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.support",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Support condition",
+      "de": "Lagerung"
+    },
+    "reuse": {
+      "en": "Support condition",
+      "de": "Lagerung"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Support condition of the span.",
+      "de": "Lagerung des Deckenfelds."
+    },
+    "reuse": {
+      "en": "Support condition of the span.",
+      "de": "Lagerung des Deckenfelds."
+    }
+  },
+  "field": "support",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "string",
+    "options": [
+      "simple",
+      "end",
+      "interior",
+      "cantilever"
+    ],
+    "optionLabels": {
+      "simple": {
+        "native": {
+          "en": "Simply supported",
+          "de": "Einfeldträger"
+        },
+        "reuse": {
+          "en": "Simply supported",
+          "de": "Einfeldträger"
+        }
+      },
+      "end": {
+        "native": {
+          "en": "End span",
+          "de": "Endfeld"
+        },
+        "reuse": {
+          "en": "End span",
+          "de": "Endfeld"
+        }
+      },
+      "interior": {
+        "native": {
+          "en": "Interior span",
+          "de": "Innenfeld"
+        },
+        "reuse": {
+          "en": "Interior span",
+          "de": "Innenfeld"
+        }
+      },
+      "cantilever": {
+        "native": {
+          "en": "Cantilever",
+          "de": "Kragarm"
+        },
+        "reuse": {
+          "en": "Cantilever",
+          "de": "Kragarm"
+        }
+      }
+    }
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

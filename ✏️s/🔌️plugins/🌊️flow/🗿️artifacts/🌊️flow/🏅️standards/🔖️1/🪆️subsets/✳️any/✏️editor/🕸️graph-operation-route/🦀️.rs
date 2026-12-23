@@ -9,7 +9,7 @@ use super::retained::{FlowOriginalIntake,FlowAuthoringCommandWork,FlowAddDescrip
 /// than batch-dispatched, because a `BatchOnlyPendingRewrite` classification on these six is what
 /// faulted the entire app at construction with `interactive-job.catalog-authority` on every host
 /// that instantiates the flow editor (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
-pub const FLOW_GRAPH_OPERATION_TOOL_IDS: &[&str] = &["connectMediaPorts", "reorganize", "renameFlowWidget", "runExtensionAction", "setActiveExample"];
+pub const FLOW_GRAPH_OPERATION_TOOL_IDS: &[&str] = &["connectMediaPorts", "reorganize", "renameFlowWidget", "setActiveExample", "flowArtifactSync", "flowArtifactAnswer", "flowRunOutput", "flowArtifactChoose", "flowArtifactRelease"];
 
 /// 🧮️ The ONE capacity this route declares — its survey walks at most every widget of an admitted
 /// scene, plus the single apply step (`📓️work-capacity-2026-09-10.md`).
@@ -37,12 +37,31 @@ fn flow_graph_operation_payload_admitted(command: &FlowCommand) -> bool {
         return false;
     }
     match command {
-        FlowCommand::RunExtensionAction(payload) => payload.action_id.len() <= FLOW_STORE_MAX_TEXT_BYTES,
         FlowCommand::ConnectMediaPorts(payload) => payload.source_port_id.len().saturating_add(payload.target_port_id.len()) <= FLOW_STORE_MAX_TEXT_BYTES,
         FlowCommand::SetActiveExample(payload) => payload.example_id.len() <= FLOW_STORE_MAX_TEXT_BYTES,
+        FlowCommand::FlowArtifactSync(payload) => payload.run.len() <= FLOW_STORE_MAX_TEXT_BYTES,
+        FlowCommand::FlowArtifactAnswer(payload) => payload.value.len() <= FLOW_STORE_MAX_TEXT_BYTES && payload.progress.len() <= FLOW_STORE_MAX_TEXT_BYTES,
+        FlowCommand::FlowRunOutput(payload) => payload.widget_id.len() <= FLOW_STORE_MAX_TEXT_BYTES,
+        FlowCommand::FlowArtifactChoose(payload) => payload.value.len() <= FLOW_STORE_MAX_TEXT_BYTES,
+        FlowCommand::FlowArtifactRelease(payload) => payload.widget_id.len() <= FLOW_STORE_MAX_TEXT_BYTES,
         FlowCommand::Reorganize(_) | FlowCommand::RenameFlowWidget(_) | FlowCommand::RemoveWidget(_) | FlowCommand::Disconnect(_) | FlowCommand::AddWidget(_) | FlowCommand::NodeGraphEdit(_) => true,
         _ => false,
     }
+}
+
+/// 🪪️ Names the widget `descriptor` adds by the identity of the command, as every other gesture names what it mints.
+fn replica_descriptor(descriptor:&mut semio_framework_artifact_flow_flow::WidgetDescriptor,seed:&str){
+    use semio_framework_artifact_flow_flow::WidgetDescriptor as D;
+    let named=crate::editor::flow::edit_rules::replica_id(seed,&semio_framework_artifact_flow_flow::generated_widget_id(descriptor,std::iter::empty::<&str>()).0);
+    match descriptor{D::Neuron{id,..}|D::InputSlider{id,..}|D::InputNote{id,..}|D::InputImage{id}|D::OutputPreview{id}|D::OutputAction{id,..}|D::OutputExport{id,..}|D::Variable{id,..}=>*id=Some(named)}
+}
+
+/// 🔢️ The serial the wire of one command counts on from: forty bits of the command identity, so two replicas connecting at once mint two wire ids.
+fn replica_serials(seed:&str)->flow::FlowAuthoringSerials{
+    let mut hasher=semio_framework_hash::Sha256::new();
+    hasher.update(seed.as_bytes());
+    let synapse=hasher.finalize().iter().take(5).fold(0u64,|serial,byte|serial<<8|u64::from(*byte));
+    flow::FlowAuthoringSerials{synapse,..Default::default()}
 }
 
 pub(super) struct FlowGraphOperationWork {
@@ -87,10 +106,10 @@ impl FlowGraphOperationWork {
         if !self.original.receive_parent(input,cx)?{return Ok(ArtifactCommandWorkStep::Pending{stage:"flow-graph-original",preview:br#"{"en":"Preparing graph changes","de":"Graph\u00e4nderungen werden vorbereitet"}"#})}
         if self.tool_id=="addWidget"&&self.descriptor.is_none(){
             if self.descriptor_work.is_none(){let d=RetirementDemand{copy_bytes:size_of::<FlowAddDescriptorWork>(),depth:1,..Default::default()};if cx.retained_work_can_enter(d){self.descriptor_work=Some(FlowAddDescriptorWork::new());cx.consume_fuel(1);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})?;}return Ok(ArtifactCommandWorkStep::Pending{stage:"flow-descriptor",preview:br#"{"en":"Preparing widget","de":"Widget wird vorbereitet"}"#})}
-            let(_,command,_)=self.original.references()?;let FlowCommand::AddWidget(payload)=command.get()else{return Err(invalid().into())};let work=self.descriptor_work.as_mut().ok_or_else(invalid)?;if let Some(descriptor)=work.step(payload,cx)?{self.descriptor=Some(descriptor);work.begin_close()}return Ok(ArtifactCommandWorkStep::Pending{stage:"flow-descriptor",preview:br#"{"en":"Preparing widget","de":"Widget wird vorbereitet"}"#})
+            let(_,command,_)=self.original.references()?;let FlowCommand::AddWidget(payload)=command.get()else{return Err(invalid().into())};let work=self.descriptor_work.as_mut().ok_or_else(invalid)?;if let Some(mut descriptor)=work.step(payload,cx)?{replica_descriptor(&mut descriptor,&input.operation.authoring_seed);self.descriptor=Some(descriptor);work.begin_close()}return Ok(ArtifactCommandWorkStep::Pending{stage:"flow-descriptor",preview:br#"{"en":"Preparing widget","de":"Widget wird vorbereitet"}"#})
         }
         if let Some(work)=self.descriptor_work.as_mut(){if work.terminal_is_empty(){let d=RetirementDemand{copy_bytes:size_of::<FlowAddDescriptorWork>(),depth:1,..Default::default()};if cx.retained_work_can_enter(d){self.descriptor_work=None;cx.consume_fuel(1);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})?;}}else{work.close_step(cx)?;}return Ok(ArtifactCommandWorkStep::Pending{stage:"flow-descriptor",preview:br#"{"en":"Preparing widget","de":"Widget wird vorbereitet"}"#})}
-        if self.pipeline.is_none(){let d=RetirementDemand{copy_bytes:size_of::<FlowAuthoringCommandWork>(),depth:1,..Default::default()};if !cx.retained_work_can_enter(d){return Ok(ArtifactCommandWorkStep::Pending{stage:"flow-graph-original",preview:br#"{"en":"Preparing graph changes","de":"Graph\u00e4nderungen werden vorbereitet"}"#})}let(_,command,_)=self.original.references()?;let(_,mode)=Self::original_request(command.get(),self.descriptor.as_ref(),&self.layout_options)?;self.pipeline=Some(FlowAuthoringCommandWork::new(flow::FlowAuthoringSerials::default(),mode));cx.consume_fuel(1);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})?;return Ok(ArtifactCommandWorkStep::Pending{stage:"flow-graph-original",preview:br#"{"en":"Preparing graph changes","de":"Graph\u00e4nderungen werden vorbereitet"}"#})}
+        if self.pipeline.is_none(){let d=RetirementDemand{copy_bytes:size_of::<FlowAuthoringCommandWork>(),depth:1,..Default::default()};if !cx.retained_work_can_enter(d){return Ok(ArtifactCommandWorkStep::Pending{stage:"flow-graph-original",preview:br#"{"en":"Preparing graph changes","de":"Graph\u00e4nderungen werden vorbereitet"}"#})}let(_,command,_)=self.original.references()?;let(_,mode)=Self::original_request(command.get(),self.descriptor.as_ref(),&self.layout_options)?;self.pipeline=Some(FlowAuthoringCommandWork::new(replica_serials(&input.operation.authoring_seed),mode));cx.consume_fuel(1);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})?;return Ok(ArtifactCommandWorkStep::Pending{stage:"flow-graph-original",preview:br#"{"en":"Preparing graph changes","de":"Graph\u00e4nderungen werden vorbereitet"}"#})}
         let(parent,command,infos)=self.original.references()?;let(request,_)=Self::original_request(command.get(),self.descriptor.as_ref(),&self.layout_options)?;
         match self.pipeline.as_mut().ok_or_else(invalid)?.step(parent,command,&context.children,input.operation,infos,request,cx)?{Some(emit)=>{self.completed=true;Ok(ArtifactCommandWorkStep::Complete(emit))},None=>Ok(ArtifactCommandWorkStep::Pending{stage:"flow-graph-original",preview:br#"{"en":"Preparing graph changes","de":"Graph\u00e4nderungen werden vorbereitet"}"#})}
     }
@@ -98,7 +117,7 @@ impl FlowGraphOperationWork {
         self.cursor < self.replay_target
     }
 
-    pub(super) fn apply(&self, command: &FlowCommand, composed: &FlowSnapshot, config: &FlowMainWindowConfig, _interaction: &protocol::InteractionState) -> Result<Emit<FlowMutation, NoConfigMutation>, Fault> {
+    pub(super) fn apply(&self, command: &FlowCommand, composed: &FlowSnapshot, config: &FlowMainWindowConfig, _interaction: &protocol::InteractionState, document_id: &str) -> Result<Emit<FlowMutation, NoConfigMutation>, Fault> {
         let instance_owner = self.instance_owner.as_ref().ok_or_else(|| Fault::from("flow-retained-graph-instance-owner"))?;
         let resolved = self.resolved;
         instance_owner.with_mut::<FlowInstanceOperationOwner, _>(|owner| {
@@ -109,8 +128,12 @@ impl FlowGraphOperationWork {
                 FlowCommand::RenameFlowWidget(payload) if resolved[0] && !resolved[1] && !payload.value.trim().is_empty() => rename_flow_widget::rename_edit(payload, composed),
                 FlowCommand::RenameFlowWidget(payload) if !resolved[0] => Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("mutation.target-missing"), format!("renameFlowWidget found no widget \"{}\"", payload.old_id))),
                 FlowCommand::RenameFlowWidget(payload) => Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("flow.widget-id-unavailable"), format!("renameFlowWidget cannot rename \"{}\" to \"{}\": the id is empty or taken", payload.old_id, payload.value.trim()))),
-                FlowCommand::RunExtensionAction(payload) => run_extension_action::extension_action_result(payload, composed, config, session),
                 FlowCommand::SetActiveExample(payload) => set_active_example::set_active_example_edit(payload),
+                FlowCommand::FlowArtifactSync(payload) => artifact_access::sync_edit(&payload.run, composed, session, document_id),
+                FlowCommand::FlowArtifactAnswer(payload) => artifact_access::answer_edit(payload, composed, session.instance_identity()),
+                FlowCommand::FlowRunOutput(payload) => artifact_access::run_output(&payload.widget_id, composed, session),
+                FlowCommand::FlowArtifactChoose(payload) => artifact_access::choose_edit(payload, composed, session.instance_identity()),
+                FlowCommand::FlowArtifactRelease(payload) => artifact_access::release_edit(&payload.widget_id, composed, session),
                 _ => Err(Fault::from("flow-retained-graph-route-mismatch")),
             })?
         })
@@ -145,7 +168,7 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowGraphOper
     fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, semio_plugin::EditorApp<FlowPlayApp>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<semio_plugin::EditorApp<FlowPlayApp>>, semio_framework_job::OriginalTurnFailure> {
         if self.original_route(){return self.original_step(input,cx)}
         let original: Result<_, Fault> = (|| {
-        let semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: _, command, snapshot, config: _config, history: _history, interaction, hover: _hover, context, operation: _operation, snapshot_read: _ } = *input;
+        let semio_plugin::retained_command::ArtifactCommandInputs { snapshot_owner: _, command, snapshot, config: _config, history: _history, interaction, hover: _hover, context, operation, snapshot_read: _ } = *input;
         if self.completed || self.closing {
             return Err(Fault::from("flow-retained-graph-work-terminal"));
         }
@@ -173,7 +196,7 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowGraphOper
         }
         self.completed = true;
         let composed = crate::flow_composed_snapshot(snapshot, &context.children)?;
-        self.apply(command, &composed, &config, interaction).map(ArtifactCommandWorkStep::Complete)
+        self.apply(command, &composed, &config, interaction, &operation.parent_document_id).map(ArtifactCommandWorkStep::Complete)
     
         })();
         original.map_err(semio_framework_job::OriginalTurnFailure::from)
@@ -269,8 +292,12 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for FlowGraphOperationJobFactory 
         semio_plugin::ArtifactToolPublicationContract { tool_id: "connectMediaPorts", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "reorganize", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "renameFlowWidget", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "runExtensionAction", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "flowArtifactSync", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "flowArtifactAnswer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "flowRunOutput", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "flowArtifactChoose", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "flowArtifactRelease", lanes: &[semio_plugin::ArtifactToolPublicationLane::Child] },
     ];
 }
 
@@ -285,7 +312,7 @@ impl FlowGraphOperationJobFactoryProofs {
         factory: "FlowGraphOperationJobFactory",
         factory_type: FlowGraphOperationJobFactory,
         contract: flow_graph_operation_contract(),
-        tools: ["connectMediaPorts", "reorganize", "renameFlowWidget", "runExtensionAction", "setActiveExample"]
+        tools: ["connectMediaPorts", "reorganize", "renameFlowWidget", "setActiveExample", "flowArtifactSync", "flowArtifactAnswer", "flowRunOutput", "flowArtifactChoose", "flowArtifactRelease"]
     }
 
     pub(super) fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
@@ -319,8 +346,9 @@ impl FlowDirectStoreJobFactoryProofs {
             "setGridSnapEnabled",
             "setGridFactor",
             "setPreviewOff",
+            "setPreviewMesh",
             "setCatalogueSections",
-            "toggleExtension",
+            "setClusterView",
             "addGeneration",
             "removeGeneration",
             "selectGeneration",
@@ -348,6 +376,7 @@ impl FlowHostEffectJobFactoryProofs {
             "contextMenuAt" => semio_framework::ToolExecutionContract::resumable(16_384, 256, 1, 16_384, 7_500, 1, 1),
             "openSpotlight" => semio_framework::ToolExecutionContract::resumable(16_384, 256, 1, 16_384, 7_500, 1, 1),
             "replaceImage" => semio_framework::ToolExecutionContract::resumable(16_384, 256, 1, 16_384, 7_500, 1, 1),
+            "flowEvalCancel" => semio_framework::ToolExecutionContract::resumable(16_384, 256, 1, 16_384, 7_500, 1, 1),
         }
     }
 

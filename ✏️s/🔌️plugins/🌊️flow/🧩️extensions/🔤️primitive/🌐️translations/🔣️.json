@@ -1,0 +1,1084 @@
+{
+  "primitive.number": {
+    "name": {
+      "en": "Number",
+      "de": "Zahl"
+    },
+    "summary": {
+      "en": "A decimal number",
+      "de": "Eine Dezimalzahl"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "number": {
+        "en": "Number",
+        "de": "Zahl"
+      }
+    },
+    "group": {
+      "en": "Values",
+      "de": "Werte"
+    }
+  },
+  "primitive.integer": {
+    "name": {
+      "en": "Integer",
+      "de": "Ganzzahl"
+    },
+    "summary": {
+      "en": "A whole number",
+      "de": "Eine ganze Zahl"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "integer": {
+        "en": "Integer",
+        "de": "Ganzzahl"
+      }
+    },
+    "group": {
+      "en": "Values",
+      "de": "Werte"
+    }
+  },
+  "primitive.text": {
+    "name": {
+      "en": "Text",
+      "de": "Text"
+    },
+    "summary": {
+      "en": "A piece of text",
+      "de": "Ein Stück Text"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      }
+    },
+    "group": {
+      "en": "Values",
+      "de": "Werte"
+    }
+  },
+  "primitive.boolean": {
+    "name": {
+      "en": "Boolean",
+      "de": "Wahrheitswert"
+    },
+    "summary": {
+      "en": "True or false",
+      "de": "Wahr oder falsch"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    },
+    "group": {
+      "en": "Values",
+      "de": "Werte"
+    }
+  },
+  "primitive.image": {
+    "name": {
+      "en": "Image",
+      "de": "Bild"
+    },
+    "summary": {
+      "en": "An image from its address",
+      "de": "Ein Bild aus seiner Adresse"
+    },
+    "channels": {
+      "dataUrl": {
+        "en": "Data URL",
+        "de": "Daten-URL"
+      },
+      "image": {
+        "en": "Image",
+        "de": "Bild"
+      }
+    },
+    "group": {
+      "en": "Values",
+      "de": "Werte"
+    }
+  },
+  "primitive.empty": {
+    "name": {
+      "en": "Empty",
+      "de": "Leer"
+    },
+    "summary": {
+      "en": "An explicit empty value",
+      "de": "Ein ausdrücklich leerer Wert"
+    },
+    "channels": {
+      "empty": {
+        "en": "Empty",
+        "de": "Leer"
+      }
+    },
+    "group": {
+      "en": "Values",
+      "de": "Werte"
+    }
+  },
+  "primitive.variable": {
+    "name": {
+      "en": "Variable",
+      "de": "Variable"
+    },
+    "summary": {
+      "en": "Passes a named typed value through",
+      "de": "Reicht einen benannten, typisierten Wert weiter"
+    },
+    "channels": {
+      "*": {
+        "en": "Named value",
+        "de": "Benannter Wert"
+      }
+    },
+    "group": {
+      "en": "Values",
+      "de": "Werte"
+    }
+  },
+  "primitive.color": {
+    "name": {
+      "en": "Color",
+      "de": "Farbe"
+    },
+    "summary": {
+      "en": "A color from red, green, blue and alpha",
+      "de": "Eine Farbe aus Rot, Grün, Blau und Deckkraft"
+    },
+    "channels": {
+      "red": {
+        "en": "Red",
+        "de": "Rot"
+      },
+      "green": {
+        "en": "Green",
+        "de": "Grün"
+      },
+      "blue": {
+        "en": "Blue",
+        "de": "Blau"
+      },
+      "alpha": {
+        "en": "Alpha",
+        "de": "Deckkraft"
+      },
+      "color": {
+        "en": "Color",
+        "de": "Farbe"
+      }
+    },
+    "group": {
+      "en": "Color",
+      "de": "Farbe"
+    }
+  },
+  "primitive.colorFromHsl": {
+    "name": {
+      "en": "HSL Color",
+      "de": "HSL-Farbe"
+    },
+    "summary": {
+      "en": "A color from hue, saturation and lightness",
+      "de": "Eine Farbe aus Farbton, Sättigung und Helligkeit"
+    },
+    "channels": {
+      "hue": {
+        "en": "Hue",
+        "de": "Farbton"
+      },
+      "saturation": {
+        "en": "Saturation",
+        "de": "Sättigung"
+      },
+      "lightness": {
+        "en": "Lightness",
+        "de": "Helligkeit"
+      },
+      "alpha": {
+        "en": "Alpha",
+        "de": "Deckkraft"
+      },
+      "color": {
+        "en": "Color",
+        "de": "Farbe"
+      }
+    },
+    "group": {
+      "en": "Color",
+      "de": "Farbe"
+    }
+  },
+  "primitive.colorFromHex": {
+    "name": {
+      "en": "Hex Color",
+      "de": "Hex-Farbe"
+    },
+    "summary": {
+      "en": "A color from a hex text",
+      "de": "Eine Farbe aus einem Hex-Text"
+    },
+    "channels": {
+      "hex": {
+        "en": "Hex text",
+        "de": "Hex-Text"
+      },
+      "color": {
+        "en": "Color",
+        "de": "Farbe"
+      }
+    },
+    "group": {
+      "en": "Color",
+      "de": "Farbe"
+    }
+  },
+  "primitive.colorParts": {
+    "name": {
+      "en": "Color Parts",
+      "de": "Farbanteile"
+    },
+    "summary": {
+      "en": "The components of a color",
+      "de": "Die Bestandteile einer Farbe"
+    },
+    "channels": {
+      "color": {
+        "en": "Color",
+        "de": "Farbe"
+      },
+      "red": {
+        "en": "Red",
+        "de": "Rot"
+      },
+      "green": {
+        "en": "Green",
+        "de": "Grün"
+      },
+      "blue": {
+        "en": "Blue",
+        "de": "Blau"
+      },
+      "alpha": {
+        "en": "Alpha",
+        "de": "Deckkraft"
+      },
+      "hue": {
+        "en": "Hue",
+        "de": "Farbton"
+      },
+      "saturation": {
+        "en": "Saturation",
+        "de": "Sättigung"
+      },
+      "lightness": {
+        "en": "Lightness",
+        "de": "Helligkeit"
+      },
+      "hex": {
+        "en": "Hex text",
+        "de": "Hex-Text"
+      }
+    },
+    "group": {
+      "en": "Color",
+      "de": "Farbe"
+    }
+  },
+  "primitive.mixColor": {
+    "name": {
+      "en": "Mix Colors",
+      "de": "Farben mischen"
+    },
+    "summary": {
+      "en": "Blends two colors",
+      "de": "Mischt zwei Farben"
+    },
+    "channels": {
+      "first": {
+        "en": "First color",
+        "de": "Erste Farbe"
+      },
+      "second": {
+        "en": "Second color",
+        "de": "Zweite Farbe"
+      },
+      "weight": {
+        "en": "Weight of the second",
+        "de": "Anteil der zweiten"
+      },
+      "mixed": {
+        "en": "Mixed color",
+        "de": "Mischfarbe"
+      }
+    },
+    "group": {
+      "en": "Color",
+      "de": "Farbe"
+    }
+  },
+  "primitive.lighten": {
+    "name": {
+      "en": "Lighten",
+      "de": "Aufhellen"
+    },
+    "summary": {
+      "en": "Makes a color lighter or darker",
+      "de": "Macht eine Farbe heller oder dunkler"
+    },
+    "channels": {
+      "color": {
+        "en": "Color",
+        "de": "Farbe"
+      },
+      "amount": {
+        "en": "Amount",
+        "de": "Betrag"
+      },
+      "lightened": {
+        "en": "Lightened color",
+        "de": "Aufgehellte Farbe"
+      }
+    },
+    "group": {
+      "en": "Color",
+      "de": "Farbe"
+    }
+  },
+  "primitive.contrastRatio": {
+    "name": {
+      "en": "Contrast Ratio",
+      "de": "Kontrastverhältnis"
+    },
+    "summary": {
+      "en": "WCAG contrast between two colors",
+      "de": "WCAG-Kontrast zwischen zwei Farben"
+    },
+    "channels": {
+      "foreground": {
+        "en": "Foreground",
+        "de": "Vordergrund"
+      },
+      "background": {
+        "en": "Background",
+        "de": "Hintergrund"
+      },
+      "ratio": {
+        "en": "Contrast ratio",
+        "de": "Kontrastverhältnis"
+      }
+    },
+    "group": {
+      "en": "Color",
+      "de": "Farbe"
+    }
+  },
+  "primitive.date": {
+    "name": {
+      "en": "Date",
+      "de": "Datum"
+    },
+    "summary": {
+      "en": "A date from year, month and day",
+      "de": "Ein Datum aus Jahr, Monat und Tag"
+    },
+    "channels": {
+      "year": {
+        "en": "Year",
+        "de": "Jahr"
+      },
+      "month": {
+        "en": "Month",
+        "de": "Monat"
+      },
+      "day": {
+        "en": "Day",
+        "de": "Tag"
+      },
+      "date": {
+        "en": "Date",
+        "de": "Datum"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.dateTime": {
+    "name": {
+      "en": "Date-Time",
+      "de": "Zeitpunkt"
+    },
+    "summary": {
+      "en": "A date with a time of day and offset",
+      "de": "Ein Datum mit Uhrzeit und UTC-Versatz"
+    },
+    "channels": {
+      "date": {
+        "en": "Date",
+        "de": "Datum"
+      },
+      "hour": {
+        "en": "Hour",
+        "de": "Stunde"
+      },
+      "minute": {
+        "en": "Minute",
+        "de": "Minute"
+      },
+      "second": {
+        "en": "Second",
+        "de": "Sekunde"
+      },
+      "offset": {
+        "en": "UTC offset",
+        "de": "UTC-Versatz"
+      },
+      "dateTime": {
+        "en": "Date and time",
+        "de": "Datum und Uhrzeit"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.duration": {
+    "name": {
+      "en": "Duration",
+      "de": "Dauer"
+    },
+    "summary": {
+      "en": "A length of time from its parts",
+      "de": "Eine Zeitspanne aus ihren Teilen"
+    },
+    "channels": {
+      "years": {
+        "en": "Years",
+        "de": "Jahre"
+      },
+      "months": {
+        "en": "Months",
+        "de": "Monate"
+      },
+      "weeks": {
+        "en": "Weeks",
+        "de": "Wochen"
+      },
+      "days": {
+        "en": "Days",
+        "de": "Tage"
+      },
+      "hours": {
+        "en": "Hours",
+        "de": "Stunden"
+      },
+      "minutes": {
+        "en": "Minutes",
+        "de": "Minuten"
+      },
+      "seconds": {
+        "en": "Seconds",
+        "de": "Sekunden"
+      },
+      "duration": {
+        "en": "Duration",
+        "de": "Dauer"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.parseDate": {
+    "name": {
+      "en": "Parse Date",
+      "de": "Datum lesen"
+    },
+    "summary": {
+      "en": "Reads an ISO 8601 date",
+      "de": "Liest ein Datum nach ISO 8601"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "date": {
+        "en": "Date",
+        "de": "Datum"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.parseDateTime": {
+    "name": {
+      "en": "Parse Date-Time",
+      "de": "Zeitpunkt lesen"
+    },
+    "summary": {
+      "en": "Reads an ISO 8601 date-time",
+      "de": "Liest einen Zeitpunkt nach ISO 8601"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "dateTime": {
+        "en": "Date and time",
+        "de": "Datum und Uhrzeit"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.parseDuration": {
+    "name": {
+      "en": "Parse Duration",
+      "de": "Dauer lesen"
+    },
+    "summary": {
+      "en": "Reads an ISO 8601 duration",
+      "de": "Liest eine Dauer nach ISO 8601"
+    },
+    "channels": {
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      },
+      "duration": {
+        "en": "Duration",
+        "de": "Dauer"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.formatDate": {
+    "name": {
+      "en": "Format Date",
+      "de": "Datum formatieren"
+    },
+    "summary": {
+      "en": "Writes a date in an ISO 8601 form",
+      "de": "Schreibt ein Datum in einer Form nach ISO 8601"
+    },
+    "channels": {
+      "moment": {
+        "en": "Date or date-time",
+        "de": "Datum oder Zeitpunkt"
+      },
+      "style": {
+        "en": "Style",
+        "de": "Schreibweise"
+      },
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.addDuration": {
+    "name": {
+      "en": "Add Duration",
+      "de": "Dauer addieren"
+    },
+    "summary": {
+      "en": "Moves a date by a duration",
+      "de": "Verschiebt ein Datum um eine Dauer"
+    },
+    "channels": {
+      "start": {
+        "en": "Start",
+        "de": "Beginn"
+      },
+      "amount": {
+        "en": "Duration to add",
+        "de": "Zu addierende Dauer"
+      },
+      "end": {
+        "en": "End",
+        "de": "Ende"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.dateDifference": {
+    "name": {
+      "en": "Date Difference",
+      "de": "Datumsdifferenz"
+    },
+    "summary": {
+      "en": "The time between two dates",
+      "de": "Die Zeit zwischen zwei Daten"
+    },
+    "channels": {
+      "from": {
+        "en": "From",
+        "de": "Von"
+      },
+      "to": {
+        "en": "To",
+        "de": "Bis"
+      },
+      "duration": {
+        "en": "Duration",
+        "de": "Dauer"
+      },
+      "days": {
+        "en": "Days",
+        "de": "Tage"
+      },
+      "seconds": {
+        "en": "Seconds",
+        "de": "Sekunden"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.dateParts": {
+    "name": {
+      "en": "Date Parts",
+      "de": "Datumsteile"
+    },
+    "summary": {
+      "en": "Year, month and day of a date",
+      "de": "Jahr, Monat und Tag eines Datums"
+    },
+    "channels": {
+      "moment": {
+        "en": "Date or date-time",
+        "de": "Datum oder Zeitpunkt"
+      },
+      "year": {
+        "en": "Year",
+        "de": "Jahr"
+      },
+      "month": {
+        "en": "Month",
+        "de": "Monat"
+      },
+      "day": {
+        "en": "Day",
+        "de": "Tag"
+      },
+      "dayOfYear": {
+        "en": "Day of the year",
+        "de": "Tag im Jahr"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.timeParts": {
+    "name": {
+      "en": "Time Parts",
+      "de": "Zeitteile"
+    },
+    "summary": {
+      "en": "Hour, minute and second of a date-time",
+      "de": "Stunde, Minute und Sekunde eines Zeitpunkts"
+    },
+    "channels": {
+      "moment": {
+        "en": "Date-time",
+        "de": "Zeitpunkt"
+      },
+      "hour": {
+        "en": "Hour",
+        "de": "Stunde"
+      },
+      "minute": {
+        "en": "Minute",
+        "de": "Minute"
+      },
+      "second": {
+        "en": "Second",
+        "de": "Sekunde"
+      },
+      "offset": {
+        "en": "UTC offset",
+        "de": "UTC-Versatz"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.weekday": {
+    "name": {
+      "en": "Weekday",
+      "de": "Wochentag"
+    },
+    "summary": {
+      "en": "Weekday of a date, Monday is 1",
+      "de": "Wochentag eines Datums, Montag ist 1"
+    },
+    "channels": {
+      "moment": {
+        "en": "Date or date-time",
+        "de": "Datum oder Zeitpunkt"
+      },
+      "weekday": {
+        "en": "Weekday",
+        "de": "Wochentag"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.calendarWeek": {
+    "name": {
+      "en": "Calendar Week",
+      "de": "Kalenderwoche"
+    },
+    "summary": {
+      "en": "ISO 8601 calendar week of a date",
+      "de": "Kalenderwoche eines Datums nach ISO 8601"
+    },
+    "channels": {
+      "moment": {
+        "en": "Date or date-time",
+        "de": "Datum oder Zeitpunkt"
+      },
+      "week": {
+        "en": "Week",
+        "de": "Woche"
+      },
+      "weekYear": {
+        "en": "Week year",
+        "de": "Wochenjahr"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.durationParts": {
+    "name": {
+      "en": "Duration Parts",
+      "de": "Dauerteile"
+    },
+    "summary": {
+      "en": "The parts of a duration",
+      "de": "Die Teile einer Dauer"
+    },
+    "channels": {
+      "duration": {
+        "en": "Duration",
+        "de": "Dauer"
+      },
+      "years": {
+        "en": "Years",
+        "de": "Jahre"
+      },
+      "months": {
+        "en": "Months",
+        "de": "Monate"
+      },
+      "days": {
+        "en": "Days",
+        "de": "Tage"
+      },
+      "hours": {
+        "en": "Hours",
+        "de": "Stunden"
+      },
+      "minutes": {
+        "en": "Minutes",
+        "de": "Minuten"
+      },
+      "seconds": {
+        "en": "Seconds",
+        "de": "Sekunden"
+      }
+    },
+    "group": {
+      "en": "Time",
+      "de": "Zeit"
+    }
+  },
+  "primitive.toNumber": {
+    "name": {
+      "en": "To Number",
+      "de": "In Zahl"
+    },
+    "summary": {
+      "en": "Reads a number from a value",
+      "de": "Liest eine Zahl aus einem Wert"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "number": {
+        "en": "Number",
+        "de": "Zahl"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  },
+  "primitive.toInteger": {
+    "name": {
+      "en": "To Integer",
+      "de": "In Ganzzahl"
+    },
+    "summary": {
+      "en": "Reads a whole number from a value",
+      "de": "Liest eine ganze Zahl aus einem Wert"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "rounding": {
+        "en": "Rounding",
+        "de": "Rundung"
+      },
+      "integer": {
+        "en": "Integer",
+        "de": "Ganzzahl"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    },
+    "choices": {
+      "refuse": {
+        "en": "Refuse",
+        "de": "Ablehnen"
+      },
+      "floor": {
+        "en": "Floor",
+        "de": "Abrunden"
+      },
+      "ceil": {
+        "en": "Ceiling",
+        "de": "Aufrunden"
+      },
+      "round": {
+        "en": "Round",
+        "de": "Runden"
+      },
+      "truncate": {
+        "en": "Truncate",
+        "de": "Abschneiden"
+      }
+    }
+  },
+  "primitive.toBoolean": {
+    "name": {
+      "en": "To Boolean",
+      "de": "In Wahrheitswert"
+    },
+    "summary": {
+      "en": "Reads true or false from a value",
+      "de": "Liest wahr oder falsch aus einem Wert"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "boolean": {
+        "en": "Boolean",
+        "de": "Wahrheitswert"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  },
+  "primitive.toText": {
+    "name": {
+      "en": "To Text",
+      "de": "In Text"
+    },
+    "summary": {
+      "en": "Writes a value as text",
+      "de": "Schreibt einen Wert als Text"
+    },
+    "channels": {
+      "value": {
+        "en": "Value",
+        "de": "Wert"
+      },
+      "text": {
+        "en": "Text",
+        "de": "Text"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  },
+  "primitive.typeOf": {
+    "name": {
+      "en": "Type Of",
+      "de": "Typ von"
+    },
+    "summary": {
+      "en": "Names the type of a value",
+      "de": "Nennt den Typ eines Werts"
+    },
+    "channels": {
+      "input": {
+        "en": "Input",
+        "de": "Eingang"
+      },
+      "type": {
+        "en": "Type name",
+        "de": "Typname"
+      }
+    },
+    "group": {
+      "en": "Convert",
+      "de": "Umwandeln"
+    }
+  },
+  "primitive.quantity": {
+    "name": {
+      "en": "Quantity",
+      "de": "Größe"
+    },
+    "summary": {
+      "en": "A number with a unit",
+      "de": "Eine Zahl mit Einheit"
+    },
+    "channels": {
+      "magnitude": {
+        "en": "Magnitude",
+        "de": "Maßzahl"
+      },
+      "unit": {
+        "en": "Unit",
+        "de": "Einheit"
+      },
+      "quantity": {
+        "en": "Quantity",
+        "de": "Größe"
+      }
+    },
+    "group": {
+      "en": "Units",
+      "de": "Einheiten"
+    }
+  },
+  "primitive.convertUnit": {
+    "name": {
+      "en": "Convert Unit",
+      "de": "Einheit umrechnen"
+    },
+    "summary": {
+      "en": "Converts a quantity to another unit",
+      "de": "Rechnet eine Größe in eine andere Einheit um"
+    },
+    "channels": {
+      "quantity": {
+        "en": "Quantity",
+        "de": "Größe"
+      },
+      "unit": {
+        "en": "Unit",
+        "de": "Einheit"
+      },
+      "converted": {
+        "en": "Converted",
+        "de": "Umgerechnet"
+      },
+      "magnitude": {
+        "en": "Magnitude",
+        "de": "Maßzahl"
+      }
+    },
+    "group": {
+      "en": "Units",
+      "de": "Einheiten"
+    }
+  },
+  "primitive.quantityParts": {
+    "name": {
+      "en": "Quantity Parts",
+      "de": "Größenteile"
+    },
+    "summary": {
+      "en": "The number and unit of a quantity",
+      "de": "Zahl und Einheit einer Größe"
+    },
+    "channels": {
+      "quantity": {
+        "en": "Quantity",
+        "de": "Größe"
+      },
+      "magnitude": {
+        "en": "Magnitude",
+        "de": "Maßzahl"
+      },
+      "unit": {
+        "en": "Unit",
+        "de": "Einheit"
+      }
+    },
+    "group": {
+      "en": "Units",
+      "de": "Einheiten"
+    }
+  }
+}

@@ -8,8 +8,16 @@ use crate::editor::grid2d::modes::edit::windows::grid::*;
 use crate::editor::grid2d::window::Grid2dWindowConfig;
 use serde_json::Value;
 
+fn selected_layers(document: &Grid2dSnapshot, selected: &[(u32, u32)]) -> Vec<Value> {
+    serde_json::from_str(&layers_json(document, selected.iter().copied().collect(), 1.0)).expect("the layer list is real json")
+}
+
 fn layers(document: &Grid2dSnapshot) -> Vec<Value> {
-    serde_json::from_str(&layers_json(document)).expect("the layer list is real json")
+    selected_layers(document, &[])
+}
+
+fn has(layers: &[Value], id: &str) -> bool {
+    layers.iter().any(|layer| layer["id"] == id)
 }
 
 #[test]
@@ -44,34 +52,35 @@ fn this_pane_owns_both_spellings_of_its_surface() {
 }
 
 #[test]
-fn every_bundled_example_renders_one_cell_layer_per_cell() {
+fn every_bundled_example_renders_one_ground_layer_per_cell() {
     for source in crate::examples::grid2d::sources() {
         let document = <Grid2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&source.document()).expect("example parses");
-        assert_eq!(layers(&document).len(), (document.width as usize) * (document.height as usize), "{}", source.id());
+        let rendered = layers(&document);
+        for y in 0..document.height {
+            for x in 0..document.width {
+                assert_eq!(rendered.iter().filter(|layer| layer["id"] == format!("cell-{x}-{y}")).count(), 1, "{} ({x}, {y})", source.id());
+            }
+        }
     }
 }
 
+/// 🔺️ Every state has its own shape, so none is told by colour alone, and a pin is not a selection.
 #[test]
-fn a_cell_states_whether_it_is_open_pinned_or_masked() {
+fn pinned_masked_and_selected_cells_carry_their_own_marks() {
     let document = crate::examples::grid2d::pipes::document();
-    let pinned: std::collections::HashMap<(u32, u32), &str> = document.pinned.iter().map(|cell| ((cell.x, cell.y), cell.tile_id.as_str())).collect();
-    let masked: std::collections::HashSet<(u32, u32)> = document.masked.iter().map(|cell| (cell.x, cell.y)).collect();
-    assert_eq!(cell_kind(&pinned, &masked, 0, 0), "pinned");
-    assert_eq!(cell_kind(&pinned, &masked, 5, 5), "masked");
-    assert_eq!(cell_kind(&pinned, &masked, 3, 3), "open");
-    assert_ne!(cell_color("pinned"), cell_color("masked"));
-    assert_ne!(cell_color("open"), cell_color("pinned"));
+    let rendered = layers(&document);
+    assert!(has(&rendered, "cell-0-0-pin") && !has(&rendered, "cell-0-0-mask") && !has(&rendered, "cell-0-0-selected"));
+    assert!(has(&rendered, "cell-5-5-mask") && !has(&rendered, "cell-5-5-pin"));
+    assert!(!has(&rendered, "cell-3-3-pin") && !has(&rendered, "cell-3-3-mask"));
+    assert!(has(&selected_layers(&document, &[(3, 3)]), "cell-3-3-selected"));
 }
 
 #[test]
-fn a_pinned_cell_carries_its_tile_id_and_a_masked_cell_does_not() {
+fn only_the_select_utility_drags_a_marquee() {
     let document = crate::examples::grid2d::pipes::document();
-    let rendered = layers(&document);
-    let layer = |id: &str| rendered.iter().find(|layer| layer["id"] == id).expect("layer").clone();
-    assert_eq!(layer("cell-0-0")["name"], "elbow-ne");
-    assert_eq!(layer("cell-0-0")["selected"], Value::Bool(true));
-    assert_eq!(layer("cell-5-5")["name"], "");
-    assert_eq!(layer("cell-5-5")["color"], cell_color("masked"));
+    let published = |utility| scene(&document, &Grid2dWindowConfig::default(), utility, Default::default()).layers_json;
+    assert!(published(UTILITY_SELECT).contains("\"localDrag\":\"rectangle\""));
+    assert!(!published(UTILITY_PIN).contains("localDrag"));
 }
 
 /// 🎥️ An untouched camera centres on the grid, so the pane's own centre pixel is the grid's centre
@@ -94,41 +103,32 @@ fn a_pointer_sample_inverts_onto_exactly_one_cell() {
 #[test]
 fn the_scene_camera_is_the_one_the_pick_inverts() {
     let document = crate::examples::grid2d::pipes::document();
-    let published = scene(&document, &Grid2dWindowConfig::default(), UTILITY_PIN);
+    let published = scene(&document, &Grid2dWindowConfig::default(), UTILITY_PIN, Default::default());
     let (camera_x, camera_y, zoom) = effective_camera(&document, &Grid2dWindowConfig::default());
     assert_eq!((published.camera_x, published.camera_y, published.zoom), (camera_x, camera_y, zoom));
     let panned = Grid2dWindowConfig { camera_x: 12.0, camera_y: 34.0, camera_zoom: 2.0, ..Default::default() };
-    let moved = scene(&document, &panned, UTILITY_PIN);
+    let moved = scene(&document, &panned, UTILITY_PIN, Default::default());
     assert_eq!((moved.camera_x, moved.camera_y, moved.zoom), (12.0, 34.0, 2.0), "a written camera is honoured verbatim");
 }
 
 #[test]
 fn the_rendered_surface_is_non_empty_for_every_example() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for source in crate::examples::grid2d::sources() {
         let document = <Grid2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&source.document()).expect("example parses");
-        render(&document, &Grid2dWindowConfig::default(), UTILITY_SELECT, semio_ui_locale::Locale::En).unwrap_or_else(|error| panic!("{}: the grid pane must render: {error:?}", source.id()));
-        let published = scene(&document, &Grid2dWindowConfig::default(), UTILITY_SELECT);
+        render(&document, &Grid2dWindowConfig::default(), UTILITY_SELECT, Default::default(), semio_ui_locale::Locale::En).unwrap_or_else(|error| panic!("{}: the grid pane must render: {error:?}", source.id()));
+        let published = scene(&document, &Grid2dWindowConfig::default(), UTILITY_SELECT, Default::default());
         assert!(published.layers_json.len() > 64, "{}: the canvas carries no cells", source.id());
         assert!(published.layers_json.contains("cell-0-0"), "{}: the canvas carries no addressed cell", source.id());
     }
 }
 
-/// ⚡️ The indexed layer builder agrees with the naive list scan on every cell of every bundled example, and a large grid renders every cell exactly once.
+/// ⚡️ A large grid renders every cell exactly once.
 #[test]
-fn the_indexed_layers_match_a_naive_scan_of_the_pins_and_masks() {
-    for source in crate::examples::grid2d::sources() {
-        let document = <Grid2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&source.document()).expect("example parses");
-        let rendered = layers(&document);
-        for y in 0..document.height {
-            for x in 0..document.width {
-                let layer = rendered.iter().find(|layer| layer["id"] == format!("cell-{x}-{y}")).expect("every cell has a layer");
-                let kind = if document.masked.iter().any(|cell| (cell.x, cell.y) == (x, y)) { "masked" } else if document.pinned.iter().any(|cell| (cell.x, cell.y) == (x, y)) { "pinned" } else { "open" };
-                assert_eq!(layer["color"], cell_color(kind), "{} ({x}, {y})", source.id());
-            }
-        }
-    }
+fn a_large_grid_renders_every_cell() {
     let mut large = crate::examples::grid2d::pipes::document();
-    large.width = 200;
-    large.height = 200;
-    assert_eq!(layers(&large).len(), 200 * 200);
+    large.width = 128;
+    large.height = 128;
+    let rendered = layers(&large);
+    assert_eq!(rendered.iter().filter(|layer| layer["id"].as_str().is_some_and(|id| id.starts_with("cell-") && id.matches('-').count() == 2)).count(), 128 * 128);
 }

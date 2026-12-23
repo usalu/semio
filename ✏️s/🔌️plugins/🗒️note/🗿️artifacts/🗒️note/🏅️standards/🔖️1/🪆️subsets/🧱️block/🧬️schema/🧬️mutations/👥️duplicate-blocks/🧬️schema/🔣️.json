@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/block/mutation/duplicate-blocks/schema.json",
   "title": "DuplicateBlocks",
+  "x-semio-ui": {
+    "label": {
+      "en": "Duplicate blocks",
+      "de": "Blöcke duplizieren"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

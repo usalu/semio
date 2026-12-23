@@ -9,6 +9,7 @@ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{opt_text, real, text, Doc, Section};
 use crate::standards::v1::subsets::any::io::import::ifc::spatial::{authoring_of, set_of, string_of};
 use crate::standards::v1::subsets::any::io::import::ifc::Import;
+use crate::standards::v1::subsets::any::io::import::ifc::pace;
 use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::components::OVERRIDES_SET;
 use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::components::{FAMILY_ROWS, RECORD_ROW};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Component, ComponentOverride, Family, FamilyParameter, FamilySolid};
@@ -217,12 +218,13 @@ fn foreign(i: &mut Import<'_>, known: &mut BTreeMap<String, String>, systems: &B
 }
 
 /// 🪑️ Reads the family types and the components of the file into the model.
-pub fn read(i: &mut Import<'_>) {
+pub async fn read(i: &mut Import<'_>) {
     read_types(i);
     let systems = assignments(i);
     let mut known: BTreeMap<String, String> = BTreeMap::new();
     for class in OCCURRENCES {
-        for (instance, args) in i.doc.rows(class) {
+        for (index, (instance, args)) in i.doc.rows(class).into_iter().enumerate() {
+            pace(index).await;
             if i.ids.contains_key(&instance.id) {
                 continue;
             }

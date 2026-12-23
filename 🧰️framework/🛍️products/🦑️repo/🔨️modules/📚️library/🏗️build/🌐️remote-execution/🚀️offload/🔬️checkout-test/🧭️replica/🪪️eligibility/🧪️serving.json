@@ -1,0 +1,43 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "serving worker",
+   "serving": {
+    "serves": true
+   },
+   "capability": "test-file",
+   "takes": true
+  },
+  {
+   "name": "promoting worker",
+   "serving": {
+    "serves": false
+   },
+   "capability": "test-file",
+   "takes": false
+  },
+  {
+   "name": "promoting worker without a named job",
+   "serving": {
+    "serves": false
+   },
+   "capability": null,
+   "takes": false
+  },
+  {
+   "name": "promoting worker takes a repair",
+   "serving": {
+    "serves": false
+   },
+   "capability": "doctor",
+   "takes": true
+  },
+  {
+   "name": "no fresh verdict",
+   "serving": null,
+   "capability": "test-file",
+   "takes": true
+  }
+ ]
+}

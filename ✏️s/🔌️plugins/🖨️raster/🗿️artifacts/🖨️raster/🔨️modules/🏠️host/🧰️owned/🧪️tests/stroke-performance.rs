@@ -19,12 +19,12 @@ fn canvas(side:u32)->RasterSnapshot{
     let mut source=empty_raster_document();
     let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(side,side,vec![0;side as usize*side as usize*4]);
     source.assets.insert("source".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("source",&image)).unwrap();
-    source.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(side),height:Some(side),image_key:Some("source".into())});
+    source.layers.push(RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,clipping:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),mask:None,width:Some(side),height:Some(side),image_key:Some("source".into()), content: None});
     source
 }
 
 fn snake(count:usize,side:f64)->Vec<paint_stroke::RasterStrokePoint>{
-    (0..count).map(|index|{let t=index as f64;paint_stroke::RasterStrokePoint{x:((20.0+t*(side-40.0)/count as f64)*1000.0).round()/1000.0,y:((side/2.0+side*0.35*(t/60.0).sin())*1000.0).round()/1000.0}}).collect()
+    (0..count).map(|index|{let t=index as f64;paint_stroke::RasterStrokePoint::on_grid(20.0+t*(side-40.0)/count as f64,side/2.0+side*0.35*(t/60.0).sin())}).collect()
 }
 
 fn brush()->paint_stroke::RasterBrush{paint_stroke::RasterBrush{size:24.0,hardness:0.5,opacity:0.8,color:vec![1.0,0.2,0.1,1.0]}}
@@ -84,7 +84,7 @@ fn incremental_preview_ticks_equal_the_whole_stroke_preview(){
 fn segments(side:u32,brush:&paint_stroke::RasterBrush,points:&[paint_stroke::RasterStrokePoint])->Vec<u8>{
     let mut image=vec![0_u8;side as usize*side as usize*4];
     for pair in points.windows(2){
-        let operation=paint_stroke::operation_with_points(&paint_stroke::PaintStroke{layer_id:"paint".into(),target:"pixels".into(),tool:"brush".into(),brush:brush.clone(),points:Vec::new(),selection:None},pair.iter().map(|point|[point.x,point.y]).collect());
+        let operation=paint_stroke::operation_with_points(&paint_stroke::PaintStroke{layer_id:"paint".into(),target:"pixels".into(),tool:"brush".into(),brush:brush.clone(),points:Vec::new(),selection:None,split:None},pair.iter().map(|point|[point.x,point.y]).collect());
         let mut one=RasterImage{width:side,height:side,pixels:vec![0;image.len()]};
         let Some(rect)=paint_stroke_in_place(&mut one,&operation,None).unwrap()else{continue};
         for y in rect.y..rect.y+rect.height{for x in rect.x..rect.x+rect.width{let at=(y as usize*side as usize+x as usize)*4;if one.pixels[at+3]>image[at+3]{image[at..at+4].copy_from_slice(&one.pixels[at..at+4]);}}}

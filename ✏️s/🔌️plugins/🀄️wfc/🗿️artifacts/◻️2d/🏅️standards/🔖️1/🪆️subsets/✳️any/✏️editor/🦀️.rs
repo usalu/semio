@@ -14,6 +14,7 @@
 use crate::editor::wfc2d::config::{wfc2d_active_tile_id, Wfc2dConfig, Wfc2dConfigMutation};
 use crate::editor::wfc2d::modes::edit;
 use crate::editor::wfc2d::panels::artifact as artifact_panel;
+use crate::editor::wfc2d::panels::inspection as inspection_panel;
 use artifact_panel::{WFC_2D_ENTITY_PREFIXES, WFC_2D_SLOT_DOMAIN};
 use crate::editor::wfc2d::modes::edit::tools::{drag, fill};
 use crate::editor::wfc2d::modes::edit::windows::{graph, preview};
@@ -69,6 +70,9 @@ use semio_framework_2d_compute::EngineHandles;
 #[path = "🧭️slot-facts/🦀️.rs"]
 pub mod slot_facts;
 
+#[path = "👀️collapse-view/🦀️.rs"]
+pub mod collapse_view;
+
 #[path = "✋️manual-collapse/🦀️.rs"]
 pub mod manual_collapse;
 
@@ -84,16 +88,16 @@ use command_enum_and_retained_routes::{wfc2d_retained_extent, Wfc2dCommandWork, 
 mod graph_view_args_and_gestures;
 pub use graph_view_args_and_gestures::{
     wfc2d_example_document, wfc2d_node_graph_edit, Wfc2dEditor, Wfc2dGraphGesture, Wfc2dGraphView,
-    WFC_2D_GRAPH_VIEW_SCALE,
+    WFC_2D_GRAPH_VIEW_SCALE, wfc2d_graph_overlay,
 };
 use graph_view_args_and_gestures::{
     arg_bool, arg_f64, arg_list, arg_optional_string, arg_string, arg_u64, require_edge, wfc2d_authored_media, wfc2d_fresh_edge_id, wfc2d_fresh_id, wfc2d_unknown_body, require_fresh,
-    require_rule, require_slot, require_tile, wfc2d_load_document_effect,
+    require_rule, require_slot, require_tile,
 };
 
 #[path = "🧭️dispatch-and-artifact-editor/🦀️.rs"]
 mod dispatch_and_artifact_editor;
-pub use dispatch_and_artifact_editor::{dispatch, dispatch_selected, wfc2d_targets, render_body, render_body_selected, render_body_with_payload, render_with_selection, render_with_transient, wfc2d_selection};
+pub use dispatch_and_artifact_editor::{dispatch, dispatch_selected, wfc2d_targets, wfc2d_run_window, render_body, render_body_selected, render_body_with_payload, render_with_selection, render_with_transient, wfc2d_selection};
 
 #[path = "🚀️editor-assembly/🦀️.rs"]
 mod editor_assembly;

@@ -4,6 +4,22 @@ use super::*;
 
 //#region 🔖️Ids
 //#region 🔖️Receipt
+/// 🪪️ What one submit did with one operation of its batch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OperationOutcome {
+    /// ✍️ This submit committed the operation.
+    Applied,
+    /// ♻️ An earlier submit had committed the operation; this one committed nothing for it.
+    AlreadyApplied,
+}
+
+/// 🪪️ One operation of a submitted batch, judged by its own id.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OperationReceipt {
+    pub mutation_id: protocol::MutationId,
+    pub outcome: OperationOutcome,
+}
+
 /// 🧾️ What `ArtifactEngine::submit` returns: the committed batch's identity, the document's
 /// new `Frontier`, the durability actually requested, any detected conflicts, and the post-commit
 /// state's content hash. Mirrors the `db` facade's frozen `CommandReceipt` shape, except `frontier`
@@ -21,6 +37,8 @@ pub struct CommandReceipt {
     /// `db_conflict::ConflictRecord`s into (contract §C9) — present even on an accepted-but-degraded
     /// commit (`options.policy` let a `Warning`-or-below worst level through), empty on a clean one.
     pub messages: Vec<protocol::MutationMessage>,
+    /// 🪪️ One entry for every operation of the batch, in batch order.
+    pub operations: Vec<OperationReceipt>,
 }
 
 /// 📍️ One actor-serialized checkpoint-publication observation, including the exact

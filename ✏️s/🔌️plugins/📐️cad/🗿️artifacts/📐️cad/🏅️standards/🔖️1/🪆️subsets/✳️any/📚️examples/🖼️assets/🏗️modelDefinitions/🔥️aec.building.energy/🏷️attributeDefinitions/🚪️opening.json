@@ -1,0 +1,85 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.opening",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Opening",
+      "de": "Öffnung"
+    },
+    "reuse": {
+      "en": "Opening",
+      "de": "Öffnung"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Kind of opening.",
+      "de": "Art der Öffnung."
+    },
+    "reuse": {
+      "en": "Kind of opening.",
+      "de": "Art der Öffnung."
+    }
+  },
+  "field": "opening",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "string",
+    "options": [
+      "window",
+      "door",
+      "passage",
+      "outlook"
+    ],
+    "optionLabels": {
+      "window": {
+        "native": {
+          "en": "Window",
+          "de": "Fenster"
+        },
+        "reuse": {
+          "en": "Window",
+          "de": "Fenster"
+        }
+      },
+      "door": {
+        "native": {
+          "en": "Door",
+          "de": "Tür"
+        },
+        "reuse": {
+          "en": "Door",
+          "de": "Tür"
+        }
+      },
+      "passage": {
+        "native": {
+          "en": "Passage",
+          "de": "Durchgang"
+        },
+        "reuse": {
+          "en": "Passage",
+          "de": "Durchgang"
+        }
+      },
+      "outlook": {
+        "native": {
+          "en": "Outlook",
+          "de": "Ausblick"
+        },
+        "reuse": {
+          "en": "Outlook",
+          "de": "Ausblick"
+        }
+      }
+    }
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

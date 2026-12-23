@@ -433,7 +433,7 @@ pub struct FaultNotice {
 /// 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
 /// `mutation.*`, design §20.12) and of the host's guest admission (`plugin.channel-mismatch`, `{guest}`/`{host}`) — a shell tells them with the fault's own severity, before the app's own table. Fixture
 /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 119] = [
+pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 124] = [
     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
     ("app.command.invalid", "This action is not valid.", "Diese Aktion ist ungültig."),
     ("app.command.invalid-args", "The action's input is not valid.", "Die Eingabe der Aktion ist ungültig."),
@@ -450,6 +450,7 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 119] = [
     ("mutation.target-referenced", "The item is still used by other items — change or remove those first.", "Das Element wird noch von anderen Elementen verwendet — diese zuerst ändern oder entfernen."),
     ("mutation.invariant", "Nothing was changed: this edit would make the document invalid.", "Nichts wurde geändert: Diese Bearbeitung würde das Dokument ungültig machen."),
     ("mutation.too-large", "This change is too large to record at once — split it into smaller steps.", "Diese Änderung ist zu groß, um sie auf einmal aufzuzeichnen — in kleinere Schritte aufteilen."),
+    ("sync.edit-too-large", "This change is too large to sync and was not applied.", "Diese Änderung ist zu gross für die Synchronisierung und wurde nicht übernommen."),
     ("mutation.no-op", "Nothing changed: the document already looks like this.", "Nichts geändert: Das Dokument sieht bereits so aus."),
     ("mutation.partial", "Some of the named items are not in this document and were skipped.", "Einige der genannten Elemente fehlen in diesem Dokument und wurden übersprungen."),
     ("mutation.duplicate-id", "This id is already in use.", "Diese Kennung ist bereits vergeben."),
@@ -546,8 +547,12 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 119] = [
     ("interaction.window-without-selection", "This window has no selection.", "Dieses Fenster hat keine Auswahl."),
     ("file-import.envelope", "This file is too large to open here, or it arrived damaged. Pick it again.", "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."),
     ("file-import.chunk", "One part of this file is too large to transfer. Pick the file again.", "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."),
-    ("file-import.size", "This file is larger than this import takes.", "Diese Datei ist größer, als dieser Import annimmt."),
+    ("file-import.size", "This file is larger than this import takes. Pick a smaller file, or export less into it.", "Diese Datei ist größer, als dieser Import annimmt. Wähle eine kleinere Datei oder exportiere weniger hinein."),
     ("file-import.gap", "A part of this file arrived out of order. Pick the file again.", "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."),
+    ("file-import.failed", "The file could not be imported. Check that it opens in the program that wrote it, then pick it again.", "Die Datei konnte nicht importiert werden. Prüfe, ob sie sich im erzeugenden Programm öffnen lässt, und wähle sie erneut aus."),
+    ("file-import.refused", "The file was not imported: {detail}", "Die Datei wurde nicht importiert: {detail}"),
+    ("file-import.nothing", "The file holds nothing to import. Pick a file with content of the expected kind.", "Die Datei enthält nichts zum Importieren. Wähle eine Datei mit Inhalt der erwarteten Art."),
+    ("file-import.arguments", "The import was asked for with input that is not valid. Start the import again.", "Der Import wurde mit ungültigen Angaben angefordert. Starte den Import erneut."),
     ("clipboard.copy.failed", "The selection could not be copied or cut. Check the selection and try again.", "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut."),
     ("clipboard.copy.empty-selection", "Nothing is selected to copy or cut. Select something first.", "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus."),
     ("clipboard.paste.empty", "The clipboard holds nothing this app can paste. Copy something here first.", "Die Zwischenablage enthält nichts, das diese App einfügen kann. Kopiere zuerst etwas."),

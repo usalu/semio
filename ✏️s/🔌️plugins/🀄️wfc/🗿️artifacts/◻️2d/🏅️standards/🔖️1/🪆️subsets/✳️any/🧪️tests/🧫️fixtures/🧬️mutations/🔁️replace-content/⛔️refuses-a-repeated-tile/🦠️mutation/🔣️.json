@@ -1,0 +1,122 @@
+{
+  "ReplaceContent": {
+    "content": {
+      "seed": 8,
+      "solver": {
+        "heuristic": "weighted-entropy",
+        "restart": {
+          "kind": "never"
+        },
+        "maxAttempts": 1
+      },
+      "slots": [
+        {
+          "id": "hall",
+          "x": 0.0,
+          "y": 0.0,
+          "width": 2.0,
+          "height": 2.0,
+          "allowedTileIds": [
+            "tile-roof"
+          ]
+        }
+      ],
+      "edges": [],
+      "tiles": [
+        {
+          "id": "tile-roof",
+          "weight": 1.0,
+          "media": {
+            "Vector": {
+              "paths": [
+                {
+                  "segments": [
+                    {
+                      "Move": {
+                        "to": [
+                          0.0,
+                          1.0
+                        ]
+                      }
+                    },
+                    {
+                      "Line": {
+                        "to": [
+                          0.5,
+                          0.0
+                        ]
+                      }
+                    },
+                    {
+                      "Line": {
+                        "to": [
+                          1.0,
+                          1.0
+                        ]
+                      }
+                    },
+                    "Close"
+                  ],
+                  "fill": {
+                    "r": 206,
+                    "g": 84,
+                    "b": 62,
+                    "a": 255
+                  },
+                  "strokeWidth": 0.0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "tile-roof",
+          "weight": 1.0,
+          "media": {
+            "Vector": {
+              "paths": [
+                {
+                  "segments": [
+                    {
+                      "Move": {
+                        "to": [
+                          0.0,
+                          1.0
+                        ]
+                      }
+                    },
+                    {
+                      "Line": {
+                        "to": [
+                          0.5,
+                          0.0
+                        ]
+                      }
+                    },
+                    {
+                      "Line": {
+                        "to": [
+                          1.0,
+                          1.0
+                        ]
+                      }
+                    },
+                    "Close"
+                  ],
+                  "fill": {
+                    "r": 206,
+                    "g": 84,
+                    "b": 62,
+                    "a": 255
+                  },
+                  "strokeWidth": 0.0
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "rules": []
+    }
+  }
+}

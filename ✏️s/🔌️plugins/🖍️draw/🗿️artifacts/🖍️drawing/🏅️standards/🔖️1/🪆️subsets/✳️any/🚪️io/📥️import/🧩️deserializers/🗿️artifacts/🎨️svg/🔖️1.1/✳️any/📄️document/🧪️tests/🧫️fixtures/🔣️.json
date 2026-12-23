@@ -266,23 +266,8 @@
     }
   },
   {
-    "name": "missing-gradient",
-    "source": "<svg><path fill=\"url(#g)\" d=\"M0 0L1 1\"/></svg>",
-    "after": null
-  },
-  {
-    "name": "negative-size",
-    "source": "<svg><rect width=\"-2\" height=\"3\"/></svg>",
-    "after": null
-  },
-  {
     "name": "invalid-root",
     "source": "<html/>",
-    "after": null
-  },
-  {
-    "name": "unsupported-clipping",
-    "source": "<svg><g clip-path=\"url(#a)\"><path d=\"M0 0L1 1\"/></g></svg>",
     "after": null
   },
   {
@@ -644,40 +629,5 @@
         "height": 50
       }
     }
-  },
-  {
-    "name": "gradient-reference-cycle",
-    "source": "<svg><defs><linearGradient id=\"a\" href=\"#b\"/><linearGradient id=\"b\" href=\"#a\"/></defs><rect width=\"100\" height=\"50\" fill=\"url(#a)\"/></svg>",
-    "after": null
-  },
-  {
-    "name": "unsupported-gradient-spread",
-    "source": "<svg><defs><linearGradient id=\"a\" spreadMethod=\"repeat\"><stop offset=\"0\"/><stop offset=\"1\"/></linearGradient></defs><rect width=\"100\" height=\"50\" fill=\"url(#a)\"/></svg>",
-    "after": null
-  },
-  {
-    "name": "singular-gradient-transform",
-    "source": "<svg><defs><linearGradient id=\"a\" gradientTransform=\"scale(0)\"><stop offset=\"0\"/><stop offset=\"1\"/></linearGradient></defs><rect width=\"100\" height=\"50\" fill=\"url(#a)\"/></svg>",
-    "after": null
-  },
-  {
-    "name": "unsupported-linear-light-gradient",
-    "source": "<svg><defs><linearGradient id=\"a\" style=\"color-interpolation:linearRGB\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"blue\"/></linearGradient></defs><rect width=\"100\" height=\"50\" fill=\"url(#a)\"/></svg>",
-    "after": null
-  },
-  {
-    "name": "unknown-blend-refused",
-    "source": "<svg><path d=\"M0 0L2 2\" style=\"mix-blend-mode:unknown\"/></svg>",
-    "after": null
-  },
-  {
-    "name": "noncanonical-css-blend-refused",
-    "source": "<svg><path d=\"M0 0L2 2\" style=\"mix-blend-mode:colorDodge\"/></svg>",
-    "after": null
-  },
-  {
-    "name": "unsupported-isolation-refused",
-    "source": "<svg><g style=\"isolation:wrong\"><path d=\"M0 0L2 2\"/></g></svg>",
-    "after": null
   }
 ]

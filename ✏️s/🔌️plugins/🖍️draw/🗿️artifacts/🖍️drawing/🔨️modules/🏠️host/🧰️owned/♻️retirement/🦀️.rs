@@ -16,6 +16,7 @@ pub enum DrawingRetirementOwner {
     Layer(DrawingLayerNode),
     Fill(FillStyle),
     Stroke(StrokeStyle),
+    Compositing(semio_s_artifact_draw_drawing_model::compositing::DrawingCompositing),
     String(semio_framework_value::paged::PagedUtf8<{usize::MAX}>),
     Segments(semio_framework_value_persistent::list::PagedList<PathSegment, {usize::MAX}>),
     SegmentCollections(semio_framework_value_persistent::list::PagedList<semio_framework_value_persistent::list::PagedList<PathSegment, {usize::MAX}>, {usize::MAX}>),

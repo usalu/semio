@@ -116,6 +116,12 @@ pub mod standards {
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::assign_cells::inverse;
                         }
                         #[path = "."]
+                        pub mod replace_content {
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::*;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::diff;
+                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::inverse;
+                        }
+                        #[path = "."]
                         pub mod pin_cell {
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::pin_cell::*;
                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::pin_cell::diff;
@@ -161,11 +167,16 @@ pub mod editor {
         #[path = "../../../🪆️subsets/✳️any/✏️editor/🦀️.rs"]
         mod component;
         pub use component::*;
+        #[path = "../../../🪆️subsets/✳️any/✏️editor/✋️hand/🦀️.rs"]
+        pub mod hand;
         #[path = "."]
         pub mod panels {
             #[path = "../../../🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs"]
             pub mod artifact;
+            #[path = "../../../🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs"]
+            pub mod inspection;
         }
+        pub use semio_s_artifact_wfc_grid2d_tests_cuts_pinned_corner::editor::grid2d::{board, cells};
         #[path = "."]
         pub mod window {
             pub use semio_s_artifact_wfc_grid2d_tests_cuts_pinned_corner::editor::grid2d::window::*;

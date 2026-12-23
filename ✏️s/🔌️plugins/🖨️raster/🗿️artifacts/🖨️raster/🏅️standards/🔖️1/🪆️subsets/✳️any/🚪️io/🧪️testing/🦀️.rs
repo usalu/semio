@@ -14,11 +14,13 @@ pub fn raster_image_test_snapshot() -> RasterSnapshot {
         schema: RASTER_DOCUMENT_SCHEMA.into(),
         id: "semio-demo".into(),
         title: Some("Semio Raster Demo".into()),
+        canvas: semio_s_artifact_raster_raster_model::RasterCanvas::centered(1024, 1024),
+        guides: Vec::new(),
         layers: vec![
             RasterLayerNode::Pixel {
                 id: "backdrop".into(),
                 name: "Backdrop".into(),
-                visible: true, locked: false,
+                visible: true, locked: false, clipping: false,
                 opacity: 1.0,
                 blend_mode: Default::default(),
                 transform: RasterTransform::default(),
@@ -26,8 +28,9 @@ pub fn raster_image_test_snapshot() -> RasterSnapshot {
                 width: Some(1024),
                 height: Some(1024),
                 image_key: Some("semio-emblem".into()),
+                content: None,
             },
-            RasterLayerNode::Adjustment { id: "brighten".into(), name: "Brighten".into(), visible: true, locked: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), adjustment_kind: "brightnessContrast".into(), params },
+            RasterLayerNode::Adjustment { id: "brighten".into(), name: "Brighten".into(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: Default::default(), transform: RasterTransform::default(), adjustment_kind: "brightnessContrast".into(), params },
         ],
         assets,
     }

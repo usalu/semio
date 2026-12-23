@@ -1,0 +1,169 @@
+{
+  "layerId": "caption",
+  "assets": [
+    "image-base",
+    "image-next"
+  ],
+  "base": {
+    "imageKey": "image-base",
+    "width": 60,
+    "height": 30,
+    "transform": {
+      "x": 30,
+      "y": 15,
+      "a": 1.0,
+      "b": 0.0,
+      "c": 0.0,
+      "d": 1.0
+    },
+    "content": {
+      "kind": "text",
+      "text": "Hello",
+      "fontFamily": "anta",
+      "size": 32,
+      "weight": 400,
+      "italic": false,
+      "alignment": "left",
+      "color": "#000000ff",
+      "lineHeight": 1.25
+    }
+  },
+  "cases": [
+    {
+      "name": "a text is replaced by another text",
+      "outcome": "applied",
+      "content": {
+        "kind": "text",
+        "text": "Hallo",
+        "fontFamily": "anta",
+        "size": 32,
+        "weight": 400,
+        "italic": false,
+        "alignment": "left",
+        "color": "#000000ff",
+        "lineHeight": 1.25
+      },
+      "pixels": {
+        "imageKey": "image-next",
+        "width": 80,
+        "height": 40
+      },
+      "transform": {
+        "x": 40,
+        "y": 20,
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0
+      },
+      "expectedImageKey": "image-base"
+    },
+    {
+      "name": "a shape replaces a text",
+      "outcome": "applied",
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "ellipse",
+          "x": 0,
+          "y": 0,
+          "width": 64,
+          "height": 32
+        },
+        "fill": "#ff0000ff"
+      },
+      "pixels": {
+        "imageKey": "image-next",
+        "width": 64,
+        "height": 32
+      },
+      "transform": {
+        "x": 32,
+        "y": 16,
+        "a": 1.0,
+        "b": 0.0,
+        "c": 0.0,
+        "d": 1.0
+      },
+      "expectedImageKey": "image-base"
+    },
+    {
+      "name": "content is turned into pixels",
+      "outcome": "applied",
+      "content": null,
+      "pixels": {
+        "imageKey": "image-base",
+        "width": 60,
+        "height": 30
+      },
+      "transform": null,
+      "expectedImageKey": "image-base"
+    },
+    {
+      "name": "a stale image revision is refused",
+      "outcome": "refused",
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "ellipse",
+          "x": 0,
+          "y": 0,
+          "width": 64,
+          "height": 32
+        },
+        "fill": "#ff0000ff"
+      },
+      "pixels": {
+        "imageKey": "image-next",
+        "width": 64,
+        "height": 32
+      },
+      "transform": null,
+      "expectedImageKey": "image-old"
+    },
+    {
+      "name": "content without pixels is refused",
+      "outcome": "refused",
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "ellipse",
+          "x": 0,
+          "y": 0,
+          "width": 64,
+          "height": 32
+        },
+        "fill": "#ff0000ff"
+      },
+      "pixels": {
+        "imageKey": null,
+        "width": 64,
+        "height": 32
+      },
+      "transform": null,
+      "expectedImageKey": "image-base"
+    },
+    {
+      "name": "a missing asset is refused",
+      "outcome": "refused",
+      "content": {
+        "kind": "shape",
+        "shape": {
+          "kind": "ellipse",
+          "x": 0,
+          "y": 0,
+          "width": 64,
+          "height": 32
+        },
+        "fill": "#ff0000ff"
+      },
+      "pixels": {
+        "imageKey": "image-gone",
+        "width": 64,
+        "height": 32
+      },
+      "transform": null,
+      "expectedImageKey": "image-base"
+    }
+  ]
+}

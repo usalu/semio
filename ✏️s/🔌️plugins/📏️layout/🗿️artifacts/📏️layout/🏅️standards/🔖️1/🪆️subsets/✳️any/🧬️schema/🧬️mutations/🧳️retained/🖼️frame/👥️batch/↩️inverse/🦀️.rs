@@ -2,7 +2,7 @@
 use crate::LayoutMutation;
 use semio_s_artifact_layout_layout_model::{Frame,snapshot::LayoutSnapshot};
 use semio_os_kernel::RetainedMutationCloseContext;
-use crate::retained::original_field::{OriginalField,close_rows,rows_work_demand};
+use crate::retained::original_field::{OriginalField,close_rows,rows_release_demand,rows_work_demand};
 use semio_framework_value::{OriginalRetirementCloseLoan,OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll,RetirementPollExit,RetirementDemand,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneRef,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,retained_clone_grant_admits}};
 use semio_framework_value_factory::vector::FactoryVectorRetirement;
 use super::batch_plan::FrameSelectionPlan;
@@ -15,7 +15,7 @@ fn receipt(mut p:RetainedCloneProgress)->RetainedCloneProgress{p.copied_bytes+=f
 fn refused(e:ValueError)->ValueError{let p=receipt(e.retained_progress());e.with_retained_progress(p)}
 fn factor(m:&LayoutMutation)->Result<usize,ValueError>{match m{LayoutMutation::DragFrames(_)=>Ok(1),LayoutMutation::RotateFrames(_)|LayoutMutation::ScaleFrames(_)=>Ok(2),_=>Err(fault())}}
 fn page<'a>(b:RetainedCloneRef<'a,LayoutSnapshot>,at:usize)->RetainedCloneRef<'a,String>{b.project(9,|b|&b.pages).project(at,move|rows|&rows[at]).project(0,|p|&p.id)}
-fn id<'a>(b:RetainedCloneRef<'a,LayoutSnapshot>,at:usize,frame:usize)->RetainedCloneRef<'a,String>{b.project(9,|b|&b.pages).project(at,move|rows|&rows[at]).project(2,|p|&p.frames).project(frame,move|rows|&rows[frame]).project(0,|f|match f{Frame::Rect{id,..}|Frame::Text{id,..}|Frame::Image{id,..}=>id})}
+fn id<'a>(b:RetainedCloneRef<'a,LayoutSnapshot>,at:usize,frame:usize)->RetainedCloneRef<'a,String>{b.project(9,|b|&b.pages).project(at,move|rows|&rows[at]).project(2,|p|&p.frames).project(frame,move|rows|&rows[frame]).project(0,|f|match f{Frame::Rect{id,..}|Frame::Text{id,..}|Frame::Image{id,..}|Frame::Card{id,..}=>id})}
 /// 🧳 Every partial event owns its transferred String before the next original field is visited.
 pub struct BatchInverse{page:OriginalField<String>,id:OriginalField<String>,rows:ManuallyDrop<Option<Vec<LayoutMutation>>>,retirement:Option<FactoryVectorRetirement<LayoutMutation>>,phase:u8,index:usize,closing:bool}
 impl Default for BatchInverse{fn default()->Self{Self{page:Default::default(),id:Default::default(),rows:ManuallyDrop::new(None),retirement:None,phase:0,index:0,closing:false}}}
@@ -47,7 +47,7 @@ impl BatchInverse{
  pub fn take_demand(&self)->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Option<Vec<LayoutMutation>>>()*2,depth:1,..Default::default()}}
  pub fn take(&mut self,g:RetainedCloneGrant)->Result<(Option<Vec<LayoutMutation>>,RetainedCloneProgress),ValueError>{if self.phase!=8||self.closing{return Err(fault())}let d=self.take_demand();if !retained_clone_grant_admits(g,d){return Ok((None,Default::default()))}self.phase=9;Ok((self.rows.take(),RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
  pub fn begin_close(&mut self){self.closing=true;self.page.begin_close();self.id.begin_close()}
- pub fn close_demand(&self,c:RetainedMutationCloseContext<'_,LayoutMutation>,body:usize)->Result<RetirementDemand,ValueError>{if !self.page.terminal_is_empty(){return self.page.close_demand(body)}if !self.id.terminal_is_empty(){return self.id.close_demand(body)}if let Some(owner)=self.retirement.as_ref(){return if owner.terminal_is_empty(){Ok(fixed())}else{owner.demands(c.mutations,body)}}if self.rows.is_some(){return Ok(FactoryVectorRetirement::<LayoutMutation>::constructor_demand())}Ok(fixed())}
+ pub fn close_demand(&self,c:RetainedMutationCloseContext<'_,LayoutMutation>,body:usize)->Result<RetirementDemand,ValueError>{if !self.page.terminal_is_empty(){return self.page.close_demand(body)}if !self.id.terminal_is_empty(){return self.id.close_demand(body)}if let Some(owner)=self.retirement.as_ref(){return if owner.terminal_is_empty(){Ok(rows_release_demand::<LayoutMutation>())}else{owner.demands(c.mutations,body)}}if self.rows.is_some(){return Ok(FactoryVectorRetirement::<LayoutMutation>::constructor_demand())}Ok(fixed())}
  pub fn close_work_demand(&self,c:RetainedMutationCloseContext<'_,LayoutMutation>,body:usize)->Result<u64,ValueError>{
   if !self.page.terminal_is_empty(){return self.page.close_work_demand(body)}
   if !self.id.terminal_is_empty(){return self.id.close_work_demand(body)}

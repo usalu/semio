@@ -3,6 +3,14 @@ use semio_framework_3d_brep_engine::Brep;
 
 #[path = "../🧾️commits/🦀️.rs"]
 mod commits;
+#[path = "../🪜️vocabulary/🦀️.rs"]
+mod vocabulary;
+#[path = "../🧲️richness/🦀️.rs"]
+mod richness;
+#[path = "../🎯️tool-picks/🦀️.rs"]
+mod tool_picks_laws;
+#[path = "../🔢️typed-values/🦀️.rs"]
+mod typed_values_laws;
 use semio_framework_test_fixtures::fixture_path;
 
 fn point_arg(x: f64, y: f64, z: f64) -> DslValue {
@@ -108,12 +116,14 @@ async fn sphere_interaction_commits_via_command_finish() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn external_wall_interaction_commits_via_generic_from_2_points_and_height() {
+async fn external_wall_interaction_commits_its_previewed_parts() {
     let mut session = start_session("energy.energy.constructExternalWall", CadPaneId::Energy).expect("session");
     assert!(apply_event(&mut session, "mode.2points", None));
     assert!(apply_event(&mut session, "pointer.down", Some(&point_arg(0.0, 0.0, 0.0))));
     assert!(apply_event(&mut session, "pointer.down", Some(&point_arg(4.0, 0.0, 0.0))));
     assert!(apply_event(&mut session, "set.height", Some(&value_arg(3.0))));
+    assert!(apply_event(&mut session, "confirm", None));
+    assert!(apply_event(&mut session, "confirm", None));
     assert!(can_commit(&session));
     let mut kernel = Brep::new();
     let object = commit_object(&mut kernel, &session, 0, |prefix| format!("{prefix}-1"));
@@ -122,17 +132,19 @@ async fn external_wall_interaction_commits_via_generic_from_2_points_and_height(
 }
 
 #[semio_framework_async_macros::async_test]
-async fn reinforced_concrete_column_interaction_commits_as_cylinder() {
+async fn reinforced_concrete_column_interaction_commits_its_previewed_section() {
     let mut session = start_session("structure.structure.constructReinforcedConcreteColumn", CadPaneId::StructureClassic).expect("session");
     assert!(apply_event(&mut session, "mode.2points", None));
     assert!(apply_event(&mut session, "pointer.down", Some(&point_arg(1.0, 1.0, 0.0))));
-    assert!(apply_event(&mut session, "pointer.down", Some(&point_arg(1.5, 1.0, 0.0))));
+    assert!(apply_event(&mut session, "confirm", None));
     assert!(apply_event(&mut session, "set.height", Some(&value_arg(3.0))));
+    assert!(apply_event(&mut session, "confirm", None));
+    assert!(apply_event(&mut session, "confirm", None));
     let mut kernel = Brep::new();
     let object = commit_object(&mut kernel, &session, 0, |prefix| format!("{prefix}-1"));
     let object = object.expect("column commits");
     assert_eq!(object.typology, "structure.structure.reinforcedconcretecolumn");
-    assert_eq!(object.origin, [1.0, 1.0, 0.0]);
+    assert_eq!(object.origin, [0.85, 0.85, 0.0]);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -141,7 +153,10 @@ async fn slab_interaction_commits() {
     assert!(apply_event(&mut session, "mode.2points", None));
     assert!(apply_event(&mut session, "pointer.down", Some(&point_arg(0.0, 0.0, 0.0))));
     assert!(apply_event(&mut session, "pointer.down", Some(&point_arg(4.0, 5.0, 0.0))));
+    assert!(apply_event(&mut session, "confirm", None));
     assert!(apply_event(&mut session, "set.height", Some(&value_arg(0.3))));
+    assert!(apply_event(&mut session, "confirm", None));
+    assert!(apply_event(&mut session, "confirm", None));
     let mut kernel = Brep::new();
     let object = commit_object(&mut kernel, &session, 0, |prefix| format!("{prefix}-1"));
     assert!(object.is_some());
@@ -160,18 +175,17 @@ async fn slab_preview_shows_footprint_point() {
 async fn building_column_preview_follows_the_asset_display_block() {
     let mut session = start_session("building.building.placeColumn", CadPaneId::Building).expect("session");
     assert!(apply_event(&mut session, "start", None));
-    assert!(apply_event(&mut session, "pointer.move", Some(&point_arg(0.5, 0.5, 0.0))));
-    let items = preview_display_items(&session, Terminology::Native, Locale::En);
-    assert!(items.iter().any(|item| item.get("kind").and_then(|value| value.as_str()) == Some("point")), "first_point paints the cursor: {items:?}");
+    assert!(apply_event(&mut session, "mode.grid", None));
+    assert!(apply_event(&mut session, "pointer.move", Some(&point_arg(1.0, 2.0, 0.0))));
     assert!(apply_event(&mut session, "pointer.down", Some(&point_arg(1.0, 2.0, 0.0))));
-    assert!(apply_event(&mut session, "pointer.move", Some(&point_arg(3.0, 4.0, 0.0))));
+    assert!(apply_event(&mut session, "pointer.move", Some(&point_arg(11.0, 10.0, 0.0))));
     let items = preview_display_items(&session, Terminology::Native, Locale::En);
     let kinds: Vec<&str> = items.iter().filter_map(|item| item.get("kind").and_then(|value| value.as_str())).collect();
-    assert!(kinds.contains(&"point") && kinds.contains(&"segment") && kinds.contains(&"box-preview"), "second_point rubber-bands the footprint: {kinds:?}");
-    let anchor = items.iter().find(|item| item.get("id").and_then(|value| value.as_str()) == Some("anchor-a")).expect("anchor");
+    assert!(["point", "parts", "polyline", "dimension", "readout"].iter().all(|kind| kinds.contains(kind)), "grid_span previews the column grid: {kinds:?}");
+    let anchor = items.iter().find(|item| item.get("id").and_then(|value| value.as_str()) == Some("anchor")).expect("anchor");
     assert_eq!(anchor.get("position").and_then(parse_vec3), Some([1.0, 2.0, 0.0]));
-    assert_eq!(state_prompt(&session, Terminology::Native, Locale::En), "Place Column: click opposite footprint corner");
-    assert_eq!(state_prompt(&session, Terminology::Native, Locale::De), "Stütze platzieren: Gegenüberliegenden Grundrisseckpunkt anklicken");
+    assert_eq!(state_prompt(&session, Terminology::Native, Locale::En), "Drag to the last grid intersection · [ ] number of bays · click to place");
+    assert_eq!(state_prompt(&session, Terminology::Native, Locale::De), "Zum letzten Rasterschnittpunkt ziehen · [ ] Felderanzahl · Klick platziert");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -181,6 +195,8 @@ async fn building_wall_asset_commits_a_wall_from_two_picks() {
     assert!(apply_event(&mut session, "pointer.down", Some(&point_arg(0.0, 0.0, 0.0))));
     assert!(!can_commit(&session));
     assert!(apply_event(&mut session, "pointer.down", Some(&point_arg(4.0, 0.0, 0.0))));
+    assert!(!can_commit(&session), "walls chain until the chain is finished");
+    assert!(apply_event(&mut session, "confirm", None));
     assert!(can_commit(&session), "`committed` is the asset's final state");
     let mut kernel = Brep::new();
     let object = commit_object(&mut kernel, &session, 0, |prefix| format!("{prefix}-1")).expect("wall");
@@ -200,7 +216,8 @@ async fn building_beam_asset_commits_a_bar_between_two_picks() {
     let mut kernel = Brep::new();
     let object = commit_object(&mut kernel, &session, 0, |prefix| format!("{prefix}-1")).expect("beam");
     assert_eq!(object.typology, "building.building.beam");
-    assert_eq!(object.extent, Some([5.0, 0.3, 0.3]), "bar length along its own x, then the beam's 0.3 m section");
+    assert!(object.origin.iter().zip([0.15, 0.0, 2.5]).all(|(found, expected)| (found - expected).abs() < 1e-12), "the beam is centred on its axis and hangs below the picked top: {:?}", object.origin);
+    assert_eq!(object.extent, Some([5.0, 0.3, 0.5]), "span along its own x, then the default 0.3 m x 0.5 m section");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -265,7 +282,7 @@ impl PipeBrackets for String {
     }
 }
 
-fn drive_to_commit(session: &mut CadEngagementScratch, selection: &[String], log: &mut Vec<String>) -> bool {
+fn drive_to_commit(session: &mut CadEngagementScratch, scene: &CommitScene, selection: &[String], log: &mut Vec<String>) -> bool {
     let _ = logged(session, log, "start", None);
     let _ = logged(session, log, "mode.diagonal", None);
     let mut picks = 0usize;
@@ -284,7 +301,7 @@ fn drive_to_commit(session: &mut CadEngagementScratch, selection: &[String], log
         };
         let applied = if events.contains(&"selection.changed") && selected_in.as_deref() != Some(session.state.as_str()) {
             selected_in = Some(session.state.clone());
-            { log.push(format!("{{\"select\": {:?}}}", selection)); inject_selection(session, &CommitScene::default(), selection) }
+            { log.push(format!("{{\"select\": {:?}}}", selection)); inject_selection(session, scene, selection) }
         } else if events.contains(&"selection.changed") && events.contains(&"confirm") {
             logged(session, log, "confirm", None)
         } else if events.contains(&"selection.changed") && events.contains(&"contextmenu") {
@@ -318,26 +335,46 @@ fn drive_to_commit(session: &mut CadEngagementScratch, selection: &[String], log
     can_commit(session)
 }
 
+/// 🧵️ The real curves an interaction that counts wires needs: a closed four-curve loop for a network, two separate
+/// curves for a loft, one curve for each rail and section of a sweep.
+fn wire_scene(interaction_id: &str) -> Option<CommitScene> {
+    let lines: &[[[f64; 3]; 2]] = match interaction_id {
+        "surface.networkSrf" => &[[[0.0, 0.0, 0.0], [3.0, 0.0, 0.0]], [[3.0, 0.0, 0.0], [3.0, 3.0, 0.0]], [[3.0, 3.0, 0.0], [0.0, 3.0, 0.0]], [[0.0, 3.0, 0.0], [0.0, 0.0, 0.0]]],
+        "surface.loft" => &[[[0.0, 0.0, 0.0], [3.0, 0.0, 0.0]], [[0.0, 0.0, 3.0], [3.0, 0.0, 3.0]]],
+        "surface.sweep1" | "surface.sweep2" => &[[[0.0, 0.0, 0.0], [0.0, 0.0, 3.0]]],
+        _ => return None,
+    };
+    let curves: Vec<CreatedObject> = lines.iter().enumerate().map(|(index, line)| wires::curve_object("spatial.shape.curve.line", CadObjectName::literal(format!("curve-{index}")), &wires::line_run(line, false), &|_: &str| format!("curve-{index}")).expect("a curve object")).collect();
+    Some(CommitScene::default().with_created(&curves))
+}
+
 /// 🧾️ Every model-definition interaction asset drives to a committable state through the generic interpreter —
-/// choosers included, which run their `interaction.call` callee to its own commit state. What each commit
-/// produces on a real scene is pinned by `every_interaction_commits_the_result_its_fixture_declares`.
+/// choosers included, which run their `interaction.call` callee to its own commit state. One that needs real
+/// operands or guarded values, which generic picks cannot supply, must instead have a fixture case: what each of
+/// those commits on a real scene is pinned by `every_interaction_commits_the_result_its_fixture_declares`.
 #[semio_framework_async_macros::async_test]
 async fn every_model_definition_interaction_drives_to_a_commit_outcome() {
     let mut stuck = Vec::new();
-    let selection = vec!["object-a".to_string(), "object-b".to_string()];
+    let fixture: DslValue = semio_framework_pack_json::from_json_str(semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🧾️interaction-commits/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture parses");
+    let scripted: Vec<&str> = fixture.get("cases").and_then(DslValue::as_array).expect("cases").iter().filter_map(|case| case.get("interaction").and_then(DslValue::as_str)).collect();
+    let selection = ["object-a", "object-b", "object-c", "object-d"].map(str::to_string).to_vec();
     for entry in catalog() {
         let pane = semio_s_artifact_cad_cad_model::snapshot::cad_pane_from_model_definition_id(&entry.model_definition_id).unwrap_or(CadPaneId::Shape);
         let mut session = start_session(&entry.id, pane).expect("session");
-        if !drive_to_commit(&mut session, &selection, &mut Vec::new()) {
+        let wired = wire_scene(&entry.id);
+        let picks = wired.as_ref().map_or_else(|| selection.clone(), |scene| scene.objects.iter().map(|object| object.id.clone()).collect());
+        let scene = wired.unwrap_or_default();
+        attach_scene(&mut session, Arc::new(SceneIndex::build(&scene)));
+        if !drive_to_commit(&mut session, &scene, &picks, &mut Vec::new()) && !scripted.contains(&entry.id.as_str()) {
             stuck.push(format!("{}@{}", entry.id, session.state));
         }
     }
-    assert!(stuck.is_empty(), "every interaction reaches a committable state: {stuck:?}");
+    assert!(stuck.is_empty(), "every interaction reaches a committable state, generically or by its fixture script: {stuck:?}");
     assert_eq!(catalog().len(), 63);
 }
 
 #[semio_framework_async_macros::async_test]
-async fn polyline_commits_one_bar_per_segment_and_closes() {
+async fn polyline_commits_one_closed_curve_of_exact_segments() {
     let mut session = start_session("curve.polyline", CadPaneId::Shape).expect("session");
     assert!(apply_event(&mut session, "start", None));
     for point in [[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [4.0, 3.0, 0.0]] {
@@ -345,13 +382,13 @@ async fn polyline_commits_one_bar_per_segment_and_closes() {
     }
     assert!(apply_event(&mut session, "close", None));
     let mut kernel = Brep::new();
-    let Some(CommitOutcome::Objects(objects)) = commit_session(&mut kernel, &session, &CommitScene::default(), 0, |prefix| format!("{prefix}-{}", next_test_id())) else { panic!("polyline commits objects") };
-    assert_eq!(objects.len(), 3, "two authored segments plus the closing one");
-    assert!((objects[0].extent.unwrap()[0] - 4.0).abs() < 1e-9);
-    assert!((objects[2].extent.unwrap()[0] - 5.0).abs() < 1e-9, "closing segment spans the hypotenuse");
-    assert_eq!(objects[1].origin, [4.0, 0.0, 0.0]);
-    let q = objects[1].orientation.unwrap();
-    assert!((q[2] - std::f64::consts::FRAC_1_SQRT_2).abs() < 1e-9 && (q[3] - std::f64::consts::FRAC_1_SQRT_2).abs() < 1e-9, "a +Y segment is a 90° yaw: {q:?}");
+    let Some(CommitOutcome::Curves(curves)) = commit_session(&mut kernel, &session, &CommitScene::default(), 0, |prefix| format!("{prefix}-{}", next_test_id())) else { panic!("polyline commits a curve") };
+    assert_eq!(curves.len(), 1);
+    let scene = CommitScene::default().with_created(&curves);
+    let edges = scene.curve_edges(&scene.objects[0]);
+    assert_eq!(edges.len(), 3, "two authored segments plus the closing one");
+    assert!((edges.iter().map(|edge| edge.length).sum::<f64>() - 12.0).abs() < 1e-9);
+    assert_eq!(edges[2].end, edges[0].start);
 }
 
 fn next_test_id() -> u64 {
@@ -380,27 +417,28 @@ async fn numeric_entry_follows_the_state_declared_scalar_event() {
     assert_eq!(numeric_entry_event(&session).as_deref(), Some("set.radius"));
     assert_eq!(parse_repl_line_for("2.5", Some(&session)), Some(("set.radius".to_string(), Some(DslValue::float(2.5)))));
     assert_eq!(parse_repl_line("SetRadius2.5", None), Some(("set.radius".to_string(), Some(DslValue::float(2.5)))));
-    assert_eq!(state_prompt(&session, Terminology::Native, Locale::En), "Radius", "the display prompt label, not the raw state name");
-    assert_eq!(state_prompt(&session, Terminology::Native, Locale::De), "Radius");
+    assert_eq!(state_prompt(&session, Terminology::Native, Locale::En), "Click a point on the circle, or type radius (N) or diameter (D)", "the display prompt label, not the raw state name");
+    assert_eq!(state_prompt(&session, Terminology::Native, Locale::De), "Punkt auf dem Kreis anklicken oder Radius (N) bzw. Durchmesser (D) eingeben");
     assert!(apply_event(&mut session, "set.radius", Some(&DslValue::float(2.5))));
     let mut kernel = Brep::new();
-    let Some(CommitOutcome::Objects(objects)) = commit_session(&mut kernel, &session, &CommitScene::default(), 0, |prefix| format!("{prefix}-{}", next_test_id())) else { panic!("circle commits") };
-    assert_eq!(objects.len(), 32, "a circle is its 32-segment polygon");
+    let Some(CommitOutcome::Curves(curves)) = commit_session(&mut kernel, &session, &CommitScene::default(), 0, |prefix| format!("{prefix}-{}", next_test_id())) else { panic!("circle commits") };
+    let scene = CommitScene::default().with_created(&curves);
+    let edges = scene.curve_edges(&scene.objects[0]);
+    assert_eq!(edges.len(), 1, "a circle is one exact edge");
+    assert_eq!(edges[0].radius, Some(2.5));
+    assert!((edges[0].length - 5.0 * std::f64::consts::PI).abs() < 1e-6);
 }
 //#endregion 🔖️EveryInteraction
 
 #[semio_framework_async_macros::async_test]
 async fn final_state_satisfies_a_dangling_commit_from_state() {
-    let mut session = start_session("surface.plane", CadPaneId::Shape).expect("session");
-    assert!(apply_event(&mut session, "start", None));
-    assert!(apply_event(&mut session, "pointer.down", Some(&vec3_json([0.0, 0.0, 0.0]))));
-    assert!(apply_event(&mut session, "pointer.down", Some(&vec3_json([2.0, 3.0, 0.0]))));
-    let spec = spec_by_id("surface.plane").unwrap();
-    let state = spec.state(&session.state).unwrap();
-    assert!(state.r#final, "the wire `final` flag decodes onto the raw-identifier field");
-    assert!(state.on.is_empty());
-    assert!(spec.state("ready").is_none(), "the asset's `fromStates` names a state its machine never defines");
-    assert!(can_commit(&session), "a final state satisfies a dangling from-state");
+    let spec: InteractionSpec = semio_framework_pack_json::from_json_str(
+        r#"{"id":"t","version":"1","machine":{"initial":"s","states":[{"name":"s","final":true}]},"commit":{"fromStates":["ready"],"operation":{"action":"construct.parts"}}}"#,
+        semio_framework_pack_json::JsonMemberPolicy::Reject,
+    )
+    .expect("spec");
+    let session = CadEngagementScratch { interaction_id: "t".into(), state: "s".into(), context: CadEngagementContext(HashMap::new()), pane: CadPaneId::Shape, last_response: None, frames: Vec::new(), scene: AttachedScene::default() };
+    assert!(can_commit_compiled(&Compiled::new(&spec), &session), "a final state satisfies a dangling from-state");
 }
 
 

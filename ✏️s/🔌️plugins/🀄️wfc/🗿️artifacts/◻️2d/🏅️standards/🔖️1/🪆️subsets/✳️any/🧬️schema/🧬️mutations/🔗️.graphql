@@ -54,6 +54,34 @@ type Wfc2dRestrictSlot {
   tileIds: [String!]!
 }
 
+"""🧲️ `SetSlotPins` payload: one packed 16-bit word per slot."""
+type Wfc2dSetSlotPins {
+  layout: String!
+  pins: String!
+}
+
+"""📦️ Everything a document holds besides its schema."""
+type Wfc2dContent {
+  seed: Float!
+  solver: Wfc2dSolver!
+  slots: [Wfc2dSlot!]!
+  edges: [Wfc2dSlotEdge!]!
+  tiles: [Wfc2dTile!]!
+  rules: [Wfc2dRule!]!
+}
+
+"""🔁️ `ReplaceContent` payload."""
+type Wfc2dReplaceContent {
+  content: Wfc2dContent!
+}
+
+"""🧱️ `SetSlotRestrictions` payload."""
+type Wfc2dSetSlotRestrictions {
+  layout: String!
+  tileSets: String!
+  slots: String!
+}
+
 """🧬️ `CreateTile` payload."""
 type Wfc2dCreateTile {
   tile: Wfc2dTile!
@@ -155,4 +183,7 @@ type Wfc2dMutation {
   changeEdgeRelation: Wfc2dChangeEdgeRelation
   changeSolver: Wfc2dChangeSolver
   restrictSlot: Wfc2dRestrictSlot
+  setSlotPins: Wfc2dSetSlotPins
+  replaceContent: Wfc2dReplaceContent
+  setSlotRestrictions: Wfc2dSetSlotRestrictions
 }

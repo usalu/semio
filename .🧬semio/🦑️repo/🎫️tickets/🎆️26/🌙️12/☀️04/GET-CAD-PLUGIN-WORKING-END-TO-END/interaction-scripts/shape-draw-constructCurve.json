@@ -1,0 +1,10 @@
+[
+  ["mode.pickWires"],
+  ["confirm"],
+  {"event": "key", "key": "u"},
+  ["mode.pickWires"],
+  {"event": "key", "key": "x"},
+  ["mode.pickWires"],
+  ["selection.changed", {"targets": ["w-sq1"]}],
+  ["confirm"]
+]

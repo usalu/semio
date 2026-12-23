@@ -10,6 +10,13 @@
   "properties": {
     "solver": {
       "type": "object",
+      "x-semio-ui": {
+        "label": {
+          "en": "Solver",
+          "de": "Löser"
+        },
+        "group": "solver"
+      },
       "additionalProperties": false,
       "required": [
         "heuristic",
@@ -75,6 +82,14 @@
         },
         "restart": {
           "type": "object",
+          "x-semio-ui": {
+            "label": {
+              "en": "Restart",
+              "de": "Neustart"
+            },
+            "group": "solver",
+            "order": 30
+          },
           "additionalProperties": false,
           "required": [
             "kind"
@@ -190,7 +205,19 @@
                   "enum": [
                     "fixed",
                     "luby"
-                  ]
+                  ],
+                  "x-semio-ui": {
+                    "options": {
+                      "fixed": {
+                        "en": "Fixed",
+                        "de": "Fest"
+                      },
+                      "luby": {
+                        "en": "Luby",
+                        "de": "Luby"
+                      }
+                    }
+                  }
                 }
               },
               "required": [

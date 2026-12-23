@@ -43,14 +43,186 @@
         "operators": {
           "type": "array"
         },
-        "widgets": {
-          "type": "array"
+        "conversions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to",
+              "operator"
+            ],
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "operator": {
+                "type": "string"
+              }
+            }
+          }
         },
-        "commands": {
-          "type": "array"
+        "controls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "operator",
+              "channel",
+              "kind"
+            ],
+            "properties": {
+              "operator": {
+                "type": "string"
+              },
+              "channel": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "slider",
+                  "number",
+                  "toggle",
+                  "text",
+                  "choice",
+                  "color",
+                  "date",
+                  "button",
+                  "file"
+                ]
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "step": {
+                "type": "number"
+              },
+              "choices": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "accept": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
         },
-        "settings": {
-          "type": "array"
+        "displays": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "text",
+                  "number",
+                  "table",
+                  "chart",
+                  "image",
+                  "color",
+                  "geometry",
+                  "tree"
+                ]
+              },
+              "operator": {
+                "type": "string"
+              },
+              "channel": {
+                "type": "string"
+              },
+              "valueType": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "templates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "tree"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "tree": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "translations": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/translation"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "string"
+        },
+        "de": {
+          "type": "string"
+        }
+      }
+    },
+    "translation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/text"
+        },
+        "summary": {
+          "$ref": "#/definitions/text"
+        },
+        "group": {
+          "$ref": "#/definitions/text"
+        },
+        "channels": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/text"
+          }
+        },
+        "choices": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/text"
+          }
         }
       }
     }

@@ -1,0 +1,10 @@
+{
+  "colors": { "ink": [1, 1, 1, 1], "highlight": [1, 1, 0, 1], "paper": [0, 0, 0, 1] },
+  "cases": [
+    { "name": "artwork is untouched", "record": { "fill": { "kind": "solid", "color": [1, 0, 0, 1] } }, "expected": { "fill": { "kind": "solid", "color": [1, 0, 0, 1] } } },
+    { "name": "an outline takes the highlight", "record": { "chrome": true, "stroke": { "color": [0.2, 0.4, 0.9, 1], "width": 1 } }, "expected": { "chrome": true, "stroke": { "color": [1, 1, 0, 1], "width": 1 } } },
+    { "name": "an open handle keeps a paper fill", "record": { "chrome": true, "fill": { "kind": "solid", "color": [1, 1, 1, 1] }, "stroke": { "color": [0.2, 0.4, 0.9, 1], "width": 1 } }, "expected": { "chrome": true, "fill": { "kind": "solid", "color": [0, 0, 0, 1] }, "stroke": { "color": [1, 1, 0, 1], "width": 1 } } },
+    { "name": "a selected handle is filled with the highlight", "record": { "chrome": true, "fill": { "kind": "solid", "color": [0.2, 0.4, 0.9, 1] } }, "expected": { "chrome": true, "fill": { "kind": "solid", "color": [1, 1, 0, 1] } } },
+    { "name": "a translucent wash disappears", "record": { "chrome": true, "fill": { "kind": "solid", "color": [0.2, 0.4, 0.9, 0.15] } }, "expected": { "chrome": true } }
+  ]
+}

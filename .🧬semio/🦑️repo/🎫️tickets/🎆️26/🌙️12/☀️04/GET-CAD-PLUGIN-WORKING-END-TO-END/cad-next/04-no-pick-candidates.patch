@@ -1,0 +1,140 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+index a3b0a2d..aefe44b 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+@@ -277,51 +277,6 @@ pub fn world_references_json(document: &CadSnapshot, pane: CadPaneId) -> Option<
+     semio_s_artifact_cad_cad_kit::world_scene::references(document, pane)
+ }
+ 
+-/// 🧲️ How many pick-target preview items one pane may publish per frame. The `engagementPreview`
+-/// lane is a bounded scene payload, and a Concrete-Forest pane offers thousands of kernel targets,
+-/// so the overlay is capped and the coarsest kinds (object → face → edge → vertex, the pick
+-/// generality order both hosts sort by) are kept first.
+-pub const CAD_PICK_OVERLAY_ITEM_BUDGET: usize = 192;
+-
+-/// 🧲️ The geometry pick overlay as `engagementPreview` items — the wire-level equivalent of React's
+-/// `SpatialPickGeometryLayer`, which has no counterpart on the OS-shell path on either target.
+-/// Vertex targets become preview `point`s, every other kind becomes `segment`s along the entity's
+-/// own straight edges (a face/solid therefore draws as its wireframe, exactly as React does).
+-pub fn pick_target_preview_items(objects: &[CadObject], geometry: Option<&CadGeometry>, pane: CadPaneId) -> Vec<DslValue> {
+-    let Some(geometry) = geometry else { return Vec::new() };
+-    let model_definition_id = pane.model_definition_id();
+-    let targets = picking::create_spatial_pick_targets(objects, Some(geometry), Some(model_definition_id));
+-    let targets = picking::filter_spatial_pick_targets_for_active_view(targets, Some(model_definition_id));
+-    let visibility = picking::spatial_scene_kind_toggles_for_model_definition(Some(model_definition_id), &picking::default_spatial_primitive_toggles());
+-    let mut targets = picking::filter_spatial_pick_targets_for_visibility(targets, visibility);
+-    let flags = |entity_id: &str| picking::resolve_spatial_entity_flags(objects, geometry, model_definition_id, entity_id);
+-    targets = picking::filter_spatial_pick_targets_for_entity_flags(targets, &flags);
+-    targets.sort_by_key(|target| target.kind.generality());
+-    let buckets = picking::geometry_buckets(geometry);
+-    let mut items: Vec<DslValue> = Vec::new();
+-    for target in targets {
+-        if items.len() >= CAD_PICK_OVERLAY_ITEM_BUDGET {
+-            break;
+-        }
+-        let role = DslValue::String(picking::spatial_pick_target_key(&target));
+-        if target.kind == picking::SpatialPickTargetKind::Vertex {
+-            items.push(DslValue::object([("kind".to_string(), DslValue::String("point".into())), ("role".to_string(), role), ("position".to_string(), f64_array_value(&target.point))]));
+-            continue;
+-        }
+-        let Some(geometry_kind) = picking::pick_target_primitive_kind(&target) else {
+-            items.push(DslValue::object([("kind".to_string(), DslValue::String("point".into())), ("role".to_string(), role), ("position".to_string(), f64_array_value(&target.point))]));
+-            continue;
+-        };
+-        for (from, to) in buckets.entity_wire_segments(geometry_kind, &target.id) {
+-            if items.len() >= CAD_PICK_OVERLAY_ITEM_BUDGET {
+-                break;
+-            }
+-            items.push(DslValue::object([("kind".to_string(), DslValue::String("segment".into())), ("role".to_string(), role.clone()), ("from".to_string(), f64_array_value(&from)), ("to".to_string(), f64_array_value(&to))]));
+-        }
+-    }
+-    items
+-}
+-
+ /// 🧲️ How many pick-target rows one pane publishes on the `pickTargets` lane, and how many points
+ /// one row carries. The lane is BOUNDED on the wire: a Concrete-Forest pane offers thousands of
+ /// kernel targets and a sampled circle is 64 points, so both ends are capped here and the consumer
+@@ -336,9 +291,9 @@ fn pick_target_style_color_value(color: &picking::SpatialColorRef) -> DslValue {
+     }
+ }
+ 
+-/// 🧲️ The `pickTargets` lane — the HIT-TESTABLE half of the geometry pick overlay.
++/// 🧲️ The `pickTargets` lane — the hit-testable geometry of a pane.
+ ///
+-/// ⚖️ `engagementPreview` (packet W2f) paints the overlay; this lane is what a renderer raycasts, so
++/// ⚖️ The viewports outline the element a click would take themselves; this lane is what a renderer raycasts, so
+ /// a click resolves to a `vertex`/`edge`/`face`/`object` instead of to the whole instance. The set
+ /// is React's own `resolveSpatialPickTargetsToRender` (so a hidden/locked target still RENDERS,
+ /// dimmed) and each row carries `selectable` from its entity flags, so only React's
+@@ -413,15 +368,9 @@ pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surfa
+         world_selection_json(envelope, pane, objects, active_utility, options),
+     );
+     scene.references_json = world_references_json(&envelope.document, pane);
+-    let preview = envelope.runtime.engagement_session.as_ref().filter(|session| session.pane == pane).map(|session| (session, preview_viewport(session, terminology)));
+-    scene.annotations = preview.as_ref().and_then(|(_, preview)| annotation_layer(&preview.annotations));
+-    scene.engagement_preview_json = preview.map(|(session, preview)| {
+-        let mut items = preview.items;
+-        if accepts_selection(session) {
+-            items.extend(pick_target_preview_items(objects, geometry, pane));
+-        }
+-        semio_framework_pack_json::to_json_string(&DslValue::Array(items))
+-    });
++    let preview = envelope.runtime.engagement_session.as_ref().filter(|session| session.pane == pane).map(|session| preview_viewport(session, terminology));
++    scene.annotations = preview.as_ref().and_then(|preview| annotation_layer(&preview.annotations));
++    scene.engagement_preview_json = preview.map(|preview| semio_framework_pack_json::to_json_string(&DslValue::Array(preview.items)));
+     scene.pick_targets_json = envelope
+         .runtime
+         .engagement_session
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🌲️forest-mesh-and-schema/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🌲️forest-mesh-and-schema/🦀️.rs
+index 123124f..fe422a0 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🌲️forest-mesh-and-schema/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🌲️forest-mesh-and-schema/🦀️.rs
+@@ -108,31 +108,27 @@ async fn world_instances_carry_their_typology_colour_not_a_selection_premix() {
+     assert_eq!(with_selection[0]["color"], instances[0]["color"], "selection never rewrites the colour lane");
+ }
+ 
+-/// 🧲️ The geometry pick overlay rides the `engagementPreview` lane only while the live session's
+-/// state accepts a selection, and it is capped so a forest-scale pane can never overrun the lane.
++/// 🧲️ While a state accepts a selection the preview lane holds the tool's own items only: the viewports outline the one
++/// element a click would take, so no candidate is drawn. The hit-testable rows stay bounded.
+ #[semio_framework_async_macros::async_test]
+-async fn the_pick_overlay_is_bounded_and_only_published_while_a_selection_is_accepted() {
+-    use semio_s_artifact_cad_cad_interaction::{accepts_selection, start_session};
+-    let scene = forest_working_scene();
+-    let document = forest_play_scene();
+-    let idle = edit::build_world_scene_for_pane(&view(document, CadPlayRuntime::default()), CadPaneId::Building, "cad.play.scene3d/building", None, Default::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("idle scene");
+-    let idle_scene: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::decode_fixture_scene(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(idle)).expect("projected")).expect("world scene");
+-    assert!(idle_scene.engagement_preview_json.is_none(), "no session, no overlay");
++async fn a_selecting_tool_draws_no_pick_candidates() {
++    use semio_s_artifact_cad_cad_interaction::{accepts_selection, preview_viewport, start_session};
++    let published = |runtime: CadPlayRuntime| -> semio_plugin::World3dScene {
++        let tree = edit::build_world_scene_for_pane(&view(forest_play_scene(), runtime), CadPaneId::Building, "cad.play.scene3d/building", None, Default::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene");
++        semio_plugin::artifact_app_laws::decode_fixture_scene(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(tree)).expect("projected")).expect("world scene")
++    };
++    let idle = published(CadPlayRuntime::default());
++    assert!(idle.engagement_preview_json.is_none() && idle.pick_targets_json.is_none(), "no session, no lanes");
+ 
+     let session = start_session("feature.extrudeWire", CadPaneId::Building).expect("extrude-wire session");
+     assert!(accepts_selection(&session), "extrudeWire opens on its `selectWire` selection state");
+-    assert!(!accepts_selection(&start_session("primitive.box", CadPaneId::Shape).expect("box session")), "a construction interaction that starts on a ground pick publishes no overlay");
+-
+-    let overlay = edit::pick_target_preview_items(&scene.building_objects, scene.building_geometry.as_ref(), CadPaneId::Building);
+-    assert!(!overlay.is_empty(), "a selection state publishes the pick overlay");
+-    assert!(overlay.len() <= edit::CAD_PICK_OVERLAY_ITEM_BUDGET, "the overlay stays inside its budget, got {}", overlay.len());
+-    for item in &overlay {
+-        let kind = item.get("kind").and_then(semio_framework_value::DslValue::as_str).expect("item kind");
+-        assert!(matches!(kind, "point" | "segment"), "{kind} is not a pick-overlay wire kind");
+-        assert!(item.get("role").and_then(semio_framework_value::DslValue::as_str).is_some_and(|role| role.contains(':')), "every item carries its `kind:id` pick key as its role");
+-    }
+-    assert!(overlay.iter().any(|item| item.get("kind").and_then(semio_framework_value::DslValue::as_str) == Some("segment")), "a solid pane draws its members as segments");
+-    assert!(edit::pick_target_preview_items(&scene.building_objects, None, CadPaneId::Building).is_empty(), "a pane with no kernel geometry offers no overlay");
++    let own = semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(preview_viewport(&session, semio_ui_locale::Terminology::Native).items));
++    let mut runtime = CadPlayRuntime::default();
++    runtime.engagement_session = Some(session);
++    let selecting = published(runtime);
++    assert_eq!(selecting.engagement_preview_json.as_deref(), Some(own.as_str()), "only the tool's own preview is drawn");
++    let rows: Vec<serde_json::Value> = serde_json::from_str(&selecting.pick_targets_json.expect("pick targets")).expect("pick target rows");
++    assert!(!rows.is_empty() && rows.len() <= edit::CAD_PICK_TARGET_LANE_BUDGET, "{} pick targets", rows.len());
+ }
+ 
+ #[semio_framework_async_macros::async_test]

@@ -146,7 +146,7 @@
       "remove": []
     },
     {
-      "name": "runs that materialized nothing go when older than the newest materialized run and stay when newer",
+      "name": "failed runs older than the newest materialized run go first, a newer one goes last when the need is still open",
       "input": {
         "needBytes": 1000,
         "runs": [
@@ -186,6 +186,10 @@
         {
           "path": "/c/runs/wa",
           "bytes": 10
+        },
+        {
+          "path": "/c/runs/wc",
+          "bytes": 30
         }
       ]
     },
@@ -235,7 +239,7 @@
       ]
     },
     {
-      "name": "failed runs beyond the newest retained ones go even when no run materialized anything, a held one never",
+      "name": "failed runs go oldest first when the need stays open, a held one never",
       "input": {
         "needBytes": 1000,
         "runs": [
@@ -291,6 +295,142 @@
         {
           "path": "/c/runs/wf1",
           "bytes": 10
+        },
+        {
+          "path": "/c/runs/wf2",
+          "bytes": 10
+        },
+        {
+          "path": "/c/runs/wf3",
+          "bytes": 10
+        },
+        {
+          "path": "/c/runs/wf4",
+          "bytes": 10
+        }
+      ]
+    },
+    {
+      "name": "three kept failed runs of a small image give way to the build that waits for 635 MiB",
+      "input": {
+        "needBytes": 665845760,
+        "runs": [
+          {
+            "path": "/c/runs/wa",
+            "bytes": 429916160,
+            "lastUsedMs": 100,
+            "components": [],
+            "held": false
+          },
+          {
+            "path": "/c/runs/wb",
+            "bytes": 429916160,
+            "lastUsedMs": 200,
+            "components": [],
+            "held": false
+          },
+          {
+            "path": "/c/runs/wc",
+            "bytes": 429916160,
+            "lastUsedMs": 300,
+            "components": [],
+            "held": false
+          }
+        ]
+      },
+      "remove": [
+        {
+          "path": "/c/runs/wa",
+          "bytes": 429916160
+        },
+        {
+          "path": "/c/runs/wb",
+          "bytes": 429916160
+        }
+      ]
+    },
+    {
+      "name": "the kept failed runs stay when the superseded ones free enough",
+      "input": {
+        "needBytes": 10,
+        "runs": [
+          {
+            "path": "/c/runs/f0",
+            "bytes": 10,
+            "lastUsedMs": 100,
+            "components": [],
+            "held": false
+          },
+          {
+            "path": "/c/runs/f1",
+            "bytes": 10,
+            "lastUsedMs": 101,
+            "components": [],
+            "held": false
+          },
+          {
+            "path": "/c/runs/f2",
+            "bytes": 10,
+            "lastUsedMs": 102,
+            "components": [],
+            "held": false
+          },
+          {
+            "path": "/c/runs/f3",
+            "bytes": 10,
+            "lastUsedMs": 103,
+            "components": [],
+            "held": false
+          }
+        ]
+      },
+      "remove": [
+        {
+          "path": "/c/runs/f0",
+          "bytes": 10
+        }
+      ]
+    },
+    {
+      "name": "superseded runs go before an older kept failed run and the latest run of a component stays",
+      "input": {
+        "needBytes": 1000,
+        "runs": [
+          {
+            "path": "/c/runs/wa",
+            "bytes": 10,
+            "lastUsedMs": 100,
+            "components": [
+              "wfc"
+            ],
+            "held": false
+          },
+          {
+            "path": "/c/runs/wb",
+            "bytes": 20,
+            "lastUsedMs": 200,
+            "components": [
+              "wfc"
+            ],
+            "held": false
+          },
+          {
+            "path": "/c/runs/wf",
+            "bytes": 30,
+            "lastUsedMs": 300,
+            "components": [],
+            "held": false
+          }
+        ]
+      },
+      "remove": [
+        {
+          "path": "/c/runs/wa",
+          "bytes": 10
+        },
+        {
+          "path": "/c/runs/wf",
+          "bytes": 30
         }
       ]
     }

@@ -244,6 +244,19 @@ fn the_resume_vectors_hold_for_the_daemon() {
 }
 
 #[test]
+fn the_publish_window_vectors_hold_for_the_daemon() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("publish-window.json")).unwrap();
+    let number = |row: &serde_json::Value, key: &str| row[key].as_u64().unwrap();
+    for row in vectors["windows"].as_array().unwrap() {
+        let list = |key: &str| row[key].as_array().unwrap().iter().map(|path| path.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        let mut after = row["after"].as_str().unwrap().to_owned();
+        assert_eq!(super::publish_window(&list("pending").into_iter().collect(), &mut after, number(row, "limit") as usize), list("window"), "{row}");
+        assert_eq!(after, list("window").last().cloned().unwrap_or_else(|| row["after"].as_str().unwrap().to_owned()), "{row}");
+    }
+    for row in vectors["budgets"].as_array().unwrap() { assert_eq!(super::follow_budget(number(row, "base"), number(row, "published"), number(row, "cap")), number(row, "budget"), "{row}"); }
+}
+
+#[test]
 fn the_drain_policy_vectors_hold_for_the_daemon() {
     let vectors: serde_json::Value = serde_json::from_str(include_str!("drain-policy.json")).unwrap();
     let flag = |row: &serde_json::Value, key: &str| row[key].as_bool().unwrap();
@@ -515,6 +528,30 @@ fn the_live_cut_is_published_when_a_cursor_moves_and_as_a_heartbeat_in_the_recor
     let record: Value = serde_json::from_str(&fs::read_to_string(worktree.join(".cache").join("f").join("replica-cut.json")).unwrap()).unwrap();
     assert_eq!(record, serde_json::json!({"version": 1, "origin": "g1-server", "wallMs": 12_100, "cursors": {"g1-m01": {"segment": 3, "bytes": 120}, "g1-m02": {"segment": 4, "bytes": 7}}}));
     let _ = fs::remove_dir_all(&worktree);
+}
+
+#[test]
+fn a_publish_pass_longer_than_the_freshness_bound_keeps_the_live_cut_fresh_between_its_files() {
+    use semio_framework_replica_engine::Replica;
+    use semio_framework_replica_engine_base::Settings;
+    let _guard = serial();
+    let (worktree, store) = (temp("beat-worktree"), temp("beat-store"));
+    let cursors = std::collections::BTreeMap::from([("g1-m01".to_owned(), (3u64, 120u64))]);
+    let mut cut = super::report::LiveCut::default();
+    assert!(!cut.beat(&worktree, "w", 10_000));
+    assert!(cut.tick(&worktree, "w", 10_000, &cursors));
+    assert!(!cut.beat(&worktree, "w", 11_000));
+    assert!(cut.beat(&worktree, "w", 400_000));
+    let record: Value = serde_json::from_str(&fs::read_to_string(worktree.join(".cache").join("f").join("replica-cut.json")).unwrap()).unwrap();
+    assert_eq!(record, serde_json::json!({"version": 1, "origin": "w", "wallMs": 400_000, "cursors": {"g1-m01": {"segment": 3, "bytes": 120}}}));
+    let settings = Settings { worktree: worktree.clone(), store, origin: "w".into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(|| SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64), kill: None };
+    let mut replica = Replica::open(settings).unwrap();
+    let beats = std::rc::Rc::new(std::cell::Cell::new(0usize));
+    { let beats = beats.clone(); replica.marker = Some(Box::new(move |step| if step == "publish-file" { beats.set(beats.get() + 1); })); }
+    let paths: Vec<String> = (0..3).map(|index| format!("beat-{index}.txt")).collect();
+    for path in &paths { fs::write(worktree.join(path), path).unwrap(); }
+    replica.publish_paths(&paths).unwrap();
+    assert_eq!(beats.get(), paths.len());
 }
 
 #[test]

@@ -28,6 +28,7 @@ import {
   type NodeGraphScene,
   type Viewport2d
 } from "@semio-tech/framework";
+import { graphKeyIntent, type GraphKeyIntent } from "../⌨️keymap/🟦️.ts";
 
 //#region 🔖️NodeGraphHost
 //#region Types
@@ -119,12 +120,12 @@ export function portValueTypes(port: NodeGraphPortRecord | undefined): readonly 
 /** 🔌️ The ONE port-compatibility rule, in TypeScript — the twin of
  * `neural_engine::Registry::channel_compatible` and `semio_os_flow::port_value_types_compatible`.
  * A pair is refused only when both sides declare and the declared sets are disjoint, so an
- * undeclared channel is never retro-refused.
+ * undeclared channel is never retro-refused. A list source is mapped item by item, so it is accepted.
  *
  * @see `🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧫️fixtures/🔌️port-types/🔣️.json` — the oracle
  */
 export function portValueTypesCompatible(source: readonly string[], target: readonly string[]): boolean {
-  if (source.length === 0 || target.length === 0) return true;
+  if (source.length === 0 || target.length === 0 || source.includes("list")) return true;
   return source.some((provided) => target.includes(provided));
 }
 
@@ -221,6 +222,15 @@ export function publishNodeGraphHover(
 //#region Parsing
 export const DEFAULT_NODE_GRAPH_VIEWPORT: Viewport2d = { x: 0, y: 0, zoom: 1 };
 
+/** 🗂️ Whether a widget of the drawn graph is a cluster, which a person can open. */
+export function opensLevel(hostSnapshotJson: string | undefined, widgetId: string): boolean {
+  try {
+    return (JSON.parse(hostSnapshotJson ?? "") as { readonly widgets?: readonly { readonly id?: unknown; readonly kind?: unknown; readonly neuronKind?: unknown }[] }).widgets?.some((widget) => widget.id === widgetId && (widget.kind === "cluster" || widget.neuronKind === "call")) === true;
+  } catch {
+    return false;
+  }
+}
+
 /** 🔎️ Resolves a flow host snapshot widget id to the workflow instance id it previews, used to open an app instance without depending on plugin-side selection state. */
 export function resolveHostSnapshotWidgetInstanceId(hostSnapshotJson: string | undefined, widgetId: string | undefined | null): string | undefined {
   if (!hostSnapshotJson || !widgetId) return undefined;
@@ -305,6 +315,12 @@ export type GraphKeyboardPort = {
   readonly selectedIds: () => readonly string[];
   readonly focus: (nodeId: string) => void;
   readonly select: (nodeIds: readonly string[], focusedId: string | null) => void;
+  /** 🗝️ Carries out a key intent beyond navigation; `false` leaves the key to the diagram law, the shell or the browser. */
+  readonly intent?: (intent: GraphKeyIntent, focusedId: string | null) => boolean;
+  /** 🚪️ Opens what Enter opens on a focused node, the exact value of a slider; `false` when it has nothing to open. */
+  readonly open?: (nodeId: string) => boolean;
+  /** 🏷️ Opens the name editor of a cluster node; `false` when the node has no name to change. */
+  readonly rename?: (nodeId: string) => boolean;
 };
 
 /** ♿️ The canvas node-graph surfaces' side of `🕸️Diagram`'s keyboard law: the SAME
@@ -323,6 +339,15 @@ export function handleGraphKeyboard(
   translate: ReturnType<typeof useDiagramTranslate>,
 ) {
   if (event.defaultPrevented || isEditableGraphKeyTarget(event.target)) return;
+  const intent = graphKeyIntent(event);
+  if (intent) {
+    if (port?.intent?.(intent, focusedId)) event.preventDefault();
+    return;
+  }
+  if (event.key === "Enter" && !event.shiftKey && event.target === event.currentTarget && focusedId !== null && port?.open?.(focusedId)) {
+    event.preventDefault();
+    return;
+  }
   const nodes = (scene.nodes ?? []).map((record) => ({ id: record.id, position: { x: record.x, y: record.y } }));
   const step = diagramKeyboardStep(nodes, focusedId, port?.selectedIds() ?? scene.selection ?? [], event.key, event.shiftKey, editable);
   if (!step) return;

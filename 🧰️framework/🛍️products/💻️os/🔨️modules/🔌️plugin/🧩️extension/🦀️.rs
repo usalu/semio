@@ -12,6 +12,8 @@ pub mod extension_invocation_failure;
 pub mod describe;
 #[path = "../💡️inference/🚪️gateway/🦀️.rs"]
 pub mod inference_gateway;
+#[path = "🎟️claims/🦀️.rs"]
+pub mod claims;
 #[path = "🛬️lifted/🏃️runtime/🦀️.rs"]
 pub mod extension_runtime_lift;
 

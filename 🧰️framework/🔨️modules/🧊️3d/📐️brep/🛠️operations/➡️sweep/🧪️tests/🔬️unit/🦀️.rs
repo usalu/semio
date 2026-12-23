@@ -1,8 +1,9 @@
 use super::*;
 use semio_framework_3d_brep_construction::primitives::{make_box, make_planar_face_from_points, make_rectangle_wire, make_regular_polygon_wire};
-use semio_framework_3d_brep_queries::mass_properties::solid_volume;
-use semio_framework_3d_brep_validation::validate_body;
-use semio_framework_3d_brep_representation::arena::{ArenaId, SolidId};
+use semio_framework_3d_brep_queries::mass_properties::{solid_signed_volume, solid_surface_area};
+use semio_framework_3d_brep_tessellation::tessellate_solid;
+use semio_framework_3d_brep_validation::{is_point_edge, validate_body};
+use semio_framework_3d_brep_representation::arena::{ArenaId, FaceId, SolidId};
 use semio_framework_3d_brep_vector::{Pnt2, Vec2};
 use std::f64::consts::TAU;
 
@@ -111,12 +112,12 @@ async fn extrude_rectangle_matches_box_topology_and_volume() {
     let (v, e, f) = solid_counts(&body, solid);
     assert_eq!((v, e, f), (8, 12, 6));
     assert_eq!(v as i64 - e as i64 + f as i64, 2);
-    let vol = solid_volume(&body, solid, 0.1).unwrap();
+    let vol = solid_signed_volume(&body, solid, 0.1).unwrap();
     assert!((vol - 24.0).abs() < 1e-6, "expected volume 24, got {vol}");
     let mut ref_body = Body::new();
     let mut ref_rec = OpRecorder::new();
     let ref_solid = make_box(&mut ref_body, 2.0, 3.0, 4.0, &mut ref_rec).unwrap();
-    let ref_vol = solid_volume(&ref_body, ref_solid, 0.1).unwrap();
+    let ref_vol = solid_signed_volume(&ref_body, ref_solid, 0.1).unwrap();
     assert!((vol - ref_vol).abs() < 1e-6, "extrude vol {vol} vs make_box {ref_vol}");
     no_ring_issues(&body);
 }
@@ -150,86 +151,173 @@ async fn extrude_circle_produces_analytic_cylinder() {
     assert_eq!(faces.len(), 3);
     let has_cylinder = faces.iter().any(|&f| matches!(body.surfaces.get(body.faces.get(f).unwrap().surface), Some(Surface::Cylinder { .. })));
     assert!(has_cylinder, "expected one Surface::Cylinder lateral face");
+    assert_signed_volume(&body, solid, 4.5 * std::f64::consts::PI, 1e-2);
     no_ring_issues(&body);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn extrude_rectangle_with_hole_has_ten_faces() {
+    use semio_framework_3d_brep_construction::primitives::{make_polyline_wire, planar_pcurve};
     let mut body = Body::new();
     let mut rec = OpRecorder::new();
     let face = make_planar_face_from_points(&mut body, &[Pnt3::new(0.0, 0.0, 0.0), Pnt3::new(4.0, 0.0, 0.0), Pnt3::new(4.0, 4.0, 0.0), Pnt3::new(0.0, 4.0, 0.0)], &mut rec).unwrap();
-    let hole_wire = make_rectangle_wire(&mut body, 1.0, 1.0, &mut rec).unwrap();
-    let inner = semio_framework_3d_brep_representation::topology::make_loop(&mut body, face, &hole_wire.members);
-    body.loops.get_mut(inner).unwrap().face = face;
-    let coedges = body.loop_coedges(inner);
-    for &cid in &coedges {
-        let ce = body.coedges.get(cid).unwrap();
-        let edge = body.edges.get(ce.edge).unwrap();
-        let curve = body.curves3.get(edge.curve).unwrap().clone();
-        if let Curve3::Line { origin, dir } = curve {
-            let p0 = origin;
-            let pc = body.curves2.insert(semio_framework_3d_brep_curve::Curve2::Line { origin: Pnt2::new(p0.x + 1.5, p0.y + 1.5), dir: Vec2::new(dir.x, dir.y) });
-            let ce = body.coedges.get_mut(cid).unwrap();
-            ce.pcurve = Some(pc);
-            ce.prange = edge.range;
-        }
+    let hole = make_polyline_wire(&mut body, &[Pnt3::new(1.5, 1.5, 0.0), Pnt3::new(1.5, 2.5, 0.0), Pnt3::new(2.5, 2.5, 0.0), Pnt3::new(2.5, 1.5, 0.0)], true, &mut rec).unwrap();
+    let inner = semio_framework_3d_brep_representation::topology::make_loop(&mut body, face, &hole.members);
+    let Some(Surface::Plane { frame }) = body.surfaces.get(body.faces.get(face).unwrap().surface).cloned() else { panic!("planar profile") };
+    for coedge in body.loop_coedges(inner) {
+        let edge = body.edges.get(body.coedges.get(coedge).unwrap().edge).unwrap().clone();
+        let pcurve = planar_pcurve(body.curves3.get(edge.curve).unwrap(), frame);
+        let pcurve = body.curves2.insert(pcurve);
+        let entry = body.coedges.get_mut(coedge).unwrap();
+        entry.pcurve = Some(pcurve);
+        entry.prange = edge.range;
     }
     body.faces.get_mut(face).unwrap().inners.push(inner);
     let solid = extrude_face(&mut body, face, Vec3::Z, 1.0, &mut rec).unwrap();
     assert_eq!(body.solid_faces(solid).len(), 10);
+    assert_signed_volume(&body, solid, 15.0, 1e-6);
 }
 
-#[semio_framework_async_macros::async_test]
-async fn revolve_annulus_full_turn_is_analytic_and_exact_volume() {
-    let mut body = Body::new();
-    let mut rec = OpRecorder::new();
-    let face = make_planar_face_from_points(&mut body, &[Pnt3::new(2.0, 0.0, 0.0), Pnt3::new(3.0, 0.0, 0.0), Pnt3::new(3.0, 0.0, 5.0), Pnt3::new(2.0, 0.0, 5.0)], &mut rec).unwrap();
-    let solid = revolve_face(&mut body, face, Pnt3::new(0.0, 0.0, 0.0), Vec3::Z, TAU, &mut rec).unwrap();
-    let faces = body.solid_faces(solid);
-    assert_eq!(faces.len(), 4);
-    let cylinders = faces.iter().filter(|&&f| matches!(body.surfaces.get(body.faces.get(f).unwrap().surface), Some(Surface::Cylinder { .. }))).count();
-    let planes = faces.iter().filter(|&&f| matches!(body.surfaces.get(body.faces.get(f).unwrap().surface), Some(Surface::Plane { .. }))).count();
-    assert_eq!(cylinders, 2);
-    assert_eq!(planes, 2);
-    let vol = solid_volume(&body, solid, 1e-3).unwrap();
-    let expected = std::f64::consts::PI * (9.0 - 4.0) * 5.0;
-    assert!((vol - expected).abs() / expected < 1e-2, "expected {expected}, got {vol}");
+fn assert_signed_volume(body: &Body, solid: SolidId, expected: f64, relative: f64) {
+    let volume = solid_signed_volume(body, solid, 1e-3).unwrap();
+    assert!((volume - expected).abs() <= relative * expected, "signed volume {volume}, expected {expected}");
 }
 
-#[semio_framework_async_macros::async_test]
-async fn revolve_circle_makes_a_torus() {
-    let mut body = Body::new();
-    let mut rec = OpRecorder::new();
-    let frame = semio_framework_3d_brep_vector::matrix::Frame3 { origin: Pnt3::new(3.0, 0.0, 0.0), x: Vec3::X, y: Vec3::Z, z: -Vec3::Y };
-    let circle = body.curves3.insert(Curve3::Circle { frame, radius: 1.0 });
-    let v = semio_framework_3d_brep_construction::euler::make_vertex(&mut body, frame.to_world(Pnt3::new(1.0, 0.0, 0.0)), semio_framework_3d_brep_tolerance::Tol::DEFAULT, &mut rec);
-    let edge = semio_framework_3d_brep_construction::euler::make_edge(&mut body, circle, (0.0, TAU), v, v, semio_framework_3d_brep_tolerance::Tol::DEFAULT, &mut rec);
-    let plane_frame = semio_framework_3d_brep_vector::matrix::Frame3 { origin: frame.origin, x: Vec3::X, y: Vec3::Z, z: -Vec3::Y };
-    let surface = body.surfaces.insert(Surface::Plane { frame: plane_frame });
-    let loop_id = semio_framework_3d_brep_representation::topology::make_loop(&mut body, ArenaId::from_raw(0, 0), &[(edge, true)]);
-    let face = semio_framework_3d_brep_construction::euler::add_face(&mut body, surface, Some(loop_id), vec![], false, semio_framework_3d_brep_tolerance::Tol::DEFAULT, &mut rec);
-    body.loops.get_mut(loop_id).unwrap().face = face;
-    let pc = body.curves2.insert(semio_framework_3d_brep_curve::Curve2::Circle { center: Pnt2::new(0.0, 0.0), radius: 1.0 });
-    body.coedges.get_mut(body.loop_coedges(loop_id)[0]).unwrap().pcurve = Some(pc);
-    body.coedges.get_mut(body.loop_coedges(loop_id)[0]).unwrap().prange = (0.0, TAU);
-    let solid = revolve_face(&mut body, face, Pnt3::new(0.0, 0.0, 0.0), Vec3::Z, TAU, &mut rec).unwrap();
-    let faces = body.solid_faces(solid);
-    assert_eq!(faces.len(), 1);
-    assert!(matches!(body.surfaces.get(body.faces.get(faces[0]).unwrap().surface), Some(Surface::Torus { .. })));
-    let vol = solid_volume(&body, solid, 1e-3).unwrap();
-    let expected = 2.0 * std::f64::consts::PI * std::f64::consts::PI * 3.0 * 1.0;
-    assert!((vol - expected).abs() / expected < 1e-2, "expected {expected}, got {vol}");
+/// 🔗️ Every edge of the shell is used exactly twice in opposite directions, and nothing else is wrong with the body.
+fn assert_closed_and_valid(body: &Body, solid: SolidId, id: &str) {
+    let mut uses = std::collections::HashMap::new();
+    for face in body.solid_faces(solid) {
+        let flipped = body.faces.get(face).unwrap().flipped;
+        for coedge in body.face_coedges(face) {
+            let coedge = body.coedges.get(coedge).unwrap();
+            uses.entry(coedge.edge).or_insert_with(Vec::new).push(coedge.forward != flipped);
+        }
+    }
+    for (edge, senses) in uses {
+        if !is_point_edge(body, edge) {
+            assert!(senses.len() == 2 && senses[0] != senses[1], "{id}: edge {edge:?} is used as {senses:?}");
+        }
+    }
+    let errors: Vec<_> = validate_body(body).into_iter().filter(|issue| !issue.code.starts_with("warning-")).collect();
+    assert!(errors.is_empty(), "{id}: {errors:?}");
 }
 
+type Outline = Vec<serde_json::Value>;
+
+fn number(value: &serde_json::Value) -> f64 {
+    value.as_f64().unwrap()
+}
+
+/// 📐️ Points along one `(radius, height)` segment of a fixture outline, without its end.
+fn outline_points(segment: &serde_json::Value) -> Vec<[f64; 2]> {
+    if let Some(line) = segment.get("line") {
+        return vec![[number(&line[0][0]), number(&line[0][1])]];
+    }
+    let arc = &segment["arc"];
+    let (from, sweep, radius) = (number(&arc["from"]).to_radians(), number(&arc["sweep"]).to_radians(), number(&arc["radius"]));
+    (0..720).map(|step| from + sweep * f64::from(step) / 720.0).map(|angle| [number(&arc["center"][0]) + radius * angle.cos(), number(&arc["center"][1]) + radius * angle.sin()]).collect()
+}
+
+/// 🟦️ The planar face bounded by the outline's exact lines and arcs in the XZ plane through `origin`.
+fn outline_face(body: &mut Body, rec: &mut OpRecorder, outline: &Outline, origin: Pnt3) -> FaceId {
+    use semio_framework_3d_brep_construction::euler::{make_edge, make_vertex};
+    use semio_framework_3d_brep_tolerance::Tol;
+    use semio_framework_3d_brep_vector::matrix::Frame3;
+    let place = |r: f64, z: f64| origin + Vec3::new(r, 0.0, z);
+    let starts: Vec<Pnt3> = outline.iter().map(|segment| outline_points(segment)[0]).map(|[r, z]| place(r, z)).collect();
+    let vertices: Vec<_> = starts.iter().map(|&point| make_vertex(body, point, Tol::DEFAULT, rec)).collect();
+    let mut members = Vec::new();
+    for (index, segment) in outline.iter().enumerate() {
+        let next = (index + 1) % outline.len();
+        let (curve, range) = match segment.get("line") {
+            Some(_) => (Curve3::Line { origin: starts[index], dir: starts[next] - starts[index] }, (0.0, 1.0)),
+            None => {
+                let arc = &segment["arc"];
+                let (from, sweep) = (number(&arc["from"]).to_radians(), number(&arc["sweep"]).to_radians());
+                let x = Vec3::new(from.cos(), 0.0, from.sin());
+                let y = Vec3::new(-from.sin(), 0.0, from.cos()) * sweep.signum();
+                let frame = Frame3 { origin: place(number(&arc["center"][0]), number(&arc["center"][1])), x, y, z: x.cross(y) };
+                (Curve3::Circle { frame, radius: number(&arc["radius"]) }, (0.0, sweep.abs()))
+            }
+        };
+        let curve = body.curves3.insert(curve);
+        members.push((make_edge(body, curve, range, vertices[index], vertices[next], Tol::DEFAULT, rec), true));
+    }
+    let points: Vec<[f64; 2]> = outline.iter().flat_map(outline_points).collect();
+    let doubled: f64 = (0..points.len()).map(|at| (points[at], points[(at + 1) % points.len()])).map(|([x, y], [u, v])| x * v - u * y).sum();
+    let wire = Wire { members, vertices, closed: true };
+    make_planar_face_from_wire(body, &wire, starts[0], if doubled > 0.0 { -Vec3::Y } else { Vec3::Y }, rec).unwrap()
+}
+
+/// 🧭️ Every triangle that is large enough to probe has solid just behind it and nothing just in front of it.
+fn assert_faces_point_outward(body: &Body, solid: SolidId, inside: impl Fn(Pnt3) -> bool, id: &str) {
+    const PROBE: f64 = 5e-3;
+    let mesh = tessellate_solid(body, solid, 1e-3).unwrap();
+    let point = |index: u32| {
+        let at = index as usize * 3;
+        Pnt3::new(f64::from(mesh.position[at]), f64::from(mesh.position[at + 1]), f64::from(mesh.position[at + 2]))
+    };
+    let mut probed = 0;
+    for triangle in mesh.index.chunks_exact(3) {
+        let [a, b, c] = [point(triangle[0]), point(triangle[1]), point(triangle[2])];
+        let doubled = (b - a).cross(c - a);
+        let perimeter = (b - a).norm() + (c - b).norm() + (a - c).norm();
+        if doubled.norm() / perimeter < 2.0 * PROBE {
+            continue;
+        }
+        let normal = doubled.normalized().unwrap();
+        let centre = a + ((b - a) + (c - a)) * (1.0 / 3.0);
+        assert!(inside(centre + normal * -PROBE) && !inside(centre + normal * PROBE), "{id}: a face at {centre:?} does not point outward");
+        probed += 1;
+    }
+    assert!(probed > 0, "{id}: no triangle was large enough to probe");
+}
+
+/// 🌀️ Every case of the language-agnostic fixture, which `manifold-3d` reproduces beside it: signed volume, area, closed
+/// and valid topology, consistent parameter curves and outward faces.
 #[semio_framework_async_macros::async_test]
-async fn revolve_ninety_degrees_produces_two_caps() {
-    let mut body = Body::new();
-    let mut rec = OpRecorder::new();
-    let face = make_planar_face_from_points(&mut body, &[Pnt3::new(1.0, 0.0, 0.0), Pnt3::new(2.0, 0.0, 0.0), Pnt3::new(2.0, 0.0, 1.0), Pnt3::new(1.0, 0.0, 1.0)], &mut rec).unwrap();
-    let solid = revolve_face(&mut body, face, Pnt3::new(0.0, 0.0, 0.0), Vec3::Z, std::f64::consts::FRAC_PI_2, &mut rec).unwrap();
-    let faces = body.solid_faces(solid);
-    assert_eq!(faces.len(), 6);
-    assert!(solid_volume(&body, solid, 1e-3).unwrap() > 0.0);
+async fn revolve_matches_the_closed_forms() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/revolve-closed-forms/🔣️.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let outline = case["outline"].as_array().unwrap().clone();
+        let origin = Pnt3::new(number(&case["origin"][0]), number(&case["origin"][1]), number(&case["origin"][2]));
+        let angle = number(&case["angleDegrees"]).to_radians();
+        let mut body = Body::new();
+        let mut rec = OpRecorder::new();
+        let face = outline_face(&mut body, &mut rec, &outline, origin);
+        let solid = revolve_face(&mut body, face, origin, Vec3::Z, angle, &mut rec).unwrap_or_else(|error| panic!("{id}: {error}"));
+        assert_closed_and_valid(&body, solid, id);
+        assert_pcurves_consistent(&body, solid);
+        let (volume, expected) = (solid_signed_volume(&body, solid, 1e-3).unwrap(), number(&case["volume"]));
+        assert!((volume - expected).abs() <= 1e-3 * expected, "{id}: signed volume {volume}, expected {expected}");
+        let (area, expected) = (solid_surface_area(&body, solid, 1e-3).unwrap(), number(&case["area"]));
+        assert!((area - expected).abs() <= 1e-3 * expected, "{id}: area {area}, expected {expected}");
+        let polygon: Vec<[f64; 2]> = outline.iter().flat_map(outline_points).collect();
+        let inside = |at: Pnt3| {
+            let offset = at - origin;
+            let (r, z) = (offset.x.hypot(offset.y), offset.z);
+            let turned = (offset.y.atan2(offset.x) * angle.signum()).rem_euclid(TAU);
+            let crossings = (0..polygon.len()).map(|at| (polygon[at], polygon[(at + 1) % polygon.len()])).filter(|([x0, y0], [x1, y1])| (*y0 > z) != (*y1 > z) && r < x0 + (z - y0) * (x1 - x0) / (y1 - y0)).count();
+            crossings % 2 == 1 && (angle.abs() >= TAU - 1e-9 || turned <= angle.abs())
+        };
+        assert_faces_point_outward(&body, solid, inside, id);
+    }
+}
+
+/// 🚫️ A circle the axis cuts, a profile across the axis and an axis outside the profile plane are refused.
+#[semio_framework_async_macros::async_test]
+async fn revolve_refuses_what_it_cannot_sweep_exactly() {
+    let through = serde_json::json!([{"arc": {"center": [0.5, 0.0], "radius": 1.0, "from": 0.0, "sweep": 360.0}}]);
+    let spindle = serde_json::json!([{"arc": {"center": [0.5, 0.0], "radius": 1.0, "from": -60.0, "sweep": 120.0}}, {"line": [[1.0, 0.8660254037844386], [1.0, -0.8660254037844386]]}]);
+    let washer = serde_json::json!([{"line": [[2.0, 0.0], [3.0, 0.0]]}, {"line": [[3.0, 0.0], [3.0, 1.0]]}, {"line": [[3.0, 1.0], [2.0, 0.0]]}]);
+    for (outline, axis, reason) in [(through, Vec3::Z, "crosses the axis"), (spindle, Vec3::Z, "passes through the circle"), (washer, Vec3::Y, "does not lie in the profile plane")] {
+        let mut body = Body::new();
+        let mut rec = OpRecorder::new();
+        let face = outline_face(&mut body, &mut rec, outline.as_array().unwrap(), Pnt3::new(0.0, 0.0, 0.0));
+        let refused = revolve_face(&mut body, face, Pnt3::new(0.0, 0.0, 0.0), axis, TAU, &mut rec).unwrap_err().to_string();
+        assert!(refused.contains(reason), "{refused}");
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -241,7 +329,7 @@ async fn loft_two_rectangles_is_ruled() {
     let solid = loft_profiles(&mut body, &[bottom, top], false, &mut rec).unwrap();
     let faces = body.solid_faces(solid);
     assert_eq!(faces.len(), 6);
-    let vol = solid_volume(&body, solid, 1e-3).unwrap();
+    let vol = solid_signed_volume(&body, solid, 1e-3).unwrap();
     assert!((vol - 12.0).abs() < 1e-1, "expected ~12, got {vol}");
 }
 
@@ -255,10 +343,36 @@ async fn loft_of_unequal_squares_measures_its_prismatoid_volume_within_a_time_bu
     let top = make_planar_face_from_points(&mut body, &square(2.0, 1.0, 3.0), &mut rec).unwrap();
     let solid = loft_profiles(&mut body, &[bottom, top], false, &mut rec).unwrap();
     let started = std::time::Instant::now();
-    let volume = solid_volume(&body, solid, 1e-6).unwrap();
+    let volume = solid_signed_volume(&body, solid, 1e-6).unwrap();
     let elapsed = started.elapsed();
     assert!((volume - 28.0).abs() < 1e-6 * 28.0, "expected 28, got {volume}");
     assert!(elapsed < std::time::Duration::from_secs(5), "volume of a lofted solid took {elapsed:?}");
+}
+
+/// 🍩️ A closed ruled loft through four mitred sections is a square frame: `16·R·a·h` with half side `R`, half width `a` and height `h`.
+#[semio_framework_async_macros::async_test]
+async fn loft_ring_of_mitred_squares_is_a_frame() {
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let sections: Vec<_> = [(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)]
+        .into_iter()
+        .map(|(x, y): (f64, f64)| {
+            let corner = |reach: f64, z: f64| Pnt3::new(x * reach, y * reach, z);
+            make_planar_face_from_points(&mut body, &[corner(1.5, 0.0), corner(2.5, 0.0), corner(2.5, 1.0), corner(1.5, 1.0)], &mut rec).unwrap()
+        })
+        .collect();
+    let solid = loft_ring(&mut body, &sections, false, &mut rec).unwrap();
+    assert_eq!(body.solid_faces(solid).len(), 4, "one lateral per section edge, no caps");
+    let volume = solid_signed_volume(&body, solid, 1e-4).unwrap();
+    assert!((volume - 16.0).abs() < 1e-2, "expected 16, got {volume}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn loft_ring_needs_three_sections() {
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let face = make_planar_face_from_points(&mut body, &[Pnt3::new(0.0, 0.0, 0.0), Pnt3::new(1.0, 0.0, 0.0), Pnt3::new(1.0, 1.0, 0.0)], &mut rec).unwrap();
+    assert!(loft_ring(&mut body, &[face, face], false, &mut rec).is_err());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -284,7 +398,7 @@ async fn sweep_circle_along_line_is_a_cylinder() {
     let solid = sweep_along_path(&mut body, face, &path, &mut rec).unwrap();
     let faces = body.solid_faces(solid);
     assert_eq!(faces.len(), 3);
-    let vol = solid_volume(&body, solid, 1e-3).unwrap();
+    let vol = solid_signed_volume(&body, solid, 1e-3).unwrap();
     let expected = std::f64::consts::PI * 1.0 * 5.0;
     assert!((vol - expected).abs() / expected < 1e-2, "expected {expected}, got {vol}");
 }
@@ -319,7 +433,7 @@ async fn straight_guided_pipe_matches_the_exact_retained_envelope() {
         for (value, expected) in min.into_iter().chain(max).zip([low.x, low.y, low.z, high.x, high.y, high.z]) {
             assert!((value - expected).abs() < 1e-10);
         }
-        assert!((solid_volume(&body, solid, 1e-3).unwrap() - row["volume"].as_f64().unwrap()).abs() < 1e-8);
+        assert!((solid_signed_volume(&body, solid, 1e-3).unwrap() - row["volume"].as_f64().unwrap()).abs() < 1e-8);
     }
 }
 
@@ -332,7 +446,7 @@ async fn pipe_polygon_along_polyline_with_guide_stays_valid() {
     let path_wire = make_polyline_wire_for_test(&mut body, &[Pnt3::new(0.0, 0.0, 0.0), Pnt3::new(0.0, 0.0, 2.0), Pnt3::new(2.0, 0.0, 2.0)], &mut rec);
     let guide_wire = make_polyline_wire_for_test(&mut body, &[Pnt3::new(1.0, 0.0, 0.0), Pnt3::new(1.0, 1.0, 2.0), Pnt3::new(3.0, 1.0, 2.0)], &mut rec);
     let solid = pipe(&mut body, profile, &path_wire, Some(&guide_wire), &mut rec).unwrap();
-    assert!(solid_volume(&body, solid, 1e-2).unwrap() > 0.0);
+    assert_signed_volume(&body, solid, 0.72, 0.2);
 }
 
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
@@ -340,17 +454,15 @@ fn make_polyline_wire_for_test(body: &mut Body, points: &[Pnt3], rec: &mut OpRec
     semio_framework_3d_brep_construction::primitives::make_polyline_wire(body, points, false, rec).unwrap()
 }
 
+/// 🧬️ Pappus along a helix: the centroid runs on it, so the volume is the section area times the helix length.
 #[semio_framework_async_macros::async_test]
-async fn helical_sweep_length_matches_analytic_helix() {
+async fn helical_sweep_volume_is_area_times_helix_length() {
     let mut body = Body::new();
     let mut rec = OpRecorder::new();
-    let profile_wire = make_regular_polygon_wire(&mut body, 0.2, 6, &mut rec).unwrap();
-    let profile = make_planar_face_from_wire(&mut body, &profile_wire, Pnt3::new(2.0, 0.0, 0.0), Vec3::X, &mut rec).unwrap();
-    let radius = 2.0;
-    let pitch = 1.0;
-    let turns = 3.0;
+    let corners: Vec<Pnt3> = (0..6).map(|k| f64::from(k) * TAU / 6.0).map(|angle| Pnt3::new(2.0, 0.2 * angle.cos(), 0.2 * angle.sin())).collect();
+    let wire = semio_framework_3d_brep_construction::primitives::make_polyline_wire(&mut body, &corners, true, &mut rec).unwrap();
+    let profile = make_planar_face_from_wire(&mut body, &wire, Pnt3::new(2.0, 0.0, 0.0), Vec3::X, &mut rec).unwrap();
+    let (radius, pitch, turns) = (2.0, 1.0, 3.0);
     let solid = helical_sweep(&mut body, profile, (Pnt3::new(0.0, 0.0, 0.0), Vec3::Z), radius, pitch, turns, &mut rec).unwrap();
-    assert!(solid_volume(&body, solid, 1e-2).unwrap() > 0.0);
-    let helix_len = turns * (TAU * radius).hypot(pitch);
-    assert!(helix_len > 0.0);
+    assert_signed_volume(&body, solid, 0.06 * 3.0_f64.sqrt() * turns * (TAU * radius).hypot(pitch), 0.05);
 }

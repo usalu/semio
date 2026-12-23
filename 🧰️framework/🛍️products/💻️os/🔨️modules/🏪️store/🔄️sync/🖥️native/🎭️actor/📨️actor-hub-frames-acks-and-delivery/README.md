@@ -6,9 +6,9 @@ accepted and ignored.
 
 ## 📮️ Resolves one outbound `Commands` batch's terminal `Applied` stage: `Accepted`
 
-just clears the pending batch; `Transformed`/`Rejected` both roll back the speculative
-local head first (via {@link rollback_envelope}, replayed as remote operations), and
-`Transformed` then delivers the semio_hub's replacement envelope the same way.
+just clears the pending batch; `Transformed`/`Rejected` both withdraw the batch by the ids of its
+operations ([`withdraw_refused`]): the persisted log and the store drop them and replay what remains.
+`Transformed` then delivers the hub's replacement envelope.
 
 ## 🗃️ Publishes a replaced recursive archive. An external rewrite that LOST events cannot be
 

@@ -1,0 +1,10 @@
+[
+ ["pointer.down", [0, 0, 0]],
+ ["set.height", 3],
+ ["pointer.move", [4, 0, 0]],
+ ["pointer.down", [4, 0, 0]],
+ ["set.divisions", 3],
+ ["confirm"],
+ ["confirm"],
+ ["confirm"]
+]

@@ -111,7 +111,11 @@
     "dispose": 2607,
     "pointerCancelScreen": 2608,
     "snapshotJson": 2609,
-    "synchronizeSnapshotJson": 2610
+    "synchronizeSnapshotJson": 2610,
+    "takeWireDropJson": 2611,
+    "setPresentation": 2612,
+    "reorganizeSelection": 2613,
+    "viewShiftClearingJson": 2614
   },
   "events": {
     "admitted": 2650,
@@ -930,6 +934,24 @@
     ],
     "snapshotJson": [],
     "synchronizeSnapshotJson": [
+      {
+        "name": "json",
+        "type": "utf8"
+      }
+    ],
+    "takeWireDropJson": [],
+    "setPresentation": [
+      {
+        "name": "locale",
+        "type": "utf8"
+      },
+      {
+        "name": "reducedMotion",
+        "type": "bool"
+      }
+    ],
+    "reorganizeSelection": [],
+    "viewShiftClearingJson": [
       {
         "name": "json",
         "type": "utf8"

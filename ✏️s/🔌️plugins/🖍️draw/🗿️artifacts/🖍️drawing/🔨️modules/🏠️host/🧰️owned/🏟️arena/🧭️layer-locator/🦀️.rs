@@ -73,9 +73,9 @@ impl DrawingLayerLocator {
             return Ok(true);
         };
         let node = DrawingSnapshotBoundsAuthority::layer_at(root, &self.path[..self.depth]).ok_or("drawing-store.mutation-locator-path")?;
-        if self.frames[self.depth].phase == 0 {
-            let key=if self.asset{match node{DrawingLayerNode::Image(image)=>Some(&image.image_key),DrawingLayerNode::Trace(trace)=>Some(&trace.source_key),_=>None}}else{Some(semio_s_artifact_draw_drawing_model::layer_id(node))};
-            let Some(key)=key else{self.frames[self.depth].phase=1;cx.consume_fuel(1);return Ok(false);};
+        if usize::from(self.frames[self.depth].phase) < if self.asset{semio_s_artifact_draw_drawing_model::LAYER_ASSET_SLOTS}else{1} {
+            let key=if self.asset{semio_s_artifact_draw_drawing_model::layer_asset(node,usize::from(self.frames[self.depth].phase))}else{Some(semio_s_artifact_draw_drawing_model::layer_id(node))};
+            let Some(key)=key else{self.frames[self.depth].phase+=1;cx.consume_fuel(1);return Ok(false);};
             let funded = usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX).clamp(1, DRAWING_OWNED_FIELD_BYTES);
             let compared = self.equality.step(key, target, 1, funded)?;
             cx.consume_fuel(compared.compared_bytes.max(1) as u64);
@@ -83,7 +83,7 @@ impl DrawingLayerLocator {
             let equal = self.equality.result().ok_or("drawing-store.mutation-locator-equality-incomplete")?;
             self.equality.close_step(1);
             self.equality = native_text_footprint::DrawingTextEqualityCursor::default();
-            self.frames[self.depth].phase = 1;
+            self.frames[self.depth].phase += 1;
             if equal {
                 let mut indices = [0; DRAWING_MAXIMUM_LAYER_DEPTH];
                 indices[0] = self.root;

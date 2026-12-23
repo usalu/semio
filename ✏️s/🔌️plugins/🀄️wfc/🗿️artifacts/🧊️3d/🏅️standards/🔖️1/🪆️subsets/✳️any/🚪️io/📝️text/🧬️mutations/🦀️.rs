@@ -33,6 +33,9 @@ use crate::schema::mutations::move_slot::MoveSlot;
 use crate::schema::mutations::pin_slot::PinSlot;
 use crate::schema::mutations::resize_slot::ResizeSlot;
 use crate::schema::mutations::restrict_slot::RestrictSlot;
+use crate::schema::mutations::set_slot_pins::SetSlotPins;
+use crate::schema::mutations::set_slot_restrictions::SetSlotRestrictions;
+use crate::schema::mutations::replace_content::ReplaceContent;
 use crate::schema::mutations::set_slot_positions::{SetSlotPositions, Wfc3dSlotPosition};
 use crate::schema::mutations::unpin_slot::UnpinSlot;
 use crate::schema::mutations::Wfc3dMutation;
@@ -136,6 +139,18 @@ pub enum Wfc3dOperationDsl {
         id: String,
         tile_ids: Option<Vec<String>>,
     },
+    SetSlotPins {
+        layout: String,
+        pins: String,
+    },
+    SetSlotRestrictions {
+        layout: String,
+        tile_sets: String,
+        slots: String,
+    },
+    ReplaceContent {
+        content: semio_framework_value::DslValue,
+    },
 }
 
 pub fn operation_to_dsl(operation: &Wfc3dMutation) -> Wfc3dOperationDsl {
@@ -143,6 +158,9 @@ pub fn operation_to_dsl(operation: &Wfc3dMutation) -> Wfc3dOperationDsl {
         Wfc3dMutation::CreateSlot(CreateSlot { index, slot }) => Wfc3dOperationDsl::CreateSlot { index: *index, slot: slot_to_dsl(slot) },
         Wfc3dMutation::DeleteSlot(DeleteSlot { id }) => Wfc3dOperationDsl::DeleteSlot { id: id.clone() },
         Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids }) => Wfc3dOperationDsl::RestrictSlot { id: id.clone(), tile_ids: (!tile_ids.is_empty()).then(|| tile_ids.clone()) },
+        Wfc3dMutation::SetSlotPins(SetSlotPins { layout, pins }) => Wfc3dOperationDsl::SetSlotPins { layout: layout.clone(), pins: pins.clone() },
+        Wfc3dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }) => Wfc3dOperationDsl::SetSlotRestrictions { layout: layout.clone(), tile_sets: tile_sets.clone(), slots: slots.clone() },
+        Wfc3dMutation::ReplaceContent(ReplaceContent { content }) => Wfc3dOperationDsl::ReplaceContent { content: semio_framework_value::ToValue::to_value(content) },
         Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }) => Wfc3dOperationDsl::MoveSlot { id: id.clone(), x: *x, y: *y, z: *z },
         Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }) => Wfc3dOperationDsl::ResizeSlot { id: id.clone(), width: *width, height: *height, depth: *depth },
         Wfc3dMutation::ConnectSlots(ConnectSlots { index, edge }) => Wfc3dOperationDsl::ConnectSlots { index: *index, edge: edge_to_dsl(edge) },
@@ -175,6 +193,11 @@ pub fn operation_from_dsl(operation: Wfc3dOperationDsl) -> Result<Wfc3dMutation,
         Wfc3dOperationDsl::CreateSlot { index, slot } => Wfc3dMutation::CreateSlot(CreateSlot { index, slot: slot_from_dsl(slot) }),
         Wfc3dOperationDsl::DeleteSlot { id } => Wfc3dMutation::DeleteSlot(DeleteSlot { id }),
         Wfc3dOperationDsl::RestrictSlot { id, tile_ids } => Wfc3dMutation::RestrictSlot(RestrictSlot { id, tile_ids: tile_ids.unwrap_or_default() }),
+        Wfc3dOperationDsl::SetSlotPins { layout, pins } => Wfc3dMutation::SetSlotPins(SetSlotPins { layout, pins }),
+        Wfc3dOperationDsl::SetSlotRestrictions { layout, tile_sets, slots } => Wfc3dMutation::SetSlotRestrictions(SetSlotRestrictions { layout, tile_sets, slots }),
+        Wfc3dOperationDsl::ReplaceContent { content } => Wfc3dMutation::ReplaceContent(ReplaceContent {
+            content: semio_framework_value::FromValue::from_value(content).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid document content: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
+        }),
         Wfc3dOperationDsl::MoveSlot { id, x, y, z } => Wfc3dMutation::MoveSlot(MoveSlot { id, x, y, z }),
         Wfc3dOperationDsl::ResizeSlot { id, width, height, depth } => Wfc3dMutation::ResizeSlot(ResizeSlot { id, width, height, depth }),
         Wfc3dOperationDsl::ConnectSlots { index, edge } => Wfc3dMutation::ConnectSlots(ConnectSlots { index, edge: edge_from_dsl(edge) }),

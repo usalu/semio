@@ -37,16 +37,11 @@ impl WasmActor {
         self.emit_status_if_changed();
     }
 
-    /// 📏️ One envelope whose `Commands` frame exceeds the socket's ceiling on its own: the hub can never
-    /// receive it, so its speculative local head is rolled back and the refusal is published.
+    /// 📏️ Edits whose `Commands` frame exceeds the socket's ceiling on their own: the hub can never
+    /// receive them, so each is withdrawn whole from the local history and the refusal is published.
     async fn refuse_oversized_batch(&mut self, local: Vec<MutationEnvelope>) {
         self.document_backbone_retention.release(&local);
-        let mut rollbacks: Vec<MutationEnvelope> = Vec::with_capacity(local.len());
-        for envelope in local.iter().rev() {
-            rollbacks.extend(rollback_envelope(envelope).await);
-        }
-        let _ = self.deliver_remote_operations(rollbacks).await;
-        let refusal = self.retract_refused_transitions(&local, "document socket frame exceeds the socket's ceiling").await;
+        let refusal = self.withdraw_refused(&local, "document socket frame exceeds the socket's ceiling").await;
         self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalSocketFrameCeiling, "document socket frame exceeds the socket's ceiling", CommandRejectionDetail { envelopes: Some(local.len() as u64), ..CommandRejectionDetail::default() }));
         if let Some(refusal) = refusal {
             let _ = self.events.send(ArtifactEvent::Conflict(refusal));
@@ -97,7 +92,7 @@ impl WasmActor {
                     self.document_backbone_retention.release(&envelopes);
                 }
             }
-            ArtifactActorMsg::LocalDocumentArchive { archive } => {
+            ArtifactActorMsg::LocalDocumentArchive { archive, .. } => {
                 let _ = semio_os_spr::decode_document_archive_bytes(&archive).await;
             }
             ArtifactActorMsg::PresenceHeartbeat { mut peer } => {
@@ -108,7 +103,7 @@ impl WasmActor {
                 self.send_frame(&ClientFrame::PreviewPublish { key, seq, payload }, Lane::Preview).await;
             }
             ArtifactActorMsg::Reseed { baseline, .. } => self.reseed_hub_document(baseline),
-            ArtifactActorMsg::ExternalChanged | ArtifactActorMsg::Detach => {}
+            ArtifactActorMsg::BlobUploadPaused { .. } | ArtifactActorMsg::ExternalChanged | ArtifactActorMsg::Detach => {}
         }
     }
 

@@ -12,7 +12,7 @@
 
 use crate::terminology::preflight_msg;
 use crate::terminology::LayoutLabels;
-use semio_s_artifact_layout_layout_editor_commands::{layout_action, ui_value_map, ui_value_text};
+use semio_s_artifact_layout_layout_editor_commands::{cards, layout_action, ui_value_map, ui_value_text};
 use semio_s_artifact_layout_layout_model::Frame;
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_plugin::tree_item_desc;
@@ -113,6 +113,44 @@ impl<'a> PreflightIndex<'a> {
     }
 }
 
+fn frame_issue(severity: &str, code: &str, message: String, frame_id: &str, page_id: &str) -> PreflightIssue {
+    PreflightIssue { severity: severity.into(), code: code.into(), message, object_id: Some(frame_id.into()), page_id: Some(page_id.into()) }
+}
+
+fn link_issues(issues: &mut Vec<PreflightIssue>, link: Option<&semio_s_artifact_layout_layout_model::ImageLink>, frame_id: &str, page_id: &str, labels: &LayoutLabels) {
+    let (severity, code, template) = match link.map(resolve_link_state) {
+        Some("missing") | None => ("error", "asset.missing", labels.preflight_asset_missing),
+        Some("modified") => ("warning", "asset.modified", labels.preflight_asset_modified),
+        Some("low_resolution") => ("warning", "asset.low_resolution", labels.preflight_asset_low_resolution),
+        _ => return,
+    };
+    issues.push(frame_issue(severity, code, preflight_msg(template, &[frame_id]), frame_id, page_id));
+}
+
+/// 🧾️ What the card's own job found, once any surface has finished drawing it.
+fn job_issues(issues: &mut Vec<PreflightIssue>, doc: &LayoutSnapshot, frame: &Frame, page_id: &str, labels: &LayoutLabels) {
+    use semio_s_artifact_layout_layout_engine::scene::cards::{host, host::contract::CardSeverity, DisplayCard};
+    let Frame::Card { id, bounds, card_kind, content, link_id, .. } = frame else { return };
+    let card = DisplayCard::new(doc, id, bounds, card_kind, content, link_id.as_deref());
+    let Some(finished) = host::shared(|host| host.peek(&card.kind, &card.content, card.asset_hash, [bounds.width, bounds.height])) else { return };
+    for issue in &finished.issues {
+        let severity = if issue.severity == CardSeverity::Error { "error" } else { "warning" };
+        let finding = if labels.language.as_str() == "de" { &issue.de } else { &issue.en };
+        let message = preflight_msg(labels.preflight_card_issue, &[id, finding]);
+        issues.push(frame_issue(severity, issue.code, message, id, page_id));
+    }
+}
+
+/// 🔎️ The first field of a card's content its descriptor refuses, or the whole text when it is no record.
+fn invalid_field(descriptor: &cards::CardDescriptor, content: &str) -> Option<String> {
+    use semio_s_artifact_layout_layout_editor_commands::cards::CardContentError;
+    match cards::CardContent::parse(content).and_then(|record| record.validate(descriptor)) {
+        Ok(()) => None,
+        Err(CardContentError::UnknownField { key } | CardContentError::InvalidField { key } | CardContentError::DuplicateKey { key }) => Some(key),
+        Err(CardContentError::Syntax { .. }) => Some(content.chars().take(24).collect()),
+    }
+}
+
 /// 🚦️ Runs every preflight check over the document, returning the flat issue list — shared by this
 /// panel's tree and the export package's zip manifest.
 pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<PreflightIssue> {
@@ -138,38 +176,26 @@ pub fn run_layout_preflight(doc: &LayoutSnapshot, labels: &LayoutLabels) -> Vec<
             match frame {
                 Frame::Image { link_id, .. } => {
                     let link = index.links.get(link_id.as_str()).copied();
-                    match link.map(resolve_link_state) {
-                        Some("missing") | None => issues.push(PreflightIssue {
-                            severity: "error".into(),
-                            code: "asset.missing".into(),
-                            message: preflight_msg(labels.preflight_asset_missing, &[frame.id()]),
-                            object_id: Some(frame.id().into()),
-                            page_id: Some(page.id.clone()),
-                        }),
-                        Some("modified") => issues.push(PreflightIssue {
-                            severity: "warning".into(),
-                            code: "asset.modified".into(),
-                            message: preflight_msg(labels.preflight_asset_modified, &[frame.id()]),
-                            object_id: Some(frame.id().into()),
-                            page_id: Some(page.id.clone()),
-                        }),
-                        Some("low_resolution") => issues.push(PreflightIssue {
-                            severity: "warning".into(),
-                            code: "asset.low_resolution".into(),
-                            message: preflight_msg(labels.preflight_asset_low_resolution, &[frame.id()]),
-                            object_id: Some(frame.id().into()),
-                            page_id: Some(page.id.clone()),
-                        }),
-                        _ => {}
-                    }
+                    link_issues(&mut issues, link, frame.id(), &page.id, labels);
                     if link.is_some_and(|entry| entry.proxy_data_url.is_none()) && bounds.width > 0.0 && bounds.height > 0.0 {
-                        issues.push(PreflightIssue {
-                            severity: "info".into(),
-                            code: "image.empty_frame".into(),
-                            message: preflight_msg(labels.preflight_image_empty_frame, &[frame.id()]),
-                            object_id: Some(frame.id().into()),
-                            page_id: Some(page.id.clone()),
-                        });
+                        issues.push(frame_issue("info", "image.empty_frame", preflight_msg(labels.preflight_image_empty_frame, &[frame.id()]), frame.id(), &page.id));
+                    }
+                }
+                Frame::Card { card_kind, content, link_id, .. } => {
+                    let link = link_id.as_deref().and_then(|id| index.links.get(id).copied());
+                    let Some(card) = cards::entry(card_kind) else {
+                        issues.push(frame_issue("error", "card.unknown_kind", preflight_msg(labels.preflight_card_kind_unknown, &[frame.id(), card_kind]), frame.id(), &page.id));
+                        continue;
+                    };
+                    let reported = issues.len();
+                    if let Some(key) = invalid_field(card.descriptor, content) {
+                        issues.push(frame_issue("error", "card.invalid_field", preflight_msg(labels.preflight_card_field_invalid, &[frame.id(), &key]), frame.id(), &page.id));
+                    }
+                    if !card.descriptor.media.is_empty() {
+                        link_issues(&mut issues, link, frame.id(), &page.id, labels);
+                    }
+                    if issues.len() == reported {
+                        job_issues(&mut issues, doc, frame, &page.id, labels);
                     }
                 }
                 Frame::Text { story_id, thread_next, .. } => {

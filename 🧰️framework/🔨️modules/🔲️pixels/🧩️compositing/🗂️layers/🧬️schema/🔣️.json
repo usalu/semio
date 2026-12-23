@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/framework/pixels/compositing/layers.json",
   "title": "Raster Layer Stack",
-  "description": "Centered display extents, linked or parent-relative masks, and degree rotations. Images are immutably borrowed during a job. Mask coverage preparation and compositing advance in bounded grants; only completed output is published. At most 1024 layers and 32 nested groups. Unique identifiers are required. Unique mask coverage is limited to 64 MiB. A blank layer contributes transparent bounds; an empty document produces one transparent pixel with empty=true. Pixel progress completed/total counts remain fixed while the actual compositor frontier drains. done and publication require terminal compositor ownership plus a later child-header handoff. Shared input bytes remain unchanged; this is successful child composition, not whole stack cancellation or resource admission.",
+  "description": "Centered display extents, linked or parent-relative masks, and degree rotations. Images are immutably borrowed during a job. Mask coverage preparation and compositing advance in bounded grants; only completed output is published. At most 1024 layers and 32 nested groups. Unique identifiers are required. Unique mask coverage is limited to 64 MiB. A canvas, when given, is the output rectangle in place of the union of layer bounds. A clipping layer paints atop the nearest non-clipping layer below it in the same group. A blank layer contributes transparent bounds; an empty document produces one transparent pixel with empty=true. Pixel progress completed/total counts remain fixed while the actual compositor frontier drains. done and publication require terminal compositor ownership plus a later child-header handoff. Shared input bytes remain unchanged; this is successful child composition, not whole stack cancellation or resource admission.",
   "type": "object",
   "required": [
     "layers",
@@ -14,6 +14,17 @@
       "maxItems": 1024,
       "items": {
         "$ref": "#/$defs/layer"
+      }
+    },
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 16384 }
       }
     },
     "images": {
@@ -151,7 +162,8 @@
           "enum": [
             "pixel",
             "group",
-            "adjustment"
+            "adjustment",
+            "effect"
           ]
         },
         "id": {
@@ -160,6 +172,10 @@
         },
         "visible": {
           "type": "boolean"
+        },
+        "clipping": {
+          "type": "boolean",
+          "default": false
         },
         "opacity": {
           "type": "number",
@@ -221,6 +237,9 @@
             "$ref": "#/$defs/layer"
           }
         },
+        "effect": {
+          "$ref": "semio.pixels.adjust/v1#/$defs/effect"
+        },
         "adjustmentKind": {
           "const": "brightnessContrast"
         },
@@ -241,6 +260,25 @@
         }
       },
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "effect"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "effect"
+            ],
+            "properties": {
+              "mask": {
+                "type": "null"
+              }
+            }
+          }
+        },
         {
           "if": {
             "properties": {

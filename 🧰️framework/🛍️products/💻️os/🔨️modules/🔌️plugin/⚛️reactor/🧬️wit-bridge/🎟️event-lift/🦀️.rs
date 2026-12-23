@@ -204,8 +204,14 @@ fn natural_purpose(value: &DslValue) -> Lift<ev::ActorInstanceOpenPurpose> {
 }
 
 fn natural_prepare(value: &DslValue) -> Lift<ev::NaturalSourcePrepare> {
-    closed_natural_fields(value, &["instanceId", "seq", "declaration", "extent"])?;
+    let action = value.get("action");
+    closed_natural_fields(value, if action.is_some() { &["instanceId", "seq", "declaration", "extent", "action"] } else { &["instanceId", "seq", "declaration", "extent"] })?;
+    let action = action.map(|action| -> Lift<ev::NaturalSourceAction> {
+        closed_natural_fields(action, &["id", "args"])?;
+        Ok(ev::NaturalSourceAction { id: bounded_media_text(action, "id", 128)?, args: pack(action, "args")? })
+    }).transpose()?;
     Ok(ev::NaturalSourcePrepare {
+        action,
         instance_id: word32(value, "instanceId")?,
         seq: word64(value, "seq")?,
         declaration: natural_declaration(field(value, "declaration")?)?,

@@ -25,17 +25,19 @@ test("every committed apply-filter mutation is accepted by the schema and the tw
 });
 
 test("what the apply-filter schema refuses the twin refuses",()=>{
-  const valid={mutation:"applyFilter",layerId:"paint",filter:"brightness",amount:0.5,selection:null};
+  const valid={mutation:"applyFilter",layerId:"paint",filter:"brightness",params:{amount:0.5},selection:null};
   expect(validate(valid)).toBe(true);
-  expect(parseApplyFilter(valid)).toEqual({layerId:"paint",filter:"brightness",amount:0.5,selection:null});
+  expect(parseApplyFilter(valid)).toEqual({layerId:"paint",filter:"brightness",params:{amount:0.5},selection:null});
   for(const [what,broken] of [
     ["a target",{...valid,target:"mask"}],
     ["unknown filter",{...valid,filter:"emboss"}],
-    ["brightness past 1",{...valid,amount:1.5}],
-    ["fractional blur",{...valid,filter:"blur",amount:1.5}],
-    ["posterize below 2",{...valid,filter:"posterize",amount:1}],
-    ["an amount for invert",{...valid,filter:"invert",amount:1}],
-    ["a flip with a selection",{...valid,filter:"flipHorizontal",amount:0,selection:[{start:0,length:2,coverage:255}]}],
+    ["brightness past 1",{...valid,params:{amount:1.5}}],
+    ["fractional blur",{...valid,filter:"blur",params:{amount:1.5}}],
+    ["posterize below 2",{...valid,filter:"posterize",params:{levels:1}}],
+    ["an unknown effect parameter",{...valid,filter:"noise",params:{grain:1}}],
+    ["an amount for threshold",{...valid,filter:"threshold",params:{amount:64}}],
+    ["an amount for invert",{...valid,filter:"invert",params:{amount:1}}],
+    ["a flip with a selection",{...valid,filter:"flipHorizontal",params:{},selection:[{start:0,length:2,coverage:255}]}],
     ["empty layer",{...valid,layerId:""}],
     ["unknown field",{...valid,opacity:1}],
     ["overlapping runs",{...valid,selection:[{start:4,length:2,coverage:255},{start:5,length:1,coverage:255}]}],

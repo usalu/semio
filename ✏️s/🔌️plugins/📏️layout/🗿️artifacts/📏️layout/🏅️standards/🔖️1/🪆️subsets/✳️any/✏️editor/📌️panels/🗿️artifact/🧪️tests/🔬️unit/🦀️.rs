@@ -84,7 +84,7 @@ use semio_ui_contract::{TreeWindow, UI_BUILT_CHILDREN_MAX};
 fn frame_with_id(frame: &Frame, id: String) -> Frame {
     let mut clone = frame.clone();
     match &mut clone {
-        Frame::Rect { id: slot, .. } | Frame::Text { id: slot, .. } | Frame::Image { id: slot, .. } => *slot = id,
+        Frame::Rect { id: slot, .. } | Frame::Text { id: slot, .. } | Frame::Image { id: slot, .. } | Frame::Card { id: slot, .. } => *slot = id,
     }
     clone
 }

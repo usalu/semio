@@ -1,0 +1,17 @@
+{
+  "schema": null,
+  "id": null,
+  "title": null,
+  "guides": [
+    {
+      "axis": "horizontal",
+      "position": 0.0
+    },
+    {
+      "axis": "vertical",
+      "position": -128.5
+    }
+  ],
+  "layers": null,
+  "assets": null
+}

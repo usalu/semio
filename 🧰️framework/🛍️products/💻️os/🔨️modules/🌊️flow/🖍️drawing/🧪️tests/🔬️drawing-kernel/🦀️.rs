@@ -242,13 +242,13 @@ fn svg_export_preserves_authored_text_as_xml_character_data() {
 }
 
 #[test]
-fn text_with_gradient_fill_falls_back_to_black_in_svg() {
+fn text_with_gradient_fill_references_its_gradient_in_svg() {
     let mut store = DrawingStore::new();
     let text = store.text(0.0, 0.0, "grad", 10.0, DrawingFontFamily::Anta).unwrap();
     let stops = vec![GradientStop { offset: 0.0, color: [1.0, 1.0, 1.0, 1.0] }];
     let gradient = store.linear_gradient_fill(&text, 0.0, 0.0, 1.0, 1.0, &stops).unwrap();
     let svg = store.export_svg_sync(&gradient).expect("svg");
-    assert!(svg.contains(r#"fill="black">grad"#));
+    assert!(svg.contains(r#"fill="url(#lg0)">grad"#));
 }
 // #endregion Text
 
@@ -479,7 +479,7 @@ fn svg_export_preserves_small_and_large_polyline_bytes() {
     let points: Vec<_> = (0..count).map(|i| [i as f64, (i % 173) as f64]).collect();
     let handle = store.polyline_path(&points).unwrap();
     let svg = store.export_svg_sync(&handle).unwrap();
-    let mut expected = String::from("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"0 0 512 512\"><path d=\"M 0 0");
+    let mut expected = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{0}\" height=\"512\" viewBox=\"0 0 {0} 512\"><path d=\"M 0 0", count - 1);
     for i in 1..count { expected.push_str(&format!(" L {} {}", i, i % 173)); }
     expected.push_str("\" fill=\"none\"/></svg>");
     assert_eq!(svg, expected);
@@ -487,3 +487,28 @@ fn svg_export_preserves_small_and_large_polyline_bytes() {
 }
 
 
+
+#[test]
+fn claims_keep_the_store_bounded_across_parameter_changes() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/claims.json")).unwrap();
+    let (owner, other) = (fixture["owner"].as_u64().unwrap(), fixture["inFlightOwner"].as_u64().unwrap());
+    let mut store = DrawingStore::new();
+    let cached = store.circle(1.0, 1.0, 1.0).unwrap();
+    for change in 1..=fixture["changes"].as_u64().unwrap() {
+        store.begin_claim_sync(owner);
+        let shown = store.rect(0.0, 0.0, change as f64, 5.0).unwrap();
+        store.claim_sync(owner, vec![cached.as_str().to_string(), shown.as_str().to_string()]);
+        assert!(store.kind(&cached).is_ok() && store.kind(&shown).is_ok());
+        assert!(store.registry_len() <= fixture["maximumKept"].as_u64().unwrap() as usize, "change {change}");
+    }
+    store.begin_claim_sync(other);
+    let unfinished = store.circle(2.0, 2.0, 2.0).unwrap();
+    store.claim_sync(owner, vec![cached.as_str().to_string()]);
+    assert!(store.has_claim(owner) && !store.has_claim(other));
+    assert!(store.kind(&unfinished).is_ok(), "a running evaluation keeps what it made");
+    store.claim_sync(other, Vec::new());
+    store.claim_sync(owner, vec![cached.as_str().to_string()]);
+    assert!(store.kind(&unfinished).is_err() && store.kind(&cached).is_ok());
+    store.claim_sync(owner, Vec::new());
+    assert_eq!(store.registry_len(), 0);
+}

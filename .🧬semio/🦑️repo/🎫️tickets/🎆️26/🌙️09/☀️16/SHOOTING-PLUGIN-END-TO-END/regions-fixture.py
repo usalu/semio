@@ -35,8 +35,15 @@ disc_case = case("disc-of-one-paint", [], boundaries=[[[0, 0], list(p)] for p in
 disc_case["polygons"] = [{"paint": 4, "points": [[0, 0, 0], [*disc[i], 0], [*disc[(i + 1) % 64], 0]]} for i in range(64)]
 cases.append(disc_case)
 cases.append(case("coincident-paints", [rect(9, -20, -20, 20, 20, 1), rect(5, -20, -20, 20, 20, 1)]))
+tilted = lambda x, y: x / 16 + y / 8
+quad = [(-20, -20), (20, -20), (20, 20), (-20, 20)]
+coplanar = case("coplanar-tessellations", [poly(9, quad, tilted), poly(5, quad[1:] + quad[:1], tilted)], boundaries=outline(quad) * 2)
+cases.append(coplanar)
 cases.append(case("one-grid-sliver", [rect(1, -20, -20, 20, 20, 2), rect(2, -20 + 1 / 1024, -20, 20, 20, 1)]))
 cases.append(case("dangling-boundaries", [square], extra=[[[-10, 0], [10, 5]], [[20, 0], [40, 7]], [[-45, -45], [-35, -40]]]))
+gap = case("junction-gap", [rect(1, -30, 0, 30, 30, 1), rect(2, 0, 0, 30, 30, 0)], boundaries=outline([[-30, 0], [30, 0], [30, 30], [-30, 30]]))
+gap["junctions"] = [[[0, 30], [0, 1.2 / 1024]]]
+cases.append(gap)
 cases.append(case("translucent-panes", [rect(1, -20, -20, 20, 20, 5)], translucent=[rect(20, -30, -10, 10, 10, 3), rect(30, -10, -5, 30, 5, 1), rect(40, -5, -30, 5, 30, 9)]))
 import random
 random.seed(5)
@@ -44,4 +51,15 @@ def scatter(count, paints):
     return [{"paint": paints[i % len(paints)], "points": [[random.randrange(-4000, 4000) / 64, random.randrange(-4000, 4000) / 64, i] for _ in range(3)]} for i in range(count)]
 cases.append(case("scattered-triangles", scatter(14, [1, 2, 3, 4]), translucent=scatter(3, [20, 30])))
 cases.append(case("empty", []))
+def backing(id, paints, across):
+    squares = [rect(index, -30 + 20 * index, -10, -10 + 20 * index, 10) for index in range(len(paints))]
+    edges = [[square["points"][i], square["points"][(i + 1) % 4]] for square in squares for i in range(4)]
+    item = case(id, squares, boundaries=edges)
+    item["paints"] = [{"target": target, "color": color} for target, color in paints]
+    item["acrossTargets"] = across
+    cases.append(item)
+backing("backing-one-colour-range", [(0, 0x808080), (0, 0x858585), (0, 0x8a8a8a)], False)
+backing("backing-across-colour-ranges", [(0, 0x404040), (0, 0x808080), (0, 0xc0c0c0)], False)
+backing("backing-none-between-layers-under-lines", [(0, 0x808080), (1, 0x858585)], False)
+backing("backing-between-layers-without-lines", [(0, 0x808080), (1, 0x858585)], True)
 json.dump({"cases": cases}, sys.stdout, ensure_ascii=False)

@@ -20,8 +20,8 @@ import type { useScopeState } from "../🔶️scope/🟦️.ts";
 export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybindingOverrides, canGoUp, goUp, dispatch, session, appLabelsOverlay, uiTerminology, uiLocale, extraWindowInstancesRef, extraWindowCounterRef, refreshUi, reportRefreshFault, sessionRef, loadedPluginsRef, openDocumentSessionsRef, sharedSpaceAccessRef, showTransientNoticeRef, uiLocaleRef, switchToPluginApp, switchSpawnedRole, focusedSpawnedId, core }: Pick<ReturnType<typeof useScopeState>, "canGoForward" | "goForward" | "uiKeybindingOverrides" | "canGoUp" | "goUp" | "dispatch" | "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "extraWindowInstancesRef" | "extraWindowCounterRef" | "refreshUi" | "reportRefreshFault" | "sessionRef" | "loadedPluginsRef" | "openDocumentSessionsRef" | "sharedSpaceAccessRef" | "showTransientNoticeRef" | "uiLocaleRef" | "switchToPluginApp" | "switchSpawnedRole" | "focusedSpawnedId"> & { readonly core: ShellCoreAfterTutorialOrchestration }) {
   useActionHotkey(
     "ui.nav.forward",
-    useCallback(() => {
-      if (canGoForward) goForward();
+    useCallback((event: KeyboardEvent) => {
+      if (!event.defaultPrevented && canGoForward) goForward();
     }, [canGoForward, goForward]),
     undefined,
     [canGoForward, goForward],
@@ -29,8 +29,8 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
   );
   useActionHotkey(
     "ui.nav.up",
-    useCallback(() => {
-      if (canGoUp) goUp();
+    useCallback((event: KeyboardEvent) => {
+      if (!event.defaultPrevented && canGoUp) goUp();
     }, [canGoUp, goUp]),
     undefined,
     [canGoUp, goUp],
@@ -191,8 +191,12 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
   );
   useActionHotkey(
     SURFACE_ROLE_CONTROL_IDS.viewer,
-    useCallback(() => void switchToSessionRole("viewer").catch((switchError) => console.error("role switch to viewer failed", switchError)), [switchToSessionRole]),
-    { preventDefault: true },
+    useCallback((event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      void switchToSessionRole("viewer").catch((switchError) => console.error("role switch to viewer failed", switchError));
+    }, [switchToSessionRole]),
+    undefined,
     [switchToSessionRole],
     { overrides: uiKeybindingOverrides },
   );

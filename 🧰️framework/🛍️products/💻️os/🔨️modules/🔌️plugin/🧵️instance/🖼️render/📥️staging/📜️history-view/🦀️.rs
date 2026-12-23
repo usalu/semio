@@ -268,7 +268,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 revertible: entry.revertible,
                 count: entry.count,
                 edit_id: entry.edit_id.clone(),
-                transaction: entry.transaction.as_ref().map(|transaction| semio_framework::kernel::HistoryTransaction { id: transaction.id.clone(), tool: transaction.tool.clone() }),
+                transaction: entry.transaction.as_ref().filter(|transaction| transaction.tool != protocol::TransactionRef::EDIT_GROUP_TOOL).map(|transaction| semio_framework::kernel::HistoryTransaction { id: transaction.id.clone(), tool: transaction.tool.clone() }),
                 transition_id: entry.transition_id.clone(),
                 author: entry.author.clone(),
                 worst: mutations.iter().filter_map(|mutation| mutation.worst).max(),

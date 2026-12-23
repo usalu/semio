@@ -222,7 +222,7 @@
         peer_presence
             .insert(
                 "user:alice#s1".to_string(),
-                PeerPresence {
+                PeerPresence { label: None,
                     color: Some(3),
                     surface: None,
                     interaction: Some(PresenceInteraction {

@@ -89,7 +89,7 @@ pub enum SemioModelMutation {
     ScaleElements(scale_elements::ScaleElements),
 }
 dsl::original_decoded_operation_receiving!(SemioModelMutation);
-dsl::artifact_persisted_encoded_binary_operation!(SemioModelMutation);
+dsl::artifact_persisted_binary_operation!(SemioModelMutation);
 
 /// 🏷️ This subset's DECLARED mutation vocabulary, kebab-case, in enum declaration order — the one
 /// list the repository test platform's completeness gate measures `🏛️mutate-semio-model` against

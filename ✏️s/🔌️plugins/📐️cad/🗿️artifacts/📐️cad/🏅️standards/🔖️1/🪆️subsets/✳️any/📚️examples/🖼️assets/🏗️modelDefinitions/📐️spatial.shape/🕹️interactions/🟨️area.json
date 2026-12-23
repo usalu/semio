@@ -2,25 +2,39 @@
   "schema": "spatial.interaction",
   "id": "measure.area",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Area", "de": "Fläche" },
-    "reuse": { "en": "Area", "de": "Fläche" }
-  },
+  "label": {"native": {"en": "Area", "de": "Fläche"}, "reuse": {"en": "Area", "de": "Fläche"}},
   "key": "a",
-  "guards": [
+  "produces": {"typology": "spatial.shape.measure.area"},
+  "definitions": [
     {
-      "name": "hasFaceArea",
+      "name": "pickedCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    }
+  ],
+  "guards": [
+    {"name": "hasFaceArea", "expr": {"kind": "notEmpty", "target": {"root": "context", "segments": [{"kind": "field", "name": "resolvedFaceIds"}]}}},
+    {
+      "name": "hasPick",
+      "expr": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "pickedCount"}, "right": {"kind": "const", "value": 1}}
+    },
+    {
+      "name": "freshPick",
       "expr": {
-        "kind": "notEmpty",
-        "target": {
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "resolvedFaceIds"
-            }
-          ]
-        }
+        "kind": "all",
+        "args": [
+          {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "pickedCount"}, "right": {"kind": "const", "value": 1}},
+          {
+            "kind": "binop",
+            "operation": "!=",
+            "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]},
+            "right": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}
+          }
+        ]
       }
     }
   ],
@@ -33,8 +47,8 @@
           "accept": ["face"],
           "multiple": false,
           "prompt": {
-            "native": { "en": "Pick face", "de": "Seitenfläche wählen" },
-            "reuse": { "en": "Pick face", "de": "Seitenfläche wählen" }
+            "native": {"en": "Select the face to measure", "de": "Zu messende Fläche auswählen"},
+            "reuse": {"en": "Select the face to measure", "de": "Zu messende Fläche auswählen"}
           }
         },
         "on": [
@@ -43,62 +57,52 @@
             "transitions": [
               {
                 "target": "ready",
+                "guard": "hasPick",
+                "key": "s",
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "pickedId"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pickedId"}]},
                     "value": {
                       "kind": "path",
                       "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        },
-                        {
-                          "kind": "index",
-                          "index": 0
-                        },
-                        {
-                          "kind": "field",
-                          "name": "id"
-                        }
-                      ]
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "id"}]
                     }
                   },
                   {
                     "mutation": "kernel.query",
                     "query": "face.resolveIds",
-                    "assignTo": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "resolvedFaceIds"
-                        }
-                      ]
-                    },
-                    "params": {
-                      "kind": "face.resolveIds",
-                      "faceId": {
-                        "kind": "path",
-                        "root": "context",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "pickedId"
-                          }
-                        ]
-                      }
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "resolvedFaceIds"}]},
+                    "params": {"kind": "face.resolveIds", "faceId": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pickedId"}]}}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "area"}]},
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "area"}]
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "total"}]},
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "area"}]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "picks"}]},
+                    "value": {"kind": "const", "value": 1}
                   }
                 ]
               }
@@ -108,7 +112,17 @@
             "event": "cancel",
             "transitions": [
               {
-                "target": "selectFace"
+                "target": "selectFace",
+                "key": "x",
+                "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pickedId"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "resolvedFaceIds"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "area"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "total"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "picks"}]}}
+                ]
               }
             ]
           }
@@ -116,58 +130,288 @@
       },
       {
         "name": "ready",
+        "selection": {
+          "accept": ["face"],
+          "multiple": false,
+          "prompt": {
+            "native": {"en": "Select another face to add it", "de": "Weitere Fläche auswählen, um sie zu addieren"},
+            "reuse": {"en": "Select another face to add it", "de": "Weitere Fläche auswählen, um sie zu addieren"}
+          }
+        },
         "on": [
+          {
+            "event": "selection.changed",
+            "transitions": [
+              {
+                "target": "ready",
+                "guard": "freshPick",
+                "key": "s",
+                "label": {"native": {"en": "Measure another", "de": "Weiteres messen"}, "reuse": {"en": "Measure another", "de": "Weiteres messen"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "pickedId"}]},
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "id"}]
+                    }
+                  },
+                  {
+                    "mutation": "kernel.query",
+                    "query": "face.resolveIds",
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "resolvedFaceIds"}]},
+                    "params": {"kind": "face.resolveIds", "faceId": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pickedId"}]}}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "area"}]},
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "area"}]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "total"}]},
+                    "value": {
+                      "kind": "binop",
+                      "operation": "+",
+                      "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "total"}]},
+                      "right": {
+                        "kind": "path",
+                        "root": "event",
+                        "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "area"}]
+                      }
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "picks"}]},
+                    "value": {
+                      "kind": "binop",
+                      "operation": "+",
+                      "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "picks"}]},
+                      "right": {"kind": "const", "value": 1}
+                    }
+                  }
+                ]
+              }
+            ]
+          },
           {
             "event": "confirm",
             "transitions": [
               {
                 "target": "committed",
-                "guard": "hasFaceArea"
+                "guard": "hasFaceArea",
+                "key": "f",
+                "label": {"native": {"en": "Accept", "de": "Übernehmen"}, "reuse": {"en": "Accept", "de": "Übernehmen"}}
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "selectFace",
+                "key": "u",
+                "label": {"native": {"en": "Start over", "de": "Neu beginnen"}, "reuse": {"en": "Start over", "de": "Neu beginnen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pickedId"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "resolvedFaceIds"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "area"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "total"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "picks"}]}}
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "selectFace",
+                "key": "x",
+                "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "pickedId"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "resolvedFaceIds"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "area"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "total"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "picks"}]}}
+                ]
               }
             ]
           }
         ]
       },
+      {"name": "committed", "final": true}
+    ]
+  },
+  "display": {
+    "states": [
       {
-        "name": "committed",
-        "final": true
+        "state": "selectFace",
+        "items": [
+          {
+            "kind": "label",
+            "id": "selectFace-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Select the face to measure", "de": "Zu messende Fläche auswählen"},
+              "reuse": {"en": "Select the face to measure", "de": "Zu messende Fläche auswählen"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "nothing-selected",
+            "role": "info",
+            "text": {
+              "native": {"en": "Select the face to measure", "de": "Zu messende Fläche auswählen"},
+              "reuse": {"en": "Select the face to measure", "de": "Zu messende Fläche auswählen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {
+                "kind": "binop",
+                "operation": "==",
+                "left": {
+                  "kind": "if",
+                  "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "lastPick"}]},
+                  "then": {
+                    "kind": "call",
+                    "function": "count",
+                    "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "lastPick"}]}]
+                  },
+                  "else": {"kind": "const", "value": 0}
+                },
+                "right": {"kind": "const", "value": 0}
+              },
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          }
+        ]
+      },
+      {
+        "state": "ready",
+        "items": [
+          {
+            "kind": "label",
+            "id": "ready-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {
+                "en": "Select another face to add it. Enter accepts the last one, u starts over",
+                "de": "Weitere Fläche auswählen, um sie zu addieren. Enter übernimmt die letzte Messung, u beginnt neu"
+              },
+              "reuse": {
+                "en": "Select another face to add it. Enter accepts the last one, u starts over",
+                "de": "Weitere Fläche auswählen, um sie zu addieren. Enter übernimmt die letzte Messung, u beginnt neu"
+              }
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "picked",
+            "role": "semantic-selection",
+            "geometryEntityKind": "face",
+            "entityId": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "pickedId"}]}
+          },
+          {
+            "kind": "label",
+            "id": "value",
+            "role": "info",
+            "text": {"native": {"en": "Area {v}", "de": "Fläche {v}"}, "reuse": {"en": "Area {v}", "de": "Fläche {v}"}},
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "area"}]}},
+              "then": {"kind": "const", "value": [0, 0.25, 0.9]},
+              "else": {"kind": "const", "value": null}
+            },
+            "values": {"v": {"value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "area"}]}, "quantity": "area"}}
+          },
+          {
+            "kind": "label",
+            "id": "unknown",
+            "role": "info",
+            "text": {
+              "native": {"en": "The value appears after you accept", "de": "Der Wert erscheint nach dem Übernehmen"},
+              "reuse": {"en": "The value appears after you accept", "de": "Der Wert erscheint nach dem Übernehmen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "not", "arg": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "area"}]}}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "last",
+                "label": {"native": {"en": "Area", "de": "Fläche"}, "reuse": {"en": "Area", "de": "Fläche"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "area"}]},
+                "quantity": "area"
+              },
+              {
+                "id": "total",
+                "label": {"native": {"en": "Total area", "de": "Gesamtfläche"}, "reuse": {"en": "Total area", "de": "Gesamtfläche"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": ">",
+                    "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "picks"}]},
+                    "right": {"kind": "const", "value": 1}
+                  },
+                  "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "total"}]},
+                  "else": {"kind": "const", "value": null}
+                },
+                "quantity": "area"
+              },
+              {
+                "id": "picks",
+                "label": {"native": {"en": "Picks", "de": "Messungen"}, "reuse": {"en": "Picks", "de": "Messungen"}},
+                "value": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "picks"}]},
+                "quantity": "count"
+              }
+            ]
+          }
+        ]
       }
     ]
   },
+  "interaction": {
+    "spatialGroundPick": false,
+    "pickDisabledStates": ["idle", "selectFace", "ready", "committed"],
+    "groundPointerMoveStates": [],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
   "commit": {
     "when": "hasFaceArea",
-    "fromStates": ["ready"],
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
       "action": "measure.faceArea",
-      "params": {
-        "faceId": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "resolvedFaceIds"
-            },
-            {
-              "kind": "index",
-              "index": 0
-            }
-          ]
-        }
-      }
-    },
-    "outputDataPath": {
-      "root": "context",
-      "segments": [
-        {
-          "kind": "field",
-          "name": "area"
-        }
-      ]
+      "params": {"faceId": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "resolvedFaceIds"}, {"kind": "index", "index": 0}]}}
     }
-  },
-  "produces": {
-    "typology": "spatial.shape.measure.area"
   }
 }

@@ -3,7 +3,7 @@ use super::*;
 
 #[test]
 fn final_tick_admission_controls_the_actual_completion_port() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️bitmap-fill-publication/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📨️publication/🔣️.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap() {
         for pending in [false, true] {
             let mut snapshot = BitmapSnapshot::reference_scene();
@@ -48,7 +48,7 @@ fn final_tick_admission_controls_the_actual_completion_port() {
                     });
                     if detail.is_some() { break; }
                 }
-                assert_eq!(detail.as_deref(), Some(b"bitmap-fill-payload-capacity".as_slice()), "oversize final publication settles as a named bounded fault");
+                assert_eq!(detail.as_deref(), Some(b"wfc.bitmap.solve.internal-error".as_slice()), "a refused publication settles as a named fault");
                 assert!(!port.has_effects());
             }
             driver.close(&mut job);

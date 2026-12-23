@@ -17,6 +17,7 @@ use semio_s_fem_model::NodeDisplacement;
 use semio_s_fem_model::NodeReaction;
 use semio_s_fem_model::SolutionChecks;
 use semio_s_fem_model::StaticResult;
+use semio_s_fem_model::SolidStress;
 use semio_s_fem_model::Support;
 use semio_s_fem_sparse::numerical_close_gate;
 use semio_s_fem_sparse::numerical_ladder_turn;
@@ -27,12 +28,17 @@ use semio_s_fem_sparse::NumericalRun;
 use semio_s_fem_sparse_ldlt::ldlt_factor;
 pub use semio_s_fem_sparse_ldlt::LdltJob;
 use semio_s_fem_sparse::rcm_order;
-use semio_s_fem_sparse_subspace::subspace_iteration;
+use semio_s_fem_sparse_subspace::block_eigen_within;
+use semio_s_fem_sparse_subspace::BlockFault;
+use semio_s_fem_sparse_subspace::ColdEigenFault;
+use semio_s_fem_sparse_subspace::RightDefiniteness;
 pub use semio_s_fem_sparse_subspace::{EigenCaptionTerms, EigenOutcome, SubspaceIterationJob, SubspaceSpectrum};
 use semio_s_fem_sparse::Coo;
 use semio_s_fem_sparse::Csr;
 use semio_s_fem_sparse_subspace::EigenPairs;
 use semio_s_fem_sparse_ldlt::LdltFactor;
+use semio_s_fem_sparse_pcg::pcg_observed;
+use semio_s_fem_sparse_pcg::PcgPreconditioner;
 use semio_framework_value_paged_list::list::PagedList;
 use semio_framework_job::InteractiveJob;
 use semio_framework_job::InteractiveJobStep;
@@ -78,7 +84,6 @@ use semio_s_fem_model::BeamStation;
 use semio_s_fem_model::PlaneStress;
 use semio_s_fem_model::PlateMoments;
 use semio_s_fem_model::ShellState;
-use semio_s_fem_model::SolidStress;
 use semio_s_fem_sparse::numerical_close_original;
 use semio_s_fem_sparse::numerical_close_effect;
 // #region 🧩️JobGraph
@@ -361,7 +366,7 @@ fn zero_like(result: &ElementResult) -> ElementResult {
     match result {
         ElementResult::Bar { .. } => ElementResult::Bar { n: 0.0 },
         ElementResult::Beam { stations } => ElementResult::Beam { stations: stations.iter().map(|s| BeamStation { x: s.x, n: 0.0, v: 0.0, m: 0.0 }).collect() },
-        ElementResult::Plane { gauss } => ElementResult::Plane { gauss: gauss.iter().map(|_| PlaneStress { sxx: 0.0, syy: 0.0, sxy: 0.0, von_mises: 0.0 }).collect() },
+        ElementResult::Plane { gauss } => ElementResult::Plane { gauss: gauss.iter().map(|_| PlaneStress { sxx: 0.0, syy: 0.0, sxy: 0.0, szz: 0.0, von_mises: 0.0 }).collect() },
         ElementResult::Plate { gauss } => ElementResult::Plate { gauss: gauss.iter().map(|_| PlateMoments { mx: 0.0, my: 0.0, mxy: 0.0 }).collect() },
         ElementResult::Solid { gauss } => ElementResult::Solid { gauss: gauss.iter().map(|_| SolidStress { sxx: 0.0, syy: 0.0, szz: 0.0, sxy: 0.0, syz: 0.0, sxz: 0.0, von_mises: 0.0 }).collect() },
         ElementResult::Shell { gauss } => ElementResult::Shell { gauss: gauss.iter().map(|_| ShellState { nxx: 0.0, nyy: 0.0, nxy: 0.0, mxx: 0.0, myy: 0.0, mxy: 0.0, von_mises_top: 0.0, von_mises_bottom: 0.0 }).collect() },
@@ -376,7 +381,7 @@ fn add_scaled_element_result(acc: &ElementResult, term: &ElementResult, factor: 
             ElementResult::Beam { stations: acc_s.iter().zip(term_s.iter()).map(|(a, t)| BeamStation { x: a.x, n: a.n + factor * t.n, v: a.v + factor * t.v, m: a.m + factor * t.m }).collect() }
         }
         (ElementResult::Plane { gauss: acc_g }, ElementResult::Plane { gauss: term_g }) => {
-            ElementResult::Plane { gauss: acc_g.iter().zip(term_g.iter()).map(|(a, t)| PlaneStress { sxx: a.sxx + factor * t.sxx, syy: a.syy + factor * t.syy, sxy: a.sxy + factor * t.sxy, von_mises: a.von_mises + factor * t.von_mises }).collect() }
+            ElementResult::Plane { gauss: acc_g.iter().zip(term_g.iter()).map(|(a, t)| PlaneStress { sxx: a.sxx + factor * t.sxx, syy: a.syy + factor * t.syy, sxy: a.sxy + factor * t.sxy, szz: a.szz + factor * t.szz, von_mises: a.von_mises + factor * t.von_mises }).collect() }
         }
         (ElementResult::Plate { gauss: acc_g }, ElementResult::Plate { gauss: term_g }) => {
             ElementResult::Plate { gauss: acc_g.iter().zip(term_g.iter()).map(|(a, t)| PlateMoments { mx: a.mx + factor * t.mx, my: a.my + factor * t.my, mxy: a.mxy + factor * t.mxy }).collect() }
@@ -419,25 +424,40 @@ fn add_scaled_element_result(acc: &ElementResult, term: &ElementResult, factor: 
 /// 🩺️ Recovers every element result from nodal displacements and the element's own member load: the local vector is the
 /// element's `dofs_per_node` slots of each node's six-component displacement, so one superposed or solved displacement
 /// field yields the same element state as the factorized solve; elements naming a node outside the model are skipped.
-fn recover_elements(model: &AnalysisModel, displacements: &[NodeDisplacement], member_load: impl Fn(&str) -> Option<MemberUdl>) -> Vec<(String, ElementResult)> {
-    let node_slot = node_index_of(&model.nodes);
-    let displacement_slot: HashMap<&str, usize> = model.nodes.iter().enumerate().map(|(slot, node)| (node.id.as_str(), slot)).collect();
-    let mut recovered = Vec::with_capacity(model.elements.len());
-    'elements: for element in &model.elements {
-        let node_ids = element.node_ids();
-        let dofs = element.dofs_per_node();
-        let mut local = Vec::with_capacity(node_ids.len() * dofs.len());
-        for node_id in &node_ids {
-            let Some(&slot) = displacement_slot.get(node_id.as_str()) else { continue 'elements };
-            for &dof in dofs {
-                local.push(displacements[slot].values[dof.index()]);
-            }
+fn recover_element(model: &AnalysisModel, node_slot: &HashMap<String, usize>, element: &Elements, displacements: &[NodeDisplacement], load: Option<&MemberUdl>, thermal: Option<f64>) -> Option<ElementResult> {
+    let node_ids = element.node_ids();
+    let dofs = element.dofs_per_node();
+    let mut local = Vec::with_capacity(node_ids.len() * dofs.len());
+    let mut positions = Vec::with_capacity(node_ids.len());
+    for node_id in &node_ids {
+        let slot = *node_slot.get(node_id.as_str())?;
+        positions.push(model.nodes[slot].pos);
+        for &dof in dofs {
+            local.push(displacements[slot].values[dof.index()]);
         }
-        let ctx = ElementContext { positions: positions_of(&node_slot, &model.nodes, &node_ids) };
-        let load = member_load(element.id());
-        recovered.push((element.id().to_string(), element.recover(&ctx, &VecD::from_vec(local), load.as_ref())));
     }
-    recovered
+    let ctx = ElementContext { positions };
+    let local = VecD::from_vec(local);
+    Some(match thermal {
+        Some(strain) => element.recover_thermal(&ctx, &local, load, strain),
+        None => element.recover(&ctx, &local, load),
+    })
+}
+
+fn recover_elements(model: &AnalysisModel, displacements: &[NodeDisplacement], member_load: impl Fn(&str) -> Option<MemberUdl>, thermal: &HashMap<&str, f64>) -> Vec<(String, ElementResult)> {
+    let node_slot: HashMap<String, usize> = model.nodes.iter().enumerate().map(|(slot, node)| (node.id.clone(), slot)).collect();
+    model.elements.iter().filter_map(|element| Some((element.id().to_string(), recover_element(model, &node_slot, element, displacements, member_load(element.id()).as_ref(), thermal.get(element.id()).copied())?))).collect()
+}
+
+/// 🌡️ The summed free strain of every element of `cases`, each weighted by its factor.
+fn thermal_strains<'a>(cases: impl IntoIterator<Item = (&'a LoadCase, f64)>) -> HashMap<&'a str, f64> {
+    let mut strains = HashMap::new();
+    for (case, factor) in cases {
+        for thermal in &case.thermal {
+            *strains.entry(thermal.element_id.as_str()).or_insert(0.0) += factor * thermal.strain;
+        }
+    }
+    strains
 }
 
 fn combine_results(model: &AnalysisModel, case_results: &[StaticResult], cases: &[LoadCase], combo: &Combination) -> Result<StaticResult, FemError> {
@@ -476,16 +496,24 @@ fn combine_results(model: &AnalysisModel, case_results: &[StaticResult], cases: 
         residual_norm += factor.abs() * cr.checks.residual_norm;
     }
 
-    let elements = recover_elements(model, &displacements, |id| member_loads.get(id).copied());
+    let thermal = thermal_strains(combo.terms.iter().filter_map(|(case_id, factor)| cases.iter().find(|case| &case.id == case_id).map(|case| (case, *factor))));
+    let elements = recover_elements(model, &displacements, |id| member_loads.get(id).copied(), &thermal);
     Ok(StaticResult { displacements, reactions, elements, checks: SolutionChecks { residual_norm, reaction_sum } })
 }
 // #endregion 🔖️Combine
 
 // #region 🔖️SolveMultiCase
-/// 🧮️ Assembles the model ONCE (sparse, RCM-ordered, free-free LDLT factored once), then solves every
-/// load case as one shared multi-RHS `solve_many` call, superposes `combinations` from the already-
-/// solved case results, and un-permutes everything back to original node identity.
-pub fn solve_multi_case(model: &AnalysisModel, cases: &[LoadCase], combinations: &[Combination], gravity: [f64; 3]) -> Result<HashMap<ResultSource, StaticResult>, FemError> {
+/// 🧮️ Assembles the model ONCE (sparse, RCM-ordered), solves every load case — by the one shared LDLT factor or by
+/// preconditioned conjugate gradients per `settings` — superposes `combinations` from the solved case results and
+/// un-permutes everything back to original node identity. Prescribed displacements move to the right-hand side.
+pub fn solve_multi_case(model: &AnalysisModel, cases: &[LoadCase], combinations: &[Combination], gravity: [f64; 3], settings: &SolverSettings) -> Result<HashMap<ResultSource, StaticResult>, FemError> {
+    solve_multi_case_observed(model, cases, combinations, gravity, settings, &mut |_| true)
+}
+
+/// 📡️ [`solve_multi_case`] reporting its stages and every preconditioned conjugate-gradient iteration to `observe`, which cancels it with `FemError::Cancelled` by returning `false`.
+pub fn solve_multi_case_observed(model: &AnalysisModel, cases: &[LoadCase], combinations: &[Combination], gravity: [f64; 3], settings: &SolverSettings, observe: SolveObserver<'_>) -> Result<HashMap<ResultSource, StaticResult>, FemError> {
+    let report = |observe: &mut dyn FnMut(FemSolveProgress) -> bool, stage, case| observe(FemSolveProgress { stage, case, cases: cases.len(), iteration: 0, iteration_limit: settings.max_iterations, residual: 0.0 }).then_some(()).ok_or(FemError::Cancelled);
+    report(observe, FemJobStage::Assemble, 0)?;
     for case in cases {
         validate_case(model, case)?;
     }
@@ -496,23 +524,40 @@ pub fn solve_multi_case(model: &AnalysisModel, cases: &[LoadCase], combinations:
 
     let rhs_full_old: Vec<VecD> = cases.iter().map(|case| case_rhs_old(model, dof_map, case, gravity)).collect();
 
+    let mut prescribed_new: Vec<VecD> = Vec::with_capacity(cases.len());
+    for case in cases {
+        let mut u = VecD::zeros(ndof);
+        for prescribed in &case.prescribed {
+            let restrained = dof_map.get(&prescribed.node_id, prescribed.dof).map(|old| system.inv_perm[old]).filter(|&new| system.compact_of_new[new].is_none());
+            let Some(new) = restrained else { return Err(FemError::PrescribedNotRestrained { node_id: prescribed.node_id.clone(), dof: prescribed.dof }) };
+            u.set(new, prescribed.value);
+        }
+        prescribed_new.push(u);
+    }
+
     let mut rhs_compact = MatD::zeros(n_free, cases.len().max(1));
     for (c, f_old) in rhs_full_old.iter().enumerate() {
+        let moved = system.k_full.mul_vec(&prescribed_new[c]);
         for old_idx in 0..ndof {
             let new_idx = system.inv_perm[old_idx];
             if let Some(compact) = system.compact_of_new[new_idx] {
-                rhs_compact.set(compact, c, f_old.get(old_idx));
+                rhs_compact.set(compact, c, f_old.get(old_idx) - moved.get(new_idx));
             }
         }
     }
-    let u_compact = system.k_factor.solve_many(&rhs_compact);
+    report(observe, FemJobStage::Solve, 0)?;
+    let u_compact = match settings.solver {
+        SolverKind::Direct => system.k_factor.solve_many(&rhs_compact),
+        SolverKind::Iterative => solve_iterative(&system, &rhs_compact, settings, observe)?,
+    };
 
     let mut results: HashMap<ResultSource, StaticResult> = HashMap::new();
     let mut case_results: Vec<StaticResult> = Vec::with_capacity(cases.len());
     let displacement_slot: HashMap<&str, usize> = model.nodes.iter().enumerate().map(|(slot, node)| (node.id.as_str(), slot)).collect();
 
     for (c, case) in cases.iter().enumerate() {
-        let mut u_new = VecD::zeros(ndof);
+        report(observe, FemJobStage::Recover, c)?;
+        let mut u_new = prescribed_new[c].clone();
         for (k, &new_idx) in system.free_new.iter().enumerate() {
             u_new.set(new_idx, u_compact.get(k, c));
         }
@@ -541,7 +586,7 @@ pub fn solve_multi_case(model: &AnalysisModel, cases: &[LoadCase], combinations:
             }
         }
 
-        let elements_out = recover_elements(model, &displacements, |id| case.member_loads.iter().find(|(member, _)| member == id).map(|(_, load)| *load));
+        let elements_out = recover_elements(model, &displacements, |id| case.member_loads.iter().find(|(member, _)| member == id).map(|(_, load)| *load), &thermal_strains([(case, 1.0)]));
 
         let mut reaction_sum = [0.0; 6];
         for r in &reactions {
@@ -553,7 +598,11 @@ pub fn solve_multi_case(model: &AnalysisModel, cases: &[LoadCase], combinations:
         }
         let free_ku = VecD::from_vec(system.free_new.iter().map(|&new_idx| ku_new.get(new_idx)).collect());
         let free_f = VecD::from_vec(system.free_new.iter().map(|&new_idx| f_new.get(new_idx)).collect());
-        let residual_norm = free_ku.sub(&free_f).norm2() / free_f.norm2().max(1e-9);
+        let reduced = VecD::from_vec((0..n_free).map(|k| rhs_compact.get(k, c)).collect());
+        let residual_norm = free_ku.sub(&free_f).norm2() / reduced.norm2().max(1e-9);
+        if residual_norm > settings.residual_limit {
+            return Err(FemError::ResidualExceeded { residual: residual_norm, limit: settings.residual_limit });
+        }
 
         let result = StaticResult { displacements, reactions, elements: elements_out, checks: SolutionChecks { residual_norm, reaction_sum } };
         case_results.push(result.clone());
@@ -569,11 +618,53 @@ pub fn solve_multi_case(model: &AnalysisModel, cases: &[LoadCase], combinations:
 }
 // #endregion 🔖️SolveMultiCase
 
+/// 🧱️ The free-free block of the assembled stiffness in compact numbering.
+fn free_stiffness(system: &AssembledSystem) -> Csr {
+    let mut free = Coo::new(system.n_free());
+    for (compact_row, &row) in system.free_new.iter().enumerate() {
+        for entry in system.k_full.indptr(row).unwrap_or(0)..system.k_full.indptr(row + 1).unwrap_or(0) {
+            let (Some(column), Some(value)) = (system.k_full.index(entry as usize), system.k_full.value(entry as usize)) else { continue };
+            if let Some(compact_column) = system.compact_of_new[column as usize] {
+                free.add(compact_row, compact_column, value);
+            }
+        }
+    }
+    free.to_csr()
+}
+
+/// 🔁️ One preconditioned conjugate-gradient solve per right-hand side of the free-free system.
+fn solve_iterative(system: &AssembledSystem, rhs: &MatD, settings: &SolverSettings, observe: SolveObserver<'_>) -> Result<MatD, FemError> {
+    let matrix = free_stiffness(system);
+    let mut solution = MatD::zeros(rhs.rows, rhs.cols);
+    for column in 0..rhs.cols {
+        let b = VecD::from_vec((0..rhs.rows).map(|row| rhs.get(row, column)).collect());
+        let mut x = VecD::zeros(rhs.rows);
+        let scale = b.norm2().max(1e-300);
+        let mut forward = |iteration: usize, residual_norm: f64| observe(FemSolveProgress { stage: FemJobStage::Solve, case: column, cases: rhs.cols, iteration, iteration_limit: settings.max_iterations, residual: residual_norm / scale });
+        let stats = pcg_observed(&matrix, &b, &mut x, settings.tolerance, settings.max_iterations, settings.preconditioner.pcg(), &mut forward).ok_or(FemError::Cancelled)?;
+        if !stats.converged {
+            return Err(FemError::NotConverged { iterations: stats.iterations, residual: stats.residual_norm / scale });
+        }
+        for row in 0..rhs.rows {
+            solution.set(row, column, x.get(row));
+        }
+    }
+    Ok(solution)
+}
+
+fn eigen_pairs(stiffness: &Csr, right: &Csr, definiteness: RightDefiniteness, count: usize, settings: &SolverSettings) -> Result<EigenPairs, FemError> {
+    block_eigen_within(stiffness, right, definiteness, count, settings.eigen_max_iterations, settings.eigen_tolerance).map_err(|fault| match fault {
+        ColdEigenFault::Stalled(stalled) => FemError::EigenNotConverged { iterations: stalled.iterations, residual: stalled.residual },
+        ColdEigenFault::Refused(BlockFault::Pivot) => FemError::Singular,
+        ColdEigenFault::Refused(_) => FemError::ResourceAdmission,
+    })
+}
+
 // #region 🔖️Modal
 /// 🎯️ Modal analysis: shares `solve_multi_case`'s sparse RCM-ordered free-free LDLT factor, assembles
 /// the global mass matrix over the SAME free DOFs (elements with `mass() == None` contribute nothing),
-/// and calls `subspace_iteration` for the lowest `count` frequencies/shapes.
-pub fn modal(model: &AnalysisModel, count: usize) -> Result<ModalResult, FemError> {
+/// and solves for the lowest `count` frequencies/shapes to `settings.eigen_tolerance` within `settings.eigen_max_iterations`.
+pub fn modal(model: &AnalysisModel, count: usize, settings: &SolverSettings) -> Result<ModalResult, FemError> {
     let system = assemble_system(model)?;
     let ndof = system.ndof;
     let n_free = system.n_free();
@@ -600,7 +691,7 @@ pub fn modal(model: &AnalysisModel, count: usize) -> Result<ModalResult, FemErro
     }
     let m_csr = m_coo.to_csr();
 
-    let pairs: EigenPairs = subspace_iteration(&system.k_factor, &m_csr, n_free, count, 30);
+    let pairs = eigen_pairs(&free_stiffness(&system), &m_csr, RightDefiniteness::Semidefinite, count, settings)?;
     let frequencies_hz: Vec<f64> = pairs.values.iter().map(|&lambda| lambda.max(0.0).sqrt() / (2.0 * std::f64::consts::PI)).collect();
     let shapes = unpermute_shapes(&system, ndof, &pairs.vectors);
 
@@ -631,9 +722,10 @@ fn unpermute_shapes(system: &AssembledSystem, ndof: usize, vectors: &[VecD]) -> 
 // #region 🔖️Buckling
 /// 🌀️ Linear buckling: solves `reference_case` (via `solve_multi_case`) for `u_ref`, assembles the
 /// geometric stiffness `Kg` from every element's own axial state under `u_ref`, then solves
-/// `K φ = λ (−Kg) φ` via `subspace_iteration` — `factors[i] * reference_case` is the i-th critical load.
-pub fn buckling(model: &AnalysisModel, reference_case: &LoadCase, count: usize, gravity: [f64; 3]) -> Result<BucklingResult, FemError> {
-    let ref_results = solve_multi_case(model, std::slice::from_ref(reference_case), &[], gravity)?;
+/// `K φ = λ (−Kg) φ` by block shift-invert iteration — `factors[i] * reference_case` is the i-th critical load.
+pub fn buckling(model: &AnalysisModel, reference_case: &LoadCase, count: usize, gravity: [f64; 3], settings: &SolverSettings) -> Result<BucklingResult, FemError> {
+    let ref_results = solve_multi_case(model, std::slice::from_ref(reference_case), &[], gravity, settings)?;
+    let thermal = thermal_strains([(reference_case, 1.0)]);
     let ref_result = ref_results.get(&ResultSource::LoadCase(reference_case.id.clone())).expect("reference case was just solved");
 
     let system = assemble_system(model)?;
@@ -655,6 +747,17 @@ pub fn buckling(model: &AnalysisModel, reference_case: &LoadCase, count: usize, 
             u_element.set(i, d.values[dof.index()]);
         }
 
+        if let Some(&strain) = thermal.get(element.id()) {
+            let free = element.thermal_free_strain(strain);
+            for (i, &old_idx) in indices_old.iter().enumerate() {
+                let dof = system.dof_map.order[old_idx].1.index();
+                if dof < 3 {
+                    let node = i / dofs.len();
+                    u_element.set(i, u_element.get(i) - free * (ctx.positions[node][dof] - ctx.positions[0][dof]));
+                }
+            }
+        }
+
         let Some(kg) = element.geometric_stiffness(&ctx, &u_element) else { continue };
         let indices_new: Vec<usize> = indices_old.iter().map(|&old| system.inv_perm[old]).collect();
         for (local_row, &new_row) in indices_new.iter().enumerate() {
@@ -674,7 +777,7 @@ pub fn buckling(model: &AnalysisModel, reference_case: &LoadCase, count: usize, 
 
     let neg_kg_csr = neg_kg_coo.to_csr();
 
-    let pairs: EigenPairs = subspace_iteration(&system.k_factor, &neg_kg_csr, n_free, count, 30);
+    let pairs = eigen_pairs(&free_stiffness(&system), &neg_kg_csr, RightDefiniteness::Indefinite, count, settings)?;
     let shapes = unpermute_shapes(&system, ndof, &pairs.vectors);
 
     Ok(BucklingResult { factors: pairs.values, shapes })
@@ -695,6 +798,12 @@ pub enum StressScalar {
     Sxz,
     VonMisesTop,
     VonMisesBottom,
+    Principal1,
+    Principal2,
+    Principal3,
+    MaxShear,
+    PrincipalAngle,
+    ErrorEstimate,
 }
 
 /// 📊️ An element's own Gauss-point-averaged value of `scalar`, or `None` if that element kind/scalar
@@ -716,7 +825,8 @@ fn element_scalar_average(result: &ElementResult, scalar: StressScalar) -> Optio
             StressScalar::Sxx => Some(avg(gauss.iter().map(|g| g.sxx))),
             StressScalar::Syy => Some(avg(gauss.iter().map(|g| g.syy))),
             StressScalar::Sxy => Some(avg(gauss.iter().map(|g| g.sxy))),
-            _ => None,
+            StressScalar::Szz => Some(avg(gauss.iter().map(|g| g.szz))),
+            _ => gauss.iter().map(|g| plane_principal_scalar(g, scalar)).collect::<Option<Vec<_>>>().map(|values| avg(values.into_iter())),
         },
         ElementResult::Solid { gauss } => match scalar {
             StressScalar::VonMises => Some(avg(gauss.iter().map(|g| g.von_mises))),
@@ -726,7 +836,7 @@ fn element_scalar_average(result: &ElementResult, scalar: StressScalar) -> Optio
             StressScalar::Sxy => Some(avg(gauss.iter().map(|g| g.sxy))),
             StressScalar::Syz => Some(avg(gauss.iter().map(|g| g.syz))),
             StressScalar::Sxz => Some(avg(gauss.iter().map(|g| g.sxz))),
-            _ => None,
+            _ => gauss.iter().map(|g| solid_principal_scalar(g, scalar)).collect::<Option<Vec<_>>>().map(|values| avg(values.into_iter())),
         },
         ElementResult::Shell { gauss } => match scalar {
             StressScalar::VonMisesTop => Some(avg(gauss.iter().map(|g| g.von_mises_top))),
@@ -737,29 +847,51 @@ fn element_scalar_average(result: &ElementResult, scalar: StressScalar) -> Optio
     }
 }
 
-/// 🎨️ Nodal-averaged contour values: each element's OWN Gauss-point average of `scalar` (constant
-/// across Gauss points for a 1-point-integrated `Tri3Cst`, a genuine average for higher-order
-/// elements — deliberately NOT a polynomial extrapolation-to-nodes, a simple scope choice) is
-/// accumulated, UNWEIGHTED (by element count, not by tributary area/volume), into every node it
-/// touches; the returned value per node is that accumulation's mean. A node touched only by elements
-/// that report no value for `scalar` (e.g. a `Bar` in a mixed mesh) simply never appears in the map.
-/// Element-to-model matching is by `element.id()` against `result.elements`' ids.
+/// 🎨️ Nodal-averaged contour values: each element's own Gauss-point average of `scalar` is accumulated into
+/// every node it touches, weighted by the element's area or volume; a node touched only by elements that
+/// report no value for `scalar` never appears in the map. `ErrorEstimate` is [`zz_nodal_error`].
 pub fn nodal_averaged_scalar(model: &AnalysisModel, result: &StaticResult, scalar: StressScalar) -> HashMap<String, f64> {
-    let mut sums: HashMap<String, (f64, usize)> = HashMap::new();
+    if scalar == StressScalar::ErrorEstimate {
+        return zz_nodal_error(model, result);
+    }
+    let node_slot = node_index_of(&model.nodes);
+    let elements: HashMap<&str, &Elements> = model.elements.iter().map(|element| (element.id(), element)).collect();
+    let mut sums: HashMap<String, (f64, f64)> = HashMap::new();
     for (element_id, element_result) in &result.elements {
         let Some(value) = element_scalar_average(element_result, scalar) else { continue };
-        let Some(element) = model.elements.iter().find(|e| e.id() == element_id) else { continue };
-        for node_id in element.node_ids() {
-            let entry = sums.entry(node_id).or_insert((0.0, 0));
-            entry.0 += value;
-            entry.1 += 1;
+        let Some(element) = elements.get(element_id.as_str()) else { continue };
+        let node_ids = element.node_ids();
+        let Some(weight) = element_measure(element, &positions_of(&node_slot, &model.nodes, &node_ids)) else { continue };
+        for node_id in node_ids {
+            let entry = sums.entry(node_id).or_insert((0.0, 0.0));
+            entry.0 += weight * value;
+            entry.1 += weight;
         }
     }
-    sums.into_iter().map(|(node_id, (sum, count))| (node_id, sum / count as f64)).collect()
+    sums.into_iter().filter(|(_, (_, weight))| *weight > 0.0).map(|(node_id, (sum, weight))| (node_id, sum / weight)).collect()
 }
 // #endregion 🔖️NodalAveraging
 
+#[path = "⚙️solver-settings/🦀️.rs"]
+mod solver_settings;
+pub use solver_settings::*;
+#[path = "🪞️stress-recovery/🦀️.rs"]
+mod stress_recovery;
+pub use stress_recovery::*;
+#[path = "🧭️principal-stress/🦀️.rs"]
+mod principal_stress;
+pub use principal_stress::*;
+#[path = "🎯️zz-error/🦀️.rs"]
+mod zz_error_estimate;
+pub use zz_error_estimate::*;
+#[path = "🪜️adaptive/🦀️.rs"]
+mod adaptive;
+pub use adaptive::*;
+
 // #region 🔖️Tests
+#[cfg(test)]
+#[path = "🧪️tests/🌡️loads-supports/🦀️.rs"]
+mod loads_supports_tests;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
@@ -769,6 +901,18 @@ mod solid_tests;
 #[cfg(test)]
 #[path = "🧪️tests/🧮️triplet-csr/🦀️.rs"]
 mod triplet_csr_tests;
+#[cfg(test)]
+#[path = "🧪️tests/🎯️accuracy/🦀️.rs"]
+mod accuracy_tests;
+#[cfg(test)]
+#[path = "🧪️tests/⚖️combination-stress/🦀️.rs"]
+mod combination_stress_tests;
+#[cfg(test)]
+#[path = "🧪️tests/🔟️tet10/🦀️.rs"]
+mod tet10;
+#[cfg(test)]
+#[path = "🧪️tests/🔺️quadratic-triangle/🦀️.rs"]
+mod quadratic_triangle_tests;
 // #endregion 🔖️Tests
 
 pub use semio_s_fem_analyses_model::{ResultSource, ResultSourceIdentity, ResultSourceIdentityError, encode_result_source_identity, encode_result_source_parts, validate_result_source_parts, borrow_result_source_identity, validate_result_source_identity, decode_result_source_identity};

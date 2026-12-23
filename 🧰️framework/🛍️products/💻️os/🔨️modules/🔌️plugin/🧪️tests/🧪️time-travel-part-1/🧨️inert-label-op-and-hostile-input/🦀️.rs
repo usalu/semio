@@ -42,7 +42,7 @@ impl ::protocol::OpBinary for InertLabelOp {
 }
 
 store::original_decoded_operation_receiving!(InertLabelOp);
-store::artifact_persisted_encoded_binary_operation!(InertLabelOp);
+store::artifact_persisted_binary_operation!(InertLabelOp);
 
 impl ::protocol::OpText for InertLabelOp {
     fn print_op(&self) -> String {

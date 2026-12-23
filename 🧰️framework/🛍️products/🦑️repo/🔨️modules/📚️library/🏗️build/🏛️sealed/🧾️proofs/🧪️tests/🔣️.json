@@ -1,0 +1,8 @@
+{
+  "kernels": [
+    [["a/shared.ts", "1"], ["a/one.ts", "2"]],
+    [["a/shared.ts", "1"], ["a/one.ts", "3"], ["a/two.ts", "4"]],
+    [["a/shared.ts", "1"], ["a/one.ts", "3"], ["a/two.ts", "4"]]
+  ],
+  "parsed": [["a/shared.ts", "a/one.ts"], ["a/one.ts", "a/two.ts"], []]
+}

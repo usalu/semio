@@ -29,11 +29,73 @@ use crate::schema::mutations::mask_cell::MaskCell;
 use crate::schema::mutations::pin_cell::PinCell;
 use crate::schema::mutations::resize_grid::ResizeGrid;
 use crate::schema::mutations::restrict_cell::RestrictCell;
+use crate::schema::mutations::replace_content::{Grid3dContent, ReplaceContent};
+use crate::schema::mutations::set_cell_pins::SetCellPins;
+use semio_framework_dsl_record::{
+    BorrowedDslField, BorrowedShape, DslField, FieldValue, Shape,
+    receiving::owned::{DslOwnedReceivingField, NativeSourceOrigin, NativeSourceReceiving, invalid},
+};
+use semio_framework_value::{
+    DslValue, FromValue, ToValue, ValueError,
+    native_decoding::{NativeReceive, owned::{NativeMappedReceiver, NativeReceiveMap}},
+};
 use crate::schema::mutations::unrestrict_cell::UnrestrictCell;
 use crate::schema::mutations::unmask_cell::UnmaskCell;
 use crate::schema::mutations::unpin_cell::UnpinCell;
 use crate::schema::mutations::Grid3dMutation;
 use crate::schema::snapshot::{Grid3dAxis, Grid3dCell, Grid3dDirection, Grid3dHeuristic, Grid3dPinnedCell, Grid3dRestart, Grid3dRestrictedCell, Grid3dRule, Grid3dTile, Grid3dTileMedia};
+
+//#region 🔖️WireContent
+/// 📦️ The replaced content as one DSL value; a value that is no content decodes to none, which the diff refuses.
+#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
+pub struct WireContent(Option<Grid3dContent>);
+
+/// 🧾️ Takes the content's DSL value out of a received field.
+pub struct ValueOrigin;
+
+impl NativeSourceOrigin<DslValue> for ValueOrigin {
+    const RECORD_FIELD: Option<u16> = None;
+
+    fn check(field: &Option<FieldValue>) -> Result<(), ValueError> {
+        match field { Some(FieldValue::Value(_)) => Ok(()), _ => Err(invalid()) }
+    }
+
+    fn extract(field: &mut Option<FieldValue>) -> Result<DslValue, ValueError> {
+        Self::check(field)?;
+        let Some(FieldValue::Value(value)) = field.take() else { unreachable!() };
+        Ok(value)
+    }
+}
+
+impl NativeReceiveMap<Option<Grid3dContent>> for WireContent {
+    fn from_native(content: Option<Grid3dContent>) -> Self { Self(content) }
+}
+
+impl NativeReceive<DslValue> for WireContent {
+    type Receiver = NativeMappedReceiver<DslValue, Option<Grid3dContent>, Self>;
+    fn receiver() -> Self::Receiver { Self::Receiver::new() }
+}
+
+impl DslOwnedReceivingField for WireContent {
+    type Cursor = NativeSourceReceiving<DslValue, Self, ValueOrigin>;
+    fn receiving_cursor() -> Self::Cursor { Self::Cursor::default() }
+}
+
+impl BorrowedDslField for WireContent {
+    const SHAPE: BorrowedShape = BorrowedShape::Value;
+}
+
+impl DslField for WireContent {
+    fn shape() -> Shape { Shape::Value }
+
+    fn to_value(&self) -> FieldValue { FieldValue::Value(self.0.to_value()) }
+
+    fn from_value(field: &FieldValue) -> Result<Self, String> {
+        let FieldValue::Value(value) = field else { return Err("expected grid 3D document content".into()); };
+        Option::<Grid3dContent>::from_value(value.clone()).map(Self).map_err(ValueError::into_message)
+    }
+}
+//#endregion 🔖️WireContent
 
 //#region 🔖️OpTextMirror
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
@@ -126,6 +188,14 @@ pub enum Grid3dOperationDsl {
         y: u32,
         z: u32,
     },
+    SetCellPins {
+        layout: String,
+        first: u32,
+        pins: String,
+    },
+    ReplaceContent {
+        content: WireContent,
+    },
 }
 
 pub fn operation_to_dsl(operation: &Grid3dMutation) -> Grid3dOperationDsl {
@@ -149,6 +219,8 @@ pub fn operation_to_dsl(operation: &Grid3dMutation) -> Grid3dOperationDsl {
         Grid3dMutation::RenameTile(RenameTile { id, new_id }) => Grid3dOperationDsl::RenameTile { id: id.clone(), new_id: new_id.clone() },
         Grid3dMutation::ChangeSolver(ChangeSolver { heuristic, max_backtracks, restart, max_attempts }) => Grid3dOperationDsl::ChangeSolver { heuristic: *heuristic, max_backtracks: *max_backtracks, restart: restart.clone(), max_attempts: *max_attempts },
         Grid3dMutation::RestrictCell(RestrictCell { restricted }) => Grid3dOperationDsl::RestrictCell { restricted: restricted.clone() },
+        Grid3dMutation::SetCellPins(SetCellPins { layout, first, pins }) => Grid3dOperationDsl::SetCellPins { layout: layout.clone(), first: *first, pins: pins.clone() },
+        Grid3dMutation::ReplaceContent(ReplaceContent { content }) => Grid3dOperationDsl::ReplaceContent { content: WireContent(Some(content.clone())) },
         Grid3dMutation::UnrestrictCell(UnrestrictCell { x, y, z }) => Grid3dOperationDsl::UnrestrictCell { x: *x, y: *y, z: *z },
     }
 }
@@ -174,6 +246,8 @@ pub fn operation_from_dsl(operation: Grid3dOperationDsl) -> Grid3dMutation {
         Grid3dOperationDsl::RenameTile { id, new_id } => Grid3dMutation::RenameTile(RenameTile { id, new_id }),
         Grid3dOperationDsl::ChangeSolver { heuristic, max_backtracks, restart, max_attempts } => Grid3dMutation::ChangeSolver(ChangeSolver { heuristic, max_backtracks, restart, max_attempts }),
         Grid3dOperationDsl::RestrictCell { restricted } => Grid3dMutation::RestrictCell(RestrictCell { restricted }),
+        Grid3dOperationDsl::SetCellPins { layout, first, pins } => Grid3dMutation::SetCellPins(SetCellPins { layout, first, pins }),
+        Grid3dOperationDsl::ReplaceContent { content } => Grid3dMutation::ReplaceContent(ReplaceContent { content: content.0.unwrap_or_default() }),
         Grid3dOperationDsl::UnrestrictCell { x, y, z } => Grid3dMutation::UnrestrictCell(UnrestrictCell { x, y, z }),
     }
 }

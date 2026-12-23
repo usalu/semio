@@ -2,75 +2,254 @@
   "schema": "spatial.interaction",
   "id": "feature.extrudeWire",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "ExtrudeWire", "de": "Drahtkurve extrudieren" },
-    "reuse": { "en": "ExtrudeWire", "de": "Drahtkurve extrudieren" }
-  },
+  "label": {"native": {"en": "ExtrudeWire", "de": "Drahtkurve extrudieren"}, "reuse": {"en": "ExtrudeWire", "de": "Drahtkurve extrudieren"}},
   "key": "e",
-  "interaction": {
-    "spatialGroundPick": false,
-    "pickDisabledStates": ["idle", "selectWire", "setDistance", "committed"],
-    "groundPointerMoveStates": [],
-    "heightDragStates": [],
-    "verticalRodStates": [],
-    "heightConfirmState": null
-  },
-  "requires": {
-    "kernel": {
-      "operations": ["wire.extrudeToCell", "entity.tessellate"]
-    }
-  },
-  "guards": [
+  "produces": {"typology": "spatial.shape.feature.extrude-wire"},
+  "definitions": [
     {
-      "name": "hasWireAndDistance",
+      "name": "extrusionVector",
+      "value": {
+        "kind": "call",
+        "function": "scale",
+        "args": [
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "direction"}]},
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]}
+        ]
+      }
+    },
+    {
+      "name": "hasExtrusion",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wire"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "max"}]}
+        ]
+      }
+    },
+    {
+      "name": "wireCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wire"}]},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wire"}]}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    },
+    {
+      "name": "profileMidpoint",
+      "value": {
+        "kind": "call",
+        "function": "midpoint",
+        "args": [
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wire"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "min"}]},
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wire"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "max"}]}
+        ]
+      }
+    },
+    {
+      "name": "profileCentre",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "path",
+          "root": "context",
+          "segments": [{"kind": "field", "name": "wire"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "max"}]
+        },
+        "then": {"kind": "definition", "name": "profileMidpoint"},
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "extrusionTop",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "definition", "name": "hasExtrusion"},
+        "then": {
+          "kind": "call",
+          "function": "add",
+          "args": [{"kind": "definition", "name": "profileCentre"}, {"kind": "definition", "name": "extrusionVector"}]
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "snappedPoint",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "then": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+        "else": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]}
+      }
+    },
+    {
+      "name": "totalHeight",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "bothSides"}]},
+        "then": {
+          "kind": "binop",
+          "operation": "*",
+          "left": {"kind": "abs", "arg": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+          "right": {"kind": "const", "value": 2}
+        },
+        "else": {"kind": "abs", "arg": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]}}
+      }
+    },
+    {
+      "name": "extrusionBottom",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "all",
+          "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "bothSides"}]}, {"kind": "definition", "name": "extrusionTop"}]
+        },
+        "then": {
+          "kind": "call",
+          "function": "sub",
+          "args": [{"kind": "definition", "name": "profileCentre"}, {"kind": "definition", "name": "extrusionVector"}]
+        },
+        "else": {"kind": "definition", "name": "profileCentre"}
+      }
+    },
+    {
+      "name": "profileShare",
+      "value": {
+        "kind": "if",
+        "condition": {
+          "kind": "path",
+          "root": "context",
+          "segments": [{"kind": "field", "name": "wire"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "normal"}]
+        },
+        "then": {
+          "kind": "abs",
+          "arg": {
+            "kind": "call",
+            "function": "dot",
+            "args": [
+              {
+                "kind": "path",
+                "root": "context",
+                "segments": [{"kind": "field", "name": "wire"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "normal"}]
+              },
+              {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "direction"}]}
+            ]
+          }
+        },
+        "else": {"kind": "const", "value": null}
+      }
+    },
+    {
+      "name": "profileIsUpright",
+      "value": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "profileShare"}, "right": {"kind": "const", "value": 1e-09}}
+    },
+    {
+      "name": "heightAtPointer",
+      "value": {
+        "kind": "call",
+        "function": "dot",
+        "args": [
+          {"kind": "call", "function": "sub", "args": [{"kind": "definition", "name": "snappedPoint"}, {"kind": "definition", "name": "profileCentre"}]},
+          {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "direction"}]}
+        ]
+      }
+    },
+    {
+      "name": "heightIsReady",
+      "value": {
+        "kind": "all",
+        "args": [
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]}},
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+          {
+            "kind": "binop",
+            "operation": "!=",
+            "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+            "right": {"kind": "const", "value": 0}
+          },
+          {"kind": "not", "arg": {"kind": "definition", "name": "profileIsUpright"}}
+        ]
+      }
+    }
+  ],
+  "guards": [
+    {"name": "hasWireAndDistance", "expr": {"kind": "definition", "name": "heightIsReady"}},
+    {
+      "name": "hasPick",
+      "expr": {
+        "kind": "binop",
+        "operation": ">=",
+        "left": {
+          "kind": "if",
+          "condition": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]},
+          "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}]},
+          "else": {"kind": "const", "value": 0}
+        },
+        "right": {"kind": "const", "value": 1}
+      }
+    },
+    {
+      "name": "picked",
+      "expr": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "wireCount"}, "right": {"kind": "const", "value": 1}}
+    },
+    {
+      "name": "typed",
+      "expr": {
+        "kind": "binop",
+        "operation": "!=",
+        "left": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]},
+        "right": {"kind": "const", "value": 0}
+      }
+    },
+    {"name": "oneSided", "expr": {"kind": "not", "arg": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "bothSides"}]}}},
+    {
+      "name": "followsPointer",
+      "expr": {"kind": "not", "arg": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "held"}]}}}
+    },
+    {
+      "name": "holdsValue",
       "expr": {
         "kind": "all",
         "args": [
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "wireId"
-                }
-              ]
-            }
-          },
-          {
-            "kind": "exists",
-            "target": {
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "distance"
-                }
-              ]
-            }
-          },
+          {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "held"}]}},
+          {"kind": "definition", "name": "heightIsReady"}
+        ]
+      }
+    },
+    {
+      "name": "clickRises",
+      "expr": {
+        "kind": "all",
+        "args": [
+          {"kind": "not", "arg": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "held"}]}}},
           {
             "kind": "binop",
             "operation": ">",
             "left": {
-              "kind": "path",
-              "root": "context",
-              "segments": [
-                {
-                  "kind": "field",
-                  "name": "distance"
-                }
-              ]
+              "kind": "abs",
+              "arg": {
+                "kind": "call",
+                "function": "dot",
+                "args": [
+                  {
+                    "kind": "call",
+                    "function": "sub",
+                    "args": [
+                      {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                      {"kind": "definition", "name": "profileCentre"}
+                    ]
+                  },
+                  {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "direction"}]}
+                ]
+              }
             },
-            "right": {
-              "kind": "const",
-              "value": 0
-            }
-          }
+            "right": {"kind": "const", "value": 1e-09}
+          },
+          {"kind": "not", "arg": {"kind": "definition", "name": "profileIsUpright"}}
         ]
       }
-    }
+    },
+    {"name": "hasDistance", "expr": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}}}
   ],
   "machine": {
     "initial": "selectWire",
@@ -81,8 +260,8 @@
           "accept": ["wire"],
           "multiple": false,
           "prompt": {
-            "native": { "en": "Pick wire", "de": "Drahtkurve wählen" },
-            "reuse": { "en": "Pick wire", "de": "Drahtkurve wählen" }
+            "native": {"en": "Select a closed curve to extrude", "de": "Geschlossene Kurve zum Extrudieren auswählen"},
+            "reuse": {"en": "Select a closed curve to extrude", "de": "Geschlossene Kurve zum Extrudieren auswählen"}
           }
         },
         "on": [
@@ -91,42 +270,64 @@
             "transitions": [
               {
                 "target": "setDistance",
-                "key": "i",
-                "label": {
-                  "native": { "en": "Pick wire", "de": "Drahtkurve wählen" },
-                  "reuse": { "en": "Pick wire", "de": "Drahtkurve wählen" }
-                },
+                "guard": "hasPick",
+                "key": "s",
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "wireId"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]},
                     "value": {
                       "kind": "path",
                       "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        },
-                        {
-                          "kind": "index",
-                          "index": 0
-                        },
-                        {
-                          "kind": "field",
-                          "name": "id"
-                        }
-                      ]
+                      "segments": [{"kind": "field", "name": "targets"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "id"}]
                     }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "direction"}]},
+                    "value": {"kind": "const", "value": [0, 0, 1]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "wire"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "bothSides"}]},
+                    "value": {"kind": "const", "value": false}
                   }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "setDistance",
+                "guard": "picked",
+                "key": "f",
+                "label": {"native": {"en": "Keep selection", "de": "Auswahl behalten"}, "reuse": {"en": "Keep selection", "de": "Auswahl behalten"}}
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "selectWire",
+                "key": "u",
+                "label": {"native": {"en": "Clear selection", "de": "Auswahl leeren"}, "reuse": {"en": "Clear selection", "de": "Auswahl leeren"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "direction"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "wire"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "held"}]}}
                 ]
               }
             ]
@@ -137,10 +338,16 @@
               {
                 "target": "selectWire",
                 "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "direction"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "wire"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "held"}]}}
+                ]
               }
             ]
           }
@@ -148,37 +355,137 @@
       },
       {
         "name": "setDistance",
+        "pointerAxis": {
+          "origin": {"kind": "definition", "name": "profileCentre"},
+          "direction": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "direction"}]}
+        },
         "on": [
+          {
+            "event": "pointer.move",
+            "transitions": [
+              {
+                "guard": "followsPointer",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                    "value": {"kind": "definition", "name": "heightAtPointer"}
+                  }
+                ]
+              },
+              {
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "pointer.down",
+            "transitions": [
+              {"target": "committed", "guard": "holdsValue"},
+              {
+                "target": "committed",
+                "guard": "clickRises",
+                "effects": [
+                  {
+                    "mutation": "scene.snap",
+                    "point": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "point"}]},
+                    "assignTo": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]},
+                    "tolerance": {"kind": "const", "value": 0.25}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "definition", "name": "snappedPoint"}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                    "value": {"kind": "definition", "name": "heightAtPointer"}
+                  }
+                ]
+              }
+            ]
+          },
           {
             "event": "set.distance",
             "transitions": [
               {
-                "key": "n",
-                "label": {
-                  "native": { "en": "Apply distance", "de": "Abstand anwenden" },
-                  "reuse": { "en": "Apply distance", "de": "Abstand anwenden" }
-                },
+                "guard": "typed",
+                "key": "d",
+                "label": {"native": {"en": "Typed distance", "de": "Abstand eingeben"}, "reuse": {"en": "Typed distance", "de": "Abstand eingeben"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "distance"
-                        }
-                      ]
-                    },
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                    "value": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "value"}]}
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "held"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "mode.flip",
+            "transitions": [
+              {
+                "guard": "hasDistance",
+                "key": "r",
+                "label": {"native": {"en": "Flip direction", "de": "Richtung umkehren"}, "reuse": {"en": "Flip direction", "de": "Richtung umkehren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "direction"}]},
                     "value": {
-                      "kind": "path",
-                      "root": "event",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "value"
-                        }
-                      ]
+                      "kind": "call",
+                      "function": "sub",
+                      "args": [{"kind": "const", "value": [0, 0, 0]}, {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "direction"}]}]
+                    }
+                  },
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "held"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              },
+              {
+                "key": "r",
+                "label": {"native": {"en": "Flip direction", "de": "Richtung umkehren"}, "reuse": {"en": "Flip direction", "de": "Richtung umkehren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "direction"}]},
+                    "value": {
+                      "kind": "call",
+                      "function": "sub",
+                      "args": [{"kind": "const", "value": [0, 0, 0]}, {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "direction"}]}]
                     }
                   }
                 ]
@@ -191,11 +498,55 @@
               {
                 "target": "committed",
                 "guard": "hasWireAndDistance",
-                "key": "Enter",
-                "label": {
-                  "native": { "en": "Commit extrude", "de": "Extrusion übernehmen" },
-                  "reuse": { "en": "Commit extrude", "de": "Extrusion übernehmen" }
-                }
+                "key": "f",
+                "label": {"native": {"en": "Extrude", "de": "Extrudieren"}, "reuse": {"en": "Extrude", "de": "Extrudieren"}}
+              }
+            ]
+          },
+          {
+            "event": "mode.bothSides",
+            "transitions": [
+              {
+                "guard": "oneSided",
+                "key": "b",
+                "label": {"native": {"en": "Both sides", "de": "Beide Seiten"}, "reuse": {"en": "Both sides", "de": "Beide Seiten"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "bothSides"}]},
+                    "value": {"kind": "const", "value": true}
+                  }
+                ]
+              },
+              {
+                "key": "b",
+                "label": {"native": {"en": "One side", "de": "Eine Seite"}, "reuse": {"en": "One side", "de": "Eine Seite"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "bothSides"}]},
+                    "value": {"kind": "const", "value": false}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "selectWire",
+                "key": "u",
+                "label": {"native": {"en": "Pick again", "de": "Neu wählen"}, "reuse": {"en": "Pick again", "de": "Neu wählen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "direction"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "wire"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "held"}]}}
+                ]
               }
             ]
           },
@@ -205,78 +556,339 @@
               {
                 "target": "selectWire",
                 "key": "x",
-                "label": {
-                  "native": { "en": "Cancel", "de": "Abbrechen" },
-                  "reuse": { "en": "Cancel", "de": "Abbrechen" }
-                }
+                "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}},
+                "effects": [
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "wireId"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "direction"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "wire"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "snap"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "bothSides"}]}},
+                  {"mutation": "clear", "target": {"root": "context", "segments": [{"kind": "field", "name": "held"}]}}
+                ]
               }
             ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
     "states": [
       {
+        "state": "selectWire",
+        "items": [
+          {
+            "kind": "label",
+            "id": "selectWire-prompt",
+            "role": "prompt",
+            "text": {
+              "native": {"en": "Select a closed curve; it becomes a solid", "de": "Geschlossene Kurve auswählen; daraus entsteht ein Körper"},
+              "reuse": {"en": "Select a closed curve; it becomes a solid", "de": "Geschlossene Kurve auswählen; daraus entsteht ein Körper"}
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "label",
+            "id": "nothing-selected",
+            "role": "info",
+            "text": {
+              "native": {"en": "Select one closed curve", "de": "Eine geschlossene Kurve auswählen"},
+              "reuse": {"en": "Select one closed curve", "de": "Eine geschlossene Kurve auswählen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "==", "left": {"kind": "definition", "name": "wireCount"}, "right": {"kind": "const", "value": 0}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          }
+        ]
+      },
+      {
         "state": "setDistance",
         "items": [
           {
             "kind": "label",
-            "id": "hint",
+            "id": "distance-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Set extrude distance", "de": "Extrusionsabstand festlegen" },
-              "reuse": { "en": "Set extrude distance", "de": "Extrusionsabstand festlegen" }
+              "native": {
+                "en": "Click the height or type it. r flips, Enter applies, u back",
+                "de": "Höhe anklicken oder eingeben. r kehrt um, Enter übernimmt, u zurück"
+              },
+              "reuse": {
+                "en": "Click the height or type it. r flips, Enter applies, u back",
+                "de": "Höhe anklicken oder eingeben. r kehrt um, Enter übernimmt, u zurück"
+              }
+            },
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
+          },
+          {
+            "kind": "entity-highlight",
+            "id": "picked",
+            "role": "semantic-selection",
+            "geometryEntityKind": "wire",
+            "entityId": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireId"}]}
+          },
+          {
+            "kind": "segment",
+            "id": "extrude-axis",
+            "role": "preview",
+            "from": {"kind": "definition", "name": "extrusionBottom"},
+            "to": {"kind": "definition", "name": "extrusionTop"}
+          },
+          {
+            "kind": "dimension",
+            "id": "height",
+            "role": "info",
+            "from": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "extrusionTop"},
+              "then": {"kind": "definition", "name": "extrusionBottom"},
+              "else": {"kind": "const", "value": null}
+            },
+            "to": {"kind": "definition", "name": "extrusionTop"},
+            "offset": {"kind": "const", "value": 0.3},
+            "value": {"kind": "definition", "name": "totalHeight"},
+            "quantity": "length"
+          },
+          {
+            "kind": "label",
+            "id": "height-value",
+            "role": "info",
+            "text": {"native": {"en": "Height {d}", "de": "Höhe {d}"}, "reuse": {"en": "Height {d}", "de": "Höhe {d}"}},
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+              "then": {"kind": "const", "value": [0, 0.25, 0.9]},
+              "else": {"kind": "const", "value": null}
+            },
+            "values": {
+              "d": {
+                "value": {"kind": "abs", "arg": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                "quantity": "length"
+              }
+            }
+          },
+          {
+            "kind": "label",
+            "id": "zero",
+            "role": "info",
+            "text": {
+              "native": {"en": "The height must not be zero", "de": "Die Höhe darf nicht null sein"},
+              "reuse": {"en": "The height must not be zero", "de": "Die Höhe darf nicht null sein"}
             },
             "position": {
-              "kind": "const",
-              "value": [0, 2, 0]
+              "kind": "if",
+              "condition": {
+                "kind": "all",
+                "args": [
+                  {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                  {
+                    "kind": "binop",
+                    "operation": "==",
+                    "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                    "right": {"kind": "const", "value": 0}
+                  }
+                ]
+              },
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "no-distance",
+            "role": "info",
+            "text": {
+              "native": {"en": "Move along the axis or type a height", "de": "Entlang der Achse bewegen oder Höhe eingeben"},
+              "reuse": {"en": "Move along the axis or type a height", "de": "Entlang der Achse bewegen oder Höhe eingeben"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "not", "arg": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "distance"}]}}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "point",
+            "id": "cursor",
+            "role": "cursor",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]}
+          },
+          {
+            "kind": "snap",
+            "id": "snap",
+            "position": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "point"}]},
+            "snapKind": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "snap"}, {"kind": "field", "name": "kind"}]}
+          },
+          {
+            "kind": "label",
+            "id": "both",
+            "role": "info",
+            "text": {
+              "native": {"en": "Extrudes to both sides (b)", "de": "Extrudiert nach beiden Seiten (b)"},
+              "reuse": {"en": "Extrudes to both sides (b)", "de": "Extrudiert nach beiden Seiten (b)"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "bothSides"}]},
+              "then": {"kind": "const", "value": [0, 0.25, 1.1]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "distance",
+                "label": {"native": {"en": "Height", "de": "Höhe"}, "reuse": {"en": "Height", "de": "Höhe"}},
+                "value": {"kind": "abs", "arg": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]}},
+                "quantity": "length"
+              },
+              {
+                "id": "direction",
+                "label": {"native": {"en": "Direction", "de": "Richtung"}, "reuse": {"en": "Direction", "de": "Richtung"}},
+                "value": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": ">",
+                    "left": {
+                      "kind": "binop",
+                      "operation": "*",
+                      "left": {
+                        "kind": "call",
+                        "function": "component",
+                        "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "direction"}]}, {"kind": "const", "value": 2}]
+                      },
+                      "right": {
+                        "kind": "if",
+                        "condition": {
+                          "kind": "binop",
+                          "operation": "<",
+                          "left": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+                          "right": {"kind": "const", "value": 0}
+                        },
+                        "then": {"kind": "const", "value": -1},
+                        "else": {"kind": "const", "value": 1}
+                      }
+                    },
+                    "right": {"kind": "const", "value": 0}
+                  },
+                  "then": {"kind": "const", "value": "+Z"},
+                  "else": {"kind": "const", "value": "-Z"}
+                },
+                "quantity": "plain"
+              },
+              {
+                "id": "area",
+                "label": {"native": {"en": "Profile area", "de": "Profilfläche"}, "reuse": {"en": "Profile area", "de": "Profilfläche"}},
+                "value": {
+                  "kind": "path",
+                  "root": "context",
+                  "segments": [{"kind": "field", "name": "wire"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "area"}]
+                },
+                "quantity": "area"
+              },
+              {
+                "id": "volume",
+                "label": {"native": {"en": "Resulting volume", "de": "Entstehendes Volumen"}, "reuse": {"en": "Resulting volume", "de": "Entstehendes Volumen"}},
+                "value": {
+                  "kind": "binop",
+                  "operation": "*",
+                  "left": {
+                    "kind": "binop",
+                    "operation": "*",
+                    "left": {
+                      "kind": "path",
+                      "root": "context",
+                      "segments": [{"kind": "field", "name": "wire"}, {"kind": "index", "index": 0}, {"kind": "field", "name": "area"}]
+                    },
+                    "right": {"kind": "definition", "name": "totalHeight"}
+                  },
+                  "right": {"kind": "definition", "name": "profileShare"}
+                },
+                "quantity": "volume"
+              },
+              {
+                "id": "total",
+                "label": {"native": {"en": "Total height", "de": "Gesamthöhe"}, "reuse": {"en": "Total height", "de": "Gesamthöhe"}},
+                "value": {"kind": "definition", "name": "totalHeight"},
+                "quantity": "length"
+              }
+            ]
+          },
+          {
+            "kind": "label",
+            "id": "upright",
+            "role": "info",
+            "text": {
+              "native": {
+                "en": "The profile stands upright, so extruding it along Z gives no volume",
+                "de": "Das Profil steht aufrecht, eine Extrusion entlang Z ergibt kein Volumen"
+              },
+              "reuse": {
+                "en": "The profile stands upright, so extruding it along Z gives no volume",
+                "de": "Das Profil steht aufrecht, eine Extrusion entlang Z ergibt kein Volumen"
+              }
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "definition", "name": "profileIsUpright"},
+              "then": {"kind": "const", "value": [0, 0.25, 1.5]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "error"}
+          },
+          {
+            "kind": "label",
+            "id": "held",
+            "role": "info",
+            "text": {
+              "native": {"en": "Value held: a click or Enter applies it", "de": "Wert festgehalten: Klick oder Enter übernimmt ihn"},
+              "reuse": {"en": "Value held: a click or Enter applies it", "de": "Wert festgehalten: Klick oder Enter übernimmt ihn"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "exists", "target": {"root": "context", "segments": [{"kind": "field", "name": "held"}]}},
+              "then": {"kind": "const", "value": [0, 0.25, 0.7]},
+              "else": {"kind": "const", "value": null}
             }
           }
         ]
       }
     ]
   },
+  "interaction": {
+    "spatialGroundPick": true,
+    "pickDisabledStates": ["idle", "selectWire", "committed"],
+    "groundPointerMoveStates": ["setDistance"],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
   "commit": {
     "when": "hasWireAndDistance",
-    "fromStates": ["setDistance"],
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
       "action": "feature.extrudeWireToSolid",
       "params": {
-        "wireId": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "wireId"
-            }
-          ]
-        },
-        "distance": {
-          "kind": "path",
-          "root": "context",
-          "segments": [
-            {
-              "kind": "field",
-              "name": "distance"
-            }
-          ]
-        },
-        "direction": {
-          "kind": "const",
-          "value": [0, 0, 1]
-        }
+        "wireId": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "wireId"}]},
+        "distance": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "distance"}]},
+        "direction": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "direction"}]},
+        "bothSides": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "bothSides"}]}
       }
     }
-  },
-  "produces": {
-    "typology": "spatial.shape.feature.extrude-wire"
   }
 }

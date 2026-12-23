@@ -1,6 +1,12 @@
 //! 🕸️ OS DAG render-session composition over neutral General scene records.
 use semio_framework_surface::node_graph::{GraphPortRecord,GraphNodeRecord,GraphEdgeRecord,NodeGraphScenePayload,SelectionGather};
 pub use canvas;
+#[path = "⏳️evaluation/🦀️.rs"]
+mod evaluation;
+pub use evaluation::{graph_evaluation, GraphEvaluation, GraphEvaluationPhase};
+#[path = "✋️provisional/🦀️.rs"]
+mod provisional;
+pub use provisional::{provisional_marks, provisional_nodes, ProvisionalMark, ProvisionalShape};
 pub use semio_os_infinite::board::ports::directed_dag as dag;
 
 use dag::{dag_screen_to_world, fit_node_size, DagHost};
@@ -410,7 +416,7 @@ impl GraphHost {
             [cam.x - delta_x / zoom, cam.y - delta_y / zoom, zoom]
         } else {
             let (wx, wy) = dag_screen_to_world(&self.dag.viewport, &self.dag.graph, sx, sy);
-            let new_zoom = (cam.zoom * if delta_y < 0.0 { 1.1 } else { 0.9 }).clamp(0.05, 32.0);
+            let new_zoom = (cam.zoom * if delta_y < 0.0 { 1.1 } else { 0.9 }).clamp(0.05, 8.0);
             [wx - (wx - cam.x) * (new_zoom / cam.zoom), wy - (wy - cam.y) * (new_zoom / cam.zoom), new_zoom]
         };
         GraphWheelPlan { revision: self.interaction_revision, expected, next }

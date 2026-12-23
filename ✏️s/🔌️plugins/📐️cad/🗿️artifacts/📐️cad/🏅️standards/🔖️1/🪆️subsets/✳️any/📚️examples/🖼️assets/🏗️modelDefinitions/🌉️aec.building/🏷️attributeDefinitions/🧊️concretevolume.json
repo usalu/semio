@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.concretevolume",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Concrete volume",
+      "de": "Betonvolumen"
+    },
+    "reuse": {
+      "en": "Concrete volume",
+      "de": "Betonvolumen"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Volume of concrete.",
+      "de": "Volumen des Betons."
+    },
+    "reuse": {
+      "en": "Volume of concrete.",
+      "de": "Volumen des Betons."
+    }
+  },
+  "field": "concreteVolume",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m³",
+    "minimum": 0,
+    "maximum": 1000000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

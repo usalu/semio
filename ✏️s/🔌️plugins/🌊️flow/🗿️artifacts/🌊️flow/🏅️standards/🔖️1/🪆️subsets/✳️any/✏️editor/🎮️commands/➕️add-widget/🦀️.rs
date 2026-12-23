@@ -2,6 +2,7 @@
 
 use semio_plugin::NoConfig;
 use semio_plugin::NoConfigMutation;
+use crate::editor::flow::calls;
 use crate::{FlowMutation, FlowSnapshot};
 use flow::FlowEvalSession;
 use semio_framework::kernel::UiDirtyScope;
@@ -60,6 +61,7 @@ pub fn child_add_widget_mutation(content: &SemioFlowSnapshot, descriptor_json: &
 pub fn handle(payload: &AddWidget, doc: &ArtifactView<'_, FlowSnapshot>, _cfg: &ConfigView<'_, NoConfig>, _session: &mut FlowEvalSession) -> Result<Emit<FlowMutation, NoConfigMutation>, Fault> {
     let descriptor = match payload.kind.as_str() {
         "neuron" => json!({ "kind": "neuron", "neuronKind": payload.neuron_kind.as_deref().unwrap_or("math.add") }).to_string(),
+        operator @ ("input" | "output" | "artifact.read" | "artifact.create" | "artifact.update") => json!({ "kind": "neuron", "neuronKind": operator }).to_string(),
         "inputSlider" => json!({ "kind": "inputSlider", "label": payload.label.as_deref().unwrap_or("") }).to_string(),
         "outputAction" => json!({ "kind": "outputAction", "action": payload.action.as_deref().unwrap_or("") }).to_string(),
         "outputExport" => json!({ "kind": "outputExport", "format": payload.format.as_deref().unwrap_or("") }).to_string(),
@@ -69,7 +71,17 @@ pub fn handle(payload: &AddWidget, doc: &ArtifactView<'_, FlowSnapshot>, _cfg: &
     let y = payload.y.unwrap_or(120.0);
     let child_id = &doc.snapshot.content.child_id;
     let content = doc.children.typed_read::<SemioFlowSnapshot>("content", child_id)?;
-    let mutation = child_add_widget_mutation(&content, &descriptor, x, y)?;
+    let mut mutation = if payload.kind == "call" {
+        let library = calls::library(&content);
+        let node = calls::call_node(&content, &library, payload.neuron_kind.as_deref().unwrap_or_default(), (x, y));
+        calls::retire_library(library);
+        SemioFlowMutation::InsertNode(insert_node::InsertNode::new(node.map_err(child_add_widget_fault)?))
+    } else {
+        child_add_widget_mutation(&content, &descriptor, x, y)?
+    };
+    if let SemioFlowMutation::InsertNode(row) = &mut mutation {
+        row.node.id = crate::editor::flow::edit_rules::replica_id(doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str()), &row.node.id);
+    }
     Ok(Emit { child_preparations: std::collections::VecDeque::from([ChildEmitPreparation::of::<SemioFlowSnapshot, _>("content", child_id, vec![mutation])]), ui_scope: UiDirtyScope::Full, ..Default::default() })
 }
 

@@ -246,6 +246,17 @@ impl<'decode> NativeRetirementDecodeControl<'_,'decode>{
    .ok_or_else(||invalid(ValueRefusalKind::InvariantViolated,"receipt cleanup requires the exact resident Post"))?;
   self.receive_original_effect(demand,maximum_work,frame,authority,|control,effect,owner,action|invoke(control,effect,owner,action,&proof))
  }
+ /// 🪢️ Lends the earlier settled Post to a cleanup consumer whose own Post stays resident.
+ pub fn receive_settled_receipt_effect_preserving<E,P>(
+  &mut self,original:&decoding::NativeReceivingEffect<E>,binding:decoding::NativeReceivingConstructionBinding,demand:RetirementDemand,maximum_work:u64,
+  frame:&mut decoding::NativeReceivingEffect<P::Failure>,authority:&mut decoding::OriginalEffectAuthority<P>,
+  invoke:impl FnOnce(&mut NativeRetirementDecodeControl<'_,'_>,&mut decoding::RetainedAllocationEffect<'_>,&mut decoding::OriginalEffectAuthority<P>,&mut Option<decoding::OriginalEffectAction<RetainedCloneStep,P::Failure>>,&decoding::OriginalConstructionPostProof<'_>,&decoding::NativeReceivingConstructionBinding)->Result<bool,ValueError>,
+ )->Result<decoding::NativeReceivingEffectState,ValueError>
+ where E:decoding::NativeReceivingEffectError,P:decoding::OriginalEffectProducer<Output=RetainedCloneStep>,P::Failure:decoding::NativeReceivingEffectError{
+  let proof=self.original.with_original_work_and_construction(|work,recipient|original.settled_receipt_proof(recipient,work,binding))?
+   .ok_or_else(||invalid(ValueRefusalKind::InvariantViolated,"receipt cleanup requires the exact resident Post"))?;
+  self.receive_original_effect_preserving_receipt_with(demand,maximum_work,frame,authority,|control,effect,owner,action,actual|invoke(control,effect,owner,action,&proof,actual))
+ }
  /// 📥️ Reconciles the exact acknowledged Post before its funded closure transfer.
  pub fn prepare_settled_receipt_transfer<E:decoding::NativeReceivingEffectError>(&mut self,original:&mut decoding::NativeReceivingEffect<E>,binding:decoding::NativeReceivingConstructionBinding)->Result<(),ValueError>{
   original.prepare_settled_receipt_transfer(self.original,binding)

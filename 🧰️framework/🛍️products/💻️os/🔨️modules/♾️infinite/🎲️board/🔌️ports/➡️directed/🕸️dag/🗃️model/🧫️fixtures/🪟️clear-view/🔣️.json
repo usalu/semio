@@ -1,0 +1,16 @@
+{
+  "schema": "semio.dag.clear-view.fixture/v1",
+  "viewport": [800, 600],
+  "cases": [
+    { "name": "nothing covers it", "target": [300, 200, 460, 280], "obscured": [[600, 0, 800, 600]], "shift": null },
+    { "name": "toolbar above", "target": [300, 20, 460, 100], "obscured": [[200, 0, 600, 48]], "shift": [0, 36] },
+    { "name": "inspector at the right", "target": [500, 200, 660, 280], "obscured": [[560, 0, 800, 600]], "shift": [-108, 0] },
+    { "name": "two controls in a corner", "target": [640, 480, 800, 560], "obscured": [[600, 520, 800, 600], [760, 300, 800, 600]], "shift": [-48, -48] },
+    { "name": "no room anywhere", "target": [0, 0, 800, 600], "obscured": [[0, 0, 100, 100]], "shift": null }
+  ],
+  "contrast": [
+    { "ink": "#000000", "ground": "#ffffff", "ratio": 21.0 },
+    { "ink": "#777777", "ground": "#ffffff", "ratio": 4.48 },
+    { "ink": "#ffffff", "ground": "#ffffff", "ratio": 1.0 }
+  ]
+}

@@ -134,7 +134,8 @@ fn dag_draw_lod_progressive_disclosure_gates() {
     assert_eq!(DagDrawLod::Detail.node_label(), DagNodeLabel::Name);
     assert!(DagDrawLod::Normal.shows_computation_layout());
     assert!(!DagDrawLod::Compact.shows_computation_layout());
-    assert!(!DagDrawLod::Normal.shows_handles());
+    assert!(!DagDrawLod::Overview.shows_handles());
+    assert!(DagDrawLod::Compact.shows_handles());
     assert!(DagDrawLod::Detail.shows_handles());
     assert!(DagDrawLod::Detail.uses_channel_row_pick());
     assert!(DagDrawLod::Micro.uses_channel_row_pick());

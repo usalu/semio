@@ -1,0 +1,7 @@
+syntax = "proto3";
+
+package semio.framework.pixels.tiles.v1;
+
+message TiledImageRef { uint32 width = 1; uint32 height = 2; bytes root = 3; }
+
+enum TileEncoding { TILE_ENCODING_RAW = 0; TILE_ENCODING_DEFLATE = 1; }

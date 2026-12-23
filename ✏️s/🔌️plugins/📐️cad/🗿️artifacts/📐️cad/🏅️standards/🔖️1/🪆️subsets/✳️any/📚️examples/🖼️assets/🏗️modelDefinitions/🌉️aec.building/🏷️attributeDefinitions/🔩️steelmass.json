@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.steelmass",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Main bar mass",
+      "de": "Masse der Hauptbewehrung"
+    },
+    "reuse": {
+      "en": "Main bar mass",
+      "de": "Masse der Hauptbewehrung"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Estimated mass of the main bars only, without distribution bars, links and laps.",
+      "de": "Geschätzte Masse der Hauptbewehrung allein, ohne Verteiler, Bügel und Übergreifungen."
+    },
+    "reuse": {
+      "en": "Estimated mass of the main bars only, without distribution bars, links and laps.",
+      "de": "Geschätzte Masse der Hauptbewehrung allein, ohne Verteiler, Bügel und Übergreifungen."
+    }
+  },
+  "field": "steelMass",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "kg",
+    "minimum": 0,
+    "maximum": 100000000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

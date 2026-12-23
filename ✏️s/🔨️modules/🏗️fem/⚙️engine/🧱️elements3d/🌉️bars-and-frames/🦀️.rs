@@ -48,6 +48,21 @@ pub struct Bar3 {
     pub density: f64,
 }
 
+/// ↔️ Equivalent end loads `∓E·A·ε₀` along the member axis, placed at `stride` DOFs per node.
+fn axial_thermal_loads(ctx: &ElementContext, force: f64, stride: usize) -> Option<VecD> {
+    let axis = vec3d_sub(*ctx.positions.get(1)?, ctx.positions[0]);
+    let length = vec3d_length(axis);
+    if !length.is_finite() || length <= f64::EPSILON {
+        return None;
+    }
+    let mut loads = VecD::zeros(2 * stride);
+    for component in 0..3 {
+        loads.set(component, -force * axis[component] / length);
+        loads.set(stride + component, force * axis[component] / length);
+    }
+    Some(loads)
+}
+
 impl Element for Bar3 {
     fn close_mounted_string_step(&mut self) -> Option<usize> {
         semio_s_fem_model::close_mounted_strings([&mut self.id, &mut self.node_a, &mut self.node_b])
@@ -80,6 +95,17 @@ impl Element for Bar3 {
     fn dofs_per_node(&self) -> &[Dof] {
         const DOFS: [Dof; 3] = [Dof::Tx, Dof::Ty, Dof::Tz];
         &DOFS
+    }
+
+    fn thermal_nodal_loads(&self, ctx: &ElementContext, strain: f64) -> Option<VecD> {
+        axial_thermal_loads(ctx, self.e * self.a * strain, 3)
+    }
+
+    fn recover_thermal(&self, ctx: &ElementContext, u_elem: &VecD, udl: Option<&MemberUdl>, strain: f64) -> ElementResult {
+        match self.recover(ctx, u_elem, udl) {
+            ElementResult::Bar { n } => ElementResult::Bar { n: n - self.e * self.a * strain },
+            other => other,
+        }
     }
 
     fn stiffness_global(&self, ctx: &ElementContext) -> MatD {
@@ -413,6 +439,17 @@ impl Element for Frame3 {
     fn dofs_per_node(&self) -> &[Dof] {
         const DOFS: [Dof; 6] = [Dof::Tx, Dof::Ty, Dof::Tz, Dof::Rx, Dof::Ry, Dof::Rz];
         &DOFS
+    }
+
+    fn thermal_nodal_loads(&self, ctx: &ElementContext, strain: f64) -> Option<VecD> {
+        axial_thermal_loads(ctx, self.e * self.a * strain, 6)
+    }
+
+    fn recover_thermal(&self, ctx: &ElementContext, u_elem: &VecD, udl: Option<&MemberUdl>, strain: f64) -> ElementResult {
+        match self.recover(ctx, u_elem, udl) {
+            ElementResult::Beam { stations } => ElementResult::Beam { stations: stations.into_iter().map(|station| BeamStation { n: station.n - self.e * self.a * strain, ..station }).collect() },
+            other => other,
+        }
     }
 
     fn stiffness_global(&self, ctx: &ElementContext) -> MatD {

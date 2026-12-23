@@ -1,0 +1,60 @@
+{
+  "editor": [
+    {
+      "keys": "shift+enter",
+      "action": "collapse-selected-slots"
+    },
+    {
+      "keys": "shift+p",
+      "action": "pin-slots"
+    },
+    {
+      "keys": "shift+u",
+      "action": "release-slots"
+    },
+    {
+      "keys": "shift+k",
+      "action": "keep-preview"
+    },
+    {
+      "keys": "shift+n",
+      "action": "select-neighbours"
+    },
+    {
+      "keys": "shift+c",
+      "action": "select-connected"
+    }
+  ],
+  "framework": [
+    {
+      "verb": "select-all",
+      "action": "selectAll",
+      "keys": "mod+a"
+    },
+    {
+      "verb": "start",
+      "action": "toolRunStart",
+      "keys": "mod+enter"
+    },
+    {
+      "verb": "pause-or-resume",
+      "action": "toolRunPause",
+      "keys": "mod+alt+enter"
+    },
+    {
+      "verb": "step",
+      "action": "toolRunStep",
+      "keys": "mod+alt+arrowright"
+    },
+    {
+      "verb": "cancel",
+      "action": "toolRunAbort",
+      "keys": "mod+."
+    },
+    {
+      "verb": "finalize",
+      "action": "toolRunFinalize",
+      "keys": "mod+shift+enter"
+    }
+  ]
+}

@@ -117,6 +117,65 @@ export type AppCatalogueSection = {
   readonly groups?: readonly AppCatalogueSection[];
 };
 
+/** 🌐️ One text in every language a flow extension ships. */
+export type AppCatalogueText = { readonly en: string; readonly de: string };
+
+/** 🗣️ The texts of one operator, schema or template id — mirrors the Rust `FlowTranslation`. */
+export type AppCatalogueTranslation = {
+  readonly name?: AppCatalogueText;
+  readonly summary?: AppCatalogueText;
+  readonly group?: AppCatalogueText;
+  readonly channels?: Readonly<Record<string, AppCatalogueText>>;
+  readonly choices?: Readonly<Record<string, AppCatalogueText>>;
+};
+
+/** 🧩️ The part of one installed flow extension a node-graph surface reads — mirrors the Rust `FlowExtensionSurface`. */
+export type AppCatalogueControlKind = "slider" | "number" | "toggle" | "text" | "choice" | "color" | "date" | "button" | "file";
+
+/** 🕹️ The control one operator input declares — mirrors the Rust `FlowControl`. */
+export type AppCatalogueControl = {
+  readonly operator: string;
+  readonly channel: string;
+  readonly kind: AppCatalogueControlKind;
+  readonly min?: number;
+  readonly max?: number;
+  readonly step?: number;
+  readonly choices?: readonly string[];
+  readonly accept?: readonly string[];
+};
+
+export type AppCatalogueExtension = {
+  readonly id: string;
+  readonly name: string;
+  readonly translations?: Readonly<Record<string, AppCatalogueTranslation>>;
+  readonly controls?: readonly AppCatalogueControl[];
+  readonly displays?: readonly AppCatalogueDisplay[];
+  readonly templates?: readonly AppCatalogueTemplate[];
+};
+
+/** 📺️ How one output channel, or every value of one type, is shown — mirrors the Rust `FlowDisplay`. */
+export type AppCatalogueDisplay = {
+  readonly kind: "text" | "number" | "table" | "chart" | "image" | "color" | "geometry" | "tree";
+  readonly operator?: string;
+  readonly channel?: string;
+  readonly valueType?: string;
+};
+
+/** 🧩️ One ready-made graph an extension offers, its neural tree as JSON — mirrors the Rust `FlowTemplateRecord`. */
+export type AppCatalogueTemplate = {
+  readonly id: string;
+  readonly treeJson: string;
+};
+
+/** 🩺️ One problem of an installed flow extension — mirrors the Rust `FlowExtensionDiagnostic`. */
+export type AppCatalogueDiagnostic = {
+  readonly extensionId: string;
+  readonly code: string;
+  readonly member: string;
+  readonly subject: string;
+  readonly message: AppCatalogueText;
+};
+
 /**
  * 📚️ The APP-STATIC catalogue an app publishes ONCE per instance on the reserved
  * `framework.section.catalogue` retained surface — mirrors the Rust `FlowAppCatalogue`
@@ -131,6 +190,8 @@ export type AppCatalogueSection = {
 export type AppCatalogue = {
   readonly operators?: readonly NodeGraphOperatorRecord[];
   readonly sections?: readonly AppCatalogueSection[];
+  readonly extensions?: readonly AppCatalogueExtension[];
+  readonly diagnostics?: readonly AppCatalogueDiagnostic[];
 };
 
 /** 🎯️ A node graph's complete framework interaction target address. */

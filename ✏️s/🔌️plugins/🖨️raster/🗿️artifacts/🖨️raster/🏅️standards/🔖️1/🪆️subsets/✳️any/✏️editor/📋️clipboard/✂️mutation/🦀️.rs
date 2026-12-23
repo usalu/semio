@@ -1,8 +1,10 @@
-//! ✂️ Stages one original clear mutation only after its layer and coverage owners are ready.
+//! ✂️ Stages the one Cut mutation only after its layer and coverage owners are ready: a pixel selection is cleared, a whole
+//! layer (no selection) is removed.
 use semio_framework_job::{OriginalConstructionAdmission, OriginalConstructionDemand, OriginalTurnFailure, StepContext, admit_original_construction_settled};
 use semio_framework_value::{RetainedCloneProgress, RetainedWorkOutcome, ValueError, ValueRefusalKind};
 use semio_s_artifact_raster_raster_model::RasterSelectionSpans;
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
+use semio_s_artifact_raster_raster_mutations_layers::delete_layer::mutation::DeleteLayer;
 use semio_s_artifact_raster_raster_mutations_pixels::apply_filter::ApplyFilter;
 use std::mem::size_of;
 
@@ -34,12 +36,16 @@ pub fn assemble(
             .map(|()| {
                 let capacity = rows.capacity() * size_of::<RasterMutation>();
                 *actual = Some(capacity);
-                rows.push(RasterMutation::ApplyFilter(ApplyFilter {
-                    layer_id: layer_id.take().expect("cut layer was checked"),
-                    filter: filter.take().expect("cut filter was checked"),
-                    amount: 0.0,
-                    selection: selection.take().expect("cut selection was checked"),
-                }));
+                let layer_id = layer_id.take().expect("cut layer was checked");
+                rows.push(match selection.take().expect("cut selection was checked") {
+                    Some(spans) => RasterMutation::ApplyFilter(ApplyFilter {
+                        layer_id,
+                        filter: filter.take().expect("cut filter was checked"),
+                        params: semio_s_artifact_raster_raster_mutations_pixels::apply_filter::no_params(),
+                        selection: Some(spans),
+                    }),
+                    None => RasterMutation::DeleteLayer(DeleteLayer { layer_id }),
+                });
                 (rows, RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: capacity, ..Default::default() })
             });
         RetainedWorkOutcome { result, work: 1 }

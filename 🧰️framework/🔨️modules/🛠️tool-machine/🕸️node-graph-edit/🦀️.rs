@@ -128,8 +128,11 @@ pub fn tool_once_emit<M: Clone + 'static>(app_id: &str, verb: &str, authoring_se
 /// 📏️ The most rows one `nodeGraphEdit` dispatch carries.
 pub const NODE_GRAPH_EDIT_MAX_ROWS: usize = 256;
 /// ✏️ The root fields a `nodeGraphEdit` dispatch may carry: its rows, and the press of a dragged inline slider that the
+/// 🪜️ How deep a batch may reach into nested groups.
+pub const NODE_GRAPH_EDIT_MAX_DEPTH: usize = 32;
+
 /// framework scrub machine reads (design §13.1).
-pub const NODE_GRAPH_EDIT_ROOT_FIELDS: [&str; 6] = ["operations", SCRUB_GESTURE_ARG, SCRUB_COMMIT_ARG, SCRUB_ABORT_ARG, "surfaceId", "windowId"];
+pub const NODE_GRAPH_EDIT_ROOT_FIELDS: [&str; 7] = ["operations", "path", SCRUB_GESTURE_ARG, SCRUB_COMMIT_ARG, SCRUB_ABORT_ARG, "surfaceId", "windowId"];
 
 /// 🔌️ The side of a node a variadic port is inserted on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -149,6 +152,39 @@ pub enum NodeGraphEditRow {
     SetSlider { widget_id: String, value: f64 },
     InsertPort { node_id: String, side: NodePortSide, index: u32 },
     Delete { node_ids: Vec<String>, synapse_ids: Vec<String> },
+    Author(NodeGraphAuthoringRow),
+}
+
+/// ✍️ The rows only an authoring canvas sends: clipboard, grouping, in-place parameters and moved wire ends. A graph without
+/// them refuses the whole family by [`NodeGraphAuthoringRow::operation`].
+#[derive(Clone, Debug, PartialEq)]
+pub enum NodeGraphAuthoringRow {
+    Paste { text: String, x: f64, y: f64 },
+    Duplicate { node_ids: Vec<String> },
+    MakeCluster { node_ids: Vec<String>, name: String },
+    DissolveCluster { node_id: String },
+    RenameCluster { node_id: String, name: String },
+    SetNodeParam { node_id: String, key: String, value: protocol::DslValue },
+    Reconnect { synapse_id: String, source_node_id: String, source_port_id: String, target_node_id: String, target_port_id: String },
+    InsertWired { neuron_kind: String, x: f64, y: f64, node_id: String, port_id: String, from_output: bool, new_port_id: String },
+    Insert { kind: String, neuron_kind: String, x: f64, y: f64 },
+}
+
+impl NodeGraphAuthoringRow {
+    /// 🏷️ The row's `operation` wire name.
+    pub fn operation(&self) -> &'static str {
+        match self {
+            Self::Paste { .. } => "paste",
+            Self::Duplicate { .. } => "duplicate",
+            Self::MakeCluster { .. } => "makeCluster",
+            Self::DissolveCluster { .. } => "dissolveCluster",
+            Self::RenameCluster { .. } => "renameCluster",
+            Self::SetNodeParam { .. } => "setNodeParam",
+            Self::Reconnect { .. } => "reconnect",
+            Self::InsertWired { .. } => "insertWired",
+            Self::Insert { .. } => "insert",
+        }
+    }
 }
 
 impl NodeGraphEditRow {
@@ -178,6 +214,8 @@ impl NodeGraphEditRow {
                 false => Ok(ids),
             }
         };
+        let number = |field: &str| row.get(field).and_then(protocol::DslValue::as_f64).filter(|value| value.is_finite()).ok_or(format!("nodeGraphEdit {operation}.{field} must be a finite number"));
+        let at_least = |count: usize, field: &str| ids(field).and_then(|ids| if ids.len() < count { Err(format!("nodeGraphEdit {operation}.{field} names at least {count}")) } else { Ok(ids) });
         match operation {
             "connect" => {
                 closed(&["operation", "sourceNodeId", "sourcePortId", "targetNodeId", "targetPortId"])?;
@@ -211,6 +249,51 @@ impl NodeGraphEditRow {
                     false => Ok(Self::Delete { node_ids, synapse_ids }),
                 }
             }
+            "paste" => {
+                closed(&["operation", "text", "x", "y"])?;
+                Ok(Self::Author(NodeGraphAuthoringRow::Paste { text: id("text")?, x: number("x")?, y: number("y")? }))
+            }
+            "duplicate" => {
+                closed(&["operation", "nodeIds"])?;
+                Ok(Self::Author(NodeGraphAuthoringRow::Duplicate { node_ids: at_least(1, "nodeIds")? }))
+            }
+            "makeCluster" => {
+                closed(&["operation", "nodeIds", "name"])?;
+                Ok(Self::Author(NodeGraphAuthoringRow::MakeCluster { node_ids: at_least(2, "nodeIds")?, name: text("name")? }))
+            }
+            "dissolveCluster" => {
+                closed(&["operation", "nodeId"])?;
+                Ok(Self::Author(NodeGraphAuthoringRow::DissolveCluster { node_id: id("nodeId")? }))
+            }
+            "renameCluster" => {
+                closed(&["operation", "nodeId", "name"])?;
+                Ok(Self::Author(NodeGraphAuthoringRow::RenameCluster { node_id: id("nodeId")?, name: id("name")? }))
+            }
+            "setNodeParam" => {
+                closed(&["operation", "nodeId", "key", "value"])?;
+                let value = row
+                    .get("value")
+                    .filter(|value| matches!(value, protocol::DslValue::Null | protocol::DslValue::Bool(_) | protocol::DslValue::String(_)) || value.as_f64().is_some_and(f64::is_finite))
+                    .ok_or("nodeGraphEdit setNodeParam.value must be null, a boolean, a string or a finite number")?;
+                Ok(Self::Author(NodeGraphAuthoringRow::SetNodeParam { node_id: id("nodeId")?, key: id("key")?, value: value.clone() }))
+            }
+            "reconnect" => {
+                closed(&["operation", "synapseId", "sourceNodeId", "sourcePortId", "targetNodeId", "targetPortId"])?;
+                Ok(Self::Author(NodeGraphAuthoringRow::Reconnect { synapse_id: id("synapseId")?, source_node_id: id("sourceNodeId")?, source_port_id: text("sourcePortId")?, target_node_id: id("targetNodeId")?, target_port_id: text("targetPortId")? }))
+            }
+            "insert" => {
+                closed(&["operation", "kind", "neuronKind", "x", "y"])?;
+                Ok(Self::Author(NodeGraphAuthoringRow::Insert { kind: id("kind")?, neuron_kind: text("neuronKind")?, x: number("x")?, y: number("y")? }))
+            }
+            "insertWired" => {
+                closed(&["operation", "neuronKind", "x", "y", "nodeId", "portId", "direction", "newPortId"])?;
+                let from_output = match text("direction")?.as_str() {
+                    "output" => true,
+                    "input" => false,
+                    other => return Err(format!("nodeGraphEdit insertWired.direction is input or output, not {other:?}")),
+                };
+                Ok(Self::Author(NodeGraphAuthoringRow::InsertWired { neuron_kind: id("neuronKind")?, x: number("x")?, y: number("y")?, node_id: id("nodeId")?, port_id: id("portId")?, from_output, new_port_id: id("newPortId")? }))
+            }
             other => Err(format!("nodeGraphEdit has no operation {other:?}")),
         }
     }
@@ -234,10 +317,22 @@ pub fn node_graph_edit_rows(args: &protocol::DslValue) -> Result<Vec<NodeGraphEd
             }
         }
     }
+    if root.iter().any(|(field, _)| field == "path") {
+        node_graph_edit_path(args)?;
+    }
     let rows = args.get("operations").and_then(protocol::DslValue::as_array).ok_or("nodeGraphEdit operations must be an array")?;
     if rows.len() > NODE_GRAPH_EDIT_MAX_ROWS {
         return Err(format!("nodeGraphEdit carries at most {NODE_GRAPH_EDIT_MAX_ROWS} rows"));
     }
     rows.iter().map(NodeGraphEditRow::from_row).collect()
+}
+
+/// 🪜️ The ids of the nested groups a batch acts inside, outermost first; empty for the graph itself.
+pub fn node_graph_edit_path(args: &protocol::DslValue) -> Result<Vec<String>, String> {
+    let Some(path) = args.get("path") else { return Ok(Vec::new()) };
+    path.as_array()
+        .filter(|path| !path.is_empty() && path.len() <= NODE_GRAPH_EDIT_MAX_DEPTH)
+        .and_then(|path| path.iter().map(|id| id.as_str().filter(|id| !id.is_empty()).map(str::to_string)).collect::<Option<Vec<_>>>())
+        .ok_or_else(|| format!("nodeGraphEdit path is 1 to {NODE_GRAPH_EDIT_MAX_DEPTH} non-empty ids"))
 }
 //#endregion 🔖️NodeGraphEditRows

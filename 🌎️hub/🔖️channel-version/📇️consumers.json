@@ -16,12 +16,12 @@
     },
     {
       "path": "🗿️artifact-authority/🔏️trusted-catalog/🧪️tests/🧫️fixtures/🧬️stdio-gis-bootstrap/🔣️.json",
-      "occurrences": 2,
+      "occurrences": 3,
       "derived": "profile.generationId (trustedBootstrapProfileEncoding)"
     },
     {
       "path": "🗿️artifact-authority/🔏️trusted-catalog/🧪️tests/🧫️fixtures/🧱️generation-stage/🔣️.json",
-      "occurrences": 3,
+      "occurrences": 4,
       "derived": "the staged generation id"
     },
     {
@@ -45,6 +45,42 @@
         13
       ],
       "hostileOccurrences": 2
+    },
+    {
+      "path": "🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🏭️factory-assets/📦️catalog-package/🧪️tests/🟦️.test.ts",
+      "occurrences": 1
+    },
+    {
+      "path": "🗿️artifact-authority/🔏️trusted-catalog/🧩️plugin-module/👥️grouped/🧪️tests/🦀️.rs",
+      "occurrences": 1,
+      "arbitrary": true
+    },
+    {
+      "path": "🗿️artifact-authority/🔏️trusted-catalog/🧬️schema/🧩️group-package/🧪️tests/🔣️.json",
+      "occurrences": 1,
+      "arbitrary": true
+    },
+    {
+      "path": "🗿️artifact-authority/🔏️trusted-catalog/🧬️schema/🧩️mixed-bundle/🧪️tests/🔣️.json",
+      "occurrences": 2,
+      "hostileValues": [
+        1
+      ],
+      "hostileOccurrences": 1
+    },
+    {
+      "path": "🗿️artifact-authority/🔏️trusted-catalog/🧾️descriptor/💾️retained-assets/🧩️grouped-module/🧪️tests/🦀️.rs",
+      "occurrences": 1,
+      "arbitrary": true
+    },
+    {
+      "path": "🧪️tests/🤝️two-client-document/🖼️layout-signed-original/🌐️browser/🖍️pointer/🧪️tests/correlation.json",
+      "occurrences": 14,
+      "arbitrary": true
+    },
+    {
+      "path": "🧪️tests/🤝️two-client-document/🖼️layout-signed-original/🌐️browser/🖍️pointer/🧪️tests/strict.test.ts",
+      "occurrences": 1
     }
   ]
 }

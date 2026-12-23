@@ -21,6 +21,8 @@ export type UISearchItem = {
   readonly description?: string;
   readonly icon?: ReactNode;
   readonly category?: string;
+  /** 🍔️ Where the menu bar lists this entry; entries without it stay in the palette only. */
+  readonly menu?: { readonly category: string; readonly controlId?: string; readonly shortcut?: string };
   readonly onSelect: () => void;
 };
 

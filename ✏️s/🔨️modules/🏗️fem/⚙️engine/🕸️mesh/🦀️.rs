@@ -66,8 +66,38 @@ mod mesh_job_run;
 mod mesh_rows;
 use mesh_rows::{MeshRows, MeshRows2};
 
+#[path = "🎯️predicates/🦀️.rs"]
+mod predicates;
+pub use predicates::*;
+
+#[path = "🗺️topology/🦀️.rs"]
+mod topology;
+pub use topology::*;
+
+#[path = "📏️size-field/🦀️.rs"]
+mod size_field;
+pub use size_field::*;
+
+#[path = "🧭️refinement/🦀️.rs"]
+mod refinement;
+use refinement::{Cdt, Refinement, RefinementPlan};
+
+#[path = "🧮️quality/🦀️.rs"]
+mod quality;
+pub use quality::*;
+
+#[path = "🔗️interfaces/🦀️.rs"]
+mod interfaces;
+
+#[path = "🎛️controlled-mesh/🦀️.rs"]
+mod controlled_mesh;
+pub use controlled_mesh::*;
+
 // #region 🔖️Tests
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "🧪️tests/🎛️controlled-mesh/🦀️.rs"]
+mod controlled_mesh_tests;
 // #endregion 🔖️Tests

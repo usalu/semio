@@ -30,6 +30,7 @@ pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::fem3d
 pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::fem3d_node_point;
 pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::fem3d_solid_centroid;
 pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::fem3d_solid_top_point;
+pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::fem3d_solid_face_point;
 pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::FEM3D_GRANULARITY_COMBINATION;
 pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::FEM3D_GRANULARITY_ELEMENT;
 pub use semio_s_artifact_fem_3d_scene::standards::v1::subsets::any::scene::FEM3D_GRANULARITY_LOAD;
@@ -196,13 +197,18 @@ pub fn fem3d_entity_point(doc: &Fem3dSnapshot, identity: &str) -> Option<[f64; 3
         return fem3d_solid_centroid(solid);
     }
     if let Some(support) = doc.supports.iter().find(|support| kind == FEM3D_GRANULARITY_SUPPORT && support.id == id) {
-        return fem3d_node_point(doc, &support.node_id);
+        if support.face.is_none() {
+            return fem3d_node_point(doc, &support.node_id);
+        }
+        return doc.solids.iter().find(|solid| solid.id == support.face.solid_id).and_then(|solid| fem3d_solid_face_point(solid, support.face.index));
     }
     if let Some((_, load)) = fem3d_load_owner(doc, identity) {
         return match load {
-            FemLoad::Nodal { node_id, .. } => fem3d_node_point(doc, node_id),
-            FemLoad::MemberUdl { element_id: target, .. } => fem3d_entity_target(FEM3D_GRANULARITY_ELEMENT, target).ok().and_then(|target| fem3d_entity_point(doc, &target)),
-            FemLoad::Area { solid_id, .. } => doc.solids.iter().find(|solid| &solid.id == solid_id).and_then(fem3d_solid_top_point),
+            FemLoad::Nodal { node_id, .. } | FemLoad::Prescribed { node_id, .. } => fem3d_node_point(doc, node_id),
+            FemLoad::Face { solid_id, face, .. } => doc.solids.iter().find(|solid| &solid.id == solid_id).and_then(|solid| fem3d_solid_face_point(solid, *face)),
+            FemLoad::Point { x, y, z, .. } => Some([*x, *y, *z]),
+            FemLoad::MemberUdl { element_id: target, .. } | FemLoad::MemberThermal { element_id: target, .. } => fem3d_entity_target(FEM3D_GRANULARITY_ELEMENT, target).ok().and_then(|target| fem3d_entity_point(doc, &target)),
+            FemLoad::Area { solid_id, .. } | FemLoad::Thermal { solid_id, .. } => doc.solids.iter().find(|solid| &solid.id == solid_id).and_then(fem3d_solid_top_point),
         };
     }
     None

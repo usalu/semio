@@ -12,7 +12,7 @@ pub type RasterDiffText = String;
 
 use crate::*;
 
-use semio_s_artifact_raster_raster_model::RasterLayerNode;
+use semio_s_artifact_raster_raster_model::{RasterCanvas, RasterGuide, RasterLayerNode};
 use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioColorspace;
 use semio_framework_dsl_record::{RecordValue,RecordSpec};
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
@@ -32,7 +32,9 @@ struct RasterLayersDeltaDsl {#[dsl(table)] removed:Vec<RasterLayerRemovalDsl>,#[
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
 struct RasterPixelRegionDsl {layer_id:String,target:String,x:u32,y:u32,width:u32,height:u32,samples:String}
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
-struct RasterDiffDsl {schema:Option<String>,id:Option<String>,title:Option<Option<String>>,#[dsl(block)] layers:Option<RasterLayersDeltaDsl>,#[dsl(block)] assets:Option<RasterAssetsDeltaDsl>,#[dsl(table)] pixels:Vec<RasterPixelRegionDsl>}
+struct RasterGuidesDsl {#[dsl(table)] rows:Vec<RasterGuide>}
+#[derive(semio_framework_dsl_record_derive::DslRecord)]
+struct RasterDiffDsl {schema:Option<String>,id:Option<String>,title:Option<Option<String>>,#[dsl(block)] canvas:Option<RasterCanvas>,#[dsl(block)] guides:Option<RasterGuidesDsl>,#[dsl(block)] layers:Option<RasterLayersDeltaDsl>,#[dsl(block)] assets:Option<RasterAssetsDeltaDsl>,#[dsl(table)] pixels:Vec<RasterPixelRegionDsl>}
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_raster_raster_model::io::text::snapshot::record::RasterNativeDocument;
 use semio_s_artifact_raster_raster_model::RasterOwnedMap;
@@ -41,7 +43,7 @@ fn document_to_dsl(snapshot:RasterSnapshot)->RasterNativeDocument {
  semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
  document
 }
-fn layer_to_dsl(layer:&RasterLayerNode)->RasterNativeDocument {document_to_dsl(RasterSnapshot{schema:String::new(),id:String::new(),title:None,layers:vec![layer.clone()],assets:RasterOwnedMap::new()})}
+fn layer_to_dsl(layer:&RasterLayerNode)->RasterNativeDocument {document_to_dsl(RasterSnapshot{schema:String::new(),id:String::new(),title:None,canvas:Default::default(),guides:Vec::new(),layers:vec![layer.clone()],assets:RasterOwnedMap::new()})}
 fn layer_from_dsl(document:RasterNativeDocument)->Result<RasterLayerNode,semio_framework_diagnostic::TextError> {
  let mut snapshot=document.ordinary_snapshot().map_err(|error|semio_framework_diagnostic::TextError::from_value_error(error,semio_framework_diagnostic::TextSpan::at(1,1)))?;
  if snapshot.layers.len()!=1||!snapshot.assets.is_empty(){semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);return Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue,"a layer diff requires one literal layer",semio_framework_diagnostic::TextSpan::at(1,1)));}
@@ -62,13 +64,13 @@ fn admit_diff_record(wire:RasterDiffDsl)->Result<RasterDiff,semio_framework_diag
   moved:v.moved.into_iter().map(|m|RasterLayerRelocation{id:m.id,from:RasterLayerAddress{parent_id:m.from_parent_id,index:m.from_index},to:RasterLayerAddress{parent_id:m.to_parent_id,index:m.to_index}}).collect(),
   modified:v.modified.into_iter().map(|p|RasterLayerModification{id:p.id,patch:p.patch}).collect()})).transpose()?;
  let pixels=wire.pixels.into_iter().map(|r|Ok(RasterPixelRegion{layer_id:r.layer_id,target:r.target,x:r.x,y:r.y,width:r.width,height:r.height,samples:samples_from_hex(&r.samples)?})).collect::<Result<Vec<_>,semio_framework_diagnostic::TextError>>()?;
- Ok(RasterDiff{schema:wire.schema,id:wire.id,title:wire.title,layers,assets:wire.assets.map(|v|RasterAssetsDelta{entries:v.entries.into_iter().map(|a|(a.key,a.image.map(Into::into))).collect()}),pixels})
+ Ok(RasterDiff{schema:wire.schema,id:wire.id,title:wire.title,canvas:wire.canvas,guides:wire.guides.map(|v|v.rows),layers,assets:wire.assets.map(|v|RasterAssetsDelta{entries:v.entries.into_iter().map(|a|(a.key,a.image.map(Into::into))).collect()}),pixels})
 }
 /// 📖️ Physical record layout shared by text and binary diff codecs.
 pub fn raster_diff_record_spec()->RecordSpec {RasterDiffDsl::__dsl_spec()}
 /// 📝️ Projects a semantic delta at its physical boundary and retires copied owners.
 pub fn raster_diff_to_record(diff:&RasterDiff)->RecordValue {
- let wire=RasterDiffDsl{schema:diff.schema.clone(),id:diff.id.clone(),title:diff.title.clone(),
+ let wire=RasterDiffDsl{schema:diff.schema.clone(),id:diff.id.clone(),title:diff.title.clone(),canvas:diff.canvas,guides:diff.guides.clone().map(|rows|RasterGuidesDsl{rows}),
   layers:diff.layers.as_ref().map(|v|RasterLayersDeltaDsl{
    removed:v.removed.iter().map(|r|RasterLayerRemovalDsl{id:r.id.clone(),parent_id:r.parent_id.clone(),index:r.index}).collect(),
    inserted:v.inserted.iter().map(|a|RasterLayerInsertionDsl{parent_id:a.parent_id.clone(),index:a.index,layer:layer_to_dsl(&a.layer)}).collect(),

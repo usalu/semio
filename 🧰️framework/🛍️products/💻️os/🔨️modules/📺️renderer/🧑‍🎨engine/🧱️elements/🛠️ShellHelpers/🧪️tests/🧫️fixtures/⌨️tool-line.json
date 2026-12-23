@@ -1,0 +1,31 @@
+{
+  "values": [
+    { "event": "set.width", "text": { "en": "Width 2 m (0.1 – 10)", "de": "Breite 2 m (0,1 – 10)" } },
+    { "event": "set.height", "text": { "en": "Height 3 m", "de": "Höhe 3 m" } }
+  ],
+  "transitions": [
+    { "id": "confirm", "label": "Finish", "shortcut": "f,enter" },
+    { "id": "cancel", "label": "Cancel", "shortcut": "x,escape" },
+    { "id": "value.previous", "label": "Previous value", "shortcut": "arrowup" },
+    { "id": "value.next", "label": "Next value", "shortcut": "arrowdown" }
+  ],
+  "placeholder": { "en": "Action", "de": "Aktion" },
+  "prompt": { "en": "Set the size", "de": "Größe angeben" },
+  "complaint": { "en": "Ambiguous: Width, Wall width", "de": "Mehrdeutig: Breite, Wandbreite" },
+  "keys": [
+    { "name": "a chord from the viewport reaches the tool", "from": "viewport", "type": "x", "sent": ["select:cancel"] },
+    { "name": "digits from the viewport fill the line", "from": "viewport", "type": "12", "sent": ["input:1", "input:12"], "line": "12" },
+    { "name": "a number and Enter from the viewport submit", "from": "viewport", "type": "2,5{Enter}", "sent": ["input:2", "input:2,", "input:2,5", "submit:2,5"], "line": "" },
+    { "name": "arrows from the viewport move the mark", "from": "viewport", "type": "{ArrowDown}{ArrowUp}", "sent": ["select:value.next", "select:value.previous"] },
+    { "name": "arrows in the empty line move the mark", "from": "line", "type": "{ArrowDown}{ArrowUp}", "sent": ["select:value.next", "select:value.previous"] },
+    { "name": "arrows over a typed number move the mark and keep it", "from": "line", "type": "7{ArrowDown}", "sent": ["input:7", "select:value.next"], "line": "7" },
+    { "name": "arrows over a typed name leave the mark", "from": "line", "type": "wi{ArrowDown}", "sent": ["input:w", "input:wi"], "line": "wi" },
+    { "name": "a German name with a decimal comma is typed whole", "from": "line", "type": "breite 1,2{Enter}", "sent": ["input:b", "input:br", "input:bre", "input:brei", "input:breit", "input:breite", "input:breite ", "input:breite 1", "input:breite 1,", "input:breite 1,2", "submit:breite 1,2"], "line": "" },
+    { "name": "an English name with a decimal point is typed whole", "from": "line", "type": "width 1.2{Enter}", "sent": ["input:w", "input:wi", "input:wid", "input:widt", "input:width", "input:width ", "input:width 1", "input:width 1.", "input:width 1.2", "submit:width 1.2"], "line": "" },
+    { "name": "Space commits a bare number", "from": "line", "type": "4 ", "sent": ["input:4", "submit:4"], "line": "" },
+    { "name": "Escape clears the line first and then leaves the tool", "from": "line", "type": "12{Escape}{Escape}", "sent": ["input:1", "input:12", "input:", "select:cancel"], "line": "" },
+    { "name": "Escape from the viewport clears the line first and then leaves the tool", "from": "viewport", "type": "1{blur}{Escape}{Escape}", "sent": ["input:1", "input:", "select:cancel"], "line": "" },
+    { "name": "another text field keeps its keys", "from": "field", "type": "x1{Enter}{Escape}{ArrowDown}", "sent": [] },
+    { "name": "a dialog keeps its keys", "from": "dialog", "type": "x1{Enter}{Escape}{ArrowDown}", "sent": [] }
+  ]
+}

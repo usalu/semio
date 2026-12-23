@@ -8,7 +8,32 @@ use semio_plugin::ToolRef;
 use semio_plugin::WindowLayout;
 
 pub const RASTER_PLAY_MODE_EDIT: &str = "edit";
-pub const RASTER_TOOLS: [&str; 9] = ["selectLayers", "selectMarquee", "selectEllipse", "selectLasso", "selectWand", "paintBrush", "paintEraser", "paintBucket", "sampleColor"];
+pub const RASTER_TOOLS: [&str; 21] = ["selectLayers", "transformMove", "transformFree", "transformCrop", "selectMarquee", "selectEllipse", "selectLasso", "selectWand", "paintBrush", "paintPencil", "paintEraser", "paintBucket", "paintGradient", "retouchClone", "retouchHeal", "retouchSmudge", "retouchDodge", "retouchBurn", "sampleColor", "addText", "addShape"];
+
+/// 🧰️ `(id, [English, German] name, icon, key)` of every tool in [`RASTER_TOOLS`], in the same order.
+pub const RASTER_TOOL_DEFINITIONS: &[(&str, [&str; 2], &str, &str)] = &[
+    ("selectLayers", ["Select Layers", "Ebenen auswählen"], "mouse-pointer-2", "v"),
+    ("transformMove", ["Move", "Verschieben"], "move", "q"),
+    ("transformFree", ["Free Transform", "Frei transformieren"], "scaling", "shift+t"),
+    ("transformCrop", ["Crop", "Zuschneiden"], "frame", "c"),
+    ("selectMarquee", ["Marquee Select", "Rahmenauswahl"], "square-dashed", "m"),
+    ("selectEllipse", ["Ellipse Select", "Ellipsenauswahl"], "circle", "o"),
+    ("selectLasso", ["Lasso Select", "Lassoauswahl"], "lasso", "l"),
+    ("selectWand", ["Wand Select", "Zauberstabauswahl"], "magnet", "w"),
+    ("paintBrush", ["Brush", "Pinsel"], "paintbrush", "b"),
+    ("paintPencil", ["Pencil", "Bleistift"], "pencil", "p"),
+    ("paintEraser", ["Eraser", "Radiergummi"], "eraser", "e"),
+    ("paintBucket", ["Bucket", "Farbeimer"], "paint-bucket", "g"),
+    ("paintGradient", ["Gradient", "Verlauf"], "combine", "shift+g"),
+    ("retouchClone", ["Clone Stamp", "Kopierstempel"], "copy", "s"),
+    ("retouchHeal", ["Healing Brush", "Reparaturpinsel"], "wand-sparkles", "j"),
+    ("retouchSmudge", ["Smudge", "Verwischen"], "hand", "r"),
+    ("retouchDodge", ["Dodge", "Abwedeln"], "sun", "k"),
+    ("retouchBurn", ["Burn", "Nachbelichten"], "moon", "shift+k"),
+    ("sampleColor", ["Sample Color", "Farbe aufnehmen"], "pipette", "i"),
+    ("addText", ["Text", "Text"], "type", "t"),
+    ("addShape", ["Shape", "Form"], "shapes", "u"),
+];
 
 //#region 🔖️Definition
 /// 🧱️ Stitched into the app manifest by `crate::editor::raster::create_raster_app`.

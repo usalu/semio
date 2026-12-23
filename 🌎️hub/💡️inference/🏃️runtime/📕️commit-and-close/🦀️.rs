@@ -145,7 +145,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
         }
     }
 
-    async fn close_turn(&self, key: &str) -> Result<bool, GisMapApprovalCommitErrorV1> {
+    pub(super) async fn close_turn(&self, key: &str) -> Result<bool, GisMapApprovalCommitErrorV1> {
         use directory::os_store::durable_group::{DurableOwnedThreeStoreCommitAdvanceV1, DurableOwnedThreeStoreMapAssemblyAdvanceV1};
         let mut documents = self.documents.lock().await;
         let Some(state) = documents.remove(key) else { return Ok(true) };

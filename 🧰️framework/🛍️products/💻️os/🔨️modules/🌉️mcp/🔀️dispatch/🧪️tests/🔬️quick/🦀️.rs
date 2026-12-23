@@ -21,7 +21,7 @@ use semio_os_mcp_foundation::audit::{AgentAuditEvent, AuditDecision, AuditSinks,
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::handles::{HandleTable, IdempotencyStore, SessionHandle};
 use semio_os_mcp_foundation::reports::{InvocationStatus, RevisionStamp};
-use semio_os_mcp_port::channel_port::{exchange_blocking, GUEST_REFUSED_FAULT_CODE, GUEST_REFUSED_REMEDY, AGENT_LANE_PREVIEW_BUDGET_FAULT_CODE, AGENT_LANE_UNCARRIED_FAULT_CODE, AGENT_LANE_UNCARRIED_REMEDY, AppCommand, ArtifactChannel, COMMAND_NO_EFFECT_FAULT_CODE, COMMAND_NO_EFFECT_REMEDY, COMMAND_TARGETS_REQUIRED_FAULT_CODE, Fault, HUB_EDIT_UNBOUND_FAULT_CODE, HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, HubRelayOutcome, InferCommand, InferenceCancel, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedOps, REVISION_GUARD_REQUIRED_FAULT_CODE, UnboundArtifactChannel, VIEWER_READ_ONLY_FAULT_CODE, WORKSPACE_UNBOUND_FAULT_CODE, map_fault};
+use semio_os_mcp_port::channel_port::{OwnedViewModel, exchange_blocking, GUEST_REFUSED_FAULT_CODE, GUEST_REFUSED_REMEDY, AGENT_LANE_PREVIEW_BUDGET_FAULT_CODE, AGENT_LANE_UNCARRIED_FAULT_CODE, AGENT_LANE_UNCARRIED_REMEDY, AppCommand, ArtifactChannel, COMMAND_NO_EFFECT_FAULT_CODE, COMMAND_NO_EFFECT_REMEDY, COMMAND_TARGETS_REQUIRED_FAULT_CODE, Fault, HUB_EDIT_UNBOUND_FAULT_CODE, HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, HubRelayOutcome, InferCommand, InferenceCancel, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedOps, REVISION_GUARD_REQUIRED_FAULT_CODE, UnboundArtifactChannel, VIEWER_READ_ONLY_FAULT_CODE, WORKSPACE_UNBOUND_FAULT_CODE, map_fault};
 use semio_os_mcp_port::policy::{AgentPrincipal, AutoApprovePolicy};
 use semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels;
 use semio_os_mcp_wire::protocol::ClientFeatures;
@@ -174,7 +174,7 @@ fn no_preview_defers_execution_until_authorized_guarded_invoke() {
     let catalog = single_capability_catalog(capability);
     let session = SessionHandle::new("deferred-action");
     let principal = principal(&[]);
-    let mut context = semio_framework::ViewModel::new(Locale::En, Terminology::Native);
+    let mut context = OwnedViewModel::from(semio_framework::ViewModel::new(Locale::En, Terminology::Native));
     context.active_mode_id = Some(fixture["mode"].as_str().unwrap().into());
     channel.force_empty_preview(0);
     channel.force_result_output(0, Some(fixture["output"].clone()), None);
@@ -736,7 +736,7 @@ fn saga_admission_follows_the_shared_fixture() {
         };
         let catalog = single_capability_catalog(synthetic_capability("gateway.member", &[], approval, row["destructive"].as_bool().unwrap()));
         let session = SessionHandle::new("sess_saga_admission");
-        let context = semio_framework::ViewModel::new(Locale::En, Terminology::Native);
+        let context = OwnedViewModel::from(semio_framework::ViewModel::new(Locale::En, Terminology::Native));
         let handles: Vec<String> = row["viewOnly"].as_array().unwrap().iter().enumerate().map(|(index, view_only)| {
             let instance = index as u32;
             if view_only.as_bool().unwrap() {
@@ -758,7 +758,7 @@ fn a_saga_whose_view_run_fails_undoes_its_document_members() {
     let catalog = two_capability_catalog(synthetic_capability("gateway.memberA", &[], ApprovalMode::Never, false), synthetic_capability("gateway.memberB", &[], ApprovalMode::Never, false));
     let session = SessionHandle::new("sess_saga_fail");
     let principal = principal(&[]);
-    let context = semio_framework::ViewModel::new(Locale::En, Terminology::Native);
+    let context = OwnedViewModel::from(semio_framework::ViewModel::new(Locale::En, Terminology::Native));
     channel.force_view_only(1);
     let edit = adapter.prepare(&catalog, &principal, &session, "gateway.memberA", serde_json::json!({}), 0, 0).unwrap();
     let view = adapter.prepare_in_context(&catalog, &principal, &session, "gateway.memberB", serde_json::json!({}), 1, Some(context), 0).unwrap();
@@ -778,7 +778,7 @@ fn a_saga_runs_its_view_only_member_after_the_document_commit_and_never_on_rollb
     let session = SessionHandle::new("sess_saga_view");
     let principal = principal(&[]);
     channel.force_view_only(1);
-    let context = semio_framework::ViewModel::new(Locale::En, Terminology::Native);
+    let context = OwnedViewModel::from(semio_framework::ViewModel::new(Locale::En, Terminology::Native));
     let begin = || {
         let edit = adapter.prepare(&catalog, &principal, &session, "gateway.memberA", serde_json::json!({}), 0, 0).unwrap();
         let view = adapter.prepare_in_context(&catalog, &principal, &session, "gateway.memberB", serde_json::json!({}), 1, Some(context.clone()), 0).unwrap();
@@ -1140,7 +1140,7 @@ fn missing_model_details_survive_every_path_to_the_tool_answer() {
     use semio_os_mcp_routing::routing_and_shell_routed::routing_fault;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../📡️stdio/📦️component-models/🧪️tests/🔣️.json")).unwrap();
     let expected = &fixture["missing"][0];
-    let entry = PluginRegistryEntry { plugin_id: expected["pluginId"].as_str().unwrap().into(), owner_root: "/owner".into(), crate_path: expected["cratePath"].as_str().unwrap().into() };
+    let entry = PluginRegistryEntry { plugin_id: expected["pluginId"].as_str().unwrap().into(), owner_root: "/owner".into(), crate_path: expected["cratePath"].as_str().unwrap().into(), activation_events: Vec::new() };
     for path in fixture["paths"].as_array().unwrap() {
         let mut error = missing_plugin_model_error(&entry);
         if path["viaFault"].as_bool().unwrap() { error = map_fault(&routing_fault(error)); }
@@ -1373,6 +1373,7 @@ fn a_document_replacement_waits_for_an_approval_of_exactly_that_run() {
             let handle = refused.details["approvalHandle"].as_str().unwrap().to_string();
             adapter.resolve_approval(&session, &handle, true, 2).unwrap()
         });
+        let spent_approval = approval.clone();
         let outcome = match adapter.invoke(&catalog, &principal, &session, request(&case["input"], approval), 0, 3) {
             Ok(_) => "succeeded",
             Err(error) if error.code == GatewayErrorCode::ApprovalRequired => "approvalRequired",
@@ -1381,6 +1382,10 @@ fn a_document_replacement_waits_for_an_approval_of_exactly_that_run() {
         assert_eq!(outcome, case["outcome"].as_str().unwrap(), "{name}");
         let applied = channel.frame_log().iter().any(|(_, command)| if shell { matches!(command, AppCommand::ApproveReplacement { .. }) } else { matches!(command, AppCommand::ReplaceDocument { .. }) });
         assert_eq!(applied, case["applied"].as_bool().unwrap(), "{name}");
+        if applied {
+            let spent = adapter.invoke(&catalog, &principal, &session, request(&case["input"], spent_approval), 0, 4).unwrap_err();
+            assert_eq!(spent.code, GatewayErrorCode::ApprovalRequired, "{name}: one approval runs once");
+        }
     }
 }
 
@@ -1393,4 +1398,94 @@ fn a_hub_replacement_refusal_is_typed_and_carries_its_remedy() {
     assert_eq!(refused.details["faultCode"], HUB_REPLACEMENT_FAULT_CODE);
     assert_eq!(refused.details["remedy"]["en"], HUB_REPLACEMENT_REMEDY.0);
     assert_eq!(refused.details["remedy"]["de"], HUB_REPLACEMENT_REMEDY.1);
+}
+
+/// 🧵️ Keeps the polls a gateway publishes, so a test can read a job at chosen times.
+#[derive(Default)]
+struct KeptFollowUps(Mutex<Vec<crate::actions::FollowUpPoll>>);
+
+impl crate::actions::FollowUpJobs for KeptFollowUps {
+    fn begin(&self, poll: crate::actions::FollowUpPoll) -> String {
+        let mut polls = self.0.lock().unwrap();
+        polls.push(poll);
+        format!("job_{}", polls.len())
+    }
+}
+
+#[test]
+fn an_open_run_is_a_job_that_ends_with_what_happened() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/follow-up.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let (adapter, channel, _handles, _audit) = harness(AutoApprovePolicy::Never);
+        let adapter = Arc::new(adapter);
+        let jobs = Arc::new(KeptFollowUps::default());
+        adapter.bind_follow_up_jobs(jobs.clone());
+        let catalog = single_capability_catalog(synthetic_capability("gateway.replace", &[], ApprovalMode::Never, false));
+        let session = SessionHandle::new("sess_follow_up");
+        let states = case["states"].as_array().unwrap().iter().map(|state| state.as_str().unwrap()).collect::<Vec<_>>();
+        channel.force_follow_up(0, &states);
+        let request = InvokeRequest { capability_id: Some("gateway.replace".to_string()), input: Some(serde_json::json!({ "exampleId": "a" })), ..Default::default() };
+        let report = adapter.invoke(&catalog, &principal(&[]), &session, request, 0, 1).unwrap();
+        assert_eq!(report.job_id.as_deref(), Some("job_1"), "{name}");
+        let polls = jobs.0.lock().unwrap();
+        for (now_ms, expected) in case["polls"].as_array().unwrap().iter().zip(case["outcomes"].as_array().unwrap()) {
+            let outcome = polls[0](now_ms.as_u64().unwrap());
+            assert_eq!(outcome.as_ref().map(|outcome| &outcome["outcome"]).unwrap_or(&serde_json::Value::Null), expected, "{name} at {now_ms}");
+            if expected == "approval-required" {
+                assert!(outcome.unwrap()["approvalHandle"].as_str().is_some_and(|handle| handle.starts_with("appr_")), "{name}");
+            }
+        }
+    }
+}
+
+/// 🪪️ A view with utilities and trace cursors is cloned, replaced, refused and run deferred without dropping a live map root.
+#[test]
+fn a_view_with_utilities_survives_cloning_replacement_refusal_and_deferred_runs() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/owned-view.json")).unwrap();
+    let view = || serde_json::from_value::<OwnedViewModel>(fixture["view"].clone()).unwrap();
+    let encoded = serde_json::to_value(view().clone()).unwrap();
+    for key in ["activeUtilityByWindowId", "toolRunTraceCursorByWindowId"] {
+        assert_eq!(encoded[key], fixture["view"][key], "{key}");
+    }
+    assert_eq!(<OwnedViewModel as semio_framework_value::FromValue>::from_value(semio_framework_value::ToValue::to_value(&view())).unwrap(), view());
+    assert!(serde_json::from_value::<OwnedViewModel>(fixture["refused"].clone()).is_err());
+
+    let (adapter, channel, _, _) = harness(AutoApprovePolicy::Never);
+    adapter.store_view_session(0, view());
+    adapter.store_view_session(0, view());
+    assert_eq!(adapter.view_session(0), Some(view()));
+
+    let id = "gateway.member";
+    let mut capability = synthetic_capability(id, &[], ApprovalMode::Never, false);
+    capability.execution.preview = semio_framework::manifest::PreviewMode::None;
+    let catalog = single_capability_catalog(capability);
+    let session = SessionHandle::new("sess_owned_view");
+    let principal = principal(&[]);
+    channel.force_view_only(0);
+    let prepare = || adapter.prepare_in_context(&catalog, &principal, &session, id, serde_json::json!({}), 0, Some(view()), 0).unwrap().prepared_handle;
+    let request = |handle: String, context: Option<OwnedViewModel>| InvokeRequest { prepared_handle: Some(handle), context, ..Default::default() };
+    assert_eq!(adapter.invoke(&catalog, &principal, &session, request(prepare(), Some(view())), 0, 1).unwrap_err().code, GatewayErrorCode::InputInvalid);
+    assert_eq!(adapter.invoke(&catalog, &principal, &session, request(prepare(), None), 0, 1).unwrap().status, InvocationStatus::Succeeded);
+    channel.force_view_run_fails(0);
+    assert!(adapter.invoke(&catalog, &principal, &session, request(prepare(), None), 0, 1).is_err());
+}
+
+/// 📋️ The notice log answers what its corpus names and keeps only the newest entries of one artifact.
+#[test]
+fn committed_notices_are_kept_per_artifact_as_the_corpus_says() {
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/notice-log.json")).expect("corpus");
+    let mut log = crate::actions::NoticeLog::default();
+    for run in corpus["runs"].as_array().expect("runs") {
+        let warnings: Vec<String> = serde_json::from_value(run["warnings"].clone()).expect("warnings");
+        log.record(run["artifactId"].as_str().expect("artifact"), run["capabilityId"].as_str().expect("capability"), &warnings, run["atMs"].as_u64().expect("time"));
+    }
+    for (artifact_id, expected) in corpus["artifacts"].as_object().expect("artifacts") {
+        assert_eq!(serde_json::json!(log.of(artifact_id)), *expected, "{artifact_id}");
+    }
+    for index in 0..crate::actions::NOTICES_PER_ARTIFACT + 3 {
+        log.record("full", "note.place", &[format!("notice: {index}")], 0);
+    }
+    let kept = log.of("full");
+    assert_eq!((kept.len(), kept[0]["text"].as_str()), (crate::actions::NOTICES_PER_ARTIFACT, Some("3")));
 }

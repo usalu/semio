@@ -4,7 +4,7 @@ import{mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{OWNER_POOL_POLICY_V1 as P}from"../../🟦️.ts";
-import{ownerPoolAliveV1,ownerPoolChildFateV1,ownerPoolChildVerdictV1,ownerPoolProcessStartV1,reapOwnerPoolOrphansV1,writeOwnerPoolLeaseV1}from"../../🪦️reaper/🟦️.ts";
+import{ownerPoolAliveV1,ownerPoolChildFateV1,ownerPoolChildVerdictV1,ownerPoolProcessStartV1,ownerPoolSurvivorsV1,reapOwnerPoolOrphansV1,writeOwnerPoolLeaseV1}from"../../🪦️reaper/🟦️.ts";
 
 const scratch:string[]=[],started:number[]=[];
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`owner-pool-reaper-${label}-`));scratch.push(path);return path;};
@@ -35,6 +35,14 @@ test("a dead parent ends a child after the short grace; a lease that is stale, o
  for(const verdict of["lease-stale","lease-other","wave-superseded"] as const){expect(fate(verdict,100,3100).end,verdict).toBe(false);expect(fate(verdict,100,60000).end,verdict).toBe(false);expect(fate(verdict,100,120100).end,verdict).toBe(true);}
  expect(fate("lease-stale",100,3100).since).toBe(100);
  expect(P.leaseLostGraceMilliseconds).toBeGreaterThan(P.leaseStaleMilliseconds);expect(P.leaseStaleMilliseconds).toBeGreaterThanOrEqual(10*P.leaseHeartbeatMilliseconds);
+});
+
+test("a record whose pid now belongs to another process is no surviving child: only a live process with the recorded start time counts",()=>{
+ const registry=temp("survivors"),kept=temp("survivors-kept"),mine=ownerPoolProcessStartV1(process.pid)!;
+ const record=(pid:number,startTime:string)=>writeFileSync(join(registry,`${pid}.json`),JSON.stringify({pid,startTime}));
+ record(process.pid,mine);record(process.ppid,"Wed Dec 16 05:25:07 2026");record(2**30,mine);
+ expect(ownerPoolSurvivorsV1(kept,registry,new Set())).toBe(1);
+ expect(ownerPoolSurvivorsV1(kept,registry,new Set([process.pid]))).toBe(0);
 });
 
 test("the start time of a process is its own and the same on every look, a pid that is gone has none, both platforms ask their own tool",()=>{

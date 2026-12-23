@@ -57,6 +57,18 @@ pub struct CadGeometry {
 pub fn mesh_from_owned_brep(snapshot: &semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot) -> Result<MeshData, String> {
     let body = semio_s_artifact_stdio_semio_brep::schema::snapshot::body::body_from_snapshot(snapshot).map_err(|error| format!("{error:?}"))?;
     let mut result = MeshData::default();
+    let bounding: std::collections::HashSet<_> = body.coedges.iter().map(|(_, coedge)| coedge.edge).collect();
+    let free: Vec<_> = body.edges.ids().filter(|edge| !bounding.contains(edge)).map(|edge| (edge, true)).collect();
+    if !free.is_empty() {
+        let wire = semio_framework_3d_brep_representation::topology::Wire { members: free, vertices: Vec::new(), closed: false };
+        let transfer = semio_framework_3d_brep_tessellation::tessellate_wire(&body, &wire, 0.01).map_err(|error| format!("{error:?}"))?;
+        let mesh = mesh_data_from_mesh_transfer(&transfer).map_err(|error| format!("{error:?}"))?;
+        result.edge_positions = mesh.edge_positions;
+        result.edge_ids = mesh.edge_ids;
+        result.edge_uvs = mesh.edge_uvs;
+        result.edge_is_seam = mesh.edge_is_seam;
+        result.component_references = mesh.component_references;
+    }
     for face in body.faces.ids() {
         let transfer = semio_framework_3d_brep_tessellation::tessellate_face(&body, face, 0.1).map_err(|error| format!("{error:?}"))?;
         let mut mesh = mesh_data_from_mesh_transfer(&transfer).map_err(|error| format!("{error:?}"))?;
@@ -194,6 +206,10 @@ pub struct CadPrimitiveSlot {
 /// placement/kernel handle), never persisted. A caller composing this into the document pushes it
 /// into a `SemioModelSnapshot` CHILD (as a `SemioModelElement` with a `GeometryRef` naming this
 /// `solid_handle`) through the composition mechanism — never back onto `CadSnapshot` directly.
+///
+/// 📍️ `origin` is, in the frame `orientation` turns and `scale` stretches, per body: the minimum corner of a box (and of the
+/// box around exact topology, which is local to it); the base centre of a cylinder's axis, a cylinder typology without
+/// topology of its own; the centre of a sphere. The asset simulator reads every scene object as a box.
 #[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
 #[value(rename_all = "camelCase")]
 pub struct CadObject {

@@ -8,12 +8,12 @@
   "windowKind": {"const": "drawing-composite"},
   "actions": {"type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
   "utilities": {
-   "type": "array", "minItems": 12, "maxItems": 12, "uniqueItems": true,
+   "type": "array", "minItems": 22, "maxItems": 22, "uniqueItems": true,
    "items": {
     "type": "object", "additionalProperties": false,
     "required": ["id", "allowsActionsWhileActive"],
     "properties": {
-     "id": {"enum": ["selectMarquee", "selectLasso", "selectDirect", "editNodes", "pen", "shapeRect", "shapeEllipse", "shapeLine", "shapePolygon", "booleanCombine", "trace", "transformMove"]},
+     "id": {"enum": ["selectMarquee", "selectLasso", "selectDirect", "editNodes", "pen", "pencil", "brush", "eraser", "text", "shapeRect", "shapeRoundedRect", "shapeEllipse", "shapeLine", "shapePolygon", "shapeRegularPolygon", "shapeStar", "shapeArc", "shapeSpiral", "eyedropper", "booleanCombine", "trace", "transformMove"]},
      "allowsActionsWhileActive": {"const": true}
     }
    }

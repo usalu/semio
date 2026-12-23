@@ -17,7 +17,8 @@
     "tiles",
     "rules",
     "pinned",
-    "masked"
+    "masked",
+    "restricted"
   ],
   "properties": {
     "schema": {
@@ -370,7 +371,16 @@
                     ]
                   },
                   "symmetry": {
-                    "enum": [null, "none", "x", "i", "diagonal", "t", "l", "f"]
+                    "enum": [
+                      null,
+                      "none",
+                      "x",
+                      "i",
+                      "diagonal",
+                      "t",
+                      "l",
+                      "f"
+                    ]
                   },
                   "label": {
                     "anyOf": [
@@ -776,6 +786,128 @@
                 "additionalProperties": false,
                 "required": [],
                 "properties": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "restricted": {
+      "title": "RestrictedDelta",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "removed",
+        "inserted",
+        "moved",
+        "modified"
+      ],
+      "properties": {
+        "removed": {
+          "type": "array",
+          "items": {
+            "title": "RestrictedRemoval",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "index"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "inserted": {
+          "type": "array",
+          "items": {
+            "title": "RestrictedInsertion",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "index",
+              "row"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "row": {
+                "title": "WfcRestrictedCell2d",
+                "type": "object"
+              }
+            }
+          }
+        },
+        "moved": {
+          "type": "array",
+          "items": {
+            "title": "RestrictedRelocation",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "from",
+              "to"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "from": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "modified": {
+          "type": "array",
+          "items": {
+            "title": "RestrictedModification",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "patch"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "patch": {
+                "title": "RestrictedPatch",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "tileIds"
+                ],
+                "properties": {
+                  "tileIds": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
               }
             }
           }

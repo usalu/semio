@@ -11,7 +11,7 @@ extern crate semio_os_kernel as store;
 
 use semio_s_artifact_cad_cad_commands::{camera::set_camera, camera::set_projection, camera::set_projection_param};
 use semio_s_artifact_cad_cad_commands::contribution::set_contributions;
-use semio_s_artifact_cad_cad_commands::{engagement::engagement_abort, engagement::engagement_input, engagement::engagement_possible_select, engagement::engagement_repeat_last, engagement::engagement_submit, engagement::world_pointer_down, engagement::world_pointer_move};
+use semio_s_artifact_cad_cad_commands::{engagement::engagement_abort, engagement::engagement_input, engagement::engagement_possible_select, engagement::engagement_repeat_last, engagement::engagement_submit, engagement::world_pointer_down, engagement::world_pointer_move, engagement::world_tool_pick};
 use semio_s_artifact_cad_cad_commands::{io::import_cad_file, io::load_raw_request, io::save_current, io::save_in_play, io::save_selected};
 use semio_s_artifact_cad_cad_commands::model_definition::set_active_example;
 use semio_s_artifact_cad_cad_commands::{node::add_node, node::rename_node, node::set_node_selection};
@@ -153,6 +153,7 @@ semio_plugin::app_commands! {
         "saveInPlay" as "save-in-play" => save_in_play::SaveInPlay,
         "saveCurrent" as "save-current" => save_current::SaveCurrent,
         "loadRawRequest" as "load-raw-request" => load_raw_request::LoadRawRequest,
+        "worldToolPick" as "world-tool-pick" => world_tool_pick::WorldToolPick,
     }
 }
 

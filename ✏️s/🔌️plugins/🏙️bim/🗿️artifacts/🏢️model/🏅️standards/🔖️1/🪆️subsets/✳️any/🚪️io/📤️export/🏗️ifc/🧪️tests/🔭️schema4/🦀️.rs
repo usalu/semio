@@ -380,3 +380,22 @@ fixture_tests! {
     the_committed_ifc4_example_office_is_the_current_export, the_ifc4_example_office_report_equals_the_ifcopenshell_table => "example-office";
 }
 //#endregion 🔖️Fixtures
+
+#[test]
+fn annotations_of_views_keep_their_drawing_context_and_come_back() {
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationHost, Point2, ViewKind, ViewPlane};
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{TextNote, View};
+    let mut model = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::testkit::notated();
+    let style = model.annotation_styles.keys().next().expect("a style").clone();
+    let building = model.buildings.keys().next().expect("a building").clone();
+    let plane = ViewPlane { start: Point2 { x: 0.0, y: -2.0 }, end: Point2 { x: 8.0, y: -2.0 } };
+    model.views.cold_insert("v-section".into(), View { scale: 50, ..View::through(&building, "South", ViewKind::Section, plane) });
+    model.text_notes.cold_insert("note-section".into(), TextNote { on: AnnotationHost::View { view: "v-section".into() }, position: Point2 { x: 1.0, y: 2.0 }, text: "In the section".into(), rotation: 0.0, style });
+    for schema in [Schema::Ifc2x3, Schema::Ifc4] {
+        let back = model_after(schema, &model);
+        assert_eq!(back.views.get("v-section"), model.views.get("v-section"), "{schema:?}: the view comes with its annotation");
+        assert_eq!(back.text_notes.get("note-section"), model.text_notes.get("note-section"), "{schema:?}");
+        assert_eq!((back.dimensions.len(), back.tags.len(), back.text_notes.len(), back.leaders.len()), (model.dimensions.len(), model.tags.len(), model.text_notes.len(), model.leaders.len()), "{schema:?}");
+    }
+}
+

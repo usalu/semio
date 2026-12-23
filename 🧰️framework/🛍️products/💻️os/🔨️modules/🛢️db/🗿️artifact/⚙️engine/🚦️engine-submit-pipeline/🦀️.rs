@@ -2,6 +2,17 @@
 
 use super::*;
 
+/// 🪪️ Whether `resent` is the edit `applied` records. A resend is re-stamped with its socket's actor and clock, and an
+/// envelope rebuilt from a history text names no target, so neither difference makes it another edit.
+fn is_same_edit(applied: &protocol::MutationEnvelope, resent: &protocol::MutationEnvelope) -> bool {
+    applied.diff == resent.diff && applied.inverse == resent.inverse && applied.dependencies == resent.dependencies && applied.line == resent.line && (resent.target.is_empty() || applied.target == resent.target)
+}
+
+/// 🧾️ The per-operation answer for `envelopes`: those named in `committed` were applied by this submit.
+fn operation_receipts(envelopes: &[protocol::MutationEnvelope], committed: &HashSet<&str>) -> Vec<OperationReceipt> {
+    envelopes.iter().map(|envelope| OperationReceipt { mutation_id: envelope.mutation_id.clone(), outcome: if committed.contains(envelope.mutation_id.0.as_str()) { OperationOutcome::Applied } else { OperationOutcome::AlreadyApplied } }).collect()
+}
+
 //#region 🔖️Ids
 //#region 🔖️Engine
 impl ArtifactEngine {
@@ -88,6 +99,9 @@ impl ArtifactEngine {
     /// 🚦️ The full command pipeline: admit → dedupe → base-resolve/deps → authz → validate →
     /// conflict → execute → WAL append → durability → publish → project →
     /// preview-reconcile → live-query notify → receipt.
+    ///
+    /// Every operation is judged by its own id: a committed one is acknowledged and not applied again, however the rest of
+    /// its batch looks, and [`CommandReceipt::operations`] says which was which. A refusal commits nothing of the batch.
     #[allow(clippy::needless_pass_by_value)]
     pub async fn submit(&mut self, batch: CommandBatch, options: SubmitOptions, now_ms: u64) -> Result<CommandReceipt, DbError> {
         check_len(batch.envelopes.len() as u64, self.config.limits.max_batch_commands as u64, "db_artifact::batch_commands")?;
@@ -98,9 +112,13 @@ impl ArtifactEngine {
         }
         let command_id = batch.envelopes.last().expect("CommandBatch::new guarantees at least one envelope").mutation_id.clone();
 
+        let mut named: HashSet<&str> = HashSet::with_capacity(batch.envelopes.len());
         for envelope in &batch.envelopes {
+            if !named.insert(envelope.mutation_id.0.as_str()) {
+                return Err(DbError::Conflict(format!("mutation id {} appears twice in one batch", envelope.mutation_id.0)));
+            }
             if let Some(applied) = self.applied.get(&envelope.mutation_id.0) {
-                if applied.diff != envelope.diff || applied.inverse != envelope.inverse || applied.dependencies != envelope.dependencies {
+                if !is_same_edit(applied, envelope) {
                     return Err(DbError::Conflict(format!("mutation id {} is already committed with different content", envelope.mutation_id.0)));
                 }
             }
@@ -124,8 +142,13 @@ impl ArtifactEngine {
         } else if batch.envelopes.iter().any(|row| row.transaction.as_ref().is_some_and(|tx| protocol::atomic_group::is_atomic_backbone_tool(&tx.tool))) {
             return Err(DbError::InvalidArgument("original media rows require authenticated atomic admission".into()));
         }
-        if let Some(cached) = self.applied_receipts.get(&command_id.0) {
-            return Ok(cached.clone());
+        if batch.envelopes.iter().all(|envelope| self.applied.contains_key(&envelope.mutation_id.0)) {
+            if let Some(cached) = self.applied_receipts.get(&command_id.0) {
+                let answered: HashSet<&str> = cached.operations.iter().map(|operation| operation.mutation_id.0.as_str()).collect();
+                if named.iter().all(|id| answered.contains(id)) {
+                    return Ok(CommandReceipt { operations: operation_receipts(&batch.envelopes, &HashSet::new()), ..cached.clone() });
+                }
+            }
         }
 
         if self.index_backlog.pending() > INDEX_BACKLOG_ENTRIES_MAX {
@@ -139,9 +162,6 @@ impl ArtifactEngine {
         let mut planned: Vec<(&protocol::MutationEnvelope, PlannedEntries)> = Vec::new();
         let mut commands: Vec<Vec<u8>> = Vec::new();
         for envelope in &batch.envelopes {
-            if batch_ids.contains(&envelope.mutation_id.0) {
-                return Err(DbError::Conflict(format!("mutation id {} appears twice in one batch", envelope.mutation_id.0)));
-            }
             if self.applied.contains_key(&envelope.mutation_id.0) {
                 batch_ids.insert(envelope.mutation_id.0.clone());
                 continue;
@@ -169,9 +189,8 @@ impl ArtifactEngine {
             return Err(DbError::Conflict("original media cannot publish a partial edit".into()));
         }
         if planned.is_empty() {
-            let receipt = CommandReceipt { command_id, frontier: self.frontier.clone(), durability: options.durability, conflicts: Vec::new(), state_hash: Some(self.state.content_hash().await?), messages: Vec::new() };
-            self.remember_receipt(&receipt);
-            return Ok(receipt);
+            let operations = operation_receipts(&batch.envelopes, &HashSet::new());
+            return Ok(CommandReceipt { command_id, frontier: self.frontier.clone(), durability: options.durability, conflicts: Vec::new(), state_hash: Some(self.state.content_hash().await?), messages: Vec::new(), operations });
         }
 
         let batch_touches: Vec<db_conflict::CommandTouch> = planned.iter().map(|(envelope, plan)| command_touch(envelope, &plan.touched)).collect();
@@ -290,12 +309,19 @@ impl ArtifactEngine {
         }
 
         self.previews.reconcile_with(&db_preview::LandedCommand { frontier: new_frontier.clone(), touched: touched_all }, &db_preview::DbConflictOracle::default());
-        if !grouped { self.head_edit_id = Some(command_id.clone()); }
+        let committed: HashSet<&str> = newly_applied.iter().map(|(envelope, _)| envelope.mutation_id.0.as_str()).collect();
+        if !grouped {
+            self.head_edit_id = newly_applied.last().map(|(envelope, _)| envelope.mutation_id.clone());
+        }
 
         let _ = self.refresh_live_queries().await;
 
-        let receipt = CommandReceipt { command_id, frontier: new_frontier, durability: options.durability, conflicts: conflicts_all, state_hash: Some(state_hash), messages };
-        self.remember_receipt(&receipt);
+        let operations = operation_receipts(&batch.envelopes, &committed);
+        let commits_command = committed.contains(command_id.0.as_str());
+        let receipt = CommandReceipt { command_id, frontier: new_frontier, durability: options.durability, conflicts: conflicts_all, state_hash: Some(state_hash), messages, operations };
+        if commits_command {
+            self.remember_receipt(&receipt);
+        }
         Ok(receipt)
     }
 

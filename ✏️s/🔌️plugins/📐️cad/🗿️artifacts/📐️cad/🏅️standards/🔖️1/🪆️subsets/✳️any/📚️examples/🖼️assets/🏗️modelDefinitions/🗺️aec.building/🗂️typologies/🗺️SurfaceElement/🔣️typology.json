@@ -10,7 +10,7 @@
     "native": { "en": "Derived structural element represented with surface mesh.", "de": "Abgeleitetes Tragwerkselement, als Flächennetz dargestellt." },
     "reuse": { "en": "Derived structural element represented with surface mesh.", "de": "Abgeleitetes Tragwerkselement, als Flächennetz dargestellt." }
   },
-  "actions": ["structure.surfacefem.constructSurfaceElementFrom2PointsAndHeight", "structure.surfacefem.constructSurfaceElementFromCurveAndHeight", "structure.surfacefem.constructSurfaceElementFromSurface"],
+  "actions": [],
   "interactions": ["structure.surfacefem.constructSurfaceElement"],
   "primitiveKinds": ["surface"]
 }

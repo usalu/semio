@@ -59,6 +59,7 @@ pub enum ClientFrame {
     Presence { peer: Vec<u8> },
     CreditGrant { n: u32 },
     Bye,
+    Blob(BlobRequest),
 }
 //#endregion 🔖️ClientFrame
 
@@ -75,6 +76,10 @@ pub enum Bootstrap {
 #[path = "🥾️artifact-bootstrap/🦀️.rs"]
 mod artifact_bootstrap;
 pub use artifact_bootstrap::*;
+
+#[path = "🫧️blob/🦀️.rs"]
+mod blob;
+pub use blob::{BlobAddress, BlobEncoding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM};
 
 #[path = "🛰️server-frame/🦀️.rs"]
 mod server_frame;

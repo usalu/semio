@@ -22,12 +22,21 @@ pub struct HostWindowLifecycle {
     close_requested: bool,
     close_approved: bool,
     dropped: Vec<std::path::PathBuf>,
-    dropped_files: Vec<HostPickedFileRow>,
+    dropped_files: Vec<HostDroppedFile>,
     local_catalog: Option<String>,
 }
 
-/// 🛬️ One OS file the browser page holds for the shell: the page's token for the `File`, its name, byte size and MIME claim.
-pub type HostPickedFileRow = (u32, String, u64, String);
+/// 🛬️ One OS file the browser page took from a drop and holds for the shell: the page's token for the `File`, its name, byte size, MIME claim and the canvas point it was dropped at.
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
+pub struct HostDroppedFile {
+    pub token: u32,
+    pub name: String,
+    pub size: u64,
+    #[serde(default)]
+    pub mime: String,
+    #[serde(default)]
+    pub at: Option<[f32; 2]>,
+}
 
 /// 🚪️ A worker cell, so a law's thread owns its own lifecycle notes.
 pub static HOST_WINDOW_LIFECYCLE: semio_renderer_wgpu_contracts::WorkerCell<HostWindowLifecycle> = semio_renderer_wgpu_contracts::WorkerCell::new(Default::default);
@@ -83,18 +92,10 @@ pub fn take_host_file_drops() -> Vec<std::path::PathBuf> {
     std::mem::take(&mut HOST_WINDOW_LIFECYCLE.borrow_mut().dropped)
 }
 
-/// 🛬️ OS files the browser page took from a drop (`semioWgpuHostFileDrop`, a JSON list of `{token, name, size, mime}`); an unreadable list drops nothing.
+/// 🛬️ OS files the browser page took from a drop (`semioWgpuHostFileDrop`, a JSON list of [`HostDroppedFile`]); an unreadable list drops nothing.
 pub fn note_host_file_drop_json(json: &str) {
-    #[derive(serde::Deserialize)]
-    struct Row {
-        token: u32,
-        name: String,
-        size: u64,
-        #[serde(default)]
-        mime: String,
-    }
-    let Ok(rows) = serde_json::from_str::<Vec<Row>>(json) else { return };
-    HOST_WINDOW_LIFECYCLE.borrow_mut().dropped_files.extend(rows.into_iter().map(|row| (row.token, row.name, row.size, row.mime)));
+    let Ok(files) = serde_json::from_str::<Vec<HostDroppedFile>>(json) else { return };
+    HOST_WINDOW_LIFECYCLE.borrow_mut().dropped_files.extend(files);
 }
 
 /// 🗂️ The page's local document catalog (`semioWgpuHostLocalCatalog`, the snapshot JSON of the store facet) for the shell's next drain.
@@ -108,7 +109,7 @@ pub fn take_host_local_catalog() -> Option<String> {
 }
 
 /// 🛬️ Takes the browser page's dropped files in drop order.
-pub fn take_host_picked_files() -> Vec<HostPickedFileRow> {
+pub fn take_host_dropped_files() -> Vec<HostDroppedFile> {
     std::mem::take(&mut HOST_WINDOW_LIFECYCLE.borrow_mut().dropped_files)
 }
 

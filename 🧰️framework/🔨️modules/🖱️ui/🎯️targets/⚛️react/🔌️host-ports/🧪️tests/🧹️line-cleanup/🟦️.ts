@@ -71,7 +71,7 @@ const drawn = (output: readonly CleanupPolyline[], lineClass: LineClass): number
 
 test("shared cases are independent of order and direction", () => {
   for (const item of fixture.cases) {
-    const options = { healingLength: item.healing, minimumLength: item.minimum };
+    const options = { healingLength: item.healing, minimumLength: item.minimum, hidden: item.hidden };
     const input = segments(item.segments);
     expect({ name: item.name, output: run(input, options) }).toEqual({ name: item.name, output: item.polylines as unknown as CleanupPolyline[] });
     expect({ name: item.name, output: run(scrambled(input), options) }).toEqual({ name: item.name, output: item.polylines as unknown as CleanupPolyline[] });
@@ -81,7 +81,7 @@ test("shared cases are independent of order and direction", () => {
 test("shared cases cover what polygon-clipping covers", () => {
   for (const item of fixture.cases.filter((candidate) => candidate.oracle)) {
     const expected = oracle(segments(item.segments));
-    const output = run(segments(item.segments), { healingLength: item.healing, minimumLength: item.minimum });
+    const output = run(segments(item.segments), { healingLength: item.healing, minimumLength: item.minimum, hidden: item.hidden });
     for (const lineClass of CLASSES) expect(Math.abs(drawn(output, lineClass) - expected[lineClass])).toBeLessThan(0.05);
   }
 });

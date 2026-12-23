@@ -33,11 +33,11 @@
         "role": "value",
         "label": {
           "en": "Relation",
-          "de": "Beziehung"
+          "de": "Relation"
         },
         "description": {
           "en": "Relation class of the adjacency edge.",
-          "de": "Beziehungsklasse der Nachbarschaftskante."
+          "de": "Relationsklasse der Nachbarschaftskante."
         },
         "group": "edge",
         "order": 20

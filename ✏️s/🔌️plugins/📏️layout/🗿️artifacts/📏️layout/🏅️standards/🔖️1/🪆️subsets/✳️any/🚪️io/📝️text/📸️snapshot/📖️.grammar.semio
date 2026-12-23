@@ -50,13 +50,15 @@ layer = TEXT TEXT BOOL BOOL "[" TEXT* "]"
 overrides = "overrides" "[" "object-id:REF" "bounds:BLOCK" "visible:BOOL" "locked:BOOL" "]" "{" override* "}"
 override = TEXT {"{" bounds-field* "}"}? BOOL? BOOL?
 frames = "frames" "{" frame* "}"
-frame = image-frame | rect-frame | text-frame
+frame = card-frame | image-frame | rect-frame | text-frame
+card-frame = "card" frame-field* card-field*
 image-frame = "image" frame-field* {"link-id" "=" TEXT}
 rect-frame = "rect" frame-field* rect-field*
 text-frame = "text" frame-field* text-field*
 frame-field = {"id" "=" TEXT} | {"layer-id" "=" TEXT} | {"bounds" "{" bounds-field* "}"} | {"locked" "=" BOOL} | {"visible" "=" BOOL}
 rect-field = {"fill" "=" rgba} | {"stroke" "=" rgba}
 text-field = {"story-id" "=" TEXT} | {"thread-next" "=" TEXT} | {"columns" "=" UINT} | {"inset" "{" inset-field* "}"} | {"wrap-mode" "=" TEXT}
+card-field = {"card-kind" "=" TEXT} | {"content" "=" TEXT} | {"link-id" "=" TEXT}
 bounds-field = {"x" "=" NUMBER} | {"y" "=" NUMBER} | {"width" "=" NUMBER} | {"height" "=" NUMBER} | {"rotation" "=" NUMBER}
 inset-field = {"x" "=" NUMBER} | {"y" "=" NUMBER} | {"width" "=" NUMBER} | {"height" "=" NUMBER}
 background-drawing-field = {"handle" "=" child-handle} | {"content" "=" VALUE}

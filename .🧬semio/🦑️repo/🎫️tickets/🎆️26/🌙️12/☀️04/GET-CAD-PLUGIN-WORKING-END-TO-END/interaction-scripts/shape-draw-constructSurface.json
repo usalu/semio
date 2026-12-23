@@ -1,0 +1,9 @@
+[
+  ["mode.pick"],
+  ["selection.changed", {"targets": []}],
+  {"event": "key", "key": "u"},
+  ["mode.pick"],
+  {"event": "key", "key": "x"},
+  ["mode.pick"],
+  ["selection.changed", {"targets": ["w-sq1"]}]
+]

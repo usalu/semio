@@ -1,0 +1,7 @@
+{
+  "mutation": "changeView",
+  "payload": {
+    "viewMode": "ghost",
+    "neighbourDepth": 2
+  }
+}

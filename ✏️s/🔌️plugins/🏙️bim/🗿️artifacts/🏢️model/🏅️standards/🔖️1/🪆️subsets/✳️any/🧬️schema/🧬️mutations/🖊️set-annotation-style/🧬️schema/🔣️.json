@@ -51,14 +51,14 @@
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Text height (m)",
-          "de": "Texthöhe (m)"
+          "en": "Text height on paper (mm)",
+          "de": "Schrifthöhe auf Papier (mm)"
         },
         "group": "placement",
         "order": 30,
-        "unit": "m",
-        "step": 0.01,
-        "precision": 3,
+        "unit": "mm",
+        "step": 0.1,
+        "precision": 1,
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."
@@ -152,14 +152,14 @@
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Mark size (m)",
-          "de": "Markengröße (m)"
+          "en": "Mark size (mm)",
+          "de": "Markengröße (mm)"
         },
         "group": "placement",
         "order": 70,
-        "unit": "m",
-        "step": 0.01,
-        "precision": 3,
+        "unit": "mm",
+        "step": 0.1,
+        "precision": 1,
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."
@@ -172,14 +172,14 @@
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Extension gap (m)",
-          "de": "Hilfslinienabstand (m)"
+          "en": "Extension gap (mm)",
+          "de": "Hilfslinienabstand (mm)"
         },
         "group": "placement",
         "order": 80,
-        "unit": "m",
-        "step": 0.01,
-        "precision": 3,
+        "unit": "mm",
+        "step": 0.1,
+        "precision": 1,
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."
@@ -192,14 +192,14 @@
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Extension overshoot (m)",
-          "de": "Hilfslinienüberstand (m)"
+          "en": "Extension overshoot (mm)",
+          "de": "Hilfslinienüberstand (mm)"
         },
         "group": "placement",
         "order": 90,
-        "unit": "m",
-        "step": 0.01,
-        "precision": 3,
+        "unit": "mm",
+        "step": 0.1,
+        "precision": 1,
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."

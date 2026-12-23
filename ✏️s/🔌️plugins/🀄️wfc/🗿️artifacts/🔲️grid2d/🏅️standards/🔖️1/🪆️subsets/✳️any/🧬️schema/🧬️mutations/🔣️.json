@@ -127,6 +127,18 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "AssignCells"
+      ],
+      "properties": {
+        "AssignCells": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/assign-cells/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
         "PinCell"
       ],
       "properties": {
@@ -198,7 +210,9 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["ChangeSolver"],
+      "required": [
+        "ChangeSolver"
+      ],
       "properties": {
         "ChangeSolver": {
           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/change-solver/schema.json"
@@ -208,10 +222,24 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["ChangeTileSymmetry"],
+      "required": [
+        "ChangeTileSymmetry"
+      ],
       "properties": {
         "ChangeTileSymmetry": {
           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/change-tile-symmetry/schema.json"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ReplaceContent"
+      ],
+      "properties": {
+        "ReplaceContent": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/replace-content/schema.json"
         }
       }
     }

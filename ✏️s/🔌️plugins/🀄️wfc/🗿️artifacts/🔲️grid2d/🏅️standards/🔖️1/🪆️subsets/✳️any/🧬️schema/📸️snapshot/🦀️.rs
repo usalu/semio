@@ -215,7 +215,8 @@ pub struct WfcAdjacencyRule2d {
 }
 
 /// 📌️ A cell the author has pre-assigned — a hard pin the solve must respect.
-#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct WfcPinnedCell2d {
     pub x: u32,
@@ -224,7 +225,8 @@ pub struct WfcPinnedCell2d {
 }
 
 /// 🧺️ A cell the author narrowed to a set of candidate tiles (ascending, duplicate free); a pinned cell carries none.
-#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct WfcRestrictedCell2d {
     pub x: u32,
@@ -246,7 +248,8 @@ pub struct WfcCellAssignment2d {
 }
 
 /// 🕳️ A cell that is not part of the problem at all (a hole in the grid).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct WfcCell2d {
     pub x: u32,

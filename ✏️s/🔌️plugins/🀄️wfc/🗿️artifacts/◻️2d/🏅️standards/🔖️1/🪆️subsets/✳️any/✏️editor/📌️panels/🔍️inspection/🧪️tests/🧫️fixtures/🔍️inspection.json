@@ -1,0 +1,230 @@
+{
+ "document": {
+  "schema": "s.wfc.wfc2d",
+  "seed": 1,
+  "solver": {
+   "heuristic": "weighted-entropy",
+   "restart": {
+    "kind": "never"
+   },
+   "maxAttempts": 1
+  },
+  "slots": [
+   {
+    "id": "a",
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 1,
+    "pinnedTileId": "sand"
+   },
+   {
+    "id": "b",
+    "x": 1,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   },
+   {
+    "id": "c",
+    "x": 2,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   },
+   {
+    "id": "d",
+    "x": 3,
+    "y": 0,
+    "width": 1,
+    "height": 1,
+    "allowedTileIds": [
+     "grass",
+     "water"
+    ]
+   },
+   {
+    "id": "e",
+    "x": 4,
+    "y": 0,
+    "width": 1,
+    "height": 1
+   }
+  ],
+  "edges": [
+   {
+    "id": "ab",
+    "fromSlotId": "a",
+    "toSlotId": "b",
+    "relation": "east"
+   },
+   {
+    "id": "bc",
+    "fromSlotId": "b",
+    "toSlotId": "c",
+    "relation": "east"
+   },
+   {
+    "id": "cd",
+    "fromSlotId": "c",
+    "toSlotId": "d",
+    "relation": "east"
+   },
+   {
+    "id": "de",
+    "fromSlotId": "d",
+    "toSlotId": "e",
+    "relation": "east"
+   }
+  ],
+  "tiles": [
+   {
+    "id": "grass",
+    "weight": 1
+   },
+   {
+    "id": "sand",
+    "weight": 1
+   },
+   {
+    "id": "water",
+    "weight": 1
+   }
+  ],
+  "rules": [
+   {
+    "id": "r1",
+    "tileAId": "grass",
+    "tileBId": "sand",
+    "allowed": true
+   }
+  ]
+ },
+ "subjects": [
+  {
+   "selection": [],
+   "subject": [
+    "nothing"
+   ]
+  },
+  {
+   "selection": [
+    "gone",
+    "edge:gone"
+   ],
+   "subject": [
+    "nothing"
+   ]
+  },
+  {
+   "selection": [
+    "edge:ab",
+    "b",
+    "a",
+    "tile:sand"
+   ],
+   "subject": [
+    "slots",
+    "a",
+    "b"
+   ]
+  },
+  {
+   "selection": [
+    "rule:r1",
+    "tile:sand",
+    "edge:bc"
+   ],
+   "subject": [
+    "edge",
+    "bc"
+   ]
+  },
+  {
+   "selection": [
+    "rule:r1",
+    "tile:water"
+   ],
+   "subject": [
+    "tile",
+    "water"
+   ]
+  },
+  {
+   "selection": [
+    "rule:r1"
+   ],
+   "subject": [
+    "rule",
+    "r1"
+   ]
+  }
+ ],
+ "toggles": [
+  {
+   "ids": [
+    "b"
+   ],
+   "tile": "sand",
+   "allowed": true,
+   "next": [
+    "grass",
+    "water"
+   ]
+  },
+  {
+   "ids": [
+    "d"
+   ],
+   "tile": "sand",
+   "allowed": false,
+   "next": [
+    "grass",
+    "sand",
+    "water"
+   ]
+  },
+  {
+   "ids": [
+    "d"
+   ],
+   "tile": "water",
+   "allowed": true,
+   "next": [
+    "grass"
+   ]
+  },
+  {
+   "ids": [
+    "b",
+    "d"
+   ],
+   "tile": "sand",
+   "allowed": false,
+   "next": [
+    "grass",
+    "sand",
+    "water"
+   ]
+  },
+  {
+   "ids": [
+    "b",
+    "d"
+   ],
+   "tile": "grass",
+   "allowed": true,
+   "next": [
+    "sand",
+    "water"
+   ]
+  }
+ ],
+ "neighbourRows": {
+  "selection": ["b"],
+  "rows": [
+   { "edge": "ab", "selects": "a" },
+   { "edge": "bc", "selects": "c" }
+  ]
+ }
+}

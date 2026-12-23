@@ -4,7 +4,7 @@
 use super::*;
 
 /// 🧩️ The facets `artifact_state` can answer.
-pub const ARTIFACT_STATE_FACETS: [&str; 7] = ["document", "config", "windowConfigs", "interaction", "children", "conflicts", "presence"];
+pub const ARTIFACT_STATE_FACETS: [&str; 9] = ["document", "config", "draft", "windowConfigs", "interaction", "children", "conflicts", "presence", "notices"];
 
 /// 🎛️ The verbs `history_apply` accepts.
 pub const HISTORY_APPLY_VERBS: [&str; 9] = ["undo", "redo", "commitCheckpoint", "createAlternative", "switchAlternative", "checkoutCheckpoint", "revertToCommand", "setHistoryCommandFilter", "restore"];
@@ -40,11 +40,16 @@ fn typed_reason_shape() -> serde_json::Value {
     closed_object(serde_json::json!({ "code": { "type": "string" }, "message": closed_object(serde_json::json!({ "en": { "type": "string" }, "de": { "type": "string" } }), &["en", "de"]) }), &["code", "message"])
 }
 
+/// 🕰️ A past point of one document: a checkpoint, or the number of applied edits.
+pub fn history_point_shape() -> serde_json::Value {
+    serde_json::json!({ "oneOf": [closed_object(serde_json::json!({ "checkpointId": { "type": "string", "minLength": 1 } }), &["checkpointId"]), closed_object(serde_json::json!({ "editOrdinal": { "type": "integer", "minimum": 0 } }), &["editOrdinal"])] })
+}
+
 pub fn artifact_state_input_shape() -> serde_json::Value {
     closed_object(serde_json::json!({
         "artifactRef": artifact_id_shape(),
         "facets": { "type": "array", "items": { "enum": ARTIFACT_STATE_FACETS }, "uniqueItems": true },
-        "at": { "oneOf": [closed_object(serde_json::json!({ "checkpointId": { "type": "string", "minLength": 1 } }), &["checkpointId"]), closed_object(serde_json::json!({ "editOrdinal": { "type": "integer", "minimum": 0 } }), &["editOrdinal"])] },
+        "at": history_point_shape(),
         "cursor": page_cursor_shape(),
         "limit": { "type": "integer", "minimum": 1, "maximum": ARTIFACT_STATE_FACETS.len() },
     }), &["artifactRef"])

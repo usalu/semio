@@ -1,0 +1,45 @@
+{
+  "schema": null,
+  "id": null,
+  "title": null,
+  "layers": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "text-a",
+        "patch": {
+          "visible": null,
+          "locked": null,
+          "name": null,
+          "opacity": null,
+          "blendMode": null,
+          "booleanOperation": null,
+          "pathSegments": null,
+          "textContent": null,
+          "textSize": null,
+          "fillRule": null,
+          "transform": null,
+          "fill": null,
+          "stroke": null,
+          "traceParams": null,
+          "layer": null,
+          "fontFamily": null,
+          "imageKey": null,
+          "imageWidth": null,
+          "imageHeight": null,
+          "textPath": {
+            "value": {
+              "layerId": "shape-a",
+              "startOffset": 8.0,
+              "side": "right"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "assets": null,
+  "artboard": null
+}

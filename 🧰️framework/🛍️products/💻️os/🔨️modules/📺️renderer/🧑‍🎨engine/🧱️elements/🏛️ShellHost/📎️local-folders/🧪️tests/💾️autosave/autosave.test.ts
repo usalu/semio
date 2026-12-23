@@ -12,7 +12,7 @@ describe("the autosave decision of a program document", () => {
       const identity = row.identity === null ? null : { documentId: row.identity, ...corpus.program };
       const decision = localFolderAutoPersistenceV1(row.dataDir ?? undefined, bindings, identity, new Set(row.attached), "holdsDocument" in row && row.holdsDocument === true);
       const shape = decision === null ? null : decision.kind === "reconnect" ? { kind: decision.kind, documentId: decision.binding.documentId } : decision;
-      expect(shape).toEqual(row.decision);
+      expect<unknown>(shape).toEqual(row.decision);
     });
   }
 });

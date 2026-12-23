@@ -80,7 +80,7 @@ impl<'ctx> SessionCtx<'ctx> {
         if transfer.delivered > 0 && declares_abort {
             self.settle.deferred_actions.push(ActionDescriptor { controller_id: transfer.controller_id.clone(), action: IMPORT_ABORT_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({}) });
         }
-        let text = import_transfer_notice("import-cancelled", &transfer.first_file, self.prefs.active_locale());
+        let text = import_transfer_notice("import-cancelled", &transfer.first_file, None, self.prefs.active_locale());
         self.chrome.show_transient_notice(text, semio_framework::Severity::Info, Some("shell.documentTransfer.import-cancelled"));
         true
     }

@@ -6,7 +6,7 @@ use semio_ui_arena::NodeId;
 use semio_ui_declaration::ui::{UiNode, UiState, UiTreeItemNode, UiTreeSectionNode};
 use semio_ui_retained_tree::tree::{EditState, Node, NodeFlags, NodeKey, UiTree};
 use semio_ui_theme::geometry::Rect;
-use semio_ui_wgpu_events_commit::{commits_on_blur, edit_commit_action, edit_refusal, editable_value, press_cancel, press_release, FiredAction};
+use semio_ui_wgpu_events_commit::{commits_on_blur, edit_commit_action, edit_refusal, editable_value, press_cancel, press_release, row_rename_action, FiredAction};
 use semio_ui_wgpu_layout::layout::{tree_section_header_band, tree_section_header_height, TreeRowMetrics};
 use semio_ui_wgpu_light::tree_roving::{tree_roving_stop, TreeNavRow};
 
@@ -313,7 +313,12 @@ impl CaptureState {
 //#region 🔖️Focus
 /// 🔄️ Which `UiNode` variants participate in Tab-order focus cycling — every interactive kind but `Ring`, whose React twin is an unfocusable SVG.
 fn is_focusable(node: &UiNode) -> bool {
-    (is_interactive_kind(node) && !matches!(node, UiNode::Ring(_)) || is_media_transport_slot(node)) && node.presence().state != UiState::Disabled
+    (is_interactive_kind(node) && !matches!(node, UiNode::Ring(_)) || is_media_transport_slot(node) || is_keyboard_surface(node)) && node.presence().state != UiState::Disabled
+}
+
+/// ⌨️ A paint-2d surface owns a keyboard of its own (tools, handles, Tab, Escape), so a press or Tab focuses it.
+fn is_keyboard_surface(node: &UiNode) -> bool {
+    matches!(node, UiNode::ComponentScene(scene) if scene.paint_2d.is_some())
 }
 
 /// 🎞️ The reserved media transport slot: one Tab stop of the page, as the browser overlay's controls are reached in DOM order; the host that paints its rows takes the focus from there.
@@ -401,7 +406,9 @@ impl FocusState {
                 let buffer = if refusal.is_some() { None } else { previous_node.state.edit.take() };
                 let press = matches!(previous_node.spec.0, UiNode::Input(_) | UiNode::NumberStepper(_)).then(|| previous_node.state.scrub_gesture.take()).flatten();
                 let offered = previous_node.state.scrub_offered.take();
-                if let Some(edit) = buffer.as_ref().filter(|_| commits_on_blur(&previous_node.spec.0)) {
+                if matches!(previous_node.spec.0, UiNode::Stack(_)) {
+                    committed = buffer.as_ref().and_then(|edit| row_rename_action(previous_node, &edit.text)).map(|fired| (previous, fired));
+                } else if let Some(edit) = buffer.as_ref().filter(|_| commits_on_blur(&previous_node.spec.0)) {
                     if !submitted {
                         committed = edit_commit_action(previous_node, &edit.text).map(|fired| (previous, fired));
                     }

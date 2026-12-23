@@ -268,6 +268,7 @@ pub fn engagement(selection: &ComponentSelection, is_de: bool) -> semio_plugin::
         edits.iter().map(|&(operation, en, de)| semio_plugin::WindowEngagementPossible {
                 id: format!("procedural.{}-{operation}", if analytic { "brep" } else { "mesh" }), label: if is_de { de } else { en }.into(),
                 detail: Some(if is_de { "Danach im Inspektor einstellbar" } else { "Adjustable in the inspector afterwards" }.into()),
+                shortcut: None,
                 action: Some(semio_s_artifact_procedural_3d_model::generation3d_action("editMeshSelection", Some(semio_plugin::dsl_value!({"operation":operation,"amount":0.1,"cuts":1,"dx":0.0,"dy":0.0,"dz":0.0,"width":0.1,"segments":1,"mergeMode":"center","tolerance":0.0001,"radius":if analytic { 0.1 } else { 1.0 },"grid":1.0,"center":[0.0,0.0,0.0],"angle":0.1,"pullDirection":[0.0,0.0,1.0],"neutralPoint":[0.0,0.0,0.0]})))),
             }).collect()
     } else { Vec::new() };

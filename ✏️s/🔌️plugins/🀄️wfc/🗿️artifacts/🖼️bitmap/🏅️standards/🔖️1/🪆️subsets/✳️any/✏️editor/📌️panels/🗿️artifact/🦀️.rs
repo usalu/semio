@@ -1,22 +1,14 @@
-//! 📄️ WFC bitmap artifact panel — the artifact tree: the palette colours and the pinned output pixels.
+//! 📄️ WFC bitmap artifact panel — the artifact tree: the palette colours, the pinned and the restricted output pixels,
+//! all addressed in the shared `cell` selection domain.
 
-use crate::schema::snapshot::{BitmapColor, BitmapPinnedPixel};
+use crate::editor::bitmap::interaction;
+use crate::schema::snapshot::BitmapColor;
 use crate::BitmapSnapshot;
-use crate::protocol::{DomainTopology, InteractionTopology};
-use semio_plugin::TopologyNode;
-use semio_plugin::GranularityDefinition;
-use semio_plugin::HierarchyProvider;
-use semio_plugin::HoverSpec;
-use semio_plugin::InteractionDefinition;
-use semio_plugin::MergeMode;
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
 use semio_plugin::PanelTabKind;
 use semio_plugin::PanelTreeBuilder;
 use semio_plugin::PluginAssemblyError;
-use semio_plugin::SelectionMethod;
-use semio_plugin::SelectionMode;
-use semio_plugin::SelectionSpec;
 use semio_plugin::TreeWindows;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::UiText;
@@ -30,12 +22,10 @@ use semio_ui_locale::LocalizedLabel;
 //#region 🔖️Constants
 pub const WFC_BITMAP_BODY_ARTIFACT: &str = "wfc.bitmap.artifact";
 pub const WFC_BITMAP_CONTROLLER_ID: &str = "s.wfc.bitmap@1/*#editor";
-pub const WFC_BITMAP_INTERACTION_ARTIFACT: &str = "artifact";
-pub const WFC_BITMAP_GRANULARITY_COLOR: &str = "color";
-pub const WFC_BITMAP_GRANULARITY_PIN: &str = "pin";
 pub const WFC_BITMAP_TREE_NAMESPACE: &str = "wfc-bitmap-artifact";
 pub const WFC_BITMAP_TREE_COLORS: &str = "wfc-bitmap-artifact.colors";
 pub const WFC_BITMAP_TREE_PINS: &str = "wfc-bitmap-artifact.pins";
+pub const WFC_BITMAP_TREE_RESTRICTIONS: &str = "wfc-bitmap-artifact.restrictions";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -49,38 +39,7 @@ pub fn definition() -> PanelTabDefinition {
     }
 }
 
-/// 🕹️ The one domain this tree picks through: palette colours and pinned pixels, flat and non-transitive.
-pub fn interaction() -> InteractionDefinition {
-    InteractionDefinition {
-        id: WFC_BITMAP_INTERACTION_ARTIFACT.into(),
-        label: LocalizedLabel::native("Artifact", "Artefakt"),
-        granularities: vec![
-            GranularityDefinition { id: WFC_BITMAP_GRANULARITY_COLOR.into(), label: LocalizedLabel::native("Colour", "Farbe"), icon_id: "palette".into() },
-            GranularityDefinition { id: WFC_BITMAP_GRANULARITY_PIN.into(), label: LocalizedLabel::native("Pin", "Anheftung"), icon_id: "pin".into() },
-        ],
-        hierarchy: HierarchyProvider::Flat,
-        hover: HoverSpec::default(),
-        selection: SelectionSpec { modes: vec![SelectionMode::Single, SelectionMode::Multiple], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: false },
-    }
-}
 //#endregion 🔖️Definition
-
-//#region 🔖️Targets
-pub fn color_target_id(index: usize) -> String {
-    format!("color:{index}")
-}
-
-pub fn pin_target_id(pin: &BitmapPinnedPixel) -> String {
-    format!("pin:{}:{}", pin.x, pin.y)
-}
-
-/// 🧭️ The addressable ids of the `artifact` domain, in tree order — the framework validates every selection write against them.
-pub fn interaction_topology(snapshot: &BitmapSnapshot) -> InteractionTopology {
-    let colors = (0..snapshot.input.palette.len()).map(|index| TopologyNode { id: color_target_id(index), granularity: WFC_BITMAP_GRANULARITY_COLOR.into(), parent: None });
-    let pins = snapshot.pinned.iter().map(|pin| TopologyNode { id: pin_target_id(pin), granularity: WFC_BITMAP_GRANULARITY_PIN.into(), parent: None });
-    InteractionTopology { domains: [(WFC_BITMAP_INTERACTION_ARTIFACT.to_string(), DomainTopology { ordered: colors.chain(pins).collect() })].into_iter().collect() }
-}
-//#endregion 🔖️Targets
 
 //#region 🔖️Render
 fn text(locale: Locale, en: &'static str, de: &'static str) -> &'static str {
@@ -107,11 +66,21 @@ fn pick_item(id: String, label: String, description: String, icon: &str, granula
     Ok(node)
 }
 
-/// 🪟️ Both sections are windowed — the palette and the pin list are unbounded — and carry only entity rows; the tree root carries the single `interactionSelect`.
+/// 🪟️ All sections are windowed — the palette and the pixel lists are unbounded — and carry only entity rows; the tree root carries the single `interactionSelect`.
 pub fn render(snapshot: &BitmapSnapshot, view: &ViewModel) -> UiAssemblyResult<semio_plugin::BuiltNode> {
     let locale = view.locale;
     let windows = TreeWindows::for_body(view, WFC_BITMAP_BODY_ARTIFACT);
     let colors: Vec<(usize, &BitmapColor)> = snapshot.input.palette.iter().enumerate().collect();
+    let mut restricted: Vec<(u32, u32, Vec<String>)> = Vec::new();
+    for row in &snapshot.restricted {
+        if snapshot.pinned.iter().any(|pin| pin.x == row.x && pin.y == row.y) {
+            continue;
+        }
+        match restricted.last_mut().filter(|last| (last.0, last.1) == (row.x, row.y)) {
+            Some(last) => last.2.push(row.color.to_string()),
+            None => restricted.push((row.x, row.y, vec![row.color.to_string()])),
+        }
+    }
     PanelTreeBuilder::new(WFC_BITMAP_TREE_NAMESPACE)?
         .window_section_or_placeholder(
             &windows,
@@ -119,7 +88,7 @@ pub fn render(snapshot: &BitmapSnapshot, view: &ViewModel) -> UiAssemblyResult<s
             Some(ui_label(text(locale, "Palette", "Palette"))?),
             true,
             &colors,
-            |(index, color)| pick_item(color_target_id(*index), format!("{} {index}", text(locale, "Colour", "Farbe")), format!("rgba({}, {}, {}, {})", color.r, color.g, color.b, color.a), "palette", WFC_BITMAP_GRANULARITY_COLOR),
+            |(index, color)| pick_item(interaction::color_id(*index as u32), format!("{} {index}", text(locale, "Colour", "Farbe")), format!("rgba({}, {}, {}, {})", color.r, color.g, color.b, color.a), "palette", interaction::GRANULARITY_COLOR),
             ui_label(text(locale, "No palette colours yet.", "Noch keine Palettenfarben."))?,
         )?
         .window_section(
@@ -128,9 +97,17 @@ pub fn render(snapshot: &BitmapSnapshot, view: &ViewModel) -> UiAssemblyResult<s
             Some(ui_label(text(locale, "Pinned Pixels", "Angeheftete Pixel"))?),
             true,
             &snapshot.pinned,
-            |pin| pick_item(pin_target_id(pin), format!("({}, {})", pin.x, pin.y), format!("{} {}", text(locale, "Colour", "Farbe"), pin.color), "pin", WFC_BITMAP_GRANULARITY_PIN),
+            |pin| pick_item(interaction::pixel_id(pin.x, pin.y), format!("({}, {})", pin.x, pin.y), format!("{} {}", text(locale, "Colour", "Farbe"), pin.color), "pin", interaction::GRANULARITY_PIXEL),
         )?
-        .interaction_domain(WFC_BITMAP_CONTROLLER_ID, WFC_BITMAP_INTERACTION_ARTIFACT)?
+        .window_section(
+            &windows,
+            WFC_BITMAP_TREE_RESTRICTIONS,
+            Some(ui_label(text(locale, "Restricted Pixels", "Eingeschränkte Pixel"))?),
+            true,
+            &restricted,
+            |(x, y, allowed)| pick_item(interaction::pixel_id(*x, *y), format!("({x}, {y})"), format!("{} {}", text(locale, "Allowed colours", "Erlaubte Farben"), allowed.join(", ")), "filter", interaction::GRANULARITY_PIXEL),
+        )?
+        .interaction_domain(WFC_BITMAP_CONTROLLER_ID, interaction::DOMAIN)?
         .build()
 }
 //#endregion 🔖️Render

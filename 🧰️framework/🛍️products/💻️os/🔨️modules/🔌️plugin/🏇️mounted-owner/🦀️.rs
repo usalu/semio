@@ -111,9 +111,10 @@ fn receipt_delta(before: RetainedCloneProgress, after: RetainedCloneProgress) ->
 
 impl<'turn, 'context> MountedOwnerTurnV1<'turn, 'context> {
     /// 🛂️ Validates pinned identity and real scheduling before admitting any owner work.
+    /// Instance 0 is the one instance of a verified browser actor, which holds a server-hosted document.
     pub fn admit(instance_id: u32, expected: MountedOwnerIdentityV1, phase: MountedOwnerPhaseV1, policy: MountedOwnerPolicyV1, context: &'turn mut StepContext<'context>) -> Result<Option<Self>, ValueError> {
         let policy = policy.validate()?;
-        if instance_id == 0 || expected.instance_id != instance_id || expected.operation.0 == 0 || context.operation() != expected.operation || context.generation() != expected.generation {
+        if expected.instance_id != instance_id || expected.operation.0 == 0 || context.operation() != expected.operation || context.generation() != expected.generation {
             return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "mounted turn has stale instance, operation or generation"));
         }
         if context.is_cancelled() && phase != MountedOwnerPhaseV1::Close { return Err(ValueError::literal(ValueRefusalKind::Canceled, "mounted turn was cancelled")); }

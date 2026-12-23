@@ -13,6 +13,10 @@ impl MapInferenceProposalBindingV1 for EchoBindingV1 {
         ["echo-drawing", "echo-value"]
     }
 
+    fn current_parent(&self, pack: &[u8], spr: &[u8]) -> Result<Vec<u8>, MapBindingRefusalV1> {
+        Ok([pack, spr].concat())
+    }
+
     fn composed_children(&self, pack: &[u8]) -> Result<Vec<String>, MapBindingRefusalV1> {
         std::str::from_utf8(pack).map(|text| text.split(',').map(str::to_owned).collect()).map_err(|_| MapBindingRefusalV1::Undecodable)
     }

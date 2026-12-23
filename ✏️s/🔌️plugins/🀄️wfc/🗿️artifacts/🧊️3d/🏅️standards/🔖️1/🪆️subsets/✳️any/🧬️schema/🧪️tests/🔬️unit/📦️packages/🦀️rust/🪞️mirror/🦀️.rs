@@ -83,6 +83,13 @@ pub mod editor {
                         #[cfg(test)]
                         #[path = "../../../../../../✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🔬️unit/🦀️.rs"]
                         pub mod tests;
+                        #[path = "."]
+                        pub mod problem {
+                            pub use semio_s_artifact_wfc_3d_wfc3d::editor::wfc3d::modes::edit::tools::fill::problem::*;
+                            #[cfg(test)]
+                            #[path = "../../../../../../✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧮️problem/🧪️tests/🔬️unit/🦀️.rs"]
+                            pub mod tests;
+                        }
                     }
                 }
                 #[path = "."]

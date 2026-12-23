@@ -1,4 +1,4 @@
-"""Re-applies the MCP plugin-runtime split to existing tracked files. Run from the repo root. Every edit is anchored and idempotent."""
+"""🪚️ Re-applies the MCP plugin-runtime split to existing tracked files. Run from the repo root. Every edit is anchored and idempotent."""
 import re
 MC='🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/'
 FW='🛍️products/💻️os/🔨️modules/🌉️mcp/'

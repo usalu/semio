@@ -37,6 +37,28 @@
       ],
       "x-semio-state": "artifact"
     },
+    "canvas": {
+      "anyOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/artifact.json#/$defs/RasterCanvas"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-state": "artifact"
+    },
+    "guides": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/artifact.json#/$defs/RasterGuide"
+      },
+      "maxItems": 256,
+      "x-semio-state": "artifact"
+    },
     "layers": {
       "anyOf": [
         {
@@ -234,6 +256,12 @@
             "null"
           ]
         },
+        "clipping": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "opacity": {
           "type": [
             "number",
@@ -316,6 +344,22 @@
             }
           }
         },
+        "layerContent": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "content": {
+              "anyOf": [
+                {
+                  "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/content.json"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
         "pixelContent": {
           "type": "object",
           "additionalProperties": false,
@@ -355,38 +399,11 @@
         },
         "adjustmentParameters": {
           "type": "array",
-          "maxItems": 2,
+          "maxItems": 22,
           "items": {
             "$ref": "#/$defs/RasterAdjustmentParameter"
           },
-          "not": {
-            "anyOf": [
-              {
-                "type": "array",
-                "minItems": 2,
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "parameter": {
-                      "const": "brightness"
-                    }
-                  }
-                }
-              },
-              {
-                "type": "array",
-                "minItems": 2,
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "parameter": {
-                      "const": "contrast"
-                    }
-                  }
-                }
-              }
-            ]
-          }
+          "x-semio-keyed-by": "parameter"
         },
         "locked": {
           "type": [
@@ -439,18 +456,95 @@
         "parameter": {
           "enum": [
             "brightness",
-            "contrast"
+            "contrast",
+            "channel",
+            "inputBlack",
+            "inputWhite",
+            "gamma",
+            "outputBlack",
+            "outputWhite",
+            "points",
+            "hue",
+            "saturation",
+            "lightness",
+            "shadows",
+            "midtones",
+            "highlights",
+            "preserveLuminosity",
+            "level",
+            "levels",
+            "seed",
+            "amount",
+            "distribution",
+            "monochrome"
           ]
         },
         "value": {
-          "type": [
-            "number",
-            "null"
-          ],
-          "minimum": -1,
-          "maximum": 1
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "array",
+              "maxItems": 16,
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 255
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "parameter": {
+                "enum": [
+                  "brightness",
+                  "contrast"
+                ]
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": -1,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      ]
     },
     "RasterPixelRegion": {
       "type": "object",

@@ -13,8 +13,6 @@ pub fn owned_only_refusal(kind: &str) -> semio_framework::io_schema::IoError {
     semio_framework::io_schema::IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::UnsupportedOwner, format!("{kind} export runs only through its owned job-driven serializer")))
 }
 
-use semio_s_artifact_draw_drawing_geometry::drawing_layer_world_bounds;
-use semio_s_artifact_draw_drawing_model::flatten_drawing_layers;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioQuaternion;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
@@ -33,21 +31,6 @@ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::STDIO_SEMIODRAWING_D
 use semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawCanvas as SemioDrawCanvas;
 use semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawLayer as SemioDrawLayer;
 use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot;
-pub fn resolve_drawing_document_artboard(doc: &DrawingSnapshot) -> (u32, u32) {
-    if let Some(artboard) = &doc.artboard {
-        return (artboard.width.max(1.0).round() as u32, artboard.height.max(1.0).round() as u32);
-    }
-    let mut max_x: f64 = 1024.0;
-    let mut max_y: f64 = 1024.0;
-    for layer in flatten_drawing_layers(&doc.layers) {
-        if let Some((x, y, width, height)) = drawing_layer_world_bounds(layer) {
-            max_x = max_x.max(x + width);
-            max_y = max_y.max(y + height);
-        }
-    }
-    (max_x.max(1.0).round() as u32, max_y.max(1.0).round() as u32)
-}
-
 /// 🌉️ [DrawingTransform]'s 6-value affine matrix → semio's [SemioTransform] (Z-only rotation
 /// quaternion, axis scale, zero-z translation) — the same decomposition stdio's own svg↔drawing
 /// bridge applies on its side (`matrix_to_semio_transform` in that leaf).
@@ -79,7 +62,7 @@ fn to_semio_path_segment(segment: &PathSegment) -> SemioPathSegment {
 fn solid_fill_to_semio_rgba(fill: &FillStyle) -> Option<SemioRgba> {
     match fill {
         FillStyle::Solid { color } => Some(SemioRgba { r: color[0] as f32, g: color[1] as f32, b: color[2] as f32, a: color[3] as f32 }),
-        FillStyle::LinearGradient { .. } | FillStyle::RadialGradient { .. } => None,
+        FillStyle::LinearGradient { .. } | FillStyle::RadialGradient { .. } | FillStyle::ConicGradient { .. } | FillStyle::Pattern { .. } => None,
     }
 }
 

@@ -5,4 +5,6 @@ message DrawingCanvasWindowTransient {
   uint64 trace_pointer_generation = 2;
   uint64 trace_pointer_completed_work = 3;
   uint64 trace_pointer_pending_work = 4;
+  string style_clipboard = 5;
+  string text_edit = 6;
 }

@@ -7,7 +7,7 @@ import { useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContex
 import { WindowInstanceIdContext } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
 import { createGraphSession } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
 import { DEFAULT_NODE_GRAPH_VIEWPORT, type FrameworkGraphSession, publishNodeGraphSelection, syncOptionalGraphCanvasTheme } from "../../🧰️graph-core/🟦️.ts";
-import { computeDagMarqueeOverlay, dagIntroductionResolver, paintDagLabelOverlays, parseDagNodeIdArray, parseDagSelectionUnionBoundsScreen, sceneToSyncPack, useGraphSliderLanes } from "../../🖼️dag-overlays/🟦️.tsx";
+import { computeDagMarqueeOverlay, dagIntroductionResolver, paintDagLabelOverlays, parseDagSelectionUnionBoundsScreen, sceneToSyncPack, useGraphSliderLanes } from "../../🖼️dag-overlays/🟦️.tsx";
 
 /** 🔷 Builds windowInstanceId, sessionRef, labelCanvasRef, containerRef of WasmGraphSurface. */
 export function useWindowInstanceIdState({ scene, onAction, controllerId, surfaceId }: { readonly scene: NodeGraphScene; readonly onAction: (action: ActionDescriptor) => void; readonly controllerId: string; readonly surfaceId: string }) {
@@ -43,13 +43,7 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
     const rect = container.getBoundingClientRect();
     const dpr = globalThis.devicePixelRatio || 1;
     try {
-      paintDagLabelOverlays(session.labelOverlayPaintStateJson(), labelCanvas, rect.width, rect.height, dpr, {
-        hoveredId: session.hoveredNodeId() ?? null,
-        selectedIds: parseDagNodeIdArray(session.selectedNodeIdsJson()),
-        preselect: { ids: [], removedIds: [] },
-        dimmedIds: [],
-        highlightIds: sceneRef.current.highlighted ?? [],
-      });
+      paintDagLabelOverlays(session.labelOverlayPaintStateJson(), labelCanvas, rect.width, rect.height, dpr);
     } catch {}
     setSelectionBounds(parseDagSelectionUnionBoundsScreen(session.selectionUnionBoundsScreenJson()));
     setMarquee(computeDagMarqueeOverlay(session.selectionPreviewPointsJson(), session.selectionPreviewCrossing(), session.selectionPreviewMethod?.() ?? "rectangle"));

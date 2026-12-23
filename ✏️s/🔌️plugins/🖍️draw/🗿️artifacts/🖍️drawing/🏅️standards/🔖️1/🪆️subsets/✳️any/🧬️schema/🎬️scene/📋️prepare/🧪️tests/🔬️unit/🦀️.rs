@@ -66,10 +66,10 @@ fn limits(v:&Value)->DocumentSceneLimits{DocumentSceneLimits{max_nodes:v["maxNod
 fn resolution_limits()->DocumentAlgorithmLimits{DocumentAlgorithmLimits{max_work:10000000,trace:DocumentTraceLimits{max_pixels:100000,max_admitted_pixels:100000,max_source_bytes:100000,max_edges:65536,max_segments:65536,max_retained_segments:65536,max_work:10000000},booleans:DocumentBooleanLimits{tolerance:0.005,epsilon:1e-8,max_depth:32,max_references:256,max_edges:65536,max_parameters:262144,max_atomic_edges:65536,max_segments:65536,max_retained_segments:262144,max_work:10000000}}}
 fn content(v:&DocumentSceneContent)->Value{match v{
  DocumentSceneContent::Path{segments,fill_rule,fill,stroke}=>json!({"kind":"path","segments":segments,"fillRule":fill_rule,"fill":fill,"stroke":stroke}),
- DocumentSceneContent::Image{asset,width,height}=>json!({"kind":"image","asset":asset,"width":width,"height":height}),
+ DocumentSceneContent::Image{asset,width,height,..}=>json!({"kind":"image","asset":asset,"width":width,"height":height}),
  DocumentSceneContent::Group{children,isolation}=>json!({"kind":"group","children":children,"isolation":isolation}),
- DocumentSceneContent::Glyphs{content,x,y,size,font_family,segments,fill_rule,fill,stroke}=>json!({"kind":"text","content":content,"x":x,"y":y,"size":size,"fontFamily":font_family,"fillRule":fill_rule,"fill":fill,"stroke":stroke}),
- DocumentSceneContent::Text{content,x,y,size,font_family,fill_rule,fill,stroke}=>json!({"kind":"text","content":content,"x":x,"y":y,"size":size,"fontFamily":font_family,"fillRule":fill_rule,"fill":fill,"stroke":stroke}),
+ DocumentSceneContent::Glyphs{content,x,y,size,font_family,segments,fill_rule,fill,stroke,..}=>json!({"kind":"text","content":content,"x":x,"y":y,"size":size,"fontFamily":font_family,"fillRule":fill_rule,"fill":fill,"stroke":stroke}),
+ DocumentSceneContent::Text{content,x,y,size,font_family,fill_rule,fill,stroke,..}=>json!({"kind":"text","content":content,"x":x,"y":y,"size":size,"fontFamily":font_family,"fillRule":fill_rule,"fill":fill,"stroke":stroke}),
  DocumentSceneContent::Boolean{operation,children,reference_transform,fill_rule,fill,stroke}=>json!({"kind":"boolean","operation":operation,"children":children,"referenceTransform":reference_transform,"fillRule":fill_rule,"fill":fill,"stroke":stroke}),
  DocumentSceneContent::Trace{source,threshold,simplify_epsilon,fill_rule,fill,stroke}=>json!({"kind":"trace","source":source,"threshold":threshold,"simplifyEpsilon":simplify_epsilon,"fillRule":fill_rule,"fill":fill,"stroke":stroke}),
 }}
@@ -242,7 +242,7 @@ fn mounted_vector_selection_relations_preserve_group_handles_without_unlocking_c
 }
 
 #[test]
-fn mounted_vector_selection_relations_refuse_invalid_unused_addresses_and_capacity(){
+fn mounted_vector_selection_relations_refuse_invalid_unused_addresses(){
  let rows:Vec<Value>=serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🧭️selection/⚠️invalid/🔣️.json")).unwrap();
  for row in rows{let path=serde_json::from_value::<Vec<u16>>(row["sourcePath"].clone());let selected=serde_json::from_value::<Vec<Vec<u16>>>(row["selectedPaths"].clone());let locks=serde_json::from_value::<u32>(row["lockedAncestors"].clone());let admitted=match(path,locks,selected){(Ok(path),Ok(locks),Ok(selected))=>scene_selection_relation(&path,locks,&selected).is_ok(),_=>false};assert!(!admitted,"{}",row["name"]);}
 }
@@ -294,4 +294,39 @@ fn raster_original_turn_batches_units_into_far_fewer_effects_and_clock_reads(){
  caller.bare_turn(grant,|cx|{cx.with_original_work_loan(1,100,|cx|{let before=cx.fuel_remaining();job.advance_original(cx).unwrap();assert!(before-cx.fuel_remaining()<=1);Ok(())})}).unwrap();
  caller.bare_turn(grant,|cx|{cx.restore_clock_stride(semio_framework_job::ClockStride::new());DEADLINE_AT.store(READS.load(Ordering::Relaxed)+4,Ordering::Relaxed);let before=cx.fuel_remaining();job.advance_original(cx).unwrap();let spent=before-cx.fuel_remaining();assert!(spent>0&&spent<limit);assert!(cx.deadline_exceeded());Ok(())}).unwrap();
  DEADLINE_AT.store(u64::MAX,Ordering::Relaxed);job.cancel();caller.bare_turn(grant,|cx|{let before=cx.fuel_remaining();assert!(job.advance_original(cx).is_err());assert_eq!(before,cx.fuel_remaining());Ok(())}).unwrap();close_raster(job);caller.retire_exact();
+}
+
+/// 🔍️ Averaging two by two premultiplied pixels of the larger export.
+fn halved(image:&semio_framework_pixels::RasterImage)->Vec<u8>{
+ let(width,height)=((image.width/2)as usize,(image.height/2)as usize);let mut out=vec![0;width*height*4];
+ for y in 0..height{for x in 0..width{
+  let mut sum=[0.0;4];for(dx,dy)in[(0,0),(1,0),(0,1),(1,1)]{let at=((y*2+dy)*image.width as usize+x*2+dx)*4;let alpha=f64::from(image.pixels[at+3]);for c in 0..3{sum[c]+=f64::from(image.pixels[at+c])*alpha;}sum[3]+=alpha;}
+  let at=(y*width+x)*4;for c in 0..3{out[at+c]=if sum[3]>0.0{(sum[c]/sum[3]).round()as u8}else{0};}out[at+3]=(sum[3]/4.0).round()as u8;
+ }}
+ out
+}
+#[test]
+fn exports_at_other_scales_are_the_same_drawing(){
+ let law:Value=serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔍️scale/🔣️.json")).unwrap();
+ let(width,height)=(law["width"].as_f64().unwrap(),law["height"].as_f64().unwrap());
+ for case in law["cases"].as_array().unwrap(){
+  let doc:DrawingSnapshot=serde_json::from_value(case["document"].clone()).unwrap();
+  let exported=|scale:f64|{
+   let viewport=DocumentSceneViewport{width:(width*scale)as u32,height:(height*scale)as u32,origin:[0.0,0.0],tolerance:0.01,max_pixels:1_000_000,max_source_bytes:100_000};
+   let mut wallet=scene_test_work();let mut job=DocumentRasterJob::new(&doc,limits(&law["limits"]),viewport,resolution_limits()).unwrap();job.set_pixel_scale(scale,scale).unwrap();
+   for _ in 0..2_000_000{if scene_turn!(job,4096,wallet).unwrap().done{break;}}
+   job.result().unwrap().clone()
+  };
+  let(one,two,half)=(exported(1.0),exported(2.0),exported(0.5));
+  assert!(one.pixels.chunks_exact(4).any(|pixel|pixel[3]>0),"{}",case["name"]);
+  for(larger,smaller)in[(&two,&one),(&one,&half)]{
+   let reduced=halved(larger);let mut total=0.0;let mut largest=0.0_f64;
+   for(a,b)in reduced.chunks_exact(4).zip(smaller.pixels.chunks_exact(4)){
+    let mut worst=(f64::from(a[3])-f64::from(b[3])).abs();for c in 0..3{worst=worst.max((f64::from(a[c])*f64::from(a[3])-f64::from(b[c])*f64::from(b[3])).abs()/255.0);}
+    total+=worst;largest=largest.max(worst);
+   }
+   let mean=total/(reduced.len()/4)as f64;
+   assert!(mean<=case["mean"].as_f64().unwrap()&&largest<=case["largest"].as_f64().unwrap(),"{}: mean {mean}, largest {largest}",case["name"]);
+  }
+ }
 }

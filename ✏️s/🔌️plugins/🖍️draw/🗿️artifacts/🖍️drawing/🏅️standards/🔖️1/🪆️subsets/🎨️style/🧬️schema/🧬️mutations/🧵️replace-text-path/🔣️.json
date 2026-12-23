@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🎨️style/🧬️schema/🧬️mutations/🧵️replace-text-path",
+  "semanticKind": "replace-text-path",
+  "displayName": "Replace Text Path",
+  "emoji": "🧵️",
+  "aggregateVariant": "ReplaceTextPath",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "replace-text-path",
+  "binaryTag": 28,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "apply-only",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "text",
+    "binary",
+    "json-schema"
+  ]
+}

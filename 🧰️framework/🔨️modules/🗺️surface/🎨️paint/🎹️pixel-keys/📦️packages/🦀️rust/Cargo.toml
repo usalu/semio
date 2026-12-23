@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-surface-paint-pixel-keys"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Surface paint: key vocabulary, pixel cursor, marquee, announcements and stroke limits of the pixel keyboard"
+
+[package.metadata.semio]
+role = "framework"
+id = "surface-paint-pixel-keys"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-canvas-camera = { path = "../../../../../🖼️canvas/📷️camera/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

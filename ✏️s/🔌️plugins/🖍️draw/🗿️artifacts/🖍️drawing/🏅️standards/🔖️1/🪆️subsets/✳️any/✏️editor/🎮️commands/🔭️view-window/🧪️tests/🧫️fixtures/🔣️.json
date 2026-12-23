@@ -1,0 +1,15 @@
+{
+  "steps": [
+    { "command": "zoomIn", "hasSelection": false, "changed": true, "expected": { "viewport": { "x": 0, "y": 0, "zoom": 1.25 }, "framed": true } },
+    { "command": "zoomOut", "hasSelection": false, "changed": true, "expected": { "viewport": { "x": 0, "y": 0, "zoom": 1 } } },
+    { "command": "fitSelection", "hasSelection": false, "changed": false, "expected": { "fitSequence": 0, "framed": true } },
+    { "command": "fitSelection", "hasSelection": true, "changed": true, "expected": { "fitScope": "selection", "fitSequence": 1, "framed": false } },
+    { "command": "fitDrawing", "hasSelection": false, "changed": true, "expected": { "fitScope": "drawing", "fitSequence": 2, "framed": false } },
+    { "command": "fitArtboard", "hasSelection": false, "changed": true, "expected": { "fitScope": "artboard", "fitSequence": 3 } },
+    { "command": "setGridVisible", "hasSelection": false, "changed": true, "expected": { "gridVisible": true } },
+    { "command": "setGridVisible", "pressed": false, "hasSelection": false, "changed": true, "expected": { "gridVisible": false } },
+    { "command": "setRulersVisible", "hasSelection": false, "changed": true, "expected": { "rulersVisible": true } },
+    { "command": "setGridSpacing", "value": 25, "hasSelection": false, "changed": true, "expected": { "gridSpacing": 25 } }
+  ],
+  "refusedSpacings": [0, 0.5, 100001]
+}

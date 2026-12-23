@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/layout/layout/mutation/set-parent-page-content/schema.json",
   "title": "SetParentPageContent",
+  "x-semio-inverse-rows": { "bounded": 4096 },
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -8,8 +8,10 @@ import type { Fem2dNodePatch } from "../🔺️diff/🟦️.ts";
 import type { Fem2dMaterialPatch } from "../🔺️diff/🟦️.ts";
 /** ⚡️ Fem2d direct-mutation discriminated union — TS mirror of the Rust `Fem2dMutation` dispatch enum. */
 
-import type {FemNode,FemDof,FemElement,FemMaterial,FemSection,FemSupport,FemLoad,FemLoadCase,FemRegion,FemCombinationTerm,FemCombination,FemAnalysisSettings} from "../📸️snapshot/🟦️.ts";
-export type {FemNode,FemDof,FemElement,FemMaterial,FemSection,FemSupport,FemLoad,FemLoadCase,FemRegion,FemCombinationTerm,FemCombination,FemAnalysisSettings} from "../📸️snapshot/🟦️.ts";
+import type { Fem2dAnalysisPatch } from "../🔺️diff/🟦️.ts";
+import type { FemElementOrder, FemSingularityMode, FemMeshSize, FemMeshTarget } from "../📸️snapshot/🟦️.ts";
+import type {FemNode,FemDof,FemElement,FemMaterial,FemSection,FemSupport,FemSupportSpring,FemSupportEdge,FemLoad,FemLoadCase,FemRegion,FemCombinationTerm,FemCombination,FemAnalysisSettings} from "../📸️snapshot/🟦️.ts";
+export type {FemNode,FemDof,FemElement,FemMaterial,FemSection,FemSupport,FemSupportSpring,FemSupportEdge,FemLoad,FemLoadCase,FemRegion,FemCombinationTerm,FemCombination,FemAnalysisSettings} from "../📸️snapshot/🟦️.ts";
 
 /** 🩹️ Changes supplied node fields without replacing concurrent fields. */
 export interface ChangeNode { id: string; patch: Fem2dNodePatch; }
@@ -209,6 +211,45 @@ export interface MoveSelection {
   sx: Binary64;
   sy: Binary64;
 }
+/** ⚙️ Mirrors Rust `ChangeAnalysisSettings`. */
+export interface ChangeAnalysisSettings {
+  patch: Fem2dAnalysisPatch;
+}
+
+/** 🎛️ Mirrors Rust `ChangeMeshSettings`. */
+export interface ChangeMeshSettings {
+  patch: {
+    order?: FemElementOrder;
+    minSize?: number;
+    maxSize?: number;
+    growthRate?: number;
+    minAngle?: number;
+    maxElements?: number;
+    smoothingIterations?: number;
+    size?: number;
+    clearSize?: boolean;
+    singularities?: { mode?: FemSingularityMode; cornerAngle?: number; sizeRatio?: number; pointLoads?: boolean; pointSupports?: boolean; radius?: number; clearRadius?: boolean };
+    adaptive?: { enabled?: boolean; targetError?: number; maxIterations?: number; singularReach?: number; passGrowth?: number };
+  };
+}
+
+/** 🧩️ Mirrors Rust `CreateMeshSize`. */
+export interface CreateMeshSize {
+  meshSize: FemMeshSize;
+  index?: number;
+}
+
+/** 🩹️ Mirrors Rust `ChangeMeshSize`. */
+export interface ChangeMeshSize {
+  id: string;
+  patch: { size?: number; radius?: number; clearRadius?: boolean; target?: FemMeshTarget; pointX?: number; pointY?: number };
+}
+
+/** 🗑️ Mirrors Rust `DeleteMeshSize`. */
+export interface DeleteMeshSize {
+  id: string;
+}
+
 //#endregion 🔖️Mutations
 
 export type Fem2dMutation =
@@ -250,4 +291,9 @@ export type Fem2dMutation =
   | ({ mutation: "changeElement" } & ChangeElement)
   | ({ mutation: "changeLoad" } & ChangeLoad)
   | ({ mutation: "changeCombinationName" } & ChangeCombinationName)
-  | ({ mutation: "changeCombinationTerm" } & ChangeCombinationTerm);
+  | ({ mutation: "changeCombinationTerm" } & ChangeCombinationTerm)
+  | ({ mutation: "changeAnalysisSettings" } & ChangeAnalysisSettings)
+  | ({ mutation: "changeMeshSettings" } & ChangeMeshSettings)
+  | ({ mutation: "createMeshSize" } & CreateMeshSize)
+  | ({ mutation: "changeMeshSize" } & ChangeMeshSize)
+  | ({ mutation: "deleteMeshSize" } & DeleteMeshSize);

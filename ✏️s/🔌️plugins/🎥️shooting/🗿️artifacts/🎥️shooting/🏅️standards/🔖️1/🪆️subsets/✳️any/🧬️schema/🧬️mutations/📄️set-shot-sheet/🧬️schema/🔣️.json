@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/shooting/shooting/mutation/set-shot-sheet/schema.json",
+  "title": "SetShotSheet",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "resolution",
+    "scale"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "setShotSheet"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Shot",
+          "de": "Aufnahme"
+        },
+        "description": {
+          "en": "The shot this mutation addresses.",
+          "de": "Die Aufnahme, die diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "shot"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "resolution": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 2400,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Resolution (dpi)",
+          "de": "Auflösung (dpi)"
+        },
+        "description": {
+          "en": "Null restores the default of 96 dots per inch.",
+          "de": "Null stellt die Vorgabe von 96 Punkten pro Zoll wieder her."
+        },
+        "group": "sheet",
+        "order": 20
+      }
+    },
+    "scale": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 1000000,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Scale 1:n",
+          "de": "Maßstab 1:n"
+        },
+        "description": {
+          "en": "Null removes the drawing scale so the zoom applies.",
+          "de": "Null entfernt den Maßstab, sodass der Zoom gilt."
+        },
+        "group": "sheet",
+        "order": 30
+      }
+    }
+  }
+}

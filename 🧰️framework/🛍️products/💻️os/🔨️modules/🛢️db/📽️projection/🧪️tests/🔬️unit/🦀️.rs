@@ -167,6 +167,7 @@ async fn envelope(document: &str, operation: &str, seq: u64) -> MutationEnvelope
         inverse: protocol::InverseMutation { schema: protocol::SchemaId("test".to_string()), payload: Default::default() },
         timestamp: protocol::HybridLogicalTimestamp::new(1, seq),
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 

@@ -11,6 +11,16 @@ pub mod replace_layer_fill {
     pub mod tests_solid_to_linear_gradient;
 }
 #[path = "."]
+pub mod replace_text_path {
+    #[path = "../../🧬️schema/🧬️mutations/🧵️replace-text-path/🧪️tests/🧵️follows/🦀️.rs"]
+    pub mod tests_text_follows_a_shape;
+}
+#[path = "."]
+pub mod replace_layer_compositing {
+    #[path = "../../🧬️schema/🧬️mutations/✨️replace-layer-compositing/🧪️tests/✨️clips/🦀️.rs"]
+    pub mod tests_clips_a_group;
+}
+#[path = "."]
 pub mod replace_layer_stroke {
     #[path = "../../🧬️schema/🧬️mutations/🖊️replace-layer-stroke/🧪️tests/🖊️adds/🦀️.rs"]
     pub mod tests_adds_a_dashed_stroke;

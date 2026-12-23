@@ -1,7 +1,7 @@
 //! 🧪️ The reusable `wfc-graph` window — projection, ports and the copy contract `wfc3d` depends on.
 
 use semio_framework::InteractiveJobClassification;
-use crate::editor::wfc3d::modes::edit::windows::graph::{commands, definition, graph_records, render, GraphCamera, GraphEdgeView, GraphSlotView, SlotGraphView, WFC_GRAPH_BODY, WFC_GRAPH_PORT_IN, WFC_GRAPH_PORT_OUT, WFC_GRAPH_WINDOW};
+use crate::editor::wfc3d::modes::edit::windows::graph::{commands, definition, graph_records, render, run_caption, status_json, GraphCamera, GraphEdgeView, GraphRun, GraphRunPhase, GraphSlotView, SlotGraphView, WFC_GRAPH_BODY, WFC_GRAPH_PORT_IN, WFC_GRAPH_PORT_OUT, WFC_GRAPH_WINDOW};
 
 /// 🧩️ A local view with no artifact behind it at all — the point of the trait is that this compiles.
 struct TwoSlots;
@@ -42,7 +42,7 @@ fn every_declared_verb_is_interactive() {
 /// 🕸️ One node per slot, one edge per adjacency, one in/out port pair each.
 #[test]
 fn projection_is_one_node_per_slot() {
-    let (nodes, edges) = graph_records(&TwoSlots);
+    let (nodes, edges) = graph_records(&TwoSlots, &GraphRun::default(), semio_ui_locale::Locale::En);
     assert_eq!(nodes.len(), 2);
     assert_eq!(edges.len(), 1);
     assert_eq!(nodes[0].inputs.len(), 1);
@@ -57,5 +57,26 @@ fn projection_is_one_node_per_slot() {
 /// 🖼️ The surface renders non-empty for a real view.
 #[test]
 fn render_produces_a_surface() {
-    render(&TwoSlots, GraphCamera::default(), &["a".into()], semio_ui_locale::Locale::En).expect("the graph window renders");
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    render(&TwoSlots, GraphCamera::default(), &["slot:a".into()], &GraphRun::default(), semio_ui_locale::Locale::En).expect("the graph window renders");
+}
+
+/// 🎬️ Two steps of a run draw two different scenes, and each state is said in words in both languages.
+#[test]
+fn the_scene_changes_between_the_steps_of_a_run() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    use semio_ui_locale::Locale;
+    let open = GraphRun { phase: GraphRunPhase::Solving, open: [("a".to_string(), 3)].into(), ..GraphRun::default() };
+    let decided = GraphRun { phase: GraphRunPhase::Paused, collapsed: [("a".to_string(), "roof".to_string())].into(), active: Some("a".into()), ..GraphRun::default() };
+    let label = |run: &GraphRun, locale| graph_records(&TwoSlots, run, locale).0[0].label.clone().unwrap();
+    assert_eq!(label(&open, Locale::En), "a · Candidates: 3");
+    assert_eq!(label(&decided, Locale::En), "▶ a · Collapsed: roof · just decided");
+    assert_eq!(label(&decided, Locale::De), "▶ a · Festgelegt: roof · gerade entschieden");
+    assert_eq!(graph_records(&TwoSlots, &open, Locale::De).0[1].label.as_deref(), Some("b · 📌 Angeheftet: wall"));
+    assert_eq!(run_caption(&TwoSlots, &open, Locale::En), "Solving · Collapsed: 0 · Pinned: 1 · Slots: 2");
+    assert_eq!(run_caption(&TwoSlots, &decided, Locale::De), "Pausiert · Festgelegt: 1 · Angeheftet: 1 · Slots: 2 · zuletzt: a");
+    assert_eq!(status_json(&open, Locale::En), None);
+    assert!(status_json(&decided, Locale::En).is_some_and(|status| status.contains("computing")));
+    let scene = |run: &GraphRun| format!("{:?}", render(&TwoSlots, GraphCamera::default(), &[], run, Locale::En).expect("renders"));
+    assert_ne!(scene(&open), scene(&decided));
 }

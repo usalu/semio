@@ -6,7 +6,7 @@
 //! `add-layer-asset`/`remove-layer-asset` mutation assumes. `child_slots()` is EMPTY for `assets`: the
 //! `#[child(kind=...)]` derive only recognizes a bare `ArtifactChild<T>`/`Vec<ArtifactChild<T>>` field.
 
-use crate::{RasterAssetChild, RasterLayerNode, RasterOwnedMap, RASTER_DOCUMENT_SCHEMA};
+use crate::{RasterAssetChild, RasterCanvas, RasterGuide, RasterLayerNode, RasterOwnedMap, RASTER_DOCUMENT_SCHEMA};
 use schema::ArtifactSchema;
 
 //#region 🔖️Snapshot
@@ -23,6 +23,11 @@ pub struct RasterSnapshot {
     #[value(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     #[state(artifact)]
+    pub canvas: RasterCanvas,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    pub guides: Vec<RasterGuide>,
+    #[state(artifact)]
     pub layers: Vec<RasterLayerNode>,
     #[state(artifact)]
     #[value(default, skip_serializing_if = "RasterOwnedMap::is_empty")]
@@ -35,7 +40,7 @@ pub struct RasterSnapshot {
 /// POPULATED one aborts the guest on `RasterOwnedMap`'s fail-closed destructor, which refuses every
 /// later dispatch in the whole shell.
 pub fn retire_raster_snapshot(snapshot: RasterSnapshot) {
-    let RasterSnapshot { schema: _, id: _, title: _, layers, mut assets } = snapshot;
+    let RasterSnapshot { schema: _, id: _, title: _, canvas: _, guides: _, layers, mut assets } = snapshot;
     crate::retire_raster_layers(layers);
     assets.retire();
 }
@@ -44,7 +49,7 @@ pub fn retire_raster_snapshot(snapshot: RasterSnapshot) {
 /// two owned roots, reached by `RasterDiff::retire_cold` and by every half-built candidate an
 /// `apply` abandons on a rejection.
 pub fn retire_raster_artifact(artifact: crate::RasterArtifact) {
-    let crate::RasterArtifact { schema: _, id: _, title: _, layers, mut assets } = artifact;
+    let crate::RasterArtifact { schema: _, id: _, title: _, canvas: _, guides: _, layers, mut assets } = artifact;
     crate::retire_raster_layers(layers);
     assets.retire();
 }
@@ -59,7 +64,7 @@ pub fn retire_raster_artifact(artifact: crate::RasterArtifact) {
 //#region 🔖️Defaults
 impl Default for RasterSnapshot {
     fn default() -> Self {
-        Self { schema: RASTER_DOCUMENT_SCHEMA.into(), id: String::new(), title: None, layers: Vec::new(), assets: RasterOwnedMap::new() }
+        Self { schema: RASTER_DOCUMENT_SCHEMA.into(), id: String::new(), title: None, canvas: RasterCanvas::default(), guides: Vec::new(), layers: Vec::new(), assets: RasterOwnedMap::new() }
     }
 }
 //#endregion 🔖️Defaults

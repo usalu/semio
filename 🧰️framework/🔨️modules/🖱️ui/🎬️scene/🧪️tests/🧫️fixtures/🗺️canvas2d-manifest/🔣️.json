@@ -1,0 +1,7 @@
+{
+  "comment": "A host assembling manifest pictures. Each case loads `perBatch` chunks at a time in the order given by `stride` (late arrivals), then changes one record and evicts one chunk.",
+  "recordsPerChunk": 64,
+  "perBatch": 8,
+  "stride": 7,
+  "layers": [1024, 10000, 50000]
+}

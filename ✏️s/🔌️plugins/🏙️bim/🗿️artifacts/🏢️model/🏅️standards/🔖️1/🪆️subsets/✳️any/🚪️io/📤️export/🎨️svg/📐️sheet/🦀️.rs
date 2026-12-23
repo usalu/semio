@@ -57,7 +57,7 @@ fn rank(kind: ViewKind) -> u8 {
 
 /// 📐️ The layout of the views of `snapshot` that have a drawing: plans highest level first, then ceiling plans, sections and elevations, each by name and id.
 pub fn layout(snapshot: &ModelSnapshot, drawings: &BTreeMap<String, ViewLinework>) -> Layout {
-    let level = |id: &str| snapshot.views[id].storey.as_deref().and_then(|storey| snapshot.storeys.get(storey)).map_or(0, |storey| storey.level);
+    let level = |id: &str| semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, &snapshot.views[id]).storey.and_then(|storey| snapshot.storeys.get(&storey)).map_or(0, |storey| storey.level);
     let mut order: Vec<(&String, &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::View)> = snapshot.views.iter().filter(|(id, view)| is_drawn(view.kind) && drawings.contains_key(*id)).collect();
     order.sort_by(|a, b| (&a.1.building, rank(a.1.kind), std::cmp::Reverse(level(a.0)), &a.1.name, a.0).cmp(&(&b.1.building, rank(b.1.kind), std::cmp::Reverse(level(b.0)), &b.1.name, b.0)));
     let (mut slots, mut y, mut widest) = (Vec::new(), MARGIN, 0.0_f64);
@@ -66,7 +66,7 @@ pub fn layout(snapshot: &ModelSnapshot, drawings: &BTreeMap<String, ViewLinework
         let mm = mm_per_metre(view.scale);
         let (width, height) = ((bounds.max_x - bounds.min_x) * mm + 2.0 * PADDING, (bounds.max_y - bounds.min_y) * mm + 2.0 * PADDING + TITLE_BAND);
         let frame = Frame { min_x: bounds.min_x, max_y: bounds.max_y, left: PADDING, top: TITLE_BAND + PADDING, mm };
-        slots.push(Slot { view: id.clone(), building: view.building.clone(), name: view.name.clone(), kind: view.kind, storey: view.storey.clone(), scale: view.scale, x: MARGIN, y, width, height, frame });
+        slots.push(Slot { view: id.clone(), building: view.building.clone(), name: view.name.clone(), kind: view.kind, storey: semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view).storey, scale: view.scale, x: MARGIN, y, width, height, frame });
         y += height + GAP;
         widest = widest.max(width);
     }

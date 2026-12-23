@@ -76,6 +76,12 @@ type WfcPinnedCell2d {
   tileId: String!
 }
 
+type WfcRestrictedCell2d {
+  x: Int!
+  y: Int!
+  tileIds: [String!]!
+}
+
 type WfcCell2d {
   x: Int!
   y: Int!
@@ -121,4 +127,5 @@ type Grid2dSnapshot {
   rules: [WfcAdjacencyRule2d!]!
   pinned: [WfcPinnedCell2d!]!
   masked: [WfcCell2d!]!
+  restricted: [WfcRestrictedCell2d!]!
 }

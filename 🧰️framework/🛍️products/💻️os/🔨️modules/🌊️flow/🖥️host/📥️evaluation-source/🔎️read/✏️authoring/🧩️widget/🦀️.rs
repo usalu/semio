@@ -38,7 +38,7 @@ impl WidgetWork{
    WidgetDescriptor::Neuron{neuron_kind,..}=>if aux{None}else{Some(neuron_kind)},
    WidgetDescriptor::InputSlider{label,..}=>if aux{None}else{Some(label)},
    WidgetDescriptor::InputNote{text,..}=>if aux{None}else{Some(text.as_deref().unwrap_or(""))},
-   WidgetDescriptor::OutputAction{action,..}=>if aux{None}else{Some(if action.is_empty(){"log"}else{action})},
+   WidgetDescriptor::OutputAction{action,..}=>if aux{None}else{Some(if action.is_empty(){"evaluate"}else{action})},
    WidgetDescriptor::OutputExport{format,..}=>if aux{None}else{Some(if format.is_empty(){"svg"}else{format})},
    WidgetDescriptor::Variable{name,schema,..}=>Some(if aux{schema.as_deref().filter(|text|!text.trim().is_empty()).unwrap_or("dictionary")}else{name.as_deref().filter(|text|!text.trim().is_empty()).unwrap_or("value")}),
    _=>None,

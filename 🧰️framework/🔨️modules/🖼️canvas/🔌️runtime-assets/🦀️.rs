@@ -14,10 +14,54 @@
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
-use std::{fs, io, path::Path};
+use std::{fs, io, path::Path, path::PathBuf};
 
 pub use compiler::world::{FontRole, FontSet};
 use compiler::CompilerFonts;
+
+// #region 🔖️EmojiOutline
+/// 😀️ The monochrome outline emoji face behind the colour face. It is not one of the [`RuntimeAsset`]s an install needs: a
+/// host that reads files reads it from this place on the first cluster the colour face lacks, a browser host hands it to
+/// [`install_emoji_outline_face`].
+pub const EMOJI_OUTLINE_DIRECTORY: &str = "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🌐️complete/📖️regular";
+pub const EMOJI_OUTLINE_FILE: &str = "🔤️outline.ttf";
+pub const EMOJI_OUTLINE_CHANNEL: &str = "emoji-fallback";
+
+static EMOJI_OUTLINE_PATH: OnceLock<PathBuf> = OnceLock::new();
+static EMOJI_OUTLINE_READ: OnceLock<()> = OnceLock::new();
+
+/// 📩️ Attaches the outline emoji face to the installed compiler fonts; `false` before the fonts are installed or when the
+/// bytes are no face. The buffer lives for the process.
+pub fn install_emoji_outline_face(face: Vec<u8>) -> bool {
+    compiler_fonts().is_some_and(|fonts| fonts.has_emoji_outline() || fonts.attach_emoji_outline(Box::leak(face.into_boxed_slice())))
+}
+
+/// 🔤️ The installed compiler fonts, ready to draw the emoji `text`: the outline face is read once, the first time the colour
+/// face lacks a cluster.
+pub fn emoji_compiler_fonts(text: &str) -> Option<&'static CompilerFonts<'static>> {
+    let fonts = compiler_fonts()?;
+    if !fonts.has_emoji_outline() && !fonts.colour_emoji_covers(text) {
+        if let Some(path) = EMOJI_OUTLINE_PATH.get() {
+            if EMOJI_OUTLINE_READ.set(()).is_ok() {
+                match read_leaked(path) {
+                    Ok(face) => {
+                        fonts.attach_emoji_outline(face);
+                    }
+                    Err(error) => eprintln!("[ERROR] outline emoji face: {error}"),
+                }
+            }
+        }
+    }
+    Some(fonts)
+}
+
+/// 🌐️ The browser door for the outline emoji face, called after `semioSetRuntimeAssets`.
+#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+#[wasm_bindgen::prelude::wasm_bindgen(js_name = semioSetEmojiOutlineFace)]
+pub fn semio_set_emoji_outline_face(face: Vec<u8>) -> bool {
+    install_emoji_outline_face(face)
+}
+// #endregion 🔖️EmojiOutline
 
 // #region 🏷️IconAssets
 /// 🏷️ One runtime asset: a compiler font, the map-label face or the icon pack.
@@ -107,12 +151,14 @@ impl RuntimeAssets<'static> {
     /// 🏠️ Reads every asset from `<root>/<repository_directory>/<file_name>` and leaks the buffers, so the set lives
     /// for the process. Call it once per process.
     pub fn from_root(root: &Path) -> io::Result<Self> {
+        let _ = EMOJI_OUTLINE_PATH.set(root.join(EMOJI_OUTLINE_DIRECTORY).join(EMOJI_OUTLINE_FILE));
         Self::try_from_loader(|asset| read_leaked(&root.join(asset.repository_directory()).join(asset.file_name())))
     }
 
     /// 📁️ Reads every asset from a staged runtime asset folder, `<root>/<channel>/<file_name>` (what `stage-runtime-assets` writes
     /// and a packaged install ships next to its executable), and leaks the buffers. Call it once per process.
     pub fn from_staged_root(root: &Path) -> io::Result<Self> {
+        let _ = EMOJI_OUTLINE_PATH.set(root.join(EMOJI_OUTLINE_CHANNEL).join(EMOJI_OUTLINE_FILE));
         Self::try_from_loader(|asset| read_leaked(&root.join(asset.channel()).join(asset.file_name())))
     }
 }

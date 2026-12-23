@@ -1,0 +1,21 @@
+[
+ ["mode.2points"],
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [4, 0, 0]],
+ ["back"],
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [4, 0, 0]],
+ {"event": "type", "value": 5},
+ ["confirm"],
+ ["pointer.move", [2, 0.15, 0]],
+ {"event": "key", "key": "s"},
+ ["set.thickness", 0.2],
+ ["confirm"],
+ ["set.height", 3],
+ ["back"],
+ ["confirm"],
+ ["confirm"],
+ {"event": "key", "key": "p"},
+ {"event": "type", "value": 0.6},
+ ["confirm"]
+]

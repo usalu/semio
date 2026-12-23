@@ -584,6 +584,20 @@ async fn a_height_typed_while_a_wall_is_drawn_is_the_height_of_the_walls_that_fo
 }
 //#endregion 🔖️Held
 
+#[semio_framework_async_macros::async_test]
+async fn a_corner_of_a_triangle_is_not_removed_and_the_author_is_told() {
+    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::CORNER_MINIMUM;
+    let mut rig = Rig::plan("select", room());
+    let boundary = [[30.0, 30.0], [34.0, 30.0], [32.0, 33.0]].iter().map(|at| Vertex { point: point2(*at), bulge: 0.0 }).collect();
+    let placed = ModelMutation::SetSlabBoundary(semio_s_artifact_bim_model_mut_any_5::standards::v1::subsets::any::schema::mutations::set_slab_boundary::SetSlabBoundary { id: "slab-1".into(), boundary, holes: Vec::new() });
+    rig.snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&rig.snapshot, &placed).expect("the triangle applies");
+    rig.selected = vec!["slab-1".into()];
+    let ctrl = Modifiers { shift: false, ctrl: true, alt: false, meta: false };
+    rig.send(ToolEvent::Down(rig.pointer(30.0, 30.0, ctrl)));
+    let step = rig.send(ToolEvent::Up(rig.pointer(30.0, 30.0, ctrl)));
+    assert!(step.mutations.is_empty() && step.refused == Some(CORNER_MINIMUM));
+}
+
 //#region 🔖️Tab
 const TAB: &str = include_str!("../🔁️tab/🔣️.json");
 
@@ -621,3 +635,183 @@ async fn escape_with_nothing_in_progress_deselects_so_that_tab_has_no_target_lef
 }
 //#endregion 🔖️Tab
 
+#[semio_framework_async_macros::async_test]
+async fn picking_a_group_member_follows_the_group_table() {
+    let table: serde_json::Value = serde_json::from_str(include_str!("../👪️groups/🔣️.json")).expect("the group table");
+    let strings = |value: &serde_json::Value| value.as_array().expect("a list").iter().map(|item| item.as_str().expect("text").to_string()).collect::<Vec<_>>();
+    for case in table["cases"].as_array().expect("cases") {
+        let mut snapshot = room();
+        let group = &table["group"];
+        snapshot.groups.cold_insert(group["id"].as_str().expect("id").into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Group { name: group["name"].as_str().expect("name").into(), members: strings(&group["members"]) });
+        let mut rig = Rig::plan("select", snapshot);
+        for step in case["steps"].as_array().expect("steps") {
+            let at = |index: usize| step["at"][index].as_f64().expect("a coordinate");
+            let answers = match step["do"].as_str().expect("an action") {
+                "click" => vec![rig.down(at(0), at(1)), rig.up(at(0), at(1))],
+                "double" => vec![rig.double(at(0), at(1))],
+                "context" => vec![rig.context(at(0), at(1))],
+                _ => vec![rig.escape()],
+            };
+            for pick in answers.into_iter().filter_map(|answer| answer.pick) {
+                let mut ids: Vec<String> = pick.targets.into_iter().map(|(_, id)| id).collect();
+                ids.sort();
+                rig.selected = ids;
+            }
+        }
+        assert_eq!((rig.selected.clone(), rig.entered.clone()), (strings(&case["selected"]), case["entered"].as_str().expect("entered").to_string()), "{}", case["name"]);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_selection_is_read_through_its_groups_as_the_group_table_says() {
+    let table: serde_json::Value = serde_json::from_str(include_str!("../👪️groups/🔣️.json")).expect("the group table");
+    let strings = |value: &serde_json::Value| value.as_array().expect("a list").iter().map(|item| item.as_str().expect("text").to_string()).collect::<Vec<_>>();
+    let mut snapshot = room();
+    let group = &table["group"];
+    snapshot.groups.cold_insert(group["id"].as_str().expect("id").into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Group { name: group["name"].as_str().expect("name").into(), members: strings(&group["members"]) });
+    for case in table["reads"].as_array().expect("reads") {
+        let found = semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::grouped(&snapshot, &strings(&case["selected"]), case["entered"].as_str().expect("entered"));
+        assert_eq!(found, strings(&case["expected"]), "{}", case["name"]);
+    }
+}
+
+//#region 🔖️Keys
+const KEYS: &str = include_str!("../🎚️keys/🔣️.json");
+
+#[semio_framework_async_macros::async_test]
+async fn escape_takes_one_level_back_at_a_time_as_the_key_table_says() {
+    let table: serde_json::Value = serde_json::from_str(KEYS).expect("the key table");
+    let strings = |value: &serde_json::Value| value.as_array().expect("a list").iter().map(|item| item.as_str().expect("text").to_string()).collect::<Vec<_>>();
+    for case in table["cases"].as_array().expect("cases") {
+        let mut snapshot = room();
+        let group = &table["group"];
+        snapshot.groups.cold_insert(group["id"].as_str().expect("id").into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Group { name: group["name"].as_str().expect("name").into(), members: strings(&group["members"]) });
+        let mut rig = Rig::plan(case["utility"].as_str().expect("utility"), snapshot);
+        rig.entered = case["entered"].as_str().expect("entered").to_string();
+        rig.selected = strings(&case["selected"]);
+        for (index, step) in case["steps"].as_array().expect("steps").iter().enumerate() {
+            let at = |axis: usize| step["at"][axis].as_f64().expect("a coordinate");
+            let answer = match step["do"].as_str().expect("an action") {
+                "down" => rig.down(at(0), at(1)),
+                "up" => rig.up(at(0), at(1)),
+                "move" => rig.mv(at(0), at(1)),
+                "type" => rig.typed(step["line"].as_str().expect("line")),
+                _ => rig.escape(),
+            };
+            if let Some(pick) = answer.pick.as_ref() {
+                let mut ids: Vec<String> = pick.targets.iter().map(|(_, id)| id.clone()).collect();
+                ids.sort();
+                rig.selected = ids;
+            }
+            if step["do"] == "escape" {
+                let label = format!("{} step {index}", case["name"]);
+                assert!(answer.mutations.is_empty(), "{label}");
+                assert_eq!(rig.preview.running, step["busy"].as_bool().expect("busy"), "{label}");
+                assert_eq!(rig.entered, step["entered"].as_str().expect("entered"), "{label}");
+                assert_eq!(rig.selected, strings(&step["selected"]), "{label}");
+                assert_eq!(answer.arm.as_deref().unwrap_or(""), step["armed"].as_str().expect("armed"), "{label}");
+            }
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_height_typed_while_a_storey_top_is_dragged_in_a_section_sets_the_storey() {
+    let mut rig = Rig::on("select", room(), Surface::Section { start: [0.0, 0.0], end: [8.0, 0.0] });
+    rig.down(4.0, 3.0);
+    let step = rig.typed("3.4");
+    let ModelMutation::SetStoreyHeight(set) = only_mutation(&step) else { panic!("a set-storey-height") };
+    assert_eq!((set.id.as_str(), set.height), ("st-ground", 3.4));
+    assert!(rig.up(4.0, 3.0).mutations.is_empty(), "the release after a typed value writes nothing more");
+}
+//#endregion 🔖️Keys
+
+//#region 🔖️Text
+const TEXT: &str = include_str!("../🔤️text/🔣️.json");
+
+#[semio_framework_async_macros::async_test]
+async fn a_text_is_edited_where_it_stands_as_the_text_table_says() {
+    use semio_s_artifact_bim_model_coordination::editor::bim::gestures::text;
+    let table: serde_json::Value = serde_json::from_str(TEXT).expect("the text table");
+    for case in table["cases"].as_array().expect("cases") {
+        let mut rig = Rig::plan("text-note", room());
+        let at = |value: &serde_json::Value| [value[0].as_f64().expect("x"), value[1].as_f64().expect("y")];
+        let [x, y] = at(&table["note"]["position"]);
+        rig.click(x, y);
+        let id = rig.snapshot.text_notes.keys().next().cloned().expect("a note");
+        let written = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&rig.snapshot, &ModelMutation::SetTextNote(semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_text_note::SetTextNote { id: id.clone(), position: None, text: Some(table["note"]["text"].as_str().expect("text").into()), rotation: None, style: None })).expect("the text applies");
+        let mut rig = Rig::plan("select", written);
+        let [x, y] = at(&case["at"]);
+        let step = rig.double(x, y);
+        assert_eq!(step.edit.is_some(), case["open"].as_bool().expect("open"), "{case}");
+        if let (Some(edit), Some(line)) = (step.edit, case["typed"].as_str()) {
+            assert_eq!(edit.element, id, "{case}");
+            if let Some(mutation) = text::commit(&rig.snapshot, &edit.element, line).expect("a note takes text") {
+                rig.snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&rig.snapshot, &mutation).expect("it applies");
+            }
+        }
+        assert_eq!(rig.snapshot.text_notes[&id].text, case["text"].as_str().expect("text"), "{case}");
+    }
+}
+//#endregion 🔖️Text
+
+
+/// 🪓️ [`room`] seen through a section that runs west to east across it, two metres north of the south wall, looking north.
+fn sectioned() -> Rig {
+    let mut snapshot = room();
+    let plane = semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewPlane { start: Point2 { x: -1.0, y: 2.0 }, end: Point2 { x: 9.0, y: 2.0 } };
+    let building = snapshot.storeys["st-ground"].building.clone();
+    snapshot.views.cold_insert("v-across".into(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::View::through(&building, "Across", semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Section, plane));
+    let mut rig = Rig::on("select", snapshot, Surface::Section { start: [-1.0, 2.0], end: [9.0, 2.0] });
+    rig.on_view = Some("v-across".into());
+    rig
+}
+
+fn picked(step: &Step) -> Vec<&str> {
+    step.pick.iter().flat_map(|pick| pick.targets.iter().map(|(_, id)| id.as_str())).collect()
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_press_in_a_section_picks_the_element_of_the_drawing() {
+    let mut rig = sectioned();
+    assert_eq!(picked(&rig.context(9.0, 1.5)), ["w-east"], "a context menu picks what a click picks");
+    assert_eq!(picked(&rig.down(9.0, 1.5)), ["w-east"], "the wall the plane cuts");
+    rig.up(9.0, 1.5);
+    rig.hidden = vec!["w-east".into()];
+    assert!(!picked(&rig.down(9.0, 1.5)).contains(&"w-east"), "a hidden wall is not picked");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_selection_box_in_a_section_takes_what_it_surrounds_or_touches() {
+    let mut rig = sectioned();
+    rig.down(8.5, 4.0);
+    rig.mv(9.5, -1.0);
+    assert!(picked(&rig.up(9.5, -1.0)).contains(&"w-east"), "left to right takes what lies inside");
+    let mut rig = sectioned();
+    rig.down(9.05, 4.0);
+    rig.mv(8.95, 1.0);
+    assert!(picked(&rig.up(8.95, 1.0)).contains(&"w-east"), "right to left takes what it touches");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_click_on_a_storey_top_without_a_drag_picks_what_lies_there() {
+    let mut rig = sectioned();
+    rig.down(9.0, 2.99);
+    let step = rig.up(9.0, 2.99);
+    assert!(step.mutations.is_empty(), "the storey keeps its height");
+    assert_eq!(picked(&step), ["w-east"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn an_idle_pointer_outlines_what_a_click_would_pick() {
+    for mut rig in [sectioned(), Rig::plan("select", room())] {
+        let at = if rig.on_view.is_some() { (9.0, 1.5) } else { (8.0, 2.0) };
+        rig.mv(at.0, at.1);
+        assert!(rig.shows(Shape::Path), "the element under the pointer is outlined");
+        rig.mv(40.0, 40.0);
+        assert!(!rig.shows(Shape::Path), "nothing under the pointer, nothing outlined");
+        rig.selected = vec!["w-east".into()];
+        rig.mv(at.0, at.1);
+        assert!(!rig.shows(Shape::Path), "a selected element is lit already");
+    }
+}

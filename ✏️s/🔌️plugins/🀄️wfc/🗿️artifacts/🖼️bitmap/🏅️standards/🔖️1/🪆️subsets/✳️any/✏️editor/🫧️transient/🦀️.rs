@@ -15,6 +15,8 @@
 pub struct BitmapTransient {
     /// 🖼️ Base64 palette indices of the last solved output, row-major. `None` until a solve ran.
     pub output_pixels: Option<String>,
+    /// 🎭️ Base64 mask of the pixels `output_pixels` decides, one byte per pixel; `None` decides them all.
+    pub output_decided: Option<String>,
     /// 🩺 Whether the last solve ended in a contradiction rather than a complete assignment.
     pub contradiction: bool,
     /// 📐️ The output extent the cached pixels were solved for, so a render never reshapes a stale
@@ -82,19 +84,20 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Bitma
 #[value(rename_all = "camelCase", default)]
 pub struct BitmapTransientDiff {
     pub output_pixels: Option<Option<String>>,
+    pub output_decided: Option<Option<String>>,
     pub contradiction: Option<bool>,
     pub output_width: Option<u32>,
     pub output_height: Option<u32>,
     pub source_revision: Option<String>,
 }
 
-protocol::retained_row_patch!(pub retained_fields for BitmapTransientDiff => BitmapTransient { output_pixels: Option<String>, contradiction: bool, output_width: u32, output_height: u32, source_revision: String });
-protocol::retained_empty_option_patch!(BitmapTransientDiff { output_pixels, contradiction, output_width, output_height, source_revision });
+protocol::retained_row_patch!(pub retained_fields for BitmapTransientDiff => BitmapTransient { output_pixels: Option<String>, output_decided: Option<String>, contradiction: bool, output_width: u32, output_height: u32, source_revision: String });
+protocol::retained_empty_option_patch!(BitmapTransientDiff { output_pixels, output_decided, contradiction, output_width, output_height, source_revision });
 protocol::retained_patch_diff!(BitmapTransientDiff => BitmapTransient);
 
 impl protocol::DiffAlgebra<BitmapTransient> for BitmapTransientDiff {
     fn is_empty(&self) -> bool {
-        self.output_pixels.is_none() && self.contradiction.is_none() && self.output_width.is_none() && self.output_height.is_none() && self.source_revision.is_none()
+        self.output_pixels.is_none() && self.output_decided.is_none() && self.contradiction.is_none() && self.output_width.is_none() && self.output_height.is_none() && self.source_revision.is_none()
     }
 }
 
@@ -102,6 +105,7 @@ impl protocol::ColdDiffAlgebra<BitmapTransient> for BitmapTransientDiff {
     fn inverse(&self, base: &BitmapTransient) -> Self {
         Self {
             output_pixels: self.output_pixels.as_ref().map(|_| base.output_pixels.clone()),
+            output_decided: self.output_decided.as_ref().map(|_| base.output_decided.clone()),
             contradiction: self.contradiction.as_ref().map(|_| base.contradiction.clone()),
             output_width: self.output_width.as_ref().map(|_| base.output_width.clone()),
             output_height: self.output_height.as_ref().map(|_| base.output_height.clone()),
@@ -114,6 +118,9 @@ impl protocol::MutationDiff<BitmapTransient> for BitmapTransientDiff {}
 
 impl protocol::ColdMutationDiff<BitmapTransient> for BitmapTransientDiff {
     fn absorb(&mut self, later: Self) {
+        if later.output_decided.is_some() {
+            self.output_decided = later.output_decided;
+        }
         if later.output_pixels.is_some() {
             self.output_pixels = later.output_pixels;
         }
@@ -132,6 +139,9 @@ impl protocol::ColdMutationDiff<BitmapTransient> for BitmapTransientDiff {
     fn apply(&self, unpublished: &mut BitmapTransient, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
         let base = &*unpublished;
         let mut next = base.clone();
+        if let Some(value) = &self.output_decided {
+            next.output_decided.clone_from(value);
+        }
         if let Some(value) = &self.output_pixels {
             next.output_pixels.clone_from(value);
         }

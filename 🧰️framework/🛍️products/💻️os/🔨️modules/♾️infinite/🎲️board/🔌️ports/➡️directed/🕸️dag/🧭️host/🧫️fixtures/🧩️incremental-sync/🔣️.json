@@ -1,0 +1,11 @@
+{
+  "random": { "seed": 2463534242, "sequences": 8, "edits": 60, "nodes": 24 },
+  "grid": { "nodes": 2000, "rows": 40, "columnStep": 260, "rowStep": 140 },
+  "work": {
+    "move": { "engineNodes": 1, "engineEdges": 0, "filings": 3 },
+    "slide": { "engineNodes": 0, "engineEdges": 0, "filings": 0 },
+    "insert": { "engineNodes": 1, "engineEdges": 0, "filings": 1 },
+    "delete": { "engineNodes": 1, "engineEdges": 2, "filings": 0 },
+    "connect": { "engineNodes": 0, "engineEdges": 1, "filings": 1 }
+  }
+}

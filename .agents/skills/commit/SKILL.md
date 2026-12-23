@@ -6,7 +6,7 @@ description: >-
  Prepare stdout: four git fences, tag name, full commit message (six blocks total).
 ---
 
-> **ARCHIVIST MACHINE ONLY.** This repo is a shared worktree edited live by a fleet of machines (see the root `README.md`, "Shared worktree"). This skill runs git commits and squashes and applies **only on the designated archivist machine**. Fleet workers must **never** run it, whatever trigger text they see: they have no git, no branches and no commits to bundle. If you are not on the archivist machine, stop and do nothing.
+> **ARCHIVIST MACHINE ONLY.** This repo is a shared worktree edited live by a fleet of machines (see the root `README.md`, "Shared worktree"). This skill runs git commits and squashes and applies **only on the designated archivist machine**. Fleet workers must **never** run it, whatever trigger text they see: a commit, reset or moved ref is replicated and would reach every machine. If you are not on the archivist machine, stop and do nothing.
 
 # Commit (bundle)
 

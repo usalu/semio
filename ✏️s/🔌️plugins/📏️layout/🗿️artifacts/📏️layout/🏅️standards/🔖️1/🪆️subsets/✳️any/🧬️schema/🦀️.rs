@@ -199,7 +199,7 @@ impl ResolvedFrameRef<'_> {
         }
         if let Some(bounds) = self.planned {
             match &mut frame {
-                Frame::Rect { bounds: target, .. } | Frame::Text { bounds: target, .. } | Frame::Image { bounds: target, .. } => *target = bounds.clone(),
+                Frame::Rect { bounds: target, .. } | Frame::Text { bounds: target, .. } | Frame::Image { bounds: target, .. } | Frame::Card { bounds: target, .. } => *target = bounds.clone(),
             }
         }
         ResolvedFrame { parent: self.parent, frame_index: self.frame_index, frame, inherited: self.inherited }
@@ -216,11 +216,11 @@ impl ResolvedFrame {
 pub fn apply_page_override(frame: &mut crate::Frame, page_override: &crate::PageOverride) {
     if let Some(bounds) = &page_override.bounds {
         match frame {
-            crate::Frame::Rect { bounds: target, .. } | crate::Frame::Text { bounds: target, .. } | crate::Frame::Image { bounds: target, .. } => *target = bounds.clone(),
+            crate::Frame::Rect { bounds: target, .. } | crate::Frame::Text { bounds: target, .. } | crate::Frame::Image { bounds: target, .. } | crate::Frame::Card { bounds: target, .. } => *target = bounds.clone(),
         }
     }
     match frame {
-        crate::Frame::Rect { visible, locked, .. } | crate::Frame::Text { visible, locked, .. } | crate::Frame::Image { visible, locked, .. } => {
+        crate::Frame::Rect { visible, locked, .. } | crate::Frame::Text { visible, locked, .. } | crate::Frame::Image { visible, locked, .. } | crate::Frame::Card { visible, locked, .. } => {
             if page_override.visible.is_some() {
                 *visible = page_override.visible;
             }
@@ -567,18 +567,40 @@ pub enum Frame {
         #[dsl(refs = "link")]
         link_id: String,
     },
+    #[cfg_attr(any(test, feature = "testkit"), serde(rename = "card"))]
+    #[value(rename = "card")]
+    Card {
+        #[dsl(defines = "frame")]
+        id: String,
+        #[cfg_attr(any(test, feature = "testkit"), serde(rename = "layerId"))]
+        #[value(rename = "layerId")]
+        #[dsl(refs = "layer")]
+        layer_id: String,
+        #[dsl(block)]
+        bounds: LayoutBounds,
+        locked: Option<bool>,
+        visible: Option<bool>,
+        #[cfg_attr(any(test, feature = "testkit"), serde(rename = "cardKind"))]
+        #[value(rename = "cardKind")]
+        card_kind: String,
+        content: String,
+        #[cfg_attr(any(test, feature = "testkit"), serde(rename = "linkId"))]
+        #[value(rename = "linkId")]
+        #[dsl(refs = "link")]
+        link_id: Option<String>,
+    },
 }
 
 impl Frame {
     pub fn id(&self) -> &str {
         match self {
-            Frame::Rect { id, .. } | Frame::Text { id, .. } | Frame::Image { id, .. } => id,
+            Frame::Rect { id, .. } | Frame::Text { id, .. } | Frame::Image { id, .. } | Frame::Card { id, .. } => id,
         }
     }
 
     pub fn bounds(&self) -> &LayoutBounds {
         match self {
-            Frame::Rect { bounds, .. } | Frame::Text { bounds, .. } | Frame::Image { bounds, .. } => bounds,
+            Frame::Rect { bounds, .. } | Frame::Text { bounds, .. } | Frame::Image { bounds, .. } | Frame::Card { bounds, .. } => bounds,
         }
     }
 
@@ -587,24 +609,34 @@ impl Frame {
             Frame::Rect { .. } => "rect",
             Frame::Text { .. } => "text",
             Frame::Image { .. } => "image",
+            Frame::Card { .. } => "card",
         }
     }
 
     pub fn visible(&self) -> bool {
         match self {
-            Frame::Rect { visible, .. } | Frame::Text { visible, .. } | Frame::Image { visible, .. } => visible.unwrap_or(true),
+            Frame::Rect { visible, .. } | Frame::Text { visible, .. } | Frame::Image { visible, .. } | Frame::Card { visible, .. } => visible.unwrap_or(true),
         }
     }
 
     pub fn locked(&self) -> bool {
         match self {
-            Frame::Rect { locked, .. } | Frame::Text { locked, .. } | Frame::Image { locked, .. } => locked.unwrap_or(false),
+            Frame::Rect { locked, .. } | Frame::Text { locked, .. } | Frame::Image { locked, .. } | Frame::Card { locked, .. } => locked.unwrap_or(false),
         }
     }
 
     pub fn layer_id(&self) -> &str {
         match self {
-            Frame::Rect { layer_id, .. } | Frame::Text { layer_id, .. } | Frame::Image { layer_id, .. } => layer_id,
+            Frame::Rect { layer_id, .. } | Frame::Text { layer_id, .. } | Frame::Image { layer_id, .. } | Frame::Card { layer_id, .. } => layer_id,
+        }
+    }
+
+    /// 🔗️ The asset link an image or card frame draws.
+    pub fn link_id(&self) -> Option<&str> {
+        match self {
+            Frame::Image { link_id, .. } => Some(link_id),
+            Frame::Card { link_id, .. } => link_id.as_deref(),
+            Frame::Rect { .. } | Frame::Text { .. } => None,
         }
     }
 }
@@ -1001,7 +1033,7 @@ pub fn frame_in_layer(frame: &Frame, layer_id: &str) -> Frame {
 
 pub fn set_frame_layer(frame: &mut Frame, layer_id: &str) {
     match frame {
-        Frame::Rect { layer_id: slot, .. } | Frame::Text { layer_id: slot, .. } | Frame::Image { layer_id: slot, .. } => *slot = layer_id.to_string(),
+        Frame::Rect { layer_id: slot, .. } | Frame::Text { layer_id: slot, .. } | Frame::Image { layer_id: slot, .. } | Frame::Card { layer_id: slot, .. } => *slot = layer_id.to_string(),
     }
 }
 

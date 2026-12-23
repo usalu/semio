@@ -31,6 +31,18 @@ mod task_manager_and_route;
 use task_manager_and_route::shell_chrome_task_manager_and_route;
 pub use task_manager_and_route::{shell_chrome_format, shell_save_failure_text};
 
+/// 🌳️ The shell action that lays out the selected nodes of a window's flow graph (argument `windowId`).
+pub const NODE_GRAPH_TIDY_ACTION_ID: &str = "framework.nodeGraph.tidySelection";
+
+/// ⏳️ What an unsettled graph evaluation says, in the words of React's `GraphEvaluationBar`.
+pub fn graph_evaluation_text(running: bool, done: usize, total: usize, is_de: bool) -> String {
+    if running {
+        format!("{} {done} {} {total}", shell_chrome_string("graph.evaluation.computing", is_de), shell_chrome_string("graph.evaluation.of", is_de))
+    } else {
+        format!("{} {}", total.saturating_sub(done), shell_chrome_string("graph.evaluation.skipped", is_de))
+    }
+}
+
 //#region 🗣️ChromeI18n
 /// 🗣️ EN/DE lookup for a curated subset of previously-hardcoded chrome strings, byte-identical to
 /// `ui/js/react/index.tsx`'s `uiChromeTranslationBundles.{en,de}.translation.ui.*` "normal" labels

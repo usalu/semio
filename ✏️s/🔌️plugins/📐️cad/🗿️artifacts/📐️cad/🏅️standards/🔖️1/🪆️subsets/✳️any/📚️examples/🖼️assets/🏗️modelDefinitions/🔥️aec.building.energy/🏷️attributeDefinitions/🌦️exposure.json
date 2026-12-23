@@ -1,0 +1,63 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.exposure",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Exposure",
+      "de": "Exposition"
+    },
+    "reuse": {
+      "en": "Exposure",
+      "de": "Exposition"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Whether the element is internal or external.",
+      "de": "Ob das Bauteil innen oder außen liegt."
+    },
+    "reuse": {
+      "en": "Whether the element is internal or external.",
+      "de": "Ob das Bauteil innen oder außen liegt."
+    }
+  },
+  "field": "exposure",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "string",
+    "options": [
+      "internal",
+      "external"
+    ],
+    "optionLabels": {
+      "internal": {
+        "native": {
+          "en": "Internal",
+          "de": "Innen"
+        },
+        "reuse": {
+          "en": "Internal",
+          "de": "Innen"
+        }
+      },
+      "external": {
+        "native": {
+          "en": "External",
+          "de": "Außen"
+        },
+        "reuse": {
+          "en": "External",
+          "de": "Außen"
+        }
+      }
+    }
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

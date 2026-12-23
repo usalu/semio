@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CropCanvas",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["x", "y", "width", "height"],
+  "properties": {
+    "x": { "type": "number" },
+    "y": { "type": "number" },
+    "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "height": { "type": "integer", "minimum": 1, "maximum": 16384 }
+  }
+}

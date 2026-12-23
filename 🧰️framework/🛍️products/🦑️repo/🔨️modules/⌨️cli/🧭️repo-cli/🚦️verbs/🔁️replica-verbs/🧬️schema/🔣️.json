@@ -530,6 +530,17 @@
             }
           ]
         },
+        "held": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "count", "reasons", "paths"],
+          "properties": {
+            "version": { "const": 1 },
+            "count": { "type": "integer", "minimum": 1 },
+            "reasons": { "type": "object", "additionalProperties": false, "properties": { "limit": { "type": "integer", "minimum": 1 }, "history": { "type": "integer", "minimum": 1 }, "journal": { "type": "integer", "minimum": 1 }, "unread": { "type": "integer", "minimum": 1 } } },
+            "paths": { "type": "array", "maxItems": 5, "items": { "type": "string" } }
+          }
+        },
         "lost": {
           "type": "integer",
           "minimum": 0

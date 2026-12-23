@@ -1,0 +1,159 @@
+{
+  "artboard": {
+    "width": 640.0,
+    "height": 480.0
+  },
+  "guides": {
+    "h": {
+      "axis": "y",
+      "position": 40.0,
+      "locked": false
+    },
+    "v": {
+      "axis": "x",
+      "position": 120.0,
+      "locked": true
+    }
+  },
+  "cases": [
+    {
+      "name": "adds at the given position",
+      "call": "add",
+      "id": "n",
+      "axis": "x",
+      "value": 7.0,
+      "events": [
+        {
+          "mutation": "createGuide",
+          "guideId": "n",
+          "axis": "x",
+          "position": 7.0,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "name": "adds in the middle of the artboard",
+      "call": "add",
+      "id": "n",
+      "axis": "y",
+      "events": [
+        {
+          "mutation": "createGuide",
+          "guideId": "n",
+          "axis": "y",
+          "position": 240.0,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "name": "refuses a position out of reach",
+      "call": "add",
+      "id": "n",
+      "axis": "y",
+      "value": 20000000.0,
+      "fault": "drawing.guide.position"
+    },
+    {
+      "name": "moves",
+      "call": "move",
+      "id": "h",
+      "value": 41.0,
+      "events": [
+        {
+          "mutation": "moveGuide",
+          "guideId": "h",
+          "position": 41.0
+        }
+      ]
+    },
+    {
+      "name": "moving nowhere is no step",
+      "call": "move",
+      "id": "h",
+      "value": 40.0,
+      "events": []
+    },
+    {
+      "name": "turning replaces the guide under its identity",
+      "call": "move",
+      "id": "h",
+      "axis": "x",
+      "value": 9.0,
+      "events": [
+        {
+          "mutation": "deleteGuide",
+          "guideId": "h"
+        },
+        {
+          "mutation": "createGuide",
+          "guideId": "h",
+          "axis": "x",
+          "position": 9.0,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "name": "a locked guide does not move",
+      "call": "move",
+      "id": "v",
+      "value": 1.0,
+      "fault": "drawing.guide.locked"
+    },
+    {
+      "name": "a missing guide is named",
+      "call": "move",
+      "id": "gone",
+      "value": 1.0,
+      "fault": "drawing.guide.missing"
+    },
+    {
+      "name": "removes",
+      "call": "remove",
+      "id": "h",
+      "events": [
+        {
+          "mutation": "deleteGuide",
+          "guideId": "h"
+        }
+      ]
+    },
+    {
+      "name": "a locked guide is not removed",
+      "call": "remove",
+      "id": "v",
+      "fault": "drawing.guide.locked"
+    },
+    {
+      "name": "an absent value toggles the lock",
+      "call": "lock",
+      "id": "v",
+      "events": [
+        {
+          "mutation": "setGuideLocked",
+          "guideId": "v",
+          "locked": false
+        }
+      ]
+    },
+    {
+      "name": "locking to the same value is no step",
+      "call": "lock",
+      "id": "v",
+      "locked": true,
+      "events": []
+    },
+    {
+      "name": "clearing keeps locked guides",
+      "call": "clear",
+      "events": [
+        {
+          "mutation": "deleteGuide",
+          "guideId": "h"
+        }
+      ]
+    }
+  ]
+}

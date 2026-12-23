@@ -602,8 +602,8 @@ pub fn generation3d_copy_widget(source: &semio_framework_artifact_flow_flow::Wid
         }
         semio_framework_artifact_flow_flow::Widget::OutputAction { id, action } => semio_framework_artifact_flow_flow::Widget::OutputAction { id: generation3d_copy_string(id)?, action: generation3d_copy_string(action)? },
         semio_framework_artifact_flow_flow::Widget::OutputExport { id, format } => semio_framework_artifact_flow_flow::Widget::OutputExport { id: generation3d_copy_string(id)?, format: generation3d_copy_string(format)? },
-        semio_framework_artifact_flow_flow::Widget::Cluster { id, name, tree, flow } => {
-            semio_framework_artifact_flow_flow::Widget::Cluster { id: generation3d_copy_string(id)?, name: generation3d_copy_string(name)?, tree: generation3d_copy_tree(tree, 0)?, flow: generation3d_copy_flow_ui(flow)? }
+        semio_framework_artifact_flow_flow::Widget::Cluster { id, name, tree, flow, params } => {
+            semio_framework_artifact_flow_flow::Widget::Cluster { id: generation3d_copy_string(id)?, name: generation3d_copy_string(name)?, tree: generation3d_copy_tree(tree, 0)?, flow: generation3d_copy_flow_ui(flow)?, params: generation3d_copy_dictionary(params, 0)? }
         }
     })
 }
@@ -642,7 +642,7 @@ pub fn generation3d_all_retained_mutation_fixtures_for_test(corpus: &str) -> Vec
             index: 0,
             widget: semio_framework_artifact_flow_flow::Widget::Neuron { id: "retained-a".into(), neuron_kind: "law".into(), params, input_ports: vec!["in".into()], output_ports: vec!["out".into()], preview: true },
         }),
-        Generation3dMutation::UpdateWidget(UpdateWidget { widget: semio_framework_artifact_flow_flow::Widget::Cluster { id: "retained-a".into(), name: "Updated".into(), tree: Default::default(), flow: Default::default() } }),
+        Generation3dMutation::UpdateWidget(UpdateWidget { widget: semio_framework_artifact_flow_flow::Widget::Cluster { id: "retained-a".into(), name: "Updated".into(), tree: Default::default(), flow: Default::default(), params: Default::default() } }),
         Generation3dMutation::DeleteWidget(DeleteWidget { id: "retained-a".into() }),
         Generation3dMutation::ConnectSynapse(ConnectSynapse { index: 0, synapse: generation3d_copy_synapse(&synapse).expect("P3 synapse fixture copy") }),
         Generation3dMutation::UpdateSynapse(UpdateSynapse { synapse: semio_framework_artifact_flow_flow::SynapseSpec { to_port: "alternate".into(), ..synapse } }),

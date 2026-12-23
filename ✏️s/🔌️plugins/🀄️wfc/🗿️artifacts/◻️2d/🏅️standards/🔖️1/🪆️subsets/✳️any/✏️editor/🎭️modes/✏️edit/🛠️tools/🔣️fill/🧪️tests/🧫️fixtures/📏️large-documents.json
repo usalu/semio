@@ -1,0 +1,393 @@
+{
+ "refusals": {
+  "wfc-unsatisfiable": {
+   "notice": "wfc2d.solve.unsatisfiable",
+   "en": "No solution fits these rules. Relax a rule or remove a pin, then solve again.",
+   "de": "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine Anheftung entfernen und erneut lösen."
+  },
+  "wfc-backtrack-budget-exhausted": {
+   "notice": "wfc2d.solve.backtrack-budget-exhausted",
+   "en": "The search gave up after too many backtracks. Raise the backtrack limit or relax the rules.",
+   "de": "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen. Rücksprunggrenze erhöhen oder Regeln lockern."
+  },
+  "wfc-attempts-exhausted": {
+   "notice": "wfc2d.solve.attempts-exhausted",
+   "en": "Every attempt ran into a contradiction. Allow more attempts or relax the rules.",
+   "de": "Jeder Versuch endete in einem Widerspruch. Mehr Versuche erlauben oder Regeln lockern."
+  },
+  "wfc-commit-too-large": {
+   "notice": "wfc2d.solve.commit-too-large",
+   "en": "The graph is too large for one result. Reduce the number of slots.",
+   "de": "Der Graph ist zu groß für ein Ergebnis. Die Zahl der Slots verringern."
+  },
+  "wfc-commit-byte-limit-exceeded": {
+   "notice": "wfc2d.solve.commit-byte-limit-exceeded",
+   "en": "The graph is too large for one result. Reduce the number of slots.",
+   "de": "Der Graph ist zu groß für ein Ergebnis. Die Zahl der Slots verringern."
+  },
+  "wfc-memory-exhausted": {
+   "notice": "wfc2d.solve.memory-exhausted",
+   "en": "There is not enough memory to finish. Close other work or reduce the graph.",
+   "de": "Der Speicher reicht zum Abschließen nicht aus. Andere Arbeiten schließen oder den Graphen verkleinern."
+  },
+  "wfc-job-superseded": {
+   "notice": "wfc2d.solve.job-superseded",
+   "en": "The document changed while solving. Solve again.",
+   "de": "Das Dokument wurde während des Lösens geändert. Erneut lösen."
+  },
+  "wfc-internal-error": {
+   "notice": "wfc2d.solve.internal-error",
+   "en": "The solver stopped because of an internal error. Solve again.",
+   "de": "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."
+  },
+  "wfc-restore-completed-without-job": {
+   "notice": "wfc2d.solve.restore-completed-without-job",
+   "en": "The solver stopped because of an internal error. Solve again.",
+   "de": "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."
+  },
+  "wfc-checkpoint-state-absent": {
+   "notice": "wfc2d.solve.checkpoint-state-absent",
+   "en": "No saved state exists for this solve, because it was too large to save. Start the solve again.",
+   "de": "Für diesen Lösevorgang gibt es keinen gespeicherten Zustand, weil er zum Speichern zu groß war. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-byte-limit-exceeded": {
+   "notice": "wfc2d.solve.checkpoint-byte-limit-exceeded",
+   "en": "No saved state exists for this solve, because it was too large to save. Start the solve again.",
+   "de": "Für diesen Lösevorgang gibt es keinen gespeicherten Zustand, weil er zum Speichern zu groß war. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-input-mismatch": {
+   "notice": "wfc2d.solve.checkpoint-input-mismatch",
+   "en": "The saved state belongs to another document or rule set. Start the solve again.",
+   "de": "Der gespeicherte Zustand gehört zu einem anderen Dokument oder Regelsatz. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-pins-mismatch": {
+   "notice": "wfc2d.solve.checkpoint-pins-mismatch",
+   "en": "The pinned slots changed since the state was saved. Start the solve again.",
+   "de": "Die angehefteten Slots wurden seit dem Speichern geändert. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-restrictions-mismatch": {
+   "notice": "wfc2d.solve.checkpoint-restrictions-mismatch",
+   "en": "The slot restrictions changed since the state was saved. Start the solve again.",
+   "de": "Die Slot-Einschränkungen wurden seit dem Speichern geändert. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-scope-mismatch": {
+   "notice": "wfc2d.solve.checkpoint-scope-mismatch",
+   "en": "The selection changed since the state was saved. Start the solve again.",
+   "de": "Die Auswahl wurde seit dem Speichern geändert. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-version-mismatch": {
+   "notice": "wfc2d.solve.checkpoint-version-mismatch",
+   "en": "The saved state is from another version of the solver. Start the solve again.",
+   "de": "Der gespeicherte Zustand stammt von einer anderen Version des Lösers. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-admission-exceeded": {
+   "notice": "wfc2d.solve.checkpoint-admission-exceeded",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-truncated": {
+   "notice": "wfc2d.solve.checkpoint-truncated",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-trailing-bytes": {
+   "notice": "wfc2d.solve.checkpoint-trailing-bytes",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-header-missing": {
+   "notice": "wfc2d.solve.checkpoint-header-missing",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-header-size-mismatch": {
+   "notice": "wfc2d.solve.checkpoint-header-size-mismatch",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-terminal-invalid": {
+   "notice": "wfc2d.solve.checkpoint-terminal-invalid",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-terminal-incomplete": {
+   "notice": "wfc2d.solve.checkpoint-terminal-incomplete",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-attempt-out-of-range": {
+   "notice": "wfc2d.solve.checkpoint-attempt-out-of-range",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-capacity": {
+   "notice": "wfc2d.solve.checkpoint-capacity",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-overflow": {
+   "notice": "wfc2d.solve.checkpoint-overflow",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-domain-invalid": {
+   "notice": "wfc2d.solve.checkpoint-domain-invalid",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-trail-out-of-range": {
+   "notice": "wfc2d.solve.checkpoint-trail-out-of-range",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-decision-out-of-range": {
+   "notice": "wfc2d.solve.checkpoint-decision-out-of-range",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-observation-out-of-range": {
+   "notice": "wfc2d.solve.checkpoint-observation-out-of-range",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-scope-invalid": {
+   "notice": "wfc2d.solve.checkpoint-scope-invalid",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-checkpoint-restore-consumed": {
+   "notice": "wfc2d.solve.checkpoint-restore-consumed",
+   "en": "The saved state is damaged. Start the solve again.",
+   "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
+  },
+  "wfc-solve-budget-exhausted": {
+   "notice": "wfc2d.solve.solve-budget-exhausted",
+   "en": "The solve used up its work budget. The decided slots are kept. Solve the open slots again or reduce the graph.",
+   "de": "Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Slots bleiben erhalten. Die offenen Slots erneut lösen oder den Graphen verkleinern."
+  },
+  "wfc-solve-deadline-exceeded": {
+   "notice": "wfc2d.solve.solve-deadline-exceeded",
+   "en": "The solve ran out of time. The decided slots are kept. Solve the open slots again or reduce the graph.",
+   "de": "Die Zeit für den Lösevorgang ist abgelaufen. Die entschiedenen Slots bleiben erhalten. Die offenen Slots erneut lösen oder den Graphen verkleinern."
+  },
+  "wfc-solve-host-refused": {
+   "notice": "wfc2d.solve.solve-host-refused",
+   "en": "The solver could not start. Close other work and solve again.",
+   "de": "Der Löser konnte nicht starten. Andere Arbeiten schließen und erneut lösen."
+  },
+  "wfc2d-inference-admission-exceeded": {
+   "notice": "wfc2d.solve.inference-admission-exceeded",
+   "en": "The document is too large to solve. Reduce its slots, tiles, rules or edges.",
+   "de": "Das Dokument ist zum Lösen zu groß. Slots, Kacheln, Regeln oder Kanten verringern."
+  },
+  "wfc2d-inference-id-admission-exceeded": {
+   "notice": "wfc2d.solve.inference-id-admission-exceeded",
+   "en": "The document is too large to solve. Reduce its slots, tiles, rules or edges.",
+   "de": "Das Dokument ist zum Lösen zu groß. Slots, Kacheln, Regeln oder Kanten verringern."
+  },
+  "wfc2d-inference-output-admission-exceeded": {
+   "notice": "wfc2d.solve.inference-output-admission-exceeded",
+   "en": "The graph is too large for one result. Reduce the number of slots.",
+   "de": "Der Graph ist zu groß für ein Ergebnis. Die Zahl der Slots verringern."
+  }
+ },
+ "parts": {
+  "limit": 40,
+  "payload": {
+   "sourceRevision": [],
+   "assignments": {
+    "slot-0": "ink",
+    "slot-1": "ink",
+    "slot-2": "ink",
+    "slot-3": "ink",
+    "slot-4": "ink"
+   },
+   "contradiction": false,
+   "done": true,
+   "removed": [
+    "gone"
+   ],
+   "open": {
+    "open-1": {
+     "count": 2,
+     "tiles": [
+      "ink",
+      "void"
+     ]
+    }
+   },
+   "trace": [
+    {
+     "slotId": "slot-0",
+     "tileId": "ink",
+     "discarded": false
+    }
+   ],
+   "scope": [
+    "slot-0",
+    "slot-1"
+   ]
+  },
+  "expected": [
+   {
+    "assignments": [
+     "slot-0",
+     "slot-1"
+    ]
+   },
+   {
+    "assignments": [
+     "slot-2",
+     "slot-3"
+    ]
+   },
+   {
+    "assignments": [
+     "slot-4"
+    ],
+    "removed": [
+     "gone"
+    ]
+   },
+   {
+    "open": [
+     "open-1"
+    ]
+   },
+   {
+    "trace": [
+     "slot-0"
+    ]
+   },
+   {
+    "scope": [
+     "slot-0",
+     "slot-1"
+    ]
+   }
+  ]
+ },
+ "headless": [
+  {
+   "slots": 3,
+   "tiles": 2,
+   "fuel": 100001536,
+   "items": 16000384,
+   "bytes": 1073741824,
+   "microseconds": 60000096
+  },
+  {
+   "slots": 262144,
+   "tiles": 64,
+   "fuel": 4394967296,
+   "items": 1089741824,
+   "bytes": 4294967296,
+   "microseconds": 328435456
+  }
+ ],
+ "exhausted": {
+  "code": "wfc-backtrack-budget-exhausted",
+  "kept": [
+   "a",
+   "b"
+  ],
+  "document": {
+   "schema": "s.wfc.wfc2d",
+   "seed": 7,
+   "solver": {
+    "heuristic": "scanline",
+    "restart": {
+     "kind": "never"
+    },
+    "maxBacktracks": 0,
+    "maxAttempts": 1
+   },
+   "slots": [
+    {
+     "id": "a",
+     "x": 0,
+     "y": 0,
+     "width": 1,
+     "height": 1
+    },
+    {
+     "id": "b",
+     "x": 1,
+     "y": 0,
+     "width": 1,
+     "height": 1
+    },
+    {
+     "id": "c",
+     "x": 0,
+     "y": 1,
+     "width": 1,
+     "height": 1
+    },
+    {
+     "id": "d",
+     "x": 1,
+     "y": 1,
+     "width": 1,
+     "height": 1
+    },
+    {
+     "id": "e",
+     "x": 2,
+     "y": 1,
+     "width": 1,
+     "height": 1
+    }
+   ],
+   "edges": [
+    {
+     "id": "ab",
+     "fromSlotId": "a",
+     "toSlotId": "b",
+     "relation": "next"
+    },
+    {
+     "id": "cd",
+     "fromSlotId": "c",
+     "toSlotId": "d",
+     "relation": "next"
+    },
+    {
+     "id": "de",
+     "fromSlotId": "d",
+     "toSlotId": "e",
+     "relation": "next"
+    },
+    {
+     "id": "ec",
+     "fromSlotId": "e",
+     "toSlotId": "c",
+     "relation": "next"
+    }
+   ],
+   "tiles": [
+    {
+     "id": "ink",
+     "weight": 1
+    },
+    {
+     "id": "void",
+     "weight": 1
+    }
+   ],
+   "rules": [
+    {
+     "id": "unlike",
+     "tileAId": "ink",
+     "tileBId": "void",
+     "relation": "next",
+     "allowed": true
+    }
+   ]
+  }
+ },
+ "sparse": {
+  "slots": 600,
+  "mostChangedPerTick": 96
+ }
+}

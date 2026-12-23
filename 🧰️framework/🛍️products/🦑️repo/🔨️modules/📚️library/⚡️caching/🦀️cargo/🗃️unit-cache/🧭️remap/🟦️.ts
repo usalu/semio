@@ -179,7 +179,8 @@ export function workspaceFrameV1(input:Readonly<{args:readonly string[];cwd:stri
 const escapedV1=(path:string):string=>path.replaceAll(" ","\\ ");
 const unescapedV1=(path:string):string=>path.replaceAll("\\ "," ");
 
-/** 🔖️ The dependency file of a unit as Cargo reads it: the canonical file name suffix replaced by Cargo's and every path that is relative to the frame's directory spelled relative to the directory Cargo compiled the unit in (Cargo resolves the paths of the dependency file against its own working directory, so it would look for a file that does not exist). The comment lines (`# env-dep:`) stay as they are. */
+/** 🔖️ The dependency file of a unit as Cargo reads it: the canonical file name suffix replaced by Cargo's and every path that is relative to the frame's directory spelled relative to the directory Cargo compiled the unit in (Cargo resolves the paths of the dependency file against its own working directory, so it would look for a file that does not exist). The paths of the `# checksum:` lines follow the same spelling: under `checksum-freshness` Cargo matches a source to its checksum by that spelling and recompiles a unit on every build when one source has none. The other comment lines (`# env-dep:`) stay as they are.
+ * @see https://doc.rust-lang.org/cargo/reference/unstable.html#checksum-freshness */
 export function cargoDepInfoV1(text:string,input:Readonly<{canonical:string;cargo:string;frame:string;cargoCwd:string}>):string{
  const renamed=input.canonical===""||input.canonical===input.cargo?text:text.split(input.canonical).join(input.cargo);
  if(input.frame===input.cargoCwd)return renamed;
@@ -188,7 +189,19 @@ export function cargoDepInfoV1(text:string,input:Readonly<{canonical:string;carg
   if(path===""||isAbsolute(path))return token;
   return escapedV1(relative(input.cargoCwd,resolve(input.frame,path)).split(sep).join("/"))+(colon?":":"");
  };
- return renamed.split("\n").map(line=>line.startsWith("#")||line.trim()===""?line:line.split(/(?<!\\) /u).map(spell).join(" ")).join("\n");
+ const checksum=(line:string):string=>{
+  const match=/^(# checksum:\S+ file_len:\d+ )(.+)$/u.exec(line);if(!match)return line;
+  const path=match[2]!;return path.includes("\\ ")?match[1]+spell(path):match[1]+unescapedV1(spell(escapedV1(path)));
+ };
+ return renamed.split("\n").map(line=>line.startsWith("#")?checksum(line):line.trim()===""?line:line.split(/(?<!\\) /u).map(spell).join(" ")).join("\n");
+}
+
+/** 🖋️ Rewrites the dependency file of a unit that keeps the name the compiler gave it (Cargo asked for no second name) for Cargo's directory, see {@link cargoDepInfoV1}. Once per finished file: a second call would read paths already spelled for Cargo as paths of the frame. */
+export function spellCargoDepInfoV1(path:string,input:Readonly<{frame:string;cargoCwd:string}>):void{
+ if(input.frame===input.cargoCwd)return;
+ const temporary=path+"."+process.pid+"-"+randomBytes(4).toString("hex")+".cargo-name.tmp";
+ try{writeFileSync(temporary,cargoDepInfoV1(readFileSync(path,"utf8"),{...input,canonical:"",cargo:""}));renameSync(temporary,path);}
+ finally{rmSync(temporary,{force:true});}
 }
 
 /** 🔖️ The directories and names of one linking, see {@link linkCargoNamesV1}. */

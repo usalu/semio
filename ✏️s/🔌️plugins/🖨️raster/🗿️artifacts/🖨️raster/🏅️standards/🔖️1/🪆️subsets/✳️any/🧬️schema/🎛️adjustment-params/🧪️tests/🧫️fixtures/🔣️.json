@@ -1,0 +1,290 @@
+{
+  "width": 4,
+  "height": 2,
+  "cases": [
+    {
+      "kind": "brightnessContrast",
+      "image": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff",
+      "changes": [
+        {
+          "parameter": "brightness",
+          "expected": 0,
+          "value": 0.25
+        },
+        {
+          "parameter": "contrast",
+          "expected": 0,
+          "value": 0.25
+        }
+      ],
+      "expected": "000000fffffffffffffffffffff050ff18b4ffff66686affc8caccffffffffff",
+      "defaults": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff"
+    },
+    {
+      "kind": "levels",
+      "image": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff",
+      "changes": [
+        {
+          "parameter": "inputBlack",
+          "expected": 0,
+          "value": 50
+        },
+        {
+          "parameter": "inputWhite",
+          "expected": 255,
+          "value": 101
+        }
+      ],
+      "expected": "000000ffffffffffffffffffffff00ff00c8ffff050a0ffffaffffffffffffff",
+      "defaults": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff"
+    },
+    {
+      "kind": "curves",
+      "image": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff",
+      "changes": [
+        {
+          "parameter": "points",
+          "expected": [
+            [
+              0,
+              0
+            ],
+            [
+              255,
+              255
+            ]
+          ],
+          "value": [
+            [
+              0,
+              55
+            ],
+            [
+              200,
+              255
+            ]
+          ]
+        }
+      ],
+      "expected": "373737ffffffffffb7b7b7ffffaf5fff4391ffff6a6b6cff9b9c9dffffffffff",
+      "defaults": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff"
+    },
+    {
+      "kind": "hueSaturation",
+      "image": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff",
+      "changes": [
+        {
+          "parameter": "hue",
+          "expected": 0,
+          "value": 120
+        }
+      ],
+      "expected": "000000ffffffffff808080ff28c878ffc80c5aff353334ff666465fffbfafaff",
+      "defaults": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff"
+    },
+    {
+      "kind": "colorBalance",
+      "image": "000000ff333333ff666666ff003366ff660033ff336600ff000066ff663300ff",
+      "changes": [
+        {
+          "parameter": "preserveLuminosity",
+          "expected": true,
+          "value": false
+        },
+        {
+          "parameter": "shadows",
+          "expected": [
+            0,
+            0,
+            0
+          ],
+          "value": [
+            50,
+            -50,
+            100
+          ]
+        }
+      ],
+      "expected": "320064ff51156fff705c7aff32157aff70006fff515c64ff32007aff701564ff",
+      "defaults": "000000ff333333ff666666ff003366ff660033ff336600ff000066ff663300ff"
+    },
+    {
+      "kind": "threshold",
+      "image": "000000ff010101ff4d4d4dff7f7f7fff808080ff818181ffc8c8c8ffffffffff",
+      "changes": [
+        {
+          "parameter": "level",
+          "expected": 128,
+          "value": 129
+        }
+      ],
+      "expected": "000000ff000000ff000000ff000000ff000000ffffffffffffffffffffffffff",
+      "defaults": "000000ff000000ff000000ff000000ffffffffffffffffffffffffffffffffff"
+    },
+    {
+      "kind": "posterize",
+      "image": "000000ffffffffff808080ffc87828ff0c5ac8ff333435ff646566fffafafbff",
+      "changes": [
+        {
+          "parameter": "levels",
+          "expected": 4,
+          "value": 2
+        }
+      ],
+      "expected": "000000ffffffffffffffffffff0000ff0000ffff000000ff000000ffffffffff",
+      "defaults": "000000ffffffffffaaaaaaffaa5500ff0055aaff555555ff555555ffffffffff"
+    },
+    {
+      "kind": "noise",
+      "image": "808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff",
+      "changes": [
+        {
+          "parameter": "seed",
+          "expected": 1,
+          "value": 7
+        },
+        {
+          "parameter": "amount",
+          "expected": 0,
+          "value": 20
+        },
+        {
+          "parameter": "monochrome",
+          "expected": false,
+          "value": true
+        }
+      ],
+      "expected": "7b7b7bff6c6c6cff898989ff8e8e8eff929292ff7a7a7aff818181ff898989ff",
+      "defaults": "808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff"
+    }
+  ],
+  "kindChange": {
+    "from": "levels",
+    "params": {
+      "channel": "rgb",
+      "inputBlack": 50,
+      "inputWhite": 101,
+      "gamma": 100,
+      "outputBlack": 0,
+      "outputWhite": 255,
+      "metadata": "kept"
+    },
+    "to": "curves",
+    "after": {
+      "channel": "rgb",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          255,
+          255
+        ]
+      ],
+      "metadata": "kept"
+    }
+  },
+  "invalid": [
+    {
+      "kind": "brightnessContrast",
+      "params": {
+        "brightness": 1.5
+      },
+      "field": "brightness"
+    },
+    {
+      "kind": "levels",
+      "params": {
+        "inputBlack": 200,
+        "inputWhite": 100
+      },
+      "field": "inputWhite"
+    },
+    {
+      "kind": "levels",
+      "params": {
+        "gamma": 9
+      },
+      "field": "gamma"
+    },
+    {
+      "kind": "curves",
+      "params": {
+        "points": [
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "field": "points"
+    },
+    {
+      "kind": "curves",
+      "params": {
+        "points": [
+          [
+            10,
+            0
+          ],
+          [
+            10,
+            255
+          ]
+        ]
+      },
+      "field": "points"
+    },
+    {
+      "kind": "curves",
+      "params": {
+        "channel": "alpha"
+      },
+      "field": "channel"
+    },
+    {
+      "kind": "hueSaturation",
+      "params": {
+        "hue": 181
+      },
+      "field": "hue"
+    },
+    {
+      "kind": "colorBalance",
+      "params": {
+        "midtones": [
+          0,
+          0
+        ]
+      },
+      "field": "midtones"
+    },
+    {
+      "kind": "threshold",
+      "params": {
+        "level": "high"
+      },
+      "field": "level"
+    },
+    {
+      "kind": "posterize",
+      "params": {
+        "levels": 1
+      },
+      "field": "levels"
+    },
+    {
+      "kind": "noise",
+      "params": {
+        "distribution": "pink"
+      },
+      "field": "distribution"
+    },
+    {
+      "kind": "sepia",
+      "params": {},
+      "field": "kind"
+    }
+  ]
+}

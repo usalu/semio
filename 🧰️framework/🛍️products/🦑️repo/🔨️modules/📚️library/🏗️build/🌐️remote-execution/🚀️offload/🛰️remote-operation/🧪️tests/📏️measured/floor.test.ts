@@ -1,9 +1,10 @@
-/** 🪜️ Contract: no stored or declared value leads a fleet `test-file` run to ask for less memory than the worker needs to prepare its source snapshot, and a file without a stored value asks for the declared default.
+/** 🪜️ Contract: no stored or declared value leads a fleet `test-file` run to ask for less memory than the worker needs to prepare its source snapshot, and a file without a stored value asks for the class of a test file.
  * @see ../../📐️policy/🟦️.ts ../../../../../📸️snapshot/🪶️preparation/🟦️.ts */
 import {Database} from "bun:sqlite";
 import {expect,test} from "bun:test";
 import buildPolicy from "../../../../../🔣️policy.json" with {type:"json"};
 import {CHECKOUT_TEST_POLICY_V1} from "../../../🔬️checkout-test/📐️policy/🟦️.ts";
+import {remoteExecutionNeedMegabytesV1} from "../../../../🌡️load/🧮️need/🟦️.ts";
 import {remoteBudgetV1,remoteMeasuredMemoryMegabytesV1,remoteMemoryFloorMegabytesV1,remoteOperationTableV1} from "../../📐️policy/🟦️.ts";
 
 const row=remoteOperationTableV1().get("test-file")!,rules=CHECKOUT_TEST_POLICY_V1.measured,preparation=buildPolicy.hostCapacity.kinds.script.megabytes;
@@ -21,9 +22,9 @@ test("every stored peak from 1 to 9000 MB asks for at least the preparation, equ
  }finally{database.close();}
 });
 
-test("a file without a stored peak asks for the declared default and an explicit small request is lifted to the floor",()=>{
- expect(remoteBudgetV1(row,{seconds:60,memoryMegabytes:remoteMeasuredMemoryMegabytesV1(row,["a.test.ts"],()=>undefined)}).memoryMegabytes).toBe(row.spec.memoryMegabytes);
- expect(row.spec.memoryMegabytes).toBe(3072);
+test("a file without a stored peak asks for the class of a test file and an explicit small request is lifted to the floor",()=>{
+ expect(remoteBudgetV1(row,{seconds:60,memoryMegabytes:remoteMeasuredMemoryMegabytesV1(row,["a.test.ts"],()=>undefined)}).memoryMegabytes).toBe(remoteExecutionNeedMegabytesV1("test-file"));
+ expect(remoteExecutionNeedMegabytesV1("test-file")).toBeLessThan(row.spec.memoryMegabytes);
  expect(remoteMemoryFloorMegabytesV1(row)).toBe(Math.max(preparation,rules.minimumMegabytes));
  for(const memoryMegabytes of [1,256,512,767])expect(remoteBudgetV1(row,{seconds:60,memoryMegabytes}).memoryMegabytes).toBe(preparation);
 });

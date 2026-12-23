@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/canvas/mutation/change-grid-visible/schema.json",
   "title": "ChangeGridVisible",
+  "x-semio-ui": {
+    "label": {
+      "en": "Change grid visibility",
+      "de": "Rastersichtbarkeit ändern"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

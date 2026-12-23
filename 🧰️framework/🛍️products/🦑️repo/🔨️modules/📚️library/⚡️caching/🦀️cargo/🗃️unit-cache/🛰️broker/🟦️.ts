@@ -15,6 +15,11 @@ export function compilerBrokerOfV1(environment:Environment):Endpoint|undefined{
  return endpoint&&pass?{endpoint,pass}:undefined;
 }
 
+/** 🙊️ The broker that can be asked a question (`probe`, `recall`, `queue`): one without replay support only admits units, so it is asked nothing. */
+export function askableBrokerOfV1(environment:Environment):Endpoint|undefined{
+ return environment[policy.replay.environment]===policy.replay.modes.unsupported?undefined:compilerBrokerOfV1(environment);
+}
+
 /** 🎚️ The broker the build driver started for this compiler call, when replay is switched on. */
 export function brokerOfV1(environment:Environment):Endpoint|undefined{
  return environment[policy.replay.environment]===policy.replay.modes.on?compilerBrokerOfV1(environment):undefined;
@@ -42,7 +47,7 @@ async function exchange(endpoint:string,message:object,reply:"verdict"|"unit"|"h
 
 /** 🔭️ Asks the broker for the measurements of a unit its scheduler just finished (the scheduler reports after the compiler exits, so the answer is awaited briefly). */
 export async function recallProvenanceV1(environment:Environment,facts:AdmitFactsV1,localInputKey?:string):Promise<UnitProvenanceV1|undefined>{
- const broker=localInputKey?compilerBrokerOfV1(environment):brokerOfV1(environment);if(!broker)return undefined;
+ const broker=localInputKey?askableBrokerOfV1(environment):brokerOfV1(environment);if(!broker)return undefined;
  for(let attempt=0;attempt<policy.recallAttempts;attempt++){
   const row=await exchange(broker.endpoint,{v:1,op:"recall",pass:broker.pass,crate:facts.crate,outDir:facts.outDir,extraFilename:facts.extraFilename,...localInputKey?{localInputKey}:{}},"unit");
   const record=row?.record as {startMs:number;endMs:number;rmetaMs:number|null;peakRssBytes:number;userMs:number;sysMs:number}|null|undefined;
@@ -75,7 +80,7 @@ export function readBrokerHeadroomV1(row:Record<string,unknown>|undefined):Broke
 /** ⏳️ Waits for the broker's headroom BEFORE the compile slot is taken: a wrapper that held the single slot while its scheduler waited for admission froze every other unit behind it (one stuck admission, 28 queued units). Polls the broker's `probe` (never joins its queue) every `headroomPauseMilliseconds` until it would admit the unit, signals `growth` for real broker admission without a slot, or `headroomMaximumWaitMilliseconds` passed; `"none"` when no broker answers, `"timeout"` when the bound passed (the caller then goes on, and the broker's own bounds end the wait).
  * @see ./../🧪️tests/⌛️headroom-first/🟦️.ts */
 export async function awaitBrokerHeadroomV1(environment:Environment,facts:AdmitFactsV1,options:Readonly<{maximumWaitMilliseconds?:number;pauseMilliseconds?:number}>={}):Promise<"admit"|"growth"|"timeout"|"none">{
- const broker=compilerBrokerOfV1(environment);if(!broker)return"none";
+ const broker=askableBrokerOfV1(environment);if(!broker)return"none";
  const started=Date.now(),limit=options.maximumWaitMilliseconds??policy.headroomMaximumWaitMilliseconds,pause=options.pauseMilliseconds??policy.headroomPauseMilliseconds;
  for(;;){
   const row=await exchange(broker.endpoint,{v:1,op:"probe",pass:broker.pass,pid:process.pid,...facts},"headroom");
@@ -91,14 +96,14 @@ export async function awaitBrokerHeadroomV1(environment:Environment,facts:AdmitF
  * @see ../🧯️stall/🟦️.ts (`superviseStallV1`)
  * @see ../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json (`QueueRequestV1`, `QueueV1`) */
 export async function awaitsAdmissionV1(environment:Environment,pids:readonly number[]):Promise<boolean|undefined>{
- const broker=compilerBrokerOfV1(environment);if(!broker||pids.length===0)return undefined;
+ const broker=askableBrokerOfV1(environment);if(!broker||pids.length===0)return undefined;
  const row=await exchange(broker.endpoint,{v:1,op:"queue",pass:broker.pass,pids},"queued");
  return typeof row?.waiting==="boolean"?row.waiting:undefined;
 }
 
 /** 🔭️ Asks the build's admission broker whether a unit with these facts would queue behind its memory budget right now, without joining the queue: `true` for wait, `false` for admit, `undefined` when no broker answers in time. */
 export async function brokerHeadroomV1(environment:Environment,facts:AdmitFactsV1,localInputKey?:string):Promise<BrokerHeadroomV1|undefined>{
- const broker=localInputKey?compilerBrokerOfV1(environment):brokerOfV1(environment);if(!broker)return undefined;
+ const broker=localInputKey?askableBrokerOfV1(environment):brokerOfV1(environment);if(!broker)return undefined;
  return readBrokerHeadroomV1(await exchange(broker.endpoint,{v:1,op:"probe",pass:broker.pass,pid:process.pid,...facts,...localInputKey?{localInputKey}:{}},"headroom"));
 }
 

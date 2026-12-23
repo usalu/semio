@@ -1,0 +1,14 @@
+{
+  "accepted": [
+    { "name": "empty", "input": [] },
+    { "name": "unordered", "input": ["z", "a", "界", "α", ""] },
+    { "name": "duplicates", "input": ["a", "a", "b", "a"] }
+  ],
+  "refused": [
+    { "name": "object", "input": { "a": "b" } },
+    { "name": "null", "input": null },
+    { "name": "string", "input": "a" },
+    { "name": "number member", "input": ["a", 1] },
+    { "name": "array member", "input": ["a", ["b"]] }
+  ]
+}

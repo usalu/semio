@@ -76,7 +76,9 @@
         "hue",
         "saturation",
         "color",
-        "luminosity"
+        "luminosity",
+        "maskAlpha",
+        "maskLuminance"
       ]
     },
     "group": {
@@ -100,6 +102,53 @@
         },
         "blendMode": {
           "$ref": "#/definitions/blend"
+        },
+        "effect": {
+          "type": "object",
+          "required": [
+            "blur"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "blur": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4096
+            },
+            "shadow": {
+              "type": "object",
+              "required": [
+                "dx",
+                "dy",
+                "blur",
+                "color"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "dx": {
+                  "type": "number"
+                },
+                "dy": {
+                  "type": "number"
+                },
+                "blur": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 4096
+                },
+                "color": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -240,6 +289,14 @@
                   "type": "number",
                   "exclusiveMinimum": 0,
                   "maximum": 1000000000
+                },
+                "crop": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "number"
+                  }
                 }
               }
             }
@@ -319,6 +376,11 @@
             "imageCleanup",
             "compositing",
             "compositingCleanup",
+            "effectComposite",
+            "effectCleanup",
+            "effectFilter",
+            "effectArchive",
+            "effectPublish",
             "complete"
           ]
         },

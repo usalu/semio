@@ -2,7 +2,7 @@
 
 use semio_os_infinite_board_schema::{DagLayoutOptions, DagLayoutOrientation, LayoutControl};
 use semio_os_infinite_board_engine::CanvasPalette;
-use semio_os_infinite_board_dag_model::{apply_dag_layout, channel_row_bounds, channel_row_divider_y, cluster_explode_hit, cluster_explode_hit_rect, computation_channel_row_count, computation_channel_row_divider_x_span, computation_column_divider_x, computation_input_column_x_bounds, computation_io_side_row_counts, computation_io_side_row_divider_indices, computation_name_world_center, computation_node_height, computation_node_width, computation_output_column_x_bounds, ComputationChannelRowSide, DAG_COMPONENT_WIDTH, dag_draw_lod, dag_edge_body_stroke, dag_handle_body_stroke, DAG_HANDLE_WORLD_RADIUS, DAG_IO_COLUMN_WIDTH, dag_label_compact_paint_px, DAG_LABEL_COMPACT_SCREEN_PX, dag_label_layout_px, dag_label_paint_px, DAG_LABEL_SCREEN_PX, dag_lod_band_floor_zoom, dag_node_body_stroke, dag_node_internal_chrome_stroke, dag_node_label_fill, dag_node_paint_fill, fit_node_size, input_port_row_hit_bounds, io_node_handle_angles, io_node_rect_port_angle, io_port_column_width, io_widget_height, io_widget_width, note_widget_size, output_port_row_hit_bounds, slider_track_bounds, slider_widget_height, slider_widget_width, truncate_label_to_fit_width, would_create_cycle};
+use semio_os_infinite_board_dag_model::{apply_dag_layout, channel_row_bounds, channel_row_divider_y, cluster_explode_hit, cluster_explode_hit_rect, computation_channel_row_count, computation_channel_row_divider_x_span, computation_column_divider_x, computation_input_column_x_bounds, computation_io_side_row_counts, computation_io_side_row_divider_indices, computation_name_world_center, dag_height_for_rows, dag_text_px, DAG_HEADER_HEIGHT, DAG_MAX_NODE_WIDTH, DAG_MIN_NODE_WIDTH, computation_node_height, computation_node_width, computation_output_column_x_bounds, ComputationChannelRowSide, dag_draw_lod, dag_edge_body_stroke, dag_handle_body_stroke, DAG_HANDLE_WORLD_RADIUS, dag_label_paint_px, dag_node_body_stroke, dag_node_internal_chrome_stroke, dag_node_label_fill, dag_node_paint_fill, fit_node_size, input_port_row_hit_bounds, io_node_handle_angles, io_node_rect_port_angle, io_widget_height, io_widget_width, note_widget_size, output_port_row_hit_bounds, slider_track_bounds, slider_widget_height, slider_widget_width, truncate_label_to_fit_width, would_create_cycle};
 use semio_framework_canvas::{Color, Point};
 use graph::NodeShape;
 use ::{graph, semio_framework_canvas as canvas};
@@ -167,34 +167,11 @@ fn output_only_slider_divider_splits_output_hit_row() {
 }
 
 #[test]
-fn component_width_is_twice_channel_width() {
-    assert_eq!(DAG_COMPONENT_WIDTH, DAG_IO_COLUMN_WIDTH * 2.0);
-}
-
-#[test]
-fn computation_node_width_is_uniform_for_all_components() {
-    let inputs = vec![
-        IoPortSpec { id: "cornerA".into(), label: "cornerA".into(), ..Default::default() },
-        IoPortSpec { id: "cornerB".into(), label: "cornerB".into(), ..Default::default() },
-        IoPortSpec { id: "height".into(), label: "height".into(), ..Default::default() },
-    ];
-    let outputs = vec![IoPortSpec { id: "out".into(), label: "geometry".into(), ..Default::default() }];
-    let width = computation_node_width("Box", &inputs, &outputs);
-    assert_eq!(width, DAG_COMPONENT_WIDTH);
-}
-
-#[test]
-fn computation_io_columns_use_uniform_channel_width() {
-    let inputs_short = vec![IoPortSpec { id: "a".into(), label: "a".into(), ..Default::default() }];
-    let inputs_long = vec![IoPortSpec { id: "cornerA".into(), label: "cornerA".into(), ..Default::default() }, IoPortSpec { id: "cornerB".into(), label: "cornerB".into(), ..Default::default() }];
-    let outputs_short = vec![IoPortSpec { id: "out".into(), label: "out".into(), ..Default::default() }];
-    let outputs_long = vec![IoPortSpec { id: "out".into(), label: "geometry".into(), ..Default::default() }];
-    let short = computation_node_width("n", &inputs_short, &outputs_short);
-    let long = computation_node_width("n", &inputs_long, &outputs_long);
-    assert_eq!(short, DAG_COMPONENT_WIDTH);
-    assert_eq!(long, DAG_COMPONENT_WIDTH);
-    assert_eq!(io_port_column_width(&inputs_long, DAG_LABEL_COMPACT_SCREEN_PX), DAG_IO_COLUMN_WIDTH);
-    assert_eq!(io_port_column_width(&outputs_long, DAG_LABEL_COMPACT_SCREEN_PX), DAG_IO_COLUMN_WIDTH);
+fn computation_node_width_follows_its_content_within_the_limits() {
+    let port = |id: &str| IoPortSpec { id: id.into(), label: id.into(), ..Default::default() };
+    let short = computation_node_width("n", &[port("a")], &[port("o")]);
+    let long = computation_node_width("A very long operator name that nobody can read", &[port("cornerA")], &[port("geometry")]);
+    assert!(short >= DAG_MIN_NODE_WIDTH && short < long && long <= DAG_MAX_NODE_WIDTH, "{short} {long}");
 }
 
 #[test]
@@ -211,40 +188,30 @@ fn computation_column_divider_splits_io_columns() {
 }
 
 #[test]
-fn computation_name_sits_above_rectangle_centered() {
+fn computation_name_sits_in_the_header_centered() {
     let inputs = vec![IoPortSpec { id: "a".into(), label: "a".into(), ..Default::default() }];
     let outputs = vec![IoPortSpec { id: "out".into(), label: "out".into(), ..Default::default() }];
     let width = computation_node_width("Box", &inputs, &outputs);
     let height = computation_node_height(1, 1, false, false);
     let node = DagNodeSpec::computation("box".into(), "Box", "Box", "emoji:📦️".into(), inputs, outputs, false, false, 0.0, 0.0, width, height);
-    let paint_px = dag_label_paint_px(1.0, 3);
-    let (label_x, label_y) = computation_name_world_center(&node, "Box", paint_px, 1.0);
+    let (label_x, label_y) = computation_name_world_center(&node, "Box", dag_label_paint_px(1.0), 1.0);
     assert!((label_x - node.x).abs() < 1e-6);
-    let top = node.y - height * 0.5;
-    assert!(label_y < top);
-    let world_offset = top - label_y;
-    let (_, label_h) = canvas::text::label_extent("Box", paint_px);
-    let screen_offset = world_offset * 1.0;
-    assert!((screen_offset - (DAG_LABEL_SCREEN_PX * ui_styling::metrics::label::DAG_LABEL_GAP_COMPACT_RATIO + label_h * 0.5)).abs() < 1e-6);
+    assert!((label_y - (node.y - height * 0.5 + DAG_HEADER_HEIGHT * 0.5)).abs() < 1e-6);
 }
 
 #[test]
-fn io_widget_width_matches_component_width() {
-    let width = io_widget_width("Amount");
-    let height = io_widget_height("Amount");
-    assert_eq!(width, DAG_COMPONENT_WIDTH);
-    assert!(height >= 40.0);
+fn io_widget_size_stays_within_the_limits() {
+    assert!((DAG_MIN_NODE_WIDTH..=DAG_MAX_NODE_WIDTH).contains(&io_widget_width("Amount")));
+    assert!(io_widget_height("Amount") >= 40.0);
 }
 
 #[test]
-fn slider_widget_size_matches_function_row_metrics() {
-    let input = IoPortSpec { id: "in".into(), label: "in".into(), ..Default::default() };
+fn slider_widget_size_holds_an_output_row_and_a_track_row() {
     let output = IoPortSpec { id: "out".into(), label: "value".into(), ..Default::default() };
     let width = slider_widget_width("Amount", &output);
     let height = slider_widget_height();
-    assert_eq!(width, DAG_COMPONENT_WIDTH);
-    assert_eq!(width, computation_node_width("Amount", &[input], &[output]));
-    assert_eq!(height, DAG_CHANNEL_ROW_HEIGHT);
+    assert_eq!(width, computation_node_width("Amount", &[], &[output]));
+    assert_eq!(height, dag_height_for_rows(2));
     assert!(width > height, "slider track should be wider than tall");
 }
 
@@ -342,7 +309,6 @@ fn computation_channel_row_dividers_align_with_row_bounds() {
     assert!((input_span_right - divider_x).abs() < 1e-6);
     assert!((output_span_left - divider_x).abs() < 1e-6);
     assert!((output_span_right - (node.x + width * 0.5)).abs() < 1e-6);
-    assert!((divider_x - node.x).abs() < 1e-6, "2× channel width nodes split IO at center");
     let divider_y = channel_row_divider_y(node.y, node.height, 1);
     let (_, _row0_top, _, row0_bottom) = channel_row_bounds(&node, 0);
     let (_, row1_top, _, _row1_bottom) = channel_row_bounds(&node, 1);
@@ -360,9 +326,8 @@ fn computation_node_size_fits_io_labels() {
     let outputs = vec![IoPortSpec { id: "out".into(), label: "geometry".into(), ..Default::default() }];
     let width = computation_node_width("brep.prim3d.box", &inputs, &outputs);
     let height = computation_node_height(3, 1, false, false);
-    assert!(height <= 42.0, "expected compact height, got {height}");
-    assert!(height < 96.0, "expected shorter than legacy 4-row layout");
-    assert_eq!(width, DAG_COMPONENT_WIDTH);
+    assert_eq!(height, dag_height_for_rows(3));
+    assert!((DAG_MIN_NODE_WIDTH..=DAG_MAX_NODE_WIDTH).contains(&width));
 }
 
 #[test]
@@ -424,14 +389,10 @@ fn dag_handle_world_radius_is_zoom_invariant() {
 }
 
 #[test]
-fn dag_label_paint_px_scales_with_zoom_inside_lod_band() {
-    assert_eq!(dag_label_layout_px(), DAG_LABEL_SCREEN_PX);
-    let normal = 3usize;
-    let normal_floor = dag_lod_band_floor_zoom(normal);
-    assert!((dag_label_paint_px(normal_floor, normal) - DAG_LABEL_SCREEN_PX).abs() < 1e-9);
-    assert!((dag_label_paint_px(1.1, normal) - DAG_LABEL_SCREEN_PX * 1.1 / normal_floor).abs() < 1e-9);
-    assert!((dag_label_paint_px(normal_floor, normal) - dag_label_paint_px(1.1, normal) * normal_floor / 1.1).abs() < 1e-9);
-    assert!((dag_label_compact_paint_px(1.1, normal) - DAG_LABEL_COMPACT_SCREEN_PX * 1.1 / normal_floor).abs() < 1e-9);
+fn dag_label_paint_px_is_the_clamped_text_size() {
+    for zoom in [0.05, 0.5, 1.0, 1.2, 3.0, 8.0] {
+        assert_eq!(dag_label_paint_px(zoom), dag_text_px(zoom));
+    }
 }
 
 #[test]
@@ -448,9 +409,9 @@ fn dag_node_paint_fill_matches_board_lod_chrome() {
         node_stroke_selection_exit: Color::from_rgba8(80, 140, 110, 255),
         ..CanvasPalette::default()
     };
-    assert_eq!(dag_node_paint_fill(DagDrawLod::Minimap, &theme, false, false, false, false).expect("minimap neutral").to_rgba8(), theme.node_stroke.to_rgba8());
-    assert!(dag_node_paint_fill(DagDrawLod::Overview, &theme, false, false, false, false).is_none());
-    assert!(dag_node_paint_fill(DagDrawLod::Normal, &theme, false, false, false, false).is_none());
+    assert_eq!(dag_node_paint_fill(DagDrawLod::Minimap, &theme, false, false, false, false).expect("minimap neutral").to_rgba8(), theme.node_fill.to_rgba8());
+    assert_eq!(dag_node_paint_fill(DagDrawLod::Overview, &theme, false, false, false, false).expect("opaque body").to_rgba8(), theme.node_fill.to_rgba8());
+    assert_eq!(dag_node_paint_fill(DagDrawLod::Normal, &theme, false, false, false, false).expect("opaque body").to_rgba8(), theme.node_fill.to_rgba8());
     assert_eq!(dag_node_paint_fill(DagDrawLod::Normal, &theme, false, true, false, false).expect("selected").to_rgba8(), theme.node_fill_selected.to_rgba8());
     assert_eq!(dag_node_paint_fill(DagDrawLod::Minimap, &theme, false, false, false, true).expect("minimap hovered").to_rgba8(), theme.node_stroke_hovered.to_rgba8());
     assert_eq!(dag_node_paint_fill(DagDrawLod::Minimap, &theme, false, false, true, false).expect("minimap highlighted").to_rgba8(), theme.node_stroke_selection_exit.to_rgba8());
@@ -459,10 +420,10 @@ fn dag_node_paint_fill_matches_board_lod_chrome() {
     assert_ne!(dag_node_paint_fill(DagDrawLod::Minimap, &theme, false, false, false, true).expect("minimap hovered").to_rgba8(), theme.node_fill_hovered.to_rgba8());
     assert_eq!(dag_node_body_stroke(&theme, false, false, false, true).to_rgba8(), theme.node_stroke_hovered.to_rgba8());
     assert_eq!(dag_node_body_stroke(&theme, false, false, true, false).to_rgba8(), theme.node_stroke_selection_exit.to_rgba8());
-    assert_eq!(dag_node_label_fill(&theme, false, false, false, true).to_rgba8(), theme.label_fill_hovered.to_rgba8());
-    assert_eq!(dag_node_label_fill(&theme, false, false, true, false).to_rgba8(), theme.node_stroke_selection_exit.to_rgba8());
-    assert_eq!(dag_node_label_fill(&theme, false, false, false, false).to_rgba8(), theme.label_fill.to_rgba8());
-    assert_eq!(dag_node_label_fill(&theme, false, true, false, false).to_rgba8(), theme.label_fill_hovered.to_rgba8());
+    for (selected, highlighted, hovered) in [(false, false, false), (false, false, true), (false, true, false), (true, false, false)] {
+        let ground = dag_node_paint_fill(DagDrawLod::Normal, &theme, false, selected, highlighted, hovered).expect("body");
+        assert!(semio_os_infinite_board_dag_model::dag_contrast(dag_node_label_fill(&theme, false, selected, highlighted, hovered), ground) >= semio_os_infinite_board_dag_model::DAG_TEXT_CONTRAST);
+    }
     let body = dag_node_body_stroke(&theme, false, false, false, false);
     let label = dag_node_label_fill(&theme, false, false, false, true);
     assert_eq!(dag_node_internal_chrome_stroke(body, label, true).to_rgba8(), label.to_rgba8());
@@ -490,13 +451,11 @@ fn dag_handle_and_edge_stroke_use_theme_defaults() {
 }
 
 #[test]
-fn note_widget_size_uses_uniform_component_width() {
+fn note_widget_size_follows_its_text_within_the_limits() {
     let short = note_widget_size("hi");
-    let long = note_widget_size("some longer note text");
-    assert_eq!(short.0, DAG_COMPONENT_WIDTH);
-    assert_eq!(long.0, DAG_COMPONENT_WIDTH);
-    assert_eq!(short.1, DAG_CHANNEL_ROW_HEIGHT);
-    assert_eq!(long.1, DAG_CHANNEL_ROW_HEIGHT);
+    let long = note_widget_size("some longer note text that goes on and on");
+    assert!(short.0 >= DAG_MIN_NODE_WIDTH && short.0 < long.0 && long.0 <= DAG_MAX_NODE_WIDTH);
+    assert_eq!((short.1, long.1), (dag_height_for_rows(2), dag_height_for_rows(2)));
 }
 
 #[test]

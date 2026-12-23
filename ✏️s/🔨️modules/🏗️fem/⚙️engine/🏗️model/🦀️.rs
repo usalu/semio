@@ -83,6 +83,21 @@ pub struct MemberUdl {
     pub wz: f64,
 }
 
+/// 🌡️ A free isotropic thermal strain `alpha * dT` of one element.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ThermalStrain {
+    pub element_id: String,
+    pub strain: f64,
+}
+
+/// 📌️ A given displacement of one restrained DOF.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PrescribedDisplacement {
+    pub node_id: String,
+    pub dof: Dof,
+    pub value: f64,
+}
+
 /// 📦️ Resolved geometry handed to an element when it builds its stiffness/loads/results —
 /// node positions in the same order as `Element::node_ids`.
 pub struct ElementContext {
@@ -124,6 +139,18 @@ pub trait Element {
         None
     }
     fn recover(&self, ctx: &ElementContext, u_local: &VecD, udl: Option<&MemberUdl>) -> ElementResult;
+    /// 🌡️ Equivalent nodal loads `∫Bᵀ·D·ε₀ dV` of the free isotropic strain `strain`; `None` for an element without thermal support.
+    fn thermal_nodal_loads(&self, _ctx: &ElementContext, _strain: f64) -> Option<VecD> {
+        None
+    }
+    /// 🌡️ [`Element::recover`] with the free thermal strain `strain` removed from the total strain.
+    fn recover_thermal(&self, ctx: &ElementContext, u_local: &VecD, udl: Option<&MemberUdl>, _strain: f64) -> ElementResult {
+        self.recover(ctx, u_local, udl)
+    }
+    /// 📏️ The uniform stretch per unit length the unrestrained element takes under the free thermal strain `strain`.
+    fn thermal_free_strain(&self, strain: f64) -> f64 {
+        strain
+    }
     /// 🏋️ Consistent element mass matrix in GLOBAL coordinates, same DOF order as `stiffness_global`.
     /// `None` means this element contributes no mass (the default — self-weight/modal analysis skips
     /// it, so massless elements never spuriously restrain a modal shape).
@@ -192,6 +219,70 @@ impl Element for AxialSpring {
 }
 
 
+// #region 🔖️GroundSpring
+/// 🪝️ A linear spring from one node DOF to the ground: N/m for a translation, N·m/rad for a rotation. Its result is `k·u` and it carries no reaction.
+pub struct GroundSpring {
+    pub id: String,
+    pub node_id: String,
+    dofs: [Dof; 1],
+    pub k: f64,
+}
+
+impl GroundSpring {
+    pub fn new(id: String, node_id: String, dof: Dof, k: f64) -> Self {
+        Self { id, node_id, dofs: [dof], k }
+    }
+}
+
+impl Element for GroundSpring {
+    fn id(&self) -> &str {
+        &self.id
+    }
+
+    fn node_ids(&self) -> Vec<String> {
+        vec![self.node_id.clone()]
+    }
+
+    fn mounted_node_id(&self, index: usize) -> Option<&str> {
+        (index == 0).then_some(self.node_id.as_str())
+    }
+
+    fn mounted_node_id_count(&self) -> Option<usize> {
+        Some(1)
+    }
+
+    fn dofs_per_node(&self) -> &[Dof] {
+        &self.dofs
+    }
+
+    fn stiffness_global(&self, _ctx: &ElementContext) -> MatD {
+        let mut stiffness = MatD::zeros(1, 1);
+        stiffness.set(0, 0, self.k);
+        stiffness
+    }
+
+    fn mounted_stiffness_cell(&self, _ctx: &ElementContext, row: usize, column: usize) -> Option<f64> {
+        (row == 0 && column == 0).then_some(self.k)
+    }
+
+    fn recover(&self, _ctx: &ElementContext, u_local: &VecD, _udl: Option<&MemberUdl>) -> ElementResult {
+        ElementResult::Bar { n: self.k * u_local.get(0) }
+    }
+
+    fn close_mounted_string_step(&mut self) -> Option<usize> {
+        close_mounted_strings([&mut self.id, &mut self.node_id])
+    }
+
+    fn mounted_next_string_bytes(&self) -> Option<usize> {
+        mounted_string_bytes([&self.id, &self.node_id])
+    }
+
+    fn mounted_strings_terminal_is_empty(&self) -> bool {
+        self.mounted_next_string_bytes().is_none()
+    }
+}
+// #endregion 🔖️GroundSpring
+
 // #region 🔖️Results
 /// 📐️ Per-node displacement, indexed by `Dof::index()`; inactive DOFs stay `0.0`.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
@@ -227,6 +318,7 @@ pub struct PlaneStress {
     pub sxx: f64,
     pub syy: f64,
     pub sxy: f64,
+    pub szz: f64,
     pub von_mises: f64,
 }
 
@@ -380,6 +472,13 @@ pub enum FemError {
     DanglingNodeRef(String),
     ResourceAdmission,
     Singular,
+    UnknownElement(String),
+    ThermalUnsupported(String),
+    PrescribedNotRestrained { node_id: String, dof: Dof },
+    NotConverged { iterations: usize, residual: f64 },
+    ResidualExceeded { residual: f64, limit: f64 },
+    EigenNotConverged { iterations: usize, residual: f64 },
+    Cancelled,
 }
 
 impl fmt::Display for FemError {
@@ -390,6 +489,13 @@ impl fmt::Display for FemError {
             Self::DanglingNodeRef(id) => write!(formatter, "reference to unknown node id: {id}"),
             Self::ResourceAdmission => formatter.write_str("numerical owner resource admission was refused"),
             Self::Singular => formatter.write_str("stiffness matrix is singular — model is a mechanism or under-constrained"),
+            Self::UnknownElement(id) => write!(formatter, "reference to unknown element id: {id}"),
+            Self::ThermalUnsupported(id) => write!(formatter, "element {id} does not support thermal strain"),
+            Self::PrescribedNotRestrained { node_id, dof } => write!(formatter, "prescribed displacement of the unrestrained DOF {dof:?} of node {node_id}"),
+            Self::NotConverged { iterations, residual } => write!(formatter, "iterative solver did not converge after {iterations} iterations (relative residual {residual:e})"),
+            Self::ResidualExceeded { residual, limit } => write!(formatter, "relative residual {residual:e} exceeds the limit {limit:e}"),
+            Self::EigenNotConverged { iterations, residual } => write!(formatter, "eigen solver did not converge after {iterations} iterations (relative residual {residual:e})"),
+            Self::Cancelled => formatter.write_str("analysis was cancelled"),
         }
     }
 }

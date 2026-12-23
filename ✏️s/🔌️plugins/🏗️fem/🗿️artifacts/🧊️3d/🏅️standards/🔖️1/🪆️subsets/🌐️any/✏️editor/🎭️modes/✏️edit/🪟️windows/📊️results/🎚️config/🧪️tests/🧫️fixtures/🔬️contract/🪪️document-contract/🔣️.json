@@ -18,13 +18,11 @@
       "resultMode": "static",
       "resultModeIndex": 0,
       "animation": {
-        "phase": 1,
-        "playing": false,
         "speed": 0.5,
         "loopMode": "loop",
-        "waveform": "ramp",
-        "reverse": false
-      }
+        "waveform": "ramp"
+      },
+      "contourScalar": "vonMises"
     },
     {
       "camera": {
@@ -44,13 +42,11 @@
       "resultMode": "modal",
       "resultModeIndex": 1,
       "animation": {
-        "phase": 0.25,
-        "playing": true,
         "speed": 2,
         "loopMode": "pingPong",
-        "waveform": "sine",
-        "reverse": true
-      }
+        "waveform": "sine"
+      },
+      "contourScalar": "principal1"
     },
     {
       "camera": {
@@ -70,13 +66,11 @@
       "resultMode": "buckling",
       "resultModeIndex": 2,
       "animation": {
-        "phase": 0,
-        "playing": false,
         "speed": 0.05,
         "loopMode": "once",
-        "waveform": "sine",
-        "reverse": false
-      }
+        "waveform": "sine"
+      },
+      "contourScalar": "maxShear"
     }
   ],
   "invalid": [
@@ -112,6 +106,9 @@
     },
     {
       "kind": "bad-waveform"
+    },
+    {
+      "kind": "bad-contour-scalar"
     }
   ],
   "patch": [
@@ -134,13 +131,13 @@
     },
     {
       "op": "replace",
-      "path": "/animation/phase",
-      "value": 0.4
+      "path": "/animation/speed",
+      "value": 1.5
     },
     {
       "op": "replace",
-      "path": "/animation/playing",
-      "value": true
+      "path": "/animation/loopMode",
+      "value": "once"
     }
   ]
 }

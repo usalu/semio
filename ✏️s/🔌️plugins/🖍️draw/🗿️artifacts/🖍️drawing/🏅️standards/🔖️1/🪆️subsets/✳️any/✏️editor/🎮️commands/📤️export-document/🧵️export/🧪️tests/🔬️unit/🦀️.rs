@@ -91,6 +91,9 @@ async fn original_export_read_returns_under_exact_physical_grants() {
         width: Some(header["width"].as_u64().unwrap().try_into().unwrap()),
         height: Some(header["height"].as_u64().unwrap().try_into().unwrap()),
         transparent: Some(header["transparent"].as_bool().unwrap()),
+        scale: None,
+        selection: None,
+        clipboard: None,
     };
     let selected = grant(testkit::header_demands(&work, &payload).unwrap());
     let generation = issuer.generation();
@@ -371,5 +374,25 @@ fn original_export_worker_batches_within_its_host_work_grant() {
     for row in law["cases"].as_array().unwrap() {
         let host = row["hostUnits"].as_u64().unwrap();
         assert_eq!(host.min(contract.max_work_units_per_step), row["fundedUnits"].as_u64().unwrap());
+    }
+}
+
+#[test]
+fn clipboard_fragments_match_the_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📋️clipboard/🔣️.json")).unwrap();
+    for row in fixture["fragments"].as_array().unwrap() {
+        let bytes = row["bytes"].as_str().unwrap().as_bytes();
+        let fragment = semio_s_artifact_draw_drawing_editor_commands::export_document::clipboard_fragment(row["format"].as_str().unwrap(), bytes.to_vec()).unwrap();
+        assert_eq!(fragment.schema, row["schema"].as_str().unwrap());
+        assert_eq!(fragment.media_type.class == semio_plugin::MediaClass::TwoD, row["class"] == "twoD");
+        assert_eq!(fragment.media_type.form == semio_plugin::MediaForm::Raster, row["form"] == "raster");
+        if row["lane"] == "text" {
+            assert_eq!((fragment.dsl_text.as_bytes(), fragment.pack_bytes), (bytes, None));
+        } else {
+            assert_eq!((fragment.dsl_text.as_str(), fragment.pack_bytes.as_deref()), ("", Some(bytes)));
+        }
+    }
+    for format in fixture["refused"].as_array().unwrap() {
+        assert!(semio_s_artifact_draw_drawing_editor_commands::export_document::clipboard_fragment(format.as_str().unwrap(), Vec::new()).is_err());
     }
 }

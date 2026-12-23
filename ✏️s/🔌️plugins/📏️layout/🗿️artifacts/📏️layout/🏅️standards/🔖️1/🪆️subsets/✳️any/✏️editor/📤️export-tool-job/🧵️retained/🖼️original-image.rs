@@ -16,6 +16,8 @@ pub(super) struct OriginalImage {
     reader: Reader,
     pages: Option<Pages>,
     format: Option<PagedRasterFormat>,
+    card: bool,
+    releasing: bool,
 }
 
 impl OriginalImage {
@@ -47,21 +49,26 @@ impl OriginalImage {
         sum(Reader::begin_demand(), Self::move_demand::<(usize,Option<PagedRasterFormat>)>())
     }
 
-    pub(super) fn begin(index: usize, parent: &ParentSource, input: &WorkInput<'_>, cx: &mut StepContext<'_>) -> Result<Option<Self>, OriginalTurnFailure> {
+    pub(super) fn begin(index: usize, card: bool, parent: &ParentSource, input: &WorkInput<'_>, cx: &mut StepContext<'_>) -> Result<Option<Self>, OriginalTurnFailure> {
         const HASH_WORK: u64 = 32;
         let demand = Self::birth_demand()?;
         if !LayoutOriginalExportWork::enter(cx, demand, 3) || cx.fuel_remaining() < HASH_WORK + 3 { return Ok(None); }
         let authority = Self::authority(input)?;
         cx.consume_fuel(HASH_WORK);
-        let source = asset::picker_original(parent, input.snapshot, input.operation, index)?;
+        let source = if card {
+            asset::qualified_original_address(asset::current_link(parent, input.snapshot, input.operation, index)?.ok_or_else(|| invalid("export Original link is absent"))?)?
+        } else {
+            asset::picker_original(parent, input.snapshot, input.operation, index)?
+        };
         let Some(reader) = Reader::begin(authority, source.link, source.hash, cx)? else { return Ok(None) };
         LayoutOriginalExportWork::consume(cx, Self::move_demand::<(usize,Option<PagedRasterFormat>)>(), 0)?;
-        Ok(Some(Self { index, reader, pages: None, format: None }))
+        Ok(Some(Self { index, reader, pages: None, format: None, card, releasing: false }))
     }
 
     pub(super) fn demand(&self, index: usize, kind: LayoutExportKind, parent: &ParentSource, input: &WorkInput<'_>, export: &LayoutExportJob, body: usize) -> Result<RetirementDemand, ValueError> {
         if self.index != index { return Err(invalid("export Original link changed during collection")); }
         if let Some(pages) = self.pages.as_ref() {
+            if self.card { return export.card_original_demand(pages, body); }
             return if kind == LayoutExportKind::Svg { export.original_paged_svg_admission_demand(pages) } else if let Some(format) = self.format { export.original_paged_raster_admission_demand(format, pages) } else { Self::format_demand(pages) };
         }
         if self.reader.is_ready() { return sum(Reader::take_demand(), Self::move_demand::<Option<Pages>>()); }
@@ -70,7 +77,8 @@ impl OriginalImage {
 
     pub(super) fn advance(&mut self, kind: LayoutExportKind, parent: &ParentSource, input: &WorkInput<'_>, export: &mut LayoutExportJob, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
         if let Some(pages) = self.pages.as_mut() {
-            if kind == LayoutExportKind::Svg { export.admit_original_paged_svg(self.index, pages, cx)?; }
+            if self.card { self.releasing = export.admit_original_card_asset(self.index, pages, cx)?; }
+            else if kind == LayoutExportKind::Svg { export.admit_original_paged_svg(self.index, pages, cx)?; }
             else if let Some(format) = self.format { export.admit_original_paged_raster(self.index, format, pages, cx)?; }
             else { let demand=Self::format_demand(pages)?;
                 if !LayoutOriginalExportWork::enter(cx,demand,1)||cx.fuel_remaining()<(SIGNATURE_BYTES as u64 + 1){return Ok(());}
@@ -88,6 +96,15 @@ impl OriginalImage {
             self.reader.advance(Self::authority(input)?, link, cx)?;
         }
         Ok(())
+    }
+
+    /// ♻️ Marks the source as spent; its owner retires it before the export goes on.
+    pub(super) fn release(&mut self) {
+        self.releasing = true;
+    }
+
+    pub(super) fn is_releasing(&self) -> bool {
+        self.releasing && !self.terminal_is_empty()
     }
 
     pub(super) fn close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {

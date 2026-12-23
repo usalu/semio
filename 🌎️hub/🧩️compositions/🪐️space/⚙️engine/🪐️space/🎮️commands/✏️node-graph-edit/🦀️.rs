@@ -23,7 +23,7 @@ pub struct NodeGraphEdit {
 /// `insertPort` rows a studio workflow has no widget for are refused by name, so the whole batch is refused.
 pub fn space_node_graph_row(row: &semio_framework_pack_json::Value) -> Result<NodeGraphEditRow, Fault> {
     match NodeGraphEditRow::from_row(&semio_framework_pack_json::to_dsl_value(row)).map_err(|reason| Fault::from(format!("space nodeGraphEdit refusal: {reason}")))? {
-        NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::InsertPort { .. } => Err(Fault::from("space nodeGraphEdit refusal: a studio workflow has no sliders and no variadic ports")),
+        NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::InsertPort { .. } | NodeGraphEditRow::Author(_) => Err(Fault::from("space nodeGraphEdit refusal: a studio workflow has no sliders and no variadic ports")),
         row => Ok(row),
     }
 }
@@ -65,7 +65,7 @@ pub async fn edit(payload: &NodeGraphEdit, doc: &ArtifactView<'_, WorkflowSnapsh
                 artifact_mutations.extend(projection.graph.edges.iter().filter(|edge| synapse_ids.contains(&edge.id)).map(|edge| WorkflowMutation::DisconnectEdge(DisconnectEdge { edge_id: edge.id.clone() })));
                 artifact_mutations.extend(projection.graph.nodes.iter().filter(|node| node_ids.contains(&node.id)).map(|node| WorkflowMutation::RemoveNode(RemoveNode { node_id: node.id.clone() })));
             }
-            NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::InsertPort { .. } => {}
+            NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::InsertPort { .. } | NodeGraphEditRow::Author(_) => {}
         }
     }
     let emit = match gesture {

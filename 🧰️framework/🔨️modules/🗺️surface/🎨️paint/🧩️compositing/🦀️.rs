@@ -20,17 +20,17 @@ pub(super) fn layers(source:&[LayerNodeJson])->Result<Vec<RasterStackLayer>,Stri
         if depth>32{return Err("Layer nesting exceeds compositor budget".into());}
         source.iter().map(|layer|{
             *nodes+=1;if *nodes>1024{return Err("Layer count exceeds compositor budget".into());}
-            let (id,visible,opacity,blend,placement,mask,content)=match layer{
-                LayerNodeJson::Pixel {id,visible,locked:_,opacity,blend_mode,transform,mask:layer_mask,width,height,image_key}=>
-                    (id,*visible,*opacity,blend_mode,transform,mask(layer_mask),RasterStackContent::Pixel {width:*width,height:*height,image_key:image_key.clone()}),
-                LayerNodeJson::Group {id,visible,locked:_,opacity,blend_mode,transform,mask:layer_mask,children}=>
-                    (id,*visible,*opacity,blend_mode,transform,mask(layer_mask),RasterStackContent::Group(visit(children,depth+1,nodes)?)),
-                LayerNodeJson::Adjustment {id,visible,opacity,blend_mode,transform,adjustment_kind,params}=>{
+            let (id,clipping,visible,opacity,blend,placement,mask,content)=match layer{
+                LayerNodeJson::Pixel {id,clipping,visible,locked:_,opacity,blend_mode,transform,mask:layer_mask,width,height,image_key}=>
+                    (id,*clipping,*visible,*opacity,blend_mode,transform,mask(layer_mask),RasterStackContent::Pixel {width:*width,height:*height,image_key:image_key.clone()}),
+                LayerNodeJson::Group {id,clipping,visible,locked:_,opacity,blend_mode,transform,mask:layer_mask,children}=>
+                    (id,*clipping,*visible,*opacity,blend_mode,transform,mask(layer_mask),RasterStackContent::Group(visit(children,depth+1,nodes)?)),
+                LayerNodeJson::Adjustment {id,clipping,visible,opacity,blend_mode,transform,adjustment_kind,params}=>{
                     if adjustment_kind!="brightnessContrast"{return Err(format!("Unsupported adjustment {adjustment_kind}"));}
-                    (id,*visible,*opacity,blend_mode,transform,None,RasterStackContent::BrightnessContrast {brightness:f64::from(params.brightness.unwrap_or(0.0)),contrast:f64::from(params.contrast.unwrap_or(0.0))})
+                    (id,*clipping,*visible,*opacity,blend_mode,transform,None,RasterStackContent::BrightnessContrast {brightness:f64::from(params.brightness.unwrap_or(0.0)),contrast:f64::from(params.contrast.unwrap_or(0.0))})
                 }
             };
-            Ok(RasterStackLayer {id:id.clone(),visible,opacity:f64::from(opacity),blend_mode:if blend.is_empty(){CompositeBlend::Normal}else{blend.parse().map_err(|e:semio_framework_pixels::editing::PixelEditError|e.to_string())?},transform:transform(placement),mask,content})
+            Ok(RasterStackLayer {clipping,id:id.clone(),visible,opacity:f64::from(opacity),blend_mode:if blend.is_empty(){CompositeBlend::Normal}else{blend.parse().map_err(|e:semio_framework_pixels::editing::PixelEditError|e.to_string())?},transform:transform(placement),mask,content})
         }).collect()
     }
     visit(source,0,&mut 0)
@@ -41,12 +41,13 @@ fn same_mask(a:&Option<RasterStackMask>,b:&Option<RasterStackMask>)->bool{match 
 fn same_content(a:&RasterStackContent,b:&RasterStackContent)->bool{match (a,b){
     (RasterStackContent::Pixel {width:w0,height:h0,image_key:k0},RasterStackContent::Pixel {width:w1,height:h1,image_key:k1})=>w0==w1&&h0==h1&&k0==k1,
     (RasterStackContent::Group(a),RasterStackContent::Group(b))=>same_layers(a,b),
+    (RasterStackContent::Effect(a),RasterStackContent::Effect(b))=>a==b,
     (RasterStackContent::BrightnessContrast {brightness:b0,contrast:c0},RasterStackContent::BrightnessContrast {brightness:b1,contrast:c1})=>b0==b1&&c0==c1,
     _=>false,
 }}
 /// 🟰️ Whether two layer trees composite to the same pixels, field by field.
 pub(super) fn same_layers(a:&[RasterStackLayer],b:&[RasterStackLayer])->bool{
-    a.len()==b.len()&&a.iter().zip(b).all(|(a,b)|a.id==b.id&&a.visible==b.visible&&a.opacity==b.opacity&&a.blend_mode==b.blend_mode&&same_transform(&a.transform,&b.transform)&&same_mask(&a.mask,&b.mask)&&same_content(&a.content,&b.content))
+    a.len()==b.len()&&a.iter().zip(b).all(|(a,b)|a.id==b.id&&a.clipping==b.clipping&&a.visible==b.visible&&a.opacity==b.opacity&&a.blend_mode==b.blend_mode&&same_transform(&a.transform,&b.transform)&&same_mask(&a.mask,&b.mask)&&same_content(&a.content,&b.content))
 }
 
 fn referenced(layers:&[RasterStackLayer],buffers:&HashMap<String,Arc<PixelImage>>,images:&mut BTreeMap<String,Arc<PixelImage>>){
@@ -55,7 +56,7 @@ fn referenced(layers:&[RasterStackLayer],buffers:&HashMap<String,Arc<PixelImage>
         match &layer.content{
             RasterStackContent::Pixel {image_key,..}=>{let key=image_key.clone().unwrap_or_else(||RasterHost::layer_pixel_buffer_key(&layer.id));if let Some(image)=buffers.get(&key){images.insert(key,Arc::clone(image));}}
             RasterStackContent::Group(children)=>referenced(children,buffers,images),
-            RasterStackContent::BrightnessContrast {..}=>{}
+            RasterStackContent::BrightnessContrast {..}|RasterStackContent::Effect(_)=>{}
         }
     }
 }
@@ -137,7 +138,7 @@ impl RetainedComposite {
                         let image=mask.image_key.as_ref().and_then(|key|buffers.get(key));
                         let width=mask.width.or_else(||image.map(|i|i.width)).unwrap_or(512);let height=mask.height.or_else(||image.map(|i|i.height)).unwrap_or(512);
                         let identity=RasterStackTransform {x:0.0,y:0.0,a:1.0,b:0.0,c:0.0,d:1.0};
-                        let child=RasterStackLayer {id:key.into(),visible:true,opacity:1.0,blend_mode:CompositeBlend::Normal,transform:mask.transform,mask:Some(RasterStackMask {enabled:true,linked:true,invert:mask.invert,width:Some(width),height:Some(height),image_key:mask.image_key,transform:identity}),content:RasterStackContent::Pixel {width:Some(width),height:Some(height),image_key:Some(key.into())}};
+                        let child=RasterStackLayer {clipping:false,id:key.into(),visible:true,opacity:1.0,blend_mode:CompositeBlend::Normal,transform:mask.transform,mask:Some(RasterStackMask {enabled:true,linked:true,invert:mask.invert,width:Some(width),height:Some(height),image_key:mask.image_key,transform:identity}),content:RasterStackContent::Pixel {width:Some(width),height:Some(height),image_key:Some(key.into())}};
                         if !mask.linked{layer.transform=identity;}layer.opacity=1.0;layer.blend_mode=CompositeBlend::Normal;layer.content=RasterStackContent::Group(vec![child]);return;
                     }
                     if let RasterStackContent::Group(children)=&mut layer.content{replace(children,id,key,buffers);}
@@ -155,7 +156,7 @@ impl RetainedComposite {
                         if let Some(key)=image_key{if let Some(image)=buffers.get(key){images.insert(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(Arc::clone(image))));}}
                     }
                     RasterStackContent::Group(children)=>collect(children,buffers,images),
-                    RasterStackContent::BrightnessContrast {..}=>{}
+                    RasterStackContent::BrightnessContrast {..}|RasterStackContent::Effect(_)=>{}
                 }
             }
         }

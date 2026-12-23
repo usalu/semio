@@ -15,6 +15,8 @@
 
 use semio_s_fem_app_surface::FemLoopMode;
 
+use semio_s_fem_app_surface::FemPlaybackPatch;
+use semio_s_fem_app_surface::FemPlaybackSettings;
 use semio_s_fem_app_surface::FemResultsAnimation;
 
 use semio_s_fem_app_surface::FemWaveform;
@@ -69,7 +71,7 @@ pub fn result_animation_arguments() -> Vec<ActionArgDef> {
 pub const TICK_ACTION: &str = "resultAnimationTick";
 
 /// 🎛️ One FEM editor's results window as a playback transport: the window config that carries its
-/// [`FemResultsAnimation`], the owner of its clock partition, and the lanes a playback step publishes into.
+/// [`FemPlaybackSettings`], the owner of its clock partition, and the lanes a playback step publishes into.
 pub trait FemPlaybackTransport {
     type Mutation;
     type Config: Clone;
@@ -77,11 +79,11 @@ pub trait FemPlaybackTransport {
     /// 🪪️ The request id every re-arm of this window kind's playback chain carries.
     const REARM_REQUEST: u64;
     fn current(cfg: &ConfigView<'_, NoConfig>) -> Self::Config;
-    fn animation(config: &Self::Config) -> FemResultsAnimation;
-    fn with_animation(config: &Self::Config, animation: FemResultsAnimation) -> Self::Config;
+    fn settings(config: &Self::Config) -> FemPlaybackSettings;
+    fn with_settings(config: &Self::Config, settings: FemPlaybackSettings) -> Self::Config;
     fn addressed_window_id(cfg: &ConfigView<'_, NoConfig>, view: &ViewModel, requested: Option<&str>) -> Result<String, Fault>;
-    /// 🎬️ The sparse publication of one playback state into the addressed window.
-    fn addressed_animation(window_id: &str, animation: FemResultsAnimation) -> WindowConfigMutation;
+    /// 🎬️ The sparse publication of the changed settings into the addressed window.
+    fn addressed_playback(window_id: &str, patch: FemPlaybackPatch) -> WindowConfigMutation;
     /// 🪞️ The state the window was last seen in when the projection captured another pane.
     fn captured(cfg: &ConfigView<'_, NoConfig>) -> Option<Self::Config>;
     fn remembered(window_id: &str) -> Option<Self::Config>;
@@ -90,9 +92,9 @@ pub trait FemPlaybackTransport {
     fn dirty_scope() -> semio_framework::kernel::UiDirtyScope;
 }
 
-/// 🫧️ What one playback command publishes: the config lane (transport settings, resting phase) and
-/// the results window's transient lane (the running clock) — the retained route folds both into
-/// one `CompleteWithEphemeral` step.
+/// 🫧️ What one playback command publishes: the config lane (changed durable settings only) and the
+/// results window's transient lane (the clock) — the retained route folds both into one
+/// `CompleteWithEphemeral` step.
 pub struct FemPlaybackStep<M> {
     pub emit: Emit<M, NoConfigMutation>,
     pub window_transient: Vec<WindowTransientMutation>,
@@ -119,13 +121,6 @@ pub fn rearm_effect<T: FemPlaybackTransport>(window_id: &str) -> Effect {
     }
 }
 
-/// 🧾️ The step that publishes `animation` as the window's resting transport and clears its clock.
-pub fn resting_step<T: FemPlaybackTransport>(window_id: &str, animation: FemResultsAnimation) -> FemPlaybackStep<T::Mutation> {
-    FemPlaybackStep {
-        emit: Emit { window_config_mutations: vec![T::addressed_animation(window_id, animation)], ui_scope: T::dirty_scope(), ..Default::default() },
-        window_transient: vec![addressed_to::<T::Owner>(window_id, None)],
-    }
-}
 //#endregion 🔖️Transport
 
 /// 🎯️ The transient target a playback command addresses: its tagged window, but ONLY when the trusted roster holds that id as a window of `kind`. A tag naming any other window is no capture target — the handler then refuses it by name (`fem.window.stale`), never as a runtime invariant fault.
@@ -139,6 +134,7 @@ pub fn playback_transient_target<'a>(window_id: &'a str, view: Option<&ViewModel
 pub struct SetResultAnimation {
     pub phase: Option<f64>,
     pub playing: Option<bool>,
+    pub reverse: Option<bool>,
     pub speed: Option<f64>,
     pub loop_mode: Option<String>,
     pub waveform: Option<String>,
@@ -205,6 +201,10 @@ pub fn merge(payload: &SetResultAnimation, animation: &mut FemResultsAnimation) 
         animation.waveform = FemWaveform::try_from(waveform).map_err(Fault::from)?;
         named = true;
     }
+    if let Some(reverse) = payload.reverse {
+        animation.reverse = reverse;
+        named = true;
+    }
     if let Some(playing) = payload.playing {
         set_playing(animation, playing);
         named = true;
@@ -218,27 +218,26 @@ pub fn merge(payload: &SetResultAnimation, animation: &mut FemResultsAnimation) 
     Ok(())
 }
 
-/// 🎬️ The retained route: the gesture lands on the transport with the window's RUNNING clock folded
-/// in first — a pause rests exactly where the animation was, a seek or a retune mid-playback
-/// starts the next frame from the phase the user sees — and a clock that existed is cleared so the
-/// chain restarts from the published config instead of a stale frame. `clock` is `None` both when
-/// the gesture carried no window tag (the keyboard chord; the next tick parks the clock itself) and
-/// when the window is not playing.
+/// 🎬️ The retained route: the gesture lands on the window's clock composed with its durable settings.
+/// The clock (phase, play/pause, direction) goes to the transient lane; the window config is written
+/// only when a durable setting changed.
 ///
 /// 🕰️ ONE clock per window: only the TRANSITION into `playing` arms a hop. Moving the phase slider
-/// mid-playback, or pressing play twice, must never leave two chains ticking the same window — each
-/// would advance the phase by its own frame, so the structure would run at double speed and never
-/// slow down again.
+/// mid-playback, or pressing play twice, must never leave two chains ticking the same window.
 pub fn set_result_animation_step<T: FemPlaybackTransport>(payload: &SetResultAnimation, cfg: &ConfigView<'_, NoConfig>, view: &ViewModel, clock: Option<FemPlaybackClock>) -> Result<FemPlaybackStep<T::Mutation>, Fault> {
     let window_id = T::addressed_window_id(cfg, view, payload.window_id.as_deref())?;
     let current = T::captured(cfg).or_else(|| T::remembered(&window_id)).unwrap_or_else(|| T::current(cfg));
-    let resting = T::animation(&current);
-    let mut animation = clock.map_or(resting, |clock| clock.parked_into(&resting));
+    let settings = T::settings(&current);
+    let before = clock.unwrap_or(FemPlaybackClock::REST);
+    let mut animation = before.drawn_with(settings);
     merge(payload, &mut animation)?;
-    T::remember(&window_id, &T::with_animation(&current, animation));
-    let effects = if animation.playing && !resting.playing { vec![rearm_effect::<T>(&window_id)] } else { Vec::new() };
-    let window_transient = clock.map(|_| addressed_to::<T::Owner>(&window_id, None)).into_iter().collect();
-    Ok(FemPlaybackStep { emit: Emit { window_config_mutations: vec![T::addressed_animation(&window_id, animation)], effects, ui_scope: T::dirty_scope(), ..Default::default() }, window_transient })
+    let patch = FemPlaybackPatch::replacing(&animation.settings()).against(&settings);
+    T::remember(&window_id, &T::with_settings(&current, animation.settings()));
+    let next = FemPlaybackClock::of(&animation);
+    let effects = if next.playing && !before.playing { vec![rearm_effect::<T>(&window_id)] } else { Vec::new() };
+    let window_config_mutations = if patch.is_empty() { Vec::new() } else { vec![T::addressed_playback(&window_id, patch)] };
+    let window_transient = if next == before { Vec::new() } else { vec![addressed_to::<T::Owner>(&window_id, Some(next))] };
+    Ok(FemPlaybackStep { emit: Emit { window_config_mutations, effects, ui_scope: T::dirty_scope(), ..Default::default() }, window_transient })
 }
 //#endregion 🔖️SetResultAnimation
 
@@ -256,11 +255,11 @@ impl FemPlaybackTransport for Fem2dResultsPlayback {
         results::config::current(cfg)
     }
 
-    fn animation(config: &Self::Config) -> FemResultsAnimation {
+    fn settings(config: &Self::Config) -> FemPlaybackSettings {
         config.animation
     }
 
-    fn with_animation(config: &Self::Config, animation: FemResultsAnimation) -> Self::Config {
+    fn with_settings(config: &Self::Config, animation: FemPlaybackSettings) -> Self::Config {
         Self::Config { animation, ..config.clone() }
     }
 
@@ -268,8 +267,8 @@ impl FemPlaybackTransport for Fem2dResultsPlayback {
         results::config::addressed_window_id(cfg, view, requested)
     }
 
-    fn addressed_animation(window_id: &str, animation: FemResultsAnimation) -> WindowConfigMutation {
-        results::config::addressed_animation(window_id, animation)
+    fn addressed_playback(window_id: &str, patch: FemPlaybackPatch) -> WindowConfigMutation {
+        results::config::addressed_playback(window_id, patch)
     }
 
     fn captured(cfg: &ConfigView<'_, NoConfig>) -> Option<Self::Config> {

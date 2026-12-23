@@ -98,6 +98,17 @@ impl Element for Bar2 {
         Some(2)
     }
 
+    fn thermal_nodal_loads(&self, ctx: &ElementContext, strain: f64) -> Option<VecD> {
+        axial_thermal_loads(&ctx.positions, self.e * self.area, strain, 2)
+    }
+
+    fn recover_thermal(&self, ctx: &ElementContext, u_local: &VecD, udl: Option<&MemberUdl>, strain: f64) -> ElementResult {
+        match self.recover(ctx, u_local, udl) {
+            ElementResult::Bar { n } => ElementResult::Bar { n: n - self.e * self.area * strain },
+            other => other,
+        }
+    }
+
     fn dofs_per_node(&self) -> &[Dof] {
         &[Dof::Tx, Dof::Ty]
     }
@@ -388,6 +399,17 @@ impl Element for BeamEb2 {
 
     fn mounted_node_id_count(&self) -> Option<usize> {
         Some(2)
+    }
+
+    fn thermal_nodal_loads(&self, ctx: &ElementContext, strain: f64) -> Option<VecD> {
+        axial_thermal_loads(&ctx.positions, self.e * self.area, strain, 3)
+    }
+
+    fn recover_thermal(&self, ctx: &ElementContext, u_local: &VecD, udl: Option<&MemberUdl>, strain: f64) -> ElementResult {
+        match self.recover(ctx, u_local, udl) {
+            ElementResult::Beam { stations } => ElementResult::Beam { stations: stations.into_iter().map(|station| semio_s_fem_model::BeamStation { n: station.n - self.e * self.area * strain, ..station }).collect() },
+            other => other,
+        }
     }
 
     fn dofs_per_node(&self) -> &[Dof] {

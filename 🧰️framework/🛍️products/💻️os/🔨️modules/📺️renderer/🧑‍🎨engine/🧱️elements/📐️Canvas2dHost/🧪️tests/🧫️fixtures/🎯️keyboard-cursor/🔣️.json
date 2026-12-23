@@ -1,0 +1,13 @@
+{
+  "size": [400, 300],
+  "cases": [
+    { "name": "first arrow shows the cursor in the middle", "mode": "click", "drafting": false, "keys": ["ArrowRight"], "cursor": { "x": 200, "y": 150, "down": false }, "calls": [["move", 200, 150]], "finish": null },
+    { "name": "arrows step, shift steps further", "mode": "click", "drafting": false, "keys": ["ArrowRight", "ArrowRight", "Shift+ArrowDown"], "cursor": { "x": 208, "y": 190, "down": false }, "calls": [["move", 200, 150], ["move", 208, 150], ["move", 208, 190]], "finish": null },
+    { "name": "enter clicks under a click tool", "mode": "click", "drafting": false, "keys": ["ArrowUp", "Enter"], "cursor": { "x": 200, "y": 150, "down": false }, "calls": [["move", 200, 150], ["down", 200, 150], ["up", 200, 150]], "finish": null },
+    { "name": "enter presses and releases under a drag tool", "mode": "drag", "drafting": false, "keys": ["ArrowUp", "Enter", "ArrowRight", "Enter"], "cursor": { "x": 208, "y": 150, "down": false }, "calls": [["move", 200, 150], ["down", 200, 150], ["move", 208, 150], ["up", 208, 150]], "finish": null },
+    { "name": "space holds the button under a click tool", "mode": "click", "drafting": false, "keys": ["ArrowUp", " ", "ArrowLeft", " "], "cursor": { "x": 192, "y": 150, "down": false }, "calls": [["move", 200, 150], ["down", 200, 150], ["move", 192, 150], ["up", 192, 150]], "finish": null },
+    { "name": "escape finishes a draft", "mode": "click", "drafting": true, "keys": ["ArrowUp", "Escape"], "cursor": { "x": 200, "y": 150, "down": false }, "calls": [["move", 200, 150]], "finish": "canvasCommitDraft" },
+    { "name": "escape without a draft hides the cursor", "mode": "drag", "drafting": false, "keys": ["ArrowUp", "Escape"], "cursor": null, "calls": [["move", 200, 150]], "finish": null }
+  ],
+  "ignored": ["Enter", "Escape", " ", "Tab", "p"]
+}

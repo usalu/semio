@@ -172,8 +172,8 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterTutorialO
 
   useActionHotkey(
     "ui.nav.back",
-    useCallback(() => {
-      if (canGoBack) goBack();
+    useCallback((event: KeyboardEvent) => {
+      if (!event.defaultPrevented && canGoBack) goBack();
     }, [canGoBack, goBack]),
     undefined,
     [canGoBack, goBack],

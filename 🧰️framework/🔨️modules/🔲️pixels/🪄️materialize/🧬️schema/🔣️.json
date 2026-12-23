@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/pixels/materialize/component.json",
+  "title": "LayerImageV1",
+  "description": "A layer image that needs no pixels to fold: a stored tiled image, or an input with the intent applied to it. Id of a stored value: its root. Id of a derived value: BLAKE3(\"SMTD\" || input id || BLAKE3(intent bytes)). Intent bytes: u8 0 then the operation, or u8 1, u32 LE x, u32 LE y, u8 tolerance, then the operation; or u8 2 (resize), u32 width, u32 height, u8 filter (0 nearest, 1 bilinear, 2 bicubic, 3 lanczos3); or u8 3 (transform), u32 width, u32 height, six doubles, u8 filter; or u8 4 (transformSelection), i32 x, i32 y, then as transform; or u8 5 (effect), u8 kind in the order of the adjust schema then its fields in schema order (channel rgb 0, red 1, green 2, blue 3; bytes as u8; gamma, levels, seed, gradient stop positions and list counts as u32 LE; hue, balances and gradient points as i32 LE; booleans u8; distribution and shape u8); or u8 6 (retouch), u8 kind (0 clone with i32 offset x, y; 1 smudge; 2 dodge and 3 burn with u8 range shadows 0, midtones 1, highlights 2, all 3; 4 heal with i32 offset x, y), u32 point count, i32 x, y per point, u32 size, u8 hardness, u8 strength. Operation: u8 tag (0 invert, 1 grayscale, 2 clear, 3 flipHorizontal, 4 flipVertical, 5 rotateClockwise, 6 rotateCounterclockwise, 7 brightness, 8 contrast, 9 saturation, 10 gamma, 11 threshold, 12 posterize, 13 blur, 14 sharpen, 15 resize, 16 crop, 17 fill, 18 stroke, 19 alphaStroke, 20 alphaFill) then its fields. Numbers: the 8 bytes of the LE IEEE 754 double with -0.0 written as 0.0. posterize: u16 LE; blur: u8; crop: u32 LE x, y, width, height; fill: r g b a; stroke: u32 LE point count, x y per point, size, opacity, hardness, r g b a, u8 erase; alphaStroke: the same up to hardness, then u8 alpha; alphaFill: u8 alpha, opacity. A selection follows the operation: u8 1, u32 LE count, then per span u32 LE start, u32 LE length, u8 coverage; or u8 2 and the 32 bytes of the mask root. Without a selection nothing follows. Further actions: u8 7 (strokePart), the operation (stroke or alphaStroke), then the 32 bytes of the original value id; u8 8 (normaliseMask); u8 9 (maskGradient), the effect as for u8 5 (gradient only); u8 10 (write), u32 LE x, y, width, height, run count, per run u32 LE start and length, u32 LE sample byte count, the sample bytes. A stroke carries 1 to 131072 points; every 2048 of them, sharing one point with the next chunk, are painted over the same original pixels and a pixel keeps the painting farthest from them (sum of absolute channel differences, ties keep the earlier).",
+  "oneOf": [
+    { "type": "object", "additionalProperties": false, "required": ["stored"], "properties": { "stored": { "$ref": "#/$defs/TiledImageRefV1" } } },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "width", "height", "input", "intent"],
+      "properties": {
+        "id": { "$ref": "#/$defs/HashV1" },
+        "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 16384 },
+        "input": { "$ref": "#" },
+        "intent": { "$ref": "#/$defs/IntentV1" },
+        "witness": { "$ref": "#/$defs/WitnessV1" }
+      }
+    }
+  ],
+  "$defs": {
+    "HashV1": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "TiledImageRefV1": { "$ref": "https://json.schemas.assets.semio-tech.com/pixels/tiles/component.json" },
+    "IntentV1": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["operation"], "properties": { "operation": { "type": "object" }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "tolerance", "operation"],
+          "properties": { "x": { "type": "integer", "minimum": 0 }, "y": { "type": "integer", "minimum": 0 }, "tolerance": { "type": "integer", "minimum": 0, "maximum": 255 }, "operation": { "type": "object" }, "selection": { "$ref": "#/$defs/SelectionV1" } }
+        },
+        { "type": "object", "additionalProperties": false, "required": ["resize"], "properties": { "resize": { "type": "object", "additionalProperties": false, "required": ["width", "height", "filter"], "properties": { "width": { "type": "integer", "minimum": 1, "maximum": 16384 }, "height": { "type": "integer", "minimum": 1, "maximum": 16384 }, "filter": { "enum": ["nearest", "bilinear", "bicubic", "lanczos3"] } } }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+        { "type": "object", "additionalProperties": false, "required": ["transform"], "properties": { "transform": { "type": "object", "additionalProperties": false, "required": ["width", "height", "filter", "matrix"], "properties": { "width": { "type": "integer", "minimum": 1, "maximum": 16384 }, "height": { "type": "integer", "minimum": 1, "maximum": 16384 }, "filter": { "enum": ["nearest", "bilinear", "bicubic", "lanczos3"] }, "matrix": { "type": "array", "items": { "type": "number" }, "minItems": 6, "maxItems": 6 } } }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+        { "type": "object", "additionalProperties": false, "required": ["transformSelection"], "properties": { "transformSelection": { "type": "object", "additionalProperties": false, "required": ["x", "y", "width", "height", "filter", "matrix"], "properties": { "x": { "type": "integer", "minimum": -16384, "maximum": 16384 }, "y": { "type": "integer", "minimum": -16384, "maximum": 16384 }, "width": { "type": "integer", "minimum": 1, "maximum": 16384 }, "height": { "type": "integer", "minimum": 1, "maximum": 16384 }, "filter": { "enum": ["nearest", "bilinear", "bicubic", "lanczos3"] }, "matrix": { "type": "array", "items": { "type": "number" }, "minItems": 6, "maxItems": 6 } } }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+        { "type": "object", "additionalProperties": false, "required": ["effect"], "properties": { "effect": { "$ref": "semio.pixels.adjust/v1#/$defs/effect" }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+        { "type": "object", "additionalProperties": false, "required": ["strokePart"], "properties": { "strokePart": { "type": "object", "additionalProperties": false, "required": ["operation", "original"], "properties": { "operation": { "type": "object" }, "original": { "$ref": "#" } } }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+        { "type": "object", "additionalProperties": false, "required": ["normaliseMask"], "properties": { "normaliseMask": { "const": true } } },
+        { "type": "object", "additionalProperties": false, "required": ["maskGradient"], "properties": { "maskGradient": { "$ref": "semio.pixels.adjust/v1#/$defs/effect" }, "selection": { "$ref": "#/$defs/SelectionV1" } } },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["write"],
+          "properties": {
+            "write": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["x", "y", "width", "height", "runs", "samples"],
+              "properties": {
+                "x": { "type": "integer", "minimum": 0, "maximum": 16383 },
+                "y": { "type": "integer", "minimum": 0, "maximum": 16383 },
+                "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+                "height": { "type": "integer", "minimum": 1, "maximum": 16384 },
+                "runs": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["start", "length"], "properties": { "start": { "type": "integer", "minimum": 0 }, "length": { "type": "integer", "minimum": 1 } } } },
+                "samples": { "type": "array", "maxItems": 65536, "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
+              }
+            }
+          }
+        },
+        { "type": "object", "additionalProperties": false, "required": ["retouch", "stroke"], "properties": { "retouch": { "$ref": "semio.pixels.adjust/v1#/$defs/retouch" }, "stroke": { "$ref": "semio.pixels.adjust/v1#/$defs/stroke" }, "selection": { "$ref": "#/$defs/SelectionV1" } } }
+      ]
+    },
+    "SpanV1": { "type": "object", "additionalProperties": false, "required": ["start", "length", "coverage"], "properties": { "start": { "type": "integer", "minimum": 0 }, "length": { "type": "integer", "minimum": 0 }, "coverage": { "type": "integer", "minimum": 0, "maximum": 255 } } },
+    "SelectionV1": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["spans"], "properties": { "spans": { "type": "array", "maxItems": 512, "items": { "$ref": "#/$defs/SpanV1" } } } },
+        { "type": "object", "additionalProperties": false, "required": ["mask"], "properties": { "mask": { "$ref": "#/$defs/TiledImageRefV1" } } }
+      ]
+    },
+    "WitnessV1": { "type": "object", "additionalProperties": false, "required": ["input", "result"], "properties": { "input": { "$ref": "#/$defs/HashV1" }, "result": { "$ref": "#/$defs/TiledImageRefV1" } } }
+  }
+}

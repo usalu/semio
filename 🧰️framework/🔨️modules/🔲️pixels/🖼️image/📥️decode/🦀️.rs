@@ -1,7 +1,7 @@
 //! 🖼️ Original encoded sources and physical image children publish under independent grants.
 use semio_framework_pixels_raster::{RasterImage,Orientation,encoded_orientation,apply_orientation};
 use semio_framework_pixels_png::png_decoding::{PngDecodeError,PngDecodeInput,PngDecodeJob};
-use semio_framework_pixels_jpeg::{JpegDecodeError,JpegDecodeInput,JpegDecodeJob};
+use semio_framework_pixels_jpeg::{JpegDecodeError,JpegDecodeInput,JpegDecodeJob,MAXIMUM_JPEG_WORKING_BYTES};
 use semio_framework_io_binary_source::{BinarySourceInput,BinarySourceJob,BinarySourceProgress};
 use semio_framework_value::retained_clone::{RetainedCloneGrant,RetainedCloneProgress};
 use semio_framework_value::RetainedAllocationEffect;
@@ -91,7 +91,7 @@ pub fn decode_encoded_with(bytes:Vec<u8>,limits:EncodedDecodeLimits,cancelled:&d
   let mut job=PngDecodeJob::new(PngDecodeInput{data:bytes,max_pixels:limits.max_pixels,max_bytes:limits.max_source_bytes,max_chunks:65536}).map_err(|_|ImageDecodeError::Invalid("PNG input admission refused"))?;
   let image=drive_png(&mut job,cancelled,turns);retire_funded(job,|grant|grant,turns)?;image?
  }else if bytes.starts_with(&[255,216,255]){
-  let mut job=JpegDecodeJob::new(JpegDecodeInput{data:bytes,max_pixels:limits.max_pixels,max_bytes:limits.max_source_bytes,max_segments:65536,max_working_bytes:536870912}).map_err(|_|ImageDecodeError::Invalid("JPEG input admission refused"))?;
+  let mut job=JpegDecodeJob::new(JpegDecodeInput{data:bytes,max_pixels:limits.max_pixels,max_bytes:limits.max_source_bytes,max_segments:65536,max_working_bytes:MAXIMUM_JPEG_WORKING_BYTES}).map_err(|_|ImageDecodeError::Invalid("JPEG input admission refused"))?;
   let image=drive_jpeg(&mut job,cancelled,turns);retire_funded(job,|grant|grant,turns)?;image?
  }else{return Err(ImageDecodeError::UnsupportedMime);};
  Ok(DecodedEncodedImage{image,orientation})

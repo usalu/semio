@@ -6,7 +6,7 @@ use semio_framework_test_fixtures::fixture_text;
 #[allow(unused_imports)] use semio_s_artifact_draw_drawing_scene_paint::picking::*;
 fn query(row:&serde_json::Value)->PaintedPathQuery{
  let q=&row["query"];
- PaintedPathQuery{point:serde_json::from_value(q["point"].clone()).unwrap(),transform:serde_json::from_value(q["transform"].clone()).unwrap(),tolerance:q["tolerance"].as_f64().unwrap(),flatness:q["flatness"].as_f64().unwrap(),fill:q["fill"].as_bool().unwrap(),fill_rule:serde_json::from_value(q["fillRule"].clone()).unwrap(),stroke:(!q["stroke"].is_null()).then(||PaintedPathStroke{width:q["stroke"]["width"].as_f64().unwrap(),cap:serde_json::from_value(q["stroke"]["cap"].clone()).unwrap(),join:serde_json::from_value(q["stroke"]["join"].clone()).unwrap(),dash:serde_json::from_value(q["stroke"]["dash"].clone()).unwrap()})}
+ PaintedPathQuery{point:serde_json::from_value(q["point"].clone()).unwrap(),transform:serde_json::from_value(q["transform"].clone()).unwrap(),tolerance:q["tolerance"].as_f64().unwrap(),flatness:q["flatness"].as_f64().unwrap(),fill:q["fill"].as_bool().unwrap(),fill_rule:serde_json::from_value(q["fillRule"].clone()).unwrap(),stroke:(!q["stroke"].is_null()).then(||PaintedPathStroke{miter_limit:q["stroke"]["miterLimit"].as_f64(),dash_offset:q["stroke"]["dashOffset"].as_f64(),width:q["stroke"]["width"].as_f64().unwrap(),cap:serde_json::from_value(q["stroke"]["cap"].clone()).unwrap(),join:serde_json::from_value(q["stroke"]["join"].clone()).unwrap(),dash:serde_json::from_value(q["stroke"]["dash"].clone()).unwrap()})}
 }
 #[test]
 fn painted_query_neutral_regions_are_granted_and_borrowed(){

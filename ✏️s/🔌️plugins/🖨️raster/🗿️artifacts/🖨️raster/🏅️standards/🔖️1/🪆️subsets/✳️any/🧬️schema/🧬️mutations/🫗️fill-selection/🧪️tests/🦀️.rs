@@ -20,7 +20,7 @@ use semio_framework_pixels::editing::PixelOperation;
 fn base(locked: bool) -> RasterSnapshot {
     let identity = r#"{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0}"#;
     semio_framework_pack_json::from_json_str(&format!(
-        r#"{{"schema":"s.raster.raster","id":"fill","title":"Fill","layers":[{{"kind":"pixel","id":"paint","name":"Paint","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":{{"enabled":true,"linked":true,"invert":false,"width":null,"height":null,"imageKey":null,"transform":{identity}}},"width":6,"height":4,"imageKey":null,"locked":{locked}}}]}}"#
+        r#"{{"schema":"s.raster.raster","id":"fill","title":"Fill","canvas":{{"x":-256.0,"y":-256.0,"width":512,"height":512}},"layers":[{{"kind":"pixel","id":"paint","name":"Paint","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":{{"enabled":true,"linked":true,"invert":false,"width":null,"height":null,"imageKey":null,"transform":{identity}}},"width":6,"height":4,"imageKey":null,"locked":{locked}}}]}}"#
     ), semio_framework_pack_json::JsonMemberPolicy::Reject)
     .expect("the fill base decodes")
 }
@@ -209,6 +209,7 @@ fn a_payload_outside_its_bounds_is_an_invariant_breach() {
         ("target", fill_selection("paint", "canvas", [0.0, 0.0, 0.0, 1.0])),
         ("color", fill_selection("paint", "pixels", [0.0, 0.0, 2.0, 1.0])),
     ] {
+        let fill: RasterMutation = fill;
         let outcome = fill.diff(&document);
         assert_eq!(outcome.diff(), &RasterDiff::default());
         let message = outcome.messages().first().expect("a breach raises");

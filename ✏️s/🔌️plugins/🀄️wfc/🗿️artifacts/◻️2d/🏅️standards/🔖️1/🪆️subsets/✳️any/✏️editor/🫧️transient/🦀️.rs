@@ -2,26 +2,18 @@
 //! never part of the document. It carries the LAST SOLVE the preview window paints: the solve is an
 //! INFERENCE, so its result must never reach the mutation/undo machinery of the document lanes.
 
-//#region 🔖️Transient
-/// 🏁 One solved slot — the transient's own row type, deliberately not the document's.
-#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase", default)]
-pub struct Wfc2dAssignment {
-    pub slot_id: String,
-    pub tile_id: String,
-}
+use semio_s_artifact_wfc_2d_schema::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, unpack_slot_words, Wfc2dSnapshot, WFC_2D_NO_TILE};
 
-/// 🫧️ `Wfc2dEditor::Transient` — the inferred assignment in the document's own slot order, plus the
-/// contradiction verdict the preview reads.
+//#region 🔖️Transient
+/// 🫧️ `Wfc2dEditor::Transient` — the inferred assignment packed in the slot order of the revision it was solved on, one tile index
+/// per slot, plus the contradiction verdict the preview reads.
 #[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::SnapshotProjection)]
 #[value(rename_all = "camelCase", default, by_value_projection)]
 #[artifact(extension = "wfc2dtransient")]
 #[artifact(id = "wfc.wfc2d.transient")]
 #[dsl(layout = "lines")]
 pub struct Wfc2dTransient {
-    #[dsl(table)]
-    pub assignments: Vec<Wfc2dAssignment>,
+    pub cells: String,
     pub contradiction: bool,
     pub source_revision: Vec<u8>,
 }
@@ -87,9 +79,21 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Wfc2d
 
 }
 
-/// 🔎️ The tile the last solve put in `slot_id`, if any — the preview window's only lookup.
-pub fn assigned_tile<'a>(transient: &'a Wfc2dTransient, slot_id: &str) -> Option<&'a str> {
-    transient.assignments.iter().find(|row| row.slot_id == slot_id).map(|row| row.tile_id.as_str())
+/// 🗜️ The packed cells of one assignment over `slots` and `tiles` in document order; empty when no slot has a tile.
+pub fn packed_cells<'a, 'b>(slots: impl Iterator<Item = &'b str>, tiles: impl Iterator<Item = &'b str>, assigned: impl Fn(&str) -> Option<&'a str>) -> String {
+    let index: std::collections::HashMap<&str, u16> = tiles.zip(0..WFC_2D_NO_TILE).map(|(tile, index)| (tile, index)).collect();
+    let words: Vec<u16> = slots.map(|slot| assigned(slot).and_then(|tile| index.get(tile).copied()).unwrap_or(WFC_2D_NO_TILE)).collect();
+    if words.iter().all(|word| *word == WFC_2D_NO_TILE) {
+        return String::new();
+    }
+    pack_slot_words(&words)
+}
+
+/// 🗺️ Every assigned slot's tile over the document of the solved revision, decoded once so a render looks each slot up in
+/// constant time; empty when the cells do not fit the document.
+pub fn assignment_index<'a>(transient: &Wfc2dTransient, document: &'a Wfc2dSnapshot) -> std::collections::HashMap<&'a str, &'a str> {
+    let Some(words) = unpack_slot_words(&transient.cells, document.slots.len()) else { return Default::default() };
+    document.slots.iter().zip(words).filter_map(|(slot, word)| Some((slot.id.as_str(), document.tiles.get(usize::from(word))?.id.as_str()))).collect()
 }
 //#endregion 🔖️Transient
 

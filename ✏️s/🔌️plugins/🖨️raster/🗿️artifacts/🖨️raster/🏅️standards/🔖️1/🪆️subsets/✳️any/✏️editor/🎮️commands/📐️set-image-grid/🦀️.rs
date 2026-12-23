@@ -10,7 +10,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 pub struct SetImageGrid { pub field: String, pub value: String }
 
 pub fn handle(payload: &SetImageGrid, _doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
-    let invalid = || crate::commands::paint_stroke::raster_fault("raster.transform.invalid");
+    let invalid = || crate::raster_fault("raster.transform.invalid");
     let mut grid = cfg.snapshot.image_grid.clone();
     match payload.field.as_str() {
         "bilinear" => grid.bilinear = payload.value.parse::<bool>().map_err(|_| invalid())?,

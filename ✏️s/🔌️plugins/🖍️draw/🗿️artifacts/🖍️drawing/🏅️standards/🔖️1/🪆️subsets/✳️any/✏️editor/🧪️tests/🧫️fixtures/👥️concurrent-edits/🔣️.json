@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "name": "nothing touched",
+      "change": "none",
+      "kept": 2,
+      "notice": null
+    },
+    {
+      "name": "one grabbed layer is removed",
+      "change": "delete-first",
+      "kept": 1,
+      "notice": "partly"
+    },
+    {
+      "name": "one grabbed layer is locked",
+      "change": "lock-first",
+      "kept": 1,
+      "notice": "partly"
+    },
+    {
+      "name": "one grabbed layer is hidden",
+      "change": "hide-first",
+      "kept": 1,
+      "notice": "partly"
+    },
+    {
+      "name": "one grabbed layer moves into the other grabbed group",
+      "change": "reparent-second",
+      "kept": 1,
+      "notice": null
+    },
+    {
+      "name": "every grabbed layer is removed",
+      "change": "delete-all",
+      "kept": 0,
+      "notice": "all"
+    }
+  ]
+}

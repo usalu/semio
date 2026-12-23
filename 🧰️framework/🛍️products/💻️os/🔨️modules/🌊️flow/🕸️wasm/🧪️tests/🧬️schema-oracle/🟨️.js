@@ -34,7 +34,7 @@ const owned = summary(abi);
 const thirdParty = new AjvFlowSchemaOracle().summarize(abi);
 if (JSON.stringify(owned) !== JSON.stringify(expected)) throw new Error("Flow owned schema summary drift");
 if (JSON.stringify(thirdParty) !== JSON.stringify(expected)) throw new Error("Flow third-party oracle parity drift");
-for (let code = 2_500; code <= 2_610; code += 1) {
+for (let code = 2_500; code <= 2_614; code += 1) {
   const supported = ![2_603, 2_604].includes(code);
   if (Object.values(abi.operations).includes(code) !== supported) throw new Error(`Flow operation ${code} admission drift`);
 }

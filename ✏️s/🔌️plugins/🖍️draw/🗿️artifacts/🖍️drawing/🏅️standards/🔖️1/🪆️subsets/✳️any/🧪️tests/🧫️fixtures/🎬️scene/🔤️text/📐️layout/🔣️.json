@@ -1,0 +1,29 @@
+{
+  "family": "shareTechMono",
+  "size": 20,
+  "x": 100,
+  "y": 40,
+  "blank": [
+    { "name": "Keeps a caret for empty text", "content": "", "lines": 1 },
+    { "name": "Keeps a caret for spaces", "content": "   ", "lines": 1 },
+    { "name": "Spans every blank line", "content": "\n\n", "lines": 3 }
+  ],
+  "path": { "content": "Hg", "from": [0, 50], "to": [1000, 50], "startOffset": 30, "tolerance": 0.000001 },
+  "cases": [
+    { "name": "Wraps at the last space", "content": "one two three", "columns": 9, "align": "start", "letterSpacing": 0, "lineHeight": 1.5, "lines": ["one two", "three"] },
+    { "name": "Centres every wrapped line in the box", "content": "one two three", "columns": 9, "align": "center", "letterSpacing": 0, "lineHeight": 1.2, "lines": ["one two", "three"] },
+    { "name": "Ends every line at the right box edge", "content": "ab\nabcd", "columns": 8, "align": "end", "letterSpacing": 2, "lineHeight": 1.2, "lines": ["ab", "abcd"] },
+    { "name": "Anchors an unboxed centred text at its origin", "content": "ab\nabcd", "columns": null, "align": "center", "letterSpacing": 0, "lineHeight": 1.2, "lines": ["ab", "abcd"] },
+    { "name": "Breaks an overlong word between clusters", "content": "abcdefgh", "columns": 3, "align": "start", "letterSpacing": 0, "lineHeight": 1.2, "lines": ["abc", "def", "gh"] },
+    { "name": "Keeps blank lines", "content": "a\n\nb", "columns": null, "align": "start", "letterSpacing": 0, "lineHeight": 2, "lines": ["a", "", "b"] }
+  ],
+  "offsets": [
+    { "name": "Latin letters wider than one byte", "family": "shareTechMono", "content": "äöü ßé\nàç", "lines": ["äöü ßé", "àç"], "utf8": [[0, 11], [12, 16]], "utf16": [[0, 6], [7, 9]] },
+    { "name": "Astral scalars", "family": "notoEmoji", "content": "😀\n😀😀", "lines": ["😀", "😀😀"], "utf8": [[0, 4], [5, 13]], "utf16": [[0, 2], [3, 7]] }
+  ],
+  "roundTrips": [
+    { "name": "Boxed centred wrapped text", "content": "one two three", "typography": { "align": "center", "boxWidth": 108.5, "lineHeight": 1.5 } },
+    { "name": "End aligned spaced lines with a blank line", "content": "ab\n\nabcd", "typography": { "align": "end", "letterSpacing": 2 } },
+    { "name": "Markup and non ASCII scalars", "content": "a<b & \"c\"\näö", "typography": { "lineHeight": 2 } }
+  ]
+}

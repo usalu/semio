@@ -179,28 +179,32 @@
   "annotation_styles": {
     "as-plan": {
       "name": "Plan 1:50",
-      "text_height": 0.25,
+      "text_height": 2.5,
       "terminator": "Tick",
       "unit": "Metre",
       "precision": 2,
-      "mark_size": 0.15,
-      "gap": 0.1,
-      "overshoot": 0.2
+      "mark_size": 1.5,
+      "gap": 1,
+      "overshoot": 2
     },
     "as-large": {
       "name": "Plan 1:100",
-      "text_height": 0.4,
+      "text_height": 4,
       "terminator": "Tick",
       "unit": "Metre",
       "precision": 2,
-      "mark_size": 0.15,
-      "gap": 0.1,
-      "overshoot": 0.2
+      "mark_size": 1.5,
+      "gap": 1,
+      "overshoot": 2
     }
   },
   "tags": {
     "tag-south": {
-      "storey": "st-ground",
+      "on": {
+        "Storey": {
+          "storey": "st-ground"
+        }
+      },
       "element": "w-south",
       "category": "Name",
       "offset": {

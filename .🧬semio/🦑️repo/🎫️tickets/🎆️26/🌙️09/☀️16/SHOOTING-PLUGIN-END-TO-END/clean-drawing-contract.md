@@ -113,3 +113,45 @@ Both exporters follow these steps, with these constants.
 4. **Cleanup.** All classified spans go into one cleanup with a healing length of 0.5 px and a minimum length of 0.25 px. The source is the target layer index. A switched-off class still takes part, so that it hides lower classes, and is dropped from the output.
 5. **Paint.** A paint is the target layer, the encoded sRGB colour and the opacity. `shaded` lights each facet with its geometric normal, transformed by the inverse transpose. `tones` rounds the light amount `max(n·l, 0)` to `fillTones` steps. `flat` uses the unlit base colour. `fillColor` of the drawing or the mapping replaces the base colour and is not lit.
 6. **Output.** One path per paint and target layer with `fill-rule="evenodd"`; coordinates have at most three decimals. One path per class and target layer for the lines; dashes run along whole chains. Smooth chains from BRep curves and `lineEasing` may use curve commands.
+7. **Equal depth.** The surface that comes first in document order (node traversal, then primitive, then triangle) is in front. A translucent surface at the depth of an opaque one is seen only when it comes first. SVG and PNG follow the same rule.
+   - Vector fills: two depths are equal when they differ by at most 2^-20 of the depth range of the inserted surfaces (never less than 1e-12). Depth is read from the plane of the unsnapped corners, so differently cut coplanar faces tie.
+   - PNG, both renderers: near and far of the export camera are fitted to the model. three.js offsets each material by its rank in traversal order (`polygonOffset`, 4 units and 1/16 of the depth slope per rank); WGPU gives each material draw of a mesh a viewport depth range shifted by 2^-17 per rank. Depth test stays less-or-equal; draw order and sorting play no part.
+
+## Seam backing
+
+Anti-aliasing renderers show a hairline of the background between two fills that only touch. The region kernel therefore derives backing paths with `data-role="backing"` from its own planar graph.
+
+- The colour range of an opaque paint is its target layer and the upper four bits of its red, green and blue. A border between two paints belongs to the earlier range (target, then red, green, blue). A range that owns a border gets one backing, filled with the middle of the colours it has on its borders, so at most 8/255 from each.
+- The backing covers the regions on its borders, or everything painted from its range on in its layer, whichever has the smaller outline. Borders inside it are never written.
+- Fills of another target layer count only when visible lines are off; otherwise a line covers that border.
+- The backings of a target layer stand in its group before its fills, in range order. Fill paths stay exact, and no path has an overdraw stroke.
+- The work runs in the kernel's bounded steps.
+
+One colour for a whole touching set would be smaller still, but a border pixel with coverage f keeps f(1-f) of the difference between that colour and its neighbour: up to a quarter, far beyond 2/255 on a curved surface.
+
+## Sheet size and scale
+
+- A shot has `width` and `height` in pixels, `resolution` in dots per inch (1 to 2400, default 96), and an optional `scale` (the denominator of 1:n, more than 0 and at most 1 000 000).
+- The sheet size is derived: `mm = px / resolution * 25.4`. The inspector edits either value, and changing the resolution keeps the millimetres and changes the pixels.
+- `scale` works with parallel projection only. Model units are metres. One metre then measures `1000 / scale` mm on the sheet, so the camera zoom is `1000 / scale / 25.4 * resolution` pixels per metre. It replaces `zoom` and the fitted zoom, while fitting still centres the model. With perspective it has no effect, and the inspector says so.
+- SVG gets `width` and `height` in mm with the viewBox in pixels. PNG gets a `pHYs` chunk. Line widths stay in pixels at 96 dpi, so they scale with `resolution / 96`: a sheet looks the same at each resolution.
+
+## Editor
+
+- A new shot is an SVG of 1200 x 900 px, fitted to the model, in the current view direction, with the default drawing.
+- PNG shots have the same drawing settings as SVG shots and send them.
+- Standard views: top, bottom, front, back, left, right and isometric. They set the direction of the scene camera, or of the selected shots, with parallel projection and fit.
+- "Use current view" writes the scene camera to the selected shots.
+- Style presets: line drawing (no fill), hidden line (white fill), tones, shaded. A style can be copied from one shot to the selected shots.
+- The inspector edits all selected shots together and shows mixed values as such.
+- Shots can be duplicated, deleted and reordered. Assets can be imported from a file, replaced, renamed and deleted.
+- Files are named by shot label (sanitised, unique), else by id.
+
+## Section cut
+
+- A shot has an optional `section`: `{ origin: [x,y,z], normal: [x,y,z], hatch, fill }` in world space. The half space the normal points to is removed. `hatch` is `none`, `solid`, `lines` or `cross`; `fill` is an optional colour, else the surface colour of the cut body darkened to half.
+- Closed bodies are capped: the cut face is the even-odd area of the cut contours per body, on the body's layer. Touching or overlapping cut faces of one target layer, ink and opacity are one region without inner lines; faces that differ in one of these stay separate. Open meshes give cut lines without a cap.
+- Cut outlines have role `section`, are the heaviest line (default twice the outline width, field `sectionWidth`), are always visible and are never hidden by what was removed. Hatch lines are thin, clipped to the cap, at 45 degrees in the sheet, with a spacing in mm that does not depend on the zoom.
+- Everything else follows the present rules on the remaining geometry: no visible, hidden or intersection line and no fill from the removed half.
+- SVG and PNG agree. The scene view shows the plane of the active shot.
+- Commands: `setShotSection`, `clearShotSection`; presets "horizontal cut at height" (plan, 1 m above the lowest floor by default) and "vertical cut" through the model centre along x or y.

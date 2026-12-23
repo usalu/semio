@@ -3,7 +3,7 @@ import * as React from "../../⚛️react-port/🟦️.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { type GumballHandleKind, type GumballPose, type SelectionMarqueePoint } from "@semio-tech/ui-react";
 import { type WorldGumballEvent, worldGumballStep } from "../🧮️gumball-math/🟦️.ts";
-import { mergeIdSet, mergeMarqueeInstanceIds, raycastWorldPlanePoint, resolveClickInstanceId, resolveMarqueeComponentIds, resolveMarqueeInstanceIds } from "../🎯️marquee-and-bridges/🟦️.tsx";
+import { mergeIdSet, mergeMarqueeInstanceIds, raycastWorldPlanePoint, resolveClickInstanceId, resolveMarqueeComponentIds, resolveMarqueeInstanceIds, mergeReferencedMarqueeComponents, resolveReferencedMarqueeComponents } from "../🎯️marquee-and-bridges/🟦️.tsx";
 import { clearWorldCatalogueDropPreview, clearWorldSelectionPreview, setWorldCatalogueDropPreview, setWorldSelectionPreview, world3dRelocateDispatchArgsV1, world3dRelocateDragTargetV1, type World3dRelocateSession } from "../🗂️catalogue-drop/🟦️.tsx";
 import type { WorldCore5 } from "../🔀️paint-and-projection/🟦️.ts";
 import { useWorldHandleDrag } from "../🧲️handle-drag/🪝️session/🟦️.ts";
@@ -24,6 +24,8 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
       const hits = resolveMarqueeInstanceIds(instances, meshes, path, rect, camera, method, coverage);
       return { mergedComponentIds: null, mergedInstanceIds: mergeMarqueeInstanceIds(mergeMode, instances, selection.ids ?? [], hits) };
     }
+    const referenced = resolveReferencedMarqueeComponents(instances, meshes, selectionMode, path, rect, camera, method, coverage);
+    if (referenced) return { mergedComponentIds: null, mergedInstanceIds: null, mergedComponentTargets: mergeReferencedMarqueeComponents(instances, meshes, selectionMode, mergeMode, selection.ids ?? [], referenced).map((component) => component.target) };
     const hits = resolveMarqueeComponentIds(instances, meshes, selectionMode, selection.activeObjectId ?? undefined, path, rect, camera, method, coverage);
     return { mergedComponentIds: mergeIdSet(mergeMode, selection.componentIds ?? [], hits), mergedInstanceIds: null };
   }, [cameraRef, hostRef, instances, meshes, method, selection.activeObjectId, selection.componentIds, selection.ids, selectionMode]);
@@ -32,8 +34,8 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
     : { mergedComponentIds: null, mergedInstanceIds: null },
   [marqueeCoverage, marqueeDragActive, marqueeMergeMode, marqueePath, projectMarqueeSelection]);
   const selectionPreviewSourceId = windowInstanceId ?? node.surfaceId;
-  const localSelectionPreviewActive = marqueePreview.mergedComponentIds !== null || marqueePreview.mergedInstanceIds !== null;
-  const heldSelectionPreviewActive = marqueeCommitHold !== null && (marqueeCommitHold.mergedComponentIds !== null || marqueeCommitHold.mergedInstanceIds !== null);
+  const localSelectionPreviewActive = marqueePreview.mergedComponentIds !== null || marqueePreview.mergedInstanceIds !== null || marqueePreview.mergedComponentTargets != null;
+  const heldSelectionPreviewActive = marqueeCommitHold !== null && (marqueeCommitHold.mergedComponentIds !== null || marqueeCommitHold.mergedInstanceIds !== null || marqueeCommitHold.mergedComponentTargets != null);
   useEffect(() => {
     if (!marqueeCommitHold) return;
     const selectionIdSet = new Set(selection.ids ?? []);
@@ -48,7 +50,11 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
       marqueeCommitHold.mergedComponentIds.length > 0 &&
       marqueeCommitHold.mergedComponentIds.length === selectionComponentSet.size &&
       marqueeCommitHold.mergedComponentIds.every((id) => selectionComponentSet.has(id));
-    if (instanceMatch || componentMatch) setMarqueeCommitHold(null);
+    const targetMatch =
+      marqueeCommitHold.mergedComponentTargets != null &&
+      marqueeCommitHold.mergedComponentTargets.length === selectionIdSet.size &&
+      marqueeCommitHold.mergedComponentTargets.every((id) => selectionIdSet.has(id));
+    if (instanceMatch || componentMatch || targetMatch) setMarqueeCommitHold(null);
   }, [marqueeCommitHold, selection.componentIds, selection.ids]);
   useLayoutEffect(() => {
     if (localSelectionPreviewActive) {

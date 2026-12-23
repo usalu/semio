@@ -10,6 +10,10 @@ impl GpuContext {
         let instances = if batch.overlay { &layer.overlay_ui_instances } else { &layer.ui_instances };
         let end = batch.start.checked_add(batch.count).ok_or_else(|| "prepared UI batch range overflowed".to_string())?;
         let instances = instances.get(batch.start..end).ok_or_else(|| "prepared UI batch range was stale".to_string())?;
+        if self.scopes.engaged() {
+            let [x, y, w, h] = batch.scissor;
+            return self.encode_scoped_instances(instances, None, semio_ui_draw_contract::ScissorRect { x, y, w, h }, packet.time_seconds());
+        }
         let color_view = match Self::open_group_target(&self.group_targets, self.group_open.len()) {
             Some(group) => &group.view,
             None => self.composite_color.as_ref().ok_or_else(|| "prepared composite target was missing".to_string())?.view(),
@@ -44,6 +48,9 @@ impl GpuContext {
         match cursor {
             DrawMeasureCursor::GroupBegin(layer) => {
                 let group = draw.layers.get(layer).and_then(|layer| layer.group).ok_or_else(|| "prepared group begin cursor was stale".to_string())?;
+                if group.scope.is_some() {
+                    return self.begin_composite_scope(draw, layer, group);
+                }
                 let level = self.group_open.len();
                 if self.group_targets.len() <= level {
                     self.group_targets.resize_with(level + 1, || None);
@@ -56,6 +63,7 @@ impl GpuContext {
                 self.group_open.push(group);
                 return Ok(());
             }
+            DrawMeasureCursor::GroupEnd(..) if self.scopes.engaged() => return self.end_composite_scope(),
             DrawMeasureCursor::GroupEnd(..) => {
                 let Some(group) = self.group_open.pop() else { return Ok(()) };
                 let level = self.group_open.len();
@@ -70,6 +78,9 @@ impl GpuContext {
                 return Ok(());
             }
             _ => {}
+        }
+        if self.scopes.engaged() {
+            return self.encode_scoped_scalar(draw, cursor, scissor, packet.time_seconds());
         }
         let world_encoded = prepared_draw_scalar_uses_world_encoded_attachment(cursor);
         let color_view = match Self::open_group_target(&self.group_targets, self.group_open.len()) {

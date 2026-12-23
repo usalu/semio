@@ -1,0 +1,15 @@
+{
+ "rows": [
+  { "id": "s", "items": [
+   { "id": "group", "label": "Häuser", "items": [ { "id": "door", "label": "Door" }, { "id": "roof", "label": "Roof", "description": "Multiply" } ] },
+   { "id": "tree", "label": "Tree" }
+  ] }
+ ],
+ "cases": [
+  { "query": "", "ids": ["group", "door", "roof", "tree"], "open": [], "hits": 0 },
+  { "query": "hauser", "ids": ["group", "door", "roof"], "open": [], "hits": 1 },
+  { "query": "multi", "ids": ["group", "roof"], "open": ["group"], "hits": 1 },
+  { "query": "TREE", "ids": ["tree"], "open": [], "hits": 1 },
+  { "query": "nothing", "ids": [], "open": [], "hits": 0 }
+ ]
+}

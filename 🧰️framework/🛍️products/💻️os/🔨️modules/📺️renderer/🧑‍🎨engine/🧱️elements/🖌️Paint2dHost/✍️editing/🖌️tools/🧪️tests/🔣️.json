@@ -1,0 +1,38 @@
+{
+  "refusals": [
+    { "tool": "eraser", "locked": false, "alphaLocked": true, "target": "pixels", "source": null, "refusal": "alphaLocked" },
+    { "tool": "eraser", "locked": false, "alphaLocked": true, "target": "mask", "source": null, "refusal": null },
+    { "tool": "magicEraser", "locked": false, "alphaLocked": true, "target": "pixels", "source": null, "refusal": "alphaLocked" },
+    { "tool": "magicEraser", "locked": false, "target": "mask", "source": null, "refusal": null },
+    { "tool": "brush", "locked": false, "alphaLocked": true, "target": "pixels", "source": null, "refusal": null },
+    { "tool": "brush", "locked": true, "target": "pixels", "source": null, "refusal": "locked" },
+    { "tool": "gradient", "locked": true, "target": "mask", "source": null, "refusal": "locked" },
+    { "tool": "gradient", "locked": false, "target": "mask", "source": null, "refusal": null },
+    { "tool": "pencil", "locked": false, "target": "mask", "source": null, "refusal": null },
+    { "tool": "smudge", "locked": false, "target": "mask", "source": null, "refusal": "pixelsOnly" },
+    { "tool": "clone", "locked": false, "target": "pixels", "source": null, "refusal": "noSource" },
+    { "tool": "heal", "locked": false, "target": "pixels", "source": "other", "refusal": "noSource" },
+    { "tool": "heal", "locked": false, "target": "pixels", "source": "p", "refusal": null },
+    { "tool": "rectangle", "locked": true, "target": "pixels", "source": null, "refusal": null }
+  ],
+  "aligned": {
+    "source": [10.5, 4.5],
+    "strokes": [[[30.2, 9.9], [-20, -5]], [[50, 50], [-20, -5]]],
+    "cursor": { "hover": [40, 12], "point": [20, 7] }
+  },
+  "args": {
+    "tool": "dodge",
+    "path": [[1.03, 2], [3.5, 4.99]],
+    "tools": { "gradientShape": "linear", "gradientDither": false, "gradientStops": [], "tonalRange": "highlights" },
+    "expected": { "layerId": "p", "kind": "dodge", "offsetX": 0, "offsetY": 0, "range": "highlights", "xs": [1, 3.5], "ys": [2, 5] }
+  },
+  "previews": [
+    { "tool": "eraser", "target": "pixels", "paint": "checker", "color": "#ffffff", "blend": "normal", "hardness": 0.5 },
+    { "tool": "eraser", "target": "mask", "paint": "color", "color": "rgb(0 0 0)", "blend": "normal", "hardness": 0.5 },
+    { "tool": "brush", "target": "mask", "paint": "color", "color": "rgb(64 64 64)", "blend": "normal", "hardness": 0.5 },
+    { "tool": "pencil", "target": "pixels", "paint": "color", "color": "#2878dc", "blend": "normal", "hardness": 1 },
+    { "tool": "heal", "target": "pixels", "paint": "source", "color": "#ffffff", "blend": "normal", "hardness": 0.5 },
+    { "tool": "burn", "target": "pixels", "paint": "color", "color": "#000000", "blend": "multiply", "hardness": 0.5 }
+  ],
+  "soft": { "size": 48, "hardness": 0.5, "profile": [{ "distance": 0, "coverage": 255 }, { "distance": 18, "coverage": 128 }, { "distance": 23, "coverage": 43 }, { "distance": 27, "coverage": 0 }] }
+}

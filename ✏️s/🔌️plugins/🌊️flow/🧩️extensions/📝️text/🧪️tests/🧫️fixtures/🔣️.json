@@ -1,0 +1,1816 @@
+{
+ "cases": [
+  {
+   "operator": "text.concat",
+   "input": {
+    "a": "hi",
+    "b": "!"
+   },
+   "output": {
+    "text": "hi!"
+   }
+  },
+  {
+   "operator": "text.concat",
+   "input": {
+    "a": "",
+    "b": "👨‍👩‍👧שלום עולם"
+   },
+   "output": {
+    "text": "👨‍👩‍👧שלום עולם"
+   }
+  },
+  {
+   "operator": "text.concat",
+   "input": {
+    "a": "x"
+   },
+   "refusal": "missing input: b"
+  },
+  {
+   "operator": "text.upper",
+   "input": {
+    "text": "hi"
+   },
+   "output": {
+    "textOut": "HI"
+   }
+  },
+  {
+   "operator": "text.upper",
+   "input": {
+    "text": "Grüße 👨‍👩‍👧"
+   },
+   "output": {
+    "textOut": "GRÜSSE 👨‍👩‍👧"
+   }
+  },
+  {
+   "operator": "text.upper",
+   "input": {
+    "text": 3
+   },
+   "refusal": "text expects a text"
+  },
+  {
+   "operator": "text.lower",
+   "input": {
+    "text": "HeLLo"
+   },
+   "output": {
+    "textOut": "hello"
+   }
+  },
+  {
+   "operator": "text.lower",
+   "input": {
+    "text": "ÄÖÜ ΟΔΟΣ"
+   },
+   "output": {
+    "textOut": "äöü οδος"
+   }
+  },
+  {
+   "operator": "text.lower",
+   "input": {},
+   "refusal": "missing input: text"
+  },
+  {
+   "operator": "text.capitalize",
+   "input": {
+    "text": "über den wolken"
+   },
+   "output": {
+    "textOut": "Über den wolken"
+   }
+  },
+  {
+   "operator": "text.capitalize",
+   "input": {
+    "text": "über den wolken, o'neil 👨‍👩‍👧",
+    "words": true
+   },
+   "output": {
+    "textOut": "Über Den Wolken, O'neil 👨‍👩‍👧"
+   }
+  },
+  {
+   "operator": "text.capitalize",
+   "input": {
+    "text": ""
+   },
+   "output": {
+    "textOut": ""
+   }
+  },
+  {
+   "operator": "text.capitalize",
+   "input": {
+    "text": "a",
+    "words": "yes"
+   },
+   "refusal": "words expects a boolean"
+  },
+  {
+   "operator": "text.trim",
+   "input": {
+    "text": "  a b \n"
+   },
+   "output": {
+    "textOut": "a b"
+   }
+  },
+  {
+   "operator": "text.trim",
+   "input": {
+    "text": "  a ",
+    "side": "start"
+   },
+   "output": {
+    "textOut": "a "
+   }
+  },
+  {
+   "operator": "text.trim",
+   "input": {
+    "text": " \t ",
+    "side": "end"
+   },
+   "output": {
+    "textOut": ""
+   }
+  },
+  {
+   "operator": "text.trim",
+   "input": {
+    "text": "a",
+    "side": "left"
+   },
+   "refusal": "side expects both, start or end"
+  },
+  {
+   "operator": "text.pad",
+   "input": {
+    "text": "7",
+    "length": 3,
+    "fill": "0"
+   },
+   "output": {
+    "textOut": "007"
+   }
+  },
+  {
+   "operator": "text.pad",
+   "input": {
+    "text": "👨‍👩‍👧",
+    "length": 3,
+    "fill": "·",
+    "side": "both"
+   },
+   "output": {
+    "textOut": "·👨‍👩‍👧·"
+   }
+  },
+  {
+   "operator": "text.pad",
+   "input": {
+    "text": "ab",
+    "length": 6,
+    "fill": "12",
+    "side": "end"
+   },
+   "output": {
+    "textOut": "ab1212"
+   }
+  },
+  {
+   "operator": "text.pad",
+   "input": {
+    "text": "abc",
+    "length": 0
+   },
+   "output": {
+    "textOut": "abc"
+   }
+  },
+  {
+   "operator": "text.pad",
+   "input": {
+    "text": "a",
+    "fill": ""
+   },
+   "refusal": "fill is empty"
+  },
+  {
+   "operator": "text.repeat",
+   "input": {
+    "text": "ab",
+    "count": 3
+   },
+   "output": {
+    "textOut": "ababab"
+   }
+  },
+  {
+   "operator": "text.repeat",
+   "input": {
+    "text": "👨‍👩‍👧",
+    "count": 0
+   },
+   "output": {
+    "textOut": ""
+   }
+  },
+  {
+   "operator": "text.repeat",
+   "input": {
+    "text": "ab",
+    "count": -1
+   },
+   "refusal": "count is negative"
+  },
+  {
+   "operator": "text.repeat",
+   "input": {
+    "text": "ab",
+    "count": 10000000
+   },
+   "refusal": "longer than 4 MiB"
+  },
+  {
+   "operator": "text.reverse",
+   "input": {
+    "text": "a👨‍👩‍👧é🇨🇭🇩🇪"
+   },
+   "output": {
+    "textOut": "🇩🇪🇨🇭é👨‍👩‍👧a"
+   }
+  },
+  {
+   "operator": "text.reverse",
+   "input": {
+    "text": ""
+   },
+   "output": {
+    "textOut": ""
+   }
+  },
+  {
+   "operator": "text.reverse",
+   "input": {},
+   "refusal": "missing input: text"
+  },
+  {
+   "operator": "text.replace",
+   "input": {
+    "text": "a-b-c",
+    "search": "-",
+    "replacement": "+"
+   },
+   "output": {
+    "textOut": "a+b+c"
+   }
+  },
+  {
+   "operator": "text.replace",
+   "input": {
+    "text": "a-b-c",
+    "search": "-",
+    "all": false
+   },
+   "output": {
+    "textOut": "ab-c"
+   }
+  },
+  {
+   "operator": "text.replace",
+   "input": {
+    "text": "👨‍👩‍👧",
+    "search": "👩",
+    "replacement": "x"
+   },
+   "output": {
+    "textOut": "👨‍👩‍👧"
+   }
+  },
+  {
+   "operator": "text.replace",
+   "input": {
+    "text": "a",
+    "search": ""
+   },
+   "refusal": "search is empty"
+  },
+  {
+   "operator": "text.insert",
+   "input": {
+    "text": "Zrich",
+    "index": 1,
+    "insertion": "ü"
+   },
+   "output": {
+    "textOut": "Zürich"
+   }
+  },
+  {
+   "operator": "text.insert",
+   "input": {
+    "text": "👨‍👩‍👧b",
+    "index": -1,
+    "insertion": "a"
+   },
+   "output": {
+    "textOut": "👨‍👩‍👧ab"
+   }
+  },
+  {
+   "operator": "text.insert",
+   "input": {
+    "text": "ab",
+    "index": 2,
+    "insertion": "c"
+   },
+   "output": {
+    "textOut": "abc"
+   }
+  },
+  {
+   "operator": "text.insert",
+   "input": {
+    "text": "ab",
+    "index": 3,
+    "insertion": "c"
+   },
+   "refusal": "index 3 lies outside a text of 2 characters"
+  },
+  {
+   "operator": "text.remove",
+   "input": {
+    "text": "a👨‍👩‍👧b",
+    "start": 1
+   },
+   "output": {
+    "textOut": "ab"
+   }
+  },
+  {
+   "operator": "text.remove",
+   "input": {
+    "text": "abcdef",
+    "start": -2,
+    "count": 9
+   },
+   "output": {
+    "textOut": "abcd"
+   }
+  },
+  {
+   "operator": "text.remove",
+   "input": {
+    "text": "ab",
+    "count": 0
+   },
+   "output": {
+    "textOut": "ab"
+   }
+  },
+  {
+   "operator": "text.remove",
+   "input": {
+    "text": "ab",
+    "start": 5
+   },
+   "refusal": "start 5 lies outside"
+  },
+  {
+   "operator": "text.slice",
+   "input": {
+    "text": "Grüße aus Zürich",
+    "start": 0,
+    "end": 5
+   },
+   "output": {
+    "textOut": "Grüße"
+   }
+  },
+  {
+   "operator": "text.slice",
+   "input": {
+    "text": "a👨‍👩‍👧🇨🇭🇩🇪z",
+    "start": 1,
+    "end": -1
+   },
+   "output": {
+    "textOut": "👨‍👩‍👧🇨🇭🇩🇪"
+   }
+  },
+  {
+   "operator": "text.slice",
+   "input": {
+    "text": "abc",
+    "start": 2,
+    "end": 1
+   },
+   "output": {
+    "textOut": ""
+   }
+  },
+  {
+   "operator": "text.slice",
+   "input": {
+    "text": "abc",
+    "start": -99
+   },
+   "output": {
+    "textOut": "abc"
+   }
+  },
+  {
+   "operator": "text.slice",
+   "input": {
+    "text": "abc",
+    "start": 0.5
+   },
+   "refusal": "start expects a whole number"
+  },
+  {
+   "operator": "text.split",
+   "input": {
+    "text": "a,b,,c"
+   },
+   "output": {
+    "parts": [
+     "a",
+     "b",
+     "",
+     "c"
+    ]
+   }
+  },
+  {
+   "operator": "text.split",
+   "input": {
+    "text": ""
+   },
+   "output": {
+    "parts": [
+     ""
+    ]
+   }
+  },
+  {
+   "operator": "text.split",
+   "input": {
+    "text": "a\r\nb",
+    "separator": "\n"
+   },
+   "output": {
+    "parts": [
+     "a\r",
+     "b"
+    ]
+   }
+  },
+  {
+   "operator": "text.split",
+   "input": {
+    "text": "שלום עולם",
+    "separator": " "
+   },
+   "output": {
+    "parts": [
+     "שלום",
+     "עולם"
+    ]
+   }
+  },
+  {
+   "operator": "text.split",
+   "input": {
+    "text": "a",
+    "separator": ""
+   },
+   "refusal": "separator is empty"
+  },
+  {
+   "operator": "text.lines",
+   "input": {
+    "text": "a\r\nb\nc\rd\n"
+   },
+   "output": {
+    "lines": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ]
+   }
+  },
+  {
+   "operator": "text.lines",
+   "input": {
+    "text": ""
+   },
+   "output": {
+    "lines": []
+   }
+  },
+  {
+   "operator": "text.lines",
+   "input": {
+    "text": "\n\n"
+   },
+   "output": {
+    "lines": [
+     "",
+     ""
+    ]
+   }
+  },
+  {
+   "operator": "text.lines",
+   "input": {
+    "text": true
+   },
+   "refusal": "text expects a text"
+  },
+  {
+   "operator": "text.characters",
+   "input": {
+    "text": "ü👨‍👩‍👧🇨🇭🇩🇪"
+   },
+   "output": {
+    "characters": [
+     "ü",
+     "👨‍👩‍👧",
+     "🇨🇭",
+     "🇩🇪"
+    ]
+   }
+  },
+  {
+   "operator": "text.characters",
+   "input": {
+    "text": ""
+   },
+   "output": {
+    "characters": []
+   }
+  },
+  {
+   "operator": "text.characters",
+   "input": {},
+   "refusal": "missing input: text"
+  },
+  {
+   "operator": "text.words",
+   "input": {
+    "text": "Die Küche, 3 m² – o'neil's E-Mail! 👨‍👩‍👧"
+   },
+   "output": {
+    "words": [
+     "Die",
+     "Küche",
+     "3",
+     "m²",
+     "o'neil's",
+     "E-Mail"
+    ]
+   }
+  },
+  {
+   "operator": "text.words",
+   "input": {
+    "text": "مرحبا بالعالم"
+   },
+   "output": {
+    "words": [
+     "مرحبا",
+     "بالعالم"
+    ]
+   }
+  },
+  {
+   "operator": "text.words",
+   "input": {
+    "text": " - "
+   },
+   "output": {
+    "words": []
+   }
+  },
+  {
+   "operator": "text.words",
+   "input": {
+    "text": 1
+   },
+   "refusal": "text expects a text"
+  },
+  {
+   "operator": "text.join",
+   "input": {
+    "list": [
+     "a",
+     "b"
+    ]
+   },
+   "output": {
+    "text": "a, b"
+   }
+  },
+  {
+   "operator": "text.join",
+   "input": {
+    "list": [
+     1,
+     2.5,
+     true
+    ],
+    "separator": ""
+   },
+   "output": {
+    "text": "12.5true"
+   }
+  },
+  {
+   "operator": "text.join",
+   "input": {
+    "list": []
+   },
+   "output": {
+    "text": ""
+   }
+  },
+  {
+   "operator": "text.join",
+   "input": {
+    "list": "a"
+   },
+   "refusal": "list expects a list"
+  },
+  {
+   "operator": "text.format",
+   "input": {
+    "template": "Room {name}: {area:.2} m²",
+    "values": {
+     "$schema": "room",
+     "name": "Küche",
+     "area": 12.3456
+    }
+   },
+   "output": {
+    "text": "Room Küche: 12.35 m²"
+   }
+  },
+  {
+   "operator": "text.format",
+   "input": {
+    "template": "{area:,.2}|{n:+}|{n:05}|{p:.1%}",
+    "values": {
+     "area": 1234567.5,
+     "n": 7,
+     "p": 0.1234
+    },
+    "locale": "de"
+   },
+   "output": {
+    "text": "1.234.567,50|+7|00007|12,3%"
+   }
+  },
+  {
+   "operator": "text.format",
+   "input": {
+    "template": "{{{name:<8}}}|{name:*^9}|{name:>7}",
+    "values": {
+     "name": "👨‍👩‍👧"
+    }
+   },
+   "output": {
+    "text": "{👨‍👩‍👧       }|****👨‍👩‍👧****|      👨‍👩‍👧"
+   }
+  },
+  {
+   "operator": "text.format",
+   "input": {
+    "template": "{} {}",
+    "values": [
+     "a",
+     "b"
+    ]
+   },
+   "output": {
+    "text": "a b"
+   }
+  },
+  {
+   "operator": "text.format",
+   "input": {
+    "template": "{value:.1}",
+    "values": 2
+   },
+   "output": {
+    "text": "2.0"
+   }
+  },
+  {
+   "operator": "text.format",
+   "input": {
+    "template": ""
+   },
+   "output": {
+    "text": ""
+   }
+  },
+  {
+   "operator": "text.format",
+   "input": {
+    "template": "{a.b}",
+    "values": {
+     "a": {
+      "b": "c"
+     }
+    }
+   },
+   "output": {
+    "text": "c"
+   }
+  },
+  {
+   "operator": "text.format",
+   "input": {
+    "template": "{gone}"
+   },
+   "refusal": "template: no value named gone"
+  },
+  {
+   "operator": "text.format",
+   "input": {
+    "template": "a { b"
+   },
+   "refusal": "template: unmatched { at character 3"
+  },
+  {
+   "operator": "text.format",
+   "input": {
+    "template": "{a:q}",
+    "values": {
+     "a": 1
+    }
+   },
+   "refusal": "template: unknown format"
+  },
+  {
+   "operator": "text.format",
+   "input": {
+    "template": "{a:.2}",
+    "values": {
+     "a": "x"
+    }
+   },
+   "refusal": "a is not a number"
+  },
+  {
+   "operator": "text.format",
+   "input": {
+    "template": "x",
+    "locale": "xx"
+   },
+   "refusal": "locale xx is not one of"
+  },
+  {
+   "operator": "text.length",
+   "input": {
+    "text": "a👨‍👩‍👧🇨🇭🇩🇪é"
+   },
+   "output": {
+    "length": 5
+   }
+  },
+  {
+   "operator": "text.length",
+   "input": {
+    "text": ""
+   },
+   "output": {
+    "length": 0
+   }
+  },
+  {
+   "operator": "text.length",
+   "input": {
+    "text": "שלום עולם"
+   },
+   "output": {
+    "length": 9
+   }
+  },
+  {
+   "operator": "text.length",
+   "input": {},
+   "refusal": "missing input: text"
+  },
+  {
+   "operator": "text.isBlank",
+   "input": {
+    "text": " \t\n "
+   },
+   "output": {
+    "blank": true
+   }
+  },
+  {
+   "operator": "text.isBlank",
+   "input": {
+    "text": ""
+   },
+   "output": {
+    "blank": true
+   }
+  },
+  {
+   "operator": "text.isBlank",
+   "input": {
+    "text": "a"
+   },
+   "output": {
+    "blank": false
+   }
+  },
+  {
+   "operator": "text.isBlank",
+   "input": {
+    "text": 0
+   },
+   "refusal": "text expects a text"
+  },
+  {
+   "operator": "text.contains",
+   "input": {
+    "text": "Grüße aus Zürich",
+    "search": "zür",
+    "ignoreCase": true
+   },
+   "output": {
+    "found": true
+   }
+  },
+  {
+   "operator": "text.contains",
+   "input": {
+    "text": "STRASSE",
+    "search": "straße",
+    "ignoreCase": true
+   },
+   "output": {
+    "found": true
+   }
+  },
+  {
+   "operator": "text.contains",
+   "input": {
+    "text": "👨‍👩‍👧",
+    "search": "👩"
+   },
+   "output": {
+    "found": false
+   }
+  },
+  {
+   "operator": "text.contains",
+   "input": {
+    "text": "a",
+    "search": ""
+   },
+   "output": {
+    "found": true
+   }
+  },
+  {
+   "operator": "text.contains",
+   "input": {
+    "text": "a"
+   },
+   "refusal": "missing input: search"
+  },
+  {
+   "operator": "text.startsWith",
+   "input": {
+    "text": "Grüße aus Zürich",
+    "search": "Grü"
+   },
+   "output": {
+    "starts": true
+   }
+  },
+  {
+   "operator": "text.startsWith",
+   "input": {
+    "text": "👨‍👩‍👧",
+    "search": "👨"
+   },
+   "output": {
+    "starts": false
+   }
+  },
+  {
+   "operator": "text.startsWith",
+   "input": {
+    "text": "a",
+    "search": "ab"
+   },
+   "output": {
+    "starts": false
+   }
+  },
+  {
+   "operator": "text.startsWith",
+   "input": {
+    "search": "a"
+   },
+   "refusal": "missing input: text"
+  },
+  {
+   "operator": "text.endsWith",
+   "input": {
+    "text": "Grüße aus Zürich",
+    "search": "RICH",
+    "ignoreCase": true
+   },
+   "output": {
+    "ends": true
+   }
+  },
+  {
+   "operator": "text.endsWith",
+   "input": {
+    "text": "🇨🇭🇩🇪",
+    "search": "🇩🇪"
+   },
+   "output": {
+    "ends": true
+   }
+  },
+  {
+   "operator": "text.endsWith",
+   "input": {
+    "text": "a",
+    "search": ""
+   },
+   "output": {
+    "ends": true
+   }
+  },
+  {
+   "operator": "text.endsWith",
+   "input": {
+    "text": "a",
+    "search": 1
+   },
+   "refusal": "search expects a text"
+  },
+  {
+   "operator": "text.indexOf",
+   "input": {
+    "text": "a👨‍👩‍👧b👨‍👩‍👧b",
+    "search": "b"
+   },
+   "output": {
+    "index": 2
+   }
+  },
+  {
+   "operator": "text.indexOf",
+   "input": {
+    "text": "a👨‍👩‍👧b👨‍👩‍👧b",
+    "search": "b",
+    "from": 3
+   },
+   "output": {
+    "index": 4
+   }
+  },
+  {
+   "operator": "text.indexOf",
+   "input": {
+    "text": "שלום עולם",
+    "search": "x"
+   },
+   "output": {
+    "index": -1
+   }
+  },
+  {
+   "operator": "text.indexOf",
+   "input": {
+    "text": "ab",
+    "search": "",
+    "from": 9
+   },
+   "output": {
+    "index": 2
+   }
+  },
+  {
+   "operator": "text.indexOf",
+   "input": {
+    "text": "a",
+    "search": "a",
+    "from": "x"
+   },
+   "refusal": "from expects"
+  },
+  {
+   "operator": "text.count",
+   "input": {
+    "text": "aaaa",
+    "search": "aa"
+   },
+   "output": {
+    "count": 2
+   }
+  },
+  {
+   "operator": "text.count",
+   "input": {
+    "text": "👨‍👩‍👧👨‍👩‍👧",
+    "search": "👨‍👩‍👧"
+   },
+   "output": {
+    "count": 2
+   }
+  },
+  {
+   "operator": "text.count",
+   "input": {
+    "text": "",
+    "search": "a"
+   },
+   "output": {
+    "count": 0
+   }
+  },
+  {
+   "operator": "text.count",
+   "input": {
+    "text": "a",
+    "search": ""
+   },
+   "refusal": "search is empty"
+  },
+  {
+   "operator": "text.compare",
+   "input": {
+    "a": "a",
+    "b": "b"
+   },
+   "output": {
+    "order": -1,
+    "equal": false
+   }
+  },
+  {
+   "operator": "text.compare",
+   "input": {
+    "a": "Ö",
+    "b": "ö",
+    "ignoreCase": true
+   },
+   "output": {
+    "order": 0,
+    "equal": true
+   }
+  },
+  {
+   "operator": "text.compare",
+   "input": {
+    "a": "z",
+    "b": ""
+   },
+   "output": {
+    "order": 1,
+    "equal": false
+   }
+  },
+  {
+   "operator": "text.compare",
+   "input": {
+    "a": "a"
+   },
+   "refusal": "missing input: b"
+  },
+  {
+   "operator": "text.matchPattern",
+   "input": {
+    "text": "Raum: Küche 12",
+    "pattern": "(?<name>\\w+) (\\d+)$"
+   },
+   "output": {
+    "matched": true,
+    "match": "Küche 12",
+    "start": 6,
+    "groups": [
+     "Küche",
+     "12"
+    ],
+    "named": {
+     "name": "Küche"
+    }
+   }
+  },
+  {
+   "operator": "text.matchPattern",
+   "input": {
+    "text": "👨‍👩‍👧ab",
+    "pattern": "a(x)?b"
+   },
+   "output": {
+    "matched": true,
+    "match": "ab",
+    "start": 1,
+    "groups": [
+     ""
+    ],
+    "named": {}
+   }
+  },
+  {
+   "operator": "text.matchPattern",
+   "input": {
+    "text": "abc",
+    "pattern": "z"
+   },
+   "output": {
+    "matched": false,
+    "match": "",
+    "start": -1,
+    "groups": [],
+    "named": {}
+   }
+  },
+  {
+   "operator": "text.matchPattern",
+   "input": {
+    "text": "ABC",
+    "pattern": "^a.c$",
+    "flags": "i"
+   },
+   "output": {
+    "matched": true,
+    "match": "ABC",
+    "start": 0,
+    "groups": [],
+    "named": {}
+   }
+  },
+  {
+   "operator": "text.matchPattern",
+   "input": {
+    "text": "a",
+    "pattern": "(a"
+   },
+   "refusal": "pattern: unclosed group at character 1"
+  },
+  {
+   "operator": "text.matchPattern",
+   "input": {
+    "text": "a",
+    "pattern": "(a)\\1"
+   },
+   "refusal": "back references are not supported at character 4"
+  },
+  {
+   "operator": "text.matchPattern",
+   "input": {
+    "text": "a",
+    "pattern": "(?=a)"
+   },
+   "refusal": "look-around is not supported"
+  },
+  {
+   "operator": "text.matchPattern",
+   "input": {
+    "text": "a",
+    "pattern": "a**"
+   },
+   "refusal": "nothing to repeat at character 3"
+  },
+  {
+   "operator": "text.matchPattern",
+   "input": {
+    "text": "a",
+    "pattern": "[z-a]"
+   },
+   "refusal": "range out of order at character 2"
+  },
+  {
+   "operator": "text.matchPattern",
+   "input": {
+    "text": "a",
+    "pattern": "a",
+    "flags": "g"
+   },
+   "refusal": "flags: g is not one of i, m, s"
+  },
+  {
+   "operator": "text.findAll",
+   "input": {
+    "text": "a1 b22 c333",
+    "pattern": "[a-z](\\d+)"
+   },
+   "output": {
+    "count": 3,
+    "matches": [
+     "a1",
+     "b22",
+     "c333"
+    ],
+    "starts": [
+     0,
+     3,
+     7
+    ],
+    "groups": [
+     [
+      "1"
+     ],
+     [
+      "22"
+     ],
+     [
+      "333"
+     ]
+    ]
+   }
+  },
+  {
+   "operator": "text.findAll",
+   "input": {
+    "text": "aaa",
+    "pattern": "a*"
+   },
+   "output": {
+    "count": 2,
+    "matches": [
+     "aaa",
+     ""
+    ],
+    "starts": [
+     0,
+     3
+    ],
+    "groups": [
+     [],
+     []
+    ]
+   }
+  },
+  {
+   "operator": "text.findAll",
+   "input": {
+    "text": "<a><b>",
+    "pattern": "<.+?>"
+   },
+   "output": {
+    "count": 2,
+    "matches": [
+     "<a>",
+     "<b>"
+    ],
+    "starts": [
+     0,
+     3
+    ],
+    "groups": [
+     [],
+     []
+    ]
+   }
+  },
+  {
+   "operator": "text.findAll",
+   "input": {
+    "text": "x\ny",
+    "pattern": "^.$",
+    "flags": "m"
+   },
+   "output": {
+    "count": 2,
+    "matches": [
+     "x",
+     "y"
+    ],
+    "starts": [
+     0,
+     2
+    ],
+    "groups": [
+     [],
+     []
+    ]
+   }
+  },
+  {
+   "operator": "text.findAll",
+   "input": {
+    "text": "",
+    "pattern": "a"
+   },
+   "output": {
+    "count": 0,
+    "matches": [],
+    "starts": [],
+    "groups": []
+   }
+  },
+  {
+   "operator": "text.findAll",
+   "input": {
+    "text": "a",
+    "pattern": "a{2,1}"
+   },
+   "refusal": "repetition bounds out of order"
+  },
+  {
+   "operator": "text.replacePattern",
+   "input": {
+    "text": "2026-12-22",
+    "pattern": "(\\d+)-(\\d+)-(\\d+)",
+    "replacement": "$3.$2.$1"
+   },
+   "output": {
+    "textOut": "22.12.2026",
+    "count": 1
+   }
+  },
+  {
+   "operator": "text.replacePattern",
+   "input": {
+    "text": "ab",
+    "pattern": "(?<c>b)",
+    "replacement": "$<c>$&$$$9"
+   },
+   "output": {
+    "textOut": "abb$$9",
+    "count": 1
+   }
+  },
+  {
+   "operator": "text.replacePattern",
+   "input": {
+    "text": "aaa",
+    "pattern": "a",
+    "replacement": "b",
+    "all": false
+   },
+   "output": {
+    "textOut": "baa",
+    "count": 1
+   }
+  },
+  {
+   "operator": "text.replacePattern",
+   "input": {
+    "text": "",
+    "pattern": "",
+    "replacement": "-"
+   },
+   "output": {
+    "textOut": "-",
+    "count": 1
+   }
+  },
+  {
+   "operator": "text.replacePattern",
+   "input": {
+    "text": "a",
+    "pattern": "{"
+   },
+   "refusal": "nothing to repeat at character 1"
+  },
+  {
+   "operator": "text.splitPattern",
+   "input": {
+    "text": "a, b;c",
+    "pattern": "[,;]\\s*"
+   },
+   "output": {
+    "parts": [
+     "a",
+     "b",
+     "c"
+    ]
+   }
+  },
+  {
+   "operator": "text.splitPattern",
+   "input": {
+    "text": "abc",
+    "pattern": ""
+   },
+   "output": {
+    "parts": [
+     "a",
+     "b",
+     "c"
+    ]
+   }
+  },
+  {
+   "operator": "text.splitPattern",
+   "input": {
+    "text": "",
+    "pattern": ","
+   },
+   "output": {
+    "parts": [
+     ""
+    ]
+   }
+  },
+  {
+   "operator": "text.splitPattern",
+   "input": {
+    "text": ",a,",
+    "pattern": ","
+   },
+   "output": {
+    "parts": [
+     "",
+     "a",
+     ""
+    ]
+   }
+  },
+  {
+   "operator": "text.splitPattern",
+   "input": {
+    "text": "a",
+    "pattern": ")"
+   },
+   "refusal": "unmatched ) at character 1"
+  },
+  {
+   "operator": "text.parseNumber",
+   "input": {
+    "text": " 1.234,5 ",
+    "locale": "de"
+   },
+   "output": {
+    "number": 1234.5
+   }
+  },
+  {
+   "operator": "text.parseNumber",
+   "input": {
+    "text": "-1,234.5e2",
+    "locale": "en"
+   },
+   "output": {
+    "number": -123450
+   }
+  },
+  {
+   "operator": "text.parseNumber",
+   "input": {
+    "text": "1'000",
+    "locale": "de-CH"
+   },
+   "output": {
+    "number": 1000
+   }
+  },
+  {
+   "operator": "text.parseNumber",
+   "input": {
+    "text": ".5"
+   },
+   "output": {
+    "number": 0.5
+   }
+  },
+  {
+   "operator": "text.parseNumber",
+   "input": {
+    "text": "1.5",
+    "locale": "de"
+   },
+   "refusal": "is not a number"
+  },
+  {
+   "operator": "text.parseNumber",
+   "input": {
+    "text": "inf"
+   },
+   "refusal": "is not a number"
+  },
+  {
+   "operator": "text.parseNumber",
+   "input": {
+    "text": "1e999"
+   },
+   "refusal": "is not a number"
+  },
+  {
+   "operator": "text.parseNumber",
+   "input": {
+    "text": ""
+   },
+   "refusal": "is not a number"
+  },
+  {
+   "operator": "text.parseBoolean",
+   "input": {
+    "text": "Ja"
+   },
+   "output": {
+    "boolean": true
+   }
+  },
+  {
+   "operator": "text.parseBoolean",
+   "input": {
+    "text": " FALSE "
+   },
+   "output": {
+    "boolean": false
+   }
+  },
+  {
+   "operator": "text.parseBoolean",
+   "input": {
+    "text": "maybe"
+   },
+   "refusal": "is not true or false"
+  },
+  {
+   "operator": "text.fromNumber",
+   "input": {
+    "number": 1234567.5,
+    "locale": "de",
+    "grouping": true
+   },
+   "output": {
+    "text": "1.234.567,5"
+   }
+  },
+  {
+   "operator": "text.fromNumber",
+   "input": {
+    "number": 1.005,
+    "decimals": 2
+   },
+   "output": {
+    "text": "1.01"
+   }
+  },
+  {
+   "operator": "text.fromNumber",
+   "input": {
+    "number": -0.004,
+    "decimals": 2
+   },
+   "output": {
+    "text": "0.00"
+   }
+  },
+  {
+   "operator": "text.fromNumber",
+   "input": {
+    "number": 9.995,
+    "decimals": 2,
+    "locale": "fr"
+   },
+   "output": {
+    "text": "10,00"
+   }
+  },
+  {
+   "operator": "text.fromNumber",
+   "input": {
+    "number": 1234,
+    "grouping": true,
+    "locale": "es"
+   },
+   "output": {
+    "text": "1234"
+   }
+  },
+  {
+   "operator": "text.fromNumber",
+   "input": {
+    "number": 12345,
+    "grouping": true,
+    "locale": "pl"
+   },
+   "output": {
+    "text": "12 345"
+   }
+  },
+  {
+   "operator": "text.fromNumber",
+   "input": {
+    "number": 1e+21,
+    "grouping": true,
+    "locale": "en"
+   },
+   "output": {
+    "text": "1,000,000,000,000,000,000,000"
+   }
+  },
+  {
+   "operator": "text.fromNumber",
+   "input": {
+    "number": 1,
+    "decimals": 21
+   },
+   "refusal": "decimals expects"
+  },
+  {
+   "operator": "text.codePoints",
+   "input": {
+    "text": "aü👍"
+   },
+   "output": {
+    "codes": [
+     97,
+     252,
+     128077
+    ]
+   }
+  },
+  {
+   "operator": "text.codePoints",
+   "input": {
+    "text": ""
+   },
+   "output": {
+    "codes": []
+   }
+  },
+  {
+   "operator": "text.codePoints",
+   "input": {},
+   "refusal": "missing input: text"
+  },
+  {
+   "operator": "text.fromCodePoints",
+   "input": {
+    "codes": [
+     72,
+     228,
+     128077
+    ]
+   },
+   "output": {
+    "text": "Hä👍"
+   }
+  },
+  {
+   "operator": "text.fromCodePoints",
+   "input": {
+    "codes": []
+   },
+   "output": {
+    "text": ""
+   }
+  },
+  {
+   "operator": "text.fromCodePoints",
+   "input": {
+    "codes": [
+     55296
+    ]
+   },
+   "refusal": "item 0 of codes is not a code point"
+  },
+  {
+   "operator": "text.fromCodePoints",
+   "input": {
+    "codes": [
+     65,
+     1.5
+    ]
+   },
+   "refusal": "item 1 of codes"
+  },
+  {
+   "operator": "text.encodeUri",
+   "input": {
+    "text": "a b&ü/👨‍👩‍👧"
+   },
+   "output": {
+    "textOut": "a%20b%26%C3%BC%2F%F0%9F%91%A8%E2%80%8D%F0%9F%91%A9%E2%80%8D%F0%9F%91%A7"
+   }
+  },
+  {
+   "operator": "text.encodeUri",
+   "input": {
+    "text": ""
+   },
+   "output": {
+    "textOut": ""
+   }
+  },
+  {
+   "operator": "text.encodeUri",
+   "input": {},
+   "refusal": "missing input: text"
+  },
+  {
+   "operator": "text.decodeUri",
+   "input": {
+    "text": "%C3%BC+%20x"
+   },
+   "output": {
+    "textOut": "ü+ x"
+   }
+  },
+  {
+   "operator": "text.decodeUri",
+   "input": {
+    "text": ""
+   },
+   "output": {
+    "textOut": ""
+   }
+  },
+  {
+   "operator": "text.decodeUri",
+   "input": {
+    "text": "%G1"
+   },
+   "refusal": "incomplete % escape at byte 1"
+  },
+  {
+   "operator": "text.decodeUri",
+   "input": {
+    "text": "%FF"
+   },
+   "refusal": "not UTF-8"
+  },
+  {
+   "operator": "text.encodeBase64",
+   "input": {
+    "text": "Grüße"
+   },
+   "output": {
+    "textOut": "R3LDvMOfZQ=="
+   }
+  },
+  {
+   "operator": "text.encodeBase64",
+   "input": {
+    "text": ""
+   },
+   "output": {
+    "textOut": ""
+   }
+  },
+  {
+   "operator": "text.encodeBase64",
+   "input": {},
+   "refusal": "missing input: text"
+  },
+  {
+   "operator": "text.decodeBase64",
+   "input": {
+    "text": "R3LDvMOfZQ=="
+   },
+   "output": {
+    "textOut": "Grüße"
+   }
+  },
+  {
+   "operator": "text.decodeBase64",
+   "input": {
+    "text": "R3LDvMOf\nZQ"
+   },
+   "output": {
+    "textOut": "Grüße"
+   }
+  },
+  {
+   "operator": "text.decodeBase64",
+   "input": {
+    "text": ""
+   },
+   "output": {
+    "textOut": ""
+   }
+  },
+  {
+   "operator": "text.decodeBase64",
+   "input": {
+    "text": "a*b="
+   },
+   "refusal": "text is not Base64"
+  },
+  {
+   "operator": "text.decodeBase64",
+   "input": {
+    "text": "/w=="
+   },
+   "refusal": "not UTF-8"
+  }
+ ]
+}

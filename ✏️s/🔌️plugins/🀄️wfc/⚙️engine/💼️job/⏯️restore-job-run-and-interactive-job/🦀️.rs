@@ -31,12 +31,13 @@ impl<T: Topology + Clone + Send> WfcRestore<T> {
             }
             let Some(now_us) = context.now_us() else { return WfcRestoreRun::Yield };
             let now_ms = now_us / 1_000;
-            if self.last_preview_ms.is_none() || self.preview_units >= PREVIEW_UNIT_INTERVAL || self.last_preview_ms.is_some_and(|last| now_ms.saturating_sub(last) >= PREVIEW_TIME_INTERVAL_MS) {
+            let spent = context.fuel_exhausted() || now_us >= context.deadline_us();
+            if self.last_preview_ms.is_none() || (spent && self.preview_units >= PREVIEW_UNIT_INTERVAL) || self.last_preview_ms.is_some_and(|last| now_ms.saturating_sub(last) >= PREVIEW_TIME_INTERVAL_MS) {
                 let (completed, total) = self.progress();
                 let sequence = match context.next_preview_sequence() {
                     Ok(sequence) => sequence,
                     Err(_) => {
-                        self.publication = Some(Publication::new(PublicationKind::Fault, Vec::new(), Vec::new()));
+                        self.publication = Some(Publication::new(PublicationKind::Fault, WFC_INTERNAL_ERROR.as_bytes().to_vec(), Vec::new()));
                         return WfcRestoreRun::Staged;
                     }
                 };
@@ -47,7 +48,7 @@ impl<T: Topology + Clone + Send> WfcRestore<T> {
                 self.publication = Some(Publication::new(PublicationKind::Preview, bytes, Vec::new()));
                 return WfcRestoreRun::Staged;
             }
-            if context.fuel_exhausted() || now_us >= context.deadline_us() {
+            if spent {
                 return WfcRestoreRun::Yield;
             }
         }
@@ -92,7 +93,7 @@ impl<T: Topology + Clone + Send> WfcRestore<T> {
                 return self.retire_delivered_publication(context);
             }
             if self.publication.is_none() {
-                self.publication = Some(Publication::new(PublicationKind::Fault, Vec::new(), Vec::new()));
+                self.publication = Some(Publication::new(PublicationKind::Fault, WFC_JOB_SUPERSEDED.as_bytes().to_vec(), Vec::new()));
             }
         }
         if self.publication.is_some() {
@@ -175,6 +176,7 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcRestore<T> {
             pop_owner!(self.decisions);
             pop_owner!(self.observed);
             pop_owner!(self.scope);
+            pop_owner!(self.expected_scope);
             pop_owner!(self.domain_counts);
             pop_owner!(self.weight_sums);
             pop_owner!(self.weighted_log_sums);
@@ -218,6 +220,7 @@ impl<T: Topology + Clone + Send> InteractiveJob for WfcRestore<T> {
             && self.decisions.is_empty()
             && self.observed.is_empty()
             && self.scope.is_empty()
+            && self.expected_scope.is_empty()
             && self.domain_counts.is_empty()
             && self.weight_sums.is_empty()
             && self.weighted_log_sums.is_empty()

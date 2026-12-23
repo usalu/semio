@@ -67,8 +67,8 @@ fn cluster_runs_inner_tree() {
     };
     let tree = Tree {
         neurons: vec![
-            Neuron::with_kind("a_src", "core.number", Dictionary::new()),
-            Neuron::with_kind("b_src", "core.number", Dictionary::new()),
+            Neuron::with_kind("a_src", "primitive.number", Dictionary::new()),
+            Neuron::with_kind("b_src", "primitive.number", Dictionary::new()),
             Neuron { id: "cluster".into(), kind: CLUSTER_KIND.into(), params: Dictionary::new(), tree: Some(Box::new(inner)) },
         ],
         synapses: vec![
@@ -116,7 +116,7 @@ fn evaluate_function_top_level() {
 fn cluster_shakability_round_trip() {
     let inner = Tree { neurons: vec![input_boundary("in_a", "a"), output_boundary("out_a", "a")], synapses: vec![Synapse { id: "s1".into(), from: "in_a".into(), to: "out_a".into(), from_port: String::new(), to_port: String::new() }] };
     let tree = Tree {
-        neurons: vec![Neuron::with_kind("a_src", "core.number", Dictionary::new()), Neuron { id: "cluster".into(), kind: CLUSTER_KIND.into(), params: Dictionary::new(), tree: Some(Box::new(inner)) }],
+        neurons: vec![Neuron::with_kind("a_src", "primitive.number", Dictionary::new()), Neuron { id: "cluster".into(), kind: CLUSTER_KIND.into(), params: Dictionary::new(), tree: Some(Box::new(inner)) }],
         synapses: vec![Synapse { id: "s0".into(), from: "a_src".into(), to: "cluster".into(), from_port: "number".into(), to_port: "a".into() }],
     };
     let json = serde_json::to_string(&tree).unwrap();

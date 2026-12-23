@@ -43,7 +43,7 @@ pub fn serialize(snapshot: &ProgramSnapshot) -> Result<XlsxSnapshot, semio_frame
         }
         sheets.push(XlsxSheet { name: table.name.into(), cells });
     }
-    Ok(build_minimal_xlsx(XlsxWorkbook { sheets, shared_strings: Vec::new() }))
+    Ok(build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets, shared_strings: Vec::new() }))
 }
 
 pub fn serialize_bytes(snapshot: &ProgramSnapshot) -> Result<Vec<u8>, semio_framework_diagnostic::TextError> {

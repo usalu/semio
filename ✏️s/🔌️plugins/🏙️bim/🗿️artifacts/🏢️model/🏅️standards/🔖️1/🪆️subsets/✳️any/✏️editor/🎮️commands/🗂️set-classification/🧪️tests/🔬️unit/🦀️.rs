@@ -1,16 +1,18 @@
 use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{Emit, Fault, NoConfigMutation};
+use semio_plugin::{Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
 #[allow(unused_imports)]
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::set_property::elements_of;
+use semio_s_artifact_bim_model_commands::editor::bim::commands::set_property::elements_of;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, NoConfig};
+use semio_plugin::{ArtifactView, ConfigView};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
 #[allow(unused_imports)]
 use value_derive::{FromValue, ToValue};
-use semio_s_artifact_bim_model_move_storey::editor::bim::commands::set_classification::{handle, SetClassification};
+use semio_s_artifact_bim_model_commands::editor::bim::commands::set_classification::{handle, SetClassification};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{applied, ctx, demo, run};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ClassificationItem;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ClassificationSystem;
@@ -21,7 +23,7 @@ fn with_system() -> ModelSnapshot {
     snapshot
 }
 
-fn classify(snapshot: &ModelSnapshot, ids: &[&str], system: &str, code: &str, selected: &[&str]) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+fn classify(snapshot: &ModelSnapshot, ids: &[&str], system: &str, code: &str, selected: &[&str]) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let mut ctx = ctx(selected);
     run(snapshot, |doc, cfg| handle(&SetClassification { ids: ids.iter().map(|id| id.to_string()).collect(), system: system.into(), code: code.into() }, doc, cfg, &mut ctx))
 }
@@ -51,7 +53,7 @@ async fn the_selection_is_classified_when_no_id_is_given_and_an_unchanged_classi
 #[semio_framework_async_macros::async_test]
 async fn a_type_is_a_holder_and_a_missing_target_system_or_code_is_refused() {
     let snapshot = with_system();
-    let code = |result: Result<Emit<ModelMutation, NoConfigMutation>, Fault>| result.err().map(|fault| fault.code.0);
+    let code = |result: Result<Emit<ModelMutation, BimConfigMutation>, Fault>| result.err().map(|fault| fault.code.0);
     let typed = classify(&snapshot, &["wt-300"], "cs-uni", "EF_25_10", &[]).expect("a type carries classifications");
     assert_eq!(applied(&snapshot, &typed).classifications["wt-300"]["cs-uni"], "EF_25_10");
     assert_eq!(code(classify(&snapshot, &["w-south"], "", "EF_25", &[])), Some("bim.classification.invalid".to_string()));

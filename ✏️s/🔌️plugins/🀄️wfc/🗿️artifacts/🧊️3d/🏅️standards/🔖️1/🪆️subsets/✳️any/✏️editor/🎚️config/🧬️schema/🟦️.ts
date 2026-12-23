@@ -21,4 +21,8 @@ export interface Wfc3dConfig {
   orbitPitch: number;
   /** @state config */
   orbitDistance: number;
+  /** @state config */
+  viewMode: string;
+  /** @state config */
+  neighbourDepth: number;
 }

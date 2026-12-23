@@ -1,0 +1,429 @@
+{
+ "cases": [
+  {
+   "id": "a permissive pair is solved",
+   "document": {
+    "schema": "s.wfc.wfc2d",
+    "seed": 7,
+    "solver": {
+     "heuristic": "scanline",
+     "restart": {
+      "kind": "never"
+     },
+     "maxAttempts": 1
+    },
+    "slots": [
+     {
+      "id": "a",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "b",
+      "x": 1,
+      "y": 0,
+      "width": 1,
+      "height": 1
+     }
+    ],
+    "edges": [
+     {
+      "id": "ab",
+      "fromSlotId": "a",
+      "toSlotId": "b",
+      "relation": "next"
+     }
+    ],
+    "tiles": [
+     {
+      "id": "ink",
+      "weight": 1
+     },
+     {
+      "id": "void",
+      "weight": 1
+     }
+    ],
+    "rules": [
+     {
+      "id": "unlike",
+      "tileAId": "ink",
+      "tileBId": "void",
+      "relation": "next",
+      "allowed": true
+     }
+    ]
+   },
+   "end": "solved",
+   "satisfiable": true,
+   "decisionLevels": 1
+  },
+  {
+   "id": "the default search proves the odd ring unsatisfiable",
+   "document": {
+    "schema": "s.wfc.wfc2d",
+    "seed": 7,
+    "solver": {
+     "heuristic": "scanline",
+     "restart": {
+      "kind": "never"
+     },
+     "maxAttempts": 1
+    },
+    "slots": [
+     {
+      "id": "a",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "b",
+      "x": 1,
+      "y": 0,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "c",
+      "x": 0,
+      "y": 1,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "d",
+      "x": 1,
+      "y": 1,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "e",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1
+     }
+    ],
+    "edges": [
+     {
+      "id": "ab",
+      "fromSlotId": "a",
+      "toSlotId": "b",
+      "relation": "next"
+     },
+     {
+      "id": "cd",
+      "fromSlotId": "c",
+      "toSlotId": "d",
+      "relation": "next"
+     },
+     {
+      "id": "de",
+      "fromSlotId": "d",
+      "toSlotId": "e",
+      "relation": "next"
+     },
+     {
+      "id": "ec",
+      "fromSlotId": "e",
+      "toSlotId": "c",
+      "relation": "next"
+     }
+    ],
+    "tiles": [
+     {
+      "id": "ink",
+      "weight": 1
+     },
+     {
+      "id": "void",
+      "weight": 1
+     }
+    ],
+    "rules": [
+     {
+      "id": "unlike",
+      "tileAId": "ink",
+      "tileBId": "void",
+      "relation": "next",
+      "allowed": true
+     }
+    ]
+   },
+   "end": "contradiction",
+   "satisfiable": false,
+   "decisionLevels": 2
+  },
+  {
+   "id": "no backtrack budget ends at the first contradiction",
+   "document": {
+    "schema": "s.wfc.wfc2d",
+    "seed": 7,
+    "solver": {
+     "heuristic": "scanline",
+     "restart": {
+      "kind": "never"
+     },
+     "maxAttempts": 1,
+     "maxBacktracks": 0
+    },
+    "slots": [
+     {
+      "id": "c",
+      "x": 0,
+      "y": 1,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "d",
+      "x": 1,
+      "y": 1,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "e",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1
+     }
+    ],
+    "edges": [
+     {
+      "id": "cd",
+      "fromSlotId": "c",
+      "toSlotId": "d",
+      "relation": "next"
+     },
+     {
+      "id": "de",
+      "fromSlotId": "d",
+      "toSlotId": "e",
+      "relation": "next"
+     },
+     {
+      "id": "ec",
+      "fromSlotId": "e",
+      "toSlotId": "c",
+      "relation": "next"
+     }
+    ],
+    "tiles": [
+     {
+      "id": "ink",
+      "weight": 1
+     },
+     {
+      "id": "void",
+      "weight": 1
+     }
+    ],
+    "rules": [
+     {
+      "id": "unlike",
+      "tileAId": "ink",
+      "tileBId": "void",
+      "relation": "next",
+      "allowed": true
+     }
+    ]
+   },
+   "end": "wfc-backtrack-budget-exhausted",
+   "satisfiable": false,
+   "decisionLevels": 1
+  },
+  {
+   "id": "two restarted attempts run out below a second decision",
+   "document": {
+    "schema": "s.wfc.wfc2d",
+    "seed": 7,
+    "solver": {
+     "heuristic": "scanline",
+     "restart": {
+      "kind": "fixed",
+      "base": 1
+     },
+     "maxAttempts": 2
+    },
+    "slots": [
+     {
+      "id": "a",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "b",
+      "x": 1,
+      "y": 0,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "c",
+      "x": 0,
+      "y": 1,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "d",
+      "x": 1,
+      "y": 1,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "e",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1
+     }
+    ],
+    "edges": [
+     {
+      "id": "ab",
+      "fromSlotId": "a",
+      "toSlotId": "b",
+      "relation": "next"
+     },
+     {
+      "id": "cd",
+      "fromSlotId": "c",
+      "toSlotId": "d",
+      "relation": "next"
+     },
+     {
+      "id": "de",
+      "fromSlotId": "d",
+      "toSlotId": "e",
+      "relation": "next"
+     },
+     {
+      "id": "ec",
+      "fromSlotId": "e",
+      "toSlotId": "c",
+      "relation": "next"
+     }
+    ],
+    "tiles": [
+     {
+      "id": "ink",
+      "weight": 1
+     },
+     {
+      "id": "void",
+      "weight": 1
+     }
+    ],
+    "rules": [
+     {
+      "id": "unlike",
+      "tileAId": "ink",
+      "tileBId": "void",
+      "relation": "next",
+      "allowed": true
+     }
+    ]
+   },
+   "end": "wfc-attempts-exhausted",
+   "satisfiable": false,
+   "decisionLevels": 2
+  }
+ ],
+ "resume": {
+  "document": {
+   "schema": "s.wfc.wfc2d",
+   "seed": 7,
+   "solver": {
+    "heuristic": "scanline",
+    "restart": {
+     "kind": "never"
+    },
+    "maxAttempts": 1
+   },
+   "slots": [
+    {
+     "id": "a",
+     "x": 0,
+     "y": 0,
+     "width": 1,
+     "height": 1
+    },
+    {
+     "id": "b",
+     "x": 1,
+     "y": 0,
+     "width": 1,
+     "height": 1
+    },
+    {
+     "id": "f",
+     "x": 2,
+     "y": 0,
+     "width": 1,
+     "height": 1
+    },
+    {
+     "id": "g",
+     "x": 3,
+     "y": 0,
+     "width": 1,
+     "height": 1
+    }
+   ],
+   "edges": [
+    {
+     "id": "ab",
+     "fromSlotId": "a",
+     "toSlotId": "b",
+     "relation": "next"
+    },
+    {
+     "id": "bf",
+     "fromSlotId": "b",
+     "toSlotId": "f",
+     "relation": "next"
+    },
+    {
+     "id": "fg",
+     "fromSlotId": "f",
+     "toSlotId": "g",
+     "relation": "next"
+    }
+   ],
+   "tiles": [
+    {
+     "id": "ink",
+     "weight": 1
+    },
+    {
+     "id": "void",
+     "weight": 1
+    }
+   ],
+   "rules": [
+    {
+     "id": "unlike",
+     "tileAId": "ink",
+     "tileBId": "void",
+     "relation": "next",
+     "allowed": true
+    }
+   ]
+  },
+  "foreignScope": [
+   0
+  ],
+  "refusal": "wfc-checkpoint-scope-mismatch"
+ }
+}

@@ -1,6 +1,7 @@
 import type { World3dScene } from "../🌐️world3d/🟦️.ts";
 import type { Board2dScene, Canvas2dScene, IconRenderScene, Paint2dScene, TiledMapScene } from "../📄️documents/🟦️.ts";
 import { type SceneLane, sceneFromLanes } from "../🚚️lane-contract/🟦️.ts";
+import { canvas2dFoldedLayersJson } from "./🧩️records/🟦️.ts";
 export { type SceneLane, type SceneLaneRef, sceneFromLanes, sceneOverlayLaneText } from "../🚚️lane-contract/🟦️.ts";
 
 /** 🖼️ The Icon request travels separately from its bounded scene spine. */
@@ -88,13 +89,7 @@ export function canvas2dSceneLaneForBodyKey(bodyKey: string): SceneLane<Canvas2d
   return CANVAS2D_SCENE_LANES.find((lane) => lane.bodyKey === bodyKey);
 }
 
-/** 🫧️ The structure layers with the overlay layers appended on top (base first), as one JSON array — spliced as text so no number or key is reformatted; a missing, empty or malformed overlay leaves `layers` untouched. The twin of the Rust `Canvas2dScene::folded_layers_json`, pinned by `foldedLayers` in the canvas-2d lane fixture. */
-export function canvas2dFoldedLayersJson(layers: string, overlay: string | null | undefined): string {
-  const items = overlay?.trim().match(/^\[([\s\S]*)\]$/)?.[1]?.trim();
-  const head = layers.trim().match(/^\[([\s\S]*)\]$/)?.[1]?.trim();
-  if (!items || head === undefined) return layers;
-  return head ? `[${head},${items}]` : `[${items}]`;
-}
+export { canvas2dFoldedLayersJson, canvas2dLayerRecords, canvas2dManifestEntries, canvas2dManifestPicture, rememberCanvas2dLayerChunks, type Canvas2dChunkEntry, type Canvas2dLayerRecord } from "./🧩️records/🟦️.ts";
 
 /** 🔲️ {@link sceneFromLanes} over {@link CANVAS2D_SCENE_LANES}, with the overlay lane folded into `layersJson` so no reader sees it separately. */
 export function canvas2dSceneFromLanes(spine: Canvas2dScene, laneTexts: ReadonlyMap<string, string>): Canvas2dScene {

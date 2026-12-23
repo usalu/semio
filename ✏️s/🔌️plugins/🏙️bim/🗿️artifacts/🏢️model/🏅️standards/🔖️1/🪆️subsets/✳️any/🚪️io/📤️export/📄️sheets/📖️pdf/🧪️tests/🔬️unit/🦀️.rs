@@ -1,6 +1,6 @@
 //! 🧪️ The PDF of the sheet set read back by the PDF artifact: one page per sheet at the size of its paper in points, the clip of every viewport, the text of the title block and the captions, a deterministic file.
 
-use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::schema::snapshot::PdfOp;
+use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::PdfOp;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::sheets::ink::{sheet_marks, Anchor, Mark, TitleLabels};
 #[allow(unused_imports)]
@@ -14,16 +14,16 @@ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schem
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework;
 #[allow(unused_imports)]
-use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::io::foreign_artifacts::NativePdfArtifactResources;
+use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::NativePdfArtifactResources;
 #[allow(unused_imports)]
-use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::io::export::{DocumentStream, EncodeOptions, PdfTextLayout};
+use semio_s_artifact_stdio_pdf_schema_4::standards::v1_7::subsets::base::io::export::{DocumentStream, EncodeOptions, PdfTextLayout};
 #[allow(unused_imports)]
-use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::schema::snapshot::{PdfFont, PdfInfo, PdfLineCap, PdfLineJoin, PdfPage, PdfSnapshot, PdfTextString};
+use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{PdfFont, PdfInfo, PdfLineCap, PdfLineJoin, PdfPage, PdfSnapshot, PdfTextString};
 #[allow(unused_imports)]
 use std::collections::BTreeMap;
 use crate::standards::v1::subsets::any::io::export::sheets::testkit::{house_with_sheets, inferred, labels};
 use crate::standards::v1::subsets::any::io::export::sheets::pdf::*;
-use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::io::import::decode_pdf;
+use semio_s_artifact_stdio_pdf_mut_family_11::standards::v1_7::subsets::base::io::import::decode_pdf;
 
 fn written() -> (Vec<u8>, semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference) {
     let model = house_with_sheets();

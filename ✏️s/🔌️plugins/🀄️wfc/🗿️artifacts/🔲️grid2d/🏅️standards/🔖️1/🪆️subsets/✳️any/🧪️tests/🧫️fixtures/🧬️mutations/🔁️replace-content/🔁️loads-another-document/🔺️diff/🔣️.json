@@ -1,0 +1,150 @@
+{
+  "schema": null,
+  "seed": 8,
+  "solver": null,
+  "width": 2,
+  "height": null,
+  "cellWidth": null,
+  "cellHeight": null,
+  "periodicX": null,
+  "periodicY": null,
+  "tiles": {
+    "removed": [
+      {
+        "id": "empty",
+        "index": 0
+      },
+      {
+        "id": "straight",
+        "index": 1
+      }
+    ],
+    "inserted": [
+      {
+        "index": 0,
+        "row": {
+          "id": "empty",
+          "label": "Empty",
+          "weight": 2.0,
+          "media": {
+            "kind": "vector",
+            "paths": []
+          }
+        }
+      },
+      {
+        "index": 1,
+        "row": {
+          "id": "straight",
+          "label": "Straight",
+          "weight": 1.0,
+          "media": {
+            "kind": "vector",
+            "paths": [
+              {
+                "segments": [
+                  {
+                    "kind": "moveTo",
+                    "to": {
+                      "x": 0.0,
+                      "y": 0.5
+                    }
+                  },
+                  {
+                    "kind": "lineTo",
+                    "to": {
+                      "x": 1.0,
+                      "y": 0.5
+                    }
+                  }
+                ],
+                "stroke": {
+                  "r": 56,
+                  "g": 189,
+                  "b": 248,
+                  "a": 255
+                },
+                "strokeWidth": 0.2
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  },
+  "rules": {
+    "removed": [
+      {
+        "id": "rule-bottom-empty-empty",
+        "index": 0
+      },
+      {
+        "id": "rule-right-empty-empty",
+        "index": 1
+      },
+      {
+        "id": "rule-right-straight-straight",
+        "index": 2
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "pinned": {
+    "removed": [
+      {
+        "id": "0,0",
+        "index": 0
+      },
+      {
+        "id": "1,0",
+        "index": 1
+      }
+    ],
+    "inserted": [
+      {
+        "index": 0,
+        "row": {
+          "x": 0,
+          "y": 0,
+          "tileId": "empty"
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  },
+  "masked": {
+    "removed": [
+      {
+        "id": "2,1",
+        "index": 0
+      }
+    ],
+    "inserted": [
+      {
+        "index": 0,
+        "row": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  },
+  "restricted": {
+    "removed": [
+      {
+        "id": "0,1",
+        "index": 0
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

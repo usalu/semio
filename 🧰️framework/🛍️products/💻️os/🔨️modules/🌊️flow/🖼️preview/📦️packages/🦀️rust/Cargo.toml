@@ -1,0 +1,30 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-os-flow-preview"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Domain-neutral preview of an evaluated flow graph: shown shapes, drawing layers, geometry meshes and the tessellate round trip"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+name = "semio_os_flow_preview"
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-os-flow = { workspace = true }
+semio-framework = { workspace = true }
+semio-framework-artifact-flow-flow = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-dsl-record = { path = "../../../../../../../🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-dsl-record-derive = { path = "../../../../../../../🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-plugin = { workspace = true }
+semio-ui-declaration = { path = "../../../../../../../🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }

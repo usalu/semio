@@ -104,3 +104,17 @@ async fn the_phase_filter_lets_one_phase_through() {
     let filtered = View { phase: Some(Phase::New), ..view };
     assert!(filtered.shows_phase(Phase::New) && !filtered.shows_phase(Phase::Existing));
 }
+
+#[semio_framework_async_macros::async_test]
+async fn a_detail_takes_its_place_from_its_parent_and_owns_only_its_crop() {
+    let mut snapshot = base();
+    snapshot.views.cold_insert("p".into(), View::of_storey("b", "Ground plan", ViewKind::Plan, "g"));
+    let crop = ViewCrop { min: Point2 { x: 0.0, y: 0.0 }, max: Point2 { x: 1.0, y: 1.0 } };
+    let detail = View { detail_of: Some("p".into()), crop: Some(crop), scale: 20, ..View::standard("b", "Corner", ViewKind::Plan) };
+    let field = |view: &View| view_problem(&snapshot, "d", view).map(|row| row.field);
+    assert_eq!(field(&detail), None);
+    assert_eq!(field(&View { detail_of: Some("nope".into()), ..detail.clone() }), Some("detail_of"));
+    assert_eq!(field(&View { storey: Some("g".into()), ..detail.clone() }), Some("detail_of"));
+    assert_eq!(field(&View { crop: None, ..detail.clone() }), Some("crop"));
+    assert_eq!(field(&View { kind: ViewKind::Section, ..detail.clone() }), Some("kind"));
+}

@@ -271,17 +271,25 @@ export async function readSelectedFilesBoundedV1(
       progress: (read) => control.progress(completed + read, total),
     });
     control.signal.throwIfAborted();
-    const contents = readAs === "dataUrl" ? boundedFileDataUrl(bytes) : new TextDecoder().decode(bytes);
+    const contents = readAs === "dataUrl" ? await boundedFileDataUrl(bytes, file.type, control.signal) : new TextDecoder().decode(bytes);
     opened.push({ contents, name: file.name });
     completed += bytes.length;
   }
   return opened;
 }
 
-function boundedFileDataUrl(bytes: Uint8Array): string {
+/** 🏷️ A `type/subtype` media type without parameters; anything else is labelled as unspecified bytes. */
+const MEDIA_TYPE_PATTERN = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/i;
+
+/** 🧵️ Encodes in 24 KiB quanta and hands the thread back every 1.5 MiB, so a large file neither freezes the page nor outlives its cancel. */
+async function boundedFileDataUrl(bytes: Uint8Array, type: string, signal: AbortSignal): Promise<string> {
   const quantum = 24 * 1024;
-  let data = "data:application/octet-stream;base64,";
+  let data = `data:${MEDIA_TYPE_PATTERN.test(type) ? type : "application/octet-stream"};base64,`;
   for (let at = 0; at < bytes.length; at += quantum) {
+    if (at > 0 && at % (64 * quantum) === 0) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      signal.throwIfAborted();
+    }
     data += btoa(String.fromCharCode(...bytes.subarray(at, at + quantum)));
   }
   return data;

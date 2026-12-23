@@ -210,11 +210,18 @@ fn an_oversized_file_is_a_typed_refusal_not_a_cancel() {
     std::fs::remove_dir_all(&root).ok();
     let refused = parse_file_open_answer(r#"{"refusal":{"notice":"import-size-limit","file":"big.step"}}"#).expect("a refusal answer");
     assert!(refused.opened.is_empty());
-    assert_eq!(refused.refusal, Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into() }));
+    assert_eq!(refused.refusal, Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into(), maximum_bytes: None }));
     let cancelled = parse_file_open_answer("[]").expect("a cancel answer");
     assert!(cancelled.opened.is_empty() && cancelled.refusal.is_none(), "an empty pick stays a cancel");
     let picked = parse_file_open_answer(r#"[{"name":"a.step","contents":"x"}]"#).expect("a pick");
     assert_eq!((picked.opened.len(), picked.refusal), (1, None));
-    assert_eq!(import_transfer_notice("import-size-limit", "big.step", Locale::En), "“big.step” exceeds the size limit for this import.");
-    assert_eq!(import_transfer_notice("import-size-limit", "big.step", Locale::De), "„big.step“ überschreitet die Größenbegrenzung für diesen Import.");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📏️import-size-limit/🔣️.json")).expect("import-size-limit fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let maximum = Some(u32::try_from(case["maximumBytes"].as_u64().expect("bytes")).expect("u32"));
+        let file = fixture["file"].as_str().expect("file");
+        assert_eq!(import_transfer_notice("import-size-limit", file, maximum, Locale::En), case["en"].as_str().expect("en"));
+        assert_eq!(import_transfer_notice("import-size-limit", file, maximum, Locale::De), case["de"].as_str().expect("de"));
+    }
+    let bounded = parse_file_open_answer(r#"{"refusal":{"notice":"import-size-limit","file":"big.step","maximumBytes":10}}"#).expect("a bounded refusal answer");
+    assert_eq!(bounded.refusal.and_then(|refusal| refusal.maximum_bytes), Some(10));
 }

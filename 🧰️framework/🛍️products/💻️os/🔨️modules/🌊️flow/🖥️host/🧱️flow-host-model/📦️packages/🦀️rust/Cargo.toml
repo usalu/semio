@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-os-flow-host-node-facts = { path = "../../../🧾️node-facts/📦️packages/🦀️rust" }
 semio-os-flow-host-source = { path = "../../../📥️evaluation-source/📦️packages/🦀️rust" }
 semio-os-flow-operators = { path = "../../../../🗃️operators/📦️packages/🦀️rust" }
 semio-os-flow-extensions = { path = "../../../../🧩️extensions/🕸️wasm/📦️packages/🦀️rust" }

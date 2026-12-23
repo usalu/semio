@@ -22,6 +22,9 @@ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_s_artifact_draw_drawing_transform::drag_layers::mutation::drag_layers;
 use semio_s_artifact_draw_drawing_transform::drag_path_points::mutation::{drag_path_points, DrawingPathPointTarget};
 use semio_s_artifact_draw_drawing_geometry::multiply;
+use semio_s_artifact_draw_drawing_geometry::fitting::StrokeFitter;
+use semio_s_artifact_draw_drawing_geometry::brush::{BrushOptions, BrushStroke};
+use semio_s_artifact_draw_drawing_geometry::generators::{constrain_drag, generator_segments, GeneratorOptions, GENERATOR_UTILITIES};
 use semio_s_artifact_draw_drawing_geometry::editing::{PathPointRef, translate_world_path_points};
 use semio_s_artifact_draw_drawing_model::DrawingLayerNode;
 use std::collections::{BTreeMap,BTreeSet};
@@ -32,13 +35,17 @@ use semio_s_artifact_draw_drawing_model::{layer_base, layer_base_mut, find_drawi
 use semio_plugin::{MediaType,MediaClass,MediaForm};
 use semio_plugin::kernel::{ClipboardFragment,ClipboardError,PastePlacement,PasteAnchor};
 use semio_framework_value::paged::{Utf8Text};
-use semio_s_artifact_draw_drawing_editor_interaction::{DRAWING_INTERACTION_DOMAIN, DRAWING_INTERACTION_GRANULARITY, DRAWING_POINT_DOMAIN, DRAWING_POINT_GRANULARITY};
+use semio_s_artifact_draw_drawing_editor_interaction::{DRAWING_INTERACTION_DOMAIN, DRAWING_INTERACTION_GRANULARITY, DRAWING_POINT_DOMAIN, DRAWING_POINT_GRANULARITY, DRAWING_OPTION_DOMAIN, DRAWING_OPTION_GRANULARITY};
 use semio_s_artifact_draw_drawing_editor_interaction::points;
 use crate::modes::edit::windows::canvas::config::DrawingCanvasWindowConfig;
 use crate::modes::edit::windows::canvas::transient::DrawingCanvasWindowTransient;
 use semio_s_artifact_draw_drawing_transform::rotate_layers::mutation::rotate_layers;
 use semio_s_artifact_draw_drawing_transform::scale_layers::mutation::scale_layers;
-use semio_s_artifact_draw_drawing_geometry::handles::{handle_motion, HandleMotion};
+use semio_s_artifact_draw_drawing_geometry::handles::{handle_motion, transform_motion, HandleMotion};
+use semio_s_artifact_draw_drawing_geometry::handles::gradient::{gradient_drag, gradient_handles, gradient_hit, GradientPart};
+use semio_s_artifact_draw_drawing_model::FillStyle;
+use semio_s_artifact_draw_drawing_style::replace_layer_fill::mutation::replace_layer_fill;
+use semio_s_artifact_draw_drawing_geometry::pen::{constrain_angle, continue_path, pen_path_edit, pen_segments, pull_handles, PenAnchor, PenIndex, PenPull, PenTarget};
 use semio_s_artifact_draw_drawing_scene_paint::scene::query::{PreparedScenePickJob, PreparedScenePick, PreparedSceneIdentity};
 use semio_s_artifact_draw_drawing_scene_mounted::MountedSceneQuery;
 use semio_s_artifact_draw_drawing_model::{create_drawing_trace_layer, layer_id};
@@ -51,25 +58,22 @@ use semio_framework_tool_machine::{ToolAbortReason, ToolMachineRunner, ToolRefus
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
-//#region 🔖️ToolContext
-
-#[path = "🎯️tool-context/🦀️.rs"]
-mod tool_context;
-pub use tool_context::*;
-
-//#endregion 🔖️ToolContext
-
 //#region 🔖️DocumentHelpers
 
 //#endregion 🔖️DocumentHelpers
 
-//#region 🛠️CanvasTool
+//#region ✋️Gestures
 
-#[path = "🛠️canvas-tool/🦀️.rs"]
-mod canvas_tool_machine;
-pub use canvas_tool_machine::*;
+pub use semio_s_artifact_draw_drawing_editor_gesture::*;
 
-//#endregion 🛠️CanvasTool
+//#endregion ✋️Gestures
+
+//#region 🖊️PenSession
+
+#[path = "🖊️pen-session/🦀️.rs"]
+mod pen_session;
+
+//#endregion 🖊️PenSession
 
 //#region 🧵️TracePointerJob
 
@@ -86,6 +90,22 @@ mod drawing_session;
 pub use drawing_session::*;
 
 //#endregion 🔖️DrawingSession
+
+//#region 🧲️Snapping
+
+#[path = "🧲️snapping/🦀️.rs"]
+mod snapping;
+pub use snapping::*;
+
+//#endregion 🧲️Snapping
+
+//#region 🔤️TextEdit
+
+#[path = "🔤️text-edit/🦀️.rs"]
+mod text_edit;
+pub use text_edit::*;
+
+//#endregion 🔤️TextEdit
 
 //#region 🧵️TracePointerContinuation
 
@@ -121,6 +141,12 @@ pub struct CanvasPointerDown {
     pub checkpoint_completed_work: Option<u64>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub checkpoint_pending_work: Option<u64>,
+    /// 🖊️ Pen pressure at the press; absent for every other pointer.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub pressure: Option<f64>,
+    /// 👆️ `pen` or `touch`, absent for a mouse or the keyboard; touch widens what a press can hit.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub pointer_type: Option<String>,
 }
 
 pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, DrawingSnapshot>, _cfg: &ConfigView<'_, NoConfig>, session: &mut DrawingSession) -> Result<Emit<DrawingMutation, NoConfigMutation>, Fault> {
@@ -163,7 +189,16 @@ pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, DrawingSnapsho
         let base = session.tool_base(doc);
         return advance_trace_pointer(session, TracePointerJob::new_operation(operation, document, [world_x, world_y]), payload, base);
     }
-    session.press(pointer)
+    session.snapping.view = Some([payload.width, payload.height]);
+    if pointer.utility == "pen" && session.base.is_none() {
+        session.base = Some(session.tool_base(doc));
+    }
+    let painting = matches!(pointer.utility.as_str(), "brush" | "eraser");
+    let emit = session.press(pointer)?;
+    if painting {
+        session.paint(vec![([world_x, world_y], payload.pressure)])?;
+    }
+    Ok(emit)
 }
 
 //#region 🧪️Tests
@@ -172,22 +207,9 @@ pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, DrawingSnapsho
 mod tests;
 //#endregion 🧪️Tests
 
-/// 🎨️ Paint new artwork without replacing an explicitly supplied appearance.
-pub fn initialize_appearance(layer: &mut semio_s_artifact_draw_drawing_model::DrawingLayerNode) {
-    use semio_s_artifact_draw_drawing_model::{DrawingLayerNode, FillStyle, StrokeStyle};
-    let filled=matches!(layer,DrawingLayerNode::Shape(shape) if shape.shape_kind!="line") || matches!(layer,DrawingLayerNode::Boolean(_) | DrawingLayerNode::Trace(_));
-    let outlined=matches!(layer,DrawingLayerNode::Shape(_) | DrawingLayerNode::Path(_));
-    let text=matches!(layer,DrawingLayerNode::Text(_));
-    let attributes=&mut semio_s_artifact_draw_drawing_model::layer_base_mut(layer).attributes;
-    if attributes.fill.is_some() || attributes.stroke.is_some() { return; }
-    if filled { attributes.fill=Some(FillStyle::Solid { color:[0.2,0.7,0.65,1.0] }); }
-    else if text { attributes.fill=Some(FillStyle::Solid { color:[0.0,0.0,0.0,1.0] }); }
-    if outlined { attributes.stroke=Some(StrokeStyle { color:[0.1,0.15,0.2,1.0],width:2.0,cap: semio_s_artifact_draw_drawing_model::stroke::StrokeCap::Round,join: semio_s_artifact_draw_drawing_model::stroke::StrokeJoin::Round,dash:None }); }
-}
-
 /// 🪪️ Admits a fresh identity at the explicit command IO boundary.
 pub fn prepare_identity(document:&DrawingSnapshot,kind:&str,operation:&semio_plugin::AppOperationContext,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<semio_s_artifact_draw_drawing_model::identity::DrawingIdentity,Fault>{
- semio_s_artifact_draw_drawing_io::text::identity::creation::layer_identity(document,kind,operation,control).map_err(|error|Fault::from(error.to_string()))
+ semio_s_artifact_draw_drawing_io::text::identity::creation::layer_identity(document,kind,operation,control).map_err(|error|semio_s_artifact_draw_drawing_model::drawing_fault(error))
 }
 
 /// 🎯️ What a selection transform addresses once validated against `document`: the selected layers without the ones a
@@ -199,26 +221,29 @@ pub enum DrawingSelectionTargets {
 
 /// 🔎️ Validates the selection a transform by `delta` addresses — every selected layer exists, is visible and unlocked
 /// through its whole ancestry and moves through a regular transform; every selected point belongs to a selected path at
-/// its current geometry — and answers its targets in document order. A refusal changes nothing.
-pub fn drawing_selection_targets(document:&DrawingSnapshot,nodes:bool,ids:&[String],point_ids:&[String],delta:[f64;2])->Result<Option<DrawingSelectionTargets>,Fault> {
-    if ids.is_empty() || (nodes && point_ids.is_empty()) {return Ok(None);}
-    if ids.len()>4_096 || point_ids.len()>4_096 {return Err(Fault::from("Selection exceeds keyboard movement capacity"));}
+/// its current geometry — and answers its targets in document order, with whether some of the selection is out of reach:
+/// removed, locked, hidden or reshaped layers drop out while others remain. A refusal (nothing left because it is locked or
+/// hidden) changes nothing.
+pub fn drawing_selection_targets(document:&DrawingSnapshot,nodes:bool,ids:&[String],point_ids:&[String],delta:[f64;2])->Result<(Option<DrawingSelectionTargets>,bool),Fault> {
+    if ids.is_empty() || (nodes && point_ids.is_empty()) {return Ok((None,false));}
+    if ids.len()>4_096 || point_ids.len()>4_096 {return Err(Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("drawing.gesture.keyboard-capacity"),"Selection exceeds keyboard movement capacity"));}
     let selected: BTreeSet<_>=ids.iter().map(|id|PagedUtf8::<{usize::MAX}>::from(id.as_str())).collect();
     let mut references:BTreeMap<PagedUtf8<{usize::MAX}>,Vec<points::PointSelectionRef<'_>>>=BTreeMap::new();
     if nodes {for id in point_ids {
-        let point=points::parse_point_id(id).ok_or_else(||Fault::from("Invalid selected point"))?;
+        let point=points::parse_point_id(id).ok_or_else(||Fault::from("drawing.path.invalid-selected-point"))?;
         if selected.contains(&PagedUtf8::from(point.layer_id)) {references.entry(point.layer_id.into()).or_default().push(point);}
     }}
     let wanted:BTreeSet<_>=if nodes {references.keys().cloned().collect()} else {selected};
-    if wanted.is_empty() {return Ok(None);}
+    if wanted.is_empty() {return Ok((None,false));}
     let mut stack=vec![(&document.layers,0usize,[1.0,0.0,0.0,1.0,0.0,0.0],true,false)];
     let mut found=BTreeSet::new();
+    let (mut blocked,mut reshaped)=(false,false);
     let (mut layers,mut targets)=(PagedList::new(),Vec::new());
     let mut remaining=4_096usize;
     while let Some((children,index,parent,editable,ancestor_selected))=stack.last_mut() {
         let Some(layer)=children.get(*index) else {stack.pop();continue;};
         *index+=1;
-        remaining=remaining.checked_sub(1).ok_or_else(||Fault::from("Drawing exceeds keyboard movement capacity"))?;
+        remaining=remaining.checked_sub(1).ok_or_else(||Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("drawing.gesture.keyboard-capacity"),"Drawing exceeds keyboard movement capacity"))?;
         let base=semio_s_artifact_draw_drawing_model::layer_base(layer);
         let editable=*editable && base.visible && !base.locked;
         let chosen=wanted.contains(&base.id);
@@ -227,33 +252,36 @@ pub fn drawing_selection_targets(document:&DrawingSnapshot,nodes:bool,ids:&[Stri
         let matrix=multiply(parent,semio_s_artifact_draw_drawing_model::affine::drawing_transform_to_matrix(&base.transform));
         if chosen {
             found.insert(base.id.clone());
-            if !editable {return Err(Fault::from("Unlock and show selected layers before moving"));}
+        }
+        if chosen && !editable {blocked=true;}
+        else if chosen {
             if nodes {
-                let DrawingLayerNode::Path(path)=layer else {return Err(Fault::from("Selected points no longer belong to a path"));};
-                remaining=remaining.checked_sub(path.segments.len()).ok_or_else(||Fault::from("Path exceeds keyboard movement capacity"))?;
-                let before=points::geometry_id(&path.segments).ok_or_else(||Fault::from("Invalid path geometry"))?;
+                let DrawingLayerNode::Path(path)=layer else {reshaped=true;continue;};
+                remaining=remaining.checked_sub(path.segments.len()).ok_or_else(||Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("drawing.gesture.keyboard-capacity"),"Path exceeds keyboard movement capacity"))?;
+                let before=points::geometry_id(&path.segments).ok_or_else(||Fault::from("drawing.path.invalid-path-geometry"))?;
                 let chosen_points=&references[&base.id];
-                if chosen_points.iter().any(|point|point.geometry!=before) {return Err(Fault::from("Selected path points changed"));}
+                if chosen_points.iter().any(|point|point.geometry!=before) {reshaped=true;continue;}
                 let refs=chosen_points.iter().map(|point|PathPointRef {index:point.index,point:point.point}).collect::<Vec<_>>();
                 translate_world_path_points(&path.segments,&refs,matrix,delta).map_err(Fault::from)?;
                 targets.extend(chosen_points.iter().map(|point|DrawingPathPointTarget {layer_id:base.id.clone(),index:point.index,point:point.point}));
             } else if !ancestor_selected {
                 let source=&base.transform;
-                semio_s_artifact_draw_drawing_geometry::translation::translate([source.x,source.y,source.scale_x,source.scale_y,source.rotation],parent,delta).ok_or_else(||Fault::from("Cannot move through a singular or nonfinite transform"))?;
+                semio_s_artifact_draw_drawing_geometry::translation::translate([source.x,source.y,source.scale_x,source.scale_y,source.rotation],parent,delta).ok_or_else(||Fault::from("drawing.transform.cannot-move-through-a-singular-or-nonfinite-transform"))?;
                 layers.push(base.id.clone());
             }
         }
         if let DrawingLayerNode::Group(group)=layer {stack.push((&group.children,0,matrix,editable,ancestor_selected || chosen));}
     }
-    if found!=wanted {return Err(Fault::from("A selected layer no longer exists"));}
-    Ok(if nodes {(!targets.is_empty()).then_some(DrawingSelectionTargets::Points(targets))} else {(!layers.is_empty()).then_some(DrawingSelectionTargets::Layers(layers))})
+    let lost=blocked || reshaped || found!=wanted;
+    if blocked && targets.is_empty() && layers.is_empty() {return Err(Fault::from("drawing.layer.unlock-and-show-selected-layers-before-moving"));}
+    Ok((if nodes {(!targets.is_empty()).then_some(DrawingSelectionTargets::Points(targets))} else {(!layers.is_empty()).then_some(DrawingSelectionTargets::Layers(layers))},lost))
 }
 
 /// 🎯️ The dragged path points `point_ids` name on the selected paths `ids`, validated as a node drag validates them.
 pub fn drawing_point_targets(document:&DrawingSnapshot,ids:&[String],point_ids:&[String])->Result<Vec<DrawingPathPointTarget>,Fault> {
-    match drawing_selection_targets(document,true,ids,point_ids,[0.0,0.0])? {
+    match drawing_selection_targets(document,true,ids,point_ids,[0.0,0.0])?.0 {
         Some(DrawingSelectionTargets::Points(targets))=>Ok(targets),
-        _=>Err(Fault::from("Select path points to move")),
+        _=>Err(Fault::from("drawing.path.select-path-points-to-move")),
     }
 }
 
@@ -262,15 +290,21 @@ pub fn drawing_point_targets(document:&DrawingSnapshot,ids:&[String],point_ids:&
 pub mod canvas_commit_draft;
 #[path = "../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-double-click/🦀️.rs"]
 pub mod canvas_double_click;
+#[path = "../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔙️canvas-draft-backspace/🦀️.rs"]
+pub mod canvas_draft_backspace;
 #[path = "../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚪️canvas-escape/🦀️.rs"]
 pub mod canvas_escape;
+#[path = "../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/👻️region-preview/🦀️.rs"]
+pub mod region_preview;
 #[path = "../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↔️canvas-pointer-move/🦀️.rs"]
 pub mod canvas_pointer_move;
 #[path = "../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⬆️canvas-pointer-up/🦀️.rs"]
 pub mod canvas_pointer_up;
-#[path = "."]
 pub mod modes {
-    #[path = "../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs"]
-    pub mod edit;
+    pub mod edit {
+        pub mod windows {
+            pub use semio_s_artifact_draw_drawing_editor_gesture::modes::edit::windows::canvas;
+        }
+    }
 }
 //#endregion 🪢️TaxonomyMounts

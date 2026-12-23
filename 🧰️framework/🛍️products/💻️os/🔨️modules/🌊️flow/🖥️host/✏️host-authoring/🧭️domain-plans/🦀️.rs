@@ -38,7 +38,8 @@ impl FlowAuthoringPlan {
  pub fn add_widget(source:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,infos:&HistoryFoldIndex<String,OperatorInfo>,serials:&mut FlowAuthoringSerials,descriptor:&WidgetDescriptor,x:f64,y:f64)->Result<Vec<FlowMutation>,FlowCoreError>{
   let id=descriptor_explicit_id(descriptor).unwrap_or_else(||{let(id,serial)=generated_widget_id(descriptor,source.widgets().iter().map(widget_id_for));serials.widget=serial;id});
   if source.widgets().iter().any(|widget|widget_id_for(widget)==id){return Err(FlowCoreError::WidgetIdExists(id))}
-  let widget=widget_from_descriptor(descriptor,id.clone(),infos);
+  let mut widget=widget_from_descriptor(descriptor,id.clone(),infos);
+  semio_os_flow_operators::registry::stamp_flow_node_extension(&mut widget);
   Ok(vec![FlowMutation::AddWidget(AddWidget{index:u32::try_from(source.widgets().len()).unwrap_or(u32::MAX),widget}),FlowMutation::ChangeLayout(ChangeLayout{entries:vec![FlowLayoutEntry{id,layout:Some(WidgetLayout{x,y})}]})])
  }
  pub fn insert_port(source:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,infos:&HistoryFoldIndex<String,OperatorInfo>,id:&str,input:bool,index:usize)->Result<Vec<FlowMutation>,FlowCoreError>{

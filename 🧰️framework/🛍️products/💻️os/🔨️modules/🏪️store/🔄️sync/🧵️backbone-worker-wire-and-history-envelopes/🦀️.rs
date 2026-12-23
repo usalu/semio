@@ -169,7 +169,6 @@ pub fn envelopes_from_history_edit(edit: &semio_os_spr::HistoryEdit, document_id
             Some((actor, physical_ms, logical)) => semio_os_spr::HybridLogicalTimestamp { actor, physical_ms: u64::try_from(physical_ms).map_err(|_| format!("edit {} op {index} has a negative hybrid-clock physical time", edit.id))?, logical },
             None => semio_os_spr::HybridLogicalTimestamp::new(0, 0),
         };
-        let inverse_payload = semio_os_spr::CausalPayload::try_from_slice(edit.inverse.get(index).and_then(|p| p.binary.as_deref()).unwrap_or_default()).map_err(ValueError::into_message)?;
         envelopes.push(MutationEnvelope {
             mutation_id: MutationId(op_ids[index].clone()),
             document_id: ArtifactId(document_id.to_string()),
@@ -178,9 +177,10 @@ pub fn envelopes_from_history_edit(edit: &semio_os_spr::HistoryEdit, document_id
             observed: None,
             target: Vec::new(),
             diff: semio_os_spr::ArtifactDiff { schema: semio_os_spr::SchemaId(schema.to_string()), payload },
-            inverse: semio_os_spr::InverseMutation { schema: semio_os_spr::SchemaId(schema.to_string()), payload: inverse_payload },
+            inverse: semio_os_spr::InverseMutation { schema: semio_os_spr::SchemaId(schema.to_string()), payload: Default::default() },
             timestamp,
             transaction: None, verb: edit.verb.clone(), line: edit.line.clone(),
+            references: None,
         });
     }
     Ok(envelopes)
@@ -208,7 +208,7 @@ pub async fn history_edit_from_envelope(envelope: &MutationEnvelope) -> semio_os
         started_at: now_ms().await.to_string(),
         finished_at: None, verb: envelope.verb.clone(), line: envelope.line.clone(),
         ops: vec![semio_os_spr::OpPayload { text: None, binary: Some(envelope.diff.payload.to_vec_owner()) }],
-        inverse: if envelope.inverse.payload.is_empty() { Vec::new() } else { vec![semio_os_spr::OpPayload { text: None, binary: Some(envelope.inverse.payload.to_vec_owner()) }] },
+        inverse: Vec::new(),
         meta: Some(vec![semio_os_spr::HistoryOpMeta {
             op_id: Some(envelope.mutation_id.0.clone()),
             dependencies: envelope.dependencies.iter().map(|dependency| dependency.0.clone()).collect(),

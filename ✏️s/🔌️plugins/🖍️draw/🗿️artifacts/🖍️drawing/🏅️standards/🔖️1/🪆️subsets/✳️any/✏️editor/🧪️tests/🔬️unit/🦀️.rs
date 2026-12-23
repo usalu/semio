@@ -23,3 +23,5 @@ mod window_laws;
 mod selection_laws;
 #[path = "⌨️command-laws/🦀️.rs"]
 mod command_laws;
+#[path = "👯️two-editor-laws/🦀️.rs"]
+mod two_editor_laws;

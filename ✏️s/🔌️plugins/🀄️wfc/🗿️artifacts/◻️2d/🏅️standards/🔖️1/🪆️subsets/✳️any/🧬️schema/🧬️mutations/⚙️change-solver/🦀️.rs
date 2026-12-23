@@ -31,7 +31,7 @@ where
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "change", entity: "solver", kind: "change-solver", record: "ChangedSolver" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Solver", "Solver ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Solver", "Löser ändern")
     }
 }
 

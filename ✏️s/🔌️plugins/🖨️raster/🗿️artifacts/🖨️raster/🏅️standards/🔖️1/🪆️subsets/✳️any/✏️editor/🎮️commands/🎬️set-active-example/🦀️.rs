@@ -91,13 +91,11 @@ pub fn handle(payload: &SetActiveExample, doc: &ArtifactView<'_, RasterSnapshot>
         dismantle(example);
         return Ok(Emit::default());
     }
+    if let Err(fault) = semio_s_artifact_raster_raster_import_ingress::image_storage::admit_document(&example) {
+        dismantle(example);
+        return Err(fault);
+    }
     let effect = crate::raster_reset_document_effect(&example);
     dismantle(example);
     Ok(Emit { effects: vec![effect], ..Default::default() })
 }
-
-//#region 🧪️Tests
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
-//#endregion 🧪️Tests

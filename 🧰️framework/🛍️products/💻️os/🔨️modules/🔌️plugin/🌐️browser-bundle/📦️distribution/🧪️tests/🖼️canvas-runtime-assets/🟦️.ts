@@ -39,7 +39,7 @@ test("the stage trees mirror the port catalog, its fixture and the guest subset"
   expect(RUNTIME_ASSET_FILES.map(({ file }) => file)).toEqual(fixture.assets.map(({ file }) => file));
   expect(GUEST_RUNTIME_ASSET_FILES.map(({ file }) => file)).toEqual(fixture.guestAssets.map((role) => fixture.assets.find((asset) => asset.role === role)!.file));
   const trees = runtimeAssetStageTrees(resolve("/products"), "prototype");
-  expect(trees.filter((tree) => tree.owner === RUNTIME_ASSET_STAGE_OWNER).flatMap((tree) => tree.files.map(({ name }) => name))).toEqual(fixture.assets.map(({ file }) => file));
+  expect(trees.filter((tree) => tree.owner === RUNTIME_ASSET_STAGE_OWNER).flatMap((tree) => tree.files.map(({ name }) => name))).toEqual([...fixture.assets, ...fixture.optionalAssets].map(({ file }) => file));
   expect(trees.filter((tree) => tree.owner === PACKAGE_ASSET_STAGE_OWNER).flatMap((tree) => tree.files.map(({ name }) => name))).toEqual(GUEST_RUNTIME_ASSET_FILES.map(({ file }) => file));
   expect(new Set(trees.map((tree) => tree.destination)).size).toBe(trees.length);
   expect(trees.every((tree) => !tree.root.includes("runtime") && !tree.root.includes("activation"))).toBe(true);
@@ -68,7 +68,11 @@ test("a built bundle serves every port asset at its route and every guest asset 
       expect(packageAssetUrl(name, "http://page.test/"), name).toBe(new URL(`${PACKAGE_ASSET_ROUTE}/${name.split("/").map(encodeURIComponent).join("/")}`, "http://page.test/").href);
     }
     const files = listFiles(bundle);
-    expect(files.length).toBe(fixture.assets.length + guest.length);
+    for (const asset of fixture.optionalAssets) {
+      const channel = fixture.channels.find((candidate) => candidate.id === asset.channel)!;
+      expect(readFileSync(join(bundle, channel.route.slice(1), asset.file)).byteLength, asset.file).toBe(asset.bytes);
+    }
+    expect(files.length).toBe(fixture.assets.length + fixture.optionalAssets.length + guest.length);
     expect(files.filter((file) => file.startsWith(PACKAGE_ASSET_DESTINATION + "/")).length).toBe(guest.length);
     expect(files.some((file) => file.endsWith(".semio-artifact.json"))).toBe(false);
     expect(statSync(bundle).isDirectory()).toBe(true);

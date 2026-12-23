@@ -494,6 +494,101 @@ fn the_language_agnostic_fixture_matches_the_codec_byte_for_byte() {
     assert_eq!(every_transition().iter().map(HistoryTransition::kind).collect::<std::collections::HashSet<_>>().len(), HistoryTransitionKind::ALL.len(), "every kind is exercised");
 }
 
+/// 📥️ The history load corpus: the codec byte for byte, the pack address against third-party BLAKE3, and the replay base
+/// against a sequential replay of every applied line.
+#[test]
+fn the_history_load_fixture_matches_the_codec_and_a_sequential_replay() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧫️history-load/🔣️.json")).expect("history load fixture parses");
+    let bytes = |hex: &serde_json::Value| fixture_hex(hex.as_str().expect("hex"));
+    let text = |value: &serde_json::Value| value.as_str().expect("text").to_string();
+    let texts = |value: &serde_json::Value| value.as_array().expect("list").iter().map(&text).collect::<Vec<_>>();
+    for pack in fixture["packs"].as_object().expect("packs").values() {
+        let content = bytes(&pack["packHex"]);
+        assert_eq!(history_load_digest(&content), text(&pack["digest"]));
+        assert_eq!(blake3::hash(&content).to_hex().as_str(), text(&pack["digest"]), "third-party blake3");
+    }
+    for case in fixture["cases"].as_array().expect("cases") {
+        let (id, payload) = (text(&case["id"]), bytes(&case["payloadHex"]));
+        match case.get("load") {
+            Some(row) => {
+                let load = HistoryLoad { pack_digest: text(&row["packDigest"]), line_id: row["lineId"].as_str().map(str::to_string) };
+                assert_eq!(encode_history_load(&load), payload, "{id}: encode");
+                assert_eq!(decode_history_load(&payload).unwrap_or_else(|error| panic!("{id}: {error:?}")), load, "{id}: decode");
+                assert!(decode_history_transition(&payload).is_err(), "{id}: no transition reads a load yet");
+            }
+            None => {
+                let error = decode_history_load(&payload).expect_err(&id);
+                assert!(format!("{error:?}").contains(&text(&case["malformed"])), "{id}: {error:?}");
+            }
+        }
+    }
+    let entries = |load: &str| texts(&fixture["packs"][fixture["loads"][load].as_str().expect("load pack")]["entries"]);
+    let edit = |id: &str| text(&fixture["edits"][id]);
+    for row in fixture["lines"].as_array().expect("lines") {
+        let (step, applied) = (text(&row["step"]), texts(&row["applied"]));
+        let (base, replay) = history_replay_base(&applied, |id| fixture["loads"].get(id).is_some());
+        assert_eq!(base, row["base"].as_str(), "{step}: base");
+        assert_eq!(replay, texts(&row["replay"]).as_slice(), "{step}: replay");
+        let sequential = applied.iter().fold(texts(&fixture["genesis"]), |mut document, id| {
+            match fixture["loads"].get(id) {
+                Some(_) => document = entries(id),
+                None => document.push(edit(id)),
+            }
+            document
+        });
+        let mut fast = base.map_or_else(|| texts(&fixture["genesis"]), &entries);
+        fast.extend(replay.iter().map(|id| edit(id)));
+        assert_eq!(fast, sequential, "{step}: fast path");
+        assert_eq!(sequential, texts(&row["document"]), "{step}: document");
+    }
+}
+
+/// ⏪️ A load in the fold: one entry that undo and redo move, while the checkpoint committed before it keeps its own state.
+#[test]
+fn a_load_is_an_undoable_entry_and_keeps_earlier_checkpoints() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧫️history-load/🔣️.json")).expect("history load fixture parses");
+    let texts = |value: &serde_json::Value| value.as_array().expect("list").iter().map(|text| text.as_str().expect("text").to_string()).collect::<Vec<_>>();
+    let document = ArtifactId("history-load".into());
+    let actor = ActorId("alice".into());
+    let (mut edits, mut transitions, mut ids) = (Vec::new(), Vec::new(), std::collections::BTreeMap::new());
+    for (index, row) in fixture["history"]["events"].as_array().expect("events").iter().enumerate() {
+        let (step, kind, target) = (row["step"].as_str().expect("step"), row["kind"].as_str().expect("kind"), row["target"].as_str().expect("target"));
+        let timestamp = HybridLogicalTimestamp { actor: 0, physical_ms: index as u64 + 1, logical: 0 };
+        let operation = |ids: &std::collections::BTreeMap<String, (String, MutationId)>| ids[target].1.clone();
+        let transition = match kind {
+            "edit" => {
+                let added = edit(target, actor.0.as_str(), timestamp.physical_ms);
+                ids.insert(target.to_string(), (added.id.clone(), added.mutation_ids[0].clone()));
+                edits.push(added);
+                None
+            }
+            "load" => {
+                let added = history_load_fold_edit(&HistoryLoad { pack_digest: fixture["packs"][fixture["loads"][target].as_str().expect("load pack")]["digest"].as_str().expect("digest").into(), line_id: None }, &actor, timestamp.clone());
+                ids.insert(target.to_string(), (added.id.clone(), added.mutation_ids[0].clone()));
+                edits.push(added);
+                None
+            }
+            "commit" => Some(HistoryTransition::Commit(TransitionCheckpoint { checkpoint_id: "c1".into(), parent_id: None, change_id: "change-1".into(), mutation_ids: vec![operation(&ids)], description: None, saved_at: "1".into(), authors: Vec::new(), message: None, timestamp: "1".into(), line_id: None })),
+            "revert" => Some(HistoryTransition::Revert { mutation_ids: vec![operation(&ids)] }),
+            "reinstate" => Some(HistoryTransition::Reinstate { mutation_ids: vec![operation(&ids)] }),
+            other => panic!("{step}: unknown kind {other}"),
+        };
+        if let Some(transition) = transition {
+            transitions.push(history_transition_envelope(&transition, &document, &actor, Vec::new(), timestamp));
+        }
+        let fold = fold_history(&document, &edits, &transitions, &Default::default()).unwrap_or_else(|error| panic!("{step}: {error:?}"));
+        let named = |names: &serde_json::Value| texts(names).iter().map(|name| ids[name].0.clone()).collect::<Vec<_>>();
+        assert_eq!(fold.applied, named(&row["applied"]), "{step}: applied");
+        let (mut redo, mut expected) = (fold.redo.clone(), named(&row["redo"]));
+        redo.sort();
+        expected.sort();
+        assert_eq!(redo, expected, "{step}: redo");
+    }
+    let head = ViewerHead { line_id: trunk_alternative_id(&document), checkpoint_id: Some("c1".into()) };
+    let fold = fold_history_for(&document, &edits, &transitions, &Default::default(), &head).expect("checkpoint head folds");
+    assert_eq!(fold.applied, texts(&fixture["history"]["checkpoint"]["applied"]).iter().map(|name| ids[name].0.clone()).collect::<Vec<_>>(), "the checkpoint before the load");
+}
+
 /// 📝️ Authoring refuses exactly what the codec refuses: no input, a repeated target, an oversized scope or payload.
 #[test]
 fn supersede_validation_refuses_what_the_codec_refuses() {

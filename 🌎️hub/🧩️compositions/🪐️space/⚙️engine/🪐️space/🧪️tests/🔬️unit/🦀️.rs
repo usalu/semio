@@ -551,3 +551,9 @@ async fn artifact_app_laws_studio_emit_smoke_test() {
     let _ = empty_history();
     let _ = studio_emit(&projection, &config, &SpaceCommand::GoHome(semio_hub_space_commands_media::go_home::GoHome {})).await.expect("handle");
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<SpaceApp>(|| semio_framework_async::poll::resolve_ready(create_space_app()).definition).await;
+}

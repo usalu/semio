@@ -20,6 +20,7 @@ import { HubFirstRun } from "../../🎓️HubFirstRun/🟦️.tsx";
 import { AgentDelegations } from "../../🤖️AgentDelegations/🟦️.tsx";
 import { hubFirstRunSeenV1, hubFirstRunStateFromV1, markHubFirstRunSeenV1 } from "@semio-tech/framework/directory/first-run";
 import { spaceRowInvitableV1 } from "@semio-tech/framework/directory/spaces";
+import { HubSignOutGuard } from "../🚪️sign-out-guard/🟦️.tsx";
 // #endregion 🔌️Adapters
 
 // #region 🏛️HubWorkspace
@@ -72,6 +73,7 @@ export function HubWorkspace({ port, locale, activeSpaceId, onlineUserIds, onOpe
         onCancel={hub.cancelSignIn}
         onSignOut={hub.signOut}
       />
+      <HubSignOutGuard edits={hub.unsentEditsAtSignOut} onStay={hub.staySignedIn} onDiscard={hub.discardAndSignOut} />
       <SpaceBrowser
         rows={hub.rows}
         activeSpaceId={activeSpaceId}

@@ -16,7 +16,7 @@ const incoming = new WeakMap<ArtifactState, LocalSlot>();
 
 /** 🧷️ Retains exactly one private group per direction of the original local actor session. */
 export async function localAtomicDocumentFrames(state: ArtifactState, part: Part, direction: "outgoing" | "incoming"): Promise<Readonly<{
-  frames: readonly Uint8Array[]; envelopes: readonly Row[]; bytes: number; messages: number;
+  editId: string; parts: readonly Uint8Array[]; frames: readonly Uint8Array[]; envelopes: readonly Row[]; bytes: number; messages: number;
 }> | undefined> {
   const scope = { documentId: state.config.documentId, actor: state.config.actor, generation: state.openClientInstanceId };
   if (artifacts.get(state.runtimeKey) !== state) throw new Error("atomic backbone: retired document actor");
@@ -43,6 +43,8 @@ export async function localAtomicDocumentFrames(state: ArtifactState, part: Part
     throw new Error("atomic backbone: local mutation queue capacity");
   }
   const result = {
+    editId: sealed.editId,
+    parts: sealed.parts,
     frames: sealed.parts.map((envelopes) => encodeBackboneMessage({ kind: "mutations", envelopes })),
     envelopes: sealed.envelopes,
     bytes: slot.bytes,

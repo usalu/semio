@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rows": 122,
+  "rows": 127,
   "tables": [
     "generation_document",
     "generation_host",
@@ -43,52 +43,52 @@
     {
       "name": "complete-owner",
       "word": null,
-      "bytes": 4136
+      "bytes": 4270
     },
     {
       "name": "camera-positive-zero",
       "word": "0000000000000000",
-      "bytes": 4136
+      "bytes": 4270
     },
     {
       "name": "camera-negative-zero",
       "word": "8000000000000000",
-      "bytes": 4136
+      "bytes": 4270
     },
     {
       "name": "camera-minimum-subnormal",
       "word": "0000000000000001",
-      "bytes": 4136
+      "bytes": 4270
     },
     {
       "name": "camera-minimum-normal",
       "word": "0010000000000000",
-      "bytes": 4136
+      "bytes": 4270
     },
     {
       "name": "camera-maximum-finite",
       "word": "7fefffffffffffff",
-      "bytes": 4136
+      "bytes": 4270
     },
     {
       "name": "camera-positive-infinity",
       "word": "7ff0000000000000",
-      "bytes": 4146
+      "bytes": 4280
     },
     {
       "name": "camera-negative-infinity",
       "word": "fff0000000000000",
-      "bytes": 4146
+      "bytes": 4280
     },
     {
       "name": "camera-quiet-nan",
       "word": "7ff8000000000001",
-      "bytes": 4125
+      "bytes": 4259
     },
     {
       "name": "camera-signaling-nan",
       "word": "7ff0000000000001",
-      "bytes": 4125
+      "bytes": 4259
     }
   ]
 }

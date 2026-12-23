@@ -4,8 +4,9 @@ use crate::viewer::grid3d::modes::view::windows::preview::*;
 
 #[test]
 fn every_example_renders_a_non_empty_authored_scene() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for document in [crate::examples::blocks::snapshot(), crate::examples::pipes_3d::snapshot()] {
-        let node = render(&document, semio_ui_locale::Locale::En).expect("viewer preview renders");
+        let node = render(&document, semio_ui_locale::Locale::En, None).expect("viewer preview renders");
         assert!(!format!("{node:?}").is_empty());
     }
 }
@@ -19,6 +20,7 @@ fn the_opening_pose_frames_the_document() {
 
 #[test]
 fn portable_authored_preview_never_invents_an_unsolved_assignment() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️authored-preview/🔣️.json")).unwrap();
     for row in fixture["cases"].as_array().unwrap() {
         let mut document=Grid3dSnapshot::default();
@@ -34,6 +36,6 @@ fn portable_authored_preview_never_invents_an_unsolved_assignment() {
         document.masked=row["masked"].as_array().unwrap().iter().map(|cell|crate::schema::snapshot::Grid3dCell {x:cell[0].as_u64().unwrap() as u32,y:cell[1].as_u64().unwrap() as u32,z:cell[2].as_u64().unwrap() as u32}).collect();
         let observed=authored_assignments(&document).into_iter().map(|((x,y,z),tile)|serde_json::json!([x,y,z,tile])).collect::<Vec<_>>();
         assert_eq!(serde_json::Value::Array(observed),row["expected"],"{}",row["id"]);
-        render(&document, semio_ui_locale::Locale::En).expect("authored viewer surface");
+        render(&document, semio_ui_locale::Locale::En, None).expect("authored viewer surface");
     }
 }

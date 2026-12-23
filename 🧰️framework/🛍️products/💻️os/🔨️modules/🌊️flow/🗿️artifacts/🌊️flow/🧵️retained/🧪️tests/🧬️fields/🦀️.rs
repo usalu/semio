@@ -39,7 +39,9 @@ fn flow_all_widget_fields_close_under_independent_work_birth_release_and_depth()
     assert_eq!(fixture["ownedStrings"].as_array().unwrap().iter().map(|text|text.as_str().unwrap().len()).sum::<usize>(),expected);
     for copy in fixture["copyGrants"].as_array().unwrap() {
         let copy=copy.as_u64().unwrap()as usize;
-        let wire=semio_framework_pack_json::parse(&serde_json::to_string(&fixture["snapshot"]).unwrap(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let totals=[0,4096].map(|padding|{
+        let mut snapshot=fixture["snapshot"].clone();let note=&mut snapshot["widgets"][2]["text"];*note=format!("{}{}",note.as_str().unwrap(),"x".repeat(padding)).into();
+        let wire=semio_framework_pack_json::parse(&serde_json::to_string(&snapshot).unwrap(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let (source,born,freed)=observe(||semio_framework_value::FromValue::from_value(semio_framework_pack_json::to_dsl_value(&wire)).unwrap());
         let source:FlowHostSnapshot=source;
         let serialized=semio_framework_value::ToValue::to_value(&source);
@@ -53,8 +55,11 @@ fn flow_all_widget_fields_close_under_independent_work_birth_release_and_depth()
             let (zero,a,r)=observe_step(&mut owner,copy,RetainedCloneGrant {maximum_items:0,..grant});assert_eq!(zero.progress().copied_items,0);assert_eq!((a,r),(0,0));
             if grant.maximum_capacity_bytes!=0 {let (denied,a,r)=observe_step(&mut owner,copy,RetainedCloneGrant {maximum_capacity_bytes:grant.maximum_capacity_bytes-1,..grant});assert_eq!(denied.progress().copied_items,0);assert_eq!((a,r),(0,0));}
             if grant.maximum_release_bytes!=0 && owner.next_copy_byte_demand().unwrap()==0 {let (denied,a,r)=observe_step(&mut owner,copy,RetainedCloneGrant {maximum_release_bytes:grant.maximum_release_bytes-1,..grant});assert_eq!(denied.progress().copied_items,0);assert_eq!((a,r),(0,0));}
-            let (step,a,r)=observe_step(&mut owner,copy,grant);let progress=step.progress();assert_eq!((progress.retained_capacity_bytes,progress.released_bytes),(a,r));assert!(progress.copied_items<=1&&progress.copied_bytes<=copy);allocated+=a;released+=r;copied+=progress.copied_bytes;assert!(progress.copied_items!=0,"exact Flow field grant blocked on turn {turn}");
+            let (step,a,r)=observe_step(&mut owner,copy,grant);let progress=step.progress();assert_eq!((progress.retained_capacity_bytes,progress.released_bytes),(a,r));assert!(progress.copied_items<=1&&progress.copied_bytes<=grant.maximum_copy_bytes);allocated+=a;released+=r;copied+=progress.copied_bytes;assert!(progress.copied_items!=0,"exact Flow field grant blocked on turn {turn}");
         }
-        assert!(owner.terminal_is_empty());assert_eq!(copied,expected);assert_eq!(released,original+allocated);
+        assert!(owner.terminal_is_empty());assert_eq!(released,original+allocated);assert!(released>=expected+padding);
+        copied
+        });
+        assert_eq!(totals[0],totals[1],"payload text is released with its backing, never charged as copied bytes");
     }
 }

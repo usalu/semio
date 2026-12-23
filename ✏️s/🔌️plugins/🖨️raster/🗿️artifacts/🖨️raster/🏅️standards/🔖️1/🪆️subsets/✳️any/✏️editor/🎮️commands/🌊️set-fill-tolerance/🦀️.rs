@@ -13,7 +13,7 @@ pub struct SetFillTolerance {
 
 pub fn handle(payload: &SetFillTolerance, _doc: &ArtifactView<'_, RasterSnapshot>, _cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
     if payload.value > 255 {
-        return Err(crate::commands::paint_stroke::raster_fault("raster.fill.tolerance-invalid"));
+        return Err(crate::raster_fault("raster.fill.tolerance-invalid"));
     }
     Ok(Emit::config(vec![RasterConfigMutation::SetFillTolerance(SetFillToleranceEdit { value: payload.value })]))
 }

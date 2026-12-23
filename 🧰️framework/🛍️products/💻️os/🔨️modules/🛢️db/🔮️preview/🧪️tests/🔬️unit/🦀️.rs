@@ -16,6 +16,7 @@ fn sample_envelope(actor: &str) -> MutationEnvelope {
         inverse: protocol::InverseMutation { schema: protocol::SchemaId("test".to_string()), payload: Default::default() },
         timestamp: protocol::HybridLogicalTimestamp { actor: 0, physical_ms: 0, logical: 0 },
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 

@@ -40,5 +40,6 @@
     "symmetry": 1,
     "periodicInput": true
   },
-  "pinned": []
+  "pinned": [],
+  "restricted": []
 }

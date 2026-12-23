@@ -122,6 +122,7 @@ pub struct PendingTransaction<Op> {
     pub ops: Vec<Op>,
     pub children: Vec<ChildEmit>,
     pub origin: protocol::MutationOrigin,
+    pub transaction: Option<protocol::TransactionRef>,
     pub base_generation: u64,
 }
 

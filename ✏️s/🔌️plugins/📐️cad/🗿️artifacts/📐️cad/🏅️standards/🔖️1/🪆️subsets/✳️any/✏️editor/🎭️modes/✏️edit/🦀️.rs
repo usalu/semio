@@ -32,12 +32,12 @@ pub mod windows {
 //#endregion 🧩️Modules
 
 use semio_s_artifact_cad_cad_config::CadDislocateOptions;
-use semio_s_artifact_cad_cad_interaction::{accepts_selection, keyed_transitions, list_interactions_for_model_definition, preview_display_items, state_prompt};
+use semio_s_artifact_cad_cad_interaction::{accepts_selection, line, keyed_transitions, list_interactions_for_model_definition, offered_values, preview_viewport, readout_rows, state_prompt, tool_pick, Mark, PreviewAnnotation, Tone};
 use semio_s_artifact_cad_cad_picking as picking;
-use semio_s_artifact_cad_cad_typology::resolve_typology_style;
+use semio_s_artifact_cad_cad_typology::{presented_model_definition_ids, resolve_typology_style};
 use crate::{windows::building, windows::energy, windows::shape, windows::structure_classic};
 use semio_s_artifact_cad_cad_kit::editor::cad::terminology::{object_name, CadLabels};
-use semio_s_artifact_cad_cad_kit::{cad_pane_camera_runtime, cad_pane_suffix, camera_json, CadPlayRuntime, CadPlayView, CAD_DISLOCATE_UTILITY_ID, CAD_FALLBACK_MESH_KIND, CAD_INTERACTION_DOMAIN, CAD_PLAY_APP_ID};
+use semio_s_artifact_cad_cad_kit::{cad_pane_camera_runtime, cad_pane_suffix, camera_json, CadPlayRuntime, CadPlayView, CadStep, CAD_DISLOCATE_UTILITY_ID, CAD_FALLBACK_MESH_KIND, CAD_INTERACTION_DOMAIN, CAD_PLAY_APP_ID};
 use semio_s_artifact_cad_cad_model::{geometry::CadGeometry, geometry::CadObject};
 use semio_s_artifact_cad_cad_model::{snapshot::CadPaneId, snapshot::CadSnapshot, snapshot::CadWorkingScene};
 use semio_framework_value::DslValue;
@@ -52,9 +52,11 @@ use semio_plugin::ModeDefinition;
 use semio_plugin::UiAssemblyResult;
 use semio_plugin::WindowEngagement;
 use semio_plugin::WindowEngagementInput;
+use semio_plugin::WindowEngagementOption;
 use semio_plugin::WindowEngagementPossible;
 use semio_plugin::WindowEngagementStatus;
 use semio_plugin::WindowLayout;
+use semio_plugin::{World3dAnnotation, World3dAnnotationLayer, World3dMarker, World3dMarkerShape, World3dText, World3dTone, WORLD3D_ANNOTATIONS_MAX};
 use semio_plugin::{WindowLayoutNode, Axis};
 use semio_plugin::World3dScene;
 use std::hash::{Hash, Hasher};
@@ -109,8 +111,8 @@ pub const CAD_FIT_PADDING: f64 = 1.25;
 /// 🥽️ The granularity a world-3d pane pick selects under in the `"cad"` interaction domain.
 pub const CAD_WORLD_PICK_GRANULARITY: &str = "object";
 
-pub fn world_instances_json(objects: &[CadObject], view: &CadPlayView) -> String {
-    semio_s_artifact_cad_cad_kit::world_scene::instances(objects, |object| object_name(object, view.axes), |object| resolve_typology_style(&object.typology).color, |object| view.interaction.is_selected(&object.id), |object| instance_is_component_hovered(view, &object.id), picking::WORLD_LOCKED_OPACITY_SCALE)
+pub fn world_instances_json(objects: &[CadObject], geometry: Option<&CadGeometry>, view: &CadPlayView) -> String {
+    semio_s_artifact_cad_cad_kit::world_scene::instances(objects, geometry, |object| object_name(object, view.axes), |object| resolve_typology_style(&object.typology).color, |object| view.interaction.is_selected(&object.id), |object| instance_is_component_hovered(view, &object.id), picking::WORLD_LOCKED_OPACITY_SCALE)
 }
 
 /// 🥽️ The pane's mesh roster: one `{ id, url }` reference per URL-backed asset and one inline
@@ -258,6 +260,10 @@ pub fn world_selection_json(view: &CadPlayView, pane: CadPaneId, objects: &[CadO
         }
         dsl_object_upsert(entries, "engagementSessionActive", DslValue::Bool(runtime.engagement_session.as_ref().is_some_and(|session| session.pane == pane)));
         dsl_object_upsert(entries, "showEdges", DslValue::Bool(true));
+        if let Some((accept, picked)) = runtime.engagement_session.as_ref().filter(|session| session.pane == pane).and_then(tool_pick) {
+            let strings = |values: Vec<String>| DslValue::Array(values.into_iter().map(DslValue::String).collect());
+            dsl_object_upsert(entries, "toolPick", DslValue::object([("accept".to_string(), strings(accept)), ("picked".to_string(), strings(picked))]));
+        }
         if let (Some(model_definition_id), Some(reference_id)) = (runtime.selected_reference_model_definition_id.as_deref(), runtime.selected_reference_id.as_deref()) {
             if model_definition_id == pane.model_definition_id() {
                 dsl_object_upsert(entries, "referenceSelectedId", DslValue::String(reference_id.to_string()));
@@ -403,12 +409,14 @@ pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surfa
     let mut scene = World3dScene::base(
         camera_json(cad_pane_camera_runtime(&envelope.runtime, pane)),
         world_meshes_json_cached(pane, composed.genesis.as_ref(), objects, geometry),
-        world_instances_json(objects, envelope),
+        world_instances_json(objects, geometry, envelope),
         world_selection_json(envelope, pane, objects, active_utility, options),
     );
     scene.references_json = world_references_json(&envelope.document, pane);
-    scene.engagement_preview_json = envelope.runtime.engagement_session.as_ref().filter(|session| session.pane == pane).map(|session| {
-        let mut items = preview_display_items(session, terminology, locale);
+    let preview = envelope.runtime.engagement_session.as_ref().filter(|session| session.pane == pane).map(|session| (session, preview_viewport(session, terminology)));
+    scene.annotations = preview.as_ref().and_then(|(_, preview)| annotation_layer(&preview.annotations));
+    scene.engagement_preview_json = preview.map(|(session, preview)| {
+        let mut items = preview.items;
         if accepts_selection(session) {
             items.extend(pick_target_preview_items(objects, geometry, pane));
         }
@@ -432,6 +440,46 @@ pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surfa
     };
     scene_surface(surface_id, semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d, &scene, name, None)
 }
+/// 🔤️ How far a text label stands off its anchor on screen, pixels.
+const CAD_LABEL_OFFSET_PX: [f64; 2] = [16.0, -16.0];
+
+fn annotation_tone(tone: Tone) -> World3dTone {
+    match tone {
+        Tone::Neutral => World3dTone::Neutral,
+        Tone::Good => World3dTone::Success,
+        Tone::Warning => World3dTone::Warning,
+        Tone::Error => World3dTone::Danger,
+    }
+}
+
+/// 📏️ The dimension, angle, label and snap annotations of a preview as the viewport's annotation lane; an entry the lane
+/// would refuse (a zero span or arm, a blank text) is left out rather than dropping the lane.
+fn annotation_layer(annotations: &[PreviewAnnotation]) -> Option<World3dAnnotationLayer> {
+    let words = |text: &[String; 2]| World3dText::new(text[0].clone(), text[1].clone());
+    let items: Vec<World3dAnnotation> = annotations
+        .iter()
+        .enumerate()
+        .map(|(index, annotation)| {
+            let key = |id: &str| format!("cad-{index}-{id}");
+            match annotation {
+                PreviewAnnotation::Label { id, anchor, text, tone } => World3dAnnotation::leader(key(id), *anchor, CAD_LABEL_OFFSET_PX, words(text)).with_tone(annotation_tone(*tone)),
+                PreviewAnnotation::Dimension { id, from, to, offset, text } => World3dAnnotation::dimension(key(id), *from, *to, *offset, words(text)),
+                PreviewAnnotation::Angle { id, vertex, direction_a, direction_b, text } => World3dAnnotation::angle(key(id), *vertex, *direction_a, *direction_b, words(text)),
+                PreviewAnnotation::Snap { id, position, mark, text } => {
+                    let shape = match mark {
+                        Mark::Dot => World3dMarkerShape::Dot,
+                        Mark::Cross => World3dMarkerShape::Cross,
+                        Mark::Ring => World3dMarkerShape::Ring,
+                    };
+                    World3dAnnotation::Marker(World3dMarker { id: key(id), position: *position, shape, axis: None, text: words(text), tone: World3dTone::Primary })
+                }
+            }
+        })
+        .filter(|annotation| annotation.validate().is_ok())
+        .take(WORLD3D_ANNOTATIONS_MAX)
+        .collect();
+    (!items.is_empty()).then(|| World3dAnnotationLayer::new(items))
+}
 //#endregion 🔖️WorldScene
 
 //#region 🔖️Engagement
@@ -439,53 +487,61 @@ fn cad_action(action: &str, args: Option<DslValue>) -> ActionDescriptor {
     ActionDescriptor { controller_id: CAD_PLAY_APP_ID.into(), action: action.into(), args }
 }
 
-/// 🪧️ The engagement step as the viewer reads it: the kit stores the step as a machine key, so the status row words it through `labels` and shows engine state names as data.
-fn engagement_step_text(labels: &CadLabels, step: &str) -> String {
-    match step {
-        "Idle" => labels.step_idle.as_str().into(),
-        "Moved" => labels.step_moved.as_str().into(),
-        "Copied" => labels.step_copied.as_str().into(),
-        "Rotated" => labels.step_rotated.as_str().into(),
-        "Scaled" => labels.step_scaled.as_str().into(),
-        "Nothing to commit" => labels.step_nothing.as_str().into(),
-        _ => match (step.strip_prefix("Committed ").and_then(|rest| rest.strip_suffix(" object(s)")), step.strip_prefix("Unsupported: "), step.strip_prefix("Unknown: ")) {
-            (Some(count), _, _) => format!("{count} {}", labels.step_committed.as_str()),
-            (_, Some(action), _) => format!("{}: {action}", labels.step_unsupported.as_str()),
-            (_, _, Some(input)) => format!("{}: {input}", labels.step_unknown.as_str()),
-            _ => step.into(),
-        },
-    }
-}
-
 pub fn cad_window_engagement(runtime: &CadPlayRuntime, selected_count: usize, pane: CadPaneId, labels: &CadLabels, terminology: Terminology, locale: Locale) -> WindowEngagement {
     let model_definition_id = pane.model_definition_id();
     let pane_session = runtime.engagement_session.as_ref().filter(|session| session.pane == pane);
     let session_active = pane_session.is_some();
-    let possible_engagements: Vec<WindowEngagementPossible> = if let Some(session) = pane_session {
+    let values = pane_session.map(offered_values).unwrap_or_default();
+    let mut possible_engagements: Vec<WindowEngagementPossible> = if let Some(session) = pane_session {
         keyed_transitions(session)
             .into_iter()
             .map(|transition| WindowEngagementPossible {
                 id: transition.event_kind.clone(),
                 label: transition.label.resolve(terminology, locale).to_string(),
+                shortcut: line::shortcut(&transition.key),
                 detail: Some(transition.key),
                 action: Some(cad_action("engagementPossibleSelect", Some(DslValue::object([("pane".to_string(), DslValue::String(cad_pane_suffix(pane).to_string())), ("possibleId".to_string(), DslValue::String(transition.event_kind))])))),
             })
             .collect()
     } else {
-        list_interactions_for_model_definition(model_definition_id)
+        presented_model_definition_ids(model_definition_id)
             .into_iter()
+            .flat_map(list_interactions_for_model_definition)
             .map(|entry| WindowEngagementPossible {
                 id: entry.id.clone(),
                 label: entry.label.resolve(terminology, locale).to_string(),
                 detail: Some(entry.key.clone()),
+                shortcut: None,
                 action: Some(cad_action("engagementPossibleSelect", Some(DslValue::object([("pane".to_string(), DslValue::String(cad_pane_suffix(pane).to_string())), ("possibleId".to_string(), DslValue::String(entry.id.clone()))])))),
             })
             .collect()
     };
-    let step_text = pane_session.map_or_else(|| engagement_step_text(labels, &runtime.engagement_step), |session| state_prompt(session, terminology, locale));
+    if values.len() > 1 {
+        possible_engagements.extend([("value.previous", "↑", "arrowup", "Previous value", "Vorheriger Wert"), ("value.next", "↓", "arrowdown", "Next value", "Nächster Wert")].map(|(id, key, chord, english, german)| WindowEngagementPossible {
+            id: id.into(),
+            label: semio_ui_locale::LocalizedLabel::native(english, german).resolve(terminology, locale).to_string(),
+            shortcut: Some(chord.into()),
+            detail: Some(key.into()),
+            action: Some(cad_action("engagementPossibleSelect", Some(DslValue::object([("pane".to_string(), DslValue::String(cad_pane_suffix(pane).to_string())), ("possibleId".to_string(), DslValue::String(id.into()))])))),
+        }));
+    }
+    let value_rows: Vec<WindowEngagementOption> = values
+        .iter()
+        .map(|value| WindowEngagementOption {
+            id: format!("cad-value-{}", value.event),
+            label: Some(value.text(terminology, locale)),
+            icon_id: None,
+            pressed: Some(value.marked),
+            disabled: None,
+            action: Some(cad_action("engagementPossibleSelect", Some(DslValue::object([("pane".to_string(), DslValue::String(cad_pane_suffix(pane).to_string())), ("possibleId".to_string(), DslValue::String(format!("value.mark:{}", value.event)))])))),
+        })
+        .collect();
+    let complaint = pane_session.and_then(|_| CadStep::parse(&runtime.engagement_step)).filter(|step| matches!(step, CadStep::Ambiguous(_) | CadStep::Unknown(_))).map(|step| step.words(labels, terminology, locale));
+    let key_hints = pane_session.map(|_| WindowEngagementStatus { id: "cad-keys".into(), text: possible_engagements.iter().filter_map(|possible| Some(format!("{} {}", line::key_caps(possible.detail.as_deref()?), possible.label))).collect::<Vec<_>>().join(" · ") }).filter(|hint| !hint.text.is_empty());
+    let step_text = pane_session.map_or_else(|| CadStep::parse(&runtime.engagement_step).map_or_else(|| runtime.engagement_step.clone(), |step| step.words(labels, terminology, locale)), |session| state_prompt(session, terminology, locale));
     WindowEngagement {
         session_active: Some(session_active),
-        options: None,
+        options: (!value_rows.is_empty()).then_some(value_rows),
         input: Some(WindowEngagementInput {
             id: Some("engagement-input".into()),
             value: Some(runtime.engagement_input.clone()),
@@ -498,11 +554,25 @@ pub fn cad_window_engagement(runtime: &CadPlayRuntime, selected_count: usize, pa
         }),
         control: None,
         controls: None,
-        status: Some(vec![
-            WindowEngagementStatus { id: "cad-status".into(), text: format!("{selected_count} {}", labels.selected.as_str()) },
-            WindowEngagementStatus { id: "cad-step".into(), text: format!("{}: {step_text}", labels.step.as_str()) },
-            WindowEngagementStatus { id: "cad-response".into(), text: runtime.engagement_session.as_ref().and_then(|session| session.last_response.clone()).unwrap_or_else(|| labels.ok.into()) },
-        ]),
+        status: Some(
+            [
+                WindowEngagementStatus { id: "cad-status".into(), text: format!("{selected_count} {}", labels.selected.as_str()) },
+                WindowEngagementStatus { id: "engagement-step".into(), text: format!("{}: {step_text}", labels.step.as_str()) },
+                WindowEngagementStatus { id: if complaint.is_some() { "engagement-result" } else { "cad-response" }.into(), text: complaint.or_else(|| runtime.engagement_session.as_ref().and_then(|session| session.last_response.clone())).unwrap_or_else(|| labels.ok.into()) },
+            ]
+            .into_iter()
+            .chain(pane_session.into_iter().flat_map(|session| readout_rows(session, terminology, locale)).map(|row| {
+                let mark = match row.tone {
+                    Tone::Neutral => "",
+                    Tone::Good => "✓ ",
+                    Tone::Warning => "! ",
+                    Tone::Error => "✗ ",
+                };
+                WindowEngagementStatus { id: format!("cad-readout-{}", row.id), text: format!("{mark}{}: {}", row.label, row.value) }
+            }))
+            .chain(key_hints)
+            .collect(),
+        ),
         possible_engagements: Some(possible_engagements),
         requested_utility: None,
     }

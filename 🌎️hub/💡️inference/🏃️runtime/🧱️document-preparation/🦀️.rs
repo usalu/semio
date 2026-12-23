@@ -20,6 +20,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 Acquire,
                 Ready,
                 Wait,
+                Retire,
             }
             let turn = {
                 let documents = self.documents.lock().await;
@@ -64,26 +65,30 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                             record_prepare_conflict("Published/document_write");
                             return Err(GisMapApprovalCommitErrorV1::Conflict);
                         }
-                        if identity.base_frontier != base.frontier || identity.base_digest != base.digest() {
-                            let advanced = Self::publication_result_base(identity, &base.frontier, &base.digest(), &base.descriptor_digest) && Self::stores_consistent(owners);
-                            if !advanced {
-                                let snapshot = B::decode_parent(base.pack.as_slice()).map_err(|_| GisMapApprovalCommitErrorV1::Rejected)?;
-                                if !Self::stores_match(owners, &snapshot) {
-                                    record_prepare_conflict(&format!(
-                                        "Published/stores_match base_frontier={} base_digest={} published_result={} stores_consistent={}",
-                                        identity.base_frontier == base.frontier,
-                                        identity.base_digest == base.digest(),
-                                        Self::publication_result_base(identity, &base.frontier, &base.digest(), &base.descriptor_digest),
-                                        Self::stores_consistent(owners),
-                                    ));
-                                    return Err(GisMapApprovalCommitErrorV1::Conflict);
+                        if document_write.is_none() && base.history.is_some() && identity.base_frontier != base.frontier {
+                            PrepareTurn::Retire
+                        } else {
+                            if identity.base_frontier != base.frontier || identity.base_digest != base.digest() {
+                                let advanced = Self::publication_result_base(identity, &base.frontier, &base.digest(), &base.descriptor_digest) && Self::stores_consistent(owners);
+                                if !advanced {
+                                    let snapshot = B::decode_parent(base.pack.as_slice()).map_err(|_| GisMapApprovalCommitErrorV1::Rejected)?;
+                                    if !Self::stores_match(owners, &snapshot) {
+                                        record_prepare_conflict(&format!(
+                                            "Published/stores_match base_frontier={} base_digest={} published_result={} stores_consistent={}",
+                                            identity.base_frontier == base.frontier,
+                                            identity.base_digest == base.digest(),
+                                            Self::publication_result_base(identity, &base.frontier, &base.digest(), &base.descriptor_digest),
+                                            Self::stores_consistent(owners),
+                                        ));
+                                        return Err(GisMapApprovalCommitErrorV1::Conflict);
+                                    }
                                 }
                             }
-                        }
-                        match document_write {
-                            Some(document_write) if Self::request_matches(document_write, &request) => PrepareTurn::Ready,
-                            Some(_) => PrepareTurn::Wait,
-                            None => PrepareTurn::Acquire,
+                            match document_write {
+                                Some(document_write) if Self::request_matches(document_write, &request) => PrepareTurn::Ready,
+                                Some(_) => PrepareTurn::Wait,
+                                None => PrepareTurn::Acquire,
+                            }
                         }
                     }
                     Some(RetainedGisMapDocumentStateV1::Recovered { owners, document_write, .. }) => {
@@ -132,7 +137,7 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                             PrepareTurn::Wait
                         }
                     }
-                    Some(RetainedGisMapDocumentStateV1::Closing(_)) => PrepareTurn::Wait,
+                    Some(RetainedGisMapDocumentStateV1::Closing(closing)) => if closing.document_write.is_none() { PrepareTurn::Retire } else { PrepareTurn::Wait },
                     None => PrepareTurn::Acquire,
                 }
             };
@@ -151,6 +156,10 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                     self.resume_recovered_checkpoint(&key).await?;
                     self.announce_state_change();
                     return Ok(());
+                }
+                PrepareTurn::Retire => {
+                    self.retire_published_document(&key, gate.clone(), request.clone()).await?;
+                    continue;
                 }
                 PrepareTurn::Acquire => {}
             }
@@ -176,7 +185,8 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                         let handle = self.database.document(&protocol::ArtifactId(key.clone())).await.map_err(|error| gis_map_storage_refusal(&error))?;
                         self.mount_document(scope.clone(), handle, base, document_write, actor).await?;
                         self.finish_document_recovery(&key).await?;
-                        return Ok(());
+                        self.announce_state_change();
+                        continue;
                     }
                 }
             };
@@ -184,6 +194,30 @@ impl<B: ComposedMapCommitBindingV1> RetainedGisMapApprovalCommitterV1<B> {
                 return Ok(());
             }
         }
+    }
+
+    /// ♻️ Closes the Stores of a published document, so the next approval mounts them from the latest checkpoint: recovery
+    /// can only rebuild Stores that were opened the way it opens them. A cancelled retirement is resumed by the next request.
+    async fn retire_published_document(&self, key: &str, gate: Arc<tokio::sync::Mutex<()>>, request: Arc<GisMapApprovalRequestTokenV1>) -> Result<(), GisMapApprovalCommitErrorV1> {
+        let _document_write = GisMapDocumentWriteAuthorityV1::acquire(gate, request).await;
+        {
+            let mut documents = self.documents.lock().await;
+            match documents.remove(key) {
+                Some(RetainedGisMapDocumentStateV1::Published { owners, document_write: None, .. }) => {
+                    documents.insert(key.to_owned(), Self::closing(owners, None));
+                }
+                Some(state) => {
+                    documents.insert(key.to_owned(), state);
+                }
+                None => {}
+            }
+        }
+        while matches!(self.documents.lock().await.get(key), Some(RetainedGisMapDocumentStateV1::Closing(closing)) if closing.document_write.is_none()) {
+            self.close_turn(key).await?;
+            tokio::task::yield_now().await;
+        }
+        self.announce_state_change();
+        Ok(())
     }
 
     pub(super) fn build_assembly(

@@ -19,7 +19,8 @@ use crate::schema::mutations::paint_input_stroke::{BitmapStrokePoint, PaintInput
 use crate::schema::mutations::pin_pixel::PinPixel;
 use crate::schema::mutations::pin_solution::PinSolution;
 use crate::schema::mutations::restore_pins::RestorePins;
-use crate::schema::snapshot::{BitmapHeuristic, BitmapPinnedPixel, BitmapRestart, BitmapRestartKind, BitmapSolver};
+use crate::schema::mutations::restrict_pixels::RestrictPixels;
+use crate::schema::snapshot::{BitmapHeuristic, BitmapPinnedPixel, BitmapPixel, BitmapRestart, BitmapRestartKind, BitmapRestrictedPixel, BitmapSolver};
 use crate::schema::mutations::remove_palette_color::RemovePaletteColor;
 use crate::schema::mutations::resize_input::ResizeInput;
 use crate::schema::mutations::resize_output::ResizeOutput;
@@ -29,6 +30,9 @@ use crate::schema::mutations::BitmapMutation;
 use crate::standards::v1::subsets::any::io::text::snapshot::{color_from_dsl, color_to_dsl, BitmapColorDsl};
 
 //#region 🔖️OpTextMirror
+/// 📏️ The most allowed-colour rows one restriction batch may carry: sixteen per cell of the largest output.
+pub(crate) const RESTRICTION_ROWS_MAXIMUM: usize = 512 * 512 * 16;
+
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
 pub enum BitmapOperationDsl {
     ChangeSeed {
@@ -93,6 +97,7 @@ pub enum BitmapOperationDsl {
         restart_factor: Option<f64>,
         max_attempts: u32,
     },
+    RestrictPixels { cell_xs: Vec<u32>, cell_ys: Vec<u32>, xs: Vec<u32>, ys: Vec<u32>, colors: Vec<u32> },
 }
 
 pub fn operation_to_dsl(operation: &BitmapMutation) -> BitmapOperationDsl {
@@ -111,6 +116,7 @@ pub fn operation_to_dsl(operation: &BitmapMutation) -> BitmapOperationDsl {
         BitmapMutation::PinSolution(PinSolution { pins }) => BitmapOperationDsl::PinSolution { xs: pins.iter().map(|pin| pin.x).collect(), ys: pins.iter().map(|pin| pin.y).collect(), colors: pins.iter().map(|pin| pin.color).collect() },
         BitmapMutation::RestorePins(RestorePins { pins }) => BitmapOperationDsl::RestorePins { xs: pins.iter().map(|pin| pin.x).collect(), ys: pins.iter().map(|pin| pin.y).collect(), colors: pins.iter().map(|pin| pin.color).collect() },
         BitmapMutation::ChangeSolver(ChangeSolver { solver }) => BitmapOperationDsl::ChangeSolver { heuristic: solver.heuristic, max_backtracks: solver.max_backtracks, restart: solver.restart.kind, restart_base: solver.restart.base, restart_factor: solver.restart.factor, max_attempts: solver.max_attempts },
+        BitmapMutation::RestrictPixels(RestrictPixels { cells, allowed }) => BitmapOperationDsl::RestrictPixels { cell_xs: cells.iter().map(|cell| cell.x).collect(), cell_ys: cells.iter().map(|cell| cell.y).collect(), xs: allowed.iter().map(|row| row.x).collect(), ys: allowed.iter().map(|row| row.y).collect(), colors: allowed.iter().map(|row| row.color).collect() },
     }
 }
 
@@ -127,14 +133,21 @@ pub fn operation_from_dsl(operation: BitmapOperationDsl) -> Result<BitmapMutatio
         BitmapOperationDsl::PinPixel { x, y, color } => BitmapMutation::PinPixel(PinPixel { x, y, color }),
         BitmapOperationDsl::UnpinPixel { x, y } => BitmapMutation::UnpinPixel(UnpinPixel { x, y }),
         BitmapOperationDsl::PaintInputStroke { color, xs, ys } => BitmapMutation::PaintInputStroke(PaintInputStroke { points: xs.into_iter().zip(ys).map(|(x, y)| BitmapStrokePoint { x, y }).collect(), color }),
-        BitmapOperationDsl::PinSolution { xs, ys, colors } => BitmapMutation::PinSolution(PinSolution { pins: pin_rows_from_dsl(xs, ys, colors)? }),
-        BitmapOperationDsl::RestorePins { xs, ys, colors } => BitmapMutation::RestorePins(RestorePins { pins: pin_rows_from_dsl(xs, ys, colors)? }),
+        BitmapOperationDsl::PinSolution { xs, ys, colors } => BitmapMutation::PinSolution(PinSolution { pins: pin_rows_from_dsl(xs, ys, colors, 512 * 512)? }),
+        BitmapOperationDsl::RestorePins { xs, ys, colors } => BitmapMutation::RestorePins(RestorePins { pins: pin_rows_from_dsl(xs, ys, colors, 512 * 512)? }),
         BitmapOperationDsl::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => BitmapMutation::ChangeSolver(ChangeSolver { solver: BitmapSolver { heuristic, max_backtracks, restart: BitmapRestart { kind: restart, base: restart_base, factor: restart_factor }, max_attempts } }),
+        BitmapOperationDsl::RestrictPixels { cell_xs, cell_ys, xs, ys, colors } => {
+            if cell_xs.len() != cell_ys.len() || cell_xs.len() > 512 * 512 {
+                return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "cell columns differ or exceed the schema capacity"));
+            }
+            let allowed = pin_rows_from_dsl(xs, ys, colors, RESTRICTION_ROWS_MAXIMUM)?.into_iter().map(|row| BitmapRestrictedPixel { x: row.x, y: row.y, color: row.color }).collect();
+            BitmapMutation::RestrictPixels(RestrictPixels { cells: cell_xs.into_iter().zip(cell_ys).map(|(x, y)| BitmapPixel { x, y }).collect(), allowed })
+        }
     })
 }
 /// 📏️ Parallel wire columns describe exactly one complete list, never a truncated zip.
-fn pin_rows_from_dsl(xs: Vec<u32>, ys: Vec<u32>, colors: Vec<u32>) -> Result<Vec<BitmapPinnedPixel>, semio_framework_value::ValueError> {
-    if xs.len() != ys.len() || xs.len() != colors.len() || xs.len() > 512 * 512 {
+fn pin_rows_from_dsl(xs: Vec<u32>, ys: Vec<u32>, colors: Vec<u32>, limit: usize) -> Result<Vec<BitmapPinnedPixel>, semio_framework_value::ValueError> {
+    if xs.len() != ys.len() || xs.len() != colors.len() || xs.len() > limit {
         return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "pin batch columns differ or exceed the schema capacity"));
     }
     Ok(xs.into_iter().zip(ys).zip(colors).map(|((x, y), color)| BitmapPinnedPixel { x, y, color }).collect())

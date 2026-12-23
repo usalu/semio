@@ -105,13 +105,15 @@ async fn a_rotated_proxy_is_not_painted_as_an_upright_image() {
     let semio_s_artifact_layout_layout_model::Frame::Image { bounds, .. } = frame else { panic!("image") };
     bounds.rotation = std::f64::consts::FRAC_PI_2;
     let json = canvas_layers(&doc, &LayoutConfig::default(), &LayoutWindowConfig::default().canvas(), Some(&LayoutWindowTransient::default()), &LayoutInteractionSnapshot::default(), select::TOOL_ID);
-    assert!(!json.contains("data:image/png;base64,AA=="), "a rotated proxy is not an upright bitmap: {json}");
-    assert!(json.contains("frame-image-1"), "the rotated frame is still drawn: {json}");
+    let layers: Value = serde_json::from_str(&json).expect("layers");
+    let layer = layers.as_array().expect("array").iter().find(|layer| layer["id"] == "frame-image-1.image").expect("rotated image");
+    assert!(layer["kind"].is_null() && layer["transform"].is_array() && layer["image"]["src"] == "data:image/png;base64,AA==", "a rotated proxy is a placed scene node, not an upright bitmap: {layer}");
 }
 
+/// 🔄️ The placed node covers the fixture's turned bounds and lends the source bytes untouched.
 #[test]
-fn rotated_proxy_preserves_source_pixels_at_a_quarter_turn() {
-    use semio_framework_pixels::{decode_png, encode_png, RasterImage};
+fn rotated_proxy_keeps_its_source_bitmap_and_is_placed_by_a_transform() {
+    use semio_framework_pixels::{encode_png, RasterImage};
     use semio_s_artifact_layout_layout_model::{Frame, LayoutBounds};
 
     let fixture: Value = serde_json::from_str(fixture_text!("../../../../../🖼️canvas/🧪️tests/🧫️fixtures/rotated-proxy.json")).unwrap();
@@ -122,9 +124,10 @@ fn rotated_proxy_preserves_source_pixels_at_a_quarter_turn() {
         pixels: serde_json::from_value(source["rgba"].clone()).unwrap(),
     })
     .unwrap();
+    let url = format!("data:image/png;base64,{}", base64_encode(&png));
     let mut doc = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
     doc.links[0].state = Some("ready".into());
-    doc.links[0].proxy_data_url = Some(format!("data:image/png;base64,{}", base64_encode(&png)));
+    doc.links[0].proxy_data_url = Some(url.clone());
     let frame = doc.pages[0].frames.iter_mut().find(|frame| frame.id() == "frame-image-1").unwrap();
     let Frame::Image { bounds, .. } = frame else { panic!("image") };
     *bounds = serde_json::from_value::<LayoutBounds>(fixture["frameBounds"].clone()).unwrap();
@@ -132,18 +135,17 @@ fn rotated_proxy_preserves_source_pixels_at_a_quarter_turn() {
     let layers: Value = serde_json::from_str(&canvas_layers(&doc, &LayoutConfig::default(), &LayoutWindowConfig::default().canvas(), Some(&LayoutWindowTransient::default()), &LayoutInteractionSnapshot::default(), select::TOOL_ID))
     .unwrap();
     let layer = layers.as_array().unwrap().iter().find(|layer| layer["id"] == "frame-image-1.image").unwrap();
-    assert_eq!(layer["kind"], "image");
-    for coordinate in ["x", "y", "width", "height"] {
-        let expected = fixture["expectedBounds"][coordinate].as_f64().unwrap();
-        let actual = layer[coordinate].as_f64().unwrap();
-        assert!((actual - expected).abs() < 1.0e-5, "{coordinate}: {actual} != {expected}");
+    assert_eq!(layer["image"]["src"], Value::from(url));
+    let m: Vec<f64> = serde_json::from_value(layer["transform"].clone()).unwrap();
+    let (width, height) = (layer["image"]["width"].as_f64().unwrap(), layer["image"]["height"].as_f64().unwrap());
+    let corners = [[0.0, 0.0], [width, 0.0], [width, height], [0.0, height]].map(|[x, y]| [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]);
+    for (axis, start, size) in [(0, "x", "width"), (1, "y", "height")] {
+        let low = corners.iter().map(|corner| corner[axis]).fold(f64::INFINITY, f64::min);
+        let high = corners.iter().map(|corner| corner[axis]).fold(f64::NEG_INFINITY, f64::max);
+        for (actual, expected) in [(low, fixture["expectedBounds"][start].as_f64().unwrap()), (high - low, fixture["expectedBounds"][size].as_f64().unwrap())] {
+            assert!((actual - expected).abs() < 1.0e-4, "{start}: {actual} != {expected}");
+        }
     }
-    let encoded = layer["dataUrl"].as_str().unwrap().strip_prefix("data:image/png;base64,").unwrap();
-    let rendered = decode_png(&decode_base64(encoded).unwrap()).unwrap();
-    assert_eq!(
-        json!({ "width": rendered.width, "height": rendered.height, "rgba": rendered.pixels }),
-        fixture["expected"]
-    );
 }
 
 #[semio_framework_async_macros::async_test]
@@ -225,28 +227,6 @@ async fn canvas_layers_labels_a_linked_pdf_when_it_has_no_proxy() {
     far.camera.zoom = 0.1;
     let overview = canvas_layers(&doc, &LayoutConfig::default(), &far.canvas(), Some(&LayoutWindowTransient::default()), &LayoutInteractionSnapshot::default(), select::TOOL_ID);
     assert!(!overview.contains(".preview") && !overview.contains("s.stdio.pdf"), "a zoomed-out sheet keeps the frame and drops the accurate mark: {overview}");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn canvas_layers_turns_a_rotated_proxy() {
-    let image = semio_framework_pixels::RasterImage { width: 2, height: 1, pixels: vec![255, 0, 0, 255, 0, 0, 255, 255] };
-    let png = semio_framework_pixels::encode_png(&image).expect("png");
-    let mut doc = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    doc.links[0].state = Some("ready".into());
-    doc.links[0].proxy_data_url = Some(format!("data:image/png;base64,{}", base64_encode(&png)));
-    let frame = doc.pages[0].frames.iter_mut().find(|frame| frame.id() == "frame-image-1").expect("image");
-    let semio_s_artifact_layout_layout_model::Frame::Image { bounds, .. } = frame else { panic!("image") };
-    bounds.rotation = std::f64::consts::FRAC_PI_2;
-    let json = canvas_layers(&doc, &LayoutConfig::default(), &LayoutWindowConfig::default().canvas(), Some(&LayoutWindowTransient::default()), &LayoutInteractionSnapshot::default(), select::TOOL_ID);
-    let layers: serde_json::Value = serde_json::from_str(&json).expect("layers");
-    let layer = layers.as_array().expect("array").iter().find(|layer| layer["id"] == "frame-image-1.image").expect("rotated image");
-    assert_eq!(layer["kind"], "image");
-    let url = layer["dataUrl"].as_str().expect("data url");
-    let payload = url.strip_prefix("data:image/png;base64,").expect("png url");
-    let decoded = semio_framework_pixels::decode_png(&decode_base64(payload).expect("base64")).expect("png");
-    assert_eq!((decoded.width, decoded.height), (1, 2));
-    assert_eq!(&decoded.pixels[0..4], &[255, 0, 0, 255], "the left pixel turns to the top");
-    assert_eq!(&decoded.pixels[4..8], &[0, 0, 255, 255], "the right pixel turns to the bottom");
 }
 
 #[test]

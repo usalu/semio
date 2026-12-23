@@ -1,0 +1,549 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/command/layer-content/schema.json",
+  "title": "RasterLayerContentCommands",
+  "definitions": {
+    "addTextLayer": {
+      "title": "AddTextLayer",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "text"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "X",
+              "de": "X"
+            }
+          }
+        },
+        "y": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Y",
+              "de": "Y"
+            }
+          }
+        },
+        "text": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Text",
+              "de": "Text"
+            }
+          }
+        },
+        "fontFamily": {
+          "enum": [
+            "anta",
+            "kellySlab",
+            "shareTechMono",
+            "notoEmoji",
+            "libertinusSerif"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Font",
+              "de": "Schrift"
+            }
+          }
+        },
+        "size": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Font size",
+              "de": "Schriftgröße"
+            }
+          }
+        },
+        "color": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Colour",
+              "de": "Farbe"
+            }
+          }
+        },
+        "italic": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Italic",
+              "de": "Kursiv"
+            }
+          }
+        },
+        "alignment": {
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Alignment",
+              "de": "Ausrichtung"
+            }
+          }
+        },
+        "lineHeight": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Line height",
+              "de": "Zeilenhöhe"
+            }
+          }
+        },
+        "boxWidth": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Box width",
+              "de": "Feldbreite"
+            }
+          }
+        },
+        "weight": {
+          "enum": [
+            400,
+            700
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Weight",
+              "de": "Schriftstärke"
+            }
+          }
+        }
+      }
+    },
+    "addShapeLayer": {
+      "title": "AddShapeLayer",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shape",
+        "x1",
+        "y1",
+        "x2",
+        "y2",
+        "xs",
+        "ys"
+      ],
+      "properties": {
+        "shape": {
+          "enum": [
+            "rectangle",
+            "roundedRectangle",
+            "ellipse",
+            "line",
+            "polygon"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Shape",
+              "de": "Form"
+            }
+          }
+        },
+        "x1": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Start X",
+              "de": "Start X"
+            }
+          }
+        },
+        "y1": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Start Y",
+              "de": "Start Y"
+            }
+          }
+        },
+        "x2": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "End X",
+              "de": "Ende X"
+            }
+          }
+        },
+        "y2": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "End Y",
+              "de": "Ende Y"
+            }
+          }
+        },
+        "xs": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Point X",
+              "de": "Punkt X"
+            }
+          }
+        },
+        "ys": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Point Y",
+              "de": "Punkt Y"
+            }
+          }
+        },
+        "fill": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Fill",
+              "de": "Füllung"
+            }
+          }
+        },
+        "stroke": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Stroke",
+              "de": "Kontur"
+            }
+          }
+        },
+        "strokeWidth": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Stroke width",
+              "de": "Konturstärke"
+            }
+          }
+        },
+        "radius": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Corner radius",
+              "de": "Eckenradius"
+            }
+          }
+        },
+        "sides": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 64,
+          "x-semio-ui": {
+            "label": {
+              "en": "Sides",
+              "de": "Seiten"
+            }
+          }
+        }
+      }
+    },
+    "editLayerContent": {
+      "title": "EditLayerContent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layerId"
+      ],
+      "properties": {
+        "layerId": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Layer",
+              "de": "Ebene"
+            }
+          }
+        },
+        "text": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Text",
+              "de": "Text"
+            }
+          }
+        },
+        "fontFamily": {
+          "enum": [
+            "anta",
+            "kellySlab",
+            "shareTechMono",
+            "notoEmoji",
+            "libertinusSerif"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Font",
+              "de": "Schrift"
+            }
+          }
+        },
+        "size": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Font size",
+              "de": "Schriftgröße"
+            }
+          }
+        },
+        "italic": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Italic",
+              "de": "Kursiv"
+            }
+          }
+        },
+        "alignment": {
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Alignment",
+              "de": "Ausrichtung"
+            }
+          }
+        },
+        "color": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Colour",
+              "de": "Farbe"
+            }
+          }
+        },
+        "lineHeight": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Line height",
+              "de": "Zeilenhöhe"
+            }
+          }
+        },
+        "boxWidth": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Box width",
+              "de": "Feldbreite"
+            }
+          }
+        },
+        "x": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "X",
+              "de": "X"
+            }
+          }
+        },
+        "y": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Y",
+              "de": "Y"
+            }
+          }
+        },
+        "width": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Width",
+              "de": "Breite"
+            }
+          }
+        },
+        "height": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Height",
+              "de": "Höhe"
+            }
+          }
+        },
+        "radius": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Corner radius",
+              "de": "Eckenradius"
+            }
+          }
+        },
+        "x2": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "End X",
+              "de": "Ende X"
+            }
+          }
+        },
+        "y2": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "End Y",
+              "de": "Ende Y"
+            }
+          }
+        },
+        "fill": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Fill",
+              "de": "Füllung"
+            }
+          }
+        },
+        "stroke": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Stroke",
+              "de": "Kontur"
+            }
+          }
+        },
+        "strokeWidth": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Stroke width",
+              "de": "Konturstärke"
+            }
+          }
+        },
+        "weight": {
+          "enum": [
+            400,
+            700
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Weight",
+              "de": "Schriftstärke"
+            }
+          }
+        },
+        "shape": {
+          "enum": [
+            "rectangle",
+            "roundedRectangle",
+            "ellipse",
+            "line",
+            "polygon"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Shape",
+              "de": "Form"
+            }
+          }
+        },
+        "sides": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 64,
+          "x-semio-ui": {
+            "label": {
+              "en": "Sides",
+              "de": "Seiten"
+            }
+          }
+        }
+      }
+    },
+    "rasterizeLayer": {
+      "title": "RasterizeLayer",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layerId"
+      ],
+      "properties": {
+        "layerId": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Layer",
+              "de": "Ebene"
+            }
+          }
+        }
+      }
+    },
+    "commitTextEdit": {
+      "title": "CommitTextEdit",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "value"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(layer:.+|new:[^,]+,[^,]+)$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Target",
+              "de": "Ziel"
+            }
+          }
+        },
+        "value": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Text",
+              "de": "Text"
+            }
+          }
+        }
+      }
+    }
+  }
+}

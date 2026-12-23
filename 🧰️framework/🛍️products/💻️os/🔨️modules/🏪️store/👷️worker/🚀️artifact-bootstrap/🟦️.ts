@@ -1,4 +1,5 @@
 import type { ArtifactBootstrapProgress, ArtifactBootstrapControl, WireArtifactBootstrap, WireFrontierSummary } from "@semio-tech/framework-replication";
+import { atomicHubBackbone } from "../📦️atomic-hub-group/🟦️.ts";
 import { ArtifactBootstrapAssembler, DEFAULT_ARTIFACT_BOOTSTRAP_LIMITS } from "@semio-tech/framework-replication";
 import { sameLeaseFieldsV1 } from "../../../📇️directory/🧬️schema/🔏️document-open/🟦️.ts";
 import { encodeDocumentArchiveBytes } from "../../../../🟦️";
@@ -11,14 +12,15 @@ import type { DocumentArtifactBootstrapOwner, DocumentArtifactRebootstrapOwner }
 import { publishFolderCanonicalBootstrapMirror, reserveFolderCanonicalBootstrapMirror, stageFolderCanonicalBootstrapMirror } from "../📁️folder/🟦️.ts";
 import { retireCurrentFolderCanonicalBootstrapMirror } from "../📁️folder/✍️write/🟦️.ts";
 import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
-import { folderBinding, setRemote } from "../🎭️actor-lifecycle/🟦️.ts";
-import { equalByteArrays, equalFrontiers, flushMutationsToHubIfReady, requeuePendingBatches } from "../📮️hub-outbox/🟦️.ts";
+import { equalByteArrays, equalFrontiers, requeuePendingBatches } from "../📮️hub-outbox/🟦️.ts";
 import { abortArtifactBootstrap, artifactBootstrapFailure, clearArtifactBootstrapDeadline, clearArtifactRebootstrapDeadline } from "../🛑️session-teardown/🟦️.ts";
 import { ARTIFACT_BOOTSTRAP_DEADLINE_MS } from "../⚙️constants/🟦️.ts";
 import { type ExecutionTargetReadControl, emitExecutionTargetStatus, executionTargetHex, forgetMountedDocument, readBoundedExecutionTargetBody } from "../📥️execution-target-read/🟦️.ts";
 import { VerifiedColdDocumentPair, verifiedColdDocumentPairMintToken } from "../🧊️cold-pair/🟦️.ts";
 import { documentBackboneMessageFromDomain, emitMutationEvent, retireFolderCanonicalBootstrapMirror } from "../🌉️wire-bridge/🟦️.ts";
 import { hubSessionFetch } from "../🔐️hub-session/🟦️.ts";
+import { folderBinding, setRemote } from "../🚦️document-status/🟦️.ts";
+import { finishCatchupIfReady } from "../🏁️catch-up/🟦️.ts";
 
 function emitBootstrapProgress(state: ArtifactState, progress: ArtifactBootstrapProgress): void {
   const previous = state.artifactBootstrapProgress.at(-1);
@@ -261,15 +263,6 @@ function validateArtifactBootstrapIdentity(state: ArtifactState, bootstrap: Wire
   }
 }
 
-export function finishCatchupIfReady(state: ArtifactState): void {
-  if (!state.requiredTailFrontier || !state.frontier || !equalFrontiers(state.frontier, state.requiredTailFrontier)) return;
-  state.requiredTailFrontier = null;
-  if (state.pendingResumeToken !== null) state.resumeToken = state.pendingResumeToken;
-  state.pendingResumeToken = null;
-  setRemote(state, { kind: "live", peerCount: 0 });
-  flushMutationsToHubIfReady(state);
-}
-
 export async function installArtifactBootstrap(state: ArtifactState, owner: DocumentArtifactBootstrapOwner, done: { readonly descriptor_hash: readonly number[]; readonly chunk_count: number } | null): Promise<void> {
   const assembler = owner.assembler;
   if (!assembler) throw new Error("artifact bootstrap missing assembler");
@@ -312,7 +305,7 @@ export async function installArtifactBootstrap(state: ArtifactState, owner: Docu
       coldOwner.assertCurrent();
       const reservation = state.browserActorReservation;
       if (reservation === null) throw new Error("artifact bootstrap missing browser actor reservation");
-      const retainedBackbone = state.outbox.length === 0 ? [] : [documentBackboneMessageFromDomain(state, state.outbox)];
+      const retainedBackbone = [...(state.outbox.length === 0 ? [] : [documentBackboneMessageFromDomain(state, state.outbox)]), ...atomicHubBackbone(state)];
       await reservation.installColdPair(coldOwner, retainedBackbone);
       owner.assertCurrent();
       coldOwner.assertCurrent();
@@ -326,6 +319,7 @@ export async function installArtifactBootstrap(state: ArtifactState, owner: Docu
       emitMutationEvent(state, [...state.outbox]);
       owner.assertCurrent();
     }
+    if (coldOwner === null) for (const message of atomicHubBackbone(state)) emitEvent(state, { kind: "documentBackbone", message });
     if (owner.rebootstrapOwner !== null) {
       owner.rebootstrapOwner.assertCurrent();
       clearArtifactRebootstrapDeadline(state, owner.rebootstrapOwner);

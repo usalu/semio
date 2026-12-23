@@ -16,6 +16,7 @@ impl ArtifactActor {
     ) -> Self {
         let mut folder = None;
         let mut folder_watch_path = None;
+        let mut blobs = None;
         let mut hub_base_url = None;
         let mut hub_space_id = None;
         let mut hub_surface = None;
@@ -25,6 +26,10 @@ impl ArtifactActor {
                     if folder.is_none() {
                         folder = Some(build_folder_endpoint(path, &config.document_id, &config.schema).await);
                         folder_watch_path = Some(folder_watch_path_for(path).await);
+                        let directory = if path.extension().is_some() { path.parent().unwrap_or(Path::new(".")) } else { path.as_path() };
+                        let folder_blobs = semio_framework_blob_folder::BlobFolder::in_folder(directory);
+                        semio_framework_blob_folder::mount(&folder_blobs);
+                        blobs = Some(folder_blobs);
                     }
                 }
                 PersistenceBinding::Hub { base_url, space_id, surface } => {
@@ -49,6 +54,17 @@ impl ArtifactActor {
             cmd_rx,
             folder,
             folder_watch_path,
+            blobs,
+            blob_staging: semio_framework_blob_folder::guest_staging(),
+            unsecured_images: Vec::new(),
+            secured_blobs: HashSet::new(),
+            upload: BlobUpload::default(),
+            upload_paused: false,
+            upload_fault: None,
+            fetch: BlobFetch::default(),
+            held_back: false,
+            held_roots: HashSet::new(),
+            missing_retries: 0,
             watch_external: config.watch_external,
             hub_base_url,
             hub_space_id,
@@ -91,6 +107,7 @@ impl ArtifactActor {
             unsaved: None,
             folder_unread: false,
             folder_diverged: false,
+            folder_overflow: false,
             #[cfg(any(test, feature = "testing"))]
             folder_writes: 0,
             remote_state: RemoteState::Detached,
@@ -191,6 +208,7 @@ impl ArtifactActor {
             if !self.outbox.is_empty() && self.semio_hub.is_some() {
                 let deadline = *self.close_drain_deadline.get_or_insert_with(|| Instant::now() + ARTIFACT_CLOSE_OUTBOX_DRAIN);
                 if Instant::now() < deadline {
+                    self.advance_blobs().await;
                     return match self.poll_hub_message() {
                         Some(message) => {
                             self.on_hub_message(message).await;
@@ -299,6 +317,9 @@ impl ArtifactActor {
                 }
             }
             ArtifactDrivePhase::Status => {
+                if self.advance_blobs().await {
+                    return ArtifactDrive::MoreWork;
+                }
                 self.tick_link().await;
                 self.retry_folder_write().await;
                 self.emit_status_if_changed().await;
@@ -373,6 +394,7 @@ impl ArtifactActor {
             ArtifactActorMsg::LocalMutations { envelopes } => {
                 let drained = self.relay_one_backbone().await.unwrap_or(false);
                 if !drained && !envelopes.is_empty() {
+                    self.remember_images(&envelopes);
                     self.persist_operations(&envelopes).await;
                     self.relay_operations_to_hub(&envelopes).await;
                 }
@@ -394,6 +416,7 @@ impl ArtifactActor {
                     self.reject_document_backbone(refusal);
                     return false;
                 }
+                self.remember_images(&envelopes);
                 self.persist_operations(&envelopes).await;
                 if self.hub_space_id.is_some() {
                     self.relay_operations_to_hub(&envelopes).await;
@@ -402,7 +425,8 @@ impl ArtifactActor {
                 }
                 false
             }
-            ArtifactActorMsg::LocalDocumentArchive { archive } => {
+            ArtifactActorMsg::LocalDocumentArchive { archive, references } => {
+                self.remember_archive_images(references.as_deref());
                 if let Ok(decoded) = semio_os_spr::decode_document_archive_bytes(&archive).await {
                     self.persist_archive(archive, decoded).await;
                 }
@@ -425,6 +449,10 @@ impl ArtifactActor {
                 self.reseed_hub_document(pack, spr, baseline).await;
                 false
             }
+            ArtifactActorMsg::BlobUploadPaused { paused } => {
+                self.set_blob_upload_paused(paused).await;
+                false
+            }
             ArtifactActorMsg::Detach => true,
         }
     }
@@ -441,6 +469,7 @@ impl ArtifactActor {
         match message {
             BackboneMessage::Mutations { envelopes } => {
                 let envelopes = decode_envelopes(&envelopes).unwrap_or_default();
+                self.remember_images(&envelopes);
                 self.persist_operations(&envelopes).await;
                 self.relay_operations_to_hub(&envelopes).await;
             }

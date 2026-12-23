@@ -4,6 +4,11 @@ use crate::{FlowContentChild, FlowSnapshot};
 
 use framework_schema::ArtifactSchema;
 
+//#region 🧩️Annotations
+#[path = "🗒️annotations/🦀️.rs"]
+pub mod annotations;
+//#endregion 🧩️Annotations
+
 //#region 🔖️Constants
 /// 🖱️ Default proximity-select distance used by each concrete Flow main-window configuration,
 /// homed here rather than app-side because this schema's own `FlowArtifact::from_snapshot` needs it too
@@ -196,7 +201,8 @@ pub const FLOW_DOCUMENT_SCHEMA: &str = "s.flow.flow";
 
 //#region 🧩️ArtifactItems3
 pub mod artifact_items_3 {
-use semio_framework_artifact_flow_flow::{SynapseSpec, Widget, WidgetLayout};
+use semio_framework_artifact_flow_flow::{FlowGui, FlowNodeGui, NodeChrome, SynapseSpec, Widget, WidgetLayout};
+use flow::neural::{Atom, ColdRetire, Neuron, Synapse, Tree, Value as NeuralValue, CLUSTER_KIND, INPUT_KIND, OUTPUT_KIND};
 use semio_s_artifact_stdio_semio_flow::schema::snapshot::{FlowEdge as SemioFlowEdge, FlowNode as SemioFlowNode, FlowParam as SemioFlowParam, PortRef as SemioPortRef, SemioFlowSnapshot, STDIO_SEMIOFLOW_DOCUMENT_SCHEMA};
 use std::collections::HashMap;
 use std::io::Write;
@@ -254,7 +260,7 @@ pub fn widget_params(widget: &Widget) -> Vec<SemioFlowParam> {
         Widget::OutputPreview { preview, expanded, .. } => vec![p("preview", semio_framework_pack_json::to_json_string(preview)), p("expanded", semio_framework_pack_json::to_json_string(expanded))],
         Widget::OutputAction { action, .. } => vec![p("action", action.clone())],
         Widget::OutputExport { format, .. } => vec![p("format", format.clone())],
-        Widget::Cluster { name, tree, flow: nested, .. } => vec![p("name", name.clone()), p("tree", semio_framework_pack_json::to_json_string(tree)), p("flow", semio_framework_pack_json::to_json_string(nested))],
+        Widget::Cluster { name, tree, flow: nested, params, .. } => vec![p("name", name.clone()), p("tree", semio_framework_pack_json::to_json_string(tree)), p("flow", semio_framework_pack_json::to_json_string(nested)), p("params", semio_framework_pack_json::to_json_string(params))],
     }
 }
 
@@ -281,10 +287,313 @@ pub fn widget_from_node(node: &SemioFlowNode) -> Widget {
         "outputPreview" => Widget::OutputPreview { id, preview: semio_framework_pack_json::from_json_str(&get("preview"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default(), expanded: semio_framework_pack_json::from_json_str(&get("expanded"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default() },
         "outputAction" => Widget::OutputAction { id, action: get("action") },
         "outputExport" => Widget::OutputExport { id, format: get("format") },
-        "cluster" => Widget::Cluster { id, name: get("name"), tree: semio_framework_pack_json::from_json_str(&get("tree"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default(), flow: semio_framework_pack_json::from_json_str(&get("flow"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default() },
+        "cluster" => {
+            let mut cluster = Widget::Cluster { id, name: get("name"), tree: semio_framework_pack_json::from_json_str(&get("tree"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default(), flow: semio_framework_pack_json::from_json_str(&get("flow"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default(), params: semio_framework_pack_json::from_json_str(&get("params"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default() };
+            apply_cluster_overlay(&mut cluster, node);
+            cluster
+        }
         other => Widget::InputNote { id, text: format!("[unknown widget kind {other:?}]") },
     }
 }
+
+/// 🫳️ Lays the values a held control shows over `widget`, assembled from `node`: a slider's number, a note's text, a neuron's inputs and the fields edited inside a cluster.
+/// Every other key waits for the release.
+pub fn apply_provisional_params(widget: &mut Widget, node: &SemioFlowNode, held: &[(&str, &str)]) {
+    match widget {
+        Widget::InputSlider { value, .. } => {
+            if let Some(next) = held.iter().rev().find(|(key, _)| *key == "value").and_then(|(_, text)| text.parse().ok()) {
+                *value = next;
+            }
+        }
+        Widget::InputNote { text, .. } => {
+            if let Some((_, next)) = held.iter().rev().find(|(key, _)| *key == "text") {
+                *text = (*next).to_string();
+            }
+        }
+        Widget::Neuron { params, .. } => {
+            if let Some(next) = held.iter().rev().find(|(key, _)| *key == "params").and_then(|(_, text)| semio_framework_pack_json::from_json_str::<flow::neural::Dictionary>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()) {
+                std::mem::replace(params, next).retire_cold();
+            }
+        }
+        Widget::Cluster { .. } => {
+            let mut shown = node.clone();
+            for (key, value) in held {
+                put_param(&mut shown, key, value);
+            }
+            apply_cluster_overlay(widget, &shown);
+        }
+        _ => {}
+    }
+}
+
+//#region 🔖️ClusterOverlay
+/// 🪜️ The edits made inside a cluster are params of its node, one per inner node field, place and wired input, so that concurrent edits of different things both stay and
+/// the same thing resolves like any node param: `~node|id` is the kind of an inner node (empty once removed), `~field|id|key` one of its params, `~at|id` its place and
+/// `~wire|node|port` the wire entering that port (`[wire, from, port]`, empty once removed). An id `cluster::id` reaches into a cluster inside.
+const OVERLAY: char = '~';
+const DEEPER: &str = "::";
+const SLIDER_LABEL: &str = "@label";
+const BOUNDARY_GAP: f64 = 220.0;
+const BOUNDARY_ROW: f64 = 80.0;
+
+fn put_param(node: &mut SemioFlowNode, key: &str, value: &str) {
+    match node.params.iter_mut().find(|param| param.key == key) {
+        Some(param) => param.value = value.into(),
+        None => node.params.push(SemioFlowParam { key: key.into(), value: value.into() }),
+    }
+}
+
+fn place_text(node: &SemioFlowNode) -> String {
+    format!("{},{}", node.position.x, node.position.y)
+}
+
+fn entering(body: &SemioFlowSnapshot) -> std::collections::BTreeMap<(&str, &str), String> {
+    body.edges.iter().map(|edge| ((edge.to.node.as_str(), edge.to.port.as_str()), serde_json::json!([edge.id, edge.from.node, edge.from.port]).to_string())).collect()
+}
+
+/// 🔢️ Two replicas can add an input or output under the same channel name: in the order of their ids the later ones take the name with a number, so no two ports merge.
+fn number_repeated_channels(body: &mut SemioFlowSnapshot) {
+    let mut ends: Vec<(String, usize)> = body.nodes.iter().enumerate().filter(|(_, node)| node.params.iter().any(|param| param.key == "neuronKind" && (param.value == INPUT_KIND || param.value == OUTPUT_KIND))).map(|(at, node)| (node.id.clone(), at)).collect();
+    ends.sort();
+    let mut taken: Vec<String> = Vec::new();
+    for (_, at) in ends {
+        let node = &mut body.nodes[at];
+        let Some(held) = node.params.iter().find(|param| param.key == "params").map(|param| param.value.clone()) else { continue };
+        let Ok(params) = semio_framework_pack_json::from_json_str::<flow::neural::Dictionary>(&held, semio_framework_pack_json::JsonMemberPolicy::Reject) else { continue };
+        let Some(channel) = params.get("channel").and_then(NeuralValue::as_atom).and_then(Atom::as_str).map(str::to_string) else {
+            params.retire_cold();
+            continue;
+        };
+        let free = std::iter::once(channel.clone()).chain((2u32..).map(|serial| format!("{channel}_{serial}"))).find(|name| !taken.contains(name)).unwrap_or_default();
+        if free == channel {
+            params.retire_cold();
+        } else {
+            let renamed = params.insert("channel", NeuralValue::Atom(Atom::String(free.clone())));
+            put_param(node, "params", &semio_framework_pack_json::to_json_string(&renamed));
+            renamed.retire_cold();
+        }
+        taken.push(free);
+    }
+}
+
+/// ✏️ The overlay params that turn the cluster body `before` into `after`.
+pub fn cluster_overlay_entries(before: &SemioFlowSnapshot, after: &SemioFlowSnapshot) -> Vec<(String, String)> {
+    let mut entries = Vec::new();
+    for node in before.nodes.iter().filter(|node| after.nodes.iter().all(|kept| kept.id != node.id)) {
+        entries.push((format!("~node|{}", node.id), String::new()));
+    }
+    for node in &after.nodes {
+        let known = before.nodes.iter().find(|known| known.id == node.id);
+        if known.is_none_or(|known| known.kind != node.kind) {
+            entries.push((format!("~node|{}", node.id), node.kind.clone()));
+        }
+        if known.is_none_or(|known| known.position != node.position) {
+            entries.push((format!("~at|{}", node.id), place_text(node)));
+        }
+        if node.kind == "inputSlider" && known.is_none_or(|known| known.label != node.label) {
+            entries.push((format!("~field|{}|{SLIDER_LABEL}", node.id), node.label.clone()));
+        }
+        for param in &node.params {
+            if known.is_none_or(|known| known.params.iter().all(|held| held.key != param.key || held.value != param.value)) {
+                entries.push((format!("~field|{}|{}", node.id, param.key), param.value.clone()));
+            }
+        }
+    }
+    let (held, wanted) = (entering(before), entering(after));
+    for (node, port) in held.keys().filter(|end| !wanted.contains_key(*end)) {
+        entries.push((format!("~wire|{node}|{port}"), String::new()));
+    }
+    for ((node, port), wire) in &wanted {
+        if held.get(&(*node, *port)) != Some(wire) {
+            entries.push((format!("~wire|{node}|{port}"), wire.clone()));
+        }
+    }
+    entries
+}
+
+/// 🪜️ The overlay key of a cluster as the cluster around it, `head` being its id there, keeps it.
+pub fn nested_overlay_key(head: &str, key: &str) -> String {
+    match key.split_once('|') {
+        Some((tag, rest)) => format!("{tag}|{head}{DEEPER}{rest}"),
+        None => key.into(),
+    }
+}
+
+/// 🪆️ Applies the overlay params of a cluster node to the cluster widget read from its founding body. A wire whose end is gone is dropped, as is an edit of a node that is gone.
+pub fn apply_cluster_overlay(widget: &mut Widget, node: &SemioFlowNode) {
+    let mut entries: Vec<(&str, &str)> = node.params.iter().filter(|param| param.key.starts_with(OVERLAY)).map(|param| (param.key.as_str(), param.value.as_str())).collect();
+    if entries.is_empty() {
+        return;
+    }
+    let Some(mut body) = cluster_body(widget) else { return };
+    entries.sort_unstable();
+    let mut inner: Vec<(&str, &str, &str)> = Vec::new();
+    let mut deeper: Vec<(&str, String, &str)> = Vec::new();
+    for (key, value) in entries {
+        let Some((tag, rest)) = key.split_once('|') else { continue };
+        let target = rest.split('|').next().unwrap_or_default();
+        match target.split_once(DEEPER) {
+            Some((head, _)) => deeper.push((head, format!("{tag}|{}", &rest[head.len() + DEEPER.len()..]), value)),
+            None => inner.push((tag, rest, value)),
+        }
+    }
+    for (_, id, kind) in inner.iter().filter(|entry| entry.0 == "~node") {
+        if kind.is_empty() {
+            body.nodes.retain(|node| node.id != *id);
+        } else if let Some(node) = body.nodes.iter_mut().find(|node| node.id == *id) {
+            node.kind = (*kind).into();
+        } else {
+            body.nodes.push(SemioFlowNode { id: (*id).into(), kind: (*kind).into(), label: (*kind).into(), params: Vec::new(), position: Default::default() });
+        }
+    }
+    for (tag, rest, value) in &inner {
+        match *tag {
+            "~field" => {
+                let Some((id, key)) = rest.split_once('|') else { continue };
+                let Some(node) = body.nodes.iter_mut().find(|node| node.id == id) else { continue };
+                if key == SLIDER_LABEL {
+                    node.label = (*value).into();
+                } else {
+                    put_param(node, key, value);
+                }
+            }
+            "~at" => {
+                let Some(node) = body.nodes.iter_mut().find(|node| node.id == *rest) else { continue };
+                if let Some((Ok(x), Ok(y))) = value.split_once(',').map(|(x, y)| (x.parse::<f64>(), y.parse::<f64>())) {
+                    node.position = semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2 { x, y };
+                }
+            }
+            _ => {}
+        }
+    }
+    for (head, key, value) in deeper {
+        if let Some(node) = body.nodes.iter_mut().find(|node| node.id == head) {
+            put_param(node, &key, value);
+        }
+    }
+    for (_, rest, value) in inner.iter().filter(|entry| entry.0 == "~wire") {
+        let Some((to, port)) = rest.split_once('|') else { continue };
+        body.edges.retain(|edge| edge.to.node != to || edge.to.port != port);
+        let Ok([id, from, from_port]) = serde_json::from_str::<[String; 3]>(value) else { continue };
+        let id = if body.edges.iter().any(|edge| edge.id == id) { format!("{id}-{to}-{port}") } else { id };
+        body.edges.push(SemioFlowEdge { id, from: SemioPortRef { node: from, port: from_port }, to: SemioPortRef { node: to.into(), port: port.into() }, kind: "data".into() });
+    }
+    let ids: std::collections::HashSet<&str> = body.nodes.iter().map(|node| node.id.as_str()).collect();
+    body.edges.retain(|edge| ids.contains(edge.from.node.as_str()) && ids.contains(edge.to.node.as_str()));
+    drop(ids);
+    number_repeated_channels(&mut body);
+    write_cluster_body(widget, &body);
+}
+
+/// 📍️ The places a cluster keeps for the cluster `id` inside it: its own entries are named `id/inner`.
+fn nested_places(gui: &FlowGui, id: &str) -> FlowGui {
+    let prefix = format!("{id}/");
+    FlowGui { camera: gui.camera.clone(), nodes: gui.nodes.iter().filter_map(|(key, placed)| key.strip_prefix(&prefix).map(|inner| (inner.to_string(), placed.clone()))).collect(), previews: Vec::new() }
+}
+
+/// 📐️ Every node of a cluster's body where the cluster stored it; one without a stored place goes in a column, inputs left and outputs right of the stored ones. The
+/// canvas places an opened level by the same rule.
+fn body_places(tree: &Tree, gui: &FlowGui) -> Vec<WidgetLayout> {
+    let stored: Vec<&WidgetLayout> = tree.neurons.iter().filter_map(|neuron| gui.nodes.get(&neuron.id).map(|placed| &placed.layout)).collect();
+    let extreme = |values: Vec<f64>, pick: fn(f64, f64) -> f64| values.into_iter().reduce(pick).unwrap_or(0.0);
+    let left = extreme(stored.iter().map(|at| at.x).collect(), f64::min);
+    let right = extreme(stored.iter().map(|at| at.x).collect(), f64::max);
+    let top = extreme(stored.iter().map(|at| at.y).collect(), f64::min);
+    let mut rows = [0.0_f64; 3];
+    tree.neurons
+        .iter()
+        .map(|neuron| {
+            if let Some(placed) = gui.nodes.get(&neuron.id) {
+                return placed.layout.clone();
+            }
+            let (side, x) = match neuron.kind.as_str() {
+                INPUT_KIND => (0, left - BOUNDARY_GAP),
+                OUTPUT_KIND => (1, right + BOUNDARY_GAP),
+                _ => (2, left),
+            };
+            let y = top + rows[side] * BOUNDARY_ROW;
+            rows[side] += 1.0;
+            WidgetLayout { x, y }
+        })
+        .collect()
+}
+
+fn body_widget(neuron: &Neuron, gui: &FlowGui) -> Widget {
+    if neuron.kind == INPUT_KIND || neuron.kind == OUTPUT_KIND {
+        return Widget::Neuron { id: neuron.id.clone(), neuron_kind: neuron.kind.clone(), params: neuron.params.clone(), input_ports: Vec::new(), output_ports: Vec::new(), preview: false };
+    }
+    match neuron.tree.as_deref() {
+        Some(tree) => Widget::Cluster { id: neuron.id.clone(), name: neuron.params.get("name").and_then(NeuralValue::as_atom).and_then(Atom::as_str).unwrap_or_default().into(), tree: tree.clone(), flow: nested_places(gui, &neuron.id), params: neuron.params.clone() },
+        None => {
+            let mut widget = flow::bridge::neuron_to_exploded_widget(neuron);
+            if let (Widget::Neuron { preview, .. }, Some(NodeChrome::Plain { preview: shown })) = (&mut widget, gui.nodes.get(&neuron.id).map(|placed| &placed.chrome)) {
+                *preview = *shown;
+            }
+            widget
+        }
+    }
+}
+
+fn body_neuron(widget: &Widget) -> Option<Neuron> {
+    match widget {
+        Widget::Cluster { id, name, tree, params, .. } => Some(Neuron { id: id.clone(), kind: CLUSTER_KIND.into(), params: params.clone().insert("name", NeuralValue::Atom(Atom::String(name.clone()))), tree: Some(Box::new(tree.clone())) }),
+        Widget::Neuron { id, neuron_kind, params, output_ports, .. } if !output_ports.is_empty() => Some(Neuron { id: id.clone(), kind: neuron_kind.clone(), params: params.clone().insert("count", NeuralValue::Atom(Atom::Decimal(output_ports.len() as f64))), tree: None }),
+        other => flow::bridge::widget_to_inner_neuron(other),
+    }
+}
+
+/// 🪆️ A cluster's body as content the edit rules and a working host read.
+pub fn cluster_body(cluster: &Widget) -> Option<SemioFlowSnapshot> {
+    let Widget::Cluster { tree, flow: gui, .. } = cluster else { return None };
+    let nodes = tree
+        .neurons
+        .iter()
+        .zip(body_places(tree, gui))
+        .map(|(neuron, place)| {
+            let widget = body_widget(neuron, gui);
+            let node = flow_content_node_from_working(&widget, Some(&place));
+            widget.retire_cold();
+            node
+        })
+        .collect();
+    let edges = tree.synapses.iter().map(|synapse| SemioFlowEdge { id: synapse.id.clone(), from: SemioPortRef { node: synapse.from.clone(), port: synapse.from_port.clone() }, to: SemioPortRef { node: synapse.to.clone(), port: synapse.to_port.clone() }, kind: "data".into() }).collect();
+    Some(SemioFlowSnapshot { schema: STDIO_SEMIOFLOW_DOCUMENT_SCHEMA.into(), nodes, edges })
+}
+
+/// 🗜️ Writes the edited `body` back into the cluster: its tree and the places of its nodes.
+fn write_cluster_body(cluster: &mut Widget, body: &SemioFlowSnapshot) {
+    let Widget::Cluster { tree, flow: gui, .. } = cluster else { return };
+    let mut neurons = Vec::with_capacity(body.nodes.len());
+    let mut nested: Vec<(String, FlowNodeGui)> = Vec::new();
+    let mut shown: HashMap<String, bool> = HashMap::new();
+    for node in &body.nodes {
+        let widget = widget_from_node(node);
+        let neuron = body_neuron(&widget);
+        if let Widget::Cluster { flow: inner, .. } = &widget {
+            nested.extend(inner.nodes.iter().map(|(key, placed)| (format!("{}/{key}", node.id), placed.clone())));
+        }
+        if let Widget::Neuron { preview, .. } = &widget {
+            shown.insert(node.id.clone(), *preview);
+        }
+        widget.retire_cold();
+        neurons.extend(neuron);
+    }
+    let synapses = body.edges.iter().map(|edge| Synapse { id: edge.id.clone(), from: edge.from.node.clone(), to: edge.to.node.clone(), from_port: edge.from.port.clone(), to_port: edge.to.port.clone() }).collect();
+    let gone: Vec<String> = tree.neurons.iter().filter(|neuron| body.nodes.iter().all(|node| node.id != neuron.id)).map(|neuron| neuron.id.clone()).collect();
+    std::mem::replace(tree, Tree { neurons, synapses }).retire_cold();
+    let stale: Vec<String> = gui.nodes.keys().filter(|key| gone.iter().any(|id| *key == id) || key.contains('/')).cloned().collect();
+    for key in &stale {
+        gui.nodes.remove(key);
+    }
+    for (key, placed) in nested {
+        gui.nodes.insert(key, placed);
+    }
+    for node in &body.nodes {
+        let chrome = shown.get(&node.id).map_or_else(|| gui.nodes.get(&node.id).map_or(NodeChrome::Plain { preview: true }, |placed| placed.chrome.clone()), |preview| NodeChrome::Plain { preview: *preview });
+        gui.nodes.insert(node.id.clone(), FlowNodeGui { layout: WidgetLayout { x: node.position.x, y: node.position.y }, chrome });
+    }
+}
+//#endregion 🔖️ClusterOverlay
 
 /// 🌉 REAL bidirectional converter between the app's live `Widget`/`SynapseSpec`/`WidgetLayout`
 /// editing state and the composed child's own `SemioFlowSnapshot` node/edge graph (the
@@ -324,10 +633,11 @@ pub fn flow_content_node_from_working(widget: &Widget, layout: Option<&WidgetLay
 pub fn working_from_flow_content_snapshot(content: &SemioFlowSnapshot) -> (Vec<Widget>, Vec<SynapseSpec>, flow::OrderedMap<WidgetLayout>) {
     let mut widgets = Vec::with_capacity(content.nodes.len());
     let mut layout = flow::OrderedMap::new();
-    for node in &content.nodes {
+    for node in content.nodes.iter().filter(|node| !crate::standards::v1::subsets::any::schema::annotations::is_annotation_node(node)) {
         widgets.push(widget_from_node(node));
         layout.insert(node.id.clone(), WidgetLayout { x: node.position.x, y: node.position.y });
     }
+    semio_framework_artifact_flow_flow::derive_call_contracts(&mut widgets);
     let synapses = content.edges.iter().map(|edge| SynapseSpec { id: edge.id.clone(), from: edge.from.node.clone(), from_port: edge.from.port.clone(), to: edge.to.node.clone(), to_port: edge.to.port.clone() }).collect();
     (widgets, synapses, layout)
 }

@@ -16,6 +16,8 @@ use semio_framework::io_schema::{Confidence, IoError, IoFidelity, IoOutcome, IoP
 use semio_framework_artifact_reference::Dialect;
 use semio_s_artifact_stdio_contract::part21::Part21Value;
 use std::collections::BTreeMap;
+use std::future::Future;
+use std::task::{Context, Poll, Waker};
 
 #[path = "🌊️stream/🦀️.rs"]
 pub mod stream;
@@ -31,6 +33,8 @@ pub mod elements;
 pub mod zoning;
 #[path = "🧭️options/🦀️.rs"]
 pub mod options;
+#[path = "👪️groups/🦀️.rs"]
+pub mod groups;
 #[path = "🔥️energy/🦀️.rs"]
 pub mod energy;
 #[path = "🛝️ramps/🦀️.rs"]
@@ -51,6 +55,8 @@ pub mod horizontal;
 pub mod circulation;
 #[path = "🧗️attach/🦀️.rs"]
 pub mod attach;
+#[path = "🪧️annotations/🦀️.rs"]
+pub mod annotations;
 
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::frames::Rigid;
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{Doc, Geometry};
@@ -126,34 +132,88 @@ pub fn import_document(schema: Schema, document: &semio_s_artifact_stdio_contrac
     import_compacted(schema, document, Geometry::default())
 }
 
-/// 📥️ [`import_document`] for a document whose geometry records are held in `geometry`.
+/// 📥️ [`import_document`] for a document whose geometry records are held in `geometry`, mapped in one go.
 pub fn import_compacted(schema: Schema, document: &semio_s_artifact_stdio_contract::part21::Part21Document, geometry: Geometry) -> Result<(ModelSnapshot, Vec<String>), String> {
+    let mut mapping = std::pin::pin!(map(schema, document, geometry));
+    let mut context = Context::from_waker(Waker::noop());
+    loop {
+        if let Poll::Ready(mapped) = mapping.as_mut().poll(&mut context) {
+            return mapped;
+        }
+    }
+}
+
+/// 🗺️ The one IFC mapping. It hands the turn back after every pass and after every [`STRIDE`] items of a long one, so a caller polls it in bounded steps and drops it to cancel.
+pub async fn map(schema: Schema, document: &semio_s_artifact_stdio_contract::part21::Part21Document, geometry: Geometry) -> Result<(ModelSnapshot, Vec<String>), String> {
     let mut doc = Doc::new(document);
     doc.geometry = geometry;
     let mut import = Import::new(schema, doc);
+    pause().await;
     spatial::read(&mut import);
+    pause().await;
     import.levels = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::probe::<{ semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::LEVELS }, _>(None, &import.model, |inferred| inferred.storey_levels.clone()).map_err(|error| error.to_string())?;
+    pause().await;
     data::read_materials(&mut import);
+    pause().await;
     data::read_types(&mut import);
-    walls::read(&mut import);
-    elements::read(&mut import);
+    pause().await;
+    walls::read(&mut import).await;
+    pause().await;
+    elements::read(&mut import).await;
+    pause().await;
     ceilings::read(&mut import);
+    pause().await;
     zoning::read(&mut import);
+    pause().await;
     options::read(&mut import);
+    pause().await;
     ramps::read(&mut import);
+    pause().await;
     curtain::read(&mut import);
-    walls::read_curtain_openings(&mut import);
+    pause().await;
+    walls::read_curtain_openings(&mut import).await;
+    pause().await;
     horizontal::read(&mut import);
+    pause().await;
     circulation::read(&mut import);
+    pause().await;
     wall_sweeps::read(&mut import);
+    pause().await;
     attach::read(&mut import);
-    components::read(&mut import);
-    mep::read(&mut import);
+    pause().await;
+    components::read(&mut import).await;
+    pause().await;
+    mep::read(&mut import).await;
+    pause().await;
+    groups::read(&mut import);
+    pause().await;
+    annotations::read(&mut import);
+    pause().await;
     energy::read_conditions(&mut import);
+    pause().await;
     data::read_templates(&mut import);
-    data::read_attached(&mut import);
-    spatial::report_unsupported(&mut import);
+    pause().await;
+    data::read_attached(&mut import).await;
+    pause().await;
+    spatial::report_unsupported(&mut import).await;
+    pause().await;
     Ok((import.model, import.notes))
+}
+
+/// 📏️ The items a long pass takes between two hand-backs.
+pub const STRIDE: usize = 64;
+
+/// ⏸️ Hands the turn back once; the next poll continues.
+pub async fn pause() {
+    let mut paused = false;
+    std::future::poll_fn(move |_| if std::mem::replace(&mut paused, true) { Poll::Ready(()) } else { Poll::Pending }).await
+}
+
+/// ⏸️ [`pause`] after every [`STRIDE`] items.
+pub async fn pace(index: usize) {
+    if index % STRIDE == STRIDE - 1 {
+        pause().await;
+    }
 }
 
 /// 📥️ Imports IFC 2x3 file bytes into a model plus one note per entity class or item that was not imported.

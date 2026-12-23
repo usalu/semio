@@ -24,6 +24,7 @@ import {applyHostMemorySafetyV1,decideHostMemorySafetyV1} from "../🪓️memory
 import {findRunawayWardenBranchV1} from "../🚨️runaway/🟦️.ts";
 import {memorySafetyActiveV1} from "../🌊️pressure/🟦️.ts";
 import {createPressureCheckpointsV2} from "../📸️pressure-checkpoint/🟦️.ts";
+import {createUntakenGrantWatchV1} from "../🕳️untaken-grant/🟦️.ts";
 import {noticeWardenEndInRunsV1} from "../📣️notice/🟦️.ts";
 import {runsDirectoryV1} from "../../../📜️run-record/🟦️.ts";
 import {createSystemDaemonWatchV1,systemDaemonPortV1,type SystemDaemonPortV1} from "../../🩻️system-daemons/🟦️.ts";
@@ -590,6 +591,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
  let lastResumeMs:number|undefined,lastMemoryActiveMs:number|undefined,lastGuardCancelMs:number|undefined,previous:HostWardenPreviousV1={level:"calm",calmTicks:0},nearCeiling=false,level:"calm"|"guard"|"danger"="calm",lastSubjectAt=ports.now(),lastCodeCheck=ports.now(),stopReason:HostWardenLoopResultV1["reason"]|undefined,quiet=false;
  const memoryQuietV1=(host:Parameters<typeof memorySafetyActiveV1>[1],at:number):{quietSeconds?:number}=>{if(memorySafetyActiveV1(policy,host))lastMemoryActiveMs=at;return lastMemoryActiveMs===undefined?{}:{quietSeconds:Math.floor((at-lastMemoryActiveMs)/1000)};};
  const mode=():"observe"|"enforce"=>observeOnly?"observe":ports.mode();
+ const untaken=options.hostPolicy===undefined?undefined:createUntakenGrantWatchV1({directory,policy:options.hostPolicy,write:line=>ports.write(line)});
  const exclusion=(rows:readonly HostWardenRowV1[]):Set<number>=>{const byPid=new Map(rows.map(row=>[row.pid,row] as const)),found=new Set<number>([process.pid]);for(let row=byPid.get(process.pid);row!==undefined&&!found.has(row.parent)&&row.parent>0;row=byPid.get(row.parent))found.add(row.parent);return found;};
  const signalTree=(rows:readonly HostWardenRowV1[],subject:Readonly<{pid:number;scope?:"process"|"group"|"tree";kind?:string}>,names:readonly("SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM")[],reason?:string):readonly number[]=>{
   const pids=planWardenSignalsV1(rows,{pid:subject.pid,...subject.scope===undefined?{}:{scope:subject.scope},spareRoot:subject.kind==="granted"&&names.every(name=>name==="SIGSTOP"||name==="SIGCONT")},tables,exclusion(rows));
@@ -778,6 +780,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
     for(const id of[...since.keys()])if(!ids.has(id))since.delete(id);
     let dirty=false;
     adopt(()=>rows);
+    if(mode()==="enforce")try{untaken?.tick(rows,now);}catch(error){ports.write(`[warden] untaken grant release failed / Freigabe unbenutzter Zusage fehlgeschlagen: ${String((error as Error)?.message??error).split("\n")[0]}`);}
     const claimsNow=claimTable;
     for(const entry of[...suspended.values()]){const subject=subjects.find(candidate=>candidate.id===entry.id);if(subject===undefined||!subject.suspended){if(claimsNow.get(entry.pid)?.stopped!==true)releaseEntry(entry,rows,true);forget(entry.id);dirty=true;}}
     if(mode()==="observe"&&suspended.size>0){resumeAll(rows);dirty=true;}

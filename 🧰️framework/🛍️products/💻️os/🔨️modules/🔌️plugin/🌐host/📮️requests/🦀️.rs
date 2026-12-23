@@ -353,6 +353,17 @@ impl RequestRegistry {
         Ok(RequestId(raw))
     }
 
+    /// 🔕️ Queues a fire-and-forget effect under [`semio_framework::kernel::extension_routing::EXTENSION_NOTIFICATION_REQUEST`]: no slot waits for an answer.
+    pub fn request_notification(&self, build: impl FnOnce(RequestId) -> Effect) -> Result<RequestId, Fault> {
+        let mut inner = self.inner.borrow_mut();
+        if !inner.allocation_admitted || inner.outbound.len() >= REQUEST_OUTBOUND_SLOTS {
+            return Err(Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new("plugin.request-registry.capacity"), "fixed request authority is saturated"));
+        }
+        let id = RequestId(semio_framework::kernel::extension_routing::EXTENSION_NOTIFICATION_REQUEST);
+        inner.outbound.push_back((self.instance, build(id)));
+        Ok(id)
+    }
+
     /// 📄️ Accumulates ONE prologue page of `id`'s answer, refusing a page over
     /// [`semio_framework_trace::GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES`] and an assembled body over
     /// [`semio_framework_trace::GUEST_HOST_ANSWER_CEILING_BYTES`] into the slot's poison rather than

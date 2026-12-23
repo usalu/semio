@@ -8,7 +8,7 @@ export default defineConfig({
   esbuild: { jsx: "automatic" },
   resolve: { alias: [{ find: /^.*chromium-launch.*$/, replacement: resolve(import.meta.dirname, "raster-chromium-installed.ts") }] },
   test: {
-    include: ["🧪️tests/🖋️clean-drawing/🟦️.ts", "🧪️tests/⭕️svg-mask/🟦️.ts", "🧪️tests/🚚️request/🟦️.tsx"],
+    include: ["🧪️tests/🖋️clean-drawing/🟦️.ts", "🧪️tests/⭕️svg-mask/🟦️.ts", "🧪️tests/🚚️request/🟦️.tsx", "🧪️tests/🖼️frame-presentation/🟦️.tsx"],
     environment: "jsdom",
   },
 });

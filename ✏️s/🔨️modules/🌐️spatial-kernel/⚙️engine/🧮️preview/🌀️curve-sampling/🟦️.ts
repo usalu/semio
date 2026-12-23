@@ -7,6 +7,7 @@
 import { type EdgeCurve, type Vec3 } from "@semio-tech/framework-3d-js";
 import { type EdgeRecord, type VertexRecord } from "../🔷️brep-records/🟦️.ts";
 import { vec3Add, vec3Cross, vec3Distance, vec3Dot, vec3Length, vec3Normalize, vec3Scale, vec3Sub } from "../📏️vec3/🟦️.ts";
+import { bsplinePoints, interpolatedPoints } from "../../📐️geometry/🧮️expressions/🧰️functions/🌀️splines/🟦️.ts";
 // #endregion 🔌️Adapters
 
 // #region 🧮️SpatialKernelMath
@@ -112,31 +113,13 @@ export function ellipseSamplePoints(center: Vec3, normal: Vec3, majorAxis: Vec3,
   return pts;
 }
 
-/** 📈️ Centripetal Catmull–Rom samples through `poles` (display / length estimate for nurbs curves). */
-export function nurbsDisplaySamplePoints(poles: readonly Vec3[], segmentsPerSpan = 12): readonly Vec3[] {
-  if (poles.length < 2) return poles;
-  if (poles.length === 2) return poles;
-  const pts: Vec3[] = [];
-  const n = poles.length;
-  for (let i = 0; i < n - 1; i++) {
-    const p0 = poles[Math.max(0, i - 1)]!;
-    const p1 = poles[i]!;
-    const p2 = poles[i + 1]!;
-    const p3 = poles[Math.min(n - 1, i + 2)]!;
-    const segs = i === n - 2 ? segmentsPerSpan : segmentsPerSpan;
-    for (let j = 0; j < (i === n - 2 ? segs : segs); j++) {
-      const t = j / segs;
-      const t2 = t * t;
-      const t3 = t2 * t;
-      pts.push([
-        0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
-        0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
-        0.5 * (2 * p1[2] + (-p0[2] + p2[2]) * t + (2 * p0[2] - 5 * p1[2] + 4 * p2[2] - p3[2]) * t2 + (-p0[2] + 3 * p1[2] - 3 * p2[2] + p3[2]) * t3),
-      ]);
-    }
-  }
-  pts.push(poles[n - 1]!);
-  return pts;
+const SAMPLE_LIMIT = 256;
+
+/** 📈️ Samples of the spline a nurbs edge is: the centripetal cubic through `poles`, or (`through` false) the uniform B-spline of `degree` over them; the poles themselves where no spline is defined. */
+export function nurbsDisplaySamplePoints(poles: readonly Vec3[], segmentsPerSpan = 12, through = true, degree = 3): readonly Vec3[] {
+  if (poles.length <= 2) return poles;
+  const count = Math.min(SAMPLE_LIMIT, (poles.length - 1) * segmentsPerSpan + 1);
+  return (through ? interpolatedPoints(poles, false, count) : bsplinePoints(poles, Math.min(degree, poles.length - 1), false, count)) ?? poles;
 }
 
 /** 📏️ Polyline length from sampled points. */
@@ -161,7 +144,7 @@ export function edgeCurveLength(curve: EdgeCurve | undefined, ends: readonly Vec
     const h = c.majorRadius - c.minorRadius;
     return Math.PI * (3 * (c.majorRadius + c.minorRadius) - Math.sqrt((3 * c.majorRadius + h) * (c.majorRadius + 3 * h)));
   }
-  if (c.kind === "nurbs") return polylineLength(nurbsDisplaySamplePoints(c.poles));
+  if (c.kind === "nurbs") return polylineLength(nurbsDisplaySamplePoints(c.poles, SAMPLE_LIMIT, c.through === true, c.degree));
   return vec3Distance(ends[0]!, ends[1]!);
 }
 
@@ -181,7 +164,7 @@ export function edgeSamplePoints(vertices: Readonly<Record<string, VertexRecord>
   }
   if (curve.kind === "nurbs") {
     const span = curve.through ? Math.max(12, curve.poles.length * 8) : Math.max(4, Math.ceil(segments / 4));
-    return nurbsDisplaySamplePoints(curve.poles, span);
+    return nurbsDisplaySamplePoints(curve.poles, span, curve.through === true, curve.degree);
   }
   return ends.length >= 2 ? ends : ends;
 }
@@ -194,10 +177,9 @@ export function circleFromCenterRadiusPoint(center: Vec3, radiusPoint: Vec3): { 
 }
 
 /** 📈️ Builds `EdgeCurve` nurbs from poles (`through` = interpolation points, else B-spline control points). */
-export function nurbsCurveFromPoles(poles: readonly Vec3[], through = false): EdgeCurve | null {
+export function nurbsCurveFromPoles(poles: readonly Vec3[], through = false, degree = 3): EdgeCurve | null {
   if (poles.length < 2) return null;
-  const degree = Math.min(3, poles.length - 1);
-  return { kind: "nurbs", poles, degree, through };
+  return { kind: "nurbs", poles, degree: Math.min(degree, poles.length - 1), through };
 }
 // #endregion 🌀️EdgeGeometry
 // #endregion 🧮️SpatialKernelMath

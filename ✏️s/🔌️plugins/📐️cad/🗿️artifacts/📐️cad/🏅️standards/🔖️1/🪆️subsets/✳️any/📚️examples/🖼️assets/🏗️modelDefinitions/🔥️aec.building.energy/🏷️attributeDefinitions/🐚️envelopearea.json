@@ -1,0 +1,40 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.energy.envelopearea",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Envelope area",
+      "de": "Hüllfläche"
+    },
+    "reuse": {
+      "en": "Envelope area",
+      "de": "Hüllfläche"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Area of walls, roof and base plate.",
+      "de": "Fläche von Wänden, Dach und Bodenplatte."
+    },
+    "reuse": {
+      "en": "Area of walls, roof and base plate.",
+      "de": "Fläche von Wänden, Dach und Bodenplatte."
+    }
+  },
+  "field": "envelopeArea",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "m²",
+    "minimum": 0,
+    "maximum": 10000000
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

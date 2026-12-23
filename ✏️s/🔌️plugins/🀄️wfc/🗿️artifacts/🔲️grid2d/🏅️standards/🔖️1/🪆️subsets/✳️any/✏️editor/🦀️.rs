@@ -4,15 +4,20 @@
 //! from the schema tree — no synthetic "set field" indirection, because the domain's own mutations
 //! are already exactly that granular. Camera, grid and active-tile commands write the pane configuration; the solve result belongs to app transient state.
 
+use crate::editor::grid2d::cells;
+use crate::editor::grid2d::hand::{self, Situation};
 use crate::editor::grid2d::modes::edit;
 use crate::editor::grid2d::panels::artifact as artifact_panel;
+use crate::editor::grid2d::panels::inspection as inspection_panel;
 use crate::editor::grid2d::modes::edit::tools::fill as fill_tool;
+use crate::mutations::replace_content;
+use crate::standards::v1::subsets::any::schema::mutations::replace_content::Grid2dContent;
 use crate::editor::grid2d::modes::edit::windows::{grid, preview};
 use crate::editor::grid2d::window::{self, Grid2dWindowConfig};
 use crate::mutations::{
-    change_cell_size, change_periodicity, change_rule, change_seed, change_solver, change_tile_symmetry, change_tile_label, change_tile_media, change_tile_weight, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell,
+    assign_cells, change_cell_size, change_periodicity, change_rule, change_seed, change_solver, change_tile_symmetry, change_tile_label, change_tile_media, change_tile_weight, create_rule, create_tile, delete_rule, delete_tile, mask_cell, pin_cell, resize_grid, unmask_cell, unpin_cell,
 };
-use crate::schema::snapshot::{WfcAdjacencyRule2d, WfcColor, WfcPathSegment, WfcPoint2, WfcTile2d, WfcTileMedia2d, WfcVectorPath, WfcHeuristic2d, WfcRestart2d, WfcRestartKind2d, WfcSolver2d, WfcTileSymmetry2d};
+use crate::schema::snapshot::{WfcCellAssignment2d, WfcAdjacencyRule2d, WfcColor, WfcPathSegment, WfcPoint2, WfcTile2d, WfcTileMedia2d, WfcVectorPath, WfcHeuristic2d, WfcRestart2d, WfcRestartKind2d, WfcSolver2d, WfcTileSymmetry2d};
 use crate::{Grid2dMutation, Grid2dSnapshot, WFC_GRID2D_DIALECT, WFC_GRID2D_DOCUMENT_SCHEMA};
 use semio_framework::{ToolExecutionContract, ToolFactoryKey, ToolJobFactoryError};
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandInputs, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
@@ -102,6 +107,8 @@ pub enum Grid2dEditorCommand {
     MaskCell { x: u32, y: u32 },
     #[dsl(key = "unmask-cell")]
     UnmaskCell { x: u32, y: u32 },
+    #[dsl(key = "assign-cells")]
+    AssignCells { x: u32, y: u32, tile_id: String, allowed: String },
     /// 🖱️ One board click, resolved against the pane's ARMED utility: `pin` writes the active tile,
     /// `mask` toggles the hole, `select` changes nothing.
     #[dsl(key = "pick-cell")]
@@ -141,6 +148,30 @@ pub enum Grid2dEditorCommand {
     /// onto one command.
     #[dsl(key = "sync-camera")]
     SyncCamera { x: f64, y: f64, zoom: f64 },
+    /// 🖱️ The release the host reports for a marquee it previewed itself, or for a plain click.
+    #[dsl(key = "canvas-pointer-up")]
+    CanvasPointerUp { surface_id: String, start_x: f64, start_y: f64, x: f64, y: f64, width: f64, height: f64, shift: bool, ctrl: bool, alt: bool, cancelled: bool },
+    /// 📌️ Fully collapses the selected cells to one tile.
+    #[dsl(key = "pin-cells")]
+    PinCells { tile_id: String },
+    /// ☑️ Toggles one candidate of the selected cells.
+    #[dsl(key = "restrict-cells")]
+    RestrictCells { tile_id: String },
+    #[dsl(key = "release-cells")]
+    ReleaseCells,
+    #[dsl(key = "keep-preview")]
+    KeepPreview,
+    /// 🎯️ Runs the solver for the selected cells only.
+    #[dsl(key = "collapse-selected")]
+    CollapseSelected,
+    #[dsl(key = "toggle-mask-cells")]
+    ToggleMaskCells,
+    #[dsl(key = "pin-candidate")]
+    PinCandidate { slot: u32 },
+    #[dsl(key = "select-step")]
+    SelectStep { direction: String, extend: bool },
+    #[dsl(key = "select-all-cells")]
+    SelectAllCells,
 }
 
 impl protocol::OpBinary for Grid2dEditorCommand {
@@ -180,6 +211,7 @@ pub const GRID2D_TOOL_IDS: &[&str] = &[
     "unpin-cell",
     "mask-cell",
     "unmask-cell",
+    "assign-cells",
     "pick-cell",
     "set-active-tile",
     "set-camera",
@@ -194,6 +226,30 @@ pub const GRID2D_TOOL_IDS: &[&str] = &[
     "canvasPointerUp",
     "canvasDoubleClick",
     "setCamera",
+    "pin-cells",
+    "restrict-cells",
+    "release-cells",
+    "keep-preview",
+    "collapse-selected",
+    "toggle-mask-cells",
+    "pin-candidate-1",
+    "pin-candidate-2",
+    "pin-candidate-3",
+    "pin-candidate-4",
+    "pin-candidate-5",
+    "pin-candidate-6",
+    "pin-candidate-7",
+    "pin-candidate-8",
+    "pin-candidate-9",
+    "select-left",
+    "select-right",
+    "select-up",
+    "select-down",
+    "extend-left",
+    "extend-right",
+    "extend-up",
+    "extend-down",
+    "select-all-cells",
 ];
 
 /// 🏷️ The manifest action id one command was declared under — command-log labelling and the
@@ -219,6 +275,7 @@ pub fn grid2d_command_id(command: &Grid2dEditorCommand) -> &'static str {
         Grid2dEditorCommand::UnpinCell { .. } => "unpin-cell",
         Grid2dEditorCommand::MaskCell { .. } => "mask-cell",
         Grid2dEditorCommand::UnmaskCell { .. } => "unmask-cell",
+        Grid2dEditorCommand::AssignCells { .. } => "assign-cells",
         Grid2dEditorCommand::PickCell { .. } => "pick-cell",
         Grid2dEditorCommand::SetActiveTile { .. } => "set-active-tile",
         Grid2dEditorCommand::SetCamera { .. } => "set-camera",
@@ -230,13 +287,36 @@ pub fn grid2d_command_id(command: &Grid2dEditorCommand) -> &'static str {
         Grid2dEditorCommand::SetActiveExample { .. } => "setActiveExample",
         Grid2dEditorCommand::CanvasPointerDown { .. } => "canvasPointerDown",
         Grid2dEditorCommand::CanvasGesture { action } => match action.as_str() {
-            "canvasPointerUp" => "canvasPointerUp",
             "canvasDoubleClick" => "canvasDoubleClick",
             _ => "canvasPointerMove",
         },
         Grid2dEditorCommand::SyncCamera { .. } => "setCamera",
+        Grid2dEditorCommand::CanvasPointerUp { .. } => "canvasPointerUp",
+        Grid2dEditorCommand::PinCells { .. } => "pin-cells",
+        Grid2dEditorCommand::RestrictCells { .. } => "restrict-cells",
+        Grid2dEditorCommand::ReleaseCells => "release-cells",
+        Grid2dEditorCommand::KeepPreview => "keep-preview",
+        Grid2dEditorCommand::CollapseSelected => "collapse-selected",
+        Grid2dEditorCommand::ToggleMaskCells => "toggle-mask-cells",
+        Grid2dEditorCommand::PinCandidate { slot } => CANDIDATE_IDS[(slot.clamp(&1, &9) - 1) as usize],
+        Grid2dEditorCommand::SelectStep { direction, extend } => STEP_IDS.iter().find(|(_, token, extends)| token == direction && extends == extend).map_or(STEP_IDS[0].0, |(id, ..)| id),
+        Grid2dEditorCommand::SelectAllCells => "select-all-cells",
     }
 }
+
+/// 🔢️ One action id per number key, since a keybinding carries no argument.
+pub const CANDIDATE_IDS: [&str; 9] = ["pin-candidate-1", "pin-candidate-2", "pin-candidate-3", "pin-candidate-4", "pin-candidate-5", "pin-candidate-6", "pin-candidate-7", "pin-candidate-8", "pin-candidate-9"];
+/// ⌨️ The arrow-key actions as `(action id, direction token, extends)`.
+pub const STEP_IDS: [(&str, &str, bool); 8] = [
+    ("select-left", "LEFT", false),
+    ("select-right", "RIGHT", false),
+    ("select-up", "TOP", false),
+    ("select-down", "BOTTOM", false),
+    ("extend-left", "LEFT", true),
+    ("extend-right", "RIGHT", true),
+    ("extend-up", "TOP", true),
+    ("extend-down", "BOTTOM", true),
+];
 //#endregion 🔖️Command
 
 //#region 🧵️RetainedCommands
@@ -253,6 +333,10 @@ const fn artifact_route(tool_id: &'static str) -> ArtifactToolPublicationContrac
 
 const fn window_config_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
     ArtifactToolPublicationContract { tool_id, lanes: &[ArtifactToolPublicationLane::WindowConfig] }
+}
+
+const fn interaction_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
+    ArtifactToolPublicationContract { tool_id, lanes: &[ArtifactToolPublicationLane::Interaction] }
 }
 
 const fn host_only_route(tool_id: &'static str) -> ArtifactToolPublicationContract {
@@ -281,6 +365,7 @@ const GRID2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("unpin-cell"),
     artifact_route("mask-cell"),
     artifact_route("unmask-cell"),
+    artifact_route("assign-cells"),
     artifact_route("pick-cell"),
     artifact_route("canvasPointerDown"),
     window_config_route("set-active-tile"),
@@ -289,12 +374,36 @@ const GRID2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     window_config_route("set-grid-visible"),
     window_config_route("set-grid-snap-enabled"),
     window_config_route("set-grid-factor"),
-    host_only_route("solve"),
+    window_config_route("solve"),
     ArtifactToolPublicationContract { tool_id: "commit-fill", lanes: &[ArtifactToolPublicationLane::Transient] },
     artifact_route("setActiveExample"),
     host_only_route("canvasPointerMove"),
-    host_only_route("canvasPointerUp"),
+    ArtifactToolPublicationContract { tool_id: "canvasPointerUp", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
     host_only_route("canvasDoubleClick"),
+    artifact_route("pin-cells"),
+    artifact_route("restrict-cells"),
+    artifact_route("release-cells"),
+    artifact_route("keep-preview"),
+    artifact_route("toggle-mask-cells"),
+    artifact_route("pin-candidate-1"),
+    artifact_route("pin-candidate-2"),
+    artifact_route("pin-candidate-3"),
+    artifact_route("pin-candidate-4"),
+    artifact_route("pin-candidate-5"),
+    artifact_route("pin-candidate-6"),
+    artifact_route("pin-candidate-7"),
+    artifact_route("pin-candidate-8"),
+    artifact_route("pin-candidate-9"),
+    window_config_route("collapse-selected"),
+    interaction_route("select-left"),
+    interaction_route("select-right"),
+    interaction_route("select-up"),
+    interaction_route("select-down"),
+    interaction_route("extend-left"),
+    interaction_route("extend-right"),
+    interaction_route("extend-up"),
+    interaction_route("extend-down"),
+    interaction_route("select-all-cells"),
 ];
 
 fn grid2d_retained_contract() -> ToolExecutionContract {
@@ -345,7 +454,13 @@ impl ArtifactCommandWork<EditorApp<Grid2dEditor>> for Grid2dCommandWork {
         let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
         let cfg = ConfigView { snapshot: input.config, window: input.context.and_then(|context| context.window_config.as_ref()) };
         let view_state = input.context.and_then(|context| context.view_state.as_deref());
-        let emit = Grid2dEditor::dispatch(input.command, &doc, &cfg, view_state)?;
+        let situation = Situation {
+            selection: input.interaction.selection.get(cells::DOMAIN),
+            solve_json: input.context.map_or("", |context| context.transient.as_ref().payload_json.as_str()),
+            run: preview::live_fill_payload(input.context.and_then(|context| context.original_tool_run()), Some(input.operation.canonical_base_revision)),
+            revision: Some(input.operation.canonical_base_revision),
+        };
+        let emit = Grid2dEditor::dispatch(input.command, &doc, &cfg, view_state, &situation)?;
         let transient = accepted_solve(input.command, Some(&input.operation.canonical_base_revision)).into_iter().map(Into::into).collect();
         Ok(ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: semio_plugin::EphemeralEmit { presence: Vec::new(), transient, window_transient: Vec::new() } })
     
@@ -490,31 +605,10 @@ pub fn example_document(example_id: &str) -> Option<Grid2dSnapshot> {
     }
 }
 
-/// 🌱️ The mutation batch that turns `current` into `target`: unmask, drop every tile (cascading its rules and pins), set the scalars and solver settings that differ, then create the example's tiles, rules, pins and masks. Applied as ONE tool transaction it is one undoable history row.
+/// 🌱️ The one operation that carries `current` onto `target`, or nothing when it already holds that content.
 pub fn example_load_mutations(current: &Grid2dSnapshot, target: &Grid2dSnapshot) -> Vec<Grid2dMutation> {
-    let mut steps: Vec<Grid2dMutation> = Vec::new();
-    steps.extend(current.masked.iter().map(|cell| unmask_cell(cell.x, cell.y)));
-    steps.extend(current.tiles.iter().map(|tile| delete_tile(tile.id.clone())));
-    if (current.width, current.height) != (target.width, target.height) {
-        steps.push(resize_grid(target.width, target.height));
-    }
-    if current.seed != target.seed {
-        steps.push(change_seed(target.seed));
-    }
-    if current.solver != target.solver {
-        steps.push(change_solver(target.solver.clone()));
-    }
-    if (current.cell_width, current.cell_height) != (target.cell_width, target.cell_height) {
-        steps.push(change_cell_size(target.cell_width, target.cell_height));
-    }
-    if (current.periodic_x, current.periodic_y) != (target.periodic_x, target.periodic_y) {
-        steps.push(change_periodicity(target.periodic_x, target.periodic_y));
-    }
-    steps.extend(target.tiles.iter().cloned().map(create_tile));
-    steps.extend(target.rules.iter().cloned().map(create_rule));
-    steps.extend(target.pinned.iter().map(|cell| pin_cell(cell.x, cell.y, cell.tile_id.clone())));
-    steps.extend(target.masked.iter().map(|cell| mask_cell(cell.x, cell.y)));
-    steps
+    let content = Grid2dContent::of(target);
+    (!content.is_held_by(current)).then(|| replace_content(content)).into_iter().collect()
 }
 
 /// 🎨️ The solid media a tile control authors: `vector` is one filled unit square, `bitmap` a one-pixel palette bitmap, both in `color` (`#rrggbb` or `#rrggbbaa`).
@@ -599,10 +693,22 @@ impl Grid2dEditor {
         Ok(Emit { window_config_mutations: vec![mutation], ..Default::default() })
     }
 
+    /// ▶️ Starts the fill run on the dispatching window, first recording which cells it collapses.
+    fn run(view_state: Option<&ViewModel>, config: &Grid2dWindowConfig, scope: String) -> Result<Emit<Grid2dMutation>, Fault> {
+        let window_id = view_state.and_then(|view| view.window_id.as_deref().or(view.focused_window_id.as_deref())).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.grid2d.window.required"), "wfc.grid2d.window.required"))?;
+        let mut emit = Emit::effect(fill_tool::start_effect(window_id));
+        if config.run_scope != scope {
+            emit.window_config_mutations = Self::config_emit(view_state, window::Grid2dWindowConfigMutation::SetRunScope(window::Grid2dWindowConfigSetRunScope { scope }))?.window_config_mutations;
+        }
+        Ok(emit)
+    }
+
     /// ✏️ The editor's whole command behaviour, reachable from BOTH the `ArtifactEditor::handle`
     /// entry point and the retained tool job that carries a real UI dispatch.
-    pub fn dispatch(command: &Grid2dEditorCommand, doc: &ArtifactView<'_, Grid2dSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: Option<&ViewModel>) -> Result<Emit<Grid2dMutation>, Fault> {
+    pub fn dispatch(command: &Grid2dEditorCommand, doc: &ArtifactView<'_, Grid2dSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: Option<&ViewModel>, situation: &Situation<'_>) -> Result<Emit<Grid2dMutation>, Fault> {
         let window_config = window::config_from_view(cfg);
+        let seed = doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str());
+        let selected = || situation.cells(doc.snapshot);
         let mutation = match command {
             Grid2dEditorCommand::ChangeSeed { seed } => change_seed(*seed),
             Grid2dEditorCommand::ResizeGrid { width, height } => resize_grid(*width, *height),
@@ -618,11 +724,11 @@ impl Grid2dEditor {
             Grid2dEditorCommand::ChangeSolver { heuristic, max_backtracks, restart, restart_base, restart_factor, max_attempts } => change_solver(solver_from_command(heuristic, *max_backtracks, restart, *restart_base, *restart_factor, *max_attempts)?),
             Grid2dEditorCommand::ChangeTileSymmetry { id, symmetry } => change_tile_symmetry(id.clone(), WfcTileSymmetry2d::parse(symmetry).ok_or_else(|| Fault::from(format!("wfc-grid2d-invalid-symmetry:{symmetry}")))?),
             Grid2dEditorCommand::ChangeRule { id, direction, allowed } => {
-                let direction = crate::standards::v1::subsets::any::io::text::snapshot::direction_from_token(direction).map_err(|error| Fault::from(format!("wfc-grid2d-invalid-direction:{error}")))?;
+                let direction = crate::standards::v1::subsets::any::io::text::snapshot::direction_from_token(direction).map_err(|_| fill_tool::Grid2dRefusal::of("wfc-internal-error").fault())?;
                 change_rule(id.clone(), direction, *allowed)
             }
             Grid2dEditorCommand::CreateRule { id, tile_a_id, tile_b_id, direction, allowed } => {
-                let direction = crate::standards::v1::subsets::any::io::text::snapshot::direction_from_token(direction).map_err(|error| Fault::from(format!("wfc-grid2d-invalid-direction:{error}")))?;
+                let direction = crate::standards::v1::subsets::any::io::text::snapshot::direction_from_token(direction).map_err(|_| fill_tool::Grid2dRefusal::of("wfc-internal-error").fault())?;
                 create_rule(WfcAdjacencyRule2d { id: id.clone(), tile_a_id: tile_a_id.clone(), tile_b_id: tile_b_id.clone(), direction, allowed: *allowed })
             }
             Grid2dEditorCommand::DeleteRule { id } => delete_rule(id.clone()),
@@ -630,6 +736,7 @@ impl Grid2dEditor {
             Grid2dEditorCommand::UnpinCell { x, y } => unpin_cell(*x, *y),
             Grid2dEditorCommand::MaskCell { x, y } => mask_cell(*x, *y),
             Grid2dEditorCommand::UnmaskCell { x, y } => unmask_cell(*x, *y),
+            Grid2dEditorCommand::AssignCells { x, y, tile_id, allowed } => assign_cells(vec![WfcCellAssignment2d { x: *x, y: *y, pinned: (!tile_id.is_empty()).then(|| tile_id.clone()), allowed: allowed.split(',').map(str::trim).filter(|tile| !tile.is_empty()).map(str::to_owned).collect() }]),
             Grid2dEditorCommand::PickCell { x, y } => {
                 let utility = view_state.map_or(grid::UTILITY_SELECT, grid2d_active_utility);
                 return Self::armed_tool(doc, &window_config, utility, *x, *y);
@@ -665,11 +772,38 @@ impl Grid2dEditor {
             Grid2dEditorCommand::SetGridFactor { factor } => {
                 return Self::config_emit(view_state, window::Grid2dWindowConfigMutation::SetGridFactor(window::Grid2dWindowConfigSetGridFactor { factor: if *factor > 0.0 { *factor } else { 1.0 } }));
             }
-            Grid2dEditorCommand::Solve => {
-                let window_id = view_state.and_then(|view| view.window_id.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.grid2d.window.required"), "wfc.grid2d.window.required"))?;
-                return Ok(Emit::effect(fill_tool::start_effect(window_id)));
+            Grid2dEditorCommand::Solve => return Self::run(view_state, &window_config, String::new()),
+            Grid2dEditorCommand::CollapseSelected => {
+                let scope = cells::encode_scope(&hand::scope(doc.snapshot, situation)?);
+                return Self::run(view_state, &window_config, scope);
             }
-            Grid2dEditorCommand::CommitFill { .. } => return Ok(Emit::default()),
+            Grid2dEditorCommand::CanvasPointerUp { surface_id, start_x, start_y, x, y, width, height, shift, ctrl, alt, cancelled } => {
+                let on_preview = surface_id == preview::SURFACE_ID || surface_id.ends_with(preview::WINDOW_KIND_ID);
+                let utility = view_state.map_or(grid::UTILITY_SELECT, grid2d_active_utility);
+                if *cancelled || !(on_preview || grid::owns_surface(surface_id) && utility != grid::UTILITY_PIN && utility != grid::UTILITY_MASK) {
+                    return Ok(Emit::default());
+                }
+                let up = hand::PointerUp { start: (*start_x, *start_y), end: (*x, *y), size: (*width, *height), shift: *shift, ctrl: *ctrl, alt: *alt };
+                return hand::pointer_up(doc.snapshot, &window_config, on_preview, up, situation, seed);
+            }
+            Grid2dEditorCommand::PinCells { tile_id } => return hand::pin(doc.snapshot, &selected(), tile_id, seed),
+            Grid2dEditorCommand::RestrictCells { tile_id } => return hand::restrict(doc.snapshot, &selected(), tile_id, seed),
+            Grid2dEditorCommand::ReleaseCells => return Ok(hand::release(doc.snapshot, &selected(), seed)),
+            Grid2dEditorCommand::KeepPreview => return hand::keep(doc.snapshot, situation, seed),
+            Grid2dEditorCommand::ToggleMaskCells => return Ok(hand::toggle_mask(doc.snapshot, &selected(), seed)),
+            Grid2dEditorCommand::PinCandidate { slot } => return hand::pin_candidate(doc.snapshot, situation, *slot, seed),
+            Grid2dEditorCommand::SelectStep { direction, extend } => {
+                let direction = crate::standards::v1::subsets::any::io::text::snapshot::direction_from_token(direction).map_err(|_| fill_tool::Grid2dRefusal::of("wfc-internal-error").fault())?;
+                return Ok(hand::step(doc.snapshot, situation, direction, *extend));
+            }
+            Grid2dEditorCommand::SelectAllCells => return Ok(hand::select_all(doc.snapshot)),
+            Grid2dEditorCommand::CommitFill { .. } => {
+                let revision = doc.operation_optional().map(|operation| operation.canonical_base_revision);
+                if revision.is_some_and(|revision| accepted_solve(command, Some(&revision)).is_none()) {
+                    return Err(fill_tool::Grid2dRefusal::of("wfc-job-superseded").fault());
+                }
+                return Ok(Emit::default());
+            }
         };
         Ok(Emit::mutations(vec![mutation]))
     }
@@ -679,13 +813,20 @@ impl ArtifactEditor for Grid2dEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 4]> = std::sync::LazyLock::new(|| {
-            [
+        static NOTICES: std::sync::LazyLock<Vec<(&str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
+            let mut notices = vec![
             ("wfc.grid2d.window.required", LocalizedLabel::native("This action needs an open grid window.", "Diese Aktion braucht ein geöffnetes Rasterfenster.")),
             ("wfc.grid2d.window.kind-required", LocalizedLabel::native("This action is not available in this window.", "Diese Aktion ist in diesem Fenster nicht verfügbar.")),
-            ("wfc.grid2d.tile.none-armed", LocalizedLabel::native("Arm a tile before pinning a cell.", "Vor dem Fixieren einer Zelle eine Kachel wählen.")),
-            (fill_tool::TOOL_TOO_LARGE_FAULT, LocalizedLabel::native("This grid is too large to solve in one step; reduce its width or height (at most 128 cells each).", "Dieses Raster ist zu groß für einen Lösungsschritt; Breite oder Höhe verkleinern (höchstens 128 Zellen je Achse).")),
-            ]
+            ("wfc.grid2d.tile.none-armed", LocalizedLabel::native("Arm a tile before pinning a cell.", "Vor dem Anheften einer Zelle eine Kachel wählen.")),
+            ("wfc.grid2d.tile.unknown", LocalizedLabel::native("That tile is not part of this tile set.", "Diese Kachel gehört nicht zu diesem Kachelsatz.")),
+            ("wfc.grid2d.cell.no-candidate", LocalizedLabel::native("A cell must keep at least one candidate.", "Eine Zelle muss mindestens einen Kandidaten behalten.")),
+            ("wfc.grid2d.cell.tile-excluded", LocalizedLabel::native("The cell does not allow this tile. Release it first.", "Die Zelle erlaubt diese Kachel nicht. Zuerst lösen.")),
+            ("wfc.grid2d.selection.empty", LocalizedLabel::native("Select at least one cell that is not masked.", "Mindestens eine nicht ausgeblendete Zelle auswählen.")),
+            ("wfc.grid2d.solve.none", LocalizedLabel::native("Solve the grid before keeping its result.", "Das Raster lösen, bevor das Ergebnis übernommen wird.")),
+            (fill_tool::TOOL_TOO_LARGE_FAULT, LocalizedLabel::native("This grid is too large to solve; reduce its width, height or number of tiles.", "Dieses Raster ist zum Lösen zu groß; Breite, Höhe oder Anzahl der Kacheln verringern.")),
+            ];
+            notices.extend(fill_tool::WFC_GRID2D_REFUSALS.iter().map(|refusal| (refusal.notice, refusal.label())));
+            notices
         });
         &*NOTICES
     }
@@ -780,7 +921,8 @@ impl ArtifactEditor for Grid2dEditor {
             return Ok(None);
         }
         let window_id = request.window_id.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.grid2d.window.required"), "wfc.grid2d.window.required"))?;
-        Ok(Some(Box::new(fill_tool::Grid2dFillRunJob::new(request.identity, window_id, request.snapshot, request.port))))
+        let scope = cells::decode_scope(&window::config_from_snapshot(request.window_config.as_ref()).run_scope);
+        Ok(Some(Box::new(fill_tool::Grid2dFillRunJob::new(request.identity, window_id, request.snapshot, scope, request.port))))
     }
 
     semio_plugin::bounded_first_step_tool_proofs! {
@@ -810,6 +952,7 @@ impl ArtifactEditor for Grid2dEditor {
             "unpin-cell",
             "mask-cell",
             "unmask-cell",
+            "assign-cells",
             "pick-cell",
             "set-active-tile",
             "set-camera",
@@ -823,7 +966,31 @@ impl ArtifactEditor for Grid2dEditor {
             "canvasPointerMove",
             "canvasPointerUp",
             "canvasDoubleClick",
-            "setCamera"
+            "setCamera",
+            "pin-cells",
+            "restrict-cells",
+            "release-cells",
+            "keep-preview",
+            "collapse-selected",
+            "toggle-mask-cells",
+            "pin-candidate-1",
+            "pin-candidate-2",
+            "pin-candidate-3",
+            "pin-candidate-4",
+            "pin-candidate-5",
+            "pin-candidate-6",
+            "pin-candidate-7",
+            "pin-candidate-8",
+            "pin-candidate-9",
+            "select-left",
+            "select-right",
+            "select-up",
+            "select-down",
+            "extend-left",
+            "extend-right",
+            "extend-up",
+            "extend-down",
+            "select-all-cells"
         ]
     }
 
@@ -884,6 +1051,7 @@ impl ArtifactEditor for Grid2dEditor {
             "unpin-cell" => Grid2dEditorCommand::UnpinCell { x: arg_u32(args, "x", 0), y: arg_u32(args, "y", 0) },
             "mask-cell" => Grid2dEditorCommand::MaskCell { x: arg_u32(args, "x", 0), y: arg_u32(args, "y", 0) },
             "unmask-cell" => Grid2dEditorCommand::UnmaskCell { x: arg_u32(args, "x", 0), y: arg_u32(args, "y", 0) },
+            "assign-cells" => Grid2dEditorCommand::AssignCells { x: arg_u32(args, "x", 0), y: arg_u32(args, "y", 0), tile_id: arg_string(args, "tileId"), allowed: arg_string(args, "allowed") },
             "pick-cell" => Grid2dEditorCommand::PickCell { x: arg_u32(args, "x", 0), y: arg_u32(args, "y", 0) },
             "set-active-tile" => Grid2dEditorCommand::SetActiveTile { tile_id: arg_string(args, "tileId") },
             "set-camera" => Grid2dEditorCommand::SetCamera { x: arg_f64(args, "x", 0.0), y: arg_f64(args, "y", 0.0), zoom: arg_f64(args, "zoom", 1.0) },
@@ -904,7 +1072,28 @@ impl ArtifactEditor for Grid2dEditor {
                 width: arg_f64(args, "width", 0.0),
                 height: arg_f64(args, "height", 0.0),
             },
-            "canvasPointerMove" | "canvasPointerUp" | "canvasDoubleClick" => Grid2dEditorCommand::CanvasGesture { action: action.to_string() },
+            "canvasPointerUp" => {
+                let (x, y) = (arg_f64(args, "x", -1.0), arg_f64(args, "y", -1.0));
+                let start = match arg(args, "path") {
+                    Some(semio_framework_value::DslValue::Array(points)) => match points.first() {
+                        Some(semio_framework_value::DslValue::Array(point)) if point.len() >= 2 => point[0].as_f64().zip(point[1].as_f64()),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                let (start_x, start_y) = start.unwrap_or((x, y));
+                Grid2dEditorCommand::CanvasPointerUp { surface_id: arg_string(args, "surfaceId"), start_x, start_y, x, y, width: arg_f64(args, "width", 0.0), height: arg_f64(args, "height", 0.0), shift: arg_bool(args, "shift", false), ctrl: arg_bool(args, "ctrl", false) || arg_bool(args, "meta", false), alt: arg_bool(args, "alt", false), cancelled: arg_bool(args, "cancelled", false) }
+            }
+            "pin-cells" => Grid2dEditorCommand::PinCells { tile_id: arg_string(args, "tileId") },
+            "restrict-cells" => Grid2dEditorCommand::RestrictCells { tile_id: arg_string(args, "tileId") },
+            "release-cells" => Grid2dEditorCommand::ReleaseCells,
+            "keep-preview" => Grid2dEditorCommand::KeepPreview,
+            "collapse-selected" => Grid2dEditorCommand::CollapseSelected,
+            "toggle-mask-cells" => Grid2dEditorCommand::ToggleMaskCells,
+            "select-all-cells" => Grid2dEditorCommand::SelectAllCells,
+            id if CANDIDATE_IDS.contains(&id) => Grid2dEditorCommand::PinCandidate { slot: CANDIDATE_IDS.iter().position(|candidate| *candidate == id).map_or(1, |index| index as u32 + 1) },
+            id if STEP_IDS.iter().any(|(step, ..)| *step == id) => STEP_IDS.iter().find(|(step, ..)| *step == id).map(|(_, direction, extend)| Grid2dEditorCommand::SelectStep { direction: (*direction).to_string(), extend: *extend }).expect("listed step action"),
+            "canvasPointerMove" | "canvasDoubleClick" => Grid2dEditorCommand::CanvasGesture { action: action.to_string() },
             other => return Err(Fault::from(format!("wfc-grid2d-unknown-action:{other}"))),
         })
     }
@@ -913,22 +1102,23 @@ impl ArtifactEditor for Grid2dEditor {
         command: &Self::Command,
         doc: &ArtifactView<'_, Self::Snapshot>,
         cfg: &ConfigView<'_, Self::Config>,
-        _interaction: &semio_plugin::app::InteractionView<'_>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
         view_state: Option<&ViewModel>,
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<Self::Mutation>, Fault> {
-        Self::dispatch(command, doc, cfg, view_state)
+        let situation = Situation { selection: interaction.state.selection.get(cells::DOMAIN), ..Default::default() };
+        Self::dispatch(command, doc, cfg, view_state, &situation)
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        Self::render_bodies(body_key, doc, cfg, view_state, &Grid2dTransient::default())
+        Self::render_bodies(body_key, doc, cfg, view_state, &Grid2dTransient::default(), None)
     }
 
     fn render_with_request_context(
-        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, transient: &semio_plugin::TransientView<'_, Self::Transient>, _interaction: &semio_plugin::app::InteractionView<'_>, _cx: &mut semio_plugin::StepContext<'_>,
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel, transient: &semio_plugin::TransientView<'_, Self::Transient>, interaction: &semio_plugin::app::InteractionView<'_>, _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        Self::render_bodies(body_key, doc, cfg, view_state, transient.snapshot).map(Some).map_err(Into::into)
+        Self::render_bodies(body_key, doc, cfg, view_state, transient.snapshot, interaction.state.selection.get(cells::DOMAIN)).map(Some).map_err(Into::into)
     }
 
     fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
@@ -941,12 +1131,16 @@ impl ArtifactEditor for Grid2dEditor {
 }
 
 impl Grid2dEditor {
-    fn render_bodies(body_key: &str, doc: &ArtifactView<'_, Grid2dSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &ViewModel, transient: &Grid2dTransient) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    fn render_bodies(body_key: &str, doc: &ArtifactView<'_, Grid2dSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &ViewModel, transient: &Grid2dTransient, selection: Option<&protocol::DomainSelection>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let config = window::config_from_view(cfg);
+        let revision = doc.render_operation_ref().map(|operation| operation.canonical_base_revision);
+        let ids = selection.map_or(&[][..], |selection| selection.ids.as_slice());
+        let selected = || cells::selected_cells(doc.snapshot, ids).into_iter().collect();
         match body_key {
             artifact_panel::WFC_GRID2D_BODY_ARTIFACT => artifact_panel::render(doc.snapshot, view_state).map(semio_plugin::built_to_component_tree),
-            grid::BODY_KEY => grid::render(doc.snapshot, &config, grid2d_active_utility(view_state), view_state.locale).map(semio_plugin::built_to_component_tree),
-            preview::BODY_KEY => preview::render(doc.snapshot, &config, &transient.payload_json, doc.original_tool_run(), doc.render_operation_ref().map(|operation| operation.canonical_base_revision), view_state.locale).map(semio_plugin::built_to_component_tree),
+            inspection_panel::BODY_KEY => inspection_panel::render(doc.snapshot, view_state, ids, preview::paint_commit(doc.snapshot, &transient.payload_json, doc.original_tool_run(), revision).as_ref()).map(semio_plugin::built_to_component_tree),
+            grid::BODY_KEY => grid::render(doc.snapshot, &config, grid2d_active_utility(view_state), selected(), view_state.locale).map(semio_plugin::built_to_component_tree),
+            preview::BODY_KEY => preview::render(doc.snapshot, &config, &transient.payload_json, doc.original_tool_run(), revision, selected(), view_state.locale).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }
@@ -978,8 +1172,31 @@ pub fn create_grid2d_editor() -> semio_plugin::AppDefinition {
         builder = builder.utility(utility);
     }
     builder = grid::commands().into_iter().fold(builder, |builder, command| builder.command(command));
+    builder = builder.keybinding("1", "pin-candidate-1");
+    builder = builder.keybinding("2", "pin-candidate-2");
+    builder = builder.keybinding("3", "pin-candidate-3");
+    builder = builder.keybinding("4", "pin-candidate-4");
+    builder = builder.keybinding("5", "pin-candidate-5");
+    builder = builder.keybinding("6", "pin-candidate-6");
+    builder = builder.keybinding("7", "pin-candidate-7");
+    builder = builder.keybinding("8", "pin-candidate-8");
+    builder = builder.keybinding("9", "pin-candidate-9");
+    builder = builder.keybinding("arrowleft", "select-left");
+    builder = builder.keybinding("arrowright", "select-right");
+    builder = builder.keybinding("arrowup", "select-up");
+    builder = builder.keybinding("arrowdown", "select-down");
+    builder = builder.keybinding("shift+arrowleft", "extend-left");
+    builder = builder.keybinding("shift+arrowright", "extend-right");
+    builder = builder.keybinding("shift+arrowup", "extend-up");
+    builder = builder.keybinding("shift+arrowdown", "extend-down");
+    builder = builder.keybinding("mod+a", "select-all-cells");
+    builder = builder.keybinding("shift+u,delete,backspace", "release-cells");
+    builder = builder.keybinding("shift+enter", "collapse-selected");
+    builder = builder.keybinding("shift+k", "keep-preview");
+    builder = builder.keybinding("shift+m", "toggle-mask-cells");
     builder
         .panel_tab_def(artifact_panel::definition())
+        .panel_tab_def(inspection_panel::definition())
         .interaction(artifact_panel::interaction())
         .window_kind_utilities(grid::WINDOW_KIND_ID, vec![grid::UTILITY_SELECT.into(), grid::UTILITY_PIN.into(), grid::UTILITY_MASK.into()])
         .action_destructive("delete-tile")
@@ -997,11 +1214,12 @@ pub fn create_grid2d_editor() -> semio_plugin::AppDefinition {
         .action_describe("change-rule", semio_ui_locale::LocalizedLabel::native("Edits one existing adjacency rule: moves it to another direction and/or allows or forbids the pair; the rule id and tile pair stay.", "Bearbeitet eine bestehende Nachbarschaftsregel: legt sie auf eine andere Richtung und/oder erlaubt bzw. verbietet das Paar; Regel-Id und Kachelpaar bleiben."))
         .action_describe("create-rule", semio_ui_locale::LocalizedLabel::native("Allows or forbids tile B next to tile A in one direction; pairs without a rule are forbidden, so the rules are the complete whitelist.", "Erlaubt oder verbietet Kachel B in einer Richtung neben Kachel A; Paare ohne Regel sind verboten, die Regeln bilden also die vollständige Positivliste."))
         .action_describe("delete-rule", semio_ui_locale::LocalizedLabel::native("Removes one adjacency rule by id; the tile pair falls back to forbidden in that direction.", "Entfernt eine Nachbarschaftsregel anhand ihrer Id; das Kachelpaar gilt in dieser Richtung wieder als verboten."))
-        .action_describe("pin-cell", semio_ui_locale::LocalizedLabel::native("Fixes the cell at column x, row y to the given tile before solving; the solve must keep it.", "Legt die Zelle in Spalte x, Zeile y vor dem Lösen auf die angegebene Kachel fest; der Löser muss sie beibehalten."))
-        .action_describe("unpin-cell", semio_ui_locale::LocalizedLabel::native("Releases the pin on the cell at column x, row y so the solve chooses its tile again.", "Löst die Anheftung der Zelle in Spalte x, Zeile y, sodass der Löser deren Kachel wieder selbst wählt."))
+        .action_describe("pin-cell", semio_ui_locale::LocalizedLabel::native("Pins the cell at column x, row y to the given tile before solving; the solve must keep it.", "Heftet die Zelle in Spalte x, Zeile y vor dem Lösen an die angegebene Kachel an; der Löser muss sie beibehalten."))
+        .action_describe("unpin-cell", semio_ui_locale::LocalizedLabel::native("Releases the pin on the cell at column x, row y so the solve chooses its tile again.", "Gibt die Anheftung der Zelle in Spalte x, Zeile y frei, sodass der Löser deren Kachel wieder selbst wählt."))
         .action_describe("mask-cell", semio_ui_locale::LocalizedLabel::native("Cuts the cell at column x, row y out of the problem: it gets no tile, and any pin it held is removed.", "Nimmt die Zelle in Spalte x, Zeile y aus dem Problem heraus: Sie erhält keine Kachel, eine vorhandene Anheftung wird entfernt."))
         .action_describe("unmask-cell", semio_ui_locale::LocalizedLabel::native("Puts the masked cell at column x, row y back into the problem so the solve fills it again.", "Nimmt die ausgeblendete Zelle in Spalte x, Zeile y wieder ins Problem auf, sodass der Löser sie wieder füllt."))
-        .action_describe("pick-cell", semio_ui_locale::LocalizedLabel::native("Applies the grid window's armed utility to the cell at column x, row y: Pin fixes the armed tile there, Mask cuts the cell out, Select changes nothing.", "Wendet das gewählte Hilfsmittel des Rasterfensters auf die Zelle in Spalte x, Zeile y an: Anheften setzt dort die gewählte Kachel fest, Ausblenden nimmt die Zelle heraus, Auswählen ändert nichts."))
+        .action_describe("assign-cells", semio_ui_locale::LocalizedLabel::native("Sets the cell at column x, row y: pinned to one tile, restricted to a comma-separated candidate list, or left open when both are empty.", "Legt die Zelle in Spalte x, Zeile y fest: auf eine Kachel angeheftet, auf eine kommagetrennte Kandidatenliste eingeschränkt oder offen, wenn beides leer ist."))
+        .action_describe("pick-cell", semio_ui_locale::LocalizedLabel::native("Applies the grid window's armed utility to the cell at column x, row y: Pin fixes the armed tile there, Mask cuts the cell out, Select changes nothing.", "Wendet das gewählte Hilfsmittel des Rasterfensters auf die Zelle in Spalte x, Zeile y an: Anheften heftet dort die gewählte Kachel an, Ausblenden nimmt die Zelle heraus, Auswählen ändert nichts."))
         .action_describe("set-active-tile", semio_ui_locale::LocalizedLabel::native("Arms the tile the grid window's Pin utility places; only this window's state changes, not the document.", "Wählt die Kachel, die das Hilfsmittel Anheften im Rasterfenster setzt; nur der Zustand dieses Fensters ändert sich, nicht das Dokument."))
         .action_describe("set-grid-visible", semio_ui_locale::LocalizedLabel::native("Shows or hides the cell grid lines in the grid window; a view setting that leaves the document unchanged.", "Blendet die Rasterlinien im Rasterfenster ein oder aus; eine Ansichtseinstellung, die das Dokument nicht ändert."))
         .action_describe("set-grid-snap-enabled", semio_ui_locale::LocalizedLabel::native("Turns snapping to the grid on or off for pointer gestures in the grid window; the document is not changed.", "Schaltet das Fangen am Raster für Zeigergesten im Rasterfenster ein oder aus; das Dokument ändert sich nicht."))
@@ -1009,6 +1227,30 @@ pub fn create_grid2d_editor() -> semio_plugin::AppDefinition {
         .action_describe("solve", semio_ui_locale::LocalizedLabel::native("Starts the fill tool run that tiles the grid from its tiles, rules, pins and masks; the tiling is shown as a preview and does not change the document.", "Startet den Füll-Werkzeuglauf, der das Raster aus Kacheln, Regeln, Anheftungen und Ausblendungen kachelt; die Kachelung wird als Vorschau gezeigt und ändert das Dokument nicht."))
         .action_describe("commit-fill", semio_ui_locale::LocalizedLabel::native("Keeps a finished fill run's tiling in app transient state so the preview remains visible.", "Behält die Kachelung eines fertigen Füll-Laufs im temporären App-Zustand, damit die Vorschau sichtbar bleibt."))
         .action_describe("setActiveExample", semio_ui_locale::LocalizedLabel::native("Replaces the whole document (grid, tiles, rules, pins and seed) with one of the plugin's bundled 2D grid examples, by example id, as one undoable step.", "Ersetzt das gesamte Dokument (Raster, Kacheln, Regeln, Anheftungen und Startwert) durch eines der mitgelieferten 2D-Raster-Beispiele, anhand der Beispiel-Id, als ein rückgängig machbarer Schritt."))
+        .action_describe("pin-cells", semio_ui_locale::LocalizedLabel::native("Collapses every selected cell to the given tile.", "Kollabiert jede ausgewählte Zelle auf die angegebene Kachel."))
+        .action_describe("restrict-cells", semio_ui_locale::LocalizedLabel::native("Toggles one tile as a candidate of the selected cells, so the solve may only choose among the remaining ones.", "Schaltet eine Kachel als Kandidaten der ausgewählten Zellen um, sodass der Löser nur unter den verbleibenden wählt."))
+        .action_describe("release-cells", semio_ui_locale::LocalizedLabel::native("Removes pins and candidate restrictions from the selected cells.", "Entfernt Anheftungen und Kandidateneinschränkungen der ausgewählten Zellen."))
+        .action_describe("keep-preview", semio_ui_locale::LocalizedLabel::native("Pins the tiles the preview shows, on the selected cells or on the whole grid.", "Heftet die in der Vorschau gezeigten Kacheln an, auf den ausgewählten Zellen oder im ganzen Raster."))
+        .action_describe("collapse-selected", semio_ui_locale::LocalizedLabel::native("Runs the solver for the selected cells only; the rest stays open.", "Löst nur die ausgewählten Zellen; der Rest bleibt offen."))
+        .action_describe("toggle-mask-cells", semio_ui_locale::LocalizedLabel::native("Cuts the selected cells out of the problem, or puts them back.", "Nimmt die ausgewählten Zellen aus dem Problem heraus oder wieder hinein."))
+        .action_describe("select-all-cells", semio_ui_locale::LocalizedLabel::native("Selects every cell of the grid.", "Wählt jede Zelle des Rasters aus."))
+        .action_describe("pin-candidate-1", semio_ui_locale::LocalizedLabel::native("Pins candidate 1 of the cursor cell on the selection.", "Heftet Kandidat 1 der Cursorzelle auf der Auswahl an."))
+        .action_describe("pin-candidate-2", semio_ui_locale::LocalizedLabel::native("Pins candidate 2 of the cursor cell on the selection.", "Heftet Kandidat 2 der Cursorzelle auf der Auswahl an."))
+        .action_describe("pin-candidate-3", semio_ui_locale::LocalizedLabel::native("Pins candidate 3 of the cursor cell on the selection.", "Heftet Kandidat 3 der Cursorzelle auf der Auswahl an."))
+        .action_describe("pin-candidate-4", semio_ui_locale::LocalizedLabel::native("Pins candidate 4 of the cursor cell on the selection.", "Heftet Kandidat 4 der Cursorzelle auf der Auswahl an."))
+        .action_describe("pin-candidate-5", semio_ui_locale::LocalizedLabel::native("Pins candidate 5 of the cursor cell on the selection.", "Heftet Kandidat 5 der Cursorzelle auf der Auswahl an."))
+        .action_describe("pin-candidate-6", semio_ui_locale::LocalizedLabel::native("Pins candidate 6 of the cursor cell on the selection.", "Heftet Kandidat 6 der Cursorzelle auf der Auswahl an."))
+        .action_describe("pin-candidate-7", semio_ui_locale::LocalizedLabel::native("Pins candidate 7 of the cursor cell on the selection.", "Heftet Kandidat 7 der Cursorzelle auf der Auswahl an."))
+        .action_describe("pin-candidate-8", semio_ui_locale::LocalizedLabel::native("Pins candidate 8 of the cursor cell on the selection.", "Heftet Kandidat 8 der Cursorzelle auf der Auswahl an."))
+        .action_describe("pin-candidate-9", semio_ui_locale::LocalizedLabel::native("Pins candidate 9 of the cursor cell on the selection.", "Heftet Kandidat 9 der Cursorzelle auf der Auswahl an."))
+        .action_describe("select-left", semio_ui_locale::LocalizedLabel::native("Selects the neighbouring cell left.", "Wählt die Nachbarzelle links."))
+        .action_describe("extend-left", semio_ui_locale::LocalizedLabel::native("Adds the neighbouring cell left to the selection.", "Nimmt die Nachbarzelle links zur Auswahl hinzu."))
+        .action_describe("select-right", semio_ui_locale::LocalizedLabel::native("Selects the neighbouring cell right.", "Wählt die Nachbarzelle rechts."))
+        .action_describe("extend-right", semio_ui_locale::LocalizedLabel::native("Adds the neighbouring cell right to the selection.", "Nimmt die Nachbarzelle rechts zur Auswahl hinzu."))
+        .action_describe("select-up", semio_ui_locale::LocalizedLabel::native("Selects the neighbouring cell up.", "Wählt die Nachbarzelle oben."))
+        .action_describe("extend-up", semio_ui_locale::LocalizedLabel::native("Adds the neighbouring cell up to the selection.", "Nimmt die Nachbarzelle oben zur Auswahl hinzu."))
+        .action_describe("select-down", semio_ui_locale::LocalizedLabel::native("Selects the neighbouring cell down.", "Wählt die Nachbarzelle unten."))
+        .action_describe("extend-down", semio_ui_locale::LocalizedLabel::native("Adds the neighbouring cell down to the selection.", "Nimmt die Nachbarzelle unten zur Auswahl hinzu."))
         .action_audience("set-camera", semio_plugin::CapabilityAudience::Chrome)
         .build_definition()
 }

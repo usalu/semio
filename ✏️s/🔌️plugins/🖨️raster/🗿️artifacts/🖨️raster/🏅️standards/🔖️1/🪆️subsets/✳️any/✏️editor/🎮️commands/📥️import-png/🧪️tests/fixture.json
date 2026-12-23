@@ -1,6 +1,6 @@
 {
   "picker": {
-    "accept": "image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.gif",
+    "accept": "image/png,image/jpeg,image/gif,image/bmp,image/tiff,image/webp,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff,.webp",
     "readAs": "dataUrl",
     "importAction": "importPngFile",
     "maxFileBytes": 16777216
@@ -27,8 +27,23 @@
       "offset": 22
     },
     {
-      "name": "reject-wrong-carrier",
+      "name": "bmp-data-url",
+      "payload": "data:image/bmp;base64,Qk02AAAA",
+      "offset": 22
+    },
+    {
+      "name": "tiff-data-url",
+      "payload": "data:image/tiff;base64,SUkqAAgAAAA=",
+      "offset": 23
+    },
+    {
+      "name": "webp-data-url",
       "payload": "data:image/webp;base64,UklGRg==",
+      "offset": 23
+    },
+    {
+      "name": "reject-wrong-carrier",
+      "payload": "data:image/svg+xml;base64,PHN2Zz4=",
       "offset": null
     },
     {

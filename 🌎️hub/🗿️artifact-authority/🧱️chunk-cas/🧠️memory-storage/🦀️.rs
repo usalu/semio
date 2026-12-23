@@ -12,6 +12,7 @@ pub struct MemoryArtifactChunkCasStorage {
 struct MemoryArtifactCasState {
     pub(super) coordinator_id: Option<[u8; 32]>,
     physical_epochs: HashMap<ArtifactHash, u64>,
+    blob_bytes: HashMap<ArtifactHash, u64>,
     pub(super) objects: HashMap<(ArtifactHash, ArtifactCasObjectKind, ArtifactHash), Vec<u8>>,
 }
 
@@ -54,6 +55,7 @@ impl ArtifactChunkCasStorage for MemoryArtifactChunkCasStorage {
 
     async fn put_if_absent(&self, key: &ArtifactCasObjectKey, bytes: &[u8], context: &OperationContext<'_>) -> Result<ArtifactCasPutOutcome, AuthorityError> {
         context.checkpoint()?;
+        refuse_unmetered_blob(key)?;
         validate_object(key, bytes)?;
         let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         match state.objects.get(&Self::map_key(key)?) {
@@ -86,5 +88,38 @@ impl ArtifactChunkCasStorage for MemoryArtifactChunkCasStorage {
         }
         let removed = state.objects.remove(&Self::map_key(key)?).is_some();
         Ok(if removed { ArtifactCasDeleteOutcome::Deleted } else { ArtifactCasDeleteOutcome::Missing })
+    }
+}
+
+impl ArtifactBlobCasStorage for MemoryArtifactChunkCasStorage {
+    async fn put_blob_within_quota(&self, key: &ArtifactCasObjectKey, bytes: &[u8], quota_bytes: u64, context: &OperationContext<'_>) -> Result<ArtifactCasBlobPutOutcome, AuthorityError> {
+        context.checkpoint()?;
+        require_blob_key(key)?;
+        validate_object(key, bytes)?;
+        let (space, map_key) = (space_digest(&key.space_id)?, Self::map_key(key)?);
+        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(existing) = state.objects.get(&map_key) {
+            return if existing == bytes { Ok(ArtifactCasBlobPutOutcome::AlreadyPresent) } else { Err(AuthorityError::Store("artifact CAS immutable key collision".into())) };
+        }
+        let used = state.blob_bytes.get(&space).copied().unwrap_or(0).saturating_add(bytes.len() as u64);
+        if used > quota_bytes {
+            return Ok(ArtifactCasBlobPutOutcome::OverQuota);
+        }
+        state.objects.insert(map_key, bytes.to_vec());
+        state.blob_bytes.insert(space, used);
+        Ok(ArtifactCasBlobPutOutcome::Inserted)
+    }
+
+    async fn blob_present(&self, key: &ArtifactCasObjectKey, context: &OperationContext<'_>) -> Result<bool, AuthorityError> {
+        context.checkpoint()?;
+        require_blob_key(key)?;
+        let map_key = Self::map_key(key)?;
+        Ok(self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).objects.contains_key(&map_key))
+    }
+
+    async fn blob_usage_bytes(&self, space_id: &str, context: &OperationContext<'_>) -> Result<u64, AuthorityError> {
+        context.checkpoint()?;
+        let space = space_digest(space_id)?;
+        Ok(self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).blob_bytes.get(&space).copied().unwrap_or(0))
     }
 }

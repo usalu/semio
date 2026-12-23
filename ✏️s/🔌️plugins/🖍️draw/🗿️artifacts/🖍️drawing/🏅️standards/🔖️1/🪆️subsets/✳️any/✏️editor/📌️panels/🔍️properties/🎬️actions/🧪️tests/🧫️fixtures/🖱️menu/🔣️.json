@@ -1,0 +1,560 @@
+{
+  "cases": [
+    {
+      "name": "nothing selected",
+      "selection": {
+        "count": 0,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 0,
+        "arrangeable": true,
+        "geometric": true,
+        "paths": false
+      },
+      "owns": true,
+      "expected": [
+        [
+          "copyAsSvg",
+          "copyAsPng",
+          "paste",
+          "pasteInPlace"
+        ],
+        [
+          "invertSelection",
+          "unlockAll",
+          "showAll"
+        ]
+      ]
+    },
+    {
+      "name": "one selected shape",
+      "selection": {
+        "count": 1,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": true,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 1,
+        "arrangeable": true,
+        "geometric": true,
+        "paths": false
+      },
+      "owns": true,
+      "expected": [
+        [
+          "copy",
+          "cut",
+          "copyAsSvg",
+          "copyAsPng",
+          "paste",
+          "pasteInPlace",
+          "pasteInFront",
+          "pasteBehind"
+        ],
+        [
+          "duplicate",
+          "delete"
+        ],
+        [
+          "group",
+          "toPath",
+          "joinPaths"
+        ],
+        [
+          "bringToFront",
+          "bringForward",
+          "sendBackward",
+          "sendToBack"
+        ],
+        [
+          "flipHorizontal",
+          "flipVertical",
+          "rotateLeft90",
+          "rotateRight90"
+        ],
+        [
+          "lock",
+          "hide"
+        ],
+        [
+          "invertSelection",
+          "unlockAll",
+          "showAll"
+        ]
+      ]
+    },
+    {
+      "name": "layer under the pointer outside the selection",
+      "selection": {
+        "count": 1,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 1,
+        "arrangeable": true,
+        "geometric": true,
+        "paths": true
+      },
+      "owns": false,
+      "expected": [
+        [
+          "paste",
+          "pasteInPlace"
+        ],
+        [
+          "duplicate",
+          "delete"
+        ],
+        [
+          "group",
+          "joinPaths",
+          "releaseCompound"
+        ],
+        [
+          "bringToFront",
+          "bringForward",
+          "sendBackward",
+          "sendToBack"
+        ],
+        [
+          "flipHorizontal",
+          "flipVertical",
+          "rotateLeft90",
+          "rotateRight90"
+        ],
+        [
+          "lock",
+          "hide"
+        ],
+        [
+          "invertSelection",
+          "unlockAll",
+          "showAll"
+        ]
+      ]
+    },
+    {
+      "name": "locked layer",
+      "selection": {
+        "count": 1,
+        "locked": true,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 1,
+        "arrangeable": false,
+        "geometric": true,
+        "paths": false
+      },
+      "owns": true,
+      "expected": [
+        [
+          "copy",
+          "copyAsSvg",
+          "copyAsPng",
+          "paste",
+          "pasteInPlace",
+          "pasteInFront",
+          "pasteBehind"
+        ],
+        [
+          "invertSelection",
+          "unlockAll",
+          "showAll"
+        ]
+      ]
+    },
+    {
+      "name": "three paths",
+      "selection": {
+        "count": 3,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 3,
+        "arrangeable": true,
+        "geometric": true,
+        "paths": true
+      },
+      "owns": true,
+      "expected": [
+        [
+          "copy",
+          "cut",
+          "copyAsSvg",
+          "copyAsPng",
+          "paste",
+          "pasteInPlace",
+          "pasteInFront",
+          "pasteBehind"
+        ],
+        [
+          "duplicate",
+          "delete"
+        ],
+        [
+          "group",
+          "joinPaths",
+          "combinePaths",
+          "releaseCompound"
+        ],
+        [
+          "bringToFront",
+          "bringForward",
+          "sendBackward",
+          "sendToBack"
+        ],
+        [
+          "flipHorizontal",
+          "flipVertical",
+          "rotateLeft90",
+          "rotateRight90"
+        ],
+        [
+          "alignLeft",
+          "alignCenter",
+          "alignRight",
+          "alignTop",
+          "alignMiddle",
+          "alignBottom",
+          "distributeHorizontal",
+          "distributeVertical"
+        ],
+        [
+          "lock",
+          "hide"
+        ],
+        [
+          "invertSelection",
+          "unlockAll",
+          "showAll"
+        ]
+      ]
+    },
+    {
+      "name": "two layers of different parents",
+      "selection": {
+        "count": 2,
+        "locked": false,
+        "sameParent": false,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": true,
+        "geometric": false,
+        "paths": false
+      },
+      "owns": true,
+      "expected": [
+        [
+          "copy",
+          "cut",
+          "copyAsSvg",
+          "copyAsPng",
+          "paste",
+          "pasteInPlace",
+          "pasteInFront",
+          "pasteBehind"
+        ],
+        [
+          "flipHorizontal",
+          "flipVertical",
+          "rotateLeft90",
+          "rotateRight90"
+        ],
+        [
+          "alignLeft",
+          "alignCenter",
+          "alignRight",
+          "alignTop",
+          "alignMiddle",
+          "alignBottom"
+        ],
+        [
+          "lock",
+          "hide"
+        ],
+        [
+          "invertSelection",
+          "unlockAll",
+          "showAll"
+        ]
+      ]
+    },
+    {
+      "name": "a text and a path offer attach",
+      "selection": {
+        "count": 2,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": true,
+        "geometric": false,
+        "paths": false,
+        "attachable": true
+      },
+      "owns": true,
+      "expected": [
+        [
+          "copy",
+          "cut",
+          "copyAsSvg",
+          "copyAsPng",
+          "paste",
+          "pasteInPlace",
+          "pasteInFront",
+          "pasteBehind"
+        ],
+        [
+          "duplicate",
+          "delete"
+        ],
+        [
+          "group",
+          "attachTextToPath"
+        ],
+        [
+          "bringToFront",
+          "bringForward",
+          "sendBackward",
+          "sendToBack"
+        ],
+        [
+          "flipHorizontal",
+          "flipVertical",
+          "rotateLeft90",
+          "rotateRight90"
+        ],
+        [
+          "alignLeft",
+          "alignCenter",
+          "alignRight",
+          "alignTop",
+          "alignMiddle",
+          "alignBottom"
+        ],
+        [
+          "lock",
+          "hide"
+        ],
+        [
+          "invertSelection",
+          "unlockAll",
+          "showAll"
+        ]
+      ]
+    },
+    {
+      "name": "texts on a path offer detach",
+      "selection": {
+        "count": 2,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 2,
+        "arrangeable": true,
+        "geometric": false,
+        "paths": false,
+        "detachable": true
+      },
+      "owns": true,
+      "expected": [
+        [
+          "copy",
+          "cut",
+          "copyAsSvg",
+          "copyAsPng",
+          "paste",
+          "pasteInPlace",
+          "pasteInFront",
+          "pasteBehind"
+        ],
+        [
+          "duplicate",
+          "delete"
+        ],
+        [
+          "group",
+          "detachTextFromPath"
+        ],
+        [
+          "bringToFront",
+          "bringForward",
+          "sendBackward",
+          "sendToBack"
+        ],
+        [
+          "flipHorizontal",
+          "flipVertical",
+          "rotateLeft90",
+          "rotateRight90"
+        ],
+        [
+          "alignLeft",
+          "alignCenter",
+          "alignRight",
+          "alignTop",
+          "alignMiddle",
+          "alignBottom"
+        ],
+        [
+          "lock",
+          "hide"
+        ],
+        [
+          "invertSelection",
+          "unlockAll",
+          "showAll"
+        ]
+      ]
+    },
+    {
+      "name": "two siblings offer a clipping mask, a masked one its release",
+      "selection": {
+        "count": 3,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 3,
+        "arrangeable": true,
+        "geometric": true,
+        "paths": true,
+        "maskable": true,
+        "masked": true
+      },
+      "owns": true,
+      "expected": [
+        [
+          "copy",
+          "cut",
+          "copyAsSvg",
+          "copyAsPng",
+          "paste",
+          "pasteInPlace",
+          "pasteInFront",
+          "pasteBehind"
+        ],
+        [
+          "duplicate",
+          "delete"
+        ],
+        [
+          "group",
+          "makeClippingMask",
+          "releaseClippingMask",
+          "joinPaths",
+          "combinePaths",
+          "releaseCompound"
+        ],
+        [
+          "bringToFront",
+          "bringForward",
+          "sendBackward",
+          "sendToBack"
+        ],
+        [
+          "flipHorizontal",
+          "flipVertical",
+          "rotateLeft90",
+          "rotateRight90"
+        ],
+        [
+          "alignLeft",
+          "alignCenter",
+          "alignRight",
+          "alignTop",
+          "alignMiddle",
+          "alignBottom",
+          "distributeHorizontal",
+          "distributeVertical"
+        ],
+        [
+          "lock",
+          "hide"
+        ],
+        [
+          "invertSelection",
+          "unlockAll",
+          "showAll"
+        ]
+      ]
+    },
+    {
+      "name": "one selected image offers a replacement",
+      "selection": {
+        "count": 1,
+        "locked": false,
+        "sameParent": true,
+        "convertibleShapes": false,
+        "ungroupableGroups": false,
+        "complete": true,
+        "arrangementCount": 1,
+        "arrangeable": true,
+        "geometric": false,
+        "paths": false,
+        "replaceableImage": true
+      },
+      "owns": true,
+      "expected": [
+        [
+          "copy",
+          "cut",
+          "copyAsSvg",
+          "copyAsPng",
+          "paste",
+          "pasteInPlace",
+          "pasteInFront",
+          "pasteBehind"
+        ],
+        [
+          "replaceImage"
+        ],
+        [
+          "duplicate",
+          "delete"
+        ],
+        [
+          "group"
+        ],
+        [
+          "bringToFront",
+          "bringForward",
+          "sendBackward",
+          "sendToBack"
+        ],
+        [
+          "flipHorizontal",
+          "flipVertical",
+          "rotateLeft90",
+          "rotateRight90"
+        ],
+        [
+          "lock",
+          "hide"
+        ],
+        [
+          "invertSelection",
+          "unlockAll",
+          "showAll"
+        ]
+      ]
+    }
+  ]
+}

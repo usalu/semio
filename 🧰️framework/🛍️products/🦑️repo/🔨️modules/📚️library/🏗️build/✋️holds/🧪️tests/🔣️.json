@@ -11,6 +11,11 @@
   "duplicate": "{\"version\":1,\"holds\":{\"self-reinstall\":{\"reason\":\"daemon-freeze\",\"released\":[\"g1-m05\",\"g1-m05\"]}}}",
   "extraKey": "{\"version\":1,\"holds\":{\"self-reinstall\":{\"reason\":\"daemon-freeze\",\"released\":[],\"until\":\"never\"}}}",
   "badReason": "{\"version\":1,\"holds\":{\"self-reinstall\":{\"reason\":\"mood\",\"released\":[]}}}",
+  "cutEmpty": "",
+  "cutBrace": "{",
+  "cutInName": "{\"version\":1,\"holds\":{\"self-reinstall\":{\"reason\":\"daemon-freeze\",\"released\":[]},\"fleet-host\":{\"reason\":\"grant\",\"released\":[]},\"worker",
+  "cutInReleased": "{\"version\":1,\"holds\":{\"self-reinstall\":{\"reason\":\"daemon-freeze\",\"released\":[]},\"fleet-host\":{\"reason\":\"grant\",\"released\":[]},\"worker-status\":{\"reason\":\"grant\",\"released\":[]},\"native\":{\"reason\":\"grant\",\"released\":[\"g1-m0",
+  "cutLastBrace": "{\"version\":1,\"holds\":{\"self-reinstall\":{\"reason\":\"daemon-freeze\",\"released\":[]},\"fleet-host\":{\"reason\":\"grant\",\"released\":[]},\"worker-status\":{\"reason\":\"grant\",\"released\":[]},\"native\":{\"reason\":\"grant\",\"released\":[]}}",
   "array": "[]"
  },
  "machines": {
@@ -298,7 +303,7 @@
    }
   },
   {
-   "name": "a readiness stage without an entry is free",
+   "name": "a stage without an entry is not declared to the shared verdict; readiness holds it",
    "hold": "fleet-host",
    "explicit": false,
    "machine": "m05",
@@ -307,8 +312,17 @@
     "held": false,
     "code": "not-declared"
    }
-  }
+  },
+  {"name":"a half-written file (cutEmpty) holds self-reinstall","hold":"self-reinstall","explicit":false,"machine":"m05","file":"cutEmpty","expected":{"held":true,"code":"file-invalid"}},
+  {"name":"a half-written file (cutBrace) holds self-reinstall","hold":"self-reinstall","explicit":false,"machine":"m05","file":"cutBrace","expected":{"held":true,"code":"file-invalid"}},
+  {"name":"a half-written file (cutInName) holds self-reinstall","hold":"self-reinstall","explicit":false,"machine":"m05","file":"cutInName","expected":{"held":true,"code":"file-invalid"}},
+  {"name":"a half-written file (cutInReleased) holds self-reinstall","hold":"self-reinstall","explicit":false,"machine":"m05","file":"cutInReleased","expected":{"held":true,"code":"file-invalid"}},
+  {"name":"a half-written file (cutLastBrace) holds self-reinstall","hold":"self-reinstall","explicit":false,"machine":"m05","file":"cutLastBrace","expected":{"held":true,"code":"file-invalid"}},
+  {"name":"a half-written file (cutLastBrace) holds fleet-host","hold":"fleet-host","explicit":false,"machine":"m05","file":"cutLastBrace","expected":{"held":true,"code":"file-invalid"}},
+  {"name":"a half-written file (cutLastBrace) holds worker-status","hold":"worker-status","explicit":false,"machine":"m05","file":"cutLastBrace","expected":{"held":true,"code":"file-invalid"}},
+  {"name":"a half-written file (cutLastBrace) holds native","hold":"native","explicit":false,"machine":"m05","file":"cutLastBrace","expected":{"held":true,"code":"file-invalid"}}
  ],
+ "delivered": {"self-reinstall":{"released":[],"fleet":{"held":true,"code":"held"},"devCheckout":{"held":false,"code":"not-fleet"}},"fleet-host":{"released":[],"fleet":{"held":true,"code":"held"},"devCheckout":{"held":false,"code":"not-fleet"}},"worker-status":{"released":[],"fleet":{"held":true,"code":"held"},"devCheckout":{"held":false,"code":"not-fleet"}},"native":{"released":[],"fleet":{"held":true,"code":"held"},"devCheckout":{"held":false,"code":"not-fleet"}}},
  "brakes": [
   {
    "name": "a held machine sets the opt-out with the marker",

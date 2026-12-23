@@ -316,6 +316,9 @@ pub struct WorldSceneState {
 
     pub mesh_source_urls: HashMap<String, String>,
 
+    /// 🗂️ Mesh id → the token under which the guest asks for its source layers.
+    pub mesh_layer_tokens: HashMap<String, String>,
+
     pub environment: WorldEnvironmentRecord,
 
     pub scene_mesh_digests: HashMap<String, u64>,
@@ -553,6 +556,7 @@ impl WorldSceneState {
             instance_positions: HashMap::new(),
             mesh_pool: RefCountPool::new(),
             mesh_source_urls: HashMap::new(),
+            mesh_layer_tokens: HashMap::new(),
             environment: WorldEnvironmentRecord::default(),
             scene_mesh_digests: HashMap::new(),
             dynamic_blocked_owner: None,

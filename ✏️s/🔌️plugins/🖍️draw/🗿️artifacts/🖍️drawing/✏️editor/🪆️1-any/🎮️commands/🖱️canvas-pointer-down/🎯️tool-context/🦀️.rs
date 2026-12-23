@@ -8,12 +8,12 @@ pub const DRAWING_GESTURE_PREVIEW_POINT_CAPACITY: usize = 256;
 /// 🪢 Bounded lasso polygon retained during incremental document traversal.
 #[derive(Clone, Debug)]
 pub struct LassoPolygon {
-    pub(super) points: [[f64;2];DRAWING_GESTURE_PREVIEW_POINT_CAPACITY],
-    pub(super) len: usize,
+    pub points: [[f64;2];DRAWING_GESTURE_PREVIEW_POINT_CAPACITY],
+    pub len: usize,
 }
 
 impl LassoPolygon {
-    pub(super) fn from_points(points: &UiFixedList<[f64;2],DRAWING_GESTURE_PREVIEW_POINT_CAPACITY>, end: [f64;2]) -> Self {
+    pub fn from_points(points: &UiFixedList<[f64;2],DRAWING_GESTURE_PREVIEW_POINT_CAPACITY>, end: [f64;2]) -> Self {
         let mut polygon=Self { points: [[0.0;2];DRAWING_GESTURE_PREVIEW_POINT_CAPACITY],len: points.len() };
         for (index,point) in points.iter().enumerate() { polygon.points[index]=*point; }
         if polygon.len==0 || polygon.points[polygon.len-1]!=end {
@@ -23,7 +23,7 @@ impl LassoPolygon {
         }
         polygon
     }
-    pub(super) fn as_slice(&self) -> &[[f64;2]] { &self.points[..self.len] }
+    pub fn as_slice(&self) -> &[[f64;2]] { &self.points[..self.len] }
 }
 
 pub(super) fn append_lasso_point(context: &mut DrawingToolContext, point: [f64;2], spacing: f64) {
@@ -46,6 +46,8 @@ pub(super) fn append_lasso_point(context: &mut DrawingToolContext, point: [f64;2
 pub enum DrawingGrab {
     Layers { targets: PagedList<PagedUtf8<{usize::MAX}>,{usize::MAX}>, handle: Option<(usize, [f64; 4])> },
     Points { targets: Vec<DrawingPathPointTarget> },
+    Gradient { layer_id: String, source: FillStyle, matrix: [f64; 6], part: GradientPart, tolerance: f64 },
+    TextPath { layer_id: String, baseline: semio_s_artifact_draw_drawing_geometry::handles::text_path::TextPathBaseline },
 }
 
 /// 🎛️ The canvas tool's context — one flat record (XState convention: context is machine-global, never per-state):
@@ -54,16 +56,22 @@ pub enum DrawingGrab {
 pub struct DrawingToolContext {
     pub method: String,
     pub(super) lasso_spacing: f64,
-    pub(super) merge: String,
+    pub merge: String,
     pub utility: String,
     pub start: [f64; 2],
     pub cursor: [f64; 2],
     pub points: UiFixedList<[f64; 2], DRAWING_GESTURE_PREVIEW_POINT_CAPACITY>,
     pub points_overflowed: bool,
-    pub(super) active: bool,
+    pub handles: UiFixedList<[[f64; 2]; 2], DRAWING_GESTURE_PREVIEW_POINT_CAPACITY>,
+    pub pen: DrawingPenDraft,
+    pub active: bool,
     pub grab: Option<DrawingGrab>,
-    pub(super) constrained: bool,
-    pub(super) centered: bool,
+    pub constrained: bool,
+    pub centered: bool,
+    pub skewed: bool,
+    pub sketch: Option<StrokeFitter>,
+    pub brush: Option<BrushStroke>,
+    pub crop: Option<DrawingCropDraft>,
 }
 
 pub(super) fn tool_context_from_input(_input: ()) -> DrawingToolContext {
@@ -138,9 +146,22 @@ pub fn point_selection_effect_from_targets(targets:String)->Effect {
     ]))
 }
 
+/// ⚙️ Holds the panel settings `ids` in the `"options"` domain, the framework's ephemeral per-user store.
+pub fn option_selection_effect(ids:&[String])->Effect {
+    let targets=ids.iter().map(|id|semio_framework_value::DslValue::object([("granularity".into(),semio_framework_value::DslValue::String(DRAWING_OPTION_GRANULARITY.into())),("id".into(),semio_framework_value::DslValue::String(id.clone()))])).collect::<Vec<_>>();
+    request_interaction_action(semio_framework::INTERACTION_SELECT_ACTION_ID,semio_framework_value::DslValue::object([
+        ("domainId".into(),semio_framework_value::DslValue::String(DRAWING_OPTION_DOMAIN.into())),
+        ("targets".into(),semio_framework_value::DslValue::String(semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(targets)))),
+        ("merge".into(),semio_framework_value::DslValue::String("replace".into())),
+        ("method".into(),semio_framework_value::DslValue::String("pick".into())),
+    ]))
+}
+
 pub const DRAWING_MARQUEE_THRESHOLD_PX: f64 = 4.0;
 
 pub const DRAWING_PICK_TOLERANCE_PX: f64 = 8.0;
+/// 👆️ The pick radius under a finger, half of a 44 px touch target.
+pub const DRAWING_TOUCH_PICK_TOLERANCE_PX: f64 = 22.0;
 
 pub fn shape_preview_segments(utility: &str, start: [f64; 2], end: [f64; 2]) -> UiFixedList<PathSegment, 7> {
     let mut segments = UiFixedList::default();
@@ -153,7 +174,7 @@ pub fn shape_preview_segments(utility: &str, start: [f64; 2], end: [f64; 2]) -> 
     let y = start[1].min(end[1]);
     let width = (end[0] - start[0]).abs();
     let height = (end[1] - start[1]).abs();
-    if utility == "shapeRect" {
+    if utility == "shapeRect" || utility == "text" {
         for segment in [PathSegment::Move { to: [x, y] }, PathSegment::Line { to: [x + width, y] }, PathSegment::Line { to: [x + width, y + height] }, PathSegment::Line { to: [x, y + height] }, PathSegment::Close] {
             let _ = segments.try_push(segment);
         }
@@ -177,25 +198,51 @@ pub fn shape_preview_segments(utility: &str, start: [f64; 2], end: [f64; 2]) -> 
     segments
 }
 
-pub fn draft_preview_segments(utility: &str, points: &UiFixedList<[f64; 2], DRAWING_GESTURE_PREVIEW_POINT_CAPACITY>, cursor: [f64; 2]) -> UiFixedList<PathSegment, { DRAWING_GESTURE_PREVIEW_POINT_CAPACITY + 2 }> {
-
-    let mut segments = UiFixedList::default();
-    if points.is_empty() {
-        return segments;
-    }
-    let _ = segments.try_push(PathSegment::Move { to: points[0] });
-    for point in points.iter().skip(1) {
-        let _ = segments.try_push(PathSegment::Line { to: *point });
-    }
-    let _ = segments.try_push(PathSegment::Line { to: cursor });
-    if utility == "shapePolygon" && points.len() > 1 {
-        let _ = segments.try_push(PathSegment::Close);
-    }
+/// ✍️ The outline of a stroke in flight: its frozen curves followed by the unfitted samples.
+pub fn sketch_preview_segments(stroke: &StrokeFitter) -> Vec<PathSegment> {
+    let Some(start) = stroke.curves().first().map(|curve| curve[0]).or_else(|| stroke.pending().first().copied()) else { return Vec::new() };
+    let mut segments = vec![PathSegment::Move { to: start }];
+    segments.extend(stroke.curves().iter().map(|curve| PathSegment::Cubic { ctrl1: curve[1], ctrl2: curve[2], to: curve[3] }));
+    segments.extend(stroke.pending().iter().map(|point| PathSegment::Line { to: *point }));
     segments
 }
 
+/// 🖌️ The `create-layer` of a brush stroke: an ordinary path filled with the nonzero rule, without a stroke.
+pub(crate) fn brush_layer(doc: &DrawingSnapshot, segments: Vec<PathSegment>, identity: semio_s_artifact_draw_drawing_model::identity::DrawingIdentity) -> DrawingMutation {
+    let mut layer = create_drawing_path_layer(identity, "", segments.into_iter().collect());
+    let attributes = &mut semio_s_artifact_draw_drawing_model::layer_base_mut(&mut layer).attributes;
+    attributes.fill = Some(semio_s_artifact_draw_drawing_model::FillStyle::Solid { color: [0.1, 0.15, 0.2, 1.0] });
+    attributes.fill_rule = semio_s_artifact_draw_drawing_model::fill_rule::FillRule::Nonzero;
+    semio_s_artifact_draw_drawing_structure::create_layer::mutation::create_layer(None, Some(doc.layers.len()), layer)
+}
+
+/// 🌟️ The `create-layer` of a path a tool drew; `filled` paints its interior like the other shapes.
+pub(super) fn path_layer(doc: &DrawingSnapshot, segments: Vec<PathSegment>, filled: bool, identity: semio_s_artifact_draw_drawing_model::identity::DrawingIdentity) -> DrawingMutation {
+    let mut layer = create_drawing_path_layer(identity, "", segments.into_iter().collect());
+    crate::initialize_appearance(&mut layer);
+    if filled {
+        semio_s_artifact_draw_drawing_model::layer_base_mut(&mut layer).attributes.fill = Some(semio_s_artifact_draw_drawing_model::FillStyle::Solid { color: [0.2, 0.7, 0.65, 1.0] });
+    }
+    semio_s_artifact_draw_drawing_structure::create_layer::mutation::create_layer(None, Some(doc.layers.len()), layer)
+}
+
+/// 📐️ The extent of a shape made from the keyboard, in world units.
+pub const DRAWING_DEFAULT_SHAPE_SIZE: [f64; 2] = [128.0, 96.0];
+
+/// ⌨️ The `create-layer` of a shape made without a pointer: what `utility` draws by dragging the default size around
+/// `centre`, `None` for a utility that draws no shape.
+pub fn default_shape_layer(doc: &DrawingSnapshot, utility: &str, centre: [f64; 2], options: GeneratorOptions, identity: semio_s_artifact_draw_drawing_model::identity::DrawingIdentity) -> Option<DrawingMutation> {
+    if !matches!(utility, "shapeRect" | "shapeEllipse" | "shapeLine") && !GENERATOR_UTILITIES.contains(&utility) { return None; }
+    let [width, height] = DRAWING_DEFAULT_SHAPE_SIZE;
+    let height = if utility == "shapeLine" { 0.0 } else { height };
+    shape_drag_layer(doc, utility, [centre[0] - width / 2.0, centre[1] - height / 2.0], [centre[0] + width / 2.0, centre[1] + height / 2.0], options, identity)
+}
+
 /// 🔷️ The `create-layer` a shape drag yields, `None` when the drag is too small to commit.
-pub(super) fn shape_drag_layer(doc: &DrawingSnapshot, utility: &str, start: [f64; 2], end: [f64; 2], identity:semio_s_artifact_draw_drawing_model::identity::DrawingIdentity) -> Option<DrawingMutation> {
+pub(super) fn shape_drag_layer(doc: &DrawingSnapshot, utility: &str, start: [f64; 2], end: [f64; 2], options: GeneratorOptions, identity:semio_s_artifact_draw_drawing_model::identity::DrawingIdentity) -> Option<DrawingMutation> {
+    if let Some(segments) = generator_segments(utility, start, end, options) {
+        return Some(path_layer(doc, segments, !matches!(utility, "shapeArc" | "shapeSpiral"), identity));
+    }
     let x = start[0].min(end[0]);
     let y = start[1].min(end[1]);
     let width = (end[0] - start[0]).abs();
@@ -203,12 +250,12 @@ pub(super) fn shape_drag_layer(doc: &DrawingSnapshot, utility: &str, start: [f64
     if width < 1.0 && height < 1.0 {
         return None;
     }
-    let (name, shape_kind, _geometry) = match utility {
-        "shapeLine" => ("Line", "line", [start[0], start[1], end[0], end[1]]),
-        "shapeEllipse" => ("Ellipse", "ellipse", [x + width / 2.0, y + height / 2.0, width / 2.0, height / 2.0]),
-        _ => ("Rectangle", "rect", [x, y, width, height]),
+    let shape_kind = match utility {
+        "shapeLine" => "line",
+        "shapeEllipse" => "ellipse",
+        _ => "rect",
     };
-    let base=semio_s_artifact_draw_drawing_model::default_layer_base(identity,name);
+    let base=semio_s_artifact_draw_drawing_model::default_layer_base(identity,"");
     let mut layer = DrawingLayerNode::Shape(semio_s_artifact_draw_drawing_model::DrawingShapeBody {
         base,
         shape_kind: shape_kind.into(),
@@ -222,39 +269,17 @@ pub(super) fn shape_drag_layer(doc: &DrawingSnapshot, utility: &str, start: [f64
     Some(semio_s_artifact_draw_drawing_structure::create_layer::mutation::create_layer(None, Some(doc.layers.len()), layer))
 }
 
-/// 🖊️ The `create-layer` a committed pen or polygon draft yields, `None` below two points.
-pub(super) fn draft_layer(doc: &DrawingSnapshot, utility: &str, points: &UiFixedList<[f64; 2], DRAWING_GESTURE_PREVIEW_POINT_CAPACITY>, identity:semio_s_artifact_draw_drawing_model::identity::DrawingIdentity) -> Option<DrawingMutation> {
-    if points.len() < 2 {
-        return None;
-    }
-    let mut layer = if utility == "pen" {
-        create_drawing_path_layer(identity, "Path", points.iter().enumerate().map(|(index, point)| if index == 0 { PathSegment::Move { to: *point } } else { PathSegment::Line { to: *point } }).collect())
-    } else {
-        DrawingLayerNode::Shape(semio_s_artifact_draw_drawing_model::DrawingShapeBody {
-            base: semio_s_artifact_draw_drawing_model::default_layer_base(identity, "Polygon"),
-            shape_kind: "polygon".into(),
-            rect: None,
-            ellipse: None,
-            circle: None,
-            line: None,
-            polygon: Some(semio_s_artifact_draw_drawing_model::DrawingPolygon { points: points.iter().copied().collect() }),
-        })
-    };
-    crate::initialize_appearance(&mut layer);
-    Some(semio_s_artifact_draw_drawing_structure::create_layer::mutation::create_layer(None, Some(doc.layers.len()), layer))
-}
-
 /// 🖼️ The `create-layer` a finished trace yields, `None` without an image source.
 pub(super) fn trace_layer(doc: &DrawingSnapshot, source_key: Option<&str>,identity:semio_s_artifact_draw_drawing_model::identity::DrawingIdentity) -> Option<DrawingMutation> {
     let source_key=source_key?;
-    let mut layer = create_drawing_trace_layer(identity, "Trace", source_key);
+    let mut layer = create_drawing_trace_layer(identity, "", source_key);
     crate::initialize_appearance(&mut layer);
     Some(semio_s_artifact_draw_drawing_structure::create_layer::mutation::create_layer(None, Some(doc.layers.len()), layer))
 }
 
 /// 🧰️ The host effects a committed creation carries beside its one edit: the created layers become the selection and the
 /// canvas returns to the default select utility (the active utility is host-owned, never a document operation).
-pub(super) fn created_layer_effects(mutations: &[DrawingMutation]) -> Vec<Effect> {
+pub fn created_layer_effects(mutations: &[DrawingMutation]) -> Vec<Effect> {
     let created = mutations.iter().filter_map(|mutation| match mutation {
         DrawingMutation::CreateLayer(create) => Some(layer_id(&create.layer).to_string()),
         _ => None,
@@ -265,25 +290,34 @@ pub(super) fn created_layer_effects(mutations: &[DrawingMutation]) -> Vec<Effect
     vec![interaction_select_effect(&created, "replace"), Effect::SetActiveUtility { window_id: crate::modes::edit::windows::canvas::DRAWING_PLAY_WINDOW_CANVAS.into(), utility_id: semio_s_artifact_draw_drawing_editor_interaction::DRAWING_DEFAULT_UTILITY.into() }]
 }
 
+/// 📏️ The travel of a move: `constrained` keeps only the axis it has travelled further along.
+pub fn held_delta(start: [f64; 2], cursor: [f64; 2], constrained: bool) -> [f64; 2] {
+    let mut delta = [cursor[0] - start[0], cursor[1] - start[1]];
+    if constrained {
+        delta[usize::from(delta[0].abs() >= delta[1].abs())] = 0.0;
+    }
+    delta
+}
+
 /// 🎚️ The world-space motion a drag grabbed so far, as the parametric leaf it yields — `None` for the identity or a
 /// motion no leaf admits (a non-finite offset, a collapsing zero scale).
 pub fn drawing_grab_leaf(grab: &DrawingGrab, start: [f64; 2], cursor: [f64; 2], constrained: bool, centered: bool) -> Option<DrawingMutation> {
     match grab {
         DrawingGrab::Layers { targets, handle: None } => {
-            let (dx, dy) = (cursor[0] - start[0], cursor[1] - start[1]);
-            (dx.is_finite() && dy.is_finite() && (dx, dy) != (0.0, 0.0)).then(|| drag_layers(targets.clone(), dx, dy))
+            let [dx, dy] = held_delta(start, cursor, constrained);
+            (!targets.is_empty() && dx.is_finite() && dy.is_finite() && (dx, dy) != (0.0, 0.0)).then(|| drag_layers(targets.clone(), dx, dy))
         }
         DrawingGrab::Layers { targets, handle: Some((handle, bounds)) } => match handle_motion(*handle, *bounds, start, cursor, constrained, centered)? {
             HandleMotion::Rotate { pivot, angle } => (angle != 0.0).then(|| rotate_layers(targets.clone(), pivot[0], pivot[1], angle)),
+            HandleMotion::Skew { .. } => None,
             HandleMotion::Scale { pivot, scale } => (scale != [1.0, 1.0] && scale[0] != 0.0 && scale[1] != 0.0).then(|| scale_layers(targets.clone(), pivot[0], pivot[1], scale[0], scale[1])),
         },
         DrawingGrab::Points { targets } => {
-            let mut delta = [cursor[0] - start[0], cursor[1] - start[1]];
-            if constrained {
-                if delta[0].abs() >= delta[1].abs() { delta[1] = 0.0; } else { delta[0] = 0.0; }
-            }
+            let delta = held_delta(start, cursor, constrained);
             (delta.iter().all(|value| value.is_finite()) && delta != [0.0, 0.0]).then(|| drag_path_points(targets.clone().into(), delta[0], delta[1]))
         }
+        DrawingGrab::TextPath { layer_id, baseline } => baseline.drag(start, cursor).map(|path| semio_s_artifact_draw_drawing_style::replace_text_path::mutation::replace_text_path(layer_id.clone().into(), Some(path))),
+        DrawingGrab::Gradient { layer_id, source, matrix, part, tolerance } => gradient_drag(source, *part, *matrix, start, cursor, *tolerance).map(|fill| replace_layer_fill(layer_id.clone().into(), Some(fill))),
     }
 }
 //#endregion 🔖️DocumentHelpers

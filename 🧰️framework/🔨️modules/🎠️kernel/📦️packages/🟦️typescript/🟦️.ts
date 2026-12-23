@@ -40,7 +40,7 @@ export {
   resolveOpeningApp
 } from "../../📖️opening-resolver/🟦️.ts";
 export type { DefaultApp, OpeningConfigMutation, OpeningPreferences } from "../../📖️opening-resolver/🟦️.ts";
-export { artifactKindActivationOwner, nodeKindActivationEvent, ON_ARTIFACT_KIND_ACTIVATION_PREFIX, ON_EXTENSION_REQUEST_ACTIVATION_PREFIX, ON_NODE_KIND_ACTIVATION_PREFIX } from "../../📚️plugin-catalog/🟦️.ts";
+export { artifactKindActivationOwner, creatableArtifactKinds, ON_ARTIFACT_CREATE_ACTIVATION_PREFIX, nodeKindActivationEvent, ON_ARTIFACT_KIND_ACTIVATION_PREFIX, ON_EXTENSION_REQUEST_ACTIVATION_PREFIX, ON_NODE_KIND_ACTIVATION_PREFIX } from "../../📚️plugin-catalog/🟦️.ts";
 export type { PlaygroundCatalogTarget, PluginCatalog, PluginCatalogTarget, PluginHostConfig } from "../../📚️plugin-catalog/🟦️.ts";
 export type {
   AppEvent,

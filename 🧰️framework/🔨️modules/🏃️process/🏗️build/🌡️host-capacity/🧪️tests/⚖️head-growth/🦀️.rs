@@ -1,4 +1,4 @@
-//! ⚖️ The Rust evaluator holds the growth of a running grant behind an aged head of the line like the shared vectors, the independent Python oracle and the TypeScript evaluator.
+//! ⚖️ The Rust evaluator serves the growth of a running grant before a waiting head of the line like the shared vectors, the independent Python oracle and the TypeScript evaluator.
 //! The policy is the pinned one of the TypeScript suites (`../📌️policy/🟦️.ts`): floor 12.5 percent, head of the line after 60 s, no backfill allowance, no backfill horizon, no light lane.
 //! @see ./🧫️fixtures/🔣️.json
 //! @see ./🟦️.ts

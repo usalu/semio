@@ -81,21 +81,6 @@ export function saveCommandUnavailableReasonV1(commandId: string, timeTravelActi
 /** 📄️ Exact natural representation mounted by one editor definition. */
 export type NaturalFileFormatV1 = Readonly<{ formatKind: string; extension: string; mediaType: string; binary: boolean }>;
 
-/** 📚️ What an import action declares about the file it takes; declaring it is the capability for the paged route. */
-export type NaturalFileActionV1 = Readonly<{ accept: readonly string[]; mediaType: string; maximumBytes: number }>;
-
-/** 📚️ Reads an action's file declaration from its argument defaults `fileAccept`, `fileMediaType` and `fileMaximumBytes`. */
-export function naturalFileActionV1(app: AppDefinition, actionId: string): NaturalFileActionV1 | null {
-  const verbs: readonly Readonly<{ id: string; args?: ActionDefinition["args"] }>[] = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
-  const defaults = new Map((verbs.find((candidate) => candidate.id === actionId)?.args ?? []).map((argument) => [argument.id, argument.default]));
-  const accept = defaults.get("fileAccept");
-  const mediaType = defaults.get("fileMediaType");
-  const maximumBytes = defaults.get("fileMaximumBytes");
-  if (typeof accept !== "string" || typeof mediaType !== "string" || typeof maximumBytes !== "number" || maximumBytes < 1) return null;
-  const extensions = accept.split(",").map((entry) => entry.trim().toLowerCase()).filter((entry) => /^\.[a-z0-9]+$/u.test(entry));
-  return extensions.length === 0 ? null : { accept: extensions, mediaType, maximumBytes };
-}
-
 /** 📄️ Reads a native codec only from the paired Open/Save declaration — an action of the app or a window kind, or an app or mode command, whichever the program declares — and matching App I/O lists. */
 export function naturalFileFormatV1(app: AppDefinition): NaturalFileFormatV1 | null {
   const verbs: readonly Readonly<{ id: string; args?: ActionDefinition["args"] }>[] = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
@@ -213,6 +198,9 @@ export function bytesOfDataUrlV1(dataUrl: string): Uint8Array {
   return Uint8Array.from(atob(dataUrl.slice(comma + 1)), (character) => character.charCodeAt(0));
 }
 
+/** 🧷️ What a transfer notice says beyond the file name: the guest's own words, or the limit the file exceeds. */
+export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?: number }>;
+
 /** 🗣️ Every outcome of an export or import a person is told about. */
 export type DocumentTransferNoticeV1 =
   | "exported"
@@ -231,6 +219,9 @@ export type DocumentTransferNoticeV1 =
   | "import-failed"
   | "import-cancelled"
   | "import-size-limit"
+  | "import-read-only"
+  | "import-interrupted"
+  | "action-file-failed"
   | "imported"
   | "load-cancelled"
   | "load-failed"
@@ -254,8 +245,11 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
-  "import-size-limit": { en: "“{file}” exceeds the size limit for this import.", de: "„{file}“ überschreitet die Größenbegrenzung für diesen Import." },
+  "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
   "import-cancelled": { en: "Import of “{file}” cancelled.", de: "Import von „{file}“ abgebrochen." },
+  "import-read-only": { en: "You can only view this document, so “{file}” was not imported.", de: "Dieses Dokument darf nur angesehen werden, daher wurde „{file}“ nicht importiert." },
+  "import-interrupted": { en: "The connection to the shared document broke off while “{file}” was being imported. Check the document before importing it again.", de: "Die Verbindung zum gemeinsamen Dokument brach ab, während „{file}“ importiert wurde. Bitte vor einem erneuten Import das Dokument prüfen." },
+  "action-file-failed": { en: "“{file}” was not imported.", de: "„{file}“ wurde nicht importiert." },
   imported: { en: "Opened “{file}” as a new document.", de: "„{file}“ als neues Dokument geöffnet." },
   "load-cancelled": { en: "Loading “{file}” was cancelled; the previous document is unchanged.", de: "Laden von „{file}“ abgebrochen; das bisherige Dokument ist unverändert." },
   "load-failed": { en: "“{file}” could not be loaded; the previous document is unchanged.", de: "„{file}“ konnte nicht geladen werden; das bisherige Dokument ist unverändert." },
@@ -279,10 +273,18 @@ export function documentLoadCancelledV1(error: unknown, signal?: AbortSignal): b
   return (signal?.aborted === true && Object.is(error, signal.reason)) || (error instanceof DOMException && error.name === "AbortError");
 }
 
+/** 📏️ A byte limit as people read it, rounded down so that it never states more than is allowed. */
+function byteLimitTextV1(maximumBytes: number, locale: string): string {
+  const mebi = maximumBytes >= 1_048_576, digits = mebi ? 1 : 0;
+  const figure = new Intl.NumberFormat(locale, { useGrouping: false, roundingMode: "floor", minimumFractionDigits: digits, maximumFractionDigits: digits } as Intl.NumberFormatOptions).format(maximumBytes / (mebi ? 1_048_576 : 1024));
+  return `${figure} ${mebi ? "MiB" : "KiB"}`;
+}
+
 /** 🗣️ The localized notice for one outcome; an unknown locale renders every language. */
-export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string): string {
+export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string, maximumBytes?: number): string {
   const label = DOCUMENT_TRANSFER_NOTICE_LABELS_V1[notice];
-  return localizedLabelTextV1(label, locale).replaceAll("{file}", file);
+  const filled = maximumBytes === undefined ? label : { en: label.en.replaceAll("{limit}", byteLimitTextV1(maximumBytes, "en")), de: label.de.replaceAll("{limit}", byteLimitTextV1(maximumBytes, "de")) };
+  return localizedLabelTextV1(filled, locale).replaceAll("{file}", file);
 }
 
 /** 🩺️ The notice's code, shared by the notice, the console line and every probe. */

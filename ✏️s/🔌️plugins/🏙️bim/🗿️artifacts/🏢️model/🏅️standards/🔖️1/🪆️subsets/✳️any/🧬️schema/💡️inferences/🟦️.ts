@@ -414,7 +414,7 @@ export interface ElementSolid {
 
 export type PlanStyle = "Cut" | "Projection" | "Hidden" | "Annotation";
 
-export type PlanKind = "WallCut" | "WallLayer" | "WallOutline" | "CurtainAxis" | "CurtainMullion" | "WindowFrame" | "WindowGlazing" | "WindowSill" | "DoorLeaf" | "DoorSwing" | "ColumnCut" | "ColumnOutline" | "BeamOutline" | "SlabEdge" | "SlabHole" | "RoofOutline" | "StairOutline" | "StairRiser" | "StairCutLine" | "StairArrow" | "StairLanding" | "RailingPath" | "SpaceOutline" | "SpaceTag" | "GridLine" | "GridBubble" | "GridLabel" | "SectionCut" | "Silhouette" | "Edge" | "Datum" | "DatumLabel" | "CeilingEdge" | "CeilingHole" | "RampOutline" | "RampLanding" | "RampArrow" | "RampTag" | "ComponentOutline" | "ComponentFront" | "ComponentConnector" | "MepAxis" | "MepBand" | "MepDrop";
+export type PlanKind = "WallCut" | "WallLayer" | "WallOutline" | "CurtainAxis" | "CurtainMullion" | "WindowFrame" | "WindowGlazing" | "WindowSill" | "DoorLeaf" | "DoorSwing" | "ColumnCut" | "ColumnOutline" | "BeamOutline" | "SlabEdge" | "SlabHole" | "RoofOutline" | "StairOutline" | "StairRiser" | "StairCutLine" | "StairArrow" | "StairLanding" | "RailingPath" | "SpaceOutline" | "SpaceTag" | "GridLine" | "GridBubble" | "GridLabel" | "SectionCut" | "Silhouette" | "Edge" | "Datum" | "DatumLabel" | "CeilingEdge" | "CeilingHole" | "RampOutline" | "RampLanding" | "RampArrow" | "RampTag" | "ComponentOutline" | "ComponentFront" | "ComponentConnector" | "MepAxis" | "MepBand" | "MepDrop" | "ViewMarker";
 
 export interface PlanVertex {
   x: number;
@@ -1239,7 +1239,7 @@ export function parsePlanBounds(value: unknown, at = "$"): PlanBounds {
 }
 
 export function parsePlanKind(value: unknown, at = "$"): PlanKind {
-  return bimModelInferenceGuardMember(value, `${at}`, ["WallCut", "WallLayer", "WallOutline", "CurtainAxis", "CurtainMullion", "WindowFrame", "WindowGlazing", "WindowSill", "DoorLeaf", "DoorSwing", "ColumnCut", "ColumnOutline", "BeamOutline", "SlabEdge", "SlabHole", "RoofOutline", "StairOutline", "StairRiser", "StairCutLine", "StairArrow", "StairLanding", "RailingPath", "SpaceOutline", "SpaceTag", "GridLine", "GridBubble", "GridLabel", "SectionCut", "Silhouette", "Edge", "Datum", "DatumLabel", "CeilingEdge", "CeilingHole", "RampOutline", "RampLanding", "RampArrow", "RampTag", "ComponentOutline", "ComponentFront", "ComponentConnector", "MepAxis", "MepBand", "MepDrop"] as const);
+  return bimModelInferenceGuardMember(value, `${at}`, ["WallCut", "WallLayer", "WallOutline", "CurtainAxis", "CurtainMullion", "WindowFrame", "WindowGlazing", "WindowSill", "DoorLeaf", "DoorSwing", "ColumnCut", "ColumnOutline", "BeamOutline", "SlabEdge", "SlabHole", "RoofOutline", "StairOutline", "StairRiser", "StairCutLine", "StairArrow", "StairLanding", "RailingPath", "SpaceOutline", "SpaceTag", "GridLine", "GridBubble", "GridLabel", "SectionCut", "Silhouette", "Edge", "Datum", "DatumLabel", "CeilingEdge", "CeilingHole", "RampOutline", "RampLanding", "RampArrow", "RampTag", "ComponentOutline", "ComponentFront", "ComponentConnector", "MepAxis", "MepBand", "MepDrop", "ViewMarker"] as const);
 }
 
 export function parsePlanLinework(value: unknown, at = "$"): PlanLinework {

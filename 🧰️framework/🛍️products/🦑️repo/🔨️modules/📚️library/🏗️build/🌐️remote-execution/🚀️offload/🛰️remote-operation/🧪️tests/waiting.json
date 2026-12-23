@@ -1,5 +1,22 @@
 {
  "budgetSeconds": 30,
+ "reasons": {
+  "decline": "No compatible worker can accept this action (15 workers, 3 compatible (pinned to g1-m11), 7 with headroom, 0 eligible; g1-m11 excluded by not-serving)",
+  "refused": {
+   "en": ": g1-m10 ready but withholds tools, cargo, run; g1-m02 working in stage native 1/7",
+   "de": ": g1-m10 ready, hält aber tools, cargo, run zurück; g1-m02 working in Stufe native 1/7"
+  },
+  "en": {
+   "others": "leases status: these workers are no candidates now: g1-m10 ready but withholds tools, cargo, run; g1-m02 working in stage native 1/7",
+   "fault": "no worker could take the operation: no worker had room within 30 s; no candidates: g1-m10 ready but withholds tools, cargo, run; g1-m02 working in stage native 1/7",
+   "bare": "no worker could take the operation: no worker had room within 30 s"
+  },
+  "de": {
+   "others": "leases status: diese Worker kommen jetzt nicht in Frage: g1-m10 ready, hält aber tools, cargo, run zurück; g1-m02 working in Stufe native 1/7",
+   "fault": "kein Worker konnte die Operation übernehmen: kein Worker hatte innerhalb von 30 s Platz; nicht in Frage kamen: g1-m10 ready, hält aber tools, cargo, run zurück; g1-m02 working in Stufe native 1/7",
+   "bare": "kein Worker konnte die Operation übernehmen: kein Worker hatte innerhalb von 30 s Platz"
+  }
+ },
  "scenarios": [
   {
    "name": "every refusal momentary: waits in the scheduler queue",

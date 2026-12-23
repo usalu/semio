@@ -7,6 +7,7 @@ use super::*;
 pub fn scene_chrome_labels(is_de: bool) -> SceneChromeLabels {
     SceneChromeLabels {
         german: is_de,
+        inline: ui_contract::FlowInline::Ltr,
         virtual_file_system: VirtualFileSystemChromeLabels {
             name: shell_chrome_string("common.name", is_de),
             no_file_system_nodes: shell_chrome_string("common.noFileSystemNodes", is_de),

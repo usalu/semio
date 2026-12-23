@@ -11,6 +11,7 @@ pub fn shell_shortcut_for_control_id(control_id: &str) -> Option<ShellShortcut> 
     Some(match control_id {
         "ui.search.toggle" => ShellShortcut::ToggleSearch,
         "ui.find.toggle" => ShellShortcut::ToggleFind,
+        "ui.shortcuts.open" => ShellShortcut::ShowShortcuts,
         "ui.nav.back" => ShellShortcut::NavBack,
         "ui.nav.forward" => ShellShortcut::NavForward,
         "ui.nav.up" => ShellShortcut::NavUp,

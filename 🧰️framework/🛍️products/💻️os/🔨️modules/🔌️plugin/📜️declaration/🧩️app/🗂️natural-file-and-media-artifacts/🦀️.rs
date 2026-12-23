@@ -5,13 +5,14 @@ extern crate semio_os_kernel as store;
 
 use pack::snapshot::ArtifactPack;
 use semio_framework::kernel::{Effect, UiDirtyScope};
-use semio_framework::{ActionArgDef, AppDefinition, CommandDefinition, ArgPresentation, Fault, FaultCode, FaultOrigin, Media, MediaError, MediaPayload, MediaType, MediaWireFormat};
+use semio_framework::{ActionArgDef, AppDefinition, CommandDefinition, ArgPresentation, Severity, Fault, FaultCode, FaultOrigin, Media, MediaError, MediaPayload, MediaType, MediaWireFormat};
 use semio_framework_value::retained_clone::RetainedCloneProgress;
 use semio_framework_value::{DslValue, RetirementDemand, ValueError};
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_plugin_decl_emission::Emit;
 use semio_plugin_decl_media::media_intrinsic::media_projection_error;
 use semio_plugin_decl_media::media_operation_refusal;
+use semio_plugin_decl_media::original_media::natural_source::{NaturalFileNoticeSlot, NaturalFilePagedSource, NaturalFileReason};
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_ui_locale::LocalizedLabel;
 use std::mem::size_of;
@@ -74,6 +75,9 @@ pub trait NaturalFileDecodeCursor<T>: Send {
     fn close_step(&mut self, effect:&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, ValueError>;
     fn retirement_demands(&self, body:usize) -> Result<RetirementDemand,ValueError>;
     fn terminal_is_empty(&self) -> bool;
+
+    /// 🧾️ The notice of the finished or refused decode, handed out once.
+    fn take_notice(&mut self) -> Option<NaturalFileNotice> { None }
 
     /// 🧾️ Quotes resident decode control that must retire on its original Source before physical cleanup.
     fn original_close_demand(&self) -> Option<RetirementDemand> { None }
@@ -215,6 +219,247 @@ pub fn admit_buffered_natural_decode<T: Send + 'static>(
     }
     let original = bytes.take().expect("original natural-file source is present");
     *receiving = Some(build_buffered_natural_decode(original, contract, decode));
+    context.consume_fuel(1);
+    context.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, retained_capacity_bytes: capacity, ..Default::default() })?;
+    Ok(true)
+}
+
+/// 📎️ An import action that reads a picked file through the paged natural source instead of its arguments.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FileActionSpec {
+    pub action: &'static str,
+    pub accept: &'static str,
+    pub media_type: &'static str,
+    pub maximum_bytes: u32,
+}
+
+impl FileActionSpec {
+    /// 🪪️ The accepted extension a host declaration names when it is for this action.
+    pub fn declares(&self, action: &str, extension: &str, media_type: &str) -> Option<&'static str> {
+        let accept: &'static str = self.accept;
+        accept.split(',').map(str::trim).find(|accepted| *accepted == extension).filter(|_| action == self.action && media_type == self.media_type)
+    }
+}
+
+/// 🧾️ One bounded notice about a picked file: a fault-notice code, its severity and the values of the notice's `{name}` placeholders. The shell words it from the framework's notices and the app's `fault_notices`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NaturalFileNotice {
+    pub code: String,
+    pub severity: Severity,
+    pub params: Vec<(String, String)>,
+}
+
+impl NaturalFileNotice {
+    pub const MAXIMUM_CODE_BYTES: usize = 96;
+    pub const MAXIMUM_PARAMS: usize = 8;
+    pub const MAXIMUM_NAME_BYTES: usize = 32;
+    pub const MAXIMUM_VALUE_BYTES: usize = 256;
+
+    pub fn new(code: &str, severity: Severity) -> Self {
+        Self { code: bounded(code, Self::MAXIMUM_CODE_BYTES), severity, params: Vec::new() }
+    }
+
+    /// ➕️ Fills one placeholder; values beyond the bounds are cut at a character.
+    pub fn with(mut self, name: &str, value: &str) -> Self {
+        if self.params.len() < Self::MAXIMUM_PARAMS {
+            self.params.push((bounded(name, Self::MAXIMUM_NAME_BYTES), bounded(value, Self::MAXIMUM_VALUE_BYTES)));
+        }
+        self
+    }
+
+    /// 🚫️ The refusal of `detail`: a detail that is a notice code itself passes through unchanged, any other one is quoted.
+    pub fn of(detail: &str) -> Self {
+        let code = detail.len() <= Self::MAXIMUM_CODE_BYTES
+            && detail.starts_with(|first: char| first.is_ascii_lowercase())
+            && detail.contains(['.', '-'])
+            && detail.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'));
+        if code { Self::new(detail, Severity::Error) } else { Self::new("file-import.refused", Severity::Error).with("detail", detail) }
+    }
+
+    /// 🚫️ The refusal a decoder's or a reader's error states.
+    pub fn refusal(error: &MediaError) -> Self {
+        match error {
+            MediaError::Payload(_, message) => Self::of(message),
+            error => Self::of(&error.to_string()),
+        }
+    }
+
+    pub fn is_refusal(&self) -> bool {
+        self.severity >= Severity::Error
+    }
+
+    /// 📦️ The wire form: a packed `{ code, severity, params }` object.
+    pub fn encode(&self) -> Vec<u8> {
+        let params = self.params.iter().map(|(name, value)| (name.clone(), DslValue::String(value.clone()))).collect::<Vec<_>>();
+        store::pack_rt::encode_wire_value(&DslValue::object([
+            ("code".to_string(), DslValue::String(self.code.clone())),
+            ("severity".to_string(), semio_framework_value::ToValue::to_value(&self.severity)),
+            ("params".to_string(), DslValue::object(params)),
+        ]))
+    }
+
+    /// 📮️ States this notice as the one of its operation.
+    pub fn state(&self, slot: &NaturalFileNoticeSlot) {
+        if let Some(mut held) = slot.held() {
+            *held = Some(NaturalFileReason { refusal: self.is_refusal(), bytes: self.encode() });
+        }
+    }
+}
+
+fn bounded(text: &str, maximum: usize) -> String {
+    let mut length = text.len().min(maximum);
+    while !text.is_char_boundary(length) {
+        length -= 1;
+    }
+    text[..length].to_string()
+}
+
+/// ⚖️ Keeps the receipt truthful: an operation that published nothing states a refusal, so a success notice or none becomes the general one.
+pub fn settle_natural_file_notice(slot: &NaturalFileNoticeSlot, published: bool) {
+    if !published && slot.held().is_some_and(|held| !held.as_ref().is_some_and(|reason| reason.refusal)) {
+        NaturalFileNotice::new("file-import.failed", Severity::Error).state(slot);
+    }
+}
+
+/// 🌊️ A format parser that takes its file in chunks of any size and keeps only what it has parsed. After the last chunk `finish` is called, one bounded step per call, until it hands out the result.
+pub trait NaturalFileStream<T>: Send {
+    fn push(&mut self, chunk: &[u8]) -> Result<(), MediaError>;
+    fn finish(&mut self) -> Result<Option<T>, MediaError>;
+    /// 🧾️ The one notice of this file, asked once: of its result after the last `finish`, or of its refusal after an error. A refusal without one is told from the error.
+    fn take_notice(&mut self) -> Option<NaturalFileNotice> {
+        None
+    }
+}
+
+/// 🚰️ Controlled decoder that feeds a [`NaturalFileStream`] one work slice of its source after another for as long as the step's time and fuel last, checking for cancellation before every slice and every finishing step. A slice and a step cost one unit of fuel each.
+struct StreamedNaturalDecodeCursor<T> {
+    bytes: Option<Vec<u8>>,
+    paged: Option<NaturalFilePagedSource>,
+    stream: Option<Box<dyn NaturalFileStream<T>>>,
+    retirement: Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,
+    notice: Option<NaturalFileNotice>,
+    length: usize,
+    offset: usize,
+    steps: u64,
+    maximum_work_units_per_step: usize,
+    closing: bool,
+}
+
+impl<T> StreamedNaturalDecodeCursor<T> {
+    fn new(bytes: Option<Vec<u8>>, paged: Option<NaturalFilePagedSource>, length: usize, contract: semio_framework::ToolExecutionContract, stream: Box<dyn NaturalFileStream<T>>) -> Self {
+        Self { bytes, paged, stream: Some(stream), retirement: None, notice: None, length, offset: 0, steps: 0, maximum_work_units_per_step: contract.max_work_units_per_step as usize, closing: false }
+    }
+
+    fn progress(&self) -> NaturalFileDecodeProgress {
+        NaturalFileDecodeProgress { consumed_input_bytes: self.offset, decoded_items: usize::from(self.stream.is_none()), owned_output_bytes: 0, completed_work_units: self.offset as u64 + self.steps }
+    }
+}
+
+impl<T: Send + 'static> NaturalFileDecodeCursor<T> for StreamedNaturalDecodeCursor<T> {
+    fn advance(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<NaturalFileDecodeStep<T>, NaturalFileDecodeFailure> {
+        let refusal = |reason: &str| MediaError::Payload(NATURAL_FILE_PORT.into(), reason.into());
+        if self.closing || self.stream.is_none() { return Err(refusal("streamed natural decoder is no longer advanceable").into()); }
+        if context.should_yield() || context.is_cancelled() { return Ok(NaturalFileDecodeStep::Yield); }
+        let stream = self.stream.as_mut().ok_or_else(|| refusal("streamed natural decoder lost its parser"))?;
+        while self.offset < self.length && !context.should_yield() && !context.is_cancelled() {
+            let end = self.offset + (self.length - self.offset).min(self.maximum_work_units_per_step);
+            while self.offset < end {
+                let slice = match (self.bytes.as_deref(), self.paged.as_ref().and_then(|source| source.original())) {
+                    (Some(bytes), _) => bytes.get(self.offset..end),
+                    (None, Some(pages)) => pages.contiguous_at(self.offset).map(|page| &page[..page.len().min(end - self.offset)]),
+                    (None, None) => None,
+                };
+                let slice = slice.filter(|slice| !slice.is_empty()).ok_or_else(|| refusal("streamed natural decoder lost its source"))?;
+                if let Err(error) = stream.push(slice) {
+                    self.notice = stream.take_notice();
+                    return Err(error.into());
+                }
+                self.offset += slice.len();
+            }
+            context.consume_fuel(1);
+        }
+        while self.offset == self.length && !context.should_yield() && !context.is_cancelled() {
+            context.consume_fuel(1);
+            self.steps += 1;
+            let finished = stream.finish();
+            if !matches!(finished, Ok(None)) {
+                self.notice = stream.take_notice();
+            }
+            if let Some(snapshot) = finished? {
+                self.stream = None;
+                return Ok(NaturalFileDecodeStep::Complete { snapshot, progress: self.progress() });
+            }
+        }
+        Ok(NaturalFileDecodeStep::Progress(self.progress()))
+    }
+
+    fn take_notice(&mut self) -> Option<NaturalFileNotice> {
+        self.notice.take()
+    }
+
+    fn begin_close(&mut self) {
+        self.closing = true;
+    }
+
+    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, ValueError> {
+        if self.retirement.is_some() {
+            let body = effect.grant().maximum_copy_bytes;
+            let step = store::os_store::snapshot_read::settle_close_poll(store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retirement, body, effect))?;
+            return Ok(PluginLifecycleStep::Progress(step.progress()));
+        }
+        self.stream = None;
+        if let Some(source) = self.paged.as_mut() {
+            let step = store::os_store::snapshot_read::settle_close_poll(source.step(effect.grant().maximum_copy_bytes, effect))?;
+            if source.terminal_is_empty() { self.paged = None; }
+            return Ok(PluginLifecycleStep::Progress(step.progress()));
+        }
+        if self.bytes.is_some() {
+            let progress = match semio_framework_value::retirement::admit_owned_retirement(&mut self.bytes, effect).result? {
+                Some((owner, progress)) => { self.retirement = Some(owner); progress }
+                None => Default::default(),
+            };
+            return Ok(PluginLifecycleStep::Progress(progress));
+        }
+        Ok(PluginLifecycleStep::Complete(Default::default()))
+    }
+
+    fn retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        if let Some(owner) = self.retirement.as_ref() { return store::os_store::snapshot_read::artifact_retirement_box_demands(owner, body); }
+        if let Some(source) = self.paged.as_ref() { return source.next_demand(body); }
+        let held = self.bytes.is_some();
+        Ok(RetirementDemand { capacity_bytes: if held { semio_framework_value::retirement::owned_retirement_birth_bytes::<Vec<u8>>() } else { 0 }, depth: usize::from(held), ..Default::default() })
+    }
+
+    fn terminal_is_empty(&self) -> bool {
+        self.closing && self.stream.is_none() && self.bytes.is_none() && self.paged.is_none() && self.retirement.is_none()
+    }
+}
+
+/// 🚰️ Builds the streamed decoder over a contiguous source for explicit cold tool construction.
+pub fn build_streamed_natural_decode<T: Send + 'static>(bytes: Vec<u8>, contract: semio_framework::ToolExecutionContract, stream: Box<dyn NaturalFileStream<T>>) -> NaturalFileDecodeOwner<T> {
+    let length = bytes.len();
+    NaturalFileDecodeOwner::Controlled(Box::new(StreamedNaturalDecodeCursor::new(Some(bytes), None, length, contract, stream)))
+}
+
+/// 🚰️ Moves the contiguous or the paged original source into a streamed decoder once the scheduler funds its frame.
+pub fn admit_streamed_natural_decode<T: Send + 'static>(
+    bytes: &mut Option<Vec<u8>>, paged: &mut Option<NaturalFilePagedSource>, contract: semio_framework::ToolExecutionContract,
+    stream: impl FnOnce() -> Box<dyn NaturalFileStream<T>>, receiving: &mut Option<NaturalFileDecodeOwner<T>>, context: &mut semio_framework_job::StepContext<'_>,
+) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    use semio_framework_value::ValueRefusalKind;
+    if receiving.is_some() { return Ok(true); }
+    let length = match (bytes.as_ref(), paged.as_ref().and_then(|source| source.original())) {
+        (Some(bytes), None) => bytes.len(),
+        (None, Some(pages)) => pages.len(),
+        _ => return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "missing original natural-file source").into()),
+    };
+    let capacity = size_of::<StreamedNaturalDecodeCursor<T>>();
+    let copy = capacity + size_of::<NaturalFileDecodeOwner<T>>();
+    let grant = context.retained_grant();
+    if context.should_yield() || context.is_cancelled() || grant.maximum_items == 0 || grant.maximum_depth == 0 || copy > grant.maximum_copy_bytes || capacity > grant.maximum_capacity_bytes {
+        return Ok(false);
+    }
+    *receiving = Some(NaturalFileDecodeOwner::Controlled(Box::new(StreamedNaturalDecodeCursor::new(bytes.take(), paged.take(), length, contract, stream()))));
     context.consume_fuel(1);
     context.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, retained_capacity_bytes: capacity, ..Default::default() })?;
     Ok(true)
@@ -425,3 +670,7 @@ pub fn media_artifact_fault(error: MediaArtifactError) -> Fault {
         other => Fault::new(FaultOrigin::Plugin, FaultCode::new("plugin.internal"), other.to_string()),
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️streamed-decode/🦀️.rs"]
+mod streamed_decode_tests;

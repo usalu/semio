@@ -34,7 +34,7 @@ pub const WFC_2D_CONTROLLER_ID: &str = "s.wfc.wfc2d@1/*#editor";
 pub const WFC_2D_SLOT_DOMAIN: &str = "slot";
 pub const WFC_2D_ENTITY_PREFIXES: [&str; 3] = ["edge:", "tile:", "rule:"];
 pub const WFC_2D_TREE_NAMESPACE: &str = "wfc-wfc2d-artifact";
-pub const WFC_2D_GRANULARITY_SLOT: &str = "slot";
+pub const WFC_2D_GRANULARITY_SLOT: &str = "node";
 pub const WFC_2D_TREE_SLOTS: &str = "wfc-wfc2d-artifact.slots";
 pub const WFC_2D_GRANULARITY_EDGE: &str = "edge";
 pub const WFC_2D_TREE_EDGES: &str = "wfc-wfc2d-artifact.edges";
@@ -68,7 +68,7 @@ pub fn interaction() -> InteractionDefinition {
         ],
         hierarchy: HierarchyProvider::Flat,
         hover: HoverSpec::default(),
-        selection: SelectionSpec { modes: vec![SelectionMode::Single, SelectionMode::Multiple], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace, MergeMode::Add, MergeMode::Subtract, MergeMode::Toggle], transitive: false, broadcast: false },
+        selection: SelectionSpec { modes: vec![SelectionMode::Single, SelectionMode::Multiple], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace, MergeMode::Additive, MergeMode::Subtractive, MergeMode::Invertive], transitive: false, broadcast: false },
     }
 }
 //#endregion 🔖️Definition
@@ -81,7 +81,8 @@ fn text(locale: Locale, en: &'static str, de: &'static str) -> &'static str {
     }
 }
 
-fn media_text(locale: Locale, media: &Wfc2dTileMedia) -> &'static str {
+/// 🎨️ What a tile looks like, in words.
+pub fn media_text(locale: Locale, media: &Wfc2dTileMedia) -> &'static str {
     match media {
         Wfc2dTileMedia::Empty => text(locale, "no look", "ohne Aussehen"),
         Wfc2dTileMedia::Bitmap(_) => text(locale, "bitmap", "Bitmap"),

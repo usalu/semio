@@ -1,0 +1,194 @@
+{
+  "layers": [
+    {
+      "role": "meta",
+      "pickSelect": true,
+      "pick": {
+        "domainId": "graph",
+        "granularity": "node"
+      }
+    },
+    {
+      "kind": "path",
+      "id": "shape-a-0",
+      "pickId": "node-a",
+      "fill": {
+        "kind": "solid",
+        "color": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            0
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            10,
+            10
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            0,
+            10
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ]
+    },
+    {
+      "kind": "path",
+      "id": "shape-b-0",
+      "pickId": "node-b",
+      "fill": {
+        "kind": "solid",
+        "color": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "segments": [
+        {
+          "kind": "move",
+          "to": [
+            5,
+            5
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            15,
+            5
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            15,
+            15
+          ]
+        },
+        {
+          "kind": "line",
+          "to": [
+            5,
+            15
+          ]
+        },
+        {
+          "kind": "close"
+        }
+      ]
+    }
+  ],
+  "rings": [
+    [
+      [
+        0,
+        0
+      ],
+      [
+        10,
+        0
+      ],
+      [
+        10,
+        10
+      ],
+      [
+        0,
+        10
+      ]
+    ],
+    [
+      [
+        5,
+        5
+      ],
+      [
+        15,
+        5
+      ],
+      [
+        15,
+        15
+      ],
+      [
+        5,
+        15
+      ]
+    ]
+  ],
+  "pickIds": [
+    "node-a",
+    "node-b"
+  ],
+  "points": [
+    [
+      2,
+      2
+    ],
+    [
+      7,
+      7
+    ],
+    [
+      12,
+      12
+    ],
+    [
+      30,
+      30
+    ]
+  ],
+  "picked": [
+    "node-a",
+    "node-b",
+    "node-b",
+    null
+  ],
+  "merges": [
+    {
+      "shift": false,
+      "control": false,
+      "merge": "replace"
+    },
+    {
+      "shift": true,
+      "control": false,
+      "merge": "additive"
+    },
+    {
+      "shift": false,
+      "control": true,
+      "merge": "subtractive"
+    },
+    {
+      "shift": true,
+      "control": true,
+      "merge": "invertive"
+    }
+  ]
+}

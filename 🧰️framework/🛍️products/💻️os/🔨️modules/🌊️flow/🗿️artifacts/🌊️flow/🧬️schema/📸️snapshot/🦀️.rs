@@ -7,7 +7,7 @@ use crate::{OrderedMap, OrderedSet};
 use std::collections::HashSet;
 
 use semio_framework_graph_manifest::{PropertyBag, PropertyValue};
-use neural::{cluster_operator_info, Atom, ChannelSpec, Dictionary, Neuron, OperatorInfo, Synapse, Tree, Value as NeuralValue, CLUSTER_KIND, INPUT_KIND, OUTPUT_KIND};
+use neural::{function_operator_info, Atom, ChannelSpec, Dictionary, Neuron, OperatorInfo, Synapse, Tree, Value as NeuralValue, CLUSTER_KIND, INPUT_KIND, OUTPUT_KIND};
 use semio_os_infinite_directed_presentation::{normalize_node_display, DagNodeKind, DagNodeSpec, DagPreviewContent, IoPortSpec};
 use semio_framework_value_derive::{FromValue, ToValue};
 use serde::{Deserialize, Serialize};
@@ -31,6 +31,10 @@ pub use document_model::{
     FlowNodeGui, FlowPreviewGui, FlowUi, NodeChrome, SynapseSpec, Widget, WidgetLayout,
 };
 
+#[path = "🪪️node-extension/🦀️.rs"]
+mod node_extension_record;
+pub use node_extension_record::{node_extension, with_node_extension, NodeExtension, NODE_EXTENSION_PARAM};
+
 #[path = "🪪️collection-identity-and-widget-chrome/🦀️.rs"]
 mod collection_identity_and_widget_chrome;
 pub use collection_identity_and_widget_chrome::widget_chrome;
@@ -38,12 +42,16 @@ pub use collection_identity_and_widget_chrome::widget_chrome;
 #[path = "🏷️widget-labels-and-io-ports/🦀️.rs"]
 mod widget_labels_and_io_ports;
 pub use widget_labels_and_io_ports::{
-    cluster_io_layout, default_neuron_input_ports, default_neuron_output_ports, neuron_io_layout,
-    variable_io_ports, widget_display_meta, widget_io_ports, widget_label,
+    call_port_names, call_widget, cluster_io_layout, derive_call_contracts, derive_call_contracts_from, document_functions, function_mode, default_neuron_input_ports, default_neuron_output_ports, neuron_io_layout,
+    publish_list_type, runs_over_list, selects_default_port, variable_io_ports, widget_display_meta, widget_io_ports, widget_label,
 };
 use widget_labels_and_io_ports::{
     default_neuron_input_ports_from_info, default_neuron_output_ports_from_info, io_port_typed,
 };
+
+#[path = "🧭️graph-index/🦀️.rs"]
+mod graph_index;
+pub use graph_index::FlowGraphIndex;
 
 #[path = "🗺️dag-node-conversion/🦀️.rs"]
 mod dag_node_conversion;
@@ -84,3 +92,15 @@ mod slider_label_tests;
 #[path = "🧪️tests/🔬️sink-ports/🦀️.rs"]
 mod sink_port_tests;
 //#endregion 🧪️SinkPorts
+
+//#region 🧪️FunctionPorts
+#[cfg(test)]
+#[path = "🧪️tests/🔬️function-ports/🦀️.rs"]
+mod function_port_tests;
+//#endregion 🧪️FunctionPorts
+
+//#region 🧪️GraphIndex
+#[cfg(test)]
+#[path = "🧪️tests/🔬️graph-index/🦀️.rs"]
+mod graph_index_tests;
+//#endregion 🧪️GraphIndex

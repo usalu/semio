@@ -273,6 +273,36 @@ impl TextSystem {
     pub fn glyph_font_source(&self, font: FontHandle) -> Option<(&[u8], u32)> {
         self.font_table.get(font.0 as usize).map(|slot| (slot.data.data(), slot.index))
     }
+
+    /// ✒️ The unhinted contours of a shaped glyph at `size_px`, y up from the baseline origin; `None` for a glyph
+    /// without an outline (a bitmap or colour glyph) or an unknown font.
+    pub fn glyph_outline(&self, font: FontHandle, glyph_id: u16, size_px: f32) -> Option<Vec<GlyphStep>> {
+        let (data, index) = self.glyph_font_source(font)?;
+        let font = swash::FontRef::from_index(data, index as usize)?;
+        let mut context = swash::scale::ScaleContext::new();
+        let outline = context.builder(font).size(size_px).hint(false).build().scale_outline(glyph_id)?;
+        let mut points = outline.points().iter().map(|point| [point.x, point.y]);
+        outline.verbs().iter().map(|verb| {
+            use swash::zeno::Verb;
+            Some(match verb {
+                Verb::MoveTo => GlyphStep::Move(points.next()?),
+                Verb::LineTo => GlyphStep::Line(points.next()?),
+                Verb::QuadTo => GlyphStep::Quad(points.next()?, points.next()?),
+                Verb::CurveTo => GlyphStep::Cubic(points.next()?, points.next()?, points.next()?),
+                Verb::Close => GlyphStep::Close,
+            })
+        }).collect()
+    }
+}
+
+/// ✒️ One step of a glyph contour.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum GlyphStep {
+    Move([f32; 2]),
+    Line([f32; 2]),
+    Quad([f32; 2], [f32; 2]),
+    Cubic([f32; 2], [f32; 2], [f32; 2]),
+    Close,
 }
 
 semio_framework_value::artifact_retire_leaf!(FontHandle);

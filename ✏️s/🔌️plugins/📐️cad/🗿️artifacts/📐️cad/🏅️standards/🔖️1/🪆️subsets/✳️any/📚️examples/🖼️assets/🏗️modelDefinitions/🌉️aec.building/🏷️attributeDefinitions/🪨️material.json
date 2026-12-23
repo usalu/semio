@@ -1,0 +1,37 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.material",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Material",
+      "de": "Material"
+    },
+    "reuse": {
+      "en": "Material",
+      "de": "Material"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Material of the element.",
+      "de": "Material des Bauteils."
+    },
+    "reuse": {
+      "en": "Material of the element.",
+      "de": "Material des Bauteils."
+    }
+  },
+  "field": "material",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "string"
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

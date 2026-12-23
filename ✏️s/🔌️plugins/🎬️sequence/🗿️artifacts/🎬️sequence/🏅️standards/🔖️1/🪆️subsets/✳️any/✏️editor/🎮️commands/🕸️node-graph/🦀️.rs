@@ -29,7 +29,7 @@ pub mod node_graph_edit {
     /// `insertPort` rows a sequence has no widget for are refused by name, so the whole batch is refused.
     pub fn sequence_node_graph_row(row: &semio_framework_value::DslValue) -> Result<NodeGraphEditRow, Fault> {
         match NodeGraphEditRow::from_row(row).map_err(|reason| crate::editor::sequence::editor_vocabulary::sequence_fault("sequence.node-graph.malformed", format!("sequence nodeGraphEdit refusal: {reason}")))? {
-            NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::InsertPort { .. } => Err(crate::editor::sequence::editor_vocabulary::sequence_fault("sequence.node-graph.unsupported", "sequence nodeGraphEdit refusal: a sequence has no sliders and no variadic ports")),
+            NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::InsertPort { .. } | NodeGraphEditRow::Author(_) => Err(crate::editor::sequence::editor_vocabulary::sequence_fault("sequence.node-graph.unsupported", "sequence nodeGraphEdit refusal: a sequence has no sliders and no variadic ports")),
             row => Ok(row),
         }
     }
@@ -64,7 +64,7 @@ pub mod node_graph_edit {
                     let ids = edit_rules::removal_closure(&edit.scene, node_ids.iter().cloned());
                     edit.remove_steps(&ids);
                 }
-                NodeGraphEditRow::Move(_) | NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::InsertPort { .. } => {}
+                NodeGraphEditRow::Move(_) | NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::InsertPort { .. } | NodeGraphEditRow::Author(_) => {}
             }
         }
         let leaves = edit.leaves;

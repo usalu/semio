@@ -1,6 +1,6 @@
 //! 🧬️ Fem2d snapshot schema — artifact-lane fields only.
 
-use crate::standards::v1::subsets::any::schema::structure::{FemCombination, FemElement, FemLoadCase, FemRegion, FemSection, FemSupport};
+use crate::standards::v1::subsets::any::schema::structure::{FemCombination, FemElement, FemLoadCase, FemMeshSettings, FemRegion, FemSection, FemSupport};
 use ::semio_framework_schema::ArtifactSchema;
 use semio_framework_value_derive::ToValue;
 
@@ -44,17 +44,31 @@ pub struct Fem2dSnapshot {
     pub combinations: Vec<FemCombination>,
     #[state(artifact)]
     pub analysis: FemAnalysisSettings,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub mesh: Option<FemMeshSettings>,
 }
 
 /// 🔏️ Digest of everything a solve depends on: every entity and the physics analysis settings; display-only settings such as the deformation scale are left out, so an equal digest means the current results still hold.
 impl Fem2dSnapshot {
     pub fn physics_fingerprint(&self) -> u64 {
-        let Self { nodes, elements, regions, materials, sections, supports, load_cases, combinations, analysis } = self;
+        let Self { nodes, elements, regions, materials, sections, supports, load_cases, combinations, analysis, mesh } = self;
         let mut hasher = crate::standards::v1::subsets::any::schema::structure::PhysicsHasher::default();
         nodes.iter().for_each(|row| { hasher.debug(row); });
         materials.iter().for_each(|row| { hasher.debug(row); });
         hasher.debug(elements).debug(regions).debug(sections).debug(supports).debug(load_cases).debug(combinations).analysis(analysis);
+        hasher.debug(&mesh.clone().unwrap_or_default());
         hasher.finish()
+    }
+
+    /// 🚫️ Whether the document holds what only the cold analysis solves: line or spring supports, edge, point, thermal or prescribed loads, mesh controls or solver settings. The live session refuses such a document.
+    pub fn requires_cold_analysis(&self) -> bool {
+        use crate::standards::v1::subsets::any::schema::structure::{FemLoad, FemMeshSettings};
+        let analysis = &self.analysis;
+        self.mesh.as_ref().is_some_and(|mesh| *mesh != FemMeshSettings::default())
+            || *analysis != FemAnalysisSettings { modal_count: analysis.modal_count, buckling_count: analysis.buckling_count, deformation_scale: analysis.deformation_scale, ..Default::default() }
+            || self.supports.iter().any(|support| !support.spring.is_zero() || !support.edge.is_none())
+            || self.load_cases.iter().flat_map(|case| case.loads.iter()).any(|load| !matches!(load, FemLoad::Nodal { .. } | FemLoad::MemberUdl { .. } | FemLoad::Area { .. }))
     }
 }
 

@@ -1,0 +1,10 @@
+{
+  "batchMaximumBytes": 1048576,
+  "atomicMaximumBytes": 2097152,
+  "envelopeRowPayloadMaximumBytes": 262144,
+  "documentId": "large-content-document",
+  "actor": "author",
+  "schema": "drawing.drawing",
+  "image": { "width": 1024, "height": 768, "pixel": [120, 130, 140, 255], "minimumEncodedBytesPerPixel": 6, "tool": "draw#editor#original-media" },
+  "paste": { "layers": 1000, "fillerPayloadBytes": 1024 }
+}

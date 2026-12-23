@@ -1,0 +1,14 @@
+[
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.down", [6, 4, 0]],
+ {"event": "key", "key": "n"},
+ {"event": "key", "key": "e"},
+ {"event": "key", "key": "b"},
+ {"event": "key", "key": "w"},
+ ["confirm"],
+ {"event": "key", "key": "w"},
+ ["set.height", 5],
+ ["confirm"],
+ ["set.height", 0.25],
+ ["confirm"]
+]

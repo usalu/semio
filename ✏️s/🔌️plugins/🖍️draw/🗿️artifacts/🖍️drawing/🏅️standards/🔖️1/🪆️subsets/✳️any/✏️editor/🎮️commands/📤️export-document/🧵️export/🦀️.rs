@@ -26,6 +26,7 @@ struct Header<'a> {
  width: Option<u32>,
  height: Option<u32>,
  transparent: bool,
+ scale: Option<f64>,
 }
 
 impl<'a> Header<'a> {
@@ -38,9 +39,12 @@ impl<'a> Header<'a> {
    "dwg" => ("s.stdio.dwg", "ac1018", "image/vnd.dwg"),
    "txt" => ("s.stdio.txt", "utf-8", "text/plain"),
    "json" => ("s.stdio.json", "rfc8259", "application/json"),
-   _ => return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Drawing exports to png, pdf, svg, dxf, dwg, txt or json")),
+   _ => return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "drawing.export.format")),
   };
-  Ok(Self { stem, format: &payload.format, media, width: payload.width, height: payload.height, transparent: payload.transparent.unwrap_or(true) })
+  if payload.clipboard == Some(true) && !matches!(payload.format.as_str(), "png" | "svg") {
+   return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "drawing.export.clipboard-format"));
+  }
+  Ok(Self { stem, format: &payload.format, media, width: payload.width, height: payload.height, transparent: payload.transparent.unwrap_or(true), scale: payload.scale })
  }
 
  fn route_text(&self) -> [&'static str; 6] {
@@ -48,11 +52,12 @@ impl<'a> Header<'a> {
   [source.artifact_kind, source.standard.0, source.subset.0, self.media.0, self.media.1, "*"]
  }
 
- fn options(&self) -> impl Iterator<Item = (&'static str, DslValue)> {
+ fn options(&self) -> impl Iterator<Item = (&'static str, DslValue)> + '_ {
   [
    self.width.map(|width| ("width", DslValue::uint(u64::from(width)))),
    self.height.map(|height| ("height", DslValue::uint(u64::from(height)))),
    Some(("transparent", DslValue::Bool(self.transparent))),
+   self.scale.map(|scale| ("scale", DslValue::float(scale))),
   ].into_iter().flatten()
  }
 
@@ -86,7 +91,7 @@ impl<'a> Header<'a> {
   let route = [&mut from.artifact_kind, &mut from.standard, &mut from.subset, &mut to.artifact_kind, &mut to.standard, &mut to.subset];
   for (dest, value) in route.into_iter().zip(self.route_text()) { Self::copy_text(dest, &[value], receipt)?; }
   let DslValue::Object(options) = options else { unreachable!() };
-  options.try_reserve_exact(self.options().count())
+  options.try_reserve_exact(self.options().count() + 1)
    .map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "Drawing export header options allocation refused"))?;
   receipt.retained_capacity_bytes += options.capacity() * size_of::<(String, DslValue)>();
   for (key, value) in self.options() {
@@ -95,14 +100,47 @@ impl<'a> Header<'a> {
    options.push((owned, value));
    receipt.copied_bytes += size_of::<(String, DslValue)>();
   }
+  if !owners.selection.is_empty() {
+   let mut owned = String::new();
+   Self::copy_text(&mut owned, &["selection"], receipt)?;
+   options.push((owned, DslValue::Array(std::mem::take(&mut owners.selection))));
+   receipt.copied_bytes += size_of::<(String, DslValue)>();
+  }
   Ok(())
  }
 }
 #[derive(semio_framework_value::RetireOwned)]
-struct DownloadOwners{chunks:Option<ArtifactOutputChunks>,raw:Option<OwnedSerializerOutput>,pending_page:Option<Vec<u8>>,filename:String,mime:String,metadata:Option<((ArtifactDialect,ArtifactDialect),DslValue)>,refusal:Option<ValueError>}
-pub struct Work{extract:ExportExtractor,read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,read_close:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,request:Option<OwnedSerializerRequest>,job:Option<Box<dyn OwnedSerializerJob>>,download:ControlledRetirement<DownloadOwners>,phase:&'static str,page:usize,cursor:usize,complete:bool,closing:bool}
+struct DownloadOwners{clipboard:Vec<u8>,selection:Vec<DslValue>,chunks:Option<ArtifactOutputChunks>,raw:Option<OwnedSerializerOutput>,pending_page:Option<Vec<u8>>,filename:String,mime:String,metadata:Option<((ArtifactDialect,ArtifactDialect),DslValue)>,refusal:Option<ValueError>}
+pub struct Work{extract:ExportExtractor,read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,read_close:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,request:Option<OwnedSerializerRequest>,job:Option<Box<dyn OwnedSerializerJob>>,download:ControlledRetirement<DownloadOwners>,phase:&'static str,page:usize,cursor:usize,selected:usize,complete:bool,closing:bool,clipboard:bool}
 impl Work{
- pub fn new(extract:ExportExtractor)->Self{let download=ControlledRetirement::new(DownloadOwners{chunks:None,raw:None,pending_page:None,filename:String::new(),mime:String::new(),metadata:None,refusal:None}).unwrap_or_else(|_|unreachable!());Self{extract,read:None,read_close:None,request:None,job:None,download,phase:"header",page:0,cursor:0,complete:false,closing:false}}
+ pub fn new(extract:ExportExtractor)->Self{let download=ControlledRetirement::new(DownloadOwners{clipboard:Vec::new(),selection:Vec::new(),chunks:None,raw:None,pending_page:None,filename:String::new(),mime:String::new(),metadata:None,refusal:None}).unwrap_or_else(|_|unreachable!());Self{extract,read:None,read_close:None,request:None,job:None,download,phase:"header",page:0,cursor:0,selected:0,complete:false,closing:false,clipboard:false}}
+ /// ✂️ The next selected layer id still to be copied into the request, one per step, with the slots the first one reserves for all.
+ fn pending_selection<'a>(&self, payload: &export_document::ExportDocument, interaction: &'a protocol::InteractionState) -> Result<Option<(&'a str, usize)>, Fault> {
+  let clipboard = payload.clipboard == Some(true);
+  if payload.selection != Some(true) && !clipboard { return Ok(None); }
+  let ids = interaction.selection.get(semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_DOMAIN).map(|selection| selection.ids.as_slice()).unwrap_or_default();
+  if ids.is_empty() && clipboard { return Ok(None); }
+  if ids.is_empty() { return Err(Fault::from("drawing.export.nothing-selected")); }
+  if ids.len() > 1024 { return Err(Fault::from("drawing.export.selection-many")); }
+  Ok(ids.get(self.selected).map(|id| (id.as_str(), if self.selected == 0 { ids.len() } else { 0 })))
+ }
+ fn selection_demands((id, slots): (&str, usize)) -> RetirementDemand {
+  RetirementDemand { copy_bytes: id.len() + size_of::<DslValue>(), capacity_bytes: id.len() + slots * size_of::<DslValue>(), depth: 1, ..Default::default() }
+ }
+ fn copy_selection(&mut self, next @ (id, slots): (&str, usize), cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+  if !cx.retained_work_can_enter(Self::selection_demands(next)) { return Ok(false); }
+  let owners = self.download.original_mut().unwrap();
+  let before = owners.selection.capacity();
+  owners.selection.try_reserve_exact(slots).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "Drawing export selection allocation refused"))?;
+  let mut owned = String::new();
+  let mut receipt = RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: (owners.selection.capacity() - before) * size_of::<DslValue>(), ..Default::default() };
+  Header::copy_text(&mut owned, &[id], &mut receipt)?;
+  owners.selection.push(DslValue::String(owned));
+  self.selected += 1;
+  cx.consume_retained(receipt)?;
+  cx.consume_fuel(1);
+  Ok(true)
+ }
  fn header<'a>(&self, payload: &'a export_document::ExportDocument, buffer: &'a mut [u8; export_document::EXPORT_STEM_BYTES]) -> Result<Header<'a>, ValueError> {
   let source = self.read.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "Drawing export source read missing"))?;
   Header::new(payload, export_document::export_stem_in(source.get(), buffer))
@@ -133,12 +171,12 @@ impl Work{
   let grant = cx.retained_grant();
   let job = self.job.as_mut().unwrap();
   if self.phase == "handoff-fault" {
-   let handoff = job.take_fault(grant)?.ok_or_else(|| Fault::from("Drawing serializer failed without original diagnostic"))?;
+   let handoff = job.take_fault(grant)?.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Drawing serializer failed without original diagnostic"))?;
    cx.consume_retained(handoff.progress)?;
    cx.consume_fuel(1);
    return Err(handoff.fault.into());
   }
-  let handoff = job.take_output(grant)?.ok_or_else(|| Fault::from("Drawing serializer completed without original output"))?;
+  let handoff = job.take_output(grant)?.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Drawing serializer completed without original output"))?;
   self.download.original_mut().unwrap().raw = Some(handoff.output);
   self.phase = "output";
   cx.consume_retained(handoff.progress)?;
@@ -152,7 +190,41 @@ impl Work{
   let end = (cursor + PAGE_INPUT).min(raw.contiguous.len());
   (cursor < end).then(|| &raw.contiguous[cursor..end])
  }
+ /// 📋️ Clipboard bytes stay raw: a contiguous serializer output moves as it is, a paged one is appended one page per step.
+ fn clipboard_demands(&self) -> Result<RetirementDemand, ValueError> {
+  let owners = self.download.original().unwrap();
+  let raw = owners.raw.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "Drawing export output ownership missing"))?;
+  let Some(input) = raw.pages.get(self.page) else {
+   return Ok(RetirementDemand { copy_bytes: size_of::<Vec<u8>>(), depth: 1, ..Default::default() });
+  };
+  let length = owners.clipboard.len() + input.len();
+  if length > OUTPUT_LIMIT { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "drawing.export.clipboard-large")); }
+  let capacity_bytes = if length > owners.clipboard.capacity() { length.max(owners.clipboard.capacity() * 2) } else { 0 };
+  Ok(RetirementDemand { copy_bytes: input.len(), capacity_bytes, depth: 1, ..Default::default() })
+ }
+ fn advance_clipboard(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+  let demand = self.clipboard_demands()?;
+  if cx.should_yield() || cx.is_cancelled() || !cx.retained_work_can_enter(demand) { return Ok(()); }
+  let owners = self.download.original_mut().unwrap();
+  let raw = owners.raw.as_mut().unwrap();
+  let mut retained_capacity_bytes = 0;
+  if let Some(input) = raw.pages.get(self.page) {
+   if demand.capacity_bytes > 0 {
+    owners.clipboard.try_reserve_exact(demand.capacity_bytes - owners.clipboard.len()).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "Drawing clipboard allocation refused"))?;
+    retained_capacity_bytes = owners.clipboard.capacity();
+   }
+   owners.clipboard.extend_from_slice(input);
+   self.page += 1;
+  } else {
+   if owners.clipboard.is_empty() { owners.clipboard = std::mem::take(&mut raw.contiguous); }
+   self.phase = "publish";
+  }
+  cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes, ..Default::default() })?;
+  cx.consume_fuel(1);
+  Ok(())
+ }
  fn output_demands(&self) -> Result<RetirementDemand, ValueError> {
+  if self.clipboard { return self.clipboard_demands(); }
   let owners = self.download.original().unwrap();
   if owners.chunks.is_none() {
    return ArtifactOutputChunks::original_birth_demands(OUTPUT_LIMIT);
@@ -171,6 +243,7 @@ impl Work{
   Ok(RetirementDemand { copy_bytes: input.len() + capacity_bytes, capacity_bytes, depth: 1, ..Default::default() })
  }
  fn advance_output(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+  if self.clipboard { return self.advance_clipboard(cx); }
   let demand = self.output_demands()?;
   if cx.should_yield() || cx.is_cancelled() || !cx.retained_work_can_enter(demand) { return Ok(()); }
   let owners = self.download.original_mut().unwrap();
@@ -200,6 +273,27 @@ impl Work{
  fn download_demands() -> RetirementDemand {
   RetirementDemand { copy_bytes: size_of::<ArtifactDownloadOutput>() + ENCODING.len(), capacity_bytes: ENCODING.len(), depth: 1, ..Default::default() }
  }
+ fn clipboard_publication_demands() -> RetirementDemand {
+  let bytes = size_of::<semio_plugin::Effect>() + 256;
+  RetirementDemand { copy_bytes: bytes, capacity_bytes: bytes, depth: 1, ..Default::default() }
+ }
+ fn publish_clipboard<A: ArtifactApp>(&mut self, format: &str, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
+  let demand = Self::clipboard_publication_demands();
+  if !cx.retained_work_can_enter(demand) {
+   cx.note_silent_gate(self.phase, None);
+   return Ok(ArtifactCommandWorkStep::Pending { stage: self.phase, preview: b"" });
+  }
+  let bytes = std::mem::take(&mut self.download.original_mut().unwrap().clipboard);
+  let fragment = export_document::clipboard_fragment(format, bytes)?;
+  let mut retained_capacity_bytes = fragment.schema.capacity() + fragment.source_app.capacity() + fragment.label.capacity();
+  let mut emit = semio_plugin::Emit::default();
+  emit.effects.push(semio_plugin::Effect::ClipboardWrite { fragment });
+  retained_capacity_bytes += emit.effects.capacity() * size_of::<semio_plugin::Effect>();
+  self.complete = true;
+  cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<semio_plugin::Effect>(), retained_capacity_bytes: retained_capacity_bytes.min(demand.capacity_bytes), ..Default::default() })?;
+  cx.consume_fuel(1);
+  Ok(ArtifactCommandWorkStep::Complete(emit))
+ }
  fn source_authority_matches(&self,generation:u64,revision:[u8;32])->bool{self.read.as_ref().is_some_and(|read|read.commit_authority_matches(generation,revision))||self.request.as_ref().is_some_and(|request|request.source.commit_authority_matches(generation,revision))||self.job.as_ref().is_some_and(|job|job.source_authority_matches(generation,revision))}
  pub fn close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{if self.request.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<OwnedSerializerRequest>(),depth:1,..Default::default()});}if !self.download.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{copy_bytes:self.download.next_copy_byte_demand()?,capacity_bytes:self.download.next_capacity_byte_demand(body)?,release_bytes:self.download.next_release_byte_demand()?,depth:self.download.next_depth_demand()?});}if let Some(job)=&self.job{if let Some(release_bytes)=job.terminal_frame_release_bytes(){return Ok(semio_framework_value::RetirementDemand{release_bytes,depth:1,..Default::default()});}return Ok(semio_framework_value::RetirementDemand{copy_bytes:job.next_close_copy_byte_demand()?,capacity_bytes:job.next_close_capacity_byte_demand(body)?,release_bytes:job.next_close_release_byte_demand()?,depth:job.next_close_depth_demand()?});}if let Some(read)=&self.read_close{return store::os_store::snapshot_read::artifact_retirement_box_demands(read,body);}store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.read)}
 }
@@ -216,10 +310,14 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
      return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Drawing export command required"));
     };
     let mut stem = [0; export_document::EXPORT_STEM_BYTES];
-    Ok(self.header(payload, &mut stem)?.demands())
+    if let Ok(Some(next)) = self.pending_selection(payload, input.interaction) { return Ok(Self::selection_demands(next)); }
+    let mut demands = self.header(payload, &mut stem)?.demands();
+    if self.selected > 0 { demands.copy_bytes += "selection".len() + 2 * size_of::<(String, DslValue)>(); demands.capacity_bytes += "selection".len() + 2 * size_of::<(String, DslValue)>(); }
+    Ok(demands)
    }
    "handoff-output" | "handoff-fault" => Ok(RetirementDemand { depth: 1, ..Default::default() }),
    "output" => self.output_demands(),
+   "publish" if self.clipboard => Ok(Self::clipboard_publication_demands()),
    "publish" => Ok(Self::download_demands()),
    _ => Ok(RetirementDemand { copy_bytes: size_of::<Self>(), depth: 1, ..Default::default() }),
   }
@@ -227,18 +325,28 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
  fn extent(&self,command:&A::Command,_snapshot:&A::Snapshot,_interaction:&protocol::InteractionState,_context:Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>)->Option<usize>{(!self.complete&&(self.extract)(command).is_some()).then_some(1)}
  fn step(&mut self,input:&ArtifactCommandInputs<'_,A>,cx:&mut semio_framework_job::StepContext<'_>)->Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
         if self.read.is_none()&&self.phase=="header"&&self.request.is_none()&&!self.complete&&!self.closing{self.read=input.snapshot_read.take_current(input.operation.generation,input.operation.canonical_base_revision,cx)?;return Ok(ArtifactCommandWorkStep::Progress{stage:self.phase,preview:b""})}
-        if self.complete || self.closing || cx.is_cancelled() { return Err(Fault::from("Drawing export cancelled or terminal").into()); }
+        if self.complete || self.closing || cx.is_cancelled() { return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Drawing export cancelled or terminal").into()); }
         let generation = input.operation.generation;
         let revision = input.operation.canonical_base_revision;
-        if self.phase != "handoff-fault" && !self.source_authority_matches(generation, revision) { return Err(Fault::from("Drawing export source authority changed").into()); }
+        if self.phase != "handoff-fault" && !self.source_authority_matches(generation, revision) { return Err(Fault::from("drawing.export.export-source-authority-changed").into()); }
         if cx.should_yield() { return Ok(ArtifactCommandWorkStep::Pending { stage: self.phase, preview: b"" }); }
-        let Some(payload) = (self.extract)(input.command) else { return Err(Fault::from("Drawing export command required").into()); };
+        let Some(payload) = (self.extract)(input.command) else { return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Drawing export command required").into()); };
         if self.phase == "header-refused" {
             return Err(ValueError::literal(ValueRefusalKind::AllocationFailed, "Drawing export header allocation refused").into());
         }
         if self.phase == "header" {
+            if let Some(next) = self.pending_selection(payload, input.interaction)? {
+                let stage = self.phase;
+                return Ok(if self.copy_selection(next, cx)? {
+                    ArtifactCommandWorkStep::Progress { stage, preview: b"" }
+                } else {
+                    cx.note_silent_gate(stage, None);
+                    ArtifactCommandWorkStep::Pending { stage, preview: b"" }
+                });
+            }
             let mut stem = [0; export_document::EXPORT_STEM_BYTES];
             let header = self.header(payload, &mut stem)?;
+            self.clipboard = payload.clipboard == Some(true);
             let applied = self.prepare_header(header, generation, revision, cx)?;
             let stage = self.phase;
             return Ok(if applied {
@@ -260,6 +368,7 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
                 ArtifactCommandWorkStep::Progress { stage, preview: b"" }
             });
         }
+        if self.phase == "publish" && self.clipboard { return self.publish_clipboard(&payload.format, cx); }
         if self.phase == "publish" {
             let demand = Self::download_demands();
             if !cx.retained_work_can_enter(demand) {
@@ -290,11 +399,11 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
      self.request = Some(refusal.request);
      self.download.original_mut().unwrap().refusal = Some(refusal.error);
      self.phase = "refused";
-     cx.consume_retained(refusal.progress).map_err(|error| Fault::from(error.into_message()))?;
+     cx.consume_retained(refusal.progress).map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;
      return Err(Fault::from(self.download.original().unwrap().refusal.as_ref().unwrap().message.as_ref()));
     }
    };
-   cx.consume_retained(progress).map_err(|error| Fault::from(error.into_message()))?;
+   cx.consume_retained(progress).map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error.into_message()))?;
    cx.consume_fuel(1);
    return Ok(ArtifactCommandWorkStep::Progress { stage: self.phase, preview: b"" });
   }
@@ -314,11 +423,11 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
           }
           OwnedSerializerStep::Complete => self.phase = "handoff-output",
           OwnedSerializerStep::Fault => self.phase = "handoff-fault",
-          OwnedSerializerStep::Cancelled => return Err(Fault::from("Drawing export cancelled")),
+          OwnedSerializerStep::Cancelled => return Err(Fault::from("drawing.export.cancelled")),
       }
       return Ok(ArtifactCommandWorkStep::Progress { stage: self.phase, preview: b"" });
   }
-  Err(Fault::from("Drawing export transport stage invalid"))
+  Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "Drawing export transport stage invalid"))
         })();
         original.map_err(semio_framework_job::OriginalTurnFailure::from)
     }

@@ -84,10 +84,38 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Draw
 
     let default_text = |value: &str| DslValue::String(value.into());
     match action {
+        "setGridSpacing" | "setArtboardSize" => {
+            if let Some(value) = entries.get_mut("value") {
+                if let Some(number) = value.as_str().and_then(|text| text.trim().parse::<f64>().ok()).filter(|number| number.is_finite()) {
+                    *value = normalize_numbers(number.to_value());
+                }
+            }
+        }
         "addLayer" | "dropLayerKind" => { entries.entry("kind".into()).or_insert_with(|| default_text("path")); }
         "dropOnLayerTree" => { for field in ["layer_id", "kind"] { entries.entry(field.into()).or_insert_with(|| default_text("")); } }
         "exportDocument" => { entries.entry("format".into()).or_insert_with(|| default_text(super::export_document::DEFAULT_EXPORT_FORMAT)); }
         "combineBoolean" => { entries.entry("operation".into()).or_insert_with(|| default_text("union")); }
+        "offsetPath" => {
+            entries.entry("join".into()).or_insert_with(|| default_text("miter"));
+            if let Some(value) = entries.remove("value") {
+                let number = value.as_str().and_then(|text| text.trim().parse::<f64>().ok()).or_else(|| value.as_f64()).filter(|number| number.is_finite()).ok_or_else(|| invalid_args(action, "expected a finite distance"))?;
+                entries.insert("distance".into(), normalize_numbers(number.to_value()));
+            }
+        }
+        "previewPathOperation" => {
+            entries.remove("gesture");
+            entries.remove("commit");
+            if entries.remove("abort").is_some() {
+                entries.insert("operation".into(), default_text("cancel"));
+            }
+            if let Some(value) = entries.remove("value") {
+                match value.as_str().and_then(|text| text.trim().parse::<f64>().ok()).or_else(|| value.as_f64()) {
+                    Some(number) if number.is_finite() => { entries.insert("distance".into(), normalize_numbers(number.to_value())); }
+                    _ if value.as_str().is_some_and(|text| ["miter", "round", "bevel"].contains(&text)) => { entries.insert("join".into(), value); }
+                    _ => return Err(invalid_args(action, "expected a finite distance or a corner style")),
+                }
+            }
+        }
         "patchLayer" | "patchLayers" | "loadDocumentJson" => {
             let field = if action == "loadDocumentJson" { "json" } else { "value" };
             if let Some(value) = entries.get_mut(field) {
@@ -112,7 +140,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Draw
         _ => {}
     }
     let defaults = match action {
-        "editSelection" | "combineBoolean" => Some(("ids", DslValue::Array(Vec::new()))),
+        "editSelection" | "combineBoolean" | "outlineStroke" | "flattenBoolean" | "offsetPath" | "erasePaths" | "simplifyPaths" | "previewPathOperation" => Some(("ids", DslValue::Array(Vec::new()))),
         "patchLayers" => Some(("layer_ids", DslValue::Array(Vec::new()))),
         "dropLayerKind" | "moveLayer" | "dropOnLayerTree" => Some(("drop_position", default_text("after"))),
         _ => None,

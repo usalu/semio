@@ -3,15 +3,51 @@ type RasterConfig {
   brushOpacity: Float! @state(class: CONFIG)
   brushColor: String! @state(class: CONFIG)
   secondaryColor: String! @state(class: CONFIG)
+  recentColors: String! @state(class: CONFIG)
   brushHardness: Float! @state(class: CONFIG)
   paintTarget: String! @state(class: CONFIG)
   maskValue: Int! @state(class: CONFIG)
   fillTolerance: Int! @state(class: CONFIG)
   selectionRadius: Int! @state(class: CONFIG)
   filterKind: String! @state(class: CONFIG)
-  filterAmount: Float! @state(class: CONFIG)
+  filterParams: JSON! @state(class: CONFIG)
   imageGrid: RasterImageGrid! @state(class: CONFIG)
   pixelSelection: RasterPixelSelection @state(class: CONFIG)
+  viewAids: RasterViewAids! @state(class: CONFIG)
+  sizeOptions: RasterSizeOptions! @state(class: CONFIG)
+  paintTools: RasterPaintTools! @state(class: CONFIG)
+}
+
+type RasterPaintTools {
+  gradientShape: String! @state(class: CONFIG)
+  gradientDither: Boolean! @state(class: CONFIG)
+  gradientStops: String! @state(class: CONFIG)
+  tonalRange: String! @state(class: CONFIG)
+  shapeKind: String! @state(class: CONFIG)
+  shapeSides: Int! @state(class: CONFIG)
+  textEdit: String! @state(class: CONFIG)
+}
+
+type RasterSizeOptions {
+  baseWidth: Int! @state(class: CONFIG)
+  baseHeight: Int! @state(class: CONFIG)
+  canvasWidth: Int! @state(class: CONFIG)
+  canvasHeight: Int! @state(class: CONFIG)
+  imageWidth: Int! @state(class: CONFIG)
+  imageHeight: Int! @state(class: CONFIG)
+  anchor: String! @state(class: CONFIG)
+  filter: String! @state(class: CONFIG)
+  constrain: Boolean! @state(class: CONFIG)
+  pivot: String! @state(class: CONFIG)
+  constrainTransform: Boolean! @state(class: CONFIG)
+}
+
+type RasterViewAids {
+  rulers: Boolean! @state(class: CONFIG)
+  grid: Boolean! @state(class: CONFIG)
+  gridSpacing: Int! @state(class: CONFIG)
+  guides: Boolean! @state(class: CONFIG)
+  snapping: Boolean! @state(class: CONFIG)
 }
 
 type RasterPixelSelection {

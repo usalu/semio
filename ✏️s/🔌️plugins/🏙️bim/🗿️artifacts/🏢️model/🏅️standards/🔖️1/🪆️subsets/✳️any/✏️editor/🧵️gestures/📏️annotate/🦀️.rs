@@ -239,14 +239,14 @@ impl Annotate {
     }
 
     fn dimension(&mut self, ctx: &mut ToolContext<'_>, at: P, square: bool) -> Step {
-        let Some(storey) = ctx.storey().map(str::to_string) else { return Step::refuse(STOREY_MISSING) };
+        let Some(on) = ctx.host() else { return Step::refuse(STOREY_MISSING) };
         let turn = direction_of(ctx, &self.picks, square);
         let offset = offset_for(ctx, &self.picks, turn, at);
         let (style, style_id) = style_for(ctx);
-        let count = ctx.snapshot.dimensions.values().filter(|row| row.storey == storey).count();
+        let count = ctx.snapshot.dimensions.values().filter(|row| row.on == on).count();
         let name = ctx.name_of(|labels| labels.kind_dimension, count);
         let id = ctx.mint("dimension");
-        let dimension = Dimension { storey, anchors: self.picks.clone(), angle: turn, offset, style: style_id, lock: None, name };
+        let dimension = Dimension { on, anchors: self.picks.clone(), angle: turn, offset, style: style_id, lock: None, name };
         let step = write(ctx, style, ModelMutation::CreateDimension(semio_s_artifact_bim_model_mut_any_138::standards::v1::subsets::any::schema::mutations::create_dimension::CreateDimension { id, dimension }));
         if step.refused.is_none() {
             self.reset();
@@ -255,7 +255,7 @@ impl Annotate {
     }
 
     fn tag(&mut self, ctx: &mut ToolContext<'_>, pointer: &Pointer) -> Step {
-        let Some(storey) = ctx.storey().map(str::to_string) else { return Step::refuse(STOREY_MISSING) };
+        let Some(on) = ctx.host() else { return Step::refuse(STOREY_MISSING) };
         let reach = pointer.tolerance * PICK_PIXELS;
         let Some((element, origin)) = ctx.pick_element(pointer.at, reach).and_then(|element| reference_point(ctx.snapshot, &element).map(|origin| (element, origin))) else { return Step::default() };
         let category = if ctx.snapshot.spaces.contains_key(&element) {
@@ -268,23 +268,23 @@ impl Annotate {
         let offset = Point2 { x: ((pointer.at[0] - origin.x) / OFFSET_STEP).round() * OFFSET_STEP + 0.0, y: ((pointer.at[1] - origin.y) / OFFSET_STEP).round() * OFFSET_STEP + 0.0 };
         let (style, style_id) = style_for(ctx);
         let id = ctx.mint("tag");
-        let tag = Tag { storey, element, category, offset, style: style_id };
+        let tag = Tag { on, element, category, offset, style: style_id };
         write(ctx, style, ModelMutation::CreateTag(semio_s_artifact_bim_model_mut_any_139::standards::v1::subsets::any::schema::mutations::create_tag::CreateTag { id, tag }))
     }
 
     fn note(&mut self, ctx: &mut ToolContext<'_>, pointer: &Pointer) -> Step {
-        let Some(storey) = ctx.storey().map(str::to_string) else { return Step::refuse(STOREY_MISSING) };
+        let Some(on) = ctx.host() else { return Step::refuse(STOREY_MISSING) };
         let at = ctx.snapped(pointer, None, &[], &[]).point;
-        let count = ctx.snapshot.text_notes.values().filter(|row| row.storey == storey).count();
+        let count = ctx.snapshot.text_notes.values().filter(|row| row.on == on).count();
         let text = ctx.name_of(|labels| labels.kind_text_note, count);
         let (style, style_id) = style_for(ctx);
         let id = ctx.mint("text-note");
-        let note = TextNote { storey, position: point2(at), text, rotation: 0.0, style: style_id };
+        let note = TextNote { on, position: point2(at), text, rotation: 0.0, style: style_id };
         write(ctx, style, ModelMutation::CreateTextNote(semio_s_artifact_bim_model_mut_any_140::standards::v1::subsets::any::schema::mutations::create_text_note::CreateTextNote { id, text_note: note }))
     }
 
     fn leader(&mut self, ctx: &mut ToolContext<'_>, pointer: &Pointer) -> Step {
-        let Some(storey) = ctx.storey().map(str::to_string) else { return Step::refuse(STOREY_MISSING) };
+        let Some(on) = ctx.host() else { return Step::refuse(STOREY_MISSING) };
         let Some(anchor) = self.picks.first().cloned() else {
             let picked = pick_anchor(ctx, pointer);
             self.picks.push(picked.anchor);
@@ -296,11 +296,11 @@ impl Annotate {
         };
         let at = ctx.snapped(pointer, Some(tip), &[], &[]).point;
         let offset = Point2 { x: ((at[0] - tip[0]) / OFFSET_STEP).round() * OFFSET_STEP + 0.0, y: ((at[1] - tip[1]) / OFFSET_STEP).round() * OFFSET_STEP + 0.0 };
-        let count = ctx.snapshot.leaders.values().filter(|row| row.storey == storey).count();
+        let count = ctx.snapshot.leaders.values().filter(|row| row.on == on).count();
         let text = ctx.name_of(|labels| labels.kind_leader, count);
         let (style, style_id) = style_for(ctx);
         let id = ctx.mint("leader");
-        let leader = Leader { storey, anchor, offset, text, style: style_id };
+        let leader = Leader { on, anchor, offset, text, style: style_id };
         let step = write(ctx, style, ModelMutation::CreateLeader(semio_s_artifact_bim_model_mut_any_141::standards::v1::subsets::any::schema::mutations::create_leader::CreateLeader { id, leader }));
         if step.refused.is_none() {
             self.reset();
@@ -326,7 +326,7 @@ impl Annotate {
     }
 
     fn draft(&self, ctx: &ToolContext<'_>, hover: &Picked) -> Option<(f64, f64, Dimension)> {
-        let storey = ctx.storey()?.to_string();
+        let on = ctx.host()?;
         let mut anchors = self.picks.clone();
         if !self.placing {
             anchors.push(hover.anchor.clone());
@@ -334,7 +334,7 @@ impl Annotate {
         let turn = direction_of(ctx, &anchors, self.cursor.is_some_and(|(_, square)| square));
         let offset = if self.placing { offset_for(ctx, &anchors, turn, hover.at) } else { 0.0 };
         let style = ctx.library_type(&ctx.snapshot.annotation_styles).unwrap_or_default();
-        Some((turn, offset, Dimension { storey, anchors, angle: turn, offset, style, lock: None, name: String::new() }))
+        Some((turn, offset, Dimension { on, anchors, angle: turn, offset, style, lock: None, name: String::new() }))
     }
 }
 
@@ -377,7 +377,7 @@ impl Tool for Annotate {
         match self.kind {
             Kind::Dimension if !self.picks.is_empty() => {
                 if let Some((_, _, draft)) = self.draft(ctx, hover) {
-                    let layout = semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::dimensions::layout_of(ctx.snapshot, &inputs(ctx), &draft);
+                    let layout = semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::dimensions::layout_of(ctx.snapshot, &inputs(ctx), &draft, ctx.annotation_scale());
                     if layout.complete && (self.placing || draft.anchors.len() >= 2) {
                         for segment in &layout.segments {
                             marks.push(Mark::path(&[p2(segment.from), p2(segment.to)], false, Style::Ghost));

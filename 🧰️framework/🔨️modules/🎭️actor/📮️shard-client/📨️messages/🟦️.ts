@@ -16,6 +16,7 @@ export type OutboundMessage =
   | { readonly kind: "checkpoint"; readonly requestId: string; readonly actorId: string }
   | { readonly kind: "restore"; readonly requestId: string; readonly actorId: string; readonly state: Uint8Array }
   | { readonly kind: "codec"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly request: ActorCodecRequest }
+  | { readonly kind: "wakeTurn"; readonly actorId: string; readonly activationGeneration: bigint }
   | { readonly kind: "dispose"; readonly actorId: string; readonly activationGeneration: bigint }
   /** 📨️ terra-web-shardframe: the ONE new wire message every {@link ShardFrame} variant travels over —
    * additive alongside `"activate"`/`"turn"`/etc above, none of which this message kind replaces or

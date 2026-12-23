@@ -2,7 +2,11 @@
   "mutation": "createDimension",
   "id": "dim-chain",
   "dimension": {
-    "storey": "st-ground",
+    "on": {
+      "Storey": {
+        "storey": "st-ground"
+      }
+    },
     "anchors": [
       {
         "WallEnd": {

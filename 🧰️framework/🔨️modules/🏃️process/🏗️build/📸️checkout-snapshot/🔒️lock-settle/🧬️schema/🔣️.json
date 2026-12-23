@@ -9,6 +9,8 @@
         "version": 1,
         "lockName": "Cargo.lock",
         "manifestName": "Cargo.toml",
+        "memberWaitMilliseconds": 900000,
+        "memberPollMilliseconds": 5000,
         "excludedFolders": [
           "target",
           "node_modules",
@@ -23,6 +25,14 @@
         "scopeRefused": {
           "en": "Cargo lock scope could not be proven: {reason}.",
           "de": "Der Cargo-Sperrdateibereich konnte nicht nachgewiesen werden: {reason}."
+        },
+        "awaitingMembers": {
+          "en": "Waiting {seconds} s of at most {limit} s for workspace members that are not on this machine yet: {detail}",
+          "de": "Warte seit {seconds} s (höchstens {limit} s) auf Workspace-Mitglieder, die noch nicht auf diesem Rechner sind: {detail}"
+        },
+        "absentMembers": {
+          "en": "Workspace members are still missing after {limit} s: {detail}. Check the replica queue with `repo replica status`.",
+          "de": "Nach {limit} s fehlen noch Workspace-Mitglieder: {detail}. Die Replica-Warteschlange zeigt `repo replica status`."
         },
         "settled": {
           "en": "Cargo lockfile of {root} was behind its manifests; refreshed inside the snapshot copy (the live lockfile is untouched).",

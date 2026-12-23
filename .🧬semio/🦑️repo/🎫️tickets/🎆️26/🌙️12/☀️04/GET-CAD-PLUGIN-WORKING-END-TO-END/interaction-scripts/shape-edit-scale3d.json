@@ -1,0 +1,1 @@
+[["start", {}], ["selection.changed", {"targets": ["box-a"]}], ["confirm", {}], ["pointer.down", [1, 1, 0]], ["pointer.down", [1, 1, 0]], ["pointer.down", [2, 1, 0]], ["set.factor", 0], {"event": "key", "key": "u"}, ["pointer.down", [2, 1, 0]], ["pointer.move", [1, 4, 0]], ["pointer.down", [1, 4, 0]]]

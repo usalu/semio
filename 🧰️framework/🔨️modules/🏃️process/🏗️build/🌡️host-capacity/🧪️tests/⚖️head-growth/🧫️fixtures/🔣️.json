@@ -1,5 +1,5 @@
 {
- "_comment": "Hand-authored inputs: one machine of 16384 MB, one running grant of 1500 MB that is reserved and resident, an aged head of 3072 MB, growth bookings of that grant (`unit-growth:<grant>`). `roomMegabytes` is the memory above the floor. `holder` says whether the grant started before the head arrived (`older`) or after (`newer`). `waitedSeconds` are the waits of the head inside the window between the aging bound and the starved bound. `admitted` is derived by the independent Python oracle (`🐍️.py`), not by the code: the TypeScript decision and the Rust decision must agree with it. `headMarkedTop`: the head is the target of `repo scheduler prioritize` (class top).",
+ "_comment": "Hand-authored inputs: one machine of 16384 MB, one running grant of 1500 MB that is reserved and resident, an aged head of 3072 MB, growth bookings of that grant (`unit-growth:<grant>`). `roomMegabytes` is the memory above the floor. `holder` says whether the grant started before the head arrived (`older`) or after (`newer`). `waitedSeconds` are the waits of the head inside the window between the aging bound and the starved bound. `admitted` is derived by the independent Python oracle (`🐍️.py`), not by the code: the TypeScript decision and the Rust decision must agree with it. `headMarkedTop`: the head is the target of `repo scheduler prioritize` (class top). A running build gets the memory of its next unit before any waiting request.",
  "totalMegabytes": 16384,
  "headMegabytes": 3072,
  "holderReservedMegabytes": 1500,
@@ -10,7 +10,7 @@
  ],
  "cases": [
   {
-   "name": "growths of a grant that started after the head arrived are held behind an aged head the room cannot carry",
+   "name": "a running build's growth passes an aged head the room cannot carry, also for a grant that started after the head arrived",
    "holder": "newer",
    "roomMegabytes": 2655,
    "growths": [
@@ -23,10 +23,13 @@
      "megabytes": 228
     }
    ],
-   "admitted": []
+   "admitted": [
+    "growth0000000001",
+    "growth0000000002"
+   ]
   },
   {
-   "name": "a growth of a newer grant that fits beside the head still runs",
+   "name": "a growth that fits beside the head runs",
    "holder": "newer",
    "roomMegabytes": 4172,
    "growths": [
@@ -40,7 +43,7 @@
    ]
   },
   {
-   "name": "the growth of a grant that ran before the head arrived still runs: the head waits for that grant to end, never for its growth to be refused",
+   "name": "the growth of a grant that ran before the head arrived runs",
    "holder": "older",
    "roomMegabytes": 2655,
    "growths": [
@@ -54,7 +57,7 @@
    ]
   },
   {
-   "name": "a growth of an older grant that does not fit the room waits as any request",
+   "name": "a growth that does not fit the room waits as any request",
    "holder": "older",
    "roomMegabytes": 900,
    "growths": [
@@ -66,7 +69,7 @@
    "admitted": []
   },
   {
-   "name": "the waiver is for an aged head only: the growth of a grant that ran before the head arrived cannot overtake a head that is marked top",
+   "name": "a prioritised waiter: a running build's growth passes a head that is marked top",
    "holder": "older",
    "headMarkedTop": true,
    "roomMegabytes": 2655,
@@ -76,7 +79,28 @@
      "megabytes": 1028
     }
    ],
-   "admitted": []
+   "admitted": [
+    "growth0000000001"
+   ]
+  },
+  {
+   "name": "a prioritised waiter and growths that do not fit together: the first that fits runs, the next waits",
+   "holder": "newer",
+   "headMarkedTop": true,
+   "roomMegabytes": 1100,
+   "growths": [
+    {
+     "id": "growth0000000001",
+     "megabytes": 1028
+    },
+    {
+     "id": "growth0000000002",
+     "megabytes": 228
+    }
+   ],
+   "admitted": [
+    "growth0000000001"
+   ]
   }
  ]
 }

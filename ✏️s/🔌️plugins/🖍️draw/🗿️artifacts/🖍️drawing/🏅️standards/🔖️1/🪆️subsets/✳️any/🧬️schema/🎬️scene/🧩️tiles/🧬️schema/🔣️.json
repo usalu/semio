@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Tile schedule case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "size", "viewport", "budget", "previous", "items", "tiles", "dropped"],
+  "definitions": {
+    "cell": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer" } },
+    "box": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } },
+    "items": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["bounds", "key"], "properties": { "bounds": { "$ref": "#/definitions/box" }, "key": { "type": "integer", "minimum": 0 } } } }
+  },
+  "properties": {
+    "name": { "type": "string" },
+    "size": { "type": "number", "exclusiveMinimum": 0 },
+    "viewport": { "$ref": "#/definitions/box" },
+    "budget": { "type": "integer", "minimum": 1 },
+    "previous": { "$ref": "#/definitions/items" },
+    "items": { "$ref": "#/definitions/items" },
+    "tiles": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["at", "members", "visible", "reused"], "properties": { "at": { "$ref": "#/definitions/cell" }, "members": { "type": "array", "items": { "type": "integer" } }, "visible": { "type": "boolean" }, "reused": { "type": "boolean" } } } },
+    "dropped": { "type": "array", "items": { "$ref": "#/definitions/cell" } }
+  }
+}

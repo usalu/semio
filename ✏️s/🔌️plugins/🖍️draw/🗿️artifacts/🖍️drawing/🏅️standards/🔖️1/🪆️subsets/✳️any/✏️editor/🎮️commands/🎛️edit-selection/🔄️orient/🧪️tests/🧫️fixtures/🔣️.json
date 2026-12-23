@@ -1,0 +1,17 @@
+{
+  "tolerance": 1e-9,
+  "items": [
+    { "name": "root", "parent": [1, 0, 0, 1, 0, 0], "transform": { "x": 4, "y": -3, "scaleX": 1, "scaleY": 1, "rotation": 0, "shear": 0 } },
+    { "name": "sheared", "parent": [1, 0, 0, 1, 0, 0], "transform": { "x": 10, "y": 20, "scaleX": 2, "scaleY": 3, "rotation": 0.4, "shear": 0.5 } },
+    { "name": "grouped", "parent": [1.5, 0.75, -0.5, 2, 30, -12], "transform": { "x": 7, "y": 5, "scaleX": -1.25, "scaleY": 0.5, "rotation": -1.1, "shear": -0.3 } }
+  ],
+  "bounds": [2, 6, 40, 16],
+  "points": [[0, 0], [12, 0], [12, 8], [3, 5]],
+  "operations": ["flipHorizontal", "flipVertical", "rotateLeft90", "rotateRight90"],
+  "corner": {
+    "flipHorizontal": [42, 6],
+    "flipVertical": [2, 22],
+    "rotateRight90": [30, -6],
+    "rotateLeft90": [14, 34]
+  }
+}

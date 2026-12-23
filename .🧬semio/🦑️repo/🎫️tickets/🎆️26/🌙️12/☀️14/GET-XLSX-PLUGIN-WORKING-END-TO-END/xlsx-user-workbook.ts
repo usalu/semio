@@ -12,7 +12,9 @@ export { fixture };
 export type Locale = "en" | "de";
 export type Value = string | number | boolean;
 export type Cell = { ref: string; value?: Value; formula?: string; style?: number };
-export type Sheet = { name: string; cells: Cell[] };
+export type Sheet = { name: string; cells: Cell[]; columnWidth?: number; protected?: boolean };
+export type Format = { numFmtId?: number; formatCode?: string; unlocked?: boolean };
+export type Style = { bold?: boolean; italic?: boolean; fill?: string; border?: string };
 export type Expectation = {
   sheetNames: string[];
   cells?: Record<string, Value>;
@@ -21,7 +23,25 @@ export type Expectation = {
   empty?: string[];
   exactSheets?: string[];
   arrays?: { sheet: string; ref: string; formula: string; cached?: Value[] }[];
+  contains?: Record<string, string>;
+  dates?: Record<string, string>;
+  columnWidths?: Record<string, number>;
+  hiddenColumns?: Record<string, string[]>;
+  hiddenRows?: Record<string, number[]>;
+  freeze?: Record<string, string | null>;
+  merged?: Record<string, string[]>;
+  styles?: Record<string, Style>;
+  tables?: Record<string, Record<string, string>>;
+  autoFilter?: Record<string, string | null>;
+  comments?: Record<string, string>;
+  links?: Record<string, string>;
+  conditional?: Record<string, { range: string; type: string; operator?: string; formula?: string[] }[]>;
+  validations?: Record<string, { range: string; type: string; formula1?: string }[]>;
+  protected?: string[];
 };
+
+/** 🧾️ What a delimited export must hold. */
+export type Delimited = { rows: string[][]; separator: string };
 
 const root = resolve(import.meta.dir, "../../../../../../..");
 const { zipSync, strToU8 } = createRequire(join(root, "🌎️hub/package.json"))("fflate") as typeof import("fflate");
@@ -57,24 +77,25 @@ function sheetXml(sheet: Sheet): string {
     rows.set(row, [...(rows.get(row) ?? []), cell]);
   }
   const body = [...rows].sort(([a], [b]) => a - b).map(([row, cells]) => `<row r="${row}">${cells.sort((a, b) => position(a.ref).column - position(b.ref).column).map(cellXml).join("")}</row>`).join("");
-  return `<worksheet xmlns="${main}"><sheetData>${body}</sheetData></worksheet>`;
+  const columns = sheet.columnWidth === undefined ? "" : `<cols><col min="1" max="${Math.max(...sheet.cells.map(cell => position(cell.ref).column)) + 1}" width="${sheet.columnWidth}" customWidth="1"/></cols>`;
+  return `<worksheet xmlns="${main}">${columns}<sheetData>${body}</sheetData>${sheet.protected ? '<sheetProtection sheet="1" objects="1" scenarios="1"/>' : ""}</worksheet>`;
 }
 
 /** 🧵️ A Transitional workbook from plain cell lists; `Cell.style` n names the n-th entry of `formats` (one-based, 0 is General). */
-export function workbook(sheets: readonly Sheet[], formats: readonly { numFmtId?: number; formatCode?: string }[] = []): Uint8Array {
+export function workbook(sheets: readonly Sheet[], formats: readonly Format[] = []): Uint8Array {
   const custom: string[] = [];
   const styles = formats.map(format => {
-    if (format.formatCode === undefined) return format.numFmtId!;
+    if (format.formatCode === undefined) return { id: format.numFmtId ?? 0, unlocked: format.unlocked };
     custom.push(`<numFmt numFmtId="${164 + custom.length}" formatCode="${escape(format.formatCode)}"/>`);
-    return 163 + custom.length;
+    return { id: 163 + custom.length, unlocked: format.unlocked };
   });
-  const xf = (id: number) => `<xf numFmtId="${id}" fontId="0" fillId="0" borderId="0" xfId="0"${id ? ' applyNumberFormat="1"' : ""}/>`;
+  const xf = ({ id, unlocked }: { id: number; unlocked?: boolean | undefined }) => `<xf numFmtId="${id}" fontId="0" fillId="0" borderId="0" xfId="0"${id ? ' applyNumberFormat="1"' : ""}${unlocked ? ' applyProtection="1"><protection locked="0"/></xf>' : "/>"}`;
   const parts: Record<string, string> = {
     "[Content_Types].xml": `<Types xmlns="${packages}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${content}.sheet.main+xml"/>${sheets.map((_, index) => `<Override PartName="/xl/worksheets/sheet${index + 1}.xml" ContentType="${content}.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="${content}.styles+xml"/></Types>`,
     "_rels/.rels": `<Relationships xmlns="${packages}/relationships"><Relationship Id="rId1" Type="${relations}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
     "xl/workbook.xml": `<workbook xmlns="${main}" xmlns:r="${relations}"><sheets>${sheets.map((sheet, index) => `<sheet name="${escape(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`).join("")}</sheets></workbook>`,
     "xl/_rels/workbook.xml.rels": `<Relationships xmlns="${packages}/relationships">${sheets.map((_, index) => `<Relationship Id="rId${index + 1}" Type="${relations}/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="${relations}/styles" Target="styles.xml"/></Relationships>`,
-    "xl/styles.xml": `<styleSheet xmlns="${main}">${custom.length ? `<numFmts count="${custom.length}">${custom.join("")}</numFmts>` : ""}<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${styles.length + 1}">${[0, ...styles].map(xf).join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    "xl/styles.xml": `<styleSheet xmlns="${main}">${custom.length ? `<numFmts count="${custom.length}">${custom.join("")}</numFmts>` : ""}<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${styles.length + 1}">${[{ id: 0 }, ...styles].map(xf).join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
   };
   sheets.forEach((sheet, index) => (parts[`xl/worksheets/sheet${index + 1}.xml`] = sheetXml(sheet)));
   return zipSync(Object.fromEntries(Object.entries(parts).map(([path, xml]) => [path, strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n${xml}`)])), { level: 6, mtime: new Date(1980, 0, 1) });
@@ -121,8 +142,72 @@ export function largeWorkbook(): Uint8Array {
   return workbook([{ name: "Large", cells: Array.from({ length: rows }, (_, row) => Array.from({ length: columns }, (_, column) => ({ ref: `${columnName(column)}${row + 1}`, value: (row + 1) * 100 + column }))).flat() }]);
 }
 
+/** 🧮️ A worksheet from rows of values starting at A1; a text starting with `=` is a formula, `null` leaves the cell out. */
+export const rowCells = (rows: readonly (readonly (Value | null)[])[]): Cell[] =>
+  rows.flatMap((row, at) => row.flatMap((value, column): Cell[] => (value === null ? [] : [typeof value === "string" && value.startsWith("=") ? { ref: `${columnName(column)}${at + 1}`, formula: value.slice(1) } : { ref: `${columnName(column)}${at + 1}`, value }])));
+
+/** 🪟️ The dense numeric worksheet of the screen journey, `row * 100 + column`, with narrow columns. */
+export function screenWorkbook(): Uint8Array {
+  const { rows, columns, columnWidth } = fixture.screen;
+  return workbook([{ name: "Screen", columnWidth, cells: rowCells(Array.from({ length: rows }, (_, row) => Array.from({ length: columns }, (_, column) => (row + 1) * 100 + column))) }]);
+}
+
+/** 🔒️ A protected worksheet whose A1 is locked and whose B1 is not. */
+export const protectedWorkbook = () => workbook([{ name: "Guarded", protected: true, cells: [{ ref: "A1", value: "locked" }, { ref: "B1", value: "open", style: 1 }] }], [{ unlocked: true }]);
+
+/** 🗣️ A number as the grid of a language shows it unformatted. */
+export const localized = (locale: Locale, value: Value) => (typeof value === "number" && locale === "de" ? String(value).replace(".", ",") : String(value));
+
+/** 📅️ The local calendar day `days` after `now`, as ISO 8601 and as the format `mm-dd-yy` draws it. */
+export function day(now: Date, days = 0): { iso: string; drawn: string } {
+  const later = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+  const [month, date] = [later.getMonth() + 1, later.getDate()].map(part => String(part).padStart(2, "0"));
+  return { iso: `${later.getFullYear()}-${month}-${date}`, drawn: `${month}-${date}-${String(later.getFullYear()).slice(-2)}` };
+}
+
+/** 📢️ What the grid's status line reads for a selection given as `A1` or `A1:C3`. */
+export function selectionText(locale: Locale, selection: string): string {
+  const [from, to] = selection.split(":") as [string, string?];
+  if (to === undefined) return from;
+  const [a, b] = [position(from), position(to)];
+  const values = { range: selection, rows: Math.abs(b.row - a.row) + 1, columns: Math.abs(b.column - a.column) + 1 };
+  return fixture.labels[locale].selected.replace(/\{(range|rows|columns)\}/gu, (_, key: keyof typeof values) => String(values[key]));
+}
+
+/** 🔭️ The last cell a grid shows: fifty rows and ten columns beyond the used range. */
+export const gridEnd = (usedRows: number, usedColumns: number) => `${columnName(usedColumns + 9)}${usedRows + 50}`;
+
+const physicalKeys: Record<string, string> = { "=": "Equal", "-": "Minus", "]": "BracketRight", "/": "Slash" };
+
+/** ⌨️ A declared shortcut (`mod+alt+=`) as the Playwright key press of a platform. */
+export function keyPress(declared: string, apple: boolean): string {
+  return declared
+    .split("+")
+    .map(token => {
+      if (token === "mod") return apple ? "Meta" : "Control";
+      if (token === "ctrl") return "Control";
+      if (token === "shift" || token === "alt") return token[0]!.toUpperCase() + token.slice(1);
+      if (/^[0-9]$/u.test(token)) return `Digit${token}`;
+      if (/^f[0-9]+$/u.test(token)) return token.toUpperCase();
+      return physicalKeys[token] ?? token;
+    })
+    .join("+");
+}
+
+/** 🎯️ The journeys a command line names, in registry order: `--only=a,b`, `--failed` (those of the previous results), else all. */
+export function selectJourneys(args: readonly string[], names: readonly string[], previous: readonly { journey: string; status: string }[]): string[] {
+  const only = args.find(arg => arg.startsWith("--only="))?.slice("--only=".length).split(",");
+  const unknown = only?.filter(name => !names.includes(name)) ?? [];
+  assert(unknown.length === 0, `unknown journey ${unknown.join(", ")}; known: ${names.join(", ")}`);
+  if (only) return names.filter(name => only.includes(name));
+  if (!args.includes("--failed")) return [...names];
+  const failed = new Set(previous.filter(verdict => verdict.status === "fail").map(verdict => verdict.journey));
+  assert(failed.size > 0, "the previous results name no failed journey");
+  return names.filter(name => failed.has(name));
+}
+
 /** 📐️ Runs openpyxl over a workbook file (`XLSX_ORACLE_PYTHON`, else uv through the repo tool) and fails with what disagrees. */
-export function oracle(file: string, expectation: Expectation) {
+export function oracle(file: string, expectation: Expectation | Delimited) {
   const expectationFile = `${file}.expect.json`;
   writeFileSync(expectationFile, JSON.stringify(expectation));
   const script = join(import.meta.dir, "xlsx-window-model-oracle.py");

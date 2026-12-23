@@ -835,7 +835,7 @@ impl ArtifactStoreOneItemPreparation<DemoSnapshot, DemoMutation> for DemoMemberW
 
 
 pub fn close_durable_publication(publication: &mut ArtifactStoreBatchPublication<DemoSnapshot, DemoMutation>) {
-    let grant=physical_test_close_grant();
+    let grant=RetainedCloneGrant{maximum_copy_bytes:PREPARATION_TURN_COPY_BYTES,..physical_test_close_grant()};
     for _ in 0..4_096 {
         let(step,allocated,released)=semio_framework_trace_memory_testing::observe_backing(||closed_with(grant,|effect|publication.close_step(effect)).expect("declared durable publication close"));
         assert!(step.progress().fits(grant));assert_eq!((allocated,released),(step.progress().retained_capacity_bytes,step.progress().released_bytes));
@@ -918,6 +918,20 @@ impl MemberStoreProducer<DemoSnapshot,TimestampedMutation> for crate::DemoMember
 fn primary_value(error: semio_framework_value::OriginalReceivingPrimary) -> ValueError {
     let progress = error.progress;
     error.primary.or(error.quote_refusal).or(error.allocation_refusal).unwrap_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "wire preparation inner turn failed")).with_retained_progress(progress)
+}
+
+/// 🪢️ Runs one poll-shaped turn as a real original producer invocation under an explicit authoring wallet, as the host's retirement pump does.
+pub fn invoked_turn<T, E>(grant: RetainedCloneGrant, run: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkPoll<T, E>) -> semio_framework_value::RetainedWorkOutcome<T, E> {
+    let work = 1 << 20;
+    semio_framework_value::AuthoringWallet::new(grant, u128::from(work))
+        .run_settled(grant, work, |effect| {
+            let exact = RetainedCloneGrant { maximum_items: grant.maximum_items, ..effect.grant() };
+            let maximum = effect.maximum_work_units();
+            run(&mut effect.reborrow(exact, maximum).expect("an item-narrowed effect stays inside its own invocation"))
+        })
+        .expect("fixture turn settles its original work")
+        .expect("fixture wallet admits its own stock")
+        .0
 }
 
 /// 🧪️ Runs one effect-shaped close turn of a test publication under an explicit authoring wallet, outside any Job turn.

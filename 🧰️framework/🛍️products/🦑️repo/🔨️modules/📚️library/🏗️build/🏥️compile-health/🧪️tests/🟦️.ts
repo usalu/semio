@@ -119,7 +119,7 @@ test("a round plans for the revision of the newest landing, runs every job of th
  const store:HealthRecordV1[]=[],clock={now:1_000_000},ran:HealthRunRequestV1[]=[],notices:string[]=[];
  const first=await healthRoundV1({root:"/live",origin:"g1-m01",store:"s"},{...ports(store,clock,{errors:{b:"cannot find value"},ran}),notice:line=>notices.push(line),snapshot:async()=>({root:"/snap",digest:"sha256:abc"})},policy as never);
  expect(first.state).toBe("ran");expect(first.ran).toBe(4);expect(first.revision.id).toBe("L3");
- expect(ran.every(request=>request.cwd==="/snap"&&request.priority===policy.schedule.priority&&request.environment.SEMIO_AGENT==="compile-health"&&request.environment.SEMIO_SOURCE_SNAPSHOT==="sha256:abc")).toBe(true);
+ expect(ran.every(request=>request.cwd==="/snap"&&request.priority===policy.schedule.priority&&request.environment.SEMIO_AGENT==="compile-health"&&request.environment.SEMIO_HOST_CAPACITY_PRIORITY==="background"&&request.environment.SEMIO_SOURCE_SNAPSHOT==="sha256:abc")).toBe(true);
  const record=store[0]!;
  expect(record.jobs.map(job=>job.state)).toEqual(["done","done","done","done"]);
  expect(record.rows.map(row=>[row.crate,row.family,row.status])).toEqual([["b","tests","broken"],["c","tests","blocked"]]);

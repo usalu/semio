@@ -10,6 +10,7 @@ import { type ActiveSession, type LoadedProgramState } from "../../🐚️Shell/
 import { resolveManifestLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { beginCancellableExtensionRequest } from "../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { type PluginExtensionCompletion, serializePerActor } from "../../🔌️PluginRuntime/🟦️.tsx";
+import { EXTENSION_NOTIFICATION_REQUEST, EXTENSION_SESSION_CAPABILITIES, extensionSession, hostExtensionSessions, stampExtensionSession } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
 import { isShardLostError } from "@semio-tech/framework/actor/shard-client/heartbeat";
 import { hopTrace, type HopTraceDetail } from "@semio-tech/framework-trace";
 import { commandStallBandTextV1, commandStallHeldSecondsV1, type CommandStallV1 } from "../../🔌️PluginRuntime/⏱️command-stall/🟦️.ts";
@@ -210,10 +211,20 @@ export async function dispatchInvokeExtensionEffect(
   const { extensionId, capability, requestJson, req } = invocation;
   const requestingPlugin = plugins.find((entry) => entry.handle.pluginId === requester.pluginId);
   if (!requestingPlugin) throw new Error("extension.requester-unavailable");
-  const extensionEntry = extensionProgramForV1(plugins, requestingPlugin, extensionId);
-  const completion = captureExtensionCompletion(requestingPlugin, requester.instanceId, req);
+  const session = extensionSession(requester.pluginId, requester.instanceId);
   const requesterActorKey = `${requester.pluginId}:${requester.instanceId}`;
-  const response = await serializePerActor(requesterActorKey, () => runCapturedExtensionEffect(completion, extensionEntry, extensionId, capability, requestJson, requesterActorKey));
+  if (req === EXTENSION_NOTIFICATION_REQUEST) {
+    await serializePerActor(requesterActorKey, () => hostExtensionSessions.notify(session, extensionId, capability, requestJson));
+    return;
+  }
+  const extensionEntry = extensionProgramForV1(plugins, requestingPlugin, extensionId);
+  const invoke = extensionEntry?.handle.invoke;
+  if (extensionEntry && invoke && EXTENSION_SESSION_CAPABILITIES.includes(capability)) {
+    hostExtensionSessions.note(session, extensionId, (name, request) => invoke.call(extensionEntry.handle, name, request, { originInstanceId: requester.instanceId }));
+  }
+  const completion = captureExtensionCompletion(requestingPlugin, requester.instanceId, req);
+  const stamped = stampExtensionSession(capability, requestJson, session);
+  const response = await serializePerActor(requesterActorKey, () => runCapturedExtensionEffect(completion, extensionEntry, extensionId, capability, stamped, requesterActorKey));
   completion.assertActive();
   await publish(requestingPlugin, response);
 }

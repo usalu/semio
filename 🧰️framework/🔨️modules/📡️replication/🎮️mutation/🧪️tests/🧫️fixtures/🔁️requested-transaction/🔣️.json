@@ -1,0 +1,22 @@
+{
+ "cases": [
+  {
+   "name": "a requested transaction",
+   "tool": "os.artifact",
+   "id": "0f3a",
+   "editId": "os.artifact/0f3a"
+  },
+  {
+   "name": "the same request on another replica",
+   "tool": "os.artifact",
+   "id": "0f3a",
+   "editId": "os.artifact/0f3a"
+  },
+  {
+   "name": "a tool run",
+   "tool": "flow#move",
+   "id": "tx-0f3a",
+   "editId": null
+  }
+ ]
+}

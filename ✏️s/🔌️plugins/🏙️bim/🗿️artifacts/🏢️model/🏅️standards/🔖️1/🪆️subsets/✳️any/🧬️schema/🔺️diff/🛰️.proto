@@ -36,6 +36,7 @@ message ModelDiff {
   map<string, CeilingTypeEntry> ceiling_types = 27;
   map<string, CeilingEntry> ceilings = 28;
   map<string, ZoneEntry> zones = 29;
+  map<string, GroupEntry> groups = 25003;
   map<string, AreaSchemeEntry> area_schemes = 30;
   map<string, SpaceConditionsEntry> space_conditions = 31;
   map<string, ViewEntry> views = 32;
@@ -94,7 +95,7 @@ message SpaceConditionsPatch {
 }
 
 message DimensionPatch {
-  optional string storey = 1;
+  optional AnnotationHost on = 1;
   optional AnnotationAnchorList anchors = 2;
   optional double angle = 3;
   optional double offset = 4;
@@ -104,7 +105,7 @@ message DimensionPatch {
 }
 
 message TagPatch {
-  optional string storey = 1;
+  optional AnnotationHost on = 1;
   optional string element = 2;
   optional TagCategory category = 3;
   optional Point2 offset = 4;
@@ -112,7 +113,7 @@ message TagPatch {
 }
 
 message TextNotePatch {
-  optional string storey = 1;
+  optional AnnotationHost on = 1;
   optional Point2 position = 2;
   optional string text = 3;
   optional double rotation = 4;
@@ -120,7 +121,7 @@ message TextNotePatch {
 }
 
 message LeaderPatch {
-  optional string storey = 1;
+  optional AnnotationHost on = 1;
   optional AnnotationAnchor anchor = 2;
   optional Point2 offset = 3;
   optional string text = 4;
@@ -554,6 +555,11 @@ message ZonePatch {
   optional double occupancy_density = 3;
 }
 
+message GroupPatch {
+  optional string name = 1;
+  repeated string members = 2;
+}
+
 message AreaSchemePatch {
   optional string name = 1;
   optional AreaMeasure measure = 2;
@@ -777,6 +783,12 @@ message ZoneEntry {
   EntryKind entry = 1;
   optional Zone record = 2;
   optional ZonePatch patch = 3;
+}
+
+message GroupEntry {
+  EntryKind entry = 1;
+  optional Group record = 2;
+  optional GroupPatch patch = 3;
 }
 
 message AreaSchemeEntry {

@@ -56,3 +56,32 @@ fn the_gis_map_inference_runs_on_its_work_budget_and_cancels_through_its_checkpo
     let cancelled = run_controlled(&pack, "job-cancelled", &budget, &mut |_| Err(ArtifactInferenceExecutionError::new("gis.gismap.inference.cancelled", "cancelled by the hub job")));
     assert_eq!(cancelled.err(), Some(MapBindingRefusalV1::Execution), "a refusing checkpoint cancels the run before any result");
 }
+
+/// 🌿️ A checkpoint pair with one earlier edit: its current parent is the replayed head, and the member Stores mounted over it
+/// print a pair that still lists that edit.
+#[test]
+fn an_edited_checkpoint_pair_is_read_at_its_head_and_keeps_its_history() {
+    use semio_os_kernel::os_store::text_format::{parse_document_pack, print_document_pack};
+    let producer = semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer;
+    let genesis = semio_s_artifact_gis_gismap::standards::v1::subsets::any::io::text::snapshot::default_document();
+    let schema = semio_s_artifact_gis_gismap::GIS_MAP_SCHEMA;
+    let envelope = semio_os_kernel::os_store::document_materialize::create_document_envelope::<GisMapSnapshot, GisMapMutation>(schema, "map", genesis.clone(), None, &producer);
+    let baseline = ::semio_framework_async::poll::resolve_ready(print_document_pack(&envelope)).expect("genesis pair");
+    drop(envelope.into_owners());
+    let work = <GisMapInferenceBindingV1 as ComposedMapCommitBindingV1>::approval_work(&genesis, "earlier").expect("one Map mutation");
+    let edit = semio_os_kernel::os_spr::Edit { line: None, id: "edit-earlier".into(), actor: Some("author".into()), forwards: vec![work.parent], inverse: work.parent_inverse.into(), mutation_meta: Vec::new(), verb: None, sequence_number: 1, started_at: "0".into(), finished_at: None };
+    let events = semio_os_kernel::os_spr::mutation_envelope_from_edit::<GisMapSnapshot, GisMapMutation>(&edit, &semio_os_kernel::os_spr::ArtifactId("map".into()), &semio_os_kernel::os_spr::SchemaId(schema.into())).expect("ledger envelopes");
+    let owners = semio_os_kernel::os_store::document_store_owners::funded_bounded_artifact_store_owners::<GisMapSnapshot, GisMapMutation>;
+    let edited = ::semio_framework_async::poll::resolve_ready(semio_os_kernel::os_store::replay_envelopes_onto_pair::<GisMapSnapshot, GisMapMutation>(&baseline.pack, &baseline.spr, &semio_os_kernel::os_spr::encode_envelopes(&events), owners)).expect("edited pair");
+    assert_eq!(edited.pack, baseline.pack, "the pack half stays the genesis");
+
+    let head_pack = GisMapInferenceBindingV1.current_parent(&edited.pack, &edited.spr).expect("current parent");
+    assert_ne!(head_pack, genesis.encode_pack(), "the edit is replayed");
+    let head = <GisMapInferenceBindingV1 as ComposedMapCommitBindingV1>::decode_parent(&head_pack).expect("head parent");
+    assert_eq!(head.regions.len(), genesis.regions.len() + 1);
+
+    let members = <GisMapInferenceBindingV1 as ComposedMapCommitBindingV1>::member_stores("map", head, Some((&edited.pack, &edited.spr)), "user:approver#session:one", &|| false).expect("member Stores over the history");
+    let published = ::semio_framework_async::poll::resolve_ready(members.parent.snapshot_pack()).expect("published pair");
+    let parsed = ::semio_framework_async::poll::resolve_ready(parse_document_pack::<GisMapSnapshot, GisMapMutation>(&published.pack, &published.spr, &producer)).expect("published pair parses");
+    assert!(parsed.into_envelope().vcs.edits.iter().any(|edit| edit.id == "edit-earlier"), "the earlier edit is still listed");
+}

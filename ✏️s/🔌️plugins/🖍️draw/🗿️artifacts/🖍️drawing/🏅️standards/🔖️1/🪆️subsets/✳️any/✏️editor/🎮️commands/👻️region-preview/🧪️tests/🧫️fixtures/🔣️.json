@@ -1,0 +1,285 @@
+{
+ "steps": [
+  {
+   "do": "begin",
+   "instance": 1,
+   "revision": "r1",
+   "request": {
+    "operation": "offset",
+    "ids": [
+     "a",
+     "b"
+    ],
+    "distance": 10,
+    "join": "round"
+   },
+   "as": "first"
+  },
+  {
+   "do": "outlines",
+   "instance": 1,
+   "revision": "r1",
+   "selection": [
+    "a",
+    "b"
+   ],
+   "expect": 0
+  },
+  {
+   "do": "begin",
+   "instance": 1,
+   "revision": "r1",
+   "request": {
+    "operation": "offset",
+    "ids": [
+     "a",
+     "b"
+    ],
+    "distance": 12,
+    "join": "round"
+   },
+   "as": "second"
+  },
+  {
+   "do": "finish",
+   "instance": 1,
+   "ticket": "first",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      10,
+      0
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      0,
+      10
+     ]
+    ]
+   ],
+   "expect": false
+  },
+  {
+   "do": "finish",
+   "instance": 1,
+   "ticket": "second",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      10,
+      0
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      0,
+      10
+     ]
+    ],
+    [
+     [
+      0,
+      0
+     ]
+    ]
+   ],
+   "expect": true
+  },
+  {
+   "do": "outlines",
+   "instance": 1,
+   "revision": "r1",
+   "selection": [
+    "b",
+    "a"
+   ],
+   "expect": 1
+  },
+  {
+   "do": "outlines",
+   "instance": 1,
+   "revision": "r1",
+   "selection": [
+    "a"
+   ],
+   "expect": 0
+  },
+  {
+   "do": "outlines",
+   "instance": 1,
+   "revision": "r2",
+   "selection": [
+    "a",
+    "b"
+   ],
+   "expect": 0
+  },
+  {
+   "do": "outlines",
+   "instance": 2,
+   "revision": "r1",
+   "selection": [
+    "a",
+    "b"
+   ],
+   "expect": 0
+  },
+  {
+   "do": "request",
+   "instance": 1,
+   "revision": "r1",
+   "expect": {
+    "operation": "offset",
+    "ids": [
+     "a",
+     "b"
+    ],
+    "distance": 12,
+    "join": "round"
+   }
+  },
+  {
+   "do": "begin",
+   "instance": 1,
+   "revision": "r1",
+   "request": {
+    "operation": "offset",
+    "ids": [
+     "a",
+     "b"
+    ],
+    "distance": 14,
+    "join": "round"
+   },
+   "as": "third"
+  },
+  {
+   "do": "outlines",
+   "instance": 1,
+   "revision": "r1",
+   "selection": [
+    "a",
+    "b"
+   ],
+   "expect": 1
+  },
+  {
+   "do": "cancel",
+   "instance": 1,
+   "expect": true
+  },
+  {
+   "do": "finish",
+   "instance": 1,
+   "ticket": "third",
+   "rings": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      10,
+      0
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      0,
+      10
+     ]
+    ]
+   ],
+   "expect": false
+  },
+  {
+   "do": "cancel",
+   "instance": 1,
+   "expect": false
+  },
+  {
+   "do": "request",
+   "instance": 1,
+   "revision": "r1",
+   "expect": null
+  }
+ ],
+ "decimation": {
+  "ring": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    2,
+    0
+   ],
+   [
+    3,
+    0
+   ],
+   [
+    4,
+    0
+   ],
+   [
+    5,
+    0
+   ],
+   [
+    6,
+    0
+   ],
+   [
+    7,
+    0
+   ],
+   [
+    8,
+    0
+   ],
+   [
+    9,
+    0
+   ]
+  ],
+  "limit": 4,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    3,
+    0
+   ],
+   [
+    6,
+    0
+   ],
+   [
+    9,
+    0
+   ]
+  ]
+ }
+}

@@ -1,0 +1,96 @@
+{
+  "codes": {
+    "sourceFailed": {
+      "en": "Node `{node}` failed: {cause}",
+      "de": "Knoten `{node}` ist gescheitert: {cause}"
+    },
+    "noChannel": {
+      "en": "Node `{node}` has no channel `{channel}`",
+      "de": "Knoten `{node}` hat keinen Kanal `{channel}`"
+    },
+    "unknownKind": {
+      "en": "Unknown kind of node: {kind}",
+      "de": "Unbekannte Knotenart: {kind}"
+    },
+    "missingInput": {
+      "en": "An input is missing: {port}",
+      "de": "Ein Eingang fehlt: {port}"
+    },
+    "cardinality": {
+      "en": "Wrong number of values: {detail}",
+      "de": "Falsche Anzahl von Werten: {detail}"
+    },
+    "mixedList": {
+      "en": "The list mixes kinds of values: {detail}",
+      "de": "Die Liste mischt Wertarten: {detail}"
+    },
+    "cycle": {
+      "en": "The wires form a cycle",
+      "de": "Die Verbindungen bilden einen Kreis"
+    },
+    "unknownFunction": {
+      "en": "The function `{name}` does not exist",
+      "de": "Die Funktion `{name}` gibt es nicht"
+    },
+    "unknownMode": {
+      "en": "Unknown run mode `{mode}`",
+      "de": "Unbekannte Ausführungsart `{mode}`"
+    },
+    "recursionLimit": {
+      "en": "The function calls itself more than {limit} deep",
+      "de": "Die Funktion ruft sich tiefer als {limit} Ebenen auf"
+    },
+    "maximumRange": {
+      "en": "The most rounds must be a whole number from 1 to {maximum}",
+      "de": "Die höchste Rundenzahl muss eine ganze Zahl von 1 bis {maximum} sein"
+    },
+    "roundLimit": {
+      "en": "The repetition did not finish within {maximum} rounds",
+      "de": "Die Wiederholung endete nicht innerhalb von {maximum} Runden"
+    },
+    "whenBoolean": {
+      "en": "`when` must be true or false",
+      "de": "`when` muss wahr oder falsch sein"
+    },
+    "itemsList": {
+      "en": "`items` must be a list",
+      "de": "`items` muss eine Liste sein"
+    },
+    "mappedItems": {
+      "en": "A node runs over at most {maximum} items",
+      "de": "Ein Knoten läuft über höchstens {maximum} Elemente"
+    },
+    "mappedDepth": {
+      "en": "Lists are run over at most {maximum} levels deep",
+      "de": "Listen werden höchstens {maximum} Ebenen tief durchlaufen"
+    },
+    "missingOutput": {
+      "en": "The function gives no value to its output `{port}`",
+      "de": "Die Funktion gibt ihrem Ausgang `{port}` keinen Wert"
+    },
+    "keepBoolean": {
+      "en": "`keep` must be true or false",
+      "de": "`keep` muss wahr oder falsch sein"
+    },
+    "againBoolean": {
+      "en": "`again` must be true or false",
+      "de": "`again` muss wahr oder falsch sein"
+    },
+    "stateMissing": {
+      "en": "The function gives no value to its output `state`",
+      "de": "Die Funktion gibt ihrem Ausgang `state` keinen Wert"
+    },
+    "item": {
+      "en": "Item {index}: {cause}",
+      "de": "Element {index}: {cause}"
+    },
+    "round": {
+      "en": "Round {round}: {cause}",
+      "de": "Runde {round}: {cause}"
+    }
+  },
+  "unknown": {
+    "en": "The node failed ({code})",
+    "de": "Der Knoten ist gescheitert ({code})"
+  }
+}

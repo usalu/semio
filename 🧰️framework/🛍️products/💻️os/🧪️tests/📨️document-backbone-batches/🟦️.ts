@@ -174,7 +174,7 @@ export async function registerDocumentBackboneBatchTests(vitest: Vitest, depende
       }
     }, 30_000);
 
-    it("rebootstraps a browser actor whose batch the hub refused or transformed, never handing its correction to the Shell", async () => {
+    it("withdraws a refused batch from the browser actor by id and rebootstraps on a transformed one, never handing either to the Shell", async () => {
       const originalWebSocket = globalThis.WebSocket;
       const originalBroadcastChannel = globalThis.BroadcastChannel;
       class BoundPortBroadcastChannel {
@@ -210,11 +210,13 @@ export async function registerDocumentBackboneBatchTests(vitest: Vitest, depende
           const delivered: Uint8Array[] = [];
           state.browserActorReservation = { receiveBackbone: async (bytes: Uint8Array) => { delivered.push(bytes); }, close: () => {} } as unknown as ArtifactState["browserActorReservation"];
           await handleAck(state, 0, [{ Applied: { outcome: row.outcome } }] as unknown as Parameters<typeof handleAck>[2]);
-          expect(delivered, row.documentId).toEqual([]);
+          const refused = row.expected.kind === "rejected";
+          expect(delivered, row.documentId).toEqual(refused ? [encodeBackboneMessage({ kind: "retract", mutationIds: ["authored-edit"] })] : []);
           expect(outcomes.filter((message) => message.kind === "event" && message.event.kind === "documentBackbone"), row.documentId).toEqual([]);
-          expect(outcomes.some((message) => message.kind === "artifact-rebootstrap-required"), row.documentId).toBe(true);
-          expect(state.artifactRebootstrapRequired, row.documentId).toBe(true);
-          expect(state.outbox.map((envelope) => envelope.id), row.documentId).toEqual(["queued-edit"]);
+          expect(outcomes.some((message) => message.kind === "artifact-rebootstrap-required"), row.documentId).toBe(!refused);
+          expect(state.artifactRebootstrapRequired, row.documentId).toBe(!refused);
+          expect(state.outbox.map((envelope) => envelope.id), row.documentId).toEqual(refused ? [] : ["queued-edit"]);
+          expect([...state.pendingBatches.values()].flat().map((envelope) => envelope.id), row.documentId).toEqual(refused ? ["queued-edit"] : []);
           expect(outcomes.filter((message) => message.kind === "event" && message.event.kind === "commandOutcome").map((message) => (message as Extract<BackboneWorkerResponse, { kind: "event" }>).event), row.documentId).toEqual([expect.objectContaining({ outcome: row.expected })]);
           state.browserActorReservation = null;
           closeArtifact(row.documentId, "space-1");
@@ -223,6 +225,51 @@ export async function registerDocumentBackboneBatchTests(vitest: Vitest, depende
         for (const row of cases) closeArtifact(row.documentId, "space-1");
         (globalThis as unknown as { WebSocket: unknown }).WebSocket = originalWebSocket;
         (globalThis as unknown as { BroadcastChannel: unknown }).BroadcastChannel = originalBroadcastChannel;
+      }
+    });
+
+    it("withdraws an edit refused after a restart together with the queued steps that depend on it", async () => {
+      FakeHubWebSocket.instances = [];
+      const originalWebSocket = globalThis.WebSocket;
+      (globalThis as unknown as { WebSocket: unknown }).WebSocket = FakeHubWebSocket;
+      const actor = `hub.v1.${"6".repeat(64)}`;
+      testSeams.documentSocketGrantTestIssue = async () => ({ schema: "semio.hub.document-socket-grant/v1", protocol: "semio.session.v1", actorId: actor, expiresAtMs: Number.MAX_SAFE_INTEGER });
+      const documentId = "doc-restarted-outbox";
+      const { restartedOutbox } = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("./🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🔙️refused-withdrawal/🔣️.json", source.url), "utf8")) as {
+        readonly restartedOutbox: Readonly<{ queued: readonly Readonly<{ id: string; dependencies: readonly string[] }>[]; refused: readonly string[]; withdrawn: readonly string[]; sentAfterwards: readonly string[] }>;
+      };
+      const { restoreToOutbox } = await import("../../🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🟦️.ts");
+      const { opaqueEnvelopeFromWire } = await import("../../🔨️modules/🏪️store/👷️worker/🌉️wire-bridge/🟦️.ts");
+      const outcomes: BackboneWorkerResponse[] = [];
+      testSeams.workerPostTestSink = (message) => outcomes.push(message);
+      try {
+        openArtifact({ documentId, schema: "demo/v1", bindings: [{ kind: "hub", dataClass: "persistedShared", baseUrl: "http://hub.test", spaceId: "space-1" }], actor: "caller", actorIdentityGrant: WORKER_LAW_ACTOR_IDENTITY_GRANT });
+        await flushSocketGrantTurns();
+        const socket = FakeHubWebSocket.instances[0]!;
+        socket.open();
+        const state = artifactState(documentId, "space-1")!;
+        installVerifiedDocumentBackbonePair(state);
+        const restored = restartedOutbox.queued.map(({ id, dependencies }) => {
+          const exact = { mutation_id: id, document_id: documentId, actor: "caller", dependencies: [...dependencies], observed: null, target: [], diff: { schema: "demo/v1", payload: encodePackValue(id) }, inverse: { schema: "demo/v1", payload: encodePackValue(null) }, timestamp: { actor: 1n, physical_ms: 2n, logical: 3n }, transaction: null, verb: null, line: null };
+          const envelope = opaqueEnvelopeFromWire(exact);
+          state.exactLocalEnvelopes.set(envelope, { envelope: exact, bytes: 0, messages: 0 });
+          return envelope;
+        });
+        restoreToOutbox(state, restored, true);
+        await handleHubFrame(state, { Session: { actor, color: 1 } });
+        const sent = () => socket.sent.flatMap((bytes) => {
+          const decoded = decodeClientFrame(bytes).frame;
+          return typeof decoded === "object" && decoded !== null && "Commands" in decoded ? [decoded.Commands.envelopes.map((envelope: { mutation_id: string }) => envelope.mutation_id)] : [];
+        });
+        expect(sent()).toEqual([restartedOutbox.refused]);
+        await handleAck(state, 0, [{ Applied: { outcome: { Rejected: { reason: "stale-base", messages: [] } } } }] as unknown as Parameters<typeof handleAck>[2]);
+        expect(outcomes.flatMap((message) => (message.kind === "event" && message.event.kind === "documentBackbone" ? [message.event.message] : []))).toEqual([encodeBackboneMessage({ kind: "retract", mutationIds: [...restartedOutbox.withdrawn] })]);
+        expect(sent()).toEqual([restartedOutbox.refused, restartedOutbox.sentAfterwards]);
+        expect(state.outbox).toEqual([]);
+        expect(state.pendingMutations.map((envelope) => envelope.id)).toEqual(restartedOutbox.sentAfterwards);
+      } finally {
+        closeArtifact(documentId, "space-1");
+        (globalThis as unknown as { WebSocket: unknown }).WebSocket = originalWebSocket;
       }
     });
 

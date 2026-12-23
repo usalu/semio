@@ -1,4 +1,4 @@
-//! 🧱️ The sparse inverse of a repaint: one `write-pixel-region` holding the old samples of the changed rectangle, instead of the whole replaced image.
+//! 🧱️ The sparse inverse of a repaint: one `write-pixel-region` holding the old samples of the changed pixels alone, instead of the whole replaced image.
 use super::*;
 use semio_s_artifact_raster_raster_model::SemioImageSnapshot;
 
@@ -63,7 +63,8 @@ impl RasterPixelMutationWork{
         (columns-self.cursor%columns).min((body.min(32768)/4).max(1))
     }
 
-    /// 🔎️ Narrows the window to the smallest rectangle holding every pixel the repaint changed, one row segment per step.
+    /// 🔎️ Narrows the window to the smallest rectangle holding every pixel the repaint changed and counts those pixels and
+    /// their runs, one row segment per step.
     pub(super) fn step_scan(&mut self,base:&RasterSnapshot,cx:&mut dyn RasterWork)->Result<(),&'static str>{
         if self.cursor>=self.window_area(){self.phase=if self.bounds.is_some(){Phase::ReserveSamples}else{Phase::Detach};return Ok(());}
         let pixels=self.scan_pixels(cx.retained_grant().maximum_copy_bytes);
@@ -76,9 +77,15 @@ impl RasterPixelMutationWork{
         let before=&old.frames[0].rgba8[at..at+pixels*4];
         let after=&new.frames[0].rgba8[at..at+pixels*4];
         if before!=after{
-            let differs=|(left,right):(&[u8],&[u8])|left!=right;
-            let first=before.chunks_exact(4).zip(after.chunks_exact(4)).position(differs).ok_or("raster-store.pixel-inverse-scan")?;
-            let last=before.chunks_exact(4).zip(after.chunks_exact(4)).rposition(differs).ok_or("raster-store.pixel-inverse-scan")?;
+            let(mut first,mut last,mut inside,mut changed,mut starts)=(None,0,false,0,0);
+            for(offset,(left,right))in before.chunks_exact(4).zip(after.chunks_exact(4)).enumerate(){
+                let differs=left!=right;
+                if differs{first.get_or_insert(offset);last=offset;changed+=1;starts+=usize::from(!inside);}
+                inside=differs;
+            }
+            let first=first.ok_or("raster-store.pixel-inverse-scan")?;
+            self.changed+=changed;
+            self.starts+=starts;
             let next=[(x+first)as u32,y as u32,(x+last+1)as u32,y as u32+1];
             self.bounds=Some(self.bounds.map_or(next,|seen|[seen[0].min(next[0]),seen[1].min(next[1]),seen[2].max(next[2]),seen[3].max(next[3])]));
         }
@@ -86,39 +93,56 @@ impl RasterPixelMutationWork{
         Self::receipt(cx,pixels*4,0)
     }
 
-    pub(super) fn sample_bytes(&self)->usize{self.bounds.map_or(0,|bounds|(bounds[2]-bounds[0])as usize*(bounds[3]-bounds[1])as usize*4)}
+    fn bounds_area(&self)->usize{self.bounds.map_or(0,|bounds|(bounds[2]-bounds[0])as usize*(bounds[3]-bounds[1])as usize)}
+
+    /// 📏️ The bytes the changed pixels' old samples and, unless the whole rectangle changed, their runs need.
+    pub(super) fn sample_bytes(&self)->usize{self.changed*4+self.run_bytes()}
+
+    fn run_bytes(&self)->usize{if self.changed==self.bounds_area(){0}else{self.starts*8}}
 
     pub(super) fn step_reserve_samples(&mut self,cx:&mut dyn RasterWork)->Result<(),&'static str>{
         let bytes=self.sample_bytes();
         if !Self::admit(cx,0,bytes){return Ok(());}
+        let(samples,runs)=(self.changed*4,self.run_bytes());
         let data=self.owned.as_mut().ok_or("raster-store.pixel-publication-owner")?;
-        data.samples.try_reserve_exact(bytes).map_err(|_|"raster-store.pixel-inverse-samples-reservation")?;
-        let capacity=data.samples.capacity();
+        data.samples.try_reserve_exact(samples).map_err(|_|"raster-store.pixel-inverse-samples-reservation")?;
+        data.runs.try_reserve_exact(runs).map_err(|_|"raster-store.pixel-inverse-runs-reservation")?;
+        let capacity=data.samples.capacity()+data.runs.capacity();
+        self.cursor=0;
         self.phase=Phase::Samples;
         Self::receipt(cx,0,capacity)
     }
 
-    /// 📏️ The bytes the next copy step takes: the rest of the current rectangle row, within `body` bytes.
-    pub(super) fn sample_chunk(&self,body:usize)->Result<usize,&'static str>{
-        let taken=self.data()?.samples.len();
-        if taken>=self.sample_bytes(){return Ok(0);}
-        let bounds=self.bounds.ok_or("raster-store.pixel-inverse-bounds")?;
-        let row=(bounds[2]-bounds[0])as usize*4;
-        Ok((row-taken%row).min(body.clamp(1,32768)))
+    /// 📏️ The pixels the next collect step reads: the rest of the current rectangle row, within `body` bytes.
+    pub(super) fn sample_pixels(&self,body:usize)->usize{
+        if self.cursor>=self.bounds_area(){return 0;}
+        let columns=self.bounds.map_or(1,|bounds|(bounds[2]-bounds[0])as usize);
+        (columns-self.cursor%columns).min((body.min(32768)/4).max(1))
     }
 
+    /// 🧺️ Keeps the old samples of the changed pixels and, for a partly changed rectangle, where they lie.
     pub(super) fn step_samples(&mut self,base:&RasterSnapshot,cx:&mut dyn RasterWork)->Result<(),&'static str>{
-        if self.data()?.samples.len()==self.sample_bytes(){self.phase=Phase::Region;return Ok(());}
-        let bytes=self.sample_chunk(cx.retained_grant().maximum_copy_bytes)?;
-        if !Self::admit(cx,bytes,0){return Ok(());}
+        if self.cursor>=self.bounds_area(){self.phase=Phase::Region;return Ok(());}
+        let pixels=self.sample_pixels(cx.retained_grant().maximum_copy_bytes);
+        if !Self::admit(cx,pixels*4,0){return Ok(());}
         let old=self.old_image(base)?;
         let bounds=self.bounds.ok_or("raster-store.pixel-inverse-bounds")?;
+        let sparse=self.run_bytes()!=0;
+        let cursor=self.cursor;
         let data=self.owned.as_mut().ok_or("raster-store.pixel-publication-owner")?;
-        let row=(bounds[2]-bounds[0])as usize*4;
-        let taken=data.samples.len();
-        let at=((bounds[1]as usize+taken/row)*old.width as usize+bounds[0]as usize)*4+taken%row;
-        data.samples.extend_from_slice(&old.frames[0].rgba8[at..at+bytes]);
-        Self::receipt(cx,bytes,0)
+        let new=data.payload.as_ref().ok_or("raster-store.pixel-payload")?.image();
+        let columns=(bounds[2]-bounds[0])as usize;
+        let at=((bounds[1]as usize+cursor/columns)*old.width as usize+bounds[0]as usize+cursor%columns)*4;
+        let before=&old.frames[0].rgba8[at..at+pixels*4];
+        let after=&new.frames[0].rgba8[at..at+pixels*4];
+        for(offset,(left,right))in before.chunks_exact(4).zip(after.chunks_exact(4)).enumerate(){
+            if left!=right{
+                data.samples.extend_from_slice(left);
+                if sparse{write_pixel_region::push_pixel(&mut data.runs,(cursor+offset)as u32);}
+            }
+        }
+        self.cursor+=pixels;
+        Self::receipt(cx,pixels*4,0)
     }
 
     pub(super) fn step_region(&mut self,operation:&RasterMutation,cx:&mut dyn RasterWork)->Result<(),&'static str>{
@@ -131,7 +155,8 @@ impl RasterPixelMutationWork{
         let capacity=layer_id.capacity()+target.capacity();
         let data=self.owned.as_mut().ok_or("raster-store.pixel-publication-owner")?;
         let samples=std::mem::take(&mut data.samples);
-        data.inverse.push(RasterMutation::WritePixelRegion(write_pixel_region::WritePixelRegion{layer_id,target,x:bounds[0],y:bounds[1],width:bounds[2]-bounds[0],height:bounds[3]-bounds[1],samples}));
+        let runs=std::mem::take(&mut data.runs);
+        data.inverse.push(RasterMutation::WritePixelRegion(write_pixel_region::WritePixelRegion{layer_id,target,x:bounds[0],y:bounds[1],width:bounds[2]-bounds[0],height:bounds[3]-bounds[1],samples,runs}));
         self.phase=Phase::ChildRoot;
         Self::receipt(cx,text+size_of::<RasterMutation>(),capacity)
     }

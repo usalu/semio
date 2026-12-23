@@ -17,7 +17,7 @@ pub fn handle(payload: &DuplicateLayer, doc: &ArtifactView<'_, DrawingSnapshot>,
         return Ok(Emit::default());
     }
     let admission=doc.operation()?;
-    let (group_name,copy_suffix)=(session.labels.kind_group.as_str(),session.labels.copy_suffix.as_str());
-    let mutations=session.with_identity_control(|control|crate::edit_selection::plan_named(doc.snapshot,&[payload.layer_id.clone()],"duplicate",admission,control,group_name,copy_suffix))?;
+    let copy_suffix=session.labels.copy_suffix.as_str();
+    let mutations=session.with_identity_control(|control|crate::edit_selection::plan_named(doc.snapshot,&[payload.layer_id.clone()],"duplicate",admission,control,copy_suffix))?;
     Ok(Emit::mutations(mutations))
 }

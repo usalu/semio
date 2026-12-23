@@ -65,6 +65,10 @@ pub mod scene_painting_and_queries;
 pub use semio_s_artifact_layout_layout_text_engine::paragraph;
 pub use semio_s_artifact_layout_layout_text_engine::text_flow;
 
+#[path = "🃏️cards/🦀️.rs"]
+pub mod cards;
+use cards::DisplayCard;
+
 #[path="🧵️drawing/🦀️.rs"]
 pub mod drawing_planning;
 

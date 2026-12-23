@@ -1,0 +1,32 @@
+{
+  "side": 16,
+  "background": [
+    20,
+    40,
+    60,
+    255
+  ],
+  "a": {
+    "x": 2,
+    "y": 2,
+    "width": 12,
+    "height": 12,
+    "runs": "AAAAAAEAAAANAAAAAQAAABoAAAABAAAAJwAAAAEAAAA0AAAAAQAAAEEAAAABAAAATgAAAAEAAABbAAAAAQAAAGgAAAABAAAAdQAAAAEAAACCAAAAAQAAAI8AAAABAAAA",
+    "samples": "yAAA/8gAAP/IAAD/yAAA/8gAAP/IAAD/yAAA/8gAAP/IAAD/yAAA/8gAAP/IAAD/"
+  },
+  "b": {
+    "x": 0,
+    "y": 7,
+    "width": 16,
+    "height": 3,
+    "runs": "AAAAABAAAAAQAAAABAAAACQAAAAGAAAA",
+    "samples": "AMgA/wDIAP8AyAD/AMgA/wDIAP8AyAD/AMgA/wDIAP8AyAD/AMgA/wDIAP8AyAD/AMgA/wDIAP8AyAD/AMgA/wDIAP8AyAD/AMgA/wDIAP8AyAD/AMgA/wDIAP8AyAD/AMgA/wDIAP8="
+  },
+  "keys": {
+    "base": "image-ce7517cce87d255a",
+    "afterA": "image-81483777a2de3939",
+    "afterBoth": "image-afb548ee74a86355",
+    "undone": "image-d49949e7a96e77a7",
+    "inverseApplied": "image-f82280af15d96c49"
+  }
+}

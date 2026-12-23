@@ -12,6 +12,10 @@
 //! `🔍️research/📓️infinite-text-shaping.md`.
 
 // #region 🔖️Text
+#[path = "🔤️glyph-advances/🦀️.rs"]
+mod glyph_advances;
+pub use glyph_advances::{label_table_line_height, label_table_width, GLYPH_ADVANCE_TABLE, GLYPH_ADVANCE_TABLE_ID};
+
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
 use std::cell::RefCell;
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
@@ -316,14 +320,14 @@ fn color_to_svg(c: Color) -> String {
     }
 }
 
-/// 📐️ Estimated label box size in screen px for layout (matches `append_label` padding).
+/// 📐️ Label box size in screen px for layout (matches `append_label` padding), measured with the glyph advance table.
 pub fn label_extent(label: &str, px: f64) -> (f64, f64) {
     let trimmed = label.trim();
     if trimmed.is_empty() || px < ui_styling::metrics::label::MIN_PX {
         return (0.0, 0.0);
     }
     let pad = px * ui_styling::metrics::label::PAD_RATIO;
-    let w = (trimmed.len() as f64 * px * ui_styling::metrics::label::CHAR_WIDTH_RATIO + pad * 2.0).clamp(ui_styling::metrics::label::WIDTH_MIN, ui_styling::metrics::label::WIDTH_MAX);
+    let w = (label_table_width(trimmed, px) + pad * 2.0).clamp(ui_styling::metrics::label::WIDTH_MIN, ui_styling::metrics::label::WIDTH_MAX);
     let h = (px * ui_styling::metrics::label::HEIGHT_RATIO + pad * 2.0).clamp(ui_styling::metrics::label::HEIGHT_MIN, ui_styling::metrics::label::HEIGHT_MAX);
     (w, h)
 }
@@ -373,7 +377,7 @@ pub fn label_advance(label: &str, px: f64) -> f64 {
     if label.is_empty() || px < ui_styling::metrics::label::MIN_PX {
         return 0.0;
     }
-    label.len() as f64 * px * ui_styling::metrics::label::CHAR_WIDTH_RATIO
+    label_table_width(label, px)
 }
 
 /// 📖️ Left inset from label origin to first glyph baseline start.

@@ -415,7 +415,7 @@ function remaining(original:ControlScope,maximumOnly=false):number|null{
    stack.push({kind:"root-end",row,value},{kind:"row",row,now,waited});
   }else if(frame.kind==="root-end"){
    const value=minimum(frame.value,rows.get(row)??null);
-   if(value!==null&&value<=0)throw new ResourceLoanDeadlineExhaustedV1();
+   if(value!==null&&value<=0)throw exhaustedLoanV1(rows.keys());
    roots.set(row,value);
   }else if(frame.kind==="row"){
    if(rows.has(row))continue;
@@ -475,8 +475,14 @@ function remaining(original:ControlScope,maximumOnly=false):number|null{
  for(const row of rows.keys()){if(!row.live)throw Error("Live Original resource control issuance required");row.signal.throwIfAborted();}
  for(const invocation of invocations)invocation.control.signal.throwIfAborted();
  const bound=minimum(minimum(roots.get(original)??null,epoch===null?null:epoch-wall),monotonic===null?null:monotonic-performance.now()),value=bound===null?null:bound+late;
- if(value!==null&&value<=0)throw new ResourceLoanDeadlineExhaustedV1();
+ if(value!==null&&value<=0)throw exhaustedLoanV1(rows.keys());
  return value;
+}
+/** 🔍️ The expiry that names the loan which ran out: the requested window of each expired row and how long it was held, else the deadline the process envelope itself carries.
+ * @see ./🧪️tests/⏳️admission/🟦️.ts */
+function exhaustedLoanV1(rows:Iterable<ControlScope>):ResourceLoanDeadlineExhaustedV1{
+ const now=performance.now(),spent=[...rows].filter(row=>row.requestedMilliseconds!==0&&now-row.started>=row.requestedMilliseconds).map(row=>`window ${row.requestedMilliseconds} ms of ${row.command} held ${Math.round(now-row.started)} ms`);
+ return new ResourceLoanDeadlineExhaustedV1(`Original resource loan deadline exhausted (${spent.join(", ")||"process envelope deadline"})`);
 }
 /** 🪪️ Authenticates the exact issued control rather than its structural ports. */
 export function requireIssuedResourceControlV1(control:ResourceLeaseControl):void{const original=controls.get(control);if(!original||control.signal!==original.signal)throw Error("Live Original resource control issuance required");remaining(original);}

@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/bitmap/1/any/mutation/restrict-pixels/schema.json",
+  "title": "RestrictPixels",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cells",
+    "allowed"
+  ],
+  "properties": {
+    "cells": {
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Cells",
+          "de": "Zellen"
+        },
+        "description": {
+          "en": "Output cells whose restriction is replaced, row by row.",
+          "de": "Ausgabezellen, deren Einschränkung ersetzt wird, zeilenweise."
+        },
+        "group": "cells",
+        "order": 10
+      },
+      "type": "array",
+      "maxItems": 262144,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x",
+          "y"
+        ],
+        "properties": {
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 511
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 511
+          }
+        }
+      }
+    },
+    "allowed": {
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Allowed Colours",
+          "de": "Erlaubte Farben"
+        },
+        "description": {
+          "en": "Palette colours each addressed cell may still take; none releases the cell.",
+          "de": "Palettenfarben, die jede adressierte Zelle noch annehmen darf; keine gibt die Zelle frei."
+        },
+        "group": "cells",
+        "order": 20
+      },
+      "type": "array",
+      "maxItems": 4194304,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x",
+          "y",
+          "color"
+        ],
+        "properties": {
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 511
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 511
+          },
+          "color": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        }
+      }
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  }
+}

@@ -2,7 +2,11 @@
   "mutation": "createLeader",
   "id": "lead-1",
   "leader": {
-    "storey": "st-ground",
+    "on": {
+      "Storey": {
+        "storey": "st-ground"
+      }
+    },
     "anchor": {
       "WallAxis": {
         "wall": "w-ghost"

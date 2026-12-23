@@ -35,6 +35,8 @@
     "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutation/replace-references/schema.json": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📎replace-references/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/cad/cad/mutations.json": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/cad/cad/snapshot.json": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/cad/cad/v1/spatial-attribute.json": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏷️attribute-spec/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/cad/cad/v1/spatial-interaction.json": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🎬️interaction-spec/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/cad/cad/v1/spatial-modelspace.json": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧬️schema/🔣️.json",
     "semio:s.artifact.cad.cad/standards/1/subsets/any/inferences/notice": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📣️notice/🔣️.json"
   }

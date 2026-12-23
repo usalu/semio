@@ -1,4 +1,4 @@
-//! 🔲️ Six semantic pixel routes share source preparation, bounded coverage and pixel jobs, and explicit owner retirement.
+//! 🔲️ Eight semantic pixel routes share source preparation, bounded coverage and pixel jobs, and explicit owner retirement.
 use super::*;
 use semio_s_artifact_raster_raster_model::SemioImageSnapshot;
 use semio_framework_pixels::{RasterImage,editing::{PixelEditJob,PixelFloodSelectionJob,PixelOperation,StrokeSweep}};
@@ -6,7 +6,8 @@ use semio_framework_value::retirement::{
     allocation_return::{shared_allocation_bytes,shared_allocation_work_demand},
     arc_custody::{ArcLease,admit_shared_allocation,shared_allocation_value_demand},
 };
-use semio_s_artifact_raster_raster_mutations_pixels::{apply_filter,fill_region,paint_stroke,transform_image};
+use semio_s_artifact_raster_raster_mutations_pixels::{apply_filter,fill_region,gradient_fill,paint_stroke,retouch_stroke,transform_image,write_pixel_region};
+use semio_s_artifact_raster_raster_mutations_pixels::kernel_job::{RasterKernelIntent,RasterKernelJob};
 
 #[derive(Default,semio_framework_value::RetireOwned)]
 struct ComputeOwned {
@@ -26,7 +27,17 @@ struct ComputeOwned {
 }
 
 #[derive(Clone,Copy,PartialEq,Eq)]
-enum Phase { Begin,Source,ReserveSelection,Selection,ReservePoints,Points,Operation,StartFlood,ReserveFloodQueue,Flood,EndFlood,AdmitEdit,Scratch,Edit,EndEdit,Seed,ScratchStroke,ReserveWindow,FillWindow,Stroke,Merge,EndStroke,ReserveWrite,Write,Done }
+enum Phase { Begin,Source,ReserveSelection,Selection,ReservePoints,Points,Operation,StartFlood,ReserveFloodQueue,Flood,EndFlood,AdmitEdit,Scratch,Edit,EndEdit,Seed,ScratchStroke,ReserveWindow,FillWindow,Stroke,Merge,EndStroke,ReserveWrite,Write,AdmitKernel,Kernel,Done }
+
+/// 🧮️ The kernel job `operation` runs instead of a pixel-engine edit: an effect filter, a gradient or a retouch stroke.
+fn kernel_intent(operation: &RasterMutation) -> Option<RasterKernelIntent> {
+    match operation {
+        RasterMutation::ApplyFilter(value) => apply_filter::effect(value).map(RasterKernelIntent::Effect),
+        RasterMutation::GradientFill(value) => gradient_fill::intent(value),
+        RasterMutation::RetouchStroke(value) => retouch_stroke::intent(value),
+        _ => None,
+    }
+}
 
 /// 🧵️ No partially initialized or filtered image is observable before both prepared buffers are complete.
 pub struct RasterPixelComputeWork {
@@ -37,8 +48,11 @@ pub struct RasterPixelComputeWork {
     clip_span: Option<paint_stroke::RasterSelectionSpan>,
     selected_span: usize,
     cursor: usize,
+    run: usize,
+    passed: usize,
     flood_complete: bool,
     sweep: Option<StrokeSweep>,
+    kernel: Option<RasterKernelJob>,
     visual: Option<RasterPreviewSeed>,
     seeded: bool,
     chunk: usize,
@@ -67,6 +81,8 @@ pub fn pixel_target(operation: &RasterMutation) -> Option<(&str,&str)> {
         RasterMutation::TransformImage(value) => Some((&value.layer_id,"pixels")),
         RasterMutation::FillSelection(value) => Some((&value.layer_id,&value.target)),
         RasterMutation::WritePixelRegion(value) => Some((&value.layer_id,&value.target)),
+        RasterMutation::GradientFill(value) => Some((&value.layer_id,&value.target)),
+        RasterMutation::RetouchStroke(value) => Some((&value.layer_id,"pixels")),
         _ => None,
     }
 }
@@ -77,8 +93,15 @@ fn selection(operation: &RasterMutation) -> Option<&semio_s_artifact_raster_rast
         RasterMutation::FillRegion(value) => value.selection.as_ref(),
         RasterMutation::ApplyFilter(value) => value.selection.as_ref(),
         RasterMutation::FillSelection(value) => value.selection.as_ref(),
+        RasterMutation::GradientFill(value) => value.selection.as_ref(),
+        RasterMutation::RetouchStroke(value) => value.selection.as_ref(),
         _ => None,
     }
+}
+
+/// 🧵️ The key of the kept original `operation` measures its paint against: set for a later part of a split stroke.
+fn kept_original(operation: &RasterMutation) -> Option<&str> {
+    match operation { RasterMutation::PaintStroke(value) => value.split.as_ref().filter(|split| !split.opens).map(|split| split.original.as_str()), _ => None }
 }
 
 fn valid_fields(operation: &RasterMutation) -> bool {
@@ -88,15 +111,17 @@ fn valid_fields(operation: &RasterMutation) -> bool {
         RasterMutation::PaintStroke(value) => paint_stroke::RASTER_PAINT_TARGETS.contains(&value.target.as_str())&&paint_stroke::RASTER_PAINT_TOOLS.contains(&value.tool.as_str())&&!value.points.is_empty()&&value.points.len()<=paint_stroke::RASTER_STROKE_MAXIMUM_LEAF_POINTS&&value.brush.size.is_finite()&&(0.1..=4096.0).contains(&value.brush.size)&&unit(value.brush.hardness)&&unit(value.brush.opacity)&&color(&value.brush.color),
         RasterMutation::FillRegion(value) => paint_stroke::RASTER_PAINT_TARGETS.contains(&value.target.as_str())&&value.tolerance<=255&&color(&value.color),
         RasterMutation::FillSelection(value) => paint_stroke::RASTER_PAINT_TARGETS.contains(&value.target.as_str())&&color(&value.color),
-        RasterMutation::ApplyFilter(value) => apply_filter::RASTER_FILTERS.iter().find(|(kind,_)|*kind==value.filter).is_some_and(|(_,range)|match range {None=>value.amount==0.0,Some((min,max))=>value.amount.is_finite()&&(*min..=*max).contains(&value.amount)&&(!matches!(value.filter.as_str(),"blur"|"posterize")||value.amount.fract()==0.0)})&&(!matches!(value.filter.as_str(),"flipHorizontal"|"flipVertical")||value.selection.is_none()),
+        RasterMutation::ApplyFilter(value) => apply_filter::invalid_field(value).is_none(),
+        RasterMutation::GradientFill(value) => gradient_fill::invariant(value).is_ok(),
+        RasterMutation::RetouchStroke(value) => retouch_stroke::invariant(value).is_ok(),
         RasterMutation::TransformImage(value) => transform_image::RASTER_IMAGE_TRANSFORMS.contains(&value.operation.as_str())&&match value.operation.as_str(){"resize"=>(1..=16384).contains(&value.width)&&(1..=16384).contains(&value.height)&&value.x==0&&value.y==0,"crop"=>(1..=16384).contains(&value.width)&&(1..=16384).contains(&value.height)&&!value.bilinear,_=>value.x==0&&value.y==0&&value.width==0&&value.height==0&&!value.bilinear},
-        RasterMutation::WritePixelRegion(value) => paint_stroke::RASTER_PAINT_TARGETS.contains(&value.target.as_str())&&value.width>0&&value.height>0&&u64::from(value.width).checked_mul(u64::from(value.height)).and_then(|count|count.checked_mul(4)).is_some_and(|bytes|bytes==value.samples.len() as u64),
+        RasterMutation::WritePixelRegion(value) => paint_stroke::RASTER_PAINT_TARGETS.contains(&value.target.as_str())&&value.width>0&&value.height>0&&u64::from(value.width).checked_mul(u64::from(value.height)).and_then(|area|write_pixel_region::covered_pixels(&value.runs,area)).and_then(|count|count.checked_mul(4)).is_some_and(|bytes|bytes==value.samples.len() as u64),
         _ => false,
     }
 }
 
 impl RasterPixelComputeWork {
-    pub fn new() -> Self { Self { owned:std::mem::ManuallyDrop::new(Some(ComputeOwned::default())),retirement:std::mem::ManuallyDrop::new(None),source:None,phase:Phase::Begin,clip_span:None,selected_span:0,cursor:0,flood_complete:false,sweep:None,visual:None,seeded:false,chunk:0,merged:false,stroke_changed:None,work_units:0,closing:false } }
+    pub fn new() -> Self { Self { owned:std::mem::ManuallyDrop::new(Some(ComputeOwned::default())),retirement:std::mem::ManuallyDrop::new(None),source:None,phase:Phase::Begin,clip_span:None,selected_span:0,cursor:0,run:0,passed:0,flood_complete:false,sweep:None,kernel:None,visual:None,seeded:false,chunk:0,merged:false,stroke_changed:None,work_units:0,closing:false } }
 
     pub fn last_work_units(&self)->usize{self.work_units}
 
@@ -155,6 +180,8 @@ impl RasterPixelComputeWork {
             Phase::Stroke=>demand.copy_bytes=body.min(32768).max(size_of::<usize>()),
             Phase::ReserveWrite=>demand.capacity_bytes=self.count()?*4,
             Phase::Write=>{let remaining=self.count()?*4-data.after.as_ref().map_or(0,|image|image.pixels.len());demand.copy_bytes=if remaining==0{0}else{remaining.min(body.min(32768)/4*4).max(4)};},
+            Phase::AdmitKernel=>demand.capacity_bytes=self.count()?.saturating_mul(5),
+            Phase::Kernel=>demand.copy_bytes=body.min(32768).max(4),
             Phase::Done=>{},
         }
         Ok(demand)
@@ -196,6 +223,7 @@ impl RasterPixelComputeWork {
             }
             Phase::ReservePoints=>{
                 let RasterMutation::PaintStroke(value)=operation else{return Err(compute_error("stroke points disappeared"))};
+                if kept_original(operation).is_some_and(|key|snapshot.assets.get(key).is_none()){return Err(compute_error("stroke original is missing"))}
                 data.points.try_reserve_exact(value.points.len().min(paint_stroke::RASTER_STROKE_MAXIMUM_POINTS)).map_err(|_|compute_error("stroke points reservation failed"))?;
                 receipt.retained_capacity_bytes=data.points.capacity()*size_of::<[f64;2]>();
                 let fits=self.visual.as_ref().and_then(|seed|seed.image.as_ref()).zip(data.before.as_ref()).is_some_and(|(image,before)|image.width==before.width&&image.height==before.height&&image.frames.first().is_some_and(|frame|frame.rgba8.len()==before.pixels.len()));
@@ -207,7 +235,7 @@ impl RasterPixelComputeWork {
                 let start=self.chunk+data.points.len();
                 let end=(start+(demand.copy_bytes/size_of::<[f64;2]>()).min(work_budget)).min(limit);
                 receipt.copied_bytes=0;
-                self.work_units=0;for point in &value.points[start..end]{self.work_units+=1;receipt.copied_bytes+=size_of::<[f64;2]>();if !point.x.is_finite()||!point.y.is_finite(){return Err(compute_error("stroke point is not finite").with_retained_progress(receipt));}data.points.push([point.x,point.y]);}
+                self.work_units=0;for point in &value.points[start..end]{self.work_units+=1;receipt.copied_bytes+=size_of::<[f64;2]>();if *point!=paint_stroke::RasterStrokePoint::on_grid(point.x,point.y){return Err(compute_error("stroke point is not finite").with_retained_progress(receipt));}data.points.push([point.x,point.y]);}
                 if self.chunk+data.points.len()==limit{self.phase=Phase::Operation;}
             }
             Phase::Operation=>{
@@ -240,6 +268,7 @@ impl RasterPixelComputeWork {
                         }
                     }
                 }
+                else if kernel_intent(operation).is_some(){self.phase=Phase::AdmitKernel;}
                 else{let editing=match operation{RasterMutation::PaintStroke(value)=>paint_stroke::operation_with_points(value,std::mem::take(&mut data.points)),RasterMutation::ApplyFilter(value)=>apply_filter::operation(value),RasterMutation::TransformImage(value)=>{let image=data.before.as_ref().need("transform source missing")?;if value.operation=="crop"&&(u64::from(value.x)+u64::from(value.width)>u64::from(image.width)||u64::from(value.y)+u64::from(value.height)>u64::from(image.height)){return Err(compute_error("crop lies outside image"))}transform_image::operation(value)},RasterMutation::FillSelection(value)=>fill_region::fill_operation(&value.target,&value.color),_=>return Err(compute_error("pixel operation missing"))};data.operation=Some(editing);self.phase=if matches!(operation,RasterMutation::PaintStroke(_)){Phase::ScratchStroke}else{Phase::AdmitEdit};}
             }
             Phase::StartFlood=>{
@@ -275,13 +304,13 @@ impl RasterPixelComputeWork {
             Phase::AdmitEdit=>{let edit=PixelEditJob::admit(&mut data.before,&mut data.operation,&mut data.selection).map_err(|_|compute_error("pixel edit admission failed"))?;receipt.retained_capacity_bytes=edit.output.pixels.capacity();data.edit=Some(edit);self.phase=Phase::Scratch;}
             Phase::Scratch=>{receipt.retained_capacity_bytes=data.edit.as_mut().need("pixel edit owner missing")?.reserve_scratch().map_err(|_|compute_error("pixel scratch reservation failed"))?;self.phase=Phase::Edit;self.cursor=0;}
             Phase::Edit=>{let edit=data.edit.as_mut().need("pixel edit owner missing")?;let progress=edit.advance_controlled(edit_budget.unwrap(),demand.copy_bytes,work_budget.min(65536),&mut should_stop).map_err(|_|compute_error("pixel edit failed"))?;self.work_units=edit.last_work_units();receipt.copied_items=usize::from(self.work_units>0);receipt.copied_bytes=edit.last_write_bytes();self.cursor=progress.completed;if progress.done{self.phase=Phase::EndEdit;}}
-            Phase::EndEdit=>{let storage=data.edit.take().need("pixel edit owner missing")?.into_storage();data.before=Some(storage.source);data.after=Some(storage.output);data.selection=storage.selection;data.points=storage.points;data.segments=storage.stroke_segments;self.phase=Phase::Done;}
+            Phase::EndEdit=>{let storage=data.edit.take().need("pixel edit owner missing")?.into_storage();data.before=Some(storage.source);data.after=Some(storage.output);data.selection=storage.selection;data.points=storage.points;data.segments=storage.scratch;self.phase=Phase::Done;}
             Phase::ScratchStroke=>{
                 let RasterMutation::PaintStroke(value)=operation else{return Err(compute_error("stroke missing"))};
                 data.segments.clear();let prior=data.segments.capacity();
                 let(sweep,capacity)=StrokeSweep::begin(data.before.as_ref().need("pixel input missing")?,data.operation.as_ref().need("pixel operation missing")?,value.brush.size,0,value.selection.is_some(),&mut data.segments).map_err(|_|compute_error("stroke scratch failed"))?;
                 receipt.retained_capacity_bytes=if capacity>prior*size_of::<usize>(){capacity}else{0};
-                let windowed=self.seeded||value.points.len()>paint_stroke::RASTER_STROKE_MAXIMUM_POINTS;
+                let windowed=self.seeded||kept_original(operation).is_some()||value.points.len()>paint_stroke::RASTER_STROKE_MAXIMUM_POINTS;
                 self.phase=match(&sweep,windowed){(Some(_),true)=>Phase::ReserveWindow,(Some(_),false)=>Phase::Stroke,(None,_)=>Phase::EndStroke};self.sweep=sweep;
             }
             Phase::Stroke=>{
@@ -306,7 +335,9 @@ impl RasterPixelComputeWork {
                 if end<value.points.len(){data.points.clear();self.chunk=end-1;self.phase=Phase::Points;}else{data.after=data.before.take();self.stroke_changed=Some(self.seeded||self.merged);self.phase=Phase::Done;}
             }
             Phase::ReserveWrite=>{let image=data.before.as_ref().need("write source missing")?;let mut pixels=Vec::new();pixels.try_reserve_exact(image.pixels.len()).map_err(|_|compute_error("write output reservation failed"))?;receipt.retained_capacity_bytes=pixels.capacity();data.after=Some(RasterImage{width:image.width,height:image.height,pixels});self.phase=Phase::Write;}
-            Phase::Write=>{let RasterMutation::WritePixelRegion(value)=operation else{return Err(compute_error("write operation disappeared"))};let before=data.before.as_ref().unwrap();let after=data.after.as_mut().unwrap();let end=after.pixels.len()+demand.copy_bytes.min(work_budget.saturating_mul(4));self.work_units=0;receipt.copied_bytes=0;while after.pixels.len()<end{let index=after.pixels.len()/4;let(x,y)=(index%before.width as usize,index/before.width as usize);let bytes=if x>=value.x as usize&&x<(value.x+value.width)as usize&&y>=value.y as usize&&y<(value.y+value.height)as usize{let local=((y-value.y as usize)*value.width as usize+x-value.x as usize)*4;&value.samples[local..local+4]}else{&before.pixels[index*4..index*4+4]};after.pixels.extend_from_slice(bytes);self.work_units+=1;receipt.copied_bytes+=4;}if after.pixels.len()==count*4{self.phase=Phase::Done;}}
+            Phase::Write=>{let RasterMutation::WritePixelRegion(value)=operation else{return Err(compute_error("write operation disappeared"))};let before=data.before.as_ref().unwrap();let after=data.after.as_mut().unwrap();let end=after.pixels.len()+demand.copy_bytes.min(work_budget.saturating_mul(4));self.work_units=0;receipt.copied_bytes=0;while after.pixels.len()<end{let index=after.pixels.len()/4;let(x,y)=(index%before.width as usize,index/before.width as usize);let written=if x>=value.x as usize&&x<(value.x+value.width)as usize&&y>=value.y as usize&&y<(value.y+value.height)as usize{let local=(y-value.y as usize)*value.width as usize+x-value.x as usize;if value.runs.is_empty(){Some(local)}else{let mut found=None;while let Some((start,length))=write_pixel_region::pixel_runs(&value.runs[self.run*8..]).next(){let(start,length)=(start as usize,length as usize);if local<start+length{if local>=start{found=Some(self.passed+local-start);}break;}self.passed+=length;self.run+=1;}found}}else{None};let bytes=match written{Some(at)=>&value.samples[at*4..at*4+4],None=>&before.pixels[index*4..index*4+4]};after.pixels.extend_from_slice(bytes);self.work_units+=1;receipt.copied_bytes+=4;}if after.pixels.len()==count*4{self.phase=Phase::Done;}}
+            Phase::AdmitKernel=>{let intent=kernel_intent(operation).need("kernel operation missing")?;let image=data.before.as_ref().need("pixel input missing")?;let job=RasterKernelJob::new(&intent,image.width,image.height,image.pixels.clone(),data.selection.clone()).map_err(|_|compute_error("pixel kernel admission failed"))?;self.kernel=Some(job);self.phase=Phase::Kernel;}
+            Phase::Kernel=>{let budget=(demand.copy_bytes/4).min(work_budget).max(1);let progress=self.kernel.as_mut().need("pixel kernel missing")?.advance(budget).map_err(|_|compute_error("pixel kernel failed"))?;self.work_units=budget;self.cursor=progress.completed;if progress.done{let pixels=self.kernel.take().need("pixel kernel missing")?.into_pixels().map_err(|_|compute_error("pixel kernel is unfinished"))?;let image=data.before.as_ref().need("pixel input missing")?;data.after=Some(RasterImage{width:image.width,height:image.height,pixels});self.phase=Phase::Done;}}
             Phase::Done=>return Ok(RetainedCloneStep::Complete(Default::default())),
             Phase::Begin|Phase::Source|Phase::Seed|Phase::FillWindow|Phase::Merge=>unreachable!(),
         }
@@ -328,8 +359,13 @@ impl RasterPixelComputeWork {
         if !matches!(operation,RasterMutation::PaintStroke(_)){return Err(compute_error("stroke missing"))}
         let descriptor=self.source.as_ref().need("pixel compute source is absent")?.descriptor()?;
         let(mask,width)=(descriptor.mask,descriptor.width as usize);
-        let base=descriptor.image_key.as_ref().map(|key|snapshot.assets.get(key).and_then(|child|child.local_owner::<SemioImageSnapshot>()).need("stroke base missing")).transpose()?;
-        let base=base.as_ref().map(|image|image.frames.first().map(|frame|frame.rgba8.as_slice()).need("stroke base missing")).transpose()?;
+        let kept=kept_original(operation);
+        let base=kept.or(descriptor.image_key.as_deref()).map(|key|snapshot.assets.get(key).and_then(|child|child.local_owner::<SemioImageSnapshot>()).need("stroke base missing")).transpose()?;
+        let base=match base.as_ref(){
+            Some(image) if kept.is_some()&&(image.width!=descriptor.width||image.height!=descriptor.height)=>{if image.width!=1||image.height!=1{return Err(compute_error("stroke original has another extent"))}None},
+            Some(image)=>Some(image.frames.first().map(|frame|frame.rgba8.as_slice()).need("stroke base missing")?),
+            None=>None,
+        };
         let budget=(demand.copy_bytes/4).min(work_budget);let start=self.cursor;
         let phase=self.phase;
         let done=match phase{
@@ -381,6 +417,7 @@ impl RasterPixelComputeWork {
 
     pub fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
         self.closing = true;
+        self.kernel = None;
         let grant = effect.grant();
         match effect.remaining_work_units() {
             Ok(0) => return RetainedWorkOutcome { result: Ok(RetainedCloneStep::Progress(Default::default())), work: 0 },

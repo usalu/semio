@@ -20,6 +20,13 @@ mod world_cancel_gate_tests {
 }
 
 //#region ShellInput
+fn with_line_value(mut descriptor: ActionDescriptor, text: String) -> ActionDescriptor {
+    let mut args = descriptor.args.as_ref().map(dsl_value_as_json).and_then(|value| value.as_object().cloned()).unwrap_or_default();
+    args.insert("value".to_string(), serde_json::Value::String(text));
+    descriptor.args = Some(DslValue::from(serde_json::Value::Object(args)));
+    descriptor
+}
+
 fn cancel_canvas_capture(input: &mut InputState<ActionDescriptor>) -> bool {
     if !semio_renderer_wgpu_scene_render::cancel_canvas_interactions(input) {
         return false;
@@ -131,6 +138,18 @@ impl<'ctx> PointerCtx<'ctx> {
             if let Some(shortcut) = shell_shortcut_for_in(&self.chrome.shortcut_table(), &action, modifiers) {
                 if self.as_session().apply_sync_shell_shortcut(shortcut, palette_open, input) {
                     return;
+                }
+            }
+        }
+        if !editing && !palette_open && self.dock.dock_drag.is_none() && input.focused_id.is_none() && action == semio_ui_wgpu_input::KeyAction::Tab {
+            if let Some((surface, node)) = self.as_session().retained_keyboard_focus() {
+                if let Some(target) = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_scene_target(&surface, node) {
+                    let locale = if format!("{:?}", self.prefs.active_locale()).eq_ignore_ascii_case("de") { "de" } else { "en" };
+                    let pixel_key = semio_renderer_wgpu_engine_board::paint2d::PixelKeyInput { key: "Tab", space: false, shift: modifiers.shift, alt: modifiers.alt, ctrl: modifiers.ctrl, meta: modifiers.meta, repeat: modifiers.repeat };
+                    if matches!(semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_paint2d_key(&target, pixel_key, locale, input), Ok(true)) {
+                        self.settle.owe_settle();
+                        return;
+                    }
                 }
             }
         }
@@ -324,6 +343,61 @@ impl<'ctx> PointerCtx<'ctx> {
     /// History panel's Undo/Redo rows and the palette's `studio.undo`/`studio.redo` entries use, so
     /// the three doors to the verb cannot diverge. Before this wave the wgpu shell had NO undo chord
     /// at all: undo was reachable only by opening the palette and typing "undo".
+    /// ⌨️ Offers one key to the active window's keyed tool: React's `routeEngagementKey`. With nothing focused
+    /// the key belongs to the viewport, the emptied action line still takes keys, and a ring-focused chrome
+    /// control keeps Enter and Backspace.
+    async fn handle_engagement_key(&mut self, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<bool, String> {
+        use semio_ui_declaration::layout::engagement_keys::{engagement_key_command, engagement_number, EngagementKeyCommand, EngagementKeyEvent, EngagementKeySurface};
+        use semio_ui_wgpu_input::KeyAction;
+        if self.input.overlay_state != OverlayState::None || self.sync.sync_card_kind.is_some() || self.dock.dock_drag.is_some() || self.input.context_menu.is_some() {
+            return Ok(false);
+        }
+        let key = match action {
+            KeyAction::Char(text) => text.as_str(),
+            KeyAction::Space(_) => " ",
+            KeyAction::Enter => "Enter",
+            KeyAction::Backspace => "Backspace",
+            KeyAction::Escape => "Escape",
+            KeyAction::Tab => "Tab",
+            KeyAction::ArrowUp => "ArrowUp",
+            KeyAction::ArrowDown => "ArrowDown",
+            _ => return Ok(false),
+        };
+        let chrome_focused = self.input.keyboard_focused_chrome_target(input, &self.chrome).is_some();
+        let Some(window_id) = self.windows.active_window_id.as_deref() else {
+            return Ok(false);
+        };
+        let Some(engagement) = self.windows.window_engagements.get(window_id) else {
+            return Ok(false);
+        };
+        let Some(line) = engagement.input.as_ref().filter(|line| !line.disabled.unwrap_or(false)) else {
+            return Ok(false);
+        };
+        let draft = self.windows.engagement_inputs.get(window_id).cloned().or_else(|| line.value.clone()).unwrap_or_default();
+        let surface = match input.focused_id.as_deref() {
+            None if chrome_focused => EngagementKeySurface::Control,
+            None => EngagementKeySurface::Viewport,
+            Some(focused) if line.id.as_deref() == Some(focused) && (draft.is_empty() || (key.starts_with("Arrow") && engagement_number(&draft).is_some())) => EngagementKeySurface::Window,
+            Some(_) => EngagementKeySurface::Typing,
+        };
+        let options = engagement.possible_engagements.as_deref().unwrap_or(&[]);
+        let event = EngagementKeyEvent { key, ctrl: modifiers.ctrl, meta: modifiers.meta, alt: modifiers.alt, shift: modifiers.shift };
+        let Some(command) = engagement_key_command(engagement.session_active.unwrap_or(false), &draft, options, surface, &self.chrome.chrome_build.preferences.keybinding_overrides, event) else {
+            return Ok(false);
+        };
+        let descriptor = match command {
+            EngagementKeyCommand::Ignore => None,
+            EngagementKeyCommand::Select(id) => options.iter().find(|option| option.id == id).and_then(|option| option.action.clone()),
+            EngagementKeyCommand::Draft(text) => line.on_change.clone().map(|descriptor| with_line_value(descriptor, text)),
+            EngagementKeyCommand::Submit(text) => line.on_submit.clone().map(|descriptor| with_line_value(descriptor, text.trim().to_string())),
+        };
+        if let Some(descriptor) = descriptor {
+            self.as_actions().dispatch_action(descriptor).await?;
+        }
+        self.settle.owe_settle();
+        Ok(true)
+    }
+
     pub async fn handle_keyboard_async(&mut self, action: semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, input: &mut InputState<ActionDescriptor>) -> Result<(), String> {
         let focused_window = self.windows.active_window_id.clone();
         let dialog_open = self.chrome.chrome_build.dialog_open();
@@ -350,9 +424,22 @@ impl<'ctx> PointerCtx<'ctx> {
             self.settle.owe_settle();
             return Ok(());
         }
+        if let Some((surface, node)) = self.as_session().retained_keyboard_focus() {
+            if semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_is_renaming(&surface, node) {
+                if let Some(event) = rename_field_event(&action, modifiers) {
+                    let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&surface, event, input);
+                    self.chrome.chrome_build.note_content_focus_commands(&commands);
+                    self.settle.owe_settle();
+                }
+                return Ok(());
+            }
+        }
         if action == semio_ui_wgpu_input::KeyAction::Escape && cancel_canvas_capture(input) {
             self.as_actions().drain_gesture_bound_work().await;
             self.settle.owe_settle();
+            return Ok(());
+        }
+        if self.menu_bar_key(&action, modifiers, input).await {
             return Ok(());
         }
         if self.input.context_menu.is_some() {
@@ -360,8 +447,12 @@ impl<'ctx> PointerCtx<'ctx> {
                 ContextMenuKeyOutcome::Ignored | ContextMenuKeyOutcome::CloseMenu => {}
                 ContextMenuKeyOutcome::Consumed => return Ok(()),
                 ContextMenuKeyOutcome::Activate(descriptor) => {
-                    if !self.input.claim_text_selection_action(&descriptor) {
-                        self.as_actions().dispatch_action(descriptor).await?;
+                    if !self.input.claim_text_selection_action(&descriptor) && !self.input.claim_canvas_view_action(&descriptor) {
+                        if descriptor.controller_id == SHELL_MENU_CONTROLLER_ID {
+                            self.activate_palette_action(&descriptor.action).await?;
+                        } else {
+                            self.as_actions().dispatch_action(descriptor).await?;
+                        }
                     }
                     return Ok(());
                 }
@@ -383,6 +474,9 @@ impl<'ctx> PointerCtx<'ctx> {
             self.activate_find_item(self.commands.find_selected).await?;
             input.blur_input();
             self.input.accessibility_focused_control_id = None;
+            return Ok(());
+        }
+        if self.handle_engagement_key(&action, modifiers, input).await? {
             return Ok(());
         }
         if content_is_editing(input.focused_id.as_deref(), false) {
@@ -416,9 +510,26 @@ impl<'ctx> PointerCtx<'ctx> {
                 return Ok(());
             }
             let hit = input.hit_at(x, y).cloned();
+            self.input.context_menu_unpointed = true;
             self.open_context_menu(x, y, hit).await;
             self.settle.owe_settle();
             return Ok(());
+        }
+        if self.input.overlay_state == OverlayState::None && self.sync.sync_card_kind.is_none() && !content_is_editing(input.focused_id.as_deref(), false) {
+            let fit = [("shift+1", false), ("shift+2", true)].into_iter().find(|(chord, _)| semio_renderer_wgpu_shell_docs::key_event_matches_chord(&action, modifiers, chord));
+            if let Some((_, selection_only)) = fit {
+                if self.input.fit_canvas_under((input.pointer_x, input.pointer_y), selection_only) || self.input.fit_canvas_under(self.keyboard_context_menu_anchor(input), selection_only) {
+                    self.settle.owe_settle();
+                    return Ok(());
+                }
+            }
+        }
+        if input.focused_id.is_none() && self.input.overlay_state == OverlayState::None && self.sync.sync_card_kind.is_none() && self.dock.dock_drag.is_none() && !(modifiers.ctrl || modifiers.meta || modifiers.alt) {
+            let points = [(input.pointer_x, input.pointer_y), self.keyboard_context_menu_anchor(input)];
+            if points.into_iter().any(|point| self.input.canvas_keyboard_under(point, &action, modifiers.shift, input)) {
+                self.settle.owe_settle();
+                return Ok(());
+            }
         }
         let idle = input.focused_id.is_none() && self.input.overlay_state == OverlayState::None && self.sync.sync_card_kind.is_none() && self.dock.dock_drag.is_none();
         debug_log(&format!(
@@ -481,7 +592,7 @@ impl<'ctx> PointerCtx<'ctx> {
         }
         if idle {
             if let Some(shortcut) = shell_shortcut_for_in(&self.chrome.shortcut_table(), &action, modifiers) {
-                if shortcut.is_async() && self.apply_async_shell_shortcut(shortcut).await? {
+                if shortcut.is_async() && !(shortcut.yields_to_app() && self.docs.match_app_keybinding(&action, modifiers, &self.chrome).is_some()) && self.apply_async_shell_shortcut(shortcut).await? {
                     return Ok(());
                 }
             }
@@ -520,6 +631,8 @@ impl<'ctx> PointerCtx<'ctx> {
                         semio_ui_wgpu_input::KeyAction::ArrowRight => ("ArrowRight", false),
                         semio_ui_wgpu_input::KeyAction::ArrowUp => ("ArrowUp", false),
                         semio_ui_wgpu_input::KeyAction::ArrowDown => ("ArrowDown", false),
+                        semio_ui_wgpu_input::KeyAction::Escape => ("Escape", false),
+                        semio_ui_wgpu_input::KeyAction::Tab => ("Tab", false),
                         _ => ("", false),
                     };
                     if semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_map_retry_key(&target, key) {
@@ -533,6 +646,19 @@ impl<'ctx> PointerCtx<'ctx> {
                         return Ok(());
                     }
                 }
+            }
+        }
+        if idle {
+            let graph = self.surfaces.node_graph_states.iter().find(|(_, surface)| Some(surface.window_id.as_str()) == self.windows.active_window_id.as_deref());
+            let chord = graph.and_then(|(host_id, surface)| {
+                let evaluation = semio_renderer_wgpu_engine_graph::node_graph::node_graph_evaluation(host_id);
+                let cancel = evaluation.as_ref().filter(|evaluation| evaluation.phase == semio_renderer_wgpu_engine_graph::node_graph::GraphEvaluationPhase::Running).map(|evaluation| evaluation.cancel.as_str());
+                node_graph_chord_action(&action, modifiers, cancel, &surface.controller_id, &surface.surface_id, &surface.window_id)
+            });
+            if let Some(descriptor) = chord {
+                self.as_actions().dispatch_action(descriptor).await?;
+                self.settle.owe_settle();
+                return Ok(());
             }
         }
         if idle {
@@ -564,7 +690,7 @@ impl<'ctx> PointerCtx<'ctx> {
             let shortcut = self.docs.session.as_ref().and_then(|session| {
                 let mode_id = session.view_state.active_mode_id.as_deref().unwrap_or(&session.app.default_mode_id);
                 let tools = semio_framework::resolve_mode_tools(&session.app, mode_id);
-                resolve_tool_shortcut_id_v1(tools.iter().map(|tool| (tool.id.as_str(), tool.keys.as_deref())), &action, modifiers, false).map(|tool_id| (session.app.controller_id.clone(), tool_id.to_owned()))
+                resolve_tool_shortcut_id_v1(tools.iter().map(|tool| (tool.id.as_str(), semio_renderer_wgpu_shell_docs::tool_shortcut_keys(&self.chrome.chrome_build.preferences.keybinding_overrides, &tool.id, tool.keys.as_deref()))), &action, modifiers, false).map(|tool_id| (session.app.controller_id.clone(), tool_id.to_owned()))
             });
             if let Some((controller_id, tool_id)) = shortcut {
                 self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: semio_framework::SET_ACTIVE_TOOL_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": tool_id }) }).await?;
@@ -699,17 +825,40 @@ impl<'ctx> PointerCtx<'ctx> {
         Ok(())
     }
 
-    /// ⌨️ `F2` on a focused tree row asks for the `focusRowControl` verb of that row; `None` while the key is not a bare `F2` or the keyboard is not on a row (a cell inside a row owns its own `F2`).
+    /// ⌨️ `F2` on a focused tree row asks for the `focusRowControl` verb of that row; `None` while the key is not a bare `F2`, the keyboard is not on a row (a cell inside a row owns its own `F2`) or the row renames on `F2`.
     pub fn row_control_focus_request(&mut self, action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<String> {
         if !matches!(action, semio_ui_wgpu_input::KeyAction::Function(2)) || modifiers.ctrl || modifiers.alt || modifiers.shift || modifiers.meta {
             return None;
         }
         let (surface, node) = self.as_session().retained_keyboard_focus()?;
+        if semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_node_is_renamable(&surface, node) { return None; }
         semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_focused_row_key(&surface, node)
     }
 }
 
 //#endregion ShellInput
+
+/// ✏️ What a key is to an open row name field: every key belongs to the field, so no shell or app shortcut sees it, and a
+/// typed character or space is text, not the row's typeahead.
+pub fn rename_field_event(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> Option<semio_ui_wgpu_events::UiEvent> {
+    match action {
+        semio_ui_wgpu_input::KeyAction::Space(true) => Some(semio_ui_wgpu_events::UiEvent::TextInput { text: " ".into() }),
+        _ => ui_event_from_key_action(action, modifiers, false),
+    }
+}
+
+/// ⌨️ The chords of the node graph in the focused window: Shift+Escape cancels a running evaluation (`cancel` names its
+/// action), Shift+L tidies the selection.
+pub fn node_graph_chord_action(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers, cancel: Option<&str>, controller_id: &str, surface_id: &str, window_id: &str) -> Option<ActionDescriptor> {
+    if !modifiers.shift || modifiers.ctrl || modifiers.meta || modifiers.alt {
+        return None;
+    }
+    match action {
+        semio_ui_wgpu_input::KeyAction::Escape => cancel.map(|cancel| ActionDescriptor { controller_id: controller_id.to_string(), action: cancel.to_string(), args: Some(semio_framework::dsl_value!({ "surfaceId": surface_id })) }),
+        semio_ui_wgpu_input::KeyAction::Char(key) if key.eq_ignore_ascii_case("l") => Some(ActionDescriptor { controller_id: controller_id.to_string(), action: semio_renderer_wgpu_shell_vocab::NODE_GRAPH_TIDY_ACTION_ID.into(), args: Some(semio_framework::dsl_value!({ "windowId": window_id })) }),
+        _ => None,
+    }
+}
 
 /// ☰ Whether a key press asks for the context menu of the focused element: the dedicated context-menu key or `Shift+F10`, the keyboard counterpart of a secondary click (WAI-ARIA authoring practices, menu button and context menu keys). Domain-neutral: the menu content is whatever the app's `context_menu` answers for the focused surface.
 pub fn is_context_menu_chord(action: &semio_ui_wgpu_input::KeyAction, modifiers: &PointerModifiers) -> bool {

@@ -168,6 +168,7 @@ impl MountedModelBuild {
         }
         match self.stage {
             ModelBuildStage::ReserveNodes => {
+                if snapshot.requires_cold_analysis() { return Err(b"fem2d.numerical-controls-unsupported".to_vec()); }
                 let target = snapshot.nodes.len().max(self.model.nodes_len()) + mesh_points;
                 if !self.model.admit_node_one(target, SESSION_OWNER_PAGE_BYTES).map_err(|_| b"fem2d.model-node-admission".to_vec())?.complete { return Ok(false); }
                 self.stage = ModelBuildStage::ReserveElements;
@@ -234,6 +235,7 @@ impl MountedModelBuild {
             ModelBuildStage::ElementCommit => return self.model_element_commit(snapshot),
             ModelBuildStage::Supports => {
                 if let Some(support) = snapshot.supports.get(self.support_cursor) {
+                    if !support.spring.is_zero() || !support.edge.is_none() { return Err(b"fem2d.model-support-unsupported".to_vec()); }
                     self.pending_support = Some(MountedAnalysisSupport::new(support.node_id.clone()));
                     self.stage = ModelBuildStage::SupportReserveDofs;
                 } else {

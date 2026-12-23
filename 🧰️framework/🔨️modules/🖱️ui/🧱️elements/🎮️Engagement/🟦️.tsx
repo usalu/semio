@@ -149,6 +149,11 @@ export interface EngagementProps extends EngagementSpec {
   className?: string;
 }
 
+/** 🔤️ Whether an option's icon is already its written label, which then must not be repeated as inline text. */
+export function isTextControlIcon(icon: ControlIcon): boolean {
+  return typeof icon === "object" && "kind" in icon && icon.kind === "text";
+}
+
 function engagementControlLabel(control: EngagementControl): string | undefined {
   if (!control.label) return undefined;
   if (control.kind === "ring" || control.kind === "toggleGroup" || control.kind === "select" || !control.unit) return control.label;
@@ -332,10 +337,11 @@ const Engagement: React.FC<EngagementProps> = ({ sessionActive = false, options,
           >
             <ButtonGroup id={UI_ENGAGEMENT.actions} className="flex-1 justify-center">
               {options!.map((option) => {
-                const actionLabel = normalizeEngagementActionText(option.label ?? "");
+                const written = isTextControlIcon(option.icon);
+                const actionLabel = written ? undefined : normalizeEngagementActionText(option.label ?? "");
                 const optionControlId = isInternalChromeControlId(option.id) ? undefined : option.id;
                 return (
-                  <ButtonGroupItem key={option.id} id={optionControlId} aria-label={actionLabel} icon={option.icon} text={actionLabel} className={cn(option.pressed && interactiveActiveFillClass)} data-state={option.pressed ? "on" : undefined} onClick={option.onPress} disabled={option.disabled} />
+                  <ButtonGroupItem key={option.id} id={optionControlId} aria-label={actionLabel} aria-pressed={option.pressed} icon={option.icon} text={actionLabel} className={cn(option.pressed && interactiveActiveFillClass)} data-state={option.pressed ? "on" : undefined} onClick={option.onPress} disabled={option.disabled} />
                 );
               })}
             </ButtonGroup>

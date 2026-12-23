@@ -324,6 +324,13 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
             }
             7 => {
                 let pills = self.as_chrome_view().surface_status_pills(theme);
+                if cursor.item == 0 && cursor.scalar == 0 {
+                    self.surfaces.node_graph_obscured.clear();
+                    let panels = self.as_chrome_view().open_floating_panel_rects(theme);
+                    for panel in panels {
+                        self.surfaces.note_node_graph_chrome(panel);
+                    }
+                }
                 let Some((pill, rect)) = pills.get(cursor.item) else {
                     close_chrome_overlay_glass_content(cursor, overlay);
                     cursor.item = 0;
@@ -334,6 +341,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                 let (pill, rect) = (pill.clone(), *rect);
                 match cursor.scalar {
                     0 => {
+                        self.surfaces.note_node_graph_chrome(rect);
                         open_chrome_overlay_glass_content(cursor, overlay, rect, theme.glass(Level::Pane));
                         cursor.scalar = 1;
                         return false;
@@ -420,6 +428,9 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
             9 => {
                 let controls = self.as_chrome_view().surface_overlay_controls(theme);
                 let Some((control, anchor)) = controls.get(cursor.item) else {
+                    if let Err(refusal) = self.surfaces.step_node_graph_views(chrome_now_ms(), input) {
+                        self.chrome.error = Some(refusal);
+                    }
                     cursor.item = 0;
                     cursor.phase = 10;
                     return false;
@@ -434,7 +445,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                 let rect = Rect::new(anchor[0], anchor[1], item_w.max(theme.control_height), theme.control_height);
                 match render_retained_chrome_group_item_step(&mut cursor.group_phase, &mut cursor.glyph, overlay, atlas, icons, input, theme, rect, &item, true) {
                     RetainedChromeGroupStep::Pending => return false,
-                    RetainedChromeGroupStep::Complete => {}
+                    RetainedChromeGroupStep::Complete => self.surfaces.note_node_graph_chrome(rect),
                     RetainedChromeGroupStep::Fault => self.chrome.error = Some("Shell surface control exceeded the retained glyph boundary".to_string()),
                 }
                 cursor.item += 1;

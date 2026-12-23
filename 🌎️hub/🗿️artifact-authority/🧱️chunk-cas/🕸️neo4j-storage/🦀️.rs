@@ -13,6 +13,7 @@ impl Neo4jArtifactChunkCasStorage {
         let graph = neo4rs::Graph::new(uri, user, password).await.map_err(|_| AuthorityError::Store("artifact CAS Neo4j connect failed".to_string()))?;
         graph.run(neo4rs::query("CREATE CONSTRAINT IF NOT EXISTS FOR (o:ArtifactCasObject) REQUIRE o.key IS UNIQUE")).await.map_err(|_| AuthorityError::Store("artifact CAS Neo4j schema failed".to_string()))?;
         graph.run(neo4rs::query("CREATE CONSTRAINT IF NOT EXISTS FOR (f:ArtifactCasSpaceFence) REQUIRE f.key IS UNIQUE")).await.map_err(|_| AuthorityError::Store("artifact CAS Neo4j fence schema failed".into()))?;
+        graph.run(neo4rs::query("CREATE CONSTRAINT IF NOT EXISTS FOR (u:ArtifactCasBlobUsage) REQUIRE u.key IS UNIQUE")).await.map_err(|_| AuthorityError::Store("artifact CAS Neo4j blob usage schema failed".into()))?;
         Ok(Self { graph })
     }
 
@@ -65,6 +66,7 @@ impl ArtifactChunkCasStorage for Neo4jArtifactChunkCasStorage {
 
     async fn put_if_absent(&self, key: &ArtifactCasObjectKey, bytes: &[u8], context: &OperationContext<'_>) -> Result<ArtifactCasPutOutcome, AuthorityError> {
         context.checkpoint()?;
+        refuse_unmetered_blob(key)?;
         validate_object(key, bytes)?;
         let object_key = Self::key(key)?;
         let mut result = self.graph.execute(neo4rs::query("MERGE (o:ArtifactCasObject {key: $key}) ON CREATE SET o.spaceDigest = $space, o.kind = $kind, o.objectDigest = $digest, o.bytes = $bytes, o.byteLength = $length, o.inserted = true ON MATCH SET o.inserted = false RETURN o.byteLength AS length, o.bytes AS bytes, o.inserted AS inserted")
@@ -113,5 +115,56 @@ impl ArtifactChunkCasStorage for Neo4jArtifactChunkCasStorage {
         drop(result);
         transaction.commit().await.map_err(|_| AuthorityError::Store("artifact CAS Neo4j commit failed".into()))?;
         Ok(if deleted == 0 { ArtifactCasDeleteOutcome::Missing } else { ArtifactCasDeleteOutcome::Deleted })
+    }
+}
+
+impl ArtifactBlobCasStorage for Neo4jArtifactChunkCasStorage {
+    async fn put_blob_within_quota(&self, key: &ArtifactCasObjectKey, bytes: &[u8], quota_bytes: u64, context: &OperationContext<'_>) -> Result<ArtifactCasBlobPutOutcome, AuthorityError> {
+        context.checkpoint()?;
+        require_blob_key(key)?;
+        validate_object(key, bytes)?;
+        let failed = |_| AuthorityError::Store("artifact CAS Neo4j blob write failed".into());
+        let undecodable = |_| AuthorityError::Store("artifact CAS Neo4j blob decode failed".into());
+        let space = hex_lower(&space_digest(&key.space_id)?.0);
+        let mut transaction = self.graph.start_txn().await.map_err(failed)?;
+        let mut usage = transaction.execute(neo4rs::query("MERGE (u:ArtifactCasBlobUsage {key: $space}) ON CREATE SET u.storedBytes = 0 SET u.lockNonce = coalesce(u.lockNonce, 0) + 1 RETURN u.storedBytes AS used").param("space", space.clone())).await.map_err(failed)?;
+        let row = usage.next(transaction.handle()).await.map_err(failed)?.ok_or_else(|| AuthorityError::Store("artifact CAS Neo4j blob usage returned no row".into()))?;
+        let used: i64 = row.get("used").map_err(undecodable)?;
+        drop(usage);
+        let mut existing = transaction.execute(neo4rs::query("MATCH (o:ArtifactCasObject {key: $key}) RETURN o.bytes AS bytes").param("key", Self::key(key)?)).await.map_err(failed)?;
+        let row = existing.next(transaction.handle()).await.map_err(failed)?;
+        drop(existing);
+        if let Some(row) = row {
+            let stored: neo4rs::BoltBytes = row.get("bytes").map_err(undecodable)?;
+            transaction.rollback().await.map_err(failed)?;
+            return if stored.value.as_ref() == bytes { Ok(ArtifactCasBlobPutOutcome::AlreadyPresent) } else { Err(AuthorityError::Store("artifact CAS immutable key collision".into())) };
+        }
+        let total = used.saturating_add(bytes.len() as i64);
+        if u64::try_from(total).ok().is_none_or(|total| total > quota_bytes) {
+            transaction.rollback().await.map_err(failed)?;
+            return Ok(ArtifactCasBlobPutOutcome::OverQuota);
+        }
+        transaction.run(neo4rs::query("MATCH (u:ArtifactCasBlobUsage {key: $space}) SET u.storedBytes = $total CREATE (:ArtifactCasObject {key: $key, spaceDigest: $space, kind: 'blob', objectDigest: $digest, bytes: $bytes, byteLength: $length})").param("space", space).param("total", total).param("key", Self::key(key)?).param("digest", hex_lower(&key.digest.0)).param("bytes", bytes.to_vec()).param("length", bytes.len() as i64)).await.map_err(failed)?;
+        context.checkpoint()?;
+        transaction.commit().await.map_err(failed)?;
+        Ok(ArtifactCasBlobPutOutcome::Inserted)
+    }
+
+    async fn blob_present(&self, key: &ArtifactCasObjectKey, context: &OperationContext<'_>) -> Result<bool, AuthorityError> {
+        context.checkpoint()?;
+        require_blob_key(key)?;
+        let mut result = self.graph.execute(neo4rs::query("MATCH (o:ArtifactCasObject {key: $key}) RETURN o.byteLength AS length").param("key", Self::key(key)?)).await.map_err(|_| AuthorityError::Store("artifact CAS Neo4j blob read failed".into()))?;
+        Ok(result.next().await.map_err(|_| AuthorityError::Store("artifact CAS Neo4j blob read failed".into()))?.is_some())
+    }
+
+    async fn blob_usage_bytes(&self, space_id: &str, context: &OperationContext<'_>) -> Result<u64, AuthorityError> {
+        context.checkpoint()?;
+        let failed = |_| AuthorityError::Store("artifact CAS Neo4j blob usage read failed".into());
+        let mut result = self.graph.execute(neo4rs::query("MATCH (u:ArtifactCasBlobUsage {key: $space}) RETURN u.storedBytes AS used").param("space", hex_lower(&space_digest(space_id)?.0))).await.map_err(failed)?;
+        let used: i64 = match result.next().await.map_err(failed)? {
+            Some(row) => row.get("used").map_err(|_| AuthorityError::Store("artifact CAS Neo4j blob usage decode failed".into()))?,
+            None => 0,
+        };
+        u64::try_from(used).map_err(|_| AuthorityError::Store("artifact CAS Neo4j blob usage is invalid".into()))
     }
 }

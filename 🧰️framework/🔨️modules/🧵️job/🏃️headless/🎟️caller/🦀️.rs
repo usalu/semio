@@ -51,6 +51,8 @@ impl HeadlessCaller {
         if site.lifetime_budget_us==0||site.lifetime_fuel<4||site.retained_stock.maximum_items<4||site.retained_stock.maximum_depth==0 {
             return Err(format!("{}-source-budget-refused",site.label));
         }
+        let birth_fuel=semio_framework_job::original_return_table_birth_quote().map_err(|_|format!("{}-step-fuel-unquoted",site.label))?.fuel;
+        if site.fuel_per_step<birth_fuel {return Err(format!("{}-step-fuel-refused",site.label));}
         let binding=NEXT_CLOCK_BINDING.fetch_update(Ordering::Relaxed,Ordering::Relaxed,|value|value.checked_add(1)).map_err(|_|format!("{}-clock-binding-exhausted",site.label))?;
         let stock=site.retained_stock;
         let reserve=RetainedCloneGrant { maximum_items:stock.maximum_items/2, maximum_copy_bytes:stock.maximum_copy_bytes/2, maximum_capacity_bytes:stock.maximum_capacity_bytes/2, maximum_release_bytes:stock.maximum_release_bytes/2, ..stock };

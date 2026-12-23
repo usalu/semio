@@ -28,7 +28,7 @@ pub fn layout() -> WindowLayout {
 pub fn utilities() -> Vec<UtilityDefinition> {
     vec![
         UtilityDefinition { category: Some(UtilityCategory::Selection), ..UtilityDefinition::new(grid::UTILITY_SELECT, LocalizedLabel::native("Select", "Auswählen"), "mouse-pointer") },
-        UtilityDefinition { category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new(grid::UTILITY_PIN, LocalizedLabel::native("Pin", "Fixieren"), "lock") },
+        UtilityDefinition { category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new(grid::UTILITY_PIN, LocalizedLabel::native("Pin", "Anheften"), "lock") },
         UtilityDefinition { category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new(grid::UTILITY_MASK, LocalizedLabel::native("Mask", "Ausblenden"), "eraser") },
     ]
 }

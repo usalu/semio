@@ -33,9 +33,9 @@ async fn renders_canvas_scene_with_segments() {
     let example_json = semio_drawing_example_json();
     let node = rendered_drawing_canvas(&mut app, Some(example_json.as_str()), &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).await.expect("render");
     let scene = canvas_scene(node);
-    let layers_json = scene.layers_json.as_str();
+    let layers_json = scene.folded_layers_json();
     assert!(layers_json.contains("segments"));
-    let records: Vec<serde_json::Value> = serde_json::from_str(layers_json).unwrap();
+    let records: Vec<serde_json::Value> = serde_json::from_str(&layers_json).unwrap();
     assert!(records.iter().any(|record| record.get("role").and_then(|value| value.as_str()) == Some("meta")));
     assert!(records.iter().any(|record| record.get("id").and_then(|value| value.as_str()) == Some("artboard:frame")), "canvas must show the document artboard frame");
     assert!(
@@ -50,7 +50,7 @@ async fn default_document_exposes_artboard_dimensions_on_canvas() {
     let mut app = drawing_app().await;
     let node = rendered_drawing_canvas(&mut app, None, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).await.expect("render");
     let scene = canvas_scene(node);
-    let layers_json = scene.layers_json.as_str();
+    let layers_json = scene.folded_layers_json();
     assert!(layers_json.contains("1024 × 1024"), "blank documents show default artboard dimensions");
 }
 
@@ -116,7 +116,7 @@ async fn patch_layers_opacity_emits_granular_operation() {
     let mut app = drawing_app().await;
     let id = first_layer_id(&app);
     let meta = artifact_laws::meta("local");
-    let (result, receipt) = settled(&mut app, DrawingCommand::PatchLayers(patch_layers::PatchLayers { index:None, layer_ids: vec![id], field: "opacity".into(), value: "0.5".into() }), &meta).await;
+    let (result, receipt) = settled(&mut app, DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,index:None, layer_ids: vec![id], field: "opacity".into(), value: "0.5".into() }), &meta).await;
     assert!(result.mutations.is_empty(), "the migrated route retains its operation until publication");
     assert_one_artifact_publication(&receipt);
     let projection = app.snapshot().unwrap();
@@ -140,7 +140,7 @@ async fn host_utility_change_clears_scratch_and_emits_no_history_entry() {
     let shape_meta = meta_with_utility("shapeRect");
     settled(
         &mut app,
-        DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown {
+        DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None,
             x: 10.0,
             y: 10.0,
             width: 800.0,
@@ -203,11 +203,11 @@ async fn shape_rect_drag_commits_with_the_per_window_utility_map_alone() {
     let before = app.snapshot().unwrap().layers.len();
     settled(
         &mut app,
-        DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { x: 500.0, y: 400.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() }),
+        DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None, x: 500.0, y: 400.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, generation: None, checkpoint_completed_work: None, checkpoint_pending_work: None, ..Default::default() }),
         &utility_meta,
     )
     .await;
-    settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { shift: false, alt: false, x: 600.0, y: 500.0, width: 1000.0, height: 800.0, samples: Vec::new() }), &utility_meta).await;
+    settled(&mut app, DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 600.0, y: 500.0, width: 1000.0, height: 800.0, samples: Vec::new() }), &utility_meta).await;
     let (_result, receipt) = settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 600.0, y: 500.0, width: 1000.0, height: 800.0, shift: false, ctrl: false, meta: false, cancelled: false }), &utility_meta).await;
     let projection = app.snapshot().unwrap();
     assert_eq!(projection.layers.len(), before + 1, "the per-window map arms the rectangle utility: {:?}", receipt.lanes);
@@ -251,7 +251,7 @@ async fn import_svg_requests_a_file_and_replaces_the_document_with_the_parsed_sv
 async fn export_document_downloads_png_dxf_and_dwg_with_their_own_media_types() {
     let (mut app, meta) = inline_selection_app().await;
     for (format, extension, media, magic) in [("png", ".png", "image/png", &b"\x89PNG\r\n\x1a\n"[..]), ("dxf", ".dxf", "image/vnd.dxf", &b"0\nSECTION"[..]), ("dwg", ".dwg", "image/vnd.dwg", &b"AC10"[..])] {
-        let payload = export_document::ExportDocument { format: format.into(), width: (format == "png").then_some(64), height: (format == "png").then_some(32), transparent: (format == "png").then_some(false) };
+        let payload = export_document::ExportDocument { format: format.into(), width: (format == "png").then_some(64), height: (format == "png").then_some(32), transparent: (format == "png").then_some(false), scale: None, selection: None, clipboard: None };
         let (result, receipt) = settled(&mut app, DrawingCommand::ExportDocument(payload), &meta).await;
         assert!(result.mutations.is_empty(), "an export is not a document operation");
         let [download] = receipt.downloads.as_slice() else { panic!("one segmented {format} download required") };
@@ -283,5 +283,11 @@ async fn export_document_downloads_a_real_pdf_of_the_document() {
     let [download] = receipt.downloads.as_slice() else { panic!("one segmented SVG download required") };
     let (mime_type, data, encoding) = (&download.mime_type, std::str::from_utf8(&download.data).unwrap(), &download.encoding);
     assert_eq!(mime_type,"image/svg+xml");assert_eq!(encoding.as_deref(),Some("base64"));assert!(base64_codec::base64_standard_decode(data).unwrap().starts_with(b"<svg"));
+    for format in ["svg", "png"] {
+        let (result, receipt) = settled(&mut app, DrawingCommand::ExportDocument(export_document::ExportDocument { format: format.into(), clipboard: Some(true), ..Default::default() }), &meta).await;
+        assert!(result.mutations.is_empty() && receipt.downloads.is_empty(), "copying neither edits the document nor downloads a file");
+        let [semio_plugin::Effect::ClipboardWrite { fragment }] = receipt.effects.as_slice() else { panic!("one {format} clipboard write required") };
+        if format == "svg" { assert!(fragment.dsl_text.starts_with("<svg") && fragment.pack_bytes.is_none()); } else { assert!(fragment.dsl_text.is_empty() && fragment.pack_bytes.as_deref().is_some_and(|bytes| bytes.starts_with(b"\x89PNG\r\n\x1a\n"))); }
+    }
     artifact_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
 }

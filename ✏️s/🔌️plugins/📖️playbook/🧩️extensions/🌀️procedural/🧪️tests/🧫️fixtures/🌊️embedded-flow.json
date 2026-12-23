@@ -23,7 +23,7 @@
   ],
   "expected": {"slider":7,"note":"World","meshes":[],"instances":[],"rows":[{"id":"answer","label":"answer","value":"7"}]},
   "operatorExtensions": [
-    "core",
+    "primitive",
     "math",
     "text",
     "list",

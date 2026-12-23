@@ -227,6 +227,9 @@ pub fn native_curve2_to_brep(c: &Curve2) -> BrepCurve2 {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn edge_range(curve: &Curve3, start: Pnt3, end: Pnt3, same_vertex: bool) -> (f64, f64) {
     let domain = curve.domain();
+    if matches!(curve, Curve3::Nurbs { .. }) && curve.eval(domain.0).distance(start) <= Tol::DEFAULT.0 && curve.eval(domain.1).distance(end) <= Tol::DEFAULT.0 {
+        return domain;
+    }
     let search_domain = if domain.0.is_finite() && domain.1.is_finite() { domain } else { (-1e6, 1e6) };
     let period = curve.period();
     if same_vertex {

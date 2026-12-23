@@ -1,0 +1,42 @@
+// @vitest-environment node
+import { createRequire } from "node:module";
+import { describe, expect, it, vi } from "vitest";
+import type { AppDefinition } from "@semio-tech/framework";
+import declaration from "../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🛬️file-drop-port.json";
+import { preselectedFilesV1, takePastedMediaV1 } from "../../🖼️media-clipboard/🟦️.ts";
+import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1, importDroppedFilesV1 } from "../🟦️.ts";
+
+const { lookup } = createRequire(import.meta.url)("mime-types") as { lookup: (name: string) => string | false };
+const command = { id: "importModel", args: [{ id: declaration.typesArg, schema: { kind: "string", options: declaration.accept.map((value) => ({ value })) } }, { id: declaration.bytesArg, schema: { kind: "number", max: declaration.maximumBytes } }] };
+const app = { controllerId: "studio", commands: [{ id: "paste" }], modes: [{ commands: [command] }] } as unknown as AppDefinition;
+const port = { action: "importModel", accept: declaration.accept, maximumBytes: declaration.maximumBytes };
+
+describe("the file drop port", () => {
+  it("takes the files the shared fixture names", () => {
+    for (const row of declaration.files) expect(fileDropPortV1(app, { name: row.name, type: row.mime }), row.name).toEqual(row.taken ? port : undefined);
+    expect(fileDropPortV1({ ...app, modes: [] } as AppDefinition, { name: "chair.glb", type: "" })).toBeUndefined();
+  });
+
+  it("declares extensions and media types that mime-types maps to each other", () => {
+    const types = declaration.accept.filter((entry) => !entry.startsWith("."));
+    for (const extension of declaration.accept.filter((entry) => entry.startsWith("."))) expect(types).toContain(lookup(extension));
+    for (const row of declaration.files.filter((entry) => entry.name.includes("."))) expect(types.includes(lookup(row.name) || ""), row.name).toBe(row.taken);
+  });
+
+  it("imports what the app takes in drop order and opens the rest", async () => {
+    const files = ["a.glb", "notes.txt", "b.glb"].map((name) => new File(["x"], name));
+    const log: string[] = [];
+    const dispatch = vi.fn(async ({ args }: { args: Record<string, unknown> }) => void log.push(`import ${takePastedMediaV1(args[DROPPED_FILE_ARG])![0]!.name}`));
+    await importDroppedFilesV1(app, "scene", files, { open: async (file) => void log.push(`open ${file.name}`), dispatch });
+    expect(log).toEqual(["import a.glb", "open notes.txt", "import b.glb"]);
+    expect(dispatch).toHaveBeenCalledWith({ controllerId: "studio", action: "importModel", args: { windowId: "scene", droppedFile: expect.any(Number) } });
+    expect(importDroppedFilesV1(app, "scene", [files[1]!], { open: async () => {}, dispatch })).toBeUndefined();
+  });
+
+  it("builds the effect of the picker around the dropped file", () => {
+    const file = new File(["x"], "chair.glb");
+    const effect = droppedFileImportEffectV1(port, file);
+    expect(effect).toEqual({ requestFileOpen: { req: 0, accept: ".glb,model/gltf-binary", readAs: "dataUrl", importAction: "importModel", multiple: false, maxFileBytes: declaration.maximumBytes } });
+    expect(preselectedFilesV1(effect as object)).toEqual([file]);
+  });
+});

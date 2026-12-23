@@ -516,7 +516,7 @@ fn widget_preview_eligibility_covers_neurons_output_previews_and_clusters() {
     let on = semio_framework_artifact_flow_flow::Widget::Neuron { id: "n".into(), neuron_kind: "k".into(), params: semio_framework_artifact_flow_flow::neural::Dictionary::new(), input_ports: Vec::new(), output_ports: Vec::new(), preview: true };
     let off = semio_framework_artifact_flow_flow::Widget::Neuron { id: "n".into(), neuron_kind: "k".into(), params: semio_framework_artifact_flow_flow::neural::Dictionary::new(), input_ports: Vec::new(), output_ports: Vec::new(), preview: false };
     let output = semio_framework_artifact_flow_flow::Widget::OutputPreview { id: "p".into(), preview: Default::default(), expanded: Default::default() };
-    let cluster = semio_framework_artifact_flow_flow::Widget::Cluster { id: "c".into(), name: "Cluster".into(), tree: Default::default(), flow: Default::default() };
+    let cluster = semio_framework_artifact_flow_flow::Widget::Cluster { id: "c".into(), name: "Cluster".into(), tree: Default::default(), flow: Default::default(), params: Default::default() };
     let slider = semio_framework_artifact_flow_flow::Widget::InputSlider { id: "s".into(), label: "S".into(), value: 0.0, min: 0.0, max: 1.0, step: 0.1 };
     assert!(widget_previews(&on));
     assert!(!widget_previews(&off));

@@ -80,7 +80,7 @@ import { clearPendingWorldProjections, World3dWindowViewRegistryV1 } from "../..
 import { type CommittedExampleV1, navbarExampleIdFromHistoryUpserts } from "../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { ClipboardActionQueue } from "../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { interactionViewFromLeftoverOutput, leftoverInteractionStateV1 } from "../../🛠️ShellHelpers/🔩️plumbing/🎮️leftover-views/🟦️.ts";
-import { type DocumentTransferNoticeV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import type { DocumentLoadEndV1 } from "../⏳️document-load-gate/🟦️.ts";
 import {
   createTreeWindowSchedulerV1,
@@ -113,7 +113,7 @@ import type { ShellState } from "../../🐚️Shell/🗃️state-shapes/🟦️.
 import type { SpaceArtifactCreationCatalogAuthorityV1 } from "../🧾️space-artifact-creation/🟦️.ts";
 import { type AppSurfaceSessionFactory } from "@semio-tech/framework/canvas/react-renderer";
 
-import type { BrowserActorActionResultV1, BrowserActorMountedDownloadRequestV1, BrowserActorMountedDownloadReceiptV1, SignedOriginalMediaInput } from "@semio-tech/framework/browser-bundle/action-handoff";
+import type { BrowserActorActionResultV1, BrowserActorMountedDownloadRequestV1, BrowserActorMountedDownloadReceiptV1, SignedOriginalMediaInput, BrowserActorNaturalSourceStepV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 
 export type ShellEffectOwnerForward = {
   presentation: ShellDialogOriginV1 | null;
@@ -130,10 +130,11 @@ export type ShellEffectOwnerForward = {
     readonly takeSegmentedDownloadChunk: (operationId: bigint) => Promise<Uint8Array | undefined>;
     readonly mountedDownloadStep?: (input: BrowserActorMountedDownloadRequestV1) => Promise<BrowserActorMountedDownloadReceiptV1>;
     readonly crossOriginalMedia?: (input: SignedOriginalMediaInput) => Promise<BrowserActorActionResultV1>;
+    readonly crossNaturalSource?: (step: BrowserActorNaturalSourceStepV1) => Promise<BrowserActorActionResultV1>;
   };
 };
 
-type ApplyHostEffectsForward = (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ShellEffectOwnerForward, windowViewInputBody?: string) => Promise<void>;
+type ApplyHostEffectsForward = (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ShellEffectOwnerForward, windowViewInputBody?: string, observe?: (publication: "applied" | "unavailable") => void) => Promise<void>;
 
 type OnActionForward = (requested: ShellInputActionV1, submittedOrigin?: ShellDialogOriginV1, propagateFailure?: boolean, lifecycle?: ActionDispatchLifecycleV1, requiredOperationOwner?: ShellEffectOwnerForward) => Promise<InputOutcomeV1>;
 
@@ -155,7 +156,7 @@ export type ShellForwardSlots = {
     exportMediaFile: (target: ActiveSession, current: () => boolean, actionId: import("../../../🎬️media/📤️file/🟦️.ts").MediaFileExportActionIdV1) => Promise<void>;
     openNaturalFile: (dropped?: File) => Promise<void>;
     trackDocumentTransfer: (file: string, pluginId: string) => { readonly signal: AbortSignal; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
-    notifyDocumentTransfer: (notice: DocumentTransferNoticeV1, file: string, kind: Severity) => void;
+    notifyDocumentTransfer: (notice: DocumentTransferNoticeV1, file: string, kind: Severity, options?: DocumentTransferDetailV1) => void;
   }>;
   spawnedAppsRef: RefObject<readonly SpawnedAppEntry[]>;
   refreshSpawnedUi: (spawned: SpawnedAppEntry, viewState: ViewModel, scopeArg?: UiDirtyScope) => Promise<void>;

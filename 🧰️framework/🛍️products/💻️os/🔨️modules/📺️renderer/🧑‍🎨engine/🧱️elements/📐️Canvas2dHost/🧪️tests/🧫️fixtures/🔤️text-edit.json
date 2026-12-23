@@ -1,0 +1,18 @@
+{
+  "description": "A field of 100 x 30 px on the anchor (10, 20) of a 400 x 300 drawing, opened at zoom 2. centre and scale follow the camera; visible false once the field would miss the drawing.",
+  "view": { "width": 400, "height": 300 },
+  "field": { "width": 100, "height": 30 },
+  "anchor": { "x": 10, "y": 20 },
+  "opened": { "x": 0, "y": 0, "zoom": 2 },
+  "rows": [
+    { "id": "opened", "camera": { "x": 0, "y": 0, "zoom": 2 }, "centre": [220, 190], "scale": 1, "visible": true },
+    { "id": "panned", "camera": { "x": 5, "y": -5, "zoom": 2 }, "centre": [210, 200], "scale": 1, "visible": true },
+    { "id": "zoomed in, text grows", "camera": { "x": 0, "y": 0, "zoom": 3 }, "centre": [230, 210], "scale": 1.5, "visible": true },
+    { "id": "far in, text stops at 28 px", "camera": { "x": 10, "y": 20, "zoom": 20 }, "centre": [200, 150], "scale": 2, "visible": true },
+    { "id": "far out, text stops at 12 px", "camera": { "x": 0, "y": 0, "zoom": 0.1 }, "centre": [201, 152], "scale": 0.8571428571428571, "visible": true },
+    { "id": "half over the right edge, held inside", "camera": { "x": -90, "y": 0, "zoom": 2 }, "centre": [350, 190], "scale": 1, "visible": true },
+    { "id": "half over the top, held inside", "camera": { "x": 0, "y": 95, "zoom": 2 }, "centre": [220, 15], "scale": 1, "visible": true },
+    { "id": "scrolled out to the left", "camera": { "x": 200, "y": 0, "zoom": 2 }, "centre": [50, 190], "scale": 1, "visible": false },
+    { "id": "and back", "camera": { "x": 0, "y": 0, "zoom": 2 }, "centre": [220, 190], "scale": 1, "visible": true }
+  ]
+}

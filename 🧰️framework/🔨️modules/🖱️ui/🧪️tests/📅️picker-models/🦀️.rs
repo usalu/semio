@@ -205,3 +205,20 @@ fn typed_dates_read_iso_and_the_field_formats_and_no_clock_invents_a_day() {
     assert_eq!(focus_date("", None), Some(date("2026-09-17")));
     assert_eq!(focus_date("2026-01-02", None), Some(date("2026-01-02")));
 }
+
+#[test]
+fn recent_colours_follow_the_shared_swatch_law_and_extend_the_popup() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎨️swatches/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let strings = |value: &serde_json::Value| value.as_array().unwrap().iter().map(|entry| entry.as_str().unwrap().to_string()).collect::<Vec<_>>();
+    for case in cases.as_array().unwrap() {
+        assert_eq!(remembered_colours(&strings(&case["recent"]), case["add"].as_str().unwrap()), strings(&case["expected"]), "{case}");
+    }
+    assert_eq!(swatch_key_with("ArrowDown", 10, 2), Some(17));
+    assert_eq!(swatch_key_with("ArrowUp", 17, 2), Some(9));
+    assert_eq!(swatch_key_with("End", 0, 2), Some(17));
+    assert_eq!(swatch_key_with("ArrowDown", 10, 0), swatch_key("ArrowDown", 10));
+    let anchor = semio_ui_theme::geometry::Rect::new(10.0, 10.0, 120.0, 22.4);
+    let (plain, with) = (colour_popup_layout(anchor, 600.0, 22.4, 3.2, false), colour_popup_layout_with(anchor, 600.0, 22.4, 3.2, false, 2));
+    assert_eq!(plain.swatches, with.swatches);
+    assert!(with.recent[0].y >= with.swatches[15].y + with.swatches[15].h - 1e-3 && with.hex.y >= with.recent[0].y + with.recent[0].h - 1e-3);
+}

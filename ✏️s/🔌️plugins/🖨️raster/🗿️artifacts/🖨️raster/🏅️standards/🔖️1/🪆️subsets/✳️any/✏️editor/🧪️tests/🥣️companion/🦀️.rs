@@ -23,6 +23,8 @@ mod commands_fill_region_tests;
 mod commands_fill_selection_tests;
 #[path = "../../🎮️commands/🫳️merge-down/🧪️tests/🦀️.rs"]
 mod commands_merge_down_tests;
+#[path = "../../🎮️commands/🧲️merge-layers/🧪️tests/🦀️.rs"]
+mod commands_merge_layers_tests;
 #[path = "../../💾️document/🧪️tests/🦀️.rs"]
 mod editor_document_tests;
 #[path = "../🔬️unit/🦀️.rs"]

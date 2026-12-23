@@ -1,4 +1,5 @@
 import { packValueFromBase64 } from "@semio-tech/framework/packs";
+import { extensionSession, hostExtensionSessions } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
 import type { InvocationResponse, PluginDispatchHintV1 } from "@semio-tech/framework";
 import type { WgpuEphemeralSnapshot, WgpuPluginHandle } from "./🧾️typed-operations-and-handle/🟦️.ts";
 import { naturalFileMediaInputV1 } from "../../../🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts";
@@ -115,6 +116,7 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
       admissions.delete(instanceId);
       operationLoads.retire(instanceId);
       wgpuDocumentEffectHandoffs.retire(instanceId);
+      void hostExtensionSessions.close(extensionSession(handle.pluginId, instanceId));
       return handle.destroyApp(instanceId);
     },
     handleAction: (instanceId, invocationPack, contextJson, order) => handle.handleAction(instanceId, packValueFromBase64(invocationPack), viewStateFromContextJson(contextJson), bridgeDispatchHint(order)).then(invocationResponseJson),

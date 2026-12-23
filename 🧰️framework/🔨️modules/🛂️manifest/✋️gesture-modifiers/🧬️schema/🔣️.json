@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gesture modifiers of an app",
+  "description": "What holding a key does while pointing, per utility. `utilities` empty means every utility.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "keys", "gesture", "effect", "utilities"],
+    "properties": {
+      "id": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)*$" },
+      "keys": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["shift", "alt", "mod", "space"] } },
+      "gesture": { "$ref": "#/$defs/label" },
+      "effect": { "$ref": "#/$defs/label" },
+      "utilities": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+    }
+  },
+  "$defs": {
+    "label": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "de"],
+      "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

@@ -76,6 +76,8 @@ pub enum StringSource {
     FrameThreadNext { owner: RecordOwner, frame: usize },
     FrameWrapMode { owner: RecordOwner, frame: usize },
     FrameLinkId { owner: RecordOwner, frame: usize },
+    FrameCardKind { owner: RecordOwner, frame: usize },
+    FrameContent { owner: RecordOwner, frame: usize },
     OverrideObjectId { page: usize, value: usize },
     ChildId,
     ChildTargetArtifactId,

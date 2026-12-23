@@ -175,3 +175,21 @@ schedule window (`Cow`), and the guard's use of `set_field`, `delete_selection` 
 6. New and not type-checked: play-app `demand_of` / `scheduled` / `pending_effects` and the schedule branch, `Demand::element`,
    `instance::with_view_deferred`, the new parameters of `properties::render` and `schedule::{render, table_parts, list_rows}`, the
    viewer's `with_demand`, the guard test (`render_body` is now public for it).
+
+## Review against views and groups (2026-12-22, read only, not compiled)
+
+- Fixed: `view-linework/markers::dependency` hashed every viewport and sheet for every view, and every section line for section
+  views, so moving one viewport recomputed all plan and section drawings. It now hashes what `draw` draws: plane, crop and
+  label of each marked view, nothing when markers are hidden.
+- Field selections: the IFC export has `VIEWS`; SVG and PDF exports ask for `VIEWS` / `SHEETS | VIEWS`; editor plan, section and
+  sheet demands reach their `View` nodes. No further gap found. No inference reads element groups.
+- View-hosted annotations are computed inside their `View` node, whose dependency covers the records, styles and referenced
+  elements; a detail follows its parent through `resolved` in plan and dependency. In sections anchors are free points, so no
+  wall layouts are needed.
+- Group edits: `groups` is in `READS`, so a group edit walks the plan and recomputes nothing. Kept, the planned schedule group
+  column needs it.
+- For views (a9053ce1f39e331bf): `resolved` does not copy `depth` to a detail; properties show no measured or printed value for a
+  dimension or tag on a view.
+- For groups (a764df08dea71fa53): the group column belongs in `schedules::rows::Facts`, not in `rows::computed`.
+- Expected outputs of the demand tests are unaffected by reading; the incremental annotation tests were not re-checked by running.
+- A selected dimension on a view now demands the layouts of the walls it is anchored to (`Demand::element`); the properties compute its value from them and would otherwise read stale ones after a wall edit.

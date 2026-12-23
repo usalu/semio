@@ -28,7 +28,7 @@ where
 
 impl<Op> MutationKind<BitmapSnapshot, Op> for ResizeOutput
 where
-    Op: protocol::Mutation<BitmapSnapshot, Diff = BitmapDiff> + From<ResizeOutput> + From<crate::standards::v1::subsets::any::schema::mutations::pin_pixel::PinPixel>,
+    Op: protocol::Mutation<BitmapSnapshot, Diff = BitmapDiff> + From<ResizeOutput> + From<crate::standards::v1::subsets::any::schema::mutations::pin_pixel::PinPixel> + From<crate::standards::v1::subsets::any::schema::mutations::restrict_pixels::RestrictPixels>,
 {
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "resize", entity: "output", kind: "resize-output", record: "ResizedOutput" };
 
@@ -39,7 +39,7 @@ where
 
 impl<Op> protocol::ColdMutationKind<BitmapSnapshot, Op> for ResizeOutput
 where
-    Op: protocol::ColdMutation<BitmapSnapshot, ReferenceDiff = BitmapDiff> + From<ResizeOutput> + From<crate::standards::v1::subsets::any::schema::mutations::pin_pixel::PinPixel>,
+    Op: protocol::ColdMutation<BitmapSnapshot, ReferenceDiff = BitmapDiff> + From<ResizeOutput> + From<crate::standards::v1::subsets::any::schema::mutations::pin_pixel::PinPixel> + From<crate::standards::v1::subsets::any::schema::mutations::restrict_pixels::RestrictPixels>,
 {
     fn diff(&self, base: &BitmapSnapshot) -> protocol::MutationOutcome<BitmapDiff> {
         super::diff::diff(self, base)

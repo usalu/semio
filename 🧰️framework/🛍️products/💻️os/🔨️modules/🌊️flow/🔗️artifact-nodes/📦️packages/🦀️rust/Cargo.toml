@@ -1,0 +1,40 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-os-flow-artifact-nodes"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Flow artifact nodes: ports from runtime descriptors, pure intent reconciler, last-applied events, cycle refusal and output requests"
+
+[package.metadata.semio]
+role = "product"
+id = "os-flow-artifact-nodes"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+name = "semio_os_flow_artifact_nodes"
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-base64 = { path = "../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-framework-mesh-engine = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+neural_engine = { path = "../../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
+semio-framework-hash = { workspace = true }
+semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive = { workspace = true }
+
+[[test]]
+name = "artifact_nodes_law"
+path = "../../🧪️tests/🔬️unit/🦀️.rs"
+
+[dev-dependencies]
+gltf = { workspace = true }
+serde_json = { workspace = true }

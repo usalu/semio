@@ -24,6 +24,9 @@ semio-framework-value-derive = { workspace = true }
 semio-s-fem-algebra = { workspace = true }
 semio-s-fem-analyses-assembly = { workspace = true }
 semio-s-fem-analyses-model = { workspace = true }
+semio-s-fem-elements2d = { workspace = true }
+semio-s-fem-elements3d = { workspace = true }
+semio-s-fem-formulation = { workspace = true }
 semio-s-fem-model = { workspace = true }
 semio-s-fem-payload-turns = { workspace = true }
 semio-s-fem-sparse ={ workspace = true }
@@ -31,6 +34,7 @@ semio-s-fem-sparse-subspace = { workspace = true }
 semio-framework-value-paged-list = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/📦️packages/🦀️rust" }
 semio-s-fem-static = { workspace = true }
 semio-s-fem-sparse-ldlt = { workspace = true }
+semio-s-fem-sparse-pcg = { workspace = true }
 
 [dev-dependencies]
 semio-s-fem-elements2d = { workspace = true }

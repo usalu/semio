@@ -13,7 +13,7 @@ use semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::{abort_focused_ink_c
 use semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::{close_retiring_focus_clipboard_one, close_window_focus_clipboard_one, focus_vfs_control, FOCUSED_VFS_CONTROL};
 #[cfg(all(not(target_arch = "wasm32"), not(any(test, feature = "testkit"))))]
 use semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::{complete_pending_native_text_editor_clipboard, PendingNativeInkClipboardToken, PendingNativeTextEditorClipboardToken};
-use semio_renderer_wgpu_ui_engine_dump::introspection::{map_unavailable_accessibility_entries, block_list_accessibility_entries, event_feed_accessibility_entries, graph_timeline_accessibility_entries, scene_virtual_accessibility_node_id, table_button_accessibility_entries, table_editable_text_accessibility_entries, table_stepper_accessibility_entries, text_editor_accessibility_entries, vfs_accessibility_entries};
+use semio_renderer_wgpu_ui_engine_dump::introspection::{canvas_outline_accessibility_entries, map_unavailable_accessibility_entries, block_list_accessibility_entries, event_feed_accessibility_entries, graph_timeline_accessibility_entries, scene_virtual_accessibility_node_id, table_button_accessibility_entries, table_editable_text_accessibility_entries, table_stepper_accessibility_entries, text_editor_accessibility_entries, vfs_accessibility_entries};
 use crate::retained_document_consumer::document_debug_log;
 #[cfg(all(not(target_arch = "wasm32"), any(test, feature = "testkit")))]
 use crate::retained_document_consumer::{apply_retained_document_page, UiDocumentFrameCursor};
@@ -61,7 +61,7 @@ pub use semio_ui_wgpu_engine::{drag_ghost_position, drag_starts, insert_slot, tr
 mod accessibility_dispatch_and_focus;
 pub use accessibility_dispatch_and_focus::{
     dispatch_accessibility_event, retained_node_focus_identity, retained_node_has_visible_focus,
-    retained_node_is_select, retained_node_is_tree_row, retained_focused_row_key, retained_row_controls, RetainedNodeFocusKind, RetainedRowControl, RetainedRowControls,
+    retained_node_is_select, retained_node_is_tree_row, retained_node_is_renamable, retained_node_is_renaming, retained_focused_row_key, retained_row_controls, retained_tree_row_pick, RetainedNodeFocusKind, RetainedRowControl, RetainedRowControls,
 };
 
 #[path = "📋️receipts-drop-and-clipboard/🦀️.rs"]

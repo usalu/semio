@@ -189,7 +189,7 @@ fn wall_rows(snapshot: &ModelSnapshot, ids: &[&str], selected: &[String], labels
 
 /// 📍️ The place-at row of a placed selection: the reference point of the first element, to be typed over.
 fn place_rows(snapshot: &ModelSnapshot, ids: &[&str], labels: &BimLabels) -> Vec<UiAssemblyResult<BuiltNode>> {
-    let reference = ids.first().and_then(|id| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(snapshot, id)).and_then(|placement| semio_s_artifact_bim_model_move_storey::editor::bim::commands::place_elements::reference_of(&placement));
+    let reference = ids.first().and_then(|id| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(snapshot, id)).and_then(|placement| semio_s_artifact_bim_model_commands::editor::bim::commands::place_elements::reference_of(&placement));
     let Some(reference) = reference else { return Vec::new() };
     vec![ids_args(ids).and_then(|args| input_row(&format!("{ROOT}.action.place"), labels.action_place_at.as_str(), &format!("{}, {}", reference.x, reference.y), Some("0, 0"), bim_action("placeElements", Some(args))))]
 }

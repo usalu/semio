@@ -25,11 +25,11 @@ fn every_command() -> Vec<DrawingCommand> {
         DrawingCommand::ToggleLayerVisible(toggle_layer_visible::ToggleLayerVisible { layer_id: "layer-1".into() }),
         DrawingCommand::CombineBoolean(combine_boolean::CombineBoolean { operation: "union".into(), ids: vec!["a".into(), "b".into()] }),
         DrawingCommand::PatchLayer(patch_layer::PatchLayer { layer_id: "layer-1".into(), field: "opacity".into(), value: "0.4".into() }),
-        DrawingCommand::PatchLayers(patch_layers::PatchLayers { index:None, layer_ids: vec!["a".into(), "b".into()], field: "blendMode".into(), value: "\"multiply\"".into() }),
+        DrawingCommand::PatchLayers(patch_layers::PatchLayers { preview:None,index:None, layer_ids: vec!["a".into(), "b".into()], field: "blendMode".into(), value: "\"multiply\"".into() }),
         DrawingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport2d { x: 1.0, y: 2.0, zoom: 1.5 } }),
         DrawingCommand::SetCameraZoom(set_camera_zoom::SetCameraZoom { value: 2.0 }),
         DrawingCommand::EngagementInput(engagement_input::EngagementInput { value: "typing".into() }),
-        DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown {
+        DrawingCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { pressure: None,
             x: 1.0,
             y: 2.0,
             width: 800.0,
@@ -42,13 +42,14 @@ fn every_command() -> Vec<DrawingCommand> {
             checkpoint_pending_work: None,
             ..Default::default()
         }),
-        DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { shift: false, alt: false, x: 1.0, y: 2.0, width: 800.0, height: 600.0, samples: vec![[0.5, 1.5], [1.0, 2.0]] }),
+        DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: true, space: false, shift: false, alt: false, x: 1.0, y: 2.0, width: 800.0, height: 600.0, samples: vec![[0.5, 1.5], [1.0, 2.0]] }),
         DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 1.0, y: 2.0, width: 800.0, height: 600.0, shift: false, ctrl: true, meta: false, cancelled: false }),
-        DrawingCommand::CanvasDoubleClick(canvas_double_click::CanvasDoubleClick {}),
+        DrawingCommand::CanvasDoubleClick(canvas_double_click::CanvasDoubleClick { x: 1.0, y: 2.0, width: 3.0, height: 4.0 }),
         DrawingCommand::CanvasCommitDraft(canvas_commit_draft::CanvasCommitDraft {}),
+        DrawingCommand::CanvasDraftBackspace(canvas_draft_backspace::CanvasDraftBackspace {}),
         DrawingCommand::CanvasEscape(canvas_escape::CanvasEscape {}),
         DrawingCommand::ExportDocument(export_document::ExportDocument { format: "pdf".into(), ..Default::default() }),
-        DrawingCommand::EditSelection(edit_selection::EditSelection { operation: "group".into(), ids: vec!["a".into(), "b".into()] }),
+        DrawingCommand::EditSelection(edit_selection::EditSelection { operation: "group".into(), ids: vec!["a".into(), "b".into()], value: String::new() }),
         DrawingCommand::EditPath(edit_path::EditPath { layer_id: "path".into(), edit: Box::new(semio_s_artifact_draw_drawing_geometry::editing::PathEdit::Reverse) }),
         DrawingCommand::EditFill(edit_fill::EditFill { layer_id: "a".into(), edit: Box::new(semio_s_artifact_draw_drawing_model::fill::FillEdit::Type { value: semio_s_artifact_draw_drawing_model::fill::FillType::LinearGradient }) }),
         DrawingCommand::DeleteSelection(delete_selection::DeleteSelection {}),
@@ -60,9 +61,38 @@ fn every_command() -> Vec<DrawingCommand> {
         DrawingCommand::NudgeSelectionUpFast(nudge_selection_up_fast::NudgeSelectionUpFast {}),
         DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown {}),
         DrawingCommand::NudgeSelectionDownFast(nudge_selection_down_fast::NudgeSelectionDownFast {}),
-        DrawingCommand::ImportImage(import_image::ImportImage {payload:"data:image/png;base64,AAAA".into(),name:Some("Image.png".into()),parent_id:None,insert_index:None}),
+        DrawingCommand::GestureNext(gesture_next::GestureNext {}),
+        DrawingCommand::GesturePrevious(gesture_previous::GesturePrevious {}),
+        DrawingCommand::ImportImage(import_image::ImportImage {payload:"data:image/png;base64,AAAA".into(),name:Some("Image.png".into()),parent_id:None,insert_index:None,x:None,y:None,replace_id:None}),
         DrawingCommand::ImportSvg(import_svg::ImportSvg {payload:"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"/>".into(),name:Some("Drawing.svg".into())}),
         DrawingCommand::DropOnLayerTree(drop_on_layer_tree::DropOnLayerTree { layer_id: "layer-1".into(), kind: "".into(), target_id: "drawing-play-layers".into(), drop_position: "after".into() }),
+        DrawingCommand::SetSnapObjects(set_snap_objects::SetSnapObjects { pressed: Some(false) }),
+        DrawingCommand::SetSnapGrid(set_snap_grid::SetSnapGrid { pressed: None }),
+        DrawingCommand::SetToolOption(set_tool_option::SetToolOption { option: "starPoints".into(), value: 7.0, pressed: None }),
+        DrawingCommand::SetKeepToolActive(set_keep_tool_active::SetKeepToolActive { pressed: None }),
+        DrawingCommand::ZoomIn(zoom_in::ZoomIn {}),
+        DrawingCommand::ZoomOut(zoom_out::ZoomOut {}),
+        DrawingCommand::ZoomActual(zoom_actual::ZoomActual {}),
+        DrawingCommand::FitArtboard(fit_artboard::FitArtboard {}),
+        DrawingCommand::FitDrawing(fit_drawing::FitDrawing {}),
+        DrawingCommand::FitSelection(fit_selection::FitSelection {}),
+        DrawingCommand::SetGridVisible(set_grid_visible::SetGridVisible { pressed: Some(true) }),
+        DrawingCommand::SetRulersVisible(set_rulers_visible::SetRulersVisible { pressed: None }),
+        DrawingCommand::SetGridSpacing(set_grid_spacing::SetGridSpacing { value: 8.0 }),
+        DrawingCommand::SetArtboardSize(set_artboard_size::SetArtboardSize { dimension: "width".into(), value: 640.0 }),
+        DrawingCommand::FitArtboardToDrawing(fit_artboard_to_drawing::FitArtboardToDrawing {}),
+        DrawingCommand::OutlineStroke(semio_s_artifact_draw_drawing_editor_commands::outline_stroke::OutlineStroke { ids: vec![] }),
+        DrawingCommand::CopyStyle(semio_s_artifact_draw_drawing_editor_commands::copy_style::CopyStyle {}),
+        DrawingCommand::PasteStyle(semio_s_artifact_draw_drawing_editor_commands::paste_style::PasteStyle {}),
+        DrawingCommand::FlattenBoolean(semio_s_artifact_draw_drawing_editor_commands::flatten_boolean::FlattenBoolean { ids: vec!["boolean".into()] }),
+        DrawingCommand::OffsetPath(semio_s_artifact_draw_drawing_editor_commands::offset_path::OffsetPath { distance: 4.0, join: "round".into(), ids: vec![] }),
+        DrawingCommand::PreviewPathOperation(semio_s_artifact_draw_drawing_editor_commands::preview_path_operation::PreviewPathOperation { operation: "offset".into(), distance: Some(4.0), join: None, ids: vec![] }),
+        DrawingCommand::ErasePaths(semio_s_artifact_draw_drawing_editor_commands::erase_paths::ErasePaths { trail: vec![[0.0, 0.0]], radius: 4.0, ids: vec![] }),
+        DrawingCommand::SimplifyPaths(semio_s_artifact_draw_drawing_editor_commands::simplify_paths::SimplifyPaths { tolerance: 1.0, ids: vec![] }),
+        DrawingCommand::EditText(semio_s_artifact_draw_drawing_editor_commands::edit_text::EditText { layer_id: Some("layer-1".into()) }),
+        DrawingCommand::TextEditInput(semio_s_artifact_draw_drawing_editor_commands::text_edit_input::TextEditInput { id: "text-1".into(), value: "a\nb".into(), refused: None }),
+        DrawingCommand::TextEditCommit(semio_s_artifact_draw_drawing_editor_commands::text_edit_commit::TextEditCommit { id: "text-1".into(), value: "a \"b\"".into() }),
+        DrawingCommand::TextEditCancel(semio_s_artifact_draw_drawing_editor_commands::text_edit_cancel::TextEditCancel { id: "text-1".into() }),
     ]
 }
 
@@ -186,6 +216,7 @@ async fn every_command_row_prints_starting_with_its_wire_keyword() {
         "canvas-pointer-up",
         "canvas-double-click",
         "canvas-commit-draft",
+        "canvas-draft-backspace",
         "canvas-escape",
         "export-document",
         "edit-selection",
@@ -200,9 +231,38 @@ async fn every_command_row_prints_starting_with_its_wire_keyword() {
         "nudge-selection-up-fast",
         "nudge-selection-down",
         "nudge-selection-down-fast",
+        "gesture-next",
+        "gesture-previous",
         "import-image",
         "import-svg",
         "drop-on-layer-tree",
+        "snap-objects",
+        "snap-grid",
+        "set-tool-option",
+        "keep-tool-active",
+        "zoom-in",
+        "zoom-out",
+        "zoom-actual",
+        "fit-artboard",
+        "fit-drawing",
+        "fit-selection",
+        "grid-visible",
+        "rulers-visible",
+        "grid-spacing",
+        "artboard-size",
+        "fit-artboard-to-drawing",
+        "outline-stroke",
+        "copy-style",
+        "paste-style",
+        "flatten-boolean",
+        "offset-path",
+        "preview-path-operation",
+        "erase-paths",
+        "simplify-paths",
+        "edit-text",
+        "text-edit-input",
+        "text-edit-commit",
+        "text-edit-cancel",
     ];
     assert_eq!(every_command().len(), expected_keywords.len(), "every command row needs its wire keyword, or the zip below silently skips it");
     for (command, keyword) in every_command().into_iter().zip(expected_keywords) {
@@ -219,11 +279,10 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_plugin::ArtifactOwnedToolJobFactory as _;
     use semio_s_artifact_draw_drawing_editor::export_job::DrawingExportCommandJobFactory;
 
-    assert_eq!(DRAWING_GESTURE_TOOL_IDS.len(), 6);
-    assert_eq!(DRAWING_PATH_TOOL_IDS.len(), 1);
+    assert_eq!(DRAWING_GESTURE_TOOL_IDS.len(), 7);
     assert_eq!(DRAWING_IMAGE_TOOL_IDS.len(), 1);
     assert_eq!(DRAWING_SVG_TOOL_IDS.len(), 1);
-    let mut routes = DRAWING_GESTURE_TOOL_IDS.iter().chain(DRAWING_BOUNDED_TOOL_IDS).chain(DRAWING_PATH_TOOL_IDS).chain(DRAWING_IMAGE_TOOL_IDS).chain(DRAWING_SVG_TOOL_IDS).chain(DrawingExportCommandJobFactory::TOOL_IDS).copied().collect::<Vec<_>>();
+    let mut routes = DRAWING_GESTURE_TOOL_IDS.iter().chain(DRAWING_BOUNDED_TOOL_IDS).chain(DRAWING_ADD_LAYER_TOOL_IDS).chain(DRAWING_REGION_TOOL_IDS).chain(DRAWING_IMAGE_TOOL_IDS).chain(DRAWING_SVG_TOOL_IDS).chain(DrawingExportCommandJobFactory::TOOL_IDS).copied().collect::<Vec<_>>();
     routes.sort_unstable();
     let mut declared = every_command().into_iter().map(|command| command.command_id()).collect::<Vec<_>>();
     declared.sort_unstable();
@@ -232,7 +291,7 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
 
     assert_eq!(DrawingGestureOperationJobFactory::PUBLICATION_CONTRACTS.len(), DRAWING_GESTURE_TOOL_IDS.len());
     assert_eq!(DrawingBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), DRAWING_BOUNDED_TOOL_IDS.len());
-    for contract in DrawingGestureOperationJobFactory::PUBLICATION_CONTRACTS.iter().chain(DrawingBoundedCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingPathCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingImageCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingSvgCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingExportCommandJobFactory::PUBLICATION_CONTRACTS) {
+    for contract in DrawingGestureOperationJobFactory::PUBLICATION_CONTRACTS.iter().chain(DrawingBoundedCommandJobFactory::PUBLICATION_CONTRACTS).chain(semio_s_artifact_draw_drawing_editor::region_job::DrawingRegionCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingImageCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingSvgCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingExportCommandJobFactory::PUBLICATION_CONTRACTS) {
         assert!(routes.contains(&contract.tool_id), "{} publishes without owning a route", contract.tool_id);
         assert!(!contract.lanes.is_empty(), "{} declares no publication lane", contract.tool_id);
         assert!(!contract.lanes.contains(&semio_plugin::ArtifactToolPublicationLane::HostOnly) || contract.lanes.len() == 1, "{} pairs HostOnly with another lane, which the registry rejects", contract.tool_id);

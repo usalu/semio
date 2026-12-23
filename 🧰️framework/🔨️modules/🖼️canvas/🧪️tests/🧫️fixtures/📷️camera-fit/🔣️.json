@@ -395,7 +395,7 @@
     }
   ],
   "fitAction": {
-    "what": "The framework `fitGraph` action: ONE declared action every node-graph window kind offers (palette, window toolbar, the F chord), executed by both renderers through the same camera law as `rows`, and persisted like a wheel zoom through `nodeGraphViewport`.",
+    "what": "The framework `fitGraph` action: ONE declared action every node-graph window kind offers (palette, window toolbar, the F chord), executed by both renderers through the same camera law as `rows` capped at `zoomMax`, the node-graph zoom ceiling, and persisted like a wheel zoom through `nodeGraphViewport`.",
     "id": "fitGraph",
     "key": "f",
     "labelKey": "nodeGraph.fitGraph",
@@ -408,7 +408,8 @@
     "audience": "chrome",
     "hostsOnWindowKindsDeclaring": "nodeGraphViewport",
     "persistsAs": "nodeGraphViewport",
-    "law": "Unlike the opening camera, an explicit fit ignores the stored camera: it always installs fit_camera(content, viewport, paddingPx); an empty graph has nothing to frame and changes nothing.",
+    "zoomMax": 8.0,
+    "law": "Unlike the opening camera, an explicit fit ignores the stored camera: it always installs fit_camera(content, viewport, paddingPx) with its zoom capped at zoomMax; an empty graph has nothing to frame and changes nothing.",
     "implementations": [
       "🧰️framework/🔨️modules/🛂️manifest/🕹️actions/🗃️utility-tool-and-document-actions/🦀️.rs — node_graph_fit_action_definition",
       "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🕸️node-graph/🖱️wheel-and-pointer-into/🦀️.rs — node_graph_fit_action (wgpu)",
@@ -560,7 +561,7 @@
     },
     {
       "name": "a-tiny-graph-is-capped-at-the-zoom-in-ceiling",
-      "why": "The fit is clamped to the canvas camera range.",
+      "why": "The fit action is capped at the node-graph zoom ceiling, below the canvas camera range.",
       "nodes": [
         {
           "id": "a",
@@ -578,7 +579,7 @@
         "camera": {
           "x": 0.0,
           "y": 0.0,
-          "zoom": 32.0
+          "zoom": 8.0
         }
       }
     },

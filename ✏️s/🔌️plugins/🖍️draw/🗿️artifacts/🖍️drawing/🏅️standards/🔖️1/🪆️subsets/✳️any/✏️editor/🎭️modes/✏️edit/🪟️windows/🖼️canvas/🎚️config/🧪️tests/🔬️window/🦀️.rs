@@ -162,12 +162,23 @@ async fn config_inverse_sums_to_the_negative_diff() {
     protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&config_mutation, &base_config).await;
 }
 
-/// 🧾️ The newtype payload keeps the externally visible `{"kind":"set","viewport":..,"framed":..}` wire byte-identical.
+/// 🧾️ The newtype payload keeps the externally visible `{"kind":"set","viewport":..,"framed":..,..}` flat.
 #[test]
 fn set_mutation_wire_is_the_flat_tagged_record() {
     use semio_framework_value::{FromValue, ToValue};
-    let mutation = DrawingCanvasWindowConfigMutation::Set(DrawingCanvasWindowConfigSet { viewport: store::Viewport2d { x: 1.5, y: -2.0, zoom: 3.0 }, framed: true });
-    let expected: semio_framework_value::DslValue = semio_plugin::dsl_value!({ "kind": "set", "viewport": { "x": 1.5, "y": -2.0, "zoom": 3.0 }, "framed": true });
+    let mutation = DrawingCanvasWindowConfigMutation::Set(DrawingCanvasWindowConfigSet { viewport: store::Viewport2d { x: 1.5, y: -2.0, zoom: 3.0 }, framed: true, snap_to_objects: false, snap_to_grid: true, corner_radius: 12.0, polygon_sides: 6.0, star_points: 5.0, star_inner_ratio: 0.5, arc_sweep: 270.0, spiral_turns: 3.0, brush_size: 12.0, brush_smoothing: 0.5, brush_thinning: 0.5, brush_thinning_restore: 0.5, eraser_size: 20.0, keep_tool_active: false, grid_visible: true, grid_spacing: 2.5, rulers_visible: false, fit_scope: "drawing".into(), fit_sequence: 4 });
+    let expected: semio_framework_value::DslValue = semio_plugin::dsl_value!({ "kind": "set", "viewport": { "x": 1.5, "y": -2.0, "zoom": 3.0 }, "framed": true, "snapToObjects": false, "snapToGrid": true, "cornerRadius": 12.0, "polygonSides": 6.0, "starPoints": 5.0, "starInnerRatio": 0.5, "arcSweep": 270.0, "spiralTurns": 3.0, "brushSize": 12.0, "brushSmoothing": 0.5, "brushThinning": 0.5, "brushThinningRestore": 0.5, "eraserSize": 20.0, "keepToolActive": false, "gridVisible": true, "gridSpacing": 2.5, "rulersVisible": false, "fitScope": "drawing", "fitSequence": 4_u64 });
     assert_eq!(mutation.to_value(), expected);
     assert_eq!(DrawingCanvasWindowConfigMutation::from_value(expected).expect("flat tagged set decodes"), mutation);
+}
+
+#[test]
+fn speed_thinning_switches_off_and_back_to_the_last_chosen_strength() {
+    let off = DrawingCanvasWindowConfig::default().with_tool_switch("brushThinning", false).unwrap();
+    assert_eq!(off.brush_options().thinning, 0.0);
+    assert_eq!(off.with_tool_switch("brushThinning", true).unwrap().brush_options().thinning, DrawingCanvasWindowConfig::default().brush_thinning);
+    assert!(DrawingCanvasWindowConfig::default().with_tool_switch("brushSize", false).is_none());
+    let chosen = DrawingCanvasWindowConfig::default().with_tool_option("brushThinning", 0.8).unwrap();
+    let restored = chosen.with_tool_switch("brushThinning", false).unwrap().with_tool_switch("brushThinning", false).unwrap().with_tool_switch("brushThinning", true).unwrap();
+    assert_eq!(restored.brush_options().thinning, 0.8);
 }

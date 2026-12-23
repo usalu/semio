@@ -66,6 +66,8 @@ semio-plugin-testing-caller = { path = "../../../../🧪️testing/🎟️caller
 semio-framework-action-bus = { path = "../../../../../../../../🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
 semio-os-command = { path = "../../../../../📡️spr/🎮️command/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
+semio-plugin-decl-media = { path = "../../../../📜️declaration/🎞️media/📦️packages/🦀️rust" }
+semio-framework-replication-command-ingress = { path = "../../../../../../../../🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/📦️packages/🦀️rust" }
 semio-framework-value-snapshot-read = { path = "../../../../../../../../🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
 semio-framework-value-derive = { workspace = true }
 semio-framework-schema-state = { path = "../../../../../../../../🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }

@@ -107,7 +107,6 @@ impl<T: Topology + Clone> WfcJob<T> {
             tested_tile: None,
             contradiction: None,
             propagation_wave: Vec::with_capacity(PREVIEW_ITEM_LIMIT),
-            changed_domains: Vec::with_capacity(PREVIEW_ITEM_LIMIT),
             backtrack_path: Vec::with_capacity(PREVIEW_ITEM_LIMIT),
             observations: 0,
             compatibility_edges: 0,
@@ -120,7 +119,11 @@ impl<T: Topology + Clone> WfcJob<T> {
             scoped: false,
             scope: Vec::new(),
             scope_marks: Vec::new(),
+            unreported: Vec::with_capacity(node_count),
+            unreported_marks: vec![0; node_count.div_ceil(64)],
             scope_open: 0,
+            pins_digest: pins_digest(node_count, &fixed),
+            restrictions_digest: INPUT_DIGEST_SEED,
         };
         Self { operation, model, topology, config, initial_domains, fixed, state, checkpoint_build: None, final_checkpoint: None, commit_build: None, completed_commit: None, preview_units: 0, last_preview_ms: None, publication: None, publish_intermediate: true, closing: false, visible: Vec::new() }
     }
@@ -215,24 +218,6 @@ impl<T: Topology + Clone> WfcJob<T> {
                 }
             }
         }
-        let mut changed_domains = Vec::new();
-        for &node in self.state.changed_domains.iter().take(PREVIEW_ITEM_LIMIT) {
-            if remaining == 0 {
-                break;
-            }
-            let mut patterns = Vec::new();
-            for index in 0..self.model.pattern_count() {
-                if remaining == 0 {
-                    break;
-                }
-                remaining -= 1;
-                let pattern = PatternId::from_index(index);
-                if self.state.domains[node.index()].get(pattern) {
-                    patterns.push(pattern.get());
-                }
-            }
-            changed_domains.push((node.get(), patterns));
-        }
         let incomplete_grid = self
             .state
             .domains
@@ -259,7 +244,6 @@ impl<T: Topology + Clone> WfcJob<T> {
         let truncated = self.state.domains.len() > PREVIEW_ITEM_LIMIT
             || self.model.pattern_count() > PREVIEW_ITEM_LIMIT
             || self.state.propagation_wave.len() == PREVIEW_ITEM_LIMIT
-            || self.state.changed_domains.len() == PREVIEW_ITEM_LIMIT
             || self.state.backtrack_path.len() == PREVIEW_ITEM_LIMIT
             || remaining == 0;
         WfcPreview {
@@ -269,7 +253,6 @@ impl<T: Topology + Clone> WfcJob<T> {
             candidates,
             tested_tile: self.state.tested_tile.map(PatternId::get),
             propagation_wave: self.state.propagation_wave.iter().copied().map(NodeId::get).collect(),
-            changed_domains,
             contradiction: self.state.contradiction.map(NodeId::get),
             backtrack_path: self.state.backtrack_path.iter().copied().map(NodeId::get).collect(),
             incomplete_grid,

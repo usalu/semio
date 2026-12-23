@@ -160,6 +160,28 @@ impl ActionArgDef {
         def
     }
 
+    /// 📋️ The media clipboard port: two hidden optional arguments on a plugin's file import command that let the shell
+    /// hand it an image pasted from the system clipboard, naming the media types and the byte limit the command takes.
+    pub fn media_clipboard(mime_types: &[&str], maximum_bytes: u32) -> Vec<Self> {
+        let options = mime_types.iter().map(|mime| ActionArgOption::new(*mime, LocalizedLabel::native(mime, mime))).collect();
+        let mut types = Self::select("clipboardMedia", LocalizedLabel::native("Pasted media type", "Typ des eingefügten Mediums"), options);
+        let mut bytes = Self::with_schema("clipboardMediaBytes", LocalizedLabel::native("Pasted media byte limit", "Größengrenze eingefügter Medien"), ArgSchema::number(None, Some(f64::from(maximum_bytes)), None, true));
+        types.presentation = Some(ArgPresentation::Hidden);
+        bytes.presentation = Some(ArgPresentation::Hidden);
+        vec![types, bytes]
+    }
+
+    /// 🛬️ The file drop port: two hidden optional arguments on a plugin's file import command that let the shell hand it a
+    /// file dropped onto one of the app's windows, naming the extensions or media types and the byte limit the command takes.
+    pub fn file_drop(accept: &[&str], maximum_bytes: u32) -> Vec<Self> {
+        let options = accept.iter().map(|entry| ActionArgOption::new(*entry, LocalizedLabel::native(entry, entry))).collect();
+        let mut types = Self::select("fileDrop", LocalizedLabel::native("Dropped file type", "Typ der abgelegten Datei"), options);
+        let mut bytes = Self::with_schema("fileDropBytes", LocalizedLabel::native("Dropped file byte limit", "Größengrenze abgelegter Dateien"), ArgSchema::number(None, Some(f64::from(maximum_bytes)), None, true));
+        types.presentation = Some(ArgPresentation::Hidden);
+        bytes.presentation = Some(ArgPresentation::Hidden);
+        vec![types, bytes]
+    }
+
     /// ❗️ Marks the argument as required — execution is blocked until it has an effective value.
     pub fn required(mut self) -> Self {
         self.required = true;
@@ -272,6 +294,64 @@ impl ActionArgDef {
         DslValue::Object(entries)
     }
 }
+
+/// 🛬️ The import command of an app that takes a dropped file, with the accept entries and the byte limit it declares through [`ActionArgDef::file_drop`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileDropPort {
+    pub action: String,
+    pub accept: Vec<String>,
+    pub maximum_bytes: u32,
+}
+
+impl FileDropPort {
+    /// 🔎️ Reads the port a command declares.
+    pub fn declared(action: &str, args: &[ActionArgDef]) -> Option<Self> {
+        let schema = |id: &str| args.iter().find(|arg| arg.id == id).map(|arg| &arg.schema);
+        let (Some(ArgSchema::String { options, .. }), Some(ArgSchema::Number { max: Some(maximum), .. })) = (schema("fileDrop"), schema("fileDropBytes")) else { return None };
+        Some(Self { action: action.to_string(), accept: options.iter().map(|option| option.value.clone()).collect(), maximum_bytes: *maximum as u32 })
+    }
+
+    /// 🎯️ Whether the port takes a file, by extension or by media type, ignoring case.
+    pub fn takes(&self, name: &str, mime: &str) -> bool {
+        let name = name.to_lowercase();
+        self.accept.iter().any(|entry| if entry.starts_with('.') { name.ends_with(&entry.to_lowercase()) } else { entry.eq_ignore_ascii_case(mime) })
+    }
+}
 //#endregion 🔖️ActionArgs
 //#endregion 🔖️Manifest
 // #endregion 🛂️Manifest
+
+#[cfg(test)]
+mod media_clipboard_tests {
+    use super::*;
+
+    #[test]
+    fn media_clipboard_port_matches_the_shared_fixture() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/📋️media-clipboard-port.json")).expect("fixture");
+        let mimes = fixture["mimeTypes"].as_array().expect("types").iter().map(|mime| mime.as_str().expect("type")).collect::<Vec<_>>();
+        let maximum = u32::try_from(fixture["maximumBytes"].as_u64().expect("limit")).expect("u32");
+        let args = ActionArgDef::media_clipboard(&mimes, maximum);
+        assert_eq!(args.iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), [fixture["typesArg"].as_str().unwrap(), fixture["bytesArg"].as_str().unwrap()]);
+        assert!(args.iter().all(|arg| !arg.required && arg.presentation == Some(ArgPresentation::Hidden)));
+        let ArgSchema::String { options, .. } = &args[0].schema else { panic!("media types are a string choice") };
+        assert_eq!(options.iter().map(|option| option.value.as_str()).collect::<Vec<_>>(), mimes);
+        let ArgSchema::Number { max, .. } = &args[1].schema else { panic!("the byte limit is a number") };
+        assert_eq!(*max, Some(f64::from(maximum)));
+    }
+
+    #[test]
+    fn file_drop_port_matches_the_shared_fixture() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🛬️file-drop-port.json")).expect("fixture");
+        let accept = fixture["accept"].as_array().expect("accept").iter().map(|entry| entry.as_str().expect("entry")).collect::<Vec<_>>();
+        let maximum = u32::try_from(fixture["maximumBytes"].as_u64().expect("limit")).expect("u32");
+        let args = ActionArgDef::file_drop(&accept, maximum);
+        assert_eq!(args.iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), [fixture["typesArg"].as_str().unwrap(), fixture["bytesArg"].as_str().unwrap()]);
+        assert!(args.iter().all(|arg| !arg.required && arg.presentation == Some(ArgPresentation::Hidden)));
+        let port = FileDropPort::declared("importModel", &args).expect("port");
+        assert_eq!(port, FileDropPort { action: "importModel".into(), accept: accept.iter().map(ToString::to_string).collect(), maximum_bytes: maximum });
+        for file in fixture["files"].as_array().expect("files") {
+            assert_eq!(port.takes(file["name"].as_str().unwrap(), file["mime"].as_str().unwrap()), file["taken"].as_bool().unwrap(), "{file}");
+        }
+        assert_eq!(FileDropPort::declared("importModel", &args[..1]), None);
+    }
+}

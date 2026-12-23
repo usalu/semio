@@ -23,22 +23,25 @@ pub enum PortSide {
 
 /// 🔤️ The value schemas one endpoint declares, read straight off the port the operator catalogue
 /// published — an untyped declared port answers with an empty list; connection admission separately checks exact endpoint identity.
+/// An output of a neuron that runs over a list also carries `list`.
 pub fn widget_port_value_types(widget_id: &str, port_id: &str, side: PortSide, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> Vec<String> {
     let Some(widget) = widgets.iter().find(|widget| widget_id_for(widget) == widget_id) else {
         return Vec::new();
     };
     let (inputs, outputs, _, _) = widget_io_ports(widget, synapses, kind_infos);
     let ports = if side == PortSide::Output { outputs } else { inputs };
-    ports.iter().find(|port| port.id == port_id).and_then(|port| port.value_type.clone()).map(|declared| declared.split(',').filter(|entry| !entry.is_empty()).map(str::to_string).collect()).unwrap_or_default()
+    let mapped = side == PortSide::Output && semio_framework_artifact_flow_flow::runs_over_list(widgets, synapses, kind_infos, widget_id);
+    ports.iter().find(|port| port.id == port_id).and_then(|port| { let mut value_type = port.value_type.clone(); if mapped { semio_framework_artifact_flow_flow::publish_list_type(&mut value_type) } value_type }).map(|declared| declared.split(',').filter(|entry| !entry.is_empty()).map(str::to_string).collect()).unwrap_or_default()
 }
 
 /// 🔌️ The ONE port-compatibility rule the flow graph enforces, over the value schemas both ends
-/// declare: a pair is refused only when both sides declare and the sets are disjoint.
+/// declare: a pair is refused only when both sides declare and the sets are disjoint. A list output is
+/// always accepted, because a single input runs once per item of it.
 ///
 /// @see `🧫️fixtures/🔌️port-types/🔣️.json` — the fixture that owns the pairs
 /// @see `neural_engine::Registry::channel_compatible` — the same rule over two `ChannelSpec`s
 pub fn port_value_types_compatible(source: &[String], target: &[String]) -> bool {
-    if source.is_empty() || target.is_empty() {
+    if source.is_empty() || target.is_empty() || source.iter().any(|provided| provided == "list") {
         return true;
     }
     source.iter().any(|provided| target.iter().any(|accepted| accepted == provided))
@@ -55,21 +58,30 @@ pub(super) fn widget_has_output(widget_id: &str, widgets: &[Widget], synapses: &
     widgets.iter().any(|w| widget_id_for(w) == widget_id && !widget_io_ports(w, synapses, kind_infos).1.is_empty())
 }
 
-/// 🔌️ Maps a synapse endpoint onto the `IoPortSpec.id` the board keys its handles with.
-/// An exact id is kept. An empty id selects the first port on that side.
-/// A missing widget or an unknown port stays unresolved so the canvas draws no wire.
-pub(super) fn resolve_synapse_port(widget_id: &str, port_id: &str, side: PortSide, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> Option<String> {
-    let widget = widgets.iter().find(|widget| widget_id_for(widget) == widget_id)?;
-    let (inputs, outputs, _, _) = widget_io_ports(widget, synapses, kind_infos);
-    let ports: Vec<String> = match side {
-        PortSide::Output => outputs.iter().map(|port| port.id.clone()).collect(),
-        PortSide::Input if inputs.is_empty() && matches!(widget, Widget::OutputPreview { .. } | Widget::OutputAction { .. } | Widget::OutputExport { .. }) => vec![String::new()],
-        PortSide::Input => inputs.iter().map(|port| port.id.clone()).collect(),
-    };
-    if ports.iter().any(|id| id == port_id) {
-        return Some(port_id.to_string());
+/// 🔌️ The port ids one projected node declares, side by side, as the board keys its handles.
+pub(super) struct NodePorts<'n> {
+    inputs: (BTreeSet<&'n str>, Option<&'n str>),
+    outputs: (BTreeSet<&'n str>, Option<&'n str>),
+}
+
+impl<'n> NodePorts<'n> {
+    pub(super) fn of(node: &'n DagNodeSpec) -> Self {
+        fn side(ports: &[IoPortSpec]) -> (BTreeSet<&str>, Option<&str>) {
+            (ports.iter().map(|port| port.id.as_str()).collect(), ports.first().map(|port| port.id.as_str()))
+        }
+        Self { inputs: side(node.inputs()), outputs: side(node.outputs()) }
     }
-    if port_id.is_empty() { ports.first().cloned() } else { None }
+
+    /// 🚏️ Maps a wire end onto a declared port. An exact id is kept. A default name
+    /// ([`semio_framework_artifact_flow_flow::selects_default_port`]) selects the first port on that side.
+    /// An unknown port stays unresolved so the canvas draws no wire.
+    pub(super) fn resolve(&self, requested: &str, side: PortSide) -> Option<String> {
+        let (declared, first) = if side == PortSide::Output { &self.outputs } else { &self.inputs };
+        if declared.contains(requested) {
+            return Some(requested.to_string());
+        }
+        if semio_framework_artifact_flow_flow::selects_default_port(requested, side == PortSide::Input) { first.map(str::to_string) } else { None }
+    }
 }
 
 pub(super) fn first_output_port(widget_id: &str, widgets: &[Widget], synapses: &[SynapseSpec], kind_infos: &HistoryFoldIndex<String, OperatorInfo>) -> String {
@@ -95,3 +107,7 @@ pub(super) fn widget_has_input(widget_id: &str, widgets: &[Widget], synapses: &[
         matches!(w, Widget::OutputPreview { .. } | Widget::OutputAction { .. } | Widget::OutputExport { .. }) || !widget_io_ports(w, synapses, kind_infos).0.is_empty()
     })
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

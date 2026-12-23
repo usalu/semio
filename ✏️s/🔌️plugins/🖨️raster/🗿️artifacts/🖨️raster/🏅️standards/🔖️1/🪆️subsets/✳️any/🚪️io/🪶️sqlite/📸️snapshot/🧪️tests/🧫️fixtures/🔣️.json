@@ -1,5 +1,7 @@
 {
  "schema":"raster-private-schema\u0000","id":"","title":"",
+ "canvas":{"x":-3,"y":7,"width":640,"height":480},
+ "guides":[{"axis":"vertical","position":12.5},{"axis":"horizontal","position":-8}],
  "transform":{"x":1,"y":-2,"a":3,"b":4,"c":5,"d":6},
  "mask":{"enabled":false,"linked":true,"invert":true,"width":4294967295,"height":0,"imageKey":"literal!@/mask","transform":{"x":6,"y":5,"a":4,"b":3,"c":2,"d":1}},
  "child":{"childId":"","target":{"dialect":{"artifactKind":"!@/","standard":"","subset":"?/#"},"artifactId":"\u0000"}},

@@ -7,12 +7,15 @@ use semio_framework_job_testing_caller::OriginalJobFixtureCaller;
 /// 📐️ Shared semantic step contract for the five fill adapters.
 pub const SEMANTIC_STEP_VECTOR: &str = include_str!("../🧫️semantic-step/🔣️.json");
 
-/// 🪙️ One finite lifetime stock covers each test's source admission, business turns and physical close.
+/// ⛽️ The work units one test source may spend, and so the most turns it can ever drive.
+pub const TEST_WORK: u64 = 100_000_000;
+
+/// 🪙️ One finite lifetime stock that lends a full turn grant to every turn the work stock can buy: each turn pays its origin refresh from this stock before the job runs.
 pub const TEST_SOURCE: RetainedCloneGrant = RetainedCloneGrant {
-    maximum_items: 16_000_000,
-    maximum_copy_bytes: 1 << 30,
-    maximum_capacity_bytes: 1 << 30,
-    maximum_release_bytes: 1 << 30,
+    maximum_items: (TEST_WORK as usize).saturating_mul(TEST_TURN.maximum_items),
+    maximum_copy_bytes: (TEST_WORK as usize).saturating_mul(TEST_TURN.maximum_copy_bytes),
+    maximum_capacity_bytes: (TEST_WORK as usize).saturating_mul(TEST_TURN.maximum_capacity_bytes),
+    maximum_release_bytes: (TEST_WORK as usize).saturating_mul(TEST_TURN.maximum_release_bytes),
     maximum_depth: 256,
 };
 
@@ -34,7 +37,7 @@ pub struct TestJobDriver {
 impl TestJobDriver {
     /// 🏡️ Admits the declared operation once from the test's finite original source.
     pub fn new(operation: OperationId, generation: Generation) -> Self {
-        Self::with_work_stock(operation, generation, 100_000_000)
+        Self::with_work_stock(operation, generation, TEST_WORK)
     }
 
     /// ⛽️ Funds the original Source with the fixture's declared Work stock.
@@ -43,6 +46,12 @@ impl TestJobDriver {
             caller: Some(OriginalJobFixtureCaller::admit(operation, generation, TEST_SOURCE, || Some(0), u64::MAX, work)),
             origin: OriginalJobReturnOrigin::empty(),
         }
+    }
+
+    /// 🧮️ The stock and work the original Source has not spent yet.
+    pub fn source_remaining(&self) -> (RetainedCloneGrant, u64) {
+        let caller = self.caller.as_ref().expect("live original test caller");
+        (caller.remaining_grant(), caller.fuel_remaining())
     }
 
     /// 🪢️ Borrows the same original source for private producer stages without issuing another wallet.
@@ -68,6 +77,12 @@ impl TestJobDriver {
             if acknowledged { break; }
             assert!(turn < 4095, "original outcome acknowledgement stalled");
         }
+        let refresh = semio_framework_job::original_return_refresh_turn_quote().expect("origin refresh quote").standalone();
+        let left = caller.remaining_grant();
+        assert!(
+            left.maximum_items >= refresh.maximum_items && left.maximum_copy_bytes >= refresh.maximum_copy_bytes && left.maximum_capacity_bytes >= refresh.maximum_capacity_bytes && left.maximum_release_bytes >= refresh.maximum_release_bytes,
+            "original test source stock is exhausted, the job would never run again: left={left:?}"
+        );
         let mut visitor = Some(visit);
         let mut observed = None;
         caller.turn(TEST_TURN, |cx| {

@@ -7,7 +7,6 @@ use std::sync::Arc;
 #[cfg(any(test, feature = "testkit"))]
 use std::sync::Mutex;
 use semio_framework_dispatch_macros::dyn_enum;
-pub use semio_framework::ViewModel;
 pub use semio_framework::manifest::{ExecutionClass, PreviewMode};
 use semio_framework_value::DslValue;
 use semio_framework_value::ValueError;
@@ -152,7 +151,7 @@ pub enum AppCommand {
     ApproveReplacement { txn_id: String },
     ReadHistory,
     FrameworkHistory { action: FrameworkHistoryAction },
-    PureCommand { capability_id: String, input: serde_json::Value, view_state: Option<ViewModel> },
+    PureCommand { capability_id: String, input: serde_json::Value, view_state: Option<OwnedViewModel> },
     TransactionPrepare { txn_id: String, ops: PreparedOps, origin: MutationOrigin },
     TransactionCommit { txn_id: String },
     TransactionRollback { txn_id: String },
@@ -181,6 +180,8 @@ pub enum AppCommand {
     ReadDraftState,
     /// 🔎️ Decoded app state for one `{part, at?, warm?}` query; answered `AppFrame::State`.
     ReadDecodedState { query: serde_json::Value },
+    /// 📸️ The document's current snapshot pack, or the one at a past point, for one `{part: "pack", at?, warm?, through?}` query; answered [`AppFrame::SnapshotPack`].
+    ReadSnapshotPack { query: serde_json::Value },
     /// 🪟️ Every window config document of the app instance.
     ReadWindowConfigState,
     /// ⚔️ Every open conflict of the artifact.
@@ -501,12 +502,11 @@ impl ActivationScope {
     }
 }
 
-/// 📦️ One artifact's canonical `pack`/`spr` pair on its way to a guest inference — host-opaque
-/// bytes, carried verbatim and encoded only at the boundary the plugin's own contract names.
+/// 📦️ One artifact's current snapshot on its way to a guest inference — host-opaque bytes, carried verbatim.
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct ArtifactDocumentBinding {
+    /// 📸️ The document's snapshot pack at its head, or at the past point the caller named; never the genesis baseline.
     pub pack: Vec<u8>,
-    pub spr: Vec<u8>,
     /// 🪆️ Every owned member of a composed document, nested ones included: `child:<slot>/<childId>` and that member's HEAD snapshot pack, in the guest's order.
     pub children: Vec<(String, Vec<u8>)>,
 }
@@ -535,7 +535,7 @@ pub enum AppFrame {
     TransactionPrepared { txn_id: String },
     /// 💠️ `relay` is present when the commit relayed envelopes to a hub document: whether the hub
     /// acknowledged them within [`crate::workspace::HUB_RELAY_ACK_WAIT_MS`].
-    TransactionCommitted { txn_id: String, edit_id: String, relay: Option<HubRelayOutcome>, output: Option<serde_json::Value> },
+    TransactionCommitted { txn_id: String, edit_id: String, relay: Option<HubRelayOutcome>, output: Option<serde_json::Value>, follow_up: bool },
     TransactionRolledBack { txn_id: String },
     TransactionUndone { group_id: String },
     TransactionRedone { group_id: String },
@@ -552,6 +552,8 @@ pub enum AppFrame {
     ChildHeads(Vec<(String, Vec<u8>)>),
     /// 📖️ One state or history read as JSON: the answer to the history and state commands.
     State(serde_json::Value),
+    /// 📸️ The raw bytes a [`AppCommand::ReadSnapshotPack`] answered.
+    SnapshotPack(Vec<u8>),
     Error(Fault),
 }
 
@@ -713,6 +715,13 @@ pub const AGENT_LANE_UNCARRIED_REMEDY: (&str, &str) = (
     "Diese Aktion läuft nur in der semio-Oberfläche; bitte deinen Menschen, sie dort auszuführen.",
 );
 
+/// 📏️ A guest answer larger than one host answer may be ([`semio_framework::kernel::COMMAND_MAXIMUM_BYTES`]); a document
+/// whose snapshot pack, or pack and event log together, pass it cannot be read from its program.
+pub const ANSWER_TOO_LARGE_FAULT_CODE: &str = "channel.answer-too-large";
+
+/// 🔁️ A chunked read whose value changed during every attempt.
+pub const READ_KEPT_CHANGING_FAULT_CODE: &str = "channel.read-kept-changing";
+
 /// 🧯️ `Fault.code` → `GatewayErrorCode` — `📋️master.md` §3.3's Fault code table, plus this crate's [Design notes](README.md#source-notes-437).
 pub fn map_fault(fault: &Fault) -> GatewayError {
     match fault.code.as_str() {
@@ -737,10 +746,24 @@ pub fn map_fault(fault: &Fault) -> GatewayError {
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": AGENT_LANE_UNCARRIED_REMEDY.0, "de": AGENT_LANE_UNCARRIED_REMEDY.1 } })),
         GUEST_REFUSED_FAULT_CODE => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone())
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": GUEST_REFUSED_REMEDY.0, "de": GUEST_REFUSED_REMEDY.1 } })),
+        INFERENCE_GATEWAY_REFUSAL_FAULT_CODE if fault.message.starts_with(semio_framework::INFERENCE_MEMBER_TOO_LARGE) => GatewayError::new(GatewayErrorCode::BudgetExceeded, fault.message.clone())
+            .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": "The named member of the document is larger than one guest turn may hold, so this inference cannot run on it.", "de": "Der genannte Teil des Dokuments ist größer als das, was ein Gast-Schritt halten darf; diese Berechnung kann darauf nicht laufen." } })),
         INFERENCE_GATEWAY_REFUSAL_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": INFERENCE_GATEWAY_REFUSAL_REMEDY.0, "de": INFERENCE_GATEWAY_REFUSAL_REMEDY.1 } })),
         "transaction.generation-mismatch" => GatewayError::new(GatewayErrorCode::RevisionConflict, fault.message.clone()),
         "transaction.instance-busy" => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone()).retryable(),
+        ANSWER_TOO_LARGE_FAULT_CODE => GatewayError::new(GatewayErrorCode::BudgetExceeded, fault.message.clone()).with_details(serde_json::json!({
+            "faultCode": fault.code,
+            "limitBytes": semio_framework::kernel::COMMAND_MAXIMUM_BYTES,
+            "remedy": {
+                "en": "A program can hand over at most 8 MiB of one document at a time; this document is larger.",
+                "de": "Ein Programm kann höchstens 8 MiB eines Dokuments auf einmal übergeben; dieses Dokument ist größer.",
+            },
+        })),
+        READ_KEPT_CHANGING_FAULT_CODE => GatewayError::new(GatewayErrorCode::RevisionConflict, fault.message.clone()).with_details(serde_json::json!({
+            "faultCode": fault.code,
+            "remedy": { "en": "The document was edited while it was being read; read it again.", "de": "Das Dokument wurde während des Lesens bearbeitet; erneut lesen." },
+        })).retryable(),
         "budget.exceeded" => GatewayError::new(GatewayErrorCode::BudgetExceeded, fault.message.clone()).retryable(),
         "capability.not-found" => GatewayError::new(GatewayErrorCode::NotFound, fault.message.clone()),
         MODEL_MISSING_FAULT_CODE => match serde_json::from_str::<serde_json::Value>(&fault.message) {
@@ -846,6 +869,7 @@ struct MockInstanceState {
     view_run_fails: bool,
     replacing_preview: bool,
     live_replacing_preview: bool,
+    follow_up: Option<std::collections::VecDeque<String>>,
     shell_replaces: bool,
     replacement_approved: bool,
 }
@@ -853,7 +877,7 @@ struct MockInstanceState {
 #[cfg(any(test, feature = "testkit"))]
 impl MockInstanceState {
     fn new(instance: u32) -> Self {
-        Self { view_only: false, view_run_fails: false, replacing_preview: false, live_replacing_preview: false, shell_replaces: false, replacement_approved: false, artifact_id: format!("mock-artifact-{instance}"), generation: 0, head_edit_id: 0, pending: None, prepared: BTreeMap::new(), force_budget_exceeded: false, force_commit_fault: None, force_relay: None, force_undo_fails: false, empty_preview: false, child_preview: None, preview_output: None, commit_output: None }
+        Self { view_only: false, view_run_fails: false, replacing_preview: false, live_replacing_preview: false, follow_up: None, shell_replaces: false, replacement_approved: false, artifact_id: format!("mock-artifact-{instance}"), generation: 0, head_edit_id: 0, pending: None, prepared: BTreeMap::new(), force_budget_exceeded: false, force_commit_fault: None, force_relay: None, force_undo_fails: false, empty_preview: false, child_preview: None, preview_output: None, commit_output: None }
     }
 
     pub fn revision(&self) -> RevisionStamp {
@@ -878,6 +902,11 @@ impl MockInstanceState {
             }
             AppCommand::TransactionCommit { .. } if self.shell_replaces && !self.replacement_approved => AppFrame::Error(Fault { code: REPLACEMENT_APPROVAL_FAULT_CODE.into(), message: "this run replaces the document; nothing was applied".into() }),
             AppCommand::PureCommand { .. } if self.replacing_preview => AppFrame::Replacement { ops: PreparedOps::default(), replacement: DocumentReplacement { pack: b"pack".to_vec(), spr: b"spr".to_vec() }, warnings: Vec::new(), output: None },
+            AppCommand::ReadDecodedState { ref query } if self.follow_up.is_some() && query.get("followUp").is_some() => {
+                let states = self.follow_up.as_mut().expect("scripted follow-up states");
+                let state = if states.len() > 1 { states.pop_front() } else { states.front().cloned() };
+                AppFrame::State(serde_json::json!({ "state": state }))
+            }
             AppCommand::PureCommand { .. } if self.live_replacing_preview => AppFrame::Emit { ops: PreparedOps { document: vec![b"plan".to_vec()], ..PreparedOps::default() }, warnings: vec![LIVE_REPLACEMENT_WARNING.to_string()], output: None },
             AppCommand::PureCommand { .. } if self.view_only => AppFrame::Emit { ops: PreparedOps::default(), warnings: vec![VIEW_SESSION_WARNING.to_string()], output: self.preview_output.clone() },
             AppCommand::View(ViewRequest::Run { .. }) if self.view_run_fails => AppFrame::Error(Fault { code: "app.command.rejected".into(), message: "the view run was refused".into() }),
@@ -901,6 +930,7 @@ impl MockInstanceState {
                 AppFrame::TransactionPrepared { txn_id }
             }
             AppCommand::TransactionCommit { txn_id } => {
+                self.replacement_approved = false;
                 if let Some(fault) = self.force_commit_fault.take() {
                     self.pending = None;
                     self.prepared.remove(&txn_id);
@@ -919,7 +949,7 @@ impl MockInstanceState {
                             let edit_id = format!("edit-{}", self.head_edit_id);
                             self.prepared.remove(&txn_id);
                             self.pending = None;
-                            AppFrame::TransactionCommitted { txn_id, edit_id, relay: self.force_relay.take(), output: self.commit_output.clone() }
+                            AppFrame::TransactionCommitted { txn_id, edit_id, relay: self.force_relay.take(), output: self.commit_output.clone(), follow_up: self.follow_up.is_some() }
                         }
                     }
                 }
@@ -953,7 +983,7 @@ impl MockInstanceState {
             AppCommand::View(_) => AppFrame::Error(Fault { code: "plugin.unavailable".into(), message: "the scripted in-memory channel has no guest view session — bind a workspace with --folder/--hub".into() }),
             AppCommand::ReadChildHeads => AppFrame::ChildHeads(Vec::new()),
             AppCommand::ReadArtifact => AppFrame::Error(Fault { code: "plugin.unavailable".into(), message: "the scripted in-memory channel has no guest to read a genesis document from — bind a workspace with --folder/--hub".into() }),
-            AppCommand::ReadHistoryPatch | AppCommand::HistoryVerb { .. } | AppCommand::ReadConfigState | AppCommand::ReadDraftState | AppCommand::ReadDecodedState { .. } | AppCommand::ReadWindowConfigState | AppCommand::ReadConflictState | AppCommand::ResolveConflict { .. } | AppCommand::SetMergePolicy { .. } => AppFrame::Error(Fault { code: "plugin.unavailable".into(), message: "the scripted in-memory channel holds no history or state — bind a workspace with --folder/--hub".into() }),
+            AppCommand::ReadHistoryPatch | AppCommand::HistoryVerb { .. } | AppCommand::ReadConfigState | AppCommand::ReadDraftState | AppCommand::ReadDecodedState { .. } | AppCommand::ReadSnapshotPack { .. } | AppCommand::ReadWindowConfigState | AppCommand::ReadConflictState | AppCommand::ResolveConflict { .. } | AppCommand::SetMergePolicy { .. } => AppFrame::Error(Fault { code: "plugin.unavailable".into(), message: "the scripted in-memory channel holds no history or state — bind a workspace with --folder/--hub".into() }),
         }
     }
 }
@@ -1056,6 +1086,11 @@ impl MockArtifactChannel {
         self.with_instance(instance, |state| state.replacing_preview = true);
     }
 
+    /// 🧵️ Makes `instance` answer its commits as still open and then report `states` in order, the last one from then on.
+    pub fn force_follow_up(&self, instance: u32, states: &[&str]) {
+        self.with_instance(instance, |state| state.follow_up = Some(states.iter().map(|state| state.to_string()).collect()));
+    }
+
     /// 🔭️ Makes `instance` behave as a live shell that previews the replacement before it runs it.
     pub fn force_live_replacing_preview(&self, instance: u32) {
         self.with_instance(instance, |state| {
@@ -1109,7 +1144,15 @@ impl ArtifactChannel for MockArtifactChannel {
 
     async fn exchange(&mut self, instance: u32, commands: Vec<AppCommand>) -> Result<Vec<AppFrame>, Fault> {
         if let Some(AppCommand::Infer(command)) = commands.first() {
-            if self.state.lock().expect("mock channel lock poisoned").blocking_inference {
+            let blocked = {
+                let mut state = self.state.lock().expect("mock channel lock poisoned");
+                let blocked = state.blocking_inference;
+                if blocked {
+                    state.log.push((instance, commands[0].clone()));
+                }
+                blocked
+            };
+            if blocked {
                 while !command.cancel.activation().cancel().is_cancelled_now() {
                     std::thread::sleep(std::time::Duration::from_millis(2));
                 }
@@ -1152,7 +1195,7 @@ impl ArtifactChannel for MockArtifactChannel {
 #[derive(Clone, Debug, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
 pub struct PreparedActionRecord {
     /// 🎥️ The view context of a verb whose whole effect is view state: invoke runs it in the headless view session.
-    pub session_run: Option<ViewModel>,
+    pub session_run: Option<OwnedViewModel>,
     /// 🚦️ Whether this invocation waits for a human approval, which only a single `action_invoke` can ask for.
     pub approval_gated: bool,
     /// 📣️ The notices the previewed verb publishes, reported again by the invocation that commits it.
@@ -1173,7 +1216,7 @@ pub struct PreparedActionRecord {
 
 #[derive(Clone, Debug, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
 pub struct DeferredAction {
-    pub context: Option<ViewModel>,
+    pub context: Option<OwnedViewModel>,
 }
 
 /// 🎫️ The `txn_` (saga) handle payload — an ordered list of already-prepared members bound together
@@ -1194,7 +1237,7 @@ pub struct SagaMember {
 pub struct SagaViewRun {
     #[value(serialize_with = "json_value_to_dsl", deserialize_with = "dsl_to_json_value")]
     pub input: serde_json::Value,
-    pub view_state: ViewModel,
+    pub view_state: OwnedViewModel,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
@@ -1284,7 +1327,7 @@ pub struct InvokeRequest {
     pub expected_revision: Option<RevisionStamp>,
     pub idempotency_key: Option<String>,
     pub approval_handle: Option<String>,
-    pub context: Option<ViewModel>,
+    pub context: Option<OwnedViewModel>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
@@ -1304,6 +1347,8 @@ pub struct SagaReport {
     pub transaction_handle: String,
     pub members: Vec<SagaMemberResult>,
     pub undo_token: String,
+    /// 🗿️ Every artifact a member committed to, so a caller knows what to read again.
+    pub artifact_ids: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
@@ -1313,6 +1358,8 @@ pub struct UndoRedoReport {
     pub undo_token: String,
     pub members: usize,
     pub warnings: Vec<String>,
+    /// 🗿️ Every artifact whose history this call moved.
+    pub artifact_ids: Vec<String>,
 }
 
 //#endregion 🔖️PublicReports

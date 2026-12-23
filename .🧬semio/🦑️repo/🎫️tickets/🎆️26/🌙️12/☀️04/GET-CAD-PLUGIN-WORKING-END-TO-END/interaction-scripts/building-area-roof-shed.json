@@ -1,0 +1,1 @@
+[{"event": "key", "key": "m"}, {"event": "key", "key": "m"}, ["pointer.move", [0, 0, 0]], ["pointer.down", [0, 0, 0]], ["pointer.move", [8, 5, 0]], ["pointer.down", [8, 5, 0]], ["pointer.move", [4, 2, 3.5]], ["pointer.down", [4, 2, 3.5]], ["pointer.move", [4, 2, 4.6]], {"event": "key", "key": "o"}, ["pointer.down", [4, 2, 4.6]]]

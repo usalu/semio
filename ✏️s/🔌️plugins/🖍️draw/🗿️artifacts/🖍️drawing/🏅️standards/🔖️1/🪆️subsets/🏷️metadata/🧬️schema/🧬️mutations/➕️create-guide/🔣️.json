@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🏷️metadata/🧬️schema/🧬️mutations/➕️create-guide",
+  "semanticKind": "create-guide",
+  "displayName": "Create Guide",
+  "emoji": "➕️",
+  "aggregateVariant": "CreateGuide",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "create-guide",
+  "binaryTag": 29,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "apply-only",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "text",
+    "binary",
+    "json-schema"
+  ]
+}

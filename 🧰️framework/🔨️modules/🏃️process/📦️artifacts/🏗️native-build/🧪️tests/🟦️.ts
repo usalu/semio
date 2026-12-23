@@ -4,7 +4,7 @@ import {type CompilerAdmissionControl} from '../../../🏗️build/🎟️capaci
 import {registerIsolatedBuildTestV1} from "../../../🧪️testing/📥️invocation/🟦️.ts";
 import { test, expect, spyOn } from "bun:test";
 import assert from "node:assert/strict";
-import { closeSync, copyFileSync, openSync, readFileSync, writeFileSync, mkdtempSync, mkdirSync, existsSync, readdirSync, unlinkSync } from "node:fs";
+import { closeSync, copyFileSync, openSync, readFileSync, writeFileSync, mkdtempSync, mkdirSync, existsSync, readdirSync, realpathSync, symlinkSync, unlinkSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -323,6 +323,15 @@ test("compiler dep-info keeps its base when a restored unit names an absent abso
  writeFileSync(manifest,"[workspace]\n");writeFileSync(join(root,"lib.rs"),"observed source");writeFileSync(artifact,"observed artifact");writeFileSync(depInfo,`${artifact}: lib.rs ${capture}\n`);
  await writeCompletedCargoInvocationProvenanceV1(receipt,{manifest,cwd:root,command:"check",args:[],buildDirectory:null,builtAtMs:Date.now(),status:0,cancelled:false,units:[{evidence:{version:1,kind:"discovery",paths:[],producer:null},message:{manifest_path:manifest,target:{src_path:join(root,"lib.rs")},filenames:[artifact]}}],buildScripts:[]},new Map(),root,()=>provenancePhysical(root));
  const unit=required(decodeCargoProvenanceV1(readFileSync(receipt,"utf8")).units[0]),dep=required(unit.depInfo[0]);expect(dep.baseDirectory).toBe(root);expect(cargoDepInfoResolvedSourcesV1(dep)).toEqual([join(root,"lib.rs"),capture].sort());expect(required(unit.inputs.find(row=>row.path===capture)).kind).toBeNull();
+});
+
+test("compiler dep-info of a unit compiled elsewhere names the authored source behind a closed workspace link",async()=>{
+ const root=realpathSync(mkdtempSync(join(hermeticScratchRootV1("native-build")!,"m-"))),crate=join(root,"s","unit"),mirror=join(root,".cache","w","0123456789"),alias=join(mirror,"s","unit"),manifest=join(crate,"Cargo.toml"),target=join(crate,"lib.rs"),artifact=join(root,"libunit.rmeta"),receipt=join(root,"receipt.json"),body="observed source";
+ for(const directory of [crate,alias])mkdirSync(directory,{recursive:true});writeFileSync(manifest,"[workspace]\n");writeFileSync(target,body);writeFileSync(artifact,"observed artifact");writeFileSync(join(mirror,".semio-mirror.json"),JSON.stringify({schema:"semio.cargo.closed-workspace-mirror/v1",root}));symlinkSync(target,join(alias,"lib.rs"),"file");
+ writeFileSync(join(root,"unit.d"),`${artifact}: ${join(alias,"lib.rs")}\n# checksum:blake3=${Buffer.from(blake3(Buffer.from(body))).toString("hex")} file_len:${body.length} ${join(alias,"lib.rs")}\n`);
+ await writeCompletedCargoInvocationProvenanceV1(receipt,{manifest,cwd:root,command:"check",args:[],buildDirectory:null,builtAtMs:Date.now(),status:0,cancelled:false,units:[{evidence:{version:1,kind:"discovery",paths:[],producer:null},message:{manifest_path:manifest,target:{src_path:target},filenames:[artifact]}}],buildScripts:[]},new Map(),root,()=>provenancePhysical(root));
+ const unit=required(decodeCargoProvenanceV1(readFileSync(receipt,"utf8")).units[0]);
+ expect(unit.inputs.map(row=>[row.path,row.sha256])).toEqual([[target,createHash("sha256").update(body).digest("hex")]]);expect(cargoDepInfoResolvedSourcesV1(required(unit.depInfo[0]))).toEqual([target]);
 });
 
 const overlongDepInfoV1=async(source:string)=>{

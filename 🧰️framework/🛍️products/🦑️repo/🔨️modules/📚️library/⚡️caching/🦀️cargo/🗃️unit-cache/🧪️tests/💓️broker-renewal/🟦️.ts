@@ -9,7 +9,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import type {AdmitFactsV1} from "../../🔏️key/🟦️.ts";
 import vectors from "./replay.json" with {type:"json"};
-import {brokerWouldWaitV1,replayCachedUnitV1} from "../../🛰️broker/🟦️.ts";
+import {awaitBrokerHeadroomV1,awaitsAdmissionV1,brokerHeadroomV1,brokerWouldWaitV1,recallProvenanceV1,replayCachedUnitV1} from "../../🛰️broker/🟦️.ts";
 
 const roots:string[]=[],servers:Server[]=[];
 afterAll(()=>{for(const server of servers)server.close();for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -57,4 +57,14 @@ test("replay capability and broker verdict decide one closed outcome",async()=>{
   expect({outcome:actual,requests:seen},row.name).toEqual({outcome:row.outcome,requests:row.requests});
   expect(oracle.get(row.mode,row.reply),row.name).toEqual({outcome:actual,requests:seen.length});
  }
+});
+
+test("a broker without replay support is asked nothing: headroom, measurements and the queue answer at once",async()=>{
+ const{environment,seen}=await broker(0),native={...environment,SEMIO_UNIT_CACHE_BROKER_REPLAY:"unsupported"},started=Date.now();
+ expect(await awaitBrokerHeadroomV1(native,facts)).toBe("none");
+ expect(await brokerHeadroomV1(native,facts,"a".repeat(64))).toBeUndefined();
+ expect(await recallProvenanceV1(native,facts,"a".repeat(64))).toBeUndefined();
+ expect(await awaitsAdmissionV1(native,[process.pid])).toBeUndefined();
+ expect(seen).toEqual([]);
+ expect(Date.now()-started).toBeLessThan(500);
 });

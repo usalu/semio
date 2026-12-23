@@ -133,3 +133,61 @@ async fn transform_solid_in_place_records_modified_not_generated() {
     assert!(delta.generated.is_empty(), "in-place transform must never generate new entities");
     assert!(!delta.modified.is_empty());
 }
+
+/// 🪙 A cylinder of radius 1 and height 3 stretched along three directions by two factors. Volume scales by the determinant,
+/// here the factor, also after every plane frame is rebuilt from its origin and normal as persistence does: plane frames stay
+/// orthonormal and p-curves on their edges. A cap of area π becomes π·factor·|M⁻ᵀz|.
+#[test]
+fn a_stretched_cylinder_keeps_its_volume_when_its_planes_are_rebuilt_from_origin_and_normal() {
+    let diagonal = std::f64::consts::FRAC_1_SQRT_2;
+    let third = 1.0 / 14f64.sqrt();
+    for direction in [Vec3::new(diagonal, diagonal, 0.0), Vec3::new(diagonal, 0.0, diagonal), Vec3::new(third, 2.0 * third, 3.0 * third)] {
+        for factor in [2.0, 0.5] {
+            let mut body = Body::new();
+            let mut rec = OpRecorder::new();
+            let pivot = direction.cross(Vec3::X).normalized().unwrap();
+            let angle = direction.x.acos();
+            let map = Affine3::rotation_axis_angle(pivot, -angle).compose(&Affine3::scaling(Pnt3::new(0.0, 0.0, 0.0), Vec3::new(factor, 1.0, 1.0))).compose(&Affine3::rotation_axis_angle(pivot, angle));
+            let cylinder = make_cylinder(&mut body, 1.0, 3.0, &mut rec).unwrap();
+            let stretched = transform_solid(&mut body, cylinder, &map, &mut rec).unwrap();
+            let in_place = make_cylinder(&mut body, 1.0, 3.0, &mut rec).unwrap();
+            transform_solid_in_place(&mut body, in_place, &map, &mut rec).unwrap();
+            let along = direction * ((1.0 / factor - 1.0) * direction.z);
+            let cap = std::f64::consts::PI * factor * (Vec3::Z + along).norm();
+            for solid in [stretched, in_place] {
+                let mut caps = 0;
+                for face in body.solid_faces(solid) {
+                    let surface = body.faces.get(face).unwrap().surface;
+                    let Surface::Plane { frame } = body.surfaces.get(surface).unwrap().clone() else { continue };
+                    assert!((frame.x.norm() - 1.0).abs() < 1e-9 && (frame.y.norm() - 1.0).abs() < 1e-9 && frame.x.dot(frame.y).abs() < 1e-9);
+                    let mut ring = Vec::new();
+                    for coedge in body.face_coedges(face) {
+                        let coedge = body.coedges.get(coedge).unwrap();
+                        let edge = body.edges.get(coedge.edge).unwrap();
+                        let curve = body.curves3.get(edge.curve).unwrap();
+                        let pcurve = body.curves2.get(coedge.pcurve.unwrap()).unwrap();
+                        for step in 0..=256 {
+                            let fraction = step as f64 / 256.0;
+                            let uv = pcurve.eval(coedge.prange.0 + (coedge.prange.1 - coedge.prange.0) * fraction);
+                            let on_edge = curve.eval(edge.range.0 + (edge.range.1 - edge.range.0) * fraction);
+                            assert!(Surface::Plane { frame }.eval(uv.x, uv.y).distance(on_edge) < 1e-6, "p-curve leaves its edge at {fraction}");
+                            ring.push(uv);
+                        }
+                    }
+                    let area = 0.5 * (0..ring.len()).map(|i| ring[i].x * ring[(i + 1) % ring.len()].y - ring[(i + 1) % ring.len()].x * ring[i].y).sum::<f64>();
+                    assert!((area.abs() - cap).abs() < 1e-2, "cap area {area}, expected {cap}");
+                    let canonical = semio_framework_3d_brep_vector::matrix::Frame3::from_normal(frame.origin, frame.z).unwrap();
+                    let turn = canonical.x.dot(frame.y).atan2(canonical.x.dot(frame.x));
+                    let (sine, cosine) = turn.sin_cos();
+                    let restored = semio_framework_3d_brep_vector::matrix::Frame3 { origin: canonical.origin, x: canonical.x * cosine - canonical.y * sine, y: canonical.x * sine + canonical.y * cosine, z: canonical.z };
+                    assert!((restored.x - frame.x).norm() < 1e-9 && (restored.y - frame.y).norm() < 1e-9, "a rotation about the normal restores the frame");
+                    caps += 1;
+                }
+                assert_eq!(caps, 2);
+                let volume = solid_volume(&body, solid, 1e-4).unwrap();
+                let expected = 3.0 * std::f64::consts::PI * factor;
+                assert!((volume - expected).abs() < 1e-2, "volume {volume}, expected {expected}");
+            }
+        }
+    }
+}

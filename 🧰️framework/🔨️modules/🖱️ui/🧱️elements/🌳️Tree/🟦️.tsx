@@ -29,18 +29,20 @@ import { DocumentIcon, FolderIcon } from "../🔣️Icons/🟦️.tsx";
 // this same import for why not via `@semio-tech/framework`'s barrel).
 
 import { TreeContext, detailPanelIndentPx } from "./📏️row-alignment/🟦️.tsx";
-import { EMPTY_TREE_SECTIONS, TreeDataRenderingContext, type TreeDataRenderingContextValue, type TreeItemProps, type TreeRootProps, getTreeItemLoadingId, getTreeSectionItems, getTreeSectionLoadingId, mergeTreeSectionOrder, treeDefaultDragMimeKind, type FileTreeNode, type TreeFilesProps } from "./🧩️props/🟦️.ts";
+import { EMPTY_TREE_SECTIONS, TreeDataRenderingContext, type TreeDataRenderingContextValue, type TreeItemProps, type TreeRootProps, getTreeItemLoadingId, getTreeSectionStateId, getTreeItemStateId, getTreeSectionItems, getTreeSectionLoadingId, mergeTreeSectionOrder, treeDefaultDragMimeKind, type FileTreeNode, type TreeFilesProps } from "./🧩️props/🟦️.ts";
 export type { FileTreeNode, TreeFilesProps } from "./🧩️props/🟦️.ts";
 import { TreeStateProvider, hasNonEmptyChildren, useTreeOpenState } from "./🌿️state/🟦️.tsx";
 import type { TreeDataItem, TreeDataSection } from "./📋️data/🟦️.ts";
 import { TreeHighlightContext, TreeSelectionContext, collectTreeItemMap, createTreeHighlightStore, createTreeSelectionStore, getTreeNextSelectionState, normalizeTreeSelectedIds } from "./🎚️selection/🟦️.ts";
-import { type TreeDropPosition, TreeReorderDropPreview, isTreeReorderDragEvent, resolveTreeDropPosition, treeForeignDropMime } from "./🧲️drag-drop/🟦️.tsx";
+import { type TreeDropPosition, TreeReorderDropPreview, isTreeReorderDragEvent, resolveTreeDropPosition, treeForeignDropMime, treeRowAcceptsDrop } from "./🧲️drag-drop/🟦️.tsx";
 import { getTreeItemOrderedIds } from "./🎨️chrome/🟦️.tsx";
 import { getTreeDropData } from "./📄️row/🟦️.tsx";
 import { useTreeHoverPathRootHandlers, useTreeSelectionPathSync } from "./🧷️path-marking/🟦️.ts";
 import { TreeHoverPathRefreshContext } from "./🌲️branch/🟦️.tsx";
 import { useSharedBorderFrameRef } from "../🗂️WindowChrome/shared-border.ts";
 import { type TreeComponent, TreeDataSectionView } from "./🪢️views/🟦️.tsx";
+import { TREE_SEARCH_MIN_ROWS, searchTree, treeIsWindowed, treeRowCount } from "./🔎️search/🟦️.ts";
+import { TreeSearchBox } from "./🔎️search/🎛️box/🟦️.tsx";
 
 /** 👆️ The row height of a `touch` tree: 44 px (WCAG 2.5.5), the twin of the Rust `TREE_ROW_TOUCH_MIN_PX`; a theme whose workbench row is taller keeps it. */
 const TREE_TOUCH_ROW_LENGTH = "max(44px, var(--size-workbench))";
@@ -73,6 +75,8 @@ export const Tree = (({
     throw new Error("Tree only accepts section data through the sections prop.");
   }
   const panelGhost = usePanelGhost();
+  const [localQuery, setLocalQuery] = reactHostPort.useState("");
+  const [renamingId, setRenamingId] = reactHostPort.useState<string | null>(null);
   const [sectionItemsById, setSectionItemsById] = reactHostPort.useState<Record<string, TreeDataItem[]>>({});
   const [itemItemsById, setItemItemsById] = reactHostPort.useState<Record<string, TreeDataItem[]>>({});
   const [loadingById, setLoadingById] = reactHostPort.useState<Record<string, boolean>>({});
@@ -205,7 +209,7 @@ export const Tree = (({
         event.preventDefault();
         event.stopPropagation();
         const position = resolveTreeDropPosition(event);
-        const accepts = Boolean(item.dragData?.[mime]) && position !== "inside" && !draggedIds.includes(item.id);
+        const accepts = treeRowAcceptsDrop(item.dragData, mime, position) && !draggedIds.includes(item.id);
         event.dataTransfer.dropEffect = accepts ? "move" : "none";
         setDropPreview((previous) => !accepts ? null : previous?.targetId === item.id && previous.position === position ? previous : { targetId: item.id, position });
         return;
@@ -246,7 +250,18 @@ export const Tree = (({
     [itemItemsById, resolvedSections, sectionItemsById, selectionMode, updateSelection],
   );
 
+  const finishRename = reactHostPort.useCallback((item: TreeDataItem, name: string | null, refocus: boolean) => {
+    setRenamingId(null);
+    if (name !== null) item.rename?.commit(name);
+    if (refocus) requestAnimationFrame(() => document.getElementById(item.id)?.focus());
+  }, []);
+
   const handleDoubleClickItem = reactHostPort.useCallback((event: React.MouseEvent, item: TreeDataItem, section: TreeDataSection, path: string[]) => {
+    if (item.rename && !item.onDoubleClick && !item.disabled) {
+      event.stopPropagation();
+      setRenamingId(item.id);
+      return;
+    }
     item.onDoubleClick?.(event, { path, selectedIds: selectionStoreRef.current.getSelectedIds(), sectionId: section.id });
   }, []);
 
@@ -469,11 +484,13 @@ export const Tree = (({
   const treeRootContext = reactHostPort.useMemo(() => ({ level: 0, isLastAtLevel: [], showLines, isTree: true, indentMultiplier, direction }), [showLines, indentMultiplier, direction]);
   const treeDataRenderingLatest = reactHostPort.useRef<TreeDataRenderingContextValue | null>(null);
   treeDataRenderingLatest.current = {
-    sectionItemsById, itemItemsById, loadingById, dragAndDropController, loadSectionItems, loadItemItems, handleSelectItem, handleDoubleClickItem, handleDragStart, handleDragEnd, handleDropOnItem, handleDropOnSection, handleDragOver, handleDragOverItem, draggedIds, dropPreview, buildPalettePointerProps, sortableSections, draggedSectionId, handleSectionDragStart, handleSectionDragEnd, handleSectionDragOver, handleSectionDrop,
+    renamingId, finishRename, sectionItemsById, itemItemsById, loadingById, dragAndDropController, loadSectionItems, loadItemItems, handleSelectItem, handleDoubleClickItem, handleDragStart, handleDragEnd, handleDropOnItem, handleDropOnSection, handleDragOver, handleDragOverItem, draggedIds, dropPreview, buildPalettePointerProps, sortableSections, draggedSectionId, handleSectionDragStart, handleSectionDragEnd, handleSectionDragOver, handleSectionDrop,
   };
   const treeDataRenderingValue = reactHostPort.useMemo<TreeDataRenderingContextValue>(() => {
     const latest = (): TreeDataRenderingContextValue => treeDataRenderingLatest.current!;
     return {
+      renamingId,
+      finishRename: (...args) => latest().finishRename(...args),
       sectionItemsById, itemItemsById, loadingById, dragAndDropController, draggedIds, dropPreview, sortableSections, draggedSectionId,
       loadSectionItems: (...args) => latest().loadSectionItems(...args),
       loadItemItems: (...args) => latest().loadItemItems(...args),
@@ -491,7 +508,7 @@ export const Tree = (({
       handleSectionDragOver: (...args) => latest().handleSectionDragOver(...args),
       handleSectionDrop: (...args) => latest().handleSectionDrop(...args),
     };
-  }, [sectionItemsById, itemItemsById, loadingById, dragAndDropController, draggedIds, dropPreview, sortableSections, draggedSectionId]);
+  }, [renamingId, sectionItemsById, itemItemsById, loadingById, dragAndDropController, draggedIds, dropPreview, sortableSections, draggedSectionId]);
 
   const { treeRootRef, handleTreePointerOver, handleTreePointerLeave, refreshTreeHoverPath } = useTreeHoverPathRootHandlers();
   useTreeSelectionPathSync(treeRootRef, resolvedSelectedIds);
@@ -518,11 +535,23 @@ export const Tree = (({
     };
   }, [treeRootRef]);
 
-  const orderedSections = direction === "up" ? [...orderedByPreference].reverse() : orderedByPreference;
+  const directedSections = direction === "up" ? [...orderedByPreference].reverse() : orderedByPreference;
+  const searchable = !treeIsWindowed(resolvedSections) && treeRowCount(resolvedSections) >= TREE_SEARCH_MIN_ROWS;
+  const found = reactHostPort.useMemo(() => (searchable && localQuery.trim() !== "" ? searchTree(directedSections, localQuery) : undefined), [directedSections, localQuery, searchable]);
+  const orderedSections = found ? found.sections : directedSections;
+  const foundOpenStates = found ? Object.fromEntries([...found.openSectionIds.map((id) => [getTreeSectionStateId(id), true]), ...found.openItemIds.map((id) => [getTreeItemStateId(id), true])]) : undefined;
 
   return (
     <FlowProvider inline="ltr">
-      <TreeStateProvider openStates={openStates} onOpenStateChange={onOpenStateChange}>
+      {searchable ? (
+        <TreeSearchBox
+          query={localQuery}
+          hits={found?.hits}
+          onChange={setLocalQuery}
+          onEnterRows={() => treeRootRef.current?.querySelector<HTMLElement>('[role="treeitem"]')?.focus()}
+        />
+      ) : null}
+      <TreeStateProvider openStates={foundOpenStates ?? openStates} onOpenStateChange={found ? undefined : onOpenStateChange}>
         <TreeContext.Provider value={treeRootContext}>
           <TreeReorderDropPreview preview={dropPreview} />
           <div
@@ -549,7 +578,15 @@ export const Tree = (({
             } as React.CSSProperties}
             onPointerOver={handleTreePointerOver}
             onPointerLeave={handleTreePointerLeave}
-            onKeyDown={(event) => { if (treeRootRef.current !== null) handleTreeKeyDownV1(treeRootRef.current, event.nativeEvent, seekWindowRow.current); }}
+            onKeyDown={(event) => {
+              if (event.key === "F2" && event.target instanceof HTMLElement && event.target.getAttribute("role") === "treeitem" && itemMap[event.target.id]?.rename && !itemMap[event.target.id]?.disabled) {
+                event.preventDefault();
+                event.stopPropagation();
+                setRenamingId(event.target.id);
+                return;
+              }
+              if (treeRootRef.current !== null) handleTreeKeyDownV1(treeRootRef.current, event.nativeEvent, seekWindowRow.current);
+            }}
           >
             <TreeHoverPathRefreshContext.Provider value={refreshTreeHoverPath}>
               <TreeSelectionContext.Provider value={selectionStore}>

@@ -1,0 +1,65 @@
+{
+ "grid": 0.1,
+ "objects": [
+  {
+   "id": "box-a",
+   "typology": "spatial.shape.solid",
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "extent": [
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "id": "box-b",
+   "typology": "spatial.shape.solid",
+   "origin": [
+    1,
+    1,
+    0
+   ],
+   "extent": [
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "id": "w-a",
+   "typology": "spatial.shape.wire",
+   "points": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "w-b",
+   "typology": "spatial.shape.wire",
+   "points": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     2,
+     0
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,540 @@
+{
+  "width": 64,
+  "height": 48,
+  "scales": [
+    1,
+    2,
+    0.5
+  ],
+  "limits": {
+    "maxNodes": 64,
+    "maxDepth": 8,
+    "maxSegments": 4096,
+    "maxReferences": 64,
+    "maxSourceBytes": 10000
+  },
+  "cases": [
+    {
+      "name": "blur and shadow",
+      "mean": 2.5,
+      "largest": 16,
+      "document": {
+        "schema": "drawing.document",
+        "id": "document",
+        "layers": [
+          {
+            "id": "a",
+            "name": "a",
+            "kind": "path",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "shear": 0,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "fill": {
+                "kind": "solid",
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ]
+              },
+              "compositing": {
+                "blur": 2,
+                "shadow": {
+                  "dx": 8,
+                  "dy": 4,
+                  "blur": 2,
+                  "color": [
+                    0,
+                    0,
+                    0,
+                    1
+                  ]
+                }
+              }
+            },
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  16,
+                  12
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  40,
+                  12
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  40,
+                  28
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  16,
+                  28
+                ]
+              },
+              {
+                "kind": "close"
+              }
+            ]
+          }
+        ],
+        "assets": {}
+      }
+    },
+    {
+      "name": "stroke width, dashes and arrowhead",
+      "mean": 0.5,
+      "largest": 4,
+      "document": {
+        "schema": "drawing.document",
+        "id": "document",
+        "layers": [
+          {
+            "id": "a",
+            "name": "a",
+            "kind": "path",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "shear": 0,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "stroke": {
+                "color": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "width": 8,
+                "cap": "butt",
+                "join": "miter",
+                "dash": [
+                  8,
+                  4
+                ],
+                "endArrow": "triangle"
+              }
+            },
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  8,
+                  24
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  48,
+                  24
+                ]
+              }
+            ]
+          }
+        ],
+        "assets": {}
+      }
+    },
+    {
+      "name": "pattern tile",
+      "mean": 0.5,
+      "largest": 4,
+      "document": {
+        "schema": "drawing.document",
+        "id": "document",
+        "layers": [
+          {
+            "id": "a",
+            "name": "a",
+            "kind": "path",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "shear": 0,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "fill": {
+                "kind": "pattern",
+                "asset": "tile",
+                "width": 16,
+                "height": 16,
+                "transform": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ]
+              }
+            },
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  8,
+                  8
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  56,
+                  8
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  56,
+                  40
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  8,
+                  40
+                ]
+              },
+              {
+                "kind": "close"
+              }
+            ]
+          }
+        ],
+        "assets": {
+          "tile": {
+            "width": 2,
+            "height": 2,
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "mask edge",
+      "mean": 0.5,
+      "largest": 4,
+      "document": {
+        "schema": "drawing.document",
+        "id": "document",
+        "layers": [
+          {
+            "id": "g",
+            "name": "g",
+            "kind": "group",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "shear": 0,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "compositing": {
+                "mask": {
+                  "mode": "clip"
+                }
+              }
+            },
+            "isolation": false,
+            "children": [
+              {
+                "id": "m",
+                "name": "m",
+                "kind": "path",
+                "visible": true,
+                "locked": false,
+                "opacity": 1,
+                "blendMode": "normal",
+                "transform": {
+                  "x": 0,
+                  "y": 0,
+                  "scaleX": 1,
+                  "scaleY": 1,
+                  "shear": 0,
+                  "rotation": 0
+                },
+                "attributes": {
+                  "fillRule": "nonzero",
+                  "fill": {
+                    "kind": "solid",
+                    "color": [
+                      1,
+                      1,
+                      1,
+                      1
+                    ]
+                  }
+                },
+                "segments": [
+                  {
+                    "kind": "move",
+                    "to": [
+                      16,
+                      8
+                    ]
+                  },
+                  {
+                    "kind": "line",
+                    "to": [
+                      40,
+                      8
+                    ]
+                  },
+                  {
+                    "kind": "line",
+                    "to": [
+                      40,
+                      36
+                    ]
+                  },
+                  {
+                    "kind": "line",
+                    "to": [
+                      16,
+                      36
+                    ]
+                  },
+                  {
+                    "kind": "close"
+                  }
+                ]
+              },
+              {
+                "id": "c",
+                "name": "c",
+                "kind": "path",
+                "visible": true,
+                "locked": false,
+                "opacity": 1,
+                "blendMode": "normal",
+                "transform": {
+                  "x": 0,
+                  "y": 0,
+                  "scaleX": 1,
+                  "scaleY": 1,
+                  "shear": 0,
+                  "rotation": 0
+                },
+                "attributes": {
+                  "fillRule": "nonzero",
+                  "fill": {
+                    "kind": "solid",
+                    "color": [
+                      0,
+                      0,
+                      1,
+                      1
+                    ]
+                  }
+                },
+                "segments": [
+                  {
+                    "kind": "move",
+                    "to": [
+                      8,
+                      16
+                    ]
+                  },
+                  {
+                    "kind": "line",
+                    "to": [
+                      56,
+                      16
+                    ]
+                  },
+                  {
+                    "kind": "line",
+                    "to": [
+                      56,
+                      40
+                    ]
+                  },
+                  {
+                    "kind": "line",
+                    "to": [
+                      8,
+                      40
+                    ]
+                  },
+                  {
+                    "kind": "close"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "assets": {}
+      }
+    },
+    {
+      "name": "image crop",
+      "mean": 0.5,
+      "largest": 4,
+      "document": {
+        "schema": "drawing.document",
+        "id": "document",
+        "layers": [
+          {
+            "id": "i",
+            "name": "i",
+            "kind": "image",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "shear": 0,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero"
+            },
+            "imageKey": "stripes",
+            "width": 32,
+            "height": 16,
+            "crop": {
+              "x": 1,
+              "y": 0,
+              "width": 2,
+              "height": 2
+            }
+          }
+        ],
+        "assets": {
+          "stripes": {
+            "width": 4,
+            "height": 2,
+            "samples": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                128,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                128,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

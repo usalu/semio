@@ -28,7 +28,7 @@ impl UploadRound{
   if !cx.retained_work_can_enter(demand)||cx.retirement_should_yield(){return Ok(())}
   if let Some(r)=self.receiver.as_mut(){
    if r.terminal_is_empty(){self.receiver=None;return spend(cx,demand,0,0)}
-   semio_framework_job::close_original_effect_step(cx,demand,|effect|{let result=r.close_step(effect).map_err(Into::into);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})})?;
+   semio_framework_job::close_original_effect_step(cx,demand,|effect|{let result=r.close_step(effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})})?;
   }else if let Some(r)=self.retiring.as_mut(){
    if r.terminal_is_empty(){self.retiring=None;return spend(cx,demand,0,0)}
    semio_framework_job::close_original_effect_step(cx,demand,|effect|r.step(body,effect))?;

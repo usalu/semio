@@ -13,7 +13,7 @@ test("receipt validates generator, output digest and observed inputs",()=>{
  const outputs=createHash("sha256").update(row.path+"\0").update(bytes).update("\0").digest("hex");
  const inputDigest=createHash("sha256").update("source").digest("hex");
  const text=JSON.stringify({version:1,generator:catalogGeneratorDigestV1(root),outputs,inputs:[["text","input.txt",inputDigest]]});
- const view={kind:()=>undefined,entries:()=>[],readText:()=>"source",readBytes:()=>new Uint8Array()};
+ const view={kind:()=>null,entries:()=>[],readText:()=>"source",readBytes:()=>new Uint8Array()};
  expect(catalogObservedReceiptCurrentV1(root,text,[row],view)).toBe(true);
  expect(catalogObservedReceiptCurrentV1(root,text,[row],{...view,readText:()=>"changed"})).toBe(false);
  expect(catalogObservedReceiptCurrentV1(root,text,[{...row,bytes:new TextEncoder().encode("tampered")}],view)).toBe(false);

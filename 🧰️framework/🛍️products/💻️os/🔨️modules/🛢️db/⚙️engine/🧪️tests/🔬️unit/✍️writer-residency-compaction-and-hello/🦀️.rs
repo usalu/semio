@@ -178,7 +178,7 @@ async fn compact_document_uses_live_actor_writer_and_restores_submits() {
     assert!(matches!(storage.wal().await.acquire_writer(&core_document).await, Err(DbError::Conflict(_))), "the live actor must retain its original writer before compaction");
     let compacted = database.compact_document(&document, "actor-holder", false).await;
     let report = compacted.unwrap();
-    assert!(report.wal_segments_deleted >= 1);
+    assert_eq!(report.wal_segments_deleted, 0, "the event log is the only record of committed operations");
     assert_eq!(report.payloads_deleted, 0, "document-scoped maintenance must not reclaim global CAS bytes");
     let mut after = storage.wal().await.list_segments(&core_document).await.unwrap();
     assert!(after.as_slice().contains(&active), "the actor WAL's authoritative active segment must survive compaction");
@@ -195,6 +195,15 @@ async fn compact_document_uses_live_actor_writer_and_restores_submits() {
     drop(storage);
     drop(handle);
     database.shutdown(&DatabaseShutdownControl::for_timeout(std::time::Duration::from_secs(1))).await.unwrap();
+    drop(database);
+
+    let reopened = Database::open_at(test_worker_pool(), &root, Profile::Test).await.unwrap();
+    let handle = reopened.document(&document).await.unwrap();
+    let repeat = db_artifact_contract::CommandBatch::new(vec![envelope("compact-before", &[], "alice", &document, &[("x", serde_json::json!(1))]).await]).await.unwrap();
+    let repeated = db_actor::block_on(handle.submit(repeat, db_artifact_contract::SubmitOptions { durability: DurabilityClass::Fsync, ..db_artifact_contract::SubmitOptions::default() })).unwrap().unwrap();
+    assert!(repeated.operations.iter().all(|operation| operation.outcome == db_artifact_contract::OperationOutcome::AlreadyApplied), "a repeat after compaction and reopen commits nothing");
+    assert_eq!(repeated.frontier.head_seq, 14);
+    drop(handle);
 }
 
 #[semio_framework_async_macros::async_test]

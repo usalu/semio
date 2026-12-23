@@ -14,8 +14,8 @@
 //! keep their own app actions.
 
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::config::LayoutWindowConfig;
-use crate::terminology::LayoutLabels;
-use semio_s_artifact_layout_layout_editor_commands::{ui_value_map, ui_value_text, LAYOUT_GRANULARITY_ELEMENT, LAYOUT_INTERACTION_ELEMENTS, LAYOUT_PLAY_APP_ID};
+use crate::terminology::{card_name, LayoutLabels};
+use semio_s_artifact_layout_layout_editor_commands::{cards, ui_value_map, ui_value_text, LAYOUT_GRANULARITY_ELEMENT, LAYOUT_INTERACTION_ELEMENTS, LAYOUT_PLAY_APP_ID};
 use semio_s_artifact_layout_layout_model::{Frame, LAYOUT_DOCUMENT_SCHEMA};
 use semio_s_artifact_layout_layout_model::snapshot::LayoutSnapshot;
 use semio_plugin::tree_item_desc;
@@ -66,12 +66,19 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️RowIds
-fn frame_icon(kind: &str) -> &str {
-    match kind {
-        "rect" => "square",
-        "text" => "type",
-        "image" => "image",
-        _ => "square",
+fn frame_icon(frame: &Frame) -> &'static str {
+    match frame {
+        Frame::Text { .. } => "type",
+        Frame::Image { .. } => "image",
+        Frame::Card { card_kind, .. } => cards::entry(card_kind).map_or("square", |card| card.descriptor.icon),
+        Frame::Rect { .. } => "square",
+    }
+}
+
+fn frame_kind_word(frame: &Frame, labels: &LayoutLabels) -> String {
+    match frame {
+        Frame::Card { card_kind, .. } => card_name(card_kind, labels),
+        _ => frame.kind_str().to_string(),
     }
 }
 
@@ -206,7 +213,7 @@ pub fn render(doc: &LayoutSnapshot, _config: &LayoutWindowConfig, labels: &Layou
             Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.frames.as_str())?),
             true,
             &frames,
-            |(page, frame)| layout_tree_item(frame.id(), Label::data(frame.id()), Some(format!("{} · {}", page.name, frame.kind_str())), Some(frame_icon(frame.kind_str()).into()), None, Some(LAYOUT_GRANULARITY_ELEMENT)),
+            |(page, frame)| layout_tree_item(frame.id(), Label::data(frame.id()), Some(format!("{} · {}", page.name, frame_kind_word(frame, labels))), Some(frame_icon(frame).into()), None, Some(LAYOUT_GRANULARITY_ELEMENT)),
             semio_s_artifact_layout_layout_editor_commands::ui_label(labels.drop_here.as_str())?,
         )?
         .window_section(windows, LAYOUT_DOCUMENT_SECTIONS[4], Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.parent_pages.as_str())?), false, &doc.parent_pages, |parent| {
@@ -229,8 +236,8 @@ pub fn render(doc: &LayoutSnapshot, _config: &LayoutWindowConfig, labels: &Layou
             let link = &doc.links[position];
             let mut referencing_ids: UiFixedList<String> = UiFixedList::default();
             for frame in doc.pages.iter().flat_map(|page| page.frames.iter()) {
-                if let Frame::Image { link_id, .. } = frame {
-                    if link_id == &link.id {
+                if let Some(link_id) = frame.link_id() {
+                    if link_id == link.id {
                         referencing_ids.try_push(frame.id().to_string()).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "layout link reference admission failed"))?;
                     }
                 }

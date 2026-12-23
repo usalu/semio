@@ -63,6 +63,17 @@ pub fn world3d_sub_element_paint_native(theme: &semio_ui_theme::Theme, highlight
     }
 }
 
+/// 🏷️ The tone an `engagementPreview` item names; any other text keeps the hover colour.
+fn engagement_tone(tone: &str) -> Option<semio_ui_declaration::ui::World3dTone> {
+    use semio_ui_declaration::ui::World3dTone;
+    match tone {
+        "success" => Some(World3dTone::Success),
+        "warning" => Some(World3dTone::Warning),
+        "danger" => Some(World3dTone::Danger),
+        _ => None,
+    }
+}
+
 /// 🎨️ A theme tone token as an opaque colour: `neutral` is the foreground, `primary`/`secondary`/`tertiary` the celebration triad, the rest the outcome palette of the same name.
 pub fn world3d_tone_rgba(theme: &semio_ui_theme::Theme, tone: semio_ui_declaration::ui::World3dTone) -> [f32; 4] {
     use semio_ui_declaration::ui::World3dTone;
@@ -263,10 +274,11 @@ pub fn append_pick_target_hover_lines(selection_state: &WorldSelectionState, the
 /// rather than a wireframe mesh: this target has one line pipeline and no per-item mesh, and React
 /// already draws the box `wireframe`, so the silhouette matches. The `0.05` floors on width/depth/
 /// height and the "height extrudes up from `cornerA.z`, never from `cornerB.z`" rule are React's.
-pub fn append_engagement_preview_lines(scene_state: &WorldSceneState, lines: &mut Vec<LineVertex3d>, color: [f32; 4]) {
+pub fn append_engagement_preview_lines(scene_state: &WorldSceneState, theme: &semio_ui_theme::Theme, lines: &mut Vec<LineVertex3d>, fallback: [f32; 4]) {
     const POINT_CROSS_EXTENT: f32 = 0.08;
     const PREVIEW_MIN_EXTENT: f64 = 0.05;
     for item in &scene_state.engagement_preview {
+        let color = item.tone.as_deref().and_then(engagement_tone).map_or(fallback, |tone| world3d_tone_rgba(theme, tone));
         match item.kind.as_deref().unwrap_or_default() {
             "point" => {
                 let Some(position) = item.position else { continue };

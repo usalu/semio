@@ -177,6 +177,7 @@ impl Default for ViewPreviewPayload {
 }
 
 pub use preview_eval::{preview_tessellation_count, reset_preview_mesh_table};
+use preview_eval::PreviewItemAddress;
 
 pub fn preview_payload(evaluation: &preview_eval::PreviewEvaluation<'_>, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, config: &Generation3dViewConfig, session: Option<&semio_os_flow::FlowEvalSession>, marks: &Generation3dViewMarks) -> ViewPreviewPayload {
     let hover_source_window = marks.hover_source_window.clone();

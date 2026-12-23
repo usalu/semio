@@ -25,18 +25,24 @@ fn validate_layer_patch(node: &RasterLayerNode, patch: &RasterLayerPatch) -> pro
     if let Some(transform)=&patch.transform {semio_framework_pixels::compositing::inverse(transform.as_affine()).map_err(|_|protocol::MutationApplyError::new("mutation.apply.invalid-transform","transform must be invertible"))?;}
     let invalid = match node {
         RasterLayerNode::Pixel { .. } => patch.adjustment_kind.is_some() || patch.adjustment_parameters.is_some(),
-        RasterLayerNode::Group { .. } => patch.pixel_content.is_some() || patch.width.is_some() || patch.height.is_some() || patch.adjustment_kind.is_some() || patch.adjustment_parameters.is_some(),
-        RasterLayerNode::Adjustment { .. } => patch.mask_content.is_some() || patch.pixel_content.is_some() || patch.transform.is_some() || patch.transform_x.is_some() || patch.transform_y.is_some() || patch.width.is_some() || patch.height.is_some(),
+        RasterLayerNode::Group { .. } => patch.layer_content.is_some() || patch.pixel_content.is_some() || patch.width.is_some() || patch.height.is_some() || patch.adjustment_kind.is_some() || patch.adjustment_parameters.is_some(),
+        RasterLayerNode::Adjustment { .. } => patch.layer_content.is_some() || patch.mask_content.is_some() || patch.pixel_content.is_some() || patch.transform.is_some() || patch.transform_x.is_some() || patch.transform_y.is_some() || patch.width.is_some() || patch.height.is_some(),
     };
-    if let Some(parameters) = &patch.adjustment_parameters {
-        if parameters.len()>2 || parameters.iter().enumerate().any(|(index,row)| !matches!(row.parameter.as_str(),"brightness"|"contrast") || row.value.is_some_and(|v| !v.get().is_finite() || !(-1.0..=1.0).contains(&v.get())) || parameters[..index].iter().any(|prior| prior.parameter==row.parameter)) {
-            return Err(protocol::MutationApplyError::new("mutation.apply.invalid-parameter","invalid adjustment parameter patch"));
+    if let (RasterLayerNode::Adjustment { adjustment_kind, params, .. }, true) = (node, patch.adjustment_kind.is_some() || patch.adjustment_parameters.is_some()) {
+        let rows = patch.adjustment_parameters.as_deref().unwrap_or_default();
+        let known = |name: &str| semio_s_artifact_raster_raster_model::RASTER_ADJUSTMENT_KINDS.iter().any(|kind| semio_s_artifact_raster_raster_model::adjustment_parameter_names(kind).contains(&name));
+        let target = patch.adjustment_kind.as_deref().unwrap_or(adjustment_kind);
+        let checked = semio_s_artifact_raster_raster_model::validate_adjustment(target, &|name| match rows.iter().find(|row| row.parameter == name) {
+            Some(row) => row.value.as_ref().map(semio_s_artifact_raster_raster_model::RasterAdjustmentValue::value),
+            None => params.get(name),
+        });
+        if checked.is_err() || rows.iter().enumerate().any(|(index, row)| !known(&row.parameter) || rows[..index].iter().any(|prior| prior.parameter == row.parameter)) {
+            return Err(protocol::MutationApplyError::new("mutation.apply.invalid-parameter", "invalid adjustment parameter patch"));
         }
-        if let RasterLayerNode::Adjustment {params,..}=node {
-            if parameters.iter().any(|row| params.get(&row.parameter).is_some_and(|v|v.as_f64().is_none())) {return Err(protocol::MutationApplyError::new("mutation.apply.parameter-type","existing adjustment parameter must be numeric"));}
-            let added=parameters.iter().filter(|row| row.value.is_some()&&!params.contains_key(&row.parameter)).count();
-            let removed=parameters.iter().filter(|row|row.value.is_none()&&params.contains_key(&row.parameter)).count();
-            if params.len()+added-removed>semio_s_artifact_raster_raster_model::RASTER_OWNED_MAP_CAPACITY {return Err(protocol::MutationApplyError::new("mutation.apply.parameter-capacity","adjustment parameter capacity exceeded"));}
+        let added = rows.iter().filter(|row| row.value.is_some() && !params.contains_key(&row.parameter)).count();
+        let removed = rows.iter().filter(|row| row.value.is_none() && params.contains_key(&row.parameter)).count();
+        if params.len() + added - removed > semio_s_artifact_raster_raster_model::RASTER_OWNED_MAP_CAPACITY {
+            return Err(protocol::MutationApplyError::new("mutation.apply.parameter-capacity", "adjustment parameter capacity exceeded"));
         }
     }
     if invalid {
@@ -51,7 +57,10 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
         inverse.mask_content = Some(semio_s_artifact_raster_raster_model::RasterMaskContent { mask: std::mem::replace(mask, content.mask.clone()) });
     }
     match node {
-        RasterLayerNode::Pixel { name, visible, locked, opacity, blend_mode, transform, width, height, image_key, .. } => {
+        RasterLayerNode::Pixel { name, visible, locked, clipping, opacity, blend_mode, transform, width, height, image_key, content: held, .. } => {
+            if let Some(change) = &patch.layer_content {
+                inverse.layer_content = Some(semio_s_artifact_raster_raster_model::RasterLayerContentChange { content: std::mem::replace(held, change.content.clone()) });
+            }
             if patch.pixel_content.is_some() || patch.width.is_some() || patch.height.is_some() {
                 inverse.pixel_content = Some(semio_s_artifact_raster_raster_model::RasterPixelContent { image_key: image_key.clone(), width: *width, height: *height });
             }
@@ -73,6 +82,7 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
                 *visible = value;
             }
             if let Some(value)=patch.locked {inverse.locked=Some(*locked);*locked=value;}
+            if let Some(value)=patch.clipping {inverse.clipping=Some(*clipping);*clipping=value;}
             if let Some(value) = patch.opacity {
                 inverse.opacity = Some(*opacity);
                 *opacity = value;
@@ -96,7 +106,7 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
                 *height = Some(value);
             }
         }
-        RasterLayerNode::Group { name, visible, locked, opacity, blend_mode, transform, .. } => {
+        RasterLayerNode::Group { name, visible, locked, clipping, opacity, blend_mode, transform, .. } => {
             if let Some(value)=&patch.transform {inverse.transform=Some(std::mem::replace(transform,value.clone()));}
             if let Some(value) = &patch.name {
                 inverse.name = Some(name.clone());
@@ -107,6 +117,7 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
                 *visible = value;
             }
             if let Some(value)=patch.locked {inverse.locked=Some(*locked);*locked=value;}
+            if let Some(value)=patch.clipping {inverse.clipping=Some(*clipping);*clipping=value;}
             if let Some(value) = patch.opacity {
                 inverse.opacity = Some(*opacity);
                 *opacity = value;
@@ -124,14 +135,14 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
                 transform.y = value;
             }
         }
-        RasterLayerNode::Adjustment { name, visible, locked, opacity, blend_mode, adjustment_kind, params, .. } => {
+        RasterLayerNode::Adjustment { name, visible, locked, clipping, opacity, blend_mode, adjustment_kind, params, .. } => {
             if let Some(parameters)=&patch.adjustment_parameters {
                 inverse.adjustment_parameters=Some(parameters.iter().map(|row| {
                     let previous=params.remove_entry(&row.parameter).map(|mut entry| entry.take().1);
-                    let value=previous.as_ref().and_then(semio_s_artifact_raster_raster_model::RasterAdjustmentNumber::from_parameter);
+                    let value=previous.map(semio_s_artifact_raster_raster_model::RasterAdjustmentValue::new);
                     semio_s_artifact_raster_raster_model::RasterAdjustmentParameter {parameter:row.parameter.clone(),value}
                 }).collect());
-                for row in parameters {if let Some(next)=row.value {params.insert(row.parameter.clone(),next.literal()).expect("validated parameter fits owned map");}}
+                for row in parameters {if let Some(next)=&row.value {params.insert(row.parameter.clone(),next.literal()).expect("validated parameter fits owned map");}}
             }
             if let Some(value) = &patch.name {
                 inverse.name = Some(name.clone());
@@ -142,6 +153,7 @@ fn apply_layer_patch(node: &mut RasterLayerNode, patch: &RasterLayerPatch) -> Ra
                 *visible = value;
             }
             if let Some(value)=patch.locked {inverse.locked=Some(*locked);*locked=value;}
+            if let Some(value)=patch.clipping {inverse.clipping=Some(*clipping);*clipping=value;}
             if let Some(value) = patch.opacity {
                 inverse.opacity = Some(*opacity);
                 *opacity = value;
@@ -279,18 +291,18 @@ pub fn apply_layers_delta(layers: &[RasterLayerNode], delta: &RasterLayersDelta)
         }
     }
     let mut next = layers.to_vec();
-    for row in &delta.removed {
-        if let Some(removed) = remove_layer_from_tree(&mut next, &row.id) {
-            semio_s_artifact_raster_raster_model::retire_raster_layer(removed);
-        }
-    }
     let mut pending: Vec<(Option<String>, Vec<(usize, RasterLayerNode)>)> = Vec::new();
     for (index, row) in delta.moved.iter().enumerate() {
         let Some(node) = remove_layer_from_tree(&mut next, &row.id) else {
             retire_pending(pending, next);
-            return Err(protocol::MutationApplyError::new("mutation.apply.missing-target", "moved layer was removed with an ancestor").at(["moved".to_string(), index.to_string()]));
+            return Err(protocol::MutationApplyError::new("mutation.apply.missing-target", "moved layer is carried by another moved layer").at(["moved".to_string(), index.to_string()]));
         };
         enter(&mut pending, &row.to.parent_id, row.to.index, node);
+    }
+    for row in &delta.removed {
+        if let Some(removed) = remove_layer_from_tree(&mut next, &row.id) {
+            semio_s_artifact_raster_raster_model::retire_raster_layer(removed);
+        }
     }
     for insertion in &delta.inserted {
         enter(&mut pending, &insertion.parent_id, insertion.index, insertion.layer.clone());
@@ -368,7 +380,7 @@ fn validate_assets_delta<T>(assets: &semio_s_artifact_raster_raster_model::Raste
 
 impl MutationDiff<RasterSnapshot> for RasterDiff {
     fn retire_cold(self) {
-        let RasterDiff { schema: _, id: _, title: _, layers, assets: _, pixels: _ } = self;
+        let RasterDiff { schema: _, id: _, title: _, canvas: _, guides: _, layers, assets: _, pixels: _ } = self;
         if let Some(layers) = layers {
             for insertion in layers.inserted {
                 semio_s_artifact_raster_raster_model::retire_raster_layer(insertion.layer);
@@ -392,6 +404,8 @@ impl protocol::ColdMutationDiff<RasterSnapshot> for RasterDiff {
         take!(schema);
         take!(id);
         take!(title);
+        take!(canvas);
+        take!(guides);
         match (&mut self.layers, other.layers) {
             (Some(dst), Some(src)) => absorb_layers_delta(dst, src),
             (None, Some(src)) => self.layers = Some(src),
@@ -431,6 +445,20 @@ impl protocol::ColdMutationDiff<RasterSnapshot> for RasterDiff {
             }
             if let Some(title) = &self.title {
                 next.title = title.clone();
+            }
+            if let Some(canvas) = &self.canvas {
+                if let Err(reason) = canvas.validate() {
+                    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(next);
+                    return Err(protocol::MutationApplyError::new("mutation.apply.invalid-canvas", reason).at(["canvas"]));
+                }
+                next.canvas = *canvas;
+            }
+            if let Some(guides) = &self.guides {
+                if let Err(reason) = semio_s_artifact_raster_raster_model::validate_raster_guides(guides) {
+                    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(next);
+                    return Err(protocol::MutationApplyError::new("mutation.apply.invalid-guides", reason).at(["guides"]));
+                }
+                next.guides = guides.clone();
             }
             if let Some(delta) = &self.layers {
                 let displaced = std::mem::take(&mut next.layers);

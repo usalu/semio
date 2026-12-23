@@ -37,6 +37,9 @@ pub struct ShellChromeChildCursor {
     pub glyph: RetainedGlyphCursor,
 }
 
+/// 🕘️ The device-local key of the recently used colours, shared with the React swatches.
+const RECENT_COLOUR_STORAGE_KEY: &str = "semio.color.recent";
+
 impl<'ctx> ChromeViewCtx<'ctx> {
     /// ⏭️ Advances one bounded field or preview page and retains every remaining owner.
     ///
@@ -45,9 +48,18 @@ impl<'ctx> ChromeViewCtx<'ctx> {
     /// load replays it. The in-memory answer still stands for THIS session (the tour does not
     /// come back on a republication) — that is React's `dismissedIntroductionAppIds` half.
     pub fn advance_chrome_maintenance_step(&mut self) -> bool {
+        if let Some(colours) = semio_ui_wgpu_layout::colour_picker::take_unsaved_recent_colours() {
+            if let Ok(text) = serde_json::to_string(&colours) {
+                stored_field_set(RECENT_COLOUR_STORAGE_KEY, &text);
+            }
+        }
         if !self.surfaces.retired_world3d_states.is_empty() {
             self.surfaces.advance_world3d_retirement_step();
         } else if self.chrome.chrome_present.maintenance.load_requested {
+            if semio_ui_wgpu_layout::colour_picker::recent_colours().is_empty() {
+                let stored = stored_field_get(RECENT_COLOUR_STORAGE_KEY).and_then(|text| serde_json::from_str::<Vec<String>>(&text).ok()).unwrap_or_default();
+                semio_ui_wgpu_layout::colour_picker::restore_recent_colours(&stored);
+            }
             self.docs.advance_chrome_preferences_load_step(&mut self.chrome, &mut self.prefs);
         } else if let Some(seen_key) = self.chrome.chrome_present.maintenance.introduction_read.take() {
             let key = format!("{UI_INTRODUCTION_SEEN_STORAGE_KEY_PREFIX}{seen_key}");
@@ -149,13 +161,17 @@ impl<'ctx> ChromeViewCtx<'ctx> {
             .map(|entry| shell_role_controls(&entry.manifest.apps, &session.app, terminology, locale, &self.chrome.shortcut_table()))
             .unwrap_or_default();
         let role_chip = roles.is_empty().then(|| shell_surface_role_chip_text(session.app.role, is_de));
+        let menu_control = |control_id: String, label: String| ShellNavbarControl { control_id, icon_id: None, label, active: false, width_policy: None };
+        let titles = if self.prefs.menu_bar_hidden { Vec::new() } else { self.docs.menu_bar_titles(&self.plugins, &self.prefs) };
         if mobile {
-            return (roles, role_chip);
+            let compact = (!titles.is_empty()).then(|| menu_control(semio_renderer_wgpu_shell_docs::SHELL_MENU_COMPACT_CONTROL_ID.to_owned(), if is_de { "Menü" } else { "Menu" }.to_owned()));
+            return (compact.into_iter().chain(roles).collect(), role_chip);
         }
+        let menus = titles.into_iter().map(|(id, label)| menu_control(format!("{}{id}", semio_renderer_wgpu_shell_docs::SHELL_MENU_CONTROL_PREFIX), label.to_owned()));
         let rows = if semio_renderer_wgpu_host_base::boot_locks().example_id.is_empty() { self.docs.session_example_rows(&self.plugins, &self.prefs) } else { Vec::new() };
         let modes = shell_mode_controls(&session.app, session.view_state.active_mode_id.as_deref(), terminology, locale);
         let example = shell_example_control(&rows, matches!(&self.input.overlay_state, OverlayState::Dropdown(id) if id == "example"), is_de);
-        (example.into_iter().chain(modes).chain(roles).collect(), role_chip)
+        (menus.chain(example).chain(modes).chain(roles).collect(), role_chip)
     }
 
     pub fn navbar_chrome_layout(&self, atlas: &mut FontAtlas, theme: &Theme, width: f32) -> ShellNavbarChromeLayout {

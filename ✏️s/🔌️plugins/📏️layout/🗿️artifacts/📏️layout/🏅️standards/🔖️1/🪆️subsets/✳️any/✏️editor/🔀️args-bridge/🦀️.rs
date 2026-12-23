@@ -139,7 +139,7 @@ fn catalogue_args(action: &str, args: Option<&DslValue>) -> Result<DslValue, Fau
         }
         let kind = kind.ok_or_else(invalid)?;
         entries.retain(|(key, _)| !matches!(key.as_str(), "types" | "drag_data" | "source_document_id" | "source_link_id"));
-        put(entries, "kind", DslValue::String(kind.into()));
+        put(entries, "kind", DslValue::String(kind.clone()));
         match (source_document_id, source_link_id) {
             (Some(document_id), Some(link_id)) if kind == "image" && artifact_ref.is_none() && proxy_data_url.is_none() => {
                 put(entries, "source_document_id", DslValue::String(document_id));
@@ -188,12 +188,15 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Layo
         "pickImage" => LayoutCommand::PickImage(decode(action, plain())?),
         "patchPage" => LayoutCommand::PatchPage(decode(action, with_text_value(fold(args, &[("id", "page_id")], &[("value", text(""))])))?),
         "patchFrame" => LayoutCommand::PatchFrame(decode(action, with_text_value(fold(args, &[("id", "frame_id")], &[("value", text(""))])))?),
+        "importFile" => LayoutCommand::ImportFile(decode(action, plain())?),
         "canvasDrop" => LayoutCommand::CanvasDrop(decode(action, catalogue_args(action, args)?)?),
         "exportPng" => LayoutCommand::ExportPng(decode(action, fold(args, PAGE, &[]))?),
         "exportSvg" => LayoutCommand::ExportSvg(decode(action, fold(args, PAGE, &[]))?),
         "exportPdf" => LayoutCommand::ExportPdf(decode(action, fold(args, PAGE, &[]))?),
         "exportStep" => LayoutCommand::ExportStep(decode(action, fold(args, PAGE, &[]))?),
         "exportIdml" => LayoutCommand::ExportIdml(decode(action, plain())?),
+        "exportDxf" => LayoutCommand::ExportDxf(decode(action, plain())?),
+        "exportDwg" => LayoutCommand::ExportDwg(decode(action, plain())?),
         "exportPackage" => LayoutCommand::ExportPackage(decode(action, plain())?),
         "deleteSelection" => LayoutCommand::DeleteSelection(decode(action, plain())?),
         "streamTranslateSelection" => LayoutCommand::StreamTranslateSelection(decode(action, plain())?),
@@ -238,5 +241,12 @@ mod tests {
             let args = semio_framework_pack_json::from_json_str::<DslValue>(&args.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
             assert!(command_from_action("focusPreflightIssue", Some(&args)).is_err());
         }
+    }
+
+    #[test]
+    fn a_press_of_a_card_field_decodes_beside_the_scrub_arguments() {
+        let args = semio_framework_pack_json::from_json_str::<DslValue>(r#"{"field":"card.inset.alpha","frameId":"frame-1","pageId":"page-1","value":0.25,"gesture":"alpha:1","commit":true}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let LayoutCommand::PatchFrame(payload) = command_from_action("patchFrame", Some(&args)).expect("press") else { panic!("patch command") };
+        assert_eq!((payload.frame_id.as_str(), payload.field.as_str(), payload.value.as_str()), ("frame-1", "card.inset.alpha", "0.25"));
     }
 }

@@ -47,7 +47,7 @@ impl EquationEditOperation {
             NodeGraphEditRow::Connect { source_node_id, target_node_id, .. } => Ok(Self::Connect { source: text(&source_node_id)?, target: text(&target_node_id)? }),
             NodeGraphEditRow::Disconnect { synapse_id } => Ok(Self::Disconnect { id: text(&synapse_id)? }),
             NodeGraphEditRow::Delete { node_ids, synapse_ids } => Ok(Self::Delete { node_ids: ids(node_ids)?, edge_ids: ids(synapse_ids)? }),
-            NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::InsertPort { .. } => Err(Fault::from("equation nodeGraphEdit refusal: the equation graph has no sliders and no variadic ports")),
+            NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::InsertPort { .. } | NodeGraphEditRow::Author(_) => Err(Fault::from("equation nodeGraphEdit refusal: the equation graph has no sliders and no variadic ports")),
         }
     }
 

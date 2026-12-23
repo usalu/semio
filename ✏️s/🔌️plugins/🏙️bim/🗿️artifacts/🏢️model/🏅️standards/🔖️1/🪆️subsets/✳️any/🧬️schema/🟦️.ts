@@ -120,6 +120,7 @@ export interface ModelArtifact {
   worksets?: Record<string, Workset>;
   element_options?: Record<string, ElementMembership>;
   element_worksets?: Record<string, ElementMembership>;
+  groups?: Record<string, Group>;
   supports?: Record<string, StructuralSupport>;
   load_cases?: Record<string, LoadCase>;
   loads?: Record<string, StructuralLoad>;
@@ -191,11 +192,13 @@ export type ViewKind = "Plan" | "CeilingPlan" | "Section" | "Elevation" | "Ortho
 
 export type DetailLevel = "Coarse" | "Medium" | "Fine";
 
-export type ViewCategory = "Walls" | "CurtainWalls" | "Columns" | "Beams" | "Slabs" | "Roofs" | "Openings" | "Stairs" | "Railings" | "Spaces" | "Grids";
+export type ViewCategory = "Walls" | "CurtainWalls" | "Columns" | "Beams" | "Slabs" | "Roofs" | "Openings" | "Stairs" | "Railings" | "Spaces" | "Grids" | "Markers";
 
 export type HostSide = "Left" | "Right";
 
 export type AreaMeasure = "Gross" | "Net";
+
+export type AnnotationHost = { Storey: { storey: string } } | { View: { view: string } };
 
 export type AnnotationAnchor =
   | { Point: { point: Point2 } }
@@ -341,7 +344,7 @@ export interface SpaceConditions {
 }
 
 export interface Dimension {
-  storey: string;
+  on: AnnotationHost;
   anchors: AnnotationAnchor[];
   angle: number;
   offset: number;
@@ -351,7 +354,7 @@ export interface Dimension {
 }
 
 export interface Tag {
-  storey: string;
+  on: AnnotationHost;
   element: string;
   category: TagCategory;
   offset: Point2;
@@ -359,7 +362,7 @@ export interface Tag {
 }
 
 export interface TextNote {
-  storey: string;
+  on: AnnotationHost;
   position: Point2;
   text: string;
   rotation: number;
@@ -367,7 +370,7 @@ export interface TextNote {
 }
 
 export interface Leader {
-  storey: string;
+  on: AnnotationHost;
   anchor: AnnotationAnchor;
   offset: Point2;
   text: string;
@@ -922,6 +925,7 @@ export interface ViewCamera {
 export interface View {
   building: string;
   name: string;
+  detail_of?: string;
   kind: ViewKind;
   storey?: string;
   plane?: ViewPlane;
@@ -985,6 +989,7 @@ export interface OptionGroup {name:string;}
 export interface DesignOption {group:string;name:string;primary:boolean;}
 export interface Workset {name:string;default_visible:boolean;}
 export interface ElementMembership {target:string;}
+export interface Group {name:string;members:string[];}
 
 //#region 🚪️Parsers
 /** 🛑️ Refusal of one instance position, the shape every `parse<Export>` below rejects with. */
@@ -1049,6 +1054,18 @@ export const bimModelArtifactGuardConstant = <T extends string | number | boolea
 
 export function parseAnchorEnd(value: unknown, at = "$"): AnchorEnd {
   return bimModelArtifactGuardMember(value, `${at}`, ["Start", "End"] as const);
+}
+
+export function parseAnnotationHost(value: unknown, at = "$"): AnnotationHost {
+  const row = bimModelArtifactGuardObject(value, at);
+  if (row["Storey"] !== undefined) {
+    bimModelArtifactGuardClosed(row, at, ["Storey"]);
+    const host = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(row["Storey"], `${at}.Storey`), `${at}.Storey`, ["storey"]);
+    return { Storey: { storey: bimModelArtifactGuardString(host["storey"], `${at}.Storey.storey`) } };
+  }
+  bimModelArtifactGuardClosed(row, at, ["View"]);
+  const host = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(row["View"], `${at}.View`), `${at}.View`, ["view"]);
+  return { View: { view: bimModelArtifactGuardString(host["view"], `${at}.View.view`) } };
 }
 
 export function parseAnnotationAnchor(value: unknown, at = "$"): AnnotationAnchor {
@@ -1304,9 +1321,9 @@ export function parseDetailLevel(value: unknown, at = "$"): DetailLevel {
 }
 
 export function parseDimension(value: unknown, at = "$"): Dimension {
-  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["storey", "anchors", "angle", "offset", "style", "lock", "name"]);
+  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["on", "anchors", "angle", "offset", "style", "lock", "name"]);
   return {
-    storey: bimModelArtifactGuardString(row["storey"], `${at}.storey`),
+    on: parseAnnotationHost(row["on"], `${at}.on`),
     anchors: bimModelArtifactGuardArray(row["anchors"], `${at}.anchors`).map((item, index) => parseAnnotationAnchor(item, `${at}.anchors[${index}]`)),
     angle: bimModelArtifactGuardNumber(row["angle"], `${at}.angle`),
     offset: bimModelArtifactGuardNumber(row["offset"], `${at}.offset`),
@@ -1347,6 +1364,14 @@ export function parseElementMembership(value: unknown, at = "$"): ElementMembers
   const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["target"]);
   return {
     target: bimModelArtifactGuardString(row["target"], `${at}.target`),
+  };
+}
+
+export function parseGroup(value: unknown, at = "$"): Group {
+  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["name", "members"]);
+  return {
+    name: bimModelArtifactGuardString(row["name"], `${at}.name`),
+    members: bimModelArtifactGuardArray(row["members"], `${at}.members`).map((item, index) => bimModelArtifactGuardString(item, `${at}.members[${index}]`)),
   };
 }
 
@@ -1495,9 +1520,9 @@ export function parseLayerFunction(value: unknown, at = "$"): LayerFunction {
 }
 
 export function parseLeader(value: unknown, at = "$"): Leader {
-  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["storey", "anchor", "offset", "text", "style"]);
+  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["on", "anchor", "offset", "text", "style"]);
   return {
-    storey: bimModelArtifactGuardString(row["storey"], `${at}.storey`),
+    on: parseAnnotationHost(row["on"], `${at}.on`),
     anchor: parseAnnotationAnchor(row["anchor"], `${at}.anchor`),
     offset: parsePoint2(row["offset"], `${at}.offset`),
     text: bimModelArtifactGuardString(row["text"], `${at}.text`),
@@ -1567,7 +1592,7 @@ export function parseMepSystem(value: unknown, at = "$"): MepSystem {
 }
 
 export function parseModelArtifact(value: unknown, at = "$"): ModelArtifact {
-  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["schema", "project", "materials", "wall_types", "slab_types", "roof_types", "column_types", "beam_types", "window_types", "door_types", "curtain_wall_types", "sites", "buildings", "storeys", "grids", "walls", "curtain_walls", "curtain_panel_overrides", "columns", "beams", "slabs", "roofs", "openings", "stairs", "railings", "ramps", "spaces", "ceiling_types", "ceilings", "zones", "area_schemes", "space_conditions", "views", "sheets", "viewports", "sheet_revisions", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "families", "family_parameters", "family_solids", "components", "component_overrides", "mep_elements", "clash_sets", "rules", "issues", "issue_comments", "wall_sweeps", "schedules", "property_templates", "classification_systems", "properties", "classifications", "option_groups", "design_options", "worksets", "element_options", "element_worksets", "supports", "load_cases", "loads"]);
+  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["schema", "project", "materials", "wall_types", "slab_types", "roof_types", "column_types", "beam_types", "window_types", "door_types", "curtain_wall_types", "sites", "buildings", "storeys", "grids", "walls", "curtain_walls", "curtain_panel_overrides", "columns", "beams", "slabs", "roofs", "openings", "stairs", "railings", "ramps", "spaces", "ceiling_types", "ceilings", "zones", "area_schemes", "space_conditions", "views", "sheets", "viewports", "sheet_revisions", "dimensions", "tags", "text_notes", "leaders", "annotation_styles", "families", "family_parameters", "family_solids", "components", "component_overrides", "mep_elements", "clash_sets", "rules", "issues", "issue_comments", "wall_sweeps", "schedules", "property_templates", "classification_systems", "properties", "classifications", "option_groups", "design_options", "worksets", "element_options", "element_worksets", "groups", "supports", "load_cases", "loads"]);
   return {
     schema: bimModelArtifactGuardString(row["schema"], `${at}.schema`),
     project: parseProject(row["project"], `${at}.project`),
@@ -1631,6 +1656,7 @@ export function parseModelArtifact(value: unknown, at = "$"): ModelArtifact {
     worksets: row["worksets"] === undefined ? undefined : Object.fromEntries(Object.entries(bimModelArtifactGuardObject(row["worksets"], `${at}.worksets`)).map(([key0, value0]) => [key0, parseWorkset(value0, `${at}.worksets.${key0}`)])),
     element_options: row["element_options"] === undefined ? undefined : Object.fromEntries(Object.entries(bimModelArtifactGuardObject(row["element_options"], `${at}.element_options`)).map(([key0, value0]) => [key0, parseElementMembership(value0, `${at}.element_options.${key0}`)])),
     element_worksets: row["element_worksets"] === undefined ? undefined : Object.fromEntries(Object.entries(bimModelArtifactGuardObject(row["element_worksets"], `${at}.element_worksets`)).map(([key0, value0]) => [key0, parseElementMembership(value0, `${at}.element_worksets.${key0}`)])),
+    groups: row["groups"] === undefined ? undefined : Object.fromEntries(Object.entries(bimModelArtifactGuardObject(row["groups"], `${at}.groups`)).map(([key0, value0]) => [key0, parseGroup(value0, `${at}.groups.${key0}`)])),
     supports: row["supports"] === undefined ? undefined : Object.fromEntries(Object.entries(bimModelArtifactGuardObject(row["supports"], `${at}.supports`)).map(([key0, value0]) => [key0, parseStructuralSupport(value0, `${at}.supports.${key0}`)])),
     load_cases: row["load_cases"] === undefined ? undefined : Object.fromEntries(Object.entries(bimModelArtifactGuardObject(row["load_cases"], `${at}.load_cases`)).map(([key0, value0]) => [key0, parseLoadCase(value0, `${at}.load_cases.${key0}`)])),
     loads: row["loads"] === undefined ? undefined : Object.fromEntries(Object.entries(bimModelArtifactGuardObject(row["loads"], `${at}.loads`)).map(([key0, value0]) => [key0, parseStructuralLoad(value0, `${at}.loads.${key0}`)])),
@@ -2157,9 +2183,9 @@ export function parseSwing(value: unknown, at = "$"): Swing {
 }
 
 export function parseTag(value: unknown, at = "$"): Tag {
-  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["storey", "element", "category", "offset", "style"]);
+  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["on", "element", "category", "offset", "style"]);
   return {
-    storey: bimModelArtifactGuardString(row["storey"], `${at}.storey`),
+    on: parseAnnotationHost(row["on"], `${at}.on`),
     element: bimModelArtifactGuardString(row["element"], `${at}.element`),
     category: parseTagCategory(row["category"], `${at}.category`),
     offset: parsePoint2(row["offset"], `${at}.offset`),
@@ -2180,9 +2206,9 @@ export function parseTerminator(value: unknown, at = "$"): Terminator {
 }
 
 export function parseTextNote(value: unknown, at = "$"): TextNote {
-  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["storey", "position", "text", "rotation", "style"]);
+  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["on", "position", "text", "rotation", "style"]);
   return {
-    storey: bimModelArtifactGuardString(row["storey"], `${at}.storey`),
+    on: parseAnnotationHost(row["on"], `${at}.on`),
     position: parsePoint2(row["position"], `${at}.position`),
     text: bimModelArtifactGuardString(row["text"], `${at}.text`),
     rotation: bimModelArtifactGuardNumber(row["rotation"], `${at}.rotation`),
@@ -2207,10 +2233,11 @@ export function parseVertex(value: unknown, at = "$"): Vertex {
 }
 
 export function parseView(value: unknown, at = "$"): View {
-  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["building", "name", "kind", "storey", "plane", "camera", "cut_height", "depth", "crop", "hidden", "phase", "scale", "detail"]);
+  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["building", "name", "detail_of", "kind", "storey", "plane", "camera", "cut_height", "depth", "crop", "hidden", "phase", "scale", "detail"]);
   return {
     building: bimModelArtifactGuardString(row["building"], `${at}.building`),
     name: bimModelArtifactGuardString(row["name"], `${at}.name`),
+    detail_of: row["detail_of"] === undefined ? undefined : bimModelArtifactGuardString(row["detail_of"], `${at}.detail_of`),
     kind: parseViewKind(row["kind"], `${at}.kind`),
     storey: row["storey"] === undefined ? undefined : bimModelArtifactGuardString(row["storey"], `${at}.storey`),
     plane: row["plane"] === undefined ? undefined : parseViewPlane(row["plane"], `${at}.plane`),
@@ -2237,7 +2264,7 @@ export function parseViewCamera(value: unknown, at = "$"): ViewCamera {
 }
 
 export function parseViewCategory(value: unknown, at = "$"): ViewCategory {
-  return bimModelArtifactGuardMember(value, `${at}`, ["Walls", "CurtainWalls", "Columns", "Beams", "Slabs", "Roofs", "Openings", "Stairs", "Railings", "Spaces", "Grids"] as const);
+  return bimModelArtifactGuardMember(value, `${at}`, ["Walls", "CurtainWalls", "Columns", "Beams", "Slabs", "Roofs", "Openings", "Stairs", "Railings", "Spaces", "Grids", "Markers"] as const);
 }
 
 export function parseViewCrop(value: unknown, at = "$"): ViewCrop {

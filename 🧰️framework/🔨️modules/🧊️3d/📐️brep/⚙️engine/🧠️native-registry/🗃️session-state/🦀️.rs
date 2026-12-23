@@ -44,6 +44,27 @@ impl Default for BrepRegistry {
     }
 }
 
+/// 🧵️ The edges of `body` that bound no face, chained into wires: a wire runs on while the next edge starts where the
+/// one before ends, and is closed when it returns to its first vertex.
+fn free_wires(body: &Body) -> Vec<Wire> {
+    let bounding: std::collections::HashSet<_> = body.coedges.iter().map(|(_, coedge)| coedge.edge).collect();
+    let mut wires: Vec<Wire> = Vec::new();
+    for (id, edge) in body.edges.iter().filter(|(id, _)| !bounding.contains(id)) {
+        match wires.last_mut() {
+            Some(wire) if !wire.closed && wire.vertices.last() == Some(&edge.v0) => {
+                wire.members.push((id, true));
+                wire.closed = wire.vertices.first() == Some(&edge.v1);
+                if !wire.closed {
+                    wire.vertices.push(edge.v1);
+                }
+            }
+            _ if edge.v0 == edge.v1 => wires.push(Wire { members: vec![(id, true)], vertices: vec![edge.v0], closed: true }),
+            _ => wires.push(Wire { members: vec![(id, true)], vertices: vec![edge.v0, edge.v1], closed: false }),
+        }
+    }
+    wires
+}
+
 impl BrepRegistry {
     /// 📸️ Read-only mathematical topology for an owner-supplied format codec.
     pub fn representation(&self) -> &Body { &self.body }
@@ -54,9 +75,18 @@ impl BrepRegistry {
         let solids = imported.solids.ids().collect::<Vec<_>>();
         let owned_shells: std::collections::HashSet<_> = imported.solids.iter().flat_map(|(_, solid)| std::iter::once(solid.outer).chain(solid.inners.iter().copied())).collect();
         let shells = imported.shells.ids().filter(|id| !owned_shells.contains(id)).collect::<Vec<_>>();
+        let shelled: std::collections::HashSet<_> = imported.shells.iter().flat_map(|(_, shell)| shell.faces.iter().copied()).collect();
+        let faces = imported.faces.ids().filter(|id| !shelled.contains(id)).collect::<Vec<_>>();
+        let wires = free_wires(&imported);
         let map = self.body.merge(&imported);
         let mut roots = solids.into_iter().map(|id| self.register_solid(map.solids[&id])).collect::<Vec<_>>();
         roots.extend(shells.into_iter().map(|id| self.register_shell(map.shells[&id])));
+        roots.extend(faces.into_iter().map(|id| self.register_face(map.faces[&id])));
+        for wire in wires {
+            let members = wire.members.iter().map(|(edge, forward)| (map.edges[edge], *forward)).collect();
+            let vertices = wire.vertices.iter().map(|vertex| map.vertices[vertex]).collect();
+            roots.push(self.register_wire(Wire { members, vertices, closed: wire.closed }));
+        }
         roots
     }
 

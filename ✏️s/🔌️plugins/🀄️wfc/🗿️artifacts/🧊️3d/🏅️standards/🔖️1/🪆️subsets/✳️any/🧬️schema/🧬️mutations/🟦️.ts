@@ -14,6 +14,10 @@ export interface DisconnectSlots { id: string; }
 export interface PinSlot { id: string; tileId: string; }
 export interface UnpinSlot { id: string; }
 export interface RestrictSlot { id: string; tileIds: string[]; }
+export interface SetSlotPins { layout: string; pins: string; }
+export interface SetSlotRestrictions { layout: string; tileSets: string; slots: string; }
+export interface Wfc3dContent { seed: number; solver: Wfc3dSolver; slots: Slot3d[]; edges: SlotEdge[]; tiles: Tile[]; rules: GraphRule[]; }
+export interface ReplaceContent { content: Wfc3dContent; }
 export interface CreateTile { index: number; tile: Tile; }
 export interface DeleteTile { id: string; }
 export interface ChangeTileWeight { id: string; weight: number; }
@@ -51,7 +55,10 @@ export type Wfc3dMutation =
   | { ChangeRule: ChangeRule }
   | { ChangeEdge: ChangeEdge }
   | { ChangeSolver: ChangeSolver }
-  | { RestrictSlot: RestrictSlot };
+  | { RestrictSlot: RestrictSlot }
+  | { SetSlotPins: SetSlotPins }
+  | { SetSlotRestrictions: SetSlotRestrictions }
+  | { ReplaceContent: ReplaceContent };
 
 /** 🏷️ The kebab-case spelling of every variant, in the Rust enum's declaration order. */
 export const WFC3D_MUTATION_KINDS = [
@@ -77,6 +84,9 @@ export const WFC3D_MUTATION_KINDS = [
   "change-edge",
   "change-solver",
   "restrict-slot",
+  "set-slot-pins",
+  "set-slot-restrictions",
+  "replace-content",
 ] as const;
 
 /** 🧾️ The payload record of one object row: refuses a non-object, a missing key or any key outside `keys`. */

@@ -211,9 +211,33 @@
           0,
           "-9223372036854775808",
           "finite"
+        ],
+        [
+          "canvas/x",
+          -3,
+          "13837309855095848960",
+          "finite"
+        ],
+        [
+          "canvas/y",
+          7,
+          "4619567317775286272",
+          "finite"
+        ],
+        [
+          "guide/0/position",
+          12.5,
+          "4623226492472524800",
+          "finite"
+        ],
+        [
+          "guide/1/position",
+          -8,
+          "13844065254536904704",
+          "finite"
         ]
       ],
-      "count": 31
+      "count": 35
     },
     "raster_scalar32": {
       "columns": [
@@ -288,6 +312,7 @@
         "name",
         "visible",
         "locked",
+        "clipping",
         "opacity",
         "blend_mode"
       ],
@@ -302,6 +327,7 @@
           "literal name\u0000",
           0,
           1,
+          1,
           "layer/0/opacity",
           "luminosity"
         ],
@@ -314,6 +340,7 @@
           "",
           "literal name\u0000",
           0,
+          1,
           1,
           "layer/1/opacity",
           "luminosity"
@@ -328,6 +355,7 @@
           "literal name\u0000",
           0,
           1,
+          1,
           "layer/1/0/opacity",
           "luminosity"
         ],
@@ -340,6 +368,7 @@
           "",
           "literal name\u0000",
           0,
+          1,
           1,
           "layer/2/opacity",
           "luminosity"
@@ -730,6 +759,51 @@
         ]
       ],
       "count": 3
+    },
+    "raster_canvas": {
+      "columns": [
+        "id",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "rows": [
+        [
+          "document",
+          "canvas/x",
+          "canvas/y",
+          "640",
+          "480"
+        ]
+      ],
+      "count": 1
+    },
+    "raster_guide": {
+      "columns": [
+        "id",
+        "document",
+        "ordinal",
+        "axis",
+        "position"
+      ],
+      "rows": [
+        [
+          "guide/0",
+          "document",
+          0,
+          "vertical",
+          "guide/0/position"
+        ],
+        [
+          "guide/1",
+          "document",
+          1,
+          "horizontal",
+          "guide/1/position"
+        ]
+      ],
+      "count": 2
     }
   },
   "metadata": {

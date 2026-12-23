@@ -1,8 +1,8 @@
 /** 🧭️ Which model definition owns a typology, action, interaction, attribute or property, which actions a definition makes available, and its objects. */
 import { ephemeralMap } from "@semio-tech/framework";
 import { type InteractionSpec, isCallableOnlyInteraction, parseInteractionSpec, compileInteraction, parseActionSpec } from "../🎰️interaction-spec/🟦️.ts";
-import { modelDefinitionAssetModules, typologyOwnerByIdCache, actionOwnerByIdCache, interactionOwnerByIdCache, attributeOwnerByIdCache, propertyOwnerByIdCache, modelDefinitionInteractionCatalog, defaultModelDefinitionId, kernelTypologyIds, modelDefinitionIdFromAssetPath } from "../📥️definition-catalog/🟦️.ts";
-import { type TypologySpec, parseTypologySpec, shippedTypologyCatalog, typologyConstructKitByInteraction, type AttributeDefinitionSpec, parseAttributeDefinitionSpec, type PropertyDefinitionSpec, parsePropertyDefinitionSpec, shippedAttributeDefinitionCatalog, shippedPropertyDefinitionCatalog, loadPropertyDefinition } from "../🎨️typology/🟦️.ts";
+import { modelDefinitionAssetModules, typologyOwnerByIdCache, actionOwnerByIdCache, interactionOwnerByIdCache, attributeOwnerByIdCache, propertyOwnerByIdCache, modelDefinitionInteractionCatalog, defaultModelDefinitionId, kernelTypologyIds, modelDefinitionIdFromAssetPath, presentedModelDefinitionIds } from "../📥️definition-catalog/🟦️.ts";
+import { type TypologySpec, parseTypologySpec, shippedTypologyCatalog, type AttributeDefinitionSpec, parseAttributeDefinitionSpec, type PropertyDefinitionSpec, parsePropertyDefinitionSpec, shippedAttributeDefinitionCatalog, shippedPropertyDefinitionCatalog, loadPropertyDefinition } from "../🎨️typology/🟦️.ts";
 import { Model } from "../🧊️model/🟦️.ts";
 import { loadTransformation } from "../🔄️transformation-spec/🟦️.ts";
 import type { ModelEntityKind, SpatialObjectRecord } from "../🟦️.ts";
@@ -82,7 +82,11 @@ export function validateAttributeValue(defn: AttributeDefinitionSpec, value: unk
     if (Array.isArray(options) && options.length > 0) return options.includes(value);
     return true;
   }
-  if (kind === "number") return typeof value === "number" && Number.isFinite(value);
+  if (kind === "number") {
+    if (typeof value !== "number" || !Number.isFinite(value) || (row.integer === true && !Number.isInteger(value))) return false;
+    return !(typeof row.minimum === "number" && value < row.minimum) && !(typeof row.maximum === "number" && value > row.maximum);
+  }
+  if (kind === "vector") return Array.isArray(value) && value.length === row.length && value.every((entry) => Number.isFinite(entry));
   if (kind === "boolean") return typeof value === "boolean";
   if (kind === "record") {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -107,10 +111,11 @@ function typologyOwnerById(): ReadonlyMap<string, string> {
   return map;
 }
 
-/** 🧭️ Typologies owned by a model-definition folder manifest. */
+/** 🧭️ Typologies a model definition offers: its own and those of every definition it presents. */
 export function listTypologiesForModelDefinition(modelDefinitionId: string): readonly TypologySpec[] {
   const owners = typologyOwnerById();
-  return shippedTypologyCatalog().filter((row) => owners.get(row.id) === modelDefinitionId);
+  const offered = new Set(presentedModelDefinitionIds(modelDefinitionId));
+  return shippedTypologyCatalog().filter((row) => offered.has(owners.get(row.id) ?? ""));
 }
 
 function actionOwnerById(): ReadonlyMap<string, string> {
@@ -194,8 +199,9 @@ export function modelDefinitionIdForInteraction(interactionId: string): string |
 /** 🧭️ Interactions shipped for a model definition (folder assets + typology references). */
 export function listSpatialInteractionsForModelDefinition(modelDefinitionId: string, options?: { readonly includeCallable?: boolean }): readonly SpatialInteraction[] {
   const ids = new Set<string>();
+  const offered = new Set(presentedModelDefinitionIds(modelDefinitionId));
   for (const [id, owner] of interactionOwnerById()) {
-    if (owner === modelDefinitionId) ids.add(id);
+    if (offered.has(owner)) ids.add(id);
   }
   for (const typology of listTypologiesForModelDefinition(modelDefinitionId)) {
     for (const interactionId of typology.interactions) ids.add(interactionId);
@@ -278,14 +284,7 @@ export function interactionIdsReferencedByInteractionSpec(spec: InteractionSpec)
 export function actionIdsReferencedByInteractionSpec(spec: InteractionSpec): readonly string[] {
   const ids = new Set<string>();
   if (spec.commit.operation.kind === "action") {
-    const kit = typologyConstructKitByInteraction().get(spec.id);
-    if (kit) {
-      ids.add(kit.constructFrom2PointsAndHeight);
-      ids.add(kit.constructFromCurveAndHeight);
-      ids.add(kit.constructFromSurface);
-    } else {
-      ids.add(spec.commit.operation.action);
-    }
+    ids.add(spec.commit.operation.action);
   }
   for (const st of spec.machine.states) {
     for (const h of st.on ?? []) {
@@ -308,13 +307,14 @@ export function actionIdsReferencedByInteractionSpec(spec: InteractionSpec): rea
 /** 🧭️ Action ids declared on typologies, action assets, or owned interactions. */
 export function listActionsForModelDefinition(modelDefinitionId: string): readonly string[] {
   const ids = new Set<string>();
+  const offered = presentedModelDefinitionIds(modelDefinitionId);
   for (const typology of listTypologiesForModelDefinition(modelDefinitionId)) {
     for (const actionId of typology.actions) {
-      if (actionOwnedByModelDefinition(actionId, modelDefinitionId)) ids.add(actionId);
+      if (offered.some((id) => actionOwnedByModelDefinition(actionId, id))) ids.add(actionId);
     }
   }
   for (const [path, raw] of Object.entries(modelDefinitionAssetModules.current.actions)) {
-    if (modelDefinitionIdFromAssetPath(path) !== modelDefinitionId) continue;
+    if (!offered.includes(modelDefinitionIdFromAssetPath(path) ?? "")) continue;
     const spec = parseActionSpec(raw);
     if (spec) ids.add(spec.id);
   }
@@ -333,7 +333,8 @@ export function actionAvailableInModelDefinition(actionId: string, modelDefiniti
   if (actionId.startsWith("command.")) return true;
   const transformation = loadTransformation(actionId);
   if (transformation) {
-    return transformation.source.modelDefinition === modelDefinitionId || transformation.target.modelDefinition === modelDefinitionId;
+    const offered = presentedModelDefinitionIds(modelDefinitionId);
+    return offered.includes(transformation.source.modelDefinition) || offered.includes(transformation.target.modelDefinition);
   }
   return listActionsForModelDefinition(modelDefinitionId).includes(actionId);
 }
@@ -347,9 +348,10 @@ export function listModelObjectsForModelDefinition(model: Model, modelDefinition
       if (typeof typologyId === "string" && typologyId.length > 0) typologyIds.add(typologyId);
     }
   }
+  const offered = presentedModelDefinitionIds(modelDefinitionId);
   return Object.values(model.objects).filter((row) => {
     if (typologyIds.has(row.typology)) return true;
-    return modelDefinitionIdForTypology(row.typology) === modelDefinitionId;
+    return offered.includes(modelDefinitionIdForTypology(row.typology) ?? "");
   });
 }
 

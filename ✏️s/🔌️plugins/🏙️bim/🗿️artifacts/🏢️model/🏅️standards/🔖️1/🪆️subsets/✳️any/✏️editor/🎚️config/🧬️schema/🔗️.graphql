@@ -2,6 +2,14 @@
 # @see 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
 type BimConfig {
   toolOptions: [ToolOption!]! @state(class: CONFIG)
+  enteredGroup: String! @state(class: CONFIG)
+  concealing: [WindowConcealment!]! @state(class: CONFIG)
+}
+
+type WindowConcealment {
+  window: String! @state(class: CONFIG)
+  hidden: [String!]! @state(class: CONFIG)
+  isolated: [String!]! @state(class: CONFIG)
 }
 
 type ToolOption {

@@ -20,24 +20,16 @@ impl<'ctx> ActionsCtx<'ctx> {
     #[cfg(target_arch = "wasm32")]
     pub async fn drain_gesture_bound_work(&mut self) {
         if std::mem::take(&mut self.prefs.pending_theme_import) {
-            self.run_theme_import_request().await;
+            self.submit_theme_import_request();
         }
         if let Some(import) = self.prefs.pending_icon_import.take() {
             if import.action == semio_ui_declaration::ui::UiInputNode::PICK_FILE_ACTION {
-                self.run_input_file_request(import).await;
+                self.submit_input_file_request(import);
             } else {
-                self.run_icon_import_request(import).await;
+                self.submit_icon_import_request(import);
             }
         }
-        for _ in 0..SHELL_DEFERRED_CHAIN_ROUNDS {
-            let file_opens = std::mem::take(&mut self.opening.pending_file_opens);
-            if file_opens.is_empty() {
-                break;
-            }
-            for request in file_opens {
-                self.opening.run_file_open_request(request, &self.docs, self.chrome, self.prefs.active_locale()).await;
-            }
-        }
+        self.opening.submit_pending_file_opens(&mut self.settle);
     }
 
     #[cfg(not(target_arch = "wasm32"))]

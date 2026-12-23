@@ -25,8 +25,8 @@ pub fn decode_hlc(bytes: &[u8], pos: &mut usize) -> Result<semio_framework_repli
 
 /// 🎯️ `mutation_id str | document_id str | actor str | dependencies vec<str> |
 /// observed (0 | 1 str) | target vec<str> | diff.schema str | diff.payload bytes | inverse.schema str |
-/// inverse.payload bytes | hlc | trailing flags varint (bit 0 transaction, bit 1 verb, bit 2 line) |
-/// [transaction id str tool str] | [verb str] | [line str]` — an envelope with none of them keeps the single `0` flag byte.
+/// inverse.payload bytes | hlc | trailing flags varint (bit 0 transaction, bit 1 verb, bit 2 line, bit 3 references) |
+/// [transaction id str tool str] | [verb str] | [line str] | [references str]` — an envelope with none of them keeps the single `0` flag byte.
 pub fn encode_envelope(envelope: &MutationEnvelope, out: &mut Vec<u8>) {
     semio_framework_replication_wire_core::write_str(out, &envelope.mutation_id.0);
     semio_framework_replication_wire_core::write_str(out, &envelope.document_id.0);
@@ -51,7 +51,7 @@ pub fn encode_envelope(envelope: &MutationEnvelope, out: &mut Vec<u8>) {
     semio_framework_replication_wire_core::write_str(out, &envelope.inverse.schema.0);
     semio_framework_replication_wire_core::write_bytes(out, &envelope.inverse.payload);
     encode_hlc(out, &envelope.timestamp);
-    semio_framework_replication_wire_core::write_varint_u64(out, u64::from(envelope.transaction.is_some()) | u64::from(envelope.verb.is_some()) << 1 | u64::from(envelope.line.is_some()) << 2);
+    semio_framework_replication_wire_core::write_varint_u64(out, u64::from(envelope.transaction.is_some()) | u64::from(envelope.verb.is_some()) << 1 | u64::from(envelope.line.is_some()) << 2 | u64::from(envelope.references.is_some()) << 3);
     if let Some(transaction) = &envelope.transaction {
         semio_framework_replication_wire_core::write_str(out, &transaction.id);
         semio_framework_replication_wire_core::write_str(out, &transaction.tool);
@@ -61,6 +61,9 @@ pub fn encode_envelope(envelope: &MutationEnvelope, out: &mut Vec<u8>) {
     }
     if let Some(line) = &envelope.line {
         semio_framework_replication_wire_core::write_str(out, line);
+    }
+    if let Some(references) = &envelope.references {
+        semio_framework_replication_wire_core::write_str(out, references);
     }
 }
 
@@ -90,13 +93,17 @@ pub fn decode_envelope(bytes: &[u8], pos: &mut usize) -> Result<MutationEnvelope
     let inverse_payload = semio_framework_replication_wire_core::read_bytes(bytes, pos)?;
     let timestamp = decode_hlc(bytes, pos)?;
     let flags = semio_framework_replication_wire_core::read_varint_u64(bytes, pos)?;
-    if flags > 0b111 {
+    if flags > 0b1111 {
         return Err(semio_framework_replication_error::ProtocolError::Malformed { what: "mutation envelope", offset: *pos as u64, detail: format!("trailing flags {flags}") });
     }
     let transaction = if flags & 0b01 != 0 { Some(semio_framework_replication_edit::TransactionRef { id: semio_framework_replication_wire_core::read_str(bytes, pos)?, tool: semio_framework_replication_wire_core::read_str(bytes, pos)? }) } else { None };
     let verb = if flags & 0b10 != 0 { Some(semio_framework_replication_wire_core::read_str(bytes, pos)?) } else { None };
     let line = if flags & 0b100 != 0 { Some(semio_framework_replication_wire_core::read_str(bytes, pos)?) } else { None };
-    Ok(MutationEnvelope { mutation_id, document_id, actor, dependencies, observed, target, diff: ArtifactDiff { schema: diff_schema, payload:crate::CausalPayload::try_from_slice(&diff_payload).map_err(|_|semio_framework_replication_error::ProtocolError::LimitExceeded("causal diff payload"))? }, inverse: InverseMutation { schema: inverse_schema, payload:crate::CausalPayload::try_from_slice(&inverse_payload).map_err(|_|semio_framework_replication_error::ProtocolError::LimitExceeded("causal inverse payload"))? }, timestamp, transaction, verb, line })
+    let references = if flags & 0b1000 != 0 { Some(semio_framework_replication_wire_core::read_str(bytes, pos)?) } else { None };
+    if references.as_deref().is_some_and(|line| semio_framework_replication_mutation::ImageReference::parse(line).is_none()) {
+        return Err(semio_framework_replication_error::ProtocolError::Malformed { what: "mutation envelope", offset: *pos as u64, detail: "image references are not canonical".to_string() });
+    }
+    Ok(MutationEnvelope { mutation_id, document_id, actor, dependencies, observed, target, diff: ArtifactDiff { schema: diff_schema, payload:crate::CausalPayload::try_from_slice(&diff_payload).map_err(|_|semio_framework_replication_error::ProtocolError::LimitExceeded("causal diff payload"))? }, inverse: InverseMutation { schema: inverse_schema, payload:crate::CausalPayload::try_from_slice(&inverse_payload).map_err(|_|semio_framework_replication_error::ProtocolError::LimitExceeded("causal inverse payload"))? }, timestamp, transaction, verb, line, references })
 }
 
 /// 📄️ `document_id str | head_edit_ordinal varint | head_edit_id str | last_commit_seq
@@ -136,13 +143,19 @@ pub mod atomic_group;
 #[path = "🏪️atomic-hub.rs"]
 pub mod atomic_hub;
 
-pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES: usize = 262_144;
+/// 📦️ The most bytes of one document-backbone batch, hence of one committed edit: a sender never splits an edit, so the hub
+/// accepts or refuses all of its operations together.
+pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES: usize = 1_048_576;
+/// ✂️ The bytes a sender fills a batch of several edits up to; one edit larger than this travels in a batch of its own.
+pub const DOCUMENT_BACKBONE_CUT_BYTES: usize = 262_144;
 pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES: usize = 8_192;
 pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES: usize = 8_192;
 pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS: usize = 8_192;
 pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES: usize = 256;
 pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES: usize = 256;
-pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES: usize = 262_144;
+pub const DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES: usize = DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES;
+/// 📏️ The most diff and inverse payload bytes one operation of a batch carries together.
+pub const DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES: usize = 262_144;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DocumentBackboneBatchLimitsV1 {
@@ -317,7 +330,7 @@ fn decode_document_backbone_envelopes_bounded(
             target.push(read_document_backbone_text(bytes, &mut position, limits.maximum_identifier_bytes, "identifier-bytes")?);
         }
         let diff_schema = semio_framework_replication_ids::SchemaId(read_document_backbone_text(bytes, &mut position, limits.maximum_schema_bytes, "schema-bytes")?);
-        let operation_limit = DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES.min(limits.maximum_payload_bytes.saturating_sub(total_payload_bytes));
+        let operation_limit = DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES.min(limits.maximum_payload_bytes.saturating_sub(total_payload_bytes));
         let diff_payload = read_document_backbone_payload(bytes, &mut position, operation_limit)?;
         total_payload_bytes += diff_payload.len();
         let inverse_schema = semio_framework_replication_ids::SchemaId(read_document_backbone_text(bytes, &mut position, limits.maximum_schema_bytes, "schema-bytes")?);
@@ -326,7 +339,7 @@ fn decode_document_backbone_envelopes_bounded(
         let timestamp = semio_framework_replication_ids::HybridLogicalTimestamp { actor: read_document_backbone_u64(bytes, &mut position)?, physical_ms: read_document_backbone_u64(bytes, &mut position)?, logical: read_document_backbone_u64(bytes, &mut position)? };
         let flags_at = position;
         let flags = read_document_backbone_u64(bytes, &mut position)?;
-        if flags > 0b111 {
+        if flags > 0b1111 {
             return Err(document_backbone_batch_malformed(flags_at, "trailing-flags"));
         }
         let transaction = if flags & 0b01 != 0 {
@@ -339,7 +352,12 @@ fn decode_document_backbone_envelopes_bounded(
         };
         let verb = if flags & 0b10 != 0 { Some(read_document_backbone_text(bytes, &mut position, limits.maximum_identifier_bytes, "identifier-bytes")?) } else { None };
         let line = if flags & 0b100 != 0 { Some(read_document_backbone_text(bytes, &mut position, limits.maximum_identifier_bytes, "identifier-bytes")?) } else { None };
-        envelopes.push(MutationEnvelope { mutation_id, document_id, actor, dependencies, observed, target, diff: ArtifactDiff { schema: diff_schema, payload:diff_payload }, inverse: InverseMutation { schema: inverse_schema, payload:inverse_payload }, timestamp, transaction, verb, line });
+        let references_at = position;
+        let references = if flags & 0b1000 != 0 { Some(read_document_backbone_text(bytes, &mut position, semio_framework_replication_mutation::ENVELOPE_REFERENCES_MAXIMUM_BYTES, "reference-bytes")?) } else { None };
+        if references.as_deref().is_some_and(|line| semio_framework_replication_mutation::ImageReference::parse(line).is_none()) {
+            return Err(document_backbone_batch_malformed(references_at, "references"));
+        }
+        envelopes.push(MutationEnvelope { mutation_id, document_id, actor, dependencies, observed, target, diff: ArtifactDiff { schema: diff_schema, payload:diff_payload }, inverse: InverseMutation { schema: inverse_schema, payload:inverse_payload }, timestamp, transaction, verb, line, references });
     }
     if position != bytes.byte_len() {
         return Err(document_backbone_batch_malformed(position, "trailing-bytes"));

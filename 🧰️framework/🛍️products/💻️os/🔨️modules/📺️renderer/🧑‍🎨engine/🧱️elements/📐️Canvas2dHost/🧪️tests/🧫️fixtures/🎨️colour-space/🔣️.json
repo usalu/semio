@@ -1,0 +1,10 @@
+{
+  "description": "Opaque document colours as a web canvas shows them, shared with the native canvas. Channels are sRGB bytes; gradients mix and blend modes apply in sRGB.",
+  "tolerance": 2,
+  "cases": [
+    { "name": "a solid fill keeps its channels", "stops": [{ "offset": 0, "color": [200, 100, 50] }], "probes": [{ "offset": 0.5, "rgb": [200, 100, 50] }] },
+    { "name": "a two stop gradient mixes its stops in sRGB", "stops": [{ "offset": 0, "color": [200, 100, 50] }, { "offset": 1, "color": [50, 100, 200] }], "probes": [{ "offset": 0.25, "rgb": [162, 100, 88] }, { "offset": 0.5, "rgb": [125, 100, 125] }, { "offset": 0.75, "rgb": [87, 100, 163] }] },
+    { "name": "multiply darkens its backdrop in sRGB", "blend": "multiply", "backdrop": [200, 100, 50], "stops": [{ "offset": 0, "color": [128, 255, 128] }], "probes": [{ "offset": 0.5, "rgb": [100, 100, 25] }] },
+    { "name": "screen lightens its backdrop in sRGB", "blend": "screen", "backdrop": [200, 100, 50], "stops": [{ "offset": 0, "color": [128, 0, 128] }], "probes": [{ "offset": 0.5, "rgb": [228, 100, 153] }] }
+  ]
+}

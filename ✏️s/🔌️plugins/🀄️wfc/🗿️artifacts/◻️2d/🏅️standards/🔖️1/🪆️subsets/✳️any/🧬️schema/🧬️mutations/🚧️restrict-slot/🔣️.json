@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚧️restrict-slot",
+  "semanticKind": "restrict-slot",
+  "displayName": "Restrict Slot",
+  "emoji": "🚧",
+  "aggregateVariant": "RestrictSlot",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "restrict-slot",
+  "binaryTag": null,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

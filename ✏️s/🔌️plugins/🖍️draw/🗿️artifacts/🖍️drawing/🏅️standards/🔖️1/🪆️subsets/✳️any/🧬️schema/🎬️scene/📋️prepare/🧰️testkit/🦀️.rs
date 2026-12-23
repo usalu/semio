@@ -161,8 +161,8 @@ pub fn scene_nodes_of_plan(plan:&crate::preparation::DocumentScenePlan)->Vec<sem
   let mut out=DrawingSceneNode{id:node.id.clone(),groups:node.groups.clone(),transform:node.transform,segments:Default::default(),fill:None,stroke:None,opacity:node.opacity,blend_mode:node.blend_mode.clone().into(),visible:node.visible,fill_rule:None,text:None,image:None};
   match &node.content{
    C::Path{segments,fill_rule,fill,stroke}=>{out.segments=segments.clone().into();out.fill=fill.clone();out.stroke=stroke.clone();out.fill_rule=Some(rule(fill_rule).into());},
-   C::Glyphs{content,x,y,size,font_family,fill,stroke,..}=>{out.transform=semio_s_artifact_draw_drawing_geometry::multiply(node.transform,[1.0,0.0,0.0,1.0,*x,*y]);out.fill=fill.clone();out.stroke=stroke.clone();out.text=Some(DrawingSceneText{content:content.clone().into(),size:*size,font_family:*font_family});},
-   C::Image{asset,width,height}=>{out.image=Some(DrawingSceneImage{asset_id:asset.clone().into(),width:*width,height:*height});},
+   C::Glyphs{content,x,y,size,font_family,typography,fill,stroke,..}=>{out.transform=semio_s_artifact_draw_drawing_geometry::multiply(node.transform,[1.0,0.0,0.0,1.0,*x,*y]);out.fill=fill.clone();out.stroke=stroke.clone();out.text=Some(DrawingSceneText{content:content.clone().into(),size:*size,font_family:*font_family,typography:*typography});},
+   C::Image{asset,width,height,..}=>{out.image=Some(DrawingSceneImage{asset_id:asset.clone().into(),width:*width,height:*height});},
    _=>return None,
   }
   Some(out)

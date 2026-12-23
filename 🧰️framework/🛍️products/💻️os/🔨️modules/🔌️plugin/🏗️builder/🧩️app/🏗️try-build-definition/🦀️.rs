@@ -231,7 +231,7 @@ impl AppBuilder {
         let app_roster: Vec<ActionDefinition> = actions.iter().filter(|action| !explicitly_owned_action_ids.contains(&action.id)).cloned().collect();
         let mut bound_keys: BTreeSet<String> = self.keybindings.iter().map(|binding| binding.keys.clone()).collect();
         let mut keybindings: Vec<Keybinding> =
-            self.keybindings.into_iter().map(|binding| Keybinding { keys: binding.keys, action: KeybindingActionDescriptor { controller_id: binding.controller_id, action: binding.action, args: None } }).collect();
+            self.keybindings.into_iter().map(|binding| Keybinding { keys: binding.keys, action: KeybindingActionDescriptor { controller_id: binding.controller_id, action: binding.action, args: binding.args } }).collect();
         for command in &self.commands {
             for keys in command.keybindings.iter().filter(|binding| binding.platform.is_none()).map(|binding| &binding.chord) {
                 if bound_keys.insert(keys.clone()) {
@@ -262,7 +262,8 @@ impl AppBuilder {
         }
         if app_declared_actions {
             for binding in &keybindings {
-                if !(declared_action_ids.contains(&binding.action.action) || command_scope_ids.contains(&binding.action.action)) {
+                let interaction_verb = !self.interactions.is_empty() && semio_framework::InteractionVerb::of_action(&binding.action.action).is_some();
+                if !(interaction_verb || declared_action_ids.contains(&binding.action.action) || command_scope_ids.contains(&binding.action.action)) {
                     return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} keybinding {} references undeclared action {}", self.id, binding.keys, binding.action.action)));
                 }
             }

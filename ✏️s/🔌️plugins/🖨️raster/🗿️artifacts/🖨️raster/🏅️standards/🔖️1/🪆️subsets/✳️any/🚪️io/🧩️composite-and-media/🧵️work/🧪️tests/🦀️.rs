@@ -4,7 +4,7 @@ use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation};
 fn fixture()->serde_json::Value{serde_json::from_str(include_str!("../../🧵️prepare/🧪️tests/🧫️fixtures/🔣️.json")).unwrap()}
 fn stock()->RetainedCloneGrant{let f=fixture();let p=&f["stock"];RetainedCloneGrant{maximum_items:p["maximumItems"].as_u64().unwrap() as usize,maximum_copy_bytes:p["maximumCopyBytes"].as_u64().unwrap() as usize,maximum_capacity_bytes:p["maximumCapacityBytes"].as_u64().unwrap() as usize,maximum_release_bytes:p["maximumReleaseBytes"].as_u64().unwrap() as usize,maximum_depth:p["maximumDepth"].as_u64().unwrap() as usize}}
 fn loan()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096}}
-fn document()->RasterSnapshot{let f=fixture();let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();let mut layer=semio_s_artifact_raster_raster_model::create_pixel_layer("Paint",2,1);if let RasterLayerNode::Pixel{id,image_key,..}=&mut layer{*id="paint".into();*image_key=Some("source".into());}document.layers.push(layer);let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(2,1,serde_json::from_value(f["source"]["pixels"].clone()).unwrap());document.assets.insert("source".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("source",&image)).unwrap();document}
+fn document()->RasterSnapshot{let f=fixture();let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();let mut layer=semio_s_artifact_raster_raster_model::create_pixel_layer("Paint",2,1);if let RasterLayerNode::Pixel{id,image_key,..}=&mut layer{*id="paint".into();*image_key=Some("source".into());}document.layers.push(layer);document.canvas=semio_s_artifact_raster_raster_model::RasterCanvas::centered(2,1);let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(2,1,serde_json::from_value(f["source"]["pixels"].clone()).unwrap());document.assets.insert("source".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("source",&image)).unwrap();document}
 fn close(caller:&mut OriginalJobFixtureCaller,owner:&mut RasterCompositeWork){owner.cancel();for turn in 0..100_000{if owner.terminal_is_empty(){return}caller.turn(loan(),|cx|{let demand=owner.close_demands(32768)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.close_step(32768,effect))?;Ok(())}).unwrap();assert!(turn<99_999);}panic!("composite fixture close did not settle")}
 #[test]
 fn original_composite_preserves_fixture_pixels_and_closes_every_cut(){
@@ -29,4 +29,14 @@ fn original_composite_preserves_fixture_pixels_and_closes_every_cut(){
   }
   close(&mut caller,&mut owner);assert_eq!(document,before);semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(before);caller.retire(stock());
  }
+}
+#[test]
+fn blocking_composite_admits_a_canvas_above_32_mib(){
+ let f=fixture();let side=f["largeCanvas"]["side"].as_u64().unwrap() as u32;let color:Vec<u8>=serde_json::from_value(f["largeCanvas"]["rgba"].clone()).unwrap();
+ let mut document=document();if let RasterLayerNode::Pixel{width,height,image_key,..}=&mut document.layers[0]{*width=Some(side);*height=Some(side);*image_key=Some("solid".into());}
+ document.canvas=semio_s_artifact_raster_raster_model::RasterCanvas::centered(side,side);
+ let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(1,1,color.clone());document.assets.insert("solid".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("solid",&image)).unwrap();
+ assert!(side as usize*side as usize*4>1<<25);
+ let output=raster_composite_image(&document).unwrap();assert_eq!((output.width,output.height),(side,side));assert!(output.frames[0].rgba8.chunks_exact(4).all(|pixel|pixel==color.as_slice()));
+ semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
 }

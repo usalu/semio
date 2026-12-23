@@ -54,13 +54,14 @@
         },
         {
           "kind": "cluster",
+          "params": {},
           "id": "cluster",
           "name": "nested",
           "tree": {
             "neurons": [
               {
                 "id": "inner",
-                "kind": "core.text",
+                "kind": "primitive.text",
                 "params": {
                   "value": "text"
                 },

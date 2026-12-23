@@ -8,6 +8,7 @@ use std::future::Future;
 include!("📜️history-replay-and-staging-laws/🦀️.rs");
 include!("✍️submit-materialize-dedupe-conflict-and-undo-laws/🦀️.rs");
 include!("↩️preview-query-and-actor-laws/🦀️.rs");
+include!("📬️batch-resubmit-laws/🦀️.rs");
 #[path = "📬️atomic-media-replay/🦀️.rs"]
 mod atomic_media_replay;
 

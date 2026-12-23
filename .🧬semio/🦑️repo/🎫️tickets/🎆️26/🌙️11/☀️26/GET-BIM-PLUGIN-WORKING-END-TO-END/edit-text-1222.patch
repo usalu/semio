@@ -1,0 +1,496 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🤝️coordination/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🤝️coordination/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🤝️coordination/📦️packages/🦀️rust/Cargo.toml	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🤝️coordination/📦️packages/🦀️rust/Cargo.toml	2026-12-22 09:07:00
+@@ -80,6 +80,9 @@
+ semio-s-artifact-bim-model-mut-any-173 = { path = "../../../../../🧬️schema/🧬️mutations/🧱️create-wall/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-175 = { path = "../../../../../🧬️schema/🧬️mutations/🕳️create-opening/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-186 = { path = "../../../../../🧬️schema/🧬️mutations/🪛️create-wall-sweep/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-4 = { path = "../../../../../🧬️schema/🧬️mutations/🪑️set-space/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-30 = { path = "../../../../../🧬️schema/🧬️mutations/📌️set-dimension/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-86 = { path = "../../../../../🧬️schema/🧬️mutations/🪪️rename-element/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-37 = { path = "../../../../../🧬️schema/🧬️mutations/📔️set-viewport/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-94 = { path = "../../../../../🧬️schema/🧬️mutations/🎨️create-annotation-style/📦️packages/🦀️rust" }
+@@ -100,7 +103,7 @@
+ semio-s-artifact-bim-model-schema = { path = "../../../../../🧬️schema/📦️packages/🦀️rust" }
+ 
+ [features]
+-testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-mut-any-37/testkit", "semio-s-artifact-bim-model-mut-any-94/testkit", "semio-s-artifact-bim-model-mut-any-112/testkit", "semio-s-artifact-bim-model-mut-any-113/testkit", "semio-s-artifact-bim-model-mut-any-114/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-mut-any-127/testkit", "semio-s-artifact-bim-model-mut-any-128/testkit", "semio-s-artifact-bim-model-mut-any-131/testkit", "semio-s-artifact-bim-model-mut-any-132/testkit", "semio-s-artifact-bim-model-mut-any-133/testkit", "semio-s-artifact-bim-model-mut-any-134/testkit", "semio-s-artifact-bim-model-mut-any-136/testkit", "semio-s-artifact-bim-model-mut-any-137/testkit", "semio-s-artifact-bim-model-mut-any-138/testkit", "semio-s-artifact-bim-model-mut-any-139/testkit", "semio-s-artifact-bim-model-mut-any-140/testkit", "semio-s-artifact-bim-model-mut-any-141/testkit", "semio-s-artifact-bim-model-mut-any-146/testkit", "semio-s-artifact-bim-model-curtain-walls/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-mut-any-159/testkit", "semio-s-artifact-bim-model-mut-any-160/testkit", "semio-s-artifact-bim-model-mut-any-162/testkit", "semio-s-artifact-bim-model-mut-any-172/testkit", "semio-s-artifact-bim-model-mut-any-173/testkit", "semio-s-artifact-bim-model-mut-any-175/testkit", "semio-s-artifact-bim-model-mut-any-186/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-viewer/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit"]
++testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-mut-any-37/testkit", "semio-s-artifact-bim-model-mut-any-94/testkit", "semio-s-artifact-bim-model-mut-any-112/testkit", "semio-s-artifact-bim-model-mut-any-113/testkit", "semio-s-artifact-bim-model-mut-any-114/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-mut-any-127/testkit", "semio-s-artifact-bim-model-mut-any-128/testkit", "semio-s-artifact-bim-model-mut-any-131/testkit", "semio-s-artifact-bim-model-mut-any-132/testkit", "semio-s-artifact-bim-model-mut-any-133/testkit", "semio-s-artifact-bim-model-mut-any-134/testkit", "semio-s-artifact-bim-model-mut-any-136/testkit", "semio-s-artifact-bim-model-mut-any-137/testkit", "semio-s-artifact-bim-model-mut-any-138/testkit", "semio-s-artifact-bim-model-mut-any-139/testkit", "semio-s-artifact-bim-model-mut-any-140/testkit", "semio-s-artifact-bim-model-mut-any-141/testkit", "semio-s-artifact-bim-model-mut-any-146/testkit", "semio-s-artifact-bim-model-curtain-walls/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-quantities/testkit", "semio-s-artifact-bim-model-plan-linework/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-mut-any-159/testkit", "semio-s-artifact-bim-model-mut-any-160/testkit", "semio-s-artifact-bim-model-mut-any-162/testkit", "semio-s-artifact-bim-model-mut-any-172/testkit", "semio-s-artifact-bim-model-mut-any-173/testkit", "semio-s-artifact-bim-model-mut-any-175/testkit", "semio-s-artifact-bim-model-mut-any-186/testkit", "semio-s-artifact-bim-model-mut-any-4/testkit", "semio-s-artifact-bim-model-mut-any-30/testkit", "semio-s-artifact-bim-model-mut-any-86/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-viewer/testkit", "semio-s-artifact-bim-model-entities/testkit", "semio-s-artifact-bim-model-interaction/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit"]
+ 
+ [dev-dependencies]
+ serde.workspace = true
+@@ -145,6 +148,9 @@
+ semio-s-artifact-bim-model-mut-any-173 = { path = "../../../../../🧬️schema/🧬️mutations/🧱️create-wall/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-mut-any-175 = { path = "../../../../../🧬️schema/🧬️mutations/🕳️create-opening/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-mut-any-186 = { path = "../../../../../🧬️schema/🧬️mutations/🪛️create-wall-sweep/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-4 = { path = "../../../../../🧬️schema/🧬️mutations/🪑️set-space/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-30 = { path = "../../../../../🧬️schema/🧬️mutations/📌️set-dimension/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-mut-any-86 = { path = "../../../../../🧬️schema/🧬️mutations/🪪️rename-element/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-mut-any-37 = { path = "../../../../../🧬️schema/🧬️mutations/📔️set-viewport/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-s-artifact-bim-model-mut-any-94 = { path = "../../../../../🧬️schema/🧬️mutations/🎨️create-annotation-style/📦️packages/🦀️rust", features = ["testkit"] }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🤝️coordination/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🤝️coordination/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🤝️coordination/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🤝️coordination/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 09:07:00
+@@ -22,6 +22,8 @@
+             pub mod sweep;
+             #[path = "../../../../../🧵️gestures/🚚️transform/🦀️.rs"]
+             pub mod transform;
++            #[path = "../../../../../🧵️gestures/🔤️text/🦀️.rs"]
++            pub mod text;
+             #[path = "../../../../../🧵️gestures/🔭️views/🦀️.rs"]
+             pub mod views;
+             #[path = "../../../../../🧵️gestures/⌨️typed/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs	2026-12-22 09:07:00
+@@ -84,6 +84,8 @@
+     "bim.tool.type-missing" => fault_tool_type_missing;
+     "bim.tool.rejected" => fault_tool_rejected;
+     "bim.tool.corner-minimum" => fault_tool_corner_minimum;
++    "bim.tool.dimension-measures" => fault_tool_dimension_measures;
++    "bim.tool.text-derived" => fault_tool_text_derived;
+     "bim.tool.option-invalid" => fault_tool_option_invalid;
+     "bim.tool.input-invalid" => fault_tool_input_invalid;
+     "bim.gesture.retained-route" => fault_gesture_retained_route;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖍️marks/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖍️marks/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖍️marks/🦀️.rs	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖍️marks/🦀️.rs	2026-12-22 09:07:00
+@@ -61,6 +61,17 @@
+     }
+ }
+ 
++/// 🔤️ A text being edited where it stands: the annotation or space, the place in surface coordinates, the text it had, whether it may break into lines and the name a screen reader gives the field.
++#[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, ToValue, FromValue)]
++#[value(rename_all = "camelCase")]
++pub struct TextEdit {
++    pub element: String,
++    pub at: Vec<f64>,
++    pub text: String,
++    pub multiline: bool,
++    pub name: String,
++}
++
+ /// 🫧️ The marks a tool shows over its window, and whether a gesture is running: a step is placed or something is held, so the shell's gesture keys belong to the window.
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+ #[value(rename_all = "camelCase")]
+@@ -68,11 +79,13 @@
+     pub marks: Vec<Mark>,
+     #[value(default)]
+     pub running: bool,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub edit: Option<TextEdit>,
+ }
+ 
+ impl Preview {
+     pub fn of(marks: Vec<Mark>) -> Self {
+-        Self { marks, running: false }
++        Self { marks, running: false, edit: None }
+     }
+ 
+     pub fn is_empty(&self) -> bool {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs	2026-12-22 09:07:00
+@@ -138,6 +138,8 @@
+     fault_tool_type_missing: "The library has no type for this tool yet. Add one first.", "Die Bibliothek enthält noch keinen Typ für dieses Werkzeug. Legen Sie zuerst einen an.";
+     fault_tool_rejected: "The model does not accept this here: it overlaps another element or leaves its host.", "Das Modell nimmt das hier nicht an: es überschneidet ein anderes Bauteil oder verlässt sein Trägerbauteil.";
+     fault_tool_corner_minimum: "An outline needs at least three corners, so this one stays.", "Ein Umriss braucht mindestens drei Ecken, daher bleibt diese erhalten.";
++    fault_tool_dimension_measures: "This dimension only measures; it drives nothing. Change the elements it measures.", "Diese Bemaßung misst nur, sie steuert nichts. Ändern Sie die bemaßten Bauteile.";
++    fault_tool_text_derived: "This text is derived from the model. Change the element or its type.", "Dieser Text wird aus dem Modell abgeleitet. Ändern Sie das Bauteil oder seinen Typ.";
+     fault_tool_input_invalid: "The typed entry is not a point, an offset, a length or an angle.", "Die Eingabe ist weder ein Punkt noch ein Versatz, eine Länge oder ein Winkel.";
+     fault_gesture_retained_route: "Drawing gestures run only inside an open editor window.", "Zeichengesten laufen nur in einem geöffneten Editorfenster.";
+     fault_split_target_missing: "Select the wall to split.", "Wählen Sie die zu teilende Wand aus.";
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🏠️model-and-window-labels/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🏠️model-and-window-labels/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🏠️model-and-window-labels/🦀️.rs	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🏠️model-and-window-labels/🦀️.rs	2026-12-22 09:07:00
+@@ -147,6 +147,11 @@
+     field_elevation: "Elevation", "Höhenlage";
+     field_top_elevation: "Top elevation", "Oberkante";
+     field_base_offset: "Base offset", "Fußversatz";
++    edit_note_text: "Text of the note", "Text der Notiz";
++    edit_leader_text: "Text of the leader", "Text der Hinweislinie";
++    edit_room_name: "Name of the room", "Name des Raums";
++    edit_tag_text: "Text of the tag", "Text der Beschriftung";
++    edit_dimension_value: "Locked value of the dimension in metres", "Gesperrtes Maß der Bemaßung in Metern";
+     field_top: "Top", "Kopfbindung";
+     field_location: "Location line", "Bezugslinie";
+     field_phase: "Phase", "Phase";
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-22 09:07:00
+@@ -91,10 +91,10 @@
+             "armDrawElevation" as "arm-draw-elevation" => arm_utility::ArmDrawElevation, [HostOnly]; View, cmd_arm_draw_elevation, cmd_arm_draw_elevation_describe;
+             "armViewport" as "arm-viewport" => arm_utility::ArmViewport, [HostOnly]; View, cmd_arm_viewport, cmd_arm_viewport_describe;
+             "setCamera" as "camera" => set_camera::SetCamera, [WindowConfig, Presence]; View, cmd_set_camera, cmd_set_camera_describe;
+-            "canvasPointerDown" as "canvas-pointer-down" => canvas_pointer_down::CanvasPointerDown, [Config, Artifact, WindowTransient]; Mutation, cmd_canvas_pointer_down, cmd_canvas_pointer_down_describe;
++            "canvasPointerDown" as "canvas-pointer-down" => canvas_pointer_down::CanvasPointerDown, [Config, Artifact, WindowTransient, Presence]; Mutation, cmd_canvas_pointer_down, cmd_canvas_pointer_down_describe;
+             "canvasPointerMove" as "canvas-pointer-move" => canvas_pointer_move::CanvasPointerMove, [Artifact, WindowTransient]; Mutation, cmd_canvas_pointer_move, cmd_canvas_pointer_move_describe;
+             "canvasPointerUp" as "canvas-pointer-up" => canvas_pointer_up::CanvasPointerUp, [Config, Artifact, WindowTransient]; Mutation, cmd_canvas_pointer_up, cmd_canvas_pointer_up_describe;
+-            "canvasDoubleClick" as "canvas-double-click" => canvas_double_click::CanvasDoubleClick, [Config, Artifact, WindowTransient]; Mutation, cmd_canvas_double_click, cmd_canvas_double_click_describe;
++            "canvasDoubleClick" as "canvas-double-click" => canvas_double_click::CanvasDoubleClick, [Config, Artifact, WindowTransient, Presence]; Mutation, cmd_canvas_double_click, cmd_canvas_double_click_describe;
+             "canvasCommitDraft" as "canvas-commit-draft" => canvas_commit_draft::CanvasCommitDraft, [Artifact, WindowTransient]; Mutation, cmd_canvas_commit_draft, cmd_canvas_commit_draft_describe;
+             "canvasEscape" as "canvas-escape" => canvas_escape::CanvasEscape, [Config, Artifact, WindowTransient, Presence]; Mutation, cmd_canvas_escape, cmd_canvas_escape_describe;
+             "worldPointerDown" as "world-pointer-down" => world_pointer_down::WorldPointerDown, [Config, Artifact, WindowTransient]; Mutation, cmd_world_pointer_down, cmd_world_pointer_down_describe;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs	2026-12-22 09:07:00
+@@ -719,6 +719,10 @@
+                 if deselect { Step::select(Vec::new(), "replace") } else { Step::default() }
+             }
+             ToolEvent::Double(pointer) => {
++                if let Some((element, at)) = semio_s_artifact_bim_model_coordination::editor::bim::gestures::text::under(ctx, pointer.at, pointer.tolerance) {
++                    self.mode = Mode::Idle;
++                    return semio_s_artifact_bim_model_coordination::editor::bim::gestures::text::open(ctx, &element, at);
++                }
+                 let hit = ctx.pick_element(pointer.at, pointer.tolerance * PICK_PIXELS);
+                 let inside = hit.as_deref().and_then(|id| Some((group_of(ctx.snapshot, id)?.to_string(), target_of(ctx, id)?)));
+                 match inside.filter(|(group, _)| group.as_str() != ctx.entered) {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔤️text/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔤️text/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔤️text/🔣️.json	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔤️text/🔣️.json	2026-12-22 09:07:00
+@@ -0,0 +1,10 @@
++{
++  "note": { "position": [20.0, 20.0], "text": "Roof light", "new": "Roof light above" },
++  "cases": [
++    { "name": "a double click on the text opens it", "at": [20.0, 20.0], "typed": null, "open": true, "text": "Roof light" },
++    { "name": "a double click beside the text does not", "at": [24.0, 20.0], "typed": null, "open": false, "text": "Roof light" },
++    { "name": "enter writes the new text", "at": [20.0, 20.0], "typed": "Roof light above", "open": true, "text": "Roof light above" },
++    { "name": "an empty line keeps the text", "at": [20.0, 20.0], "typed": "", "open": true, "text": "Roof light" },
++    { "name": "a second line stays in a note", "at": [20.0, 20.0], "typed": "Roof\nlight", "open": true, "text": "Roof\nlight" }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:07:00
+@@ -725,3 +725,32 @@
+ }
+ //#endregion 🔖️Keys
+ 
++//#region 🔖️Text
++const TEXT: &str = include_str!("../🔤️text/🔣️.json");
++
++#[semio_framework_async_macros::async_test]
++async fn a_text_is_edited_where_it_stands_as_the_text_table_says() {
++    use semio_s_artifact_bim_model_coordination::editor::bim::gestures::text;
++    let table: serde_json::Value = serde_json::from_str(TEXT).expect("the text table");
++    for case in table["cases"].as_array().expect("cases") {
++        let mut rig = Rig::plan("text-note", room());
++        let at = |value: &serde_json::Value| [value[0].as_f64().expect("x"), value[1].as_f64().expect("y")];
++        let [x, y] = at(&table["note"]["position"]);
++        rig.click(x, y);
++        let id = rig.snapshot.text_notes.keys().next().cloned().expect("a note");
++        let written = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&rig.snapshot, &ModelMutation::SetTextNote(semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_text_note::SetTextNote { id: id.clone(), position: None, text: Some(table["note"]["text"].as_str().expect("text").into()), rotation: None, style: None })).expect("the text applies");
++        let mut rig = Rig::plan("select", written);
++        let [x, y] = at(&case["at"]);
++        let step = rig.double(x, y);
++        assert_eq!(step.edit.is_some(), case["open"].as_bool().expect("open"), "{case}");
++        if let (Some(edit), Some(line)) = (step.edit, case["typed"].as_str()) {
++            assert_eq!(edit.element, id, "{case}");
++            if let Some(mutation) = text::commit(&rig.snapshot, &edit.element, line).expect("a note takes text") {
++                rig.snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&rig.snapshot, &mutation).expect("it applies");
++            }
++        }
++        assert_eq!(rig.snapshot.text_notes[&id].text, case["text"].as_str().expect("text"), "{case}");
++    }
++}
++//#endregion 🔖️Text
++
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🔤️text/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🔤️text/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🔤️text/🦀️.rs	1969-12-31 16:00:00
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🔤️text/🦀️.rs	2026-12-22 09:07:00
+@@ -0,0 +1,142 @@
++//! 🔤️ Editing a text where it stands: a double click on a text note, a leader text, a tag, a room name or a locked dimension in a plan, section or sheet window answers a [`TextEdit`], which the window shows as its entry field at that
++//! spot; Enter or a press elsewhere writes one mutation with the existing set commands, Escape or an unchanged line writes nothing. A dimension without a lock drives nothing and a tag that prints a derived value has no text of its own: both
++//! refuse with a notice.
++
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Step, Surface, ToolContext};
++use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::P;
++use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit;
++use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
++use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Assigned;
++use semio_s_artifact_bim_model_plan_linework::render::plan::TEXT_SIZE;
++use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanKind, PlanText};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::TagCategory;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::{leaves, ModelMutation};
++
++/// 🚫️ The refusal of a dimension that only measures.
++pub const DIMENSION_MEASURES: &str = "bim.tool.dimension-measures";
++/// 🚫️ The refusal of a text the model derives.
++pub const TEXT_DERIVED: &str = "bim.tool.text-derived";
++/// 🤏️ How far off a text a double click still means it, in pointer tolerances.
++const SLACK: f64 = 4.0;
++/// 📏️ The width of a character in text heights.
++const CHARACTER: f64 = 0.6;
++
++fn covers(text: &PlanText, at: P, slack: f64) -> bool {
++    let size = if text.kind.is_notation() && text.height > 0.0 { text.height } else { TEXT_SIZE };
++    let lines: Vec<&str> = text.label.lines().chain(text.detail.lines()).collect();
++    let rows = lines.len() + usize::from(text.measure.is_some());
++    let widest = lines.iter().map(|line| line.chars().count()).max().unwrap_or(0);
++    let (sin, cos) = (-text.rotation).sin_cos();
++    let (dx, dy) = (at[0] - text.x, at[1] - text.y);
++    (dx * cos - dy * sin).abs() <= widest as f64 * size * CHARACTER / 2.0 + slack && (dx * sin + dy * cos).abs() <= (rows + 1) as f64 * size / 2.0 + slack
++}
++
++fn hit<'a>(ctx: &ToolContext<'_>, texts: &'a [PlanText], at: P, slack: f64) -> Option<&'a PlanText> {
++    let shown = ctx.shown();
++    texts.iter().rev().find(|text| matches!(text.kind, PlanKind::SpaceTag | PlanKind::TagText | PlanKind::NoteText | PlanKind::LeaderText | PlanKind::DimensionText) && shown.element(&text.element) && covers(text, at, slack))
++}
++
++/// 🎯️ The element whose text lies under `at` and the place of that text, both in the coordinates of the surface.
++pub fn under(ctx: &ToolContext<'_>, at: P, tolerance: f64) -> Option<(String, P)> {
++    let slack = tolerance * SLACK;
++    let found = |texts: &[PlanText], at: P, slack: f64| hit(ctx, texts, at, slack).map(|text| (text.element.clone(), [text.x, text.y]));
++    match &ctx.surface {
++        Surface::World { .. } => None,
++        Surface::Plan { .. } | Surface::Section { .. } => match &ctx.on_view {
++            Some(view) => found(&ctx.inference.view_linework.get(view)?.lines.texts, at, slack),
++            None => found(&ctx.inference.plan_linework.get(ctx.storey()?)?.texts, at, slack),
++        },
++        Surface::Sheet { sheet } => ctx.inference.sheet_layouts.get(sheet)?.viewports.iter().rev().find_map(|viewport| {
++            let window = &viewport.window;
++            if at[0] < window.x || at[0] > window.x + window.width || at[1] < window.y || at[1] > window.y + window.height || viewport.map.mm <= 0.0 {
++                return None;
++            }
++            let drawing = ctx.inference.view_linework.get(&viewport.view)?;
++            let lines = if drawing.scale == viewport.scale { &drawing.lines } else { drawing.rescaled.iter().find(|scaled| scaled.scale == viewport.scale).map_or(&drawing.lines, |scaled| &scaled.lines) };
++            let inside = [viewport.map.min_x + (at[0] - window.x) / viewport.map.mm, viewport.map.max_y - (at[1] - window.y) / viewport.map.mm];
++            found(&lines.texts, inside, slack / viewport.map.mm).map(|(element, [x, y])| {
++                let (x, y) = viewport.map.point(window, x, y);
++                (element, [x, y])
++            })
++        }),
++    }
++}
++
++/// 🧾️ The text `element` holds now and whether it may break into lines, or why it has none to edit.
++pub fn held(snapshot: &ModelSnapshot, element: &str) -> Result<(String, bool), &'static str> {
++    if let Some(note) = snapshot.text_notes.get(element) {
++        return Ok((note.text.clone(), true));
++    }
++    if let Some(leader) = snapshot.leaders.get(element) {
++        return Ok((leader.text.clone(), true));
++    }
++    if let Some(space) = snapshot.spaces.get(element) {
++        return Ok((space.name.clone(), false));
++    }
++    if let Some(dimension) = snapshot.dimensions.get(element) {
++        return dimension.lock.map(|lock| (format!("{lock:.3}"), false)).ok_or(DIMENSION_MEASURES);
++    }
++    let tag = snapshot.tags.get(element).ok_or(TEXT_DERIVED)?;
++    let space = snapshot.spaces.get(&tag.element);
++    match tag.category {
++        TagCategory::Name => Ok((space.map(|space| space.name.clone()).or_else(|| kind_holding(snapshot, &tag.element).and_then(|row| (row.name)(snapshot, &tag.element))).ok_or(TEXT_DERIVED)?, false)),
++        TagCategory::Number => Ok((space.ok_or(TEXT_DERIVED)?.number.clone(), false)),
++        TagCategory::Type | TagCategory::Size => Err(TEXT_DERIVED),
++    }
++}
++
++fn set_space(id: &str, number: Option<String>, name: Option<String>) -> ModelMutation {
++    ModelMutation::SetSpace(semio_s_artifact_bim_model_mut_any_4::standards::v1::subsets::any::schema::mutations::set_space::SetSpace { id: id.to_string(), number, name, boundary: None, usage: None, zone: None, floor_finish: None, wall_finish: None, ceiling_finish: None })
++}
++
++/// ✍️ The mutation that writes `line` as the text of `element`; none for an empty or unchanged line.
++pub fn commit(snapshot: &ModelSnapshot, element: &str, line: &str) -> Result<Option<ModelMutation>, &'static str> {
++    let (current, multiline) = held(snapshot, element)?;
++    let line = if multiline { line.to_string() } else { line.replace('\n', " ").trim().to_string() };
++    if line.trim().is_empty() || line == current {
++        return Ok(None);
++    }
++    let id = element.to_string();
++    if snapshot.text_notes.get(element).is_some() {
++        return Ok(Some(ModelMutation::SetTextNote(leaves::set_text_note::SetTextNote { id, position: None, text: Some(line), rotation: None, style: None })));
++    }
++    if snapshot.leaders.get(element).is_some() {
++        return Ok(Some(ModelMutation::SetLeader(leaves::set_leader::SetLeader { id, anchor: None, offset: None, text: Some(line), style: None })));
++    }
++    if snapshot.spaces.get(element).is_some() {
++        return Ok(Some(set_space(element, None, Some(line))));
++    }
++    if snapshot.dimensions.get(element).is_some() {
++        let lock = super::typed::number(&line).filter(|value| *value > 0.0).ok_or(super::typed::INVALID)?;
++        return Ok(Some(ModelMutation::SetDimension(semio_s_artifact_bim_model_mut_any_30::standards::v1::subsets::any::schema::mutations::set_dimension::SetDimension { id, anchors: None, angle: None, offset: None, style: None, lock: Some(Assigned::new(Some(lock))), name: None })));
++    }
++    let tag = snapshot.tags.get(element).ok_or(TEXT_DERIVED)?;
++    Ok(Some(match (tag.category, snapshot.spaces.get(&tag.element).is_some()) {
++        (TagCategory::Number, _) => set_space(&tag.element, Some(line), None),
++        (_, true) => set_space(&tag.element, None, Some(line)),
++        _ => ModelMutation::RenameElement(semio_s_artifact_bim_model_mut_any_86::standards::v1::subsets::any::schema::mutations::rename_element::RenameElement { id: tag.element.clone(), name: line }),
++    }))
++}
++
++/// 👆️ The step of a double click on the text of `element` at `at`: the element is selected and its text opens for editing, or the refusal says why it cannot.
++pub fn open(ctx: &ToolContext<'_>, element: &str, at: P) -> Step {
++    let (text, multiline) = match held(ctx.snapshot, element) {
++        Ok(found) => found,
++        Err(code) => return Step::refuse(code),
++    };
++    let labels = ctx.labels.unwrap_or(&semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels::NATIVE_EN);
++    let name = if ctx.snapshot.text_notes.get(element).is_some() {
++        &labels.edit_note_text
++    } else if ctx.snapshot.leaders.get(element).is_some() {
++        &labels.edit_leader_text
++    } else if ctx.snapshot.spaces.get(element).is_some() {
++        &labels.edit_room_name
++    } else if ctx.snapshot.dimensions.get(element).is_some() {
++        &labels.edit_dimension_value
++    } else {
++        &labels.edit_tag_text
++    };
++    let targets = kind_holding(ctx.snapshot, element).map(|row| (row.kind.to_string(), element.to_string())).into_iter().collect();
++    Step { edit: Some(TextEdit { element: element.to_string(), at: at.to_vec(), text, multiline, name: name.as_str().to_string() }), ..Step::select(targets, "replace") }
++}
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs	2026-12-22 09:07:00
+@@ -152,7 +152,8 @@
+                 self.drag = Drag::Idle;
+                 Step::default()
+             }
+-            ToolEvent::Double(_) | ToolEvent::Finish => Step::default(),
++            ToolEvent::Double(pointer) => super::text::under(ctx, pointer.at, pointer.tolerance).map_or_else(Step::default, |(element, at)| super::text::open(ctx, &element, at)),
++            ToolEvent::Finish => Step::default(),
+         }
+     }
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs	2026-12-22 09:07:00
+@@ -689,8 +689,23 @@
+     let labels = ctx.labels();
+     let seen = shown_selection(ctx, snapshot);
+     let instance = Some(&owner);
+-    let demand = demand_of(&surface, &ctx.utility, seen.as_slice(), snapshot);
+-    let ((taken, step, preview), stage) = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_document_demand(instance, doc, &demand, |inference, _| {
++    let held = ctx.window_transient.preview.edit.clone();
++    let mut committed = Vec::new();
++    if let Some(edit) = &held {
++        match &feed {
++            Feed::Line(line) => return close_text_edit(ctx, snapshot, edit, line).map(|emit| (emit, true)),
++            Feed::Event(ToolEvent::Escape) => return close_text_edit(ctx, snapshot, edit, "").map(|emit| (emit, true)),
++            Feed::Key(_) => return Ok((Emit::default(), true)),
++            Feed::Event(ToolEvent::Down(_)) => committed.extend(text_mutation(snapshot, edit, &ctx.window_transient.engagement_input)?),
++            _ => {}
++        }
++    }
++    let pressed = matches!(feed, Feed::Event(ToolEvent::Down(_)));
++    let mut demand = demand_of(&surface, &ctx.utility, seen.as_slice(), snapshot);
++    if let (Feed::Event(ToolEvent::Double(_)), Some(view)) = (&feed, annotated_view(ctx, snapshot)) {
++        demand = demand.with(semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelNode::View(view));
++    }
++    let ((taken, step, mut preview), stage) = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_document_demand(instance, doc, &demand, |inference, _| {
+         let mut tool = ToolContext::new(snapshot, inference, surface, seed);
+         tool.instance = instance;
+         tool.library = &ctx.tool_library;
+@@ -721,16 +736,45 @@
+         _ => GestureStage { utility: ctx.utility.clone(), stage },
+     };
+     let mut step = step;
++    let opened = step.edit.take();
++    let closed = pressed && held.is_some();
++    let fresh = opened.is_some();
++    preview.edit = opened.or_else(|| held.filter(|_| !pressed));
+     let entered_group = step.enter.take().unwrap_or_else(|| ctx.window_transient.entered_group.clone());
+     step.mutations.extend(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::joining(snapshot, &ctx.window_transient.entered_group, &step.mutations));
+     if taken && addressed && (preview != ctx.window_transient.preview || gesture != ctx.window_transient.gesture || entered_group != ctx.window_transient.entered_group) {
+         ctx.transient_out = Some(BimWindowTransient { preview, pointer_generation: ctx.window_transient.pointer_generation + 1, engagement_input: ctx.window_transient.engagement_input.clone(), gesture, entered_group });
+     }
+-    let consumed = matches!(feed, Feed::Key(GestureKey::Next | GestureKey::Previous)) && !ctx.window_transient.engagement_input.is_empty();
++    if !committed.is_empty() {
++        committed.append(&mut step.mutations);
++        step.mutations = committed;
++    }
++    let consumed = fresh || closed || (matches!(feed, Feed::Key(GestureKey::Next | GestureKey::Previous)) && !ctx.window_transient.engagement_input.is_empty());
+     if consumed {
+         keep_entry(ctx, "");
+     }
+     emit_of(step, ctx).map(|emit| (emit, taken))
++}
++
++/// ✍️ What `line` writes as the edited text: nothing for an empty or unchanged one, else one mutation the model accepts.
++fn text_mutation(snapshot: &ModelSnapshot, edit: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit, line: &str) -> Result<Option<ModelMutation>, Fault> {
++    let refused = |code: &'static str| fault(code, "the text could not be written");
++    let mutation = semio_s_artifact_bim_model_coordination::editor::bim::gestures::text::commit(snapshot, &edit.element, line).map_err(refused)?;
++    match mutation {
++        Some(mutation) if !semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::accepts_on(snapshot, &mutation) => Err(refused(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::REJECTED)),
++        mutation => Ok(mutation),
++    }
++}
++
++/// 🚪️ Ends the text edit of the addressed window with `line` (empty: unchanged): one history row at most, the field closed and emptied.
++fn close_text_edit(ctx: &mut BimDispatchCtx, snapshot: &ModelSnapshot, edit: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit, line: &str) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    let mutations = text_mutation(snapshot, edit, line)?.into_iter().collect();
++    let mut transient = ctx.window_transient.clone();
++    transient.preview.edit = None;
++    transient.pointer_generation += 1;
++    ctx.transient_out = Some(transient);
++    keep_entry(ctx, "");
++    emit_of(Step { mutations, ..Step::default() }, ctx)
+ }
+ 
+ fn with_taken((step, preview): (Step, Preview)) -> (bool, Step, Preview) {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs	2026-12-22 09:07:00
+@@ -380,6 +380,7 @@
+     pub arm: Option<String>,
+     pub refused: Option<&'static str>,
+     pub enter: Option<String>,
++    pub edit: Option<semio_s_artifact_bim_model_storey_levels::editor::bim::marks::TextEdit>,
+ }
+ 
+ impl Step {
+@@ -402,6 +403,7 @@
+         self.arm = next.arm.or(self.arm);
+         self.refused = self.refused.or(next.refused);
+         self.enter = next.enter.or(self.enter);
++        self.edit = next.edit.or(self.edit);
+         self
+     }
+ 
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs	2026-12-22 09:05:48
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs	2026-12-22 09:07:00
+@@ -106,6 +106,15 @@
+     records
+ }
+ 
++/// 🔤️ The canvas record that asks the window to show its entry field at the edited text, with that text selected.
++fn text_edit_record(preview: &Preview, mirrored: bool) -> Option<DslValue> {
++    let edit = preview.edit.as_ref()?;
++    let (x, y) = (*edit.at.first()?, *edit.at.get(1)?);
++    let entry = |key: &str, value: DslValue| (key.to_string(), value);
++    let field = DslValue::object([entry("x", DslValue::float(x)), entry("y", DslValue::float(if mirrored { -y } else { y })), entry("text", DslValue::String(edit.text.clone())), entry("multiline", DslValue::Bool(edit.multiline)), entry("name", DslValue::String(edit.name.clone()))]);
++    Some(DslValue::object([entry("id", DslValue::String("meta:text-edit".to_string())), entry("role", DslValue::String("meta".to_string())), entry("textEdit", field)]))
++}
++
+ /// 📄️ The overlay of a sheet window: the scale handles of the selected viewports while the select utility is armed, then the preview of the gesture in progress. Marks arrive in paper millimetres, y downward, which is the canvas of the sheet.
+ pub fn sheet_records(layout: Option<&semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::SheetLayout>, selected: &[String], utility: &str, preview: &Preview, per_pixel: f64) -> Vec<DslValue> {
+     let handles = match layout {
+@@ -114,6 +123,7 @@
+     };
+     let mirrored = handles.into_iter().chain(preview.marks.iter().cloned()).map(|mark| semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Mark { points: mark.points.chunks_exact(2).flat_map(|pair| [pair[0], -pair[1]]).collect(), ..mark }).collect();
+     let mut records = records(&Preview::of(mirrored), per_pixel, Medium::Paper);
++    records.extend(text_edit_record(preview, false));
+     records.extend(gesture_record(preview.running, preview.running));
+     records
+ }
+@@ -122,6 +132,7 @@
+ pub fn plan_records(snapshot: &ModelSnapshot, selected: &[String], utility: &str, preview: &Preview, per_pixel: f64) -> Vec<DslValue> {
+     let handles = if utility == semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY { select::plan_marks(snapshot, selected) } else { Vec::new() };
+     let mut records = records(&Preview::of(handles.into_iter().chain(preview.marks.iter().cloned()).collect()), per_pixel, Medium::Screen);
++    records.extend(text_edit_record(preview, true));
+     records.extend(gesture_record(preview.running, tab_cycles(snapshot, selected, utility, preview)));
+     records
+ }
+@@ -149,6 +160,7 @@
+ pub fn section_records(inference: &ModelInference, start: P, end: P, utility: &str, preview: &Preview, per_pixel: f64) -> Vec<DslValue> {
+     let handles = if utility == semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY { select::section_marks(inference, start, end) } else { Vec::new() };
+     let mut records = records(&Preview::of(handles.into_iter().chain(preview.marks.iter().cloned()).collect()), per_pixel, Medium::Screen);
++    records.extend(text_edit_record(preview, true));
+     records.extend(gesture_record(preview.running, preview.running));
+     records
+ }

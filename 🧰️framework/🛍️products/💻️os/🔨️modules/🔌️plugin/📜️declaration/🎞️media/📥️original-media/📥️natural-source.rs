@@ -1,19 +1,20 @@
 //! 🧳 Holds the unpublished natural file below its exact Original command Source.
 
 use super::{
-    command_owner::{PendingPage, copy_demand, moved, paid},
+    command_owner::{copy_demand, moved, paid},
     guest::{run, validate_source},
     natural_source_gate::{
         NaturalSourceBegin, NaturalSourceCommand,
         NaturalSourceDeclaration, NaturalSourceLoan, NaturalSourceOffer, NaturalSourceOperation,
-        NaturalSourcePage, PreparedNaturalSource, Stage,
+        NaturalSourcePage, PreparedNaturalSource, Stage, NATURAL_SOURCE_PAGE_BYTES,
     },
     receiver::PagedMediaSource,
 };
 use semio_framework_job::{OriginalSourceBinding, OriginalTurnFailure, StepContext, close_original_effect_step};
-use semio_framework_replication_command_ingress::{CommandPageCursor, FixedCommandPage};
+use semio_framework_replication_command_ingress::CommandPageCursor;
 use semio_framework_value::{
-    RetainedCloneProgress, paged::PagedBytes, retirement::controlled::ControlledRetirement,
+    RetainedCloneProgress, paged::PagedBytes,
+    retirement::{RetireOwned, arc_custody::ArcLeaseRetirement, controlled::ControlledRetirement},
 };
 
 pub use super::natural_source_gate::NaturalSourceStatus;
@@ -21,6 +22,35 @@ pub use super::natural_source_gate::NaturalSourceStatus;
 pub use source_reader::{NaturalPagedRead, NATURAL_READ_CHUNK};
 #[path="📦️blob-ingest.rs"]mod blob_ingest;
 pub use blob_ingest::{NaturalBlobAction, NaturalBlobIngest, NaturalBlobReceipt, NaturalBlobSink};
+#[cfg(test)]#[path="natural-source-test.rs"]mod tests;
+
+/// 🧾️ The one encoded notice of a natural-file operation: the job that states it and the receipt that carries it share it.
+#[derive(Clone, Default)]
+pub struct NaturalFileNoticeSlot(std::sync::Arc<std::sync::Mutex<Option<NaturalFileReason>>>);
+
+impl NaturalFileNoticeSlot {
+    /// 🔒️ The reason held, unless a holder of the lock panicked.
+    pub fn held(&self) -> Option<std::sync::MutexGuard<'_, Option<NaturalFileReason>>> {
+        self.0.lock().ok()
+    }
+}
+
+impl RetireOwned for NaturalFileNoticeSlot {
+    type RetirementCursor = ArcLeaseRetirement<std::sync::Mutex<Option<NaturalFileReason>>>;
+    fn retirement_seed(self) -> Self::RetirementCursor {
+        ArcLeaseRetirement::lease(self.0)
+    }
+    fn controlled_retirement_supported() -> bool {
+        <std::sync::Mutex<Option<NaturalFileReason>> as RetireOwned>::controlled_retirement_supported()
+    }
+}
+
+/// 🧾️ A packed notice and whether it says why nothing was published.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct NaturalFileReason {
+    pub refusal: bool,
+    pub bytes: Vec<u8>,
+}
 
 pub struct NaturalSourceGuest<const N: usize> {
     grant: OriginalSourceBinding,
@@ -29,9 +59,17 @@ pub struct NaturalSourceGuest<const N: usize> {
     stage: Stage,
     command: Option<NaturalSourceCommand<'static>>,
     source: Option<PagedMediaSource<N>>,
-    pending: Option<PendingPage>,
+    pending: Option<SourcePage>,
     next: u32,
     terminal_receipt_sent: bool,
+    notice: Option<NaturalFileNoticeSlot>,
+}
+
+/// 📄️ One staged page until its bytes are in the paged source.
+struct SourcePage {
+    index: u32,
+    bytes: Vec<u8>,
+    copied: usize,
 }
 
 type Input<const N: usize> = ControlledRetirement<PagedBytes<N>>;
@@ -65,6 +103,7 @@ impl<const N: usize> NaturalSourceGuest<N> {
             *slot = Some(Self {
                 grant, issued, seq, stage: Stage::Prepared, command: None, source: None, pending: None, next: 0,
                 terminal_receipt_sent: false,
+                notice: None,
             });
             Ok((Accepted, moved(demand)))
         })?.unwrap_or(Retry))
@@ -74,6 +113,9 @@ impl<const N: usize> NaturalSourceGuest<N> {
     pub fn sequence(&self) -> u64 { self.seq }
 
     pub fn input_ready(&self) -> bool { self.stage == Stage::Sealed }
+
+    /// 🧾️ The terminal receipt has left, so the next file may take this place.
+    pub fn settled(&self) -> bool { self.terminal_receipt_sent }
 
     pub fn format_runnable(&self) -> bool {
         matches!(self.stage, Stage::Sealed | Stage::Lent | Stage::Closing) || self.completion_pending()
@@ -88,6 +130,20 @@ impl<const N: usize> NaturalSourceGuest<N> {
     }
 
     /// 📬 Emits one terminal receipt from the exact Original Source after retirement or format settlement.
+    /// 🧾️ The slot the operation of this source states its notice in.
+    pub fn notice_slot(&mut self) -> NaturalFileNoticeSlot {
+        self.notice.get_or_insert_with(Default::default).clone()
+    }
+
+    /// 🧾️ The packed notice the terminal receipt carries.
+    pub fn notice(&self) -> Option<Vec<u8>> {
+        self.notice.as_ref()?.held()?.as_ref().map(|reason| reason.bytes.clone())
+    }
+
+    pub fn notice_length(&self) -> usize {
+        self.notice.as_ref().and_then(|slot| slot.held()?.as_ref().map(|reason| reason.bytes.len())).unwrap_or(0)
+    }
+
     pub fn terminal_receipt(&mut self, cx: &mut StepContext<'_>) -> Result<Option<NaturalSourceStatus>, OriginalTurnFailure> {
         validate_source(self.grant, cx)?;
         if self.terminal_receipt_sent { return Ok(None); }
@@ -124,7 +180,7 @@ impl<const N: usize> NaturalSourceGuest<N> {
             let demand = copy_demand::<(Option<NaturalSourceCommand<'static>>, Option<PagedMediaSource<N>>, Stage)>();
             if !paid(effect, demand, 1)? { return Ok((Retry, Default::default())); }
             let progress = moved(demand);
-            self.source = Some(PagedMediaSource::new(self.loan().extent as usize, N)
+            self.source = Some(PagedMediaSource::variable(self.loan().extent as usize, N, NATURAL_SOURCE_PAGE_BYTES as usize)
                 .map_err(|error| error.with_retained_progress(progress))?);
             self.command = Some(command);
             self.stage = Stage::Receive;
@@ -132,9 +188,9 @@ impl<const N: usize> NaturalSourceGuest<N> {
         })?.unwrap_or(Retry))
     }
 
-    /// 📩 Takes one funded ingress block and keeps it until its original backing has retired.
+    /// 📩 Takes one staged page and keeps it until its bytes are copied and its backing is released.
     pub fn stage_page(
-        &mut self, incoming: &mut Option<(CommandPageCursor, FixedCommandPage)>, current: NaturalSourceOperation,
+        &mut self, incoming: &mut Option<(CommandPageCursor, Vec<u8>)>, current: NaturalSourceOperation,
         fresh: bool, cx: &mut StepContext<'_>,
     ) -> Result<NaturalSourceStatus, OriginalTurnFailure> {
         use NaturalSourceStatus::*;
@@ -143,56 +199,49 @@ impl<const N: usize> NaturalSourceGuest<N> {
         if self.stage != Stage::Receive || current != self.loan().operation || !fresh { return Ok(Stale); }
         let command = self.command.as_ref().expect("receiving source has a bound command");
         let index = cursor.page_index;
-        if !command.admits_page(page(cursor), bytes.len() as u32, self.next, current, fresh) || self.pending.is_some() {
+        let received = self.received();
+        if !command.admits_page(page(cursor), bytes.len() as u32, self.next, received, current, fresh) || self.pending.is_some() {
             return Ok(Refused);
         }
         let source = self.source.as_ref().expect("receiving source has paid custody");
-        source.demand(index, bytes.as_slice(), 0)?;
+        source.demand(index, bytes, 0)?;
         Ok(run(cx, |effect| {
-            let demand = copy_demand::<Option<PendingPage>>();
+            let demand = copy_demand::<Option<SourcePage>>();
             if !paid(effect, demand, 1)? { return Ok((Retry, Default::default())); }
             let progress = moved(demand);
             let (header, bytes) = incoming.take().expect("funded page offer");
-            match ControlledRetirement::new(bytes) {
-                Ok(body) => self.pending = Some(PendingPage { header, body, copied: 0, complete: false }),
-                Err((error, bytes)) => {
-                    *incoming = Some((header, bytes));
-                    return Err(error.with_retained_progress(progress));
-                }
-            }
+            self.pending = Some(SourcePage { index: header.page_index, bytes, copied: 0 });
             Ok((Pending, progress))
         })?.unwrap_or(Retry))
     }
 
-    /// 🧵 Pays for copying and retirement before advancing the acknowledged frontier.
+    /// 🧵 Copies the staged page as far as this turn pays for and releases it before advancing the acknowledged frontier.
     pub fn poll_page(
         &mut self, current: NaturalSourceOperation, fresh: bool, cx: &mut StepContext<'_>,
     ) -> Result<Option<u32>, OriginalTurnFailure> {
         validate_source(self.grant, cx)?;
         if self.stage != Stage::Receive || current != self.loan().operation || !fresh { return Ok(None); }
         let Some(page) = self.pending.as_mut() else { return Ok(None); };
-        if !page.complete {
-            let source = self.source.as_mut().expect("pending page has paid custody");
-            run(cx, |effect| {
-                let bytes = page.body.original().expect("uncopied page retains its source");
-                let progress = source.append(page.header.page_index, bytes.as_slice(), &mut page.copied, effect)?;
-                page.complete = page.copied == bytes.len();
-                Ok(((), progress))
+        let source = self.source.as_mut().expect("pending page has paid custody");
+        while page.copied < page.bytes.len() {
+            let advanced = run(cx, |effect| {
+                let progress = source.append(page.index, &page.bytes, &mut page.copied, effect)?;
+                Ok((progress.copied_items != 0 || progress.copied_bytes != 0 || progress.retained_capacity_bytes != 0, progress))
             })?;
+            if advanced != Some(true) { return Ok(None); }
         }
-        if !page.complete { return Ok(None); }
-        if !page.body.terminal_is_empty() {
-            let body = cx.retained_grant().maximum_copy_bytes;
-            close_original_effect_step(cx, page.body.next_demand(body)?, |effect| page.body.step(body, effect))?;
-        }
-        if !page.body.terminal_is_empty() { return Ok(None); }
         Ok(run(cx, |effect| {
-            let demand = copy_demand::<(Option<PendingPage>, u32)>();
-            if !paid(effect, demand, 1)? { return Ok((None, Default::default())); }
-            let page = self.pending.take().expect("paid retired natural source page");
+            let demand = copy_demand::<(Option<SourcePage>, u32)>();
+            let released = self.pending.as_ref().map_or(0, |page| page.bytes.capacity());
+            if effect.grant().maximum_release_bytes < released || !paid(effect, demand, 1)? { return Ok((None, Default::default())); }
+            let page = self.pending.take().expect("paid copied natural source page");
             self.next += 1;
-            Ok((Some(page.header.page_index), moved(demand)))
+            Ok((Some(page.index), RetainedCloneProgress { released_bytes: released, ..moved(demand) }))
         })?.flatten())
+    }
+
+    fn received(&self) -> u32 {
+        self.source.as_ref().map_or(0, |source| source.accepted_bytes() as u32)
     }
 
     /// 🧾 Leaves Complete pending through the independent format publication and its cleanup.
@@ -203,7 +252,7 @@ impl<const N: usize> NaturalSourceGuest<N> {
         if self.authenticated(control, current, fresh || matches!(self.stage, Stage::Published | Stage::Failed), cx)?.is_none() {
             return Ok(Stale);
         }
-        let result = self.stage.complete(self.loan().extent, self.next, self.pending.is_some());
+        let result = self.stage.complete(self.loan().extent, self.received(), self.pending.is_some());
         if self.stage == Stage::Receive && result == Pending && !self.change_stage(Stage::Sealed, false, cx)? {
             return Ok(Retry);
         }
@@ -258,10 +307,12 @@ impl<const N: usize> NaturalSourceGuest<N> {
         validate_source(self.grant, cx)?;
         if matches!(self.stage, Stage::Cancelled | Stage::Published | Stage::Failed) { return Ok(true); }
         if self.stage != Stage::Closing && !self.change_stage(Stage::Closing, true, cx)? { return Ok(false); }
-        if let Some(page) = self.pending.as_mut().filter(|page| !page.body.terminal_is_empty()) {
-            let body = cx.retained_grant().maximum_copy_bytes;
-            close_original_effect_step(cx, page.body.next_demand(body)?, |effect| page.body.step(body, effect))?;
-            return Ok(false);
+        if let Some(released) = self.pending.as_ref().map(|page| page.bytes.capacity()) {
+            let progress = RetainedCloneProgress { copied_items: 1, released_bytes: released, ..Default::default() };
+            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
+            cx.consume_retained(progress)?;
+            cx.consume_fuel(1);
+            self.pending = None;
         }
         if let Some(source) = self.source.as_mut().filter(|source| !source.terminal_is_empty()) {
             let body = cx.retained_grant().maximum_copy_bytes;

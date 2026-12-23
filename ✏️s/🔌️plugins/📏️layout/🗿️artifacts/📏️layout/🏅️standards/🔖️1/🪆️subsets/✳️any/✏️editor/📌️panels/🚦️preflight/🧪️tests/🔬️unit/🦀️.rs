@@ -85,7 +85,7 @@ fn preflight_stays_linear_in_the_document_size() {
     }
     for index in 0..6_000 {
         let mut frame = frames[index % frames.len()].clone();
-        let (Frame::Rect { id, .. } | Frame::Text { id, .. } | Frame::Image { id, .. }) = &mut frame;
+        let (Frame::Rect { id, .. } | Frame::Text { id, .. } | Frame::Image { id, .. } | Frame::Card { id, .. }) = &mut frame;
         *id = format!("frame-{index}");
         document.pages[0].frames.push(frame);
     }
@@ -94,4 +94,31 @@ fn preflight_stays_linear_in_the_document_size() {
     let elapsed = started.elapsed();
     eprintln!("preflight over {} frames, {} links, {} stories: {} issues in {elapsed:?}", document.pages[0].frames.len(), document.links.len(), document.stories.len(), issues.len());
     assert!(elapsed < std::time::Duration::from_secs(2), "preflight is no longer linear: {elapsed:?}");
+}
+
+#[test]
+fn preflight_reports_card_problems_in_both_languages() {
+    use semio_s_artifact_layout_layout_editor_commands::cards;
+    let mut document = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    let bounds = semio_s_artifact_layout_layout_model::LayoutBounds { x: 1.0, y: 1.0, width: 20.0, height: 20.0, rotation: 0.0 };
+    let card = |id: &str, kind: &str, content: &str| Frame::Card { id: id.into(), layer_id: "layer-1".into(), bounds: bounds.clone(), locked: None, visible: None, card_kind: kind.into(), content: content.into(), link_id: None };
+    document.pages[0].frames.push(card("card-unknown", "circle", "{}"));
+    for row in cards::entries() {
+        document.pages[0].frames.push(card(&format!("card-invalid-{}", row.descriptor.kind), row.descriptor.kind, "{\"nonsense\":1}"));
+        if !row.descriptor.media.is_empty() {
+            document.pages[0].frames.push(card(&format!("card-empty-{}", row.descriptor.kind), row.descriptor.kind, "{}"));
+        }
+    }
+    for (locale, word) in [(semio_ui_locale::Locale::En, "unknown kind"), (semio_ui_locale::Locale::De, "unbekannte Art")] {
+        let issues = run_layout_preflight(&document, LayoutLabels::labels(locale, semio_ui_locale::Terminology::Native));
+        let codes = |id: &str| issues.iter().filter(|issue| issue.object_id.as_deref() == Some(id)).map(|issue| issue.code.as_str()).collect::<Vec<_>>();
+        assert_eq!(codes("card-unknown"), ["card.unknown_kind"]);
+        assert!(issues.iter().any(|issue| issue.message.contains(word)));
+        for row in cards::entries() {
+            assert!(codes(&format!("card-invalid-{}", row.descriptor.kind)).contains(&"card.invalid_field"), "{}", row.descriptor.kind);
+            if !row.descriptor.media.is_empty() {
+                assert_eq!(codes(&format!("card-empty-{}", row.descriptor.kind)), ["asset.missing"]);
+            }
+        }
+    }
 }

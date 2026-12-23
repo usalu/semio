@@ -367,9 +367,13 @@ impl<'ctx> ChromeViewCtx<'ctx> {
     /// Framing the flow graph is an app-declared action (`zoomToFlow`), not shell overlay chrome.
     pub fn surface_overlay_controls(&mut self, theme: &Theme) -> Vec<(ShellNavbarControl, [f32; 2])> {
         let panels = self.open_floating_panel_rects(theme);
+        let is_de = self.prefs.locale_id == "de";
+        let evaluations = graph_evaluation_overlays_for(&self.surfaces.graph_evaluation_rows(), &panels, theme, is_de);
         let graphs: Vec<(&str, Rect)> = self.surfaces.node_graph_states.iter().map(|(surface_id, surface)| (surface_id.as_str(), surface.bounds)).collect();
         let worlds = self.surfaces.world3d_status_rows();
-        surface_overlay_controls_for(&graphs, &worlds, &panels, theme, self.prefs.locale_id == "de")
+        let mut controls = surface_overlay_controls_for(&graphs, &worlds, &panels, theme, is_de);
+        controls.extend(evaluations.into_iter().map(|(_, _, control, origin)| (control, origin)));
+        controls
     }
 
     /// 🛟️ The boxes this frame's OPEN floating panels occupy, in the same screen space the dock lays its
@@ -409,6 +413,9 @@ impl<'ctx> ChromeViewCtx<'ctx> {
             self.surfaces.world3d_status_pill_trace.insert(pill.surface_id.clone(), label);
         }
         self.surfaces.world3d_status_pill_trace.retain(|surface_id, _| live.contains(&surface_id.as_str()));
+        let mut pills = pills;
+        let evaluations = graph_evaluation_overlays_for(&self.surfaces.graph_evaluation_rows(), &panels, theme, self.prefs.locale_id == "de");
+        pills.extend(evaluations.into_iter().map(|(pill, rect, ..)| (pill, rect)));
         pills
     }
 

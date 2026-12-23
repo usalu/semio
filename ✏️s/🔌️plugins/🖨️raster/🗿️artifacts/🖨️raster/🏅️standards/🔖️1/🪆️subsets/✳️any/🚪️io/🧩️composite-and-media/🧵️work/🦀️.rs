@@ -10,7 +10,7 @@ const COMPOSITE_TURN_UNITS:usize=1<<16;
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
 struct CompositeData{job:Option<RasterStackJob>,retired:Option<RasterStackRetirement>,output:Option<RasterStackResult>,phase:u8}
-pub struct RasterCompositeWork{document:usize,preparing:ManuallyDrop<Option<RasterStackPreparationWork>>,data:ManuallyDrop<Option<CompositeData>>,retirement:RetainedCloneClose,banded:bool,closing:bool,failed:bool}
+pub struct RasterCompositeWork{document:usize,preparing:ManuallyDrop<Option<RasterStackPreparationWork>>,data:ManuallyDrop<Option<CompositeData>>,retirement:RetainedCloneClose,banded:bool,grid:Option<[f64;2]>,frame:Option<([f64;2],[u32;2])>,closing:bool,failed:bool}
 fn refusal(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
 fn progress_only(poll: OriginalRetirementPoll) -> RetainedWorkOutcome<RetainedCloneStep,OriginalRetirementFailure> {
     match poll {
@@ -19,10 +19,14 @@ fn progress_only(poll: OriginalRetirementPoll) -> RetainedWorkOutcome<RetainedCl
     }
 }
 impl RasterCompositeWork{
-    pub fn new(document:&RasterSnapshot)->Result<Self,ValueError>{Self::from_layers(document,&document.layers,false)}
-    pub fn from_layers(document:&RasterSnapshot,layers:&[RasterLayerNode],editable:bool)->Result<Self,ValueError>{let preparing=if editable{RasterStackPreparationWork::for_edit(document,layers)}else{RasterStackPreparationWork::from_layers(document,layers)}?;Ok(Self{document:document as*const _ as usize,preparing:ManuallyDrop::new(Some(preparing)),data:ManuallyDrop::new(Some(CompositeData{job:None,retired:None,output:None,phase:0})),retirement:Default::default(),banded:false,closing:false,failed:false})}
+    pub fn new(document:&RasterSnapshot)->Result<Self,ValueError>{Ok(Self::from_layers(document,&document.layers,false)?.framed(&document.canvas))}
+    /// 🖼️ Composites the canvas rectangle instead of the union of layer bounds; see [`RasterStackJob::frame`].
+    pub fn framed(mut self,canvas:&semio_s_artifact_raster_raster_model::RasterCanvas)->Self{self.frame=Some(([canvas.x,canvas.y],[canvas.width,canvas.height]));self}
+    pub fn from_layers(document:&RasterSnapshot,layers:&[RasterLayerNode],editable:bool)->Result<Self,ValueError>{let preparing=if editable{RasterStackPreparationWork::for_edit(document,layers)}else{RasterStackPreparationWork::from_layers(document,layers)}?;Ok(Self{document:document as*const _ as usize,preparing:ManuallyDrop::new(Some(preparing)),data:ManuallyDrop::new(Some(CompositeData{job:None,retired:None,output:None,phase:0})),retirement:Default::default(),banded:false,grid:None,frame:None,closing:false,failed:false})}
     /// 🎞️ Composites one tile row at a time: the owner stays on the job, publishing [`RasterCompositeWork::band`] until it is closed, and never yields a whole result.
     pub fn banded(mut self)->Self{self.banded=true;self}
+    /// 📐️ Samples on the pixel grid through `corner`; see [`RasterStackJob::anchor`].
+    pub fn anchored(mut self,corner:Option<[f64;2]>)->Self{self.grid=corner;self}
     fn job(&self)->Option<&RasterStackJob>{self.data.as_ref().filter(|data|!self.closing&&!self.failed&&data.phase==3).and_then(|data|data.job.as_ref())}
     /// 🎞️ Canvas width and height, first row of the finished band and its packed RGBA rows.
     pub fn band(&self)->Option<(u32,u32,u32,&[u8])>{self.job()?.band()}
@@ -85,6 +89,8 @@ impl RasterCompositeWork{
                             if let Some((input,progress))=output {
                                 let mut job=RasterStackJob::new(input);
                                 if self.banded { job.banded(); }
+                                if let Some(grid)=self.grid { job.anchor(grid); }
+                                if let Some((origin,size))=self.frame { job.frame(origin,size); }
                                 data.job=Some(job);
                                 self.preparing.as_mut().unwrap().cancel();
                                 data.phase=2;

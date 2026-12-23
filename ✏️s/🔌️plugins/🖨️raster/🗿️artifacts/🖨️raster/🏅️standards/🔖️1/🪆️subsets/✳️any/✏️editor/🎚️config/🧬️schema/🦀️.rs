@@ -2,6 +2,8 @@
 use schema::ArtifactSchema;
 pub use crate::selection::RasterPixelSelection;
 pub use crate::config::RasterImageGrid;
+pub use crate::config::RasterViewAids;
+pub use crate::config::RasterSizeOptions;
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, ArtifactSchema)]
 #[value(rename_all = "camelCase")]
@@ -16,6 +18,8 @@ pub struct RasterConfig {
     #[state(config)]
     pub secondary_color: String,
     #[state(config)]
+    pub recent_colors: String,
+    #[state(config)]
     pub brush_hardness: f64,
     #[state(config)]
     pub paint_target:String,
@@ -28,11 +32,17 @@ pub struct RasterConfig {
     #[state(config)]
     pub filter_kind:String,
     #[state(config)]
-    pub filter_amount:f64,
+    pub filter_params:semio_framework_value::DslValue,
     #[state(config)]
     pub image_grid:RasterImageGrid,
     #[state(config)]
     pub pixel_selection:Option<RasterPixelSelection>,
+    #[state(config)]
+    pub view_aids:RasterViewAids,
+    #[state(config)]
+    pub size_options:RasterSizeOptions,
+    #[state(config)]
+    pub paint_tools:crate::config::RasterPaintTools,
 }
 
 //region 📎 App-schema descriptor

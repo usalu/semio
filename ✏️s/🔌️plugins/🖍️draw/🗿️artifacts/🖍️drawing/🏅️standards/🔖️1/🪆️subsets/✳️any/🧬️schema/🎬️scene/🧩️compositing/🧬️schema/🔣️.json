@@ -37,7 +37,9 @@
           "hue",
           "saturation",
           "color",
-          "luminosity"
+          "luminosity",
+          "maskAlpha",
+          "maskLuminance"
         ]
       }
     }

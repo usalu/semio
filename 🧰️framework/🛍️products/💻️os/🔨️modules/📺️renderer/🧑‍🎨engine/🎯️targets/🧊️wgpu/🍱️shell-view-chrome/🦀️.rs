@@ -33,7 +33,7 @@ use semio_renderer_wgpu_contracts::ShellFindItem;
 use semio_renderer_wgpu_dock::{DockDragKind, DockDragPayload, parse_path};
 use semio_renderer_wgpu_scene_canvas2d::ui_image_loading::framework_widget_context;
 use semio_renderer_wgpu_scene_state::vfs_selection_for_click;
-use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
+use semio_renderer_wgpu_shell_vocab::{graph_evaluation_text, shell_chrome_string};
 use semio_renderer_wgpu_ui_engine::retained_document_consumer::{UiDocumentFrameCursor, render_ui_document_step};
 use semio_ui_locale::{Locale, Terminology};
 use std::collections::HashMap;

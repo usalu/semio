@@ -20,7 +20,7 @@ impl semio_framework_value::retirement::RetireOwned for Root {
     fn controlled_retirement_supported()->bool {true}
 }
 fn root_factory()->Arc<dyn SnapshotRetirementFactory<Root>> {Arc::new(semio_framework_value::factory::SharedValueRetirementFactory::<Root>::default())}
-fn paid<R:RetireOwned+Send+Sync+'static,T:Copy>(cursor:&CopyCursor<R,T>,copy:usize)->RetainedCloneGrant {let d=cursor.next_close_demands(copy).unwrap();RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth}}
+fn paid<R:RetireOwned+Send+Sync+'static,T:Copy>(cursor:&CopyCursor<R,T>,copy:usize)->RetainedCloneGrant {let d=cursor.next_close_demands(copy).unwrap();RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes.max(copy),maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth}}
 
 fn source() -> (SharedOriginalStorage<Root>, Arc<AtomicUsize>) {
     let fixture = semio_framework_pack_json::parse(include_str!("../../../🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
@@ -149,7 +149,7 @@ fn flow_selected_copy_allocation_admission_is_separate_and_never_reallocates_pay
     assert!(maximum_reservation < std::time::Duration::from_secs(1), "an admitted reservation is one allocation, not a copy");
     close(&mut cursor.cursor, 4096);
     assert_eq!(drops.load(Ordering::SeqCst), 1);
-    let (root, _) = source();
+    let (root, drops) = source();
     let source = Rooted { pointer: &root.get().host_snapshot.as_ref().unwrap().schema as *const String };
     let mut task = TextTask { source, bytes: Vec::new(), reserved: false };
     let mut admission = FlowCopyAllocations::new();
@@ -162,14 +162,15 @@ fn flow_selected_copy_allocation_admission_is_separate_and_never_reallocates_pay
     let mut retirement = Retirement::default();
     Box::new(task).retire(&mut retirement);
     retirement.retire_cold();
-    let mut retired=CopyCursor::<Root,Widget>::new(root,0,|root,index|root.host_snapshot.as_ref()?.widgets.get(index),root_factory(),[1;32]);close(&mut retired,4096);
+    let mut retired=CopyCursor::<Root,Widget>::new(root,0,|root,index|root.host_snapshot.as_ref()?.widgets.get(index),root_factory(),[1;32]);close(&mut retired,4096);assert_eq!(drops.load(Ordering::SeqCst),1);
 }
 #[test]
 fn flow_selected_copy_close_refuses_subexact_capacity_and_release_without_false_progress() {
     let (root,drops)=source();let mut cursor=FlowWidgetCopy::new(root,0,|root,index|root.host_snapshot.as_ref()?.widgets.get(index),root_factory(),[1;32]);cursor.begin_close();let mut saw_capacity=false;let mut saw_release=false;let mut total=RetainedCloneProgress::default();
     for _ in 0..200_000 {
         if cursor.terminal_is_empty(){break;}
-        let grant=paid(&cursor.cursor,1);
+        let grant=paid(&cursor.cursor,1);let quoted=cursor.next_close_demands(1).unwrap().copy_bytes;
+        if quoted>0 {assert_eq!(observe_step(&mut cursor.cursor,1,RetainedCloneGrant {maximum_copy_bytes:quoted-1,..grant}).0.progress(),RetainedCloneProgress::default());}
         if grant.maximum_capacity_bytes>0 {saw_capacity=true;assert_eq!(observe_step(&mut cursor.cursor,1,RetainedCloneGrant {maximum_capacity_bytes:grant.maximum_capacity_bytes-1,..grant}).0.progress(),RetainedCloneProgress::default());}
         if grant.maximum_release_bytes>0 {saw_release=true;assert_eq!(observe_step(&mut cursor.cursor,1,RetainedCloneGrant {maximum_release_bytes:grant.maximum_release_bytes-1,..grant}).0.progress(),RetainedCloneProgress::default());}
         let progress=observe_step(&mut cursor.cursor,1,grant).0.progress();assert!(progress.fits(grant));assert_ne!(progress,RetainedCloneProgress::default());total=total.checked_add(progress).unwrap();
@@ -233,7 +234,7 @@ fn flow_original_snapshot_intake_contract_keeps_actual_source_through_close(){
   let body=case["copyBytes"].as_u64().unwrap()as usize;
   for _ in 0..200_000{
    if intake.terminal_is_empty(){break;}
-   let demand=intake.next_close_demands(body).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:body,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+   let demand=intake.next_close_demands(body).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes.max(body),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
    let step=semio_framework_value_clone_source_testing::drive::drive(grant,1<<20,|effect|intake.close_step(body,effect)).result.unwrap_or_else(|failure|panic!("intake close refused: {}",failure.into_value_error()));assert!(step.progress().fits(grant));assert_ne!(step.progress(),RetainedCloneProgress::default());
   }
   let terminal=intake.terminal_is_empty();let demand=intake.next_close_demands(body).unwrap();

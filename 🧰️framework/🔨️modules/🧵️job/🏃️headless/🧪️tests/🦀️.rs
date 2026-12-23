@@ -258,3 +258,15 @@ fn original_callback_causes_remain_borrowable_until_explicit_retirement() {
 
 #[path = "🧭️supervision/🦀️.rs"]
 mod supervision;
+
+#[test]
+fn a_step_fuel_below_the_return_birth_is_refused_before_admission() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️step-fuel/🔣️.json")).unwrap();
+    let birth: u64 = fixture["tableBirthStages"].as_array().unwrap().iter().map(|stage| stage.as_u64().unwrap()).sum();
+    assert_eq!(semio_framework_job::original_return_table_birth_quote().unwrap().fuel, birth);
+    for case in fixture["cases"].as_array().unwrap() {
+        let site = HeadlessSite { fuel_per_step: case["stepFuel"].as_u64().unwrap(), ..site() };
+        let refusal = ResidentNativeCaller::new(operation(), || Some(0), site).err();
+        assert_eq!(serde_json::json!(refusal), case["refusal"], "{case}");
+    }
+}

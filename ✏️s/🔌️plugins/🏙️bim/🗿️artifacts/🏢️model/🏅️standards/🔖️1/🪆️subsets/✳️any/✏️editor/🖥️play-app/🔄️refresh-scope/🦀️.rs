@@ -121,7 +121,8 @@ fn dirty(command: &BimCommand, window_kind: &str, before: &BimWindowTransient, a
 
 /// 🎯️ `emit` with the narrowest scope its changes allow. `window_kind` is the addressed window's, `before` its transient and `after` the replacement the command wrote, if any.
 pub fn scoped(command: &BimCommand, window_kind: &str, before: &BimWindowTransient, after: Option<&BimWindowTransient>, mut emit: Emit<ModelMutation, BimConfigMutation>) -> Emit<ModelMutation, BimConfigMutation> {
-    emit.ui_scope = dirty(command, window_kind, before, after, &emit).map_or(UiDirtyScope::Full, Dirty::scope);
+    let entered = after.is_some_and(|after| after.entered_group != before.entered_group);
+    emit.ui_scope = dirty(command, window_kind, before, after, &emit).filter(|_| !entered).map_or(UiDirtyScope::Full, Dirty::scope);
     emit
 }
 

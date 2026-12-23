@@ -30,6 +30,19 @@ export type ContributionsPublisher<E> = {
   readonly installedFor: (instanceId: number) => string | null;
 };
 
+/** 🔢️ One serial per manifest object: a reloaded or updated program carries a new manifest, so its contributions are packed and pushed again. */
+export function contributionRevisionV1(manifest: object): number {
+  let serial = manifestSerials.get(manifest);
+  if (serial === undefined) {
+    serial = ++lastManifestSerial;
+    manifestSerials.set(manifest, serial);
+  }
+  return serial;
+}
+
+const manifestSerials = new WeakMap<object, number>();
+let lastManifestSerial = 0;
+
 /**
  * 🧩️ The host→guest contributions push as its OWN owned, per-instance unit.
  *
@@ -57,7 +70,7 @@ export function createContributionsPublisher<E>(ports: ContributionsPublisherPor
           json = ports.buildPack(session, environment);
           packByKey.set(packKey, json);
         }
-        if (json.length === 0 || json === "[]") return { status: "empty" };
+        if (json.length === 0 || (json === "[]" && deliveries.get(session.instanceId)?.installed === undefined)) return { status: "empty" };
         const pack = json;
         const id = session.instanceId;
         const delivery: Delivery = deliveries.get(id) ?? {};

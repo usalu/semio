@@ -3,7 +3,7 @@
   "emoji": "🚜",
   "status": "closed",
   "description": "Optimize the work fleet system end to end and remove all blockers so the fleet is as productive as possible, tuned for the current topology (mainly Mac mini M4 with 16 GB RAM and 256 GB storage): disk, memory, swap, warden, install and stage failures, offload refusals.",
-  "summary": "Merged green/🟦️.ts (g1-server exclusions and fallback with g1-m03 verifyArtifact), passed source from the install, added the fallback/signing test. Two unrelated tests that are ahead of their sources still fail.",
+  "summary": "Boot program package extended with a release list per machine, the last successful access in the wait message, and repaired, isolated \"real module\" tests. A test run of mine briefly wrote to the hub's gate folder on 22 Dec at 20:13; measured effect and cleanup are in macos-permission-dropouts-2026-12-22.md. The package is not landed; it still needs the rebase on the final install A.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2842"
   },
@@ -910,6 +910,54 @@
         },
         {
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/green-merge/write.py"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-22 16:52:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "prompt": "Root cause of the macOS permission drop-outs of the workers, the design of one stable signed identity, and the packages for the boot program (permission wait, order expiry) and the sidecar closure hash.",
+      "llm": "opus-5-6"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-22 17:03:31",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "summary": "Root cause of the macOS permission drop-outs, separated into proven, likely and unknown, with the design of one signed identity (SemioFleetHost) and a planned experiment: see macos-permission-dropouts-2026-12-22.md. Two tested packages (boot program: permission wait, order expiry, restart in place; sidecars: import closure hash) were handed to the coordinator and are not landed.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/macos-permission-dropouts-2026-12-22.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-22 19:30:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "prompt": "Update the macOS permission drop-out report: boot release per machine, last access in the wait message, real-module test cause and its effect on the hub.",
+      "llm": "opus-5-6"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-22 19:30:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "summary": "Boot program package extended with a release list per machine, the last successful access in the wait message, and repaired, isolated \"real module\" tests. A test run of mine briefly wrote to the hub's gate folder on 22 Dec at 20:13; measured effect and cleanup are in macos-permission-dropouts-2026-12-22.md. The package is not landed; it still needs the rebase on the final install A.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/macos-permission-dropouts-2026-12-22.md"
         }
       ]
     }

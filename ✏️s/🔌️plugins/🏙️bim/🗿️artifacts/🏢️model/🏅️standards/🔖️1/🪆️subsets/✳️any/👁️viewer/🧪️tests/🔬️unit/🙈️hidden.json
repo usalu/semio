@@ -1,0 +1,9 @@
+{
+  "keys": { "h": "hideElements", "j": "isolateElements", "shift+j": "showAllElements" },
+  "cases": [
+    { "hidden": [], "isolated": [], "en": null, "de": null },
+    { "hidden": ["gone"], "isolated": [], "en": null, "de": null },
+    { "hidden": ["w-south"], "isolated": [], "en": "1 hidden", "de": "1 ausgeblendet" },
+    { "hidden": [], "isolated": ["w-south"], "en": "3 hidden", "de": "3 ausgeblendet" }
+  ]
+}

@@ -21,7 +21,7 @@ impl<'ctx> PointerCtx<'ctx> {
                 Err(error) => {
                     if let Some(failed) = self.opening.import_transfers.pop_front() {
                         debug_log(&format!("[TRACE] wgpu-shell import of {} failed: {error}", failed.file));
-                        let text = import_transfer_notice("import-failed", &failed.first_file, self.prefs.active_locale());
+                        let text = import_transfer_notice("import-failed", &failed.first_file, None, self.prefs.active_locale());
                         self.chrome.show_transient_notice(text, semio_framework::Severity::Error, Some("shell.documentTransfer.import-failed"));
                     }
                 }

@@ -1,0 +1,22 @@
+[
+ ["pointer.move", [1, 0.05, 0]],
+ ["pointer.down", [1, 0.05, 0]],
+ ["pointer.move", [3, 0, 0]],
+ ["back"],
+ ["pointer.move", [1, 0, 0]],
+ ["pointer.down", [1, 0, 0]],
+ ["pointer.move", [2, 0, 0]],
+ {"event": "key", "key": "s"},
+ ["set.width", 1.2],
+ ["set.height", 1.4],
+ ["set.sill", 0.8],
+ ["set.count", 3],
+ {"event": "key", "key": "]"},
+ {"event": "key", "key": "["},
+ ["set.spacing", 2],
+ ["set.uvalue", 1.1],
+ {"event": "key", "key": "g"},
+ {"event": "key", "key": "i"},
+ {"event": "key", "key": "r"},
+ ["confirm"]
+]

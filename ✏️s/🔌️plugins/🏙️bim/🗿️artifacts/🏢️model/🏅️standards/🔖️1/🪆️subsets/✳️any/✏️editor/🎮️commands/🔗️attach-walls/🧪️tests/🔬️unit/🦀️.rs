@@ -1,13 +1,15 @@
 use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_plugin::{Emit, Fault, NoConfigMutation};
+use semio_plugin::{Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfigMutation;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_entities::editor::bim::entities::wall_sweeps::write_top_attach;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 #[allow(unused_imports)]
-use semio_plugin::{ArtifactView, ConfigView, NoConfig};
+use semio_plugin::{ArtifactView, ConfigView};
+use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
 #[allow(unused_imports)]
 use value_derive::{FromValue, ToValue};
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::attach_walls::{handle, AttachWalls};
@@ -26,7 +28,7 @@ fn furnished() -> ModelSnapshot {
     snapshot
 }
 
-fn attach(snapshot: &ModelSnapshot, ids: &[&str], target: &str, selected: &[&str]) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+fn attach(snapshot: &ModelSnapshot, ids: &[&str], target: &str, selected: &[&str]) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     let mut ctx = ctx(selected);
     run(snapshot, |doc, cfg| handle(&AttachWalls { ids: ids.iter().map(|id| id.to_string()).collect(), target: target.into() }, doc, cfg, &mut ctx))
 }
@@ -62,7 +64,7 @@ async fn the_ids_may_hold_the_surface_too() {
 #[semio_framework_async_macros::async_test]
 async fn without_a_wall_or_without_a_surface_the_command_is_refused_with_its_own_code() {
     let snapshot = furnished();
-    let code = |result: Result<Emit<ModelMutation, NoConfigMutation>, Fault>| result.err().map(|fault| fault.code.0);
+    let code = |result: Result<Emit<ModelMutation, BimConfigMutation>, Fault>| result.err().map(|fault| fault.code.0);
     assert_eq!(code(attach(&snapshot, &[], "", &["roof-1"])), Some("bim.attach.wall-missing".to_string()));
     assert_eq!(code(attach(&snapshot, &[], "", &[])), Some("bim.attach.wall-missing".to_string()));
     assert_eq!(code(attach(&snapshot, &[], "", &["w-south"])), Some("bim.attach.target-missing".to_string()));

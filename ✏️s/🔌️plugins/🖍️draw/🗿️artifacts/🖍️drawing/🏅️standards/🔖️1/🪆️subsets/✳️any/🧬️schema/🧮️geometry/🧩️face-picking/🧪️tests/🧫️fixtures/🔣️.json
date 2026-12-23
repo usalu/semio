@@ -1,0 +1,27 @@
+{
+  "faces": [
+    [[[0, 0], [10, 0], [10, 10], [0, 10]], [[3, 3], [7, 3], [7, 7], [3, 7]]],
+    [[[12, 0], [20, 0], [20, 10], [12, 10]]],
+    [[[3, 3], [7, 3], [7, 7], [3, 7]]]
+  ],
+  "points": [
+    { "at": [1, 1], "face": 0 },
+    { "at": [5, 5], "face": 2 },
+    { "at": [15, 5], "face": 1 },
+    { "at": [11, 5], "face": null }
+  ],
+  "trails": [
+    { "trail": [[1, 5], [19, 5]], "spacing": 0.5, "faces": [0, 2, 1] },
+    { "trail": [[15, 5]], "spacing": 1, "faces": [1] },
+    { "trail": [[11, 1], [11, 9]], "spacing": 1, "faces": [] },
+    { "trail": [[1, 5], [15, 5]], "spacing": 0, "faces": [0, 1] }
+  ],
+  "members": [[0], [1], [0, 2]],
+  "view": { "matrix": [3, 4, -4, 3, 200, 100], "press": [195, 135], "face": 2, "screen": [[183, 119], [237, 191]], "spacing": 2.5, "pick": { "faces": [0, 2, 1], "action": "unite", "owner": 0, "touched": [0, 1, 2] } },
+  "picks": [
+    { "trail": [[1, 5], [19, 5]], "spacing": 0.5, "alternate": false, "pick": { "faces": [0, 2, 1], "action": "unite", "owner": 0, "touched": [0, 1, 2] } },
+    { "trail": [[5, 5], [1, 5]], "spacing": 0.5, "alternate": true, "pick": { "faces": [2, 0], "action": "remove", "owner": 2, "touched": [0, 2] } },
+    { "trail": [[11, 1], [11, 9]], "spacing": 1, "alternate": false, "pick": null },
+    { "trail": [], "spacing": 1, "alternate": true, "pick": null }
+  ]
+}

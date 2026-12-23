@@ -47,7 +47,7 @@ async fn inspector_tracks_graph_selection() {
     use crate::editor::flow::unit_tests::context::{composed_scene, flow_app_with_registry, select_graph};
     let mut app = flow_app_with_registry().await;
     let scene = composed_scene(&app.0).await;
-    let id = crate::widget_id(scene.widgets.first().expect("genesis node")).to_string();
+    let id = crate::schema::widget_id(scene.widgets.first().expect("genesis node")).to_string();
     select_graph(&mut app, &[&id], &[]).await;
     let selected = render_body(&mut app, BODY_INSPECTOR).await;
     assert!(selected.contains(&id), "selected node must be shown: {selected}");

@@ -48,7 +48,7 @@ fn a_partial_pixel_job_hands_every_storage_owner_to_explicit_retirement() {
     assert_eq!(storage.output.pixels, fixture["partial"].as_array().unwrap().iter().map(|byte| byte.as_u64().unwrap() as u8).collect::<Vec<_>>());
     assert_eq!(storage.selection, Some(vec![255,255]));
     assert!(storage.points.is_empty());
-    assert!(storage.stroke_segments.is_empty());
+    assert!(storage.scratch.is_empty());
 }
 use serde_json::Value;
 
@@ -72,6 +72,7 @@ fn operation(value: &Value) -> PixelOperation {
         "rotateClockwise" => PixelOperation::RotateClockwise,
         "rotateCounterclockwise" => PixelOperation::RotateCounterclockwise,
         "clear" => PixelOperation::Clear,
+        "contrast" => PixelOperation::Contrast(amount),
         "gamma" => PixelOperation::Gamma(amount),
         "threshold" => PixelOperation::Threshold(amount),
         "fill" => PixelOperation::Fill(bytes(&value["color"]).try_into().unwrap()),
@@ -105,6 +106,36 @@ fn pixel_editing_language_neutral_cases() {
 }
 
 #[test]
+fn kernel_jobs_reach_the_same_pixels_under_every_work_budget() {
+    let fixture = fixture();
+    let cases = fixture["cases"].as_array().unwrap().iter().filter(|case| matches!(case["operation"]["kind"].as_str(), Some("blur" | "sharpen")));
+    for case in cases {
+        let source = RasterImage { width: case["image"]["width"].as_u64().unwrap() as u32, height: case["image"]["height"].as_u64().unwrap() as u32, pixels: bytes(&case["image"]["pixels"]) };
+        for budget in [1, 7, 65_536] {
+            let mut job = PixelEditJob::new(source.clone(), operation(&case["operation"]), case.get("selection").map(bytes)).unwrap();
+            while !job.advance_controlled(65_536, 65_536, budget, || false).unwrap().done {
+                assert!(job.last_work_units() <= budget);
+            }
+            assert_eq!(job.result().unwrap().pixels, bytes(&case["expected"]), "{} budget {budget}", case["name"]);
+        }
+    }
+}
+
+#[test]
+fn the_work_of_a_blur_does_not_grow_with_its_radius() {
+    let work = |radius| {
+        let mut job = PixelEditJob::new(RasterImage::new(256, 256), PixelOperation::Blur(radius), None).unwrap();
+        let mut units = 0;
+        loop {
+            let progress = job.advance_controlled(65_536, usize::MAX, 65_536, || false).unwrap();
+            units += job.last_work_units();
+            if progress.done { break units; }
+        }
+    };
+    assert!(work(16) * 4 < work(1) * 5);
+}
+
+#[test]
 fn pixel_editing_image_crate_oracle() {
     let source = RasterImage { width: 2, height: 2, pixels: bytes(&fixture()["image"]["pixels"]) };
     let oracle = image::RgbaImage::from_raw(2, 2, source.pixels.clone()).unwrap();
@@ -134,6 +165,7 @@ fn pixel_editing_jobs_cancel_without_publication() {
 fn pixel_editing_rejects_invalid_inputs() {
     assert!(PixelEditJob::new(RasterImage { width: 2, height: 2, pixels: vec![0] }, PixelOperation::Invert, None).is_err());
     assert!(PixelEditJob::new(RasterImage::new(2, 2), PixelOperation::Gamma(0.0), None).is_err());
+    assert!(PixelEditJob::new(RasterImage::new(2, 2), PixelOperation::Threshold(127.5), None).is_err());
     assert!(PixelEditJob::new(RasterImage::new(2, 2), PixelOperation::Invert, Some(vec![255])).is_err());
     assert!(validate_extent(u32::MAX, u32::MAX).is_err());
 }

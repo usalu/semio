@@ -2,24 +2,47 @@
 
 use semio_s_spatial_kernel_semio_session::*;
 use semio_os_flow_mesh::*;
-use flow_extension_sdk::build_manifest_json;
 use neural_engine::{channel_output, ChannelSpec, Dictionary, EvalError, Operator, OperatorImpl, OperatorInfo, Registry, Value};
 use semio_framework_3d_brep_boolean::BooleanOp;
 use semio_s_plugin_flow_brep_mesh::retire_geometry_capture;
 use semio_framework_3d_brep_engine::BrepKernel;
+use semio_framework_3d_brep_representation::contract::OpQuality;
 
 use semio_s_plugin_flow_brep_tessellation as tessellation;
 
 use semio_s_plugin_flow_brep_original_jobs as original_jobs;
 
-/// 🎯️ Appends a node's live [`OpQuality`] (looked up by the `BrepKernel` method it wraps) to a
-/// human-readable summary, so both `register()`'s catalogue and the packaged `🔣️.json` descriptor
-/// carry the same fidelity the kernel contract declares — audit §13.1/§13.2: no node may imply
-/// exactness it does not have. [`operation_quality_tags_match_the_kernel_contract`] pins this
-/// against [`NODE_KERNEL_METHOD`].
-fn q(method: &str, summary: &str) -> String {
-    format!("{summary} [quality:{:?}]", operation_quality(method))
-}
+/// 🎚️ The fidelity of every operator composed from several kernel steps; a fitted result counts as approximate.
+pub const COMPOSED_OPERATOR_QUALITY: &[(&str, OpQuality)] = &[
+    ("brep.plane.construct", OpQuality::ExactAnalytic),
+    ("brep.plane.fromPoints", OpQuality::ExactAnalytic),
+    ("brep.plane.offset", OpQuality::ExactAnalytic),
+    ("brep.plane.rotate", OpQuality::ExactAnalytic),
+    ("brep.plane.deconstruct", OpQuality::ExactAnalytic),
+    ("brep.plane.fromFace", OpQuality::ExactAnalytic),
+    ("brep.prim3d.boxOnPlane", OpQuality::ExactAnalytic),
+    ("brep.prim3d.cylinderOnPlane", OpQuality::ExactAnalytic),
+    ("brep.prim3d.sphereOnPlane", OpQuality::ExactAnalytic),
+    ("brep.prim3d.coneOnPlane", OpQuality::ExactAnalytic),
+    ("brep.prim3d.torusOnPlane", OpQuality::ExactAnalytic),
+    ("brep.xform.orient", OpQuality::ExactAnalytic),
+    ("brep.xform.curveArray", OpQuality::ExactAnalytic),
+    ("brep.curve.join", OpQuality::ExactAnalytic),
+    ("brep.curve.trim", OpQuality::ExactAnalytic),
+    ("brep.topology.faces", OpQuality::ExactAnalytic),
+    ("brep.topology.edges", OpQuality::ExactAnalytic),
+    ("brep.topology.vertices", OpQuality::ExactAnalytic),
+    ("brep.curve.divide", OpQuality::ExactNumericalWithinTolerance),
+    ("brep.curve.frames", OpQuality::ExactNumericalWithinTolerance),
+    ("brep.intersect.sectionCurves", OpQuality::ExactNumericalWithinTolerance),
+    ("brep.intersect.contours", OpQuality::ExactNumericalWithinTolerance),
+    ("brep.surf.grid", OpQuality::ExactNumericalWithinTolerance),
+    ("brep.select.facesByDirection", OpQuality::ExactNumericalWithinTolerance),
+    ("brep.select.largestFace", OpQuality::ExactNumericalWithinTolerance),
+    ("brep.bool.unionAll", OpQuality::ExactNumericalWithinTolerance),
+    ("brep.curve.offset", OpQuality::ApproximateBRep),
+    ("brep.curve.project", OpQuality::ApproximateBRep),
+];
 
 /// 📇️ Every registered flow node's operator id mapped to the `BrepKernel` method it wraps — the
 /// single source of truth both metadata tests below check against. Hand-maintained, not
@@ -268,6 +291,17 @@ use measure_utilities_and_io::{
     ImportStep, ImportStl, SewFaces,
 };
 
+#[path = "⏳️staged/🦀️.rs"]
+pub mod staged;
+#[path = "🗺️planes/🦀️.rs"]
+pub mod planes;
+#[path = "〽️paths/🦀️.rs"]
+pub mod paths;
+#[path = "🧲️selection/🦀️.rs"]
+pub mod selection;
+#[path = "🍰️slicing/🦀️.rs"]
+pub mod slicing;
+
 #[path = "🧾️register-operators/🦀️.rs"]
 mod register_operators;
 pub use register_operators::{extension_manifest_json, module_registry, register};
@@ -289,14 +323,9 @@ pub mod evaluation_inference;
 
 // #region 🔖️ExtensionGuest
 pub mod extension_guest {
-    use flow_extension_sdk::flow_extension_topic_contribution;
     use semio_framework::{Fault, FaultCode, FaultOrigin};
-    use semio_plugin::{ExecutionMode, ExtensionBundle, ExtensionResourceOwner, PluginLifecycleStep};
+    use semio_plugin::{ExecutionMode, ExtensionBundle, ExtensionClaim, ExtensionClaimLedger, ExtensionResourceOwner, PluginLifecycleStep};
 
-    const FLOW_APP_ID: &str = "flow-play";
-    const PROCEDURAL3D_APP_ID: &str = "procedural3d-play";
-    const EXTENSION_ID: &str = "brep";
-    const EXTENSION_LABEL: &str = "Brep";
     /// ⏱️ Face/edge units one `tessellate` STEP spends before the round trip re-checks its wall
     /// deadline — the granularity at which a cancel can land, never the round trip's own bound.
     /// The bound is `wallMicros` (default `brep_geometry::TESSELLATE_STEP_WALL_MICROS`): units are
@@ -310,8 +339,7 @@ pub mod extension_guest {
 
     fn owned_bundle(context:super::geometry_inference::GeometryInferenceContext)->ExtensionBundle {
         let manifest_json = ::semio_framework_async::poll::resolve_ready(super::extension_manifest_json());
-        let flow_topic = flow_extension_topic_contribution(FLOW_APP_ID, EXTENSION_ID, EXTENSION_LABEL, "brep", &manifest_json);
-        let procedural3d_topic = flow_extension_topic_contribution(PROCEDURAL3D_APP_ID, EXTENSION_ID, EXTENSION_LABEL, "brep", &manifest_json);
+        let topic = flow_extension_sdk::flow_extension_topic(&manifest_json);
         let bundle = ExtensionBundle::new("flow-extension-brep", semio_plugin::LocalizedLabel::native("Brep", "Brep"), env!("CARGO_PKG_VERSION")).extends("flow").depends_on("flow", semio_framework::tree_pin!());
         let bundle = bundle.mode(ExecutionMode::Linked);
         let bundle = ::semio_framework_async::poll::resolve_ready(async {
@@ -319,14 +347,13 @@ pub mod extension_guest {
                 .inference_service(super::geometry_inference::geometry_inference_service()).await
                 .inference_service(super::evaluation_inference::flow_evaluation_inference_service()).await).await
         });
-        let bundle = bundle.contributes_topic(flow_topic.topic, flow_topic.payload);
-        let bundle = bundle.contributes_topic(procedural3d_topic.topic, procedural3d_topic.payload);
-        bundle.resource_owner(BrepExtensionResources { context }).owned_handler("evaluate").owned_handler("tessellate").owned_handler("evaluateCancel").owned_handler("tessellateCancel")
+        let bundle = bundle.contributes_topic(topic.topic, topic.payload);
+        bundle.resource_owner(BrepExtensionResources { context, claims: ExtensionClaimLedger::default() }).owned_handler("evaluate").owned_handler("tessellate").owned_handler("evaluateCancel").owned_handler("tessellateCancel")
     }
 
     pub fn scoped_bundle()->(ExtensionBundle,neural_engine::SharedRegistry) {let context=super::geometry_inference::GeometryInferenceContext::new(super::Session::new().capture());let scope=context.evaluation().registry().expect("original fixture must admit its registry before reader handoff").clone();(owned_bundle(context),scope)}
 
-    struct BrepExtensionResources { context:super::geometry_inference::GeometryInferenceContext }
+    struct BrepExtensionResources { context:super::geometry_inference::GeometryInferenceContext, claims:ExtensionClaimLedger }
 
     impl ExtensionResourceOwner for BrepExtensionResources {
         fn invoke(&mut self, capability: &str, request: &[u8], cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::ExtensionInvokeStep, Fault> {
@@ -340,6 +367,16 @@ pub mod extension_guest {
                 }),
                 _ => Err(Fault::new(FaultOrigin::Plugin, FaultCode::new("extension.unknown-capability"), "unknown BREP capability")),
             }
+        }
+        fn begin_claim(&mut self, session: &str) {
+            let geometry = self.context.session();
+            self.claims.begin(session, || geometry.claimed_geometry_handles());
+        }
+        fn claim(&mut self, claim: &ExtensionClaim) -> Result<(), Fault> {
+            let geometry = self.context.session();
+            let kept = self.claims.claim(claim, &geometry.claimed_geometry_handles());
+            geometry.retain_geometry_handles(&kept);
+            Ok(())
         }
         fn inference_context(&self) -> Option<&dyn std::any::Any> { Some(&self.context) }
         fn cancel_inference(&self, cancellation_id: &str) -> bool { let flow=self.context.cancel_flow(cancellation_id); let operator=self.context.evaluation().registry().is_some_and(|registry|flow_extension_sdk::cancel_inference_evaluation(registry,cancellation_id)); flow||operator }

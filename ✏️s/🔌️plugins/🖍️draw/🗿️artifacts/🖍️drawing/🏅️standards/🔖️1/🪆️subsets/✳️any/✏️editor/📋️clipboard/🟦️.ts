@@ -1,5 +1,5 @@
 /** 📋️ World-space clipboard placement and identity remapping are renderer-independent. */
-import {parseDrawingLayerNode,type DrawingLayerNode,type DrawingImageAsset} from "../../🧬️schema/🟦️.ts";
+import {layerAssets,parseDrawingLayerNode,type DrawingLayerNode,type DrawingImageAsset} from "../../🧬️schema/🟦️.ts";
 export type ClipboardMatrix=[number,number,number,number,number,number];
 export interface DrawingClipboard {schema:"drawing.clipboard.v1";roots:DrawingLayerNode[];selected:string[];assets:Record<string,DrawingImageAsset>}
 /** 🔎️ Packet admission validates one physical node, dependency edge or selection per work unit. */
@@ -25,7 +25,7 @@ export class DrawingClipboardValidationJob {
   if(this.phase==="references"){
    if(this.at===this.order.length){this.phase="cycles";this.at=0;return;}const node=this.order[this.at]!;
    if(node.kind==="boolean"){if(!["union","difference","intersection","xor"].includes(node.operation)||node.children.length>1024)throw Error("Unsupported clipboard Boolean operation");if(this.reference<node.children.length){const id=node.children[this.reference++]!;this.identity(id);if(!this.nodes.has(id))throw Error("Clipboard reference is missing");return;}}
-   const asset=node.kind==="image"?node.imageKey:node.kind==="trace"?node.sourceKey:undefined;if(asset!==undefined){this.identity(asset);if(!this.packet.assets[asset])throw Error("Clipboard asset is missing");}this.at++;this.reference=0;return;
+   for(const asset of layerAssets(node)){this.identity(asset);if(!this.packet.assets[asset])throw Error("Clipboard asset is missing");}this.at++;this.reference=0;return;
   }
   if(this.phase==="cycles"){
    if(!this.graph.length){if(this.at===this.order.length){this.phase="selection";this.at=0;return;}const id=this.order[this.at++]!.id;if(this.colors.get(id)===2)return;this.colors.set(id,1);this.graph.push({id,edge:0});return;}
@@ -43,6 +43,15 @@ export function clipboardPasteMatrix(source:ClipboardMatrix,destination:Clipboar
  const local=multiply(inverse,multiply([1,0,0,1,...offset],source));
  return boolean?multiply(local,destination):local;
 }
+/** 🥞️ Where a paste in front of or behind the selection lands: inside the group of the topmost or bottommost selected layer; `index` null means on top of the drawing. */
+export function clipboardStackSlot(layers:readonly ClipboardStackNode[],selected:readonly string[],front:boolean):{parent:string|null;index:number|null}{
+ const wanted=new Set(selected);let best:{path:number[];parent:string|null}|null=null;
+ const walk=(nodes:readonly ClipboardStackNode[],path:number[],parent:string|null):void=>nodes.forEach((node,index)=>{const at=[...path,index];if(wanted.has(node.id)&&(best===null||front&&!best.path.every((step,depth)=>at[depth]===step)))best={path:at,parent};if(node.children)walk(node.children,at,node.id);});
+ walk(layers,[],null);
+ const chosen=best as {path:number[];parent:string|null}|null;
+ return chosen?{parent:chosen.parent,index:chosen.path[chosen.path.length-1]!+Number(front)}:{parent:null,index:front?null:0};
+}
+export type ClipboardStackNode={readonly id:string;readonly children?:readonly ClipboardStackNode[]};
 export function remapDrawingClipboard(packet:DrawingClipboard,identities:ReadonlyMap<string,string>,assets:ReadonlyMap<string,string>):DrawingClipboard|null {
  const mapped=[...identities.values()];
  if(packet.schema!=="drawing.clipboard.v1"||mapped.length!==new Set(mapped).size||mapped.some(id=>!id))return null;
@@ -51,6 +60,9 @@ export function remapDrawingClipboard(packet:DrawingClipboard,identities:Readonl
   const id=identities.get(node.id);if(!id)throw Error("Clipboard layer identity is missing");next.id=id;
   if(next.kind==="boolean")next.children=next.children.map(id=>{const mapped=identities.get(id);if(!mapped)throw Error("Clipboard reference identity is missing");return mapped;});
   if(next.kind==="group")next.children=next.children.map(visit);
+  for(const paint of [next.attributes.fill,next.attributes.stroke?.paint]) if(paint?.kind==="pattern"){const mapped=assets.get(paint.asset);if(!mapped)throw Error("Clipboard pattern identity is missing");paint.asset=mapped;}
+  const mask=next.attributes.compositing?.mask;if(mask?.source!==undefined&&identities.has(mask.source))mask.source=identities.get(mask.source);
+  if(next.kind==="text"&&next.path!==undefined&&identities.has(next.path.layerId))next.path.layerId=identities.get(next.path.layerId)!;
   if(next.kind==="image"){const mapped=assets.get(next.imageKey);if(!mapped)throw Error("Clipboard image identity is missing");next.imageKey=mapped;}
   if(next.kind==="trace"){const mapped=assets.get(next.sourceKey);if(!mapped)throw Error("Clipboard source identity is missing");next.sourceKey=mapped;}
   return next;

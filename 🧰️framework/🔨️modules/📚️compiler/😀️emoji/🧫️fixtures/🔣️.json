@@ -1,0 +1,99 @@
+{
+  "colour": "🧰️framework/🔨️modules/📚️compiler/🌍️world/🔤️fonts/🔤️NotoColorEmoji-subset.ttf",
+  "outline": "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🌐️complete/📖️regular/🔤️outline.ttf",
+  "label": "🧰️framework/🔨️modules/📚️compiler/🌍️world/🔤️fonts/⌨️LibertinusMono-Regular.otf",
+  "cases": [
+    {
+      "id": "colour",
+      "text": "🚀",
+      "clusters": [
+        "🚀"
+      ],
+      "faces": [
+        "colour"
+      ]
+    },
+    {
+      "id": "colour-with-selector",
+      "text": "❤️",
+      "clusters": [
+        "❤️"
+      ],
+      "faces": [
+        "colour"
+      ]
+    },
+    {
+      "id": "text-presentation",
+      "text": "❤︎",
+      "clusters": [
+        "❤︎"
+      ],
+      "faces": [
+        "monochrome"
+      ]
+    },
+    {
+      "id": "monochrome",
+      "text": "🧱️",
+      "clusters": [
+        "🧱️"
+      ],
+      "faces": [
+        "monochrome"
+      ]
+    },
+    {
+      "id": "skin-tone-beyond-colour",
+      "text": "👍🏽",
+      "clusters": [
+        "👍🏽"
+      ],
+      "faces": [
+        "monochrome"
+      ]
+    },
+    {
+      "id": "zwj-beyond-colour",
+      "text": "👨‍👩‍👧",
+      "clusters": [
+        "👨‍👩‍👧"
+      ],
+      "faces": [
+        "monochrome"
+      ]
+    },
+    {
+      "id": "keycap",
+      "text": "#️⃣",
+      "clusters": [
+        "#️⃣"
+      ],
+      "faces": [
+        "monochrome"
+      ]
+    },
+    {
+      "id": "two-clusters",
+      "text": "🚀🧱️",
+      "clusters": [
+        "🚀",
+        "🧱️"
+      ],
+      "faces": [
+        "colour",
+        "monochrome"
+      ]
+    },
+    {
+      "id": "neither",
+      "text": "▦",
+      "clusters": [
+        "▦"
+      ],
+      "faces": [
+        "placeholder"
+      ]
+    }
+  ]
+}

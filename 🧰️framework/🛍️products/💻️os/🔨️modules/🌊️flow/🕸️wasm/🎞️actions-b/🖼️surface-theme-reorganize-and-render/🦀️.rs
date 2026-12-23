@@ -1,4 +1,4 @@
-//! 🖼️ Surface, theme, reorganize and render actions 2575 to 2581: the surface attach and status, readiness, size, the canvas theme, the layout reorganize and the frame render. See [`super`].
+//! 🖼️ Surface, theme, reorganize and render actions 2575 to 2581 and 2612 to 2614: the surface attach and status, readiness, size, the canvas theme, the layout reorganize, the frame render, the presentation language and motion, the selection layout and the view shift. See [`super`].
 
 use super::*;
 
@@ -272,6 +272,120 @@ impl FlowActionState for FlowAction2581 {
             }
             FlowProgramPhase::Encode => self.program.encode_step(),
             FlowProgramPhase::Publish => self.program.publish_step(domain, 2_581),
+            FlowProgramPhase::Complete => self.program.complete_step(),
+            FlowProgramPhase::Sealed => FlowFeatureStep::Yield,
+        }
+    }
+}
+
+pub struct FlowAction2612 {
+    pub program: FlowProgramState,
+}
+
+impl FlowActionState for FlowAction2612 {
+    fn operation(&self) -> u16 {
+        2_612
+    }
+
+    fn advance(&mut self, domain: &mut FlowDomainAdapter, args: &FlowArguments, budget: AbiWorkBudget) -> FlowFeatureStep {
+        if budget.cancelled || budget.interrupted || budget.deadline_ms.is_some_and(|deadline| budget.now_ms >= deadline) || budget.byte_credit == 0 {
+            return FlowFeatureStep::Failed(abi_failure(if budget.cancelled {
+                AbiErrorCode::Cancelled
+            } else if budget.interrupted {
+                AbiErrorCode::Interrupted
+            } else if budget.deadline_ms.is_some_and(|deadline| budget.now_ms >= deadline) {
+                AbiErrorCode::DeadlineExceeded
+            } else {
+                AbiErrorCode::NoCredit
+            }));
+        }
+        match self.program.phase {
+            FlowProgramPhase::Decode => self.program.decode_step(args),
+            FlowProgramPhase::Validate => self.program.validate_step(args),
+            FlowProgramPhase::Checkpoint => self.program.checkpoint_step(2_612),
+            FlowProgramPhase::Domain if self.program.domain_cursor == 0 => self.program.domain_ready_step(),
+            FlowProgramPhase::Domain => {
+                let result: Result<Vec<u8>, FlowFailure> = flow_result! { { domain.host.set_presentation(text(args, "locale")?, boolean(args, "reducedMotion")?); Ok(Vec::new()) } };
+                self.program.finish_domain(result)
+            }
+            FlowProgramPhase::Encode => self.program.encode_step(),
+            FlowProgramPhase::Publish => self.program.publish_step(domain, 2_612),
+            FlowProgramPhase::Complete => self.program.complete_step(),
+            FlowProgramPhase::Sealed => FlowFeatureStep::Yield,
+        }
+    }
+}
+
+pub struct FlowAction2613 {
+    pub program: FlowProgramState,
+}
+
+impl FlowActionState for FlowAction2613 {
+    fn operation(&self) -> u16 {
+        2_613
+    }
+
+    fn advance(&mut self, domain: &mut FlowDomainAdapter, args: &FlowArguments, budget: AbiWorkBudget) -> FlowFeatureStep {
+        if budget.cancelled || budget.interrupted || budget.deadline_ms.is_some_and(|deadline| budget.now_ms >= deadline) || budget.byte_credit == 0 {
+            return FlowFeatureStep::Failed(abi_failure(if budget.cancelled {
+                AbiErrorCode::Cancelled
+            } else if budget.interrupted {
+                AbiErrorCode::Interrupted
+            } else if budget.deadline_ms.is_some_and(|deadline| budget.now_ms >= deadline) {
+                AbiErrorCode::DeadlineExceeded
+            } else {
+                AbiErrorCode::NoCredit
+            }));
+        }
+        match self.program.phase {
+            FlowProgramPhase::Decode => self.program.decode_step(args),
+            FlowProgramPhase::Validate => self.program.validate_step(args),
+            FlowProgramPhase::Checkpoint => self.program.checkpoint_step(2_613),
+            FlowProgramPhase::Domain if self.program.domain_cursor == 0 => self.program.domain_ready_step(),
+            FlowProgramPhase::Domain => {
+                let result: Result<Vec<u8>, FlowFailure> = flow_result! { {let mut progress=|_|true;let mut control=semio_os_infinite::board::schema::layout::LayoutControl::new(100_000_000,&mut progress);domain.host.reorganize_selection(&Default::default(),&mut control).map(|_|domain.host.take_graph_edits_json().into_bytes()).map_err(domain_error)} };
+                self.program.finish_domain(result)
+            }
+            FlowProgramPhase::Encode => self.program.encode_step(),
+            FlowProgramPhase::Publish => self.program.publish_step(domain, 2_613),
+            FlowProgramPhase::Complete => self.program.complete_step(),
+            FlowProgramPhase::Sealed => FlowFeatureStep::Yield,
+        }
+    }
+}
+
+pub struct FlowAction2614 {
+    pub program: FlowProgramState,
+}
+
+impl FlowActionState for FlowAction2614 {
+    fn operation(&self) -> u16 {
+        2_614
+    }
+
+    fn advance(&mut self, domain: &mut FlowDomainAdapter, args: &FlowArguments, budget: AbiWorkBudget) -> FlowFeatureStep {
+        if budget.cancelled || budget.interrupted || budget.deadline_ms.is_some_and(|deadline| budget.now_ms >= deadline) || budget.byte_credit == 0 {
+            return FlowFeatureStep::Failed(abi_failure(if budget.cancelled {
+                AbiErrorCode::Cancelled
+            } else if budget.interrupted {
+                AbiErrorCode::Interrupted
+            } else if budget.deadline_ms.is_some_and(|deadline| budget.now_ms >= deadline) {
+                AbiErrorCode::DeadlineExceeded
+            } else {
+                AbiErrorCode::NoCredit
+            }));
+        }
+        match self.program.phase {
+            FlowProgramPhase::Decode => self.program.decode_step(args),
+            FlowProgramPhase::Validate => self.program.validate_step(args),
+            FlowProgramPhase::Checkpoint => self.program.checkpoint_step(2_614),
+            FlowProgramPhase::Domain if self.program.domain_cursor == 0 => self.program.domain_ready_step(),
+            FlowProgramPhase::Domain => {
+                let result: Result<Vec<u8>, FlowFailure> = flow_result! { Ok(domain.host.view_shift_clearing_json(text(args, "json")?).into_bytes()) };
+                self.program.finish_domain(result)
+            }
+            FlowProgramPhase::Encode => self.program.encode_step(),
+            FlowProgramPhase::Publish => self.program.publish_step(domain, 2_614),
             FlowProgramPhase::Complete => self.program.complete_step(),
             FlowProgramPhase::Sealed => FlowFeatureStep::Yield,
         }

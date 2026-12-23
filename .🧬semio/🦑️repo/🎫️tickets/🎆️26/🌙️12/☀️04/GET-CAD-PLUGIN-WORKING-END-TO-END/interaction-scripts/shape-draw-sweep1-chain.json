@@ -1,0 +1,12 @@
+[
+  ["start"],
+  ["selection.changed", {"targets": ["w-rail", "w-rail2"]}],
+  ["selection.changed", {"targets": ["w-sec"]}],
+  ["confirm"],
+  {"event": "key", "key": "u"},
+  ["selection.changed", {"targets": ["n1", "n2"]}],
+  ["selection.changed", {"targets": ["w-sec", "w-sq2"]}],
+  ["confirm"],
+  ["confirm"],
+  ["confirm"]
+]

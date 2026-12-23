@@ -1,0 +1,331 @@
+{
+ "comment": "Observed 2026-12-22 on a 16 GB Mac: repo cache gc was reserved 4066 MB (assembly floor learned from two 68-minute builds) while its own 16 runs peaked at 214 to 540 MB.",
+ "totalMegabytes": 16384,
+ "classes": {
+  "cache": [
+   {
+    "ageMilliseconds": 454631,
+    "ratioBasisPoints": 5677,
+    "activeMilliseconds": 96422,
+    "peakAtMilliseconds": 3016,
+    "peakMegabytes": 436
+   },
+   {
+    "ageMilliseconds": 592339,
+    "ratioBasisPoints": 7031,
+    "activeMilliseconds": 128750,
+    "peakAtMilliseconds": 3022,
+    "peakMegabytes": 540
+   },
+   {
+    "ageMilliseconds": 821218,
+    "ratioBasisPoints": 6836,
+    "activeMilliseconds": 127033,
+    "peakAtMilliseconds": 15097,
+    "peakMegabytes": 525
+   },
+   {
+    "ageMilliseconds": 1600279,
+    "ratioBasisPoints": 2839,
+    "activeMilliseconds": 3140,
+    "peakAtMilliseconds": 3016,
+    "peakMegabytes": 218
+   },
+   {
+    "ageMilliseconds": 2018733,
+    "ratioBasisPoints": 5859,
+    "activeMilliseconds": 142627,
+    "peakAtMilliseconds": 3017,
+    "peakMegabytes": 450
+   },
+   {
+    "ageMilliseconds": 3621160,
+    "ratioBasisPoints": 6771,
+    "activeMilliseconds": 128997,
+    "peakAtMilliseconds": 3023,
+    "peakMegabytes": 520
+   },
+   {
+    "ageMilliseconds": 4812938,
+    "ratioBasisPoints": 5586,
+    "activeMilliseconds": 135949,
+    "peakAtMilliseconds": 3024,
+    "peakMegabytes": 429
+   },
+   {
+    "ageMilliseconds": 6678131,
+    "ratioBasisPoints": 2956,
+    "activeMilliseconds": 6234,
+    "peakAtMilliseconds": 3047,
+    "peakMegabytes": 227
+   },
+   {
+    "ageMilliseconds": 6797515,
+    "ratioBasisPoints": 5534,
+    "activeMilliseconds": 116557,
+    "peakAtMilliseconds": 3017,
+    "peakMegabytes": 425
+   },
+   {
+    "ageMilliseconds": 11031583,
+    "ratioBasisPoints": 5482,
+    "activeMilliseconds": 47011,
+    "peakAtMilliseconds": 3018,
+    "peakMegabytes": 421
+   },
+   {
+    "ageMilliseconds": 14004971,
+    "ratioBasisPoints": 6940,
+    "activeMilliseconds": 47517,
+    "peakAtMilliseconds": 3030,
+    "peakMegabytes": 533
+   },
+   {
+    "ageMilliseconds": 14666567,
+    "ratioBasisPoints": 6771,
+    "activeMilliseconds": 57039,
+    "peakAtMilliseconds": 15082,
+    "peakMegabytes": 520
+   },
+   {
+    "ageMilliseconds": 16380548,
+    "ratioBasisPoints": 2786,
+    "activeMilliseconds": 7269,
+    "peakAtMilliseconds": 3729,
+    "peakMegabytes": 214
+   },
+   {
+    "ageMilliseconds": 18162244,
+    "ratioBasisPoints": 5443,
+    "activeMilliseconds": 51102,
+    "peakAtMilliseconds": 3035,
+    "peakMegabytes": 418
+   },
+   {
+    "ageMilliseconds": 20349811,
+    "ratioBasisPoints": 5495,
+    "activeMilliseconds": 33627,
+    "peakAtMilliseconds": 3024,
+    "peakMegabytes": 422
+   },
+   {
+    "ageMilliseconds": 25785074,
+    "ratioBasisPoints": 5664,
+    "activeMilliseconds": 45787,
+    "peakAtMilliseconds": 3025,
+    "peakMegabytes": 435
+   }
+  ],
+  "cache:gc": [
+   {
+    "ageMilliseconds": 454631,
+    "ratioBasisPoints": 5677,
+    "activeMilliseconds": 96422,
+    "peakAtMilliseconds": 3016,
+    "peakMegabytes": 436
+   },
+   {
+    "ageMilliseconds": 592339,
+    "ratioBasisPoints": 7031,
+    "activeMilliseconds": 128750,
+    "peakAtMilliseconds": 3022,
+    "peakMegabytes": 540
+   },
+   {
+    "ageMilliseconds": 821218,
+    "ratioBasisPoints": 6836,
+    "activeMilliseconds": 127033,
+    "peakAtMilliseconds": 15097,
+    "peakMegabytes": 525
+   },
+   {
+    "ageMilliseconds": 1600279,
+    "ratioBasisPoints": 2839,
+    "activeMilliseconds": 3140,
+    "peakAtMilliseconds": 3016,
+    "peakMegabytes": 218
+   },
+   {
+    "ageMilliseconds": 2018733,
+    "ratioBasisPoints": 5859,
+    "activeMilliseconds": 142627,
+    "peakAtMilliseconds": 3017,
+    "peakMegabytes": 450
+   },
+   {
+    "ageMilliseconds": 3621160,
+    "ratioBasisPoints": 6771,
+    "activeMilliseconds": 128997,
+    "peakAtMilliseconds": 3023,
+    "peakMegabytes": 520
+   },
+   {
+    "ageMilliseconds": 4812938,
+    "ratioBasisPoints": 5586,
+    "activeMilliseconds": 135949,
+    "peakAtMilliseconds": 3024,
+    "peakMegabytes": 429
+   },
+   {
+    "ageMilliseconds": 6678131,
+    "ratioBasisPoints": 2956,
+    "activeMilliseconds": 6234,
+    "peakAtMilliseconds": 3047,
+    "peakMegabytes": 227
+   },
+   {
+    "ageMilliseconds": 6797515,
+    "ratioBasisPoints": 5534,
+    "activeMilliseconds": 116557,
+    "peakAtMilliseconds": 3017,
+    "peakMegabytes": 425
+   },
+   {
+    "ageMilliseconds": 11031583,
+    "ratioBasisPoints": 5482,
+    "activeMilliseconds": 47011,
+    "peakAtMilliseconds": 3018,
+    "peakMegabytes": 421
+   },
+   {
+    "ageMilliseconds": 14004971,
+    "ratioBasisPoints": 6940,
+    "activeMilliseconds": 47517,
+    "peakAtMilliseconds": 3030,
+    "peakMegabytes": 533
+   },
+   {
+    "ageMilliseconds": 14666567,
+    "ratioBasisPoints": 6771,
+    "activeMilliseconds": 57039,
+    "peakAtMilliseconds": 15082,
+    "peakMegabytes": 520
+   },
+   {
+    "ageMilliseconds": 16380548,
+    "ratioBasisPoints": 2786,
+    "activeMilliseconds": 7269,
+    "peakAtMilliseconds": 3729,
+    "peakMegabytes": 214
+   },
+   {
+    "ageMilliseconds": 18162244,
+    "ratioBasisPoints": 5443,
+    "activeMilliseconds": 51102,
+    "peakAtMilliseconds": 3035,
+    "peakMegabytes": 418
+   },
+   {
+    "ageMilliseconds": 20349811,
+    "ratioBasisPoints": 5495,
+    "activeMilliseconds": 33627,
+    "peakAtMilliseconds": 3024,
+    "peakMegabytes": 422
+   },
+   {
+    "ageMilliseconds": 25785074,
+    "ratioBasisPoints": 5664,
+    "activeMilliseconds": 45787,
+    "peakAtMilliseconds": 3025,
+    "peakMegabytes": 435
+   }
+  ],
+  "phase:assembly": [
+   {
+    "ageMilliseconds": 149867326,
+    "ratioBasisPoints": 64004,
+    "activeMilliseconds": 4106909,
+    "peakAtMilliseconds": 3780502
+   },
+   {
+    "ageMilliseconds": 155017706,
+    "ratioBasisPoints": 64004,
+    "activeMilliseconds": 2836340,
+    "peakAtMilliseconds": 2400344
+   }
+  ],
+  "phase:plan": [
+   {
+    "ageMilliseconds": 149867326,
+    "ratioBasisPoints": 31377,
+    "activeMilliseconds": 4215552,
+    "peakAtMilliseconds": 4215552
+   },
+   {
+    "ageMilliseconds": 155017706,
+    "ratioBasisPoints": 19219,
+    "activeMilliseconds": 2850373,
+    "peakAtMilliseconds": 2850373
+   }
+  ]
+ },
+ "exclusions": [
+  {
+   "name": "a cache collection keeps the graph build but not the preparing phases",
+   "operation": "maintenance",
+   "planned": false,
+   "excluded": [
+    "phase:assembly",
+    "phase:plan"
+   ]
+  },
+  {
+   "name": "a recovery maintenance planned outside drops all",
+   "operation": "maintenance",
+   "planned": true,
+   "excluded": [
+    "phase:assembly",
+    "phase:plan",
+    "phase:rebuild"
+   ]
+  },
+  {
+   "name": "cargo never plans",
+   "operation": "cargo",
+   "planned": false,
+   "excluded": [
+    "phase:assembly",
+    "phase:plan",
+    "phase:rebuild"
+   ]
+  },
+  {
+   "name": "a graph run keeps every phase",
+   "operation": "run",
+   "planned": false,
+   "excluded": []
+  },
+  {
+   "name": "a graph query keeps every phase",
+   "operation": "graph",
+   "planned": false,
+   "excluded": []
+  }
+ ],
+ "admissions": [
+  {
+   "name": "the observed collection reserves what its class holds",
+   "arguments": [
+    "cache",
+    "gc"
+   ],
+   "operation": "maintenance",
+   "defaultMegabytes": 768,
+   "reservedMegabytes": 0
+  },
+  {
+   "name": "an unlearned collection keeps its declared size, never another run's assembly",
+   "arguments": [
+    "cache",
+    "gc"
+   ],
+   "operation": "maintenance",
+   "defaultMegabytes": 768,
+   "classes": [
+    "phase:assembly",
+    "phase:plan"
+   ],
+   "reservedMegabytes": 768
+  }
+ ]
+}

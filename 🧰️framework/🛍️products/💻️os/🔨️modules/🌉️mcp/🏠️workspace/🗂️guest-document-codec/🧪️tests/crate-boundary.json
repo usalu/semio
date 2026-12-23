@@ -1,0 +1,20 @@
+{
+  "name": "semio-os-mcp-guest-document-codec",
+  "maximumBasisPoints": 9000,
+  "rootMember": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🗂️guest-document-codec/📦️packages/🦀️rust",
+  "frameworkMember": "🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🗂️guest-document-codec/📦️packages/🦀️rust",
+  "manifests": [
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🗂️guest-document-codec/📦️packages/🦀️rust/Cargo.toml",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/⚙️plugin-runtime/📦️packages/🦀️rust/Cargo.toml"
+  ],
+  "dependencies": [
+    "semio-framework",
+    "semio-framework-job",
+    "semio-os-kernel",
+    "semio-os-mcp-compiled-components",
+    "semio-os-mcp-foundation",
+    "semio-os-mcp-port",
+    "semio-plugin-host"
+  ],
+  "module": "guest_document_codec"
+}

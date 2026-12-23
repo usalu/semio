@@ -2,7 +2,8 @@
 import { useCallback, useContext, useEffect, type DragEvent } from "../../⚛️react-port/🟦️.ts";
 import { CATALOGUE_DRAG_MIME, getActiveCataloguePointerDragData, registerIntroductionSurfaceResolver, sampleBezierSegments, windowElementId, type IntroductionResolvedGeometry } from "@semio-tech/ui-react";
 import { Canvas2dWindowInputContext } from "../📷️camera-owner/🟦️.ts";
-import { worldToScreenLogical } from "../📷️camera-math/🟦️.ts";
+import { screenToWorldLogical, worldToScreenLogical } from "../📷️camera-math/🟦️.ts";
+import { registerSurfacePointV1 } from "../../🛠️ShellHelpers/📍️surface-point/🟦️.ts";
 import type { useSceneState } from "../🔶️scene/🟦️.tsx";
 import { DRAG_OVER_THROTTLE_DISTANCE, DRAG_OVER_THROTTLE_MS, clientPointOverRect } from "../🟢️shared/🟦️.tsx";
 
@@ -55,6 +56,15 @@ export function usePublishCatalogueDragState({ windowInstanceId, containerRef, c
       },
     });
   }, [windowInstanceId, readLayers]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    return registerSurfacePointV1(container, (clientX, clientY) => {
+      const rect = container.getBoundingClientRect();
+      return screenToWorldLogical(clientX - rect.left, clientY - rect.top, cameraRef.current, rect.width, rect.height);
+    });
+  });
 
   const publishCatalogueDragOverAt = useCallback(
     (clientX: number, clientY: number, types: readonly string[]): boolean => {

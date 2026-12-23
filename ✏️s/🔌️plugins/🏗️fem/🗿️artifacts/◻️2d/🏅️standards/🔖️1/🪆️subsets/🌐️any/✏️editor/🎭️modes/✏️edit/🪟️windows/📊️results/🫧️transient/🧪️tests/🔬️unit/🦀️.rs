@@ -1,6 +1,6 @@
 use super::*;
 use semio_s_fem_app_surface::FemLoopMode;
-use semio_s_fem_app_surface::FemResultsAnimation;
+use semio_s_fem_app_surface::FemPlaybackSettings;
 use semio_s_fem_app_surface::FemWaveform;
 use semio_s_fem_app_surface::ANIMATION_TICK_SECONDS;
 use protocol::{ColdMutation, Mutation};
@@ -13,16 +13,19 @@ use std::collections::BTreeMap;
 use store::snapshot::ArtifactDsl;
 use store::snapshot::ArtifactPack;
 
-fn settings(loop_mode: FemLoopMode) -> FemResultsAnimation {
-    FemResultsAnimation { phase: 0.0, playing: true, speed: 0.5, loop_mode, waveform: FemWaveform::Ramp, reverse: false }
+fn settings(loop_mode: FemLoopMode) -> FemPlaybackSettings {
+    FemPlaybackSettings { speed: 0.5, loop_mode, waveform: FemWaveform::Ramp }
 }
+
+/// ▶️ A clock that just started travelling forward from phase 0.
+const STARTED: FemPlaybackClock = FemPlaybackClock { phase: 0.0, playing: true, reverse: false };
 
 //#region ⏱️ClockLaws
 /// 🧾️ LAW: `Loop` wraps the phase modulo one and never ends the run.
 #[test]
 fn loop_clock_wraps_and_keeps_running() {
     let settings = settings(FemLoopMode::Loop);
-    let mut clock = FemPlaybackClock::from_settings(&settings);
+    let mut clock = STARTED;
     for frame in 1..=100 {
         let (next, running) = clock.advanced(&settings, ANIMATION_TICK_SECONDS);
         assert!(running, "frame {frame}");
@@ -36,8 +39,8 @@ fn loop_clock_wraps_and_keeps_running() {
 /// 🧾️ LAW: `Once` parks exactly at 1 and ends the run on the frame that reaches it.
 #[test]
 fn once_clock_parks_at_one_and_ends_the_run() {
-    let settings = FemResultsAnimation { speed: 4.0, ..settings(FemLoopMode::Once) };
-    let mut clock = FemPlaybackClock::from_settings(&settings);
+    let settings = FemPlaybackSettings { speed: 4.0, ..settings(FemLoopMode::Once) };
+    let mut clock = STARTED;
     let mut frames = 0;
     loop {
         let (next, running) = clock.advanced(&settings, ANIMATION_TICK_SECONDS);
@@ -48,15 +51,15 @@ fn once_clock_parks_at_one_and_ends_the_run() {
         }
         assert!(frames < 100, "a 4 Hz ramp reaches its end within a second");
     }
-    assert_eq!(clock.phase, 1.0);
+    assert_eq!((clock.phase, clock.playing), (1.0, false));
     assert_eq!(frames, (1.0 / (4.0 * ANIMATION_TICK_SECONDS)).ceil() as usize);
 }
 
 /// 🧾️ LAW: `PingPong` reflects off both ends, flipping the direction and never leaving `0..=1`.
 #[test]
 fn ping_pong_clock_reflects_off_both_ends() {
-    let settings = FemResultsAnimation { speed: 4.0, ..settings(FemLoopMode::PingPong) };
-    let mut clock = FemPlaybackClock::from_settings(&settings);
+    let settings = FemPlaybackSettings { speed: 4.0, ..settings(FemLoopMode::PingPong) };
+    let mut clock = STARTED;
     let mut flips = 0;
     for _ in 0..60 {
         let (next, running) = clock.advanced(&settings, ANIMATION_TICK_SECONDS);
@@ -68,15 +71,27 @@ fn ping_pong_clock_reflects_off_both_ends() {
     assert!(flips >= 3, "two seconds at 4 Hz bounce at least three times: {flips}");
 }
 
-/// 🧾️ LAW: parking folds the clock's phase and direction into the transport without touching the
-/// settings, and a fresh clock starts from exactly the parked state.
+/// 🧾️ LAW: every loop mode travels in the clock's direction.
 #[test]
-fn parking_round_trips_through_the_transport_settings() {
-    let settings = FemResultsAnimation { speed: 1.25, waveform: FemWaveform::Sine, ..settings(FemLoopMode::PingPong) };
-    let clock = FemPlaybackClock { phase: 0.375, reverse: true };
-    let parked = clock.parked_into(&settings);
-    assert_eq!(parked, FemResultsAnimation { phase: 0.375, reverse: true, ..settings });
-    assert_eq!(FemPlaybackClock::from_settings(&parked), clock);
+fn clock_direction_matches_neutral_vectors() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️direction.json")).unwrap();
+    for row in fixture.as_array().unwrap() {
+        let loop_mode = FemLoopMode::try_from(row["mode"].as_str().unwrap()).unwrap();
+        let clock = FemPlaybackClock { phase: row["phase"].as_f64().unwrap(), playing: true, reverse: row["reverse"].as_bool().unwrap() };
+        let (next, running) = clock.advanced(&FemPlaybackSettings { speed: 1.0, ..settings(loop_mode) }, row["seconds"].as_f64().unwrap());
+        assert!((next.phase - row["after"].as_f64().unwrap()).abs() < 1e-9, "{row}: {}", next.phase);
+        assert_eq!((running, next.reverse), (row["running"].as_bool().unwrap(), row["direction"].as_bool().unwrap()), "{row}");
+    }
+}
+
+/// 🧾️ LAW: a drawn frame carries the durable settings unchanged and hands back exactly its clock.
+#[test]
+fn a_drawn_frame_round_trips_through_its_clock() {
+    let settings = FemPlaybackSettings { speed: 1.25, waveform: FemWaveform::Sine, ..settings(FemLoopMode::PingPong) };
+    let clock = FemPlaybackClock { phase: 0.375, playing: true, reverse: true };
+    let drawn = clock.drawn_with(settings);
+    assert_eq!(drawn.settings(), settings);
+    assert_eq!(FemPlaybackClock::of(&drawn), clock);
 }
 //#endregion ⏱️ClockLaws
 

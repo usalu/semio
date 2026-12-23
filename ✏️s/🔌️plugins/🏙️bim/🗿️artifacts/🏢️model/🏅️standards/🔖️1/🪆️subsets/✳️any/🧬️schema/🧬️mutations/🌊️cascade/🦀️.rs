@@ -4,8 +4,9 @@
 
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::{Entry, KeyedDelta, Patch};
 use crate::standards::v1::subsets::any::schema::diff::ModelDiff;
-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::TopConstraint;
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Group, ModelSnapshot};
+use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::diff::patches::hand_written::GroupPatch;
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationHost, TopConstraint};
 use protocol::{MutationOutcome, OutcomeCode};
 use std::collections::BTreeSet;
 
@@ -19,6 +20,79 @@ pub struct Refusal {
 fn deleted<T: Clone + PartialEq, P: Patch<T>>(ids: &BTreeSet<String>) -> Option<KeyedDelta<T, P>> {
     (!ids.is_empty()).then(|| KeyedDelta(ids.iter().map(|id| (id.clone(), Entry::Deleted)).collect()))
 }
+
+//#region 🔖️Groups
+/// 👪️ Whether `id` is an element a group may hold: a placed element with its own place in the model, not one that lives in a host.
+pub fn groupable(base: &ModelSnapshot, id: &str) -> bool {
+    base.walls.contains_key(id)
+        || base.curtain_walls.contains_key(id)
+        || base.columns.contains_key(id)
+        || base.beams.contains_key(id)
+        || base.slabs.contains_key(id)
+        || base.ceilings.contains_key(id)
+        || base.roofs.contains_key(id)
+        || base.stairs.contains_key(id)
+        || base.railings.contains_key(id)
+        || base.ramps.contains_key(id)
+        || base.components.contains_key(id)
+        || base.mep_elements.contains_key(id)
+        || base.spaces.contains_key(id)
+}
+
+/// 👪️ The ids among `ids` that a group may hold, each once, in id order.
+pub fn members(base: &ModelSnapshot, ids: &[String]) -> BTreeSet<String> {
+    ids.iter().filter(|id| groupable(base, id)).cloned().collect()
+}
+
+/// 👪️ The groups other than `except` that hold one of `ids`, each with its record and the members it loses.
+pub fn regrouped(base: &ModelSnapshot, except: &str, ids: &BTreeSet<String>) -> Vec<(String, Group, Vec<String>)> {
+    base.groups
+        .iter()
+        .filter(|(id, _)| id.as_str() != except)
+        .filter_map(|(id, group)| {
+            let lost: Vec<String> = group.members.iter().filter(|member| ids.contains(*member)).cloned().collect();
+            (!lost.is_empty()).then(|| (id.clone(), group.clone(), lost))
+        })
+        .collect()
+}
+
+/// 👪️ The entry that takes `added` into the group of `source`, none when `source` is in no group.
+pub fn joined(base: &ModelSnapshot, source: &str, added: &str) -> Option<KeyedDelta<Group, GroupPatch>> {
+    base.groups.iter().find(|(_, group)| group.members.iter().any(|member| member == source)).map(|(id, group)| {
+        let mut members = group.members.clone();
+        members.push(added.to_string());
+        members.sort();
+        KeyedDelta([(id.clone(), Entry::Patched(GroupPatch { name: None, members: Some(members) }))].into_iter().collect())
+    })
+}
+
+/// 👪️ The groupable elements the diff creates that no group of the diff holds.
+pub fn loose_members(diff: &ModelDiff) -> Vec<String> {
+    let grouped: BTreeSet<&String> = diff.groups.iter().flat_map(|delta| delta.0.values()).flat_map(|entry| match entry {
+        Entry::Created(group) => group.members.iter().collect::<Vec<_>>(),
+        Entry::Patched(patch) => patch.members.iter().flatten().collect(),
+        _ => Vec::new(),
+    }).collect();
+    let mut created = Vec::new();
+    macro_rules! collect {
+        ($($field:ident),+) => {$(
+            created.extend(diff.$field.iter().flat_map(|delta| delta.0.iter()).filter(|(id, entry)| matches!(entry, Entry::Created(_)) && !grouped.contains(id)).map(|(id, _)| id.clone()));
+        )+};
+    }
+    collect!(walls, curtain_walls, columns, beams, slabs, ceilings, roofs, stairs, railings, ramps, components, mep_elements, spaces);
+    created
+}
+
+/// 👪️ What the diff does to a group that loses `lost`: it goes when no member stays.
+pub fn leaving(group: &Group, lost: &[String]) -> Entry<Group, GroupPatch> {
+    let kept: Vec<String> = group.members.iter().filter(|member| !lost.contains(member)).cloned().collect();
+    if kept.is_empty() {
+        Entry::Deleted
+    } else {
+        Entry::Patched(GroupPatch { name: None, members: Some(kept) })
+    }
+}
+//#endregion 🔖️Groups
 
 //#region 🔖️Removal
 macro_rules! removal {
@@ -124,12 +198,17 @@ removal! {
 pub const INVERSE_ROWS: usize = 8191;
 
 impl Removal {
+    /// 👪️ The groups that lose members to this removal.
+    pub fn regrouped(&self, base: &ModelSnapshot) -> Vec<(String, Group, Vec<String>)> {
+        regrouped(base, "", &self.ids().into_iter().collect())
+    }
+
     /// 🔢️ How many inverse rows the removal yields: one create per removed record and one setter per removed property and classification.
     pub fn rows(&self, base: &ModelSnapshot) -> usize {
         let properties: usize = self.properties.iter().map(|id| base.properties.get(id).map_or(0, |sets| sets.values().map(|set| set.len()).sum::<usize>())).sum::<usize>();
         let classifications: usize = self.classifications.iter().map(|id| base.classifications.get(id).map_or(0, |set| set.len())).sum();
         let records = self.len();
-        records + properties + classifications + self.space_conditions.len() + self.component_overrides.len() + self.element_options.len() + self.element_worksets.len()
+        records + self.regrouped(base).len() + properties + classifications + self.space_conditions.len() + self.component_overrides.len() + self.element_options.len() + self.element_worksets.len()
     }
 }
 
@@ -163,14 +242,14 @@ fn pinned(base: &ModelSnapshot, removal: &Removal) -> Option<(String, String)> {
         .or_else(|| base.stairs.iter().find_map(|(id, row)| hit(id, &row.top)))
 }
 
-/// 📏️ Adds the annotations that leave with the removal: every annotation of a removed storey, and every dimension, tag and leader that names a removed element.
+/// 📏️ Adds the annotations that leave with the removal: every annotation of a removed storey or view, and every dimension, tag and leader that names a removed element.
 fn annotated(base: &ModelSnapshot, removal: &mut Removal) {
     let follows = |id: Option<&str>| id.is_some_and(|id| removal.contains(id));
-    let on = |storey: &String| removal.storeys.contains(storey);
-    let dimensions: Vec<String> = base.dimensions.iter().filter(|(_, row)| on(&row.storey) || row.elements().any(|id| follows(Some(id)))).map(|(id, _)| id.clone()).collect();
-    let tags: Vec<String> = base.tags.iter().filter(|(_, row)| on(&row.storey) || follows(Some(&row.element))).map(|(id, _)| id.clone()).collect();
-    let notes: Vec<String> = base.text_notes.iter().filter(|(_, row)| on(&row.storey)).map(|(id, _)| id.clone()).collect();
-    let leaders: Vec<String> = base.leaders.iter().filter(|(_, row)| on(&row.storey) || follows(row.element())).map(|(id, _)| id.clone()).collect();
+    let on = |host: &AnnotationHost| host.storey().is_some_and(|storey| removal.storeys.contains(storey)) || host.view().is_some_and(|view| removal.views.contains(view));
+    let dimensions: Vec<String> = base.dimensions.iter().filter(|(_, row)| on(&row.on) || row.elements().any(|id| follows(Some(id)))).map(|(id, _)| id.clone()).collect();
+    let tags: Vec<String> = base.tags.iter().filter(|(_, row)| on(&row.on) || follows(Some(&row.element))).map(|(id, _)| id.clone()).collect();
+    let notes: Vec<String> = base.text_notes.iter().filter(|(_, row)| on(&row.on)).map(|(id, _)| id.clone()).collect();
+    let leaders: Vec<String> = base.leaders.iter().filter(|(_, row)| on(&row.on) || follows(row.element())).map(|(id, _)| id.clone()).collect();
     removal.dimensions.extend(dimensions);
     removal.tags.extend(tags);
     removal.text_notes.extend(notes);
@@ -191,6 +270,8 @@ pub fn closure(base: &ModelSnapshot, roots: &[String]) -> Result<Removal, Refusa
     removal.storeys.extend(base.storeys.iter().filter(|(_, row)| removal.buildings.contains(&row.building)).map(|(id, _)| id.clone()));
     removal.grids.extend(base.grids.iter().filter(|(_, row)| removal.buildings.contains(&row.building)).map(|(id, _)| id.clone()));
     removal.views.extend(base.views.iter().filter(|(_, row)| removal.buildings.contains(&row.building) || row.storey.as_ref().is_some_and(|storey| removal.storeys.contains(storey))).map(|(id, _)| id.clone()));
+    let details: Vec<String> = base.views.iter().filter(|(_, row)| row.detail_of.as_ref().is_some_and(|parent| removal.views.contains(parent))).map(|(id, _)| id.clone()).collect();
+    removal.views.extend(details);
     removal.schedules.extend(base.schedules.iter().filter(|(_, row)| row.storeys.iter().any(|storey| removal.storeys.contains(storey))).map(|(id, _)| id.clone()));
     removal.viewports.extend(base.viewports.iter().filter(|(_, row)| removal.sheets.contains(&row.sheet) || removal.views.contains(&row.view)).map(|(id, _)| id.clone()));
     removal.sheet_revisions.extend(base.sheet_revisions.iter().filter(|(_, row)| removal.sheets.contains(&row.sheet)).map(|(id, _)| id.clone()));
@@ -269,7 +350,12 @@ pub fn outcome(base: &ModelSnapshot, roots: &[String], noun: &str, anchor: Optio
         Ok(removal) if removal.rows(base) > INVERSE_ROWS => MutationOutcome::refuse(OutcomeCode::InverseRefused, format!("{noun} \"{}\" takes {} records with it where one removal restores at most {INVERSE_ROWS}; delete in parts.", roots.first().map(String::as_str).unwrap_or_default(), removal.rows(base)), [roots.first().cloned().unwrap_or_default()]),
         Ok(removal) => {
             let cascaded = removal.len() - roots.iter().collect::<BTreeSet<_>>().len();
-            let outcome = MutationOutcome::new(removal.diff());
+            let mut diff = removal.diff();
+            let left = removal.regrouped(base);
+            if !left.is_empty() {
+                diff.groups = Some(KeyedDelta(left.iter().map(|(id, group, lost)| (id.clone(), leaving(group, lost))).collect()));
+            }
+            let outcome = MutationOutcome::new(diff);
             if cascaded == 0 {
                 outcome
             } else {

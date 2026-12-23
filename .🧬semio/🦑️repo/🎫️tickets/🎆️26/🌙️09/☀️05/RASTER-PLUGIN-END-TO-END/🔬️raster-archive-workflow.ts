@@ -11,7 +11,7 @@ import { dismissIntroduction, seatLocale, unfoldActionsRail, windowIds } from "@
 
 const address = process.argv[2];
 assert(address, "Pass the managed Raster React address");
-const composite = '[data-surface-id$=":raster-composite"]';
+import { browserArgs, composite, readDownload, waitForCanvasColor } from "./🔬️raster-check-driver.ts";
 
 async function boot(page: Page) {
   const timeout = 180_000;
@@ -92,12 +92,6 @@ async function pressActionRow(row: Locator) {
   else await row.click({ timeout: 20_000 });
 }
 
-async function readDownload(download: Download) {
-  const chunks: Buffer[] = [];
-  for await (const chunk of await download.createReadStream()) chunks.push(Buffer.from(chunk));
-  return Buffer.concat(chunks);
-}
-
 async function downloadAction(page: Page, verb: string) {
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 90_000 }), action(page, verb)]);
   return { name: download.suggestedFilename(), bytes: await readDownload(download) };
@@ -110,25 +104,6 @@ async function png(page: Page) {
   const decoded = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   assert(decoded.info.width > 0 && decoded.info.height > 0);
   return decoded;
-}
-
-async function waitForCanvasColor(surface: Locator, target: readonly [number, number, number]) {
-  const canvas = surface.locator("canvas").first();
-  const deadline = Date.now() + 30_000;
-  while (Date.now() < deadline) {
-    const screenshot = await canvas.screenshot({ animations: "disabled", scale: "css", timeout: 10_000 });
-    const { data, info } = await sharp(screenshot).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    let matches = 0, x = 0, y = 0;
-    for (let index = 0; index < data.length; index += 4) {
-      if (!target.every((channel, offset) => Math.abs(data[index + offset]! - channel) <= 3)) continue;
-      const pixel = index / 4;
-      matches += 1;
-      x += pixel % info.width + 0.5;
-      y += Math.floor(pixel / info.width) + 0.5;
-    }
-    if (matches >= 16) return { x: x / matches / info.width, y: y / matches / info.height };
-  }
-  assert.fail(`The visible Raster canvas did not show RGB ${target.join(", ")}`);
 }
 
 async function importPng(page: Page) {
@@ -291,13 +266,13 @@ async function recordBrowserDiagnostics(page: Page) {
     }, true);
     const click = HTMLInputElement.prototype.click;
     HTMLInputElement.prototype.click = function () {
-      if (this.type === "file") console.warn("[DEBUG] Raster file input click", this.accept, navigator.userActivation.isActive);
+      if (this.type === "file") console.warn("[DEBUG] Raster file input click", this.accept, globalThis.navigator.userActivation.isActive);
       return click.call(this);
     };
   });
 }
 try {
-  browser = await chromium.launch({ headless: false, downloadsPath, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist"] });
+  browser = await chromium.launch({ headless: false, downloadsPath, args: browserArgs });
   const options = { viewport: { width: 1600, height: 1050 }, locale: "en-US", acceptDownloads: true };
   const page = await (await browser.newContext(options)).newPage();
   page.on("pageerror", (error) => errors.push(error.message));

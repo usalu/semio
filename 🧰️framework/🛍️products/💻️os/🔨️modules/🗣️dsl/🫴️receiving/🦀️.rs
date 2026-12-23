@@ -270,7 +270,8 @@ pub fn receive_to_completion<M:OpBinaryReceiving>(source:&[u8],range:(usize,usiz
  let mut callback=|_|true;let mut native=NativeDecodeControl::new(stock.stock.maximum_capacity_bytes,&mut callback);let mut failure=None;
  while !cursor.is_ready()&&failure.is_none(){
   if stock.fuel==0{failure=Some(stalled("original receiving exhausted its work"));break}
-  let grant=quantum_of(&stock);
+  let items=match cursor.step_item_demand(source,body){Ok(items)=>items,Err(error)=>{failure=Some(error.into());break}};
+  let mut grant=quantum_of(&stock);grant.maximum_items=grant.maximum_items.max(items).min(stock.stock.maximum_items);
   let requested=match cursor.step_work_demand(source,body){Ok(work)=>work,Err(error)=>{failure=Some(error.into());break}};
   let (_,turn_work)=match semio_framework_value::invocation_extent(grant,requested){Ok(extent)=>extent,Err(error)=>{failure=Some(error.into());break}};
   let mut work=TurnWork(turn_work.min(stock.fuel),dispatch.identity());let mut physical=TurnPhysical(grant,dispatch.identity(),Default::default());

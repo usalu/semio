@@ -7,6 +7,7 @@ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{real, text, Section};
 use crate::standards::v1::subsets::any::io::import::ifc::spatial::{authoring_of, phase_of, set_of};
 use crate::standards::v1::subsets::any::io::import::ifc::Import;
+use crate::standards::v1::subsets::any::io::import::ifc::pace;
 use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::walls::{ATTACH_SET, REVEAL_SET};
 use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::offsets_of;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, DoorLeaves, Layer, LayerFunction, LocationLine, OpeningKind, Point2, Swing, TopConstraint};
@@ -192,14 +193,16 @@ fn opening(i: &mut Import<'_>, host_ifc: u64, opening_ifc: u64) {
 }
 
 /// 🧱️ Reads every wall, then every opening of those walls.
-pub fn read(i: &mut Import<'_>) {
+pub async fn read(i: &mut Import<'_>) {
     for entity in ["IFCWALLSTANDARDCASE", "IFCWALL"] {
-        for (instance, args) in i.doc.rows(entity) {
+        for (index, (instance, args)) in i.doc.rows(entity).into_iter().enumerate() {
+            pace(index).await;
             wall(i, instance.id, args, entity);
         }
     }
     let voids: Vec<(u64, Vec<u64>)> = i.doc.index.voids.iter().map(|(host, openings)| (*host, openings.clone())).collect();
-    for (host, openings) in voids {
+    for (index, (host, openings)) in voids.into_iter().enumerate() {
+        pace(index).await;
         for opening_ifc in openings {
             opening(i, host, opening_ifc);
         }
@@ -207,9 +210,10 @@ pub fn read(i: &mut Import<'_>) {
 }
 
 /// 🪟️ Reads openings after their curtain wall hosts have been imported.
-pub fn read_curtain_openings(i: &mut Import<'_>) {
+pub async fn read_curtain_openings(i: &mut Import<'_>) {
     let voids: Vec<(u64, Vec<u64>)> = i.doc.index.voids.iter().filter(|(host, _)| i.ids.get(host).is_some_and(|id| i.model.curtain_walls.contains_key(id))).map(|(host, openings)| (*host, openings.clone())).collect();
-    for (host, openings) in voids {
+    for (index, (host, openings)) in voids.into_iter().enumerate() {
+        pace(index).await;
         for opening_ifc in openings {
             opening(i, host, opening_ifc);
         }

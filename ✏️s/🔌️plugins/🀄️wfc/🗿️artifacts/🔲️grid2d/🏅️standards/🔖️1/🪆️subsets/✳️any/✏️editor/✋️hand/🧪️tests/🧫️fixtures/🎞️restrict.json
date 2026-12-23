@@ -1,0 +1,181 @@
+{
+  "tiles": [
+    "a",
+    "b",
+    "c"
+  ],
+  "width": 4,
+  "cases": [
+    {
+      "id": "excluding-a-candidate-restricts-every-open-cell",
+      "pinned": [],
+      "restricted": [],
+      "masked": [],
+      "cells": [
+        0,
+        1
+      ],
+      "tile": "b",
+      "expected": [
+        {
+          "x": 0,
+          "y": 0,
+          "allowed": [
+            "a",
+            "c"
+          ]
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "allowed": [
+            "a",
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "restoring-the-last-candidate-releases",
+      "pinned": [],
+      "restricted": [
+        {
+          "x": 0,
+          "y": 0,
+          "tileIds": [
+            "a",
+            "c"
+          ]
+        }
+      ],
+      "masked": [],
+      "cells": [
+        0
+      ],
+      "tile": "b",
+      "expected": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "a-mixed-selection-adds-before-it-removes",
+      "pinned": [],
+      "restricted": [
+        {
+          "x": 0,
+          "y": 0,
+          "tileIds": [
+            "a"
+          ]
+        }
+      ],
+      "masked": [],
+      "cells": [
+        0,
+        1
+      ],
+      "tile": "b",
+      "expected": [
+        {
+          "x": 0,
+          "y": 0,
+          "allowed": [
+            "a",
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-pin-becomes-a-restriction",
+      "pinned": [
+        {
+          "x": 2,
+          "y": 0,
+          "tileId": "a"
+        }
+      ],
+      "restricted": [],
+      "masked": [],
+      "cells": [
+        2
+      ],
+      "tile": "c",
+      "expected": [
+        {
+          "x": 2,
+          "y": 0,
+          "allowed": [
+            "a",
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "masked-cells-are-skipped",
+      "pinned": [],
+      "restricted": [],
+      "masked": [
+        3
+      ],
+      "cells": [
+        3,
+        0
+      ],
+      "tile": "a",
+      "expected": [
+        {
+          "x": 0,
+          "y": 0,
+          "allowed": [
+            "b",
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "the-last-candidate-cannot-be-removed",
+      "pinned": [],
+      "restricted": [
+        {
+          "x": 1,
+          "y": 0,
+          "tileIds": [
+            "b"
+          ]
+        }
+      ],
+      "masked": [],
+      "cells": [
+        1
+      ],
+      "tile": "b",
+      "refusal": "wfc.grid2d.cell.no-candidate"
+    }
+  ],
+  "pins": [
+    {
+      "id": "a-pin-keeps-the-restriction",
+      "pinned": [],
+      "restricted": [{ "x": 0, "y": 0, "tileIds": ["a", "c"] }],
+      "masked": [2],
+      "cells": [0, 1, 2],
+      "tile": "c",
+      "expected": [{ "x": 0, "y": 0, "pinned": "c", "allowed": ["a", "c"] }, { "x": 1, "y": 0, "pinned": "c" }]
+    },
+    {
+      "id": "a-tile-the-restriction-excludes-is-refused",
+      "pinned": [],
+      "restricted": [{ "x": 1, "y": 0, "tileIds": ["a", "c"] }],
+      "masked": [],
+      "cells": [0, 1],
+      "tile": "b",
+      "refusal": "wfc.grid2d.cell.tile-excluded"
+    }
+  ]
+}

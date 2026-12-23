@@ -11,17 +11,18 @@ async fn original_layout_export_download(command:semio_s_artifact_layout_layout_
     use semio_plugin::app::TypedOperationResultLane;
     use semio_plugin::{artifact_app_laws, ActionMeta, PluginApp, ViewModel, ViewWindowInstance, WindowConfigOwner};
     const INSTANCE: u32 = 1;
+    let format=command.command_id();
     let mut app = semio_s_artifact_layout_layout_editor::unit_tests::context::layout_app_with_registry().await;
     app.bind_instance_id(INSTANCE).await;
     let before=app.0.document_pack().await.expect("original document pack before export");
     let view = ViewModel { window_instances: vec![ViewWindowInstance { id: "layout-blueprint".into(), window_kind_id: LayoutBlueprintWindowConfigOwner::WINDOW_KIND_ID.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
     let meta = ActionMeta { view_state: view.for_window_instance("layout-blueprint").map(std::sync::Arc::new), ..artifact_app_laws::meta("local") };
-    let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("exportPdf dispatch");
+    let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{format} dispatch: {fault:?}"));
     assert!(result.mutations.is_empty(), "an export never mutates the document");
-    let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app.0, INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("the export never settled: {fault:?}"));
-    assert!(!receipt.lanes.contains(&TypedOperationResultLane::Fault), "export faulted");
+    let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app.0, INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{format} never settled: {fault:?}"));
+    assert!(!receipt.lanes.contains(&TypedOperationResultLane::Fault), "{format} faulted");
     let mut downloads = receipt.downloads.into_iter();
-    let (Some(download), None) = (downloads.next(), downloads.next()) else { panic!("one original export publishes exactly one download") };
+    let (Some(download), None) = (downloads.next(), downloads.next()) else { panic!("{format} publishes exactly one download") };
     let (filename, mime_type, encoding, assembled) = (download.filename, download.mime_type, download.encoding, download.data);
     let after=app.0.document_pack().await.expect("original document pack after export");
     assert_eq!(before.pack,after.pack,"export preserves original document bytes");
@@ -37,8 +38,8 @@ async fn export_pdf_publishes_a_segmented_download_the_host_can_drain_into_a_who
 async fn every_registered_layout_export_uses_the_actual_retained_host_download(){
  use semio_s_artifact_layout_layout_editor::LayoutCommand;
  use semio_s_artifact_layout_layout_engine_export::LayoutExportKind;
- use semio_s_artifact_layout_layout_editor_commands::{export_png::ExportPng,export_svg::ExportSvg,export_pdf::ExportPdf,export_step::ExportStep,export_idml::ExportIdml,export_package::ExportPackage};
- for(kind,command)in[(LayoutExportKind::Png,LayoutCommand::ExportPng(ExportPng{page_id:None})),(LayoutExportKind::Svg,LayoutCommand::ExportSvg(ExportSvg{page_id:None})),(LayoutExportKind::Pdf,LayoutCommand::ExportPdf(ExportPdf{page_id:None})),(LayoutExportKind::Step,LayoutCommand::ExportStep(ExportStep{page_id:None})),(LayoutExportKind::Idml,LayoutCommand::ExportIdml(ExportIdml{})),(LayoutExportKind::Package,LayoutCommand::ExportPackage(ExportPackage{}))]{
-  let(filename,mime,encoding,assembled)=original_layout_export_download(command).await;assert!(filename.ends_with(kind.extension()));assert_eq!(mime,kind.mime_type());assert_eq!(encoding.as_deref(),kind.binary().then_some("base64"));let bytes=if kind.binary(){semio_s_artifact_layout_layout_engine_export::testkit::decode_base64(std::str::from_utf8(&assembled).unwrap()).unwrap()}else{assembled};assert!(!bytes.is_empty());match kind{LayoutExportKind::Png=>assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n")),LayoutExportKind::Svg=>assert!(std::str::from_utf8(&bytes).unwrap().contains("<svg")),LayoutExportKind::Pdf=>{assert_pdf_structure(&bytes);},LayoutExportKind::Step=>assert!(bytes.starts_with(b"ISO-10303-21;")),LayoutExportKind::Idml|LayoutExportKind::Package=>assert!(bytes.starts_with(b"PK\x03\x04"))}
+ use semio_s_artifact_layout_layout_editor_commands::{export_png::ExportPng,export_svg::ExportSvg,export_pdf::ExportPdf,export_step::ExportStep,export_idml::ExportIdml,export_package::ExportPackage,export_dxf::ExportDxf,export_dwg::ExportDwg};
+ for(kind,command)in[(LayoutExportKind::Png,LayoutCommand::ExportPng(ExportPng{page_id:None})),(LayoutExportKind::Svg,LayoutCommand::ExportSvg(ExportSvg{page_id:None})),(LayoutExportKind::Pdf,LayoutCommand::ExportPdf(ExportPdf{page_id:None})),(LayoutExportKind::Step,LayoutCommand::ExportStep(ExportStep{page_id:None})),(LayoutExportKind::Idml,LayoutCommand::ExportIdml(ExportIdml{})),(LayoutExportKind::Package,LayoutCommand::ExportPackage(ExportPackage{})),(LayoutExportKind::Dxf,LayoutCommand::ExportDxf(ExportDxf{})),(LayoutExportKind::Dwg,LayoutCommand::ExportDwg(ExportDwg{}))]{
+  let(filename,mime,encoding,assembled)=original_layout_export_download(command).await;assert!(filename.ends_with(kind.extension()));assert_eq!(mime,kind.mime_type());assert_eq!(encoding.as_deref(),kind.binary().then_some("base64"));let bytes=if kind.binary(){semio_s_artifact_layout_layout_engine_export::testkit::decode_base64(std::str::from_utf8(&assembled).unwrap()).unwrap()}else{assembled};assert!(!bytes.is_empty());match kind{LayoutExportKind::Png=>assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n")),LayoutExportKind::Svg=>assert!(std::str::from_utf8(&bytes).unwrap().contains("<svg")),LayoutExportKind::Pdf=>{assert_pdf_structure(&bytes);},LayoutExportKind::Step=>assert!(bytes.starts_with(b"ISO-10303-21;")),LayoutExportKind::Idml|LayoutExportKind::Package=>assert!(bytes.starts_with(b"PK\x03\x04")),LayoutExportKind::Dxf=>assert!(std::str::from_utf8(&bytes).unwrap().contains("SECTION")),LayoutExportKind::Dwg=>assert!(bytes.starts_with(b"AC1024"))}
  }
 }

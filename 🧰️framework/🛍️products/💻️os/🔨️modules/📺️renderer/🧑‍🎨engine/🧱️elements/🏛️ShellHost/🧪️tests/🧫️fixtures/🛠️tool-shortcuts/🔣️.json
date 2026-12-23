@@ -44,9 +44,16 @@
     { "name": "a non-editing grid cell lets the key through", "mode": "table", "event": { "key": "a" }, "focus": "gridcell", "expected": "append" }
   ],
   "shiftedDigitChords": [
+    { "layout": "us", "chord": "mod+shift+]", "event": { "key": "}", "code": "BracketRight", "ctrlKey": true, "shiftKey": true }, "matches": true },
+    { "layout": "us", "chord": "mod+shift+[", "event": { "key": "{", "code": "BracketLeft", "metaKey": true, "shiftKey": true }, "matches": true },
+    { "layout": "us", "chord": "mod+shift+]", "event": { "key": "{", "code": "BracketLeft", "ctrlKey": true, "shiftKey": true }, "matches": false },
     { "layout": "us", "chord": "shift+1", "event": { "key": "!", "code": "Digit1", "shiftKey": true }, "matches": true },
     { "layout": "de", "chord": "shift+2", "event": { "key": "\"", "code": "Digit2", "shiftKey": true }, "matches": true },
     { "layout": "de-CH", "chord": "shift+1", "event": { "key": "+", "code": "Digit1", "shiftKey": true }, "matches": true },
+    { "layout": "us", "chord": "shift+2", "event": { "key": "@", "code": "Digit2", "shiftKey": true }, "matches": true },
+    { "layout": "de-CH", "chord": "shift+2", "event": { "key": "\"", "code": "Digit2", "shiftKey": true }, "matches": true },
+    { "layout": "de", "chord": "shift+1", "event": { "key": "!", "code": "Digit1", "shiftKey": true }, "matches": true },
+    { "layout": "de-CH", "chord": "shift+2", "event": { "key": "+", "code": "Digit1", "shiftKey": true }, "matches": false },
     { "layout": "fr", "chord": "shift+1", "event": { "key": "1", "code": "Digit1", "shiftKey": true }, "matches": true },
     { "layout": "us", "chord": "shift+1", "event": { "key": "@", "code": "Digit2", "shiftKey": true }, "matches": false },
     { "layout": "us", "chord": "shift+1", "event": { "key": "1", "code": "Digit1" }, "matches": false },

@@ -311,9 +311,9 @@ impl ArtifactEditor for WriterPlayApp {
             controls: None,
             status: Some(vec![WindowEngagementStatus { id: "writer-editor-mode".into(), text: labels.editor_mode_status.into() }]),
             possible_engagements: Some(vec![
-                WindowEngagementPossible { id: "writer-format".into(), label: labels.format.into(), detail: None, action: Some(writer_action("formatDocument", None)) },
-                WindowEngagementPossible { id: "writer-lint".into(), label: labels.lint.into(), detail: None, action: Some(writer_action("lintDocument", None)) },
-                WindowEngagementPossible { id: "writer-line-numbers".into(), label: labels.line_numbers.into(), detail: None, action: Some(writer_action("toggleLineNumbers", None)) },
+                WindowEngagementPossible { id: "writer-format".into(), label: labels.format.into(), detail: None, shortcut: None, action: Some(writer_action("formatDocument", None)) },
+                WindowEngagementPossible { id: "writer-lint".into(), label: labels.lint.into(), detail: None, shortcut: None, action: Some(writer_action("lintDocument", None)) },
+                WindowEngagementPossible { id: "writer-line-numbers".into(), label: labels.line_numbers.into(), detail: None, shortcut: None, action: Some(writer_action("toggleLineNumbers", None)) },
             ]),
             requested_utility: None,
         };

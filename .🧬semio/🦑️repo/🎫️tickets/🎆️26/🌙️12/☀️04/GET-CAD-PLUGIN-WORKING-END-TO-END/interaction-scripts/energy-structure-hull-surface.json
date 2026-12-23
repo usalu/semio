@@ -1,0 +1,6 @@
+[
+ {"event": "key", "key": "a"},
+ ["selection.changed", {"targets": ["slab"]}],
+ ["set.storeys", 2],
+ ["confirm"]
+]

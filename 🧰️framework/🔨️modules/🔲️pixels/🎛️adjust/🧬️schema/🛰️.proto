@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+// 🎛️ The effects and retouch brushes of semio.pixels.adjust/v1; the limits are stated in 🔣️.json.
+package semio.pixels.adjust.v1;
+
+enum Channel { RGB = 0; RED = 1; GREEN = 2; BLUE = 3; }
+enum TonalRange { SHADOWS = 0; MIDTONES = 1; HIGHLIGHTS = 2; ALL = 3; }
+enum Distribution { UNIFORM = 0; GAUSSIAN = 1; }
+enum Shape { LINEAR = 0; RADIAL = 1; }
+
+message Point { sint32 x = 1; sint32 y = 2; }
+message Levels { Channel channel = 1; uint32 input_black = 2; uint32 input_white = 3; uint32 gamma = 4; uint32 output_black = 5; uint32 output_white = 6; }
+message Curves { Channel channel = 1; repeated Point points = 2; }
+message HueSaturation { sint32 hue = 1; sint32 saturation = 2; sint32 lightness = 3; }
+message ColorBalance { repeated sint32 shadows = 1; repeated sint32 midtones = 2; repeated sint32 highlights = 3; bool preserve_luminosity = 4; }
+message Threshold { uint32 level = 1; }
+message Posterize { uint32 levels = 1; }
+message Noise { uint32 seed = 1; uint32 amount = 2; Distribution distribution = 3; bool monochrome = 4; }
+message Stop { uint32 at = 1; fixed32 rgba = 2; }
+message Gradient { Shape shape = 1; Point start = 2; Point end = 3; repeated Stop stops = 4; bool dither = 5; uint32 opacity = 6; }
+message Effect {
+  oneof kind {
+    Levels levels = 1;
+    Curves curves = 2;
+    HueSaturation hue_saturation = 3;
+    ColorBalance color_balance = 4;
+    Threshold threshold = 5;
+    Posterize posterize = 6;
+    Noise noise = 7;
+    Gradient gradient = 8;
+  }
+}
+
+message Clone { Point offset = 1; }
+message Heal { Point offset = 1; }
+message Smudge {}
+message Dodge { TonalRange range = 1; }
+message Burn { TonalRange range = 1; }
+message Retouch {
+  oneof kind {
+    Clone clone = 1;
+    Smudge smudge = 2;
+    Dodge dodge = 3;
+    Burn burn = 4;
+    Heal heal = 5;
+  }
+}
+
+message Stroke { repeated Point points = 1; uint32 size = 2; uint32 hardness = 3; uint32 strength = 4; }

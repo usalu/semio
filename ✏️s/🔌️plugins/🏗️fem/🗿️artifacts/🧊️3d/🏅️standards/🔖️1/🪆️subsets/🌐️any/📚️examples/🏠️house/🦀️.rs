@@ -119,7 +119,7 @@ pub fn build_rows() -> Fem3dSnapshotValue {
         for column in 0..=columns {
             let id = format!("f{column}_{row}");
             nodes.push(FemNodeValue { id: id.clone(), x: column as f64 * SUPPORT_GRID, y: row as f64 * SUPPORT_GRID, z: -RAFT_THICKNESS });
-            supports.push(FemSupport { id: format!("s{column}_{row}"), node_id: id, fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz] });
+            supports.push(FemSupport { id: format!("s{column}_{row}"), node_id: id, fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz], spring: Default::default(), face: Default::default() });
         }
     }
     let window = |a: f64, b: f64| rect(a, 1.0, b, 2.0);
@@ -137,9 +137,9 @@ pub fn build_rows() -> Fem3dSnapshotValue {
         nodes,
         elements: vec![],
         materials: vec![
-            FemMaterialValue { id: "concrete".into(), name: "C30/37 Concrete".into(), e: 33e9, g: 13.75e9, nu: 0.2, rho: 2400.0 },
-            FemMaterialValue { id: "masonry".into(), name: "Clay Brick Masonry".into(), e: 5e9, g: 2e9, nu: 0.25, rho: 1800.0 },
-            FemMaterialValue { id: "timber".into(), name: "C24 Timber Roof".into(), e: 11e9, g: 0.69e9, nu: 0.3, rho: 420.0 },
+            FemMaterialValue { id: "concrete".into(), name: "C30/37 Concrete".into(), e: 33e9, g: 13.75e9, nu: 0.2, rho: 2400.0 , alpha: 0.0},
+            FemMaterialValue { id: "masonry".into(), name: "Clay Brick Masonry".into(), e: 5e9, g: 2e9, nu: 0.25, rho: 1800.0 , alpha: 0.0},
+            FemMaterialValue { id: "timber".into(), name: "C24 Timber Roof".into(), e: 11e9, g: 0.69e9, nu: 0.3, rho: 420.0 , alpha: 0.0},
         ],
         sections: vec![],
         solids,
@@ -153,7 +153,7 @@ pub fn build_rows() -> Fem3dSnapshotValue {
             FemCombination { id: "uls".into(), name: "ULS".into(), terms: BTreeMap::from([("dead".into(), 1.35), ("live".into(), 1.5), ("snow".into(), 0.75)]) },
             FemCombination { id: "sls".into(), name: "SLS".into(), terms: BTreeMap::from([("dead".into(), 1.0), ("live".into(), 1.0), ("snow".into(), 0.5)]) },
         ],
-        analysis: FemAnalysisSettings { modal_count: 3, buckling_count: 3, deformation_scale: 500.0 },
+        analysis: FemAnalysisSettings { modal_count: 3, buckling_count: 3, deformation_scale: 500.0, ..Default::default() }, mesh: None,
     }
 }
 //#endregion 🔖️Builder

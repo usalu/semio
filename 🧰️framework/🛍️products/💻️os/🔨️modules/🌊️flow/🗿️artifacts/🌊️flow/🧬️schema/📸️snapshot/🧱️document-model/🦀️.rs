@@ -1,11 +1,40 @@
 //! 🧱️ Document model of the flow snapshot: the serde defaults, the layout, artifact, GUI, channel, camera, synapse and widget records and the host components. See [`super`].
 
 use super::*;
-use semio_framework_value::{retained_clone::retained_clone_grant_admits, RetainedCloneGrant, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand};
+use semio_framework_value::{retained_clone::retained_clone_grant_admits, ValueError, RetainedCloneGrant, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand};
 use semio_framework_value_native_owned::native_decoding::owned::{tree as native_tree, NativeDefault, NativeDefaultValue, NativeDefaultValueCursor};
+use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 use std::mem::size_of;
 
 // #region 🔖️Document
+/// 🎚️ Supplies an omitted scalar field to the controlled decoder.
+macro_rules! scalar_default {
+    ($controlled:ident, $default:ident, $value:ty) => {
+        fn $controlled(control: &mut NativeDecodeControl<'_>) -> Result<$value, ValueError> {
+            control.checkpoint()?;
+            Ok($default())
+        }
+    };
+}
+/// 🔤️ Supplies an omitted text field to the controlled decoder and charges its bytes.
+macro_rules! text_default {
+    ($controlled:ident, $default:ident) => {
+        fn $controlled(control: &mut NativeDecodeControl<'_>) -> Result<String, ValueError> {
+            control.copy_text(&$default())
+        }
+    };
+}
+scalar_default!(default_slider_value_controlled, default_slider_value, f64);
+scalar_default!(default_slider_min_controlled, default_slider_min, f64);
+scalar_default!(default_slider_max_controlled, default_slider_max, f64);
+scalar_default!(default_slider_step_controlled, default_slider_step, f64);
+scalar_default!(default_neuron_preview_controlled, default_neuron_preview, bool);
+text_default!(default_variable_name_controlled, default_variable_name);
+text_default!(default_variable_schema_controlled, default_variable_schema);
+text_default!(default_from_port_controlled, default_from_port);
+text_default!(default_to_port_controlled, default_to_port);
+text_default!(default_export_format_controlled, default_export_format);
+
 pub(super) fn default_slider_value() -> f64 {
     3.0
 }
@@ -75,10 +104,16 @@ pub struct FlowArtifact {
     pub ui: FlowUi,
 }
 
+/// 🫙️ Admits the empty GUI layer of a cluster that records none; it equals `FlowUi::default` and owns no heap.
+fn default_flow_ui_controlled(control: &mut NativeDecodeControl<'_>) -> Result<FlowUi, ValueError> {
+    control.checkpoint()?;
+    Ok(FlowUi::default())
+}
+
 /// 🖼️ GUI-only flow data that can be removed without destroying logic.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", default_controlled = "default_flow_ui_controlled")]
 pub struct FlowUi {
     pub camera: CameraJson,
     pub nodes: OrderedMap<FlowNodeGui>,
@@ -107,7 +142,7 @@ pub struct FlowNodeGui {
 pub enum NodeChrome {
     Plain {
         #[serde(default = "default_neuron_preview")]
-        #[value(default = "default_neuron_preview")]
+        #[value(default = "default_neuron_preview", default_controlled = "default_neuron_preview_controlled")]
         preview: bool,
     },
     Slider {
@@ -116,7 +151,7 @@ pub enum NodeChrome {
         max: f64,
         step: f64,
         #[serde(default = "default_slider_value")]
-        #[value(default = "default_slider_value")]
+        #[value(default = "default_slider_value", default_controlled = "default_slider_value_controlled")]
         value: f64,
     },
     Note {
@@ -199,10 +234,10 @@ pub struct SynapseSpec {
     pub from: String,
     pub to: String,
     #[serde(default = "default_from_port")]
-    #[value(default = "default_from_port")]
+    #[value(default = "default_from_port", default_controlled = "default_from_port_controlled")]
     pub from_port: String,
     #[serde(default = "default_to_port")]
-    #[value(default = "default_to_port")]
+    #[value(default = "default_to_port", default_controlled = "default_to_port_controlled")]
     pub to_port: String,
 }
 
@@ -222,20 +257,20 @@ pub enum Widget {
         input_ports: Vec<String>,
         #[value(default)]
         output_ports: Vec<String>,
-        #[value(default = "default_neuron_preview")]
+        #[value(default = "default_neuron_preview", default_controlled = "default_neuron_preview_controlled")]
         preview: bool,
     },
     #[dsl(key = "inputSlider")]
     InputSlider {
         id: String,
         label: String,
-        #[value(default = "default_slider_value")]
+        #[value(default = "default_slider_value", default_controlled = "default_slider_value_controlled")]
         value: f64,
-        #[value(default = "default_slider_min")]
+        #[value(default = "default_slider_min", default_controlled = "default_slider_min_controlled")]
         min: f64,
-        #[value(default = "default_slider_max")]
+        #[value(default = "default_slider_max", default_controlled = "default_slider_max_controlled")]
         max: f64,
-        #[value(default = "default_slider_step")]
+        #[value(default = "default_slider_step", default_controlled = "default_slider_step_controlled")]
         step: f64,
     },
     #[dsl(key = "inputNote")]
@@ -253,9 +288,9 @@ pub enum Widget {
     #[dsl(key = "variable")]
     Variable {
         id: String,
-        #[value(default = "default_variable_name")]
+        #[value(default = "default_variable_name", default_controlled = "default_variable_name_controlled")]
         name: String,
-        #[value(default = "default_variable_schema")]
+        #[value(default = "default_variable_schema", default_controlled = "default_variable_schema_controlled")]
         schema: String,
     },
     #[dsl(key = "outputPreview")]
@@ -275,7 +310,7 @@ pub enum Widget {
     #[dsl(key = "outputExport")]
     OutputExport {
         id: String,
-        #[value(default = "default_export_format")]
+        #[value(default = "default_export_format", default_controlled = "default_export_format_controlled")]
         format: String,
     },
     #[dsl(key = "cluster")]
@@ -287,6 +322,8 @@ pub enum Widget {
         tree: Tree,
         #[value(default)]
         flow: FlowGui,
+        #[value(default)]
+        params: Dictionary,
     },
 }
 

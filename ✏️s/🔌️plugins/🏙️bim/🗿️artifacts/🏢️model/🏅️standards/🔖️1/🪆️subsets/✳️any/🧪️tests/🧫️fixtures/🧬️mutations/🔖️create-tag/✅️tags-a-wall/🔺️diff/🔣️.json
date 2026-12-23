@@ -9,7 +9,11 @@
           "x": 0,
           "y": -0.5
         },
-        "storey": "st-ground",
+        "on": {
+          "Storey": {
+            "storey": "st-ground"
+          }
+        },
         "style": "as-plan"
       }
     }

@@ -55,7 +55,7 @@ const harness = () => {
     commitPreference: ({ kind, value }) => (dispatch({ type: kind === "locale" ? "SET_UI_LOCALE" : kind === "theme" ? "SET_UI_THEME_ID" : "SET_UI_APPEARANCE", value } as never), true),
     setExtraWindows: (value) => dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value }),
     setTutorial: (value) => (dispatch({ type: "SET_TUTORIAL", value }), true),
-    notice: (message, kind) => dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id: 1, message, kind } }),
+    notice: (message, kind) => dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id: 1, message, kind: kind === "success" ? "info" : kind } }),
   };
   return { host, calls, observe: () => projectShellStateV1(view()) };
 };

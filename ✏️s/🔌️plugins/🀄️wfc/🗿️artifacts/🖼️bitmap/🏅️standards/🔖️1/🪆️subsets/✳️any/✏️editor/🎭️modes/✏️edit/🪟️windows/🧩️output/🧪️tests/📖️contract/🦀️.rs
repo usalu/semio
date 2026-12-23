@@ -58,7 +58,7 @@ fn preview_visibility_follows_the_portable_source_revision_contract() {
         let source = [case["sourceRevisionByte"].as_u64().unwrap() as u8; 32];
         let current = case["currentRevisionByte"].as_u64().map(|byte| [byte as u8; 32]);
         let empty = render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &config, None, current);
-        let cached = BitmapTransient { output_pixels: Some(encode_base64(&vec![1; count])), contradiction: false, output_width: snapshot.output.width, output_height: snapshot.output.height, source_revision: encode_base64(&source) };
+        let cached = BitmapTransient { output_decided: None, output_pixels: Some(encode_base64(&vec![1; count])), contradiction: false, output_width: snapshot.output.width, output_height: snapshot.output.height, source_revision: encode_base64(&source) };
         let cached_visible = render_layers_fingerprint(&snapshot, &cached, &config, None, current) != empty;
         let partial=payload_from_assignment(snapshot.output.width, snapshot.output.height, &[(0, 1)], false, false);
         let live_visible = render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &config, Some((&partial,source)), current) != empty;
@@ -74,19 +74,22 @@ fn preview_visibility_follows_the_portable_source_revision_contract() {
 
 #[test]
 fn an_unsolved_output_still_renders_its_extent_for_every_example() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for snapshot in [crate::examples::rooms_16::snapshot(), crate::examples::flowers_24::snapshot()] {
         let layers = semio_s_artifact_wfc_bitmap_snapshot::bitmap_layers_json("out", snapshot.output.width, snapshot.output.height, &snapshot.input.palette, &[], &snapshot.pinned);
         assert!(layers.contains("out-extent"), "a pane with no solve is never structurally empty");
-        assert!(render(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), None, Some([0; 32]), semio_ui_locale::Locale::En).is_ok());
+        assert!(render(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), None, Some([0; 32]), semio_ui_locale::Locale::En, None).is_ok());
     }
 }
 
 #[test]
 fn a_cached_solve_of_the_wrong_extent_is_discarded_rather_than_reshaped() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let snapshot = crate::examples::rooms_16::snapshot();
-    let stale = BitmapTransient { output_pixels: Some(encode_base64(&[0, 1, 1, 0])), contradiction: false, output_width: 2, output_height: 2, source_revision: encode_base64(&[0; 32]) };
-    assert!(render(&snapshot, &stale, &BitmapOutputWindowConfig::default(), None, Some([0; 32]), semio_ui_locale::Locale::En).is_ok());
+    let stale = BitmapTransient { output_decided: None, output_pixels: Some(encode_base64(&[0, 1, 1, 0])), contradiction: false, output_width: 2, output_height: 2, source_revision: encode_base64(&[0; 32]) };
+    assert!(render(&snapshot, &stale, &BitmapOutputWindowConfig::default(), None, Some([0; 32]), semio_ui_locale::Locale::En, None).is_ok());
     let fresh = BitmapTransient {
+            output_decided: None,
         output_pixels: Some(encode_base64(&vec![0u8; (snapshot.output.width * snapshot.output.height) as usize])),
         contradiction: false,
         output_width: snapshot.output.width,
@@ -113,7 +116,7 @@ fn hiding_the_pin_overlay_drops_exactly_the_pin_layers() {
 fn a_contradiction_transient_paints_a_labelled_overlay_not_a_silent_empty() {
     let snapshot = crate::examples::rooms_16::snapshot();
     let empty = render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), None, Some([0; 32]));
-    let contradiction = BitmapTransient { output_pixels: None, contradiction: true, output_width: snapshot.output.width, output_height: snapshot.output.height, source_revision: encode_base64(&[0; 32]) };
+    let contradiction = BitmapTransient { output_decided: None, output_pixels: None, contradiction: true, output_width: snapshot.output.width, output_height: snapshot.output.height, source_revision: encode_base64(&[0; 32]) };
     let layers = render_layers_fingerprint(&snapshot, &contradiction, &BitmapOutputWindowConfig::default(), None, Some([0; 32]));
     assert!(layers.contains("out-contradiction"), "contradiction must be visually labelled");
     assert_ne!(layers, empty);
@@ -128,6 +131,7 @@ fn a_partial_fill_payload_paints_differently_from_empty_and_finished() {
     let snapshot = crate::examples::rooms_16::snapshot();
     let empty = render_layers_fingerprint(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), None, Some([0; 32]));
     let finished = BitmapTransient {
+            output_decided: None,
         output_pixels: Some(encode_base64(&vec![1u8; (snapshot.output.width * snapshot.output.height) as usize])),
         contradiction: false,
         output_width: snapshot.output.width,
@@ -154,7 +158,7 @@ fn completed_payload_ignores_trace_pixels_and_discard_markers() {
     document.output.width = 1;
     document.output.height = 1;
     for case in fixture["cases"].as_array().unwrap() {
-        let payload = BitmapFillPayload { pixels: encode_base64(&[case["assigned"].as_u64().unwrap() as u8]), decided: encode_base64(&[1]), width: 1, height: 1, contradiction: false, done: case["done"].as_bool().unwrap(), trace: vec![BitmapFillTraceEvent { index: 0, color: case["traced"].as_u64().unwrap() as u32, discarded: case["discarded"].as_bool().unwrap() }] };
+        let payload = BitmapFillPayload { pixels: encode_base64(&[case["assigned"].as_u64().unwrap() as u8]), decided: encode_base64(&[1]), width: 1, height: 1, contradiction: false, done: case["done"].as_bool().unwrap(), trace: vec![BitmapFillTraceEvent { index: 0, color: case["traced"].as_u64().unwrap() as u32, discarded: case["discarded"].as_bool().unwrap() }], ..Default::default() };
         let layers: serde_json::Value = serde_json::from_str(&layers_from_fill_payload(&document, &payload, &[])).unwrap();
         let layers = layers.as_array().unwrap();
         let painted = layers.iter().find(|layer| layer["id"] == "out-0-0").unwrap();
@@ -181,7 +185,7 @@ fn retire_run(run: semio_plugin::ToolRunView) {
 #[test]
 fn admitted_contradiction_renders_and_cannot_be_pinned() {
     use semio_s_artifact_wfc_bitmap_bitmap::editor::bitmap::commands::pin_solution::{preview_pixels, solution_operations, PinSolution};
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️bitmap-fill-publication/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🛠️tools/🌡️fill/🧪️tests/🧫️fixtures/📨️publication/🔣️.json")).unwrap();
     let case = fixture["cases"].as_array().unwrap().iter().find(|case| case["id"] == "contradiction-final").unwrap();
     assert_eq!(case["publishPreview"], true);
     assert_eq!(case["pinAllowed"], false);
@@ -216,7 +220,7 @@ fn a_complete_64_square_publishes_all_exact_pin_layers_through_bounded_pages() {
     let config = BitmapOutputWindowConfig::default();
     let transient = BitmapTransient::default();
     let requests = semio_plugin::WindowResourceRequests { window_id: "bitmap-output", body_key: BODY_KEY, requests: &[] };
-    let first = render_with_resources(&snapshot, &transient, &config, None, Some([0; 32]), semio_ui_locale::Locale::En, &requests).unwrap();
+    let first = render_with_resources(&snapshot, &transient, &config, None, Some([0; 32]), semio_ui_locale::Locale::En, None, &requests).unwrap();
     assert!(nodes(&first) <= TREE_WINDOW_BODY_NODE_BUDGET);
     let lane = first.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap();
     let resource = window_resource::WindowResourcePage::parse(lane.children[0].key.as_str()).unwrap().resource;
@@ -224,7 +228,7 @@ fn a_complete_64_square_publishes_all_exact_pin_layers_through_bounded_pages() {
     while let Some(index) = reader.next() {
         let request = semio_framework::TreeWindowRequest { body_key: BODY_KEY.into(), node_key: resource.request_key(), open: None, offset: index, rows: 1 };
         let requests = semio_plugin::WindowResourceRequests { window_id: "bitmap-output", body_key: BODY_KEY, requests: &[request] };
-        let page = render_with_resources(&snapshot, &transient, &config, None, Some([0; 32]), semio_ui_locale::Locale::En, &requests).unwrap();
+        let page = render_with_resources(&snapshot, &transient, &config, None, Some([0; 32]), semio_ui_locale::Locale::En, None, &requests).unwrap();
         assert!(nodes(&page) <= TREE_WINDOW_BODY_NODE_BUDGET);
         let marker = &page.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap().children[0];
         let mut text = String::new(); payload(marker, &mut text);
@@ -248,8 +252,8 @@ fn a_complete_64_square_publishes_all_exact_pin_layers_through_bounded_pages() {
             assert!((pin["fill"]["color"][channel].as_f64().unwrap() - expected).abs() < 1e-9);
         }
     }
-    let other = BitmapTransient { output_pixels: Some(encode_base64(&vec![0; (width * height) as usize])), contradiction: false, output_width: width, output_height: height, source_revision: encode_base64(&[0; 32]) };
-    let changed = render_with_resources(&snapshot, &other, &config, None, Some([0; 32]), semio_ui_locale::Locale::En, &semio_plugin::WindowResourceRequests { window_id: "bitmap-output", body_key: BODY_KEY, requests: &[] }).unwrap();
+    let other = BitmapTransient { output_decided: None, output_pixels: Some(encode_base64(&vec![0; (width * height) as usize])), contradiction: false, output_width: width, output_height: height, source_revision: encode_base64(&[0; 32]) };
+    let changed = render_with_resources(&snapshot, &other, &config, None, Some([0; 32]), semio_ui_locale::Locale::En, None, &semio_plugin::WindowResourceRequests { window_id: "bitmap-output", body_key: BODY_KEY, requests: &[] }).unwrap();
     let changed_lane = changed.children.iter().find(|node| node.key.as_str() == "framework.scene.canvas2d.layers").unwrap();
     let changed_resource = window_resource::WindowResourcePage::parse(changed_lane.children[0].key.as_str()).unwrap().resource;
     assert_ne!(changed_resource.request_key(), resource.request_key(), "same document revision with different transient pixels must not reuse stale pages");

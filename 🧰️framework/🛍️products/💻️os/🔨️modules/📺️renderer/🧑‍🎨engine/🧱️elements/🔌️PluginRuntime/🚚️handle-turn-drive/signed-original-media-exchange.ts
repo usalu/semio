@@ -6,7 +6,7 @@ type Driver = Readonly<{
   current(): boolean;
   active(): boolean;
   dispatch(payload: SignedOriginalMediaInput): Promise<BrowserActorActionResultV1>;
-  publish(result: BrowserActorActionResultV1): Promise<void>;
+  publish(result: BrowserActorActionResultV1): Promise<"applied" | "unavailable">;
 }>;
 
 export function createSignedOriginalMediaExchange(issued: SignedOriginalMediaLoan, driver: Driver): OriginalMediaExchange {
@@ -46,7 +46,7 @@ export function createSignedOriginalMediaExchange(issued: SignedOriginalMediaLoa
           if (!receipt) throw new Error("signed-original-media.missing-receipt");
           if (receipt.result === "accepted" && (cancel || frame.kind === "complete") || cancel && receipt.result === "stale") closed = true;
           if (cancel && receipt.result === "accepted") cancelled = true;
-          if (driver.current()) await driver.publish(result);
+          if (driver.current() && await driver.publish(result) !== "applied" && !cancel) throw new Error("signed-original-media.application-ambiguous");
           if (receipt.result === "accepted" || cancel && receipt.result === "stale") return;
           if (receipt.result === "refused" || receipt.result === "stale") throw new Error("original-media." + receipt.result);
           await new Promise<void>(resolve => setTimeout(resolve, 0));

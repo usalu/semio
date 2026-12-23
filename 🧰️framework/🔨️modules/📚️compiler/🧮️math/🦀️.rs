@@ -284,41 +284,6 @@ pub fn layout_raw_text(fonts: &FontContext<'_>, text: &str) -> MathBox {
 pub fn layout_raw_code(fonts: &FontContext<'_>, text: &str) -> MathBox {
     text_box(fonts.mono, FontKind::Mono, text)
 }
-
-/// 📄️ Shapes arbitrary `text` (typically one emoji, possibly a multi-codepoint ZWJ/skin-tone
-/// sequence — HarfBuzz shaping via [`crate::text::shape`] already collapses those into the
-/// sequence's own ligature glyph where the font supports it) against the Emoji font, laying out
-/// each resulting glyph as a raster image where the font provides one (every glyph in the vendored
-/// Noto Color Emoji CBDT subset), falling back to an outline path for any glyph that doesn't
-/// (defensive — not expected to trigger against this specific font). Unlike [`MathNode::Emoji`]
-/// (a curated `:shortcode:` name resolved through [`emoji_codepoint`]), this accepts any text the
-/// caller already resolved to a concrete Unicode emoji string.
-pub fn layout_raw_emoji(fonts: &FontContext<'_>, text: &str) -> MathBox {
-    let run = crate::text::shape(fonts.emoji, text);
-    let mut items = Vec::with_capacity(run.glyphs.len());
-    let mut x = 0.0f32;
-    let mut height = 0.0f32;
-    let mut depth = 0.0f32;
-    for glyph in &run.glyphs {
-        if let Some(raster) = crate::text::glyph_raster_image(fonts.emoji, glyph.glyph_id, EMOJI_PIXELS_PER_EM) {
-            let sized = raster_glyph_box(raster).translated(x, 0.0);
-            height = height.max(sized.height);
-            depth = depth.max(sized.depth);
-            x += sized.width;
-            items.extend(sized.items);
-            continue;
-        }
-        let gx = x + em(fonts.emoji, glyph.x_offset);
-        let gy = em(fonts.emoji, glyph.y_offset);
-        if let Some((_, y_min, _, y_max)) = fonts.emoji.glyph_bounding_box(glyph.glyph_id) {
-            height = height.max(em(fonts.emoji, y_max as i32) + gy);
-            depth = depth.max(-em(fonts.emoji, y_min as i32) - gy);
-        }
-        items.push(PlacedItem::Glyph { font: FontKind::Emoji, glyph_id: glyph.glyph_id, x: gx, y: gy, scale_y: 1.0 });
-        x += em(fonts.emoji, glyph.x_advance);
-    }
-    MathBox { width: x, height: height.max(0.0), depth: depth.max(0.0), items }
-}
 //#endregion 🔖️Raw
 
 //#region 🔖️Combinators

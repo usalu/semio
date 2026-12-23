@@ -1,0 +1,6 @@
+[
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.down", [4, 4, 0]],
+ {"event": "key", "key": "]"},
+ ["cancel"]
+]

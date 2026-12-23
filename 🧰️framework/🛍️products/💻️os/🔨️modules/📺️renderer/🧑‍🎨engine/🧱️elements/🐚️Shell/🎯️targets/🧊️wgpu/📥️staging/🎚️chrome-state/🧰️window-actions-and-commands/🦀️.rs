@@ -22,6 +22,7 @@ use super::*;
 pub const SHELL_SHORTCUT_ROWS: &[(&str, &str)] = &[
     ("ui.search.toggle", "mod+p"),
     ("ui.find.toggle", "mod+f"),
+    ("ui.shortcuts.open", "shift+?"),
     ("ui.nav.back", "mod+["),
     ("ui.nav.forward", "mod+]"),
     ("ui.nav.up", "mod+up"),

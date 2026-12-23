@@ -170,5 +170,5 @@ impl protocol::OpBinary for WriterMutation {
     }
 }
 dsl::original_decoded_operation_receiving!(WriterMutation);
-dsl::artifact_persisted_encoded_binary_operation!(WriterMutation);
+dsl::artifact_persisted_binary_operation!(WriterMutation);
 }

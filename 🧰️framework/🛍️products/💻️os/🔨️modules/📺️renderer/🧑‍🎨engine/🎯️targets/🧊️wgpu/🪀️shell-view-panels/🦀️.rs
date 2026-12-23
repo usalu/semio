@@ -29,7 +29,7 @@ use semio_renderer_wgpu_shell_windows::{PanelAnchor, WindowState};
 use semio_renderer_wgpu_dock::{DockRenderContext, dock_drop_places, drop_zone_indicator_rect, kind_pane_document_rect};
 use semio_renderer_wgpu_hub_workspace::hub_connection::HubConnectionState;
 use semio_renderer_wgpu_scene_canvas2d::ui_image_loading::framework_widget_context;
-use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
+use semio_renderer_wgpu_shell_vocab::{graph_evaluation_text, shell_chrome_string};
 use semio_renderer_wgpu_ui_engine::retained_document_consumer::{UiDocumentFrameCursor, begin_ui_document_opportunity, render_ui_document_step};
 use store_sync::PresencePeer;
 use ui_contract::UiText;

@@ -87,7 +87,7 @@ pub enum SplitOrientation {
 pub enum LayoutNode {
     Leaf { window_id: String },
     Stack { active_window_id: Option<String>, children: Vec<LayoutNode> },
-    Split { orientation: SplitOrientation, children: Vec<LayoutNode>, sizes: Vec<f32> },
+    Split { orientation: SplitOrientation, children: Vec<LayoutNode>, sizes: Vec<f64> },
 }
 
 /// 🐳️ One tab of a docked panel: a leaf lists its `trees`, a branch its `children`.
@@ -129,6 +129,33 @@ pub struct ExtraWindowInstance {
     pub kind: String,
     #[value(with = "json_value_option_bridge")]
     pub params: Option<JsonValue>,
+}
+
+/// 🎹️ One shortcut a shell has in force: the control that owns it and its chords, comma separated.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ToValue, FromValue)]
+#[serde(rename_all = "camelCase")]
+#[value(crate = "::protocol::value", rename_all = "camelCase")]
+pub struct ObservedKeybinding {
+    pub control_id: String,
+    pub keys: String,
+}
+
+/// 👁️ One window a shell currently paints.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ToValue, FromValue)]
+#[serde(rename_all = "camelCase")]
+#[value(crate = "::protocol::value", rename_all = "camelCase")]
+pub struct ObservedWindow {
+    pub window_id: String,
+    pub kind: String,
+}
+
+/// 🧭️ The app instance that answers for one window's selection.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema, ToValue, FromValue)]
+#[serde(rename_all = "camelCase")]
+#[value(crate = "::protocol::value", rename_all = "camelCase")]
+pub struct SelectionRoute {
+    pub instance_id: String,
+    pub owner_plugin_id: String,
 }
 
 /// 🖼️ Stable icon identifier. Local newtype mirror — the real `IconName` lives in the UI token

@@ -1,0 +1,1831 @@
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🦀️.rs
+@@ -34,11 +34,72 @@
+ pub const WFC_3D_DEFAULT_RELATION: &str = "adjacent";
+ pub const FILL_TICK_PAYLOAD_SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
+ const FILL_HOP_REQUEST: u64 = 0x0077_fc3d_f111;
+-/// 🔑 Published ticks between two keyframes; every other tick carries only what changed since the previous one.
+-pub const KEYFRAME_INTERVAL: u32 = 64;
++/// 🔑 A run publishes no periodic keyframe: the full list is built at its start and at its end, every other tick carries only what changed.
++pub const KEYFRAME_INTERVAL: u32 = u32::MAX;
+ /// 🧵 Trace events the job and the consumer fold keep.
+ pub const TRACE_RING: usize = 512;
+ //#endregion 🔖️Constants
++
++//#region 🚫️Refusals
++/// 🚫️ One named stop of a solve: the engine or job code, the notice code an editor publishes and what to do next.
++pub struct Wfc3dRefusal {
++    pub code: &'static str,
++    pub notice: &'static str,
++    pub en: &'static str,
++    pub de: &'static str,
++}
++
++impl Wfc3dRefusal {
++    pub fn label(&self) -> LocalizedLabel {
++        LocalizedLabel::native(self.en, self.de)
++    }
++
++    /// 🔎️ The refusal `code` names; an unknown code reads as an internal error.
++    pub fn of(code: &str) -> &'static Self {
++        WFC_3D_REFUSALS.iter().find(|refusal| refusal.code == code).unwrap_or_else(|| Self::of("wfc-internal-error"))
++    }
++}
++
++pub static WFC_3D_REFUSALS: &[Wfc3dRefusal] = &[
++    Wfc3dRefusal { code: "wfc-unsatisfiable", notice: "wfc3d.solve.unsatisfiable", en: "No solution fits these rules. Relax a rule or remove a pin, then solve again.", de: "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine angeheftete Zelle lösen und erneut starten." },
++    Wfc3dRefusal { code: "wfc-backtrack-budget-exhausted", notice: "wfc3d.solve.backtrack-budget-exhausted", en: "The search gave up after too many backtracks. Raise the backtrack limit or relax the rules.", de: "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen. Rücksprunggrenze erhöhen oder Regeln lockern." },
++    Wfc3dRefusal { code: "wfc-attempts-exhausted", notice: "wfc3d.solve.attempts-exhausted", en: "Every attempt ran into a contradiction. Allow more attempts or relax the rules.", de: "Jeder Versuch endete in einem Widerspruch. Mehr Versuche erlauben oder Regeln lockern." },
++    Wfc3dRefusal { code: "wfc-commit-too-large", notice: "wfc3d.solve.commit-too-large", en: "The grid is too large for one result. Reduce its size to at most 262,144 cells.", de: "Das Raster ist zu groß für ein Ergebnis. Auf höchstens 262.144 Zellen verkleinern." },
++    Wfc3dRefusal { code: "wfc-commit-byte-limit-exceeded", notice: "wfc3d.solve.commit-byte-limit-exceeded", en: "The grid is too large for one result. Reduce its size to at most 262,144 cells.", de: "Das Raster ist zu groß für ein Ergebnis. Auf höchstens 262.144 Zellen verkleinern." },
++    Wfc3dRefusal { code: "wfc-memory-exhausted", notice: "wfc3d.solve.memory-exhausted", en: "There is not enough memory to finish. Close other work or reduce the grid.", de: "Der Speicher reicht zum Abschließen nicht aus. Andere Arbeiten schließen oder das Raster verkleinern." },
++    Wfc3dRefusal { code: "wfc-job-superseded", notice: "wfc3d.solve.job-superseded", en: "The document changed while solving. Solve again.", de: "Das Dokument wurde während des Lösens geändert. Erneut lösen." },
++    Wfc3dRefusal { code: "wfc-internal-error", notice: "wfc3d.solve.internal-error", en: "The solver stopped because of an internal error. Solve again.", de: "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen." },
++    Wfc3dRefusal { code: "wfc-restore-completed-without-job", notice: "wfc3d.solve.restore-completed-without-job", en: "The solver stopped because of an internal error. Solve again.", de: "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen." },
++    Wfc3dRefusal { code: "wfc-checkpoint-state-absent", notice: "wfc3d.solve.checkpoint-state-absent", en: "No saved state exists for this solve, because it was too large to save. Start the solve again.", de: "Für diesen Lösevorgang gibt es keinen gespeicherten Zustand, weil er zum Speichern zu groß war. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-byte-limit-exceeded", notice: "wfc3d.solve.checkpoint-byte-limit-exceeded", en: "No saved state exists for this solve, because it was too large to save. Start the solve again.", de: "Für diesen Lösevorgang gibt es keinen gespeicherten Zustand, weil er zum Speichern zu groß war. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-input-mismatch", notice: "wfc3d.solve.checkpoint-input-mismatch", en: "The saved state belongs to another document or rule set. Start the solve again.", de: "Der gespeicherte Zustand gehört zu einem anderen Dokument oder Regelsatz. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-pins-mismatch", notice: "wfc3d.solve.checkpoint-pins-mismatch", en: "The pinned cells changed since the state was saved. Start the solve again.", de: "Die angehefteten Zellen wurden seit dem Speichern geändert. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-restrictions-mismatch", notice: "wfc3d.solve.checkpoint-restrictions-mismatch", en: "The cell restrictions changed since the state was saved. Start the solve again.", de: "Die Zelleinschränkungen wurden seit dem Speichern geändert. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-scope-mismatch", notice: "wfc3d.solve.checkpoint-scope-mismatch", en: "The selection changed since the state was saved. Start the solve again.", de: "Die Auswahl wurde seit dem Speichern geändert. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-version-mismatch", notice: "wfc3d.solve.checkpoint-version-mismatch", en: "The saved state is from another version of the solver. Start the solve again.", de: "Der gespeicherte Zustand stammt von einer anderen Version des Lösers. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-admission-exceeded", notice: "wfc3d.solve.checkpoint-admission-exceeded", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-truncated", notice: "wfc3d.solve.checkpoint-truncated", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-trailing-bytes", notice: "wfc3d.solve.checkpoint-trailing-bytes", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-header-missing", notice: "wfc3d.solve.checkpoint-header-missing", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-header-size-mismatch", notice: "wfc3d.solve.checkpoint-header-size-mismatch", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-terminal-invalid", notice: "wfc3d.solve.checkpoint-terminal-invalid", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-terminal-incomplete", notice: "wfc3d.solve.checkpoint-terminal-incomplete", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-attempt-out-of-range", notice: "wfc3d.solve.checkpoint-attempt-out-of-range", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-capacity", notice: "wfc3d.solve.checkpoint-capacity", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-overflow", notice: "wfc3d.solve.checkpoint-overflow", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-domain-invalid", notice: "wfc3d.solve.checkpoint-domain-invalid", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-trail-out-of-range", notice: "wfc3d.solve.checkpoint-trail-out-of-range", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-decision-out-of-range", notice: "wfc3d.solve.checkpoint-decision-out-of-range", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-observation-out-of-range", notice: "wfc3d.solve.checkpoint-observation-out-of-range", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-scope-invalid", notice: "wfc3d.solve.checkpoint-scope-invalid", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-checkpoint-restore-consumed", notice: "wfc3d.solve.checkpoint-restore-consumed", en: "The saved state is damaged. Start the solve again.", de: "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten." },
++    Wfc3dRefusal { code: "wfc-solve-budget-exhausted", notice: "wfc3d.solve.solve-budget-exhausted", en: "The solve used up its work budget. The decided cells are kept. Solve the open cells again or reduce the grid.", de: "Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern." },
++    Wfc3dRefusal { code: "wfc-solve-deadline-exceeded", notice: "wfc3d.solve.solve-deadline-exceeded", en: "The solve ran out of time. The decided cells are kept. Solve the open cells again or reduce the grid.", de: "Die Zeit für den Lösevorgang ist abgelaufen. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern." },
++    Wfc3dRefusal { code: "wfc-solve-host-refused", notice: "wfc3d.solve.solve-host-refused", en: "The solver could not start. Close other work and solve again.", de: "Der Löser konnte nicht starten. Andere Arbeiten schließen und erneut lösen." },
++    Wfc3dRefusal { code: "wfc3d-inference-admission-exceeded", notice: "wfc3d.solve.document-too-large", en: "The document is too large to solve. Reduce its slots, tiles, rules or adjacencies.", de: "Das Dokument ist zum Lösen zu groß. Slots, Kacheln, Regeln oder Nachbarschaften verringern." },
++    Wfc3dRefusal { code: "wfc3d-inference-relation-admission-exceeded", notice: "wfc3d.solve.too-many-relations", en: "The document names too many relations. Use at most 32.", de: "Das Dokument nennt zu viele Relationen. Höchstens 32 verwenden." },
++];
++//#endregion 🚫️Refusals
+ 
+ //#region 🔖️Vocabulary
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -125,10 +186,12 @@
+     Decided,
+     Backtracks,
+     Total,
++    Part,
++    Parts,
+ }
+ 
+ impl FillRunCounter {
+-    pub const ALL: [Self; 4] = [Self::Observations, Self::Decided, Self::Backtracks, Self::Total];
++    pub const ALL: [Self; 6] = [Self::Observations, Self::Decided, Self::Backtracks, Self::Total, Self::Part, Self::Parts];
+ 
+     pub fn index(self) -> u16 {
+         self as u16
+@@ -140,6 +203,8 @@
+             Self::Decided => "decided",
+             Self::Backtracks => "backtracks",
+             Self::Total => "total",
++            Self::Part => "part",
++            Self::Parts => "parts",
+         }
+     }
+ 
+@@ -149,6 +214,8 @@
+             Self::Decided => LocalizedLabel::native("Decided", "Festgelegt"),
+             Self::Backtracks => LocalizedLabel::native("Backtracks", "Rückschritte"),
+             Self::Total => LocalizedLabel::native("Total", "Gesamt"),
++            Self::Part => LocalizedLabel::native("List part", "Listenteil"),
++            Self::Parts => LocalizedLabel::native("List parts", "Listenteile"),
+         }
+     }
+ }
+@@ -201,11 +268,11 @@
+     pub fn template(self) -> LocalizedLabel {
+         match self {
+             Self::Collapsed => LocalizedLabel::native("Collapsed", "Kollabiert"),
+-            Self::Contradiction => LocalizedLabel::native("Contradiction", "Widerspruch"),
++            Self::Contradiction => Wfc3dRefusal::of(WfcFailureKind::Unsatisfiable.code()).label(),
+             Self::Cancelled => LocalizedLabel::native("Cancelled", "Abgebrochen"),
+-            Self::Fault => LocalizedLabel::native("Fault", "Fehler"),
+-            Self::BacktrackBudgetExhausted => LocalizedLabel::native("Backtrack budget exhausted", "Rücksprung-Budget aufgebraucht"),
+-            Self::AttemptsExhausted => LocalizedLabel::native("Attempts exhausted", "Versuche aufgebraucht"),
++            Self::Fault => Wfc3dRefusal::of("wfc-internal-error").label(),
++            Self::BacktrackBudgetExhausted => Wfc3dRefusal::of(WfcFailureKind::BacktrackBudgetExhausted.code()).label(),
++            Self::AttemptsExhausted => Wfc3dRefusal::of(WfcFailureKind::AttemptsExhausted.code()).label(),
+         }
+     }
+ }
+@@ -221,7 +288,7 @@
+ }
+ 
+ /// 🧱️ The preview payload every fill tick publishes. A keyframe (`delta: false`) lists every decided slot in `assignments` and the whole trace ring; a delta lists only the slots decided (`assignments`) or reopened (`removed`) since the previous tick (`base`) and the trace events since then. `counts` holds the remaining candidates of the slots that are not at exactly one (a keyframe lists all of them, a delta the changed ones, where 1 says the slot closed); `active`, `wave`, `conflict` and `undone` are the whole marks of this tick. `run` names the run generation, `revision` numbers its ticks from 1.
+-#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned)]
++#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned)]
+ #[value(rename_all = "camelCase")]
+ pub struct Wfc3dFillTickPayload {
+     pub source_revision: Vec<u8>,
+@@ -252,6 +319,10 @@
+     pub conflict: Option<String>,
+     #[value(default)]
+     pub undone: Vec<String>,
++    #[value(default)]
++    pub part: u32,
++    #[value(default)]
++    pub parts: u32,
+ }
+ 
+ impl Wfc3dFillTickPayload {
+@@ -298,6 +369,112 @@
+         vec![SetSolve { assignments, contradiction: self.contradiction, source_revision: self.source_revision.clone() }.into()]
+     }
+ }
++
++//#region 🧩️Parts
++/// 📏️ The most JSON bytes of list entries one part carries; a tick and a finished result split at the same size.
++pub const FILL_PART_BYTES: usize = semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX / 4;
++
++fn quoted(text: &str) -> usize {
++    semio_framework_pack_json::to_json_string(&text.to_string()).len()
++}
++
++fn room(parts: &mut Vec<Wfc3dFillTickPayload>, head: &Wfc3dFillTickPayload, used: &mut usize, cost: usize, limit: usize) {
++    if *used > 0 && *used + cost > limit {
++        parts.push(head.clone());
++        *used = 0;
++    }
++    *used += cost;
++}
++
++impl Wfc3dFillTickPayload {
++    fn entry_costs(&self) -> usize {
++        self.assignments.iter().map(|(slot, tile)| quoted(slot) + tile.as_deref().map_or(4, quoted) + 2).sum::<usize>()
++            + self.counts.keys().map(|slot| quoted(slot) + 12).sum::<usize>()
++            + self.removed.iter().chain(&self.wave).chain(&self.undone).map(|slot| quoted(slot) + 1).sum::<usize>()
++            + self.trace.iter().map(|event| quoted(&event.slot_id) + quoted(&event.tile_id) + 48).sum::<usize>()
++    }
++
++    /// ✂️ The payload as parts of at most `limit` bytes of list entries (one oversized entry is a part of its own). A payload that fits stays whole, with `part` and `parts` at zero; otherwise every part repeats the scalar members, numbers itself in `part` of `parts` and carries the next run of `assignments`, `counts`, `removed`, `wave`, `undone` and `trace`, in that order.
++    pub fn into_parts(mut self, limit: usize) -> Vec<Self> {
++        if self.entry_costs() <= limit {
++            return vec![self];
++        }
++        let assignments = std::mem::take(&mut self.assignments);
++        let counts = std::mem::take(&mut self.counts);
++        let removed = std::mem::take(&mut self.removed);
++        let wave = std::mem::take(&mut self.wave);
++        let undone = std::mem::take(&mut self.undone);
++        let trace = std::mem::take(&mut self.trace);
++        let head = self;
++        let mut parts = vec![head.clone()];
++        let mut used = 0;
++        for (slot, tile) in assignments {
++            room(&mut parts, &head, &mut used, quoted(&slot) + tile.as_deref().map_or(4, quoted) + 2, limit);
++            parts.last_mut().expect("a part").assignments.insert(slot, tile);
++        }
++        for (slot, count) in counts {
++            room(&mut parts, &head, &mut used, quoted(&slot) + 12, limit);
++            parts.last_mut().expect("a part").counts.insert(slot, count);
++        }
++        for slot in removed {
++            room(&mut parts, &head, &mut used, quoted(&slot) + 1, limit);
++            parts.last_mut().expect("a part").removed.push(slot);
++        }
++        for slot in wave {
++            room(&mut parts, &head, &mut used, quoted(&slot) + 1, limit);
++            parts.last_mut().expect("a part").wave.push(slot);
++        }
++        for slot in undone {
++            room(&mut parts, &head, &mut used, quoted(&slot) + 1, limit);
++            parts.last_mut().expect("a part").undone.push(slot);
++        }
++        for event in trace {
++            room(&mut parts, &head, &mut used, quoted(&event.slot_id) + quoted(&event.tile_id) + 48, limit);
++            parts.last_mut().expect("a part").trace.push(event);
++        }
++        let total = parts.len() as u32;
++        for (index, part) in parts.iter_mut().enumerate() {
++            part.part = index as u32;
++            part.parts = total;
++        }
++        parts
++    }
++}
++
++/// 🧩️ The receiving side of the parts: it answers the whole payload once the last part arrives. A part 0 starts over; any other part that does not follow the held one drops everything held.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Wfc3dFillJoin {
++    held: Option<Wfc3dFillTickPayload>,
++}
++
++impl Wfc3dFillJoin {
++    pub fn take(&mut self, part: Wfc3dFillTickPayload) -> Option<Wfc3dFillTickPayload> {
++        if part.parts <= 1 {
++            self.held = None;
++            return Some(part);
++        }
++        if part.part == 0 {
++            self.held = Some(part);
++            return None;
++        }
++        let mut held = self.held.take().filter(|held| (held.run, held.revision, held.parts, held.part + 1) == (part.run, part.revision, part.parts, part.part) && held.source_revision == part.source_revision)?;
++        held.part = part.part;
++        held.assignments.extend(part.assignments);
++        held.counts.extend(part.counts);
++        held.removed.extend(part.removed);
++        held.wave.extend(part.wave);
++        held.undone.extend(part.undone);
++        held.trace.extend(part.trace);
++        if held.part + 1 < held.parts {
++            self.held = Some(held);
++            return None;
++        }
++        held.part = 0;
++        held.parts = 0;
++        Some(held)
++    }
++}
++//#endregion 🧩️Parts
+ 
+ /// 📦️ Encodes one fill tick payload as UTF-8 JSON.
+ pub fn encode_fill_payload(payload: &Wfc3dFillTickPayload) -> Vec<u8> {
+@@ -338,6 +515,7 @@
+     pub contradiction: bool,
+     pub done: bool,
+     pub lane: Wfc3dFillLane,
++    pub join: Wfc3dFillJoin,
+ }
+ 
+ type SlotLook = (Option<String>, Option<u32>, bool, bool, bool, bool);
+@@ -367,8 +545,12 @@
+         }
+     }
+ 
+-    /// 🧩 Folds one tick; reports whether it was admitted.
+-    pub fn apply(&mut self, tick: &Wfc3dFillTickPayload) -> bool {
++    /// 🧩 Folds one published payload; a part is held until its tick is complete. Reports whether a tick was admitted.
++    pub fn apply(&mut self, part: &Wfc3dFillTickPayload) -> bool {
++        self.join.take(part.clone()).is_some_and(|tick| self.admit(&tick))
++    }
++
++    fn admit(&mut self, tick: &Wfc3dFillTickPayload) -> bool {
+         if !tick.delta {
+             self.cells = tick.assignments.iter().filter_map(|(slot, tile)| tile.clone().map(|tile| (slot.clone(), tile))).collect();
+             self.counts = tick.counts.iter().filter(|(_, count)| **count != 1).map(|(slot, count)| (slot.clone(), *count)).collect();
+@@ -467,12 +649,13 @@
+     ring: VecDeque<Wfc3dFillTraceEvent>,
+     counts: Vec<u32>,
+     sent_counts: Vec<u32>,
++    recounted: BTreeSet<u32>,
+     marks: Wfc3dFillMarks,
+ }
+ 
+ impl Wfc3dFillLedger {
+     pub fn new(slots: Vec<String>, tiles: Vec<String>, run: u64, interval: u32) -> Self {
+-        Self { slots, tiles, run, interval, revision: 0, since_key: 0, decided: BTreeMap::new(), touched: BTreeMap::new(), unsent: Vec::new(), ring: VecDeque::new(), counts: Vec::new(), sent_counts: Vec::new(), marks: Wfc3dFillMarks::default() }
++        Self { slots, tiles, run, interval, revision: 0, since_key: 0, decided: BTreeMap::new(), touched: BTreeMap::new(), unsent: Vec::new(), ring: VecDeque::new(), counts: Vec::new(), sent_counts: Vec::new(), recounted: BTreeSet::new(), marks: Wfc3dFillMarks::default() }
+     }
+ 
+     pub fn decided(&self) -> &BTreeMap<u32, u32> {
+@@ -523,11 +706,50 @@
+         self.tiles.get(pattern as usize).cloned()
+     }
+ 
+-    /// 🔢️ Takes the remaining-candidate count of every initialized slot and the marks the next tick shows.
++    /// 🧮️ Records one node the engine reports as changed: its candidate count and, when exactly one is left, its pattern; reports whether its decided value changed.
++    pub fn change(&mut self, node: u32, count: u32, pattern: Option<u32>) -> bool {
++        if node as usize >= self.slots.len() {
++            return false;
++        }
++        self.recount(node, count);
++        let old = self.decided.get(&node).copied();
++        let next = pattern.filter(|pattern| (*pattern as usize) < self.tiles.len());
++        if old == next {
++            return false;
++        }
++        self.touched.entry(node).or_insert(old);
++        match next {
++            Some(pattern) => self.decided.insert(node, pattern),
++            None => self.decided.remove(&node),
++        };
++        true
++    }
++
++    fn recount(&mut self, node: u32, count: u32) {
++        let index = node as usize;
++        if index >= self.counts.len() {
++            self.counts.resize(index + 1, 1);
++        }
++        self.counts[index] = count;
++        self.recounted.insert(node);
++    }
++
++    /// 🖍️ Takes the marks the next tick shows.
++    pub fn mark(&mut self, marks: Wfc3dFillMarks) {
++        self.marks = marks;
++    }
++
++    /// 🔢️ Takes the remaining-candidate count of every listed slot and the marks the next tick shows.
+     pub fn observe(&mut self, counts: &[u32], marks: Wfc3dFillMarks) {
+-        self.counts.clear();
+-        self.counts.extend_from_slice(counts);
+-        self.marks = marks;
++        for (node, count) in counts.iter().enumerate() {
++            self.recount(node as u32, *count);
++        }
++        self.mark(marks);
++    }
++
++    /// 📋️ The tile of every decided slot: the full list a run builds at its start and at its end.
++    pub fn assignments(&self) -> BTreeMap<String, Option<String>> {
++        self.decided.iter().filter_map(|(node, pattern)| Some((self.slots.get(*node as usize)?.clone(), Some(self.tile_of(*pattern)?)))).collect()
+     }
+ 
+     fn slot_of(&self, node: u32) -> Option<String> {
+@@ -535,17 +757,23 @@
+     }
+ 
+     fn annotate(&mut self, payload: &mut Wfc3dFillTickPayload) {
+-        payload.counts = self
+-            .counts
+-            .iter()
+-            .enumerate()
+-            .filter(|(node, count)| match payload.delta {
+-                true => **count != self.sent_counts.get(*node).copied().unwrap_or(1),
+-                false => **count != 1,
+-            })
+-            .filter_map(|(node, count)| Some((self.slot_of(node as u32)?, *count)))
+-            .collect();
+-        self.sent_counts.clone_from(&self.counts);
++        let recounted = std::mem::take(&mut self.recounted);
++        if payload.delta {
++            self.sent_counts.resize(self.counts.len(), 1);
++            for node in recounted {
++                let index = node as usize;
++                if self.counts[index] == self.sent_counts[index] {
++                    continue;
++                }
++                self.sent_counts[index] = self.counts[index];
++                if let Some(slot) = self.slot_of(node) {
++                    payload.counts.insert(slot, self.counts[index]);
++                }
++            }
++        } else {
++            payload.counts = self.counts.iter().enumerate().filter(|(_, count)| **count != 1).filter_map(|(node, count)| Some((self.slot_of(node as u32)?, *count))).collect();
++            self.sent_counts.clone_from(&self.counts);
++        }
+         payload.active = self.marks.active.and_then(|node| self.slot_of(node));
+         payload.wave = self.marks.wave.iter().filter_map(|node| self.slot_of(*node)).collect();
+         payload.conflict = self.marks.conflict.and_then(|node| self.slot_of(node));
+@@ -572,7 +800,7 @@
+     /// 🎞️ The next live tick: a keyframe first, after `interval` deltas and when `done`; otherwise a delta of the touched slots that did not return to their published state.
+     pub fn next_tick(&mut self, contradiction: bool, done: bool) -> Wfc3dFillTickPayload {
+         if done || self.revision == 0 || self.since_key >= self.interval {
+-            let assignments = self.decided.iter().filter_map(|(node, pattern)| Some((self.slots.get(*node as usize)?.clone(), Some(self.tile_of(*pattern)?)))).collect();
++            let assignments = self.assignments();
+             return self.stamp_key(Wfc3dFillTickPayload { assignments, contradiction, done, ..Default::default() });
+         }
+         let mut payload = Wfc3dFillTickPayload { contradiction, delta: true, run: self.run, base: self.revision, revision: self.revision + 1, decided: self.decided.len() as u32, ..Default::default() };
+@@ -626,6 +854,10 @@
+ 
+     /// 🏁️ A delta tick resolved into the fold its run holds; a keyframe resolves to itself and carries the lane only when the fold sits at that very tick.
+     pub fn resolve(id: ToolRunId, tick: Wfc3dFillTickPayload) -> Option<(Wfc3dFillTickPayload, Option<Wfc3dFillLane>)> {
++        if tick.parts > 1 {
++            let fold = Self::get(id).filter(|fold| fold.run == tick.run && fold.revision > 0)?;
++            return Some((fold.as_payload(), Some(fold.lane.clone())));
++        }
+         let fold = Self::get(id).filter(|fold| fold.run == tick.run && fold.revision >= tick.revision);
+         if !tick.delta {
+             let lane = fold.filter(|fold| fold.revision == tick.revision).map(|fold| fold.lane);
+@@ -738,7 +970,7 @@
+ fn commit_fill_effect(payload: &Wfc3dFillTickPayload) -> Effect {
+     let args = semio_framework::dsl_value!({ "payloadJson": semio_framework_pack_json::to_json_string(payload) });
+     Effect::DispatchAction {
+-        req: RequestId(FILL_HOP_REQUEST ^ 1),
++        req: RequestId(semio_framework_job::allocate_operation_id().0),
+         action: COMMIT_FILL_ACTION_ID.into(),
+         args: Some(args),
+         delay_ms: 0,
+@@ -752,6 +984,15 @@
+     Yield,
+     Cancelled,
+     Staged,
++}
++
++/// 🧾️ What the last part of a staged tick publishes with it.
++struct FillVerdict {
++    stage: FillRunStage,
++    state: ToolRunState,
++    reason: Option<FillRunReason>,
++    settled: Option<FillSettled>,
++    decided: u64,
+ }
+ 
+ /// 🏁️ The terminal verdict held back until its final tick has been delivered and closed.
+@@ -791,6 +1032,9 @@
+     operation: Option<Operation>,
+     phase: FillPhase,
+     set_solve: Option<Vec<Wfc3dTransientMutation>>,
++    queued: VecDeque<Wfc3dFillTickPayload>,
++    verdict: Option<FillVerdict>,
++    commit: Option<(Vec<Wfc3dTransientMutation>, Vec<Effect>)>,
+     pending_tick: Option<(Wfc3dFillTickPayload, FillRunStage)>,
+     pending_finish: Option<Wfc3dFillTickPayload>,
+     pending_failure: Option<FillRunReason>,
+@@ -823,6 +1067,9 @@
+             operation: None,
+             phase: FillPhase::Prepare { stage: FillPrepStage::BuildModel, preparation: Box::new(problem::Wfc3dPreparation::new(snapshot, held, scope)) },
+             set_solve: None,
++            queued: VecDeque::new(),
++            verdict: None,
++            commit: None,
+             pending_tick: None,
+             pending_finish: None,
+             pending_failure: None,
+@@ -880,8 +1127,24 @@
+         self.set_solve.take()
+     }
+ 
+-    fn publish(&mut self, payload: Wfc3dFillTickPayload, stage: FillRunStage, state: ToolRunState, reason: Option<FillRunReason>, settled: Option<FillSettled>) -> FillRun {
++    fn publish(&mut self, mut payload: Wfc3dFillTickPayload, stage: FillRunStage, state: ToolRunState, reason: Option<FillRunReason>, settled: Option<FillSettled>) -> FillRun {
++        payload.source_revision = self.identity.base_revision.to_vec();
+         let decided = payload.decided_count() as u64;
++        self.queued = payload.into_parts(FILL_PART_BYTES).into();
++        self.verdict = Some(FillVerdict { stage, state, reason, settled, decided });
++        self.publish_part()
++    }
++
++    /// 📤️ Publishes the next staged part; the run keeps reading as running until the last one, which alone carries the verdict.
++    fn publish_part(&mut self) -> FillRun {
++        let (Some(payload), Some(verdict)) = (self.queued.pop_front(), self.verdict.take()) else { return FillRun::Yield };
++        let FillVerdict { stage, state, reason, settled, decided } = if self.queued.is_empty() {
++            verdict
++        } else {
++            let running = FillVerdict { stage: verdict.stage, state: ToolRunState::Running, reason: None, settled: None, decided: verdict.decided };
++            self.verdict = Some(verdict);
++            running
++        };
+         let (observations, backtracks) = if self.closing {
+             (0, 0)
+         } else {
+@@ -909,15 +1172,15 @@
+                 ToolRunCounter { counter: FillRunCounter::Decided.index(), value: decided },
+                 ToolRunCounter { counter: FillRunCounter::Backtracks.index(), value: backtracks },
+                 ToolRunCounter { counter: FillRunCounter::Total.index(), value: self.total_slots },
++                ToolRunCounter { counter: FillRunCounter::Part.index(), value: u64::from(payload.part) + 1 },
++                ToolRunCounter { counter: FillRunCounter::Parts.index(), value: u64::from(payload.parts.max(1)) },
+             ],
+             units_per_second: 0.0,
+             conflicts: 0,
+             steps: ToolRunStepRing::new(),
+         });
+-        let mut payload = payload;
+-        payload.source_revision = self.identity.base_revision.to_vec();
+         if !self.closing {
+-            self.remember_shown(state);
++            self.remember_shown(&payload);
+         }
+         self.writer.payload(encode_fill_payload(&payload));
+         match self.writer.finish().and_then(|tick| tick.encode().ok()) {
+@@ -927,23 +1190,33 @@
+                 if settled.is_some() {
+                     self.phase = FillPhase::Settled;
+                 }
++                if matches!(settled, Some(FillSettled::Complete)) {
++                    if let Some((mutations, effects)) = self.commit.take() {
++                        self.set_solve = Some(mutations);
++                        for effect in effects {
++                            self.port.dispatch(effect);
++                        }
++                    }
++                }
+                 self.settled = settled;
+             }
+             None => {
++                self.queued.clear();
++                self.verdict = None;
++                self.commit = None;
+                 self.settled = None;
+-                self.publication = Some(semio_s_plugin_wfc_engine::job::Publication::new(semio_s_plugin_wfc_engine::job::PublicationKind::Fault, b"wfc3d-fill-payload-capacity".to_vec(), Vec::new()));
++                self.publication = Some(semio_s_plugin_wfc_engine::job::Publication::new(semio_s_plugin_wfc_engine::job::PublicationKind::Fault, b"wfc-commit-too-large".to_vec(), Vec::new()));
+             }
+         }
+         FillRun::Staged
+     }
+ 
+-    /// 📒️ Keeps what this run shows for `keep-preview` and for the next partial collapse of the same revision.
+-    fn remember_shown(&self, state: ToolRunState) {
+-        let shown = match (&self.phase, state) {
+-            (FillPhase::Run { snapshot, tile_ids, .. }, ToolRunState::Running | ToolRunState::Complete) => self.ledger.decided().iter().filter_map(|(node, pattern)| Some((snapshot.slots.get(*node as usize)?.id.clone(), tile_ids.get(*pattern as usize)?.clone()))).collect(),
+-            _ => return,
+-        };
+-        problem::Wfc3dShownAssignments::set(self.identity.id.app_instance_id, &self.identity.base_revision, shown);
++    /// 📒️ Keeps what this run shows for `keep-preview` and for the next partial collapse of the same revision, one changed slot at a time.
++    fn remember_shown(&self, payload: &Wfc3dFillTickPayload) {
++        if !matches!(self.phase, FillPhase::Run { .. }) || (payload.done && payload.assignments.is_empty()) {
++            return;
++        }
++        problem::Wfc3dShownAssignments::apply(self.identity.id.app_instance_id, &self.identity.base_revision, payload);
+     }
+ 
+     /// 🖍️ Collects the marks of the unit that just ran; the engine drops its wave at every new choice, the tick keeps it.
+@@ -964,18 +1237,29 @@
+     }
+ 
+     pub fn finish_success(&mut self, payload: Wfc3dFillTickPayload) -> FillRun {
++        let reason = if payload.contradiction { FillRunReason::Contradiction } else { FillRunReason::Collapsed };
++        self.complete(payload, reason, true)
++    }
++
++    /// 🏁️ Settles the run as complete under `reason`; a stored result is sent in the same parts as a tick and applied once all arrived.
++    fn complete(&mut self, payload: Wfc3dFillTickPayload, reason: FillRunReason, store: bool) -> FillRun {
+         let mut payload = self.ledger.stamp_key(payload);
+         payload.source_revision = self.identity.base_revision.to_vec();
+-        let mutations = payload.set_solve_mutations();
+-        let effect = commit_fill_effect(&payload);
+-        let reason = if payload.contradiction { FillRunReason::Contradiction } else { FillRunReason::Collapsed };
+-        let run = self.publish(payload, FillRunStage::Complete, ToolRunState::Complete, Some(reason), Some(FillSettled::Complete));
+-        if matches!(self.settled, Some(FillSettled::Complete)) { self.set_solve = Some(mutations); self.port.dispatch(effect); }
+-        run
++        self.commit = store.then(|| (payload.set_solve_mutations(), payload.clone().into_parts(FILL_PART_BYTES).iter().map(commit_fill_effect).collect()));
++        self.publish(payload, FillRunStage::Complete, ToolRunState::Complete, Some(reason), Some(FillSettled::Complete))
++    }
++
++    /// 🧯️ Settles a search that ran out of its budget: the slots decided so far are the result and the danger step names why.
++    fn finish_exhausted(&mut self, reason: FillRunReason) -> FillRun {
++        let assignments = self.ledger.assignments();
++        let store = !assignments.is_empty();
++        let _ = self.writer.step(ToolRunStepKind::Danger, FillRunStage::Complete.index(), reason.code(), None, &[]);
++        self.complete(Wfc3dFillTickPayload { assignments, done: true, ..Default::default() }, reason, store)
+     }
+ 
+     fn drain_child(&mut self, cx: &mut StepContext<'_>, snapshot: Arc<Wfc3dSnapshot>, tile_ids: Arc<[String]>, mut child: Box<WfcJob<semio_s_plugin_wfc_engine::topology::GraphTopology>>) -> FillRun {
+         let mut flips = Vec::new();
++        let mut changed = Vec::new();
+         let mut fresh = 0usize;
+         let mut solved = false;
+         let mut unsatisfiable = false;
+@@ -997,12 +1281,17 @@
+             for flip in flips.drain(..) {
+                 fresh += usize::from(self.ledger.flip(flip.node, flip.pattern, flip.discarded));
+             }
++            child.drain_changed(&mut changed);
++            for node in changed.drain(..) {
++                let Some(&count) = child.domain_counts().get(node.index()) else { continue };
++                let pattern = (count == 1).then(|| child.domain(node).and_then(|domain| domain.first_set()).map(|pattern| pattern.get())).flatten();
++                fresh += usize::from(self.ledger.change(node.get(), count, pattern));
++            }
+             let (observed, _, backtracks) = child.metrics();
+             let mut boundary = observed != observations;
+             observations = observed;
+             if backtracks != self.backtracks_seen {
+                 self.backtracks_seen = backtracks;
+-                fresh += self.ledger.resync(singleton_map(&child, snapshot.slots.len(), tile_ids.len()));
+                 boundary = true;
+             }
+             self.record_activity(&child);
+@@ -1032,7 +1321,7 @@
+             let assignment = solved.then(|| child.partial_assignment());
+             let failure = if unsatisfiable { child.failure().map_or(FillRunReason::Contradiction, |failure| FillRunReason::from_failure(failure.kind)) } else { FillRunReason::Collapsed };
+             self.marks.active = None;
+-            self.ledger.observe(child.domain_counts(), self.marks.clone());
++            self.ledger.mark(self.marks.clone());
+             child.begin_close();
+             if let FillPhase::Run { child: slot, .. } = &mut self.phase { *slot = Some(child); }
+             if matches!(failure, FillRunReason::BacktrackBudgetExhausted | FillRunReason::AttemptsExhausted) {
+@@ -1056,9 +1345,7 @@
+         if fresh == 0 && !turned {
+             return FillRun::Yield;
+         }
+-        if let FillPhase::Run { child: Some(child), .. } = &self.phase {
+-            self.ledger.observe(child.domain_counts(), self.marks.clone());
+-        }
++        self.ledger.mark(self.marks.clone());
+         if turned {
+             self.marks.wave.clear();
+             self.marks.undone.clear();
+@@ -1083,6 +1370,10 @@
+ impl Wfc3dFillRunJob {
+     /// ⏭️ Runs one bounded preparation unit or child span; payloads are staged, never lent from here.
+     fn run(&mut self, cx: &mut StepContext<'_>) -> FillRun {
++        if !self.queued.is_empty() {
++            self.steps = self.steps.saturating_add(1);
++            return self.publish_part();
++        }
+         if let Some(payload) = self.pending_finish.take() {
+             return self.finish_success(payload);
+         }
+@@ -1090,7 +1381,7 @@
+             if !matches!(self.phase, FillPhase::Run { .. }) {
+                 return FillRun::Cancelled;
+             }
+-            return self.finish_failed(reason);
++            return self.finish_exhausted(reason);
+         }
+         if let Some((payload, stage)) = self.pending_tick.take() {
+             return self.publish(payload, stage, ToolRunState::Running, None, None);
+@@ -1120,6 +1411,7 @@
+                     Ok(prepared) => {
+                         if let Some((child, tile_ids)) = prepared {
+                             self.ledger.resync(singleton_map(&child, snapshot.slots.len(), tile_ids.len()));
++                            problem::Wfc3dShownAssignments::set(self.identity.id.app_instance_id, &self.identity.base_revision, self.ledger.assignments().into_iter().filter_map(|(slot, tile)| Some((slot, tile?))).collect());
+                             self.phase = FillPhase::Run { snapshot, tile_ids, child: Some(Box::new(child)) };
+                         }
+                         let payload = self.ledger.next_tick(false, false);
+@@ -1206,6 +1498,9 @@
+         self.closing = true;
+         self.pending_tick = None;
+         self.pending_finish = None;
++        self.queued.clear();
++        self.verdict = None;
++        self.commit = None;
+         if let FillPhase::Run { child: Some(child), .. } = &mut self.phase {
+             InteractiveJob::begin_close(child.as_mut());
+         }
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧮️problem/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧮️problem/🦀️.rs
+@@ -255,6 +255,24 @@
+         }
+     }
+ 
++    /// 🎞️ Folds one published tick: a keyframe replaces the record, a delta touches only the slots it names.
++    pub fn apply(instance: u32, revision: &[u8], tick: &super::Wfc3dFillTickPayload) {
++        let Ok(mut shown) = SHOWN.lock() else { return };
++        let entry = shown.entry(instance).or_default();
++        if (!tick.delta && tick.part == 0) || entry.0 != revision {
++            *entry = (revision.to_vec(), BTreeMap::new());
++        }
++        for slot in &tick.removed {
++            entry.1.remove(slot);
++        }
++        for (slot, tile) in &tick.assignments {
++            match tile {
++                Some(tile) => entry.1.insert(slot.clone(), tile.clone()),
++                None => entry.1.remove(slot),
++            };
++        }
++    }
++
+     pub fn get(instance: u32, revision: &[u8]) -> BTreeMap<String, String> {
+         SHOWN.lock().ok().and_then(|shown| shown.get(&instance).filter(|(source, _)| source == revision).map(|(_, assignments)| assignments.clone())).unwrap_or_default()
+     }
+@@ -262,7 +280,20 @@
+ 
+ /// 🔎️ Whether an app instance still holds a run record.
+ pub fn holds_instance(instance: u32) -> bool {
+-    SCOPES.lock().is_ok_and(|scopes| scopes.contains_key(&instance)) || SHOWN.lock().is_ok_and(|shown| shown.contains_key(&instance))
++    SCOPES.lock().is_ok_and(|scopes| scopes.contains_key(&instance)) || SHOWN.lock().is_ok_and(|shown| shown.contains_key(&instance)) || PARTS.lock().is_ok_and(|parts| parts.contains_key(&instance))
++}
++
++static PARTS: Mutex<BTreeMap<u32, super::Wfc3dFillJoin>> = Mutex::new(BTreeMap::new());
++
++/// 🧩️ Joins the parts of one instance's finished result; answers it once complete.
++pub fn join_commit(instance: u32, part: super::Wfc3dFillTickPayload) -> Option<super::Wfc3dFillTickPayload> {
++    let mut parts = PARTS.lock().ok()?;
++    let mut join = parts.remove(&instance).unwrap_or_default();
++    let whole = join.take(part);
++    if join != super::Wfc3dFillJoin::default() {
++        parts.insert(instance, join);
++    }
++    whole
+ }
+ 
+ /// 🚪️ Drops every run record of a closing app instance.
+@@ -273,5 +304,8 @@
+     if let Ok(mut shown) = SHOWN.lock() {
+         shown.remove(&instance);
+     }
++    if let Ok(mut parts) = PARTS.lock() {
++        parts.remove(&instance);
++    }
+ }
+ //#endregion 🔖️Records
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔗️graph-view-and-editor/🦀️.rs
+@@ -49,8 +49,8 @@
+     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
+     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+         use semio_ui_locale::LocalizedLabel;
+-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 10]> = std::sync::LazyLock::new(|| {
+-            [
++        static NOTICES: std::sync::LazyLock<Vec<(&str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
++            let mut notices = vec![
+             ("wfc3d.tile.unknown-pin", LocalizedLabel::native("This pin does not exist.", "Diese angeheftete Kachel existiert nicht.")),
+             ("wfc3d.example.unknown", LocalizedLabel::native("This example does not exist.", "Dieses Beispiel existiert nicht.")),
+             ("wfc3d.action.unknown", LocalizedLabel::native("This action is not known.", "Diese Aktion ist unbekannt.")),
+@@ -61,7 +61,9 @@
+             ("wfc3d.preview.nothing-shown", LocalizedLabel::native("There is nothing to keep yet: solve first.", "Es gibt noch nichts zu übernehmen: zuerst lösen.")),
+             ("wfc3d.window.required", LocalizedLabel::native("Open a window of this document to run the solver.", "Öffnen Sie ein Fenster dieses Dokuments, um den Löser zu starten.")),
+             ("wfc3d.retained.extent", LocalizedLabel::native("The document is too large for this action.", "Das Dokument ist für diese Aktion zu groß.")),
+-            ]
++            ];
++            notices.extend(crate::editor::wfc3d::modes::edit::tools::fill::WFC_3D_REFUSALS.iter().map(|refusal| (refusal.notice, refusal.label())));
++            notices
+         });
+         &*NOTICES
+     }
+@@ -532,6 +534,7 @@
+                 view: preview::scene::PreviewView { mode, depth: config.neighbour_depth },
+                 selected,
+                 live: fill.as_ref(),
++                window: view.window_id.as_deref().or(view.focused_window_id.as_deref()).unwrap_or_default(),
+             };
+             preview::render_picked(document, transient, &pane, lane.as_ref(), locale).map(semio_plugin::built_to_component_tree)
+         }
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+@@ -28,7 +28,7 @@
+ pub(crate) const MAX_WFC3D_EDGES: usize = 262_144;
+ pub(crate) const MAX_WFC3D_RULES: usize = 262_144;
+ pub(crate) const MAX_WFC3D_ID_BYTES: usize = 1_024;
+-pub(crate) const MAX_WFC3D_OUTPUT_BYTES: usize = 1 << 20;
++pub(crate) const MAX_WFC3D_OUTPUT_BYTES: usize = 1 << 23;
+ /// ⛽️ The headless drive's budget, shared with the sibling `grid3d`. Assembly's inherited
+ /// `fuel_per_step: 1` buys ONE work unit per session round trip, so a solve spends its wall time in
+ /// session bookkeeping rather than in the solver; the fuel is raised so one step does as much work as
+@@ -46,6 +46,27 @@
+ /// deadline — the deadline only stops a solve that would otherwise spin.
+ pub(crate) const HEADLESS_FUEL_PER_STEP: u64 = 1 << 16;
+ pub(crate) const HEADLESS_STEP_BUDGET_US: u64 = 250_000;
++
++/// 📏️ The lifetime a headless solve of one document may spend, from its slots times its tiles.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Wfc3dHeadlessBudget {
++    pub fuel: u64,
++    pub items: usize,
++    pub bytes: usize,
++    pub microseconds: u64,
++}
++
++impl Wfc3dHeadlessBudget {
++    pub fn of(slots: usize, tiles: usize) -> Self {
++        let cells = slots.max(1).saturating_mul(tiles.max(1));
++        Self {
++            fuel: 100_000_000 + 256 * cells as u64,
++            items: 16_000_000 + 64 * cells,
++            bytes: (1usize << 30).max(cells.saturating_mul(256)),
++            microseconds: 60_000_000 + 16 * cells as u64,
++        }
++    }
++}
+ pub(crate) const PARENT_PREVIEW_UNIT_INTERVAL: u64 = 16;
+ pub(crate) const PARENT_PREVIEW_TIME_INTERVAL_MS: u64 = 16;
+ 
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🔨️modules/🏠️host/💡️inferences/🏭️factory-and-solve/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🔨️modules/🏠️host/💡️inferences/🏭️factory-and-solve/🦀️.rs
+@@ -64,14 +64,15 @@
+ #[cfg(any(test, feature = "testkit"))]
+ pub fn solve_with_clock(snapshot: &Wfc3dSnapshot, now_us: fn() -> Option<u64>) -> Result<Wfc3dInferenceCommit, semio_s_plugin_wfc_engine::job::HeadlessFailure<Wfc3dInferenceJob, Wfc3dInferenceCommit>> {
+     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
++    let budget = Wfc3dHeadlessBudget::of(snapshot.slots.len(), snapshot.tiles.len());
+     let job = Wfc3dInferenceJob::new(operation, Wfc3dInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: None }).map_err(semio_s_plugin_wfc_engine::job::HeadlessFailure::rejected)?;
+     engine::job::run_headless_supervised(
+         job,
+         operation,
+         now_us,
+         engine::job::HeadlessSite { site: "wfc3d.inference.headless", label: "wfc3d-inference-headless", stage: semio_framework_job::InteractiveStage::UserVisibleSimStep, fuel_per_step: HEADLESS_FUEL_PER_STEP, step_budget_us: HEADLESS_STEP_BUDGET_US,
+-            retained_stock: semio_framework_job::RetainedCloneGrant { maximum_items: 16_000_000, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 256 },
+-            lifetime_fuel: 100_000_000, lifetime_budget_us: 60_000_000,
++            retained_stock: semio_framework_job::RetainedCloneGrant { maximum_items: budget.items, maximum_copy_bytes: budget.bytes, maximum_capacity_bytes: budget.bytes, maximum_release_bytes: budget.bytes, maximum_depth: 256 },
++            lifetime_fuel: budget.fuel, lifetime_budget_us: budget.microseconds,
+         },
+         |_job| None,
+         |_job, outcome| {
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🔨️modules/🏠️host/💡️inferences/🧮️job-core/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🔨️modules/🏠️host/💡️inferences/🧮️job-core/🦀️.rs
+@@ -7,6 +7,7 @@
+         let snapshot = request.resolve_snapshot()?;
+         if snapshot.tiles.len() > MAX_WFC3D_TILES
+             || snapshot.slots.len() > MAX_WFC3D_SLOTS
++            || snapshot.slots.iter().map(|slot| slot.id.len() + snapshot.tiles.iter().map(|tile| tile.id.len()).max().unwrap_or(0) + 8).sum::<usize>() > MAX_WFC3D_OUTPUT_BYTES
+             || snapshot.rules.len() > MAX_WFC3D_RULES
+             || snapshot.edges.len() > MAX_WFC3D_EDGES
+             || snapshot.edges.len().saturating_mul(2) > u32::MAX as usize
+--- /dev/null
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🧫️fixtures/📏️large-documents.json
+@@ -0,0 +1,246 @@
++{
++  "refusals": {
++    "wfc-unsatisfiable": {
++      "notice": "wfc3d.solve.unsatisfiable",
++      "en": "No solution fits these rules. Relax a rule or remove a pin, then solve again.",
++      "de": "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine angeheftete Zelle lösen und erneut starten."
++    },
++    "wfc-backtrack-budget-exhausted": {
++      "notice": "wfc3d.solve.backtrack-budget-exhausted",
++      "en": "The search gave up after too many backtracks. Raise the backtrack limit or relax the rules.",
++      "de": "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen. Rücksprunggrenze erhöhen oder Regeln lockern."
++    },
++    "wfc-attempts-exhausted": {
++      "notice": "wfc3d.solve.attempts-exhausted",
++      "en": "Every attempt ran into a contradiction. Allow more attempts or relax the rules.",
++      "de": "Jeder Versuch endete in einem Widerspruch. Mehr Versuche erlauben oder Regeln lockern."
++    },
++    "wfc-commit-too-large": {
++      "notice": "wfc3d.solve.commit-too-large",
++      "en": "The grid is too large for one result. Reduce its size to at most 262,144 cells.",
++      "de": "Das Raster ist zu groß für ein Ergebnis. Auf höchstens 262.144 Zellen verkleinern."
++    },
++    "wfc-commit-byte-limit-exceeded": {
++      "notice": "wfc3d.solve.commit-byte-limit-exceeded",
++      "en": "The grid is too large for one result. Reduce its size to at most 262,144 cells.",
++      "de": "Das Raster ist zu groß für ein Ergebnis. Auf höchstens 262.144 Zellen verkleinern."
++    },
++    "wfc-memory-exhausted": {
++      "notice": "wfc3d.solve.memory-exhausted",
++      "en": "There is not enough memory to finish. Close other work or reduce the grid.",
++      "de": "Der Speicher reicht zum Abschließen nicht aus. Andere Arbeiten schließen oder das Raster verkleinern."
++    },
++    "wfc-job-superseded": {
++      "notice": "wfc3d.solve.job-superseded",
++      "en": "The document changed while solving. Solve again.",
++      "de": "Das Dokument wurde während des Lösens geändert. Erneut lösen."
++    },
++    "wfc-internal-error": {
++      "notice": "wfc3d.solve.internal-error",
++      "en": "The solver stopped because of an internal error. Solve again.",
++      "de": "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."
++    },
++    "wfc-restore-completed-without-job": {
++      "notice": "wfc3d.solve.restore-completed-without-job",
++      "en": "The solver stopped because of an internal error. Solve again.",
++      "de": "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."
++    },
++    "wfc-checkpoint-state-absent": {
++      "notice": "wfc3d.solve.checkpoint-state-absent",
++      "en": "No saved state exists for this solve, because it was too large to save. Start the solve again.",
++      "de": "Für diesen Lösevorgang gibt es keinen gespeicherten Zustand, weil er zum Speichern zu groß war. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-byte-limit-exceeded": {
++      "notice": "wfc3d.solve.checkpoint-byte-limit-exceeded",
++      "en": "No saved state exists for this solve, because it was too large to save. Start the solve again.",
++      "de": "Für diesen Lösevorgang gibt es keinen gespeicherten Zustand, weil er zum Speichern zu groß war. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-input-mismatch": {
++      "notice": "wfc3d.solve.checkpoint-input-mismatch",
++      "en": "The saved state belongs to another document or rule set. Start the solve again.",
++      "de": "Der gespeicherte Zustand gehört zu einem anderen Dokument oder Regelsatz. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-pins-mismatch": {
++      "notice": "wfc3d.solve.checkpoint-pins-mismatch",
++      "en": "The pinned cells changed since the state was saved. Start the solve again.",
++      "de": "Die angehefteten Zellen wurden seit dem Speichern geändert. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-restrictions-mismatch": {
++      "notice": "wfc3d.solve.checkpoint-restrictions-mismatch",
++      "en": "The cell restrictions changed since the state was saved. Start the solve again.",
++      "de": "Die Zelleinschränkungen wurden seit dem Speichern geändert. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-scope-mismatch": {
++      "notice": "wfc3d.solve.checkpoint-scope-mismatch",
++      "en": "The selection changed since the state was saved. Start the solve again.",
++      "de": "Die Auswahl wurde seit dem Speichern geändert. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-version-mismatch": {
++      "notice": "wfc3d.solve.checkpoint-version-mismatch",
++      "en": "The saved state is from another version of the solver. Start the solve again.",
++      "de": "Der gespeicherte Zustand stammt von einer anderen Version des Lösers. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-admission-exceeded": {
++      "notice": "wfc3d.solve.checkpoint-admission-exceeded",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-truncated": {
++      "notice": "wfc3d.solve.checkpoint-truncated",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-trailing-bytes": {
++      "notice": "wfc3d.solve.checkpoint-trailing-bytes",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-header-missing": {
++      "notice": "wfc3d.solve.checkpoint-header-missing",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-header-size-mismatch": {
++      "notice": "wfc3d.solve.checkpoint-header-size-mismatch",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-terminal-invalid": {
++      "notice": "wfc3d.solve.checkpoint-terminal-invalid",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-terminal-incomplete": {
++      "notice": "wfc3d.solve.checkpoint-terminal-incomplete",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-attempt-out-of-range": {
++      "notice": "wfc3d.solve.checkpoint-attempt-out-of-range",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-capacity": {
++      "notice": "wfc3d.solve.checkpoint-capacity",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-overflow": {
++      "notice": "wfc3d.solve.checkpoint-overflow",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-domain-invalid": {
++      "notice": "wfc3d.solve.checkpoint-domain-invalid",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-trail-out-of-range": {
++      "notice": "wfc3d.solve.checkpoint-trail-out-of-range",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-decision-out-of-range": {
++      "notice": "wfc3d.solve.checkpoint-decision-out-of-range",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-observation-out-of-range": {
++      "notice": "wfc3d.solve.checkpoint-observation-out-of-range",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-scope-invalid": {
++      "notice": "wfc3d.solve.checkpoint-scope-invalid",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-checkpoint-restore-consumed": {
++      "notice": "wfc3d.solve.checkpoint-restore-consumed",
++      "en": "The saved state is damaged. Start the solve again.",
++      "de": "Der gespeicherte Zustand ist beschädigt. Den Lösevorgang neu starten."
++    },
++    "wfc-solve-budget-exhausted": {
++      "notice": "wfc3d.solve.solve-budget-exhausted",
++      "en": "The solve used up its work budget. The decided cells are kept. Solve the open cells again or reduce the grid.",
++      "de": "Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern."
++    },
++    "wfc-solve-deadline-exceeded": {
++      "notice": "wfc3d.solve.solve-deadline-exceeded",
++      "en": "The solve ran out of time. The decided cells are kept. Solve the open cells again or reduce the grid.",
++      "de": "Die Zeit für den Lösevorgang ist abgelaufen. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern."
++    },
++    "wfc-solve-host-refused": {
++      "notice": "wfc3d.solve.solve-host-refused",
++      "en": "The solver could not start. Close other work and solve again.",
++      "de": "Der Löser konnte nicht starten. Andere Arbeiten schließen und erneut lösen."
++    },
++    "wfc3d-inference-admission-exceeded": {
++      "notice": "wfc3d.solve.document-too-large",
++      "en": "The document is too large to solve. Reduce its slots, tiles, rules or adjacencies.",
++      "de": "Das Dokument ist zum Lösen zu groß. Slots, Kacheln, Regeln oder Nachbarschaften verringern."
++    },
++    "wfc3d-inference-relation-admission-exceeded": {
++      "notice": "wfc3d.solve.too-many-relations",
++      "en": "The document names too many relations. Use at most 32.",
++      "de": "Das Dokument nennt zu viele Relationen. Höchstens 32 verwenden."
++    }
++  },
++  "ledger": {
++    "slots": 10000,
++    "tiles": [
++      "a",
++      "b"
++    ],
++    "changes": [
++      {
++        "node": 3,
++        "count": 1,
++        "pattern": 0
++      },
++      {
++        "node": 9000,
++        "count": 1,
++        "pattern": 1
++      },
++      {
++        "node": 17,
++        "count": 1,
++        "pattern": 0
++      },
++      {
++        "node": 9000,
++        "count": 2,
++        "pattern": null
++      }
++    ],
++    "expect": {
++      "assignments": {
++        "slot-3": "a",
++        "slot-17": "a"
++      },
++      "counts": {
++        "slot-9000": 2
++      },
++      "removed": []
++    }
++  },
++  "budgets": [
++    {
++      "slots": 1,
++      "tiles": 1,
++      "fuel": 100000256,
++      "items": 16000064,
++      "bytes": 1073741824,
++      "microseconds": 60000016
++    },
++    {
++      "slots": 65536,
++      "tiles": 256,
++      "fuel": 4394967296,
++      "items": 1089741824,
++      "bytes": 4294967296,
++      "microseconds": 328435456
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/📏️large-documents/🟦️.ts
+@@ -0,0 +1,45 @@
++// 📏️ An independent reading of the large-document vector: every engine stop code has both texts, a tick lists only what changed and the headless budget follows slots times tiles.
++
++import { describe, expect, it } from "bun:test";
++import { readdirSync, readFileSync } from "node:fs";
++import { join } from "node:path";
++import law from "../🧫️fixtures/📏️large-documents.json";
++
++const engine = join(import.meta.dir, "../../../../../../../../../../../../../⚙️engine/💼️job");
++
++const sources = readdirSync(engine, { withFileTypes: true })
++  .filter((entry) => entry.isDirectory())
++  .flatMap((entry) => readdirSync(join(engine, entry.name)).filter((name) => name.endsWith(".rs")).map((name) => readFileSync(join(engine, entry.name, name), "utf8")));
++
++describe("wfc3d large documents", () => {
++  it("has an English and a German text for every engine stop code", () => {
++    const codes = new Set(sources.flatMap((source) => [...source.matchAll(/"(wfc-[a-z-]+)"/g)].map((match) => match[1]!)));
++    expect(codes.size).toBeGreaterThan(20);
++    const refusals: Record<string, { notice: string; en: string; de: string }> = law.refusals;
++    for (const code of codes) {
++      expect(refusals[code]?.en, code).toBeTruthy();
++      expect(refusals[code]?.de, code).toBeTruthy();
++    }
++    for (const [code, refusal] of Object.entries(refusals)) expect(refusal.notice, code).toMatch(/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2,}$/);
++    expect(new Set(Object.values(refusals).map((refusal) => refusal.notice)).size).toBe(Object.keys(refusals).length);
++  });
++
++  it("lists only the changed slots in a tick", () => {
++    const decided = new Map<number, number>();
++    const counts = new Map<number, number>();
++    for (const change of law.ledger.changes) {
++      counts.set(change.node, change.count);
++      if (change.pattern === null) decided.delete(change.node);
++      else decided.set(change.node, change.pattern);
++    }
++    expect(Object.fromEntries([...decided].map(([node, pattern]) => [`slot-${node}`, law.ledger.tiles[pattern]]))).toEqual(law.ledger.expect.assignments);
++    expect(Object.fromEntries([...counts].filter(([, count]) => count !== 1).map(([node, count]) => [`slot-${node}`, count]))).toEqual(law.ledger.expect.counts);
++  });
++
++  it("derives the headless budget from slots times tiles", () => {
++    for (const { slots, tiles, ...expected } of law.budgets) {
++      const cells = Math.max(slots, 1) * Math.max(tiles, 1);
++      expect({ fuel: 100_000_000 + 256 * cells, items: 16_000_000 + 64 * cells, bytes: Math.max(2 ** 30, cells * 256), microseconds: 60_000_000 + 16 * cells }).toEqual(expected);
++    }
++  });
++});
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🔬️unit/🦀️.rs
+@@ -262,7 +262,7 @@
+     let law: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🧪️tests/🧫️graph-fill-envelope/🔣️.json")).unwrap();
+     assert_eq!(semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX, law["tickMaximumBytes"].as_u64().unwrap() as usize);
+     assert_eq!(crate::editor::wfc3d::WFC_3D_RETAINED_RAW_BYTES, law["rawMaximumBytes"].as_u64().unwrap() as usize);
+-    assert_eq!(crate::editor::wfc3d::WFC_3D_RETAINED_OUTPUT_BYTES, law["outputMaximumBytes"].as_u64().unwrap() as usize);
++    assert_eq!(crate::editor::wfc3d::WFC_3D_RETAINED_OUTPUT_BYTES, law["wfc3dOutputMaximumBytes"].as_u64().unwrap() as usize);
+     for (key, admitted) in [("acceptedAssignments", true), ("oversizedAssignments", false)] {
+         let assignments = (0..law[key].as_u64().unwrap()).map(|index| (format!("slot-{index}"), Some("t".repeat(law["idBytes"].as_u64().unwrap() as usize)))).collect();
+         let payload = Wfc3dFillTickPayload { assignments, source_revision: vec![7;32], contradiction: false, done: true, trace: Vec::new(), ..Default::default() };
+@@ -274,8 +274,13 @@
+         let mut job = Wfc3dFillRunJob::new(identity(), snapshot, port.clone());
+         let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+         job.finish_success(payload);
+-        assert_eq!(port.has_effects(), admitted);
+-        assert_eq!(job.take_set_solve().is_some(), admitted);
++        for _ in 0..1_000 {
++            if port.has_effects() {
++                break;
++            }
++            drive_once(&mut job, &mut driver, 64);
++        }
++        assert!(port.has_effects() && job.take_set_solve().is_some(), "a result of any size is stored");
+         driver.close(&mut job);
+     }
+ }
+@@ -565,3 +570,121 @@
+     assert!(holds_instance(staying));
+     release_instance(staying);
+ }
++
++static LARGE_VECTOR: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../🧫️fixtures/📏️large-documents.json")).expect("the large-document vector parses"));
++
++#[test]
++fn every_refusal_has_the_texts_of_the_vector() {
++    let law = LARGE_VECTOR["refusals"].as_object().unwrap();
++    assert_eq!(WFC_3D_REFUSALS.len(), law.len());
++    for refusal in WFC_3D_REFUSALS {
++        let expect = &law[refusal.code];
++        assert_eq!((expect["notice"].as_str(), expect["en"].as_str(), expect["de"].as_str()), (Some(refusal.notice), Some(refusal.en), Some(refusal.de)), "{}", refusal.code);
++    }
++}
++
++#[test]
++fn a_tick_on_a_large_grid_lists_only_the_changed_slots() {
++    let law = &LARGE_VECTOR["ledger"];
++    let slots = (0..law["slots"].as_u64().unwrap()).map(|index| format!("slot-{index}")).collect();
++    let mut ledger = Wfc3dFillLedger::new(slots, strings(&law["tiles"]), 1, KEYFRAME_INTERVAL);
++    ledger.next_tick(false, false);
++    for change in law["changes"].as_array().unwrap() {
++        ledger.change(change["node"].as_u64().unwrap() as u32, change["count"].as_u64().unwrap() as u32, change["pattern"].as_u64().map(|pattern| pattern as u32));
++    }
++    let tick = ledger.next_tick(false, false);
++    assert!(tick.delta);
++    assert_eq!(serde_json::json!(tick.assignments), law["expect"]["assignments"]);
++    assert_eq!(serde_json::json!(tick.counts), law["expect"]["counts"]);
++    assert_eq!(serde_json::json!(tick.removed), law["expect"]["removed"]);
++}
++
++#[test]
++fn the_headless_budget_follows_the_document() {
++    for case in LARGE_VECTOR["budgets"].as_array().unwrap() {
++        let budget = crate::inferences::Wfc3dHeadlessBudget::of(case["slots"].as_u64().unwrap() as usize, case["tiles"].as_u64().unwrap() as usize);
++        assert_eq!((budget.fuel, budget.items as u64, budget.bytes as u64, budget.microseconds), (case["fuel"].as_u64().unwrap(), case["items"].as_u64().unwrap(), case["bytes"].as_u64().unwrap(), case["microseconds"].as_u64().unwrap()));
++    }
++}
++
++/// 🧯️ A run that gives up on its backtrack budget keeps the slots it had decided.
++#[test]
++fn a_run_out_of_backtracks_keeps_its_partial_result() {
++    use crate::schema::snapshot::{GraphRule, Slot3d, SlotEdge, Tile, Wfc3dSolver};
++    let snapshot = Arc::new(crate::Wfc3dSnapshot {
++        tiles: ["a", "b"].map(|id| Tile { id: id.into(), weight: 1.0, ..Default::default() }).to_vec(),
++        slots: (0..4).map(|index| Slot3d { id: format!("s{index}"), width: 1.0, height: 1.0, depth: 1.0, pinned_tile_id: (index == 0).then(|| "a".into()), ..Default::default() }).collect(),
++        edges: (0..3).map(|index| SlotEdge { id: format!("e{index}"), from_slot_id: format!("s{}", 1 + index), to_slot_id: format!("s{}", 1 + (index + 1) % 3), relation: "beside".into() }).collect(),
++        rules: vec![GraphRule { id: "r".into(), tile_a_id: "a".into(), tile_b_id: "b".into(), relation: None, allowed: true }],
++        solver: Wfc3dSolver { max_backtracks: Some(0), ..Default::default() },
++        ..Default::default()
++    });
++    let port = ToolRunJobPort::default();
++    let own = ToolRunIdentity::new(ToolRunId { app_instance_id: 90_007, run: 1 }, [7; 32]);
++    let mut job = Wfc3dFillRunJob::new(own, snapshot, port.clone());
++    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
++    let last = (0..500_000).find_map(|_| tick_payload(drive_once(&mut job, &mut driver, 64)).filter(|payload| payload.done)).expect("the run ends");
++    assert_eq!(last.assignments.get("s0"), Some(&Some("a".to_string())));
++    assert!(port.has_effects() && job.take_set_solve().is_some());
++    driver.close(&mut job);
++}
++
++static PARTS_VECTOR: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../🧫️fixtures/🧩️parts.json")).expect("the parts vector parses"));
++
++#[test]
++fn a_large_payload_splits_and_joins_like_the_vector() {
++    let decode = |value: &serde_json::Value| decode_fill_payload(value.to_string().as_bytes()).expect("a vector payload");
++    let whole = decode(&PARTS_VECTOR["whole"]);
++    let parts: Vec<_> = PARTS_VECTOR["parts"].as_array().unwrap().iter().map(decode).collect();
++    assert_eq!(whole.clone().into_parts(PARTS_VECTOR["limit"].as_u64().unwrap() as usize), parts);
++    assert_eq!(whole.clone().into_parts(FILL_PART_BYTES), vec![whole.clone()]);
++    let joined = |received: &[Wfc3dFillTickPayload]| {
++        let mut join = Wfc3dFillJoin::default();
++        received.iter().filter_map(|part| join.take(part.clone())).collect::<Vec<_>>()
++    };
++    assert_eq!(joined(&parts), vec![whole.clone()]);
++    assert!(joined(&parts[..parts.len() - 1]).is_empty());
++    assert!(joined(&[&parts[..1], &parts[2..]].concat()).is_empty());
++    assert_eq!(joined(&[&parts[..2], &parts[..]].concat()), vec![whole]);
++}
++
++/// 🗺️ The largest document the schema allows lists every slot at the start in parts that each fit one tick.
++#[test]
++fn the_full_list_of_the_largest_document_is_delivered_in_parts() {
++    let counts = (0..65_536).map(|index| (format!("{index:01024}"), 256)).collect();
++    let whole = Wfc3dFillTickPayload { source_revision: vec![7; 32], counts, run: 1, revision: 1, ..Default::default() };
++    let parts = whole.clone().into_parts(FILL_PART_BYTES);
++    assert!(parts.len() > 1);
++    let mut join = Wfc3dFillJoin::default();
++    let mut joined = None;
++    for part in parts {
++        assert!(encode_fill_payload(&part).len() < semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX / 2);
++        joined = join.take(part);
++    }
++    assert_eq!(joined, Some(whole));
++}
++
++/// 🚚️ A result too large for one message is stored only after its last part was published.
++#[test]
++fn a_large_result_is_committed_in_parts_and_cancel_drops_them() {
++    let assignments = (0..300).map(|index| (format!("slot-{index}"), Some("t".repeat(1024)))).collect();
++    let payload = Wfc3dFillTickPayload { assignments, done: true, ..Default::default() };
++    for cancel in [false, true] {
++        let port = ToolRunJobPort::default();
++        let mut job = Wfc3dFillRunJob::new(identity(), Arc::new(crate::examples::two_room_corridor::snapshot()), port.clone());
++        let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
++        job.finish_success(payload.clone());
++        assert!(!port.has_effects(), "nothing is stored before the last part");
++        if !cancel {
++            for _ in 0..1_000 {
++                drive_once(&mut job, &mut driver, 64);
++                if port.has_effects() {
++                    break;
++                }
++            }
++        }
++        assert_eq!(port.has_effects(), !cancel);
++        driver.close(&mut job);
++        assert_eq!(port.has_effects(), !cancel);
++    }
++}
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -61,8 +61,8 @@
+ 
+ pub const WFC_3D_RETAINED_RAW_BYTES: usize = 2 * semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX + 16_384;
+ 
+-/// 📬️ Two complete solve records and their sparse diff fit within the admitted tick carrier.
+-pub const WFC_3D_RETAINED_OUTPUT_BYTES: usize = 4 * semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX + 16_384;
++/// 📬️ A stored solve of the largest admitted result, its inverse and their diff fit the framework's output cap of 32 MiB.
++pub const WFC_3D_RETAINED_OUTPUT_BYTES: usize = 1 << 25;
+ 
+ pub const WFC_3D_RETAINED_WORK_ITEMS: usize = 4_096;
+ 
+@@ -122,10 +122,15 @@
+ }
+ 
+ /// 📏️ One bounded first step per route, admitted only while the WHOLE addressable document plus this
+-/// edit fit inside `WFC_3D_RETAINED_WORK_ITEMS`.
++/// edit fit inside `WFC_3D_RETAINED_WORK_ITEMS`. Starting a solve and receiving one part of its result do not grow
++/// with the document and are admitted at any size.
+ pub(super) fn wfc3d_retained_extent(command: &Wfc3dEditorCommand, snapshot: &Wfc3dSnapshot) -> Option<usize> {
+-    if !WFC_3D_RETAINED_TOOL_IDS.contains(&wfc3d_command_id(command)) {
++    let id = wfc3d_command_id(command);
++    if !WFC_3D_RETAINED_TOOL_IDS.contains(&id) {
+         return None;
++    }
++    if id == "solve" || id == fill::COMMIT_FILL_ACTION_ID {
++        return Some(1);
+     }
+     let items = snapshot.slots.len().checked_add(snapshot.edges.len())?.checked_add(snapshot.tiles.len())?.checked_add(snapshot.rules.len())?.checked_add(1)?;
+     (items <= WFC_3D_RETAINED_WORK_ITEMS).then_some(1)
+@@ -180,8 +185,9 @@
+         let emit = command_emit_scoped(input.command, input.snapshot, input.config, &input.operation.authoring_seed, &scope)?;
+         let transient = match input.command {
+             Wfc3dEditorCommand::CommitFill { payload_json } => {
+-                let payload = fill::decode_fill_payload(payload_json.as_bytes()).ok_or_else(|| Fault::from("wfc3d-commit-fill-payload"))?;
+-                if payload.completed_for(Some(&input.operation.canonical_base_revision)) { payload.set_solve_mutations() } else { Vec::new() }
++                let part = fill::decode_fill_payload(payload_json.as_bytes()).ok_or_else(|| Fault::from("wfc3d-commit-fill-payload"))?;
++                let whole = fill::problem::join_commit(input.operation.app_instance_id, part).filter(|payload| payload.completed_for(Some(&input.operation.canonical_base_revision)));
++                whole.map_or_else(Vec::new, |payload| payload.set_solve_mutations())
+             }
+             _ => Vec::new(),
+         };
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🦀️.rs
+@@ -304,13 +304,13 @@
+ }
+ 
+ /// 🚚️ The lane of a full generation: every record changed, none removed.
+-fn full_lane(records: &[Value], revision: u64) -> String {
++fn full_lane<T: serde::Serialize>(records: &[T], revision: u64) -> String {
+     serde_json::to_string(&json!({ "base": 0, "revision": revision, "count": records.len(), "changed": records, "removed": Vec::<String>::new() })).unwrap_or_else(|_| "{}".into())
+ }
+ 
+ /// 🚚️ The lane of one folded tick: the records of the slots it changed and of their edges, chained on the lane `base` it
+ /// extends. A record a changed slot no longer draws is removed, which makes the host reread the authoritative set.
+-pub fn delta_lane(document: &Wfc3dSnapshot, records: &[Value], lane: &fill::Wfc3dFillLane) -> String {
++pub fn delta_lane(document: &Wfc3dSnapshot, records: &[&Value], lane: &fill::Wfc3dFillLane) -> String {
+     if lane.base == 0 {
+         return full_lane(records, lane.revision);
+     }
+@@ -320,7 +320,7 @@
+         .map(|slot| scene::slot_target(slot))
+         .chain(document.edges.iter().filter(|edge| slots.contains(edge.from_slot_id.as_str()) || slots.contains(edge.to_slot_id.as_str())).map(|edge| scene::edge_target(&edge.id)))
+         .collect();
+-    let changed: Vec<&Value> = records.iter().filter(|record| record["interactionId"].as_str().is_some_and(|target| targets.contains(target))).collect();
++    let changed: Vec<&Value> = records.iter().copied().filter(|record| record["interactionId"].as_str().is_some_and(|target| targets.contains(target))).collect();
+     let drawn: BTreeSet<&str> = changed.iter().filter_map(|record| record["id"].as_str()).collect();
+     let removed: Vec<String> = slots.iter().flat_map(|slot| [slot.to_string(), format!("{slot}#frame")]).filter(|id| !drawn.contains(id.as_str())).collect();
+     serde_json::to_string(&json!({ "base": lane.base, "revision": lane.revision, "count": records.len(), "changed": changed, "removed": removed })).unwrap_or_else(|_| "{}".into())
+@@ -401,7 +401,7 @@
+ /// 🏃️ The live fill tick while the run is non-terminal and carries a decodable payload.
+ #[derive(serde::Deserialize)]
+ #[serde(rename_all = "camelCase", deny_unknown_fields)]
+-struct FillWire { source_revision: Vec<u8>, #[serde(deserialize_with = "unique_assignments")] assignments: std::collections::BTreeMap<String, Option<String>>, contradiction: bool, done: bool, #[serde(default)] trace: Vec<FillTraceWire>, #[serde(default)] delta: bool, #[serde(default)] run: u64, #[serde(default)] revision: u64, #[serde(default)] base: u64, #[serde(default)] removed: Vec<String>, #[serde(default)] decided: u32, #[serde(default)] counts: std::collections::BTreeMap<String, u32>, #[serde(default)] active: Option<String>, #[serde(default)] wave: Vec<String>, #[serde(default)] conflict: Option<String>, #[serde(default)] undone: Vec<String> }
++struct FillWire { source_revision: Vec<u8>, #[serde(deserialize_with = "unique_assignments")] assignments: std::collections::BTreeMap<String, Option<String>>, contradiction: bool, done: bool, #[serde(default)] trace: Vec<FillTraceWire>, #[serde(default)] delta: bool, #[serde(default)] run: u64, #[serde(default)] revision: u64, #[serde(default)] base: u64, #[serde(default)] removed: Vec<String>, #[serde(default)] decided: u32, #[serde(default)] counts: std::collections::BTreeMap<String, u32>, #[serde(default)] active: Option<String>, #[serde(default)] wave: Vec<String>, #[serde(default)] conflict: Option<String>, #[serde(default)] undone: Vec<String>, #[serde(default)] part: u32, #[serde(default)] parts: u32 }
+ #[derive(serde::Deserialize)]
+ #[serde(rename_all = "camelCase", deny_unknown_fields)]
+ struct FillTraceWire { slot_id: String, tile_id: String, discarded: bool }
+@@ -422,7 +422,7 @@
+ }
+ pub fn decode_original_fill<R: std::io::Read>(reader: R) -> Option<Wfc3dFillTickPayload> {
+     let wire: FillWire = serde_json::from_reader(reader).ok()?;
+-    Some(Wfc3dFillTickPayload { source_revision: wire.source_revision, assignments: wire.assignments, contradiction: wire.contradiction, done: wire.done, trace: wire.trace.into_iter().map(|event| fill::Wfc3dFillTraceEvent { slot_id: event.slot_id, tile_id: event.tile_id, discarded: event.discarded }).collect(), delta: wire.delta, run: wire.run, revision: wire.revision, base: wire.base, removed: wire.removed, decided: wire.decided, counts: wire.counts, active: wire.active, wave: wire.wave, conflict: wire.conflict, undone: wire.undone })
++    Some(Wfc3dFillTickPayload { source_revision: wire.source_revision, assignments: wire.assignments, contradiction: wire.contradiction, done: wire.done, trace: wire.trace.into_iter().map(|event| fill::Wfc3dFillTraceEvent { slot_id: event.slot_id, tile_id: event.tile_id, discarded: event.discarded }).collect(), delta: wire.delta, run: wire.run, revision: wire.revision, base: wire.base, removed: wire.removed, decided: wire.decided, counts: wire.counts, active: wire.active, wave: wire.wave, conflict: wire.conflict, undone: wire.undone, part: wire.part, parts: wire.parts })
+ }
+ pub fn select_fill_payload<R:std::io::Read>(tool_id:&str,state:semio_framework_tool_run::ToolRunState,base_revision:&[u8;32],reader:R)->Option<Wfc3dFillTickPayload> {
+     if tool_id!=fill::TOOL_ID || matches!(state,semio_framework_tool_run::ToolRunState::Aborting|semio_framework_tool_run::ToolRunState::Aborted|semio_framework_tool_run::ToolRunState::Faulted){return None;}
+@@ -451,13 +451,17 @@
+     pub view: scene::PreviewView,
+     pub selected: &'a [String],
+     pub live: Option<&'a Wfc3dFillTickPayload>,
++    pub window: &'a str,
+ }
+ 
+ /// 🧊️ Renders the slot graph in 3D. Every instance names its slot or edge as interaction target, so a pick selects it in
+ /// the shared domain the graph, the artifact tree and the inspector read.
+ pub fn render_picked(document: &Wfc3dSnapshot, transient: &Wfc3dTransient, pane: &Wfc3dPreviewPane<'_>, lane: Option<&fill::Wfc3dFillLane>, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+     let marks = pane.live.map_or_else(|| scene::PreviewMarks::from_transient(document, transient), scene::PreviewMarks::from_fill);
+-    let records = scene::records(document, &marks, pane.selected, pane.view);
++    let (instances, delta) = scene::with_cache(pane.window, |cache| {
++        let (records, instances) = cache.update(document, &marks, pane.selected, pane.view);
++        (instances, lane.map(|lane| delta_lane(document, &records, lane)))
++    });
+     let items = scene::annotations(document, &marks, pane.selected, pane.view);
+     let status = match pane.live {
+         Some(payload) => status_json(document, &payload.into_transient(), locale),
+@@ -466,10 +470,10 @@
+     let world = World3dScene {
+         domain_id: Some(WFC_3D_PREVIEW_DOMAIN.into()),
+         domain_granularity_id: Some("node".into()),
+-        instances_delta_json: lane.map(|lane| delta_lane(document, &records, lane)),
++        instances_delta_json: delta,
+         status_json: Some(status),
+         annotations: (!items.is_empty()).then(|| World3dAnnotationLayer::new(items)),
+-        ..World3dScene::base(orbit_camera_json(document, &pane.orbit), scene::meshes_json(document), serde_json::to_string(&records).unwrap_or_else(|_| "[]".into()), world3d_selection_json("rectangle", &selectable_ids(document, pane.selected), None))
++        ..World3dScene::base(orbit_camera_json(document, &pane.orbit), scene::meshes_json(document), instances, world3d_selection_json("rectangle", &selectable_ids(document, pane.selected), None))
+     };
+     scene_surface(WFC_3D_PREVIEW_SURFACE, ContractSurfaceKind::World3d, &world, semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)
+ }
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧬️schema/🔣️.json
+@@ -125,6 +125,14 @@
+         "minLength": 1
+       },
+       "description": "Slots whose choice was taken back."
++    },
++    "part": {
++      "type": "integer",
++      "minimum": 0
++    },
++    "parts": {
++      "type": "integer",
++      "minimum": 0
+     }
+   }
+ }
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -555,7 +555,7 @@
+ #[test]
+ fn streamed_fill_wire_matches_native_codec_and_rejects_duplicate_members() {
+     use crate::editor::wfc3d::modes::edit::tools::fill::{self, Wfc3dFillTickPayload, Wfc3dFillTraceEvent};
+-    let payload = Wfc3dFillTickPayload { source_revision: vec![7; 32], assignments: [("a".into(), Some("tile".into())), ("b".into(), None)].into_iter().collect(), contradiction: false, done: true, trace: vec![Wfc3dFillTraceEvent { slot_id: "a".into(), tile_id: "tile".into(), discarded: false }], delta: true, run: 42, revision: 9, base: 8, removed: vec!["c".into()], decided: 1, counts: [("b".into(), 3)].into_iter().collect(), active: Some("b".into()), wave: vec!["a".into()], conflict: None, undone: vec!["c".into()] };
++    let payload = Wfc3dFillTickPayload { source_revision: vec![7; 32], assignments: [("a".into(), Some("tile".into())), ("b".into(), None)].into_iter().collect(), contradiction: false, done: true, trace: vec![Wfc3dFillTraceEvent { slot_id: "a".into(), tile_id: "tile".into(), discarded: false }], delta: true, run: 42, revision: 9, base: 8, removed: vec!["c".into()], decided: 1, counts: [("b".into(), 3)].into_iter().collect(), active: Some("b".into()), wave: vec!["a".into()], conflict: None, undone: vec!["c".into()], part: 0, parts: 0 };
+     let bytes = fill::encode_fill_payload(&payload);
+     assert_eq!(preview::decode_original_fill(std::io::Cursor::new(&bytes)), fill::decode_fill_payload(&bytes));
+     let duplicate = br#"{"sourceRevision":[],"assignments":{"a":null,"a":null},"contradiction":false,"done":true}"#;
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧱️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧱️scene/🦀️.rs
+@@ -11,7 +11,8 @@
+ use crate::schema::snapshot::{Slot3d, SlotEdge, Wfc3dSnapshot};
+ use semio_plugin::{World3dAnnotation, World3dLeader, World3dMarker, World3dMarkerShape, World3dText, World3dTone, WORLD3D_ANNOTATIONS_MAX};
+ use serde_json::{json, Value};
+-use std::collections::{BTreeMap, BTreeSet, HashSet};
++use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
++use std::hash::{Hash, Hasher};
+ 
+ /// 🖼️ The mesh of an open slot's wireframe volume.
+ pub const FRAME_MESH: &str = "wfc:frame";
+@@ -200,48 +201,133 @@
+     Some(instance(edge_target(&edge.id), EDGE_MESH, position, rotation, [length, thickness, thickness], format!("{} → {} · {}", edge.from_slot_id, edge.to_slot_id, edge.relation), edge_target(&edge.id), "edge", ghost))
+ }
+ 
+-/// 🧱️ Every instance of the surface: slots in document order, then edges.
++/// 🗃️ The records of one slot or edge and the fingerprint of everything they were built from.
++struct Built {
++    look: u64,
++    seen: u64,
++    records: Vec<(Value, String)>,
++}
++
++/// 🗃️ The records of a pane's last render; a slot or edge is built again only when what it shows changed.
++#[derive(Default)]
++pub struct SceneCache {
++    slots: HashMap<String, Built>,
++    edges: HashMap<String, Built>,
++    round: u64,
++    pub built: usize,
++}
++
++fn fingerprint(seed: impl Hash, slots: &[&Slot3d]) -> u64 {
++    let mut hasher = std::collections::hash_map::DefaultHasher::new();
++    seed.hash(&mut hasher);
++    for slot in slots {
++        slot.id.hash(&mut hasher);
++        [slot.x, slot.y, slot.z, slot.width, slot.height, slot.depth].map(f64::to_bits).hash(&mut hasher);
++    }
++    hasher.finish()
++}
++
++fn hold(held: &mut HashMap<String, Built>, id: &str, look: u64, round: u64, built: &mut usize, build: impl FnOnce() -> Vec<Value>) {
++    if let Some(entry) = held.get_mut(id).filter(|entry| entry.look == look) {
++        entry.seen = round;
++        return;
++    }
++    *built += 1;
++    held.insert(id.to_string(), Built { look, seen: round, records: build().into_iter().map(|record| { let text = record.to_string(); (record, text) }).collect() });
++}
++
++fn slot_records(slot: &Slot3d, shown: Option<(&String, bool)>, count: u32, tiles: usize, ghost: bool) -> Vec<Value> {
++    let identity = [0.0, 0.0, 0.0, 1.0];
++    let corner = [slot.x, slot.y, slot.z];
++    let size = extent(slot);
++    let mut records = Vec::new();
++    match shown {
++        Some((tile, has_geometry)) => {
++            let mesh = if has_geometry { tile_mesh_id(tile) } else { WFC_3D_PLACEHOLDER_MESH.to_string() };
++            records.push(instance(slot.id.clone(), &mesh, corner, identity, size, format!("{} · {tile}", slot.id), slot_target(&slot.id), "node", ghost));
++        }
++        None => {
++            let label = format!("{} · {count}", slot.id);
++            records.push(instance(format!("{}#frame", slot.id), FRAME_MESH, corner, identity, size, label.clone(), slot_target(&slot.id), "node", ghost));
++            if !ghost {
++                let fraction = 0.12 + 0.38 * f64::from(count) / tiles.max(1) as f64;
++                let core = size.map(|side| side * fraction.min(0.5));
++                let position = [0, 1, 2].map(|axis| corner[axis] + (size[axis] - core[axis]) / 2.0);
++                records.push(instance(slot.id.clone(), CORE_MESH, position, identity, core, label, slot_target(&slot.id), "node", false));
++            }
++        }
++    }
++    records
++}
++
++impl SceneCache {
++    /// 🧱️ Every instance of the surface, slots in document order, then edges, beside their JSON array.
++    pub fn update(&mut self, document: &Wfc3dSnapshot, marks: &PreviewMarks, selected: &[String], view: PreviewView) -> (Vec<&Value>, String) {
++        self.round += 1;
++        let round = self.round;
++        let kept = focus(document, marks, selected, view);
++        let hidden = |id: &str| kept.as_ref().is_some_and(|kept| !kept.contains(id));
++        let tiles: BTreeMap<&str, bool> = document.tiles.iter().map(|tile| (tile.id.as_str(), tile_has_geometry(tile))).collect();
++        let mut slot_ids = Vec::with_capacity(document.slots.len());
++        for slot in &document.slots {
++            let ghost = hidden(&slot.id);
++            if ghost && view.mode == ViewMode::Isolate {
++                continue;
++            }
++            let shown = marks.shown.get(&slot.id).and_then(|tile| Some((tile, *tiles.get(tile.as_str())?)));
++            let count = if shown.is_some() { 1 } else { marks.counts.get(&slot.id).copied().unwrap_or(tiles.len() as u32) };
++            let look = fingerprint((shown, count, tiles.len(), ghost), &[slot]);
++            hold(&mut self.slots, &slot.id, look, round, &mut self.built, || slot_records(slot, shown, count, tiles.len(), ghost));
++            slot_ids.push(slot.id.as_str());
++        }
++        let by_id: BTreeMap<&str, &Slot3d> = document.slots.iter().map(|slot| (slot.id.as_str(), slot)).collect();
++        let mut edge_ids = Vec::with_capacity(document.edges.len());
++        for edge in &document.edges {
++            let (Some(from), Some(to)) = (by_id.get(edge.from_slot_id.as_str()), by_id.get(edge.to_slot_id.as_str())) else { continue };
++            let ghost = hidden(&from.id) || hidden(&to.id);
++            if ghost && view.mode == ViewMode::Isolate {
++                continue;
++            }
++            let wave = marks.wave.contains(&from.id) || marks.wave.contains(&to.id);
++            let look = fingerprint((&edge.relation, wave, ghost), &[from, to]);
++            hold(&mut self.edges, &edge.id, look, round, &mut self.built, || edge_record(edge, from, to, wave, ghost).into_iter().collect());
++            edge_ids.push(edge.id.as_str());
++        }
++        self.slots.retain(|_, entry| entry.seen == round);
++        self.edges.retain(|_, entry| entry.seen == round);
++        let mut records = Vec::new();
++        let mut json = String::from("[");
++        for (record, text) in slot_ids.iter().filter_map(|id| self.slots.get(*id)).chain(edge_ids.iter().filter_map(|id| self.edges.get(*id))).flat_map(|entry| &entry.records) {
++            if !records.is_empty() {
++                json.push(',');
++            }
++            json.push_str(text);
++            records.push(record);
++        }
++        json.push(']');
++        (records, json)
++    }
++}
++
++/// 🪟️ The most panes whose records are kept.
++const PANES: usize = 8;
++static CACHES: std::sync::Mutex<VecDeque<(String, SceneCache)>> = std::sync::Mutex::new(VecDeque::new());
++
++/// 🗃️ Renders with the records `pane` kept from its last render, evicting the pane unused longest.
++pub fn with_cache<R>(pane: &str, render: impl FnOnce(&mut SceneCache) -> R) -> R {
++    let Ok(mut caches) = CACHES.lock() else { return render(&mut SceneCache::default()) };
++    let mut cache = caches.iter().position(|(held, _)| held == pane).and_then(|at| caches.remove(at)).map_or_else(SceneCache::default, |(_, cache)| cache);
++    let result = render(&mut cache);
++    caches.push_back((pane.to_string(), cache));
++    if caches.len() > PANES {
++        caches.pop_front();
++    }
++    result
++}
++
++/// 🧱️ Every instance of the surface, built from nothing.
+ pub fn records(document: &Wfc3dSnapshot, marks: &PreviewMarks, selected: &[String], view: PreviewView) -> Vec<Value> {
+-    let kept = focus(document, marks, selected, view);
+-    let hidden = |id: &str| kept.as_ref().is_some_and(|kept| !kept.contains(id));
+-    let tiles: BTreeMap<&str, bool> = document.tiles.iter().map(|tile| (tile.id.as_str(), tile_has_geometry(tile))).collect();
+-    let identity = [0.0, 0.0, 0.0, 1.0];
+-    let mut records = Vec::new();
+-    for slot in &document.slots {
+-        let ghost = hidden(&slot.id);
+-        if ghost && view.mode == ViewMode::Isolate {
+-            continue;
+-        }
+-        let corner = [slot.x, slot.y, slot.z];
+-        let size = extent(slot);
+-        match marks.shown.get(&slot.id).and_then(|tile| Some((tile, *tiles.get(tile.as_str())?))) {
+-            Some((tile, has_geometry)) => {
+-                let mesh = if has_geometry { tile_mesh_id(tile) } else { WFC_3D_PLACEHOLDER_MESH.to_string() };
+-                records.push(instance(slot.id.clone(), &mesh, corner, identity, size, format!("{} · {tile}", slot.id), slot_target(&slot.id), "node", ghost));
+-            }
+-            None => {
+-                let count = marks.counts.get(&slot.id).copied().unwrap_or(tiles.len() as u32);
+-                let label = format!("{} · {count}", slot.id);
+-                records.push(instance(format!("{}#frame", slot.id), FRAME_MESH, corner, identity, size, label.clone(), slot_target(&slot.id), "node", ghost));
+-                if !ghost {
+-                    let fraction = 0.12 + 0.38 * f64::from(count) / tiles.len().max(1) as f64;
+-                    let core = size.map(|side| side * fraction.min(0.5));
+-                    let position = [0, 1, 2].map(|axis| corner[axis] + (size[axis] - core[axis]) / 2.0);
+-                    records.push(instance(slot.id.clone(), CORE_MESH, position, identity, core, label, slot_target(&slot.id), "node", false));
+-                }
+-            }
+-        }
+-    }
+-    let by_id: BTreeMap<&str, &Slot3d> = document.slots.iter().map(|slot| (slot.id.as_str(), slot)).collect();
+-    for edge in &document.edges {
+-        let (Some(from), Some(to)) = (by_id.get(edge.from_slot_id.as_str()), by_id.get(edge.to_slot_id.as_str())) else { continue };
+-        let ghost = hidden(&from.id) || hidden(&to.id);
+-        if ghost && view.mode == ViewMode::Isolate {
+-            continue;
+-        }
+-        records.extend(edge_record(edge, from, to, marks.wave.contains(&from.id) || marks.wave.contains(&to.id), ghost));
+-    }
+-    records
++    SceneCache::default().update(document, marks, selected, view).0.into_iter().cloned().collect()
+ }
+ 
+ fn text(en: impl Into<String>, de: impl Into<String>) -> World3dText {
+@@ -254,6 +340,7 @@
+     let kept = focus(document, marks, selected, view);
+     let targets: HashSet<&str> = selected.iter().map(String::as_str).collect();
+     let mut ranked: Vec<(u8, usize, World3dAnnotation)> = Vec::new();
++    let mut ordinary = 0usize;
+     for (index, slot) in document.slots.iter().enumerate() {
+         if kept.as_ref().is_some_and(|kept| !kept.contains(&slot.id)) {
+             continue;
+@@ -269,6 +356,12 @@
+             (.., true) => 3,
+             _ => 4,
+         };
++        if rank == 4 {
++            if ordinary >= WORLD3D_ANNOTATIONS_MAX {
++                continue;
++            }
++            ordinary += usize::from(!marks.shown.contains_key(&slot.id) || slot.pinned_tile_id.is_some());
++        }
+         let anchor = centre(slot);
+         let top = [anchor[0], anchor[1], slot.z + slot.depth];
+         if open || conflict || active || undone {
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️preview/🧪️tests/🔬️unit/🦀️.rs
+@@ -218,6 +218,7 @@
+     let records = scene::records(&document, &marks, &[], scene::PreviewView::default());
+     let incident = document.edges.iter().filter(|edge| edge.from_slot_id == slot || edge.to_slot_id == slot).count();
+     let lane = Wfc3dFillLane { base: 41, revision: 42, slots: vec![slot.clone()] };
++    let records: Vec<&Value> = records.iter().collect();
+     let delta: Value = serde_json::from_str(&delta_lane(&document, &records, &lane)).expect("delta json");
+     assert_eq!((delta["base"].as_u64(), delta["revision"].as_u64(), delta["count"].as_u64()), (Some(41), Some(42), Some(records.len() as u64)));
+     assert_eq!(delta["changed"].as_array().map(Vec::len), Some(1 + incident));
+--- /dev/null
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🧫️fixtures/🧩️parts.json
+@@ -0,0 +1,107 @@
++{
++  "limit": 30,
++  "whole": {
++    "sourceRevision": [
++      7,
++      7
++    ],
++    "contradiction": false,
++    "done": true,
++    "run": 3,
++    "revision": 5,
++    "assignments": {
++      "s0": "a",
++      "s1": null,
++      "s2": "b"
++    },
++    "counts": {
++      "s3": 2
++    },
++    "removed": [
++      "s4"
++    ],
++    "wave": [
++      "s5"
++    ],
++    "undone": [],
++    "trace": [
++      {
++        "slotId": "s0",
++        "tileId": "a",
++        "discarded": false
++      }
++    ]
++  },
++  "parts": [
++    {
++      "sourceRevision": [
++        7,
++        7
++      ],
++      "contradiction": false,
++      "done": true,
++      "run": 3,
++      "revision": 5,
++      "assignments": {
++        "s0": "a",
++        "s1": null,
++        "s2": "b"
++      },
++      "counts": {},
++      "removed": [],
++      "wave": [],
++      "undone": [],
++      "trace": [],
++      "part": 0,
++      "parts": 3
++    },
++    {
++      "sourceRevision": [
++        7,
++        7
++      ],
++      "contradiction": false,
++      "done": true,
++      "run": 3,
++      "revision": 5,
++      "assignments": {},
++      "counts": {
++        "s3": 2
++      },
++      "removed": [
++        "s4"
++      ],
++      "wave": [
++        "s5"
++      ],
++      "undone": [],
++      "trace": [],
++      "part": 1,
++      "parts": 3
++    },
++    {
++      "sourceRevision": [
++        7,
++        7
++      ],
++      "contradiction": false,
++      "done": true,
++      "run": 3,
++      "revision": 5,
++      "assignments": {},
++      "counts": {},
++      "removed": [],
++      "wave": [],
++      "undone": [],
++      "trace": [
++        {
++          "slotId": "s0",
++          "tileId": "a",
++          "discarded": false
++        }
++      ],
++      "part": 2,
++      "parts": 3
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/📑️fill/🧪️tests/🧩️parts/🟦️.ts
+@@ -0,0 +1,86 @@
++// 🧩️ An independent reading of the parts format: splitting at the byte limit gives the committed parts, and only an unbroken run of them joins back to the whole.
++
++import { describe, expect, it } from "bun:test";
++import law from "../🧫️fixtures/🧩️parts.json";
++
++type Tick = Record<string, unknown> & { run: number; revision: number; sourceRevision: number[]; part?: number; parts?: number };
++type Entry = { field: string; key: unknown; value?: unknown; cost: number };
++
++const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
++const lists = ["removed", "wave", "undone"] as const;
++
++const entries = (tick: any): Entry[] => [
++  ...Object.entries(tick.assignments).map(([key, value]) => ({ field: "assignments", key, value, cost: bytes(key) + bytes(value) + 2 })),
++  ...Object.entries(tick.counts).map(([key, value]) => ({ field: "counts", key, value, cost: bytes(key) + 12 })),
++  ...lists.flatMap((field) => tick[field].map((key: string) => ({ field, key, cost: bytes(key) + 1 }))),
++  ...tick.trace.map((key: any) => ({ field: "trace", key, cost: bytes(key.slotId) + bytes(key.tileId) + 48 })),
++];
++
++const blank = (tick: any) => ({ ...tick, assignments: {}, counts: {}, removed: [], wave: [], undone: [], trace: [] });
++
++const split = (tick: any, limit: number): any[] => {
++  const groups: Entry[][] = [[]];
++  let used = 0;
++  for (const entry of entries(tick)) {
++    if (used > 0 && used + entry.cost > limit) {
++      groups.push([]);
++      used = 0;
++    }
++    used += entry.cost;
++    groups[groups.length - 1]!.push(entry);
++  }
++  if (groups.length === 1) return [tick];
++  return groups.map((group, part) => {
++    const out: any = { ...blank(tick), part, parts: groups.length };
++    for (const { field, key, value } of group) {
++      if (field === "assignments" || field === "counts") out[field][key as string] = value;
++      else out[field].push(key);
++    }
++    return out;
++  });
++};
++
++const join = (received: Tick[]): any[] => {
++  let held: any = null;
++  const whole: any[] = [];
++  for (const part of received) {
++    if ((part.parts ?? 0) <= 1) {
++      held = null;
++      whole.push(part);
++      continue;
++    }
++    if (part.part === 0) {
++      held = structuredClone(part);
++      continue;
++    }
++    const follows = held && held.run === part.run && held.revision === part.revision && held.parts === part.parts && held.part + 1 === part.part && String(held.sourceRevision) === String(part.sourceRevision);
++    if (!follows) {
++      held = null;
++      continue;
++    }
++    held.part = part.part;
++    for (const field of ["assignments", "counts"]) Object.assign(held[field], (part as any)[field]);
++    for (const field of [...lists, "trace"]) held[field].push(...(part as any)[field]);
++    if (held.part + 1 === held.parts) {
++      const { part: _, parts: __, ...done } = held;
++      whole.push(done);
++      held = null;
++    }
++  }
++  return whole;
++};
++
++describe("wfc3d parts", () => {
++  it("splits at the byte limit", () => {
++    expect(split(law.whole, law.limit)).toEqual(law.parts);
++    expect(law.parts.length).toBeGreaterThan(2);
++  });
++
++  it("joins only an unbroken run of parts", () => {
++    const parts = law.parts as unknown as Tick[];
++    expect(join(parts)).toEqual([law.whole]);
++    expect(join(parts.slice(0, -1))).toEqual([]);
++    expect(join([parts[0]!, ...parts.slice(2)])).toEqual([]);
++    expect(join([...parts.slice(0, 2), ...parts])).toEqual([law.whole]);
++  });
++});
+--- a/✏️s/🔌️plugins/🀄️wfc/🧪️tests/🧫️graph-fill-envelope/🔣️.json
++++ b/✏️s/🔌️plugins/🀄️wfc/🧪️tests/🧫️graph-fill-envelope/🔣️.json
+@@ -2,6 +2,7 @@
+   "tickMaximumBytes": 262144,
+   "rawMaximumBytes": 540672,
+   "outputMaximumBytes": 1064960,
++  "wfc3dOutputMaximumBytes": 33554432,
+   "acceptedAssignments": 100,
+   "oversizedAssignments": 300,
+   "idBytes": 1024

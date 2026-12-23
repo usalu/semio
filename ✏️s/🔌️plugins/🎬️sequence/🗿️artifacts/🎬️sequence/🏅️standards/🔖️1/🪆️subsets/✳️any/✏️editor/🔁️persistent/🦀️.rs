@@ -188,7 +188,7 @@ impl SequenceNodeGraphState {
                         self.stage = SequenceNodeGraphStage::DeleteDiscover;
                         return Ok(SequencePersistentAdvance::Progress("sequence-node-graph-delete", b"{\"en\":\"Preparing bounded graph removal\",\"de\":\"Begrenzte Graphentfernung wird vorbereitet\"}"));
                     }
-                    NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::InsertPort { .. } => return Err(sequence_fault("sequence.node-graph.unsupported", "sequence-node-graph-row-unsupported")),
+                    NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::InsertPort { .. } | NodeGraphEditRow::Author(_) => return Err(sequence_fault("sequence.node-graph.unsupported", "sequence-node-graph-row-unsupported")),
                 }
                 self.operation += 1;
                 Ok(SequencePersistentAdvance::Progress("sequence-node-graph-operation", b"{\"en\":\"Applying graph operation\",\"de\":\"Graphoperation wird angewendet\"}"))

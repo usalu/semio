@@ -3,7 +3,7 @@
 pub mod paged_transform;
 
 use crate::snapshot::RasterSnapshot;
-use crate::{RasterLayerNode, RasterLayerMask, RasterOwnedMap, RasterAssetChild};
+use crate::{RasterCanvas, RasterGuide, RasterLayerNode, RasterLayerMask, RasterOwnedMap, RasterAssetChild};
 use semio_framework_value::NativeEncodeControl;
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 use semio_framework_value::{ValueError,ValueRefusalKind};
@@ -17,6 +17,9 @@ pub struct RasterNativeDocument{
  schema:String,
  id:String,
  title:Option<String>,
+ #[dsl(block)]
+ canvas:RasterCanvas,
+ guides:Vec<RasterGuide>,
  layers:Vec<RasterNativeLayer>,
  assets:Vec<RasterNativeAsset>,
  values:Vec<RasterNativeValue>,
@@ -129,6 +132,7 @@ struct RasterNativeLayer{
  name:String,
  visible:bool,
  locked:bool,
+ clipping:bool,
  opacity:f32,
  blend:String,
  #[dsl(block)]
@@ -138,6 +142,8 @@ struct RasterNativeLayer{
  width:Option<u32>,
  height:Option<u32>,
  image:Option<String>,
+ #[dsl(statements,block)]
+ content:Option<crate::RasterLayerContent>,
  adjustment:Option<String>,
  parameters:Vec<RasterNativeParameter>,
 }
@@ -167,6 +173,7 @@ impl Plan{
 fn push<T>(pending:&mut Vec<T>,value:T,control:&mut NativeEncodeControl<'_>)->Result<(),ValueError>{if pending.len()==pending.capacity(){control.charge(size_of::<T>())?;pending.try_reserve_exact(1).map_err(|_|limit(ValueRefusalKind::AllocationFailed,"Raster borrowed frontier allocation"))?;}pending.push(value);Ok(())}
 fn forecast(s:&RasterSnapshot,maximum:usize,control:&mut NativeEncodeControl<'_>)->Result<Plan,ValueError>{
  control.begin_stage(0)?;let mut plan=Plan::default();plan.add(1,maximum)?;plan.add(s.assets.len(),maximum)?;if s.assets.len()>crate::RASTER_OWNED_MAP_CAPACITY{return Err(limit(ValueRefusalKind::OwnershipLimit,"Raster asset map capacity"))}
+ s.canvas.validate().map_err(invalid)?;crate::validate_raster_guides(&s.guides).map_err(invalid)?;plan.add(3+2*s.guides.len(),maximum)?;
  if s.layers.len()>maximum.saturating_sub(plan.rows){return Err(limit(ValueRefusalKind::OwnershipLimit,"Raster root forest exceeds row limit"))}let mut layers=Vec::new();for layer in s.layers.iter().rev(){plan.add(0,maximum)?;push(&mut layers,layer,control)?;}
  while let Some(node)=layers.pop(){plan.layers=plan.layers.checked_add(1).ok_or_else(||limit(ValueRefusalKind::WorkLimit,"Raster layer count overflow"))?;plan.add(10,maximum)?;control.step()?;
  match node{
@@ -184,7 +191,8 @@ fn mask_copy(mask:&RasterLayerMask,control:&mut NativeEncodeControl<'_>)->Result
 impl RasterNativeDocument{
  pub fn from_snapshot(s:&RasterSnapshot,maximum_rows:usize,control:&mut NativeEncodeControl<'_>)->Result<Self,ValueError>{
  let plan=forecast(s,maximum_rows,control)?;control.begin_stage(plan.units(s.assets.len())?)?;
- let mut output=Self{schema:control.copy_text(&s.schema)?,id:control.copy_text(&s.id)?,title:s.title.as_deref().map(|v|control.copy_text(v)).transpose()?,layers:control.allocate_vec(plan.layers)?,assets:control.allocate_vec(s.assets.len())?,values:control.allocate_vec(plan.values)?,items:control.allocate_vec(plan.items)?,members:control.allocate_vec(plan.members)?};
+ let mut output=Self{schema:control.copy_text(&s.schema)?,id:control.copy_text(&s.id)?,title:s.title.as_deref().map(|v|control.copy_text(v)).transpose()?,canvas:s.canvas,guides:control.allocate_vec(s.guides.len())?,layers:control.allocate_vec(plan.layers)?,assets:control.allocate_vec(s.assets.len())?,values:control.allocate_vec(plan.values)?,items:control.allocate_vec(plan.items)?,members:control.allocate_vec(plan.members)?};
+ output.guides.extend_from_slice(&s.guides);
  for(key,child)in s.assets.iter(){
      let dialect = &child.target.dialect;
      let target = semio_framework_artifact_reference::ArtifactRef {
@@ -204,14 +212,14 @@ impl RasterNativeDocument{
      control.step()?;
  }
  let mut pending=control.allocate_vec(plan.layers)?;for(i,node)in s.layers.iter().enumerate().rev(){pending.push((node,None,i));}
- while let Some((node,parent,ordinal))=pending.pop(){let(kind,id,name,visible,locked,opacity,blend,transform,mask)=match node{
- RasterLayerNode::Pixel{id,name,visible,locked,opacity,blend_mode,transform,mask,..}=>("pixel",id,name,visible,locked,opacity,blend_mode,transform,mask.as_ref()),
- RasterLayerNode::Group{id,name,visible,locked,opacity,blend_mode,transform,mask,..}=>("group",id,name,visible,locked,opacity,blend_mode,transform,mask.as_ref()),
- RasterLayerNode::Adjustment{id,name,visible,locked,opacity,blend_mode,transform,..}=>("adjustment",id,name,visible,locked,opacity,blend_mode,transform,None)};
+ while let Some((node,parent,ordinal))=pending.pop(){let(kind,id,name,visible,locked,clipping,opacity,blend,transform,mask)=match node{
+ RasterLayerNode::Pixel{id,name,visible,locked,clipping,opacity,blend_mode,transform,mask,..}=>("pixel",id,name,visible,locked,clipping,opacity,blend_mode,transform,mask.as_ref()),
+ RasterLayerNode::Group{id,name,visible,locked,clipping,opacity,blend_mode,transform,mask,..}=>("group",id,name,visible,locked,clipping,opacity,blend_mode,transform,mask.as_ref()),
+ RasterLayerNode::Adjustment{id,name,visible,locked,clipping,opacity,blend_mode,transform,..}=>("adjustment",id,name,visible,locked,clipping,opacity,blend_mode,transform,None)};
  let layer_id=u64::try_from(output.layers.len()+1).map_err(|_|invalid("Raster native ordinal exceeds the platform word"))?;
- let mut layer=RasterNativeLayer{parent,ordinal:u64::try_from(ordinal).map_err(|_|invalid("Raster native ordinal exceeds the platform word"))?,kind:control.copy_text(kind)?,id:control.copy_text(id)?,name:control.copy_text(name)?,visible:*visible,locked:*locked,opacity:*opacity,blend:control.copy_text(blend.name())?,transform:transform.clone(),mask:mask.map(|v|mask_copy(v,control)).transpose()?,width:None,height:None,image:None,adjustment:None,parameters:Vec::new()};
+ let mut layer=RasterNativeLayer{parent,ordinal:u64::try_from(ordinal).map_err(|_|invalid("Raster native ordinal exceeds the platform word"))?,kind:control.copy_text(kind)?,id:control.copy_text(id)?,name:control.copy_text(name)?,visible:*visible,locked:*locked,clipping:*clipping,opacity:*opacity,blend:control.copy_text(blend.name())?,transform:transform.clone(),mask:mask.map(|v|mask_copy(v,control)).transpose()?,width:None,height:None,image:None,content:None,adjustment:None,parameters:Vec::new()};
  match node{
- RasterLayerNode::Pixel{width,height,image_key,..}=>{layer.width=*width;layer.height=*height;layer.image=image_key.as_deref().map(|v|control.copy_text(v)).transpose()?;},
+ RasterLayerNode::Pixel{width,height,image_key,content,..}=>{if let Some(content)=content{control.charge(content.heap_bytes())?;layer.content=Some(content.clone());}layer.width=*width;layer.height=*height;layer.image=image_key.as_deref().map(|v|control.copy_text(v)).transpose()?;},
  RasterLayerNode::Group{children,..}=>{for(i,child)in children.iter().enumerate().rev(){pending.push((child,Some(layer_id),i));}},
  RasterLayerNode::Adjustment{adjustment_kind,params,..}=>{layer.adjustment=Some(control.copy_text(adjustment_kind)?);layer.parameters=control.allocate_vec(params.len())?;for(key,value)in params.iter(){let root=output.intrinsic(value,plan.values,control)?;layer.parameters.push(RasterNativeParameter{key:control.copy_text(key)?,root});control.step()?;}},
  }output.layers.push(layer);control.step()?;
@@ -239,7 +247,8 @@ fn slots<T>(count:usize,control:&mut NativeDecodeControl<'_>)->Result<Vec<Option
 fn keys_before(a:&str,b:&str,control:&mut NativeDecodeControl<'_>)->Result<bool,ValueError>{control.scoped_stage(|control| -> Result<bool,ValueError>{let length=a.len().min(b.len());control.begin_stage(length)?;let mut offset=0;while offset<length{let end=offset.saturating_add(65536).min(length);let order=a.as_bytes()[offset..end].cmp(&b.as_bytes()[offset..end]);control.advance(end-offset)?;if order!=std::cmp::Ordering::Equal{return Ok(order==std::cmp::Ordering::Less)}offset=end;}Ok(a.len()<b.len())})}
 impl RasterNativeDocument{
  pub fn into_snapshot(self,maximum_rows:usize,control:&mut NativeDecodeControl<'_>)->Result<RasterSnapshot,ValueError>{
- let mut rows=1usize.checked_add(self.assets.len()).ok_or_else(||limit(ValueRefusalKind::WorkLimit,"Raster native row overflow"))?;
+ self.canvas.validate().map_err(invalid)?;crate::validate_raster_guides(&self.guides).map_err(invalid)?;
+ let mut rows=(4+2*self.guides.len()).checked_add(self.assets.len()).ok_or_else(||limit(ValueRefusalKind::WorkLimit,"Raster native row overflow"))?;
  for row in &self.layers{rows=rows.checked_add(10+usize::from(row.mask.is_some())*8).and_then(|v|v.checked_add(row.parameters.len())).ok_or_else(||limit(ValueRefusalKind::WorkLimit,"Raster native row overflow"))?;}
  for row in &self.values{rows=rows.checked_add(match row.kind.as_str(){"null"=>1,"float"=>3,_=>2}).ok_or_else(||limit(ValueRefusalKind::WorkLimit,"Raster native row overflow"))?;}
  rows=rows.checked_add(self.items.len()).and_then(|v|v.checked_add(self.members.len())).ok_or_else(||limit(ValueRefusalKind::WorkLimit,"Raster native row overflow"))?;if rows>maximum_rows{return Err(limit(ValueRefusalKind::OwnershipLimit,"Raster native domain exceeds row limit"))}
@@ -264,11 +273,11 @@ impl RasterNativeDocument{
  for(i,row)in self.layers.iter().enumerate(){let target=if let Some(parent)=row.parent{&mut children[index(parent,layer_count)?]}else{&mut root_ids};if usize::try_from(row.ordinal).map_err(|_|invalid("Raster native ordinal exceeds the platform word"))?!=target.len(){return Err(invalid("Raster layer forest order"))}target.push(i);control.checkpoint()?;}
  let mut layers=Layers(slots(layer_count,control)?);
  for(i,row)in self.layers.into_iter().enumerate().rev(){let node=match row.kind.as_str(){
- "pixel"=>{if row.adjustment.is_some()||!row.parameters.is_empty(){return Err(invalid("Raster pixel variant fields"))}RasterLayerNode::Pixel{id:row.id,name:row.name,visible:row.visible,locked:row.locked,opacity:row.opacity,blend_mode:row.blend.parse().map_err(invalid)?,transform:row.transform,mask:row.mask,width:row.width,height:row.height,image_key:row.image}},
- "group"=>{if row.width.is_some()||row.height.is_some()||row.image.is_some()||row.adjustment.is_some()||!row.parameters.is_empty(){return Err(invalid("Raster group variant fields"))}let mut owned=Layers(slots(children[i].len(),control)?);for(j,child)in std::mem::take(&mut children[i]).into_iter().enumerate(){owned.0[j]=Some(layers.0[child].take().ok_or_else(||invalid("Raster duplicate layer child"))?);control.checkpoint()?;}let mut output=control.allocate_vec(owned.0.len())?;for node in &mut owned.0{output.push(node.take().ok_or_else(||invalid("Raster group child"))?);}RasterLayerNode::Group{id:row.id,name:row.name,visible:row.visible,locked:row.locked,opacity:row.opacity,blend_mode:row.blend.parse().map_err(invalid)?,transform:row.transform,mask:row.mask,children:output}},
- "adjustment"=>{if row.width.is_some()||row.height.is_some()||row.image.is_some()||row.mask.is_some()||row.parameters.len()>crate::RASTER_OWNED_MAP_CAPACITY{return Err(invalid("Raster adjustment variant fields"))}let mut params=Parameters(RasterOwnedMap::new());for parameter in row.parameters{if let Some((previous,_))=params.0.entry_at(params.0.len().saturating_sub(1)){if !keys_before(previous,&parameter.key,control)?{return Err(invalid("Raster parameter native key order"))}}if params.0.page_required_for_insert(&parameter.key){control.charge(RasterOwnedMap::<semio_framework_value::DslValue>::conservative_page_credit_bytes())?;params.0.admit_one_page().map_err(|reason|limit(ValueRefusalKind::OwnershipLimit,reason))?;}let value=values.0[index(parameter.root,value_count)?].take().ok_or_else(||invalid("Raster multiply owned parameter"))?;if let Err(rejected)=params.0.insert_pre_admitted(parameter.key,value){<semio_framework_value::DslValue as semio_framework_value::FromValue>::retire_decoded(rejected.value);return Err(invalid(rejected.reason))}control.checkpoint()?;}RasterLayerNode::Adjustment{id:row.id,name:row.name,visible:row.visible,locked:row.locked,opacity:row.opacity,blend_mode:row.blend.parse().map_err(invalid)?,transform:row.transform,adjustment_kind:row.adjustment.ok_or_else(||invalid("Raster adjustment kind"))?,params:std::mem::take(&mut params.0)}},_=>return Err(invalid("Raster layer native variant"))};layers.0[i]=Some(node);control.step()?;
+ "pixel"=>{if row.adjustment.is_some()||!row.parameters.is_empty(){return Err(invalid("Raster pixel variant fields"))}RasterLayerNode::Pixel{id:row.id,name:row.name,visible:row.visible,locked:row.locked,clipping:row.clipping,opacity:row.opacity,blend_mode:row.blend.parse().map_err(invalid)?,transform:row.transform,mask:row.mask,width:row.width,height:row.height,image_key:row.image, content:row.content}},
+ "group"=>{if row.width.is_some()||row.height.is_some()||row.image.is_some()||row.content.is_some()||row.adjustment.is_some()||!row.parameters.is_empty(){return Err(invalid("Raster group variant fields"))}let mut owned=Layers(slots(children[i].len(),control)?);for(j,child)in std::mem::take(&mut children[i]).into_iter().enumerate(){owned.0[j]=Some(layers.0[child].take().ok_or_else(||invalid("Raster duplicate layer child"))?);control.checkpoint()?;}let mut output=control.allocate_vec(owned.0.len())?;for node in &mut owned.0{output.push(node.take().ok_or_else(||invalid("Raster group child"))?);}RasterLayerNode::Group{id:row.id,name:row.name,visible:row.visible,locked:row.locked,clipping:row.clipping,opacity:row.opacity,blend_mode:row.blend.parse().map_err(invalid)?,transform:row.transform,mask:row.mask,children:output}},
+ "adjustment"=>{if row.width.is_some()||row.height.is_some()||row.image.is_some()||row.content.is_some()||row.mask.is_some()||row.parameters.len()>crate::RASTER_OWNED_MAP_CAPACITY{return Err(invalid("Raster adjustment variant fields"))}let mut params=Parameters(RasterOwnedMap::new());for parameter in row.parameters{if let Some((previous,_))=params.0.entry_at(params.0.len().saturating_sub(1)){if !keys_before(previous,&parameter.key,control)?{return Err(invalid("Raster parameter native key order"))}}if params.0.page_required_for_insert(&parameter.key){control.charge(RasterOwnedMap::<semio_framework_value::DslValue>::conservative_page_credit_bytes())?;params.0.admit_one_page().map_err(|reason|limit(ValueRefusalKind::OwnershipLimit,reason))?;}let value=values.0[index(parameter.root,value_count)?].take().ok_or_else(||invalid("Raster multiply owned parameter"))?;if let Err(rejected)=params.0.insert_pre_admitted(parameter.key,value){<semio_framework_value::DslValue as semio_framework_value::FromValue>::retire_decoded(rejected.value);return Err(invalid(rejected.reason))}control.checkpoint()?;}RasterLayerNode::Adjustment{id:row.id,name:row.name,visible:row.visible,locked:row.locked,clipping:row.clipping,opacity:row.opacity,blend_mode:row.blend.parse().map_err(invalid)?,transform:row.transform,adjustment_kind:row.adjustment.ok_or_else(||invalid("Raster adjustment kind"))?,params:std::mem::take(&mut params.0)}},_=>return Err(invalid("Raster layer native variant"))};layers.0[i]=Some(node);control.step()?;
  }
- let mut snapshot=Snapshot(Some(RasterSnapshot{schema:self.schema,id:self.id,title:self.title,layers:control.allocate_vec(root_ids.len())?,assets:RasterOwnedMap::new()}));for id in root_ids{snapshot.0.as_mut().unwrap().layers.push(layers.0[id].take().ok_or_else(||invalid("Raster root layer"))?);control.checkpoint()?;}
+ let mut snapshot=Snapshot(Some(RasterSnapshot{schema:self.schema,id:self.id,title:self.title,canvas:self.canvas,guides:self.guides,layers:control.allocate_vec(root_ids.len())?,assets:RasterOwnedMap::new()}));for id in root_ids{snapshot.0.as_mut().unwrap().layers.push(layers.0[id].take().ok_or_else(||invalid("Raster root layer"))?);control.checkpoint()?;}
  if self.assets.len()>crate::RASTER_OWNED_MAP_CAPACITY{return Err(limit(ValueRefusalKind::OwnershipLimit,"Raster asset native map capacity"))}
  for RasterNativeAsset { key, mut child, image } in self.assets {
      let map=&mut snapshot.0.as_mut().unwrap().assets;

@@ -5,6 +5,19 @@ package semio.app.bim.model;
 message BimConfig {
   // @state config
   repeated ToolOption tool_options = 1;
+  // @state config
+  string entered_group = 2;
+  // @state config
+  repeated WindowConcealment concealing = 3;
+}
+
+message WindowConcealment {
+  // @state config
+  string window = 1;
+  // @state config
+  repeated string hidden = 2;
+  // @state config
+  repeated string isolated = 3;
 }
 
 message ToolOption {

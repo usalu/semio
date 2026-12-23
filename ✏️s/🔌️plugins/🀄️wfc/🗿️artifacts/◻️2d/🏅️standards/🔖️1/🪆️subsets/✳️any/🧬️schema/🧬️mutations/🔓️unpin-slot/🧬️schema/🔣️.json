@@ -20,7 +20,7 @@
         "ref": {
           "kind": "slot",
           "domain": "slot",
-          "granularity": "slot"
+          "granularity": "node"
         },
         "group": "target",
         "order": 10

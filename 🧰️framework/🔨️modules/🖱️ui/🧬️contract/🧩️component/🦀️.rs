@@ -46,6 +46,9 @@ pub use slider_geometry_and_key_handling::{
 /// 🪜️ Identifies the drag payload for reordering a row within a tree.
 pub const TREE_ROW_REORDER_MIME: &str = "application/x-semio-tree-row-reorder";
 
+/// 🪆️ Drag data a row carries, with an empty value, when a reordered row may also drop onto it to become its child.
+pub const TREE_ROW_NEST_MIME: &str = "application/x-semio-tree-row-nest";
+
 #[path = "🌳️tree-props/🦀️.rs"]
 mod tree_props;
 pub use tree_props::{

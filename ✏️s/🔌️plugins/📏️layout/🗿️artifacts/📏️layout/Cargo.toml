@@ -3,6 +3,7 @@ cargo-features = [ "trim-paths" ]
 [workspace]
 resolver = "2"
 members = [
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🃏️card-host/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/📇️metadata-index/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎬️scene/🧵️text-engine/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📤️export/📦️packages/🦀️rust",
@@ -57,6 +58,13 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️retained/🔎️decisions/📦️packages/🦀️rust",
     "📦️packages/🦀️rust",
     "🔎️original-body/📦️packages/🦀️rust",
+    "🔨️modules/🃏️card/📇️registry/📦️packages/🦀️rust",
+    "🔨️modules/🃏️card/📦️packages/🦀️rust",
+    "🔨️modules/🃏️card/🧩️extensions/🔷️shape/📦️packages/🦀️rust",
+    "🔨️modules/🃏️card/🧩️extensions/🖼️image/📦️packages/🦀️rust",
+    "🔨️modules/🃏️card/🧩️extensions/🔤️text/📦️packages/🦀️rust",
+    "🔨️modules/🃏️card/🧩️extensions/🧊️model/📦️packages/🦀️rust",
+    "🔨️modules/🃏️card/🧩️extensions/📐️vector/📦️packages/🦀️rust",
     "🔨️modules/🏠️host/🧰️owned/📦️packages/🦀️rust",
     "🔨️modules/🧩️drawing-composition/📦️packages/🦀️rust",
 ]
@@ -79,6 +87,9 @@ member-manifests = [ "**/📦️packages/🦀️rust/Cargo.toml" ]
   version = "0.1.0"
   edition = "2021"
   rust-version = "1.95"
+
+[workspace.dependencies.semio-s-artifact-layout-card-registry]
+path = "🔨️modules/🃏️card/📇️registry/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-layout-layout-editor-commands-4]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪢️commands-4/📦️packages/🦀️rust"

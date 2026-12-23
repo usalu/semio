@@ -9,10 +9,8 @@ import { hopTrace } from "@semio-tech/framework-trace";
 import { flowBoolean, flowJsonText, nodeGraphInputDecodeControl } from "../🧰️graph-core/🟦️.ts";
 import {
   computeDagMarqueeOverlay,
-  paintDagLabelOverlays,
+  paintDagLabelOverlays, publishDagLayoutProbe,
   parseDagMinimapWidgetCursor,
-  parseDagNodeIdArray,
-  parseDagPreselectJson,
   parseDagSelectionUnionBoundsScreen
 } from "../🖼️dag-overlays/🟦️.tsx";
 import { observeFlowTask, readObservedFlowTask, sameOverlayValue } from "../🔄️flow-session-sync/🟦️.ts";
@@ -28,7 +26,7 @@ export function useFlowOverlayAndRender(core: FlowCoreAfterFlowDispatchAndGestur
   const {
     surfaceId, sessionRef, schedulerRef, surfaceReadyRef, drewOnceRef, gpuCanvasRef, labelCanvasRef, containerRef,
     replaceUnpresentableCanvasRef, setWireRefusal, setSelectionBounds, setMarquee, setLabelStateJson, setSliderStateJson,
-    setContainerSize, overlayRequestRef, sceneRef
+    setContainerSize, overlayRequestRef
   } = core;
   /** 🏷️ Paints the label/slider/selection overlay, and COALESCES instead of pre-empting — the same
    * law `renderFlow` below carries, on the other canvas of this surface.
@@ -61,17 +59,13 @@ export function useFlowOverlayAndRender(core: FlowCoreAfterFlowDispatchAndGestur
     const request = ++overlayRequestRef.current;
     void Promise.all([
       readObservedFlowTask(session, "labelOverlayPaintStateJson", session.labelOverlayPaintStateJson()),
-      readObservedFlowTask(session, "selectedWidgetIds", session.selectedWidgetIds()),
-      readObservedFlowTask(session, "preselectWidgetIdsJson", session.preselectWidgetIdsJson()),
-      readObservedFlowTask(session, "previewOffWidgetIds", session.previewOffWidgetIds()),
-      readObservedFlowTask(session, "hoveredWidgetId:overlay", session.hoveredWidgetId()),
       readObservedFlowTask(session, "sliderOverlayStateJson", session.sliderOverlayStateJson()),
       readObservedFlowTask(session, "selectionUnionBoundsScreenJson", session.selectionUnionBoundsScreenJson()),
       readObservedFlowTask(session, "selectionPreviewPointsJson", session.selectionPreviewPointsJson()),
       readObservedFlowTask(session, "selectionPreviewCrossing", session.selectionPreviewCrossing()),
       readObservedFlowTask(session, "selectionPreviewMethod", session.selectionPreviewMethod()),
       readObservedFlowTask(session, "hoveredChannelJson:overlay", session.hoveredChannelJson()),
-    ]).then(async ([labelValue, selectedValue, preselectValue, dimmedValue, hoveredValue, sliderValue, boundsValue, pointsValue, crossingValue, methodValue, channelValue]) => {
+    ]).then(async ([labelValue, sliderValue, boundsValue, pointsValue, crossingValue, methodValue, channelValue]) => {
       if (request !== overlayRequestRef.current || sessionRef.current !== session || labelCanvasRef.current !== labelCanvas) return;
       const labelJson = flowJsonText(labelValue);
       setLabelStateJson((prev) => (prev === labelJson ? prev : labelJson));
@@ -79,16 +73,8 @@ export function useFlowOverlayAndRender(core: FlowCoreAfterFlowDispatchAndGestur
       if (gpuCanvasRef.current) {
         gpuCanvasRef.current.style.cursor = minimapCursor ?? "";
       }
-      const selectedIds = parseDagNodeIdArray(flowJsonText(selectedValue));
-      const preselect = parseDagPreselectJson(flowJsonText(preselectValue));
-      const dimmedIds = parseDagNodeIdArray(flowJsonText(dimmedValue));
-      paintDagLabelOverlays(labelJson, labelCanvas, rect.width, rect.height, dpr, {
-        hoveredId: typeof hoveredValue === "string" ? hoveredValue : null,
-        selectedIds,
-        preselect,
-        dimmedIds,
-        highlightIds: sceneRef.current.highlighted ?? [],
-      });
+      paintDagLabelOverlays(labelJson, labelCanvas, rect.width, rect.height, dpr);
+      publishDagLayoutProbe(labelCanvas, labelJson, (domain, id) => session.entityScreenJson(domain, id));
       const nextSliderJson = flowJsonText(sliderValue);
       setSliderStateJson((prev) => (prev === nextSliderJson ? prev : nextSliderJson));
       const nextBounds = parseDagSelectionUnionBoundsScreen(flowJsonText(boundsValue));

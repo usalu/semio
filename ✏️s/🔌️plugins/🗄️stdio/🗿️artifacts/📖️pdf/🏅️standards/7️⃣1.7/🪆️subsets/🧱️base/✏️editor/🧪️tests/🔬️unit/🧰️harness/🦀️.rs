@@ -80,7 +80,7 @@ pub async fn try_open_registered_pdf_with(input: Vec<u8>, page_count: usize, sco
                 PdfIntake::Media => PluginApp::consume_media(&mut app, semio_plugin::NATURAL_FILE_PORT, &mut artifact, cx)
                     .await.expect("mounted PDF consumes original bytes").is_some(),
                 PdfIntake::NaturalSource => {
-                    app.dispatch_ctx().advance_original_reserved_natural_source(&mut natural, &meta, &mut started_operation, cx).await.expect("mounted PDF routes its paged natural source");
+                    app.dispatch_ctx().advance_original_reserved_natural_source(&mut natural, &None, &Default::default(), &meta, &mut started_operation, cx).await.expect("mounted PDF routes its paged natural source");
                     started_operation.is_some()
                 }
             };

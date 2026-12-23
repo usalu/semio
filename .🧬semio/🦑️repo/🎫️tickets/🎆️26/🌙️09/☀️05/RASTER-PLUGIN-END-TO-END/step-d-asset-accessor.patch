@@ -1,0 +1,347 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
+@@ -29,7 +29,7 @@
+ /// 🗃️ The stored bytes of every image the document currently holds. Removed and undone images still occupy its history,
+ /// which no editor view exposes.
+ pub fn held_bytes(snapshot: &RasterSnapshot) -> usize {
+-    snapshot.assets.iter().filter_map(|(_, child)| child.local_owner::<SemioImageSnapshot>()).map(|image| image_bytes(&image)).fold(0, usize::saturating_add)
++    snapshot.assets.iter().filter_map(|(_, child)| semio_s_artifact_raster_raster_model::asset_owner(child)).map(|image| image_bytes(&image)).fold(0, usize::saturating_add)
+ }
+ 
+ /// 🚪️ Judges `raw` pixel bytes entering a document that holds `held` stored bytes and lets go of `released` of them. It
+@@ -78,7 +78,7 @@
+                 }
+             }
+             RasterMutation::RemoveLayerAsset(removed) => {
+-                released = released.saturating_add(snapshot.assets.get(&removed.asset_id).and_then(|child| child.local_owner::<SemioImageSnapshot>()).map_or(0, |image| image_bytes(&image)));
++                released = released.saturating_add(snapshot.assets.get(&removed.asset_id).and_then(semio_s_artifact_raster_raster_model::asset_owner).map_or(0, |image| image_bytes(&image)));
+             }
+             _ => {}
+         }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs
+@@ -57,7 +57,7 @@
+     current == example
+         && example.assets.keys().all(|asset_id| {
+             current.assets.get(asset_id).is_some_and(|asset| {
+-                asset.local_owner::<semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot>().is_some()
++                semio_s_artifact_raster_raster_model::asset_owner(asset).is_some()
+             })
+         })
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/🦀️.rs
+@@ -36,7 +36,7 @@
+     let RasterLayerNode::Pixel {image_key,mask,width,height,..}=node else{return Err(refused("raster.mask-requires-pixel-layer"));};
+     if image_key!=&owned.source_key{return Err(refused("raster.mask-image-conflict"));}
+     let (intrinsic_width,intrinsic_height)=if let Some(key)=image_key{
+-        let image=document.assets.get(key).and_then(|asset|asset.local_owner::<SemioImageSnapshot>()).ok_or_else(||refused("raster.mask-image-unavailable"))?;
++        let image=document.assets.get(key).and_then(semio_s_artifact_raster_raster_model::asset_owner).ok_or_else(||refused("raster.mask-image-unavailable"))?;
+         let count=semio_framework_pixels::editing::validate_extent(image.width,image.height).map_err(|_|refused("raster.mask-extent-invalid"))?;
+         if image.frames.first().is_none_or(|frame|frame.rgba8.len()!=count*4){return Err(refused("raster.mask-source-frame-invalid"));}
+         (image.width,image.height)
+@@ -154,7 +154,7 @@
+         };
+         owned.rows.push(mutation);self.row+=1;if self.row==self.plan_len{self.phase=Phase::Ready;}Ok(receipt)
+     }
+-    fn destination(&self,document:&RasterSnapshot)->Result<std::sync::Arc<SemioImageSnapshot>,ValueError>{document.assets.get(&self.owned()?.key).and_then(|child|child.local_owner::<SemioImageSnapshot>()).ok_or_else(||refused("raster.mask-destination-unavailable"))}
++    fn destination(&self,document:&RasterSnapshot)->Result<std::sync::Arc<SemioImageSnapshot>,ValueError>{document.assets.get(&self.owned()?.key).and_then(semio_s_artifact_raster_raster_model::asset_owner).ok_or_else(||refused("raster.mask-destination-unavailable"))}
+     fn work_units(&self)->u64{if self.phase==Phase::Rows&&matches!(self.plan[self.row],Row::Add){1+RasterImagePayload::owned_birth_work()}else{1}}
+     pub fn advance(&mut self,document:&RasterSnapshot,config:&RasterConfig,grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>{
+         if self.failed{return Err(refused("raster.mask-owner-failed"));}let result=self.advance_one(document,config,grant);if result.is_err(){self.failed=true;}result
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs
+@@ -56,7 +56,7 @@
+             12=>{let bytes=body.min(work.remaining().maximum_copy_bytes).min(32768);if bytes==0{work.require_absolute(RetirementDemand{copy_bytes:1,depth:1,..Default::default()});return Ok(())}let progress=self.hash.as_mut().unwrap().advance(data.payload.as_ref().unwrap().image(),bytes).map_err(refused)?;if !work.copy_bytes(progress.processed_bytes){return Err(refused("raster.bake-hash-grant-changed"))}if progress.done{data.digest=self.hash.take().unwrap().finish().unwrap();data.phase=13;}},
+             13=>{let demand=RetirementDemand{copy_bytes:22,capacity_bytes:22,depth:1,..Default::default()};if !work.admits_absolute(demand){work.require_absolute(demand);return Ok(())}data.key=raster_image_key(data.digest);work.consume_child(RetainedCloneProgress{copied_items:1,copied_bytes:data.key.len(),retained_capacity_bytes:data.key.capacity(),..Default::default()}).map_err(refused)?;data.cursor=0;data.phase=14;},
+             14=>{if let Some((key,_))=document.assets.iter().nth(data.cursor){if key.len()==data.key.len()&&key==&data.key{data.destination=data.cursor;self.equality=Some(RasterImageContentEquality::new());data.phase=15;}else{data.cursor+=1;}}else{data.plan.reset();data.phase=20;}},
+-            15=>{let (_,child)=document.assets.iter().nth(data.destination).ok_or_else(||refused("raster.bake-destination-changed"))?;let image=child.local_owner::<SemioImageSnapshot>().ok_or_else(||refused("raster.bake-destination-owner"))?;let bytes=body.min(work.remaining().maximum_copy_bytes).min(32768);if bytes<2{work.require_absolute(RetirementDemand{copy_bytes:2,depth:1,..Default::default()});return Ok(())}let progress=self.equality.as_mut().unwrap().advance(data.payload.as_ref().unwrap().image(),&image,bytes).map_err(refused)?;if !work.copy_bytes(progress.processed_bytes){return Err(refused("raster.bake-destination-grant-changed"))}if progress.done{if !progress.equal{return Err(refused("raster.bake-destination-content-conflict"))}data.reuse=true;self.equality=None;data.plan.reset();data.phase=20;}},
++            15=>{let (_,child)=document.assets.iter().nth(data.destination).ok_or_else(||refused("raster.bake-destination-changed"))?;let image=semio_s_artifact_raster_raster_model::asset_owner(child).ok_or_else(||refused("raster.bake-destination-owner"))?;let bytes=body.min(work.remaining().maximum_copy_bytes).min(32768);if bytes<2{work.require_absolute(RetirementDemand{copy_bytes:2,depth:1,..Default::default()});return Ok(())}let progress=self.equality.as_mut().unwrap().advance(data.payload.as_ref().unwrap().image(),&image,bytes).map_err(refused)?;if !work.copy_bytes(progress.processed_bytes){return Err(refused("raster.bake-destination-grant-changed"))}if progress.done{if !progress.equal{return Err(refused("raster.bake-destination-content-conflict"))}data.reuse=true;self.equality=None;data.plan.reset();data.phase=20;}},
+             20=>{let siblings=data.plan.siblings(document)?;if data.plan.path[data.plan.depth]>=siblings.len(){if data.plan.next(document)?{data.cursor=0;data.phase=24;}return Ok(())}data.plan.nodes+=1;if data.plan.nodes>4096{return Err(refused("raster.bake-layer-budget"))}data.plan.slot=0;data.plan.asset=0;data.plan.offset=0;data.phase=21;},
+             21=>{let siblings=data.plan.siblings(document)?;let node=&siblings[data.plan.path[data.plan.depth]];if data.plan.slot>=2{data.phase=23;}else if reference(node,data.plan.slot).is_some(){data.plan.asset=0;data.plan.offset=0;data.phase=22;}else{data.plan.slot+=1;}},
+             22=>{let siblings=data.plan.siblings(document)?;let node=&siblings[data.plan.path[data.plan.depth]];let source=reference(node,data.plan.slot).unwrap();if let Some((key,_))=document.assets.iter().nth(data.plan.asset){if let Some(equal)=compare(source,key,&mut data.plan.offset,body,work)?{data.plan.offset=0;if equal{if data.plan.inside(){data.plan.selected_refs[data.plan.asset]=true;}else{data.plan.outside_refs[data.plan.asset]=true;}data.plan.slot+=1;data.phase=21;}else{data.plan.asset+=1;}}}else{data.plan.slot+=1;data.phase=21;}},
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️selection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️selection/🦀️.rs
+@@ -45,7 +45,7 @@
+         };
+         if image_key.as_deref()!=expected_image_key{return Err(fault("Selection image changed"));}
+         let (width,height)=if let Some(key)=image_key{
+-            let image=document.assets.get(key).and_then(|asset|asset.local_owner::<semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot>()).ok_or_else(||fault("Selection image is unavailable"))?;
++            let image=document.assets.get(key).and_then(semio_s_artifact_raster_raster_model::asset_owner).ok_or_else(||fault("Selection image is unavailable"))?;
+             (image.width,image.height)
+         }else{(width,height)};
+         if (self.width,self.height)!=(width,height){return Err(fault("Selection dimensions changed"));}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -61,7 +61,7 @@
+         }
+         "maskX" | "maskY" | "maskScaleX" | "maskScaleY" | "maskRotation" | "maskShearX" | "maskWidth" | "maskHeight" => {
+             let (RasterLayerNode::Pixel { mask: Some(mask), .. } | RasterLayerNode::Group { mask: Some(mask), .. }) = layer else { return String::new(); };
+-            let image = mask.image_key.as_ref().and_then(|key| document.assets.get(key)).and_then(|asset| asset.local_owner::<semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot>());
++            let image = mask.image_key.as_ref().and_then(|key| document.assets.get(key)).and_then(semio_s_artifact_raster_raster_model::asset_owner);
+             match field {
+                 "maskX" => mask.transform.x.to_string(),
+                 "maskY" => mask.transform.y.to_string(),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs
+@@ -69,7 +69,7 @@
+     ENCODED_IMAGES.with_borrow_mut(|memo| {
+         let resolved: BTreeMap<&str, (&str, Arc<SemioImageSnapshot>, Rc<str>)> = document.assets.keys().filter_map(|asset_id| {
+             let handle = document.assets.get(asset_id)?;
+-            let image = handle.local_owner::<SemioImageSnapshot>()?;
++            let image = semio_s_artifact_raster_raster_model::asset_owner(handle)?;
+             let data = encoded_image(memo, &handle.child_id, &image)?;
+             Some((asset_id.as_str(), (handle.child_id.as_str(), image, data)))
+         }).collect();
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs
+@@ -195,7 +195,7 @@
+          },
+          artifact_id: control.copy_text(&child.target.artifact_id)?,
+      };
+-     let image = child.local_owner::<SemioImageSnapshot>().map(|image| RasterNativeImage::from_snapshot(&image, control)).transpose()?;
++     let image = crate::asset_owner(child).map(|image| RasterNativeImage::from_snapshot(&image, control)).transpose()?;
+      output.assets.push(RasterNativeAsset {
+          key: control.copy_text(key)?,
+          child: RasterAssetChild::new(control.copy_text(&child.child_id)?, target),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs
+@@ -25,7 +25,7 @@
+     fn image(&mut self,key:&str)->Result<(),String>{
+         if self.images.contains_key(key){return Ok(());}
+         let handle=self.assets.get(key).ok_or_else(||format!("layer references missing asset {key:?}"))?;
+-        let image=handle.local_owner::<SemioImageSnapshot>().ok_or_else(||format!("asset {key:?} must be materialized before rendering"))?;
++        let image=semio_s_artifact_raster_raster_model::asset_owner(handle).ok_or_else(||format!("asset {key:?} must be materialized before rendering"))?;
+         let count=validate_extent(image.width,image.height).map_err(|error|error.to_string())?;
+         let frame=image.frames.first().ok_or("a layer's image asset carries no decoded frame")?;
+         if frame.rgba8.len()!=count*4{return Err("a layer's image asset frame length does not match width*height*4".into());}
+@@ -68,7 +68,7 @@
+             match layer{
+                 RasterLayerNode::Group {children,..} if depth<32=>visit(document,children,multiply(parent,transform),depth+1,corner),
+                 RasterLayerNode::Pixel {image_key,width,height,..}=>{
+-                    let image=image_key.as_ref().and_then(|key|document.assets.get(key)).and_then(|asset|asset.local_owner::<SemioImageSnapshot>());
++                    let image=image_key.as_ref().and_then(|key|document.assets.get(key)).and_then(semio_s_artifact_raster_raster_model::asset_owner);
+                     let (source_width,source_height)=image.as_ref().map_or((1,1),|image|(image.width,image.height));
+                     let extent=|stated:Option<u32>,own:u32|f64::from(stated.unwrap_or(if image.is_some(){own}else{512}));
+                     let (across,down)=(extent(*width,source_width),extent(*height,source_height));
+@@ -107,7 +107,7 @@
+         let mut remaining=maximum.min(32768);
+         while remaining>0&&self.index<self.keys.len() {
+             let key=&self.keys[self.index];
+-            let source=document.assets.get(key).and_then(|asset|asset.local_owner::<SemioImageSnapshot>()).ok_or("Composite source image is unavailable")?;
++            let source=document.assets.get(key).and_then(semio_s_artifact_raster_raster_model::asset_owner).ok_or("Composite source image is unavailable")?;
+             let image=Arc::get_mut(self.images.get_mut(key).unwrap()).ok_or("Composite preparation was shared before completion")?;
+             let frame=source.frames.first().ok_or("Composite source image has no frame")?;
+             let total=image.width as usize*image.height as usize;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs
+@@ -47,9 +47,9 @@
+             9=>{if let Some((candidate,_))=data.images.get(data.candidate){let source=key(data.current.as_ref().unwrap(),data.key_slot).unwrap();if let Some(equal)=compare(source,candidate,&mut data.offset,body,work)?{data.offset=0;if equal{data.key_slot+=1;data.phase=8;}else{data.candidate+=1;}}}else{if data.images.len()==64{return Err(refusal("raster.stack-asset-budget"))}data.phase=10;}},
+             10=>{let source=key(data.current.as_ref().unwrap(),data.key_slot).unwrap();if copy(source,&mut data.scratch,body,work,actual)?{data.candidate=0;data.offset=0;data.phase=11;}},
+             11=>{let Some((candidate,_))=document.assets.iter().nth(data.candidate)else{return Err(refusal("raster.stack-asset-missing"))};if let Some(equal)=compare(&data.scratch,candidate,&mut data.offset,body,work)?{data.offset=0;if equal{data.asset=data.candidate;data.phase=12;}else{data.candidate+=1;}}},
+-            12=>{let (_,child)=document.assets.iter().nth(data.asset).ok_or_else(||refusal("raster.stack-source-asset-changed"))?;let image=child.local_owner::<SemioImageSnapshot>().ok_or_else(||refusal("raster.stack-image-unavailable"))?;let count=validate_extent(image.width,image.height).map_err(|_|refusal("raster.stack-image-extent"))?;if image.frames.first().is_none_or(|frame|frame.rgba8.len()!=count*4){return Err(refusal("raster.stack-image-frame"))}data.image=Some(RasterImage{width:image.width,height:image.height,pixels:Vec::new()});data.phase=13;},
++            12=>{let (_,child)=document.assets.iter().nth(data.asset).ok_or_else(||refusal("raster.stack-source-asset-changed"))?;let image=semio_s_artifact_raster_raster_model::asset_owner(child).ok_or_else(||refusal("raster.stack-image-unavailable"))?;let count=validate_extent(image.width,image.height).map_err(|_|refusal("raster.stack-image-extent"))?;if image.frames.first().is_none_or(|frame|frame.rgba8.len()!=count*4){return Err(refusal("raster.stack-image-frame"))}data.image=Some(RasterImage{width:image.width,height:image.height,pixels:Vec::new()});data.phase=13;},
+             13=>{let image=data.image.as_mut().unwrap();let count=image.width as usize*image.height as usize*4;if work.contiguous(&mut image.pixels,count,actual).map_err(refusal)?{data.phase=14;}},
+-            14=>{let (_,child)=document.assets.iter().nth(data.asset).ok_or_else(||refusal("raster.stack-source-asset-changed"))?;let source=child.local_owner::<SemioImageSnapshot>().ok_or_else(||refusal("raster.stack-image-unavailable"))?;let target=data.image.as_mut().unwrap();let total=target.width as usize*target.height as usize*4;if source.width!=target.width||source.height!=target.height||source.frames.first().is_none_or(|frame|frame.rgba8.len()!=total){return Err(refusal("raster.stack-source-image-changed"))}let start=target.pixels.len();let count=(total-start).min(body.min(32768));if !work.copy_bytes(count){return Ok(())}target.pixels.extend_from_slice(&source.frames[0].rgba8[start..start+count]);if target.pixels.len()==total{data.phase=15;}},
++            14=>{let (_,child)=document.assets.iter().nth(data.asset).ok_or_else(||refusal("raster.stack-source-asset-changed"))?;let source=semio_s_artifact_raster_raster_model::asset_owner(child).ok_or_else(||refusal("raster.stack-image-unavailable"))?;let target=data.image.as_mut().unwrap();let total=target.width as usize*target.height as usize*4;if source.width!=target.width||source.height!=target.height||source.frames.first().is_none_or(|frame|frame.rgba8.len()!=total){return Err(refusal("raster.stack-source-image-changed"))}let start=target.pixels.len();let count=(total-start).min(body.min(32768));if !work.copy_bytes(count){return Ok(())}target.pixels.extend_from_slice(&source.frames[0].rgba8[start..start+count]);if target.pixels.len()==total{data.phase=15;}},
+             15=>{if !work.arc_ready::<RasterImage>().map_err(refusal)?{return Ok(())}let image=data.image.take().unwrap();match work.arc_new(image,actual){Ok(image)=>{data.lease=Some(RasterSourceLease::Contiguous(RasterLease(image)));data.phase=16;},Err((error,image))=>{data.image=Some(image);return Err(refusal(error));}}},
+             16=>{if !work.vec_slot(&mut data.images).map_err(refusal)?{return Ok(())}let row=(std::mem::take(&mut data.scratch),data.lease.take().unwrap());if let Err((error,row))=work.vec_push(&mut data.images,row){data.scratch=row.0;data.lease=Some(row.1);return Err(refusal(error))}data.key_slot+=1;data.phase=8;},
+             17=>{let (_,layer)=source(document,data)?;let child_count=match layer{RasterLayerNode::Group{children,..}=>children.len(),_=>0};let inherited=data.locks[data.depth]||locked(layer);let current=data.current.take().unwrap();let destination=output(data)?;if !work.vec_slot(destination).map_err(refusal)?{data.current=Some(current);return Ok(())}let index=destination.len();if let Err((error,current))=work.vec_push(destination,current){data.current=Some(current);return Err(refusal(error))}if child_count>0{if data.depth==32{return Err(refusal("raster.stack-depth-budget"))}data.out_at[data.depth-data.base]=index;data.locks[data.depth+1]=inherited;data.depth+=1;data.at[data.depth]=0;}else{data.at[data.depth]+=1;}data.phase=18;},
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪪️asset-and-kind/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪪️asset-and-kind/🦀️.rs
+@@ -6,7 +6,7 @@
+ /// has not yet been materialized by the host resolver fails soft without consulting shared state.
+ pub fn raster_asset(assets: &RasterOwnedMap<RasterAssetChild>, asset_id: &str) -> Option<RasterImageAsset> {
+     let handle = assets.get(asset_id)?;
+-    let image = handle.local_owner::<SemioImageSnapshot>()?;
++    let image = semio_s_artifact_raster_raster_model::asset_owner(handle)?;
+     crate::raster_asset_from_semio_image_snapshot(image.as_ref()).ok()
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+@@ -52,7 +52,7 @@
+     }
+     fn infer_composed(snapshot: &RasterSnapshot, children: &dyn protocol::InferenceChildren, checkpoint: &mut dyn FnMut() -> Result<(), semio_framework_value::ValueError>) -> Result<Self, semio_framework_value::ValueError> {
+         for (_, handle) in snapshot.assets.iter() {
+-            if handle.local_owner::<SemioImageSnapshot>().is_none() {
++            if crate::asset_owner(handle).is_none() {
+                 protocol::inference_child::<SemioImageSnapshot>(children, "assets", &handle.child_id)?;
+             }
+         }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs
+@@ -37,7 +37,7 @@
+ /// 🧩️ The shared decoded image behind `key`: read in place, never copied.
+ pub fn asset_shared(base: &RasterSnapshot, key: &str) -> Result<std::sync::Arc<SemioImageSnapshot>, Refusal> {
+     let child = base.assets.get(key).ok_or_else(|| Refusal::Error("mutation.target-missing", format!("Image asset \"{key}\" is not in the document.")))?;
+-    let image = child.local_owner::<SemioImageSnapshot>().ok_or_else(|| Refusal::Fatal("mutation.apply.image-unmaterialized", format!("Image asset \"{key}\" has no materialized pixels.")))?;
++    let image = semio_s_artifact_raster_raster_model::asset_owner(child).ok_or_else(|| Refusal::Fatal("mutation.apply.image-unmaterialized", format!("Image asset \"{key}\" has no materialized pixels.")))?;
+     let frame = image.frames.first().ok_or_else(|| Refusal::Fatal("mutation.apply.image-invalid", format!("Image asset \"{key}\" has no frame.")))?;
+     if validate_extent(image.width, image.height).ok().map(|count| count * 4) != Some(frame.rgba8.len()) {
+         return Err(Refusal::Fatal("mutation.apply.image-invalid", format!("Image asset \"{key}\" does not hold one RGBA8 pixel per pixel of its extent.")));
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs
+@@ -56,7 +56,7 @@
+ /// 26/09/19/SEMIO-TECH-PLAY-GRID-WITH-EVERY-APP). A source without materialized content leaves the
+ /// target untouched rather than clearing it.
+ pub fn adopt_raster_asset_owner(source: &RasterAssetChild, target: &mut RasterAssetChild) {
+-    if let Some(owner) = source.local_owner::<SemioImageSnapshot>() {
++    if let Some(owner) = crate::asset_owner(source) {
+         target.set_local_owner(owner);
+     }
+ }
+@@ -205,6 +205,11 @@
+     image_content_child_handle(asset_id, image).with_local_owner(std::sync::Arc::new(image.clone()))
+ }
+ 
++/// 🔍️ The decoded image a child carries, `None` until it is materialized. The one reader of how asset pixels are held.
++pub fn asset_owner(asset: &RasterAssetChild) -> Option<std::sync::Arc<SemioImageSnapshot>> {
++    asset.local_owner::<SemioImageSnapshot>()
++}
++
+ /// 🧲️ Reads the decoded content owned by this exact snapshot child.
+ pub fn raster_image(assets: &RasterOwnedMap<RasterAssetChild>, asset_id: &str) -> Option<SemioImageSnapshot> {
+     Some(assets.get(asset_id)?.local_owner::<SemioImageSnapshot>()?.as_ref().clone())
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖇️add-layer-asset/↩️inverse/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖇️add-layer-asset/↩️inverse/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ pub fn inverse<Op:From<crate::add_layer_asset::mutation::AddLayerAsset>+From<crate::remove_layer_asset::mutation::RemoveLayerAsset>>(payload:&crate::add_layer_asset::mutation::AddLayerAsset,base:&RasterSnapshot)->Result<Vec<Op>,semio_framework_value::ValueError>{
+     let Some(child)=base.assets.get(&payload.asset_id)else{return Ok(vec![Op::from(crate::remove_layer_asset::mutation::RemoveLayerAsset{asset_id:payload.asset_id.clone()})]);};
+-    let owner=child.local_owner::<SemioImageSnapshot>().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"raster.asset-owner-unavailable"))?;
++    let owner=semio_s_artifact_raster_raster_model::asset_owner(child).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"raster.asset-owner-unavailable"))?;
+     let asset=<RasterImagePayload as semio_framework_value_native_owned::owned::NativeReceiveMap<std::sync::Arc<SemioImageSnapshot>>>::from_native(owner);
+     Ok(vec![Op::from(crate::add_layer_asset::mutation::AddLayerAsset{asset_id:payload.asset_id.clone(),asset})])
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs
+@@ -207,7 +207,7 @@
+     /// 🌱️ The seed `preview` of `stroke` leaves.
+     pub fn from_preview(preview: &RasterSnapshot, stroke: &PaintStroke) -> Self {
+         let key = image_key_of(&preview.layers, &stroke.layer_id, &stroke.target);
+-        let image = key.and_then(|key| preview.assets.get(key)).and_then(|child| child.local_owner::<SemioImageSnapshot>());
++        let image = key.and_then(|key| preview.assets.get(key)).and_then(semio_s_artifact_raster_raster_model::asset_owner);
+         Self { image, chain: key.map(str::to_string) }
+     }
+ 
+@@ -576,7 +576,7 @@
+         steps.push(Op::from(RemoveLayerAsset{asset_id:painted.key.clone()}));
+     }
+     if let Some(previous) = previous {
+-        let owner=base.assets.get(previous).and_then(|child|child.local_owner::<semio_s_artifact_raster_raster_model::SemioImageSnapshot>()).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"raster.asset-owner-unavailable"))?;
++        let owner=base.assets.get(previous).and_then(semio_s_artifact_raster_raster_model::asset_owner).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"raster.asset-owner-unavailable"))?;
+         let asset=<semio_s_artifact_raster_raster_model::RasterImagePayload as semio_framework_value_native_owned::owned::NativeReceiveMap<std::sync::Arc<semio_s_artifact_raster_raster_model::SemioImageSnapshot>>>::from_native(owner);
+         steps.push(Op::from(AddLayerAsset { asset_id: previous.to_string(), asset }));
+     }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗂️remove-layer-asset/↩️inverse/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗂️remove-layer-asset/↩️inverse/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ pub fn inverse<Op:From<crate::add_layer_asset::mutation::AddLayerAsset>>(payload:&crate::remove_layer_asset::mutation::RemoveLayerAsset,base:&RasterSnapshot)->Result<Vec<Op>,semio_framework_value::ValueError>{
+     let Some(child)=base.assets.get(&payload.asset_id)else{return Ok(Vec::new());};
+-    let owner=child.local_owner::<SemioImageSnapshot>().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"raster.asset-owner-unavailable"))?;
++    let owner=semio_s_artifact_raster_raster_model::asset_owner(child).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"raster.asset-owner-unavailable"))?;
+     let asset=<RasterImagePayload as semio_framework_value_native_owned::owned::NativeReceiveMap<std::sync::Arc<SemioImageSnapshot>>>::from_native(owner);
+     Ok(vec![Op::from(crate::add_layer_asset::mutation::AddLayerAsset{asset_id:payload.asset_id.clone(),asset})])
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs
+@@ -1,6 +1,5 @@
+ //! 🔲️ Six semantic pixel routes share source preparation, bounded coverage and pixel jobs, and explicit owner retirement.
+ use super::*;
+-use semio_s_artifact_raster_raster_model::SemioImageSnapshot;
+ use semio_framework_pixels::{RasterImage,editing::{PixelEditJob,PixelFloodSelectionJob,PixelOperation,StrokeSweep}};
+ use semio_framework_value::retirement::{
+     allocation_return::{shared_allocation_bytes,shared_allocation_work_demand},
+@@ -337,7 +336,7 @@
+         let descriptor=self.source.as_ref().need("pixel compute source is absent")?.descriptor()?;
+         let(mask,width)=(descriptor.mask,descriptor.width as usize);
+         let kept=kept_original(operation);
+-        let base=kept.or(descriptor.image_key.as_deref()).map(|key|snapshot.assets.get(key).and_then(|child|child.local_owner::<SemioImageSnapshot>()).need("stroke base missing")).transpose()?;
++        let base=kept.or(descriptor.image_key.as_deref()).map(|key|snapshot.assets.get(key).and_then(semio_s_artifact_raster_raster_model::asset_owner).need("stroke base missing")).transpose()?;
+         let base=match base.as_ref(){
+             Some(image) if kept.is_some()&&(image.width!=descriptor.width||image.height!=descriptor.height)=>{if image.width!=1||image.height!=1{return Err(compute_error("stroke original has another extent"))}None},
+             Some(image)=>Some(image.frames.first().map(|frame|frame.rgba8.as_slice()).need("stroke base missing")?),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🦀️.rs
+@@ -83,7 +83,7 @@
+                 let bytes=kept_bytes(key);
+                 if !Self::admit(cx,bytes,bytes){return Ok(false);}
+                 let child=match shown{
+-                    Some(shown)=>{let found=base.assets.get(shown).ok_or("raster-store.stroke-original-source")?;let owner=found.local_owner::<SemioImageSnapshot>().ok_or("raster-store.stroke-original-source")?;RasterAssetChild::new(copied(&found.child_id)?,semio_framework_artifact_reference::ArtifactRef{artifact_id:raster_exact_string_from_parts(&[key.as_bytes(),b"-image"])?,dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:copied("s.stdio.semio")?,standard:copied("v1")?,subset:copied("image")?}}).with_local_owner(owner)},
++                    Some(shown)=>{let found=base.assets.get(shown).ok_or("raster-store.stroke-original-source")?;let owner=semio_s_artifact_raster_raster_model::asset_owner(found).ok_or("raster-store.stroke-original-source")?;RasterAssetChild::new(copied(&found.child_id)?,semio_framework_artifact_reference::ArtifactRef{artifact_id:raster_exact_string_from_parts(&[key.as_bytes(),b"-image"])?,dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:copied("s.stdio.semio")?,standard:copied("v1")?,subset:copied("image")?}}).with_local_owner(owner)},
+                     None=>mint_raster_image_child(key,&semio_image_from_rgba8(1,1,vec![if target=="mask"{255}else{0};4])),
+                 };
+                 self.owned.as_mut().unwrap().pending=Some((copied(key)?,child));
+@@ -141,7 +141,7 @@
+                 if self.detach{let bytes=self.ready()?.key.as_ref().ok_or("raster-store.pixel-key")?.len();if !Self::admit(cx,bytes,bytes){return Ok(false);}let key=copied(self.ready()?.key.as_ref().unwrap())?;let cap=key.capacity();self.owned.as_mut().unwrap().inverse.push(RasterMutation::RemoveLayerAsset(remove_layer_asset::RemoveLayerAsset{asset_id:key}));Self::receipt(cx,bytes,cap)?;}self.phase=Phase::AddRoot;
+             },
+             Phase::AddRoot=>{
+-                if !self.release{self.phase=Phase::Restore;return Ok(false)}let demand=RasterImagePayload::alias_demands();if cx.fuel_remaining()<2||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth<demand.depth||raster_short(cx.retained_grant(),demand){return Ok(false)}let previous=self.data()?.previous.as_ref().ok_or("raster-store.pixel-previous")?;let owner=base.assets.get(previous).and_then(|child|child.local_owner::<semio_s_artifact_raster_raster_model::SemioImageSnapshot>()).ok_or("raster-store.pixel-inverse-source")?;cx.consume_fuel(1);let turn=RasterImagePayload::from_shared(owner,cx.retained_grant());cx.consume_work(turn.work);match turn.result{Ok((asset,receipt))=>{self.owned.as_mut().unwrap().inverse_payload=Some(asset);cx.consume_retained(receipt).map_err(|_|"raster-store.pixel-inverse-root-receipt")?;},Err((error,owner))=>{self.owned.as_mut().unwrap().inverse_payload=Some(<RasterImagePayload as semio_framework_value_native_owned::owned::NativeReceiveMap<std::sync::Arc<semio_s_artifact_raster_raster_model::SemioImageSnapshot>>>::from_native(owner));cx.consume_retained(error.retained_progress()).map_err(|_|"raster-store.pixel-inverse-root-error-receipt")?;return Err("raster-store.pixel-inverse-root")}}self.phase=Phase::Add;
++                if !self.release{self.phase=Phase::Restore;return Ok(false)}let demand=RasterImagePayload::alias_demands();if cx.fuel_remaining()<2||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth<demand.depth||raster_short(cx.retained_grant(),demand){return Ok(false)}let previous=self.data()?.previous.as_ref().ok_or("raster-store.pixel-previous")?;let owner=base.assets.get(previous).and_then(semio_s_artifact_raster_raster_model::asset_owner).ok_or("raster-store.pixel-inverse-source")?;cx.consume_fuel(1);let turn=RasterImagePayload::from_shared(owner,cx.retained_grant());cx.consume_work(turn.work);match turn.result{Ok((asset,receipt))=>{self.owned.as_mut().unwrap().inverse_payload=Some(asset);cx.consume_retained(receipt).map_err(|_|"raster-store.pixel-inverse-root-receipt")?;},Err((error,owner))=>{self.owned.as_mut().unwrap().inverse_payload=Some(<RasterImagePayload as semio_framework_value_native_owned::owned::NativeReceiveMap<std::sync::Arc<semio_s_artifact_raster_raster_model::SemioImageSnapshot>>>::from_native(owner));cx.consume_retained(error.retained_progress()).map_err(|_|"raster-store.pixel-inverse-root-error-receipt")?;return Err("raster-store.pixel-inverse-root")}}self.phase=Phase::Add;
+             },
+             Phase::Add=>{
+                 let previous=self.data()?.previous.as_ref().ok_or("raster-store.pixel-previous")?;let bytes=previous.len()+size_of::<RasterMutation>();if !Self::admit(cx,bytes,previous.len()){return Ok(false)}let asset_id=copied(previous)?;let cap=asset_id.capacity();let data=self.owned.as_mut().unwrap();let asset=data.inverse_payload.take().ok_or("raster-store.pixel-inverse-payload")?;data.inverse.push(RasterMutation::AddLayerAsset(add_layer_asset::AddLayerAsset{asset_id,asset}));Self::receipt(cx,bytes,cap)?;self.phase=Phase::Restore;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🧱️region-inverse/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-publication/🧱️region-inverse/🦀️.rs
+@@ -35,7 +35,7 @@
+ impl RasterPixelMutationWork{
+     fn old_image(&self,base:&RasterSnapshot)->Result<std::sync::Arc<SemioImageSnapshot>,&'static str>{
+         let previous=self.data()?.previous.as_deref().ok_or("raster-store.pixel-previous")?;
+-        base.assets.get(previous).and_then(|child|child.local_owner::<SemioImageSnapshot>()).ok_or("raster-store.pixel-inverse-source")
++        base.assets.get(previous).and_then(semio_s_artifact_raster_raster_model::asset_owner).ok_or("raster-store.pixel-inverse-source")
+     }
+ 
+     /// 🚦️ The search window when this repaint replaces an image nothing else shows with one of the same extent, so its old
+@@ -48,7 +48,7 @@
+         let previous=data.previous.as_deref()?;
+         let child=base.assets.get(previous)?;
+         if !content_keyed(previous,child){return None;}
+-        let old=child.local_owner::<SemioImageSnapshot>()?;
++        let old=semio_s_artifact_raster_raster_model::asset_owner(child)?;
+         let new=data.payload.as_ref()?.image();
+         if old.width!=new.width||old.height!=new.height||old.frames.first()?.rgba8.len()!=new.frames.first()?.rgba8.len(){return None;}
+         Some(search_window(operation,data.mask.is_some(),old.width,old.height))
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-result/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-result/🦀️.rs
+@@ -48,7 +48,7 @@
+ 
+     fn source(&self,base:&RasterSnapshot)->Result<Option<std::sync::Arc<SemioImageSnapshot>>,ValueError>{
+         let descriptor=self.compute.as_ref().need("pixel computation is absent")?.descriptor()?;
+-        descriptor.image_key.as_ref().map(|key|base.assets.get(key).and_then(|child|child.local_owner::<SemioImageSnapshot>()).need("pixel result source is unmaterialized")).transpose()
++        descriptor.image_key.as_ref().map(|key|base.assets.get(key).and_then(semio_s_artifact_raster_raster_model::asset_owner).need("pixel result source is unmaterialized")).transpose()
+     }
+ 
+     fn preserve_metadata(&self,operation:&RasterMutation)->bool{!matches!(operation,RasterMutation::TransformImage(_))}
+@@ -122,7 +122,7 @@
+             Phase::Key=>{let data=self.owned.as_mut().unwrap();let key=raster_image_key(data.prepared.digest.need("pixel image digest missing")?);receipt.copied_bytes=key.len();receipt.retained_capacity_bytes=key.capacity();data.prepared.key=Some(key);self.phase=Phase::Destination;},
+             Phase::Destination=>{
+                 let data=self.owned.as_mut().unwrap();let key=data.prepared.key.as_ref().need("pixel image key missing")?;
+-                if let Some(child)=base.assets.get(key){if work_budget<2{self.work_units=0;return Ok(RetainedCloneStep::Progress(Default::default()))}let destination=child.local_owner::<SemioImageSnapshot>().need("canonical pixel destination is unmaterialized")?;let progress=self.equality.advance(data.prepared.image.as_ref().need("pixel image missing")?,&destination,demand.copy_bytes.min(work_budget)).map_err(result_error)?;receipt.copied_bytes=progress.processed_bytes;self.work_units=progress.processed_bytes.max(1);if progress.done{if !progress.equal{return Err(result_error("canonical pixel image key collides with different content").with_retained_progress(receipt));}data.prepared.reuse_destination=true;self.phase=Phase::Done;}}
++                if let Some(child)=base.assets.get(key){if work_budget<2{self.work_units=0;return Ok(RetainedCloneStep::Progress(Default::default()))}let destination=semio_s_artifact_raster_raster_model::asset_owner(child).need("canonical pixel destination is unmaterialized")?;let progress=self.equality.advance(data.prepared.image.as_ref().need("pixel image missing")?,&destination,demand.copy_bytes.min(work_budget)).map_err(result_error)?;receipt.copied_bytes=progress.processed_bytes;self.work_units=progress.processed_bytes.max(1);if progress.done{if !progress.equal{return Err(result_error("canonical pixel image key collides with different content").with_retained_progress(receipt));}data.prepared.reuse_destination=true;self.phase=Phase::Done;}}
+                 else{self.phase=Phase::Done;}
+             },
+             Phase::Done=>return Ok(RetainedCloneStep::Complete(Default::default())),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-source/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-source/🦀️.rs
+@@ -59,7 +59,7 @@
+ }
+ 
+ fn source_image(base: &RasterSnapshot, key: &str) -> Result<std::sync::Arc<SemioImageSnapshot>, ValueError> {
+-    base.assets.get(key).and_then(|child| child.local_owner::<SemioImageSnapshot>()).ok_or_else(|| source_error("pixel source image is missing or unmaterialized"))
++    base.assets.get(key).and_then(semio_s_artifact_raster_raster_model::asset_owner).ok_or_else(|| source_error("pixel source image is missing or unmaterialized"))
+ }
+ 
+ impl RasterPixelSourceWork {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs
+@@ -60,7 +60,7 @@
+             },
+             7=>return Ok(true),
+             8=>{
+-                let demand=RasterImagePayload::alias_demands();if cx.fuel_remaining()<2||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth<demand.depth||raster_short(cx.retained_grant(),demand){return Ok(false)}let owner=base.assets.get(key).and_then(|child|child.local_owner::<SemioImageSnapshot>()).ok_or("raster-store.asset-inverse-unmaterialized")?;cx.consume_fuel(1);let turn=RasterImagePayload::from_shared(owner,cx.retained_grant());cx.consume_work(turn.work);match turn.result{Ok((payload,receipt))=>{self.owned.as_mut().unwrap().inverse_payload=Some(payload);cx.consume_retained(receipt).map_err(|_|"raster-store.asset-inverse-root-receipt")?;},Err((error,owner))=>{self.owned.as_mut().unwrap().inverse_payload=Some(<RasterImagePayload as semio_framework_value_native_owned::owned::NativeReceiveMap<std::sync::Arc<SemioImageSnapshot>>>::from_native(owner));cx.consume_retained(error.retained_progress()).map_err(|_|"raster-store.asset-inverse-root-error-receipt")?;return Err("raster-store.asset-inverse-root")}}self.phase=3;
++                let demand=RasterImagePayload::alias_demands();if cx.fuel_remaining()<2||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth<demand.depth||raster_short(cx.retained_grant(),demand){return Ok(false)}let owner=base.assets.get(key).and_then(semio_s_artifact_raster_raster_model::asset_owner).ok_or("raster-store.asset-inverse-unmaterialized")?;cx.consume_fuel(1);let turn=RasterImagePayload::from_shared(owner,cx.retained_grant());cx.consume_work(turn.work);match turn.result{Ok((payload,receipt))=>{self.owned.as_mut().unwrap().inverse_payload=Some(payload);cx.consume_retained(receipt).map_err(|_|"raster-store.asset-inverse-root-receipt")?;},Err((error,owner))=>{self.owned.as_mut().unwrap().inverse_payload=Some(<RasterImagePayload as semio_framework_value_native_owned::owned::NativeReceiveMap<std::sync::Arc<SemioImageSnapshot>>>::from_native(owner));cx.consume_retained(error.retained_progress()).map_err(|_|"raster-store.asset-inverse-root-error-receipt")?;return Err("raster-store.asset-inverse-root")}}self.phase=3;
+             },
+             9=>{
+                 let RasterMutation::AddLayerAsset(value)=operation else{return Err("raster-store.asset-image-operation")};let copy=size_of::<(String,RasterAssetChild)>();if cx.fuel_remaining()<2||!Self::admit(cx,copy,0){return Ok(false)}let turn=value.asset.owner(cx.retained_grant());cx.consume_work(turn.work);match turn.result{Ok((owner,mut receipt))=>{let child=RasterAssetChild::new(String::new(),semio_framework_artifact_reference::ArtifactRef{artifact_id:String::new(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:String::new(),standard:String::new(),subset:String::new()}}).with_local_owner(owner);self.owned.as_mut().unwrap().pending=Some((String::new(),child));receipt.copied_bytes=receipt.copied_bytes.checked_add(copy).ok_or("raster-store.asset-child-copy-overflow")?;cx.consume_retained(receipt).map_err(|_|"raster-store.asset-child-root-receipt")?;},Err(error)=>{cx.consume_retained(error.retained_progress()).map_err(|_|"raster-store.asset-child-root-error-receipt")?;return Err("raster-store.asset-child-root")}}self.phase=10;

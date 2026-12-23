@@ -4,11 +4,12 @@
 use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use crate::editor::bim::{BimCommand, BimModelApp};
-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Analysis;
+use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{Analysis, AnalysisPhase};
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
-use semio_plugin::{ArtifactView, ConfigView, EditorApp, Emit, Fault, NoConfig, NoConfigMutation};
+use semio_plugin::{ArtifactView, ConfigView, EditorApp, Emit, Fault};
+use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
 /// ⏩️ Graph nodes one job step may finish.
@@ -69,23 +70,29 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for AnalyseWork {
         }
         let owner = &self.owner;
         let analysis = self.analysis.get_or_insert_with(|| Analysis::driving(owner, input.operation.canonical_base_revision));
-        let progress = match analysis.advance(input.snapshot, cx) {
+        let observation = match analysis.advance_observed(input.snapshot, cx) {
             Ok(progress) => progress,
             Err(protocol::InferenceWorkFailure::Original(failure)) => return Err(failure),
             Err(protocol::InferenceWorkFailure::Driver(error)) => return Err(ended(error).into()),
             Err(protocol::InferenceWorkFailure::Field(error)) => return Err(fault("bim.analyse.inference", format!("the model could not be analysed: {error:?}")).into()),
         };
-        if progress.done {
+        let stage = match observation.phase {
+            AnalysisPhase::Session => "bim-analyse-session",
+            AnalysisPhase::RunAdmission => "bim-analyse-admit",
+            AnalysisPhase::Graph => "bim-analyse-graph",
+            AnalysisPhase::Finish => "bim-analyse-finish",
+        };
+        cx.set_stage(stage);
+        if observation.progress.done {
             self.complete = true;
             return Ok(ArtifactCommandWorkStep::Complete(Emit::default()));
         }
-        cx.set_stage("bim-analyse");
-        Ok(ArtifactCommandWorkStep::Progress { stage: "bim-analyse", preview: PREVIEW })
+        Ok(if observation.advanced { ArtifactCommandWorkStep::Progress { stage, preview: PREVIEW } } else { ArtifactCommandWorkStep::Pending { stage, preview: PREVIEW } })
     }
 }
 
 /// 🔎️ The synchronous path: the session settled at the document in one go.
-pub fn handle(_payload: &AnalyseModel, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, NoConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, NoConfigMutation>, Fault> {
+pub fn handle(_payload: &AnalyseModel, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
     semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::try_with_inference(ctx.gestures.as_ref(),doc.snapshot,|_|()).map_err(ended)?;
     Ok(Emit::default())
 }

@@ -1,0 +1,950 @@
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\217\267\357\270\217notice-labels/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\217\267\357\270\217notice-labels/\360\237\237\246\357\270\217.ts"
+index 6d57a69..28e3c03 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\217\267\357\270\217notice-labels/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\217\267\357\270\217notice-labels/\360\237\237\246\357\270\217.ts"
+@@ -149,6 +149,10 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
+   { code: "file-import.envelope", en: "This file is too large to open here, or it arrived damaged. Pick it again.", de: "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus." },
+   { code: "file-import.chunk", en: "One part of this file is too large to transfer. Pick the file again.", de: "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus." },
+   { code: "file-import.gap", en: "A part of this file arrived out of order. Pick the file again.", de: "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus." },
++  { code: "file-import.failed", en: "The file could not be imported.", de: "Die Datei konnte nicht importiert werden." },
++  { code: "file-import.refused", en: "The file was not imported: {detail}", de: "Die Datei wurde nicht importiert: {detail}" },
++  { code: "file-import.nothing", en: "The file holds nothing to import.", de: "Die Datei enthält nichts zum Importieren." },
++  { code: "file-import.arguments", en: "The import was asked for with input that is not valid.", de: "Der Import wurde mit ungültigen Angaben angefordert." },
+   { code: "clipboard.copy.failed", en: "The selection could not be copied or cut. Check the selection and try again.", de: "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut." },
+   { code: "clipboard.copy.empty-selection", en: "Nothing is selected to copy or cut. Select something first.", de: "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus." },
+   { code: "clipboard.paste.empty", en: "The clipboard holds nothing this app can paste. Copy something here first.", de: "Die Zwischenablage enthält nichts, das diese App einfügen kann. Kopiere zuerst etwas." },
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\223\234\357\270\217history/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\223\234\357\270\217history/\360\237\246\200\357\270\217.rs"
+index b846317..799c0a8 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\223\234\357\270\217history/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\223\234\357\270\217history/\360\237\246\200\357\270\217.rs"
+@@ -433,7 +433,7 @@ pub struct FaultNotice {
+ /// 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
+ /// `mutation.*`, design §20.12) and of the host's guest admission (`plugin.channel-mismatch`, `{guest}`/`{host}`) — a shell tells them with the fault's own severity, before the app's own table. Fixture
+ /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
+-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 119] = [
++pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 123] = [
+     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
+     ("app.command.invalid", "This action is not valid.", "Diese Aktion ist ungültig."),
+     ("app.command.invalid-args", "The action's input is not valid.", "Die Eingabe der Aktion ist ungültig."),
+@@ -548,6 +548,10 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 119] = [
+     ("file-import.chunk", "One part of this file is too large to transfer. Pick the file again.", "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."),
+     ("file-import.size", "This file is larger than this import takes.", "Diese Datei ist größer, als dieser Import annimmt."),
+     ("file-import.gap", "A part of this file arrived out of order. Pick the file again.", "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."),
++    ("file-import.failed", "The file could not be imported.", "Die Datei konnte nicht importiert werden."),
++    ("file-import.refused", "The file was not imported: {detail}", "Die Datei wurde nicht importiert: {detail}"),
++    ("file-import.nothing", "The file holds nothing to import.", "Die Datei enthält nichts zum Importieren."),
++    ("file-import.arguments", "The import was asked for with input that is not valid.", "Der Import wurde mit ungültigen Angaben angefordert."),
+     ("clipboard.copy.failed", "The selection could not be copied or cut. Check the selection and try again.", "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut."),
+     ("clipboard.copy.empty-selection", "Nothing is selected to copy or cut. Select something first.", "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus."),
+     ("clipboard.paste.empty", "The clipboard holds nothing this app can paste. Copy something here first.", "Die Zwischenablage enthält nichts, das diese App einfügen kann. Kopiere zuerst etwas."),
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\223\244\357\270\217return/\360\237\224\244\357\270\217json/\360\237\216\240\357\270\217kernel/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\223\244\357\270\217return/\360\237\224\244\357\270\217json/\360\237\216\240\357\270\217kernel/\360\237\246\200\357\270\217.rs"
+index 1252432..c47c80f 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\223\244\357\270\217return/\360\237\224\244\357\270\217json/\360\237\216\240\357\270\217kernel/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\223\244\357\270\217return/\360\237\224\244\357\270\217json/\360\237\216\240\357\270\217kernel/\360\237\246\200\357\270\217.rs"
+@@ -411,6 +411,7 @@ pub struct NaturalSourceWireAck {
+     pub phase: NaturalSourceWirePhase,
+     pub page_index: Option<u32>,
+     pub result: NaturalSourceWireResult,
++    pub notice: Option<Vec<u8>>,
+ }
+ }
+ semio_framework_value::native_json_codec!{
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\247\253\357\270\217framework-notices/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\247\253\357\270\217framework-notices/\360\237\224\243\357\270\217.json"
+index cad42f2..31bf6f4 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\247\253\357\270\217framework-notices/\360\237\224\243\357\270\217.json"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\216\240\357\270\217kernel/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\247\253\357\270\217framework-notices/\360\237\224\243\357\270\217.json"
+@@ -566,6 +566,26 @@
+       "en": "A part of this file arrived out of order. Pick the file again.",
+       "de": "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."
+     },
++    {
++      "code": "file-import.failed",
++      "en": "The file could not be imported.",
++      "de": "Die Datei konnte nicht importiert werden."
++    },
++    {
++      "code": "file-import.refused",
++      "en": "The file was not imported: {detail}",
++      "de": "Die Datei wurde nicht importiert: {detail}"
++    },
++    {
++      "code": "file-import.nothing",
++      "en": "The file holds nothing to import.",
++      "de": "Die Datei enthält nichts zum Importieren."
++    },
++    {
++      "code": "file-import.arguments",
++      "en": "The import was asked for with input that is not valid.",
++      "de": "Der Import wurde mit ungültigen Angaben angefordert."
++    },
+     {
+       "code": "clipboard.copy.failed",
+       "en": "The selection could not be copied or cut. Check the selection and try again.",
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\223\241\357\270\217replication/\360\237\223\241\357\270\217wire/\360\237\216\256\357\270\217command/\360\237\223\245\357\270\217ingress/\360\237\223\245\357\270\217natural-source.rs" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\223\241\357\270\217replication/\360\237\223\241\357\270\217wire/\360\237\216\256\357\270\217command/\360\237\223\245\357\270\217ingress/\360\237\223\245\357\270\217natural-source.rs"
+index a6bdbbc..0aac9f4 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\223\241\357\270\217replication/\360\237\223\241\357\270\217wire/\360\237\216\256\357\270\217command/\360\237\223\245\357\270\217ingress/\360\237\223\245\357\270\217natural-source.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\223\241\357\270\217replication/\360\237\223\241\357\270\217wire/\360\237\216\256\357\270\217command/\360\237\223\245\357\270\217ingress/\360\237\223\245\357\270\217natural-source.rs"
+@@ -92,6 +92,7 @@ pub struct NaturalSourceWireAck {
+     pub phase: NaturalSourceWirePhase,
+     pub page_index: Option<u32>,
+     pub result: NaturalSourceWireResult,
++    pub notice: Option<Vec<u8>>,
+ }
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize,
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\342\232\233\357\270\217reactor/\360\237\217\203\357\270\217runtime/\360\237\247\260\357\270\217ops/\360\237\216\236\357\270\217raw-media/\360\237\223\245\357\270\217natural-source.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\342\232\233\357\270\217reactor/\360\237\217\203\357\270\217runtime/\360\237\247\260\357\270\217ops/\360\237\216\236\357\270\217raw-media/\360\237\223\245\357\270\217natural-source.rs"
+index 2d7bca2..f4cd155 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\342\232\233\357\270\217reactor/\360\237\217\203\357\270\217runtime/\360\237\247\260\357\270\217ops/\360\237\216\236\357\270\217raw-media/\360\237\223\245\357\270\217natural-source.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\342\232\233\357\270\217reactor/\360\237\217\203\357\270\217runtime/\360\237\247\260\357\270\217ops/\360\237\216\236\357\270\217raw-media/\360\237\223\245\357\270\217natural-source.rs"
+@@ -43,13 +43,17 @@ pub(super) fn drive<PA: PluginApp>(
+         let seq = source.sequence();
+         let cancel = source.cancellation_pending();
+         let complete = source.completion_pending();
+-        funded_ack(Some(loan), 0, cx, |cx| {
++        let attached = source.notice_length();
++        funded_ack(Some(loan), 0, attached, cx, |cx| {
+             if cancel || complete {
+                 if complete && !app.natural_source_format_closed() { return Ok(None); }
+                 let source = slot.natural_source.as_mut().expect("selected natural source");
+                 if cancel && !source.retire(app.natural_source_format_closed(), cx)? { return Ok(None); }
+-                Ok(source.terminal_receipt(cx)?.map(|result| fields(u64::from(instance), seq, loan.extent,
+-                    if cancel { Phase::Cancel } else { Phase::Complete }, None, result)))
++                Ok(source.terminal_receipt(cx)?.map(|result| {
++                    let mut receipt = fields(u64::from(instance), seq, loan.extent, if cancel { Phase::Cancel } else { Phase::Complete }, None, result);
++                    receipt.notice = if cancel { None } else { source.notice() };
++                    receipt
++                }))
+             } else {
+                 let page = slot.poll_natural_source_page(key, app.accepts_natural_pages(), cx)?;
+                 Ok(page.map(|index| fields(u64::from(instance), seq, loan.extent, Phase::Page, Some(index), NaturalSourceStatus::Accepted)))
+@@ -72,7 +76,7 @@ fn receive_pages<PA: PluginApp>(
+             return funded_fault(&cursor, b"plugin.natural-source-unissued", cx);
+         };
+         let fresh = app.accepts_natural_pages();
+-        funded_ack(Some(loan), 0, cx, |cx| {
++        funded_ack(Some(loan), 0, 0, cx, |cx| {
+             let mut accepted = None;
+             let mut stopped = None;
+             for (header, bytes) in staged {
+@@ -143,10 +147,10 @@ fn drive_control<PA: PluginApp>(
+                         None => app.natural_source_capability(),
+                     };
+                     let Some(shape) = shape else {
+-                        return funded_ack(None, release, cx, |_| Ok(Some(fields(owner, offer.seq, offer.extent, Phase::Prepare, None, NaturalSourceStatus::Refused))));
++                        return funded_ack(None, release, 0, cx, |_| Ok(Some(fields(owner, offer.seq, offer.extent, Phase::Prepare, None, NaturalSourceStatus::Refused))));
+                     };
+                     let reserve = NaturalSourceLoan { operation: NaturalSourceOperation { operation: 1, generation: key.lifetime.guest_lifetime, instance }, declaration: shape.0, extent: offer.extent };
+-                    funded_ack(Some(reserve), release, cx, |cx| {
++                    funded_ack(Some(reserve), release, 0, cx, |cx| {
+                         let (result, loan) = match offer.action {
+                             Some(_) => slot.prepare_file_action(key, offer.seq, request, shape.0, shape.1, cx)?,
+                             None => slot.prepare_natural_source(key, offer.seq, request, cx)?,
+@@ -159,7 +163,7 @@ fn drive_control<PA: PluginApp>(
+                         Ok(Some(receipt))
+                     })
+                 })?.flatten(),
+-                None => funded_ack(None, release, cx, |_| Ok(Some(fields(owner, offer.seq, offer.extent, Phase::Prepare, None, NaturalSourceStatus::Stale))))?,
++                None => funded_ack(None, release, 0, cx, |_| Ok(Some(fields(owner, offer.seq, offer.extent, Phase::Prepare, None, NaturalSourceStatus::Stale))))?,
+             };
+             if result.is_some() { input.take(); }
+             Ok(result)
+@@ -176,13 +180,18 @@ fn drive_control<PA: PluginApp>(
+             let live = runtime.live_instance_key(instance).ok().filter(|_| !closing.contains(&instance));
+             let result = if let (Some(key), Some(offer)) = (live, offer) {
+                 with_slot(runtime, instance, cx, |slot, app, cx| {
+-                    funded_ack(None, 0, cx, |cx| {
++                    let attached = slot.natural_source.as_ref().map_or(0, |source| source.notice_length());
++                    funded_ack(None, 0, attached, cx, |cx| {
+                         let result = slot.control_natural_source(key, app.accepts_natural_pages(), app.natural_source_format_closed(), control, offer, cx)?;
+-                        Ok(emit(result))
++                        let mut receipt = emit(result);
++                        if phase == Phase::Complete && matches!(result, NaturalSourceStatus::Accepted | NaturalSourceStatus::Refused) {
++                            if let Some(receipt) = receipt.as_mut() { receipt.notice = slot.natural_source.as_ref().and_then(|source| source.notice()); }
++                        }
++                        Ok(receipt)
+                     })
+                 })?.flatten()
+             } else {
+-                funded_ack(None, 0, cx, |_| Ok(emit(NaturalSourceStatus::Stale)))?
++                funded_ack(None, 0, 0, cx, |_| Ok(emit(NaturalSourceStatus::Stale)))?
+             };
+             if let Some(CommandIngressStatus::NaturalSourceAck(mut ack)) = result {
+                 let Event::NaturalSourceControl(event) = input.take().expect("paid natural source control receipt") else { unreachable!() };
+@@ -213,10 +222,10 @@ fn funded_fault(
+ }
+ 
+ fn funded_ack(
+-    reserve: Option<NaturalSourceLoan<'static>>, released_bytes: usize, cx: &mut StepContext<'_>,
++    reserve: Option<NaturalSourceLoan<'static>>, released_bytes: usize, attached: usize, cx: &mut StepContext<'_>,
+     step: impl FnOnce(&mut StepContext<'_>) -> Result<Option<NaturalSourceWireAck>, OriginalTurnFailure>,
+ ) -> Result<Option<CommandIngressStatus>, OriginalTurnFailure> {
+-    let strings = reserve.map_or(0, loan_bytes);
++    let strings = reserve.map_or(0, loan_bytes) + attached;
+     let progress = RetainedCloneProgress {
+         copied_items: 1, copied_bytes: size_of::<Option<Event>>() + size_of::<NaturalSourceWireAck>() + strings,
+         retained_capacity_bytes: strings, released_bytes,
+@@ -242,7 +251,8 @@ fn funded_ack(
+         ack.loan = reserve.map(wire_loan).transpose()?;
+     }
+     cx.consume_retained(RetainedCloneProgress {
+-        retained_capacity_bytes: ack.loan.as_ref().map_or(0, |loan| loan.operation_id.capacity() + loan.generation.capacity() + declaration_capacity(&loan.declaration)),
++        retained_capacity_bytes: ack.loan.as_ref().map_or(0, |loan| loan.operation_id.capacity() + loan.generation.capacity() + declaration_capacity(&loan.declaration))
++            + ack.notice.as_ref().map_or(0, Vec::capacity),
+         ..progress
+     })?;
+     cx.consume_fuel(1);
+@@ -257,7 +267,7 @@ fn fields(owner: u64, seq: u64, extent: u32, phase: Phase, page_index: Option<u3
+         NaturalSourceStatus::Stale => WireResult::Stale,
+         NaturalSourceStatus::Refused => WireResult::Refused,
+     };
+-    NaturalSourceWireAck { loan: None, owner, seq, kind: NATURAL_SOURCE_COMMAND_KIND, extent, phase, page_index, result }
++    NaturalSourceWireAck { loan: None, owner, seq, kind: NATURAL_SOURCE_COMMAND_KIND, extent, phase, page_index, result, notice: None }
+ }
+ 
+ fn declaration(value: &NaturalSourceWireDeclaration) -> NaturalSourceDeclaration<'_> {
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\342\232\233\357\270\217reactor/\360\237\247\254\357\270\217wit-bridge/\360\237\252\242\357\270\217bridge/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\342\232\233\357\270\217reactor/\360\237\247\254\357\270\217wit-bridge/\360\237\252\242\357\270\217bridge/\360\237\246\200\357\270\217.rs"
+index 0d6e970..a4c53bc 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\342\232\233\357\270\217reactor/\360\237\247\254\357\270\217wit-bridge/\360\237\252\242\357\270\217bridge/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\342\232\233\357\270\217reactor/\360\237\247\254\357\270\217wit-bridge/\360\237\252\242\357\270\217bridge/\360\237\246\200\357\270\217.rs"
+@@ -261,7 +261,7 @@ fn kernel_command_ingress_to_wit(status: semio_framework::kernel::CommandIngress
+         semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(_) | semio_framework::kernel::CommandIngressStatus::MountedDownloadAck(_) | semio_framework::kernel::CommandIngressStatus::WindowSelectionAck(_) => unreachable!(),
+         semio_framework::kernel::CommandIngressStatus::NaturalSourceAck(ack) => return wit::CommandIngressStatus {
+             kind: 0, cursor: idle_command_cursor_to_wit(), fault: Vec::new(), original_media_ack: None, window_selection_ack:None, mounted_download_ack:None,
+-            natural_source_ack: Some(wit::NaturalSourceAck { loan: ack.loan.map(|loan| wit_events::NaturalSourceLoan { operation_id: loan.operation_id, generation: loan.generation, instance_id: loan.instance_id, declaration: wit_events::NaturalSourceDeclaration { format_kind: loan.declaration.format_kind, extension: loan.declaration.extension, media_type: loan.declaration.media_type, binary: loan.declaration.binary }, extent: loan.extent }), owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent, phase: match ack.phase { semio_framework::kernel::NaturalSourceWirePhase::Prepare => wit::NaturalSourcePhase::Prepare, semio_framework::kernel::NaturalSourceWirePhase::Begin => wit::NaturalSourcePhase::Begin, semio_framework::kernel::NaturalSourceWirePhase::Page => wit::NaturalSourcePhase::Page, semio_framework::kernel::NaturalSourceWirePhase::Complete => wit::NaturalSourcePhase::Complete, semio_framework::kernel::NaturalSourceWirePhase::Cancel => wit::NaturalSourcePhase::Cancel }, page_index: ack.page_index, result: match ack.result { semio_framework::kernel::NaturalSourceWireResult::Retry => wit::NaturalSourceResult::Retry, semio_framework::kernel::NaturalSourceWireResult::Pending => wit::NaturalSourceResult::Pending, semio_framework::kernel::NaturalSourceWireResult::Accepted => wit::NaturalSourceResult::Accepted, semio_framework::kernel::NaturalSourceWireResult::Stale => wit::NaturalSourceResult::Stale, semio_framework::kernel::NaturalSourceWireResult::Refused => wit::NaturalSourceResult::Refused } }),
++            natural_source_ack: Some(wit::NaturalSourceAck { notice: ack.notice, loan: ack.loan.map(|loan| wit_events::NaturalSourceLoan { operation_id: loan.operation_id, generation: loan.generation, instance_id: loan.instance_id, declaration: wit_events::NaturalSourceDeclaration { format_kind: loan.declaration.format_kind, extension: loan.declaration.extension, media_type: loan.declaration.media_type, binary: loan.declaration.binary }, extent: loan.extent }), owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent, phase: match ack.phase { semio_framework::kernel::NaturalSourceWirePhase::Prepare => wit::NaturalSourcePhase::Prepare, semio_framework::kernel::NaturalSourceWirePhase::Begin => wit::NaturalSourcePhase::Begin, semio_framework::kernel::NaturalSourceWirePhase::Page => wit::NaturalSourcePhase::Page, semio_framework::kernel::NaturalSourceWirePhase::Complete => wit::NaturalSourcePhase::Complete, semio_framework::kernel::NaturalSourceWirePhase::Cancel => wit::NaturalSourcePhase::Cancel }, page_index: ack.page_index, result: match ack.result { semio_framework::kernel::NaturalSourceWireResult::Retry => wit::NaturalSourceResult::Retry, semio_framework::kernel::NaturalSourceWireResult::Pending => wit::NaturalSourceResult::Pending, semio_framework::kernel::NaturalSourceWireResult::Accepted => wit::NaturalSourceResult::Accepted, semio_framework::kernel::NaturalSourceWireResult::Stale => wit::NaturalSourceResult::Stale, semio_framework::kernel::NaturalSourceWireResult::Refused => wit::NaturalSourceResult::Refused } }),
+         },
+         semio_framework::kernel::CommandIngressStatus::Idle => (0, idle_command_cursor_to_wit(), Vec::new()),
+         semio_framework::kernel::CommandIngressStatus::PageAccepted(cursor) => (1, kernel_command_cursor_to_wit(&cursor), Vec::new()),
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\216\236\357\270\217media/\360\237\223\245\357\270\217original-media/\360\237\223\245\357\270\217natural-source.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\216\236\357\270\217media/\360\237\223\245\357\270\217original-media/\360\237\223\245\357\270\217natural-source.rs"
+index e481a3d..7b882d7 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\216\236\357\270\217media/\360\237\223\245\357\270\217original-media/\360\237\223\245\357\270\217natural-source.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\216\236\357\270\217media/\360\237\223\245\357\270\217original-media/\360\237\223\245\357\270\217natural-source.rs"
+@@ -13,7 +13,8 @@ use super::{
+ use semio_framework_job::{OriginalSourceBinding, OriginalTurnFailure, StepContext, close_original_effect_step};
+ use semio_framework_replication_command_ingress::CommandPageCursor;
+ use semio_framework_value::{
+-    RetainedCloneProgress, paged::PagedBytes, retirement::controlled::ControlledRetirement,
++    RetainedCloneProgress, paged::PagedBytes,
++    retirement::{RetireOwned, arc_custody::ArcLeaseRetirement, controlled::ControlledRetirement},
+ };
+ 
+ pub use super::natural_source_gate::NaturalSourceStatus;
+@@ -23,6 +24,34 @@ pub use source_reader::{NaturalPagedRead, NATURAL_READ_CHUNK};
+ pub use blob_ingest::{NaturalBlobAction, NaturalBlobIngest, NaturalBlobReceipt, NaturalBlobSink};
+ #[cfg(test)]#[path="natural-source-test.rs"]mod tests;
+ 
++/// 🧾️ The one encoded notice of a natural-file operation: the job that states it and the receipt that carries it share it.
++#[derive(Clone, Default)]
++pub struct NaturalFileNoticeSlot(std::sync::Arc<std::sync::Mutex<Option<NaturalFileReason>>>);
++
++impl NaturalFileNoticeSlot {
++    /// 🔒️ The reason held, unless a holder of the lock panicked.
++    pub fn held(&self) -> Option<std::sync::MutexGuard<'_, Option<NaturalFileReason>>> {
++        self.0.lock().ok()
++    }
++}
++
++impl RetireOwned for NaturalFileNoticeSlot {
++    type RetirementCursor = ArcLeaseRetirement<std::sync::Mutex<Option<NaturalFileReason>>>;
++    fn retirement_seed(self) -> Self::RetirementCursor {
++        ArcLeaseRetirement::lease(self.0)
++    }
++    fn controlled_retirement_supported() -> bool {
++        <std::sync::Mutex<Option<NaturalFileReason>> as RetireOwned>::controlled_retirement_supported()
++    }
++}
++
++/// 🧾️ A packed notice and whether it says why nothing was published.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct NaturalFileReason {
++    pub refusal: bool,
++    pub bytes: Vec<u8>,
++}
++
+ pub struct NaturalSourceGuest<const N: usize> {
+     grant: OriginalSourceBinding,
+     issued: PreparedNaturalSource<'static>,
+@@ -33,6 +62,7 @@ pub struct NaturalSourceGuest<const N: usize> {
+     pending: Option<SourcePage>,
+     next: u32,
+     terminal_receipt_sent: bool,
++    notice: Option<NaturalFileNoticeSlot>,
+ }
+ 
+ /// 📄️ One staged page until its bytes are in the paged source.
+@@ -73,6 +103,7 @@ impl<const N: usize> NaturalSourceGuest<N> {
+             *slot = Some(Self {
+                 grant, issued, seq, stage: Stage::Prepared, command: None, source: None, pending: None, next: 0,
+                 terminal_receipt_sent: false,
++                notice: None,
+             });
+             Ok((Accepted, moved(demand)))
+         })?.unwrap_or(Retry))
+@@ -99,6 +130,20 @@ impl<const N: usize> NaturalSourceGuest<N> {
+     }
+ 
+     /// 📬 Emits one terminal receipt from the exact Original Source after retirement or format settlement.
++    /// 🧾️ The slot the operation of this source states its notice in.
++    pub fn notice_slot(&mut self) -> NaturalFileNoticeSlot {
++        self.notice.get_or_insert_with(Default::default).clone()
++    }
++
++    /// 🧾️ The packed notice the terminal receipt carries.
++    pub fn notice(&self) -> Option<Vec<u8>> {
++        self.notice.as_ref()?.held()?.as_ref().map(|reason| reason.bytes.clone())
++    }
++
++    pub fn notice_length(&self) -> usize {
++        self.notice.as_ref().and_then(|slot| slot.held()?.as_ref().map(|reason| reason.bytes.len())).unwrap_or(0)
++    }
++
+     pub fn terminal_receipt(&mut self, cx: &mut StepContext<'_>) -> Result<Option<NaturalSourceStatus>, OriginalTurnFailure> {
+         validate_source(self.grant, cx)?;
+         if self.terminal_receipt_sent { return Ok(None); }
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\221\267\357\270\217job/\360\237\247\265\357\270\217reserved-tool-job/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\221\267\357\270\217job/\360\237\247\265\357\270\217reserved-tool-job/\360\237\246\200\357\270\217.rs"
+index 15dd3b6..6a578e5 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\221\267\357\270\217job/\360\237\247\265\357\270\217reserved-tool-job/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\221\267\357\270\217job/\360\237\247\265\357\270\217reserved-tool-job/\360\237\246\200\357\270\217.rs"
+@@ -95,7 +95,7 @@ pub enum ArtifactReservedToolInput {
+     Action { args: Option<DslValue>, interaction: store::os_store::snapshot_read::SnapshotRead<protocol::InteractionState> },
+     Media { port: String, media: Media },
+     OriginalPicker { input: Box<semio_plugin_decl_media::original_media::RawMediaInput> },
+-    NaturalPaged { port: String, source: semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource, args: Option<Vec<u8>> },
++    NaturalPaged { port: String, source: semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource, args: Option<Vec<u8>>, notice: semio_plugin_decl_media::original_media::natural_source::NaturalFileNoticeSlot },
+ }
+ 
+ /// 🧊️ Immutable app state plus an owned reserved-route input. Implementations only construct a
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\223\245\357\270\217natural-file/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\223\245\357\270\217natural-file/\360\237\246\200\357\270\217.rs"
+index fe76a04..fa409a8 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\223\245\357\270\217natural-file/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\223\245\357\270\217natural-file/\360\237\246\200\357\270\217.rs"
+@@ -10,6 +10,7 @@ use semio_framework::FaultOrigin;
+ use semio_framework::Media;
+ use semio_framework::MediaError;
+ use semio_framework::MediaPayload;
++use semio_framework::Severity;
+ use semio_framework_value::RetirementDemand;
+ use semio_framework_value::ValueError;
+ use semio_framework_value::retained_clone::RetainedCloneGrant;
+@@ -18,8 +19,8 @@ use semio_framework_value::retained_clone::RetainedCloneStep;
+ use semio_plugin_decl_app::NaturalFileDecodeCursor;
+ use semio_plugin_decl_app::NaturalFileDecodeOwner;
+ use semio_framework_value::retained_clone::retained_clone_grant_admits;
+-use semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource;
+-use semio_plugin_decl_app::{NaturalFileDecodeFailure, NaturalFileDecodeProgress};
++use semio_plugin_decl_media::original_media::natural_source::{NaturalFileNoticeSlot, NaturalFilePagedSource};
++use semio_plugin_decl_app::{NaturalFileDecodeFailure, NaturalFileDecodeProgress, NaturalFileNotice};
+ use semio_plugin_decl_app::NaturalFileDecodeStep;
+ use semio_plugin_decl_app::document_reference_load_emit;
+ use semio_plugin_decl_app::natural_file_input_bytes;
+@@ -145,6 +146,7 @@ pub(crate) struct NaturalFileImportJob<E: ArtifactEditor> {
+     completed: bool,
+     state: [u8; 17],
+     fault: semio_plugin_decl_app::tool_contract::BoundedFaultText,
++    notice: Option<NaturalFileNoticeSlot>,
+     pending: Option<semio_plugin_decl_app::tool_contract::ReservedOutcomeKind>,
+     outcomes: semio_plugin_decl_app::tool_contract::ReservedJobOutcomes,
+     pub closing: bool,
+@@ -194,6 +196,7 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
+             completed: false,
+             state: [0; 17],
+             fault: semio_plugin_decl_app::tool_contract::BoundedFaultText::new(),
++            notice: None,
+             pending: None,
+             outcomes: semio_plugin_decl_app::tool_contract::ReservedJobOutcomes::new(),
+             closing: false,
+@@ -201,10 +204,30 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
+     }
+ 
+     fn fail(&mut self, detail: &str) {
++        self.refuse(detail, NaturalFileNotice::of(detail));
++    }
++
++    fn refuse(&mut self, detail: &str, mut notice: NaturalFileNotice) {
++        notice.severity = notice.severity.max(Severity::Error);
++        self.state_notice(&notice);
+         self.fault.set(detail);
+         self.pending = Some(semio_plugin_decl_app::tool_contract::ReservedOutcomeKind::Fault);
+     }
+ 
++    fn state_notice(&self, notice: &NaturalFileNotice) {
++        if let Some(slot) = self.notice.as_ref() {
++            notice.state(slot);
++        }
++    }
++
++    fn take_decoder_notice(&mut self) -> Option<NaturalFileNotice> {
++        match (self.action_decoder.as_mut(), self.decoder.as_mut()) {
++            (Some(NaturalFileDecodeOwner::Controlled(cursor)), _) => cursor.take_notice(),
++            (None, Some(NaturalFileDecodeOwner::Controlled(cursor))) => cursor.take_notice(),
++            _ => None,
++        }
++    }
++
+     fn checkpoint(&mut self) {
+         self.state[0] = self.stage as u8;
+         self.state[1..9].copy_from_slice(&(self.byte_cursor as u64).to_le_bytes());
+@@ -408,13 +431,17 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
+                             }
+                         }
+                         Ok(NaturalFileDecodeStep::Complete { snapshot: Decoded::Mutations(mutations), progress }) => {
++                            let notice = self.take_decoder_notice();
+                             if mutations.is_empty() {
+-                                self.fail("the file holds nothing this action can import");
++                                self.refuse("the file holds nothing this action can import", notice.clone().unwrap_or_else(|| NaturalFileNotice::new("file-import.nothing", Severity::Error)));
+                             }
+                             self.emit = Some(Ok(Emit { artifact_mutations: mutations, ui_scope: UiDirtyScope::Full, ..Default::default() }));
+                             if self.pending.is_none() {
+                                 match self.admit_controlled_progress(progress, true, cx) {
+                                     Ok(()) => {
++                                        if let Some(notice) = notice.as_ref() {
++                                            self.state_notice(notice);
++                                        }
+                                         self.stage = NaturalFileImportStage::Publish;
+                                         self.checkpoint();
+                                     }
+@@ -424,15 +451,22 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
+                         }
+                         Ok(NaturalFileDecodeStep::Complete { snapshot: Decoded::Snapshot(snapshot), progress }) => {
+                             self.pending_snapshot = Some(snapshot);
++                            let notice = self.take_decoder_notice();
+                             match self.admit_controlled_progress(progress, true, cx) {
+                                 Ok(()) => {
++                                    if let Some(notice) = notice.as_ref() {
++                                        self.state_notice(notice);
++                                    }
+                                     self.stage = NaturalFileImportStage::Encode;
+                                     self.checkpoint();
+                                 }
+                                 Err(error) => self.fail(&error.message),
+                             }
+                         }
+-                        Err(NaturalFileDecodeFailure::Format(error)) => self.fail(&error.to_string()),
++                        Err(NaturalFileDecodeFailure::Format(error)) => {
++                            let notice = self.take_decoder_notice().unwrap_or_else(|| NaturalFileNotice::refusal(&error));
++                            self.refuse(&error.to_string(), notice);
++                        }
+                         Err(NaturalFileDecodeFailure::Original(failure)) => return Err(failure),
+                     }
+                     return Ok(None);
+@@ -452,7 +486,7 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
+                     }
+                     Err(error) => {
+                         cx.consume_fuel(units as u64);
+-                        self.fail(&error.to_string());
++                        self.refuse(&error.to_string(), NaturalFileNotice::refusal(&error));
+                         return Ok(None);
+                     }
+                 }
+@@ -571,7 +605,7 @@ impl<E:ArtifactEditor> NaturalFileImportWork<E>{
+                         || input.len() > request.contract.max_raw_wire_bytes { return Err(invalid().into()); }
+                     input.len()
+                 }
+-                Some(ArtifactReservedToolInput::NaturalPaged { port, source, args }) => {
++                Some(ArtifactReservedToolInput::NaturalPaged { port, source, args, .. }) => {
+                     let length = source.original().ok_or_else(invalid)?.len();
+                     if !semio_plugin_decl_app::tool_contract::admits_paged_natural_request(
+                         &request.tool_id, &request.payload_schema_id, request.contract, request.raw_wire.len(),
+@@ -589,13 +623,13 @@ impl<E:ArtifactEditor> NaturalFileImportWork<E>{
+             };
+             cx.consume_retained(progress)?;
+             cx.consume_fuel(1);
+-            let (port, media, pending_bytes, pending_paged, action_args) = match request.input.take().expect("verified natural source") {
++            let (port, media, pending_bytes, pending_paged, action_args, notice) = match request.input.take().expect("verified natural source") {
+                 ArtifactReservedToolInput::Media { port, mut media } => {
+                     let MediaPayload::Intrinsic { value: DslValue::Bytes(source), .. } = &mut media.payload else { unreachable!() };
+                     let bytes = std::mem::take(source);
+-                    (port, Some(media), Some(bytes), None, None)
++                    (port, Some(media), Some(bytes), None, None, None)
+                 }
+-                ArtifactReservedToolInput::NaturalPaged { port, source, args } => (port, None, None, Some(source), args),
++                ArtifactReservedToolInput::NaturalPaged { port, source, args, notice } => (port, None, None, Some(source), args, Some(notice)),
+                 _ => unreachable!("verified natural source purpose"),
+             };
+             self.job = Some(NaturalFileImportJob {
+@@ -604,7 +638,7 @@ impl<E:ArtifactEditor> NaturalFileImportWork<E>{
+                 pending_genesis: None, publication_work: 0, pending_bytes, pending_paged,
+                 pending_media_value: None, pending_media_text: None, pending_port: None, contract: semio_plugin_decl_app::tool_contract::natural_decode_contract(request.contract),
+                 byte_cursor: 0, byte_length, decode_progress: Default::default(), stage: NaturalFileImportStage::Decode,
+-                completed: false, state: [0;17], fault: semio_plugin_decl_app::tool_contract::BoundedFaultText::new(),
++                completed: false, state: [0;17], fault: semio_plugin_decl_app::tool_contract::BoundedFaultText::new(), notice,
+                 pending: None, outcomes: semio_plugin_decl_app::tool_contract::ReservedJobOutcomes::new(), closing: false,
+             });
+             return Ok(None);
+@@ -612,18 +646,19 @@ impl<E:ArtifactEditor> NaturalFileImportWork<E>{
+         let job = self.job.as_mut().unwrap();
+         if job.action_args.is_some() {
+             let args = match job.action_args.as_deref() {
+-                Some(bytes) if !bytes.is_empty() => store::pack_rt::decode_wire_value(bytes).map(Some).map_err(|error| format!("{error:?}")),
++                Some(bytes) if !bytes.is_empty() => store::pack_rt::decode_wire_value(bytes).map(Some)
++                    .map_err(|error| (format!("{error:?}"), NaturalFileNotice::new("file-import.arguments", Severity::Error))),
+                 _ => Ok(None),
+             };
+-            match args.and_then(|args| E::file_action_stream(&job.port, args.as_ref(), &request.snapshot).map_err(|error| error.to_string())) {
++            match args.and_then(|args| E::file_action_stream(&job.port, args.as_ref(), &request.snapshot).map_err(|error| (error.to_string(), NaturalFileNotice::refusal(&error)))) {
+                 Ok(stream) => {
+                     if semio_plugin_decl_app::admit_streamed_natural_decode(&mut job.pending_bytes, &mut job.pending_paged, job.contract, move || stream, &mut job.action_decoder, cx)? {
+                         job.action_args = None;
+                     }
+                 }
+-                Err(reason) => {
++                Err((detail, notice)) => {
+                     job.action_args = None;
+-                    job.fail(&reason);
++                    job.refuse(&detail, notice);
+                 }
+             }
+             return Ok(None);
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\247\251\357\270\217app/\360\237\227\202\357\270\217natural-file-and-media-artifacts/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\247\251\357\270\217app/\360\237\227\202\357\270\217natural-file-and-media-artifacts/\360\237\246\200\357\270\217.rs"
+index fd35645..7a5433f 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\247\251\357\270\217app/\360\237\227\202\357\270\217natural-file-and-media-artifacts/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\223\234\357\270\217declaration/\360\237\247\251\357\270\217app/\360\237\227\202\357\270\217natural-file-and-media-artifacts/\360\237\246\200\357\270\217.rs"
+@@ -5,14 +5,14 @@ extern crate semio_os_kernel as store;
+ 
+ use pack::snapshot::ArtifactPack;
+ use semio_framework::kernel::{Effect, UiDirtyScope};
+-use semio_framework::{ActionArgDef, AppDefinition, CommandDefinition, ArgPresentation, Fault, FaultCode, FaultOrigin, Media, MediaError, MediaPayload, MediaType, MediaWireFormat};
++use semio_framework::{ActionArgDef, AppDefinition, CommandDefinition, ArgPresentation, Severity, Fault, FaultCode, FaultOrigin, Media, MediaError, MediaPayload, MediaType, MediaWireFormat};
+ use semio_framework_value::retained_clone::RetainedCloneProgress;
+ use semio_framework_value::{DslValue, RetirementDemand, ValueError};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ use semio_plugin_decl_emission::Emit;
+ use semio_plugin_decl_media::media_intrinsic::media_projection_error;
+ use semio_plugin_decl_media::media_operation_refusal;
+-use semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource;
++use semio_plugin_decl_media::original_media::natural_source::{NaturalFileNoticeSlot, NaturalFilePagedSource, NaturalFileReason};
+ use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
+ use semio_ui_locale::LocalizedLabel;
+ use std::mem::size_of;
+@@ -76,6 +76,9 @@ pub trait NaturalFileDecodeCursor<T>: Send {
+     fn retirement_demands(&self, body:usize) -> Result<RetirementDemand,ValueError>;
+     fn terminal_is_empty(&self) -> bool;
+ 
++    /// 🧾️ The notice of the finished or refused decode, handed out once.
++    fn take_notice(&mut self) -> Option<NaturalFileNotice> { None }
++
+     /// 🧾️ Quotes resident decode control that must retire on its original Source before physical cleanup.
+     fn original_close_demand(&self) -> Option<RetirementDemand> { None }
+ 
+@@ -238,10 +241,94 @@ impl FileActionSpec {
+     }
+ }
+ 
++/// 🧾️ One bounded notice about a picked file: a fault-notice code, its severity and the values of the notice's `{name}` placeholders. The shell words it from the framework's notices and the app's `fault_notices`.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct NaturalFileNotice {
++    pub code: String,
++    pub severity: Severity,
++    pub params: Vec<(String, String)>,
++}
++
++impl NaturalFileNotice {
++    pub const MAXIMUM_CODE_BYTES: usize = 96;
++    pub const MAXIMUM_PARAMS: usize = 8;
++    pub const MAXIMUM_NAME_BYTES: usize = 32;
++    pub const MAXIMUM_VALUE_BYTES: usize = 256;
++
++    pub fn new(code: &str, severity: Severity) -> Self {
++        Self { code: bounded(code, Self::MAXIMUM_CODE_BYTES), severity, params: Vec::new() }
++    }
++
++    /// ➕️ Fills one placeholder; values beyond the bounds are cut at a character.
++    pub fn with(mut self, name: &str, value: &str) -> Self {
++        if self.params.len() < Self::MAXIMUM_PARAMS {
++            self.params.push((bounded(name, Self::MAXIMUM_NAME_BYTES), bounded(value, Self::MAXIMUM_VALUE_BYTES)));
++        }
++        self
++    }
++
++    /// 🚫️ The refusal of `detail`: a detail that is a notice code itself passes through unchanged, any other one is quoted.
++    pub fn of(detail: &str) -> Self {
++        let code = detail.len() <= Self::MAXIMUM_CODE_BYTES
++            && detail.starts_with(|first: char| first.is_ascii_lowercase())
++            && detail.contains(['.', '-'])
++            && detail.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'));
++        if code { Self::new(detail, Severity::Error) } else { Self::new("file-import.refused", Severity::Error).with("detail", detail) }
++    }
++
++    /// 🚫️ The refusal a decoder's or a reader's error states.
++    pub fn refusal(error: &MediaError) -> Self {
++        match error {
++            MediaError::Payload(_, message) => Self::of(message),
++            error => Self::of(&error.to_string()),
++        }
++    }
++
++    pub fn is_refusal(&self) -> bool {
++        self.severity >= Severity::Error
++    }
++
++    /// 📦️ The wire form: a packed `{ code, severity, params }` object.
++    pub fn encode(&self) -> Vec<u8> {
++        let params = self.params.iter().map(|(name, value)| (name.clone(), DslValue::String(value.clone()))).collect::<Vec<_>>();
++        store::pack_rt::encode_wire_value(&DslValue::object([
++            ("code".to_string(), DslValue::String(self.code.clone())),
++            ("severity".to_string(), semio_framework_value::ToValue::to_value(&self.severity)),
++            ("params".to_string(), DslValue::object(params)),
++        ]))
++    }
++
++    /// 📮️ States this notice as the one of its operation.
++    pub fn state(&self, slot: &NaturalFileNoticeSlot) {
++        if let Some(mut held) = slot.held() {
++            *held = Some(NaturalFileReason { refusal: self.is_refusal(), bytes: self.encode() });
++        }
++    }
++}
++
++fn bounded(text: &str, maximum: usize) -> String {
++    let mut length = text.len().min(maximum);
++    while !text.is_char_boundary(length) {
++        length -= 1;
++    }
++    text[..length].to_string()
++}
++
++/// ⚖️ Keeps the receipt truthful: an operation that published nothing states a refusal, so a success notice or none becomes the general one.
++pub fn settle_natural_file_notice(slot: &NaturalFileNoticeSlot, published: bool) {
++    if !published && slot.held().is_some_and(|held| !held.as_ref().is_some_and(|reason| reason.refusal)) {
++        NaturalFileNotice::new("file-import.failed", Severity::Error).state(slot);
++    }
++}
++
+ /// 🌊️ A format parser that takes its file in chunks of any size and keeps only what it has parsed. After the last chunk `finish` is called, one bounded step per call, until it hands out the result.
+ pub trait NaturalFileStream<T>: Send {
+     fn push(&mut self, chunk: &[u8]) -> Result<(), MediaError>;
+     fn finish(&mut self) -> Result<Option<T>, MediaError>;
++    /// 🧾️ The one notice of this file, asked once: of its result after the last `finish`, or of its refusal after an error. A refusal without one is told from the error.
++    fn take_notice(&mut self) -> Option<NaturalFileNotice> {
++        None
++    }
+ }
+ 
+ /// 🚰️ Controlled decoder that feeds a [`NaturalFileStream`] one work slice of its source after another for as long as the step's time and fuel last, checking for cancellation before every slice and every finishing step. A slice and a step cost one unit of fuel each.
+@@ -250,6 +337,7 @@ struct StreamedNaturalDecodeCursor<T> {
+     paged: Option<NaturalFilePagedSource>,
+     stream: Option<Box<dyn NaturalFileStream<T>>>,
+     retirement: Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,
++    notice: Option<NaturalFileNotice>,
+     length: usize,
+     offset: usize,
+     steps: u64,
+@@ -259,7 +347,7 @@ struct StreamedNaturalDecodeCursor<T> {
+ 
+ impl<T> StreamedNaturalDecodeCursor<T> {
+     fn new(bytes: Option<Vec<u8>>, paged: Option<NaturalFilePagedSource>, length: usize, contract: semio_framework::ToolExecutionContract, stream: Box<dyn NaturalFileStream<T>>) -> Self {
+-        Self { bytes, paged, stream: Some(stream), retirement: None, length, offset: 0, steps: 0, maximum_work_units_per_step: contract.max_work_units_per_step as usize, closing: false }
++        Self { bytes, paged, stream: Some(stream), retirement: None, notice: None, length, offset: 0, steps: 0, maximum_work_units_per_step: contract.max_work_units_per_step as usize, closing: false }
+     }
+ 
+     fn progress(&self) -> NaturalFileDecodeProgress {
+@@ -282,7 +370,10 @@ impl<T: Send + 'static> NaturalFileDecodeCursor<T> for StreamedNaturalDecodeCurs
+                     (None, None) => None,
+                 };
+                 let slice = slice.filter(|slice| !slice.is_empty()).ok_or_else(|| refusal("streamed natural decoder lost its source"))?;
+-                stream.push(slice)?;
++                if let Err(error) = stream.push(slice) {
++                    self.notice = stream.take_notice();
++                    return Err(error.into());
++                }
+                 self.offset += slice.len();
+             }
+             context.consume_fuel(1);
+@@ -290,7 +381,11 @@ impl<T: Send + 'static> NaturalFileDecodeCursor<T> for StreamedNaturalDecodeCurs
+         while self.offset == self.length && !context.should_yield() && !context.is_cancelled() {
+             context.consume_fuel(1);
+             self.steps += 1;
+-            if let Some(snapshot) = stream.finish()? {
++            let finished = stream.finish();
++            if !matches!(finished, Ok(None)) {
++                self.notice = stream.take_notice();
++            }
++            if let Some(snapshot) = finished? {
+                 self.stream = None;
+                 return Ok(NaturalFileDecodeStep::Complete { snapshot, progress: self.progress() });
+             }
+@@ -298,6 +393,10 @@ impl<T: Send + 'static> NaturalFileDecodeCursor<T> for StreamedNaturalDecodeCurs
+         Ok(NaturalFileDecodeStep::Progress(self.progress()))
+     }
+ 
++    fn take_notice(&mut self) -> Option<NaturalFileNotice> {
++        self.notice.take()
++    }
++
+     fn begin_close(&mut self) {
+         self.closing = true;
+     }
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\226\245\357\270\217host/\360\237\224\227\357\270\217wit-bindings/\360\237\224\200\357\270\217conversion/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\226\245\357\270\217host/\360\237\224\227\357\270\217wit-bindings/\360\237\224\200\357\270\217conversion/\360\237\246\200\357\270\217.rs"
+index aff7eae..ccecced 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\226\245\357\270\217host/\360\237\224\227\357\270\217wit-bindings/\360\237\224\200\357\270\217conversion/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\226\245\357\270\217host/\360\237\224\227\357\270\217wit-bindings/\360\237\224\200\357\270\217conversion/\360\237\246\200\357\270\217.rs"
+@@ -150,7 +150,7 @@ pub fn wit_command_ingress_to_kernel(status: wit_reactor::CommandIngressStatus)
+     if let Some(ack)=status.window_selection_ack { return semio_framework::kernel::CommandIngressStatus::WindowSelectionAck(semio_framework::kernel::WindowSelectionAck{instance:ack.instance,activation_generation:ack.activation_generation,action_sequence:ack.action_sequence,operation:ack.operation,operation_generation:ack.operation_generation,page_generation:ack.page_generation,sequence:ack.sequence,attempt:ack.attempt,request_id:ack.request_id,phase:ack.phase,result:ack.result}); }
+     if let Some(ack)=status.mounted_download_ack { return semio_framework::kernel::CommandIngressStatus::MountedDownloadAck(semio_framework::kernel::MountedDownloadAck { instance:ack.instance, activation_generation:ack.activation_generation, operation_id:ack.operation_id, generation:ack.generation, offset:ack.offset, action:ack.action, length:ack.length, chunk:ack.chunk.map(|chunk|semio_framework::kernel::MountedDownloadChunk { offset:chunk.offset, bytes:chunk.bytes, output_closed:chunk.output_closed }), acknowledged:ack.acknowledged, source_closed:ack.source_closed }); }
+     if let Some(ack) = status.natural_source_ack {
+-        return semio_framework::kernel::CommandIngressStatus::NaturalSourceAck(semio_framework::kernel::NaturalSourceWireAck { loan: ack.loan.map(|loan| semio_framework::kernel::NaturalSourceWireLoan { operation_id: loan.operation_id, generation: loan.generation, instance_id: loan.instance_id, declaration: semio_framework::kernel::NaturalSourceWireDeclaration { format_kind: loan.declaration.format_kind, extension: loan.declaration.extension, media_type: loan.declaration.media_type, binary: loan.declaration.binary }, extent: loan.extent }), owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent, phase: match ack.phase { wit_reactor::NaturalSourcePhase::Prepare => semio_framework::kernel::NaturalSourceWirePhase::Prepare, wit_reactor::NaturalSourcePhase::Begin => semio_framework::kernel::NaturalSourceWirePhase::Begin, wit_reactor::NaturalSourcePhase::Page => semio_framework::kernel::NaturalSourceWirePhase::Page, wit_reactor::NaturalSourcePhase::Complete => semio_framework::kernel::NaturalSourceWirePhase::Complete, wit_reactor::NaturalSourcePhase::Cancel => semio_framework::kernel::NaturalSourceWirePhase::Cancel }, page_index: ack.page_index, result: match ack.result { wit_reactor::NaturalSourceResult::Retry => semio_framework::kernel::NaturalSourceWireResult::Retry, wit_reactor::NaturalSourceResult::Pending => semio_framework::kernel::NaturalSourceWireResult::Pending, wit_reactor::NaturalSourceResult::Accepted => semio_framework::kernel::NaturalSourceWireResult::Accepted, wit_reactor::NaturalSourceResult::Stale => semio_framework::kernel::NaturalSourceWireResult::Stale, wit_reactor::NaturalSourceResult::Refused => semio_framework::kernel::NaturalSourceWireResult::Refused } });
++        return semio_framework::kernel::CommandIngressStatus::NaturalSourceAck(semio_framework::kernel::NaturalSourceWireAck { notice: ack.notice, loan: ack.loan.map(|loan| semio_framework::kernel::NaturalSourceWireLoan { operation_id: loan.operation_id, generation: loan.generation, instance_id: loan.instance_id, declaration: semio_framework::kernel::NaturalSourceWireDeclaration { format_kind: loan.declaration.format_kind, extension: loan.declaration.extension, media_type: loan.declaration.media_type, binary: loan.declaration.binary }, extent: loan.extent }), owner: ack.owner, seq: ack.seq, kind: ack.kind, extent: ack.extent, phase: match ack.phase { wit_reactor::NaturalSourcePhase::Prepare => semio_framework::kernel::NaturalSourceWirePhase::Prepare, wit_reactor::NaturalSourcePhase::Begin => semio_framework::kernel::NaturalSourceWirePhase::Begin, wit_reactor::NaturalSourcePhase::Page => semio_framework::kernel::NaturalSourceWirePhase::Page, wit_reactor::NaturalSourcePhase::Complete => semio_framework::kernel::NaturalSourceWirePhase::Complete, wit_reactor::NaturalSourcePhase::Cancel => semio_framework::kernel::NaturalSourceWirePhase::Cancel }, page_index: ack.page_index, result: match ack.result { wit_reactor::NaturalSourceResult::Retry => semio_framework::kernel::NaturalSourceWireResult::Retry, wit_reactor::NaturalSourceResult::Pending => semio_framework::kernel::NaturalSourceWireResult::Pending, wit_reactor::NaturalSourceResult::Accepted => semio_framework::kernel::NaturalSourceWireResult::Accepted, wit_reactor::NaturalSourceResult::Stale => semio_framework::kernel::NaturalSourceWireResult::Stale, wit_reactor::NaturalSourceResult::Refused => semio_framework::kernel::NaturalSourceWireResult::Refused } });
+     }
+     if let Some(ack) = status.original_media_ack {
+         return semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(semio_framework::kernel::OriginalMediaWireAck {
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\246\200\357\270\217.rs"
+index f556998..eee3593 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\246\200\357\270\217.rs"
+@@ -408,6 +408,7 @@ pub use app::{
+     admit_streamed_natural_decode,
+     build_streamed_natural_decode,
+     NaturalFileStream,
++    NaturalFileNotice,
+     FileActionSpec,
+     NaturalFileDecodeCursor,
+     NaturalFileDecodeFailure,
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\253\264\357\270\217file-action-job/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\253\264\357\270\217file-action-job/\360\237\224\243\357\270\217.json"
+index 65874fd..6cfaaeb 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\253\264\357\270\217file-action-job/\360\237\224\243\357\270\217.json"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\253\264\357\270\217file-action-job/\360\237\224\243\357\270\217.json"
+@@ -1,12 +1,14 @@
+ {
+-  "description": "One file action per case, each followed by a successful one on the same instance. A file is big-endian words: finishing steps, value count, values (each one mutation, the last one is what the document shows), then `paddingBytes` zeros. `status` is the terminal receipt; only an accepted, uncancelled case publishes, and it publishes one batch. A value of -1 makes the reader fail, `refuse` makes file_action_stream refuse, `argsBytes` are arguments no decoder reads.",
++  "description": "One file action per case, each followed by a successful one on the same instance. A file is big-endian words: finishing steps, value count, values (each one mutation, the last one is what the document shows), then `paddingBytes` zeros. `status` is the terminal receipt; only an accepted, uncancelled case publishes, and it publishes one batch. A value of -1 makes the reader fail, `refuse` makes file_action_stream refuse, `argsBytes` are arguments no decoder reads. `notice` is what the terminal receipt says, absent after a cancel; a value of -2 makes the reader refuse with a code of its own.",
+   "cases": [
+-    { "id": "several pages and a stepped finish", "values": [3, 5, 11], "paddingBytes": 200000, "finishSteps": 9000, "status": "accepted" },
+-    { "id": "cancel during transfer", "values": [2], "paddingBytes": 200000, "cancel": "transfer", "status": "cancelled" },
+-    { "id": "cancel during decoding", "values": [2], "paddingBytes": 17825792, "cancel": "decoding", "status": "cancelled" },
+-    { "id": "cancel during finishing", "values": [2], "finishSteps": 20000, "cancel": "finishing", "status": "cancelled" },
+-    { "id": "decoder failure", "values": [-1], "status": "refused" },
+-    { "id": "file_action_stream refuses", "values": [2], "refuse": true, "status": "refused" },
+-    { "id": "undecodable arguments", "values": [2], "argsBytes": [255, 255, 255], "status": "refused" }
++    {"id": "several pages and a stepped finish", "values": [3, 5, 11], "paddingBytes": 200000, "finishSteps": 9000, "status": "accepted", "notice": {"code": "surface.counts-imported", "severity": "info", "params": {"count": "3"}}},
++    {"id": "cancel during transfer", "values": [2], "paddingBytes": 200000, "cancel": "transfer", "status": "cancelled"},
++    {"id": "cancel during decoding", "values": [2], "paddingBytes": 17825792, "cancel": "decoding", "status": "cancelled"},
++    {"id": "cancel during finishing", "values": [2], "finishSteps": 20000, "cancel": "finishing", "status": "cancelled"},
++    {"id": "decoder failure", "values": [-1], "status": "refused", "notice": {"code": "file-import.refused", "severity": "error", "params": {"detail": "a count of -1 cannot be read"}}},
++    {"id": "file_action_stream refuses", "values": [2], "refuse": true, "status": "refused", "notice": {"code": "file-import.refused", "severity": "error", "params": {"detail": "the arguments are refused"}}},
++    {"id": "undecodable arguments", "values": [2], "argsBytes": [255, 255, 255], "status": "refused", "notice": {"code": "file-import.arguments", "severity": "error", "params": {}}},
++    {"id": "a code of the reader passes through", "values": [-2], "status": "refused", "notice": {"code": "natural-file.secret-rejected", "severity": "error", "params": {}}},
++    {"id": "nothing to import", "values": [], "status": "refused", "notice": {"code": "file-import.nothing", "severity": "error", "params": {}}}
+   ]
+ }
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217tests/\360\237\247\254\357\270\217mutation-fixtures-surface/\360\237\253\264\357\270\217file-action-laws/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217tests/\360\237\247\254\357\270\217mutation-fixtures-surface/\360\237\253\264\357\270\217file-action-laws/\360\237\246\200\357\270\217.rs"
+index 35310dc..a619d7b 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217tests/\360\237\247\254\357\270\217mutation-fixtures-surface/\360\237\253\264\357\270\217file-action-laws/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217tests/\360\237\247\254\357\270\217mutation-fixtures-surface/\360\237\253\264\357\270\217file-action-laws/\360\237\246\200\357\270\217.rs"
+@@ -11,6 +11,7 @@ struct SurfaceCountsStream {
+     steps: Option<u32>,
+     expected: Option<u32>,
+     values: Vec<i32>,
++    notice: Option<crate::app_contract::NaturalFileNotice>,
+ }
+ 
+ impl crate::app_contract::NaturalFileStream<Vec<SurfaceMutation>> for SurfaceCountsStream {
+@@ -27,6 +28,7 @@ impl crate::app_contract::NaturalFileStream<Vec<SurfaceMutation>> for SurfaceCou
+                 (None, _) => self.steps = Some(u32::from_be_bytes(word)),
+                 (Some(_), None) => self.expected = Some(u32::from_be_bytes(word)),
+                 _ if i32::from_be_bytes(word) == -1 => return Err(semio_framework::MediaError::Payload("importCounts".into(), "a count of -1 cannot be read".into())),
++                _ if i32::from_be_bytes(word) == -2 => return Err(semio_framework::MediaError::Payload("importCounts".into(), "natural-file.secret-rejected".into())),
+                 _ => self.values.push(i32::from_be_bytes(word)),
+             }
+         }
+@@ -40,8 +42,15 @@ impl crate::app_contract::NaturalFileStream<Vec<SurfaceMutation>> for SurfaceCou
+             *steps -= 1;
+             return Ok(None);
+         }
++        if !self.values.is_empty() {
++            self.notice = Some(crate::app_contract::NaturalFileNotice::new("surface.counts-imported", semio_framework::Severity::Info).with("count", &self.values.len().to_string()));
++        }
+         Ok(Some(std::mem::take(&mut self.values).into_iter().map(|value| SetSurfaceCount { value }.into()).collect()))
+     }
++
++    fn take_notice(&mut self) -> Option<crate::app_contract::NaturalFileNotice> {
++        self.notice.take()
++    }
+ }
+ 
+ fn surface_file_action_stream(args: Option<&semio_framework_value::DslValue>) -> Result<Box<dyn crate::app_contract::NaturalFileStream<Vec<SurfaceMutation>>>, semio_framework::MediaError> {
+@@ -71,8 +80,19 @@ fn surface_counts_args(row: &serde_json::Value) -> Vec<u8> {
+     store::pack_rt::encode_wire_value(&semio_framework_value::DslValue::Object(fields))
+ }
+ 
++fn surface_notice(bytes: &[u8]) -> serde_json::Value {
++    fn json(value: semio_framework_value::DslValue) -> serde_json::Value {
++        match value {
++            semio_framework_value::DslValue::String(text) => serde_json::Value::String(text),
++            semio_framework_value::DslValue::Object(fields) => serde_json::Value::Object(fields.into_iter().map(|(name, value)| (name, json(value))).collect()),
++            other => panic!("a notice holds text and objects only: {other:?}"),
++        }
++    }
++    json(store::pack_rt::decode_wire_value(bytes).expect("a notice is a packed value"))
++}
++
+ /// 🚚️ Takes one file from the offer to its terminal receipt, the way the reactor drives the same owners.
+-async fn drive_surface_file_action<P: PluginApp>(app: &mut P, row: &serde_json::Value, seq: u64, cx: &mut semio_framework_job::StepContext<'_>) -> semio_plugin_decl_media::original_media::natural_source::NaturalSourceStatus {
++async fn drive_surface_file_action<P: PluginApp>(app: &mut P, row: &serde_json::Value, seq: u64, cx: &mut semio_framework_job::StepContext<'_>) -> (semio_plugin_decl_media::original_media::natural_source::NaturalSourceStatus, Option<Vec<u8>>) {
+     use crate::app_testing::artifact_app_laws as laws;
+     use semio_framework_replication_command_ingress::CommandPageCursor;
+     use semio_plugin_decl_media::original_media::natural_source::{NaturalFileSourceGuest, NaturalSourceStatus as Status};
+@@ -118,7 +138,7 @@ async fn drive_surface_file_action<P: PluginApp>(app: &mut P, row: &serde_json::
+         if row["cancel"] == "transfer" {
+             turns!(source.cancel(control, live, true, cx).expect("cancel"), Status::Accepted);
+             laws::fixture_renew_turn(cx, fuel, grant).expect("the turn is funded");
+-            return source.terminal_receipt(cx).expect("receipt").expect("a cancelled transfer has its receipt");
++            return (source.terminal_receipt(cx).expect("receipt").expect("a cancelled transfer has its receipt"), None);
+         }
+     }
+     turns!(source.complete(control, live, true, cx).expect("complete"), Status::Pending);
+@@ -150,7 +170,7 @@ async fn drive_surface_file_action<P: PluginApp>(app: &mut P, row: &serde_json::
+             }
+             if let Some(status) = source.terminal_receipt(cx).expect("receipt") {
+                 assert_eq!(cancelled, row["cancel"].is_string(), "{}: the cancel arrived too late or not at all", row["id"]);
+-                return status;
++                return (status, if cancelled { None } else { source.notice() });
+             }
+         }
+     }
+@@ -170,12 +190,13 @@ async fn a_file_action_publishes_one_batch_or_nothing_and_the_next_one_succeeds(
+     laws::ensure_fixture_cancellation_issuer(&mut app, cx).expect("the instance is born");
+     let mut seq = 0;
+     for (index, case) in fixture["cases"].as_array().expect("cases").iter().enumerate() {
+-        let follow = serde_json::json!({ "id": format!("after {}", case["id"]), "values": [1, 100 + index], "status": "accepted" });
++        let follow = serde_json::json!({ "id": format!("after {}", case["id"]), "values": [1, 100 + index], "status": "accepted", "notice": { "code": "surface.counts-imported", "severity": "info", "params": { "count": "2" } } });
+         for row in [case, &follow] {
+             seq += 1;
+             let before = app.snapshot().expect("snapshot").count;
+             let rows = app.history_snapshot().await.expect("history").upserts.into_iter().filter(|entry| entry.edit_id.is_some()).count();
+-            let status = drive_surface_file_action(&mut app, row, seq, cx).await;
++            let (status, notice) = drive_surface_file_action(&mut app, row, seq, cx).await;
++            assert_eq!(notice.map(|bytes| surface_notice(&bytes)), row.get("notice").cloned(), "{}", row["id"]);
+             let expected = if row["status"] == "refused" { Status::Refused } else { Status::Accepted };
+             assert_eq!(status, expected, "{}", row["id"]);
+             let published = row["status"] == "accepted";
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\254\357\270\217schema/\360\237\223\234\357\270\217reactor.wit" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\254\357\270\217schema/\360\237\223\234\357\270\217reactor.wit"
+index 54e4a48..6d5a6d2 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\254\357\270\217schema/\360\237\223\234\357\270\217reactor.wit"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\254\357\270\217schema/\360\237\223\234\357\270\217reactor.wit"
+@@ -169,6 +169,7 @@ interface reactor {
+     phase: natural-source-phase,
+     page-index: option<u32>,
+     %result: natural-source-result,
++    notice: option<list<u8>>,
+   }
+ 
+   record mounted-download-chunk { offset: string, bytes: option<list<u8>>, output-closed: bool }
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\216\237\357\270\217natural-publication/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\216\237\357\270\217natural-publication/\360\237\246\200\357\270\217.rs"
+index 351187a..cdcbd0f 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\216\237\357\270\217natural-publication/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\216\237\357\270\217natural-publication/\360\237\246\200\357\270\217.rs"
+@@ -6,8 +6,8 @@ use semio_framework_value::{
+     RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, SharedUtf8, ValueError, retained_clone::RetainedCloneClose,
+ };
+ use semio_plugin_decl_emission::ActionMeta;
+-use semio_plugin_decl_media::original_media::natural_source::{NaturalFilePagedSource, NaturalFileSourceGuest};
+-use semio_plugin_decl_app::ArtifactApp;
++use semio_plugin_decl_media::original_media::natural_source::{NaturalFileNoticeSlot, NaturalFilePagedSource, NaturalFileSourceGuest};
++use semio_plugin_decl_app::{ArtifactApp, settle_natural_file_notice};
+ use semio_plugin_decl_media::original_media::natural_source_gate::NaturalSourceDeclaration;
+ use std::future::Future;
+ use semio_plugin_ownership::bounded_ownership::{PluginLifecycleFailure, PluginLifecycleStep, original_lifecycle_delta, original_lifecycle_step};
+@@ -174,7 +174,7 @@ pub trait NaturalPublicationHost {
+     fn natural_maintenance_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure>;
+     fn natural_dispatch<'a>(
+         &'a mut self, input: &'a mut Option<NaturalFilePagedSource>, meta: &'a ActionMeta,
+-        operation: &'a mut Option<Operation>, cx: &'a mut StepContext<'_>,
++        operation: &'a mut Option<Operation>, notice: &'a NaturalFileNoticeSlot, cx: &'a mut StepContext<'_>,
+     ) -> impl Future<Output = Result<(), OriginalTurnFailure>> + 'a;
+ }
+ 
+@@ -229,7 +229,8 @@ async fn advance_owner<H: NaturalPublicationHost>(
+     } else if !cancelled {
+         if !owner.take_source(source, cx)? { return Ok(()); }
+         let meta = owner.meta.as_ref().expect("natural source mount owns action metadata");
+-        host.natural_dispatch(&mut owner.input, meta, &mut owner.operation, cx).await?;
++        let notice = source.notice_slot();
++        host.natural_dispatch(&mut owner.input, meta, &mut owner.operation, &notice, cx).await?;
+         if owner.mount_id.is_none() {
+             let route = match owner.operation { Some(operation) => Some(operation), None => host.natural_receipt_operation(cx)? };
+             owner.mount_id = route.map(|operation| operation.operation);
+@@ -238,6 +239,9 @@ async fn advance_owner<H: NaturalPublicationHost>(
+     }
+     if host.natural_maintenance_step(cx)? { return Ok(()); }
+     if !owner.close_input(cx)? { return Ok(()); }
++    if !cancelled {
++        settle_natural_file_notice(&source.notice_slot(), owner.committed);
++    }
+     if !cancelled && !source.finish_format(source.loan().operation, owner.committed, cx)? { return Ok(()); }
+     cx.with_original_retirement(|cx| NaturalFilePublication::retire(slot, cx))?;
+     Ok(())
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\223\250\357\270\217dispatch/\360\237\223\245\357\270\217staging/\360\237\216\237\357\270\217producers/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\223\250\357\270\217dispatch/\360\237\223\245\357\270\217staging/\360\237\216\237\357\270\217producers/\360\237\246\200\357\270\217.rs"
+index 08bc8ef..bbf153d 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\223\250\357\270\217dispatch/\360\237\223\245\357\270\217staging/\360\237\216\237\357\270\217producers/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\223\250\357\270\217dispatch/\360\237\223\245\357\270\217staging/\360\237\216\237\357\270\217producers/\360\237\246\200\357\270\217.rs"
+@@ -109,11 +109,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+         self.advance_original_reserved_mount("import-media",meta,finished,cx).await
+     }
+     /// 🌐 Mounts the sealed natural file source through the reserved natural import route and retains its exact operation.
+-    pub async fn advance_original_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,action:&Option<(String,Vec<u8>)>,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
++    pub async fn advance_original_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,action:&Option<(String,Vec<u8>)>,notice:&semio_plugin_decl_media::original_media::natural_source::NaturalFileNoticeSlot,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         if finished.is_some(){return Ok(true)}
+         if self.original_reserved_prepares() {
+             let mut render = self.as_render();
+-            if !render.prepare_reserved_media_cache(cx).await? || !render.advance_reserved_natural_source(source, action, meta, cx)? {
++            if !render.prepare_reserved_media_cache(cx).await? || !render.advance_reserved_natural_source(source, action, notice, meta, cx)? {
+                 return Ok(false);
+             }
+         }
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\224\214\357\270\217plugin-app-impl/\360\237\216\237\357\270\217natural-publication/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\224\214\357\270\217plugin-app-impl/\360\237\216\237\357\270\217natural-publication/\360\237\246\200\357\270\217.rs"
+index fa88595..d0b59bb 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\224\214\357\270\217plugin-app-impl/\360\237\216\237\357\270\217natural-publication/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\224\214\357\270\217plugin-app-impl/\360\237\216\237\357\270\217natural-publication/\360\237\246\200\357\270\217.rs"
+@@ -2,7 +2,7 @@
+ 
+ use super::*;
+ use semio_framework_job::Operation;
+-use semio_plugin_decl_media::original_media::natural_source::{NaturalFilePagedSource, NaturalFileSourceGuest};
++use semio_plugin_decl_media::original_media::natural_source::{NaturalFileNoticeSlot, NaturalFilePagedSource, NaturalFileSourceGuest};
+ use semio_plugin_instance_natural_publication::{NaturalFilePublication, NaturalMount, NaturalPublicationHost};
+ 
+ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> NaturalPublicationHost for VcsArtifactApp<A, M> {
+@@ -25,11 +25,11 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> N
+     }
+     fn natural_dispatch<'a>(
+         &'a mut self, input: &'a mut Option<NaturalFilePagedSource>, meta: &'a ActionMeta, operation: &'a mut Option<Operation>,
+-        cx: &'a mut StepContext<'_>,
++        notice: &'a NaturalFileNoticeSlot, cx: &'a mut StepContext<'_>,
+     ) -> impl Future<Output = Result<(), OriginalTurnFailure>> + 'a {
+         async move {
+             let action = self.media.natural_action.clone();
+-            self.dispatch_ctx().advance_original_reserved_natural_source(input, &action, meta, operation, cx).await.map(drop)
++            self.dispatch_ctx().advance_original_reserved_natural_source(input, &action, notice, meta, operation, cx).await.map(drop)
+         }
+     }
+ }
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\226\274\357\270\217render/\360\237\223\245\357\270\217staging/\360\237\217\267\357\270\217reserved-jobs/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\226\274\357\270\217render/\360\237\223\245\357\270\217staging/\360\237\217\267\357\270\217reserved-jobs/\360\237\246\200\357\270\217.rs"
+index e6fb361..4d4045a 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\226\274\357\270\217render/\360\237\223\245\357\270\217staging/\360\237\217\267\357\270\217reserved-jobs/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\265\357\270\217instance/\360\237\226\274\357\270\217render/\360\237\223\245\357\270\217staging/\360\237\217\267\357\270\217reserved-jobs/\360\237\246\200\357\270\217.rs"
+@@ -160,12 +160,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+         })
+     }
+     /// 🌐 Donates the sealed natural file source to the reserved natural import producer without recopying its pages.
+-    pub fn advance_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,action:&Option<(String,Vec<u8>)>,meta:&ActionMeta,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
++    pub fn advance_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,action:&Option<(String,Vec<u8>)>,notice:&semio_plugin_decl_media::original_media::natural_source::NaturalFileNoticeSlot,meta:&ActionMeta,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         self.advance_reserved_paged(semio_plugin_decl_app::tool_contract::NATURAL_SOURCE_TOOL_ID,meta,cx,|owner,cx|{
+             if source.is_none(){return Ok(false)}
+             Self::donate_paged(owner,cx,|| {
+                 let (port,args)=match action{Some((id,args))=>(id.clone(),Some(args.clone())),None=>(semio_framework::NATURAL_FILE_PORT_ID.into(),None)};
+-                ArtifactReservedToolInput::NaturalPaged{port,source:source.take().unwrap(),args}
++                ArtifactReservedToolInput::NaturalPaged{port,source:source.take().unwrap(),args,notice:notice.clone()}
+             })
+         })
+     }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/🧰️harness/🦀️.rs	2026-12-22 08:12:59
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/🧰️harness/🦀️.rs	2026-12-22 08:12:59
+@@ -80,7 +80,7 @@
+                 PdfIntake::Media => PluginApp::consume_media(&mut app, semio_plugin::NATURAL_FILE_PORT, &mut artifact, cx)
+                     .await.expect("mounted PDF consumes original bytes").is_some(),
+                 PdfIntake::NaturalSource => {
+-                    app.dispatch_ctx().advance_original_reserved_natural_source(&mut natural, &None, &meta, &mut started_operation, cx).await.expect("mounted PDF routes its paged natural source");
++                    app.dispatch_ctx().advance_original_reserved_natural_source(&mut natural, &None, &Default::default(), &meta, &mut started_operation, cx).await.expect("mounted PDF routes its paged natural source");
+                     started_operation.is_some()
+                 }
+             };

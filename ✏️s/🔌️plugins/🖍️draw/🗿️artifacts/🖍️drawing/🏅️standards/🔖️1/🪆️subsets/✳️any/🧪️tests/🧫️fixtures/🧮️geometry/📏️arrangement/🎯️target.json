@@ -1,0 +1,12 @@
+{
+  "rows": [
+    { "name": "left of the artboard", "operation": "alignLeft", "target": [0, 0, 100, 80], "bounds": [[10, 5, 20, 10], [50, 30, 10, 10]], "deltas": [[-10, 0], [-50, 0]] },
+    { "name": "centre of a key object", "operation": "alignCenter", "target": [50, 30, 10, 10], "bounds": [[10, 5, 20, 10], [50, 30, 10, 10]], "deltas": [[35, 0], [0, 0]] },
+    { "name": "one layer to the bottom", "operation": "alignBottom", "target": [0, 0, 100, 80], "bounds": [[10, 5, 20, 10]], "deltas": [[0, 65]] },
+    { "name": "across the artboard", "operation": "distributeHorizontal", "target": [0, 0, 100, 80], "bounds": [[40, 0, 10, 10], [10, 0, 20, 10], [70, 0, 10, 10]], "deltas": [[10, 0], [-10, 0], [20, 0]] },
+    { "name": "unknown", "operation": "alignNowhere", "target": [0, 0, 1, 1], "bounds": [[0, 0, 1, 1]], "deltas": null },
+    { "name": "exact spacing keeps the anchor", "operation": "spaceHorizontal", "gap": 5, "anchor": 1, "bounds": [[0, 0, 10, 10], [30, 0, 20, 10], [100, 0, 10, 10]], "deltas": [[15, 0], [0, 0], [-45, 0]] },
+    { "name": "negative spacing overlaps", "operation": "spaceVertical", "gap": -2, "anchor": 0, "bounds": [[0, 0, 4, 10], [0, 40, 4, 10]], "deltas": [[0, 0], [0, -32]] },
+    { "name": "spacing one layer", "operation": "spaceVertical", "gap": 1, "anchor": 0, "bounds": [[0, 0, 4, 10]], "deltas": null }
+  ]
+}

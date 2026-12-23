@@ -2,7 +2,7 @@
 //! the camera, the icon codec and the runtime asset port.
 
 // #region 🔖️Reexports
-pub use semio_framework_canvas_assets::{icon_pack, install_runtime_assets, FontRole, FontSet, IconPack, RuntimeAsset, RuntimeAssets, RuntimeAssetsInstallError};
+pub use semio_framework_canvas_assets::{icon_pack, install_emoji_outline_face, install_runtime_assets, FontRole, FontSet, IconPack, RuntimeAsset, RuntimeAssets, RuntimeAssetsInstallError};
 pub use semio_framework_canvas_camera::{camera, lod};
 pub use semio_framework_canvas_icons::{decode_icon, encode_icon, icon_codec, resolve_icon_kind, Icon, IconName, MetabolismIconName, ResolvedIcon, ThemedSvgLookup};
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]

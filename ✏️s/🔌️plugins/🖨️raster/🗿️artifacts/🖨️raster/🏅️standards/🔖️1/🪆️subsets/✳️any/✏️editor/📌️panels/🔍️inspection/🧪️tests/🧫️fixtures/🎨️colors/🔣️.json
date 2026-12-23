@@ -1,0 +1,18 @@
+{
+  "config": { "foreground": "#102030", "background": "#f0e0d0", "recent": "#102030 #e53935" },
+  "swatches": ["#000000", "#ffffff", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa"],
+  "labels": {
+    "en": { "background": "Background", "swap-colors": "Swap Colors", "reset-colors": "Default Colors", "swatch": "Swatches", "recent": "Recent Colors" },
+    "de": { "background": "Hintergrund", "swap-colors": "Farben tauschen", "reset-colors": "Standardfarben", "swatch": "Farbfelder", "recent": "Zuletzt verwendet" }
+  },
+  "inputs": [
+    { "key": "foreground.input", "value": "#102030", "action": "setBrushColor", "triggers": ["change"] },
+    { "key": "background.input", "value": "#f0e0d0", "action": "setSecondaryColor", "triggers": ["change"] },
+    { "key": "swatch.2.input", "value": "#e53935", "action": "setBrushColor", "triggers": ["change", "commit"] },
+    { "key": "recent.1.input", "value": "#e53935", "action": "setBrushColor", "triggers": ["change", "commit"] }
+  ],
+  "activations": [
+    { "key": "swap-colors", "action": "swapColors" },
+    { "key": "reset-colors", "action": "resetColors" }
+  ]
+}

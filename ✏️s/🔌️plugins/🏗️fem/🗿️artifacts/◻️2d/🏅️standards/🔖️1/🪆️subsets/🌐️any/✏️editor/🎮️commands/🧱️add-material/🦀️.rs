@@ -40,9 +40,12 @@ type Fem2dSnapshot = semio_s_artifact_fem_2d_model::standards::v1::subsets::any:
 pub struct AddMaterial {
     pub name: String,
     pub e: f64,
+    pub nu: Option<f64>,
+    pub rho: Option<f64>,
+    pub alpha: Option<f64>,
 }
 
 pub fn handle(payload: &AddMaterial, doc: &ArtifactView<'_, Fem2dSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
     let id = doc.operation()?.entity_id("m", "materials")?;
-    Ok(Emit::mutations(vec![Fem2dMutation::CreateMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::create_material::CreateMaterial { material: FemMaterialValue { id, name: payload.name.clone(), e: payload.e, nu: 0.3, rho: 7850.0 }, index: None })]))
+    Ok(Emit::mutations(vec![Fem2dMutation::CreateMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::create_material::CreateMaterial { material: FemMaterialValue { id, name: payload.name.clone(), e: payload.e, nu: payload.nu.unwrap_or(0.3), rho: payload.rho.unwrap_or(7850.0), alpha: payload.alpha.unwrap_or_default() }, index: None })]))
 }

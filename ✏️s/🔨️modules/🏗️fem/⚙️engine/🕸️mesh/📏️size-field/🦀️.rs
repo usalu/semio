@@ -41,7 +41,7 @@ pub enum SizeSource {
     Segment { a: [f64; 2], b: [f64; 2], size: f64, radius: Option<f64> },
 }
 
-/// 🎛️ Everything that steers [`mesh_domain`]. `size` is the base edge length clamped to `[min_size, max_size]`; `growth_rate` bounds the ratio of neighbouring sizes; `min_angle_deg` is the Ruppert quality target, capped at [`MAX_TARGET_ANGLE_DEG`] so the refinement terminates; `max_elements` is the triangle budget.
+/// 🎛️ Everything that steers [`mesh_domain`]; `anchor_points` inside the domain become mesh nodes. `size` is the base edge length clamped to `[min_size, max_size]`; `growth_rate` bounds the ratio of neighbouring sizes; `min_angle_deg` is the Ruppert quality target, capped at [`MAX_TARGET_ANGLE_DEG`] so the refinement terminates; `max_elements` is the triangle budget.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MeshControls {
     pub order: ElementOrder,
@@ -56,11 +56,12 @@ pub struct MeshControls {
     pub sources: Vec<SizeSource>,
     pub load_points: Vec<[f64; 2]>,
     pub support_points: Vec<[f64; 2]>,
+    pub anchor_points: Vec<[f64; 2]>,
 }
 
 impl Default for MeshControls {
     fn default() -> Self {
-        Self { order: ElementOrder::Linear, size: 0.25, min_size: 0.001, max_size: 10.0, growth_rate: 1.3, min_angle_deg: 25.0, max_elements: 50_000, smoothing_iterations: 3, singularities: SingularityControls::default(), sources: Vec::new(), load_points: Vec::new(), support_points: Vec::new() }
+        Self { order: ElementOrder::Linear, size: 0.25, min_size: 0.001, max_size: 10.0, growth_rate: 1.3, min_angle_deg: 25.0, max_elements: 50_000, smoothing_iterations: 3, singularities: SingularityControls::default(), sources: Vec::new(), load_points: Vec::new(), support_points: Vec::new(), anchor_points: Vec::new() }
     }
 }
 
@@ -98,7 +99,7 @@ enum Source {
     Ramp { at: [f64; 2], size: f64, outer: f64, radius: f64 },
 }
 
-fn distance(a: [f64; 2], b: [f64; 2]) -> f64 {
+pub(super) fn distance(a: [f64; 2], b: [f64; 2]) -> f64 {
     (a[0] - b[0]).hypot(a[1] - b[1])
 }
 
@@ -140,10 +141,12 @@ impl SizeField {
         h.clamp(self.min, self.max.max(self.min))
     }
 
-    pub(super) fn refine_around(&mut self, at: [f64; 2], local: f64, ratio: f64, radius: Option<f64>) -> f64 {
-        let size = (local * ratio).max(self.min).min(local);
-        self.sources.push(Source::Ramp { at, size, outer: local, radius: radius.unwrap_or(3.0 * local).max(f64::MIN_POSITIVE) });
-        size
+    pub(super) fn ramp_size(&self, local: f64, ratio: f64) -> f64 {
+        (local * ratio).max(self.min).min(local)
+    }
+
+    pub(super) fn add_ramp(&mut self, at: [f64; 2], local: f64, ratio: f64, radius: Option<f64>) {
+        self.sources.push(Source::Ramp { at, size: self.ramp_size(local, ratio), outer: local, radius: radius.unwrap_or(3.0 * local).max(f64::MIN_POSITIVE) });
     }
 }
 

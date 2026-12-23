@@ -163,7 +163,7 @@
       {
         "kind": "neuron",
         "id": "n",
-        "neuronKind": "core.text",
+        "neuronKind": "primitive.text",
         "params": {
           "value": "before"
         },
@@ -182,7 +182,7 @@
       {
         "kind": "neuron",
         "id": "n",
-        "neuronKind": "core.text",
+        "neuronKind": "primitive.text",
         "params": {
           "value": "before"
         },

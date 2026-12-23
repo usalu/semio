@@ -167,15 +167,16 @@ export function registerActivationLeaseTests(kit: ShardClientSettlementTestKit):
         expect(other.sent.filter(isDisposal).length, row.route).toBe(row.expected.otherPosts);
         const routeReleased = client.shardIndexFor(rows.actorId) === undefined;
         const fresh = await activate(client, workers[0]!, rows.actorId);
-        const before = workers.reduce((count, worker) => count + worker.sent.length, 0);
         const originalBefore = original.sent.length;
         const otherBefore = other.sent.length;
         owner.dispose();
         expect(original.sent.slice(originalBefore)).toEqual([{ kind: "dispose", actorId: rows.actorId, activationGeneration: operation.activationGeneration }]);
         expect(other.sent.length).toBe(otherBefore);
+        const afterCapturedDisposal = workers.reduce((count, worker) => count + worker.sent.length, 0);
+        await expect(operation.turn([], BUDGET)).rejects.toThrow("actor-activation.revoked");
         let replacementActive = true;
         try { fresh.assertActive(); } catch { replacementActive = false; }
-        const actual = { originalPosts: messages.length, otherPosts: other.sent.filter(isDisposal).length, sameGeneration: messages[0]?.activationGeneration === operation.activationGeneration, routeReleased, oldLeasePosts: workers.reduce((count, worker) => count + worker.sent.length, 0) - before, replacementActive };
+        const actual = { originalPosts: messages.length, otherPosts: other.sent.filter(isDisposal).length, sameGeneration: messages[0]?.activationGeneration === operation.activationGeneration, routeReleased, oldLeasePosts: workers.reduce((count, worker) => count + worker.sent.length, 0) - afterCapturedDisposal, replacementActive };
         expect(actual, JSON.stringify(row)).toEqual(row.expected);
         
         client.dispose(rows.actorId);

@@ -19,3 +19,19 @@ export async function pdfPixels(documents: readonly Uint8Array[]): Promise<Uint8
  expect(pixels.byteLength).toBe(documents.length * 8);
  return documents.map((_, index) => new Uint8Array(pixels, index * 8, 8));
 }
+/** 🖼️ Renders whole Draw PDF pages with PDFium at one pixel per unit. */
+export async function pdfPages(documents: readonly Uint8Array[], width: number, height: number): Promise<Uint8Array[]> {
+ const script = await Bun.file(new URL("./🐍️.py", import.meta.url)).text();
+ const stdin = Buffer.concat(documents.flatMap(document => {
+  const header = Buffer.alloc(4);
+  header.writeUInt32BE(document.byteLength);
+  return [header, document];
+ }));
+ const command = ["repo", "tools", "exec", "--light", "uv", "--", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--with", "pypdfium2==5.15.2", "python", "-I", "-c", script, String(width), String(height)];
+ const child = Bun.spawn(command, {stdin, stdout: "pipe", stderr: "pipe"});
+ const [pixels, diagnostics, exit] = await Promise.all([new Response(child.stdout).arrayBuffer(), new Response(child.stderr).text(), child.exited]);
+ if (exit !== 0) throw Error(`PDFium PDF oracle failed ${exit}: ${diagnostics}`);
+ const size = width * height * 4;
+ expect(pixels.byteLength).toBe(documents.length * size);
+ return documents.map((_, index) => new Uint8Array(pixels, index * size, size));
+}

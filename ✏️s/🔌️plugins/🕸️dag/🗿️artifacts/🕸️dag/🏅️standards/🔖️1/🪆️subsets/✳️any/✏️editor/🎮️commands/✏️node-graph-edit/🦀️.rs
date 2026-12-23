@@ -30,16 +30,19 @@ pub enum DagNodeGraphEditOp {
     Delete { node_ids: Vec<String>, synapse_ids: Vec<String> },
 }
 
-impl From<NodeGraphEditRow> for DagNodeGraphEditOp {
-    fn from(row: NodeGraphEditRow) -> Self {
-        match row {
+impl TryFrom<NodeGraphEditRow> for DagNodeGraphEditOp {
+    type Error = String;
+
+    fn try_from(row: NodeGraphEditRow) -> Result<Self, Self::Error> {
+        Ok(match row {
+            NodeGraphEditRow::Author(row) => return Err(format!("nodeGraphEdit refusal: the dag graph has no operation {:?}", row.operation())),
             NodeGraphEditRow::Connect { source_node_id, source_port_id, target_node_id, target_port_id } => Self::Connect { source_node_id, source_port_id, target_node_id, target_port_id },
             NodeGraphEditRow::Disconnect { synapse_id } => Self::Disconnect { synapse_id },
             NodeGraphEditRow::Move(record) => Self::Move { gesture_id: record.gesture_id, node_ids: record.node_ids, dx: record.dx, dy: record.dy },
             NodeGraphEditRow::SetSlider { widget_id, value } => Self::SetSlider { widget_id, value },
             NodeGraphEditRow::InsertPort { node_id, side, index } => Self::InsertPort { node_id, side: if side == NodePortSide::Input { "input" } else { "output" }.to_string(), index },
             NodeGraphEditRow::Delete { node_ids, synapse_ids } => Self::Delete { node_ids, synapse_ids },
-        }
+        })
     }
 }
 
@@ -58,7 +61,7 @@ impl NodeGraphEdit {
     pub fn from_action_args(args: Option<&semio_framework_value::DslValue>) -> Result<Self, Fault> {
         let refuse = |message: String| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("dag.node-graph-edit.malformed"), message);
         let rows = node_graph_edit_rows(args.ok_or_else(|| refuse("nodeGraphEdit needs its operations".into()))?).map_err(refuse)?;
-        Ok(Self { operations: rows.into_iter().map(DagNodeGraphEditOp::from).collect() })
+        Ok(Self { operations: rows.into_iter().map(DagNodeGraphEditOp::try_from).collect::<Result<_, _>>().map_err(refuse)? })
     }
 }
 

@@ -4,9 +4,35 @@ use super::*;
 
 // #region 🔖️Scoping
 // #region 🔖️Classify
+/// 🔪 Points inside `face`'s trim on scanlines halfway between neighbouring loop sample heights, widest stretch first. Every
+/// trim with an area is hit, however thin, where a fixed grid over its bounding box misses slivers.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn scanline_interior_uv(body: &Body, face: FaceId, tol: f64) -> Vec<Pnt2> {
+    let Some(face_data) = body.faces.get(face) else { return Vec::new() };
+    let Some(surface) = body.surfaces.get(face_data.surface) else { return Vec::new() };
+    let loops: Vec<Vec<Pnt2>> = face_data.outer.iter().chain(&face_data.inners).map(|&id| sample_loop_uv(body, id, surface, 12)).collect();
+    let mut heights: Vec<f64> = loops.iter().flatten().map(|point| point.y).collect();
+    heights.sort_by(f64::total_cmp);
+    heights.dedup_by(|next, last| *next - *last <= tol);
+    let mut found: Vec<(f64, Pnt2)> = Vec::new();
+    for pair in heights.windows(2) {
+        let v = 0.5 * (pair[0] + pair[1]);
+        let mut crossings: Vec<f64> = loops
+            .iter()
+            .flat_map(|points| points.iter().zip(points.iter().cycle().skip(1)))
+            .filter(|(from, to)| (from.y > v) != (to.y > v))
+            .map(|(from, to)| from.x + (to.x - from.x) * (v - from.y) / (to.y - from.y))
+            .collect();
+        crossings.sort_by(f64::total_cmp);
+        found.extend(crossings.chunks_exact(2).map(|span| ((span[1] - span[0]).min(pair[1] - pair[0]), Pnt2::new(0.5 * (span[0] + span[1]), v))));
+    }
+    found.sort_by(|a, b| b.0.total_cmp(&a.0));
+    found.into_iter().map(|(_, point)| point).filter(|point| point_in_face_uv_periodic(body, face, *point, tol)).collect()
+}
+
 /// 🔀 A UV point inside `face`'s own trim (outer minus every hole), for use as a representative
-/// 3D sample when classifying the whole piece: the outer loop's sampled centroid first, then a
-/// coarse grid scan of the loop's UV bounding box.
+/// 3D sample when classifying the whole piece: the outer loop's sampled centroid first, then the
+/// widest scanline stretch, then a coarse grid scan of the loop's UV bounding box.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn interior_point_of_face(body: &Body, face: FaceId, tol: f64) -> Option<Pnt3> {
     let face_data = body.faces.get(face)?;
@@ -27,6 +53,9 @@ fn interior_point_of_face(body: &Body, face: FaceId, tol: f64) -> Option<Pnt3> {
     }
     if point_in_face_uv_periodic(body, face, Pnt2::new(cx, cy), tol) {
         return Some(surface.eval(cx, cy));
+    }
+    if let Some(point) = scanline_interior_uv(body, face, tol).first() {
+        return Some(surface.eval(point.x, point.y));
     }
     const STEPS: usize = 16;
     for i in 0..STEPS {
@@ -207,6 +236,9 @@ fn spread_interior_points(body: &Body, face: FaceId, tol: f64, count: usize) -> 
                 out.push(surface.eval(u, v));
             }
         }
+    }
+    if out.is_empty() {
+        out = scanline_interior_uv(body, face, tol).into_iter().map(|point| surface.eval(point.x, point.y)).collect();
     }
     let stride = (out.len() / count.max(1)).max(1);
     out.into_iter().step_by(stride).take(count).collect()

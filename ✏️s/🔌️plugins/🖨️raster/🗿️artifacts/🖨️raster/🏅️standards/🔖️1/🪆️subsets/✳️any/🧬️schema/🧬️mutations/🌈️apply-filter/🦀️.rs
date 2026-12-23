@@ -1,22 +1,26 @@
-//! 🌈️ `apply-filter` — one image filter on a layer's pixels, stated as its intent: the layer, the filter, its amount and
-//! the pixel selection it is clipped to. A filter changes colour channels, so it has no meaning on a mask's coverage. The filter runs on every application through the ONE
-//! pixel engine (`semio_framework_pixels::editing::PixelEditJob`, byte-equal to the TypeScript twin), so a history edit of
-//! the filter or its amount replays onto whatever base it lands on. The filtered image is filed exactly like a painted
+//! 🌈️ `apply-filter` — one image filter on a layer's pixels, stated as its intent: the layer, the filter, its parameters and
+//! the pixel selection it is clipped to. A filter changes colour channels, so it has no meaning on a mask's coverage. The filter
+//! runs on every application through the ONE pixel engine of its family (`semio_framework_pixels::editing::PixelEditJob`, or
+//! for the effect filters `semio_framework_pixels_adjust::EffectJob`, each byte-equal to its TypeScript twin), so a history edit
+//! of the filter or a parameter replays onto whatever base it lands on. The filtered image is filed exactly like a painted
 //! stroke's (`paint-stroke`'s canvas: a new content-addressed asset in the lossless image-pack carrier, the replaced image
 //! released once nothing else shows it). Geometry that changes the image's extent (rotate, resize, crop) is not a filter.
 //! Design §17.2, ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING.
 
 use semio_s_artifact_raster_raster_diff::{canvas, painted, painted_diff, Painted, Refusal};
 use crate::paint_stroke::{painted_inverse, refused, selection_mask};
-use semio_s_artifact_raster_raster_model::RasterSelectionSpans;
+use crate::kernel_job::{RasterKernelIntent, RasterKernelJob};
+use semio_s_artifact_raster_raster_model::{adjustment_parameter_names, effect_from_lookup, Effect, RasterSelectionSpans};
+use semio_framework_value::DslValue;
 use semio_s_artifact_raster_raster_diff::RasterDiff;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_framework_pixels::editing::{PixelEditJob, PixelOperation};
 use semio_framework_pixels::RasterImage;
 
 //#region 🔖️Payload
-/// 🌈️ Every filter a layer image takes in place, with the closed range its amount lies within; a filter without a range
-/// takes no amount, which is then `0`. Posterize levels and the blur radius are whole numbers.
+/// 🌈️ Every filter a layer image takes in place, with the closed range of its one `amount` parameter; a filter without a
+/// range takes no amount. Posterize levels and the blur radius are whole numbers. The effect filters take the named integer
+/// parameters of their adjustment kind instead.
 pub const RASTER_FILTERS: &[(&str, Option<(f64, f64)>)] = &[
     ("invert", None),
     ("grayscale", None),
@@ -27,11 +31,19 @@ pub const RASTER_FILTERS: &[(&str, Option<(f64, f64)>)] = &[
     ("contrast", Some((-1.0, 1.0))),
     ("saturation", Some((-1.0, 1.0))),
     ("gamma", Some((0.01, 10.0))),
-    ("threshold", Some((0.0, 255.0))),
-    ("posterize", Some((2.0, 256.0))),
     ("blur", Some((0.0, 16.0))),
     ("sharpen", Some((0.0, 5.0))),
+    ("levels", None),
+    ("curves", None),
+    ("hueSaturation", None),
+    ("colorBalance", None),
+    ("threshold", None),
+    ("posterize", None),
+    ("noise", None),
 ];
+
+/// 🎛️ The filters that run as a pixel effect over the adjustment parameters of their kind.
+pub const RASTER_EFFECT_FILTERS: [&str; 7] = ["levels", "curves", "hueSaturation", "colorBalance", "threshold", "posterize", "noise"];
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -40,13 +52,23 @@ pub const RASTER_FILTERS: &[(&str, Option<(f64, f64)>)] = &[
 pub struct ApplyFilter {
     pub layer_id: String,
     pub filter: String,
-    pub amount: f64,
+    pub params: DslValue,
     pub selection: Option<RasterSelectionSpans>,
 }
 
 /// 🏗️ Builder — wraps an unclipped filter in its dispatch variant.
-pub fn apply_filter<Op: From<crate::add_layer_asset::mutation::AddLayerAsset> + From<crate::apply_filter::ApplyFilter> + From<crate::change_layer_mask::ChangeLayerMask> + From<crate::change_layer_pixels::ChangeLayerPixels> + From<crate::paint_stroke::PaintStroke> + From<crate::remove_layer_asset::mutation::RemoveLayerAsset> + From<crate::write_pixel_region::WritePixelRegion>>(layer_id: impl Into<String>, filter: &str, amount: f64) -> Op {
-    Op::from(ApplyFilter { layer_id: layer_id.into(), filter: filter.to_string(), amount, selection: None })
+pub fn apply_filter<Op: From<crate::add_layer_asset::mutation::AddLayerAsset> + From<crate::apply_filter::ApplyFilter> + From<crate::change_layer_mask::ChangeLayerMask> + From<crate::change_layer_pixels::ChangeLayerPixels> + From<crate::paint_stroke::PaintStroke> + From<crate::remove_layer_asset::mutation::RemoveLayerAsset> + From<crate::write_pixel_region::WritePixelRegion>>(layer_id: impl Into<String>, filter: &str, params: DslValue) -> Op {
+    Op::from(ApplyFilter { layer_id: layer_id.into(), filter: filter.to_string(), params, selection: None })
+}
+
+/// 🔢️ The parameters of an amount filter: `{"amount": amount}`.
+pub fn amount_params(amount: f64) -> DslValue {
+    DslValue::Object(vec![("amount".to_string(), DslValue::float(amount))])
+}
+
+/// 🫙️ The parameters of a filter that takes none.
+pub fn no_params() -> DslValue {
+    DslValue::Object(Vec::new())
 }
 
 /// 🎯️ The target every filter repaints: the layer's own pixels.
@@ -54,26 +76,41 @@ const FILTER_TARGET: &str = "pixels";
 //#endregion 🔖️Payload
 
 //#region 🌈️Filter
-/// 🧯️ The payload-intrinsic laws the schema states (vocabulary, per-filter bounds, a flip takes no selection, ordered
+/// 🧯️ The payload-intrinsic laws the schema states (vocabulary, per-filter parameters, a flip takes no selection, ordered
 /// selection runs), checked again before any pixel moves; the first one broken, as the field it names.
-pub fn invalid_field(payload:&ApplyFilter)->Option<&'static str>{
+pub fn invalid_field(payload: &ApplyFilter) -> Option<&'static str> {
     let Some((_, range)) = RASTER_FILTERS.iter().find(|(filter, _)| *filter == payload.filter) else {
         return Some("filter");
     };
-    let admitted = match range {
-        None => payload.amount == 0.0,
-        Some((min, max)) => payload.amount.is_finite() && payload.amount >= *min && payload.amount <= *max && (!matches!(payload.filter.as_str(), "posterize" | "blur") || payload.amount.fract() == 0.0),
+    let Some(entries) = payload.params.as_object() else {
+        return Some("params");
+    };
+    let admitted = if RASTER_EFFECT_FILTERS.contains(&payload.filter.as_str()) {
+        let names = adjustment_parameter_names(&payload.filter);
+        entries.iter().enumerate().all(|(index, (name, _))| names.contains(&name.as_str()) && entries[..index].iter().all(|(other, _)| other != name)) && effect(payload).is_some()
+    } else {
+        match range {
+            None => entries.is_empty(),
+            Some((min, max)) => entries.len() == 1 && amount(payload).is_some_and(|amount| amount.is_finite() && amount >= *min && amount <= *max && (payload.filter != "blur" || amount.fract() == 0.0)),
+        }
     };
     if !admitted {
-        return Some("amount");
+        return Some("params");
     }
     if payload.selection.is_some() && matches!(payload.filter.as_str(), "flipHorizontal" | "flipVertical") {
         return Some("selection");
     }
     None
 }
+
+/// 🧯️ The first broken law as its field and message.
 pub fn invariant_fields(payload: &ApplyFilter) -> Result<(), (&'static str, String)> {
-    match invalid_field(payload){Some("filter")=>Err(("filter",format!("\"{}\" is not a filter.",payload.filter))),Some("amount")=>Err(("amount",format!("{} is not an amount the {} filter takes.",payload.amount,payload.filter))),Some(_)=>Err(("selection","A flip mirrors the whole image; it takes no selection.".to_string())),None=>Ok(())}
+    match invalid_field(payload) {
+        Some("filter") => Err(("filter", format!("\"{}\" is not a filter.", payload.filter))),
+        Some("params") => Err(("params", format!("The {} filter does not take these parameters.", payload.filter))),
+        Some(_) => Err(("selection", "A flip mirrors the whole image; it takes no selection.".to_string())),
+        None => Ok(()),
+    }
 }
 
 /// 🧯️ Complete intrinsic filter validation for cold application.
@@ -81,9 +118,22 @@ pub fn invariant(payload: &ApplyFilter) -> Result<(), (&'static str, String)> {
     invariant_fields(payload)
 }
 
-/// 🎛️ The pixel-engine operation an admitted `payload` means.
+/// 🔢️ The stated `amount`, if the parameters hold one.
+pub fn amount(payload: &ApplyFilter) -> Option<f64> {
+    payload.params.get("amount").and_then(DslValue::as_f64)
+}
+
+/// ✨️ The pixel effect an effect filter means; `None` for the other filters and for parameters its kind refuses.
+pub fn effect(payload: &ApplyFilter) -> Option<Effect> {
+    if !RASTER_EFFECT_FILTERS.contains(&payload.filter.as_str()) {
+        return None;
+    }
+    effect_from_lookup(&payload.filter, &|name| payload.params.get(name)).ok()
+}
+
+/// 🎛️ The pixel-engine operation an admitted `payload` that is no effect filter means.
 pub fn operation(payload: &ApplyFilter) -> PixelOperation {
-    let amount = payload.amount;
+    let amount = amount(payload).unwrap_or(0.0);
     match payload.filter.as_str() {
         "invert" => PixelOperation::Invert,
         "grayscale" => PixelOperation::Grayscale,
@@ -94,11 +144,22 @@ pub fn operation(payload: &ApplyFilter) -> PixelOperation {
         "contrast" => PixelOperation::Contrast(amount),
         "saturation" => PixelOperation::Saturation(amount),
         "gamma" => PixelOperation::Gamma(amount),
-        "threshold" => PixelOperation::Threshold(amount),
-        "posterize" => PixelOperation::Posterize(amount as u16),
         "blur" => PixelOperation::Blur(amount as u8),
         _ => PixelOperation::Sharpen(amount),
     }
+}
+
+/// 🧮️ The pixels `payload` turns `image` into where `selection` covers it: the one kernel route of the commit and of a
+/// preview.
+pub fn filtered_pixels(payload: &ApplyFilter, image: RasterImage, selection: Option<Vec<u8>>) -> Result<Vec<u8>, Refusal> {
+    Ok(if let Some(effect) = effect(payload) {
+        RasterKernelJob::run(&RasterKernelIntent::Effect(effect), image.width, image.height, image.pixels, selection).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?
+    } else {
+        let rasterize = |error: semio_framework_pixels::editing::PixelEditError| Refusal::Fatal("mutation.apply.rasterize", error.to_string());
+        let mut job = PixelEditJob::new(image, operation(payload), selection).map_err(rasterize)?;
+        while !job.advance(65_536).map_err(rasterize)?.done {}
+        job.into_result().map_err(rasterize)?.pixels
+    })
 }
 
 /// 🌈️ Runs `payload` on `base`'s target image through the pixel engine; `Ok(None)` when no pixel changes.
@@ -110,14 +171,11 @@ fn filter(payload: &ApplyFilter, base: &RasterSnapshot) -> Result<Option<Painted
         Some(spans) => Some(selection_mask(spans, image.pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?),
         None => None,
     };
-    let rasterize = |error: semio_framework_pixels::editing::PixelEditError| Refusal::Fatal("mutation.apply.rasterize", error.to_string());
-    let mut job = PixelEditJob::new(image, operation(payload), selection).map_err(rasterize)?;
-    while !job.advance(65_536).map_err(rasterize)?.done {}
-    let filtered = job.into_result().map_err(rasterize)?;
-    if canvas.source.frames.first().is_some_and(|frame| frame.rgba8 == filtered.pixels) {
+    let filtered = filtered_pixels(payload, image, selection)?;
+    if canvas.source.frames.first().is_some_and(|frame| frame.rgba8 == filtered) {
         return Ok(None);
     }
-    Ok(Some(painted(canvas, filtered.pixels, &payload.layer_id)))
+    Ok(Some(painted(canvas, filtered, &payload.layer_id)))
 }
 
 /// 🏷️ The filter's English and German name.
@@ -132,6 +190,11 @@ fn filter_name(filter: &str) -> (&'static str, &'static str) {
         "contrast" => ("Contrast", "Kontrast"),
         "saturation" => ("Saturation", "Sättigung"),
         "gamma" => ("Gamma", "Gamma"),
+        "levels" => ("Levels", "Tonwertkorrektur"),
+        "curves" => ("Curves", "Gradationskurven"),
+        "hueSaturation" => ("Hue/Saturation", "Farbton/Sättigung"),
+        "colorBalance" => ("Colour balance", "Farbbalance"),
+        "noise" => ("Noise", "Rauschen"),
         "threshold" => ("Threshold", "Schwellenwert"),
         "posterize" => ("Posterize", "Tontrennung"),
         "blur" => ("Blur", "Weichzeichnen"),
@@ -178,8 +241,8 @@ impl<Op> protocol::MutationKind<RasterSnapshot, Op> for ApplyFilter where Op: pr
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
         let (en, de) = filter_name(&self.filter);
-        let (en, de) = match RASTER_FILTERS.iter().find(|(filter, _)| *filter == self.filter).and_then(|(_, range)| *range) {
-            Some(_) => (format!("{en} {}", self.amount), format!("{de} {}", self.amount)),
+        let (en, de) = match amount(self) {
+            Some(amount) => (format!("{en} {amount}"), format!("{de} {amount}")),
             None => (en.to_string(), de.to_string()),
         };
         let layer = &self.layer_id;

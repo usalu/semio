@@ -8,7 +8,7 @@ import { createGestureSampleLaneV1, type GestureSampleLaneV1 } from "../../🏛�
 //#region CanvasPointerGestureLane
 /** 🎚️ Applies the persistent selection mode (the Utilities rail radios) to the held keys: a non-selective mode overrides plain clicks as `marqueeModeFromModifiers` does, so the app's modifier-to-merge policy sees it (additive = Shift, subtractive = Ctrl, invertive = both). */
 export function modifiersForSelectionMode(modifiers: CanvasInputModifiers | undefined, mode: MergeMode | undefined): CanvasInputModifiers {
-  const held = { shift: modifiers?.shift ?? false, ctrl: modifiers?.ctrl ?? false, meta: modifiers?.meta ?? false, alt: modifiers?.alt ?? false };
+  const held = { shift: modifiers?.shift ?? false, ctrl: modifiers?.ctrl ?? false, meta: modifiers?.meta ?? false, alt: modifiers?.alt ?? false, ...(modifiers?.space === true ? { space: true } : {}), ...(modifiers?.pressure === undefined ? {} : { pressure: modifiers.pressure }), ...(modifiers?.pointerType === undefined ? {} : { pointerType: modifiers.pointerType }) };
   if (mode === "additive") return { ...held, shift: true, ctrl: false, meta: false };
   if (mode === "subtractive") return { ...held, shift: false, ctrl: true, meta: false };
   if (mode === "invertive") return { ...held, shift: true, ctrl: true, meta: false };
@@ -21,7 +21,7 @@ export type CanvasPointerSample = readonly [number, number, CanvasInputModifiers
 
 /** ⌨️ Copies keyboard state and the sample's world position (`world`) with the pointer position before dispatch is queued. */
 export function pointerSample(x: number,y: number,modifiers: CanvasInputModifiers|undefined,world: { readonly x: number; readonly y: number }): CanvasPointerSample {
-  return [x,y,{shift:modifiers?.shift??false,ctrl:modifiers?.ctrl??false,meta:modifiers?.meta??false,alt:modifiers?.alt??false},world.x,world.y];
+  return [x,y,{shift:modifiers?.shift??false,ctrl:modifiers?.ctrl??false,meta:modifiers?.meta??false,alt:modifiers?.alt??false,...(modifiers?.space===true?{space:true}:{}),...(modifiers?.pressure===undefined?{}:{pressure:modifiers.pressure}),...(modifiers?.pointerType===undefined?{}:{pointerType:modifiers.pointerType})},world.x,world.y];
 }
 
 /** ⌨️ What a discrete gesture phase (`begin`/`end`) carries besides its sample: the button that pressed,
@@ -35,6 +35,10 @@ export type CanvasPointerExtra = {
   readonly alt: boolean;
   readonly width: number;
   readonly height: number;
+  /** 🖊️ Pen pressure at the press. */
+  readonly pressure?: number;
+  /** 👆️ The kind of a pressing pointer that is not a mouse. */
+  readonly pointerType?: "pen" | "touch";
   /** 📦️ The press opened a drag the host previews itself (the meta layer's `localDrag`): `begin` sends nothing and the one `end` carries the whole `path`. */
   readonly local?: boolean;
   readonly path?: readonly (readonly [number, number])[];
@@ -101,13 +105,13 @@ export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, 
         case "begin": {
           const { sample, extra } = item;
           if (extra.local) return undefined;
-          return dispatch("canvasPointerDown", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], button: extra.button, shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height });
+          return dispatch("canvasPointerDown", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], button: extra.button, shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, ...(extra.pressure === undefined ? {} : { pressure: extra.pressure }), ...(extra.pointerType === undefined ? {} : { pointerType: extra.pointerType }) });
         }
         case "live": {
           const last = item.samples[item.samples.length - 1];
           if (last === undefined) return undefined;
           const viewport = size();
-          return dispatch("canvasPointerMove", { x: last[0], y: last[1], worldX: last[3], worldY: last[4], ...last[2], width: viewport.width, height: viewport.height, samples: item.samples.map(([x, y]) => [x, y]), worldSamples: item.samples.map((sample) => [sample[3], sample[4]]) });
+          return dispatch("canvasPointerMove", { x: last[0], y: last[1], worldX: last[3], worldY: last[4], ...last[2], width: viewport.width, height: viewport.height, samples: item.samples.map(([x, y]) => [x, y]), worldSamples: item.samples.map((sample) => [sample[3], sample[4]]), ...(item.samples.some((sample) => sample[2].pressure !== undefined) ? { pressures: item.samples.map((sample) => sample[2].pressure ?? last[2].pressure ?? 0.5) } : {}) });
         }
         case "end": {
           const { sample, extra } = item;

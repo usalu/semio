@@ -155,6 +155,8 @@ describe("s.wfc.grid2d cross-language fixture oracle", () => {
           expect(tiles.has(rule.tileBId), `${vector.slug}/${vector.caseName}: ${rule.id}`).toBe(true);
         }
         for (const pin of snapshot.pinned) expect(tiles.has(pin.tileId), `${vector.slug}/${vector.caseName}: pin ${cellId(pin.x, pin.y)}`).toBe(true);
+        for (const restriction of snapshot.restricted ?? []) for (const id of restriction.tileIds) expect(tiles.has(id), `${vector.slug}/${vector.caseName}: restriction ${cellId(restriction.x, restriction.y)}`).toBe(true);
+        for (const pin of snapshot.pinned) for (const restriction of snapshot.restricted ?? []) if (restriction.x === pin.x && restriction.y === pin.y) expect(restriction.tileIds, `${vector.slug}/${vector.caseName}: pin ${cellId(pin.x, pin.y)} is allowed`).toContain(pin.tileId);
       }
     }
   });
@@ -165,7 +167,7 @@ describe("s.wfc.grid2d cross-language fixture oracle", () => {
         const label = `${vector.slug}/${vector.caseName}`;
         expect(snapshot.tiles.map((tile) => tile.id), label).toEqual([...snapshot.tiles.map((tile) => tile.id)].sort());
         expect(snapshot.rules.map((rule) => rule.id), label).toEqual([...snapshot.rules.map((rule) => rule.id)].sort());
-        for (const cells of [snapshot.pinned, snapshot.masked]) {
+        for (const cells of [snapshot.pinned, snapshot.masked, snapshot.restricted ?? []]) {
           const keys = cells.map((cell) => [cell.y, cell.x] as const);
           expect(keys, label).toEqual([...keys].sort((left, right) => left[0] - right[0] || left[1] - right[1]));
         }

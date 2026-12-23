@@ -52,10 +52,12 @@ fn direct_leaf_retirement_requires_independent_grants_and_reaches_terminal_empty
         let mut total=RetainedCloneProgress::default();
         for turn in 0..200_000 {
             if retirement.terminal_is_empty(){break;}
-            let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:1,maximum_capacity_bytes:retirement.next_capacity_byte_demand(1).unwrap(),maximum_release_bytes:retirement.next_release_byte_demand().unwrap(),maximum_depth:retirement.next_depth_demand().unwrap()};
+            let quoted=retirement.next_copy_byte_demand().unwrap();let copy=quoted.max(1);
+            let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:retirement.next_capacity_byte_demand(1).unwrap(),maximum_release_bytes:retirement.next_release_byte_demand().unwrap(),maximum_depth:retirement.next_depth_demand().unwrap()};
             assert_eq!(granted(&mut retirement,RetainedCloneGrant {maximum_items:0,..grant}).unwrap().progress(),RetainedCloneProgress::default());
             if grant.maximum_capacity_bytes!=0 {assert_eq!(granted(&mut retirement,RetainedCloneGrant {maximum_capacity_bytes:grant.maximum_capacity_bytes-1,..grant}).unwrap().progress(),RetainedCloneProgress::default());}
             if grant.maximum_release_bytes!=0 {assert_eq!(granted(&mut retirement,RetainedCloneGrant {maximum_release_bytes:grant.maximum_release_bytes-1,..grant}).unwrap().progress(),RetainedCloneProgress::default());}
+            if quoted!=0 {assert_eq!(granted(&mut retirement,RetainedCloneGrant {maximum_copy_bytes:quoted-1,..grant}).unwrap().progress(),RetainedCloneProgress::default());}
             let step=granted(&mut retirement,grant).unwrap();let progress=step.progress();assert!(progress.fits(grant));assert_ne!(progress.copied_items,0,"mutation {index} stalled at turn {turn}");total=total.checked_add(progress).unwrap();
         }
         assert!(retirement.terminal_is_empty());

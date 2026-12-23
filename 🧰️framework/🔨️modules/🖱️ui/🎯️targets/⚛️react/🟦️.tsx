@@ -319,6 +319,7 @@ export * from "./📚️component-exports/🟦️.ts";
 export * from "./🗿️framework-exports/🟦️.ts";
 
 export { IconShotFrame, buildIconCamera, clipIconSvgMarkupToEllipse, configureHostPorts, iconRenderCameraIsOrthographic, iconRenderCameraPose, iconRenderOrthoZoomForRadius, iconRenderPerspectiveDistanceForRadius, iconRenderPort, iconShotFrameClass, iconShotFrameStyle, isTransparentIconBackground, resolveIconRenderStroke, sunPositionFromAzimuthElevation, threeHostPort, type HostPortOverrides, type ThreeHostPort } from "./🔌️host-ports/🟦️.tsx";
+export { sourceLayerNames, type SourceLayerList } from "./🔌️host-ports/🏷️source-layer/🟦️.ts";
 export { referenceMediaKindFromUrl, referenceMediaPort, type ReferenceMediaKind, type ReferenceMediaLoadResult, type ReferenceMediaPort, type ReferenceMediaSource } from "./🖼️reference-media/🟦️.ts";
 export { SELECTION_DRAG_DIRECTION_THRESHOLD_PX, SelectionMarquee, marqueeCoverageFromDrag, marqueeCoverageFromGesture, marqueeCoverageFromPath, marqueeIsCrossing, marqueeIsCrossingFromPath, marqueeModeFromModifiers, screenRectContainsRect, screenRectFromPoints, screenRectIntersectsRect, selectionMergeIds, type ScreenRect, type SelectionMarqueeCoverage, type SelectionMarqueeMethod, type SelectionMarqueePoint, type SelectionMarqueeProps, type SelectionMarqueeRect } from "./🔲️selection-marquee/🟦️.tsx";
 export { CanvasPickMenu, type CanvasPickInteraction, type CanvasPickMenuProps, type UseCanvasPickInteractionOptions, useCanvasPickInteraction } from "./📋️canvas-pick/🟦️.tsx";

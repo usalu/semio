@@ -4,7 +4,7 @@ mod peaks;
 #[path = "🧬️schema/🦀️.rs"]
 mod schema;
 
-pub use peaks::{largest_peak_hint, read_peak_hint, recorded_peak_megabytes, write_peak_hint};
+pub use peaks::{read_peak_hint, recorded_peak_megabytes, write_peak_hint, UnitKind};
 pub use semio_framework_capacity_run_child::{ParentBookingAuthority, SupplementalAuthority};
 use schema::POLICY;
 use serde_json::Value;
@@ -136,16 +136,27 @@ pub fn read_lock(directory:&std::path::Path)->Option<String> {
     directory.ancestors().find_map(|at|std::fs::read_to_string(at.join("Cargo.lock")).ok())
 }
 
-/// 🔎 The peak hint a Cargo class is priced at: for a named package the largest record over it and its dependency closure, else the largest record of the directory (a class naming no single package compiles units of any package).
+/// 📂 The directory of the workspace a Cargo command line compiles: that of its `--manifest-path`, else the working directory.
+/// @see ../🧪️tests/🦀️cargo-grant/🧫️fixtures/peak-hint-lineage.json (`manifests`)
+pub fn manifest_directory(args:&[String],cwd:&std::path::Path)->std::path::PathBuf {
+    let mut words=args.iter().map(String::as_str).take_while(|word|*word!="--");
+    while let Some(word)=words.next() {
+        let path=if word=="--manifest-path"{words.next()}else{word.strip_prefix("--manifest-path=")};
+        if let Some(path)=path {return cwd.join(path).parent().unwrap_or(cwd).to_path_buf();}
+    }
+    cwd.to_path_buf()
+}
+
+/// 🔎 The peak hint a Cargo class is priced at, over records of its own unit kind: for a named package the largest over it and its dependency closure, else the largest over the packages of the lock of its own workspace; `None` (the default unit applies) when none was remembered.
 /// @see ../🧬️schema/🔣️.json (`Policy.peakHints`)
 pub fn peak_hint_of_lineage(directory:&std::path::Path,lineage:&[String],lock:Option<&str>)->Option<u64> {
-    let Some(package)=lineage_package(lineage) else {return largest_peak_hint(directory)};
+    let kind=UnitKind::of_lineage(lineage);
     let edges=lock.map(lock_edges).unwrap_or_default();
-    let mut seen=std::collections::BTreeSet::from([package.to_owned()]);
-    let mut queue=vec![package.to_owned()];
+    let mut queue:Vec<String>=match lineage_package(lineage) {Some(package)=>vec![package.to_owned()],None=>edges.keys().cloned().collect()};
+    let mut seen:std::collections::BTreeSet<String>=queue.iter().cloned().collect();
     let mut best=None::<u64>;
     while let Some(at)=queue.pop() {
-        best=best.max(read_peak_hint(directory,&at));
+        best=best.max(read_peak_hint(directory,kind,&at));
         for next in edges.get(&at).into_iter().flatten() {if seen.insert(next.clone()) {queue.push(next.clone());}}
     }
     best
@@ -153,9 +164,9 @@ pub fn peak_hint_of_lineage(directory:&std::path::Path,lineage:&[String],lock:Op
 
 /// 🪦 A compiler unit the warden cancelled for using more than its grant: the package, the megabytes it used and the grant it ran under.
 #[derive(Debug,Clone,PartialEq,Eq)]
-pub struct CancelledUnit{pub package:String,pub megabytes:u64,pub grant_megabytes:u64}
+pub struct CancelledUnit{pub package:String,pub kind:UnitKind,pub megabytes:u64,pub grant_megabytes:u64}
 
-/// 🪦 Reads the units of one build that the warden cancelled (`<directory>/warden/cancelled/*.json`, kind `local-unit`) after `since_ms` below the process `pid`, the largest use per package; `rustc --crate-name` names the package with `_` for `-`. Best effort: unreadable records are skipped.
+/// 🪦 Reads the units of one build that the warden cancelled (`<directory>/warden/cancelled/*.json`, kind `local-unit`) after `since_ms` below the process `pid`, the largest use per package and unit kind; `rustc --crate-name` names the package with `_` for `-`. Best effort: unreadable records are skipped.
 /// @see ../🧪️tests/🦀️cargo-grant/🧫️fixtures/🔣️.json (`cancelledUnits`)
 pub fn cancelled_units(directory:&std::path::Path,pid:u64,since_ms:u64)->Vec<CancelledUnit> {
     let mut found:Vec<CancelledUnit>=Vec::new();
@@ -167,9 +178,11 @@ pub fn cancelled_units(directory:&std::path::Path,pid:u64,since_ms:u64)->Vec<Can
         let package=words.windows(2).find(|pair|pair[0]=="--crate-name").map(|pair|pair[1].replace('_',"-"));
         let (Some(package),Some(megabytes),Some(grant)) = (package,record["megabytes"].as_u64().filter(|value|*value>0),record["grantMegabytes"].as_u64()) else{continue};
         if record["kind"]!="local-unit" || !below || record["atMs"].as_u64().is_none_or(|at|at<since_ms) {continue;}
-        match found.iter_mut().find(|known|known.package==package) {
+        let emit:Vec<&str>=words.iter().enumerate().filter_map(|(index,word)|word.strip_prefix("--emit=").or_else(||if *word=="--emit"{words.get(index+1).copied()}else{None})).flat_map(|list|list.split(',')).collect();
+        let kind=UnitKind::of_unit(emit.is_empty()||emit.iter().any(|name|name.split('=').next()==Some("link")));
+        match found.iter_mut().find(|known|known.package==package&&known.kind==kind) {
             Some(known)=>if megabytes>known.megabytes {known.megabytes=megabytes;known.grant_megabytes=grant;},
-            None=>found.push(CancelledUnit{package,megabytes,grant_megabytes:grant}),
+            None=>found.push(CancelledUnit{package,kind,megabytes,grant_megabytes:grant}),
         }
     }
     found.sort_by(|left,right|left.package.cmp(&right.package));
@@ -180,7 +193,7 @@ pub fn cancelled_units(directory:&std::path::Path,pid:u64,since_ms:u64)->Vec<Can
 /// @see cancelled_units
 pub fn learn_cancelled_units(directory:&std::path::Path,pid:u64,since_ms:u64)->Vec<CancelledUnit> {
     let over:Vec<CancelledUnit>=cancelled_units(directory,pid,since_ms).into_iter().filter(|unit|unit.megabytes>unit.grant_megabytes).collect();
-    for unit in &over {write_peak_hint(directory,&unit.package,unit.megabytes);}
+    for unit in &over {write_peak_hint(directory,unit.kind,&unit.package,unit.megabytes);}
     over
 }
 
@@ -430,22 +443,26 @@ pub fn grant_check_floor(carried: Option<&str>, grant: Option<&str>, current: u6
 mod tests {
     use super::*;
 
-    /// 🏔️ A class naming no single package is priced at the largest measured unit, which may exceed the initial parent grant (vector shared with the TypeScript twin and the Python oracle).
+    /// 🏔️ Peak hints stay inside the workspace of the manifest and inside one unit kind (vector shared with the TypeScript twin and the Python oracle).
     /// @see ../🧪️tests/🦀️cargo-grant/🐍️oracle/peak-hint.py
     #[test]
-    fn a_class_naming_no_single_package_is_priced_at_the_largest_measured_unit() {
+    fn a_class_is_priced_at_the_largest_unit_of_its_own_workspace_and_kind() {
         let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🦀️cargo-grant/🧫️fixtures/peak-hint-lineage.json")).unwrap();
         let directory = std::env::temp_dir().join(format!("semio-lineage-hint-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&directory);
-        for row in fixture["records"].as_array().unwrap() { write_peak_hint(&directory, row["package"].as_str().unwrap(), row["megabytes"].as_u64().unwrap()); }
+        for row in fixture["records"].as_array().unwrap() { write_peak_hint(&directory, if row["kind"]=="metadata" {UnitKind::Metadata} else {UnitKind::Linked}, row["package"].as_str().unwrap(), row["megabytes"].as_u64().unwrap()); }
         for row in fixture["cases"].as_array().unwrap() {
             let lineage: Vec<String> = serde_json::from_value(row["lineage"].clone()).unwrap();
-            let hint = peak_hint_of_lineage(&directory, &lineage, fixture["lock"].as_str());
+            let hint = peak_hint_of_lineage(&directory, &lineage, fixture["lock"].as_str().filter(|_| row["locked"] != false));
             let per_job = row["declaredPerJobMegabytes"].as_u64().unwrap().max(row["subcommand"].as_str().map_or_else(typical_megabytes, |name| POLICY["subcommandUnitMegabytes"][name].as_u64().unwrap_or_else(typical_megabytes))).max(hint.unwrap_or(0));
             let expected = &row["expected"];
             assert_eq!(serde_json::json!({"hintMegabytes": hint, "perJobMegabytes": per_job, "minimumMegabytes": row["fixedMegabytes"].as_u64().unwrap() + per_job}), *expected, "{}", row["name"]);
         }
-        assert!(peak_hint_of_lineage(&directory, &["cargo".into()], None).unwrap() > fixture["initialGrantMegabytes"].as_u64().unwrap());
+        for row in fixture["manifests"].as_array().unwrap() {
+            let words: Vec<String> = serde_json::from_value(row["arguments"].clone()).unwrap();
+            assert_eq!(manifest_directory(&words, std::path::Path::new(row["cwd"].as_str().unwrap())), std::path::Path::new(row["directory"].as_str().unwrap()), "{}", row["name"]);
+        }
+        assert!(peak_hint_of_lineage(&directory, &["cargo".into(), "cargo:test".into()], fixture["lock"].as_str()).unwrap() > fixture["initialGrantMegabytes"].as_u64().unwrap());
         let _ = std::fs::remove_dir_all(&directory);
     }
 
@@ -486,14 +503,9 @@ mod tests {
         }
         let directory=std::env::temp_dir().join(format!("semio-peak-hints-{}",std::process::id()));
         for row in cases["peakHints"].as_array().unwrap() {
-            for write in row["writes"].as_array().unwrap() { write_peak_hint(&directory,row["package"].as_str().unwrap(),write.as_u64().unwrap()); }
-            assert_eq!(read_peak_hint(&directory,row["package"].as_str().unwrap()),row["read"].as_u64(),"{}",row["name"]);
+            for write in row["writes"].as_array().unwrap() { write_peak_hint(&directory,UnitKind::Linked,row["package"].as_str().unwrap(),write.as_u64().unwrap()); }
+            assert_eq!(read_peak_hint(&directory,UnitKind::Linked,row["package"].as_str().unwrap()),row["read"].as_u64(),"{}",row["name"]);
         }
-        let largest=std::env::temp_dir().join(format!("semio-largest-hint-{}",std::process::id()));
-        assert_eq!(largest_peak_hint(&largest),None,"no record");
-        for row in cases["largestPeakHint"]["writes"].as_array().unwrap() {write_peak_hint(&largest,row["package"].as_str().unwrap(),row["megabytes"].as_u64().unwrap());}
-        assert_eq!(largest_peak_hint(&largest),cases["largestPeakHint"]["largest"].as_u64(),"the largest record of the directory");
-        let _=std::fs::remove_dir_all(&largest);
         let _=std::fs::remove_dir_all(&directory);
         for row in cases["cancelledUnits"].as_array().unwrap() {
             let directory=std::env::temp_dir().join(format!("semio-cancelled-{}-{}",std::process::id(),row["name"].as_str().unwrap().replace(' ',"-")));
@@ -506,7 +518,7 @@ mod tests {
             assert_eq!(Value::Array(seen),row["units"],"{}",row["name"]);
             let learned=learn_cancelled_units(&directory,row["pid"].as_u64().unwrap(),row["sinceMs"].as_u64().unwrap());
             assert_eq!(learned.len() as u64,row["exceeding"].as_u64().unwrap(),"{}",row["name"]);
-            for (package,megabytes) in row["hints"].as_object().unwrap() {assert_eq!(read_peak_hint(&directory,package),megabytes.as_u64(),"{} {package}",row["name"]);}
+            for (package,megabytes) in row["hints"].as_object().unwrap() {assert_eq!(read_peak_hint(&directory,if row["kind"]=="metadata" {UnitKind::Metadata} else {UnitKind::Linked},package),megabytes.as_u64(),"{} {package}",row["name"]);}
             let _=std::fs::remove_dir_all(&directory);
         }
         for row in cases["lineagePackages"].as_array().unwrap() {

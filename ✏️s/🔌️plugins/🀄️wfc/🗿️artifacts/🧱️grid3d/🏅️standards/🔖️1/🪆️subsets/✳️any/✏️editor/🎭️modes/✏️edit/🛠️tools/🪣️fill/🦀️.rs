@@ -7,6 +7,7 @@ use crate::schema::inferences::{Grid3dAssignment, Grid3dInferenceCommit};
 
 
 
+use crate::schema::scene_internals::volume::{cell_at, cell_index, CellState};
 use crate::schema::snapshot::Grid3dSnapshot;
 use semio_framework_job::{InteractiveJob, InteractiveJobCloseStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, Operation, RetainedCloneGrant, RetainedCloneProgress, StepContext};
 use semio_plugin::Fault;
@@ -17,73 +18,212 @@ use semio_plugin::ToolRunJobPurpose;
 use semio_plugin::ToolRunJobRequest;
 use semio_framework_tool_run::{
     JobKindId, ToolRunCounter, ToolRunCounterDefinition, ToolRunDefinition, ToolRunIdentity, ToolRunProgress, ToolRunRebasePolicy, ToolRunReasonDefinition, ToolRunReconfigurePolicy, ToolRunSettingsReads,
-    ToolRunStageDefinition, ToolRunState, ToolRunStepArg, ToolRunStepKind, ToolRunTickWriter, ToolRunTraceKind, ToolRunVerdict, TOOL_RUN_ARG_TOOL_ID, TOOL_RUN_START_ACTION_ID,
+    ToolRunStageDefinition, ToolRunState, ToolRunStepArg, ToolRunStepKind, ToolRunTickWriter, ToolRunTraceKind, ToolRunVerdict, TOOL_RUN_ARG_TOOL_ID, TOOL_RUN_ARG_WINDOW_ID, TOOL_RUN_START_ACTION_ID,
 };
+use crate::host::inferences::{refusal_index, restrict_domain, REFUSALS};
 use semio_s_plugin_wfc_engine as wfc;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 //#region 🔖️Constants
 pub const TOOL_ID: &str = "fill";
+/// 🎯️ The fill run that decides only the cells the dispatching window names.
+pub const COLLAPSE_TOOL_ID: &str = "collapse";
 pub const RUN_JOB_KIND: &str = "s.wfc.grid3d.fill.run";
 pub const PAYLOAD_SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 //#endregion 🔖️Constants
 
 //#region 🔖️Payload
-/// 🧩 One cell in a fill tick: `tile_id` is absent while the cell is still open.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
-#[serde(rename_all = "camelCase")]
-#[value(rename_all = "camelCase")]
-pub struct Grid3dFillCell {
-    pub x: u32,
-    pub y: u32,
-    pub z: u32,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[value(default, skip_serializing_if = "Option::is_none")]
-    pub tile_id: Option<String>,
+/// 📏️ The most base64 characters one payload spends on cell codes; a larger grid publishes the `z` layers around the search.
+pub const CELL_TEXT_LIMIT: usize = 32_768;
+/// 🌊️ The most propagation and undone cells one payload names.
+pub const MARK_LIMIT: usize = 256;
+/// 🚚️ The most changed cells one tick names; past it the scene is taken whole.
+pub const CHANGED_LIMIT: usize = 4_096;
+
+const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/// 🔢️ The bits one cell code takes for a tile set.
+pub fn code_width(tiles: usize) -> u32 {
+    (u32::BITS - (2 * tiles as u32).leading_zeros()).max(1)
 }
 
-/// 🧩 One collapse or discard the preview keeps after the search moves on.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
-#[serde(rename_all = "camelCase")]
-#[value(rename_all = "camelCase")]
-pub struct Grid3dFillTraceEvent {
-    pub x: u32,
-    pub y: u32,
-    pub z: u32,
-    pub tile_id: String,
-    pub discarded: bool,
+/// 🔢️ The code of one cell: `0` masked, `1` contradiction, `2 + tile` decided, `tiles + candidates` open with at least two candidates.
+pub fn cell_code(tiles: usize, state: CellState) -> u32 {
+    match state {
+        CellState::Masked => 0,
+        CellState::Contradiction | CellState::Open(0) | CellState::Restricted(0) => 1,
+        CellState::Decided(tile) | CellState::Pinned(tile) => 2 + tile as u32,
+        CellState::Open(count) | CellState::Restricted(count) => tiles as u32 + count.max(2),
+    }
 }
 
-/// 📦 The preview payload every fill tick publishes — partial cell assignments plus terminal flags.
+/// 🔢️ The state one cell code names.
+pub fn code_state(tiles: usize, code: u32) -> CellState {
+    match code {
+        0 => CellState::Masked,
+        1 => CellState::Contradiction,
+        code if (code as usize) < 2 + tiles => CellState::Decided(code as usize - 2),
+        code => CellState::Open(code - tiles as u32),
+    }
+}
+
+/// 🗜️ Packs fixed-width codes, least significant bit first, into standard base64 without padding.
+pub fn pack_codes(codes: impl IntoIterator<Item = u32>, width: u32) -> String {
+    let mut text = String::new();
+    let (mut bits, mut filled) = (0u64, 0u32);
+    for code in codes {
+        bits |= u64::from(code) << filled;
+        filled += width;
+        while filled >= 6 {
+            text.push(BASE64[(bits & 63) as usize] as char);
+            bits >>= 6;
+            filled -= 6;
+        }
+    }
+    if filled > 0 {
+        text.push(BASE64[(bits & 63) as usize] as char);
+    }
+    text
+}
+
+/// 🗜️ Unpacks `count` codes of `width` bits; `None` for text too short or outside the alphabet.
+pub fn unpack_codes(text: &str, width: u32, count: usize) -> Option<Vec<u32>> {
+    if width == 0 || width > 16 || text.len().checked_mul(6)? < count.checked_mul(width as usize)? {
+        return None;
+    }
+    let mut symbols = text.bytes();
+    let (mut bits, mut filled) = (0u64, 0u32);
+    let mut codes = Vec::with_capacity(count);
+    for _ in 0..count {
+        while filled < width {
+            let symbol = symbols.next()?;
+            bits |= (BASE64.iter().position(|candidate| *candidate == symbol)? as u64) << filled;
+            filled += 6;
+        }
+        codes.push((bits & ((1 << width) - 1)) as u32);
+        bits >>= width;
+        filled -= width;
+    }
+    Some(codes)
+}
+
+/// 🪟️ The linear range of cells one payload carries: the whole grid, or whole `z` layers around `focus` when the grid is too large.
+pub fn cell_window(snapshot: &Grid3dSnapshot, width: u32, focus: usize) -> (usize, usize) {
+    let total = snapshot.width as usize * snapshot.height as usize * snapshot.depth as usize;
+    let fits = CELL_TEXT_LIMIT * 6 / width.max(1) as usize;
+    if total <= fits {
+        return (0, total);
+    }
+    let plane = (snapshot.width as usize * snapshot.height as usize).max(1);
+    let chunk = if plane <= fits { fits / plane * plane } else { fits };
+    let first = focus.min(total - 1) / chunk * chunk;
+    (first, chunk.min(total - first))
+}
+
+/// 🗃️ The code of every cell of a run, kept packed so a change rewrites only its own bits.
+pub struct CellCodes {
+    width: u32,
+    count: usize,
+    sextets: Vec<u8>,
+}
+
+impl CellCodes {
+    pub fn filled(width: u32, count: usize, code: u32) -> Self {
+        let mut codes = Self { width, count, sextets: vec![0; (count * width as usize).div_ceil(6)] };
+        (0..count).for_each(|index| codes.set(index, code));
+        codes
+    }
+
+    pub fn set(&mut self, index: usize, code: u32) {
+        for bit in 0..self.width as usize {
+            let at = index * self.width as usize + bit;
+            self.sextets[at / 6] = self.sextets[at / 6] & !(1 << (at % 6)) | ((((code >> bit) & 1) as u8) << (at % 6));
+        }
+    }
+
+    pub fn get(&self, index: usize) -> u32 {
+        (0..self.width as usize).fold(0, |code, bit| {
+            let at = index * self.width as usize + bit;
+            code | u32::from((self.sextets[at / 6] >> (at % 6)) & 1) << bit
+        })
+    }
+
+    /// 🪟️ The text of `count` cells from `first` on, as [`pack_codes`] writes them.
+    pub fn window(&self, first: usize, count: usize) -> String {
+        let count = count.min(self.count.saturating_sub(first));
+        let (start, bits) = (first * self.width as usize, count * self.width as usize);
+        if start % 6 != 0 {
+            return pack_codes((first..first + count).map(|index| self.get(index)), self.width);
+        }
+        let mut text: Vec<u8> = self.sextets[start / 6..start / 6 + bits.div_ceil(6)].iter().map(|sextet| BASE64[*sextet as usize]).collect();
+        if let (Some(last), true) = (text.last_mut(), bits % 6 != 0) {
+            *last = BASE64[(self.sextets[(start + bits) / 6] & ((1 << (bits % 6)) - 1)) as usize];
+        }
+        String::from_utf8(text).unwrap_or_default()
+    }
+}
+
+/// 📦 What every fill tick publishes: the state of each carried cell as one code, and where the search is.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase")]
 pub struct Grid3dFillPayload {
-    pub source_revision:Vec<u8>,
-    pub assignments: Vec<Grid3dFillCell>,
+    pub source_revision: Vec<u8>,
+    pub tiles: Vec<String>,
+    pub first: u32,
+    pub count: u32,
+    pub cells: String,
     pub contradiction: bool,
     pub done: bool,
+    pub decided: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub active: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub conflict: Option<u32>,
     #[serde(default)]
     #[value(default)]
-    pub trace: Vec<Grid3dFillTraceEvent>,
+    pub wave: Vec<u32>,
+    #[serde(default)]
+    #[value(default)]
+    pub undone: Vec<u32>,
+    /// 🔢️ The delta revision of this tick.
+    #[serde(default)]
+    #[value(default)]
+    pub revision: u32,
+    /// 🚚️ The cells that look different since the tick before; absent when the scene is taken whole.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub changed: Option<Vec<u32>>,
+    /// 🏃️ The run that built this message.
+    #[serde(default)]
+    #[value(default)]
+    pub run: u32,
+    /// 🧩️ This part of a result sent in several, from 0; `parts` is 0 for a whole message.
+    #[serde(default)]
+    #[value(default)]
+    pub part: u32,
+    #[serde(default)]
+    #[value(default)]
+    pub parts: u32,
 }
 
 impl Grid3dFillPayload {
-    /// 🔢 How many cells already carry a tile.
-    pub fn decided_count(&self) -> usize {
-        self.assignments.iter().filter(|cell| cell.tile_id.is_some()).count()
+    /// 🔢️ The state of every carried cell, from `first` on.
+    pub fn states(&self) -> Vec<CellState> {
+        unpack_codes(&self.cells, code_width(self.tiles.len()), self.count as usize).map_or_else(Vec::new, |codes| codes.into_iter().map(|code| code_state(self.tiles.len(), code)).collect())
     }
 
     /// 🏁 Finished assignments the residency stores — only decided cells, matching `solve`.
-    pub fn decided_assignments(&self) -> Vec<Grid3dAssignment> {
-        self.assignments.iter().filter_map(|cell| cell.tile_id.as_ref().map(|tile| Grid3dAssignment { x: cell.x, y: cell.y, z: cell.z, tile_id: tile.clone() })).collect()
-    }
-
-    /// 🏁 The commit shape `solve` returns for the same collapse.
-    pub fn as_commit(&self) -> Grid3dInferenceCommit {
-        Grid3dInferenceCommit { satisfiable: !self.contradiction, assignments: self.decided_assignments() }
+    pub fn decided_assignments(&self, snapshot: &Grid3dSnapshot) -> Vec<Grid3dAssignment> {
+        self.states().into_iter().enumerate().filter_map(|(offset, state)| {
+            let CellState::Decided(tile) = state else { return None };
+            let (x, y, z) = cell_at(snapshot, self.first as usize + offset);
+            Some(Grid3dAssignment { x, y, z, tile_id: self.tiles.get(tile)?.clone() })
+        }).collect()
     }
 
     pub fn encode(&self) -> Vec<u8> {
@@ -94,16 +234,47 @@ impl Grid3dFillPayload {
         serde_json::from_slice(bytes).ok()
     }
 }
+/// 📏️ The most bytes of cell codes one part of a finished result carries.
+pub const PART_TEXT_LIMIT: usize = 65_536;
+
+/// 🧩️ The `(first, count)` runs a list of `total` cells is sent in: equal runs of at most `limit` bytes of codes.
+pub fn part_runs(total: usize, width: u32, limit: usize) -> Vec<(usize, usize)> {
+    let most = (limit * 6 / width.max(1) as usize).max(1);
+    let run = total.div_ceil(total.div_ceil(most).max(1)).max(1);
+    (0..total).step_by(run).map(|first| (first, run.min(total - first))).collect()
+}
+
+/// 🧩️ What is held after the part `next` arrives: part 0 starts over, the following part of the same message is appended, anything else drops everything. A held message with `parts` left is incomplete and never shown.
+pub fn joined_payload(stored: &str, next: &str) -> String {
+    let Some(part) = Grid3dFillPayload::decode(next.as_bytes()) else { return String::new() };
+    if part.part == 0 {
+        return next.to_string();
+    }
+    let follows = |held: &Grid3dFillPayload| held.parts == part.parts && held.part + 1 == part.part && held.run == part.run && held.revision == part.revision && held.source_revision == part.source_revision && held.tiles == part.tiles && held.first + held.count == part.first;
+    let Some(mut held) = Grid3dFillPayload::decode(stored.as_bytes()).filter(follows) else { return String::new() };
+    let width = code_width(part.tiles.len());
+    let (Some(head), Some(tail)) = (unpack_codes(&held.cells, width, held.count as usize), unpack_codes(&part.cells, width, part.count as usize)) else { return String::new() };
+    held.count += part.count;
+    held.cells = pack_codes(head.into_iter().chain(tail), width);
+    let complete = part.part + 1 == part.parts;
+    (held.part, held.parts) = if complete { (0, 0) } else { (part.part, part.parts) };
+    String::from_utf8(held.encode()).unwrap_or_default()
+}
 //#endregion 🔖️Payload
 
 //#region 🔖️Definition
-/// 📋 Stitched into the editor manifest by `crate::editor::grid3d::create_grid3d_editor`.
-pub fn definition(preview_window: &str) -> ToolDefinition {
-    ToolDefinition { run: Some(run_definition(preview_window)), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Fill", "Füllen"), "paint-bucket")) }
+/// 📋 Stitched into the editor manifest by `crate::editor::grid3d::create_grid3d_editor`; `windows` are the panes the run shows in.
+pub fn definition(windows: &[&str]) -> ToolDefinition {
+    ToolDefinition { run: Some(run_definition(windows)), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Fill", "Füllen"), "paint-bucket")) }
+}
+
+/// 📋️ The partial run over the selected cells.
+pub fn collapse_definition(windows: &[&str]) -> ToolDefinition {
+    ToolDefinition { run: Some(run_definition(windows)), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(COLLAPSE_TOOL_ID, LocalizedLabel::native("Collapse Selected", "Auswahl kollabieren"), "target")) }
 }
 
 /// ▶️ Non-mutating collapse: pause/resume/step/abort are the framework panel's; each tick dirties the preview.
-pub fn run_definition(preview_window: &str) -> ToolRunDefinition {
+pub fn run_definition(windows: &[&str]) -> ToolRunDefinition {
     ToolRunDefinition { receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
         mutating: false,
         rebase: ToolRunRebasePolicy::Restart,
@@ -111,20 +282,25 @@ pub fn run_definition(preview_window: &str) -> ToolRunDefinition {
         unit: LocalizedLabel::native("steps", "Schritte"),
         stages: FillStage::ALL.iter().map(|stage| ToolRunStageDefinition { id: stage.id().into(), label: stage.label() }).collect(),
         counters: FillCounter::ALL.iter().map(|counter| ToolRunCounterDefinition { id: counter.id().into(), label: counter.label() }).collect(),
-        reasons: FillReason::ALL.iter().map(|reason| ToolRunReasonDefinition { code: reason.code(), id: reason.id().into(), verdict: reason.verdict(), template: reason.template() }).collect(),
+        reasons: FillReason::ALL.iter().map(|reason| ToolRunReasonDefinition { code: reason.code(), id: reason.id().into(), verdict: reason.verdict(), template: reason.template() })
+            .chain(REFUSALS.iter().enumerate().map(|(at, &(code, en, de))| ToolRunReasonDefinition { code: refusal_reason(at), id: code.into(), verdict: ToolRunVerdict::Danger, template: LocalizedLabel::native(en, de) }))
+            .collect(),
         trace: ToolRunTraceKind::None,
         run_job: JobKindId::new(RUN_JOB_KIND),
         revalidate_job: None,
         settings: ToolRunSettingsReads::default(),
-        windows: vec![preview_window.into()],
+        windows: windows.iter().map(|window| (*window).into()).collect(),
         member: None,
     }
 }
 
 
-/// 🎬 `toolRunStart` effect that arms this fill tool.
-pub fn start_effect() -> semio_framework::kernel::Effect {
-    let args = semio_framework::dsl_value!({ TOOL_RUN_ARG_TOOL_ID: TOOL_ID });
+/// 🎬 `toolRunStart` effect that arms one of the fill tools, configured by the given window.
+pub fn start_effect(tool_id: &str, window_id: Option<&str>) -> semio_framework::kernel::Effect {
+    let mut args = semio_framework::dsl_value!({ TOOL_RUN_ARG_TOOL_ID: tool_id });
+    if let (Some(window), semio_framework_value::DslValue::Object(fields)) = (window_id, &mut args) {
+        fields.push((TOOL_RUN_ARG_WINDOW_ID.to_string(), semio_framework_value::DslValue::String(window.to_string())));
+    }
     semio_framework::kernel::Effect::DispatchAction {
         req: semio_plugin::RequestId(semio_framework_job::allocate_operation_id().0),
         action: TOOL_RUN_START_ACTION_ID.into(),
@@ -184,15 +360,15 @@ impl FillStage {
 
     pub fn label(self) -> LocalizedLabel {
         match self {
-            Self::InitializeDomains => LocalizedLabel::native("Initialize domains", "Domänen initialisieren"),
+            Self::InitializeDomains => LocalizedLabel::native("Prepare options", "Optionen vorbereiten"),
             Self::FindMinimumEntropySlot => LocalizedLabel::native("Find minimum entropy", "Minimale Entropie finden"),
             Self::ChooseCandidate => LocalizedLabel::native("Choose candidate", "Kandidat wählen"),
-            Self::PropagateCompatibilityEdge => LocalizedLabel::native("Propagate compatibility", "Kompatibilität propagieren"),
+            Self::PropagateCompatibilityEdge => LocalizedLabel::native("Propagate compatibility", "Kompatibilität weitergeben"),
             Self::DetectContradiction => LocalizedLabel::native("Detect contradiction", "Widerspruch erkennen"),
-            Self::BacktrackTrailEntry => LocalizedLabel::native("Backtrack", "Zurückverfolgen"),
+            Self::BacktrackTrailEntry => LocalizedLabel::native("Backtrack", "Rücksprung"),
             Self::CommitSlot => LocalizedLabel::native("Commit slot", "Zelle festlegen"),
-            Self::MaterializeCheckpoint => LocalizedLabel::native("Materialize checkpoint", "Checkpoint materialisieren"),
-            Self::MaterializeCommit => LocalizedLabel::native("Materialize commit", "Ergebnis materialisieren"),
+            Self::MaterializeCheckpoint => LocalizedLabel::native("Save checkpoint", "Zwischenstand speichern"),
+            Self::MaterializeCommit => LocalizedLabel::native("Materialize commit", "Ergebnis erstellen"),
             Self::Complete => LocalizedLabel::native("Complete", "Abschließen"),
         }
     }
@@ -219,10 +395,12 @@ pub enum FillCounter {
     Decided,
     Backtracks,
     Total,
+    Part,
+    Parts,
 }
 
 impl FillCounter {
-    pub const ALL: [Self; 4] = [Self::Observations, Self::Decided, Self::Backtracks, Self::Total];
+    pub const ALL: [Self; 6] = [Self::Observations, Self::Decided, Self::Backtracks, Self::Total, Self::Part, Self::Parts];
 
     pub fn index(self) -> u16 {
         self as u16
@@ -234,6 +412,8 @@ impl FillCounter {
             Self::Decided => "decided",
             Self::Backtracks => "backtracks",
             Self::Total => "total",
+            Self::Part => "part",
+            Self::Parts => "parts",
         }
     }
 
@@ -241,8 +421,10 @@ impl FillCounter {
         match self {
             Self::Observations => LocalizedLabel::native("Observations", "Beobachtungen"),
             Self::Decided => LocalizedLabel::native("Decided", "Festgelegt"),
-            Self::Backtracks => LocalizedLabel::native("Backtracks", "Rückschritte"),
+            Self::Backtracks => LocalizedLabel::native("Backtracks", "Rücksprünge"),
             Self::Total => LocalizedLabel::native("Total", "Gesamt"),
+            Self::Part => LocalizedLabel::native("List part", "Listenteil"),
+            Self::Parts => LocalizedLabel::native("List parts", "Listenteile"),
         }
     }
 }
@@ -291,6 +473,11 @@ impl FillReason {
 //#endregion 🏷️Stages
 
 //#region 🧵️Job
+/// 🔢️ The reason code of a refusal row, after the run's own reasons.
+fn refusal_reason(at: usize) -> u16 {
+    (FillReason::ALL.len() + at) as u16
+}
+
 const MISSING_BUILDER: &str = "wfc-grid3d-fill-missing-builder";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -333,7 +520,9 @@ pub struct Grid3dFillRunJob {
     model: Option<wfc::model::CompiledModel>,
     mask: Vec<bool>,
     masked_bits: Vec<u64>,
-    open_cells: Vec<u32>,
+    open_cells: u64,
+    scope: Option<Vec<u32>>,
+    domains: Vec<wfc::bitset::PatternSet>,
     topology: Option<wfc::grid3d::Grid3dTopology>,
     fixed: Vec<(wfc::ids::NodeId, wfc::ids::PatternId)>,
     child: Option<wfc::job::WfcJob<wfc::grid3d::Grid3dTopology>>,
@@ -342,21 +531,27 @@ pub struct Grid3dFillRunJob {
     backtracks: u64,
     visible_turns: u64,
     last_payload: Grid3dFillPayload,
+    codes: Option<CellCodes>,
+    decided: u32,
+    drained: Vec<wfc::ids::NodeId>,
+    marked: Vec<u32>,
+    ticks: u32,
     settled: Option<FillSettled>,
     publication: Option<Box<wfc::job::Publication>>,
     closing: bool,
     committed: bool,
-    trace: VecDeque<Grid3dFillTraceEvent>,
 }
 
 impl Grid3dFillRunJob {
-    /// 👁️ Borrows the visible solver events in publication order.
-    pub fn observed_trace(&self) -> impl Iterator<Item = &Grid3dFillTraceEvent> {
-        self.trace.iter()
+    /// 🎯️ Restricts the run to these linear cell indices; the other cells only stay consistent.
+    pub fn with_scope(mut self, scope: Vec<u32>) -> Self {
+        self.scope = Some(scope);
+        self
     }
 
     pub fn new(identity: ToolRunIdentity, snapshot: Arc<Grid3dSnapshot>, port:semio_plugin::ToolRunJobPort) -> Self {
-        let (masked_bits, open_cells) = Self::mask_index(&snapshot);
+        let masked_bits = Self::mask_index(&snapshot);
+        let open_cells = (Self::cell_count(&snapshot) - masked_bits.iter().map(|word| word.count_ones() as usize).sum::<usize>()) as u64;
         Self {
             identity,
             writer: ToolRunTickWriter::new(identity),
@@ -373,6 +568,8 @@ impl Grid3dFillRunJob {
             mask: Vec::new(),
             masked_bits,
             open_cells,
+            scope: None,
+            domains: Vec::new(),
             topology: None,
             fixed: Vec::new(),
             child: None,
@@ -381,11 +578,15 @@ impl Grid3dFillRunJob {
             backtracks: 0,
             visible_turns: 0,
             last_payload: Grid3dFillPayload::default(),
+            codes: None,
+            decided: 0,
+            drained: Vec::new(),
+            marked: Vec::new(),
+            ticks: 0,
             settled: None,
             publication: None,
             closing: false,
             committed: false,
-            trace: VecDeque::new(),
         }
     }
 
@@ -401,104 +602,105 @@ impl Grid3dFillRunJob {
         }
     }
 
-    fn xyz(snapshot: &Grid3dSnapshot, index: usize) -> (u32, u32, u32) {
-        let width = snapshot.width as usize;
-        let height = snapshot.height as usize;
-        let plane = width * height;
-        let z = index / plane;
-        let rest = index % plane;
-        ((rest % width) as u32, (rest / width) as u32, z as u32)
-    }
-
-    fn linear(snapshot: &Grid3dSnapshot, x: u32, y: u32, z: u32) -> usize {
-        ((z as usize) * snapshot.height as usize + y as usize) * snapshot.width as usize + x as usize
-    }
-
-    /// 🧮️ The masked bitset and the ascending linear indices of every open cell, built once per run so no per-cell lookup scans the mask list.
-    fn mask_index(snapshot: &Grid3dSnapshot) -> (Vec<u64>, Vec<u32>) {
+    /// 🧮️ The masked bitset, built once per run so no per-cell lookup scans the mask list.
+    fn mask_index(snapshot: &Grid3dSnapshot) -> Vec<u64> {
         let cells = Self::cell_count(snapshot);
         let mut bits = vec![0u64; cells.div_ceil(64)];
         for cell in &snapshot.masked {
             if cell.x < snapshot.width && cell.y < snapshot.height && cell.z < snapshot.depth {
-                let index = Self::linear(snapshot, cell.x, cell.y, cell.z);
+                let index = cell_index(snapshot, cell.x, cell.y, cell.z);
                 bits[index / 64] |= 1 << (index % 64);
             }
         }
-        let open = (0..cells).filter(|index| bits[index / 64] & (1 << (index % 64)) == 0).map(|index| index as u32).collect();
-        (bits, open)
+        bits
     }
 
     fn is_masked_index(&self, index: usize) -> bool {
         self.masked_bits.get(index / 64).is_some_and(|word| word & (1 << (index % 64)) != 0)
     }
 
-    fn is_masked(&self, x: u32, y: u32, z: u32) -> bool {
-        x < self.snapshot.width && y < self.snapshot.height && z < self.snapshot.depth && self.is_masked_index(Self::linear(&self.snapshot, x, y, z))
-    }
-
-    fn empty_payload(&self, contradiction: bool, done: bool) -> Grid3dFillPayload {
-        let assignments = self.open_cells.iter().map(|index| {
-            let (x, y, z) = Self::xyz(&self.snapshot, *index as usize);
-            Grid3dFillCell { x, y, z, tile_id: None }
-        });
-        Grid3dFillPayload { source_revision:self.identity.base_revision.to_vec(),assignments: assignments.collect(), contradiction, done, trace: Vec::new() }
-    }
-
-    fn payload_from_commit(&self, commit: &wfc::job::WfcCommit, done: bool) -> Grid3dFillPayload {
-        let mut assignments = Vec::new();
-        for (index, pattern) in commit.assignment.iter().enumerate() {
-            if self.is_masked_index(index) {
+    /// 🔁️ Writes the cells the engine reports as changed and names them; `None` while there is no search or its codes were just built.
+    fn refresh_codes(&mut self) -> Option<Vec<u32>> {
+        let child = self.child.as_mut()?;
+        let tiles = self.tile_ids.len();
+        let decided = |code: u32| (2..2 + tiles as u32).contains(&code);
+        let built = self.codes.is_none();
+        if built {
+            let count = Self::cell_count(&self.snapshot);
+            let mut codes = CellCodes::filled(code_width(tiles), count, cell_code(tiles, CellState::Open(tiles as u32)));
+            (0..count).filter(|index| self.masked_bits[index / 64] & (1 << (index % 64)) != 0).for_each(|index| codes.set(index, cell_code(tiles, CellState::Masked)));
+            self.codes = Some(codes);
+        }
+        self.drained.clear();
+        child.drain_changed(&mut self.drained);
+        let codes = self.codes.as_mut()?;
+        let mut changed = Vec::new();
+        for &node in &self.drained {
+            let index = node.index();
+            if self.masked_bits.get(index / 64).is_some_and(|word| word & (1 << (index % 64)) != 0) {
                 continue;
             }
-            let (x, y, z) = Self::xyz(&self.snapshot, index);
-            let tile_id = self.tile_ids.get(*pattern as usize).cloned();
-            assignments.push(Grid3dFillCell { x, y, z, tile_id });
+            let state = match child.domain_counts().get(index) {
+                Some(0) => CellState::Contradiction,
+                Some(1) => child.domain(node).and_then(|domain| domain.first_set()).map_or(CellState::Open(tiles as u32), |pattern| CellState::Decided(pattern.index())),
+                Some(candidates) => CellState::Open(*candidates),
+                None => CellState::Open(tiles as u32),
+            };
+            let (old, new) = (codes.get(index), cell_code(tiles, state));
+            if old != new {
+                self.decided = self.decided + u32::from(decided(new)) - u32::from(decided(old));
+                codes.set(index, new);
+                changed.push(index as u32);
+            }
         }
-        Grid3dFillPayload { source_revision:self.identity.base_revision.to_vec(),assignments, contradiction: false, done, trace: Vec::new() }
+        (!built).then_some(changed)
     }
 
-    /// 👁️ Builds the live payload from `domain_masks` (full, not the truncated `incomplete_grid`) after reading `preview()`.
-    /// 👁️ Builds the live payload from `observed()` after reading `preview()` — full in-process state, not the truncated published `incomplete_grid`.
-    /// 👁️ Live singletons. Undone collapses stay visible through `trace`.
-    fn payload_from_child(&self, contradiction: bool, done: bool) -> Grid3dFillPayload {
-        let Some(child) = self.child.as_ref() else {
-            return self.empty_payload(contradiction, done);
-        };
-        let mut patterns = Vec::new();
-        child.write_singleton_patterns(&mut patterns);
-        let assignments = self.open_cells.iter().map(|index| {
-            let cell = *index as usize;
-            let (x, y, z) = Self::xyz(&self.snapshot, cell);
-            let tile_id = patterns.get(cell).copied().filter(|pattern| *pattern != u32::MAX).and_then(|pattern| self.tile_ids.get(pattern as usize).cloned());
-            Grid3dFillCell { x, y, z, tile_id }
-        }).collect();
-        Grid3dFillPayload { source_revision:self.identity.base_revision.to_vec(),assignments, contradiction, done, trace: Vec::new() }
-    }
-
-    fn remember(&mut self, event: Grid3dFillTraceEvent) {
-        if self.trace.len() == 512 {
-            self.trace.pop_front();
+    /// 📦️ The payload of the current solver state: codes over the carried window, the search marks and what changed.
+    fn payload(&mut self, contradiction: bool, done: bool) -> Grid3dFillPayload {
+        let changed = self.refresh_codes();
+        let activity = self.child.as_ref().map(|child| child.activity());
+        let node = |id: wfc::ids::NodeId| id.index() as u32;
+        let active = activity.and_then(|activity| activity.active).map(node);
+        let conflict = activity.and_then(|activity| activity.contradiction).map(node);
+        let wave: Vec<u32> = activity.map_or_else(Vec::new, |activity| activity.wave.iter().take(MARK_LIMIT).copied().map(node).collect());
+        let undone: Vec<u32> = activity.map_or_else(Vec::new, |activity| activity.backtrack.iter().take(MARK_LIMIT).copied().map(node).collect());
+        let marked: Vec<u32> = active.iter().chain(&conflict).chain(&wave).chain(&undone).copied().collect();
+        let changed = changed.map(|mut cells| {
+            cells.extend(self.marked.iter().chain(&marked));
+            cells.sort_unstable();
+            cells.dedup();
+            cells
+        });
+        self.marked = marked;
+        self.ticks = self.ticks.wrapping_add(1);
+        let width = code_width(self.tile_ids.len());
+        let (first, count) = self.codes.as_ref().map_or((0, 0), |_| cell_window(&self.snapshot, width, active.or(conflict).unwrap_or(0) as usize));
+        Grid3dFillPayload {
+            source_revision: self.identity.base_revision.to_vec(),
+            tiles: self.tile_ids.clone(),
+            first: first as u32,
+            count: count as u32,
+            cells: self.codes.as_ref().map_or_else(String::new, |codes| codes.window(first, count)),
+            contradiction,
+            done,
+            decided: self.decided,
+            active,
+            conflict,
+            wave,
+            undone,
+            revision: (self.identity.id.run as u32).wrapping_shl(20).wrapping_add(self.ticks),
+            changed: changed.filter(|cells| cells.len() <= CHANGED_LIMIT),
+            run: self.identity.id.run as u32,
+            part: 0,
+            parts: 0,
         }
-        self.trace.push_back(event);
-    }
-
-    fn note_visible_flip(&mut self, index: usize, pattern: u32, discarded: bool) -> bool {
-        let (x, y, z) = Self::xyz(&self.snapshot, index);
-        if z >= self.snapshot.depth || self.is_masked(x, y, z) {
-            return false;
-        }
-        let Some(tile) = self.tile_ids.get(pattern as usize) else {
-            return false;
-        };
-        self.remember(Grid3dFillTraceEvent { x, y, z, tile_id: tile.clone(), discarded });
-        true
     }
 
     fn drain_child(&mut self, context: &mut StepContext<'_>) -> FillRun {
         if self.child.is_none() {
             return self.fault("wfc-grid3d-fill-missing-child");
         }
-        let cells = Self::cell_count(&self.snapshot);
         let mut flips = Vec::new();
         let mut fresh = 0usize;
         let mut solved = false;
@@ -513,23 +715,16 @@ impl Grid3dFillRunJob {
             let Some(child) = self.child.as_mut() else {
                 return self.fault("wfc-grid3d-fill-missing-child");
             };
-            let previous_visible = fresh;
+            let previous = fresh;
             let pulse = child.advance_one();
             context.consume_fuel(1);
             child.drain_visible(&mut flips);
-            for flip in flips.drain(..) {
-                if (flip.node as usize) >= cells {
-                    continue;
-                }
-                fresh += usize::from(self.note_visible_flip(flip.node as usize, flip.pattern, flip.discarded));
-            }
-            let Some(child) = self.child.as_ref() else {
-                return self.fault("wfc-grid3d-fill-missing-child");
-            };
+            fresh += flips.len();
+            flips.clear();
             let (observations, _, backtracks) = child.metrics();
             self.observations = observations;
             self.backtracks = backtracks;
-            if fresh > previous_visible {
+            if fresh > previous {
                 self.visible_turns = self.visible_turns.saturating_add(1);
             }
             match pulse {
@@ -547,23 +742,16 @@ impl Grid3dFillRunJob {
                 break;
             }
         }
-        if solved {
-            let commit = self.child.as_ref().and_then(|child| child.commit());
-            if let Some(child) = self.child.as_mut() {
-                child.begin_close();
-            }
-            let contradiction = commit.is_none();
-            let payload = match commit {
-                Some(commit) => self.payload_from_commit(&commit, true),
-                None => self.empty_payload(true, true),
-            };
-            return self.finish_success(contradiction, Some(payload));
+        let refused = self.child.as_ref().and_then(|child| child.failure()).filter(|failure| unsatisfiable && failure.kind != wfc::job::WfcFailureKind::Unsatisfiable);
+        if let Some(failure) = refused {
+            return self.stop(failure.kind.code());
         }
-        if unsatisfiable {
+        if solved || unsatisfiable {
+            let payload = self.payload(unsatisfiable, true);
             if let Some(child) = self.child.as_mut() {
                 child.begin_close();
             }
-            return self.finish_success(true, Some(self.empty_payload(true, true)));
+            return self.finish_success(unsatisfiable, Some(payload));
         }
         if fresh == 0 {
             return FillRun::Yield;
@@ -571,7 +759,7 @@ impl Grid3dFillRunJob {
         if let Some(child) = self.child.as_ref() {
             self.stage = FillStage::of(child.preview(0).stage);
         }
-        self.last_payload = self.payload_from_child(false, false);
+        self.last_payload = self.payload(false, false);
         self.publish_tick(ToolRunState::Running, None, None)
     }
 
@@ -579,7 +767,8 @@ impl Grid3dFillRunJob {
         if let Some((reason, args)) = reason {
             let _ = self.writer.step(ToolRunStepKind::Info, self.stage.index(), reason.code(), None, args);
         }
-        let decided = self.last_payload.decided_count() as u64;
+        let decided = u64::from(self.last_payload.decided);
+        let parts = if matches!(state, ToolRunState::Complete) { part_runs(Self::cell_count(&self.snapshot), code_width(self.tile_ids.len()), PART_TEXT_LIMIT).len() as u64 } else { 0 };
         self.writer.progress(ToolRunProgress {
             identity: self.identity,
             sequence: 0,
@@ -591,14 +780,14 @@ impl Grid3dFillRunJob {
                 ToolRunCounter { counter: FillCounter::Observations.index(), value: self.observations },
                 ToolRunCounter { counter: FillCounter::Decided.index(), value: decided },
                 ToolRunCounter { counter: FillCounter::Backtracks.index(), value: self.backtracks },
-                ToolRunCounter { counter: FillCounter::Total.index(), value: self.last_payload.assignments.len() as u64 },
+                ToolRunCounter { counter: FillCounter::Total.index(), value: self.open_cells },
+                ToolRunCounter { counter: FillCounter::Part.index(), value: parts },
+                ToolRunCounter { counter: FillCounter::Parts.index(), value: parts },
             ],
             units_per_second: 0.0,
             conflicts: 0,
             steps: semio_framework_tool_run::ToolRunStepRing::new(),
         });
-        self.last_payload.trace.clear();
-        self.last_payload.trace.extend(self.trace.iter().cloned());
         self.writer.payload(self.last_payload.encode());
         match self.writer.finish().and_then(|tick| tick.encode().ok()) {
             Some(bytes) => {
@@ -613,28 +802,58 @@ impl Grid3dFillRunJob {
         FillRun::Staged
     }
 
+    /// 🧯️ Stops the run with a named refusal; the cells decided so far stay as a preview to keep.
     fn fault(&mut self, message: &str) -> FillRun {
-        let _ = self.writer.step(ToolRunStepKind::Danger, self.stage.index(), FillReason::Fault.code(), None, &[]);
-        self.last_payload = self.empty_payload(false, true);
-        self.publish_tick(ToolRunState::Faulted, Some((FillReason::Fault, &[])), Some(FillSettled::Fault(message.as_bytes().to_vec())))
+        let at = refusal_index(message);
+        let _ = self.writer.step(ToolRunStepKind::Danger, self.stage.index(), refusal_reason(at), None, &[]);
+        self.last_payload = self.payload(false, true);
+        if self.last_payload.decided > 0 {
+            self.dispatch_commit();
+        }
+        self.publish_tick(ToolRunState::Faulted, None, Some(FillSettled::Fault(REFUSALS[at].0.as_bytes().to_vec())))
+    }
+
+    /// 🛑️ A search that ran out of backtracks or attempts: the run completes with a named danger step and keeps the decided cells.
+    fn stop(&mut self, code: &str) -> FillRun {
+        let _ = self.writer.step(ToolRunStepKind::Danger, self.stage.index(), refusal_reason(refusal_index(code)), None, &[]);
+        self.last_payload = self.payload(false, true);
+        self.stage = FillStage::Complete;
+        let run = self.publish_tick(ToolRunState::Complete, None, Some(FillSettled::Complete));
+        if matches!(self.settled, Some(FillSettled::Complete)) {
+            self.dispatch_commit();
+        }
+        run
+    }
+
+    /// 📮️ Stores the finished collapse in the editor, once per run: a grid too large for one message goes in equal runs of cells.
+    fn dispatch_commit(&mut self) {
+        if self.committed {
+            return;
+        }
+        let width = code_width(self.tile_ids.len());
+        let parts: Vec<Grid3dFillPayload> = match self.codes.as_ref() {
+            Some(codes) => {
+                let runs = part_runs(Self::cell_count(&self.snapshot), width, PART_TEXT_LIMIT);
+                let total = if runs.len() > 1 { runs.len() as u32 } else { 0 };
+                runs.iter().zip(0..).map(|(&(first, count), part)| Grid3dFillPayload { first: first as u32, count: count as u32, cells: codes.window(first, count), active: None, conflict: None, wave: Vec::new(), undone: Vec::new(), changed: None, part: if total == 0 { 0 } else { part }, parts: total, ..self.last_payload.clone() }).collect()
+            }
+            None => vec![self.last_payload.clone()],
+        };
+        for part in parts {
+            let args=semio_framework::dsl_value!({"payloadJson":String::from_utf8(part.encode()).unwrap_or_default()});
+            self.port.dispatch(semio_framework::kernel::Effect::DispatchAction{req:semio_plugin::RequestId(semio_framework_job::allocate_operation_id().0),action:"commit-fill".into(),args:Some(args),delay_ms:0});
+        }
+        self.committed=true;
     }
 
     fn finish_success(&mut self, contradiction: bool, payload: Option<Grid3dFillPayload>) -> FillRun {
-        self.last_payload = payload.unwrap_or_else(|| {
-            if contradiction {
-                self.empty_payload(true, true)
-            } else {
-                self.payload_from_child(false, true)
-            }
-        });
+        self.last_payload = payload.unwrap_or_else(|| self.payload(contradiction, true));
         let reason = if contradiction || self.last_payload.contradiction { FillReason::Contradiction } else { FillReason::Collapsed };
-        let decided = ToolRunStepArg::Unsigned(self.last_payload.decided_count() as u64);
+        let decided = ToolRunStepArg::Unsigned(u64::from(self.last_payload.decided));
                 self.stage = FillStage::Complete;
         let run=self.publish_tick(ToolRunState::Complete, Some((reason, &[decided])), Some(FillSettled::Complete));
-        if !self.committed && matches!(self.settled,Some(FillSettled::Complete)) {
-            let args=semio_framework::dsl_value!({"payloadJson":String::from_utf8(self.last_payload.encode()).unwrap_or_default()});
-            self.port.dispatch(semio_framework::kernel::Effect::DispatchAction{req:semio_plugin::RequestId(semio_framework_job::allocate_operation_id().0),action:"commit-fill".into(),args:Some(args),delay_ms:0});
-            self.committed=true;
+        if matches!(self.settled,Some(FillSettled::Complete)) {
+            self.dispatch_commit();
         }
         run
     }
@@ -734,11 +953,19 @@ impl Grid3dFillRunJob {
                         }
                     }
                     self.cursor += 1;
+                } else if !self.snapshot.restricted.is_empty() && self.cursor - self.snapshot.pinned.len() < Self::cell_count(&self.snapshot) + self.snapshot.restricted.len() {
+                    let step = self.cursor - self.snapshot.pinned.len();
+                    match step.checked_sub(Self::cell_count(&self.snapshot)) {
+                        None => self.domains.push(wfc::bitset::PatternSet::new_full(self.tile_ids.len())),
+                        Some(at) => restrict_domain(&mut self.domains, &self.snapshot, &self.tile_of, &self.snapshot.restricted[at]),
+                    }
+                    self.cursor += 1;
                 } else {
+                    let initial = (!self.domains.is_empty()).then(|| std::mem::take(&mut self.domains));
                     let model = self.model.take().ok_or("wfc-grid3d-fill-missing-model")?;
                     let topology = self.topology.take().ok_or("wfc-grid3d-fill-missing-topology")?;
                     let fixed = std::mem::take(&mut self.fixed);
-                    self.child = Some(wfc::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), None, fixed));
+                    self.child = Some(wfc::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), initial, fixed).with_scope(self.scope.as_ref().map(|cells| cells.iter().map(|index| wfc::ids::NodeId::from_index(*index as usize)).collect())));
                     self.prep = PrepStage::Solve;
                 }
             }
@@ -757,7 +984,7 @@ impl Grid3dFillRunJob {
         let starting = self.operation.is_none();
         let operation = self.bind_operation(context);
         if starting {
-            self.last_payload = self.empty_payload(false, false);
+            self.last_payload = self.payload(false, false);
             context.consume_fuel(1);
             return self.publish_tick(ToolRunState::Running, None, None);
         }
@@ -913,12 +1140,16 @@ impl InteractiveJob for Grid3dFillRunJob {
     }
 }
 
-/// 🏭 Builds the fill run job for the framework ledger.
-pub fn build_run_job<A: semio_plugin::ArtifactApp<Snapshot = Grid3dSnapshot>>(request: ToolRunJobRequest<'_, A>) -> Result<Option<ToolRunJob>, Fault> {
-    if request.tool_id != TOOL_ID || request.purpose != ToolRunJobPurpose::Run {
+/// 🏭 Builds the fill run job for the framework ledger; the partial tool decides only the `scope` cells, given by linear index.
+pub fn build_run_job<A: semio_plugin::ArtifactApp<Snapshot = Grid3dSnapshot>>(request: ToolRunJobRequest<'_, A>, scope: Option<Vec<u32>>) -> Result<Option<ToolRunJob>, Fault> {
+    if (request.tool_id != TOOL_ID && request.tool_id != COLLAPSE_TOOL_ID) || request.purpose != ToolRunJobPurpose::Run {
         return Ok(None);
     }
-    Ok(Some(Box::new(Grid3dFillRunJob::new(request.identity, request.snapshot, request.port.clone()))))
+    let mut job = Grid3dFillRunJob::new(request.identity, request.snapshot.clone(), request.port.clone());
+    if request.tool_id == COLLAPSE_TOOL_ID {
+        job = job.with_scope(scope.unwrap_or_default());
+    }
+    Ok(Some(Box::new(job)))
 }
 //#endregion 🧵️Job
 
@@ -934,11 +1165,30 @@ mod publication_laws {
         let identity=ToolRunIdentity::new(semio_framework_tool_run::ToolRunId{app_instance_id:1,run:1},[7;32]);
         let port=semio_plugin::ToolRunJobPort::default();
         let mut job=Grid3dFillRunJob::new(identity,Arc::new(crate::examples::blocks::snapshot()),port.clone());
-        let payload=Grid3dFillPayload{source_revision:vec![7;32],assignments:vec![Grid3dFillCell{x:0,y:0,z:0,tile_id:Some("x".repeat(semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX))}],done:true,..Default::default()};
+        let payload=Grid3dFillPayload{source_revision:vec![7;32],tiles:vec!["x".repeat(semio_framework_tool_run::TOOL_RUN_TICK_BYTES_MAX)],done:true,..Default::default()};
         job.finish_success(false,Some(payload));
         assert!(!port.has_effects());
         assert!(!job.committed);
         let mut driver=semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1));
+        driver.close(&mut job);
+    }
+    #[test]
+    fn a_run_stopped_early_keeps_its_decided_cells() {
+        let identity = ToolRunIdentity::new(semio_framework_tool_run::ToolRunId { app_instance_id: 1, run: 1 }, [7; 32]);
+        let port = semio_plugin::ToolRunJobPort::default();
+        let mut job = Grid3dFillRunJob::new(identity, Arc::new(crate::examples::blocks::snapshot()), port.clone());
+        let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(semio_framework_job::allocate_operation_id(), semio_framework_job::Generation(1));
+        for _ in 0..500_000 {
+            if job.last_payload.decided > 0 {
+                break;
+            }
+            driver.step(&mut job, 1, |_| ());
+        }
+        assert!(!job.last_payload.done, "the run must still be searching");
+        job.stop("wfc-backtrack-budget-exhausted");
+        assert!(matches!(job.settled, Some(FillSettled::Complete)), "a stopped search settles the run");
+        assert!(job.last_payload.done && !job.last_payload.contradiction && job.last_payload.decided > 0);
+        assert!(port.has_effects(), "the partial collapse is stored");
         driver.close(&mut job);
     }
 }

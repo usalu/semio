@@ -463,19 +463,21 @@ Shared React UI components and layouts used across the browser-based application
 
 ## 🔀️ Shared worktree [↑](#-repo-)
 
-The repo is edited as **one shared worktree**: every machine of the fleet holds a local replica, and a replica daemon copies every file that the root `.gitignore` does not ignore to all other machines within about a second, through a journal on the group's NFS server. Ignored files (`.cache`, `node_modules`, `dist`, …) never leave the machine. There are no feature branches, merges, pull requests or merge queue for daily work, and fleet machines do not need git at all. The architecture, commands and operator setup are in [Shared worktree fleet](🧰️framework/🛍️products/🦑️repo/README.md#shared-worktree-fleet) and in the operator runbook of the `🤝️shared-worktree` module.
+The repo is edited as **one shared worktree**: every machine of the fleet holds a local copy, and a replica daemon passes on every file that the root `.gitignore` does not ignore, through a journal on the group's NFS server. Ignored files (`.cache`, `node_modules`, `dist`, …) never leave the machine. There are no feature branches, merges, pull requests or merge queue.
+
+The model is a **hybrid**: complete sets that only work together (a crate update, a manifest with its lock file, a schema with its consumers) travel synchronously, small independent changes travel asynchronously. Which change goes which way, what works today, what is only a goal, and what to do when something is missing or in conflict: [Hybrid model](🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📓️hybrid-model.md) (English and German). Read it before your first edit. The architecture is in [Shared worktree fleet](🧰️framework/🛍️products/🦑️repo/README.md#shared-worktree-fleet), the operator setup in the [runbook](🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md).
 
 **Join the fleet.** A machine is provisioned once with the module's provision script (it mounts the group's NFS export and installs the worker service), and then runs `join --group <id> --origin <id>` of the replica script (`repo ./📜️script.ts join …` in `🔁️replica`). The first machine of a fleet runs `seed` instead. Afterwards the replica daemon (`run`) keeps the machine in sync.
 
 **What to expect.**
 
-- A save on one machine appears on all others within about a second. Treat the tree like many agents editing one folder: files change under you, so re-read a file before you edit it.
-- If two machines write the same file, the later write wins on every machine and nothing blocks. The overwritten local bytes stay on the loser's machine in `.cache/f/lost/`.
-- What is shared is defined by the root `.gitignore` and nothing else. A new generated or machine-local path must be ignored there before it is created, or it is replicated to everyone.
+- A save usually reaches the store within about a second. Another machine applies it when its backlog allows, which can take from a second to more than half an hour. Files change under you, so re-read a file before you edit it.
+- If two machines write the same file, normally the later write wins and nothing blocks. The overwritten local bytes stay on the loser's machine in `.cache/f/lost/`.
+- What is shared is defined by the root `.gitignore`, plus a fixed part of `.git` (`HEAD`, `packed-refs`, `refs`, `objects`). A new generated or machine-local path must be ignored before it is created, or it is replicated to everyone.
 - All build results go through the group's cache server (`SEMIO_REMOTE_CACHE_*`, rendered by the topology `env` command). Cache hits across machines need the canonical per-OS worktree path of the topology.
 - Lockfiles are shared too: install with frozen or locked flags unless you intend to change dependencies.
-- Dependency bumps are normal edits in the shared worktree (change the manifest, update the lockfile, run the checks). Dependabot cannot work here because it needs branches and pull requests, so `.github/dependabot.yml` opens none (`open-pull-requests-limit: 0`); security alerts stay visible on GitHub.
-- History is taken by the archivist machine only: it commits its replica on a timer and pushes `main`. Nobody else runs mutating git commands.
+- A dependency bump is a synchronous set: manifest and lock file are staged, checked and landed together ([how](🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📓️hybrid-model.md#land-a-synchronous-set)). Dependabot cannot work here because it needs branches and pull requests, so `.github/dependabot.yml` opens none (`open-pull-requests-limit: 0`); security alerts stay visible on GitHub.
+- History is taken by the archivist machine only: it commits its replica on a timer and pushes `main`. Nobody else runs git commands that change something: commits and refs are replicated, so they would reach every machine.
 
 ### 🎛️ Dashboard Git [↑](#-shared-worktree-)
 
@@ -534,9 +536,9 @@ We have two different types of tags:
 
 ### 🌿️ Branch model [↑](#-shared-worktree-)
 
-There is one logical worktree and no per-contributor, feature or bug-fix branches: all fleet machines edit the same files, and same-file races resolve last-writer-wins (see [Shared worktree](#-shared-worktree-)) 🛠️
+There is one logical worktree and no per-contributor, feature or bug-fix branches: all fleet machines edit the same files, and normally the later write of the same file wins (see [Shared worktree](#-shared-worktree-)) 🛠️
 
-The `main` branch exists only in the archivist machine's `.git/`. It is compressed (squashed history) and is the history of the shared tree, not an integration branch 🗜️
+Only the archivist machine writes the `main` branch; its commits and refs are replicated to every machine. It is compressed (squashed history) and is the history of the shared tree, not an integration branch 🗜️
 
 A [release](#-release-) is a tag `rYY.MM-V` that the archivist sets on a commit of `main`. There is no release branch: a follow-up for an already released version is a normal edit in the shared worktree and becomes the next release tag 🏷️
 

@@ -1,0 +1,41 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.stripcount",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Design strips",
+      "de": "Bemessungsstreifen"
+    },
+    "reuse": {
+      "en": "Design strips",
+      "de": "Bemessungsstreifen"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Number of one-metre strips.",
+      "de": "Anzahl der Meterstreifen."
+    },
+    "reuse": {
+      "en": "Number of one-metre strips.",
+      "de": "Anzahl der Meterstreifen."
+    }
+  },
+  "field": "stripCount",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "number",
+    "unit": "1",
+    "minimum": 0,
+    "maximum": 100000,
+    "integer": true
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

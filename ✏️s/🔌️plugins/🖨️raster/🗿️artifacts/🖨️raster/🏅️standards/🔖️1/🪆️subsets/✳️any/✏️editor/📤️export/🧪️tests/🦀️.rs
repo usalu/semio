@@ -64,7 +64,7 @@ fn document(width:u32,height:u32,pixels:Vec<u8>)->RasterSnapshot {
     let mut encoder=PngEncodeJob::new(semio_framework_pixels::RasterImage {width,height,pixels}).unwrap();while !encoder.advance().unwrap().done {}
     let asset=semio_s_artifact_raster_raster_model::RasterImageAsset {mime:"image/png".into(),data:encoder.into_result().unwrap().data};
     let mut document=empty_raster_snapshot();document.assets.insert("image".into(),semio_s_artifact_raster_raster_io::mint_raster_asset_child("image",&asset)).unwrap();
-    let mut layer=create_pixel_layer("Export",width,height);if let semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel {image_key,..}=&mut layer {*image_key=Some("image".into());}document.layers.push(layer);document
+    let mut layer=create_pixel_layer("Export",width,height);if let semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel {image_key,..}=&mut layer {*image_key=Some("image".into());}document.layers.push(layer);document.canvas=semio_s_artifact_raster_raster_model::RasterCanvas::centered(width,height);document
 }
 
 #[test]
@@ -129,6 +129,34 @@ fn export_preserves_alpha_on_an_odd_sized_image() {
     close_work(&mut work,&mut caller);caller.retire_owned(output,loan());caller.finish();retire_raster_snapshot(document);
 }
 
+#[test]
+fn export_jpeg_flattens_alpha_over_the_background_within_the_neutral_error_bound() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let image=&fixture["jpegImage"];
+    let width=image["width"].as_u64().unwrap() as u32;let height=image["height"].as_u64().unwrap() as u32;
+    let background:[u8;3]=core::array::from_fn(|channel|image["backgroundRgb"][channel].as_u64().unwrap() as u8);
+    let mut pixels=Vec::new();for y in 0..height{for x in 0..width{pixels.extend_from_slice(&[(x*255/(width-1)) as u8,(y*255/(height-1)) as u8,((x+y)*2) as u8,if x<width.div_ceil(3){255}else if x<2*width.div_ceil(3){128}else{1}]);}}
+    let document=document(width,height,pixels.clone());
+    let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();let mut work=ImageExportWork::of(ImageExportFormat::Jpeg{quality:image["quality"].as_u64().unwrap() as u8,background});let mut output=Vec::new();let mut stages=Vec::new();
+    for _ in 0..1000 {if stages.last()!=Some(&work.stage()){stages.push(work.stage());}if let Some(page)=advance_work(&mut work,&document,&mut caller).unwrap(){output.extend_from_slice(&page);caller.retire_owned(page,loan());}if work.done{break;}}
+    assert!(work.done);assert!(stages.contains(&"encode-jpeg"),"{stages:?}");
+    let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&output).unwrap()).unwrap();if let Some(path)=std::env::var_os("RASTER_EXPORT_JPEG_ORACLE_OUTPUT"){std::fs::write(path,&bytes).unwrap();}
+    let decoded=semio_framework_pixels::image_decoding::decode_encoded_blocking(bytes,semio_framework_pixels::image_decoding::EncodedDecodeLimits{max_source_bytes:1<<20,max_pixels:1<<16},&||false).unwrap().image;
+    assert_eq!((decoded.width,decoded.height),(width,height));
+    let total:u64=pixels.chunks_exact(4).zip(decoded.pixels.chunks_exact(4)).map(|(from,to)|(0..3).map(|channel|{let flat=(u32::from(from[channel])*u32::from(from[3])+u32::from(background[channel])*(255-u32::from(from[3]))+127)/255;u64::from(flat.abs_diff(u32::from(to[channel])))}).sum::<u64>()).sum();
+    let mean=total as f64/f64::from(width*height*3);assert!(mean<=image["maximumMeanError"].as_f64().unwrap(),"mean error {mean}");
+    close_work(&mut work,&mut caller);caller.retire_owned(output,loan());caller.finish();retire_raster_snapshot(document);
+}
+
+#[test]
+fn export_jpeg_settings_follow_the_neutral_argument_cases() {
+    use semio_s_artifact_raster_raster_editor::commands::export_jpeg::{ExportJpeg,DEFAULT_BACKGROUND,DEFAULT_QUALITY};
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    let command=|row:&serde_json::Value|ExportJpeg{quality:row["quality"].as_u64().map(|value|value as u32),background:row["background"].as_str().map(str::to_owned)};
+    for row in fixture["jpegArguments"]["accepted"].as_array().unwrap(){assert!(command(row).settings().is_ok(),"{row}");}
+    for row in fixture["jpegArguments"]["refused"].as_array().unwrap(){assert!(command(row).settings().is_err(),"{row}");}
+    assert_eq!(command(&fixture["jpegArguments"]["accepted"][0]).settings(),Ok((DEFAULT_QUALITY,DEFAULT_BACKGROUND)));
+}
+
 /// ⏱️ Run with `--ignored --nocapture` in release; prints elapsed time, turns and PNG size of the 8000x6000 canvas.
 #[test]
 #[ignore="timed large export; run explicitly"]
@@ -139,6 +167,7 @@ fn export_large_canvas_of_twenty_layers_timed() {
     let(columns,rows,layer_width,layer_height)=(number("columns"),number("rows"),number("layerWidth"),number("layerHeight"));
     let(width,height)=(columns*layer_width,rows*layer_height);
     let mut document=empty_raster_snapshot();
+    document.canvas=semio_s_artifact_raster_raster_model::RasterCanvas::centered(width,height);
     for index in 0..columns*rows {
         let alpha=if index==number("translucentLayer"){number("translucentAlpha") as u8}else{255};
         let mut pixels=Vec::with_capacity((layer_width*layer_height*4) as usize);
@@ -237,6 +266,26 @@ async fn png_command_download_survives_operation_retirement_and_preserves_histor
     let png=base64_codec::base64_standard_decode(std::str::from_utf8(&download.data).unwrap()).unwrap();let image=semio_framework_pixels::decode_png(&png).unwrap();assert_eq!((image.width,image.height),(512,512));assert!(image.pixels.iter().all(|value|*value==0));
     let after=app.snapshot().unwrap();assert_eq!(before,after);retire_raster_snapshot(before);retire_raster_snapshot(after);
     context::history(&mut app,"undo").await;let undone=app.snapshot().unwrap();assert!(undone.layers.is_empty());retire_raster_snapshot(undone);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn jpeg_command_download_publishes_one_jpeg_and_preserves_the_document() {
+    use semio_plugin::{PluginApp,artifact_app_laws};
+    use semio_s_artifact_raster_raster_editor::RasterCommand;
+    use semio_s_artifact_raster_raster_editor::commands::add_layer;
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let expected=&fixture["jpegDownload"];
+    let command=<RasterPlayApp as semio_plugin::ArtifactEditor>::command_from_action(expected["action"].as_str().unwrap(), &mut None, &mut None).unwrap();assert!(matches!(command,RasterCommand::ExportJpeg(_)));
+    semio_os_store_test_support::assert_op_text_binary_equivalence(&command);
+    let mut app=context::app().await;context::dispatch(&mut app,RasterCommand::AddLayer(add_layer::AddLayer {kind:"pixel".into()})).await;
+    let before=app.snapshot().unwrap();let mut meta=artifact_app_laws::meta("local");meta.view_state=Some(context::raster_view_state().into());let instance=meta.instance_id;
+    artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
+    let (receipt,_) = artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, instance, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx(), 100000).await.expect("JPEG operation settles");
+    assert_eq!(receipt.downloads.len(),1);
+    let download=&receipt.downloads[0];assert_eq!(Some(download.filename.as_str()),expected["filename"].as_str());assert_eq!(Some(download.mime_type.as_str()),expected["mime"].as_str());assert_eq!(download.encoding.as_deref(),expected["encoding"].as_str());
+    let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&download.data).unwrap()).unwrap();
+    let image=semio_framework_pixels::image_decoding::decode_encoded_blocking(bytes,semio_framework_pixels::image_decoding::EncodedDecodeLimits{max_source_bytes:1<<22,max_pixels:1<<20},&||false).unwrap().image;
+    assert_eq!((u64::from(image.width),u64::from(image.height)),(expected["width"].as_u64().unwrap(),expected["height"].as_u64().unwrap()));assert!(image.pixels.iter().all(|value|*value==255));
+    let after=app.snapshot().unwrap();assert_eq!(before,after);retire_raster_snapshot(before);retire_raster_snapshot(after);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -347,4 +396,68 @@ fn original_download_completion_preserves_source_until_admitted_and_keeps_it_aft
     for axis in law["deniedAxes"].as_array().unwrap(){let mut grant=loan();match axis.as_str().unwrap(){"items"=>grant.maximum_items=0,"copy"=>grant.maximum_copy_bytes=copied-1,"depth"=>grant.maximum_depth=0,_=>unreachable!()}caller.turn(grant,|cx|{assert!(!completion.complete_download_original(&mut source,&mut published,cx)?);Ok(())}).unwrap();assert_eq!(source.as_ref().unwrap().filename.as_ptr(),pointer);assert!(!published);}
     let error=caller.turn(RetainedCloneGrant{maximum_copy_bytes:copied,..loan()},|cx|{assert!(completion.complete_download_original(&mut source,&mut published,cx)?);cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:1,..Default::default()})?;Ok(())}).unwrap_err();assert!(source.is_none()&&published);
     let(output,ephemeral)=completion.test_take_download().unwrap().unwrap();let output=output.unwrap();assert_eq!(output.filename.as_ptr(),pointer);assert_eq!(output.chunks.original_identity(),identity);caller.retire_owned(error,loan());caller.retire_owned(ephemeral,loan());caller.retire_owned(output,loan());caller.retire_owned(completion,loan());caller.finish();
+}
+
+#[test]
+fn export_formats_stream_their_container_and_cancel_while_encoding() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let image=&fixture["oddImage"];
+    let width=image["width"].as_u64().unwrap() as u32;let height=image["height"].as_u64().unwrap() as u32;
+    let pixels:Vec<u8>=(0..width as usize*height as usize*4).map(|i|((i*37+i/5)%256) as u8).collect();let document=document(width,height,pixels);
+    for (row,format) in fixture["formats"].as_array().unwrap().iter().zip([ImageExportFormat::Bmp,ImageExportFormat::Tiff,ImageExportFormat::Gif,ImageExportFormat::Webp]) {
+        let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();let mut work=ImageExportWork::of(format);let mut output=Vec::new();let mut stages=std::collections::BTreeSet::new();
+        for _ in 0..1000 {stages.insert(work.stage());if let Some(page)=advance_work(&mut work,&document,&mut caller).unwrap(){output.extend_from_slice(&page);caller.retire_owned(page,loan());}if work.done{break;}}
+        assert!(work.done);let stage=row["stage"].as_str().unwrap();assert!(stages.contains(stage),"{stages:?}");
+        let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&output).unwrap()).unwrap();
+        assert_eq!(format.filename(),row["filename"].as_str().unwrap());assert_eq!(format.mime_type(),row["mime"].as_str().unwrap());
+        assert!(bytes.starts_with(row["signature"].as_str().unwrap().as_bytes()));
+        if let Some(expected)=format.file_bytes(width,height){assert_eq!(bytes.len() as u64,expected);}
+        if let Some(directory)=std::env::var_os("RASTER_EXPORT_FORMATS_ORACLE_OUTPUT"){std::fs::write(std::path::Path::new(&directory).join(format.filename()),&bytes).unwrap();}
+        close_work(&mut work,&mut caller);caller.retire_owned(output,loan());caller.finish();
+        let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::new();let mut work=ImageExportWork::of(format);
+        for _ in 0..100000 {if work.stage()==stage{break;}if let Some(page)=advance_work(&mut work,&document,&mut caller).unwrap(){caller.retire_owned(page,loan());}}
+        assert_eq!(work.stage(),stage);work.cancel();assert!(probe_work(&mut work,&document,loan()).result.is_err());close_work(&mut work,&mut caller);caller.finish();
+    }
+    retire_raster_snapshot(document);
+}
+
+#[test]
+fn export_refuses_a_fixed_size_format_above_the_download_before_encoding() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let canvas=&fixture["oversizeCanvas"];
+    let reach=|key:&str|canvas[key].as_f64().unwrap()/2.0;
+    let mut document=document(4,4,vec![255;64]);
+    let mut second=document.layers[0].clone();
+    if let semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel {id,transform,..}=&mut second {*id="far".into();transform.x=reach("width");transform.y=reach("height");}
+    if let semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel {transform,..}=&mut document.layers[0] {transform.x=-reach("width");transform.y=-reach("height");}
+    document.layers.push(second);
+    document.canvas=semio_s_artifact_raster_raster_model::RasterCanvas::centered(canvas["width"].as_u64().unwrap() as u32+4,canvas["height"].as_u64().unwrap() as u32+4);
+    let grant=semio_s_artifact_raster_raster_editor::raster_mounted_owner_policy().maintenance;
+    let stock=RetainedCloneGrant{maximum_items:usize::MAX/2,maximum_copy_bytes:usize::MAX/2,maximum_capacity_bytes:usize::MAX/2,maximum_release_bytes:usize::MAX/2,maximum_depth:4096};
+    for format in [ImageExportFormat::Bmp,ImageExportFormat::Tiff,ImageExportFormat::Webp] {
+        let mut caller=semio_plugin::artifact_app_laws::OriginalWorkFixture::with_source(semio_framework_job::OperationId(995),semio_framework_job::Generation(17),stock,||Some(1),u64::MAX,u64::MAX);let mut work=ImageExportWork::of(format);let mut refusal=None;
+        for _ in 0..100000 {match advance_work_with_grant(&mut work,&document,&mut caller,grant,RASTER_EXPORT_WORK_UNITS){Ok(Some(_))=>panic!("an oversize export published a page"),Ok(None)=>{},Err(error)=>{refusal=Some(format!("{error:?}"));caller.retire_owned(error,grant);break;}}}
+        assert!(refusal.as_deref().is_some_and(|text|text.contains("raster.export.too-large")),"{refusal:?}");
+        work.cancel();
+        while !work.terminal_is_empty() {caller.turn(grant,|cx|{let demand=work.close_demands(32768)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|work.close_step(32768,effect))?;Ok(())}).unwrap();}
+        caller.finish();
+    }
+    retire_raster_snapshot(document);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn format_commands_download_one_file_each_and_preserve_the_document() {
+    use semio_plugin::{PluginApp,artifact_app_laws};
+    use semio_s_artifact_raster_raster_editor::commands::add_layer;
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    for expected in fixture["formats"].as_array().unwrap() {
+        let command=<RasterPlayApp as semio_plugin::ArtifactEditor>::command_from_action(expected["action"].as_str().unwrap(), &mut None, &mut None).unwrap();
+        semio_os_store_test_support::assert_op_text_binary_equivalence(&command);
+        let mut app=context::app().await;context::dispatch(&mut app,semio_s_artifact_raster_raster_editor::RasterCommand::AddLayer(add_layer::AddLayer {kind:"pixel".into()})).await;
+        let before=app.snapshot().unwrap();let mut meta=artifact_app_laws::meta("local");meta.view_state=Some(context::raster_view_state().into());let instance=meta.instance_id;
+        artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
+        let (receipt,_) = artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, instance, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx(), 100000).await.expect("format export settles");
+        assert_eq!(receipt.downloads.len(),1);
+        let download=&receipt.downloads[0];assert_eq!(Some(download.filename.as_str()),expected["filename"].as_str());assert_eq!(Some(download.mime_type.as_str()),expected["mime"].as_str());assert_eq!(download.encoding.as_deref(),Some("base64"));
+        let bytes=base64_codec::base64_standard_decode(std::str::from_utf8(&download.data).unwrap()).unwrap();assert!(bytes.starts_with(expected["signature"].as_str().unwrap().as_bytes()));
+        let after=app.snapshot().unwrap();assert_eq!(before,after);retire_raster_snapshot(before);retire_raster_snapshot(after);
+    }
 }

@@ -29,6 +29,9 @@ semio_plugin::history_edit_acceptance_law!("layout", LayoutPlayApp, layout_histo
 #[path = "📦️archive.rs"]
 mod archive;
 
+#[path = "🖼️card-original.rs"]
+mod card_original;
+
 //#region 🔖️CommandSurface
 /// 🏷️ Every declared manifest action id must be reachable as exactly one command row, and every row's
 /// wire keyword must be distinct — the cross-cutting invariant `app_commands!` is there to hold.
@@ -74,11 +77,14 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
             "patchPage" => "patch-page",
             "patchFrame" => "patch-frame",
             "canvasDrop" => "canvas-drop",
+            "importFile" => "import-file",
             "exportPng" => "export-png",
             "exportSvg" => "export-svg",
             "exportPdf" => "export-pdf",
             "exportStep" => "export-step",
             "exportIdml" => "export-idml",
+            "exportDxf" => "export-dxf",
+            "exportDwg" => "export-dwg",
             "exportPackage" => "export-package",
             "deleteSelection" => "delete-selection",
             "translateSelection" => "translate-selection",
@@ -146,6 +152,8 @@ pub fn every_command() -> Vec<LayoutCommand> {
         LayoutCommand::ExportPdf(semio_s_artifact_layout_layout_editor_commands::export_pdf::ExportPdf { page_id: None }),
         LayoutCommand::ExportStep(semio_s_artifact_layout_layout_editor_commands::export_step::ExportStep { page_id: None }),
         LayoutCommand::ExportIdml(semio_s_artifact_layout_layout_editor_commands::export_idml::ExportIdml {}),
+        LayoutCommand::ExportDxf(semio_s_artifact_layout_layout_editor_commands::export_dxf::ExportDxf {}),
+        LayoutCommand::ExportDwg(semio_s_artifact_layout_layout_editor_commands::export_dwg::ExportDwg {}),
         LayoutCommand::ExportPackage(semio_s_artifact_layout_layout_editor_commands::export_package::ExportPackage {}),
         LayoutCommand::DeleteSelection(semio_s_artifact_layout_layout_editor_commands::delete_selection::DeleteSelection {}),
         LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 3.0, dy: 4.0, phase: Some("stream".into()), reason: None }),
@@ -162,6 +170,7 @@ pub fn every_command() -> Vec<LayoutCommand> {
         LayoutCommand::SetTransformHandle(semio_s_artifact_layout_layout_editor_commands::set_transform_handle::SetTransformHandle { handle: "move".into(), enabled: true }),
         LayoutCommand::ClearPageDrawing(semio_s_artifact_layout_layout_editor_commands::clear_page_drawing::ClearPageDrawing { page_id: "page-1".into() }),
         LayoutCommand::PickImage(semio_s_artifact_layout_layout_editor_commands::pick_image::PickImage {}),
+        LayoutCommand::ImportFile(semio_s_artifact_layout_layout_editor_commands::import_file::ImportFile { payload: "data:image/png;base64,AA==".into(), name: "photo.png".into(), x: Some(1.0), y: None }),
     ]
 }
 
@@ -1170,4 +1179,72 @@ async fn host_gumball_gestures_move_the_document_in_one_row_each() {
         }
         app.close_fixture();
     }
+}
+
+/// 🫧️ A card field scrubbed as one press: the handler keeps deciding over the committed document, so ticks are never history, the release is one undo step even when it repeats the last tick, and a release back at the start leaves no trace.
+#[semio_framework_async_macros::async_test]
+async fn a_card_field_scrub_holds_the_document_until_release_and_undoes_in_one_step() {
+    use semio_plugin::artifact_app_laws::{dispatch_fixture_command, fixture_identity, settle_framework_reserved_admission, settle_registered_typed_operation};
+    use semio_s_artifact_layout_layout_editor::unit_tests::context::{window_meta, LayoutApp, INSTANCE, WINDOW};
+    use semio_s_artifact_layout_layout_model::Frame;
+    async fn act(app: &mut LayoutApp, action: &str, args: Option<serde_json::Value>) {
+        let args = args.map(|value| DslValue::from(&value));
+        let plugin_id = if matches!(action, "undo" | "redo") { "framework" } else { "" };
+        let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: plugin_id.into(), app_id: semio_s_artifact_layout_layout_editor_commands::LAYOUT_PLAY_APP_ID.into() }, command_id: action.into() };
+        let admitted = dispatch_fixture_command(&mut app.0, &address, args, Some("edit"), &window_meta(WINDOW), &mut fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("{action} is admitted: {fault:?}"));
+        settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("reserved work settles");
+        settle_registered_typed_operation(&mut app.0, INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut fixture_identity(), app.1.cx()).await.expect("settles");
+    }
+    fn cards(app: &LayoutApp) -> Vec<(String, String)> {
+        app.0.snapshot().expect("projection").pages[0].frames.iter().filter_map(|frame| match frame {
+            Frame::Card { id, content, .. } => Some((id.clone(), content.clone())),
+            _ => None,
+        }).collect()
+    }
+    let mut app = layout_app_with_registry().await;
+    let page = app.0.snapshot().expect("projection").pages[0].id.clone();
+    act(&mut app, "addFrame", Some(serde_json::json!({ "kind": "card-shape", "pageId": page }))).await;
+    let frame = cards(&app).pop().expect("card").0;
+    let content = |app: &LayoutApp| cards(app).into_iter().find(|(id, _)| *id == frame).expect("card").1;
+    let placed = content(&app);
+    let patch = |value: u32, gesture: &str, commit: bool| serde_json::json!({ "pageId": page, "frameId": frame, "field": "card.corners", "value": value, "gesture": gesture, "commit": commit });
+    for value in [6, 7] {
+        act(&mut app, "patchFrame", Some(patch(value, "corners:1", false))).await;
+        assert_eq!(content(&app), placed, "a tick is never history");
+    }
+    act(&mut app, "patchFrame", Some(patch(7, "corners:1", true))).await;
+    let released = content(&app);
+    assert!(released.contains("\"corners\":7"), "{released}");
+    act(&mut app, "undo", None).await;
+    assert_eq!(content(&app), placed, "one undo takes the whole press back");
+    act(&mut app, "redo", None).await;
+    assert_eq!(content(&app), released);
+    act(&mut app, "patchFrame", Some(patch(9, "corners:2", false))).await;
+    act(&mut app, "patchFrame", Some(patch(7, "corners:2", true))).await;
+    assert_eq!(content(&app), released, "a release back at the start changes nothing");
+    act(&mut app, "undo", None).await;
+    assert_eq!(content(&app), placed, "and adds no undo step");
+    app.close_fixture();
+}
+
+/// 🃏️ The linked-asset example carries one card of every registered kind, each with valid content and, where the kind reads a file, a link to one it reads.
+#[test]
+fn the_linked_asset_example_shows_every_registered_card() {
+    use semio_s_artifact_layout_layout_editor_commands::cards;
+    use semio_s_artifact_layout_layout_model::{io::text::snapshot::parse_dsl, Frame};
+    let example = LayoutPlayApp::examples().into_iter().find(|example| example.id() == "linked-asset").expect("example");
+    let document = parse_dsl(&example.document()).expect("parses");
+    let mut kinds = Vec::new();
+    for frame in document.pages.iter().flat_map(|page| &page.frames) {
+        let Frame::Card { card_kind, content, link_id, .. } = frame else { continue };
+        let card = cards::entry(card_kind).expect("registered kind");
+        assert!(serde_json::from_str::<serde_json::Value>(content).is_ok_and(|value| value.is_object()), "{card_kind}");
+        if !card.descriptor.media.is_empty() {
+            let link = document.links.iter().find(|link| Some(&link.id) == link_id.as_ref()).expect("linked file");
+            let data_url = link.proxy_data_url.as_deref().expect("data url");
+            assert!(card.descriptor.media.iter().any(|media| data_url.starts_with(&format!("data:{};base64,", media.mime))), "{card_kind}");
+        }
+        kinds.push(card_kind.clone());
+    }
+    assert_eq!(kinds, cards::entries().iter().map(|card| card.descriptor.kind).collect::<Vec<_>>());
 }

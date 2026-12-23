@@ -162,8 +162,8 @@ pub fn records(layout: Option<&SheetLayout>, inference: &ModelInference, selecti
     for placed in &layout.viewports {
         let Some(drawing) = inference.view_linework.get(&placed.view) else { continue };
         let (map, window) = (&placed.map, &placed.window);
-        let cut = placed.cropped.then(|| semio_s_artifact_bim_model_plan_linework::render::plan::clipped(&drawing.lines, [map.min_x, map.max_y - window.height / map.mm, map.min_x + window.width / map.mm, map.max_y]));
-        records.extend(placed_records(semio_s_artifact_bim_model_plan_linework::render::plan::layers(cut.as_ref().unwrap_or(&drawing.lines), &[], Medium::Paper), placed));
+        let cut = placed.cropped.then(|| semio_s_artifact_bim_model_plan_linework::render::plan::clipped(drawing.at(placed.scale), [map.min_x, map.max_y - window.height / map.mm, map.min_x + window.width / map.mm, map.max_y]));
+        records.extend(placed_records(semio_s_artifact_bim_model_plan_linework::render::plan::layers(cut.as_ref().unwrap_or(drawing.at(placed.scale)), &[], Medium::Paper), placed));
     }
     let marks = sheet_marks(layout, &title_labels(labels));
     for (index, mark) in marks.frame.iter().chain(&marks.captions).chain(&marks.title_block).chain(&marks.revisions).enumerate() {

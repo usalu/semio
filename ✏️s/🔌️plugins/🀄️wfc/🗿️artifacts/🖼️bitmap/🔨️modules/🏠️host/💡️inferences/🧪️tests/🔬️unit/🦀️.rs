@@ -496,3 +496,69 @@ fn a_ground_on_a_colour_no_pattern_anchors_is_refused_rather_than_ignored() {
     anchored.model.ground = Some(0);
     assert!(solve_with_clock(&anchored, semio_framework_job::logical_now_us).is_ok());
 }
+
+/// 💾️ The first checkpoint a solve of this snapshot publishes, scoped to the named output cells.
+fn first_checkpoint(snapshot: &BitmapSnapshot, operation: semio_framework_job::Operation, scope: Option<Vec<u32>>) -> Vec<u8> {
+    let parts = crate::standards::v1::subsets::any::schema::inferences::compile_bitmap_collapse(snapshot).expect("learnable sample");
+    let scope = scope.map(|cells| cells.into_iter().map(|cell| semio_s_plugin_wfc_engine::ids::NodeId::from_index(cell as usize)).collect());
+    let mut job = semio_s_plugin_wfc_engine::job::WfcJob::new(operation, parts.model, parts.topology, snapshot.solver.job_config(), parts.domains, Vec::new()).with_scope(scope);
+    let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
+    let bytes = (0..1_000_000)
+        .find_map(|_| {
+            driver.step(&mut job, 64, |outcome| match outcome {
+                Some(semio_framework_job::JobOutcomeBorrow::CheckpointReady { state, .. }) => Some((0..state.page_count()).flat_map(|index| state.page(index).expect("checkpoint page").iter().copied()).collect::<Vec<u8>>()),
+                _ => None,
+            })
+        })
+        .expect("a checkpoint");
+    driver.cancel(&mut job, 64);
+    driver.close(&mut job);
+    bytes
+}
+
+#[test]
+fn a_checkpoint_of_another_selection_or_other_pins_is_refused_and_the_solve_starts_fresh() {
+    use semio_s_plugin_wfc_engine::job::WfcRestoreRefusal;
+    let snapshot = stripes();
+    let mut pinned = stripes();
+    pinned.pinned = vec![BitmapPinnedPixel { x: 0, y: 0, color: 1 }];
+    for (source, scope, expected) in [(&snapshot, Some(vec![0, 1]), Some(WfcRestoreRefusal::Scope)), (&pinned, None, None)] {
+        let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(0), semio_framework_job::Generation(1), snapshot.seed);
+        let checkpoint = first_checkpoint(source, operation, scope);
+        let mut job = BitmapInferenceJob::new(operation, BitmapInferenceRequest { snapshot: Some(snapshot.clone()), document: None, checkpoint: Some(checkpoint) }).expect("admitted");
+        let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::new(operation.operation, operation.generation);
+        let bytes = driver.completed_output(&mut job, 64, 2_000_000).expect("a fresh solve completes");
+        let refusal = job.checkpoint_refusal().expect("the checkpoint is refused");
+        assert!(expected.is_none_or(|expected| refusal == expected), "{refusal:?}");
+        assert!(checkpoint_refusal_code(refusal).starts_with("wfc.bitmap.inference.checkpoint-"));
+        let text = std::str::from_utf8(&bytes).expect("utf8");
+        let commit: BitmapInferenceCommit = crate::standards::v1::subsets::any::io::text::snapshot::bitmap_json_decode(text).expect("commit");
+        assert_eq!(commit, resumable_result(&snapshot).expect("a solve without checkpoint"));
+    }
+}
+
+/// ⛽️ The headless budget follows the document, so the largest permitted one cannot exceed it.
+#[test]
+fn the_headless_budget_follows_the_document() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️budgets/🔣️.json")).expect("budget cases");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let number = |key: &str| case[key].as_u64().expect("number");
+        let mut snapshot = BitmapSnapshot::reference_scene();
+        snapshot.input.width = number("inputWidth") as u32;
+        snapshot.input.height = number("inputHeight") as u32;
+        snapshot.model.symmetry = number("symmetry") as u32;
+        snapshot.output.width = number("outputWidth") as u32;
+        snapshot.output.height = number("outputHeight") as u32;
+        assert_eq!(headless_budget(&snapshot), number("budget"), "{}", case["id"]);
+    }
+}
+
+/// 🚫️ Every headless runner message reads as one named stop.
+#[test]
+fn headless_messages_read_as_named_stops() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️refusals/🔣️.json")).expect("refusal cases");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let message = case["message"].as_str().expect("message");
+        assert_eq!(Some(headless_notice(message)), case["notice"].as_str(), "{message}");
+    }
+}

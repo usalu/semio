@@ -50,6 +50,30 @@ message Wfc2dRestrictSlot {
   repeated string tile_ids = 2;
 }
 
+message Wfc2dSetSlotPins {
+  string layout = 1;
+  string pins = 2;
+}
+
+message Wfc2dContent {
+  uint64 seed = 1;
+  Wfc2dSolver solver = 2;
+  repeated Wfc2dSlot slots = 3;
+  repeated Wfc2dSlotEdge edges = 4;
+  repeated Wfc2dTile tiles = 5;
+  repeated Wfc2dRule rules = 6;
+}
+
+message Wfc2dReplaceContent {
+  Wfc2dContent content = 1;
+}
+
+message Wfc2dSetSlotRestrictions {
+  string layout = 1;
+  string tile_sets = 2;
+  string slots = 3;
+}
+
 message Wfc2dCreateTile {
   Wfc2dTile tile = 1;
 }
@@ -138,5 +162,8 @@ message Wfc2dMutation {
     Wfc2dChangeEdgeRelation change_edge_relation = 20;
     Wfc2dChangeSolver change_solver = 21;
     Wfc2dRestrictSlot restrict_slot = 22;
+    Wfc2dSetSlotPins set_slot_pins = 23;
+    Wfc2dReplaceContent replace_content = 24;
+    Wfc2dSetSlotRestrictions set_slot_restrictions = 25;
   }
 }

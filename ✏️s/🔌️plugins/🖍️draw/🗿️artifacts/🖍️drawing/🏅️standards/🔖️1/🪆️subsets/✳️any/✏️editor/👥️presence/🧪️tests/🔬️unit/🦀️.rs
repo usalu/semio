@@ -4,7 +4,7 @@ use protocol::os_spr::protocol_laws::{assert_mutation_inverse_sum_law};
 use protocol::{ColdMutation, Mutation};
 
 fn peer() -> DrawingPresence {
-    DrawingPresence { engagement_input: "Peer layer".into(), camera: store::Viewport2d { x: 2.0, y: 3.0, zoom: 1.25 } }
+    DrawingPresence { engagement_input: "Peer layer".into(), camera: store::Viewport2d { x: 2.0, y: 3.0, zoom: 1.25 }, outline: vec![0.0, 0.0, 4.0, 4.0], breaks: Vec::new(), transform: Vec::new() }
 }
 
 /// ⚖️ A set of both fields restores both exactly.
@@ -23,3 +23,12 @@ async fn setting_one_field_carries_only_that_field() {
     assert_mutation_inverse_sum_law(&mutation, &peer()).await;
 }
 
+
+/// ⚖️ Sharing a gesture carries only the gesture fields, and clearing it restores them.
+#[semio_framework_async_macros::async_test]
+async fn sharing_a_gesture_leaves_the_rest_of_the_presence() {
+    let mutation = DrawingPresenceMutation::Gesture { outline: Vec::new(), breaks: Vec::new(), transform: vec![1.0, 0.0, 0.0, 1.0, 5.0, 6.0] };
+    let outcome = mutation.diff(&peer());
+    assert!(outcome.diff().engagement_input.is_none() && outcome.diff().camera.is_none());
+    assert_mutation_inverse_sum_law(&mutation, &peer()).await;
+}

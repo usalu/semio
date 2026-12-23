@@ -122,6 +122,37 @@ pub mod page_projection {
         VectorRgba { r: channels[0], g: channels[1], b: channels[2], a: channels[3] }
     }
 
+    /// 🟧️ The fill and line of the placeholder every export shows for a picture it cannot embed.
+    const PLACEHOLDER_FILL: [f32; 4] = [0.92, 0.88, 0.84, 1.0];
+    const PLACEHOLDER_STROKE: [f32; 4] = [0.75, 0.35, 0.2, 1.0];
+
+    /// 🖼️ The picture a drawing embeds for a link: its preview, when the link is not missing and the preview is a
+    /// base64 PNG, JPEG, GIF or SVG data URL whose bytes begin as that format does.
+    pub fn linked_picture(link: Option<&crate::ImageLink>) -> Option<(&'static str, Vec<u8>)> {
+        let (header, data) = link.filter(|link| link.state.as_deref() != Some("missing"))?.proxy_data_url.as_deref()?.split_once(',')?;
+        let (mime, signature): (&'static str, &[u8]) = match header {
+            "data:image/png;base64" => ("image/png", b"\x89PNG\r\n\x1a\n"),
+            "data:image/jpeg;base64" => ("image/jpeg", b"\xff\xd8\xff"),
+            "data:image/gif;base64" => ("image/gif", b"GIF8"),
+            "data:image/svg+xml;base64" => ("image/svg+xml", b"<"),
+            _ => return None,
+        };
+        let bytes = semio_framework_io_base64::base64_standard_decode(data).ok()?;
+        bytes.trim_ascii_start().starts_with(signature).then_some((mime, bytes))
+    }
+
+    /// ⚠️ The links whose image frames a drawing shows as placeholders, each once, in frame order.
+    pub fn placeholder_links(doc: &LayoutSnapshot) -> Vec<String> {
+        let mut links: Vec<String> = Vec::new();
+        for frame in doc.parent_pages.iter().flat_map(|parent| &parent.frames).chain(doc.pages.iter().flat_map(|page| &page.frames)) {
+            let Frame::Image { link_id, .. } = frame else { continue };
+            if !links.contains(link_id) && linked_picture(doc.links.iter().find(|link| &link.id == link_id)).is_none() {
+                links.push(link_id.clone());
+            }
+        }
+        links
+    }
+
     /// 🖍️ Projects printable page content, text and images from a cold snapshot.
     pub fn layout_snapshot_to_scene(doc: &LayoutSnapshot) -> Result<VectorScene, String> {
         if doc.background_drawing.is_some() || doc.pages.iter().any(|page| page.background_drawing.is_some()) {
@@ -162,13 +193,16 @@ pub mod page_projection {
                             nodes.push(VectorNode::Text { value: value.into(), at: VectorPoint2 { x: -bounds.width * 0.5 + inset.x, y: -bounds.height * 0.5 + inset.y + size + index as f64 * leading }, style: Some(style_name.clone()) });
                         }
                     },
-                    Frame::Image { link_id, .. } => {
-                        let link = doc.links.iter().find(|link| &link.id == link_id).ok_or_else(|| format!("layout export: missing link {link_id}"))?;
-                        let data = link.proxy_data_url.as_deref().ok_or_else(|| format!("layout export: unresolved image {link_id}"))?;
-                        let (header, data) = data.split_once(",").ok_or("layout export: image data URL")?;
-                        let mime = header.strip_prefix("data:").and_then(|header| header.strip_suffix(";base64")).filter(|mime| matches!(*mime, "image/png" | "image/jpeg" | "image/gif" | "image/svg+xml")).ok_or("layout export: unsupported image data URL")?;
-                        let bytes = semio_framework_io_base64::base64_standard_decode(data).map_err(|error| error.to_string())?;
-                        nodes.push(VectorNode::Image { at: VectorPoint2 { x: -bounds.width * 0.5, y: -bounds.height * 0.5 }, width: bounds.width, height: bounds.height, mime: mime.into(), bytes });
+                    Frame::Image { link_id, .. } => match linked_picture(doc.links.iter().find(|link| &link.id == link_id)) {
+                        Some((mime, bytes)) => nodes.push(VectorNode::Image { at: VectorPoint2 { x: -bounds.width * 0.5, y: -bounds.height * 0.5 }, width: bounds.width, height: bounds.height, mime: mime.into(), bytes }),
+                        None => {
+                            styles.push(VectorStyle { name: style_name.clone(), fill: Some(rgba_from_channels(PLACEHOLDER_FILL)), stroke: Some(rgba_from_channels(PLACEHOLDER_STROKE)), stroke_width: Some(1.0), opacity: None });
+                            nodes.push(VectorNode::Path { segments: rect_path_segments(-bounds.width * 0.5, -bounds.height * 0.5, bounds.width, bounds.height), style: Some(style_name) });
+                        },
+                    },
+                    Frame::Card { .. } => {
+                        styles.push(VectorStyle { name: style_name.clone(), fill: None, stroke: Some(rgba_from_channels([0.5, 0.5, 0.5, 1.0])), stroke_width: Some(1.0), opacity: None });
+                        nodes.push(VectorNode::Path { segments: rect_path_segments(-bounds.width * 0.5, -bounds.height * 0.5, bounds.width, bounds.height), style: Some(style_name) });
                     },
                 }
                 let half = bounds.rotation * 0.5;

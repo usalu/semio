@@ -10,6 +10,13 @@ import retunes from "../🧫️fixtures/🧬️mutations/⚙️change-solver/⚙
 import rejection from "../🧫️fixtures/🧬️mutations/⚙️change-solver/⛔️rejects-zero-attempts/🦠️mutation/🔣️.json";
 import solverSchema from "../../🧬️schema/🧬️mutations/⚙️change-solver/🧬️schema/🔣️.json";
 import mutationSchema from "../../🧬️schema/🧬️mutations/🔣️.json";
+import narrows from "../🧫️fixtures/🧬️mutations/🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile/🦠️mutation/🔣️.json";
+import lifts from "../🧫️fixtures/🧬️mutations/🚧️restrict-slot/🔓️lifts-the-restriction-on-room-a/🦠️mutation/🔣️.json";
+import narrowedDocument from "../🧫️fixtures/🧬️mutations/🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile/📸️snapshot/➡️after/🔣️.json";
+import narrowedDiff from "../🧫️fixtures/🧬️mutations/🚧️restrict-slot/🚧️narrows-room-a-to-the-room-tile/🔺️diff/🔣️.json";
+import restrictSchema from "../../🧬️schema/🧬️mutations/🚧️restrict-slot/🧬️schema/🔣️.json";
+import snapshotSchema from "../../🧬️schema/📸️snapshot/🔣️.json";
+import diffSchema from "../../🧬️schema/🔺️diff/🔣️.json";
 import { WFC3D_MUTATION_KINDS } from "../../🧬️schema/🧬️mutations/🟦️.ts";
 
 const SURFACE = /^(?<kind>[a-z0-9.]+)@(?<standard>[^/]+)\/(?<subset>[^#]+)#(?<role>editor|viewer)$/u;
@@ -44,6 +51,19 @@ describe("wfc3d mount contract", () => {
     const validate = new Ajv({ strict: false }).addSchema(solverSchema).compile(solverVariant!);
     expect(validate(retunes), JSON.stringify(validate.errors)).toBe(true);
     expect(validate(rejection)).toBe(false);
+  });
+
+  it("binds the slot restriction to its wire, document and delta shapes", () => {
+    const restrictVariant = mutationSchema.oneOf.find((variant) => variant.required.includes("RestrictSlot"));
+    const validate = new Ajv({ strict: false }).addSchema(restrictSchema).compile(restrictVariant!);
+    expect(validate(narrows), JSON.stringify(validate.errors)).toBe(true);
+    expect(validate(lifts), JSON.stringify(validate.errors)).toBe(true);
+    expect(validate({ RestrictSlot: { id: "room-a", tileIds: ["room", "room"] } })).toBe(false);
+    const document = new Ajv({ strict: false }).compile(snapshotSchema);
+    expect(document(narrowedDocument), JSON.stringify(document.errors)).toBe(true);
+    const slotPatch = diffSchema.properties.slots.properties.modified.items.properties.patch;
+    const patch = new Ajv({ strict: false }).compile(slotPatch);
+    expect(patch(narrowedDiff.slots.modified[0]!.patch), JSON.stringify(patch.errors)).toBe(true);
   });
 
   it("answers its solve on the semio.infer cold-job route", () => {

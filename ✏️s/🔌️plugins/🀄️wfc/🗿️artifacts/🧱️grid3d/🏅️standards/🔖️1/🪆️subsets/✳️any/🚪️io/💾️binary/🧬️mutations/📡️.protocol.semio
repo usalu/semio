@@ -51,3 +51,7 @@ record restrict-cell tag=18
 field body bytes
 record unrestrict-cell tag=19
 field body bytes
+record set-cell-pins tag=20
+field body bytes
+record replace-content tag=21
+field body bytes

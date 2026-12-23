@@ -478,8 +478,14 @@
       "ui.window.focus": "mod+shift+enter",
       "ui.shell.panelAnchor.topLeft": "ctrl+b,meta+b",
       "ui.introduction.next": "enter,arrowright",
-      "ui.introduction.skip": "escape"
+      "ui.introduction.skip": "escape",
+      "ui.nav.back": "mod+[",
+      "ui.nav.forward": "mod+]",
+      "playground.navbar.roles.viewer": "mod+alt+v"
     },
+    "yielding": ["ui.nav.back", "ui.nav.forward", "ui.nav.up",
+      "playground.navbar.roles.viewer"
+    ],
     "overrides": {
       "ui.search.toggle": "mod+alt+s"
     },
@@ -492,6 +498,18 @@
       "meta+b"
     ],
     "cases": [
+      {
+        "chord": "mod+alt+v",
+        "accelerator": true,
+        "reserved": false,
+        "why": "the viewer role switch yields to an app that binds it — a drawing editor pastes a style with it"
+      },
+      {
+        "chord": "mod+]",
+        "accelerator": true,
+        "reserved": false,
+        "why": "shell navigation yields to an app that binds it — a canvas editor restacks with it"
+      },
       {
         "chord": "mod+alt+arrowright",
         "accelerator": true,

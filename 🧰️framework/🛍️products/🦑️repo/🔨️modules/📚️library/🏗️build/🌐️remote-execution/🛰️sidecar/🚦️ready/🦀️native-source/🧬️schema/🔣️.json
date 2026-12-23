@@ -38,6 +38,8 @@
      "include_bytes"
     ],
     "listingMilliseconds": 30000,
+    "progressMilliseconds": 5000,
+    "progressFiles": 500,
     "record": {
      "directory": [
       ".🧬semio",
@@ -54,6 +56,7 @@
      "absent": "absent"
     },
     "texts": {
+     "scanning": {"listing": {"en": "native inputs: listing and reading the sources in the background", "de": "native Eingaben: die Quellen werden im Hintergrund aufgelistet und gelesen"}, "hashing": {"en": "native inputs: {done} of {total} files checked in the background", "de": "native Eingaben: {done} von {total} Dateien im Hintergrund geprüft"}},
      "absent": {
       "en": "the stage {stage}: native inputs unknown, building once to learn them (the release left no input record at {record}); until then the Rust sources, their literal include_str!/include_bytes! targets and what the build scripts declare count, {count} files",
       "de": "die Stufe {stage}: native Eingaben unbekannt, es wird einmal gebaut, um sie zu lernen (das Release hat unter {record} kein Eingabeverzeichnis hinterlassen); bis dahin zählen die Rust-Quellen, ihre wörtlichen include_str!/include_bytes!-Ziele und was die Build-Skripte erklären, {count} Dateien"

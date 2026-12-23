@@ -5,32 +5,78 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "assignments",
+    "width",
+    "height",
+    "tiles",
+    "encoding",
+    "cells",
     "contradiction",
     "done"
   ],
   "properties": {
-    "assignments": {
+    "width": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tiles": {
       "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "encoding": {
+      "enum": [
+        "mask",
+        "count"
+      ],
+      "description": "mask: each record is a little-endian u16 cell index and a little-endian candidate mask of ceil(tiles/8) bytes. count: u16 cell index, u16 candidate count, u16 first candidate."
+    },
+    "cells": {
+      "type": "string",
+      "description": "Base64 records of the narrowed cells only; a cell without a record still allows every tile, a masked cell allows none."
+    },
+    "active": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "wave": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "contradictionCell": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "backtracking": {
+      "type": "boolean"
+    },
+    "undone": {
+      "type": "array",
+      "maxItems": 128,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "x",
-          "y"
+          "cell",
+          "tile"
         ],
         "properties": {
-          "x": {
+          "cell": {
             "type": "integer",
             "minimum": 0
           },
-          "y": {
+          "tile": {
             "type": "integer",
             "minimum": 0
-          },
-          "tileId": {
-            "type": "string",
-            "minLength": 1
           }
         }
       }
@@ -40,77 +86,6 @@
     },
     "done": {
       "type": "boolean"
-    },
-    "trace": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "x",
-          "y",
-          "tileId",
-          "discarded"
-        ],
-        "properties": {
-          "x": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "y": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "tileId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "discarded": {
-            "type": "boolean"
-          }
-        }
-      }
-    },
-    "delta": {
-      "type": "boolean",
-      "description": "False: a keyframe listing every decided cell and the whole trace ring. True: only the cells decided (assignments) or reopened (removed) since the tick numbered base, and the trace events since then."
-    },
-    "run": {
-      "type": "integer",
-      "minimum": 0
-    },
-    "revision": {
-      "type": "integer",
-      "minimum": 0
-    },
-    "base": {
-      "type": "integer",
-      "minimum": 0
-    },
-    "removed": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "x",
-          "y"
-        ],
-        "properties": {
-          "x": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "y": {
-            "type": "integer",
-            "minimum": 0
-          }
-        }
-      }
-    },
-    "decided": {
-      "type": "integer",
-      "minimum": 0
     }
   }
 }

@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/change-layer-adjustment-parameter/schema.json",
   "title": "Change Layer Adjustment Parameter",
-  "description": "Changes one brightness/contrast parameter with an expected prior value; null restores the implicit zero default.",
+  "description": "Changes one parameter of an adjustment layer's kind with an expected prior value. The resulting parameters must make a valid effect; null removes the stored parameter, which then has its default.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -42,10 +42,30 @@
     "parameter": {
       "enum": [
         "brightness",
-        "contrast"
+        "contrast",
+        "channel",
+        "inputBlack",
+        "inputWhite",
+        "gamma",
+        "outputBlack",
+        "outputWhite",
+        "points",
+        "hue",
+        "saturation",
+        "lightness",
+        "shadows",
+        "midtones",
+        "highlights",
+        "preserveLuminosity",
+        "level",
+        "levels",
+        "seed",
+        "amount",
+        "distribution",
+        "monochrome"
       ],
       "x-semio-ui": {
-        "widget": "segmented",
+        "widget": "select",
         "role": "value",
         "label": {
           "en": "Parameter",
@@ -59,6 +79,86 @@
           "contrast": {
             "en": "Contrast",
             "de": "Kontrast"
+          },
+          "channel": {
+            "en": "Channel",
+            "de": "Kanal"
+          },
+          "inputBlack": {
+            "en": "Input black",
+            "de": "Tiefen (Eingabe)"
+          },
+          "inputWhite": {
+            "en": "Input white",
+            "de": "Lichter (Eingabe)"
+          },
+          "gamma": {
+            "en": "Gamma (hundredths)",
+            "de": "Gamma (Hundertstel)"
+          },
+          "outputBlack": {
+            "en": "Output black",
+            "de": "Tiefen (Ausgabe)"
+          },
+          "outputWhite": {
+            "en": "Output white",
+            "de": "Lichter (Ausgabe)"
+          },
+          "points": {
+            "en": "Curve points",
+            "de": "Kurvenpunkte"
+          },
+          "hue": {
+            "en": "Hue",
+            "de": "Farbton"
+          },
+          "saturation": {
+            "en": "Saturation",
+            "de": "Sättigung"
+          },
+          "lightness": {
+            "en": "Lightness",
+            "de": "Helligkeitswert"
+          },
+          "shadows": {
+            "en": "Shadows",
+            "de": "Schatten"
+          },
+          "midtones": {
+            "en": "Midtones",
+            "de": "Mitteltöne"
+          },
+          "highlights": {
+            "en": "Highlights",
+            "de": "Lichter"
+          },
+          "preserveLuminosity": {
+            "en": "Preserve luminosity",
+            "de": "Luminanz erhalten"
+          },
+          "level": {
+            "en": "Threshold level",
+            "de": "Schwellenwert"
+          },
+          "levels": {
+            "en": "Levels",
+            "de": "Stufen"
+          },
+          "seed": {
+            "en": "Seed",
+            "de": "Startwert"
+          },
+          "amount": {
+            "en": "Amount",
+            "de": "Stärke"
+          },
+          "distribution": {
+            "en": "Distribution",
+            "de": "Verteilung"
+          },
+          "monochrome": {
+            "en": "Monochrome",
+            "de": "Monochrom"
           }
         },
         "group": "adjustment",
@@ -66,14 +166,43 @@
       }
     },
     "expected": {
-      "type": [
-        "number",
-        "null"
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "null"
+        }
       ],
-      "minimum": -1,
-      "maximum": 1,
       "x-semio-ui": {
-        "widget": "slider",
+        "widget": "text",
         "role": "value",
         "label": {
           "en": "Expected value",
@@ -83,53 +212,96 @@
           "en": "Value the layer must hold now; the edit is refused on a mismatch.",
           "de": "Wert, den die Ebene jetzt haben muss; sonst wird die Bearbeitung abgelehnt."
         },
-        "step": 0.01,
-        "precision": 2,
-        "softMin": -1,
-        "softMax": 1,
-        "snaps": [
-          -1,
-          -0.5,
-          0,
-          0.5,
-          1
-        ],
         "group": "adjustment",
         "order": 30
       }
     },
     "value": {
-      "type": [
-        "number",
-        "null"
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "null"
+        }
       ],
-      "minimum": -1,
-      "maximum": 1,
       "x-semio-ui": {
-        "widget": "slider",
+        "widget": "text",
         "role": "value",
         "label": {
           "en": "Value",
           "de": "Wert"
         },
         "description": {
-          "en": "New value; empty removes the parameter.",
-          "de": "Neuer Wert; leer entfernt den Parameter."
+          "en": "New number, text, switch or list; empty removes the parameter.",
+          "de": "Neue Zahl, Text, Schalter oder Liste; leer entfernt den Parameter."
         },
-        "step": 0.01,
-        "precision": 2,
-        "softMin": -1,
-        "softMax": 1,
-        "snaps": [
-          -1,
-          -0.5,
-          0,
-          0.5,
-          1
-        ],
         "group": "adjustment",
         "order": 40
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "parameter": {
+            "enum": [
+              "brightness",
+              "contrast"
+            ]
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -1,
+            "maximum": 1
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -1,
+            "maximum": 1
+          }
+        }
+      }
+    }
+  ]
 }

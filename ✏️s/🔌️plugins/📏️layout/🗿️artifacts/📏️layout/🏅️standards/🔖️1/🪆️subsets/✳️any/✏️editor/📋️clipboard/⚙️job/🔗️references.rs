@@ -50,7 +50,7 @@ impl PagedReferences {
         let frame = document.pages.get(page_index).and_then(|page| page.frames.get(index)).ok_or_else(|| ValueError::invariant("Clipboard dependency frame disappeared"))?;
         if !admit_scan_turn(cx, "clipboard-reference-frame", bytes)? { return Ok(None); }
         self.current = None; self.position += 1;
-        self.pending = match frame { Frame::Text { .. } => Some(ReferenceStep::Story(index)), Frame::Image { .. } => Some(ReferenceStep::Link(index)), _ => None };
+        self.pending = match frame { Frame::Text { .. } => Some(ReferenceStep::Story(index)), Frame::Image { .. } | Frame::Card { link_id: Some(_), .. } => Some(ReferenceStep::Link(index)), _ => None };
         Ok(Some(ReferenceStep::Frame(index)))
     }
 }

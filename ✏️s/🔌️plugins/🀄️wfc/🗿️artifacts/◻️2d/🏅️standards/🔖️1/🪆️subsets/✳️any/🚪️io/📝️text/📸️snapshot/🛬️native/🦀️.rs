@@ -20,6 +20,7 @@ fn array(v:Option<&DslValue>)->Result<&[DslValue],ValueError>{match v{Some(DslVa
 fn table(record:&RecordValue,id:u16)->Result<&[FieldValue],ValueError>{match record.get(id){Some(FieldValue::List(items))=>Ok(items),None|Some(FieldValue::Absent)=>Ok(&[]),_=>Err(invalid("wfc2d native table shape differs"))}}
 fn admit_record(record:&RecordValue,c:&mut NativeDecodeControl<'_>,maximum:usize)->Result<(),ValueError>{
  c.scoped_stage(|c|{c.begin_stage(0)?;let mut rows=1usize;add(&mut rows,0,maximum)?;for id in[8,9,10,11]{add(&mut rows,table(record,id)?.len(),maximum)?;}
+ for slot in table(record,8)?{c.step()?;let FieldValue::Record(slot)=slot else{return Err(invalid("wfc2d native slot row differs"))};add(&mut rows,table(slot,6)?.len(),maximum)?;}
  for tile in table(record,10)?{c.step()?;let FieldValue::Record(tile)=tile else{return Err(invalid("wfc2d native tile row differs"))};
   let media=match tile.get(3){None|Some(FieldValue::Absent)|Some(FieldValue::Value(DslValue::Null))=>continue,Some(FieldValue::Value(v))=>v,_=>return Err(invalid("wfc2d native media field differs"))};
   if matches!(media,DslValue::String(name)if name=="Empty"){continue}let DslValue::Object(items)=media else{return Err(invalid("wfc2d native external media tag differs"))};let[(kind,value)]=items.as_slice()else{return Err(invalid("wfc2d native external media arity differs"))};add(&mut rows,1,maximum)?;
@@ -40,7 +41,7 @@ pub(crate)fn decode_sqlite_snapshot_native(payload:&store::io_schema::IoPayload,
  if outcome.result.is_ok() {if let Some(Ok(snapshot))=output.as_ref() {if let Err(error)=snapshot.admit_sqlite_values(c,SqliteSnapshotPhase::DecodeNative){output.take();return semio_framework_value::RetainedWorkOutcome{result:Err(store::sqlite_snapshot::SqliteStageFailure::NotStarted(error)),work:outcome.work};}}}
  outcome}
 fn rows(s:&Wfc2dSnapshot,c:&mut SqliteSnapshotControl<'_>)->Result<(),ValueError>{
- let maximum=c.limits().max_rows;let mut rows=1usize;add(&mut rows,0,maximum)?;for count in[s.slots.len(),s.edges.len(),s.tiles.len(),s.rules.len()]{add(&mut rows,count,maximum)?;}
+ let maximum=c.limits().max_rows;let mut rows=1usize;add(&mut rows,0,maximum)?;for count in[s.slots.len(),s.edges.len(),s.tiles.len(),s.rules.len()]{add(&mut rows,count,maximum)?;}for slot in &s.slots{add(&mut rows,slot.allowed_tile_ids.len(),maximum)?;}
  c.checkpoint(SqliteSnapshotPhase::EncodeNative,0,0)?;let mut visited=0usize;for tile in &s.tiles{match &tile.media{Wfc2dTileMedia::Empty=>{},Wfc2dTileMedia::Bitmap(Wfc2dBitmapMedia {palette,..})=>{add(&mut rows,1,maximum)?;add(&mut rows,palette.len(),maximum)?;},Wfc2dTileMedia::Vector(Wfc2dVectorMedia {paths})=>{add(&mut rows,1,maximum)?;add(&mut rows,paths.len(),maximum)?;for path in paths{add(&mut rows,path.segments.len(),maximum)?;add(&mut rows,usize::from(path.fill.is_some())+usize::from(path.stroke.is_some()),maximum)?;visited+=1;if visited%256==0{c.checkpoint(SqliteSnapshotPhase::EncodeNative,visited,0)?;}}},Wfc2dTileMedia::Image(Wfc2dImageMedia {..})=>add(&mut rows,1,maximum)?}visited+=1;if visited%256==0{c.checkpoint(SqliteSnapshotPhase::EncodeNative,visited,0)?;}}c.checkpoint(SqliteSnapshotPhase::EncodeNative,0,rows)
 }
 fn optional_text(v:&Option<String>,c:&mut NativeEncodeControl<'_>)->Result<Option<String>,ValueError>{v.as_deref().map(|s|c.copy_text(s)).transpose()}

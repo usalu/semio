@@ -1,0 +1,20 @@
+{
+  "name": "semio-os-mcp-folder-pair",
+  "maximumBasisPoints": 9000,
+  "rootMember": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📖️folder-pair/📦️packages/🦀️rust",
+  "frameworkMember": "🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📖️folder-pair/📦️packages/🦀️rust",
+  "manifests": [
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📖️folder-pair/📦️packages/🦀️rust/Cargo.toml",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/⚙️plugin-runtime/📦️packages/🦀️rust/Cargo.toml"
+  ],
+  "dependencies": [
+    "semio-framework-job",
+    "semio-framework-replication",
+    "semio-os-history",
+    "semio-os-kernel",
+    "semio-os-mcp-foundation",
+    "semio-os-store-document",
+    "semio-plugin-document-media",
+    "semio-plugin-host"
+  ]
+}

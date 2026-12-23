@@ -19,7 +19,7 @@ use semio_plugin::HistoryView;
 fn document(locked: bool) -> RasterSnapshot {
     let identity = r#"{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0}"#;
     semio_framework_pack_json::from_json_str(&format!(
-        r#"{{"schema":"s.raster.raster","id":"filter","title":"Filter","layers":[{{"kind":"pixel","id":"ink","name":"Ink","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":null,"width":4,"height":3,"imageKey":null,"locked":{locked}}}]}}"#
+        r#"{{"schema":"s.raster.raster","id":"filter","title":"Filter","canvas":{{"x":-256.0,"y":-256.0,"width":512,"height":512}},"layers":[{{"kind":"pixel","id":"ink","name":"Ink","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":null,"width":4,"height":3,"imageKey":null,"locked":{locked}}}]}}"#
     ), semio_framework_pack_json::JsonMemberPolicy::Reject)
     .expect("the filter document decodes")
 }
@@ -29,7 +29,8 @@ fn selected() -> RasterConfig {
 }
 
 fn filter(name: &str, amount: f64) -> ApplyFilter {
-    ApplyFilter { layer_id: "ink".into(), filter: name.into(), amount }
+    let params = if matches!(name, "invert" | "flipVertical" | "emboss") { semio_s_artifact_raster_raster_mutations_pixels::apply_filter::no_params() } else { semio_s_artifact_raster_raster_mutations_pixels::apply_filter::amount_params(amount) };
+    ApplyFilter { layer_id: "ink".into(), filter: name.into(), params }
 }
 
 fn retire(snapshot: RasterSnapshot) {
@@ -41,7 +42,7 @@ fn a_filter_is_one_leaf_on_the_pixels_with_the_session_selection() {
     let document = document(false);
     let session=selected();
     let RasterMutation::ApplyFilter(leaf) = apply_filter_leaf(&filter("blur", 2.0), &document, &session).expect("the filter builds") else { panic!("an image filter") };
-    assert_eq!((leaf.layer_id.as_str(), leaf.filter.as_str(), leaf.amount), ("ink", "blur", 2.0));
+    assert_eq!((leaf.layer_id.as_str(), leaf.filter.as_str(), leaf.params.clone()), ("ink", "blur", semio_s_artifact_raster_raster_mutations_pixels::apply_filter::amount_params(2.0)));
     assert_eq!(leaf.selection.as_ref().map(|selection|selection.iter().copied().collect::<Vec<_>>()), Some(vec![RasterSelectionSpan { start: 1, length: 2, coverage: 255 }]));
     assert!(!std::ptr::eq(leaf.selection.as_ref().unwrap().get(0).unwrap(),session.pixel_selection.as_ref().unwrap().spans.get(0).unwrap()));
     let RasterMutation::ApplyFilter(flip) = apply_filter_leaf(&filter("flipVertical", 0.0), &document, &session).expect("the flip builds") else { panic!("an image filter") };

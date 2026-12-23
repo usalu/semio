@@ -149,9 +149,9 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   const selectedFaceIds = componentPickable && selectionMode === "face" ? selectedComponentIds : WORLD_NO_COMPONENT_IDS;
   const selectedVertexIds = componentPickable && selectionMode === "vertex" ? selectedComponentIds : WORLD_NO_COMPONENT_IDS;
   const selectedEdgeIds = componentPickable && selectionMode === "edge" ? selectedComponentIds : WORLD_NO_COMPONENT_IDS;
-  const previewFaceIds = isActiveObject && selectionMode === "face" ? previewComponentIds : WORLD_NO_COMPONENT_IDS;
-  const previewVertexIds = isActiveObject && selectionMode === "vertex" ? previewComponentIds : WORLD_NO_COMPONENT_IDS;
-  const previewEdgeIds = isActiveObject && selectionMode === "edge" ? previewComponentIds : WORLD_NO_COMPONENT_IDS;
+  const previewFaceIds = selectionMode === "face" ? previewComponentIds : WORLD_NO_COMPONENT_IDS;
+  const previewVertexIds = selectionMode === "vertex" ? previewComponentIds : WORLD_NO_COMPONENT_IDS;
+  const previewEdgeIds = selectionMode === "edge" ? previewComponentIds : WORLD_NO_COMPONENT_IDS;
   const facePreviewOverlay = meshData && previewFaceIds.size > 0 ? buildFaceOverlayGeometry(meshData, previewFaceIds) : null;
   const edgePreviewOverlay = meshData && previewEdgeIds.size > 0 ? buildEdgeOverlayGeometry(meshData, previewEdgeIds) : null;
   const vertexPreviewOverlay = meshData && previewVertexIds.size > 0 ? buildVertexOverlayGeometry(meshData, previewVertexIds) : null;

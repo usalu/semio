@@ -85,11 +85,12 @@ test("every resolution vector: bare names and files resolve through the listing,
 });
 
 test("nested workspaces come from the declared excludes and the ancestors of a file, never from a walk",()=>{
- const declared=(row:(typeof vectors.declarations)[number])=>testRustDeclaredCratesV1(row.root,directory=>(row.manifests as Record<string,string>)[directory]);
+ const children=(manifests:Record<string,string>)=>(directory:string)=>Object.keys(manifests).filter(path=>path.startsWith(directory+"/")&&!path.slice(directory.length+1).includes("/")).map(path=>path.slice(directory.length+1)).sort();
+ const declared=(row:(typeof vectors.declarations)[number])=>testRustDeclaredCratesV1(row.root,directory=>(row.manifests as Record<string,string>)[directory],children(row.manifests as Record<string,string>));
  for(const row of vectors.declarations)expect([...declared(row)],row.id).toEqual(row.expected);
  for(const row of vectors.fileWorkspaces){
   const manifests=row.manifests as Record<string,string>,read=(directory:string)=>manifests[directory];
-  expect(testRustFileWorkspaceV1(row.file,read,testRustDeclaredCratesV1(manifests[""],read)),row.id).toBe(row.expected);
+  expect(testRustFileWorkspaceV1(row.file,read,testRustDeclaredCratesV1(manifests[""],read,children(manifests))),row.id).toBe(row.expected);
  }
  const oracle=spawnSync(requireTestToolV1("python"),[join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);

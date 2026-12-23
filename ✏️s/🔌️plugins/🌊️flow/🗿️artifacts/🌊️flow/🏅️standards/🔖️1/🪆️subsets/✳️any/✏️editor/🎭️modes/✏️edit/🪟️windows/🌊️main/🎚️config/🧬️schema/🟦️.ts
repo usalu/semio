@@ -9,7 +9,9 @@ export interface FlowMainWindowConfig {
   gridSnapEnabled: boolean;
   gridFactor: number;
   catalogueSectionsJson: string;
-  automationEnabledJson: string;
+  clusterViewJson: string;
+  previewDisplay: "solid" | "wireframe" | "both";
+  previewQuality: "automatic" | "coarse" | "fine";
 }
 export type FlowMainWindowConfigMutation =
   | { kind: "set-preview-off-node-ids"; value: string[] }
@@ -20,7 +22,10 @@ export type FlowMainWindowConfigMutation =
   | { kind: "set-grid-snap-enabled"; value: boolean }
   | { kind: "set-grid-factor"; value: number }
   | { kind: "set-catalogue-sections-json"; value: string }
-  | { kind: "set-automation-enabled-json"; value: string };
+  | { kind: "set-automation-enabled-json"; value: string }
+  | { kind: "set-cluster-view-json"; value: string }
+  | { kind: "set-preview-display"; value: FlowMainWindowConfig["previewDisplay"] }
+  | { kind: "set-preview-quality"; value: FlowMainWindowConfig["previewQuality"] };
 
 export const applyFlowMainWindowConfigMutation = (base: FlowMainWindowConfig, mutation: FlowMainWindowConfigMutation): FlowMainWindowConfig => {
   const next = structuredClone(base);
@@ -49,8 +54,14 @@ export const applyFlowMainWindowConfigMutation = (base: FlowMainWindowConfig, mu
     case "set-catalogue-sections-json":
       next.catalogueSectionsJson = structuredClone(mutation.value);
       break;
-    case "set-automation-enabled-json":
-      next.automationEnabledJson = structuredClone(mutation.value);
+    case "set-cluster-view-json":
+      next.clusterViewJson = mutation.value;
+      break;
+    case "set-preview-display":
+      next.previewDisplay = mutation.value;
+      break;
+    case "set-preview-quality":
+      next.previewQuality = mutation.value;
       break;
   }
   return next;

@@ -11,6 +11,11 @@ use serde::{Deserialize, Serialize};
 #[path = "../../📷️framing/🦀️.rs"]
 mod framing;
 pub use framing::{Canvas2dFrameCamera, Canvas2dFrameInsets, Canvas2dFraming};
+
+#[path = "../../🔤️text-overlay/🦀️.rs"]
+mod text_overlay;
+pub use text_overlay::{TextOverlay, TextOverlayActions, TextOverlayAlign, TextOverlayEscape, TextOverlayEvent, TextOverlaySession, TextOverlayStyle};
+pub use text_overlay::{TextOverlayCaret, TextOverlayField, TextOverlayLine, TextOverlayMotion, TextOverlayStop, text_overlay_caret, text_overlay_line, text_overlay_line_bounds, text_overlay_offset_at, text_overlay_selection, text_overlay_vertical, text_overlay_caret_segment, text_overlay_distance, text_overlay_selection_pieces};
 #[path = "../../🖼️canvas2d-snapshot/🦀️.rs"]
 mod canvas2d_snapshot;
 pub use canvas2d_snapshot::{
@@ -22,6 +27,7 @@ pub use canvas2d_snapshot::{
 #[path = "🔲️canvas2d-scene/🦀️.rs"]
 mod canvas2d_scene;
 pub use canvas2d_scene::{
+    canvas2d_layer_chunks, CANVAS2D_CHUNK_BUDGET, CANVAS2D_CHUNK_FLOOR,
     Canvas2dScene, Canvas2dSceneLane, CANVAS2D_SCENE_LANE_BODY_KEYS, CANVAS2D_SCENE_LANE_FIELDS,
     CANVAS2D_SCENE_LANE_KEY_PREFIX, CANVAS2D_SCENE_LANE_NAMES, CANVAS2D_SCENE_LANE_OPTIONAL, CANVAS2D_SCENE_LANE_OVERLAY,
 };
@@ -29,7 +35,7 @@ pub use canvas2d_scene::{
 #[path = "🎨️paint2d-scene/🦀️.rs"]
 mod paint2d_scene;
 pub use paint2d_scene::{
-    Paint2dScene, Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dImageGrid, Paint2dSceneLane, PAINT2D_SCENE_LANE_BODY_KEYS, PAINT2D_SCENE_LANE_FIELDS,
+    Paint2dScene, Paint2dSelectionCancellation, Paint2dEditingOptions, Paint2dImageGrid, Paint2dViewAids, Paint2dPaintTools, Paint2dGradientStop, Paint2dSceneLane, PAINT2D_SCENE_LANE_BODY_KEYS, PAINT2D_SCENE_LANE_FIELDS,
     PAINT2D_SCENE_LANE_KEY_PREFIX, PAINT2D_SCENE_LANE_NAMES, PAINT2D_SCENE_LANE_OPTIONAL,
 };
 

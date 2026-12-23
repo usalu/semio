@@ -31,4 +31,4 @@ impl protocol::OpBinary for DummyMutation {
     }
 }
 semio_os_kernel::original_decoded_operation_receiving!(DummyMutation);
-semio_os_kernel::artifact_persisted_encoded_binary_operation!(DummyMutation);
+semio_os_kernel::artifact_persisted_binary_operation!(DummyMutation);

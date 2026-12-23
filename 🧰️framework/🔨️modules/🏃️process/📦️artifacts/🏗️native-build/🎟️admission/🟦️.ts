@@ -155,10 +155,10 @@ export function unitEffectiveProfileV1(request: Partial<Pick<AdmitRequestV1, "lt
 }
 
 /** 🔑️ The scheduling identity of a unit, including the package version of Cargo's generically named build scripts. */
-export function unitKeyV1(request: Pick<AdmitRequestV1, "package" | "crate" | "target" | "crateTypes"> & Partial<Pick<AdmitRequestV1, "version" | "codegenUnits" | "lto">>, profile: string): string {
+export function unitKeyV1(request: Pick<AdmitRequestV1, "package" | "crate" | "target" | "crateTypes"> & Partial<Pick<AdmitRequestV1, "version" | "codegenUnits" | "lto" | "emitsLink">>, profile: string): string {
   profile = unitEffectiveProfileV1(request, profile);
   const owner = request.crate === buildScriptCrateV1 && request.version ? `${request.package}#${request.version}` : request.package;
-  return `${owner}@${request.crate}|${request.target}|${profile}${request.codegenUnits === undefined ? "" : `+cgu-${request.codegenUnits}`}|${[...request.crateTypes].sort().join(",")}`;
+  return `${owner}@${request.crate}|${request.target}|${profile}${request.codegenUnits === undefined ? "" : `+cgu-${request.codegenUnits}`}|${request.emitsLink === false ? "metadata" : [...request.crateTypes].sort().join(",")}`;
 }
 
 /** 🏷️ The profile segment of a unit key (`unitKeyV1`) for a unit compiled under the Cargo profile `profile` with link-time optimization `lto`. Thin LTO is the reference of every profile row, so its keys stay the plain profile name and earlier ledgers stay valid; any other setting (the lean component row links without LTO) gets its own segment, because the peak of a final depends on it: a lean final must not inherit the peak a thin-LTO link of the same crate recorded, and the reverse. */
@@ -740,7 +740,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
   let seenParentAllowance=parentAllowance;
   if(!Number.isSafeInteger(reserve)||reserve<0||reserve>physicalBytes||parentAllowance!==undefined&&(!Number.isSafeInteger(parentAllowance)||parentAllowance<0))throw refuseNativeBuildV1("invalid","admission.invalid-compiler-broker-memory-allowance");
   const now = options.now ?? Date.now, endpoint = options.endpoint ?? brokerEndpointV1(), passes = new Map<string, BrokerPassV1>(), bounds = { ...ADMISSION_POLICY_V1.bounds, ...options.bounds }, growthPolicy = { ...ADMISSION_POLICY_V1.growth, ...options.growthPolicy };
-  const leaveHint = (request: AdmitRequestV1, predictedBytes: number): void => { if (options.hintDirectory !== undefined) writeCargoPeakHintV1(options.hintDirectory, request.package, Math.ceil(predictedBytes / 1048576)); };
+  const leaveHint = (request: AdmitRequestV1, predictedBytes: number): void => { if (options.hintDirectory !== undefined) writeCargoPeakHintV1(options.hintDirectory, request.emitsLink === false ? "metadata" : "linked", request.package, Math.ceil(predictedBytes / 1048576)); };
   const firstAsks = firstAsksV1(options.hintDirectory, now, bounds.queueMilliseconds);
   const waiting: Entry[] = [], running = new Set<Entry>(), completed: UnitRecordV1[] = [], nonRustc: { atMs: number; bytes: number }[] = [];
   const verifiedLocal = new Set<UnitRecordV1>(), placementFailures=new Set<string>(), asking = new Map<Socket, number>();
@@ -971,7 +971,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
   const predict = async (request: AdmitRequestV1, pass: BrokerPassV1, progress: { stage: string }): Promise<EstimateV1> => {
     progress.stage = "source";
     const tool = postLinkToolOfUnitV1(request), inputBytes = tool ? (await stat(request.source).catch(() => undefined))?.size ?? 0 : 0;
-    const key = unitKeyV1(request, pass.profile), buildScript = request.crate === buildScriptCrateV1, kloc = tool ? 0 : await sourceKlocV1(request.source, buildScript ? request.manifestDir : undefined), lines = tool ? postLinkLinesV1(inputBytes) : Math.round(kloc * 1000), componentFinal = request.crateTypes.includes("cdylib") && request.target !== "host";
+    const key = unitKeyV1(request, pass.profile), buildScript = request.crate === buildScriptCrateV1, kloc = tool ? 0 : await sourceKlocV1(request.source, buildScript ? request.manifestDir : undefined), lines = tool ? postLinkLinesV1(inputBytes) : Math.round(kloc * 1000), componentFinal = request.emitsLink !== false && request.crateTypes.includes("cdylib") && request.target !== "host";
     const history = admissionForecastHistoryV1(key, lines, options.history, options.localHistory, request.localInputKey);
     if (tool) {
       progress.stage = "warden";

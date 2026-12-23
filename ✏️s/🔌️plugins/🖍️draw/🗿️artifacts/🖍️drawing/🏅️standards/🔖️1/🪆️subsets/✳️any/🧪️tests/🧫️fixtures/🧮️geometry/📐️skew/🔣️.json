@@ -1,0 +1,114 @@
+[
+  {
+    "name": "top edge slides right",
+    "handle": 1,
+    "bounds": [
+      10,
+      20,
+      100,
+      80
+    ],
+    "start": [
+      60,
+      20
+    ],
+    "end": [
+      100,
+      20
+    ],
+    "constrained": false,
+    "centered": false,
+    "matrix": [
+      1,
+      0,
+      -0.5,
+      1,
+      50,
+      0
+    ]
+  },
+  {
+    "name": "right edge slides down",
+    "handle": 3,
+    "bounds": [
+      10,
+      20,
+      100,
+      80
+    ],
+    "start": [
+      110,
+      60
+    ],
+    "end": [
+      110,
+      85
+    ],
+    "constrained": false,
+    "centered": false,
+    "matrix": [
+      1,
+      0.25,
+      0,
+      1,
+      0,
+      -2.5
+    ]
+  },
+  {
+    "name": "bottom edge about the centre",
+    "handle": 5,
+    "bounds": [
+      10,
+      20,
+      100,
+      80
+    ],
+    "start": [
+      60,
+      100
+    ],
+    "end": [
+      80,
+      100
+    ],
+    "constrained": false,
+    "centered": true,
+    "matrix": [
+      1,
+      0,
+      0.5,
+      1,
+      -30,
+      0
+    ]
+  },
+  {
+    "name": "right edge constrained to fifteen degrees",
+    "handle": 3,
+    "bounds": [
+      10,
+      20,
+      100,
+      80
+    ],
+    "start": [
+      110,
+      60
+    ],
+    "end": [
+      110,
+      85
+    ],
+    "constrained": true,
+    "centered": false,
+    "matrix": [
+      1,
+      0.2679491924311227,
+      0,
+      1,
+      0,
+      -2.679491924311227
+    ]
+  }
+]

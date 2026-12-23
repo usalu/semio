@@ -1,0 +1,262 @@
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs
+@@ -382,6 +382,35 @@
+         Some(group) => group.members.iter().filter(|member| shown.element(member)).filter_map(|member| target_of(ctx, member)).collect(),
+         None => target_of(ctx, id).into_iter().collect(),
+     }
++}
++
++/// 🖱️ What a context menu opened at `pointer` selects first: the element there with its group, nothing when it is selected already or nothing lies there.
++pub fn context_pick(ctx: &ToolContext<'_>, pointer: &Pointer) -> Step {
++    let reach = pointer.tolerance * PICK_PIXELS;
++    if on_handle(ctx, pointer.at, reach * 1.5) {
++        return Step::default();
++    }
++    match ctx.pick_element(pointer.at, reach) {
++        Some(id) if !ctx.selected.contains(&id) => {
++            let targets = expanded(ctx, &id);
++            if targets.is_empty() {
++                Step::default()
++            } else {
++                Step { enter: leaving(ctx, Some(&id)), ..Step::select(targets, "replace") }
++            }
++        }
++        _ => Step::default(),
++    }
++}
++
++/// 🔧️ Whether `at` lies on a handle of the selection, which a context menu keeps.
++fn on_handle(ctx: &ToolContext<'_>, at: P, reach: f64) -> bool {
++    if let Surface::Section { start, end } = &ctx.surface {
++        return column_ends(ctx.snapshot, ctx.inference, ctx.selected, *start, *end).is_some_and(|(_, along, base, top)| corner_at(&[[along, base], [along, top]], at, reach).is_some());
++    }
++    wall_handles(ctx.snapshot, ctx.selected).is_some_and(|(_, handles)| handle_at(&handles, at, reach).is_some())
++        || outline_handles(ctx.snapshot, ctx.selected).is_some_and(|(_, _, corners)| corner_at(&corners, at, reach).or_else(|| corner_at(&edge_midpoints(&corners), at, reach)).is_some())
++        || route_handles(ctx.snapshot, ctx.selected).is_some_and(|(_, vertices)| corner_at(&vertices, at, reach).is_some())
+ }
+ 
+ /// 🚪️ Leaving the entered group when the picked element is not one of its members.
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs
+@@ -619,6 +619,7 @@
+     Line(&'a str),
+     Cursor { delta: Option<P>, start: P },
+     Key(GestureKey),
++    Context(Pointer),
+ }
+ 
+ /// ➡️ Advances the addressed window's gesture by `event` and answers the emit; the new preview is left in `ctx.transient_out` when it differs from the window's current one.
+@@ -629,6 +630,19 @@
+     let Some((surface, reach)) = surface_of(ctx, doc.snapshot) else { return Ok(Emit::default()) };
+     let pointer = pointer_of(ctx, &surface, reach, raw);
+     settle(ctx, doc, surface, Feed::Event(event(&pointer)))
++}
++
++/// 🖱️ Selects what the context menu opened at `raw` is about to act on; no tool sees the press, and a running gesture keeps the selection as it is.
++pub fn run_context(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>, raw: &Raw) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    if ctx.gestures.is_none() {
++        return Err(fault(RETAINED_ROUTE, "gesture commands are reachable only through their retained route"));
++    }
++    let Some((surface, reach)) = surface_of(ctx, doc.snapshot) else { return Ok(Emit::default()) };
++    if ctx.window_transient.preview.running {
++        return Ok(Emit::default());
++    }
++    let pointer = pointer_of(ctx, &surface, reach, raw);
++    settle(ctx, doc, surface, Feed::Context(pointer))
+ }
+ 
+ /// 🧵️ The newest coalesced samples one pointer move batch feeds its tool besides the move itself; older ones are stale and dropped (latest wins), so one batch costs a bounded number of tool events.
+@@ -726,13 +740,21 @@
+                 Feed::Line(line) => with_taken(owner.enter(&window, &ctx.window_kind, &ctx.utility, &mut tool, line)),
+                 Feed::Cursor { delta, start } => with_taken(owner.cursor(&window, &ctx.window_kind, &ctx.utility, &mut tool, *delta, *start)),
+                 Feed::Key(key) => owner.key(&window, &ctx.window_kind, &ctx.utility, &mut tool, *key),
++                Feed::Context(pointer) => {
++                    let picked = if matches!(tool.surface, Surface::Sheet { .. }) {
++                        semio_s_artifact_bim_model_coordination::editor::bim::gestures::viewports::context_pick(&tool, pointer)
++                    } else {
++                        semio_s_artifact_bim_model_move_storey::editor::bim::gestures::select::context_pick(&tool, pointer)
++                    };
++                    (true, picked, ctx.window_transient.preview.clone())
++                }
+             };
+             Ok((advanced, owner.sessions.get(&window).map_or(0, ToolSession::stage)))
+         })
+     })?;
+     let addressed = ctx.view.as_ref().is_some_and(|view| view.window_id.is_some());
+     let gesture = match &feed {
+-        Feed::Path(_) | Feed::Cursor { .. } | Feed::Event(ToolEvent::Move(_)) => ctx.window_transient.gesture.clone(),
++        Feed::Path(_) | Feed::Cursor { .. } | Feed::Context(_) | Feed::Event(ToolEvent::Move(_)) => ctx.window_transient.gesture.clone(),
+         _ => GestureStage { utility: ctx.utility.clone(), stage },
+     };
+     let mut step = step;
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-pointer-down/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-pointer-down/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-pointer-down/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-pointer-down/🦀️.rs
+@@ -47,8 +47,8 @@
+ pub(crate) use canvas_pointer;
+ 
+ canvas_pointer! {
+-    /// 🖱️ The press position in canvas pixels with the canvas size and the held modifiers.
+-    CanvasPointerDown, "canvas-pointer-down"
++    /// 🖱️ The press position in canvas pixels with the canvas size and the held modifiers; `context` marks the press of a context menu, which only selects.
++    CanvasPointerDown, "canvas-pointer-down", context: bool
+ }
+ 
+ /// 🔀️ The framework merge mode of the held modifiers.
+@@ -57,6 +57,9 @@
+ }
+ 
+ pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    if payload.context {
++        return semio_s_artifact_bim_model_gestures::editor::bim::gestures::run_context(ctx, doc, &payload.raw());
++    }
+     if ctx.gestures.is_some() {
+         return semio_s_artifact_bim_model_gestures::editor::bim::gestures::run(ctx, doc, |pointer| ToolEvent::Down(*pointer), &payload.raw());
+     }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -211,7 +211,7 @@
+ 
+ /// 🧰️ The leading meta record that tells the host which utility is armed.
+ pub fn meta_record(utility: &str) -> DslValue {
+-    DslValue::object([("id".to_string(), text("meta:utility")), ("role".to_string(), text("meta")), ("utility".to_string(), text(utility))])
++    DslValue::object([("id".to_string(), text("meta:utility")), ("role".to_string(), text("meta")), ("utility".to_string(), text(utility)), ("contextPick".to_string(), DslValue::Bool(true))])
+ }
+ 
+ /// ✏️ The overlay lane record of the key flags, carrying only those that hold: `gesture` (a gesture runs, so the canvas keeps Escape, Backspace and Space for it) and `gestureCycle` (Tab has a target now, so the canvas keeps Tab for it).
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🦀️.rs
+@@ -220,6 +220,12 @@
+         self.send(ToolEvent::Up(self.pointer(x, y, Modifiers::default())))
+     }
+ 
++    /// 🖱️ Opens a context menu there: the step carries what it selects first.
++    pub fn context(&mut self, x: f64, y: f64) -> Step {
++        let (pointer, preview) = (self.pointer(x, y, Modifiers::default()), self.preview.clone());
++        self.drive(|_, context| (semio_s_artifact_bim_model_move_storey::editor::bim::gestures::select::context_pick(context, &pointer), preview))
++    }
++
+     pub fn double(&mut self, x: f64, y: f64) -> Step {
+         self.send(ToolEvent::Double(self.pointer(x, y, Modifiers::default())))
+     }
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs
+@@ -649,6 +649,7 @@
+             let answers = match step["do"].as_str().expect("an action") {
+                 "click" => vec![rig.down(at(0), at(1)), rig.up(at(0), at(1))],
+                 "double" => vec![rig.double(at(0), at(1))],
++                "context" => vec![rig.context(at(0), at(1))],
+                 _ => vec![rig.escape()],
+             };
+             for pick in answers.into_iter().filter_map(|answer| answer.pick) {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/👪️groups/🔣️.json b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/👪️groups/🔣️.json
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/👪️groups/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/👪️groups/🔣️.json
+@@ -134,7 +134,11 @@
+         "w-north"
+       ],
+       "entered": ""
+-    }
++    },
++    { "name": "a context menu on a member selects its group first", "steps": [{ "do": "context", "at": [2, 0] }], "selected": ["w-east", "w-south"], "entered": "" },
++    { "name": "a context menu on a selected element keeps the selection", "steps": [{ "do": "click", "at": [2, 0] }, { "do": "context", "at": [2, 0] }], "selected": ["w-east", "w-south"], "entered": "" },
++    { "name": "a context menu on empty space keeps the selection", "steps": [{ "do": "click", "at": [2, 0] }, { "do": "context", "at": [40, 40] }], "selected": ["w-east", "w-south"], "entered": "" },
++    { "name": "a context menu inside an entered group picks one member", "steps": [{ "do": "click", "at": [2, 0] }, { "do": "double", "at": [2, 0] }, { "do": "context", "at": [8, 2] }], "selected": ["w-east"], "entered": "g-corner" }
+   ],
+   "reads": [
+     {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -287,7 +287,7 @@
+         BimCommand::SetField(set_field::SetField { ids: vec!["st-ground".into()], field: "height".into(), value: "3.4".into() }),
+         BimCommand::SetView(set_view::SetView { field: "view".into(), value: "v-plan-st-first".into(), pressed: None }),
+         BimCommand::SetCamera(set_camera::SetCamera { camera2d: Some(store::Viewport2d { x: 1.0, y: 2.0, zoom: 3.0 }), camera3d: None }),
+-        BimCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { x: 10.0, y: 20.0, width: 800.0, height: 600.0, shift: true, ctrl: false, alt: false, meta: false }),
++        BimCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { x: 10.0, y: 20.0, width: 800.0, height: 600.0, shift: true, ctrl: false, alt: false, meta: false, context: false }),
+         BimCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { x: 11.0, y: 21.0, width: 800.0, height: 600.0, ..Default::default() }),
+         BimCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { x: 12.0, y: 22.0, width: 800.0, height: 600.0, cancelled: true, ..Default::default() }),
+         BimCommand::CanvasDoubleClick(canvas_double_click::CanvasDoubleClick { x: 13.0, y: 23.0, width: 800.0, height: 600.0, ..Default::default() }),
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️demand/🦀️.rs
+@@ -75,7 +75,7 @@
+     lean("an edit with an open schedule");
+     let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), Some(&plan_window), None, None);
+     ctx.gestures = Some(owner.clone());
+-    canvas_pointer_down::handle(&canvas_pointer_down::CanvasPointerDown { x: 100.0, y: 120.0, width: 800.0, height: 600.0, shift: false, ctrl: false, alt: false, meta: false }, &doc, &cfg, &mut ctx).expect("pointer down");
++    canvas_pointer_down::handle(&canvas_pointer_down::CanvasPointerDown { x: 100.0, y: 120.0, width: 800.0, height: 600.0, shift: false, ctrl: false, alt: false, meta: false, context: false }, &doc, &cfg, &mut ctx).expect("pointer down");
+     lean("pointer down");
+     canvas_pointer_move::handle(&canvas_pointer_move::CanvasPointerMove { x: 110.0, y: 130.0, width: 800.0, height: 600.0, ..Default::default() }, &doc, &cfg, &mut ctx).expect("pointer move");
+     lean("pointer move");
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-pointer-down/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-pointer-down/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-pointer-down/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖱️canvas-pointer-down/🧪️tests/🔬️unit/🦀️.rs
+@@ -25,7 +25,7 @@
+ 
+ /// 🖼️ A plan window 800 by 600 pixels framing the origin at 40 pixels per metre: the press at the pixel of model point (x, y) is `(400 + 40 x, 300 - 40 y)`.
+ fn press_at(model: (f64, f64), shift: bool) -> CanvasPointerDown {
+-    CanvasPointerDown { x: 400.0 + 40.0 * model.0, y: 300.0 - 40.0 * model.1, width: 800.0, height: 600.0, shift, ctrl: false, alt: false, meta: false }
++    CanvasPointerDown { x: 400.0 + 40.0 * model.0, y: 300.0 - 40.0 * model.1, width: 800.0, height: 600.0, shift, ctrl: false, alt: false, meta: false, context: false }
+ }
+ 
+ fn press(kind: &str, utility: &str, payload: &CanvasPointerDown) -> Emit<ModelMutation, BimConfigMutation> {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs
+@@ -85,6 +85,19 @@
+     Scale { id: String, window: PaperRect, pad: f64, scale: u32, to: u32 },
+ }
+ 
++/// 🖱️ What a context menu opened at `pointer` selects first on a sheet: the viewport a left click picks there, nothing on a selected one, on its scale handle or on the bare paper.
++pub fn context_pick(ctx: &ToolContext<'_>, pointer: &Pointer) -> Step {
++    let Some(layout) = layout(ctx) else { return Step::default() };
++    let reach = pointer.tolerance * PICK_PIXELS;
++    if layout.viewports.iter().any(|placed| ctx.selected.contains(&placed.viewport) && dist(sheet::handle_of(&placed.window), pointer.at) <= reach) {
++        return Step::default();
++    }
++    match sheet::pick(layout, pointer.at, 0.0) {
++        Some(placed) if !ctx.selected.contains(&placed.viewport) => Step::select(vec![("viewport".to_string(), placed.viewport.clone())], "replace"),
++        _ => Step::default(),
++    }
++}
++
+ /// 🖱️ The select tool of the sheet window: pick, move and scale viewports.
+ #[derive(Default)]
+ pub struct Arrange {
+diff -ruN a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🧪️tests/🔬️unit/🦀️.rs
+@@ -24,7 +24,7 @@
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::{PlacedViewport, SheetLayout};
+ #[allow(unused_imports)]
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{view_is_drawn, Viewport};
+-use semio_s_artifact_bim_model_coordination::editor::bim::gestures::viewports::{layout, set};
++use semio_s_artifact_bim_model_coordination::editor::bim::gestures::viewports::{context_pick, layout, set};
+ use semio_s_artifact_bim_model_coordination::editor::bim::gestures::viewports::{nearest_scale, SERIES, Arrange, handles, Place, VIEW_MISSING};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Modifiers;
+ use semio_s_artifact_bim_model_sheets::standards::v1::subsets::any::io::export::sheets::testkit::{house_with_sheets, inferred};
+@@ -145,6 +145,18 @@
+ }
+ 
+ #[test]
++fn a_context_menu_selects_the_viewport_under_the_pointer_and_keeps_the_selection_elsewhere() {
++    let rig = rig();
++    let context = rig.context(selected(&["vp-ground"]));
++    let (own, other) = (rig.window("vp-ground"), rig.window("vp-first"));
++    let picked = |at: P| context_pick(&context, &pointer(at)).pick.map(|pick| pick.targets);
++    assert_eq!(picked(centre(&other)), Some(vec![("viewport".to_string(), "vp-first".to_string())]));
++    for kept in [centre(&own), [own.right(), own.bottom()], [2.0, 2.0]] {
++        assert_eq!(picked(kept), None, "{kept:?}");
++    }
++}
++
++#[test]
+ fn the_handles_belong_to_the_selected_viewports_only() {
+     let rig = rig();
+     let layout = &rig.inference.sheet_layouts["sh-plans"];

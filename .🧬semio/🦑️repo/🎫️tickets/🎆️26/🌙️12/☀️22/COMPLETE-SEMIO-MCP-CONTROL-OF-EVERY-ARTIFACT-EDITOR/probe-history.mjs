@@ -1,0 +1,47 @@
+/** 🕰️ Drives every history_apply verb and conflict_resolve on the built-in probe artifact with change notices subscribed: node probe-history.mjs <gateway> <folder> <out.jsonl> */
+import { writeFileSync, mkdirSync } from "node:fs";
+import { openSemio } from "./mcp-client.mjs";
+import { ResourceUpdatedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
+const [gateway, folder, out] = process.argv.slice(2);
+mkdirSync(folder, { recursive: true });
+const s = await openSemio(folder, out + ".stderr.log", { gateway, startupMs: 120000 });
+const rows = [], notes = [];
+s.client.setNotificationHandler(ResourceUpdatedNotificationSchema, n => { notes.push(n.params.uri); });
+const call = async (name, args = {}) => {
+  let r;
+  try { r = (await s.client.callTool({ name, arguments: args }, undefined, { timeout: 60000 })).structuredContent; } catch (e) { r = { error: String(e.message ?? e) }; }
+  rows.push({ name, args, result: r });
+  const brief = r?.untrusted ? { ...r, untrusted: r.untrusted.content } : r;
+  console.log(name, JSON.stringify(args), "->", JSON.stringify(brief).slice(0, 600), "| notices", notes.splice(0).join(","));
+  return r;
+};
+await call("artifact_create", { artifactId: "probe", kind: "os.agent.probe/v1" });
+for (const uri of ["semio://artifact/probe", "semio://artifact/probe/history", "semio://workspace/artifacts"]) await s.client.subscribeResource({ uri }).catch(e => console.log("subscribe", uri, e.message));
+const h = () => call("history_get", { artifactRef: "probe" });
+const apply = (verb, extra = {}) => call("history_apply", { artifactRef: "probe", verb, ...extra });
+await apply("commitCheckpoint", { message: "first" });
+let head = await h();
+const checkpoint = head?.untrusted?.content?.checkpoints?.[0]?.id ?? head?.currentCheckpointId;
+console.log("checkpoint", JSON.stringify(head?.untrusted?.content?.checkpoints));
+await apply("createAlternative", { name: "b" });
+head = await h();
+const alternatives = head?.untrusted?.content?.alternatives ?? [];
+console.log("alternatives", JSON.stringify(alternatives));
+await apply("undo");
+await apply("redo");
+await apply("switchAlternative", { alternativeId: "trunk" });
+for (const a of alternatives) await apply("switchAlternative", { alternativeId: a.id });
+await apply("checkoutCheckpoint", { checkpointId: checkpoint ?? "none" });
+await apply("checkoutCheckpoint", { checkpointId: "nope" });
+await apply("revertToCommand", { entrySeq: 0 });
+await apply("setHistoryCommandFilter", { value: "onlyMutations" });
+await h();
+await apply("restore", { checkpointId: checkpoint ?? "none" });
+await call("artifact_state", { artifactRef: "probe", at: { editOrdinal: 0 }, facets: ["document"] });
+await call("artifact_state", { artifactRef: "probe", at: { checkpointId: checkpoint ?? "none" }, facets: ["document"] });
+await call("conflict_resolve", { artifactRef: "probe", mergePolicy: "vigilant" });
+await call("conflict_resolve", { artifactRef: "probe", conflictId: "nope", resolution: "accept" });
+await new Promise(done => setTimeout(done, 1500));
+console.log("late notices", notes.join(","));
+writeFileSync(out, rows.map(r => JSON.stringify(r)).join("\n") + "\n");
+await s.close();

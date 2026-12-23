@@ -1,7 +1,7 @@
 //! 🖍️ The rules every annotation leaf shares: what makes a dimension, a tag, a text note, a leader and an annotation style valid in a base. Pure; a leaf prefixes the field of the
 //! [`Fault`] with the record name on create (`["dimension", "anchors"]`) and uses it as is on set (`["anchors"]`).
 
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationAnchor, Point2};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationAnchor, AnnotationHost, Point2, ViewKind};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{AnnotationStyle, Dimension, Leader, ModelSnapshot, Tag, TextNote};
 use protocol::OutcomeCode;
 
@@ -31,8 +31,18 @@ fn finite(point: Point2) -> bool {
     point.x.is_finite() && point.y.is_finite()
 }
 
-fn storey_fault(base: &ModelSnapshot, storey: &str) -> Option<Fault> {
-    (!base.storeys.contains_key(storey)).then(|| Fault::missing("Storey", storey, "storey"))
+/// 📌️ The first rule a host breaks: its storey exists, or its view exists and draws on a plane; in a section or elevation every anchor is a free point, which is all that has coordinates there.
+fn host_fault(base: &ModelSnapshot, on: &AnnotationHost, anchors: &[AnnotationAnchor]) -> Option<Fault> {
+    let view = match on {
+        AnnotationHost::Storey { storey } => return (!base.storeys.contains_key(storey)).then(|| Fault::missing("Storey", storey, "on")),
+        AnnotationHost::View { view } => view,
+    };
+    match base.views.get(view).map(|row| row.kind) {
+        None => Some(Fault::missing("View", view, "on")),
+        Some(ViewKind::Orthographic | ViewKind::Perspective) => Some(Fault::invalid("A camera view takes no annotations.", "on")),
+        Some(ViewKind::Section | ViewKind::Elevation) if anchors.iter().any(|anchor| anchor.element().is_some()) => Some(Fault::invalid("In a section or elevation an annotation is anchored to free points.", "on")),
+        Some(_) => None,
+    }
 }
 
 fn style_fault(base: &ModelSnapshot, style: &str) -> Option<Fault> {
@@ -63,9 +73,9 @@ fn taggable(base: &ModelSnapshot, element: &str) -> bool {
         || base.grids.contains_key(element)
 }
 
-/// 📏️ The first rule a dimension breaks: its storey and style exist, it has at least two anchors that name existing elements or finite points, its direction and offset are finite and a lock is a positive length.
+/// 📏️ The first rule a dimension breaks: its host and style are valid, it has at least two anchors that name existing elements or finite points, its direction and offset are finite and a lock is a positive length.
 pub fn dimension_fault(base: &ModelSnapshot, dimension: &Dimension) -> Option<Fault> {
-    if let Some(fault) = storey_fault(base, &dimension.storey).or_else(|| style_fault(base, &dimension.style)) {
+    if let Some(fault) = host_fault(base, &dimension.on, &dimension.anchors).or_else(|| style_fault(base, &dimension.style)) {
         return Some(fault);
     }
     if dimension.anchors.len() < 2 {
@@ -83,10 +93,13 @@ pub fn dimension_fault(base: &ModelSnapshot, dimension: &Dimension) -> Option<Fa
     dimension.lock.filter(|lock| !(lock.is_finite() && *lock > 0.0)).map(|_| Fault::invalid("A dimension lock must be a positive length.", "lock"))
 }
 
-/// 🏷️ The first rule a tag breaks: its storey and style exist, it names an element that can be tagged and its offset is finite.
+/// 🏷️ The first rule a tag breaks: its host and style are valid, it names an element that can be tagged and its offset is finite.
 pub fn tag_fault(base: &ModelSnapshot, tag: &Tag) -> Option<Fault> {
-    if let Some(fault) = storey_fault(base, &tag.storey).or_else(|| style_fault(base, &tag.style)) {
+    if let Some(fault) = host_fault(base, &tag.on, &[]).or_else(|| style_fault(base, &tag.style)) {
         return Some(fault);
+    }
+    if tag.on.view().and_then(|view| base.views.get(view)).is_some_and(|view| !matches!(view.kind, ViewKind::Plan | ViewKind::CeilingPlan)) {
+        return Some(Fault::invalid("A tag stands on a storey or in a plan view.", "on"));
     }
     if !taggable(base, &tag.element) {
         return Some(Fault::missing("Element", &tag.element, "element"));
@@ -94,9 +107,9 @@ pub fn tag_fault(base: &ModelSnapshot, tag: &Tag) -> Option<Fault> {
     (!finite(tag.offset)).then(|| Fault::invalid("A tag offset must have finite coordinates.", "offset"))
 }
 
-/// 🗒️ The first rule a text note breaks: its storey and style exist, its position and rotation are finite and its text is not blank.
+/// 🗒️ The first rule a text note breaks: its host and style are valid, its position and rotation are finite and its text is not blank.
 pub fn note_fault(base: &ModelSnapshot, note: &TextNote) -> Option<Fault> {
-    if let Some(fault) = storey_fault(base, &note.storey).or_else(|| style_fault(base, &note.style)) {
+    if let Some(fault) = host_fault(base, &note.on, &[]).or_else(|| style_fault(base, &note.style)) {
         return Some(fault);
     }
     if !finite(note.position) {
@@ -108,9 +121,9 @@ pub fn note_fault(base: &ModelSnapshot, note: &TextNote) -> Option<Fault> {
     note.text.trim().is_empty().then(|| Fault::invalid("A text note must not be blank.", "text"))
 }
 
-/// ↗️ The first rule a leader breaks: its storey and style exist, its anchor names an existing element or a finite point, its offset is finite and its text is not blank.
+/// ↗️ The first rule a leader breaks: its host and style are valid, its anchor names an existing element or a finite point, its offset is finite and its text is not blank.
 pub fn leader_fault(base: &ModelSnapshot, leader: &Leader) -> Option<Fault> {
-    if let Some(fault) = storey_fault(base, &leader.storey).or_else(|| style_fault(base, &leader.style)) {
+    if let Some(fault) = host_fault(base, &leader.on, std::slice::from_ref(&leader.anchor)).or_else(|| style_fault(base, &leader.style)) {
         return Some(fault);
     }
     if let Some(fault) = anchor_fault(base, &leader.anchor, "anchor") {
@@ -122,17 +135,17 @@ pub fn leader_fault(base: &ModelSnapshot, leader: &Leader) -> Option<Fault> {
     leader.text.trim().is_empty().then(|| Fault::invalid("A leader text must not be blank.", "text"))
 }
 
-/// 🎨️ The first rule an annotation style breaks: a name, a positive text height, non-negative mark size, gap and overshoot, and at most six printed decimals.
+/// 🎨️ The first rule an annotation style breaks: a name, a text height of 0.5 to 50 paper millimetres, a mark size, gap and overshoot of 0 to 50, and at most six printed decimals.
 pub fn style_record_fault(style: &AnnotationStyle) -> Option<Fault> {
     if style.name.trim().is_empty() {
         return Some(Fault::invalid("An annotation style needs a name.", "name"));
     }
-    if !(style.text_height.is_finite() && style.text_height > 0.0) {
-        return Some(Fault::invalid("A text height must be a positive length.", "text_height"));
+    if !(0.5..=50.0).contains(&style.text_height) {
+        return Some(Fault::invalid("A text height must be 0.5 to 50 millimetres on the paper.", "text_height"));
     }
     for (value, field) in [(style.mark_size, "mark_size"), (style.gap, "gap"), (style.overshoot, "overshoot")] {
-        if !(value.is_finite() && value >= 0.0) {
-            return Some(Fault::invalid("A mark size, gap and overshoot must be lengths of zero or more.", field));
+        if !(0.0..=50.0).contains(&value) {
+            return Some(Fault::invalid("A mark size, gap and overshoot must be 0 to 50 millimetres on the paper.", field));
         }
     }
     (style.precision > 6).then(|| Fault::invalid("A dimension prints at most six decimals.", "precision"))

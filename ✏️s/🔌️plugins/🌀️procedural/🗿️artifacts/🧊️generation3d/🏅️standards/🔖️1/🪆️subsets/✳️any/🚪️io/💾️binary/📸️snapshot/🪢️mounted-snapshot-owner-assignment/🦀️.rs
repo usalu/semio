@@ -217,7 +217,7 @@ impl Generation3dMountedTypedSnapshotOwner {
             mounted::RetainedValueContainer::Table if root_field == 2 => {
                 let parent = self.stack.len().checked_sub(1).ok_or("generation3d-mounted.dictionary-parent")?;
                 let destination = match self.stack.get(parent) {
-                    Some(Generation3dMountedContainerOwner::Record { owner: Generation3dMountedRecordOwner::Widget(_), field: Some(field @ (1 | 5)), .. }) => Generation3dMountedDictionaryDestination::Widget { parent, field: *field },
+                    Some(Generation3dMountedContainerOwner::Record { owner: Generation3dMountedRecordOwner::Widget(_), field: Some(field @ (1 | 4 | 5)), .. }) => Generation3dMountedDictionaryDestination::Widget { parent, field: *field },
                     Some(Generation3dMountedContainerOwner::Record { owner: Generation3dMountedRecordOwner::NeuralValue { .. }, field: Some(5), .. }) => Generation3dMountedDictionaryDestination::Value { parent },
                     _ => return self.push(Generation3dMountedContainerOwner::Structural { kind, root_field: Some(root_field) }),
                 };
@@ -315,6 +315,7 @@ impl Generation3dMountedTypedSnapshotOwner {
                 name: second,
                 tree: semio_framework_value::FromValue::from_value(first_dynamic.ok_or("generation3d-mounted.cluster-tree")?).map_err(|_| "generation3d-mounted.cluster-tree-shape")?,
                 flow: semio_framework_value::FromValue::from_value(second_dynamic.ok_or("generation3d-mounted.cluster-flow")?).map_err(|_| "generation3d-mounted.cluster-flow-shape")?,
+                params: first_dictionary,
             },
             _ => return Err("generation3d-mounted.widget-variant"),
         })

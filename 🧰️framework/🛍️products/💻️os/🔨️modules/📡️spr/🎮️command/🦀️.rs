@@ -275,6 +275,10 @@ where
     fn target(&self) -> Vec<String> {
         Vec::new()
     }
+    /// 🖼️ The stored images this leaf's payload addresses ([`Mutation::references`]).
+    fn references(&self) -> Vec<protocol::ImageReference> {
+        Vec::new()
+    }
     /// 🌐️ Whether this kind can ever emit cross-artifact transaction steps.
     fn may_emit_foreign_steps(&self) -> bool {
         false

@@ -67,3 +67,20 @@ fn icon_png_export_keeps_straight_alpha_pixels_unchanged() {
     assert_eq!(semio_framework_pixels::decode_png(&job.take_png().unwrap()).unwrap().pixels, fixture_bytes(&fixture, "straight"));
     assert!(IconPngExport::straight(1, 1, vec![0; 3]).is_err());
 }
+
+#[test]
+fn icon_png_export_declares_the_sheet_density_before_the_image_data() {
+    let sheet: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️sheet/🔣️.json")).unwrap();
+    for case in sheet["cases"].as_array().unwrap() {
+        let density = case["pixelsPerMetre"].as_u64().unwrap() as u32;
+        for straight in [false, true] {
+            let mut job = if straight { IconPngExport::straight(1, 1, vec![0; 4]) } else { IconPngExport::new(1, 1, vec![0; 4]) }.unwrap().at_density(density);
+            while !job.advance().unwrap() {}
+            let bytes = job.take_png().unwrap();
+            let at = bytes.windows(4).position(|window| window == b"pHYs").unwrap();
+            assert!(at < bytes.windows(4).position(|window| window == b"IDAT").unwrap());
+            assert_eq!(bytes[at + 4..at + 13], [density.to_be_bytes().as_slice(), density.to_be_bytes().as_slice(), &[1]].concat()[..]);
+            assert!(semio_framework_pixels::decode_png(&bytes).is_ok());
+        }
+    }
+}

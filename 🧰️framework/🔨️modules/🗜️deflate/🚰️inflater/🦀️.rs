@@ -177,31 +177,14 @@ impl Inflater {
     }
 
     fn push_history(&mut self, byte: u8) -> Result<(), DeflateError> {
-        match &mut self.history {
-            InflateHistory::Cold(history) => {
-                history.push(byte);
-                Ok(())
-            }
-            InflateHistory::Retained(history) => history.push(byte),
-        }
-    }
-
-    fn read_history(&self, distance: usize) -> Result<u8, DeflateError> {
-        match &self.history {
-            InflateHistory::Cold(history) => distance
-                .checked_sub(1)
-                .and_then(|_| history.len().checked_sub(distance))
-                .and_then(|index| history.get(index).copied())
-                .ok_or(DeflateError::BadDistance),
-            InflateHistory::Retained(history) => history.read_back(distance),
-        }
+        self.history.push(byte)
     }
 
     /// 📏️ Bounds the next phase and cursor writes, retaining the full phase quote for transitions.
     pub fn next_advance_copy_byte_demand(&self) -> usize {
         let writable = !matches!(&self.history, InflateHistory::Retained(history) if history.target == 0);
         let steady = match &self.phase {
-            Phase::CopyMatch { remaining: 1.., distance, .. } => writable && self.read_history(*distance as usize).is_ok(),
+            Phase::Block { cursor: BlockCursor::Copy { remaining: 1.., distance }, .. } => writable && self.history.read_back(*distance as usize).is_ok(),
             Phase::StoredCopy { remaining: 1.. } => writable,
             _ => false,
         };
@@ -223,18 +206,20 @@ impl Inflater {
                 if let Phase::StoredCopy { remaining } = &mut self.phase { *remaining -= 1; }
                 return Ok(InflateOutcome::Wrote(byte));
             }
-            Phase::CopyMatch { remaining, distance, .. } if *remaining > 0 => {
-                let back = *distance as usize;
-                let byte = match self.read_history(back) { Ok(byte) => byte, Err(error) => { self.phase = Phase::Done; return Err(error); } };
-                self.maximum_distance = self.maximum_distance.max(back);
-                self.observed_distance_one |= back == 1;
-                if let Err(error) = self.push_history(byte) { self.phase = Phase::Done; return Err(error); }
-                if let Phase::CopyMatch { remaining, .. } = &mut self.phase { *remaining -= 1; }
-                return Ok(InflateOutcome::Wrote(byte));
-            }
             _ => {}
         }
         loop {
+            if matches!(self.phase, Phase::Block { .. }) {
+                match self.block_step(pending, input_complete) {
+                    Ok(Some(outcome)) => return Ok(outcome),
+                    Ok(None) => self.phase = if self.final_block { Phase::Done } else { Phase::BlockHeader },
+                    Err(error) => {
+                        self.phase = Phase::Done;
+                        return Err(error);
+                    }
+                }
+                continue;
+            }
             let phase = std::mem::replace(&mut self.phase, Phase::Done);
             match phase {
                 Phase::Done => {
@@ -256,7 +241,7 @@ impl Inflater {
                         1 => {
                             let lit_len = Huffman::build(&fixed_literal_length_lengths())?;
                             let dist = Huffman::build(&fixed_distance_lengths())?;
-                            self.phase = Phase::DecodeSymbol { lit_len, dist };
+                            self.phase = Phase::Block { lit_len, dist, cursor: BlockCursor::Symbol };
                         }
                         2 => self.phase = Phase::DynamicCounts,
                         _ => return Err(DeflateError::BadBlockType),
@@ -327,7 +312,7 @@ impl Inflater {
                         if !lit_len.valid_alphabet(false) || !dist.valid_alphabet(true) {
                             return Err(DeflateError::BadHuffmanCode);
                         }
-                        self.phase = Phase::DecodeSymbol { lit_len, dist };
+                        self.phase = Phase::Block { lit_len, dist, cursor: BlockCursor::Symbol };
                         continue;
                     }
                     if len > hlit + hdist || hlit + hdist > lengths.len() {
@@ -384,70 +369,73 @@ impl Inflater {
                     lengths[len..next].fill(0);
                     self.phase = Phase::DynamicCodeLengths { clc, hlit, hdist, lengths, len: next };
                 }
-                Phase::DecodeSymbol { lit_len, dist } => {
-                    if !self.reader.ensure_huffman(pending, input_complete)? {
-                        self.phase = Phase::DecodeSymbol { lit_len, dist };
-                        return Ok(InflateOutcome::NeedInput);
+                Phase::Block { .. } => unreachable!("a compressed block is stepped in place"),
+            }
+        }
+    }
+
+    #[inline(always)]
+    fn block_step(&mut self, pending: &mut Option<u8>, input_complete: bool) -> Result<Option<InflateOutcome>, DeflateError> {
+        let Self { reader, history, phase, maximum_distance, observed_distance_one, .. } = self;
+        let Phase::Block { lit_len, dist, cursor } = phase else { return Ok(None) };
+        loop {
+            match *cursor {
+                BlockCursor::Symbol => {
+                    if !reader.ensure_huffman(pending, input_complete)? {
+                        return Ok(Some(InflateOutcome::NeedInput));
                     }
-                    let symbol = lit_len.decode(&mut self.reader)?;
+                    let symbol = lit_len.decode(reader)?;
                     if symbol < 256 {
-                        let byte = symbol as u8;
-                        self.push_history(byte)?;
-                        self.phase = Phase::DecodeSymbol { lit_len, dist };
-                        return Ok(InflateOutcome::Wrote(byte));
-                    } else if symbol == 256 {
-                        self.phase = if self.final_block { Phase::Done } else { Phase::BlockHeader };
-                    } else {
-                        let index = (symbol - 257) as usize;
-                        if index >= LENGTH_BASE.len() {
-                            return Err(DeflateError::BadHuffmanCode);
-                        }
-                        let extra = LENGTH_EXTRA[index];
-                        let base_len = LENGTH_BASE[index];
-                        self.phase = if extra == 0 { Phase::DecodeDistanceSymbol { lit_len, dist, length: base_len } } else { Phase::LengthExtra { lit_len, dist, base_len, extra } };
+                        history.push(symbol as u8)?;
+                        return Ok(Some(InflateOutcome::Wrote(symbol as u8)));
                     }
+                    if symbol == 256 {
+                        return Ok(None);
+                    }
+                    let index = (symbol - 257) as usize;
+                    if index >= LENGTH_BASE.len() {
+                        return Err(DeflateError::BadHuffmanCode);
+                    }
+                    let extra = LENGTH_EXTRA[index];
+                    let base_len = LENGTH_BASE[index];
+                    *cursor = if extra == 0 { BlockCursor::DistanceSymbol { length: base_len } } else { BlockCursor::LengthExtra { base_len, extra } };
                 }
-                Phase::LengthExtra { lit_len, dist, base_len, extra } => {
-                    if !self.reader.ensure(extra as u32, pending, input_complete)? {
-                        self.phase = Phase::LengthExtra { lit_len, dist, base_len, extra };
-                        return Ok(InflateOutcome::NeedInput);
+                BlockCursor::LengthExtra { base_len, extra } => {
+                    if !reader.ensure(extra as u32, pending, input_complete)? {
+                        return Ok(Some(InflateOutcome::NeedInput));
                     }
-                    let length = base_len + self.reader.take(extra as u32) as u16;
-                    self.phase = Phase::DecodeDistanceSymbol { lit_len, dist, length };
+                    *cursor = BlockCursor::DistanceSymbol { length: base_len + reader.take(extra as u32) as u16 };
                 }
-                Phase::DecodeDistanceSymbol { lit_len, dist, length } => {
-                    if !self.reader.ensure_huffman(pending, input_complete)? {
-                        self.phase = Phase::DecodeDistanceSymbol { lit_len, dist, length };
-                        return Ok(InflateOutcome::NeedInput);
+                BlockCursor::DistanceSymbol { length } => {
+                    if !reader.ensure_huffman(pending, input_complete)? {
+                        return Ok(Some(InflateOutcome::NeedInput));
                     }
-                    let symbol = dist.decode(&mut self.reader)? as usize;
+                    let symbol = dist.decode(reader)? as usize;
                     if symbol >= DIST_BASE.len() {
                         return Err(DeflateError::BadDistance);
                     }
                     let extra = DIST_EXTRA[symbol];
                     let base_dist = DIST_BASE[symbol];
-                    self.phase = if extra == 0 { Phase::CopyMatch { lit_len, dist, distance: base_dist, remaining: length } } else { Phase::DistanceExtra { lit_len, dist, length, base_dist, extra } };
+                    *cursor = if extra == 0 { BlockCursor::Copy { distance: base_dist, remaining: length } } else { BlockCursor::DistanceExtra { length, base_dist, extra } };
                 }
-                Phase::DistanceExtra { lit_len, dist, length, base_dist, extra } => {
-                    if !self.reader.ensure(extra as u32, pending, input_complete)? {
-                        self.phase = Phase::DistanceExtra { lit_len, dist, length, base_dist, extra };
-                        return Ok(InflateOutcome::NeedInput);
+                BlockCursor::DistanceExtra { length, base_dist, extra } => {
+                    if !reader.ensure(extra as u32, pending, input_complete)? {
+                        return Ok(Some(InflateOutcome::NeedInput));
                     }
-                    let distance = base_dist + self.reader.take(extra as u32);
-                    self.phase = Phase::CopyMatch { lit_len, dist, distance, remaining: length };
+                    *cursor = BlockCursor::Copy { distance: base_dist + reader.take(extra as u32), remaining: length };
                 }
-                Phase::CopyMatch { lit_len, dist, distance, remaining } => {
+                BlockCursor::Copy { distance, remaining } => {
                     if remaining == 0 {
-                        self.phase = Phase::DecodeSymbol { lit_len, dist };
+                        *cursor = BlockCursor::Symbol;
                         continue;
                     }
                     let back = distance as usize;
-                    let byte = self.read_history(back)?;
-                    self.maximum_distance = self.maximum_distance.max(back);
-                    self.observed_distance_one |= back == 1;
-                    self.push_history(byte)?;
-                    self.phase = Phase::CopyMatch { lit_len, dist, distance, remaining: remaining - 1 };
-                    return Ok(InflateOutcome::Wrote(byte));
+                    let byte = history.read_back(back)?;
+                    *maximum_distance = (*maximum_distance).max(back);
+                    *observed_distance_one |= back == 1;
+                    history.push(byte)?;
+                    *cursor = BlockCursor::Copy { distance, remaining: remaining - 1 };
+                    return Ok(Some(InflateOutcome::Wrote(byte)));
                 }
             }
         }

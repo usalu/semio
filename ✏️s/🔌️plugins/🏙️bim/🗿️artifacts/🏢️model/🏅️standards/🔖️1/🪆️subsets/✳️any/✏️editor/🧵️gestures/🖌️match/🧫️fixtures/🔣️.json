@@ -1,0 +1,7 @@
+{
+  "matches": [
+    { "source": "w-south", "target": "w-east", "property": "F90", "writes": 1 },
+    { "source": "w-south", "target": "st-ground", "property": "F90", "code": "bim.match.kind" },
+    { "source": "w-south", "target": "w-east", "property": null, "code": "bim.match.same" }
+  ]
+}

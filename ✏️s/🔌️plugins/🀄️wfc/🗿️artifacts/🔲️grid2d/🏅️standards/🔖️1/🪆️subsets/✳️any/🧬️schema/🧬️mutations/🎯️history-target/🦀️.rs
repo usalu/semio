@@ -14,8 +14,14 @@ fn absent() -> ValueError {
 }
 
 impl Grid2dMutation {
-    fn target_segment(&self) -> Option<Segment<'_>> {
+    fn target_segment(&self, index: usize) -> Option<Segment<'_>> {
         use Grid2dMutation::*;
+        if let AssignCells(operation) = self {
+            return operation.cells.get(index).map(|cell| Segment::Cell(cell.x, cell.y));
+        }
+        if index != 0 {
+            return None;
+        }
         match self {
             CreateTile(operation) => Some(Segment::Id(&operation.tile.id)),
             DeleteTile(operation) => Some(Segment::Id(&operation.id)),
@@ -30,15 +36,12 @@ impl Grid2dMutation {
             UnpinCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
             MaskCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
             UnmaskCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
-            ChangeSeed(_) | ChangeSolver(_) | AssignCells(_) | ResizeGrid(_) | ChangeCellSize(_) | ChangePeriodicity(_) => None,
+            ChangeSeed(_) | ChangeSolver(_) | AssignCells(_) | ResizeGrid(_) | ChangeCellSize(_) | ReplaceContent(_) | ChangePeriodicity(_) => None,
         }
     }
 
     fn with_target_segment<T>(&self, index: usize, read: impl FnOnce(&[u8]) -> Result<T, ValueError>) -> Result<T, ValueError> {
-        if index != 0 {
-            return Err(absent());
-        }
-        match self.target_segment().ok_or_else(absent)? {
+        match self.target_segment(index).ok_or_else(absent)? {
             Segment::Id(id) => read(id.as_bytes()),
             Segment::Cell(x, y) => {
                 use std::io::Write;
@@ -55,7 +58,10 @@ impl Grid2dMutation {
 
 impl ArtifactOperationTargets for Grid2dMutation {
     fn len(&self) -> usize {
-        usize::from(self.target_segment().is_some())
+        match self {
+            Grid2dMutation::AssignCells(operation) => operation.cells.len(),
+            _ => usize::from(self.target_segment(0).is_some()),
+        }
     }
 
     fn segment_len(&self, index: usize) -> Result<usize, ValueError> {

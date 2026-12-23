@@ -37,6 +37,7 @@ impl ArtifactActor {
         self.socket_actor = None;
         self.socket_actor_confirmed = false;
         self.session_color = None;
+        self.resume_blob_transfers();
     }
 
     pub async fn fail_artifact_bootstrap(&mut self, detail: impl Into<String>) {
@@ -459,7 +460,7 @@ impl ArtifactActor {
 
     #[cfg(any(test, feature = "testing"))]
     pub async fn handle_test_document_archive(&mut self, archive: Vec<u8>) {
-        let _ = self.handle_cmd(ArtifactActorMsg::LocalDocumentArchive { archive }).await;
+        let _ = self.handle_cmd(ArtifactActorMsg::LocalDocumentArchive { archive, references: None }).await;
     }
 
     #[cfg(any(test, feature = "testing"))]

@@ -86,7 +86,46 @@ pub fn fixture_cases() -> Vec<(&'static str, &'static str, Wfc3dSnapshot, Wfc3dM
             fixture_base(),
             set_slot_positions(vec![Wfc3dSlotPosition { id: "room-b".into(), x: 4.0, y: 0.0, z: 1.0 }, Wfc3dSlotPosition { id: "corridor".into(), x: 1.0, y: 2.0, z: 0.0 }]),
         ),
+        ("🧷️set-slot-pins", "🧷️pins-the-whole-solution", fixture_base(), pins(&fixture_base(), [0, 1, 1])),
+        ("🧷️set-slot-pins", "🔀️releases-a-pin-and-keeps-the-rest", fixture_base_kept(), pins(&fixture_base_kept(), [u16::MAX - 1, 0, u16::MAX])),
+        ("🧱️set-slot-restrictions", "🧱️restricts-both-rooms", fixture_base(), rooms(&fixture_base())),
+        ("🔁️replace-content", "🔁️loads-another-document", fixture_base(), loaded(&fixture_base())),
     ]
+}
+
+/// 🧷️ `fixture_base` after the whole solution was kept.
+pub fn fixture_base_kept() -> Wfc3dSnapshot {
+    let mut snapshot = fixture_base();
+    snapshot.slots.iter_mut().for_each(|slot| slot.pinned_tile_id = Some(if slot.id == "corridor" { "corridor" } else { "room" }.into()));
+    snapshot
+}
+
+/// 🗜️ The packed pin mutation over `base`'s own layout.
+fn pins(base: &Wfc3dSnapshot, words: [u16; 3]) -> Wfc3dMutation {
+    use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest};
+    set_slot_pins(slot_layout_digest(base), pack_slot_words(&words))
+}
+
+/// 🔁️ A one-slot document with the room tile replacing everything `base` holds.
+fn loaded(base: &Wfc3dSnapshot) -> Wfc3dMutation {
+    let mut content = crate::standards::v1::subsets::any::schema::mutations::replace_content::Wfc3dContent::of(base);
+    content.seed += 1;
+    content.slots.truncate(1);
+    content.slots[0].id = "hall".into();
+    content.slots[0].pinned_tile_id = None;
+    content.slots[0].restricted_tile_ids = vec!["room".into()];
+    content.tiles.retain(|tile| tile.id == "room");
+    content.edges.clear();
+    content.rules.clear();
+    crate::mutations::replace_content(content)
+}
+
+/// 🧱️ The packed restriction of both rooms to the room tile over `base`'s own layout.
+fn rooms(base: &Wfc3dSnapshot) -> Wfc3dMutation {
+    use semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::schema::snapshot::{pack_slot_words, slot_layout_digest};
+    let room = base.tiles.iter().position(|tile| tile.id == "room").expect("room tile") as u16;
+    let words: Vec<u16> = base.slots.iter().map(|slot| if slot.id == "corridor" { u16::MAX } else { 0 }).collect();
+    crate::mutations::set_slot_restrictions(slot_layout_digest(base), crate::standards::v1::subsets::any::schema::mutations::set_slot_restrictions::pack_tile_sets(&[vec![room]]), pack_slot_words(&words))
 }
 //#endregion 🧸️Fixtures
 
@@ -98,7 +137,7 @@ fn dispatch_registers_semantic_descriptors_with_approved_verbs() {
     for kind in Wfc3dMutation::kinds() {
         assert!(protocol::is_approved_verb(kind.verb), "verb '{}' must be in APPROVED_VERBS", kind.verb);
     }
-    assert_eq!(Wfc3dMutation::kinds().len(), 22);
+    assert_eq!(Wfc3dMutation::kinds().len(), 25);
 }
 
 #[test]
@@ -108,7 +147,7 @@ fn the_kinds_constant_matches_the_dispatch_roster_in_declaration_order() {
 }
 
 /// ↩️ THE point-invertibility law: apply, then apply every step of `inverse()` (listed in undo order, so reversed), and the document is
-/// byte-identical to what it was — for every one of the twenty-two kinds, including the two that
+/// byte-identical to what it was — for every one of the twenty-five kinds, including the two that
 /// cascade.
 #[test]
 fn every_mutation_inverse_restores_its_own_base_exactly() {
@@ -199,7 +238,7 @@ fn restrict_slot_canonicalises_refuses_and_warns() {
 
 /// 🧫️ The committed vectors that have no leaf test of their own hold: diff, outcome codes and after-snapshot.
 #[test]
-fn committed_restriction_vectors_hold() {
+fn committed_vectors_hold() {
     macro_rules! vector {
         ($directory:literal) => {
             (
@@ -214,6 +253,13 @@ fn committed_restriction_vectors_hold() {
         vector!("🚧️restrict-slot/🔓️lifts-the-restriction-on-room-a"),
         vector!("🚧️restrict-slot/⛔️refuses-an-unknown-tile"),
         vector!("🗑️delete-tile/🧹️narrows-the-restriction-on-room-a"),
+        vector!("🧷️set-slot-pins/🧷️pins-the-whole-solution"),
+        vector!("🧷️set-slot-pins/🔀️releases-a-pin-and-keeps-the-rest"),
+        vector!("🧷️set-slot-pins/⛔️refuses-a-changed-layout"),
+        vector!("🧱️set-slot-restrictions/🧱️restricts-both-rooms"),
+        vector!("🧱️set-slot-restrictions/⛔️refuses-a-changed-layout"),
+        vector!("🔁️replace-content/🔁️loads-another-document"),
+        vector!("🔁️replace-content/⛔️refuses-a-repeated-tile"),
     ] {
         let decode = |text: &str| semio_framework_pack_json::from_json_str::<Wfc3dSnapshot>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("snapshot decodes");
         let base = decode(before);

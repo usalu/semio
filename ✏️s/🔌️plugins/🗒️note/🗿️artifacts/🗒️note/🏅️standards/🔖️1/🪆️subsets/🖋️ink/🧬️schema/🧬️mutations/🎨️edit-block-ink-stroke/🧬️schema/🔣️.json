@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/note/note/1/ink/mutation/edit-block-ink-stroke/schema.json",
   "title": "EditBlockInkStroke",
+  "x-semio-ui": {
+    "label": {
+      "en": "Edit ink stroke",
+      "de": "Tintenstrich bearbeiten"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

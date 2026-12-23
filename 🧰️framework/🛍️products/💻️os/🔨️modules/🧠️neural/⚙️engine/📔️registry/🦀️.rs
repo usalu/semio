@@ -10,6 +10,10 @@ use semio_os_kernel_neural_engine_model::{original_retirement_cursor, OperatorRe
 #[path = "✅️output/🦀️.rs"]
 mod output;
 pub use output::OperatorFinishCursor;
+#[path = "🗺️mapping/🦀️.rs"]
+mod mapping;
+pub use mapping::MAXIMUM_MAPPED_DEPTH;
+pub use mapping::MAXIMUM_MAPPED_ITEMS;
 #[path = "🧵️variadic-signature/🦀️.rs"]
 mod variadic_signature;
 use variadic_signature::{Scan as VariadicScan, VariadicSignature};
@@ -60,6 +64,12 @@ impl SharedRegistry {
         let retirement=RegistryRetirement {final_root:ManuallyDrop::new(Some(Arc::clone(&final_root))),registry:None};
         let root=Arc::new_in(registry,RegistryAllocator {final_root:Arc::as_ptr(&final_root)as usize});
         (Self { root: Some(root), final_root }, retirement)
+    }
+}
+impl SharedRegistry {
+    /// ⏱️ The step-wise dispatch of a shared reader: as [`Registry::dispatch_job`], and a mapped run keeps its own lease on the registry.
+    pub fn dispatch_job(&self,operator_id:&str,input:&mut Option<Dictionary>,cursor:&mut OperatorPlanCursor,grant:RetainedCloneGrant)->Result<OperatorPlanStep,EvalError>{
+        self.deref().dispatch_job_leased(Some(self),operator_id,input,cursor,grant)
     }
 }
 impl Deref for SharedRegistry { type Target = Registry; fn deref(&self) -> &Registry { self.root.as_deref().expect("open registry reader") } }
@@ -624,12 +634,16 @@ impl Registry {
     /// 🔌️ Whether a wire may carry `output` into `input` — the ONE port-compatibility oracle every
     /// node-graph surface answers to. Declared VALUE SCHEMAS decide it: a pair is refused only when
     /// both sides declare and the declared sets are disjoint, so an undeclared channel stays
-    /// connectable and no shipped graph is retro-refused.
+    /// connectable and no shipped graph is retro-refused. A list into a single input is mapped item
+    /// by item, so it is accepted unless the declared item types exclude what the input reads.
     ///
     /// @see `🧫️fixtures/🔌️port-types/🔣️.json` — the fixture that owns the compatible/incompatible pairs
     pub fn channel_compatible(output: &ChannelSpec, input: &ChannelSpec) -> bool {
         if output.value_types.is_empty() || input.value_types.is_empty() {
             return true;
+        }
+        if input.maps_lists() && output.value_types.iter().any(|provided| provided == VALUE_TYPE_LIST) {
+            return output.item_types.is_empty() || output.item_types.iter().any(|item| item == VALUE_TYPE_LIST || input.value_types.contains(item));
         }
         output.value_types.iter().any(|provided| input.value_types.iter().any(|accepted| accepted == provided))
     }
@@ -698,9 +712,17 @@ impl Registry {
         finalized
     }
 
+    /// 🗺️ Runs one node. Lists on single inputs run the operator once per item and answer one list per output.
     pub fn dispatch(&self, operator_id: &str, input: &Dictionary) -> Result<Dictionary, EvalError> {
         let operator = self.operator(operator_id).ok_or_else(|| EvalError::UnknownKind(operator_id.into()))?;
         validate_neuron_inputs(input, Some(&operator.info))?;
+        match mapping::mapped_channels(operator, input) {
+            0 => Self::dispatch_item(operator_id, operator, input),
+            mapped => Self::dispatch_mapped(operator_id, operator, input, mapped, 1, &mut 0),
+        }
+    }
+
+    fn dispatch_item(operator_id: &str, operator: &OperatorRecord, input: &Dictionary) -> Result<Dictionary, EvalError> {
         let signature = operator_signature(&operator.info, input);
         let implementation = operator
             .implementations
@@ -732,6 +754,7 @@ impl Registry {
     /// 🪙️ Quotes the next scalar selection or actual concrete plan admission from the same owners.
     pub fn next_dispatch_job_demands(&self,operator_id:&str,input:&Option<Dictionary>,cursor:&OperatorPlanCursor,copy:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{
         let input=input.as_ref().ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original plan input is absent"))?;
+        if cursor.phase==9{return Ok(semio_framework_value::RetirementDemand{capacity_bytes:mapping::job_bytes(),depth:1,..Default::default()})}
         if cursor.phase==6{let record=self.operators.slot_entry(cursor.record.unwrap()).unwrap().1;let operator=&record.implementations[cursor.implementation].operator;return Ok(semio_framework_value::RetirementDemand{copy_bytes:operator.next_plan_copy_byte_demand(input)?,capacity_bytes:operator.next_plan_capacity_byte_demand(input,copy)?,release_bytes:operator.next_plan_release_byte_demand(input)?,depth:operator.next_plan_depth_demand(input)?})}
         let record=cursor.record.and_then(|slot|self.operators.slot_entry(slot)).map(|(_,record)|record);
         let bytes=match cursor.phase{
@@ -744,21 +767,29 @@ impl Registry {
         };
         Ok(semio_framework_value::RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()})
     }
-    /// ⏱️ Selects the original implementation without a cold lookup or allocated signature mirror.
+    /// ⏱️ Selects the original implementation without a cold lookup or allocated signature mirror. A list on a single input needs [`SharedRegistry::dispatch_job`].
     pub fn dispatch_job(&self,operator_id:&str,input:&mut Option<Dictionary>,cursor:&mut OperatorPlanCursor,grant:RetainedCloneGrant)->Result<OperatorPlanStep,EvalError>{
-        cursor.progress=Default::default();let result=self.dispatch_job_source(operator_id,input,cursor,grant);result.map_err(|error|match error{EvalError::Retained(error)=>EvalError::Retained(error.with_retained_progress(cursor.progress)),other=>other})
+        self.dispatch_job_leased(None,operator_id,input,cursor,grant)
     }
-    fn dispatch_job_source(&self,operator_id:&str,input:&mut Option<Dictionary>,cursor:&mut OperatorPlanCursor,grant:RetainedCloneGrant)->Result<OperatorPlanStep,EvalError>{
+    fn dispatch_job_leased(&self,lease:Option<&SharedRegistry>,operator_id:&str,input:&mut Option<Dictionary>,cursor:&mut OperatorPlanCursor,grant:RetainedCloneGrant)->Result<OperatorPlanStep,EvalError>{
+        cursor.progress=Default::default();let result=self.dispatch_job_source(lease,operator_id,input,cursor,grant);result.map_err(|error|match error{EvalError::Retained(error)=>EvalError::Retained(error.with_retained_progress(cursor.progress)),other=>other})
+    }
+    fn dispatch_job_source(&self,lease:Option<&SharedRegistry>,operator_id:&str,input:&mut Option<Dictionary>,cursor:&mut OperatorPlanCursor,grant:RetainedCloneGrant)->Result<OperatorPlanStep,EvalError>{
         use semio_framework_value::ValueRefusalKind;
         if grant.maximum_items==0{return Ok(OperatorPlanStep::Working)}let demand=self.next_dispatch_job_demands(operator_id,input,cursor,grant.maximum_copy_bytes)?;if grant.maximum_depth<demand.depth{return Err(ValueError::literal(ValueRefusalKind::DepthLimit,"original plan selection requires admitted depth").into())}if grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes{return Ok(OperatorPlanStep::Working)}
         cursor.progress=RetainedCloneProgress{copied_items:1,..Default::default()};
-        if cursor.phase==0{if cursor.slot==self.operators.slot_count(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"original operator kind is absent").into())}if let Some((key,_))=self.operators.slot_entry(cursor.slot){match cursor.compare(key,operator_id,grant){Some(true)=>{cursor.record=Some(cursor.slot);cursor.phase=1;},Some(false)=>cursor.slot+=1,None=>{}}}else{cursor.slot+=1}return Ok(OperatorPlanStep::Working)}
+        if cursor.phase==0{if cursor.slot==self.operators.slot_count(){return Err(EvalError::UnknownKind(operator_id.into()))}if let Some((key,_))=self.operators.slot_entry(cursor.slot){match cursor.compare(key,operator_id,grant){Some(true)=>{cursor.record=Some(cursor.slot);cursor.phase=if input.as_ref().is_some_and(|input|self.operators.slot_entry(cursor.slot).is_some_and(|(_,record)|mapping::mapped_channels(record,input)!=0)){9}else{1};},Some(false)=>cursor.slot+=1,None=>{}}}else{cursor.slot+=1}return Ok(OperatorPlanStep::Working)}
+        if cursor.phase==9{
+            let Some(registry)=lease else{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"a mapped run needs the shared registry").into())};
+            let slot=cursor.record.unwrap();cursor.phase=7;cursor.progress.retained_capacity_bytes=mapping::job_bytes();
+            return Ok(OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(mapping::job(registry.clone(),slot,input.take().unwrap()))));
+        }
         let record=self.operators.slot_entry(cursor.record.unwrap()).unwrap().1;let original=input.as_ref().unwrap();
         let variadic=record.info.variadic_input.is_some();
         match cursor.phase {
             1=>{
                 if cursor.implementation==record.implementations.len(){
-                    let Some(index)=cursor.fallback else{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"original operator implementation is absent").into())};
+                    let Some(index)=cursor.fallback else{return Err(EvalError::InvalidInput(format!("no implementation for {operator_id}({})",operator_signature(&record.info,original).join(", "))))};
                     cursor.implementation=index;cursor.phase=6;
                 }else if record.implementations[cursor.implementation].schemas.is_empty(){
                     cursor.fallback.get_or_insert(cursor.implementation);cursor.implementation+=1;

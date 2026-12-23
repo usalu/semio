@@ -1,21 +1,46 @@
 /** 🧩️ Isolated RGBA compositing following https://www.w3.org/TR/compositing-1/. */
 import {UnitRetirement,type WorkRetirement} from "@semio-tech/framework-2d-js/retire";
 import {validateExtent,validateImage,type PixelImage,type PixelProgress} from "../✍️editing/🟦️.ts";
+import {effectWriter,type Effect} from "../🎛️adjust/🟦️.ts";
+import {EffectFilterJob,effectSpread,type CompositeEffect} from "./✨️effect/🟦️.ts";
+export {EffectFilterJob,effectSpread,MAX_EFFECT_DEVIATION,type CompositeEffect,type CompositeShadow} from "./✨️effect/🟦️.ts";
 
+export type {Effect};
 export type CompositeAffine = readonly [number,number,number,number,number,number];
-export type CompositeBlend = "normal"|"multiply"|"screen"|"overlay"|"darken"|"lighten"|"colorDodge"|"colorBurn"|"hardLight"|"softLight"|"difference"|"exclusion"|"hue"|"saturation"|"color"|"luminosity";
+export type CompositeBlend = "normal"|"multiply"|"screen"|"overlay"|"darken"|"lighten"|"colorDodge"|"colorBurn"|"hardLight"|"softLight"|"difference"|"exclusion"|"hue"|"saturation"|"color"|"luminosity"|"maskAlpha"|"maskLuminance";
 export type CompositeMask = {width:number;height:number;coverage:Uint8Array;transform:CompositeAffine;invert:boolean};
-type LayerProperties = {opacity:number;blend:CompositeBlend;visible:boolean;transform:CompositeAffine;mask:CompositeMask|null};
-export type CompositeLayer = LayerProperties & ({kind:"pixels";image:string}|{kind:"group";children:CompositeLayer[]}|{kind:"adjustment";brightness:number;contrast:number});
+type LayerProperties = {opacity:number;blend:CompositeBlend;visible:boolean;clipping?:boolean;transform:CompositeAffine;mask:CompositeMask|null};
+export type CompositeLayer = LayerProperties & ({kind:"pixels";image:string}|{kind:"group";children:CompositeLayer[];effect?:CompositeEffect}|{kind:"adjustment";brightness:number;contrast:number}|{kind:"effect";effect:Effect});
 export type CompositeInput = {width:number;height:number;origin:readonly[number,number];images:Record<string,PixelImage>;layers:CompositeLayer[]};
 export type CompositeOptions = {signal?:AbortSignal;chunkPixels?:number;onProgress?:(progress:PixelProgress)=>void};
 type Rgb = [number,number,number];
 type Mask = Omit<CompositeMask,"transform"> & {inverse:CompositeAffine};
-type Style = {opacity:number;blend:CompositeBlend;mask:Mask|null};
-type Command = {kind:"begin";depth:number}|{kind:"commit";depth:0}|({depth:number;style:Style}&({kind:"draw";image:PixelImage;inverse:CompositeAffine}|{kind:"end"}|{kind:"adjust";slope:number;intercept:number}));
+type Style = {opacity:number;blend:CompositeBlend;mask:Mask|null;atop:boolean};
+/** ✨️ A filtered scope: its children composited over the enlarged region, then filtered, then drawn as one image. */
+type EffectTask={command:Extract<Command,{kind:"draw"}>;scope:CompositeJob;effect:CompositeEffect;filter:EffectFilterJob|null;work:number};
+type Box=[number,number,number,number];
+const MAX_EFFECT_PIXELS=67108864;
+function layerBox(layers:readonly CompositeLayer[],parent:CompositeAffine,images:Record<string,PixelImage>,box:Box):Box{
+  for(const layer of layers){
+    if(!layer.visible||layer.opacity<=0||masks(layer.blend))continue;
+    const world=multiply(parent,layer.transform);
+    if(layer.kind==="group"){
+      const inner=layerBox(layer.children,world,images,[Infinity,Infinity,-Infinity,-Infinity]),spread=layer.effect?effectSpread(layer.effect):0;
+      box=[Math.min(box[0],inner[0]-spread),Math.min(box[1],inner[1]-spread),Math.max(box[2],inner[2]+spread),Math.max(box[3],inner[3]+spread)];
+    }else if(layer.kind==="pixels"){
+      const image=Object.hasOwn(images,layer.image)?images[layer.image]!:null;if(!image)continue;
+      for(const [x,y] of [[0,0],[image.width,0],[0,image.height],[image.width,image.height]] as const){
+        const px=world[0]*x+world[2]*y+world[4],py=world[1]*x+world[3]*y+world[5];
+        box=[Math.min(box[0],px),Math.min(box[1],py),Math.max(box[2],px),Math.max(box[3],py)];
+      }
+    }
+  }
+  return box;
+}
+type Command = {kind:"begin";depth:number}|{kind:"commit";depth:0}|({depth:number;style:Style}&({kind:"draw";image:PixelImage;inverse:CompositeAffine}|{kind:"end"}|{kind:"adjust";slope:number;intercept:number}|{kind:"effect";apply:ReturnType<typeof effectWriter>}));
 
 const identity:CompositeAffine=[1,0,0,1,0,0];
-const blends:readonly string[]=["normal","multiply","screen","overlay","darken","lighten","colorDodge","colorBurn","hardLight","softLight","difference","exclusion","hue","saturation","color","luminosity"];
+const blends:readonly string[]=["normal","multiply","screen","overlay","darken","lighten","colorDodge","colorBurn","hardLight","softLight","difference","exclusion","hue","saturation","color","luminosity","maskAlpha","maskLuminance"];
 const clamp=(value:number)=>Math.max(0,Math.min(1,value));
 const valid=(value:number,min:number,max:number)=>Number.isFinite(value)&&value>=min&&value<=max;
 function invalid(message:string):never {throw new RangeError(message);}
@@ -80,8 +105,11 @@ function blend(back:Rgb,front:Rgb,mode:CompositeBlend):Rgb {
     default:return [channel(back[0],front[0],mode),channel(back[1],front[1],mode),channel(back[2],front[2],mode)];
   }
 }
-function sourceOver(target:Float64Array,index:number,front:Rgb,alpha:number,mode:CompositeBlend):void {
-  if(alpha===0)return;
+const masks=(mode:CompositeBlend):boolean=>mode==="maskAlpha"||mode==="maskLuminance";
+function sourceOver(target:Float64Array,index:number,front:Rgb,alpha:number,mode:CompositeBlend,atop:boolean):void {
+  if(masks(mode)){target[index+3]!*=mode==="maskAlpha"?alpha:alpha*(0.2126*front[0]+0.7152*front[1]+0.0722*front[2]);return;}
+  if(alpha===0||atop&&target[index+3]===0)return;
+  if(atop){const under:Rgb=[target[index]!,target[index+1]!,target[index+2]!],over=blend(under,front,mode);for(let c=0;c<3;c++)target[index+c]=under[c]!+(over[c]!-under[c]!)*alpha;return;}
   const back:Rgb=[target[index]!,target[index+1]!,target[index+2]!],ba=target[index+3]!,outAlpha=alpha+ba*(1-alpha),mixed=blend(back,front,mode);
   for(let c=0;c<3;c++)target[index+c]=(alpha*((1-ba)*front[c]!+ba*mixed[c]!)+(1-alpha)*ba*back[c]!)/outAlpha;
   target[index+3]=outAlpha;
@@ -90,6 +118,7 @@ function sourceOver(target:Float64Array,index:number,front:Rgb,alpha:number,mode
 /** 🧱️ Bounded tile job; input pixel and coverage buffers must remain immutable until completion. */
 export class CompositeJob {
   private commands:Command[]=[];
+  private effects:EffectTask[]=[];private effectAt=0;private effectWork=0;private effectCompleted=0;
   private buffers:Float64Array[]=[];
   private readonly width:number;
   private readonly height:number;
@@ -110,14 +139,26 @@ export class CompositeJob {
     if(Object.keys(input.images).length>1024)invalid("Image count exceeds compositor budget");
     for(const image of Object.values(input.images))validateImage(image);
     let nodes=0,maxDepth=0;
-    const compile=(layers:CompositeLayer[],parent:CompositeAffine,depth:number,enabled:boolean)=>{
-      if(depth>32)invalid("Layer nesting exceeds compositor budget");
-      maxDepth=Math.max(maxDepth,depth);
-      for(const layer of layers){
+    const compile=(layers:CompositeLayer[],parent:CompositeAffine,depth:number,level:number,enabled:boolean)=>{
+      if(depth>32||level>63)invalid("Layer nesting exceeds compositor budget");
+      maxDepth=Math.max(maxDepth,level);
+      let run:{end:number;shown:boolean;opacity:number;blend:CompositeBlend}|null=null;
+      for(const [at,layer] of layers.entries()){
+        let end=at+1;
+        if(!run&&!layer.clipping&&!masks(layer.blend)&&(!layer.visible||layer.kind==="pixels"||layer.kind==="group"))while(layers[end]?.clipping)end++;
+        const base=end>at+1;
+        if(base){
+          if(!valid(layer.opacity,0,1))invalid("Invalid layer style");
+          run={end,shown:enabled&&layer.visible&&layer.opacity>0,opacity:layer.opacity,blend:layer.blend};
+          if(level>=63)invalid("Layer nesting exceeds compositor budget");
+          maxDepth=Math.max(maxDepth,level+1);
+          if(run.shown)this.commands.push({kind:"begin",depth:level+1});
+        }
+        const clipped=run!==null&&!base,height=run?level+1:level,outer=run?run.shown:enabled;
         if(++nodes>1024)invalid("Layer count exceeds compositor budget");
         if(!valid(layer.opacity,0,1)||!blends.includes(layer.blend)||typeof layer.visible!=="boolean")invalid("Invalid layer style");
         inverse(layer.transform);
-        const world=multiply(parent,layer.transform),inv=inverse(world),active=enabled&&layer.visible&&layer.opacity>0;
+        const world=multiply(parent,layer.transform),inv=inverse(world),active=outer&&layer.visible&&layer.opacity>0;
         let mask:Mask|null=null;
         if(layer.mask){
           const m=layer.mask;
@@ -125,32 +166,63 @@ export class CompositeJob {
           inverse(m.transform);
           mask={width:m.width,height:m.height,coverage:m.coverage,invert:m.invert,inverse:inverse(multiply(world,m.transform))};
         }
-        const style:Style={opacity:layer.opacity,blend:layer.blend,mask};
-        if(layer.kind==="pixels"){
+        const style:Style={opacity:base?1:layer.opacity,blend:base?"normal":layer.blend,mask,atop:clipped};
+        if(layer.kind==="group"&&layer.effect){if(active)this.scope(input,layer.children,layer.effect,world,height,style);}
+        else if(layer.kind==="pixels"){
+          if(masks(layer.blend))invalid("Mask blend requires a group layer");
           const image=Object.hasOwn(input.images,layer.image)?input.images[layer.image]:undefined;
           if(!image)invalid("Layer image is missing");
-          if(active)this.commands.push({kind:"draw",depth,style,image:{...image},inverse:inv});
+          if(active)this.commands.push({kind:"draw",depth:height,style,image:{...image},inverse:inv});
         }else if(layer.kind==="group"){
-          if(active)this.commands.push({kind:"begin",depth:depth+1});
-          compile(layer.children,world,depth+1,active);
-          if(active)this.commands.push({kind:"end",depth:depth+1,style});
+          if(active)this.commands.push({kind:"begin",depth:height+1});
+          compile(layer.children,world,depth+1,height+1,active);
+          if(active)this.commands.push({kind:"end",depth:height+1,style});
         }else if(layer.kind==="adjustment"){
           if(!valid(layer.brightness,-1,1)||!valid(layer.contrast,-1,1))invalid("Adjustment exceeds allowed range");
           const slope=2**(layer.contrast*4);
-          if(active)this.commands.push({kind:"adjust",depth,style,slope,intercept:(layer.brightness-0.5)*slope+0.5});
+          if(active)this.commands.push({kind:"adjust",depth:height,style,slope,intercept:(layer.brightness-0.5)*slope+0.5});
+        }else if(layer.kind==="effect"){
+          const apply=effectWriter(layer.effect);
+          if(active)this.commands.push({kind:"effect",depth:height,style,apply});
         }else invalid("Unknown layer kind");
+        if(run&&at+1===run.end){if(run.shown)this.commands.push({kind:"end",depth:level+1,style:{opacity:run.opacity,blend:run.blend,mask:null,atop:false}});run=null;}
       }
     };
-    compile(input.layers,identity,0,true);
+    compile(input.layers,identity,0,0,true);
     this.commands.push({kind:"commit",depth:0});
-    this.total=this.commands.length*this.count;
+    this.total=this.commands.length*this.count+this.effectWork;
     for(let i=0;i<=maxDepth;i++)this.buffers.push(new Float64Array(256*4));
     this.pixels=new Uint8Array(this.count*4);
+  }
+
+  /** ✨️ Plans one filtered scope over its content, clipped to the canvas enlarged by the effect's spread. */
+  private scope(input:CompositeInput,children:CompositeLayer[],effect:CompositeEffect,world:CompositeAffine,depth:number,style:Style):void{
+    const spread=effectSpread(effect),box=layerBox(children,world,input.images,[Infinity,Infinity,-Infinity,-Infinity]),[ox,oy]=this.origin!;
+    const left=Math.floor(Math.max(box[0]-ox,-spread))-spread,top=Math.floor(Math.max(box[1]-oy,-spread))-spread,right=Math.ceil(Math.min(box[2]-ox,this.width+spread))+spread,bottom=Math.ceil(Math.min(box[3]-oy,this.height+spread))+spread;
+    const width=right-left,height=bottom-top;
+    if(!(width>2*spread&&height>2*spread))return;
+    if(width*height>MAX_EFFECT_PIXELS)invalid("Effect region exceeds compositor budget");
+    const scope=new CompositeJob({width,height,origin:[ox+left,oy+top],images:input.images,layers:[{kind:"group",children,opacity:1,blend:"normal",visible:true,transform:world,mask:null}]});
+    const command:Extract<Command,{kind:"draw"}>={kind:"draw",depth,style,image:{width,height,pixels:new Uint8Array(0)},inverse:[1,0,0,1,-(ox+left),-(oy+top)]};
+    const work=scope.total+new EffectFilterJob({width,height,pixels:new Uint8Array(0)},effect).total;
+    this.commands.push(command);this.effects.push({command,scope,effect,filter:null,work});this.effectWork+=work;
   }
 
   advance(budget=65536):PixelProgress {
     if(this.aborted)cancelled();
     if(!Number.isInteger(budget)||budget<1||budget>1048576)invalid("Compositing grant must be between 1 and 1048576");
+    while(budget>0&&this.effectAt<this.effects.length){
+      const task=this.effects[this.effectAt]!;
+      if(!task.filter){
+        const before=task.scope.progress().completed,progress=task.scope.advance(Math.min(budget,1048576));
+        this.effectCompleted+=progress.completed-before;budget-=progress.completed-before;
+        if(progress.done)task.filter=new EffectFilterJob(task.scope.result(),task.effect);
+      }else{
+        const spent=task.filter.advance(budget);this.effectCompleted+=spent;budget-=spent;
+        if(task.filter.done()){task.command.image=task.filter.result();task.filter=null;task.scope.cancel();this.effectAt++;}
+      }
+    }
+    if(this.effectAt<this.effects.length)return this.progress();
     while(budget-->0&&this.tile<this.count){
       const command=this.commands[this.command]!,p=this.tile+this.offset,index=this.offset*4;
       const x=this.origin![0]+p%this.width+0.5,y=this.origin![1]+Math.floor(p/this.width)+0.5,target=this.buffers[command.depth]!;
@@ -162,10 +234,14 @@ export class CompositeJob {
         const amount=command.style.opacity*coverage(command.style.mask,x,y);
         if(command.kind==="draw"){
           const at=indexAt(command.inverse,x,y,command.image.width,command.image.height)*4;
-          if(at>=0){const data=command.image.pixels;sourceOver(target,index,[data[at]!/255,data[at+1]!/255,data[at+2]!/255],data[at+3]!/255*amount,command.style.blend);}
-        }else if(command.kind==="end")sourceOver(this.buffers[command.depth-1]!,index,[target[index]!,target[index+1]!,target[index+2]!],target[index+3]!*amount,command.style.blend);
+          if(at>=0){const data=command.image.pixels;sourceOver(target,index,[data[at]!/255,data[at+1]!/255,data[at+2]!/255],data[at+3]!/255*amount,command.style.blend,command.style.atop);}
+        }else if(command.kind==="end")sourceOver(this.buffers[command.depth-1]!,index,[target[index]!,target[index+1]!,target[index+2]!],target[index+3]!*amount,command.style.blend,command.style.atop);
         else if(target[index+3]!>0){
-          const back:Rgb=[target[index]!,target[index+1]!,target[index+2]!],front=back.map(c=>clamp(c*command.slope+command.intercept)) as Rgb,mixed=blend(back,front,command.style.blend);
+          const back:Rgb=[target[index]!,target[index+1]!,target[index+2]!];
+          let front:Rgb;
+          if(command.kind==="adjust")front=back.map(c=>clamp(c*command.slope+command.intercept)) as Rgb;
+          else{const pixel=Uint8Array.from({length:4},(_,c)=>Math.round(clamp(target[index+c]!)*255));command.apply(pixel,0,p%this.width,Math.floor(p/this.width),255);front=[pixel[0]!/255,pixel[1]!/255,pixel[2]!/255];}
+          const mixed=blend(back,front,command.style.blend);
           for(let c=0;c<3;c++)target[index+c]=back[c]!*(1-amount)+mixed[c]!*amount;
         }
       }
@@ -178,19 +254,19 @@ export class CompositeJob {
     return this.progress();
   }
 
-  progress():PixelProgress {return {completed:this.completed,total:this.total,done:this.completed===this.total};}
+  progress():PixelProgress {const completed=this.completed+this.effectCompleted;return {completed,total:this.total,done:completed===this.total};}
   cancel():void {this.aborted=true;if(this.outputExposed)this.pixels=null;}
   result():PixelImage {
     if(this.aborted)cancelled();
-    if(this.completed!==this.total)throw new Error("Compositing is incomplete");
+    if(this.progress().completed!==this.total)throw new Error("Compositing is incomplete");
     this.outputExposed=true;return {width:this.width,height:this.height,pixels:this.pixels!};
   }
   intoRetirement():{job:WorkRetirement;output:PixelImage|null}{
     if(this.transferred)throw Error("Compositor owner already transferred");this.transferred=true;
-    const output=!this.aborted&&this.completed===this.total?{width:this.width,height:this.height,pixels:this.pixels!}:null;
+    const output=!this.aborted&&this.progress().completed===this.total?{width:this.width,height:this.height,pixels:this.pixels!}:null;
     if(output)this.pixels=null;this.aborted=true;let slot=0;
     const job=new UnitRetirement(()=>{
-      if(slot===0){if(this.commands.length){this.commands.pop();return false;}this.commands=[];}
+      if(slot===0){if(this.effects.length){this.effects.pop();return false;}if(this.commands.length){this.commands.pop();return false;}this.commands=[];}
       else if(slot===1){if(this.buffers.length){this.buffers.pop();return false;}this.buffers=[];}
       else if(slot===2)this.pixels=null;
       else this.origin=null;

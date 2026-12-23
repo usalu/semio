@@ -1,0 +1,17 @@
+[
+  ["start"],
+  ["pointer.down", [0, 0, 0]],
+  ["confirm"],
+  ["pointer.down", [0, 0, 0]],
+  ["pointer.move", [2, 1, 0]],
+  ["pointer.down", [2, 1, 0]],
+  {"event": "key", "key": "u"},
+  ["pointer.down", [2, 1, 0]],
+  {"event": "key", "key": "x"},
+  ["start"],
+  ["pointer.down", [0, 0, 0]],
+  ["pointer.down", [2, 1, 0]],
+  ["pointer.down", [4, 0, 0]],
+  {"event": "key", "key": "c"},
+  ["contextmenu"]
+]

@@ -28,10 +28,11 @@ type LayoutRect { x: Float! y: Float! w: Float! h: Float! }
 type PageMargins { top: Float! right: Float! bottom: Float! left: Float! }
 type PageColumns { count: Int! gutter: Float! }
 type Layer { id: String! name: String! visible: Boolean! locked: Boolean! objectIds: [String!]! }
-union Frame = FrameRect | FrameText | FrameImage
+union Frame = FrameRect | FrameText | FrameImage | FrameCard
 type FrameRect { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean fill: [Float!] stroke: [Float!] }
 type FrameText { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean storyId: String! threadNext: String columns: Int! inset: LayoutRect! wrapMode: String! }
 type FrameImage { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean linkId: String! }
+type FrameCard { kind: String! id: String! layerId: String! bounds: LayoutBounds! locked: Boolean visible: Boolean cardKind: String! content: String! linkId: String }
 type PageOverride { objectId: String! bounds: LayoutBounds visible: Boolean locked: Boolean }
 type ParentPage { id: String! name: String! width: Float! height: Float! layerIds: [String!]! layers: [Layer!]! frames: [Frame!]! }
 type Page { id: String! name: String! spreadId: String! parentPageId: String width: Float! height: Float! margins: PageMargins! columns: PageColumns! guides: [LayoutRect!]! layerIds: [String!]! layers: [Layer!]! frames: [Frame!]! overrides: [PageOverride!]! backgroundDrawing: LayoutDrawingMember @child(kind: "s.draw.drawing") }

@@ -36,7 +36,7 @@ pub fn definition() -> PanelTabDefinition {
 /// the panel never truncates. Deliberately bound to NO interaction domain: a catalogue row is an
 /// offer, not a document target.
 pub fn render(labels: &RasterPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let rows: [(&str, LabelText); 3] = [("raster-catalogue.pixel", labels.catalogue_pixel), ("raster-catalogue.group", labels.catalogue_group), ("raster-catalogue.adjustment", labels.catalogue_adjustment)];
+    let rows: [(&str, LabelText); 10] = [("raster-catalogue.pixel", labels.catalogue_pixel), ("raster-catalogue.group", labels.catalogue_group), ("raster-catalogue.adjustment", labels.catalogue_adjustment), ("raster-catalogue.levels", labels.catalogue_levels), ("raster-catalogue.curves", labels.catalogue_curves), ("raster-catalogue.hueSaturation", labels.catalogue_hue_saturation), ("raster-catalogue.colorBalance", labels.catalogue_color_balance), ("raster-catalogue.threshold", labels.catalogue_threshold), ("raster-catalogue.posterize", labels.catalogue_posterize), ("raster-catalogue.noise", labels.catalogue_noise)];
     PanelTreeBuilder::new("raster-catalogue")?.window_section(windows, "raster-catalogue.layer-kinds", Some(ui_label(labels.layer_kinds.as_str())?), true, &rows, |row| tree_item_desc(row.0, ui_label(row.1.as_str())?, None))?.build()
 }
 //#endregion 🔖️Render

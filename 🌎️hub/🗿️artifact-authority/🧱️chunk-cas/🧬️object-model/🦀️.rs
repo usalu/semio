@@ -18,6 +18,7 @@ pub const ARTIFACT_CAS_MANIFEST_DOMAIN_V1: &[u8] = b"semio.hub.artifact-cas.mani
 pub const ARTIFACT_CAS_SPACE_DOMAIN_V1: &[u8] = b"semio.hub.artifact-cas.space.v1\0";
 pub(super) const ARTIFACT_CAS_COORDINATOR_DOMAIN_V1: &[u8] = b"semio.hub.artifact-cas.coordinator.v1\0";
 pub(super) const ARTIFACT_CAS_PHYSICAL_FENCE_DOMAIN_V1: &[u8] = b"semio.hub.artifact-cas.physical-fence.v1\0";
+pub(super) const ARTIFACT_CAS_BLOB_USAGE_DOMAIN_V1: &[u8] = b"semio.hub.artifact-cas.blob-usage.v1\0";
 /// 🪢️ Private locator prefix stored only in the checkpoint authority journal.
 pub const ARTIFACT_CAS_MANIFEST_LOCATOR_PREFIX: &str = "semio.artifact-cas.manifest/v1/";
 /// 🔐️ Domain prefix for the private ownership plan journal.
@@ -60,6 +61,7 @@ pub struct ArtifactCasManifestPlan {
 pub enum ArtifactCasObjectKind {
     Chunk,
     Manifest,
+    Blob,
 }
 
 impl ArtifactCasObjectKind {
@@ -67,6 +69,7 @@ impl ArtifactCasObjectKind {
         match self {
             Self::Chunk => "chunk",
             Self::Manifest => "manifest",
+            Self::Blob => "blob",
         }
     }
 
@@ -74,6 +77,7 @@ impl ArtifactCasObjectKind {
         match value {
             "chunk" => Ok(Self::Chunk),
             "manifest" => Ok(Self::Manifest),
+            "blob" => Ok(Self::Blob),
             _ => Err(AuthorityError::BlobIntegrity("artifact CAS object kind")),
         }
     }
@@ -82,6 +86,7 @@ impl ArtifactCasObjectKind {
         match self {
             Self::Chunk => ARTIFACT_CAS_CHUNK_BYTES,
             Self::Manifest => ARTIFACT_CAS_MAX_MANIFEST_BYTES,
+            Self::Blob => ARTIFACT_CAS_BLOB_MAX_BYTES,
         }
     }
 }
@@ -174,7 +179,7 @@ impl ArtifactCasDeleteFence {
     }
 
     pub(super) fn permits(&self, object: &ArtifactCasObjectKey) -> bool {
-        self.ledger_generation > 0 && self.physical_epoch > 0 && self.coordinator_id != [0; 32] && &self.object == object
+        self.object.kind != ArtifactCasObjectKind::Blob && self.ledger_generation > 0 && self.physical_epoch > 0 && self.coordinator_id != [0; 32] && &self.object == object
     }
 }
 

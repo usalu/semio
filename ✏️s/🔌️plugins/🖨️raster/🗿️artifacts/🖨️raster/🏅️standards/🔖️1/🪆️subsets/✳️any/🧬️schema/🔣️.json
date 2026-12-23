@@ -7,6 +7,7 @@
   "required": [
     "schema",
     "id",
+    "canvas",
     "layers",
     "assets"
   ],
@@ -21,6 +22,18 @@
     },
     "title": {
       "type": "string",
+      "x-semio-state": "artifact"
+    },
+    "canvas": {
+      "$ref": "#/$defs/RasterCanvas",
+      "x-semio-state": "artifact"
+    },
+    "guides": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "$ref": "#/$defs/RasterGuide"
+      },
       "x-semio-state": "artifact"
     },
     "layers": {
@@ -40,6 +53,30 @@
     }
   },
   "$defs": {
+    "RasterCanvas": {
+      "title": "RasterCanvas",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number", "minimum": -1000000, "maximum": 1000000, "x-semio-ui": { "role": "value", "label": { "en": "Left", "de": "Links" }, "order": 10 } },
+        "y": { "type": "number", "minimum": -1000000, "maximum": 1000000, "x-semio-ui": { "role": "value", "label": { "en": "Top", "de": "Oben" }, "order": 20 } },
+        "width": { "type": "integer", "minimum": 1, "maximum": 16384, "x-semio-ui": { "role": "value", "label": { "en": "Width", "de": "Breite" }, "order": 30 } },
+        "height": { "type": "integer", "minimum": 1, "maximum": 16384, "x-semio-ui": { "role": "value", "label": { "en": "Height", "de": "Höhe" }, "order": 40 } }
+      },
+      "x-semio-ui": { "label": { "en": "Canvas", "de": "Arbeitsfläche" } }
+    },
+    "RasterGuide": {
+      "title": "RasterGuide",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["axis", "position"],
+      "properties": {
+        "axis": { "type": "string", "enum": ["horizontal", "vertical"], "x-semio-ui": { "role": "value", "label": { "en": "Direction", "de": "Richtung" }, "order": 10 } },
+        "position": { "type": "number", "minimum": -1000000, "maximum": 1000000, "x-semio-ui": { "role": "value", "label": { "en": "Position", "de": "Position" }, "order": 20 } }
+      },
+      "x-semio-ui": { "label": { "en": "Guide", "de": "Hilfslinie" } }
+    },
     "RasterLayerNode": {
       "title": "RasterLayerNode",
       "oneOf": [
@@ -185,6 +222,23 @@
                 "order": 60
               }
             },
+            "clipping": {
+              "type": "boolean",
+              "x-semio-ui": {
+                "widget": "toggle",
+                "role": "value",
+                "label": {
+                  "en": "Clipping mask",
+                  "de": "Schnittmaske"
+                },
+                "description": {
+                  "en": "Clips the layer to the layer below it.",
+                  "de": "Beschneidet die Ebene auf die darunterliegende."
+                },
+                "group": "appearance",
+                "order": 65
+              }
+            },
             "transform": {
               "$ref": "#/$defs/RasterTransform",
               "x-semio-ui": {
@@ -262,6 +316,29 @@
                 "precision": 0,
                 "group": "size",
                 "order": 100
+              }
+            },
+            "content": {
+              "anyOf": [
+                {
+                  "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/content.json"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Text or shape",
+                  "de": "Text oder Form"
+                },
+                "description": {
+                  "en": "Editable source the pixels are rendered from; empty means plain pixels.",
+                  "de": "Bearbeitbare Quelle, aus der die Pixel erzeugt werden; leer bedeutet reine Pixel."
+                },
+                "group": "source",
+                "order": 115
               }
             },
             "imageKey": {
@@ -433,6 +510,23 @@
                 },
                 "group": "appearance",
                 "order": 60
+              }
+            },
+            "clipping": {
+              "type": "boolean",
+              "x-semio-ui": {
+                "widget": "toggle",
+                "role": "value",
+                "label": {
+                  "en": "Clipping mask",
+                  "de": "Schnittmaske"
+                },
+                "description": {
+                  "en": "Clips the layer to the layer below it.",
+                  "de": "Beschneidet die Ebene auf die darunterliegende."
+                },
+                "group": "appearance",
+                "order": 65
               }
             },
             "transform": {
@@ -645,6 +739,23 @@
                 "order": 60
               }
             },
+            "clipping": {
+              "type": "boolean",
+              "x-semio-ui": {
+                "widget": "toggle",
+                "role": "value",
+                "label": {
+                  "en": "Clipping mask",
+                  "de": "Schnittmaske"
+                },
+                "description": {
+                  "en": "Clips the layer to the layer below it.",
+                  "de": "Beschneidet die Ebene auf die darunterliegende."
+                },
+                "group": "appearance",
+                "order": 65
+              }
+            },
             "transform": {
               "$ref": "#/$defs/RasterTransform",
               "x-semio-ui": {
@@ -662,9 +773,10 @@
               }
             },
             "adjustmentKind": {
-              "type": "string",
+              "enum": ["brightnessContrast", "levels", "curves", "hueSaturation", "colorBalance", "threshold", "posterize", "noise"],
               "x-semio-ui": {
-                "widget": "text",
+                "widget": "select",
+                "options": {"brightnessContrast": {"en": "Brightness/Contrast", "de": "Helligkeit/Kontrast"}, "levels": {"en": "Levels", "de": "Tonwertkorrektur"}, "curves": {"en": "Curves", "de": "Gradationskurven"}, "hueSaturation": {"en": "Hue/Saturation", "de": "Farbton/Sättigung"}, "colorBalance": {"en": "Color Balance", "de": "Farbbalance"}, "threshold": {"en": "Threshold", "de": "Schwellenwert"}, "posterize": {"en": "Posterize", "de": "Tontrennung"}, "noise": {"en": "Noise", "de": "Rauschen"}},
                 "role": "value",
                 "label": {
                   "en": "Adjustment",

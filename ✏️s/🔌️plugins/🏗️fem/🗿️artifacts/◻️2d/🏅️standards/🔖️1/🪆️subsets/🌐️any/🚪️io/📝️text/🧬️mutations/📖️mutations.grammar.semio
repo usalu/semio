@@ -3,7 +3,7 @@ grammar fem.fem2d.op
 extension fem2d
 start mutation
 
-mutation = create-node | delete-node | create-element | delete-element | replace-element | create-material | delete-material | replace-material | change-material | create-section | delete-section | replace-section | change-section | create-support | delete-support | replace-support | create-region | delete-region | replace-region | create-load-case | delete-load-case | add-load | remove-load | change-load-case-self-weight | create-combination | delete-combination | update-analysis-settings | replace-node | change-node | change-combination-term | change-combination-name | change-load | change-element | change-support | change-region | replace-load | change-load-case-name | replace-combination | move-selection
+mutation = create-node | delete-node | create-element | delete-element | replace-element | create-material | delete-material | replace-material | change-material | create-section | delete-section | replace-section | change-section | create-support | delete-support | replace-support | create-region | delete-region | replace-region | create-load-case | delete-load-case | add-load | remove-load | change-load-case-self-weight | create-combination | delete-combination | update-analysis-settings | replace-node | change-node | change-combination-term | change-combination-name | change-load | change-element | change-support | change-region | replace-load | change-load-case-name | replace-combination | move-selection | change-analysis-settings | change-mesh-settings | create-mesh-size | change-mesh-size | delete-mesh-size
 
 create-node = "create-node" create-node-fields
 delete-node = "delete-node" delete-node-fields
@@ -44,3 +44,8 @@ replace-load = "replace-load" replace-load-fields
 change-load-case-name = "change-load-case-name" change-load-case-name-fields
 replace-combination = "replace-combination" replace-combination-fields
 move-selection = "move-selection" move-selection-fields
+change-analysis-settings = "change-analysis-settings" change-analysis-settings-fields
+change-mesh-settings = "change-mesh-settings" change-mesh-settings-fields
+create-mesh-size = "create-mesh-size" create-mesh-size-fields
+change-mesh-size = "change-mesh-size" change-mesh-size-fields
+delete-mesh-size = "delete-mesh-size" delete-mesh-size-fields

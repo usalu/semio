@@ -6,9 +6,19 @@ type BimMark {
   closed: Boolean!
   points: [Float!]!
   text: String!
+  heights: [Float!]
+}
+type BimTextEdit {
+  element: String!
+  at: [Float!]!
+  text: String!
+  multiline: Boolean!
+  name: String!
 }
 type BimPreview {
   marks: [BimMark!]!
+  running: Boolean!
+  edit: BimTextEdit
 }
 type BimGestureStage {
   utility: String!
@@ -19,4 +29,5 @@ type BimWindowTransient {
   pointerGeneration: Long!
   preview: BimPreview!
   gesture: BimGestureStage!
+  enteredGroup: String!
 }

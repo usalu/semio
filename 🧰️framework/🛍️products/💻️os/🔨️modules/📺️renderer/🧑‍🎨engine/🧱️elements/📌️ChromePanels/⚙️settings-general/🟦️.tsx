@@ -1,5 +1,6 @@
 /** ⚙️ Settings chrome panel, General tab: the settings host api, the merge policy options and the general settings tree. */
 import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, type ThemeAppearanceName, type ThemePaletteGroup, type TreeDataItem, type TreePanelConfig, type UiChromeLayout, type UiDriver, type UiLocale, type UiTheme, type UiTranslationKey } from "@semio-tech/ui-react";
+import { type ShortcutRowV1 } from "../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
 import { type MergePolicy } from "@semio-tech/framework";
 import { type OperationRevealDelayBoundsV1, resolveOperationRevealDelayV1 } from "../../🎚️UiPreferences/🟦️.ts";
 import { type ResolvedShellLocks } from "../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
@@ -57,10 +58,17 @@ export type SettingsHostApi = {
   readonly importTheme: () => void;
   readonly themeSaveLabel: string;
   readonly setThemeSaveLabel: (value: string) => void;
-  readonly controlKeybindings: ReadonlyMap<string, string>;
   /** ⌨️ The localized name of a bound control the shell's chrome bundles do not name — an app action or an OS command —
    * in the live language, or `null`. */
   readonly controlKeybindingLabel: (controlId: string) => string | null;
+  /** 📚️ The app's manifest shortcut rows, the user's overrides and the overview's search. */
+  readonly shortcuts: {
+    readonly appRows: readonly ShortcutRowV1[];
+    readonly overrides: Readonly<Record<string, string>>;
+    readonly locale: "en" | "de";
+    readonly query: string;
+    readonly setQuery: (query: string) => void;
+  };
   readonly keybindingCaptureControlId: string | null;
   readonly setKeybindingCaptureControlId: (id: string | null) => void;
   readonly setKeybindingOverride: (controlId: string, keys: string) => void;

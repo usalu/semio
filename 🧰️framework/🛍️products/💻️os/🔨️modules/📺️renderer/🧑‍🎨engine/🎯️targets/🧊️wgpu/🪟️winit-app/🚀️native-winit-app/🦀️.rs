@@ -70,6 +70,7 @@ pub(super) mod native {
         pointers: ui_host::PointerRegistry,
         modifiers: EventModifiers,
         last_pointer_pos: (f32, f32),
+        held_pointer: Option<PointerInfo>,
         pending_reason: Option<InvalidationReason>,
     }
 
@@ -111,6 +112,7 @@ pub(super) mod native {
                 pointers: ui_host::PointerRegistry::new(),
                 modifiers: EventModifiers::default(),
                 last_pointer_pos: (0.0, 0.0),
+                held_pointer: None,
                 pending_reason: None,
             }
         }
@@ -299,6 +301,7 @@ pub(super) mod native {
                 let pointer = pointer_info_for_mouse(app, *device_id);
                 let button = pointer_button_from_winit(*button)?;
                 let (x, y) = app.last_pointer_pos;
+                app.held_pointer = matches!(state, ElementState::Pressed).then(|| pointer.clone());
                 Some(match state {
                     ElementState::Pressed => DispatchEvent::PointerDown { pointer, x, y, button, modifiers: app.modifiers },
                     ElementState::Released => DispatchEvent::PointerUp { pointer, x, y, button, modifiers: app.modifiers },
@@ -307,7 +310,11 @@ pub(super) mod native {
             WindowEvent::MouseWheel { delta, .. } => {
                 let (delta_x, delta_y) = normalize_wheel_delta(*delta);
                 let (x, y) = app.last_pointer_pos;
-                Some(DispatchEvent::Scroll { x, y, delta_x, delta_y, modifiers: app.modifiers })
+                Some(DispatchEvent::Scroll { x, y, delta_x: -delta_x, delta_y: -delta_y, modifiers: app.modifiers })
+            }
+            WindowEvent::PinchGesture { delta, .. } => {
+                let (x, y) = app.last_pointer_pos;
+                Some(DispatchEvent::Scroll { x, y, delta_x: 0.0, delta_y: (-100.0 * delta) as f32, modifiers: EventModifiers { ctrl: true, ..app.modifiers } })
             }
             WindowEvent::Touch(touch) => {
                 let pointer = pointer_info_for_touch(app, touch);
@@ -322,15 +329,15 @@ pub(super) mod native {
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 #[cfg(not(target_arch = "wasm32"))]
-                let logical = ui_host::key_event_dispatch_string(event, app.modifiers.alt);
+                let logical = ui_host::key_event_dispatch_string(event, app.modifiers.meta, app.modifiers.alt);
                 #[cfg(target_arch = "wasm32")]
-                let logical = logical_key_to_dispatch_string(&event.logical_key);
+                let logical = ui_host::chord_key_v1(&logical_key_to_dispatch_string(&event.logical_key), None, &match event.physical_key { winit::keyboard::PhysicalKey::Code(code) => format!("{code:?}"), winit::keyboard::PhysicalKey::Unidentified(_) => String::new() }, app.modifiers.meta, app.modifiers.alt);
                 Some(ui_host::key_dispatch_event(logical, app.modifiers, event.state == ElementState::Pressed, event.repeat))
             }
             WindowEvent::Ime(ime) => Some(DispatchEvent::Ime(ime_event_from_winit(ime))),
             WindowEvent::ModifiersChanged(modifiers) => {
                 app.modifiers = modifiers_from_winit(modifiers.state());
-                None
+                super::super::modifier_refresh(app.held_pointer.clone(), app.last_pointer_pos, app.modifiers)
             }
             _ => None,
         }
@@ -463,6 +470,13 @@ pub(super) mod native {
                     let mut host = OsHost::new(runtime, presenter, semio_renderer_wgpu_frame_job::frame_authority::FRAME_BOOTSTRAP_ROOT_GRANT);
                     let proxy = self.proxy.clone();
                     #[cfg(not(target_arch = "wasm32"))]
+                    {
+                        let background = self.proxy.clone();
+                        semio_renderer_wgpu_host_base::set_host_wake(Arc::new(move || {
+                            let _ = background.send_event(HostUserEvent::Wake);
+                        }));
+                    }
+                    #[cfg(not(target_arch = "wasm32"))]
                     host.runtime.set_waker(Arc::new(move || {
                         let _ = proxy.send_event(HostUserEvent::Wake);
                     }));
@@ -563,6 +577,8 @@ pub(super) mod native {
                 }
                 WindowEvent::Focused(true) => {
                     let _=self.frame_caller.observe_event();
+                    semio_renderer_wgpu_scene_state::canvas_text_focus(true);
+                    window.request_redraw();
                     if publish_platform_prefs() {
                         if let Some(host) = self.host.as_mut() {
                             let now = host.now_seconds();
@@ -574,6 +590,7 @@ pub(super) mod native {
                 }
                 WindowEvent::Focused(false) => {
                     let _=self.frame_caller.observe_event();
+                    semio_renderer_wgpu_scene_state::canvas_text_focus(false);
                     semio_renderer_wgpu_shell_window_actions::note_host_window_blur();
                     window.request_redraw();
                 }
@@ -583,10 +600,18 @@ pub(super) mod native {
                         if let Some(host) = self.host.as_mut() {
                             let call=self.frame_caller.dispatch_step(|cx|host.redraw_on_original_caller(cx));
                             match call {
-                                Ok(original) => if original.result.is_err() {
-                                    self.close_pending = true;
-                                    #[cfg(target_os = "linux")]
-                                    if let Some(focus) = self.x11_clipboard_focus.as_mut() { focus.revoke(); }
+                                Ok(original) => match &original.result {
+                                    Ok(_outcome) => {
+                                        #[cfg(not(target_arch = "wasm32"))]
+                                        if let Some(directive) = _outcome.ime {
+                                            ui_host::apply_ime_directive(&window, directive);
+                                        }
+                                    }
+                                    Err(_) => {
+                                        self.close_pending = true;
+                                        #[cfg(target_os = "linux")]
+                                        if let Some(focus) = self.x11_clipboard_focus.as_mut() { focus.revoke(); }
+                                    }
                                 },
                                 Err(_) => { self.pending_reason = Some(reason); window.request_redraw(); }
                             }

@@ -1,9 +1,9 @@
 {
   "qualification": "Handwritten domain-to-table role mapping from literal witness; no provider imports/output",
-  "tableCount": 128,
-  "totalRows": 4036,
-  "witnessSha256": "502f76b4fd72875040f29f78471e71ef8b539f503b7d11e64bcf324ecfb34e8f",
-  "ddlSha256": "67ea672a58e68245d9d3e6d2380d62ca3488fcac4a8559532c1aec8b5e55ddf9",
+  "tableCount": 130,
+  "totalRows": 4038,
+  "witnessSha256": "e0fa0ecdeaa66ef0efbf9eb3c0701069f725765977f72487908cd722a3065e9d",
+  "ddlSha256": "5795053d5b38c0eeaeba9ed2bdf4a4c3ff121ef01a2229f7f18aa9245eb88f1b",
   "tables": {
     "bim_document": 1,
     "bim_project": 1,
@@ -132,7 +132,9 @@
     "bim_issue_element": 2,
     "bim_issue_viewpoint": 1,
     "bim_issue_isolate": 2,
-    "bim_mep_path": 7
+    "bim_mep_path": 7,
+    "bim_group": 1,
+    "bim_group_member": 1
   },
   "maxColumns": 59,
   "floatRoles": 238

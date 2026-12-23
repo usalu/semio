@@ -60,6 +60,12 @@ impl AppInteractionState {
     /// ⏱️ The frame's clock for the touch lane: a finger held still past the long-press deadline becomes its additive press and asks the plugin for its long press without waiting for the next contact event. The gestures are queued on the settle lane (the frame cannot await), which drains them on the same frame.
     pub fn poll_world_touch(&mut self) {
         self.poll_text_touch();
+        let canvas_holds = text_touch::due_canvas_holds(app_now_ms());
+        if !canvas_holds.is_empty() {
+            semio_renderer_wgpu_scene_state::request_all_canvas_pointer_gesture_cancels();
+            self.shell.settle.context_holds.extend(canvas_holds);
+            self.shell.settle.owe_settle();
+        }
         let mut gestures = Vec::new();
         for (host_id, steps) in world_touch::due(app_now_ms()) {
             let Some(state) = self.shell.surfaces.world3d_states.get_mut(&host_id) else { continue };
@@ -212,6 +218,24 @@ impl AppInteractionState {
     /// that duplication is gone, not just moved.
     pub async fn handle_key(&mut self, action: KeyAction, modifiers: PointerModifiers) {
         self.shell.dock.shell_hooks.note_touch(false);
+        if action == KeyAction::Space(false) {
+            semio_renderer_wgpu_scene_state::set_canvas_space_held(false);
+        }
+        match semio_renderer_wgpu_scene_state::canvas_text_key(&action, &modifiers, &mut self.input) {
+            semio_renderer_wgpu_scene_state::CanvasTextKey::Ignored => {}
+            semio_renderer_wgpu_scene_state::CanvasTextKey::Consumed => return,
+            semio_renderer_wgpu_scene_state::CanvasTextKey::Copy(text) => {
+                semio_renderer_wgpu_ui_engine_focus::scene_intents_and_clipboard::write_os_clipboard(&text, &mut self.input);
+                return;
+            }
+            semio_renderer_wgpu_scene_state::CanvasTextKey::Paste => {
+                #[cfg(not(target_arch = "wasm32"))]
+                if self.input.retain_original_clipboard_intent(semio_ui_wgpu_input::ClipboardIntentRecipient::Canvas, None).is_err() {
+                    self.input.record_action_fault(semio_ui_action::BoundedActionFault::ItemCredits);
+                }
+                return;
+            }
+        }
         if semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::apply_focused_vfs_control_key(&action, &mut self.input) {
             return;
         }
@@ -241,6 +265,7 @@ impl AppInteractionState {
                 return;
             }
             self.space_pressed = *pressed;
+            semio_renderer_wgpu_scene_state::set_canvas_space_held(*pressed);
             return;
         }
         if semio_renderer_wgpu_ui_engine_focus::text_and_table_focus::apply_focused_node_graph_note_key(&action, &modifiers) {
@@ -278,6 +303,9 @@ impl AppInteractionState {
             if let Some(target) = semio_renderer_wgpu_ui_engine::retained_ui_engine::captured_scene_pointer(pointer.id) {
                 if target.kind == semio_ui_declaration::ui::SurfaceKind::TextEditor {
                     self.text_touch(&target.window_id, &target.host_id, text_touch::Touch::Cancel);
+                }
+                if target.kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d {
+                    self.canvas_touch(&target.host_id, text_touch::Touch::Cancel);
                 }
                 let outcome = match target.kind {
                     semio_ui_declaration::ui::SurfaceKind::TiledMap => self
@@ -378,12 +406,30 @@ impl AppInteractionState {
         self.last_pointer_y = y;
         self.pointer_down = down;
         self.pointer_button = button;
+        let pen = matches!(pointer.kind, ui_render::PointerKind::Pen | ui_render::PointerKind::Eraser);
+        let palm = semio_renderer_wgpu_scene_state::canvas_palm_rejects(pen, pointer.kind == ui_render::PointerKind::Touch, down, semio_framework_job::default_now_ms().unwrap_or_default() as f64);
+        if palm && self.shell.input.scene_pointer_target_at(x, y, &self.input, &self.theme).is_some_and(|target| target.kind == SurfaceKind::Canvas2d) {
+            return;
+        }
+        semio_renderer_wgpu_scene_state::set_canvas_pointer_type(match pointer.kind {
+            ui_render::PointerKind::Touch => Some("touch"),
+            ui_render::PointerKind::Pen | ui_render::PointerKind::Eraser => Some("pen"),
+            _ => None,
+        });
+        semio_renderer_wgpu_scene_state::set_canvas_pen_pressure(pointer.pressure.filter(|_| matches!(pointer.kind, ui_render::PointerKind::Pen | ui_render::PointerKind::Eraser)));
         self.shell.dock.shell_hooks.note_touch(pointer.kind == ui_render::PointerKind::Touch);
         self.modifiers = modifiers.clone();
         self.input.modifiers = modifiers.clone();
         self.input.pointer_x = x;
         self.input.pointer_y = y;
         self.input.pointer_down = down;
+        if semio_renderer_wgpu_scene_state::canvas_text_active() {
+            let over_canvas = down && self.shell.input.scene_pointer_target_at(x, y, &self.input, &self.theme).is_some_and(|target| matches!(target.kind, SurfaceKind::Canvas2d | SurfaceKind::Paint2d));
+            let now_ms = semio_framework_job::default_now_ms().unwrap_or_default() as f64;
+            if semio_renderer_wgpu_scene_state::canvas_text_button(x, y, down, button, modifiers.shift, now_ms, over_canvas, &mut self.input) {
+                return;
+            }
+        }
         if down && button == 0 {
             semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::blur_focused_ink_editor_at(x, y, &mut self.input);
         }
@@ -507,6 +553,12 @@ impl AppInteractionState {
                 }
                 None
             }
+            SurfaceKind::Canvas2d => {
+                if pointer.kind == ui_render::PointerKind::Touch {
+                    self.canvas_touch(&target.host_id, if down { text_touch::Touch::Down { x, y } } else { text_touch::Touch::Up });
+                }
+                None
+            }
             _ => None,
         };
         if let Some(Err(fault)) = outcome {
@@ -531,12 +583,22 @@ impl AppInteractionState {
     }
 
     pub async fn handle_pointer_move(&mut self, pointer: ui_render::PointerInfo, x: f32, y: f32, down: bool, button: i16, modifiers: PointerModifiers) {
+        if semio_renderer_wgpu_scene_state::canvas_text_move(x, y) {
+            (self.last_pointer_x, self.last_pointer_y) = (x, y);
+            return;
+        }
         use semio_ui_declaration::ui::SurfaceKind;
         let (drag_dx, drag_dy) = self.pointer_capture.advance(pointer.id, x, y).unwrap_or((0.0, 0.0));
         self.last_pointer_x = x;
         self.last_pointer_y = y;
         self.pointer_down = self.pointer_capture.any_active();
         self.pointer_button = button;
+        semio_renderer_wgpu_scene_state::set_canvas_pointer_type(match pointer.kind {
+            ui_render::PointerKind::Touch => Some("touch"),
+            ui_render::PointerKind::Pen | ui_render::PointerKind::Eraser => Some("pen"),
+            _ => None,
+        });
+        semio_renderer_wgpu_scene_state::set_canvas_pen_pressure(pointer.pressure.filter(|_| matches!(pointer.kind, ui_render::PointerKind::Pen | ui_render::PointerKind::Eraser)));
         self.shell.dock.shell_hooks.note_touch(pointer.kind == ui_render::PointerKind::Touch);
         self.modifiers = modifiers.clone();
         self.input.modifiers = modifiers.clone();
@@ -651,6 +713,12 @@ impl AppInteractionState {
                 }
                 None
             }
+            SurfaceKind::Canvas2d => {
+                if pointer.kind == ui_render::PointerKind::Touch {
+                    self.canvas_touch(&target.host_id, text_touch::Touch::Move { x, y });
+                }
+                None
+            }
             _ => None,
         };
         if let Some(Err(fault)) = outcome {
@@ -712,7 +780,7 @@ pub async fn dispatch_normalized_event(app: &mut AppInteractionState, event: &mu
         }
         DispatchEvent::KeyDown { key, modifiers, repeat } => {
             app.modifiers = event_modifiers_to_pointer(*modifiers);
-            if (modifiers.ctrl || modifiers.meta) && key.eq_ignore_ascii_case("z") && app.undo_text_operation() {
+            if (modifiers.ctrl || modifiers.meta) && key.eq_ignore_ascii_case("z") && !semio_renderer_wgpu_scene_state::canvas_text_active() && app.undo_text_operation() {
                 return;
             }
             if key.as_str() == "Escape" {
@@ -729,6 +797,9 @@ pub async fn dispatch_normalized_event(app: &mut AppInteractionState, event: &mu
             }
         }
         DispatchEvent::Paste { text } => {
+            if semio_renderer_wgpu_scene_state::canvas_text_insert(text, &mut app.input) {
+                return;
+            }
             if semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::apply_focused_ink_paste(text, false, &mut app.input) {
                 return;
             }
@@ -740,10 +811,17 @@ pub async fn dispatch_normalized_event(app: &mut AppInteractionState, event: &mu
             }
         }
         DispatchEvent::TextInput { text } => {
+            if semio_renderer_wgpu_scene_state::canvas_text_insert(text, &mut app.input) {
+                return;
+            }
             if let Err(error) = app.enqueue_text_operation(std::mem::take(text)) {
                 app.text_fault = Some(error);
             }
         }
+        DispatchEvent::TextEditStart { stream, declared_bytes, .. } if semio_renderer_wgpu_scene_state::canvas_text_stream_start(*stream, *declared_bytes) => {}
+        DispatchEvent::TextEditChunk { stream, text } if semio_renderer_wgpu_scene_state::canvas_text_stream_chunk(*stream, text) => {}
+        DispatchEvent::TextEditCommit { stream } if semio_renderer_wgpu_scene_state::canvas_text_stream_end(*stream, true, &mut app.input) => {}
+        DispatchEvent::TextEditAbort { stream } if semio_renderer_wgpu_scene_state::canvas_text_stream_end(*stream, false, &mut app.input) => {}
         DispatchEvent::TextEditStart { stream, target, declared_bytes } if matches!(*target, TextEditTarget::Paste | TextEditTarget::PasteImageDataUrl) => {
             match semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::start_focused_ink_clipboard_stream(*stream, *target == TextEditTarget::PasteImageDataUrl, *declared_bytes) {
                 Ok(true) => {}
@@ -806,6 +884,7 @@ pub async fn dispatch_normalized_event(app: &mut AppInteractionState, event: &mu
                 app.text_fault = Some(error);
             }
         }
+        DispatchEvent::Ime(event) if semio_renderer_wgpu_scene_state::canvas_text_ime_event(event, &mut app.input) => {}
         DispatchEvent::Ime(ImeEvent::Commit { text }) => {
             if semio_renderer_wgpu_ui_engine_focus::text_and_table_focus::apply_focused_text_editor_text(text, &mut app.input) {
                 return;

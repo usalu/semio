@@ -161,28 +161,105 @@ where
         }
     }
 
-    /// 🔙️ `BackboneMessage::Retract`: removes from the event log every transition this replica authored that `refused`
-    /// names, with every transition of this replica causally depending on one ([`transition_retraction_closure`]), and
-    /// folds the projection again — transactional: a log that would not fold keeps every transition. A name this log does
-    /// not hold, or one another replica authored, retracts nothing: only this replica's own speculative head can be
-    /// refused to it. Answers the retracted ids.
-    pub async fn retract_transitions(&mut self, store_log: &mut StoreLog<P, Mutation>, store_owners: &mut StoreOwners<P, Mutation>, store_cursor: &mut StoreCursor<P, Mutation>, store_live: &mut StoreLive<P, Mutation>, refused: &[String]) -> Result<Vec<String>, VcsError> where P: Clone, Mutation: ColdMutation<P> {
+    /// 🔙️ `BackboneMessage::Retract`: takes out of the history what the hub did not take as sent — every operation `refused`
+    /// names, an edit left without operations, and every history transition of this replica that `refused` names or that
+    /// causally depends on something withdrawn ([`transition_retraction_closure`]) — and replays what remains, so a later
+    /// edit keeps its recorded operations and carries the replay's messages where they no longer apply. Transactional: a
+    /// history that would not fold without them keeps everything. Only a sync actor names operations here, and only ones it
+    /// sent itself; a transition another replica authored is never retracted. The replay starts at the nearest retained
+    /// prefix snapshot at or before the first withdrawn position, not at genesis. Answers the withdrawn ids and the replay's
+    /// messages.
+    pub async fn withdraw(&mut self, store_log: &mut StoreLog<P, Mutation>, store_owners: &mut StoreOwners<P, Mutation>, store_cursor: &mut StoreCursor<P, Mutation>, store_live: &mut StoreLive<P, Mutation>, refused: &[String]) -> Result<(Vec<String>, Vec<semio_os_spr::EditMessages>), VcsError> where P: Clone, Mutation: ColdMutation<P> {
+        let named: HashSet<&str> = refused.iter().map(String::as_str).collect();
+        let mut affected: HashSet<String> = HashSet::new();
+        let mut operations: Vec<String> = Vec::new();
+        for edit in store_log.envelope.vcs.edits.iter() {
+            for id in semio_os_spr::mutation_ids_for_edit::<P, Mutation>(edit) {
+                if named.contains(id.0.as_str()) {
+                    affected.insert(edit.id.clone());
+                    operations.push(id.0);
+                }
+            }
+        }
         let actor = store_log.transition_actor();
         let own: Vec<&semio_os_spr::MutationEnvelope> = store_log.envelope.transitions.iter().filter(|transition| transition.actor == actor).collect();
-        let retracted = transition_retraction_closure(&own, |transition| transition.mutation_id.0.as_str(), |transition| transition.dependencies.iter().map(|dependency| dependency.0.as_str()).collect(), refused);
-        if retracted.is_empty() {
-            return Ok(retracted);
+        let retracted = transition_retraction_closure(&own, |transition| transition.mutation_id.0.as_str(), |transition| transition.dependencies.iter().map(|dependency| dependency.0.as_str()).collect(), refused, &operations);
+        if operations.is_empty() && retracted.is_empty() {
+            return Ok((Vec::new(), Vec::new()));
         }
-        let removed=store_log.envelope.transitions.extract_if(|transition|retracted.contains(&transition.mutation_id.0)).map_err(|_|VcsError::HistoryReplaying)?;
-        if let Err(error) = store_live.reproject(store_log, store_owners, store_cursor).await {
-            for envelope in removed {
-                store_live.insert_transition(store_log, envelope);
+        let removed = store_log.envelope.transitions.extract_if(|transition| retracted.contains(&transition.mutation_id.0)).map_err(|_| VcsError::HistoryReplaying)?;
+        let lifted = match store_log.envelope.vcs.edits.extract_if(|edit| affected.contains(&edit.id)) {
+            Ok(lifted) => lifted,
+            Err(fault) => {
+                for envelope in removed {
+                    store_live.insert_transition(store_log, envelope);
+                }
+                return Err(VcsError::ValidationFailed(format!("a refused edit cannot leave its ledger: {fault:?}")));
             }
-            return Err(error);
+        };
+        for edit in &lifted {
+            store_owners.replace_edit_messages(store_log, &edit.id, Vec::new())?;
+        }
+        let mut replayed = match store_live.reproject(store_log, store_owners, store_cursor).await {
+            Ok(replayed) => replayed,
+            Err(error) => {
+                for envelope in removed {
+                    store_live.insert_transition(store_log, envelope);
+                }
+                Self::return_edits(store_log, store_owners, store_live, lifted)?;
+                return Err(error);
+            }
+        };
+        let mut trimmed = Vec::new();
+        for mut edit in lifted {
+            let keep: Vec<bool> = semio_os_spr::mutation_ids_for_edit::<P, Mutation>(&edit).iter().map(|id| !named.contains(id.0.as_str())).collect();
+            if !keep.contains(&true) {
+                retire_scratch_edits::<P, Mutation>([edit]);
+                continue;
+            }
+            retire_scratch_operations::<P, Mutation>(std::mem::replace(&mut *edit.inverse, Default::default()));
+            let mut flags = keep.iter();
+            let (mut forwards, mut withdrawn) = (Vec::new(), Vec::new());
+            for operation in std::mem::take(&mut edit.forwards) {
+                if flags.next().copied().unwrap_or(true) {
+                    forwards.push(operation);
+                } else {
+                    withdrawn.push(operation);
+                }
+            }
+            edit.forwards = forwards;
+            let mut flags = keep.iter();
+            edit.mutation_meta.retain(|_| flags.next().copied().unwrap_or(true));
+            retire_scratch_operations::<P, Mutation>(withdrawn);
+            trimmed.push(edit);
+        }
+        if !trimmed.is_empty() {
+            self.bump(store_log, store_owners, store_cursor, store_live)?;
+            Self::return_edits(store_log, store_owners, store_live, trimmed)?;
+            replayed.extend(store_live.reproject(store_log, store_owners, store_cursor).await?);
+        }
+        for id in operations.iter().chain(&retracted) {
+            store_log.dag.forget_applied(id);
         }
         store_cursor.last_projection_cause = Some(ArtifactProjectionCause::RemoteIngest);
         self.bump(store_log, store_owners, store_cursor, store_live)?;
-        Ok(retracted)
+        operations.extend(retracted);
+        Ok((operations, replayed))
+    }
+
+    /// 🔁️ Puts edits [`Self::withdraw`] lifted back into the ledger; the next fold places them by their own stamps.
+    fn return_edits(store_log: &mut StoreLog<P, Mutation>, store_owners: &mut StoreOwners<P, Mutation>, store_live: &mut StoreLive<P, Mutation>, edits: impl IntoIterator<Item = Edit<Mutation>>) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
+        for edit in edits {
+            let reservation = match store_owners.reserve_edit_history_slot(store_log) {
+                Ok(reservation) => reservation,
+                Err(error) => {
+                    retire_scratch_edits::<P, Mutation>([edit]);
+                    return Err(error);
+                }
+            };
+            store_live.insert_reserved_edit_history(store_log, store_owners, reservation, edit)?;
+        }
+        Ok(())
     }
 
     /// 🪝️ `edit`'s `(hlc)` key when appending it — a fresh local edit tagged to this replica's line — makes the log's fold exactly
@@ -277,7 +354,10 @@ where
         store_log.edit_sequence += 1;
         let forwards_fingerprint = identity.encode(|control|semio_framework_pack_json::to_json_string_controlled(&*forwards,control))?.into_bytes();
         let reservation = store_owners.reserve_edit_history_slot(store_log)?;
-        let edit_id = identity.encode(|control|mint_edit_id(store_log.clock.actor, store_log.edit_sequence, &forwards_fingerprint, control))?;
+        let edit_id = match transaction.requested_edit_id() {
+            Some(requested) => requested,
+            None => identity.encode(|control|mint_edit_id(store_log.clock.actor, store_log.edit_sequence, &forwards_fingerprint, control))?,
+        };
         let edit = Edit {
             id: edit_id.clone(),
             actor,

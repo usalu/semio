@@ -1,0 +1,7 @@
+[
+  { "id": "a-declared-folder-covers-the-workspaces-beneath-it", "declared": ["plugins/flow/extensions"], "children": ["plugins/flow", "plugins/flow/extensions/logic", "plugins/flow/extensions/math"], "expected": ["plugins/flow"] },
+  { "id": "a-name-that-only-starts-alike-is-not-beneath", "declared": ["plugins/flow/extensions"], "children": ["plugins/flow/extensions-old", "plugins/flow/extensions2/logic"], "expected": ["plugins/flow/extensions-old", "plugins/flow/extensions2/logic"] },
+  { "id": "the-declared-folder-itself-stays", "declared": ["a/b"], "children": ["a/b"], "expected": ["a/b"] },
+  { "id": "a-wildcard-pattern-is-no-folder", "declared": ["**/guest/**", "plugins/**"], "children": ["plugins/one", "x/guest/two"], "expected": ["plugins/one", "x/guest/two"] },
+  { "id": "nothing-declared-keeps-every-child", "declared": [], "children": ["a", "a/b"], "expected": ["a", "a/b"] }
+]

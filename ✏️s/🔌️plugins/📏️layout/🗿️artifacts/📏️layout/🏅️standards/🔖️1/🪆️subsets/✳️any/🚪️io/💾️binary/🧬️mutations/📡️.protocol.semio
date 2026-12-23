@@ -127,3 +127,5 @@ record replace-document tag=58
 field payload bytes
 record set-page-background-drawing tag=59
 field payload bytes
+record update-card-frame tag=60
+field payload bytes

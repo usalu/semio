@@ -36,6 +36,7 @@ pub const DEFAULT_UTILITY: &str = "select";
 const PLAN_WORLD: &[&str] = &[PLAN, WORLD];
 const PLAN_WORLD_SECTION: &[&str] = &[PLAN, WORLD, SECTION];
 const PLAN_ONLY: &[&str] = &[PLAN];
+const PLAN_SECTION: &[&str] = &[PLAN, SECTION];
 const EVERYWHERE: &[&str] = &[PLAN, WORLD, SECTION, SHEET];
 const SHEET_ONLY: &[&str] = &[SHEET];
 
@@ -93,11 +94,11 @@ utilities! {
     "corner", utility_corner, "corner-down-right", "modify", PLAN_WORLD, Some("shift+q"), Some("armCorner");
     "match", utility_match, "paintbrush", "modify", PLAN_WORLD, Some("shift+p"), Some("armMatch");
     "paste", utility_paste, "clipboard", "modify", PLAN_WORLD, Some("mod+v"), Some("armPaste");
-    "dimension", utility_dimension, "move-horizontal", "annotate", PLAN_ONLY, Some("shift+d"), Some("armDimension");
+    "dimension", utility_dimension, "dimension", "annotate", PLAN_SECTION, Some("shift+d"), Some("armDimension");
     "tag", utility_tag, "tag", "annotate", PLAN_ONLY, Some("shift+g"), Some("armTag");
-    "text-note", utility_text_note, "type", "annotate", PLAN_ONLY, Some("shift+n"), Some("armTextNote");
-    "leader", utility_leader, "arrow-up-right", "annotate", PLAN_ONLY, Some("shift+l"), Some("armLeader");
-    "draw-section", utility_draw_section, "scissors", "annotate", PLAN_ONLY, Some("shift+e"), Some("armDrawSection");
+    "text-note", utility_text_note, "type", "annotate", PLAN_SECTION, Some("shift+n"), Some("armTextNote");
+    "leader", utility_leader, "arrow-up-right", "annotate", PLAN_SECTION, Some("shift+l"), Some("armLeader");
+    "draw-section", utility_draw_section, "section-mark", "annotate", PLAN_ONLY, Some("shift+e"), Some("armDrawSection");
     "draw-elevation", utility_draw_elevation, "eye", "annotate", PLAN_ONLY, Some("alt+e"), Some("armDrawElevation");
     "viewport", utility_viewport, "frame", "sheet", SHEET_ONLY, Some("shift+v"), Some("armViewport");
 }

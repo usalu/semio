@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-raster-raster-content"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Raster pixel layer editable vector content: text and shapes with their validation"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-dsl-record = { workspace = true }
+semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-native-owned = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

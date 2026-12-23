@@ -1,0 +1,160 @@
+[
+ {
+  "name": "default miter limit",
+  "stroke": {
+   "color": [
+    1,
+    0,
+    0,
+    1
+   ],
+   "width": 1,
+   "cap": "butt",
+   "join": "miter"
+  },
+  "pdf": "1 0 0 RG 1 w 0 J 0 j 4 M\n[] 0 d\n",
+  "svg": "stroke-linejoin=\"miter\"",
+  "svgAbsent": [
+   "stroke-miterlimit",
+   "stroke-dashoffset"
+  ],
+  "pixels": [
+   255,
+   0,
+   0,
+   255,
+   255,
+   0,
+   0,
+   255
+  ]
+ },
+ {
+  "name": "authored miter limit",
+  "stroke": {
+   "color": [
+    1,
+    0,
+    0,
+    1
+   ],
+   "width": 1,
+   "cap": "round",
+   "join": "miter",
+   "miterLimit": 7.5
+  },
+  "pdf": "1 0 0 RG 1 w 1 J 0 j 7.5 M\n[] 0 d\n",
+  "svg": "stroke-linejoin=\"miter\" stroke-miterlimit=\"7.5\"",
+  "svgAbsent": [
+   "stroke-dashoffset"
+  ],
+  "pixels": [
+   255,
+   0,
+   0,
+   255,
+   255,
+   0,
+   0,
+   255
+  ]
+ },
+ {
+  "name": "bevel join writes no PDF miter limit",
+  "stroke": {
+   "color": [
+    1,
+    0,
+    0,
+    1
+   ],
+   "width": 1,
+   "cap": "butt",
+   "join": "bevel",
+   "miterLimit": 7.5
+  },
+  "pdf": "1 0 0 RG 1 w 0 J 2 j\n[] 0 d\n",
+  "svg": "stroke-linejoin=\"bevel\" stroke-miterlimit=\"7.5\"",
+  "svgAbsent": [
+   "stroke-dashoffset"
+  ],
+  "pixels": [
+   255,
+   0,
+   0,
+   255,
+   255,
+   0,
+   0,
+   255
+  ]
+ },
+ {
+  "name": "dash offset",
+  "stroke": {
+   "color": [
+    1,
+    0,
+    0,
+    1
+   ],
+   "width": 1,
+   "cap": "butt",
+   "join": "miter",
+   "dash": [
+    1,
+    1
+   ],
+   "dashOffset": 1
+  },
+  "pdf": "1 0 0 RG 1 w 0 J 0 j 4 M\n[1 1 ] 1 d\n",
+  "svg": "stroke-linejoin=\"miter\" stroke-dashoffset=\"1\" stroke-dasharray=\"1 1\"",
+  "svgAbsent": [
+   "stroke-miterlimit"
+  ],
+  "pixels": [
+   255,
+   255,
+   255,
+   255,
+   255,
+   0,
+   0,
+   255
+  ]
+ },
+ {
+  "name": "negative dash offset",
+  "stroke": {
+   "color": [
+    1,
+    0,
+    0,
+    1
+   ],
+   "width": 1,
+   "cap": "butt",
+   "join": "miter",
+   "dash": [
+    1,
+    1
+   ],
+   "dashOffset": -1
+  },
+  "pdf": "1 0 0 RG 1 w 0 J 0 j 4 M\n[1 1 ] 3 d\n",
+  "svg": "stroke-dashoffset=\"-1\" stroke-dasharray=\"1 1\"",
+  "svgAbsent": [
+   "stroke-miterlimit"
+  ],
+  "pixels": [
+   255,
+   255,
+   255,
+   255,
+   255,
+   0,
+   0,
+   255
+  ]
+ }
+]

@@ -1,0 +1,3847 @@
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 23:38:40
+@@ -116,6 +116,12 @@
+                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::assign_cells::inverse;
+                         }
+                         #[path = "."]
++                        pub mod replace_content {
++                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::*;
++                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::diff;
++                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::inverse;
++                        }
++                        #[path = "."]
+                         pub mod pin_cell {
+                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::pin_cell::*;
+                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::pin_cell::diff;
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣fill/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣fill/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣fill/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣fill/🦀️.rs	2026-12-22 23:38:40
+@@ -60,7 +60,7 @@
+ }
+ 
+ pub static WFC_GRID2D_REFUSALS: &[Grid2dRefusal] = &[
+-    Grid2dRefusal { code: "wfc-unsatisfiable", notice: "wfc.grid2d.refusal.unsatisfiable", en: "No solution fits these rules. Relax a rule or remove a pin, then solve again.", de: "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine angeheftete Zelle lösen und erneut starten." },
++    Grid2dRefusal { code: "wfc-unsatisfiable", notice: "wfc.grid2d.refusal.unsatisfiable", en: "No solution fits these rules. Relax a rule or remove a pin, then solve again.", de: "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine Anheftung entfernen und erneut lösen." },
+     Grid2dRefusal { code: "wfc-backtrack-budget-exhausted", notice: "wfc.grid2d.refusal.backtrack-budget-exhausted", en: "The search gave up after too many backtracks. Raise the backtrack limit or relax the rules.", de: "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen. Rücksprunggrenze erhöhen oder Regeln lockern." },
+     Grid2dRefusal { code: "wfc-attempts-exhausted", notice: "wfc.grid2d.refusal.attempts-exhausted", en: "Every attempt ran into a contradiction. Allow more attempts or relax the rules.", de: "Jeder Versuch endete in einem Widerspruch. Mehr Versuche erlauben oder Regeln lockern." },
+     Grid2dRefusal { code: "wfc-commit-too-large", notice: "wfc.grid2d.refusal.commit-too-large", en: "The grid is too large for one result. Reduce its size to at most 262,144 cells.", de: "Das Raster ist zu groß für ein Ergebnis. Auf höchstens 262.144 Zellen verkleinern." },
+@@ -348,16 +348,16 @@
+ 
+     pub fn label(self) -> LocalizedLabel {
+         match self {
+-            Self::InitializeDomains => LocalizedLabel::native("Initialize domains", "Domänen initialisieren"),
++            Self::InitializeDomains => LocalizedLabel::native("Prepare options", "Optionen vorbereiten"),
+             Self::FindMinimumEntropySlot => LocalizedLabel::native("Find minimum entropy", "Minimale Entropie finden"),
+             Self::ChooseCandidate => LocalizedLabel::native("Choose candidate", "Kandidat wählen"),
+-            Self::PropagateCompatibilityEdge => LocalizedLabel::native("Propagate compatibility", "Kompatibilität propagieren"),
++            Self::PropagateCompatibilityEdge => LocalizedLabel::native("Propagate compatibility", "Kompatibilität weitergeben"),
+             Self::DetectContradiction => LocalizedLabel::native("Detect contradiction", "Widerspruch erkennen"),
+-            Self::BacktrackTrailEntry => LocalizedLabel::native("Backtrack", "Zurückverfolgen"),
++            Self::BacktrackTrailEntry => LocalizedLabel::native("Backtrack", "Rücksprung"),
+             Self::CommitSlot => LocalizedLabel::native("Commit slot", "Zelle festlegen"),
+-            Self::MaterializeCheckpoint => LocalizedLabel::native("Materialize checkpoint", "Checkpoint materialisieren"),
+-            Self::MaterializeCommit => LocalizedLabel::native("Materialize commit", "Ergebnis materialisieren"),
+-            Self::Complete => LocalizedLabel::native("Complete", "Abschließen"),
++            Self::MaterializeCheckpoint => LocalizedLabel::native("Save checkpoint", "Zwischenstand speichern"),
++            Self::MaterializeCommit => LocalizedLabel::native("Materialize commit", "Ergebnis erstellen"),
++            Self::Complete => LocalizedLabel::native("Complete", "Abgeschlossen"),
+         }
+     }
+ 
+@@ -405,7 +405,7 @@
+         match self {
+             Self::Observations => LocalizedLabel::native("Observations", "Beobachtungen"),
+             Self::Decided => LocalizedLabel::native("Decided", "Festgelegt"),
+-            Self::Backtracks => LocalizedLabel::native("Backtracks", "Rückschritte"),
++            Self::Backtracks => LocalizedLabel::native("Backtracks", "Rücksprünge"),
+             Self::Total => LocalizedLabel::native("Total", "Gesamt"),
+         }
+     }
+@@ -461,7 +461,7 @@
+             Self::Collapsed => LocalizedLabel::native("Collapsed with {0} decided cells", "Kollabiert mit {0} festgelegten Zellen"),
+             Self::Contradiction => LocalizedLabel::native("Contradiction: the grid is unsatisfiable", "Widerspruch: das Raster ist unerfüllbar"),
+             Self::Cancelled => LocalizedLabel::native("Cancelled", "Abgebrochen"),
+-            Self::Fault => LocalizedLabel::native("The solver stopped because of an internal error. Fill again.", "Der Löser wurde durch einen internen Fehler beendet. Erneut füllen."),
++            Self::Fault => LocalizedLabel::native("The solver stopped because of an internal error. Solve again.", "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."),
+             Self::BacktrackBudget => LocalizedLabel::native("The search gave up after too many backtracks; {0} decided cells are kept. Raise the backtrack limit or relax the rules.", "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen; {0} festgelegte Zellen bleiben erhalten. Rücksprunggrenze erhöhen oder Regeln lockern."),
+             Self::Attempts => LocalizedLabel::native("Every attempt ran into a contradiction; {0} decided cells are kept. Allow more attempts or relax the rules.", "Jeder Versuch endete in einem Widerspruch; {0} festgelegte Zellen bleiben erhalten. Mehr Versuche erlauben oder Regeln lockern."),
+         }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🔲️grid/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🔲️grid/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🔲️grid/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🔲️grid/🦀️.rs	2026-12-22 23:38:40
+@@ -53,9 +53,9 @@
+ /// 🖱️ The five canvas verbs, labelled once for both panes that own a `Canvas2d` surface.
+ pub fn canvas_actions() -> Vec<ActionDefinition> {
+     vec![
+-        canvas_action("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand-Zeiger gedrückt")),
+-        canvas_action("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand-Zeiger bewegt")),
+-        canvas_action("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand-Zeiger gelöst")),
++        canvas_action("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand gedrückt")),
++        canvas_action("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand bewegt")),
++        canvas_action("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand losgelassen")),
+         canvas_action("canvasDoubleClick", LocalizedLabel::native("Canvas Double Click", "Leinwand-Doppelklick")),
+         canvas_action("setCamera", LocalizedLabel::native("Sync Camera", "Kamera abgleichen")),
+     ]
+@@ -75,18 +75,18 @@
+         CommandDefinition::bounded_catalog("resize-grid", LocalizedLabel::native("Resize Grid", "Raster ändern"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("change-cell-size", LocalizedLabel::native("Change Cell Size", "Zellgröße ändern"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("change-periodicity", LocalizedLabel::native("Change Periodicity", "Periodizität ändern"), "document", ActionKind::Mutation),
+-        CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Seed ändern"), "document", ActionKind::Mutation),
+-        CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Solver ändern"), "document", ActionKind::Mutation),
++        CommandDefinition::bounded_catalog("change-seed", LocalizedLabel::native("Change Seed", "Startwert ändern"), "document", ActionKind::Mutation),
++        CommandDefinition::bounded_catalog("change-solver", LocalizedLabel::native("Change Solver", "Löser ändern"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("change-tile-symmetry", LocalizedLabel::native("Change Tile Symmetry", "Kachelsymmetrie ändern"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("pin-cell", LocalizedLabel::native("Pin Cell", "Zelle anheften"), "document", ActionKind::Mutation),
+-        CommandDefinition::bounded_catalog("unpin-cell", LocalizedLabel::native("Unpin Cell", "Zelle lösen"), "document", ActionKind::Mutation),
++        CommandDefinition::bounded_catalog("unpin-cell", LocalizedLabel::native("Unpin Cell", "Zelle freigeben"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("mask-cell", LocalizedLabel::native("Mask Cell", "Zelle ausblenden"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("unmask-cell", LocalizedLabel::native("Unmask Cell", "Zelle einblenden"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("assign-cells", LocalizedLabel::native("Assign Cell", "Zelle zuweisen"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("pin-cells", LocalizedLabel::native("Pin Selected", "Auswahl anheften"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("restrict-cells", LocalizedLabel::native("Toggle Candidate", "Kandidat umschalten"), "document", ActionKind::Mutation),
+-        CommandDefinition::bounded_catalog("release-cells", LocalizedLabel::native("Release Selected", "Auswahl lösen"), "document", ActionKind::Mutation),
+-        CommandDefinition::bounded_catalog("keep-preview", LocalizedLabel::native("Keep Preview", "Vorschau behalten"), "document", ActionKind::Mutation),
++        CommandDefinition::bounded_catalog("release-cells", LocalizedLabel::native("Release Selected", "Auswahl freigeben"), "document", ActionKind::Mutation),
++        CommandDefinition::bounded_catalog("keep-preview", LocalizedLabel::native("Keep Preview", "Vorschau übernehmen"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("collapse-selected", LocalizedLabel::native("Collapse Selected", "Auswahl kollabieren"), "document", ActionKind::View),
+         CommandDefinition::bounded_catalog("toggle-mask-cells", LocalizedLabel::native("Toggle Mask", "Ausblendung umschalten"), "document", ActionKind::Mutation),
+         CommandDefinition::bounded_catalog("select-all-cells", LocalizedLabel::native("Select All Cells", "Alle Zellen auswählen"), "document", ActionKind::View),
+@@ -124,7 +124,7 @@
+         ActionDefinition::bounded_catalog("set-camera", LocalizedLabel::native("Set Camera", "Kamera setzen"), ActionKind::View),
+         ActionDefinition::bounded_catalog("set-grid-visible", LocalizedLabel::native("Show Grid", "Raster zeigen"), ActionKind::View),
+         ActionDefinition::bounded_catalog("set-grid-snap-enabled", LocalizedLabel::native("Snap To Grid", "Am Raster fangen"), ActionKind::View),
+-        ActionDefinition::bounded_catalog("set-grid-factor", LocalizedLabel::native("Set Grid Factor", "Rasterweite setzen"), ActionKind::View),
++        ActionDefinition::bounded_catalog("set-grid-factor", LocalizedLabel::native("Set Grid Factor", "Rasterfaktor setzen"), ActionKind::View),
+     ];
+     actions.extend(canvas_actions());
+     for action in &mut actions {
+@@ -215,11 +215,11 @@
+                 ActionArgOption::new("mrv", LocalizedLabel::native("Fewest options first", "Wenigste Optionen zuerst")),
+                 ActionArgOption::new("scanline", LocalizedLabel::native("Row by row", "Zeile für Zeile")),
+             ]).required().default_value(&"weighted-entropy"),
+-            ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack Budget (empty = unlimited)", "Rückschritt-Budget (leer = unbegrenzt)")),
++            ActionArgDef::number("maxBacktracks", LocalizedLabel::native("Backtrack Budget (empty = unlimited)", "Rücksprungbudget (leer = unbegrenzt)")),
+             ActionArgDef::select("restart", LocalizedLabel::native("Restart", "Neustart"), vec![
+                 ActionArgOption::new("never", LocalizedLabel::native("Never", "Nie")),
+-                ActionArgOption::new("fixed", LocalizedLabel::native("Fixed interval", "Fester Abstand")),
+-                ActionArgOption::new("geometric", LocalizedLabel::native("Geometric growth", "Geometrisches Wachstum")),
++                ActionArgOption::new("fixed", LocalizedLabel::native("Fixed interval", "Fest")),
++                ActionArgOption::new("geometric", LocalizedLabel::native("Geometric growth", "Geometrisch")),
+                 ActionArgOption::new("luby", LocalizedLabel::native("Luby sequence", "Luby-Folge")),
+             ]).required().default_value(&"never"),
+             ActionArgDef::number("restartBase", LocalizedLabel::native("Restart Base", "Neustart-Basis")),
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	2026-12-22 23:38:40
+@@ -202,7 +202,7 @@
+     let solver = &snapshot.solver;
+     Ok(vec![
+         ("heuristic", text(locale, "Cell choice", "Zellwahl").to_string(), solver.heuristic.label().to_string()),
+-        ("backtracks", text(locale, "Backtrack budget", "Rückschritt-Budget").to_string(), solver.max_backtracks.map_or_else(|| text(locale, "Unlimited", "Unbegrenzt").to_string(), |budget| budget.to_string())),
++        ("backtracks", text(locale, "Backtrack budget", "Rücksprungbudget").to_string(), solver.max_backtracks.map_or_else(|| text(locale, "Unlimited", "Unbegrenzt").to_string(), |budget| budget.to_string())),
+         ("restart", text(locale, "Restart", "Neustart").to_string(), solver.restart.kind.label().to_string()),
+         ("attempts", text(locale, "Attempts", "Versuche").to_string(), solver.max_attempts.to_string()),
+     ])
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-22 23:38:40
+@@ -10,6 +10,8 @@
+ use crate::editor::grid2d::panels::artifact as artifact_panel;
+ use crate::editor::grid2d::panels::inspection as inspection_panel;
+ use crate::editor::grid2d::modes::edit::tools::fill as fill_tool;
++use crate::mutations::replace_content;
++use crate::standards::v1::subsets::any::schema::mutations::replace_content::Grid2dContent;
+ use crate::editor::grid2d::modes::edit::windows::{grid, preview};
+ use crate::editor::grid2d::window::{self, Grid2dWindowConfig};
+ use crate::mutations::{
+@@ -603,34 +605,10 @@
+     }
+ }
+ 
+-/// 🌱️ The mutation batch that turns `current` into `target`: unmask, drop every tile (cascading its rules and pins), set the scalars and solver settings that differ, then create the example's tiles, rules, pins and masks. Applied as ONE tool transaction it is one undoable history row.
++/// 🌱️ The one operation that carries `current` onto `target`, or nothing when it already holds that content.
+ pub fn example_load_mutations(current: &Grid2dSnapshot, target: &Grid2dSnapshot) -> Vec<Grid2dMutation> {
+-    let mut steps: Vec<Grid2dMutation> = Vec::new();
+-    steps.extend(current.masked.iter().map(|cell| unmask_cell(cell.x, cell.y)));
+-    steps.extend(current.tiles.iter().map(|tile| delete_tile(tile.id.clone())));
+-    if (current.width, current.height) != (target.width, target.height) {
+-        steps.push(resize_grid(target.width, target.height));
+-    }
+-    if current.seed != target.seed {
+-        steps.push(change_seed(target.seed));
+-    }
+-    if current.solver != target.solver {
+-        steps.push(change_solver(target.solver.clone()));
+-    }
+-    if (current.cell_width, current.cell_height) != (target.cell_width, target.cell_height) {
+-        steps.push(change_cell_size(target.cell_width, target.cell_height));
+-    }
+-    if (current.periodic_x, current.periodic_y) != (target.periodic_x, target.periodic_y) {
+-        steps.push(change_periodicity(target.periodic_x, target.periodic_y));
+-    }
+-    steps.extend(target.tiles.iter().cloned().map(create_tile));
+-    steps.extend(target.rules.iter().cloned().map(create_rule));
+-    steps.extend(target.pinned.iter().map(|cell| pin_cell(cell.x, cell.y, cell.tile_id.clone())));
+-    steps.extend(target.masked.iter().map(|cell| mask_cell(cell.x, cell.y)));
+-    if !target.restricted.is_empty() {
+-        steps.push(assign_cells(target.restricted.iter().map(|cell| WfcCellAssignment2d { x: cell.x, y: cell.y, pinned: None, allowed: cell.tile_ids.clone() }).collect()));
+-    }
+-    steps
++    let content = Grid2dContent::of(target);
++    (!content.is_held_by(current)).then(|| replace_content(content)).into_iter().collect()
+ }
+ 
+ /// 🎨️ The solid media a tile control authors: `vector` is one filled unit square, `bitmap` a one-pixel palette bitmap, both in `color` (`#rrggbb` or `#rrggbbaa`).
+@@ -843,7 +821,7 @@
+             ("wfc.grid2d.tile.unknown", LocalizedLabel::native("That tile is not part of this tile set.", "Diese Kachel gehört nicht zu diesem Kachelsatz.")),
+             ("wfc.grid2d.cell.no-candidate", LocalizedLabel::native("A cell must keep at least one candidate.", "Eine Zelle muss mindestens einen Kandidaten behalten.")),
+             ("wfc.grid2d.selection.empty", LocalizedLabel::native("Select at least one cell that is not masked.", "Mindestens eine nicht ausgeblendete Zelle auswählen.")),
+-            ("wfc.grid2d.solve.none", LocalizedLabel::native("Solve the grid before keeping its result.", "Das Raster lösen, bevor das Ergebnis behalten wird.")),
++            ("wfc.grid2d.solve.none", LocalizedLabel::native("Solve the grid before keeping its result.", "Das Raster lösen, bevor das Ergebnis übernommen wird.")),
+             (fill_tool::TOOL_TOO_LARGE_FAULT, LocalizedLabel::native("This grid is too large to solve; reduce its width, height or number of tiles.", "Dieses Raster ist zum Lösen zu groß; Breite, Höhe oder Anzahl der Kacheln verringern.")),
+             ];
+             notices.extend(fill_tool::WFC_GRID2D_REFUSALS.iter().map(|refusal| (refusal.notice, refusal.label())));
+@@ -1235,8 +1213,8 @@
+         .action_describe("change-rule", semio_ui_locale::LocalizedLabel::native("Edits one existing adjacency rule: moves it to another direction and/or allows or forbids the pair; the rule id and tile pair stay.", "Bearbeitet eine bestehende Nachbarschaftsregel: legt sie auf eine andere Richtung und/oder erlaubt bzw. verbietet das Paar; Regel-Id und Kachelpaar bleiben."))
+         .action_describe("create-rule", semio_ui_locale::LocalizedLabel::native("Allows or forbids tile B next to tile A in one direction; pairs without a rule are forbidden, so the rules are the complete whitelist.", "Erlaubt oder verbietet Kachel B in einer Richtung neben Kachel A; Paare ohne Regel sind verboten, die Regeln bilden also die vollständige Positivliste."))
+         .action_describe("delete-rule", semio_ui_locale::LocalizedLabel::native("Removes one adjacency rule by id; the tile pair falls back to forbidden in that direction.", "Entfernt eine Nachbarschaftsregel anhand ihrer Id; das Kachelpaar gilt in dieser Richtung wieder als verboten."))
+-        .action_describe("pin-cell", semio_ui_locale::LocalizedLabel::native("Fixes the cell at column x, row y to the given tile before solving; the solve must keep it.", "Legt die Zelle in Spalte x, Zeile y vor dem Lösen auf die angegebene Kachel fest; der Löser muss sie beibehalten."))
+-        .action_describe("unpin-cell", semio_ui_locale::LocalizedLabel::native("Releases the pin on the cell at column x, row y so the solve chooses its tile again.", "Löst die Anheftung der Zelle in Spalte x, Zeile y, sodass der Löser deren Kachel wieder selbst wählt."))
++        .action_describe("pin-cell", semio_ui_locale::LocalizedLabel::native("Pins the cell at column x, row y to the given tile before solving; the solve must keep it.", "Heftet die Zelle in Spalte x, Zeile y vor dem Lösen an die angegebene Kachel an; der Löser muss sie beibehalten."))
++        .action_describe("unpin-cell", semio_ui_locale::LocalizedLabel::native("Releases the pin on the cell at column x, row y so the solve chooses its tile again.", "Gibt die Anheftung der Zelle in Spalte x, Zeile y frei, sodass der Löser deren Kachel wieder selbst wählt."))
+         .action_describe("mask-cell", semio_ui_locale::LocalizedLabel::native("Cuts the cell at column x, row y out of the problem: it gets no tile, and any pin it held is removed.", "Nimmt die Zelle in Spalte x, Zeile y aus dem Problem heraus: Sie erhält keine Kachel, eine vorhandene Anheftung wird entfernt."))
+         .action_describe("unmask-cell", semio_ui_locale::LocalizedLabel::native("Puts the masked cell at column x, row y back into the problem so the solve fills it again.", "Nimmt die ausgeblendete Zelle in Spalte x, Zeile y wieder ins Problem auf, sodass der Löser sie wieder füllt."))
+         .action_describe("assign-cells", semio_ui_locale::LocalizedLabel::native("Sets the cell at column x, row y: pinned to one tile, restricted to a comma-separated candidate list, or left open when both are empty.", "Legt die Zelle in Spalte x, Zeile y fest: auf eine Kachel angeheftet, auf eine kommagetrennte Kandidatenliste eingeschränkt oder offen, wenn beides leer ist."))
+@@ -1252,7 +1230,7 @@
+         .action_describe("restrict-cells", semio_ui_locale::LocalizedLabel::native("Toggles one tile as a candidate of the selected cells, so the solve may only choose among the remaining ones.", "Schaltet eine Kachel als Kandidaten der ausgewählten Zellen um, sodass der Löser nur unter den verbleibenden wählt."))
+         .action_describe("release-cells", semio_ui_locale::LocalizedLabel::native("Removes pins and candidate restrictions from the selected cells.", "Entfernt Anheftungen und Kandidateneinschränkungen der ausgewählten Zellen."))
+         .action_describe("keep-preview", semio_ui_locale::LocalizedLabel::native("Pins the tiles the preview shows, on the selected cells or on the whole grid.", "Heftet die in der Vorschau gezeigten Kacheln an, auf den ausgewählten Zellen oder im ganzen Raster."))
+-        .action_describe("collapse-selected", semio_ui_locale::LocalizedLabel::native("Runs the solver for the selected cells only; the rest stays open.", "Lässt den Löser nur die ausgewählten Zellen kollabieren; der Rest bleibt offen."))
++        .action_describe("collapse-selected", semio_ui_locale::LocalizedLabel::native("Runs the solver for the selected cells only; the rest stays open.", "Löst nur die ausgewählten Zellen; der Rest bleibt offen."))
+         .action_describe("toggle-mask-cells", semio_ui_locale::LocalizedLabel::native("Cuts the selected cells out of the problem, or puts them back.", "Nimmt die ausgewählten Zellen aus dem Problem heraus oder wieder hinein."))
+         .action_describe("select-all-cells", semio_ui_locale::LocalizedLabel::native("Selects every cell of the grid.", "Wählt jede Zelle des Rasters aus."))
+         .action_describe("pin-candidate-1", semio_ui_locale::LocalizedLabel::native("Pins candidate 1 of the cursor cell on the selection.", "Heftet Kandidat 1 der Cursorzelle auf der Auswahl an."))
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:38:40
+@@ -61,7 +61,7 @@
+ fn the_grid_pane_declares_every_mutation_action_as_a_migrated_verb() {
+     let definition = create_grid2d_editor();
+     let window = definition.window_kinds.iter().find(|window| window.id == grid::WINDOW_KIND_ID).expect("grid pane");
+-    for id in crate::mutations::KINDS {
++    for id in crate::mutations::KINDS.iter().filter(|kind| **kind != "replace-content") {
+         assert!(declared_verb(&definition, id).is_some(), "{id} is not clickable in the grid pane");
+     }
+     assert!(!window.actions.iter().any(|action| action.kind == semio_plugin::ActionKind::Mutation && action.id != "pick-cell"), "the grid mutations are whole-artifact commands");
+@@ -125,7 +125,7 @@
+     ];
+     let definition = create_grid2d_editor();
+     let declared: Vec<String> = definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| action.id.clone())).chain(definition.commands.iter().map(|command| command.id.clone())).collect();
+-    for id in crate::mutations::KINDS.iter().copied().chain(AUTHORED.iter().copied()) {
++    for id in crate::mutations::KINDS.iter().copied().filter(|kind| *kind != "replace-content").chain(AUTHORED.iter().copied()) {
+         assert!(declared.iter().any(|declared| declared == id), "{id} is declared by no pane");
+         <Grid2dEditor as ArtifactEditor>::command_from_action(id, &mut None, &mut None).unwrap_or_else(|error| panic!("{id}: {error:?}"));
+     }
+@@ -144,7 +144,7 @@
+         let command = <Grid2dEditor as ArtifactEditor>::command_from_action(id, &mut None, &mut None).unwrap_or_else(|error| panic!("{id}: {error:?}"));
+         assert_eq!(grid2d_command_id(&command), *id, "the command a verb decodes to must answer that verb's own id");
+     }
+-    for kind in crate::mutations::KINDS {
++    for kind in crate::mutations::KINDS.iter().filter(|kind| **kind != "replace-content") {
+         assert!(GRID2D_TOOL_IDS.contains(kind), "{kind} has no retained tool proof and would be dispatch-dead");
+     }
+ }
+@@ -214,7 +214,33 @@
+         }
+     }
+     assert_eq!(state, authored, "undo restores every authored tile, rule, pin and mask");
+-    assert!(example_load_mutations(&target, &target).iter().all(|step| matches!(step, Grid2dMutation::DeleteTile(_) | Grid2dMutation::CreateTile(_) | Grid2dMutation::CreateRule(_) | Grid2dMutation::PinCell(_) | Grid2dMutation::MaskCell(_) | Grid2dMutation::UnmaskCell(_))));
++    assert!(example_load_mutations(&target, &target).is_empty());
++    assert_eq!(steps.len(), 1, "one undo step, whatever the size of the replaced document");
++}
++
++/// 🔁️ The largest permitted document, every tile count and cell state filled, is replaced by one small operation with one exact undo and redo.
++#[test]
++fn switching_example_from_the_largest_document_is_one_step() {
++    let target = crate::examples::grid2d::terrain::document();
++    let mut authored = crate::examples::grid2d::pipes::document();
++    let tile = authored.tiles[0].clone();
++    authored.tiles = (0..256).map(|index| WfcTile2d { id: format!("tile-{index:04}"), ..tile.clone() }).collect();
++    authored.rules.clear();
++    authored.pinned.clear();
++    let side = crate::schema::snapshot::WFC_GRID2D_MAX_EXTENT;
++    authored.width = side;
++    authored.height = side;
++    authored.masked = (0..side).flat_map(|y| (0..side).map(move |x| crate::schema::snapshot::WfcCell2d { x, y })).collect();
++    let steps = example_load_mutations(&authored, &target);
++    assert_eq!(steps.len(), 1);
++    assert!(<Grid2dMutation as protocol::OpBinary>::encode_op(&steps[0]).expect("encodes").len() <= 258_048);
++    let undo = crate::mutations::inverse_grid2d_mutation(&authored, &steps[0]).expect("inverts");
++    assert_eq!(undo.len(), 1);
++    let replaced = semio_os_kernel::os_vcs::apply_mutation(&authored, &steps[0]).expect("applies").0;
++    assert_eq!(replaced, target);
++    let restored = semio_os_kernel::os_vcs::apply_mutation(&replaced, &undo[0]).expect("undoes").0;
++    assert_eq!(restored, authored);
++    assert_eq!(semio_os_kernel::os_vcs::apply_mutation(&restored, &steps[0]).expect("redoes").0, target);
+ }
+ 
+ /// 🌱️ The dispatch publishes the batch as one admitted transaction, publishes nothing when the example is already loaded, and still refuses an unknown id.
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️refusals/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️refusals/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️refusals/🔣️.json	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️refusals/🔣️.json	2026-12-22 23:38:40
+@@ -3,7 +3,7 @@
+     {
+       "code": "wfc-unsatisfiable",
+       "en": "No solution fits these rules. Relax a rule or remove a pin, then solve again.",
+-      "de": "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine angeheftete Zelle lösen und erneut starten.",
++      "de": "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine Anheftung entfernen und erneut lösen.",
+       "notice": "wfc.grid2d.refusal.unsatisfiable"
+     },
+     {
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	2026-12-22 23:38:40
+@@ -81,7 +81,8 @@
+         "change-rule",
+         "change-solver",
+         "change-tile-symmetry",
+-        "assign-cells"
++        "assign-cells",
++        "replace-content"
+       ],
+       "vectors": [
+         {
+@@ -217,6 +218,21 @@
+           ]
+         },
+         {
++          "mutationId": "replace-content",
++          "sourceMutationDirectoryName": "🔁️replace-content",
++          "mutationDirectoryName": "🔁️replace-content",
++          "scenarios": [
++            {
++              "id": "loads-another-document",
++              "directoryName": "🔁️loads-another-document"
++            },
++            {
++              "id": "refuses-a-repeated-tile",
++              "directoryName": "⛔️refuses-a-repeated-tile"
++            }
++          ]
++        },
++        {
+           "mutationId": "unpin-cell",
+           "sourceMutationDirectoryName": "📍️unpin-cell",
+           "mutationDirectoryName": "📍️unpin-cell",
+@@ -537,6 +553,27 @@
+             "operation": "assign-cells",
+             "bridgeVersion": 1,
+             "variant": "AssignCells"
++          },
++          "oracleRequirements": [
++            {
++              "capability": "wfc-grid2d-1-mutate",
++              "qualifyingKind": "verified-native-second-implementation"
++            }
++          ]
++        },
++        {
++          "id": "replace-content",
++          "capability": "wfc-grid2d-1-mutate",
++          "payloadSchema": "🧬️.schema.json",
++          "outcomes": [
++            "applied",
++            "no-op",
++            "rejected"
++          ],
++          "productionDispatch": {
++            "operation": "replace-content",
++            "bridgeVersion": 1,
++            "variant": "ReplaceContent"
+           },
+           "oracleRequirements": [
+             {
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio	2026-12-22 23:38:40
+@@ -49,3 +49,5 @@
+ field body bytes
+ record assign-cells tag=18
+ field body bytes
++record replace-content tag=19
++field body bytes
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🛬️original/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🛬️original/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🛬️original/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🛬️original/🦀️.rs	2026-12-22 23:38:40
+@@ -2,7 +2,7 @@
+ 
+ use super::{COMPONENT_PROTOCOL_SEMIO, OpBinary};
+ use crate::schema::mutations::{
+-    Grid2dMutation, assign_cells::AssignCells, change_cell_size::ChangeCellSize, change_periodicity::ChangePeriodicity,
++    Grid2dMutation, assign_cells::AssignCells, replace_content::{Grid2dContent, ReplaceContent}, change_cell_size::ChangeCellSize, change_periodicity::ChangePeriodicity,
+     change_seed::ChangeSeed, change_tile_media::ChangeTileMedia, change_tile_weight::ChangeTileWeight,
+     create_rule::CreateRule, create_tile::CreateTile, delete_rule::DeleteRule, delete_tile::DeleteTile,
+     mask_cell::MaskCell, change_solver::ChangeSolver, change_tile_symmetry::ChangeTileSymmetry, change_tile_label::ChangeTileLabel, change_rule::ChangeRule, pin_cell::PinCell, resize_grid::ResizeGrid, unmask_cell::UnmaskCell,
+@@ -78,6 +78,63 @@
+     }
+ }
+ 
++#[derive(RetireOwned)]
++pub struct Grid2dWireContent(Option<Grid2dContent>);
++
++impl NativeReceiveMap<Option<Grid2dContent>> for Grid2dWireContent {
++    fn from_native(content: Option<Grid2dContent>) -> Self {
++        Self(content)
++    }
++}
++
++impl NativeReceive<DslValue> for Grid2dWireContent {
++    type Receiver = NativeMappedReceiver<DslValue, Option<Grid2dContent>, Self>;
++
++    fn receiver() -> Self::Receiver { NativeMappedReceiver::new() }
++}
++
++pub struct WireContentOrigin;
++
++impl NativeSourceOrigin<DslValue> for WireContentOrigin {
++    const RECORD_FIELD: Option<u16> = None;
++
++    fn check(field: &Option<FieldValue>) -> Result<(), ValueError> {
++        match field {
++            Some(FieldValue::Value(_)) => Ok(()),
++            _ => Err(invalid()),
++        }
++    }
++
++    fn extract(field: &mut Option<FieldValue>) -> Result<DslValue, ValueError> {
++        Self::check(field)?;
++        let Some(FieldValue::Value(value)) = field.take() else { unreachable!() };
++        Ok(value)
++    }
++}
++
++impl DslOwnedReceivingField for Grid2dWireContent {
++    type Cursor = NativeSourceReceiving<DslValue, Self, WireContentOrigin>;
++
++    fn receiving_cursor() -> Self::Cursor { Self::Cursor::default() }
++}
++
++impl BorrowedDslField for Grid2dWireContent {
++    const SHAPE: BorrowedShape = BorrowedShape::Value;
++}
++
++impl DslField for Grid2dWireContent {
++    fn shape() -> Shape { Shape::Value }
++
++    fn to_value(&self) -> FieldValue { FieldValue::Value(self.0.to_value()) }
++
++    fn from_value(field: &FieldValue) -> Result<Self, String> {
++        let FieldValue::Value(value) = field else { return Err("expected Grid2d document content".into()); };
++        <Option<Grid2dContent> as FromValue>::from_value(value.clone())
++            .map(NativeReceiveMap::from_native)
++            .map_err(ValueError::into_message)
++    }
++}
++
+ #[derive(Clone, Copy, RetireOwned)]
+ pub struct Grid2dWireDirection(WfcDirection2d);
+ 
+@@ -155,6 +212,7 @@
+     ChangeRule { id: String, direction: Grid2dWireDirection, allowed: bool },
+     ChangeSolver { #[dsl(block)] solver: crate::schema::snapshot::WfcSolver2d },
+     AssignCells { #[dsl(table)] cells: Vec<Grid2dWireAssignment> },
++    ReplaceContent { content: Grid2dWireContent },
+ }
+ 
+ impl OpBinary for Grid2dWireOperation {
+@@ -191,6 +249,7 @@
+         Grid2dWireOperation::ChangeTileSymmetry { id, symmetry } => Grid2dMutation::ChangeTileSymmetry(ChangeTileSymmetry { id, symmetry }),
+         Grid2dWireOperation::ChangeSolver { solver } => Grid2dMutation::ChangeSolver(ChangeSolver::from(solver)),
+         Grid2dWireOperation::ChangeRule { id, direction, allowed } => Grid2dMutation::ChangeRule(ChangeRule { id, direction: direction.0, allowed }),
++        Grid2dWireOperation::ReplaceContent { content } => Grid2dMutation::ReplaceContent(ReplaceContent { content: content.0.unwrap_or_default() }),
+         Grid2dWireOperation::AssignCells { cells } => Grid2dMutation::AssignCells(AssignCells { cells: cells.into_iter().map(|Grid2dWireAssignment { x, y, pinned, allowed }| WfcCellAssignment2d { x, y, pinned, allowed }).collect() }),
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio	2026-12-22 23:38:40
+@@ -4,5 +4,5 @@
+ start mutation
+ 
+ mutation = keyword (SP arguments)?
+-keyword = "change-seed" / "resize-grid" / "change-cell-size" / "change-periodicity" / "create-tile" / "delete-tile" / "change-tile-weight" / "change-tile-media" / "create-rule" / "delete-rule" / "pin-cell" / "unpin-cell" / "mask-cell" / "unmask-cell" / "change-tile-label" / "change-tile-symmetry" / "change-rule" / "change-solver" / "assign-cells"
++keyword = "change-seed" / "resize-grid" / "change-cell-size" / "change-periodicity" / "create-tile" / "delete-tile" / "change-tile-weight" / "change-tile-media" / "create-rule" / "delete-rule" / "pin-cell" / "unpin-cell" / "mask-cell" / "unmask-cell" / "change-tile-label" / "change-tile-symmetry" / "change-rule" / "change-solver" / "assign-cells" / "replace-content"
+ arguments = OCTET+
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs	2026-12-22 23:38:40
+@@ -12,6 +12,7 @@
+ //#endregion 📖️SemioGrammar
+ 
+ use crate::schema::mutations::assign_cells::AssignCells;
++use crate::schema::mutations::replace_content::ReplaceContent;
+ use crate::schema::mutations::change_cell_size::ChangeCellSize;
+ use crate::schema::mutations::change_periodicity::ChangePeriodicity;
+ use crate::schema::mutations::change_seed::ChangeSeed;
+@@ -104,6 +105,9 @@
+     },
+     ChangeSolver { #[dsl(block)] solver: WfcSolver2d },
+     AssignCells { #[dsl(table)] cells: Vec<WfcCellAssignment2dDsl> },
++    ReplaceContent {
++        content: semio_framework_value::DslValue,
++    },
+ }
+ 
+ pub fn operation_to_dsl(operation: &Grid2dMutation) -> Grid2dOperationDsl {
+@@ -126,6 +130,7 @@
+         Grid2dMutation::ChangeTileSymmetry(ChangeTileSymmetry { id, symmetry }) => Grid2dOperationDsl::ChangeTileSymmetry { id: id.clone(), symmetry: *symmetry },
+         Grid2dMutation::ChangeSolver(change) => Grid2dOperationDsl::ChangeSolver { solver: change.settings() },
+         Grid2dMutation::ChangeRule(ChangeRule { id, direction, allowed }) => Grid2dOperationDsl::ChangeRule { id: id.clone(), direction: direction_token(*direction).to_owned(), allowed: *allowed },
++        Grid2dMutation::ReplaceContent(ReplaceContent { content }) => Grid2dOperationDsl::ReplaceContent { content: semio_framework_value::ToValue::to_value(content) },
+         Grid2dMutation::AssignCells(AssignCells { cells }) => Grid2dOperationDsl::AssignCells { cells: cells.iter().map(assignment_to_dsl).collect() },
+     }
+ }
+@@ -156,6 +161,9 @@
+         Grid2dOperationDsl::ChangeTileSymmetry { id, symmetry } => Grid2dMutation::ChangeTileSymmetry(ChangeTileSymmetry { id, symmetry }),
+         Grid2dOperationDsl::ChangeSolver { solver } => Grid2dMutation::ChangeSolver(ChangeSolver::from(solver)),
+         Grid2dOperationDsl::ChangeRule { id, direction, allowed } => Grid2dMutation::ChangeRule(ChangeRule { id, direction: direction_from_token(&direction)?, allowed }),
++        Grid2dOperationDsl::ReplaceContent { content } => Grid2dMutation::ReplaceContent(ReplaceContent {
++            content: semio_framework_value::FromValue::from_value(content).map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, format!("invalid document content: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?,
++        }),
+         Grid2dOperationDsl::AssignCells { cells } => Grid2dMutation::AssignCells(AssignCells { cells: cells.into_iter().map(assignment_from_dsl).collect() }),
+     })
+ }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔲️mutate-grid2d-1/🐍️.py b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔲️mutate-grid2d-1/🐍️.py
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔲️mutate-grid2d-1/🐍️.py	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔲️mutate-grid2d-1/🐍️.py	2026-12-22 23:38:40
+@@ -297,6 +297,8 @@
+         if base["seed"] == payload["seed"]:
+             return no_op()
+         return applied(diff(seed=payload["seed"]))
++    if variant == "ReplaceContent":
++        return diff_replace_content(base, payload)
+     if variant == "ChangeSolver":
+         restart = payload["restart"]
+         kind, base_budget, factor = restart["kind"], restart.get("base"), restart.get("factor")
+@@ -517,6 +519,56 @@
+     return out
+ 
+ 
++CONTENT_FIELDS = ("seed", "solver", "width", "height", "cellWidth", "cellHeight", "periodicX", "periodicY", "tiles", "rules", "pinned", "masked", "restricted")
++CONTENT_LISTS = ("tiles", "rules", "pinned", "masked", "restricted")
++MAX_EXTENT = 128
++
++
++def content_of(document: dict) -> dict:
++    """📦️ Everything a document holds besides its schema."""
++    return {field: copy.deepcopy(document.get(field, []) if field in CONTENT_LISTS else document[field]) for field in CONTENT_FIELDS}
++
++
++def _repeats(keys: list) -> bool:
++    return len(keys) != len(set(keys))
++
++
++def content_broken(content: dict) -> bool:
++    """🚧️ Whether replacement content breaks an invariant of the document."""
++    cells = {name: [(row["x"], row["y"]) for row in content[name]] for name in ("pinned", "masked", "restricted")}
++    tiles = [tile["id"] for tile in content["tiles"]]
++    if not (1 <= content["width"] <= MAX_EXTENT and 1 <= content["height"] <= MAX_EXTENT) or content["solver"]["maxAttempts"] < 1:
++        return True
++    if any(_repeats(keys) for keys in [tiles, [rule["id"] for rule in content["rules"]], *cells.values(), [(rule["tileAId"], rule["tileBId"], rule["direction"]) for rule in content["rules"]]]):
++        return True
++    inside = all(x < content["width"] and y < content["height"] for keys in cells.values() for x, y in keys)
++    return (
++        not inside
++        or any(tile["weight"] <= 0 or not tile["id"] for tile in content["tiles"])
++        or any(not {rule["tileAId"], rule["tileBId"]} <= set(tiles) for rule in content["rules"])
++        or any(row["tileId"] not in tiles or (row["x"], row["y"]) in cells["masked"] for row in content["pinned"])
++        or any(not row["tileIds"] or row["tileIds"] != sorted(set(row["tileIds"])) or not set(row["tileIds"]) <= set(tiles) or (row["x"], row["y"]) in cells["pinned"] for row in content["restricted"])
++    )
++
++
++def diff_replace_content(document: dict, payload: dict) -> Outcome:
++    """🔁️ Every held row is removed and every carried row is inserted."""
++    content = payload["content"]
++    if content_broken(content):
++        return rejected("mutation.invariant")
++    held = content_of(document)
++    if held == content:
++        return no_op()
++    lanes: dict[str, Any] = {}
++    for field in CONTENT_FIELDS:
++        if field not in CONTENT_LISTS and held[field] != content[field]:
++            lanes[field] = content[field]
++    for field in CONTENT_LISTS:
++        keys = [row["id"] if field in ("tiles", "rules") else f'{row["x"]},{row["y"]}' for row in held[field]]
++        lanes[field] = rows(removed=[{"id": key, "index": at} for at, key in enumerate(keys)], inserted=[{"index": at, "row": row} for at, row in enumerate(content[field])])
++    return applied(diff(**lanes))
++
++
+ def inverse(base: dict, mutation: dict) -> list[dict]:
+     """↩️ The inverse mutation list, mirroring the Rust `↩️inverse` leaves."""
+     (variant, payload), = mutation.items()
+@@ -527,6 +579,8 @@
+     if variant == "ChangeTileSymmetry":
+         found = _find(base["tiles"], "id", payload["id"])
+         return [{"ChangeTileSymmetry": {"id": payload["id"], "symmetry": found.get("symmetry", "none")}}] if found else []
++    if variant == "ReplaceContent":
++        return [] if content_of(base) == payload["content"] else [{"ReplaceContent": {"content": content_of(base)}}]
+     if variant == "AssignCells":
+         previous = [(hand_state(base, entry["x"], entry["y"]), normalized(entry)) for entry in payload["cells"]]
+         changed = [held for held, wanted in previous if held != wanted]
+@@ -671,6 +725,7 @@
+ VECTORS = [
+     ("change-seed", "🎲️change-seed", "🎲️reseeds"),
+     ("assign-cells", "🖐️assign-cells", "🖐️assigns"),
++    ("replace-content", "🔁️replace-content", "🔁️loads-another-document"),
+     ("resize-grid", "📐️resize-grid", "📐️shrinks"),
+     ("change-cell-size", "📏️change-cell-size", "📏️widens-every-cell"),
+     ("change-periodicity", "🔁️change-periodicity", "🔁️wraps-the-x-axis"),
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔲️mutate-grid2d-1/🥒️.feature b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔲️mutate-grid2d-1/🥒️.feature
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔲️mutate-grid2d-1/🥒️.feature	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔲️mutate-grid2d-1/🥒️.feature	2026-12-22 23:38:40
+@@ -55,6 +55,7 @@
+       | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
+       | change-tile-symmetry | 🪞️change-tile-symmetry/🪞️classifies |
+       | assign-cells       | 🖐️assign-cells/🖐️assigns |
++      | replace-content    | 🔁️replace-content/🔁️loads-another-document |
+ 
+   @id-inverse
+   @level-exhaustive
+@@ -95,3 +96,4 @@
+       | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
+       | change-tile-symmetry | 🪞️change-tile-symmetry/🪞️classifies |
+       | assign-cells       | 🖐️assign-cells/🖐️assigns |
++      | replace-content    | 🔁️replace-content/🔁️loads-another-document |
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mount-contract/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mount-contract/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mount-contract/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mount-contract/🦀️.rs	2026-12-22 23:38:40
+@@ -31,6 +31,7 @@
+     "🔀️change-rule",
+     "🎛️change-solver",
+     "🖐️assign-cells",
++    "🔁️replace-content",
+ ];
+ 
+ #[test]
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🎯️outcome/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🎯️outcome/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🎯️outcome/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🎯️outcome/🔣️.json	2026-12-22 23:38:40
+@@ -0,0 +1,9 @@
++{
++  "status": "rejected",
++  "messages": [
++    {
++      "level": "error",
++      "code": "mutation.invariant"
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/📸️snapshot/➡️after/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/📸️snapshot/➡️after/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/📸️snapshot/➡️after/🔣️.json	2026-12-22 23:38:40
+@@ -0,0 +1,113 @@
++{
++  "schema": "s.wfc.grid2d",
++  "seed": 7,
++  "solver": {
++    "heuristic": "weighted-entropy",
++    "restart": {
++      "kind": "never"
++    },
++    "maxAttempts": 1
++  },
++  "width": 3,
++  "height": 2,
++  "cellWidth": 4.0,
++  "cellHeight": 4.0,
++  "periodicX": false,
++  "periodicY": false,
++  "tiles": [
++    {
++      "id": "empty",
++      "label": "Empty",
++      "weight": 2.0,
++      "media": {
++        "kind": "vector",
++        "paths": []
++      }
++    },
++    {
++      "id": "straight",
++      "label": "Straight",
++      "weight": 1.0,
++      "media": {
++        "kind": "vector",
++        "paths": [
++          {
++            "segments": [
++              {
++                "kind": "moveTo",
++                "to": {
++                  "x": 0.0,
++                  "y": 0.5
++                }
++              },
++              {
++                "kind": "lineTo",
++                "to": {
++                  "x": 1.0,
++                  "y": 0.5
++                }
++              }
++            ],
++            "stroke": {
++              "r": 56,
++              "g": 189,
++              "b": 248,
++              "a": 255
++            },
++            "strokeWidth": 0.2
++          }
++        ]
++      }
++    }
++  ],
++  "rules": [
++    {
++      "id": "rule-bottom-empty-empty",
++      "tileAId": "empty",
++      "tileBId": "empty",
++      "direction": "BOTTOM",
++      "allowed": true
++    },
++    {
++      "id": "rule-right-empty-empty",
++      "tileAId": "empty",
++      "tileBId": "empty",
++      "direction": "RIGHT",
++      "allowed": true
++    },
++    {
++      "id": "rule-right-straight-straight",
++      "tileAId": "straight",
++      "tileBId": "straight",
++      "direction": "RIGHT",
++      "allowed": true
++    }
++  ],
++  "pinned": [
++    {
++      "x": 0,
++      "y": 0,
++      "tileId": "empty"
++    },
++    {
++      "x": 1,
++      "y": 0,
++      "tileId": "straight"
++    }
++  ],
++  "masked": [
++    {
++      "x": 2,
++      "y": 1
++    }
++  ],
++  "restricted": [
++    {
++      "x": 0,
++      "y": 1,
++      "tileIds": [
++        "empty"
++      ]
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/📸️snapshot/⬅️before/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/📸️snapshot/⬅️before/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/📸️snapshot/⬅️before/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/📸️snapshot/⬅️before/🔣️.json	2026-12-22 23:38:40
+@@ -0,0 +1,113 @@
++{
++  "schema": "s.wfc.grid2d",
++  "seed": 7,
++  "solver": {
++    "heuristic": "weighted-entropy",
++    "restart": {
++      "kind": "never"
++    },
++    "maxAttempts": 1
++  },
++  "width": 3,
++  "height": 2,
++  "cellWidth": 4.0,
++  "cellHeight": 4.0,
++  "periodicX": false,
++  "periodicY": false,
++  "tiles": [
++    {
++      "id": "empty",
++      "label": "Empty",
++      "weight": 2.0,
++      "media": {
++        "kind": "vector",
++        "paths": []
++      }
++    },
++    {
++      "id": "straight",
++      "label": "Straight",
++      "weight": 1.0,
++      "media": {
++        "kind": "vector",
++        "paths": [
++          {
++            "segments": [
++              {
++                "kind": "moveTo",
++                "to": {
++                  "x": 0.0,
++                  "y": 0.5
++                }
++              },
++              {
++                "kind": "lineTo",
++                "to": {
++                  "x": 1.0,
++                  "y": 0.5
++                }
++              }
++            ],
++            "stroke": {
++              "r": 56,
++              "g": 189,
++              "b": 248,
++              "a": 255
++            },
++            "strokeWidth": 0.2
++          }
++        ]
++      }
++    }
++  ],
++  "rules": [
++    {
++      "id": "rule-bottom-empty-empty",
++      "tileAId": "empty",
++      "tileBId": "empty",
++      "direction": "BOTTOM",
++      "allowed": true
++    },
++    {
++      "id": "rule-right-empty-empty",
++      "tileAId": "empty",
++      "tileBId": "empty",
++      "direction": "RIGHT",
++      "allowed": true
++    },
++    {
++      "id": "rule-right-straight-straight",
++      "tileAId": "straight",
++      "tileBId": "straight",
++      "direction": "RIGHT",
++      "allowed": true
++    }
++  ],
++  "pinned": [
++    {
++      "x": 0,
++      "y": 0,
++      "tileId": "empty"
++    },
++    {
++      "x": 1,
++      "y": 0,
++      "tileId": "straight"
++    }
++  ],
++  "masked": [
++    {
++      "x": 2,
++      "y": 1
++    }
++  ],
++  "restricted": [
++    {
++      "x": 0,
++      "y": 1,
++      "tileIds": [
++        "empty"
++      ]
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🔺️diff/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🔺️diff/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🔺️diff/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🔺️diff/🔣️.json	2026-12-22 23:38:40
+@@ -0,0 +1,41 @@
++{
++  "schema": null,
++  "seed": null,
++  "solver": null,
++  "width": null,
++  "height": null,
++  "cellWidth": null,
++  "cellHeight": null,
++  "periodicX": null,
++  "periodicY": null,
++  "tiles": {
++    "removed": [],
++    "inserted": [],
++    "moved": [],
++    "modified": []
++  },
++  "rules": {
++    "removed": [],
++    "inserted": [],
++    "moved": [],
++    "modified": []
++  },
++  "pinned": {
++    "removed": [],
++    "inserted": [],
++    "moved": [],
++    "modified": []
++  },
++  "masked": {
++    "removed": [],
++    "inserted": [],
++    "moved": [],
++    "modified": []
++  },
++  "restricted": {
++    "removed": [],
++    "inserted": [],
++    "moved": [],
++    "modified": []
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🦠️mutation/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🦠️mutation/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🦠️mutation/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🦠️mutation/🔣️.json	2026-12-22 23:38:40
+@@ -0,0 +1,90 @@
++{
++  "ReplaceContent": {
++    "content": {
++      "seed": 8,
++      "solver": {
++        "heuristic": "weighted-entropy",
++        "restart": {
++          "kind": "never"
++        },
++        "maxAttempts": 1
++      },
++      "width": 2,
++      "height": 2,
++      "cellWidth": 4.0,
++      "cellHeight": 4.0,
++      "periodicX": false,
++      "periodicY": false,
++      "tiles": [
++        {
++          "id": "empty",
++          "label": "Empty",
++          "weight": 2.0,
++          "media": {
++            "kind": "vector",
++            "paths": []
++          }
++        },
++        {
++          "id": "straight",
++          "label": "Straight",
++          "weight": 1.0,
++          "media": {
++            "kind": "vector",
++            "paths": [
++              {
++                "segments": [
++                  {
++                    "kind": "moveTo",
++                    "to": {
++                      "x": 0.0,
++                      "y": 0.5
++                    }
++                  },
++                  {
++                    "kind": "lineTo",
++                    "to": {
++                      "x": 1.0,
++                      "y": 0.5
++                    }
++                  }
++                ],
++                "stroke": {
++                  "r": 56,
++                  "g": 189,
++                  "b": 248,
++                  "a": 255
++                },
++                "strokeWidth": 0.2
++              }
++            ]
++          }
++        },
++        {
++          "id": "empty",
++          "label": "Empty",
++          "weight": 2.0,
++          "media": {
++            "kind": "vector",
++            "paths": []
++          }
++        }
++      ],
++      "rules": [],
++      "pinned": [
++        {
++          "x": 0,
++          "y": 0,
++          "tileId": "empty"
++        }
++      ],
++      "masked": [
++        {
++          "x": 1,
++          "y": 1
++        }
++      ],
++      "restricted": []
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🎯️outcome/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🎯️outcome/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🎯️outcome/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🎯️outcome/🔣️.json	2026-12-22 23:38:40
+@@ -0,0 +1,3 @@
++{
++  "status": "applied"
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/📸️snapshot/➡️after/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/📸️snapshot/➡️after/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/📸️snapshot/➡️after/🔣️.json	2026-12-22 23:38:40
+@@ -0,0 +1,77 @@
++{
++  "schema": "s.wfc.grid2d",
++  "seed": 8,
++  "solver": {
++    "heuristic": "weighted-entropy",
++    "restart": {
++      "kind": "never"
++    },
++    "maxAttempts": 1
++  },
++  "width": 2,
++  "height": 2,
++  "cellWidth": 4.0,
++  "cellHeight": 4.0,
++  "periodicX": false,
++  "periodicY": false,
++  "tiles": [
++    {
++      "id": "empty",
++      "label": "Empty",
++      "weight": 2.0,
++      "media": {
++        "kind": "vector",
++        "paths": []
++      }
++    },
++    {
++      "id": "straight",
++      "label": "Straight",
++      "weight": 1.0,
++      "media": {
++        "kind": "vector",
++        "paths": [
++          {
++            "segments": [
++              {
++                "kind": "moveTo",
++                "to": {
++                  "x": 0.0,
++                  "y": 0.5
++                }
++              },
++              {
++                "kind": "lineTo",
++                "to": {
++                  "x": 1.0,
++                  "y": 0.5
++                }
++              }
++            ],
++            "stroke": {
++              "r": 56,
++              "g": 189,
++              "b": 248,
++              "a": 255
++            },
++            "strokeWidth": 0.2
++          }
++        ]
++      }
++    }
++  ],
++  "rules": [],
++  "pinned": [
++    {
++      "x": 0,
++      "y": 0,
++      "tileId": "empty"
++    }
++  ],
++  "masked": [
++    {
++      "x": 1,
++      "y": 1
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/📸️snapshot/⬅️before/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/📸️snapshot/⬅️before/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/📸️snapshot/⬅️before/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/📸️snapshot/⬅️before/🔣️.json	2026-12-22 23:38:40
+@@ -0,0 +1,113 @@
++{
++  "schema": "s.wfc.grid2d",
++  "seed": 7,
++  "solver": {
++    "heuristic": "weighted-entropy",
++    "restart": {
++      "kind": "never"
++    },
++    "maxAttempts": 1
++  },
++  "width": 3,
++  "height": 2,
++  "cellWidth": 4.0,
++  "cellHeight": 4.0,
++  "periodicX": false,
++  "periodicY": false,
++  "tiles": [
++    {
++      "id": "empty",
++      "label": "Empty",
++      "weight": 2.0,
++      "media": {
++        "kind": "vector",
++        "paths": []
++      }
++    },
++    {
++      "id": "straight",
++      "label": "Straight",
++      "weight": 1.0,
++      "media": {
++        "kind": "vector",
++        "paths": [
++          {
++            "segments": [
++              {
++                "kind": "moveTo",
++                "to": {
++                  "x": 0.0,
++                  "y": 0.5
++                }
++              },
++              {
++                "kind": "lineTo",
++                "to": {
++                  "x": 1.0,
++                  "y": 0.5
++                }
++              }
++            ],
++            "stroke": {
++              "r": 56,
++              "g": 189,
++              "b": 248,
++              "a": 255
++            },
++            "strokeWidth": 0.2
++          }
++        ]
++      }
++    }
++  ],
++  "rules": [
++    {
++      "id": "rule-bottom-empty-empty",
++      "tileAId": "empty",
++      "tileBId": "empty",
++      "direction": "BOTTOM",
++      "allowed": true
++    },
++    {
++      "id": "rule-right-empty-empty",
++      "tileAId": "empty",
++      "tileBId": "empty",
++      "direction": "RIGHT",
++      "allowed": true
++    },
++    {
++      "id": "rule-right-straight-straight",
++      "tileAId": "straight",
++      "tileBId": "straight",
++      "direction": "RIGHT",
++      "allowed": true
++    }
++  ],
++  "pinned": [
++    {
++      "x": 0,
++      "y": 0,
++      "tileId": "empty"
++    },
++    {
++      "x": 1,
++      "y": 0,
++      "tileId": "straight"
++    }
++  ],
++  "masked": [
++    {
++      "x": 2,
++      "y": 1
++    }
++  ],
++  "restricted": [
++    {
++      "x": 0,
++      "y": 1,
++      "tileIds": [
++        "empty"
++      ]
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🔺️diff/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🔺️diff/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🔺️diff/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🔺️diff/🔣️.json	2026-12-22 23:38:40
+@@ -0,0 +1,150 @@
++{
++  "schema": null,
++  "seed": 8,
++  "solver": null,
++  "width": 2,
++  "height": null,
++  "cellWidth": null,
++  "cellHeight": null,
++  "periodicX": null,
++  "periodicY": null,
++  "tiles": {
++    "removed": [
++      {
++        "id": "empty",
++        "index": 0
++      },
++      {
++        "id": "straight",
++        "index": 1
++      }
++    ],
++    "inserted": [
++      {
++        "index": 0,
++        "row": {
++          "id": "empty",
++          "label": "Empty",
++          "weight": 2.0,
++          "media": {
++            "kind": "vector",
++            "paths": []
++          }
++        }
++      },
++      {
++        "index": 1,
++        "row": {
++          "id": "straight",
++          "label": "Straight",
++          "weight": 1.0,
++          "media": {
++            "kind": "vector",
++            "paths": [
++              {
++                "segments": [
++                  {
++                    "kind": "moveTo",
++                    "to": {
++                      "x": 0.0,
++                      "y": 0.5
++                    }
++                  },
++                  {
++                    "kind": "lineTo",
++                    "to": {
++                      "x": 1.0,
++                      "y": 0.5
++                    }
++                  }
++                ],
++                "stroke": {
++                  "r": 56,
++                  "g": 189,
++                  "b": 248,
++                  "a": 255
++                },
++                "strokeWidth": 0.2
++              }
++            ]
++          }
++        }
++      }
++    ],
++    "moved": [],
++    "modified": []
++  },
++  "rules": {
++    "removed": [
++      {
++        "id": "rule-bottom-empty-empty",
++        "index": 0
++      },
++      {
++        "id": "rule-right-empty-empty",
++        "index": 1
++      },
++      {
++        "id": "rule-right-straight-straight",
++        "index": 2
++      }
++    ],
++    "inserted": [],
++    "moved": [],
++    "modified": []
++  },
++  "pinned": {
++    "removed": [
++      {
++        "id": "0,0",
++        "index": 0
++      },
++      {
++        "id": "1,0",
++        "index": 1
++      }
++    ],
++    "inserted": [
++      {
++        "index": 0,
++        "row": {
++          "x": 0,
++          "y": 0,
++          "tileId": "empty"
++        }
++      }
++    ],
++    "moved": [],
++    "modified": []
++  },
++  "masked": {
++    "removed": [
++      {
++        "id": "2,1",
++        "index": 0
++      }
++    ],
++    "inserted": [
++      {
++        "index": 0,
++        "row": {
++          "x": 1,
++          "y": 1
++        }
++      }
++    ],
++    "moved": [],
++    "modified": []
++  },
++  "restricted": {
++    "removed": [
++      {
++        "id": "0,1",
++        "index": 0
++      }
++    ],
++    "inserted": [],
++    "moved": [],
++    "modified": []
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🦠️mutation/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🦠️mutation/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🦠️mutation/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🦠️mutation/🔣️.json	2026-12-22 23:38:40
+@@ -0,0 +1,81 @@
++{
++  "ReplaceContent": {
++    "content": {
++      "seed": 8,
++      "solver": {
++        "heuristic": "weighted-entropy",
++        "restart": {
++          "kind": "never"
++        },
++        "maxAttempts": 1
++      },
++      "width": 2,
++      "height": 2,
++      "cellWidth": 4.0,
++      "cellHeight": 4.0,
++      "periodicX": false,
++      "periodicY": false,
++      "tiles": [
++        {
++          "id": "empty",
++          "label": "Empty",
++          "weight": 2.0,
++          "media": {
++            "kind": "vector",
++            "paths": []
++          }
++        },
++        {
++          "id": "straight",
++          "label": "Straight",
++          "weight": 1.0,
++          "media": {
++            "kind": "vector",
++            "paths": [
++              {
++                "segments": [
++                  {
++                    "kind": "moveTo",
++                    "to": {
++                      "x": 0.0,
++                      "y": 0.5
++                    }
++                  },
++                  {
++                    "kind": "lineTo",
++                    "to": {
++                      "x": 1.0,
++                      "y": 0.5
++                    }
++                  }
++                ],
++                "stroke": {
++                  "r": 56,
++                  "g": 189,
++                  "b": 248,
++                  "a": 255
++                },
++                "strokeWidth": 0.2
++              }
++            ]
++          }
++        }
++      ],
++      "rules": [],
++      "pinned": [
++        {
++          "x": 0,
++          "y": 0,
++          "tileId": "empty"
++        }
++      ],
++      "masked": [
++        {
++          "x": 1,
++          "y": 1
++        }
++      ],
++      "restricted": []
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 23:38:40
+@@ -138,6 +138,12 @@
+                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::assign_cells::inverse;
+                         }
+                         #[path = "."]
++                        pub mod replace_content {
++                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::*;
++                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::diff;
++                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::inverse;
++                        }
++                        #[path = "."]
+                         pub mod pin_cell {
+                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::pin_cell::*;
+                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::pin_cell::diff;
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/🦀️.rs	2026-12-22 23:38:40
+@@ -84,6 +84,15 @@
+                             pub mod tests_assigns_a_pin_a_restriction_and_a_release;
+                         }
+                         #[path = "."]
++                        pub mod replace_content {
++                            #[cfg(test)]
++                            #[path = "../../🧬️mutations/🔁️replace-content/🧪️tests/🔁️loads-another-document/🦀️.rs"]
++                            pub mod tests_loads_another_document;
++                            #[cfg(test)]
++                            #[path = "../../🧬️mutations/🔁️replace-content/🧪️tests/⛔️refuses-a-repeated-tile/🦀️.rs"]
++                            pub mod tests_refuses_a_repeated_tile;
++                        }
++                        #[path = "."]
+                         pub mod pin_cell {
+                             #[cfg(test)]
+                             #[path = "../../🧬️mutations/📌️pin-cell/🧪️tests/📌️fixes/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json	2026-12-22 23:38:40
+@@ -561,11 +561,11 @@
+             "role": "value",
+             "label": {
+               "en": "Max Backtracks",
+-              "de": "Maximale Rückschritte"
++              "de": "Maximale Rücksprünge"
+             },
+             "description": {
+               "en": "Backtrack budget of the solve; empty means unlimited.",
+-              "de": "Rückschritt-Budget der Lösung; leer bedeutet unbegrenzt."
++              "de": "Rücksprungbudget der Lösung; leer bedeutet unbegrenzt."
+             },
+             "group": "solver",
+             "order": 30,
+@@ -597,7 +597,7 @@
+                 },
+                 "description": {
+                   "en": "Restart schedule once an attempt spends its backtrack budget.",
+-                  "de": "Neustart-Plan, sobald ein Versuch sein Rückschritt-Budget aufbraucht."
++                  "de": "Neustart-Plan, sobald ein Versuch sein Rücksprungbudget aufbraucht."
+                 },
+                 "group": "solver",
+                 "order": 40
+@@ -615,7 +615,7 @@
+                 },
+                 "description": {
+                   "en": "Backtrack budget of the first restart attempt (at least 1).",
+-                  "de": "Rückschritt-Budget des ersten Neustart-Versuchs (mindestens 1)."
++                  "de": "Rücksprungbudget des ersten Neustart-Versuchs (mindestens 1)."
+                 },
+                 "group": "solver",
+                 "order": 50,
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs	2026-12-22 23:38:40
+@@ -215,7 +215,8 @@
+ }
+ 
+ /// 📌️ A cell the author has pre-assigned — a hard pin the solve must respect.
+-#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
++#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
++#[canonical_json(owner = semio_framework_pack_json)]
+ #[value(rename_all = "camelCase")]
+ pub struct WfcPinnedCell2d {
+     pub x: u32,
+@@ -224,7 +225,8 @@
+ }
+ 
+ /// 🧺️ A cell the author narrowed to a set of candidate tiles (ascending, duplicate free); a pinned cell carries none.
+-#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
++#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
++#[canonical_json(owner = semio_framework_pack_json)]
+ #[value(rename_all = "camelCase")]
+ pub struct WfcRestrictedCell2d {
+     pub x: u32,
+@@ -246,7 +248,8 @@
+ }
+ 
+ /// 🕳️ A cell that is not part of the problem at all (a hole in the grid).
+-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
++#[canonical_json(owner = semio_framework_pack_json)]
+ #[value(rename_all = "camelCase")]
+ pub struct WfcCell2d {
+     pub x: u32,
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱️create-tile/📦️packages/🦀️rust/🪞️mirror/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱️create-tile/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱️create-tile/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱️create-tile/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 23:38:40
+@@ -104,6 +104,16 @@
+                             pub mod inverse;
+                         }
+                         #[path = "."]
++                        pub mod replace_content {
++                            #[path = "../../../../🔁️replace-content/🦀️.rs"]
++                            mod component;
++                            pub use component::*;
++                            #[path = "../../../../🔁️replace-content/🔺️diff/🦀️.rs"]
++                            pub mod diff;
++                            #[path = "../../../../🔁️replace-content/↩️inverse/🦀️.rs"]
++                            pub mod inverse;
++                        }
++                        #[path = "."]
+                         pub mod pin_cell {
+                             #[path = "../../../../📌️pin-cell/🦀️.rs"]
+                             mod component;
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱️create-tile/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱️create-tile/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱️create-tile/🧬️schema/🔣️.json	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱️create-tile/🧬️schema/🔣️.json	2026-12-22 23:38:40
+@@ -29,7 +29,7 @@
+             },
+             "description": {
+               "en": "Unique id of the record.",
+-              "de": "Eindeutige ID des Eintrags."
++              "de": "Eindeutige Id des Eintrags."
+             },
+             "group": "identity",
+             "order": 10
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️change-solver/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️change-solver/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️change-solver/🧬️schema/🔣️.json	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️change-solver/🧬️schema/🔣️.json	2026-12-22 23:38:40
+@@ -56,11 +56,11 @@
+         "role": "value",
+         "label": {
+           "en": "Max Backtracks",
+-          "de": "Maximale Rückschritte"
++          "de": "Maximale Rücksprünge"
+         },
+         "description": {
+           "en": "Backtrack budget of the solve; empty means unlimited.",
+-          "de": "Rückschritt-Budget der Lösung; leer bedeutet unbegrenzt."
++          "de": "Rücksprungbudget der Lösung; leer bedeutet unbegrenzt."
+         },
+         "group": "solver",
+         "order": 30,
+@@ -92,7 +92,7 @@
+             },
+             "description": {
+               "en": "Restart schedule once an attempt spends its backtrack budget.",
+-              "de": "Neustart-Plan, sobald ein Versuch sein Rückschritt-Budget aufbraucht."
++              "de": "Neustart-Plan, sobald ein Versuch sein Rücksprungbudget aufbraucht."
+             },
+             "group": "solver",
+             "order": 40,
+@@ -128,7 +128,7 @@
+             },
+             "description": {
+               "en": "Backtrack budget of the first restart attempt (at least 1).",
+-              "de": "Rückschritt-Budget des ersten Neustart-Versuchs (mindestens 1)."
++              "de": "Rücksprungbudget des ersten Neustart-Versuchs (mindestens 1)."
+             },
+             "group": "solver",
+             "order": 50,
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs	2026-12-22 23:38:40
+@@ -36,7 +36,7 @@
+             UnpinCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
+             MaskCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
+             UnmaskCell(operation) => Some(Segment::Cell(operation.x, operation.y)),
+-            ChangeSeed(_) | ChangeSolver(_) | AssignCells(_) | ResizeGrid(_) | ChangeCellSize(_) | ChangePeriodicity(_) => None,
++            ChangeSeed(_) | ChangeSolver(_) | AssignCells(_) | ResizeGrid(_) | ChangeCellSize(_) | ReplaceContent(_) | ChangePeriodicity(_) => None,
+         }
+     }
+ 
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/↩️inverse/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/↩️inverse/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/↩️inverse/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/↩️inverse/🦀️.rs	2026-12-22 23:38:40
+@@ -0,0 +1,11 @@
++//! ↩️ Inverse for `ReplaceContent` — the same mutation carrying what the document held before.
++
++use crate::schema::snapshot::Grid2dSnapshot;
++use crate::standards::v1::subsets::any::schema::mutations::replace_content::{replace_content, Grid2dContent};
++
++pub fn inverse<Op>(payload: &super::ReplaceContent, base: &Grid2dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
++where
++    Op: From<crate::standards::v1::subsets::any::schema::mutations::replace_content::ReplaceContent>,
++{
++    Ok((!payload.content.is_held_by(base)).then(|| replace_content(Grid2dContent::of(base))).into_iter().collect())
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🔣️.json	2026-12-22 23:38:40
+@@ -0,0 +1,23 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content",
++  "semanticKind": "replace-content",
++  "displayName": "Replace Content",
++  "emoji": "🔁️",
++  "aggregateVariant": "ReplaceContent",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": null,
++  "binaryTag": 19,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "detect",
++  "outcomeClasses": [
++    "applied",
++    "no-op",
++    "rejected"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "json-schema"
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🔺️diff/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🔺️diff/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🔺️diff/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🔺️diff/🦀️.rs	2026-12-22 23:38:40
+@@ -0,0 +1,98 @@
++//! 🔺️ Diff builder for `ReplaceContent` — every held row removed, every carried row inserted. Content that breaks an
++//! invariant of the document is refused whole.
++
++use crate::diff::{Grid2dDiff, Grid2dTilesDelta, Grid2dTilesInsertion, Grid2dTilesRemoval, Grid2dRulesDelta, Grid2dRulesInsertion, Grid2dRulesRemoval, Grid2dPinnedDelta, Grid2dPinnedInsertion, Grid2dPinnedRemoval, Grid2dMaskedDelta, Grid2dMaskedInsertion, Grid2dMaskedRemoval, Grid2dRestrictedDelta, Grid2dRestrictedInsertion, Grid2dRestrictedRemoval};
++use crate::schema::snapshot::{Grid2dSnapshot, WFC_GRID2D_MAX_EXTENT};
++use std::collections::HashSet;
++
++/// 🔂️ Whether no key of a list repeats.
++fn unique<K: std::hash::Hash + Eq>(keys: impl Iterator<Item = K>) -> bool {
++    let mut seen = HashSet::new();
++    keys.into_iter().all(|key| seen.insert(key))
++}
++
++/// 🚧️ The first invariant `content` breaks.
++fn broken(content: &super::Grid2dContent) -> Option<&'static str> {
++    if let Some(refusal) = content.solver.refusal() {
++        return Some(refusal);
++    }
++    let extent = 1..=WFC_GRID2D_MAX_EXTENT;
++    if !(extent.contains(&content.width) && extent.contains(&content.height)) {
++        return Some("The grid extent is out of range.");
++    }
++    if ![content.cell_width, content.cell_height].iter().all(|size| size.is_finite() && *size > 0.0) {
++        return Some("Every cell size must be finite and positive.");
++    }
++    if !(unique(content.tiles.iter().map(|tile| tile.id.as_str())) && unique(content.rules.iter().map(|rule| rule.id.as_str())) && unique(content.pinned.iter().map(|cell| (cell.x, cell.y))) && unique(content.masked.iter().map(|cell| (cell.x, cell.y))) && unique(content.restricted.iter().map(|cell| (cell.x, cell.y)))) {
++        return Some("Ids and cells may not repeat within a list.");
++    }
++    let tiles: HashSet<&str> = content.tiles.iter().map(|tile| tile.id.as_str()).collect();
++    if content.tiles.iter().any(|tile| tile.id.is_empty() || !(tile.weight.is_finite() && tile.weight > 0.0)) {
++        return Some("Every tile must carry an id and a finite positive weight.");
++    }
++    if content.rules.iter().any(|rule| rule.id.is_empty() || !tiles.contains(rule.tile_a_id.as_str()) || !tiles.contains(rule.tile_b_id.as_str())) {
++        return Some("A rule names a tile the content does not have.");
++    }
++    if !unique(content.rules.iter().map(|rule| (rule.tile_a_id.as_str(), rule.tile_b_id.as_str(), rule.direction))) {
++        return Some("Two rules constrain the same pair and direction.");
++    }
++    let inside = |x: u32, y: u32| x < content.width && y < content.height;
++    let masked: HashSet<(u32, u32)> = content.masked.iter().map(|cell| (cell.x, cell.y)).collect();
++    let pinned: HashSet<(u32, u32)> = content.pinned.iter().map(|cell| (cell.x, cell.y)).collect();
++    if content.masked.iter().any(|cell| !inside(cell.x, cell.y)) {
++        return Some("A masked cell lies outside the grid.");
++    }
++    if content.pinned.iter().any(|cell| !inside(cell.x, cell.y) || masked.contains(&(cell.x, cell.y)) || !tiles.contains(cell.tile_id.as_str())) {
++        return Some("A pinned cell must be an unmasked cell of the grid holding a known tile.");
++    }
++    if content.restricted.iter().any(|cell| !inside(cell.x, cell.y) || pinned.contains(&(cell.x, cell.y)) || cell.tile_ids.is_empty() || !cell.tile_ids.windows(2).all(|pair| pair[0] < pair[1]) || cell.tile_ids.iter().any(|id| !tiles.contains(id.as_str()))) {
++        return Some("A restricted cell must be an unpinned cell of the grid listing known tiles sorted and unique.");
++    }
++    None
++}
++
++pub fn diff(payload: &super::ReplaceContent, base: &Grid2dSnapshot) -> protocol::MutationOutcome<Grid2dDiff> {
++    let content = &payload.content;
++    if let Some(reason) = broken(content) {
++        return protocol::MutationOutcome::error("mutation.invariant", reason.to_string(), Vec::<String>::new());
++    }
++    if content.is_held_by(base) {
++        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The document already holds this content.".to_string());
++    }
++    protocol::MutationOutcome::new(Grid2dDiff {
++        seed: (content.seed != base.seed).then_some(content.seed),
++        solver: (content.solver != base.solver).then_some(content.solver),
++        width: (content.width != base.width).then_some(content.width),
++        height: (content.height != base.height).then_some(content.height),
++        cell_width: (content.cell_width != base.cell_width).then_some(content.cell_width),
++        cell_height: (content.cell_height != base.cell_height).then_some(content.cell_height),
++        periodic_x: (content.periodic_x != base.periodic_x).then_some(content.periodic_x),
++        periodic_y: (content.periodic_y != base.periodic_y).then_some(content.periodic_y),
++        tiles: Grid2dTilesDelta {
++            removed: base.tiles.iter().enumerate().map(|(index, row)| Grid2dTilesRemoval { id: row.id.clone(), index }).collect(),
++            inserted: content.tiles.iter().cloned().enumerate().map(|(index, row)| Grid2dTilesInsertion { index, row }).collect(),
++            ..Default::default()
++        },
++        rules: Grid2dRulesDelta {
++            removed: base.rules.iter().enumerate().map(|(index, row)| Grid2dRulesRemoval { id: row.id.clone(), index }).collect(),
++            inserted: content.rules.iter().cloned().enumerate().map(|(index, row)| Grid2dRulesInsertion { index, row }).collect(),
++            ..Default::default()
++        },
++        pinned: Grid2dPinnedDelta {
++            removed: base.pinned.iter().enumerate().map(|(index, row)| Grid2dPinnedRemoval { id: format!("{},{}", row.x, row.y), index }).collect(),
++            inserted: content.pinned.iter().cloned().enumerate().map(|(index, row)| Grid2dPinnedInsertion { index, row }).collect(),
++            ..Default::default()
++        },
++        masked: Grid2dMaskedDelta {
++            removed: base.masked.iter().enumerate().map(|(index, row)| Grid2dMaskedRemoval { id: format!("{},{}", row.x, row.y), index }).collect(),
++            inserted: content.masked.iter().cloned().enumerate().map(|(index, row)| Grid2dMaskedInsertion { index, row }).collect(),
++            ..Default::default()
++        },
++        restricted: Grid2dRestrictedDelta {
++            removed: base.restricted.iter().enumerate().map(|(index, row)| Grid2dRestrictedRemoval { id: format!("{},{}", row.x, row.y), index }).collect(),
++            inserted: content.restricted.iter().cloned().enumerate().map(|(index, row)| Grid2dRestrictedInsertion { index, row }).collect(),
++            ..Default::default()
++        },
++        ..Default::default()
++    })
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🦀️.rs	2026-12-22 23:38:40
+@@ -0,0 +1,84 @@
++//! 🔁️ `grid2d` mutation — `ReplaceContent`: replaces everything the document holds in one row, so loading an example is one
++//! undo step whatever the size of the document it replaces. It is its own exact undo.
++
++use crate::diff::Grid2dDiff;
++use crate::schema::snapshot::{Grid2dSnapshot, WfcAdjacencyRule2d, WfcCell2d, WfcPinnedCell2d, WfcRestrictedCell2d, WfcSolver2d, WfcTile2d};
++use protocol::{MutationKind, SemanticDescriptor};
++use semio_framework_value_derive::{FromValue, ToValue};
++
++//#region 🔖️ReplaceContent
++/// 📦️ Everything a document holds besides its schema, in the document's own list order.
++#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++pub struct Grid2dContent {
++    pub seed: u64,
++    pub solver: WfcSolver2d,
++    pub width: u32,
++    pub height: u32,
++    pub cell_width: f64,
++    pub cell_height: f64,
++    pub periodic_x: bool,
++    pub periodic_y: bool,
++    pub tiles: Vec<WfcTile2d>,
++    pub rules: Vec<WfcAdjacencyRule2d>,
++    pub pinned: Vec<WfcPinnedCell2d>,
++    pub masked: Vec<WfcCell2d>,
++    pub restricted: Vec<WfcRestrictedCell2d>,
++}
++
++impl Grid2dContent {
++    /// 📸️ The content `document` holds.
++    pub fn of(document: &Grid2dSnapshot) -> Self {
++        Self { seed: document.seed, solver: document.solver, width: document.width, height: document.height, cell_width: document.cell_width, cell_height: document.cell_height, periodic_x: document.periodic_x, periodic_y: document.periodic_y, tiles: document.tiles.clone(), rules: document.rules.clone(), pinned: document.pinned.clone(), masked: document.masked.clone(), restricted: document.restricted.clone() }
++    }
++
++    /// ⚖️ Whether `document` already holds exactly this content.
++    pub fn is_held_by(&self, document: &Grid2dSnapshot) -> bool {
++        self.seed == document.seed && self.solver == document.solver && self.width == document.width && self.height == document.height && self.cell_width == document.cell_width && self.cell_height == document.cell_height && self.periodic_x == document.periodic_x && self.periodic_y == document.periodic_y && self.tiles == document.tiles && self.rules == document.rules && self.pinned == document.pinned && self.masked == document.masked && self.restricted == document.restricted
++    }
++}
++
++/// 🧱️ The replaced content travels whole, so the forward operation must fit one sync message.
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++#[mutation_leaf(contract = ::protocol)]
++pub struct ReplaceContent {
++    pub content: Grid2dContent,
++}
++
++/// 🏗️ Builder — wraps the payload in its dispatch variant.
++pub fn replace_content<Op>(content: Grid2dContent) -> Op
++where
++    Op: From<crate::standards::v1::subsets::any::schema::mutations::replace_content::ReplaceContent>,
++{
++    Op::from(ReplaceContent { content })
++}
++
++impl<Op> MutationKind<Grid2dSnapshot, Op> for ReplaceContent
++where
++    Op: protocol::Mutation<Grid2dSnapshot, Diff = Grid2dDiff> + From<ReplaceContent>,
++{
++    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "replace", entity: "content", kind: "replace-content", record: "ReplaceContent" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        semio_ui_locale::LocalizedLabel::native("Replace document content", "Dokumentinhalt ersetzen")
++    }
++    fn target(&self) -> Vec<String> {
++        Vec::new()
++    }
++}
++
++impl<Op> protocol::ColdMutationKind<Grid2dSnapshot, Op> for ReplaceContent
++where
++    Op: protocol::ColdMutation<Grid2dSnapshot, ReferenceDiff = Grid2dDiff> + From<ReplaceContent>,
++{
++    fn diff(&self, base: &Grid2dSnapshot) -> protocol::MutationOutcome<Grid2dDiff> {
++        super::diff::diff(self, base)
++    }
++    fn inverse(&self, base: &Grid2dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++        super::inverse::inverse(self, base)
++    }
++}
++//#endregion 🔖️ReplaceContent
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🧪️tests/⛔️refuses-a-repeated-tile/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🧪️tests/⛔️refuses-a-repeated-tile/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🧪️tests/⛔️refuses-a-repeated-tile/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🧪️tests/⛔️refuses-a-repeated-tile/🦀️.rs	2026-12-22 23:38:40
+@@ -0,0 +1,29 @@
++//! 🧪️ `replace-content` fixture — `⛔️refuses-a-repeated-tile`.
++//!
++//! Source of truth is the committed JSON quintet beside this file; this module only replays it.
++
++use crate::mutations::Grid2dMutation;
++use crate::schema::snapshot::Grid2dSnapshot;
++use protocol::{ColdMutation, OpBinary};
++use semio_framework_test_fixtures::fixture_text;
++
++static BEFORE: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/📸️snapshot/⬅️before/🔣️.json"));
++static AFTER: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/📸️snapshot/➡️after/🔣️.json"));
++static MUTATION: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/⛔️refuses-a-repeated-tile/🦠️mutation/🔣️.json"));
++
++fn snapshot(text: &str) -> Grid2dSnapshot {
++    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("snapshot decodes")
++}
++
++fn mutation() -> Grid2dMutation {
++    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
++}
++
++/// ⛔️ Content that repeats a tile is refused and changes nothing.
++#[test]
++fn is_refused_and_changes_nothing() {
++    let before = snapshot(*BEFORE);
++    let outcome = <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::diff(&mutation(), &before);
++    assert!(outcome.messages.iter().any(|message| message.code.as_str() == "mutation.invariant"), "{:?}", outcome.messages);
++    assert_eq!(vcs::apply_mutation(&before, &mutation()).map(|(state, _)| state).unwrap_or_else(|_| before.clone()), snapshot(*AFTER));
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🧪️tests/🔁️loads-another-document/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🧪️tests/🔁️loads-another-document/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🧪️tests/🔁️loads-another-document/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🧪️tests/🔁️loads-another-document/🦀️.rs	2026-12-22 23:38:40
+@@ -0,0 +1,33 @@
++//! 🧪️ `replace-content` fixture — `🔁️loads-another-document`.
++//!
++//! Source of truth is the committed JSON quintet beside this file; this module only replays it.
++
++use crate::mutations::Grid2dMutation;
++use crate::schema::snapshot::Grid2dSnapshot;
++use protocol::{ColdMutation, OpBinary};
++use semio_framework_test_fixtures::fixture_text;
++
++static BEFORE: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/📸️snapshot/⬅️before/🔣️.json"));
++static AFTER: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/📸️snapshot/➡️after/🔣️.json"));
++static MUTATION: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../🧪️tests/🧫️fixtures/🧬️mutations/🔁️replace-content/🔁️loads-another-document/🦠️mutation/🔣️.json"));
++
++fn snapshot(text: &str) -> Grid2dSnapshot {
++    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("snapshot decodes")
++}
++
++fn mutation() -> Grid2dMutation {
++    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
++}
++
++/// ▶️ One operation carries `before` to `after`, its single inverse carries it back, and the binary op round-trips.
++#[test]
++fn applies_and_inverts_exactly() {
++    let before = snapshot(*BEFORE);
++    let after = vcs::apply_mutation(&before, &mutation()).expect("applies").0;
++    assert_eq!(after, snapshot(*AFTER));
++    let inverse = <Grid2dMutation as ColdMutation<Grid2dSnapshot>>::inverse(&mutation(), &before).expect("inverts");
++    assert_eq!(inverse.len(), 1);
++    assert_eq!(vcs::apply_mutation(&after, &inverse[0]).expect("undoes").0, before);
++    let bytes = mutation().encode_op().expect("encodes");
++    assert_eq!(Grid2dMutation::decode_op(&bytes).expect("decodes"), mutation());
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-content/🧬️schema/🔣️.json	2026-12-22 23:38:40
+@@ -0,0 +1,1708 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/replace-content/schema.json",
++  "title": "ReplaceContent",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "content"
++  ],
++  "properties": {
++    "content": {
++      "title": "Grid2dContent",
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "seed",
++        "solver",
++        "width",
++        "height",
++        "cellWidth",
++        "cellHeight",
++        "periodicX",
++        "periodicY",
++        "tiles",
++        "rules",
++        "pinned",
++        "masked",
++        "restricted"
++      ],
++      "properties": {
++        "seed": {
++          "type": "integer",
++          "minimum": 0,
++          "x-semio-ui": {
++            "widget": "stepper",
++            "role": "value",
++            "label": {
++              "en": "Seed",
++              "de": "Startwert"
++            },
++            "description": {
++              "en": "Seed of the random choices the solver makes.",
++              "de": "Startwert der Zufallsentscheidungen des Lösers."
++            },
++            "step": 1,
++            "precision": 0,
++            "group": "solver",
++            "order": 10
++          }
++        },
++        "solver": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "heuristic",
++            "restart",
++            "maxAttempts"
++          ],
++          "properties": {
++            "heuristic": {
++              "type": "string",
++              "enum": [
++                "weighted-entropy",
++                "mrv",
++                "scanline"
++              ],
++              "description": "Which unresolved cell the solver collapses next.",
++              "x-semio-ui": {
++                "widget": "select",
++                "role": "value",
++                "label": {
++                  "en": "Heuristic",
++                  "de": "Heuristik"
++                },
++                "description": {
++                  "en": "Which unresolved cell the solver collapses next.",
++                  "de": "Welche offene Zelle der Löser als Nächstes festlegt."
++                },
++                "group": "solver",
++                "order": 20,
++                "options": {
++                  "weighted-entropy": {
++                    "en": "Weighted entropy",
++                    "de": "Gewichtete Entropie"
++                  },
++                  "mrv": {
++                    "en": "Fewest candidates first",
++                    "de": "Wenigste Kandidaten zuerst"
++                  },
++                  "scanline": {
++                    "en": "Row by row",
++                    "de": "Zeile für Zeile"
++                  }
++                }
++              }
++            },
++            "maxBacktracks": {
++              "type": "integer",
++              "minimum": 0,
++              "description": "Backtrack budget per solve; absent means unlimited.",
++              "x-semio-ui": {
++                "widget": "stepper",
++                "role": "value",
++                "label": {
++                  "en": "Max Backtracks",
++                  "de": "Maximale Rücksprünge"
++                },
++                "description": {
++                  "en": "Backtrack budget of the solve; empty means unlimited.",
++                  "de": "Rücksprungbudget der Lösung; leer bedeutet unbegrenzt."
++                },
++                "group": "solver",
++                "order": 30,
++                "step": 1,
++                "precision": 0
++              }
++            },
++            "restart": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "kind"
++              ],
++              "properties": {
++                "kind": {
++                  "type": "string",
++                  "enum": [
++                    "never",
++                    "fixed",
++                    "geometric",
++                    "luby"
++                  ],
++                  "x-semio-ui": {
++                    "widget": "select",
++                    "role": "value",
++                    "label": {
++                      "en": "Restart",
++                      "de": "Neustart"
++                    },
++                    "description": {
++                      "en": "Restart schedule once an attempt spends its backtrack budget.",
++                      "de": "Neustart-Plan, sobald ein Versuch sein Rücksprungbudget aufbraucht."
++                    },
++                    "group": "solver",
++                    "order": 40,
++                    "options": {
++                      "never": {
++                        "en": "Never",
++                        "de": "Nie"
++                      },
++                      "fixed": {
++                        "en": "Fixed",
++                        "de": "Fest"
++                      },
++                      "geometric": {
++                        "en": "Geometric",
++                        "de": "Geometrisch"
++                      },
++                      "luby": {
++                        "en": "Luby",
++                        "de": "Luby"
++                      }
++                    }
++                  }
++                },
++                "base": {
++                  "type": "integer",
++                  "minimum": 1,
++                  "x-semio-ui": {
++                    "widget": "stepper",
++                    "role": "value",
++                    "label": {
++                      "en": "Restart Base",
++                      "de": "Neustart-Basis"
++                    },
++                    "description": {
++                      "en": "Backtrack budget of the first restart attempt (at least 1).",
++                      "de": "Rücksprungbudget des ersten Neustart-Versuchs (mindestens 1)."
++                    },
++                    "group": "solver",
++                    "order": 50,
++                    "step": 1,
++                    "precision": 0
++                  }
++                },
++                "factor": {
++                  "type": "number",
++                  "exclusiveMinimum": 1,
++                  "x-semio-ui": {
++                    "widget": "stepper",
++                    "role": "value",
++                    "label": {
++                      "en": "Restart Factor",
++                      "de": "Neustart-Faktor"
++                    },
++                    "description": {
++                      "en": "Growth factor of the geometric schedule (greater than 1).",
++                      "de": "Wachstumsfaktor des geometrischen Plans (größer als 1)."
++                    },
++                    "group": "solver",
++                    "order": 60,
++                    "step": 0.5,
++                    "precision": 2
++                  }
++                }
++              },
++              "allOf": [
++                {
++                  "if": {
++                    "properties": {
++                      "kind": {
++                        "const": "never"
++                      }
++                    },
++                    "required": [
++                      "kind"
++                    ]
++                  },
++                  "then": {
++                    "not": {
++                      "anyOf": [
++                        {
++                          "required": [
++                            "base"
++                          ]
++                        },
++                        {
++                          "required": [
++                            "factor"
++                          ]
++                        }
++                      ]
++                    }
++                  }
++                },
++                {
++                  "if": {
++                    "properties": {
++                      "kind": {
++                        "enum": [
++                          "fixed",
++                          "luby"
++                        ],
++                        "x-semio-ui": {
++                          "options": {
++                            "fixed": {
++                              "en": "Fixed",
++                              "de": "Fest"
++                            },
++                            "luby": {
++                              "en": "Luby",
++                              "de": "Luby"
++                            }
++                          }
++                        }
++                      }
++                    },
++                    "required": [
++                      "kind"
++                    ]
++                  },
++                  "then": {
++                    "required": [
++                      "base"
++                    ],
++                    "not": {
++                      "required": [
++                        "factor"
++                      ]
++                    }
++                  }
++                },
++                {
++                  "if": {
++                    "properties": {
++                      "kind": {
++                        "const": "geometric"
++                      }
++                    },
++                    "required": [
++                      "kind"
++                    ]
++                  },
++                  "then": {
++                    "required": [
++                      "base",
++                      "factor"
++                    ]
++                  }
++                }
++              ]
++            },
++            "maxAttempts": {
++              "type": "integer",
++              "minimum": 1,
++              "maximum": 4294967295,
++              "x-semio-ui": {
++                "widget": "stepper",
++                "role": "value",
++                "label": {
++                  "en": "Max Attempts",
++                  "de": "Maximale Versuche"
++                },
++                "description": {
++                  "en": "How many attempts the solve may make (at least 1).",
++                  "de": "Wie viele Versuche die Lösung machen darf (mindestens 1)."
++                },
++                "group": "solver",
++                "order": 70,
++                "step": 1,
++                "precision": 0
++              }
++            }
++          }
++        },
++        "width": {
++          "type": "integer",
++          "minimum": 1,
++          "x-semio-ui": {
++            "widget": "stepper",
++            "role": "value",
++            "label": {
++              "en": "Width in cells",
++              "de": "Breite in Zellen"
++            },
++            "step": 1,
++            "precision": 0,
++            "group": "grid",
++            "order": 10
++          },
++          "maximum": 128
++        },
++        "height": {
++          "type": "integer",
++          "minimum": 1,
++          "x-semio-ui": {
++            "widget": "stepper",
++            "role": "value",
++            "label": {
++              "en": "Height in cells",
++              "de": "Höhe in Zellen"
++            },
++            "step": 1,
++            "precision": 0,
++            "group": "grid",
++            "order": 20
++          },
++          "maximum": 128
++        },
++        "cellWidth": {
++          "type": "number",
++          "x-semio-ui": {
++            "widget": "stepper",
++            "role": "value",
++            "label": {
++              "en": "Cell width",
++              "de": "Zellbreite"
++            },
++            "step": 1,
++            "precision": 2,
++            "group": "grid",
++            "order": 10
++          }
++        },
++        "cellHeight": {
++          "type": "number",
++          "x-semio-ui": {
++            "widget": "stepper",
++            "role": "value",
++            "label": {
++              "en": "Cell height",
++              "de": "Zellhöhe"
++            },
++            "step": 1,
++            "precision": 2,
++            "group": "grid",
++            "order": 20
++          }
++        },
++        "periodicX": {
++          "type": "boolean",
++          "x-semio-ui": {
++            "widget": "toggle",
++            "role": "value",
++            "label": {
++              "en": "Periodic in X",
++              "de": "Periodisch in X"
++            },
++            "description": {
++              "en": "Neighbourhoods wrap around the grid edge in X.",
++              "de": "Nachbarschaften laufen in X über den Rasterrand um."
++            },
++            "group": "grid",
++            "order": 10
++          }
++        },
++        "periodicY": {
++          "type": "boolean",
++          "x-semio-ui": {
++            "widget": "toggle",
++            "role": "value",
++            "label": {
++              "en": "Periodic in Y",
++              "de": "Periodisch in Y"
++            },
++            "description": {
++              "en": "Neighbourhoods wrap around the grid edge in Y.",
++              "de": "Nachbarschaften laufen in Y über den Rasterrand um."
++            },
++            "group": "grid",
++            "order": 20
++          }
++        },
++        "tiles": {
++          "type": "array",
++          "items": {
++            "title": "WfcTile2d",
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "id",
++              "weight",
++              "media"
++            ],
++            "properties": {
++              "id": {
++                "type": "string",
++                "x-semio-ui": {
++                  "widget": "text",
++                  "role": "value",
++                  "label": {
++                    "en": "ID",
++                    "de": "ID"
++                  },
++                  "description": {
++                    "en": "Unique id of the record.",
++                    "de": "Eindeutige Id des Eintrags."
++                  },
++                  "group": "identity",
++                  "order": 10
++                }
++              },
++              "label": {
++                "type": "string",
++                "x-semio-ui": {
++                  "widget": "text",
++                  "role": "value",
++                  "label": {
++                    "en": "Label",
++                    "de": "Bezeichnung"
++                  },
++                  "group": "value",
++                  "order": 20
++                }
++              },
++              "weight": {
++                "type": "number",
++                "x-semio-ui": {
++                  "widget": "stepper",
++                  "role": "value",
++                  "label": {
++                    "en": "Weight",
++                    "de": "Gewicht"
++                  },
++                  "description": {
++                    "en": "Relative frequency of the tile in a solution.",
++                    "de": "Relative Häufigkeit der Kachel in einer Lösung."
++                  },
++                  "step": 0.1,
++                  "precision": 2,
++                  "group": "solver",
++                  "order": 30
++                }
++              },
++              "symmetry": {
++                "type": "string",
++                "enum": [
++                  "none",
++                  "x",
++                  "i",
++                  "diagonal",
++                  "t",
++                  "l",
++                  "f"
++                ],
++                "x-semio-ui": {
++                  "widget": "select",
++                  "role": "value",
++                  "label": {
++                    "en": "Symmetry",
++                    "de": "Symmetrie"
++                  },
++                  "description": {
++                    "en": "Symmetry class of the tile; rules are derived for the rotations and mirrors it allows.",
++                    "de": "Symmetrieklasse der Kachel; Regeln werden für die damit erlaubten Drehungen und Spiegelungen abgeleitet."
++                  },
++                  "group": "solver",
++                  "order": 35,
++                  "options": {
++                    "none": {
++                      "en": "None",
++                      "de": "Keine"
++                    },
++                    "x": {
++                      "en": "X",
++                      "de": "X"
++                    },
++                    "i": {
++                      "en": "I",
++                      "de": "I"
++                    },
++                    "diagonal": {
++                      "en": "Diagonal",
++                      "de": "Diagonale"
++                    },
++                    "t": {
++                      "en": "T",
++                      "de": "T"
++                    },
++                    "l": {
++                      "en": "L",
++                      "de": "L"
++                    },
++                    "f": {
++                      "en": "F",
++                      "de": "F"
++                    }
++                  }
++                }
++              },
++              "media": {
++                "title": "WfcTileMedia2d",
++                "type": "object",
++                "required": [
++                  "kind"
++                ],
++                "properties": {
++                  "kind": {
++                    "enum": [
++                      "bitmap",
++                      "vector",
++                      "image"
++                    ],
++                    "x-semio-ui": {
++                      "widget": "segmented",
++                      "role": "value",
++                      "label": {
++                        "en": "Media kind",
++                        "de": "Medienart"
++                      },
++                      "options": {
++                        "bitmap": {
++                          "en": "Bitmap",
++                          "de": "Bitmap"
++                        },
++                        "vector": {
++                          "en": "Vector",
++                          "de": "Vektor"
++                        },
++                        "image": {
++                          "en": "Image",
++                          "de": "Bild"
++                        }
++                      },
++                      "group": "kind",
++                      "order": 10
++                    }
++                  },
++                  "width": {
++                    "type": "integer",
++                    "minimum": 0,
++                    "x-semio-ui": {
++                      "widget": "stepper",
++                      "role": "value",
++                      "label": {
++                        "en": "Width",
++                        "de": "Breite"
++                      },
++                      "unit": "px",
++                      "step": 1,
++                      "precision": 0,
++                      "group": "source",
++                      "order": 20
++                    }
++                  },
++                  "height": {
++                    "type": "integer",
++                    "minimum": 0,
++                    "x-semio-ui": {
++                      "widget": "stepper",
++                      "role": "value",
++                      "label": {
++                        "en": "Height",
++                        "de": "Höhe"
++                      },
++                      "unit": "px",
++                      "step": 1,
++                      "precision": 0,
++                      "group": "source",
++                      "order": 30
++                    }
++                  },
++                  "palette": {
++                    "type": "array",
++                    "items": {
++                      "title": "WfcColor",
++                      "type": "object",
++                      "additionalProperties": false,
++                      "required": [
++                        "r",
++                        "g",
++                        "b",
++                        "a"
++                      ],
++                      "properties": {
++                        "r": {
++                          "type": "integer",
++                          "minimum": 0,
++                          "maximum": 255,
++                          "x-semio-ui": {
++                            "widget": "slider",
++                            "role": "value",
++                            "label": {
++                              "en": "Red",
++                              "de": "Rot"
++                            },
++                            "step": 1,
++                            "precision": 0,
++                            "group": "color",
++                            "order": 10
++                          }
++                        },
++                        "g": {
++                          "type": "integer",
++                          "minimum": 0,
++                          "maximum": 255,
++                          "x-semio-ui": {
++                            "widget": "slider",
++                            "role": "value",
++                            "label": {
++                              "en": "Green",
++                              "de": "Grün"
++                            },
++                            "step": 1,
++                            "precision": 0,
++                            "group": "color",
++                            "order": 20
++                          }
++                        },
++                        "b": {
++                          "type": "integer",
++                          "minimum": 0,
++                          "maximum": 255,
++                          "x-semio-ui": {
++                            "widget": "slider",
++                            "role": "value",
++                            "label": {
++                              "en": "Blue",
++                              "de": "Blau"
++                            },
++                            "step": 1,
++                            "precision": 0,
++                            "group": "color",
++                            "order": 30
++                          }
++                        },
++                        "a": {
++                          "type": "integer",
++                          "minimum": 0,
++                          "maximum": 255,
++                          "x-semio-ui": {
++                            "widget": "slider",
++                            "role": "value",
++                            "label": {
++                              "en": "Alpha",
++                              "de": "Alpha"
++                            },
++                            "step": 1,
++                            "precision": 0,
++                            "group": "color",
++                            "order": 40
++                          }
++                        }
++                      }
++                    },
++                    "x-semio-ui": {
++                      "role": "value",
++                      "label": {
++                        "en": "Palette",
++                        "de": "Palette"
++                      },
++                      "group": "record",
++                      "order": 40
++                    }
++                  },
++                  "pixels": {
++                    "type": "string",
++                    "format": "base64",
++                    "x-semio-ui": {
++                      "widget": "hidden",
++                      "role": "value",
++                      "label": {
++                        "en": "Pixels",
++                        "de": "Pixel"
++                      },
++                      "description": {
++                        "en": "Base64-encoded palette indices.",
++                        "de": "Base64-codierte Palettenindizes."
++                      },
++                      "group": "source",
++                      "order": 50
++                    }
++                  },
++                  "paths": {
++                    "type": "array",
++                    "items": {
++                      "title": "WfcVectorPath",
++                      "type": "object",
++                      "additionalProperties": false,
++                      "required": [
++                        "segments",
++                        "strokeWidth"
++                      ],
++                      "properties": {
++                        "segments": {
++                          "type": "array",
++                          "items": {
++                            "title": "WfcPathSegment",
++                            "type": "object",
++                            "required": [
++                              "kind"
++                            ],
++                            "properties": {
++                              "kind": {
++                                "enum": [
++                                  "moveTo",
++                                  "lineTo",
++                                  "quadTo",
++                                  "cubicTo",
++                                  "close"
++                                ],
++                                "x-semio-ui": {
++                                  "widget": "select",
++                                  "role": "value",
++                                  "label": {
++                                    "en": "Segment",
++                                    "de": "Segment"
++                                  },
++                                  "options": {
++                                    "moveTo": {
++                                      "en": "Move to",
++                                      "de": "Bewegen zu"
++                                    },
++                                    "lineTo": {
++                                      "en": "Line to",
++                                      "de": "Linie zu"
++                                    },
++                                    "quadTo": {
++                                      "en": "Quadratic curve to",
++                                      "de": "Quadratische Kurve zu"
++                                    },
++                                    "cubicTo": {
++                                      "en": "Cubic curve to",
++                                      "de": "Kubische Kurve zu"
++                                    },
++                                    "close": {
++                                      "en": "Close",
++                                      "de": "Schließen"
++                                    }
++                                  },
++                                  "group": "kind",
++                                  "order": 10
++                                }
++                              },
++                              "to": {
++                                "title": "WfcPoint2",
++                                "type": "object",
++                                "additionalProperties": false,
++                                "required": [
++                                  "x",
++                                  "y"
++                                ],
++                                "properties": {
++                                  "x": {
++                                    "type": "number",
++                                    "x-semio-ui": {
++                                      "widget": "stepper",
++                                      "role": "value",
++                                      "label": {
++                                        "en": "X",
++                                        "de": "X"
++                                      },
++                                      "step": 1,
++                                      "precision": 2,
++                                      "group": "position",
++                                      "order": 10
++                                    }
++                                  },
++                                  "y": {
++                                    "type": "number",
++                                    "x-semio-ui": {
++                                      "widget": "stepper",
++                                      "role": "value",
++                                      "label": {
++                                        "en": "Y",
++                                        "de": "Y"
++                                      },
++                                      "step": 1,
++                                      "precision": 2,
++                                      "group": "position",
++                                      "order": 20
++                                    }
++                                  }
++                                },
++                                "x-semio-ui": {
++                                  "role": "value",
++                                  "label": {
++                                    "en": "End point",
++                                    "de": "Endpunkt"
++                                  },
++                                  "group": "record",
++                                  "order": 20
++                                }
++                              },
++                              "ctrl": {
++                                "title": "WfcPoint2",
++                                "type": "object",
++                                "additionalProperties": false,
++                                "required": [
++                                  "x",
++                                  "y"
++                                ],
++                                "properties": {
++                                  "x": {
++                                    "type": "number",
++                                    "x-semio-ui": {
++                                      "widget": "stepper",
++                                      "role": "value",
++                                      "label": {
++                                        "en": "X",
++                                        "de": "X"
++                                      },
++                                      "step": 1,
++                                      "precision": 2,
++                                      "group": "position",
++                                      "order": 10
++                                    }
++                                  },
++                                  "y": {
++                                    "type": "number",
++                                    "x-semio-ui": {
++                                      "widget": "stepper",
++                                      "role": "value",
++                                      "label": {
++                                        "en": "Y",
++                                        "de": "Y"
++                                      },
++                                      "step": 1,
++                                      "precision": 2,
++                                      "group": "position",
++                                      "order": 20
++                                    }
++                                  }
++                                },
++                                "x-semio-ui": {
++                                  "role": "value",
++                                  "label": {
++                                    "en": "Control point",
++                                    "de": "Kontrollpunkt"
++                                  },
++                                  "group": "record",
++                                  "order": 30
++                                }
++                              },
++                              "ctrl1": {
++                                "title": "WfcPoint2",
++                                "type": "object",
++                                "additionalProperties": false,
++                                "required": [
++                                  "x",
++                                  "y"
++                                ],
++                                "properties": {
++                                  "x": {
++                                    "type": "number",
++                                    "x-semio-ui": {
++                                      "widget": "stepper",
++                                      "role": "value",
++                                      "label": {
++                                        "en": "X",
++                                        "de": "X"
++                                      },
++                                      "step": 1,
++                                      "precision": 2,
++                                      "group": "position",
++                                      "order": 10
++                                    }
++                                  },
++                                  "y": {
++                                    "type": "number",
++                                    "x-semio-ui": {
++                                      "widget": "stepper",
++                                      "role": "value",
++                                      "label": {
++                                        "en": "Y",
++                                        "de": "Y"
++                                      },
++                                      "step": 1,
++                                      "precision": 2,
++                                      "group": "position",
++                                      "order": 20
++                                    }
++                                  }
++                                },
++                                "x-semio-ui": {
++                                  "role": "value",
++                                  "label": {
++                                    "en": "First control point",
++                                    "de": "Erster Kontrollpunkt"
++                                  },
++                                  "group": "record",
++                                  "order": 40
++                                }
++                              },
++                              "ctrl2": {
++                                "title": "WfcPoint2",
++                                "type": "object",
++                                "additionalProperties": false,
++                                "required": [
++                                  "x",
++                                  "y"
++                                ],
++                                "properties": {
++                                  "x": {
++                                    "type": "number",
++                                    "x-semio-ui": {
++                                      "widget": "stepper",
++                                      "role": "value",
++                                      "label": {
++                                        "en": "X",
++                                        "de": "X"
++                                      },
++                                      "step": 1,
++                                      "precision": 2,
++                                      "group": "position",
++                                      "order": 10
++                                    }
++                                  },
++                                  "y": {
++                                    "type": "number",
++                                    "x-semio-ui": {
++                                      "widget": "stepper",
++                                      "role": "value",
++                                      "label": {
++                                        "en": "Y",
++                                        "de": "Y"
++                                      },
++                                      "step": 1,
++                                      "precision": 2,
++                                      "group": "position",
++                                      "order": 20
++                                    }
++                                  }
++                                },
++                                "x-semio-ui": {
++                                  "role": "value",
++                                  "label": {
++                                    "en": "Second control point",
++                                    "de": "Zweiter Kontrollpunkt"
++                                  },
++                                  "group": "record",
++                                  "order": 50
++                                }
++                              }
++                            },
++                            "additionalProperties": false,
++                            "oneOf": [
++                              {
++                                "properties": {
++                                  "kind": {
++                                    "enum": [
++                                      "moveTo"
++                                    ]
++                                  },
++                                  "to": {}
++                                },
++                                "required": [
++                                  "kind",
++                                  "to"
++                                ],
++                                "additionalProperties": false
++                              },
++                              {
++                                "properties": {
++                                  "kind": {
++                                    "enum": [
++                                      "lineTo"
++                                    ]
++                                  },
++                                  "to": {}
++                                },
++                                "required": [
++                                  "kind",
++                                  "to"
++                                ],
++                                "additionalProperties": false
++                              },
++                              {
++                                "properties": {
++                                  "kind": {
++                                    "enum": [
++                                      "quadTo"
++                                    ]
++                                  },
++                                  "ctrl": {},
++                                  "to": {}
++                                },
++                                "required": [
++                                  "kind",
++                                  "ctrl",
++                                  "to"
++                                ],
++                                "additionalProperties": false
++                              },
++                              {
++                                "properties": {
++                                  "kind": {
++                                    "enum": [
++                                      "cubicTo"
++                                    ]
++                                  },
++                                  "ctrl1": {},
++                                  "ctrl2": {},
++                                  "to": {}
++                                },
++                                "required": [
++                                  "kind",
++                                  "ctrl1",
++                                  "ctrl2",
++                                  "to"
++                                ],
++                                "additionalProperties": false
++                              },
++                              {
++                                "properties": {
++                                  "kind": {
++                                    "enum": [
++                                      "close"
++                                    ]
++                                  }
++                                },
++                                "required": [
++                                  "kind"
++                                ],
++                                "additionalProperties": false
++                              }
++                            ]
++                          },
++                          "x-semio-ui": {
++                            "role": "value",
++                            "label": {
++                              "en": "Segments",
++                              "de": "Segmente"
++                            },
++                            "group": "record",
++                            "order": 10
++                          }
++                        },
++                        "fill": {
++                          "title": "WfcColor",
++                          "type": "object",
++                          "additionalProperties": false,
++                          "required": [
++                            "r",
++                            "g",
++                            "b",
++                            "a"
++                          ],
++                          "properties": {
++                            "r": {
++                              "type": "integer",
++                              "minimum": 0,
++                              "maximum": 255,
++                              "x-semio-ui": {
++                                "widget": "slider",
++                                "role": "value",
++                                "label": {
++                                  "en": "Red",
++                                  "de": "Rot"
++                                },
++                                "step": 1,
++                                "precision": 0,
++                                "group": "color",
++                                "order": 10
++                              }
++                            },
++                            "g": {
++                              "type": "integer",
++                              "minimum": 0,
++                              "maximum": 255,
++                              "x-semio-ui": {
++                                "widget": "slider",
++                                "role": "value",
++                                "label": {
++                                  "en": "Green",
++                                  "de": "Grün"
++                                },
++                                "step": 1,
++                                "precision": 0,
++                                "group": "color",
++                                "order": 20
++                              }
++                            },
++                            "b": {
++                              "type": "integer",
++                              "minimum": 0,
++                              "maximum": 255,
++                              "x-semio-ui": {
++                                "widget": "slider",
++                                "role": "value",
++                                "label": {
++                                  "en": "Blue",
++                                  "de": "Blau"
++                                },
++                                "step": 1,
++                                "precision": 0,
++                                "group": "color",
++                                "order": 30
++                              }
++                            },
++                            "a": {
++                              "type": "integer",
++                              "minimum": 0,
++                              "maximum": 255,
++                              "x-semio-ui": {
++                                "widget": "slider",
++                                "role": "value",
++                                "label": {
++                                  "en": "Alpha",
++                                  "de": "Alpha"
++                                },
++                                "step": 1,
++                                "precision": 0,
++                                "group": "color",
++                                "order": 40
++                              }
++                            }
++                          },
++                          "x-semio-ui": {
++                            "role": "value",
++                            "label": {
++                              "en": "Fill color",
++                              "de": "Füllfarbe"
++                            },
++                            "group": "record",
++                            "order": 20
++                          }
++                        },
++                        "stroke": {
++                          "title": "WfcColor",
++                          "type": "object",
++                          "additionalProperties": false,
++                          "required": [
++                            "r",
++                            "g",
++                            "b",
++                            "a"
++                          ],
++                          "properties": {
++                            "r": {
++                              "type": "integer",
++                              "minimum": 0,
++                              "maximum": 255,
++                              "x-semio-ui": {
++                                "widget": "slider",
++                                "role": "value",
++                                "label": {
++                                  "en": "Red",
++                                  "de": "Rot"
++                                },
++                                "step": 1,
++                                "precision": 0,
++                                "group": "color",
++                                "order": 10
++                              }
++                            },
++                            "g": {
++                              "type": "integer",
++                              "minimum": 0,
++                              "maximum": 255,
++                              "x-semio-ui": {
++                                "widget": "slider",
++                                "role": "value",
++                                "label": {
++                                  "en": "Green",
++                                  "de": "Grün"
++                                },
++                                "step": 1,
++                                "precision": 0,
++                                "group": "color",
++                                "order": 20
++                              }
++                            },
++                            "b": {
++                              "type": "integer",
++                              "minimum": 0,
++                              "maximum": 255,
++                              "x-semio-ui": {
++                                "widget": "slider",
++                                "role": "value",
++                                "label": {
++                                  "en": "Blue",
++                                  "de": "Blau"
++                                },
++                                "step": 1,
++                                "precision": 0,
++                                "group": "color",
++                                "order": 30
++                              }
++                            },
++                            "a": {
++                              "type": "integer",
++                              "minimum": 0,
++                              "maximum": 255,
++                              "x-semio-ui": {
++                                "widget": "slider",
++                                "role": "value",
++                                "label": {
++                                  "en": "Alpha",
++                                  "de": "Alpha"
++                                },
++                                "step": 1,
++                                "precision": 0,
++                                "group": "color",
++                                "order": 40
++                              }
++                            }
++                          },
++                          "x-semio-ui": {
++                            "role": "value",
++                            "label": {
++                              "en": "Stroke color",
++                              "de": "Konturfarbe"
++                            },
++                            "group": "record",
++                            "order": 30
++                          }
++                        },
++                        "strokeWidth": {
++                          "type": "number",
++                          "x-semio-ui": {
++                            "widget": "stepper",
++                            "role": "value",
++                            "label": {
++                              "en": "Stroke width",
++                              "de": "Konturbreite"
++                            },
++                            "step": 0.5,
++                            "precision": 2,
++                            "group": "appearance",
++                            "order": 40
++                          }
++                        }
++                      }
++                    },
++                    "x-semio-ui": {
++                      "role": "value",
++                      "label": {
++                        "en": "Paths",
++                        "de": "Pfade"
++                      },
++                      "group": "record",
++                      "order": 60
++                    }
++                  },
++                  "child": {
++                    "$ref": "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/child/schema.json",
++                    "x-semio-ui": {
++                      "widget": "hidden",
++                      "role": "value",
++                      "label": {
++                        "en": "Child artifact",
++                        "de": "Kindartefakt"
++                      },
++                      "description": {
++                        "en": "Handle of the child artifact an image tile renders.",
++                        "de": "Verweis auf das Kindartefakt, das eine Bildkachel darstellt."
++                      }
++                    }
++                  }
++                },
++                "x-semio-ui": {
++                  "role": "value",
++                  "label": {
++                    "en": "Tile media",
++                    "de": "Kachelmedien"
++                  },
++                  "group": "record",
++                  "order": 40
++                },
++                "additionalProperties": false,
++                "oneOf": [
++                  {
++                    "properties": {
++                      "kind": {
++                        "enum": [
++                          "bitmap"
++                        ]
++                      },
++                      "width": {},
++                      "height": {},
++                      "palette": {},
++                      "pixels": {}
++                    },
++                    "required": [
++                      "kind",
++                      "width",
++                      "height",
++                      "palette",
++                      "pixels"
++                    ],
++                    "additionalProperties": false
++                  },
++                  {
++                    "properties": {
++                      "kind": {
++                        "enum": [
++                          "vector"
++                        ]
++                      },
++                      "paths": {}
++                    },
++                    "required": [
++                      "kind",
++                      "paths"
++                    ],
++                    "additionalProperties": false
++                  },
++                  {
++                    "properties": {
++                      "kind": {
++                        "enum": [
++                          "image"
++                        ]
++                      },
++                      "child": {}
++                    },
++                    "required": [
++                      "kind",
++                      "child"
++                    ],
++                    "additionalProperties": false
++                  }
++                ]
++              }
++            }
++          },
++          "x-semio-ui": {
++            "role": "value",
++            "label": {
++              "en": "Tiles",
++              "de": "Kacheln"
++            },
++            "group": "record",
++            "order": 100
++          }
++        },
++        "rules": {
++          "type": "array",
++          "items": {
++            "title": "WfcAdjacencyRule2d",
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "id",
++              "tileAId",
++              "tileBId",
++              "direction",
++              "allowed"
++            ],
++            "properties": {
++              "id": {
++                "type": "string",
++                "x-semio-ui": {
++                  "widget": "text",
++                  "role": "value",
++                  "label": {
++                    "en": "ID",
++                    "de": "ID"
++                  },
++                  "description": {
++                    "en": "Unique id of the record.",
++                    "de": "Eindeutige Id des Eintrags."
++                  },
++                  "group": "identity",
++                  "order": 10
++                }
++              },
++              "tileAId": {
++                "type": "string",
++                "x-semio-ui": {
++                  "widget": "reference",
++                  "role": "target",
++                  "label": {
++                    "en": "Tile A",
++                    "de": "Kachel A"
++                  },
++                  "ref": {
++                    "kind": "tile"
++                  },
++                  "group": "target",
++                  "order": 20
++                }
++              },
++              "tileBId": {
++                "type": "string",
++                "x-semio-ui": {
++                  "widget": "reference",
++                  "role": "target",
++                  "label": {
++                    "en": "Tile B",
++                    "de": "Kachel B"
++                  },
++                  "ref": {
++                    "kind": "tile"
++                  },
++                  "group": "target",
++                  "order": 30
++                }
++              },
++              "direction": {
++                "enum": [
++                  "LEFT",
++                  "RIGHT",
++                  "TOP",
++                  "BOTTOM"
++                ],
++                "x-semio-ui": {
++                  "widget": "select",
++                  "role": "value",
++                  "label": {
++                    "en": "Direction",
++                    "de": "Richtung"
++                  },
++                  "options": {
++                    "LEFT": {
++                      "en": "Left",
++                      "de": "Links"
++                    },
++                    "RIGHT": {
++                      "en": "Right",
++                      "de": "Rechts"
++                    },
++                    "TOP": {
++                      "en": "Top",
++                      "de": "Oben"
++                    },
++                    "BOTTOM": {
++                      "en": "Bottom",
++                      "de": "Unten"
++                    }
++                  },
++                  "group": "rule",
++                  "order": 40
++                }
++              },
++              "allowed": {
++                "type": "boolean",
++                "x-semio-ui": {
++                  "widget": "toggle",
++                  "role": "value",
++                  "label": {
++                    "en": "Allowed",
++                    "de": "Erlaubt"
++                  },
++                  "description": {
++                    "en": "Whether the pair may be neighbours; off forbids it.",
++                    "de": "Ob das Paar benachbart sein darf; aus verbietet es."
++                  },
++                  "group": "rule",
++                  "order": 50
++                }
++              }
++            }
++          },
++          "x-semio-ui": {
++            "role": "value",
++            "label": {
++              "en": "Rules",
++              "de": "Regeln"
++            },
++            "group": "record",
++            "order": 110
++          }
++        },
++        "pinned": {
++          "type": "array",
++          "items": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "x",
++              "y",
++              "tileId"
++            ],
++            "properties": {
++              "x": {
++                "type": "integer",
++                "minimum": 0,
++                "x-semio-ui": {
++                  "widget": "stepper",
++                  "role": "value",
++                  "label": {
++                    "en": "Column",
++                    "de": "Spalte"
++                  },
++                  "step": 1,
++                  "precision": 0,
++                  "group": "cell",
++                  "order": 10
++                }
++              },
++              "y": {
++                "type": "integer",
++                "minimum": 0,
++                "x-semio-ui": {
++                  "widget": "stepper",
++                  "role": "value",
++                  "label": {
++                    "en": "Row",
++                    "de": "Zeile"
++                  },
++                  "step": 1,
++                  "precision": 0,
++                  "group": "cell",
++                  "order": 20
++                }
++              },
++              "tileId": {
++                "type": "string",
++                "x-semio-ui": {
++                  "widget": "reference",
++                  "role": "target",
++                  "label": {
++                    "en": "Tile",
++                    "de": "Kachel"
++                  },
++                  "ref": {
++                    "kind": "tile"
++                  },
++                  "group": "target",
++                  "order": 30
++                }
++              }
++            }
++          },
++          "x-semio-ui": {
++            "role": "value",
++            "label": {
++              "en": "Pinned cells",
++              "de": "Angeheftete Zellen"
++            },
++            "group": "record",
++            "order": 120
++          }
++        },
++        "masked": {
++          "type": "array",
++          "items": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "x",
++              "y"
++            ],
++            "properties": {
++              "x": {
++                "type": "integer",
++                "minimum": 0,
++                "x-semio-ui": {
++                  "widget": "stepper",
++                  "role": "value",
++                  "label": {
++                    "en": "Column",
++                    "de": "Spalte"
++                  },
++                  "step": 1,
++                  "precision": 0,
++                  "group": "cell",
++                  "order": 10
++                }
++              },
++              "y": {
++                "type": "integer",
++                "minimum": 0,
++                "x-semio-ui": {
++                  "widget": "stepper",
++                  "role": "value",
++                  "label": {
++                    "en": "Row",
++                    "de": "Zeile"
++                  },
++                  "step": 1,
++                  "precision": 0,
++                  "group": "cell",
++                  "order": 20
++                }
++              }
++            }
++          },
++          "x-semio-ui": {
++            "role": "value",
++            "label": {
++              "en": "Masked cells",
++              "de": "Ausgeblendete Zellen"
++            },
++            "group": "record",
++            "order": 130
++          }
++        },
++        "restricted": {
++          "type": "array",
++          "items": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "x",
++              "y",
++              "tileIds"
++            ],
++            "properties": {
++              "x": {
++                "type": "integer",
++                "minimum": 0,
++                "x-semio-ui": {
++                  "widget": "stepper",
++                  "role": "value",
++                  "label": {
++                    "en": "Column",
++                    "de": "Spalte"
++                  },
++                  "step": 1,
++                  "precision": 0,
++                  "group": "cell",
++                  "order": 10
++                }
++              },
++              "y": {
++                "type": "integer",
++                "minimum": 0,
++                "x-semio-ui": {
++                  "widget": "stepper",
++                  "role": "value",
++                  "label": {
++                    "en": "Row",
++                    "de": "Zeile"
++                  },
++                  "step": 1,
++                  "precision": 0,
++                  "group": "cell",
++                  "order": 20
++                }
++              },
++              "tileIds": {
++                "type": "array",
++                "items": {
++                  "type": "string"
++                },
++                "x-semio-ui": {
++                  "widget": "reference",
++                  "role": "target",
++                  "label": {
++                    "en": "Allowed tiles",
++                    "de": "Erlaubte Kacheln"
++                  },
++                  "ref": {
++                    "kind": "tile"
++                  },
++                  "group": "target",
++                  "order": 40
++                },
++                "minItems": 1
++              }
++            }
++          },
++          "x-semio-ui": {
++            "role": "value",
++            "label": {
++              "en": "Restricted cells",
++              "de": "Eingeschränkte Zellen"
++            },
++            "group": "record",
++            "order": 140
++          }
++        }
++      },
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Content",
++          "de": "Inhalt"
++        },
++        "group": "record",
++        "order": 10
++      }
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	2026-12-22 23:38:40
+@@ -59,6 +59,9 @@
+   allowed: [String!]
+ }
+ 
++type Grid2dContent { seed: Float! solver: WfcSolver2d! width: Int! height: Int! cellWidth: Float! cellHeight: Float! periodicX: Boolean! periodicY: Boolean! tiles: [WfcTile2d!]! rules: [WfcAdjacencyRule2d!]! pinned: [WfcPinnedCell2d!]! masked: [WfcCell2d!]! restricted: [WfcRestrictedCell2d!]! }
++type ReplaceContent { content: Grid2dContent! }
++
+ type AssignCells {
+   cells: [WfcCellAssignment2d!]!
+ }
+@@ -117,3 +120,4 @@
+   | ChangeSolver
+   | ChangeTileSymmetry
+   | AssignCells
++  | ReplaceContent
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	2026-12-22 23:38:40
+@@ -210,7 +210,9 @@
+     {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": ["ChangeSolver"],
++      "required": [
++        "ChangeSolver"
++      ],
+       "properties": {
+         "ChangeSolver": {
+           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/change-solver/schema.json"
+@@ -220,10 +222,24 @@
+     {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": ["ChangeTileSymmetry"],
++      "required": [
++        "ChangeTileSymmetry"
++      ],
+       "properties": {
+         "ChangeTileSymmetry": {
+           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/change-tile-symmetry/schema.json"
++        }
++      }
++    },
++    {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "ReplaceContent"
++      ],
++      "properties": {
++        "ReplaceContent": {
++          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid2d/1/any/mutation/replace-content/schema.json"
+         }
+       }
+     }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚦️create-rule/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚦️create-rule/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚦️create-rule/🧬️schema/🔣️.json	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚦️create-rule/🧬️schema/🔣️.json	2026-12-22 23:38:40
+@@ -31,7 +31,7 @@
+             },
+             "description": {
+               "en": "Unique id of the record.",
+-              "de": "Eindeutige ID des Eintrags."
++              "de": "Eindeutige Id des Eintrags."
+             },
+             "group": "identity",
+             "order": 10
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	2026-12-22 23:38:40
+@@ -61,6 +61,9 @@
+   repeated string allowed = 4;
+ }
+ 
++message Grid2dContent { uint64 seed = 1; WfcSolver2d solver = 2; uint32 width = 3; uint32 height = 4; double cell_width = 5; double cell_height = 6; bool periodic_x = 7; bool periodic_y = 8; repeated WfcTile2d tiles = 9; repeated WfcAdjacencyRule2d rules = 10; repeated WfcPinnedCell2d pinned = 11; repeated WfcCell2d masked = 12; repeated WfcRestrictedCell2d restricted = 13; }
++message ReplaceContent { Grid2dContent content = 1; }
++
+ message AssignCells {
+   repeated WfcCellAssignment2d cells = 1;
+ }
+@@ -120,5 +123,6 @@
+     ChangeSolver change_solver = 17;
+     ChangeTileSymmetry change_tile_symmetry = 18;
+     AssignCells assign_cells = 19;
++    ReplaceContent replace_content = 20;
+   }
+ }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts	2026-12-22 23:38:40
+@@ -4,7 +4,7 @@
+  * with no enum-level tag attribute, so it serializes EXTERNALLY TAGGED:
+  * `{ "<PascalCaseVariantName>": { ...payload fields } }`. Every leaf struct declares
+  * `#[value(rename_all = "camelCase")]`, so payload keys are camelCase. */
+-import type { WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileMedia2d, WfcTileSymmetry2d, WfcSolver2d } from "../📸️snapshot/🟦️.ts";
++import type { WfcAdjacencyRule2d, WfcDirection2d, WfcTile2d, WfcTileMedia2d, WfcTileSymmetry2d, WfcSolver2d, WfcPinnedCell2d, WfcCell2d, WfcRestrictedCell2d } from "../📸️snapshot/🟦️.ts";
+ 
+ export interface ChangeSolver extends WfcSolver2d {}
+ 
+@@ -71,6 +71,8 @@
+   allowed?: string[];
+ }
+ 
++export interface Grid2dContent { seed: bigint; solver: WfcSolver2d; width: number; height: number; cellWidth: Binary64; cellHeight: Binary64; periodicX: boolean; periodicY: boolean; tiles: WfcTile2d[]; rules: WfcAdjacencyRule2d[]; pinned: WfcPinnedCell2d[]; masked: WfcCell2d[]; restricted: WfcRestrictedCell2d[]; }
++export interface ReplaceContent { content: Grid2dContent; }
+ export interface AssignCells {
+   cells: WfcCellAssignment2d[];
+ }
+@@ -120,7 +122,8 @@
+   | { UnmaskCell: UnmaskCell }
+   | { ChangeTileLabel: ChangeTileLabel }
+   | { ChangeRule: ChangeRule }
+-  | { AssignCells: AssignCells };
++  | { AssignCells: AssignCells }
++  | { ReplaceContent: ReplaceContent };
+ 
+ /** 🏷️ The kebab-case spelling of every variant, in declaration order. */
+ export const GRID2D_MUTATION_KINDS = [
+@@ -143,4 +146,5 @@
+   "change-tile-label",
+   "change-rule",
+   "assign-cells",
++  "replace-content",
+ ] as const;
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-22 23:38:40
+@@ -16,7 +16,7 @@
+ //#region 🔖️Mutations
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+-#[mutations(snapshot = Grid2dSnapshot, diff = Grid2dDiff, schema = "wfcgrid2d", reference = Grid2dSnapshot, reference_diff = Grid2dDiff)]
++#[mutations(snapshot = Grid2dSnapshot, diff = Grid2dDiff, schema = "wfcgrid2d", reference = Grid2dSnapshot, reference_diff = Grid2dDiff, sync_bounded(ReplaceContent))]
+ pub enum Grid2dMutation {
+     ChangeSeed(crate::standards::v1::subsets::any::schema::mutations::change_seed::ChangeSeed),
+     ResizeGrid(crate::standards::v1::subsets::any::schema::mutations::resize_grid::ResizeGrid),
+@@ -37,6 +37,7 @@
+     ChangeRule(crate::standards::v1::subsets::any::schema::mutations::change_rule::ChangeRule),
+     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
+     AssignCells(crate::standards::v1::subsets::any::schema::mutations::assign_cells::AssignCells),
++    ReplaceContent(crate::standards::v1::subsets::any::schema::mutations::replace_content::ReplaceContent),
+ }
+ 
+ //#region 🏷️Kinds
+@@ -63,6 +64,7 @@
+     "change-rule",
+     "change-solver",
+     "assign-cells",
++    "replace-content",
+ ];
+ //#endregion 🏷️Kinds
+ //#endregion 🔖️Mutations
+@@ -123,6 +125,11 @@
+ /// 🏗️ Builder of the `assign_cells` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+ pub fn assign_cells(cells: Vec<crate::schema::snapshot::WfcCellAssignment2d>) -> Grid2dMutation {
+     crate::standards::v1::subsets::any::schema::mutations::assign_cells::assign_cells::<Grid2dMutation>(cells)
++}
++
++/// 🏗️ Builder of the `replace_content` leaf for this aggregate; the leaf builder stays generic over its aggregate.
++pub fn replace_content(content: crate::standards::v1::subsets::any::schema::mutations::replace_content::Grid2dContent) -> Grid2dMutation {
++    crate::standards::v1::subsets::any::schema::mutations::replace_content::replace_content::<Grid2dMutation>(content)
+ }
+ 
+ /// 🏗️ Builder of the `change_cell_size` leaf for this aggregate; the leaf builder stays generic over its aggregate.
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:38:40
+@@ -107,6 +107,7 @@
+         change_rule("r-a-c".into(), WfcDirection2d::Bottom, false),
+         change_solver(WfcSolver2d::default()),
+         assign_cells(vec![pin(1, 0, "a"), allow(1, 1, &["c", "a"])]),
++        crate::mutations::replace_content(crate::standards::v1::subsets::any::schema::mutations::replace_content::Grid2dContent::of(&scene)),
+     ];
+     assert_eq!(every.len(), KINDS.len());
+     for (mutation, kind) in every.iter().zip(KINDS) {
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🦀️.rs	2026-12-22 23:34:54
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🦀️.rs	2026-12-22 23:38:40
+@@ -149,6 +149,12 @@
+                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::assign_cells::inverse;
+                         }
+                         #[path = "."]
++                        pub mod replace_content {
++                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::*;
++                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::diff;
++                            pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::replace_content::inverse;
++                        }
++                        #[path = "."]
+                         pub mod pin_cell {
+                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::pin_cell::*;
+                             pub use semio_s_artifact_wfc_grid2d_create_tile::standards::v1::subsets::any::schema::mutations::pin_cell::diff;

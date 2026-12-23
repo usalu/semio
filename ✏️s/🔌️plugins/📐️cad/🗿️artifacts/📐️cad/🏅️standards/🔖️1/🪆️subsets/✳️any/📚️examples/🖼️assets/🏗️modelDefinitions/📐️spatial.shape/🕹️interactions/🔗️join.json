@@ -2,18 +2,26 @@
   "schema": "spatial.interaction",
   "id": "edit.join",
   "version": "1.0.0",
-  "label": {
-    "native": { "en": "Join", "de": "Verbinden" },
-    "reuse": { "en": "Join", "de": "Verbinden" }
-  },
-  "interaction": {
-    "spatialGroundPick": false,
-    "pickDisabledStates": ["idle", "committed"],
-    "groundPointerMoveStates": [],
-    "heightDragStates": [],
-    "verticalRodStates": [],
-    "heightConfirmState": null
-  },
+  "label": {"native": {"en": "Join", "de": "Verbinden"}, "reuse": {"en": "Join", "de": "Verbinden"}},
+  "key": "6",
+  "produces": {"typology": "spatial.shape.edit.join"},
+  "definitions": [
+    {
+      "name": "selectedCount",
+      "value": {
+        "kind": "if",
+        "condition": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+        "then": {"kind": "call", "function": "count", "args": [{"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}]},
+        "else": {"kind": "const", "value": 0}
+      }
+    }
+  ],
+  "guards": [
+    {
+      "name": "enough",
+      "expr": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "selectedCount"}, "right": {"kind": "const", "value": 2}}
+    }
+  ],
   "machine": {
     "initial": "idle",
     "states": [
@@ -26,58 +34,22 @@
               {
                 "target": "select_object_for_join",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Start", "de": "Start" },
-                  "reuse": { "en": "Start", "de": "Start" }
-                },
+                "label": {"native": {"en": "Start", "de": "Start"}, "reuse": {"en": "Start", "de": "Start"}},
                 "effects": [
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "cursor"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": [0, 0, 0]
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+                    "value": {"kind": "const", "value": [0, 0, 0]}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "points"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "points"}]},
+                    "value": {"kind": "const", "value": {}}
                   },
                   {
                     "mutation": "assign",
-                    "target": {
-                      "root": "context",
-                      "segments": [
-                        {
-                          "kind": "field",
-                          "name": "targets"
-                        }
-                      ]
-                    },
-                    "value": {
-                      "kind": "const",
-                      "value": []
-                    }
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
                   }
                 ]
               }
@@ -91,8 +63,8 @@
           "accept": ["edge", "wire", "face"],
           "multiple": true,
           "prompt": {
-            "native": { "en": "Select object for join", "de": "Objekt zum Verbinden auswählen" },
-            "reuse": { "en": "Select object for join", "de": "Objekt zum Verbinden auswählen" }
+            "native": {"en": "Select the curves or faces to join", "de": "Zu verbindende Kurven oder Flächen auswählen"},
+            "reuse": {"en": "Select the curves or faces to join", "de": "Zu verbindende Kurven oder Flächen auswählen"}
           }
         },
         "on": [
@@ -102,29 +74,14 @@
               {
                 "target": "select_object_for_join",
                 "key": "s",
-                "label": {
-                  "native": { "en": "Select", "de": "Auswählen" },
-                  "reuse": { "en": "Select", "de": "Auswählen" }
-                },
+                "label": {"native": {"en": "Select", "de": "Auswählen"}, "reuse": {"en": "Select", "de": "Auswählen"}},
                 "effects": [
                   {
                     "mutation": "action",
                     "action": "command.addSelection",
                     "params": {
-                      "field": {
-                        "kind": "const",
-                        "value": "targets"
-                      },
-                      "targets": {
-                        "kind": "path",
-                        "root": "event",
-                        "segments": [
-                          {
-                            "kind": "field",
-                            "name": "targets"
-                          }
-                        ]
-                      }
+                      "field": {"kind": "const", "value": "targets"},
+                      "targets": {"kind": "path", "root": "event", "segments": [{"kind": "field", "name": "targets"}]}
                     }
                   }
                 ]
@@ -136,11 +93,9 @@
             "transitions": [
               {
                 "target": "committed",
-                "key": "Enter",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "guard": "enough",
+                "key": "f",
+                "label": {"native": {"en": "Join", "de": "Verbinden"}, "reuse": {"en": "Join", "de": "Verbinden"}}
               }
             ]
           },
@@ -149,20 +104,38 @@
             "transitions": [
               {
                 "target": "committed",
+                "guard": "enough",
                 "key": "RightClick",
-                "label": {
-                  "native": { "en": "Finish", "de": "Fertig" },
-                  "reuse": { "en": "Finish", "de": "Fertig" }
-                }
+                "label": {"native": {"en": "Join", "de": "Verbinden"}, "reuse": {"en": "Join", "de": "Verbinden"}}
               }
+            ]
+          },
+          {
+            "event": "undo.pick",
+            "transitions": [
+              {
+                "target": "select_object_for_join",
+                "key": "u",
+                "label": {"native": {"en": "Clear selection", "de": "Auswahl leeren"}, "reuse": {"en": "Clear selection", "de": "Auswahl leeren"}},
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {"root": "context", "segments": [{"kind": "field", "name": "targets"}]},
+                    "value": {"kind": "const", "value": []}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {"target": "idle", "key": "x", "label": {"native": {"en": "Cancel", "de": "Abbrechen"}, "reuse": {"en": "Cancel", "de": "Abbrechen"}}}
             ]
           }
         ]
       },
-      {
-        "name": "committed",
-        "final": true
-      }
+      {"name": "committed", "final": true}
     ]
   },
   "display": {
@@ -175,13 +148,16 @@
             "id": "select_object_for_join-prompt",
             "role": "prompt",
             "text": {
-              "native": { "en": "Select object for join", "de": "Objekt zum Verbinden auswählen" },
-              "reuse": { "en": "Select object for join", "de": "Objekt zum Verbinden auswählen" }
+              "native": {
+                "en": "Select the curves or faces to join, then press Enter or right-click. u clears, x cancels",
+                "de": "Zu verbindende Kurven oder Flächen auswählen, dann Enter oder Rechtsklick. u leert die Auswahl, x bricht ab"
+              },
+              "reuse": {
+                "en": "Select the curves or faces to join, then press Enter or right-click. u clears, x cancels",
+                "de": "Zu verbindende Kurven oder Flächen auswählen, dann Enter oder Rechtsklick. u leert die Auswahl, x bricht ab"
+              }
             },
-            "position": {
-              "kind": "const",
-              "value": [0, 0.25, 1.55]
-            }
+            "position": {"kind": "const", "value": [0, 0.25, 1.55]}
           },
           {
             "kind": "preview",
@@ -189,71 +165,85 @@
             "role": "preview",
             "previewKind": "join-selection",
             "params": {
-              "cursor": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "cursor"
-                  }
-                ]
-              },
-              "prevPoint": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "prevPoint"
-                  }
-                ]
-              },
-              "points": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "points"
-                  }
-                ]
-              },
-              "targets": {
-                "kind": "path",
-                "root": "context",
-                "segments": [
-                  {
-                    "kind": "field",
-                    "name": "targets"
-                  }
-                ]
-              }
+              "cursor": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "cursor"}]},
+              "points": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "points"}]},
+              "targets": {"kind": "path", "root": "context", "segments": [{"kind": "field", "name": "targets"}]}
             }
+          },
+          {
+            "kind": "label",
+            "id": "too-few",
+            "role": "info",
+            "text": {
+              "native": {"en": "Select at least two parts that touch", "de": "Mindestens zwei berührende Teile auswählen"},
+              "reuse": {"en": "Select at least two parts that touch", "de": "Mindestens zwei berührende Teile auswählen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": "<", "left": {"kind": "definition", "name": "selectedCount"}, "right": {"kind": "const", "value": 2}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.3]},
+              "else": {"kind": "const", "value": null}
+            },
+            "tone": {"kind": "const", "value": "warning"}
+          },
+          {
+            "kind": "label",
+            "id": "result",
+            "role": "info",
+            "text": {
+              "native": {"en": "{n} parts become one; curves must share end points", "de": "{n} Teile werden zu einem; Kurven müssen Endpunkte teilen"},
+              "reuse": {"en": "{n} parts become one; curves must share end points", "de": "{n} Teile werden zu einem; Kurven müssen Endpunkte teilen"}
+            },
+            "position": {
+              "kind": "if",
+              "condition": {"kind": "binop", "operation": ">=", "left": {"kind": "definition", "name": "selectedCount"}, "right": {"kind": "const", "value": 2}},
+              "then": {"kind": "const", "value": [0, 0.25, 1.1]},
+              "else": {"kind": "const", "value": null}
+            },
+            "values": {"n": {"value": {"kind": "definition", "name": "selectedCount"}, "quantity": "count"}},
+            "tone": {"kind": "const", "value": "good"}
+          },
+          {
+            "kind": "readout",
+            "id": "readout",
+            "rows": [
+              {
+                "id": "objects",
+                "label": {"native": {"en": "Parts to join", "de": "Zu verbindende Teile"}, "reuse": {"en": "Parts to join", "de": "Zu verbindende Teile"}},
+                "value": {"kind": "definition", "name": "selectedCount"},
+                "quantity": "count",
+                "tone": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "binop",
+                    "operation": ">=",
+                    "left": {"kind": "definition", "name": "selectedCount"},
+                    "right": {"kind": "const", "value": 2}
+                  },
+                  "then": {"kind": "const", "value": "good"},
+                  "else": {"kind": "const", "value": "warning"}
+                }
+              }
+            ]
           }
         ]
       }
     ]
   },
+  "interaction": {
+    "spatialGroundPick": false,
+    "pickDisabledStates": ["idle", "committed"],
+    "groundPointerMoveStates": [],
+    "heightDragStates": [],
+    "verticalRodStates": [],
+    "heightConfirmState": null
+  },
   "commit": {
-    "fromStates": ["ready"],
+    "fromStates": ["committed"],
     "operation": {
       "kind": "action",
       "action": "command.finish",
-      "params": {
-        "commandId": {
-          "kind": "const",
-          "value": "edit.join"
-        },
-        "resultKind": {
-          "kind": "const",
-          "value": "join"
-        }
-      }
+      "params": {"commandId": {"kind": "const", "value": "edit.join"}, "resultKind": {"kind": "const", "value": "join"}}
     }
-  },
-  "key": "6",
-  "produces": {
-    "typology": "spatial.shape.edit.join"
   }
 }

@@ -12,7 +12,7 @@ fn sample_asset(id: &str) -> ShootingAsset {
 }
 
 fn sample_shot(id: &str) -> ShootingShot {
-    ShootingShot { id: id.into(), label: format!("Shot {id}"), width: 256, height: 256, format: "png".into(), shape: "rectangle".into(), background: None, camera_id: None, drawing: None, auto_fit: None }
+    ShootingShot { id: id.into(), label: format!("Shot {id}"), width: 256, height: 256, format: "png".into(), shape: "rectangle".into(), background: None, camera_id: None, drawing: None, auto_fit: None, resolution: None, scale: None, section: None }
 }
 
 fn round_trip(snapshot: &ShootingSnapshot, operation: &ShootingMutation) -> ShootingSnapshot {
@@ -46,8 +46,8 @@ fn representative_snapshot() -> ShootingSnapshot {
             material: crate::ShootingMaterial { color: "#abcdef".into(), metalness: 0.3, roughness: 0.7, emissive: "#123456".into(), emissive_intensity: 0.1, stroke: "#000000".into() },
         },
         shots: vec![
-            ShootingShot { id: "s1".into(), label: "Overview".into(), width: 256, height: 256, format: "svg".into(), shape: "rectangle".into(), background: Some("#ffffff".into()), camera_id: Some("cam1".into()), drawing: None, auto_fit: None },
-            ShootingShot { id: "s2".into(), label: "Detail".into(), width: 512, height: 512, format: "png".into(), shape: "ellipse".into(), background: None, camera_id: None, drawing: None, auto_fit: None },
+            ShootingShot { id: "s1".into(), label: "Overview".into(), width: 256, height: 256, format: "svg".into(), shape: "rectangle".into(), background: Some("#ffffff".into()), camera_id: Some("cam1".into()), drawing: None, auto_fit: None, resolution: None, scale: None, section: None },
+            ShootingShot { id: "s2".into(), label: "Detail".into(), width: 512, height: 512, format: "png".into(), shape: "ellipse".into(), background: None, camera_id: None, drawing: None, auto_fit: None, resolution: None, scale: None, section: None },
         ],
         active_shot_id: "s1".into(),
         active_asset_id: "a1".into(),
@@ -502,7 +502,7 @@ fn independent_shot_drawing_edits_and_undo_preserve_other_controls() {
     assert_eq!(ShootingMutation::parse_op(&other.print_op()).unwrap(), other);
     assert_eq!(ShootingMutation::decode_op(&other.encode_op().unwrap()).unwrap(), other);
     let twice = set(ShootingDrawingPatch { layer_mappings: Some(vec![ShootingLayerMapping::new("Walls"), ShootingLayerMapping::new("Walls")]), ..Default::default() });
-    assert!(store::apply_mutation(&base, &twice).is_err());
+    assert_eq!(twice.diff(&base).worst_level(), Some(semio_framework_diagnostic::Severity::Fatal));
     assert_eq!(with_both.shots[1], base.shots[1]);
 
     let undo_first = first.inverse(&base).unwrap().pop().unwrap();
@@ -511,7 +511,7 @@ fn independent_shot_drawing_edits_and_undo_preserve_other_controls() {
     let clear = set(ShootingDrawingPatch { fill_color: Some(ShootingAssigned::new(None)), ..Default::default() });
     assert_eq!(round_trip(&only_other, &clear).shots[0].drawing.as_ref().unwrap().fill_color, None);
     let invalid = set(ShootingDrawingPatch { line_easing: Some(11.0), ..Default::default() });
-    assert!(store::apply_mutation(&base, &invalid).is_err());
+    assert_eq!(invalid.diff(&base).worst_level(), Some(semio_framework_diagnostic::Severity::Fatal));
 }
 
 #[test]
@@ -556,7 +556,7 @@ fn shot_camera_first_capture_and_sparse_edits_survive_with_independent_undo() {
     assert_eq!(isolated.shots[1].camera_id.as_deref(), Some("shot-camera:s2"));
 
     let invalid = edit("s2", "zoom", ShootingCamera { zoom: 0.0, ..fallback.clone() });
-    assert!(store::apply_mutation(&base, &invalid).is_err());
+    assert_eq!(invalid.diff(&base).worst_level(), Some(semio_framework_diagnostic::Severity::Fatal));
 }
 
 #[test]

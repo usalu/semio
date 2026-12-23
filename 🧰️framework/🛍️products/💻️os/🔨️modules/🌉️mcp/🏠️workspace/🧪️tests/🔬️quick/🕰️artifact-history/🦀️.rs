@@ -1,5 +1,7 @@
 /// 🕰️ Artifact history: verb and paging fixtures, the schema fixtures, and a restart that shows the same history.
 
+use semio_os_mcp_wire::protocol::ToolRegistry;
+
 #[test]
 fn history_verbs_and_pages_follow_the_fixture() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/history-verbs.json")).expect("fixture");
@@ -27,7 +29,10 @@ fn history_tool_inputs_follow_the_schema_fixture() {
 }
 
 fn history_test_workspace(path: std::path::PathBuf, principal: &str) -> HeadlessWorkspace {
-    HeadlessWorkspace::open_folder(path, principal.into(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("policy"), serde_json::from_str(include_str!("../../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("folder workspace")
+    let kept = path.join(".merge-policy");
+    let mut workspace = HeadlessWorkspace::open_folder(path, principal.into(), Vec::new(), empty_catalog(), serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("policy"), serde_json::from_str(include_str!("../../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("folder workspace");
+    workspace.merge_policy_dir = kept;
+    workspace
 }
 
 /// 🪞️ Two principals on one folder, a past-point read that leaves the head alone, and a withdrawn edit brought back.
@@ -117,6 +122,56 @@ async fn history_verbs_persist_to_the_folder_and_survive_a_restart() {
     assert_eq!(body["totalEntries"], after["totalEntries"]);
 }
 
+/// 🌿️ Checkpoints are checked out, alternatives switched and the command filter answered as the fixture says.
+#[tokio::test(flavor = "multi_thread")]
+async fn checkpoints_and_alternatives_follow_the_branch_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/history-branches.json")).expect("fixture");
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let principal = AgentPrincipal::from_scope_names("agent:test".to_string(), "history test", &["artifacts.write".to_string()], None);
+    let session = semio_os_mcp_foundation::handles::SessionHandle::new("history-branches");
+    let scope = semio_os_mcp_port::channel_port::ActivationScope::detached();
+    let caller = semio_os_mcp_workspace::artifact_history::HistoryCaller { principal: &principal, session: &session, scope: &scope, now_ms: now_ms() };
+    let workspace = history_test_workspace(dir.path().to_path_buf(), "agent:test");
+    workspace.ensure_probe_artifact("history-b", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
+    let history = || workspace.artifact_history(&caller, "history-b", None, None).expect("history");
+    let mut checkpoints = std::collections::BTreeMap::<String, serde_json::Value>::new();
+    for step in fixture["steps"].as_array().expect("steps") {
+        if let Some(n) = step["edit"].as_u64() {
+            workspace.apply_probe_mutation("history-b", serde_json::json!({ "n": n }).into()).await.expect("edit");
+        } else {
+            let mut args = step["args"].as_object().cloned().unwrap_or_default();
+            if let Some(name) = step["checkpoint"].as_str() {
+                args.insert("checkpointId".to_string(), checkpoints[name].clone());
+            }
+            if let Some(name) = step["alternative"].as_str() {
+                let alternatives = history()["untrusted"]["content"]["alternatives"].clone();
+                let found = alternatives.as_array().expect("alternatives").iter().find(|alternative| if name == "trunk" { alternative["trunk"] == true } else { alternative["name"] == name }).unwrap_or_else(|| panic!("no alternative {name}: {alternatives}"));
+                args.insert("alternativeId".to_string(), found["id"].clone());
+            }
+            let verb = step["verb"].as_str().expect("verb");
+            let applied = workspace.apply_artifact_history(&caller, "history-b", verb, serde_json::Value::Object(args), None);
+            let report = match step["refused"].as_str() {
+                Some(code) => {
+                    assert_eq!(serde_json::json!(applied.expect_err("refused").code), code, "{step}");
+                    serde_json::Value::Null
+                }
+                None => applied.unwrap_or_else(|error| panic!("{step}: {error:?}")),
+            };
+            if let Some(reason) = step["reason"].as_str() {
+                assert_eq!(report["reason"]["code"], reason, "{step}: {report}");
+            }
+            if let Some(name) = step["rememberCheckpoint"].as_str() {
+                checkpoints.insert(name.to_string(), history()["currentCheckpointId"].clone());
+            }
+        }
+        let state = workspace.artifact_state(&caller, "history-b", &["document".to_string(), "draft".to_string()], None, None, None, |_, _| {}).expect("state");
+        assert_eq!(state["untrusted"]["content"]["facets"]["document"]["value"]["json"], serde_json::json!({ "n": step["n"] }), "{step}");
+        assert_eq!(state["untrusted"]["content"]["facets"]["draft"]["available"], false, "a probe document holds no draft");
+        let notices = workspace.artifact_state(&caller, "history-b", &["notices".to_string()], None, None, None, |_, _| {}).expect("notices");
+        assert_eq!(notices["untrusted"]["content"]["facets"]["notices"], serde_json::json!({ "available": true, "value": [] }), "a probe document runs no editor");
+    }
+}
+
 fn approval_fixture() -> serde_json::Value {
     serde_json::from_str(include_str!("../../🧫️fixtures/history-approval.json")).expect("fixture")
 }
@@ -179,6 +234,9 @@ async fn history_verbs_can_be_walked_back_and_name_their_author() {
     let read = || workspace.artifact_history(&caller, "history-d", None, None).expect("history");
     let value = || workspace.artifact_state(&caller, "history-d", &["document".to_string()], None, None, None, |_, _| {}).expect("state")["untrusted"]["content"]["facets"]["document"]["value"]["json"].clone();
     let history = read();
+    let facet = workspace.artifact_state(&caller, "history-d", &["document".to_string()], None, None, None, |_, _| {}).expect("state")["untrusted"]["content"]["facets"]["document"]["value"].clone();
+    assert_eq!(facet["dslReason"]["code"], "kind-without-dsl");
+    assert_eq!(facet.get("dsl"), None);
     let first_checkpoint = history["untrusted"]["content"]["checkpoints"][0]["id"].clone();
     let trunk = history["untrusted"]["content"]["alternatives"].as_array().unwrap().iter().find(|line| line["trunk"] == true).expect("trunk")["id"].clone();
     for row in fixture["reversible"].as_array().unwrap() {
@@ -222,6 +280,29 @@ fn first_array<'a>(value: &'a serde_json::Value, key: &str) -> Option<&'a Vec<se
         serde_json::Value::Object(map) => map.get(key).and_then(serde_json::Value::as_array).or_else(|| map.values().find_map(|value| first_array(value, key))),
         serde_json::Value::Array(items) => items.iter().find_map(|value| first_array(value, key)),
         _ => None,
+    }
+}
+
+/// 📦️ The wire envelope of one logged edit's first operation, as a hub relays it under `actor`.
+fn relay_envelope(log: &store::os_spr::HistoryLog, edit: &store::os_spr::HistoryEdit, actor: &str) -> store::os_spr::MutationEnvelope {
+    let meta = edit.meta.as_ref().and_then(|meta| meta.first()).expect("operation metadata");
+    let (node, physical_ms, logical) = meta.hlt.expect("timestamp");
+    let payload = |bytes: Option<&Vec<u8>>| semio_framework_value::paged::PagedBytes::try_from_slice(bytes.map_or(&[][..], Vec::as_slice)).ok().expect("payload");
+    let schema = store::os_spr::SchemaId(log.schema.clone());
+    store::os_spr::MutationEnvelope {
+        mutation_id: store::os_spr::MutationId(meta.op_id.clone().expect("operation id")),
+        document_id: store::os_spr::ArtifactId(log.doc_id.clone()),
+        actor: store::os_spr::ActorId(actor.into()),
+        dependencies: meta.dependencies.iter().cloned().map(store::os_spr::MutationId).collect(),
+        observed: None,
+        target: Vec::new(),
+        diff: store::os_spr::ArtifactDiff { schema: schema.clone(), payload: payload(edit.ops[0].binary.as_ref()) },
+        inverse: store::os_spr::InverseMutation { schema, payload: payload(edit.inverse.first().and_then(|op| op.binary.as_ref())) },
+        timestamp: store::os_spr::HybridLogicalTimestamp { actor: node, physical_ms: physical_ms as u64, logical },
+        transaction: None,
+        verb: edit.verb.clone(),
+        line: edit.line.clone(),
+        references: None,
     }
 }
 
@@ -286,31 +367,13 @@ fn two_authors_conflict_resolves_through_conflict_resolve() {
     let (_, spr) = second.0.read_artifact_bytes("history-conflict").expect("read").expect("pair");
     let log = semio_framework_async::block_on(store::os_spr::decode_history(&spr, &store::os_spr::DecodeOptions::default())).expect("history");
     let other = "agent:agent:history-b@folder";
-    let theirs: Vec<store::os_spr::MutationEnvelope> = log.edits.iter().filter(|edit| edit.actor.as_deref() == Some(other)).map(|edit| {
-        let meta = edit.meta.as_ref().and_then(|meta| meta.first()).expect("operation metadata");
-        let (node, physical_ms, logical) = meta.hlt.expect("timestamp");
-        let payload = |bytes: Option<&Vec<u8>>| semio_framework_value::paged::PagedBytes::try_from_slice(bytes.map_or(&[][..], Vec::as_slice)).ok().expect("payload");
-        let schema = store::os_spr::SchemaId(log.schema.clone());
-        store::os_spr::MutationEnvelope {
-            mutation_id: store::os_spr::MutationId(meta.op_id.clone().expect("operation id")),
-            document_id: store::os_spr::ArtifactId(log.doc_id.clone()),
-            actor: store::os_spr::ActorId(other.into()),
-            dependencies: meta.dependencies.iter().cloned().map(store::os_spr::MutationId).collect(),
-            observed: None,
-            target: Vec::new(),
-            diff: store::os_spr::ArtifactDiff { schema: schema.clone(), payload: payload(edit.ops[0].binary.as_ref()) },
-            inverse: store::os_spr::InverseMutation { schema, payload: payload(edit.inverse.first().and_then(|op| op.binary.as_ref())) },
-            timestamp: store::os_spr::HybridLogicalTimestamp { actor: node, physical_ms: physical_ms as u64, logical },
-            transaction: None,
-            verb: edit.verb.clone(),
-            line: edit.line.clone(),
-        }
-    }).collect();
+    let theirs: Vec<store::os_spr::MutationEnvelope> = log.edits.iter().filter(|edit| edit.actor.as_deref() == Some(other)).map(|edit| relay_envelope(&log, edit, other)).collect();
     assert_eq!(theirs.len(), 2);
 
     let call = |arguments: serde_json::Value| first_tools.call("conflict_resolve", arguments).expect("answers").structured_content.expect("typed result");
     let policy = call(serde_json::json!({ "artifactRef": "history-conflict", "mergePolicy": "vigilant" }));
     assert_eq!(policy["artifactRef"], "history-conflict", "{policy}");
+    assert!(first.0.persisted_merge_policy("history-conflict").is_some(), "the next process takes the policy from this machine");
     let open = || facet("conflicts")["value"].as_array().expect("conflicts").iter().filter(|conflict| conflict["status"] == "open").cloned().collect::<Vec<_>>();
     let relay = |envelope: &store::os_spr::MutationEnvelope| {
         let batch = store::os_store::backbone::BackboneMessage::from_envelopes(std::slice::from_ref(envelope)).encode_op().expect("backbone batch");
@@ -343,6 +406,64 @@ fn two_authors_conflict_resolves_through_conflict_resolve() {
 
 /// 🌐️ On the authenticated hub double, history of an unknown document is not found and a document whose pair the hub
 /// cannot deliver answers that error without binding anything.
+/// 🪆️ A folder document no program session has touched yet still gives an inference its members: reading them binds it
+/// into a guest first, and a probe has none.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the built `note` component: run with --ignored"]
+async fn members_of_an_untouched_folder_document_are_read_from_a_guest_bound_for_it() {
+    use semio_os_mcp_dispatch::actions::ActionAdapter;
+    use semio_os_mcp_foundation::audit::{AuditSinks, ClientInfo, InMemoryAuditSink};
+    use semio_os_mcp_foundation::handles::{HandleTable, IdempotencyStore};
+
+    let repo_root = find_repo_root().expect("repo root");
+    let registry = load_plugin_registry(&repo_root).expect("generated plugin registry");
+    resolve_plugin_wasm_path(&repo_root, find_plugin_entry(&registry, "note").expect("`note` in the plugin registry")).expect("`note` component is not built");
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let scope = semio_os_mcp_port::channel_port::ActivationScope::detached();
+    let open = || {
+        let workspace = std::sync::Arc::new(history_test_workspace(dir.path().to_path_buf(), "agent:members"));
+        let actions = std::sync::Arc::new(ActionAdapter::new(Box::new(semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels::Routing(workspace.open_routing_channel())), std::sync::Arc::new(HandleTable::new()), std::sync::Arc::new(IdempotencyStore::new()), std::sync::Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), semio_os_mcp_port::policy::AutoApprovePolicy::Never, ClientInfo { name: "test".into(), version: "0".into() }));
+        workspace.bind_root_action_adapter(actions.clone());
+        (workspace, actions)
+    };
+    let first = open();
+    let kind = first.0.installed_artifact_kinds().expect("kinds").into_iter().find(|kind| kind.plugin_id == "note").expect("note kind");
+    first.0.create_plugin_artifact("members", &kind, None, &scope).expect("create");
+
+    let later = open();
+    assert!(later.0.plugin_artifact_binding("members").is_none(), "nothing has bound it in this session");
+    let principal = AgentPrincipal::from_scope_names("agent:members".to_string(), "history test", &["artifacts.write".to_string()], None);
+    let session = semio_os_mcp_foundation::handles::SessionHandle::new("members");
+    let caller = semio_os_mcp_workspace::artifact_history::HistoryCaller { principal: &principal, session: &session, scope: &scope, now_ms: now_ms() };
+    assert_eq!(later.0.artifact_children("members", &scope).expect("members"), Vec::new(), "a note owns no member");
+    let document = later.0.artifact_state(&caller, "members", &["document".to_string()], None, None, None, |_, _| {}).expect("state")["untrusted"]["content"]["facets"]["document"]["value"].clone();
+    assert!(document["dsl"].as_str().is_some_and(|text| !text.is_empty()), "the guest prints the current state: {document}");
+    assert!(later.0.plugin_artifact_binding("members").is_some(), "reading members bound it into a guest");
+    later.0.ensure_probe_artifact("members-probe", serde_json::json!({}).into()).await.expect("probe");
+    assert_eq!(later.0.artifact_children("members-probe", &scope).expect("members"), Vec::new());
+}
+
+/// 🗳️ A later process reads the merge policy an earlier one kept for this space and document, and no other; the file names
+/// are the shared fixture's, computed with Python's `hashlib`.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_kept_merge_policy_survives_the_process() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🗳️merge-policy/🧫️fixtures/🔣️.json")).expect("fixture");
+    for row in fixture["rows"].as_array().expect("rows") {
+        let text = |field: &str| row[field].as_str().expect("text");
+        assert_eq!(semio_os_mcp_workspace::merge_policy::merge_policy_file_name(text("space"), text("documentId")), text("fileName"));
+    }
+    let dir = semio_os_store_test_support::tempdir().expect("tempdir");
+    let workspace = history_test_workspace(dir.path().to_path_buf(), "agent:test");
+    assert_eq!(workspace.persisted_merge_policy("kept"), None);
+    std::fs::create_dir_all(&workspace.merge_policy_dir).expect("dir");
+    let space = std::fs::canonicalize(dir.path()).expect("folder").to_string_lossy().into_owned();
+    let record = serde_json::json!({ "space": space, "documentId": "kept", "mergePolicy": 2 });
+    std::fs::write(workspace.merge_policy_dir.join(semio_os_mcp_workspace::merge_policy::merge_policy_file_name(&space, "kept")), record.to_string()).expect("record");
+    let later = history_test_workspace(dir.path().to_path_buf(), "agent:other");
+    assert_eq!(later.persisted_merge_policy("kept"), Some(2));
+    assert_eq!(later.persisted_merge_policy("other"), None);
+}
+
 /// 🪪️ The guest authors as the actor the hub assigned, whatever the session calls itself: the same principal after a
 /// restart withdraws its earlier edit, another principal does not.
 #[test]
@@ -468,4 +589,64 @@ async fn past_reads_report_progress_and_stop_when_cancelled() {
     PAST_READ_CANCELLED.store(true, std::sync::atomic::Ordering::SeqCst);
     let (state, _) = read(serde_json::json!({ "checkpointId": checkpoint }));
     assert_eq!(state.expect_err("cancelled").code, GatewayErrorCode::Cancelled);
+}
+
+/// 🤝️ An edit the hub committed for an approver reaches a bound document through its relay, and `history_get` lists it
+/// with the approver as its author.
+#[test]
+#[ignore = "needs the built `note` component: run with --ignored"]
+fn history_get_lists_a_hub_approved_edit_under_its_approver() {
+    use semio_os_mcp_dispatch::actions::ActionAdapter;
+    use semio_os_mcp_foundation::audit::{AuditSinks, ClientInfo, InMemoryAuditSink};
+    use semio_os_mcp_foundation::handles::{HandleTable, IdempotencyStore, SessionHandle};
+    use semio_os_mcp_port::channel_port::MutationOrigin;
+    use semio_os_mcp_routing::hub_relay::HubInbound;
+    use store::OpBinary;
+
+    let repo_root = find_repo_root().expect("repo root");
+    let registry = load_plugin_registry(&repo_root).expect("generated plugin registry");
+    resolve_plugin_wasm_path(&repo_root, find_plugin_entry(&registry, "note").expect("`note` in the plugin registry")).expect("`note` component is not built");
+    let add = semio_os_mcp_capabilities::core_capabilities::build_catalog().entries.iter().map(|entry| entry.id.as_str().to_string()).find(|id| id.starts_with("note.") && id.ends_with(".addBlock")).expect("`note` publishes addBlock");
+    let fixture = approval_fixture();
+    let approver = fixture["hubApprover"].as_str().expect("approver actor");
+
+    let root = semio_os_store_test_support::tempdir().expect("tempdir");
+    let (first_dir, second_dir) = (root.path().join("first"), root.path().join("second"));
+    std::fs::create_dir_all(&first_dir).expect("folder");
+    let scope = semio_os_mcp_port::channel_port::ActivationScope::detached();
+    let author = |path: std::path::PathBuf, name: &str| {
+        let workspace = std::sync::Arc::new(history_test_workspace(path, name));
+        let actions = std::sync::Arc::new(ActionAdapter::new(Box::new(semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels::Routing(workspace.open_routing_channel())), std::sync::Arc::new(HandleTable::new()), std::sync::Arc::new(IdempotencyStore::new()), std::sync::Arc::new(AuditSinks::InMemory(InMemoryAuditSink::new())), semio_os_mcp_port::policy::AutoApprovePolicy::Never, ClientInfo { name: "test".to_string(), version: "0".to_string() }));
+        workspace.bind_root_action_adapter(actions.clone());
+        let principal = AgentPrincipal::from_scope_names(name.to_string(), "history test", &["artifacts.write".to_string()], None);
+        (workspace, actions, principal, SessionHandle::new(name))
+    };
+    let run = |who: &(std::sync::Arc<HeadlessWorkspace>, std::sync::Arc<ActionAdapter>, AgentPrincipal, SessionHandle), input: serde_json::Value, txn_id: &str| {
+        let exchange = |command: AppCommand| who.1.artifact_exchange(&who.2, &who.3, "history-approved", command, &scope, now_ms()).expect("guest exchange");
+        let AppFrame::Emit { ops, .. } = exchange(AppCommand::PureCommand { capability_id: add.clone(), input, view_state: None }) else { panic!("the verb previews operations") };
+        exchange(AppCommand::TransactionPrepare { txn_id: txn_id.to_string(), ops, origin: MutationOrigin::Agent { principal: who.3.to_string(), invocation_id: txn_id.to_string() } });
+        exchange(AppCommand::TransactionCommit { txn_id: txn_id.to_string() });
+    };
+
+    let first = author(first_dir.clone(), "agent:history-a");
+    let kind = first.0.installed_artifact_kinds().expect("kinds").into_iter().find(|kind| kind.plugin_id == "note").expect("note kind");
+    first.0.create_plugin_artifact("history-approved", &kind, None, &scope).expect("create");
+    run(&first, serde_json::json!({ "kind": "text", "x": 40, "y": 40 }), "add-1");
+    copy_folder(&first_dir, &second_dir);
+    let second = author(second_dir, "agent:history-b");
+    run(&second, serde_json::json!({ "kind": "text", "x": 80, "y": 40 }), "approved-1");
+    let (_, spr) = second.0.read_artifact_bytes("history-approved").expect("read").expect("pair");
+    let log = semio_framework_async::block_on(store::os_spr::decode_history(&spr, &store::os_spr::DecodeOptions::default())).expect("history");
+    let edit = log.edits.iter().filter(|edit| edit.actor.as_deref() == Some("agent:agent:history-b@folder")).last().expect("the other replica's edit");
+
+    let mut tools = semio_os_mcp_wire::protocol::InMemoryToolRegistry::new();
+    semio_os_mcp_tools_gateway::history::register_history_tools(&mut tools, Some(first.0.clone()), first.1.clone(), first.2.clone(), first.3.clone(), now_ms);
+    let call = |name: &str, arguments: serde_json::Value| tools.call(name, arguments).expect("answers").structured_content.expect("typed result");
+    let before = call("history_get", serde_json::json!({ "artifactRef": "history-approved" }));
+    let batch = store::os_store::backbone::BackboneMessage::from_envelopes(std::slice::from_ref(&relay_envelope(&log, edit, approver))).encode_op().expect("backbone batch");
+    first.0.plugin_artifact_binding("history-approved").expect("bound").relay.deliver(HubInbound::Backbone(batch));
+    call("artifact_state", serde_json::json!({ "artifactRef": "history-approved", "facets": ["document"] }));
+    let after = call("history_get", serde_json::json!({ "artifactRef": "history-approved" }));
+    assert_eq!(after["totalEntries"].as_u64(), before["totalEntries"].as_u64().map(|total| total + 1), "{after}");
+    assert!(after["untrusted"]["content"]["entries"].as_array().expect("entries").iter().any(|entry| entry["author"] == approver), "{after}");
 }

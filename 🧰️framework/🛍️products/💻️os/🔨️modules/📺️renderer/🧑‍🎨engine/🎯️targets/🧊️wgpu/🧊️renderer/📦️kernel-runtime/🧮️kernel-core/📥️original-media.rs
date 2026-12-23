@@ -55,7 +55,7 @@ impl QueuedOriginalMedia {
     pub(super) fn credits(&self) -> (usize, usize) {
         match self {
             Self::Control(control) => (0, original_control_bytes(control)),
-            Self::NaturalPrepare(prepare) => (0, natural_declaration_bytes(&prepare.declaration)),
+            Self::NaturalPrepare(prepare) => (0, natural_declaration_bytes(&prepare.declaration) + prepare.action.as_ref().map_or(0, |action| action.id.capacity() + action.args.capacity())),
             Self::NaturalControl(control) => (0, natural_control_bytes(control)),
             Self::FolderArchive(load) => (0, load.request.len()),
             Self::Page(..) => (1, COMMAND_PAGE_MAXIMUM_BYTES),

@@ -1,0 +1,36 @@
+{
+ "version": 1,
+ "batch": [
+  "a.ts",
+  "b.ts"
+ ],
+ "steps": [
+  {
+   "path": "a.ts",
+   "asks": [
+    "a.ts",
+    "b.ts"
+   ]
+  },
+  {
+   "path": "b.ts",
+   "asks": null
+  },
+  {
+   "path": "late.ts",
+   "asks": [
+    "a.ts",
+    "b.ts",
+    "late.ts"
+   ]
+  },
+  {
+   "path": "late.ts",
+   "asks": null
+  },
+  {
+   "path": "a.ts",
+   "asks": null
+  }
+ ]
+}

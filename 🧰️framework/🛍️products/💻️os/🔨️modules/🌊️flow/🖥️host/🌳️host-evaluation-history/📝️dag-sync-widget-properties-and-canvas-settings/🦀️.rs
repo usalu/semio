@@ -10,9 +10,10 @@ impl FlowHost {
         for node in &self.dag.graph.host_snapshot.nodes {
             self.host_snapshot.layout.insert(node.id.clone(), WidgetLayout { x: node.x, y: node.y });
         }
+        let nodes: BTreeMap<&str, &DagNodeSpec> = self.dag.graph.host_snapshot.nodes.iter().map(|node| (node.id.as_str(), node)).collect();
         for widget in &mut self.host_snapshot.widgets {
             let id = widget_id_for(widget);
-            let Some(node) = self.dag.graph.host_snapshot.nodes.iter().find(|n| n.id == *id) else {
+            let Some(&node) = nodes.get(id) else {
                 continue;
             };
             match (widget, &node.kind) {
@@ -66,28 +67,46 @@ impl FlowHost {
     /// 🔍️ Frames original projected node bounds without an evaluation or history owner.
     pub fn project_focus_selection_camera(source:&dyn FlowSnapshotSource,infos:&HistoryFoldIndex<String,OperatorInfo>,selected:&[String],width:u32,height:u32,pad:f64)->Option<CameraJson>{
         let graph=Self::project_dag_snapshot(source,infos);let(mut min_x,mut min_y,mut max_x,mut max_y)=(f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY);
-        for node in graph.nodes.iter().filter(|node|selected.iter().any(|id|*id==node.id)){min_x=min_x.min(node.x-node.width*0.5);min_y=min_y.min(node.y-node.height*0.5);max_x=max_x.max(node.x+node.width*0.5);max_y=max_y.max(node.y+node.height*0.5);}
+        let selected:BTreeSet<&str>=selected.iter().map(String::as_str).collect();
+        for node in graph.nodes.iter().filter(|node|selected.contains(node.id.as_str())){min_x=min_x.min(node.x-node.width*0.5);min_y=min_y.min(node.y-node.height*0.5);max_x=max_x.max(node.x+node.width*0.5);max_y=max_y.max(node.y+node.height*0.5);}
         if !min_x.is_finite(){return None}let pad=pad.max(1.05);let zoom=((width.max(1)as f64)/((max_x-min_x).max(1.0)*pad)).min((height.max(1)as f64)/((max_y-min_y).max(1.0)*pad)).clamp(ui_styling::metrics::camera::ZOOM_MIN,ui_styling::metrics::camera::FLOW_ZOOM_MAX);
         Some(CameraJson{x:(min_x+max_x)*0.5,y:(min_y+max_y)*0.5,zoom})
     }
 
     pub(in super::super) fn raw_dag_snapshot(host_snapshot:&dyn FlowSnapshotSource,kind_infos:&HistoryFoldIndex<String,OperatorInfo>)->DagHostSnapshot{
+        let index = semio_framework_artifact_flow_flow::FlowGraphIndex::new(host_snapshot.widgets(), host_snapshot.synapses());
         let mut seen = BTreeSet::new();
-        let nodes: Vec<DagNodeSpec> =
-            host_snapshot.widgets().iter().filter(|widget| seen.insert(widget_id_for(widget).to_string())).enumerate().map(|(i, w)| widget_to_dag_node(w, i, host_snapshot.layout(), host_snapshot.synapses(), kind_infos, widget_node_size(w, host_snapshot.synapses(), kind_infos))).collect();
-        let mut kept: Vec<(String, String)> = Vec::new();
-        let edges: Vec<DagHostSnapshotEdge> = host_snapshot.synapses()
+        let mut nodes: Vec<DagNodeSpec> = host_snapshot
+            .widgets()
             .iter()
-            .filter_map(|syn| {
-                if would_create_cycle(&kept, &syn.from, &syn.to) {
-                    return None;
-                }
-                kept.push((syn.from.clone(), syn.to.clone()));
-                let from_port = resolve_synapse_port(&syn.from, &syn.from_port, PortSide::Output, host_snapshot.widgets(), host_snapshot.synapses(), kind_infos).unwrap_or_else(|| syn.from_port.clone());
-                let to_port = resolve_synapse_port(&syn.to, &syn.to_port, PortSide::Input, host_snapshot.widgets(), host_snapshot.synapses(), kind_infos).unwrap_or_else(|| syn.to_port.clone());
-                Some(DagHostSnapshotEdge { id: syn.id.clone(), source: semio_os_infinite_directed_presentation::dag_endpoint(&syn.from, &from_port), target: semio_os_infinite_directed_presentation::dag_endpoint(&syn.to, &to_port), route_style: EdgeRouteStyle::default(), properties: PropertyBag::new() })
+            .filter(|widget| seen.insert(widget_id_for(widget)))
+            .enumerate()
+            .map(|(i, widget)| {
+                let wires = index.incident(widget_id_for(widget));
+                widget_to_dag_node(widget, i, host_snapshot.layout(), &wires, kind_infos, widget_node_size(widget, &wires, kind_infos))
             })
             .collect();
+        let mapped = index.list_mapped(kind_infos);
+        for node in &mut nodes {
+            if let DagNodeKind::Computation { outputs, .. } = &mut node.kind {
+                if mapped.contains(node.id.as_str()) {
+                    outputs.iter_mut().for_each(|port| semio_framework_artifact_flow_flow::publish_list_type(&mut port.value_type));
+                }
+            }
+        }
+        let edges: Vec<DagHostSnapshotEdge> = {
+            let ports: BTreeMap<&str, NodePorts<'_>> = nodes.iter().map(|node| (node.id.as_str(), NodePorts::of(node))).collect();
+            let resolve = |id: &str, requested: &str, side: PortSide| ports.get(id).and_then(|found| found.resolve(requested, side)).unwrap_or_else(|| requested.to_string());
+            index
+                .acyclic_wires()
+                .into_iter()
+                .map(|syn| {
+                    let from_port = resolve(&syn.from, &syn.from_port, PortSide::Output);
+                    let to_port = resolve(&syn.to, &syn.to_port, PortSide::Input);
+                    DagHostSnapshotEdge { id: syn.id.clone(), source: semio_os_infinite_directed_presentation::dag_endpoint(&syn.from, &from_port), target: semio_os_infinite_directed_presentation::dag_endpoint(&syn.to, &to_port), route_style: EdgeRouteStyle::default(), properties: PropertyBag::new() }
+                })
+                .collect()
+        };
         DagHostSnapshot { schema: "dag.hostDocument".into(), camera: semio_os_infinite_directed_presentation::DagCamera { x: host_snapshot.camera().x, y: host_snapshot.camera().y, zoom: host_snapshot.camera().zoom }, nodes, edges }
     }
 
@@ -119,7 +138,7 @@ impl FlowHost {
         }
         let changed = self.changed_widget_leaf(widget_id);
         self.note_leaves(changed);
-        self.sync_dag_display_from_widgets();
+        self.sync_dag_display(&BTreeSet::from([widget_id.to_string()]));
         self.refresh_computing_chrome_from_pending();
         self.finish_change();
     }
@@ -139,8 +158,7 @@ impl FlowHost {
         }
         let changed = self.changed_widget_leaf(widget_id);
         self.note_leaves(changed);
-        self.sync_dag_display_from_widgets();
-        self.dag.graph.fit_note_sizes();
+        self.sync_dag_display(&BTreeSet::from([widget_id.to_string()]));
         self.refresh_computing_chrome_from_pending();
         self.finish_change();
     }
@@ -250,8 +268,7 @@ impl FlowHost {
         }
         let changed = self.changed_widget_leaf(widget_id);
         self.note_leaves(changed);
-        self.sync_dag_display_from_widgets();
-        self.dag.graph.fit_preview_sizes();
+        self.sync_dag_display(&BTreeSet::from([widget_id.to_string()]));
         self.refresh_computing_chrome_from_pending();
         self.finish_change();
     }

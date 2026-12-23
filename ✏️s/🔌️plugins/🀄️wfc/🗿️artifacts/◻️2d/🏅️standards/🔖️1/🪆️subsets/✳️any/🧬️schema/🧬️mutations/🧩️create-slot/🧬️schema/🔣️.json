@@ -126,7 +126,7 @@
             "role": "target",
             "label": {
               "en": "Pinned tile",
-              "de": "Fixierte Kachel"
+              "de": "Angeheftete Kachel"
             },
             "ref": {
               "kind": "tile"

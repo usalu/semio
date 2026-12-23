@@ -1,0 +1,18 @@
+{
+  "cluster": {"tree": {"neurons": [{"id": "a", "kind": "math.add", "params": {}}, {"id": "b", "kind": "math.add", "params": {}}], "synapses": [{"id": "s1", "from": "a", "to": "b", "fromPort": "sum", "toPort": "a"}]}},
+  "cases": [
+    {"id": "different-nodes", "left": [{"move": ["a", 10, 4]}], "right": [{"move": ["b", 40, 8]}, {"set": ["b", "neuronKind", "math.multiply"]}],
+      "expected": {"nodes": ["a", "b"], "at": [["a", 10, 4], ["b", 40, 8]], "fields": [["b", "neuronKind", "math.multiply"]], "wires": [["a", "sum", "b", "a"]]}},
+    {"id": "same-field", "left": [{"move": ["a", 10, 4]}], "right": [{"move": ["a", 40, 8]}],
+      "expected": {"nodes": ["a", "b"], "at": [["a", 40, 8]], "fields": [], "wires": [["a", "sum", "b", "a"]]},
+      "reversed": {"nodes": ["a", "b"], "at": [["a", 10, 4]], "fields": [], "wires": [["a", "sum", "b", "a"]]}},
+    {"id": "two-ports", "left": [{"add": ["c", "math.add"]}, {"wire": ["s2", "c", "sum", "b", "b"]}], "right": [{"wire": ["s3", "b", "sum", "a", "a"]}],
+      "expected": {"nodes": ["a", "b", "c"], "at": [], "fields": [["c", "neuronKind", "math.add"]], "wires": [["a", "sum", "b", "a"], ["b", "sum", "a", "a"], ["c", "sum", "b", "b"]]}},
+    {"id": "same-channel", "left": [{"port": ["__in_1_aaaaaaaaaa", "input", "input1"]}], "right": [{"port": ["__in_1_bbbbbbbbbb", "input", "input1"]}],
+      "expected": {"nodes": ["__in_1_aaaaaaaaaa", "__in_1_bbbbbbbbbb", "a", "b"], "at": [], "wires": [["a", "sum", "b", "a"]],
+        "fields": [["__in_1_aaaaaaaaaa", "neuronKind", "input"], ["__in_1_bbbbbbbbbb", "neuronKind", "input"]],
+        "channels": [["__in_1_aaaaaaaaaa", "input1"], ["__in_1_bbbbbbbbbb", "input1_2"]]}},
+    {"id": "removed-and-edited", "left": [{"remove": "a"}], "right": [{"move": ["a", 40, 8]}],
+      "expected": {"nodes": ["b"], "at": [], "fields": [], "wires": []}}
+  ]
+}

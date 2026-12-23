@@ -153,6 +153,7 @@ fn shooting_window_actions_match_the_json_oracle() {
                 .as_array()
                 .expect("measures")
                 .iter()
+                .flat_map(|measure| measure["children"].as_array().cloned().unwrap_or_else(|| vec![measure.clone()]))
                 .map(|measure| {
                     assert_eq!(measure["onChange"]["controllerId"], vectors["controller"]);
                     measure["onChange"]["action"].clone()

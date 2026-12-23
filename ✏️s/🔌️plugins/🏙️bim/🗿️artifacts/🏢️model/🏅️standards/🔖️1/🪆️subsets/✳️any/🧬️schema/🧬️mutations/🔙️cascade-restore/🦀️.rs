@@ -6,6 +6,7 @@ use semio_s_artifact_bim_model_mut_any_88::standards::v1::subsets::any::schema::
 use semio_s_artifact_bim_model_mut_any_87::standards::v1::subsets::any::schema::mutations::set_element_property::SetElementProperty;
 use semio_s_artifact_bim_model_mut_any_56::standards::v1::subsets::any::schema::mutations::set_space_conditions::SetSpaceConditions;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+use semio_s_artifact_bim_model_mut_any_192::standards::v1::subsets::any::schema::mutations::create_group::inverse::restoring;
 use super::ModelMutation;
 
 use semio_s_artifact_bim_model_mut_any_143::standards::v1::subsets::any::schema::mutations::create_area_scheme;
@@ -90,7 +91,9 @@ macro_rules! restore {
                     if let Some(member) = base.element_worksets.get(id) { rows.push(ModelMutation::SetElementWorkset(semio_s_artifact_bim_model_mut_any_51::standards::v1::subsets::any::schema::mutations::set_element_workset::SetElementWorkset { id: id.clone(), workset: Some(member.target.clone()) })); }
                 }
                 rows.reverse();
-                rows
+                let mut restored = restoring::<Self>(removal.regrouped(base));
+                restored.extend(rows);
+                restored
             }
 
             fn data_inverse(base: &ModelSnapshot, id: &str) -> Vec<Self> {

@@ -3,6 +3,7 @@ use crate::{DRAWING_BOUNDED_PAYLOAD_SCHEMA, DRAWING_SVG_PUBLICATION_CONTRACTS, D
 use semio_plugin::ArtifactApp;
 use semio_plugin::retained_command::{ArtifactCommandWork,ArtifactCommandInputs,ArtifactCommandWorkStep};
 use semio_s_artifact_draw_drawing_read::deserializers::artifacts::svg::v1_1::any::document::SvgImportJob;
+use semio_s_artifact_draw_drawing_read::deserializers::artifacts::svg::v1_1::any::document::report::svg_import_notice;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_s_artifact_draw_drawing_model::DRAWING_DOCUMENT_SCHEMA;
 use semio_framework::Fault;
@@ -21,21 +22,25 @@ impl<A: ArtifactApp<Snapshot = DrawingSnapshot>> ArtifactCommandWork<A> for Work
  fn work_demands(&self,_input:&ArtifactCommandInputs<'_,A>,_maximum_copy_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(semio_framework_value::RetirementDemand{depth:1,..Default::default()})}
  fn step(&mut self,input:&ArtifactCommandInputs<'_,A>,cx:&mut semio_framework_job::StepContext<'_>)->Result<ArtifactCommandWorkStep<A>,semio_framework_job::OriginalTurnFailure>{
   let original:Result<_,Fault>=(||{
-   if self.complete||cx.is_cancelled(){return Err(Fault::from("SVG import cancelled or terminal"));}
-   let Some(payload)=(self.extract)(input.command) else{return Err(Fault::from("drawing-svg-command-required"));};
+   if self.complete||cx.is_cancelled(){return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "SVG import cancelled or terminal"));}
+   let Some(payload)=(self.extract)(input.command) else{return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-svg-command-required"));};
    import_svg::validate(payload)?;
    if payload.payload.is_empty(){self.complete=true;cx.consume_fuel(1);return Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit::effect(import_svg::request_effect())));}
    if self.job.is_none(){self.job=Some(SvgImportJob::new(&payload.payload,&input.snapshot.id.to_string_owner()).map_err(Fault::from)?);cx.consume_fuel(1);return Ok(ArtifactCommandWorkStep::Progress{stage:"svg-parse",preview:b""});}
    while !cx.should_yield(){
-    let job=self.job.as_mut().ok_or_else(||Fault::from("SVG import lost its working state"))?;
+    let job=self.job.as_mut().ok_or_else(||Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "SVG import lost its working state"))?;
     let progress=job.step(STEP_BUDGET).map_err(Fault::from)?;
     cx.consume_fuel(1);
     if progress.done{
+     let german=input.context.and_then(|context|context.view_state.as_ref()).is_some_and(|view|view.locale==semio_ui_locale::Locale::De);
+     let notice=svg_import_notice(job.dropped(),german);
      let mut snapshot=job.take().map_err(Fault::from)?;
      self.job=None;
      if snapshot.schema.is_empty(){snapshot.schema=DRAWING_DOCUMENT_SCHEMA.into();}
      self.complete=true;
-     return Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit{effects:vec![semio_s_artifact_draw_drawing_editor_interaction::drawing_reset_document_effect(&snapshot)],..Default::default()}));
+     let mut effects=vec![semio_s_artifact_draw_drawing_editor_interaction::drawing_reset_document_effect(&snapshot)];
+     if !notice.is_empty(){effects.push(semio_plugin::Effect::Notify{message:notice});}
+     return Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit{effects,..Default::default()}));
     }
    }
    Ok(ArtifactCommandWorkStep::Progress{stage:"svg-import",preview:b""})

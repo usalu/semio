@@ -48,6 +48,7 @@
     "scaleSelection",
     "engagementSubmit",
     "worldPointerDown",
+    "worldToolPick",
     "setCamera",
     "setProjection",
     "setProjectionParam",
@@ -84,6 +85,7 @@
     "engagementSubmit",
     "engagementPossibleSelect",
     "worldPointerDown",
+    "worldToolPick",
     "applyTransformation"
   ],
   "ownChildRoutes": [
@@ -227,6 +229,15 @@
       "intendedLanes": [
         "config",
         "hostEffect",
+        "windowTransient"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "worldToolPick",
+      "intendedLanes": [
+        "artifact",
         "windowTransient"
       ],
       "disposition": "migrated",

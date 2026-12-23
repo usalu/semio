@@ -1,0 +1,15 @@
+[
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.down", [0, 4, 0]],
+ ["pointer.move", [6, 4, 0]],
+ ["pointer.down", [6, 4, 0]],
+ {"event": "key", "key": "Tab"},
+ ["set.pitch", 85],
+ ["confirm"],
+ ["set.pitch", 20],
+ ["confirm"],
+ ["set.uvalue", 9],
+ ["confirm"],
+ ["set.uvalue", 0.2],
+ ["confirm"]
+]

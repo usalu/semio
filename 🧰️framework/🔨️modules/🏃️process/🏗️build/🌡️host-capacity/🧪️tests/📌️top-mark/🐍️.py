@@ -5,7 +5,7 @@ Contract modelled:
 1. A waiter named by a live mark (its id or label) has the class `top`: it is served first and, while it waits for memory and could ever fit the machine budget, no other request starts; the freed memory is kept for it.
 2. A marked request whose least need exceeds the budget of the machine (`budgetBasisPoints` of the machine above the floor, less the larger of the unmanaged memory and the interactive reserve) can never start: it holds nothing back.
 3. Exempt: a request that runs inside the grant of a running holder (`holder`: it draws from that grant, not from the machine) always starts.
-4. The growth booking of a running grant (`growthOf`) is judged like any request while no marked request waits, but with the unobserved reservation of its parent counted as free and without the budget; behind a waiting marked request it waits.
+4. The growth booking of a running grant (`growthOf`) is served before every waiting request, a marked one included, with the unobserved reservation of its parent counted as free and without the budget; only a marked growth that does not fit keeps the freed memory from the requests behind it.
 5. Ordinary request: starts while its need fits the room (available above the floor less the reservations that are not resident yet) and the budget room, oldest first.
 Domain: single-job `command` requests younger than the head-of-line wait, grants younger than the ramp time with nothing observed, normal pressure, no light lane.
 
@@ -44,14 +44,14 @@ def solve(policy, case):
     def need(waiter):
         return min(waiter["megabytes"], cap)
 
-    ordered = sorted(case["waiters"], key=lambda w: (0 if marked(w) else 1, -w["waitedSeconds"], w["id"]))
+    ordered = sorted(case["waiters"], key=lambda w: (0 if w.get("growthOf") else 1, 0 if marked(w) else 1, -w["waitedSeconds"], w["id"]))
     started = []
     keeping = False
     for waiter in ordered:
         if waiter.get("holder") is not None:
             started.append(waiter["id"])
             continue
-        if keeping:
+        if keeping and not waiter.get("growthOf"):
             continue
         if marked(waiter):
             if need(waiter) > budget_total:

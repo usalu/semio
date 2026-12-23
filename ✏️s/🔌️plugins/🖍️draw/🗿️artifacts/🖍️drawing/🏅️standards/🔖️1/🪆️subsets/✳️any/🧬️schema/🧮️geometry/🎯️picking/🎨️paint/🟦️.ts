@@ -8,7 +8,7 @@ import type {PathSegment} from "@semio-tech/framework/2d";
 import type {PathGeometrySegment} from "../../../🟦️.ts";
 import type {ScenePlanNode} from "../../../🎬️scene/🗺️plan-model/🎟️owned/🟦️.ts";
 type Point=readonly [number,number];
-export type PaintedPathStroke={width:number;cap:"butt"|"round"|"square";join:"miter"|"round"|"bevel";dash:readonly number[]};
+export type PaintedPathStroke={width:number;cap:"butt"|"round"|"square";join:"miter"|"round"|"bevel";dash:readonly number[];miterLimit?:number;dashOffset?:number};
 export type PaintedPathQuery={point:Point;transform:readonly number[];tolerance:number;flatness:number;fill:boolean;fillRule:"nonzero"|"evenodd";stroke:PaintedPathStroke|null};
 export type PaintedPathHit={contains:boolean;bounds:[number,number,number,number]|null};
 export type PaintedPathProgress={phase:"admitting"|"flattening"|"flattenCleanup"|"fill"|"contours"|"stroke"|"strokeCleanup"|"polygons"|"cleanup"|"complete";work:number;done:boolean};
@@ -29,10 +29,10 @@ export class PaintedPathHitJob{
  constructor(query:PaintedPathQuery){
   if(query.point.length!==2||query.transform.length!==6||![...query.point,...query.transform,query.tolerance].every(valid)||query.tolerance<0||!Number.isFinite(query.flatness)||query.flatness<1e-6||query.flatness>16||typeof query.fill!=="boolean"||!["nonzero","evenodd"].includes(query.fillRule))invalid("Invalid painted query contract");
   const s=query.stroke;if(s&&(!valid(s.width)||s.width<0||!["butt","round","square"].includes(s.cap)||!["miter","round","bevel"].includes(s.join)||s.dash.length>1024||!s.dash.every(v=>valid(v)&&v>=0)))invalid("Invalid painted query stroke");
-  this.query={...query,point:[...query.point],transform:[...query.transform],stroke:s?{...s,dash:[...s.dash]}:null};this.style=s?{...s,dash:[...s.dash],miterLimit:4,dashOffset:0}:null;
+  this.query={...query,point:[...query.point],transform:[...query.transform],stroke:s?{...s,dash:[...s.dash]}:null};this.style=s?{...s,dash:[...s.dash],miterLimit:s.miterLimit??4,dashOffset:s.dashOffset??0}:null;
  }
  private line(a:Point,b:Point):void{
-  if(![...a,...b].every(valid))invalid("Painted query exceeds coordinate limit");
+  if(![...a,...b].every(valid))invalid("drawing.operation.painted-query-exceeds-coordinate-limit");
   for(const p of [a,b]){this.bounds[0]=Math.min(this.bounds[0],p[0]);this.bounds[1]=Math.min(this.bounds[1],p[1]);this.bounds[2]=Math.max(this.bounds[2],p[0]);this.bounds[3]=Math.max(this.bounds[3],p[1]);}
   const rounding=Math.max(1,...a.map(Math.abs),...b.map(Math.abs),...this.query.point.map(Math.abs))*Number.EPSILON*8;this.boundary ||=distance(this.query.point,a,b)<=this.query.tolerance+rounding;
   const[x,y]=this.query.point;if((a[1]<=y&&b[1]>y)||(b[1]<=y&&a[1]>y)){const t=(y-a[1])/(b[1]-a[1]);if(a[0]*(1-t)+b[0]*t>x)this.winding+=b[1]>a[1]?1:-1;}
@@ -59,7 +59,7 @@ export class PaintedPathHitJob{
   }
   private unit(source:(index:number)=>PathSegment|undefined):void{
    switch(this.phase){
-    case "admitting":{const segment=source(this.next);if(segment){if(this.next>=65536)invalid("Painted query exceeds segment limit");this.segments.push(own(segment));this.next++;}else{this.flatten=new PathFlattenJob({segments:this.segments,transform:this.query.transform,tolerance:this.query.flatness});this.phase="flattening";}break;}
+    case "admitting":{const segment=source(this.next);if(segment){if(this.next>=65536)invalid("drawing.operation.painted-query-exceeds-segment-limit");this.segments.push(own(segment));this.next++;}else{this.flatten=new PathFlattenJob({segments:this.segments,transform:this.query.transform,tolerance:this.query.flatness});this.phase="flattening";}break;}
     case "fill":{const c=this.flat!.at(this.at);if(c){if(!this.query.fill||c.points.length<2){this.at++;this.edge=0;}else if(this.edge<c.points.length){const a=map(c.points.at(this.edge)!,this.query.transform),b=map(c.points.at((this.edge+1)%c.points.length)!,this.query.transform);this.edge++;this.line(a,b);}else{this.at++;this.edge=0;}}else{this.at=0;this.edge=0;this.phase="contours";}break;}
     case "contours":{if(!this.style){this.publish();this.phase="cleanup";break;}const c=this.flat!.at(this.at);if(!c){this.outline=new StrokeOutlineJob({contours:this.contours,transform:this.query.transform,tolerance:this.query.flatness,style:this.style});this.phase="stroke";}else if(this.edge===0){this.contours.push({points:[],closed:c.closed});this.edge++;}else if(this.edge<=c.points.length){this.contours.at(-1)!.points.push([...c.points.at(this.edge-1)!]as[number,number]);this.edge++;}else{this.at++;this.edge=0;}break;}
     case "polygons": {

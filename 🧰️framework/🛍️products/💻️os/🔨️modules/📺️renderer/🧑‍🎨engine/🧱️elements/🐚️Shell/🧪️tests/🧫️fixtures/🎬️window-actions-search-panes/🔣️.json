@@ -61,7 +61,7 @@
     }
   },
   "searchRanking": {
-    "_": "React's searchPossibleRankScore: label prefix (3000 − len) > detail prefix (2000 − len) > id prefix (1000 − len) > substring anywhere (500) > no match. Ties keep declaration order.",
+    "_": "engagementRankScore: exact key (5000) > exact label (4000) > label prefix (3000 − len) > detail prefix (2000 − len) > id prefix (1000 − len) > substring anywhere (500) > no match. A number matches nothing. Ties keep declaration order.",
     "possibles": [
       { "id": "p.other", "label": "sphere", "detail": "none" },
       { "id": "p.circle", "label": "circle", "detail": "boxy" },
@@ -73,6 +73,9 @@
       { "query": "box", "expected": ["p.box", "p.boxSelect", "p.circle"] },
       { "query": "Box Sel", "expected": ["p.boxSelect"] },
       { "query": "p.ci", "expected": [] },
+      { "query": "none", "expected": ["p.other"] },
+      { "query": "2,5", "expected": [] },
+      { "query": "+", "expected": [] },
       { "query": "zz", "expected": [] }
     ]
   }

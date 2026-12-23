@@ -1,0 +1,167 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/shooting/shooting/mutation/set-shot-section/schema.json",
+  "title": "SetShotSection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "section"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "setShotSection"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Shot",
+          "de": "Aufnahme"
+        },
+        "description": {
+          "en": "The shot this mutation addresses.",
+          "de": "Die Aufnahme, die diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "shot"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "section": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "normal",
+        "hatch"
+      ],
+      "properties": {
+        "origin": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "x-semio-ui": {
+            "widget": "vector",
+            "role": "value",
+            "label": {
+              "en": "Point on the plane",
+              "de": "Punkt auf der Ebene"
+            },
+            "description": {
+              "en": "In world space.",
+              "de": "In Weltkoordinaten."
+            },
+            "group": "section",
+            "order": 21
+          }
+        },
+        "normal": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "x-semio-ui": {
+            "widget": "vector",
+            "role": "value",
+            "label": {
+              "en": "Removed direction",
+              "de": "Entfernte Richtung"
+            },
+            "description": {
+              "en": "The half space this vector points to is removed.",
+              "de": "Der Halbraum, in den dieser Vektor zeigt, wird entfernt."
+            },
+            "group": "section",
+            "order": 22
+          }
+        },
+        "hatch": {
+          "type": "string",
+          "enum": [
+            "none",
+            "solid",
+            "lines",
+            "cross"
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Hatch",
+              "de": "Schraffur"
+            },
+            "description": {
+              "en": "How the cut face is marked.",
+              "de": "Wie die Schnittfläche gekennzeichnet wird."
+            },
+            "group": "section",
+            "order": 23,
+            "options": {
+              "none": {
+                "en": "None",
+                "de": "Keine"
+              },
+              "solid": {
+                "en": "Solid",
+                "de": "Vollfläche"
+              },
+              "lines": {
+                "en": "Lines",
+                "de": "Linien"
+              },
+              "cross": {
+                "en": "Crossed lines",
+                "de": "Kreuzschraffur"
+              }
+            }
+          }
+        },
+        "fill": {
+          "type": "string",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Cut face colour",
+              "de": "Farbe der Schnittfläche"
+            },
+            "description": {
+              "en": "Absent darkens the surface colour of the cut body.",
+              "de": "Ohne Angabe wird die Oberflächenfarbe des geschnittenen Körpers abgedunkelt."
+            },
+            "group": "section",
+            "order": 24
+          }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Section cut",
+          "de": "Schnitt"
+        },
+        "description": {
+          "en": "Null draws the whole model.",
+          "de": "Null zeichnet das ganze Modell."
+        },
+        "group": "section",
+        "order": 20
+      }
+    }
+  }
+}

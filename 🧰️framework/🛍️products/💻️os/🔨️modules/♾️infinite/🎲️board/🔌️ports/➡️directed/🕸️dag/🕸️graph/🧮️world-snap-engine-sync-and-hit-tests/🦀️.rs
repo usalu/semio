@@ -35,13 +35,24 @@ pub fn screen_to_world_point(viewport_state: &DagViewportState, graph: &DagGraph
 }
 
 pub fn sync_node_positions_from_engine(viewport: &mut DagViewportState, graph: &mut DagGraphState) {
-    for (&nid, &idx) in &graph.node_id_map {
-        let Some(engine_node) = graph.engine.nodes.get(&nid) else {
+    let all: Vec<NodeId> = graph.node_id_map.keys().copied().collect();
+    sync_moved_node_positions(viewport, graph, &all);
+}
+
+/// 🚚️ Copies the engine positions of exactly the named nodes into the document, snapped to the grid where it is on.
+fn sync_moved_node_positions(viewport: &DagViewportState, graph: &mut DagGraphState, ids: &[NodeId]) {
+    let mut moved = Vec::new();
+    for &nid in ids {
+        let (Some(&idx), Some(engine_node)) = (graph.node_id_map.get(&nid), graph.engine.nodes.get(&nid)) else {
             continue;
         };
+        graph.scene.count(|work| work.positions += 1);
         let (mut x, mut y) = (engine_node.center.x, engine_node.center.y);
         if viewport.grid_snap_enabled {
             (x, y) = snap_world_pair(viewport, graph, x, y);
+        }
+        if (graph.host_snapshot.nodes[idx].x, graph.host_snapshot.nodes[idx].y) != (x, y) {
+            moved.push(idx);
         }
         graph.host_snapshot.nodes[idx].x = x;
         graph.host_snapshot.nodes[idx].y = y;
@@ -51,15 +62,18 @@ pub fn sync_node_positions_from_engine(viewport: &mut DagViewportState, graph: &
             }
         }
     }
+    for idx in moved {
+        graph.reindex_node(idx);
+    }
 }
 
 pub fn process_engine_events(viewport: &mut DagViewportState, graph: &mut DagGraphState) {
     let events = graph.engine.drain_events();
-    let mut moved = false;
+    let mut moved = Vec::new();
     let mut wired = false;
     for event in events {
         match event {
-            BoardEvent::NodeMoved { .. } => moved = true,
+            BoardEvent::NodeMoved { id, .. } => moved.push(id),
             BoardEvent::EdgeConnected { source, target, .. } => {
                 wired = true;
                 graph.journal_connect(source, target);
@@ -71,11 +85,14 @@ pub fn process_engine_events(viewport: &mut DagViewportState, graph: &mut DagGra
             BoardEvent::SelectionChanged { .. } | BoardEvent::PreselectChanged { .. } | BoardEvent::HoverChanged { .. } => {}
         }
     }
-    if moved {
-        sync_node_positions_from_engine(viewport, graph);
+    if !moved.is_empty() {
+        moved.sort_unstable();
+        moved.dedup();
+        sync_moved_node_positions(viewport, graph, &moved);
     }
     if wired {
         graph.sync_edges_from_engine();
+        graph.sync_engine();
     }
 }
 
@@ -92,7 +109,12 @@ fn handle_anchor_hit(viewport: &DagViewportState, graph: &DagGraphState, world_x
     }
     use canvas::Point;
     let p = Point::new(world_x, world_y);
-    for (&hid, handle) in graph.engine.handles.iter().rev() {
+    let mut near: Vec<HandleId> = graph.nodes_near(world_x, world_y, DAG_HANDLE_WORLD_RADIUS * 3.0).into_iter().flat_map(|idx| graph.node_handles(idx).iter().copied()).collect();
+    near.sort_unstable();
+    for hid in near.into_iter().rev() {
+        let Some(handle) = graph.engine.handles.get(&hid) else {
+            continue;
+        };
         let Some(node) = graph.engine.nodes.get(&handle.node_id) else {
             continue;
         };

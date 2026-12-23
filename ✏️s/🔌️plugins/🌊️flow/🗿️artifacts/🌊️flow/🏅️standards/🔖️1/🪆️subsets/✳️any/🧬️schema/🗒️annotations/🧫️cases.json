@@ -1,0 +1,25 @@
+{
+  "content": {
+    "schema": "s.stdio.semio.flow",
+    "nodes": [
+      { "id": "slider", "kind": "inputSlider", "label": "slider", "params": [], "position": { "x": 0, "y": 0 } },
+      { "id": "frame-a", "kind": "canvasFrame", "label": "Inputs", "params": [{ "key": "width", "value": "400" }, { "key": "height", "value": "300" }, { "key": "color", "value": "blue" }], "position": { "x": -20, "y": -40 } },
+      { "id": "comment-a", "kind": "canvasComment", "label": "Radius in \"mm\"\nsecond line", "params": [{ "key": "width", "value": "9" }, { "key": "color", "value": "pink" }], "position": { "x": 12.5, "y": 8 } }
+    ],
+    "edges": []
+  },
+  "annotations": [
+    { "id": "frame-a", "kind": "canvasFrame", "x": -20, "y": -40, "width": 400, "height": 300, "text": "Inputs", "color": "blue" },
+    { "id": "comment-a", "kind": "canvasComment", "x": 12.5, "y": 8, "width": 240, "height": 80, "text": "Radius in \"mm\"\nsecond line", "color": "neutral" }
+  ],
+  "widgetIds": ["slider"],
+  "params": [
+    { "key": "width", "value": "40", "admitted": true },
+    { "key": "width", "value": "39", "admitted": false },
+    { "key": "height", "value": "20000", "admitted": true },
+    { "key": "height", "value": "NaN", "admitted": false },
+    { "key": "color", "value": "purple", "admitted": true },
+    { "key": "color", "value": "#ff0000", "admitted": false },
+    { "key": "neuronKind", "value": "math.add", "admitted": false }
+  ]
+}

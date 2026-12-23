@@ -12,6 +12,7 @@
             "artifact"
           ],
           "routes": [
+            "groupLayers", "ungroupLayers", "raiseLayers", "lowerLayers", "layersToTop", "layersToBottom", "mergeLayers", "addTextLayer", "addShapeLayer", "editLayerContent", "rasterizeLayer",
             "addLayer",
             "applyFilter",
             "deleteLayer", "deleteSelection", "duplicateSelection",
@@ -28,7 +29,9 @@
             "setActiveExample",
             "setLayerVisible",
             "toggleLayerVisible",
-            "transformImage"
+            "transformImage",
+            "paintGradient",
+            "retouchStroke"
           ]
         },
         {
@@ -39,6 +42,16 @@
           ],
           "routes": [
             "paintStroke"
+          ]
+        },
+        {
+          "status": "migrated",
+          "lanes": [
+            "artifact",
+            "config"
+          ],
+          "routes": [
+            "commitTextEdit"
           ]
         },
         {
@@ -57,12 +70,13 @@
             "setCompositeViewport",
             "setFillTolerance",
             "setFilterKind",
-            "setFilterAmount",
+            "setFilterParameter",
             "setImageGrid",
             "setMaskValue",
             "setPaintTarget",
+            "setPaintTool",
             "setSelectionRadius", "increaseBrushSize", "decreaseBrushSize", "swapColors", "setSecondaryColor",
-            "selectPixels"
+            "selectPixels", "setShapeKind", "beginTextEdit", "cancelTextEdit"
           ]
         },
         {
@@ -71,7 +85,7 @@
             "host-only"
           ],
           "routes": [
-            "exportPng", "selectAllPixels", "deselectPixels", "invertPixelSelection"
+            "exportPng", "exportJpeg", "exportBmp", "exportTiff", "exportGif", "exportWebp", "selectAllPixels", "deselectPixels", "invertPixelSelection", "selectLayerAbove", "selectLayerBelow", "extendLayersAbove", "extendLayersBelow"
           ]
         }
       ]

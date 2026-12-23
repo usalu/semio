@@ -40,10 +40,8 @@ async fn interaction_spec_parses_all_energy_and_structure_classic_assets() {
     ];
     for raw in sources {
         let spec: InteractionSpec = semio_framework_pack_json::from_json_str(raw, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("asset parses as InteractionSpec");
-        assert!(spec.commit.operation.action.ends_with("From2PointsAndHeight") || spec.commit.operation.action.ends_with("FromSurface"));
-        assert!(spec.commit.operation.params.contains_key("pointA"));
-        assert!(spec.commit.operation.params.contains_key("pointB"));
-        assert!(spec.commit.operation.params.contains_key("height"));
+        assert!(matches!(spec.commit.operation.action.as_str(), "construct.parts" | "construct.hosted"));
+        assert!(spec.commit.operation.params.contains_key("attributes"));
         assert!(spec.commit.operation.params.contains_key("typology"));
     }
 }
@@ -82,7 +80,7 @@ async fn evaluate_expr_supports_path_const_var_and_boolean_combinators() {
     let mut context = std::collections::HashMap::new();
     context.insert("height".to_string(), DslValue::float(2.5));
     context.insert("origin".to_string(), DslValue::Array(vec![DslValue::float(0.0), DslValue::float(0.0), DslValue::float(0.0)]));
-    let env = ExprEnv { context: &context, event: None };
+    let env = ExprEnv { context: &context, event: None, definitions: None };
     let vars = std::collections::HashMap::new();
 
     let path_expr = Expr::Path { root: ExprPathRoot::Context, segments: vec![ExprPathSegment::Field { name: "height".into() }] };
@@ -112,11 +110,12 @@ async fn interaction_spec_guard_evaluates_against_context() {
     let raw = std::fs::read_to_string(fixture_path!("../../../🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🕹️interactions/🚧️constructExternalWall.json")).expect("../../../🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/🔥️aec.building.energy/🕹️interactions/🚧️constructExternalWall.json").leak();
     let spec: InteractionSpec = semio_framework_pack_json::from_json_str(raw, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("parses");
     let mut context = std::collections::HashMap::new();
-    let env_without = ExprEnv { context: &context, event: None };
-    assert!(!spec.guard("hasConstructMode", &env_without));
-    context.insert("constructMode".to_string(), DslValue::String("2PointsAndHeight".to_string()));
-    let env_with = ExprEnv { context: &context, event: None };
-    assert!(spec.guard("hasConstructMode", &env_with));
+    let env_without = ExprEnv { context: &context, event: None, definitions: None };
+    assert!(!spec.guard("fromSelection", &env_without));
+    context.insert("path".to_string(), DslValue::String("curve".to_string()));
+    let env_with = ExprEnv { context: &context, event: None, definitions: None };
+    assert!(spec.guard("fromSelection", &env_with));
+    assert!(!spec.guard("unknownGuard", &env_with));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -126,7 +125,7 @@ async fn expression_operator_fixture_evaluates_known_operators_and_refuses_unkno
     let cases = fixture.get("cases").and_then(semio_framework_pack_json::Value::as_array).expect("cases");
     assert!(cases.len() >= 20);
     let context = std::collections::HashMap::new();
-    let env = ExprEnv { context: &context, event: None };
+    let env = ExprEnv { context: &context, event: None, definitions: None };
     let vars = std::collections::HashMap::new();
     for case in cases {
         let name = case.get("name").and_then(semio_framework_pack_json::Value::as_str).expect("name");
@@ -144,4 +143,97 @@ async fn expression_operator_fixture_evaluates_known_operators_and_refuses_unkno
             _ => assert_eq!(want.as_f64(), got.as_f64(), "{name}: {got:?}"),
         }
     }
+}
+
+fn close(want: &DslValue, got: &DslValue, tolerance: f64) -> bool {
+    match (want, got) {
+        (DslValue::Array(want), DslValue::Array(got)) => want.len() == got.len() && want.iter().zip(got).all(|(want, got)| close(want, got, tolerance)),
+        (DslValue::Object(want), DslValue::Object(got)) => want.len() == got.len() && want.iter().all(|(key, want)| got.iter().any(|(other, got)| other == key && close(want, got, tolerance))),
+        (DslValue::Number(_), DslValue::Number(_)) => want.as_f64().zip(got.as_f64()).is_some_and(|(want, got)| (want - got).abs() <= tolerance * want.abs().max(1.0)),
+        _ => want == got,
+    }
+}
+
+fn context_of(value: Option<&DslValue>) -> std::collections::HashMap<String, DslValue> {
+    value.and_then(DslValue::as_object).unwrap_or_default().iter().cloned().collect()
+}
+
+#[semio_framework_async_macros::async_test]
+async fn expression_function_fixture_evaluates_every_case() {
+    let raw = std::fs::read_to_string(fixture_path!("../../🧪️tests/🧫️fixtures/🧩️expression-functions/🔣️.json")).expect("function fixture");
+    let fixture = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&raw, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture json"));
+    let tolerance = fixture.get("tolerance").and_then(DslValue::as_f64).expect("tolerance");
+    let cases = fixture.get("cases").and_then(DslValue::as_array).expect("cases");
+    assert!(cases.len() >= 100);
+    let vars = std::collections::HashMap::new();
+    for case in cases {
+        let name = case.get("name").and_then(DslValue::as_str).expect("name");
+        let decoded = <Expr as semio_framework_value::FromValue>::from_value(case.get("expr").expect("expr").clone());
+        let expect = case.get("expect").expect("expect");
+        if expect.get("decodeError").is_some() {
+            assert!(decoded.is_err(), "{name}: must refuse to decode, got {decoded:?}");
+            continue;
+        }
+        let expr = decoded.unwrap_or_else(|error| panic!("{name}: {error}"));
+        let context = context_of(case.get("context"));
+        let env = ExprEnv { context: &context, event: case.get("event"), definitions: None };
+        let got = evaluate_expr(&expr, &env, &vars);
+        let want = expect.get("value").expect("value");
+        assert!(close(want, &got, tolerance), "{name}: want {want:?}, got {got:?}");
+    }
+}
+
+fn over(function: &str, points: &str) -> DslValue {
+    let source = format!(r#"{{"kind":"call","function":"{function}","args":[{{"kind":"const","value":{points}}}]}}"#);
+    let expr: Expr = semio_framework_pack_json::from_json_str(&source, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("call");
+    let context = std::collections::HashMap::new();
+    evaluate_expr(&expr, &ExprEnv { context: &context, event: None, definitions: None }, &std::collections::HashMap::new())
+}
+
+#[semio_framework_async_macros::async_test]
+async fn an_outline_has_an_area_in_its_own_plane_or_names_why_not() {
+    for (points, defect, area) in [
+        ("[[0,0,0],[2,0,0],[2,2,0],[0,2,0]]", "", Some(4.0)),
+        ("[[0,0,0],[3,0,0],[3,0,2],[0,0,2]]", "", Some(6.0)),
+        ("[[0,0,0],[2,2,0],[2,0,0],[0,2,0]]", "selfIntersecting", None),
+        ("[[0,0,0],[1,0,0],[1,1,0],[0,1,0.5]]", "nonPlanar", None),
+    ] {
+        assert_eq!(over("polygonDefect", points), DslValue::String(defect.into()), "{points}");
+        assert_eq!(over("polygonArea", points).as_f64(), area, "{points}");
+    }
+    assert!(over("polygonDefect", "[[0,0,0],[1,0,0]]").is_null());
+}
+
+fn spec_with(definitions: &str, guard: &str) -> Result<InteractionSpec, semio_framework_value::ValueError> {
+    let raw = format!(
+        r#"{{"schema":"spatial.interaction","id":"t","version":"1","definitions":{definitions},"guards":[{{"name":"g","expr":{guard}}}],"machine":{{"initial":"s","states":[{{"name":"s"}}]}},"commit":{{"operation":{{"kind":"action","action":"construct.parts"}}}}}}"#
+    );
+    semio_framework_pack_json::from_json_str(&raw, semio_framework_pack_json::JsonMemberPolicy::Reject)
+}
+
+#[semio_framework_async_macros::async_test]
+async fn definitions_resolve_earlier_names_and_refuse_unknown_later_and_duplicate_ones() {
+    let reference = |name: &str| format!(r#"{{"kind":"definition","name":"{name}"}}"#);
+    let one = r#"{"name":"one","value":{"kind":"const","value":1}}"#;
+    let twice = format!(r#"[{one},{{"name":"two","value":{{"kind":"binop","operation":"+","left":{0},"right":{0}}}}}]"#, reference("one"));
+    let spec = spec_with(&twice, &format!(r#"{{"kind":"binop","operation":"==","left":{},"right":{{"kind":"const","value":2}}}}"#, reference("two"))).expect("decodes");
+    let context = std::collections::HashMap::new();
+    let env = ExprEnv { context: &context, event: None, definitions: None };
+    let before = definition_evaluations();
+    assert!(spec.guard("g", &env));
+    assert_eq!(definition_evaluations() - before, 2);
+    assert!(spec_with(&format!("[{one}]"), &reference("missing")).is_err());
+    assert!(spec_with(&format!(r#"[{{"name":"early","value":{}}},{one}]"#, reference("one")), &reference("early")).is_err());
+    assert!(spec_with(&format!("[{one},{one}]"), &reference("one")).is_err());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_definition_never_sees_outer_variables() {
+    let spec = spec_with(
+        r#"[{"name":"outer","value":{"kind":"var","name":"x"}}]"#,
+        r#"{"kind":"let","bindings":[{"name":"x","value":{"kind":"const","value":true}}],"in":{"kind":"definition","name":"outer"}}"#,
+    )
+    .expect("decodes");
+    let context = std::collections::HashMap::new();
+    assert!(!spec.guard("g", &ExprEnv { context: &context, event: None, definitions: None }));
 }

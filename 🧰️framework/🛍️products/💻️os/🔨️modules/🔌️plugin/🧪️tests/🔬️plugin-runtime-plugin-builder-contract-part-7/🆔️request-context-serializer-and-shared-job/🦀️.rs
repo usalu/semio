@@ -16,7 +16,7 @@
         let transient_generation = fixture["transientGeneration"].as_u64().expect("transient generation");
         let children_digest = u64::from_str_radix(fixture["childrenDigestHex"].as_str().expect("children digest hex"), 16).expect("children digest");
         let identity = test_artifact_owned_tool_job_context_identity_digest;
-        let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../👷️job/🦀️.rs"));
+        let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../📜️declaration/👷️job/🎯️completion-and-owned-context/🦀️.rs"));
         let tag = source.split("let mut digest = extend(0xcbf2_9ce4_8422_2325, b\"").nth(1).expect("the identity digest seeds itself with its own domain tag").split('"').next().expect("domain tag literal");
         assert_eq!(tag, fixture["domainTag"].as_str().expect("fixture domain tag"), "the recorded oracle belongs to a different identity domain — re-record the digest with the tag that replaced it");
         assert_eq!(identity(app_instance_id, revision, draft_generation, transient_generation, children_digest), expected);
@@ -96,7 +96,10 @@
     /// verbs and supplying no proof row cannot be CONSTRUCTED at all (`interactive-job.catalog-incomplete`),
     /// which is the same fail-closed join from the other side.
     async fn unproved_contract_app(mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> VcsArtifactApp<TestApp<false, TEST_APP_TOOLS_NONE>> {
-        VcsArtifactApp::with_registry(TestApp::<false, TEST_APP_TOOLS_NONE>::default(), contract_registry().await, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, identity).await.expect("the reference snapshot births")
+        let mut app = VcsArtifactApp::with_registry(TestApp::<false, TEST_APP_TOOLS_NONE>::default(), contract_registry().await, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, identity).await.expect("the reference snapshot births");
+        semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut app, mounted_policy);
+        semio_plugin_reactor_app::PluginApp::bind_instance_id(&mut app, meta().instance_id).await;
+        app
     }
 
     #[test]

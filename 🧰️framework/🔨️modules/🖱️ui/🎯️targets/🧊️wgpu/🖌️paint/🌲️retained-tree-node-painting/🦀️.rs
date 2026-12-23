@@ -244,7 +244,9 @@ pub(super) fn retained_tree_node_step(
             let value_width = if item.control.is_some() || item.content_lines.is_some() || item.inline_toolbar.is_some() { metrics.control_width + metrics.gap * 2.0 } else { 0.0 };
             let label_width = (bounds.x + bounds.w - trailing - label_x - value_width).max(0.0);
             let label_x = if inline.is_rtl() { bounds.x + value_width + trailing } else { label_x };
-            match retained_tree_text_step(item.label.as_str(), Rect::new(label_x, row.y, label_width, row.h), font_size, color, inline, atlas, draw, cursor) {
+            let renaming = retained_tree_item_node_at(retained, tree_id, tree, cursor, reversed).and_then(|node| retained.node(node)).and_then(|node| node.state.edit.as_ref());
+            let shown = row_label(renaming.map(|edit| (edit.text.as_str(), edit.caret)), item.label.as_str());
+            match retained_tree_text_step(&shown, Rect::new(label_x, row.y, label_width, row.h), font_size, color, inline, atlas, draw, cursor) {
                 RetainedNodePaintStep::Complete => {
                     cursor.advance(5);
                     RetainedNodePaintStep::Pending
@@ -434,6 +436,17 @@ pub(super) fn retained_tree_node_step(
             }
         }
         _ => retained_presence_step(draw, bounds, theme, &tree.presence),
+    }
+}
+
+/// ✏️ What a row writes: its label, or while it is renamed the draft with a bar at the caret.
+fn row_label<'a>(renaming: Option<(&str, usize)>, label: &'a str) -> std::borrow::Cow<'a, str> {
+    match renaming {
+        Some((draft, caret)) => {
+            let at = (0..=caret.min(draft.len())).rev().find(|at| draft.is_char_boundary(*at)).unwrap_or(0);
+            std::borrow::Cow::Owned(format!("{}|{}", &draft[..at], &draft[at..]))
+        }
+        None => std::borrow::Cow::Borrowed(label),
     }
 }
 

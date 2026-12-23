@@ -10,6 +10,7 @@ use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_plugin::HistoryView;
 use semio_s_artifact_layout_layout_editor::unit_tests::context::{dispatch, dispatch_in, dispatch_refused_in, layout_app, PREVIEW_WINDOW};
 use semio_s_artifact_layout_layout_editor::LayoutCommand;
+use semio_s_artifact_layout_layout_editor_commands::cards;
 
 #[semio_framework_async_macros::async_test]
 async fn add_frame_action_appends_rect() {
@@ -199,4 +200,64 @@ async fn patch_frame_supports_image_link_path() {
     dispatch(&mut app, LayoutCommand::PatchFrame(patch_frame::PatchFrame { frame_id: "frame-image-1".into(), page_id: Some("page-1".into()), field: "linkPath".into(), value: "assets/updated.png".into() })).await;
     let link = app.snapshot().expect("projection").links.into_iter().find(|link| link.id == "link-missing").unwrap();
     assert_eq!(link.path, "assets/updated.png");
+}
+
+fn card_of(app_document: &LayoutSnapshot, frame_id: &str) -> Frame {
+    app_document.pages.iter().flat_map(|page| &page.frames).find(|frame| frame.id() == frame_id).expect("card frame").clone()
+}
+
+#[semio_framework_async_macros::async_test]
+async fn every_card_kind_places_edits_one_field_and_round_trips_undo() {
+    for card in cards::entries() {
+        let kind = cards::catalogue_id(card);
+        let mut app = layout_app().await;
+        dispatch(&mut app, LayoutCommand::AddFrame(AddFrame { kind: kind.clone(), x: Some(8.0), y: Some(9.0), page_id: Some("page-1".into()) })).await;
+        let placed = app.snapshot().expect("projection").pages[0].frames.last().unwrap().clone();
+        let Frame::Card { id, card_kind, content, bounds, link_id, .. } = &placed else { panic!("{kind}: card frame") };
+        assert_eq!((card_kind.as_str(), content.as_str(), link_id), (card.descriptor.kind, "{}", &None));
+        assert_eq!([bounds.x, bounds.y, bounds.width, bounds.height], [8.0, 9.0, card.descriptor.default_size[0], card.descriptor.default_size[1]]);
+        let Some((field, value)) = card.descriptor.fields.iter().find_map(|field| match field.kind {
+            cards::CardFieldKind::Number { maximum, .. } => Some((field.key, maximum.to_string())),
+            cards::CardFieldKind::Flag => Some((field.key, (!cards::CardContent::default().flag(card.descriptor, field.key)).to_string())),
+            cards::CardFieldKind::Text { .. } => Some((field.key, "Kept".to_string())),
+            _ => None,
+        }) else { continue };
+        let id = id.clone();
+        let edit = LayoutCommand::PatchFrame(patch_frame::PatchFrame { frame_id: id.clone(), page_id: Some("page-1".into()), field: format!("card.{field}"), value });
+        semio_plugin::artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, edit, |app| card_of(&app.snapshot().expect("projection"), &id) != placed, false, true, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    }
+}
+
+#[test]
+fn an_unknown_kind_is_refused() {
+    let document = default_document();
+    let history = HistoryView::empty();
+    let doc = authoring_view(&document, &history);
+    let config = LayoutConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    for kind in ["circle", "card-circle", ""] {
+        let result = add_frame::handle(&AddFrame { kind: kind.into(), x: None, y: None, page_id: Some("page-1".into()) }, &doc, &cfg);
+        assert_eq!(fault_code(result), "layout.frame.kind-unknown", "{kind}");
+    }
+}
+
+#[test]
+fn a_dropped_file_becomes_the_card_that_reads_its_media() {
+    use semio_s_artifact_layout_layout_editor_commands::canvas_drop::{self, CanvasDrop};
+    let document = default_document();
+    let history = HistoryView::empty();
+    let doc = authoring_view(&document, &history);
+    let config = LayoutConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let drop = |name: &str, proxy: &str| canvas_drop::handle(&CanvasDrop { surface_id: Some("layout.play.blueprint".into()), kind: "file".into(), x: 0.0, y: 0.0, width: 800.0, height: 600.0, artifact_ref: name.into(), proxy_data_url: proxy.into(), source_document_id: None, source_link_id: None }, &doc, &cfg);
+    for card in cards::entries() {
+        for media in card.descriptor.media {
+            let winner = cards::for_media(media.mime, "").expect("a declared media type has a reader");
+            let emit = drop(&format!("file.{}", media.extensions[0]), &format!("data:{};base64,AA==", media.mime)).expect(media.mime);
+            let [.., LayoutMutation::CreateLink(link), LayoutMutation::CreateFrame(placed)] = &emit.artifact_mutations[..] else { panic!("link and frame") };
+            let Frame::Card { card_kind, link_id, .. } = &placed.frame else { panic!("card frame") };
+            assert_eq!((card_kind.as_str(), link_id.as_ref()), (winner.descriptor.kind, Some(&link.link.id)));
+        }
+    }
+    assert_eq!(fault_code(drop("plan.zip", "data:application/zip;base64,AA==")), "layout.card.media-unsupported");
 }

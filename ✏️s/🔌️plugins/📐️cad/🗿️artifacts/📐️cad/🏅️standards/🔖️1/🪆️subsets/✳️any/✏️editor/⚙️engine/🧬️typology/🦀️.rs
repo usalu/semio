@@ -180,6 +180,9 @@ pub struct ModelDefinitionManifest {
     pub kernel_typologies: HashMap<String, String>,
     #[value(default)]
     pub kinds: Vec<String>,
+    /// 🪟️ The pane model definition whose discipline offers this definition's tools and objects; absent for a pane's own.
+    #[value(default)]
+    pub presented_by: Option<String>,
 }
 
 /// 🧲️ `geometrySelector` block on an attribute definition.
@@ -210,7 +213,7 @@ const RAW_MODEL_DEFINITION_ASSETS: &[&[&str]] = &[semio_s_artifact_cad_cad_catal
 
 const RAW_TYPOLOGY_ASSETS: &[&[(&str, &str)]] = &[semio_s_artifact_cad_cad_catalog_structure::TYPOLOGIES, semio_s_artifact_cad_cad_catalog_building::TYPOLOGIES, semio_s_artifact_cad_cad_catalog_fem::TYPOLOGIES, semio_s_artifact_cad_cad_catalog_shape::TYPOLOGIES, semio_s_artifact_cad_cad_catalog_energy::TYPOLOGIES];
 
-const RAW_ATTRIBUTE_DEFINITION_ASSETS: &[&[(&str, &str)]] = &[semio_s_artifact_cad_cad_catalog_structure::ATTRIBUTE_DEFINITIONS, semio_s_artifact_cad_cad_catalog_building::ATTRIBUTE_DEFINITIONS, semio_s_artifact_cad_cad_catalog_energy::ATTRIBUTE_DEFINITIONS];
+const RAW_ATTRIBUTE_DEFINITION_ASSETS: &[&[(&str, &str)]] = &[semio_s_artifact_cad_cad_catalog_structure::ATTRIBUTE_DEFINITIONS, semio_s_artifact_cad_cad_catalog_building::ATTRIBUTE_DEFINITIONS, semio_s_artifact_cad_cad_catalog_fem::ATTRIBUTE_DEFINITIONS, semio_s_artifact_cad_cad_catalog_energy::ATTRIBUTE_DEFINITIONS];
 
 fn parsed_model_definitions() -> &'static [ModelDefinitionManifest] {
     static ROWS: OnceLock<Vec<ModelDefinitionManifest>> = OnceLock::new();
@@ -321,10 +324,18 @@ pub fn model_definition_selection_entity_kinds(model_definition_id: &str) -> Vec
     ordered
 }
 
-/// 👁️ Typology ids declared on the active model definition (sorted, TS `localeCompare` on ASCII ids).
+/// 🪟️ The definitions a pane showing `model_definition_id` offers: itself, then every one it presents.
+pub fn presented_model_definition_ids(model_definition_id: &str) -> Vec<&str> {
+    let mut ids: Vec<&str> = parsed_model_definitions().iter().filter(|row| row.presented_by.as_deref() == Some(model_definition_id)).map(|row| row.id.as_str()).collect();
+    ids.sort_unstable();
+    ids.insert(0, model_definition_id);
+    ids
+}
+
+/// 👁️ Typology ids of the active model definition and those it presents (sorted, TS `localeCompare` on ASCII ids).
 pub fn model_definition_typology_ids(model_definition_id: Option<&str>) -> Vec<String> {
     let fallback: &str = default_model_definition_id();
-    let mut ids: Vec<String> = list_typologies_for_model_definition(model_definition_id.unwrap_or(fallback)).into_iter().map(|row| row.id.clone()).collect();
+    let mut ids: Vec<String> = presented_model_definition_ids(model_definition_id.unwrap_or(fallback)).into_iter().flat_map(list_typologies_for_model_definition).map(|row| row.id.clone()).collect();
     ids.sort();
     ids
 }
@@ -491,51 +502,16 @@ pub fn spatial_typology_toggle_label(typology_id: &str, label: Option<&Localized
 //#endregion 🔖️Labels
 
 //#region 🔖️Construct
-/// 🧭️ The three `construct*From*` mode actions and the one `construct*` interaction of a typology.
-#[derive(Clone, Debug, PartialEq)]
-pub struct TypologyConstructKit {
-    pub typology: String,
-    pub interaction: String,
-    pub construct_from_2_points_and_height: String,
-    pub construct_from_curve_and_height: String,
-    pub construct_from_surface: String,
-}
-
-/// 🧭️ Stable asset ids derived from a typology id + label.
-pub fn typology_construct_asset_ids(typology: &str, label: &LocalizedLabel) -> TypologyConstructKit {
+/// 🧭️ The `construct*` interaction id a typology's construct kit ships under.
+pub fn typology_construct_interaction_id(typology: &str, label: &LocalizedLabel) -> String {
     let parts: Vec<&str> = typology.split('.').collect();
     let prefix = if parts.len() > 1 { format!("{}.", parts[..parts.len() - 1].join(".")) } else { String::new() };
-    let pascal = typology_object_pascal_from_label(typology_asset_name(label));
-    TypologyConstructKit {
-        typology: typology.to_string(),
-        interaction: format!("{prefix}construct{pascal}"),
-        construct_from_2_points_and_height: format!("{prefix}construct{pascal}From2PointsAndHeight"),
-        construct_from_curve_and_height: format!("{prefix}construct{pascal}FromCurveAndHeight"),
-        construct_from_surface: format!("{prefix}construct{pascal}FromSurface"),
-    }
+    format!("{prefix}construct{}", typology_object_pascal_from_label(typology_asset_name(label)))
 }
 
-fn typology_construct_is_surface_primary(typology_id: &str) -> bool {
-    typology_id.ends_with(".baseplate")
-}
-
-/// 🧭️ `construct*` action ids declared on a typology (`surface`-primary typologies ship surface only).
-pub fn typology_construct_mode_action_ids(typology_id: &str, label: &LocalizedLabel) -> Vec<String> {
-    let ids = typology_construct_asset_ids(typology_id, label);
-    if typology_construct_is_surface_primary(typology_id) {
-        return vec![ids.construct_from_surface];
-    }
-    vec![ids.construct_from_2_points_and_height, ids.construct_from_curve_and_height, ids.construct_from_surface]
-}
-
-/// 🏗️ True when a typology ships exactly one construct interaction and its mode `construct*` actions.
+/// 🏗️ True when a typology ships exactly its construct interaction, whose commit builds the parts itself.
 pub fn typology_has_native_construct_kit(typology: &TypologySpec) -> bool {
-    let ids = typology_construct_asset_ids(&typology.id, &typology.label);
-    let mut expected = typology_construct_mode_action_ids(&typology.id, &typology.label);
-    expected.sort();
-    let mut actual = typology.actions.clone();
-    actual.sort();
-    typology.interactions.len() == 1 && typology.interactions[0] == ids.interaction && actual == expected
+    typology.interactions == [typology_construct_interaction_id(&typology.id, &typology.label)] && typology.actions.is_empty()
 }
 
 /// 🏗️ Typologies in a model definition that expose the native construct interaction.
@@ -543,10 +519,6 @@ pub fn list_constructable_typologies_for_model_definition(model_definition_id: &
     list_typologies_for_model_definition(model_definition_id).into_iter().filter(|spec| typology_has_native_construct_kit(spec)).collect()
 }
 
-/// 🧭️ Maps each typology construct interaction id to its mode actions (not the interaction id).
-pub fn typology_construct_kit_by_interaction(interaction_id: &str) -> Option<TypologyConstructKit> {
-    list_model_definition_typologies().map(|spec| typology_construct_asset_ids(&spec.id, &spec.label)).find(|kit| kit.interaction == interaction_id)
-}
 //#endregion 🔖️Construct
 
 //#region 🧪️Tests

@@ -1,4 +1,4 @@
-//! 🔖️ `create-tag` payload. Brings a new tag onto a storey plan: text read from an element (name, type, number or size) and placed beside it, so the tag follows the element.
+//! 🔖️ `create-tag` payload. Brings a new tag onto a storey or a plan or section view: text read from an element (name, type, number or size) and placed beside it, so the tag follows the element.
 
 use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Tag};

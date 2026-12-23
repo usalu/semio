@@ -70,6 +70,11 @@ impl Shading {
         }
     }
 
+    /// 🎨️ The unlit linear colour of a surface under a layer's or the drawing's fill colour.
+    pub(super) fn albedo(&self, surface: &Surface, replacement: Option<[f32; 3]>) -> [f32; 3] {
+        replacement.or(self.fill_color).unwrap_or([surface.color[0], surface.color[1], surface.color[2]])
+    }
+
     /// 🖌️ The encoded colour of one facet; `replacement` is a layer's fill colour, `normal` faces the viewer.
     pub(super) fn color(&self, surface: &Surface, replacement: Option<[f32; 3]>, tint: [f32; 4], normal: [f64; 3]) -> [u8; 3] {
         if let Some(color) = replacement.or(self.fill_color) {

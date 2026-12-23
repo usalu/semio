@@ -393,7 +393,10 @@
         "drawing_intersection_lines",
         "drawing_fill_style",
         "drawing_fill_tones",
+        "drawing_section_width",
         "auto_fit",
+        "resolution",
+        "scale",
         "drawing_fill_opacity_bits",
         "drawing_fill_opacity_class",
         "drawing_visible_width_bits",
@@ -405,7 +408,13 @@
         "drawing_line_easing_bits",
         "drawing_line_easing_class",
         "drawing_crease_angle_bits",
-        "drawing_crease_angle_class"
+        "drawing_crease_angle_class",
+        "drawing_section_width_bits",
+        "drawing_section_width_class",
+        "resolution_bits",
+        "resolution_class",
+        "scale_bits",
+        "scale_class"
       ],
       "rows": [
         [
@@ -438,7 +447,10 @@
           0,
           "tones",
           16,
+          6.5,
           0,
+          null,
+          null,
           "4602678819172646912",
           "finite",
           "4612811918334230528",
@@ -450,7 +462,13 @@
           "4615063718147915776",
           "finite",
           "4633992910331707392",
-          "finite"
+          "finite",
+          "4619004367821864960",
+          "finite",
+          null,
+          null,
+          null,
+          null
         ],
         [
           "shot1",
@@ -482,7 +500,10 @@
           null,
           null,
           null,
+          null,
           1,
+          300.0,
+          50.0,
           null,
           null,
           null,
@@ -494,7 +515,13 @@
           null,
           null,
           null,
-          null
+          null,
+          null,
+          null,
+          "4643985272004935680",
+          "finite",
+          "4632233691727265792",
+          "finite"
         ]
       ],
       "count": 2
@@ -570,6 +597,62 @@
         ]
       ],
       "count": 2
+    },
+    {
+      "name": "shooting_section",
+      "columns": [
+        "id",
+        "document_id",
+        "shot",
+        "origin_x",
+        "origin_y",
+        "origin_z",
+        "normal_x",
+        "normal_y",
+        "normal_z",
+        "hatch",
+        "fill",
+        "origin_x_bits",
+        "origin_x_class",
+        "origin_y_bits",
+        "origin_y_class",
+        "origin_z_bits",
+        "origin_z_class",
+        "normal_x_bits",
+        "normal_x_class",
+        "normal_y_bits",
+        "normal_y_class",
+        "normal_z_bits",
+        "normal_z_class"
+      ],
+      "rows": [
+        [
+          "section0",
+          "document",
+          "shot0",
+          1.5,
+          -2,
+          0.25,
+          0,
+          0,
+          1,
+          "cross",
+          "#A5F",
+          "4609434218613702656",
+          "finite",
+          "-4611686018427387904",
+          "finite",
+          "4598175219545276416",
+          "finite",
+          "0",
+          "finite",
+          "0",
+          "finite",
+          "4607182418800017408",
+          "finite"
+        ]
+      ],
+      "count": 1
     }
   ],
   "edit": {
@@ -726,6 +809,6 @@
       ]
     }
   },
-  "totalRows": 11,
-  "totalCells": 308
+  "totalRows": 12,
+  "totalCells": 349
 }

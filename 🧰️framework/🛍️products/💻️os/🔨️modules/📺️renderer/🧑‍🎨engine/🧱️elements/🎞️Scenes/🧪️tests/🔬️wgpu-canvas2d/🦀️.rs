@@ -2,7 +2,7 @@ use semio_renderer_wgpu_contracts::{fixture_scene_pointer_target, framework_widg
 use semio_renderer_wgpu_frame_actions::collect_fixture_actions;
 use semio_renderer_wgpu_host_base::app_now_ms;
 use semio_renderer_wgpu_scene_canvas2d::{CANVAS2D_SELECTION_GLOW, CANVAS2D_SELECTION_RING, CANVAS_2D_EMPTY_LABEL, apply_canvas_framing, render_canvas_2d};
-use semio_renderer_wgpu_scene_render::{cancel_canvas_pointer_gesture_for, canvas_catalogue_drop_into, canvas_pointer_button_into, canvas_pointer_move_into, canvas_state_snapshot, canvas_wheel_into};
+use semio_renderer_wgpu_scene_render::{cancel_canvas_pointer_gesture_for, canvas_catalogue_drop_into, canvas_pointer_button_into, canvas_pointer_move_into, canvas_pointer_terminal_step, canvas_state_snapshot, canvas_wheel_into};
 use semio_renderer_wgpu_scene_state::{CANVAS_CATALOGUE_HOVER, CANVAS_GESTURE, CanvasCatalogueHover, CanvasGestureSlots, SCENE_CAMERA_DISPATCH_CAPACITY, SCENE_CAMERA_DISPATCH_DEADLINES_MS, SCENE_CAMERA_DISPATCH_FAULT, SCENE_STATE, SCENE_SURFACE_RETIREMENT, SceneCameraDispatchCursor, SceneCameraDispatchStep, SceneModifiers, Viewport, camera_fixture_grant, camera_fixture_lease, clear_camera_fixture, close_retired_scene_surface_one, mount_scene_identity, mutate_scene_state, retire_scene_identity, scene_camera_action, scene_state, schedule_scene_camera_dispatch, sweep_expired_scene_camera_dispatches};
 use semio_renderer_wgpu_ui_engine::retained_ui_engine::canvas_catalogue_drop;
 use semio_renderer_wgpu_scene_state::{RASTER_FIXTURE_GRANT, pending_raster_fixture_caller};
@@ -398,6 +398,29 @@ fn foreign_pointer_cancel_preserves_the_canvas_gesture_owner() {
 }
 
 #[test]
+fn canvas_pointer_actions_carry_the_recorded_pen_pressure_and_none_without_a_pen() {
+    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
+    let node = canvas_scene("canvas2d-pointer-pressure", "[]".to_string());
+    let bounds = Rect::new(0.0, 0.0, 400.0, 300.0);
+    let pointer = ui_render::PointerId(79);
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    CANVAS_GESTURE.with(|cell| *cell.borrow_mut() = CanvasGestureSlots::default());
+
+    semio_renderer_wgpu_scene_state::set_canvas_pen_pressure(Some(0.25));
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-pressure-window", 1, 40.0, 50.0, true, 0, SceneModifiers::default(), &mut input).unwrap());
+    semio_renderer_wgpu_scene_state::set_canvas_pen_pressure(Some(0.5));
+    assert!(canvas_pointer_move_into(&node, bounds, pointer, "canvas2d-pressure-window", 1, 80.0, 90.0, SceneModifiers::default(), &mut input).unwrap());
+    semio_renderer_wgpu_scene_state::set_canvas_pen_pressure(None);
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-pressure-window", 1, 80.0, 90.0, false, 0, SceneModifiers::default(), &mut input).unwrap());
+
+    let args: Vec<Value> = catalogue_actions(&mut input).iter().map(|action| Value::from(action.args.as_ref().unwrap())).collect();
+    assert_eq!(args[0]["pressure"], 0.25);
+    assert_eq!(args[1]["pressure"], 0.5);
+    assert_eq!(args[1]["pressures"], serde_json::json!([0.5]));
+    assert!(args[2].get("pressure").is_none() && args[2].get("pressures").is_none());
+}
+
+#[test]
 fn two_canvas_documents_keep_independent_pointer_gestures() {
     let _camera_owner = camera_fixture_lease(camera_fixture_grant());
     let first = canvas_scene("canvas2d-pointer-first", "[]".to_string());
@@ -680,4 +703,139 @@ fn prepared_canvas_rasters_preserve_order_and_share_the_resident_key() {
     let painted: Vec<&str> = draw.layers.iter().flat_map(|layer| &layer.raster_instances).map(|(key, _)| key.as_str()).collect();
     let expected: Vec<&str> = fixture["painted"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect();
     assert_eq!(painted, expected);
+}
+
+#[test]
+fn a_gesture_dragged_out_of_the_canvas_keeps_streaming_and_commits_on_release() {
+    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
+    let scene = canvas_scene("capture-window", "[]".into());
+    let bounds = Rect::new(0.0, 0.0, 400.0, 300.0);
+    let pointer = ui_render::PointerId(91);
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    CANVAS_GESTURE.with(|cell| *cell.borrow_mut() = CanvasGestureSlots::default());
+
+    assert!(canvas_pointer_button_into(&scene, bounds, pointer, "capture-window", 1, 40.0, 50.0, true, 0, SceneModifiers::default(), &mut input).unwrap());
+    assert!(canvas_pointer_move_into(&scene, bounds, pointer, "capture-window", 1, 450.0, 350.0, SceneModifiers::default(), &mut input).unwrap());
+    assert!(canvas_pointer_button_into(&scene, bounds, pointer, "capture-window", 1, 460.0, 360.0, false, 0, SceneModifiers::default(), &mut input).unwrap());
+
+    let actions = catalogue_actions(&mut input)
+        .iter()
+        .map(|action| {
+            let args = Value::from(action.args.as_ref().unwrap());
+            (action.action.clone(), args["cancelled"].as_bool().unwrap_or(false), args["x"].as_f64().unwrap())
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(actions, [("canvasPointerDown".into(), false, 40.0), ("canvasPointerMove".into(), false, 450.0), ("canvasPointerUp".into(), false, 460.0)]);
+}
+
+#[test]
+fn canvas2d_reads_a_wheel_event_like_the_react_host() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../📐️Canvas2dHost/🧪️tests/🧫️fixtures/🎡️wheel-intent.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let number = |value: &serde_json::Value| value.as_f64().unwrap() as f32;
+        let intent = semio_renderer_wgpu_scene_state::canvas_wheel_intent(number(&row["deltaX"]), number(&row["deltaY"]), row["command"].as_bool().unwrap(), row["shift"].as_bool().unwrap(), row["scrolling"].as_bool().unwrap());
+        let expected = &row["expected"];
+        let matches = match intent {
+            semio_renderer_wgpu_scene_state::CanvasWheelIntent::Notch { delta_y } => expected["kind"] == "notch" && delta_y == number(&expected["deltaY"]),
+            semio_renderer_wgpu_scene_state::CanvasWheelIntent::Pan { dx, dy } => expected["kind"] == "pan" && dx == number(&expected["dx"]) && dy == number(&expected["dy"]),
+            semio_renderer_wgpu_scene_state::CanvasWheelIntent::Pinch { factor } => expected["kind"] == "pinch" && (factor - number(&expected["factor"])).abs() < 1e-4,
+        };
+        assert!(matches, "{}: {intent:?}", row["name"]);
+    }
+}
+
+#[test]
+fn canvas2d_two_fingers_cancel_the_stroke_and_move_the_camera_and_blur_ends_every_gesture() {
+    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
+    let surface_id = "canvas2d-two-fingers";
+    let node = canvas_scene(surface_id, json!([{ "role": "meta", "utility": "pencil" }]).to_string());
+    let bounds = Rect::new(0.0, 0.0, 400.0, 300.0);
+    mutate_scene_state(surface_id, |state| state.viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 });
+    CANVAS_GESTURE.with(|cell| *cell.borrow_mut() = CanvasGestureSlots::default());
+    let window = "canvas2d-two-fingers-window";
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    let names = |input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>| catalogue_actions(input).iter().map(|action| action.action.clone()).collect::<Vec<_>>();
+    canvas_pointer_move_into(&node, bounds, ui_render::PointerId(1), window, 1, 100.0, 150.0, SceneModifiers::default(), &mut input).unwrap();
+    assert_eq!(names(&mut input), ["canvasPointerMove"], "an armed utility hears the hover");
+    canvas_pointer_button_into(&node, bounds, ui_render::PointerId(1), window, 1, 150.0, 150.0, true, 0, SceneModifiers::default(), &mut input).unwrap();
+    canvas_pointer_button_into(&node, bounds, ui_render::PointerId(2), window, 1, 250.0, 150.0, true, 0, SceneModifiers::default(), &mut input).unwrap();
+    assert_eq!(names(&mut input), ["canvasPointerDown", "canvasPointerUp"], "the second finger cancels the first one's gesture");
+    canvas_pointer_move_into(&node, bounds, ui_render::PointerId(2), window, 1, 350.0, 150.0, SceneModifiers::default(), &mut input).unwrap();
+    assert_eq!(scene_state(surface_id).viewport.zoom, 2.0);
+    assert!(names(&mut input).is_empty(), "a pinch publishes no document action");
+    CANVAS_GESTURE.with(|cell| *cell.borrow_mut() = CanvasGestureSlots::default());
+    canvas_pointer_button_into(&node, bounds, ui_render::PointerId(1), window, 1, 150.0, 150.0, true, 0, SceneModifiers::default(), &mut input).unwrap();
+    semio_renderer_wgpu_scene_state::request_all_canvas_pointer_gesture_cancels();
+    while canvas_pointer_terminal_step(&mut input) {}
+    assert_eq!(names(&mut input), ["canvasPointerDown", "canvasPointerUp"], "a blurred window releases the running gesture");
+    assert!(CANVAS_GESTURE.with(|cell| cell.borrow().slots.iter().all(Option::is_none)));
+}
+
+#[test]
+fn a_finger_right_after_the_pen_lifts_is_a_palm() {
+    use semio_renderer_wgpu_scene_state::{canvas_palm_rejects, CANVAS_PALM_PEN_GRACE_MS};
+    assert!(!canvas_palm_rejects(true, false, true, 1_000.0));
+    assert!(!canvas_palm_rejects(true, false, false, 2_000.0));
+    assert!(canvas_palm_rejects(false, true, true, 2_000.0 + CANVAS_PALM_PEN_GRACE_MS - 1.0));
+    assert!(!canvas_palm_rejects(false, true, false, 2_100.0));
+    assert!(!canvas_palm_rejects(false, false, true, 2_100.0));
+    assert!(!canvas_palm_rejects(false, true, true, 2_000.0 + CANVAS_PALM_PEN_GRACE_MS));
+}
+
+#[test]
+fn the_keyboard_cursor_matches_the_react_law() {
+    use semio_renderer_wgpu_scene_render::{canvas_keyboard_step, CanvasKeyboardPhase};
+    use semio_ui_wgpu_input::KeyAction;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../📐️Canvas2dHost/🧪️tests/🧫️fixtures/🎯️keyboard-cursor/🔣️.json")).unwrap();
+    let size = (fixture["size"][0].as_f64().unwrap() as f32, fixture["size"][1].as_f64().unwrap() as f32);
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut cursor = None;
+        let mut finished = false;
+        let mut calls = Vec::new();
+        for key in case["keys"].as_array().unwrap() {
+            let name = key.as_str().unwrap();
+            let shift = name.starts_with("Shift+");
+            let action = match name.trim_start_matches("Shift+") {
+                "ArrowLeft" => KeyAction::ArrowLeft,
+                "ArrowRight" => KeyAction::ArrowRight,
+                "ArrowUp" => KeyAction::ArrowUp,
+                "ArrowDown" => KeyAction::ArrowDown,
+                "Enter" => KeyAction::Enter,
+                "Escape" => KeyAction::Escape,
+                _ => KeyAction::Space(false),
+            };
+            let step = canvas_keyboard_step(case["mode"] == "drag", case["drafting"] == true, cursor, &action, shift, size).expect("handled key");
+            cursor = step.cursor;
+            finished = step.finish;
+            calls.extend(step.calls);
+        }
+        let expected = case["cursor"].as_object().map(|row| (row["x"].as_f64().unwrap() as f32, row["y"].as_f64().unwrap() as f32, row["down"].as_bool().unwrap()));
+        assert_eq!(cursor, expected, "{}", case["name"]);
+        let expected = case["calls"].as_array().unwrap().iter().map(|call| {
+            let phase = match call[0].as_str().unwrap() { "down" => CanvasKeyboardPhase::Down, "up" => CanvasKeyboardPhase::Up, _ => CanvasKeyboardPhase::Move };
+            (phase, call[1].as_f64().unwrap() as f32, call[2].as_f64().unwrap() as f32)
+        }).collect::<Vec<_>>();
+        assert_eq!(calls, expected, "{}", case["name"]);
+        assert_eq!(finished, !case["finish"].is_null(), "{}", case["name"]);
+    }
+}
+
+#[test]
+fn a_long_press_cancels_the_running_gesture_once_and_its_release_is_no_click() {
+    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
+    let node = canvas_scene("canvas2d-long-press", "[]".to_string());
+    let bounds = Rect::new(0.0, 0.0, 400.0, 300.0);
+    let pointer = ui_render::PointerId(31);
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    CANVAS_GESTURE.with(|cell| *cell.borrow_mut() = CanvasGestureSlots::default());
+
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-long-press-window", 1, 40.0, 50.0, true, 0, SceneModifiers::default(), &mut input).unwrap());
+    semio_renderer_wgpu_scene_state::request_all_canvas_pointer_gesture_cancels();
+    assert!(canvas_pointer_terminal_step(&mut input));
+    assert!(!canvas_pointer_terminal_step(&mut input), "the gesture is cancelled exactly once");
+    let actions = catalogue_actions(&mut input);
+    assert_eq!(actions.iter().map(|action| action.action.as_str()).collect::<Vec<_>>(), ["canvasPointerDown", "canvasPointerUp"]);
+    assert_eq!(Value::from(actions[1].args.as_ref().unwrap())["cancelled"], true);
+    assert!(!canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-long-press-window", 1, 40.0, 50.0, false, 0, SceneModifiers::default(), &mut input).unwrap());
+    assert!(catalogue_actions(&mut input).is_empty(), "lifting the finger neither releases nor clicks");
 }

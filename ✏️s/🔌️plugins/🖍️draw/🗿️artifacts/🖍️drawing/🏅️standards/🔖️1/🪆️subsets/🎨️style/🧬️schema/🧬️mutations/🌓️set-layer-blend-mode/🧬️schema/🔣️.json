@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/style/mutation/set-layer-blend-mode/schema.json",
   "title": "SetLayerBlendMode",
+  "x-semio-ui": {
+    "label": {
+      "en": "Set blend mode",
+      "de": "Mischmodus festlegen"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

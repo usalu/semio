@@ -62,6 +62,7 @@ pub fn snapshot() -> BitmapSnapshot {
         output: BitmapOutputSpec { width: 24, height: 24, periodic: true },
         model: BitmapOverlappingModel { pattern_size: 3, symmetry: 8, periodic_input: true, ground: None },
         pinned: Vec::new(),
+        restricted: Vec::new(),
     }
 }
 

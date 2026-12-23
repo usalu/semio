@@ -1,0 +1,10 @@
+{
+  "groups": {
+    "g-walls": {
+      "entry": "Patched",
+      "value": {
+        "name": "Façade"
+      }
+    }
+  }
+}

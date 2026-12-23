@@ -1,7 +1,7 @@
 use semio_renderer_wgpu_contracts::framework_widget_context;
 use semio_renderer_wgpu_scene_state::SceneChromeLabels;
 use std::collections::HashMap;
-use super::{IconRenderRequestFields, IconRenderStatus, icon_render_badge_layout, icon_render_camera_json, icon_render_content_frame, icon_render_environment_json, icon_render_footer_layout, icon_render_frame, icon_render_shadow_profile, icon_render_status, icon_render_status_message, icon_render_subject_status, paint_icon_render_chrome, render_icon_render_status, with_icon_render_mask};
+use super::{IconRenderRequestFields, IconRenderStatus, icon_render_badge_label, icon_render_badge_layout, icon_render_camera_json, icon_render_content_frame, icon_render_environment_json, icon_render_footer_layout, icon_render_frame, icon_render_shadow_profile, icon_render_status, icon_render_status_message, icon_render_subject_status, paint_icon_render_chrome, render_icon_render_status, with_icon_render_mask};
 use semio_ui_declaration::layout::ActionDescriptor;
 use semio_ui_theme::geometry::Rect;
 use semio_ui_text::TextFace;
@@ -39,13 +39,22 @@ fn icon_frame_geometry_matches_the_actual_react_host() {
         let bounds = Rect::new(0.0, 0.0, sample["container"][0].as_f64().unwrap() as f32, sample["container"][1].as_f64().unwrap() as f32);
         let footer = icon_render_footer_layout(bounds, sample["footer"].as_str(), &mut atlas, theme.font_size_small);
         let frame = icon_render_frame(bounds, sample["width"].as_f64().unwrap(), sample["height"].as_f64().unwrap(), footer.0);
-        let content = icon_render_content_frame(frame);
-        let badge = format!("{}×{} · {}", sample["width"].as_f64().unwrap().round() as i64, sample["height"].as_f64().unwrap().round() as i64, sample["shape"].as_str().unwrap());
-        let badge_rect = icon_render_badge_layout(frame, &badge, &mut atlas);
-        let lines: Vec<_> = atlas.wrap_lines_face(TextFace::Mono, &badge, badge_rect.w - 8.0, 10.0).into_iter().map(|range| badge[range].trim_end().to_owned()).collect();
-        assert_eq!(serde_json::json!(lines), sample["expected"]["badge"]["lines"]);
-        for (axis, value) in [badge_rect.x, badge_rect.y, badge_rect.w, badge_rect.h].into_iter().enumerate() {
-            assert!((f64::from(value) - sample["expected"]["badge"]["bounds"][axis].as_f64().unwrap()).abs() < fixture["tolerance"].as_f64().unwrap(), "{} badge[{axis}]", sample["id"]);
+        let content = icon_render_content_frame(frame, theme.stroke_hairline);
+        let expected = &sample["expected"];
+        let shape = sample["shape"].as_str().unwrap();
+        let label = icon_render_badge_label(sample["width"].as_f64().unwrap(), sample["height"].as_f64().unwrap());
+        let inline: ui_contract::FlowInline = serde_json::from_value(sample["direction"].clone()).unwrap();
+        let badge = icon_render_badge_layout(content, &label, shape, inline, &mut atlas, &theme);
+        let sides = badge.rule.map_or([0, 0], |rule| if rule.x == badge.bounds.x { [0, 1] } else { [1, 0] });
+        assert_eq!(serde_json::json!([1, sides[0], 0, sides[1]]), sample["expected"]["badge"]["border"], "{} rules", sample["id"]);
+        let close = |actual: f32, expected: &serde_json::Value| (f64::from(actual) - expected.as_f64().unwrap()).abs() < fixture["tolerance"].as_f64().unwrap();
+        assert_eq!(serde_json::json!([label]), expected["badge"]["lines"], "{}", sample["id"]);
+        assert_eq!(badge.label != label, expected["badge"]["truncated"].as_bool().unwrap(), "{} truncation of {}", sample["id"], badge.label);
+        assert!(close(badge.text.w, &expected["badge"]["textWidth"]), "{} label width {}", sample["id"], badge.text.w);
+        assert!(close(theme.font_size_tiny, &expected["badge"]["fontSize"]) && close(badge.text.h, &expected["badge"]["lineHeight"]) && close(theme.padding_standard, &expected["badge"]["paddingX"]));
+        assert!(close(theme.stroke_hairline, &expected["border"]));
+        for (axis, value) in [badge.bounds.x, badge.bounds.y, badge.bounds.w, badge.bounds.h].into_iter().enumerate() {
+            assert!(close(value, &expected["badge"]["bounds"][axis]), "{} badge[{axis}] {value}", sample["id"]);
         }
         for (field, actual) in [("frame", frame), ("content", content)] {
             for (axis, value) in [actual.x, actual.y, actual.w, actual.h].into_iter().enumerate() {
@@ -66,7 +75,23 @@ fn icon_camera_matches_the_shared_three_projection_contract() {
         let maximum: [f32; 3] = serde_json::from_value(sample["model"]["maximum"].clone()).unwrap();
         let width = sample["preview"]["width"].as_f64().unwrap();
         let height = sample["preview"]["height"].as_f64().unwrap();
-        let actual: serde_json::Value = serde_json::from_str(&icon_render_camera_json(&request, Some((minimum, maximum)), width / request.width)).unwrap();
+        let actual = match sample["model"]["vertices"].as_array() {
+            None => icon_render_camera_json(&request, Some((minimum, maximum)), width / request.width),
+            Some(vertices) => {
+                let model = super::icon_render_model(&request);
+                let (mut low, mut high) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
+                for vertex in vertices {
+                    let [x, y, z]: [f32; 3] = serde_json::from_value(vertex.clone()).unwrap();
+                    let world = model.transform_point_m(ui_scene::math::Vec3 { x, y, z });
+                    for (axis, value) in [world.x, world.y, world.z].into_iter().enumerate() {
+                        low[axis] = low[axis].min(f64::from(value));
+                        high[axis] = high[axis].max(f64::from(value));
+                    }
+                }
+                super::icon_render_pose_json(&super::icon_render_fitted_pose(&request, Some((low, high))), width / request.width)
+            }
+        };
+        let actual: serde_json::Value = serde_json::from_str(&actual).unwrap();
         let expected = &sample["expected"];
         for field in ["position", "target"] {
             for axis in 0..3 {
@@ -89,14 +114,11 @@ fn icon_camera_matches_the_shared_three_projection_contract() {
     }
 }
 
-/// 🖼️ The top border strip is `[frame.x, frame.y, frame.w, hair]` — its rect's height (index 3)
-/// must be exactly 2.0, matching React's `border-2`.
+/// 🖼️ Rectangle: hairline emphasized frame, a window chip with the dimensions only, ruled on its block-start and inline-start side.
 #[test]
-fn frame_border_is_two_px_and_badge_uses_background_token() {
+fn a_rectangle_shot_has_a_hairline_frame_and_a_dimensions_chip() {
     let request: IconRenderRequestFields = serde_json::from_str(r#"{"assetUrl":"mesh://x","format":"png","camera":{"position":[0,0,5],"target":[0,0,0]},"width":64.0,"height":64.0,"shape":"rectangle"}"#).unwrap();
-    let bounds = Rect::new(0.0, 0.0, 200.0, 200.0);
     let frame = Rect::new(20.0, 20.0, 160.0, 160.0);
-
     let mut draw = semio_ui_draw_contract::DrawList::default();
     let mut atlas = semio_ui_text::FontAtlas::builtin();
     let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
@@ -104,23 +126,29 @@ fn frame_border_is_two_px_and_badge_uses_background_token() {
     let mut scroll = HashMap::new();
     let mut collapsed = HashMap::new();
     let mut selects = HashMap::new();
+    let badge = icon_render_badge_layout(icon_render_content_frame(frame, theme.stroke_hairline), &icon_render_badge_label(64.0, 64.0), "rectangle", ui_contract::FlowInline::Ltr, &mut atlas, &theme);
+    assert_eq!(badge.label, "64×64", "the chip names no shape");
     {
         let mut ctx = framework_widget_context(&mut draw, None, &mut atlas, None, &mut input, &theme, &mut scroll, &mut collapsed, &mut selects, None, 0.0);
-        paint_icon_render_chrome(&mut ctx, bounds, frame, &request, "rectangle", None);
+        paint_icon_render_chrome(&mut ctx, Rect::new(0.0, 0.0, 200.0, 200.0), frame, &request, "rectangle", ui_contract::FlowInline::Ltr, None);
     }
-    let top_border = draw
-        .layers
-        .iter()
-        .flat_map(|layer| layer.ui_instances.iter())
-        .find(|instance| instance.rect[0] == frame.x && instance.rect[1] == frame.y && instance.rect[2] == frame.w)
-        .unwrap_or_else(|| panic!("expected the top frame-border strip to be pushed"));
-    assert_eq!(top_border.rect[3], 2.0, "the frame border must be 2px, matching border-2 in icon-render-host.tsx");
-
-    let expected_badge_bg = theme.background.with_alpha(0.8);
-    let stale_badge_bg = theme.panel.with_alpha(0.8);
-    let colors: Vec<[f32; 4]> = draw.layers.iter().flat_map(|layer| layer.ui_instances.iter()).map(|i| i.color).collect();
-    assert!(colors.contains(&[expected_badge_bg.r, expected_badge_bg.g, expected_badge_bg.b, expected_badge_bg.a]), "expected the badge chip to use theme.background@0.8, got {colors:?}");
-    assert!(!colors.contains(&[stale_badge_bg.r, stale_badge_bg.g, stale_badge_bg.b, stale_badge_bg.a]), "the badge chip must no longer use the stale theme.panel@0.8 token");
+    let instances: Vec<_> = draw.layers.iter().flat_map(|layer| &layer.ui_instances).collect();
+    let painted = |rect: [f32; 4], color: semio_ui_theme::Rgba| instances.iter().any(|instance| instance.rect == rect && instance.color == [color.r, color.g, color.b, color.a]);
+    let hair = theme.stroke_hairline;
+    assert_eq!(hair, 1.0);
+    for edge in [[20.0, 20.0, 160.0, hair], [20.0, 180.0 - hair, 160.0, hair], [20.0, 20.0, hair, 160.0], [180.0 - hair, 20.0, hair, 160.0]] {
+        assert!(painted(edge, theme.border_emphasized), "frame edge {edge:?}");
+    }
+    let chip = badge.bounds;
+    assert!(painted([chip.x, chip.y, chip.w, hair], theme.border_normal), "block-start rule");
+    assert!(painted([chip.x, chip.y + hair, hair, chip.h - hair], theme.border_normal), "inline-start rule");
+    assert_eq!((chip.x + chip.w, chip.y + chip.h), (179.0, 179.0), "bottom right corner of the content");
+    assert_eq!(draw.glass_regions.len(), 1);
+    let glass = draw.glass_regions.get(0).unwrap();
+    let style = theme.chip_glass(semio_ui_theme::Level::Window);
+    assert_eq!((glass.rect, glass.tint, glass.alpha, glass.blur_px), ([chip.x, chip.y, chip.w, chip.h], style.tint, style.alpha, style.blur_px));
+    let text = [theme.text.r, theme.text.g, theme.text.b, theme.text.a];
+    assert_eq!(instances.iter().filter(|instance| instance.color == text).count(), badge.label.chars().count(), "one glyph per character in the foreground ink");
 }
 
 #[test]
@@ -135,9 +163,23 @@ fn an_ellipse_shot_border_follows_both_ellipse_perimeters() {
     let mut collapsed = HashMap::new();
     let mut selects = HashMap::new();
     let mut ctx = framework_widget_context(&mut draw, None, &mut atlas, None, &mut input, &theme, &mut scroll, &mut collapsed, &mut selects, None, 0.0);
-    paint_icon_render_chrome(&mut ctx, Rect::new(0.0, 0.0, 400.0, 300.0), frame, &request, "ellipse", None);
-    for instance in draw.layers.iter().flat_map(|layer| &layer.ui_instances) {
-        assert_eq!(instance.clip_ellipse, [2.0, 52.0, 396.0, 196.0], "badge glyphs and background share the content ellipse");
+    paint_icon_render_chrome(&mut ctx, Rect::new(0.0, 0.0, 400.0, 300.0), frame, &request, "ellipse", ui_contract::FlowInline::Ltr, None);
+    let instances: Vec<_> = draw.layers.iter().flat_map(|layer| &layer.ui_instances).collect();
+    for instance in &instances {
+        assert_eq!(instance.clip_ellipse, [1.0, 51.0, 398.0, 198.0], "chip rule and glyphs share the content ellipse");
+    }
+    let rule = [theme.border_normal.r, theme.border_normal.g, theme.border_normal.b, theme.border_normal.a];
+    let rules: Vec<_> = instances.iter().filter(|instance| instance.color == rule).map(|instance| instance.rect).collect();
+    assert_eq!(rules.len(), 1, "an ellipse chip has only its block-start rule");
+    assert_eq!((rules[0][0], rules[0][2], rules[0][3]), (1.0, 398.0, 1.0));
+    let glass = draw.glass_regions.get(0).unwrap();
+    let clip = draw.layers[glass.layer_index].clip.as_ref().expect("the chip glass is clipped by the ellipse");
+    assert!(clip.scissors.iter().count() > 1);
+    for band in clip.scissors.iter() {
+        let y = (band.y as f32 + 0.5 - 150.0) / 99.0;
+        for x in [band.x as f32, (band.x + band.w) as f32] {
+            assert!(((x - 200.0) / 199.0).powi(2) + y * y < 1.02, "glass row {band:?} leaves the content ellipse");
+        }
     }
     let vertices: Vec<_> = draw.layers.iter().flat_map(|layer| &layer.vector_vertices).collect();
     assert_eq!(vertices.len(), 128 * 6);
@@ -145,8 +187,8 @@ fn an_ellipse_shot_border_follows_both_ellipse_perimeters() {
         let x = vertex.position[0] - 200.0;
         let y = vertex.position[1] - 150.0;
         let outer = (x / 200.0).powi(2) + (y / 100.0).powi(2);
-        let inner = (x / 198.0).powi(2) + (y / 98.0).powi(2);
-        assert!((outer - 1.0).abs() < 1e-5 || (inner - 1.0).abs() < 1e-5, "only the 2px elliptical ring is painted");
+        let inner = (x / 199.0).powi(2) + (y / 99.0).powi(2);
+        assert!((outer - 1.0).abs() < 1e-5 || (inner - 1.0).abs() < 1e-5, "only the hairline elliptical ring is painted");
     }
 }
 

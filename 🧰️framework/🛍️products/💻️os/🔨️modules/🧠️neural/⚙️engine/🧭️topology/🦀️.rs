@@ -40,6 +40,7 @@ struct TopologyOwners {
     order:PagedList<usize,TOPOLOGY_ITEMS>,
     selected:Option<NodeKey>,
     source:Option<SharedOwner<Tree>>,
+    view:Option<crate::function::TreeRef>,
 }
 
 impl TopologyOwners {
@@ -65,10 +66,14 @@ impl BudgetedEvalTopology {
     /// 🌱️ Takes the exact preborn original tree without decomposing or cloning its payload.
     pub fn new(source:SharedOwner<Tree>)->Self{Self{owners:ManuallyDrop::new(TopologyOwners{source:Some(source),..Default::default()}),retirement:None,phase:0,cursor:0,node_has_key:false,edge_cursor:None,ready_candidate:None,closing:false,progress:Default::default()}}
     pub fn source(&self)->Option<&SharedOwner<Tree>>{self.owners.source.as_ref()}
+    /// 🪆️ Orders the function body `view`, which lives inside `source` and is kept alive by it.
+    pub fn nested(source:SharedOwner<Tree>,view:crate::function::TreeRef)->Self{let mut topology=Self::new(source);topology.owners.view=Some(view);topology}
+    /// 🌳️ The tree being ordered: the whole source or one function body inside it.
+    pub fn tree(&self)->&Tree{match self.owners.view{Some(view)=>view.get(),None=>self.owners.source.as_ref().expect("open topology source")}}
     pub fn is_complete(&self)->bool{self.phase==5}
     pub fn order(&self)->impl Iterator<Item=&usize>{self.owners.order.iter()}
     pub fn order_at(&self,index:usize)->Option<usize>{self.owners.order.get(index).copied()}
-    fn key(&self,index:usize)->NodeKey{NodeKey{source:self.source().unwrap().as_ptr(),index}}
+    fn key(&self,index:usize)->NodeKey{NodeKey{source:self.tree(),index}}
     fn page_demands<T>(list:&PagedList<T,TOPOLOGY_ITEMS>,extent:usize)->Result<RetirementDemand,ValueError>{
         Ok(RetirementDemand{copy_bytes:if list.has_reserved_slot(){0}else{list.next_capacity_copy_byte_demand(extent).map_err(page_error)?},capacity_bytes:list.next_exact_capacity_allocation_bytes(extent).map_err(page_error)?.unwrap_or(0),depth:if list.has_reserved_slot(){1}else{list.next_reserve_depth_demand().map_err(page_error)?},..Default::default()})
     }
@@ -76,12 +81,12 @@ impl BudgetedEvalTopology {
         Ok(RetirementDemand{copy_bytes:index.next_insert_copy_byte_demand(key)?,capacity_bytes:index.next_insert_capacity_byte_demand(key,copy)?,release_bytes:index.next_insert_release_byte_demand(key)?,depth:index.next_insert_depth_demand(key)?})
     }
     fn read_depth(&self)->Result<usize,ValueError>{self.owners.nodes.first_key_value().map_or(Ok(1),|(key,_)|self.owners.nodes.next_insert_depth_demand(key))}
-    fn edge_endpoints(&self)->Option<(usize,usize)>{let edge=self.source()?.synapses.get(self.cursor)?;Some((*self.owners.nodes.get(edge.from.as_str())?,*self.owners.nodes.get(edge.to.as_str())?))}
+    fn edge_endpoints(&self)->Option<(usize,usize)>{self.source()?;let edge=self.tree().synapses.get(self.cursor)?;Some((*self.owners.nodes.get(edge.from.as_str())?,*self.owners.nodes.get(edge.to.as_str())?))}
 
     /// 🪙️ Quotes each next actual backing currency from the existing source and cursor.
     pub fn next_demands(&self,copy:usize)->Result<RetirementDemand,ValueError>{
         if self.closing{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original topology is closing"))}
-        let source=self.source().unwrap();
+        let source=self.tree();
         if source.neurons.len()>TOPOLOGY_ITEMS||source.synapses.len()>TOPOLOGY_ITEMS{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original topology exceeds its declared extent"))}
         match self.phase {
             0 if self.cursor<source.neurons.len()=>if self.node_has_key{Self::page_demands(&self.owners.rows,source.neurons.len())}else{self.index_demands(&self.owners.nodes,&self.key(self.cursor),copy)},
@@ -125,7 +130,7 @@ impl BudgetedEvalTopology {
         if grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes{return Ok(RetainedCloneStep::Progress(empty))}
         if self.is_complete(){return Ok(RetainedCloneStep::Complete(empty))}
         let mut progress=RetainedCloneProgress{copied_items:1,..empty};
-        let nodes=self.source().unwrap().neurons.len();
+        let nodes=self.tree().neurons.len();
         match self.phase {
             0 if self.cursor==nodes=>{self.phase=1;self.cursor=0;},
             0 if !self.node_has_key=>{
@@ -138,10 +143,11 @@ impl BudgetedEvalTopology {
                 if !self.owners.rows.has_reserved_slot(){return Self::reserve_page(&mut self.owners.rows,nodes,effect,&mut self.progress).map(RetainedCloneStep::Progress)}
                 self.owners.rows.push_reserved(TopologyRow::default()).map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"original topology row reservation vanished"))?;self.cursor+=1;self.node_has_key=false;
             },
-            1 if self.cursor==self.source().unwrap().synapses.len()=>{self.phase=2;self.cursor=0;},
+            1 if self.cursor==self.tree().synapses.len()=>{self.phase=2;self.cursor=0;},
             1=>{
+                if self.edge_endpoints().is_none(){let edge=&self.tree().synapses[self.cursor];let unknown=if self.owners.nodes.contains_key(edge.from.as_str()){&edge.to}else{&edge.from};return Err(ValueError::new(ValueRefusalKind::InvalidValue,format!("wire connects unknown node `{unknown}`")))}
                 if let Some((from,to))=self.edge_endpoints(){
-                    if !self.owners.edges.has_reserved_slot(){let extent=self.source().unwrap().synapses.len();return Self::reserve_page(&mut self.owners.edges,extent,effect,&mut self.progress).map(RetainedCloneStep::Progress)}
+                    if !self.owners.edges.has_reserved_slot(){let extent=self.tree().synapses.len();return Self::reserve_page(&mut self.owners.edges,extent,effect,&mut self.progress).map(RetainedCloneStep::Progress)}
                     let index=self.owners.edges.len();let next=self.owners.rows[from].outgoing;
                     self.owners.edges.push_reserved(TopologyEdge{target:to,next}).map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"original topology edge reservation vanished"))?;
                     self.owners.rows[from].outgoing=Some(index);self.owners.rows[to].incoming=self.owners.rows[to].incoming.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"original topology indegree overflow"))?;
@@ -164,7 +170,7 @@ impl BudgetedEvalTopology {
                 if let Some((key,()))=self.owners.ready.pop_first(){self.owners.selected=Some(key);}
                 else if !self.owners.next_ready.is_empty(){let owners=&mut*self.owners;std::mem::swap(&mut owners.ready,&mut owners.next_ready);}
                 else if self.owners.order.len()==nodes{self.phase=5;}
-                else{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"original topology contains a cycle"))}
+                else{let mut cycle:Vec<&str>=(0..nodes).filter(|&index|self.owners.rows[index].incoming!=0).map(|index|self.tree().neurons[index].id.as_str()).collect();cycle.sort_unstable();return Err(ValueError::new(ValueRefusalKind::InvalidValue,format!("cycle among nodes {}",cycle.join(", "))))}
             },
             4 if self.ready_candidate.is_some()=>{
                 let key=self.key(self.ready_candidate.unwrap());if let Some(receipt)=Self::reserve_index(&mut self.owners.next_ready,&key,grant,&mut self.progress)?{return Ok(RetainedCloneStep::Progress(receipt))}

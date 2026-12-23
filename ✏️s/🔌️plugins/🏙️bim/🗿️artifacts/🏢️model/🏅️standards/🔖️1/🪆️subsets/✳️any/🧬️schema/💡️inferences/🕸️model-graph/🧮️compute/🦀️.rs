@@ -467,8 +467,9 @@ fn room_value(snapshot: &ModelSnapshot, storey: &str, index: &Index<'_>) -> Stor
 }
 
 fn view_value(snapshot: &ModelSnapshot, id: &str, index: &Index<'_>) -> ViewLinework {
-    let Some(view) = snapshot.views.get(id) else { return ViewLinework { view: id.to_string(), kind: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Plan, scale: 0, detail: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::DetailLevel::Medium, lines: semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::Sheet::default().finish("", 0.0) } };
-    let storey = view.storey.as_deref().unwrap_or_default();
+    let Some(view) = snapshot.views.get(id) else { return ViewLinework { view: id.to_string(), kind: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Plan, scale: 0, detail: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::DetailLevel::Medium, lines: semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::Sheet::default().finish("", 0.0), rescaled: Vec::new() } };
+    let drawn = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::resolved(snapshot, view);
+    let storey = drawn.storey.as_deref().unwrap_or_default();
     let plan = PlanInputs { levels: index.levels.clone(), layouts: index.layouts.clone(), curtains: index.curtains.clone(), frames: index.frames.clone(), runs: index.runs.clone(), ramp_runs: index.ramp_runs.clone(), components: index.component_values(), meps: index.meps.clone(), rooms: index.rooms.get(storey).copied(), annotations: index.annotations.get(storey).copied() };
     let inputs = ViewInputs { plan, solids: index.solids.iter().map(|(element, entry)| (*element, &entry.solid)).collect() };
     semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::view_linework::view_of(snapshot, id, view, &inputs)

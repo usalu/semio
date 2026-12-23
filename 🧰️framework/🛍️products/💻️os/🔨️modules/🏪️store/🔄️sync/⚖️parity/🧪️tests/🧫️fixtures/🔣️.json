@@ -241,7 +241,7 @@
     },
     {
       "id": "ack-rejected",
-      "title": "Rejected Batch Rolls Back Speculative Head",
+      "title": "Rejected Batch Is Withdrawn By Id",
       "documentId": "parity-doc",
       "spaceId": "parity-space",
       "actor": "local-actor",
@@ -306,6 +306,7 @@
           "expect": {
             "pendingBatchCount": 0,
             "commandOutcome": "rejected",
+            "retractedMutationIds": ["reject-1"],
             "frontierEditId": "genesis"
           }
         }
@@ -659,7 +660,7 @@
     },
     {
       "id": "ack-rejected-transition-retracts",
-      "title": "Rejected History Transition Is Retracted From The Store",
+      "title": "Rejected Batch With A History Transition Is Withdrawn Whole",
       "documentId": "parity-doc",
       "spaceId": "parity-space",
       "actor": "local-actor",
@@ -732,6 +733,7 @@
             "pendingBatchCount": 0,
             "commandOutcome": "rejected",
             "retractedMutationIds": [
+              "reject-op",
               "reject-transition"
             ],
             "eventKinds": [

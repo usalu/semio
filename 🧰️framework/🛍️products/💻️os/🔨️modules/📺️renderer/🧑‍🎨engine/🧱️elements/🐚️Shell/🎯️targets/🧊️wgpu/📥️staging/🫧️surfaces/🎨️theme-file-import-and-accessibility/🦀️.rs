@@ -18,6 +18,7 @@ pub struct OpenedFile {
 pub struct FileOpenRefusal {
     pub notice: &'static str,
     pub file: String,
+    pub maximum_bytes: Option<u32>,
 }
 
 /// 📤️ What one picker round trip answered: the files, or the refusal that explains why there are none; both empty is a person's cancel.

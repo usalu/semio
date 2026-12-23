@@ -89,6 +89,8 @@ pub mod editor {
         }
         #[path = "../../../../../../✏️editor/🧰️ui-helpers-and-io/🦀️.rs"]
         pub mod ui_helpers_and_io;
+        #[path = "../../../../../../✏️editor/🫧️transient/🦀️.rs"]
+        pub mod transient;
         #[path = "."]
         pub mod modes {
             #[path = "."]

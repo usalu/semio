@@ -539,7 +539,15 @@ fn attach_to_boundary(body: &mut Body, face: FaceId, chart: &Chart, vertex: Vert
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn split_face(body: &mut Body, face: FaceId, pieces: &[Pending], tol: f64, rec: &mut OpRecorder, splits: &mut Vec<EdgeSplit>) -> Result<Vec<FaceId>, KernelError> {
     let cut_seams: HashSet<Curve3Id> = pieces.iter().filter(|piece| piece.cut_only).filter_map(|piece| body.edges.get(piece.edge_id).map(|edge| edge.curve)).collect();
-    let pieces: Vec<Pending> = pieces.iter().copied().filter(|piece| !piece.cut_only).collect();
+    let mut placed: Vec<(EdgeId, Pnt2)> = Vec::new();
+    let mut pieces: Vec<Pending> = pieces.iter().copied().filter(|piece| !piece.cut_only).collect();
+    pieces.retain(|piece| {
+        let Some(pcurve) = body.curves2.get(piece.pcurve_id) else { return true };
+        let middle = pcurve.eval(0.5 * (piece.prange.0 + piece.prange.1));
+        let repeated = placed.iter().any(|&(edge, at)| edge == piece.edge_id && (at.x - middle.x).hypot(at.y - middle.y) <= 1e-7);
+        placed.push((piece.edge_id, middle));
+        !repeated
+    });
     let pieces = pieces.as_slice();
     if pieces.is_empty() && cut_seams.is_empty() {
         return Ok(vec![face]);

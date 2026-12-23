@@ -6,6 +6,7 @@ use semio_framework_async::CancelToken;
 
 #[test]
 fn rgba_preview_matches_export_samples_and_preserves_cancel() {
+    let _store = crate::svg::tests::mesh_store();
     let fixture = fixture();
     let mut export = IconSvgExport::new(&request(&fixture), asset(0x5356_4750, &fixture)).expect("SVG export");
     let mut steps = 0;

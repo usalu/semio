@@ -25,7 +25,7 @@ test("the SVG preview waits for its committed texture and the packet keeps uploa
       )
       SELECT state FROM replay WHERE i >= 0 ORDER BY i`);
     for (const row of fixture.cases) {
-      expect(oracle.all(JSON.stringify(row.observations), fixture.absenceLimit).map(({ state }) => state)).toEqual(row.outcomes);
+      expect<unknown[]>((oracle.all(JSON.stringify(row.observations), fixture.absenceLimit) as { state: unknown }[]).map(({ state }) => state)).toEqual(row.outcomes);
     }
   } finally {
     db.close();

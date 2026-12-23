@@ -167,13 +167,21 @@ fn declarations_and_file_workspaces_match_the_shared_vectors() {
         let manifests = manifests.clone();
         move |directory: &str| manifests[directory].as_str().map(str::to_owned)
     };
+    let folders = |manifests: &Value| {
+        let paths: Vec<String> = manifests.as_object().unwrap().keys().cloned().collect();
+        move |directory: &str| {
+            let mut names: Vec<String> = paths.iter().filter_map(|path| path.strip_prefix(&format!("{directory}/"))).filter(|name| !name.contains('/')).map(str::to_owned).collect();
+            names.sort();
+            names
+        }
+    };
     for row in rows(&corpus, "declarations") {
-        let found: Vec<Value> = declared_crates(row["root"].as_str().unwrap(), &reader(&row["manifests"])).into_iter().map(|(name, workspace)| json!({"name": name, "workspace": workspace})).collect();
+        let found: Vec<Value> = declared_crates(row["root"].as_str().unwrap(), &reader(&row["manifests"]), &folders(&row["manifests"])).into_iter().map(|(name, workspace)| json!({"name": name, "workspace": workspace})).collect();
         assert_eq!(json!(found), row["expected"], "{}", row["id"]);
     }
     for row in rows(&corpus, "fileWorkspaces") {
         let read = reader(&row["manifests"]);
-        let declared = declared_crates(&read("").unwrap_or_default(), &read);
+        let declared = declared_crates(&read("").unwrap_or_default(), &read, &folders(&row["manifests"]));
         assert_eq!(json!(file_workspace(row["file"].as_str().unwrap(), &read, &declared)), row["expected"], "{}", row["id"]);
     }
 }

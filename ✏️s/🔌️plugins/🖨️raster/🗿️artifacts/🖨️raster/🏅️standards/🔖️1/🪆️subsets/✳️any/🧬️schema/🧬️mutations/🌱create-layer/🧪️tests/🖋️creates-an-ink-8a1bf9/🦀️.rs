@@ -91,7 +91,8 @@ async fn produces_committed_diff() {
     let encoded = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(produced.diff()));
     let committed = semio_framework_pack_json::parse((*DIFF), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("committed diff decodes");
     assert!(semio_framework_pack_json::value_eq_ignoring_object_order(&encoded, &committed), "create-layer/creates-an-ink-layer-inside-the-artwork-group: produced diff differs from the committed 🔺️diff/🔣️.json");
-    assert!(produced.diff().artifact.is_none(), "create-layer/creates-an-ink-layer-inside-the-artwork-group: a creation must never fall back to a whole-artifact replacement");
+    let written = produced.diff();
+    assert!(written.schema.is_none() && written.id.is_none() && written.title.is_none() && written.assets.is_none() && written.pixels.is_empty(), "create-layer/creates-an-ink-layer-inside-the-artwork-group: a creation must never fall back to a whole-artifact replacement");
     let delta = produced.diff().layers.as_ref().expect("create-layer writes a layers delta");
     assert_eq!(delta.inserted.len(), 1, "create-layer/creates-an-ink-layer-inside-the-artwork-group: exactly one layer is added");
     assert_eq!(delta.inserted[0].parent_id.as_deref(), Some("artwork"), "create-layer/creates-an-ink-layer-inside-the-artwork-group: the insertion must carry the nested parent id");

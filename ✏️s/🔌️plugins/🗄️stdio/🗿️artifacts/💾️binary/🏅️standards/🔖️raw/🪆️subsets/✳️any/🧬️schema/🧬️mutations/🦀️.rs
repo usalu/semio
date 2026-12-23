@@ -38,7 +38,7 @@ pub enum BinaryMutation {
     TruncateAt(truncate_at::TruncateAt),
 }
 dsl::original_decoded_operation_receiving!(BinaryMutation);
-dsl::artifact_persisted_encoded_binary_operation!(BinaryMutation);
+dsl::artifact_persisted_binary_operation!(BinaryMutation);
 //#endregion 🔖️Mutations
 
 //#region 🔖️Kinds

@@ -8,7 +8,7 @@
 use semio_os_infinite_board_schema::{channel, DagChannelDirection, DagChannelRef, DagChannelView, DagHoverFacts, DagLayoutOptions, DagSelectionDomains, DagWireTypeRefusal, LayoutControl, refusal, Selection};
 use semio_os_infinite_board_engine::{BoardEvent, Camera, CanvasPalette, distance, GRID_WORLD_LARGE, GRID_WORLD_MEDIUM, GRID_WORLD_MICRO, GRID_WORLD_SMALL, handle_position, InteractionMode};
 use semio_os_infinite_board_normal_model::handle_port_shape;
-use semio_os_infinite_board_dag_model::{action_control_bounds, apply_dag_layout, channel_row_bounds, channel_row_divider_y, cluster_explode_hit, computation_channel_row_count, computation_channel_row_divider_x_span, computation_input_column_x_bounds, computation_io_side_row_counts, computation_io_side_row_divider_indices, computation_output_column_x_bounds, ComputationChannelRowSide, dag_bit_contains, dag_bit_set, DAG_CHROME_STROKE_SCREEN_PX, DAG_COMPUTATION_HEADER_ROWS, DAG_DISTRIBUTE_MIN_GAP, dag_drag_gesture_id, dag_draw_lod, DAG_GRAPH_EDIT_CAPACITY, dag_handle_body_fill, dag_handle_body_stroke, DAG_HANDLE_WORLD_RADIUS, DAG_INTERACTION_NODE_CAPACITY, DAG_INTERACTION_WORD_CAPACITY, DAG_LABEL_SCREEN_PX, dag_node_internal_chrome_stroke, dag_node_world_bounds, dag_port_endpoint_parts, dag_port_handle_key, DAG_SLIDER_VALUE_LABEL_RATIO, dag_stroke_world_step_grid, DAG_VARIADIC_PLUS_ZOOM_THRESHOLD, dag_world_stroke, DagBoardEngine, DagError, DagGraphEdit, DagInteractionPlanFault, DagInteractionProjection, DagJournalRefusal, DagNodePaintChrome, DagPointerPlan, DagPortSide, DagProjectionGesture, fit_node_size, handle_cap_fill_path, handle_cap_peak, handle_cap_stroke_path, Identity, IdentityStep, input_port_connector_bounds, input_port_row_hit_bounds, io_node_rect_port_angle_for_node, output_port_connector_bounds, output_port_row_hit_bounds, paint_computation_column_divider, point_in_rect, port_value_types, preview_tree_row_layouts, select_control_bounds, slider_track_bounds, WidgetPointerKind, would_create_cycle};
+use semio_os_infinite_board_dag_model::{action_control_bounds, apply_dag_layout, channel_row_bounds, channel_row_divider_y, cluster_explode_hit, computation_channel_row_count, computation_channel_row_divider_x_span, computation_input_column_x_bounds, computation_io_side_row_counts, computation_io_side_row_divider_indices, computation_output_column_x_bounds, ComputationChannelRowSide, dag_bit_contains, dag_bit_set, DAG_CHROME_STROKE_SCREEN_PX, DAG_COMPUTATION_HEADER_ROWS, DAG_DISTRIBUTE_MIN_GAP, dag_drag_gesture_id, dag_draw_lod, DAG_GRAPH_EDIT_CAPACITY, dag_handle_body_fill, dag_handle_body_stroke, DAG_HANDLE_WORLD_RADIUS, DAG_INTERACTION_NODE_CAPACITY, DAG_INTERACTION_WORD_CAPACITY, DAG_LABEL_SCREEN_PX, dag_node_internal_chrome_stroke, dag_node_world_bounds, dag_port_endpoint_parts, DAG_SLIDER_VALUE_LABEL_RATIO, dag_stroke_world_step_grid, DAG_VARIADIC_PLUS_ZOOM_THRESHOLD, dag_world_stroke, DagBoardEngine, DagError, DagGraphEdit, DagInteractionPlanFault, DagInteractionProjection, DagJournalRefusal, DagNodePaintChrome, DagPointerPlan, DagPortSide, DagProjectionGesture, dag_nearest_free_position, dag_rows_at_zoom, DagNodeEvalStatusKind, DagNodeFacts, DagRowInput, DagSpatialIndex, dag_clearing_shift, DAG_VIEW_SHIFT_MS, DagTextRow, DAG_INDEX_CELL, fit_node_size_with, handle_cap_fill_path, handle_cap_peak, handle_cap_stroke_path, Identity, IdentityStep, input_port_connector_bounds, input_port_row_hit_bounds, io_node_rect_port_angle_for_node, output_port_connector_bounds, output_port_row_hit_bounds, point_in_rect, port_value_types, preview_tree_row_layouts, select_control_bounds, slider_track_bounds, WidgetPointerKind, would_create_cycle};
 use semio_framework_canvas::{Circle, FillRule, Rect, Stroke};
 use graph::{EdgeId, HandleId, HandleRole, NodeId, NodeShape};
 use geometry::geom_sel::{world_box_from_points, WorldBox};
@@ -22,6 +22,14 @@ use ::{graph, semio_framework_canvas as canvas};
 use semio_framework_graph_drawing::routing::{compute_edge_sharp_sz_path, handle_outward_at_node_rim, handle_position_on_rectangle};
 use semio_os_infinite_directed_presentation::*;
 use semio_framework_value::retirement::*;
+
+#[path = "🗂️scene-index/🦀️.rs"]
+mod scene_index;
+pub use scene_index::{DagFrameWork, DagScene};
+use scene_index::{FiledEdge, FiledNode};
+
+#[path = "🔁️engine-sync/🦀️.rs"]
+mod engine_sync;
 
 #[path = "🪪️identity-cursor-and-channel-row-paint/🦀️.rs"]
 mod identity_cursor_and_channel_row_paint;
@@ -51,6 +59,10 @@ pub use world_snap_engine_sync_and_hit_tests::{
 #[path = "🧬️state-records-and-screen-conversion/🦀️.rs"]
 mod state_records_and_screen_conversion;
 pub use state_records_and_screen_conversion::{dag_screen_to_world, dag_world_to_screen, DagGraphState, DagViewportState};
+
+#[path = "🪟️view-and-selection/🦀️.rs"]
+mod view_and_selection;
+pub use view_and_selection::DagViewShift;
 
 #[path = "🎚️graph-state-interaction-impl/🦀️.rs"]
 mod graph_state_interaction_impl;

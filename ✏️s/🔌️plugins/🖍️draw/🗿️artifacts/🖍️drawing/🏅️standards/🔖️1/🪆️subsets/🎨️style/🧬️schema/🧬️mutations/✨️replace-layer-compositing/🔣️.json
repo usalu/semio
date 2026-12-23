@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/🎨️style/🧬️schema/🧬️mutations/✨️replace-layer-compositing",
+  "semanticKind": "replace-layer-compositing",
+  "displayName": "Replace Layer Compositing",
+  "emoji": "✨️",
+  "aggregateVariant": "ReplaceLayerCompositing",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "replace-layer-compositing",
+  "binaryTag": 27,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "apply-only",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "text",
+    "binary",
+    "json-schema"
+  ]
+}

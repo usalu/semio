@@ -19,7 +19,7 @@ export function hasLayerFieldChange(document:DrawingArtifact,mutation:DrawingMut
  if(!("layerId" in mutation))throw Error("Expected a layer field mutation");
  const pending:DrawingLayerNode[]=[...document.layers];let layer:DrawingLayerNode|undefined;
  while(pending.length){const candidate=pending.pop()!;if(candidate.id===mutation.layerId){layer=candidate;break;}if(candidate.kind==="group")pending.push(...candidate.children);}
- if(!layer)throw Error("The layer field target is missing");
+ if(!layer)throw Error("drawing.layer.the-layer-field-target-is-missing");
  switch(mutation.mutation) {
   case "renameLayer":return layer.name!==mutation.newName;
   case "setLayerVisible":return layer.visible!==mutation.visible;
@@ -29,12 +29,14 @@ export function hasLayerFieldChange(document:DrawingArtifact,mutation:DrawingMut
   case "updateLayerTransform":return !equivalent(layer.transform,mutation.transform);
   case "replaceLayerFill":return !equivalent(layer.attributes.fill,mutation.fill);
   case "replaceLayerStroke":return !equivalent(layer.attributes.stroke,mutation.stroke);
+  case "replaceTextPath":return layer.kind==="text"&&!equivalent(layer.path,mutation.path);
+  case "replaceLayerCompositing":return !equivalent(layer.attributes.compositing,mutation.compositing);
   case "setLayerFillRule":return layer.attributes.fillRule!==mutation.fillRule;
   case "setGroupIsolation":if(layer.kind==="group")return layer.isolation!==mutation.isolation;break;
   case "setLayerBooleanOperation":if(layer.kind==="boolean")return layer.operation!==mutation.booleanOperation;break;
   case "updateLayerTraceParams":if(layer.kind==="trace")return !equivalent(layer.params,mutation.params);break;
-  case "updateText":if(layer.kind==="text")return layer.content!==mutation.content||!equivalent(layer.size,mutation.size);break;
-  case "updateImage":if(layer.kind==="image")return layer.imageKey!==mutation.imageKey||!equivalent(layer.width,mutation.width)||!equivalent(layer.height,mutation.height);break;
+  case "updateText":if(layer.kind==="text")return layer.content!==mutation.content||!equivalent(layer.size,mutation.size)||layer.fontFamily!==mutation.fontFamily||!equivalent(layer.typography??{},mutation.typography??{});break;
+  case "updateImage":if(layer.kind==="image")return layer.imageKey!==mutation.imageKey||!equivalent(layer.width,mutation.width)||!equivalent(layer.height,mutation.height)||!equivalent(layer.crop,mutation.crop);break;
   case "setShapeCoordinate":if(layer.kind==="shape")return shapeCoordinate(layer,mutation.field,mutation.index??undefined)!==mutation.value;break;
  }
  throw Error("Expected a matching layer field mutation");
@@ -50,6 +52,6 @@ export function selectFieldTargets(document:DrawingArtifact,ids:readonly string[
   }
  };
  visit(document.layers);
- if(remaining.size)throw Error("A selected layer field target is missing");
+ if(remaining.size)throw Error("drawing.layer.a-selected-layer-field-target-is-missing");
  return selected;
 }

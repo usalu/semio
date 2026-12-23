@@ -120,8 +120,8 @@ export function printRasterLayerMask(mask: RasterLayerMask): Record<string, unkn
 
 /** 🧾️ Prints a layer node as its JSON wire object — the inverse of `parseRasterLayerNode`. */
 export function printRasterLayerNode(node: RasterLayerNode): Record<string, unknown> {
-  const common = { kind: node.kind, id: node.id, name: node.name, visible: node.visible, locked: node.locked, opacity: rasterBinary32Number(node.opacity), blendMode: node.blendMode, transform: rasterTransformNumbers(node.transform) };
-  if (node.kind === "pixel") return { ...common, mask: node.mask && printRasterLayerMask(node.mask), width: node.width, height: node.height, imageKey: node.imageKey };
+  const common = { kind: node.kind, id: node.id, name: node.name, visible: node.visible, locked: node.locked, ...(node.clipping ? { clipping: true } : {}), opacity: rasterBinary32Number(node.opacity), blendMode: node.blendMode, transform: rasterTransformNumbers(node.transform) };
+  if (node.kind === "pixel") return { ...common, mask: node.mask && printRasterLayerMask(node.mask), width: node.width, height: node.height, imageKey: node.imageKey, ...(node.content === undefined ? {} : { content: node.content }) };
   if (node.kind === "group") return { ...common, mask: node.mask && printRasterLayerMask(node.mask), children: node.children.map(printRasterLayerNode) };
   return { ...common, adjustmentKind: node.adjustmentKind, params: Object.fromEntries(Object.entries(node.params).map(([key, value]) => [key, printRasterParameter(value)])) };
 }

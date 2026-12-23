@@ -29,9 +29,17 @@ use semio_framework_kernel_history::FaultNoticeDefinition;
 use semio_framework_kernel_identity::{ArtifactKind, CapabilityRequirement};
 use semio_framework_manifest_actions::{ActionDefinition, ActionKind, CLEAR_SELECTION_ACTION_ID, CapabilityAudience, CommandDefinition, INTERACTION_HOVER_ACTION_ID, INTERACTION_SELECT_ACTION_ID, SELECT_ALL_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, SET_INTERACTION_GRANULARITY_ACTION_ID, SET_SELECTION_MODE_ACTION_ID, ToolDefinition, UtilityDefinition, resolve_audience};
 use semio_framework_manifest_address::{ActionRef, Keybinding, ToolRef, UtilityRef};
-use semio_framework_manifest_arg_schema::{ActionArgDef, ActionArgOption, AppRole, ArgFormat, ArgSchema};
+use semio_framework_manifest_arg_schema::{ActionArgDef, ActionArgOption, AppRole, ArgFormat, ArgSchema, FileDropPort};
 use semio_framework_manifest_media::{AppIo, ArtifactKindSpec, MediaPortSpec};
 use semio_framework_onboarding::{IntroductionDefinition, TutorialDefinition};
+
+#[path = "../🍔️menu-bar/🦀️.rs"]
+pub mod menu_bar;
+#[path = "../✋️gesture-modifiers/🦀️.rs"]
+pub mod gesture_modifiers;
+
+#[path = "../⌨️shortcuts/🦀️.rs"]
+pub mod shortcuts;
 
 #[path = "🗨️dialogs/🦀️.rs"]
 mod dialogs;

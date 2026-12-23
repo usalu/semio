@@ -36,6 +36,7 @@ semio-os-command = { path = "../../../../../../../../../../../../🧰️framewor
 semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { workspace = true }
 semio-framework-pixels = { workspace = true }
+semio-framework-pixels-export = { workspace = true }
 semio-plugin = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-framework-schema-registry = { workspace = true }
@@ -45,10 +46,17 @@ semio-ui-locale = { workspace = true }
 semio-s-artifact-raster-raster-fault-notices = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
+semio-s-artifact-raster-raster-editor-assembly = { workspace = true }
+semio-s-artifact-raster-raster-editor-clipboard = { workspace = true }
 semio-s-artifact-raster-raster-editor-commands = { workspace = true }
+semio-s-artifact-raster-raster-editor-geometry-work = { workspace = true }
+semio-s-artifact-raster-raster-editor-content-work = { workspace = true }
+semio-s-artifact-raster-raster-editor-draft-preview = { workspace = true }
+semio-s-artifact-raster-raster-editor-merge = { workspace = true }
 semio-s-artifact-raster-raster-editor-modes = { workspace = true }
 semio-s-artifact-raster-raster-editor-panels = { workspace = true }
 semio-s-artifact-raster-raster-editor-session = { workspace = true }
+semio-s-artifact-raster-raster-editor-view = { workspace = true }
 semio-s-artifact-raster-raster-examples = { workspace = true }
 semio-s-artifact-raster-raster-host = { workspace = true }
 semio-s-artifact-raster-raster-import-ingress = { workspace = true }

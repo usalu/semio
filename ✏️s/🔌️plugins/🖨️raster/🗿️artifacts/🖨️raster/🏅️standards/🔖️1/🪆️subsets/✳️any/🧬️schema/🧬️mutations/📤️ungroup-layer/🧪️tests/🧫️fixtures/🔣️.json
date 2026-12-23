@@ -1,0 +1,30 @@
+{
+  "description": "Concurrent edits around one ungroup. 'ungroupFirst' and 'peerFirst' are the two canonical arrival orders; every replica folds one of them. Outlines list layers bottom first as id(x,y), a group's children in brackets.",
+  "start": "frame(10,20)[caption(0,0) sticker(3,4)] backdrop(0,0)",
+  "cases": [
+    {
+      "name": "a layer added to the group concurrently",
+      "peer": { "mutation": "createLayer", "parentId": "frame", "index": 2, "layer": { "kind": "pixel", "id": "fresh", "name": "Fresh", "visible": true, "opacity": 1.0, "blendMode": "normal", "transform": { "x": 1.0, "y": 1.0, "a": 1.0, "b": 0.0, "c": 0.0, "d": 1.0 }, "mask": null, "width": 512, "height": 128, "imageKey": null, "locked": false } },
+      "ungroupFirst": { "merged": "caption(10,20) sticker(13,24) backdrop(0,0) fresh(1,1)", "undone": "frame(10,20)[caption(0,0) sticker(3,4)] backdrop(0,0) fresh(1,1)" },
+      "peerFirst": { "merged": "caption(10,20) sticker(13,24) fresh(11,21) backdrop(0,0)", "undone": "frame(10,20)[caption(0,0) sticker(3,4) fresh(1,1)] backdrop(0,0)" }
+    },
+    {
+      "name": "a layer moved into the group concurrently",
+      "peer": { "mutation": "reorderLayers", "layerId": "backdrop", "parentId": "frame", "index": 0 },
+      "ungroupFirst": { "merged": "caption(10,20) sticker(13,24) backdrop(0,0)", "undone": "frame(10,20)[caption(0,0) sticker(3,4)] backdrop(0,0)" },
+      "peerFirst": { "merged": "backdrop(10,20) caption(10,20) sticker(13,24)", "undone": "frame(10,20)[backdrop(0,0) caption(0,0) sticker(3,4)]" }
+    },
+    {
+      "name": "the group moved concurrently",
+      "peer": { "mutation": "reorderLayers", "layerId": "frame", "parentId": null, "index": 1 },
+      "ungroupFirst": { "merged": "caption(10,20) sticker(13,24) backdrop(0,0)", "undone": "frame(10,20)[caption(0,0) sticker(3,4)] backdrop(0,0)" },
+      "peerFirst": { "merged": "backdrop(0,0) caption(10,20) sticker(13,24)", "undone": "backdrop(0,0) frame(10,20)[caption(0,0) sticker(3,4)]" }
+    },
+    {
+      "name": "the same group ungrouped by both",
+      "peer": { "mutation": "ungroupLayer", "layerId": "frame" },
+      "ungroupFirst": { "merged": "caption(10,20) sticker(13,24) backdrop(0,0)", "undone": "frame(10,20)[caption(0,0) sticker(3,4)] backdrop(0,0)" },
+      "peerFirst": { "merged": "caption(10,20) sticker(13,24) backdrop(0,0)", "undone": "caption(10,20) sticker(13,24) backdrop(0,0)" }
+    }
+  ]
+}

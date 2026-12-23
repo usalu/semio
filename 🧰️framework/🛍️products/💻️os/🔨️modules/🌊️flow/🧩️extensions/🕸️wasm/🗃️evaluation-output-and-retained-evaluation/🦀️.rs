@@ -200,10 +200,10 @@ impl RetainedEvaluation {
         let performed=usize::try_from(fuel_before.saturating_sub(cx.fuel_remaining())).unwrap_or(usize::MAX);
         self.units=self.units.saturating_add(performed.max(receipt.copied_items).max(usize::from(receipt!=Default::default())));
     }
-    pub(super) fn advance(&mut self,registry:&Registry,operator:&str,cx:&mut semio_framework_job::StepContext<'_>)->Result<(EvaluationStep,RetainedCloneProgress),EvaluationFailure>{
+    pub(super) fn advance(&mut self,registry:&neural_engine::SharedRegistry,operator:&str,cx:&mut semio_framework_job::StepContext<'_>)->Result<(EvaluationStep,RetainedCloneProgress),EvaluationFailure>{
         self.normal_progress=Default::default();self.normal_context_posted=false;let result=self.advance_original(registry,operator,cx);if let Ok((_,progress))=&result {self.normal_progress=*progress;}result
     }
-    fn advance_original(&mut self,registry:&Registry,operator:&str,cx:&mut semio_framework_job::StepContext<'_>)->Result<(EvaluationStep,RetainedCloneProgress),EvaluationFailure>{
+    fn advance_original(&mut self,registry:&neural_engine::SharedRegistry,operator:&str,cx:&mut semio_framework_job::StepContext<'_>)->Result<(EvaluationStep,RetainedCloneProgress),EvaluationFailure>{
         let grant=cx.retained_grant();let maximum_units=usize::from(!cx.should_yield());let maximum_bytes=grant.maximum_copy_bytes;
         use neural_engine::OperatorJobStep;
         let empty=RetainedCloneProgress::default();
@@ -273,7 +273,7 @@ impl RetainedEvaluation {
                 Ok(neural_engine::OperatorPlanStep::Working)=>{},
                 Ok(neural_engine::OperatorPlanStep::Admitted(neural_engine::OperatorPlanAdmission::Job(job)))=>{self.job=Some(job);self.planning=false;},
                 Ok(neural_engine::OperatorPlanStep::Admitted(neural_engine::OperatorPlanAdmission::Pending(original)))=>{self.pending_wave=Some(neural_engine::evaluation::wave::PendingWaveCursor::new(original));self.pending_wave_closing=false;self.planning=false;},
-                Ok(neural_engine::OperatorPlanStep::Admitted(neural_engine::OperatorPlanAdmission::Immediate(original)))=>{self.pending_input=Some(original);self.planning=false;self.fault=Some("original operator has no retained evaluation plan".into());self.cancelled=true;},
+                Ok(neural_engine::OperatorPlanStep::Admitted(neural_engine::OperatorPlanAdmission::Immediate(original)))=>{self.planning=false;match registry.dispatch(operator,&original){Ok(output)=>{self.finished=Some(output);self.finish=neural_engine::OperatorFinishCursor::new();},Err(error)=>{self.fault=Some(error.into());self.cancelled=true;}}self.pending_input=Some(original);},
                 Err(error)=>{self.fault=Some(error.into());self.planning=false;self.cancelled=true;},
             }
             self.units=self.units.saturating_add(1);return Ok((EvaluationStep::Working(self.progress()),receipt));

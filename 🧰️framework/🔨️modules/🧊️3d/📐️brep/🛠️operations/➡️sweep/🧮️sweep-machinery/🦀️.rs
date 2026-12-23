@@ -334,6 +334,70 @@ pub(super) fn general_lateral(curve: &Curve3, range: (f64, f64), map: &Affine3) 
 
 // #endregion 🔖️Prism
 
+// #region 🔖️Sheet
+
+/// 🧮 The open shell an edge chain sweeps along `offset`: one exact lateral face per member, neighbours sharing their
+/// rail. A circle or ellipse the offset is not parallel to is first restated as its exact rational B-spline.
+pub(super) fn extrude_edges(body: &mut Body, members: &[(EdgeId, bool)], offset: Vec3, rec: &mut OpRecorder) -> Result<semio_framework_3d_brep_representation::arena::ShellId, KernelError> {
+    require_positive("extrude distance", offset.norm())?;
+    let map = Affine3::translation(offset);
+    let mut tops: HashMap<VertexId, VertexId> = HashMap::new();
+    let mut rails: HashMap<VertexId, EdgeId> = HashMap::new();
+    let mut faces = Vec::with_capacity(members.len());
+    for &(edge, forward) in members {
+        let (v0, v1, curve, range) = {
+            let e = body.edges.get(edge).ok_or_else(|| KernelError::MissingEntity(format!("edge {edge:?}")))?;
+            (e.v0, e.v1, body.curves3.get(e.curve).ok_or_else(|| KernelError::MissingEntity("curve".into()))?.clone(), e.range)
+        };
+        let (curve, range, lat) = match translate_lateral(&curve, range, offset) {
+            Ok(lat) => (curve, range, lat),
+            Err(_) if matches!(curve, Curve3::Circle { .. } | Curve3::Ellipse { .. }) => {
+                let nurbs = curve.to_nurbs(range);
+                let range = nurbs.knots.domain();
+                let curve = Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights };
+                let curve_id = body.curves3.insert(curve.clone());
+                if let Some(e) = body.edges.get_mut(edge) {
+                    e.curve = curve_id;
+                    e.range = range;
+                }
+                let lat = translate_lateral(&curve, range, offset)?;
+                (curve, range, lat)
+            }
+            Err(error) => return Err(error),
+        };
+        let mut lifted = |body: &mut Body, rec: &mut OpRecorder, vertex: VertexId| {
+            let top = *tops.entry(vertex).or_insert_with(|| {
+                let position = body.vertices.get(vertex).expect("edge vertex").position;
+                make_vertex(body, position + offset, Tol::DEFAULT, rec)
+            });
+            let rail = *rails.entry(vertex).or_insert_with(|| {
+                let (a, b) = (body.vertices.get(vertex).expect("edge vertex").position, body.vertices.get(top).expect("lifted vertex").position);
+                line_edge(body, a, b, vertex, top, Tol::DEFAULT, rec)
+            });
+            (top, rail)
+        };
+        let (start_top, start_rail) = lifted(body, rec, v0);
+        let (end_top, end_rail) = lifted(body, rec, v1);
+        let top_curve = body.curves3.insert(curve.transformed(&map));
+        let top_edge = semio_framework_3d_brep_construction::euler::make_edge(body, top_curve, range, start_top, end_top, Tol::DEFAULT, rec);
+        let surf_id = body.surfaces.insert(lat.surface);
+        let (u0, u1) = lat.u_domain;
+        let u_slope = (u1 - u0) / (range.1 - range.0);
+        let u_origin = u0 - u_slope * range.0;
+        let v_slope = lat.v_top - lat.v_bottom;
+        let bottom_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(u_origin, lat.v_bottom), dir: Vec2::new(u_slope, 0.0) });
+        let top_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(u_origin, lat.v_top), dir: Vec2::new(u_slope, 0.0) });
+        let start_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(u0, lat.v_bottom), dir: Vec2::new(0.0, v_slope) });
+        let end_pc = body.curves2.insert(Curve2::Line { origin: Pnt2::new(u1, lat.v_bottom), dir: Vec2::new(0.0, v_slope) });
+        let ring = vec![(edge, true), (end_rail, true), (top_edge, false), (start_rail, false)];
+        let pcurves = vec![(bottom_pc, range), (end_pc, (0.0, 1.0)), (top_pc, range), (start_pc, (0.0, 1.0))];
+        faces.push(build_face(body, surf_id, &[LoopSpec { members: ring, pcurves }], !forward, Tol::DEFAULT, rec));
+    }
+    Ok(add_shell(body, faces, rec))
+}
+
+// #endregion 🔖️Sheet
+
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(super) fn require_positive(name: &str, value: f64) -> Result<(), KernelError> {
     if value <= Tol::DEFAULT.value() {

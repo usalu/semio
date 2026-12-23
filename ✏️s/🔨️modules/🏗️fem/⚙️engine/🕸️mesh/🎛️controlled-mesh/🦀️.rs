@@ -70,7 +70,7 @@ pub fn mesh_domain(domain: &PlanarDomain, controls: &MeshControls) -> Result<Mes
     let mut field = SizeField::new(controls);
     let settings = &controls.singularities;
     let mut singularities = Vec::new();
-    let mut forced = Vec::new();
+    let mut forced: Vec<[f64; 2]> = controls.anchor_points.iter().copied().filter(|&p| in_domain(p, &loops, tol)).collect();
     if settings.mode != SingularityMode::Off {
         let base = field.clone();
         let mut found: Vec<([f64; 2], SingularityKind)> = reentrant_corners(&loops, settings.corner_angle_deg).into_iter().map(|(at, angle_deg)| (at, SingularityKind::ReentrantCorner { angle_deg })).collect();

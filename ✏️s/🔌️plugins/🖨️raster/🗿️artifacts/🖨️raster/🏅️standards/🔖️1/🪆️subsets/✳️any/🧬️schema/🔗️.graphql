@@ -6,6 +6,8 @@ type RasterArtifact {
   schema: String! @state(class: ARTIFACT)
   id: String! @state(class: ARTIFACT)
   title: String @state(class: ARTIFACT)
+  canvas: RasterCanvas! @state(class: ARTIFACT)
+  guides: [RasterGuide!]! @state(class: ARTIFACT)
   layers: [RasterLayerNode!]! @state(class: ARTIFACT)
   assets: [RasterAssetEntry!]! @state(class: ARTIFACT)
 }
@@ -29,6 +31,23 @@ enum RasterBlendMode {
   luminosity
 }
 
+type RasterCanvas {
+  x: Float!
+  y: Float!
+  width: Int!
+  height: Int!
+}
+
+enum RasterGuideAxis {
+  horizontal
+  vertical
+}
+
+type RasterGuide {
+  axis: RasterGuideAxis!
+  position: Float!
+}
+
 union RasterLayerNode = RasterLayerPixel | RasterLayerGroup | RasterLayerAdjustment
 
 type RasterLayerPixel {
@@ -37,6 +56,7 @@ type RasterLayerPixel {
   name: String!
   visible: Boolean!
   locked: Boolean!
+  clipping: Boolean!
   opacity: Float!
   blendMode: RasterBlendMode!
   transform: RasterTransform!
@@ -44,6 +64,7 @@ type RasterLayerPixel {
   width: Int
   height: Int
   imageKey: String
+  content: RasterLayerContent
 }
 
 type RasterLayerGroup {
@@ -52,6 +73,7 @@ type RasterLayerGroup {
   name: String!
   visible: Boolean!
   locked: Boolean!
+  clipping: Boolean!
   opacity: Float!
   blendMode: RasterBlendMode!
   transform: RasterTransform!
@@ -65,6 +87,7 @@ type RasterLayerAdjustment {
   name: String!
   visible: Boolean!
   locked: Boolean!
+  clipping: Boolean!
   opacity: Float!
   blendMode: RasterBlendMode!
   transform: RasterTransform!

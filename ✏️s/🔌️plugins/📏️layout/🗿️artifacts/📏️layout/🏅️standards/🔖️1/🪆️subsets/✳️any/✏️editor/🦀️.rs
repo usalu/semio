@@ -56,7 +56,8 @@ use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::bluepr
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::transient::LayoutWindowTransient;
 use semio_s_artifact_layout_layout_editor_panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel, preflight as preflight_panel};
 use semio_s_artifact_layout_layout_editor_panels::preflight::{run_layout_preflight, PreflightIssue};
-use semio_s_artifact_layout_layout_editor_panels::terminology::layout_labels;
+use semio_s_artifact_layout_layout_editor_commands::cards;
+use semio_s_artifact_layout_layout_editor_panels::terminology::{card_name, card_text, frame_word, layout_labels};
 use semio_s_artifact_layout_layout_editor_panels::terminology::LayoutLabels;
 use semio_s_artifact_layout_layout_mutations_content::change_data_fields::ChangeDataFields;
 use semio_s_artifact_layout_layout_mutations::LayoutMutation;
@@ -131,7 +132,7 @@ use ui_values_and_context_menus::layout_context_menu_items;
 
 #[path = "🧵️retained-command-factories/🦀️.rs"]
 mod retained_command_factories;
-use retained_command_factories::{LAYOUT_RETAINED_RAW_BYTES, LAYOUT_RETAINED_TOOL_IDS, LAYOUT_RETAINED_WORK_ITEMS, layout_bounded_first_step_tool_proofs, LayoutRetainedCommandJobFactory, LayoutWindowWork};
+use retained_command_factories::{LayoutFileJobFactory, LAYOUT_FILE_RAW_BYTES, LAYOUT_FILE_TOOL, LAYOUT_RETAINED_RAW_BYTES, LAYOUT_RETAINED_TOOL_IDS, LAYOUT_RETAINED_WORK_ITEMS, layout_bounded_first_step_tool_proofs, LayoutRetainedCommandJobFactory, LayoutWindowWork};
 
 #[path = "📂️image-picker/🦀️.rs"]
 mod image_picker;
@@ -197,11 +198,14 @@ semio_plugin::app_commands! {
         "patchPage" as "patch-page" => patch_page::PatchPage,
         "patchFrame" as "patch-frame" => patch_frame::PatchFrame,
         "canvasDrop" as "canvas-drop" => canvas_drop::CanvasDrop,
+        "importFile" as "import-file" => import_file::ImportFile,
         "exportPng" as "export-png" => export_png::ExportPng,
         "exportSvg" as "export-svg" => export_svg::ExportSvg,
         "exportPdf" as "export-pdf" => export_pdf::ExportPdf,
         "exportStep" as "export-step" => export_step::ExportStep,
         "exportIdml" as "export-idml" => export_idml::ExportIdml,
+        "exportDxf" as "export-dxf" => export_dxf::ExportDxf,
+        "exportDwg" as "export-dwg" => export_dwg::ExportDwg,
         "exportPackage" as "export-package" => export_package::ExportPackage,
         "deleteSelection" as "delete-selection" => delete_selection::DeleteSelection,
         "translateSelection" as "translate-selection" => gumball::TranslateSelection,
@@ -229,6 +233,7 @@ use semio_s_artifact_layout_layout_editor_commands::canvas;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drag_leave;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drag_over;
 use semio_s_artifact_layout_layout_editor_commands::canvas_drop;
+use semio_s_artifact_layout_layout_editor_commands::import_file;
 use semio_s_artifact_layout_layout_editor_commands::clear_page_drawing;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move;
@@ -236,7 +241,7 @@ use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up;
 use semio_s_artifact_layout_layout_editor_commands::delete_selection;
 use semio_s_artifact_layout_layout_editor_commands::export_package;
 use semio_s_artifact_layout_layout_editor_commands::export_pdf;
-use semio_s_artifact_layout_layout_editor_commands::{export_step, export_idml};
+use semio_s_artifact_layout_layout_editor_commands::{export_step, export_idml, export_dxf, export_dwg};
 use semio_s_artifact_layout_layout_editor_commands::export_png;
 use semio_s_artifact_layout_layout_editor_commands::export_svg;
 use semio_s_artifact_layout_layout_editor_panels::focus_preflight_issue;

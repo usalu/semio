@@ -93,6 +93,10 @@ pub mod editor {
     pub mod grid2d {
         #[path = "../../../../../../../../✏️editor/🪟️window/🦀️.rs"]
         pub mod window;
+        #[path = "../../../../../../../../✏️editor/🧮️cells/🦀️.rs"]
+        pub mod cells;
+        #[path = "../../../../../../../../✏️editor/🧩️board/🦀️.rs"]
+        pub mod board;
         #[path = "."]
         pub mod modes {
             #[path = "."]

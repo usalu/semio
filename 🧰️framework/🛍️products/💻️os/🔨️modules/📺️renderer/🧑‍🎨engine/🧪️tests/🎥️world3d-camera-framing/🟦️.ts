@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { Box3, BufferGeometry, EdgesGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { frameWorldProjectionPose, worldSceneContentBounds } from "@semio-tech/infinite-world-r3f";
-import { world3dAutoFitKey, world3dAutoFitOwed, world3dBoundsRadius, world3dFrameCameraFromBounds } from "../../🧱️elements/🌐️World3dHost/🔭️scene-schema/🟦️.ts";
+import { fitCameraFromBounds, parseCameraState, world3dAutoFitKey, world3dAutoFitOwed, world3dBoundsRadius, world3dFrameCameraFromBounds } from "../../🧱️elements/🌐️World3dHost/🔭️scene-schema/🟦️.ts";
 import { world3dCameraFramingFixtureUrl } from "@semio-tech/ui/testing/fixtures";
 
 const suiteRoot = dirname(fileURLToPath(import.meta.url));
@@ -93,5 +93,23 @@ describe("🎥️ world3d current React camera framing", () => {
     expect(world3dAutoFitKey(fixture.fit.revision, seed, null)).toBe(key);
     expect(world3dAutoFitKey(fixture.fit.revision + 1, seed, null)).not.toBe(key);
     expect(world3dAutoFitKey(fixture.fit.revision, JSON.stringify(fixture.cameras.orthographicTop), null)).not.toBe(key);
+  });
+
+  it("zooms a parallel camera to the viewport only when no projection pane owns its zoom", () => {
+    const [width, height] = [800, 400];
+    const record = { position: [0, 0, 10], target: [0, 0, 0], up: [0, 1, 0], zoom: 1, projection: { mode: { kind: "orthographic" }, orientation: { type: "free" } } };
+    const preserved = parseCameraState(JSON.stringify({ ...record, projectionFrame: "preserveCamera" }));
+    const fitted = fitCameraFromBounds([1, 2, 3], 5, preserved, 1.25, 1, { width, height });
+    const oracle = new OrthographicCamera(width / -2, width / 2, height / 2, height / -2, 0.1, 1000);
+    oracle.up.set(0, 1, 0);
+    oracle.position.fromArray(fitted.position);
+    oracle.lookAt(new Vector3(...fitted.target));
+    oracle.zoom = fitted.zoom;
+    oracle.updateProjectionMatrix();
+    oracle.updateMatrixWorld(true);
+    const edge = new Vector3(1, 2 + 5, 3).project(oracle);
+    expect(edge.y).toBeCloseTo(1 / 1.25, 6);
+    expect(new Vector3(1 + 5, 2, 3).project(oracle).x).toBeCloseTo((5 * fitted.zoom) / (width / 2), 6);
+    expect(fitCameraFromBounds([1, 2, 3], 5, parseCameraState(JSON.stringify(record)), 1.25, 1, { width, height }).zoom).toBe(1);
   });
 });

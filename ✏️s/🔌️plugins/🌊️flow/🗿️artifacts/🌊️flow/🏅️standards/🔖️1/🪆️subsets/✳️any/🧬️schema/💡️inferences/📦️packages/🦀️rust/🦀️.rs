@@ -75,13 +75,12 @@ pub mod editor {
         }
         #[path = "../../../../✏️editor/📐️edit-rules/🦀️.rs"]
         pub mod edit_rules;
+        #[path = "../../../../✏️editor/🔌️cluster-ports/🦀️.rs"]
+        pub mod cluster_ports;
+        #[path = "../../../../✏️editor/📞️calls/🦀️.rs"]
+        pub mod calls;
         #[path = "../../../../✏️editor/🗣️terminology/🦀️.rs"]
         pub mod terminology;
-        #[path = "."]
-        pub mod commands {
-            #[path = "../../../../✏️editor/🎮️commands/🎚️set-graph-parameter/🦀️.rs"]
-            pub mod set_graph_parameter;
-        }
         #[path = "../../../../✏️editor/📚️examples/🎬️demo-session/🦀️.rs"]
         pub mod demo_session;
         #[cfg(test)]

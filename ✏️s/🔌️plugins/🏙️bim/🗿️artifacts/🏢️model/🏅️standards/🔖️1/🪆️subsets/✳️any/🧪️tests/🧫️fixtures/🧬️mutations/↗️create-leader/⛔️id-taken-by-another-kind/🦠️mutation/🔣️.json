@@ -2,7 +2,11 @@
   "mutation": "createLeader",
   "id": "w-south",
   "leader": {
-    "storey": "st-ground",
+    "on": {
+      "Storey": {
+        "storey": "st-ground"
+      }
+    },
     "anchor": {
       "WallFace": {
         "wall": "w-south",

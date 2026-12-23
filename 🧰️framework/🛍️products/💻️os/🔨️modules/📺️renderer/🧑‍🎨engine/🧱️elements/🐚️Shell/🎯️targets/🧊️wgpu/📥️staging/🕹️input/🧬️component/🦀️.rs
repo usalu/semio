@@ -28,6 +28,8 @@ pub struct ShellInputState {
     pub pending_row_control_focus: Option<PendingRowControlFocus>,
     /// ⚓️ ⋯ The window-body-local anchor a table row's menu trigger asked a context menu at: the pointer context opens the menu with the press position in hand (the action context has none), as a right-click on the row would.
     pub pending_row_menu: Option<(f32, f32)>,
+    /// ⌨️ Set while a menu is opened from the keyboard, when no canvas layer counts as pointed at.
+    pub context_menu_unpointed: bool,
     pub interaction_selection: HashMap<String, semio_framework::DomainSelection>,
     pub open_selects: HashMap<String, bool>,
     pub context_menu: Option<ContextMenuState>,

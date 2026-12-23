@@ -1,0 +1,19 @@
+[
+  ["start"],
+  ["selection.changed", {"targets": ["w-sq1"]}],
+  ["confirm"],
+  {"event": "key", "key": "u"},
+  ["start"],
+  ["selection.changed", {"targets": ["w-sq1", "w-sq2"]}],
+  ["confirm"],
+  ["adjust"],
+  {"event": "key", "key": "u"},
+  ["confirm"],
+  ["confirm"],
+  {"event": "key", "key": "x"},
+  ["start"],
+  ["selection.changed", {"targets": ["w-sq1", "w-sq2"]}],
+  ["confirm"],
+  ["confirm"],
+  ["key", "Enter"]
+]

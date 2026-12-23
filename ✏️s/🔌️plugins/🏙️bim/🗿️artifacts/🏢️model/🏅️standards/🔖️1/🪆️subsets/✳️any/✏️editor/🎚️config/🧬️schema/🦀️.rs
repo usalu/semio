@@ -6,6 +6,21 @@
 pub struct BimConfig {
     /// 🏷️ @state config
     pub tool_options: Vec<ToolOption>,
+    /// 🏷️ @state config
+    pub entered_group: String,
+    /// 🏷️ @state config
+    pub concealing: Vec<WindowConcealment>,
+}
+
+/// 🧬️ config schema of `s.bim.model`, projected from `WindowConcealment`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct WindowConcealment {
+    /// 🏷️ @state config
+    pub window: String,
+    /// 🏷️ @state config
+    pub hidden: Vec<String>,
+    /// 🏷️ @state config
+    pub isolated: Vec<String>,
 }
 
 /// 🧬️ config schema of `s.bim.model`, projected from `ToolOption`.

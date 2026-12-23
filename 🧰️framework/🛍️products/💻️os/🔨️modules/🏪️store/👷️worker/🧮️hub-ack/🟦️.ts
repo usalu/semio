@@ -2,31 +2,29 @@ import type { MutationEnvelope, WireAckStage } from "@semio-tech/framework-repli
 import { encodeBackboneMessage, hubTransientApplyRefusalV1, hubCommandRejectionV1 } from "../../../../🟦️";
 import type { CommandAckOutcome } from "../../../../🟦️";
 import { type ArtifactState, emitEvent } from "../🧾️document-state/🟦️.ts";
-import { flushMutationsToHubIfReady, refusedBatchCorrection, releaseDocumentBackboneOwnership } from "../📮️hub-outbox/🟦️.ts";
+import { flushMutationsToHubIfReady, refusedBatchWithdrawal, releaseDocumentBackboneOwnership, returnToOutboxFront } from "../📮️hub-outbox/🟦️.ts";
 import { requireArtifactRebootstrap } from "../🚀️artifact-bootstrap/🟦️.ts";
 import { requestDocumentActorRecoveryV1 } from "../📥️execution-target-read/🟦️.ts";
 import { emitMutationEvent, fromWireEnvelope } from "../🌉️wire-bridge/🟦️.ts";
 import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 import { resendAfterTransientRefusal } from "../🛰️hub-relay/🟦️.ts";
-import { documentAwaitsBrowserActor, setStatus } from "../🎭️actor-lifecycle/🟦️.ts";
+import { documentAwaitsBrowserActor, setStatus } from "../🚦️document-status/🟦️.ts";
+import { takeCommittedAtomicHubRows } from "../📦️atomic-hub-group/🚿️queue/🟦️.ts";
+import { forgetHeldImages, noteImagesAccepted, refusedForMissingBlobs } from "../🫧️blob-transfer/🚚️document/🟦️.ts";
 
-/** 🔁️ Applies the hub's correction of one of this human's refused or transformed batches. The Shell's local instance
- * takes it as envelopes: the rollback, then the hub's replacement. A verified browser actor cannot — its guest has no
- * rollback protocol, and the TS inverse twin is no op its VCS decodes (`module.vcs: unsupported op format 0`: the child
- * faulted on it, run `c10gp14h`) — while leaving the actor alone kept the refused edit on the author's screen, a phantom
- * edit the hub never accepted (ticket 26/09/23 C10, G-P2-3). The actor's speculative state is discarded instead: the
- * document rebootstraps from the hub's authoritative pair (which lacks the refused edit or already holds the transformed
- * one), and the batches queued behind it replay on top. */
-async function applyAckCorrection(state: ArtifactState, sent: readonly MutationEnvelope[], replacement: MutationEnvelope | null): Promise<void> {
-  const { rollbacks, retracted } = refusedBatchCorrection(state, sent),
-    retraction = retracted.length > 0 ? encodeBackboneMessage({ kind: "retract", mutationIds: retracted }) : null,
+/** 🔁️ Applies the hub's correction of one of this human's refused or transformed batches: the batch is withdrawn by its ids
+ * from whichever instance holds the live document — the verified browser actor or the Shell's local one — and that instance
+ * replays what remains. A transformed batch is then followed by the hub's replacement; a browser actor takes it by
+ * rebootstrapping from the hub's authoritative pair, on which the batches queued behind it replay. */
+async function applyAckCorrection(state: ArtifactState, withdrawn: readonly string[], replacement: MutationEnvelope | null): Promise<void> {
+  if (withdrawn.length === 0) return;
+  const retraction = encodeBackboneMessage({ kind: "retract", mutationIds: [...withdrawn] }),
     reservation = state.browserActorReservation;
   if (reservation !== null) {
-    if (rollbacks.length > 0 || replacement !== null) {
+    if (replacement !== null) {
       await requireArtifactRebootstrap(state);
       return;
     }
-    if (retraction === null) return;
     try {
       await reservation.receiveBackbone(retraction);
     } catch (error) {
@@ -35,8 +33,26 @@ async function applyAckCorrection(state: ArtifactState, sent: readonly MutationE
     }
     return;
   }
-  emitMutationEvent(state, replacement === null ? rollbacks : [...rollbacks, replacement]);
-  if (retraction !== null && hubBinding(state.config)) emitEvent(state, { kind: "documentBackbone", message: retraction });
+  if (hubBinding(state.config)) emitEvent(state, { kind: "documentBackbone", message: retraction });
+  if (replacement !== null) emitMutationEvent(state, [replacement]);
+}
+
+/** 🕸️ The queued envelopes that depend, directly or through one another, on one of `refused`: an undo, commit or
+ * supersession of a withdrawn operation. The hub would refuse each for good, together with whatever shares its batch. */
+function queuedDependents(state: ArtifactState, refused: readonly string[]): MutationEnvelope[] {
+  const gone = new Set(refused);
+  const dependents = new Set<MutationEnvelope>();
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const envelope of state.outbox) {
+      const exact = state.exactLocalEnvelopes.get(envelope)?.envelope;
+      if (dependents.has(envelope) || !(exact?.dependencies ?? envelope.deps ?? []).some((dependency) => gone.has(dependency))) continue;
+      dependents.add(envelope);
+      gone.add(exact?.mutation_id ?? envelope.id);
+      grew = true;
+    }
+  }
+  return state.outbox.filter((envelope) => dependents.has(envelope));
 }
 
 /** 📮️ Resolves one outbound `Commands` batch's terminal `Applied` stage — mirrors the Rust actor's
@@ -53,9 +69,20 @@ export async function handleAck(state: ArtifactState, batchId: number, stages: r
       resendAfterTransientRefusal(state, sent);
       continue;
     }
-    releaseDocumentBackboneOwnership(state, sent);
-    const sentIds = new Set(sent.map((envelope) => envelope.id));
-    state.pendingMutations = state.pendingMutations.filter((envelope) => !sentIds.has(envelope.id));
+    if (typeof outcome === "object" && "Rejected" in outcome && refusedForMissingBlobs(outcome.Rejected.messages)) {
+      forgetHeldImages(state, sent);
+      returnToOutboxFront(state, sent);
+      continue;
+    }
+    noteImagesAccepted(state);
+    const withdrawn = outcome === "Accepted" ? [] : [...refusedBatchWithdrawal(state, sent)];
+    const dependents = queuedDependents(state, withdrawn);
+    withdrawn.push(...refusedBatchWithdrawal(state, dependents));
+    const settled = [...sent, ...dependents];
+    state.outbox = state.outbox.filter((envelope) => !dependents.includes(envelope));
+    releaseDocumentBackboneOwnership(state, settled);
+    const settledIds = new Set(settled.map((envelope) => envelope.id));
+    state.pendingMutations = state.pendingMutations.filter((envelope) => !settledIds.has(envelope.id));
 
     let ackOutcome: CommandAckOutcome;
     let reorder = false;
@@ -65,10 +92,10 @@ export async function handleAck(state: ArtifactState, batchId: number, stages: r
       ackOutcome = { kind: "accepted" };
       reorder = state.remoteFoldedOverLocal && state.pendingMutations.length === 0 && documentAwaitsBrowserActor(state);
     } else if ("Transformed" in outcome) {
-      await applyAckCorrection(state, sent, fromWireEnvelope(outcome.Transformed.envelope));
+      await applyAckCorrection(state, withdrawn, fromWireEnvelope(outcome.Transformed.envelope));
       ackOutcome = { kind: "transformed" };
     } else {
-      await applyAckCorrection(state, sent, null);
+      await applyAckCorrection(state, withdrawn, null);
       ackOutcome = hubCommandRejectionV1(outcome.Rejected);
     }
     setStatus(state, { pendingMutations: state.pendingMutations.length });
@@ -97,6 +124,7 @@ export function settleCommittedEnvelopes(state: ArtifactState, committedIds: rea
     if (kept.length === 0) state.pendingBatches.delete(batchId);
     else state.pendingBatches.set(batchId, kept);
   }
+  for (const row of takeCommittedAtomicHubRows(state, committed)) settled.add(row);
   if (settled.size === 0) return;
   releaseDocumentBackboneOwnership(state, [...settled]);
   state.pendingMutations = state.pendingMutations.filter((envelope) => !settled.has(envelope));

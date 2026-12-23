@@ -31,3 +31,19 @@ fn path_editing_geometry_fixtures() {
         if case["expected"].is_null() { assert!(actual.is_none()); } else { assert_eq!(actual.as_ref().unwrap().len(), case["expected"].as_array().unwrap().len()); for (value, expected) in actual.unwrap().iter().zip(case["expected"].as_array().unwrap()) { assert!((value-expected.as_f64().unwrap()).abs()<1e-12); } }
     }
 }
+
+#[test]
+fn derived_artboard_follows_the_measured_text_rectangle() {
+    let identity=semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit("label".to_string().into()).expect("nonempty authored identity");
+    let mut layer=semio_s_artifact_draw_drawing_model::create_drawing_text_layer(identity,"label");
+    let semio_s_artifact_draw_drawing_model::DrawingLayerNode::Text(text)=&mut layer else {unreachable!()};
+    (text.x,text.y)=(10.0,20.0);
+    let id=text.base.id.to_string_owner();
+    let mut document=semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot{layers:vec![layer].into(),..Default::default()};
+    let measured=std::collections::BTreeMap::from([(id,[10.0,20.0,300.0,40.0])]);
+    let board=resolve_drawing_artboard_measured(&document,&measured).unwrap();
+    assert_eq!((board.width,board.height),(310.0,60.0));
+    assert_ne!(resolve_drawing_artboard(&document).unwrap().width,310.0);
+    document.artboard=Some(semio_s_artifact_draw_drawing_model::DrawingArtboard{width:64.0,height:48.0});
+    assert_eq!(resolve_drawing_artboard_measured(&document,&measured).unwrap().width,64.0);
+}

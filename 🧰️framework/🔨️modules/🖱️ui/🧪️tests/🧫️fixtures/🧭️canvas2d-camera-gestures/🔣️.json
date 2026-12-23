@@ -91,6 +91,7 @@
     {
       "id": "right-button-gesture",
       "activeUtility": "selectDirect",
+      "secondaryPresses": true,
       "button": 2,
       "start": { "x": 140, "y": 120 },
       "end": { "x": 180, "y": 145 },

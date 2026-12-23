@@ -2,6 +2,12 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/draw/drawing/1/metadata/mutation/set-artboard/schema.json",
   "title": "SetArtboard",
+  "x-semio-ui": {
+    "label": {
+      "en": "Set artboard",
+      "de": "Zeichenfläche festlegen"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

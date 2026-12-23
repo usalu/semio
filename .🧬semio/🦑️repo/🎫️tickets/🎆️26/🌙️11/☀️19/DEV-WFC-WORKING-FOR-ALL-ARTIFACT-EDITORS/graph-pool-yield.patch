@@ -1,0 +1,1654 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🟦️.ts
+@@ -197,8 +197,12 @@
+  * @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🙋️asks/🟦️.ts */
+ export type OwnerPoolAskV1=Readonly<{megabytes:number;alone:boolean}>;
+ 
++/** 🙋️ One request of the machine's own work that waits in the capacity gate: the least memory it starts with, how long it has waited as work the pool gives way to (0 for the read's farm and lent work) and whether it is of the top class, which nothing behind it overtakes.
++ * @see ./🧪️tests/🧫️fixtures/🐍️oracle.py */
++export type OwnerPoolWaiterV1=Readonly<{megabytes:number;waitedMilliseconds:number;top?:boolean}>;
++
+ /** 🏠️ What the host says about itself for the sizing of the pool: the machine, the memory it has available, how loud it is and what its own work (builds, setup, a wave) holds. */
+-export type OwnerPoolHostV1=Readonly<{cores:number;totalMegabytes:number;availableMegabytes:number;pressure:"normal"|"warn"|"critical";load:number|null;idleCores?:number|null;swapOutMegabytesPerSecond:number|null;foreground:Readonly<{cpu:number;unrealizedMegabytes:number;retainedUnrealizedMegabytes?:number;waiters:number;waitingMegabytes?:number;oldestWaitMilliseconds?:number;ask?:OwnerPoolAskV1}>}>;
++export type OwnerPoolHostV1=Readonly<{cores:number;totalMegabytes:number;availableMegabytes:number;pressure:"normal"|"warn"|"critical";load:number|null;idleCores?:number|null;swapOutMegabytesPerSecond:number|null;foreground:Readonly<{cpu:number;unrealizedMegabytes:number;retainedUnrealizedMegabytes?:number;waiting:readonly OwnerPoolWaiterV1[];ask?:OwnerPoolAskV1}>}>;
+ /** 🎯️ How many children the pool runs and why it runs fewer than it could. */
+ export type OwnerPoolTargetV1=Readonly<{children:number;reason:"pressure"|"yielding"|"nothing-fits"|"waiting"|null;limit?:OwnerPoolLimitV1}>;
+ /** 🔢️ The numbers behind a target that is below the cores: which rule binds (`memory`, `cores`, `load`, `pressure`, `waiting`, `none`), what one more child needs, what is free for it above the floor, what the machine's own work holds back, the floor, and the cores (all, booked by the machine's own work, idle by measurement, `null` when not measured). */
+@@ -249,22 +253,28 @@
+  throw last;
+ }
+ 
+-/** 🎯️ How many children this machine runs now, from one budget of memory and cores that the machine's own read and the pool share (the read has the first claim, the pool gets what it leaves): none while the read's owner is one that needs the whole machine (`ask.alone`, from its first request until the owner ended); none while a request of the machine's own work has waited `yieldAfterMilliseconds` in the gate and the children are what holds it up (its memory fits only once they are gone, or no core is idle although they would free one: a wait the children did not cause is no reason to stop them: a request that does not fit the room even now is not held by the cores they take, and while a retained reservation of the machine's own read is unrealized the children are what feeds that read, so stopping them never frees what the waiters wait for, and there is no time after which they come back); otherwise every core and every free megabyte that the system floor, the part of its own work's untouched reservations, what its waiting requests ask for and the first claim of its read (only when draining the children would make it fit) leave, so a claim that does not fit drains exactly as many children as it needs, the children that run are never more than the spare memory allows (a child can run only when its memory fits above the floor), and swap shrinks the pool before it stops anything else: from `swapActiveMegabytesPerSecond` to the `swapOutMegabytesPerSecond` at which the gate stops the farm the children are cut in proportion (the same number, a law test pins both). Cores: the machine's, less what its own grants book, less a share while its own requests wait; the idle cores the host measured (`idleCores`, the children's own load not counted) grow the pool by as many children, and where nothing was measured the load that does not come from the children is held against the load ceiling (`loadCeilingBasisPointsPerCore` per core); at most `maximumChildren`; memory: the available megabytes less the floor and the held part, divided by the size of one child, added to the children that already hold theirs. A pure function.
++/** 🎯️ How many children this machine runs now, from one budget of memory and cores that the machine's own read and the pool share (the read has the first claim, the pool gets what it leaves): none while the read's owner is one that needs the whole machine (`ask.alone`, from its first request until the owner ended); none while at least one request of the machine's own work has waited `yieldAfterMilliseconds` in the gate and the children are what holds it up (for memory each request is judged by itself: with that of the top requests ahead of it, it fits only once the children are gone; for cores, while all waiting requests together fit the room and no core is idle although the children would free one; a wait the children did not cause is no reason to stop them: a request that does not fit even without them never stops them, nor does one behind a top request that does not fit even without them, and a request that does not fit the room even now is not held by the cores they take, and while a retained reservation of the machine's own read is unrealized the children are what feeds that read, so stopping them never frees what the waiters wait for, and there is no time after which they come back); otherwise every core and every free megabyte that the system floor, the part of its own work's untouched reservations, what its waiting requests can use (the set of them that fits the drained room, taken in the gate's service order) and the first claim of its read (only when draining the children would make it fit) leave, so a claim that does not fit drains exactly as many children as it needs, the children that run are never more than the spare memory allows (a child can run only when its memory fits above the floor), and swap shrinks the pool before it stops anything else: from `swapActiveMegabytesPerSecond` to the `swapOutMegabytesPerSecond` at which the gate stops the farm the children are cut in proportion (the same number, a law test pins both). Cores: the machine's, less what its own grants book, less a share while its own requests wait; the idle cores the host measured (`idleCores`, the children's own load not counted) grow the pool by as many children, and where nothing was measured the load that does not come from the children is held against the load ceiling (`loadCeilingBasisPointsPerCore` per core); at most `maximumChildren`; memory: the available megabytes less the floor and the held part, divided by the size of one child, added to the children that already hold theirs. A pure function.
+  * @see ./🧪️tests/🧫️fixtures/🐍️oracle.py */
+ export function ownerPoolSizingV1(input:Readonly<{host:OwnerPoolHostV1;children:number;childMegabytes:number}>,policy:typeof P=P):OwnerPoolTargetV1&Readonly<{limit:OwnerPoolLimitV1}>{
+  const {host}=input,floor=clamp(Math.floor(host.totalMegabytes*policy.floorShareBasisPoints/10000),policy.floorMinimumMegabytes,policy.floorMaximumMegabytes),foreground=host.foreground,need=input.childMegabytes,ask=foreground.ask;
+- const forecastHold=foreground.waiters>0&&foreground.waitingMegabytes===undefined?foreground.unrealizedMegabytes:Math.min(foreground.unrealizedMegabytes,Math.floor(host.totalMegabytes*policy.ownHoldShareBasisPoints/10000));
+- const hold=forecastHold+(foreground.retainedUnrealizedMegabytes??0),roomNow=host.availableMegabytes-floor-hold,roomDrained=roomNow+input.children*need;
+- const blocked=(megabytes:number)=>megabytes>roomNow&&megabytes<=roomDrained,counted=(megabytes:number)=>megabytes<=roomDrained?megabytes:0;
+- const held=hold+counted(foreground.waitingMegabytes??0)+counted(ask?.megabytes??0),spare=host.availableMegabytes-floor-held;
+- const reserved=foreground.waiters>0?Math.ceil(host.cores*policy.foregroundCoreShareBasisPoints/10000):0,booked=Math.max(0,host.cores-foreground.cpu-reserved),idle=host.idleCores??null,waited=foreground.oldestWaitMilliseconds??0,swap=host.swapOutMegabytesPerSecond??0;
++ const hold=Math.min(foreground.unrealizedMegabytes,Math.floor(host.totalMegabytes*policy.ownHoldShareBasisPoints/10000))+(foreground.retainedUnrealizedMegabytes??0),roomNow=host.availableMegabytes-floor-hold,roomDrained=roomNow+input.children*need;
++ const idle=host.idleCores??null,coresShort=idle===null||idle<1&&idle+input.children>=1,queued=foreground.waiting.length>0;
++ let topMegabytes=0,claimedMegabytes=0,childrenBlock=false;
++ for(const waiter of foreground.waiting){
++  const least=topMegabytes+waiter.megabytes;
++  childrenBlock||=waiter.waitedMilliseconds>=policy.yieldAfterMilliseconds&&least>roomNow&&least<=roomDrained;
++  if(claimedMegabytes+waiter.megabytes<=roomDrained)claimedMegabytes+=waiter.megabytes;
++  if(waiter.top===true){if(least>roomDrained)break;topMegabytes=least;}
++ }
++ const held=hold+claimedMegabytes+(ask!==undefined&&ask.megabytes<=roomDrained?ask.megabytes:0),spare=host.availableMegabytes-floor-held;
++ const reserved=queued?Math.ceil(host.cores*policy.foregroundCoreShareBasisPoints/10000):0,booked=Math.max(0,host.cores-foreground.cpu-reserved),swap=host.swapOutMegabytesPerSecond??0,waited=Math.max(0,...foreground.waiting.map(waiter=>waiter.waitedMilliseconds));
+  const limit=(kind:OwnerPoolLimitV1["limit"],children:number):OwnerPoolLimitV1=>({limit:kind,needMegabytes:need,freeMegabytes:Math.max(0,spare-Math.max(0,children-input.children)*need),heldMegabytes:held,floorMegabytes:floor,children:input.children,cores:host.cores,bookedCores:Math.min(host.cores,foreground.cpu),idleCores:idle,swapOutMegabytesPerSecond:swap,waitedMilliseconds:waited});
+  const swapLow=host.totalMegabytes*policy.swapActiveBasisPointsPerSecond/10000,swapHigh=host.totalMegabytes*policy.swapOutBasisPointsPerSecond/10000,swapShare=host.swapOutMegabytesPerSecond===null||swap<swapLow?1:Math.max(0,(swapHigh-swap)/(swapHigh-swapLow)),swapCap=Math.floor(input.children*swapShare);
+  if(host.pressure==="critical"||swapCap<1&&swapShare<1)return{children:0,reason:"pressure",limit:limit("pressure",0)};
+  if(ask?.alone===true)return{children:0,reason:"waiting",limit:limit("waiting",0)};
+- const coresHeld=(idle===null||idle<1&&idle+input.children>=1)&&(foreground.waitingMegabytes===undefined||foreground.waitingMegabytes<=roomNow),memoryHeld=foreground.waitingMegabytes===undefined||blocked(foreground.waitingMegabytes),feeds=(foreground.retainedUnrealizedMegabytes??0)>0;
+- if(foreground.waiters>0&&waited>=policy.yieldAfterMilliseconds&&!feeds&&(memoryHeld||coresHeld))return{children:0,reason:"waiting",limit:limit("waiting",0)};
+- const minimum=Math.max(1,Math.ceil(host.cores*policy.minimumShareBasisPoints/10000)),byCores=idle!==null?(foreground.waiters>0?input.children+Math.floor(Math.max(0,idle-reserved)):host.cores):foreground.waiters>0?booked:Math.max(booked,minimum);
++ const coresHeld=coresShort&&waited>=policy.yieldAfterMilliseconds&&foreground.waiting.reduce((sum,waiter)=>sum+waiter.megabytes,0)<=roomNow;
++ if((childrenBlock||coresHeld)&&(foreground.retainedUnrealizedMegabytes??0)===0)return{children:0,reason:"waiting",limit:limit("waiting",0)};
++ const minimum=Math.max(1,Math.ceil(host.cores*policy.minimumShareBasisPoints/10000)),byCores=idle!==null?(queued?input.children+Math.floor(Math.max(0,idle-reserved)):host.cores):queued?booked:Math.max(booked,minimum);
+  const external=host.load===null?0:Math.max(0,host.load-input.children),byLoad=Math.max(minimum,idle===null?Math.floor(host.cores*policy.loadCeilingBasisPointsPerCore/10000-external):input.children+Math.floor(idle));
+  const byMemory=input.children+Math.floor(spare/Math.max(1,need));
+  let children=Math.min(byCores,byLoad,byMemory,policy.maximumChildren,...swapShare<1?[swapCap]:[]);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🏃️runner/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🏃️runner/🟨️.mjs
+@@ -24,7 +24,7 @@
+ export const ownerPoolTextV1 = (key, fields = {}) => ["en", "de"].map(language => fill(T[language][key], fields)).join(" / ");
+ 
+ /** 🏠️ The capacity a machine has when nobody tells the pool more: its cores less one, and the free memory its operating system reports (a standalone puller or a test; the sidecar brings the host view of the capacity gate). */
+-export const defaultOwnerPoolCapacityV1 = async ({ children, childMegabytes }) => ownerPoolSizingV1({ host: { cores: availableParallelism(), totalMegabytes: Math.round(totalmem() / MEGABYTE), availableMegabytes: Math.round(hostAvailableOrFreeBytesV1() / MEGABYTE), pressure: "normal", load: null, swapOutMegabytesPerSecond: null, foreground: { cpu: 1, unrealizedMegabytes: 0, waiters: 0 } }, children, childMegabytes });
++export const defaultOwnerPoolCapacityV1 = async ({ children, childMegabytes }) => ownerPoolSizingV1({ host: { cores: availableParallelism(), totalMegabytes: Math.round(totalmem() / MEGABYTE), availableMegabytes: Math.round(hostAvailableOrFreeBytesV1() / MEGABYTE), pressure: "normal", load: null, swapOutMegabytesPerSecond: null, foreground: { cpu: 1, unrealizedMegabytes: 0, waiting: [] } }, children, childMegabytes });
+ 
+ /** 🌐️ The supervisor of the pool of this machine: it follows the waves the pointer lists (a new wave is added, none replaces the one a child works on), writes each wave once to a private directory, and keeps as many CHILD PROCESSES running as the machine's capacity allows (`capacity` is asked every `targetPollMilliseconds`; at most two children start per look and one is drained per look, so a change of the host's load moves the pool smoothly). It claims, infers and publishes nothing itself: its memory stays small whatever the owners take, a child that passed its memory limit after an owner is replaced by the child itself, one that passed the hard limit is killed, and a supervisor that ends takes its children with it: it heartbeats a lease (the pool, the waves it works) that every child watches from a thread of its own, so a child ends within seconds of a pool that is gone, replaced or no longer working its wave, and a starting pool ends the children of the pools before it (records `child-<n>.json` with pid and process start time) before it measures the capacity; children that are still alive are counted in the load they cause but never as capacity the pool already uses. It schedules nothing and waits for nobody. */
+ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal, say = () => {}, capacity = defaultOwnerPoolCapacityV1, siblings = 0, fleetRoot = root, work, status, pollMilliseconds = P.pointerPollMilliseconds, targetPollMilliseconds = P.targetPollMilliseconds, once = false, driver, childEntry = fileURLToPath(new URL("../🧒️child/🟨️.mjs", import.meta.url)), spawn = Bun.spawn, now = Date.now, sleep = sleepUnlessAborted, source, priority = P.childPriority, observe, revision, starved, ramp = true }) {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🏊️pool/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🏊️pool/🟦️.ts
+@@ -6,14 +6,18 @@
+ import{createOwnerPoolStatusV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/📊️status/🟦️.ts";
+ import{OWNER_POOL_POLICY_V1 as P,ownerPoolIdleCoresV1,ownerPoolSizingV1,type OwnerPoolHostV1,type OwnerPoolTargetV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🟦️.ts";
+ import{hostAskClaimV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🙋️asks/🟦️.ts";
+-import{retainsHostReservationV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
++import{hostInstallTopV1,orderHostWaitersV1,retainsHostReservationV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+ import{readRemoteExecutionHostViewV1,remoteExecutionOriginV1,type RemoteExecutionHostViewV1}from"../../🌡️load/🟦️.ts";
++import{BUILD_HOST_CAPACITY_POLICY_V1}from"../../../🌡️host-capacity/🎛️control/🟦️.ts";
+ import{releaseBuildRunningV1}from"../⏸️release-yield/🟦️.ts";
+ import type{RemoteExecutionSidecarContextV1}from"../🧰️shared/🟦️.ts";
+ 
+-/** 🏠️ Maps the host ledger into core and memory claims for pool sizing. Active retained grants contribute their full unspent commitment. Forecasts use the authored farm share, and work funded inside a retained parent contributes no separate memory claim. */
++/** 🏠️ Maps the host ledger into core and memory claims for pool sizing. Active retained grants contribute their full unspent commitment. Forecasts use the authored farm share, and work funded inside a retained parent contributes no separate memory claim. Waiting requests are listed one by one in the gate's service order (install requests are top, batch requests age into interactive). */
+ export function ownerPoolHostOfV1(view:RemoteExecutionHostViewV1,nowMs:number=Date.now()):OwnerPoolHostV1{
+- const claim=hostAskClaimV1(view.asks??[]),host=view.host,active=view.grants.filter(grant=>grant.lentSinceMs===undefined),own=view.waiters.filter(waiter=>waiter.request.label!=="graph-farm"&&waiter.request.priority!=="lent");
++ const claim=hostAskClaimV1(view.asks??[]),host=view.host,active=view.grants.filter(grant=>grant.lentSinceMs===undefined);
++ const aged=(waiter:RemoteExecutionHostViewV1["waiters"][number])=>nowMs-waiter.arrivedAtMs>=BUILD_HOST_CAPACITY_POLICY_V1.wait.agingMilliseconds;
++ const queue=orderHostWaitersV1(hostInstallTopV1(view.waiters).map(waiter=>waiter.request.priority==="batch"&&aged(waiter)?{...waiter,request:{...waiter.request,priority:"interactive" as const}}:waiter),view.grants,aged);
++ const waiting=queue.map(({request,arrivedAtMs})=>({megabytes:Math.ceil(request.minimumMegabytes??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes),waitedMilliseconds:request.label==="graph-farm"||request.priority==="lent"?0:Math.max(0,nowMs-arrivedAtMs),...request.priority==="top"?{top:true}:{}}));
+  const retained=new Set(active.filter(retainsHostReservationV1).map(grant=>grant.id));
+  let forecastMegabytes=0,retainedMegabytes=0;
+  for(const grant of active){
+@@ -22,7 +26,7 @@
+   if(retained.has(grant.id))retainedMegabytes+=unspent;
+   else forecastMegabytes+=unspent*(grant.label==="graph-farm"?P.farmUnrealizedShareBasisPoints/10000:1);
+  }
+- return{cores:Math.max(1,host.cores),totalMegabytes:host.totalMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure as OwnerPoolHostV1["pressure"],load:host.load,swapOutMegabytesPerSecond:host.swapOutMegabytesPerSecond,foreground:{cpu:active.reduce((sum,grant)=>sum+grant.cpu,0),unrealizedMegabytes:Math.floor(forecastMegabytes),...retainedMegabytes>0?{retainedUnrealizedMegabytes:retainedMegabytes}:{},waiters:view.waiters.length,waitingMegabytes:Math.ceil(view.waiters.reduce((sum,waiter)=>sum+(waiter.request.minimumMegabytes??waiter.request.fixedMegabytes+waiter.request.minimumJobs*waiter.request.perJobMegabytes),0)),oldestWaitMilliseconds:own.length===0?0:Math.max(0,nowMs-Math.min(...own.map(waiter=>waiter.arrivedAtMs))),...(claim===undefined?{}:{ask:claim})}};
++ return{cores:Math.max(1,host.cores),totalMegabytes:host.totalMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure as OwnerPoolHostV1["pressure"],load:host.load,swapOutMegabytesPerSecond:host.swapOutMegabytesPerSecond,foreground:{cpu:active.reduce((sum,grant)=>sum+grant.cpu,0),unrealizedMegabytes:Math.floor(forecastMegabytes),...retainedMegabytes>0?{retainedUnrealizedMegabytes:retainedMegabytes}:{},waiting,...(claim===undefined?{}:{ask:claim})}};
+ }
+ 
+ /** ⏸️ The target of the owner pool: no child while a release build runs on the machine (the warm-up yields, `reason: "yielding"`), else the sized target. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🏊️pool/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🏊️pool/🟦️.ts
+@@ -58,20 +58,21 @@
+  const grant=(id:string,cpu:number,reserved:number,observed:number,lent?:number)=>({id,operation:"exec",jobs:cpu,cpu,reservedMegabytes:reserved,admittedAtMs:1,observedMegabytes:observed,pid:1,bootAtMs:0,...lent===undefined?{}:{lentSinceMs:lent}});
+  const view={host,grants:[grant("a",2,1536,100),grant("b",1,1536,1536),grant("lent",4,9999,0,5)],waiters:[{request:{id:"w",operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:1,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:1,pid:2}]} as never;
+  const mapped=ownerPoolHostOfV1(view,31);
+- expect(mapped.foreground,"the waiter asks for 1 MB at least: the pool sees what the machine own work queues for").toEqual({cpu:3,unrealizedMegabytes:1436,waiters:1,waitingMegabytes:1,oldestWaitMilliseconds:30});expect(mapped.cores).toBe(8);expect(mapped.load).toBe(2);
++ expect(mapped.foreground,"the waiter asks for 1 MB at least: the pool sees what the machine own work queues for").toEqual({cpu:3,unrealizedMegabytes:1436,waiting:[{megabytes:1,waitedMilliseconds:30}]});expect(mapped.cores).toBe(8);expect(mapped.load).toBe(2);
+  const target=ownerPoolTargetV1({host:mapped,children:0,childMegabytes:800});
+  expect(target.children).toBe(3);expect(target.reason).toBe("yielding");
+ });
+ 
+-test("the pool tells how long the oldest request of the machine's own work has waited, never counting a farm worker or a lent request, and the pool yields to it after the declared time and never comes back by time",async()=>{
++test("the pool tells how long each request of the machine's own work has waited, never counting a farm worker or a lent request, and the pool yields to it after the declared time and never comes back by time",async()=>{
+  const {ownerPoolHostOfV1}=await import("../../🏊️pool/🟦️.ts");
+  const {ownerPoolTargetV1,OWNER_POOL_POLICY_V1:P}=await import("../../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🟦️.ts");
+  const host={version:1,atMs:1,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:1,openFilesMaximum:100,attachedImages:null};
+  const waiter=(id:string,arrivedAtMs:number,extra:Record<string,unknown>={})=>({request:{id,operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:1,perJobMegabytes:0,cpuPerJob:1,...extra},arrivedAtMs,pid:2});
+  const view=(waiters:unknown[])=>({host,grants:[],waiters}) as never;
+- expect(ownerPoolHostOfV1(view([]),100_000).foreground.oldestWaitMilliseconds).toBe(0);
+- expect(ownerPoolHostOfV1(view([waiter("a",90_000),waiter("b",60_000)]),100_000).foreground.oldestWaitMilliseconds).toBe(40_000);
+- expect(ownerPoolHostOfV1(view([waiter("farm",1,{label:"graph-farm"}),waiter("lent",1,{priority:"lent"}),waiter("a",95_000)]),100_000).foreground.oldestWaitMilliseconds).toBe(5000);
++ const waited=(waiters:unknown[])=>ownerPoolHostOfV1(view(waiters),100_000).foreground.waiting.map(row=>row.waitedMilliseconds);
++ expect(waited([])).toEqual([]);
++ expect(waited([waiter("a",90_000),waiter("b",60_000)])).toEqual([40_000,10_000]);
++ expect(waited([waiter("farm",1,{label:"graph-farm"}),waiter("lent",1,{priority:"lent"}),waiter("a",95_000)])).toEqual([0,5000,0]);
+  const children=(waited:number)=>ownerPoolTargetV1({host:ownerPoolHostOfV1(view([waiter("plan",100_000-waited,{operation:"graph-plan",label:"graph-plan"})]),100_000),children:6,childMegabytes:800});
+  expect(children(4999).children).toBeGreaterThan(0);expect(children(5000)).toEqual({children:0,reason:"waiting"});
+  for(const waited of[599_999,600_000,6*3_600_000,48*3_600_000])expect(children(waited)).toEqual({children:0,reason:"waiting"});
+@@ -89,3 +90,12 @@
+  const target=ownerPoolTargetV1({host:ownerPoolHostOfV1({host,grants:farm,waiters:[]} as never,1),children:1,childMegabytes:1200});
+  expect(target.children).toBeGreaterThanOrEqual(3);
+ });
++
++test("the pool lists the waiting requests in the gate's service order with the least memory of each: top and install first, then interactive and aged batch, then batch by arrival",async()=>{
++ const {ownerPoolHostOfV1}=await import("../../🏊️pool/🟦️.ts");
++ const host={version:1,atMs:1,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:1,openFilesMaximum:100,attachedImages:null};
++ const waiter=(id:string,megabytes:number,arrivedAtMs:number,extra:Record<string,unknown>={})=>({request:{id,operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:2,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...extra},arrivedAtMs,pid:2});
++ const waiters=[waiter("young",100,999_000),waiter("old",200,998_000),waiter("aged",300,1),waiter("asking",400,999_500,{priority:"interactive"}),waiter("install",500,999_900,{install:true}),waiter("marked",9000,999_800,{priority:"top",minimumMegabytes:600})];
++ const rows=ownerPoolHostOfV1({host,grants:[],waiters} as never,1_000_000).foreground.waiting;
++ expect(rows.map(row=>[row.megabytes,row.top===true])).toEqual([[600,true],[500,true],[300,false],[400,false],[200,false],[100,false]]);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🖥️host-matrix/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🖥️host-matrix/🟦️.ts
+@@ -46,7 +46,7 @@
+    const buildAsk=waiter("cargo","buildreq001",Math.max(1,host.cores-1)),build=decide(host,free,[],buildAsk),room=Math.floor(host.total*free)-floor,need=buildAsk.request.fixedMegabytes+buildAsk.request.perJobMegabytes;
+    const bypass=!build.admitted&&unsatisfiableHostRequestV1(policy,{waitedMilliseconds:policy.wait.bypassMilliseconds,roomMegabytes:room,drainedMegabytes:room,needMegabytes:need,admitted:0,replaced:false,quiet:false,elastic:false,pause:undefined});
+    cells.push({host:host.name,free,cls:"build job",admitted:build.admitted||bypass,jobs:build.admitted?build.jobs:1,reserved:build.admitted?build.reserved:Math.max(0,room),limit:build.admitted?build.reserved:Math.max(0,room),note:build.admitted?build.reason:`${build.reason}, bypass after ${policy.wait.bypassMilliseconds/1000} s with ${Math.max(0,room)} MB (asked ${need})`});
+-   const pooled=ownerPoolSizingV1({host:{cores:host.cores,totalMegabytes:host.total,availableMegabytes:Math.floor(host.total*free),pressure:"normal",load:1,swapOutMegabytesPerSecond:0,foreground:{cpu:0,unrealizedMegabytes:0,waiters:0}},children:0,childMegabytes:MEASURED.farmChildColdPeak});cells.push({host:host.name,free,cls:"pool child",admitted:pooled.children>=1,jobs:pooled.children,reserved:pooled.children*MEASURED.farmChildColdPeak,limit:pool.hardMegabytes,note:pooled.reason??"fits"});
++   const pooled=ownerPoolSizingV1({host:{cores:host.cores,totalMegabytes:host.total,availableMegabytes:Math.floor(host.total*free),pressure:"normal",load:1,swapOutMegabytesPerSecond:0,foreground:{cpu:0,unrealizedMegabytes:0,waiting:[]}},children:0,childMegabytes:MEASURED.farmChildColdPeak});cells.push({host:host.name,free,cls:"pool child",admitted:pooled.children>=1,jobs:pooled.children,reserved:pooled.children*MEASURED.farmChildColdPeak,limit:pool.hardMegabytes,note:pooled.reason??"fits"});
+    const soloHere=soloGrantV1({hostMegabytes:host.total,availableMegabytes:Math.floor(host.total*free)},wantedPolicyV1);cells.push({host:host.name,free,cls:"solo owner",admitted:soloHere.footprintMegabytes>=MEASURED.farmChildColdPeak,jobs:1,reserved:MEASURED.farmChildColdPeak,limit:soloHere.footprintMegabytes,note:`${soloHere.managedMegabytes} managed MB`});
+    cells.push({host:host.name,free,cls:"service guard",admitted:service>=read.minimumMegabytes!+lean.childMegabytes&&planLimit>=lean.parentMegabytes+lean.childMegabytes,jobs:1,reserved:(read.minimumMegabytes??0)+lean.childMegabytes,limit:Math.min(service,planLimit),note:`service ${service}, plan ${planLimit}`});
+   }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🟦️.ts
+@@ -46,16 +46,16 @@
+  expect(python.status).toBe(0);expect(JSON.parse(python.stdout)).toEqual(ours);
+ });
+ 
+-const idle=(cores:number,available:number,extra:Partial<OwnerPoolHostV1>={}):OwnerPoolHostV1=>({cores,totalMegabytes:cores*2048,availableMegabytes:available,pressure:"normal",load:null,swapOutMegabytesPerSecond:null,foreground:{cpu:0,unrealizedMegabytes:0,waiters:0},...extra});
++const idle=(cores:number,available:number,extra:Partial<OwnerPoolHostV1>={}):OwnerPoolHostV1=>({cores,totalMegabytes:cores*2048,availableMegabytes:available,pressure:"normal",load:null,swapOutMegabytesPerSecond:null,foreground:{cpu:0,unrealizedMegabytes:0,waiting:[]},...extra});
+ test("admission law: idle headroom is used by one child per core, the machine's own work is respected, and the pool is never starved to zero by it",()=>{
+  expect(ownerPoolTargetV1({host:idle(10,24000),children:0,childMegabytes:800}).children).toBe(10);
+  for(let booked=0;booked<=10;booked++){
+-  const target=ownerPoolTargetV1({host:idle(10,24000,{foreground:{cpu:booked,unrealizedMegabytes:0,waiters:0}}),children:0,childMegabytes:800}).children;
++  const target=ownerPoolTargetV1({host:idle(10,24000,{foreground:{cpu:booked,unrealizedMegabytes:0,waiting:[]}}),children:0,childMegabytes:800}).children;
+   expect(target).toBe(Math.max(Math.ceil(10*P.minimumShareBasisPoints/10000),10-booked));
+  }
+- const waiting=ownerPoolTargetV1({host:idle(10,24000,{foreground:{cpu:0,unrealizedMegabytes:0,waiters:4}}),children:0,childMegabytes:800}).children;
++ const waiting=ownerPoolTargetV1({host:idle(10,24000,{foreground:{cpu:0,unrealizedMegabytes:0,waiting:Array.from({length:4},()=>({megabytes:512,waitedMilliseconds:0}))}}),children:0,childMegabytes:800}).children;
+  expect(waiting).toBe(10-Math.ceil(10*P.foregroundCoreShareBasisPoints/10000));
+- expect(ownerPoolTargetV1({host:idle(10,24000,{foreground:{cpu:10,unrealizedMegabytes:0,waiters:9}}),children:0,childMegabytes:800}).children).toBe(1);
++ expect(ownerPoolTargetV1({host:idle(10,24000,{foreground:{cpu:10,unrealizedMegabytes:0,waiting:Array.from({length:9},()=>({megabytes:512,waitedMilliseconds:0}))}}),children:0,childMegabytes:800}).children).toBe(1);
+  expect(ownerPoolTargetV1({host:idle(10,24000,{pressure:"critical"}),children:5,childMegabytes:800})).toEqual({children:0,reason:"pressure"});
+  const memory=[1500,3000,6000,12000].map(available=>ownerPoolTargetV1({host:idle(10,available),children:0,childMegabytes:800}).children);
+  expect(memory).toEqual([...memory].sort((a,b)=>a-b));expect(memory[0]).toBe(0);expect(memory[3]).toBeGreaterThanOrEqual(10);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🎚️lanes/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🎚️lanes/🟦️.ts
+@@ -1,7 +1,7 @@
+ import{expect,test}from"bun:test";
+ import{OWNER_POOL_POLICY_V1 as P,ownerPoolIdleCoresV1,ownerPoolTargetV1,type OwnerPoolHostV1}from"../../🟦️.ts";
+ 
+-const host=(extra:Partial<OwnerPoolHostV1>={}):OwnerPoolHostV1=>({cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",load:null,swapOutMegabytesPerSecond:null,foreground:{cpu:0,unrealizedMegabytes:0,waiters:0},...extra});
++const host=(extra:Partial<OwnerPoolHostV1>={}):OwnerPoolHostV1=>({cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",load:null,swapOutMegabytesPerSecond:null,foreground:{cpu:0,unrealizedMegabytes:0,waiting:[]},...extra});
+ const times=(user:number,idle:number)=>({times:{user,nice:0,sys:0,idle,irq:0}});
+ 
+ /** 🎚️ The lanes of the pool follow the free memory and the idle cores: other processes and the machine's own farm are no reason to run one child. */
+@@ -17,7 +17,7 @@
+  for(const load of [18,42.7,200])expect(ownerPoolTargetV1({host:host({load}),children:1,childMegabytes:1800}).children).toBeGreaterThanOrEqual(quarter);
+  expect(ownerPoolTargetV1({host:host({load:42.7,idleCores:4}),children:3,childMegabytes:800}).children).toBe(7);
+  expect(ownerPoolTargetV1({host:host({load:42.7,idleCores:0}),children:5,childMegabytes:800}).children).toBe(5);
+- expect(ownerPoolTargetV1({host:host({foreground:{cpu:10,unrealizedMegabytes:0,waiters:0}}),children:1,childMegabytes:800}).children).toBe(quarter);
+- expect(ownerPoolTargetV1({host:host({foreground:{cpu:10,unrealizedMegabytes:0,waiters:3}}),children:1,childMegabytes:800}).children).toBe(1);
++ expect(ownerPoolTargetV1({host:host({foreground:{cpu:10,unrealizedMegabytes:0,waiting:[]}}),children:1,childMegabytes:800}).children).toBe(quarter);
++ expect(ownerPoolTargetV1({host:host({foreground:{cpu:10,unrealizedMegabytes:0,waiting:Array.from({length:3},()=>({megabytes:512,waitedMilliseconds:0}))}}),children:1,childMegabytes:800}).children).toBe(1);
+  expect(ownerPoolTargetV1({host:host({availableMegabytes:5000,load:99}),children:1,childMegabytes:1800}).children).toBe(1);
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🧮️shared-budget/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🧮️shared-budget/🟦️.ts
+@@ -13,7 +13,7 @@
+ const MB=1048576;
+ const hosts=[{name:"8 GB / 4 cores",cores:4,total:8192,other:1000,owner:800,solo:3500,child:900},{name:"16 GB / 8 cores",cores:8,total:16384,other:1500,owner:1000,solo:6000,child:900}];
+ const floorOf=(total:number)=>Math.max(P.floorMinimumMegabytes,Math.min(P.floorMaximumMegabytes,Math.floor(total*P.floorShareBasisPoints/10000)));
+-const hostAt=(h:typeof hosts[number],available:number,over:Partial<OwnerPoolHostV1>&{foreground?:Partial<OwnerPoolHostV1["foreground"]>}={}):OwnerPoolHostV1=>({cores:h.cores,totalMegabytes:h.total,availableMegabytes:available,pressure:"normal",load:null,swapOutMegabytesPerSecond:null,idleCores:null,...over,foreground:{cpu:1,unrealizedMegabytes:0,waiters:0,...over.foreground}});
++const hostAt=(h:typeof hosts[number],available:number,over:Partial<OwnerPoolHostV1>&{foreground?:Partial<OwnerPoolHostV1["foreground"]>}={}):OwnerPoolHostV1=>({cores:h.cores,totalMegabytes:h.total,availableMegabytes:available,pressure:"normal",load:null,swapOutMegabytesPerSecond:null,idleCores:null,...over,foreground:{cpu:1,unrealizedMegabytes:0,waiting:[],...over.foreground}});
+ 
+ type Sim={admittedAtMs:number|null;childrenAt:number[];startedAtMs:number};
+ async function simulate(h:typeof hosts[number],withAsk:boolean):Promise<Sim>{
+@@ -24,7 +24,7 @@
+  const poolStep=()=>{
+   if(now<nextPoll)return;nextPoll=now+P.targetPollMilliseconds;
+   const claim=hostAskClaimV1(readHostAsksV1(directory,now,()=>true));
+-  const target=ownerPoolSizingV1({host:hostAt(h,available(),{foreground:{cpu:1,unrealizedMegabytes:0,waiters:0,...claim===undefined?{}:{ask:claim}}}),children,childMegabytes:h.child});
++  const target=ownerPoolSizingV1({host:hostAt(h,available(),{foreground:{cpu:1,unrealizedMegabytes:0,waiting:[],...claim===undefined?{}:{ask:claim}}}),children,childMegabytes:h.child});
+   if(target.reason==="waiting"){killAt??=now+P.yieldKillMilliseconds;if(now>=killAt)children=0;}
+   else{killAt=null;children=Math.min(children,target.children);}
+  };
+@@ -54,7 +54,7 @@
+   const floor=floorOf(h.total),need=h.child;
+   for(let available=0;available<=h.total;available+=256)for(const children of[0,1,2,h.cores])for(const claim of[0,400,1500,4000,h.total])for(const alone of[false,true]){
+    const ask=claim>0?{megabytes:claim,alone}:undefined;
+-   const sizing=ownerPoolSizingV1({host:hostAt(h,available,{foreground:{cpu:1,unrealizedMegabytes:0,waiters:0,...ask===undefined?{}:{ask}}}),children,childMegabytes:need});
++   const sizing=ownerPoolSizingV1({host:hostAt(h,available,{foreground:{cpu:1,unrealizedMegabytes:0,waiting:[],...ask===undefined?{}:{ask}}}),children,childMegabytes:need});
+    const drained=available-floor+children*need,counted=claim<=drained?claim:0,spare=available-floor-counted;
+    const bound=Math.max(0,children+Math.floor(spare/need));
+    expect(sizing.children,JSON.stringify({available,children,claim,alone})).toBeLessThanOrEqual(alone&&claim>0?0:bound);
+@@ -64,7 +64,7 @@
+  test(`${h.name}: both starve never with small owners: the read's owner fits and the pool still runs a child`,()=>{
+   const floor=floorOf(h.total);
+   for(let available=floor+h.owner+h.child;available<=h.total-h.other;available+=256){
+-   const claim=h.owner,sizing=ownerPoolSizingV1({host:hostAt(h,available,{foreground:{cpu:1,unrealizedMegabytes:0,waiters:0,ask:{megabytes:claim,alone:false}}}),children:0,childMegabytes:h.child});
++   const claim=h.owner,sizing=ownerPoolSizingV1({host:hostAt(h,available,{foreground:{cpu:1,unrealizedMegabytes:0,waiting:[],ask:{megabytes:claim,alone:false}}}),children:0,childMegabytes:h.child});
+    expect(sizing.children,"the pool runs").toBeGreaterThanOrEqual(1);
+    expect(available-floor-sizing.children*h.child,"the read's owner still fits after the pool grew").toBeGreaterThanOrEqual(claim);
+   }
+@@ -88,10 +88,10 @@
+  test(`${h.name}: no time makes the pool stop yielding to a request that its children hold up`,()=>{
+   const floor=floorOf(h.total),available=floor+h.child,waiting=2*h.child;
+   for(const waited of[P.yieldAfterMilliseconds,10*60_000,6*3_600_000,48*3_600_000]){
+-   const sizing=ownerPoolSizingV1({host:hostAt(h,available,{idleCores:h.cores,foreground:{cpu:1,unrealizedMegabytes:0,waiters:1,waitingMegabytes:waiting,oldestWaitMilliseconds:waited}}),children:4,childMegabytes:h.child});
++   const sizing=ownerPoolSizingV1({host:hostAt(h,available,{idleCores:h.cores,foreground:{cpu:1,unrealizedMegabytes:0,waiting:[{megabytes:waiting,waitedMilliseconds:waited}]}}),children:4,childMegabytes:h.child});
+    expect(sizing,String(waited)).toMatchObject({children:0,reason:"waiting"});
+   }
+-  const never=ownerPoolSizingV1({host:hostAt(h,available,{idleCores:h.cores,foreground:{cpu:1,unrealizedMegabytes:0,waiters:1,waitingMegabytes:h.total*2,oldestWaitMilliseconds:48*3_600_000}}),children:2,childMegabytes:h.child});
++  const never=ownerPoolSizingV1({host:hostAt(h,available,{idleCores:h.cores,foreground:{cpu:1,unrealizedMegabytes:0,waiting:[{megabytes:h.total*2,waitedMilliseconds:48*3_600_000}]}}),children:2,childMegabytes:h.child});
+   expect(never.reason,"a wait the children did not cause is no reason to stop them").not.toBe("waiting");
+  });
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🧭️fleet-schedule/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🧭️fleet-schedule/🟦️.ts
+@@ -11,7 +11,7 @@
+ type Unit={name:string;tier:number};
+ const policy={...P,sweepPollMilliseconds:5,heldRetryMilliseconds:60,faultRetryMilliseconds:60};
+ const pause=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
+-const hostOf=(machine:Machine)=>({cores:machine.cores,totalMegabytes:machine.totalMegabytes,availableMegabytes:machine.availableMegabytes,pressure:"normal" as const,load:null,swapOutMegabytesPerSecond:null,foreground:{cpu:machine.busy?2:0,unrealizedMegabytes:0,waiters:0}});
++const hostOf=(machine:Machine)=>({cores:machine.cores,totalMegabytes:machine.totalMegabytes,availableMegabytes:machine.availableMegabytes,pressure:"normal" as const,load:null,swapOutMegabytesPerSecond:null,foreground:{cpu:machine.busy?2:0,unrealizedMegabytes:0,waiting:[]}});
+ 
+ const oracle=(()=>{
+  const result=spawnSync("python3",["-I",join(import.meta.dir,"🐍️oracle.py"),join(import.meta.dir,"🔣️.json"),join(import.meta.dir,"..","..","🧬️schema","🔣️.json")],{encoding:"utf8"});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🎛️one-budget/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🎛️one-budget/🟦️.ts
+@@ -24,8 +24,8 @@
+ const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`owner-pool-budget-${label}-`));scratch.push(path);return path;};
+ const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
+ const driverPath=join(import.meta.dir,"..","🧫️fixtures","🧮️driver.mjs");
+-const host=(over:Omit<Partial<OwnerPoolHostV1>,"foreground">&{foreground?:Partial<OwnerPoolHostV1["foreground"]>}={}):OwnerPoolHostV1=>({cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",load:null,swapOutMegabytesPerSecond:null,idleCores:null,...over,foreground:{cpu:0,unrealizedMegabytes:0,waiters:0,...over.foreground}});
+-const serverAt0941:OwnerPoolHostV1={cores:10,totalMegabytes:32768,availableMegabytes:15851,pressure:"normal",load:43.45,swapOutMegabytesPerSecond:0,idleCores:0,foreground:{cpu:11,unrealizedMegabytes:9966,waiters:0,oldestWaitMilliseconds:0}};
++const host=(over:Omit<Partial<OwnerPoolHostV1>,"foreground">&{foreground?:Partial<OwnerPoolHostV1["foreground"]>}={}):OwnerPoolHostV1=>({cores:8,totalMegabytes:16384,availableMegabytes:9000,pressure:"normal",load:null,swapOutMegabytesPerSecond:null,idleCores:null,...over,foreground:{cpu:0,unrealizedMegabytes:0,waiting:[],...over.foreground}});
++const serverAt0941:OwnerPoolHostV1={cores:10,totalMegabytes:32768,availableMegabytes:15851,pressure:"normal",load:43.45,swapOutMegabytesPerSecond:0,idleCores:0,foreground:{cpu:11,unrealizedMegabytes:9966,waiting:[]}};
+ 
+ test("the server of 09:41: the read's untouched reservation no longer leaves the pool one child, and the share held back is stated",()=>{
+  const sizing=ownerPoolSizingV1({host:serverAt0941,children:1,childMegabytes:1064});
+@@ -36,13 +36,13 @@
+  expect(sizing.children).toBeGreaterThan(before);
+ });
+ 
+-test("a 16 GB worker whose read books every core: idle cores are the pool's, a waiting read keeps its reservation (all of it when its ask is unknown) and a share of the cores free",()=>{
++test("a 16 GB worker whose read books every core: idle cores are the pool's, a waiting read keeps its reservation and what it asks for and a share of the cores free",()=>{
+  const reading=host({idleCores:3,load:6,foreground:{cpu:8,unrealizedMegabytes:5200}});
+  const target=ownerPoolTargetV1({host:reading,children:2,childMegabytes:1100});
+  expect(target.children).toBe(5);
+- const waiting=ownerPoolSizingV1({host:host({idleCores:3,load:6,foreground:{cpu:6,unrealizedMegabytes:5200,waiters:2,oldestWaitMilliseconds:1000}}),children:2,childMegabytes:1100});
++ const waiting=ownerPoolSizingV1({host:host({idleCores:3,load:6,foreground:{cpu:6,unrealizedMegabytes:5200,waiting:[{megabytes:512,waitedMilliseconds:1000},{megabytes:512,waitedMilliseconds:0}]}}),children:2,childMegabytes:1100});
+  expect(waiting.children).toBe(3);
+- expect(waiting.limit?.heldMegabytes).toBe(5200);
++ expect(waiting.limit?.heldMegabytes).toBe(Math.floor(16384*P.ownHoldShareBasisPoints/10000)+1024);
+  const measured=ownerPoolTargetV1({host:host({idleCores:0,load:6,foreground:{cpu:8,unrealizedMegabytes:5200}}),children:2,childMegabytes:1100});
+  expect(measured.children,"no idle core: the pool keeps what it has, never fewer than the minimum share").toBe(Math.max(2,Math.ceil(8*P.minimumShareBasisPoints/10000)));
+ });
+@@ -74,20 +74,18 @@
+ });
+ 
+ test("a read whose farm waits for memory the gate holds back on paper while 19 GB are free: the pool keeps what the waiting request asks for, not the whole reservation, and the idle cores beyond the waiter's share",()=>{
+- const asked=ownerPoolSizingV1({host:{...serverAt0941,availableMegabytes:19038,load:30.41,idleCores:6,foreground:{cpu:9,unrealizedMegabytes:15939,waiters:1,waitingMegabytes:1536,oldestWaitMilliseconds:0}},children:1,childMegabytes:1064});
++ const asked=ownerPoolSizingV1({host:{...serverAt0941,availableMegabytes:19038,load:30.41,idleCores:6,foreground:{cpu:9,unrealizedMegabytes:15939,waiting:[{megabytes:1536,waitedMilliseconds:0}]}},children:1,childMegabytes:1064});
+  expect(asked).toMatchObject({children:4,reason:"yielding",limit:{limit:"cores",heldMegabytes:Math.floor(32768*P.ownHoldShareBasisPoints/10000)+1536,freeMegabytes:5299}});
+- const unknown=ownerPoolSizingV1({host:{...serverAt0941,availableMegabytes:19038,load:2,idleCores:6,foreground:{cpu:2,unrealizedMegabytes:15939,waiters:1,oldestWaitMilliseconds:0}},children:1,childMegabytes:1064});
+- expect(unknown).toMatchObject({children:0,reason:"nothing-fits",limit:{limit:"memory",heldMegabytes:15939,freeMegabytes:0}});
+ });
+ 
+ test("the host view of the capacity gate maps to the pool's host: an idle farm worker of the read books a core and reserves memory, a pool child is never in it",()=>{
+  const grant=(label:string,cpu:number,reservedMegabytes:number,observedMegabytes:number|null)=>({label,cpu,reservedMegabytes,observedMegabytes});
+  const view={host:{cores:10,totalMegabytes:32768,availableMegabytes:15851,pressure:"normal",load:43.45,swapOutMegabytesPerSecond:0},grants:[...Array.from({length:9},()=>grant("graph-farm",1,1536,0)),grant("projects",2,14336,7826)],waiters:[]};
+  const mapped=ownerPoolHostOfV1(view as never,1000);
+- expect(mapped.foreground).toMatchObject({cpu:11,unrealizedMegabytes:9966,waiters:0,waitingMegabytes:0});
++ expect(mapped.foreground).toMatchObject({cpu:11,unrealizedMegabytes:9966,waiting:[]});
+  const farm={request:{id:"w",operation:"graph-farm",label:"graph-farm",priority:"batch",minimumJobs:1,preferredJobs:2,fixedMegabytes:100,perJobMegabytes:1536,cpuPerJob:1},arrivedAtMs:0,pid:1},sized={request:{...farm.request,id:"x",label:"build",minimumMegabytes:900},arrivedAtMs:500,pid:2};
+  const waiting=ownerPoolHostOfV1({...view,waiters:[farm,sized]} as never,5000);
+- expect(waiting.foreground).toMatchObject({waiters:2,waitingMegabytes:1636+900,oldestWaitMilliseconds:4500});
++ expect(waiting.foreground.waiting).toEqual([{megabytes:1636,waitedMilliseconds:0},{megabytes:900,waitedMilliseconds:4500}]);
+ });
+ 
+ const unitsOf=(count:number,burn=400):OwnerPoolUnitV1[]=>Array.from({length:count},(_all,index)=>({name:`owner-${String(index).padStart(4,"0")}`,kind:"k",expectedMilliseconds:burn,json:{name:`owner-${index}`}}));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🧫️fixtures/🔣️.json
+@@ -36,7 +36,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 0,
+@@ -54,7 +54,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 0,
+@@ -72,7 +72,7 @@
+     "foreground": {
+      "cpu": 6,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 2,
+@@ -90,7 +90,20 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 3
++     "waiting": [
++      {
++       "megabytes": 512,
++       "waitedMilliseconds": 0
++      },
++      {
++       "megabytes": 512,
++       "waitedMilliseconds": 0
++      },
++      {
++       "megabytes": 512,
++       "waitedMilliseconds": 0
++      }
++     ]
+     }
+    },
+    "children": 0,
+@@ -108,7 +121,28 @@
+     "foreground": {
+      "cpu": 8,
+      "unrealizedMegabytes": 0,
+-     "waiters": 5
++     "waiting": [
++      {
++       "megabytes": 512,
++       "waitedMilliseconds": 0
++      },
++      {
++       "megabytes": 512,
++       "waitedMilliseconds": 0
++      },
++      {
++       "megabytes": 512,
++       "waitedMilliseconds": 0
++      },
++      {
++       "megabytes": 512,
++       "waitedMilliseconds": 0
++      },
++      {
++       "megabytes": 512,
++       "waitedMilliseconds": 0
++      }
++     ]
+     }
+    },
+    "children": 0,
+@@ -126,7 +160,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 0,
+@@ -144,7 +178,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 3,
+@@ -162,7 +196,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 5000,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 0,
+@@ -180,7 +214,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 1,
+@@ -198,7 +232,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 2,
+@@ -216,7 +250,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 4,
+@@ -234,7 +268,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 4,
+@@ -252,7 +286,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 2,
+@@ -270,7 +304,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 0,
+@@ -288,7 +322,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 0,
+@@ -306,7 +340,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 0,
+@@ -324,7 +358,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 0,
+@@ -342,7 +376,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 0,
+@@ -360,8 +394,12 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 1,
+-     "oldestWaitMilliseconds": 4999
++     "waiting": [
++      {
++       "megabytes": 1536,
++       "waitedMilliseconds": 4999
++      }
++     ]
+     }
+    },
+    "children": 6,
+@@ -379,8 +417,12 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 1,
+-     "oldestWaitMilliseconds": 5000
++     "waiting": [
++      {
++       "megabytes": 1536,
++       "waitedMilliseconds": 5000
++      }
++     ]
+     }
+    },
+    "children": 6,
+@@ -398,8 +440,12 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 1,
+-     "oldestWaitMilliseconds": 599999
++     "waiting": [
++      {
++       "megabytes": 1536,
++       "waitedMilliseconds": 599999
++      }
++     ]
+     }
+    },
+    "children": 6,
+@@ -417,8 +463,12 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 1,
+-     "oldestWaitMilliseconds": 600000
++     "waiting": [
++      {
++       "megabytes": 1536,
++       "waitedMilliseconds": 600000
++      }
++     ]
+     }
+    },
+    "children": 0,
+@@ -436,8 +486,12 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 1,
+-     "oldestWaitMilliseconds": 9000
++     "waiting": [
++      {
++       "megabytes": 1536,
++       "waitedMilliseconds": 9000
++      }
++     ]
+     }
+    },
+    "children": 3,
+@@ -456,7 +510,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 3,
+@@ -475,7 +529,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 5,
+@@ -493,7 +547,7 @@
+     "foreground": {
+      "cpu": 8,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 1,
+@@ -511,7 +565,7 @@
+     "foreground": {
+      "cpu": 11,
+      "unrealizedMegabytes": 9966,
+-     "waiters": 0
++     "waiting": []
+     },
+     "idleCores": 0
+    },
+@@ -530,7 +584,7 @@
+     "foreground": {
+      "cpu": 8,
+      "unrealizedMegabytes": 5200,
+-     "waiters": 0
++     "waiting": []
+     },
+     "idleCores": 3
+    },
+@@ -549,9 +603,16 @@
+     "foreground": {
+      "cpu": 6,
+      "unrealizedMegabytes": 5200,
+-     "waiters": 2,
+-     "oldestWaitMilliseconds": 1000,
+-     "waitingMegabytes": 3000
++     "waiting": [
++      {
++       "megabytes": 1500,
++       "waitedMilliseconds": 1000
++      },
++      {
++       "megabytes": 1500,
++       "waitedMilliseconds": 500
++      }
++     ]
+     },
+     "idleCores": 3
+    },
+@@ -570,7 +631,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 3000,
+-     "waiters": 0
++     "waiting": []
+     },
+     "idleCores": 6
+    },
+@@ -589,7 +650,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     },
+     "idleCores": 8
+    },
+@@ -608,7 +669,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     },
+     "idleCores": 8
+    },
+@@ -627,29 +688,12 @@
+     "foreground": {
+      "cpu": 9,
+      "unrealizedMegabytes": 15939,
+-     "waiters": 1,
+-     "waitingMegabytes": 1536,
+-     "oldestWaitMilliseconds": 0
+-    },
+-    "idleCores": 6
+-   },
+-   "children": 1,
+-   "childMegabytes": 1064
+-  },
+-  {
+-   "name": "a waiting request of unknown size holds the whole reservation: the pool runs no child it cannot afford",
+-   "host": {
+-    "cores": 10,
+-    "totalMegabytes": 32768,
+-    "availableMegabytes": 19038,
+-    "pressure": "normal",
+-    "load": 2,
+-    "swapOutMegabytesPerSecond": 0,
+-    "foreground": {
+-     "cpu": 2,
+-     "unrealizedMegabytes": 15939,
+-     "waiters": 1,
+-     "oldestWaitMilliseconds": 0
++     "waiting": [
++      {
++       "megabytes": 1536,
++       "waitedMilliseconds": 0
++      }
++     ]
+     },
+     "idleCores": 6
+    },
+@@ -669,7 +713,7 @@
+     "foreground": {
+      "cpu": 8,
+      "unrealizedMegabytes": 3000,
+-     "waiters": 0,
++     "waiting": [],
+      "ask": {
+       "megabytes": 9000,
+       "alone": true
+@@ -692,7 +736,7 @@
+     "foreground": {
+      "cpu": 1,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0,
++     "waiting": [],
+      "ask": {
+       "megabytes": 4000,
+       "alone": true
+@@ -714,7 +758,7 @@
+     "foreground": {
+      "cpu": 4,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0,
++     "waiting": [],
+      "ask": {
+       "megabytes": 5000,
+       "alone": false
+@@ -737,7 +781,7 @@
+     "foreground": {
+      "cpu": 4,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0,
++     "waiting": [],
+      "ask": {
+       "megabytes": 9000,
+       "alone": false
+@@ -760,9 +804,12 @@
+     "foreground": {
+      "cpu": 4,
+      "unrealizedMegabytes": 0,
+-     "waiters": 1,
+-     "waitingMegabytes": 9000,
+-     "oldestWaitMilliseconds": 86400000
++     "waiting": [
++      {
++       "megabytes": 9000,
++       "waitedMilliseconds": 86400000
++      }
++     ]
+     },
+     "idleCores": 4
+    },
+@@ -781,9 +828,12 @@
+     "foreground": {
+      "cpu": 4,
+      "unrealizedMegabytes": 0,
+-     "waiters": 1,
+-     "waitingMegabytes": 6000,
+-     "oldestWaitMilliseconds": 86400000
++     "waiting": [
++      {
++       "megabytes": 6000,
++       "waitedMilliseconds": 86400000
++      }
++     ]
+     },
+     "idleCores": 4
+    },
+@@ -802,7 +852,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     },
+     "idleCores": 8
+    },
+@@ -821,7 +871,7 @@
+     "foreground": {
+      "cpu": 0,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0
++     "waiting": []
+     },
+     "idleCores": 8
+    },
+@@ -840,7 +890,7 @@
+     "foreground": {
+      "cpu": 3,
+      "unrealizedMegabytes": 0,
+-     "waiters": 0,
++     "waiting": [],
+      "ask": {
+       "megabytes": 500,
+       "alone": false
+@@ -862,7 +912,7 @@
+     "foreground": {
+      "cpu": 1,
+      "unrealizedMegabytes": 3000,
+-     "waiters": 0
++     "waiting": []
+     }
+    },
+    "children": 0,
+@@ -881,9 +931,32 @@
+     "foreground": {
+      "cpu": 3,
+      "unrealizedMegabytes": 0,
+-     "waiters": 6,
+-     "waitingMegabytes": 19248,
+-     "oldestWaitMilliseconds": 2331000,
++     "waiting": [
++      {
++       "megabytes": 3208,
++       "waitedMilliseconds": 2331000
++      },
++      {
++       "megabytes": 3208,
++       "waitedMilliseconds": 2331000
++      },
++      {
++       "megabytes": 3208,
++       "waitedMilliseconds": 2331000
++      },
++      {
++       "megabytes": 3208,
++       "waitedMilliseconds": 2331000
++      },
++      {
++       "megabytes": 3208,
++       "waitedMilliseconds": 2331000
++      },
++      {
++       "megabytes": 3208,
++       "waitedMilliseconds": 2331000
++      }
++     ],
+      "retainedUnrealizedMegabytes": 6414
+     }
+    },
+@@ -903,9 +976,32 @@
+     "foreground": {
+      "cpu": 3,
+      "unrealizedMegabytes": 6414,
+-     "waiters": 6,
+-     "waitingMegabytes": 19248,
+-     "oldestWaitMilliseconds": 2331000
++     "waiting": [
++      {
++       "megabytes": 6000,
++       "waitedMilliseconds": 2331000
++      },
++      {
++       "megabytes": 6000,
++       "waitedMilliseconds": 2331000
++      },
++      {
++       "megabytes": 6000,
++       "waitedMilliseconds": 2331000
++      },
++      {
++       "megabytes": 6000,
++       "waitedMilliseconds": 2331000
++      },
++      {
++       "megabytes": 6000,
++       "waitedMilliseconds": 2331000
++      },
++      {
++       "megabytes": 6000,
++       "waitedMilliseconds": 2331000
++      }
++     ]
+     }
+    },
+    "children": 1,
+@@ -924,13 +1020,408 @@
+     "foreground": {
+      "cpu": 3,
+      "unrealizedMegabytes": 0,
+-     "waiters": 6,
+-     "waitingMegabytes": 1000,
+-     "oldestWaitMilliseconds": 2331000
++     "waiting": [
++      {
++       "megabytes": 1000,
++       "waitedMilliseconds": 2331000
++      }
++     ]
+     }
+    },
+    "children": 1,
+    "childMegabytes": 800
++  },
++  {
++   "name": "observed on a 16 GB Mac: seven builds wait up to 55 minutes, their sum never fits but one alone fits once the four children are gone",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 2900,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": 3,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 2649,
++       "waitedMilliseconds": 3278000
++      },
++      {
++       "megabytes": 6600,
++       "waitedMilliseconds": 3272000
++      },
++      {
++       "megabytes": 6600,
++       "waitedMilliseconds": 3253000
++      },
++      {
++       "megabytes": 3584,
++       "waitedMilliseconds": 1869000
++      },
++      {
++       "megabytes": 7342,
++       "waitedMilliseconds": 755000
++      },
++      {
++       "megabytes": 1472,
++       "waitedMilliseconds": 571000
++      },
++      {
++       "megabytes": 7342,
++       "waitedMilliseconds": 75000
++      }
++     ]
++    }
++   },
++   "children": 4,
++   "childMegabytes": 700
++  },
++  {
++   "name": "one waiting request that fits once the children are gone stops them",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 2900,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": 3,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 1472,
++       "waitedMilliseconds": 571000
++      }
++     ]
++    }
++   },
++   "children": 4,
++   "childMegabytes": 700
++  },
++  {
++   "name": "many waiting requests that each fit once the children are gone stop them, however large their sum",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 2900,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": 3,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 1500,
++       "waitedMilliseconds": 60000
++      },
++      {
++       "megabytes": 1500,
++       "waitedMilliseconds": 60000
++      },
++      {
++       "megabytes": 1500,
++       "waitedMilliseconds": 60000
++      },
++      {
++       "megabytes": 1500,
++       "waitedMilliseconds": 60000
++      },
++      {
++       "megabytes": 1500,
++       "waitedMilliseconds": 60000
++      },
++      {
++       "megabytes": 1500,
++       "waitedMilliseconds": 60000
++      }
++     ]
++    }
++   },
++   "children": 4,
++   "childMegabytes": 700
++  },
++  {
++   "name": "waiting requests that do not fit even without the children neither stop them nor hold memory",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 2900,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": 3,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 6600,
++       "waitedMilliseconds": 3600000
++      },
++      {
++       "megabytes": 7342,
++       "waitedMilliseconds": 3600000
++      }
++     ]
++    }
++   },
++   "children": 4,
++   "childMegabytes": 700
++  },
++  {
++   "name": "a request below the yield time does not stop the children, the memory it can use is still kept free",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 2900,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": 3,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 1472,
++       "waitedMilliseconds": 4999
++      }
++     ]
++    }
++   },
++   "children": 4,
++   "childMegabytes": 700
++  },
++  {
++   "name": "a young request that could fit does not make an old one that never fits stop the children",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 2900,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": 3,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 6600,
++       "waitedMilliseconds": 3600000
++      },
++      {
++       "megabytes": 1472,
++       "waitedMilliseconds": 4999
++      }
++     ]
++    }
++   },
++   "children": 4,
++   "childMegabytes": 700
++  },
++  {
++   "name": "a top request that cannot fit keeps everything behind it out, so nothing behind it stops the children",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 2900,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": 3,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 6600,
++       "waitedMilliseconds": 3600000,
++       "top": true
++      },
++      {
++       "megabytes": 1472,
++       "waitedMilliseconds": 3600000
++      }
++     ]
++    }
++   },
++   "children": 4,
++   "childMegabytes": 700
++  },
++  {
++   "name": "a top request that fits once the children are gone stops them",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 2900,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": 3,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 3000,
++       "waitedMilliseconds": 3600000,
++       "top": true
++      }
++     ]
++    }
++   },
++   "children": 4,
++   "childMegabytes": 700
++  },
++  {
++   "name": "an old request behind a young top one fits beside it once the children are gone and stops them",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 2900,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": 3,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 3000,
++       "waitedMilliseconds": 1000,
++       "top": true
++      },
++      {
++       "megabytes": 200,
++       "waitedMilliseconds": 3600000
++      }
++     ]
++    }
++   },
++   "children": 4,
++   "childMegabytes": 700
++  },
++  {
++   "name": "an old request behind a young top one that does not fit beside it does not stop the children",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 2900,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": 3,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 3000,
++       "waitedMilliseconds": 1000,
++       "top": true
++      },
++      {
++       "megabytes": 1472,
++       "waitedMilliseconds": 3600000
++      }
++     ]
++    }
++   },
++   "children": 4,
++   "childMegabytes": 700
++  },
++  {
++   "name": "with no idle core a request that fits the room does not stop the children while the waiting requests do not all fit",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 5000,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": 0,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 6600,
++       "waitedMilliseconds": 3600000
++      },
++      {
++       "megabytes": 300,
++       "waitedMilliseconds": 3600000
++      }
++     ]
++    }
++   },
++   "children": 4,
++   "childMegabytes": 700
++  },
++  {
++   "name": "with no idle core waiting requests that all fit the room still stop the children",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 5000,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": 0,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 300,
++       "waitedMilliseconds": 3600000
++      },
++      {
++       "megabytes": 300,
++       "waitedMilliseconds": 3600000
++      }
++     ]
++    }
++   },
++   "children": 4,
++   "childMegabytes": 700
++  },
++  {
++   "name": "unmeasured idle cores and no child: one fitting request in a queue that does not all fit does not keep the pool empty",
++   "host": {
++    "cores": 10,
++    "totalMegabytes": 16384,
++    "availableMegabytes": 5000,
++    "pressure": "normal",
++    "load": 6,
++    "swapOutMegabytesPerSecond": 0,
++    "idleCores": null,
++    "foreground": {
++     "cpu": 2,
++     "unrealizedMegabytes": 400,
++     "waiting": [
++      {
++       "megabytes": 2649,
++       "waitedMilliseconds": 3600000
++      },
++      {
++       "megabytes": 6600,
++       "waitedMilliseconds": 3600000
++      }
++     ]
++    }
++   },
++   "children": 0,
++   "childMegabytes": 700
+   }
+  ],
+  "limits": [
+@@ -1227,10 +1718,6 @@
+    {
+     "children": 4,
+     "reason": "yielding"
+-   },
+-   {
+-    "children": 0,
+-    "reason": "nothing-fits"
+    },
+    {
+     "children": 0,
+@@ -1279,10 +1766,62 @@
+    {
+     "children": 1,
+     "reason": "yielding"
++   },
++   {
++    "children": 0,
++    "reason": "waiting"
+    },
+    {
+     "children": 0,
+     "reason": "waiting"
++   },
++   {
++    "children": 0,
++    "reason": "waiting"
++   },
++   {
++    "children": 0,
++    "reason": "waiting"
++   },
++   {
++    "children": 4,
++    "reason": "nothing-fits"
++   },
++   {
++    "children": 2,
++    "reason": "nothing-fits"
++   },
++   {
++    "children": 2,
++    "reason": "nothing-fits"
++   },
++   {
++    "children": 4,
++    "reason": "nothing-fits"
++   },
++   {
++    "children": 0,
++    "reason": "waiting"
++   },
++   {
++    "children": 0,
++    "reason": "waiting"
++   },
++   {
++    "children": 0,
++    "reason": "nothing-fits"
++   },
++   {
++    "children": 4,
++    "reason": "yielding"
++   },
++   {
++    "children": 0,
++    "reason": "waiting"
++   },
++   {
++    "children": 3,
++    "reason": "nothing-fits"
+    }
+   ],
+   "limits": [
+@@ -1398,15 +1937,15 @@
+    {
+     "limit": "cores",
+     "needMegabytes": 800,
+-    "freeMegabytes": 5152,
+-    "heldMegabytes": 0,
++    "freeMegabytes": 3616,
++    "heldMegabytes": 1536,
+     "floorMegabytes": 2048
+    },
+    {
+     "limit": "cores",
+     "needMegabytes": 800,
+-    "freeMegabytes": 6152,
+-    "heldMegabytes": 0,
++    "freeMegabytes": 3592,
++    "heldMegabytes": 2560,
+     "floorMegabytes": 2048
+    },
+    {
+@@ -1503,36 +2042,36 @@
+    {
+     "limit": "cores",
+     "needMegabytes": 800,
+-    "freeMegabytes": 9952,
+-    "heldMegabytes": 0,
++    "freeMegabytes": 8416,
++    "heldMegabytes": 1536,
+     "floorMegabytes": 2048
+    },
+    {
+     "limit": "waiting",
+     "needMegabytes": 800,
+-    "freeMegabytes": 9952,
+-    "heldMegabytes": 0,
++    "freeMegabytes": 8416,
++    "heldMegabytes": 1536,
+     "floorMegabytes": 2048
+    },
+    {
+     "limit": "waiting",
+     "needMegabytes": 800,
+-    "freeMegabytes": 9952,
+-    "heldMegabytes": 0,
++    "freeMegabytes": 8416,
++    "heldMegabytes": 1536,
+     "floorMegabytes": 2048
+    },
+    {
+     "limit": "waiting",
+     "needMegabytes": 800,
+-    "freeMegabytes": 9952,
+-    "heldMegabytes": 0,
++    "freeMegabytes": 8416,
++    "heldMegabytes": 1536,
+     "floorMegabytes": 2048
+    },
+    {
+     "limit": "pressure",
+     "needMegabytes": 800,
+-    "freeMegabytes": 9952,
+-    "heldMegabytes": 0,
++    "freeMegabytes": 8416,
++    "heldMegabytes": 1536,
+     "floorMegabytes": 2048
+    },
+    {
+@@ -1606,13 +2145,6 @@
+     "floorMegabytes": 4096
+    },
+    {
+-    "limit": "memory",
+-    "needMegabytes": 1064,
+-    "freeMegabytes": 0,
+-    "heldMegabytes": 15939,
+-    "floorMegabytes": 4096
+-   },
+-   {
+     "limit": "waiting",
+     "needMegabytes": 1000,
+     "freeMegabytes": 0,
+@@ -1702,6 +2234,97 @@
+     "freeMegabytes": 6532,
+     "heldMegabytes": 1000,
+     "floorMegabytes": 1981
++   },
++   {
++    "limit": "waiting",
++    "needMegabytes": 700,
++    "freeMegabytes": 0,
++    "heldMegabytes": 3049,
++    "floorMegabytes": 2048
++   },
++   {
++    "limit": "waiting",
++    "needMegabytes": 700,
++    "freeMegabytes": 0,
++    "heldMegabytes": 1872,
++    "floorMegabytes": 2048
++   },
++   {
++    "limit": "waiting",
++    "needMegabytes": 700,
++    "freeMegabytes": 0,
++    "heldMegabytes": 3400,
++    "floorMegabytes": 2048
++   },
++   {
++    "limit": "memory",
++    "needMegabytes": 700,
++    "freeMegabytes": 452,
++    "heldMegabytes": 400,
++    "floorMegabytes": 2048
++   },
++   {
++    "limit": "memory",
++    "needMegabytes": 700,
++    "freeMegabytes": 0,
++    "heldMegabytes": 1872,
++    "floorMegabytes": 2048
++   },
++   {
++    "limit": "memory",
++    "needMegabytes": 700,
++    "freeMegabytes": 0,
++    "heldMegabytes": 1872,
++    "floorMegabytes": 2048
++   },
++   {
++    "limit": "memory",
++    "needMegabytes": 700,
++    "freeMegabytes": 452,
++    "heldMegabytes": 400,
++    "floorMegabytes": 2048
++   },
++   {
++    "limit": "waiting",
++    "needMegabytes": 700,
++    "freeMegabytes": 0,
++    "heldMegabytes": 3400,
++    "floorMegabytes": 2048
++   },
++   {
++    "limit": "waiting",
++    "needMegabytes": 700,
++    "freeMegabytes": 0,
++    "heldMegabytes": 3600,
++    "floorMegabytes": 2048
++   },
++   {
++    "limit": "memory",
++    "needMegabytes": 700,
++    "freeMegabytes": 0,
++    "heldMegabytes": 3400,
++    "floorMegabytes": 2048
++   },
++   {
++    "limit": "cores",
++    "needMegabytes": 700,
++    "freeMegabytes": 2252,
++    "heldMegabytes": 700,
++    "floorMegabytes": 2048
++   },
++   {
++    "limit": "waiting",
++    "needMegabytes": 700,
++    "freeMegabytes": 1952,
++    "heldMegabytes": 1000,
++    "floorMegabytes": 2048
++   },
++   {
++    "limit": "memory",
++    "needMegabytes": 700,
++    "freeMegabytes": 452,
++    "heldMegabytes": 400,
++    "floorMegabytes": 2048
+    }
+   ]
+  },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🧫️fixtures/🐍️oracle.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🧫️fixtures/🐍️oracle.py
+@@ -10,16 +10,26 @@
+     cm = case["childMegabytes"]
+     fg = h["foreground"]
+     ask = fg.get("ask")
+-    waiting = fg.get("waitingMegabytes")
+-    forecast = fg["unrealizedMegabytes"] if fg["waiters"] > 0 and waiting is None else min(fg["unrealizedMegabytes"], total * p["ownHoldShareBasisPoints"] // 10000)
++    waiting = fg["waiting"]
++    forecast = min(fg["unrealizedMegabytes"], total * p["ownHoldShareBasisPoints"] // 10000)
+     hold = forecast + fg.get("retainedUnrealizedMegabytes", 0)
+     room_now = h["availableMegabytes"] - floor - hold
+     room_drained = room_now + case["children"] * cm
+-    def blocked(m):
+-        return room_now < m <= room_drained
+-    def counted(m):
+-        return m if m <= room_drained else 0
+-    held = hold + counted(waiting or 0) + counted(ask["megabytes"] if ask is not None else 0)
++    def startable(queue):
++        ahead = 0
++        for waiter in queue:
++            yield waiter, ahead + waiter["megabytes"]
++            if waiter.get("top", False):
++                ahead += waiter["megabytes"]
++                if ahead > room_drained:
++                    return
++    reachable = list(startable(waiting))
++    claimed = 0
++    for waiter, _ in reachable:
++        if claimed + waiter["megabytes"] <= room_drained:
++            claimed += waiter["megabytes"]
++    asked = ask["megabytes"] if ask is not None else 0
++    held = hold + claimed + (asked if asked <= room_drained else 0)
+     spare = h["availableMegabytes"] - floor - held
+     swap = h["swapOutMegabytesPerSecond"] if h["swapOutMegabytesPerSecond"] is not None else 0
+     def limit(kind, children):
+@@ -31,17 +41,19 @@
+         return {"children": 0, "reason": "pressure", "limit": limit("pressure", 0)}
+     if ask is not None and ask["alone"]:
+         return {"children": 0, "reason": "waiting", "limit": limit("waiting", 0)}
+-    waited = fg.get("oldestWaitMilliseconds", 0)
+     idle = h.get("idleCores")
+-    cores_held = (idle is None or (idle < 1 and idle + case["children"] >= 1)) and (waiting is None or waiting <= room_now)
+-    memory_held = waiting is None or blocked(waiting)
++    cores_short = idle is None or (idle < 1 and idle + case["children"] >= 1)
++    children_block = any(
++        waiter["waitedMilliseconds"] >= p["yieldAfterMilliseconds"] and room_now < least <= room_drained
++        for waiter, least in reachable)
++    cores_held = cores_short and max((w["waitedMilliseconds"] for w in waiting), default=0) >= p["yieldAfterMilliseconds"] and sum(w["megabytes"] for w in waiting) <= room_now
+     feeds = fg.get("retainedUnrealizedMegabytes", 0) > 0
+-    if fg["waiters"] > 0 and waited >= p["yieldAfterMilliseconds"] and not feeds and (memory_held or cores_held):
++    if (children_block or cores_held) and not feeds:
+         return {"children": 0, "reason": "waiting", "limit": limit("waiting", 0)}
+-    reserved = math.ceil(h["cores"] * p["foregroundCoreShareBasisPoints"] / 10000) if fg["waiters"] > 0 else 0
++    reserved = math.ceil(h["cores"] * p["foregroundCoreShareBasisPoints"] / 10000) if waiting else 0
+     minimum = max(1, math.ceil(h["cores"] * p["minimumShareBasisPoints"] / 10000))
+     booked = max(0, h["cores"] - fg["cpu"] - reserved)
+-    by_cores = (case["children"] + math.floor(max(0, idle - reserved)) if fg["waiters"] > 0 else h["cores"]) if idle is not None else (booked if fg["waiters"] > 0 else max(booked, minimum))
++    by_cores = (case["children"] + math.floor(max(0, idle - reserved)) if waiting else h["cores"]) if idle is not None else (booked if waiting else max(booked, minimum))
+     external = 0 if h["load"] is None else max(0, h["load"] - case["children"])
+     by_load = max(minimum, math.floor(h["cores"] * p["loadCeilingBasisPointsPerCore"] / 10000 - external) if idle is None else case["children"] + math.floor(idle))
+     by_memory = case["children"] + math.floor(spare / max(1, cm))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🪦️reaper/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🪦️reaper/🟦️.ts
+@@ -74,7 +74,7 @@
+  return ended.filter(pid=>!alive(pid));
+ }
+ 
+-/** 🧹️ Whether any file of the registry or the wave records still names a living process that is none of `own`: the machine's other children, which `ownerPoolTargetV1` must count as processes of the pool (their load is not "its own work") and never as capacity the pool already uses. */
+-export function ownerPoolSurvivorsV1(kept:string,registry:string,own:ReadonlySet<number>,alive:(pid:number)=>boolean=ownerPoolAliveV1):number{
+- return existsSync(registry)||existsSync(kept)?ownerPoolOrphanRecordsV1(kept,registry).filter(row=>!own.has(row.pid)&&alive(row.pid)).length:0;
++/** 🧹️ Whether any file of the registry or the wave records still names a living process that is none of `own` and started when its record says (a system gives the pid of an ended child to another process, which is no child): the machine's other children, which `ownerPoolTargetV1` must count as processes of the pool (their load is not "its own work") and never as capacity the pool already uses. */
++export function ownerPoolSurvivorsV1(kept:string,registry:string,own:ReadonlySet<number>,alive:(pid:number)=>boolean=ownerPoolAliveV1,startOf:(pid:number)=>string|undefined=ownerPoolProcessStartV1):number{
++ return existsSync(registry)||existsSync(kept)?ownerPoolOrphanRecordsV1(kept,registry).filter(row=>!own.has(row.pid)&&alive(row.pid)&&startOf(row.pid)===row.startTime).length:0;
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🪦️reaper/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🪦️reaper/🟦️.ts
+@@ -4,7 +4,7 @@
+ import{tmpdir}from"node:os";
+ import{join}from"node:path";
+ import{OWNER_POOL_POLICY_V1 as P}from"../../🟦️.ts";
+-import{ownerPoolAliveV1,ownerPoolChildFateV1,ownerPoolChildVerdictV1,ownerPoolProcessStartV1,reapOwnerPoolOrphansV1,writeOwnerPoolLeaseV1}from"../../🪦️reaper/🟦️.ts";
++import{ownerPoolAliveV1,ownerPoolChildFateV1,ownerPoolChildVerdictV1,ownerPoolProcessStartV1,ownerPoolSurvivorsV1,reapOwnerPoolOrphansV1,writeOwnerPoolLeaseV1}from"../../🪦️reaper/🟦️.ts";
+ 
+ const scratch:string[]=[],started:number[]=[];
+ const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`owner-pool-reaper-${label}-`));scratch.push(path);return path;};
+@@ -37,6 +37,14 @@
+  expect(P.leaseLostGraceMilliseconds).toBeGreaterThan(P.leaseStaleMilliseconds);expect(P.leaseStaleMilliseconds).toBeGreaterThanOrEqual(10*P.leaseHeartbeatMilliseconds);
+ });
+ 
++test("a record whose pid now belongs to another process is no surviving child: only a live process with the recorded start time counts",()=>{
++ const registry=temp("survivors"),kept=temp("survivors-kept"),mine=ownerPoolProcessStartV1(process.pid)!;
++ const record=(pid:number,startTime:string)=>writeFileSync(join(registry,`${pid}.json`),JSON.stringify({pid,startTime}));
++ record(process.pid,mine);record(process.ppid,"Wed Dec 16 05:25:07 2026");record(2**30,mine);
++ expect(ownerPoolSurvivorsV1(kept,registry,new Set())).toBe(1);
++ expect(ownerPoolSurvivorsV1(kept,registry,new Set([process.pid]))).toBe(0);
++});
++
+ test("the start time of a process is its own and the same on every look, a pid that is gone has none, both platforms ask their own tool",()=>{
+  const mine=ownerPoolProcessStartV1(process.pid);
+  expect(mine).toBeTruthy();expect(ownerPoolProcessStartV1(process.pid)).toBe(mine);

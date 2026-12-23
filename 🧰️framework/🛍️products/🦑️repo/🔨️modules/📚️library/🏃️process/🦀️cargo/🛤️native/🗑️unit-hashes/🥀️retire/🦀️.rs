@@ -70,10 +70,12 @@ pub fn pinned_keys(files: &[PinFile], now_ms: u64) -> std::collections::BTreeSet
         .collect()
 }
 
-/// 📌️ Reads the pin files of a cache root (`pinsDirectory`) and answers the keys they pin now; unreadable files pin nothing.
+/// 📌️ Reads the pin files of a cache root (`pinsDirectory`) and answers the keys they pin now; unreadable files pin nothing, and a lane pin file `<lane>.<build>.jsonl` pins nothing once its lane folder (`lanesDirectory`) is gone.
 pub fn pinned(root: &Path, now_ms: u64) -> std::collections::BTreeSet<String> {
     let directory = root.join(text("pinsDirectory"));
     let files: Vec<PinFile> = names(&directory).into_iter().filter_map(|name| {
+        let lane = name.strip_suffix(".jsonl").and_then(|stem| stem.rsplit_once('.')).filter(|(_, build)| build.parse::<u64>().is_ok()).map(|(lane, _)| lane);
+        if lane.is_some_and(|lane| !root.join(text("lanesDirectory")).join(lane).is_dir()) { return None; }
         let path = directory.join(&name);
         let meta = std::fs::metadata(&path).ok().filter(|meta| meta.is_file())?;
         if meta.len() > number("pinMaximumFileBytes") { return None; }

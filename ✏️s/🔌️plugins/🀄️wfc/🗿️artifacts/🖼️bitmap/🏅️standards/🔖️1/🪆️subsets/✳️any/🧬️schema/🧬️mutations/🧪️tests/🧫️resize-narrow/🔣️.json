@@ -42,7 +42,8 @@
           "symmetry": 1,
           "periodicInput": true
         },
-        "pinned": []
+        "pinned": [],
+        "restricted": []
       },
       "mutation": {
         "ResizeInput": {
@@ -89,7 +90,8 @@
           "symmetry": 1,
           "periodicInput": true
         },
-        "pinned": []
+        "pinned": [],
+        "restricted": []
       },
       "messages": []
     },
@@ -135,7 +137,8 @@
           "periodicInput": false,
           "ground": 0
         },
-        "pinned": []
+        "pinned": [],
+        "restricted": []
       },
       "mutation": {
         "ChangeModel": {
@@ -184,7 +187,8 @@
           "symmetry": 1,
           "periodicInput": true
         },
-        "pinned": []
+        "pinned": [],
+        "restricted": []
       },
       "messages": []
     },
@@ -240,7 +244,8 @@
             "y": 3,
             "color": 0
           }
-        ]
+        ],
+        "restricted": []
       },
       "mutation": {
         "ResizeOutput": {
@@ -299,7 +304,8 @@
             "y": 3,
             "color": 0
           }
-        ]
+        ],
+        "restricted": []
       },
       "messages": []
     },
@@ -344,7 +350,8 @@
           "symmetry": 1,
           "periodicInput": true
         },
-        "pinned": []
+        "pinned": [],
+        "restricted": []
       },
       "mutation": {
         "ResizeInput": {
@@ -391,7 +398,8 @@
           "symmetry": 1,
           "periodicInput": true
         },
-        "pinned": []
+        "pinned": [],
+        "restricted": []
       },
       "messages": []
     }

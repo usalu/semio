@@ -135,6 +135,33 @@ async fn the_surfaces_of_a_hidden_or_not_isolated_element_are_left_out() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn the_overlay_mesh_is_built_once_per_revision_and_overlay_settings() {
+    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::{scene, scene_cached, MeshCache};
+    let (snapshot, inference) = model();
+    let mut cache = MeshCache::default();
+    let one = ["w-south".to_string()];
+    let moved = BimWorldWindowConfig { framed: true, section_enabled: true, ..on("u_value") };
+    let mut built = |config: &BimWorldWindowConfig, hover: &[String], revision: u8| {
+        let (cached, _) = scene_cached(&snapshot, &inference, config, &[], hover, 1, &Default::default(), Some([revision; 32]), &mut cache).expect("cached");
+        let mut meshes: Vec<serde_json::Value> = serde_json::from_str(&cached.meshes_json).expect("meshes");
+        for mesh in &mut meshes {
+            let entry = mesh.as_object_mut().expect("an entry");
+            let key = entry.remove("content").expect("a content key");
+            entry.insert("data".into(), serde_json::from_str(cache.text(key.as_str().expect("text")).expect("held")).expect("mesh data"));
+        }
+        let uncached: Vec<serde_json::Value> = serde_json::from_str(&scene(&snapshot, &inference, config, &[], hover, 1).meshes_json).expect("meshes");
+        assert_eq!(meshes, uncached);
+        cache.census().overlays
+    };
+    assert_eq!(built(&on("u_value"), &[], 1), 1);
+    assert_eq!(built(&on("u_value"), &one, 1), 1, "hover");
+    assert_eq!(built(&moved, &[], 1), 1, "camera and section plane");
+    assert_eq!(built(&on("boundary"), &[], 1), 2, "another mode");
+    assert_eq!(built(&on("u_value"), &[], 1), 2, "the first mode is still held");
+    assert_eq!(built(&on("u_value"), &[], 2), 3, "a new revision");
+}
+
+#[semio_framework_async_macros::async_test]
 async fn an_unknown_mode_key_falls_back_to_the_u_value_and_no_text_keeps_a_placeholder() {
     assert_eq!(mode(&on("hatch")), Mode::UValue);
     assert_eq!((mode(&on("boundary")), mode(&BimWorldWindowConfig::default())), (Mode::Boundary, Mode::UValue));

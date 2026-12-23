@@ -59,7 +59,7 @@ fn paged_seal_digests_equal_the_one_event_seal_and_the_independent_framed_oracle
   let inverse:Vec<u16>=samples.iter().rev().copied().collect();
   let json=serde_json::json!({"id":"heavy","forwards":[samples],"inverse":[inverse],"sequenceNumber":3,"startedAt":"now","line":null});
   let decode=||semio_framework_pack_json::from_json_str::<Edit<Vec<u16>>>(&json.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-  let canonical=format!("{{\"id\":\"heavy\",\"forwards\":[{}],\"inverse\":[{}],\"startedAt\":\"now\",\"line\":null}}",serde_json::to_string(&json["forwards"][0]).unwrap(),serde_json::to_string(&json["inverse"][0]).unwrap());
+  let canonical=format!("{{\"id\":\"heavy\",\"forwards\":[{}],\"startedAt\":\"now\",\"line\":null}}",serde_json::to_string(&json["forwards"][0]).unwrap());
   let(paged_length,paged_digest,paged_turns)=seal(decode(),true);
   let(exact_length,exact_digest,exact_turns)=seal(decode(),false);
   assert_eq!((paged_length,paged_digest),(exact_length,exact_digest),"count {count}");
@@ -96,7 +96,7 @@ fn a_one_mebibyte_octet_field_seals_to_the_independent_framed_base64_digest(){
  let text=base64::engine::general_purpose::STANDARD.encode(&bytes);
  let json=serde_json::json!({"id":"octets","forwards":[text],"inverse":[],"sequenceNumber":3,"startedAt":"now","line":null});
  let decode=||semio_framework_pack_json::from_json_str::<Edit<Blob>>(&json.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
- let canonical=format!("{{\"id\":\"octets\",\"forwards\":[\"{text}\"],\"inverse\":[],\"startedAt\":\"now\",\"line\":null}}");
+ let canonical=format!("{{\"id\":\"octets\",\"forwards\":[\"{text}\"],\"startedAt\":\"now\",\"line\":null}}");
  let(paged_length,paged_digest,paged_turns)=seal(decode(),true);
  assert_eq!(paged_length,canonical.len()as u64);
  assert_eq!(paged_digest,framed_digest("octets",canonical.as_bytes()));

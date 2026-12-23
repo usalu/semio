@@ -1,0 +1,63 @@
+{
+  "schema": "spatial.attribute",
+  "id": "aec.building.structure.classic.spanaxis",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Span direction",
+      "de": "Spannrichtung"
+    },
+    "reuse": {
+      "en": "Span direction",
+      "de": "Spannrichtung"
+    }
+  },
+  "description": {
+    "native": {
+      "en": "Axis the slab spans along.",
+      "de": "Achse, entlang der die Decke spannt."
+    },
+    "reuse": {
+      "en": "Axis the slab spans along.",
+      "de": "Achse, entlang der die Decke spannt."
+    }
+  },
+  "field": "spanAxis",
+  "targets": [
+    "object"
+  ],
+  "value": {
+    "kind": "string",
+    "options": [
+      "x",
+      "y"
+    ],
+    "optionLabels": {
+      "x": {
+        "native": {
+          "en": "Along X",
+          "de": "Entlang X"
+        },
+        "reuse": {
+          "en": "Along X",
+          "de": "Entlang X"
+        }
+      },
+      "y": {
+        "native": {
+          "en": "Along Y",
+          "de": "Entlang Y"
+        },
+        "reuse": {
+          "en": "Along Y",
+          "de": "Entlang Y"
+        }
+      }
+    }
+  },
+  "geometrySelector": {
+    "kinds": [
+      "object"
+    ]
+  }
+}

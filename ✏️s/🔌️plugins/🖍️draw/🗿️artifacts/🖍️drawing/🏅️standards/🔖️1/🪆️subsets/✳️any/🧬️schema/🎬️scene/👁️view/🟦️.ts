@@ -1,34 +1,56 @@
 /** 👁️ Complete scene records borrow geometry and preserve semantic text and images. */
+import type {CompositeEffect} from "@semio-tech/framework/pixels/compositing";
 import type {DocumentSceneNode} from "../🗺️plan-model/🟦️.ts";
 import type {ScenePlanRead,ScenePlanNode} from "../🗺️plan-model/🎟️owned/🟦️.ts";
-import {sceneSelectionRelation,list,plainFill,plainStroke} from "../📋️prepare/🟦️.ts";
+import {sceneSelectionRelation, selectedPrefixes,list,plainFill,plainStroke} from "../📋️prepare/🟦️.ts";
 import type {RasterSceneGroup} from "../📷️raster/🟦️.ts";
 import type {PathSegment} from "@semio-tech/framework/2d";
 import type { Fill } from "../../🎨️fill/🖌️paint-model/🟦️.ts";
 import type {PathRasterStroke} from "../../🧮️geometry/📷️raster/🟦️.ts";
 import {multiply,segmentBounds,type Matrix,type Point} from "../../🧮️geometry/🟦️.ts";
-export interface PreparedSceneNode{readonly id:string;readonly groups:readonly RasterSceneGroup[];readonly transform:Matrix;readonly segments:readonly PathSegment[];readonly opacity:number;readonly blendMode:DocumentSceneNode["blendMode"];readonly visible:boolean;readonly fillRule?:"nonzero"|"evenodd";readonly fill?:Fill;readonly stroke?:PathRasterStroke;readonly image?:{readonly assetId:string;readonly width:number;readonly height:number};}
+export interface PreparedSceneNode{readonly id:string;readonly groups:readonly RasterSceneGroup[];readonly transform:Matrix;readonly segments:readonly PathSegment[];readonly opacity:number;readonly blendMode:DocumentSceneNode["blendMode"];readonly visible:boolean;readonly fillRule?:"nonzero"|"evenodd";readonly fill?:Fill;readonly stroke?:PathRasterStroke;readonly image?:{readonly assetId:string;readonly width:number;readonly height:number;readonly crop?:readonly[number,number,number,number]};}
 const nodeIndex=(plan:ScenePlanRead):Map<string,ScenePlanNode>=>{const index=new Map<string,ScenePlanNode>();for(let at=0;at<plan.nodes.length;at++){const node=plan.nodes.at(at)!;index.set(node.id,node);}return index;};
 /** 🎯️ Group selection includes all rendered descendants, with authored identity preserved. */
 export function preparedSceneSelection(plan:ScenePlanRead,ids:readonly string[]):ReadonlySet<string>{const index=nodeIndex(plan),selected=new Set<string>(),pending=[...ids];while(pending.length){const id=pending.pop()!;if(selected.has(id))continue;selected.add(id);const node=index.get(id);if(node?.content.kind==="group")pending.push(...list(node.content.children,child=>child));}return selected;}
 /** 🎯️ Resolve membership through the actual prepared group graph. */
 export function preparedSceneSelected(plan:ScenePlanRead,ids:readonly string[],id:string):boolean{return preparedSceneSelection(plan,ids).has(id);}
 /** 🎬️ Borrow paths and paints; complete plans contain no unresolved algorithm nodes. */
-export function preparedSceneNodes(plan:ScenePlanRead,transformation?:readonly[readonly string[],Matrix]):PreparedSceneNode[]{const out:PreparedSceneNode[]=[],selected=transformation?preparedSceneSelection(plan,transformation[0]):null;for(let at=0;at<plan.nodes.length;at++){const node=plan.nodes.at(at)!,content=node.content;if(content.kind==="group")continue;if(content.kind==="boolean"||content.kind==="trace"||content.kind==="text")throw Error("Unresolved algorithm in completed canvas plan");let transform:Matrix=[...node.transform] as Matrix;if(transformation&&selected!.has(node.id))transform=multiply(transformation[1],transform);const common={id:node.id,groups:list(node.groups,group=>group),transform,segments:content.kind==="path"||content.kind==="glyphs"?list(content.segments,segment=>segment):[],opacity:node.opacity,blendMode:node.blendMode,visible:node.visible};if(content.kind==="image"){let asset:{id:string}|undefined;for(let index=0;index<plan.assets.length&&!asset;index++){const candidate=plan.assets.at(index)!;if(candidate.id===content.asset)asset=candidate;}if(!asset)throw Error("Missing completed scene image asset");out.push({...common,image:{assetId:asset.id,width:content.width,height:content.height}});}else out.push({...common,fillRule:content.fillRule,...(content.fill?{fill:plainFill(content.fill)!}:{}),...(content.stroke?{stroke:plainStroke(content.stroke)!}:{})});}return out;}
+export function preparedSceneNodes(plan:ScenePlanRead,transformation?:readonly[readonly string[],Matrix]):PreparedSceneNode[]{const out:PreparedSceneNode[]=[],selected=transformation?preparedSceneSelection(plan,transformation[0]):null;for(let at=0;at<plan.nodes.length;at++){const node=plan.nodes.at(at)!,content=node.content;if(content.kind==="group")continue;if(content.kind==="boolean"||content.kind==="trace"||content.kind==="text")throw Error("Unresolved algorithm in completed canvas plan");let transform:Matrix=[...node.transform] as Matrix;if(transformation&&selected!.has(node.id))transform=multiply(transformation[1],transform);const common={id:node.id,groups:list(node.groups,group=>group),transform,segments:content.kind==="path"||content.kind==="glyphs"?list(content.segments,segment=>segment):[],opacity:node.opacity,blendMode:node.blendMode,visible:node.visible};if(content.kind==="image"){let asset:{id:string;image:{width:number;height:number}}|undefined;for(let index=0;index<plan.assets.length&&!asset;index++){const candidate=plan.assets.at(index)!;if(candidate.id===content.asset)asset=candidate;}if(!asset)throw Error("Missing completed scene image asset");out.push({...common,image:{assetId:asset.id,width:content.width,height:content.height,...(content.crop?{crop:[content.crop[0]/asset.image.width,content.crop[1]/asset.image.height,content.crop[2]/asset.image.width,content.crop[3]/asset.image.height]as const}:{})}});}else out.push({...common,fillRule:content.fillRule,...(content.fill?{fill:plainFill(content.fill)!}:{}),...(content.stroke?{stroke:plainStroke(content.stroke)!}:{})});}return out;}
 
 export type PreparedSceneBounds=[number,number,number,number];
 /** 🪢️ Visible descendants contribute handles only through an unlocked selected prefix. */
 export function preparedSceneSelectionBounds(plan:ScenePlanRead,ids:readonly string[]):PreparedSceneBounds|null{
- if(ids.length>256)throw Error("Scene selection exceeds ancestry capacity");
- const index=nodeIndex(plan),selected=ids.flatMap(id=>{const node=index.get(id);return node?[list(node.sourcePath,step=>step)]:[];});
+ const index=nodeIndex(plan),selected=new Set(ids.flatMap(id=>{const node=index.get(id);return node?[list(node.sourcePath,step=>step).join()]:[];}));
  let bounds:PreparedSceneBounds|null=null;
- for(const node of preparedSceneNodes(plan)){
+ const nodes=preparedSceneNodes(plan),masks=maskExtents(nodes);
+ for(const node of nodes){
   if(!node.visible||node.opacity<=0||node.groups.some(group=>group.opacity<=0))continue;
   const source=index.get(node.id)!;
-  if(sceneSelectionRelation(list(source.sourcePath,step=>step),source.lockedAncestors,selected).boundsSelection===null)continue;
-  const next=preparedSceneNodeBounds(node);if(next)bounds=preparedSceneUnion(bounds,next);
+  const path=list(source.sourcePath,step=>step);
+  if(sceneSelectionRelation(path,source.lockedAncestors,selectedPrefixes(selected,path)).boundsSelection===null)continue;
+  const own=preparedSceneNodeBounds(node),next=own&&maskedExtent(own,node.groups,masks);if(next)bounds=preparedSceneUnion(bounds,next);
  }
  return bounds;
+}
+/** 🎭️ The mask scope a matte node paints into, or `null` for ordinary content. */
+export const matteScope=(groups:{readonly length:number;at(index:number):{readonly id:string;readonly blendMode:string}|undefined}):string|null=>{for(let at=groups.length-1;at>=0;at--){const group=groups.at(at)!;if(group.blendMode==="maskAlpha"||group.blendMode==="maskLuminance")return group.id;}return null;};
+/** 🎭️ Extent of each mask, keyed by its mask scope. */
+export function maskExtents(nodes:readonly PreparedSceneNode[]):ReadonlyMap<string,PreparedSceneBounds>{
+ const out=new Map<string,PreparedSceneBounds>();
+ for(const node of nodes){const scope=matteScope(node.groups);if(scope===null||!node.visible)continue;const next=preparedSceneNodeBounds(node);if(next)out.set(scope,preparedSceneUnion(out.get(scope)??null,next));}
+ return out;
+}
+/** ✨️ An extent enlarged by a scope's effect: three deviations of the blur, then the offset shadow and three of its own. */
+export function effectExtent(bounds:PreparedSceneBounds,effect:CompositeEffect):PreparedSceneBounds{
+ const own=3*effect.blur,shadow=effect.shadow,out:PreparedSceneBounds=[bounds[0]-own,bounds[1]-own,bounds[2]+own,bounds[3]+own];if(!shadow)return out;
+ const reach=3*shadow.blur;return preparedSceneUnion(out,[out[0]+shadow.dx-reach,out[1]+shadow.dy-reach,out[2]+shadow.dx+reach,out[3]+shadow.dy+reach]);
+}
+/** ✂️ The painted extent inside the scopes around a node, innermost first: effects enlarge it unless `spread` is off, masks
+ * restrict it; `null` when the masks leave nothing. */
+export function maskedExtent(bounds:PreparedSceneBounds,groups:{readonly length:number;at(index:number):{readonly id:string;readonly effect?:CompositeEffect}|undefined},masks:ReadonlyMap<string,readonly number[]>,spread=true):PreparedSceneBounds|null{
+ let out:PreparedSceneBounds=[...bounds];
+ for(let at=groups.length-1;at>=0;at--){const group=groups.at(at)!;if(spread&&group.effect)out=effectExtent(out,group.effect);const mask=masks.get(group.id+"#mask");if(!mask)continue;out=[Math.max(out[0],mask[0]!),Math.max(out[1],mask[1]!),Math.min(out[2],mask[2]!),Math.min(out[3],mask[3]!)];if(out[0]>out[2]||out[1]>out[3])return null;}
+ return out;
 }
 /** 📐️ World extrema include affine stroke envelopes and explicit semantic extent fallbacks. */
 export function preparedSceneNodeBounds(node:PreparedSceneNode):PreparedSceneBounds|null{
@@ -42,7 +64,8 @@ export function preparedSceneNodeBounds(node:PreparedSceneNode):PreparedSceneBou
 /** 📷️ Framing unions actual visible geometry with the authored artboard. */
 export function preparedSceneBounds(artboard:{readonly width:number;readonly height:number}|null,nodes:readonly PreparedSceneNode[]):PreparedSceneBounds{
  let bounds:PreparedSceneBounds|null=artboard&&artboard.width>0&&artboard.height>0?[0,0,artboard.width,artboard.height]:null;
- for(const node of nodes){if(!node.visible||node.opacity<=0||node.groups.some(group=>group.opacity<=0))continue;const next=preparedSceneNodeBounds(node);if(next)bounds=preparedSceneUnion(bounds,next);}return bounds??[0,0,1024,1024];
+ const masks=maskExtents(nodes);
+ for(const node of nodes){if(!node.visible||node.opacity<=0||node.groups.some(group=>group.opacity<=0)||matteScope(node.groups)!==null)continue;const own=preparedSceneNodeBounds(node),next=own&&maskedExtent(own,node.groups,masks);if(next)bounds=preparedSceneUnion(bounds,next);}return bounds??[0,0,1024,1024];
 }
 /** 🧩️ Retain extrema without changing the caller's rectangle. */
 export function preparedSceneUnion(old:PreparedSceneBounds|null,next:PreparedSceneBounds):PreparedSceneBounds{return old?[Math.min(old[0],next[0]),Math.min(old[1],next[1]),Math.max(old[2],next[2]),Math.max(old[3],next[3])]:[...next];}

@@ -6,7 +6,8 @@ message FemResultsWindowTransient {
 
 message FemPlaybackClock {
   double phase = 1;
-  bool reverse = 2;
+  bool playing = 2;
+  bool reverse = 3;
 }
 
 message SetPlaybackClock {

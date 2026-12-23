@@ -1,0 +1,9 @@
+{
+  "window": [0, 0, 4, 4],
+  "paths": [
+    { "closed": false, "vertices": [[1, 1], [3, 1]], "runs": [[[1, 1], [3, 1]]] },
+    { "closed": false, "vertices": [[-2, 2], [6, 2]], "runs": [[[0, 2], [4, 2]]] },
+    { "closed": false, "vertices": [[1, 1], [6, 1], [6, 3], [1, 3]], "runs": [[[1, 1], [4, 1]], [[4, 3], [1, 3]]] },
+    { "closed": false, "vertices": [[5, 5], [8, 8]], "runs": [] }
+  ]
+}

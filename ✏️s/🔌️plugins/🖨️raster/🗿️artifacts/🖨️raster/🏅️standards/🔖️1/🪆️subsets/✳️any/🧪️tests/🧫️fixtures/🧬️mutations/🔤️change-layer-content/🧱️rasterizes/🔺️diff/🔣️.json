@@ -1,0 +1,36 @@
+{
+  "schema": null,
+  "id": null,
+  "title": null,
+  "layers": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "caption",
+        "patch": {
+          "layerContent": {
+            "content": null
+          },
+          "pixelContent": {
+            "imageKey": "image-base",
+            "width": 512,
+            "height": 128
+          },
+          "name": null,
+          "visible": null,
+          "locked": null,
+          "opacity": null,
+          "blendMode": null,
+          "transformX": null,
+          "transformY": null,
+          "width": null,
+          "height": null,
+          "adjustmentKind": null
+        }
+      }
+    ]
+  },
+  "assets": null
+}

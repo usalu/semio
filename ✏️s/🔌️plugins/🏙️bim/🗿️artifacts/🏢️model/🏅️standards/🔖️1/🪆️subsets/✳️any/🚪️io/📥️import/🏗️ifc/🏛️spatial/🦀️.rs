@@ -5,6 +5,7 @@ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::frames::Rigid;
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{real, reals, text, Doc};
 use crate::standards::v1::subsets::any::io::import::ifc::Import;
+use crate::standards::v1::subsets::any::io::import::ifc::pause;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Building, Site, Storey};
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Phase, Point2};
 use semio_s_artifact_stdio_contract::part21::Part21Value;
@@ -172,11 +173,12 @@ pub fn read(i: &mut Import<'_>) {
 }
 
 /// 📝️ One note per product class that was present but not imported, with its count.
-pub fn report_unsupported(i: &mut Import<'_>) {
+pub async fn report_unsupported(i: &mut Import<'_>) {
     const CLASSES: [&str; 22] = [
         "IFCWALL", "IFCWALLSTANDARDCASE", "IFCSLAB", "IFCCOLUMN", "IFCBEAM", "IFCROOF", "IFCSTAIR", "IFCSTAIRFLIGHT", "IFCRAILING", "IFCCURTAINWALL", "IFCMEMBER", "IFCPLATE", "IFCWINDOW", "IFCDOOR", "IFCOPENINGELEMENT", "IFCSPACE", "IFCBUILDINGELEMENTPROXY", "IFCFURNISHINGELEMENT", "IFCCOVERING", "IFCRAMP", "IFCFOOTING", "IFCDISTRIBUTIONELEMENT",
     ];
     for class in CLASSES {
+        pause().await;
         let missing = i.doc.rows(class).into_iter().filter(|(instance, _)| !i.ids.contains_key(&instance.id)).count();
         if missing > 0 {
             i.notes.push(format!("{class}: {missing} not imported (no parametric equivalent or no swept outline)"));

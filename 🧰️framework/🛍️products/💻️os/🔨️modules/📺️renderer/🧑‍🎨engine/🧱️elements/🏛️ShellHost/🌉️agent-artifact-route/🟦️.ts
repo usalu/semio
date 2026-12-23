@@ -1,7 +1,8 @@
 import type { LocalInteractionCapture } from "@semio-tech/framework/replication";
 import { encodeAppCommandInvocation, windowActionInvocation } from "../📨️window-invocation/🟦️.ts";
 import { declareAgentDispatchV1 } from "../🚧️agent-replacement-guard/🟦️";
-import { parseResolvedPluginViewState, type ResolvedPluginViewState } from "@semio-tech/framework";
+import { parseResolvedPluginViewState, type AppDefinition, type ResolvedPluginViewState } from "@semio-tech/framework";
+import type { ActiveSession } from "../../🐚️Shell/📦️program-sessions/🟦️.ts";
 /** 🌉️ Runs live agent artifact commands through the shell's owned action lane. */
 import { encodeChannelBase64, LIVE_REPLACEMENT_WARNING_V1, shellAppFault, type ShellAppFrameV1, type ShellAppCommandV1 } from "@semio-tech/framework/mcp/channel";
 import { spawnedIdOfWindowInstanceV1, spawnedWindowInstanceIdV1 } from "../🪟️spawned-program/🟦️.ts";
@@ -17,7 +18,7 @@ const defaultTiming: AgentArtifactTimingV1 = { now: () => globalThis.performance
 
 type RefV1<T> = Readonly<{ current: T }>;
 type VerbV1 = Readonly<{ id: string }>;
-type AppV1 = Readonly<{ id: string; controllerId: string; actions?: readonly VerbV1[]; commands?: readonly VerbV1[]; modes?: readonly Readonly<{ id: string; commands?: readonly VerbV1[] }>[]; windowKinds: readonly Readonly<{ id: string; actions?: readonly VerbV1[] }>[] }>;
+type AppV1 = AppDefinition;
 type ActionLifecycleV1 = Readonly<{ started: (control: Readonly<{ operationId: string; generation: string; cancel: () => void | Promise<unknown> }>) => void }>;
 type AgentPluginPortsV1 = Readonly<{
   pluginId: string;
@@ -37,7 +38,7 @@ type AgentPluginPortsV1 = Readonly<{
 }>;
 export type AgentArtifactPortsV1 = Readonly<{
   agentDeferredPlansRef: RefV1<Map<string, string>>;
-  sessionRef: RefV1<Readonly<{ pluginId: string; instanceId: number; app: AppV1 }> | null | undefined>;
+  sessionRef: RefV1<ActiveSession | null | undefined>;
   spawnedAppsRef: RefV1<readonly Readonly<{ id: string; pluginId: string; appId: string; instanceId: number }>[]>;
   loadedPluginsRef: RefV1<readonly Readonly<{ handle: AgentPluginPortsV1; manifest: Readonly<{ apps: readonly AppV1[]; commands?: readonly VerbV1[] }> }>[]>;
   onActionRef: RefV1<(action: ShellInputActionV1, origin?: undefined, propagate?: false, lifecycle?: ActionLifecycleV1) => Promise<InputOutcomeV1>>;
@@ -120,7 +121,7 @@ export function createAgentArtifactRouteV1({ agentDeferredPlansRef, sessionRef, 
         return { kind: "historySnapshot", artifactId: `${live.pluginId}:${live.app.id}:${live.instanceId}`, headEditId: head?.actionId ?? "", cursor: String(patch?.cursor ?? 0) };
       };
       let settledOutput: unknown;
-      const replacesDocument = async (invocationKind: InvocationKindV1, windowKindId: string, verb: string, args: Record<string, unknown>, viewState: ResolvedPluginViewState, requestedWindowId: string | undefined): Promise<boolean> => {
+      const replacesDocument = async (invocationKind: InvocationKindV1, windowKindId: string, verb: string, args: Record<string, unknown>, viewState: ActiveSession["viewState"], requestedWindowId: string | undefined): Promise<boolean> => {
         const preview = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === live.pluginId)?.handle.previewReplacement;
         const declared = invocationKind === "action" ? [...(live.app.actions ?? []), ...live.app.windowKinds.flatMap((kind) => kind.actions ?? [])].find((action) => action.id === verb) : invocationKind === "appCommand" ? live.app.commands?.find((command) => command.id === verb) : undefined;
         if (!preview || !declared?.semantics?.effects.destructive) return false;

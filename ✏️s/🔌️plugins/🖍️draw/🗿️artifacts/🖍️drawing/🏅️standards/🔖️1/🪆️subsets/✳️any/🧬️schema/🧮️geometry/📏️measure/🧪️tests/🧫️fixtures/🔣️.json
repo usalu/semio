@@ -1,0 +1,15 @@
+{
+  "boxes": [
+    { "selection": [0, 0, 10, 10], "target": [30, 0, 40, 10], "lines": [{ "from": [10, 5], "to": [30, 5], "length": 20 }] },
+    { "selection": [30, 0, 40, 10], "target": [0, 0, 10, 10], "lines": [{ "from": [10, 5], "to": [30, 5], "length": 20 }] },
+    { "selection": [0, 0, 10, 10], "target": [13, 14, 20, 20], "lines": [{ "from": [10, 5], "to": [13, 5], "length": 3 }, { "from": [5, 10], "to": [5, 14], "length": 4 }] },
+    { "selection": [10, 10, 20, 20], "target": [0, 0, 50, 40], "lines": [{ "from": [0, 15], "to": [10, 15], "length": 10 }, { "from": [20, 15], "to": [50, 15], "length": 30 }, { "from": [15, 0], "to": [15, 10], "length": 10 }, { "from": [15, 20], "to": [15, 40], "length": 20 }] },
+    { "selection": [0, 0, 10, 10], "target": [5, 5, 20, 20], "lines": [] }
+  ],
+  "outlines": [
+    { "point": [5, 8], "outline": [[0, 0], [10, 0]], "to": [5, 0], "length": 8 },
+    { "point": [-3, -4], "outline": [[0, 0], [10, 0]], "to": [0, 0], "length": 5 },
+    { "point": [12, 6], "outline": [[0, 0], [10, 0], [10, 10]], "to": [10, 6], "length": 2 },
+    { "point": [1, 1], "outline": [], "to": null, "length": null }
+  ]
+}

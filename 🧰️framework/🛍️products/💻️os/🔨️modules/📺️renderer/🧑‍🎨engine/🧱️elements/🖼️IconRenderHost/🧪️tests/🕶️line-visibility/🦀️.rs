@@ -74,6 +74,7 @@ fn scene_request(fixture: &serde_json::Value) -> serde_json::Value {
 
 #[test]
 fn svg_export_splits_rear_mesh_edges_even_with_fill_disabled() {
+    let _store = crate::svg::tests::mesh_store();
     let fixture = fixture();
     let geometry = &fixture["meshScene"];
     let asset_fixture = serde_json::json!({
@@ -88,6 +89,7 @@ fn svg_export_splits_rear_mesh_edges_even_with_fill_disabled() {
 
 #[test]
 fn svg_export_emits_smooth_silhouette_without_crease_edges() {
+    let _store = crate::svg::tests::mesh_store();
     let fixture = fixture();
     let triangles = fixture["silhouette"]["triangles"].as_array().unwrap();
     let positions: Vec<_> = triangles.iter().flat_map(|triangle| triangle.as_array().unwrap().iter().cloned()).collect();
@@ -121,6 +123,7 @@ fn distant_perspective_faces_occlude_separated_segments() {
 
 #[test]
 fn svg_export_projects_exact_brep_trim_instead_of_fallback_mesh_lines() {
+    let _store = crate::svg::tests::mesh_store();
     let fixture = fixture();
     let geometry = &fixture["meshScene"];
     let area = &fixture["brepScene"];
@@ -135,6 +138,7 @@ fn svg_export_projects_exact_brep_trim_instead_of_fallback_mesh_lines() {
 
 #[test]
 fn analytic_edges_in_the_gltf_frame_coincide_with_mesh_edges_in_the_scene_frame() {
+    let _store = crate::svg::tests::mesh_store();
     let corners = [[-30.0, -20.0, 0.0], [30.0, -20.0, 0.0], [30.0, 20.0, 0.0], [-30.0, 20.0, 0.0]];
     let gltf = |[x, y, z]: [f64; 3]| [x, z, -y];
     let edges: Vec<_> = (0..4).map(|index| {
@@ -196,7 +200,7 @@ fn outline_scan_and_cleanup_yield_in_bounded_steps() {
     use semio_renderer_projected_linework::visibility::{Occluders, OutlineStep};
     let mut occluders = Occluders::new((120, 80));
     for _ in 0..2048 {
-        occluders.insert([[-60.0, -40.0, 0.0], [60.0, -40.0, 0.0], [0.0, 40.0, 0.0]]);
+        occluders.insert([[-4.0, -40.0, 0.0], [4.0, -40.0, 0.0], [0.0, 40.0, 0.0]]);
     }
     let mut scan = occluders.outline([[-10.0, 0.0, 0.0], [10.0, 0.0, 0.0]]);
     let mut pending = 0;
@@ -205,8 +209,8 @@ fn outline_scan_and_cleanup_yield_in_bounded_steps() {
     }
     assert!(pending > 64, "{pending}");
     let mut cancelled = occluders.outline([[-10.0, 0.0, 0.0], [10.0, 0.0, 0.0]]);
-    for _ in 0..96 {
-        cancelled.next(&occluders);
+    for _ in 0..pending / 2 {
+        assert!(matches!(cancelled.next(&occluders), OutlineStep::Pending));
     }
     let mut closing = 1;
     while !cancelled.close_step() {
@@ -217,6 +221,7 @@ fn outline_scan_and_cleanup_yield_in_bounded_steps() {
 
 #[test]
 fn svg_export_draws_the_outline_layer_over_visible_and_hidden_lines() {
+    let _store = crate::svg::tests::mesh_store();
     let fixture = fixture();
     for (index, scene) in fixture["outlineScenes"].as_array().unwrap().iter().enumerate() {
         let positions = scene["positions"].as_array().unwrap().len();

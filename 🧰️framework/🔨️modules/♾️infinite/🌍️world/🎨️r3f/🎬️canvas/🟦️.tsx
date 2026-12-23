@@ -11,6 +11,7 @@ import {
   type Camera,
   Canvas,
   MOUSE,
+  Quaternion,
   ThreeOrthographicCamera,
   ThreePerspectiveCamera,
   useFrame,
@@ -296,6 +297,31 @@ function applyWorldOrbitPinch(controls: ThreeOrbitControls, camera: Camera, step
   controls.update();
 }
 
+/**
+ * ✌️ The camera step of several fingers while the host claims the one-finger press (a tool or a selection drag
+ * holds it): two fingers zoom by their spread and orbit by their drag, three or more pan. Orbit turns the camera
+ * about its target as three's own one-finger orbit does; a projection that forbids rotation pans instead.
+ */
+export function applyWorldOrbitClaimedTouch(controls: ThreeOrbitControls, camera: Camera, step: PinchStep, fingers: number, viewportHeight: number): void {
+  if (fingers > 2 || !controls.enableRotate) {
+    applyWorldOrbitPinch(controls, camera, fingers > 2 ? { ...step, scale: 1 } : step, viewportHeight);
+    return;
+  }
+  applyWorldOrbitPinch(controls, camera, { ...step, panX: 0, panY: 0, centroidX: viewportHeight / 2, centroidY: viewportHeight / 2 }, viewportHeight);
+  const upright = new Quaternion().setFromUnitVectors(camera.up, new Vector3(0, 1, 0));
+  const offset = camera.position.clone().sub(controls.target).applyQuaternion(upright);
+  const radius = offset.length();
+  const radiansPerPixel = (2 * Math.PI * controls.rotateSpeed) / Math.max(1, viewportHeight);
+  const azimuth = Math.atan2(offset.x, offset.z) - step.panX * radiansPerPixel;
+  const lowest = Math.max(controls.minPolarAngle, 1e-6);
+  const highest = Math.min(controls.maxPolarAngle, Math.PI - 1e-6);
+  const polar = Math.min(highest, Math.max(lowest, Math.acos(Math.min(1, Math.max(-1, offset.y / Math.max(radius, 1e-12)))) - step.panY * radiansPerPixel));
+  offset.set(radius * Math.sin(polar) * Math.sin(azimuth), radius * Math.cos(polar), radius * Math.sin(polar) * Math.cos(azimuth));
+  camera.position.copy(controls.target).add(offset.applyQuaternion(upright.invert()));
+  camera.lookAt(controls.target);
+  controls.update();
+}
+
 /** ⌨️ Keyboard zoom of a focused world canvas: `+`/`=`/PageUp dolly in, `-`/`_`/PageDown dolly out (distance factor per press). Arrow keys pan and Ctrl+arrows orbit through three's own key binding, both scoped to the focused canvas. */
 const WORLD_ORBIT_KEY_ZOOM_FACTORS: Readonly<Record<string, number>> = { "+": 0.85, "=": 0.85, PageUp: 0.85, "-": 1 / 0.85, _: 1 / 0.85, PageDown: 1 / 0.85 };
 
@@ -369,16 +395,20 @@ function WorldOrbitControlsBridge({
       return { pointerId: event.pointerId, x: event.clientX - rect.left, y: event.clientY - rect.top };
     };
     let pinchOwnsReceipt = false;
+    let pinchClaimed = false;
     const onGestureDown = (event: PointerEvent) => {
       if (gestures.down(gesturePoint(event)).kind === "pinchBegin") {
-        pinchOwnsReceipt = reserveTouchRef.current && enabledRef.current;
+        pinchClaimed = !reserveTouchRef.current && controls.touches.ONE === undefined;
+        pinchOwnsReceipt = (reserveTouchRef.current || pinchClaimed) && enabledRef.current;
         if (pinchOwnsReceipt) callbacksRef.current.onStart(controls);
         controls.enabled = false;
       }
     };
     const onGestureMove = (event: PointerEvent) => {
       const verdict = gestures.move(gesturePoint(event));
-      if (verdict.kind === "pinch" && enabledRef.current) applyWorldOrbitPinch(controls, camera, verdict.step, pointerTarget.clientHeight);
+      if (verdict.kind !== "pinch" || !enabledRef.current) return;
+      if (pinchClaimed) applyWorldOrbitClaimedTouch(controls, camera, verdict.step, gestures.pointers.length, pointerTarget.clientHeight);
+      else applyWorldOrbitPinch(controls, camera, verdict.step, pointerTarget.clientHeight);
     };
     const onGestureUp = (event: PointerEvent) => {
       if (gestures.up(event.pointerId).kind === "pinchEnd") {

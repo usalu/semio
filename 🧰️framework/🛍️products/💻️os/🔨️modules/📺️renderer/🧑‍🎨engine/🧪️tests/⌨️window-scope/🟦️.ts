@@ -27,6 +27,7 @@ import { decodeWorldProjectionTemplateId, worldProjectionSpecIconId } from "@sem
 import { TOOL_RUN_STEP_CHORD } from "@semio-tech/framework-tool-run-ts/actions";
 import { keyboardEventMatchesChord } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import {
+  APP_YIELDING_SHELL_CONTROL_IDS,
   KEYBINDING_UNOWNED_LABEL,
   chordCarriesAcceleratorV1,
   dockSeedActiveWindowIdV1,
@@ -52,6 +53,7 @@ type Fixture = {
     readonly note: string;
     readonly collision: { readonly shellControlId: string; readonly chord: string; readonly alsoMintedFor: string };
     readonly shellTable: Readonly<Record<string, string>>;
+    readonly yielding: readonly string[];
     readonly overrides: Readonly<Record<string, string>>;
     readonly expected: readonly string[];
     readonly cases: readonly { readonly chord: string; readonly accelerator: boolean; readonly reserved: boolean; readonly why?: string }[];
@@ -152,10 +154,12 @@ export function testWindowScope(): void {
 
   const reserved = reservedShellChordsV1(fixture.reservedChords.shellTable, fixture.reservedChords.overrides);
   assert.deepEqual([...reserved].sort(), [...fixture.reservedChords.expected].sort(), "🛡️ the reserved set");
+  assert.deepEqual([...APP_YIELDING_SHELL_CONTROL_IDS].sort(), [...fixture.reservedChords.yielding].sort(), "🔙️ the yielding controls");
+  for (const controlId of fixture.reservedChords.yielding) assert.ok(controlId in SHELL_KEYBINDINGS, `${controlId}: a live shell control`);
   for (const row of fixture.reservedChords.cases) {
     assert.equal(chordCarriesAcceleratorV1(row.chord), row.accelerator, `${row.chord}: accelerator`);
     assert.equal(reserved.has(row.chord), row.reserved, `${row.chord}: reserved`);
-    const named = new Set(Object.keys(fixture.reservedChords.shellTable).flatMap((controlId) => (fixture.reservedChords.overrides[controlId] ?? fixture.reservedChords.shellTable[controlId]!).split(",").map((key) => key.trim())));
+    const named = new Set(Object.keys(fixture.reservedChords.shellTable).filter((controlId) => !fixture.reservedChords.yielding.includes(controlId)).flatMap((controlId) => (fixture.reservedChords.overrides[controlId] ?? fixture.reservedChords.shellTable[controlId]!).split(",").map((key) => key.trim())));
     assert.equal(named.has(row.chord) && row.chord.split("+").slice(0, -1).some((segment) => ["mod", "ctrl", "meta", "cmd"].includes(segment)), row.reserved, `${row.chord}: oracle`);
   }
   assert.equal(SHELL_KEYBINDINGS[fixture.reservedChords.collision.shellControlId], fixture.reservedChords.collision.chord, "the shell table still owns the chord the fixture names");

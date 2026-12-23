@@ -544,8 +544,13 @@ export type UiTranslationSchema = {
       readonly diffInvalidText: UiLabelValue;
       readonly viewport3d: UiLabelValue;
       readonly canvas2d: UiLabelValue;
+      readonly gestureBar: UiLabelValue;
+      readonly gestureAdd: UiLabelValue;
+      readonly gestureClear: UiLabelValue;
       readonly inputDraftConflict: UiLabelValue;
       readonly inputDraftDiscard: UiLabelValue;
+      readonly recentColor: UiLabelValue;
+      readonly documentColor: UiLabelValue;
       readonly sourceTextTooLong: UiLabelValue;
       /** 📊️ The polite status under a windowed table: which of its rows are materialised. */
       readonly tableRowRange: UiLabelValue;
@@ -557,6 +562,10 @@ export type UiTranslationSchema = {
       readonly blockInk: UiLabelValue;
       readonly blockGroup: UiLabelValue;
       readonly blockText: UiLabelValue;
+      readonly treeSearch: UiLabelValue;
+      readonly treeSearchNone: UiLabelValue;
+      readonly treeSearchCount: UiLabelValue;
+      readonly treeRename: UiLabelValue;
       readonly checkingPlacement: UiLabelValue;
       readonly noPlacement: UiLabelValue;
       readonly canvasUnavailable: UiLabelValue;
@@ -632,6 +641,85 @@ export type UiTranslationSchema = {
       readonly cancelConnection: UiLabelValue;
       readonly fitGraph: UiLabelValue;
       readonly incompatiblePorts: UiLabelValue;
+      readonly keyboardHelp: UiLabelValue;
+      readonly exactValue: UiLabelValue;
+      readonly noteText: UiLabelValue;
+      readonly clusterName: UiLabelValue;
+      readonly tidySelection: UiLabelValue;
+      readonly editInput: UiLabelValue;
+      readonly resetInput: UiLabelValue;
+      readonly applyInput: UiLabelValue;
+      readonly inputTooLarge: UiLabelValue;
+      readonly clusterPath: UiLabelValue;
+      readonly clusterRoot: UiLabelValue;
+      readonly clusterReadOnly: UiLabelValue;
+      readonly clusterAddInput: UiLabelValue;
+      readonly clusterAddOutput: UiLabelValue;
+      readonly clusterPorts: UiLabelValue;
+      readonly clusterInputs: UiLabelValue;
+      readonly clusterOutputs: UiLabelValue;
+      readonly clusterPortName: UiLabelValue;
+      readonly clusterPortList: UiLabelValue;
+      readonly clusterPortUp: UiLabelValue;
+      readonly clusterPortDown: UiLabelValue;
+      readonly clusterPortRemove: UiLabelValue;
+      readonly clusterItem: UiLabelValue;
+      readonly clusterPreviousItem: UiLabelValue;
+      readonly clusterNextItem: UiLabelValue;
+      readonly clusterRound: UiLabelValue;
+      readonly clusterPreviousRound: UiLabelValue;
+      readonly clusterNextRound: UiLabelValue;
+      readonly clusterValuesLoading: UiLabelValue;
+      readonly clusterValuesCancel: UiLabelValue;
+      readonly duplicate: UiLabelValue;
+      readonly group: UiLabelValue;
+      readonly ungroup: UiLabelValue;
+      readonly renameCluster: UiLabelValue;
+      readonly openCluster: UiLabelValue;
+      readonly openDefinition: UiLabelValue;
+      readonly nodes: UiLabelValue;
+      readonly wires: UiLabelValue;
+      readonly problems: UiLabelValue;
+      readonly input: UiLabelValue;
+      readonly output: UiLabelValue;
+      readonly unconnected: UiLabelValue;
+      readonly value: UiLabelValue;
+      readonly result: UiLabelValue;
+      readonly items: UiLabelValue;
+      readonly more: UiLabelValue;
+      readonly evaluationProgress: UiLabelValue;
+      readonly evaluationOf: UiLabelValue;
+      readonly cancelEvaluation: UiLabelValue;
+      readonly evaluateAgain: UiLabelValue;
+      readonly provisional: UiLabelValue;
+      readonly kind: {
+        readonly node: UiLabelValue;
+        readonly neuron: UiLabelValue;
+        readonly inputSlider: UiLabelValue;
+        readonly inputNote: UiLabelValue;
+        readonly inputImage: UiLabelValue;
+        readonly variable: UiLabelValue;
+        readonly outputPreview: UiLabelValue;
+        readonly outputAction: UiLabelValue;
+        readonly outputExport: UiLabelValue;
+        readonly cluster: UiLabelValue;
+      };
+      readonly state: {
+        readonly ok: UiLabelValue;
+        readonly queued: UiLabelValue;
+        readonly computing: UiLabelValue;
+        readonly error: UiLabelValue;
+        readonly blocked: UiLabelValue;
+        readonly skipped: UiLabelValue;
+      };
+      readonly align: {
+        readonly left: UiLabelValue;
+        readonly centerH: UiLabelValue;
+        readonly right: UiLabelValue;
+        readonly top: UiLabelValue;
+        readonly centerV: UiLabelValue;
+        readonly bottom: UiLabelValue;
+      };
       readonly portType: {
         readonly geometry: UiLabelValue;
         readonly vector: UiLabelValue;
@@ -657,6 +745,11 @@ export type UiTranslationSchema = {
       readonly saved: UiLabelValue;
       readonly unsaved: UiLabelValue;
       readonly pending: UiLabelValue;
+      /** 🫧️ The images of waiting edits are uploading, or their upload is stopped. */
+      readonly uploadingImages: UiLabelValue;
+      readonly uploadStopped: UiLabelValue;
+      readonly uploadCancel: UiLabelValue;
+      readonly uploadResume: UiLabelValue;
       readonly hubLabel: UiLabelValue;
       readonly hubSignIn: UiLabelValue;
       readonly online: UiLabelValue;
@@ -767,6 +860,8 @@ export type UiTranslationSchema = {
       readonly discard: UiLabelValue;
       readonly quarantined: UiLabelValue;
       readonly degraded: UiLabelValue;
+      /** 🧱️ A change could not be reapplied after the history below it changed. */
+      readonly replayFailed: UiLabelValue;
       /** 🌐️ The hub refused one of this human's command batches; the edit was rolled back locally. */
       readonly hubRejected: UiLabelValue;
       /** 🌎️ The hub applied one of this human's command batches in a transformed form (a concurrent edit won). */

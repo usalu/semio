@@ -16,6 +16,6 @@
     "edgeColor": "#3D5670",
     "opacity": 0.82
   },
-  "actions": ["curve.line", "building.building.placeBeamFrom2PointsAndHeight"],
+  "actions": [],
   "interactions": ["building.building.placeBeam"]
 }

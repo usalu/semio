@@ -27,6 +27,7 @@ pub fn local_command_rejection_notice(code: store_sync::sync::CommandRejectionCo
         Code::LocalBackboneScopeMismatch => ("local.backbone-scope-mismatch", "conflict.local.foreignDocument", Severity::Error),
         Code::LocalBackboneMalformed => ("local.backbone-malformed", "conflict.local.unreadable", Severity::Error),
         Code::LocalSocketFrameCeiling => ("local.socket-frame-ceiling", "conflict.local.tooLarge", Severity::Error),
+        Code::LocalBlobUnsupported => ("local.blob-unsupported", "conflict.local.imagesUnsupported", Severity::Error),
     })
 }
 //#endregion 🧯️TransientNoticeAndAgentOverlays

@@ -16,6 +16,6 @@
     "edgeColor": "#616161",
     "opacity": 0.85
   },
-  "actions": ["building.building.placeColumnFrom2PointsAndHeight"],
+  "actions": [],
   "interactions": ["building.building.placeColumn"]
 }

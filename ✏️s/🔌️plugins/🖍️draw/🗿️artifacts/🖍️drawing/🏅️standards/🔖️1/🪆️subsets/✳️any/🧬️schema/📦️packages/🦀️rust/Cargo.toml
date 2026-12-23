@@ -16,9 +16,12 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-testkit = ["dep:serde"]
+testkit = ["dep:serde", "semio-s-artifact-draw-drawing-paint/testkit", "semio-s-artifact-draw-drawing-shapes/testkit"]
 
 [dependencies]
+semio-s-artifact-draw-drawing-notices = { workspace = true }
+semio-s-artifact-draw-drawing-paint = { workspace = true }
+semio-s-artifact-draw-drawing-shapes = { workspace = true }
 semio-framework-io-ports = { workspace = true }
 semio-framework-2d = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
@@ -42,6 +45,8 @@ serde = { workspace = true, optional = true }
 semio-framework-pack = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-s-artifact-draw-drawing-paint = { workspace = true, features = ["testkit"] }
+semio-s-artifact-draw-drawing-shapes = { workspace = true, features = ["testkit"] }
 semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }

@@ -5,7 +5,7 @@ use super::*;
 // #region 🔖️PreviewContent
 pub const DAG_PREVIEW_PAD: f64 = 4.0;
 
-pub const DAG_PREVIEW_ROW_HEIGHT: f64 = 14.0;
+pub const DAG_PREVIEW_ROW_HEIGHT: f64 = ui_styling::metrics::dag::PREVIEW_ROW_HEIGHT;
 
 pub const DAG_PREVIEW_TREE_INDENT: f64 = 12.0;
 
@@ -117,9 +117,10 @@ pub fn truncate_label_to_fit_width(text: &str, max_width: f64, px: f64) -> Strin
     best
 }
 
-pub fn note_text_origin_x(node: &DagNodeSpec) -> f64 {
-    let (x0, _, _, _) = preview_content_bounds(node);
-    x0 + DAG_PREVIEW_PAD
+/// 📍️ World x where the centred text of a note control starts, at `font_px` world units.
+pub fn note_text_origin_x(node: &DagNodeSpec, text: &str, font_px: f64) -> f64 {
+    let inner = node.width - 2.0 * DAG_NODE_PADDING;
+    node.x - canvas::text::label_table_width(text.lines().next().unwrap_or_default(), font_px).min(inner) * 0.5
 }
 
 pub fn hit_byte_in_note_line(line: &str, world_x: f64, line_origin_x: f64, font_px: f64) -> usize {
@@ -210,17 +211,16 @@ pub fn measure_preview_content(content: &DagPreviewContent, expanded: &DagExpand
 }
 
 pub(super) fn preview_content_node_size(content: &DagPreviewContent, expanded: &DagExpandedPaths) -> (f64, f64) {
-    let (_, ch) = measure_preview_content(content, expanded);
-    (DAG_COMPONENT_WIDTH, ch + DAG_PREVIEW_PAD * 2.0)
+    let rows = match content {
+        DagPreviewContent::Empty | DagPreviewContent::Scalar { .. } => 1,
+        DagPreviewContent::Image { .. } => 4,
+        DagPreviewContent::Tree { json } => preview_tree_rows(json, expanded, "", 0).len().clamp(1, DAG_BODY_ROWS_MAX),
+    };
+    (dag_clamp_node_width(measure_preview_content(content, expanded).0 + DAG_NODE_PADDING * 2.0), dag_height_for_rows(1 + rows))
 }
 
-pub(super) fn preview_image_node_size(src: &str) -> (f64, f64) {
-    let inner_w = (DAG_COMPONENT_WIDTH - DAG_PREVIEW_PAD * 2.0).max(1.0);
-    let (nw, nh) = preview_media_natural_size(src);
-    let (cw, ch) = clamp_preview_image_size(nw, nh);
-    let aspect = if cw > 0.0 { ch / cw } else { 1.0 };
-    let inner_h = (inner_w * aspect).max(DAG_PREVIEW_MIN_SIZE);
-    (DAG_COMPONENT_WIDTH, inner_h + DAG_PREVIEW_PAD * 2.0)
+pub(super) fn preview_image_node_size(_src: &str) -> (f64, f64) {
+    (dag_clamp_node_width(120.0), dag_height_for_rows(5))
 }
 
 /// 📐️ Image input node size from media source.
@@ -237,6 +237,7 @@ pub fn preview_tree_row_layouts(node: &DagNodeSpec, json: &DslValue, expanded: &
     let (x0, y0, x1, _y1) = preview_content_bounds(node);
     preview_tree_rows(json, expanded, "", 0)
         .into_iter()
+        .take(DAG_BODY_ROWS_MAX)
         .enumerate()
         .map(|(index, row)| {
             let row_y0 = y0 + index as f64 * DAG_PREVIEW_ROW_HEIGHT;
@@ -249,16 +250,3 @@ pub fn preview_tree_row_layouts(node: &DagNodeSpec, json: &DslValue, expanded: &
 
 // #endregion 🔖️PreviewContent
 
-pub(super) fn uses_computation_layout(kind: &DagNodeKind) -> bool {
-    matches!(
-        kind,
-        DagNodeKind::Computation { .. }
-            | DagNodeKind::Cluster { .. }
-            | DagNodeKind::Slider { .. }
-            | DagNodeKind::Note { .. }
-            | DagNodeKind::Image { .. }
-            | DagNodeKind::Preview { .. }
-            | DagNodeKind::Action { .. }
-            | DagNodeKind::Export { .. }
-    )
-}

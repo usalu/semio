@@ -11,9 +11,9 @@ import { IDENTITY_CONFIG_SCHEMA } from "@semio-tech/framework/backbone/config-la
 import { LOCAL_CATALOG_CONFIG_SCHEMA, applyIdentityDiff, applyLocalCatalogDiff, decodeIdentityDiff, decodeIdentityValue, decodeLocalCatalogDiff, decodeLocalCatalogValue } from "@semio-tech/framework/config/mutations";
 import type { MutationEnvelope } from "@semio-tech/framework-replication";
 import { decodeDocumentArchiveBytes, decodePackValue, encodeDocumentArchiveBytes, encodePackValue, localCommandRejectionV1, type PackValue } from "../../../../🟦️";
-import { folderBinding } from "../🎭️actor-lifecycle/🟦️.ts";
 import { persistFolderArchive } from "../📁️folder/✍️write/🟦️.ts";
 import { rejectLocally } from "../📮️hub-outbox/🟦️.ts";
+import { folderBinding } from "../🚦️document-status/🟦️.ts";
 
 //#region 🔖️ConfigLane
 /** 🎚️ Canonical `documentId`/`schema` for the OS-wide `os.config.opening` facet (contract freeze

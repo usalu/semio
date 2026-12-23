@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/wfc3d/1/any/config/mutation/change-view/schema.json",
+  "title": "ChangeView",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "viewMode",
+    "neighbourDepth"
+  ],
+  "properties": {
+    "viewMode": {
+      "type": "string",
+      "x-semio-ui": {"widget": "select", "role": "value", "label": {"en": "Around the selection", "de": "Um die Auswahl"}, "options": {"all": {"en": "Show everything", "de": "Alles zeigen"}, "ghost": {"en": "Ghost the rest", "de": "Rest abschwächen"}, "isolate": {"en": "Isolate", "de": "Isolieren"}}},
+      "enum": [
+        "all",
+        "ghost",
+        "isolate"
+      ]
+    },
+    "neighbourDepth": {
+      "type": "integer",
+      "x-semio-ui": {"widget": "stepper", "role": "value", "label": {"en": "Neighbours up to", "de": "Nachbarn bis"}, "step": 1, "precision": 0},
+      "minimum": 0
+    }
+  }
+}

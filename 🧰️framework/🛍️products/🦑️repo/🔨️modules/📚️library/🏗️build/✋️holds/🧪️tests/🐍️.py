@@ -1,4 +1,4 @@
-"""✋️ Independent model of the declared holds: argv is the vectors, the hold schema, the reinstall policy and the data file; stdout the verdicts, the brakes and the verdict of the delivered data for a fleet origin and a dev checkout."""
+"""✋️ Independent model of the declared holds: argv is the vectors, the hold schema, the reinstall policy and the data file; stdout the verdicts, the brakes, per hold the release list and verdicts of the delivered data, and the number of truncated copies of the delivered data that do not hold."""
 import json
 import re
 import sys
@@ -89,16 +89,18 @@ def owned(environment, variable, marker):
 def main():
     paths = sys.argv[1:5]
     vectors, schema, policy = [json.load(open(path, encoding="utf-8")) for path in paths[:3]]
-    data = open(paths[3], encoding="utf-8").read()
+    raw = open(paths[3], "rb").read()
+    data = raw.decode("utf-8")
     protocol = schema["definitions"]["Protocol"]["const"]
     text = lambda table, key: None if key is None else vectors[table][key]
     verdicts = [decide(row["hold"], row["explicit"], read_machine(text("machines", row["machine"]), protocol["originField"]), read_file(text("files", row["file"]), protocol["maximumBytes"])) for row in vectors["verdicts"]]
     brakes = [brake(row["held"], row["environment"], policy["optOut"], policy["optOutValue"], protocol["brakeMarker"]) for row in vectors["brakes"]]
     owners = [owned(row["expected"], policy["optOut"], protocol["brakeMarker"]) for row in vectors["brakes"]]
     delivered = read_file(data, protocol["maximumBytes"])
-    fleet = decide("self-reinstall", False, ("origin", "g1-m05"), delivered)
-    plain = decide("self-reinstall", False, ("absent", None), delivered)
-    print(json.dumps({"verdicts": verdicts, "brakes": brakes, "owned": owners, "delivered": {"fleet": fleet, "devCheckout": plain}}, sort_keys=True))
+    summary = {name: {"released": delivered[1][name]["released"], "fleet": decide(name, False, ("origin", "g1-m05"), delivered), "devCheckout": decide(name, False, ("absent", None), delivered)} for name in delivered[1]}
+    cuts = [read_file(raw[:length].decode("utf-8", "replace"), protocol["maximumBytes"]) for length in range(len(raw.rstrip()))]
+    free = sum(1 for cut in cuts for name in NAMES if not decide(name, False, ("origin", "g1-m05"), cut)["held"])
+    print(json.dumps({"verdicts": verdicts, "brakes": brakes, "owned": owners, "delivered": summary, "truncatedFree": free}, sort_keys=True))
 
 
 main()

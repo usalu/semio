@@ -1,0 +1,15 @@
+{
+ "layers": [
+  { "id": "source", "locked": false, "opacity": 0.5, "blendMode": "multiply", "fill": { "kind": "solid", "color": [1, 0, 0, 1] } },
+  { "id": "plain", "locked": false, "opacity": 1, "blendMode": "normal", "stroke": { "color": [0, 0, 0, 1], "width": 2, "cap": "butt", "join": "miter" } },
+  { "id": "locked", "locked": true, "opacity": 1, "blendMode": "normal" }
+ ],
+ "cases": [
+  { "name": "paste replaces fill, removes stroke and sets compositing", "selection": ["plain"], "from": "source", "parts": "all", "changes": ["fill:plain", "stroke:plain", "opacity:plain", "blendMode:plain"] },
+  { "name": "the eyedropper keeps compositing", "selection": ["plain"], "from": "source", "parts": "paint", "changes": ["fill:plain", "stroke:plain"] },
+  { "name": "locked targets are skipped", "selection": ["plain", "locked"], "from": "source", "parts": "paint", "changes": ["fill:plain", "stroke:plain"] },
+  { "name": "an identical style changes nothing", "selection": ["source"], "from": "source", "parts": "all", "changes": [] },
+  { "name": "an empty selection changes nothing", "selection": [], "from": "source", "parts": "all", "changes": [] },
+  { "name": "a fully locked selection is refused", "selection": ["locked"], "from": "source", "parts": "all", "changes": null }
+ ]
+}

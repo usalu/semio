@@ -1,12 +1,34 @@
 //! 📕️ Pdf, png and package encoding of the layout export job: the pdf objects, page and item operators, the png rows and idat chunks and the zip package entries. See [`super`].
 
 use super::*;
+use semio_s_artifact_layout_card_host::encode::{bounds, pdf_clip_piece, pdf_piece};
+use semio_s_artifact_layout_card_host::paint::CardShape;
 pub use semio_s_artifact_layout_layout_engine_export_primitives::{zip,raster};
 use semio_s_artifact_layout_layout_engine_export_primitives::{unicode,semantic_text,projection};
 use semio_s_artifact_layout_layout_engine::scene::paragraph::{LayoutTextCluster,LayoutGlyphStyle};
 struct PdfTextProjection<'a>{cluster:LayoutTextCluster<'a>,style:LayoutGlyphStyle<'a>,record:&'a semio_framework_2d_text_font_run::paragraph::ParagraphGlyph,affine:[f64;6],color:[f32;4],italic:bool}
 fn pdf_text_projection<'a>(item:&PdfItem,text:Option<&'a ExportTextState>,drawing:Option<&'a DrawingCompositionState>,snapshot:&'a LayoutSnapshot)->Result<Option<PdfTextProjection<'a>>,String>{Ok(match item{PdfItem::Outline{source,glyph,color,italic,rotation,center}=>{let text=text.ok_or("layout-export-paragraph-source-missing")?;let(s,c)=f64::from(*rotation).sin_cos();let(cx,cy)=(f64::from(center[0]),f64::from(center[1]));Some(PdfTextProjection{cluster:text.glyph_cluster(snapshot,*source,*glyph)?,style:text.glyph_style(snapshot,*source,*glyph)?,record:text.glyph(*source,*glyph)?,affine:[c,s,-s,c,cx-c*cx+s*cy,cy-s*cx-c*cy],color:*color,italic:*italic})},PdfItem::DrawingOutline{label,glyph,paint,affine}=>{let drawing=drawing.ok_or("layout-export-drawing-source-missing")?;Some(PdfTextProjection{cluster:drawing.glyph_cluster(*label,*glyph)?,style:drawing.glyph_style(snapshot,*label,*glyph)?,record:drawing.glyph(*label,*glyph)?,affine:*affine,color:paint.fill.or(paint.stroke).unwrap_or([0.0;4]).map(|channel| channel as f32),italic:false})},_=>None})}
 fn pdf_same_text_cluster(item:&PdfItem,next:Option<&PdfItem>,text:Option<&ExportTextState>,drawing:Option<&DrawingCompositionState>)->Result<bool,String>{Ok(match(item,next){(PdfItem::Outline{source:a,glyph:x,..},Some(PdfItem::Outline{source:b,glyph:y,..}))if a==b=>{let text=text.ok_or("layout-export-paragraph-source-missing")?;text.glyph(*a,*x)?.source_at==text.glyph(*b,*y)?.source_at},(PdfItem::DrawingOutline{label:a,glyph:x,..},Some(PdfItem::DrawingOutline{label:b,glyph:y,..}))if a==b=>{let drawing=drawing.ok_or("layout-export-drawing-source-missing")?;drawing.glyph(*a,*x)?.source_at==drawing.glyph(*b,*y)?.source_at},_=>false})}
+
+/// 🫧️ Puts `alpha` of the way from the straight-alpha pixel below a group to the pixel with the group painted on it.
+fn fade(pixel: &mut [u8], below: &[u8], alpha: f32) {
+    let weight = |value: u8, coverage: u8| f32::from(value) * f32::from(coverage);
+    let total = f32::from(below[3]) + (f32::from(pixel[3]) - f32::from(below[3])) * alpha;
+    for channel in 0..3 {
+        let from = weight(below[channel], below[3]);
+        let value = from + (weight(pixel[channel], pixel[3]) - from) * alpha;
+        pixel[channel] = if total > 0.0 { (value / total).round().clamp(0.0, 255.0) as u8 } else { 0 };
+    }
+    pixel[3] = total.round().clamp(0.0, 255.0) as u8;
+}
+
+/// 🎨️ The straight fill and stroke colours a card path leaves on one pixel.
+fn card_colors(card: &super::cards::ExportCard, x: u32, y: u32) -> Option<([f32; 4], [f32; 4])> {
+    let CardShape::Path(path) = &card.paint.shape else { return None };
+    let [fill, stroke] = card.raster.sample(x, y);
+    let covered = |color: Option<[f32; 4]>, coverage: f32| color.map_or([0.0; 4], |[r, g, b, a]| [r, g, b, a * coverage]);
+    Some((covered(path.fill, fill), covered(path.stroke.as_ref().map(|stroke| stroke.color), stroke)))
+}
 
 //#region 🧩️Job
 impl LayoutExportJob {
@@ -20,9 +42,10 @@ impl LayoutExportJob {
         let snapshot=Arc::clone(&request.snapshot);let page=snapshot.pages.get(page_index).ok_or("layout-export-page-missing").map_err(Fault::from)?;
         if self.drawing.as_ref().is_some_and(DrawingCompositionState::has_active){
             let read=drawing_read.ok_or("layout-export-original-drawing-read-required").map_err(Fault::from)?;let grant=work.child_grant();let drawing=self.drawing.as_mut().unwrap();let demand=drawing.next_demand(&snapshot,read,grant.maximum_copy_bytes)?;let result=drawing.advance(&snapshot,read,&mut effect.nested(grant));let used=drawing.last_receipt();
-            let item=result.map(|turn|match turn{DrawingCompositionTurn::Progress|DrawingCompositionTurn::Done=>None,DrawingCompositionTurn::Path{index}=>Some(PdfItem::DrawingPath{index}),DrawingCompositionTurn::Glyph{label,glyph,paint,affine}=>Some(PdfItem::DrawingOutline{label,glyph,paint,affine}),DrawingCompositionTurn::Image{x,y,width,height,affine,proxy}=>{let[a,b,c,d,e,f]=affine;Some(PdfItem::Image{x:0.0,y:0.0,width:1.0,height:1.0,rotation:0.0,affine:Some([a*width,b*width,c*height,d*height,a*x+c*y+e,b*x+d*y+f]),link:None,placeholder:false,mark:String::new(),proxy:Some(proxy),raster:None})}});
+            let item=result.map(|turn|match turn{DrawingCompositionTurn::Progress|DrawingCompositionTurn::Done=>None,DrawingCompositionTurn::Path{index}=>Some(PdfItem::DrawingPath{index}),DrawingCompositionTurn::Glyph{label,glyph,paint,affine}=>Some(PdfItem::DrawingOutline{label,glyph,paint,affine}),DrawingCompositionTurn::Image{x,y,width,height,affine,proxy}=>{let[a,b,c,d,e,f]=affine;Some(PdfItem::Image{x:0.0,y:0.0,width:1.0,height:1.0,rotation:0.0,affine:Some([a*width,b*width,c*height,d*height,a*x+c*y+e,b*x+d*y+f]),link:None,placeholder:false,mark:String::new(),proxy:Some(proxy),raster:None,card:None})}});
             if !drawing.has_active(){self.drawing_source=None;}let debit=work.consume_child(semio_framework_value::RetainedCloneProgress{copied_items:used.source_items,copied_bytes:used.copied_bytes,retained_capacity_bytes:used.retained_capacity_bytes,released_bytes:used.released_bytes});match item{Ok(Some(item))=>self.push_plan_item(item,work).map_err(Fault::from)?,Ok(None)=>{},Err(error)=>{debit.map_err(Fault::from)?;return Err(error.into());}}debit.map_err(Fault::from)?;if used.source_items==0{work.require_child(demand).map_err(Fault::from)?;}return Ok(());
         }
+        if self.cards.is_busy(){if let Some(item)=self.cards.advance().map_err(Fault::from)?{self.push_plan_item(item,work).map_err(Fault::from)?;}return Ok(());}
         if !self.pdf_page_started{self.pdf_page_started=true;self.pdf_plan_items=0;self.pdf_background_cursor=0;return Ok(());}
         if self.pdf_background_cursor<2{let page_child=self.pdf_background_cursor==1;self.pdf_background_cursor+=1;let present=if page_child{page.background_drawing.is_some()}else{snapshot.background_drawing.is_some()};if present{let source=if page_child{DrawingSourceAddress::Page(page_index)}else{DrawingSourceAddress::Document};self.drawing.get_or_insert_with(DrawingCompositionState::new).begin(source,if page_child{DrawingPlacement::Canvas}else{DrawingPlacement::Content},LayoutBounds{x:0.0,y:0.0,width:page.width,height:page.height,rotation:0.0}).map_err(Fault::from)?;self.drawing_source=Some(source);}return Ok(());}
         match self.next_frame_plan(page_index).map_err(Fault::from)?{
@@ -32,10 +55,11 @@ impl LayoutExportJob {
                 match frame{
                     Frame::Text{..}=>self.text.get_or_insert_with(ExportTextState::new).begin_addressed_frame(&snapshot,address.page_index,address.parent_index.is_some(),address.frame_index).map_err(Fault::from)?,
                     Frame::Rect{fill,stroke,..}=>self.push_plan_item(PdfItem::Rect{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,rotation:bounds.rotation,fill:*fill,stroke:*stroke},work).map_err(Fault::from)?,
+                    Frame::Card{id,card_kind,content,link_id,..}=>self.cards.begin(semio_s_artifact_layout_layout_engine::scene::cards::DisplayCard::new(&snapshot,id,&bounds,card_kind,content,link_id.as_deref()), [f64::from(page.width), f64::from(page.height)], &snapshot, self.original_images),
                     Frame::Image{..}=>{
                         let link_index=address.link_index.ok_or("layout-export-image-link-missing").map_err(Fault::from)?;let link=snapshot.links.get(link_index).ok_or("layout-export-image-link-address").map_err(Fault::from)?;let proxy=link.proxy_data_url.as_deref().filter(|value|!value.is_empty());let placed=proxy.is_none()&&semio_s_artifact_layout_layout_engine::scene::link_references_document_drawing(&snapshot,link);
                         let mark=String::new();
-                        self.push_plan_item(PdfItem::Image{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,rotation:bounds.rotation,affine:None,link:Some(link_index),placeholder:link.state.as_deref()==Some("missing")||(proxy.is_none()&&!self.requires_original_image(link)),mark,proxy:None,raster:None},work).map_err(Fault::from)?;
+                        self.push_plan_item(PdfItem::Image{x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,rotation:bounds.rotation,affine:None,link:Some(link_index),placeholder:link.state.as_deref()==Some("missing")||(proxy.is_none()&&!self.requires_original_image(link)),mark,proxy:None,raster:None,card:None},work).map_err(Fault::from)?;
                         if placed{self.drawing.get_or_insert_with(DrawingCompositionState::new).begin(semio_s_artifact_layout_layout_engine::scene::drawing_planning::DrawingSourceAddress::Document,semio_s_artifact_layout_layout_engine::scene::drawing_planning::DrawingPlacement::Content,bounds).map_err(Fault::from)?;self.drawing_source=Some(DrawingSourceAddress::Document);}else if proxy.is_none()&&!link.artifact_kind.is_empty(){self.text.get_or_insert_with(ExportTextState::new).begin_link_label(&snapshot,link_index,&bounds).map_err(Fault::from)?;}
                     }
                 }
@@ -81,7 +105,7 @@ impl LayoutExportJob {
     }
 
     pub(super) fn pdf_offset_demand(&self)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{if self.pdf_offset_needed(){self.pdf_offsets.next_append_demand()}else{Ok(Default::default())}}
-    fn pdf_offset_needed(&self)->bool{matches!(self.pdf_section,PdfSection::Catalog|PdfSection::Pages|PdfSection::FontType0|PdfSection::FontCid|PdfSection::FontDescriptor|PdfSection::FontFileBegin|PdfSection::PageObject|PdfSection::ContentBegin|PdfSection::ContentLength|PdfSection::ImageBegin|PdfSection::ImageAlphaBegin|PdfSection::UnicodeBegin|PdfSection::UnicodeLength|PdfSection::EncodingCmap)}
+    fn pdf_offset_needed(&self)->bool{matches!(self.pdf_section,PdfSection::Catalog|PdfSection::FormBegin|PdfSection::FormLength|PdfSection::Pages|PdfSection::FontType0|PdfSection::FontCid|PdfSection::FontDescriptor|PdfSection::FontFileBegin|PdfSection::PageObject|PdfSection::ContentBegin|PdfSection::ContentLength|PdfSection::ImageBegin|PdfSection::ImageAlphaBegin|PdfSection::UnicodeBegin|PdfSection::UnicodeLength|PdfSection::EncodingCmap)}
     pub(super) fn prepare_pdf_offset_in(&mut self,context:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if !self.pdf_offset_needed(){return Ok(true)}
         let grant=context.retained_grant();
@@ -110,6 +134,55 @@ impl LayoutExportJob {
     }
 
 
+
+    fn pdf_form_object_id(&self, form: usize) -> Result<usize, String> {
+        Ok(10 + 3 * self.pdf_pages.len() + 2 * self.fidelity.as_ref().ok_or("layout-export-paint-plan-missing")?.image_count() + 2 * form)
+    }
+
+    /// 🫧️ Names the group form a plan item opens in the resources being written.
+    fn pdf_form_resource(&mut self, source: usize, work:&mut OutputWork) -> Result<(), String> {
+        let Some(PaintShape::Card { card }) = self.fidelity.as_ref().ok_or("layout-export-paint-plan-missing")?.shape(source) else { return Ok(()) };
+        let Some(form) = self.cards.get(*card)?.form else { return Ok(()) };
+        let id = self.pdf_form_object_id(form)?;
+        self.output.append_format(format_args!(" /Fm{form} {id} 0 R"),work)
+    }
+
+    /// 🌫️ The graphics state of one card path or group.
+    fn pdf_card_state(&mut self, source: usize, work:&mut OutputWork) -> Result<(), String> {
+        let Some(PaintShape::Card { card }) = self.fidelity.as_ref().ok_or("layout-export-paint-plan-missing")?.shape(source) else { return Ok(()) };
+        let alpha = |color: Option<[f32; 4]>| color.map_or(1.0, |color| color[3].clamp(0.0, 1.0));
+        let (fill, stroke) = match &self.cards.get(*card)?.paint.shape {
+            CardShape::Path(path) => (alpha(path.fill), alpha(path.stroke.as_ref().map(|stroke| stroke.color))),
+            CardShape::Open(group) => (*group, *group),
+            _ => return Ok(()),
+        };
+        self.output.append_format(format_args!(" /GS{source} << /Type /ExtGState /ca {fill:.6} /CA {stroke:.6} >>"),work)
+    }
+
+    /// 🛤️ Writes the next piece of one card path; `true` once it is complete.
+    fn pdf_path_piece(&mut self, card: usize, source: usize, page_height: f64, work:&mut OutputWork) -> Result<bool, String> {
+        match pdf_piece(&self.cards.get(card)?.paint,page_height,&format!("GS{source}"),self.pdf_primitive_cursor) {
+            Some(piece) => { self.output.append(piece.as_bytes(),work)?; self.pdf_primitive_cursor += 1; Ok(false) }
+            None => { self.pdf_primitive_cursor = 0; Ok(true) }
+        }
+    }
+
+    /// 🖼️ Writes the next piece of one image item inside its card clips; `true` once it is complete.
+    fn pdf_image_piece(&mut self, source: usize, page_height: f64, work:&mut OutputWork) -> Result<bool, String> {
+        let item=self.pdf_items.get(source).ok_or("layout-export-image-missing")?;
+        let PdfItem::Image{x,y,width,height,raster:Some(image),card,..}=item else{return Err("layout-export-image-unavailable".into());};
+        let resource=image.resource.ok_or("layout-export-image-resource-missing")?;
+        if let Some(card)=card{
+            if self.pdf_primitive_cursor==0{self.output.append(b"q\n",work)?;self.pdf_primitive_cursor=1;return Ok(false);}
+            if let Ok(piece)=pdf_clip_piece(&self.cards.get(*card)?.paint.clips,self.pdf_primitive_cursor-1,page_height){self.output.append(piece.as_bytes(),work)?;self.pdf_primitive_cursor+=1;return Ok(false);}
+        }
+        let affine=faithful_primitives::image_affine(item).ok_or("layout-export-image-transform-missing")?;
+        let m=projection::image_matrix(affine,[f64::from(*x),f64::from(*y),f64::from(*width),f64::from(*height)],page_height);
+        let card=card.is_some();
+        self.output.append_format(format_args!("q {} {} {} {} {} {} cm /Im{resource} Do Q\n",m[0],m[1],m[2],m[3],m[4],m[5]),work)?;
+        if card{self.output.append(b"Q\n",work)?;self.pdf_primitive_cursor=0;}
+        Ok(true)
+    }
 
     pub(super) fn encode_pdf_one(&mut self,work:&mut OutputWork) -> Result<(), String> {
         const FONT: &[u8] = semio_s_artifact_layout_layout_engine::scene::text_fonts::LAYOUT_SANS;
@@ -188,6 +261,7 @@ impl LayoutExportJob {
                         let id = 7 + 3 * page_count + 2 * resource;
                         self.output.append_format(format_args!(" /Im{resource} {id} 0 R"),work)?;
                     }
+                    self.pdf_form_resource(self.pdf_primitive_cursor,work)?;
                     self.pdf_primitive_cursor += 1;
                 } else { self.output.append(b" >> /ExtGState <<",work)?; self.pdf_primitive_cursor = page.first_item; self.pdf_section = PdfSection::PageGraphicsStates; }
             }
@@ -198,6 +272,7 @@ impl LayoutExportJob {
                         let fill = path.fill.map_or(1.0, |color| color[3].clamp(0.0, 1.0)); let stroke = path.stroke.map_or(1.0, |color| color[3].clamp(0.0, 1.0));
                         self.output.append_format(format_args!(" /GS{} << /Type /ExtGState /ca {fill:.6} /CA {stroke:.6} >>", self.pdf_primitive_cursor),work)?;
                     }
+                    self.pdf_card_state(self.pdf_primitive_cursor,work)?;
                     self.pdf_primitive_cursor += 1;
                 } else { let id = Self::pdf_page_object_id(self.pdf_cursor); self.output.append_format(format_args!(" >> >> /Contents {} 0 R >>\nendobj\n", id + 1),work)?; self.pdf_primitive_cursor = 0; self.pdf_section = PdfSection::ContentBegin; }
             }
@@ -215,13 +290,17 @@ impl LayoutExportJob {
                 let shape = self.fidelity.as_ref().ok_or("layout-export-paint-plan-missing")?.shape(source).ok_or("layout-export-paint-source-missing")?;
                 match shape {
                     PaintShape::Image { source, .. } => {
-                        let item=self.pdf_items.get(*source).ok_or("layout-export-image-missing")?;
-                        let PdfItem::Image{x,y,width,height,raster:Some(image),..}=item else{return Err("layout-export-image-unavailable".into());};
-                        let resource=image.resource.ok_or("layout-export-image-resource-missing")?;
-                        let affine=faithful_primitives::image_affine(item).ok_or("layout-export-image-transform-missing")?;
-                        let m=projection::image_matrix(affine,[f64::from(*x),f64::from(*y),f64::from(*width),f64::from(*height)],f64::from(page.height));
-                        self.output.append_format(format_args!("q {} {} {} {} {} {} cm /Im{resource} Do Q\n",m[0],m[1],m[2],m[3],m[4],m[5]),work)?;
-                        self.pdf_item_cursor+=1;
+                        let source=*source;
+                        if self.pdf_image_piece(source,f64::from(page.height),work)?{self.pdf_item_cursor+=1;}
+                    }
+                    PaintShape::Card { card } => {
+                        let card=*card;
+                        if let Some(form)=self.cards.get(card)?.form{
+                            let group=self.cards.form(form)?;let(open,end)=(group.open,group.end);
+                            self.cards.forms[form].source=source;
+                            self.output.append_format(format_args!("q /GS{source} gs /Fm{form} Do Q\n"),work)?;
+                            self.pdf_item_cursor+=end-open+1;
+                        }else if self.pdf_path_piece(card,source,f64::from(page.height),work)?{self.pdf_item_cursor+=1;}
                     }
                     PaintShape::Path(path) => {
                         if self.pdf_text_phase < 6 {
@@ -316,7 +395,58 @@ impl LayoutExportJob {
             }
             PdfSection::EncodingCmap => {
                 let id = 9 + 3 * page_count + 2 * self.fidelity.as_ref().ok_or("layout-export-paint-plan-missing")?.image_count();
-                self.pdf_object_format(id,format_args!("<< /Length {} >>\nstream\n{}\nendstream", unicode::PDF_ENCODING_CMAP.len(), unicode::PDF_ENCODING_CMAP),work)?; self.pdf_section = PdfSection::XrefBegin;
+                self.pdf_object_format(id,format_args!("<< /Length {} >>\nstream\n{}\nendstream", unicode::PDF_ENCODING_CMAP.len(), unicode::PDF_ENCODING_CMAP),work)?;
+                self.pdf_cursor = 0; self.pdf_section = if self.cards.forms.is_empty() { PdfSection::XrefBegin } else { PdfSection::FormBegin };
+            }
+            PdfSection::FormBegin => {
+                let group = self.cards.form(self.pdf_cursor)?; let [width, height] = group.page;
+                let id = self.pdf_form_object_id(self.pdf_cursor)?;
+                self.pdf_object_offset(id,work)?;
+                self.output.append_format(format_args!("{id} 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 {width} {height}] /Group << /S /Transparency /CS /DeviceRGB >> /Resources << /XObject <<"),work)?;
+                self.pdf_item_cursor = 1; self.pdf_section = PdfSection::FormXObjects;
+            }
+            PdfSection::FormXObjects | PdfSection::FormStates => {
+                let group = self.cards.form(self.pdf_cursor)?; let (source, length) = (group.source + self.pdf_item_cursor, group.end - group.open);
+                let states = self.pdf_section == PdfSection::FormStates;
+                if self.pdf_item_cursor < length {
+                    if states { self.pdf_card_state(source,work)?; } else {
+                        if let Some(PdfItem::Image { raster: Some(image), .. }) = self.pdf_items.get(source) {
+                            let resource = image.resource.ok_or("layout-export-image-resource-missing")?;
+                            self.output.append_format(format_args!(" /Im{resource} {} 0 R", 7 + 3 * page_count + 2 * resource),work)?;
+                        }
+                        self.pdf_form_resource(source,work)?;
+                    }
+                    self.pdf_item_cursor += 1;
+                } else if states {
+                    let id = self.pdf_form_object_id(self.pdf_cursor)?;
+                    self.output.append_format(format_args!(" >> >> /Length {} 0 R >>\nstream\n", id + 1),work)?;
+                    self.pdf_content_start = self.output.len; self.pdf_item_cursor = 1; self.pdf_primitive_cursor = 0; self.pdf_section = PdfSection::FormContent;
+                } else { self.output.append(b" >> /ExtGState <<",work)?; self.pdf_item_cursor = 1; self.pdf_section = PdfSection::FormStates; }
+            }
+            PdfSection::FormContent => {
+                let group = self.cards.form(self.pdf_cursor)?; let (source, length, height) = (group.source + self.pdf_item_cursor, group.end - group.open, group.page[1]);
+                if self.pdf_item_cursor >= length {
+                    self.pdf_xref_offset = self.output.len - self.pdf_content_start;
+                    self.output.append(b"\nendstream\nendobj\n",work)?; self.pdf_section = PdfSection::FormLength; return Ok(());
+                }
+                match self.fidelity.as_ref().ok_or("layout-export-paint-plan-missing")?.shape(source) {
+                    Some(PaintShape::Card { card }) => {
+                        let card = *card;
+                        if let Some(form) = self.cards.get(card)?.form {
+                            let nested = self.cards.form(form)?; let skip = nested.end - nested.open + 1;
+                            self.cards.forms[form].source = source;
+                            self.output.append_format(format_args!("q /GS{source} gs /Fm{form} Do Q\n"),work)?;
+                            self.pdf_item_cursor += skip;
+                        } else if self.pdf_path_piece(card,source,height,work)? { self.pdf_item_cursor += 1; }
+                    }
+                    Some(PaintShape::Image { source, .. }) => { let item = *source; if self.pdf_image_piece(item,height,work)? { self.pdf_item_cursor += 1; } }
+                    _ => return Err("layout-export-card-group".into()),
+                }
+            }
+            PdfSection::FormLength => {
+                let id = self.pdf_form_object_id(self.pdf_cursor)? + 1;
+                let length = self.pdf_xref_offset; self.pdf_object_format(id,format_args!("{length}"),work)?;
+                self.pdf_cursor += 1; self.pdf_section = if self.pdf_cursor < self.cards.forms.len() { PdfSection::FormBegin } else { PdfSection::XrefBegin };
             }
             PdfSection::XrefBegin => {
                 self.pdf_xref_offset = self.output.len;
@@ -392,10 +522,31 @@ impl LayoutExportJob {
                 PngRowSection::Fill => {
                     let fidelity = self.fidelity.as_mut().ok_or("layout-export-paint-plan-missing")?;
                     let Some(shape) = fidelity.shape(self.png_shape_cursor) else { self.png_row_section = PngRowSection::Header; return Ok(()); };
+                    if let PaintShape::Card { card } = shape {
+                        match self.cards.get(*card)?.paint.shape {
+                            CardShape::Open(_) => {
+                                work.copy(self.png_row.len(), 1)?; self.cards.below.push(self.png_row.clone());
+                                self.png_shape_cursor += 1; self.png_fill_x = 0; return Ok(());
+                            }
+                            CardShape::Close => {
+                                let group = self.cards.alpha_of_close(*card)?;
+                                if self.png_fill_x < width {
+                                    let index = self.png_fill_x as usize * 4 + 1;
+                                    work.copy(8, 1)?;
+                                    fade(&mut self.png_row[index..index + 4], &self.cards.below.last().ok_or("layout-export-card-group")?[index..index + 4], group);
+                                    self.png_fill_x += 1;
+                                } else { self.cards.below.pop(); self.png_shape_cursor += 1; self.png_fill_x = 0; }
+                                return Ok(());
+                            }
+                            _ => {}
+                        }
+                    }
                     let (bounds, image) = match shape {
                         PaintShape::Path(path) => (path.world_bounds().unwrap_or([0.0;4]),None),
                         PaintShape::Image { source, .. } => (faithful_primitives::image_bounds(&self.pdf_items[*source]).ok_or("layout-export-image-missing")?, Some(*source)),
+                        PaintShape::Card { card } => (bounds(&self.cards.get(*card)?.paint), None),
                     };
+                    let card = match shape { PaintShape::Card { card } => Some(self.cards.get(*card)?), _ => None };
                     let left = bounds[0].floor().max(0.0).min(f64::from(width)) as u32;
                     let right = bounds[2].ceil().max(0.0).min(f64::from(width)) as u32;
                     let x = self.png_fill_x.max(left);
@@ -412,9 +563,14 @@ impl LayoutExportJob {
                                     work.copy(4 * 4 * 16, depth)?;
                                 }
                             }
-                            Some((faithful_primitives::image_sample(&self.pdf_items[source], x, y), [0.0; 4]))
+                            let mut color = faithful_primitives::image_sample(&self.pdf_items[source], x, y);
+                            if let Some(PdfItem::Image { card: Some(card), .. }) = self.pdf_items.get(source) { color[3] *= self.cards.get(*card)?.raster.clip_coverage(x, y); }
+                            Some((color, [0.0; 4]))
                         }
-                        None => fidelity.sample_path_one(self.png_shape_cursor, x, y),
+                        None => match card {
+                            Some(card) => { work.copy(4 * 4 * 16, 1)?; card_colors(card, x, y) }
+                            None => fidelity.sample_path_one(self.png_shape_cursor, x, y),
+                        },
                     };
                     if let Some((fill, stroke)) = colors {
                         let index = x as usize * 4 + 1;

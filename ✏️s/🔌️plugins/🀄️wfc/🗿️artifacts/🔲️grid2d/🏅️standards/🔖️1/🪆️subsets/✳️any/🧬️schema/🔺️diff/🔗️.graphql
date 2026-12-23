@@ -102,6 +102,38 @@ type Grid2dPinnedDelta {
   modified: [Grid2dPinnedModification!]!
 }
 
+type Grid2dRestrictedPatch {
+  tileIds: [String!]
+}
+
+type Grid2dRestrictedRemoval {
+  id: String!
+  index: Int!
+}
+
+type Grid2dRestrictedInsertion {
+  index: Int!
+  row: WfcRestrictedCell2d!
+}
+
+type Grid2dRestrictedRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+
+type Grid2dRestrictedModification {
+  id: String!
+  patch: Grid2dRestrictedPatch!
+}
+
+type Grid2dRestrictedDelta {
+  removed: [Grid2dRestrictedRemoval!]!
+  inserted: [Grid2dRestrictedInsertion!]!
+  moved: [Grid2dRestrictedRelocation!]!
+  modified: [Grid2dRestrictedModification!]!
+}
+
 type Grid2dMaskedPatch {
   _empty: Boolean
 }
@@ -148,4 +180,5 @@ type Grid2dDiff {
   rules: Grid2dRulesDelta! @state(class: ARTIFACT)
   pinned: Grid2dPinnedDelta! @state(class: ARTIFACT)
   masked: Grid2dMaskedDelta! @state(class: ARTIFACT)
+  restricted: Grid2dRestrictedDelta! @state(class: ARTIFACT)
 }

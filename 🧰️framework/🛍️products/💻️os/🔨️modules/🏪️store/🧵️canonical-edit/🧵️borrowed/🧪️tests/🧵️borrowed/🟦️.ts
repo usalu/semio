@@ -12,7 +12,7 @@ test("canonical paged map fixture preserves accepted JSON bytes and exact lifeti
   const contract = read("🧬️schema/🔣️.json");
   const validate = new Ajv({ strict: true }).addSchema(contract).compile({ ...schema, $ref: "#/$defs/CanonicalBorrowedMapEdit" });
   expect(validate(fixture.edit)).toBe(true);
-  const { sequenceNumber: _, ...revision } = fixture.edit;
+  const { sequenceNumber: _, inverse: _inverse, ...revision } = fixture.edit;
   expect(JSON.stringify(revision)).toBe(fixture.expectedJson);
   const integer = (value: number) => { const bytes = Buffer.alloc(8); bytes.writeBigUInt64BE(BigInt(value)); return bytes; };
   const hash = createHash("sha256").update("semio.artifact.cursor.v2");

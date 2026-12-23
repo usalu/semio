@@ -19,7 +19,6 @@
 
     #[semio_framework_async_macros::async_test]
     async fn build_definition_binds_every_declared_shortcut_and_keeps_explicit_bindings() {
-        use semio_framework::CommandDefinition;
         let definition = minimal_app("declared-shortcut-app")
             .await
             .mutation("addLayer", LocalizedLabel::data("Add Layer"))
@@ -202,9 +201,9 @@
         let plain = minimal_app("tool-without-run-app").await.tool(ToolDefinition::new("fill", LocalizedLabel::data("Fill"), IconName::PaintBucket).await).await.mode_tools("edit", vec![ToolRef::new("fill").await]).await.build_definition();
         assert!(!declared_actions(&plain).any(|action| TOOL_RUN_ACTION_IDS.contains(&action.id.as_str())));
         let interactive = minimal_app("tool-run-app").await.tool(ToolDefinition { run: Some(run), ..ToolDefinition::new("fill", LocalizedLabel::data("Fill"), IconName::PaintBucket).await }).await.mode_tools("edit", vec![ToolRef::new("fill").await]).await.build_definition();
-        let window_actions: Vec<&str> = interactive.window_kinds.first().actions.iter().map(|action| action.id.as_str()).collect();
+        let declared: Vec<&str> = declared_actions(&interactive).map(|action| action.id.as_str()).collect();
         for id in TOOL_RUN_ACTION_IDS {
-            assert!(window_actions.contains(&id), "{id} injected");
+            assert!(declared.contains(&id), "{id} injected");
         }
         let bound = |keys: &str| interactive.keybindings.iter().find(|binding| binding.keys == keys).map(|binding| binding.action.action.clone());
         assert_eq!(bound("mod+enter").as_deref(), Some("toolRunStart"));

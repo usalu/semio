@@ -24,7 +24,7 @@ fn optional_field_rows_keep_their_pre_migration_bytes() {
 async fn forest_example_uses_per_object_brep_meshes() {
     let scene = forest_working_scene();
     let view = forest_view();
-    let json = edit::world_instances_json(&scene.building_objects, &view);
+    let json = edit::world_instances_json(&scene.building_objects, scene.building_geometry.as_ref(), &view);
     assert!(json.contains("object-hexagonal-cut-concrete-forest-left-bim-10"));
     let meshes: Vec<serde_json::Value> = serde_json::from_str(&edit::world_meshes_json(&scene.building_objects, scene.building_geometry.as_ref())).expect("meshes json");
     assert!(scene.building_objects.len() > 5);
@@ -83,7 +83,7 @@ async fn url_backed_objects_share_one_mesh_reference_beside_inline_solids() {
     assert_eq!(url_entries.len(), 1, "one shared reference per asset url");
     assert_eq!(url_entries[0]["id"].as_str(), Some("mesh:column"));
     assert_eq!(meshes.len(), 1 + objects.iter().filter(|object| object.visible).count() - 2, "url-backed objects add no inline tessellation");
-    let instances: Vec<serde_json::Value> = serde_json::from_str(&edit::world_instances_json(&objects, &forest_view())).expect("instances json");
+    let instances: Vec<serde_json::Value> = serde_json::from_str(&edit::world_instances_json(&objects, scene.building_geometry.as_ref(), &forest_view())).expect("instances json");
     assert_eq!(instances[0]["meshId"].as_str(), Some("mesh:column"));
     assert_eq!(instances[2]["meshId"].as_str(), Some(objects[2].id.as_str()));
 }
@@ -96,7 +96,7 @@ async fn world_instances_carry_their_typology_colour_not_a_selection_premix() {
     use semio_s_artifact_cad_cad_typology::resolve_typology_style;
     let scene = forest_working_scene();
     let objects = &scene.building_objects;
-    let instances: Vec<serde_json::Value> = serde_json::from_str(&edit::world_instances_json(objects, &forest_view())).expect("instances json");
+    let instances: Vec<serde_json::Value> = serde_json::from_str(&edit::world_instances_json(objects, scene.building_geometry.as_ref(), &forest_view())).expect("instances json");
     let visible: Vec<&semio_s_artifact_cad_cad_model::geometry::CadObject> = objects.iter().filter(|object| object.visible).collect();
     assert_eq!(instances.len(), visible.len());
     for (object, instance) in visible.iter().zip(&instances) {
@@ -104,7 +104,7 @@ async fn world_instances_carry_their_typology_colour_not_a_selection_premix() {
     }
     assert!(!instances.iter().any(|instance| instance["color"].as_str() == Some("#3b82f6")), "no selection premix survives on the colour lane");
     let selected = view(forest_play_scene(), CadPlayRuntime::default());
-    let with_selection: Vec<serde_json::Value> = serde_json::from_str(&edit::world_instances_json(objects, &selected)).expect("instances json");
+    let with_selection: Vec<serde_json::Value> = serde_json::from_str(&edit::world_instances_json(objects, scene.building_geometry.as_ref(), &selected)).expect("instances json");
     assert_eq!(with_selection[0]["color"], instances[0]["color"], "selection never rewrites the colour lane");
 }
 

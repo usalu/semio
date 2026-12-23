@@ -1,0 +1,529 @@
+[
+ {
+  "name": "inside square",
+  "segments": [
+   {
+    "kind": "move",
+    "to": [
+     0,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     100,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     100,
+     100
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     0,
+     100
+    ]
+   },
+   {
+    "kind": "close"
+   }
+  ],
+  "stroke": {
+   "color": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "width": 10,
+   "cap": "butt",
+   "join": "miter",
+   "align": "inside"
+  },
+  "area": 3600,
+  "painted": [
+   [
+    5,
+    50
+   ],
+   [
+    95,
+    95
+   ]
+  ],
+  "clear": [
+   [
+    -3,
+    50
+   ],
+   [
+    50,
+    50
+   ],
+   [
+    15,
+    50
+   ]
+  ],
+  "fillRule": "nonzero"
+ },
+ {
+  "name": "outside square",
+  "segments": [
+   {
+    "kind": "move",
+    "to": [
+     0,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     100,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     100,
+     100
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     0,
+     100
+    ]
+   },
+   {
+    "kind": "close"
+   }
+  ],
+  "stroke": {
+   "color": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "width": 10,
+   "cap": "butt",
+   "join": "miter",
+   "align": "outside"
+  },
+  "area": 4400,
+  "painted": [
+   [
+    -5,
+    50
+   ],
+   [
+    105,
+    105
+   ]
+  ],
+  "clear": [
+   [
+    5,
+    50
+   ],
+   [
+    50,
+    50
+   ],
+   [
+    -13,
+    50
+   ]
+  ],
+  "fillRule": "nonzero"
+ },
+ {
+  "name": "open line stays centred",
+  "segments": [
+   {
+    "kind": "move",
+    "to": [
+     0,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     100,
+     0
+    ]
+   }
+  ],
+  "stroke": {
+   "color": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "width": 10,
+   "cap": "butt",
+   "join": "miter",
+   "align": "inside"
+  },
+  "area": 1000,
+  "painted": [
+   [
+    50,
+    4
+   ],
+   [
+    50,
+    -4
+   ]
+  ],
+  "clear": [
+   [
+    50,
+    8
+   ],
+   [
+    104,
+    0
+   ]
+  ],
+  "fillRule": "nonzero"
+ },
+ {
+  "name": "end triangle",
+  "segments": [
+   {
+    "kind": "move",
+    "to": [
+     0,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     100,
+     0
+    ]
+   }
+  ],
+  "stroke": {
+   "color": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "width": 10,
+   "cap": "butt",
+   "join": "miter",
+   "endArrow": "triangle"
+  },
+  "area": 1600,
+  "painted": [
+   [
+    118,
+    0
+   ],
+   [
+    81,
+    18
+   ]
+  ],
+  "clear": [
+   [
+    122,
+    0
+   ],
+   [
+    -3,
+    0
+   ]
+  ],
+  "fillRule": "nonzero"
+ },
+ {
+  "name": "start bar",
+  "segments": [
+   {
+    "kind": "move",
+    "to": [
+     0,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     100,
+     0
+    ]
+   }
+  ],
+  "stroke": {
+   "color": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "width": 10,
+   "cap": "butt",
+   "join": "miter",
+   "startArrow": "bar"
+  },
+  "area": 1350,
+  "painted": [
+   [
+    -4,
+    18
+   ],
+   [
+    4,
+    -18
+   ]
+  ],
+  "clear": [
+   [
+    -8,
+    0
+   ],
+   [
+    10,
+    12
+   ]
+  ],
+  "fillRule": "nonzero"
+ },
+ {
+  "name": "start square",
+  "segments": [
+   {
+    "kind": "move",
+    "to": [
+     0,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     100,
+     0
+    ]
+   }
+  ],
+  "stroke": {
+   "color": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "width": 10,
+   "cap": "butt",
+   "join": "miter",
+   "startArrow": "square"
+  },
+  "area": 1750,
+  "painted": [
+   [
+    -13,
+    13
+   ]
+  ],
+  "clear": [
+   [
+    -17,
+    0
+   ],
+   [
+    18,
+    9
+   ]
+  ],
+  "fillRule": "nonzero"
+ },
+ {
+  "name": "end arrow",
+  "segments": [
+   {
+    "kind": "move",
+    "to": [
+     0,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     100,
+     0
+    ]
+   }
+  ],
+  "stroke": {
+   "color": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "width": 10,
+   "cap": "butt",
+   "join": "miter",
+   "endArrow": "arrow"
+  },
+  "painted": [
+   [
+    113,
+    0
+   ],
+   [
+    78,
+    15
+   ],
+   [
+    82,
+    11
+   ]
+  ],
+  "clear": [
+   [
+    78,
+    7
+   ],
+   [
+    117,
+    0
+   ]
+  ],
+  "fillRule": "nonzero"
+ },
+ {
+  "name": "end circle",
+  "segments": [
+   {
+    "kind": "move",
+    "to": [
+     0,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     100,
+     0
+    ]
+   }
+  ],
+  "stroke": {
+   "color": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "width": 10,
+   "cap": "butt",
+   "join": "miter",
+   "endArrow": "circle"
+  },
+  "painted": [
+   [
+    113,
+    0
+   ],
+   [
+    100,
+    13
+   ]
+  ],
+  "clear": [
+   [
+    117,
+    0
+   ],
+   [
+    100,
+    17
+   ]
+  ],
+  "fillRule": "nonzero"
+ },
+ {
+  "name": "closed contour carries no arrowheads",
+  "segments": [
+   {
+    "kind": "move",
+    "to": [
+     0,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     100,
+     0
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     100,
+     100
+    ]
+   },
+   {
+    "kind": "line",
+    "to": [
+     0,
+     100
+    ]
+   },
+   {
+    "kind": "close"
+   }
+  ],
+  "stroke": {
+   "color": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "width": 10,
+   "cap": "butt",
+   "join": "miter",
+   "startArrow": "circle",
+   "endArrow": "circle"
+  },
+  "area": 4000,
+  "painted": [
+   [
+    0,
+    0
+   ]
+  ],
+  "clear": [
+   [
+    -10,
+    -10
+   ]
+  ],
+  "fillRule": "nonzero"
+ }
+]

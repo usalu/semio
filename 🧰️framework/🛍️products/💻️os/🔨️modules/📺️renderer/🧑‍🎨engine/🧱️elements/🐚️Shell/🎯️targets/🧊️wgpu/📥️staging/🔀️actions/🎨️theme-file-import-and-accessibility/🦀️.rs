@@ -30,13 +30,11 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// ⬆️ The parked theme-import picker, opened inside the gesture that asked for it — the same
     /// user-activation rule `drain_gesture_bound_work` already honours for `pending_file_opens`.
     #[cfg(target_arch = "wasm32")]
-    pub async fn run_theme_import_request(&mut self) {
-        let opened = request_file_open(SHELL_THEME_IMPORT_ACCEPT, Some("text"), false, None).await;
-        let Some(file) = opened.into_iter().next() else { return };
-        let action = ActionDescriptor { controller_id: "framework".into(), action: "applyImportedTheme".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "value": file.contents }) };
-        if let Err(error) = self.dispatch_action(action).await {
-            debug_log(&format!("[TRACE] wgpu-shell theme import failed: {error}"));
-        }
+    pub fn submit_theme_import_request(&mut self) {
+        self.settle.submit_shell_io_future(async move {
+            let opened = request_file_open(SHELL_THEME_IMPORT_ACCEPT, Some("text"), false, None).await;
+            ShellIoCompletion::Actions(opened.into_iter().take(1).map(|file| ActionDescriptor { controller_id: "framework".into(), action: "applyImportedTheme".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "value": file.contents }) }).collect())
+        });
     }
 }
 
@@ -72,12 +70,10 @@ impl<'ctx> ActionsCtx<'ctx> {
 
     /// 🖼️ The parked icon-import picker, opened inside the gesture that asked for it.
     #[cfg(target_arch = "wasm32")]
-    pub async fn run_icon_import_request(&mut self, import: ActionDescriptor) {
-        let opened = request_file_open(semio_ui_declaration::ui::UiIconSelectNode::IMPORT_ACCEPT, Some("dataUrl"), false, None).await;
-        let Some(answer) = icon_import_answer(&import, opened) else { return };
-        if let Err(error) = self.dispatch_action(answer).await {
-            debug_log(&format!("[TRACE] wgpu-shell icon import failed: {error}"));
-        }
+    pub fn submit_icon_import_request(&mut self, import: ActionDescriptor) {
+        self.settle.submit_shell_io_future(async move {
+            ShellIoCompletion::Actions(icon_import_answer(&import, request_file_open(semio_ui_declaration::ui::UiIconSelectNode::IMPORT_ACCEPT, Some("dataUrl"), false, None).await).into_iter().collect())
+        });
     }
 }
 //#endregion 🖼️IconImport
@@ -120,11 +116,8 @@ impl<'ctx> ActionsCtx<'ctx> {
 
     /// 📎️ The parked input-file picker, opened inside the gesture that asked for it.
     #[cfg(target_arch = "wasm32")]
-    pub async fn run_input_file_request(&mut self, pick: ActionDescriptor) {
-        let Some(answer) = input_file_answer(&pick, pick_input_file_names(&input_file_accept(&pick)).await) else { return };
-        if let Err(error) = self.dispatch_action(answer).await {
-            debug_log(&format!("[TRACE] wgpu-shell input file pick failed: {error}"));
-        }
+    pub fn submit_input_file_request(&mut self, pick: ActionDescriptor) {
+        self.settle.submit_shell_io_future(async move { ShellIoCompletion::Actions(input_file_answer(&pick, pick_input_file_names(&input_file_accept(&pick)).await).into_iter().collect()) });
     }
 }
 //#endregion 📎️InputFilePick

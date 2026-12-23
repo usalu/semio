@@ -41,6 +41,10 @@ export type ImportChunk = { readonly payload: string; readonly chunk: number; re
  *
  * Twin of Rust `kernel::import_payload_chunks`; both drive `🧫️fixtures/📤️file-open-import/🔣️.json`. */
 export function importPayloadChunks(payload: string): readonly ImportChunk[] {
+  if (payload.length > IMPORT_CHUNK_BYTES && !/[^\x00-\x7f]/.test(payload)) {
+    const chunkCount = Math.ceil(payload.length / IMPORT_CHUNK_BYTES);
+    return Array.from({ length: chunkCount }, (_, chunk) => ({ payload: payload.slice(chunk * IMPORT_CHUNK_BYTES, (chunk + 1) * IMPORT_CHUNK_BYTES), chunk, chunkCount }));
+  }
   const pages: string[] = [];
   let page = "";
   let pageBytes = 0;

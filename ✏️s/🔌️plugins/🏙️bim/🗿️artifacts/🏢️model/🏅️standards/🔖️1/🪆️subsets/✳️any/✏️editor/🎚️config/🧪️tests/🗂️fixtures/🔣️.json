@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "tool": "wall", "option": "type", "value": "wt-240", "entries": [["wall.type", "wt-240"]] },
+    { "tool": "slab", "option": "type", "value": "st-200", "entries": [["slab.type", "st-200"], ["wall.type", "wt-240"]] },
+    { "tool": "wall", "option": "location", "value": "exterior", "entries": [["slab.type", "st-200"], ["wall.location", "exterior"], ["wall.type", "wt-240"]] },
+    { "tool": "wall", "option": "type", "value": "wt-175", "entries": [["slab.type", "st-200"], ["wall.location", "exterior"], ["wall.type", "wt-175"]] },
+    { "tool": "slab", "option": "type", "value": "", "entries": [["wall.location", "exterior"], ["wall.type", "wt-175"]] }
+  ]
+}

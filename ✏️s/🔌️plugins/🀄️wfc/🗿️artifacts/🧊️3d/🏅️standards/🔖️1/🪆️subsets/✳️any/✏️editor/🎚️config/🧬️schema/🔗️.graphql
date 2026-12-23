@@ -11,4 +11,6 @@ type Wfc3dConfig {
   orbitYaw: Float! @state(class: CONFIG)
   orbitPitch: Float! @state(class: CONFIG)
   orbitDistance: Float! @state(class: CONFIG)
+  viewMode: String! @state(class: CONFIG)
+  neighbourDepth: Int! @state(class: CONFIG)
 }

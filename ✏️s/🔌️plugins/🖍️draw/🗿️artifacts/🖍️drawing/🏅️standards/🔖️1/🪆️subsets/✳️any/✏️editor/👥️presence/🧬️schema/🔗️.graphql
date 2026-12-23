@@ -1,4 +1,7 @@
 type DrawingPresence {
   engagementInput: String! @state(class: PRESENCE)
   camera: Viewport2d! @state(class: PRESENCE)
+  outline: [Float!]! @state(class: PRESENCE)
+  breaks: [Float!]! @state(class: PRESENCE)
+  transform: [Float!]! @state(class: PRESENCE)
 }

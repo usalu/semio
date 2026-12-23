@@ -1,7 +1,7 @@
 //! 🧭️ Protocol and determinism: the preview and checkpoint limits, the fault, stage, preview and commit types, the sampler, search pulse and job config and the job random number generator. See [`super`].
 
 //#region 🧭️Protocol
-use super::{NodeId, ObserveHeuristic, RestartSchedule, ValueSampler};
+use super::{NodeId, ObserveHeuristic, PatternId, RestartSchedule, ValueSampler};
 
 pub(super) const PREVIEW_ITEM_LIMIT: usize = 256;
 
@@ -11,11 +11,13 @@ pub(super) const PREVIEW_TIME_INTERVAL_MS: u64 = 16;
 
 pub(super) const CHECKPOINT_INTERVAL: u64 = 64;
 
-pub(super) const CHECKPOINT_MAGIC: &[u8; 8] = b"SWFCJ004";
+pub(super) const CHECKPOINT_MAGIC: &[u8; 8] = b"SWFCJ005";
 
 pub const MAX_CHECKPOINT_BYTES: usize = 1 << 20;
 
 const CHECKPOINT_HEADER_IDENTITY_U64_FIELDS: usize = 8;
+
+const CHECKPOINT_HEADER_INPUT_U64_FIELDS: usize = 2;
 
 const CHECKPOINT_HEADER_RNG_U64_FIELDS: usize = 4;
 
@@ -23,7 +25,7 @@ const CHECKPOINT_HEADER_PROGRESS_U64_FIELDS: usize = 5;
 
 const CHECKPOINT_HEADER_COUNT_U64_FIELDS: usize = 6;
 
-pub(super) const CHECKPOINT_HEADER_U64_FIELDS: usize = CHECKPOINT_HEADER_IDENTITY_U64_FIELDS + CHECKPOINT_HEADER_RNG_U64_FIELDS + CHECKPOINT_HEADER_PROGRESS_U64_FIELDS + CHECKPOINT_HEADER_COUNT_U64_FIELDS;
+pub(super) const CHECKPOINT_HEADER_U64_FIELDS: usize = CHECKPOINT_HEADER_IDENTITY_U64_FIELDS + CHECKPOINT_HEADER_INPUT_U64_FIELDS + CHECKPOINT_HEADER_RNG_U64_FIELDS + CHECKPOINT_HEADER_PROGRESS_U64_FIELDS + CHECKPOINT_HEADER_COUNT_U64_FIELDS;
 
 pub(super) const CHECKPOINT_FIXED_HEADER_BYTES: usize = CHECKPOINT_MAGIC.len() + CHECKPOINT_HEADER_U64_FIELDS * size_of::<u64>();
 
@@ -35,15 +37,86 @@ pub(super) const CHECKPOINT_OBSERVED_ENTRY_BYTES: usize = 2 * size_of::<u32>();
 
 pub(super) const CHECKPOINT_SCOPE_ENTRY_BYTES: usize = size_of::<u32>();
 
-pub(super) const MAX_COMMIT_BYTES: usize = 1 << 20;
+pub(super) const MAX_COMMIT_BYTES: usize = COMMIT_FIXED_MAX_BYTES + MAX_COMMIT_ITEMS * COMMIT_ITEM_MAX_BYTES;
 
 pub(super) const COMMIT_FIXED_MAX_BYTES: usize = 160;
 
 pub(super) const COMMIT_ITEM_MAX_BYTES: usize = 11;
 
-pub(super) const MAX_COMMIT_ITEMS: usize = (MAX_COMMIT_BYTES - COMMIT_FIXED_MAX_BYTES) / COMMIT_ITEM_MAX_BYTES;
+pub(super) const MAX_COMMIT_ITEMS: usize = 262_144;
 
-/// 💥️ A bounded materialization or restore refusal; it publishes as an empty-detail fault.
+pub(super) const WFC_COMMIT_TOO_LARGE: &str = "wfc-commit-too-large";
+
+pub(super) const WFC_MEMORY_EXHAUSTED: &str = "wfc-memory-exhausted";
+
+pub(super) const WFC_JOB_SUPERSEDED: &str = "wfc-job-superseded";
+
+pub(super) const WFC_INTERNAL_ERROR: &str = "wfc-internal-error";
+
+pub(super) const WFC_CHECKPOINT_STATE_ABSENT: &str = "wfc-checkpoint-state-absent";
+
+/// 🪫️ The named refusal behind a headless runner message: the lifetime ran out, the work budget ran out, or the runner never admitted the job.
+pub fn headless_refusal(message: &str) -> &'static str {
+    if message.contains("deadline") {
+        "wfc-solve-deadline-exceeded"
+    } else if message.contains("exhausted") || message.contains("exceeded") {
+        "wfc-solve-budget-exhausted"
+    } else {
+        "wfc-solve-host-refused"
+    }
+}
+
+pub(super) const INPUT_DIGEST_SEED: u64 = 0xcbf2_9ce4_8422_2325;
+
+/// 🧮️ Folds one input word into a checkpoint input digest, mixing every bit.
+pub(super) fn fold_input_digest(digest: u64, word: u64) -> u64 {
+    let mut z = (digest ^ word).wrapping_add(0x9e37_79b9_7f4a_7c15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
+
+/// 🧱️ One word of the unrestricted domain over `patterns` patterns.
+pub(super) fn full_domain_word(patterns: usize, word: usize) -> u64 {
+    let remaining = patterns.saturating_sub(word * 64);
+    if remaining >= 64 { u64::MAX } else { (1u64 << remaining) - 1 }
+}
+
+/// 📌️ Digest of the pin set: order and repetition do not count, pins outside the topology are ignored.
+pub(super) fn pins_digest(node_count: usize, pins: &[(NodeId, PatternId)]) -> u64 {
+    let mut keys: Vec<u64> = pins.iter().filter(|(node, _)| node.index() < node_count).map(|(node, pattern)| u64::from(node.get()) << 32 | u64::from(pattern.get())).collect();
+    keys.sort_unstable();
+    keys.dedup();
+    keys.into_iter().fold(INPUT_DIGEST_SEED, fold_input_digest)
+}
+
+/// 🚪️ Why a restore refused a checkpoint that does not belong to its job.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WfcRestoreRefusal {
+    Input,
+    Pins,
+    Restrictions,
+    Scope,
+}
+
+impl WfcRestoreRefusal {
+    /// 🚪️ The stable fault detail published for this refusal.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Input => "wfc-checkpoint-input-mismatch",
+            Self::Pins => "wfc-checkpoint-pins-mismatch",
+            Self::Restrictions => "wfc-checkpoint-restrictions-mismatch",
+            Self::Scope => "wfc-checkpoint-scope-mismatch",
+        }
+    }
+
+    /// 🚪️ The refusal a published fault detail names, `None` for any other fault.
+    pub fn from_code(detail: &[u8]) -> Option<Self> {
+        [Self::Input, Self::Pins, Self::Restrictions, Self::Scope].into_iter().find(|refusal| refusal.code().as_bytes() == detail)
+    }
+}
+
+/// 💥️ A bounded materialization or restore refusal; the job names it with a refusal code before it publishes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WfcFault;
 
@@ -90,7 +163,6 @@ pub struct WfcPreview {
     pub candidates: Vec<u32>,
     pub tested_tile: Option<u32>,
     pub propagation_wave: Vec<u32>,
-    pub changed_domains: Vec<(u32, Vec<u32>)>,
     pub contradiction: Option<u32>,
     pub backtrack_path: Vec<u32>,
     pub incomplete_grid: Vec<Option<u32>>,

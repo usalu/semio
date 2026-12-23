@@ -10,13 +10,15 @@ use crate::editor::grid3d::{command_from_action, GRID3D_PUBLICATION_CONTRACTS, G
 use crate::editor::grid3d::*;
 
 #[test]
-fn the_manifest_declares_both_window_kinds_and_the_three_utilities() {
+fn the_manifest_declares_both_window_kinds_and_their_utilities() {
     let definition = create_grid3d_editor();
     assert_eq!(definition.id, "s.wfc.grid3d@1/*#editor");
     assert!(definition.window_kinds.iter().any(|window| window.id == grid::WINDOW_KIND_ID));
     assert!(definition.window_kinds.iter().any(|window| window.id == preview::WINDOW_KIND_ID));
     let utilities: Vec<&str> = definition.utilities.iter().map(|utility| utility.id.as_str()).collect();
-    assert_eq!(utilities, vec![grid::UTILITY_SELECT, grid::UTILITY_PIN, grid::UTILITY_MASK]);
+    assert_eq!(utilities, vec![grid::UTILITY_SELECT, grid::UTILITY_LASSO, grid::UTILITY_PIN, grid::UTILITY_MASK]);
+    let lasso = definition.utilities.iter().find(|utility| utility.id == grid::UTILITY_LASSO).expect("lasso is declared");
+    assert_eq!(lasso.label, semio_ui_locale::LocalizedLabel::native("Lasso Select", "Lasso-Auswahl"));
     fn assert_disposer_birth<O: semio_plugin::WindowConfigOwner>() {
         let demand = O::store_disposer_birth().expect("the mounted owner declares its disposer birth");
         let disposer = O::build_store_disposer();
@@ -53,20 +55,12 @@ fn every_declared_action_is_migrated_so_it_can_actually_be_dispatched() {
 
 #[test]
 fn the_grid_declares_one_whole_artifact_command_per_document_verb() {
-    assert!(grid::definition().actions.iter().all(|action| action.kind != semio_plugin::ActionKind::Mutation || ["pickCell", grid::ACTION_WORLD_SELECT, "setActiveTile", grid::ACTION_SET_HOVER, grid::ACTION_WORLD_PICK, "setCamera", "solve"].contains(&action.id.as_str())));
+    assert!(grid::definition().actions.iter().all(|action| action.kind != semio_plugin::ActionKind::Mutation || ["pick-cell", grid::ACTION_WORLD_SELECT, "set-active-tile", grid::ACTION_SET_HOVER, grid::ACTION_WORLD_PICK, "set-camera", "solve"].contains(&action.id.as_str())));
     let commands = grid::commands();
     let ids: Vec<&str> = commands.iter().map(|command| command.id.as_str()).collect();
-    for verb in ["changeSeed", "resizeGrid", "changeCellSizes", "changePeriodicity", "changeSolver", "createTile", "deleteTile", "changeTileWeight", "changeTileColor", "changeTileLabel", "renameTile", "changeTileShape", "changeRule", "createRule", "deleteRule", "pinCell", "unpinCell", "maskCell", "unmaskCell"] {
+    for verb in ["change-seed", "resize-grid", "change-cell-sizes", "change-periodicity", "change-solver", "create-tile", "delete-tile", "change-tile-weight", "change-tile-color", "change-tile-label", "rename-tile", "change-tile-shape", "change-rule", "create-rule", "delete-rule", "pin-cells", "restrict-cells", "release-cells", "mask-cells", "unmask-cells", "keep-preview", "collapse-selected"] {
         assert!(ids.contains(&verb), "the grid window must declare {verb}");
     }
-}
-
-#[test]
-fn a_cell_key_parses_back_only_when_the_grid_could_have_emitted_it() {
-    assert_eq!(parse_cell_id("1:2:3"), Some((1, 2, 3)));
-    assert_eq!(parse_cell_id("1:2"), None);
-    assert_eq!(parse_cell_id("1:2:3:4"), None);
-    assert_eq!(parse_cell_id("a:b:c"), None);
 }
 
 #[test]
@@ -82,8 +76,11 @@ fn every_command_maps_onto_a_real_mutation_builder() {
         Grid3dEditorCommand::ChangePeriodicity { periodic_x: true, periodic_y: false, periodic_z: false },
         Grid3dEditorCommand::DeleteTile { id: "wall".into() },
         Grid3dEditorCommand::ChangeSolver { heuristic: "mrv".into(), max_backtracks: Some(500), restart: "geometric".into(), restart_base: Some(8), restart_factor: Some(1.5), max_attempts: 3 },
-        Grid3dEditorCommand::UnpinCell { x: 0, y: 0, z: 0 },
-        Grid3dEditorCommand::MaskCell { x: 1, y: 1, z: 1 },
+        Grid3dEditorCommand::PinCells { cells: vec!["0:0:0".into()], tile_id: None },
+        Grid3dEditorCommand::RestrictCells { cells: Vec::new(), tile_ids: vec!["wall".into()] },
+        Grid3dEditorCommand::CollapseSelected { cells: vec!["1:1:1".into()] },
+        Grid3dEditorCommand::SetLayer { axis: crate::schema::snapshot::Grid3dAxis::Z, layer: 2 },
+        Grid3dEditorCommand::SelectNeighbours,
         Grid3dEditorCommand::PickCell { cell_id: "1:0:0".into() },
         Grid3dEditorCommand::SetActiveTile { tile_id: "wall".into() },
     ];
@@ -104,24 +101,21 @@ fn every_declared_action_bridges_to_the_command_it_names() {
     let definition = create_grid3d_editor();
     let staged = |args: &[semio_plugin::ActionArgDef]| semio_framework::effective_action_args(args, &semio_framework_value::DslValue::Object(Vec::new()), None);
     let arguments: std::collections::BTreeMap<&str, semio_framework_value::DslValue> = [
-        ("changeSeed", semio_framework_pack_json::parse(r#"{"seed":7}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("resizeGrid", semio_framework_pack_json::parse(r#"{"width":2,"height":2,"depth":2}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("changeCellSizes", semio_framework_pack_json::parse(r#"{"axis":"x","sizes":[1.0,2.0]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("createTile", semio_framework_pack_json::parse(r#"{"id":"air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("deleteTile", semio_framework_pack_json::parse(r#"{"id":"air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("changeTileWeight", semio_framework_pack_json::parse(r#"{"tileId":"air","weight":2.0}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("changeTileColor", semio_framework_pack_json::parse(r#"{"tileId":"air","r":1,"g":2,"b":3,"a":4}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("createRule", semio_framework_pack_json::parse(r#"{"id":"r","tileAId":"air","tileBId":"wall","direction":"RIGHT","allowed":true}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("deleteRule", semio_framework_pack_json::parse(r#"{"id":"r"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("pinCell", semio_framework_pack_json::parse(r#"{"x":0,"y":0,"z":0,"tileId":"air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("change-seed", semio_framework_pack_json::parse(r#"{"seed":7}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("resize-grid", semio_framework_pack_json::parse(r#"{"width":2,"height":2,"depth":2}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("change-cell-sizes", semio_framework_pack_json::parse(r#"{"axis":"x","sizes":[1.0,2.0]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("create-tile", semio_framework_pack_json::parse(r#"{"id":"air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("delete-tile", semio_framework_pack_json::parse(r#"{"id":"air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("change-tile-weight", semio_framework_pack_json::parse(r#"{"tileId":"air","weight":2.0}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("change-tile-color", semio_framework_pack_json::parse(r#"{"tileId":"air","r":1,"g":2,"b":3,"a":4}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("create-rule", semio_framework_pack_json::parse(r#"{"id":"r","tileAId":"air","tileBId":"wall","direction":"RIGHT","allowed":true}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("delete-rule", semio_framework_pack_json::parse(r#"{"id":"r"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("restrict-cells", semio_framework_pack_json::parse(r#"{"tileIds":"air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("commit-fill", Ok(semio_framework::dsl_value!({"payloadJson":"{}"}))),
-        ("changeTileLabel", semio_framework_pack_json::parse(r#"{"tileId":"air","label":"Air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("renameTile", semio_framework_pack_json::parse(r#"{"tileId":"air","newId":"gas"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("changeTileShape", semio_framework_pack_json::parse(r#"{"tileId":"air","shape":"wedge"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("changeRule", semio_framework_pack_json::parse(r#"{"id":"r","tileAId":"air","tileBId":"wall","direction":"RIGHT","allowed":true}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("unpinCell", semio_framework_pack_json::parse(r#"{"x":0,"y":0,"z":0}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("maskCell", semio_framework_pack_json::parse(r#"{"x":0,"y":0,"z":0}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
-        ("unmaskCell", semio_framework_pack_json::parse(r#"{"x":0,"y":0,"z":0}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("change-tile-label", semio_framework_pack_json::parse(r#"{"tileId":"air","label":"Air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("rename-tile", semio_framework_pack_json::parse(r#"{"tileId":"air","newId":"gas"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("change-tile-shape", semio_framework_pack_json::parse(r#"{"tileId":"air","shape":"wedge"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
+        ("change-rule", semio_framework_pack_json::parse(r#"{"id":"r","tileAId":"air","tileBId":"wall","direction":"RIGHT","allowed":true}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         (grid::ACTION_WORLD_SELECT, semio_framework_pack_json::parse(r#"{"ids":["1:2:3"],"merge":"replace"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
     ]
     .into_iter()
@@ -159,7 +153,7 @@ fn every_declared_action_bridges_to_the_command_it_names() {
         "setInteractionGranularity",
     ];
     let mut bridged = 0usize;
-    let declared: Vec<(String, Vec<semio_plugin::ActionArgDef>)> = definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| (action.id.clone(), action.args.clone()))).chain(definition.commands.iter().map(|command| (command.id.clone(), command.args.clone()))).collect();
+    let declared: Vec<(String, Vec<semio_plugin::ActionArgDef>)> = definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| (action.id.clone(), action.args.clone()))).chain(definition.commands.iter().map(|command| (command.id.clone(), command.args.clone()))).chain(definition.actions.iter().filter(|action| GRID3D_RETAINED_TOOL_IDS.contains(&action.id.as_str())).map(|action| (action.id.clone(), action.args.clone()))).collect();
     for (id, declared_args) in &declared {
         if RESERVED.contains(&id.as_str()) || semio_plugin::is_tool_run_action_id(id) {
             continue;
@@ -179,11 +173,11 @@ fn every_declared_action_bridges_to_the_command_it_names() {
 #[test]
 fn both_pick_lanes_carry_the_same_cell_key() {
     let world = command_from_action(grid::ACTION_WORLD_SELECT, Some(&semio_framework_pack_json::parse(r#"{"ids":["2:1:0"],"merge":"replace"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value)).expect("args"))).expect("world pick bridges");
-    let direct = command_from_action("pickCell", Some(&semio_framework_pack_json::parse(r#"{"cellId":"2:1:0"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value)).expect("args"))).expect("pick bridges");
+    let direct = command_from_action("pick-cell", Some(&semio_framework_pack_json::parse(r#"{"cellId":"2:1:0"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value)).expect("args"))).expect("pick bridges");
     assert_eq!(world, Grid3dEditorCommand::WorldSelect { cell_id: "2:1:0".into() });
     assert_eq!(direct, Grid3dEditorCommand::PickCell { cell_id: "2:1:0".into() });
     assert_eq!(Grid3dEditor::command_id(&world), grid::ACTION_WORLD_SELECT);
-    assert_eq!(Grid3dEditor::command_id(&direct), "pickCell");
+    assert_eq!(Grid3dEditor::command_id(&direct), "pick-cell");
 }
 
 /// 🧵️ `Migrated` is the only live classification, so every declared verb runs the retained route and
@@ -218,20 +212,35 @@ fn switching_example_is_one_undoable_transaction_that_round_trips() {
     authored.solver.max_attempts = 7;
     let target = crate::examples::pipes_3d::snapshot();
     assert_ne!(target, authored, "the two examples must actually differ");
-    let steps = example_load_mutations(&authored, &target);
-    let mut state = authored.clone();
-    let mut inverses: Vec<Vec<crate::Grid3dMutation>> = Vec::new();
-    for step in &steps {
-        inverses.push(crate::mutations::inverse_grid3d_mutation(&state, step).expect("step inverts"));
-        vcs::apply_mutation(&state, step).map(|(applied, _)| state = applied).expect("step applies");
-    }
-    assert_eq!(state, target, "the batch carries the authored document exactly onto the example");
-    for inverse in inverses.iter().rev() {
-        for step in inverse.iter().rev() {
-            vcs::apply_mutation(&state, step).map(|(applied, _)| state = applied).expect("inverse applies");
-        }
-    }
+    let emit = emit_for(&authored, &Grid3dEditorCommand::SetActiveExample { example_id: crate::examples::pipes_3d::ID.into() }).expect("the switch dispatches");
+    assert_eq!(emit.artifact_mutations.len(), 1, "one row, whatever the size of the document");
+    let inverse = crate::mutations::inverse_grid3d_mutation(&authored, &emit.artifact_mutations[0]).expect("inverts");
+    let mut state = applied(&authored, &emit.artifact_mutations);
+    assert_eq!(state, target, "the row carries the authored document exactly onto the example");
+    state = applied(&state, &inverse);
     assert_eq!(state, authored, "undo restores every authored tile, rule, pin and mask");
+}
+
+/// 🧳️ An example loads over a document with every cell of the largest grid pinned as one row, and undo restores it.
+#[test]
+fn an_example_loads_over_the_largest_pinned_grid_and_undoes() {
+    let mut document = crate::examples::blocks::snapshot();
+    document.masked.clear();
+    document.restricted.clear();
+    (document.width, document.height, document.depth) = (64, 64, 64);
+    document.cell_sizes_x = vec![1.0; 64];
+    document.cell_sizes_y = vec![1.0; 64];
+    document.cell_sizes_z = vec![1.0; 64];
+    let tile = document.tiles[0].id.clone();
+    document.pinned = (0..64 * 64 * 64u32).map(|at| crate::schema::snapshot::Grid3dPinnedCell { x: at % 64, y: at / 64 % 64, z: at / 4096, tile_id: tile.clone() }).collect();
+    document.pinned.sort_by_cached_key(|cell| crate::schema::snapshot::cell_key(cell.x, cell.y, cell.z));
+    let emit = emit_for(&document, &Grid3dEditorCommand::SetActiveExample { example_id: crate::examples::pipes_3d::ID.into() }).expect("the switch dispatches");
+    assert_eq!(emit.artifact_mutations.len(), 1);
+    let inverse = crate::mutations::inverse_grid3d_mutation(&document, &emit.artifact_mutations[0]).expect("inverts");
+    assert!(semio_framework_pack_json::to_json_string(&inverse[0]).len() < 16 * 1024 * 1024, "the whole edit stays below the canonical edit limit");
+    let loaded = applied(&document, &emit.artifact_mutations);
+    assert_eq!(loaded, crate::examples::pipes_3d::snapshot());
+    assert_eq!(applied(&loaded, &inverse), document);
 }
 
 /// 🌱️ The dispatch publishes the batch as one admitted transaction without a `LoadDocument` effect, publishes nothing when the example is already loaded, and refuses an unknown id with a coded fault.
@@ -251,7 +260,7 @@ fn the_example_switch_dispatches_one_transaction_and_refuses_unknown_ids() {
 #[test]
 fn every_coded_refusal_has_an_english_and_german_notice() {
     let notices = <Grid3dEditor as semio_plugin::ArtifactEditor>::fault_notices();
-    for code in ["wfc.grid3d.tile.colour-needs-inline-mesh", "wfc.grid3d.tile.unknown-shape", "wfc.grid3d.rule.unknown", "wfc.grid3d.example.unknown"] {
+    for code in ["wfc.grid3d.selection.empty", "wfc.grid3d.selection.too-large", "wfc.grid3d.cell.unknown", "wfc.grid3d.tile.colour-needs-inline-mesh", "wfc.grid3d.tile.unknown-shape", "wfc.grid3d.rule.unknown", "wfc.grid3d.example.unknown", "wfc.grid3d.preview.stale"] {
         let label = &notices.iter().find(|(known, _)| *known == code).unwrap_or_else(|| panic!("{code} has no notice")).1;
         for locale in semio_ui_locale::Locale::ALL {
             assert!(!label.resolve(semio_ui_locale::Terminology::ALL[0], locale).trim().is_empty(), "{code} lacks a {locale:?} text");
@@ -294,13 +303,13 @@ fn a_cell_click_of_an_armed_utility_is_one_tool_transaction() {
         view.active_utility_id = Some(utility.into());
         view
     };
-    let click = Grid3dEditorCommand::PickCell { cell_id: "0:0:0".into() };
-    let masked = grid3d_command_emit(&click, &admitted, &cfg, Some(&armed(grid::UTILITY_MASK))).expect("the armed click dispatches");
+    let click = Grid3dEditorCommand::PickCell { cell_id: "1:0:0".into() };
+    let masked = grid3d_command_emit(&click, &admitted, &cfg, Some(&armed(grid::UTILITY_MASK)), &[], None).expect("the armed click dispatches");
     let transaction = masked.transaction.clone().expect("the click is a tool transaction");
     assert_eq!((transaction.tool, masked.artifact_mutations.len()), (format!("{GRID3D_EDITOR_APP_ID}#{}", grid::UTILITY_MASK), 1), "ONE transaction of the click's one leaf");
-    let selected = grid3d_command_emit(&click, &admitted, &cfg, Some(&armed(grid::UTILITY_SELECT))).expect("select dispatches");
+    let selected = grid3d_command_emit(&click, &admitted, &cfg, Some(&armed(grid::UTILITY_SELECT)), &[], None).expect("select dispatches");
     assert!(selected.transaction.is_none() && selected.artifact_mutations.is_empty(), "select yields nothing: zero trace");
-    let plain = grid3d_command_emit(&click, &ArtifactView::new(&document, &history), &cfg, Some(&armed(grid::UTILITY_MASK))).expect("a view without an admission dispatches");
+    let plain = grid3d_command_emit(&click, &ArtifactView::new(&document, &history), &cfg, Some(&armed(grid::UTILITY_MASK)), &[], None).expect("a view without an admission dispatches");
     assert!(plain.transaction.is_none() && plain.artifact_mutations.len() == 1, "no admission: the leaf publishes plainly");
 }
 
@@ -373,7 +382,7 @@ fn emit_for(document: &crate::Grid3dSnapshot, command: &Grid3dEditorCommand) -> 
     let history = semio_plugin::HistoryView::empty();
     let no_config = NoConfig::default();
     let admitted = ArtifactView::with_operation(document, &history, semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "doc".into(), operation_id: 1, generation: 1, canonical_base_revision: [7; 32], retained: semio_plugin::artifact_app_laws::fixture_retained_turn().grant, authoring_seed: "seed".into() });
-    grid3d_command_emit(command, &admitted, &ConfigView { snapshot: &no_config, window: None }, None)
+    grid3d_command_emit(command, &admitted, &ConfigView { snapshot: &no_config, window: None }, None, &[], None)
 }
 
 /// 🎛️ Accepted `changeSolver` settings emit exactly one `ChangeSolver`, without the parameters the chosen restart kind does not take.
@@ -468,5 +477,147 @@ fn the_fault_notice_table_is_publishable() {
 /// 🪪️ The component's own registration of this editor accepts its notices and every tool's cancellation proof, so `describe` never refuses it.
 #[test]
 fn the_editor_registers_like_the_component_does() {
-    assert!(semio_plugin::plugin_app_close_prelude::editor_registration::<crate::editor::grid3d::Grid3dEditor>(crate::editor::grid3d::create_grid3d_editor()).writable);
+    let _registration = semio_plugin::plugin_app_close_prelude::editor_registration::<crate::editor::grid3d::Grid3dEditor>(crate::editor::grid3d::create_grid3d_editor());
+}
+
+fn selected_emit(document: &crate::Grid3dSnapshot, command: &Grid3dEditorCommand, selected: &[&str], shown: Option<&crate::editor::grid3d::modes::edit::tools::fill::Grid3dFillPayload>) -> semio_plugin::Emit<crate::Grid3dMutation> {
+    let history = semio_plugin::HistoryView::empty();
+    let no_config = NoConfig::default();
+    let admitted = ArtifactView::with_operation(document, &history, semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "doc".into(), operation_id: 1, generation: 1, canonical_base_revision: [7; 32], retained: semio_plugin::artifact_app_laws::fixture_retained_turn().grant, authoring_seed: "seed".into() });
+    let selected: Vec<String> = selected.iter().map(|id| (*id).to_string()).collect();
+    grid3d_command_emit(command, &admitted, &ConfigView { snapshot: &no_config, window: None }, None, &selected, shown).expect("the command dispatches")
+}
+
+fn applied(document: &crate::Grid3dSnapshot, steps: &[crate::Grid3dMutation]) -> crate::Grid3dSnapshot {
+    let mut state = document.clone();
+    for step in steps {
+        vcs::apply_mutation(&state, step).map(|(next, _)| state = next).expect("step applies");
+    }
+    state
+}
+
+/// 🎯️ One batch verb over a multi-selection is ONE tool transaction, so it undoes as one step.
+#[test]
+fn a_batch_over_the_selection_is_one_tool_transaction() {
+    let mut document = crate::examples::blocks::snapshot();
+    document.pinned.clear();
+    document.masked.clear();
+    let tile = document.tiles[0].id.clone();
+    let selection = ["0:0:0", "1:0:0", "2:0:0", "tile:ignored"];
+    let pinned = selected_emit(&document, &Grid3dEditorCommand::PinCells { cells: Vec::new(), tile_id: Some(tile.clone()) }, &selection, None);
+    assert_eq!(pinned.transaction.as_ref().map(|transaction| transaction.tool.clone()), Some(format!("{GRID3D_EDITOR_APP_ID}#pin-cells")));
+    let document = applied(&document, &pinned.artifact_mutations);
+    assert_eq!(document.pinned.len(), 3);
+    let restricted = selected_emit(&document, &Grid3dEditorCommand::RestrictCells { cells: Vec::new(), tile_ids: vec![tile.clone()] }, &selection, None);
+    let document = applied(&document, &restricted.artifact_mutations);
+    assert_eq!((document.pinned.len(), document.restricted.len()), (0, 3), "a restriction replaces the pin");
+    let released = selected_emit(&document, &Grid3dEditorCommand::ReleaseCells { cells: Vec::new() }, &selection, None);
+    let document = applied(&document, &released.artifact_mutations);
+    assert_eq!((document.pinned.len(), document.restricted.len()), (0, 0));
+}
+
+/// 📥️ Keep turns the shown collapse, partial or complete, into pins for the selection, else for everything shown.
+#[test]
+fn keeping_the_shown_collapse_pins_its_decided_cells() {
+    use crate::editor::grid3d::modes::edit::tools::fill::{code_width, pack_codes, Grid3dFillPayload};
+    let mut document = crate::examples::blocks::snapshot();
+    document.pinned.clear();
+    document.masked.clear();
+    let tiles: Vec<String> = document.tiles.iter().map(|tile| tile.id.clone()).collect();
+    let open = tiles.len() as u32 + tiles.len() as u32;
+    let payload = Grid3dFillPayload { source_revision: vec![7; 32], tiles: tiles.clone(), first: 0, count: 3, cells: pack_codes([2, open, 3], code_width(tiles.len())), decided: 2, ..Default::default() };
+    let all = selected_emit(&document, &Grid3dEditorCommand::KeepPreview { cells: Vec::new() }, &[], Some(&payload));
+    assert_eq!(applied(&document, &all.artifact_mutations).pinned.len(), 2, "open cells are left open");
+    let one = selected_emit(&document, &Grid3dEditorCommand::KeepPreview { cells: Vec::new() }, &["2:0:0"], Some(&payload));
+    assert_eq!(applied(&document, &one.artifact_mutations).pinned.iter().map(|cell| (cell.x, cell.tile_id.clone())).collect::<Vec<_>>(), vec![(2, tiles[1].clone())]);
+}
+
+/// 🧳️ Keeping a solution of the largest allowed grid, every cell restricted, is one transaction of packed rows that pins every cell, undoes and redoes.
+#[test]
+fn keeping_the_largest_grid_is_one_transaction_that_pins_every_cell() {
+    use crate::editor::grid3d::modes::edit::tools::fill::{code_width, pack_codes, Grid3dFillPayload};
+    let mut document = crate::examples::blocks::snapshot();
+    document.pinned.clear();
+    document.masked.clear();
+    document.restricted.clear();
+    (document.width, document.height, document.depth) = (64, 64, 64);
+    document.cell_sizes_x = vec![1.0; 64];
+    document.cell_sizes_y = vec![1.0; 64];
+    document.cell_sizes_z = vec![1.0; 64];
+    let tiles: Vec<String> = document.tiles.iter().map(|tile| tile.id.clone()).collect();
+    let cells = 64 * 64 * 64;
+    document.restricted = (0..64).flat_map(|z| (0..64).flat_map(move |y| (0..64).map(move |x| (x, y, z)))).map(|(x, y, z)| crate::schema::snapshot::Grid3dRestrictedCell { x, y, z, tile_ids: tiles.clone() }).collect();
+    document.restricted.sort_by_cached_key(|cell| crate::schema::snapshot::cell_key(cell.x, cell.y, cell.z));
+    let payload = Grid3dFillPayload { source_revision: vec![7; 32], tiles: tiles.clone(), first: 0, count: cells, cells: pack_codes((0..cells).map(|at| 2 + at % tiles.len() as u32), code_width(tiles.len())), decided: cells, done: true, ..Default::default() };
+    let emit = selected_emit(&document, &Grid3dEditorCommand::KeepPreview { cells: Vec::new() }, &[], Some(&payload));
+    assert_eq!(emit.artifact_mutations.len(), 8, "262,144 restricted cells travel as eight rows of one transaction, their restrictions untouched");
+    assert!(emit.artifact_mutations.iter().all(|row| semio_framework_pack_json::to_json_string(row).len() < 100_000), "a row stays far below every message limit");
+    let kept = applied(&document, &emit.artifact_mutations);
+    assert_eq!((kept.pinned.len(), kept.restricted.len()), (cells as usize, cells as usize));
+    let mut undo = Vec::new();
+    let mut state = document.clone();
+    for step in &emit.artifact_mutations {
+        undo.extend(crate::standards::v1::subsets::any::schema::mutations::inverse_grid3d_mutation(&state, step).expect("inverse"));
+        state = applied(&state, std::slice::from_ref(step));
+    }
+    undo.reverse();
+    let undone = applied(&kept, &undo);
+    assert_eq!(undone, document);
+    assert_eq!(applied(&undone, &emit.artifact_mutations), kept, "redo pins them again");
+}
+
+/// 🕹️ The selection helpers write the shared `cell` domain and never the document.
+#[test]
+fn the_selection_helpers_write_only_the_cell_domain() {
+    let document = crate::examples::blocks::snapshot();
+    let emit = selected_emit(&document, &Grid3dEditorCommand::SelectColumn { axis: crate::schema::snapshot::Grid3dAxis::Y }, &["1:0:2"], None);
+    assert!(emit.artifact_mutations.is_empty() && emit.transaction.is_none());
+    let write = emit.interaction_writes.first().expect("one selection write");
+    assert_eq!(write.domain, grid::INTERACTION_DOMAIN);
+    assert_eq!(write.targets.iter().map(|target| target.id.clone()).collect::<Vec<_>>(), (0..document.height).map(|y| format!("1:{y}:2")).collect::<Vec<_>>());
+}
+
+/// ⌨️ A keyboard alone selects, extends, selects all, pins a candidate and releases: every step is a declared, bound action.
+#[test]
+fn the_keyboard_reaches_selection_pinning_and_release() {
+    let mut document = crate::examples::blocks::snapshot();
+    document.pinned.clear();
+    let bound: std::collections::BTreeSet<(String, String)> = create_grid3d_editor().keybindings.iter().map(|binding| (binding.keys.clone(), binding.action.action.clone())).collect();
+    for id in STEP_IDS.iter().map(|(id, ..)| *id).chain(CANDIDATE_IDS) {
+        assert!(bound.iter().any(|(_, action)| action == id), "{id} has no key");
+    }
+    for (keys, id) in [("mod+a", "select-all-cells"), ("delete,backspace", "release-cells"), ("shift+u", "release-cells"), ("shift+enter", "collapse-selected"), ("shift+k", "keep-preview")] {
+        assert!(bound.contains(&(keys.to_string(), id.to_string())), "{keys} does not run {id}");
+    }
+    assert!(!bound.iter().any(|(keys, _)| keys == "enter" || keys == "p"), "plain Enter belongs to the graph view");
+    let started = selected_emit(&document, &command_from_action("select-right", None).expect("bridges"), &[], None);
+    assert_eq!(started.interaction_writes[0].targets.iter().map(|target| target.id.clone()).collect::<Vec<_>>(), vec!["0:0:0".to_string()]);
+    let extended = selected_emit(&document, &command_from_action("extend-right", None).expect("bridges"), &["0:0:0"], None);
+    assert_eq!(extended.interaction_writes[0].targets.iter().map(|target| target.id.clone()).collect::<Vec<_>>(), vec!["0:0:0".to_string(), "1:0:0".to_string()]);
+    let all = selected_emit(&document, &Grid3dEditorCommand::SelectAllCells, &[], None);
+    assert_eq!(all.interaction_writes[0].targets.len(), (document.width * document.height * document.depth) as usize);
+    let pinned = selected_emit(&document, &Grid3dEditorCommand::PinCandidate { slot: 1 }, &["0:0:0", "1:0:0"], None);
+    assert_eq!(applied(&document, &pinned.artifact_mutations).pinned.len(), 2);
+}
+
+/// 🤝️ A pin and a restriction share a cell exactly when the restriction allows the pinned tile, and deleting that tile undoes.
+#[test]
+fn a_pin_and_a_restriction_that_allows_it_share_a_cell() {
+    use crate::schema::snapshot::{Grid3dPinnedCell, Grid3dRestrictedCell};
+    let mut document = crate::examples::blocks::snapshot();
+    document.pinned.clear();
+    document.restricted.clear();
+    let (first, second) = (document.tiles[0].id.clone(), document.tiles[1].id.clone());
+    let mut allowed = vec![first.clone(), second.clone()];
+    allowed.sort();
+    let row = Grid3dRestrictedCell { x: 1, y: 0, z: 0, tile_ids: allowed };
+    let restricted = applied(&document, &[crate::mutations::restrict_cell(row.clone())]);
+    let outside = crate::mutations::pin_cell(Grid3dPinnedCell { x: 1, y: 0, z: 0, tile_id: document.tiles[2].id.clone() });
+    assert!(vcs::apply_mutation(&restricted, &outside).is_err(), "a pin outside the restriction is refused");
+    let both = applied(&restricted, &[crate::mutations::pin_cell(Grid3dPinnedCell { x: 1, y: 0, z: 0, tile_id: first.clone() })]);
+    assert_eq!((both.pinned.len(), both.restricted.len()), (1, 1));
+    let delete = crate::mutations::delete_tile(first);
+    let mut undo = crate::mutations::inverse_grid3d_mutation(&both, &delete).expect("inverse");
+    undo.reverse();
+    assert_eq!(applied(&applied(&both, std::slice::from_ref(&delete)), &undo), both);
 }

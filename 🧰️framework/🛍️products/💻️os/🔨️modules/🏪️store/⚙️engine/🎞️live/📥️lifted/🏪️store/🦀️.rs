@@ -88,8 +88,9 @@ mod history_lane_commands_and_outbound;
 #[path = "🟰️convergence-early-exit-and-applied-mutation/🦀️.rs"]
 mod convergence_early_exit_and_applied_mutation;
 pub use convergence_early_exit_and_applied_mutation::{
-    document_backbone_batches, transition_retraction_closure, AppliedMutation,
+    transition_retraction_closure, AppliedMutation,
 };
+pub use semio_os_store_engine_core::lifted_store::document_backbone_batches;
 
 //#endregion 🔖️Backbone
 //#endregion 🔖️Backbone

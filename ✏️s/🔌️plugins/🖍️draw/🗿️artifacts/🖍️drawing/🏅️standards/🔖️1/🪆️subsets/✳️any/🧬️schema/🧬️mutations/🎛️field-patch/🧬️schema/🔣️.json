@@ -7,6 +7,168 @@
       "properties": {
         "field": {
           "enum": [
+            "layerBlur",
+            "shadowBlur"
+          ]
+        },
+        "value": { "description": "Gaussian standard deviation in the layer's local units, as SVG feGaussianBlur stdDeviation.", "type": "number", "minimum": 0, "maximum": 500 }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "shadowOffsetX",
+            "shadowOffsetY"
+          ]
+        },
+        "value": { "description": "Shadow offset in the layer's local units.", "type": "number", "minimum": -1000000, "maximum": 1000000 }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "shadowOpacity"
+          ]
+        },
+        "value": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "shadowEnabled"
+          ]
+        },
+        "value": { "type": "boolean" }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "maskMode"
+          ]
+        },
+        "value": { "enum": ["none", "clip", "alpha", "luminance"] }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "strokeMiterLimit"
+          ]
+        },
+        "value": { "type": "number", "minimum": 1, "maximum": 1000 }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "strokeDashOffset"
+          ]
+        },
+        "value": { "type": "number" }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "strokeAlign"
+          ]
+        },
+        "value": { "enum": ["center", "inside", "outside"] }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "strokeStartArrow"
+          ]
+        },
+        "value": { "enum": ["none", "arrow", "triangle", "circle", "square", "bar"] }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "strokeEndArrow"
+          ]
+        },
+        "value": { "enum": ["none", "arrow", "triangle", "circle", "square", "bar"] }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
             "name",
             "textContent",
             "imageKey"
@@ -113,7 +275,8 @@
         "field": {
           "enum": [
             "fillColor",
-            "strokeColor"
+            "strokeColor",
+            "shadowColor"
           ]
         },
         "value": {
@@ -289,6 +452,147 @@
       "properties": {
         "field": {
           "enum": [
+            "textPathStartOffset"
+          ]
+        },
+        "value": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "textPathSide"
+          ]
+        },
+        "value": {
+          "enum": [
+            "left",
+            "right"
+          ]
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "textItalic"
+          ]
+        },
+        "value": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "textAlign"
+          ]
+        },
+        "value": {
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ]
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "textBoxWidth"
+          ]
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "textLineHeight"
+          ]
+        },
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 16
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
+            "textLetterSpacing"
+          ]
+        },
+        "value": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "enum": [
             "textSize"
           ]
         },
@@ -323,6 +627,35 @@
           ]
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "value"
+      ],
+      "properties": {
+        "field": {
+          "enum": [
+            "imageReset",
+            "imageProportions", "imageFill"
+          ]
+        },
+        "value": {
+          "const": true
+        }
+      }
+    },
+    {
+      "properties": { "field": { "enum": ["imageCropX", "imageCropY"] }, "value": { "type": "number", "minimum": 0 } },
+      "required": ["field", "value"],
+      "type": "object"
+    },
+    {
+      "properties": { "field": { "enum": ["imageCropWidth", "imageCropHeight"] }, "value": { "type": "number", "exclusiveMinimum": 0 } },
+      "required": ["field", "value"],
+      "type": "object"
     },
     {
       "type": "object",

@@ -200,7 +200,7 @@ fn validate_ownership_plan(plan: &ArtifactCasOwnershipPlanV1) -> Result<(), Auth
     let mut pack = false;
     let mut spr = false;
     for object in &plan.objects {
-        if object.space_id != plan.scope.space_id || object.digest.0 == [0; 32] {
+        if object.space_id != plan.scope.space_id || object.digest.0 == [0; 32] || object.kind == ArtifactCasObjectKind::Blob {
             return Err(AuthorityError::BlobIntegrity("artifact CAS ownership object"));
         }
         let identity = (object.kind, object.digest.0);
@@ -332,6 +332,8 @@ pub(super) fn validate_object(key: &ArtifactCasObjectKey, bytes: &[u8]) -> Resul
             let _ = decode_artifact_cas_manifest_v1(bytes, &key.space_id, digest)?;
             digest
         }
+        ArtifactCasObjectKind::Blob if bytes.is_empty() => return Err(AuthorityError::BlobIntegrity("artifact CAS blob identity")),
+        ArtifactCasObjectKind::Blob => ArtifactHash(*semio_framework_hash::hash(bytes).as_bytes()),
     };
     if actual != key.digest {
         return Err(AuthorityError::BlobIntegrity("artifact CAS object key"));

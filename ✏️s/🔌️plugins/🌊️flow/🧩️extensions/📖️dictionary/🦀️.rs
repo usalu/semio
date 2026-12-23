@@ -335,11 +335,11 @@ pub fn register(registry: &mut Registry) {
 
     register_row(registry, row("set", "Set", "Set", "Change", "✏️", "Adds or replaces a key", vec![source(), key(), any_default(("V", "Val", "value", "Value"))], vec![dictionary_out("UpdatedDictionary")]), Box::new(Set), &["dictionary"]);
     register_row(registry, row("remove", "Remove", "Rem", "Change", "🗑️", "Removes a key", vec![source(), key()], vec![dictionary_out("ReducedDictionary")]), Box::new(Remove), &["dictionary"]);
-    register_row(registry, row("setPath", "Set Path", "SetP", "Change", "🖊️", "Writes a value at a dotted path", vec![source(), text_in(PATH, "key"), any_default(("V", "Val", "value", "Value"))], vec![dictionary_out("UpdatedDictionary")]), Box::new(retained::Stepped(Action::SetPath)), &["dictionary"]);
+    register_row(registry, row("setPath", "Set Path", "SetP", "Change", "🚩️", "Writes a value at a dotted path", vec![source(), text_in(PATH, "key"), any_default(("V", "Val", "value", "Value"))], vec![dictionary_out("UpdatedDictionary")]), Box::new(retained::Stepped(Action::SetPath)), &["dictionary"]);
     register_row(registry, row("removePath", "Remove Path", "RemP", "Change", "✂️", "Removes what a dotted path leads to", vec![source(), text_in(PATH, "key")], vec![dictionary_out("ReducedDictionary")]), Box::new(retained::Stepped(Action::RemovePath)), &["dictionary"]);
     register_row(registry, row("rename", "Rename", "Ren", "Change", "🏷️", "Gives an entry another key", vec![source(), text_in(("F", "From", "from", "FromKey"), ""), text_in(("T", "To", "to", "ToKey"), "")], vec![dictionary_out("RenamedDictionary")]), Box::new(retained::Stepped(Action::Rename)), &["dictionary"]);
     register_row(registry, row("pick", "Pick", "Pick", "Change", "🫳️", "Keeps only the named keys", vec![source(), names_in(NAMES)], vec![dictionary_out("PickedDictionary")]), Box::new(retained::Stepped(Action::Pick)), &["dictionary"]);
-    register_row(registry, row("omit", "Omit", "Omit", "Change", "🙅️", "Drops the named keys", vec![source(), names_in(NAMES)], vec![dictionary_out("RemainingDictionary")]), Box::new(retained::Stepped(Action::Omit)), &["dictionary"]);
+    register_row(registry, row("omit", "Omit", "Omit", "Change", "🙈️", "Drops the named keys", vec![source(), names_in(NAMES)], vec![dictionary_out("RemainingDictionary")]), Box::new(retained::Stepped(Action::Omit)), &["dictionary"]);
     register_row(registry, Row { variadic: true, ..row("merge", "Merge", "Merg", "Change", "🔀️", "Merges dictionaries, later keys win", vec![], vec![dictionary_result("MergedDictionary")]) }, Box::new(retained::Stepped(Action::Merge)), &["dictionary"]);
     register_row(registry, Row { variadic: true, ..row("mergeDeep", "Merge Deep", "Deep", "Change", "🫧️", "Merges nested dictionaries, later values win", vec![], vec![dictionary_result("DeeplyMergedDictionary")]) }, Box::new(retained::Stepped(Action::MergeDeep)), &["dictionary"]);
     register_row(
@@ -416,8 +416,8 @@ pub fn register(registry: &mut Registry) {
         &["list"],
     );
 
-    register_row(registry, row("toJson", "To JSON", "Json", "Convert", "🧾️", "Writes a dictionary as JSON text", vec![source(), boolean_in(("I", "Ind", "indented", "Indented"), false)], vec![typed(("J", "JSON", "json", "JsonText"), "text")]), Box::new(retained::Stepped(Action::ToJson)), &["text"]);
-    register_row(registry, row("fromJson", "From JSON", "Pars", "Convert", "📥️", "Reads JSON text", vec![text_in(("J", "JSON", "json", "JsonText"), "{}")], vec![channel(("P", "Val", "parsed", "ParsedValue"))]), Box::new(retained::Stepped(Action::FromJson)), &["value"]);
+    register_row(registry, row("toJson", "To JSON", "Json", "Convert", "📜️", "Writes a dictionary as JSON text", vec![source(), boolean_in(("I", "Ind", "indented", "Indented"), false)], vec![typed(("J", "JSON", "json", "JsonText"), "text")]), Box::new(retained::Stepped(Action::ToJson)), &["text"]);
+    register_row(registry, row("fromJson", "From JSON", "Pars", "Convert", "🔣️", "Reads JSON text", vec![text_in(("J", "JSON", "json", "JsonText"), "{}")], vec![channel(("P", "Val", "parsed", "ParsedValue"))]), Box::new(retained::Stepped(Action::FromJson)), &["value"]);
     register_row(
         registry,
         row(
@@ -454,17 +454,15 @@ pub fn register(registry: &mut Registry) {
 // #region 🔖️Manifest
 /// 📦️ Flow extension manifest JSON contributed to host catalogues.
 pub fn extension_manifest_json() -> String {
-    use flow_extension_sdk::build_manifest_json;
-    build_manifest_json(
-        "dictionary",
-        "Dictionary",
-        env!("CARGO_PKG_VERSION"),
-        &neural_engine::ColdOwner::new(module_registry()),
-        vec!["onStartup".into()],
-        vec![],
-        vec![],
-        vec![],
-    )
+    flow_extension_sdk::extension_manifest(flow_extension_sdk::FlowExtensionDefinition {
+        id: "dictionary",
+        name: "Dictionary",
+        version: env!("CARGO_PKG_VERSION"),
+        registry: &neural_engine::ColdOwner::new(module_registry()),
+        translations_json: include_str!("🌐️translations/🔣️.json"),
+        members: Default::default(),
+    })
+    .expect("the extension's own translations file reads")
 }
 
 /// 🌊️ Builds an in-process operator registry for this extension.
@@ -484,15 +482,8 @@ mod tests;
 // #region 🔖️ExtensionGuest
 /// 🧩️ Runtime-installable flow extension bundle for `dictionary`.
 pub mod extension_guest {
-    use super::{extension_manifest_json, module_registry};
-    use flow_extension_sdk::{flow_extension_topic_contribution};
-    use semio_framework::{Fault, FaultCode, FaultOrigin};
+    use super::module_registry;
     use semio_plugin::{ExecutionMode, ExtensionBundle};
-
-    const FLOW_APP_ID: &str = "flow-play";
-    const PROCEDURAL3D_APP_ID: &str = "procedural3d-play";
-    const EXTENSION_ID: &str = "dictionary";
-    const EXTENSION_LABEL: &str = "Dictionary";
 
     // 🚫️async: E1 pure — `extension_exports!` calls `bundle` outside an async context (macro requires
     // a plain sync fn). `.mode`/`.contributes_topic`/`.handler` are still `async fn` in
@@ -500,13 +491,11 @@ pub mod extension_guest {
     // path_scope); bridged via `semio_os_kernel::io::resolve_ready` — see this packet's lease-request.
     // See R9.
     pub fn bundle() -> ExtensionBundle {
-        let manifest_json = extension_manifest_json();
-        let flow_topic = flow_extension_topic_contribution(FLOW_APP_ID, EXTENSION_ID, EXTENSION_LABEL, "dictionary", &manifest_json);
-        let procedural3d_topic = flow_extension_topic_contribution(PROCEDURAL3D_APP_ID, EXTENSION_ID, EXTENSION_LABEL, "dictionary", &manifest_json);
-        let bundle = ExtensionBundle::new("flow-extension-dictionary", semio_plugin::LocalizedLabel::native(EXTENSION_LABEL, "Wörterbuch"), env!("CARGO_PKG_VERSION")).extends("flow").depends_on("flow", semio_framework::tree_pin!());
+        let manifest_json = super::extension_manifest_json();
+        let topic = flow_extension_sdk::flow_extension_topic(&manifest_json);
+        let bundle = ExtensionBundle::new("flow-extension-dictionary", semio_plugin::LocalizedLabel::native("Dictionary", "Wörterbuch"), env!("CARGO_PKG_VERSION")).extends("flow").depends_on("flow", semio_framework::tree_pin!());
         let bundle = bundle.mode(ExecutionMode::Linked);
-        let bundle = bundle.contributes_topic(flow_topic.topic, flow_topic.payload);
-        let bundle = bundle.contributes_topic(procedural3d_topic.topic, procedural3d_topic.payload);
+        let bundle = bundle.contributes_topic(topic.topic, topic.payload);
         bundle.resource_owner(flow_extension_sdk::ExtensionEvaluationResources::new(module_registry())).owned_handler("evaluate")
     }
 

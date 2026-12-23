@@ -119,6 +119,8 @@ pub struct Rig {
     pub library: Vec<String>,
     pub hidden: Vec<String>,
     pub isolated: Vec<String>,
+    pub on_view: Option<String>,
+    pub entered: String,
     pub eye: Option<semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Eye>,
     pub preview: Preview,
     operations: usize,
@@ -138,7 +140,7 @@ impl Rig {
             Surface::Section { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID,
             Surface::Sheet { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::WINDOW_KIND_ID,
         };
-        Self { snapshot, session: ToolSession::new(utility, kind), surface, selected: Vec::new(), library: Vec::new(), hidden: Vec::new(), isolated: Vec::new(), eye: None, preview: Preview::default(), operations: 0 }
+        Self { snapshot, session: ToolSession::new(utility, kind), surface, selected: Vec::new(), library: Vec::new(), hidden: Vec::new(), isolated: Vec::new(), on_view: None, entered: String::new(), eye: None, preview: Preview::default(), operations: 0 }
     }
 
     pub fn pointer(&self, x: f64, y: f64, modifiers: Modifiers) -> Pointer {
@@ -185,10 +187,15 @@ impl Rig {
         context.library = &self.library;
         context.hidden = &self.hidden;
         context.isolated = &self.isolated;
+        context.entered = &self.entered;
         context.eye = self.eye;
+        context.on_view = self.on_view.clone();
         context.labels = Some(&semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels::NATIVE_EN);
         let (step, preview) = feed(&mut self.session, &mut context);
         self.preview = preview;
+        if let Some(entered) = &step.enter {
+            self.entered = entered.clone();
+        }
         for mutation in &step.mutations {
             self.snapshot = semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&self.snapshot, mutation).expect("an emitted mutation applies");
         }
@@ -213,6 +220,12 @@ impl Rig {
         self.send(ToolEvent::Up(self.pointer(x, y, Modifiers::default())))
     }
 
+    /// 🖱️ Opens a context menu there: the step carries what it selects first.
+    pub fn context(&mut self, x: f64, y: f64) -> Step {
+        let (pointer, preview) = (self.pointer(x, y, Modifiers::default()), self.preview.clone());
+        self.drive(|_, context| (semio_s_artifact_bim_model_move_storey::editor::bim::gestures::select::context_pick(context, &pointer), preview))
+    }
+
     pub fn double(&mut self, x: f64, y: f64) -> Step {
         self.send(ToolEvent::Double(self.pointer(x, y, Modifiers::default())))
     }
@@ -224,6 +237,7 @@ impl Rig {
         step.mutations.extend(release.mutations);
         step.pick = step.pick.or(release.pick);
         step.refused = step.refused.or(release.refused);
+        step.enter = release.enter.or(step.enter);
         step
     }
 

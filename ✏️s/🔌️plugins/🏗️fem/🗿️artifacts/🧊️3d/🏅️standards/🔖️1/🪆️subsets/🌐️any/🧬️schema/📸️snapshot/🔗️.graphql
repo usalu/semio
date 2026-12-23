@@ -10,19 +10,27 @@ type Fem3dSnapshot {
   loadCases: [FemLoadCase!]! @state(class: ARTIFACT)
   combinations: [FemCombination!]! @state(class: ARTIFACT)
   analysis: FemAnalysisSettings! @state(class: ARTIFACT)
+  mesh: FemMeshSettings @state(class: ARTIFACT)
 }
 
 
 # 🧱️ Complete domain records referenced by snapshot, mutation and diff mirrors.
 enum FemDof { Tx Ty Tz Rx Ry Rz }
-type FemMaterial { id: String! name: String! e: Float! nu: Float! rho: Float! g: Float! }
+type FemMaterial { id: String! name: String! e: Float! nu: Float! rho: Float! g: Float! alpha: Float }
 type FemSection { id: String! name: String! area: Float! iy: Float! iz: Float! j: Float! }
-type FemSupport { id: String! nodeId: String! fixed: [FemDof!]! }
+type FemSupportSpring { tx: Float! ty: Float! tz: Float! rx: Float! ry: Float! rz: Float! }
+type FemSupportFace { solidId: String! index: Int! }
+type FemSupport { id: String! nodeId: String! fixed: [FemDof!]! spring: FemSupportSpring face: FemSupportFace }
 type FemLoadCase { id: String! name: String! loads: [FemLoad!]! selfWeight: Boolean! }
 type FemNodalLoad { id: String! nodeId: String! dof: FemDof! value: Float! }
 type FemMemberLoad { id: String! elementId: String! wx: Float! wy: Float! wz: Float! }
 type FemAreaLoad { id: String! solidId: String! pressure: Float! }
-union FemLoad = FemNodalLoad | FemMemberLoad | FemAreaLoad
+type FemFaceLoad { id: String! solidId: String! face: Int! fx: Float! fy: Float! fz: Float! }
+type FemPointLoad { id: String! solidId: String! x: Float! y: Float! z: Float! fx: Float! fy: Float! fz: Float! }
+type FemThermalLoad { id: String! solidId: String! deltaT: Float! }
+type FemMemberThermalLoad { id: String! elementId: String! deltaT: Float! }
+type FemPrescribedLoad { id: String! nodeId: String! dof: FemDof! value: Float! }
+union FemLoad = FemNodalLoad | FemMemberLoad | FemAreaLoad | FemFaceLoad | FemPointLoad | FemThermalLoad | FemMemberThermalLoad | FemPrescribedLoad
 type FemBar { id: String! start: String! end: String! materialId: String! sectionId: String! }
 type FemNode { id: String! x: Float! y: Float! z: Float! }
 type FemFrame { id: String! start: String! end: String! materialId: String! sectionId: String! roll: Float! }
@@ -32,4 +40,18 @@ type FemSolid { id: String! name: String! outline: [[Float!]!]! holes: [[[Float!
 scalar FemCombinationTerms
 type FemCombination { id: String! name: String! terms: FemCombinationTerms! }
 
-type FemAnalysisSettings { modalCount: Int! bucklingCount: Int! deformationScale: Float! }
+type FemAnalysisSettings { modalCount: Int! bucklingCount: Int! deformationScale: Float! solver: FemSolver tolerance: Float maxIterations: Int preconditioner: FemPreconditioner residualLimit: Float eigenTolerance: Float eigenMaxIterations: Int }
+
+enum FemElementOrder { linear quadratic }
+enum FemSingularityMode { off detect refine }
+enum FemSolver { direct iterative }
+enum FemPreconditioner { jacobi ssor }
+type FemSingularitySettings { mode: FemSingularityMode! cornerAngle: Float! sizeRatio: Float! radius: Float pointLoads: Boolean! pointSupports: Boolean! }
+type FemAdaptiveSettings { enabled: Boolean! targetError: Float! maxIterations: Int! singularReach: Float! passGrowth: Float! }
+type FemNodeMeshTarget { id: String! }
+type FemElementMeshTarget { id: String! }
+type FemSolidMeshTarget { id: String! }
+type FemPointMeshTarget { at: [Float!]! }
+union FemMeshTarget = FemNodeMeshTarget | FemElementMeshTarget | FemSolidMeshTarget | FemPointMeshTarget
+type FemMeshSize { id: String! target: FemMeshTarget! size: Float! radius: Float }
+type FemMeshSettings { order: FemElementOrder! size: Float minSize: Float! maxSize: Float! growthRate: Float! minAngle: Float! maxElements: Int! smoothingIterations: Int! singularities: FemSingularitySettings! adaptive: FemAdaptiveSettings! sizes: [FemMeshSize!]! }

@@ -1,5 +1,8 @@
 //! 🗺️ The bounded page-backed owned map behind the raster assets and adjustment parameters.
 
+#[path = "../🖼️asset-content-and-patch/map-receiving.rs"]
+mod map_receiving;
+
 pub const RASTER_OWNED_MAP_CAPACITY: usize = 64;
 
 pub const RASTER_OWNED_MAP_PAGE_CAPACITY: usize = 8;
@@ -13,7 +16,7 @@ struct RasterOwnedMapPage<V> {
 }
 
 impl<V> RasterOwnedMapPage<V> {
-    pub(super) fn new() -> Self {
+    fn new() -> Self {
         Self { entries: std::array::from_fn(|_| None) }
     }
 }
@@ -60,11 +63,11 @@ pub struct RasterOwnedMapRejected<V> {
 }
 
 pub struct RasterOwnedMapEntry<V> {
-    pub(super) owner: std::mem::ManuallyDrop<Option<(String, V)>>,
+    owner: std::mem::ManuallyDrop<Option<(String, V)>>,
 }
 
 impl<V> RasterOwnedMapEntry<V> {
-    pub(super) fn new(key: String, value: V) -> Self {
+    fn new(key: String, value: V) -> Self {
         Self { owner: std::mem::ManuallyDrop::new(Some((key, value))) }
     }
 
@@ -90,7 +93,7 @@ pub enum RasterOwnedMapInsert<V> {
 
 pub struct RasterOwnedMap<V> {
     pages: std::mem::ManuallyDrop<[Option<Box<RasterOwnedMapPage<V>>>; RASTER_OWNED_MAP_PAGE_COUNT]>,
-    pub(super) order: [u8; RASTER_OWNED_MAP_CAPACITY],
+    order: [u8; RASTER_OWNED_MAP_CAPACITY],
     length: usize,
 }
 
@@ -117,7 +120,7 @@ impl<V> RasterOwnedMap<V> {
         size_of::<RasterOwnedMapPage<V>>()
     }
 
-    pub(super) fn entry(&self, slot: usize) -> Option<&(String, V)> {
+    fn entry(&self, slot: usize) -> Option<&(String, V)> {
         self.pages.get(slot / RASTER_OWNED_MAP_PAGE_CAPACITY)?.as_ref()?.entries.get(slot % RASTER_OWNED_MAP_PAGE_CAPACITY)?.as_ref()
     }
 
@@ -190,12 +193,12 @@ impl<V> RasterOwnedMap<V> {
     }
 
     /// 📏️ Reports whether a previously validated ordered append needs an admitted page.
-    pub(crate) fn append_page_required(&self) -> bool {
+    pub fn append_page_required(&self) -> bool {
         self.free_slot().is_none() && self.length < RASTER_OWNED_MAP_CAPACITY
     }
 
     /// 📥️ Appends a key whose strict order after the last entry was checked by the receiving cursor.
-    pub(crate) fn append_prechecked(&mut self, key: String, value: V) -> Result<(), RasterOwnedMapRejected<V>> {
+    pub fn append_prechecked(&mut self, key: String, value: V) -> Result<(), RasterOwnedMapRejected<V>> {
         self.insert_new_pre_admitted(self.length, key, value)
     }
 
@@ -332,7 +335,7 @@ impl<V: Eq> Eq for RasterOwnedMap<V> {}
 
 pub struct RasterOwnedMapIter<'a, V> {
     map: &'a RasterOwnedMap<V>,
-    pub(super) index: usize,
+    index: usize,
 }
 
 impl<'a, V> Iterator for RasterOwnedMapIter<'a, V> {
@@ -568,3 +571,5 @@ impl<V: semio_framework_pack_json::ArtifactCanonicalJsonTree> semio_framework_pa
         self.entry_at(ordinal).map(|(key, _)| key.as_str().into()).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "canonical Raster map key is absent"))
     }
 }
+
+impl<V:semio_framework_dsl_record::BorrowedDslField> semio_framework_dsl_record::BorrowedDslField for RasterOwnedMap<V>{const SHAPE:semio_framework_dsl_record::BorrowedShape=semio_framework_dsl_record::BorrowedShape::Map(semio_framework_dsl_record::borrowed_field_shape::<V>);}

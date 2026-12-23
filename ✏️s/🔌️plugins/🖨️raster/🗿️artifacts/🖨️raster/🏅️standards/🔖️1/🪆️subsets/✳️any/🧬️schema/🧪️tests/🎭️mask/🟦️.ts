@@ -1,4 +1,5 @@
 /** 🎭️ Persisted mask metadata checked against the shared schema through Ajv. */
+import contentSchema from "../../🔤️content/🔣️.json";
 import {expect,test} from "bun:test";
 
 import {semioSchemaAjvV1} from "@semio-tech/framework/schema/oracles/validator";
@@ -17,8 +18,8 @@ import {rasterTransformFromJson as parseRasterTransform} from "./../../../🚪�
 import {printRasterLayerMask} from "./../../../🚪️io/📝️text/📸️snapshot/🟦️.ts";
 import transforms from "../../../🧪️tests/🧫️fixtures/🔬️contract/📐️transform/🔣️.json";
 
-const validate=semioSchemaAjvV1({allErrors:true}).compile({$ref:"#/$defs/RasterLayerMask",$defs:schema.$defs});
-const validateTransform=semioSchemaAjvV1({allErrors:true}).compile(schema.$defs.RasterTransform);
+const validate=semioSchemaAjvV1({allErrors:true}).addSchema(contentSchema).compile({$ref:"#/$defs/RasterLayerMask",$defs:schema.$defs});
+const validateTransform=semioSchemaAjvV1({allErrors:true}).addSchema(contentSchema).compile(schema.$defs.RasterTransform);
 for(const row of transforms.cases)test(`Persisted affine transform: ${row.name}`,()=>{
   expect(validateTransform(row.transform)).toBe(true);
   expect(rasterTransformNumbers(parseRasterTransform(row.transform))).toEqual(row.transform);
@@ -27,8 +28,8 @@ for(const row of transforms.cases)test(`Persisted affine transform: ${row.name}`
     expect(validateTransform(missing)).toBe(false);expect(()=>parseRasterTransform(missing)).toThrow();
   }
 });
-const validatePatch=semioSchemaAjvV1({allErrors:true}).addSchema({$id:schema.$id,$defs:{RasterLayerMask:schema.$defs.RasterLayerMask,RasterTransform:schema.$defs.RasterTransform}}).compile({$ref:"#/$defs/RasterLayerPatch",$defs:diffSchema.$defs});
-const validateMutation=semioSchemaAjvV1({allErrors:true}).addSchema({$id:schema.$id,$defs:{RasterLayerMask:schema.$defs.RasterLayerMask,RasterTransform:schema.$defs.RasterTransform}}).compile(mutationSchema);
+const validatePatch=semioSchemaAjvV1({allErrors:true}).addSchema(contentSchema).addSchema({$id:schema.$id,$defs:{RasterLayerMask:schema.$defs.RasterLayerMask,RasterTransform:schema.$defs.RasterTransform}}).compile({$ref:"#/$defs/RasterLayerPatch",$defs:diffSchema.$defs});
+const validateMutation=semioSchemaAjvV1({allErrors:true}).addSchema(contentSchema).addSchema({$id:schema.$id,$defs:{RasterLayerMask:schema.$defs.RasterLayerMask,RasterTransform:schema.$defs.RasterTransform}}).compile(mutationSchema);
 test("mask mutation fixture conforms to the canonical nullable mask contract",()=>{
   for(const row of mutations.cases){
     const resolve=(key:string|null)=>key===null?null:mutations[key as "reveal"|"hidden"];

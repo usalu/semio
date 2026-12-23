@@ -20,7 +20,11 @@
         "angle": 1.5707963267948966,
         "name": "South thickness",
         "offset": 1,
-        "storey": "st-ground",
+        "on": {
+          "Storey": {
+            "storey": "st-ground"
+          }
+        },
         "style": "as-plan"
       }
     }

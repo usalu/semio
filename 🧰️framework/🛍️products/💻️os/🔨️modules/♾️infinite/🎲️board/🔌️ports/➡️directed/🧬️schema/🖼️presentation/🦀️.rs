@@ -486,7 +486,7 @@ pub enum DagNodeLabel {
 }
 
 /// 📶️ Camera-zoom draw tier for DAG node chrome.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum DagDrawLod {
     Minimap,
     Overview,
@@ -532,7 +532,7 @@ impl DagDrawLod {
     }
 
     pub fn node_icon_visible(self) -> bool {
-        matches!(self, Self::Overview)
+        self != Self::Minimap
     }
 
     pub fn node_label(self) -> DagNodeLabel {
@@ -540,10 +540,6 @@ impl DagDrawLod {
             Self::Minimap | Self::Overview => DagNodeLabel::None,
             Self::Compact | Self::Normal | Self::Detail | Self::Micro => DagNodeLabel::Name,
         }
-    }
-
-    pub fn node_label_is_horizontal(self) -> bool {
-        matches!(self, Self::Compact)
     }
 
     pub fn shows_computation_layout(self) -> bool {
@@ -555,7 +551,7 @@ impl DagDrawLod {
     }
 
     pub fn shows_handles(self) -> bool {
-        matches!(self, Self::Detail | Self::Micro)
+        matches!(self, Self::Compact | Self::Normal | Self::Detail | Self::Micro)
     }
 
     pub fn uses_channel_row_pick(self) -> bool {

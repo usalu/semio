@@ -21,7 +21,7 @@ use protocol::{ColdMutation, Mutation};
 fn base(locked: bool) -> RasterSnapshot {
     let identity = r#"{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0}"#;
     semio_framework_pack_json::from_json_str(&format!(
-        r#"{{"schema":"s.raster.raster","id":"stroke","title":"Stroke","layers":[{{"kind":"pixel","id":"paint","name":"Paint","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":{{"enabled":true,"linked":true,"invert":false,"width":null,"height":null,"imageKey":null,"transform":{identity}}},"width":6,"height":4,"imageKey":null,"locked":{locked}}}]}}"#
+        r#"{{"schema":"s.raster.raster","id":"stroke","title":"Stroke","canvas":{{"x":-256.0,"y":-256.0,"width":512,"height":512}},"layers":[{{"kind":"pixel","id":"paint","name":"Paint","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"mask":{{"enabled":true,"linked":true,"invert":false,"width":null,"height":null,"imageKey":null,"transform":{identity}}},"width":6,"height":4,"imageKey":null,"locked":{locked}}}]}}"#
     ), semio_framework_pack_json::JsonMemberPolicy::Reject)
     .expect("the stroke base decodes")
 }
@@ -196,7 +196,7 @@ fn a_long_stroke_diff_is_the_bounded_region_and_its_inverse_is_exact() {
         Some(RasterLayerNode::Pixel { image_key: Some(key), .. }) => document.assets.get(key).and_then(|child| child.local_owner::<SemioImageSnapshot>()).expect("materialized").frames[0].rgba8.clone(),
         _ => panic!("the layer shows an image"),
     };
-    let snake: Vec<(f64, f64)> = (0..2000).map(|index| { let t = index as f64; (((150.0 + 0.05 * t) * 1000.0).round() / 1000.0, ((260.0 + 60.0 * (t / 25.0).sin()) * 1000.0).round() / 1000.0) }).collect();
+    let snake: Vec<(f64, f64)> = (0..2000).map(|index| { let t = index as f64; let at = RasterStrokePoint::on_grid(150.0 + 0.05 * t, 260.0 + 60.0 * (t / 25.0).sin()); (at.x, at.y) }).collect();
     let long = paint_stroke("paint", "pixels", "brush", brush(9.0, 0.5, 0.7, [1.0, 0.2, 0.1, 1.0]), points(&snake[..2000]));
     let RasterMutation::PaintStroke(payload) = &long else { unreachable!() };
     let before = pixels(&painted);
@@ -286,6 +286,7 @@ fn a_payload_outside_its_bounds_is_an_invariant_breach() {
         ("brush", paint_stroke("paint", "pixels", "brush", brush(0.0, 1.0, 1.0, [0.0, 0.0, 0.0, 1.0]), points(&[(1.0, 1.0)]))),
         ("brush", paint_stroke("paint", "pixels", "brush", RasterBrush { size: 2.0, hardness: 1.0, opacity: 1.0, color: vec![1.0, 0.0, 0.0] }, points(&[(1.0, 1.0)]))),
     ] {
+        let stroke: RasterMutation = stroke;
         let outcome = stroke.diff(&document);
         assert_eq!(outcome.diff(), &RasterDiff::default());
         let message = outcome.messages().first().expect("a breach raises");
@@ -301,7 +302,7 @@ fn a_payload_outside_its_bounds_is_an_invariant_breach() {
 /// 🏪️ The store folds a stroke through the artifact's own retained owners exactly like the leaf's diff.
 #[semio_framework_async_macros::async_test]
 async fn the_store_folds_a_stroke_like_the_leaf() {
-    let stroke = paint_stroke("paint", "pixels", "brush", brush(2.0, 0.5, 0.8, [0.1, 0.9, 0.3, 1.0]), points(&[(1.0, 1.0), (4.5, 2.5)]));
+    let stroke: RasterMutation = paint_stroke("paint", "pixels", "brush", brush(2.0, 0.5, 0.8, [0.1, 0.9, 0.3, 1.0]), points(&[(1.0, 1.0), (4.5, 2.5)]));
     let mut store = semio_s_artifact_raster_raster_mutations::RasterStore::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(store::os_store::document_materialize::create_document_envelope(RASTER_DOCUMENT_SCHEMA, "paint-stroke", base(false), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.expect("the store opens");
     store.install_document_store_owners_exact(semio_s_artifact_raster_raster_host::raster_document_store_owners().expect("the Raster owner catalog funds")).map_err(|(error, _)| error).expect("the Raster owner catalog installs on a fresh store");
     store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply { mutations: vec![stroke.clone()], transaction: None }, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("the stroke applies");

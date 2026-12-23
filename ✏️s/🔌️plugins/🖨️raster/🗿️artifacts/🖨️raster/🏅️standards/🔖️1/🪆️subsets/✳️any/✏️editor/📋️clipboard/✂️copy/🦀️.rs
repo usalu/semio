@@ -1,18 +1,14 @@
 //! ✂️ Original reserved Copy/Cut work over one retained Raster layer.
-use semio_s_artifact_raster_raster_editor_clipboard::{CopyImageWork, crop::CropBounds, fragment, layer::ClipboardLayerLookup, metadata::ClipboardGeometryText, mutation, placement::source_pixel_affine, publication::ClipboardPublication, source, spans::CutSpans};
-use crate::{RasterPlayApp, config::RasterConfigMutation};
+use crate::{CopyImageWork, RasterClipboardApp, crop::CropBounds, fragment, layer::ClipboardLayerLookup, metadata::ClipboardGeometryText, mutation, placement::source_pixel_affine, publication::ClipboardPublication, source, spans::CutSpans};
 use semio_framework_job::{InteractiveJobCloseStep, InteractiveJobStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, OriginalConstructionAdmission, OriginalConstructionFailure, OriginalJobReturnClaim, OriginalTurnFailure, StepContext};
 use semio_framework_pixels::editing::PixelRect;
 use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::RetainedCloneClose};
-use semio_plugin::{ArtifactReservedToolInput, ArtifactReservedToolJobRequest, EditorApp};
-use semio_plugin::app::ArtifactReservedWork;
+use semio_plugin_decl_app::tool_contract::{ArtifactReservedToolInput, ArtifactReservedToolJobRequest, ArtifactReservedWork};
 use semio_plugin_decl_clipboard_staging::ClipboardMetadataText;
 use semio_s_artifact_raster_raster_model::RasterSelectionSpans;
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 use std::mem::{ManuallyDrop, size_of};
 
-type App = EditorApp<RasterPlayApp>;
-type Request = ArtifactReservedToolJobRequest<App>;
 type Turn<'a> = Result<Option<JobOutcomeBorrow<'a>>, OriginalTurnFailure>;
 
 #[derive(Default, semio_framework_value::RetireOwned)]
@@ -31,8 +27,9 @@ struct Owned {
     mutations: Option<Vec<RasterMutation>>,
 }
 
-/// 🧵️ All original sources and candidates remain in the request or in paid stage owners.
-pub(crate) struct CopyCutWork {
+/// 🧵️ The `copy` and `cut` job of the selected pixel layer. `TURN_RELEASE` is the mounting editor's per-turn release share.
+/// All original sources and candidates remain in the request or in paid stage owners.
+pub struct CopyCutWork<A: RasterClipboardApp, const TURN_RELEASE: usize> {
     lookup: Option<ClipboardLayerLookup>,
     crop: CropBounds,
     copy: Option<CopyImageWork>,
@@ -41,7 +38,7 @@ pub(crate) struct CopyCutWork {
     source: ClipboardMetadataText,
     label: ClipboardMetadataText,
     filter: ClipboardMetadataText,
-    publication: ClipboardPublication<App>,
+    publication: ClipboardPublication<A>,
     mutation_admission: OriginalConstructionAdmission,
     mutation_failure: Option<OriginalConstructionFailure>,
     owned: ManuallyDrop<Option<Owned>>,
@@ -50,7 +47,7 @@ pub(crate) struct CopyCutWork {
     closing: bool,
 }
 
-impl Default for CopyCutWork {
+impl<A: RasterClipboardApp, const TURN_RELEASE: usize> Default for CopyCutWork<A, TURN_RELEASE> {
     fn default() -> Self {
         Self {
             lookup: None,
@@ -74,14 +71,14 @@ impl Default for CopyCutWork {
 
 fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, message) }
 
-fn selected_id(request: &Request) -> Result<&str, ValueError> {
+fn selected_id<A: RasterClipboardApp>(request: &ArtifactReservedToolJobRequest<A>) -> Result<&str, ValueError> {
     let Some(ArtifactReservedToolInput::Action { interaction, .. }) = request.input.as_ref() else { return Err(invalid("clipboard requires an action")); };
     let ids = &interaction.get().selection.get("layers").ok_or_else(|| invalid("raster.clipboard.one-layer-required"))?.ids;
     if ids.len() != 1 { return Err(invalid("raster.clipboard.one-layer-required")); }
     Ok(ids[0].as_str())
 }
 
-fn cut(request: &Request) -> Result<bool, ValueError> {
+fn cut<A: RasterClipboardApp>(request: &ArtifactReservedToolJobRequest<A>) -> Result<bool, ValueError> {
     match request.tool_id.as_str() {
         "copy" => Ok(false),
         "cut" => Ok(true),
@@ -89,12 +86,12 @@ fn cut(request: &Request) -> Result<bool, ValueError> {
     }
 }
 
-impl CopyCutWork {
+impl<A: RasterClipboardApp, const TURN_RELEASE: usize> CopyCutWork<A, TURN_RELEASE> {
     fn data(&mut self) -> Result<&mut Owned, ValueError> {
         self.owned.as_mut().ok_or_else(|| ValueError::invariant("clipboard owned state is absent"))
     }
 
-    fn step_value<'a>(&'a mut self, request: &mut Request, cx: &mut StepContext<'_>) -> Turn<'a> {
+    fn step_value<'a>(&'a mut self, request: &mut ArtifactReservedToolJobRequest<A>, cx: &mut StepContext<'_>) -> Turn<'a> {
         if cx.is_cancelled() { return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into); }
         if cx.should_yield() { return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into); }
         let is_cut = cut(request)?;
@@ -142,8 +139,8 @@ impl CopyCutWork {
                 let bytes = size_of::<CopyImageWork>() + size_of::<ClipboardGeometryText>() + 2 * size_of::<usize>();
                 let grant = cx.retained_grant();
                 if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < bytes { return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into); }
-                let image = CopyImageWork::new(view.pixels, view.width, view.height, bounds, view.spans, semio_framework::kernel::CLIPBOARD_FRAGMENT_MAX_WIRE_BYTES, semio_framework::kernel::CLIPBOARD_METADATA_MAX_WIRE_BYTES, crate::raster_mounted_owner_policy().turn_release_share())?;
-                let geometry = ClipboardGeometryText::new(bounds.width, bounds.height, [bounds.x, bounds.y], affine)?;
+                let image = CopyImageWork::new(view.pixels, view.width, view.height, bounds, view.spans, semio_framework::kernel::CLIPBOARD_FRAGMENT_MAX_WIRE_BYTES, semio_framework::kernel::CLIPBOARD_METADATA_MAX_WIRE_BYTES, TURN_RELEASE)?;
+                let geometry = ClipboardGeometryText::new(bounds.width, bounds.height, [bounds.x, bounds.y], affine, crate::geometry::ClipboardLayerStyle::of(node)?)?;
                 cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
                 cx.consume_fuel(1);
                 self.copy = Some(image);
@@ -276,8 +273,8 @@ fn continue_close(step: InteractiveJobCloseStep, done: bool) -> InteractiveJobCl
     } }
 }
 
-impl ArtifactReservedWork<App> for CopyCutWork {
-    fn step<'a>(&'a mut self, request: &'a mut Request, cx: &mut StepContext<'_>, _: &mut OriginalJobReturnClaim<'_>) -> InteractiveJobStep<'a> {
+impl<A: RasterClipboardApp, const TURN_RELEASE: usize> ArtifactReservedWork<A> for CopyCutWork<A, TURN_RELEASE> {
+    fn step<'a>(&'a mut self, request: &'a mut ArtifactReservedToolJobRequest<A>, cx: &mut StepContext<'_>, _: &mut OriginalJobReturnClaim<'_>) -> InteractiveJobStep<'a> {
         InteractiveJobStep::from_callback(self.step_value(request, cx))
     }
 
@@ -394,7 +391,7 @@ impl ArtifactReservedWork<App> for CopyCutWork {
     }
 }
 
-impl Drop for CopyCutWork {
+impl<A: RasterClipboardApp, const TURN_RELEASE: usize> Drop for CopyCutWork<A, TURN_RELEASE> {
     fn drop(&mut self) {
         assert!(std::thread::panicking() || self.terminal_is_empty(), "clipboard Copy/Cut requires funded retirement");
         if self.terminal_is_empty() { unsafe { ManuallyDrop::drop(&mut self.owned); } }

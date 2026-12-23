@@ -1,0 +1,16 @@
+{
+  "_comment": "A build gives up its queue wait only when another build can wait for its unit locks: a pooled lane is claimed by one Cargo process, so a build whose build directory is its lane is alone on its locks. `waiterPossible` and `givesUp` are derived by the independent Python oracle (🐍️.py).",
+  "boundSeconds": 120,
+  "cases": [
+    { "name": "alone: the build directory is the lane this build claimed", "environment": { "SEMIO_UNIT_CACHE_ROOT": "/s/u", "SEMIO_UNIT_CACHE_LANE": "pf4377", "CARGO_BUILD_BUILD_DIR": "/s/u/l/pf4377" }, "waiterPossible": false },
+    { "name": "another build can wait: a shared build directory", "environment": { "SEMIO_UNIT_CACHE_ROOT": "/s/u", "SEMIO_UNIT_CACHE_LANE": "pf4377", "CARGO_BUILD_BUILD_DIR": "/s/cargo" }, "waiterPossible": true },
+    { "name": "another build can wait: the lane of another name", "environment": { "SEMIO_UNIT_CACHE_ROOT": "/s/u", "SEMIO_UNIT_CACHE_LANE": "pf4377", "CARGO_BUILD_BUILD_DIR": "/s/u/l/pc25aa" }, "waiterPossible": true },
+    { "name": "another build can wait: no lane at all", "environment": { "CARGO_BUILD_BUILD_DIR": "/s/cargo" }, "waiterPossible": true }
+  ],
+  "waits": [
+    { "waitedSeconds": 119, "waiterPossible": true, "givesUp": false },
+    { "waitedSeconds": 120, "waiterPossible": true, "givesUp": true },
+    { "waitedSeconds": 120, "waiterPossible": false, "givesUp": false },
+    { "waitedSeconds": 3600, "waiterPossible": false, "givesUp": false }
+  ]
+}

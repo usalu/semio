@@ -17,3 +17,7 @@ pub mod export_svg;
 pub mod export_step;
 #[path = "../🎮️commands/📚️export-idml/🦀️.rs"]
 pub mod export_idml;
+#[path = "../🎮️commands/📏️export-dxf/🦀️.rs"]
+pub mod export_dxf;
+#[path = "../🎮️commands/🖊️export-dwg/🦀️.rs"]
+pub mod export_dwg;

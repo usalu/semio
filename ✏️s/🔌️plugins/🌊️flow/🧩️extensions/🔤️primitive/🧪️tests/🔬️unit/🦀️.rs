@@ -2,7 +2,7 @@
 //! @see ../🧫️fixtures/🔣️.json
 
 use super::*;
-use flow_extension_sdk::{build_manifest_json, evaluate_json};
+use flow_extension_sdk::evaluate_json;
 use neural_engine::{inject_channel_defaults, ColdOwner, Dictionary, OperatorInfo};
 use semio_framework_pack_json::{JsonMemberPolicy, Value as Json};
 use std::collections::HashSet;
@@ -64,7 +64,7 @@ fn every_operator_has_cases_and_a_refusal() {
     for info in operators(&registry()) {
         let of_operator: Vec<&Json> = cases.iter().filter(|case| case.get("operator").and_then(Json::as_str) == Some(info.id.as_str())).collect();
         assert!(!of_operator.is_empty(), "{} has no case", info.id);
-        if info.id != "core.empty" && info.id != "core.typeOf" {
+        if info.id != "primitive.empty" && info.id != "primitive.typeOf" {
             assert!(of_operator.len() >= 3 && of_operator.iter().any(|case| case.get("refusal").is_some()), "{} lacks cases", info.id);
         }
     }
@@ -121,7 +121,7 @@ fn every_text_is_translated() {
 fn a_fresh_node_evaluates_from_its_defaults() {
     let registry = registry();
     for info in operators(&registry) {
-        if info.id == "core.variable" { continue; }
+        if info.id == "primitive.variable" { continue; }
         let input = ColdOwner::new(inject_channel_defaults(Dictionary::new(), &info));
         let output = registry.dispatch_cold(&info.id, input.into_inner());
         assert!(output.is_ok(), "{}: {:?}", info.id, output.err());
@@ -138,8 +138,8 @@ fn the_shared_value_schemas_are_registered() {
 
 #[test]
 fn the_manifest_and_json_evaluation_carry_the_operators() {
-    let manifest = build_manifest_json("core", "Core", "0.1.0", &registry(), vec!["onStartup".into()], vec![], vec![], vec![]);
-    assert!(manifest.contains("\"schemas\"") && manifest.contains("core.number") && manifest.contains("core.convertUnit"));
-    let output = parse(&evaluate_json(&registry(), "core.text", "{\"value\":\"hi\"}"));
+    let manifest = extension_manifest_json();
+    assert!(manifest.contains("\"schemas\"") && manifest.contains("primitive.number") && manifest.contains("primitive.convertUnit"));
+    let output = parse(&evaluate_json(&registry(), "primitive.text", "{\"value\":\"hi\"}"));
     assert_eq!(output.get("text").and_then(|text| text.get("value")).and_then(Json::as_str), Some("hi"));
 }

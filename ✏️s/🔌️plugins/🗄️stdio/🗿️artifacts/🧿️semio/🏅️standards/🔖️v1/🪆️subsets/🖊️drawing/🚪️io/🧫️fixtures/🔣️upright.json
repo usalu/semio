@@ -1,0 +1,13 @@
+{
+  "$comment": "A y-down drawing and the y-up coordinates its DXF and DWG files hold. The L and the text sit near the top left of the page; the quarter arc turns towards the page's bottom left to right.",
+  "canvas": [100, 80],
+  "outline": [[10, 10], [30, 10], [30, 20], [20, 20], [20, 40], [10, 40]],
+  "text": { "value": "TOP", "at": [40, 15] },
+  "arc": { "from": [60, 10], "to": [70, 20], "radius": 10, "sweep": true },
+  "yUp": {
+    "extentsMaximum": [100, 80],
+    "outline": [[10, 70], [30, 70], [30, 60], [20, 60], [20, 40], [10, 40]],
+    "text": [40, 65],
+    "arc": { "from": [60, 70], "to": [70, 60], "centre": [60, 60], "startAngle": 0, "endAngle": 90, "bulge": -0.41421356237309503 }
+  }
+}

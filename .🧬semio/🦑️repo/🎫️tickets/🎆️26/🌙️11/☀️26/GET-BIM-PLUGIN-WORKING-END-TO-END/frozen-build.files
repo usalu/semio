@@ -1,0 +1,2 @@
+# Selected live paths that "frozen-build.sh update" brings into the frozen copy. One path per line, from the repo root; a trailing / mirrors the whole folder.
+✏️s/🔌️plugins/🏙️bim/

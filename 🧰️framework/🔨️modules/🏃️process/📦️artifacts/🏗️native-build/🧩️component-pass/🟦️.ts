@@ -41,7 +41,8 @@ import {verifyCargoGeneratedSourcesV1} from "../📥️source/🏭️generated-o
 import {publishCargoSourceDriftV1,type CargoSourceDriftV1} from "../📥️source/👁️drift/🟦️.ts";
 import { checkResourceLeaseControl, requireMaterializedPathV1, withLeaseTaskV1 } from "../../../🔒️leases/🟦️.ts";
 import { nativeBuildDiagnosticLinesV1 } from "../📣️diagnostics/🟦️.ts";
-import { rebaseBuildDirectoryToSnapshotV1 } from "../🔀️snapshot-rebase/🟦️.ts";
+import { nativeProgressLanguagesV1 } from "../../../🎛️owned-execution/🟦️.ts";
+import { announcedSnapshotRebaseV1 } from "../🔀️snapshot-rebase/🟦️.ts";
 import { ProgressDeadlineExpiredV1 } from "../../../⏱️budget/🟦️.ts";
 import { nativeBuildCompilerIdleStallV1, nativeBuildJobStallV1, watchNativeBuildJobV1, type NativeBuildJobWatchV1 } from "./⏳️job-wait/🟦️.ts";
 import { noteScriptProcessActivityV1, scriptProcessActivityIdleMillisecondsV1 } from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
@@ -619,7 +620,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     });
   });
   try {
-  await rebaseBuildDirectoryToSnapshotV1({buildDirectory:generation.build,root:options.cwd,check:()=>checkResourceLeaseControl(options.control)});
+  await announcedSnapshotRebaseV1({buildDirectory:generation.build,root:options.cwd,check:()=>checkResourceLeaseControl(options.control),languages:nativeProgressLanguagesV1(options.environment??process.env),say:line=>{process.stderr.write(line+"\n");}});
   if(!options.scheduler){
    const selected=requireNativeBuildSchedulerCompatibilityV1(options),environment={...options.environment,CARGO_TARGET_DIR:generation.target,CARGO_BUILD_BUILD_DIR:generation.build};
    const scheduler=await withCargoCompilerInputsV1({manifest:selected.manifest,cwd:selected.cwd,arguments:selected.args,environment,control:options.control},options.withCargoInputs,input=>input.withWriter(writer=>withCompilerCapacityConsumptionV1({directory:options.leaseDirectory,control:writer,environment:input.environment,request:{kind:"exact",parallelism:1}},async(_capacity,control)=>{

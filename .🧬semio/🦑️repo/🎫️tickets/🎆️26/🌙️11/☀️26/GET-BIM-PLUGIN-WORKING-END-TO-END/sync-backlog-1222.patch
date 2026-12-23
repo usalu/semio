@@ -1,0 +1,951 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+index 03ba187..1703595 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+@@ -63,9 +63,13 @@ pub struct Replica {
+     #[doc(hidden)] pub bases: HashMap<String, String>,
+     #[doc(hidden)] pub lineage: lineage::Lineage,
+     pub stale_refused: u64,
+-    pub(crate) shas_cache: std::cell::RefCell<Option<(u64, HashSet<String>)>>,
++    pub(crate) shas_cache: std::cell::RefCell<(Option<u64>, history::ShaIndex)>,
+     #[doc(hidden)] pub follow_cursor: Option<(String, String)>,
+     pub follow_plan: std::collections::VecDeque<String>,
++    #[doc(hidden)] pub follow_marks: HashMap<String, String>,
++    #[doc(hidden)] pub follow_folded: u64,
++    #[doc(hidden)] pub follow_held: Vec<String>,
++    #[doc(hidden)] pub follow_ranked_ms: u64,
+     pub marker: Option<Box<dyn Fn(&'static str)>>,
+     pub gate: gate::Gate,
+     pub generation: u32,
+@@ -193,7 +197,7 @@ impl Replica {
+         fs::create_dir_all(&tmp)?;
+         let text = fs::read_to_string(settings.worktree.join(".gitignore")).unwrap_or_default();
+         let (now, started_ms) = (settings.now.clone(), (settings.now)());
+-        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
++        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), follow_marks: HashMap::new(), follow_folded: 0, follow_held: Vec::new(), follow_ranked_ms: 0, marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
+         let restored = semio_framework_replica_engine_persist::load_state(&replica.settings.worktree).map_err(|text| Error::Io(io::Error::other(text)))?;
+         let loaded = restored.is_some();
+         let recovered = restored.as_ref().is_some_and(|state| state.recovered.is_some());
+@@ -639,11 +643,15 @@ impl Replica {
+     pub fn event_knows(&self, sha256: &str) -> bool {
+         let key = self.stats.folded_events;
+         let mut cache = self.shas_cache.borrow_mut();
+-        if cache.as_ref().is_none_or(|(held, _)| *held != key) {
+-            drop(cache.take());
+-            *cache = Some((key, history::stored_shas(&self.settings.store)));
+-        }
+-        cache.as_ref().is_some_and(|(_, shas)| shas.contains(sha256))
++        if cache.0 != Some(key) { cache.1.refresh(&self.settings.store); cache.0 = Some(key); }
++        cache.1.contains(sha256)
++    }
++
++    /// 🧾️ `event_knows` for a publish pass, which also has to see the events no replica folded yet: the first question of a pass refreshes the index (`fresh` remembers it).
++    pub fn stored_by_any(&self, sha256: &str, fresh: &mut bool) -> bool {
++        let mut cache = self.shas_cache.borrow_mut();
++        if !std::mem::replace(fresh, true) { cache.1.refresh(&self.settings.store); }
++        cache.1.contains(sha256)
+     }
+ 
+     /// 🧱️ The state memo `kept` (the format the TypeScript replica writes): per kept local file its stamp and the base this replica had applied before (`null` when it had applied none), so that the base survives a restart and a checkpoint.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index d654142..fdc1c2f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -6506,3 +6506,86 @@ fn a_self_correction_chain_of_one_origin_within_seconds_becomes_the_head_whateve
+         assert_eq!(read(&sb), "good", "split {split}");
+     }
+ }
++
++/// 🆕️ A file published while an older backlog waits is applied by the next turn, not after the backlog.
++#[test]
++fn a_new_file_is_applied_before_the_old_backlog() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🆕️arrival-before-backlog.json")).unwrap();
++    let store = temp("arrivalstore");
++    let (mut writer, mut reader) = (Replica::open(settings_of("a", &store)).unwrap(), Replica::open(settings_of("b", &store)).unwrap());
++    let put = |replica: &Replica, path: &str| { let file = replica.settings.worktree.join(path); fs::create_dir_all(file.parent().unwrap()).unwrap(); fs::write(file, path).unwrap(); };
++    let backlog = fixture["backlog"].as_u64().unwrap();
++    for index in 0..backlog { put(&writer, &format!("old/f{index}.txt")); }
++    writer.publish_all().unwrap();
++    let (stop, room) = (|| true, |_: u64| true);
++    let one = Budget { paths: usize::MAX - 1, slice: None, stop: &stop, room: &room };
++    for _ in 0..fixture["turnsBefore"].as_u64().unwrap() { assert_eq!(reader.follow_within(&one).unwrap().applied, 1); }
++    let fresh = fixture["fresh"].as_str().unwrap();
++    put(&writer, fresh);
++    writer.publish_all().unwrap();
++    assert_eq!(reader.follow_within(&one).unwrap().applied, 1);
++    assert_eq!(fs::read_to_string(reader.settings.worktree.join(fresh)).unwrap(), fresh);
++    for _ in 0..backlog { reader.follow_within(&one).unwrap(); }
++    assert_eq!(reader.open_queue(), 0, "the backlog still arrives whole");
++}
++
++/// ⏲️ The new half of a rename that was skipped because its blob was not there yet is tried again when the plan is ranked anew, although the backlog keeps the plan from running empty.
++#[test]
++fn a_rename_whose_new_half_was_skipped_arrives_when_the_plan_is_ranked_again() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/⏲️skipped-rename.json")).unwrap();
++    let number = |key: &str| fixture[key].as_u64().unwrap();
++    let (before, after) = (fixture["before"].as_str().unwrap(), fixture["after"].as_str().unwrap());
++    let store = temp("renamestore");
++    let time = Rc::new(std::cell::Cell::new(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 + 30_000));
++    let mut writer = Replica::open(settings_of("a", &store)).unwrap();
++    let mut reader = Replica::open(timed("b", &store, &time)).unwrap();
++    let (from, to) = (writer.settings.worktree.clone(), reader.settings.worktree.clone());
++    put(&from, before, "moved", 1_700_000_000);
++    writer.publish_all().unwrap();
++    reader.follow_within(&Budget::unbounded()).unwrap();
++    for index in 0..number("backlog") { put(&from, &format!("old/f{index}.txt"), &format!("row {index}"), 1_700_000_000); }
++    writer.publish_all().unwrap();
++    put(&from, after, "moved and edited", 1_700_000_000);
++    fs::remove_file(from.join(before)).unwrap();
++    writer.publish_all().unwrap();
++    let blob = semio_framework_replica_journal::blob::blob_path(&store, &semio_framework_hash::sha256_hex(b"moved and edited")).unwrap();
++    let away = blob.with_extension("away");
++    fs::rename(&blob, &away).unwrap();
++    let (stop, room) = (|| true, |_: u64| true);
++    let one = Budget { paths: usize::MAX - 1, slice: None, stop: &stop, room: &room };
++    for _ in 0..number("turnsBlobMissing") { reader.follow_within(&one).unwrap(); }
++    assert!(!to.join(before).exists() && !to.join(after).exists(), "the delete applied and the put was skipped");
++    fs::rename(&away, &blob).unwrap();
++    for _ in 0..number("turnsBlobBack") { reader.follow_within(&one).unwrap(); }
++    assert!(!to.join(after).exists(), "a skipped path left the plan");
++    assert!(reader.open_queue() > 1, "the plan is not empty");
++    time.set(time.get() + number("planMilliseconds"));
++    reader.follow_within(&one).unwrap();
++    assert_eq!(fs::read_to_string(to.join(after)).unwrap(), "moved and edited");
++}
++
++/// 🐢️ With as many new files per turn as a turn applies, the files that waited longest still arrive.
++#[test]
++fn an_old_file_is_applied_under_a_constant_stream_of_new_events() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🐢️old-under-stream.json")).unwrap();
++    let number = |key: &str| fixture[key].as_u64().unwrap();
++    let old = fixture["old"].as_str().unwrap();
++    let store = temp("streamstore");
++    let time = Rc::new(std::cell::Cell::new(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 + 30_000));
++    let mut writer = Replica::open(settings_of("a", &store)).unwrap();
++    let mut reader = Replica::open(timed("b", &store, &time)).unwrap();
++    let (from, to) = (writer.settings.worktree.clone(), reader.settings.worktree.clone());
++    put(&from, old, "old", 1_700_000_000);
++    writer.publish_all().unwrap();
++    for index in 0..number("backlog") { put(&from, &format!("old/f{index}.txt"), &format!("row {index}"), 1_700_000_000); }
++    writer.publish_all().unwrap();
++    let (stop, room) = (|| false, |_: u64| true);
++    let turn = Budget { paths: number("perTurn") as usize, slice: None, stop: &stop, room: &room };
++    for round in 0..number("turns") {
++        for index in 0..number("perTurn") { put(&from, &format!("new/t{round}-{index}.txt"), &format!("new {round} {index}"), 1_700_000_000); }
++        writer.publish_all().unwrap();
++        assert_eq!(reader.follow_within(&turn).unwrap().applied, number("perTurn"));
++        assert_eq!(fs::read_to_string(to.join(old)).unwrap(), "old", "the longest waiting file arrives with the first turn");
++    }
++    for index in 0..number("backlog") { assert!(to.join(format!("old/f{index}.txt")).exists(), "backlog file {index}"); }
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏲️skipped-rename.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏲️skipped-rename.json
+new file mode 100644
+index 0000000..2d4cb5b
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏲️skipped-rename.json
+@@ -0,0 +1 @@
++{"backlog": 40, "before": "src/before.txt", "after": "src/after.txt", "turnsBlobMissing": 12, "turnsBlobBack": 3, "planMilliseconds": 600000}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🆕️arrival-before-backlog.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🆕️arrival-before-backlog.json
+new file mode 100644
+index 0000000..5977e7c
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🆕️arrival-before-backlog.json
+@@ -0,0 +1 @@
++{"backlog": 40, "turnsBefore": 3, "fresh": "src/new.ts"}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🐢️old-under-stream.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🐢️old-under-stream.json
+new file mode 100644
+index 0000000..de9e0de
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🐢️old-under-stream.json
+@@ -0,0 +1 @@
++{"old": "old/first.txt", "backlog": 6, "perTurn": 2, "turns": 7}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+index 80b6d12..de42475 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -309,6 +309,13 @@ pub(crate) fn git_gap(cost: u64, duty_percent: u64, maximum: u64) -> u64 { cost.
+ /// 🌿️ The pause after a git phase that cost `cost` milliseconds: the phase may spend at most `gitDutyPercent` of the time (a 20 s phase waits 180 s), never longer than `gitMaximumGapMilliseconds`, so a slow git on a huge tree cannot hold the apply behind it turn after turn while the stage still lands (vectors `🧪️tests/drain-policy.json`).
+ pub(crate) fn duty_due(draining: bool, now: u64, last: u64) -> bool { !draining || now >= last.saturating_add(pace("drainDutyMilliseconds")) }
+ 
++/// ⚖️ The slice of the follow turn that starts at `now` when the last one ended at `ended` (0 before the first): `follow_slice_milliseconds`, and with paths waiting at least `followSharePercent` of the time in between, at most `drainFollowSliceMilliseconds`. A fixed slice once per turn leaves the apply whatever share the other duties leave: a publish phase of minutes left it 500 ms per turn (vectors `🧪️tests/🚰️follow-share.json`).
++pub(crate) fn follow_allowance(queued: usize, draining: bool, ended: u64, now: u64) -> u64 {
++    let slice = follow_slice_milliseconds(queued, draining);
++    if queued == 0 || ended == 0 { return slice; }
++    slice.max((now.saturating_sub(ended).saturating_mul(pace("followSharePercent")) / 100).min(pace("drainFollowSliceMilliseconds")))
++}
++
+ /// 🛬️ The slice of one follow turn: `followSliceMilliseconds`, `catchUpFollowSliceMilliseconds` once at least `catchUpQueue` paths wait and `drainFollowSliceMilliseconds` while the replica drains, so a replica far behind the fleet or receive-only spends most of its turn applying (the other duties keep their own duty bounds).
+ pub(crate) fn follow_slice_milliseconds(queued: usize, draining: bool) -> u64 { if draining { pace("drainFollowSliceMilliseconds") } else if queued as u64 >= pace("catchUpQueue") { pace("catchUpFollowSliceMilliseconds") } else { pace("followSliceMilliseconds") } }
+ 
+@@ -331,25 +338,28 @@ fn walk_follow_delay(verifying: bool, idle: bool, cost: u64, poll: u64, cap: u64
+     (verifying && idle).then_some(poll.max(cost.min(cap)))
+ }
+ 
+-fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, failures: &mut Failures, tree: &mut epoch::Epoch, due: &mut u64, now: u64, draining: bool, verifying: bool, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<bool, EngineError> {
++fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, failures: &mut Failures, tree: &mut epoch::Epoch, due: &mut u64, ended: &mut u64, now: u64, draining: bool, verifying: bool, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<bool, EngineError> {
+     let (sliced, mut changed) = (Instant::now(), false);
++    let (last, start) = (*ended, wall_ms());
+     while now >= *due {
+         *due = now + pace("pollMilliseconds");
+         let queued = replica.queue.len();
+         far_jump(replica, now, emit);
++        let allowance = follow_allowance(queued, draining, last, start);
+         let room = |bytes: u64| !disk.borrow_mut().check(bytes as f64).short;
+         let started = Instant::now();
+-        let followed = replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(follow_slice_milliseconds(queued, draining))), stop: cancelled, room: &room })?;
++        let followed = replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(allowance)), stop: cancelled, room: &room })?;
++        *ended = wall_ms();
+         let idle = verifying && walk_follow_ready(draining, replica.open_queue(), followed.more, followed.kept > 0 || followed.held > 0, !replica.capped.is_empty(), !replica.pending_is_empty(), !replica.read_faults_empty()) && replica.sync_complete();
+         if let Some(delay) = walk_follow_delay(verifying, idle, started.elapsed().as_millis() as u64, pace("pollMilliseconds"), pace("walkFollowIdleMaximumMilliseconds")) { *due = wall_ms().saturating_add(delay); }
+         if followed.held > 0 { failures.note("disk-short", now); }
+         if followed.applied + followed.dropped + followed.kept > 0 { changed = true; tree.bump(); emit(notice("applied", "daemon.applied", &[("applied", followed.applied.to_string()), ("dropped", followed.dropped.to_string())])); }
+-        if followed.applied == 0 || followed.held > 0 || queued == 0 || replica.queue.is_empty() || sliced.elapsed() >= Duration::from_millis(follow_slice_milliseconds(queued, draining)) || cancelled() { break; }
++        if followed.applied == 0 || followed.held > 0 || queued == 0 || replica.queue.is_empty() || sliced.elapsed() >= Duration::from_millis(allowance) || cancelled() { break; }
+     }
+     Ok(changed)
+ }
+ 
+-struct Clock { drift: u64, git: u64, follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64, modes: u64, duties: u64 }
++struct Clock { drift: u64, git: u64, follow: u64, followed: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64, modes: u64, duties: u64 }
+ 
+ fn flush_deadline(queued: usize, added: usize, now: u64, deadline: u64, delay: u64) -> u64 {
+     if queued == 0 && added > 0 { now.saturating_add(delay) } else { deadline }
+@@ -369,7 +379,7 @@ fn record_pending_paths(paths: impl IntoIterator<Item = String>, pending: &mut B
+ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
+     let (worktree, origin) = (replica.settings.worktree.clone(), replica.settings.origin.clone());
+     let walk_every = options.walk_seconds.unwrap_or(pace("walkSeconds")) * 1000;
+-    let mut clock = Clock { drift: 0, git: 0, follow: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0, duties: 0 };
++    let mut clock = Clock { drift: 0, git: 0, follow: 0, followed: 0, health: 0, status: 0, attest: 0, persist: wall_ms(), hot: 0, walk: 0, flush: 0, probe: 0, sync: 0, retired: 0, modes: 0, duties: 0 };
+     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
+     let mut retired: Option<bool> = None;
+     let mut retirement_latched = false;
+@@ -424,7 +434,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
+         replica.apply_state.limits.stage_workers = if draining { base_workers.max(pace("drainStageWorkers") as usize) } else { base_workers };
+         let mut busy = false;
+         if store_ok && synced && retired == Some(true) {
+-            match follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, false, cancelled, &mut *emit) {
++            match follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, &mut clock.followed, now, draining, false, cancelled, &mut *emit) {
+                 Ok(changed) => { failures.streak = 0; if changed { dirty = true; busy = true; } }
+                 Err(error) => { failures.note(kind_of(&error), now); emit(notice("error", "daemon.error", &[("reason", text_of(&error))])); }
+             }
+@@ -549,7 +559,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
+                 }
+                 if let Some((path, done, total)) = replica.check_progress.clone() { phase.mark("pack-check"); phase.progress(done, total); emit(notice("progress", "daemon.pack-check.progress", &[("path", path), ("done", done.to_string()), ("total", total.to_string())])); }
+                 laps.mark("walk");
+-                if follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, walk.as_ref().is_some_and(|run| run.uninterrupted), cancelled, &mut *emit)? { dirty = true; busy = true; }
++                if follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, &mut clock.followed, now, draining, walk.as_ref().is_some_and(|run| run.uninterrupted), cancelled, &mut *emit)? { dirty = true; busy = true; }
+                 laps.mark("follow");
+                 if watching && now >= clock.git {
+                     let spent = Instant::now();
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🚰️follow-share.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🚰️follow-share.json
+new file mode 100644
+index 0000000..55a7b1e
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🚰️follow-share.json
+@@ -0,0 +1,7 @@
++[
++  {"name": "nothing waits", "queued": 0, "turns": [{"otherMilliseconds": 1000, "allowance": 500}, {"otherMilliseconds": 150000, "allowance": 500}]},
++  {"name": "short turns keep the fixed slice", "queued": 1500, "turns": [{"otherMilliseconds": 1000, "allowance": 500}, {"otherMilliseconds": 1000, "allowance": 500}, {"otherMilliseconds": 2000, "allowance": 500}]},
++  {"name": "a slow turn earns its share", "queued": 1500, "turns": [{"otherMilliseconds": 1000, "allowance": 500}, {"otherMilliseconds": 40000, "allowance": 10000}, {"otherMilliseconds": 40000, "allowance": 10000}]},
++  {"name": "the share stops at the drain slice", "queued": 1500, "turns": [{"otherMilliseconds": 1000, "allowance": 500}, {"otherMilliseconds": 150000, "allowance": 20000}, {"otherMilliseconds": 150000, "allowance": 20000}, {"otherMilliseconds": 1000, "allowance": 500}]},
++  {"name": "the catch-up slice is the floor", "queued": 3000, "turns": [{"otherMilliseconds": 1000, "allowance": 4000}, {"otherMilliseconds": 8000, "allowance": 4000}, {"otherMilliseconds": 60000, "allowance": 15000}]}
++]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+index 826a413..8b6ea11 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -236,6 +236,21 @@ fn the_follow_slice_grows_with_the_backlog_and_returns_when_it_is_small() {
+     for (queued, expected) in [(0usize, 500u64), (1999, 500), (2000, 4000), (323_000, 4000)] { assert_eq!(follow_slice_milliseconds(queued, false), expected, "queued {queued}"); }
+ }
+ 
++#[test]
++fn a_waiting_queue_earns_the_follow_a_share_of_slow_turns_on_a_fake_clock() {
++    let vectors: serde_json::Value = serde_json::from_str(include_str!("🚰️follow-share.json")).unwrap();
++    for case in vectors.as_array().unwrap() {
++        let (mut now, mut ended) = (1_700_000_000_000u64, 0u64);
++        for turn in case["turns"].as_array().unwrap() {
++            now += turn["otherMilliseconds"].as_u64().unwrap();
++            let allowance = super::follow_allowance(case["queued"].as_u64().unwrap() as usize, false, ended, now);
++            assert_eq!(allowance, turn["allowance"].as_u64().unwrap(), "{}", case["name"]);
++            now += allowance;
++            ended = now;
++        }
++    }
++}
++
+ #[test]
+ fn the_resume_vectors_hold_for_the_daemon() {
+     let vectors: serde_json::Value = serde_json::from_str(include_str!("resume.json")).unwrap();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json
+index 295ce04..8fde915 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json
+@@ -34,6 +34,7 @@
+     "hotChunk": 200,
+     "hotSeconds": 600,
+     "followSliceMilliseconds": 500,
++    "followSharePercent": 25,
+     "catchUpQueue": 2000,
+     "catchUpFollowSliceMilliseconds": 4000,
+     "drainFollowSliceMilliseconds": 20000,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🦀️.rs
+index 5a39dfc..665fcca 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ use semio_framework_replica_journal::event::{Event, Operation};
+ use serde_json::Value;
+-use std::{collections::{HashMap, HashSet}, fs, path::Path};
++use std::{collections::{HashMap, HashSet}, fs, io::{self, Read}, path::{Path, PathBuf}, time::SystemTime};
+ 
+ /// 📣️ Takes the republish intents of `.cache/f/reassert-queue.jsonl` for the scanned `paths` (rows `{path,sha256,base}` queued by the quarantine for a replica that held a stale put back and still holds the correct bytes): rows of other paths go back into the queue at once, the rows of the scanned paths are the answer and return through `keep_reassertions` unless they were published.
+ pub fn take_reassertions(worktree: &Path, paths: &[String]) -> HashMap<String, (String, String)> {
+@@ -76,20 +76,61 @@ pub fn stored_put_paths(store: &Path) -> HashSet<String> {
+     origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten().collect::<Vec<_>>()).filter_map(|segment| fs::read_to_string(segment.path()).ok()).flat_map(|text| text.lines().filter_map(|line| Event::from_value(&serde_json::from_str(line).ok()?).ok()).filter(|event| matches!(event.operation, Operation::Put { .. } | Operation::Link { .. })).map(|event| event.path).collect::<Vec<_>>()).collect()
+ }
+ 
+-/// 🧬️ The content hash of every put some event of any origin in the store carries: blobs without an event are the unpublished bytes of a daemon that died between staging and publishing, not content of others.
+-pub fn stored_shas(store: &Path) -> HashSet<String> {
+-    let mut shas = HashSet::new();
+-    let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return shas };
+-    let segments = origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten());
+-    for text in segments.filter_map(|segment| fs::read_to_string(segment.path()).ok()) {
+-        shas.extend(text.lines().filter_map(|line| {
+-            match Event::from_value(&serde_json::from_str(line).ok()?).ok()?.operation {
+-                Operation::Put { sha256, .. } => Some(sha256),
+-                _ => None,
++/// 🧬️ What one segment held when it was last read: the hashes of its puts and the stamp of the file, `None` when the next refresh has to read it again.
++struct Segment { stamp: Option<Stamp>, sealed: bool, shas: HashSet<String> }
++
++/// 🪪️ Length, modification and change time and identity of a file as its file system states them. Compared only for equality, so no clock of any machine is ever judged.
++#[derive(Clone, Copy, PartialEq, Eq)]
++struct Stamp { bytes: u64, modified: Option<SystemTime>, changed: (i64, i64), identity: (u64, u64) }
++
++fn stamp_of(meta: &fs::Metadata) -> Stamp {
++    #[cfg(unix)]
++    let (changed, identity) = { use std::os::unix::fs::MetadataExt; ((meta.ctime(), meta.ctime_nsec()), (meta.dev(), meta.ino())) };
++    #[cfg(not(unix))]
++    let (changed, identity) = ((0, 0), (0, 0));
++    Stamp { bytes: meta.len(), modified: meta.modified().ok(), changed, identity }
++}
++
++/// 🧬️ The content hash of every put some event of any origin in the store carries: blobs without an event are the unpublished bytes of a daemon that died between staging and publishing, not content of others. After every refresh it answers what reading the whole store would answer, but reads only the segments whose stamp changed (reading 183 segments of 249 MB over NFS on every publish pass took 40 to 55 s and starved the apply). A changed segment is read whole, never from an offset: an append repair cuts a segment and writes other events at the same place. A segment with a line that is no JSON (a torn or not yet complete write) is read again on the next refresh whatever its stamp says. The newest segment of each origin, and each segment once more after a newer one appeared, is opened, which revalidates its attributes on a network file system; older ones are asked by name. The index lives in memory only, so a restarted daemon reads everything.
++#[derive(Default)]
++pub struct ShaIndex { segments: HashMap<PathBuf, Segment> }
++
++impl ShaIndex {
++    /// 🔁️ Brings the index up to the store and returns how many segments it read. A segment that is gone is forgotten. Whatever cannot be listed, opened or decoded keeps the hashes already known and is read again next time.
++    pub fn refresh(&mut self, store: &Path) -> usize {
++        let Ok(origins) = fs::read_dir(store.join("v1").join("origins")).and_then(|entries| entries.map(|entry| entry.map(|entry| entry.path().join("segments"))).collect::<io::Result<Vec<_>>>()) else { return 0 };
++        self.segments.retain(|path, _| path.parent().is_some_and(|parent| origins.iter().any(|directory| directory == parent)));
++        let mut read = 0;
++        for directory in origins {
++            let listed: io::Result<Vec<PathBuf>> = fs::read_dir(&directory).and_then(|entries| entries.map(|entry| entry.map(|entry| entry.path())).collect());
++            let mut listed = match listed { Ok(listed) => listed, Err(error) if error.kind() == io::ErrorKind::NotFound => Vec::new(), Err(_) => continue };
++            listed.sort();
++            self.segments.retain(|path, _| path.parent() != Some(directory.as_path()) || listed.binary_search(path).is_ok());
++            let newest = listed.len().saturating_sub(1);
++            for (at, path) in listed.into_iter().enumerate() {
++                let held = self.segments.entry(path.clone()).or_insert_with(|| Segment { stamp: None, sealed: false, shas: HashSet::new() });
++                let behind = at < newest;
++                if behind && held.sealed && held.stamp.is_some_and(|stamp| fs::metadata(&path).is_ok_and(|meta| stamp_of(&meta) == stamp)) { continue; }
++                let Ok(mut file) = fs::File::open(&path) else { held.stamp = None; continue };
++                let Ok(stamp) = file.metadata().map(|meta| stamp_of(&meta)) else { held.stamp = None; continue };
++                if held.stamp != Some(stamp) {
++                    let mut text = String::new();
++                    if file.read_to_string(&mut text).is_err() { held.stamp = None; continue; }
++                    let mut whole = true;
++                    held.shas = text.lines().filter_map(|line| {
++                        let Ok(row) = serde_json::from_str::<Value>(line) else { whole &= line.trim().is_empty(); return None };
++                        match Event::from_value(&row).ok()?.operation { Operation::Put { sha256, .. } => Some(sha256), _ => None }
++                    }).collect();
++                    held.stamp = whole.then_some(stamp);
++                    read += 1;
++                }
++                held.sealed = behind;
+             }
+-        }));
++        }
++        read
+     }
+-    shas
++
++    pub fn contains(&self, sha256: &str) -> bool { self.segments.values().any(|segment| segment.shas.contains(sha256)) }
+ }
+ 
+ #[cfg(test)]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🦀️.rs
+index 7377d55..7bd32f9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🦀️.rs
+@@ -1,11 +1,12 @@
+-use super::{stored_shas, HashSet, Value, fs};
++use super::{ShaIndex, HashSet, Path, Value, fs};
+ 
+ #[test]
+ fn stored_hashes_skip_an_unreadable_segment_and_ignore_invalid_events() {
+     let fixture: Value = serde_json::from_str(include_str!("hashes.json")).unwrap();
+     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+     let store = std::env::temp_dir().join(format!("replica-hashes-{}-{now}", std::process::id()));
+-    assert!(stored_shas(&store).is_empty());
++    let mut index = ShaIndex::default();
++    assert_eq!(index.refresh(&store), 0);
+     for segment in fixture["segments"].as_array().unwrap() {
+         let directory = store.join("v1").join("origins").join(segment["origin"].as_str().unwrap()).join("segments");
+         fs::create_dir_all(&directory).unwrap();
+@@ -23,8 +24,65 @@ fn stored_hashes_skip_an_unreadable_segment_and_ignore_invalid_events() {
+         }
+         fs::write(directory.join(segment["name"].as_str().unwrap()), bytes).unwrap();
+     }
+-    let got = stored_shas(&store);
+-    fs::remove_dir_all(&store).unwrap();
++    index.refresh(&store);
+     let expected: HashSet<String> = serde_json::from_value(fixture["expected"].clone()).unwrap();
++    let got: HashSet<String> = index.segments.values().flat_map(|segment| segment.shas.iter().cloned()).collect();
++    fs::remove_dir_all(&store).unwrap();
+     assert_eq!(got, expected);
+ }
++
++/// 🔎️ The reference the index must equal: every segment of every origin read from its start.
++fn whole_store(store: &Path) -> HashSet<String> {
++    let mut shas = HashSet::new();
++    for origin in fs::read_dir(store.join("v1").join("origins")).into_iter().flatten().flatten() {
++        for segment in fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten() {
++            let Ok(text) = fs::read_to_string(segment.path()) else { continue };
++            shas.extend(text.lines().filter_map(|line| {
++                let row: Value = serde_json::from_str(line).ok()?;
++                super::Event::from_value(&row).ok()?;
++                row["sha256"].as_str().map(str::to_owned)
++            }));
++        }
++    }
++    shas
++}
++
++#[test]
++fn the_index_equals_a_read_of_the_whole_store_after_every_change_of_a_journal() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🧬️journal-changes.json")).unwrap();
++    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
++    let store = std::env::temp_dir().join(format!("replica-journal-changes-{}-{now}", std::process::id()));
++    let line = |name: &str| format!("{}\n", fixture["events"][name]);
++    let text = |parts: &Value| parts.as_array().unwrap().iter().map(|part| {
++        let part = part.as_str().unwrap();
++        match part.split_once(':') {
++            Some((name, "holes")) => { let whole = line(name); format!("{}{}{}", &whole[..10], "\0".repeat(20), &whole[30..]) }
++            Some((name, "head")) => line(name)[..line(name).len() / 2].to_owned(),
++            Some((name, _)) => line(name)[line(name).len() / 2..].to_owned(),
++            None => line(part),
++        }
++    }).collect::<String>();
++    let mut index = ShaIndex::default();
++    for step in fixture["steps"].as_array().unwrap() {
++        std::thread::sleep(std::time::Duration::from_millis(20));
++        let directory = store.join("v1").join("origins").join(step["origin"].as_str().unwrap_or("g1-a")).join("segments");
++        let file = directory.join(step["segment"].as_str().unwrap_or("000000000000.jsonl"));
++        fs::create_dir_all(&directory).unwrap();
++        match step["do"].as_str().unwrap() {
++            "write" => fs::write(&file, text(&step["parts"])).unwrap(),
++            "append" => { let mut handle = fs::OpenOptions::new().append(true).open(&file).unwrap(); std::io::Write::write_all(&mut handle, text(&step["parts"]).as_bytes()).unwrap(); }
++            "replace" => { let staged = store.join("staged"); fs::write(&staged, text(&step["parts"])).unwrap(); fs::rename(staged, &file).unwrap(); }
++            "remove" => fs::remove_file(&file).unwrap(),
++            "restart" => index = ShaIndex::default(),
++            _ => {}
++        }
++        let read = index.refresh(&store);
++        let got: HashSet<String> = index.segments.values().flat_map(|segment| segment.shas.iter().cloned()).collect();
++        let expected: HashSet<String> = step["known"].as_array().unwrap().iter().map(|name| fixture["events"][name.as_str().unwrap()]["sha256"].as_str().unwrap().to_owned()).collect();
++        assert_eq!(got, expected, "{}", step["name"]);
++        assert_eq!(got, whole_store(&store), "{}", step["name"]);
++        assert!(expected.iter().all(|sha| index.contains(sha)), "{}", step["name"]);
++        assert_eq!(read as u64, step["read"].as_u64().unwrap(), "{}", step["name"]);
++    }
++    fs::remove_dir_all(&store).unwrap();
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🧫️fixtures/🧬️journal-changes.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🧫️fixtures/🧬️journal-changes.json
+new file mode 100644
+index 0000000..b43a5b4
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🧫️fixtures/🧬️journal-changes.json
+@@ -0,0 +1,325 @@
++{
++ "events": {
++  "a": {
++   "version": 1,
++   "hlc": "1799000000000-000000-g1-a",
++   "operation": "put",
++   "path": "fa",
++   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "b": {
++   "version": 1,
++   "hlc": "1799000000001-000000-g1-a",
++   "operation": "put",
++   "path": "fb",
++   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "c": {
++   "version": 1,
++   "hlc": "1799000000002-000000-g1-a",
++   "operation": "put",
++   "path": "fc",
++   "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "d": {
++   "version": 1,
++   "hlc": "1799000000003-000000-g1-a",
++   "operation": "put",
++   "path": "fd",
++   "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "e": {
++   "version": 1,
++   "hlc": "1799000000004-000000-g1-a",
++   "operation": "put",
++   "path": "fe",
++   "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "f": {
++   "version": 1,
++   "hlc": "1799000000005-000000-g1-a",
++   "operation": "put",
++   "path": "ff",
++   "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "g": {
++   "version": 1,
++   "hlc": "1799000000006-000000-g1-a",
++   "operation": "put",
++   "path": "fg",
++   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "early": {
++   "version": 1,
++   "hlc": "1000000000000-000000-g1-b",
++   "operation": "put",
++   "path": "early",
++   "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  },
++  "late": {
++   "version": 1,
++   "hlc": "9000000000000-000000-g1-b",
++   "operation": "put",
++   "path": "late",
++   "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
++   "bytes": 3,
++   "executable": false,
++   "base": null
++  }
++ },
++ "steps": [
++  {
++   "name": "first read",
++   "do": "write",
++   "parts": [
++    "a"
++   ],
++   "known": [
++    "a"
++   ],
++   "read": 1
++  },
++  {
++   "name": "nothing changed, nothing read",
++   "do": "none",
++   "known": [
++    "a"
++   ],
++   "read": 0
++  },
++  {
++   "name": "a torn last line adds nothing",
++   "do": "append",
++   "parts": [
++    "b:head"
++   ],
++   "known": [
++    "a"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a segment that ends in half a line keeps no stamp and is read again",
++   "do": "none",
++   "known": [
++    "a"
++   ],
++   "read": 1
++  },
++  {
++   "name": "the line completed later is found",
++   "do": "append",
++   "parts": [
++    "b:tail"
++   ],
++   "known": [
++    "a",
++    "b"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a line with a hole of zeros adds nothing",
++   "do": "append",
++   "parts": [
++    "c:holes"
++   ],
++   "known": [
++    "a",
++    "b"
++   ],
++   "read": 1
++  },
++  {
++   "name": "it is read again while the hole is there",
++   "do": "none",
++   "known": [
++    "a",
++    "b"
++   ],
++   "read": 1
++  },
++  {
++   "name": "the hole filled at the same length is found",
++   "do": "write",
++   "parts": [
++    "a",
++    "b",
++    "c"
++   ],
++   "known": [
++    "a",
++    "b",
++    "c"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a whole segment is then left alone",
++   "do": "none",
++   "known": [
++    "a",
++    "b",
++    "c"
++   ],
++   "read": 0
++  },
++  {
++   "name": "a repair cuts the last event and writes others over its place",
++   "do": "write",
++   "parts": [
++    "a",
++    "c",
++    "d"
++   ],
++   "known": [
++    "a",
++    "c",
++    "d"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a segment replaced by one of the same length",
++   "do": "replace",
++   "parts": [
++    "a",
++    "c",
++    "e"
++   ],
++   "known": [
++    "a",
++    "c",
++    "e"
++   ],
++   "read": 1
++  },
++  {
++   "name": "rotation: the new segment is read, the old one is unchanged",
++   "do": "write",
++   "segment": "000000000001.jsonl",
++   "parts": [
++    "f"
++   ],
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f"
++   ],
++   "read": 1
++  },
++  {
++   "name": "bytes that arrive in a segment behind a newer one are found",
++   "do": "append",
++   "segment": "000000000000.jsonl",
++   "parts": [
++    "g"
++   ],
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f",
++    "g"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a sealed segment that did not change is not read",
++   "do": "none",
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f",
++    "g"
++   ],
++   "read": 0
++  },
++  {
++   "name": "an origin whose clock is far behind",
++   "do": "write",
++   "origin": "g1-b",
++   "parts": [
++    "early"
++   ],
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f",
++    "g",
++    "early"
++   ],
++   "read": 1
++  },
++  {
++   "name": "and one far ahead",
++   "do": "append",
++   "origin": "g1-b",
++   "parts": [
++    "late"
++   ],
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f",
++    "g",
++    "early",
++    "late"
++   ],
++   "read": 1
++  },
++  {
++   "name": "a restarted daemon reads everything",
++   "do": "restart",
++   "known": [
++    "a",
++    "c",
++    "e",
++    "f",
++    "g",
++    "early",
++    "late"
++   ],
++   "read": 3
++  },
++  {
++   "name": "a compacted segment is forgotten",
++   "do": "remove",
++   "segment": "000000000000.jsonl",
++   "known": [
++    "f",
++    "early",
++    "late"
++   ],
++   "read": 0
++  }
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+index fbfecc1..18f2fe9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -212,7 +212,7 @@ impl PublishSteps for Replica {
+         let wall_ms = wall(&self.settings) as f64;
+         let mut folded: Option<HashMap<String, String>> = None;
+         let mut stored: Option<HashSet<String>> = None;
+-        let mut history: Option<HashSet<String>> = None;
++        let mut history_fresh = false;
+         let mut path_history: Option<history::PathHistory> = None;
+         let mut replay_asked = 0usize;
+         let burst = burst_members(self, paths);
+@@ -327,14 +327,14 @@ impl PublishSteps for Replica {
+                 else {
+                     let stored = self.settings.mutate("blob", || Ok(store_blob(&self.settings.store, &self.settings.origin, &target, StoreOptions { known: Some((hashed.sha256.clone(), hashed.bytes)), ..StoreOptions::plain(&never) })?))?;
+                     if !stored.stable { report.retry.push(path.clone()); continue; }
+-                    let by_others = self.published_by_others(&hashed.sha256, stored.created) && history.get_or_insert_with(|| history::stored_shas(&self.settings.store)).contains(&hashed.sha256);
++                    let by_others = self.published_by_others(&hashed.sha256, stored.created) && self.stored_by_any(&hashed.sha256, &mut history_fresh);
+                     (hashed.sha256, hashed.bytes, exec, false, by_others)
+                 }
+             } else {
+                 let stored = self.settings.mutate("blob", || Ok(store_blob(&self.settings.store, &self.settings.origin, &target, StoreOptions::plain(&never))?))?;
+                 if !stored.stable { report.retry.push(path.clone()); continue; }
+                 let exec = decide(&stored.sha256);
+-                let by_others = self.published_by_others(&stored.sha256, stored.created) && history.get_or_insert_with(|| history::stored_shas(&self.settings.store)).contains(&stored.sha256);
++                let by_others = self.published_by_others(&stored.sha256, stored.created) && self.stored_by_any(&stored.sha256, &mut history_fresh);
+                 (stored.sha256, stored.bytes, exec, false, by_others)
+             };
+             if follow::addressed(path) && bytes > objectsum::FULL_LIMIT {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs
+index a3c5aa0..5e98b08 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs
+@@ -70,7 +70,10 @@ impl Follow for Replica {
+         self.at("rank");
+         let mut capped = false;
+         let mut queue: std::collections::VecDeque<String> = if bounded { std::mem::take(&mut self.follow_plan) } else { std::collections::VecDeque::new() };
++        let now = wall(&self.settings);
++        if bounded && now.saturating_sub(self.follow_ranked_ms) >= follow::PLAN_MILLISECONDS { queue.clear(); self.follow_cursor = None; }
+         if queue.is_empty() {
++            self.follow_ranked_ms = now;
+             let cursor = if bounded { self.follow_cursor.clone() } else { None };
+             self.stats.rank_passes += 1;
+             let mut found = select_behind(self, cursor.as_ref(), limit);
+@@ -78,6 +81,20 @@ impl Follow for Replica {
+             capped = found.len() == limit;
+             queue = found.into();
+         }
++        if bounded {
++            let held = std::mem::take(&mut self.follow_held);
++            let mut marks = std::mem::take(&mut self.follow_marks);
++            let arrived = if self.follow_folded == self.stats.folded_events { Vec::new() } else { follow::arrivals(self, &mut marks) };
++            (self.follow_marks, self.follow_folded) = (marks, self.stats.folded_events);
++            let fresh = !arrived.is_empty();
++            follow::admit(self, &mut queue, arrived.into_iter().chain(held));
++            if fresh {
++                for path in follow::oldest(self, follow::OLDEST_PATHS, |path| self.stuck.contains_key(path)).into_iter().rev() {
++                    queue.retain(|planned| *planned != path);
++                    queue.insert(queue.len().min(1), path);
++                }
++            }
++        }
+         self.at("apply");
+         let applying = std::time::Instant::now();
+         let landed = follow::sets::gate_sets(self, &queue, budget);
+@@ -90,6 +107,7 @@ impl Follow for Replica {
+             self.stats.applied += 1;
+             if let Ok(at) = semio_framework_replica_journal::hlc::parse_hlc(hlc) { if at.ms >= self.started_ms { self.latency.apply(wall(&self.settings) as f64 - at.ms as f64); } }
+         }
++        if bounded { self.follow_held = landed.held.iter().cloned().collect(); }
+         if !landed.committed.is_empty() || !landed.held.is_empty() { queue.retain(|path| !landed.held.contains(path) && self.queue.contains(path)); }
+         let staged_first = stage_ahead(self, &queue, budget, turn);
+         let mut handled = 0usize;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+index c6626b0..fac62f7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+@@ -675,6 +675,12 @@ pub fn apply_key(path: &str, hlc: &str) -> (u8, std::cmp::Reverse<String>, Strin
+ /// 📏️ How many paths one selection of the follow plan holds: a turn applies the head of the plan, so the whole queue is neither cloned nor sorted per turn.
+ pub const PLAN_PATHS: usize = 65_536;
+ 
++/// ⏲️ How long one selection of the follow plan is carried before the queue is ranked again from its start: with arrivals the plan never empties, and a path an apply skipped (its blob not there yet, a directory in the way) would otherwise never be tried again.
++pub const PLAN_MILLISECONDS: u64 = 600_000;
++
++/// ⏳️ How many of the longest waiting paths follow the first arrival in the plan, so arrivals that come faster than the apply cannot keep an old path waiting for ever.
++pub const OLDEST_PATHS: usize = 8;
++
+ /// 🥇️ `apply_key` over borrowed text, so ranking a queue of hundreds of thousands of paths allocates nothing.
+ fn apply_key_ref<'a>(path: &'a str, hlc: &'a str) -> (u8, std::cmp::Reverse<&'a str>, &'a str) {
+     let stamp = hlc.match_indices('-').nth(1).map_or(hlc, |(end, _)| &hlc[..end]);
+@@ -695,6 +701,54 @@ fn waiting_pack(replica: &impl Follower, path: &str, entry: &Entry) -> bool {
+     path.starts_with(PACK_DIRECTORY) && matches!(&entry.operation, Operation::Put { bytes, .. } if !fs::symlink_metadata(absolute(&replica.settings().worktree, path)).is_ok_and(|meta| meta.len() == *bytes))
+ }
+ 
++/// 🧭️ `apply_key` of a queued path with the lane its pack state gives it.
++fn lane_key<'a>(replica: &impl Follower, path: &'a str, entry: &'a Entry) -> (u8, std::cmp::Reverse<&'a str>, &'a str) {
++    let mut key = apply_key_ref(path, &entry.hlc);
++    if key.0 == 0 && waiting_pack(replica, path, entry) { key.0 = WAITING_PACK_LANE; } else if key.0 == LOOSE_LANE_CLASS { key.0 = LOOSE_LANE; }
++    key
++}
++
++/// 🆕️ The queued paths whose event is newer than the newest event of its origin queued at the last call, and moves `marks` there. Events are compared within one origin only, so the clocks of different machines never decide what is new.
++pub fn arrivals(replica: &impl Follower, marks: &mut HashMap<String, String>) -> Vec<String> {
++    let (mut found, mut newest) = (Vec::new(), HashMap::<&str, &str>::new());
++    for path in replica.queue() {
++        let Some(entry) = replica.manifest().get(path) else { continue };
++        if replica.dropped().get(path) == Some(&entry.hlc) { continue; }
++        let origin = entry.hlc.splitn(3, '-').nth(2).unwrap_or_default();
++        if marks.get(origin).is_none_or(|mark| *mark < entry.hlc) { found.push(path.clone()); }
++        let top = newest.entry(origin).or_insert(&entry.hlc);
++        if *top < entry.hlc.as_str() { *top = &entry.hlc; }
++    }
++    for (origin, hlc) in newest {
++        let mark = marks.entry(origin.to_owned()).or_default();
++        if mark.as_str() < hlc { *mark = hlc.to_owned(); }
++    }
++    found
++}
++
++/// ⌛️ The `limit` queued paths with the oldest events that `skip` does not refuse, oldest first.
++pub fn oldest(replica: &impl Follower, limit: usize, skip: impl Fn(&str) -> bool) -> Vec<String> {
++    let mut heap = std::collections::BinaryHeap::<(&str, &str)>::new();
++    for path in replica.queue() {
++        let Some(entry) = replica.manifest().get(path) else { continue };
++        if replica.dropped().get(path) == Some(&entry.hlc) || skip(path) { continue; }
++        heap.push((&entry.hlc, path));
++        if heap.len() > limit { heap.pop(); }
++    }
++    heap.into_sorted_vec().into_iter().map(|(_, path)| path.to_owned()).collect()
++}
++
++/// 📥️ Puts `paths` that still wait into the plan at the place `apply_key` gives them, so a newer event goes ahead of an older backlog. One path has one manifest entry, its newest, so the order per path stays that of the hlc; the set gate judges whatever the plan holds, so sets stay atomic.
++pub fn admit(replica: &impl Follower, plan: &mut std::collections::VecDeque<String>, paths: impl Iterator<Item = String>) {
++    let mut paths = paths.filter(|path| replica.queue().contains(path)).peekable();
++    if paths.peek().is_none() { return; }
++    let mut rows: Vec<String> = plan.drain(..).chain(paths).filter(|path| replica.manifest().contains_key(path)).collect();
++    rows.sort_by_cached_key(|path| { let (lane, std::cmp::Reverse(stamp), name) = lane_key(replica, path, &replica.manifest()[path]); (lane, std::cmp::Reverse(stamp.to_owned()), name.to_owned()) });
++    rows.dedup();
++    rows.truncate(PLAN_PATHS);
++    *plan = rows.into();
++}
++
+ /// 🎯️ The first `limit` queued paths behind `cursor` in apply order (class, newest first, path), taken with a bounded heap: one pass over the queue, `limit` entries alive, no clone of the queue.
+ pub fn select_behind(replica: &impl Follower, cursor: Option<&(String, String)>, limit: usize) -> Vec<String> {
+     let owned = cursor.map(|(hlc, last)| { let mut key = apply_key(last, hlc); if replica.manifest().get(last).is_some_and(|entry| waiting_pack(replica, last, entry)) { key.0 = WAITING_PACK_LANE; } else if key.0 == LOOSE_LANE_CLASS { key.0 = LOOSE_LANE; } key });
+@@ -703,8 +757,7 @@ pub fn select_behind(replica: &impl Follower, cursor: Option<&(String, String)>,
+     for path in replica.queue() {
+         let Some(entry) = replica.manifest().get(path) else { continue };
+         if replica.dropped().get(path) == Some(&entry.hlc) { continue; }
+-        let mut key = apply_key_ref(path, &entry.hlc);
+-        if key.0 == 0 && waiting_pack(replica, path, entry) { key.0 = WAITING_PACK_LANE; } else if key.0 == LOOSE_LANE_CLASS { key.0 = LOOSE_LANE; }
++        let key = lane_key(replica, path, entry);
+         if after.as_ref().is_some_and(|after| key <= *after) { continue; }
+         if heap.len() < limit { heap.push(key); } else if heap.peek().is_some_and(|worst| key < *worst) { heap.pop(); heap.push(key); }
+     }

@@ -1,4 +1,4 @@
-//! 🎞️ Flow program actions 2561 to 2610: one retained step machine per operation.
+//! 🎞️ Flow program actions 2561 to 2614: one retained step machine per operation.
 
 use semio_os_infinite::board::ports::directed_dag as dag;
 use semio_os_flow_host_core::*;
@@ -28,7 +28,7 @@ pub use level_of_detail::{
 mod surface_theme_reorganize_and_render;
 pub use surface_theme_reorganize_and_render::{
     FlowAction2575, FlowAction2576, FlowAction2577, FlowAction2578, FlowAction2579, FlowAction2580,
-    FlowAction2581,
+    FlowAction2581, FlowAction2612, FlowAction2613, FlowAction2614,
 };
 
 #[path = "🎯️pointer-and-picking/🦀️.rs"]
@@ -48,5 +48,5 @@ pub use selection::{
 mod drawing_export_and_snapshots;
 pub use drawing_export_and_snapshots::{
     FlowAction2599, FlowAction2600, FlowAction2601, FlowAction2602, FlowAction2605, FlowAction2606,
-    FlowAction2607, FlowAction2608, FlowAction2609, FlowAction2610,
+    FlowAction2607, FlowAction2608, FlowAction2609, FlowAction2610, FlowAction2611,
 };

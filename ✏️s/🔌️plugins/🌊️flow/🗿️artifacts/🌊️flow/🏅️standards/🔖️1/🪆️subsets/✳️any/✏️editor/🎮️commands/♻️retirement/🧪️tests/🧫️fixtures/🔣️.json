@@ -84,12 +84,6 @@
       ]
     },
     {
-      "owner": "RunExtensionAction",
-      "fields": [
-        "action_id"
-      ]
-    },
-    {
       "owner": "SetActiveExample",
       "fields": [
         "example_id"
@@ -169,13 +163,6 @@
       ]
     },
     {
-      "owner": "ToggleExtension",
-      "fields": [
-        "id",
-        "enabled"
-      ]
-    },
-    {
       "owner": "AddGeneration",
       "fields": []
     },
@@ -228,6 +215,42 @@
         "json",
         "page",
         "page_count"
+      ]
+    },
+    { "owner": "FlowArtifactSync", "fields": ["run"] },
+    { "owner": "FlowArtifactAnswer", "fields": ["request_id", "ok", "value", "code", "progress"] },
+    { "owner": "FlowRunOutput", "fields": ["widget_id"] },
+    { "owner": "FlowArtifactChoose", "fields": ["widget_id", "field", "value"] },
+    { "owner": "FlowArtifactRelease", "fields": ["widget_id"] },
+    {
+      "owner": "FlowEvalCancel",
+      "fields": []
+    },
+    {
+      "owner": "SetClusterView",
+      "fields": [
+        "view_json"
+      ]
+    },
+    {
+      "owner": "FlowTessellateResolve",
+      "fields": [
+        "window_id",
+        "window_kind_id",
+        "node_hash",
+        "handle",
+        "tolerance",
+        "output",
+        "fault",
+        "original_input",
+        "input_valid"
+      ]
+    },
+    {
+      "owner": "SetPreviewMesh",
+      "fields": [
+        "display",
+        "quality"
       ]
     }
   ],

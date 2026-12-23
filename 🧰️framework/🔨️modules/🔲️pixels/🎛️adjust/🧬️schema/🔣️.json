@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.pixels.adjust/v1",
+  "title": "Colour effects and retouch brushes",
+  "description": "Straight RGBA8, integer parameters only. Effects other than gradient keep alpha. Positions of noise, dither, gradients and brushes are absolute image pixels, so any window gives the same bytes. Stroke points and brush size are sixteenths of a pixel; gradient points are pixel corners.",
+  "oneOf": [{ "$ref": "#/$defs/effect" }, { "$ref": "#/$defs/retouch" }, { "$ref": "#/$defs/stroke" }],
+  "$defs": {
+    "byte": { "type": "integer", "minimum": 0, "maximum": 255 },
+    "percent": { "type": "integer", "minimum": -100, "maximum": 100 },
+    "channel": { "enum": ["rgb", "red", "green", "blue"] },
+    "rgba": { "type": "array", "items": { "$ref": "#/$defs/byte" }, "minItems": 4, "maxItems": 4 },
+    "balance": { "type": "array", "items": { "$ref": "#/$defs/percent" }, "minItems": 3, "maxItems": 3 },
+    "corner": { "type": "array", "items": { "type": "integer", "minimum": -16384, "maximum": 32768 }, "minItems": 2, "maxItems": 2 },
+    "effect": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind", "channel", "inputBlack", "inputWhite", "gamma", "outputBlack", "outputWhite"], "properties": { "kind": { "const": "levels" }, "channel": { "$ref": "#/$defs/channel" }, "inputBlack": { "type": "integer", "minimum": 0, "maximum": 254 }, "inputWhite": { "type": "integer", "minimum": 1, "maximum": 255 }, "gamma": { "type": "integer", "minimum": 10, "maximum": 999, "description": "Hundredths" }, "outputBlack": { "$ref": "#/$defs/byte" }, "outputWhite": { "$ref": "#/$defs/byte" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "channel", "points"], "properties": { "kind": { "const": "curves" }, "channel": { "$ref": "#/$defs/channel" }, "points": { "type": "array", "minItems": 2, "maxItems": 16, "items": { "type": "array", "items": { "$ref": "#/$defs/byte" }, "minItems": 2, "maxItems": 2 } } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "hue", "saturation", "lightness"], "properties": { "kind": { "const": "hueSaturation" }, "hue": { "type": "integer", "minimum": -180, "maximum": 180 }, "saturation": { "$ref": "#/$defs/percent" }, "lightness": { "$ref": "#/$defs/percent" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "shadows", "midtones", "highlights", "preserveLuminosity"], "properties": { "kind": { "const": "colorBalance" }, "shadows": { "$ref": "#/$defs/balance" }, "midtones": { "$ref": "#/$defs/balance" }, "highlights": { "$ref": "#/$defs/balance" }, "preserveLuminosity": { "type": "boolean" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "level"], "properties": { "kind": { "const": "threshold" }, "level": { "$ref": "#/$defs/byte" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "levels"], "properties": { "kind": { "const": "posterize" }, "levels": { "type": "integer", "minimum": 2, "maximum": 256 } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "seed", "amount", "distribution", "monochrome"], "properties": { "kind": { "const": "noise" }, "seed": { "type": "integer", "minimum": 0, "maximum": 4294967295 }, "amount": { "$ref": "#/$defs/byte" }, "distribution": { "enum": ["uniform", "gaussian"] }, "monochrome": { "type": "boolean" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "shape", "start", "end", "stops", "dither", "opacity"], "properties": { "kind": { "const": "gradient" }, "shape": { "enum": ["linear", "radial"] }, "start": { "$ref": "#/$defs/corner" }, "end": { "$ref": "#/$defs/corner" }, "stops": { "type": "array", "minItems": 2, "maxItems": 16, "items": { "type": "object", "additionalProperties": false, "required": ["at", "color"], "properties": { "at": { "type": "integer", "minimum": 0, "maximum": 65536 }, "color": { "$ref": "#/$defs/rgba" } } } }, "dither": { "type": "boolean" }, "opacity": { "$ref": "#/$defs/byte" } } }
+      ]
+    },
+    "retouch": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind", "offset"], "properties": { "kind": { "enum": ["clone", "heal"] }, "offset": { "type": "array", "items": { "type": "integer", "minimum": -16384, "maximum": 16384 }, "minItems": 2, "maxItems": 2 } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "smudge" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "range"], "properties": { "kind": { "enum": ["dodge", "burn"] }, "range": { "enum": ["shadows", "midtones", "highlights", "all"] } } }
+      ]
+    },
+    "stroke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["points", "size", "hardness", "strength"],
+      "properties": {
+        "points": { "type": "array", "minItems": 1, "maxItems": 2048, "items": { "type": "array", "items": { "type": "integer", "minimum": -524288, "maximum": 524287 }, "minItems": 2, "maxItems": 2 } },
+        "size": { "type": "integer", "minimum": 16, "maximum": 16384 },
+        "hardness": { "$ref": "#/$defs/byte" },
+        "strength": { "$ref": "#/$defs/byte" }
+      }
+    }
+  }
+}

@@ -163,7 +163,7 @@ describe("framework renderer hosts", () => {
       } as unknown as Parameters<typeof createTurnPump>[0],
       {
         requireActorId: () => actorId,
-        submitTurn: async (_actor, events, options) => {
+        submitTurn: async (...[_actor, events, options]: Parameters<Parameters<typeof createTurnPump>[1]["submitTurn"]>) => {
           const seq = options?.commandPage?.cursor.seq;
           if (seq === undefined && events.length > 0) {
             expect(events).toEqual([acknowledgement]);
@@ -174,18 +174,18 @@ describe("framework renderer hosts", () => {
           if (seq === 1n) { admit(); return receipt; }
           return turn("command-complete");
         },
-      } as Parameters<typeof createTurnPump>[1],
+      } as unknown as Parameters<typeof createTurnPump>[1],
       {
-        acceptUiPatches: async (_instanceId, received) => ({
+        acceptUiPatches: async (...[_instanceId, received]: Parameters<Parameters<typeof createTurnPump>[2]["acceptUiPatches"]>) => ({
           acknowledgements: received.commandIngress?.tag === "page-accepted" ? [acknowledgement] : [],
           turns: [],
         }),
-      } as Parameters<typeof createTurnPump>[2],
+      } as unknown as Parameters<typeof createTurnPump>[2],
       {
         routeHostEffects: () => [],
         flushReservedJobDrives: async () => {},
         commitReservedToolSpawnsWhileSerialized: async () => {},
-      } as Parameters<typeof createTurnPump>[3],
+      } as unknown as Parameters<typeof createTurnPump>[3],
     );
     const media = encodeAppCommand({ MediaIn: { seq: 1, port: "artifact:native", descriptor: [], data: naturalFileLifecycleFixture.transport.octets } });
     const read = encodeAppCommand({ ReadDocument: { seq: 2 } });
@@ -248,7 +248,7 @@ describe("framework renderer hosts", () => {
     const slice = vi.fn();
     const oversized = { size: input.maximumBytes + 1, slice } as unknown as Blob;
     await expect(readBlobBytesBoundedV1(oversized, {
-      signal: new AbortController().signal, maximumBytes: input.maximumBytes, chunkBytes: 4096,
+      signal: new AbortController().signal, maximumBytes: input.maximumBytes, chunkBytes: 4096, progress: vi.fn(),
     })).rejects.toThrow();
     expect(slice).not.toHaveBeenCalled();
   });

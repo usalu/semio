@@ -1,0 +1,33 @@
+{
+  "grid": { "width": 3, "height": 2, "depth": 2, "periodic": [true, false, false] },
+  "layers": [
+    { "name": "layer across z through one anchor", "kind": "layer", "axis": "z", "anchors": ["1:0:1"], "shown": [0, 0, 0], "expect": ["0:0:1", "1:0:1", "2:0:1", "0:1:1", "1:1:1", "2:1:1"] },
+    { "name": "layer across x honours the shown y layer", "kind": "layer", "axis": "x", "anchors": ["2:1:0"], "shown": [0, 2, 0], "expect": ["2:1:0", "2:1:1"] },
+    { "name": "column along y", "kind": "column", "axis": "y", "anchors": ["0:0:1"], "shown": [0, 0, 0], "expect": ["0:0:1", "0:1:1"] },
+    { "name": "neighbours wrap only on the periodic axis", "kind": "neighbours", "axis": "x", "anchors": ["0:0:0"], "shown": [0, 0, 0], "expect": ["0:0:0", "1:0:0", "2:0:0", "0:1:0", "0:0:1"] },
+    { "name": "a selection keeps only visible cells inside the grid", "kind": "selection", "axis": "x", "anchors": ["2:1:1", "0:0:0", "9:0:0", "tile:air", "0:0:0"], "shown": [0, 0, 0], "expect": ["0:0:0", "2:1:1"] },
+    { "name": "hidden cells drop out of the selection", "kind": "selection", "axis": "x", "anchors": ["2:1:1", "0:0:0"], "shown": [0, 0, 1], "expect": ["0:0:0"] }
+  ],
+  "codes": [
+    { "name": "three tiles, three bits per cell", "tiles": 3, "width": 3, "codes": [2, 7, 3, 5, 0, 4], "text": "6rg" },
+    { "name": "one tile", "tiles": 1, "width": 2, "codes": [0, 1, 2, 2], "text": "kC" },
+    { "name": "empty grid window", "tiles": 4, "width": 4, "codes": [], "text": "" }
+  ],
+  "candidates": {
+    "tiles": ["sea", "coast", "land"],
+    "rules": [["sea", "sea", true], ["sea", "coast", true], ["coast", "land", true], ["land", "land", true], ["coast", "coast", true], ["coast", "coast", false]],
+    "cases": [
+      { "name": "a pin prunes its neighbour", "pinned": { "0": "sea" }, "restricted": {}, "masked": [], "expect": [["sea"], ["sea", "coast"], ["sea", "coast", "land"]] },
+      { "name": "a restriction on the other side narrows the middle", "pinned": { "0": "sea" }, "restricted": { "2": ["land"] }, "masked": [], "expect": [["sea"], ["coast"], ["land"]] },
+      { "name": "a masked cell has no say", "pinned": {}, "restricted": { "2": ["sea"] }, "masked": [1], "expect": [["sea", "coast", "land"], [], ["sea"]] }
+    ]
+  },
+  "steps": [
+    { "name": "no cursor takes the first visible cell", "selected": [], "direction": 0, "extend": false, "shown": [0, 0, 0], "expect": ["0:0:0"] },
+    { "name": "a step moves the cursor", "selected": ["0:0:0"], "direction": 2, "extend": false, "shown": [0, 0, 0], "expect": ["0:1:0"] },
+    { "name": "a periodic axis wraps", "selected": ["0:0:0"], "direction": 1, "extend": false, "shown": [0, 0, 0], "expect": ["2:0:0"] },
+    { "name": "a border stops", "selected": ["0:0:0"], "direction": 5, "extend": false, "shown": [0, 0, 0], "expect": ["0:0:0"] },
+    { "name": "extend appends the reached cell as the cursor", "selected": ["1:0:0", "0:0:0"], "direction": 0, "extend": true, "shown": [0, 0, 0], "expect": ["0:0:0", "1:0:0"] },
+    { "name": "a hidden layer is not entered", "selected": ["0:0:0"], "direction": 4, "extend": false, "shown": [0, 0, 1], "expect": ["0:0:0"] }
+  ]
+}

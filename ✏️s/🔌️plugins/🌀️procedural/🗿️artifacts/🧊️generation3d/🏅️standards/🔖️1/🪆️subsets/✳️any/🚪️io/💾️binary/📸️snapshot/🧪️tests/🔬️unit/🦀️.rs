@@ -38,7 +38,7 @@ fn dsl_pack_equivalence_covers_every_widget_kind() {
         Widget::Variable { id: "variable".into(), name: "value".into(), schema: "dictionary".into() },
         Widget::OutputAction { id: "action".into(), action: "export".into() },
         Widget::OutputExport { id: "export".into(), format: "gltf".into() },
-        Widget::Cluster { id: "cluster".into(), name: "Group".into(), tree: Default::default(), flow: Default::default() },
+        Widget::Cluster { id: "cluster".into(), name: "Group".into(), tree: Default::default(), flow: Default::default(), params: semio_framework_artifact_flow_flow::neural::Dictionary::new().insert("mode", semio_framework_artifact_flow_flow::neural::Value::Atom(semio_framework_artifact_flow_flow::neural::Atom::String("repeat".into()))).insert("maximum", semio_framework_artifact_flow_flow::neural::Value::Atom(semio_framework_artifact_flow_flow::neural::Atom::Integer(4))) },
     ];
     projection.host_snapshot.synapses = vec![];
     let projection = semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshotRead::new(projection);

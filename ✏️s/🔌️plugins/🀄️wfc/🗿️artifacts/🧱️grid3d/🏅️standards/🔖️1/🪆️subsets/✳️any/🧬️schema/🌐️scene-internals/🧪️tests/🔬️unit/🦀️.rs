@@ -6,6 +6,7 @@ use crate::standards::v1::subsets::any::io::text::inferences::scene_projection::
 use semio_framework_pack_json as json;
 
 use crate::standards::v1::subsets::any::schema::scene_internals::*;
+use crate::standards::v1::subsets::any::schema::scene_internals::volume::{document_states, volume, Layers, Marks};
 use crate::schema::inferences::Grid3dAssignment;
 
 fn document() -> Grid3dSnapshot {
@@ -29,19 +30,51 @@ fn a_cell_sits_at_the_cumulative_offsets_of_its_own_axes() {
     assert_eq!(grid_extent(&snapshot), [6.0, 6.0, 5.0]);
 }
 
-#[test]
-fn the_grid_window_publishes_exactly_one_instance_per_cell() {
-    let snapshot = document();
-    let cells = (snapshot.width * snapshot.height * snapshot.depth) as usize;
-    assert_eq!(array_len(&grid_instances_json(&snapshot)), cells);
+fn drawn(snapshot: &Grid3dSnapshot, layers: Layers, marks: &Marks) -> (String, String) {
+    volume_json(&volume(snapshot, &document_states(snapshot), layers, marks))
 }
 
 #[test]
-fn the_grid_catalogue_holds_one_mesh_per_distinct_look_never_one_per_cell() {
+fn the_volume_draws_exactly_one_instance_per_shown_cell() {
     let snapshot = document();
-    let meshes = array_len(&grid_meshes_json(&snapshot));
-    assert_eq!(meshes, 3, "neutral cage, masked cage, and one tinted cage for the single pinned tile");
-    assert!(meshes < (snapshot.width * snapshot.height * snapshot.depth) as usize);
+    let cells = (snapshot.width * snapshot.height * snapshot.depth) as usize;
+    assert_eq!(array_len(&drawn(&snapshot, Layers::default(), &Marks::default()).1), cells);
+    let layer = Layers { z: 1, ..Layers::default() };
+    assert_eq!(array_len(&drawn(&snapshot, layer, &Marks::default()).1), (snapshot.width * snapshot.height) as usize);
+    let ghosted = drawn(&snapshot, Layers { ghost: true, ..layer }, &Marks::default()).1;
+    assert_eq!(array_len(&ghosted), cells, "ghosts keep the hidden cells in place");
+    assert_eq!(ghosted.matches("\"disabled\":true").count(), cells - (snapshot.width * snapshot.height) as usize);
+}
+
+#[test]
+fn the_volume_catalogue_holds_one_mesh_per_look_never_one_per_cell() {
+    let snapshot = document();
+    let meshes = array_len(&drawn(&snapshot, Layers::default(), &Marks::default()).0);
+    assert!(meshes <= 4 && meshes < (snapshot.width * snapshot.height * snapshot.depth) as usize, "open, masked and pinned looks only: {meshes}");
+}
+
+#[test]
+fn search_marks_and_states_change_shape_not_only_colour() {
+    let snapshot = document();
+    let marks = Marks { active: Some(0), wave: [1].into(), contradiction: Some(2), undone: [3].into() };
+    let (meshes, instances) = drawn(&snapshot, Layers::default(), &marks);
+    for suffix in ["|active", "|wave", "|undone", "contradiction"] {
+        assert!(instances.contains(suffix) && meshes.contains(suffix), "{suffix} has its own mesh");
+    }
+}
+
+#[test]
+fn the_largest_grid_draws_every_cell() {
+    let mut snapshot = document();
+    (snapshot.width, snapshot.height, snapshot.depth) = (64, 64, 64);
+    snapshot.cell_sizes_x = vec![1.0; 64];
+    snapshot.cell_sizes_y = vec![1.0; 64];
+    snapshot.cell_sizes_z = vec![1.0; 64];
+    snapshot.pinned.clear();
+    snapshot.masked.clear();
+    snapshot.restricted.clear();
+    let shown = volume(&snapshot, &document_states(&snapshot), Layers::default(), &Marks::default());
+    assert_eq!(array_len(&volume_json(&shown).1), 64 * 64 * 64);
 }
 
 #[test]

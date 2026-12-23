@@ -3,6 +3,6 @@
   "code": "mutation.target-missing",
   "path": [
     "dimension",
-    "storey"
+    "on"
   ]
 }

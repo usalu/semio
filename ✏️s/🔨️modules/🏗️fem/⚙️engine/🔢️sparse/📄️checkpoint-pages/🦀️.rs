@@ -640,3 +640,8 @@ pub fn restore_paged_f64_entry<const N: usize>(owner: &mut PagedList<f64, N>, pa
 pub fn restore_pair_entry(owner: &mut Vec<(u32, f64)>, page: &NumericalPageView<'_>, maximum: usize, entry: &mut usize, cursor: &mut NumericalOwnerRestoreCursor, context: &mut StepContext<'_>) -> Result<bool, NumericalCheckpointFault> {
     restore_numerical_owner(owner, page, maximum, entry, cursor, false, context)
 }
+
+/// 📏️ Block width of a subspace iteration for `modes` wanted pairs of a problem of `order` equations.
+pub fn eigen_block_columns(order: usize, modes: usize) -> usize {
+    modes.saturating_add(8).max(modes.saturating_mul(2)).min(order)
+}

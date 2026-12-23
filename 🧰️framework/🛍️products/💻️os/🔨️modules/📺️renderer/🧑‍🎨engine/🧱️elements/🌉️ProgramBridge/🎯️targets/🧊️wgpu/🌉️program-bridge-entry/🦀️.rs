@@ -241,6 +241,7 @@ impl ProgramBridgeEntry {
             ProgramBridgeBackend::Wasm { client, .. } => {
                 wasm_program_exchange::forget_ephemeral_snapshot(instance_id);
                 native_handle_doors::forget_document_pack(instance_id);
+                extension_invoke::close_session(&self.plugin_id, instance_id);
                 client.destroy_app(instance_id);
             }
         }
@@ -354,6 +355,13 @@ impl ProgramBridgeEntry {
         let _=(id,operation,generation);
     }
 
+    /// 🌐️ The JS bridge object this browser program answers through.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn js_bridge(&self) -> &Rc<JsValue> {
+        let ProgramBridgeBackend::Js(handle) = &self.backend;
+        handle
+    }
+
     /// 🪪️ Scalar document ownership query shared by native and browser bridges.
     pub async fn read_app_document_identity(&self, instance_id: u32) -> Result<protocol::AppDocumentIdentity, ProgramFault> {
         let identity = match &self.backend {
@@ -441,7 +449,7 @@ impl ProgramBridgeEntry {
             ActorInstanceOpenPurpose::NaturalSource { declaration: declaration.clone(), extent },
         ).await.map_err(|error| error.to_string())?;
         retain_instance(instance);
-        let prepare = NaturalSourcePrepare { instance_id: instance, seq: sequence, declaration, extent };
+        let prepare = NaturalSourcePrepare { instance_id: instance, seq: sequence, declaration, extent, action: None };
         super::native_natural_source::stream(prepare, source, |event, closing| async move {
             let request = client.exchange_original_media(instance, event);
             let outcome = if closing {
@@ -725,8 +733,8 @@ impl ProgramBridgeEntry {
 
     /// 🏁️ What this instance's guest published between two host calls since the last take — typed-operation completions
     /// and UI-progress frames, React's `subscribeOperationCompletions` and `subscribeOperationProgress` lanes. The
-    /// browser takes them off the JS bridge's queue (`takeOperationPublications`); natively every such frame is folded
-    /// into the next exchange's reply (`invocation_from_frames`), so there is nothing queued to take.
+    /// browser takes them off the JS bridge's queue (`takeOperationPublications`); natively they are what the kernel
+    /// pool's background operations published.
     pub fn take_operation_publications(&self, instance_id: u32) -> Vec<OperationPublication> {
         #[cfg(any(test, feature = "testkit"))]
         if let Some(publications) = self.fixture_publications {
@@ -734,10 +742,17 @@ impl ProgramBridgeEntry {
         }
         match &self.backend {
             #[cfg(not(target_arch = "wasm32"))]
-            ProgramBridgeBackend::Wasm { .. } => {
-                let _ = instance_id;
-                Vec::new()
-            }
+            ProgramBridgeBackend::Wasm { client, .. } => wasm_program_exchange::take_published_operations(client, instance_id)
+                .into_iter()
+                .map(|operation| OperationPublication {
+                    completed: operation.completed,
+                    ui_scope: operation.ui_scope,
+                    history_patch: operation.history_patch,
+                    fault: operation.fault,
+                    resync: operation.resync,
+                    requested_effects: operation.requested_effects,
+                })
+                .collect(),
             #[cfg(target_arch = "wasm32")]
             ProgramBridgeBackend::Js(handle) => take_operation_publications_js(handle, instance_id),
         }

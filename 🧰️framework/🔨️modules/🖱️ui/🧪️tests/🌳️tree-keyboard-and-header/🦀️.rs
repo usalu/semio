@@ -432,3 +432,48 @@ fn a_catalogue_payload_that_is_not_json_emits_nothing_like_react_whose_json_pars
     let commands = drag_source_onto_target(&mut m);
     assert!(activated(&commands).is_empty(), "an undecodable payload clicks nothing");
 }
+
+fn renamable(m: &mut Mounted, key: &str, stored: &str) -> NodeId {
+    let rename = ui_contract::ActionId::try_v1("outliner", "rename").expect("rename id");
+    let window = m.ui.windows.get_mut("fixture").expect("window");
+    let row = row_node(&window.tree, key);
+    window.tree.node_mut(row).expect("row").intent = Some(semio_ui_action::UiIntentBindings {
+        address: semio_ui_action::UiIntentAddress { surface: "surface".into(), revision: 0, node: 1, node_key: key.into() },
+        bindings: vec![(ui_contract::Trigger::Commit, rename)],
+        args: vec![(ui_contract::Trigger::Commit, semio_framework_value::DslValue::Object(vec![("value".into(), semio_framework_value::DslValue::String(stored.into()))]))],
+    });
+    row
+}
+
+fn renames(commands: &[UiCommand]) -> Vec<String> {
+    commands.iter().filter_map(|command| match command {
+        UiCommand::App { intent, .. } if intent.action_name() == "rename" => {
+            let semio_framework_value::DslValue::Object(fields) = intent.input.as_ref()? else { return None };
+            fields.iter().find_map(|(key, value)| match value { semio_framework_value::DslValue::String(text) if key == "value" => Some(text.clone()), _ => None })
+        }
+        _ => None,
+    }).collect()
+}
+
+/// ✏️ F2 opens the stored name selected, Enter commits the typed one, Escape and an unchanged name send nothing, moving
+/// focus away commits, and no key reaches the tree while the field is open.
+#[test]
+fn a_row_with_a_commit_binding_renames_inline() {
+    let rows: Vec<UiTreeItemNode> = ["a", "b"].iter().map(|id| UiTreeItemNode::base(*id, Label::data("Shown"))).collect();
+    for (stored, typed, last, expected) in [("Old", Some("New"), "Enter", vec!["New"]), ("", Some("Named"), "Enter", vec!["Named"]), ("Old", Some("New"), "Escape", vec![]), ("Old", None, "Enter", vec![]), ("Old", Some("Blurred"), "Tab", vec!["Blurred"])] {
+        let mut m = mount(&tree_node(rows.clone(), "Rows", true, false));
+        let row = renamable(&mut m, "a", stored);
+        focus_row(&mut m, "a");
+        let _ = key(&mut m.ui, "F2", EventModifiers::default());
+        let edit = m.ui.windows.get("fixture").expect("window").tree.node(row).and_then(|node| node.state.edit.clone()).expect("the name field is open");
+        assert_eq!((edit.text.as_str(), edit.anchor, edit.caret), (stored, 0, stored.len()), "the stored name is selected");
+        if let Some(typed) = typed {
+            let _ = m.ui.dispatch_event("fixture", UiEvent::TextInput { text: typed.to_owned() });
+        }
+        let _ = key(&mut m.ui, "ArrowDown", EventModifiers::default());
+        assert_eq!(focused_key(&m.ui).as_deref(), Some("a"), "arrows stay in the field");
+        let commands = key(&mut m.ui, last, EventModifiers::default());
+        assert_eq!(renames(&commands), expected, "{stored:?} {typed:?} {last}");
+        assert!(m.ui.windows.get("fixture").expect("window").tree.node(row).is_some_and(|node| node.state.edit.is_none()), "the field is closed");
+    }
+}

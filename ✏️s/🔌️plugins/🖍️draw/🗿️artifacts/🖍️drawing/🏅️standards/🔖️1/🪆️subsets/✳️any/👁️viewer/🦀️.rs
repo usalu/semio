@@ -37,7 +37,7 @@ use semio_plugin::{AppOperationContext, ArtifactOwnedToolJobRequest, ArtifactToo
 use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
 
 
-const DRAWING_VIEW_TOOL_IDS: &[&str] = &canvas::HOST_ACTION_IDS;
+const DRAWING_VIEW_TOOL_IDS: &[&str] = &canvas::VIEW_ACTION_IDS;
 const DRAWING_VIEW_PAYLOAD_SCHEMA: &str = "drawing.view-command.v1";
 const DRAWING_VIEW_RAW_BYTES: usize = 8_192;
 const DRAWING_VIEW_WORK_ITEMS: usize = 1;
@@ -63,6 +63,12 @@ pub enum DrawingViewCommand {
     CanvasDragLeave,
     #[dsl(key = "canvasDrop")]
     CanvasDrop,
+    #[dsl(key = "zoomIn")]
+    ZoomIn,
+    #[dsl(key = "zoomOut")]
+    ZoomOut,
+    #[dsl(key = "zoomActual")]
+    ZoomActual,
 }
 
 impl Default for DrawingViewCommand {
@@ -82,6 +88,9 @@ impl DrawingViewCommand {
             Self::CanvasDragOver => "canvasDragOver",
             Self::CanvasDragLeave => "canvasDragLeave",
             Self::CanvasDrop => "canvasDrop",
+            Self::ZoomIn => "zoomIn",
+            Self::ZoomOut => "zoomOut",
+            Self::ZoomActual => "zoomActual",
         }
     }
 }
@@ -121,11 +130,17 @@ impl protocol::OpBinary for DrawingViewCommand {
 }
 
 /// 📷️ Validates a viewer camera and publishes only the addressed local window configuration; every host pointer or drag verb is inert.
-fn camera_emit(command: &DrawingViewCommand, view: Option<&semio_plugin::ViewModel>) -> Result<Emit<semio_s_artifact_draw_drawing_mutations::DrawingMutation, NoConfigMutation, NoDraftMutation>, Fault> {
-    let DrawingViewCommand::SetCamera { camera } = command else { return Ok(Emit::default()) };
-    camera.validate().map_err(|error| Fault::from(error.to_string()))?;
-    let view = view.ok_or_else(|| Fault::from("drawing-viewer-window-required"))?;
-    let config = canvas::config::DrawingViewerCanvasWindowConfig { viewport: *camera,framed: true };
+fn camera_emit(command: &DrawingViewCommand, view: Option<&semio_plugin::ViewModel>, current: store::Viewport2d) -> Result<Emit<semio_s_artifact_draw_drawing_mutations::DrawingMutation, NoConfigMutation, NoDraftMutation>, Fault> {
+    let camera = match command {
+        DrawingViewCommand::SetCamera { camera } => *camera,
+        command => match semio_s_artifact_draw_drawing_geometry::view::drawing_zoom(current.zoom, command.action_id()) {
+            Some(zoom) => store::Viewport2d { zoom, ..current },
+            None => return Ok(Emit::default()),
+        },
+    };
+    camera.validate().map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
+    let view = view.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-viewer-window-required"))?;
+    let config = canvas::config::DrawingViewerCanvasWindowConfig { viewport: camera,framed: true };
     Ok(Emit { window_config_mutations: vec![canvas::config::addressed(view,config)?],ui_scope: UiDirtyScope::Partial { window_bodies: Vec::new(),panel_bodies: Vec::new(),utilities: false,tools: false,engagements: false,measures: false,labels: false },..Default::default() })
 }
 
@@ -138,13 +153,16 @@ fn command_from_action(action: &str,args: Option<&semio_framework_value::DslValu
         "canvasDragOver" => Some(DrawingViewCommand::CanvasDragOver),
         "canvasDragLeave" => Some(DrawingViewCommand::CanvasDragLeave),
         "canvasDrop" => Some(DrawingViewCommand::CanvasDrop),
+        "zoomIn" => Some(DrawingViewCommand::ZoomIn),
+        "zoomOut" => Some(DrawingViewCommand::ZoomOut),
+        "zoomActual" => Some(DrawingViewCommand::ZoomActual),
         _ => None,
     };
     if let Some(command) = inert { return Ok(command); }
-    if action != canvas::SET_CAMERA_ACTION_ID { return Err(Fault::from("drawing-viewer-command-unsupported")); }
-    let value = args.and_then(|args| args.get("camera")).ok_or_else(|| Fault::from("drawing-viewer-camera-required"))?;
-    let pose = <store::Viewport2d as semio_framework_value::FromValue>::from_value(value.clone()).map_err(|error| Fault::from(error.to_string()))?;
-    pose.validate().map_err(|error| Fault::from(error.to_string()))?;
+    if action != canvas::SET_CAMERA_ACTION_ID { return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-viewer-command-unsupported")); }
+    let value = args.and_then(|args| args.get("camera")).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-viewer-camera-required"))?;
+    let pose = <store::Viewport2d as semio_framework_value::FromValue>::from_value(value.clone()).map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
+    pose.validate().map_err(|error| semio_s_artifact_draw_drawing_model::drawing_fault(error))?;
     Ok(DrawingViewCommand::SetCamera { camera: pose })
 }
 
@@ -169,7 +187,8 @@ fn drawing_view_reduce(
     context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<ViewerApp<DrawingViewer>>>,
     _operation: &AppOperationContext,
 ) -> Result<Emit<semio_s_artifact_draw_drawing_mutations::DrawingMutation, NoConfigMutation, NoDraftMutation>, Fault> {
-    camera_emit(command, context.and_then(|context| context.view_state.as_deref()))
+    let current = canvas::config::from_snapshot(context.and_then(|context| context.window_config.as_ref())).viewport;
+    camera_emit(command, context.and_then(|context| context.view_state.as_deref()), current)
 }
 
 struct DrawingViewCommandJobFactory {
@@ -219,6 +238,9 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for DrawingViewCommandJobFactory 
         ArtifactToolPublicationContract { tool_id: "canvasDragOver", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "canvasDragLeave", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "canvasDrop", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "zoomIn", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: "zoomOut", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: "zoomActual", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ];
 }
 
@@ -228,6 +250,10 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for DrawingViewCommandJobFactory 
 pub struct DrawingViewer;
 
 impl ArtifactViewer for DrawingViewer {
+    fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+        semio_s_artifact_draw_drawing_model::drawing_fault_notices()
+    }
+
     type Snapshot = DrawingSnapshot;
     type Mutation = semio_s_artifact_draw_drawing_mutations::DrawingMutation;
     type Config = NoConfig;
@@ -249,7 +275,7 @@ impl ArtifactViewer for DrawingViewer {
     /// without it every live envelope load faults `viewer did not declare a loaded-parent child
     /// projection` before the decoded document can replace the store.
     fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
-        semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("drawing.child-projection"), error.to_string()))
+        semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("drawing.document.child-projection"), error.to_string()))
     }
 
     fn document_store_owners_source_demands() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
@@ -284,7 +310,7 @@ impl ArtifactViewer for DrawingViewer {
         _view_state: Option<&semio_plugin::ViewModel>,
         _engines: &EngineHandles,
     ) -> Result<ViewEmit<Self::ConfigMutation>, Fault> {
-        Err(Fault::from("drawing-viewer-retained-route-required"))
+        Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-viewer-retained-route-required"))
     }
 
     fn command_id(command: &Self::Command) -> &'static str {
@@ -326,7 +352,7 @@ impl ArtifactViewer for DrawingViewer {
         factory: "DrawingViewCommandJobFactory",
         factory_type: DrawingViewCommandJobFactory,
         contract: ToolExecutionContract::bounded_first_step(8_192, 1, 1, 16_384, 7_500),
-        tools: ["setCamera", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasDragOver", "canvasDragLeave", "canvasDrop"]
+        tools: ["setCamera", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasDragOver", "canvasDragLeave", "canvasDrop", "zoomIn", "zoomOut", "zoomActual"]
     }
 
 
@@ -356,7 +382,7 @@ impl ArtifactViewer for DrawingViewer {
 
 //#region 🔖️Manifest
 pub fn create_drawing_viewer() -> semio_plugin::AppDefinition {
-    Viewer::builder(DRAWING_DIALECT).document(["semio", "drawing"]).icon_id("drawing").mode_def(view::definition()).default_mode_id(view::DRAWING_VIEW_MODE_VIEW).window_kind_def(canvas::definition()).default_layout(view::layout()).action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome).build_definition()
+    Viewer::builder(DRAWING_DIALECT).document(["semio", "drawing"]).icon_id("drawing").mode_def(view::definition()).default_mode_id(view::DRAWING_VIEW_MODE_VIEW).window_kind_def(canvas::definition()).default_layout(view::layout()).keybinding("mod+=", "zoomIn").keybinding("mod+-", "zoomOut").keybinding("mod+0", "zoomActual").action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome).build_definition()
 }
 //#endregion 🔖️Manifest
 

@@ -328,7 +328,7 @@ use semio_hub_inference_runtime_contract::last_close_store_step;
         let thread_ingress_released = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let thread_released = thread_ingress_released.clone();
         std::thread::spawn(move || {
-            let thread_base = InferenceMapBaseV1 { frontier: thread_frontier, descriptor_digest: thread_descriptor, pack: InferencePrivateBytesV1::new(thread_pack, INPUT_MAX_BYTES).expect("bounded thread base") };
+            let thread_base = InferenceMapBaseV1 { frontier: thread_frontier, descriptor_digest: thread_descriptor, pack: InferencePrivateBytesV1::new(thread_pack, INPUT_MAX_BYTES).expect("bounded thread base"), history: None };
             let thread_command = InferencePrivateBytesV1::new(thread_command, semio_hub_inference::command::COMMAND_MAX_BYTES).expect("bounded thread command");
             let future = thread_committer.commit(GisMapApprovalCommitRequestV1 {
                 composed_children: &thread_children,

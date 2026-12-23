@@ -213,6 +213,7 @@ pub fn step_world3d_scene_bridge(state: &mut World3dState, context: &mut semio_f
                 return World3dSceneBridgeStep::Pending;
             };
             if !entry.has_inline_geometry() {
+                declare_scene_mesh_layers(&mut state.scene, &mut state.assets, &entry.id, entry.layers_token.as_deref());
                 let entry = &mut cursor.meshes[cursor.mesh_cursor];
                 let (id, url, kind) = (entry.id.clone(), entry.url.take(), entry.kind.clone());
                 declare_scene_mesh_source(&mut state.session, &mut state.authority, &mut state.retirement, &mut state.scene, &mut state.assets, &id, url, kind.as_deref());

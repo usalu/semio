@@ -1,0 +1,1417 @@
+{
+ "zooms": [
+  0.05,
+  0.08,
+  0.1,
+  0.15,
+  0.2,
+  0.25,
+  0.3,
+  0.35,
+  0.38,
+  0.4,
+  0.42,
+  0.45,
+  0.5,
+  0.55,
+  0.58,
+  0.6,
+  0.62,
+  0.7,
+  0.75,
+  0.78,
+  0.8,
+  0.82,
+  0.9,
+  1.0,
+  1.25,
+  1.45,
+  1.5,
+  1.55,
+  1.75,
+  2.0,
+  2.5,
+  2.7,
+  2.75,
+  2.8,
+  3.0,
+  3.5,
+  4.0,
+  5.0,
+  6.0,
+  8.0
+ ],
+ "cases": [
+  {
+   "name": "operator",
+   "node": {
+    "id": "add",
+    "name": "Add",
+    "abbreviation": "Add",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [
+     {
+      "id": "a",
+      "label": "A",
+      "abbreviation": "A",
+      "code": "A",
+      "fullName": "First summand"
+     },
+     {
+      "id": "b",
+      "label": "B",
+      "abbreviation": "B",
+      "code": "B",
+      "fullName": "Second summand"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "sum",
+      "label": "Σ",
+      "abbreviation": "Σ",
+      "code": "Σ",
+      "fullName": "Sum"
+     }
+    ]
+   },
+   "facts": {
+    "en": {
+     "inputs": {
+      "a": {
+       "type": "number",
+       "name": "First summand",
+       "default": "0"
+      },
+      "b": {
+       "type": "number",
+       "name": "Second summand"
+      }
+     },
+     "outputs": {
+      "sum": {
+       "type": "number",
+       "value": "1234.5678",
+       "name": "Sum",
+       "default": "0"
+      }
+     },
+     "summary": "Adds two numbers",
+     "category": "Math"
+    },
+    "de": {
+     "title": "Addieren",
+     "fullTitle": "Addieren",
+     "inputs": {
+      "a": {
+       "type": "number",
+       "name": "Erster Summand",
+       "default": "0"
+      },
+      "b": {
+       "type": "number",
+       "name": "Zweiter Summand"
+      }
+     },
+     "outputs": {
+      "sum": {
+       "type": "number",
+       "value": "1234.5678",
+       "name": "Summe",
+       "default": "0"
+      }
+     },
+     "summary": "Addiert zwei Zahlen",
+     "category": "Math"
+    }
+   }
+  },
+  {
+   "name": "operator-long",
+   "node": {
+    "id": "expl",
+    "name": "Explode Brep Into Faces And Edges",
+    "abbreviation": "Explode",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "variadic_inputs": true,
+    "variadic_outputs": true,
+    "inputs": [
+     {
+      "id": "shape",
+      "label": "Shp",
+      "abbreviation": "Shp",
+      "code": "SH",
+      "fullName": "Boundary representation"
+     },
+     {
+      "id": "tolerance",
+      "label": "Tol",
+      "abbreviation": "Tol",
+      "code": "TO",
+      "fullName": "Linear tolerance"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "faces",
+      "label": "F",
+      "abbreviation": "F",
+      "code": "F",
+      "fullName": "Faces"
+     },
+     {
+      "id": "edges",
+      "label": "E",
+      "abbreviation": "E",
+      "code": "E",
+      "fullName": "Edges"
+     },
+     {
+      "id": "vertices",
+      "label": "V",
+      "abbreviation": "V",
+      "code": "V",
+      "fullName": "Vertices"
+     }
+    ]
+   },
+   "facts": {
+    "en": {
+     "outputs": {
+      "faces": {
+       "type": "list",
+       "itemCount": 12000,
+       "value": "[1, 2, 3, 4, 5, 6]",
+       "cardinality": "*",
+       "name": "Items"
+      },
+      "edges": {
+       "type": "list",
+       "itemCount": 12000,
+       "value": "[1, 2, 3, 4, 5, 6]",
+       "cardinality": "*",
+       "name": "Items"
+      },
+      "vertices": {
+       "type": "number",
+       "value": "1234.5678",
+       "name": "Sum",
+       "default": "0"
+      }
+     }
+    },
+    "de": {
+     "title": "Begrenzungsflächenmodell in Flächen und Kanten zerlegen",
+     "fullTitle": "Begrenzungsflächenmodell in Flächen und Kanten zerlegen",
+     "outputs": {
+      "faces": {
+       "type": "list",
+       "itemCount": 12000,
+       "value": "[1, 2, 3, 4, 5, 6]",
+       "cardinality": "*",
+       "name": "Einträge"
+      },
+      "edges": {
+       "type": "list",
+       "itemCount": 12000,
+       "value": "[1, 2, 3, 4, 5, 6]",
+       "cardinality": "*",
+       "name": "Einträge"
+      },
+      "vertices": {
+       "type": "number",
+       "value": "1234.5678",
+       "name": "Summe",
+       "default": "0"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "operator-error",
+   "node": {
+    "id": "div",
+    "name": "Divide",
+    "abbreviation": "Div",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [
+     {
+      "id": "a",
+      "label": "A",
+      "abbreviation": "A",
+      "code": "A",
+      "fullName": "Dividend"
+     },
+     {
+      "id": "b",
+      "label": "B",
+      "abbreviation": "B",
+      "code": "B",
+      "fullName": "Divisor"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "q",
+      "label": "Q",
+      "abbreviation": "Q",
+      "code": "Q",
+      "fullName": "Quotient"
+     }
+    ]
+   },
+   "status": "error",
+   "facts": {
+    "en": {
+     "error": {
+      "message": "Division by zero at item 3 of the divisor list",
+      "short": "Div by 0"
+     }
+    },
+    "de": {
+     "title": "Dividieren",
+     "fullTitle": "Dividieren",
+     "error": {
+      "message": "Division durch null beim dritten Eintrag der Divisorliste",
+      "short": "Div. durch 0"
+     }
+    }
+   }
+  },
+  {
+   "name": "operator-computing",
+   "node": {
+    "id": "run",
+    "name": "Solve",
+    "abbreviation": "Slv",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [
+     {
+      "id": "x",
+      "label": "X",
+      "abbreviation": "X",
+      "code": "X",
+      "fullName": "Input"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "y",
+      "label": "Y",
+      "abbreviation": "Y",
+      "code": "Y",
+      "fullName": "Output"
+     }
+    ]
+   },
+   "status": "computing",
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Lösen",
+     "fullTitle": "Lösen"
+    }
+   }
+  },
+  {
+   "name": "operator-blocked",
+   "node": {
+    "id": "blk",
+    "name": "Join",
+    "abbreviation": "Join",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [
+     {
+      "id": "x",
+      "label": "X",
+      "abbreviation": "X",
+      "code": "X",
+      "fullName": "Input"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "y",
+      "label": "Y",
+      "abbreviation": "Y",
+      "code": "Y",
+      "fullName": "Output"
+     }
+    ]
+   },
+   "status": "blocked",
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Verbinden",
+     "fullTitle": "Verbinden"
+    }
+   }
+  },
+  {
+   "name": "function-call",
+   "node": {
+    "id": "call",
+    "name": "Call Facade Layout",
+    "abbreviation": "Call",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [
+     {
+      "id": "w",
+      "label": "W",
+      "abbreviation": "W",
+      "code": "W",
+      "fullName": "Width"
+     },
+     {
+      "id": "h",
+      "label": "H",
+      "abbreviation": "H",
+      "code": "H",
+      "fullName": "Height"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "r",
+      "label": "R",
+      "abbreviation": "R",
+      "code": "R",
+      "fullName": "Result"
+     }
+    ]
+   },
+   "facts": {
+    "en": {
+     "outputs": {
+      "r": {
+       "type": "text",
+       "value": "A long sentence that a person typed into the note",
+       "typed": true,
+       "name": "Text"
+      }
+     }
+    },
+    "de": {
+     "title": "Funktion Fassadenraster aufrufen",
+     "fullTitle": "Funktion Fassadenraster aufrufen",
+     "outputs": {
+      "r": {
+       "type": "text",
+       "value": "A long sentence that a person typed into the note",
+       "typed": true,
+       "name": "Zeichenkette"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "loop",
+   "node": {
+    "id": "loop",
+    "name": "Repeat",
+    "abbreviation": "Loop",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [
+     {
+      "id": "n",
+      "label": "N",
+      "abbreviation": "N",
+      "code": "N",
+      "fullName": "Count"
+     },
+     {
+      "id": "body",
+      "label": "Fn",
+      "abbreviation": "Fn",
+      "code": "FN",
+      "fullName": "Body"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "acc",
+      "label": "Acc",
+      "abbreviation": "Acc",
+      "code": "AC",
+      "fullName": "Accumulator"
+     }
+    ]
+   },
+   "facts": {
+    "en": {
+     "outputs": {
+      "acc": {
+       "type": "list",
+       "itemCount": 12000,
+       "value": "[1, 2, 3, 4, 5, 6]",
+       "cardinality": "*",
+       "name": "Items"
+      }
+     }
+    },
+    "de": {
+     "title": "Wiederholen",
+     "fullTitle": "Wiederholen",
+     "outputs": {
+      "acc": {
+       "type": "list",
+       "itemCount": 12000,
+       "value": "[1, 2, 3, 4, 5, 6]",
+       "cardinality": "*",
+       "name": "Einträge"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "artifact-read",
+   "node": {
+    "id": "rd",
+    "name": "Read Artifact",
+    "abbreviation": "Read",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [],
+    "outputs": [
+     {
+      "id": "art",
+      "label": "Art",
+      "abbreviation": "Art",
+      "code": "AR",
+      "fullName": "Artifact"
+     }
+    ]
+   },
+   "facts": {
+    "en": {
+     "control": {
+      "kind": "text",
+      "value": "drawings/ground-floor.plan"
+     }
+    },
+    "de": {
+     "title": "Artefakt lesen",
+     "fullTitle": "Artefakt lesen",
+     "control": {
+      "kind": "text",
+      "value": "drawings/ground-floor.plan"
+     }
+    }
+   }
+  },
+  {
+   "name": "artifact-create",
+   "node": {
+    "id": "cr",
+    "name": "Create Artifact",
+    "abbreviation": "New",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [
+     {
+      "id": "art",
+      "label": "Art",
+      "abbreviation": "Art",
+      "code": "AR",
+      "fullName": "Artifact"
+     },
+     {
+      "id": "name",
+      "label": "Nm",
+      "abbreviation": "Nm",
+      "code": "NM",
+      "fullName": "Name"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "ref",
+      "label": "Ref",
+      "abbreviation": "Ref",
+      "code": "RE",
+      "fullName": "Reference"
+     }
+    ]
+   },
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Artefakt erstellen",
+     "fullTitle": "Artefakt erstellen"
+    }
+   }
+  },
+  {
+   "name": "artifact-update",
+   "node": {
+    "id": "up",
+    "name": "Update Artifact",
+    "abbreviation": "Upd",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [
+     {
+      "id": "ref",
+      "label": "Ref",
+      "abbreviation": "Ref",
+      "code": "RE",
+      "fullName": "Reference"
+     },
+     {
+      "id": "value",
+      "label": "Val",
+      "abbreviation": "Val",
+      "code": "VA",
+      "fullName": "Value"
+     }
+    ],
+    "outputs": []
+   },
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Artefakt aktualisieren",
+     "fullTitle": "Artefakt aktualisieren"
+    }
+   }
+  },
+  {
+   "name": "variable",
+   "node": {
+    "id": "var",
+    "name": "Variable",
+    "abbreviation": "Var",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [
+     {
+      "id": "set",
+      "label": "Set",
+      "abbreviation": "Set",
+      "code": "SE",
+      "fullName": "New value"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "get",
+      "label": "Get",
+      "abbreviation": "Get",
+      "code": "GE",
+      "fullName": "Value"
+     }
+    ]
+   },
+   "facts": {
+    "en": {
+     "outputs": {
+      "get": {
+       "type": "number",
+       "value": "1234.5678",
+       "name": "Sum",
+       "default": "0"
+      }
+     },
+     "control": {
+      "kind": "text",
+      "value": "storeys"
+     }
+    },
+    "de": {
+     "title": "Variable",
+     "fullTitle": "Variable",
+     "outputs": {
+      "get": {
+       "type": "number",
+       "value": "1234.5678",
+       "name": "Summe",
+       "default": "0"
+      }
+     },
+     "control": {
+      "kind": "text",
+      "value": "storeys"
+     }
+    }
+   }
+  },
+  {
+   "name": "switch",
+   "node": {
+    "id": "sw",
+    "name": "Toggle",
+    "abbreviation": "Tgl",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [],
+    "outputs": [
+     {
+      "id": "on",
+      "label": "On",
+      "abbreviation": "On",
+      "code": "ON",
+      "fullName": "State"
+     }
+    ]
+   },
+   "facts": {
+    "en": {
+     "outputs": {
+      "on": {
+       "type": "boolean",
+       "value": "true"
+      }
+     },
+     "control": {
+      "kind": "switch",
+      "value": "true"
+     }
+    },
+    "de": {
+     "title": "Schalter",
+     "fullTitle": "Schalter",
+     "outputs": {
+      "on": {
+       "type": "boolean",
+       "value": "true"
+      }
+     },
+     "control": {
+      "kind": "switch",
+      "value": "true"
+     }
+    }
+   }
+  },
+  {
+   "name": "colour",
+   "node": {
+    "id": "col",
+    "name": "Colour",
+    "abbreviation": "Col",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [],
+    "outputs": [
+     {
+      "id": "c",
+      "label": "C",
+      "abbreviation": "C",
+      "code": "C",
+      "fullName": "Colour"
+     }
+    ]
+   },
+   "facts": {
+    "en": {
+     "outputs": {
+      "c": {
+       "type": "colour",
+       "value": "#ff344f"
+      }
+     },
+     "control": {
+      "kind": "colour",
+      "value": "#ff344f"
+     }
+    },
+    "de": {
+     "title": "Farbe",
+     "fullTitle": "Farbe",
+     "outputs": {
+      "c": {
+       "type": "colour",
+       "value": "#ff344f"
+      }
+     },
+     "control": {
+      "kind": "colour",
+      "value": "#ff344f"
+     }
+    }
+   }
+  },
+  {
+   "name": "date",
+   "node": {
+    "id": "date",
+    "name": "Date",
+    "abbreviation": "Date",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [],
+    "outputs": [
+     {
+      "id": "d",
+      "label": "D",
+      "abbreviation": "D",
+      "code": "D",
+      "fullName": "Date"
+     }
+    ]
+   },
+   "facts": {
+    "en": {
+     "outputs": {
+      "d": {
+       "type": "date",
+       "value": "2026-12-22"
+      }
+     },
+     "control": {
+      "kind": "date",
+      "value": "2026-12-22"
+     }
+    },
+    "de": {
+     "title": "Datum",
+     "fullTitle": "Datum",
+     "outputs": {
+      "d": {
+       "type": "date",
+       "value": "2026-12-22"
+      }
+     },
+     "control": {
+      "kind": "date",
+      "value": "2026-12-22"
+     }
+    }
+   }
+  },
+  {
+   "name": "slider",
+   "node": {
+    "id": "sl",
+    "name": "Width",
+    "abbreviation": "Wdt",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "slider",
+    "min": 0.0,
+    "max": 100.0,
+    "step": 0.01,
+    "value": 42.25,
+    "output": {
+     "id": "out",
+     "label": "Out",
+     "abbreviation": "Out",
+     "code": "OU",
+     "fullName": "Value"
+    }
+   },
+   "facts": {
+    "en": {
+     "outputs": {
+      "out": {
+       "type": "number",
+       "value": "1234.5678",
+       "name": "Sum",
+       "default": "0"
+      }
+     }
+    },
+    "de": {
+     "title": "Breite",
+     "fullTitle": "Breite",
+     "outputs": {
+      "out": {
+       "type": "number",
+       "value": "1234.5678",
+       "name": "Summe",
+       "default": "0"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "select",
+   "node": {
+    "id": "se",
+    "name": "Material",
+    "abbreviation": "Mat",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "select",
+    "options": [
+     "Reinforced concrete C30/37",
+     "Steel"
+    ],
+    "selected": 0,
+    "output": {
+     "id": "out",
+     "label": "Out",
+     "abbreviation": "Out",
+     "code": "OU",
+     "fullName": "Choice"
+    }
+   },
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Baustoff",
+     "fullTitle": "Baustoff"
+    }
+   }
+  },
+  {
+   "name": "note",
+   "node": {
+    "id": "no",
+    "name": "Note",
+    "abbreviation": "Note",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "note",
+    "text": "The façade module is 1.35 m wide and repeats across every storey of the tower.",
+    "output": {
+     "id": "out",
+     "label": "Txt",
+     "abbreviation": "Txt",
+     "code": "TX",
+     "fullName": "Text"
+    }
+   },
+   "facts": {
+    "en": {
+     "outputs": {
+      "out": {
+       "type": "text",
+       "value": "A long sentence that a person typed into the note",
+       "typed": true,
+       "name": "Text"
+      }
+     }
+    },
+    "de": {
+     "title": "Notiz",
+     "fullTitle": "Notiz",
+     "outputs": {
+      "out": {
+       "type": "text",
+       "value": "A long sentence that a person typed into the note",
+       "typed": true,
+       "name": "Zeichenkette"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "image",
+   "node": {
+    "id": "im",
+    "name": "Image",
+    "abbreviation": "Img",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "image",
+    "src": "",
+    "output": {
+     "id": "out",
+     "label": "Img",
+     "abbreviation": "Img",
+     "code": "IM",
+     "fullName": "Picture"
+    }
+   },
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Bild",
+     "fullTitle": "Bild"
+    }
+   }
+  },
+  {
+   "name": "preview-empty",
+   "node": {
+    "id": "pe",
+    "name": "Preview",
+    "abbreviation": "View",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "preview",
+    "content": {
+     "variant": "empty"
+    },
+    "input": {
+     "id": "in",
+     "label": "In",
+     "abbreviation": "In",
+     "code": "IN",
+     "fullName": "Value"
+    }
+   },
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Vorschau",
+     "fullTitle": "Vorschau"
+    }
+   }
+  },
+  {
+   "name": "preview-scalar",
+   "node": {
+    "id": "ps",
+    "name": "Preview",
+    "abbreviation": "View",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "preview",
+    "content": {
+     "variant": "scalar",
+     "text": "3.141592653589793"
+    },
+    "input": {
+     "id": "in",
+     "label": "In",
+     "abbreviation": "In",
+     "code": "IN",
+     "fullName": "Value"
+    }
+   },
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Vorschau",
+     "fullTitle": "Vorschau"
+    }
+   }
+  },
+  {
+   "name": "preview-tree",
+   "node": {
+    "id": "pt",
+    "name": "Preview",
+    "abbreviation": "View",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "preview",
+    "content": {
+     "variant": "tree",
+     "json": {
+      "name": "tower",
+      "storeys": [
+       1,
+       2,
+       3
+      ],
+      "material": {
+       "grade": "C30/37",
+       "density": 2500
+      }
+     }
+    },
+    "expanded": [
+     "material"
+    ],
+    "input": {
+     "id": "in",
+     "label": "In",
+     "abbreviation": "In",
+     "code": "IN",
+     "fullName": "Value"
+    }
+   },
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Vorschau",
+     "fullTitle": "Vorschau"
+    }
+   }
+  },
+  {
+   "name": "preview-image",
+   "node": {
+    "id": "pi",
+    "name": "Preview",
+    "abbreviation": "View",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "preview",
+    "content": {
+     "variant": "image",
+     "src": ""
+    },
+    "input": {
+     "id": "in",
+     "label": "In",
+     "abbreviation": "In",
+     "code": "IN",
+     "fullName": "Value"
+    }
+   },
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Vorschau",
+     "fullTitle": "Vorschau"
+    }
+   }
+  },
+  {
+   "name": "action",
+   "node": {
+    "id": "ac",
+    "name": "Bake Geometry",
+    "abbreviation": "Bake",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "action",
+    "label": "Bake",
+    "input": {
+     "id": "in",
+     "label": "In",
+     "abbreviation": "In",
+     "code": "IN",
+     "fullName": "Geometry"
+    }
+   },
+   "facts": {
+    "en": {
+     "control": {
+      "kind": "button",
+      "value": "Bake"
+     }
+    },
+    "de": {
+     "title": "Geometrie übernehmen",
+     "fullTitle": "Geometrie übernehmen",
+     "control": {
+      "kind": "button",
+      "value": "Übernehmen"
+     }
+    }
+   }
+  },
+  {
+   "name": "export",
+   "node": {
+    "id": "ex",
+    "name": "Export",
+    "abbreviation": "Exp",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "export",
+    "label": "Export",
+    "format": "ifc",
+    "input": {
+     "id": "in",
+     "label": "In",
+     "abbreviation": "In",
+     "code": "IN",
+     "fullName": "Model"
+    }
+   },
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Exportieren",
+     "fullTitle": "Exportieren"
+    }
+   }
+  },
+  {
+   "name": "cluster",
+   "node": {
+    "id": "cl",
+    "name": "Structural Grid",
+    "abbreviation": "Grid",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "cluster",
+    "inputs": [
+     {
+      "id": "o",
+      "label": "O",
+      "abbreviation": "O",
+      "code": "O",
+      "fullName": "Origin"
+     },
+     {
+      "id": "s",
+      "label": "S",
+      "abbreviation": "S",
+      "code": "S",
+      "fullName": "Spacing"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "g",
+      "label": "G",
+      "abbreviation": "G",
+      "code": "G",
+      "fullName": "Grid"
+     }
+    ]
+   },
+   "facts": {
+    "en": {
+     "outputs": {
+      "g": {
+       "type": "list",
+       "itemCount": 12000,
+       "value": "[1, 2, 3, 4, 5, 6]",
+       "cardinality": "*",
+       "name": "Items"
+      }
+     },
+     "cluster": {
+      "nodes": [
+       [
+        0.05,
+        0.1,
+        0.25,
+        0.3
+       ],
+       [
+        0.4,
+        0.5,
+        0.25,
+        0.3
+       ],
+       [
+        0.7,
+        0.2,
+        0.25,
+        0.3
+       ]
+      ]
+     }
+    },
+    "de": {
+     "title": "Tragwerksraster",
+     "fullTitle": "Tragwerksraster",
+     "outputs": {
+      "g": {
+       "type": "list",
+       "itemCount": 12000,
+       "value": "[1, 2, 3, 4, 5, 6]",
+       "cardinality": "*",
+       "name": "Einträge"
+      }
+     },
+     "cluster": {
+      "nodes": [
+       [
+        0.05,
+        0.1,
+        0.25,
+        0.3
+       ],
+       [
+        0.4,
+        0.5,
+        0.25,
+        0.3
+       ],
+       [
+        0.7,
+        0.2,
+        0.25,
+        0.3
+       ]
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "screen",
+   "node": {
+    "id": "sc",
+    "name": "Screen",
+    "abbreviation": "Scr",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "screen",
+    "input": {
+     "id": "in",
+     "label": "In",
+     "abbreviation": "In",
+     "code": "IN",
+     "fullName": "Media"
+    }
+   },
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Bildschirm",
+     "fullTitle": "Bildschirm"
+    }
+   }
+  },
+  {
+   "name": "app-instance",
+   "node": {
+    "id": "ai",
+    "name": "Sketch Pad",
+    "abbreviation": "Skt",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "appInstance",
+    "instanceId": "i1",
+    "pluginId": "draw",
+    "appId": "sketch",
+    "inputs": [
+     {
+      "id": "in",
+      "label": "In",
+      "abbreviation": "In",
+      "code": "IN",
+      "fullName": "Source"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "out",
+      "label": "Out",
+      "abbreviation": "Out",
+      "code": "OU",
+      "fullName": "Drawing"
+     }
+    ]
+   },
+   "facts": {
+    "en": {},
+    "de": {
+     "title": "Skizzenblock",
+     "fullTitle": "Skizzenblock"
+    }
+   }
+  },
+  {
+   "name": "extension-missing",
+   "node": {
+    "id": "gone",
+    "name": "Offset Curve",
+    "abbreviation": "Ofs",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [
+     {
+      "id": "curve",
+      "label": "Crv",
+      "abbreviation": "Crv",
+      "code": "CR",
+      "fullName": "Curve",
+      "resolved": false
+     },
+     {
+      "id": "distance",
+      "label": "D",
+      "abbreviation": "D",
+      "code": "D",
+      "fullName": "Distance",
+      "resolved": false
+     }
+    ],
+    "outputs": [
+     {
+      "id": "out",
+      "label": "Out",
+      "abbreviation": "Out",
+      "code": "OU",
+      "fullName": "Result",
+      "resolved": false
+     }
+    ]
+   },
+   "facts": {
+    "en": {
+     "error": {
+      "message": "extension missing: draw",
+      "short": "extension missing",
+      "persistent": true
+     }
+    },
+    "de": {
+     "title": "Kurve versetzen",
+     "fullTitle": "Kurve versetzen",
+     "error": {
+      "message": "Erweiterung fehlt: draw",
+      "short": "Erweiterung fehlt",
+      "persistent": true
+     }
+    }
+   }
+  },
+  {
+   "name": "bare",
+   "node": {
+    "id": "bare",
+    "name": "Untitled",
+    "abbreviation": "Unt",
+    "icon": "🔢️",
+    "x": 0.0,
+    "y": 0.0,
+    "kind": "computation",
+    "inputs": [],
+    "outputs": []
+   },
+   "facts": {
+    "en": {},
+    "de": {}
+   }
+  }
+ ]
+}

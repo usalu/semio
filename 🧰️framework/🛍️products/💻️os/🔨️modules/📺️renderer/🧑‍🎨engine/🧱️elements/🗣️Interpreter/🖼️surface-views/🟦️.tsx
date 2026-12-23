@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
 
+import { canvas2dManifestEntries, canvas2dManifestPicture, type Canvas2dLayerRecord } from "@semio-tech/framework";
 import { useMemo, useRef, useSyncExternalStore, type ReactNode } from "../../⚛️react-port/🟦️.ts";
 import { type SceneLaneRef } from "@semio-tech/framework";
 import { decodeScenePackValue } from "@semio-tech/framework/packs";
@@ -18,6 +19,8 @@ import { dispatchTrigger } from "../⚡️action-dispatch/🟦️.tsx";
 
 import { surfaceContentLayout } from "./content-layout";
 import { sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+
+const CANVAS_LAYERS_BODY_KEY = "framework.scene.canvas2d.layers";
 //#region 🔖️UiInterpreter
 //#region ComponentRenderers
 const carrierRecordSerials = new WeakMap<object, number>();
@@ -105,10 +108,13 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
     const lane = lanes.find((lane) => lane.lane === ref.lane);
     return !lane || lane.optional || ref.bytes === 0 || resolved.has(lane.bodyKey);
   });
-  const laneText = resolved.get(SCENE_CONTENT_LANE_KEY);
+  const layersText = resolved.get(CANVAS_LAYERS_BODY_KEY);
+  const manifest = layersText === undefined ? undefined : canvas2dManifestEntries(layersText);
+  const pieces = useRef(new Map<string, readonly Canvas2dLayerRecord[]>());
+  const laneText = manifest ? layersText : resolved.get(SCENE_CONTENT_LANE_KEY);
   const named = useMemo(() => sceneContentReferences(laneText), [laneText]);
   const { content, complete: supplied, progress: contentProgress } = useSceneContent(record, store, arrived ? named : undefined);
-  const complete = arrived && supplied;
+  const complete = arrived && (supplied || manifest !== undefined);
   const pending = progress !== undefined || incompleteMarkers || (arrived && !supplied);
   const held = useRef<CompleteScene | undefined>(undefined);
   const owned = held.current?.store === store && held.current.key === record.key && held.current.docSchema === component.docSchema;
@@ -125,8 +131,10 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
       const text = lane.overlay ? resolved.get(lane.bodyKey) : undefined;
       if (text !== undefined) merged.set(lane.bodyKey, text);
     }
+    const chunks = canvas2dManifestEntries(merged.get(CANVAS_LAYERS_BODY_KEY) ?? "");
+    if (chunks) merged.set(CANVAS_LAYERS_BODY_KEY, canvas2dManifestPicture(chunks, shown.contents, pieces.current).layersJson);
     const scene = surfaceKindSceneFromLanes(component.kind, shown.spine, merged);
-    return shown.contents ? { ...scene, meshContent: shown.contents } : scene;
+    return shown.contents && !chunks ? { ...scene, meshContent: shown.contents } : scene;
   };
   const label = typeof record.accessibility?.label === "string" ? record.accessibility.label : undefined;
   const bar = shown ? "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1 w-full" : "absolute inset-x-0 bottom-0 w-full";

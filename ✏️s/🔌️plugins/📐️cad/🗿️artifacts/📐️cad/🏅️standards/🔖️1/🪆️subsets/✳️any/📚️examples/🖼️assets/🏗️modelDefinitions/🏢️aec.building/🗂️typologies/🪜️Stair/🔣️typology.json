@@ -16,6 +16,6 @@
     "edgeColor": "#A86428",
     "opacity": 0.8
   },
-  "actions": ["building.building.placeStairFrom2PointsAndHeight"],
+  "actions": [],
   "interactions": ["building.building.placeStair"]
 }

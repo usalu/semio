@@ -1,0 +1,22 @@
+{
+  "rows": [{ "id": "w-1", "name": "Wall · North" }, { "id": "w-2", "name": "Wall · South" }, { "id": "st-1", "name": "Storey · Ground floor" }],
+  "search": [
+    { "query": "", "picked": [], "shown": ["w-1", "w-2", "st-1"] },
+    { "query": "SOUTH wall", "picked": [], "shown": ["w-2"] },
+    { "query": "ground", "picked": ["w-1"], "shown": ["w-1", "st-1"] }
+  ],
+  "selection": [
+    { "selected": ["x", "w-2", "w-1"], "many": true, "picks": ["w-2", "w-1"] },
+    { "selected": ["x", "w-2", "w-1"], "many": false, "picks": ["w-2"] }
+  ],
+  "answers": [
+    { "text": "{\"rows\":[{\"id\":\"a\",\"name\":\"A\"}],\"next\":null}", "page": { "rows": [{ "id": "a", "name": "A" }], "next": null } },
+    { "text": "[{\"id\":\"a\",\"name\":\"A\"}]", "page": null },
+    { "text": "[", "page": null }
+  ],
+  "paging": [
+    { "pages": ["{\"rows\":[{\"id\":\"a\",\"name\":\"A\"}],\"next\":1}", "{\"rows\":[{\"id\":\"b\",\"name\":\"B\"}],\"next\":null}"], "ids": ["a", "b"] },
+    { "pages": ["{\"rows\":[],\"next\":0}"], "ids": [] },
+    { "pages": ["{\"rows\":[{\"id\":\"a\",\"name\":\"A\"}],\"next\":1}"], "ids": null }
+  ]
+}

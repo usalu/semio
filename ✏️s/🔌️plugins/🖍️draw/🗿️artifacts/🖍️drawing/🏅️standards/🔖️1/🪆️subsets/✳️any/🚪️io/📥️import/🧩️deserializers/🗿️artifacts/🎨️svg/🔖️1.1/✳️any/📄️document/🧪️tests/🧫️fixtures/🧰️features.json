@@ -1,0 +1,552 @@
+[
+ {
+  "name": "use-and-symbol",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"100\" height=\"100\"><defs><symbol id=\"s\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></symbol><rect id=\"r\" width=\"5\" height=\"5\"/></defs><use href=\"#s\" x=\"10\" y=\"20\" width=\"20\" height=\"20\" fill=\"red\"/><use xlink:href=\"#r\" x=\"50\" y=\"60\" fill=\"lime\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 group use m=1 0 0 1 10 20",
+   "svg.1.0 group s m=2 0 0 2 0 0",
+   "svg.1.0.0 path rect fill=#ff0000ff d=M 0 0 L 10 0 L 10 10 L 0 10 Z",
+   "svg.2 group use m=1 0 0 1 50 60",
+   "svg.2.0 path r fill=#00ff00ff d=M 0 0 L 5 0 L 5 5 L 0 5 Z"
+  ],
+  "dropped": {},
+  "raster": true
+ },
+ {
+  "name": "use-cycle",
+  "source": "<svg><g id=\"a\"><use href=\"#a\"/></g><use href=\"#missing\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.0 group a",
+   "svg.0.0 group use",
+   "svg.0.0.0 group a",
+   "svg.0.0.0.0 group use",
+   "svg.1 group use"
+  ],
+  "dropped": {
+   "reference": 2
+  }
+ },
+ {
+  "name": "stylesheet-and-colours",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"20\"><style>.a{fill:#123456} rect{stroke:rgb(10,20,30);stroke-width:2px} #b{fill:hsl(120,100%,25%)} g rect{fill:red}</style><rect class=\"a\" width=\"10\" height=\"10\"/><rect id=\"b\" class=\"a\" x=\"20\" width=\"10\" height=\"10\" style=\"stroke:none\"/><rect x=\"40\" width=\"10\" height=\"10\" fill=\"rebeccapurple\" stroke-opacity=\"50%\"/><g color=\"orange\"><rect x=\"60\" width=\"10\" height=\"10\" fill=\"currentColor\" stroke=\"rgba(0,0,255,0.5)\"/></g></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path rect fill=#123456ff stroke=#0a141eff/2 d=M 0 0 L 10 0 L 10 10 L 0 10 Z",
+   "svg.2 path b fill=#008000ff d=M 20 0 L 30 0 L 30 10 L 20 10 Z",
+   "svg.3 path rect fill=#663399ff stroke=#0a141e80/2 d=M 40 0 L 50 0 L 50 10 L 40 10 Z",
+   "svg.4 group g",
+   "svg.4.0 path rect fill=#ff0000ff stroke=#0a141eff/2 d=M 60 0 L 70 0 L 70 10 L 60 10 Z"
+  ],
+  "dropped": {},
+  "raster": true
+ },
+ {
+  "name": "stylesheet-combinators-compounds-and-importance",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"30\"><style>rect{fill:rgb(10,10,10)} g rect{fill:rgb(9,9,9)} g > rect{fill:rgb(0,128,0)} #w > rect{fill:red} #w rect{fill:rgb(40,40,40)} .a + rect{fill:red} .a ~ rect{stroke:blue} rect.k#one{fill:rgb(1,2,3)} rect[data-role=\"x,y\"]{fill:rgb(4,5,6)} rect.imp{fill:rgb(20,20,20)!important}</style><rect id=\"one\" class=\"k\" x=\"0\" y=\"0\" width=\"8\" height=\"8\"/><rect data-role=\"x,y\" x=\"10\" y=\"0\" width=\"8\" height=\"8\"/><rect class=\"a\" x=\"20\" y=\"0\" width=\"8\" height=\"8\"/><rect x=\"30\" y=\"0\" width=\"8\" height=\"8\"/><rect x=\"40\" y=\"0\" width=\"8\" height=\"8\"/><rect class=\"imp\" style=\"fill:rgb(30,30,30)\" x=\"50\" y=\"0\" width=\"8\" height=\"8\"/><g><rect x=\"0\" y=\"10\" width=\"8\" height=\"8\"/></g><g id=\"w\"><g><rect x=\"10\" y=\"10\" width=\"8\" height=\"8\"/></g></g></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path one fill=#010203ff d=M 0 0 L 8 0 L 8 8 L 0 8 Z",
+   "svg.2 path rect fill=#040506ff d=M 10 0 L 18 0 L 18 8 L 10 8 Z",
+   "svg.3 path rect fill=#0a0a0aff d=M 20 0 L 28 0 L 28 8 L 20 8 Z",
+   "svg.4 path rect fill=#ff0000ff stroke=#0000ffff/1 d=M 30 0 L 38 0 L 38 8 L 30 8 Z",
+   "svg.5 path rect fill=#0a0a0aff stroke=#0000ffff/1 d=M 40 0 L 48 0 L 48 8 L 40 8 Z",
+   "svg.6 path rect fill=#141414ff stroke=#0000ffff/1 d=M 50 0 L 58 0 L 58 8 L 50 8 Z",
+   "svg.7 group g",
+   "svg.7.0 path rect fill=#008000ff d=M 0 10 L 8 10 L 8 18 L 0 18 Z",
+   "svg.8 group w",
+   "svg.8.0 group g",
+   "svg.8.0.0 path rect fill=#282828ff d=M 10 10 L 18 10 L 18 18 L 10 18 Z"
+  ],
+  "dropped": {},
+  "raster": true
+ },
+ {
+  "name": "stylesheet-dynamic-pseudo-classes-are-reported",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\"><style>rect:hover{fill:red}</style><rect width=\"10\" height=\"10\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path rect fill=#000000ff d=M 0 0 L 10 0 L 10 10 L 0 10 Z"
+  ],
+  "dropped": {
+   "style": 1
+  },
+  "raster": true
+ },
+ {
+  "name": "viewbox-units-and-percentages",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"25.4mm\" height=\"1in\" viewBox=\"0 0 96 96\"><rect x=\"10%\" y=\"10%\" width=\"50%\" height=\"25%\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.0 path rect fill=#000000ff d=M 9.6 9.6 L 57.6 9.6 L 57.6 33.6 L 9.6 33.6 Z"
+  ],
+  "dropped": {},
+  "raster": true
+ },
+ {
+  "name": "inkscape-text-lines-and-foreign-elements",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:sodipodi=\"http://sodipodi.sourceforge.net/DTD/sodipodi-0.0.dtd\" xmlns:inkscape=\"http://www.inkscape.org/namespaces/inkscape\"><sodipodi:namedview id=\"n\"/><metadata id=\"m\">ignored</metadata><text inkscape:label=\"Label\" x=\"10\" y=\"20\" style=\"font-size:10px;font-weight:bold;font-family:Missing;-inkscape-font-specification:Missing\"><tspan sodipodi:role=\"line\" x=\"10\" y=\"20\">One</tspan><tspan sodipodi:role=\"line\" x=\"10\" y=\"32\">two words</tspan></text></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.2 group Label",
+   "svg.2.0 text One fill=#000000ff text=10,10 10 \"One\"",
+   "svg.2.1 text two words fill=#000000ff text=10,22 10 \"two words\""
+  ],
+  "dropped": {
+   "text-formatting": 1,
+   "font": 1
+  }
+ },
+ {
+  "name": "single-run-tspan-and-whitespace",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\"><text x=\"1\" y=\"12\" font-size=\"12\">\n  Hello   <tspan fill=\"red\">big</tspan> world\n</text></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.0 text text fill=#000000ff text=1,0 12 \"Hello big world\""
+  ],
+  "dropped": {
+   "text-formatting": 1
+  }
+ },
+ {
+  "name": "unrepresentable-content-is-counted",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><clipPath id=\"c\" clipPathUnits=\"objectBoundingBox\"/><mask id=\"k\" maskContentUnits=\"objectBoundingBox\"/><filter id=\"f\"/><pattern id=\"p\"/><radialGradient id=\"r\" fx=\"0.2\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"blue\"/></radialGradient><marker id=\"mk\"/></defs><g clip-path=\"url(#c)\"><path d=\"M0 0L1 1\" mask=\"url(#k)\" filter=\"url(#f)\" marker-end=\"url(#mk)\"/></g><rect width=\"4\" height=\"4\" fill=\"url(#p) #0f0\"/><rect width=\"4\" height=\"4\" fill=\"url(#r)\"/><image href=\"https://example.com/a.png\" width=\"4\" height=\"4\"/><image href=\"data:image/jpeg;base64,AAAA\" width=\"4\" height=\"4\"/><foreignObject/><script>x()</script><animate/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 group g",
+   "svg.1.0 path path fill=#000000ff d=M 0 0 L 1 1",
+   "svg.2 path rect fill=#00ff00ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z",
+   "svg.3 path rect fill=#ff0000ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z"
+  ],
+  "dropped": {
+   "clip-path": 1,
+   "mask": 1,
+   "filter": 1,
+   "marker": 1,
+   "pattern": 1,
+   "radial-gradient": 1,
+   "external-reference": 1,
+   "image": 1,
+   "element": 2,
+   "animation": 1
+  }
+ },
+ {
+  "name": "illustrator-doctype-entities-and-switch",
+  "source": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Generator -->\n<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\" [\n <!ENTITY ns_svg \"http://www.w3.org/2000/svg\">\n <!ENTITY st0 \"fill:#FF0000;\">\n]>\n<svg xmlns=\"&ns_svg;\"><switch><foreignObject width=\"1\" height=\"1\"/><g><rect width=\"4\" height=\"4\" style=\"&st0;\"/></g></switch></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.0 group switch",
+   "svg.0.1 group g",
+   "svg.0.1.0 path rect fill=#ff0000ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z"
+  ],
+  "dropped": {}
+ },
+ {
+  "name": "embedded-png",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\"><image x=\"1\" y=\"2\" width=\"20\" height=\"20\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/><image width=\"2\" height=\"1\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.0 image image m=1 0 0 1 1 7 image=20x10:svg.0",
+   "svg.1 image image image=2x1:svg.0"
+  ],
+  "dropped": {},
+  "samples": [
+   [
+    255,
+    0,
+    0,
+    255
+   ],
+   [
+    0,
+    0,
+    255,
+    128
+   ]
+  ]
+ },
+ {
+  "name": "figma-gradient-fill-and-stroke",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\"><g clip-path=\"url(#clip0)\"><path d=\"M2 2H22V22Z\" fill=\"url(#g)\" stroke=\"url(#g)\"/></g><defs><linearGradient id=\"g\" x1=\"2\" y1=\"2\" x2=\"22\" y2=\"22\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#FF0000\"/><stop offset=\"1\" stop-color=\"#0000FF\"/></linearGradient><clipPath id=\"clip0\"><rect width=\"24\" height=\"24\" fill=\"white\"/></clipPath></defs></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.0 group g mask=clip",
+   "svg.0.mask group clip0",
+   "svg.0.mask.0 path rect fill=#000000ff d=M 0 0 L 24 0 L 24 24 L 0 24 Z",
+   "svg.0.0 group g",
+   "svg.0.0.0 path path fill=linear(2) stroke=linear(2):#ff0000ff/1 d=M 2 2 L 22 2 L 22 22 Z"
+  ],
+  "dropped": {}
+ },
+ {
+  "name": "missing-gradient",
+  "source": "<svg><path fill=\"url(#g)\" d=\"M0 0L1 1\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.0 path path d=M 0 0 L 1 1"
+  ],
+  "dropped": {
+   "reference": 1
+  }
+ },
+ {
+  "name": "negative-size",
+  "source": "<svg><rect width=\"-2\" height=\"3\"/><rect width=\"4\" height=\"4\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path rect fill=#000000ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z"
+  ],
+  "dropped": {
+   "invalid-geometry": 1
+  }
+ },
+ {
+  "name": "gradient-reference-cycle",
+  "source": "<svg><defs><linearGradient id=\"a\" href=\"#b\"/><linearGradient id=\"b\" href=\"#a\"/></defs><rect width=\"4\" height=\"4\" fill=\"url(#a) red\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path rect fill=#ff0000ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z"
+  ],
+  "dropped": {
+   "reference": 1
+  }
+ },
+ {
+  "name": "repeating-gradient",
+  "source": "<svg><defs><linearGradient id=\"a\" spreadMethod=\"repeat\"><stop offset=\"0\"/><stop offset=\"1\"/></linearGradient></defs><rect width=\"4\" height=\"4\" fill=\"url(#a)\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path rect fill=linear(2) d=M 0 0 L 4 0 L 4 4 L 0 4 Z"
+  ],
+  "dropped": {
+   "gradient": 1
+  }
+ },
+ {
+  "name": "singular-gradient-transform",
+  "source": "<svg><defs><linearGradient id=\"a\" gradientTransform=\"scale(0)\"><stop offset=\"0\"/><stop offset=\"1\"/></linearGradient></defs><rect width=\"4\" height=\"4\" fill=\"url(#a)\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path rect fill=#000000ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z"
+  ],
+  "dropped": {
+   "gradient": 1
+  }
+ },
+ {
+  "name": "linear-light-gradient",
+  "source": "<svg><defs><linearGradient id=\"a\" style=\"color-interpolation:linearRGB\"><stop offset=\"0\"/><stop offset=\"1\"/></linearGradient></defs><rect width=\"4\" height=\"4\" fill=\"url(#a)\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path rect fill=linear(2) d=M 0 0 L 4 0 L 4 4 L 0 4 Z"
+  ],
+  "dropped": {
+   "gradient": 1
+  }
+ },
+ {
+  "name": "unknown-blend-and-isolation",
+  "source": "<svg><g style=\"isolation:wrong\"><path d=\"M0 0L2 2\" style=\"mix-blend-mode:colorDodge\"/></g></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.0 group g",
+   "svg.0.0 path path fill=#000000ff d=M 0 0 L 2 2"
+  ],
+  "dropped": {
+   "style": 2
+  }
+ },
+ {
+  "name": "recursive-entities",
+  "source": "<!DOCTYPE svg [<!ENTITY a \"x\"><!ENTITY b \"&a;&a;\">]><svg>&b;</svg>",
+  "outline": null
+ },
+ {
+  "name": "external-entity",
+  "source": "<!DOCTYPE svg [<!ENTITY a SYSTEM \"file:///etc/passwd\">]><svg>&a;</svg>",
+  "outline": null
+ },
+ {
+  "name": "use-expansion-bomb",
+  "source": "<svg><defs><rect id=\"l0\" width=\"1\" height=\"1\"/><g id=\"l1\"><use href=\"#l0\"/><use href=\"#l0\"/><use href=\"#l0\"/><use href=\"#l0\"/><use href=\"#l0\"/><use href=\"#l0\"/><use href=\"#l0\"/><use href=\"#l0\"/><use href=\"#l0\"/><use href=\"#l0\"/><use href=\"#l0\"/><use href=\"#l0\"/></g><g id=\"l2\"><use href=\"#l1\"/><use href=\"#l1\"/><use href=\"#l1\"/><use href=\"#l1\"/><use href=\"#l1\"/><use href=\"#l1\"/><use href=\"#l1\"/><use href=\"#l1\"/><use href=\"#l1\"/><use href=\"#l1\"/><use href=\"#l1\"/><use href=\"#l1\"/></g><g id=\"l3\"><use href=\"#l2\"/><use href=\"#l2\"/><use href=\"#l2\"/><use href=\"#l2\"/><use href=\"#l2\"/><use href=\"#l2\"/><use href=\"#l2\"/><use href=\"#l2\"/><use href=\"#l2\"/><use href=\"#l2\"/><use href=\"#l2\"/><use href=\"#l2\"/></g><g id=\"l4\"><use href=\"#l3\"/><use href=\"#l3\"/><use href=\"#l3\"/><use href=\"#l3\"/><use href=\"#l3\"/><use href=\"#l3\"/><use href=\"#l3\"/><use href=\"#l3\"/><use href=\"#l3\"/><use href=\"#l3\"/><use href=\"#l3\"/><use href=\"#l3\"/></g><g id=\"l5\"><use href=\"#l4\"/><use href=\"#l4\"/><use href=\"#l4\"/><use href=\"#l4\"/><use href=\"#l4\"/><use href=\"#l4\"/><use href=\"#l4\"/><use href=\"#l4\"/><use href=\"#l4\"/><use href=\"#l4\"/><use href=\"#l4\"/><use href=\"#l4\"/></g><g id=\"l6\"><use href=\"#l5\"/><use href=\"#l5\"/><use href=\"#l5\"/><use href=\"#l5\"/><use href=\"#l5\"/><use href=\"#l5\"/><use href=\"#l5\"/><use href=\"#l5\"/><use href=\"#l5\"/><use href=\"#l5\"/><use href=\"#l5\"/><use href=\"#l5\"/></g></defs><use href=\"#l6\"/></svg>",
+  "outline": null
+ },
+ {
+  "name": "deep-nesting",
+  "source": "<svg><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></svg>",
+  "outline": null
+ },
+ {
+  "name": "malformed-geometry-renders-up-to-the-error",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><path id=\"a\" d=\"M 0 0 L 10 0 L 10 10 L oops\"/><polyline id=\"b\" points=\"0,0 10,0 10\"/><path id=\"c\" d=\"oops\"/><polygon id=\"d\" points=\"nope\"/><rect id=\"e\" width=\"2\" height=\"2\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.0 path a fill=#000000ff d=M 0 0 L 10 0 L 10 10",
+   "svg.1 path b fill=#000000ff d=M 0 0 L 10 0",
+   "svg.4 path e fill=#000000ff d=M 0 0 L 2 0 L 2 2 L 0 2 Z"
+  ],
+  "dropped": {
+   "invalid-geometry": 4
+  }
+ },
+ {
+  "name": "gradient-strokes-stay-paint",
+  "roundTrip": true,
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><defs><linearGradient id=\"l\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"10\" y2=\"0\"><stop offset=\"0\" stop-color=\"rgb(255,0,0)\"/><stop offset=\"1\" stop-color=\"rgb(0,0,255)\" stop-opacity=\"0.5\"/></linearGradient><radialGradient id=\"r\" gradientUnits=\"userSpaceOnUse\" cx=\"5\" cy=\"5\" r=\"5\"><stop offset=\"0\" stop-color=\"rgb(0,255,0)\"/><stop offset=\"1\" stop-color=\"rgb(0,0,0)\"/></radialGradient></defs><rect id=\"a\" width=\"10\" height=\"10\" fill=\"none\" stroke=\"url(#l)\" stroke-width=\"2\"/><rect id=\"b\" width=\"10\" height=\"10\" fill=\"url(#r)\" stroke=\"url(#r)\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path a stroke=linear(2):#ff0000ff/2 d=M 0 0 L 10 0 L 10 10 L 0 10 Z",
+   "svg.2 path b fill=radial(2) stroke=radial(2):#00ff00ff/1 d=M 0 0 L 10 0 L 10 10 L 0 10 Z"
+  ],
+  "dropped": {}
+ },
+ {
+  "name": "pattern-stroke-keeps-its-fallback",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><defs><pattern id=\"p\"/></defs><rect id=\"c\" width=\"10\" height=\"10\" fill=\"none\" stroke=\"url(#p) rgb(1,2,3)\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path c stroke=#010203ff/1 d=M 0 0 L 10 0 L 10 10 L 0 10 Z"
+  ],
+  "dropped": {
+   "pattern": 1
+  }
+ },
+ {
+  "name": "blur-and-drop-shadow-filters",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><filter id=\"b\"><feGaussianBlur stdDeviation=\"3\"/></filter><filter id=\"s\"><feDropShadow dx=\"1\" dy=\"2\" stdDeviation=\"4\" flood-color=\"rgb(255,0,0)\" flood-opacity=\"0.5\"/></filter><filter id=\"both\" x=\"-5\" y=\"-5\" width=\"30\" height=\"30\" filterUnits=\"userSpaceOnUse\"><feGaussianBlur stdDeviation=\"2\"/><feDropShadow dx=\"5\" dy=\"6\" stdDeviation=\"0\" flood-color=\"rgb(0,0,255)\"/></filter><rect id=\"a\" width=\"10\" height=\"10\" filter=\"url(#b)\"/><rect id=\"c\" width=\"10\" height=\"10\" filter=\"url(#s)\"/><rect id=\"d\" width=\"10\" height=\"10\" filter=\"url(#both)\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.3 path a fill=#000000ff blur=3 d=M 0 0 L 10 0 L 10 10 L 0 10 Z",
+   "svg.4 path c fill=#000000ff shadow=1,2,4,#ff000080 d=M 0 0 L 10 0 L 10 10 L 0 10 Z",
+   "svg.5 path d fill=#000000ff blur=2 shadow=5,6,0,#0000ffff d=M 0 0 L 10 0 L 10 10 L 0 10 Z"
+  ],
+  "dropped": {}
+ },
+ {
+  "name": "design-tool-shadow-chain",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><filter id=\"f\"><feFlood flood-opacity=\"0\" result=\"bg\"/><feColorMatrix in=\"SourceAlpha\" type=\"matrix\" values=\"0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0\" result=\"hardAlpha\"/><feOffset dy=\"4\"/><feGaussianBlur stdDeviation=\"2\"/><feComposite in2=\"hardAlpha\" operator=\"out\"/><feColorMatrix type=\"matrix\" values=\"0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0\"/><feBlend in2=\"bg\" result=\"drop\"/><feBlend in=\"SourceGraphic\" in2=\"drop\" result=\"shape\"/></filter><filter id=\"i\"><feGaussianBlur in=\"SourceAlpha\" stdDeviation=\"1.5\"/><feOffset dx=\"3\" dy=\"3\"/><feMerge><feMergeNode/><feMergeNode in=\"SourceGraphic\"/></feMerge></filter><rect id=\"a\" width=\"10\" height=\"10\" filter=\"url(#f)\"/><rect id=\"b\" width=\"10\" height=\"10\" filter=\"url(#i)\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.2 path a fill=#000000ff shadow=0,4,2,#00000040 d=M 0 0 L 10 0 L 10 10 L 0 10 Z",
+   "svg.3 path b fill=#000000ff shadow=3,3,1.5,#000000ff d=M 0 0 L 10 0 L 10 10 L 0 10 Z"
+  ],
+  "dropped": {}
+ },
+ {
+  "name": "unsupported-filters-are-counted",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><filter id=\"t\"><feTurbulence/></filter><filter id=\"e\"><feGaussianBlur stdDeviation=\"2 3\"/></filter><rect id=\"a\" width=\"10\" height=\"10\" filter=\"url(#t)\"/><rect id=\"b\" width=\"10\" height=\"10\" filter=\"url(#e)\"/><rect id=\"c\" width=\"10\" height=\"10\" filter=\"url(#missing)\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.2 path a fill=#000000ff d=M 0 0 L 10 0 L 10 10 L 0 10 Z",
+   "svg.3 path b fill=#000000ff d=M 0 0 L 10 0 L 10 10 L 0 10 Z",
+   "svg.4 path c fill=#000000ff d=M 0 0 L 10 0 L 10 10 L 0 10 Z"
+  ],
+  "dropped": {
+   "filter": 3
+  }
+ },
+ {
+  "name": "clip-path-becomes-a-clipping-group",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><clipPath id=\"c\"><rect width=\"5\" height=\"5\" fill=\"none\"/></clipPath><rect id=\"a\" width=\"10\" height=\"10\" clip-path=\"url(#c)\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 group a mask=clip",
+   "svg.1.mask group c",
+   "svg.1.mask.0 path rect fill=#000000ff d=M 0 0 L 5 0 L 5 5 L 0 5 Z",
+   "svg.1.0 path a fill=#000000ff d=M 0 0 L 10 0 L 10 10 L 0 10 Z"
+  ],
+  "dropped": {}
+ },
+ {
+  "name": "masks-keep-their-mode",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><mask id=\"m\" mask-type=\"alpha\"><rect width=\"5\" height=\"5\" fill=\"white\"/></mask><mask id=\"l\"><rect width=\"5\" height=\"5\" fill=\"white\"/></mask><rect id=\"a\" width=\"10\" height=\"10\" mask=\"url(#m)\"/><rect id=\"b\" width=\"10\" height=\"10\" mask=\"url(#l)\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.2 group a mask=alpha",
+   "svg.2.mask group m",
+   "svg.2.mask.0 path rect fill=#ffffffff d=M 0 0 L 5 0 L 5 5 L 0 5 Z",
+   "svg.2.0 path a fill=#000000ff d=M 0 0 L 10 0 L 10 10 L 0 10 Z",
+   "svg.3 group b mask=luminance",
+   "svg.3.mask group l",
+   "svg.3.mask.0 path rect fill=#ffffffff d=M 0 0 L 5 0 L 5 5 L 0 5 Z",
+   "svg.3.0 path b fill=#000000ff d=M 0 0 L 10 0 L 10 10 L 0 10 Z"
+  ],
+  "dropped": {}
+ },
+  {
+ "name": "cropped-image-window",
+ "source": "<svg xmlns=\"http://www.w3.org/2000/svg\"><svg x=\"1\" y=\"2\" width=\"20\" height=\"10\" viewBox=\"1 0 1 1\" preserveAspectRatio=\"none\"><image width=\"2\" height=\"1\" preserveAspectRatio=\"none\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></svg></svg>",
+ "outline": [
+  "svg group SVG",
+  "svg.0 image svg m=1 0 0 1 1 2 image=20x10:svg.0.0 crop=1,0,1,1"
+ ],
+ "dropped": {},
+ "samples": [
+  [
+   255,
+   0,
+   0,
+   255
+  ],
+  [
+   0,
+   0,
+   255,
+   128
+  ]
+ ]
+},
+ {
+  "name": "written-conic-gradient-fill-and-stroke",
+  "roundTrip": true,
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"20\" height=\"20\"><defs><pattern id=\"draw-gradient-0\" data-semio-conic=\"5 5 0.5;0 1 0 0 1;1 0 0 1 0.5\" patternUnits=\"userSpaceOnUse\" x=\"-5.0000\" y=\"-5.0000\" width=\"20.0000\" height=\"20.0000\"><g transform=\"translate(10.0000 10.0000)\" shape-rendering=\"crispEdges\"><path d=\"M0 0L20 0L20 1Z\" fill=\"rgb(255,0,0)\" fill-opacity=\"1.0000\"/></g></pattern></defs><path id=\"a\" d=\"M0 0L10 0L10 10Z\" fill=\"url(#draw-gradient-0)\" stroke=\"url(#draw-gradient-0)\" fill-opacity=\"1\" fill-rule=\"nonzero\" stroke-width=\"2\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path a fill=conic(2) stroke=conic(2):#ff0000ff/2 d=M 0 0 L 10 0 L 10 10 Z"
+  ],
+  "dropped": {}
+ },
+ {
+  "name": "conic-gradient-data-is-validated",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"20\" height=\"20\"><defs><pattern id=\"p\" data-semio-conic=\"5 5;0 1 0 0 1\" patternUnits=\"userSpaceOnUse\" width=\"8\" height=\"8\"><path d=\"M0 0L8 0L8 8Z\"/></pattern><pattern id=\"q\" data-semio-conic=\"5 5 0;0.5 1 0 0 1;0.2 0 0 1 1\" patternUnits=\"userSpaceOnUse\" width=\"8\" height=\"8\"><path d=\"M0 0L8 0L8 8Z\"/></pattern><pattern id=\"r\" data-semio-conic=\"5 5 0;0 2 0 0 1\" patternUnits=\"userSpaceOnUse\" width=\"8\" height=\"8\"><path d=\"M0 0L8 0L8 8Z\"/></pattern><pattern id=\"s\" data-semio-conic=\"5 5 0\" patternUnits=\"userSpaceOnUse\" width=\"8\" height=\"8\"><path d=\"M0 0L8 0L8 8Z\"/></pattern></defs><rect id=\"a\" width=\"4\" height=\"4\" fill=\"url(#p) rgb(0,255,0)\"/><rect id=\"b\" width=\"4\" height=\"4\" fill=\"url(#q) rgb(0,255,0)\"/><rect id=\"c\" width=\"4\" height=\"4\" fill=\"url(#r) rgb(0,255,0)\"/><rect id=\"d\" width=\"4\" height=\"4\" fill=\"url(#s) rgb(0,255,0)\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path a fill=#00ff00ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z",
+   "svg.2 path b fill=#00ff00ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z",
+   "svg.3 path c fill=#00ff00ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z",
+   "svg.4 path d fill=#00ff00ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z"
+  ],
+  "dropped": {
+   "pattern": 4
+  }
+ },
+ {
+  "name": "written-pattern-fill-and-stroke",
+  "roundTrip": true,
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"20\" height=\"20\"><g data-layer-id=\"a\" transform=\"matrix(1 0 0 1 0 0)\" opacity=\"1\" style=\"mix-blend-mode:normal\"><defs><pattern id=\"draw-gradient-0\" patternUnits=\"userSpaceOnUse\" width=\"4\" height=\"2\" patternTransform=\"matrix(1 0 0 1 1 1)\"><image x=\"0\" y=\"0\" width=\"4\" height=\"2\" preserveAspectRatio=\"none\" image-rendering=\"optimizeSpeed\" xlink:href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></pattern></defs><defs><pattern id=\"draw-stroke-gradient-0\" patternUnits=\"userSpaceOnUse\" width=\"4\" height=\"2\" patternTransform=\"matrix(1 0 0 1 1 1)\"><image x=\"0\" y=\"0\" width=\"4\" height=\"2\" preserveAspectRatio=\"none\" image-rendering=\"optimizeSpeed\" xlink:href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></pattern></defs><path d=\"M0 0L10 0L10 10Z\" fill=\"url(#draw-gradient-0)\" stroke=\"url(#draw-stroke-gradient-0)\" fill-opacity=\"1\" fill-rule=\"nonzero\" stroke-width=\"2\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"/></g></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.0 group g",
+   "svg.0.2 path path fill=pattern(4x2@1,0,0,1,1,1):svg.0.2.fill stroke=pattern(4x2@1,0,0,1,1,1):svg.0.2.fill:#000000ff/2 d=M 0 0 L 10 0 L 10 10 Z"
+  ],
+  "dropped": {},
+  "samples": [
+   [
+    255,
+    0,
+    0,
+    255
+   ],
+   [
+    0,
+    0,
+    255,
+    128
+   ]
+  ]
+ },
+ {
+  "name": "design-tool-image-pattern-through-use",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"20\" height=\"20\"><rect id=\"a\" x=\"5\" y=\"5\" width=\"10\" height=\"10\" fill=\"url(#p)\"/><defs><pattern id=\"p\" patternContentUnits=\"objectBoundingBox\" width=\"1\" height=\"1\"><use xlink:href=\"#i\" transform=\"scale(0.5 1)\"/></pattern><image id=\"i\" width=\"2\" height=\"1\" xlink:href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></defs></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.0 path a fill=pattern(10x10@1,0,0,1,5,5):svg.0.fill d=M 5 5 L 15 5 L 15 15 L 5 15 Z"
+  ],
+  "dropped": {},
+  "samples": [
+   [
+    255,
+    0,
+    0,
+    255
+   ],
+   [
+    0,
+    0,
+    255,
+    128
+   ]
+  ]
+ },
+ {
+  "name": "patterns-that-are-not-one-image-tile-are-counted",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"20\" height=\"20\"><defs><pattern id=\"two\" patternUnits=\"userSpaceOnUse\" width=\"4\" height=\"4\"><rect width=\"2\" height=\"2\"/><rect x=\"2\" width=\"2\" height=\"2\"/></pattern><pattern id=\"part\" patternUnits=\"userSpaceOnUse\" width=\"8\" height=\"8\"><image width=\"4\" height=\"4\" xlink:href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></pattern></defs><rect id=\"a\" width=\"4\" height=\"4\" fill=\"url(#two) rgb(0,255,0)\"/><rect id=\"b\" width=\"4\" height=\"4\" fill=\"url(#part) rgb(0,255,0)\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 path a fill=#00ff00ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z",
+   "svg.2 path b fill=#00ff00ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z"
+  ],
+  "dropped": {
+   "pattern": 2
+  }
+ },
+ {
+  "name": "clip-path-with-nested-groups-and-transforms",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"20\" height=\"20\"><g data-group-id=\"g\" opacity=\"0.5\" style=\"isolation:isolate;mix-blend-mode:multiply\" clip-path=\"url(#c)\"><path id=\"a\" d=\"M0 0L10 0L10 10Z\"/><clipPath id=\"c\" transform=\"translate(1 0)\"><g transform=\"translate(2 3)\"><rect width=\"4\" height=\"4\" fill=\"none\" transform=\"scale(2)\"/></g><path d=\"M0 0L1 0L1 1Z\" transform=\"matrix(1 0 0 1 2 2)\" clip-rule=\"evenodd\"/></clipPath></g></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.0 group g o=0.5 blend=multiply mask=clip",
+   "svg.0.mask group c m=1 0 0 1 1 0",
+   "svg.0.mask.0 group g m=1 0 0 1 2 3",
+   "svg.0.mask.0.0 path rect m=2 0 0 2 0 0 fill=#000000ff d=M 0 0 L 4 0 L 4 4 L 0 4 Z",
+   "svg.0.mask.1 path path m=1 0 0 1 2 2 fill=#000000ff d=M 0 0 L 1 0 L 1 1 Z",
+   "svg.0.0 group g",
+   "svg.0.0.0 path a fill=#000000ff d=M 0 0 L 10 0 L 10 10 Z"
+  ],
+  "dropped": {}
+ },
+ {
+  "name": "written-effect-filter-with-an-explicit-shadow-chain",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"20\" height=\"20\"><defs><filter id=\"draw-effect-0-0\" filterUnits=\"userSpaceOnUse\" x=\"-12.0000\" y=\"-12.0000\" width=\"34.0000\" height=\"34.0000\" color-interpolation-filters=\"sRGB\"><feGaussianBlur stdDeviation=\"2\" result=\"object\"/><feColorMatrix in=\"object\" type=\"matrix\" values=\"0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 0\"/><feGaussianBlur stdDeviation=\"3\"/><feOffset dx=\"1\" dy=\"2\" result=\"shadow\"/><feMerge><feMergeNode in=\"shadow\"/><feMergeNode in=\"object\"/></feMerge></filter></defs><g data-group-id=\"e#effect\" opacity=\"1\" style=\"isolation:isolate;mix-blend-mode:normal\" filter=\"url(#draw-effect-0-0)\"><path id=\"a\" d=\"M0 0L10 0L10 10Z\"/></g></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 group g blur=2 shadow=1,2,3,#ff000080",
+   "svg.1.0 path a fill=#000000ff d=M 0 0 L 10 0 L 10 10 Z"
+  ],
+  "dropped": {}
+ },
+ {
+  "name": "written-effect-filter-with-a-user-space-region",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"20\" height=\"20\"><defs><filter id=\"draw-effect-0-0\" filterUnits=\"userSpaceOnUse\" x=\"-12.0000\" y=\"-12.0000\" width=\"34.0000\" height=\"34.0000\" color-interpolation-filters=\"sRGB\"><feGaussianBlur stdDeviation=\"2\"/><feDropShadow dx=\"1\" dy=\"2\" stdDeviation=\"3\" flood-color=\"rgb(255,0,0)\" flood-opacity=\"0.5\"/></filter></defs><g data-group-id=\"e#effect\" opacity=\"1\" style=\"isolation:isolate;mix-blend-mode:normal\" filter=\"url(#draw-effect-0-0)\"><path id=\"a\" d=\"M0 0L10 0L10 10Z\"/></g></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 group g blur=2 shadow=1,2,3,#ff000080",
+   "svg.1.0 path a fill=#000000ff d=M 0 0 L 10 0 L 10 10 Z"
+  ],
+  "dropped": {}
+ },
+ {
+  "name": "filtered-image-keeps-its-effect",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"20\" height=\"20\"><filter id=\"b\"><feGaussianBlur stdDeviation=\"2\"/></filter><image width=\"2\" height=\"1\" filter=\"url(#b)\" xlink:href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQg0AD3oDfnfpf5cAAAAASUVORK5CYII=\"/></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 image image blur=2 image=2x1:svg.1"
+  ],
+  "dropped": {},
+  "samples": [
+   [
+    255,
+    0,
+    0,
+    255
+   ],
+   [
+    0,
+    0,
+    255,
+    128
+   ]
+  ]
+ },
+ {
+  "name": "text-keeps-a-user-space-gradient",
+  "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"20\" height=\"20\"><defs><linearGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"10\" y2=\"0\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"blue\"/></linearGradient></defs><text x=\"0\" y=\"10\" font-size=\"10\" fill=\"url(#g)\">Hi</text></svg>",
+  "outline": [
+   "svg group SVG",
+   "svg.1 text text fill=linear(2) text=0,0 10 \"Hi\""
+  ],
+  "dropped": {}
+ }
+]

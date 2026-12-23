@@ -1,0 +1,47 @@
+{
+  "operationBytes": 258048,
+  "urlPrefix": "data:model/gltf-binary;base64,",
+  "notice": {
+    "name": "chair",
+    "en": "\"chair\" is stored in this document, but it is too large to reach other people working on it.",
+    "de": "„chair“ ist in diesem Dokument gespeichert, aber zu groß, um andere Mitwirkende zu erreichen."
+  },
+  "cases": [
+    {
+      "case": "an imported small model",
+      "previousFileBytes": 0,
+      "fileBytes": 1024,
+      "syncs": true
+    },
+    {
+      "case": "the largest import that syncs",
+      "previousFileBytes": 0,
+      "fileBytes": 193512,
+      "syncs": true
+    },
+    {
+      "case": "an import one byte larger",
+      "previousFileBytes": 0,
+      "fileBytes": 193513,
+      "syncs": false
+    },
+    {
+      "case": "a 2 MiB import",
+      "previousFileBytes": 0,
+      "fileBytes": 2097152,
+      "syncs": false
+    },
+    {
+      "case": "a replaced model whose old and new file fit together",
+      "previousFileBytes": 90000,
+      "fileBytes": 90000,
+      "syncs": true
+    },
+    {
+      "case": "a replaced model whose old file no longer leaves room",
+      "previousFileBytes": 100000,
+      "fileBytes": 100000,
+      "syncs": false
+    }
+  ]
+}

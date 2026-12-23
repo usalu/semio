@@ -3,8 +3,9 @@
   "$id": "https://semio.tech/s/draw/import-image",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "payload"
+  "anyOf": [
+    { "required": ["payload"] },
+    { "required": ["replaceId"] }
   ],
   "properties": {
     "payload": {
@@ -28,6 +29,14 @@
       "minLength": 1,
       "maxLength": 1024
     },
+    "replaceId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 1024
+    },
     "insertIndex": {
       "type": [
         "integer",
@@ -35,6 +44,18 @@
       ],
       "minimum": 0,
       "maximum": 9007199254740991
+    },
+    "x": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "y": {
+      "type": [
+        "number",
+        "null"
+      ]
     }
   }
 }

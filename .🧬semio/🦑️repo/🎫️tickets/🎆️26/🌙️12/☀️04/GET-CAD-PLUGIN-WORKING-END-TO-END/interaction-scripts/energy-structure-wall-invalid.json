@@ -1,0 +1,16 @@
+[
+ ["pointer.down", [0, 0, 0]],
+ ["pointer.move", [0, 0, 0]],
+ ["pointer.down", [0, 0, 0]],
+ ["confirm"],
+ ["pointer.move", [4, 0, 0]],
+ ["pointer.down", [4, 0, 0]],
+ ["set.height", -1],
+ ["confirm"],
+ ["set.height", 3],
+ ["confirm"],
+ ["set.uvalue", 0],
+ ["confirm"],
+ ["set.uvalue", 0.3],
+ ["confirm"]
+]

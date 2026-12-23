@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "lane": "p0lane",
+  "build": 200,
+  "capMebibytes": 1,
+  "units": [
+    {
+      "crate": "produced",
+      "lane": true
+    },
+    {
+      "crate": "foreign",
+      "lane": false
+    },
+    {
+      "crate": "needed",
+      "lane": true
+    },
+    {
+      "crate": "idle",
+      "lane": false
+    },
+    {
+      "crate": "component",
+      "lane": true,
+      "label": "g"
+    }
+  ],
+  "kept": [
+    "component",
+    "needed",
+    "produced"
+  ],
+  "reading": [
+    {
+      "name": "the pins of a lane whose folder is gone are void",
+      "lanes": {},
+      "pins": {
+        "pgone.200": [
+          "a"
+        ]
+      },
+      "pressed": false,
+      "pinned": []
+    },
+    {
+      "name": "an idle lane keeps its pins while the volume has room",
+      "lanes": {
+        "pidle": {
+          "live": false
+        }
+      },
+      "pins": {
+        "pidle.200": [
+          "a"
+        ]
+      },
+      "pressed": false,
+      "pinned": [
+        "a"
+      ]
+    },
+    {
+      "name": "below the hard watermark the pins of an idle lane give way and those of a running build stay",
+      "lanes": {
+        "pidle": {
+          "live": false
+        },
+        "pbusy": {
+          "live": true
+        }
+      },
+      "pins": {
+        "pidle.200": [
+          "a"
+        ],
+        "pbusy.200": [
+          "b"
+        ]
+      },
+      "pressed": true,
+      "pinned": [
+        "b"
+      ]
+    }
+  ],
+  "release": [
+    {
+      "name": "only the current and the previous build of the lane stay pinned",
+      "lane": "p1",
+      "files": [
+        "p1.100.jsonl",
+        "p1.200.jsonl",
+        "p1.300.jsonl",
+        "p10.100.jsonl",
+        "p2.100.jsonl"
+      ],
+      "kept": [
+        "p1.200.jsonl",
+        "p1.300.jsonl",
+        "p10.100.jsonl",
+        "p2.100.jsonl"
+      ]
+    },
+    {
+      "name": "two builds release nothing",
+      "lane": "p1",
+      "files": [
+        "p1.100.jsonl",
+        "p1.200.jsonl"
+      ],
+      "kept": [
+        "p1.100.jsonl",
+        "p1.200.jsonl"
+      ]
+    }
+  ]
+}

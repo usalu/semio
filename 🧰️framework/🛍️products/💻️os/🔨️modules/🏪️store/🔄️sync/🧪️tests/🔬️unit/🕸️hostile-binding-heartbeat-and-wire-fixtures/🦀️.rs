@@ -1,4 +1,4 @@
-// 🕸️ Hostile binding, heartbeat and wire fixtures: the hub url derivation, the hostile hub binding, the actor heartbeat stamps, the rollback envelope, the wire fixtures shared with typescript and the presence heartbeat laws.
+// 🕸️ Hostile binding, heartbeat and wire fixtures: the hub url derivation, the hostile hub binding, the actor heartbeat stamps, the wire fixtures shared with typescript and the presence heartbeat laws.
 
 //#region 🧪️Helpers
 use semio_framework_test_fixtures::fixture_path;
@@ -174,15 +174,6 @@ async fn actor_stamps_session_color_and_surface_on_outbound_heartbeat() {
 // local/wire bridge it tested (`to_wire_envelope`/`from_wire_envelope`) no longer exists; local
 // and wire envelopes are the same `crate::os_spr::MutationEnvelope` type now, an identity the type
 // system enforces, not something a round-trip test needs to prove.
-#[semio_framework_async_macros::async_test]
-async fn rollback_envelope_synthesizes_an_undo_from_the_original_inverse() {
-    let envelope = sample_operation_envelope("edit-1", 5).await;
-    let rollback = rollback_envelope(&envelope).await.expect("a domain operation rolls back by its inverse");
-    assert_eq!(rollback.dependencies, vec![envelope.mutation_id.clone()], "the undo depends on the operation it undoes");
-    assert_eq!(rollback.diff.payload, envelope.inverse.payload, "the undo's forward diff IS the original's inverse");
-    assert_ne!(rollback.mutation_id, envelope.mutation_id, "the undo gets its own operation id");
-}
-
 /// 🎬️ Compares nineteen committed wire specimens with Rust encoding and decoding without
 /// modifying them. The TypeScript replication suite consumes the same semantic-owner files
 /// under `🧰️framework/🔨️modules/📡️replication/🧪️tests/🧫️fixtures/📡️wire`.
@@ -219,6 +210,7 @@ async fn wire_fixtures_stay_byte_identical_across_rust_and_ts() {
         inverse: semio_os_spr::InverseMutation { schema: semio_os_spr::SchemaId("demo/v1".to_string()), payload: semio_framework_value::paged::PagedBytes::try_from_slice(&OpBinary::encode_op(&DemoMutation::SetN { n: 0 }).expect("encode demo op")).unwrap() },
         timestamp: semio_os_spr::HybridLogicalTimestamp { actor: 42, physical_ms: 1000, logical: 0 },
         transaction: None, verb: None, line: None,
+        references: None,
     };
 
     let hello = ClientFrame::SocketHelloV1 { wire_version: 1, protocol_version: 1, schema: "demo/v1".to_string(), pack_schema_hash: [7u8; 32], resume_token: None, frontier: None };
@@ -293,6 +285,7 @@ async fn sample_wire_envelope_for_fixtures() -> MutationEnvelope {
         inverse: semio_os_spr::InverseMutation { schema: semio_os_spr::SchemaId("demo/v1".to_string()), payload: semio_framework_value::paged::PagedBytes::try_from_slice(&OpBinary::encode_op(&DemoMutation::SetN { n: 5 }).expect("encode demo op")).unwrap() },
         timestamp: semio_os_spr::HybridLogicalTimestamp { actor: 42, physical_ms: 1001, logical: 0 },
         transaction: None, verb: None, line: None,
+        references: None,
     }
 }
 

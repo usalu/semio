@@ -95,7 +95,7 @@ export type RemoteOperationPortsV1=CheckoutTestPortsV1&Readonly<{demand?:(report
 export type RemotePlacementTargetV1=Extract<RemoteTargetV1,{kind:"worker"}>|Readonly<{kind:"any";capability:string;headroomMegabytes?:number}>;
 
 /** 🚀️ Runs one catalogue operation on a fleet worker: resolves it against the catalogue first (a refused operation or argument never leaves this machine), ships the request as the one input file of the checkout test action pinned to one worker at a time (with the capability as platform property), follows the live output (progress with rate and eta to `onProgress`), cancels the worker's process tree when the signal aborts (the scheduler cancels the action, the worker stops its recorded pids), and answers the structured result or a typed fault; a result that names a sealed generation is adopted by its digest through `ports.adopt`. */
-export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:string;environment:Readonly<Record<string,string|undefined>>;id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;target:RemotePlacementTargetV1;platform?:CheckoutExecutionPlatformV1;nativeSource?:import("../📐️policy/🟦️.ts").RemoteNativeSourceRequestV1;retainedSource?:import("../📐️policy/🟦️.ts").RemoteRetainedSourceRequestV1;output?:string;budget:Readonly<{seconds:number;memoryMegabytes:number}>;language:"en"|"de";overlay?:Readonly<{entries:RemoteOperationRequestV1["overlay"];bytes:ReadonlyMap<string,Uint8Array>}>;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,worker:string)=>void;onLogUploadRefused?:(notice:string,worker:string)=>void;onProgress?:(progress:RemoteProgressV1,worker:string)=>void;onAccepted?:(worker:string)=>void;onPhase?:(phase:string)=>void;onInfrastructureFailure?:(phase?:OffloadFailurePhaseV1)=>void;onDeclined?:(worker:string,category:string,detail?:Readonly<{phase:"upload"|"execution";reason:string;faultCode?:string;text?:string}>)=>void;onWaiting?:(declines:readonly RemoteDeclineV1[],seconds:number)=>void;ports?:RemoteOperationPortsV1}>):Promise<RemoteOperationOutcomeV1>{
+export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:string;environment:Readonly<Record<string,string|undefined>>;id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;target:RemotePlacementTargetV1;platform?:CheckoutExecutionPlatformV1;nativeSource?:import("../📐️policy/🟦️.ts").RemoteNativeSourceRequestV1;retainedSource?:import("../📐️policy/🟦️.ts").RemoteRetainedSourceRequestV1;output?:string;budget:Readonly<{seconds:number;memoryMegabytes:number}>;language:"en"|"de";overlay?:Readonly<{entries:RemoteOperationRequestV1["overlay"];bytes:ReadonlyMap<string,Uint8Array>}>;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,worker:string)=>void;onLogUploadRefused?:(notice:string,worker:string)=>void;onProgress?:(progress:RemoteProgressV1,worker:string)=>void;onAccepted?:(worker:string)=>void;onPhase?:(phase:string)=>void;onInfrastructureFailure?:(phase?:OffloadFailurePhaseV1)=>void;onDeclined?:(worker:string,category:string,detail?:Readonly<{phase:"upload"|"execution";reason:string;faultCode?:string;text?:string}>)=>void;onWaiting?:(declines:readonly RemoteDeclineV1[],seconds:number,others:Readonly<Record<"en"|"de",string>>)=>void;ports?:RemoteOperationPortsV1}>):Promise<RemoteOperationOutcomeV1>{
  const ports=input.ports??{},cancelled=input.signal??new AbortController().signal,fault=(code:string,variables:Record<string,string|number>={},spoken?:Parameters<typeof remoteFaultV1>[2]):RemoteOperationOutcomeV1=>({kind:"fault",fault:remoteFaultV1(code,variables,spoken)});
  const resolved=resolveRemoteOperationV1(ports.table??remoteOperationTableV1(),input.id,input.arguments);
  if(!resolved.ok)return{kind:"fault",fault:resolved.fault};
@@ -142,6 +142,10 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
     if(why.en.why!=="")return why;
     const observed=setup===undefined?"-":`${setup.ready}, ${setup.detail??"-"}`;
     return{en:{why:remoteOperationTextV1("en","why.named-silent",{worker,setup:observed})},de:{why:remoteOperationTextV1("de","why.named-silent",{worker,setup:observed})}};
+   };
+   const waitedInVain=async():Promise<RemoteOperationOutcomeV1>=>{
+    const why=await refusedWhy(platform),spoken=(language:"en"|"de")=>({detail:remoteOperationTextV1(language,"why.queue",{seconds:budget.seconds})+(why[language].why===""?"":remoteOperationTextV1(language,"why.queue-others",why[language]))});
+    return fault("unavailable",{},{en:spoken("en"),de:spoken("de")});
    };
    const host=checkoutExecutionHostV1(platform);
    let workers:readonly string[];
@@ -196,7 +200,9 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
    const asked=pin??"any",waitMs=pin===undefined?budget.seconds*1000:0;
   if(pin===undefined){
    if(otherwise||!turned.some(row=>row.kind==="momentary")||turned.some(row=>row.kind==="permanent"&&row.stage==="refused"))break;
-   input.onWaiting?.(turned.filter(row=>row.kind==="momentary"),budget.seconds);
+   const others=await refusedWhy(platform);
+   if(cancelled.aborted)return fault("cancelled",{operation:input.id});
+   input.onWaiting?.(turned.filter(row=>row.kind==="momentary"),budget.seconds,{en:others.en.why,de:others.de.why});
   }
   if(pin!==undefined&&input.claim?.has(pin)){
     if(target.kind!=="worker")continue;
@@ -242,7 +248,7 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
       const typed=remoteFaultOfLineV1(execution.detail);
       if(typed!==undefined){if(typed.code==="no-headroom")turned.push({worker:asked,stage:"refused",predicate:"headroom",kind:"momentary"});else otherwise=true;input.onDeclined?.(asked,RETRY_V1.has(typed.code)?typed.code:"refused",{phase:"execution",reason:execution.reason,faultCode:typed.code});last={kind:"fault",fault:typed,worker:asked};if(RETRY_V1.has(typed.code))continue;return last;}
       if(execution.reason==="infrastructure"){otherwise=true;input.onInfrastructureFailure?.();last=fault("infrastructure",{detail:execution.detail.slice(0,200)});continue;}
-      {const decline=remoteDeclineOfV1(execution.detail)??(execution.reason==="queue-timeout"?{worker:asked,stage:"excluded" as const,predicate:"queue",kind:"momentary" as const}:undefined);if(decline===undefined)otherwise=true;else turned.push(decline);}input.onDeclined?.(asked,"refused",{phase:"execution",reason:execution.reason,text:execution.detail});last=fault("unavailable",{detail:execution.detail.slice(0,800)});continue;
+      {const decline=remoteDeclineOfV1(execution.detail)??(execution.reason==="queue-timeout"?{worker:asked,stage:"excluded" as const,predicate:"queue",kind:"momentary" as const}:undefined);if(decline===undefined)otherwise=true;else turned.push(decline);}input.onDeclined?.(asked,"refused",{phase:"execution",reason:execution.reason,text:execution.detail});last=pin===undefined&&execution.reason==="queue-timeout"?await waitedInVain():fault("unavailable",{detail:execution.detail.slice(0,800)});continue;
      }
      enter("download");
      const outputs=await withDeadline(CHECKOUT_TEST_POLICY_V1.timeouts.downloadMilliseconds,cancelled,downloading=>(ports.read??readOffloadOutputsV1)(content,instance,execution.actionResult,"",[],downloading));

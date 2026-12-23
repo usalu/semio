@@ -1,0 +1,2827 @@
+{
+ "cases": [
+  {
+   "name": "rectangle-outset-miter",
+   "request": {
+    "kind": "offset",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       20
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ],
+    "fillRule": "nonzero",
+    "closed": true,
+    "distance": 5,
+    "join": "miter",
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 1500,
+    "contours": 1,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "rectangle-outset-bevel",
+   "request": {
+    "kind": "offset",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       20
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ],
+    "fillRule": "nonzero",
+    "closed": true,
+    "distance": 5,
+    "join": "bevel",
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 1450,
+    "contours": 1,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "rectangle-outset-round",
+   "request": {
+    "kind": "offset",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       20
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ],
+    "fillRule": "nonzero",
+    "closed": true,
+    "distance": 5,
+    "join": "round",
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 1478.539816339745,
+    "contours": 1,
+    "tolerance": 0.5
+   }
+  },
+  {
+   "name": "rectangle-inset-miter",
+   "request": {
+    "kind": "offset",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       20
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ],
+    "fillRule": "nonzero",
+    "closed": true,
+    "distance": -5,
+    "join": "miter",
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 300,
+    "contours": 1,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "concave-inset-miter",
+   "request": {
+    "kind": "offset",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       20,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       20,
+       60
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       60
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ],
+    "fillRule": "nonzero",
+    "closed": true,
+    "distance": -5,
+    "join": "miter",
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 900,
+    "contours": 1,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "concave-outset-miter",
+   "request": {
+    "kind": "offset",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       60,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       20,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       20,
+       60
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       60
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ],
+    "fillRule": "nonzero",
+    "closed": true,
+    "distance": 5,
+    "join": "miter",
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 3300,
+    "contours": 1,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "open-segment-butt-band",
+   "request": {
+    "kind": "offset",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       30,
+       0
+      ]
+     }
+    ],
+    "fillRule": "nonzero",
+    "closed": false,
+    "distance": 4,
+    "join": "miter",
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 240,
+    "contours": 1,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "open-segment-round-band",
+   "request": {
+    "kind": "offset",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       30,
+       0
+      ]
+     }
+    ],
+    "fillRule": "nonzero",
+    "closed": false,
+    "distance": 4,
+    "join": "round",
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 290.2654824574367,
+    "contours": 1,
+    "tolerance": 0.5
+   }
+  },
+  {
+   "name": "outline-rectangle-miter",
+   "request": {
+    "kind": "outline",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       20
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ],
+    "stroke": {
+     "color": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "width": 4,
+     "cap": "butt",
+     "join": "miter"
+    },
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "fillRule": "nonzero"
+   },
+   "expected": {
+    "area": 480,
+    "contours": 2,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "outline-dashed-segment",
+   "request": {
+    "kind": "outline",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       30,
+       0
+      ]
+     }
+    ],
+    "stroke": {
+     "color": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "width": 2,
+     "cap": "butt",
+     "join": "miter",
+     "dash": [
+      10,
+      5
+     ]
+    },
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "fillRule": "nonzero"
+   },
+   "expected": {
+    "area": 40,
+    "contours": 2,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "union",
+   "request": {
+    "kind": "resolve",
+    "nodes": [
+     {
+      "operation": "union",
+      "operands": [
+       {
+        "segments": [
+         {
+          "kind": "move",
+          "to": [
+           0,
+           0
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           40,
+           0
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           40,
+           40
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           0,
+           40
+          ]
+         },
+         {
+          "kind": "close"
+         }
+        ],
+        "transform": [
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        "fillRule": "nonzero"
+       },
+       {
+        "segments": [
+         {
+          "kind": "move",
+          "to": [
+           20,
+           20
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           60,
+           20
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           60,
+           60
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           20,
+           60
+          ]
+         },
+         {
+          "kind": "close"
+         }
+        ],
+        "transform": [
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        "fillRule": "nonzero"
+       }
+      ]
+     }
+    ],
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 2800,
+    "contours": 1,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "intersection",
+   "request": {
+    "kind": "resolve",
+    "nodes": [
+     {
+      "operation": "intersection",
+      "operands": [
+       {
+        "segments": [
+         {
+          "kind": "move",
+          "to": [
+           0,
+           0
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           40,
+           0
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           40,
+           40
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           0,
+           40
+          ]
+         },
+         {
+          "kind": "close"
+         }
+        ],
+        "transform": [
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        "fillRule": "nonzero"
+       },
+       {
+        "segments": [
+         {
+          "kind": "move",
+          "to": [
+           20,
+           20
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           60,
+           20
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           60,
+           60
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           20,
+           60
+          ]
+         },
+         {
+          "kind": "close"
+         }
+        ],
+        "transform": [
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        "fillRule": "nonzero"
+       }
+      ]
+     }
+    ],
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 400,
+    "contours": 1,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "difference",
+   "request": {
+    "kind": "resolve",
+    "nodes": [
+     {
+      "operation": "difference",
+      "operands": [
+       {
+        "segments": [
+         {
+          "kind": "move",
+          "to": [
+           0,
+           0
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           40,
+           0
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           40,
+           40
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           0,
+           40
+          ]
+         },
+         {
+          "kind": "close"
+         }
+        ],
+        "transform": [
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        "fillRule": "nonzero"
+       },
+       {
+        "segments": [
+         {
+          "kind": "move",
+          "to": [
+           20,
+           20
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           60,
+           20
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           60,
+           60
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           20,
+           60
+          ]
+         },
+         {
+          "kind": "close"
+         }
+        ],
+        "transform": [
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        "fillRule": "nonzero"
+       }
+      ]
+     }
+    ],
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 1200,
+    "contours": 1,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "xor",
+   "request": {
+    "kind": "resolve",
+    "nodes": [
+     {
+      "operation": "xor",
+      "operands": [
+       {
+        "segments": [
+         {
+          "kind": "move",
+          "to": [
+           0,
+           0
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           40,
+           0
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           40,
+           40
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           0,
+           40
+          ]
+         },
+         {
+          "kind": "close"
+         }
+        ],
+        "transform": [
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        "fillRule": "nonzero"
+       },
+       {
+        "segments": [
+         {
+          "kind": "move",
+          "to": [
+           20,
+           20
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           60,
+           20
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           60,
+           60
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           20,
+           60
+          ]
+         },
+         {
+          "kind": "close"
+         }
+        ],
+        "transform": [
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        "fillRule": "nonzero"
+       }
+      ]
+     }
+    ],
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 2400,
+    "contours": 2,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "nested-difference-of-union",
+   "request": {
+    "kind": "resolve",
+    "nodes": [
+     {
+      "operation": "union",
+      "operands": [
+       {
+        "segments": [
+         {
+          "kind": "move",
+          "to": [
+           0,
+           0
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           40,
+           0
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           40,
+           40
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           0,
+           40
+          ]
+         },
+         {
+          "kind": "close"
+         }
+        ],
+        "transform": [
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        "fillRule": "nonzero"
+       },
+       {
+        "segments": [
+         {
+          "kind": "move",
+          "to": [
+           20,
+           20
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           60,
+           20
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           60,
+           60
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           20,
+           60
+          ]
+         },
+         {
+          "kind": "close"
+         }
+        ],
+        "transform": [
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        "fillRule": "nonzero"
+       }
+      ]
+     },
+     {
+      "operation": "difference",
+      "operands": [
+       {
+        "node": 0
+       },
+       {
+        "segments": [
+         {
+          "kind": "move",
+          "to": [
+           0,
+           0
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           10,
+           0
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           10,
+           10
+          ]
+         },
+         {
+          "kind": "line",
+          "to": [
+           0,
+           10
+          ]
+         },
+         {
+          "kind": "close"
+         }
+        ],
+        "transform": [
+         1,
+         0,
+         0,
+         1,
+         5,
+         5
+        ],
+        "fillRule": "nonzero"
+       }
+      ]
+     }
+    ],
+    "flatness": 0.01
+   },
+   "expected": {
+    "area": 2700,
+    "contours": 2,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "outline-aligned-inside",
+   "request": {
+    "kind": "outline",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       20
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "fillRule": "nonzero",
+    "stroke": {
+     "color": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "width": 4,
+     "cap": "butt",
+     "join": "miter",
+     "align": "inside"
+    }
+   },
+   "expected": {
+    "area": 416,
+    "contours": 2,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "outline-aligned-outside",
+   "request": {
+    "kind": "outline",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       20
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "fillRule": "nonzero",
+    "stroke": {
+     "color": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "width": 4,
+     "cap": "butt",
+     "join": "miter",
+     "align": "outside"
+    }
+   },
+   "expected": {
+    "area": 544,
+    "contours": 2,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "outline-square-arrowhead",
+   "request": {
+    "kind": "outline",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       30,
+       0
+      ]
+     }
+    ],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "fillRule": "nonzero",
+    "stroke": {
+     "color": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "width": 2,
+     "cap": "butt",
+     "join": "miter",
+     "endArrow": "square"
+    }
+   },
+   "expected": {
+    "area": 90,
+    "contours": 1,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "erase-splits-a-filled-rectangle",
+   "request": {
+    "kind": "erase",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       20
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "fillRule": "nonzero",
+    "trail": [
+     [
+      20,
+      -10
+     ],
+     [
+      20,
+      30
+     ]
+    ],
+    "radius": 5,
+    "flatness": 0.02
+   },
+   "expected": {
+    "area": 600,
+    "contours": 2,
+    "tolerance": 1e-06
+   }
+  },
+  {
+   "name": "erase-ends-inside-with-a-round-cap",
+   "request": {
+    "kind": "erase",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       20
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "fillRule": "nonzero",
+    "trail": [
+     [
+      20,
+      -10
+     ],
+     [
+      20,
+      10
+     ]
+    ],
+    "radius": 5,
+    "flatness": 0.02
+   },
+   "expected": {
+    "area": 661.731656763,
+    "contours": 1,
+    "tolerance": 1e-06,
+    "derivation": "700 minus the half disc the eraser cap cuts, which the brush outline draws as 8 chords of radius 5: 700 - 8 * 25 / 2 * sin(pi / 8)"
+   }
+  },
+  {
+   "name": "erase-covers-everything",
+   "request": {
+    "kind": "erase",
+    "segments": [
+     {
+      "kind": "move",
+      "to": [
+       0,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       0
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       40,
+       20
+      ]
+     },
+     {
+      "kind": "line",
+      "to": [
+       0,
+       20
+      ]
+     },
+     {
+      "kind": "close"
+     }
+    ],
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "fillRule": "nonzero",
+    "trail": [
+     [
+      -5,
+      10
+     ],
+     [
+      45,
+      10
+     ]
+    ],
+    "radius": 30,
+    "flatness": 0.02
+   },
+   "expected": {
+    "area": 0,
+    "contours": 0,
+    "tolerance": 1e-06
+   }
+  }
+ ],
+ "miterOutsets": [
+  {
+   "name": "ten-radii",
+   "radius": 1,
+   "distance": 10,
+   "bound": 0.03,
+   "maxPoints": 122,
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      1,
+      0
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      1,
+      0.5522847498307936
+     ],
+     "ctrl2": [
+      0.5522847498307936,
+      1
+     ],
+     "to": [
+      0,
+      1
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      -0.5522847498307936,
+      1
+     ],
+     "ctrl2": [
+      -1,
+      0.5522847498307936
+     ],
+     "to": [
+      -1,
+      0
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      -1,
+      -0.5522847498307936
+     ],
+     "ctrl2": [
+      -0.5522847498307936,
+      -1
+     ],
+     "to": [
+      0,
+      -1
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      0.5522847498307936,
+      -1
+     ],
+     "ctrl2": [
+      1,
+      -0.5522847498307936
+     ],
+     "to": [
+      1,
+      0
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ]
+  },
+  {
+   "name": "sixty-radii",
+   "radius": 2,
+   "distance": 120,
+   "bound": 0.03,
+   "maxPoints": 364,
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      2,
+      0
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      2,
+      1.1045694996615871
+     ],
+     "ctrl2": [
+      1.1045694996615871,
+      2
+     ],
+     "to": [
+      0,
+      2
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      -1.1045694996615871,
+      2
+     ],
+     "ctrl2": [
+      -2,
+      1.1045694996615871
+     ],
+     "to": [
+      -2,
+      0
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      -2,
+      -1.1045694996615871
+     ],
+     "ctrl2": [
+      -1.1045694996615871,
+      -2
+     ],
+     "to": [
+      0,
+      -2
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      1.1045694996615871,
+      -2
+     ],
+     "ctrl2": [
+      2,
+      -1.1045694996615871
+     ],
+     "to": [
+      2,
+      0
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ]
+  },
+  {
+   "name": "five-hundred-radii",
+   "radius": 20,
+   "distance": 10000,
+   "bound": 0.03,
+   "maxPoints": 3162,
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      20,
+      0
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      20,
+      11.045694996615872
+     ],
+     "ctrl2": [
+      11.045694996615872,
+      20
+     ],
+     "to": [
+      0,
+      20
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      -11.045694996615872,
+      20
+     ],
+     "ctrl2": [
+      -20,
+      11.045694996615872
+     ],
+     "to": [
+      -20,
+      0
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      -20,
+      -11.045694996615872
+     ],
+     "ctrl2": [
+      -11.045694996615872,
+      -20
+     ],
+     "to": [
+      0,
+      -20
+     ]
+    },
+    {
+     "kind": "cubic",
+     "ctrl1": [
+      11.045694996615872,
+      -20
+     ],
+     "ctrl2": [
+      20,
+      -11.045694996615872
+     ],
+     "to": [
+      20,
+      0
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ]
+  }
+ ],
+ "crossing": [
+  {
+   "name": "figure-eight-nonzero-outset",
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      40
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      40
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "fillRule": "nonzero",
+   "distance": 3,
+   "lobes": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      20,
+      20
+     ],
+     [
+      0,
+      40
+     ]
+    ],
+    [
+     [
+      20,
+      20
+     ],
+     [
+      40,
+      0
+     ],
+     [
+      40,
+      40
+     ]
+    ]
+   ],
+   "combine": "union",
+   "contours": 1,
+   "maxPoints": 74
+  },
+  {
+   "name": "figure-eight-nonzero-inset",
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      40
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      40
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "fillRule": "nonzero",
+   "distance": -3,
+   "lobes": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      20,
+      20
+     ],
+     [
+      0,
+      40
+     ]
+    ],
+    [
+     [
+      20,
+      20
+     ],
+     [
+      40,
+      0
+     ],
+     [
+      40,
+      40
+     ]
+    ]
+   ],
+   "combine": "union",
+   "contours": 2,
+   "maxPoints": 74
+  },
+  {
+   "name": "figure-eight-evenodd-outset",
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      40
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      40
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "fillRule": "evenodd",
+   "distance": 3,
+   "lobes": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      20,
+      20
+     ],
+     [
+      0,
+      40
+     ]
+    ],
+    [
+     [
+      20,
+      20
+     ],
+     [
+      40,
+      0
+     ],
+     [
+      40,
+      40
+     ]
+    ]
+   ],
+   "combine": "union",
+   "contours": 1,
+   "maxPoints": 74
+  },
+  {
+   "name": "figure-eight-evenodd-inset",
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      40
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      40
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "fillRule": "evenodd",
+   "distance": -3,
+   "lobes": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      20,
+      20
+     ],
+     [
+      0,
+      40
+     ]
+    ],
+    [
+     [
+      20,
+      20
+     ],
+     [
+      40,
+      0
+     ],
+     [
+      40,
+      40
+     ]
+    ]
+   ],
+   "combine": "union",
+   "contours": 2,
+   "maxPoints": 74
+  },
+  {
+   "name": "loop-nonzero-outset",
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      50
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      50,
+      50
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      50,
+      40
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      40
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "fillRule": "nonzero",
+   "distance": 3,
+   "lobes": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      40,
+      0
+     ],
+     [
+      40,
+      40
+     ],
+     [
+      0,
+      40
+     ]
+    ],
+    [
+     [
+      40,
+      40
+     ],
+     [
+      50,
+      40
+     ],
+     [
+      50,
+      50
+     ],
+     [
+      40,
+      50
+     ]
+    ]
+   ],
+   "combine": "union",
+   "contours": 1,
+   "maxPoints": 80
+  },
+  {
+   "name": "loop-nonzero-inset",
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      50
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      50,
+      50
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      50,
+      40
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      40
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "fillRule": "nonzero",
+   "distance": -3,
+   "lobes": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      40,
+      0
+     ],
+     [
+      40,
+      40
+     ],
+     [
+      0,
+      40
+     ]
+    ],
+    [
+     [
+      40,
+      40
+     ],
+     [
+      50,
+      40
+     ],
+     [
+      50,
+      50
+     ],
+     [
+      40,
+      50
+     ]
+    ]
+   ],
+   "combine": "union",
+   "contours": 2,
+   "maxPoints": 80
+  },
+  {
+   "name": "overlapping-contours-nonzero-outset",
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      30,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      30,
+      30
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      30
+     ]
+    },
+    {
+     "kind": "close"
+    },
+    {
+     "kind": "move",
+     "to": [
+      20,
+      20
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      50,
+      20
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      50,
+      50
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      20,
+      50
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "fillRule": "nonzero",
+   "distance": 3,
+   "lobes": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      30,
+      0
+     ],
+     [
+      30,
+      30
+     ],
+     [
+      0,
+      30
+     ]
+    ],
+    [
+     [
+      20,
+      20
+     ],
+     [
+      50,
+      20
+     ],
+     [
+      50,
+      50
+     ],
+     [
+      20,
+      50
+     ]
+    ]
+   ],
+   "combine": "union",
+   "contours": 1,
+   "maxPoints": 86
+  },
+  {
+   "name": "overlapping-contours-nonzero-inset",
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      30,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      30,
+      30
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      30
+     ]
+    },
+    {
+     "kind": "close"
+    },
+    {
+     "kind": "move",
+     "to": [
+      20,
+      20
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      50,
+      20
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      50,
+      50
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      20,
+      50
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "fillRule": "nonzero",
+   "distance": -3,
+   "lobes": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      30,
+      0
+     ],
+     [
+      30,
+      30
+     ],
+     [
+      0,
+      30
+     ]
+    ],
+    [
+     [
+      20,
+      20
+     ],
+     [
+      50,
+      20
+     ],
+     [
+      50,
+      50
+     ],
+     [
+      20,
+      50
+     ]
+    ]
+   ],
+   "combine": "union",
+   "contours": 1,
+   "maxPoints": 86
+  },
+  {
+   "name": "overlapping-contours-evenodd-outset",
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      30,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      30,
+      30
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      30
+     ]
+    },
+    {
+     "kind": "close"
+    },
+    {
+     "kind": "move",
+     "to": [
+      20,
+      20
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      50,
+      20
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      50,
+      50
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      20,
+      50
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "fillRule": "evenodd",
+   "distance": 3,
+   "lobes": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      30,
+      0
+     ],
+     [
+      30,
+      30
+     ],
+     [
+      0,
+      30
+     ]
+    ],
+    [
+     [
+      20,
+      20
+     ],
+     [
+      50,
+      20
+     ],
+     [
+      50,
+      50
+     ],
+     [
+      20,
+      50
+     ]
+    ]
+   ],
+   "combine": "xor",
+   "contours": 2,
+   "maxPoints": 86
+  },
+  {
+   "name": "overlapping-contours-evenodd-inset",
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      30,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      30,
+      30
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      30
+     ]
+    },
+    {
+     "kind": "close"
+    },
+    {
+     "kind": "move",
+     "to": [
+      20,
+      20
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      50,
+      20
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      50,
+      50
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      20,
+      50
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "fillRule": "evenodd",
+   "distance": -3,
+   "lobes": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      30,
+      0
+     ],
+     [
+      30,
+      30
+     ],
+     [
+      0,
+      30
+     ]
+    ],
+    [
+     [
+      20,
+      20
+     ],
+     [
+      50,
+      20
+     ],
+     [
+      50,
+      50
+     ],
+     [
+      20,
+      50
+     ]
+    ]
+   ],
+   "combine": "xor",
+   "contours": 2,
+   "maxPoints": 86
+  },
+  {
+   "name": "narrow-neck-nonzero-inset",
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      17
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      60,
+      17
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      60,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      100,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      100,
+      40
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      60,
+      40
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      60,
+      23
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      23
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      40,
+      40
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      40
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "fillRule": "nonzero",
+   "distance": -5,
+   "lobes": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      40,
+      0
+     ],
+     [
+      40,
+      17
+     ],
+     [
+      60,
+      17
+     ],
+     [
+      60,
+      0
+     ],
+     [
+      100,
+      0
+     ],
+     [
+      100,
+      40
+     ],
+     [
+      60,
+      40
+     ],
+     [
+      60,
+      23
+     ],
+     [
+      40,
+      23
+     ],
+     [
+      40,
+      40
+     ],
+     [
+      0,
+      40
+     ]
+    ]
+   ],
+   "combine": "union",
+   "contours": 2,
+   "maxPoints": 98
+  },
+  {
+   "name": "small-square-nonzero-inset",
+   "segments": [
+    {
+     "kind": "move",
+     "to": [
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      10,
+      0
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      10,
+      10
+     ]
+    },
+    {
+     "kind": "line",
+     "to": [
+      0,
+      10
+     ]
+    },
+    {
+     "kind": "close"
+    }
+   ],
+   "fillRule": "nonzero",
+   "distance": -8,
+   "lobes": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      10,
+      0
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      0,
+      10
+     ]
+    ]
+   ],
+   "combine": "union",
+   "contours": 0,
+   "maxPoints": 74
+  }
+ ]
+}

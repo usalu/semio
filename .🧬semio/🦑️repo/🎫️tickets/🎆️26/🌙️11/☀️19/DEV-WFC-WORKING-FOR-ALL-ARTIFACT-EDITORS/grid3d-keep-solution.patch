@@ -1,0 +1,1457 @@
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs	2026-12-22 23:30:46
+@@ -69,6 +69,10 @@
+ pub fn shown_payload(transient:&Grid3dTransient,tool_run:Option<semio_plugin::OriginalToolRunView<'_>>,revision:Option<&[u8;32]>)->Option<Grid3dFillPayload>{
+     stored_or_live(transient,live_fill_payload(tool_run,revision),revision)
+ }
++/// 🕰️ Whether the stored result was solved for another revision of the document.
++pub fn outdated(transient:&Grid3dTransient,revision:Option<&[u8;32]>)->bool {
++    Grid3dFillPayload::decode(transient.payload_json.as_bytes()).is_some_and(|payload|payload.done&&!source_matches(&payload.source_revision,revision))
++}
+ /// 🗄️ The live payload wins; a stored one counts only when finished at this exact revision.
+ pub fn stored_or_live(transient:&Grid3dTransient,live:Option<Grid3dFillPayload>,revision:Option<&[u8;32]>)->Option<Grid3dFillPayload>{
+     let stored = Grid3dFillPayload::decode(transient.payload_json.as_bytes()).filter(|payload|payload.done&&payload.parts==0&&source_matches(&payload.source_revision,revision));
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️cell-selection/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️cell-selection/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️cell-selection/🦀️.rs	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️cell-selection/🦀️.rs	2026-12-22 23:30:46
+@@ -1,5 +1,6 @@
+ //! 🎯️ The cell sets a selection names and the mutation batches the by-hand actions turn them into: pin, restrict, release, mask and keep, plus layer, column and neighbour expansion and the candidates a cell still supports.
+ 
++use crate::standards::v1::subsets::any::schema::mutations::set_cell_pins;
+ use crate::mutations::{mask_cell, pin_cell, restrict_cell, unmask_cell, unpin_cell, unrestrict_cell};
+ use crate::schema::inferences::Grid3dAssignment;
+ use crate::schema::scene_internals::volume::{cell_index, CellState};
+@@ -174,18 +175,27 @@
+     cells.iter().filter(|&&cell| masked(snapshot, cell)).map(|&(x, y, z)| unmask_cell(x, y, z)).collect()
+ }
+ 
+-/// 📥️ Turns the shown assignment into pins, for the given cells or, when there are none, for every visible cell.
++/// 📥️ Turns the shown assignment into pins, for the given cells or, when there are none, for every visible cell: packed rows of one transaction.
+ pub fn keep_batch(snapshot: &Grid3dSnapshot, assignments: &[Grid3dAssignment], cells: &[Cell], layers: Layers) -> Vec<Grid3dMutation> {
+     let wanted: BTreeSet<Cell> = cells.iter().copied().collect();
+-    let mut batch = Vec::new();
++    let tiles: std::collections::BTreeMap<&str, u16> = snapshot.tiles.iter().zip(0..set_cell_pins::UNPIN).map(|(tile, index)| (tile.id.as_str(), index)).collect();
++    let pinned: std::collections::BTreeMap<Cell, &str> = snapshot.pinned.iter().map(|cell| ((cell.x, cell.y, cell.z), cell.tile_id.as_str())).collect();
++    let carved: BTreeSet<Cell> = snapshot.masked.iter().map(|cell| (cell.x, cell.y, cell.z)).collect();
++    let narrowed: BTreeSet<Cell> = snapshot.restricted.iter().map(|cell| (cell.x, cell.y, cell.z)).collect();
++    let mut words = vec![set_cell_pins::KEEP_PIN; snapshot.width as usize * snapshot.height as usize * snapshot.depth as usize];
+     for row in assignments {
+         let cell = (row.x, row.y, row.z);
+         let chosen = if wanted.is_empty() { layers.shows(cell) } else { wanted.contains(&cell) };
+-        if chosen && row.x < snapshot.width && row.y < snapshot.height && row.z < snapshot.depth && snapshot.tiles.iter().any(|tile| tile.id == row.tile_id) {
+-            pin(snapshot, cell, &row.tile_id, &mut batch);
++        if !chosen || row.x >= snapshot.width || row.y >= snapshot.height || row.z >= snapshot.depth || carved.contains(&cell) {
++            continue;
+         }
++        let Some(&tile) = tiles.get(row.tile_id.as_str()) else { continue };
++        if pinned.get(&cell) != Some(&row.tile_id.as_str()) || narrowed.contains(&cell) {
++            words[cell_index(snapshot, row.x, row.y, row.z)] = tile;
++        }
+     }
+-    batch
++    let layout = set_cell_pins::cell_layout(snapshot);
++    words.chunks(set_cell_pins::CELLS_PER_ROW).zip(0..).filter(|(row, _)| row.iter().any(|word| *word != set_cell_pins::KEEP_PIN)).map(|(row, at)| set_cell_pins::set_cell_pins(layout.clone(), at * set_cell_pins::CELLS_PER_ROW as u32, set_cell_pins::pack_words(row))).collect()
+ }
+ 
+ /// 🚦️ Whether tile `a` allows tile `b` one step along `direction`: the last rule that names the pair decides, an unnamed pair is forbidden.
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 23:30:46
+@@ -128,6 +128,12 @@
+                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unrestrict_cell::diff;
+                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unrestrict_cell::inverse;
+                         }
++                        #[path = "."]
++                        pub mod set_cell_pins {
++                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::*;
++                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::diff;
++                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::inverse;
++                        }
+                     }
+                     pub use semio_s_artifact_wfc_grid3d_inferences::standards::v1::subsets::any::schema::inferences;
+                 }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-22 23:30:46
+@@ -795,17 +795,9 @@
+     semio_plugin::ArtifactToolPublicationContract { tool_id: "solve", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+ ];
+ 
+-/// 📏️ One bounded first step per route, admitted only while the whole addressable document plus this
+-/// edit fit inside `GRID3D_RETAINED_WORK_ITEMS`.
+-fn grid3d_retained_extent(command: &Grid3dEditorCommand, snapshot: &Grid3dSnapshot) -> Option<usize> {
+-    if !GRID3D_RETAINED_TOOL_IDS.contains(&<Grid3dEditor as ArtifactEditor>::command_id(command)) {
+-        return None;
+-    }
+-    if <Grid3dEditor as ArtifactEditor>::command_id(command) == "commit-fill" {
+-        return Some(1);
+-    }
+-    let items = snapshot.tiles.len().checked_add(snapshot.rules.len())?.checked_add(snapshot.pinned.len())?.checked_add(snapshot.masked.len())?.checked_add(snapshot.restricted.len())?.checked_add(1)?;
+-    (items <= GRID3D_RETAINED_WORK_ITEMS).then_some(1)
++/// 📏️ Every listed route is one bounded step whatever the document's size: an edit costs what it changes.
++fn grid3d_retained_extent(command: &Grid3dEditorCommand) -> Option<usize> {
++    GRID3D_RETAINED_TOOL_IDS.contains(&<Grid3dEditor as ArtifactEditor>::command_id(command)).then_some(1)
+ }
+ 
+ /// 🧵️ The ONE bounded work step every grid3d route runs — the pure `grid3d_command_emit` reducer,
+@@ -832,7 +824,7 @@
+         _interaction: &protocol::InteractionState,
+         _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<semio_plugin::EditorApp<Grid3dEditor>>>,
+     ) -> Option<usize> {
+-        (!self.completed && <Grid3dEditor as ArtifactEditor>::command_id(command) == self.tool_id).then(|| grid3d_retained_extent(command, snapshot)).flatten()
++        (!self.completed && <Grid3dEditor as ArtifactEditor>::command_id(command) == self.tool_id).then(|| grid3d_retained_extent(command)).flatten()
+     }
+ 
+     fn step(
+@@ -849,6 +841,11 @@
+             (Grid3dEditorCommand::KeepPreview { .. }, Some(context)) => preview::shown_payload(context.transient.get(), context.original_tool_run(), Some(&input.operation.canonical_base_revision)),
+             _ => None,
+         };
++        if let (Grid3dEditorCommand::KeepPreview { .. }, None, Some(context)) = (input.command, shown.as_ref(), input.context) {
++            if preview::outdated(context.transient.get(), Some(&input.operation.canonical_base_revision)) {
++                return Err(coded_fault("wfc.grid3d.preview.stale", "The document changed after this solve.".to_string()));
++            }
++        }
+         let emit = grid3d_command_emit(
+             input.command,
+             &ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone()),
+@@ -926,6 +923,7 @@
+             ("wfc.grid3d.cell.unknown", LocalizedLabel::native("This cell does not lie in the grid.", "Diese Zelle liegt nicht im Raster.")),
+             ("wfc.grid3d.keep.nothing-shown", LocalizedLabel::native("Collapse some cells before keeping the result.", "Vor dem Übernehmen zuerst Zellen kollabieren.")),
+             ("wfc.grid3d.fill.invalid", LocalizedLabel::native("The fill result is invalid.", "Das Füllergebnis ist ungültig.")),
++            ("wfc.grid3d.preview.stale", LocalizedLabel::native("The document changed after this solve. Solve again, then keep the result.", "Das Dokument wurde nach dieser Lösung geändert. Erneut lösen und das Ergebnis dann übernehmen.")),
+             ("wfc.grid3d.fill.stale", LocalizedLabel::native("This fill belongs to an older document revision.", "Dieses Füllergebnis gehört zu einem älteren Dokumentstand.")),
+             ("wfc.grid3d.window.required", LocalizedLabel::native("This action needs an open grid window.", "Diese Aktion braucht ein geöffnetes Rasterfenster.")),
+             ("wfc.grid3d.window.kind-required", LocalizedLabel::native("This action is not available in this window.", "Diese Aktion ist in diesem Fenster nicht verfügbar.")),
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:30:46
+@@ -245,7 +245,7 @@
+ #[test]
+ fn every_coded_refusal_has_an_english_and_german_notice() {
+     let notices = <Grid3dEditor as semio_plugin::ArtifactEditor>::fault_notices();
+-    for code in ["wfc.grid3d.selection.empty", "wfc.grid3d.selection.too-large", "wfc.grid3d.cell.unknown", "wfc.grid3d.tile.colour-needs-inline-mesh", "wfc.grid3d.tile.unknown-shape", "wfc.grid3d.rule.unknown", "wfc.grid3d.example.unknown"] {
++    for code in ["wfc.grid3d.selection.empty", "wfc.grid3d.selection.too-large", "wfc.grid3d.cell.unknown", "wfc.grid3d.tile.colour-needs-inline-mesh", "wfc.grid3d.tile.unknown-shape", "wfc.grid3d.rule.unknown", "wfc.grid3d.example.unknown", "wfc.grid3d.preview.stale"] {
+         let label = &notices.iter().find(|(known, _)| *known == code).unwrap_or_else(|| panic!("{code} has no notice")).1;
+         for locale in semio_ui_locale::Locale::ALL {
+             assert!(!label.resolve(semio_ui_locale::Terminology::ALL[0], locale).trim().is_empty(), "{code} lacks a {locale:?} text");
+@@ -515,6 +515,35 @@
+     assert_eq!(applied(&document, &all.artifact_mutations).pinned.len(), 2, "open cells are left open");
+     let one = selected_emit(&document, &Grid3dEditorCommand::KeepPreview { cells: Vec::new() }, &["2:0:0"], Some(&payload));
+     assert_eq!(applied(&document, &one.artifact_mutations).pinned.iter().map(|cell| (cell.x, cell.tile_id.clone())).collect::<Vec<_>>(), vec![(2, tiles[1].clone())]);
++}
++
++/// 🧳️ Keeping a solution of the largest allowed grid is one transaction of packed rows that pins every cell and undoes completely.
++#[test]
++fn keeping_the_largest_grid_is_one_transaction_that_pins_every_cell() {
++    use crate::editor::grid3d::modes::edit::tools::fill::{code_width, pack_codes, Grid3dFillPayload};
++    let mut document = crate::examples::blocks::snapshot();
++    document.pinned.clear();
++    document.masked.clear();
++    document.restricted.clear();
++    (document.width, document.height, document.depth) = (64, 64, 64);
++    document.cell_sizes_x = vec![1.0; 64];
++    document.cell_sizes_y = vec![1.0; 64];
++    document.cell_sizes_z = vec![1.0; 64];
++    let tiles: Vec<String> = document.tiles.iter().map(|tile| tile.id.clone()).collect();
++    let cells = 64 * 64 * 64;
++    let payload = Grid3dFillPayload { source_revision: vec![7; 32], tiles: tiles.clone(), first: 0, count: cells, cells: pack_codes((0..cells).map(|at| at % tiles.len() as u32), code_width(tiles.len())), decided: cells, done: true, ..Default::default() };
++    let emit = selected_emit(&document, &Grid3dEditorCommand::KeepPreview { cells: Vec::new() }, &[], Some(&payload));
++    assert_eq!(emit.artifact_mutations.len(), 8, "262,144 cells travel as eight rows of one transaction");
++    assert!(emit.artifact_mutations.iter().all(|row| semio_framework_pack_json::to_json_string(row).len() < 100_000), "a row stays far below every message limit");
++    let kept = applied(&document, &emit.artifact_mutations);
++    assert_eq!(kept.pinned.len(), cells as usize);
++    let mut undo = Vec::new();
++    let mut state = document.clone();
++    for step in &emit.artifact_mutations {
++        undo.splice(0..0, crate::standards::v1::subsets::any::schema::mutations::inverse_grid3d_mutation(&state, step).expect("inverse"));
++        state = applied(&state, std::slice::from_ref(step));
++    }
++    assert_eq!(applied(&kept, &undo), document);
+ }
+ 
+ /// 🕹️ The selection helpers write the shared `cell` domain and never the document.
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	2026-12-22 23:30:46
+@@ -96,7 +96,8 @@
+         "rename-tile",
+         "change-solver",
+         "restrict-cell",
+-        "unrestrict-cell"
++        "unrestrict-cell",
++        "set-cell-pins"
+       ],
+       "vectors": [
+         {
+@@ -318,6 +319,17 @@
+               "directoryName": "🕊️lifts-the-far-cell-restriction"
+             }
+           ]
++        },
++        {
++          "mutationId": "set-cell-pins",
++          "sourceMutationDirectoryName": "🧳️set-cell-pins",
++          "mutationDirectoryName": "🧳️set-cell-pins",
++          "scenarios": [
++            {
++              "id": "ins-two-cells-and-lifts-a-restriction",
++              "directoryName": "🧳️pins-two-cells-and-lifts-a-restriction"
++            }
++          ]
+         }
+       ]
+     }
+@@ -734,6 +746,27 @@
+             "operation": "unrestrict-cell",
+             "bridgeVersion": 1,
+             "variant": "UnrestrictCell"
++          },
++          "oracleRequirements": [
++            {
++              "capability": "wfc-grid3d-1-mutate",
++              "qualifyingKind": "verified-native-second-implementation"
++            }
++          ]
++        },
++        {
++          "id": "set-cell-pins",
++          "capability": "wfc-grid3d-1-mutate",
++          "payloadSchema": "🧬️.schema.json",
++          "outcomes": [
++            "applied",
++            "no-op",
++            "rejected"
++          ],
++          "productionDispatch": {
++            "operation": "set-cell-pins",
++            "bridgeVersion": 1,
++            "variant": "SetCellPins"
+           },
+           "oracleRequirements": [
+             {
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio	2026-12-22 23:30:43
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio	2026-12-22 23:30:46
+@@ -51,3 +51,5 @@
+ field body bytes
+ record unrestrict-cell tag=19
+ field body bytes
++record set-cell-pins tag=20
++field body bytes
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4 m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4	2026-12-22 23:30:43
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🅰️.g4	2026-12-22 23:30:46
+@@ -2,7 +2,7 @@
+ grammar MutationsGrid3d;
+ 
+ line : keyword [SP arguments] ;
+-keyword : 'change-seed' / 'resize-grid' / 'change-cell-sizes' / 'change-periodicity' / 'create-tile' / 'delete-tile' / 'change-tile-weight' / 'change-tile-media' / 'create-rule' / 'delete-rule' / 'pin-cell' / 'unpin-cell' / 'mask-cell' / 'unmask-cell' / 'change-rule' / 'change-tile-label' / 'rename-tile' / 'change-solver' / 'restrict-cell' / 'unrestrict-cell' ;
++keyword : 'change-seed' / 'resize-grid' / 'change-cell-sizes' / 'change-periodicity' / 'create-tile' / 'delete-tile' / 'change-tile-weight' / 'change-tile-media' / 'create-rule' / 'delete-rule' / 'pin-cell' / 'unpin-cell' / 'mask-cell' / 'unmask-cell' / 'change-rule' / 'change-tile-label' / 'rename-tile' / 'change-solver' / 'restrict-cell' / 'unrestrict-cell' | 'set-cell-pins' ;
+ arguments : OCTET+ ;
+ 
+ SP : ' ' ;
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio	2026-12-22 23:30:43
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio	2026-12-22 23:30:46
+@@ -4,5 +4,5 @@
+ start line
+ 
+ line = keyword [SP arguments]
+-keyword = "change-seed" / "resize-grid" / "change-cell-sizes" / "change-periodicity" / "create-tile" / "delete-tile" / "change-tile-weight" / "change-tile-media" / "create-rule" / "delete-rule" / "pin-cell" / "unpin-cell" / "mask-cell" / "unmask-cell" / "change-rule" / "change-tile-label" / "rename-tile" / "change-solver" / "restrict-cell" / "unrestrict-cell"
++keyword = "change-seed" / "resize-grid" / "change-cell-sizes" / "change-periodicity" / "create-tile" / "delete-tile" / "change-tile-weight" / "change-tile-media" / "create-rule" / "delete-rule" / "pin-cell" / "unpin-cell" / "mask-cell" / "unmask-cell" / "change-rule" / "change-tile-label" / "rename-tile" / "change-solver" / "restrict-cell" / "unrestrict-cell" / "set-cell-pins"
+ arguments = OCTET+
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf	2026-12-22 23:30:43
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🔤️.ebnf	2026-12-22 23:30:46
+@@ -1,5 +1,5 @@
+ (* 🔤 wfc.grid3d.mutations — derived from 📖️.grammar.semio; rule names are the grammar's own, kebab folded to spaces. *)
+ 
+ line = keyword [SP arguments] ;
+-keyword = "change-seed" / "resize-grid" / "change-cell-sizes" / "change-periodicity" / "create-tile" / "delete-tile" / "change-tile-weight" / "change-tile-media" / "create-rule" / "delete-rule" / "pin-cell" / "unpin-cell" / "mask-cell" / "unmask-cell" / "change-rule" / "change-tile-label" / "rename-tile" / "change-solver" / "restrict-cell" / "unrestrict-cell" ;
++keyword = "change-seed" / "resize-grid" / "change-cell-sizes" / "change-periodicity" / "create-tile" / "delete-tile" / "change-tile-weight" / "change-tile-media" / "create-rule" / "delete-rule" / "pin-cell" / "unpin-cell" / "mask-cell" / "unmask-cell" / "change-rule" / "change-tile-label" / "rename-tile" / "change-solver" / "restrict-cell" / "unrestrict-cell" / "set-cell-pins" ;
+ arguments = OCTET+ ;
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs	2026-12-22 23:30:43
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs	2026-12-22 23:30:46
+@@ -29,6 +29,7 @@
+ use crate::schema::mutations::pin_cell::PinCell;
+ use crate::schema::mutations::resize_grid::ResizeGrid;
+ use crate::schema::mutations::restrict_cell::RestrictCell;
++use crate::schema::mutations::set_cell_pins::SetCellPins;
+ use crate::schema::mutations::unrestrict_cell::UnrestrictCell;
+ use crate::schema::mutations::unmask_cell::UnmaskCell;
+ use crate::schema::mutations::unpin_cell::UnpinCell;
+@@ -126,6 +127,11 @@
+         y: u32,
+         z: u32,
+     },
++    SetCellPins {
++        layout: String,
++        first: u32,
++        pins: String,
++    },
+ }
+ 
+ pub fn operation_to_dsl(operation: &Grid3dMutation) -> Grid3dOperationDsl {
+@@ -149,6 +155,7 @@
+         Grid3dMutation::RenameTile(RenameTile { id, new_id }) => Grid3dOperationDsl::RenameTile { id: id.clone(), new_id: new_id.clone() },
+         Grid3dMutation::ChangeSolver(ChangeSolver { heuristic, max_backtracks, restart, max_attempts }) => Grid3dOperationDsl::ChangeSolver { heuristic: *heuristic, max_backtracks: *max_backtracks, restart: restart.clone(), max_attempts: *max_attempts },
+         Grid3dMutation::RestrictCell(RestrictCell { restricted }) => Grid3dOperationDsl::RestrictCell { restricted: restricted.clone() },
++        Grid3dMutation::SetCellPins(SetCellPins { layout, first, pins }) => Grid3dOperationDsl::SetCellPins { layout: layout.clone(), first: *first, pins: pins.clone() },
+         Grid3dMutation::UnrestrictCell(UnrestrictCell { x, y, z }) => Grid3dOperationDsl::UnrestrictCell { x: *x, y: *y, z: *z },
+     }
+ }
+@@ -174,6 +181,7 @@
+         Grid3dOperationDsl::RenameTile { id, new_id } => Grid3dMutation::RenameTile(RenameTile { id, new_id }),
+         Grid3dOperationDsl::ChangeSolver { heuristic, max_backtracks, restart, max_attempts } => Grid3dMutation::ChangeSolver(ChangeSolver { heuristic, max_backtracks, restart, max_attempts }),
+         Grid3dOperationDsl::RestrictCell { restricted } => Grid3dMutation::RestrictCell(RestrictCell { restricted }),
++        Grid3dOperationDsl::SetCellPins { layout, first, pins } => Grid3dMutation::SetCellPins(SetCellPins { layout, first, pins }),
+         Grid3dOperationDsl::UnrestrictCell { x, y, z } => Grid3dMutation::UnrestrictCell(UnrestrictCell { x, y, z }),
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc-grid3d-1/🐍️.py m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc-grid3d-1/🐍️.py
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc-grid3d-1/🐍️.py	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc-grid3d-1/🐍️.py	2026-12-22 23:30:46
+@@ -38,6 +38,7 @@
+     "change-solver",
+     "restrict-cell",
+     "unrestrict-cell",
++    "set-cell-pins",
+ ]
+ 
+ DIRECTORIES = {
+@@ -61,6 +62,7 @@
+     "change-solver": "🎛️change-solver",
+     "restrict-cell": "🎚️restrict-cell",
+     "unrestrict-cell": "🕊️unrestrict-cell",
++    "set-cell-pins": "🧳️set-cell-pins",
+ }
+ 
+ VARIANTS = {
+@@ -84,6 +86,7 @@
+     "ChangeSolver": "change-solver",
+     "RestrictCell": "restrict-cell",
+     "UnrestrictCell": "unrestrict-cell",
++    "SetCellPins": "set-cell-pins",
+ }
+ 
+ 
+@@ -91,6 +94,27 @@
+     return "{}:{}:{}".format(cell["x"], cell["y"], cell["z"])
+ 
+ 
++def unpack_words(text):
++    """🗜️ The 16-bit words of unpadded base64, low bits first."""
++    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
++    bits = sum(alphabet.index(symbol) << (6 * index) for index, symbol in enumerate(text))
++    return [(bits >> (16 * index)) & 0xFFFF for index in range(len(text) * 6 // 16)]
++
++
++def pack_words(words):
++    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
++    bits = sum(word << (16 * index) for index, word in enumerate(words))
++    return "".join(alphabet[(bits >> (6 * index)) & 63] for index in range((len(words) * 16 + 5) // 6))
++
++
++def packed_cells(payload, base):
++    """🧳️ The coordinates and word of every cell a packed row changes."""
++    for offset, word in enumerate(unpack_words(payload["pins"])):
++        at = payload["first"] + offset
++        if word != 0xFFFF:
++            yield offset, {"x": at % base["width"], "y": at // base["width"] % base["height"], "z": at // (base["width"] * base["height"])}, word
++
++
+ def ordered_index(items, key, item_key):
+     """📐 Where `key` belongs in an already-sorted collection: the EXISTING slot when the key is
+     present, else the sorted insertion point. Never an append."""
+@@ -221,6 +245,22 @@
+             diff["restricted"] = rows(added=[restricted])
+     elif kind == "unrestrict-cell":
+         diff["restricted"] = rows(removed=[cell_key(payload)])
++    elif kind == "set-cell-pins":
++        held = {cell_key(cell): cell for cell in base["pinned"]}
++        removed, patched, added, lifted = [], [], [], []
++        for _, cell, word in packed_cells(payload, base):
++            key = cell_key(cell)
++            if word == 0xFFFE:
++                removed += [key] if key in held else []
++                continue
++            tile = base["tiles"][word]["id"]
++            lifted += [key] if any(cell_key(row) == key for row in base["restricted"]) else []
++            if key not in held:
++                added.append(dict(cell, tileId=tile))
++            elif held[key]["tileId"] != tile:
++                patched.append(patch("pinned", key, tileId=tile))
++        diff["pinned"] = rows(removed=removed, patched=patched, added=sorted(added, key=cell_key))
++        diff["restricted"] = rows(removed=lifted)
+     elif kind == "change-rule":
+         index, rule = find(base["rules"], lambda item: item["id"] == payload["id"])
+         changed = {name: payload[name] for name in ("tileAId", "tileBId", "direction", "allowed") if payload[name] != rule[name]}
+@@ -386,6 +426,20 @@
+         return [{"RestrictCell": {"restricted": previous[0]}}] if previous else [{"UnrestrictCell": {axis: payload["restricted"][axis] for axis in ("x", "y", "z")}}]
+     if kind == "unrestrict-cell":
+         return [{"RestrictCell": {"restricted": cell}} for cell in base["restricted"] if cell_key(cell) == cell_key(payload)]
++    if kind == "set-cell-pins":
++        held = {cell_key(cell): cell["tileId"] for cell in base["pinned"]}
++        tiles = [tile["id"] for tile in base["tiles"]]
++        prior = [0xFFFF] * len(unpack_words(payload["pins"]))
++        steps = []
++        for offset, cell, word in packed_cells(payload, base):
++            key = cell_key(cell)
++            if word != 0xFFFE:
++                steps += [{"RestrictCell": {"restricted": row}} for row in base["restricted"] if cell_key(row) == key]
++            if held.get(key) != (None if word == 0xFFFE else tiles[word]):
++                prior[offset] = 0xFFFE if key not in held else tiles.index(held[key])
++        if any(word != 0xFFFF for word in prior):
++            steps.append({"SetCellPins": {"layout": payload["layout"], "first": payload["first"], "pins": pack_words(prior)}})
++        return steps
+     raise AssertionError("unknown kind " + kind)
+ 
+ 
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc-grid3d-1/🥒️.feature m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc-grid3d-1/🥒️.feature
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc-grid3d-1/🥒️.feature	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-wfc-grid3d-1/🥒️.feature	2026-12-22 23:30:46
+@@ -52,6 +52,7 @@
+       | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
+       | restrict-cell      | 🎚️restrict-cell/🎚️narrows-the-far-cell-to-two-tiles |
+       | unrestrict-cell    | 🕊️unrestrict-cell/🕊️lifts-the-far-cell-restriction |
++      | set-cell-pins      | 🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction |
+ 
+   @id-inverse
+   @level-exhaustive
+@@ -93,3 +94,4 @@
+       | change-solver      | 🎛️change-solver/🎛️retunes-the-solve |
+       | restrict-cell      | 🎚️restrict-cell/🎚️narrows-the-far-cell-to-two-tiles |
+       | unrestrict-cell    | 🕊️unrestrict-cell/🕊️lifts-the-far-cell-restriction |
++      | set-cell-pins      | 🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction |
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🎯️outcome/🔣️.json m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🎯️outcome/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🎯️outcome/🔣️.json	1970-01-01 01:00:00
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🎯️outcome/🔣️.json	2026-12-22 23:30:46
+@@ -0,0 +1,3 @@
++{
++  "status": "applied"
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/📸️snapshot/➡️after/🔣️.json m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/📸️snapshot/➡️after/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/📸️snapshot/➡️after/🔣️.json	1970-01-01 01:00:00
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/📸️snapshot/➡️after/🔣️.json	2026-12-22 23:30:46
+@@ -0,0 +1,133 @@
++{
++  "schema": "s.wfc.grid3d",
++  "seed": 7,
++  "width": 2,
++  "height": 2,
++  "depth": 2,
++  "cellSizesX": [
++    1.0,
++    2.0
++  ],
++  "cellSizesY": [
++    1.0,
++    1.0
++  ],
++  "cellSizesZ": [
++    1.0,
++    1.5
++  ],
++  "periodicX": false,
++  "periodicY": false,
++  "periodicZ": false,
++  "tiles": [
++    {
++      "id": "air",
++      "weight": 2.0,
++      "media": {
++        "kind": "mesh",
++        "mesh": {
++          "positions": [],
++          "indices": [],
++          "color": {
++            "r": 200,
++            "g": 214,
++            "b": 232,
++            "a": 40
++          }
++        }
++      }
++    },
++    {
++      "id": "floor",
++      "weight": 1.0,
++      "media": {
++        "kind": "mesh",
++        "mesh": {
++          "positions": [],
++          "indices": [],
++          "color": {
++            "r": 120,
++            "g": 120,
++            "b": 126,
++            "a": 255
++          }
++        }
++      }
++    },
++    {
++      "id": "wall",
++      "weight": 3.0,
++      "media": {
++        "kind": "mesh",
++        "mesh": {
++          "positions": [],
++          "indices": [],
++          "color": {
++            "r": 212,
++            "g": 204,
++            "b": 188,
++            "a": 255
++          }
++        }
++      }
++    }
++  ],
++  "rules": [
++    {
++      "id": "r-right-air-air",
++      "tileAId": "air",
++      "tileBId": "air",
++      "direction": "RIGHT",
++      "allowed": true
++    },
++    {
++      "id": "r-right-wall-wall",
++      "tileAId": "wall",
++      "tileBId": "wall",
++      "direction": "RIGHT",
++      "allowed": true
++    },
++    {
++      "id": "r-top-floor-wall",
++      "tileAId": "floor",
++      "tileBId": "wall",
++      "direction": "TOP",
++      "allowed": true
++    }
++  ],
++  "pinned": [
++    {
++      "x": 0,
++      "y": 0,
++      "z": 0,
++      "tileId": "floor"
++    },
++    {
++      "x": 0,
++      "y": 1,
++      "z": 0,
++      "tileId": "air"
++    },
++    {
++      "x": 1,
++      "y": 0,
++      "z": 0,
++      "tileId": "floor"
++    }
++  ],
++  "masked": [
++    {
++      "x": 1,
++      "y": 1,
++      "z": 1
++    }
++  ],
++  "restricted": [],
++  "solver": {
++    "heuristic": "weighted-entropy",
++    "restart": {
++      "kind": "never"
++    },
++    "maxAttempts": 1
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/📸️snapshot/⬅️before/🔣️.json m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/📸️snapshot/⬅️before/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/📸️snapshot/⬅️before/🔣️.json	1970-01-01 01:00:00
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/📸️snapshot/⬅️before/🔣️.json	2026-12-22 23:30:46
+@@ -0,0 +1,130 @@
++{
++  "schema": "s.wfc.grid3d",
++  "seed": 7,
++  "width": 2,
++  "height": 2,
++  "depth": 2,
++  "cellSizesX": [
++    1.0,
++    2.0
++  ],
++  "cellSizesY": [
++    1.0,
++    1.0
++  ],
++  "cellSizesZ": [
++    1.0,
++    1.5
++  ],
++  "periodicX": false,
++  "periodicY": false,
++  "periodicZ": false,
++  "tiles": [
++    {
++      "id": "air",
++      "weight": 2.0,
++      "media": {
++        "kind": "mesh",
++        "mesh": {
++          "positions": [],
++          "indices": [],
++          "color": {
++            "r": 200,
++            "g": 214,
++            "b": 232,
++            "a": 40
++          }
++        }
++      }
++    },
++    {
++      "id": "floor",
++      "weight": 1.0,
++      "media": {
++        "kind": "mesh",
++        "mesh": {
++          "positions": [],
++          "indices": [],
++          "color": {
++            "r": 120,
++            "g": 120,
++            "b": 126,
++            "a": 255
++          }
++        }
++      }
++    },
++    {
++      "id": "wall",
++      "weight": 3.0,
++      "media": {
++        "kind": "mesh",
++        "mesh": {
++          "positions": [],
++          "indices": [],
++          "color": {
++            "r": 212,
++            "g": 204,
++            "b": 188,
++            "a": 255
++          }
++        }
++      }
++    }
++  ],
++  "rules": [
++    {
++      "id": "r-right-air-air",
++      "tileAId": "air",
++      "tileBId": "air",
++      "direction": "RIGHT",
++      "allowed": true
++    },
++    {
++      "id": "r-right-wall-wall",
++      "tileAId": "wall",
++      "tileBId": "wall",
++      "direction": "RIGHT",
++      "allowed": true
++    },
++    {
++      "id": "r-top-floor-wall",
++      "tileAId": "floor",
++      "tileBId": "wall",
++      "direction": "TOP",
++      "allowed": true
++    }
++  ],
++  "pinned": [
++    {
++      "x": 0,
++      "y": 0,
++      "z": 0,
++      "tileId": "floor"
++    }
++  ],
++  "masked": [
++    {
++      "x": 1,
++      "y": 1,
++      "z": 1
++    }
++  ],
++  "restricted": [
++    {
++      "x": 1,
++      "y": 0,
++      "z": 0,
++      "tileIds": [
++        "wall"
++      ]
++    }
++  ],
++  "solver": {
++    "heuristic": "weighted-entropy",
++    "restart": {
++      "kind": "never"
++    },
++    "maxAttempts": 1
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🔺️diff/🔣️.json m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🔺️diff/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🔺️diff/🔣️.json	1970-01-01 01:00:00
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🔺️diff/🔣️.json	2026-12-22 23:30:46
+@@ -0,0 +1,68 @@
++{
++  "schema": null,
++  "seed": null,
++  "solver": null,
++  "width": null,
++  "height": null,
++  "depth": null,
++  "cellSizesX": null,
++  "cellSizesY": null,
++  "cellSizesZ": null,
++  "periodicX": null,
++  "periodicY": null,
++  "periodicZ": null,
++  "tiles": {
++    "removed": [],
++    "inserted": [],
++    "moved": [],
++    "modified": []
++  },
++  "rules": {
++    "removed": [],
++    "inserted": [],
++    "moved": [],
++    "modified": []
++  },
++  "pinned": {
++    "removed": [],
++    "inserted": [
++      {
++        "index": 1,
++        "row": {
++          "x": 0,
++          "y": 1,
++          "z": 0,
++          "tileId": "air"
++        }
++      },
++      {
++        "index": 2,
++        "row": {
++          "x": 1,
++          "y": 0,
++          "z": 0,
++          "tileId": "floor"
++        }
++      }
++    ],
++    "moved": [],
++    "modified": []
++  },
++  "masked": {
++    "removed": [],
++    "inserted": [],
++    "moved": [],
++    "modified": []
++  },
++  "restricted": {
++    "removed": [
++      {
++        "id": "1:0:0",
++        "index": 0
++      }
++    ],
++    "inserted": [],
++    "moved": [],
++    "modified": []
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🦠️mutation/🔣️.json m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🦠️mutation/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🦠️mutation/🔣️.json	1970-01-01 01:00:00
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🦠️mutation/🔣️.json	2026-12-22 23:30:46
+@@ -0,0 +1,7 @@
++{
++  "SetCellPins": {
++    "layout": "2x2x2:798dec7d3d461968",
++    "first": 0,
++    "pins": "//fAAAAA/////////////D"
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚖️change-tile-weight/📦️packages/🦀️rust/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚖️change-tile-weight/📦️packages/🦀️rust/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚖️change-tile-weight/📦️packages/🦀️rust/🦀️.rs	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/⚖️change-tile-weight/📦️packages/🦀️rust/🦀️.rs	2026-12-22 23:30:46
+@@ -147,6 +147,16 @@
+                             pub mod inverse;
+                         }
+                         #[path = "."]
++                        pub mod set_cell_pins {
++                            #[path = "../../../🧳️set-cell-pins/🦀️.rs"]
++                            mod component;
++                            pub use component::*;
++                            #[path = "../../../🧳️set-cell-pins/🔺️diff/🦀️.rs"]
++                            pub mod diff;
++                            #[path = "../../../🧳️set-cell-pins/↩️inverse/🦀️.rs"]
++                            pub mod inverse;
++                        }
++                        #[path = "."]
+                         pub mod change_rule {
+                             #[path = "../../../🔀️change-rule/🦀️.rs"]
+                             mod component;
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️history-target/🦀️.rs	2026-12-22 23:30:46
+@@ -29,6 +29,7 @@
+             UnmaskCell(operation) => Some(Segment::Cell(operation.x, operation.y, operation.z)),
+             RestrictCell(operation) => Some(Segment::Cell(operation.restricted.x, operation.restricted.y, operation.restricted.z)),
+             UnrestrictCell(operation) => Some(Segment::Cell(operation.x, operation.y, operation.z)),
++            SetCellPins(_) => None,
+             ChangeRule(operation) => Some(Segment::Id(&operation.id)),
+             ChangeTileLabel(operation) => Some(Segment::Id(&operation.id)),
+             RenameTile(operation) => Some(Segment::Id(&operation.id)),
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	2026-12-22 23:30:46
+@@ -193,6 +193,15 @@
+                             pub mod tests_lifts_the_far_cell_restriction;
+                         }
+                         #[path = "."]
++                        pub mod set_cell_pins {
++                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::*;
++                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::diff;
++                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::inverse;
++                            #[cfg(test)]
++                            #[path = "../../../🧳️set-cell-pins/🧪️tests/🧳️pins-two-cells-and-lifts-a-restriction/🦀️.rs"]
++                            pub mod tests_pins_two_cells_and_lifts_a_restriction;
++                        }
++                        #[path = "."]
+                         pub mod change_rule {
+                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_rule::*;
+                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::change_rule::diff;
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	2026-12-22 23:30:46
+@@ -68,6 +68,12 @@
+   z: Int!
+ }
+ 
++type SetCellPins {
++  layout: String!
++  first: Int!
++  pins: String!
++}
++
+ type RestrictCell {
+   restricted: Grid3dRestrictedCell!
+ }
+@@ -123,4 +129,5 @@
+   | RenameTile
+   | ChangeSolver
+   | RestrictCell
++  | SetCellPins
+   | UnrestrictCell
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	2026-12-22 23:30:46
+@@ -243,6 +243,18 @@
+           "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid3d/1/any/mutation/unrestrict-cell/schema.json"
+         }
+       }
++    },
++    {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "SetCellPins"
++      ],
++      "properties": {
++        "SetCellPins": {
++          "$ref": "https://json.schemas.assets.semio-tech.com/s/wfc/grid3d/1/any/mutation/set-cell-pins/schema.json"
++        }
++      }
+     }
+   ]
+ }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	2026-12-22 23:30:46
+@@ -73,6 +73,12 @@
+   uint32 z = 3;
+ }
+ 
++message SetCellPins {
++  string layout = 1;
++  uint32 first = 2;
++  string pins = 3;
++}
++
+ message RestrictCell {
+   Grid3dRestrictedCell restricted = 1;
+ }
+@@ -129,6 +135,7 @@
+     RenameTile rename_tile = 17;
+     ChangeSolver change_solver = 18;
+     RestrictCell restrict_cell = 19;
++    SetCellPins set_cell_pins = 21;
+     UnrestrictCell unrestrict_cell = 20;
+   }
+ }
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts	2026-12-22 23:30:46
+@@ -24,6 +24,7 @@
+   | { RenameTile: { id: string; newId: string } }
+   | { ChangeSolver: Grid3dSolver }
+   | { RestrictCell: { restricted: Grid3dRestrictedCell } }
++  | { SetCellPins: { layout: string; first: number; pins: string } }
+   | { UnrestrictCell: { x: number; y: number; z: number } };
+ 
+ /** 🏷️ The kebab-case spelling of every variant, in declaration order — the same roster the Rust
+@@ -49,6 +50,7 @@
+   "change-solver",
+   "restrict-cell",
+   "unrestrict-cell",
++  "set-cell-pins",
+ ] as const;
+ 
+ export type Grid3dMutationKind = (typeof GRID3D_MUTATION_KINDS)[number];
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-22 23:30:46
+@@ -40,6 +40,7 @@
+     ChangeSolver(crate::standards::v1::subsets::any::schema::mutations::change_solver::ChangeSolver),
+     RestrictCell(crate::standards::v1::subsets::any::schema::mutations::restrict_cell::RestrictCell),
+     UnrestrictCell(crate::standards::v1::subsets::any::schema::mutations::unrestrict_cell::UnrestrictCell),
++    SetCellPins(crate::standards::v1::subsets::any::schema::mutations::set_cell_pins::SetCellPins),
+ }
+ 
+ //#region 🏷️Kinds
+@@ -68,6 +69,7 @@
+     "change-solver",
+     "restrict-cell",
+     "unrestrict-cell",
++    "set-cell-pins",
+ ];
+ //#endregion 🏷️Kinds
+ //#endregion 🔖️Mutations
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:30:44
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:30:46
+@@ -29,6 +29,7 @@
+         change_solver(crate::schema::snapshot::Grid3dSolver { heuristic: crate::schema::snapshot::Grid3dHeuristic::Mrv, ..Default::default() }),
+         restrict_cell(crate::schema::snapshot::Grid3dRestrictedCell { x: 1, y: 1, z: 1, tile_ids: vec!["air".into(), "wall".into()] }),
+         unrestrict_cell(0, 0, 0),
++        crate::standards::v1::subsets::any::schema::mutations::set_cell_pins::set_cell_pins("1x1x1:0".into(), 0, "AAA".into()),
+     ]
+ }
+ 
+@@ -113,6 +114,7 @@
+         "🎛️change-solver",
+         "🎚️restrict-cell",
+         "🕊️unrestrict-cell",
++        "🧳️set-cell-pins",
+     ];
+ 
+     /// 🔣️ Each kind's committed manifest, mounted by `include_str!` so a renamed directory breaks the
+@@ -138,6 +140,7 @@
+         super::fixture_text!("../../🎛️change-solver/🔣️.json"),
+         super::fixture_text!("../../🎚️restrict-cell/🔣️.json"),
+         super::fixture_text!("../../🕊️unrestrict-cell/🔣️.json"),
++        super::fixture_text!("../../🧳️set-cell-pins/🔣️.json"),
+     ]);
+ 
+     static PAYLOAD_SCHEMAS: std::sync::LazyLock<[&str; 20]> = std::sync::LazyLock::new(|| [
+@@ -161,6 +164,7 @@
+         super::fixture_text!("../../🎛️change-solver/🧬️schema/🔣️.json"),
+         super::fixture_text!("../../🎚️restrict-cell/🧬️schema/🔣️.json"),
+         super::fixture_text!("../../🕊️unrestrict-cell/🧬️schema/🔣️.json"),
++        super::fixture_text!("../../🧳️set-cell-pins/🧬️schema/🔣️.json"),
+     ]);
+ 
+     static ORACLE_CATALOG: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| super::fixture_text!("../../../../🔮️oracles/🔣️.json"));
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/↩️inverse/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/↩️inverse/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/↩️inverse/🦀️.rs	1970-01-01 01:00:00
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/↩️inverse/🦀️.rs	2026-12-22 23:30:46
+@@ -0,0 +1,43 @@
++//! ↩️ Inverse for `SetCellPins` — the same row carrying the prior pin of every cell that moves, then the lifted restrictions.
++
++use crate::schema::snapshot::*;
++use crate::standards::v1::subsets::any::schema::mutations::restrict_cell::restrict_cell;
++use crate::standards::v1::subsets::any::schema::mutations::set_cell_pins::set_cell_pins;
++use std::collections::BTreeMap;
++
++pub fn inverse<Op>(payload: &super::SetCellPins, base: &Grid3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
++where
++    Op: From<crate::standards::v1::subsets::any::schema::mutations::set_cell_pins::SetCellPins> + From<crate::standards::v1::subsets::any::schema::mutations::restrict_cell::RestrictCell>,
++{
++    let total = cell_count(base.width, base.height, base.depth);
++    let Some(words) = super::unpack_words(&payload.pins).filter(|words| payload.layout == super::cell_layout(base) && u64::from(payload.first) + words.len() as u64 <= total) else {
++        return Ok(Vec::new());
++    };
++    let index: BTreeMap<&str, u16> = base.tiles.iter().zip(0..super::UNPIN).map(|(tile, index)| (tile.id.as_str(), index)).collect();
++    let held: BTreeMap<(u32, u32, u32), &str> = base.pinned.iter().map(|cell| ((cell.x, cell.y, cell.z), cell.tile_id.as_str())).collect();
++    let restricted: BTreeMap<(u32, u32, u32), &Grid3dRestrictedCell> = base.restricted.iter().map(|cell| ((cell.x, cell.y, cell.z), cell)).collect();
++    let (width, height) = (base.width as usize, base.height as usize);
++    let mut prior = vec![super::KEEP_PIN; words.len()];
++    let (mut moves, mut lifted) = (false, Vec::new());
++    for (offset, (word, before)) in words.into_iter().zip(prior.iter_mut()).enumerate() {
++        if word == super::KEEP_PIN {
++            continue;
++        }
++        let at = payload.first as usize + offset;
++        let cell = ((at % width) as u32, (at / width % height) as u32, (at / (width * height)) as u32);
++        let pin = (word != super::UNPIN).then(|| base.tiles.get(usize::from(word)).map(|tile| tile.id.as_str())).flatten();
++        if word != super::UNPIN {
++            lifted.extend(restricted.get(&cell).map(|row| restrict_cell((*row).clone())));
++        }
++        if held.get(&cell).copied() == pin {
++            continue;
++        }
++        *before = match held.get(&cell) {
++            None => super::UNPIN,
++            Some(tile) => *index.get(tile).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "A cell is pinned to a tile the document does not have."))?,
++        };
++        moves = true;
++    }
++    let row = moves.then(|| set_cell_pins(payload.layout.clone(), payload.first, super::pack_words(&prior)));
++    Ok(lifted.into_iter().chain(row).collect())
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🔣️.json m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🔣️.json	1970-01-01 01:00:00
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🔣️.json	2026-12-22 23:30:46
+@@ -0,0 +1,23 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins",
++  "semanticKind": "set-cell-pins",
++  "displayName": "Set Cell Pins",
++  "emoji": "🧳️",
++  "aggregateVariant": "SetCellPins",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": null,
++  "binaryTag": 20,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "detect",
++  "outcomeClasses": [
++    "applied",
++    "no-op",
++    "rejected"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "json-schema"
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🔺️diff/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🔺️diff/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🔺️diff/🦀️.rs	1970-01-01 01:00:00
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🔺️diff/🦀️.rs	2026-12-22 23:30:46
+@@ -0,0 +1,66 @@
++//! 🔺️ Sparse diff builder for `SetCellPins` — one pinned row per cell whose pin really moves, restrictions of pinned cells
++//! lifted. Words packed for another grid or tile list are refused whole. Its cost is one pass over the row and the lists.
++
++use crate::diff::{Grid3dDiff, Grid3dPinnedDelta, Grid3dPinnedInsertion, Grid3dPinnedModification, Grid3dPinnedPatch, Grid3dRestrictedDelta};
++use crate::schema::snapshot::*;
++use std::collections::{BTreeMap, BTreeSet};
++
++pub fn diff(payload: &super::SetCellPins, base: &Grid3dSnapshot) -> protocol::MutationOutcome<Grid3dDiff> {
++    if payload.layout != super::cell_layout(base) {
++        return protocol::MutationOutcome::error("mutation.target-missing", "The grid size or tiles changed after these pins were packed.".to_string(), Vec::<String>::new());
++    }
++    let total = cell_count(base.width, base.height, base.depth);
++    let Some(words) = super::unpack_words(&payload.pins).filter(|words| u64::from(payload.first) + words.len() as u64 <= total) else {
++        return protocol::MutationOutcome::fatal("mutation.invariant", "The pins do not fit the grid.", ["grid".to_string()]);
++    };
++    let held: BTreeMap<(u32, u32, u32), usize> = base.pinned.iter().enumerate().map(|(index, cell)| ((cell.x, cell.y, cell.z), index)).collect();
++    let masked: BTreeSet<(u32, u32, u32)> = base.masked.iter().map(|cell| (cell.x, cell.y, cell.z)).collect();
++    let restricted: BTreeMap<(u32, u32, u32), usize> = base.restricted.iter().enumerate().map(|(index, cell)| ((cell.x, cell.y, cell.z), index)).collect();
++    let (width, height) = (base.width as usize, base.height as usize);
++    let (mut removed, mut lifted, mut modified, mut added) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
++    for (offset, word) in words.into_iter().enumerate() {
++        if word == super::KEEP_PIN {
++            continue;
++        }
++        let at = payload.first as usize + offset;
++        let (x, y, z) = ((at % width) as u32, (at / width % height) as u32, (at / (width * height)) as u32);
++        if word == super::UNPIN {
++            removed.extend(held.get(&(x, y, z)).copied());
++            continue;
++        }
++        let key = cell_key(x, y, z);
++        let Some(tile) = base.tiles.get(usize::from(word)) else {
++            return protocol::MutationOutcome::fatal("mutation.invariant", "The pins name a tile the document does not have.", [key]);
++        };
++        if masked.contains(&(x, y, z)) {
++            return protocol::MutationOutcome::fatal("mutation.invariant", format!("Cell {key} is masked out and cannot be pinned."), [key]);
++        }
++        lifted.extend(restricted.get(&(x, y, z)).copied());
++        match held.get(&(x, y, z)) {
++            Some(&index) if base.pinned[index].tile_id == tile.id => {}
++            Some(_) => modified.push(Grid3dPinnedModification { id: key, patch: Grid3dPinnedPatch { tile_id: Some(tile.id.clone()) } }),
++            None => added.push(Grid3dPinnedCell { x, y, z, tile_id: tile.id.clone() }),
++        }
++    }
++    if removed.is_empty() && lifted.is_empty() && modified.is_empty() && added.is_empty() {
++        return protocol::MutationOutcome::empty().warning("mutation.no-op", "Every named cell already has that pin.".to_string());
++    }
++    removed.sort_unstable();
++    lifted.sort_unstable();
++    added.sort_by_cached_key(|cell| cell_key(cell.x, cell.y, cell.z));
++    modified.sort_by(|left: &Grid3dPinnedModification, right| left.id.cmp(&right.id));
++    let mut pinned = Grid3dPinnedDelta::removals(&base.pinned, &removed);
++    pinned.modified = modified;
++    let gone: BTreeSet<usize> = removed.into_iter().collect();
++    let mut kept = base.pinned.iter().enumerate().filter(|(index, _)| !gone.contains(index)).map(|(_, cell)| cell_key(cell.x, cell.y, cell.z)).peekable();
++    let mut passed = 0;
++    pinned.inserted = added.into_iter().enumerate().map(|(before, cell)| {
++        let key = cell_key(cell.x, cell.y, cell.z);
++        while kept.peek().is_some_and(|held| *held < key) {
++            kept.next();
++            passed += 1;
++        }
++        Grid3dPinnedInsertion { index: passed + before, row: cell }
++    }).collect();
++    protocol::MutationOutcome::new(Grid3dDiff { pinned, restricted: Grid3dRestrictedDelta::removals(&base.restricted, &lifted), ..Default::default() })
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🦀️.rs	1970-01-01 01:00:00
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🦀️.rs	2026-12-22 23:30:46
+@@ -0,0 +1,118 @@
++//! 🧳️ `s.wfc.grid3d` mutation — `SetCellPins`: sets the pins of a run of cells in one packed row, so keeping a finished
++//! collapse is one undo step for every grid the schema allows. It is its own exact undo, up to the restrictions it lifts.
++
++use crate::diff::Grid3dDiff;
++use crate::schema::snapshot::*;
++use protocol::{MutationKind, SemanticDescriptor};
++use semio_framework_value_derive::{FromValue, ToValue};
++
++//#region 🔖️SetCellPins
++/// 🤚️ The word of a cell whose pin stays as it is.
++pub const KEEP_PIN: u16 = u16::MAX;
++/// 📍️ The word of a cell that loses its pin.
++pub const UNPIN: u16 = u16::MAX - 1;
++/// 📏️ The most cells one row carries; a larger grid takes several rows of one transaction.
++pub const CELLS_PER_ROW: usize = 32_768;
++
++const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
++
++/// 🗜️ Little-endian 16-bit words as unpadded base64, low bits first.
++pub fn pack_words(words: &[u16]) -> String {
++    let mut text = String::with_capacity(words.len() * 8 / 3 + 2);
++    let (mut bits, mut filled) = (0u64, 0u32);
++    for &word in words {
++        bits |= u64::from(word) << filled;
++        filled += 16;
++        while filled >= 6 {
++            text.push(BASE64[(bits & 63) as usize] as char);
++            bits >>= 6;
++            filled -= 6;
++        }
++    }
++    if filled > 0 {
++        text.push(BASE64[(bits & 63) as usize] as char);
++    }
++    text
++}
++
++/// 🗜️ The words of a packed text; `None` outside the alphabet or for a length no word count writes.
++pub fn unpack_words(text: &str) -> Option<Vec<u16>> {
++    let count = text.len() * 6 / 16;
++    if (count * 16).div_ceil(6) != text.len() {
++        return None;
++    }
++    let mut words = Vec::with_capacity(count);
++    let (mut bits, mut filled) = (0u64, 0u32);
++    for symbol in text.bytes() {
++        bits |= (BASE64.iter().position(|candidate| *candidate == symbol)? as u64) << filled;
++        filled += 6;
++        if filled >= 16 {
++            words.push((bits & 0xffff) as u16);
++            bits >>= 16;
++            filled -= 16;
++        }
++    }
++    Some(words)
++}
++
++/// 🪪️ Names the grid size and tile order the words were packed for.
++pub fn cell_layout(snapshot: &Grid3dSnapshot) -> String {
++    let digest = snapshot.tiles.iter().flat_map(|tile| tile.id.bytes().chain([0xff])).fold(0xcbf2_9ce4_8422_2325u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3));
++    format!("{}x{}x{}:{digest:016x}", snapshot.width, snapshot.height, snapshot.depth)
++}
++
++/// 🧳️ `pins` holds one word per cell from `first` on, in `z`, `y`, `x` order: a tile index, [`UNPIN`] or [`KEEP_PIN`].
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[mutation_leaf(contract = ::protocol)]
++#[value(rename_all = "camelCase")]
++pub struct SetCellPins {
++    pub layout: String,
++    pub first: u32,
++    pub pins: String,
++}
++
++/// 🏗️ Builder — wraps the payload in its dispatch variant.
++pub fn set_cell_pins<Op>(layout: String, first: u32, pins: String) -> Op
++where
++    Op: From<crate::standards::v1::subsets::any::schema::mutations::set_cell_pins::SetCellPins>,
++{
++    Op::from(SetCellPins { layout, first, pins })
++}
++
++impl SetCellPins {
++    /// 🔢️ How many cells the row changes.
++    pub fn changes(&self) -> usize {
++        unpack_words(&self.pins).map_or(0, |words| words.into_iter().filter(|word| *word != KEEP_PIN).count())
++    }
++}
++
++impl<Op> MutationKind<Grid3dSnapshot, Op> for SetCellPins
++where
++    Op: protocol::Mutation<Grid3dSnapshot, Diff = Grid3dDiff> + From<SetCellPins> + From<crate::standards::v1::subsets::any::schema::mutations::restrict_cell::RestrictCell>,
++{
++    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "set", entity: "cell-pins", kind: "set-cell-pins", record: "SetCellPins" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        match self.changes() {
++            1 => semio_ui_locale::LocalizedLabel::native("Set 1 cell pin", "1 Zellanheftung setzen"),
++            count => semio_ui_locale::LocalizedLabel::native(&format!("Set {count} cell pins"), &format!("{count} Zellanheftungen setzen")),
++        }
++    }
++    fn target(&self) -> Vec<String> {
++        Vec::new()
++    }
++}
++
++impl<Op> protocol::ColdMutationKind<Grid3dSnapshot, Op> for SetCellPins
++where
++    Op: protocol::ColdMutation<Grid3dSnapshot, ReferenceDiff = Grid3dDiff> + From<SetCellPins> + From<crate::standards::v1::subsets::any::schema::mutations::restrict_cell::RestrictCell>,
++{
++    fn diff(&self, base: &Grid3dSnapshot) -> protocol::MutationOutcome<Grid3dDiff> {
++        super::diff::diff(self, base)
++    }
++    fn inverse(&self, base: &Grid3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++        super::inverse::inverse(self, base)
++    }
++}
++//#endregion 🔖️SetCellPins
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🧪️tests/🧳️pins-two-cells-and-lifts-a-restriction/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🧪️tests/🧳️pins-two-cells-and-lifts-a-restriction/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🧪️tests/🧳️pins-two-cells-and-lifts-a-restriction/🦀️.rs	1970-01-01 01:00:00
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🧪️tests/🧳️pins-two-cells-and-lifts-a-restriction/🦀️.rs	2026-12-22 23:30:46
+@@ -0,0 +1,130 @@
++//! 🧪️ `set-cell-pins` fixture — `🧳️pins-two-cells-and-lifts-a-restriction`.
++//!
++//! `set-cell-pins`: the packed row pins two cells and lifts the restriction of one.
++//!
++//! Source of truth is the committed JSON quintet beside this file; the Rust builder that produced it
++//! is `🧪️tests/🔬️unit`'s own `fixture_base`/`fixture_vectors`, so a fixture can never disagree with
++//! the mutation it claims to encode.
++
++use crate::diff::Grid3dDiff;
++use crate::mutations::{inverse_grid3d_mutation, Grid3dMutation};
++use crate::schema::snapshot::Grid3dSnapshot;
++use semio_framework_test_fixtures::fixture_text;
++
++static BEFORE: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/📸️snapshot/⬅️before/🔣️.json"));
++static AFTER: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/📸️snapshot/➡️after/🔣️.json"));
++static MUTATION: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🦠️mutation/🔣️.json"));
++static DIFF: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🔺️diff/🔣️.json"));
++static OUTCOME: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🧳️set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction/🎯️outcome/🔣️.json"));
++
++fn before() -> Grid3dSnapshot {
++    semio_framework_pack_json::from_json_str((*BEFORE), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("before snapshot decodes")
++}
++fn expected_after() -> Grid3dSnapshot {
++    semio_framework_pack_json::from_json_str((*AFTER), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("after snapshot decodes")
++}
++fn mutation() -> Grid3dMutation {
++    semio_framework_pack_json::from_json_str((*MUTATION), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("mutation decodes")
++}
++
++/// ▶️ The mutation carries `before` to exactly the committed `after`.
++#[test]
++fn applies_to_committed_after() {
++    let mut snapshot = before();
++    vcs::apply_mutation(&snapshot, &mutation()).map(|(applied_state, _)| { snapshot = applied_state; }).expect("set-cell-pins applies to its committed before-snapshot");
++    assert_eq!(snapshot, expected_after(), "set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction: applied state differs from the committed after-snapshot");
++}
++
++/// ↩️ Applying the mutation then its inverse restores `before` exactly — row POSITION included.
++#[test]
++fn inverse_restores_before() {
++    let base = before();
++    let mutation = mutation();
++    let inverse = inverse_grid3d_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
++    let mut snapshot = base.clone();
++    vcs::apply_mutation(&snapshot, &mutation).map(|(applied_state, _)| { snapshot = applied_state; }).expect("forward applies");
++    for step in &inverse {
++        vcs::apply_mutation(&snapshot, step).map(|(applied_state, _)| { snapshot = applied_state; }).expect("inverse step applies");
++    }
++    assert_eq!(snapshot, base, "set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction: the inverse did not restore the before-snapshot");
++}
++
++/// 🔣️ Both committed snapshots are already canonical: decode→encode is a fixed point.
++#[test]
++fn committed_json_is_canonical() {
++    for (side, text) in [("before", (*BEFORE)), ("after", (*AFTER))] {
++        let decoded: Grid3dSnapshot = semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("snapshot decodes");
++        let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&decoded)).expect("snapshot encodes");
++        let original: serde_json::Value = serde_json::from_str(text).expect("snapshot reparses");
++        assert_eq!(reencoded, original, "set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction: committed {side} JSON is not canonical");
++    }
++    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&mutation())).expect("mutation encodes");
++    let original: serde_json::Value = serde_json::from_str((*MUTATION)).expect("mutation reparses");
++    assert_eq!(reencoded, original, "set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction: committed mutation JSON is not canonical");
++}
++
++/// 🎯️ The declared outcome — status AND every diagnostic this mutation's own diff builder raises.
++#[test]
++fn declared_outcome_holds() {
++    let outcome: serde_json::Value = serde_json::from_str((*OUTCOME)).expect("outcome decodes");
++    let status = outcome.get("status").and_then(serde_json::Value::as_str).expect("outcome carries a status");
++    let declared: Vec<(String, String)> = outcome
++        .get("messages")
++        .and_then(serde_json::Value::as_array)
++        .map(|rows| rows.iter().map(|row| (row["level"].as_str().unwrap_or_default().to_string(), row["code"].as_str().unwrap_or_default().to_string())).collect())
++        .unwrap_or_default();
++    let raised = <Grid3dMutation as protocol::ColdMutation<Grid3dSnapshot>>::diff(&mutation(), &before());
++    let produced: Vec<(String, String)> = raised
++        .messages()
++        .iter()
++        .map(|message| {
++            let level = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&message.level)).expect("severity encodes");
++            (level.as_str().unwrap_or_default().to_string(), message.code.0.clone())
++        })
++        .collect();
++    assert_eq!(produced, declared, "set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction: raised diagnostics differ from the committed 🎯️outcome messages");
++    let mut snapshot = before();
++    let applied = vcs::apply_mutation(&snapshot, &mutation()).map(|(applied_state, _)| { snapshot = applied_state; }).is_ok();
++    match status {
++        "applied" => {
++            assert!(applied, "set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction: declared applied but the mutation was rejected");
++            assert_ne!(snapshot, before(), "set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction: declared applied but the snapshot came back unchanged");
++        }
++        "rejected" => assert_eq!(snapshot, before(), "set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction: a rejected mutation must leave the snapshot untouched"),
++        other => panic!("set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction: unknown outcome status {other:?}"),
++    }
++}
++
++/// 🔺️ The sparse delta this mutation produces is exactly the committed diff — the assertion that pins
++/// WHICH lanes this kind is allowed to touch, not merely that the end state matches.
++#[test]
++fn produces_committed_diff() {
++    let raised = <Grid3dMutation as protocol::ColdMutation<Grid3dSnapshot>>::diff(&mutation(), &before());
++    let produced = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(raised.diff())).expect("produced diff encodes");
++    let committed: serde_json::Value = serde_json::from_str((*DIFF)).expect("committed diff decodes");
++    assert_eq!(produced, committed, "set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction: produced diff differs from the committed 🔺️diff/🔣️.json");
++}
++
++/// 🔣️ The committed diff is itself canonical and decodes to this artifact's own diff type.
++#[test]
++fn committed_diff_is_canonical() {
++    let decoded: Grid3dDiff = semio_framework_pack_json::from_json_str((*DIFF), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("committed diff decodes");
++    let reencoded = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&decoded)).expect("diff re-encodes");
++    let original: serde_json::Value = serde_json::from_str((*DIFF)).expect("committed diff reparses");
++    assert_eq!(reencoded, original, "set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction: committed diff JSON is not canonical");
++}
++
++/// 🩹️ Applying the committed diff directly to `before` yields the committed `after` — the diff is a
++/// COMPLETE description of what this kind changed, not a summary of it.
++#[test]
++fn committed_diff_applies_to_after() {
++    let decoded: Grid3dDiff = semio_framework_pack_json::from_json_str((*DIFF), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("committed diff decodes");
++    let produced = protocol::apply_diff_cold(&decoded, &before()).expect("committed diff applies to the before-snapshot");
++    assert_eq!(produced, expected_after(), "set-cell-pins/🧳️pins-two-cells-and-lifts-a-restriction: committed diff did not carry before to after");
++}
++
++/// ➕️ The concrete inverse operations' diffs sum to exactly the negative of the forward diff (law L3).
++#[semio_framework_async_macros::async_test]
++async fn inverse_diffs_sum_to_the_negative_diff() {
++    protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation(), &before()).await;
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🧬️schema/🔣️.json m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️set-cell-pins/🧬️schema/🔣️.json	2026-12-22 23:30:46
+@@ -0,0 +1,57 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/wfc/grid3d/1/any/mutation/set-cell-pins/schema.json",
++  "title": "SetCellPins",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "layout",
++    "first",
++    "pins"
++  ],
++  "properties": {
++    "layout": {
++      "type": "string",
++      "x-semio-ui": {
++        "widget": "text",
++        "role": "value",
++        "label": {
++          "en": "Grid and tiles",
++          "de": "Raster und Kacheln"
++        },
++        "group": "record",
++        "order": 10
++      }
++    },
++    "first": {
++      "type": "integer",
++      "minimum": 0,
++      "x-semio-ui": {
++        "widget": "stepper",
++        "role": "value",
++        "label": {
++          "en": "First cell",
++          "de": "Erste Zelle"
++        },
++        "group": "record",
++        "order": 20,
++        "step": 1,
++        "precision": 0
++      }
++    },
++    "pins": {
++      "type": "string",
++      "maxLength": 87382,
++      "x-semio-ui": {
++        "widget": "text",
++        "role": "value",
++        "label": {
++          "en": "Packed pins",
++          "de": "Gepackte Anheftungen"
++        },
++        "group": "record",
++        "order": 30
++      }
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🦀️.rs m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🦀️.rs	2026-12-22 23:30:43
++++ m/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🦀️.rs	2026-12-22 23:30:46
+@@ -157,6 +157,12 @@
+                             pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::unrestrict_cell::inverse;
+ 
+                         }
++                        #[path = "."]
++                        pub mod set_cell_pins {
++                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::*;
++                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::diff;
++                            pub use semio_s_artifact_wfc_grid3d_mut_family::standards::v1::subsets::any::schema::mutations::set_cell_pins::inverse;
++                        }
+                     }
+                     pub use semio_s_artifact_wfc_grid3d_inferences::standards::v1::subsets::any::schema::inferences;
+                 }

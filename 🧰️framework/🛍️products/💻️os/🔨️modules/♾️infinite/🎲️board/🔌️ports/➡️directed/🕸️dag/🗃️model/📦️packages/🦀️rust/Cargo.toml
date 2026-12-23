@@ -59,3 +59,13 @@ required-features = ["testkit"]
 name = "board_dag_model_edit_rows"
 path = "../../🧪️tests/🛠️edit-rows/🦀️.rs"
 required-features = ["testkit"]
+
+[[test]]
+name = "board_dag_model_layout_check"
+path = "../../🧪️tests/📐️layout-check/🦀️.rs"
+required-features = ["testkit"]
+
+[[test]]
+name = "board_dag_model_clear_view"
+path = "../../🧪️tests/🪟️clear-view/🦀️.rs"
+required-features = ["testkit"]

@@ -3,8 +3,10 @@
   "width": 64,
   "height": 64,
   "tileId": "tile",
-  "cacheBytes": 60306,
-  "argsBytes": 68524,
+  "cacheBytes": 11041,
+  "argsBytes": 11065,
+  "maximumSide": 128,
+  "messageBytes": 65536,
   "tickCases": [
     {
       "cells": 100,

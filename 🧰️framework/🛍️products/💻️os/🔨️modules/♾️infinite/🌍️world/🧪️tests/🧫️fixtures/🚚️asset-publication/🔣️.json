@@ -1,0 +1,23 @@
+{
+  "viewChangesDuringDecode": [
+    0,
+    1,
+    64
+  ],
+  "expected": {
+    "resident": true,
+    "pending": false
+  },
+  "declarationsAfterPublication": [
+    {
+      "published": "/mesh/🧊️left.glb",
+      "declared": "/mesh/🧊️left.glb",
+      "resident": true
+    },
+    {
+      "published": "/mesh/🧊️left.glb",
+      "declared": "/library/🧊️left.glb",
+      "resident": false
+    }
+  ]
+}
